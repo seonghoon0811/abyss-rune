@@ -56,7 +56,7 @@ static func rows(w: World, it: Dictionary, cmp: Variant = null, header := "", hi
 	for i in lines.size():
 		var l: Dictionary = lines[i]
 		var forged := int(it.get("forged_line", -1)) == i
-		out.append({"t": "◆ " + Gear.line_text(cfg, l, sk_names), "c": Color(0.78, 0.86, 1.0) if grade < 4 else Color(1.0, 0.84, 0.66),
+		out.append({"t": "◆ " + Gear.line_text(cfg, Gear.line_shown(it, l), sk_names), "c": Color(0.78, 0.86, 1.0) if grade < 4 else Color(1.0, 0.84, 0.66),
 			"s": 14, "f": "sans_r", "r": ("새김 " if forged else "") + Gear.TIER_NAMES[clampi(int(l["tier"]), 1, Gear.TIER_NAMES.size() - 1)]})
 	if it.has("unique"):
 		out.append({"gap": 4.0, "t": "✦ " + str(it["unique"].get("text", "")), "c": Gear.grade_color(4).lightened(0.25), "s": 14, "f": "sans_r"})

@@ -27,7 +27,7 @@ const STATIONS := {
 	"rune": {"title": "룬 해독대", "intro": "rune_intro", "short": "rune_short",
 		"tabs": [["reread", "다시 새기기", "룬 줄 하나 다시 굴리기"]]},   # 룬 옮기기는 12-23 장비 판 8에서 뺌
 }
-const EQ_SHORT := {"weapon": "무기", "helm": "투구", "armor": "갑옷", "gloves": "장갑", "boots": "장화", "amulet": "목걸이", "ring1": "반지", "ring2": "반지"}
+const EQ_SHORT := {"weapon": "무기", "offhand": "보조", "helm": "투구", "shoulder": "견갑", "armor": "상의", "gloves": "장갑", "pants": "하의", "boots": "장화", "amulet": "목걸이", "belt": "허리띠", "ring1": "반지", "ring2": "반지"}
 
 var world: World
 var _person: Dictionary = {}
@@ -308,7 +308,7 @@ func _line_text(it: Dictionary, i: int) -> String:
 	var sk := {}
 	for k: StringName in world.player.skills:
 		sk[str(k)] = str(world.player.skills[k].get("name", str(k)))
-	return Gear.line_text(_cfg(), it["lines"][i], sk)
+	return Gear.line_text(_cfg(), Gear.line_shown(it, it["lines"][i]), sk)
 
 
 # ------------------------------------------------------------------ 그리기
@@ -402,6 +402,13 @@ func _cell_glyph(it: Dictionary) -> String:
 	return glyph
 
 
+## 장비 하나의 그림(종류·계열마다 다른 렌더, 없으면 부위 새김).
+func _art(r: Rect2, it: Dictionary, col: Color, k := 0.8) -> void:
+	if Ash.item_of(self, Rect2(r.get_center() - r.size * k * 0.62, r.size * k * 1.24), it, Color(1, 1, 1, col.a)):
+		return
+	_glyph(r, _cell_glyph(it), col, k)
+
+
 func _glyph(r: Rect2, glyph: String, col: Color, k := 0.8) -> void:
 	if Ash.item(self, Rect2(r.get_center() - r.size * k * 0.62, r.size * k * 1.24), glyph, Color(1, 1, 1, col.a).lerp(col.lerp(Color.WHITE, 0.6), 0.0)):
 		return
@@ -437,7 +444,7 @@ func _cell(r: Rect2, it: Dictionary, mark := 0, empty_glyph := "") -> void:
 		var k := float(it.get("lit", 0)) / float(Gear.pour_max(_cfg()))
 		var hc := Ash.EMBER
 		draw_line(Vector2(r.position.x + 5.0, r.end.y - 3.0), Vector2(r.position.x + 5.0 + (r.size.x - 10.0) * k, r.end.y - 3.0), hc, 2.0)
-	_glyph(r, _cell_glyph(it), _item_col(it, mark == 1 or hov), 0.86)
+	_art(r, it, _item_col(it, mark == 1 or hov), 0.86)
 	var lit := int(it.get("lit", 0))
 	if lit > 0:
 		var t := "+%d" % lit
@@ -457,7 +464,7 @@ func _cell(r: Rect2, it: Dictionary, mark := 0, empty_glyph := "") -> void:
 func _socket_item(c: Vector2, rad: float, it: Dictionary, on: bool, col: Color, state := -1) -> void:
 	Ash.socket(self, c, rad, state if state >= 0 else (2 if on else 0), col)
 	if not it.is_empty():
-		_glyph(Rect2(c - Vector2(rad, rad), Vector2(rad, rad) * 2.0), _cell_glyph(it), _item_col(it, on), 0.78)
+		_art(Rect2(c - Vector2(rad, rad), Vector2(rad, rad) * 2.0), it, _item_col(it, on), 0.78)
 
 
 ## 오른쪽 깨진 돌판: 재료 넷(늘 보임) · 낀 장비 · 짐.
@@ -479,15 +486,15 @@ func _draw_bag() -> void:
 	y += 112.0
 	Ash.heading(self, Vector2(x0, y), w, "낀 장비")
 	y += 28.0
-	for k in Gear.EQUIP_KEYS.size():
+	for k in Gear.EQUIP_KEYS.size():   # 12칸 = 8칸 두 줄(짐과 같은 열) — 무기·보조·방어구 여섯 / 목걸이·반지·허리띠
 		var key: String = Gear.EQUIP_KEYS[k]
-		var cr := Rect2(x0 + float(k) * (CELL + GAP), y, CELL, CELL)
+		var cr := Rect2(x0 + float(k % BAG_COLS) * (CELL + GAP), y + floorf(float(k) / BAG_COLS) * (CELL + GAP), CELL, CELL)
 		var it: Dictionary = g.equip.get(key, {})
 		var emark := 1 if _sel == "equip:" + key and _tab in ["pour", "reread"] else 0
 		_cell(cr, it, emark, "ring" if key.begins_with("ring") else (Gear.slot_of_key(key) if key != "weapon" else "greatsword"))
 		if not it.is_empty():
 			_hits.append([cr, "equip", key])
-	y += CELL + 42.0
+	y += ceilf(float(Gear.EQUIP_KEYS.size()) / BAG_COLS) * (CELL + GAP) - GAP + 42.0
 	Ash.heading(self, Vector2(x0, y), w, "짐  %d / %d" % [g.bag.size(), g.bag_size()])
 	y += 50.0
 	for i in g.bag_size():
@@ -612,7 +619,7 @@ func _draw_pour() -> void:
 	var fc := RING + Vector2(0, -190 + sin(Ash.t * 1.4) * 5.0)
 	Ash.embers(self, RING, 300, 330, hc, 10 + lit * 2, 0.4 + 0.6 * kk)
 	Ash.glow(self, fc, Vector2(190, 200), hc, 0.16 + 0.3 * kk)
-	_glyph(Rect2(fc - Vector2(170, 170), Vector2(340, 340)), _cell_glyph(it), Gear.grade_color(int(it.get("grade", 1))).lerp(Color.WHITE, 0.35).lerp(hc, 0.25 * kk), 1.0)
+	_art(Rect2(fc - Vector2(170, 170), Vector2(340, 340)), it, Gear.grade_color(int(it.get("grade", 1))).lerp(Color.WHITE, 0.35).lerp(hc, 0.25 * kk), 1.0)
 	Ash.spaced(self, RING + Vector2(-78, 196), "강화 +%d / +%d" % [lit, pmax], 16, hc.lerp(Color(0.85, 0.8, 0.72), 0.5), 0.25)
 	# 오른쪽: 룬 줄 · 미리 보기 · 비용 · 단추
 	var y := 236.0
@@ -795,7 +802,7 @@ func _draw_reread() -> void:
 	Ash.ring(self, RING, 205, 78, 0, 0, [], Ash.TEAL, 0.6 + 0.4 * _flash, false, 47)
 	var fc := RING + Vector2(0, -200 + sin(Ash.t * 1.4) * 5.0)
 	Ash.glow(self, fc, Vector2(160, 180), Ash.TEAL, 0.25)
-	_glyph(Rect2(fc - Vector2(140, 140), Vector2(280, 280)), _cell_glyph(it), Gear.grade_color(int(it.get("grade", 1))).lerp(Color.WHITE, 0.35), 1.0)
+	_art(Rect2(fc - Vector2(140, 140), Vector2(280, 280)), it, Gear.grade_color(int(it.get("grade", 1))).lerp(Color.WHITE, 0.35), 1.0)
 	var y := 236.0
 	var lines: Array = it.get("lines", [])
 	Ash.heading(self, Vector2(x, y), COL_W, "룬 줄" + (" — 다시 새길 줄을 고르세요" if locked < 0 and not pending else ""), 14)
@@ -823,7 +830,7 @@ func _draw_reread() -> void:
 		for k in offers.size() + 1:
 			var keep := k == 0
 			var l: Dictionary = (it["lines"] as Array)[locked] if keep else offers[k - 1]
-			var label := ("그대로 두기: " if keep else "") + Gear.line_text(cfg, l, sk)
+			var label := ("그대로 두기: " if keep else "") + Gear.line_text(cfg, Gear.line_shown(it, l), sk)
 			var ls := UiKit.wrap_words(label, UiKit.SANS, Ash.BODY, COL_W - 24.0)
 			var hr := Rect2(Vector2(x - 10, y - 24), Vector2(COL_W + 20, 14.0 + 22.0 * ls.size()))
 			var hov := hr.has_point(_mouse)

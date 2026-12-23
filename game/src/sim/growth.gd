@@ -60,6 +60,7 @@ var flags: Dictionary = {}      ## 한 번뿐인 일(첫 룬 선물·첫 거점�
 var perk_cap := 0.0   ## 끝낸 부탁이 남긴 숨등 담는 양 +비율(Settlements.refresh_perks가 조건에서 셈 — 저장하지 않음)
 var perk_bag := 0     ## 끝낸 부탁이 남긴 짐 칸
 var play_time := 0.0            ## 이 캐릭터로 논 시간(초)
+var offhand_kind := ""   ## 쥔 무기가 보조 칸에 쓰는 것(shield·axe·crossbow, "" = 양손 무기 — 낀 보조는 잠김). Player.set_growth가 채움
 var equip: Dictionary = {}      ## 장비 칸(Gear.EQUIP_KEYS) → 장비(Gear 장비 사전). 빈 칸은 키 없음
 var next_uid := 1               ## 다음 장비 번호(떨굼마다 +1, 저장됨)
 var gear_cfg: Dictionary = {}   ## balance gear(Player가 넣음)
@@ -973,12 +974,19 @@ func lamp(stat: String) -> float:
 	return float(_lamp_sum.get(stat, 0.0))
 
 
+## 낀 보조가 지금 쥔 무기와 맞아 힘을 쓰나(쥔 무기 kits.<무기>.offhand와 같은 종류).
+func offhand_on() -> bool:
+	return equip.get("offhand") is Dictionary and offhand_kind != "" and str((equip["offhand"] as Dictionary).get("kind", "")) == offhand_kind
+
+
 func _recount_gear() -> void:
 	_gear_sum = {}
 	_lamp_sum = Gear.stats_of(equip["lamp"]) if equip.get("lamp") is Dictionary else {}
 	for k: String in equip:
 		if k == "lamp":
 			continue
+		if k == "offhand" and not offhand_on():
+			continue   # 양손 무기를 쥐면 낀 보조는 잠김(능력치 안 셈, 12-23 장비 12칸)
 		var st := Gear.stats_of(equip[k])
 		for s: String in st:
 			_gear_sum[s] = float(_gear_sum.get(s, 0.0)) + float(st[s])
@@ -1017,7 +1025,9 @@ func gear_mods() -> Array:
 func can_equip(it: Dictionary) -> bool:
 	if it.is_empty() or not it.has("slot"):
 		return false
-	return str(it["slot"]) != "weapon" or str(it.get("cls", class_id)) == class_id
+	if str(it["slot"]) == "offhand" and (offhand_kind == "" or str(it.get("kind", "")) != offhand_kind):
+		return false   # 보조 칸: 지금 무기가 받는 보조(방패·한손 도끼·석궁)만 — 양손 무기면 잠김
+	return not (str(it["slot"]) in ["weapon", "offhand"]) or str(it.get("cls", class_id)) == class_id
 
 
 ## 이 장비가 들어갈 칸(반지 = 빈 쪽, 둘 다 차면 점수 낮은 쪽).

@@ -543,12 +543,13 @@ func _draw_gear_extra() -> void:
 				var it: Dictionary = world.stash[j]
 				var col := Gear.grade_color(int(it.get("grade", 1)))
 				draw_rect(r.grow(-2.0), Color(col, 0.12 + 0.04 * float(it.get("grade", 1))))
-				var glyph := str(it.get("kind", it.get("slot", "")))
-				if not InfoWindow.GLYPH_ORDER.has(glyph):
-					glyph = str(it.get("slot", "helm"))
-				var gi := maxi(InfoWindow.GLYPH_ORDER.find(glyph), 0)
-				draw_texture_rect_region(InfoWindow.GLYPHS, r.grow(-4.0), Rect2(float(gi % 4) * 128.0, floorf(float(gi) / 4.0) * 128.0, 128.0, 128.0),
-					Color(col.lightened(0.25), 0.95))
+				if not Ash.item_of(self, r.grow(r.size.x * 0.1), it):
+					var glyph := str(it.get("kind", it.get("slot", "")))
+					if not InfoWindow.GLYPH_ORDER.has(glyph):
+						glyph = str(it.get("slot", "helm"))
+					var gi := maxi(InfoWindow.GLYPH_ORDER.find(glyph), 0)
+					draw_texture_rect_region(InfoWindow.GLYPHS, r.grow(-4.0), Rect2(float(gi % 4) * 128.0, floorf(float(gi) / 4.0) * 128.0, 128.0, 128.0),
+						Color(col.lightened(0.25), 0.95))
 				draw_rect(r.grow(-1.0), Color(col, 0.9), false, 1.0)
 				if r.has_point(_mouse):
 					hov_j = j

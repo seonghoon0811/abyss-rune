@@ -98,5 +98,10 @@ func _run() -> void:
 		hud.window.open("skills")
 		await _wait(3)
 		await _shot("skills")
+		hud.window.book_top = "passive"
+		hud.window.queue_redraw()
+		await _wait(3)
+		await _shot("skills_passive")
+		hud.window.book_top = "active"
 		hud.window.close()
 	quit()
