@@ -849,6 +849,20 @@ def lean_on(c, cls, anchor, R, wkeys, rel=None, rel_w=None):
     return staff_plant(c, ks(anchor), ks(G), wkeys)
 
 
+def grip_elbow(c, side, w, it=2):
+    """쥔 손(무기 방향)은 그대로 두고 팔꿈치만 옮겨 아래팔이 손 +Y 쪽을 향하게 — 손목이 곧게(w = 장면마다 무게).
+    무기를 짚은 채로는 손목 한도로 손을 돌릴 수 없어(짚은 끝이 떨어짐) 팔꿈치 쪽을 맞춤. 팔꿈치 자리 = 손목 − 아래팔 길이 × 손 +Y."""
+    for _ in range(it):
+        G, P = M.fk(c)
+        W = P[f"hand_{side}"]
+        S = P[f"upperarm_{side}"]
+        b = np.linalg.norm(W - P[f"lowerarm_{side}"], axis=1, keepdims=True)
+        hy = _u(M.qrot(G[f"hand_{side}"], np.repeat(np.array([[0.0, 1.0, 0.0]]), c.T, 0)))
+        pole = (W - b * hy) - S
+        c = M.reach(c, side, [(t, tuple(W[i]), float(w[i])) for i, t in enumerate(c.times)], pole=pole, keep_hand=True)
+    return c
+
+
 def parts_body(name, cuts, ks):
     src = cmu(name, cuts[0], cuts[-1])
     ps = [M.speed(M.seg(src, a - cuts[0], b - cuts[0]), k) for a, b, k in zip(cuts[:-1], cuts[1:], ks)]
@@ -886,7 +900,16 @@ def rise_lean(cls, kc, name, cuts, ks, box, rel, lean_from=0.12, keep=0.0):
     lk = [(0.0, 0.0), (lean_from, 0.0), (lean_from + 0.18, 1.0), (off, 1.0), (off + 0.2, 0.0), (9.0, 0.0)]
     c = lean_on(c, cls, anchor, R, lk, rel, rw)
     print(f"  {cls} 짚는 점 {np.round(a, 2)}  일어남 {c.length:.2f}초  서는 때 {stance:.2f}")
-    return finish_mc(c, cls, ramp=0.15, mask=1.0 - cv(c, lk)[:, 0])
+    pw = cv(c, lk)[:, 0]
+    c = finish_mc(c, cls, ramp=0.15, mask=1.0 - pw)
+    # g1.3.395: 짚는 동안·짚고 놓는 장면에 손목이 76~132° 꺾이던 것 — 손(무기 방향)은 두고 팔꿈치로 맞춤, 그 사이 물미가 땅을 뚫는 장면은 팔째 듦
+    for _ in range(2):
+        wd = wrist_deg(c, HAND[cls])
+        w2 = np.maximum(pw, np.clip((wd - 30.0) / 15.0, 0.0, 1.0))
+        w2 = np.array([w2[max(0, i - 2):i + 3].max() for i in range(c.T)]) * np.clip((c.times - 0.14) / 0.1, 0.0, 1.0)   # 첫 장면들은 넘어짐 끝과 같게
+        c = grip_elbow(c, HAND[cls], w2)
+        c = lift_hand(c, cls, mask=1.0 - pw)
+    return grip_elbow(c, HAND[cls], w2, it=1)
 
 
 ROLL_H = (2.24, 0.05, 0.62)   ## 길잡이 구르며 일어남: 게임이 몸을 뒤로 옮기는 거리(m)·시작·끝(초, 동작 빠르기 1) — balance knock.rise_move.hunter와 같게
