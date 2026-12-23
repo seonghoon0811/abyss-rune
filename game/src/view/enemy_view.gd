@@ -80,6 +80,14 @@ var _aura: MeshInstance3D     ## 정예·네임드·보스 발밑 오라(g1.3.25
 var _aura_off := false
 var _body := "ghoul"          ## 몸 모델(g1.3.61)
 var _human := false           ## 사람 걸음·서기 동작(약탈자·노예상)
+## 순찰하는 몸(징발군, g1.3.434): cfg drill = 순찰할 때 걸음 무리. 모두 한 박자(DRILL_BEAT)로 딛는다
+const DRILL_BEAT := 0.96
+var _drill := PackedStringArray()
+var _war := PackedStringArray()
+var _war_stride := Vector2.ONE
+var _own := ""                   ## 제 동작 이름의 앞머리
+var _cue := ""                   ## 지금 하는 한 번짜리 몸짓(나팔·줄 세우기·룬 넣기)
+var _cue_t := 0.0
 var _loco := PackedStringArray(["z_idle", "z_walk", "z_run"])   ## 서기·걷기·뛰기 동작 이름(cfg "loco"로 바꿈)
 var _stride := STRIDE_GHOUL   ## 걷기·뛰기 보폭(몸 배율 1, g1.3.219)
 var _stride_trot := 0.0       ## 속보 보폭(몸 배율 1, 없으면 0)
@@ -192,14 +200,18 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 		var g := str(own[posmod(e.id, own.size())])
 		_loco = PackedStringArray([g + "_idle", g + "_walk", g + "_run"])
 		_stride = Vector2(GiantClips.gait_speed(_loco[1]), GiantClips.gait_speed(_loco[2])) * float(cfg.get("gait_k", 1.0))   # gait_k = 다리 길이가 다른 몸의 보폭 배율
+	_own = _loco[0].trim_suffix("_idle")
+	_war = _loco
+	_war_stride = _stride
+	if cfg.has("drill"):
+		var dg := str(cfg["drill"])
+		_drill = PackedStringArray([dg + "_idle", dg + "_walk", _war[2]])
 	_stride_trot = trot_stride_for(e.kind)
 	_fly = float(cfg.get("fly", 0.0))
 	_step = fposmod(float(e.id) * 0.618, 1.0)
 	var twisted := bool(cfg.get("twist", false))
 	model.setup(false, _body)
 	model.scale = Vector3.ONE * scale_k
-	if e.kind.begins_with("levy"):   # 망한 성채의 군대: 빛바랜 룬을 지니고 다닌다
-		MarchView.outfit(model)
 	if model.has_move(_loco[0]):   # 무리가 한 박자로 숨 쉬지 않게
 		model.play_from(_loco[0], _step * model.move_of(_loco[0]).length, 1.0, 0.0)
 	_trot = model.has_move("z_trot") and _stride_trot > 0.0
@@ -272,7 +284,7 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 
 ## 제 몸으로 짠 동작(걸음 무리 이름 + _hit·_reel·_fall·_rise, g1.3.409)이 있으면 그것, 없으면 모두가 같이 쓰는 동작.
 func _own_clip(what: String, common: String) -> String:
-	var own := _loco[0].trim_suffix("_idle") + "_" + what
+	var own := _own + "_" + what
 	return own if model.has_move(own) else common
 
 
@@ -427,6 +439,8 @@ func _drive_anim(delta: float) -> void:
 	_last_state = st
 	if e.state != Enemy.State.GROGGY:
 		model.position.x = 0.0
+	if not _drill.is_empty():
+		_pick_stance()
 	model.foe_gait = 0.0
 	model.set_speed(0.0)
 	if model.lean != null:   # 겨누고 버티는 자세가 석상처럼 굳지 않게(g1.3.401)
@@ -436,6 +450,8 @@ func _drive_anim(delta: float) -> void:
 	match e.state:
 		_ when e.duty == "cower" and e.state != Enemy.State.DEAD:   # 담이 우는 소리에 엎드린다(외성 보루)
 			model.play("crouch" if not _beastly else "b_pant", 0.2, 1.0)
+		Enemy.State.IDLE, Enemy.State.CHASE when _cue_t > 0.0:
+			_cue_t -= delta
 		Enemy.State.IDLE when e.crew >= 0:
 			_drive_crew(e, entered)
 		Enemy.State.IDLE, Enemy.State.CHASE, Enemy.State.RETURN when e.manner != null:
@@ -590,6 +606,26 @@ func _drive_manner(e: Enemy) -> void:
 
 ## 걸음 고르기(g1.3.219): 걸음마다 재생 빠르기 = v ÷ (그 걸음 보폭 × 몸 배율) — |ln 빠르기|가 가장 작은 걸음
 ## (= 동작 1배에 가장 가까워 디딘 발이 덜 미끄러지는 걸음)을 고른다. 나는 적은 보폭 대신 속도에 맞춘 날갯짓.
+## 한 번짜리 몸짓을 시작한다(foe_cue). 빈 이름 = 그만둔다.
+func cue(what: String, t: float) -> void:
+	_cue_t = 0.0
+	var nm := _own + "_" + what
+	if what == "" or not model.has_move(nm):
+		return
+	_cue = nm
+	_cue_t = t
+	model.play_from(nm, 0.0, model.anim.get_animation(nm).length / maxf(t, 0.1), 0.12)
+
+
+## 순찰 걸음과 싸움 걸음을 바꾼다.
+func _pick_stance() -> void:
+	var want := _drill if enemy.stance == "drill" else _war
+	if want == _loco:
+		return
+	_loco = want
+	_stride = _war_stride if want == _war else Vector2(GiantClips.gait_speed(want[1]), _war_stride.y)
+
+
 func _drive_loco(v: float) -> void:
 	if _fly > 0.0:
 		var f := clampf(v / maxf(enemy.run_speed, 0.5), 0.0, 1.0)
@@ -598,6 +634,14 @@ func _drive_loco(v: float) -> void:
 	model.foe_gait = CharacterModel.FOE_LEAN if scale_k < BIG_BODY else 1.3
 	model.set_speed(v)
 	var was := _gait > 0
+	if enemy.stance == "drill" and not _drill.is_empty() and v >= 0.15 and v < 2.6:   # 발을 맞춘다: 빠르기가 조금 달라도 박자는 하나
+		var fresh := model.current != _loco[1]
+		_gait = 1
+		_pivot_t = 0.0
+		model.play(_loco[1], 0.22, 1.0)
+		if fresh:
+			model.anim.seek(fposmod(world_time, DRILL_BEAT), true)
+		return
 	if v < 0.15:
 		_gait = 0
 		_drive_pivot(was)
@@ -771,6 +815,9 @@ func _drive_death(entered: bool, delta: float) -> void:
 		_bar.visible = false
 		return
 	_dead_t += delta
+	if enemy.kept:   # 추출병이 일으킬 수 있는 몸: 굳지 않고 누워 있다
+		_dead_t = minf(_dead_t, FREEZE_AT - 0.01)
+		return
 	if enemy.grand():   # 문을 밀어 올린 채 돌로 굳는다 — 부서지지 않고 그 팔 밑으로 지나가게 남는다
 		if _dead_t >= 3.0 and not _petrified:
 			_petrified = true

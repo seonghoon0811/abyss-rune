@@ -8,19 +8,21 @@ uniform vec3 tint : source_color = vec3(0.62, 0.66, 0.72);
 uniform float strength = 0.22;
 uniform sampler2D noise_rg : filter_linear_mipmap, repeat_enable;
 
-varying vec3 lpos;
+varying float high;   // 땅에서 높이(m)
 
 void vertex() {
-	lpos = VERTEX;
+	high = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
 }
 
 void fragment() {
 	float face = abs(dot(normalize(NORMAL), normalize(VIEW)));
 	float rim = pow(face, 1.6);
 	float v = UV.y;                       // 0 = 위 · 1 = 아래
-	float vert = smoothstep(0.0, 0.35, v) * (1.0 - smoothstep(0.82, 1.0, v));
+	float vert = smoothstep(0.0, 0.35, v) * (1.0 - smoothstep(0.9, 1.0, v));
 	vec2 nuv = vec2(UV.x * 3.0, v * 1.4 - TIME * 0.025);
 	float n = texture(noise_rg, nuv).r * 0.6 + texture(noise_rg, nuv * 2.7 + vec2(0.3, TIME * 0.01)).g * 0.4;
 	float streak = mix(0.55, 1.25, n);
-	ALBEDO = tint * strength * rim * vert * streak;
+	// 시점(23m) 가까이 지나는 윗부분은 지운다: 긴 기둥이 화면 반을 잿빛 판으로 덮었다(12-23)
+	float near = smoothstep(12.0, 20.0, -VERTEX.z) * (1.0 - smoothstep(4.0, 11.0, high));
+	ALBEDO = tint * strength * rim * rim * vert * streak * near;
 }

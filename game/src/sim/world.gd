@@ -35,7 +35,7 @@ var enemies: Array[Enemy] = []
 var active: Array[Enemy] = []
 var _active_t := 0
 const ACTIVE_R := 50.0       ## 화면에 그리는 거리(EnemyView.SHOW_DIST 42m)보다 넉넉히
-const ACTIVE_EVERY := 10
+const ACTIVE_EVERY := 10   ## 다친 보스는 멀어도 깨워 둔다: 방이 넓어져(12-23) 문 앞 쉼터가 50m를 넘으면 보스가 되찾지 않았다
 var hash := SpatialHash.new(2.0)
 const PATHS_PER_TICK := 3         ## 한 칸에 적이 길을 찾는 수(g1.3.196)
 var _paths_left: int = PATHS_PER_TICK
@@ -52,6 +52,7 @@ const NAMED_NAMES := ["굶주린 순례자 엘다", "탑의 서기 이온", "재
 const NAMED_BY_FACTION := {
 	"beasts": ["잿빛 갈기", "밤을 우는 것", "들판 끝의 굶주림"],   # g1.3.129 밤짐승 우두머리(전엔 광부 이름이 붙었다)
 	"raiders": ["룬 낙인꾼 오르사", "약탈단 두목 가르크"],
+	"levy": ["셈이 빠른 조장 오드", "뽑는 조장 렌"],
 	"miners": ["갱도의 마지막 광부", "곡괭이를 놓지 못한 톨", "무너진 갱의 감독관"],
 	"vault": ["공방의 파수병 제7호", "꺼지지 않는 서기 이온", "룬 도관 관리인"],
 	"rift": ["뒤틀린 순례자 엘다", "결정에 먹힌 사냥꾼", "균열을 기는 어미"],
@@ -72,13 +73,14 @@ var rules := BossRules.new()           ## 그 싸움에만 있는 규칙(기획�
 var hordes := Hordes.new()            ## 몰려오는 떼(g1.3.211)
 var laws := DeepLaws.new()           ## 깊은 던전 넷의 하나뿐인 규칙
 var bells := CryptBells.new()         ## 묘소의 종(g1.3.336)
+var troops := Troops.new()            ## 징발군의 조(g1.3.434)
 var watch := Watch.new()              ## 교대 나팔(g1.3.213, 외성 보루)
 var _named_i: int = 0              ## 이 지도에 세운 네임드 수(이름 돌려 쓰기)
 var _pack_zone: Dictionary = {}      ## 무리 번호 → 처음 자리의 구역 id
 var _hold_hint_t: Dictionary = {}    ## 구역 id → 마지막 '잠긴 등불' 알림 시각
 ## 지하 기록 조각(g1.3.74): "지도id/기록id" → true. 다가가면 한 번 읽힌다(판 안에서 유지).
 var records_read: Dictionary = {}
-var texts_read: Dictionary = {}   ## 읽은 글 전부(기록·탁본·잔해에 남은 글) "지도/id" → true, 읽은 차례(g1.3.435, 기록 창 — RecordBook). 조건(records:N)은 records_read만 센다
+var texts_read: Dictionary = {}   ## 읽은 글 전부(기록·탁본·잔해에 남은 글) "지도/id" → true, 읽은 차례(g1.3.449, 기록 창 — RecordBook). 조건(records:N)은 records_read만 센다
 var taint := 0.0                     ## 작은 심연 잠식 0~1(g1.3.76): 빛 밖에서 차고 빛 안에서 빠진다
 var _taint_full := false
 var _taint_warned := false
@@ -349,6 +351,7 @@ func step(cmd: PlayerCmd) -> void:
 	kindle.tick(self)
 	turns.begin(self)
 	watch.tick(self)
+	troops.tick(self)
 	_tick_enemies()
 	_tick_shots()
 	_check_down()
@@ -639,6 +642,7 @@ func load_map(map_id: String, arrive := Vector2.INF) -> void:
 	thr.on_map()
 	places.on_map()   # 상단·떠돌이 자리(항목 목록보다 먼저 정한다)
 	inter.load_map(self)
+	troops.reset()
 	watch.on_load(self)
 	end_talk("map")
 	loot.clear()
@@ -1096,6 +1100,10 @@ func _check_respawn() -> void:
 
 # ------------------------------------------------------------------ 몹·전투(g1.3.0)
 
+func pack_of(pack: int) -> Array:
+	return _packs.get(pack, [])
+
+
 func enemy_by_id(eid: int) -> Enemy:
 	return _by_id.get(eid)
 
@@ -1253,6 +1261,7 @@ func _spawn_pack(pi: int, pk: Dictionary) -> void:
 		e.faction = fac
 		e.dark_bound = map.kind == "field" and str(pk.get("faction", map.faction)) in ["dead", "sunken", "post"]
 		e.facing = float(m.get("facing", 0.0))
+		e.home_facing = e.facing
 		_stand_guard(e)
 		e.prev_facing = e.facing
 		_register(e)
@@ -3755,6 +3764,7 @@ func _pick_active() -> void:
 	var c := player.pos
 	for e in enemies:
 		if e.state != Enemy.State.IDLE or e.pos.distance_squared_to(c) < ACTIVE_R * ACTIVE_R \
+				or (e.rank == "boss" and (e.hp < e.hp_max or e.phase > 1)) \
 				or (e.leader != null and e.leader.pos.distance_squared_to(c) < ACTIVE_R * ACTIVE_R):   # 앞 개체가 깨어 걸으면 따르는 개체도 깬다(g1.3.292)
 			active.append(e)
 		else:
@@ -3969,8 +3979,12 @@ func drop_enemy(e: Enemy) -> void:
 
 
 ## 혼자 놓은 몹을 다른 무리에 넣는다.
-func join_pack(e: Enemy, pack: int) -> void:
-	_packs.erase(e.pack)
+## whole = 제 무리는 이 몹 하나뿐이었다(통째로 지운다). false = 무리에서 이 몹만 옮긴다(징발군이 다른 조에 합칠 때).
+func join_pack(e: Enemy, pack: int, whole := true) -> void:
+	if whole:
+		_packs.erase(e.pack)
+	else:
+		(_packs[e.pack] as Array).erase(e)
 	e.pack = pack
 	(_packs[pack] as Array).append(e)
 
@@ -4013,7 +4027,7 @@ func _resolve_enemy_strike(e: Enemy) -> void:
 	var landed := ok and player.take_hit(e.dmg * in_k(e))
 	events.push(&"enemy_strike", {"id": e.id, "landed": landed})
 	if landed:
-		events.push(&"player_hurt", {"dmg": e.dmg, "from": e.pos, "hp": player.hp})
+		events.push(&"player_hurt", {"dmg": e.dmg, "from": e.pos, "hp": player.hp, "how": "melee", "id": e.id})
 		if player.act == Player.Act.DOWN:
 			events.push(&"player_down", {})
 
@@ -4045,7 +4059,7 @@ func _tick_shots() -> void:
 			end = "wall"
 		if not walled and player.act != Player.Act.DOWN and Geometry2D.get_closest_point_to_segment(player.pos, p, nxt).distance_to(player.pos) <= r:
 			if player.take_hit(float(s["dmg"])):
-				events.push(&"player_hurt", {"dmg": float(s["dmg"]), "from": p, "hp": player.hp})
+				events.push(&"player_hurt", {"dmg": float(s["dmg"]), "from": p, "hp": player.hp, "how": "shot"})
 				if player.act == Player.Act.DOWN:
 					events.push(&"player_down", {})
 				end = "hit"
@@ -4069,7 +4083,7 @@ func _blast(e: Enemy) -> void:
 	events.push(&"enemy_strike", {"id": e.id, "landed": landed})
 	events.push(&"enemy_blast", {"id": e.id, "pos": e.pos, "r": e.blast_r, "kind": e.kind})
 	if landed:
-		events.push(&"player_hurt", {"dmg": e.dmg, "from": e.pos, "hp": player.hp})
+		events.push(&"player_hurt", {"dmg": e.dmg, "from": e.pos, "hp": player.hp, "how": "blast"})
 		if player.act == Player.Act.DOWN:
 			events.push(&"player_down", {})
 	e.blow_up()
@@ -4334,6 +4348,9 @@ func _resolve_order(eid: int, o: Dictionary) -> void:
 	events.push(&"boss_strike", {"id": eid, "o": o, "landed": landed})
 	rules.on_strike(enemy_by_id(eid), o)
 	laws.foe_struck(self, enemy_by_id(eid), o)
+	if landed and float(o.get("snare", 0.0)) > 0.0:
+		player.snare(float(o["snare"]))
+		events.push(&"player_snared", {"time": float(o["snare"]), "pos": player.pos})
 	if landed and float(o.get("push", 0.0)) > 0.0 and player.alive:
 		player.push(o["dir"] as Vector2, float(o["push"]))
 	# 끌어당김(사슬 갈고리): 맞으면 기술 쓴 자리 쪽으로 pull m(벽 앞에서 멈춤)
@@ -4368,7 +4385,7 @@ func _resolve_order(eid: int, o: Dictionary) -> void:
 
 
 func _hurt_by_order(o: Dictionary) -> void:
-	events.push(&"player_hurt", {"dmg": float(o["dmg"]), "from": o["center"], "hp": player.hp})
+	events.push(&"player_hurt", {"dmg": float(o["dmg"]), "from": o["center"], "hp": player.hp, "how": "area", "id": int(o.get("id", -1))})
 	if player.act == Player.Act.DOWN:
 		events.push(&"player_down", {})
 

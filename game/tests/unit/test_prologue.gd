@@ -124,7 +124,7 @@ func test_no_fighting_zone_is_empty() -> void:
 		w.release_made()
 
 
-# ------------------------------------------------------------------ 「수레와 사람들」(PrologueTale, g1.3.434)
+# ------------------------------------------------------------------ 「수레와 사람들」(PrologueTale, g1.3.448)
 
 func _run(w: World, sec: float, until := Callable()) -> Array[String]:
 	var said: Array[String] = []
@@ -154,6 +154,9 @@ func test_five_set_out_and_eight_come_back() -> void:
 	_run(w, 1.0)
 	eq(w.tale.beat, "cart", "빼앗긴 수레 자리")
 	eq(w.tale.guards.size(), 4, "수레를 지키는 병사 넷")
+	for e in w.tale.guards:
+		eq(e.pack, w.tale.guards[0].pack, "네 병사는 한 조다")
+		check(e.state != Enemy.State.IDLE or e.pos.distance_to(w.tale.cart["pos"]) < 14.0, "순찰하러 떠나지 않고 수레를 지킨다")
 	for who: String in ["hamel", "rie", "toban"]:
 		eq(str(w.tale.crew[who]["act"]), "tied", "%s 묶여 있다" % who)
 	_run(w, 12.0)
@@ -163,6 +166,7 @@ func test_five_set_out_and_eight_come_back() -> void:
 		e.alive = false
 		e.state = Enemy.State.DEAD
 	w.enemies = w.enemies.filter(func(e: Enemy) -> bool: return e.alive and e.pos.distance_to(w.player.pos) > 60.0)
+	w.player.hp = w.player.hp_max   # 여기서부터는 대롱에 빼앗기는 몫만 본다
 	var least := [1.0]
 	_run(w, 90.0, func() -> bool:
 		least[0] = minf(least[0], w.player.hp / w.player.hp_max)

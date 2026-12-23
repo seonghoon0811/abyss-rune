@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""기록 창(data/records.json)의 「찾은 글」을 지도에서 다시 모은다(g1.3.435).
+"""기록 창(data/records.json)의 「찾은 글」을 지도에서 다시 모은다(g1.3.449).
 
 일지·조각·곳 묶음은 records.json에 손으로 적고, 이 도구는 texts(지도의 기록·탁본·잔해 글)만 새로 쓴다.
 지도의 글을 고치거나 더하면 돌린다: python3 game/tools/records_build.py  (test_record_book이 어긋남을 알려 준다)

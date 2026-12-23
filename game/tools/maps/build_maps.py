@@ -20,6 +20,7 @@ import bulwark_maps
 import crypt_maps
 import deep_maps
 import hold_maps
+import grow
 import scenery
 import settle_maps
 
@@ -271,6 +272,18 @@ def npc(body, anim, at, face_to, hold=None, tint=None, phase=0.0, name=None, rou
     if talk:
         d['talk'] = talk   # NPC 상호작용(기준서 v1): data/npcs.json people 키 — 말을 걸 수 있는 사람(좌클릭·G)
     return d
+
+
+def haul(body, at, face_to, to, to_face, **kw):
+    """두 자리 사이에서 상자를 옮기는 사람(12-23, 화면 = src/view/npc_work.gd)과 두 자리의 받침 상자. 받침은 선 자리 0.72m 앞."""
+    d = npc(body, 'idle', at, face_to, **kw)
+    out = [d]
+    for c, f in ((at, face_to), (to, to_face)):
+        a = math.atan2(f[1] - c[1], f[0] - c[0])
+        out.append(prop('crate', (c[0] + math.cos(a) * 0.72, c[1] + math.sin(a) * 0.72), round(90 - math.degrees(a), 1), w=0.8, r=0.4, h=0.4))
+        end = [round(c[0], 2), round(c[1], 2), round(math.degrees(a), 1)]
+    d['carry'] = end
+    return out
 
 
 def story_npcs(lamp=(27.0, -6.5), road=()):
@@ -1381,7 +1394,7 @@ def under_01():
     P += [npc('npc_dig', 'talk', (45.4, -18.4), (47.0, -18.8), name='광부 반', tint=[0.5, 0.44, 0.36],
               lines=['위 갱도는 약탈단 놈들 차지요.', '깊은 갱도 끝에서 소리가 나. 돌이 숨을 쉬는 소리.']),
           npc('npc_hood', 'kneel_fix', (47.5, -18.6), (47.0, -20.0), tint=[0.44, 0.4, 0.36], lines=['파란 건 이쪽, 금 간 건 저쪽. 섞으면 터져.']),
-          npc('npc_coat_m', 'kneel_fix', (55.2, -23.0), (56, -22), tint=[0.4, 0.38, 0.35])]
+          npc('npc_coat_m', 'idle', (54.4, -23.7), (53, -25), hold='pick', tint=[0.4, 0.38, 0.35])]
     # ------------------------------------------------ u6 고대 석축(d03b·e04): 검은 석재 · 도관 · 금 상감 · 고대 문 · 사람의 발판
     P += [
         prop('great_conduit', (44, -73), 100), prop('great_conduit', (58, -90), 15), prop('rt_shard', (37.4, -97.6), 20),
@@ -1446,8 +1459,13 @@ def under_01():
     A += [path([(-46, -36), (-36, -30)], 6.0, 'cave', id='u11_u2', edge='cave'),
           path([(-36, -84), (-34, -78)], 6.0, 'cave', id='u8_u3', edge='cave'),
           path([(-30, 4), (-36, -4)], 6.0, 'cave', id='u9_u2', edge='cave'),
-          path([(58, -18), (66, -20)], 6.0, 'cave', id='u10_u5', edge='cave')]
-    for pid, zid in [('u11_u2', 'u11'), ('u8_u3', 'u8'), ('u9_u2', 'u9'), ('u10_u5', 'u10')]:
+          path([(58, -18), (66, -20)], 6.0, 'cave', id='u10_u5', edge='cave'),
+          # 바깥 네 굴이 들어간 길로 되돌아 나오는 막다른 곳이었다(12-23) → 옆 굴로 빠지는 길을 하나씩
+          path([(-54, -50), (-44, -55), (-33, -58)], 6.0, 'cave', id='u11_u3', edge='cave'),
+          path([(-8, -90), (4, -84), (14, -76)], 6.0, 'cave', id='u8_u4', edge='cave'),
+          path([(30, 18), (44, 15), (56, 6), (66, 0)], 6.0, 'cave', id='u9_u10', edge='cave'),
+          path([(78, -49), (80, -58), (75, -66)], 6.0, 'ancient', id='u10_u6', edge='cave')]
+    for pid, zid in [('u11_u2', 'u11'), ('u8_u3', 'u8'), ('u9_u2', 'u9'), ('u10_u5', 'u10'), ('u11_u3', 'u11'), ('u8_u4', 'u8'), ('u9_u10', 'u9'), ('u10_u6', 'u10')]:
         for z in Z:
             if z['id'] == zid:
                 z['areas'].append(pid)
@@ -1455,10 +1473,10 @@ def under_01():
           dict(id='shaft_u8', look='sky_shaft', at=[-32.0, -98.0], r=6.0, h=32.0, solid=False, name='시장이 꺼진 구멍'),
           dict(id='shaft_u9', look='sky_shaft', at=[8.0, 24.0], r=7.0, h=32.0, solid=False, name='밭이 꺼진 구멍'),
           dict(id='shaft_u0', look='sky_shaft', at=[6.0, -30.0], r=5.0, h=34.0, solid=False, name='큰 동굴 틈')]
-    M.append(dict(id='lamp_u0', type='lamp', at=[10.0, -26.0], r=2.8, name='큰 동굴'))
-    P.append(prop('rune_lamp', (10.0, -26.0), 45, r=0.45, h=2.6, lit=False, id='lamp_u0'))
-    M.append(dict(id='lamp_u8', type='lamp', at=[-24.0, -92.0], r=2.8, name='무너진 시장'))
-    P.append(prop('rune_lamp', (-24.0, -92.0), 45, r=0.45, h=2.6, lit=False, id='lamp_u8'))
+    for lid, at_, lname in [('lamp_u0', (10.0, -26.0), '큰 동굴'), ('lamp_u8', (-24.0, -92.0), '무너진 시장'), ('lamp_u3', (-20.0, -55.0), '뿌리 숲 굴'),
+                            ('lamp_u11', (-60.0, -45.0), '버섯 숲 굴'), ('lamp_u9', (12.0, 17.0), '꺼진 밭'), ('lamp_u10', (72.0, -24.0), '옛 수로')]:
+        M.append(dict(id=lid, type='lamp', at=[*at_], r=2.8, name=lname))
+        P.append(prop('rune_lamp', at_, 45, r=0.45, h=2.6, lit=False, id=lid))
     M += [dict(id='ub4', type='reward', reward='elite_chest', at=[-74.0, -40.0], name='정예 무리'),
           dict(id='ub5', type='reward', reward='named', at=[-40.0, -102.0], name='네임드'),
           dict(id='ub6', type='reward', reward='rune_altar', at=[86.0, -30.0], name='룬 제단')]
@@ -1949,12 +1967,38 @@ def fit_rocks(m):
             p['w'] = round(2.3 * p.get('r', 0.6), 2)
 
 
+# 외성 보루를 징발군이 차지해 밀려난 약탈단(g1.3.434). 꾸밈을 다 놓은 뒤에 옮긴다(먼저 옮기면 세 지도의 꾸밈이 모두 새로 섞인다)
+MOVED = {'bw_rok': ('ash_07', (1392, 432)), 'bw_oth': ('ash_07', (1496, 432)), 'bw_berka': ('ash_07', (1560, 440)), 'bw_hana': ('ash_07', (1656, 434)),
+         'bw_scrap': ('ash_02', (1250, 330)), 'bw_gnaw': ('dungeon_02', (141.0, -17.0))}
+
+
+def _move_named(maps):
+    by = {m['id']: m for m in maps}
+    for m in ('bulwark_01', 'bulwark_03'):
+        for k in list(by[m]['markers']):
+            nid = (k.get('mobs') or [['', '', '']])[0][2:]
+            if not nid or nid[0] not in MOVED:
+                continue
+            to, at = MOVED[nid[0]]
+            i = by[m]['markers'].index(k)
+            if k['id'] == 'bb_yard':   # 상자는 보루에 남아 징발군 조가 지킨다
+                by[m]['markers'][i] = {**{a: b for a, b in k.items() if a != 'mobs'}, 'name': '징발군 짐마차 조', 'cache_name': '뽑은 룬을 담은 짐'}
+                k = {a: b for a, b in k.items()}
+                k['id'] = 'n_bw_berka'
+            else:
+                del by[m]['markers'][i]
+            by[to]['markers'].append({**k, 'at': [float(at[0]), float(at[1])]})
+
+
 def main():
     settle_maps.B = field_between.B = sys.modules[__name__]
     maps = [field_01(), under_01(), *crypt_maps.build(sys.modules[__name__]), *deep_maps.build(sys.modules[__name__]), test_open(), *ash_rest.build(sys.modules[__name__])] + abbey_maps.build(sys.modules[__name__]) + bulwark_maps.build(sys.modules[__name__]) + hold_maps.build(sys.modules[__name__])
     for m in maps:
+        grow.grow(m, maps)
+    for m in maps:
         scenery.fill(m, prop)
         fit_rocks(m)
+    _move_named(maps)
     field_index.join(maps)
     os.makedirs(OUT, exist_ok=True)
     for m in maps:

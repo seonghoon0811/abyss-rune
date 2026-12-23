@@ -21,6 +21,10 @@ func test_shooters() -> void:
 	_share("raider*4+xbow*3", 0.06)
 
 
+func test_levy_squad() -> void:
+	_share("levy_chief+levy_shield*4+levy_bow*3+levy_catch+levy_draw", 0.08, 3)
+
+
 func test_beasts() -> void:
 	_share("hound*6", 0.06)
 	_share("beast*6", 0.06, 5)   # 두 판(32번)으로는 한 번 차이에 갈린다. 서른 판 재면 0.8%
