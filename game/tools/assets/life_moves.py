@@ -410,7 +410,7 @@ def make(job) -> tuple:
         c = upright(c, BENT[name])
     if name in FIST:
         for s in "lr":
-            c = F.copy_fingers(c, s, F.load("b_idle_sh"), 0.1)
+            c = L.fist(c, s)
     c = L.ease_wrists(c, 52.0, 42.0) if name in L.TOOL_CLIPS else L.ease_wrists(c, 78.0 if name in PROP else 50.0)
     _, P = F.fk(c)
     low = min(P[b][:, 1].min() for b in ("ball_l", "ball_r", "foot_l", "foot_r"))

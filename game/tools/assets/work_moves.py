@@ -69,6 +69,32 @@ def _hole(s: str) -> tuple:
     return pm * 0.89 + flat * (0.023 if s == "l" else -0.023) - axis * 0.016, axis, np.array([0.0, 1.0, 0.0])
 
 
+THUMB = ((-0.203, -0.001, -0.062), (1.152, 0.0, 0.09), (0.351, 0.0, -0.366))      ## 엄지 세 마디: 검지·중지 위를 덮는다(왼손, 회전 벡터)
+
+
+def _vec(v) -> np.ndarray:
+    v = np.asarray(v, float)
+    a = np.linalg.norm(v)
+    return np.array([*(v / a * np.sin(a / 2)), np.cos(a / 2)])
+
+
+def fist(c: F.Clip, s: str, bend: tuple = (56.0, 68.0, 56.0)) -> F.Clip:
+    """자루를 감아쥔 주먹. 대검 쥔 손(b_idle_sh)은 첫 마디만 굽고 나머지는 펴져 있어 가는 자루에서는 손을 편 것처럼 보인다 → 마디마다 말아 쥔다."""
+    src = F.load("b_idle_sh")
+    c = F.copy_fingers(c, s, src, 0.1)
+    for f in ("index", "middle", "ring", "pinky"):
+        rest = F._rest(f"{f}_01_{s}")[0]
+        q = F.qmul(F.qinv(rest[None]), src.rot[f"{f}_01_{s}"][:1])[0]
+        axis = q[:3] * (1 if q[3] >= 0 else -1)      # 이 손가락이 굽는 축(뼈 국소)
+        axis = axis / np.linalg.norm(axis)
+        for k, a in enumerate(bend):
+            c.rot[f"{f}_0{k + 1}_{s}"] = np.repeat(F.qmul(F._rest(f"{f}_0{k + 1}_{s}")[0][None], _vec(axis * np.radians(a))[None]), c.T, 0)
+    for k, v in enumerate(THUMB):
+        turn = _vec(np.array(v) * ((1, 1, 1) if s == "l" else (1, -1, -1)))
+        c.rot[f"thumb_0{k + 1}_{s}"] = np.repeat(F.qmul(F._rest(f"thumb_0{k + 1}_{s}")[0][None], turn[None]), c.T, 0)
+    return c
+
+
 def grip(c: F.Clip, s: str, at: np.ndarray, along: np.ndarray, pole=None, thumb: float = 0.0, most: float = WRIST) -> F.Clip:
     """손이 at[T,3]에서 along[T,3] 쪽으로 뻗은 자루를 쥐게. 손바닥이 아래팔을 가장 덜 꺾는 쪽으로 돌고, 그래도 most°를 넘으면 자루를 조금 비껴 쥔다.
     thumb = 1이면 엄지가 along 쪽, −1이면 반대쪽, 0이면 덜 꺾이는 쪽."""
@@ -96,7 +122,7 @@ def grip(c: F.Clip, s: str, at: np.ndarray, along: np.ndarray, pole=None, thumb:
         out.rot[f"hand_{s}"] = F.qnorm(F.qmul(F.qinv(G[f"lowerarm_{s}"]), R))
         if best is None or a.mean() < best[0]:
             best = (a.mean(), out)
-    return F.copy_fingers(best[1], s, F.load("b_idle_sh"), 0.1)
+    return fist(best[1], s)
 
 
 def ease_wrists(c: F.Clip, most: float, free: float = 34.0) -> F.Clip:
@@ -267,7 +293,7 @@ def _dip(c: F.Clip, keys: list) -> F.Clip:
 
 def _fists(c: F.Clip, sides: str = "lr") -> F.Clip:
     for s in sides:
-        c = F.copy_fingers(c, s, F.load("b_idle_sh"), 0.1)
+        c = fist(c, s)
     return c
 
 

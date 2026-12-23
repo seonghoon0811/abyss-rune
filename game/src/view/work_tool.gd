@@ -36,6 +36,7 @@ func setup(who: CharacterModel, item: String, right: Node3D, left: Node3D, side:
 	_side = side
 	top_level = true
 	_build()
+	who.skeleton.skeleton_updated.connect(_place)   # 그 프레임의 손 자세가 정해진 뒤에 놓는다(먼저 놓으면 빠르게 휘두를 때 손보다 한 장 늦다)
 
 
 static func has_kind(item: String) -> bool:
@@ -54,6 +55,13 @@ func tick(dt: float) -> void:
 		_bench.visible = true
 	if _water != null:
 		_water.emitting = k > 0.9 and _out() > 0.9   # 팔을 뻗어 기울였을 때만
+	_place()
+
+
+func _place() -> void:
+	if not is_inside_tree() or not _who.visible:
+		return
+	var k := smoothstep(0.0, 1.0, _w)
 	var a := _rest()
 	global_transform = a if k <= 0.0 else a.interpolate_with(_at_work(), k)
 
