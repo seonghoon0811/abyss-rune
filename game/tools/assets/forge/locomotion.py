@@ -1,7 +1,7 @@
 import sys; import os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 import motion_forge as M, numpy as np
 BOW_UP=(0,0,1); BOW_ARROW=(0,1,0)          # 활: 손 국소 +Z = 활 위 끝, +Y = 아래팔 연장
-STAFF_UP=(0.052,-0.707,0.705); STAFF_SIDE=(0,1,0)   # 등불 지팡이: 무기 +Y(등불 쪽)를 손 국소로
+STAFF_UP=M.STAFF_UP; STAFF_SIDE=(0,1,0)   # 등불 지팡이: 무기 +Y(등불 쪽)를 손 국소로
 
 def follow(c, off, bone='pelvis'):
     G,P=M.fk(c); p=P[bone]
@@ -18,8 +18,10 @@ m=M.damp(m,['upperarm_l','lowerarm_l'],0.25); m=M.damp(m,['spine_03','neck_01','
 out['l_run']=m
 # 서기
 idle=M.load('idle')
-li=M.reach(idle,'r',follow(idle,(-0.3,0.2,0.18)),pole=(-1,-0.4,-0.4),keep_hand=False)
-li=M.orient(li,'hand_r',STAFF_UP,[(0,(-0.05,1,0.08))],STAFF_SIDE,[(0,(0,-0.3,1))])
+# g1.3.384: 손을 아래팔이 눕는 높이(골반 위 0.35m, 팔꿈치는 옆구리 아래)로 들고 손목은 거의 편 채 지팡이를 쥠(M.hold_staff) — 예전엔 골반 위 0.2m에서
+# 아래팔이 36° 숙고 손목을 꺾어 자루를 세웠다.
+li=M.reach(idle,'r',follow(idle,(-0.3,0.35,0.24)),pole=(-0.6,-1,-0.3),keep_hand=False)   # 팔꿈치는 옆구리 아래로
+li=M.hold_staff(li,[(0,(-0.05,1,0.08))],[(0,(0,-0.3,1))],0.55)
 out['l_idle']=li
 wk=M.load('walk')
 lw=M.reach(wk,'r',follow(wk,(-0.3,0.2,0.2)),pole=(-1,-0.4,-0.4),keep_hand=False)

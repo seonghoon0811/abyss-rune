@@ -45,7 +45,9 @@ def _hand_frame(side: str):
     finger = _u(pm)
     fwd = _u(finger - axis * finger.dot(axis))
     flat = _u(np.cross(fwd, axis))
-    return fwd, axis, flat, pm * 0.62 - flat * 0.03
+    # 쥐는 자리 = 주먹 구멍 가운데(g1.3.384, Godot과 같게). 옛 「pm × 0.62 − flat × 0.03」은 왼손에선 손등 쪽이라 활이 손등 밖 6cm에 붙었다.
+    palm = -flat if side == "r" else flat
+    return fwd, axis, flat, pm * 0.89 + palm * 0.023 - axis * 0.016
 
 
 BOW_FWD, BOW_AXIS, BOW_FLAT, BOW_GRIP = _hand_frame("l")     ## 활 국소 X(과녁)·Y(위)·Z, 손잡이 원점 — 왼손 국소

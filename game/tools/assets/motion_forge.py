@@ -30,6 +30,10 @@ from build_assets import _add_tracks  # noqa: E402
 
 HERO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "characters", "hero_m.glb")
 FPS = 30.0
+## 등불 지팡이 자루(위 = 등불 쪽)를 오른손 뼈 국소 방향으로(g1.3.384): 주먹 구멍(새끼 → 검지 뿌리)에서 손가락 쪽으로 15°
+## 기운 쥠 — 자루가 새끼 쪽 손바닥 아래에서 들어가 엄지·검지 사이로 나온다. character_model.gd CLASS_WEAPONS lamp_staff rot (0, 0, -15)과 짝.
+## 옛 값 (0.052, -0.707, 0.705)은 주먹 구멍에서 60° 비껴 자루가 손가락을 사선으로 뚫고 지나 「손을 지팡이 옆에 갖다 붙인」 꼴이었다.
+STAFF_UP = (-0.0214, 0.4974, 0.8673)
 _BASE: glb.GltfIn | None = None
 
 
@@ -465,6 +469,23 @@ def blend_loops(a: Clip, b: Clip, w: float, bob: float = 1.0, frames: int = 30) 
         out.rot[k][-1] = out.rot[k][0]
         out.pos[k][-1] = out.pos[k][0]
     return out
+
+
+def hold_staff(c: Clip, staff_keys: list, side_keys: list, bend: float = 0.4) -> Clip:
+    """오른손이 등불 지팡이를 쥔 손목(g1.3.384). 손목을 펴고(손가락 = 아래팔 연장) 아래팔을 비틀어 자루를 staff_keys 쪽에
+    가장 가깝게 한 자세와, 자루를 staff_keys에 딱 맞춘 자세(손가락은 side_keys 쪽) 사이를 bend만큼 섞는다.
+    딱 맞추기만 하면 손목이 60~80° 꺾였다(사람 손목은 쥔 채 20~30°). 그래서 지팡이 기울기는 팔 자세를 따라가고,
+    팔을 흔들면 지팡이도 팔째 흔들린다 — 세우고 싶으면 손을 들어 아래팔을 눕힌다."""
+    _, P = fk(c)
+    fa = P["hand_r"] - P["lowerarm_r"]
+    fa = fa / np.linalg.norm(fa, axis=1, keepdims=True)
+    nat = orient(c, "hand_r", (0.0, 1.0, 0.0), [(t, tuple(fa[i])) for i, t in enumerate(c.times)], STAFF_UP, staff_keys)
+    exact = orient(c, "hand_r", STAFF_UP, staff_keys, (0.0, 1.0, 0.0), side_keys)
+    out = c.copy()
+    a, b = nat.rot["hand_r"], exact.rot["hand_r"]
+    b = np.where(np.sum(a * b, -1, keepdims=True) < 0, -b, b)
+    out.rot["hand_r"] = qslerp(a, b, np.full(c.T, bend))
+    return copy_fingers(out, "r", load("m_staff_combo"), 0.0)   # 손가락 = 작가 지팡이 동작의 쥔 손(맨주먹보다 느슨히 감쌈)
 
 
 def damp(c: Clip, bones: list[str], k: float) -> Clip:
