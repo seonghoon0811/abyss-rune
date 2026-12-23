@@ -485,7 +485,9 @@ static func _hide_mat(nm: String) -> StandardMaterial3D:
 		var m := StandardMaterial3D.new()
 		m.resource_name = nm
 		m.vertex_color_use_as_albedo = true
-		m.albedo_color = Color(1.75, 1.72, 1.68)   # 어두운 들판에서도 몸이 읽히게
+		# 짐승 가죽·털은 1.75배로 밝힌 위에 몸 빛(world_view _body_light)이 또 겹쳐 온몸이 하얗게 떴다(12-24) → 제 색 가까이로
+		var lift := 0.64 if nm in ["beast_hide", "beast_tuft"] else 1.75
+		m.albedo_color = Color(lift, lift * 0.983, lift * 0.96)
 		m.rim_enabled = true
 		m.rim = 0.55
 		m.rim_tint = 0.4

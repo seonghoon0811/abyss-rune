@@ -43,7 +43,11 @@ void fragment() {
 	// 물때: 바람에 밀려 줄지어 뜬 재와 썩은 잎. 천천히 흐른다
 	vec2 w = p + vec2(t * 0.03, t * 0.012);
 	float film = texture(noise_tex, vec2(w.x * 0.045 + w.y * 0.02, w.y * 0.13 - w.x * 0.03)).r;
-	float fleck = texture(noise_tex, w * 1.15).r;
+	// 한 장을 1m마다 되풀이하면 비늘무늬가 된다(12-24) → 서로 안 맞는 각과 크기로 셋을 섞고 큰 물결로 비튼다
+	vec2 q = w + (vec2(texture(noise_tex, w * 0.083).r, texture(noise_tex, w.yx * 0.071 + 0.37).r) - 0.5) * 2.6;
+	float fleck = texture(noise_tex, mat2(vec2(0.83, 0.56), vec2(-0.56, 0.83)) * q * 0.79).r * 0.4
+		+ texture(noise_tex, mat2(vec2(0.28, -0.96), vec2(0.96, 0.28)) * q * 1.31).r * 0.34 + texture(noise_tex, mat2(vec2(-0.71, 0.7), vec2(-0.7, -0.71)) * q * 0.37).r * 0.26;
+	fleck = clamp((fleck - 0.5) * 1.75 + 0.5, 0.0, 1.0);                // 섞으면 흐려지는 만큼 되살린다
 	float scum = smoothstep(0.52, 0.66, film) * smoothstep(0.42, 0.62, fleck) * water;
 	float lip = smoothstep(0.1, 0.17, deep) * (1.0 - smoothstep(0.19, 0.3, deep));     // 물가에 밀려 쌓인 거품 줄
 	vec3 col = mix(vec3(0.03, 0.026, 0.021), vec3(0.008, 0.012, 0.014), water);

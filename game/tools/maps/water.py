@@ -12,6 +12,7 @@ from shapely.ops import unary_union
 
 CELL = 2.0
 DRY = ('fire_pit', 'lv_torch', 'camp_tent', 'st_kiln', 'forge', 'merchant_wagon', 'hay_rot', 'ld_sheaves')     # 물에 잠기면 말이 안 되는 것 둘레는 뭍
+WET = {'fd_jetty': 9.5, 'fd_waterlift': 8.0, 'fd_boardwalk': 8.0}          # 물건 → 둘레로 물이 드는 반지름(m)
 # 장 → 구역 → (무엇, 덮는 몫 0~1)
 COVER = {
     'ash_02': {'m_reed': ('water', .5)},
@@ -78,6 +79,10 @@ def flood(s, m, clip):
         else:
             n = _noise(X.shape, seed, SIZE[kind])
             now = here & (n < np.quantile(n[here], share))
+        if kind == 'water':                                           # 물에 서 있어야 말이 되는 물건: 앞쪽으로 물을 끌어온다
+            pools = [Point(p['at'][0] + 2.2, p['at'][1] + 2.2).buffer(WET[p['m']]) for p in m['props'] if p['m'] in WET]
+            if pools:
+                now |= here & inside(unary_union(pools))
         masks[kind] = masks.get(kind, np.zeros(X.shape, bool)) | now
     m['floods'] = []
     for kind, wet in masks.items():
