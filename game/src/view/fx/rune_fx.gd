@@ -359,7 +359,7 @@ func blast(at: Vector3, r: float, k := 1.0) -> void:
 func _fire_on(id: int, at: Vector3, r: float, to: Vector3) -> void:
 	var run := to - at
 	var len := run.length()
-	var rec := {"pos": at, "run": run, "r": r, "t": 0.0, "end": -1.0, "flames": [], "light": -1, "marks": [], "acc": 0.0}
+	var rec := {"pos": at, "run": run, "r": r, "t": 0.0, "end": -1.0, "flames": [], "light": -1, "marks": [], "acc": 0.0, "roll": 0.0}
 	var n := clampi(int((PI * r * r + 2.0 * r * len) * 1.35), 9, 52 if quality > 0 else 14)
 	for i in n:
 		var big := i % 3 == 0
@@ -367,7 +367,7 @@ func _fire_on(id: int, at: Vector3, r: float, to: Vector3) -> void:
 		var free: Array = _flame_free[pool]
 		if free.is_empty():
 			continue
-		var f := sqrt((float(i) + 0.5) / float(n))
+		var f := pow((float(i) + 0.5) / float(n), 0.68)   # 고르게(0.5)보다 가운데가 빽빽하게
 		var d := _flat(float(i) * 2.4 + _r(-0.4, 0.4) + 0.001) * f * r * _r(0.86, 1.06)
 		var u := 0.0
 		if len > 0.5:   # 띠를 따라 고르게, 옆으로만 흩음
@@ -375,10 +375,10 @@ func _fire_on(id: int, at: Vector3, r: float, to: Vector3) -> void:
 			var side := Vector3(-run.z, 0, run.x) / len
 			f = absf(_r(-1.0, 1.0))
 			d = run * u + side * r * f * (1.0 if i % 2 == 0 else -1.0)
-		var h := _r(1.3, 2.1) if big else _r(0.7, 1.35)
-		h *= 1.15 - 0.4 * f
+		# 가운데는 사람 키보다 높게, 가장자리는 무릎까지 — 높이가 다 비슷하면 위에서 볼 때 바닥 무늬로 읽힌다
+		var h := (_r(1.7, 2.5) if big else _r(0.9, 1.6)) * (1.4 - 0.75 * f)
 		(rec["flames"] as Array).append({"pool": pool, "slot": free.pop_back(), "at": at + d + Vector3(0, 0.02, 0), "h": h,
-			"w": h * _r(0.8, 1.15), "born": (f * 0.45 if len <= 0.5 else u * minf(len * 0.05, 0.6)) + _r(0.0, 0.08), "f": f})
+			"w": h * _r(0.62, 0.9), "born": (f * 0.45 if len <= 0.5 else u * minf(len * 0.05, 0.6)) + _r(0.0, 0.08), "f": f})
 	rec["marks"] = []
 	for j in maxi(1, int(ceilf(len / (r * 1.5)))):
 		var c := at + (run * (float(j) + 0.5) / ceilf(len / (r * 1.5)) if len > 0.5 else Vector3.ZERO)
@@ -410,6 +410,16 @@ func _tick_fires(dt: float) -> void:
 			f["acc"] = float(f["acc"]) - 1.0
 			fling((f["pos"] as Vector3) + (f["run"] as Vector3) * _rng.randf() + _flat() * sqrt(_rng.randf()) * float(f["r"]) + Vector3(0, _r(0.1, 0.7), 0), Vector3(_r(-0.4, 0.4), _r(1.2, 3.0), _r(-0.4, 0.4)),
 				_r(0.028, 0.055), _r(0.8, 1.7), Color(1.0, 0.5, 0.13, 2.0), -0.2, 0.4, 0.035, 0.0, 0.25, 0.6)
+		if quality > 0 and e < 0.25:   # 불 사이로 구르며 솟는 불덩이와 검은 연기: 불길에 부피를 준다
+			f["roll"] = float(f["roll"]) + dt * minf(2.0 + float(f["r"]) * 1.6 + (f["run"] as Vector3).length() * 0.5, 9.0)
+			while float(f["roll"]) > 1.0:
+				f["roll"] = float(f["roll"]) - 1.0
+				var reach := float(f["r"]) * minf(t / 0.5, 1.0) * 0.75
+				var at := (f["pos"] as Vector3) + (f["run"] as Vector3) * _rng.randf() + _flat() * sqrt(_rng.randf()) * reach
+				if _rng.randf() < 0.65:
+					_puff(at + Vector3(0, 0.45, 0), _r(1.1, 1.8), _r(0.6, 0.9), 0.0, 0.72, 0.4, _r(0.9, 1.5), 0.3)
+				else:
+					_puff(at + Vector3(0, 1.5, 0), _r(1.6, 2.4), _r(1.1, 1.6), 0.0, 0.05, 0.42, _r(1.6, 2.4), 0.2)
 		if e >= 1.0:
 			for fl: Dictionary in f["flames"]:
 				_flame[int(fl["pool"])].set_instance_transform(int(fl["slot"]), _hidden())
