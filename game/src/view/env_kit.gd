@@ -12,6 +12,8 @@ const TRI_OCC_SHADER: Shader = preload("res://src/view/shaders/env_occ_tri.gdsha
 const UV_SHADER: Shader = preload("res://src/view/shaders/env_uv.gdshader")              ## 사진 질감 모델(채도 조절)
 const UV_OCC_SHADER: Shader = preload("res://src/view/shaders/env_occ_uv.gdshader")      ## 나무·큰 바위(가림 처리)
 const FLAT_OCC_SHADER: Shader = preload("res://src/view/shaders/env_occ_flat.gdshader")  ## 무늬 없는 색 재질(가림 처리, g1.3.12)
+const CARVE_SHADER := preload("res://src/view/shaders/rune_carve.gdshader")
+const CARVE_OCC_SHADER := preload("res://src/view/shaders/rune_carve_occ.gdshader")
 const WINDOW_SHADER: Shader = preload("res://src/view/shaders/window_glow.gdshader")      ## 불 켜진 창·등불 유리(g1.3.90)
 const WINDOW_OCC_SHADER: Shader = preload("res://src/view/shaders/window_glow_occ.gdshader")   ## 같은 것의 가림 처리 사본
 const TEX := "res://assets/textures/"
@@ -126,7 +128,7 @@ const MATS := {
 		"cool": Color(0.3, 0.08, 0.28), "glow": Color(0.7, 0.34, 0.64), "hot": Color(0.95, 0.8, 0.95)}},
 	"char_stalk": {"color": Color(0.19, 0.176, 0.165), "rough": 0.95},   # 불 놓은 밭의 탄 그루
 	"cinder": {"color": Color(0.2, 0.05, 0.02), "emit": Color(1.0, 0.36, 0.08), "energy": 1.1},
-	"rune_faint": {"color": Color(0.16, 0.09, 0.05), "emit": Color(1.0, 0.5, 0.16), "energy": 0.85},
+	"rune_faint": {"shader": "rune_carve", "glow": Color(1.0, 0.5, 0.16), "energy": 1.5},
 	# g1.3.3: 하얗게 뜨던 창 → 안쪽 불빛처럼 낮게(단색 0.75). g1.3.90: 단색은 가까이서 주황 판지·멀리서 어두운 점 → 방 안 불빛 셰이더
 	# (아래 노란 불가·위 붉은 그늘·창마다 다른 밝기와 깜박임, 시안 b02·o01). 등불 유리도 같은 재질
 	"window_glow": {"shader": "window_glow", "energy": 1.5},
@@ -173,12 +175,12 @@ const MATS := {
 	# 살아 있는 홈은 고대 청록(바깥 줄 R02 글자·선돌 B)과 불이 깨운 잿불(안쪽 띠·바퀴살·화톳불 받침·선돌 A) 두 계열
 	"ring_stone": {"alb": 72, "uvtex": "ancient_stone", "tint": Color(0.5, 0.5, 0.52), "sat": 0.15, "grime": 0.6, "dust": 0.4},
 	"ring_groove": {"alb": 72, "uvtex": "ancient_stone", "tint": Color(0.5, 0.5, 0.5), "sat": 0.1, "grime": 0.0},
-	"rune_groove_glow": {"color": Color(0.14, 0.07, 0.03), "emit": Color(1.0, 0.48, 0.15), "energy": 3.0},
-	"rune_groove_teal": {"color": Color(0.03, 0.1, 0.09), "emit": Color(0.3, 0.95, 0.82), "energy": 3.0},
+	"rune_groove_glow": {"shader": "rune_carve", "glow": Color(1.0, 0.48, 0.15), "energy": 2.6},
+	"rune_groove_teal": {"shader": "rune_carve", "body": Color(0.1, 0.115, 0.115), "glow": Color(0.34, 0.78, 0.72), "energy": 1.3},
 	"menhir_rock": {"alb": 72, "uvtex": "env:rock_dark_a", "tint": Color(0.55, 0.55, 0.56), "sat": 0.15, "grime": 0.8},
 	"menhir_rock_b": {"alb": 72, "uvtex": "env:rock_dark_b", "tint": Color(0.55, 0.55, 0.56), "sat": 0.15, "grime": 0.8},
 	"menhir_groove": {"color": Color(0.2, 0.195, 0.19), "rough": 0.95},
-	"rune_floor_glow": {"color": Color(0.12, 0.07, 0.04), "emit": Color(1.0, 0.5, 0.16), "energy": 0.42},
+	"rune_floor_glow": {"shader": "rune_carve", "glow": Color(1.0, 0.5, 0.16), "energy": 0.8},
 	"leaf_ash": {"color": Color(0.3, 0.33, 0.27), "rough": 0.9},
 	"alloy_worn": {"color": Color(0.4, 0.39, 0.37), "metal": 0.45, "rough": 0.58},   # 담을 기운 닳은 합금 판(rt_alloy 판은 불빛을 받아 종이처럼 하얬음)
 	"herb_dry": {"color": Color(0.42, 0.38, 0.26), "rough": 0.95},
@@ -729,6 +731,10 @@ func occ_variant(mat: Material) -> Material:
 		var sm := (mat as ShaderMaterial).duplicate() as ShaderMaterial
 		sm.shader = TRI_OCC_SHADER if sm.shader == TRI_SHADER else UV_OCC_SHADER
 		out = sm
+	elif mat is ShaderMaterial and (mat as ShaderMaterial).shader == CARVE_SHADER:
+		var cm := (mat as ShaderMaterial).duplicate() as ShaderMaterial   # g1.3.547: 성벽·망루에 새긴 룬
+		cm.shader = CARVE_OCC_SHADER
+		out = cm
 	elif mat is StandardMaterial3D:
 		var st := mat as StandardMaterial3D
 		if st.albedo_texture != null and st.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
