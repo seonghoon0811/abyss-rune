@@ -48,6 +48,7 @@ func _hit(c: CraftWindow, kind: String, id: String) -> Vector2:
 func _run() -> void:
 	_main = (load("res://src/app/main.tscn") as PackedScene).instantiate()
 	_main.set("auto_graphics", false)
+	_main.set("skip_warm", true)   # 클라우드에서 미리 그리기 5분 건너뜀
 	root.add_child(_main)
 	while not bool(_main.get("playing")):
 		await process_frame
