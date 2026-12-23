@@ -132,7 +132,8 @@ const KIND_MOVES := {
 	"lamp_staff": {"idle": "l_idle", "walk": "l_walk", "run": "l_run"},
 }
 ## 살·천·쇠를 새로 빚은 사람 뼈대 보스(g1.3.474, tools/assets/giant_body.py): 색은 정점 색에 있다
-const GIANT_BODIES := ["foe_lampkeeper", "foe_gatekeeper", "foe_morc", "foe_colossus", "foe_gatebearer"]
+const GIANT_BODIES := ["foe_lampkeeper", "foe_gatekeeper", "foe_morc", "foe_colossus", "foe_gatebearer",
+	"raider_mh", "slaver_mh", "foe_xbow", "foe_priest", "foe_sentinel"]
 const RIM_SHADER: Shader = preload("res://src/view/shaders/rim.gdshader")
 const BEHIND_SHADER: Shader = preload("res://src/view/shaders/behind.gdshader")
 ## g1.3.65: 몸에 박힌 룬 결정도 배경의 빛 결정과 같은 셰이더(어두운 유리 몸 + 모서리·안쪽 결만 빛남)로 —
