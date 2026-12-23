@@ -14,7 +14,7 @@ const RUN_FROM := 2.6                  ## 이보다 빠르면 뛴다(m/s)
 
 var view: WorldView
 var _men: Dictionary = {}              ## 사람 → {cm, light, act}
-var _shoe: Node3D
+var _tag: Node3D
 
 
 func has(who: String) -> bool:
@@ -69,11 +69,11 @@ func on_event(e: Dictionary) -> void:
 		for who: String in _men:
 			_free(who)
 		_men.clear()
-		if _shoe != null:
-			_shoe.queue_free()
-			_shoe = null
+		if _tag != null:
+			_tag.queue_free()
+			_tag = null
 	elif e["kind"] == &"pro_cue" and str(e["what"]) == "vanish":
-		_drop_shoe(e["pos"])
+		_drop_tag(e["pos"])
 
 
 func _free(who: String) -> void:
@@ -146,22 +146,24 @@ func _pose(m: Dictionary, p: Dictionary, dt: float) -> void:
 	cm.play(clip, 0.25, speed)
 
 
-## 페일이 서 있던 자리에 남은 신발 한 짝.
-func _drop_shoe(at: Vector2) -> void:
-	_shoe = Node3D.new()
-	var hide := StandardMaterial3D.new()
-	hide.albedo_color = Color(0.2, 0.13, 0.08)
-	hide.roughness = 0.9
-	for part: Array in [[Vector3(0.0, 0.05, 0.0), Vector3(0.3, 0.1, 0.12)], [Vector3(-0.09, 0.15, 0.0), Vector3(0.12, 0.2, 0.12)]]:
+## 페일이 서 있던 자리에 떨어진 이름패(쇠판과 끊어진 끈).
+func _drop_tag(at: Vector2) -> void:
+	_tag = Node3D.new()
+	for part: Array in [[Vector3(0.0, 0.03, 0.0), Vector3(0.22, 0.02, 0.14), 0.0, Color(0.42, 0.4, 0.36), 0.7],
+			[Vector3(-0.2, 0.02, 0.05), Vector3(0.24, 0.01, 0.025), 0.5, Color(0.2, 0.13, 0.08), 0.0],
+			[Vector3(-0.19, 0.02, -0.07), Vector3(0.2, 0.01, 0.025), -0.7, Color(0.2, 0.13, 0.08), 0.0]]:
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = part[3]
+		mat.metallic = part[4]
+		mat.roughness = 0.6
 		var mi := MeshInstance3D.new()
-		var cap := SphereMesh.new()
-		cap.radius = 0.5
-		cap.height = 1.0
-		mi.mesh = cap
-		mi.material_override = hide
+		var box := BoxMesh.new()
+		box.size = part[1]
+		mi.mesh = box
+		mi.material_override = mat
 		mi.position = part[0]
-		mi.scale = part[1]
-		_shoe.add_child(mi)
-	_shoe.position = Vector3(at.x, 0.0, at.y)
-	_shoe.rotation.y = 0.7
-	add_child(_shoe)
+		mi.rotation.y = part[2]
+		_tag.add_child(mi)
+	_tag.position = Vector3(at.x, 0.0, at.y)
+	_tag.rotation.y = 0.7
+	add_child(_tag)

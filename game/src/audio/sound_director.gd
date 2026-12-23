@@ -182,6 +182,8 @@ func setup(w: World, v: WorldView, h: Hud) -> void:
 	if hud != null:
 		hud.menu.chosen.connect(func(_a: String) -> void: play_ui("ui/click"))
 		hud.class_select.chosen.connect(_on_class_chosen)
+		hud.slots.play.connect(func(_i: int) -> void: _on_class_chosen("berserker"))
+		hud.slots.begin.connect(func(_i: int, cid: String, _n: String, _w: bool) -> void: _on_class_chosen(cid))
 	apply_volumes()
 
 
@@ -1668,7 +1670,7 @@ func _tick_ui() -> void:
 	_ui_edge("window", hud.window.visible, "ui/window_open", "ui/window_close")
 	_ui_edge("map", hud.world_map.visible, "ui/map_open", "ui/map_close")
 	_ui_edge("menu", hud.menu.visible, "ui/menu_open", "ui/menu_close")
-	var cs_vis := hud.class_select.visible
+	var cs_vis := hud.class_select.visible or hud.slots.visible
 	if cs_vis and not bool(_ui_vis.get("class", false)):
 		_music_override = "title"
 		refresh_place()
@@ -1677,7 +1679,7 @@ func _tick_ui() -> void:
 	if mh != _menu_hover and mh >= 0:
 		play("ui/hover")
 	_menu_hover = mh
-	var ch := int(hud.class_select.get("_hover")) if cs_vis else -1
+	var ch := hud.slots.hovered if hud.slots.visible else (int(hud.class_select.get("_hover")) if cs_vis else -1)
 	if ch != _class_hover and ch >= 0:
 		var snd := "ui/class_hover"
 		if bank.has(snd):

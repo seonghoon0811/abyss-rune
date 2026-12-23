@@ -159,6 +159,10 @@ func build_steps(m: MapDef, grid: NavGrid) -> Array[Callable]:
 		halls = HallView.new()
 		halls.prepare(m)
 		add_child(halls)
+	_fires.clear()
+	for pr: Dictionary in m.props:
+		if str(pr.get("m", "")) == "fire_pit" and bool(pr.get("fire", false)):
+			_fires.append(MapDef.marker_pos(pr))
 	return [_build_inside, _build_void, _build_distance, _step_floor, _step_paving, _build_terrain, _build_edges, _build_blocks,
 		_step_halls, _step_roads, _step_props, _step_scatter, _step_marks, _build_dark, _build_glow_mist, _seal_edges, _flush_batches, _build_candles]
 
@@ -230,7 +234,7 @@ func _start_side() -> void:
 		_side.halls = halls
 		_side.cam_dir = cam_dir
 		_side._vr.seed = hash(map.id) + 356
-		for key: String in ["_dist", "_dist_origin", "_dist_w", "_dist_h", "_cover_w", "_in_look", "_looks", "_inside", "_in_origin", "_in_w", "_in_h"]:
+		for key: String in ["_dist", "_dist_origin", "_dist_w", "_dist_h", "_cover_w", "_in_look", "_looks", "_inside", "_in_origin", "_in_w", "_in_h", "_fires"]:
 			_side.set(key, get(key))
 		for model: String in SCATTER_MODELS + ROCKS_LO:
 			_side.kit.borrow(kit, model)
@@ -1908,7 +1912,15 @@ func _cover_nodes(node: Node, xf: Transform3D) -> void:
 
 ## 모델 하나를 MultiMesh 묶음에 넣는다. wid = 가로 크기(m, -1이면 hgt 비율로), hgt = 높이(m, -1이면 wid 비율로).
 ## shadow: 해 그림자를 드리우나. 낮은 것(1m 밑)·걷는 곳에서 먼 것은 끈다 — 그림자 그리기 비용(g1.1.8 측정 25%)을 줄인다.
+var _fires: Array[Vector2] = []   ## 타는 모닥불 자리: 둘레 FIRE_BARE 안에는 풀이 없다
+const FIRE_BARE := 4.2
+
+
 func _place_batch(model: String, p: Vector2, wid: float, hgt: float, yaw: float, sink: float, shadow := true) -> void:
+	if not _fires.is_empty() and model.begins_with("grass_"):
+		for f in _fires:
+			if f.distance_squared_to(p) < FIRE_BARE * FIRE_BARE:
+				return
 	var bb := kit.aabb(model)
 	var base_w := maxf(bb.size.x, bb.size.z)
 	var sx := wid / base_w if wid > 0.0 else hgt / bb.size.y
@@ -3215,6 +3227,9 @@ func _build_props_all() -> void:
 		else:
 			n.position.y += prop_ground(model, at, w, yaw)
 		add_child(n)
+		if model == "fire_pit":   # 화덕 돌은 제 불빛에 그림자가 떨어져 보인다
+			for c: Node in n.find_children("*", "GeometryInstance3D", true, false):
+				(c as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if model in SHADOW_PROXY:
 			_shadow_proxy(n, model)
 		if model in ENTERABLE:

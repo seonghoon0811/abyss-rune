@@ -52,6 +52,8 @@ var enemy_shots: EnemyShots            ## 적 투사체 그림(g1.3.129)
 var _shot_looks: Dictionary = {}       ## 적 종류 → 투사체 모양(bolt·orb·ray)
 var _pending_says: Dictionary = {}     ## 적 id → 그림이 생기기 전에 온 말(BossRules)
 var _pending_barks: Dictionary = {}    ## 적 id → 그림이 생기기 전에 온 대사 소식(g1.3.71)
+var hide_player := false               ## 캐릭터 고르는 동안: 규칙 쪽 주인공은 있지만 그리지 않는다(HearthStage)
+var extra_feet: Array[CharacterModel] = []   ## 발밑 그림자를 함께 드리울 몸(HearthStage의 인물)
 var hovered_id := -1                   ## 커서 아래 적(main이 명령에 넣는다)
 var hovered_use := -1                  ## 커서 아래 상호작용 항목(g1.3.126, main이 명령에 넣는다)
 var camera: Camera3D                   ## 체력 막대 방향·적 집기에 쓴다(main이 넘김)
@@ -356,7 +358,8 @@ func needs_rehearsal() -> bool:
 ## 그리지만, 싸울 때만 생기는 조합(몸 덧그리기·재로 굳음·불티·궤적·예고·날아가는 것)이 빠져 있어 첫 싸움마다 뚝뚝 끊겼다
 ## (tests/hitch.gd로 셈). → 연습용 규칙 세계를 하나 만들어 이 직업의 평타·기술·대시와 모든 적 종류를 불러오는 화면 뒤에서
 ## 실제로 한 번 싸우게 한다. 기술·적을 새로 더해도 따로 적어 둘 것이 없다. 진짜 세계(경험치·적·저장)는 건드리지 않는다.
-func rehearse(progress: Callable) -> void:
+## foes = 모든 적 종류와 쓰러짐까지(직업이 달라도 같으므로 한 번이면 된다).
+func rehearse(progress: Callable, foes := true) -> void:
 	_rehearsed[_rehearsal_key()] = true
 	var real := world
 	var spawn_was := World.spawn_default
@@ -370,7 +373,8 @@ func rehearse(progress: Callable) -> void:
 	rw.player.growth.set_open_all(true)
 	rw.player.refresh_stats(true)
 	_swap_world(rw)
-	_stage_enemies(rw)
+	if foes:
+		_stage_enemies(rw)
 	rw.events.drain()
 	var cmd := PlayerCmd.new()
 	var script: Array[StringName] = [&"", &"skill_q", &"skill_w", &"skill_e", &"skill_r", &"ult", &"dash"]
@@ -392,7 +396,8 @@ func rehearse(progress: Callable) -> void:
 				cmd.clear_presses()
 			on_events(rw.events.drain())
 			await get_tree().process_frame
-	await _rehearse_deaths()
+	if foes:
+		await _rehearse_deaths()
 	progress.call(1.0)
 	_swap_world(real)
 	_clear_enemy_views()
@@ -1118,6 +1123,8 @@ func render(alpha: float) -> void:
 	_dt = clampf(get_process_delta_time(), 0.0, 0.1)
 	player_view.recall_on = world.recall_t >= 0.0
 	player_view.render(alpha)
+	if hide_player:
+		player_view.visible = false
 	var te := Time.get_ticks_usec()
 	_render_enemies(alpha)
 	body_fx.tick(_dt, camera)
@@ -1388,6 +1395,8 @@ func _render_shadows() -> void:
 	var pm := player_view.model
 	if player_view.visible:
 		_shadows.add(-1, pm.foot(), 0.0, world.player.radius * 1.35)
+	for cm in extra_feet:
+		_shadows.add(-cm.get_instance_id(), cm.foot(), 0.0, 0.42)
 	for v: EnemyView in _enemy_views.values():
 		if v.visible:
 			_shadows.add(v.enemy.id, v.model.foot(), 0.0, v.enemy.radius * (1.9 if v.enemy.rank == "boss" else 1.3), v.shadow_fade() * ENEMY_SHADOW, v.shadow_along())
