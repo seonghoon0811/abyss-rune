@@ -3,7 +3,7 @@ extends RefCounted
 ##  cl_* = 기계다: 숨을 쉬지 않고, 한 마디씩 탁 움직여 딱 멎는다(같은 값을 두 번 적어 멈춤을 만든다). 일 하나를 끝내면 손을 내리고 다음 일을 읽는다.
 ##  spin = 허리 위만 도는 각(다리는 그대로) — 사람 몸은 못 하는 이 기계만의 동작.
 
-const MACH := {"up": -0.08, "fwd": 0.0, "lean": 3.0, "bend": 2.0, "nod": 0.0, "el": 62.0, "er": 62.0,
+const MACH := {"up": -0.04, "fwd": 0.0, "lean": 3.0, "bend": 2.0, "nod": 0.0, "el": 62.0, "er": 62.0,
 	"hl": [0.5, -0.32, 0.12], "hr": [-0.5, -0.32, 0.12], "fl": [0.08, 0.0, 0.06], "fr": [-0.08, 0.0, -0.06]}
 ## 꺼져 있을 때: 한쪽 무릎을 꿇고 두 팔 통을 바닥에 내려놓았다
 const OFF := {"up": -0.44, "fwd": 0.0, "lean": 24.0, "bend": 34.0, "nod": 26.0, "el": 60.0, "er": 60.0,
@@ -82,9 +82,9 @@ const POSES := {
 }
 
 const GAITS := {
-	"cl_walk": {"go": [0, 1], "stride": 0.92, "t": 1.3, "duty": 0.7, "lift": 0.13, "sway": 0.05, "rock": 1.5, "bob": 0.03, "hip": 3.0, "arm": 0.05, "pose": MACH},
-	"cl_run": {"go": [0, 1], "stride": 1.5, "t": 0.92, "duty": 0.54, "lift": 0.2, "sway": 0.04, "rock": 2.0, "bob": 0.06, "hip": 5.0, "arm": 0.1, "pose": MACH},
-	"cl_back": {"go": [0, -1], "stride": 0.76, "t": 1.3, "duty": 0.7, "lift": 0.11, "sway": 0.05, "rock": 1.5, "bob": 0.03, "hip": 2.0, "arm": 0.03, "pose": MACH},
-	"cl_side_l": {"go": [1, 0], "stride": 0.64, "t": 1.2, "duty": 0.68, "lift": 0.11, "sway": 0.02, "rock": 1.5, "bob": 0.03, "arm": 0.0, "pose": MACH},
-	"cl_side_r": {"go": [-1, 0], "stride": 0.64, "t": 1.2, "duty": 0.68, "lift": 0.11, "sway": 0.02, "rock": 1.5, "bob": 0.03, "arm": 0.0, "pose": MACH},
+	"cl_walk": {"go": [0, 1], "flex": 2.0, "late": 1.5, "roll": 0.35, "stride": 0.92, "t": 1.3, "duty": 0.7, "lift": 0.13, "sway": 0.05, "rock": 1.5, "bob": 0.03, "hip": 3.0, "arm": [0.14, 0.14], "pose": MACH},
+	"cl_run": {"go": [0, 1], "flex": 4.0, "late": 1.3, "roll": 0.5, "stride": 1.5, "t": 0.92, "duty": 0.54, "lift": 0.2, "sway": 0.04, "rock": 2.0, "bob": 0.06, "hip": 5.0, "arm": [0.2, 0.2], "pose": MACH},
+	"cl_back": {"go": [0, -1], "flex": 4.0, "roll": 0.35, "stride": 0.76, "t": 1.3, "duty": 0.7, "lift": 0.11, "sway": 0.05, "rock": 1.5, "bob": 0.03, "hip": 2.0, "arm": [0.08, 0.08], "pose": MACH},
+	"cl_side_l": {"go": [1, 0], "flex": 6.0, "roll": 0.3, "stride": 0.64, "t": 1.2, "duty": 0.68, "lift": 0.11, "sway": 0.02, "rock": 1.5, "bob": 0.03, "arm": 0.0, "pose": MACH},
+	"cl_side_r": {"go": [-1, 0], "flex": 6.0, "roll": 0.3, "stride": 0.64, "t": 1.2, "duty": 0.68, "lift": 0.11, "sway": 0.02, "rock": 1.5, "bob": 0.03, "arm": 0.0, "pose": MACH},
 }
