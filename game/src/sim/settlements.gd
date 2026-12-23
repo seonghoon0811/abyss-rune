@@ -266,6 +266,7 @@ func on_flag(key: String) -> void:
 		ev["flask"] = true
 	if str(s.get("record", "")) != "":
 		w.records_read[str(s["record"])] = true
+		w.texts_read[str(s["record"])] = true
 		ev["record"] = str(s["record"])
 	if str(s.get("mark", "")) != "":
 		marks[str(s["mark"])] = true

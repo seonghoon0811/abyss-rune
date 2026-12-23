@@ -90,7 +90,7 @@ func _fill() -> void:
 	pl.refresh_stats()
 	for m: String in ["dungeon_01"]:
 		for mk in _world.data.map(m).markers_of("record"):
-			_world.records_read[m + "/" + str(mk["id"])] = true
+			_world.texts_read[m + "/" + str(mk["id"])] = true
 
 
 func _scan(tag: String) -> void:
