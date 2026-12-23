@@ -123,7 +123,7 @@ func test_rank_up_and_reset() -> void:
 	for i in 4:
 		g.rank_up(&"skill_q")
 	check(g.rank(&"skill_q") == 5 and not g.rank_up(&"skill_q"), "랭크 5에서 멈춤")
-	check(is_equal_approx(g.rank_k(&"skill_q"), 1.4), "랭크 5 = 피해 +40%")
+	check(is_equal_approx(g.rank_k(&"skill_q"), 1.8), "랭크 5 = 피해 +80%(12-23 장비 판 8: rank_k 0.2)")
 	check(g.train_pts() == top - 3 - 4, "쓴 점 = 배움 3 + 랭크 4(첫 기술 랭크 1은 공짜)")
 	g.reset_training()
 	check(g.train_pts() == top and g.rank(&"skill_q") == 1 and g.rank(&"skill_w") == 0, "되돌리기는 점을 다 돌려주고 첫 기술은 남긴다")
