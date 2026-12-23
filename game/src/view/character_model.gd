@@ -145,7 +145,8 @@ const GEAR := [["runebox", "pelvis"]]
 const METAL_MATS := ["hero_iron", "blade", "edge"]   ## 하늘을 비칠 쇠 재질(흉갑·방패 테·문장 / 대검 날 몸·세운 날)
 const LOOPS := ["idle", "sword_idle", "gs_idle", "gs_run", "run_heavy", "walk", "jog", "sprint", "z_idle", "z_walk", "z_run",
 	"bow_aim", "sit_ground", "sit_talk", "talk", "fold_arms", "lantern", "hammer", "kneel_fix", "look_around",
-	"sit_idle", "sit_nod", "tired", "rail", "bandage", "crouch", "h_idle", "h_walk", "h_run", "l_idle", "l_walk", "l_run", "b_run"]
+	"sit_idle", "sit_nod", "tired", "rail", "bandage", "crouch", "h_idle", "h_walk", "h_run", "l_idle", "l_walk", "l_run", "b_run",
+	"show_b", "show_h", "show_m"]
 ## 걷기·뛰기 동작이 원래 속도(1배)로 재생될 때 실제 이동 속도(m/s). 발이 미끄러지지 않게 재생 속도를 맞춘다.
 ## 잰 방법: 땅에 닿은 발(가장 낮은 발 1cm 안)이 뒤로 움직이는 속도의 중앙값(240Hz 샘플).
 ## 주인공 몸(g1.2.0)에서 다시 잼. run_heavy(g1.3.35) = 장병기 달리기 + 질주를 섞어 구운 대검 달리기(tools/assets/anim_blend.py). 망자 동작(z_*)은 옛 마네킹에서 잰 값 — 망자 몸을 만들 때 다시 잰다.
@@ -169,7 +170,7 @@ const STOP_MIN_RUN := 0.3   ## 이만큼(초) 넘게 달렸을 때만 멈춤 동
 const ONE_HAND := ["x_recall_l", "x_recall_r", "x_recall_m", "x_getup", "x_stag_b", "x_knock_b", "x_rise_b", "x_stag_h", "x_knock_h", "x_rise_h", "x_stag_m", "x_knock_m", "x_rise_m", "b_whirl", "b_whirl_run", "b_exec", "roll", "death_a", "death_b", "chest_open", "consume", "knockback", "hit_chest", "hit_head",
 	"dodge_left", "dodge_right", "bow_aim", "bow_notch", "bow_shoot", "z_bite", "z_idle", "z_run", "z_scratch",
 	"z_spawn", "z_walk", "idle", "jog", "sprint", "h_idle", "h_walk", "h_run", "l_idle", "l_walk", "l_run",
-	"h_stop_l", "h_stop_r", "l_stop_l", "l_stop_r", "b_idle_sh", "b_walk_sh"]
+	"h_stop_l", "h_stop_r", "l_stop_l", "l_stop_r", "b_idle_sh", "b_walk_sh", "show_b", "show_h", "show_m"]
 const GRIP_BLEND := 0.15   ## 왼손을 쥐고 놓는 데 걸리는 시간(초)
 const STANCE_BLEND := 0.12  ## 대검 자세 층(StanceIK)을 켜고 끄는 시간(초) — 베기·구르기로 들어가고 나올 때
 const CARRY_BLEND := 0.28  ## 서기(두 손 쥠) ↔ 걷고 달릴 때 들고 감 바꾸는 시간(초)
