@@ -191,7 +191,11 @@ const TALL := ["dead_tree_a", "dead_tree_b", "dead_tree_c", "dead_pine_a", "dead
 	"camp_gate",   # g1.3.353: 야영지 문 안쪽에 서면 주인공과 문지기가 문에 통째로 가렸다
 	"hd_wall", "hd_bastion", "hd_gate", "hd_beacon", "hd_row_a", "hd_row_b",   # g1.3.208 망명 성채
 	# g1.3.131 지하 필드 조각(under_kit)
-	"strata_wall_a", "strata_wall_b", "strata_wall_c", "sunken_house", "scaffold", "great_conduit", "big_shroom_a", "big_shroom_b"]   # g1.3.96 이끼 낀 거목   # g1.3.77 야영지 2판   # g1.3.59 룬 공학 유적. g1.3.33: 고원 수로 조각은 높이 1m 아래라 가림 목록에서 뺌
+	"strata_wall_a", "strata_wall_b", "strata_wall_c", "sunken_house", "scaffold", "great_conduit", "big_shroom_a", "big_shroom_b",
+	# g1.3.407: 시점 55 → 45도. occ_audit로 걷는 자리마다 재서 걸린 것(기둥·갱도 버팀목·결정·선반 뒤에 서면 주인공이 통째로 가렸다)
+	"ab_pillar", "ab_shelf", "ab_lampshelf", "ab_urnrack", "ab_wickrack", "ab_partition", "ab_beacon", "ab_sunring", "ab_hearth", "ab_lamppost", "ab_lamptower",
+	"ab_rib", "ab_mill", "anc_pylon", "anc_rib", "anc_ring", "fallen_bastion", "mine_support", "mine_entrance", "crystal_cluster_a", "crystal_cluster_b",
+	"twist_spike", "twist_spike_b", "hang_roots", "rt_core", "rt_ring_inner", "vault_door", "mine_cart", "cave_pool", "hd_lamppost", "hd_copper", "anc_conduit"]   # g1.3.96 이끼 낀 거목   # g1.3.77 야영지 2판   # g1.3.59 룬 공학 유적. g1.3.33: 고원 수로 조각은 높이 1m 아래라 가림 목록에서 뺌
 
 ## 바닥 모양(look) → 질감 A, 질감 B(섞기), 크기(m), 색 보정, 섞는 양.
 ## 채도(sat)는 잿빛 세계 규칙에 맞춰 낮춘다(g1.1.4): 풀은 마른 회녹, 흙은 회갈, 돌은 회색.
