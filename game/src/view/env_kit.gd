@@ -72,6 +72,9 @@ const MATS := {
 	"lamp_crystal": {"color": Color(0.36, 0.36, 0.38), "rough": 0.3},
 	"statue_stone": {"alb": 125, "tex": "stone_floor", "uv": 0.7, "tint": Color(0.6, 0.6, 0.58), "sat": 0.25},
 	"tent_cloth": {"alb": 105, "tex": "canvas", "uv": 0.9, "tint": Color(0.5, 0.38, 0.29), "sat": 0.6},   # 가죽 덧댄 천막(갈색)
+	"sack_linen": {"alb": 112, "tex": "canvas", "uv": 0.9, "tint": Color(0.86, 0.75, 0.56), "sat": 0.75},   # 어깨에 메는 곡식 자루
+	"pail_water": {"color": Color(0.17, 0.235, 0.255), "metal": 0.25, "rough": 0.12},   # 통에 담긴 얕은 물("water"는 깊은 우물의 검은 거울이라 통에서는 구멍처럼 보인다)
+	"hay_dry": {"color": Color(0.4, 0.35, 0.24), "rough": 0.95},   # 마른풀 단
 	"tent_inner": {"color": Color(0.2, 0.19, 0.18)},
 	"tent_rope": {"color": Color(0.46, 0.42, 0.36)},
 	"tent_dirt": {"alb": 75, "tex": "canvas", "uv": 0.9, "tint": Color(0.27, 0.22, 0.18), "sat": 0.45},   # g1.3.18: 흙 튄 천막 아랫단

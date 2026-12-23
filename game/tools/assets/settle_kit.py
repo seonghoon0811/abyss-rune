@@ -325,8 +325,10 @@ def make_handcart(seed):
         for x in (-0.95, 0.0, 0.95): _box(bm, (x, y * 1.24, 0.83), (0.05, 0.03, 0.22), IR_)
     for x in (-1.04, 1.04): _box(bm, (x, 0, 0.86), (0.035, 1.0, 0.13), PL, 0, 0.006)
     C._beam(bm, (-2.05, -0.36, 0.54), (-2.05, 0.36, 0.54), 0.05, 0.05, WD_)
-    _box(bm, (0.1, 0, 0.52), (0.09, 1.42, 0.09), WD_)
-    for y in (-0.66, 0.66): C._wheel(bm, Vector((0.1, y, 0.52)), 0.52, WD_, IR_)
+    _box(bm, (0.1, 0, 0.34), (0.09, 0.9, 0.09), WD_)
+    for y in (-0.42, 0.42):                                     # 바퀴는 짐칸 밑(옆에서 짐을 얹을 때 걸리지 않게)
+        _box(bm, (0.1, y * 0.8, 0.54), (0.12, 0.07, 0.36), WD_)
+        C._wheel(bm, Vector((0.1, y, 0.34)), 0.34, WD_, IR_)
     for y in (-0.36, 0.36): _box(bm, (-0.92, y, 0.35), (0.06, 0.06, 0.72), WD_, 0.1)
     R._tube_line(bm, [Vector((0.75, -0.55, 0.88)), Vector((0.85, -0.58, 0.7)), Vector((1.0, -0.56, 0.86))], [0.014] * 3, 5, RP)
     return C._finish("st_handcart", bm, ["ruin_wood", "plank", "iron_dark", "tent_rope"], 0.7)
@@ -347,12 +349,12 @@ def make_load_sack(seed):
     turn = Matrix.Rotation(math.pi / 2, 4, "Y")
     for pr, mat in ((prof, 0), ([(0.292, 0.072), (0.322, 0.068)], 1)):
         before = set(bm.verts)
-        R._lathe(bm, pr, 14, 1.0, 1.0, mat, cap_top=False, fold=lambda t, z: 0.016 * math.sin(t * 3 + z * 9) + 0.009 * math.sin(t * 7 - z * 14))
+        R._lathe(bm, pr, 14, 1.0, 1.0, mat, cap_top=True, fold=lambda t, z: 0.016 * math.sin(t * 3 + z * 9) + 0.009 * math.sin(t * 7 - z * 14))
         for v in (v for v in bm.verts if v not in before):
             v.co = turn @ v.co
             v.co.z = v.co.z * 0.9 if v.co.z > 0 else v.co.z * 0.8
             v.co.z -= 0.035 * (v.co.x / 0.39) ** 2              # 양끝이 처짐
-    return C._finish("load_sack", bm, ["tent_cloth", "tent_rope"], 1.4)
+    return C._finish("load_sack", bm, ["sack_linen", "tent_rope"], 1.4)
 
 
 def make_load_hay(seed):
@@ -371,7 +373,7 @@ def make_load_hay(seed):
     for x in (-0.24, 0.24): R._lathe(bm, [(x - 0.02, 0.172), (x + 0.02, 0.172)], 12, 1, 1, 1)
     turn = Matrix.Rotation(math.pi / 2, 4, "Y")
     for v in (v for v in bm.verts if v not in before): v.co = turn @ v.co
-    return C._finish("load_hay", bm, ["char_stalk", "tent_rope"], 1.4)
+    return C._finish("load_hay", bm, ["hay_dry", "tent_rope"], 1.4)
 
 
 def make_pail(seed):
@@ -386,7 +388,7 @@ def make_pail(seed):
     for z, r in ((-0.44, 0.15), (-0.25, 0.166)): K2._ann_slab(bm, r - 0.012, r, 0, math.tau * 0.4999, z, z + 0.028, IR_, 0.001, 8); K2._ann_slab(bm, r - 0.012, r, math.pi, math.tau * 0.9999, z, z + 0.028, IR_, 0.001, 8)
     _tube(bm, [(-0.262, 0.138), (-0.256, 0.138)], WT, n)
     R._tube_line(bm, [Vector((0, math.cos(math.pi * k / 8) * 0.155, -0.2 + math.sin(math.pi * k / 8) * 0.2)) for k in range(9)], [0.008] * 9, 5, IR_)
-    return C._finish("st_pail", bm, ["ruin_wood", "iron_dark", "water", "rune_crack"], 1.2)
+    return C._finish("st_pail", bm, ["ruin_wood", "iron_dark", "pail_water", "rune_crack"], 1.2)
 
 
 def make_trough(seed):
@@ -401,13 +403,13 @@ def make_trough(seed):
     for x in (-0.5, 0.5):
         for y in (-0.32, 0.32): _box(bm, (x, y, 0.34), (0.05, 0.015, 0.42), IR_)
     _box(bm, (0, 0, 0.47), (1.42, 0.54, 0.01), WT)
-    return C._finish("st_trough", bm, ["ruin_wood", "plank", "iron_dark", "water"], 0.7)
+    return C._finish("st_trough", bm, ["ruin_wood", "plank", "iron_dark", "pail_water"], 0.7)
 
 
 def makers(ruins_kit, camp_kit, camp_kit2) -> dict:
     global R, C, K2
     R, C, K2 = ruins_kit, camp_kit, camp_kit2
-    for name in MATS:
+    for name in MATS + ["sack_linen", "hay_dry", "pail_water"]:
         if name not in R.M:
             R.M[name] = R._flat_mat(name, (0.45, 0.42, 0.38, 1), 0.0, 0.9)
     return {"st_kiln": lambda: make_kiln(811), "st_brickrow": lambda: make_brickrow(812),
