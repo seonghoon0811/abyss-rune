@@ -33,10 +33,10 @@ const POWER := ["rune_beam", "rune_burst", "rune_ring", "rune_cross", "crystal",
 const BLOW := ["slam", "crack", "ring", "erupt", "burrow", "chainlash", "cart"]
 const GROW := ["crystal", "shard", "burrow", "tendril", "void", "maw"]   ## 땅에서 돋는 것
 const TRAIL_CUTS := 5
-const TRAIL_LIFE := 0.2                 ## 자국이 남는 초
-const TRAIL_FAST := Vector2(7.0, 17.0)  ## 끝이 이 빠르기(m/s)부터 보이고 이 빠르기에 가장 짙다
-const TRAIL_MAX := 45.0                 ## 이보다 빠른 것은 뛰어내리거나 자리를 옮긴 것이라 자국이 아니다
-const NEAR_HIT := Vector2(-0.5, 0.14)   ## 닿는 때 앞뒤 이만큼만 자국을 남긴다(준비 동작에는 안 보이게)
+const TRAIL_LIFE := 0.28                ## 자국이 남는 초
+const TRAIL_FAST := Vector2(5.0, 13.0)  ## 끝이 이 빠르기(m/s)부터 보이고 이 빠르기에 가장 짙다
+const TRAIL_MAX := 60.0                 ## 이보다 빠른 것은 뛰어내리거나 자리를 옮긴 것이라 자국이 아니다
+const NEAR_HIT := Vector2(-0.24, 0.16)   ## 닿는 때 앞뒤 이만큼만 자국을 남긴다(준비 동작에는 안 보이게)
 const SCRAPE_UP := 0.24                 ## 연장 끝이 이보다 낮으면 바닥을 긁는다(m, 몸 배율 1)
 const DWELL := 0.12                     ## 줄기가 한 줄에 머무는 앞뒤 초
 const FIRE := Color(1.0, 0.52, 0.16)
@@ -45,6 +45,7 @@ const MAX_RAYS := 4
 var vfx: VfxKit
 var fx: CombatFx
 var boss: BossFx
+var blow: BlowFx                        ## 몸으로 치는 힘: 궤적·파편·무게(g1.3.473)
 
 var _now := 0.0
 var _charge := {}                       ## 적 id → {node, star, mote, beats: [초], from}
@@ -58,6 +59,10 @@ var _star_quad: QuadMesh
 
 func setup(views: Dictionary) -> void:
 	_views = views
+	blow = BlowFx.new()
+	blow.fx = fx
+	blow.stone = boss._mats["rock"]
+	add_child(blow)
 	var st := SurfaceTool.new()   # x 0~1, y -0.5~0.5
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for q: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
@@ -221,6 +226,7 @@ func cancel(owner: int) -> void:
 
 
 func clear() -> void:
+	blow.clear()
 	_later.clear()
 	for id: int in _charge:
 		(_charge[id]["node"] as Node).queue_free()
@@ -235,9 +241,10 @@ func clear() -> void:
 
 # ───────────────────────────── 판정 순간 ─────────────────────────────
 
-func strike(v: EnemyView, o: Dictionary, near: float) -> void:
+## 돌려주는 값 = 몸으로 친 무게만큼의 화면 흔들림(0 = 몸으로 친 것이 아님).
+func strike(v: EnemyView, o: Dictionary) -> float:
 	if bool(o.get("lingering", false)) or v == null or v.enemy == null:
-		return
+		return 0.0
 	var col: Color = look(v.enemy)["col"]
 	var c: Vector2 = o["center"]
 	var d: Vector2 = o["dir"]
@@ -296,6 +303,22 @@ func strike(v: EnemyView, o: Dictionary, near: float) -> void:
 					boss._pillar(Vector3(p.x, 0.0, p.y), 0.55, 3.0, col, 0.45)])
 		else:
 			fx.shock(at + Vector3(0, 0.1, 0), r * 1.4, 0.6, col * 0.8)
+	if not v.enemy.grand() or o.has("shade") or o.has("toss"):
+		return 0.0
+	return blow.strike(v, o, col, _swing_way(v.enemy.id, d))
+
+
+## 가장 빠른 팔·무기가 지금 지나가는 쪽: +1 = 왼쪽에서 오른쪽(위에서 볼 때 시계 방향).
+func _swing_way(id: int, d: Vector2) -> float:
+	var best := Vector2.ZERO
+	for l: Dictionary in _limbs.get(id, []):
+		var pts: Array = l["pts"]
+		if pts.size() < 4:
+			continue
+		var m := (pts[-1][1] as Vector3) - (pts[-4][1] as Vector3)
+		if m.length() > best.length():
+			best = Vector2(m.x, m.z)
+	return -1.0 if d.cross(best) < 0.0 else 1.0
 
 
 # ───────────────────────────── 매 프레임 ─────────────────────────────
@@ -308,6 +331,7 @@ func tick(delta: float, cam: Camera3D) -> void:
 		if float(_later[i][0]) <= _now:
 			(_later[i][2] as Callable).call()
 			_later.remove_at(i)
+	blow.tick(delta)
 	_tick_charge()
 	_tick_rays(cam, delta)
 	_tick_trails()
@@ -490,10 +514,10 @@ func _draw_limb(v: EnemyView, l: Dictionary, on: bool) -> bool:
 	var a := xf * sk.get_bone_global_pose(int(l["a"])).origin
 	var b := xf * sk.get_bone_global_pose(int(l["b"])).origin
 	var tip := b + (b - a).normalized() * float(l["more"]) * v.scale_k
-	var root := a.lerp(b, 0.35)
+	var root := a.lerp(tip, 0.6)
 	if l["tool"] != null and is_instance_valid(l["tool"]):
 		tip = (l["tool"] as Node3D).global_transform * (l["far"] as Vector3)
-		root = b.lerp(tip, 0.35)
+		root = b.lerp(tip, 0.55)
 	elif (l["end"] as Vector3) != Vector3.ZERO:
 		tip = xf * (sk.get_bone_global_pose(int(l["b"])) * (l["end"] as Vector3))
 		root = b.lerp(tip, 0.25)

@@ -268,9 +268,12 @@ func _meshes(what: String) -> Array[Mesh]:
 			var s := CharacterModel.gk_model("res://assets/env/%s.glb" % what)
 			for c: Node in s.find_children("*", "MeshInstance3D", true, false):
 				var mi := c as MeshInstance3D
-				for i in mi.mesh.get_surface_count():
-					mi.mesh.surface_set_material(i, mi.get_surface_override_material(i))
-				got.append(mi.mesh)
+				# 불러온 메시는 모두가 같이 쓴다: 거기에 바로 재질을 넣으면 재질 이름이 사라져, 뒤에 태어난 보스의 물건이 통째로 룬 초록 한 색이 됐다
+				# (오르엔의 등불이 박하빛 덩어리였다, g1.3.473) → 베낀 것에 넣는다
+				var own := mi.mesh.duplicate() as Mesh
+				for i in own.get_surface_count():
+					own.surface_set_material(i, mi.get_surface_override_material(i))
+				got.append(own)
 			s.free()
 			_gk[what] = got
 		return _gk[what]
