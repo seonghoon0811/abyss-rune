@@ -70,6 +70,7 @@ var _due: Array[Dictionary] = []      ## 조건(need)을 기다리는 무리 —
 var _locked_hint_t := -99.0
 var rules := BossRules.new()           ## 그 싸움에만 있는 규칙(기획서 18)
 var hordes := Hordes.new()            ## 몰려오는 떼(g1.3.211)
+var laws := DeepLaws.new()           ## 깊은 던전 넷의 하나뿐인 규칙
 var bells := CryptBells.new()         ## 묘소의 종(g1.3.336)
 var watch := Watch.new()              ## 교대 나팔(g1.3.213, 외성 보루)
 var _named_i: int = 0              ## 이 지도에 세운 네임드 수(이름 돌려 쓰기)
@@ -364,6 +365,7 @@ func step(cmd: PlayerCmd) -> void:
 	quests.tick()
 	hordes.tick(self)
 	bells.tick(self)
+	laws.tick(self)
 	rules.tick(dt)
 	tick += 1
 	time = float(tick) * dt
@@ -569,7 +571,7 @@ var return_point: Dictionary = {}
 ## 지금 지도의 적·무리 상태를 접어 둔다(귀환으로 떠날 때).
 func _stash_map() -> void:
 	_stash[map.id] = {"enemies": enemies.duplicate(), "by_id": _by_id.duplicate(), "packs": _packs.duplicate(),
-		"due": _due.duplicate(), "specs": _pack_specs.duplicate(), "down_t": _pack_down_t.duplicate(), "pzone": _pack_zone.duplicate(), "hordes": hordes.done.duplicate(), "bells": bells.save()}
+		"due": _due.duplicate(), "specs": _pack_specs.duplicate(), "down_t": _pack_down_t.duplicate(), "pzone": _pack_zone.duplicate(), "hordes": hordes.done.duplicate(), "bells": bells.save(), "laws": laws.save()}
 
 
 ## 지도 바꾸기(던전 입구 등). 플레이어는 새 지도의 시작점으로.
@@ -622,8 +624,10 @@ func load_map(map_id: String, arrive := Vector2.INF) -> void:
 	kindle.reset(player)
 	if _pending_restore and _stash.has(map.id):
 		bells.restore(self, (_stash[map.id] as Dictionary).get("bells", {}))
+		laws.restore(self, (_stash[map.id] as Dictionary).get("laws", {}))
 	else:
 		bells.reset(self)
+		laws.reset(self)
 	_pending_restore = false
 	_stash.erase(map.id)
 	rules.load_map(self)
@@ -1315,6 +1319,9 @@ func _resolve_player_strike() -> void:
 			tree.on_crit(e, amount, "combo", &"", died)   # 튀는 치명타(민첩 4·28 가)
 	inter.strike(self, "cone", player.pos, player.swing_dir, Vector2.ZERO, Vector2.ZERO, rng_m + player.radius, half, 1)
 	combat.wall_struck(player.pos + player.swing_dir * rng_m * 0.5, rng_m * 0.5 + player.radius, &"combo")   # 천벽: 평타도 벽을 쏟음
+	laws.struck(self, player.pos + player.swing_dir * rng_m * 0.5, rng_m * 0.5 + player.radius, &"combo")
+	laws.echo(self, {"shape": "cone", "length": rng_m + player.radius, "angle": float(h["arc"]), "mul": float(h["mul"]), "knock": knock}, player.pos, player.swing_dir,
+		player.pos + player.swing_dir * rng_m * 0.5, rng_m * 0.6)
 	combat.combo_echo(player.pos, player.swing_dir)   # 남은 거신의 팔(거신의 팔 a2): 평타마다 함께 휘두름
 	if hit_n > 0:
 		player.add_ember(1)
@@ -1343,6 +1350,7 @@ func _fire_combo(h: Dictionary, wk := 1.0) -> void:
 	p["knock"] = float(h.get("knock", 0.0))
 	var from := player.pos + player.swing_dir * 0.5
 	combat.fire(from, player.swing_dir, p, "combo", &"combo")
+	laws.echo_shot(self, p, from, player.swing_dir)
 	events.push(&"swing", {"combo": player.strike, "dir": player.swing_dir, "hits": 0, "kills": 0, "ranged": true})
 	if auto_ready("afterimage") and player.strike == player.combo_hits.size() - 1:
 		var ai: Dictionary = data.section("auto")["afterimage"]
@@ -2562,6 +2570,7 @@ func _resolve_skill_strike() -> void:
 		if int(p.get("sweep", 0)) != 0:   # 반대로 쓸어 쏨(빗살 a2 두 겹) — 같은 부채, 차례만 거꾸로(화면)
 			pp["sweep"] = int(p["sweep"])
 		combat.fire_fan(player.pos, pdir, pp, "skill", key)
+		laws.echo_shot(self, pp, player.pos, pdir)
 		mods.on_fire(pp, player.pos, pdir, key)
 		_twin(pp, player.pos, pdir, key, "fan")
 		events.push(&"skill_strike", {"key": key, "i": i, "tick": player.skill_tick_n, "pos": player.pos, "dir": player.skill_dir,
@@ -2749,6 +2758,7 @@ func _resolve_skill_strike() -> void:
 		var lr := maxf(float(res["r"]), (res["a"] as Vector2).distance_to(res["b"]) * 0.5)
 		combat.add_zone({"kind": "fire", "r": clampf(lr, 1.2, 3.5), "time": float(al.get("drag_t", 2.5)), "tick": 0.5, "burn": 2.0,
 			"mul": float(al.get("drag_mul", 0.12)), "light": true, "max": 6, "drag": true}, res["center"], "skill", key)
+	laws.echo(self, p, origin, sdir, res["center"], float(res["r"]), res["a"], res["b"])
 	_skill_after(def, p, i, res, key, sdir)
 	mods.on_strike(def, p, i, res, key, sdir)
 	if int(res["hits"]) > 0 and not bool(def.get("burn", false)):
@@ -3105,6 +3115,7 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 	var query_r := a.distance_to(b) * 0.5 + reach + 1.5
 	if combat != null and (src == "combo" or src == "skill") and not bool(p.get("no_shatter", false)):   # 천벽: 내 공격이 빛의 벽에 닿으면 그 부분이 앞으로 쏟아짐(벽 제 틱은 빼고)
 		combat.wall_struck(center, a.distance_to(b) * 0.5 + reach, key)
+		laws.struck(self, center, a.distance_to(b) * 0.5 + reach, key)
 	var slow_k := float(p.get("slow", 0.0))
 	if read and combat != null:
 		combat.read_glyphs_in(center, a.distance_to(b) * 0.5 + reach, key)
@@ -4213,6 +4224,7 @@ func _resolve_order(eid: int, o: Dictionary) -> void:
 	var landed := order_hits(o, player.pos, player.radius) and player.take_hit(float(o["dmg"]) * in_k(enemy_by_id(eid)))
 	events.push(&"boss_strike", {"id": eid, "o": o, "landed": landed})
 	rules.on_strike(enemy_by_id(eid), o)
+	laws.foe_struck(self, enemy_by_id(eid), o)
 	if landed and float(o.get("push", 0.0)) > 0.0 and player.alive:
 		player.push(o["dir"] as Vector2, float(o["push"]))
 	# 끌어당김(사슬 갈고리): 맞으면 기술 쓴 자리 쪽으로 pull m(벽 앞에서 멈춤)

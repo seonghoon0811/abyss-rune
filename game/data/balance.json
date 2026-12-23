@@ -61851,5 +61851,64 @@
         "full": 0.9
       }
     }
+  },
+  "laws": {
+    "_note": "깊은 던전의 하나뿐인 규칙(src/sim/deep_laws.gd, 기획서 19)",
+    "knock": {
+      "touch": 1.2,
+      "answer": 5.0,
+      "show": 3.0,
+      "see": 24.0,
+      "cap": 8,
+      "mobs": [
+        "miner",
+        "miner",
+        "crawler",
+        "miner"
+      ],
+      "leash": 40,
+      "rise": 0.7
+    },
+    "edict": {
+      "every": 30,
+      "tell": 1.0,
+      "grace": 2.5,
+      "warn": 1.0,
+      "r": 1.8,
+      "again": 3.5,
+      "max": 5,
+      "still_t": 1.6,
+      "crowd_n": 5,
+      "crowd_r": 2.4,
+      "groove_w": 0.9,
+      "me": 0.12,
+      "foe": 0.3,
+      "foe_named": 0.06,
+      "foe_boss": 0.012
+    },
+    "shadow": {
+      "after": 4.0,
+      "k": 0.4,
+      "steal": 0.5,
+      "steal_every": 2.5,
+      "steal_k": 0.3,
+      "foe_warn": 1.0,
+      "max": 6
+    },
+    "hold": {
+      "touch": 0.9,
+      "r": 8.0,
+      "keep": 10.0,
+      "k": 0.3,
+      "fill": 24,
+      "breaks": 3,
+      "again": 0.8,
+      "length": 13.0,
+      "width": 3.4,
+      "red_n": 3,
+      "red_warn": 1.3,
+      "red_cool": 10.0,
+      "me": 0.12
+    }
   }
 }
