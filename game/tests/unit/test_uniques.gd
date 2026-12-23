@@ -626,3 +626,47 @@ func test_chase_first_boss_and_pity() -> void:
 	check(pool.size() >= 2, "네임드 브렌의 표: 불씨 왕관·돌아보지 않는 발(%d)" % pool.size())
 	var d := g.to_dict() if g.has_method("to_dict") else {}
 	check(d.is_empty() or (d.has("chase") and d.has("chase_got")), "불운 막이·첫 처치가 저장됨")
+
+
+## 기술 넓이(장비 「넓힘」·지능 길)는 apply_gear를 몇 번 불러도 한 번만 곱함(g1.3.380 — 고유 룬이 없는 기술은 원본이 거듭 넓어지던 것).
+func test_area_not_compounded() -> void:
+	var w := _world()
+	var p := w.player
+	_slot(w, "skill_q", "salbyeol")
+	var r0 := float(p._skills_src[&"skill_q"]["strikes"][0]["radius"])
+	p.growth._gear_sum["area"] = 0.2
+	for n in 3:
+		p.apply_gear()
+	var want := r0 * (1.0 + 0.2 + p.tree_area())
+	near(float(p.skills[&"skill_q"]["strikes"][0]["radius"]), want, 0.001, "세 번 불러도 한 번만 넓힘")
+	near(float(p._skills_src[&"skill_q"]["strikes"][0]["radius"]), r0, 0.0001, "원본은 그대로")
+	_wear(w, "long_leap")   # 고유 룬이 있는 기술도 같은 넓이(끼우면 장비 합을 다시 세므로 넓힘을 다시 넣음)
+	p.growth._gear_sum["area"] = 0.2
+	p.apply_gear()
+	p.apply_gear()
+	near(float(p.skills[&"skill_q"]["strikes"][0]["radius"]), want, 0.001, "유물을 껴도 원래 판정 넓이 같음")
+	World.release_made()
+
+
+## 유물이 붙인 판정(append · then)은 「마지막 판정」을 가져가지 않음(g1.3.380 — 밸런스 스레드).
+func test_relic_strikes_dont_take_last() -> void:
+	var w := _world()
+	var p := w.player
+	_slot(w, "skill_q", "salbyeol")
+	_wear(w, "long_leap")
+	_wear(w, "twin_star")
+	var d: Dictionary = p.skills[&"skill_q"]
+	var ss: Array = d["strikes"]
+	eq(int(d["last_i"]), 0, "마지막 판정 번호는 원래 판정")
+	check(ss.size() == 3 and bool(ss[1].get("uniq", false)) and bool(ss[2].get("uniq", false)), "다리뼈가 붙인 판정 둘에 표시")
+	check(bool((ss[0]["then"] as Dictionary).get("uniq", false)), "쌍둥이 별(then)에 표시")
+	check(not World._then_own(ss[0]), "원래 판정은 마지막 몫을 그대로 가짐")
+	check(not bool(ss[0].get("uniq", false)), "원래 판정엔 표시 없음")
+	_slot(w, "ult", "sareum")   # 제 then이 있는 기술 + 유물 then.then(빈 옥좌의 칙령)
+	check(World._then_own(p.skills[&"ult"]["strikes"][0]), "제 then은 그대로 마지막을 넘겨받음")
+	_wear(w, "long_verdict")
+	var s0: Dictionary = p.skills[&"ult"]["strikes"][0]
+	check(World._then_own(s0) and not World._then_own(s0["then"]), "칙령이 붙인 then.then은 마지막을 안 가져감")
+	check(bool(s0["then"]["then"].get("uniq", false)) and bool(s0["then"]["then"]["then"].get("uniq", false)), "이어지는 then까지 표시")
+	check(not bool(s0["then"].get("uniq", false)), "원래 then엔 표시 없음")
+	World.release_made()
