@@ -4076,7 +4076,7 @@ func _prop_light(model: String, pr: Dictionary, at: Vector2, yaw: float) -> void
 		_light(root, Vector3(0, 1.2, 0), RUNE_TEAL, 1.1, 13.0, false)
 		root.add_child(_motes(Vector3(0, 0.8, 0), 5.0, 14, RUNE_TEAL))
 	elif model in ["big_shroom_a", "big_shroom_b"]:
-		# 큰 빛 버섯(시안 g01): 갓 아래 주름이 빛남(glow_cap) — 둘레 바닥·뿌리를 청록으로 물들인다
+		# 큰 빛 버섯(시안 g01): 갓 아래 주름이 빛남(shroom.gdshader) — 둘레 바닥·뿌리를 청록으로 물들인다
 		_light(root, Vector3(0, 2.4, 0), RUNE_TEAL, 0.8 if model == "big_shroom_a" else 0.55, 8.0, false)
 		root.add_child(_motes(Vector3(0, 1.6, 0), 2.2, 8, RUNE_TEAL))
 		_pools.append(Vector4(at.x, at.y, 4.0, 100.5))
