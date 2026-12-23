@@ -27,6 +27,12 @@ const RUN_HIGH := 0.26
 
 const ROCK := 0.11            ## 한 발로 버틸 때 골반이 기우는 각(라디안)
 const DIP := 0.05             ## 그때 몸이 가라앉는 깊이
+## 큰 보스(heavy, g1.3.404): 위에서 보면 발이 옷자락과 짐에 가린다 → 걸음이 몸통에서 읽히게 크게 기울고, 발을 내려놓을 때 쿵 가라앉는다.
+const HEAVY_ROCK := 2.1
+const HEAVY_DIP := 2.2
+const HEAVY_TIME := 1.45      ## 한 걸음이 이만큼 길다
+const HEAVY_GAP := 0.13       ## 딛고 나서 다음 발까지 버티는 시간
+const THUD := 0.95            ## 내려놓는 순간 몸이 떨어지는 빠르기
 
 enum { LOCK, FREE, SWING }
 
@@ -35,6 +41,15 @@ var weight := 0.0
 
 ## 돌진하는 빠르기(m/s, 세계 바닥). 0이 아니면 두 발이 그 빠르기로 달음질한다(EnemyView가 긴 내딛기 동안 넣는다).
 var run := Vector3.ZERO
+
+## 큰 보스의 무거운 걸음.
+var heavy := false
+
+## 제 힘으로 옮겨 디딘 발이 이번 프레임에 땅에 닿은 자리(세계). EnemyView가 꺼내 먼지를 낸다.
+var thuds := PackedVector3Array()
+
+var _drop := 0.0              ## 딛고 가라앉은 깊이(용수철)
+var _drop_v := 0.0
 
 ## 걷는 동작이 나가는 중: 발을 드는 것은 동작에 맡기고, 디딘 발만 붙여 둔다(걸으며 도는 동안 미끄러지지 않게).
 var gait := false
@@ -233,6 +248,8 @@ func _start(foot: PackedVector3Array, lifted: Array[bool], body: float, root: Ve
 	_hip = 0.0
 	_rock = 0.0
 	_ahead = 0.0
+	_drop = 0.0
+	_drop_v = 0.0
 
 
 ## 발마다 붙음·듦을 한 칸 옮긴다.
@@ -262,6 +279,9 @@ func _walk(foot: PackedVector3Array, lifted: Array[bool], body: float, k: float,
 				_twist[i] = lerpf(wrapf(_yaw[i] - body, -PI, PI), _lead_yaw, s)
 				if _u >= 1.0:
 					_plant(i, foot[i], body)
+					if heavy:
+						_drop_v = -THUD
+						thuds.append(_at[i])
 		if _mode[i] == LOCK:
 			_off[i] = _off[i].limit_length(far * (DRAG * 2.0 if _striding else DRAG))
 			_twist[i] = clampf(_twist[i], -TWIST * DRAG, TWIST * DRAG)
@@ -274,7 +294,7 @@ func _walk(foot: PackedVector3Array, lifted: Array[bool], body: float, k: float,
 	if _swing >= 0:
 		if _u >= 1.0:
 			_swing = -1
-			_gap = 0.0 if _striding else STEP_GAP
+			_gap = 0.0 if _striding else (HEAVY_GAP if heavy else STEP_GAP)
 			_striding = false
 		return
 	_gap -= dt
@@ -288,7 +308,7 @@ func _walk(foot: PackedVector3Array, lifted: Array[bool], body: float, k: float,
 func _lift(who: int, k: float, body: float, foot: PackedVector3Array) -> void:
 	_swing = who
 	_u = 0.0
-	_len = STEP_TIME * sqrt(maxf(k, 0.5)) / (1.0 + 0.22 * absf(_w_yaw) + 0.18 * _speed)
+	_len = STEP_TIME * sqrt(maxf(k, 0.5)) / (1.0 + 0.22 * absf(_w_yaw) + 0.18 * _speed) * (HEAVY_TIME if heavy else 1.0)
 	_lead_yaw = clampf(_w_yaw * _len, -TWIST * LEAD, TWIST * LEAD)
 	for i in _legs.size():
 		if _group[i] == who and _mode[i] == LOCK:
@@ -352,18 +372,21 @@ func _sway(skel: Skeleton3D, ends: Array[Transform3D], up: float) -> void:
 		twist += _twist[i] / float(ends.size())
 		if _swing >= 0 and _mode[i] != SWING:
 			want = _flat(ends[i].origin - gp.origin) * 0.4
-			roll = -signf(ends[i].origin.x - gp.origin.x) * ROCK * up
+			roll = -signf(ends[i].origin.x - gp.origin.x) * ROCK * (HEAVY_ROCK if heavy else 1.0) * up
 	want = want.limit_length(0.1)
-	want.y = -DIP * up
+	want.y = -DIP * (HEAVY_DIP if heavy else 1.0) * up
 	_shift = _shift.lerp(want, 1.0 - exp(-dt / 0.06))
 	_hip = lerpf(_hip, twist * 0.5, 1.0 - exp(-dt / 0.06))
 	_rock = lerpf(_rock, roll, 1.0 - exp(-dt / 0.06))
 	_ahead = lerpf(_ahead, clampf(_w_yaw * 0.16, -0.38, 0.38), 1.0 - exp(-dt / 0.12))
+	if heavy:
+		_drop_v += (-_drop * 190.0 - _drop_v * 15.0) * dt
+		_drop = clampf(_drop + _drop_v * dt, -0.09, 0.03)
 	var gs := skel.get_bone_global_pose(_spine)
 	var turn := Basis(Vector3.UP, _hip * weight) * Basis(Vector3.BACK, _rock * weight)
-	var shift := _shift * weight
+	var shift := (_shift + Vector3(0.0, _drop, 0.0)) * weight
 	skel.set_bone_global_pose(_pelvis, Transform3D(turn * gp.basis, gp.origin + shift))
-	var chest := Basis(Vector3.UP, _ahead * weight) * Basis(Vector3.BACK, _rock * weight * -0.35) * Basis(Vector3.RIGHT, 0.06 * up * weight)
+	var chest := Basis(Vector3.UP, _ahead * weight) * Basis(Vector3.BACK, _rock * weight * (0.15 if heavy else -0.35)) * Basis(Vector3.RIGHT, (0.06 * up - _drop * 2.4) * weight)
 	skel.set_bone_global_pose(_spine, Transform3D(chest * gs.basis, gp.origin + shift + turn * (gs.origin - gp.origin)))
 
 

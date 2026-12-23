@@ -213,6 +213,8 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 		model.add_rune_crystals(twisted)
 	if _fly <= 0.0:
 		model.plant_feet()
+		if model.plant != null:
+			model.plant.heavy = e.grand()
 	if e.crew >= 0:
 		model.add_tool(0.55)
 	if str(cfg.get("relic", "")) != "":
@@ -292,6 +294,7 @@ func render(alpha: float, delta: float, dist: float, cam_basis: Basis) -> void:
 	if model.plant != null:
 		model.plant.goal = _plant_goal(e)
 		_drive_lunge(e)
+		_drive_thuds()
 	if e.frozen_t > 0.0 and e.state != Enemy.State.DEAD:   # 얼음(룬 변화 서리, g1.3.202): 언 동안 몸이 그 자세로 굳음
 		model.hitstop(0.1)
 		model.anim.speed_scale = 0.0
@@ -603,7 +606,7 @@ func _drive_loco(v: float) -> void:
 func _yaw_tau(e: Enemy) -> float:
 	if e.manner == null or e.state != Enemy.State.CHASE or model.plant == null or model.plant.gait:
 		return SOFT_YAW
-	return SOFT_YAW if model.plant.stepping() else SOFT_YAW * 4.0
+	return SOFT_YAW if model.plant.stepping() else SOFT_YAW * (9.0 if model.plant.heavy else 4.0)
 
 
 ## 기술의 내딛기에 발을 맞춘다(g1.3.403): 짧으면 그만큼 한 걸음, 길면 달음질. 전엔 두 발이 선 채 몸만 밀려 나갔다.
@@ -622,6 +625,16 @@ func _drive_lunge(e: Enemy) -> void:
 	elif _lunge_at != float(lg[0]):
 		_lunge_at = float(lg[0])
 		model.plant.stride(way * float(lg[2]), (float(lg[1]) - e.state_t / maxf(e.tempo, 0.01)) * e.tempo)
+
+
+## 큰 보스가 발을 내려놓은 자리에 먼지(g1.3.404): 옷자락에 발이 가려도 딛는 것이 보이게.
+func _drive_thuds() -> void:
+	if model.plant.thuds.is_empty():
+		return
+	if _fx != null and _fx.impact != null and visible:
+		for at: Vector3 in model.plant.thuds:
+			_fx.impact.dust(Vector3(at.x, 0.05, at.z), 5, 0.35 * scale_k, 1.7, 0.75, 0.4)
+	model.plant.thuds.clear()
 
 
 ## 디딘 발을 땅에 붙이는 때(g1.3.403, FootPlant): 제 발걸음이 있는 걷기·뛰기, 뜬 몸, 땅에서 솟거나 쓰러지는 몸은 뺀다.
