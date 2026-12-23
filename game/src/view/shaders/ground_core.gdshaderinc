@@ -26,6 +26,10 @@ uniform float edge_size = 7.0;    // 가장자리 굽이 크기(m)
 uniform float rim_lo = 0.55;
 uniform float rim_hi = 0.95;
 uniform float bare_gravel = 0.0;
+// 땅 다시 짓기(성훈 님 12-23 「땅도 그대로 두지말고 땅도 작업해」, 그림 R05·R06 · 디아블로4 2022-03 소식 「젖은 바닥, 패인 자리에 고인 물」):
+// lock = 두 질감이 섞이는 경계를 돌 무늬로 깨뜨리는 세기(흙이 돌 틈부터 메운다), wet = 축축한 곳의 넓이(불빛이 번들거린다)
+uniform float lock = 0.0;
+uniform float wet = 0.0;
 // g1.3.85 자연 발광 이끼(아트 규칙 0-6 「룬이 스며든 자연 = 스스로 빛남」 · 시안 a02 룬 이끼 숲): 땅 자체가 빛난다.
 // 이끼가 덮인 얼룩(약 4할)은 어둡고 푸른 융단 + 그 안의 작은 빛 알갱이·이끼 결이 청록으로, 드물게 보랏빛. 0이면 꺼짐
 uniform float glow = 0.0;
@@ -77,6 +81,11 @@ void fragment() {
 	vec3 nrm = texture(normal_a, uva).rgb;
 	float n = texture(noise_rg, wxz / (mix_size * 8.0)).r;
 	float m = mix_b > 0.0 ? smoothstep(0.62 - mix_b * 0.45, 0.78 - mix_b * 0.45, n) : 0.0;
+	float tone = dot(col, vec3(0.299, 0.587, 0.114)) / max(dot(tint_a, vec3(0.299, 0.587, 0.114)), 0.01);   // 돌 무늬의 밝기 = 어림한 높이
+	if (mix_b > 0.0 && lock > 0.0) {
+		float cut = 0.7 - mix_b * 0.45;
+		m = smoothstep(cut - 0.05, cut + 0.05, n + (0.13 - tone) * lock);
+	}
 	if (m > 0.004) {
 		vec2 uvb = wxz / scale_b;
 		col = mix(col, texture(albedo_b, uvb).rgb * tint_b, m);
@@ -110,4 +119,12 @@ void fragment() {
 	NORMAL_MAP = nrm;
 	NORMAL_MAP_DEPTH = normal_depth;
 	ROUGHNESS = roughness;
+	if (wet > 0.0) {
+		float damp = texture(noise_rg, wxz / 37.0 + vec2(0.13, 0.57)).g * 0.7 + texture(noise_rg, wxz / 8.3 + vec2(0.41, 0.23)).r * 0.3;
+		float w = smoothstep(0.86 - wet * 0.6, 1.0 - wet * 0.6, damp) * (1.0 - ck);
+		float pool = w * smoothstep(0.2, 0.06, tone);             // 낮은 틈에 물이 고여 매끈하다
+		ALBEDO *= 1.0 - 0.38 * w;
+		ROUGHNESS = mix(roughness, mix(0.42, 0.16, pool), w);
+		NORMAL_MAP_DEPTH = normal_depth * (1.0 - 0.7 * pool);
+	}
 }

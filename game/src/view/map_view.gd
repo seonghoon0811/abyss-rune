@@ -203,6 +203,7 @@ func _step_props() -> void:
 func _step_scatter() -> void:
 	if dressing:
 		_join_scatter()
+		_build_flat_rocks()
 		if map.kind == "dungeon" and halls == null:
 			_build_theme_dressing()
 	elif _side_task >= 0:   # 꾸밈을 껐어도 실은 거둔다
@@ -3055,6 +3056,34 @@ func _build_scatter() -> void:
 	_paving_tufts(rg, noise)
 
 
+## 지하 바닥에 드러난 납작한 바위(12-23 「땅도 작업해」, 그림 R05 앞쪽 돌바닥): 질감만으로는 45도 시점에서 종이처럼 평평하다.
+## 밟고 지나가는 높이(18cm 아래)의 돌을 덩이로 모아 깔아 불빛이 돌 모서리에 걸리게 한다. 막지 않고 그림자도 만들지 않는다.
+const FLAT_ROCK := {"cave": 0.30, "cavegrass": 0.2, "ancient": 0.14, "glowmoss": 0.12, "mine": 0.3, "rift": 0.32, "crypt": 0.1}
+
+func _build_flat_rocks() -> void:
+	if halls != null or not (map.theme == "under" or (map.kind == "dungeon" and FLAT_ROCK.has(map.theme))):
+		return
+	var rg := RandomNumberGenerator.new()
+	rg.seed = hash(map.id) + 1223
+	var lump := FastNoiseLite.new()
+	lump.seed = rg.seed & 0xffff
+	lump.frequency = 0.09
+	var pick := ["rubble_b"] if map.theme == "crypt" else CAVE_ROCKS
+	var y := map.bounds.position.y
+	while y < map.bounds.end.y:
+		var x := map.bounds.position.x
+		while x < map.bounds.end.x:
+			var p := Vector2(x + rg.randf_range(-0.8, 0.8), y + rg.randf_range(-0.8, 0.8))
+			x += 1.7
+			if not nav.inside_raw(p):
+				continue
+			var look := map.theme if map.kind == "dungeon" else _look_at(p)
+			var k := float(FLAT_ROCK.get(look, 0.0)) * clampf(lump.get_noise_2dv(p) * 3.0 + 0.55, 0.0, 2.2)
+			if rg.randf() < k:
+				_place_batch(pick[rg.randi() % pick.size()], p, rg.randf_range(0.7, 2.3), rg.randf_range(0.07, 0.18), rg.randf_range(0, TAU), -0.03, false)
+		y += 1.7
+
+
 ## 곡식밭(큰 들판): 이랑을 따라 줄 맞춰 선 포기. grain = 허리 높이로 빽빽이 · stubble = 베고 남은 발목 높이 그루 · dead = 듬성듬성 쓰러진 키 큰 줄기.
 ## 이랑이 곧아야 풀밭과 한눈에 갈린다 → 줄 사이는 고르게, 줄 안에서만 흩는다. 소품·담 자리는 비운다.
 const CROPS := {"grain": [1.0, 0.62, 1.5, 1.9, 0.95], "stubble": [1.1, 0.7, 0.42, 0.6, 0.8], "dead": [1.5, 1.0, 1.1, 1.7, 0.5], "char": [1.2, 0.6, 0.9, 1.7, 0.72],
@@ -4119,6 +4148,11 @@ func _prop_light(model: String, pr: Dictionary, at: Vector2, yaw: float) -> void
 		root.add_child(_flame(Vector3(0, 0.15, 0), 0.45, 1.3))
 		root.add_child(_embers(Vector3(0, 0.35, 0), 0.25, 12, 1.8))
 		_light(root, Vector3(0, 1.8, 0), Color(1.0, 0.58, 0.28), 1.6, 9.0, true)
+	elif model == "ember_slab":
+		# 바닥 화로(12-23, 그림 R03): 낮은 돌 위 불씨. 빛이 낮아 둘레 돌바닥의 결과 틈에 긴 그늘이 진다
+		root.add_child(_pit_bed(0.95, 0.28))
+		root.add_child(_flame(Vector3(0, 0.38, 0), 0.26, 0.85))
+		_light(root, Vector3(0, 1.25, 0), Color(1.0, 0.55, 0.24), 2.3, 10.5, true)
 	elif model == "smithy" and bool(pr.get("forge", false)):
 		root.add_child(_flame(Vector3(-1.15, 0.88, -0.95), 0.2, 0.42, "forge", "campfire"))
 		root.add_child(_embers(Vector3(-1.15, 1.1, -0.95), 0.18, 10, 1.4, "forge"))
@@ -4381,10 +4415,10 @@ func _sky_shaft(root: Node3D, at: Vector2, r: float, h: float) -> void:
 	sp.position = Vector3(0, h, 0)
 	sp.rotation = Vector3(-PI * 0.5, 0, 0)
 	sp.light_color = SKY_GREY
-	sp.light_energy = (1.3 if fp else 0.8) * (r / 9.0 + 0.4)   # g1.3.402: 해가 없으니 틈으로 드는 빛도 흐리다(잿빛 원판처럼 보이던 것)
+	sp.light_energy = (2.0 if fp else 1.2) * (r / 9.0 + 0.4)   # g1.3.402: 해가 없으니 틈으로 드는 빛도 흐리다(잿빛 원판처럼 보이던 것)
 	sp.spot_range = h + 6.0
 	sp.spot_angle = clampf(rad_to_deg(atan((r * 1.15) / h)), 6.0, 40.0)
-	sp.spot_angle_attenuation = 2.4
+	sp.spot_angle_attenuation = 0.55   # 값이 크면 가장자리까지 고르게 밝아 칼로 자른 원판이 된다(12-23)
 	sp.spot_attenuation = 0.15
 	sp.shadow_enabled = fp and r >= 4.0
 	sp.light_volumetric_fog_energy = 0.8   # 첫 고급 그리기 캡처(1.6): 빛 기둥이 하얀 원기둥으로 화면을 덮었다 — 안개를 옅게 한 만큼 조금 되돌림

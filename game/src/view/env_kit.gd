@@ -217,36 +217,36 @@ const GROUND := {
 	"road": {"alb": 105, "a": "ground_trail", "b": "ground_dirt", "sa": 3.0, "sb": 3.2, "ta": Color(0.38, 0.365, 0.35),
 		"tb": Color(0.44, 0.425, 0.41), "mix": 0.35, "macro": 0.2, "sat": 0.35, "cover": 0.03, "cover_rim": 0.6,
 		"bare_gravel": 0.55, "rim_lo": 0.3, "rim_hi": 0.7},   # g1.3.264 포장 옆은 흙·자갈 띠, 풀은 그 바깥부터
-	"crypt": {"alb": 105, "a": "stone_floor", "b": "ground_dirt", "sa": 3.0, "sb": 3.0, "ta": Color(0.8, 0.82, 0.9),
-		"tb": Color(0.55, 0.55, 0.56), "mix": 0.2, "macro": 0.2, "sat": 0.6},
+	"crypt": {"alb": 104, "a": "stone_floor", "b": "ground_dirt", "sa": 3.4, "sb": 3.0, "ta": Color(0.8, 0.79, 0.8),
+		"tb": Color(0.5, 0.48, 0.46), "mix": 0.42, "macro": 0.26, "sat": 0.45, "lock": 1.2, "wet": 0.42, "deep": 1.5},
 	# 야영지 마당: 밟아 다진 어두운 흙(사람 발길로 풀이 없음). 빛은 횃불·모닥불이 준다(g1.2.0)
 	# g1.3.77: 아트 규칙 5장 야영지 팔레트(#1c1714 · #2a221c · #3a2f26 — 따뜻한 흙갈색)로 — 잿빛 마당이 들판과 구분되지 않았다
-	"yard": {"alb": 110, "a": "ground_dirt", "b": "ground_trail", "sa": 2.8, "sb": 3.4, "ta": Color(0.4, 0.34, 0.29),
-		"tb": Color(0.42, 0.35, 0.29), "mix": 0.45, "macro": 0.38, "sat": 0.62, "cover": 0.35, "cover_rim": 0.3},
+	"yard": {"alb": 106, "a": "stone_floor", "b": "ground_dirt", "sa": 3.6, "sb": 2.8, "ta": Color(0.46, 0.4, 0.35),
+		"tb": Color(0.4, 0.33, 0.275), "mix": 0.66, "macro": 0.38, "sat": 0.58, "cover": 0.2, "cover_rim": 0.3, "lock": 1.2, "wet": 0.25, "deep": 1.5},
 	# 세계 넓히기(g1.3.61~62): 빛 결정 숲 = 룬이 스며든 이끼(청록 기운) · 발굴지 = 파헤친 황토 · 광산 = 다진 흙과 자갈 ·
 	# 룬 공방 = 이음매 없는 검은 석재 바닥 · 작은 심연 = 자줏빛이 스민 검은 흙
 	"glowmoss": {"alb": 95, "a": "ground_moss", "b": "ground_dirt", "sa": 3.6, "sb": 3.2, "ta": Color(0.36, 0.44, 0.42),
 		"tb": Color(0.4, 0.42, 0.4), "mix": 0.35, "macro": 0.32, "sat": 0.5, "glow": 1.4, "cover": 0.8, "cover_rim": 0.15},   # g1.3.85 땅 자체가 빛남(ground_core glow)
 	"dig": {"alb": 120, "a": "ground_farm", "b": "ground_trail", "sa": 2.8, "sb": 3.4, "ta": Color(0.56, 0.5, 0.42),
 		"tb": Color(0.5, 0.46, 0.4), "mix": 0.4, "macro": 0.3, "sat": 0.45, "cover": 0.45, "cover_rim": 0.3},
-	"mine": {"alb": 110, "a": "ground_trail", "b": "ground_dirt", "sa": 3.0, "sb": 3.0, "ta": Color(0.62, 0.54, 0.46),
-		"tb": Color(0.5, 0.44, 0.38), "mix": 0.35, "macro": 0.25, "sat": 0.55},
+	"mine": {"alb": 96, "a": "cliff_rock", "b": "ground_trail", "sa": 6.5, "sb": 3.0, "ta": Color(0.6, 0.53, 0.46),
+		"tb": Color(0.44, 0.39, 0.34), "mix": 0.5, "macro": 0.3, "sat": 0.5, "lock": 1.1, "wet": 0.35, "deep": 1.7},
 	# g1.3.85 룬 공방 = 이음매 없는 검은 석재(아트 규칙 0-7): 줄눈 있는 판석(stone_floor) → 통돌 면(stone_block), 더 어둡게.
 	# 큰 판 테두리·상감은 floor_runes.gdshader가 그린다
 	"vault": {"alb": 90, "a": "stone_block", "b": "stone_block", "sa": 3.2, "sb": 5.0, "ta": Color(0.33, 0.33, 0.36),
 		"tb": Color(0.3, 0.3, 0.33), "mix": 0.3, "macro": 0.15, "sat": 0.2},
 	"hall": {"alb": 92, "a": "stone_floor", "b": "stone_floor", "sa": 3.6, "sb": 5.2, "ta": Color(0.44, 0.43, 0.42),
 		"tb": Color(0.4, 0.385, 0.37), "mix": 0.18, "macro": 0.24, "sat": 0.3},   # g1.3.178 수도원 안 판석
-	"rift": {"alb": 85, "a": "ground_dirt", "b": "stone_floor", "sa": 3.0, "sb": 3.4, "ta": Color(0.42, 0.34, 0.44),
-		"tb": Color(0.34, 0.28, 0.36), "mix": 0.35, "macro": 0.35, "sat": 0.55},
+	"rift": {"alb": 86, "a": "cliff_rock", "b": "ground_dirt", "sa": 6.5, "sb": 3.0, "ta": Color(0.46, 0.38, 0.48),
+		"tb": Color(0.32, 0.27, 0.34), "mix": 0.42, "macro": 0.36, "sat": 0.42, "lock": 1.1, "wet": 0.5, "deep": 1.8},
 	# g1.3.126 지하 필드(꺼진 들판 밑, 지하 컨셉 기준서 v1): 동굴 바닥 = 축축한 어두운 흙과 돌가루(시안 c01·c03 갱도 바닥) ·
 	# 꺼진 구멍 밑 = 빛 받아 풀이 자란 흙(시안 g01 — 하늘 틈 밑만) · 고대 석축 = 이음매 없는 검은 석재(공방 바닥과 같은 통돌, 조금 더 닳음)
-	"cave": {"alb": 88, "a": "ground_trail", "b": "ground_dirt", "sa": 3.0, "sb": 3.6, "ta": Color(0.36, 0.33, 0.3),
-		"tb": Color(0.3, 0.29, 0.27), "mix": 0.4, "macro": 0.34, "sat": 0.35, "cover": 0.12, "cover_rim": 0.35},
-	"cavegrass": {"alb": 88, "a": "ground_dirt", "b": "ground_moss", "sa": 3.2, "sb": 4.0, "ta": Color(0.4, 0.4, 0.37),
-		"tb": Color(0.34, 0.37, 0.32), "mix": 0.45, "macro": 0.32, "sat": 0.4, "cover": 0.45, "cover_rim": 0.1},
+	"cave": {"alb": 92, "a": "cliff_rock", "b": "ground_dirt", "sa": 7.5, "sb": 3.2, "ta": Color(0.5, 0.47, 0.44),
+		"tb": Color(0.34, 0.32, 0.29), "mix": 0.5, "macro": 0.36, "sat": 0.4, "cover": 0.1, "cover_rim": 0.35, "lock": 1.1, "wet": 0.5, "deep": 1.8},
+	"cavegrass": {"alb": 90, "a": "cliff_rock", "b": "ground_moss", "sa": 7.5, "sb": 3.4, "ta": Color(0.46, 0.45, 0.42),
+		"tb": Color(0.36, 0.39, 0.33), "mix": 0.62, "macro": 0.34, "sat": 0.42, "cover": 0.3, "cover_rim": 0.1, "lock": 1.1, "wet": 0.45, "deep": 1.7},
 	"ancient": {"alb": 70, "a": "stone_block", "b": "ground_dirt", "sa": 3.2, "sb": 3.4, "ta": Color(0.32, 0.32, 0.34),
-		"tb": Color(0.3, 0.28, 0.27), "mix": 0.22, "macro": 0.2, "sat": 0.25},
+		"tb": Color(0.3, 0.28, 0.27), "mix": 0.3, "macro": 0.26, "sat": 0.25, "lock": 0.8, "wet": 0.55, "deep": 1.3},
 	"cave_outer": {"alb": 72, "a": "ground_dirt", "b": "ground_trail", "sa": 3.2, "sb": 3.6, "ta": Color(0.27, 0.255, 0.24),
 		"tb": Color(0.24, 0.23, 0.22), "mix": 0.3, "macro": 0.3, "sat": 0.3},
 	"outer": {"alb": 95, "a": "ground_dirt", "b": "ground_moss", "sa": 3.2, "sb": 4.0, "ta": Color(0.32, 0.315, 0.305),
@@ -414,6 +414,9 @@ func ground(look: String, part := "edge") -> ShaderMaterial:
 	m.set_shader_parameter("macro", g["macro"])
 	m.set_shader_parameter("saturation", sat_k(g.get("sat", 1.0)))
 	m.set_shader_parameter("glow", float(g.get("glow", 0.0)))
+	m.set_shader_parameter("lock", float(g.get("lock", 0.0)))
+	m.set_shader_parameter("wet", float(g.get("wet", 0.0)))
+	m.set_shader_parameter("normal_depth", float(g.get("deep", 1.0)))
 	_ground[key] = m
 	return m
 
