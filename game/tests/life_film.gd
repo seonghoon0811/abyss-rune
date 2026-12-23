@@ -3,7 +3,7 @@ extends SceneTree
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path game --rendering-driver opengl3 --resolution 1280x720 --fixed-fps 30 \
 ##     -s res://tests/life_film.gd -- --out=/tmp/life --at=144,-8 --secs=12 [--near=0.6]
 ##     … -- --out=/tmp/walk --walk                 여섯 사람이 멈춤 → 걷기 → 뛰기 → 멈춤(길동무와 같은 셈)
-## 장마다 000.jpg. 이어 붙이기: ffmpeg -framerate 30 -i /tmp/life/%03d.jpg out.mp4
+## 장마다 000.jpg(--at은 초당 15장, --walk는 30장). 이어 붙이기: ffmpeg -framerate 30 -i /tmp/life/%03d.jpg out.mp4
 
 const WHO := [["npc_coat_m", "gran"], ["npc_m4", "holen"], ["npc_coat_f", "yura"], ["npc_m2", "pale"], ["npc_f", "gatekeeper"], ["npc_elder", "old"]]
 const PLAN := [[0.0, 0.0], [1.0, 1.7], [4.0, 3.0], [6.5, 4.6], [9.0, 6.4], [11.5, 1.7], [13.0, 0.0], [14.5, 0.0]]   ## [초, m/s] 규칙이 길동무에게 주는 속도
@@ -13,6 +13,10 @@ var _at := Vector2.INF
 var _secs := 10.0
 var _near := 0.6
 var _walk := false
+var _map := ""
+var _bright := false   ## --bright 몸짓이 보이게 밝힌다(게임 밝기가 아님)
+var _from := 0.0   ## --from= --to= 이 사이만 찍는다(초, --walk)
+var _to := 99.0
 
 
 func _initialize() -> void:
@@ -22,7 +26,11 @@ func _initialize() -> void:
 			"--out": _out = v
 			"--at": _at = Vector2(float(v.get_slice(",", 0)), float(v.get_slice(",", 1)))
 			"--secs": _secs = float(v)
+			"--map": _map = v
+			"--bright": _bright = true
 			"--near": _near = float(v)
+			"--from": _from = float(v)
+			"--to": _to = float(v)
 			"--walk": _walk = true
 	DirAccess.make_dir_recursive_absolute(_out)
 	(_stage if _walk else _game).call_deferred()
@@ -37,18 +45,39 @@ func _shot(k: int) -> void:
 func _game() -> void:
 	var main := (load("res://src/app/main.tscn") as PackedScene).instantiate()
 	main.set("auto_graphics", false)
+	main.set("skip_warm", true)
 	root.add_child(main)
 	while not bool(main.get("playing")):
 		await process_frame
 	var world: World = main.get("world")
+	var view: WorldView = main.get("view")
+	view.graphics.level = 0   # 저장하지 않음
+	view.apply_graphics()
 	world.spawn_enabled = false
+	world.enemies.clear()
+	view.call("_clear_enemy_views")
+	(main.get("router") as InputRouter).override_cmd = PlayerCmd.new()
+	if _map != "":
+		world.load_map(_map)
 	var rig: CameraRig = main.get("rig")
 	rig.set("_offset", (rig.get("_offset") as Vector3) * _near)
+	(main.get("hud") as CanvasLayer).visible = false
 	world.player.place(_at)
-	for i in 60:
+	if _bright:
+		var sun := DirectionalLight3D.new()
+		sun.rotation_degrees = Vector3(-50, 20, 0)
+		sun.light_energy = 1.3
+		root.add_child(sun)
+	RenderingServer.render_loop_enabled = false   # 두 장에 한 장만 그린다(소프트웨어 그리기는 한 장에 1초 넘게 걸린다)
+	for i in 150:
 		await process_frame
-	for k in int(_secs * 30.0):
-		await _shot(k)
+	var k := 0
+	for i in int(_secs * 30.0):
+		await process_frame
+		if i % 2 == 0:
+			RenderingServer.force_draw(false)
+			root.get_texture().get_image().save_jpg(_out.path_join("%03d.jpg" % k), 0.88)
+			k += 1
 	quit()
 
 
@@ -95,6 +124,11 @@ func _stage() -> void:
 			crew._pose(men[i], {"pos": Vector2(x - float(i % 3) * 1.5, (float(i) - 2.5) * 1.15), "face": 0.0, "act": "follow", "speed": v}, 1.0 / 30.0)
 		cam.position = Vector3(x - 1.5, 5.2, 11.5)
 		cam.look_at(Vector3(x - 1.5, 0.75, 0))
+		if k / 30.0 < _from:
+			await process_frame
+			continue
+		if k / 30.0 > _to:
+			break
 		await _shot(k)
 	quit()
 

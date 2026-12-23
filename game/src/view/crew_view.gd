@@ -129,16 +129,23 @@ func _pose(m: Dictionary, p: Dictionary, dt: float) -> void:
 	var cm: CharacterModel = m["cm"]
 	var to := Vector3(p["pos"].x, 0.0, p["pos"].y)
 	cm.position = to if cm.position.distance_to(to) > 6.0 else cm.position.lerp(to, 1.0 - exp(-dt * 18.0))
-	cm.rotation.y = lerp_angle(cm.rotation.y, -float(p["face"]), 1.0 - exp(-dt * 12.0))
 	var act := str(p["act"])
 	# 규칙이 정한 속도는 뚝뚝 바뀐다(멈춤 0 ↔ 출발 1.6) → 눈에 보이는 걸음은 부드럽게 따라간다
 	var v := lerpf(float(m["v"]), float(p["speed"]), 1.0 - exp(-dt * (5.0 if float(p["speed"]) > 0.0 else 9.0)))
 	m["v"] = v
+	if v <= 0.35 and act != "sit" and act != "down":
+		if LifeMoves.turn(cm, m["kind"], int(m["pick"]), -float(p["face"]), dt):
+			m["act"] = act
+			return
+	else:
+		cm.rotation.y = lerp_angle(cm.rotation.y, -float(p["face"]), 1.0 - exp(-dt * 9.0))
 	var clip := str(m["stand"])
 	var speed := 1.0
 	var blend := 0.3
 	if act == "sit":
 		clip = "sit_ground"
+	elif act == "rest" and v <= 0.35:   # 불가에 서서 쉼
+		clip = "l_cold" if m["kind"] == "young" else str(m["stand"])
 	elif act == "down":
 		clip = "death_a"
 	elif v > 0.35:

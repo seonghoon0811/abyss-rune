@@ -58,6 +58,7 @@ var _npc_talk: Array[String] = []   ## 말 걸 수 있는 사람의 talk 키(dat
 var _talk_i := -1                   ## 지금 주인공과 말하는 사람(-1 = 없음)
 var _talk_to := Vector3.ZERO        ## 그 사람이 바라볼 곳(주인공 자리)
 var _talk_yaw0 := 0.0               ## 말 걸기 전 몸 방향(끝나면 천천히 되돌림)
+var _talk_clip := "talk"            ## 말하는 동안의 동작(발을 옮겨 돌고 난 뒤 돌아갈 것)
 var _talk_back := -1                ## 몸을 되돌리는 중인 사람
 var _npc_head: PackedFloat32Array = []             ## 머리 위 높이(앉은 사람은 낮게)
 var _npc_base: Array[PackedStringArray] = []       ## 늘 하는 말
@@ -3401,8 +3402,9 @@ func talk_begin(talk: String, hero_at: Vector3) -> void:
 	if _say_who == i:
 		_say_t = minf(_say_t, 0.3)
 	var cm := npcs[i]
-	var sitting := cm.current.begins_with("sit") or cm.current.begins_with("kneel")
+	var sitting := _low(cm.current)
 	var a := "sit_talk" if sitting else str(LifeMoves.TALK[i % 3])
+	_talk_clip = a
 	if cm.anim.has_animation(a):
 		cm.play(a, 0.4)
 	_npc_next[i] = _npc_clock + 9999.0   # 말하는 동안은 하던 일 돌려 가기를 멈춤
@@ -3432,12 +3434,28 @@ func _tick_talk_turn(dt: float) -> void:
 		var d := _talk_to - cm.position
 		if Vector2(d.x, d.z).length_squared() > 0.01:
 			var want := -atan2(d.z, d.x)   # 지도 face와 같은 셈(rotation.y = -face, face = atan2(dz, dx))
-			cm.rotation.y = rotate_toward(cm.rotation.y, want, 4.0 * dt)
+			_turn_npc(_talk_i, want, dt, _talk_clip)
 	elif _talk_back >= 0:
 		var cb := npcs[_talk_back]
-		cb.rotation.y = rotate_toward(cb.rotation.y, _talk_yaw0, 2.5 * dt)
-		if is_equal_approx(cb.rotation.y, _talk_yaw0):
+		_turn_npc(_talk_back, _talk_yaw0, dt, _npc_routine[_talk_back][0])
+		if absf(angle_difference(cb.rotation.y, _talk_yaw0)) < 0.01:
 			_talk_back = -1
+
+
+## 선 사람은 발을 옮기며 돌고 다 돌면 after 동작으로, 앉거나 꿇은 사람은 처음 자리에서 조금만 튼다.
+func _turn_npc(i: int, want: float, dt: float, after: String) -> void:
+	var cm := npcs[i]
+	if _low(cm.current):
+		var most := clampf(angle_difference(_talk_yaw0, want), -0.6, 0.6)
+		cm.rotation.y = rotate_toward(cm.rotation.y, _talk_yaw0 + most, 1.2 * dt)
+		return
+	var stepped := CharacterModel.stride(cm.current) > 0.0
+	if not LifeMoves.turn(cm, LifeMoves.kind(_npc_src[i]), LifeMoves.seed_of(_npc_src[i]), want, dt) and stepped and cm.anim.has_animation(after):
+		cm.play(after, 0.3)
+
+
+static func _low(clip: String) -> bool:
+	return clip.begins_with("sit") or clip.begins_with("kneel") or clip in LifeMoves.SAT
 
 
 ## 거점 해방(g1.3.70): 되찾은 구역에 맞춰 풀려난 사람을 보이고(야영지), 약탈단 깃발을 치운다(거점).
@@ -3590,7 +3608,7 @@ func tick_npcs(focus: Vector3) -> void:
 			if flat.length_squared() < SAY_R * SAY_R:
 				_start_say(i)
 		var routine := _npc_routine[i]
-		if not near or i == _talk_i or _stroll(i, clampf(get_process_delta_time(), 0.0, 0.05)) or routine.size() < 2:
+		if not near or i == _talk_i or i == _talk_back or _stroll(i, clampf(get_process_delta_time(), 0.0, 0.05)) or routine.size() < 2:
 			continue
 		if _npc_next[i] <= 0.0:
 			_npc_next[i] = now + _npc_rng.randf_range(4.0, 12.0)
@@ -3616,7 +3634,14 @@ func tick_npcs(focus: Vector3) -> void:
 			an.tick(adt, focus)
 	for fs: Array in _fire_shadows:
 		var l: OmniLight3D = fs[1]
-		(fs[0] as Node3D).visible = npcs[int(fs[2])].visible and not l.shadow_enabled
+		var who := int(fs[2])
+		var st: Dictionary = _strolls.get(who, {})
+		var fade := 1.0
+		if not st.is_empty():   # 자리를 뜬 사람의 그림자 판은 자리에 남지 않는다(걸어 나간 만큼 옅어짐)
+			var h: Vector2 = st["home"]
+			fade = clampf(1.0 - h.distance_to(Vector2(npcs[who].position.x, npcs[who].position.z)) * 1.6, 0.0, 1.0)
+			((fs[0] as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("strength", float(fs[3]) * fade)
+		(fs[0] as Node3D).visible = npcs[who].visible and not l.shadow_enabled and fade > 0.0
 	_tick_talk_turn(adt)
 	_tick_say()
 
@@ -3658,7 +3683,8 @@ func _build_fire_shadows() -> void:
 		pm.size = Vector2(width, length)
 		var mat := ShaderMaterial.new()
 		mat.shader = FIRE_SHADOW_SHADER
-		mat.set_shader_parameter("strength", 0.7 * clampf(1.25 - bd / (best.omni_range * 0.6), 0.0, 1.0))
+		var strength := 0.7 * clampf(1.25 - bd / (best.omni_range * 0.6), 0.0, 1.0)
+		mat.set_shader_parameter("strength", strength)
 		mat.render_priority = -1
 		var mi := MeshInstance3D.new()
 		mi.mesh = pm
@@ -3668,7 +3694,7 @@ func _build_fire_shadows() -> void:
 		mi.transform = Transform3D(Basis(Vector3(dir.y, 0.0, -dir.x), Vector3.UP, z), Vector3(p.x, 0.035, p.y) + z * (length * 0.5 - 0.12))
 		mi.visible = false
 		add_child(mi)
-		_fire_shadows.append([mi, best, i])
+		_fire_shadows.append([mi, best, i, strength])
 
 
 func _start_say(i: int) -> void:
@@ -3777,6 +3803,7 @@ func _arrive(i: int, leg: Dictionary) -> void:
 ## 제자리를 떠나 조금 걷는 사람: 서 있는 사람 셋에 하나쯤은 가까운 빈자리까지 걸어갔다가 돌아온다(모두가 박힌 듯 서 있지 않게).
 ## 말을 걸 수 있는 사람·이야기로 움직이는 사람·불빛 그림자가 깔린 사람은 빼 둔다.
 const STROLL_SHARE := 45       ## 백에 몇
+const STROLL_OUT := 1.0        ## 제 몸이 선 칸은 길 격자에서 막혀 있어, 이만큼 나온 자리부터 길을 살핀다(m)
 const STROLL_FAR := [6.5, 5.0, 3.6]   ## 이만큼(m) 떨어진 빈자리를 먼 것부터 찾는다
 var _strolls: Dictionary = {}  ## 사람 번호 → {home, to, yaw, out, next, v}(빈 표 = 안 걷는 사람)
 
@@ -3789,14 +3816,12 @@ func _stroll_plan(i: int) -> Dictionary:
 	for key: String in ["talk", "after", "until", "group", "loop", "walks", "who", "set"]:
 		if str(pr.get(key, "")) != "":
 			return {}
-	for fs: Array in _fire_shadows:
-		if int(fs[2]) == i:
-			return {}
 	var home := Vector2(npcs[i].position.x, npcs[i].position.z)
 	for far: float in STROLL_FAR:
 		for k in 8:
-			var to := home + Vector2.from_angle(float((k * 3 + n) % 8) * PI * 0.25) * far
-			if not nav.line_clear(home, to):
+			var way := Vector2.from_angle(float((k * 3 + n) % 8) * PI * 0.25)
+			var to := home + way * far
+			if not nav.line_clear(home + way * STROLL_OUT, to):
 				continue
 			var free := true
 			for j in npcs.size():
@@ -3804,6 +3829,9 @@ func _stroll_plan(i: int) -> Dictionary:
 						Vector2(npcs[j].position.x, npcs[j].position.z)) < 1.1:
 					free = false
 					break
+			for other: Dictionary in _strolls.values():   # 두 사람이 같은 자리로 가지 않게
+				if not other.is_empty() and (other["to"] as Vector2).distance_to(to) < 1.4:
+					free = false
 			if free:
 				return {"home": home, "to": to, "yaw": npcs[i].rotation.y, "out": false, "going": false, "v": 0.0,
 					"next": _npc_clock + 2.0 + float(n % 90) * 0.1}
@@ -3820,8 +3848,6 @@ func _stroll(i: int, dt: float) -> bool:
 	var cm := npcs[i]
 	var now := _npc_clock
 	if not bool(st["going"]):
-		if not bool(st["out"]):   # 제자리로 돌아와서는 보던 쪽으로 천천히 돈다
-			cm.rotation.y = lerp_angle(cm.rotation.y, float(st["yaw"]), 1.0 - exp(-dt * 3.0))
 		if now < float(st["next"]) or _say_who == i:
 			return false
 		st["going"] = true
@@ -3830,9 +3856,10 @@ func _stroll(i: int, dt: float) -> bool:
 	var left := at.distance_to(goal)
 	var who := LifeMoves.kind(_npc_src[i])
 	var top := float({"old": 0.62, "hurt": 0.6, "big": 0.95, "child": 1.4}.get(who, 1.1)) * (0.88 + 0.06 * float(LifeMoves.seed_of(_npc_src[i]) % 5))
-	var yaw := -(goal - at).angle()
+	var there := left <= 0.06
+	var yaw := float(st["yaw"]) if there else -(goal - at).angle()   # 제자리에 돌아오면 보던 쪽으로, 발을 옮기며 돈다
 	var off := absf(angle_difference(cm.rotation.y, yaw))
-	cm.rotation.y = lerp_angle(cm.rotation.y, yaw, 1.0 - exp(-dt * 5.0))
+	cm.rotation.y = rotate_toward(cm.rotation.y, yaw, dt * minf(3.0, 0.6 + off * 4.0))
 	# 돌아서는 동안은 거의 제자리, 끝에 다가가면 늦춘다
 	st["v"] = move_toward(float(st["v"]), minf(top * clampf(1.3 - off, 0.25, 1.0), maxf(left * 1.8, 0.3)), dt * 1.8)
 	var v := float(st["v"])
@@ -3840,7 +3867,7 @@ func _stroll(i: int, dt: float) -> bool:
 	var g := LifeMoves.gait(who, LifeMoves.seed_of(_npc_src[i]), maxf(v, 0.3) / cm.scale.x, cm.current)
 	cm.play_gait(g[0], 0.35, g[1], 0.0, CharacterModel.stride(cm.current) > 0.0)
 	cm.pace(g[1])
-	if left <= 0.06:
+	if there and (not bool(st["out"]) or off < 0.05):
 		st["going"] = false
 		st["out"] = not bool(st["out"])
 		st["v"] = 0.0

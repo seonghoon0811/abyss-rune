@@ -78,6 +78,24 @@ static func gait(who: String, pick: int, v: float, now: String) -> Array:
 	return [best, clampf(v / CharacterModel.stride(best), 0.55, 1.6)]
 
 
+## 선 사람이 want 쪽으로 돈다. 많이 돌 때는 몸이 굳은 채 미끄러지듯 돌지 않게 발을 옮긴다(그동안 true).
+## 한 번 발을 떼면 다 돌 때까지 옮긴다.
+const TURN_FROM := 0.35   ## 이보다 적게(라디안) 돌 때는 발을 안 옮긴다
+const TURN_RATE := 3.4    ## 가장 빠르게 도는 빠르기(라디안/초)
+
+
+static func turn(cm: CharacterModel, who: String, pick: int, want: float, dt: float) -> bool:
+	var off := absf(angle_difference(cm.rotation.y, want))
+	var stepping := CharacterModel.stride(cm.current) > 0.0
+	cm.rotation.y = rotate_toward(cm.rotation.y, want, dt * minf(TURN_RATE, 0.5 + off * 4.0))
+	if off < (0.08 if stepping else TURN_FROM):
+		return false
+	var g := gait(who, pick, 0.55, cm.current)
+	cm.play_gait(g[0], 0.2, g[1], 0.0, stepping)
+	cm.pace(g[1])
+	return true
+
+
 ## 지도에 적힌 할 일(바탕 동작 + 곁들임)을 이 사람의 것으로 푼다. [0] = 바탕, 나머지 = 이따금 하는 몸짓.
 static func routine(pr: Dictionary, given: PackedStringArray) -> PackedStringArray:
 	var base := given[0]

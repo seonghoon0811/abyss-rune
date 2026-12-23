@@ -94,6 +94,10 @@ func _process_modification_with_delta(delta: float) -> void:
 	var p := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
 	for k in 6:
 		p[k] = skel.get_bone_global_pose(_leg[k]).origin
+	# 다리가 기운 만큼 돌린 바깥 방향: 뒤로 접힌 종아리는 뒤가 아니라 위에서 천이 덮어야 한다
+	var tilt: Array[Quaternion] = []
+	for k: int in [0, 1, 3, 4]:
+		tilt.append(_lean((p[k + 1] as Vector3) - p[k]))
 	var keep := exp(-dt * RELEASE)
 	var gpq := gp.basis.get_rotation_quaternion()
 	for i in _b1.size():
@@ -104,8 +108,8 @@ func _process_modification_with_delta(delta: float) -> void:
 		var l1 := _l1[i]
 		var reach := minf(l1 / maxf((p[1] as Vector3).distance_to(p[0]), 0.1), 1.0)
 		var r := lerpf(THIGH_R, KNEE_R, reach)
-		var d1 := _push(i * 4, root, hang, n, l1, (p[0] as Vector3).lerp(p[1], reach) + n * r,
-				(p[3] as Vector3).lerp(p[4], reach) + n * r, wl, keep, 1.0)
+		var d1 := _push(i * 4, root, hang, n, l1, (p[0] as Vector3).lerp(p[1], reach) + tilt[0] * n * r,
+				(p[3] as Vector3).lerp(p[4], reach) + tilt[2] * n * r, wl, keep, 1.0)
 		d1 = _floor(root, d1, n, l1)
 		var q1 := Quaternion(yaw * _d1[i], d1) * yaw * _r1[i]
 		skel.set_bone_pose_rotation(_b1[i], gpq.inverse() * q1)
@@ -114,7 +118,8 @@ func _process_modification_with_delta(delta: float) -> void:
 		var knee := root + d1 * l1
 		hang = (yaw * _d2[i] + _sway).normalized()
 		var l2 := _l2[i]
-		var d2 := _push(i * 4 + 2, knee, hang, n, l2, _shin(p[1], p[2], l2) + n * ANKLE_R, _shin(p[4], p[5], l2) + n * ANKLE_R, wl, keep, 0.8)
+		var d2 := _push(i * 4 + 2, knee, hang, n, l2, _shin(p[1], p[2], l2) + tilt[1] * n * ANKLE_R,
+				_shin(p[4], p[5], l2) + tilt[3] * n * ANKLE_R, wl, keep, 1.0)
 		# 앉은 자리 뒤처럼 천이 남으면: 조금 눕고, 그래도 남는 길이는 접힌다(뼈 길이를 줄임)
 		var room := (knee.y - FLOOR_Y) / l2
 		var fold := 1.0
@@ -124,6 +129,11 @@ func _process_modification_with_delta(delta: float) -> void:
 		skel.set_bone_pose_scale(_b2[i], Vector3(1.0, fold, 1.0))
 		var q2 := Quaternion(yaw * _d2[i], d2) * yaw * _r2[i]
 		skel.set_bone_pose_rotation(_b2[i], q1.inverse() * q2)
+
+
+static func _lean(bone: Vector3) -> Quaternion:
+	var d := bone.normalized()
+	return Quaternion.IDENTITY if d.y > 0.95 or d == Vector3.ZERO else Quaternion(Vector3.DOWN, d)
 
 
 static func _shin(knee: Vector3, foot: Vector3, l: float) -> Vector3:
@@ -139,8 +149,12 @@ func _push(mi: int, root: Vector3, hang: Vector3, n: Vector3, l: float, sl: Vect
 	_m[mi + 1] = mr
 	if ml + mr < 1e-3:
 		return hang
-	ml *= wl * k
-	mr *= (1.0 - wl) * k
+	# 한가운데 줄(앞·뒤)은 나온 다리를 온전히 따른다(반만 따르면 뛸 때 뒤로 접힌 종아리가 천을 뚫고 나온다)
+	ml *= smoothstep(0.0, 0.5, wl) * k
+	mr *= smoothstep(0.0, 0.5, 1.0 - wl) * k
+	var both := maxf(ml + mr, 1.0)
+	ml /= both
+	mr /= both
 	return (hang * (1.0 - ml - mr) + (sl - root).normalized() * ml + (sr - root).normalized() * mr).normalized()
 
 

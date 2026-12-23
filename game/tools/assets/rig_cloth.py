@@ -73,6 +73,38 @@ def _islands(pos: np.ndarray, faces: np.ndarray) -> np.ndarray:
         lab = new
 
 
+def _trousers(data, cloth, mats, jn) -> bool:
+    """종아리를 덮는 바지가 따로 있는가(드리운 천은 빼고)."""
+    calf = [jn.index("calf_l"), jn.index("calf_r")]
+    return any((((np.isin(d[2], calf) * d[3]).sum(1) > 0.3) & ~m & (d[1][:, 1] > 0.38)).sum() > 40
+               for d, m in zip(data, cloth) if "skin" not in mats[d[0].get("material", 0)].get("name", ""))
+
+
+def _high_boots(data, skin, mats, world, joints, jn) -> None:
+    """바지 없이 치마만 입은 몸: 종아리 살 자리에 무릎까지 오는 장화 목을 세운다(뛸 때 치마 밖으로 맨살 토막이 보이던 것)."""
+    boot = next((d for d in data if "leather" in mats[d[0].get("material", 0)].get("name", "")), None)
+    if boot is None:
+        return
+    _p, v, jt, wt, f = skin
+    y = v[:, 1]
+    ok = ((y > 0.13) & (y < 0.47) & (np.abs(v[:, 0]) < 0.3))[f].all(1)
+    keep = np.unique(f[ok])
+    q = v[keep].copy()
+    ax = np.zeros_like(q)
+    for s_, side in (("l", q[:, 0] > 0), ("r", q[:, 0] <= 0)):
+        b, e = (world[joints[jn.index(f"{x}_{s_}")]][:3, 3] for x in ("calf", "foot"))
+        ax[side] = (e + (b - e) * ((q[:, 1] - e[1]) / (b[1] - e[1]))[:, None])[side]
+    r = (q - ax) * [1, 0, 1]
+    nrm = r / np.maximum(np.linalg.norm(r, axis=1, keepdims=True), 1e-6)
+    q += nrm * 0.006
+    uv = np.stack([np.abs(np.arctan2(r[:, 0], r[:, 2])) / np.pi * 0.26, -q[:, 1] * 1.25], 1)
+    at = np.full(len(v), -1)
+    at[keep] = np.arange(len(keep)) + len(boot[1])
+    boot[0]["_add"] = {"NORMAL": nrm.astype(np.float32), "TEXCOORD_0": uv.astype(np.float32)}
+    boot[1], boot[2], boot[3] = np.r_[boot[1], q], np.r_[boot[2], jt[keep]], np.r_[boot[3], wt[keep]]
+    boot[4] = np.r_[boot[4], at[f[ok]]]
+
+
 def rig(name: str) -> str:
     path = os.path.join(DIR, name + ".glb")
     g = glb.GltfIn(path)
@@ -217,7 +249,12 @@ def rig(name: str) -> str:
     for d in data:
         if len(every) and "skin" in mats[d[0].get("material", 0)].get("name", ""):
             y = d[1][:, 1]
-            hid = ((y > LEG_SKIN[0]) & (y < LEG_SKIN[1]) & (np.abs(d[1][:, 0]) < 0.3))[d[4]].all(1)
+            low = LEG_SKIN[0]
+            if long and not _trousers(data, cloth, mats, jn):
+                _high_boots(data, d, mats, w1, joints, jn)
+                low = 0.17
+                info += " · 목 긴 장화"
+            hid = ((y > low) & (y < LEG_SKIN[1]) & (np.abs(d[1][:, 0]) < 0.3))[d[4]].all(1)
             if hid.any():
                 keep = np.unique(d[4][~hid])
                 at = np.full(len(y), -1)
@@ -244,8 +281,13 @@ def rig(name: str) -> str:
                 k = k * _smooth(0.38, 0.5, y) * _smooth(1.0, 0.86, y) * 0.32
                 d[1][:, [0, 2]] += ((ax - d[1]) * k[:, None])[:, [0, 2]]
     skin["inverseBindMatrices"] = out.accessor(ibs.transpose(0, 2, 1).reshape(-1, 16).astype(np.float32))
-    for p, v, jt, wt, _f in data:
+    for p, v, jt, wt, f in data:
         a = p["attributes"]
+        add = p.pop("_add", None)
+        if add:
+            for k in [k for k in a if k not in ("POSITION", "JOINTS_0", "WEIGHTS_0")]:
+                a[k] = out.accessor(np.r_[g.accessor(a[k]).astype(np.float32), add[k]], 34962)
+            p["indices"] = out.accessor(f.astype(np.uint16 if len(v) < 65535 else np.uint32).ravel(), 34963)
         a["POSITION"] = out.accessor(v.astype(np.float32), 34962, minmax=True)
         a["JOINTS_0"] = out.accessor(jt.astype(np.uint8 if jt.max() < 256 else np.uint16), 34962)
         a["WEIGHTS_0"] = out.accessor(wt.astype(np.float32), 34962)
