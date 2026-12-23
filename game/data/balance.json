@@ -50,7 +50,7 @@
     "hurt": {
       "_note": "g1.3.390 맞기 규칙(기획서 스레드 12-23 답 — 밸런스 쪽 의견, 성훈 님 결정 아님). on false = 꺼짐. g1.3.400에 둘 다 켬(코디 12-24 본판 확인 「꺼져 있어 넘어짐·일어남 동작이 보스에게 맞을 때 안 나옴」 → 본판 494 사람 손 봇으로 보스 일곱 × 세 직업 × 보통·서툰 손 4판씩 켬/끔 견줌: 묶인 시간 싸움의 0.1~3.7%, 한 번 가장 길게 1.5초, 쓰러짐 끔 44 → 켬 42, 묶인 채 또 맞음 거의 없음). 보통 맞음은 안 멈춤(화면에서 윗몸만 움찔, 지금과 같음). stagger: ranks 등급이 최대 생명 frac를 넘게 친 한 방(줄인 뒤 피해)에 time초 묶임(하던 평타·기술 끊김), again초 안엔 다시 안 걸림(again은 Claude 가정). knock: ranks 등급의 moves 기술 가운데 fx 판정(찍기·도약·돌진 — 같은 기술의 고리·금·남는 장판은 아님)에 맞으면 친 쪽을 보며 push m 밀려 time초 누웠다가 rise초 일어남(일어나는 동안 무적), 누운 동안과 그 뒤 again초는 다시 안 넘어짐. 누운 뒤 roll_after초부터 대시(회피가 찼을 때) = 커서 쪽으로 구르며 일어남, rise_iframe초 무적(로스트아크 기상). push 1.2 → 2.0(g1.3.394 날려 가는 힘, 동작 스레드). rise_move = 직업마다 일어나며 뒤로 옮겨 가는 [거리 m, 시작 초, 끝 초](길잡이 뒤로 짚고 넘어 구름 — 동작 forge/hurt.py ROLL_H와 같게).",
       "stagger": {"on": true, "ranks": ["elite", "named", "boss"], "frac": 0.15,
-   "frac_class": {"hunter": 0.2, "mage": 0.2}, "time": 0.4, "again": 2.0,
+   "frac_class": {"hunter": 0.2, "mage": 0.2}, "time": 0.4, "again": 4.0,
    "skill_armor": true},
       "knock": {"on": true, "ranks": ["named", "boss"],
         "moves": ["smash", "smash_s", "lamp_slam", "gate_bar", "gk_slab", "cp_quake", "leap", "gk_leap", "gk_roof", "rm_pounce", "bar_hop", "charge", "charge_s", "cart_charge", "gate_rush", "gate_rush2", "mr_ram", "cp_charge", "rm_rush"],

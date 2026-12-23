@@ -62,9 +62,11 @@ func test_stagger() -> void:
 	eq(p.held_kind, "", "0.4초 뒤 풀림")
 	check(p.pos.distance_to(start) > 0.1, "풀리면 다시 걸어감")
 	p.last_hit = p.hp_max * 0.3
-	eq(p.hurt_react("boss", "", from), "", "2초 안엔 다시 안 비틀거림")
+	eq(p.hurt_react("boss", "", from), "", "4초 안엔 다시 안 비틀거림(g1.3.401 again 2 → 4)")
 	_run(w, _cmd(p.pos), 2.0)
-	eq(p.hurt_react("named", "", from), "stagger", "2초 뒤엔 다시")
+	eq(p.hurt_react("boss", "", from), "", "2초 뒤에도 아직")
+	_run(w, _cmd(p.pos), 2.0)
+	eq(p.hurt_react("named", "", from), "stagger", "4초 뒤엔 다시")
 
 
 func test_stagger_breaks_skill() -> void:
