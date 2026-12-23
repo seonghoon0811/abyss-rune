@@ -89,3 +89,63 @@ func test_see_through_toggles() -> void:
 	h.see_through(0.0)
 	check(h._rim.next_pass == null, "끄면 떨어짐")
 	h.free()
+
+
+## g1.3.381(성훈 님 12-23 「굳은 자세 한 개로만 돌려」): 도는 기술(되풀이 구간이 있는 기술 동작)은 동작 안에서 몸이 돌고, 도는 동안
+## 발·골반·손이 몸 기준으로 실제로 바뀌어야 한다. 옛 판은 뻗은 자세 한 장을 화면이 통째로 돌렸다(spin 키) → 몸 기준 자세 변화 0.
+func test_spin_skills_move_feet_pelvis_arms() -> void:
+	var h := _hero()
+	var sk := h.skeleton
+	var inv := h.global_transform.affine_inverse() * sk.global_transform
+	var bones := {}
+	for b: String in ["pelvis", "thigh_l", "thigh_r", "foot_l", "foot_r", "hand_l", "hand_r"]:
+		bones[b] = sk.find_bone(b)
+	var entries := {}
+	for key: StringName in ActorView.SKILL_CLIPS:
+		entries["berserker " + str(key)] = ActorView.SKILL_CLIPS[key]
+	for cid: String in ["hunter", "mage"]:
+		var sc: Dictionary = ActorView.CLASS_CLIPS[cid]["skills"]
+		for key: StringName in sc:
+			entries[cid + " " + str(key)] = sc[key]
+	var n := 0
+	for name: String in entries:
+		var c: Dictionary = entries[name]
+		check(not c.has("spin"), "%s: 화면이 몸을 통째로 돌리지 않음(spin 키 없음)" % name)
+		if not c.has("loop"):
+			continue
+		for an: String in [str(c["anim"]), str(c.get("run_anim", ""))]:
+			if an == "" or not h.anim.has_animation(an):
+				continue
+			n += 1
+			h.play(an, 0.0)
+			var turn := 0.0
+			var last := NAN
+			var rel := {"foot_l": [], "foot_r": [], "hand_l": [], "hand_r": []}
+			var pel_y: Array[float] = []
+			var t := float(c["loop"][0])
+			while t <= float(c["loop"][1]):
+				h.anim.seek(t, true)
+				var p := {}
+				for b: String in bones:
+					p[b] = inv * sk.get_bone_global_pose(bones[b]).origin
+				var hips: Vector3 = p["thigh_l"] - p["thigh_r"]
+				var yaw := atan2(hips.z, hips.x)
+				if not is_nan(last):
+					turn += absf(angle_difference(last, yaw))
+				last = yaw
+				pel_y.append((p["pelvis"] as Vector3).y)
+				for b: String in rel:   # 몸 기준(골반 자리를 빼고 엉덩이 방향만큼 되돌림)
+					rel[b].append(((p[b] as Vector3) - (p["pelvis"] as Vector3)).rotated(Vector3.UP, yaw))
+				t += 1.0 / 60.0
+			check(rad_to_deg(turn) > 300.0, "%s %s: 동작 안에서 몸이 돎(한 고리 %.0f°)" % [name, an, rad_to_deg(turn)])
+			check(pel_y.max() - pel_y.min() > 0.015, "%s %s: 도는 동안 골반이 오르내림(%.3fm)" % [name, an, pel_y.max() - pel_y.min()])
+			for b: String in rel:
+				var lo := Vector3(INF, INF, INF)
+				var hi := -lo
+				for v: Vector3 in rel[b]:
+					lo = lo.min(v)
+					hi = hi.max(v)
+				var want := 0.10 if b.begins_with("foot") else 0.03
+				check((hi - lo).length() > want, "%s %s: 도는 동안 %s가 몸 기준으로 움직임(%.2fm > %.2f)" % [name, an, b, (hi - lo).length(), want])
+	check(n >= 2, "도는 기술 동작을 잼(제자리·달리며, %d)" % n)
+	h.free()

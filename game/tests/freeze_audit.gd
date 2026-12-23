@@ -6,12 +6,18 @@ extends SceneTree
 ## 굳음 = 그 사이 동작이 한 번도 앞으로 안 감(멈춤 · 빠르기 0.3 아래 · 같은 동작인데 재생 위치 그대로) 또는
 ##   동작은 돌아도 손·발·머리(자리만 뺀 세상 방향)가 6cm 넘게 안 움직임(뻗은 자세만 되풀이하며 미끄러짐 — 12-23 회리).
 ## 결과 한 줄마다: 장면 · 굳어 미끄러진 구간 수 · 가장 긴 구간(초·m) · 그때 동작 이름·동작 빠르기(speed_scale)·멈춤 남은 시간.
+## 몸 기준 검사(12-23 성훈 님 「굳은 자세 한 개로만 돌려」 — 362는 세상 방향으로 재서 몸째 도는 굳은 자세를 못 잡았음):
+##   뼈를 뼈대 자신의 틀(Skeleton3D 기준, 몸이 도는 회전은 빠짐)로 재서 ① 몸만 돎 = 0.4초에 120° 넘게 도는데 발·골반·손이 8cm 안 움직임
+##   ② 다리 굳어 미끄러짐 = 0.4초에 0.9m 넘게 가는데 두 발이 8cm 안 움직이고 땅에 붙어 있음(뛰어오른 동안은 뺌).
 ## fixed-fps 30 = 성훈 님 내장 그래픽(UHD 630, 최하) 25~35장과 같은 한 장 시간.
 
 const MAIN_SCENE := "res://src/app/main.tscn"
 const WIN := 0.4          ## 이만큼(초) 사이에
 const MOVE_MIN := 0.9     ## 몸이 이만큼(m) 넘게 움직였는데
 const POSE_MAX := 0.06    ## 손·발 자세 변화(몸 기준, m)가 이 아래면 굳은 것
+const TURN_MIN := 120.0   ## 이만큼(°) 넘게 도는데
+const LOCAL_MAX := 0.08   ## 뼈대 틀 안의 발·골반·손 움직임(m)이 이 아래면 몸만 도는 것
+const SLIDE_MIN := 0.5    ## 다리 굳음은 이만큼(m) 넘게 가면 봄(회오리처럼 천천히 가는 기술)
 
 var _main: Node
 var _world: World
@@ -175,8 +181,18 @@ func _frame(scene: String) -> void:
 		pose.append((sk.global_transform * sk.get_bone_global_pose(i).origin) - base if i >= 0 else Vector3.ZERO)
 	var at := view.player_view.position
 	var ap := m.anim.current_animation_position if m.anim.current_animation != "" else -1.0
+	var loc: Array[Vector3] = []   # 뼈대 자신의 틀(몸째 도는 회전 빠짐): 발 둘 · 골반 · 손 둘
+	for b: String in ["foot_l", "foot_r", "pelvis", "hand_l", "hand_r"]:
+		var i := sk.find_bone(b)
+		loc.append(sk.get_bone_global_pose(i).origin * sk.global_transform.basis.get_scale() if i >= 0 else Vector3.ZERO)
+	var fw := sk.global_transform.basis.z
+	var feet_w: Array[Vector3] = []   # 세상 기준 발목(디딘 발 미끄러짐 — 땅 높이를 뺀 y)
+	for b: String in ["foot_l", "foot_r"]:
+		var i := sk.find_bone(b)
+		var g := sk.global_transform * sk.get_bone_global_pose(i).origin if i >= 0 else Vector3.ZERO
+		feet_w.append(g - Vector3(0, base.y, 0))
 	var row := [_clock, Vector2(at.x, at.z), pose, str(m.anim.current_animation), m.anim.speed_scale, float(m.get("_stop_t")),
-		int(_world.player.act), ap, m.anim.is_playing()]
+		int(_world.player.act), ap, m.anim.is_playing(), loc, atan2(fw.x, fw.z), feet_w]
 	_rows.append(row)
 	if _csv != null:
 		var pc := 0.0
@@ -198,6 +214,12 @@ func _judge(name: String) -> void:
 	var bad := 0
 	var worst := ""
 	var worst_m := 0.0
+	var spin_bad := 0
+	var spin_w := 0.0
+	var spin_s := ""
+	var slide_bad := 0
+	var slide_w := 0.0
+	var slide_s := ""
 	var i := 0
 	while i < _rows.size():
 		var a: Array = _rows[i]
@@ -216,6 +238,30 @@ func _judge(name: String) -> void:
 			var r2: Array = _rows[j + 1]
 			var adv := bool(r2[8]) and float(r2[4]) > 0.3 and (str(r2[3]) != str(r[3]) or absf(float(r2[7]) - float(r[7])) > 0.002)
 			still = still and not adv
+		var turn := 0.0   # 그 사이 돈 각(쌓아 셈)
+		var legs := 0.0
+		var body := 0.0
+		var low := 9.0
+		for j in range(i, i + w):
+			turn += absf(rad_to_deg(angle_difference(float(_rows[j][10]), float(_rows[j + 1][10]))))
+		for j in range(i, i + w + 1):
+			var la: Array = _rows[i][9]
+			var lb: Array = _rows[j][9]
+			legs = maxf(legs, maxf((la[0] as Vector3).distance_to(lb[0]), (la[1] as Vector3).distance_to(lb[1])))
+			for q in 5:
+				body = maxf(body, (la[q] as Vector3).distance_to(lb[q]))
+			low = minf(low, minf((lb[0] as Vector3).y, (lb[1] as Vector3).y) - (lb[2] as Vector3).y)
+		var air := low > -0.55   # 두 발이 골반에서 0.55m 안으로 올라붙음 = 뛰어오름·웅크려 낢
+		if turn > TURN_MIN and body < LOCAL_MAX:
+			spin_bad += 1
+			if turn > spin_w:
+				spin_w = turn
+				spin_s = "%.0f°/%.1f초 발·골반·손 %.0fcm 동작=%s" % [turn, WIN, body * 100.0, a[3]]
+		if moved > SLIDE_MIN and legs < LOCAL_MAX and not air:
+			slide_bad += 1
+			if moved > slide_w:
+				slide_w = moved
+				slide_s = "%.2fm/%.1f초 발 %.0fcm 동작=%s" % [moved, WIN, legs * 100.0, a[3]]
 		if moved > MOVE_MIN and (still or pc < POSE_MAX):
 			bad += 1
 			if moved > worst_m:
@@ -224,7 +270,36 @@ func _judge(name: String) -> void:
 			i += w
 			continue
 		i += 1
-	_report.append("%s\t%s\t굳어 미끄러짐 %d %s" % [_world.player.class_id, name, bad, worst])
+	# 디딘 발 미끄러짐: 발목이 땅에서 12cm 안인 두 장면 사이 수평 빠르기(m/s), 기술·평타 중(행동 ≠ 자유)만
+	var sl: Array[float] = []
+	for j in range(1, _rows.size()):
+		var r0: Array = _rows[j - 1]
+		var r1: Array = _rows[j]
+		if int(r1[6]) == int(Player.Act.FREE):
+			continue
+		var dtt := maxf(float(r1[0]) - float(r0[0]), 1e-4)
+		for q in 2:
+			var a0: Vector3 = r0[11][q]
+			var a1: Vector3 = r1[11][q]
+			if a0.y < 0.12 and a1.y < 0.12:
+				sl.append(Vector2(a1.x - a0.x, a1.z - a0.z).length() / dtt)
+				if OS.get_environment("FA_DUMP") == name:
+					print("DUMP %.3f %s %.3f q%d y%.3f v%.2f act%d" % [float(r1[0]), r1[3], float(r1[7]), q, a1.y, sl[-1], int(r1[6])])
+	sl.sort()
+	var foot := "디딘 발 미끄러짐 —"
+	if not sl.is_empty():
+		foot = "디딘 발 미끄러짐 가운데 %.2f · 90%% %.2f m/s(%d장면)" % [sl[sl.size() / 2], sl[int(sl.size() * 0.9)], sl.size()]
+	_report.append("%s\t%s\t%s\t굳어 미끄러짐 %d %s\t몸만 돎 %d %s\t다리 굳어 미끄러짐 %d %s\t%s" % [_world.player.class_id, _weapon,
+		_skill_of(name), bad, worst, spin_bad, spin_s, slide_bad, slide_s, foot])
+
+
+func _skill_of(name: String) -> String:
+	if not name.begins_with("skill_"):
+		return name
+	var k := StringName(name) if name == "skill_ult" else StringName(name)
+	if name == "skill_ult":
+		k = &"ult"
+	return "%s(%s)" % [name, str(_world.player.growth.skill_slots.get(str(k), "?"))]
 
 
 ## 둘레 clear m가 트인 자리.
