@@ -46,7 +46,7 @@ var _spike: ArrayMesh
 var _ice_mat: ShaderMaterial
 var _rock_mat: StandardMaterial3D
 var _wall: ArrayMesh
-var _star: ArrayMesh
+var _ember: ArrayMesh
 var _projs: Dictionary = {}          ## 날아가는 것 id → 그리는 것(style이 form_으로 시작)
 var _quakes: Array[Dictionary] = []
 
@@ -78,7 +78,7 @@ func setup(w: World, pv: ActorView, rf: RuneFx) -> void:
 	_rock_mat.uv1_scale = Vector3.ONE * 0.55
 	_rock_mat.roughness = 0.95
 	_wall = _wall_mesh()
-	_star = _star_mesh()
+	_ember = BoomFx.rock_mesh()
 	_shafts = MultiMesh.new()
 	_shafts.transform_format = MultiMesh.TRANSFORM_3D
 	_shafts.mesh = _arrow_mesh()
@@ -246,22 +246,6 @@ static func _wall_mesh() -> ArrayMesh:
 	return st.commit()
 
 
-## 별 하나: 길쭉한 팔면체(끝이 앞 -Z).
-static func _star_mesh() -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var tip := [Vector3(0, 0, -0.42), Vector3(0, 0, 0.26)]
-	var ring := [Vector3(0.12, 0, 0), Vector3(0, 0.12, 0), Vector3(-0.12, 0, 0), Vector3(0, -0.12, 0)]
-	for t: Vector3 in tip:
-		for i in 4:
-			var a: Vector3 = ring[i]
-			var b: Vector3 = ring[(i + 1) % 4]
-			st.set_normal((a + b + t).normalized())
-			for q: Vector3 in ([t, a, b] if t.z > 0.0 else [t, b, a]):
-				st.add_vertex(q)
-	return st.commit()
-
-
 ## 빛으로 벼린 대검(진짜 칼 모델에 달아오른 빛을 덧씌움).
 func _ghost_sword() -> Node3D:
 	var sw := CharacterModel.GREATSWORD.instantiate() as Node3D
@@ -413,9 +397,9 @@ func _strike(form: String, e: Dictionary) -> void:
 			var to := _v3(e["center"])
 			rune.vfx.star(bt, Color(1.0, 0.7, 0.35) if form == "bomb" else Color(0.6, 0.8, 1.0), 1.4, 0.12, 3.5)
 			if form == "bomb":
-				rune.vfx.beam(bt, to + Vector3(0, 0.3, 0), Color(1.0, 0.6, 0.22, 2.2), 0.3, 0.16)
+				_shot(bt, to + Vector3(0, 0.3, 0), Color(1.0, 0.56, 0.2))
 			else:
-				rune.vfx.beam(bt, to + Vector3(0, 3.7, 0), Color(0.55, 0.78, 1.0, 2.0), 0.22, 0.18)
+				_shot(bt, to + Vector3(0, 3.7, 0), Color(0.55, 0.78, 1.0))
 		"stars":
 			rune.vfx.star(at + Vector3(0, 1.6, 0), Color(1.0, 0.85, 0.5), 2.2, 0.2, 4.0)
 		"comet":
@@ -616,15 +600,12 @@ func _add_zone(z: Dictionary) -> Dictionary:
 		"stars":
 			var sn := Node3D.new()
 			add_child(sn)
-			var sm := StandardMaterial3D.new()
-			sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			sm.albedo_color = Color(2.6, 1.9, 0.9)
+			var sm := _mat(LAVA)   # 별 = 떨어진 해의 조각: 검은 껍질 틈으로 속불이 보인다
+			sm.set_shader_parameter(&"band", 0.0)
 			var ss: Array = []
-			var sr: Array = []
 			for k in 8:
-				ss.append(_mesh(sn, _star, sm))
-				sr.append(rune.vfx.ribbon_begin(Color(1.0, 0.78, 0.38, 1.7), 0.16, 0.3))
-			rec.merge({"node": sn, "mats": [], "sw": ss, "rib": sr, "shot": 0, "gone": [-9.0, -9.0, -9.0, -9.0, -9.0, -9.0, -9.0, -9.0]})
+				ss.append(_mesh(sn, _ember, sm))
+			rec.merge({"node": sn, "mats": [sm], "sw": ss, "shot": 0, "gone": [-9.0, -9.0, -9.0, -9.0, -9.0, -9.0, -9.0, -9.0]})
 			rec["light"] = rune.light(at + Vector3(0, 1.6, 0), Color(1.0, 0.8, 0.45), 3.0, 7.0, 99.0, 0.1)
 		"cloud":
 			var cn := Node3D.new()
@@ -915,12 +896,17 @@ func _tick_more(rec: Dictionary, z: Dictionary, at: Vector3, r: float, li: int, 
 			for k in 8:
 				var a := TAU * float(k) / 8.0 + t * 3.3
 				var o := _flat(a)
-				var p := at + o * 1.9 * smoothstep(0.0, 0.35, t) + Vector3(0, 1.45 + 0.35 * sin(a * 2.0 + t), 0)
+				var wide := 1.75 + 0.45 * sin(k * 2.4 + t * 1.3)   # 저마다 다른 길로 돈다
+				var p := at + o * wide * smoothstep(0.0, 0.35, t) + Vector3(0, 1.35 + 0.5 * sin(a * 1.0 + k * 1.9), 0)
 				var s := rec["sw"][k] as MeshInstance3D
 				var back := clampf((t - float(rec["gone"][k]) - 0.25) / 0.2, 0.0, 1.0)   # 날아간 별은 곧 다시 돋음
-				s.global_transform = Transform3D(Basis.looking_at(Vector3(-o.z, 0, o.x)).scaled(Vector3.ONE * maxf(back, 0.001) * 1.15), p)
-				if back > 0.3:
-					rune.vfx.ribbon_add(int(rec["rib"][k]), p)
+				s.global_transform = Transform3D(Basis(Vector3(0.5, 0.7, 0.5).normalized(), t * 5.0 + k).scaled(Vector3(1.0, 0.75, 1.25) * maxf(back, 0.001) * (0.21 + 0.045 * (k % 3))), p)
+				var tan := Vector3(-o.z, 0, o.x)
+				if back > 0.3 and rec["acc"] > 0.016:   # 꼬리: 뜯겨 나온 불티가 길을 따라 흩어진다
+					for i in 3:
+						rune.fling(p + Vector3(_r(-0.1, 0.1), _r(-0.1, 0.1), _r(-0.1, 0.1)), tan * _r(1.0, 4.5) + o * _r(-0.4, 1.0) + Vector3(0, _r(-0.4, 1.2), 0), _r(0.03, 0.12), _r(0.14, 0.34), Color(1.0, 0.58, 0.2, 1.9), 1.0, 1.0, 0.13, 0.0, 0.05, 0.6)
+			if float(rec["acc"]) > 0.016:
+				rec["acc"] = 0.0
 			if li >= 0:
 				rune._lights[li].position = at + Vector3(0, 1.6, 0)
 		"cloud":
@@ -988,8 +974,9 @@ func _zone_shot(rec: Dictionary, to: Vector3) -> void:
 			rec["shot"] = k + 1
 			var from := (rec["sw"][k] as Node3D).global_position
 			rec["gone"][k] = float(rec["t"])
-			rune.vfx.arc(from, to + Vector3(0, 0.9, 0), Color(1.0, 0.8, 0.4, 2.6), 0.24, 0.3, 1.8)
-			rune.vfx.star(to + Vector3(0, 0.9, 0), Color(1.0, 0.82, 0.45), 1.5, 0.14, 4.0)
+			_shot(from, to + Vector3(0, 0.9, 0), Color(1.0, 0.6, 0.22))
+			rune.boom.shell(to + Vector3(0, 0.3, 0), 0.95, RuneFx.FIRE, 0.28, 0.1, 0.8, 1.0, 1.6, 0.0, 0.2)
+			rune.light(to + Vector3(0, 1.2, 0), RuneFx.FIRE_L, 6.0, 5.0, 0.25)
 			for i in 9:
 				rune.fling(to + Vector3(0, 0.9, 0), (_flat(_rng.randf() * TAU) + Vector3(0, _r(0.0, 0.9), 0)) * _r(4.0, 9.0), 0.05, _r(0.2, 0.4), Color(1.0, 0.8, 0.42, 2.4), 12.0, 1.0, 0.05)
 		"orb":
@@ -1020,6 +1007,18 @@ func _big_blast(at: Vector3, r: float, look: String) -> void:
 		rune.fling(at + Vector3(0, 0.4, 0), d * _r(9.0, 20.0) + Vector3(0, _r(2.0, 12.0), 0), _r(0.06, 0.18), _r(0.4, 0.9), Color(1.0, 0.56, 0.18, 2.3), 18.0, 1.2, 0.09, 0.0, 0.0, 0.7)
 	rune.light(at + Vector3(0, 2.0, 0), RuneFx.FIRE_L, 13.0, r * 3.0 + 6.0, 0.7, 0.2)
 	rune._shake(0.5)
+
+
+## 날아가는 화살 한 대: 막대 빛이 아니라, 앞서 달리는 뜨거운 촉 몇 가닥과 길에 남아 흩어지는 불티.
+func _shot(from: Vector3, to: Vector3, c: Color) -> void:
+	var d := to - from
+	var life := clampf(d.length() / 75.0, 0.05, 0.2)
+	var hot := Color(lerpf(c.r, 1.0, 0.6), lerpf(c.g, 1.0, 0.6), lerpf(c.b, 1.0, 0.6), 2.6)
+	for i in 4:
+		rune.fling(from + Vector3(_r(-0.06, 0.06), _r(-0.06, 0.06), _r(-0.06, 0.06)), d / life, 0.13 if i == 0 else _r(0.03, 0.07), life, hot if i == 0 else Color(c.r, c.g, c.b, 2.0), 0.0, 0.0, 0.05, 0.01 * i)
+	for i in int(d.length() * (2.4 if quality > 0 else 0.8)):
+		var u := _rng.randf()
+		rune.fling(from + d * u, d.normalized() * _r(1.0, 7.0) + Vector3(_r(-1.2, 1.2), _r(-0.6, 1.6), _r(-1.2, 1.2)), _r(0.02, 0.06), _r(0.15, 0.45), Color(c.r, c.g, c.b, 1.7), 1.5, 1.6, 0.1, life * u, 0.08, 0.5)
 
 
 ## 돌던 대검 셋이 밖으로 흩어져 날아감.
