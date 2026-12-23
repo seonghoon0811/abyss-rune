@@ -247,8 +247,14 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 	if cfg.has("aura"):
 		_add_aura_ring(float((cfg["aura"] as Dictionary).get("r", 7.0)))
 	# g1.3.202 늘 켜진 옅은 윤곽: 밤 들판의 어두운 짐승 무리가 한 덩어리로, 작은 기계·까마귀가 땅에 묻혀 안 보였다(게임 안 캡처).
-	# cfg edge [r, g, b, 세기, 위쪽 빛(없어도 됨)], 없으면 짐승 몸(보스 빼고)만 잿불빛 0.3
-	var ed: Array = cfg.get("edge", [0.8, 0.7, 0.58, 0.3] if beastly and e.rank != "boss" else [])
+	# cfg edge [r, g, b, 세기, 위쪽 빛(없어도 됨)], 없으면 짐승 몸(보스 빼고)은 잿불빛 0.3,
+	# 이름 있는 적은 사람이든 짐승이든 윗빛까지(어두운 옷이 땅에 묻혀 몸짓이 안 읽혔다)
+	var edge_def: Array = []
+	if e.rank == "named":
+		edge_def = [0.82, 0.74, 0.62, 0.34, 0.05]
+	elif beastly and e.rank != "boss":
+		edge_def = [0.8, 0.7, 0.58, 0.3]
+	var ed: Array = cfg.get("edge", edge_def)
 	if ed.size() >= 4:
 		model.set_edge(float(ed[3]), Color(float(ed[0]), float(ed[1]), float(ed[2])), float(ed[4]) if ed.size() > 4 else 0.0)
 	if _body == "ghoul" and e.kind in ["lunger", "crawler", "shardling"]:
