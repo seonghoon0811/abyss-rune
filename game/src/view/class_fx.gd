@@ -74,6 +74,7 @@ const ELEM_LOOK := {
 
 var world: World
 var player_view: ActorView
+var staff_fx: StaffFx                  ## 점등사 기술의 제 그림
 var sfx: SkillFx
 var fx: CombatFx
 var quality := 1
@@ -480,7 +481,7 @@ func _make_zone(z: Dictionary) -> Dictionary:
 	mi.position = Vector3(pos.x, 0.04 + 0.001 * float(int(z["id"]) % 20), pos.y)
 	var dsize := r * 2.0 * (1.0 if str(z["kind"]) != "rain" else 1.08)
 	mi.scale = Vector3(dsize, 1.0, dsize)
-	mi.visible = not ZONE_HIDE.has(str(z["kind"])) and not RuneFx.owns(z)   # 타는 땅은 RuneFx가 불꽃·잉걸 금으로 그림
+	mi.visible = not ZONE_HIDE.has(str(z["kind"])) and not RuneFx.owns(z) and not (staff_fx != null and staff_fx.owns(z))   # 타는 땅은 RuneFx가 불꽃·잉걸 금으로 그림
 	add_child(mi)
 	rec["decal"] = mi
 	rec["mat"] = m

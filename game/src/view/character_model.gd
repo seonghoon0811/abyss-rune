@@ -1286,9 +1286,14 @@ func set_edge(k: float, c: Color) -> void:
 	set_overlay(0.0, 0.0)
 
 
+## 몸에 붙은 불·전기(룬을 건 기술에 맞음). RuneFx가 매 프레임 줄여 넣고, set_overlay가 그린다.
+var burn := 0.0
+var burn_color := Color(1.0, 0.5, 0.13)
+
+
 ## rune = 켜진 룬이 차오른 높이 0~1(음수면 꺼짐), rune_power = 그 빛의 세기, body_h = 몸 높이(m).
 func set_overlay(flash_amount: float, hover_amount: float, rune := -1.0, rune_power := 1.0, body_h := 1.8) -> void:
-	var on := flash_amount > 0.001 or hover_amount > 0.001 or rune >= 0.0 or overlay_edge > 0.001
+	var on := flash_amount > 0.001 or hover_amount > 0.001 or rune >= 0.0 or overlay_edge > 0.001 or burn > 0.001
 	if on and _overlay == null:
 		_overlay = ShaderMaterial.new()
 		_overlay.shader = OVERLAY_SHADER
@@ -1301,6 +1306,9 @@ func set_overlay(flash_amount: float, hover_amount: float, rune := -1.0, rune_po
 		_overlay.set_shader_parameter(&"flash", flash_amount)
 		_overlay.set_shader_parameter(&"hover", hover_amount)
 		_overlay.set_shader_parameter(&"rune", rune)
+		_overlay.set_shader_parameter(&"burn", burn)
+		if burn > 0.001:
+			_overlay.set_shader_parameter(&"burn_color", Vector3(burn_color.r, burn_color.g, burn_color.b))
 		if rune >= 0.0:
 			_overlay.set_shader_parameter(&"rune_power", rune_power)
 			_overlay.set_shader_parameter(&"base_y", global_position.y)
@@ -1316,6 +1324,9 @@ func petrify(base_y: float, top_y: float) -> void:
 	_ash_mat.set_shader_parameter(&"top_y", top_y)
 	_ash_mat.set_shader_parameter(&"crumble", 0.0)
 	_ash_mat.set_shader_parameter(&"vein", 1.0)
+	_ash_mat.set_shader_parameter(&"burn", clampf(burn * 3.0, 0.0, 1.0))
+	if burn > 0.001:
+		_ash_mat.set_shader_parameter(&"ember", burn_color)
 	for c: Node in _model.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
 		if _is_line(mi):

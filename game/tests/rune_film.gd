@@ -92,12 +92,16 @@ func _film(stand: Vector2, ahead: Vector2, f: PackedStringArray) -> void:
 	pl.skill_cd.clear()
 	g.learned[sid] = 5
 	g.evo.erase(sid)
+	if f.size() > 7 and f[7] != "":   # 여덟째 칸: 기술 변화(a·b·a2·b2)
+		g.evo[sid] = f[7].substr(0, 1)
+		g.learned[sid] = 3 if f[7].length() == 1 else 5
 	var stones: Array = []
 	if f[2] != "-":
 		for s in f[2].split(","):
 			var m := s.get_slice(":", 0)
 			stones.append({"id": "film_" + m, "kind": "rune_mod", "mod": m, "val": float(s.get_slice(":", 1)), "lv": 30})
 	g.mods[sid] = stones
+	g.path = ""   # 앞 장면의 전직이 남아 다른 갈래 기술을 막지 않게
 	pl.equip_skill(&"skill_w", sid)
 	pl.rebuild_skills()
 	g.path = str((pl.skills.get(&"skill_w", {}) as Dictionary).get("path", ""))   # 전직 기술은 그 갈래여야 쓴다
@@ -154,6 +158,8 @@ func _open_spot(clear: float, ahead: Vector2) -> Vector2:
 						or not _world.nav.walkable(p + ahead * 5.0 + Vector2.from_angle(TAU * k / 16.0) * clear * 0.5):
 					ok = false
 					break
+			for k in 30:   # 앞으로 곧게 트임(작은 기둥 하나에도 날아가는 것이 끊긴다)
+				ok = ok and _world.nav.walkable(p + ahead * 0.5 * k)
 			if ok:
 				return p
 	return c
