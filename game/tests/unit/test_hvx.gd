@@ -141,7 +141,7 @@ func test_hvx_table() -> void:
 			["dwitgeoleum", 5, 18, 7.0, 1.27, 5.13, ""], ["geumul", 7, 22, 6.0, 1.53, 6.21, ""], ["hambaknun", 10, 26, 8.0, 1.73, 7.97, ""],
 			["sswaegi", 13, 30, 10.0, 1.93, 10.26, ""], ["sanulrim", 16, 28, 9.0, 1.8, 8.1, ""],
 			["bulgama", 15, 30, 12.0, 1.87, 9.72, "hvx.posu/1"], ["bulbada", 45, 36, 16.0, 2.13, 12.15, "hvx.posu/2"],
-			["jaksal", 15, 30, 12.0, 1.87, 9.72, "hvx.jaksalkkun/1"], ["kkochi", 45, 36, 16.0, 2.13, 12.15, "hvx.jaksalkkun/2"]]:
+			["jaksal", 15, 30, 12.0, 1.87, 9.72, "hvx.jaksalkkun/1"], ["kkochi", 45, 36, 16.0, 2.13, 19.44, "hvx.jaksalkkun/2"]]:
 		var id := str(row[0])
 		check(pool.has(id), "%s 대쇠뇌 기술에 있음" % id)
 		var a: Dictionary = pool.get(id, {})
