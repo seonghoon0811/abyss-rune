@@ -993,7 +993,10 @@ func lift_glyph(z: Dictionary) -> void:
 func haste_at(p: Vector2) -> float:
 	var h := 0.0
 	for z: Dictionary in zones:
-		if float(z["haste"]) > 0.0 and p.distance_squared_to(z["pos"]) <= float(z["r"]) * float(z["r"]):
+		var on := z["pos"] as Vector2
+		if float(z["length"]) > 0.0:   # 긴 띠(바람길): 띠에서 가장 가까운 곳까지
+			on = Geometry2D.get_closest_point_to_segment(p, on, on + (z["dir"] as Vector2) * float(z["length"]))
+		if float(z["haste"]) > 0.0 and p.distance_squared_to(on) <= float(z["r"]) * float(z["r"]):
 			h = maxf(h, float(z["haste"]))
 	return h
 
@@ -2359,8 +2362,14 @@ func net_spread(at: Array, mul: float, src: String, key: StringName, once: Dicti
 				break
 		if not inside:
 			continue
+		var share := float(nt.get("share", 0.35))
+		if bool(nt.get("real", false)):   # 적힌 몫 그대로: 그물 기술의 랭크·진화 배를 다시 곱하지 않음(때린 쪽 배로 바꿈)
+			for e: Enemy in w.enemies:
+				if e.targetable() and e.pos.distance_to(z["pos"]) <= float(z["r"]):
+					share *= w.out_k(e, src, key) / maxf(w.out_k(e, "skill", z["key"]), 0.01)
+					break
 		_netting = true
-		var q := {"shape": "circle", "radius": float(z["r"]), "mul": mul * float(nt.get("share", 0.35)), "knock": 0.1, "no_shatter": true}
+		var q := {"shape": "circle", "radius": float(z["r"]), "mul": mul * share, "knock": 0.1, "no_shatter": true}
 		var res := w.strike_area(q, z["pos"], Vector2.RIGHT, "skill", z["key"], once.duplicate(), false)
 		_netting = false
 		w.events.push(&"net_spread", {"id": z["id"], "pos": z["pos"], "r": z["r"], "hits": res["hits"], "skey": z["key"]})
