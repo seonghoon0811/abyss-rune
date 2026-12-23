@@ -337,6 +337,7 @@ func step(cmd: PlayerCmd) -> void:
 			_resolve_skill_strike()
 	_tick_pending()
 	tree.tick(dt)
+	_tick_lamp_pools(dt)
 	combat.tick(dt)
 	_tick_burns()
 	_tick_auto()
@@ -569,6 +570,7 @@ func load_map(map_id: String, arrive := Vector2.INF) -> void:
 	combat.clear()
 	if tree != null:
 		tree.reset()
+	uniq.reset()
 	_blade_hit.clear()
 	_gap_hit.clear()
 	recall_t = -1.0
@@ -1232,11 +1234,15 @@ func _foe_named(nm: String, kind: String) -> String:
 ## 플레이어 타격 순간: 부채꼴 안 적을 모두 벤다(공간 해시로 후보만).
 func _resolve_player_strike() -> void:
 	var h: Dictionary = player.combo_hits[player.strike]
+	var last := player.strike == player.combo_hits.size() - 1
+	if last and tree != null:
+		tree.on_combo_last()   # 되치는 마무리(힘 40 나)
+	var wk := player.combo_wide_k() if last else 1.0   # 넓은 마무리(힘 4 나)
 	if h.has("proj"):
-		_fire_combo(h)
+		_fire_combo(h, wk)
 		return
-	var rng_m := float(h["range"])
-	var half := deg_to_rad(float(h["arc"])) * 0.5
+	var rng_m := float(h["range"]) * wk
+	var half := deg_to_rad(float(h["arc"])) * 0.5 * wk
 	var knock := float(h.get("knock", 0.0))
 	var hit_n := 0
 	var killed := 0
@@ -1250,7 +1256,7 @@ func _resolve_player_strike() -> void:
 		if d.length_squared() > 0.04 and absf(angle_difference(player.swing_dir.angle(), d.angle())) > half + atan2(e.radius, d.length()):
 			continue
 		var is_crit := rng.chance(player.crit)
-		var amount := player.base_dmg * float(h["mul"]) * player.dmg_mul() * (player.crit_mul if is_crit else 1.0) * combat.dmg_k(e) * out_k(e, "combo", &"")
+		var amount := player.base_dmg * float(h["mul"]) * player.dmg_mul() * (player.crit_k(e) if is_crit else 1.0) * combat.dmg_k(e) * out_k(e, "combo", &"")
 		var dir := d.normalized() if d.length_squared() > 1e-6 else player.swing_dir
 		var died := e.take_hit(amount, dir, knock)
 		if not died:
@@ -1264,13 +1270,15 @@ func _resolve_player_strike() -> void:
 		if died:
 			killed += 1
 			_on_kill(e, dir)
+		if is_crit and tree != null:
+			tree.on_crit(e, amount, "combo", &"", died)   # 튀는 치명타(민첩 4·28 가)
 	inter.strike(self, "cone", player.pos, player.swing_dir, Vector2.ZERO, Vector2.ZERO, rng_m + player.radius, half, 1)
 	combat.wall_struck(player.pos + player.swing_dir * rng_m * 0.5, rng_m * 0.5 + player.radius, &"combo")   # 천벽: 평타도 벽을 쏟음
 	combat.combo_echo(player.pos, player.swing_dir)   # 남은 거신의 팔(거신의 팔 a2): 평타마다 함께 휘두름
 	if hit_n > 0:
 		player.add_ember(1)
 		var cb := data.section("combo")
-		player.add_rune(minf(float(cb["rune_gain"]) + float(cb["rune_extra"]) * float(hit_n - 1), float(cb["rune_max"])))
+		player.add_rune(minf(float(cb["rune_gain"]) + float(cb["rune_extra"]) * float(hit_n - 1), float(cb["rune_max"])) * player.refill_k())
 	events.push(&"swing", {"combo": player.strike, "dir": player.swing_dir, "hits": hit_n, "kills": killed})
 	combat.read_glyphs_in(player.pos + player.swing_dir * rng_m * 0.5, rng_m * 0.5, &"combo")
 	# 자동 1 · 잔영 베기: 3타째마다 룬빛 칼 잔상이 같은 궤적을 조금 늦게 한 번 더 벤다
@@ -1284,9 +1292,13 @@ func _resolve_player_strike() -> void:
 
 
 ## 활·지팡이 평타(g1.3.113): 부채꼴 대신 화살·룬 탄을 쏜다. 룬빛은 맞힌 순간(ClassCombat). 마지막 타면 메아리 화살 룬.
-func _fire_combo(h: Dictionary) -> void:
+func _fire_combo(h: Dictionary, wk := 1.0) -> void:
 	var p: Dictionary = (h["proj"] as Dictionary).duplicate()
 	p["mul"] = float(h["mul"])
+	if wk > 1.0:   # 넓은 마무리: 꿰뚫는 줄의 굵기와 터짐 · 솟는 빛의 반지름
+		p["width"] = float(p.get("width", 0.6)) * wk
+		if p.has("explode_r"):
+			p["explode_r"] = float(p["explode_r"]) * wk
 	p["knock"] = float(h.get("knock", 0.0))
 	var from := player.pos + player.swing_dir * 0.5
 	combat.fire(from, player.swing_dir, p, "combo", &"combo")
@@ -1304,6 +1316,74 @@ func _fire_combo(h: Dictionary) -> void:
 		events.push(&"auto_afterimage", {"pos": player.pos, "dir": player.swing_dir, "delay": float(ai["delay"]), "ranged": true})
 
 
+## 세 번째는 두 번(패시브 지능 40 가, Player.twin_now): 그 차례의 기술은 판정마다 gap초 뒤 k배로 한 번 더 — 룬빛·대기·셈 없음,
+## 맺음 기술은 빼고. how = "p" 판정 · "fan" 화살·탄 · "zone" 바닥. 둘째는 룬 변화·속성 돌이 붙지 않음(quiet — 끝없이 겹치지 않게).
+var _twin_cast := -1
+func _twin(p: Dictionary, origin: Vector2, dir: Vector2, key: StringName, how: String) -> void:
+	if not player.twin_now or key != player.skill_key or tree == null:
+		return
+	var tw := player.growth.tree_node("int.third_twice")
+	if tw.is_empty():
+		return
+	var q: Dictionary = p.duplicate(true)
+	_scale_mul(q, float(tw.get("k", 0.6)))
+	var pd := {"t": float(tw.get("gap", 0.25)), "origin": origin, "dir": dir, "src": "skill", "key": key, "kind": "twin", "quiet": true}
+	pd[how] = q
+	_pending.append(pd)
+	if _twin_cast != player.cast_n:
+		_twin_cast = player.cast_n
+		events.push(&"tree_twin", {"key": key, "pos": player.pos, "gap": float(tw.get("gap", 0.25))})
+
+
+## 평타 한 대(배 mul)의 피해 — 치명 없이, 평타가 받는 배수 그대로(스치는 칼바람·지나간 자리의 폭풍).
+func combo_amt(e: Enemy, mul: float) -> float:
+	return player.base_dmg * mul * player.dmg_mul() * combat.dmg_k(e) * out_k(e, "combo", &"")
+
+
+## 큰 칸이 배 mul로 주는 피해(다 쏟아붓기) — 치명 없이, 기술·평타·자동 룬 몫 없는 일반 배수만.
+func tree_amt(e: Enemy, mul: float) -> float:
+	return player.base_dmg * mul * player.dmg_mul() * combat.dmg_k(e) * out_k(e, "tree", &"")
+
+
+## 되치는 마무리(패시브 힘 40 나): 그 기술의 판정을 k배로 한 번 더(평타 방향·지금 자리, 룬빛·대기·셈·룬 변화 덤 없음). 판정 사이 간격은 그대로.
+func echo_skill(key: StringName, k: float) -> void:
+	var def: Dictionary = player.skills.get(key, {})
+	var sts: Array = player.skill_strikes(def)
+	if sts.is_empty():
+		return
+	var dir := player.swing_dir
+	var tgt := enemy_by_id(player.attack_target)
+	var aim := tgt.pos if tgt != null and tgt.targetable() else player.pos + dir * 3.0
+	var t0 := float((sts[0] as Dictionary).get("t", 0.0))
+	for sp: Variant in sts:
+		if not sp is Dictionary:
+			continue
+		var q: Dictionary = (sp as Dictionary).duplicate(true)
+		_scale_mul(q, k)
+		var shp := str(q.get("shape", "circle"))
+		var how := "fan" if shp == "proj" else ("zone" if shp == "zone" else "p")
+		var at := aim if bool(q.get("aim", false)) or how == "zone" else player.pos
+		var pd := {"t": maxf(float(q.get("t", 0.0)) - t0, 0.0) + 0.05, "origin": at, "dir": dir, "src": "skill", "key": key, "kind": "echo", "quiet": true}
+		pd[how] = q
+		_pending.append(pd)
+	events.push(&"tree_echo", {"key": key, "pos": player.pos, "dir": dir})
+
+
+## 판정 정의 안의 모든 "mul"(끝 터짐·남는 바닥 등 안쪽까지)에 k를 곱함.
+static func _scale_mul(d: Variant, k: float) -> void:
+	if d is Dictionary:
+		for key: Variant in (d as Dictionary).keys():
+			var v: Variant = d[key]
+			if str(key) == "mul" and (v is float or v is int):
+				d[key] = float(v) * k
+			elif v is Dictionary or v is Array:
+				_scale_mul(v, k)
+	elif d is Array:
+		for v: Variant in d:
+			if v is Dictionary or v is Array:
+				_scale_mul(v, k)
+
+
 ## 늦게 터지는 판정 하나를 건다(덫 룬 등 — ClassCombat이 씀).
 func add_pending(t: float, p: Dictionary, origin: Vector2, dir: Vector2, src: String, key: StringName, kind: String) -> void:
 	_pending.append({"t": t, "p": p, "origin": origin, "dir": dir, "src": src, "key": key, "kind": kind})
@@ -1314,18 +1394,24 @@ func hit_enemy(e: Enemy, mul: float, knock: float, dir: Vector2, src: String, ke
 	var r := auto_rng if src == "auto" else rng
 	var cb: float = mods.crit_bonus(e, key) if src == "skill" else 0.0
 	var is_crit := r.chance(player.crit + cb) or sure_crit   # sure_crit = 매의 눈(g1.3.189)처럼 반드시 급소
-	var amount := player.base_dmg * mul * player.dmg_mul() * (player.crit_mul if is_crit else 1.0) * combat.dmg_k(e) * out_k(e, src, key)
+	var amount := player.base_dmg * mul * player.dmg_mul() * (player.crit_k(e) if is_crit else 1.0) * combat.dmg_k(e) * out_k(e, src, key)
 	var died := e.take_hit(amount, dir, knock, stun, 0.0, time)
 	wake_pack(e)
 	dmg_by[src] = float(dmg_by.get(src, 0.0)) + amount
 	events.push(&"hit", {"id": e.id, "dmg": e.last_dmg, "block": e.last_blocked, "crit": is_crit, "pos": e.pos, "dir": dir, "died": died,
 		"combo": 2 if src != "combo" else 0, "skill": key, "src": src, "auto": key if src == "auto" else &""})
-	uniq.on_hit(e, src)
+	uniq.on_hit(e, src, amount, key)
 	combat.bound_hit(e, src)   # 거수 포박: 사슬에 묶인 적을 치면 둘레로 번개
 	if died:
 		if src == "skill":
 			mods.on_kill(e, key)
 		_on_kill(e, dir)
+	if src == "auto" and tree != null:
+		tree.on_auto_hit(e, key, amount)
+	if src == "skill" and tree != null:
+		tree.on_skill_hit(e, amount, key, is_crit)   # 땅울림이 셀 피해(힘 28 나)
+	if is_crit and tree != null:
+		tree.on_crit(e, amount, src, key, died)   # 튀는 치명타·멈추지 않는 칼(민첩 4·28·40 가)
 	if is_crit and src != "auto":
 		_crit_chain(e)
 	if src == "skill":
@@ -1595,8 +1681,9 @@ func out_k(e: Enemy, src: String, key: StringName) -> float:
 	if src == "skill":
 		var sd: Dictionary = player.skills.get(key, {})
 		k *= g.rank_k(key, sd) * float(sd.get("dmg_k", 1.0)) * mods.dmg_k(e, key) * (1.0 + g.gear("skill"))   # 진화·룬 변형 피해 배(ArtForge) · 처형 · 쌓임
+		k *= 1.0 + reso_k(skill_fam(key))   # 자동 룬 공명: 그 속성 돌을 낀 기술
 	elif src == "auto":
-		k *= g.vessel_k() * (1.0 + g.gear("vessel"))
+		k *= g.vessel_k() * (1.0 + g.gear("vessel")) * (1.0 + reso_k(auto_fam(key)))
 	elif src == "combo":
 		k *= 1.0 + g.gear("atk")
 	# 장비 룬(g1.3.209 — 시트 04 장비_룬줄): 겨눔(정예·이름 있는 적·보스) · 쓸기(둘레 적 여섯 넘음) · 되받음(회피 뒤 2초)
@@ -1606,7 +1693,117 @@ func out_k(e: Enemy, src: String, key: StringName) -> float:
 		k *= 1.0 + g.gear("crowd_dmg")
 	if player.riposte_t > 0.0:
 		k *= 1.0 + g.gear("after_dash_dmg")
-	return k * tree.dmg_k(e)   # 패시브 나무: 힘 길 + 피해 큰 칸을 한데 더한 뒤 한 번
+	if not lamp_pools.is_empty():
+		k *= 1.0 + lamp_pool_k(e)   # 자리를 지키는 심지의 빛 웅덩이
+	return k * tree.dmg_k(e, src, key)   # 패시브 나무: 힘 길 + 피해 큰 칸(자동 룬이면 더 튀는 자동 룬)을 한데 더한 뒤 한 번
+
+
+## 자동 룬 공명(12-23 장비 판 8, balance growth.reso): 그릇의 자동 룬 계열 + 낀 기술의 속성 돌 계열을 함께 세어
+## 같은 계열 need[i]개 이상이면 그 계열 피해(자동 룬·기술) × (1 + val[i]). 세기는 칸마다 한 번(같은 칸 안에서 바꾸면 reso_dirty).
+var _reso := {}
+var _reso_at := -99.0
+
+func reso_counts() -> Dictionary:
+	if _reso_at == time:
+		return _reso
+	_reso_at = time
+	_reso = {}
+	var rc: Dictionary = data.section("growth").get("reso", {})
+	var fm: Dictionary = rc.get("fam", {})
+	for id: Variant in player.growth.vessel:
+		var f := str(fm.get(str(id), ""))
+		if f != "":
+			_reso[f] = int(_reso.get(f, 0)) + 1
+	for k: StringName in Player.SKILL_KEYS:
+		var f := skill_fam(k)
+		if f != "":
+			_reso[f] = int(_reso.get(f, 0)) + 1
+	return _reso
+
+
+func reso_dirty() -> void:
+	_reso_at = -99.0
+
+
+## 그 계열의 공명 덤(문턱 못 넘으면 0).
+func reso_k(fam: String) -> float:
+	if fam == "":
+		return 0.0
+	var n := int(reso_counts().get(fam, 0))
+	var rc: Dictionary = data.section("growth").get("reso", {})
+	var need: Array = rc.get("need", [])
+	var val: Array = rc.get("val", [])
+	var v := 0.0
+	for i in mini(need.size(), val.size()):
+		if n >= int(need[i]):
+			v = float(val[i])
+	return v
+
+
+## 공명 색(물드는 자동 룬의 바탕 색): 가장 많이 모인 계열(같으면 그릇 앞쪽 자동 룬의 계열 → 기술 차례).
+func reso_top() -> String:
+	var rc := reso_counts()
+	var best := ""
+	var fm: Dictionary = (data.section("growth").get("reso", {}) as Dictionary).get("fam", {})
+	var order: Array[String] = []
+	for id: Variant in player.growth.vessel:
+		order.append(str(fm.get(str(id), "")))
+	for k: StringName in Player.SKILL_KEYS:
+		order.append(skill_fam(k))
+	for f: String in order:
+		if f != "" and (best == "" or int(rc.get(f, 0)) > int(rc.get(best, 0))):
+			best = f
+	return best
+
+
+func auto_fam(key: StringName) -> String:
+	var fm: Dictionary = (data.section("growth").get("reso", {}) as Dictionary).get("fam", {})
+	return str(fm.get(Growth.rune_id(player.growth.class_id, str(key)), ""))
+
+
+## 기술의 계열 = 넣은 속성 돌 가운데 가장 센 것("" = 돌 없음).
+func skill_fam(key: StringName) -> String:
+	var els: Dictionary = (player.skills.get(key, {}) as Dictionary).get("elems", {})
+	var best := ""
+	for el: String in els:
+		if best == "" or float(els[el]) > float(els[best]):
+			best = el
+	return best
+
+
+## 자리를 지키는 심지(숨등 유물 lamp.pool, 12-23 장비 판 8): 부은 자리에 빛 웅덩이(flask.lamp pool_r m · pool_t초).
+## 안의 적은 내게서 받는 피해 +v(웅덩이끼리 겹쳐도 가장 큰 하나), 안에 선 나는 1초마다 룬빛 pool_rune(겹쳐도 하나).
+var lamp_pools: Array[Dictionary] = []
+
+func add_lamp_pool(at: Vector2, v: float) -> void:
+	var lc: Dictionary = data.section("flask").get("lamp", {})
+	var pool := {"pos": at, "r": float(lc.get("pool_r", 3.0)), "left": float(lc.get("pool_t", 5.0)), "v": v, "rune": float(lc.get("pool_rune", 3.0))}
+	lamp_pools.append(pool)
+	events.push(&"lamp_pool", {"pos": at, "r": pool["r"], "time": pool["left"], "v": v})
+
+
+func _tick_lamp_pools(dt: float) -> void:
+	if lamp_pools.is_empty():
+		return
+	var rn := 0.0
+	for i in range(lamp_pools.size() - 1, -1, -1):
+		var lp: Dictionary = lamp_pools[i]
+		lp["left"] = float(lp["left"]) - dt
+		if float(lp["left"]) <= 0.0:
+			lamp_pools.remove_at(i)
+			continue
+		if player.pos.distance_to(lp["pos"]) <= float(lp["r"]):
+			rn = maxf(rn, float(lp["rune"]))
+	if rn > 0.0 and player.act != Player.Act.DOWN:
+		player.add_rune(rn * dt)
+
+
+func lamp_pool_k(e: Enemy) -> float:
+	var v := 0.0
+	for lp: Dictionary in lamp_pools:
+		if e.pos.distance_to(lp["pos"]) - e.radius <= float(lp["r"]):
+			v = maxf(v, float(lp["v"]))
+	return v
 
 
 const CROWD_N := 6
@@ -2322,6 +2519,7 @@ func _resolve_skill_strike() -> void:
 			pp["sweep"] = int(p["sweep"])
 		combat.fire_fan(player.pos, pdir, pp, "skill", key)
 		mods.on_fire(pp, player.pos, pdir, key)
+		_twin(pp, player.pos, pdir, key, "fan")
 		events.push(&"skill_strike", {"key": key, "i": i, "tick": player.skill_tick_n, "pos": player.pos, "dir": player.skill_dir,
 			"from": player.pos, "to": player.pos, "center": player.pos, "radius": 0.0, "shape": shp, "hits": 0, "kills": 0,
 			"reset": false, "aim": player.skill_to})
@@ -2468,6 +2666,7 @@ func _resolve_skill_strike() -> void:
 			if nz > 1:
 				zat += player.skill_dir.rotated(TAU * float(zj) / float(nz)) * 2.0
 			combat.add_zone(zp, zat, "skill", key, zdir)
+			_twin(zp, zat, zdir, key, "zone")
 		events.push(&"skill_strike", {"key": key, "i": i, "tick": player.skill_tick_n, "pos": player.pos, "dir": player.skill_dir,
 			"from": at, "to": at, "center": at, "radius": float(p.get("r", 3.0)), "shape": shp, "hits": 0, "kills": 0,
 			"reset": false, "aim": player.skill_to})
@@ -2492,6 +2691,7 @@ func _resolve_skill_strike() -> void:
 	var gone_n := gone.duplicate()
 	var res := strike_area(sp, origin, sdir, "skill", key, gone)
 	mods.ctx = {}
+	_twin(sp, origin, sdir, key, "p")
 	if float(p.get("gap", 0.0)) > 0.0:
 		var gm: Dictionary = {}
 		for id: Variant in gone:
@@ -2917,7 +3117,7 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 			emul += float(p["per_wound"]) * float(e.wounds)
 			popped = bool(p.get("consume", true))
 		var is_crit := (auto_rng if src == "auto" else rng).chance(player.crit + (mods.crit_bonus(e, key) if src == "skill" else 0.0))
-		var amount := player.base_dmg * emul * player.dmg_mul() * (player.crit_mul if is_crit else 1.0) * combat.dmg_k(e) * out_k(e, src, key)
+		var amount := player.base_dmg * emul * player.dmg_mul() * (player.crit_k(e) if is_crit else 1.0) * combat.dmg_k(e) * out_k(e, src, key)
 		if src == "skill" and key == player.skill_key:
 			amount *= player.burn_k   # 불씨를 태운 무거운 기술
 			if player.guard_hits > 0 and float(p.get("counter_k", 0.0)) > 0.0:
@@ -2950,7 +3150,7 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 		dmg_by[src] = float(dmg_by.get(src, 0.0)) + amount
 		events.push(&"hit", {"id": e.id, "dmg": e.last_dmg, "block": e.last_blocked, "crit": is_crit, "pos": e.pos, "dir": hdir, "died": died,
 			"combo": 2, "skill": key, "src": src, "launch": launch if not e.poise else 0.0})
-		uniq.on_hit(e, src)
+		uniq.on_hit(e, src, amount, key)
 		hit_at.append(e.pos)
 		if combat != null:
 			combat.bound_hit(e, src)   # 거수 포박: 사슬에 묶인 적을 치면 둘레로 번개
@@ -2962,8 +3162,14 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 				if p.get("kill_split") is Dictionary:
 					_kill_split(p["kill_split"], e.pos, hdir, key)
 			_on_kill(e, hdir)
+		if src == "skill" and tree != null:
+			tree.on_skill_hit(e, amount, key, is_crit)
+		if is_crit and tree != null:
+			tree.on_crit(e, amount, src, key, died)
 		if is_crit and src != "auto":
 			_crit_chain(e)
+		if src == "auto" and tree != null:
+			tree.on_auto_hit(e, key, amount)
 		if src == "skill" and (read or bool(mods.ctx.get("snap", false))):   # 장판 틱(read = false)에는 붙지 않음 — 번개·이음이 끝없이 튀지 않게
 			skill_rider(e, key, amount)
 		elif src == "skill" and bool(mods.ctx.get("zone", false)):   # 기술의 주 장판(잉걸 문자) 틱: 룬 변화 「맞힐 때」만
@@ -3141,6 +3347,9 @@ func _tick_pending() -> void:
 		_pending.remove_at(j)
 		if pd.has("proj"):   # 늦게 나가는 화살(메아리 화살 룬)
 			combat.fire(pd["origin"], pd["dir"], pd["proj"], str(pd["src"]), pd["key"])
+			continue
+		if pd.has("fan"):   # 늦게 나가는 부채꼴 화살·탄(세 번째는 두 번의 둘째)
+			combat.fire_fan(pd["origin"], pd["dir"], pd["fan"], str(pd["src"]), pd["key"])
 			continue
 		if pd.has("zone"):   # 늦게 까는 바닥(쉬지 않는 비)
 			combat.add_zone(pd["zone"], pd["origin"], str(pd["src"]), pd["key"], pd["dir"])
@@ -3355,15 +3564,19 @@ func _wave_target(seek: float) -> Enemy:
 
 func _auto_hit(e: Enemy, mul: float, knock: float, dir: Vector2, key: StringName, stun := 0.0) -> void:
 	var is_crit := auto_rng.chance(player.crit)
-	var amount := player.base_dmg * mul * player.dmg_mul() * (player.crit_mul if is_crit else 1.0) * combat.dmg_k(e) * out_k(e, "auto", key)
+	var amount := player.base_dmg * mul * player.dmg_mul() * (player.crit_k(e) if is_crit else 1.0) * combat.dmg_k(e) * out_k(e, "auto", key)
 	var died := e.take_hit(amount, dir, knock, stun, 0.0, time)
 	wake_pack(e)
 	dmg_by["auto"] = float(dmg_by.get("auto", 0.0)) + amount
 	events.push(&"hit", {"id": e.id, "dmg": e.last_dmg, "block": e.last_blocked, "crit": is_crit, "pos": e.pos, "dir": dir, "died": died,
 		"combo": 0, "src": "auto", "auto": key})
-	uniq.on_hit(e, "auto")
+	uniq.on_hit(e, "auto", amount, key)
 	if died:
 		_on_kill(e, dir)
+	if tree != null:
+		tree.on_auto_hit(e, key, amount)   # 더 튀는·물드는 자동 룬(지능 4·18 가)
+		if is_crit:
+			tree.on_crit(e, amount, "auto", key, died)
 
 
 ## 깨워 둘 적 고르기: 가까운 적 + 쉬는 중이 아닌 적(쫓기·돌아가기·쓰러짐은 멀어도 끝까지 계산).

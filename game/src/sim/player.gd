@@ -109,6 +109,7 @@ var burn_k: float = 1.0            ## 지금 스킬이 태운 불씨 배수(스�
 var cursor := Vector2.ZERO   ## 이번 장면의 커서 자리(광휘의 비 빛기둥이 따라감 — g1.3.297)
 var charge_t: float = 0.0          ## 더 당긴 초(매눈 b 끝까지 당긴 활 — def.charge, 다음 쓰기에 0)
 var burned: int = 0                ## 지금 스킬이 태운 불씨 수(화면 연출)
+var burn_n: int = 0                 ## 불씨를 태운 횟수(고유 「성문을 멘 어깨」가 알아봄)
 var guard_hits: int = 0            ## 잿빛 방벽 동안 버틴 수
 ## 검과 방패(12-23 새 무기, 연출 전): 막은 뒤 지난 초 · 무기의 「막은 직후」 규칙(kits.<무기>.after_block {window, k}) — 막은 뒤
 ## window초 안에 쓰는 몸 기술은 불씨를 다 태워 피해 k배. 꺾어 달리기(삼연 돌파 zig)가 지나온 꺾인 자리들.
@@ -193,6 +194,24 @@ var _recast_base: Dictionary = {}   ## 칸 → 마지막 다시 쓰기 동안 �
 var haste_k: float = 0.0            ## 바람길 위 빨라짐(돌개 a2, World가 칸마다 채움)
 var spree_t: float = 0.0            ## 휩쓰는 기세(패시브 힘 28 가) 남은 초 — PassiveTree가 켬
 var spree_k: float = 0.0
+var variety_n := 0                   ## 번갈아 쓰기(패시브 지능 9 가): 서로 다른 기술을 이어 쓴 수(같은 기술·t초 넘음 = 0)
+var variety_t: float = 0.0           ## 다음 기술까지 남은 이음 시간
+var _variety_last: StringName = &""
+var twin_count := 0                  ## 세 번째는 두 번(지능 40 가): 맺음 기술을 뺀 기술 쓴 수
+var twin_now := false                ## 이번 기술이 두 번 나가는가(World가 판정마다 늦은 한 번을 더 검)
+var refill_n := 0                    ## 채우는 손(지능 4 나): 룬빛을 배로 채울 남은 평타 수
+var w_blood_n := 0                   ## 생명으로 쓴 기술 수(시험·봇)
+var full_cast := {}                  ## 넘치는 룬빛(지능 9 나): 기술 칸 → 마지막으로 누를 때 룬빛이 가득했나
+var after_dodge_t := 0.0             ## 가벼운 발(민첩 4 나): 회피 뒤 빨라짐 남은 초
+var dash_spare := 0                  ## 두 번째 회피(민첩 18 가): 지금 회피 말고 모아 둔 회피 수(0 ~ n−1)
+var _dash_refill := 0.0              ## 모아 둘 회피가 차기까지 남은 초(지금 회피가 준비된 뒤에만 흐름 — 대기는 하나씩 참)
+var _dash_cut_sum := 0.0             ## 이어 달리기(민첩 9 가): 지금 차는 대기에서 이미 줄인 초
+var free_t := {}                     ## 멈추지 않는 칼(민첩 40 가): 칸 → 룬빛 없이 쓸 수 있는 남은 초
+var cast_free := false               ## 이번 기술을 룬빛 없이 썼나(그 기술은 멈추지 않는 칼을 다시 안 켬)
+var hit_taken_n := 0                 ## 맞은 수(패시브 되미는 힘이 새 맞음을 알아봄)
+var tree_near := 0                   ## 둘러싸여도(체력 9 나): 4m 안 적 수(PassiveTree가 0.25초마다 셈)
+var cheat_cd := 0.0                  ## 꺼지지 않는 숨(체력 40 가): 다시 켜지기까지 초
+var cheat_n := 0                     ## 꺼지지 않는 숨이 켜진 수
 const TRIG_EPS := 1e-6   ## 판정 시각 견줌 여유(g1.3.347 — 1/60초 눈금 오차로 0.25초 판정이 빠지던 것)
 ## 쌍석궁(12-23): run_age = 마지막으로 달린(빠르기 1m/s 넘게 움직인) 뒤 지난 초 — 달리며 맞히면 표식이 번짐(kits.hx.mark_spread) ·
 ## 바람이 자람(줄달음). wind_blink = 줄달음 셋째 단계 동안 회피가 짧은 번개 이동. press_age = 칸마다 마지막으로 누른 뒤 지난 초
@@ -429,6 +448,13 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 	buff_t = maxf(buff_t - dt, 0.0)
 	_skill_buf -= dt
 	dash_cd_t = maxf(dash_cd_t - dt, 0.0)
+	_tick_dash_spare(dt)
+	cheat_cd = maxf(cheat_cd - dt, 0.0)
+	after_dodge_t = maxf(after_dodge_t - dt, 0.0)
+	for k: StringName in free_t.keys():
+		free_t[k] = float(free_t[k]) - dt
+		if float(free_t[k]) <= 0.0:
+			free_t.erase(k)
 	iframe_t = maxf(iframe_t - dt, 0.0)
 	run_age = 0.0 if vel.length_squared() > 1.0 else run_age + dt   # 앞 장면에 달렸나(석궁 표식 번짐·줄달음)
 	brace_t = maxf(brace_t - dt, 0.0)
@@ -467,10 +493,16 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 	boon_t = maxf(boon_t - dt, 0.0)
 	pour_wait = maxf(pour_wait - dt, 0.0)
 	pour_hurt_t = maxf(pour_hurt_t - dt, 0.0)
+	variety_t = maxf(variety_t - dt, 0.0)
 	light = minf(light + maxf(float(_light_cfg.get("trickle", 0.0)) + growth.lamp("trickle"), 0.0) * dt, light_cap)
 	if cmd.pressed(&"flask"):
-		if pour() and w != null and growth.lamp("boon_push") > 0.0:
-			_lamp_push(w)
+		if pour() and w != null:
+			if growth.lamp("boon_push") > 0.0:
+				_lamp_push(w)
+			if growth.lamp("pool") > 0.0:   # 자리를 지키는 심지(유물): 부은 자리에 빛 웅덩이
+				w.add_lamp_pool(pos, growth.lamp("pool"))
+			if w.tree != null:
+				w.tree.on_pour()   # 타오르는 숨등(체력 18 나)
 	if cmd.attack_pressed:
 		_attack_buf = buffer
 		_press_target = cmd.target_id   # 누른 순간 커서 아래 적(이 적에게만 다가감, g1.3.193)
@@ -684,9 +716,24 @@ func _start_dash(cmd: PlayerCmd) -> void:
 	dash_dir = d.normalized() if d.length_squared() > 0.04 else Vector2.from_angle(facing)
 	act = Act.DASH
 	act_t = 0.0
-	dash_cd_t = dash_cd * maxf(1.0 - growth.gear("dash_cd") + growth.tree_stat("dash_cd"), 0.5)   # 장비 「가벼움」 · 민첩 길(1점마다 −0.4%)
+	if dash_spare > 0:   # 두 번째 회피: 모아 둔 것을 먼저 씀(지금 회피는 그대로 준비) — 비었던 칸이 이제 참
+		dash_spare -= 1
+		if _dash_refill <= 0.0:
+			_dash_refill = dash_cd_full()
+			_dash_cut_sum = 0.0
+	elif _dash_refill > 0.0:   # 모아 둘 회피가 차던 중이면 그 남은 몫이 지금 회피의 대기(한 시계처럼), 다음 칸은 처음부터
+		dash_cd_t = _dash_refill
+		_dash_refill = dash_cd_full()
+	else:
+		dash_cd_t = dash_cd_full()
+		_dash_cut_sum = 0.0
+		if dash_max() > 1:
+			_dash_refill = dash_cd_full()
 	iframe_t = dash_iframe
 	_dash_buf = -1.0
+	var ad := growth.tree_node("agi.after_dodge")
+	if not ad.is_empty():   # 가벼운 발: 회피가 끝난 뒤 t초
+		after_dodge_t = dash_time + float(ad.get("t", 2.0))
 	if growth.gear("after_dash_dmg") > 0.0:
 		riposte_t = AFTER_T
 	attack_target = -1
@@ -697,6 +744,61 @@ func _start_dash(cmd: PlayerCmd) -> void:
 	_dash_is_blink = dash_blink or wind_blink   # 줄달음 셋째 단계: 회피가 짧은 번개 이동
 	if _dash_is_blink:
 		_blink(dash_dir, minf(dash_dist, maxf(d.length(), 1.5)))
+
+
+## 회피 한 번의 대기: 장비 「가벼움」 · 민첩 길(1점마다 −0.4%), 끝 50%.
+func dash_cd_full() -> float:
+	return dash_cd * maxf(1.0 - growth.gear("dash_cd") + growth.tree_stat("dash_cd"), 0.5)
+
+
+## 모아 둘 수 있는 회피 수(두 번째 회피 = 2).
+func dash_max() -> int:
+	return maxi(int(growth.tree_node("agi.dodge2").get("n", 1)), 1)
+
+
+## 모아 둔 회피 = 지금 회피(dash_cd_t가 0) + dash_spare.
+func dash_stock() -> int:
+	return (1 if dash_cd_t <= 0.0 else 0) + dash_spare
+
+
+func _tick_dash_spare(dt: float) -> void:
+	var mx := dash_max()
+	if mx <= 1:
+		dash_spare = 0
+		_dash_refill = 0.0
+		return
+	if dash_spare >= mx - 1 or dash_cd_t > 0.0:   # 꽉 찼거나 지금 회피가 먼저 차는 중(대기는 하나씩)
+		return
+	if _dash_refill <= 0.0:   # 차는 중인 것이 없는데 모자람 = 칸을 막 얻음(또는 판 처음) → 바로 채움
+		dash_spare = mx - 1
+		return
+	_dash_refill -= dt
+	if _dash_refill <= 0.0:
+		dash_spare += 1
+		_dash_cut_sum = 0.0
+		_dash_refill = dash_cd_full() if dash_spare < mx - 1 else 0.0
+
+
+## 이어 달리기(민첩 9 가): 지금 차는 회피 대기를 c초 줄임 — 한 번 차는 대기에서 모두 mx초까지.
+func dash_cut(c: float, mx: float) -> void:
+	var left := maxf(mx - _dash_cut_sum, 0.0)
+	var v := minf(c, left)
+	if v <= 0.0:
+		return
+	if dash_cd_t > 0.0:
+		var used := minf(v, dash_cd_t)
+		dash_cd_t -= used
+		_dash_cut_sum += used
+	elif _dash_refill > 0.0 and dash_spare < dash_max() - 1:
+		var used2 := minf(v, _dash_refill)
+		_dash_refill -= used2
+		_dash_cut_sum += used2
+
+
+## 멈추지 않는 칼(민첩 40 가): 그 기술 대기를 풀고 window초 안 한 번은 룬빛 없이.
+func free_recast(k: StringName, window: float) -> void:
+	skill_cd[k] = 0.0
+	free_t[k] = window
 
 
 ## 점멸(마법사): 앞으로 dist m 안에서 곧게 닿는 가장 먼 걸을 수 있는 자리로 순간이동(벽 너머로는 안 넘음).
@@ -792,7 +894,7 @@ func _skill_ready(k: StringName) -> bool:
 	if not skill_usable(k):
 		return false
 	var def: Dictionary = skills[k]
-	return float(skill_cd[k]) <= 0.0 and (recast_ready(k) or rune >= float(def.get("cost", 0.0)))
+	return float(skill_cd[k]) <= 0.0 and (recast_ready(k) or free_t.has(k) or rune >= float(def.get("cost", 0.0)) or blood_cost(float(def.get("cost", 0.0))) >= 0.0)
 
 
 ## 다시 쓰기 창 닫기: 재사용 대기를 건다(남은 다시 쓰기는 버림).
@@ -819,6 +921,35 @@ func recast_ready(k: StringName) -> bool:
 	return int(recast_n.get(k, 0)) > 0 and float(recast_t.get(k, 0.0)) > 0.0
 
 
+## 패시브 나무가 기술을 쓸 때 하는 일(지능 9 가 번갈아 쓰기 · 40 가 세 번째는 두 번). 다시 쓰기(again)는 같은 기술의 이음이라 안 셈.
+func _tree_on_cast(k: StringName, def: Dictionary, again: bool) -> void:
+	twin_now = false
+	if again:
+		return
+	var vr := growth.tree_node("int.variety")
+	if not vr.is_empty():
+		var sid := StringName(str(def.get("id", k)))
+		variety_n = variety_n + 1 if variety_t > 0.0 and sid != _variety_last else 0   # 같은 기술 되풀이·t초 넘음 = 처음부터
+		_variety_last = sid
+		variety_t = float(vr.get("t", 5.0))
+	else:
+		variety_n = 0
+	var tw := growth.tree_node("int.third_twice")
+	if not tw.is_empty() and k != &"ult":   # 맺음 기술은 빼고, 둘째(늦은 한 번)는 셈에 안 듦
+		twin_count += 1
+		twin_now = twin_count % maxi(int(tw.get("nth", 3)), 1) == 0
+
+
+## 번갈아 쓰기의 넓이 몫(이번 기술): step × 이어 쓴 수(끝 max), 장비 「넓힘」·지능 길과 더해 area_cap까지만.
+func variety_area() -> float:
+	var vr := growth.tree_node("int.variety")
+	if vr.is_empty() or variety_n <= 0:
+		return 0.0
+	var vb := minf(float(vr.get("step", 0.1)) * float(variety_n), float(vr.get("max", 0.3)))
+	var base := growth.gear("area") + tree_area()
+	return clampf(vb, 0.0, maxf(float(growth.tree_cfg.get("area_cap", 0.6)) - base, 0.0))
+
+
 ## 기억해 둔 스킬 입력을 쓴다. 룬빛이 모자라면 skill_fail로 알리고 입력을 버린다. 재사용 대기 중이면 입력을 잠깐 기억해 둔다.
 func _try_skill(cmd: PlayerCmd) -> bool:
 	var k := _skill_buf_key
@@ -829,17 +960,37 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 	if float(skill_cd[k]) > 0.0:
 		return false
 	var again := int(recast_n.get(k, 0)) > 0 and float(recast_t.get(k, 0.0)) > 0.0   # 다시 쓰기(룬빛 안 씀)
-	var cost := 0.0 if again else float(def.get("cost", 0.0))
-	if rune < cost:
+	var free := not again and free_t.has(k) and k != &"ult"   # 멈추지 않는 칼: 룬빛 없이 한 번
+	var cost := 0.0 if again or free else float(def.get("cost", 0.0))
+	var blood := blood_cost(cost) if rune < cost else 0.0
+	if rune < cost and blood < 0.0:
 		skill_fail = k
 		skill_fail_n += 1
 		_skill_buf = -1.0
 		return false
-	rune -= cost
-	rune_spent += cost
+	var fl := growth.tree_node("int.full_light")
+	if not fl.is_empty():   # 넘치는 룬빛: 누르는 순간의 룬빛
+		full_cast[k] = rune_max > 0.0 and rune >= rune_max * float(fl.get("full", 0.9)) - 1e-4
+	if blood > 0.0:   # 생명으로 쓰는 기술: 모자란 몫을 생명으로(피해 줄임 없이, 쓰러지지 않음)
+		hp = maxf(hp - blood, 1.0)
+		w_blood_n += 1
+	var paid := minf(rune, cost)
+	rune -= paid
+	rune_spent += paid
+	var rf := growth.tree_node("int.refill")
+	if not rf.is_empty() and not again:   # 채우는 손: 다시 써도 세 대로만
+		refill_n = int(rf.get("hits", 3))
+	cast_free = free
+	if free:
+		free_t.erase(k)
 	if k == &"ult" and not again:
 		ult_n += 1
-	var cd_full := float(def.get("cd", 1.0)) * maxf(1.0 - growth.oath("cd") - growth.gear("cd") - (growth.oath("ult_cd") if k == &"ult" else 0.0), 0.3)
+	var cut := growth.oath("cd") + growth.gear("cd") + (growth.oath("ult_cd") if k == &"ult" else 0.0)
+	if k == &"ult":   # 빠른 맺음(패시브 지능 28 가): 맺음 기술 대기 −cd — 나무 몫은 다른 대기 줄임과 더해 cd_cap(40%)까지만
+		var uc := growth.tree_node("int.ult_cd")
+		if not uc.is_empty():
+			cut += clampf(float(uc.get("cd", 0.2)), 0.0, maxf(float(growth.tree_cfg.get("cd_cap", 0.4)) - cut, 0.0))
+	var cd_full := float(def.get("cd", 1.0)) * maxf(1.0 - cut, 0.3)
 	cast_recast = again
 	cast_final = false
 	if again:
@@ -885,16 +1036,23 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 	beat_ok = false
 	beat_miss = false
 	area_k = 1.0
+	_tree_on_cast(k, def, again)
 	if not _ember_area.is_empty() and str(def.get("kind", "")) == "art":   # 양손도끼: 가진 불씨만큼 찍는 자리가 넓어짐(태우기 전 수)
 		# 진화·커짐 돌로 넓힌 배와 곱해 max(1.6)배를 넘지 않음(밸런스 12-23) — 이미 그 위로 넓힌 기술은 불씨로 더 안 넓어짐
 		var cap := float(_ember_area.get("max", 1.6)) / maxf(float(def.get("size_k", 1.0)), 0.01)
 		area_k = clampf(1.0 + float(_ember_area.get("k", 0.06)) * float(embers), 1.0, maxf(cap, 1.0))
+	var vba := variety_area()
+	if vba > 0.0:   # 번갈아 쓰기: 정의에 이미 든 넓이(장비·지능 길) 위에 더함 — (1 + 그것 + 이것) / (1 + 그것)
+		var base_a := growth.gear("area") + tree_area()
+		area_k *= (1.0 + base_a + vba) / (1.0 + base_a)
 	if bool(def.get("burn", false)) and embers > 0:   # 무거운 기술: 불씨를 다 태워 이 기술 피해를 키움
 		burned = embers
+		burn_n += 1
 		burn_k = 1.0 + ember_dmg * float(embers)
 		embers = 0
 	elif not _after_block.is_empty() and str(def.get("kind", "")) == "art" and block_t <= float(_after_block.get("window", 2.0)) and embers > 0:
 		burned = embers   # 검과 방패: 막은 직후의 몸 기술은 불씨를 다 태워 크게
+		burn_n += 1
 		burn_k = float(_after_block.get("k", 1.5))
 		embers = 0
 		block_t = 99.0
@@ -1247,7 +1405,9 @@ func take_hit(amount: float) -> bool:
 		return false
 	if _still_t < STILL_T:   # 초반에 받는 피해 줄임은 싸우거나 움직이는 동안만 — 손 놓고 서 있으면 제값(성훈 님 12-22 15:37)
 		amount *= growth.early_hurt_k()
-	amount *= maxf(1.0 - growth.oath("guard") - growth.gear("guard") - (growth.gear("after_hit_guard") if brace_t > 0.0 else 0.0), 0.1)   # 수호의 맹세 · 장비 성벽 · 버팀 룬
+	var g0 := growth.oath("guard") + growth.gear("guard") + (growth.gear("after_hit_guard") if brace_t > 0.0 else 0.0)
+	var tg := clampf(tree_guard(), 0.0, maxf(float(growth.tree_cfg.get("guard_cap", 0.6)) - g0, 0.0))   # 패시브 나무 몫은 함께 60%까지
+	amount *= maxf(1.0 - g0 - tg, 0.1)   # 수호의 맹세 · 장비 성벽 · 버팀 룬 · 나무(둘러싸여도·물러서지 않기·버티는 자세)
 	if growth.gear("after_hit_guard") > 0.0:
 		brace_t = AFTER_T
 	if boon_t > 0.0:
@@ -1271,6 +1431,15 @@ func take_hit(amount: float) -> bool:
 				ward_broke_n += 1
 	if hp - amount <= 0.0 and _try_undying():
 		amount = maxf(hp - 1.0, 0.0)
+	if hp - amount <= 0.0 and cheat_cd <= 0.0:   # 꺼지지 않는 숨(체력 40 가): 쓰러질 공격을 한 번 버팀 — 생명 left로, safe초 무적
+		var cd := growth.tree_node("vit.cheat_death")
+		if not cd.is_empty():
+			amount = 0.0
+			hp = hp_max * float(cd.get("left", 0.2))
+			iframe_t = maxf(iframe_t, float(cd.get("safe", 1.0)))
+			cheat_cd = float(cd.get("cd", 120.0))
+			cheat_n += 1
+	hit_taken_n += 1
 	hp -= amount
 	since_fight = 0.0
 	hurt_flash = 0.0
@@ -1282,6 +1451,79 @@ func take_hit(amount: float) -> bool:
 		vel = Vector2.ZERO
 		cur_speed = 0.0
 	return true
+
+
+## 패시브 나무가 줄이는 받는 피해(합, 끝은 take_hit에서 guard_cap): 둘러싸여도 · 물러서지 않기 · 버티는 자세.
+func tree_guard() -> float:
+	var t := 0.0
+	var ts := growth.tree_node("vit.thick_skin")
+	if not ts.is_empty():
+		t += minf(float(ts.get("per", 0.02)) * float(tree_near), float(ts.get("max", 0.16)))
+	var ls := growth.tree_node("vit.last_stand")
+	if not ls.is_empty() and hp < hp_max * float(ls.get("below", 0.5)):
+		t += float(ls.get("cut", 0.15))
+	var st := growth.tree_node("vit.steady")
+	if not st.is_empty() and act == Act.SKILL:
+		t += float(st.get("cut", 0.1))
+	return t
+
+
+## 생명으로 쓰는 기술(지능 28 나): 룬빛 cost가 모자랄 때 쓸 생명(모자란 룬빛 1마다 최대 생명 × per). 못 쓰면 −1(칸 없음 · 쓰고 나면 생명이 floor 아래).
+func blood_cost(cost: float) -> float:
+	var bc := growth.tree_node("int.blood_cast")
+	if bc.is_empty() or rune >= cost:
+		return -1.0 if bc.is_empty() else 0.0
+	var life := (cost - rune) * float(bc.get("per", 0.005)) * hp_max
+	return life if hp - life >= hp_max * float(bc.get("floor", 0.2)) - 1e-4 else -1.0
+
+
+## 채우는 손(지능 4 나): 이 평타가 채우는 룬빛 배(남은 수를 하나 씀).
+func refill_k() -> float:
+	if refill_n <= 0:
+		return 1.0
+	refill_n -= 1
+	return float(growth.tree_node("int.refill").get("k", 2.0))
+
+
+## 걷는 빠르기에 더하는 몫: 기술 덤·숨등 덤·바람길 + 가벼운 발(민첩 4 나, 함께 move_cap까지 — 앞의 것이 이미 넘으면 그대로).
+func move_extra() -> float:
+	var x := (buff_speed if buff_t > 0.0 else 0.0) + (float(boon.get("speed", 0.0)) if boon_t > 0.0 else 0.0) + haste_k
+	if after_dodge_t > 0.0:
+		var ad := growth.tree_node("agi.after_dodge")
+		if not ad.is_empty():
+			x = minf(x + float(ad.get("speed", 0.2)), maxf(x, float(growth.tree_cfg.get("move_cap", 0.4))))
+	return x
+
+
+## 치명 배: 장비 치명 피해 + 급소 거리(민첩 28 나 — 직업 제 거리에서 맞힌 적이면 crit_mul만큼 더).
+func crit_k(e: Enemy) -> float:
+	var fc := growth.tree_node("agi.far_crit")
+	if fc.is_empty() or e == null:
+		return crit_mul
+	var dr: Array = (fc.get("dist", {}) as Dictionary).get(class_id, [])
+	if dr.size() < 2:
+		return crit_mul
+	var d := pos.distance_to(e.pos) - e.radius
+	return crit_mul + (float(fc.get("crit_mul", 0.15)) if d >= float(dr[0]) and d <= float(dr[1]) else 0.0)
+
+
+## 넓은 마무리(힘 4 나): 평타 마지막 타 넓이 배 — 장비 넓힘·지능 길과 더해 area_cap(60%)까지만.
+func combo_wide_k() -> float:
+	var wl := growth.tree_node("str.wide_last")
+	if wl.is_empty():
+		return 1.0
+	var base := growth.gear("area") + tree_area()
+	return 1.0 + clampf(float(wl.get("wide", 0.4)), 0.0, maxf(float(growth.tree_cfg.get("area_cap", 0.6)) - base, 0.0))
+
+
+## 몸이 곧 힘(체력 28 가): 장비·맹세·나무로 늘어난 최대 생명(레벨 몫 뺌) 1배마다 피해 +per, 끝 max.
+func life_power_k() -> float:
+	var lp := growth.tree_node("vit.life_power")
+	if lp.is_empty():
+		return 0.0
+	var lv_hp := _hp_base * growth.life_k()
+	var extra := maxf(hp_max / maxf(lv_hp, 1.0) - 1.0, 0.0)
+	return minf(float(lp.get("per", 0.06)) * extra, float(lp.get("max", 0.18)))
 
 
 ## 쓰러질 피해: 버티는 중이면 생명 1, 아니면 낀 고유 룬 가운데 on = lethal인 것이 준비됐으면 버티기 시작.
@@ -1330,9 +1572,9 @@ func pour() -> bool:
 	var used := minf(light, maxf(light_sip + growth.lamp("sip"), 5.0))
 	light -= used
 	var share := used / light_sip
-	var heal := hp_max * flask_heal * share * (1.0 + growth.gear("flask"))   # 장비 「머금음」
+	var heal := hp_max * flask_heal * share * (1.0 + growth.gear("flask") + float(growth.tree_node("vit.lamp_heal").get("heal", 0.0)))   # 장비 「머금음」 · 밝은 숨등(체력 4 나)
 	if growth.lamp("pour_hurt") > 0.0:
-		heal *= 1.0 + float(lc.get("pour_hurt_heal", 0.3))
+		heal *= 1.0 + float(lc.get("pour_hurt_heal", 0.2))
 		pour_hurt_t = flask_time
 	var now := heal * (1.0 if low_full else clampf(float(_light_cfg.get("burst", 0.0)) + growth.lamp("burst"), 0.0, 1.0))
 	hp = minf(hp + now, hp_max)
@@ -1538,7 +1780,7 @@ func _move(dt: float) -> void:
 		return
 	# 속도 크기는 시간 상수 accel_tau로 붙고(프레임 수와 무관), 방향은 바로 다음 점 쪽(디아블로·로아식 반응).
 	var k := 1.0 - exp(-dt / accel_tau) if accel_tau > 0.0 else 1.0
-	cur_speed = lerpf(cur_speed, speed * (1.0 + (buff_speed if buff_t > 0.0 else 0.0) + (float(boon.get("speed", 0.0)) if boon_t > 0.0 else 0.0) + haste_k), k)
+	cur_speed = lerpf(cur_speed, speed * (1.0 + move_extra()), k)
 	var budget := cur_speed * dt
 	var start := pos
 	# 한 칸 안에서 여러 꺾임점을 지나도 속도를 잃지 않게 남은 거리만큼 이어서 간다.

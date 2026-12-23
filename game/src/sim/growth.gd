@@ -69,6 +69,8 @@ var _lamp_sum: Dictionary = {}  ## 숨등 심지(칸 "lamp") 접사 합 — 다�
 ## 점수는 무기 넷이 함께 쓰고(레벨 − 1), 찍은 모양은 무기마다 따로 기억했다가 무기를 바꾸면 따라 바뀐다(시트 03 패시브_규칙 per_weapon).
 var tree: Dictionary = {}
 var tree_cfg: Dictionary = {}   ## balance passive(Player가 넣음)
+var tree_alt: Dictionary = {}   ## 모양 저장 둘째 벌(레벨 save2_lv부터, 무기마다): 무기 → 지금 안 쓰는 모양 {pts, pick}
+var tree_slot: Dictionary = {}  ## 무기 → 지금 쓰는 벌(0 첫째 · 1 둘째, 창 글자)
 var _on: Dictionary = {}        ## 지금 켜진 큰 칸 id → 칸 정의(모양이 바뀔 때 다시 셈)
 var _on_w := "?"
 
@@ -454,6 +456,31 @@ func tree_reset() -> void:
 	_on_w = "?"
 
 
+## 모양 저장 둘째 벌이 열렸나(레벨 passive.save2_lv — 시트 03 save2 75).
+func tree_save2_open() -> bool:
+	return level >= int(tree_cfg.get("save2_lv", 75))
+
+
+## 쥔 무기의 지금 벌(0 | 1).
+func tree_slot_now() -> int:
+	return int(tree_slot.get(_cur_weapon(), 0))
+
+
+## 쥔 무기의 두 벌을 맞바꿈(사냥용 ↔ 보스용 — 점수는 함께, 바꾸는 자리는 창이 정함: 야영지). 안 열렸으면 false.
+## 바꾼 뒤 Player.tree_changed()를 부를 것(생명·룬빛 최대가 길 점수를 따름).
+func tree_swap() -> bool:
+	if not tree_save2_open():
+		return false
+	var k := _cur_weapon()
+	var cur: Dictionary = _shape()
+	var other: Dictionary = tree_alt.get(k, {"pts": {}, "pick": {}})
+	tree[k] = other
+	tree_alt[k] = cur
+	tree_slot[k] = 1 - tree_slot_now()
+	_on_w = "?"
+	return true
+
+
 ## 켜진 큰 칸의 정의(꺼졌으면 {}). id = 시트 id(예 "str.burst1").
 func tree_node(id: String) -> Dictionary:
 	if _on_w != _cur_weapon():
@@ -495,17 +522,33 @@ func tree_stat(key: String) -> float:
 
 ## 레벨이 내려갔거나 손댄 저장: 무기마다 받은 점보다 많이 찍은 것·한 길 끝을 넘은 것은 그 모양을 되돌림.
 func _tree_fit() -> void:
-	var cap := int(tree_cfg.get("path_cap", 40))
-	for k: String in tree:
-		var n := 0
-		var bad := false
-		for p: Variant in (tree[k]["pts"] as Dictionary):
-			var v := int(tree[k]["pts"][p])
-			n += v
-			bad = bad or not TREE_PATHS.has(str(p)) or v < 0 or v > cap
-		if bad or n > tree_max():
-			tree[k] = {"pts": {}, "pick": {}}
+	for set: Dictionary in [tree, tree_alt]:
+		for k: String in set:
+			if _tree_bad(set[k]):
+				set[k] = {"pts": {}, "pick": {}}
 	_on_w = "?"
+
+
+func _tree_bad(sh: Dictionary) -> bool:
+	var cap := int(tree_cfg.get("path_cap", 40))
+	var n := 0
+	for p: Variant in (sh["pts"] as Dictionary):
+		var v := int(sh["pts"][p])
+		n += v
+		if not TREE_PATHS.has(str(p)) or v < 0 or v > cap:
+			return true
+	return n > tree_max()
+
+
+func _load_shapes(src: Variant) -> Dictionary:
+	var out := {}
+	if not src is Dictionary:
+		return out
+	for k: Variant in src:
+		var sh: Variant = src[k]
+		if sh is Dictionary:
+			out[str(k)] = {"pts": ((sh as Dictionary).get("pts", {}) as Dictionary).duplicate(), "pick": ((sh as Dictionary).get("pick", {}) as Dictionary).duplicate()}
+	return out
 
 
 ## 봇·시험용: "str=29:aaba,int=4" → 길마다 점수와 고른 쪽(steps 차례, 빈 칸은 a). 남은 점을 넘으면 넘는 만큼 안 찍힘.
@@ -1100,7 +1143,8 @@ func to_dict() -> Dictionary:
 		"play_time": play_time, "evo": evo.duplicate(), "mods": mods.duplicate(true),
 		"equip": equip.duplicate(true), "next_uid": next_uid, "mats": mats.duplicate(), "shop": shop.duplicate(true), "restocks": restocks,
 		"chase": chase.duplicate(), "chase_got": chase_got.keys(), "path": path,
-		"weapon": weapon, "weapon_slots": weapon_slots.duplicate(true), "weapon_path": weapon_path.duplicate(), "tree": tree.duplicate(true)}
+		"weapon": weapon, "weapon_slots": weapon_slots.duplicate(true), "weapon_path": weapon_path.duplicate(), "tree": tree.duplicate(true),
+		"tree_alt": tree_alt.duplicate(true), "tree_slot": tree_slot.duplicate()}
 
 
 func load_dict(d: Dictionary) -> void:
@@ -1172,11 +1216,13 @@ func load_dict(d: Dictionary) -> void:
 	mats["dust"] = int(mats["dust"]) + back
 	_recount_gear()
 	_fit_vessel()
-	tree = {}
-	for k: Variant in (d.get("tree", {}) as Dictionary):
-		var sh: Variant = d["tree"][k]
-		if sh is Dictionary:
-			tree[str(k)] = {"pts": ((sh as Dictionary).get("pts", {}) as Dictionary).duplicate(), "pick": ((sh as Dictionary).get("pick", {}) as Dictionary).duplicate()}
+	tree = _load_shapes(d.get("tree", {}))
+	tree_alt = _load_shapes(d.get("tree_alt", {}))
+	tree_slot = {}
+	var ts: Variant = d.get("tree_slot", {})
+	if ts is Dictionary:
+		for k: Variant in ts:
+			tree_slot[str(k)] = clampi(int(ts[k]), 0, 1)
 	_tree_fit()
 	while spent() > train_max() and not learned.is_empty():   # 손댄 저장 파일: 점보다 많이 쓴 것은 되돌림
 		learned.clear()
