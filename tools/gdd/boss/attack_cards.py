@@ -44,6 +44,7 @@ def poly(k,c,a):
         n=40;P=[(0,0)]+[(k['length']*math.sin(math.radians(-k['angle']/2+k['angle']*i/n)),k['length']*math.cos(math.radians(-k['angle']/2+k['angle']*i/n))) for i in range(n+1)]
     return [(c[0]+rot(x,y,a)[0],c[1]+rot(x,y,a)[1]) for x,y in P]
 def groups(st):
+    if not any(k.get('on')=='prev' for k in st): st=sorted(st,key=lambda k:k['t'])
     G=[]
     for i,k in enumerate(st):
         if G and k['t']-G[-1][-1][1]['t']<.06: G[-1].append((i,k))
