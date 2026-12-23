@@ -3603,6 +3603,11 @@ func tick_npcs(focus: Vector3) -> void:
 		if cm.visible != near:
 			cm.visible = near
 			cm.anim.active = near
+		if cm.drape != null:   # 화면 밖 멀리 있는 사람의 치마는 셈하지 않는다(한 사람 0.03ms)
+			var close := near and cm.position.distance_squared_to(focus) < DRAPE_R * DRAPE_R
+			if cm.drape.active != close:
+				cm.drape.active = close
+				cm.drape.still()
 		if near and not hush and _say_clock >= _hush_end and not _leaving(i) and not marked.has(_npc_talk[i]) and _say_who < 0 and i != _talk_i and not _npc_lines[i].is_empty() and _say_clock >= _npc_say_next[i]:
 			var flat := Vector2(cm.position.x - focus.x, cm.position.z - focus.z)
 			if flat.length_squared() < SAY_R * SAY_R:
@@ -3802,6 +3807,7 @@ func _arrive(i: int, leg: Dictionary) -> void:
 
 ## 제자리를 떠나 조금 걷는 사람: 서 있는 사람 셋에 하나쯤은 가까운 빈자리까지 걸어갔다가 돌아온다(모두가 박힌 듯 서 있지 않게).
 ## 말을 걸 수 있는 사람·이야기로 움직이는 사람·불빛 그림자가 깔린 사람은 빼 둔다.
+const DRAPE_R := 22.0          ## 이 안의 사람만 치마·외투 자락을 움직인다(m, 화면 끝까지 약 18m)
 const STROLL_SHARE := 45       ## 백에 몇
 const STROLL_OUT := 1.0        ## 제 몸이 선 칸은 길 격자에서 막혀 있어, 이만큼 나온 자리부터 길을 살핀다(m)
 const STROLL_FAR := [6.5, 5.0, 3.6]   ## 이만큼(m) 떨어진 빈자리를 먼 것부터 찾는다

@@ -14,6 +14,7 @@ var _secs := 10.0
 var _near := 0.6
 var _walk := false
 var _map := ""
+var _tale := false    ## --tale 프롤로그를 처음부터: 주인공이 갈 곳을 눌러 걷고 길동무가 따른다(--from= 이 초부터 찍음)
 var _bright := false   ## --bright 몸짓이 보이게 밝힌다(게임 밝기가 아님)
 var _from := 0.0   ## --from= --to= 이 사이만 찍는다(초, --walk)
 var _to := 99.0
@@ -27,6 +28,7 @@ func _initialize() -> void:
 			"--at": _at = Vector2(float(v.get_slice(",", 0)), float(v.get_slice(",", 1)))
 			"--secs": _secs = float(v)
 			"--map": _map = v
+			"--tale": _tale = true
 			"--bright": _bright = true
 			"--near": _near = float(v)
 			"--from": _from = float(v)
@@ -56,13 +58,20 @@ func _game() -> void:
 	world.spawn_enabled = false
 	world.enemies.clear()
 	view.call("_clear_enemy_views")
-	(main.get("router") as InputRouter).override_cmd = PlayerCmd.new()
+	var cmd := PlayerCmd.new()
+	(main.get("router") as InputRouter).override_cmd = cmd
+	if _tale:
+		var g := Growth.new(world.data.balance["growth"], world.data.class_id)
+		g.set_open_all(false)
+		world.player.set_growth(g)
+		Prologue.begin(world)
 	if _map != "":
 		world.load_map(_map)
 	var rig: CameraRig = main.get("rig")
 	rig.set("_offset", (rig.get("_offset") as Vector3) * _near)
 	(main.get("hud") as CanvasLayer).visible = false
-	world.player.place(_at)
+	if _at != Vector2.INF:
+		world.player.place(_at)
 	if _bright:
 		var sun := DirectionalLight3D.new()
 		sun.rotation_degrees = Vector3(-50, 20, 0)
@@ -72,9 +81,15 @@ func _game() -> void:
 	for i in 150:
 		await process_frame
 	var k := 0
-	for i in int(_secs * 30.0):
+	for i in int((_secs + _from) * 30.0):
+		if _tale:
+			world.enemies.clear()
+			world.player.hp = world.player.hp_max
+			cmd.move_pressed = i % 110 == 40   # 사람처럼 앞쪽 8m를 한 번씩 딸깍
+			if cmd.move_pressed:
+				cmd.cursor = world.player.pos + (world.tale.target_pos() - world.player.pos).normalized() * 8.0
 		await process_frame
-		if i % 2 == 0:
+		if i % 2 == 0 and i >= int(_from * 30.0):
 			RenderingServer.force_draw(false)
 			root.get_texture().get_image().save_jpg(_out.path_join("%03d.jpg" % k), 0.88)
 			k += 1
