@@ -59,8 +59,8 @@ RECIPES = {
     'stairs': [[('ab_slab', 0, 0, 0, None), ('ab_slab', 1.2, 2.2, 12, None), ('ash_crawl', -2.8, 1.4, 60, None)], [('ab_lamppost', 0, 0, 0, None), ('traveler_pack', 1.6, 0.8, 30, None), ('ash_kneel', -1.6, 0.8, 200, None)]],
     'terrace': [_rows('garden_rows', 1, 2, 4.3, 2.8), _rows('garden_rows', 3, 2, 4.3, 2.8), _rows('garden_rows', 2, 2, 4.3, 2.8) + [('ld_scare', 0, 3.6, 0, None)]],
     # -------------------------------- 외성 보루 바깥
-    'court': [[('merchant_tent', 0, 0, 0, None), ('bw_cover_a', 4.2, 0.6, 20, None), ('crate', -3.0, 1.2, 0, None)], [('cage', -1.6, 0, 0, None), ('cage', 1.6, 0.2, 10, None), ('weapon_rack', 4.2, 0.4, 0, None)],
-              [('bw_cover_a', 0, 0, 0, None), ('bw_cover_c', 3.4, 1.0, 40, None), ('barrel', -2.6, 0.8, 0, None), ('barrel', -2.6, -0.2, 0, None)], [('fire_pit', 0, 0, 0, 1.6), ('log_bench', -1.8, 0.8, 50, None), ('log_bench', 1.8, 0.8, 310, None), ('banner_pole', 0, -2.4, 0, None)]],
+    'court': [[('lv_cases', 0, 0, 0, None), ('lv_shields', 3.8, 0, 0, None), ('lv_spears', -3.0, 0.4, 0, None)], [('fire_pit', 0, 0, 0, 1.6), ('log_bench', -1.8, 0.8, 50, None), ('log_bench', 1.8, 0.8, 310, None), ('lv_standard', 0, -2.4, 0, None)],
+              [('lv_shields', -2.0, 0, 0, None), ('lv_shields', 2.0, 0, 0, None), ('lv_cases', 0, 2.8, 0, None)]],   # 외성 보루 아래 마당 = 여섯째 징발군의 본영(12-23)
     'scrap': [[('bw_cover_a', -1.8, -0.6, 10, None), ('bw_cover_a', 1.6, 0.0, 340, None), ('bw_cover_c', 0.2, 1.8, 60, None), ('conduit_frag', 3.8, 1.4, 20, None)],
               [('merchant_wagon', 0, 0, 40, None), ('bw_cover_c', 3.4, 0.8, 20, None), ('bw_cover_b', -3.2, 1.0, 0, None)], [('scaffold', 0, 0, 0, None), ('bw_cover_a', 3.4, 1.0, 40, None), ('conduit_frag', -3.0, 1.4, 70, None), ('ore_pile', 0.6, 2.8, 0, None)]],
     'shields': [[('bw_shield', -2.0, 0, 20, 1.5), ('bw_shield', 0, -0.6, 340, 1.8), ('bw_shield', 2.0, 0.2, 10, 1.4), ('bw_shield', 0.6, 1.8, 30, 1.2), ('dirt_heap', 0, 0.6, 0, 3.6)],
@@ -96,7 +96,7 @@ PLAN = {
     'rift_02': dict.fromkeys(('c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8'), ('glass', 9)),
     'rift_02_f2': dict.fromkeys(('e0', 'e8', 'e9', 'e10', 'e11', 'e12', 'e13', 'e14', 'e15'), ('glass', 9)),
     'monastery_01': {'m3': ('graves', 5), 'm18': ('lamphill', 7), 'm14': ('stairs', 10), 'm16': ('terrace', 9)},
-    'bulwark_01': {'b3': ('court', 14), 'b10': ('scrap', 10), 'b11': ('shields', 9), 'b12': ('torn', 11), 'b13': ('terrace', 9)},
+    'bulwark_01': {'b3': ('court', 15), 'b10': ('scrap', 10), 'b11': ('shields', 9), 'b12': ('torn', 11), 'b13': ('terrace', 9)},
 }
 
 

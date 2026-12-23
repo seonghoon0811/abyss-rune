@@ -9,6 +9,7 @@ import math
 
 import ash_kit as K
 import ash_west as W
+import scenes
 import settle_maps
 from ash_kit import LineString, Point, Polygon, box, unary_union
 
@@ -394,6 +395,7 @@ SIGNS = {
 
 def adder(s):
     r = s.rng
+    dress = scenes.Dresser(s)
 
     def add(z, c):
         d = r.uniform(-9, 9)
@@ -418,7 +420,7 @@ def adder(s):
         elif z == 'm_hill':
             stone(s, c, r)
         elif z == 'm_cart':
-            s.puts(r.choice(WAGONS), c, r.uniform(0, 360))
+            return Point(c) if dress.put('cart', c) else None
         elif z == 'm_past':                       # 담 안쪽의 여물
             s.put('hay_rot', c, r.uniform(0, 360), 1.1, 1.8, w=2.6)
         elif z == 'm_cross':

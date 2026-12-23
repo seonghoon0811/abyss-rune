@@ -15,6 +15,7 @@ import shapely
 import ash_kit as K
 import ash_far_west
 import ash_west as W
+import scenes
 import settle_maps
 from bulwark_maps import sq as _bw_at
 from ash_kit import LineString, Point, Polygon, box, unary_union
@@ -126,7 +127,7 @@ SIG = {
     'ore': [[('ore_pile', 0, 0, 0, .9, .9), ('mine_cart', 2.6, .8, 60, .9, 1.0)], [('mine_support', 0, 0, 30, .9, 2.4), ('ore_pile', 2.4, 1.2, 40, .9, .9)], [('rock_dark_a', 0, 0, 0, 1.2, 1.6), ('ore_pile', 2.6, .4, 0, .9, .9)]],
     'chain': [[('palisade', 0, 0, 0, 1.0, 2.0), ('nm_debts', 2.2, 1, 40, .6, 1.6)], [('cage', 0, 0, 20, 1.0, 2.0), ('crate', 2.2, .6, 20, .5, .9, w_(.9))], [('st_stakes', 0, 0, 0, .5, 1.0), ('fire_pit', 1.4, 2.6, 0, .8, .5, w_(1.4)), ('banner_pole', -2, .6, 0, .35, 3.3)]],
     'fort': [[('fort_wall_low', 0, 0, 0, 1.6, 1.4), ('rubble_b', 2.8, 1.2, 0, None, 0)], [('st_stakes', 0, 0, 0, .5, 1.0), ('ash_lying_a', 1.6, 1.4, 40, .5, .4), ('weapon_rack', -2.2, .4, 0, .6, 2.0)], [('fallen_bastion', 0, 0, 30, 3.0, 3.0)]],
-    'cliff': [[('crag', 0, 0, 20, 1.6, 2.0)], [('rock_dark_b', 0, 0, 0, 1.2, 1.6), ('dead_tree_b', 2.8, 1.2, 0, .45, 6.0)]],
+    'cliff': [[('crag_a', 0, 0, 20, 1.8, 2.0)], [('rock_dark_b', 0, 0, 0, 1.2, 1.6), ('dead_tree_b', 2.8, 1.2, 0, .45, 6.0)]],
     'sunk': [[('sunken_house', 0, 0, 30, 2.6, 2.0)], [('ld_boat', 0, 0, 60, 1.2, 1.2), ('ld_nets', 2.8, 1, 0, 1.0, 1.9)], [('town_fence_b', 0, 0, 10, None, 0), ('barrel', 1.8, .8, 0, .45, 1.0, w_(.75))]],
     'tower': [[('st_oilstand', 0, 0, 0, .6, 1.4), ('st_lamptower_b', 2.4, .8, 20, 1.2, 1.4)], [('cairn', 0, 0, 0, .6, 1.5), ('st_stakes', 2, .6, 0, .5, 1.0)]],
     'salt': [[('boulder_big', 0, 0, 0, .9, 1.2, w_(2.0)), ('sacks', 2, .6, 0, .6, .8), ('sacks', 2.8, 1.4, 50, .6, .8)], [('ld_boat', 0, 0, 60, 1.2, 1.2), ('st_stakes', 2.6, .8, 20, .5, 1.0)]],
@@ -134,6 +135,7 @@ SIG = {
     'quarry': [[('nm_quarry', 0, 0, 0, 1.2, 1.2), ('nm_t_block', 2.6, .8, 30, .8, .9)], [('nm_t_stone', 0, 0, 0, .9, 1.0), ('scaffold', 2.8, 1, 0, 1.2, 3.0)]],
     'burnt': [[('ld_char', 0, 0, 0, .5, 2.0), ('ld_char_b', 2.4, 1, 50, .5, 2.0)], [('ruin_beam', 0, 0, 40, None, 0), ('ld_char', 1.8, 1.4, 0, .5, 2.0)]],
 }
+SIG['levy'] = [[('lv_spears', 0, 0, 0, .7, 2.0), ('lv_cases', 2.6, .4, 10, 1.0, 1.0)], [('lv_standard', 0, 0, 0, .35, 4.0), ('lv_shields', 0, 2.4, 0, 1.2, 1.4)]]
 B_, D_, C_, S_ = 'beasts', 'dead', 'raiders', 'strays'
 
 
@@ -314,6 +316,8 @@ def east(s, P):
     s.road('slope', [(1524, -98), (1530, 10), (1550, 110), (1540, 220), (1604, 368)], 4.5)
     s.road('mid', [(1550, 110), (1644, 90)], 4.5)
     s.road('cliff', [(1650, -160), (1730, -140), (1810, -160), (1860, -90), (1768, -30)], 4.5)
+    P.zone(s, 'e_post', '징발군 길목 초소', [(1610, 34), (1664, 34), (1676, 92), (1622, 92)], 'levy', 'levy', [11, 13], 2, 'war', edge='ruin', cover='gravel', gap=24)
+    scenes.outpost(s, 'cave', 62), scenes.convoy(s, 'cave', ((190, 1), (330, -1)))
     P.zone(s, 'e_abbey', '꺼진 등불의 길', [(1700, -110), (1930, -110), (1930, 40), (1600, 60), (1470, -30), (1470, -130), (1600, -130)], 'abbey', D_, [10, 12], 10, 'pilgrim', edge='ruin')
     P.zone(s, 'e_crow', '까마귀 벼랑', (1470, -230, 1930, -80), 'crow', B_, [10, 13], 12, 'crow', edge='rocks', cover='gravel')
     P.zone(s, 'e_dig', '고대 유적 발굴지', (1730, 30, 1930, 390), 'dig', D_, [12, 14], 16, 'war', edge='ruin', cover='gravel')
@@ -346,6 +350,8 @@ def south(s, P):
     s.road('orel', [(1160, 420), (1240, 410), (1320, 440), (1310, 520), (1240, 500)], 4.5)
     s.road('west', [(1192, 466), (1150, 560), (1170, 660), (1230, 720), (1270, 800)], 4.5)
     s.road('east', [(1640, 500), (1760, 480), (1820, 580), (1790, 690), (1714, 724)], 4.5)
+    P.zone(s, 's_post', '징발군 보루 초소', [(1622, 616), (1672, 604), (1704, 664), (1652, 690)], 'levy', 'levy', [15, 17], 2, 'war', edge='ruin', cover='gravel', gap=24)
+    scenes.outpost(s, 'fort', 100), scenes.convoy(s, 'fort', ((22, -1), (168, 1), (222, -1))), scenes.convoy(s, 'back', ((60, 1), (170, -1), (262, 1)))
     P.zone(s, 's_ore', '버려진 광석장', [(1100, 350), (1350, 350), (1350, 560), (1100, 640)], 'ore', 'miners', [8, 10], 14, 'burnt', look='ash', edge='rocks', cover='gravel')
     P.zone(s, 's_stock', '사슬 약탈단 목책', [(1420, 460), (1600, 460), (1600, 600), (1420, 600)], 'chain', C_, [10, 12], 10, 'caravan', edge='bank', cover='gravel')
     P.zone(s, 's_road', '약탈단이 지키는 길목', (1340, 350, 1700, 470), 'chain', C_, [9, 11], 10, 'caravan', cover='gravel')
@@ -632,11 +638,16 @@ def sheet(b, P, lay):
         if not k.startswith('x_'):
             s.row('cairn', s.roads[k][0], 56, s.roads[k][1] / 2 + 1.4, 0, .6, 1.5, start=24), s.row('curb_stones', s.roads[k][0], 19, -(s.roads[k][1] / 2 + .3), 0, start=16, miss=.45)
 
+    if P.id != 'ash_10':
+        scenes.roadside(s, P.sig)
+
     table = {}
     for z in s.zones:
         i = z['id']
         ms = {it[0] for g in groups(P, i) for it in g if it[0] not in ('stump', 'crate', 'rubble_a', 'barrel', 'fallen_log')}
         table[i] = (tuple(ms), tuple(P.crop[i] or ()))
+
+    dress = scenes.Dresser(s)
 
     def add(i, c):
         cr = P.crop[i]
@@ -645,12 +656,15 @@ def sheet(b, P, lay):
                 k = r.choice(cr)
                 if s.patch(c, r.uniform(-9, 9), w, h, k, fence=r.choice((0, 0, 2)) if k in ('stubble', 'dead') else 0, soil=k != 'reed'):
                     return Polygon(s.crops[-1]['pts'])
-        if not groups(P, i) or not s.free(c, 1.8):
+        if not groups(P, i):
             return None
-        g = r.choice(groups(P, i))
-        if g[0][0] == 'fallen_bastion' and not s.free(c, 15):      # 쓰러진 성벽 덩이는 길이가 30m라 넓은 빈터에만
-            g = groups(P, i)[0]
-        s.puts(g, c, r.uniform(0, 360))
+        small = [g for g in groups(P, i) if g[0][0] != 'fallen_bastion' and not any(it[0] == 'fire_pit' for it in g)]
+        if P.id == 'ash_10':                     # 처음 걷는 길은 장면 자리가 하나하나 정해져 있다(ash_far_west)
+            if not s.free(c, 1.8):
+                return None
+            s.puts(r.choice(groups(P, i)), c, r.uniform(0, 360))
+        elif not dress.put(P.sig[i], c, small):
+            return None
         return Point(c)
     print(P.id, '이름이 보이는 자리(%):', W.signs(s, clip, table, add, marks=()))
     kinds = {i: 'war' if P.sig[i] in ('fort', 'barrack', 'keep', 'town', 'brazier', 'craft', 'stones', 'grave') else 'wood' if P.sig[i] in ('pine', 'hut', 'ford', 'sunk') else 'farm' for i in P.sig}

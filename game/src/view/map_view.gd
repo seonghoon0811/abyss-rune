@@ -4231,6 +4231,11 @@ func _prop_light(model: String, pr: Dictionary, at: Vector2, yaw: float) -> void
 		root.add_child(_flame(Vector3(0, 0.15, 0), 0.45, 1.3))
 		root.add_child(_embers(Vector3(0, 0.35, 0), 0.25, 12, 1.8))
 		_light(root, Vector3(0, 1.8, 0), Color(1.0, 0.58, 0.28), 1.6, 9.0, true)
+	elif model == "lv_torch":
+		# 징발군의 횃불: 제 등은 모두 꺼졌으므로 진영에서 빛나는 것은 이 불뿐이다
+		root.add_child(_flame(Vector3(0, 1.72, 0), 0.24, 0.85))
+		root.add_child(_embers(Vector3(0, 1.95, 0), 0.14, 8, 1.6))
+		_light(root, Vector3(0, 2.3, 0), Color(1.0, 0.56, 0.26), 1.7, 10.5, true)
 	elif model == "ember_slab":
 		# 바닥 화로(12-23, 그림 R03): 고대 검은 돌 고리 안 불씨. 빛이 낮아 둘레 돌바닥의 결과 틈에 긴 그늘이 진다
 		root.add_child(_pit_bed(2.1, -0.16))
