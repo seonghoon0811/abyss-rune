@@ -1,5 +1,5 @@
 extends TestCase
-## 시트가 읽는 표(data/tables)가 게임의 말·읽을거리와 같은가(g1.3.505). 다르면 python3 game/tools/talk_tables.py.
+## 시트가 읽는 표(data/tables)가 게임의 말·읽을거리와 같은가(g1.3.514). 다르면 python3 game/tools/talk_tables.py.
 
 
 func _col(file: String, i: int) -> Dictionary:

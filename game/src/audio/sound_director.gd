@@ -778,7 +778,7 @@ func vo(what: String, cls: String = "") -> String:
 ## 없으면 화면 소리. 퀘스트·무기 바꾸기·룬 변형·패시브 발동·던전 규칙·망루 등 소리가 없던 소식들(tools/audio/r_events.py).
 const EVENT_SND := {
 	&"quest_step": ["ui/quest_step", 0.5, 0.0], &"quest_done": ["ui/quest_done", 0.5, 0.0], &"quest_paid": ["ui/quest_paid", 0.5, 0.0],
-	&"quest_line": ["ui/quest_line", 1.5, 0.0], &"glyph_gained": ["ui/glyph_gained", 0.5, 0.0],
+	&"quest_line": ["ui/quest_line", 1.5, 0.0], &"glyph_gained": ["ui/glyph_gained", 0.5, 0.0], &"lantern_rune": ["ui/glyph_gained", 0.5, 0.0],
 	&"threshold_zone": ["ui/threshold_warn", 3.0, 0.0], &"threshold_exit": ["ui/threshold_clear", 3.0, 0.0],
 	&"rune_lit": ["ui/rune_lit", 0.1, 0.0], &"kindle_step": ["ui/kindle_step", 0.5, 0.0], &"kindle_banked": ["ui/kindle_bank", 0.5, 0.0],
 	&"prologue_done": ["music/sting_discover", 1.0, 0.0],

@@ -238,7 +238,7 @@ func _draw_card(i: int) -> void:
 		UiProbe.ds(self, UiKit.SANS, Vector2(r.position.x + 34.0 * k, y), str(KEY_LABEL[j]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * k), AMBER)
 		UiProbe.ds(self, UiKit.SANS_R, Vector2(r.position.x + 62.0 * k, y), _skill_name(cid, str(SKILL_KEYS[j])), HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * k), UiKit.GOLD if hot else UiKit.BONE)
 		var rn := _skill_rune(cid, str(SKILL_KEYS[j]))
-		if rn != "":   # 새기는 룬 기술을 이름 옆에 작게
+		if false and rn != "":   # 룬 낱말 이름 폐기(12-23) — 기술 이름만
 			var nw := UiKit.SANS_R.get_string_size(_skill_name(cid, str(SKILL_KEYS[j])), HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * k)).x
 			UiProbe.ds(self, UiKit.SANS_R, Vector2(r.position.x + 70.0 * k + nw, y), "「%s」" % rn, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * k), UiKit.BONE_DIM)
 		y += 21.0 * k

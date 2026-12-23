@@ -66,7 +66,7 @@ func _run() -> void:
 	for s: String in slots:
 		var it := Gear.roll_item(cfg, 22, "named", world.rng, world.player.class_id, cls, uid, 3 if s != "amulet" else 2, s, 3 if s != "amulet" else 2)
 		uid += 1
-		g.equip[Gear.EQUIP_KEYS[slots.find(s)]] = it
+		g.equip[s] = it
 	for k in 16:
 		var gr: int = [1, 1, 2, 2, 2, 3, 1, 2, 3, 4, 1, 2, 2, 1, 3, 2][k]
 		g.bag_add(Gear.roll_item(cfg, 14 + k, "named" if gr > 1 else "normal", world.rng, world.player.class_id, cls, uid, gr, "", gr))

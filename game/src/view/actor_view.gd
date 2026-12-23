@@ -224,9 +224,9 @@ const CLASS_CLIPS := {
 			&"haetgwi": {"anim": "l_sunspear", "from": 0.0, "hit": 0.8, "warp": [[9.0, 1.0]]},   # 두 손으로 세워 모음 → 0.8초 높이 내밀어 받치고 반동을 떨며 버팀(g1.3.389)
 			&"jinggeomdari": {"anim": "l_hop", "from": 0.0, "hit": 0.27, "warp": [[9.0, 1.0]]},   # g1.3.392 제 동작: 문자마다 내려서 짚기 넷 → 큰 진에 내리꽂음
 			&"deungdae": {"anim": "l_tower", "from": 0.0, "hit": 0.5, "warp": [[9.0, 1.0]]},   # g1.3.392 제 동작: 발 구르며 내리꽂고 왼손으로 탑을 끌어올림
-			&"boreumdal": {"anim": "l_sunset", "from": 0.0, "hit": 1.15, "warp": [[1.15, 1.917], [9.0, 1.0]]},   # 빌림: 머리 위로 부름(달)
-			&"ieumjul": {"anim": "l_read", "from": 0.0, "hit": 0.5, "warp": [[0.5, 1.429], [9.0, 1.0]]},   # 빌림: 읽고 펼침(문장)
-			&"siltarae": {"anim": "l_atk3", "from": 0.0, "hit": 0.4, "warp": [[0.4, 0.833], [9.0, 1.0]]},   # 빌림: 세 획 → 내지름(글자 폭풍)
+			&"boreumdal": {"anim": "l_moon", "from": 0.0, "hit": 0.6, "warp": [[9.0, 1.0]]},   # g1.3.399 제 동작: 머리 위에서 지팡이로 원을 그려 → 0.6초 곧추 찔러 올려 달을 올려다봄
+			&"ieumjul": {"anim": "l_sentence", "from": 0.0, "hit": 0.35, "warp": [[9.0, 1.0]]},   # g1.3.399 제 동작: 앉아 왼손으로 땅을 쓸어 → 0.35초 퍼 올리고 왼팔로 몸에 감음
+			&"siltarae": {"anim": "l_storm", "from": 0.0, "hit": 0.48, "warp": [[9.0, 1.0]]},   # g1.3.399 제 동작: 지팡이를 뒤집어 붓처럼 → 0.48~1.18초 몸을 돌리며 땅에 여섯 획 → 1.2초 튕겨 올림
 		},
 	},
 }
@@ -426,6 +426,19 @@ func _clip_done_moving(pl: Player) -> bool:
 	return not model.anim.is_playing() or model.anim.current_animation_position >= model.anim.current_animation_length - 0.02
 
 
+## 걸으며 쓰는 기술·달리며 쏘기(g1.3.403): 규칙이 기술·쏘기 도중에 몸을 옮기는 동안 다리만 가는 쪽으로 달린다(CharacterModel.walk_legs —
+## 윗몸은 기술 동작 그대로 겨눔). 예전엔 기술 동작의 선 다리째 미끄러져 갔다(소나기 갈래 「걸으면서 쏨」 등 walk_k 기술).
+## 평타는 길잡이만(달리며 쏘기 combo.run_shoot) — 다른 직업 평타는 디딤 동작(step_anim)이 제 발로 몸을 옮긴다.
+func _drive_legs(pl: Player) -> void:
+	var on := false
+	if pl.cur_speed > 0.3 and pl.held_kind == "":
+		if pl.act == Player.Act.SKILL:
+			on = (pl.skills.get(pl.skill_key, {}) as Dictionary).has("walk_k")
+		elif pl.act == Player.Act.ATTACK:
+			on = pl.class_id == "hunter"
+	model.walk_legs(Vector3(pl.vel.x, 0.0, pl.vel.y), on, get_process_delta_time())
+
+
 ## 직업 동작 하나를 처음부터(평타·스킬·구르기 공용).
 func _start_clip(c: Dictionary, blend := 0.06) -> void:
 	if c.has("chain") and _in_ready():
@@ -440,6 +453,7 @@ func _start_clip(c: Dictionary, blend := 0.06) -> void:
 func _drive_player(pl: Player) -> void:
 	var act := int(pl.act)
 	var new_act := act != _last_act
+	_drive_legs(pl)
 	if _body_override(pl, act):
 		_last_act = act
 		_last_combo = pl.combo_i

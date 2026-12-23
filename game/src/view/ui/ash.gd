@@ -302,8 +302,65 @@ static func cell(ci: CanvasItem, r: Rect2, state := 0, col := EMBER) -> void:
 
 # ------------------------------------------------------------------ 구운 그림
 
+## 장비 그림 2판(12-23 밤, tools/ui/bake_item_icons.py): 부위·무기 종류 × 바탕 계열마다 한 장. 키 = "종류.계열"(보조는 종류만).
+## 「같은 그림이 칸마다 되풀이」 지적 뒤 — 옛 그림(EQUIP_TEX 9장)은 이 묶음에 없는 것만.
+const ITEMS_PATH := "res://assets/ui/items/atlas.png"
+static var _items_tex: Texture2D
+static var _items_idx: Dictionary = {}
+static var _items_cell := 192.0
+static var _items_cols := 8
+
+
+static func _items_load() -> void:
+	if _items_tex != null or not ResourceLoader.exists(ITEMS_PATH):
+		return
+	_items_tex = load(ITEMS_PATH)
+	var f := FileAccess.open("res://assets/ui/items/atlas.json", FileAccess.READ)
+	if f != null:
+		var d: Variant = JSON.parse_string(f.get_as_text())
+		if d is Dictionary:
+			_items_idx = (d as Dictionary).get("keys", {})
+			_items_cell = float((d as Dictionary).get("cell", 192))
+			_items_cols = int((d as Dictionary).get("cols", 8))
+
+
+## 장비 하나의 그림 키: 종류.계열 → 없으면 그 종류의 첫 계열(고유 유물 등 계열 없는 것) → "".
+static func item_key(it: Dictionary) -> String:
+	_items_load()
+	var kind := str(it.get("kind", it.get("slot", "")))
+	var k := kind + "." + str(it.get("fam", ""))
+	if _items_idx.has(k):
+		return k
+	if _items_idx.has(kind):
+		return kind
+	for key: String in _items_idx:
+		if key.begins_with(kind + "."):
+			return key
+	return ""
+
+
+## 장비 하나를 그림(새 묶음 → 옛 그림 순). 그린 게 없으면 false.
+static func item_of(ci: CanvasItem, r: Rect2, it: Dictionary, mod := Color.WHITE) -> bool:
+	var key := item_key(it)
+	if key != "" and _items_tex != null:
+		var i := int(_items_idx[key])
+		var s := minf(r.size.x, r.size.y)
+		ci.draw_texture_rect_region(_items_tex, Rect2(r.get_center() - Vector2(s, s) * 0.5, Vector2(s, s)),
+			Rect2(float(i % _items_cols) * _items_cell, floorf(float(i) / float(_items_cols)) * _items_cell, _items_cell, _items_cell), mod)
+		return true
+	var g := str(it.get("kind", it.get("slot", "")))
+	if str(it.get("slot", "")) == "ring":
+		g = "ring"
+	return item(ci, r, g, mod)
+
+
 ## 장비 그림(렌더). 없는 종류면 false(부르는 쪽이 옛 실루엣으로).
 static func item(ci: CanvasItem, r: Rect2, glyph: String, mod := Color.WHITE) -> bool:
+	if not EQUIP_ORDER.has(glyph):   # 새 부위·무기(견갑·하의·허리띠·쌍도끼 …)는 새 묶음의 첫 계열
+		_items_load()
+		for key: String in _items_idx:
+			if key == glyph or key.begins_with(glyph + "."):
+				return item_of(ci, r, {"kind": glyph, "fam": key.get_slice(".", 1)}, mod)
 	var i := EQUIP_ORDER.find(glyph)
 	if i < 0:
 		return false

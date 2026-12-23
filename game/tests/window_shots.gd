@@ -59,8 +59,10 @@ func _run() -> void:
 	var cfg: Dictionary = world.data.balance["gear"]
 	var cls: Dictionary = world.data.balance["classes"]
 	# 낀 장비: 부위마다 하나씩(등급 고루)
-	var grades := {"weapon": 4, "helm": 3, "armor": 3, "gloves": 2, "boots": 3, "amulet": 4, "ring": 2}
+	var grades := {"weapon": 4, "helm": 3, "shoulder": 2, "armor": 3, "gloves": 2, "pants": 3, "boots": 3, "amulet": 4, "belt": 2, "ring": 2}
 	for s: String in Gear.SLOTS:
+		if not grades.has(s):   # 보조 칸: 지금 무기는 양손이라 잠김 — 빈 채로 찍음
+			continue
 		for n in (2 if s == "ring" else 1):
 			var it := Gear.roll_item(cfg, 30, "boss", world.rng, world.player.class_id, cls, g.next_uid, int(grades[s]), s, int(grades[s]))
 			g.next_uid += 1
@@ -98,5 +100,10 @@ func _run() -> void:
 		hud.window.open("skills")
 		await _wait(3)
 		await _shot("skills")
+		hud.window.book_top = "passive"
+		hud.window.queue_redraw()
+		await _wait(3)
+		await _shot("skills_passive")
+		hud.window.book_top = "active"
 		hud.window.close()
 	quit()

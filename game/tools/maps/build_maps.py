@@ -1930,6 +1930,8 @@ def preview(m, path_png, scale=4):
 #  · 「이야기」 동작은 앞(±55°, 4m 안)에 상대 사람이 있을 때만. 없으면 서서 쉬는 동작으로.
 SEAT_SNAP = 1.6
 SEATS = ('log_bench', 'st_ringseat')
+SEAT_OUT = {'log_bench': 0.3, 'st_ringseat': 0.4}
+SEAT_SINK = {'log_bench': 0.08, 'st_ringseat': 0.12}   # 앉은 동작의 엉덩이 밑이 0.44m → 0.52~0.55m 의자를 묻는 깊이
 
 
 def _bench_axis(b):
@@ -1982,7 +1984,10 @@ def settle_npcs(props):
         n = (-ax[1], ax[0])
         if n[0] * fd[0] + n[1] * fd[1] < 0:
             n = (-n[0], -n[1])
-        s['at'] = [round(seat[0], 2), round(seat[1], 2)]
+        # 앉은 동작은 엉덩이가 제자리보다 0.34m 뒤, 발이 0.09m 앞 → 발이 의자 앞으로 나오게 옮긴다(12-24, 다리가 돌 속에 묻혀 있었다)
+        b['sink'] = SEAT_SINK[b['m']]
+        out = SEAT_OUT[b['m']]
+        s['at'] = [round(seat[0] + n[0] * out, 2), round(seat[1] + n[1] * out, 2)]
         s['face'] = round(math.degrees(math.atan2(n[1], n[0])), 1)
         taken.append(seat)
     for s in people:

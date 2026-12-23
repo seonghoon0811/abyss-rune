@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""게임에 든 말과 읽을거리를 표로 뽑는다(g1.3.505). 구글 시트 09의 「게임_대사」·「게임_읽을거리」 탭이 이 파일을 바로 읽는다.
+"""게임에 든 말과 읽을거리를 표로 뽑는다(g1.3.514). 구글 시트 09의 「게임_대사」·「게임_읽을거리」 탭이 이 파일을 바로 읽는다.
 
 말(npcs·quests·prologue·balance의 보스·네임드)이나 지도의 글을 고치면 돌린다:
     python3 game/tools/records_build.py && python3 game/tools/talk_tables.py
