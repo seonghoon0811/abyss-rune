@@ -74,7 +74,7 @@ def rb_burnt():
         a = math.radians(yaw)
         d = Vector((math.cos(a), math.sin(a), 0)) * ln / 2
         z = .2 + .07 * i
-        pole(p, Vector((x, y, z - .08)) - d, Vector((x, y, z + g.uniform(0, .16))) + d, .085, CHAR, seed=i, n=6, taper=.6, cut=False)
+        pole(p, Vector((x, y, z - .08)) - d, Vector((x, y, z + g.uniform(0, .16))) + d, .085, "bark_char", seed=i, n=6, taper=.6, cut=False)
     for i in range(9):
         x, y, d = scatter(g, 1.5, 1.2)
         stone(p, (x, y, .1), (g.uniform(.2, .42), .28, .2), 140 + i, g.uniform(0, 180))

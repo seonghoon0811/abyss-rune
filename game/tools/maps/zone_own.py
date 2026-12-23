@@ -12,7 +12,7 @@ from shapely.ops import unary_union
 OWN = {
     'ash_01': {'w_north': ('fd_dike', 6, 4.0), 'w_south': ('fd_fences', 6, 3.8), 'w_hunt': ('fd_blind', 5, 2.4), 'w_burn': ('fd_firebreak', 6, 3.8), 'w_east': ('fd_watchpit', 9, 3.4)},
     'ash_02': {'m_light': ('fd_mirror', 9, 1.9), 'm_wall': ('fd_crushed', 6, 3.3), 'm_reed': ('fd_boardwalk', 9, 3.7), 'm_past': ('fd_trough', 8, 3.2), 'm_farm': ('fd_debt', 8, 2.8)},
-    'ash_03': {'z12': ('fd_mapboard', 1, 1.7), 'n_ford': ('fd_ropeford', 6, 3.8), 'n_field': ('fd_reaped', 14, 4.0)},
+    'ash_03': {'n_ford': ('fd_ropeford', 6, 3.8), 'n_field': ('fd_reaped', 14, 4.0)},
     'ash_07': {'s_burn': ('fd_felled', 11, 3.7)},
     'ash_08': {'l_ferry': ('fd_jetty', 9, 3.8), 'l_low': ('fd_waterlift', 9, 3.3)},
     'ash_09': {'g_field': ('fd_seedpit', 14, 2.2), 'g_river': ('fd_fishweir', 9, 3.4)},
