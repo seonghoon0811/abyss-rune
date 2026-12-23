@@ -717,7 +717,7 @@ func _sweep(pr: Dictionary, a: Vector2, b: Vector2) -> bool:
 			set_mark(e)
 			pr["mark"] = false
 		if not bool(pr["gave_rune"]) and float(pr["rune"]) > 0.0:
-			w.player.add_rune(float(pr["rune"]))
+			w.player.add_rune(float(pr["rune"]) * (w.player.refill_k() if pr["src"] == "combo" else 1.0))   # 채우는 손(지능 4 나)
 			pr["gave_rune"] = true
 		if float(pr["explode_r"]) > 0.0:
 			_explode(pr, e.pos, e)
@@ -932,6 +932,8 @@ func add_zone(p: Dictionary, at: Vector2, src: String, key: StringName, dir := V
 			var old: Dictionary = glyphs.pop_front()
 			zones.erase(old)
 			w.events.push(&"zone_end", {"id": old["id"], "kind": old["kind"], "read": false})
+	if src == "skill" and w.tree != null:
+		w.tree.on_zone(key, z)   # 오래 남는 빛(지능 18 나)
 	zones.append(z)
 	w.events.push(&"zone_add", {"id": z["id"], "zkind": z["kind"], "glyph": z["glyph"], "pos": at, "r": z["r"], "time": z["time"],
 		"skey": key, "elem": z["elem"], "small": z["small"], "haste": z["haste"] > 0.0, "fam": z["fam_zone"],

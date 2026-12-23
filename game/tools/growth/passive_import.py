@@ -82,7 +82,7 @@ def build():
         'skill_pts_max': num(rule['skill_pts'][2]), 'save2_lv': num(rule['save2'][2]),
         'burst_fx': num(rule['burst_fx'][2]), 'burst_fx_t': 0.6, 'chain_gap': 0.08, 'chain_per_s': 40,
         'heavy_cap_n': 3, 'heavy_take': 0.5, 'crowd_every': 0.25, 'area_cap': 0.6, 'speed_cap': 0.5,
-        'cd_cap': 0.4, 'auto_gap': 0.5, 'stain_v': 0.3, 'guard_cap': 0.6, 'fire_tick': 0.5, 'move_cap': 0.4,   # 이동 빠르기 끝 +40%(시트 가벼운 발 칸)   # 대기 줄임 끝 40%(시트 빠른 맺음 칸) · 자동 룬 한 번 = 같은 자동 룬 0.5초 · 물든 상태 한 겹 세기(게임 쪽 가정)
+        'cd_cap': 0.4, 'auto_gap': 0.5, 'stain_v': 0.3, 'guard_cap': 0.6, 'fire_tick': 0.5, 'move_cap': 0.4, 'linger_r': 3.0, 'linger_tick': 0.25,   # 이동 빠르기 끝 +40%(시트 가벼운 발 칸)   # 대기 줄임 끝 40%(시트 빠른 맺음 칸) · 자동 룬 한 번 = 같은 자동 룬 0.5초 · 물든 상태 한 겹 세기(게임 쪽 가정)
         'paths': paths, 'nodes': nodes,
     }
 

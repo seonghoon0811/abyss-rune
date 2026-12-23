@@ -198,6 +198,9 @@ var variety_t: float = 0.0           ## 다음 기술까지 남은 이음 시간
 var _variety_last: StringName = &""
 var twin_count := 0                  ## 세 번째는 두 번(지능 40 가): 맺음 기술을 뺀 기술 쓴 수
 var twin_now := false                ## 이번 기술이 두 번 나가는가(World가 판정마다 늦은 한 번을 더 검)
+var refill_n := 0                    ## 채우는 손(지능 4 나): 룬빛을 배로 채울 남은 평타 수
+var w_blood_n := 0                   ## 생명으로 쓴 기술 수(시험·봇)
+var full_cast := {}                  ## 넘치는 룬빛(지능 9 나): 기술 칸 → 마지막으로 누를 때 룬빛이 가득했나
 var after_dodge_t := 0.0             ## 가벼운 발(민첩 4 나): 회피 뒤 빨라짐 남은 초
 var dash_spare := 0                  ## 두 번째 회피(민첩 18 가): 지금 회피 말고 모아 둔 회피 수(0 ~ n−1)
 var _dash_refill := 0.0              ## 모아 둘 회피가 차기까지 남은 초(지금 회피가 준비된 뒤에만 흐름 — 대기는 하나씩 참)
@@ -890,7 +893,7 @@ func _skill_ready(k: StringName) -> bool:
 	if not skill_usable(k):
 		return false
 	var def: Dictionary = skills[k]
-	return float(skill_cd[k]) <= 0.0 and (recast_ready(k) or free_t.has(k) or rune >= float(def.get("cost", 0.0)))
+	return float(skill_cd[k]) <= 0.0 and (recast_ready(k) or free_t.has(k) or rune >= float(def.get("cost", 0.0)) or blood_cost(float(def.get("cost", 0.0))) >= 0.0)
 
 
 ## 다시 쓰기 창 닫기: 재사용 대기를 건다(남은 다시 쓰기는 버림).
@@ -958,13 +961,24 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 	var again := int(recast_n.get(k, 0)) > 0 and float(recast_t.get(k, 0.0)) > 0.0   # 다시 쓰기(룬빛 안 씀)
 	var free := not again and free_t.has(k) and k != &"ult"   # 멈추지 않는 칼: 룬빛 없이 한 번
 	var cost := 0.0 if again or free else float(def.get("cost", 0.0))
-	if rune < cost:
+	var blood := blood_cost(cost) if rune < cost else 0.0
+	if rune < cost and blood < 0.0:
 		skill_fail = k
 		skill_fail_n += 1
 		_skill_buf = -1.0
 		return false
-	rune -= cost
-	rune_spent += cost
+	var fl := growth.tree_node("int.full_light")
+	if not fl.is_empty():   # 넘치는 룬빛: 누르는 순간의 룬빛
+		full_cast[k] = rune_max > 0.0 and rune >= rune_max * float(fl.get("full", 0.9)) - 1e-4
+	if blood > 0.0:   # 생명으로 쓰는 기술: 모자란 몫을 생명으로(피해 줄임 없이, 쓰러지지 않음)
+		hp = maxf(hp - blood, 1.0)
+		w_blood_n += 1
+	var paid := minf(rune, cost)
+	rune -= paid
+	rune_spent += paid
+	var rf := growth.tree_node("int.refill")
+	if not rf.is_empty() and not again:   # 채우는 손: 다시 써도 세 대로만
+		refill_n = int(rf.get("hits", 3))
 	cast_free = free
 	if free:
 		free_t.erase(k)
@@ -1449,6 +1463,23 @@ func tree_guard() -> float:
 	if not st.is_empty() and act == Act.SKILL:
 		t += float(st.get("cut", 0.1))
 	return t
+
+
+## 생명으로 쓰는 기술(지능 28 나): 룬빛 cost가 모자랄 때 쓸 생명(모자란 룬빛 1마다 최대 생명 × per). 못 쓰면 −1(칸 없음 · 쓰고 나면 생명이 floor 아래).
+func blood_cost(cost: float) -> float:
+	var bc := growth.tree_node("int.blood_cast")
+	if bc.is_empty() or rune >= cost:
+		return -1.0 if bc.is_empty() else 0.0
+	var life := (cost - rune) * float(bc.get("per", 0.005)) * hp_max
+	return life if hp - life >= hp_max * float(bc.get("floor", 0.2)) - 1e-4 else -1.0
+
+
+## 채우는 손(지능 4 나): 이 평타가 채우는 룬빛 배(남은 수를 하나 씀).
+func refill_k() -> float:
+	if refill_n <= 0:
+		return 1.0
+	refill_n -= 1
+	return float(growth.tree_node("int.refill").get("k", 2.0))
 
 
 ## 걷는 빠르기에 더하는 몫: 기술 덤·숨등 덤·바람길 + 가벼운 발(민첩 4 나, 함께 move_cap까지 — 앞의 것이 이미 넘으면 그대로).

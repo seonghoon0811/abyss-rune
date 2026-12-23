@@ -1215,7 +1215,7 @@ func _resolve_player_strike() -> void:
 	if hit_n > 0:
 		player.add_ember(1)
 		var cb := data.section("combo")
-		player.add_rune(minf(float(cb["rune_gain"]) + float(cb["rune_extra"]) * float(hit_n - 1), float(cb["rune_max"])))
+		player.add_rune(minf(float(cb["rune_gain"]) + float(cb["rune_extra"]) * float(hit_n - 1), float(cb["rune_max"])) * player.refill_k())
 	events.push(&"swing", {"combo": player.strike, "dir": player.swing_dir, "hits": hit_n, "kills": killed})
 	combat.read_glyphs_in(player.pos + player.swing_dir * rng_m * 0.5, rng_m * 0.5, &"combo")
 	# 자동 1 · 잔영 베기: 3타째마다 룬빛 칼 잔상이 같은 궤적을 조금 늦게 한 번 더 벤다
@@ -1275,6 +1275,11 @@ func _twin(p: Dictionary, origin: Vector2, dir: Vector2, key: StringName, how: S
 ## 평타 한 대(배 mul)의 피해 — 치명 없이, 평타가 받는 배수 그대로(스치는 칼바람·지나간 자리의 폭풍).
 func combo_amt(e: Enemy, mul: float) -> float:
 	return player.base_dmg * mul * player.dmg_mul() * combat.dmg_k(e) * out_k(e, "combo", &"")
+
+
+## 큰 칸이 배 mul로 주는 피해(다 쏟아붓기) — 치명 없이, 기술·평타·자동 룬 몫 없는 일반 배수만.
+func tree_amt(e: Enemy, mul: float) -> float:
+	return player.base_dmg * mul * player.dmg_mul() * combat.dmg_k(e) * out_k(e, "tree", &"")
 
 
 ## 되치는 마무리(패시브 힘 40 나): 그 기술의 판정을 k배로 한 번 더(평타 방향·지금 자리, 룬빛·대기·셈·룬 변화 덤 없음). 판정 사이 간격은 그대로.
@@ -1608,7 +1613,7 @@ func out_k(e: Enemy, src: String, key: StringName) -> float:
 		k *= 1.0 + g.gear("after_dash_dmg")
 	if not lamp_pools.is_empty():
 		k *= 1.0 + lamp_pool_k(e)   # 자리를 지키는 심지의 빛 웅덩이
-	return k * tree.dmg_k(e, src)   # 패시브 나무: 힘 길 + 피해 큰 칸(자동 룬이면 더 튀는 자동 룬)을 한데 더한 뒤 한 번
+	return k * tree.dmg_k(e, src, key)   # 패시브 나무: 힘 길 + 피해 큰 칸(자동 룬이면 더 튀는 자동 룬)을 한데 더한 뒤 한 번
 
 
 ## 자동 룬 공명(12-23 장비 판 8, balance growth.reso): 그릇의 자동 룬 계열 + 낀 기술의 속성 돌 계열을 함께 세어

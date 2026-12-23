@@ -998,3 +998,163 @@ func test_dodge_storm() -> void:
 	eq(_tree_hits(ev2, "dodge_storm").size(), 0, "3초 안엔 다시 안 함")
 	eq(_tree_hits(ev2, "dodge_cut").size(), 1, "(그 길 위에 적이 있었음 — 칼바람은 맞음)")
 	World.release_made()
+
+
+# ------------------------------------------------------------------ 지능 길 「나」 다섯(g1.3.376)
+
+func _cast(w: World, key: StringName, at: Vector2) -> Array[Dictionary]:
+	var c := PlayerCmd.new()
+	c.cursor = at
+	c.presses[key] = true
+	w.step(c)
+	var evs: Array[Dictionary] = w.events.drain()
+	evs.append_array(_step(w, 2.0))
+	return evs
+
+
+## 채우는 손(4 나): 기술을 쓴 뒤 평타 세 대가 룬빛을 두 배로(다시 써도 세 대로만).
+func test_refill() -> void:
+	var w := _world()
+	_lv(w, 10, "int=4:b")
+	_step(w, 0.05)
+	var p := w.player
+	var e := _dummy(w, p.pos + Vector2(1.5, 0))
+	_step(w, 0.05)
+	p.rune = p.rune_max
+	_cast(w, &"skill_q", e.pos)
+	_cast(w, &"skill_w", e.pos)
+	eq(p.refill_n, 3, "두 번 써도 세 대")
+	var got := []
+	for i in 4:
+		p.rune = 0.0
+		p.strike = 0
+		p.swing_dir = Vector2.RIGHT
+		w._resolve_player_strike()
+		w.events.drain()
+		got.append(snappedf(p.rune, 0.01))
+	var b: float = got[3]
+	check(b > 0.0, "평타가 룬빛을 채움")
+	eq(got, [b * 2.0, b * 2.0, b * 2.0, b], "세 대만 두 배")
+	World.release_made()
+
+
+## 넘치는 룬빛(9 나): 누를 때 룬빛 90% 넘으면 그 기술 피해 +20%.
+func test_full_light() -> void:
+	var w := _world()
+	_lv(w, 10, "int=9:bb")
+	_step(w, 0.05)
+	var p := w.player
+	var e := _dummy(w, p.pos + Vector2(2, 0))
+	_step(w, 0.05)
+	p.rune = p.rune_max
+	_cast(w, &"skill_q", e.pos)
+	near(w.tree.dmg_k(e, "skill", &"skill_q") - w.tree.dmg_k(e, "skill", &"skill_w"), 0.2, 0.0001, "가득할 때 누른 기술 +20%")
+	p.rune = p.rune_max * 0.5
+	_cast(w, &"skill_w", e.pos)
+	eq(bool(p.full_cast.get(&"skill_w", true)), false, "반만 찼으면 안 붙음")
+	World.release_made()
+
+
+## 오래 남는 빛(18 나): 기술이 남긴 장판 +2초, 장판 없는 기술은 끝자리 3m가 1초 동안 한 적 합의 20%.
+func test_linger() -> void:
+	var w := _world()
+	_lv(w, 20, "int=18:bbb")
+	_step(w, 0.05)
+	var z := w.combat.add_zone({"kind": "fire", "r": 2.0, "time": 3.0, "tick": 0.5, "mul": 0.1}, w.player.pos, "skill", &"skill_q")
+	near(float(z["time"]), 5.0, 0.0001, "기술 장판 +2초")
+	var z2 := w.combat.add_zone({"kind": "fire", "r": 2.0, "time": 3.0, "tick": 0.5, "mul": 0.1}, w.player.pos, "auto", &"x")
+	near(float(z2["time"]), 3.0, 0.0001, "기술 아닌 장판은 그대로")
+	World.release_made()
+	var found := false
+	for key: StringName in [&"skill_q", &"skill_w", &"skill_e", &"skill_r"]:
+		var w2 := _world()
+		_lv(w2, 20, "int=18:bbb")
+		_step(w2, 0.05)
+		var p := w2.player
+		var e := _dummy(w2, p.pos + Vector2(2, 0))
+		_step(w2, 0.05)
+		p.rune = p.rune_max
+		var evs := _cast(w2, key, e.pos)
+		if not _of(evs, &"zone_add").is_empty() or _of(evs, &"tree_linger").is_empty():
+			check(_of(evs, &"zone_add").is_empty() or _of(evs, &"tree_linger").is_empty(), "장판 남긴 기술은 끝자리 몫 없음")
+			World.release_made()
+			continue
+		found = true
+		var sk := 0.0
+		var ln := 0.0
+		var lt := 0
+		var after := false
+		for ev: Dictionary in evs:
+			if ev.get("kind") == &"tree_linger":
+				after = true
+			if ev.get("kind") == &"hit" and int(ev["id"]) == e.id:
+				if str(ev.get("tree", "")) == "linger":
+					ln += float(ev["dmg"])
+					lt += 1
+				elif str(ev.get("src", "")) == "skill" and not after:
+					sk += float(ev["dmg"]) / (p.crit_k(e) if bool(ev.get("crit", false)) else 1.0)
+		eq(lt, 4, str(key) + ": 1초에 네 번")
+		near(ln, sk * 0.2, sk * 0.03, str(key) + ": 한 적 합의 20%")
+		World.release_made()
+		break
+	check(found, "장판 없는 기술을 찾음")
+
+
+## 생명으로 쓰는 기술(28 나): 모자란 룬빛 1마다 최대 생명 0.5%, 생명 20% 아래로는 못 씀.
+func test_blood_cast() -> void:
+	var w := _world()
+	_lv(w, 30, "int=28:bbbb")
+	_step(w, 0.05)
+	var p := w.player
+	var e := _dummy(w, p.pos + Vector2(2, 0))
+	_step(w, 0.05)
+	var cost := float(p.skills[&"skill_q"].get("cost", 0.0))
+	check(cost > 0.0, "룬빛 드는 기술")
+	p.rune = 0.0
+	p.hp = p.hp_max
+	var c := PlayerCmd.new()
+	c.cursor = e.pos
+	c.presses[&"skill_q"] = true
+	w.step(c)
+	near(p.hp_max - p.hp, cost * 0.005 * p.hp_max, p.hp_max * 0.002, "모자란 몫만큼 생명")
+	eq(p.w_blood_n, 1, "생명으로 씀")
+	_step(w, 2.0)
+	p.skill_cd[&"skill_w"] = 0.0
+	p.rune = 0.0
+	var cw := float(p.skills[&"skill_w"].get("cost", 0.0))
+	p.hp = p.hp_max * 0.2 + cw * 0.005 * p.hp_max * 0.5
+	var c2 := PlayerCmd.new()
+	c2.cursor = e.pos
+	c2.presses[&"skill_w"] = true
+	w.step(c2)
+	eq(p.w_blood_n, 1, "생명 20% 아래로 떨어질 거면 못 씀")
+	World.release_made()
+
+
+## 다 쏟아붓기(40 나): 룬빛이 10 아래로 내려가는 순간 8m가 터짐 — 배 = 5초 안 쓴 룬빛 × 0.06, 8초에 한 번.
+func test_empty_burst() -> void:
+	var w := _world()
+	_lv(w, 45, "int=40:bbbbb")
+	_step(w, 0.05)
+	var p := w.player
+	var e := _dummy(w, p.pos + Vector2(5, 0))
+	_step(w, 0.05)
+	p.rune = 30.0
+	p.rune_spent += 60.0
+	var ev0 := _step(w, 0.05)
+	eq(_of(ev0, &"tree_empty").size(), 0, "아직 10 위")
+	p.rune = 5.0
+	var evs := _step(w, 0.05)
+	var te := _of(evs, &"tree_empty")
+	eq(te.size(), 1, "10 아래로 내려가는 순간 터짐")
+	if te.size() > 0:
+		near(float(te[0]["mul"]), 3.6, 0.0001, "60 × 0.06")
+	var dmg := 0.0
+	for h in _tree_hits(evs, "empty"):
+		dmg += float(h["dmg"])
+	near(dmg, w.tree_amt(e, 3.6), w.tree_amt(e, 3.6) * 0.02, "5m 적이 맞음")
+	p.rune = 30.0
+	_step(w, 0.05)
+	p.rune = 5.0
+	eq(_of(_step(w, 0.05), &"tree_empty").size(), 0, "8초 안엔 다시 안 함")
+	World.release_made()

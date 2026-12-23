@@ -5,6 +5,16 @@
 
 ---
 
+## g1.3.376 — 2026-12-23 · 패시브 나무: 지능 길 「나」 다섯
+
+- 왜: 넣는 차례의 나머지(시트 03 패시브_나무 int.* 「나」 다섯).
+- 채우는 손(4 나): 기술을 쓴 뒤 평타 세 대(맞힌 휘두르기·맞힌 평타 탄)가 룬빛을 두 배로. 다시 써도 세 대로만(Player.refill_n·refill_k).
+- 넘치는 룬빛(9 나): 누르는 순간 룬빛이 90% 넘게 차 있었으면 그 기술 피해 +20%(그 기술 칸의 다음 쓰기까지 — 남는 불·탄도). 나무 피해 자리가 기술 칸을 받음(PassiveTree.dmg_k key).
+- 오래 남는 빛(18 나): 기술이 놓은 장판(불·덫·문자) +2초, 놓을 수 있는 수는 그대로(ClassCombat.add_zone → on_zone). 장판을 안 남긴 기술은 끝자리 3m가 1초 동안 그 기술이 한 적에게 준 피해 합의 20%를 네 번에 나눠(시트 「남는 것이 없는 기술」 칸, 반지름 3m·0.25초는 게임 쪽 가정 = passive.linger_r·linger_tick). 땅울림과 같은 쓰기 셈을 씀.
+- 생명으로 쓰는 기술(28 나): 룬빛이 모자라면 모자란 1마다 최대 생명 0.5%로 씀 — 피해 줄임 없이, 쓰고 나서 생명 20% 아래면 못 씀(Player.blood_cost).
+- 다 쏟아붓기(40 나): 룬빛이 10 아래로 내려가는 순간 둘레 8m가 터짐 — 배 = 5초 안에 쓴 룬빛 × 0.06, 8초에 한 번, 치명 없음(사건 tree_empty, World.tree_amt).
+- 시험: test_passive_tree에 test_refill·test_full_light·test_linger·test_blood_cast·test_empty_burst. test_passive_tree 46·test_combat·test_classes·test_data·test_growth·test_hx·test_hvx·test_lamp_wick·test_uniques 실패 0.
+
 ## g1.3.375 — 2026-12-23 · 패시브 나무: 민첩 길 「나」 다섯
 
 - 왜: 넣는 차례의 나머지(시트 03 패시브_나무 agi.* 「나」 다섯).
