@@ -47,6 +47,7 @@ const MATS := {
 	"levy_cloth": {"alb": 78, "tex": "canvas", "uv": 0.8, "tint": Color(0.33, 0.325, 0.33), "sat": 0.2},
 	"levy_rune": {"alb": 92, "tex": "stone_block", "uv": 0.6, "tint": Color(0.5, 0.47, 0.43), "sat": 0.2},
 	"levy_dead_glass": {"color": Color(0.2, 0.19, 0.175), "rough": 0.42},
+	"rift_rock": {"alb": 96, "tex": "cliff_rock", "uv": 0.36, "tint": Color(0.5, 0.44, 0.5), "sat": 0.3, "fill": 0.06},   # 작은 심연의 찢긴 켜(rift_kit)
 	"mono_stone": {"alb": 104, "tex": "cliff_rock", "uv": 0.34, "tint": Color(0.6, 0.55, 0.49), "sat": 0.34},   # 통돌 기둥·룬 문(mono_kit)
 	"mono_core": {"color": Color(0.26, 0.17, 0.1), "metal": 0.7, "rough": 0.55},
 	"field_rock": {"alb": 104, "tex": "cliff_rock", "uv": 0.2, "tint": Color(0.56, 0.55, 0.53), "sat": 0.24},   # 들판에 드러난 켜진 암반(crag_*)
@@ -191,7 +192,7 @@ const MODEL_SAT := {
 
 ## 플레이어를 가릴 만큼 큰 모델 → 가림 처리 재질을 쓸 수 있다(배치할 때 occ = true).
 const TALL := ["dead_tree_a", "dead_tree_b", "dead_tree_c", "dead_pine_a", "dead_pine_b", "dead_pine_c", "boulder_big", "rock_dark_a", "rock_dark_b",
-	"rock_moss_set", "rock_dark_a_lo", "rock_dark_b_lo", "rock_grey_lo", "cave_rock_a", "cave_rock_b", "cave_rock_c", "crag_a", "crag_b", "crag_c", "mono_a", "mono_b", "mono_c", "mono_gate", "ps_stalls", "ps_mast", "ps_gate", "lv_tent", "lv_standard", "lv_wagon", "lv_frame",
+	"rock_moss_set", "rock_dark_a_lo", "rock_dark_b_lo", "rock_grey_lo", "cave_rock_a", "cave_rock_b", "cave_rock_c", "crag_a", "crag_b", "crag_c", "mono_a", "mono_b", "mono_c", "mono_gate", "uv_house_a", "uv_house_b", "uv_house_c", "uv_shack", "uv_clod", "uv_street", "rf_fin_a", "rf_fin_b", "rf_ear", "rf_hung", "rf_twist_wall", "rf_well", "rc_blades", "rc_columns", "rc_geode", "rc_bell", "rc_eaten", "rc_shell", "wk_crush", "wk_refine", "wk_engrave", "wk_rig", "wk_rack", "ps_stalls", "ps_mast", "ps_gate", "lv_tent", "lv_standard", "lv_wagon", "lv_frame",
 	"ruin_wall_tall", "ruin_wall_half", "ruin_wall_mid", "ruin_wall_window", "ruin_corner", "ruin_tower", "rune_stone",
 	"statue_buried", "rune_lamp", "camp_lodge", "archive_hut", "smithy", "fort_wall", "palisade",
 	"camp_tent", "camp_well", "weapon_rack", "merchant_wagon",

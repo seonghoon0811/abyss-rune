@@ -2445,6 +2445,9 @@ func _build_floor_runes(kind: int) -> void:
 	mat.set_shader_parameter("b_pos", b_pos)
 	mat.set_shader_parameter("b_size", Vector2(w, h))
 	mat.set_shader_parameter("kind", kind)
+	if kind == 0:
+		mat.set_shader_parameter("slab_tex", load("res://assets/textures/ancient_stone_diff.jpg"))
+		mat.set_shader_parameter("slab_nor", load("res://assets/textures/ancient_stone_nor.jpg"))
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(w, h)
 	var mi := MeshInstance3D.new()
@@ -3374,7 +3377,7 @@ func _build_props_all() -> void:
 		else:
 			n.position.y += prop_ground(model, at, w, yaw)
 		add_child(n)
-		if model in ["fire_pit", "lv_torch"]:   # 제 불빛에 떨어지는 제 그림자: 화덕 돌, 횃불 쇠바구니(땅에 바퀴 무늬가 찍혔다)
+		if model in ["fire_pit", "lv_torch"] or (model == "town_lamp" and pr.has("glow")):   # 제 불빛에 떨어지는 제 그림자: 화덕 돌, 횃불 쇠바구니(땅에 바퀴 무늬가 찍혔다)
 			for c: Node in n.find_children("*", "GeometryInstance3D", true, false):
 				(c as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if model in SHADOW_PROXY:
@@ -4309,6 +4312,15 @@ func _prop_light(model: String, pr: Dictionary, at: Vector2, yaw: float) -> void
 		root.add_child(_flame(Vector3(0, 1.72, 0), 0.24, 0.85))
 		root.add_child(_embers(Vector3(0, 1.95, 0), 0.14, 8, 1.6))
 		_light(root, Vector3(0, 2.3, 0), Color(1.0, 0.56, 0.26), 1.7, 10.5, true)
+	elif model in ["wk_crush", "wk_engrave", "wk_rig", "wk_counter"]:
+		# 파수병이 팔백 년째 갈아 끼우는 작업등: 일하는 자리만 밝다
+		_light(root, Vector3(0, 3.0, 2.0), Color(1.0, 0.72, 0.42), 2.2, 10.0, false)
+	elif model == "uv_shack":
+		_light(root, Vector3(0.9, 1.75, 1.6), Color(1.0, 0.68, 0.36), 2.4, 10.5, true)   # 움집 처마에 건 등
+	elif model == "wk_refine":
+		# 룬 공방의 도가니: 태양 룬이 끊긴 지 팔백 년인데 속은 아직 식지 않았다
+		root.add_child(_embers(Vector3(0, 3.0, 0), 0.5, 10, 1.2))
+		_light(root, Vector3(0, 2.4, 2.4), Color(1.0, 0.55, 0.24), 1.9, 10.0, true)
 	elif model == "ember_slab":
 		# 바닥 화로(12-23, 그림 R03): 고대 검은 돌 고리 안 불씨. 빛이 낮아 둘레 돌바닥의 결과 틈에 긴 그늘이 진다
 		root.add_child(_pit_bed(2.1, -0.16))

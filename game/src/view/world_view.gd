@@ -19,6 +19,7 @@ var _travel: TravelMarks          ## 다른 지도로 가는 곳 표시(g1.3.132
 var graphics := Graphics.new()
 var _lights: Array[OmniLight3D] = []   ## 지도 불빛(등불 제외)
 var _lantern: OmniLight3D
+var _lantern_top: OmniLight3D   ## 지하: 키 큰 물건의 윗면을 비추는 옅은 빛
 var _lantern_self: OmniLight3D   ## 등불이 주인공 제 몸을 비추는 빛(g1.3.196)
 var _shadows: ContactShadows     ## 발밑 그림자(주인공·몬스터·사람·짐승)
 var _lantern_base := 0.0   ## 지도 빛 범위(불씨가 있으면 그만큼 넓어짐 — 파수꾼 불씨 = 빛 반경, g1.3.115)
@@ -183,6 +184,7 @@ func rebuild_player() -> void:
 		_lantern.queue_free()
 		_lantern = null
 		_lantern_self.queue_free()
+		_lantern_top.queue_free()
 		_lantern_self = null
 	_make_player_view()
 	player_view.fx = fx
@@ -1795,6 +1797,7 @@ func _rebuild_map() -> void:
 		# 빛은 하늘 틈 빛 기둥(스폿)·불·자연 발광만
 		_sky_light.light_energy = 0.0
 		_sky_light.light_volumetric_fog_energy = 0.0
+		_env.ambient_light_energy *= UNDER_AMBIENT_K
 	_body_light.light_energy = BODY_UNDER if dungeon or world.map.theme == "under" else BODY_FIELD
 	# 내 등불: 들판만 키운다. 지하는 예전 세기·범위(바탕색이 밝아진 만큼 이미 더 밝다 — 3배면 방 전체가 베이지로 떴다)
 	# g1.3.83: 등불이 허리(결정 높이 약 0.8m)로 내려와 가까운 바닥이 세게 밝아진다 → 세기는 낮추고, 들판 범위는 '내 둘레 작은 빛무리'로
@@ -1802,6 +1805,8 @@ func _rebuild_map() -> void:
 		1.6 * Graphics.light_gain() * (LANTERN_FP_GAIN if fp else LANTERN_GL_GAIN)
 	_lantern.omni_range = LANTERN_RANGE if dungeon else LANTERN_FIELD_RANGE
 	_lantern_base = _lantern.omni_range
+	_lantern_top.visible = dungeon or world.map.theme == "under"
+	_lantern_top.light_energy = LANTERN_TOP
 	if _vignette:
 		_vignette.set_shader_parameter("strength", VIGNETTE_DUNGEON if dungeon else VIGNETTE_FIELD)
 	_zone_k = -1.0
@@ -1915,6 +1920,8 @@ func _blend_air(now: bool) -> bool:
 const CAMP_LIGHT_RANGE := 0.12   ## 야영지 빛 단계 하나에 룬 횃불 불빛 반경 +12%(g1.3.176)
 ## g1.3.362: 해가 없는 땅 — 하늘에 남은 것은 재 구름 너머 식은 빛 한 겹뿐이고, 환한 곳은 등불·불·룬 둘레와 내 숨등 둘레다.
 ## 92의 황혼(달 0.6·바탕빛 0.14)을 야영지 안과 거의 같은 세기로 내렸다(가장 낮은 단계 들판 L* 31 → 15, 거의 검정 3%). 적·길은 숨등이 넓어져 읽힌다.
+const UNDER_AMBIENT_K := 2.1   ## 지하 들판의 바탕빛 배율: 볼륨 안개를 걷자(g1.3.485) 불에서 먼 집과 바위가 새까만 덩어리로 남았다
+const LANTERN_TOP := 0.55
 const AMBIENT_FIELD := 0.065
 const AMBIENT_FIELD_GL := 0.08   ## g1.3.92: 0.08 → 0.14(웹 캡처 L* 11 → 25, 고급 그리기와 같은 자리 ±1)
 const AMBIENT_DUNGEON := 0.15     ## g1.3.83: 0.25 → 0.15 — 방 전체가 고르게 떠 시안 b03(어둠 속 횃불 웅덩이, L* 중앙 6.5)보다 훨씬 밝았다(지하 입구 L* 27)
@@ -2148,6 +2155,18 @@ func _add_lantern(parent: Node3D) -> void:
 	l.shadow_enabled = false
 	l.light_volumetric_fog_energy = Graphics.LANTERN_FOG_ENERGY
 	parent.add_child(l)
+	# 지하에서만: 등불이 허리 높이라 키보다 큰 바위·지붕의 윗면이 늘 새까맸다. 머리 위에서 옅게 되비치는 빛(반짝임·안개 없음)
+	_lantern_top = OmniLight3D.new()
+	_lantern_top.light_cull_mask = l.light_cull_mask
+	_lantern_top.light_color = LANTERN_COLOR
+	_lantern_top.omni_range = 11.0
+	_lantern_top.omni_attenuation = 0.7
+	_lantern_top.shadow_enabled = false
+	_lantern_top.light_specular = 0.0
+	_lantern_top.light_volumetric_fog_energy = 0.0
+	_lantern_top.position = Vector3(0.0, 5.6, 0.0)
+	_lantern_top.visible = false
+	player_view.add_child(_lantern_top)
 	# 땅만 환하고 몸은 새까매 '까닭 없는 동그란 빛'으로 읽혔다(성훈 님 12-22) → 같은 색 약한 빛을 등불 쪽 한 걸음 앞에 두어 제 몸도 등불을 받는다
 	var me := OmniLight3D.new()
 	_lantern_self = me
