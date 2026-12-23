@@ -36,6 +36,9 @@ func _run() -> void:
 	if what == "boss":
 		w.load_map(_arg("map", "dungeon_01_f2"))
 		view.on_events(w.events.drain())
+	elif what != "at" and w.map.id != "ash_01":   # 새 캐릭터는 서쪽 길에서 시작한다
+		w.load_map("ash_01")
+		view.on_events(w.events.drain())
 	w.player.hp_max = 1e7
 	w.player.hp = 1e7
 	var foe: Enemy = null
