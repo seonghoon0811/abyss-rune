@@ -1,7 +1,7 @@
 extends SceneTree
 ## 카메라 거리 견주기(g1.3.362, 성훈 님 12-23 「화면 배율이 너무 확대되어 있다」): 같은 순간을 거리만 바꿔 여러 장 찍고, 주인공 키가 화면 높이의 몇 %인지와
 ## 화면에 보이는 땅(가운데에서 위·아래·옆 끝까지 m)을 적는다.
-##   … -s res://tests/cam_compare.gd -- --out=/tmp/cam --at=camp|field|boss --dist=18,22.5,25,28
+##   … -s res://tests/cam_compare.gd -- --out=/tmp/cam --at=camp|field|boss --dist=18,22.5,25,28 (또는 55@23,45@23 = 각도@거리)
 
 var _main: Node
 
@@ -79,7 +79,10 @@ func _run() -> void:
 	(hud.get("_banner") as Control).visible = false
 	var rig: CameraRig = _main.get("rig")
 	var base := float(w.data.num("camera.distance"))
-	for d in _arg("dist", "18,23,26,30").split(","):
+	for pd in _arg("dist", "18,23,26,30").split(","):   # "거리" 또는 "각도@거리"(각도 견주기)
+		var d := pd.get_slice("@", 1) if pd.contains("@") else pd
+		if pd.contains("@"):
+			rig.set_pitch(float(pd.get_slice("@", 0)))
 		rig.zoom = float(d) / base
 		rig.set("_zoom_cur", rig.zoom)
 		rig.set("_started", false)   # 뒤따름 없이 바로
@@ -87,7 +90,7 @@ func _run() -> void:
 		for i in 5:
 			await process_frame
 		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_jpg("%s_%s_%s.jpg" % [_arg("out", "/tmp/cam"), _arg("name", what), d], 0.93)
+		root.get_texture().get_image().save_jpg("%s_%s_%s.jpg" % [_arg("out", "/tmp/cam"), _arg("name", what), pd.replace("@", "_")], 0.93)
 		var size := root.get_visible_rect().size
 		var foot := view.player_view.global_position
 		var tall := rig.camera.unproject_position(foot).y - rig.camera.unproject_position(foot + Vector3(0, 1.85, 0)).y
@@ -95,7 +98,7 @@ func _run() -> void:
 		for p: Vector2 in [Vector2(size.x * 0.5, 0), Vector2(size.x * 0.5, size.y), Vector2(0, size.y * 0.5)]:
 			var g: Variant = rig.screen_to_ground(p)
 			reach.append((g as Vector3).distance_to(foot) if g != null else -1.0)
-		print("CAM %s %sm · 주인공 %.1f%% · 위 %.1f 아래 %.1f 옆 %.1f m · 그리기 %d 삼각형 %dK" % [what, d, tall / size.y * 100.0, reach[0], reach[1], reach[2],
+		print("CAM %s %s · 주인공 %.1f%% · 위 %.1f 아래 %.1f 옆 %.1f m · 그리기 %d 삼각형 %dK" % [what, pd, tall / size.y * 100.0, reach[0], reach[1], reach[2],
 			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
 	quit()
