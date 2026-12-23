@@ -80,6 +80,28 @@ QUERIES: dict[str, tuple[list[str], int, float, float]] = {
     "chew": (["chewing eating crunchy", "animal eating crunching"], 6, 0.5, 12),
     "candle_out": (["blow out candle", "flame extinguish", "lantern blow out"], 8, 0.2, 5),
     "lantern_creak": (["metal creak", "squeaky metal hinge"], 5, 0.3, 8),
+    # g1.3.423 맵마다 가끔 들리는 소리(성훈 님 12-23: 까마귀·새·귀뚜라미·벌레·먼 짐승·물방울·자갈)
+    "cricket": (["crickets night", "cricket chirp"], 8, 2, 120),
+    "insect": (["cicada", "insects buzzing field", "grasshopper"], 8, 1, 120),
+    "songbird": (["bird chirp single", "sparrow chirp", "small bird song"], 10, 0.3, 20),
+    "owl": (["owl hoot", "tawny owl"], 6, 0.5, 15),
+    "hawk": (["hawk cry", "eagle scream", "buzzard call"], 6, 0.5, 10),
+    "frog": (["frogs croaking", "frog croak"], 6, 1, 60),
+    "duck": (["duck quack distant", "waterfowl"], 4, 0.5, 20),
+    "goat": (["goat bleat", "sheep bleat"], 6, 0.4, 8),
+    "dog_bark": (["dog bark distant", "dog barking far"], 6, 0.4, 10),
+    "twig": (["twig snap", "branch crack"], 8, 0.1, 4),
+    "rustle": (["bush rustle", "leaves rustle animal"], 6, 0.4, 8),
+    "rat": (["rat squeak", "mouse squeak"], 6, 0.2, 6),
+    "pebble": (["pebbles falling", "small stones rolling", "gravel trickle"], 10, 0.3, 8),
+    "water_lap": (["lake shore waves", "water lapping shore"], 5, 8, 300),
+    "reeds": (["reeds wind rustle", "tall grass wind"], 4, 6, 200),
+    "crowd_far": (["distant crowd murmur", "market ambience distant"], 4, 8, 300),
+    "hammer_far": (["blacksmith hammer distant", "hammering metal distant"], 5, 1, 30),
+    "elk": (["elk bugle", "deer call stag"], 5, 1, 15),
+    "bat": (["bats flying", "bat wings flutter"], 4, 0.5, 15),
+    "wood_creak": (["wooden creak", "old wood creaking"], 8, 0.4, 8),
+    "bird_flock": (["birds flock take off", "pigeons flying off"], 5, 0.8, 10),
 }
 
 

@@ -269,6 +269,35 @@ func test_reach_sounds() -> void:
 	sd.free()
 
 
+## 맵·구역마다 바탕 소리와 가끔 들리는 소리(g1.3.423): 들판 지도의 모든 구역이 있는 바탕을 고르고, 가끔 소리 목록의 이름이 다 있다.
+func test_place_beds_and_spice() -> void:
+	var w := World.new(default_data(), 1)
+	var sd := _director(w)
+	for pw: Array in SoundDirector.PLACE_WORD:
+		check(sd.has_sound("amb/bed/" + str(pw[1])), "바탕 " + str(pw[1]))
+	for bed: String in SoundDirector.SPICE:
+		check(sd.has_sound("amb/bed/" + bed), "가끔 목록의 바탕 " + bed)
+		for it: Array in SoundDirector.SPICE[bed]:
+			check(sd.has_sound("amb/one/" + str(it[0])), "가끔 소리 amb/one/" + str(it[0]))
+	check(SoundDirector.place_bed("갈대 습지") == "lake", "갈대 습지 → 호숫가")
+	check(SoundDirector.place_bed("소금 마른 못") == "salt", "소금 못 → 소금 벌판")
+	check(SoundDirector.place_bed("사냥꾼 솔숲") == "dark_wood", "솔숲 → 어두운 숲")
+	check(SoundDirector.place_bed("밭머리 마을") == "town", "마을")
+	var seen := {}
+	for f: String in DirAccess.get_files_at("res://data/maps"):
+		if not f.ends_with(".json"):
+			continue
+		var m: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/maps/" + f))
+		if str(m.get("kind", "")) != "field":
+			continue
+		for z: Dictionary in m.get("zones", []):
+			var b := SoundDirector.place_bed(str(z.get("name", "")))
+			seen[b] = true
+			check(sd.has_sound("amb/bed/" + b), "%s %s → %s" % [f, z.get("name", ""), b])
+	check(seen.size() >= 10, "들판 지도들이 바탕 %d가지를 씀" % seen.size())
+	sd.queue_free()
+
+
 ## 보스·이름 있는 적의 기술(g1.3.314·315·376): 빌린 소리(MOVE_LIKE) 없이 제 소리가 있고, 박자를 맞춰 구운 것은 마지막 판정 시각까지 닿는다
 ## (tools/audio/r_bossrule.py가 balance 판정 박자를 읽어 굽는다 — 박자를 바꾸면 build.py --only boss/move_ 로 다시 구울 것).
 func test_boss_moves_have_own_timed_sounds() -> void:

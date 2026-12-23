@@ -23,6 +23,54 @@ const BED_ZONE := {"z0": "camp", "z1": "ruin_wall", "z2": "farm", "z3": "ruin_wa
 	"z7": "sunken", "z8": "raider", "z9": "mine_mouth", "z10": "dig"}
 const MUSIC_ZONE := {"z0": "camp", "z1": "field", "z2": "field", "z3": "field_dark", "z4": "field", "z5": "field", "z6": "field",
 	"z7": "field_dark", "z8": "field_dark", "z9": "field_dark", "z10": "field_dark"}
+## 구역 이름에 든 낱말 → 바탕 소리(g1.3.423). 앞에서부터 먼저 맞는 것. BED_ZONE(옛 들판 id)이 있으면 그것이 먼저.
+const PLACE_WORD := [["야영지", "camp"], ["선발대", "fort"], ["화로", "brazier"], ["불탄", "burnt"], ["불 놓은", "burnt"],
+	["소금", "salt"], ["가라앉은", "sunken"], ["습지", "lake"], ["갈대", "lake"], ["나루", "lake"], ["물 먹은", "lake"], ["저수", "lake"],
+	["여울", "river"], ["다리", "river"], ["강", "river"], ["물레방아", "river"], ["광석", "quarry"], ["돌 깎", "quarry"], ["구멍", "quarry"],
+	["굴", "quarry"], ["광산", "mine_mouth"], ["발굴", "dig"], ["벼랑", "heights"], ["고개", "heights"], ["고갯", "heights"], ["언덕", "heights"],
+	["바람받이", "heights"], ["오르막", "heights"], ["솔숲", "dark_wood"], ["사냥꾼", "dark_wood"], ["숲", "forest"], ["목장", "pasture"],
+	["양치기", "pasture"], ["마구간", "pasture"], ["목책", "raider"], ["약탈단", "raider"], ["초소", "fort"], ["방책", "fort"], ["병영", "fort"],
+	["무기고", "fort"], ["성문", "fort"], ["숙소", "fort"], ["보루", "fort"], ["아랫문", "fort"], ["야적장", "fort"], ["바라크", "fort"],
+	["마을", "town"], ["거리", "town"], ["성읍", "town"], ["역참", "town"], ["여관", "town"], ["구호소", "town"], ["살림터", "town"],
+	["부엌", "town"], ["식당", "town"], ["장원", "farm"], ["농가", "farm"], ["곳간", "farm"], ["봉화", "ruin_wall"], ["성벽", "ruin_wall"],
+	["무너진 성", "ruin_wall"], ["담", "ruin_wall"], ["등탑", "ruin_wall"], ["회랑", "abbey"], ["홀", "abbey"], ["각인실", "abbey"],
+	["납골", "night_field"], ["무덤", "night_field"], ["묘지", "night_field"], ["비석", "night_field"], ["등불", "night_field"],
+	["꺼진", "night_field"], ["밭", "meadow"], ["과수원", "meadow"], ["풀밭", "meadow"], ["들", "meadow"]]
+const DARK_BED := {"night_field": true, "dark_wood": true, "burnt": true, "sunken": true, "raider": true, "quarry": true}
+## 바탕 → 가끔 들리는 소리(amb/one/*, 무게). 주인공 둘레 10~30m 어딘가에서 몇 초마다 하나(g1.3.423)
+const SPICE := {
+	"field": [["crow", 3], ["songbird", 1], ["insect", 1], ["rustle", 1], ["howl", 1], ["wings", 1]],
+	"meadow": [["songbird", 3], ["insect", 2], ["cricket", 2], ["crow", 1], ["rustle", 1]],
+	"night_field": [["cricket", 3], ["owl", 2], ["howl", 1], ["crow", 1], ["twig", 1]],
+	"lake": [["frog", 3], ["duck", 2], ["water_plop", 2], ["songbird", 1], ["insect", 1]],
+	"river": [["songbird", 2], ["water_plop", 2], ["duck", 1], ["frog", 1], ["crow", 1]],
+	"town": [["dog_far", 2], ["wood_creak", 2], ["goat", 1], ["crow", 1], ["songbird", 1]],
+	"fort": [["crow", 2], ["chain", 2], ["wood_creak", 1], ["dog_far", 1], ["hawk", 1]],
+	"burnt": [["crow", 3], ["creak", 1], ["howl", 1], ["rustle", 1]],
+	"quarry": [["pebble", 4], ["rockfall_far", 2], ["hawk", 1], ["crow", 1]],
+	"heights": [["hawk", 2], ["pebble", 2], ["crow", 1], ["elk", 1]],
+	"salt": [["hawk", 1], ["pebble", 1], ["crow", 1]],
+	"pasture": [["goat", 3], ["songbird", 2], ["insect", 2], ["dog_far", 1]],
+	"dark_wood": [["owl", 3], ["twig", 3], ["rustle", 2], ["howl", 1], ["elk", 1], ["cricket", 1]],
+	"forest": [["songbird", 2], ["twig", 2], ["rustle", 2], ["owl", 1], ["elk", 1], ["insect", 1]],
+	"hold": [["dog_far", 2], ["goat", 1], ["wood_creak", 2], ["crow", 1], ["songbird", 1]],
+	"tower_in": [["wood_creak", 3], ["wings", 2], ["rat", 1], ["crow", 1], ["drip_cave", 1]],
+	"camp": [["crow", 2], ["wood_creak", 1], ["dog_far", 1], ["songbird", 1]],
+	"farm": [["crow", 2], ["wood_creak", 2], ["goat", 1], ["insect", 1], ["rustle", 1]],
+	"ruin_wall": [["crow", 2], ["pebble", 2], ["wings", 1], ["hawk", 1]],
+	"brazier": [["crow", 1], ["pebble", 1], ["creak", 1]],
+	"sunken": [["frog", 2], ["water_plop", 2], ["crow", 1], ["wood_creak", 1]],
+	"raider": [["crow", 2], ["chain", 2], ["dog_far", 1], ["wood_creak", 1]],
+	"mine_mouth": [["pebble", 3], ["rockfall_far", 1], ["pick", 2], ["crow", 1]],
+	"dig": [["pebble", 3], ["rockfall_far", 1], ["pick", 2], ["crow", 1]],
+	"crypt": [["drip_cave", 3], ["rat", 2], ["chain", 1], ["stone", 2], ["whisper", 1], ["rumble", 1]],
+	"mine": [["drip_cave", 3], ["pebble", 3], ["pick", 1], ["rockfall_far", 1], ["rat", 1], ["creak", 1]],
+	"foundry": [["drip_cave", 2], ["steam", 2], ["tick", 2], ["rumble", 1], ["pebble", 1]],
+	"rift_whisper": [["whisper", 3], ["crystal", 1], ["rumble", 1], ["pebble", 1], ["drip_cave", 1]],
+	"rift_crystal": [["crystal", 3], ["whisper", 1], ["rumble", 1], ["pebble", 1], ["drip_cave", 1]],
+	"abbey": [["crow", 2], ["wings", 2], ["wood_creak", 2], ["rat", 1], ["drip_cave", 1]],
+	"under": [["drip_cave", 4], ["pebble", 3], ["rat", 1], ["rumble", 1], ["rockfall_far", 1]],
+}
 ## 지도 성격 → 엔진 잔향(SFX·Voice 버스): [방 크기, 젖음]
 const REVERB := {"field": [0.35, 0.06], "camp": [0.4, 0.09], "crypt": [0.75, 0.24], "mine": [0.6, 0.2], "vault": [0.9, 0.26],
 	"rift": [0.95, 0.3], "abbey": [0.85, 0.22], "under": [0.65, 0.2], "abyss": [0.98, 0.3]}
@@ -435,8 +483,8 @@ func _place() -> Array:
 	var m := world.map
 	if m.kind == "dungeon":
 		var th := m.theme
-		var bed: String = {"crypt": "crypt", "mine": "mine", "vault": "foundry", "abbey": "abbey", "under": "under"}.get(th, "")
-		var mus: String = {"crypt": "crypt", "mine": "mine", "vault": "foundry", "abbey": "crypt", "under": "mine"}.get(th, "")
+		var bed: String = {"crypt": "crypt", "mine": "mine", "vault": "foundry", "abbey": "abbey", "under": "under", "tower": "tower_in"}.get(th, "")
+		var mus: String = {"crypt": "crypt", "mine": "mine", "vault": "foundry", "abbey": "crypt", "under": "mine", "tower": "crypt"}.get(th, "")
 		if th == "rift":
 			bed = "rift_crystal" if m.id.ends_with("02") else "rift_whisper"
 			mus = bed
@@ -449,7 +497,61 @@ func _place() -> Array:
 		var abed := "abyss_quiet" if az == "quiet" else "abyss_sand"
 		return [abed, "abyss_vista" if az == "vista" else "", "abyss", "ash"]
 	var z := world.zone_id
-	return [BED_ZONE.get(z, "field"), MUSIC_ZONE.get(z, "field"), "camp" if z == "z0" else "field", SURFACE_ZONE.get(z, "ash")]
+	if m.theme == "hold":
+		return ["hold", "camp", "camp", "stone"]
+	if m.id == "field_01" and BED_ZONE.has(z):
+		return [BED_ZONE[z], MUSIC_ZONE.get(z, "field"), "camp" if z == "z0" else "field", SURFACE_ZONE.get(z, "ash")]
+	var pb := place_bed(_zone_name(z))
+	var mz := "camp" if pb == "camp" else ("field_dark" if DARK_BED.has(pb) else "field")
+	return [pb, mz, "camp" if pb == "camp" else "field", SURFACE_ZONE.get(z, "ash")]
+
+
+## 구역 이름 → 바탕 소리 이름(PLACE_WORD 낱말). 맞는 게 없으면 들판.
+static func place_bed(zone_name: String) -> String:
+	for pw: Array in PLACE_WORD:
+		if zone_name.contains(str(pw[0])):
+			return str(pw[1])
+	return "field"
+
+
+func _zone_name(z: String) -> String:
+	if world == null or world.map == null:
+		return ""
+	for zz: Dictionary in world.map.zones:
+		if str(zz.get("id", "")) == z:
+			return str(zz.get("name", ""))
+	return ""
+
+
+## 가끔 들리는 소리: 지금 바탕의 목록에서 무게대로 하나 골라 주인공 둘레 10~30m 어딘가에서 울림.
+## 보스와 싸우는 동안은 쉰다(싸움 소리를 가리지 않게). 대심연은 고요가 규칙이라 없음.
+var _spice_t := 6.0
+func _tick_spice(delta: float, ear: Vector3) -> void:
+	_spice_t -= delta
+	if _spice_t > 0.0:
+		return
+	var dungeon := world.map != null and world.map.kind == "dungeon"
+	_spice_t = _rng.randf_range(4.0, 10.0) if dungeon else _rng.randf_range(3.5, 9.0)
+	if not _boss_ids.is_empty() or _bed_id == "":
+		return
+	var list: Array = SPICE.get(_bed_id.trim_prefix("amb/bed/"), [])
+	if list.is_empty():
+		return
+	var total := 0.0
+	for it: Array in list:
+		total += float(it[1])
+	var r := _rng.randf() * total
+	var id := ""
+	for it: Array in list:
+		r -= float(it[1])
+		if r <= 0.0:
+			id = "amb/one/" + str(it[0])
+			break
+	if id == "" or not has_sound(id):
+		return
+	var a := _rng.randf() * TAU
+	var d := _rng.randf_range(10.0, 30.0)
+	play(id, Vector3(ear.x + cos(a) * d, _ground_y() + _rng.randf_range(0.3, 6.0), ear.z + sin(a) * d), _rng.randf_range(-3.0, 0.0))
 
 
 static func voice_kind(kind: String) -> String:
@@ -1379,6 +1481,7 @@ func tick(delta: float, paused: bool) -> void:
 	_tick_emitters(ear)
 	if paused:
 		return
+	_tick_spice(delta, ear)
 	_tick_player(delta)
 	_tick_enemies(delta)
 

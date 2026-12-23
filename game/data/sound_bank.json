@@ -1,7 +1,7 @@
 {
  "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
- "count": 906,
- "files": 3489,
+ "count": 938,
+ "files": 3599,
  "sounds": {
   "amb/bed/abbey": {
    "files": [
@@ -73,6 +73,20 @@
    "cat": "amb",
    "desc": "바탕 소리(반복) — 거대 화로 고원"
   },
+  "amb/bed/burnt": {
+   "files": [
+    "res://assets/audio/amb/bed/burnt/0.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "amb",
+   "desc": "바탕 소리(반복) — 불탄 자리(꺼져 가는 숯)"
+  },
   "amb/bed/camp": {
    "files": [
     "res://assets/audio/amb/bed/camp/0.ogg"
@@ -100,6 +114,20 @@
    "dist": 30.0,
    "cat": "amb",
    "desc": "바탕 소리(반복) — 잊힌 지하 묘소"
+  },
+  "amb/bed/dark_wood": {
+   "files": [
+    "res://assets/audio/amb/bed/dark_wood/0.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "amb",
+   "desc": "바탕 소리(반복) — 어두운 숲(가지 꺾임·올빼미)"
   },
   "amb/bed/dig": {
    "files": [
@@ -157,6 +185,20 @@
    "cat": "amb",
    "desc": "바탕 소리(반복) — 숲 어귀"
   },
+  "amb/bed/fort": {
+   "files": [
+    "res://assets/audio/amb/bed/fort/0.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "amb",
+   "desc": "바탕 소리(반복) — 병영·초소·성채 담(깃발·쇠사슬)"
+  },
   "amb/bed/foundry": {
    "files": [
     "res://assets/audio/amb/bed/foundry/0.ogg"
@@ -171,6 +213,34 @@
    "cat": "amb",
    "desc": "바탕 소리(반복) — 가라앉은 룬 공방"
   },
+  "amb/bed/heights": {
+   "files": [
+    "res://assets/audio/amb/bed/heights/0.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "amb",
+   "desc": "바탕 소리(반복) — 고개·언덕·벼랑(세찬 바람·매)"
+  },
+  "amb/bed/hold": {
+   "files": [
+    "res://assets/audio/amb/bed/hold/0.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "amb",
+   "desc": "바탕 소리(반복) — 하늬재 망명 성채"
+  },
   "amb/bed/house": {
    "files": [
     "res://assets/audio/amb/bed/house/0.ogg"
@@ -184,6 +254,34 @@
    "dist": 30.0,
    "cat": "amb",
    "desc": "바탕 소리(반복) — 집 안"
+  },
+  "amb/bed/lake": {
+   "files": [
+    "res://assets/audio/amb/bed/lake/0.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "amb",
+   "desc": "바탕 소리(반복) — 호숫가·나루·갈대밭(물결·개구리)"
+  },
+  "amb/bed/meadow": {
+   "files": [
+    "res://assets/audio/amb/bed/meadow/0.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "amb",
+   "desc": "바탕 소리(반복) — 풀밭·과수원(풀벌레·귀뚜라미)"
   },
   "amb/bed/mine": {
    "files": [
@@ -212,6 +310,48 @@
    "dist": 30.0,
    "cat": "amb",
    "desc": "바탕 소리(반복) — 무너진 룬 광산 입구"
+  },
+  "amb/bed/night_field": {
+   "files": [
+    "res://assets/audio/amb/bed/night_field/0.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "amb",
+   "desc": "바탕 소리(반복) — 어두운 들판(귀뚜라미·올빼미)"
+  },
+  "amb/bed/pasture": {
+   "files": [
+    "res://assets/audio/amb/bed/pasture/0.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "amb",
+   "desc": "바탕 소리(반복) — 목초지·우리(먼 양·염소)"
+  },
+  "amb/bed/quarry": {
+   "files": [
+    "res://assets/audio/amb/bed/quarry/0.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "amb",
+   "desc": "바탕 소리(반복) — 채석장·광맥·굴 입구(자갈 구름)"
   },
   "amb/bed/raider": {
    "files": [
@@ -255,6 +395,20 @@
    "cat": "amb",
    "desc": "바탕 소리(반복) — 속삭이는 균열"
   },
+  "amb/bed/river": {
+   "files": [
+    "res://assets/audio/amb/bed/river/0.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "amb",
+   "desc": "바탕 소리(반복) — 여울·강·다리(흐르는 물)"
+  },
   "amb/bed/ruin_wall": {
    "files": [
     "res://assets/audio/amb/bed/ruin_wall/0.ogg"
@@ -268,6 +422,20 @@
    "dist": 30.0,
    "cat": "amb",
    "desc": "바탕 소리(반복) — 무너진 성벽·감시탑·성"
+  },
+  "amb/bed/salt": {
+   "files": [
+    "res://assets/audio/amb/bed/salt/0.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "amb",
+   "desc": "바탕 소리(반복) — 소금 벌판(마른 바람·결정 사락)"
   },
   "amb/bed/sunken": {
    "files": [
@@ -296,6 +464,34 @@
    "dist": 30.0,
    "cat": "amb",
    "desc": "어둠 잠식이 차는 동안 겹치는 압력(심장 아래 낮은 웅 + 속삭임)"
+  },
+  "amb/bed/tower_in": {
+   "files": [
+    "res://assets/audio/amb/bed/tower_in/0.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "amb",
+   "desc": "바탕 소리(반복) — 등탑·보루 안(틈바람·삐걱)"
+  },
+  "amb/bed/town": {
+   "files": [
+    "res://assets/audio/amb/bed/town/0.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "amb",
+   "desc": "바탕 소리(반복) — 사람 사는 마을·여관(웅성임·망치·개)"
   },
   "amb/bed/under": {
    "files": [
@@ -363,6 +559,25 @@
    "cat": "sweet",
    "desc": "가끔 — 나무 삐걱"
   },
+  "amb/one/cricket": {
+   "files": [
+    "res://assets/audio/amb/one/cricket/0.ogg",
+    "res://assets/audio/amb/one/cricket/1.ogg",
+    "res://assets/audio/amb/one/cricket/2.ogg",
+    "res://assets/audio/amb/one/cricket/3.ogg",
+    "res://assets/audio/amb/one/cricket/4.ogg",
+    "res://assets/audio/amb/one/cricket/5.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 55,
+   "cat": "sweet",
+   "desc": "가끔 — 귀뚜라미 몇 번"
+  },
   "amb/one/crow": {
    "files": [
     "res://assets/audio/amb/one/crow/0.ogg",
@@ -401,6 +616,23 @@
    "cat": "sweet",
    "desc": "가끔 — 결정이 우는 소리"
   },
+  "amb/one/dog_far": {
+   "files": [
+    "res://assets/audio/amb/one/dog_far/0.ogg",
+    "res://assets/audio/amb/one/dog_far/1.ogg",
+    "res://assets/audio/amb/one/dog_far/2.ogg",
+    "res://assets/audio/amb/one/dog_far/3.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 55,
+   "cat": "sweet",
+   "desc": "가끔 — 먼 개 짖음"
+  },
   "amb/one/drip": {
    "files": [
     "res://assets/audio/amb/one/drip/0.ogg",
@@ -419,6 +651,112 @@
    "dist": 60,
    "cat": "sweet",
    "desc": "가끔 — 물방울"
+  },
+  "amb/one/drip_cave": {
+   "files": [
+    "res://assets/audio/amb/one/drip_cave/0.ogg",
+    "res://assets/audio/amb/one/drip_cave/1.ogg",
+    "res://assets/audio/amb/one/drip_cave/2.ogg",
+    "res://assets/audio/amb/one/drip_cave/3.ogg",
+    "res://assets/audio/amb/one/drip_cave/4.ogg",
+    "res://assets/audio/amb/one/drip_cave/5.ogg",
+    "res://assets/audio/amb/one/drip_cave/6.ogg",
+    "res://assets/audio/amb/one/drip_cave/7.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 55,
+   "cat": "sweet",
+   "desc": "가끔 — 동굴 물방울(울림)"
+  },
+  "amb/one/duck": {
+   "files": [
+    "res://assets/audio/amb/one/duck/0.ogg",
+    "res://assets/audio/amb/one/duck/1.ogg",
+    "res://assets/audio/amb/one/duck/2.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 55,
+   "cat": "sweet",
+   "desc": "가끔 — 물새가 꽥"
+  },
+  "amb/one/elk": {
+   "files": [
+    "res://assets/audio/amb/one/elk/0.ogg",
+    "res://assets/audio/amb/one/elk/1.ogg",
+    "res://assets/audio/amb/one/elk/2.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 55,
+   "cat": "sweet",
+   "desc": "가끔 — 먼 데서 큰 짐승이 길게 욺"
+  },
+  "amb/one/frog": {
+   "files": [
+    "res://assets/audio/amb/one/frog/0.ogg",
+    "res://assets/audio/amb/one/frog/1.ogg",
+    "res://assets/audio/amb/one/frog/2.ogg",
+    "res://assets/audio/amb/one/frog/3.ogg",
+    "res://assets/audio/amb/one/frog/4.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 55,
+   "cat": "sweet",
+   "desc": "가끔 — 개구리 개굴"
+  },
+  "amb/one/goat": {
+   "files": [
+    "res://assets/audio/amb/one/goat/0.ogg",
+    "res://assets/audio/amb/one/goat/1.ogg",
+    "res://assets/audio/amb/one/goat/2.ogg",
+    "res://assets/audio/amb/one/goat/3.ogg",
+    "res://assets/audio/amb/one/goat/4.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 55,
+   "cat": "sweet",
+   "desc": "가끔 — 먼 양·염소가 메에"
+  },
+  "amb/one/hawk": {
+   "files": [
+    "res://assets/audio/amb/one/hawk/0.ogg",
+    "res://assets/audio/amb/one/hawk/1.ogg",
+    "res://assets/audio/amb/one/hawk/2.ogg",
+    "res://assets/audio/amb/one/hawk/3.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 55,
+   "cat": "sweet",
+   "desc": "가끔 — 높은 데서 매가 욺"
   },
   "amb/one/howl": {
    "files": [
@@ -439,6 +777,63 @@
    "cat": "sweet",
    "desc": "가끔 — 먼 밤짐승 울음"
   },
+  "amb/one/insect": {
+   "files": [
+    "res://assets/audio/amb/one/insect/0.ogg",
+    "res://assets/audio/amb/one/insect/1.ogg",
+    "res://assets/audio/amb/one/insect/2.ogg",
+    "res://assets/audio/amb/one/insect/3.ogg",
+    "res://assets/audio/amb/one/insect/4.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 55,
+   "cat": "sweet",
+   "desc": "가끔 — 풀벌레·매미가 잠깐 욺"
+  },
+  "amb/one/owl": {
+   "files": [
+    "res://assets/audio/amb/one/owl/0.ogg",
+    "res://assets/audio/amb/one/owl/1.ogg",
+    "res://assets/audio/amb/one/owl/2.ogg",
+    "res://assets/audio/amb/one/owl/3.ogg",
+    "res://assets/audio/amb/one/owl/4.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 55,
+   "cat": "sweet",
+   "desc": "가끔 — 올빼미 우우"
+  },
+  "amb/one/pebble": {
+   "files": [
+    "res://assets/audio/amb/one/pebble/0.ogg",
+    "res://assets/audio/amb/one/pebble/1.ogg",
+    "res://assets/audio/amb/one/pebble/2.ogg",
+    "res://assets/audio/amb/one/pebble/3.ogg",
+    "res://assets/audio/amb/one/pebble/4.ogg",
+    "res://assets/audio/amb/one/pebble/5.ogg",
+    "res://assets/audio/amb/one/pebble/6.ogg",
+    "res://assets/audio/amb/one/pebble/7.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 55,
+   "cat": "sweet",
+   "desc": "가끔 — 자갈이 굴러 떨어짐"
+  },
   "amb/one/pick": {
    "files": [
     "res://assets/audio/amb/one/pick/0.ogg",
@@ -457,6 +852,41 @@
    "dist": 60,
    "cat": "sweet",
    "desc": "가끔 — 먼 곡괭이질"
+  },
+  "amb/one/rat": {
+   "files": [
+    "res://assets/audio/amb/one/rat/0.ogg",
+    "res://assets/audio/amb/one/rat/1.ogg",
+    "res://assets/audio/amb/one/rat/2.ogg",
+    "res://assets/audio/amb/one/rat/3.ogg",
+    "res://assets/audio/amb/one/rat/4.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 55,
+   "cat": "sweet",
+   "desc": "가끔 — 쥐가 찍찍"
+  },
+  "amb/one/rockfall_far": {
+   "files": [
+    "res://assets/audio/amb/one/rockfall_far/0.ogg",
+    "res://assets/audio/amb/one/rockfall_far/1.ogg",
+    "res://assets/audio/amb/one/rockfall_far/2.ogg",
+    "res://assets/audio/amb/one/rockfall_far/3.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 55,
+   "cat": "sweet",
+   "desc": "가끔 — 먼 데서 돌무더기 무너짐"
   },
   "amb/one/rumble": {
    "files": [
@@ -477,6 +907,25 @@
    "cat": "sweet",
    "desc": "가끔 — 땅 밑 먼 굉음(대심연)"
   },
+  "amb/one/rustle": {
+   "files": [
+    "res://assets/audio/amb/one/rustle/0.ogg",
+    "res://assets/audio/amb/one/rustle/1.ogg",
+    "res://assets/audio/amb/one/rustle/2.ogg",
+    "res://assets/audio/amb/one/rustle/3.ogg",
+    "res://assets/audio/amb/one/rustle/4.ogg",
+    "res://assets/audio/amb/one/rustle/5.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 55,
+   "cat": "sweet",
+   "desc": "가끔 — 덤불이 바스락(뭔가 움직임)"
+  },
   "amb/one/scream": {
    "files": [
     "res://assets/audio/amb/one/scream/0.ogg",
@@ -495,6 +944,27 @@
    "dist": 60,
    "cat": "sweet",
    "desc": "가끔 — 먼 비명"
+  },
+  "amb/one/songbird": {
+   "files": [
+    "res://assets/audio/amb/one/songbird/0.ogg",
+    "res://assets/audio/amb/one/songbird/1.ogg",
+    "res://assets/audio/amb/one/songbird/2.ogg",
+    "res://assets/audio/amb/one/songbird/3.ogg",
+    "res://assets/audio/amb/one/songbird/4.ogg",
+    "res://assets/audio/amb/one/songbird/5.ogg",
+    "res://assets/audio/amb/one/songbird/6.ogg",
+    "res://assets/audio/amb/one/songbird/7.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 55,
+   "cat": "sweet",
+   "desc": "가끔 — 작은 새가 짹짹"
   },
   "amb/one/steam": {
    "files": [
@@ -553,6 +1023,43 @@
    "cat": "sweet",
    "desc": "가끔 — 식는 쇠 똑딱"
   },
+  "amb/one/twig": {
+   "files": [
+    "res://assets/audio/amb/one/twig/0.ogg",
+    "res://assets/audio/amb/one/twig/1.ogg",
+    "res://assets/audio/amb/one/twig/2.ogg",
+    "res://assets/audio/amb/one/twig/3.ogg",
+    "res://assets/audio/amb/one/twig/4.ogg",
+    "res://assets/audio/amb/one/twig/5.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 55,
+   "cat": "sweet",
+   "desc": "가끔 — 어딘가 나뭇가지 꺾임(뭔가 지나감)"
+  },
+  "amb/one/water_plop": {
+   "files": [
+    "res://assets/audio/amb/one/water_plop/0.ogg",
+    "res://assets/audio/amb/one/water_plop/1.ogg",
+    "res://assets/audio/amb/one/water_plop/2.ogg",
+    "res://assets/audio/amb/one/water_plop/3.ogg",
+    "res://assets/audio/amb/one/water_plop/4.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 55,
+   "cat": "sweet",
+   "desc": "가끔 — 물에 뭔가 퐁(물고기·돌)"
+  },
   "amb/one/whisper": {
    "files": [
     "res://assets/audio/amb/one/whisper/0.ogg",
@@ -590,6 +1097,25 @@
    "dist": 60,
    "cat": "sweet",
    "desc": "가끔 — 새 날갯짓"
+  },
+  "amb/one/wood_creak": {
+   "files": [
+    "res://assets/audio/amb/one/wood_creak/0.ogg",
+    "res://assets/audio/amb/one/wood_creak/1.ogg",
+    "res://assets/audio/amb/one/wood_creak/2.ogg",
+    "res://assets/audio/amb/one/wood_creak/3.ogg",
+    "res://assets/audio/amb/one/wood_creak/4.ogg",
+    "res://assets/audio/amb/one/wood_creak/5.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 55,
+   "cat": "sweet",
+   "desc": "가끔 — 낡은 나무 삐걱"
   },
   "auto/afterimage": {
    "files": [
