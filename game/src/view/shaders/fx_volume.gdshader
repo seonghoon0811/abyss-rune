@@ -4,7 +4,7 @@
 // 개체 변환: 원점 = 땅에 닿는 가운데, x축 = 뻗는 쪽 반길이, y축 = 높이, z축 = 반너비(m). 상자 메시 = x·z ±1, y 0~1.
 // INSTANCE_CUSTOM: x = 종류(0 솟는 폭발 · 1 앞으로 뿜는 폭발 · 2 갈라진 땅에서 솟음 · 3 타는 땅 · 4 칼이 그은 불),
 //                  y = 나이(초), z = 진행 0~1(타는 땅은 사그라짐 0~1), w = 씨
-// COLOR: r = 불 밝기, g = 연기 짙기, b = 종류마다 다른 값(칼: 호 각 rad, 타는 땅: 띠 1), a = 칼: 바깥 반지름 m
+// COLOR: r = 불 밝기(0보다 작으면 불이 아니라 번개: 푸른빛, 부피 속에 실핏줄처럼 뻗는 전기 · 2보다 크면 불이 아니라 흙먼지: 2를 뺀 만큼 속에 빛이 돈다), g = 연기 짙기, b = 종류마다 다른 값(칼: 호 각 rad, 타는 땅: 띠 1), a = 칼: 바깥 반지름 m
 shader_type spatial;
 render_mode blend_premul_alpha, unshaded, cull_front, depth_draw_never, depth_test_disabled, shadows_disabled, fog_disabled;
 
@@ -40,6 +40,27 @@ vec3 heat(float t) {
 	c = mix(c, vec3(2.3, 0.5, 0.05), smoothstep(0.2, 0.48, t));
 	c = mix(c, vec3(3.6, 1.35, 0.2), smoothstep(0.45, 0.78, t));
 	return mix(c, vec3(6.5, 4.2, 1.8), smoothstep(0.8, 1.15, t));
+}
+
+// 빛을 머금은 흙먼지: 룬 없는 화살이 꽂힌 자리
+vec3 dusk(float t) {
+	return mix(vec3(0.0), vec3(2.6, 1.9, 1.05), smoothstep(0.45, 1.15, t));
+}
+
+vec3 volt(float t) {
+	vec3 c = mix(vec3(0.0), vec3(0.02, 0.07, 0.42), smoothstep(0.03, 0.3, t));
+	c = mix(c, vec3(0.22, 0.72, 3.0), smoothstep(0.25, 0.6, t));
+	return mix(c, vec3(5.5, 7.5, 11.0), smoothstep(0.6, 1.05, t));
+}
+
+// 잡음의 골을 날카롭게 세운 실: 1/20초마다 자리를 옮겨 튄다. 옅은 푸른 김이 실을 감싼다
+vec2 spark(vec3 m, vec2 body, float age, float w) {
+	float tick = floor(age * 20.0);
+	vec3 hop = vec3(tick * 0.37, tick * 0.61, tick * 0.23) + w * 7.0;
+	float a = 1.0 - abs(nz(m * 0.24 + hop).g * 2.0 - 1.0);
+	float b = 1.0 - abs(nz(m * 0.52 - hop.yzx).g * 2.0 - 1.0);
+	float line = pow(smoothstep(0.84, 1.0, a), 2.0) + 0.6 * pow(smoothstep(0.86, 1.0, b), 2.0);
+	return vec2(body.x * (0.1 + 0.6 * line), clamp(body.x * (0.1 + 0.95 * line) * (0.35 + 0.8 * body.y), 0.0, 1.2));
 }
 
 // 상자 안 자리 p → (짙기, 뜨거움)
@@ -170,10 +191,17 @@ void fragment() {
 			bool flame = v_k.x > 2.5;
 			float sig = f.x * (flame ? 1.7 : 5.5 * v_c.g);
 			float al = 1.0 - exp(-sig * dm);
-			vec3 e = heat(f.y) * v_c.r;
+			if (v_c.r < 0.0) {
+				f = spark(p * v_half, f, v_k.y, v_k.w);
+				col += tr * volt(f.y) * -v_c.r * (1.0 - exp(-(0.3 + 4.0 * f.x) * dm));
+				tr *= exp(-f.x * 0.5 * dm);
+				continue;
+			}
+			bool earth = v_c.r >= 2.0;
+			vec3 e = earth ? dusk(f.y) * (v_c.r - 2.0) : heat(f.y) * v_c.r;
 			// 연기 그늘: 위쪽이 비었으면 밝고 막혔으면 어둡다 + 속불이 안에서 비침
 			float up = flame ? 0.6 : 1.0 - field(p + vec3(0.0, 0.5 / v_half.y, 0.0)).x * 0.8;
-			vec3 smoke = vec3(0.021, 0.017, 0.016) * (0.25 + 1.5 * up);
+			vec3 smoke = (earth ? vec3(0.05, 0.038, 0.026) : vec3(0.021, 0.017, 0.016)) * (0.25 + 1.5 * up);
 			vec3 glow = flame ? e * (1.0 - exp(-f.x * 1.25 * dm)) : (e + smoke) * al;
 			col += tr * glow;
 			tr *= flame ? 1.0 - al * (0.35 + 0.5 * (1.0 - clamp(f.y * 3.0, 0.0, 1.0))) : 1.0 - al;

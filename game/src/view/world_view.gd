@@ -1803,8 +1803,9 @@ func _zone_light() -> void:
 	var want := map_view.camp_light_weight(Vector2(player_view.position.x, player_view.position.z))
 	var k := want if _zone_k < 0.0 else move_toward(_zone_k, want, 1.5 * _dt)
 	var moving := _blend_air(_zone_k < 0.0)
-	if not moving and absf(k - _zone_k) < 0.0005 and absf(_hall_k - _hall_lit) < 0.0005 and absf(_dusk - _dusk_lit) < 0.0005:
+	if not moving and absf(k - _zone_k) < 0.0005 and absf(_hall_k - _hall_lit) < 0.0005 and absf(_dusk - _dusk_lit) < 0.0005 and _gloom_lit == _gloom():
 		return
+	_gloom_lit = _gloom()
 	_dusk_lit = _dusk
 	_zone_k = k
 	_hall_lit = _hall_k
@@ -1818,7 +1819,16 @@ func _zone_light() -> void:
 	_env.ambient_light_energy *= lerpf(1.0, 1.7, _hall_k)   # 어둠 하한: 불에서 먼 방 구석도 벽과 물건이 읽히게
 	_env.ambient_light_energy *= lerpf(1.0, 0.55, _dusk)
 	_sky_light.light_energy *= lerpf(1.0, 0.45, _dusk)
+	_env.ambient_light_energy *= lerpf(1.0, 0.5, _gloom_lit)   # 화살비: 화살 떼가 하늘을 가린 동안
+	_sky_light.light_energy *= lerpf(1.0, 0.3, _gloom_lit)
 	_sky_light.light_energy *= lerpf(1.0, 0.7 if fp else 0.5, _hall_k)   # 지붕 밑(g1.3.178): 하늘빛은 그림자가 막고, 그림자 없는 웹은 세기로
+
+
+var _gloom_lit := 0.0
+
+
+func _gloom() -> float:
+	return rune_fx.gloom if rune_fx != null else 0.0
 
 
 ## 구역 공기(성훈 님 12-22 「이름과 맵배경이 너무 안 어울리는걸?」): 지도 구역의 air 이름마다 하늘빛·바탕빛 배율과 색, 안개 색.
