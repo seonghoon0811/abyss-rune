@@ -58733,7 +58733,7 @@
       "hunt": {
         "name": "겨눔",
         "stat": "elite_dmg",
-        "text": "정예와 이름 있는 적과 보스에게 주는 피해 +%s%%",
+        "text": "정예 · 네임드 · 보스 피해 +%s%%",
         "pct": true,
         "slots": [
           "weapon",
@@ -58765,7 +58765,7 @@
       "mow": {
         "name": "쓸기",
         "stat": "crowd_dmg",
-        "text": "둘레에 적이 여섯 넘으면 피해 +%s%%",
+        "text": "주변 적이 6마리 이상이면 피해 +%s%%",
         "pct": true,
         "slots": [
           "weapon",
