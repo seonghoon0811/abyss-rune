@@ -5,6 +5,13 @@
 
 ---
 
+## g1.3.407 — 2026-12-24 · 맞기 규칙 새 칸 둘을 데이터 검사표에 넣음(자동 검사 실패 고침)
+
+- 왜: PR #7 자동 검사(test_data)가 실패. g1.3.401에서 balance.json player.hurt.stagger에 frac_class·skill_armor를 넣으면서
+  src/core/data_schema.gd에는 안 넣어 「모르는 칸(오타?)」 경고가 났음. 게임 동작은 그대로였음(값은 읽혔음).
+- 고침: stagger 검사표에 frac_class(dict:num:0..1)·skill_armor(bool).
+- 시험: test_data 통과.
+
 ## g1.3.406 — 2026-12-24 · 파수꾼 전직 기술 넷 제 동작(빌린 동작 b_ram·gs_swing·b_exec·b_shatter 바꿈)
 
 - 왜: 성훈 님 12-21 「빌려 쓴 동작 금지」·12-23 「모든 모션 싹 다 고쳐」. 대검 전직 넷이 다른 기술 동작을 빌려 쓰고 있었음.
