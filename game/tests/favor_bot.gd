@@ -9,8 +9,10 @@ const Habit := preload("res://tests/human_habit.gd")
 const Arena := preload("res://tests/balance_arena.gd")
 var _limit := 900.0
 const BEFORE := {"q_l01": ["pro_woke", "q_m04"], "q_l02": ["pro_woke", "q_m04", "q_l01"], "q_l03": ["pro_woke", "q_m03b", "q_m04", "q_l01", "abbey_ember", "monastery_01/m_pilgrim_cage"],
-	"q_l04": ["pro_woke", "q_m03b", "q_m04", "q_l01", "q_l02"]}
-const LEVEL := {"q_l01": 12, "q_l02": 14, "q_l03": 13, "q_l04": 17}
+	"q_l04": ["pro_woke", "q_m03b", "q_m04", "q_l01", "q_l02"],
+	"q_m05b": ["pro_woke", "z8", "z9", "q_m01", "q_m02", "q_m02b", "q_m03", "q_m03b", "q_m04", "q_m04b"],
+	"q_s04": ["pro_woke", "z8", "z9", "q_m04", "q_m04b", "q_m05b", "item_bottle", "m05b_told", "m05b_third", "m05b_mork"]}
+const LEVEL := {"q_l01": 12, "q_l02": 14, "q_l03": 13, "q_l04": 17, "q_m05b": 22, "q_s04": 22}
 
 var _only: PackedStringArray = []
 var _cls: PackedStringArray = ["berserker", "hunter", "mage"]
@@ -44,8 +46,11 @@ func _initialize() -> void:
 			"troop": _troop = true
 	World.spawn_default = true
 	Growth.open_all_default = false
+	var ids: Array[String] = []
 	for f: Dictionary in GameData.load_default().quests["favors"]:
-		var id := str(f["flag"])
+		ids.append(str(f["flag"]))
+	ids.append("q_m05b")   # 메인 이야기도 같은 봇으로
+	for id: String in ids:
 		if not BEFORE.has(id) or (not _only.is_empty() and not _only.has(id)):
 			continue
 		for c in _cls:
@@ -62,13 +67,25 @@ func _run(id: String, cls: String, sd: int) -> void:
 		if str(x["flag"]) == id:
 			f = x
 	var scenes: Dictionary = data.quests["scenes"]
+	var main: bool = (data.quests["quests"] as Dictionary).has(id)
+	if main:
+		var of: Dictionary = data.quests["quests"][id]["offer"]
+		f = {"flag": id, "open": of["scene"], "giver": of["who"], "steps": []}
 	var ask_map := str((scenes[str(f["open"])] as Dictionary)["map"])
 	var w := World.new(data, sd, ask_map)
 	var pl := w.player
 	for sid: String in scenes:   # 메인 이야기의 말은 다 들은 셈
-		if (data.quests["quests"] as Dictionary).has(str(scenes[sid]["quest"])):
+		if (data.quests["quests"] as Dictionary).has(str(scenes[sid]["quest"])) and str(scenes[sid]["quest"]) != id:
 			w.quests.said[sid] = true
 	w.quests.cur = ""
+	for k: String in BEFORE[id]:
+		if k.begins_with("z"):
+			w.freed["ash_07/" + k] = true
+		elif k.begins_with("q_m"):
+			w.quests.done[k] = true
+	if main:
+		w.quests.cur = id
+		w.quests.step = 0
 	for k: String in BEFORE[id]:
 		w.flags[k] = true
 	for o: Dictionary in data.quests["favors"]:   # 앞 부탁의 할 일도 끝난 것으로
@@ -114,7 +131,7 @@ func _run(id: String, cls: String, sd: int) -> void:
 	var go_t := 0.0
 	var sip := float(data.balance["flask"]["sip"])
 	while w.time < _limit and not w.flags.has(id):
-		var st := w.quests._favor_step(f) if w.happened(str(f["open"])) else {"text": "부탁 듣기", "map": ask_map, "target": f["giver"], "done": ""}
+		var st := (w.quests.step_now() if main and w.quests.cur == id else w.quests._favor_step(f)) if w.happened(str(f["open"])) else {"text": "부탁 듣기", "map": ask_map, "target": f["giver"], "done": ""}
 		if str(st["text"]) != step:
 			steps.append("%s %.0f초" % [step, w.time - step_t])
 			step = str(st["text"])
@@ -172,6 +189,8 @@ func _run(id: String, cls: String, sd: int) -> void:
 			pass   # 말이 나오는 동안 서서 듣는다
 		elif goal != Vector2.INF:
 			var ui := w.inter.index_of(str(st["target"])) if to_map == w.map.id else -1
+			if str(st.get("kind", "")) == "light" and pl.pos.distance_to(goal) < 2.0:
+				cmd.presses[&"interact"] = true
 			if ui >= 0 and pl.pos.distance_to(goal) < 3.0 and str(w.inter.items[ui]["what"]) != "npc":
 				if w.inter.use_i != ui and w.inter.want != ui:
 					cmd.cursor = goal
@@ -242,7 +261,7 @@ func _run(id: String, cls: String, sd: int) -> void:
 		print("   이상 " + s)
 	if _script:
 		print("\n".join(said))
-	if not w.flags.has(id):   # 못 끝냈으면 그 무리에 누가 남았나
+	if not w.flags.has(id) and not main:   # 못 끝냈으면 그 무리에 누가 남았나
 		var at := w.quests.spot(str(w.quests._favor_step(f)["target"]))
 		for e in w.enemies:
 			if e.alive and e.pos.distance_to(at) < 60.0 and e.kind.begins_with("levy"):

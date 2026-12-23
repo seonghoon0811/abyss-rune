@@ -246,7 +246,7 @@ func test_favor_marks() -> void:
 
 ## 부탁 아홉을 실제로 장면을 들어 가며 끝까지: 조건이 켜지면 그 사람 앞에서 장면이 나오고, 끝나고, 보상이 들어오고, 뒷이야기는 야영지에 다녀온 뒤.
 func test_favors_run_to_the_end() -> void:
-	var before := {"q_s01": ["m03_sat", "item_seed"], "q_s08": ["q_m02b"], "q_s07": ["q_m03"], "q_s06a": ["q_m04"], "q_s10a": ["q_m04"], "q_l01": ["pro_woke", "q_m04"], "q_l02": ["q_l01"], "q_l03": ["q_m03b", "q_l01", "monastery_01/m_pilgrim_cage"], "q_l04": ["q_l02", "pro_woke"]}
+	var before := {"q_s01": ["m03_sat", "item_seed"], "q_s08": ["q_m02b"], "q_s07": ["q_m03"], "q_s06a": ["q_m04"], "q_s10a": ["q_m04"], "q_l01": ["pro_woke", "q_m04"], "q_l02": ["q_l01"], "q_l03": ["q_m03b", "q_l01", "monastery_01/m_pilgrim_cage"], "q_l04": ["q_l02", "pro_woke"], "q_s04": ["q_m05b", "m05b_told"], "q_s11a": ["item_frost"]}
 	var people_on := ["z8", "z9", "z10", "m03_free", "m03_in", "m03_sat"]   # 야영지에 와 있는 사람들
 	for f: Dictionary in default_data().quests["favors"]:
 		if not f.has("title"):
@@ -267,7 +267,7 @@ func test_favors_run_to_the_end() -> void:
 		var had := g.shards
 		var bag := g.bag_size()
 		var cap := w.player.light_cap
-		if flag != "q_s01" and flag != "q_s22" and flag != "q_s02":
+		if flag != "q_s01" and flag != "q_s22" and flag != "q_s02" and flag != "q_s11a":
 			_stand(w, str(f["giver"]))
 			_run(w, 90.0)
 			check(w.flags.has(str(f["open"])), "%s: 앞에 서면 부탁을 듣는다" % flag)
