@@ -71,6 +71,11 @@ dz=np.where(W[:,2]<zr,(W[:,2]-zr)*(P['lower_h']-1),0.0)
 dz_chin=(z_chin-zr)*(P['lower_h']-1)
 dz=np.where(W[:,2]<z_chin, dz_chin*fadeneck, dz)
 D[:,2]+=dz*front
+# mid face (under eyes -> nose base) shorten, everything below follows
+zm=eye_z-0.012; km=P.get('mid_h',1)-1
+dzm=np.where(W[:,2]<zm,(np.maximum(W[:,2],zr)-zm)*km,0.0)
+dzm=np.where(W[:,2]<z_chin,(zr-zm)*km*fadeneck,dzm)
+D[:,2]+=dzm*front
 # overall face width around cheeks
 cz=ss(eye_z+0.05,eye_z-0.01,W[:,2])*fadeneck
 D[:,0]+=W[:,0]*(P['face_x']-1)*cz*front
