@@ -5,6 +5,8 @@ extends Node3D
 ## 기술마다 예비 동작 / 때리는 순간 / 남는 흔적이 다르다. 때는 동작(b_altar·b_wildfire·b_iai·b_rift·h_star·h_strings·h_sunrain)에 맞춤.
 
 const RIFT: Shader = preload("res://src/view/shaders/fx_rift.gdshader")
+const CORD: Shader = preload("res://src/view/shaders/fx_cord.gdshader")
+const BEAM: Shader = preload("res://src/view/shaders/fx_sunbeam.gdshader")
 const FIRE := RuneFx.FIRE
 const STEEL := Color(0.92, 0.84, 0.74)
 const STAR := Color(1.0, 0.86, 0.6)
@@ -26,7 +28,7 @@ var _zones: Dictionary = {}
 var _acc := 0.0
 var _last_t := -1.0
 var _cord: CylinderMesh
-var _cord_mat: StandardMaterial3D
+var _cord_mat: ShaderMaterial
 
 
 func setup(w: World, pv: ActorView, rf: RuneFx, ff: FormFx, sf: StaffFx) -> void:
@@ -40,11 +42,11 @@ func setup(w: World, pv: ActorView, rf: RuneFx, ff: FormFx, sf: StaffFx) -> void
 	_cord.top_radius = 1.0
 	_cord.bottom_radius = 1.0
 	_cord.height = 1.0
-	_cord.radial_segments = 5
+	_cord.radial_segments = 9
 	_cord.rings = 1
-	_cord_mat = StandardMaterial3D.new()
-	_cord_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_cord_mat.albedo_color = Color(1.5, 1.12, 0.66)
+	_cord_mat = ShaderMaterial.new()
+	_cord_mat.shader = CORD
+	_cord_mat.set_shader_parameter(&"noise3", RuneFx.NOISE3)
 
 
 func _r(a: float, b: float) -> float:
@@ -96,7 +98,7 @@ func rift(pts: PackedVector3Array, half: float, run: float, life: float, tint :=
 	var across := [-1.0, -0.62, -0.3, 0.0, 0.3, 0.62, 1.0]
 	for i in rows.size():
 		var u := at_m[i] / maxf(total, 0.01)
-		var w := half * (0.25 + 0.75 * sqrt(clampf(4.0 * u * (1.0 - u), 0.0, 1.0)))   # 양 끝은 가늘게 닫힌다
+		var w := half * 1.55 * (0.2 + 0.8 * sqrt(clampf(4.0 * u * (1.0 - u), 0.0, 1.0)))   # 양 끝은 가늘게 닫힌다
 		for x: float in across:
 			st.set_uv(Vector2(x, at_m[i]))
 			st.set_uv2(Vector2(u, w))
@@ -186,7 +188,7 @@ func on_event(e: Dictionary) -> bool:
 				return _skill(e.get("skey", &"")) == "deulbul"   # 벽은 _wild_fires가 한 번에 그린다
 		&"delayed_strike":
 			match str(e.get("look", "")):
-				"late_cut":
+				"late_cut" when _skill(e["key"]) == "hankal":
 					_iai_open(_v3(e["pos"]), _v3(e["dir"]).normalized())
 					return true
 				"sky_rift":
@@ -220,10 +222,10 @@ func _altar(at: Vector3, d: Vector3, r: float) -> void:
 	var p := at + d * 0.7
 	for k in 3:   # 한 바퀴 이어진 고른 원이 아니라 길이가 다른 틈 셋
 		var a := TAU * float(k) / 3.0 + _r(0.0, 0.6)
-		rift(_ring(at, r * 0.9, a, _r(1.35, 1.8), 0.06), 0.42, 0.22, 6.2, Color(1.0, 0.42, 0.1), 0.06)
+		rift(_ring(at, r * 0.9, a, _r(1.2, 1.6), 0.09), 0.55, 0.22, 6.2, Color(1.0, 0.42, 0.1), 0.06)
 	for k in 5:   # 칼 박힌 자리에서 둘레로 이어지는 금
 		var o := _flat_at(TAU * float(k) / 5.0 + _r(-0.3, 0.3))
-		rift(PackedVector3Array([p, p + o * r * 0.35 + _flat() * 0.4, at + o * r * _r(0.75, 0.95)]), 0.3, 0.1, 6.0)
+		rift(PackedVector3Array([p, p + o * r * 0.35 + _flat() * 0.4, at + o * r * _r(0.6, 0.82)]), 0.4, 0.1, 6.0)
 	rune.boom.shell(p, 1.9, FIRE, 0.36, 0.1, 1.3, 1.5, 1.2, 0.8, 0.2)
 	for i in 16 if quality > 0 else 6:
 		var o2 := _flat()
@@ -276,6 +278,8 @@ func _wild_fires(e: Dictionary) -> void:
 			var t := o.length() / 14.0
 			rune._wait(t, rune.mark.bind("scorch", at + o, _r(0.9, 1.6), 3.0, Color(1.0, 0.3, 0.05), 1.8))
 			rune._wait(t, rune.sfx._impact.dust.bind(at + o, 1, 0.4, 2.0, 1.6, 0.4, o.normalized(), 0.2))
+			if k < 4:   # 벽이 지나가고도 붙어 타는 풀숲
+				rune._wait(t, rune.volume.bind(RuneFx.Vol.GROUND, at + o, Vector3.RIGHT, Vector3(1.2, _r(0.9, 1.4), 1.2), _r(1.4, 2.2), 0.9, 0.8))
 		for f: float in [0.25, 0.55, 0.85]:
 			rune._wait(f * float(e["radius"]) / 14.0, rune.burn_bodies.bind(at, float(e["radius"]) * f, 1.2))
 	rune._shake(0.4)
@@ -315,7 +319,11 @@ func _iai_open(at: Vector3, d: Vector3) -> void:
 
 func _sky_cut(at: Vector3, d: Vector3) -> void:
 	var b := at + d * 24.0
-	rift(_line(at + d * 0.8, b, 0.18), 0.16, 0.16, 0.5)
+	rift(_line(at + d * 0.8, b, 0.18), 0.2, 0.16, 0.5)
+	# 위에서 비스듬히 내려 그은 큰 불칼 하나: 앞으로 길게 뻗으며 땅에 닿는다
+	var dir := Vector2(d.x, d.z)
+	rune.boom.arc(at + Vector3(0, 1.5, 0), dir, 6.4, 1.6, deg_to_rad(105.0), FIRE, 0.05, 0.36, 1.35, 0.55, -2.6)
+	rune.boom.arc(at + Vector3(0, 1.6, 0), dir, 6.8, 5.2, deg_to_rad(100.0), STEEL, 0.04, 0.22, 1.0, 0.15, -2.7)
 	var side := d.cross(Vector3.UP)
 	for i in 30 if quality > 0 else 12:   # 칼금을 따라 달려 나가는 쇠빛 줄기들
 		var f := _r(0.0, 1.0)
@@ -348,8 +356,8 @@ func _sky_rift(a: Vector3, b: Vector3) -> void:
 			if _rng.randf() < 0.82:
 				stone(a + d * len * f + side * s * (1.0 * w + _r(0.15, 0.45)), _r(0.8, 1.9) * (0.6 + 0.4 * w), side * s * _r(0.45, 0.9) + d * _r(-0.2, 0.2), _r(1.8, 3.4), f * 0.09)
 		if i % 2 == 0:
-			var p := a + d * len * f
-			rune.boom.shell(p, _r(1.3, 2.0), FIRE, 0.5, 0.16, 1.15, 2.1, 1.4, 0.8, 0.5, Vector3.ZERO, 0.0, f * 0.09)
+			var p := a + d * (len * f + _r(-0.7, 0.7)) + side * _r(-0.4, 0.4)
+			rune.boom.shell(p, _r(0.8, 2.3), FIRE, _r(0.36, 0.56), 0.16, _r(0.7, 1.15), _r(1.5, 2.7), 1.4, 0.8, 0.5, side * _r(-1.0, 1.0), 0.4, f * 0.09 + _r(0.0, 0.07))
 			for k in 2:
 				rune.boom.chunk(p, side * _r(-5.0, 5.0) + Vector3(0, _r(5.0, 11.0), 0), _r(0.1, 0.42), _r(1.6, 2.6), FIRE, 1.0, f * 0.09)
 	for f: float in [0.18, 0.5, 0.82]:
@@ -410,9 +418,12 @@ func _strings_on(rec: Dictionary, z: Dictionary) -> void:
 		var a := _v3(segs[j][0])
 		var b := _v3(segs[j][1])
 		var parts: Array = []
-		for k in 10:   # 줄 하나 = 처지고 떨리는 열 마디
-			parts.append(form._mesh(self, _cord, _cord_mat, 30.0))
-		arr.append({"a": a, "b": b, "parts": parts, "ph": _r(0.0, 6.0), "born": 0.03 * absf(float(j) - 3.5)})
+		for k in 14:   # 줄 하나 = 처지고 떨리는 열네 마디
+			var part := form._mesh(self, _cord, _cord_mat, 0.0)
+			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			parts.append(part)
+		arr.append({"a": a, "b": b, "parts": parts, "ph": _r(0.0, 6.0), "high": _r(0.35, 1.5), "born": 0.03 * absf(float(j) - 3.5)})
+	_cord_mat.set_shader_parameter(&"along", _v3(z["dir"]).normalized())
 	rec.merge({"cords": arr, "pluck": 0.0, "tied": false})
 	rec["light"] = rune.light(_v3(z["pos"], 2.0), SUN_L, 3.5, float(z["r"]) * 1.1, 99.0, 0.05)
 
@@ -422,18 +433,20 @@ func _tick_strings(rec: Dictionary, dt: float) -> void:
 	rec["pluck"] = maxf(0.0, float(rec["pluck"]) - dt * 3.2)
 	var pl := float(rec["pluck"])
 	var tight := smoothstep(0.42, 0.52, t)
+	_cord_mat.set_shader_parameter(&"clock", _now)
+	_cord_mat.set_shader_parameter(&"pluck", pl)
 	for c: Dictionary in rec["cords"]:
 		var a: Vector3 = c["a"]
 		var b: Vector3 = c["b"]
 		var d := (b - a).normalized()
 		var side := d.cross(Vector3.UP)
 		var fall := smoothstep(0.14 + float(c["born"]), 0.46 + float(c["born"]), t)   # 하늘에서 내려와 0.98초(동작)쯤 땅에 매인다
-		var up := lerpf(15.0, 0.75, fall * fall)
+		var up := lerpf(15.0, float(c["high"]), fall * fall)
 		var prev := Vector3.ZERO
 		var parts: Array = c["parts"]
 		for k in parts.size() + 1:
 			var f := float(k) / float(parts.size())
-			var arch := sin(PI * f)
+			var arch := pow(sin(PI * f), lerpf(1.0, 0.4, tight))   # 매이면 끝에서 가파르게 땅으로 꽂힌다
 			var shiver := sin(PI * f * 3.0 + _now * 46.0 + float(c["ph"])) * (0.02 + 0.32 * pl) + sin(PI * f * 7.0 - _now * 71.0) * 0.1 * pl
 			var p := a.lerp(b, f) + Vector3(0, up * arch + 0.08 + shiver * arch * 0.6, 0) + side * (shiver * arch + (1.0 - tight) * sin(f * 6.0 + _now * 5.0) * 0.5)
 			if k > 0:
@@ -441,9 +454,12 @@ func _tick_strings(rec: Dictionary, dt: float) -> void:
 				var v := p - prev
 				var y := v.normalized()
 				var x := y.cross(Vector3.UP).normalized() if absf(y.y) < 0.99 else Vector3.RIGHT
-				var w := (0.018 + 0.03 * pl) * smoothstep(0.1, 0.3, t)
+				var w := (0.06 + 0.04 * pl + 0.05 * pow(absf(f - 0.5) * 2.0, 6.0)) * smoothstep(0.1, 0.3, t)   # 매인 끝은 매듭처럼 굵다
 				m.global_transform = Transform3D(Basis(x * w, y * v.length(), x.cross(y) * w), (p + prev) * 0.5)
 			prev = p
+		if tight > 0.5 and _rng.randf() < dt * 26.0:   # 줄에서 흘러 땅으로 떨어지는 빛 부스러기
+			var g := a.lerp(b, _r(0.04, 0.96)) + Vector3(0, _r(0.5, 0.9), 0)
+			rune.fling(g, d * _r(-2.0, 2.0) + Vector3(0, _r(-1.0, 0.6), 0), _r(0.03, 0.06), _r(0.3, 0.7), Color(STAR, 1.8), 5.0, 0.4, 0.06, 0.0, 0.2, 0.4)
 		if pl > 0.3 and _rng.randf() < dt * 60.0:
 			var q := a.lerp(b, _r(0.1, 0.9)) + Vector3(0, _r(0.3, 0.9), 0)
 			rune.fling(q, side * _r(-5.0, 5.0) + Vector3(0, _r(1.0, 5.0), 0), _r(0.03, 0.06), _r(0.2, 0.5), Color(STAR, 2.0), 6.0, 1.0, 0.08)
@@ -453,7 +469,8 @@ func _tick_strings(rec: Dictionary, dt: float) -> void:
 		for c: Dictionary in rec["cords"]:
 			for p: Vector3 in [c["a"], c["b"]]:
 				rune.sfx._impact.dust(p, 1, 0.3, 2.4, 1.1, 0.4, Vector3.ZERO, 0.0)
-				stone(p, _r(0.5, 0.9), _flat() * 0.4, 3.6)
+				stone(p, _r(0.8, 1.3), _flat() * 0.35, 3.6)
+				stone(p + _flat() * 0.4, _r(0.4, 0.7), _flat() * 0.6, 3.6)
 				for i in 3:
 					rune.boom.chunk(p, _flat() * _r(1.0, 4.0) + Vector3(0, _r(3.0, 6.0), 0), _r(0.05, 0.16), 1.3, STAR, 0.7)
 		rune._shake(0.3)
@@ -486,54 +503,66 @@ func _strings_snap(rec: Dictionary) -> void:
 # ------------------------------------------------------------------ 광휘의 비: 구름 틈으로 볕이 들고 빛나는 비가 비스듬히 내린다
 
 func _rain_on(rec: Dictionary, z: Dictionary) -> void:
-	var rays: Array = []
-	for i in 3:
-		var ray := staff._make_ray()
-		for k in 4:
-			var m: ShaderMaterial = ray["mats"][k]
-			m.set_shader_parameter(&"tint", Vector3(1.0, 0.8, 0.46))
-			m.set_shader_parameter(&"heat", [0.12, 0.08, 0.05, 0.0][k])
-			m.set_shader_parameter(&"thin", [0.02, 0.1, 0.17, 0.22][k])
-			m.set_shader_parameter(&"gain", 0.0)
-		rays.append({"ray": ray, "o": _flat_at(TAU * i / 3.0 + 0.5) * float(z["r"]) * 0.42})
-	rec["rays"] = rays
-	rec["light"] = rune.light(_v3(z["pos"], 3.5), SUN_L, 5.0, float(z["r"]) + 6.0, 99.0, 0.06)
+	var n := Node3D.new()
+	add_child(n)
+	var up := Vector3(-3.4, 15.0, -2.6).normalized()
+	var mats: Array = []
+	for i in 5:   # 구름 틈으로 드는 볕: 굵기가 다른 부드러운 기둥 다섯(선이 아니라 넓은 빛)
+		var cone := CylinderMesh.new()
+		cone.top_radius = [0.9, 0.6, 1.2, 0.7, 2.6][i]
+		cone.bottom_radius = [1.6, 1.1, 1.9, 1.3, 5.4][i]
+		cone.height = 16.0
+		cone.cap_top = false
+		cone.cap_bottom = false
+		var m := ShaderMaterial.new()
+		m.shader = BEAM
+		m.set_shader_parameter(&"tint", Color(1.0, 0.76, 0.42))
+		m.set_shader_parameter(&"noise3", RuneFx.NOISE3)
+		m.set_shader_parameter(&"seed", 0.37 * i)
+		m.set_shader_parameter(&"strength", 0.0)
+		var mi := form._mesh(n, cone, m, 50.0)
+		mi.basis = Basis(Quaternion(Vector3.UP, up))
+		mi.position = up * 7.9 + (_flat_at(TAU * i / 4.0 + 0.5) * float(z["r"]) * _r(0.35, 0.68) if i < 4 else Vector3.ZERO)
+		mats.append(m)
+	rec["beams"] = n
+	rec["bm"] = mats
+	rec["light"] = rune.light(_v3(z["pos"], 4.0), SUN_L, 9.0, float(z["r"]) * 2.0 + 3.0, 99.0, 0.06)
 
 
 func _tick_rain(rec: Dictionary, z: Dictionary, dt: float) -> void:
 	var t := float(rec["t"])
 	var at: Vector3 = rec["pos"]
 	var r := float(z["r"])
-	var lean := Vector3(-3.4, 15.0, -2.6)
-	for q: Dictionary in rec["rays"]:
-		var o: Vector3 = q["o"]
-		o = o.rotated(Vector3.UP, dt * 0.35)
-		q["o"] = o
-		staff._place_ray(q["ray"], at + o + lean, at + o, 0.9)
-		for m: ShaderMaterial in q["ray"]["mats"]:
-			m.set_shader_parameter(&"gain", 0.55 * smoothstep(0.0, 0.4, t) * clampf(float(z["left"]) / 0.4, 0.0, 1.0))
+	(rec["beams"] as Node3D).position = at
+	(rec["beams"] as Node3D).rotation.y = 0.12 * sin(_now * 0.7)
+	var mats: Array = rec["bm"]
+	for i in mats.size():
+		(mats[i] as ShaderMaterial).set_shader_parameter(&"clock", _now)
+		(mats[i] as ShaderMaterial).set_shader_parameter(&"strength", (0.62 if i < 4 else 0.3) * smoothstep(0.05 * i, 0.05 * i + 0.35, t) * clampf(float(z["left"]) / 0.4, 0.0, 1.0) * (0.8 + 0.2 * sin(_now * 2.3 + i * 1.7)))
 	var li := int(rec["light"])
 	if li >= 0:
-		rune._lights[li].position = at + Vector3(0, 3.2, 0)
+		rune._lights[li].position = at + Vector3(0, 3.8, 0)
 	rec["acc"] = float(rec["acc"]) + dt
-	var every := 0.006 if quality > 0 else 0.02
-	var v := -lean.normalized() * 30.0
-	while float(rec["acc"]) > every:
+	var every := 0.012 if quality > 0 else 0.04
+	var v := Vector3(5.2, -34.0, 4.0)
+	while float(rec["acc"]) > every:   # 비 = 빛으로 달군 화살: 땅에 박혀 잠깐 식는다
 		rec["acc"] = float(rec["acc"]) - every
 		var p := at + _flat() * sqrt(_rng.randf()) * r
-		rune.fling(p - v * 0.24, v * _r(0.9, 1.1), _r(0.02, 0.045), 0.24, Color(1.0, 0.82, 0.5, _r(1.0, 2.0)), 0.0, 0.0, 0.05)
-		if _rng.randf() < 0.35:   # 빗방울이 땅에서 튀어 잠깐 빛난다
-			for k in 2:
-				rune.fling(p + Vector3(0, 0.05, 0), _flat() * _r(0.6, 2.2) + Vector3(0, _r(1.2, 3.2), 0), _r(0.02, 0.035), _r(0.15, 0.3), Color(1.0, 0.8, 0.48, 1.7), 12.0, 0.5, 0.05, 0.24)
+		rune.arrow_fall(p, v * _r(0.9, 1.15) + _flat() * 1.6, _r(0.9, 1.35), 0.24, _r(0.5, 1.0), Color(1.0, 0.76, 0.36), 2.4)
+		rune.fling(p - v * 0.24, v, _r(0.05, 0.1), 0.24, Color(1.0, 0.8, 0.46, 2.0), 0.0, 0.0, 0.07)
+		for k in 3:
+			rune.fling(p + Vector3(0, 0.05, 0), _flat() * _r(0.8, 3.0) + Vector3(0, _r(1.6, 4.2), 0), _r(0.03, 0.05), _r(0.18, 0.36), Color(1.0, 0.78, 0.44, 2.0), 13.0, 0.5, 0.05, 0.24)
 	rec["acc2"] = float(rec["acc2"]) + dt
-	if float(rec["acc2"]) > 0.16:
+	if float(rec["acc2"]) > 0.12:
 		rec["acc2"] = 0.0
 		var g := at + _flat() * sqrt(_rng.randf()) * r * 0.85
-		rune.mark("scorch", g, _r(0.5, 0.9), 1.6, Color(1.0, 0.62, 0.22), 1.5)
+		rune.mark("scorch", g, _r(0.7, 1.2), 1.8, Color(1.0, 0.6, 0.22), 2.2)
+		rune.boom.shell(g, _r(0.5, 0.9), Color(1.0, 0.7, 0.34), 0.26, 0.08, 0.9, 0.9, 1.7, 0.8, 0.15)
+		rune.sfx._impact.dust(g, 1, 0.3, 2.4, 1.0, 0.35, Vector3.ZERO, 0.0)
 
 
 func _sun_shaft(at: Vector3, r: float) -> void:
-	staff._ray(at + Vector3(-3.4, 15.0, -2.6), at - Vector3(0, 0.6, 0), r * 0.5, 0.6)
+	staff._ray(at + Vector3(-3.4, 15.0, -2.6), at - Vector3(0, 0.6, 0), r * 0.95, 0.7)
 	rune.boom.shell(at, r * 0.8, Color(1.0, 0.74, 0.38), 0.4, 0.14, 1.2, 0.8, 1.8, 1.0, 0.1)
 	for k in 5:
 		var o := _flat_at(TAU * k / 5.0 + _r(-0.3, 0.3))
@@ -588,10 +617,10 @@ func _tick_prep(dt: float) -> void:
 				rune.fling(_blade(smoothstep(0.15, 0.46, t)), Vector3(0, 0.3, 0), 0.06, 0.12, Color(0.95, 0.88, 0.76, 2.0), 0.0, 0.0, 0.05)
 		"gareuma":
 			if t > 0.2 and t < 0.6:
-				while _acc > 0.008:
-					_acc -= 0.008
+				while _acc > 0.004:
+					_acc -= 0.004
 					var p := _blade(_rng.randf())
-					rune.fling(p + _flat() * 0.15, Vector3(_r(-0.6, 0.6), _r(1.5, 4.5), _r(-0.6, 0.6)), _r(0.05, 0.13), _r(0.14, 0.3), Color(1.0, 0.54, 0.16, 1.6 + 1.5 * t), -4.0, 1.0, 0.07, 0.0, 0.1, 0.5)
+					rune.fling(p + _flat() * 0.15, Vector3(_r(-0.6, 0.6), _r(1.5, 4.5), _r(-0.6, 0.6)), _r(0.1, 0.24), _r(0.16, 0.34), Color(1.0, 0.54, 0.16, 1.6 + 1.5 * t), -4.0, 1.0, 0.07, 0.0, 0.1, 0.5)
 				if fposmod(t, 0.07) < dt:
 					rune.light(_blade(0.7), RuneFx.FIRE_L, 3.0 + 9.0 * t, 7.0, 0.12)
 		"saetbyeol":
@@ -658,7 +687,7 @@ func render(dt: float) -> void:
 		m.set_shader_parameter(&"clock", _now)
 		m.set_shader_parameter(&"grow", u)
 		m.set_shader_parameter(&"wide", smoothstep(0.0, 1.0, u) * (1.0 + 0.25 * exp(-pow((t - float(f["run"])) / 0.05, 2.0))) * (1.0 - 0.45 * smoothstep(life * 0.6, life, t)))
-		m.set_shader_parameter(&"heat", (0.5 + 1.6 * exp(-maxf(t, 0.0) * 3.0)) * (1.0 - 0.85 * smoothstep(life * 0.35, life * 0.9, t)))   # 터질 땐 희게, 곧 벌겋게, 끝엔 검게 식는다
+		m.set_shader_parameter(&"heat", (0.62 + 1.1 * exp(-maxf(t, 0.0) * 4.0)) * (1.0 - 0.85 * smoothstep(life * 0.35, life * 0.9, t)))   # 터질 땐 희게, 곧 벌겋게, 끝엔 검게 식는다
 		m.set_shader_parameter(&"gain", 1.0 - smoothstep(life * 0.8, life, t))
 	i = 0
 	while i < _stones.size():
@@ -686,8 +715,8 @@ func _zone_off(rec: Dictionary) -> void:
 	for c: Dictionary in rec.get("cords", []):
 		for m: Node3D in c["parts"]:
 			m.queue_free()
-	for q: Dictionary in rec.get("rays", []):
-		(q["ray"]["node"] as Node3D).queue_free()
+	if rec.has("beams"):
+		(rec["beams"] as Node3D).queue_free()
 	staff._light_out(int(rec["light"]), 0.3)
 
 

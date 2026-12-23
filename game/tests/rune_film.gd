@@ -130,8 +130,11 @@ func _film(stand: Vector2, ahead: Vector2, f: PackedStringArray) -> void:
 	while i < frames:
 		pl.rune = pl.rune_max
 		_hand.play(dt)
-		RenderingServer.render_loop_enabled = _only.is_empty() or (i + 1) in _only   # 안 쓰는 장은 그리지 않아 빨리 넘긴다
+		root.disable_3d = not (_only.is_empty() or (i + 1) in _only)   # 안 쓰는 장은 3D를 그리지 않아 빨리 넘긴다(render_loop_enabled만 끄면 여전히 그려졌다)
+		var t0 := Time.get_ticks_usec()
 		await process_frame
+		if OS.has_environment("FILM_T"):
+			print("장 %d %s %.2f초" % [i + 1, RenderingServer.render_loop_enabled, (Time.get_ticks_usec() - t0) / 1e6])
 		if i < 0 and pl.act != Player.Act.SKILL:
 			idle += 1
 			if idle > int(6.0 * FPS):

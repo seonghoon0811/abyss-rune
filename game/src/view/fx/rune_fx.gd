@@ -75,6 +75,7 @@ var _marks: Array[Decal] = []
 var _mark_d: Array[Dictionary] = []
 var _later: Array[Dictionary] = []           ## 차례로 터질 것 {t, f}
 var _crawl: Array[Dictionary] = []           ## 몸을 타고 도는 번개 {id, pos, t, life, acc, h}
+var _fire_low := 1.0                 ## 다음에 붙일 땅불의 높이 배
 var _fires: Dictionary = {}                  ## 장판 id → 타는 땅
 var _fields: Dictionary = {}                 ## 장판 id → 번개 깔린 땅
 var _flame_free: Array = [[], []]
@@ -616,7 +617,8 @@ func _fire_on(id: int, at: Vector3, r: float, to: Vector3) -> void:
 	var rec := {"pos": at, "run": run, "r": r, "t": 0.0, "end": -1.0, "flames": [], "light": -1, "marks": [], "acc": 0.0, "roll": 0.0}
 	var n := clampi(int((PI * r * r + 2.0 * r * len) * 1.35), 9, 52 if quality > 0 else 14)
 	var mid := at + run * 0.5
-	var hv := Vector3(r * 1.12 + len * 0.5, clampf(1.5 + r * 0.42, 1.8, 3.2), r * 1.12)
+	var hv := Vector3(r * 1.12 + len * 0.5, clampf(1.5 + r * 0.42, 1.8, 3.2) * _fire_low, r * 1.12)
+	_fire_low = 1.0
 	rec["vol"] = volume(Vol.GROUND, mid, run, hv, 1.0, 0.8, 1.0, 1.0 if len > 0.5 else 0.0, 0.0, true)
 	if int(rec["vol"]) >= 0:
 		n = 0   # 속이 찬 불이 있으면 그림판 불꽃은 안 세운다
@@ -1319,6 +1321,7 @@ func _sync_zones(dt: float) -> void:
 		if burns(z) or (glyph == "ember" and float(z["time"]) - float(z["left"]) < float(z.get("burn", 0.0))):
 			seen[id] = true
 			if not _fires.has(id):
+				_fire_low = 0.55 if str((world.player.skills.get(z["key"], {}) as Dictionary).get("id", "")) == "hwatotbul" else 1.0   # 잿불 제단: 안에 서서 싸우는 자리라 불을 낮게
 				_fire_on(id, _v3(z["pos"]), float(z["r"]), _v3((z["pos"] as Vector2) + (z["dir"] as Vector2) * float(z.get("length", 0.0))))
 		elif glyph == "ember":   # 다 타고 남은 문자: 잉걸 금만 은은하게(다른 기술로 터뜨릴 수 있는 동안)
 			seen[id] = true

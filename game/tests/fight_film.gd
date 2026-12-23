@@ -105,7 +105,7 @@ func _run() -> void:
 				if near != null:
 					_hand.queue([["attack", near.id, 0.7]])
 		var draw := i % _every == 0
-		RenderingServer.render_loop_enabled = draw
+		root.disable_3d = not draw
 		await process_frame
 		if draw and DisplayServer.get_name() != "headless":   # 창 없이 돌리면 흐름(쓴 기술·쓰러진 수)만 본다
 			await RenderingServer.frame_post_draw

@@ -481,7 +481,7 @@ func _make_zone(z: Dictionary) -> Dictionary:
 	mi.position = Vector3(pos.x, 0.04 + 0.001 * float(int(z["id"]) % 20), pos.y)
 	var dsize := r * 2.0 * (1.0 if str(z["kind"]) != "rain" else 1.08)
 	mi.scale = Vector3(dsize, 1.0, dsize)
-	mi.visible = not ZONE_HIDE.has(str(z["kind"])) and not RuneFx.owns(z) and not PathFx.owns(z) and not (staff_fx != null and staff_fx.owns(z))   # 타는 땅은 RuneFx가 불꽃·잉걸 금으로 그림
+	mi.visible = not ZONE_HIDE.has(str(z["kind"])) and not RuneFx.owns(z) and not PathFx.owns(z) and not EvoFx.owns(z) and not (staff_fx != null and staff_fx.owns(z))   # 타는 땅은 RuneFx가 불꽃·잉걸 금으로 그림
 	add_child(mi)
 	rec["decal"] = mi
 	rec["mat"] = m
@@ -774,7 +774,8 @@ func on_event(e: Dictionary) -> void:
 				var dd := Vector3.RIGHT.rotated(Vector3.UP, TAU * float(i) / 8.0)
 				_glow.emit(at + dd * 0.3, dd * 2.6 + Vector3(0, 2.5, 0), 0.1, 0.03, 0.35, SKIP, -9.0, 1.0, 0.0, _rng)
 		&"trap_snap":
-			_trap_snap(e)
+			if not e.has("form_drawn"):
+				_trap_snap(e)
 		&"skill_strike":
 			_on_skill_strike(e)
 		&"delayed_strike":

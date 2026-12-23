@@ -68,7 +68,7 @@ func setup(w: World, pv: ActorView, rf: RuneFx) -> void:
 	_ice_mat.shader = ICE
 	_ice_mat.set_shader_parameter(&"noise3", RuneFx.NOISE3)
 	_rock_mat = StandardMaterial3D.new()
-	_rock_mat.albedo_color = Color(0.3, 0.27, 0.25)   # 깨진 땅 결(땅과 같은 돌)
+	_rock_mat.albedo_color = Color(0.52, 0.46, 0.42)   # 깨진 땅 결(땅과 같은 돌)
 	_rock_mat.albedo_texture = GroundImpact.ROCK_ALB
 	_rock_mat.normal_enabled = true
 	_rock_mat.normal_texture = GroundImpact.ROCK_NOR
