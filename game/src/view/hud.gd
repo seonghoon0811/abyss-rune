@@ -9,6 +9,8 @@ extends CanvasLayer
 const ZONE_NOTICE_K := 0.125   ## 알림 띠 윗변 = 화면 높이 × 이 값(900이면 112 — 대상 띠 아래, 야영지 화톳불 말풍선 위)
 const NOTICE_TIME := 2.6
 
+var _horn_told := 0                   ## 교대 나팔을 몇 번 알렸나
+var _bell_told := 0                   ## 묘소의 큰 종을 몇 번 알렸나
 var _version := ""
 var _banner_queue: Array = []   ## [글, 순위] — 떠 있는 띠가 끝나면 차례로(겹쳐 덮지 않음)
 var _fps_mode := 0       ## 0 = 한 줄(흐림), 1 = 자세히(시간 나눔·장치 전체 이름), 2 = 숨김
@@ -20,6 +22,7 @@ var _rec := PanelContainer.new()   ## 지하 기록 조각 한 장(g1.3.74): 제
 var _rec_title := Label.new()
 var _rec_body := Label.new()
 var _rec_t: float = 0.0
+var _rec_len := 11.0          ## 떠 있는 시간: 90자까지 11초, 넘으면 글자마다 0.09초 더(g1.3.312 묘지기의 일지)
 var _about := Label.new()   ## 지도 이름 밑 한 줄(하강 단계 · 어떤 곳인지, g1.3.61 — 성훈 님 12-16 「어떤 지하인지 보여 주는 게」)
 var _about_t: float = 0.0
 var _about_said := false   ## g1.3.166: _say로 띄운 알림(누르기·✕·Esc로 닫힘). 지도 들어갈 때 설명 줄은 아님
@@ -34,6 +37,7 @@ var draw_ms := 0.0
 var gpu_ms := 0.0
 var draws := 0           ## 마지막 프레임 그리기 호출 수(웹은 호출마다 브라우저 비용이 커서 fps를 좌우한다)
 var _banner_t: float = 0.0
+var _notice_dy := 0.0       ## 알림 띠가 머리 위 표시를 비켜 옮겨 간 높이(g1.3.284)
 var minimap: Minimap
 var bar: ActionBar
 var target: TargetFrame
@@ -430,17 +434,25 @@ func on_events(list: Array[Dictionary]) -> void:
 				if _banner_pri == 0:   # 앞 지도 이름이 아직 떠 있으면 바로 걷는다(새 지도에 앞 지도 이름이 뜨던 것, g1.3.267)
 					_banner_t = 0.0
 					_banner_queue = _banner_queue.filter(func(q: Array) -> bool: return int(q[1]) != 0)
-				show_banner(str(e["name"]))
-				_set_zone(str(e["name"]))
+				# 큰 제목 = 지금 선 곳의 이름, 그곳을 품은 지역 이름은 밑줄로. 지역 이름을 크게 띄우니 늦불 마을 한가운데에
+				# 「잿빛 들판」이라고 떴다(성훈 님 12-22 「들판이라 해놓고 어딜 봐서 이게 들판이야」).
+				var here := str(e["name"])
+				if _world != null:
+					here = str(_world.map.zone_at(_world.player.pos).get("name", here))
+				show_banner(here)
+				_set_zone(here)
 				# g1.3.117 성훈 님 12-21 「이렇게 길게 표기되어 있는데 너무 별로」: 들어갈 때는 참고작처럼 이름(띠) + 짧은 한 줄
 				# (깊이 · 권장 레벨)만. 어떤 곳인지 긴 설명은 세계 지도(M) 정보 패널로 옮김.
 				var depth := str(e.get("depth", ""))
 				var lv := world_map.level_of(str(e.get("id", _world.map.id if _world != null else "")))
 				var parts: PackedStringArray = []
+				if here != str(e["name"]):
+					parts.append(str(e["name"]))
 				if depth != "":
 					parts.append(depth)
-				if lv != "":
-					parts.append("Lv " + lv)
+				if lv != "" and _world != null:
+					var zr := _world.thr.place_lv(_world.map.id, _world.player.pos)   # 지도 전체가 아니라 지금 선 곳의 레벨(g1.3.240)
+					parts.append("Lv %d" % zr.x if zr.x == zr.y else "Lv %d~%d" % [zr.x, zr.y])
 				if not parts.is_empty():
 					_about.text = "  ·  ".join(parts)
 					_about_said = false
@@ -475,13 +487,13 @@ func on_events(list: Array[Dictionary]) -> void:
 					_fade_zone_banner()
 				_set_zone(str(e["name"]))
 				if int(e.get("hold_left", -1)) > 0:
-					_say("사슬 약탈단 거점 · 무리를 모두 쓰러뜨리면 되찾는다 · 남은 무리 %d" % int(e["hold_left"]))
+					_say("%s · 무리를 모두 쓰러뜨리면 되찾는다 · 남은 무리 %d" % [str(e["name"]), int(e["hold_left"])])
 			&"record_read":
 				_rec_title.text = "%s · %s" % [str(e["title"]), str(e["place"])]
 				# 어절 단위로 직접 줄바꿈(엔진 줄바꿈은 한글 글자 사이에서도 끊음 — "두 배\n로")
 				_rec_body.text = "\n".join(UiKit.wrap_words(str(e["text"]), UiKit.serif(), 18, REC_W))
 				_rec.reset_size()
-				_rec_t = 11.0
+				_rec_t = _rec_time()
 				_rec.visible = true
 			&"hold_progress":
 				_say("%s · 남은 무리 %d" % [str(e["name"]), int(e["left"])])
@@ -504,6 +516,27 @@ func on_events(list: Array[Dictionary]) -> void:
 				show_banner(str(e["name"]), 1)
 			&"relay_lit":
 				_say("계단 앞 룬이 켜졌다 · 교대 시각이다")
+			&"bell_warn":
+				if str(e["room"]) != "" and _bell_told < 2:   # 처음 두 번만 말하고, 그 뒤엔 빛과 소리로 안다
+					_say("관의 새김이 켜졌다 · 곧 큰 종이 울린다")
+			&"bell_big":
+				if _bell_told < 2:
+					_bell_told += 1
+					show_banner("큰 종이 울린다", 1)
+			&"watch_horn":
+				if _horn_told < 2:   # 처음 두 번만 말한다
+					_horn_told += 1
+					show_banner("교대 나팔이 울린다", 1)
+					_say("교대 문이 열렸다")
+			&"watch_called":
+				_say("나팔 소리에 막사에서 %d명이 나온다" % int(e["n"]))
+			&"watch_tangle":
+				if int(e["n"]) > 0:
+					_say("두 나팔이 엇갈려 행렬이 멈춰 섰다")
+			&"watch_truce":
+				_say("담 위의 병사들이 봉화를 본다 · 한동안 먼저 덤비지 않는다")
+			&"crypt_quiet":
+				_say("%s · 이 방의 관이 모두 비었다" % str(e["name"]))
 			&"horde_start":
 				show_banner(str(e["name"]), 2)
 				if str(e["say"]) != "":
@@ -573,8 +606,25 @@ func on_events(list: Array[Dictionary]) -> void:
 				_say("%s · 곁을 지키는 무리가 아직 있다 · 남은 적 %d" % [str(e["name"]), int(e["left"])])
 			&"locked":
 				_say(str(e["text"]))
+			&"threshold_exit":   # 레벨 문턱(g1.3.240): 왜 막혔는지 + 언제 열리는지
+				if int(e["state"]) == Threshold.CLOSED:
+					show_banner("닫힌 길 · %s" % str(e["name"]), 1)
+					_say("%s\n안쪽 적 레벨 %d~%d · 레벨 %d부터 들어갈 수 있다" % [str(e["why"]), int(e["lo"]), int(e["hi"]), int(e["open_lv"])])
+				else:
+					show_banner("위험한 길 · %s" % str(e["name"]), 1)
+					_say("%s\n안쪽 적 레벨 %d~%d, 나보다 %d 높다 · 한 번 더 누르면 들어간다" % [str(e["why"]), int(e["lo"]), int(e["hi"]), int(e["gap"])])
+			&"threshold_zone":
+				if int(e["state"]) == Threshold.CLOSED:
+					show_banner("어둠이 밀어낸다 · %s" % str(e["name"]), 1)
+					_say("등불이 바닥까지 눕는다. 더 들어갈 수 없다\n이곳 적 레벨 %d~%d · 레벨 %d부터 들어갈 수 있다" % [int(e["lo"]), int(e["hi"]), int(e["open_lv"])])
+				else:
+					show_banner("위험한 곳 · %s" % str(e["name"]), 1)
+					_say("등불이 줄어든다. 이곳의 어둠이 내 빛보다 깊다\n이곳 적 레벨 %d~%d, 나보다 %d 높다" % [int(e["lo"]), int(e["hi"]), int(e["gap"])])
 			&"door_opened":
-				_say("%s · 이제 이 길로 드나들 수 있다" % str(e["name"]) if str(e["kind"]) == "back" else "%s · 룬 장막이 걷혔다" % str(e["name"]))
+				if str(e.get("say", "")) != "":
+					_say(str(e["say"]))
+				else:
+					_say("%s · 이제 이 길로 드나들 수 있다" % str(e["name"]) if str(e["kind"]) == "back" else "%s · 룬 장막이 걷혔다" % str(e["name"]))
 			&"interact_none":
 				_say("곁에 살필 것이 없다")
 			&"settle_entered":
@@ -632,8 +682,13 @@ func _on_interact_done(e: Dictionary) -> void:
 		_rec_title.text = "%s · %s" % [str(e["title"]) if str(e["title"]) != "" else str(e["name"]), str(e["place"])]
 		_rec_body.text = "\n".join(UiKit.wrap_words(str(e["text"]), UiKit.serif(), 18, REC_W))
 		_rec.reset_size()
-		_rec_t = 11.0
+		_rec_t = _rec_time()
 		_rec.visible = true
+
+
+func _rec_time() -> float:
+	_rec_len = 11.0 + maxf(0.0, _rec_body.text.length() - 90) * 0.09
+	return _rec_len
 
 
 ## 거점의 부탁·떠돌이의 일이 풀렸다(g1.3.201): 이름 띠 + 달라진 것과 받은 것 한 줄. 기록 조각이면 글 한 장.
@@ -651,7 +706,7 @@ func _on_place_solved(e: Dictionary) -> void:
 		_rec_title.text = str(rec["title"])
 		_rec_body.text = "\n".join(UiKit.wrap_words(str(rec["text"]), UiKit.serif(), 18, REC_W))
 		_rec.reset_size()
-		_rec_t = 11.0
+		_rec_t = _rec_time()
 		_rec.visible = true
 
 
@@ -765,13 +820,21 @@ func _say(text: String) -> void:
 	_about_x.anchor_bottom = ZONE_NOTICE_K
 	_about_x.offset_left = w * 0.5 + 8.0
 	_about_x.offset_right = w * 0.5 + 36.0
-	_about_x.offset_top = 56
-	_about_x.offset_bottom = 84
+	_about_x.offset_top = 56.0 + _notice_dy
+	_about_x.offset_bottom = 84.0 + _notice_dy
 	_about_x.visible = true
 
 
 func _set_zone(text: String) -> void:
 	_zone.text = text
+	# 구역 이름 옆 적 레벨(g1.3.240). 거점처럼 적이 없는 곳(1~1)은 이름만
+	if _world != null and not GameData.zone_levels().get(_world.map.id, {}).is_empty():
+		var r := _world.thr.place_lv(_world.map.id, _world.player.pos)
+		if r.y > 1:
+			_zone.text = "%s  Lv %d~%d" % [text, r.x, r.y]
+			_zone.add_theme_color_override("font_color", TargetFrame.gap_color(r.x - _world.player.level).lerp(Color(0.9, 0.8, 0.6), 0.35))
+		else:
+			_zone.add_theme_color_override("font_color", Color(0.9, 0.8, 0.6))
 	_zone_flash = 1.0
 
 
@@ -806,12 +869,64 @@ func show_banner(text: String, priority: int = 0) -> void:
 	_banner_pri = priority
 
 
+## 지역 이름·설명 줄이 머리 위 느낌표·물음표와 겹치면 띠가 위나 아래로 비켜 준다(g1.3.284). 표시는 늘 제자리에 보인다.
+func _dodge_marks(delta: float) -> void:
+	var a := maxf(_banner.modulate.a, _about.modulate.a)
+	if _banner_t <= 0.0 and _about_t <= 0.0 or speech.view == null or speech.view.camera == null:
+		return
+	var f := UiKit.serif()
+	var w := 0.0
+	var h := 0.0
+	if _banner_t > 0.0:
+		w = maxf(f.get_string_size(_banner.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x, 300.0)   # 장식 줄까지
+		h = 66.0
+	if _about_t > 0.0:
+		w = maxf(w, minf(f.get_string_size(_about.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x, 920.0))
+		h = 58.0 + maxf(_about.size.y, 26.0)
+	var top := speech.size.y * ZONE_NOTICE_K
+	var band := Rect2(speech.size.x * 0.5 - w * 0.5, top, w, h)
+	var marks := speech.view.quest_marks.screen_rects(speech.view.camera)
+	if speech.visible and speech.shown.has_area():
+		marks.append(speech.shown)
+	var want := notice_shift(band, marks, 24.0, speech.size.y * 0.38)
+	var dy := want if a <= 0.05 else move_toward(_notice_dy, want, delta * 260.0)
+	if is_equal_approx(dy, _notice_dy):
+		return
+	for c: Control in [_banner, _banner_rule, _about, _about_x]:
+		c.offset_top += dy - _notice_dy
+		c.offset_bottom += dy - _notice_dy
+	_notice_dy = dy
+
+
+## 띠가 표시들을 모두 비키려면 얼마나 옮겨야 하나. 가장 조금 옮기는 자리를 고르고, lo~hi 안에 빈 자리가 없으면 0.
+static func notice_shift(band: Rect2, marks: Array[Rect2], lo: float, hi: float) -> float:
+	var tries: Array[float] = [0.0]
+	for m in marks:
+		tries.append(m.end.y + 8.0 - band.position.y)
+		tries.append(m.position.y - 8.0 - band.end.y)
+	tries.sort_custom(func(p: float, q: float) -> bool: return absf(p) < absf(q))
+	for dy in tries:
+		var r := Rect2(band.position + Vector2(0.0, dy), band.size)
+		if dy != 0.0 and (r.position.y < lo or r.end.y > hi):
+			continue
+		if not marks.any(func(m: Rect2) -> bool: return m.intersects(r)):
+			return dy
+	return 0.0
+
+
 ## 그리는 장치 이름을 받아 fps 줄에 붙이고, 소프트웨어 그리기면 경고를 띄운다.
 func set_adapter(full_name: String) -> void:
 	gpu = Graphics.short_adapter(full_name)
 	if Graphics.is_software(full_name):
 		_warn.text = "그래픽 카드 미사용 · 소프트웨어 그리기(%s)\n크롬 설정 › 시스템 › 가능한 경우 그래픽 가속 사용 · 켬 → 크롬 다시 시작" % gpu
 		_warn.visible = true
+
+
+## 별도 그래픽카드가 있는데 내장 그래픽으로 켜졌을 때(25초 뒤 사라짐).
+func warn_card(card: String) -> void:
+	_warn.text = "그래픽카드 %s 대신 내장 그래픽으로 켜졌습니다\n윈도우 설정 › 시스템 › 디스플레이 › 그래픽 › AbyssRune › 고성능, 모니터 선은 그래픽카드 쪽에 꽂기" % card
+	_warn.visible = true
+	get_tree().create_timer(25.0, true).timeout.connect(func() -> void: _warn.visible = false)
 
 
 ## 쓰러짐 화면 + 낮은 체력 그늘.
@@ -900,7 +1015,18 @@ func tick(delta: float) -> void:
 	_tick_vitals(delta)
 	_taint_pulse = maxf(_taint_pulse - delta * 1.6, 0.0)
 	var tk := _world.taint if _world != null else 0.0
-	_taint_vig.modulate.a = clampf(tk * tk * 0.85 + _taint_pulse * 0.35 * tk, 0.0, 1.0)
+	var ta := clampf(tk * tk * 0.85 + _taint_pulse * 0.35 * tk, 0.0, 1.0)
+	# 레벨 문턱의 어둠(g1.3.240): 같은 가장자리 그림을 검푸르게
+	var wa := _world.thr.weight * 0.95 if _world != null else 0.0
+	_taint_vig.modulate = Color(0.12, 0.16, 0.26, wa) if wa > ta else Color(1, 1, 1, ta)
+	# 지도를 편 동안 이름 띠·목표 글자가 지도 뒤로 비치지 않게(성훈 님 12-22 캡처)
+	_banner.visible = not world_map.visible
+	_banner_rule.visible = _banner.visible
+	_about.visible = _banner.visible
+	if world_map.visible:
+		_about_x.visible = false
+	elif _about_said and _about_t > 0.0:
+		_about_x.visible = true
 	if _banner_t > 0.0:
 		if target.engaged():
 			_fade_zone_banner()   # g1.3.32: 구역 이름이 떠 있는 사이 싸움이 붙으면 이름 띠는 걷는다(대상 띠와 겹침)
@@ -915,7 +1041,7 @@ func tick(delta: float) -> void:
 			show_banner(str(q[0]), int(q[1]))
 	if _rec_t > 0.0:
 		_rec_t -= delta
-		_rec.modulate.a = clampf(minf(_rec_t / 1.2, (11.0 - _rec_t) / 0.4), 0.0, 1.0)
+		_rec.modulate.a = clampf(minf(_rec_t / 1.2, (_rec_len - _rec_t) / 0.4), 0.0, 1.0)
 		_rec.visible = _rec_t > 0.0
 	if _about_t > 0.0:
 		_about_t -= delta
@@ -925,6 +1051,7 @@ func tick(delta: float) -> void:
 			_about_said = false
 			_about.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			_about_x.visible = false
+	_dodge_marks(delta)
 	_fps_time += delta
 	_fps_frames += 1
 	if delta > 0.0:
@@ -942,6 +1069,9 @@ func tick(delta: float) -> void:
 	var split := "프레임 %.1fms = 스크립트 %.1f · 그리기 준비 %.1f · GPU %s · 호출 %d" % [
 		1000.0 / maxf(avg, 1.0), cpu_ms, draw_ms, ("%.1f" % gpu_ms) if gpu_ms > 0.0 else "-", draws]
 	var line := "%s · %d fps · 최저 %d%s · %s" % [_version, roundi(avg), roundi(_fps_low), (" · " + info) if info != "" else "", gpu if gpu != "" else "-"]
+	# 느릴 때는 무엇이 느린지도 한 줄에(화면 캡처만으로 카드 탓인지 셈 탓인지 가르게, g1.3.359)
+	if _fps_mode == 0 and avg < 45.0:
+		line += " · 셈 %.0f · 준비 %.0f · 카드 %.0fms" % [cpu_ms, draw_ms, gpu_ms]
 	_fps.text = line if _fps_mode == 0 else "%s\n%s" % [line, split]
 	var col := Color(0.72, 0.8, 0.68, 0.62)
 	if avg < 40.0:

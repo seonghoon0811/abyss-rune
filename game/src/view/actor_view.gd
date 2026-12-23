@@ -77,6 +77,50 @@ const SKILL_CLIPS := {
 	&"kalbaram": {"anim": "b_gale", "from": 0.0, "hit": 0.25, "one_hand": false, "warp": [[9.0, 1.0]], "until": 1.3},      # 좌·우·내려 세 번 칼바람
 	&"me": {"anim": "b_ram", "from": 0.0, "hit": 0.95, "one_hand": false, "warp": [[9.0, 1.0]], "until": 1.45, "glow": 1.0},  # 들어 버티며 불씨 모음 → 쇠메처럼
 	&"dorikkae": {"anim": "b_flurry", "from": 0.0, "hit": 0.15, "one_hand": false, "warp": [[9.0, 1.0]], "until": 1.27},   # 좌우 넷 → 한 바퀴
+	# g1.3.289 대검 전직 기술 넷 — 그래픽 멈춤(12-23)이라 있는 동작을 빌려 씀(연출 전). 시트 02 기술_동작의 자세로 다시 굽기 남음.
+	&"hwatotbul": {"anim": "b_ram", "from": 0.0, "hit": 0.95, "one_hand": false, "warp": [[9.0, 1.0]], "until": 1.4, "glow": 1.0},   # 빌림: 파성추(들어 올려 박음)
+	&"deulbul": {"anim": "gs_swing", "from": 0.0, "hit": 0.55, "one_hand": false, "warp": [[9.0, 1.0]], "until": 1.6},             # 빌림: 두 손 휩쓸기
+	&"hankal": {"anim": "b_exec", "from": 0.0, "hit": 0.48, "one_hand": true, "warp": [[9.0, 1.0]], "until": 1.4},                 # 빌림: 단죄(감았다 휩쓸기)
+	&"gareuma": {"anim": "b_shatter", "from": 0.0, "hit": 0.36, "one_hand": false, "warp": [[0.36, 0.58], [9.0, 1.0]], "until": 1.6},   # 빌림: 대지 분쇄(박고 끌어 올림)
+	# 12-23 검과 방패(새 무기, 연출 전 — 받는 판엔 wip로 빠짐): 방패 모델·동작이 없어 대검 동작을 빌림. 시트 02 기술_동작 자세로 굽기 남음.
+	&"hwimori": {"anim": "b_flurry", "from": 0.0, "hit": 0.15, "one_hand": true, "warp": [[0.15, 0.682], [9.0, 1.0]], "until": 1.76},
+	&"dolpalmae": {"anim": "b_throw", "from": 0.0, "hit": 0.30, "one_hand": true, "warp": [[9.0, 1.0]], "until": 0.8},
+	&"doechigi": {"anim": "m_defend", "from": 0.0, "hit": 0.60, "one_hand": false, "warp": [[0.6, 1.200], [9.0, 1.0]], "until": 0.8},
+	&"milmul": {"anim": "b_charge", "from": 0.0, "hit": 0.45, "one_hand": false, "warp": [[0.45, 0.900], [9.0, 1.0]], "until": 0.76},
+	&"barammaki": {"anim": "b_shatter", "from": 0.0, "hit": 0.36, "one_hand": false, "warp": [[0.36, 0.800], [9.0, 1.0]], "until": 0.92},
+	&"songgot": {"anim": "b_gale", "from": 0.0, "hit": 0.25, "one_hand": false, "warp": [[0.25, 1.389], [9.0, 1.0]], "until": 1.04},
+	&"dadeumi": {"anim": "b_shatter", "from": 0.0, "hit": 0.36, "one_hand": false, "warp": [[0.36, 0.545], [9.0, 1.0]], "until": 1.16},
+	&"moli": {"anim": "b_flurry", "from": 0.0, "hit": 0.15, "one_hand": false, "warp": [[0.15, 1.250], [9.0, 1.0]], "until": 1.08},
+	&"doldam": {"anim": "m_defend", "from": 0.0, "hit": 0.60, "one_hand": false, "warp": [[0.6, 3.000], [9.0, 1.0]], "until": 1.12},
+	&"bitjang": {"anim": "gs_swing", "from": 0.0, "hit": 0.55, "one_hand": false, "warp": [[0.55, 1.833], [9.0, 1.0]], "until": 1.28},
+	&"bitgil": {"anim": "b_whirl", "from": 0.0, "hit": 0.0, "one_hand": true, "loop": [0.2, 0.77], "warp": [[9.0, 1.0]], "until": 0.0},
+	&"mulkko": {"anim": "b_charge", "from": 0.0, "hit": 0.45, "one_hand": false, "warp": [[0.45, 0.703], [9.0, 1.0]], "until": 1.28},
+	# 12-23 양손도끼(새 무기, 연출 전 — 받는 판엔 wip로 빠짐): 도끼 모델·동작이 없어 대검 동작을 빌림(맞는 순간만 판정 시간에 맞춤).
+	&"baramgaebi": {"anim": "b_whirl", "from": 0.0, "hit": 0.0, "one_hand": true, "loop": [0.2, 0.77], "warp": [[9.0, 1.0]], "until": 0.0},
+	&"jangjak": {"anim": "b_ram", "from": 0.0, "hit": 0.95, "one_hand": false, "warp": [[0.95, 1.583], [9.0, 1.0]], "until": 1.18, "glow": 1.0},
+	&"gorang": {"anim": "b_charge", "from": 0.0, "hit": 0.45, "one_hand": false, "warp": [[0.45, 0.818], [9.0, 1.0]], "until": 1.18},
+	&"seongkeum": {"anim": "b_shatter", "from": 0.0, "hit": 0.36, "one_hand": false, "warp": [[0.36, 0.800], [9.0, 1.0]], "until": 1.12},
+	&"maetdol": {"anim": "b_throw", "from": 0.0, "hit": 0.30, "one_hand": true, "warp": [[0.30, 0.750], [9.0, 1.0]], "until": 1.35},
+	&"geuruteogi": {"anim": "b_shatter", "from": 0.0, "hit": 0.36, "one_hand": false, "warp": [[0.36, 0.720], [9.0, 1.0]], "until": 1.53},
+	&"byeorang": {"anim": "b_ram", "from": 0.0, "hit": 0.95, "one_hand": false, "warp": [[0.95, 0.950], [9.0, 1.0]], "until": 1.71, "glow": 1.0},
+	&"ure": {"anim": "b_gale", "from": 0.0, "hit": 0.25, "one_hand": false, "warp": [[0.25, 0.714], [9.0, 1.0]], "until": 1.59},
+	&"areumdeuri": {"anim": "b_exec", "from": 0.0, "hit": 0.48, "one_hand": true, "warp": [[0.48, 1.067], [9.0, 1.0]], "until": 1.65},
+	&"supgil": {"anim": "b_flurry", "from": 0.0, "hit": 0.15, "one_hand": false, "warp": [[0.15, 0.375], [9.0, 1.0]], "until": 1.88},
+	&"neodeol": {"anim": "b_shatter", "from": 0.0, "hit": 0.36, "one_hand": false, "warp": [[0.36, 0.720], [9.0, 1.0]], "until": 1.65},
+	&"goljjagi": {"anim": "b_shatter", "from": 0.0, "hit": 0.36, "one_hand": false, "warp": [[0.36, 0.600], [9.0, 1.0]], "until": 1.88},
+	# 12-23 쌍도끼(새 무기, 연출 전 — 받는 판엔 wip로 빠짐): 두 도끼 모델·동작이 없어 대검 동작을 빌림(맞는 순간만 첫 판정 시간에 맞춤).
+	&"mulre": {"anim": "b_whirl", "from": 0.0, "hit": 0.0, "one_hand": true, "loop": [0.2, 0.77], "warp": [[9.0, 1.0]], "until": 0.0},
+	&"gawi": {"anim": "b_exec", "from": 0.0, "hit": 0.48, "one_hand": true, "warp": [[0.48, 2.400], [9.0, 1.0]], "until": 0.71},
+	&"nanjang": {"anim": "b_flurry", "from": 0.0, "hit": 0.15, "one_hand": false, "warp": [[0.15, 1.613], [9.0, 1.0]], "until": 1.1},
+	&"ssonsal": {"anim": "b_charge", "from": 0.0, "hit": 0.45, "one_hand": false, "warp": [[0.45, 1.500], [9.0, 1.0]], "until": 0.68},
+	&"jebi": {"anim": "b_throw", "from": 0.0, "hit": 0.3, "one_hand": true, "warp": [[0.3, 1.000], [9.0, 1.0]], "until": 0.82},
+	&"bongsunga": {"anim": "b_ram", "from": 0.0, "hit": 0.95, "one_hand": false, "warp": [[0.95, 1.900], [9.0, 1.0]], "until": 0.93, "glow": 1.0},
+	&"ttakttaguri": {"anim": "b_shatter", "from": 0.0, "hit": 0.36, "one_hand": false, "warp": [[0.36, 1.000], [9.0, 1.0]], "until": 1.04},
+	&"talchum": {"anim": "b_gale", "from": 0.0, "hit": 0.25, "one_hand": false, "warp": [[0.25, 0.833], [9.0, 1.0]], "until": 0.96},
+	&"bukchum": {"anim": "b_ram", "from": 0.0, "hit": 0.95, "one_hand": false, "warp": [[0.95, 2.714], [9.0, 1.0]], "until": 1.0, "glow": 1.0},
+	&"sinbaram": {"anim": "b_shatter", "from": 0.0, "hit": 0.36, "one_hand": false, "warp": [[0.36, 0.900], [9.0, 1.0]], "until": 1.14},
+	&"saengchaegi": {"anim": "b_exec", "from": 0.0, "hit": 0.48, "one_hand": true, "warp": [[0.48, 0.800], [9.0, 1.0]], "until": 1.0},
+	&"noeul": {"anim": "b_gale", "from": 0.0, "hit": 0.25, "one_hand": false, "warp": [[0.25, 0.455], [9.0, 1.0]], "until": 1.14},
 }
 ## 룬 문자 동작(g1.3.125): 규칙에 glyph가 있으면 키 대신 글자로 고름. 글자 = 칼이 실제로 그은 궤적(성훈 님 15:55 「모션에 맞게」).
 ## 가름 = 칼 연속베기(Sword_Combo) 앞 두 베기: 바깥으로 휩쓸고(0.27) 되돌려 낮게 휩씀(0.62) → 엇갈린 두 초승달 획.
@@ -121,6 +165,24 @@ const CLASS_CLIPS := {
 			&"mulsujebi": {"anim": "h_skip", "chain": "h_skip_c", "ready": 0.85, "from": 0.0, "hit": 0.3, "warp": [[9.0, 1.0]]},    # 낮게 웅크려 눕힌 활로 옆에서 쓸며
 			&"maenun": {"anim": "h_hawk", "chain": "h_hawk_c", "ready": 1.62, "from": 0.0, "hit": 1.0, "warp": [[9.0, 1.0]]},      # 거궁 → 내리며 만작 → 숨 멈춤 → 발시
 			&"jachwi": {"anim": "h_seek", "chain": "h_seek_c", "ready": 1.15, "from": 0.0, "hit": 0.4, "warp": [[9.0, 1.0]]},      # 젖혀 하늘로 오른쪽·가운데·왼쪽 세 발
+			# g1.3.297 활 전직 넷 — 동작은 빌려 씀(연출 전). hit = 첫 판정 시간(시트 기술_동작 타격 구간 안)
+			&"saetbyeol": {"anim": "h_pierce", "chain": "h_pierce_c", "ready": 1.22, "from": 0.0, "hit": 0.6, "warp": [[9.0, 1.0]]},   # 빌림: 무릎 꿇으며 길게 당김
+			&"oejul": {"anim": "h_sky", "chain": "h_sky_c", "ready": 1.26, "from": 0.0, "hit": 0.34, "warp": [[0.34, 0.68], [9.0, 1.0]]},   # 빌림: 하늘로 신호 화살(0.5초로 늦춤)
+			&"yeoubi": {"anim": "h_seek", "chain": "h_seek_c", "ready": 1.15, "from": 0.0, "hit": 0.4, "warp": [[9.0, 1.0]]},      # 빌림: 하늘로 세 발
+			&"eoksu": {"anim": "h_dawn", "chain": "h_dawn_c", "ready": 1.08, "from": 0.0, "hit": 0.5, "warp": [[9.0, 1.0]]},      # 빌림: 웅크렸다 하늘 높이
+			# 12-23 쌍석궁(hx) 기술 열둘 — 장궁 동작을 빌림(연출 전, wip). 맞는 순간을 첫 판정 시간에 맞춘 빠르기(scripts/hx.py가 셈)
+			&"buchaetsal": {"anim": "h_rapid", "chain": "h_rapid_c", "ready": 1.45, "from": 0.0, "hit": 0.2, "warp": [[0.2, 2.000], [9.0, 1.0]]},
+			&"jaengeoleum": {"anim": "h_fan", "chain": "h_fan_c", "ready": 1.0, "from": 0.0, "hit": 0.26, "warp": [[0.26, 1.300], [9.0, 1.0]]},
+			&"bulttong": {"anim": "h_skip", "chain": "h_skip_c", "ready": 0.85, "from": 0.0, "hit": 0.3, "warp": [[0.3, 1.000], [9.0, 1.0]]},
+			&"gongjungjebi": {"anim": "h_leap", "chain": "h_leap_c", "ready": 0.72, "from": 0.0, "hit": 0.22, "warp": [[0.22, 0.880], [9.0, 1.0]]},
+			&"bamsongi": {"anim": "h_trap", "chain": "h_trap_c", "ready": 0.85, "from": 0.0, "hit": 0.3, "warp": [[0.3, 0.938], [9.0, 1.0]]},
+			&"twibap": {"anim": "h_sky", "chain": "h_sky_c", "ready": 1.1, "from": 0.0, "hit": 0.34, "warp": [[0.34, 1.133], [9.0, 1.0]]},
+			&"jangdaebi": {"anim": "h_hawk", "chain": "h_hawk_c", "ready": 1.62, "from": 0.0, "hit": 1.0, "warp": [[1.0, 1.163], [9.0, 1.0]]},
+			&"geomijul": {"anim": "h_seek", "chain": "h_seek_c", "ready": 1.15, "from": 0.0, "hit": 0.4, "warp": [[0.4, 1.143], [9.0, 1.0]]},
+			&"juldaleum": {"anim": "h_twist", "chain": "h_twist_c", "ready": 1.1, "from": 0.0, "hit": 0.42, "warp": [[0.42, 1.400], [9.0, 1.0]]},
+			&"baramkkot": {"anim": "h_dawn", "chain": "h_dawn_c", "ready": 1.08, "from": 0.0, "hit": 0.5, "warp": [[0.5, 1.667], [9.0, 1.0]]},
+			&"olmu": {"anim": "h_leap", "chain": "h_leap_c", "ready": 0.72, "from": 0.0, "hit": 0.22, "warp": [[0.22, 1.833], [9.0, 1.0]]},
+			&"beoljip": {"anim": "h_trap", "chain": "h_trap_c", "ready": 0.85, "from": 0.0, "hit": 0.3, "warp": [[0.3, 0.600], [9.0, 1.0]]},
 		},
 	},
 	"mage": {
@@ -137,6 +199,17 @@ const CLASS_CLIPS := {
 			&"chorong": {"anim": "l_ward", "from": 0.0, "hit": 0.45, "warp": [[9.0, 1.0]]},     # 두 손으로 들어 올렸다 땅에 내리꽂아 세움
 			&"daenggim": {"anim": "l_read", "from": 0.0, "hit": 0.5, "warp": [[9.0, 1.0]]},      # 들고 읽다가 두 팔을 활짝 펼침
 			&"haeneomi": {"anim": "l_sunset", "from": 0.0, "hit": 1.15, "warp": [[9.0, 1.0]]},       # 머리 위로 해를 부름 → 앞으로 내려쳐 떨어뜨림
+			# g1.3.308·309 다시 짠 지팡이 기술 열 — 동작은 있는 것을 빌려 첫 판정 박자만 맞춤(그래픽 멈춤 동안, 연출 전)
+			&"byeorak": {"anim": "l_frost", "from": 0.0, "hit": 0.52, "warp": [[0.52, 1.733], [9.0, 1.0]]},   # 빌림: 허공에 글자 → 손바닥(벼락)
+			&"bandi": {"anim": "l_read", "from": 0.0, "hit": 0.5, "warp": [[0.5, 0.746], [9.0, 1.0]]},   # 빌림: 미끄러지며 펼침(등불이 떠오름)
+			&"sareoreum": {"anim": "l_ember", "from": 0.0, "hit": 0.44, "warp": [[0.44, 1.257], [9.0, 1.0]]},   # 빌림: 땅을 긋고 내리침(얼음 파도)
+			&"geuneul": {"anim": "l_frost", "from": 0.0, "hit": 0.52, "warp": [[0.52, 2.0], [9.0, 1.0]]},   # 빌림: 손바닥(그믐 기둥)
+			&"haetgwi": {"anim": "l_sunset", "from": 0.0, "hit": 1.15, "warp": [[1.15, 1.437], [9.0, 1.0]]},   # 빌림: 해를 부름 → 내지름(빛 줄기)
+			&"jinggeomdari": {"anim": "l_ward", "from": 0.0, "hit": 0.45, "warp": [[0.45, 1.667], [9.0, 1.0]]},   # 빌림: 내리꽂음(건너뜀)
+			&"deungdae": {"anim": "l_ward", "from": 0.0, "hit": 0.45, "warp": [[0.45, 0.9], [9.0, 1.0]]},   # 빌림: 내리꽂아 세움(태양탑)
+			&"boreumdal": {"anim": "l_sunset", "from": 0.0, "hit": 1.15, "warp": [[1.15, 1.917], [9.0, 1.0]]},   # 빌림: 머리 위로 부름(달)
+			&"ieumjul": {"anim": "l_read", "from": 0.0, "hit": 0.5, "warp": [[0.5, 1.429], [9.0, 1.0]]},   # 빌림: 읽고 펼침(문장)
+			&"siltarae": {"anim": "l_atk3", "from": 0.0, "hit": 0.4, "warp": [[0.4, 0.833], [9.0, 1.0]]},   # 빌림: 세 획 → 내지름(글자 폭풍)
 		},
 	},
 }

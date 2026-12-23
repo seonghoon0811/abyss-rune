@@ -21,6 +21,7 @@ var world: World
 var _line: Dictionary = {}
 var _a := 0.0
 var _out := false
+var shown := Rect2()   ## 지금 그린 풍선 자리(없으면 크기 0) — 지역 이름 띠가 비켜 간다
 
 
 func setup(w: World) -> void:
@@ -53,6 +54,7 @@ func tick(dt: float) -> void:
 
 
 func _draw() -> void:
+	shown = Rect2()
 	if view == null or view.map_view == null or view.camera == null:
 		return
 	if not _line.is_empty():
@@ -89,6 +91,7 @@ func _bubble(head: Vector3, who: String, text: String, a: float, story: bool, pl
 	pos.x = clampf(pos.x, EDGE, maxf(size.x - EDGE - box.x, EDGE))
 	pos.y = clampf(pos.y, EDGE, maxf(size.y - BOTTOM - box.y, EDGE))
 	var r := Rect2(pos, box)
+	shown = r
 	var bg := Color(INK, (0.62 if plain else 0.86) * a)
 	draw_colored_polygon(_torn(r, text.hash()), bg)
 	if not plain:

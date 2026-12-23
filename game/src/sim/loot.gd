@@ -115,7 +115,7 @@ func drop_cache(w: World, kind: String, at: Vector2) -> void:
 	var cd: Array = (c.get("cache_drop", {}) as Dictionary).get(kind, [])
 	if cd.size() < 2:
 		return
-	var ilvl := maxi(w.map_lv_range(w.map.id).y, 1)
+	var ilvl := maxi(w.thr.place_lv(w.map.id, at).y, 1)
 	for i in int(cd[0]):
 		_spawn(w, ilvl, "elite", at, int(cd[1]))
 
@@ -123,7 +123,8 @@ func drop_cache(w: World, kind: String, at: Vector2) -> void:
 func _spawn(w: World, ilvl: int, rank: String, at: Vector2, min_grade: int) -> void:
 	var c := cfg(w)
 	var g := w.player.growth
-	var it := Gear.roll_item(c, ilvl, rank, w.rng, w.player.class_id, w.data.balance.get("classes", {}), g.next_uid, min_grade)
+	var it := Gear.roll_item(c, ilvl, rank, w.rng, w.player.class_id, w.data.balance.get("classes", {}), g.next_uid, min_grade, "", 4,
+		g.empty_slot_k(drops.map(func(d: Dictionary) -> Dictionary: return d["item"])))
 	g.next_uid += 1
 	if int(it["grade"]) <= 1:
 		var n := Gear.salvage_value(c, it)
@@ -131,6 +132,24 @@ func _spawn(w: World, ilvl: int, rank: String, at: Vector2, min_grade: int) -> v
 		w.events.push(&"shards_gained", {"n": n, "pos": at, "source": "plain_gear"})
 		return
 	drop_item(w, it, at)
+
+
+## 이야기 보상: 내 직업 무기 하나를 발밑에(g1.3.292). 등급은 정해져 있고 룬 줄만 굴린다.
+func give_weapon(w: World, grade: int) -> void:
+	give_gear(w, "weapon", grade)
+
+
+## 부탁 보상: 정해진 부위 하나(g1.3.354).
+func give_gear(w: World, slot: String, grade: int) -> void:
+	var c := cfg(w).duplicate()
+	if c.is_empty():
+		return
+	c["own_weapon"] = 1.0
+	var g := w.player.growth
+	var it := Gear.roll_item(c, maxi(w.player.level, 1), "named", w.rng, w.player.class_id, w.data.balance.get("classes", {}),
+		g.next_uid, grade, slot, grade)
+	g.next_uid += 1
+	drop_item(w, it, w.player.pos)
 
 
 ## 바닥에 장비 하나 놓기(쓰러진 자리 둘레에 흩뿌림). chase = 노리던 전리품(화면이 더 크게 알림).
@@ -168,7 +187,8 @@ func pre_tick(w: World, cmd: PlayerCmd) -> PlayerCmd:
 		asked = cmd.loot_id
 	elif cmd.pressed(&"interact") and cmd.use_id < 0:
 		var n := nearest(p.pos, 3.5)
-		if n >= 0:
+		# 짐이 가득 차면 못 줍는 물건이 G를 가로채지 않는다(g1.3.336, 묘소 봇: 곁의 주검을 끝내 못 뒤졌다)
+		if n >= 0 and (p.growth.bag.size() < p.growth.bag_size() or w.inter.nearest(p.pos, float(w.data.section("interact").get("key_r", 3.5))) < 0):
 			asked = n
 	if asked >= 0 and index_of(asked) >= 0:
 		var c := cmd.copy()
@@ -200,6 +220,9 @@ func pre_tick(w: World, cmd: PlayerCmd) -> PlayerCmd:
 		p.stop()
 		return cmd
 	if p.path.is_empty() and p.act == Player.Act.FREE:
+		# 물건이 돌무더기·담 틈에 떨어져 더 못 다가가도, 갈 수 있는 데까지 갔고 손이 닿을 만하면 줍는다(g1.3.305 — 예전엔 영영 못 주웠다)
+		if p.pos.distance_to(drops[i]["pos"]) <= r + 1.7:
+			_pick(w, want)
 		want = -1
 		return cmd
 	var walk := cmd.copy()

@@ -28,6 +28,7 @@ const BLADE_STYLES := ["spin_blade", "crescent", "crescent_r", "crescent_big",
 const SPIN_RATE := 21.0      ## 도는 칼 각속도(rad/s, 초당 3.3바퀴)
 const SPIN_SCALE := 1.25     ## 던진 칼 크기(손에 든 것보다 조금 크게 — 쿼터뷰 거리에서 칼 모양이 읽히게)
 const SPIN_PIVOT := 0.8      ## 칼(+Y 날) 위 도는 축 자리(m): 날밑 0.55 ~ 칼끝 1.6 사이
+const KB_BIG_R := 3.5        ## 칼바람 셋째(큰) 검기 바깥 반지름 — 기술 연출표 「셋째 검기만 두 배로」(작은 검기 1.75의 두 배, 판정 너비 6m와 맞춤, g1.3.279)
 
 ## 바닥에 남는 것 종류 → [룬 원 색, 흰 핵 색, 불빛 색, 불빛 세기]
 const ZONE_LOOK := {
@@ -44,7 +45,24 @@ const ZONE_LOOK := {
 	"sky_path": [PALE, PALE, Color(1.0, 0.9, 0.7), 0.4],      ## 하늘길(매눈 a2)
 	"frost_field": [FROST, FROST_W, Color(0.6, 0.85, 1.0), 1.2],
 	"fire_pillar": [EMBER, GOLD, Color(1.0, 0.5, 0.2), 3.0],
+	"bolt_line": [Color(0.66, 0.6, 1.0), Color(0.9, 0.88, 1.0), Color(0.7, 0.65, 1.0), 0.6],   ## 번개살이 지난 줄(g1.3.294, 연출 전 — 색만)
+	"bolt_net": [Color(0.66, 0.6, 1.0), Color(0.9, 0.88, 1.0), Color(0.7, 0.65, 1.0), 0.8],    ## 번개 그물(번개살 a2)
+	# 활 전직(g1.3.297, 연출 전 — 색만 · 전용 이펙트는 그래픽 작업 때): 광휘의 비 빛기둥·하늘 문 = 화살비 색, 하늘을 매는 시위·어두운 하늘은 그림 없음
+	"light_rain": [GOLD, PALE, Color(1.0, 0.82, 0.55), 1.2],
+	"sky_gate": [GOLD, PALE, Color(1.0, 0.86, 0.6), 2.0],
+	"sky_strings": [PALE, PALE, Color(0.85, 0.9, 1.0), 0.0],
+	"dark_sky": [Color(0.2, 0.2, 0.3), Color(0.3, 0.3, 0.4), Color(0.3, 0.3, 0.45), 0.0],
+	"star_river": [Color(0.8, 0.88, 1.0), Color(1.0, 1.0, 1.0), Color(0.85, 0.9, 1.0), 0.5],
+	# 지팡이 다시 짬(g1.3.308·309, 연출 전 — 색만): 벼락·그늘 문자, 그믐 기둥 자리, 큰 진, 태양탑 빛 자리, 만월(화면만 해서 숨김)
+	"bolt": [Color(0.66, 0.6, 1.0), Color(0.9, 0.88, 1.0), Color(0.7, 0.65, 1.0), 0.9],
+	"shadow": [Color(0.35, 0.3, 0.5), Color(0.6, 0.55, 0.75), Color(0.45, 0.4, 0.7), 0.4],
+	"dusk": [Color(0.35, 0.3, 0.5), Color(0.6, 0.55, 0.75), Color(0.45, 0.4, 0.7), 0.6],
+	"glyph_array": [GOLD, PALE, Color(1.0, 0.86, 0.6), 1.4],
+	"sun_tower": [AMBER, PALE, Color(1.0, 0.7, 0.38), 1.2],
+	"full_moon": [Color(0.8, 0.88, 1.0), Color(1.0, 1.0, 1.0), Color(0.85, 0.9, 1.0), 0.0],
 }
+## 바닥 그림을 그리지 않는 장판(넓이가 화면만 해서 룬 고리로 그리면 판 전체가 금빛이 됨 — 전용 연출 전까지 판정만).
+const ZONE_HIDE := ["sky_strings", "dark_sky", "storm_rain", "full_moon"]
 ## 룬 변화가 남긴 바닥(rune·fire)은 그 계열 색(g1.3.202 — 전엔 모두 금빛 신호탄 색이었다).
 const ELEM_LOOK := {
 	"ember": [EMBER, GOLD, Color(1.0, 0.5, 0.2), 1.6],
@@ -389,7 +407,7 @@ func _sync_zones(dt: float) -> void:
 		var rec: Dictionary = _zones[id]
 		rec["t"] = float(rec["t"]) + dt
 		rec["left"] = float(z["left"])
-		if bool(z.get("follow", false)) or float(z.get("drift", 0.0)) > 0.0:
+		if bool(z.get("follow", false)) or float(z.get("drift", 0.0)) > 0.0 or str(z.get("chase", "")) != "":
 			_move_zone_rec(rec, z["pos"])
 		_tick_zone(rec, dt)
 	for id: int in _zones.keys():
@@ -460,6 +478,7 @@ func _make_zone(z: Dictionary) -> Dictionary:
 	mi.position = Vector3(pos.x, 0.04 + 0.001 * float(int(z["id"]) % 20), pos.y)
 	var dsize := r * 2.0 * (1.0 if str(z["kind"]) != "rain" else 1.08)
 	mi.scale = Vector3(dsize, 1.0, dsize)
+	mi.visible = not ZONE_HIDE.has(str(z["kind"]))
 	add_child(mi)
 	rec["decal"] = mi
 	rec["mat"] = m
@@ -1247,7 +1266,7 @@ func _make_proj(style: String) -> Node3D:
 	var s := style.trim_prefix("shadow_")
 	var glow_c := SHADOW if shadow else (AMBER if s.begins_with("bolt") or s == "book" else PALE)
 	match s:
-		"spin_blade":   # 선회검「팽이」: 손에 들었던 그 대검이 눕혀 돈다 + 잿불빛(바닥·적을 비춤)
+		"spin_blade":   # 선회검「맴」: 손에 들었던 그 대검이 눕혀 돈다 + 잿불빛(바닥·적을 비춤)
 			var spin := Node3D.new()
 			spin.position = Vector3(0, -0.35, 0)   # 허리 높이(1.25 → 0.9m)
 			spin.rotation.z = deg_to_rad(7.0)        # 살짝 기울어 도는 팽이
@@ -1372,8 +1391,8 @@ func _make_proj(style: String) -> Node3D:
 				n.add_child(l)
 		"crescent", "crescent_r", "crescent_big":   # 칼바람 초승달: 달궈진 칼바람(바깥 날 흰 금 → 안쪽 잿불), 휘두른 쪽으로 기울어 남
 			var big := s == "crescent_big"
-			var r1 := 2.4 if big else 1.75
-			var mesh := SkillFx._arc_mesh(r1 - (1.2 if big else 0.85), r1, 130.0 if big else 118.0)
+			var r1 := KB_BIG_R if big else 1.75
+			var mesh := SkillFx._arc_mesh(r1 - (1.7 if big else 0.85), r1, 130.0 if big else 118.0)
 			var tilt := 0.0 if big else (deg_to_rad(16.0) if s == "crescent" else deg_to_rad(-16.0))
 			var mats: Array = []
 			var flat := _wave_mat()

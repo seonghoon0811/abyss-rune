@@ -9,6 +9,8 @@ enum Kind { CIRCLE, RECT, POLY, PATH }
 var kind: Kind = Kind.CIRCLE
 var id: String = ""
 var look: String = ""
+var soft := false   ## 꾸밈 소품의 막힘(지도가 막으라고 한 것이 아님) — 길을 통째로 끊으면 NavGrid가 걷어 낸다(g1.3.288)
+var body := Rect2()   ## soft 막힘이 딸린 모델 하나의 전체 자리(집이면 집 한 채). 그 안의 빈 곳은 끊긴 방이 아니라 집 속이다(g1.3.301)
 var height: float = 0.0
 var bbox: Rect2
 
@@ -95,6 +97,17 @@ static func make_poly(points: PackedVector2Array, look_name: String, h: float) -
 	s.look = look_name
 	s.height = h
 	s.bbox = _bbox_of(points)
+	return s
+
+
+static func make_path(points: PackedVector2Array, w: float, look_name: String, h: float) -> MapShape:
+	var s := MapShape.new()
+	s.kind = Kind.PATH
+	s.pts = points
+	s.half_w = w * 0.5
+	s.look = look_name
+	s.height = h
+	s.bbox = _bbox_of(points).grow(s.half_w)
 	return s
 
 

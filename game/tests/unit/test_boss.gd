@@ -185,7 +185,9 @@ func test_boss_new_mechanics() -> void:
 	w.player.hp = 99999.0
 	var c := PlayerCmd.new()
 	c.cursor = w.player.pos
-	var e := _kit_boss(w, "dungeon_01")
+	var e := _boss(w)
+	var bs := w.data.section("boss")
+	e.set_moves(bs["moves"], ["grave_call", "smash"], bs["boss_cfg"])   # 문지기에게서 뺀 기술(g1.3.241) — 부르기 규칙은 그대로 본다
 	_force(w, e, "grave_call")
 	_run(w, c, 2.2)
 	var adds := 0
@@ -204,7 +206,8 @@ func test_boss_new_mechanics() -> void:
 	var w2 := _world()
 	w2.player.hp_max = 99999.0
 	w2.player.hp = 99999.0
-	var e2 := _kit_boss(w2, "rift_01")
+	var e2 := _boss(w2)
+	e2.set_moves(bs["moves"], ["rift_blink", "smash"], bs["boss_cfg"])   # 균열의 어미에게서 뺀 기술(g1.3.245) — 순간이동 규칙은 그대로 본다
 	e2.teleport(w2.player.pos + Vector2(9, 0))
 	_force(w2, e2, "rift_blink")
 	var evs := _run(w2, c, 0.7)
@@ -217,6 +220,7 @@ func test_boss_new_mechanics() -> void:
 	w3.player.hp_max = 99999.0
 	w3.player.hp = 99999.0
 	var e3 := _kit_boss(w3, "dungeon_02", "slaver")
+	e3.set_moves(bs["moves"], ["chain_hook", "smash"], bs["boss_cfg"])   # 모르크에게서 뺀 기술(g1.3.243) — 끌어옴 규칙은 그대로 본다
 	e3.teleport(w3.player.pos + Vector2(7, 0))
 	var p0 := w3.player.pos
 	_force(w3, e3, "chain_hook")
@@ -226,7 +230,8 @@ func test_boss_new_mechanics() -> void:
 	var w4 := _world()
 	w4.player.hp_max = 99999.0
 	w4.player.hp = 99999.0
-	var e4 := _kit_boss(w4, "rift_01")
+	var e4 := _boss(w4)
+	e4.set_moves(bs["moves"], ["void_pool", "smash"], bs["boss_cfg"])   # 균열의 어미에게서 뺀 기술(g1.3.245) — 남는 장판 규칙은 그대로 본다
 	_force(w4, e4, "void_pool")
 	var ev4 := _run(w4, c, 5.0)
 	var strikes := 0
@@ -292,7 +297,7 @@ func test_named_kits_fit_body() -> void:
 				if str((s as Dictionary).get("shape", "")) == "cone":
 					check(float((s as Dictionary)["angle"]) <= 120.0, "%s %s 부채꼴 %d° ≤ 120" % [kind, mname, int((s as Dictionary)["angle"])])
 	check(seen.size() >= 3, "네임드 기술 묶음이 몸마다 다르다(%d가지)" % seen.size())
-	var w := World.new(default_data(), 1, "field_01")
+	var w := World.new(default_data(), 1, "ash_01")
 	var names := {}
 	for e in w.enemies:
 		if e.rank == "named":

@@ -36,8 +36,9 @@ func test_data() -> void:
 		var f: Dictionary = nd["foes"][nid]
 		check(enemies.has(f["kind"]) and (nd["tiers"] as Dictionary).has(f["tier"]), nid + ": 몸·등급이 있다")
 		if not bool(f.get("beast", false)):   # 짐승은 물건도 말도 없다
-			check(ResourceLoader.exists("res://assets/env/nm_%s.glb" % f["relic"]), nid + ": 지닌 물건 모델이 있다")
-			check((f["lines"] as Dictionary).size() == 3, nid + ": 말 셋")
+			if f.has("relic"):   # 보루의 이름 있는 적은 아직 지닌 물건이 없다(그래픽 쉼)
+				check(ResourceLoader.exists("res://assets/env/nm_%s.glb" % f["relic"]), nid + ": 지닌 물건 모델이 있다")
+			check((f["lines"] as Dictionary).has_all(["spot", "half", "death"]), nid + ": 말 셋")
 		var own := 0
 		for mv: Variant in f["moves"]:
 			var ours: bool = (nd["moves"] as Dictionary).has(mv)
@@ -192,3 +193,65 @@ func test_tosses_have_models_and_paths() -> void:
 	check(n >= 40, "물건이 나오는 판정 %d" % n)
 	for id: String in ["mill_roll", "ring_throw", "stone_toss", "boulder", "ladle_splash", "ash_pool", "feather_rain", "quarry_fall", "ember_rain"]:
 		check(((moves[id]["strikes"] as Array)[0] as Dictionary).has("toss"), id + ": 날아가는 것이 보인다")
+
+
+## 이름 있는 사람 몸은 모두 기술 사이의 몸가짐이 있고, 동작은 실제로 있는 이름이다(g1.3.302).
+func test_everyone_carries_themselves() -> void:
+	var d := default_data()
+	var lib := CharacterModel._hero_library()
+	for id: String in d.section("named")["foes"]:
+		var foe: Dictionary = d.section("named")["foes"][id]
+		if bool(foe.get("beast", false)):
+			continue
+		check(foe.has("manner"), "%s 몸가짐" % id)
+		var m := BossManner.make(foe.get("manner", {}))
+		for ph: Dictionary in m.cfg.get("phases", []):
+			for w: String in ["_idle", "_walk", "_back", "_side_l", "_side_r"]:
+				check(lib.has_animation(str(ph["loco"]) + w), "%s 걸음 %s%s" % [id, ph["loco"], w])
+			for g: String in (ph["gest"] as Dictionary).values():
+				check(lib.has_animation(g), "%s 버릇 %s" % [id, g])
+		for c: String in ["run", "fall", "kneel"]:
+			check(lib.has_animation(m.clip(c)), "%s %s" % [id, m.clip(c)])
+		for mv: String in foe.get("anims", {}):
+			check(mv in foe["moves"], "%s가 쓰는 기술 %s" % [id, mv])
+			for a: Array in foe["anims"][mv]:
+				check(lib.has_animation(str(a[1])), "%s %s 동작 %s" % [id, mv, a[1]])
+
+
+## 기술 사이에 서 있지 않는다: 몰아붙이지 않을 때도 자리를 옮긴다.
+func test_named_keep_moving_between_attacks() -> void:
+	for id: String in ["abbey_moog", "abbey_yurie", "bren"]:
+		var d := default_data()
+		var w := World.new(d, 5, "test_open")
+		w.auto_on = false
+		var foe: Dictionary = d.section("named")["foes"][id]
+		var e := w.add_enemy(str(foe["kind"]), w.player.pos + Vector2(6, 0))
+		e.apply_named(id, foe, d.section("named")["tiers"][str(foe["tier"])])
+		w.give_moves(e)
+		w.player.hp_max = 1e6
+		w.player.hp = 1e6
+		e.wake()
+		var walked := 0.0
+		var free := 0.0
+		for i in int(25.0 / w.dt):
+			var p := e.pos
+			w.step(PlayerCmd.new())
+			w.events.drain()
+			if e.state == Enemy.State.CHASE:
+				free += w.dt
+				walked += e.pos.distance_to(p)
+		check(free > 3.0 and walked / maxf(free, 0.1) > 0.35, "%s 쉬는 %.1f초 동안 %.1fm 움직임" % [id, free, walked])
+
+
+## 보스와 중간 보스 자리에는 보통 무리가 서지 않는다(g1.3.303·308): 끼어들면 몸짓과 예고가 묻힌다.
+func test_arenas_are_clear() -> void:
+	var seen := 0
+	for id: String in ["rift_01_f2", "rift_02_f2", "dungeon_03_f2", "monastery_01", "monastery_03", "bulwark_01", "bulwark_02"]:
+		var w := _world(id, true)
+		var specs: Array = w._pack_specs.values()
+		for a in w._arenas(specs):
+			seen += 1
+			for pk: Dictionary in specs:
+				var plain: bool = (pk["mobs"] as Array).all(func(m: Dictionary) -> bool: return not str(m.get("rank", "")) in ["boss", "named"])
+				check(not plain or Vector2(a.x, a.y).distance_to(pk["at"]) >= a.z, "%s: 보스 자리 %.0fm 안에 보통 무리 없음" % [id, a.z])
+	check(seen >= 4, "본 자리 %d" % seen)

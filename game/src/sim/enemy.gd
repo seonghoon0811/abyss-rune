@@ -23,6 +23,7 @@ var walk_speed: float = 2.0
 var run_speed: float = 4.0
 var aggro: float = 10.0
 var leash: float = 24.0
+var dark_bound := false   ## 들판의 망자(g1.3.218): 불 꺼진 땅 밖으로 쫓아 나오지 않고, 밖에 선 주인공을 알아채지 않는다
 var reach: float = 1.5          ## 내 몸 가장자리에서 상대 몸 가장자리까지 닿는 거리(m)
 var arc: float = 100.0          ## 공격 부채꼴(도)
 var windup: float = 0.5
@@ -43,6 +44,7 @@ var attack_id: String = ""
 var attack_anim: Array = []     ## 보기 쪽이 쓸 동작(비면 종류 기본 동작)
 var _base: Dictionary = {}
 var near_d: float = 1.65          ## 이 거리(몸 사이)까지 다가가 멈춘다
+const SHOT_LOCK := 0.6         ## 쏘는 적의 겨눔이 굳어 있는 초
 const LUNGE_T := 0.16           ## 뛰어드는 데 드는 시간(준비 마지막 구간, 초)
 var exp_value: int = 0
 ## 역할(g1.3.129, 몬스터 설정 2-0 — 돌격·도약·버팀만 있던 것에 원거리·자폭·비행을 더함, 6단계 월드 v1 6장 세력표):
@@ -77,6 +79,15 @@ var lit_t: float = 0.0
 var windup_k := 1.0            ## 준비 동작 배율(레벨 단) — 공격마다 따로 적힌 준비 시간에도 곱한다
 var lit_at: float = -99.0
 var ember_t: float = 0.0        ## 맞아 꺼지는 중인 빛이 남은 시간(이 안에 쓰러져도 빛이 튄다)
+## 쌍도끼 상처(12-23 g1.3.334, 연출 전): 쌍도끼로 맞을 때마다 하나(최대 kits.da.wounds.max), 마지막으로 새로 난 뒤 time초가 지나면 아묾.
+## 터뜨리는 기술(per_wound)이 수만큼 세게 친다. 금(crack_t초): 그동안 맞을 때마다 상처 하나가 터져 crack_mul배 한 대 더(천 개의 상처).
+var wounds: int = 0
+var wound_t: float = 0.0
+var crack_t: float = 0.0
+var crack_mul: float = 0.0
+var crack_spread: Dictionary = {}   ## 금 간 채 쓰러지면 곁 적에게 번짐 {r, n, add}(천 개의 상처 a)
+var crack_shatter: Dictionary = {}  ## 금이 터질 때 곁의 금 간 적까지 {r, mul}(천 개의 상처 a2)
+var crack_key: StringName = &""     ## 금을 낸 기술(터지는 한 대가 그 기술의 진화·룬 피해 배를 따름)
 var cut := false                ## 치기 전에 쓰러졌다(빛 끊기, World가 튀게 한다)
 var settle := 0.0               ## 닿는 곳까지 온 뒤 처음 치기까지 숨 고르는 시간(초)
 var notice := 0.0               ## 알아챈 뒤 다가오기 전에 살피는 시간(초)
@@ -89,6 +100,15 @@ var _wait_t := 0.0
 var called := false
 var rise_time := 0.0
 const EMBER := 0.4
+## 맡은 일(g1.3.213, Watch): march 줄지어 자리 바꿈 · stand 엉켜 섬 · cower 엎드림 · feud 다른 집단과 싸움 · fall 떨어짐 · leave 무기를 내려놓고 떠남
+var duty := ""
+var duty_t := 0.0                ## 남은 시간
+var duty_wait := 0.0             ## 앞줄이 나가기를 기다리는 시간
+var duty_goal := Vector2.ZERO
+var stowed := false              ## 방패를 등에 멨다(앞을 못 막음)
+var foe: Enemy = null            ## 지금 싸우는 다른 집단의 적
+var hole := Vector2.ZERO         ## 걸어 들어갈 바닥 없는 자리
+var hole_r := 0.0
 
 var hurt_t: float = 0.0
 var slow_t: float = 0.0          ## 남은 느려짐 시간(g1.3.113 — 신호 화살·서리 문자·등불 결계·물러서며 쏘기)
@@ -106,6 +126,11 @@ var root_t: float = 0.0          ## 묶임 남은 시간(g1.3.189 길잡이 바�
 var launch_t: float = -1.0       ## 띄워진 순간의 세계 시각(화면이 몸을 띄움). 띄워진 동안은 움찔(HURT)로 묶임
 var launch_h: float = 0.0        ## 띄운 높이(m)
 var dead_t: float = 0.0
+## 사슬에 묶여 부려지던 사람(g1.3.292, balance enemies.<종류>.loose): 쓰러지면 죽지 않고 사슬이 끊긴다. 주저앉았다가 달아난다.
+var loose := false
+var _flee := Vector2.INF
+const LOOSE_KNEEL := 1.3
+const LOOSE_TIME := 9.0
 var state_t: float = 0.0        ## 지금 상태로 들어온 뒤 지난 시간
 var cd_t: float = 0.0
 var knock_v := Vector2.ZERO
@@ -146,6 +171,12 @@ var groggy_new := false          ## 방금 무력화됨 — World가 다음 적 
 var groggy_time: float = 2.5
 var orders: Array = []           ## 이번 칸에 낸 공격(World가 예고를 띄우고 lead초 뒤 판정)
 var summoner := -1               ## 불러낸 보스 id(부르기로 나온 졸개, g1.3.129)
+var crew := -1                   ## 벽에 묶인 일꾼: 몇째 벽인가(g1.3.243 「따라 하는 벽」, BossRules) — 걷지도 쫓지도 않는다
+var crew_dir := Vector2.RIGHT    ## 벽에서 방 안쪽
+var crew_echo: Dictionary = {}   ## 이번 칸에 따라 할 일(BossRules.echo가 넣는다)
+var crew_n := 0                  ## 지금까지 따라 한 수(화면이 알아봄)
+var crew_t := 0.0                ## 따라 하는 동작이 남은 시간
+var crew_quiet := false          ## 손을 놓고 감독을 바라본다(감독이 혼자 남은 단계)
 var requests: Array = []         ## 이번 칸에 낸 기술 행동(부르기·순간이동 — World가 처리, g1.3.129)
 var _acted := 0                  ## 지금 기술에서 낸 행동 수(acts)
 const SPOT_GAP := 1.0            ## 흩뿌리는 판정끼리 원 사이에 남기는 틈(m, 몸 지름보다 넓게)
@@ -172,8 +203,14 @@ var _locked := false
 ##         gap·tempo: 이 단계의 쉬는 틈·빠르기(없으면 처음 것), guard: false면 앞 막기를 버림, bar: [[[기술, 무게], …], …]}, …]}
 ## 단계 수는 정해져 있지 않다. 장비가 좋아도 단계는 건너뛰지 않는다: 다음 문턱보다 SEQ_FLOOR 아래로는 그 단계가 열릴 때까지 안 내려간다.
 var seq: Dictionary = {}
+var manner: BossManner = null    ## 기술 사이의 몸가짐(g1.3.241, balance boss.manners) — 없으면 옛 옆걸음
 var phase_new := false           ## 방금 단계가 바뀜(World가 알리고 끈다)
 var _slot := 0
+var shell := 0                   ## 결정 포식자가 먹어 두른 껍질 겹 수(BossRules.eat)
+var shell_k := 1.0               ## 껍질이 받아 내고 남은 피해 배
+var plan: Array[String] = []     ## 미리 정한 다음 칸들(seq.plan, 거상의 「다음 할 일」 — 화면이 보여 준다). "" = 빠진 칸(헛돈다)
+var plan_n := 0                  ## 지금까지 짠 차례 수
+var back_hits := 0               ## 등 뒤에서 맞은 수(BossRules가 세고 지운다)
 var _slot_wait := 0.0            ## 이 칸 기술이 닿는 거리까지 걸어간 시간
 var _last_move := ""
 var resting := false             ## 큰 것 뒤의 긴 틈(몸짓을 하며 선다)
@@ -183,11 +220,13 @@ var call_n := 0                  ## 네드가 부른 끝자리
 var _wander_goal := Vector2.INF
 var _wander_wait: float = 0.0
 
+const FALL_T := 1.1              ## 바닥 없는 자리로 떨어지는 시간(초)
 const HURT_TIME := 0.18          ## Q3 4-2: 맞으면 짧게 움찔
 const KNOCK_DECAY := 14.0
 const SEQ_FLOOR := 0.08
 const SEQ_WAIT := 1.5              ## 차례표: 거리가 안 맞을 때 걸어서 맞춰 보는 시간(초)
 const LOOK_EVERY := 4             ## 앞길·시야를 몇 칸마다 다시 보나(g1.3.196: 매 칸 → 0.07초마다, 적마다 다른 칸에)
+const REPATH_MARCH := 30.0         ## 행진은 갈 자리가 안 움직이니 길을 자주 다시 찾지 않는다(g1.3.336)
 const REPATH_BLOCKED := 0.1      ## 벽에 막혔을 때 길을 다시 찾기까지(예전엔 매 칸 찾아 무리가 벽에 붙으면 느렸다)
 const REPATH := 0.35             ## 설계서 4장: 적은 0.35초마다만 길을 다시 찾는다
 const REACH_SLACK := 0.15        ## 닿는 거리 여유(m): 몸 밀어내기에 조금 밀려도 다시 걷지 않게(타격 판정은 +0.25까지 닿음)
@@ -214,6 +253,7 @@ func setup(kind_name: String, cfg: Dictionary, at: Vector2) -> void:
 	cooldown = float(cfg.get("cd", 1.2))
 	dmg = float(cfg.get("dmg", 6.0))
 	poise = bool(cfg.get("poise", false))
+	loose = bool(cfg.get("loose", false))
 	lunge = float(cfg.get("lunge", 0.0))
 	attacks = cfg.get("attacks", []) as Array
 	_base = {}
@@ -248,14 +288,18 @@ func setup(kind_name: String, cfg: Dictionary, at: Vector2) -> void:
 func take_hit(amount: float, from_dir: Vector2, knock: float, stun := 0.0, launch := 0.0, now := 0.0, brk := 1.0) -> bool:
 	last_blocked = false
 	last_dmg = amount
-	if state == State.DEAD or state == State.RETURN:
+	if not targetable():
 		return false
+	if duty == "feud":
+		duty = ""   # 나를 친 사람부터 본다
 	if blocks(from_dir):
 		amount *= float(guard.get("k", 0.2))
 		knock = 0.0
 		stun = 0.0
 		launch = 0.0
 		last_blocked = true
+	if manner != null:
+		amount = manner.soak(self, amount * shell_k, from_dir)
 	last_dmg = amount
 	hp -= amount
 	if not seq.is_empty():
@@ -264,6 +308,8 @@ func take_hit(amount: float, from_dir: Vector2, knock: float, stun := 0.0, launc
 			hp = maxf(hp, minf(hp + amount, hp_max * (nx - SEQ_FLOOR)))
 	hits_taken += 1
 	last_hit_dir = from_dir
+	if from_dir.dot(Vector2.from_angle(facing)) > 0.35:
+		back_hits += 1
 	if knock > 0.0 and not poise:
 		knock_v = from_dir * knock * KNOCK_DECAY
 	if launch > 0.0 and not poise:
@@ -309,6 +355,19 @@ func daze(why: String, t: float) -> void:
 	hurt_t = t
 
 
+## 종소리에 고개를 숙인다(묘소 — CryptBells). 굳센 몸·보스·이제 막 일어나는 이·하던 일에 묶인 이는 숙이지 않는다.
+func bow(t: float) -> bool:
+	if heavy() or manner != null or state in [State.DEAD, State.RISE, State.GROGGY]:
+		return false
+	daze("bell", t)
+	groggy_new = false   # 무력화 알림은 띄우지 않는다
+	return true
+
+
+func bowed() -> bool:
+	return state == State.GROGGY and daze_why == "bell"
+
+
 ## 싸움이 처음으로 돌아감: 단계·차례·빠르기를 되돌린다.
 func calm() -> void:
 	phase = 1
@@ -316,15 +375,18 @@ func calm() -> void:
 	_gap_range = _gap0
 	guard = _guard0
 	_slot = 0
+	plan.clear()
 	_slot_wait = 0.0
 	resting = false
 	stagger = 0.0
 	barked = 0
+	if manner != null:
+		manner.reset()
 
 
 ## 앞에서 오는 타격을 막는가(from_dir = 맞은 쪽에서 나에게로). 빈틈·움찔·무력화·죽음 중엔 못 막음.
 func blocks(from_dir: Vector2) -> bool:
-	if guard.is_empty() or from_dir.length_squared() < 1e-6:
+	if guard.is_empty() or stowed or from_dir.length_squared() < 1e-6:
 		return false
 	if state == State.RECOVER or state == State.HURT or state == State.GROGGY or state == State.DEAD:
 		return false
@@ -384,7 +446,15 @@ func wake() -> void:
 		_notice_t = notice
 		_near_t = 0.0
 		_gap = maxf(_gap, notice + settle)
+		if manner != null:
+			manner.wake()
 		_enter(State.CHASE)
+
+
+## 보스는 돌아가자마자 다 낫지 않는다(g1.3.311): 문밖 등불까지 한 번 물러섰다고 거의 이긴 싸움이 처음부터가 되던 것.
+## 집에 닿고 REST_WAIT초 뒤부터 1초에 REST_RATE씩 되찾는다. 그 전에 다시 들어가면 이어서 싸운다.
+const REST_WAIT := 10.0
+const REST_RATE := 0.05
 
 
 ## 쫓던 것을 그만두고 집으로(플레이어가 쓰러졌을 때 등).
@@ -392,6 +462,8 @@ func go_home() -> void:
 	air = 0.0
 	veil = false
 	move = {}
+	if rank == "boss" and state != State.DEAD:
+		hp = hp_max   # 쓰러졌다 다시 오거나 지도를 나갔다 오면 처음부터(물러섰을 때와 다름, REST_WAIT)
 	if state != State.DEAD and state != State.IDLE:
 		_enter(State.RETURN)
 
@@ -435,6 +507,13 @@ func apply_named(nid: String, foe: Dictionary, t: Dictionary) -> void:
 	leash = maxf(leash, 30.0)
 
 
+## 처음 만나는 보스는 덜 아프게(g1.3.284): 레벨 boss_early_lv까지 boss_early배 → boss_early_until 레벨에 1배(고르게).
+## 레벨 8쯤에는 장비를 대충 끼운 사람이 많아 같은 배율이면 한두 번 늦은 것으로 진다.
+static func boss_early(lv: int, s: Dictionary) -> float:
+	var from := float(s.get("boss_early_lv", 1))
+	return lerpf(float(s.get("boss_early", 1.0)), 1.0, clampf((float(lv) - from) / maxf(float(s.get("boss_early_until", 1)) - from, 1.0), 0.0, 1.0))
+
+
 ## 레벨을 정하고 체력·피해에 배수를 곱한다(종류·순위 값 위에). 한 번만 부른다.
 func set_level(lv: int, hp_k: float, dmg_k: float) -> void:
 	level = maxi(lv, 1)
@@ -443,13 +522,26 @@ func set_level(lv: int, hp_k: float, dmg_k: float) -> void:
 	dmg *= dmg_k
 
 
+## 상처 n개 더(최대 mx, 아무는 시간 t초로 새로).
+func add_wound(n: int, mx: int, t: float) -> void:
+	if n <= 0 or not targetable():
+		return
+	wounds = mini(wounds + n, mx)
+	wound_t = t
+
+
 ## 주인공이 몸으로 밀 수 없는 무거운 몸: 정예(거구)·네임드·보스(g1.3.34).
 func heavy() -> bool:
 	return poise or rank != "normal"
 
 
+## 방을 지키는 보스의 몸(몸가짐이 있는 보스): 화면 위 큰 막대가 이름을 맡고, 쓰러지면 돌로 남는다. 이름 있는 적은 몸가짐이 있어도 아니다.
+func grand() -> bool:
+	return manner != null and rank == "boss"
+
+
 func targetable() -> bool:
-	return state != State.DEAD and state != State.RETURN
+	return state != State.DEAD and state != State.RETURN and duty != "leave" and duty != "fall"
 
 
 func tick(dt: float, w: World) -> void:
@@ -477,22 +569,39 @@ func _tick(dt: float, w: World) -> void:
 	hex_t = maxf(hex_t - dt, 0.0)
 	lit_t = maxf(lit_t - dt * haste, 0.0)
 	ember_t = maxf(ember_t - dt, 0.0)
+	crack_t = maxf(crack_t - dt, 0.0)
+	if wounds > 0:
+		wound_t -= dt
+		if wound_t <= 0.0 and crack_t <= 0.0:   # 금이 간 동안은 상처가 아물지 않음
+			wounds = 0
 	orders.clear()
 	requests.clear()
+	if manner != null:
+		manner.cool(dt)
 	for k: String in move_cd:
 		move_cd[k] = maxf(float(move_cd[k]) - dt, 0.0)
 	state_t += dt
 	cd_t = maxf(cd_t - dt * haste, 0.0)
 	speed_now = 0.0
 	_knock(dt, w.nav)
+	if duty != "" and state != State.DEAD:
+		_tick_duty(dt, w)
+		return
 	var pl := w.player
 	var to_pl := pl.pos - pos
 	var dist := maxf(to_pl.length() - radius - pl.radius, 0.0)   # 몸이 겹쳐 음수가 되면 거리 [0, …]인 공격을 아무것도 못 골라 멈춰 서던 것(g1.3.225)
+	if crew >= 0 and state != State.DEAD and state != State.HURT:
+		_work(dt, w)
+		return
 	match state:
 		State.IDLE:
+			if rank == "boss" and hp < hp_max and state_t > REST_WAIT:
+				hp = minf(hp + hp_max * REST_RATE * dt, hp_max)
+			if rank == "boss" and phase > 1 and hp >= hp_max:
+				calm()   # 고유 규칙이 없는 보스는 단계가 남아, 다시 만나면 가득 찬 생명으로 마지막 단계부터 싸웠다(g1.3.311)
 			if w.kindle.calms(self, w):
 				pass
-			elif pl.alive and dist < aggro and not w.in_safe(pl.pos) and w.can_wake(pack) and _senses(dist, dt, w):
+			elif pl.alive and dist < aggro and not w.watch.holds_back(self) and not w.in_safe(pl.pos) and w.can_wake(pack) and not (dark_bound and w.lit_ground(pl.pos)) and _senses(dist, dt, w):
 				w.wake_pack(self)
 			elif w.kindle.stares(self, w):
 				_turn(to_pl.angle(), dt, 2.5)
@@ -503,7 +612,7 @@ func _tick(dt: float, w: World) -> void:
 		State.CHASE:
 			# 안전 구역에 집이 있는 적(떠돌이 상인이 곁에 자리 잡은 네임드 등)은 돌아서지 않는다: 예전엔 맞을 때마다
 			# 제자리에서 돌아가 생명이 가득 차 끝내 안 쓰러졌다(굶주린 순례자 엘다, g1.3.279)
-			if not pl.alive or pos.distance_to(home) > leash or w.in_safe(pos, home):
+			if not pl.alive or pos.distance_to(home) > leash or (dark_bound and w.lit_ground(pos)) or (w.in_safe(pos, home) and (rank != "boss" or w.in_safe(pl.pos))):   # 보스는 주인공까지 안전 구역에 들어가야 물러난다(g1.3.311)
 				_enter(State.RETURN)
 			elif not moves.is_empty():
 				_boss_think(dt, w, dist, to_pl)
@@ -512,8 +621,8 @@ func _tick(dt: float, w: World) -> void:
 				if _notice_t <= 0.0 and state == State.CHASE:
 					_unstick(dist, dt, w)
 		State.WINDUP:
-			# 준비 동작 동안 몸을 상대 쪽으로 천천히 튼다(마지막 30%는 고정 — 피할 틈)
-			if state_t < windup * 0.7 and pl.alive:
+			# 준비 동작 동안 몸을 상대 쪽으로 천천히 튼다(끝 무렵은 고정 — 피할 틈)
+			if state_t < aim_lock() and pl.alive:
 				attack_dir = attack_dir.slerp(to_pl.normalized(), clampf(dt * 6.0, 0.0, 1.0))
 			_turn(attack_dir.angle(), dt, 12.0)
 			# 뛰어들기: 준비 끝 LUNGE_T초 동안 미끄러지듯 앞으로(g1.3.142 — 예전엔 판정 순간 한 틱에 1.4~1.8m를 옮겨
@@ -561,15 +670,23 @@ func _tick(dt: float, w: World) -> void:
 					and not w.kindle.calms(self, w) and w.can_wake(pack) and _senses(dist, dt, w):
 				_enter(State.CHASE)
 			elif pos.distance_to(home) < 1.0:
-				hp = hp_max
+				if rank != "boss" or not pl.alive:
+					hp = hp_max
 				_wander_goal = Vector2.INF
 				_enter(State.IDLE)
 			else:
 				_go_toward(home, run_speed * 1.2, dt, w.nav)
 		State.DEAD:
 			dead_t += dt
+			if loose:
+				_run_off(dt, w)
 			if respawn >= 0.0 and dead_t >= respawn:
 				_revive()
+
+
+## 겨눔이 굳는 때(준비 시작부터 초). 쏘는 적은 쏘기 SHOT_LOCK초 전에 굳는다: 0.27초 전이면 코앞에서 걸어서 비켜설 틈이 없었다(g1.3.248, dodge_bot).
+func aim_lock() -> float:
+	return windup * 0.7 if shot.is_empty() else clampf(windup - SHOT_LOCK, windup * 0.2, windup * 0.7)
 
 
 ## 알아챔(g1.3.226, 성훈 님 12-22 15:58 「몬스터들도 나를 인식하고 오지 않아」): 예전엔 걷는 길이 곧게 뚫려야만 봐서,
@@ -635,6 +752,120 @@ func _behind_wall(dist: float, w: World) -> bool:
 		return false
 	var way := w.nav.path_length(pos, w.player.pos)
 	return way <= 0.0 or way > dist * 1.35 + 0.8
+
+
+# ------------------------------------------------------------------ 맡은 일(g1.3.213, 교대 나팔)
+
+func set_duty(what: String, t: float, goal := Vector2.INF, wait := 0.0) -> void:
+	if state == State.DEAD:
+		return
+	duty = what
+	duty_t = t
+	duty_wait = wait
+	duty_goal = goal if goal != Vector2.INF else pos
+	air = 0.0
+	move = {}
+	_enter(State.CHASE)
+
+
+## 앞사람이 찾은 길을 그대로 받아 걷는다(부른 조가 저마다 먼 길을 찾지 않게).
+func follow_path(path: PackedVector2Array) -> void:
+	_path = path.duplicate()
+	_los = false
+	_repath = REPATH_MARCH
+
+
+## 맡은 일을 놓는다: 선 자리가 새 자리. 맞은 적이 있으면 바로 덤비고, 아니면 그 자리를 지킨다.
+func end_duty() -> void:
+	duty = ""
+	foe = null
+	hole_r = 0.0
+	home = pos
+	_wander_goal = Vector2.INF
+	if state != State.DEAD:
+		_enter(State.IDLE)
+
+
+func _tick_duty(dt: float, w: World) -> void:
+	duty_t -= dt
+	if state == State.HURT:   # 맞으면 움찔하되 하던 일은 놓지 않는다
+		hurt_t -= dt
+		if hurt_t <= 0.0:
+			_enter(State.CHASE)
+		return
+	match duty:
+		"march", "leave":
+			duty_wait -= dt
+			if duty_wait > 0.0:
+				return
+			if hole_r > 0.0 and pos.distance_to(hole) < hole_r + 1.4:
+				duty = "fall"
+				duty_t = FALL_T
+				duty_goal = pos
+				return
+			var spd := float(w.data.section("watch")["pace"])
+			if pos.distance_to(duty_goal) > 0.35:
+				_go_toward(duty_goal, spd, dt, w.nav, w, (w.tick + id) % LOOK_EVERY == 0)
+			if duty == "march" and duty_t <= 0.0:
+				stowed = false
+				end_duty()
+		"fall":
+			# 없는 바닥으로 한 걸음 더 내딛는다
+			var u := 1.0 - clampf(duty_t / FALL_T, 0.0, 1.0)
+			pos = duty_goal.lerp(hole, minf(u * 1.4, 0.75))
+			air = -9.0 * maxf(u - 0.25, 0.0) * maxf(u - 0.25, 0.0) * 1.8
+			if duty_t <= 0.0:
+				w.watch.fell(w, self)
+		"stand":
+			if duty_t <= 0.0:
+				end_duty()
+		"cower":
+			if duty_t <= 0.0:
+				end_duty()
+		"feud":
+			_tick_feud(dt, w)
+
+
+## 다른 집단과 싸우기: 다가가 때린다. 상대가 죽거나 주인공이 가까이 오면 그만둔다.
+func _tick_feud(dt: float, w: World) -> void:
+	if duty_t <= 0.0 or foe == null or not foe.alive or foe.state == State.DEAD \
+			or pos.distance_to(w.player.pos) < float(w.data.section("watch")["feud_break"]) * 0.7:
+		end_duty()
+		return
+	var d := foe.pos - pos
+	var gap := d.length() - radius - foe.radius
+	match state:
+		State.WINDUP:
+			attack_dir = d.normalized()
+			_turn(attack_dir.angle(), dt, 12.0)
+			if state_t >= windup:
+				cd_t = cooldown
+				foe.feud_hit(attack_dir, float(w.data.section("watch")["feud_dmg"]))
+				w.events.push(&"feud_hit", {"id": foe.id, "by": id, "pos": foe.pos, "dir": attack_dir, "died": foe.state == State.DEAD})
+				_enter(State.RECOVER)
+		State.RECOVER:
+			if state_t >= recover:
+				_enter(State.CHASE)
+		_:
+			if gap > attack_reach():
+				_go_toward(foe.pos, run_speed * 0.8, dt, w.nav, w, (w.tick + id) % LOOK_EVERY == 0)
+			else:
+				_turn(d.angle(), dt, 10.0)
+				if cd_t <= 0.0:
+					attack_dir = d.normalized()
+					_enter(State.WINDUP)
+
+
+## 다른 집단에게 맞음: 최대 체력의 몫만큼. 경험치는 아무도 받지 않는다.
+func feud_hit(dir: Vector2, k: float) -> void:
+	if state == State.DEAD:
+		return
+	hp -= hp_max * k
+	last_hit_dir = dir
+	if hp <= 0.0:
+		hp = 0.0
+		duty = ""
+		_enter(State.DEAD)
 
 
 ## 쫓기(g1.3.129): 근접 = 닿으면 공격 준비. 원거리 = 쏘는 거리 안이고 곧게 보이면 멈춰 겨눔, 너무 가까우면 뒤로 물러섬,
@@ -790,6 +1021,7 @@ func set_moves(defs: Dictionary, names: Array, cfg: Dictionary) -> void:
 	stagger_max = hp_max * float(cfg.get("stagger", 0.0))
 	groggy_time = float(cfg.get("groggy", 2.5))
 	seq = cfg.get("seq", {})
+	manner = BossManner.make(cfg["manner"]) if cfg.has("manner") else null
 	_tempo0 = tempo
 	_gap0 = _gap_range
 	_guard0 = guard
@@ -806,13 +1038,18 @@ func _boss_think(dt: float, w: World, dist: float, to_pl: Vector2) -> void:
 			if not bool(ph.get("guard", true)):
 				guard = {}
 			_slot = 0
+			plan.clear()
 			_slot_wait = 0.0
 			resting = false
 			phase_new = true
 			var open := _move_def(_seq_open())
 			if not open.is_empty():
-				_start_move(open, w)
-				return
+				if manner != null and str(open.get("face", "")) == "post" and manner.post != Vector2.INF:
+					manner.pending = open   # 지키는 자리로 돌아가 거기서 연다
+					manner._pend_t = 0.0
+				else:
+					_start_move(open, w)
+					return
 	elif phase == 1 and phase2_at > 0.0 and hp < hp_max * phase2_at:
 		phase = 2
 		tempo *= _p2_tempo
@@ -822,10 +1059,13 @@ func _boss_think(dt: float, w: World, dist: float, to_pl: Vector2) -> void:
 			_start_move(roar, w)
 			return
 	_gap -= dt
-	if _gap > 0.0 and resting and rest_look != Vector2.INF:
+	if manner != null:
+		if manner.tick(self, dt, w, dist, to_pl, _gap):
+			return
+	elif _gap > 0.0 and resting and rest_look != Vector2.INF:
 		_turn((rest_look - pos).angle(), dt, 2.2)   # 큰 것 뒤: 싸우다 말고 그쪽을 본다(그동안 등이 비기도 한다)
 		return
-	if _gap > 0.0 and guard.has("turn"):
+	if manner == null and _gap > 0.0 and guard.has("turn"):
 		# 앞을 막는 몸은 옆걸음을 치지 않는다: 문짝을 앞에 두고 느리게 따라 돈다 → 옆으로 돌면 열린다
 		_turn(to_pl.angle(), dt, float(guard["turn"]))
 		if dist > 2.2:
@@ -856,7 +1096,9 @@ func _boss_think(dt: float, w: World, dist: float, to_pl: Vector2) -> void:
 		return
 	var pick := _pick_move(w, dist) if seq.is_empty() else _pick_seq(w, dist, dt)
 	if pick.is_empty():
-		if dist > 1.0:
+		if manner != null and dist < float(manner.cfg.get("walk_in", 5.0)):   # 가까우면 뛰지 않고 노려보며 걸어 들어온다
+			manner._go(self, to_pl.normalized() * walk_speed * 1.5 if dist > 0.6 else Vector2.ZERO, to_pl.angle(), dt, w)
+		elif dist > 1.0:
 			_go_toward(w.player.pos, run_speed, dt, w.nav)
 		else:
 			_turn(to_pl.angle(), dt, 10.0)
@@ -1019,6 +1261,8 @@ func _seq_gap(big: int) -> float:
 ## (호출한 쪽이 다가감), 그래도 없으면 다음 칸으로 넘어간다 — 멀리 도망만 다녀도 기술은 온다.
 func _pick_seq(w: World, dist: float, dt: float) -> Dictionary:
 	var bar := _bar()
+	if bool(seq.get("plan", false)):
+		return _pick_plan(w, dist, dt)
 	var cands: Array = []
 	var total := 0.0
 	for c: Array in bar[_slot % bar.size()]:
@@ -1044,7 +1288,67 @@ func _pick_seq(w: World, dist: float, dt: float) -> Dictionary:
 	return cands[cands.size() - 1][0]
 
 
+func _step_slot(n: int) -> void:
+	_slot = (_slot + 1) % n
+	if _slot == 0:
+		plan.clear()
+
+
+## 미리 짠 차례를 한 번도 어기지 않고 쓴다. 빠진 칸은 헛돌아 jam초 멈춘다.
+func _pick_plan(w: World, dist: float, dt: float) -> Dictionary:
+	make_plan(w.rng)
+	var id := plan[_slot]
+	if id == "":
+		_step_slot(plan.size())
+		daze("jam", float(seq.get("jam", 1.8)))
+		return {}
+	var m := _move_def(id)
+	var r: Array = m.get("range", [0.0, 99.0])
+	if (dist < float(r[0]) or dist > float(r[1])) and _slot_wait < SEQ_WAIT:
+		_slot_wait += dt
+		return {}
+	return m
+
+
+## 한 바퀴를 미리 정한다(이미 있으면 그대로). 앞 칸과 같은 일은 되도록 잇지 않는다.
+func make_plan(rng: Rng) -> void:
+	var bar := _bar()
+	if plan.size() == bar.size():
+		return
+	plan.clear()
+	plan_n += 1
+	for slot: Array in bar:
+		var total := 0.0
+		var ok: Array = []
+		for c: Array in slot:
+			if slot.size() > 1 and not plan.is_empty() and plan[plan.size() - 1] == str(c[0]):
+				continue
+			ok.append(c)
+			total += float(c[1])
+		var x := rng.range_f(0.0, total)
+		var id := str((ok[ok.size() - 1] as Array)[0])
+		for c: Array in ok:
+			x -= float(c[1])
+			if x <= 0.0:
+				id = str(c[0])
+				break
+		plan.append(id)
+
+
+## 다음에 할 칸(0부터).
+func plan_at() -> int:
+	return _slot
+
+
 func _start_move(m: Dictionary, w: World) -> void:
+	if m.has("eat") and manner != null:
+		m = w.rules.go_eat(self, m)
+		if m.is_empty():
+			return
+	if m.has("snuff") and manner != null:
+		m = w.rules.go_snuff(self, m)
+		if m.is_empty():
+			return
 	move = w.rules.shape_move(self, m)
 	_last_move = str(m["id"])
 	_slot_wait = 0.0
@@ -1077,6 +1381,9 @@ func _tick_move(dt: float, w: World) -> void:
 		if t >= hit - _lead(st) and t <= hit + 0.1:
 			frozen = true
 	var prowling := _prowl(t, dt, w)
+	if str(move.get("face", "")) == "post" and manner != null and manner.post != Vector2.INF:
+		prowling = true   # 지키는 것을 보고 하는 기술(문 두드리기): 사람을 보지 않는다
+		attack_dir = (manner.post - pos).normalized()
 	if not frozen and not _locked and not prowling and pl.alive:
 		var want := (pl.pos - pos).normalized()
 		attack_dir = Vector2.from_angle(rotate_toward(attack_dir.angle(), want.angle(), float(move.get("turn", 5.0)) * dt))
@@ -1087,6 +1394,8 @@ func _tick_move(dt: float, w: World) -> void:
 		var b := float(lg[1])
 		if t > a and t0 < b:
 			var span := (minf(t, b) - maxf(t0, a)) / maxf(b - a, 0.01)
+			if move.has("crash") and w.rules.try_crash(self):
+				return
 			var step := attack_dir * float(lg[2]) * span
 			if w.nav.walkable(pos + step):
 				pos += step
@@ -1153,7 +1462,7 @@ func _tick_move(dt: float, w: World) -> void:
 			resting = _slot % n == n - 1 or str(move["id"]) == _seq_open()
 			_gap = _seq_gap(1 if resting else 0)
 			if str(move["id"]) != _seq_open() or phase == 1 or _slot % n == n - 1:
-				_slot = (_slot + 1) % n
+				_step_slot(n)
 		_strafe = 1.0 if w.rng.chance(0.5) else -1.0
 		_enter(State.CHASE)
 
@@ -1199,7 +1508,7 @@ func _order(st: Dictionary, pl: Player, rng: Rng = null) -> Dictionary:
 			attack_dir = dir   # 이어 물기: 몸도 그쪽으로 튼다
 	var center := pos + dir * float(st.get("at", 0.0)) + Vector2(-dir.y, dir.x) * float(st.get("side", 0.0))
 	if on == "player":
-		center = pl.pos + dir * float(st.get("at", 0.0))
+		center = pl.pos + dir * float(st.get("at", 0.0)) + Vector2(-dir.y, dir.x) * float(st.get("side", 0.0))
 	elif on == "leap":
 		center = _leap_to
 	elif on == "prev":
@@ -1227,6 +1536,7 @@ func _order(st: Dictionary, pl: Player, rng: Rng = null) -> Dictionary:
 	_last_center = center
 	var o := {"shape": shape, "center": center, "dir": dir, "delay": _lead(st) * tempo,
 		"linger": float(st.get("linger", 0.0)), "tick": float(st.get("tick", 0.5)), "pull": float(st.get("pull", 0.0)),
+		"push": float(st.get("push", 0.0)),
 		"from": pos,
 		"dmg": dmg * float(st.get("dmg", 1.0)), "r": float(st.get("r", 2.5)), "r0": float(st.get("r0", 0.0)),
 		"length": float(st.get("length", 4.0)), "width": float(st.get("width", 2.0)), "angle": float(st.get("angle", 120.0)),
@@ -1287,7 +1597,27 @@ func _follow_leader(dt: float, w: World) -> void:
 		_go_toward(goal, walk_speed * (1.4 if pos.distance_to(goal) > 4.0 else 1.0), dt, w.nav)
 
 
+## 벽의 일꾼: 벽을 보고 캐다가, 시키면 안쪽으로 돌아 같은 모양으로 내리친다.
+func _work(dt: float, w: World) -> void:
+	crew_t = maxf(crew_t - dt, 0.0)
+	if not crew_echo.is_empty():
+		attack_dir = crew_dir
+		var o := _order(crew_echo, w.player)
+		crew_echo = {}
+		orders.append(o)
+		crew_n += 1
+		crew_t = float(o["delay"]) + 0.6
+	var look := -crew_dir
+	if crew_quiet and w.rules.boss != null:
+		look = w.rules.boss.pos - pos
+	elif crew_t > 0.0:
+		look = crew_dir
+	_turn(look.angle(), dt, 7.0)
+
+
 func _enter(s: State) -> void:
+	if crew >= 0 and s != State.HURT and s != State.DEAD:
+		s = State.IDLE   # 벽에 묶여 있다
 	if turns:
 		if s == State.HURT and state == State.WINDUP:
 			ember_t = EMBER
@@ -1307,6 +1637,31 @@ func _enter(s: State) -> void:
 		alive = true   # 몸은 쓰러진 채 잠깐 남는다(화면이 dead_t로 사라짐을 그림)
 
 
+## 맞지 않고 싸움을 그친다(사슬 감독이 쓰러져 풀려난 사람).
+func drop_dead() -> void:
+	_enter(State.DEAD)
+
+
+## 사슬이 끊긴 사람이 싸움에서 멀어진다(나와 반대쪽 → 막히면 옆으로).
+func _run_off(dt: float, w: World) -> void:
+	speed_now = 0.0
+	if dead_t < LOOSE_KNEEL:
+		return
+	if _flee == Vector2.INF:
+		var away := pos - w.player.pos
+		var a := away.angle() if away.length_squared() > 0.01 else facing
+		var best := -1.0
+		for k: float in [0.0, 0.7, -0.7, 1.4, -1.4]:
+			var p := w.nav.nearest_walkable(pos + Vector2.from_angle(a + k) * 26.0, 6.0)
+			if p != Vector2.INF and p.distance_to(w.player.pos) > best and not w.nav.find_path(pos, p).is_empty():
+				best = p.distance_to(w.player.pos)
+				_flee = p
+		if _flee == Vector2.INF:
+			_flee = pos
+	if pos.distance_to(_flee) > 0.6:
+		_go_toward(_flee, run_speed, dt, w.nav)
+
+
 func _go_toward(goal: Vector2, spd: float, dt: float, nav: NavGrid, w: World = null, look: bool = true) -> void:
 	var target := goal
 	if look:
@@ -1316,7 +1671,7 @@ func _go_toward(goal: Vector2, spd: float, dt: float, nav: NavGrid, w: World = n
 		# 한 칸에 길 찾기는 World가 정한 수까지만 — 무리가 한꺼번에 깨어도 한 프레임에 몰리지 않는다(차례는 다음 칸)
 		if (_path.is_empty() or _repath <= 0.0) and (w == null or w.take_path()):
 			_path = nav.find_path(pos, goal)
-			_repath = REPATH
+			_repath = REPATH if duty != "march" else REPATH_MARCH
 		# 지난 꺾임점 버리기(g1.3.163): 가까이 왔고 '다음 점이 곧게 보일 때만'. 예전엔 0.3m 안이면 그냥 버려
 		# 벽에 막힌 직선으로 가려다 제자리걸음했다(모든 지도 몹 약 5%, 성훈 님 「몹이 끼어 안 온다」).
 		while _path.size() >= 2 and pos.distance_squared_to(_path[0]) < 0.36 and nav.line_clear(pos, _path[1]):
@@ -1351,7 +1706,7 @@ func _go_toward(goal: Vector2, spd: float, dt: float, nav: NavGrid, w: World = n
 			pos = sx
 		elif nav.walkable(sy) and absf(nxt.y - pos.y) > 1e-4:
 			pos = sy
-		_repath = minf(_repath, REPATH_BLOCKED)
+		_repath = minf(_repath, REPATH_BLOCKED if duty != "march" else 1.5)
 		_look_tick = -100
 	# 걷기 동작 빠르기 = 실제로 움직인 만큼(막혀 못 가면 서 있는 동작 — 제자리걸음 없음)
 	speed_now = pos.distance_to(before) / maxf(dt, 1e-4)

@@ -612,7 +612,7 @@ func _draw_bag() -> void:
 	draw_line(cr.position + Vector2(8, 8), cr.end - Vector2(8, 8), xc, 2.0, true)
 	draw_line(Vector2(cr.end.x - 8, cr.position.y + 8), Vector2(cr.position.x + 8, cr.end.y - 8), xc, 2.0, true)
 	# 탭(내용이 없는 탭은 숨김 — 기록은 하나라도 읽어야 보임)
-	var tabs: Array = BAG_TABS.filter(func(t: Array) -> bool: return str(t[0]) != "record" or not world.records_read.is_empty())
+	var tabs: Array = BAG_TABS.filter(func(t: Array) -> bool: return str(t[0]) != "record" or not world.records_read.is_empty() or not world.quests.favor_list().is_empty())
 	if not tabs.any(func(t: Array) -> bool: return str(t[0]) == bag_tab):
 		bag_tab = "gear"
 	var tx := 110.0
@@ -998,6 +998,8 @@ func _bag_runes(body: Rect2) -> void:
 func _bag_records(body: Rect2) -> void:
 	var y := body.position.y + 6.0
 	var keys: Array = world.records_read.keys()
+	y = _bag_favors(body, y)
+	y = _bag_frags(body, y)
 	if keys.is_empty():
 		return
 	_text_right(body.end.x, y + 2.0, "%d개" % keys.size(), 12, Color(UiKit.BONE_DIM, 0.7), UiKit.SANS_R)
@@ -1018,6 +1020,46 @@ func _bag_records(body: Rect2) -> void:
 		draw_line(Vector2(body.position.x, y + 56.0), Vector2(body.end.x, y + 56.0), Color(0.36, 0.28, 0.18, 0.3), 1.0)
 		_hits.append([row, str(rec["title"]), PackedStringArray([str(rec["text"]), "— " + str(rec["place"])])])
 		y += 60.0
+
+
+## 맡은 부탁(g1.3.354): 이름과 지금 할 일 한 줄. 돌아가면 끝나는 것은 밝게. 돌려주는 것 = 다음 줄 높이.
+func _bag_favors(body: Rect2, y: float) -> float:
+	var list := world.quests.favor_list()
+	if list.is_empty():
+		return y
+	_text(Vector2(body.position.x + 2.0, y + 14.0), "맡은 부탁", 15, UiKit.GOLD, UiKit.serif())
+	y += 38.0
+	for f in list:
+		var on := bool(f["ready"])
+		_text(Vector2(body.position.x + 10.0, y), str(f["title"]), 14, UiKit.BONE if on else Color(UiKit.BONE, 0.85), UiKit.serif())
+		_text_right(body.end.x, y, str(f["text"]), 12, UiKit.AMBER if on else UiKit.BONE_DIM, UiKit.SANS_R)
+		y += 23.0
+	draw_line(Vector2(body.position.x, y - 8.0), Vector2(body.end.x, y - 8.0), Color(0.36, 0.28, 0.18, 0.5), 1.0)
+	return y + 4.0
+
+
+## 「그날의 조각」 여덟 칸(g1.3.312, q_m04 뒤에 열림). 찾은 칸은 금빛 번호, 빈칸은 흐린 홈. 올리면 글. 돌려주는 것 = 다음 줄 높이.
+func _bag_frags(body: Rect2, y: float) -> float:
+	var list := world.quests.frags()
+	if list.is_empty():
+		return y
+	var got := 0
+	for f in list:
+		got += 1 if f["got"] else 0
+	_text(Vector2(body.position.x + 2.0, y + 14.0), "그날의 조각", 15, UiKit.GOLD, UiKit.serif())
+	_text_right(body.end.x, y + 14.0, "%d / %d" % [got, list.size()], 12, Color(UiKit.BONE_DIM, 0.8), UiKit.SANS_R)
+	var gap := 6.0
+	var s := minf(44.0, (body.size.x - gap * (list.size() - 1)) / list.size())
+	var x := body.position.x + (body.size.x - s * list.size() - gap * (list.size() - 1)) * 0.5
+	for i in list.size():
+		var f: Dictionary = list[i]
+		var r := Rect2(x + (s + gap) * i, y + 26.0, s, s)
+		_socket(r, "record" if f["got"] else "", str(f["title"]), PackedStringArray([str(f["text"])]), 0.95)
+		if f["got"]:
+			draw_rect(r.grow(-2.0), Color(UiKit.GOLD, 0.75), false, 1.5)
+	var end := y + 26.0 + s + 12.0
+	draw_line(Vector2(body.position.x, end), Vector2(body.end.x, end), Color(0.36, 0.28, 0.18, 0.5), 1.0)
+	return end + 10.0
 
 
 func _record(key: String) -> Dictionary:

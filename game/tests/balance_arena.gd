@@ -93,7 +93,7 @@ func _dress(w: World, lv: int) -> void:
 	dress(w, lv, _gear)
 
 
-static func dress(w: World, lv: int, gear := true) -> void:
+static func dress(w: World, lv: int, gear := true, picks := 6, low := false) -> void:
 	var pl := w.player
 	var g := pl.growth
 	pl.set_level(lv, 0.0)
@@ -111,13 +111,15 @@ static func dress(w: World, lv: int, gear := true) -> void:
 		var cls: Dictionary = w.data.balance["classes"]
 		var rng := Rng.new(lv * 31 + 5)
 		var grade := 1 if lv < 5 else (2 if lv < 20 else 3)
+		if low:   # 한 등급 아래(대충 끼운 사람). g1.3.319까지는 20레벨부터도 1등급을 입혀 두 등급 아래였다
+			grade = maxi(grade - 1, 1)
 		for i in Gear.EQUIP_KEYS.size():
 			var key: String = Gear.EQUIP_KEYS[i]
 			if lv < 3 and key != "weapon":
 				continue
 			var slot := Gear.slot_of_key(key)
 			var best := {}
-			for t in 6:   # 여섯 벌 주워 하나 고름(짐에서 나은 것을 끼는 만큼)
+			for t in picks:   # 여섯 벌 주워 하나 고름(짐에서 나은 것을 끼는 만큼)
 				var it := Gear.roll_item(cfg, lv, "normal", rng, pl.class_id, cls, i * 10 + t + 1, grade, slot, grade)
 				if slot == "weapon" and str(it["cls"]) != pl.class_id:
 					continue
@@ -125,7 +127,7 @@ static func dress(w: World, lv: int, gear := true) -> void:
 					best = it
 			if best.is_empty():
 				continue
-			for n in _step_of(LIT, lv):
+			for n in (0 if low else _step_of(LIT, lv)):
 				var al := Gear.awaken_lines(best)
 				Gear.pour(cfg, best, int(al[0]) if not al.is_empty() else -1, "ember", rng, {})
 			g.equip[key] = best
@@ -149,7 +151,7 @@ func _fight(bal: Dictionary, input: Dictionary, lv: int, id: String, seed_value:
 		e.apply_rank(str(m[1]), data.section("spawn"), "")
 		var g := pl.growth.cfg
 		var el := lv + _dlv
-		e.set_level(el, pow(float(g["enemy_hp_lv"]), float(el - 1)), pow(float(g["enemy_dmg_lv"]), float(el - 1)))
+		e.set_level(el, pow(float(g["enemy_hp_lv"]), float(el - 1)), pow(float(g["enemy_dmg_lv"]), float(el - 1)) * (Enemy.boss_early(el, data.section("spawn")) if e.rank == "boss" else 1.0))
 		if str(m[1]) != "":
 			w.give_moves(e)
 		foes.append(e)

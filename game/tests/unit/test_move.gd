@@ -25,7 +25,7 @@ func test_corner_rounding_stays_on_walkable() -> void:
 	var arrived := 0
 	var off := 0
 	var tries := 0
-	for i in 40:
+	for i in 160:
 		var a := _rand_walk(w, rng)
 		var b := _rand_walk(w, rng)
 		if a.distance_to(b) < 5.0 or a.distance_to(b) > 30.0:
@@ -35,7 +35,7 @@ func test_corner_rounding_stays_on_walkable() -> void:
 		var cmd := PlayerCmd.new()
 		cmd.cursor = b
 		cmd.move_pressed = true
-		for k in 900:
+		for k in 2700:   # 곧장은 30m라도 벽을 돌면 멀다(묘소가 커짐)
 			p.tick(cmd, w.dt, w)
 			cmd.move_pressed = false
 			if not w.nav.walkable(p.pos):

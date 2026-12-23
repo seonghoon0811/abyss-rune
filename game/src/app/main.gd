@@ -44,7 +44,7 @@ func _ready() -> void:
 	add_child(loading)
 	# 프레임 시간 나눠 보기(HUD 오른쪽 위): 그리기 준비(CPU)·GPU 시간을 엔진이 재게 한다
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
-	loading.set_progress(0.0, "데이터")
+	loading.set_progress(0.0)
 	_boot()
 
 
@@ -53,6 +53,8 @@ func _boot() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_mark("엔진 시작~첫 화면")
+	if "--wip" in OS.get_cmdline_user_args():   # 연출 전 기술까지 켜고 보기(GameData._drop_wip)
+		GameData.wip_force = true
 	data = GameData.load_default()
 	if not data.ok():
 		_show_fatal("데이터 검사 실패\n" + data.describe_problems())
@@ -128,13 +130,13 @@ func _boot() -> void:
 
 	_mark("데이터·세계·화면 준비")
 	var ids: Array = data.section("world").get("maps", [world.map.id])
-	await view.prepare_maps(ids, hud.minimap, func(f: float, t: String) -> void: loading.set_progress(f * 0.35, t))
+	await view.prepare_maps(ids, hud.minimap, func(f: float) -> void: loading.set_progress(f * 0.35))
 	_mark("지도 짓기")
 	sound.refresh_place()
 	sound.rebuild_emitters()
 	rig.follow(view.focus_point(), 1.0)
 	if not skip_warm:
-		await view.warmup(func(f: float, t: String) -> void: loading.set_progress(0.35 + f * 0.65, t))
+		await view.warmup(func(f: float) -> void: loading.set_progress(0.35 + f * 0.65))
 	_mark("셰이더 미리 그리기 %d" % view.warm_count)
 	if not _human_start():
 		await _rehearse()   # 사람은 캐릭터를 고른 뒤 그 직업으로(_start_playing)
@@ -146,11 +148,14 @@ func _boot() -> void:
 	clock.advance(0.0)
 	playing = true
 	ready_to_play.emit()
-	await loading.finish()
-	_auto_rearm()
 	if _human_start():
 		hitch.start("심연의 룬 %s · %s · %s" % [str(data.balance["version"]), adapter, view.graphics.info(get_viewport())])
+		if Graphics.is_integrated():
+			_cards = Thread.new()
+			_cards.start(Graphics.installed_adapters)
 		_open_slots()   # 사람이 켤 때: 캐릭터 고르기(시험 도구는 auto_graphics를 꺼서 건너뜀)
+	await loading.finish()   # 캐릭터 고르기가 뜬 다음 걷는다(사이에 야영지가 비치던 것)
+	_auto_rearm()
 
 
 ## 사람이 켠 게임인가(시험·촬영 도구·--class= 바로 시작·--open-all이 아님).
@@ -173,9 +178,10 @@ func _load_slot(i: int) -> void:
 		hud.slots.open()
 		return
 	var cid := world.player.class_id
+	var wk := world.data.weapon()
 	SaveStore.apply(world, d)
 	world.vault = SaveStore.read_vault((world.data.balance.get("gear", {}) as Dictionary).get("vault", {}))
-	if world.player.class_id != cid:
+	if world.player.class_id != cid or world.data.weapon() != wk:
 		view.rebuild_player()
 	slot = i
 	_created_at = int((d.get("meta", {}) as Dictionary).get("created_at", 0))
@@ -229,7 +235,7 @@ func _prepare_map(events: Array[Dictionary]) -> void:
 	rig.follow(view.focus_point(), 1.0)
 	if skip_warm:
 		return
-	await view.warmup(func(f: float, t: String) -> void: loading.set_progress(f * 0.5, t))
+	await view.warmup(func(f: float) -> void: loading.set_progress(f * 0.5))
 	_mark("셰이더 미리 그리기 %d" % view.warm_count)
 	await _rehearse()
 
@@ -241,9 +247,9 @@ func _rehearse() -> void:
 	if OS.has_feature("web") or skip_warm:
 		return
 	if view.needs_rehearsal():
-		await view.rehearse(func(f: float) -> void: loading.set_progress(0.5 + 0.3 * f, "기술·적 준비 %d%%" % roundi(f * 100.0)))
+		await view.rehearse(func(f: float) -> void: loading.set_progress(0.5 + 0.3 * f))
 		_mark("기술·적 미리 그리기")
-	await view.sweep(func(f: float) -> void: loading.set_progress(0.8 + 0.2 * f, "지도 훑기 %d%%" % roundi(f * 100.0)))
+	await view.sweep(func(f: float) -> void: loading.set_progress(0.8 + 0.2 * f))
 	_mark("지도 훑기")
 
 
@@ -271,9 +277,26 @@ func _notification(what: int) -> void:
 		_save()
 
 
+var _cards: Thread   ## 내장 그래픽으로 켜졌을 때 별도 카드가 있는지 알아보는 실
+
+## 알아보기가 끝났으면 기록하고, 별도 카드가 있는데 못 쓰고 있으면 알린다.
+func _check_cards() -> void:
+	if _cards == null or _cards.is_alive():
+		return
+	var names: PackedStringArray = _cards.wait_to_finish()
+	_cards = null
+	hitch.say("그래픽 장치: " + ", ".join(names))
+	var better := Graphics.better_card(names)
+	if better != "":
+		hud.warn_card(better)
+
+
 ## 장면이 사라질 때(끄기 · 처음 화면으로): 뒤에서 쓰던 저장·끊김 기록을 다 마친다. 남겨 두면 엔진이 꺼지며 비정상 종료한다(g1.3.178 흐름 시험).
 func _exit_tree() -> void:
 	SaveStore.finish()
+	if _cards != null:
+		_cards.wait_to_finish()
+		_cards = null
 	hitch.flush(true)
 
 
@@ -294,7 +317,7 @@ func _on_class_chosen(cid: String) -> void:
 		world.set_class(cid)
 		view.rebuild_player()
 		playing = false
-		loading.show_now("기술 준비")
+		loading.show_now()
 		await get_tree().process_frame
 		await _rehearse()
 		playing = true
@@ -343,6 +366,7 @@ func _mark(label: String) -> void:
 
 
 func _process(delta: float) -> void:
+	_check_cards()
 	if world == null or view == null or hud == null:
 		return
 	if sound != null:
@@ -393,6 +417,10 @@ func _process(delta: float) -> void:
 		if unbuilt != "":
 			_enter_new_map(unbuilt, events)   # 처음 가는 지도: 불러오는 화면 뒤에서 짓고 이어서 진행
 			return
+		for e in events:
+			if e["kind"] == &"weapon_changed":   # 무기를 바꿔 쥐면 주인공 몸(무기 모양)을 다시 그림
+				view.rebuild_player()
+				break
 		var t2 := Time.get_ticks_usec()
 		view.on_events(events)
 		HitchLog.add(&"소식 그림", t2)
@@ -409,6 +437,7 @@ func _process(delta: float) -> void:
 		_save()
 	var t3 := Time.get_ticks_usec()
 	view.render(clock.alpha)
+	view.look_ahead(hud.minimap)
 	HitchLog.add(&"화면", t3)
 	rig.shake(view.take_shake() * Settings.shake)
 	rig.follow(view.focus_point(), delta)
@@ -422,7 +451,7 @@ func _process(delta: float) -> void:
 ## 소식 중 아직 3D 그림이 없거나 훑어 두지 않은(셰이더 준비 안 된) 지도로 바뀐 것이 있으면 그 id.
 func _unbuilt_map(events: Array[Dictionary]) -> String:
 	for e in events:
-		if e["kind"] == &"map_loaded" and not (view.has_map(str(e["id"])) and view.is_swept(str(e["id"]))):
+		if e["kind"] == &"map_loaded" and not (view.has_map(str(e["id"])) and (bool(e.get("walked", false)) or view.is_swept(str(e["id"])))):
 			return str(e["id"])
 	return ""
 
@@ -622,11 +651,11 @@ func _change_graphics(auto: bool, prefix: String, to_level: int = -1) -> void:
 	var from := str(Graphics.LEVELS[view.graphics.level])
 	var to_i := view.graphics.below() if auto else (to_level if to_level >= 0 else view.graphics.stepped(1))
 	var head := "그래픽 단계 %s → %s" % [from, str(Graphics.LEVELS[to_i])]
-	loading.show_now(head + " · 그림자·빛 다시 굽는 중")
+	loading.show_now(head)
 	await get_tree().process_frame
 	await RenderingServer.frame_post_draw   # 가리는 화면이 실제로 그려진 다음 바꾼다
 	var label := view.lower_graphics() if auto else view.set_graphics(to_i)
-	await view.warmup(func(f: float, t: String) -> void: loading.set_progress(f, head + " · " + t))
+	await view.warmup(func(f: float) -> void: loading.set_progress(f))
 	if slot >= 0 or not _human_start():
 		await _rehearse()
 	playing = true

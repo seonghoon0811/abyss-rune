@@ -75,6 +75,11 @@ const BALANCE: Dictionary = {
 		"boss_step": "num:0.01..1",
 		"boss_spill": "num:0..100",
 		"boon": "dict",
+		"lamp?": {   # 숨등 심지 접사가 쓰는 고정 값(g1.3.354, Player.pour)
+			"push_r": "num:0..20",
+			"pour_hurt_heal": "num:0..5",
+			"low_full_at": "num:0..1",
+		},
 	},
 	"growth": {   # 5단계 성장 v2(g1.3.13x) — 칸 뜻은 balance.json growth._note, 규칙은 src/sim/growth.gd
 		"xp_k": "num:>0",
@@ -120,6 +125,10 @@ const BALANCE: Dictionary = {
 		"oath_base": "int:0..10",
 		"bag_size": "int:1..500",
 		"oaths": "dict:dict",
+		"paths?": "dict:dict",   # 전직 24갈래(g1.3.289, 시트 02 전직) — 규칙은 Growth.path_blocked
+		"path_trial?": "bool",
+		"wip_on?": "bool",   # 연출 전 기술(정의에 wip true)을 게임에 넣나 — 끄면 GameData가 뺀다(12-23)
+		"swap_time?": "num:>=0",   # 무기 바꿔 쥐는 초(12-23, 기획서 03 2-2) — 규칙은 World.request_weapon
 	},
 	"gear?": {   # 장비(g1.3.186) — 칸 뜻은 balance.json gear._note, 규칙은 src/sim/gear.gd
 		"drop": "dict:num:0..1",
@@ -127,9 +136,11 @@ const BALANCE: Dictionary = {
 		"boss_drop": "dict",
 		"cache_drop": "dict:list:int:0..10",
 		"grade_w": "list:num:>=0",
+		"grade_w_by?": "list:dict",   # 깊이마다 등급 무게 [{lv, w}] — lv 오름차순(시트 04 파밍_단계)
 		"unique_lv": "int:1..200",
 		"own_weapon": "num:0..1",
 		"slot_w": "dict:num:>=0",
+		"slot_empty_k?": "num:1..10",   # 비어 있는 부위가 나올 무게 배
 		"tier_lv": "list:int:1..200",
 		"pickup_r": "num:0.3..5",
 		"despawn": "num:>0",
@@ -189,11 +200,30 @@ const BALANCE: Dictionary = {
 		"tempo_by_kind": "dict:num:0.3..3",
 		"moves": "dict:dict",
 		"seqs": "dict:dict",     # 몸마다 네 칸 차례와 단계(g1.3.230) — test_boss_rules가 확인
+		"manners": "dict:dict",  # 기술 사이의 몸가짐(BossManner, g1.3.241) — test_boss_manner가 확인
 		"rules": "dict:dict",    # 그 싸움에만 있는 규칙(BossRules)
 	},
 	"enemies": "dict:dict",
 	"named": "dict:dict",
 	"classes": "dict",       # 직업 3종(g1.3.113) — 직업마다 player·combo·dash·skills·auto·직업 장치. GameData.section이 지금 직업 칸을 먼저 본다
+	"watch": {               # 교대 나팔(외성 보루, Watch)
+		"march": "num:1..60",
+		"march_long": "num:1..60",
+		"pace": "num:0.5..10",
+		"horn_cd": "num:0..300",
+		"twice": "num:0..30",
+		"tangle": "num:0..60",
+		"call_base": "int:0..20",
+		"call_max": "int:0..40",
+		"call_cap": "int:0..60",
+		"truce": "num:0..600",
+		"cower": "num:0..20",
+		"feud_r": "num:0..40",
+		"feud_break": "num:0..60",
+		"feud_dmg": "num:0..1",
+		"fallen_max": "int:0..60",
+		"_note": "str",
+	},
 	"recall": {
 		"time": "num:0..20",
 		"cd": "num:0..120",
@@ -212,6 +242,17 @@ const BALANCE: Dictionary = {
 		"pack_k": "num:0..5",
 		"gap_k": "num:0.1..5",
 		"horde": "dict",         # 몰려오는 떼(g1.3.211, Hordes)
+		"bells": {               # 묘소의 종(g1.3.336, CryptBells)
+			"warn": "num:0..30",
+			"bow": "num:0..10",
+			"bow_dmg": "num:1..5",
+			"bell_cd": "num:0..120",
+			"cap": "int:1..60",
+			"rise": "num:0.1..5",
+			"leash": "num:5..200",
+			"work_aggro": "num:0.5..30",
+			"chime": "num:0..10",
+		},
 		"elite_hp?": "num:>0",
 		"elite_dmg?": "num:>0",
 		"entrance_clear": "num:0..200",
@@ -224,6 +265,8 @@ const BALANCE: Dictionary = {
 		"pack_base": "num:1..20",
 		"pack_per_lv": "num:0..10",
 		"max_awake": "num:1..50",
+		"faction_gap": "num:0..200",
+		"near_grown": "num:0..200",
 		"camp_calm_r": "num:0..400",
 		"camp_calm_max": "num:1..20",
 		"camp_calm_gap": "num:0..200",
@@ -233,6 +276,9 @@ const BALANCE: Dictionary = {
 		"boss_hp": "num:>0",
 		"act_boss_hp": "num:>0",
 		"boss_dmg": "num:>0",
+		"boss_early": "num:>0",
+		"boss_early_lv": "num:1..100",
+		"boss_early_until": "num:1..100",
 	},
 	"turns": {               # 켜진 룬·빛 끊기(g1.3.216, RuneTurns)
 		"zones": "dict:list:str",
@@ -262,6 +308,15 @@ const BALANCE: Dictionary = {
 		"hurt_frac": "num:0..1",
 		"floor_frac": "num:0..1",
 		"lamp_r": "num:0..100",
+	},
+	"threshold": {           # 레벨 문턱(g1.3.240, Threshold)
+		"warn": "num:1..100",
+		"close": "num:1..100",
+		"confirm_s": "num:0..20",
+		"confirm_keep": "num:1..600",
+		"push_r": "num:1..60",
+		"push_speed": "num:0..40",
+		"fade_s": "num:0..20",
 	},
 	"interact": {            # 탐험 상호작용(g1.3.126, Interacts)
 		"reach": "num:0.3..5",
@@ -318,8 +373,12 @@ const MAP: Dictionary = {
 	"zones": "list:dict",
 	"props": "list:dict",
 	"buildings?": "list:dict",   # g1.3.178 안팎이 한 지도인 지상 던전: 벽·지붕을 세울 건물
+	"rivers?": "list:dict",      # 큰 들판의 강 {id, pts, w 폭, depth 바닥 깊이, water 물 폭} — 걷는 곳은 지도 도구가 이미 뺐다(그림·지도 표시용)
+	"crops?": "list:dict",       # 큰 들판의 곡식밭 {pts 배미, deg 이랑 방향, kind grain·stubble·dead} — 그림만(길은 막지 않는다)
+	"floors?": "list:dict",      # g1.3.178 지상 던전의 바닥 무늬(제단·고리)
 	"groups?": "list:dict",      # g1.3.201 자리를 옮기는 무리(상단·떠돌이) {id, sites}
 	"gates?": "list:dict",       # g1.3.201 부탁을 풀면 열리는 길 {id, at, r, open}
+	"bells?": "dict",            # g1.3.336 묘소의 종·관·깨어나는 차례(CryptBells)
 	"doors?": "list:dict",       # g1.3.178 반대쪽에서 여는 문·조건 문
 }
 

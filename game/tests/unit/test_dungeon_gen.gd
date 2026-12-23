@@ -4,7 +4,7 @@ extends TestCase
 
 
 func _recipe() -> Dictionary:
-	var f := FileAccess.open("res://data/maps/dungeon_01.json", FileAccess.READ)
+	var f := FileAccess.open("res://data/maps/dungeon_02.json", FileAccess.READ)
 	return JSON.parse_string(f.get_as_text())
 
 
@@ -21,14 +21,14 @@ func test_seeds_pass_audit() -> void:
 	var data := default_data()
 	var bad := 0
 	var notes := PackedStringArray()
-	# g1.3.61: 지하 셋 + 작은 심연 둘 — 조리법마다 시드 12개
-	for id: String in ["dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02"]:
+	# g1.3.61: 지하 셋 + 작은 심연 둘 — 조리법마다 시드 12개(g1.3.336 묘소는 정해진 도면이라 뺌 → test_crypt)
+	for id: String in ["dungeon_02", "dungeon_03", "rift_01", "rift_02"]:
 		for s in 12:
 			var r := DungeonAudit.audit(data, id, 1000 + s * 7919)
 			if not bool(r.get("ok", false)):
 				bad += 1
 				notes.append("%s 시드 %d: %s" % [id, 1000 + s * 7919, ", ".join(r.get("problems", PackedStringArray()))])
-	eq(bad, 0, "지하 다섯 × 시드 12개 모두 점검 통과 " + "; ".join(notes))
+	eq(bad, 0, "조리법 넷 × 시드 12개 모두 점검 통과 " + "; ".join(notes))
 
 
 ## g1.3.74 지하 기록 조각: 지하 다섯 × 시드 8개 모두 기록 둘이 걷는 곳·등불과 떨어진 자리에 있고, 다가가면 한 번 읽힌다.
@@ -36,7 +36,7 @@ func test_records_placed_and_read_once() -> void:
 	var data := default_data()
 	var missing := PackedStringArray()
 	# g1.3.181 두 층: 기록은 층마다 1~2개(던전 하나에 둘 이상)
-	for id: String in ["dungeon_01", "dungeon_01_f2", "dungeon_02", "dungeon_02_f2", "dungeon_03", "dungeon_03_f2",
+	for id: String in ["dungeon_02", "dungeon_02_f2", "dungeon_03", "dungeon_03_f2",
 			"rift_01", "rift_01_f2", "rift_02", "rift_02_f2"]:
 		var f := FileAccess.open("res://data/maps/%s.json" % id, FileAccess.READ)
 		var raw: Dictionary = JSON.parse_string(f.get_as_text())
@@ -152,3 +152,30 @@ func test_rift_dark_and_lights() -> void:
 	for i in 60:
 		w2.step(idle)
 	eq(w2.taint, 0.0, "지하는 잠식 없음")
+
+## 작은 심연의 보스 방에는 빛이 둘 넘게 있고 서로 떨어져 있다(g1.3.306) — 빛 사이를 옮겨 다니며 싸운다.
+func test_rift_boss_room_lights() -> void:
+	var bad := PackedStringArray()
+	var three := 0
+	for id: String in ["rift_01_f2", "rift_02_f2"]:
+		var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/maps/%s.json" % id))
+		for s in 12:
+			var gen := DungeonGen.generate(raw, 2000 + s * 613)
+			var room := {}
+			for r: Dictionary in gen["_gen"]["graph"]:
+				if r["role"] == "boss":
+					room = r
+			var c := Vector2(float(room["at"][0]), float(room["at"][1]))
+			var at: Array[Vector2] = []
+			for mk in MapDef.parse(gen).markers_of("light"):
+				var p := MapDef.marker_pos(mk)
+				if p.distance_to(c) < float(room["r"]):
+					for q in at:
+						if p.distance_to(q) < 10.0:
+							bad.append("%s 시드 %d: 빛이 %.1fm로 붙음" % [id, 2000 + s * 613, p.distance_to(q)])
+					at.append(p)
+			if at.size() < 2:
+				bad.append("%s 시드 %d: 보스 방 빛 %d개" % [id, 2000 + s * 613, at.size()])
+			three += 1 if at.size() >= 3 else 0
+	print("  보스 방 빛 셋인 판 %d / 24" % three)
+	eq(bad.size(), 0, "작은 심연 보스 방 빛 둘+ · 서로 10m+ " + "; ".join(bad))

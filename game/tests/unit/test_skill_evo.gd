@@ -1,153 +1,38 @@
-extends TestCase
-## 기술 진화 72줄·룬 변화 90줄(g1.3.195, 시트 02 「기술_진화」·「기술_룬변화」 → tools/skills/evo_import.py → balance arts.*.evo·fam)이
-## 게임에서 실제로 도는지: 줄마다 써 보기(오류 없이 맞힘) · 한 대 배 = 시트 셈 · 기술마다 진화가 바꾸는 것(처형·얼음·다시 내닫기·
-## 맞힌 만큼 늘어남·끝 내리찍기·퍼지는 고리·성벽·머무는 칼·매가 내린다·이어 터지는 덫·룬빛 돌려받기·맴도는 불기둥) ·
-## 룬 변화 효과(옮겨붙는 불·얼음 깨짐·번개 튐·장판 안 얼음·늦은 한 번 더).
-
-const CLASSES := ["berserker", "hunter", "mage"]
-const KEYS := ["a", "b", "a2", "b2"]
-const FAMS := ["ember", "blade", "frost", "bolt", "shadow"]
+extends "res://tests/unit/skill_evo_base.gd"
+## 기술 진화·룬 변화(g1.3.195, 시트 02 「기술_진화」·「기술_룬변화」 → tools/skills/evo_import.py → balance arts.*.evo·fam) —
+## 첫 무기 셋(대검·장궁·지팡이, 진화 144·룬 변화 180)과 진화가 바꾸는 것(처형·얼음·다시 내닫기·맞힌 만큼 늘어남·끝 내리찍기·
+## 퍼지는 고리·성벽·머무는 칼·매가 내린다·이어 터지는 덫·룬빛 돌려받기·맴도는 불기둥) · 룬 변화 효과(옮겨붙는 불·얼음 깨짐·번개 튐·
+## 장판 안 얼음·늦은 한 번 더). 새 무기 아홉은 test_skill_evo_<무기>(g1.3.353에 나눔 — 공용 칸 skill_evo_base.gd).
 
 
-func _world(cid := "berserker") -> World:
-	var d := default_data()
-	d.class_id = cid
-	var w := World.new(d, 1, "test_open")
-	w.player.rune_regen = 0.0
-	w.player.rune = w.player.rune_max
-	return w
-
-
-func _cmd(cursor: Vector2, key: StringName = &"") -> PlayerCmd:
-	var c := PlayerCmd.new()
-	c.cursor = cursor
-	if key != &"":
-		c.presses[key] = true
-	return c
-
-
-func _run(w: World, cmd: PlayerCmd, seconds: float) -> Array[Dictionary]:
-	var evs: Array[Dictionary] = []
-	for i in int(seconds / w.dt):
-		w.step(cmd)
-		cmd.clear_presses()
-		for e in w.events.drain():
-			evs.append(e)
-	return evs
-
-
-func _dummy(w: World, at: Vector2, hp := 50000.0) -> Enemy:
-	var e := w.add_enemy("dummy", at)
-	e.aggro = 0.0
-	e.hp_max = hp
-	e.hp = hp
-	return e
-
-
-func _of(evs: Array[Dictionary], kind: StringName) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	for e in evs:
-		if e["kind"] == kind:
-			out.append(e)
-	return out
-
-
-func _stone(kind: String, val: float) -> Dictionary:
-	return {"id": "t_" + kind, "kind": "rune_mod", "mod": kind, "val": val, "lv": 40}
-
-
-## 기술을 W에 끼우고 진화 key(a·b = 랭크 3, a2·b2 = 랭크 5)와 돌을 입힌다.
-func _form(w: World, id: String, key: String, stones := []) -> void:
-	var g := w.player.growth
-	w.player.equip_skill(&"skill_w", id)
-	if key != "":
-		g.evo[id] = key.substr(0, 1)
-		if key.length() == 1:
-			g.set_open_all(false)
-			g.level = 40
-			g.learned[id] = 3
-	g.mods[id] = stones
-	w.player.rebuild_skills()
-
-
-## 앞줄 넷 + 둘레 여덟(써 보기 과녁).
-func _targets(w: World, n_ring := 8) -> Array[Enemy]:
-	var p := w.player.pos
-	var out: Array[Enemy] = []
-	for i in 4:
-		out.append(_dummy(w, p + Vector2(2.5 + i * 2.6, (i % 2) * 0.5)))
-	for i in n_ring:
-		out.append(_dummy(w, p + Vector2.RIGHT.rotated(TAU * i / n_ring + 0.3) * 3.0))
-	return out
-
-
-func _skill_hits(evs: Array[Dictionary]) -> int:
-	return _of(evs, &"hit").filter(func(e: Dictionary) -> bool: return e["skill"] == &"skill_w").size()
-
-
-func _arts(cid: String) -> Dictionary:
-	var out := {}
-	var pool := default_data().skill_pool(cid)
-	for id: String in pool:
-		if (pool[id] as Dictionary).has("evo"):
-			out[id] = pool[id]
-	return out
+func _sets() -> Array:
+	return _sets_of(["first"])
 
 
 # ------------------------------------------------------------------ 자료
 
 func test_rows_loaded_from_sheet() -> void:
-	var n_evo := 0
-	var n_fam := 0
-	for cid: String in CLASSES:
-		for id: String in _arts(cid):
-			var a: Dictionary = _arts(cid)[id]
-			for k: String in KEYS:
-				var e: Dictionary = (a["evo"] as Dictionary).get(k, {})
-				check(e.has("name") and e.has("hit_k") and int(e.get("rank", 0)) == (3 if k.length() == 1 else 5),
-					"%s.%s %s: 이름·한 대 배·랭크" % [cid, id, k])
-				var want := float(e["mul"]) * float(e["sum0"]) / float(e["sum1"])
-				check(absf(float(e["hit_k"]) - want) < 0.002, "%s.%s %s: 한 대 배 = 시트 피해 × 원래 합 ÷ 새 합" % [cid, id, k])
-				n_evo += 1
-			for f: String in FAMS:
-				var r: Dictionary = (a["fam"] as Dictionary).get(f, {})
-				check(r.has("eff") and r.has("when") and r.has("v"), "%s.%s %s: 룬 변화 줄" % [cid, id, f])
-				n_fam += 1
-	check(n_evo == 72 and n_fam == 90, "진화 72줄 · 룬 변화 90줄(파수꾼 8 · 길잡이 8 · 점등사 2)(%d · %d)" % [n_evo, n_fam])
+	var n: Array = _check_rows(_sets())
+	check(int(n[0]) == 144 and int(n[1]) == 180, "첫 무기 셋: 진화 144줄 · 룬 변화 180줄(직업마다 12, 전직 넷 포함)(%d · %d)" % [n[0], n[1]])
+	var all: Array = _check_rows(_sets_of(["first"] + _new_weapons()))
+	check(int(all[0]) == 336 and int(all[1]) == 420,
+		"모두: 진화 336줄 · 룬 변화 420줄(첫 무기 셋 + 검과 방패·양손도끼·쌍도끼·쌍석궁)(%d · %d)" % [all[0], all[1]])
 	var mods: Dictionary = default_data().balance["mods"]
 	check(mods.has("blade") and str(mods["blade"]["group"]) == "elem" and int(mods["blade"]["from_lv"]) == 7,
 		"칼날 돌(시트 03 룬변형 19행) 17번째")
 
 
-## 줄마다 써 보기: 진화 72줄 모두 오류 없이 맞히고, 입힌 한 대 배가 그 줄 값.
+## 진화가 들어간 새 무기(무기별 시험 파일이 있는 것).
+func _new_weapons() -> Array:
+	return ["sns", "ga", "da", "hx"]
+
+
 func test_every_evolution_casts() -> void:
-	for cid: String in CLASSES:
-		for id: String in _arts(cid):
-			for k: String in KEYS:
-				var w := _world(cid)
-				_targets(w)
-				_form(w, id, k)
-				var sd: Dictionary = w.player.skills[&"skill_w"]
-				var row: Dictionary = sd["evo"][k]
-				check(absf(float(sd["dmg_k"]) - float(row["hit_k"])) < 1e-4 and sd["evo_name"] == row["name"],
-					"%s.%s %s %s: 입힌 정의" % [cid, id, k, row["name"]])
-				var evs := _run(w, _cmd(w.player.pos + Vector2(6.0, 0.0), &"skill_w"), 4.0)
-				check(_skill_hits(evs) > 0, "%s.%s %s %s: 써서 맞힘(%d)" % [cid, id, k, row["name"], _skill_hits(evs)])
+	_cast_every_evo(_sets())
 
 
-## 룬 변화 90줄 모두: 그 계열 돌을 끼워 써 보면 오류 없이 맞힌다.
-func test_every_rune_change_casts() -> void:
-	var mid := {"ember": 0.15, "blade": 0.2, "frost": 0.2, "bolt": 0.22, "shadow": 0.08}
-	for cid: String in CLASSES:
-		for id: String in _arts(cid):
-			for f: String in FAMS:
-				var w := _world(cid)
-				_targets(w)
-				_form(w, id, "", [_stone(f, float(mid[f]))])
-				var fr: Dictionary = w.player.skills[&"skill_w"]["fam_row"]
-				check(str(fr.get("fam", "")) == f, "%s.%s %s: 룬 변화 줄 켜짐" % [cid, id, f])
-				var evs := _run(w, _cmd(w.player.pos + Vector2(6.0, 0.0), &"skill_w"), 4.0)
-				check(_skill_hits(evs) > 0, "%s.%s %s %s: 써서 맞힘" % [cid, id, f, fr.get("name", "")])
+func test_sum0_matches_current_base() -> void:
+	_check_sum0(_sets())
 
 
 # ------------------------------------------------------------------ 진화가 바꾸는 것
@@ -210,22 +95,30 @@ func test_recast_dash() -> void:
 	check(w.player.skills[&"skill_w"].has("dash"), "마지막 뒤엔 원래 꼴로")
 
 
-func test_extend_by_hits() -> void:
+## 질풍 연사「몰이비」 진화(g1.3.294): 걷는 질풍 열여섯 발 · 한곳에 꽂는 질풍 모두 한 적에게 · 마지막 살 맞힌 적마다 용오름.
+func test_sonagi_evolutions() -> void:
 	var w := _world("hunter")
 	var p := w.player.pos
-	_form(w, "sonagi", "b2")
-	var evs := _run(w, _cmd(p + Vector2(10.0, 0.0), &"skill_w"), 2.4)
+	_form(w, "sonagi", "a2")
+	var evs := _run(w, _cmd(p + Vector2(10.0, 0.0), &"skill_w"), 2.6)
 	var shots := _of(evs, &"proj_fire").filter(func(e: Dictionary) -> bool: return e["skey"] == &"skill_w").size()
-	check(shots == 8, "끊임없는 시위: 못 맞히면 여덟 발(%d)" % shots)
+	check(shots == 16, "걷는 질풍: 열여섯 발(%d)" % shots)
+	w = _world("hunter")
+	p = w.player.pos
+	var tg := _dummy(w, p + Vector2(7.0, 4.0))
+	_dummy(w, p + Vector2(9.0, -3.0))
+	_form(w, "sonagi", "b")
+	evs = _run(w, _cmd(tg.pos, &"skill_w"), 2.4)
+	var on_tg := _of(evs, &"hit").filter(func(e: Dictionary) -> bool: return e["id"] == tg.id).size()
+	check(on_tg == 10, "한곳에 꽂는 질풍: 열 발이 모두 커서 곁 적에게(%d)" % on_tg)
 	w = _world("hunter")
 	p = w.player.pos
 	for i in 3:
-		_dummy(w, p + Vector2(5.0 + i, 0.0))
+		_dummy(w, p + Vector2(5.0 + 2.0 * i, 0.0))
 	_form(w, "sonagi", "b2")
 	evs = _run(w, _cmd(p + Vector2(10.0, 0.0), &"skill_w"), 2.4)
-	shots = _of(evs, &"proj_fire").filter(func(e: Dictionary) -> bool: return e["skey"] == &"skill_w").size()
-	check(shots > 8, "맞힐수록 늘어나 더 쏨(%d)" % shots)
-	check(_of(evs, &"proj_fire").filter(func(e: Dictionary) -> bool: return e["style"] == "arrow_spear").size() == 1, "끝은 창만 한 화살")
+	check(_of(evs, &"delayed_strike").filter(func(e: Dictionary) -> bool: return e["sub"] == "spout").size() == 1,
+		"마지막 살: 창이 처음 맞힌 자리에서 용오름 한 번(적마다 터지면 뭉친 무리에 여섯 번 겹쳐 8배, g1.3.302)")
 
 
 func test_spin_end_slam_and_orbit() -> void:
@@ -266,19 +159,19 @@ func test_ring_wall_hold_drop() -> void:
 	w = _world("hunter")
 	p = w.player.pos
 	_dummy(w, p + Vector2(8.0, 0.0))
-	_form(w, "maenun", "b2")
-	evs = _run(w, _cmd(p + Vector2(8.0, 0.0), &"skill_w"), 2.2)
-	check(_of(evs, &"delayed_strike").filter(func(e: Dictionary) -> bool: return e["sub"] == "hawk_drop").size() == 1, "매가 내린다: 맞은 적 위로 큰 빛 화살")
+	_form(w, "maenun", "a2")
+	evs = _run(w, _cmd(p + Vector2(8.0, 0.0), &"skill_w"), 2.6)
+	check(_of(evs, &"delayed_strike").filter(func(e: Dictionary) -> bool: return e["sub"] == "sky_rain").size() == 6, "꿰뚫린 하늘: 지나온 줄에 하늘 살 여섯")
 
 
 func test_trap_chain_and_kill_rune() -> void:
 	var w := _world("hunter")
 	var p := w.player.pos
-	_form(w, "deot", "a2")
+	_form(w, "deot", "a")
 	var aim := p + Vector2(6.0, 0.0)
 	var evs := _run(w, _cmd(aim, &"skill_w"), 1.2)
 	var traps := _of(evs, &"zone_add").filter(func(e: Dictionary) -> bool: return e["skey"] == &"skill_w")
-	check(traps.size() == 3, "줄지은 덫: 셋을 나란히(%d)" % traps.size())
+	check(traps.size() == 3, "이어진 진: 문양 셋을 나란히(%d)" % traps.size())
 	if traps.is_empty():
 		return
 	_dummy(w, traps[0]["pos"])
@@ -361,3 +254,14 @@ func test_rune_change_effects() -> void:
 	evs = _run(w, _cmd(p + Vector2(5.0, 0.0), &"skill_w"), 1.4)
 	check(_of(evs, &"hit").filter(func(e: Dictionary) -> bool: return e["id"] == b1.id and str(e.get("rider", "")) == "blade").size() > 0,
 		"칼날 돌(둘째·다른 계열): 기본 효과 다시 베기만 붙음")
+
+
+## 머무는 탄은 커서 자리에서 멈춰 간다(g1.3.302): 예전엔 늘 사거리 끝(16m)이라 회오리가 겨눈 적을 지나쳐 혼자 돌았다.
+func test_lingering_shot_stops_at_cursor() -> void:
+	for far: float in [5.0, 9.0]:
+		var w := _world("hunter")
+		_form(w, "dolgae", "")
+		var from := w.player.pos
+		var evs := _run(w, _cmd(from + Vector2(far, 0.0), &"skill_w"), 3.0)
+		var holds := _of(evs, &"proj_hold")
+		check(holds.size() == 1 and absf((holds[0]["pos"] as Vector2).distance_to(from) - far) < 0.8, "돌개가 %.0fm 겨눈 자리에서 멈춤" % far)

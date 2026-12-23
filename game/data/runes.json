@@ -14,21 +14,27 @@
       "name": "살별",
       "gloss": "혜성",
       "desc": "꼬리를 끌며 떨어지는 별. 쓰면 하늘에서 무언가 떨어진다.",
-      "where": "잿빛 들판 — 성벽 수호 비석 탁본",
+      "where": "잿빛 들판, 왕의 다리 비석",
       "get": {
         "how": "stele",
-        "map": "field_01",
-        "id": "f_stele1"
+        "map": "ash_01",
+        "id": "w_stele_king",
+        "also": [
+          {
+            "map": "ash_07",
+            "id": "stele_stockade"
+          }
+        ]
       }
     },
     "matbaram": {
       "name": "맞바람",
       "gloss": "마주 부는 바람",
       "desc": "마주 불어오는 바람. 쓰면 몸이 바람을 타고 물러나며 친다.",
-      "where": "잿빛 들판 — 화로 고원 이정 비석 탁본",
+      "where": "잿빛 들판 — 거대 화로 곁 이정 비석 탁본",
       "get": {
         "how": "stele",
-        "map": "field_01",
+        "map": "ash_05",
         "id": "f_stele3"
       }
     },

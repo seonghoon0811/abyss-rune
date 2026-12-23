@@ -1428,8 +1428,14 @@ def main() -> None:
     makers.update(under_kit.makers(sys.modules[__name__], runetech_kit))
     import abbey_kit  # 꺼진 등불 수도원(g1.3.178): 등탑·등불·식탁·침상·재 단지·각인 책상
     makers.update(abbey_kit.makers(sys.modules[__name__], camp_kit, camp_kit2, runetech_kit))
+    import fallen_kit  # 무너진 나라·고대 문명의 큰 것(g1.3.262 들판 풍경): 등탑 보루(무너진 성 자리) — 중세 성 대신 시대 양식
+    makers.update(fallen_kit.makers(sys.modules[__name__], camp_kit, camp_kit2, castle_kit, town_kit))
     import settle_kit  # 거점 마을 물건(g1.3.202): 재벽돌 가마·말리는 벽돌
     makers.update(settle_kit.makers(sys.modules[__name__], camp_kit, camp_kit2))
+    import land_kit  # 들판의 상징물(12-22 이름과 배경 맞추기): 물바퀴·그물·강배·곡식 단·방책·봉화대
+    makers.update(land_kit.makers(sys.modules[__name__], camp_kit, camp_kit2))
+    import hold_kit  # 하늬재 망명 성채(g1.3.208): 고리 담·보루·성문·큰 등탑·살림집 줄·여왕의 자리
+    makers.update(hold_kit.makers(sys.modules[__name__], camp_kit, camp_kit2, runetech_kit, abbey_kit))
     only = [s for s in a.only.split(",") if s] or list(makers)
     made = [makers[k]() for k in only]
     for o in made:

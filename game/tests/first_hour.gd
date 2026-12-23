@@ -84,7 +84,7 @@ func _step() -> void:
 		if not _w.nav.walkable(pl.pos) and _w.nav.walkable(p0):
 			_flag("주인공이 막힌 칸에 들어감", "%s → %s 동작 %s→%s 끌림·밀림 %s" % [p0, pl.pos, Player.Act.keys()[act0], Player.Act.keys()[pl.act], str(_w.events.list.map(func(x: Dictionary) -> String: return str(x["kind"]))) if "list" in _w.events else ""])
 		if p0.distance_to(pl.pos) > 3.0 and act0 != Player.Act.DOWN and pl.act != Player.Act.DOWN:
-			_flag("한 칸에 %dm 넘게 건너뜀" % 3, "%s → %s 동작 %s" % [p0, pl.pos, Player.Act.keys()[pl.act]])
+			_flag("한 칸에 %dm 넘게 건너뜀" % 3, "%s → %s 동작 %s 까닭 %s · 곁 %s" % [p0, pl.pos, Player.Act.keys()[pl.act], str(_w.events.list.map(func(x: Dictionary) -> String: return str(x["kind"]))) if "list" in _w.events else "", str(_w.enemies.filter(func(x: Enemy) -> bool: return x.pos.distance_to(p0) < 8.0).map(func(x: Enemy) -> String: return "%s r%.1f %s %s" % [x.kind, x.radius, str(x.pos), Enemy.State.keys()[x.state]]))])
 	if pl.level < lv0 or pl.growth.xp + pl.level * 1.0e6 < xp0:
 		_flag("경험치·레벨이 줄어듦", "%d → %d" % [lv0, pl.level])
 	if pl.hp > pl.hp_max + 0.5:
@@ -197,15 +197,17 @@ func _loot_and_wear() -> void:
 				best = d
 		var id := int(best["id"])
 		var at: Vector2 = best["pos"]
-		if at.distance_to(_w.player.pos) > 25.0:
+		if at.distance_to(_w.player.pos) > 90.0:
 			break
-		_walk_to(at, 1.5, 12.0)
+		_walk_to(at, 1.5, 24.0)
 		var n0 := g.bag.size()
 		_cmd.presses[&"interact"] = true
-		for i in 40:
+		for i in 120:   # 휘두르던 칼을 거두고 나서 줍는다
 			_step()
+			if _w.loot.index_of(id) < 0:
+				break
 		if _w.loot.index_of(id) >= 0 and _w.player.pos.distance_to(at) < 1.8 and _w.player.act != Player.Act.DOWN:
-			_flag("곁에서 G를 눌러도 못 주움", str((best["item"] as Dictionary).get("name", "")))
+			_flag("곁에서 G를 눌러도 못 주움", "%s %s, 나 %s 거리 %.2f 짐 %d/%d 하는 일 %s 원함 %d 길점 %d 동작 %s 곁 물건 %s" % [str((best["item"] as Dictionary).get("name", "")), at, _w.player.pos, _w.player.pos.distance_to(at), g.bag.size(), g.bag_size(), _w.talking, _w.loot.want, _w.player.path.size(), Player.Act.keys()[_w.player.act], str(_w.inter.items.filter(func(x: Dictionary) -> bool: return (x["pos"] as Vector2).distance_to(at) < 5.0).map(func(x: Dictionary) -> String: return str(x["id"])))])
 			break
 		elif g.bag.size() > n0:
 			_picked += 1
@@ -221,9 +223,9 @@ func _loot_and_wear() -> void:
 func _town(rng: Rng) -> void:
 	if _w.map.id != _data.str_of("world.start_map"):
 		return
-	if not _walk_to(_w.map.spawn, 4.0, 90.0):
+	if not _walk_to(_w.map.spawn, 4.0, 240.0):   # 큰 들판은 끝에서 야영지까지 2분 넘게 걸린다
 		if _w.player.pos.distance_to(_w.map.spawn) > 4.0 and _w.map.id == _data.str_of("world.start_map"):
-			_flag("90초에 야영지로 못 돌아옴", "남은 거리 %.0f" % _w.player.pos.distance_to(_w.map.spawn))
+			_flag("4분에 야영지로 못 돌아옴", "남은 거리 %.0f" % _w.player.pos.distance_to(_w.map.spawn))
 		return
 	_did("야영지")
 	for who: String in ["durgan", "masked", "sera"]:
@@ -259,6 +261,8 @@ func g_neg() -> bool:
 
 func _travel(rng: Rng, routes: Array) -> void:
 	var spots := _w.exit_spots()
+	for mk in _w.map.markers_of("walk"):   # 이어진 들판 장은 문 없이 걸어서 넘는다(g1.3.354)
+		spots.append({"id": str(mk["id"]), "at": MapDef.marker_pos(mk), "r": 0.0, "name": str(mk["to"]), "walk": true})
 	if spots.is_empty():
 		_flag("나가는 문이 없는 지도", "")
 		return
@@ -267,6 +271,13 @@ func _travel(rng: Rng, routes: Array) -> void:
 	var sp: Dictionary = spots[0]
 	routes.append(_w.map.id + str(sp["id"]))
 	var m0 := _w.map.id
+	if sp.has("walk"):
+		_walk_to(sp["at"], 0.4, 240.0)
+		if _w.map.id != m0:
+			_did("걸어서 장 넘기")
+			if not _w.nav.walkable(_w.player.pos):
+				_flag("옮긴 자리가 막힌 칸", m0 + " → " + _w.map.id)
+		return
 	if not _walk_to(sp["at"], float(sp["r"]) + 0.8, 150.0):
 		return
 	var need0 := int(_events.get("locked", 0))

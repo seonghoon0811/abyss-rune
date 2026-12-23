@@ -36,6 +36,23 @@ const MATERIAL := {"husk": "husk", "beast": "flesh", "lunger": "husk", "brute": 
 	"garrison_husk": "metal", "garrison_archer": "husk", "faceless_shield": "metal", "gatebearer": "metal"}
 ## 제 소리를 아직 굽지 않은 종류 → 빌려 쓸 목소리
 const VOICE_AS := {}   # g1.3.234: 재 떼 2종은 제 소리가 생겨 빌려 쓰지 않음
+## 새 보스 기술의 소리(g1.3.242~247): 제 소리가 만들어지기 전까지 몸놀림이 비슷한 기술의 소리를 쓴다. 목록(sound_bank)에 제 이름이 생기면 그것이 먼저다.
+const MOVE_LIKE := {
+	"gk_sweep": "pole_sweep", "gk_chain": "lash3", "gk_slab": "smash", "gk_shove": "gate_shove", "gk_throw": "stone_toss",
+	"gk_throw3": "stone_toss", "gk_knock": "quake", "gk_stomp": "smash_s", "gk_leap": "leap", "gk_hammer": "death_bell",
+	"gk_break": "gate_fall", "gf_flail": "cleave3", "gf_push": "gate_shove", "mr_swing": "pole_sweep", "mr_pick": "smash",
+	"mr_chain": "chain_hook", "mr_cart": "cart_charge", "mr_ram": "charge", "mr_powder": "dynamite", "mr_quake": "cave_in",
+	"mr_whirl": "whirl", "mr_order": "roar", "mr_strip": "overload", "mf_rage": "cleave3", "cl_press": "cross_slam",
+	"cl_spin": "whirl", "cl_beam": "rune_beam", "cl_vent": "core_pulse", "cl_shot": "boulder", "cl_march": "quake",
+	"cl_over": "overload", "cl_all": "cross_slam", "rm_stab": "tendrils", "rm_rake": "hook_rake", "rm_drum": "quake",
+	"rm_pounce": "pounce", "rm_rush": "charge_s", "rm_spit": "void_pool", "rm_brood": "spawn_brood", "rm_call": "rift_blink",
+	"rm_call2": "rift_blink", "rm_split": "abyss_gaze", "rm_burst": "abyss_gaze", "cp_bite": "pounce_on", "cp_claw": "hook_rake",
+	"cp_quake": "quake", "cp_charge": "charge", "cp_tail": "whirl", "cp_spit": "crystal_spine", "cp_shed": "shard_nova",
+	"cp_eat": "crystal_prison", "cp_bloom": "crystal_spine", "cp_break": "shard_nova", "lk_swing": "lamp_sweep",
+	"lk_hook": "pole_sweep", "lk_plant": "lamp_slam", "lk_spark": "ember_rain", "lk_shine": "lamp_flash", "lk_snuff": "wick_burn",
+	"lk_call": "grave_call", "lk_pour": "ash_wave", "lk_break": "lights_out", "lf_flurry": "lamp_sweep", "lf_dash": "light_step",
+	"orban_pot": "ladle_splash", "orban_rake": "hook_rake", "orban_three": "bw_call_up", "orban_two": "bw_last_bell"}
+
 const BIG := {"brute": true, "slaver": true, "warden": true, "rift_brute": true, "gatekeeper": true, "morc": true,
 	"crystal_predator": true, "colossus": true, "rift_mother": true, "lampkeeper": true, "gatebearer": true}
 const PAW := {"beast": true, "rift_beast": true, "hound": true, "chain_hound": true, "beast_alpha": true}
@@ -148,6 +165,9 @@ func setup(w: World, v: WorldView, h: Hud) -> void:
 	var parsed: Variant = JSON.parse_string(f.get_as_text())
 	if parsed is Dictionary:
 		bank = (parsed as Dictionary).get("sounds", {})
+		for mv: String in MOVE_LIKE:
+			if not bank.has("boss/move_" + mv):
+				bank["boss/move_" + mv] = bank.get("boss/move_" + str(MOVE_LIKE[mv]), {})
 	for i in POOL_3D:
 		var p := AudioStreamPlayer3D.new()
 		p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
@@ -626,6 +646,23 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"proj_hit":
 				if str(e.get("style", "")) == "arrow_seek" and _ok("seek_dive", 0.05):
 					play("skill/hunter/jachwi_dive", _wpos(e["pos"], 1.0))
+			&"strings_pluck":   # 하늘을 매는 시위(빌린 소리)
+				if _ok("pluck", 0.1):
+					play("skill/hunter/q_fan", _wpos(e["pos"], 1.0), -3.0, 1.25)
+			&"strings_snap":
+				play("skill/hunter/deot_snap", _wpos(e["pos"], 1.0), 2.0)
+			&"star_mark":   # 샛별 터짐
+				var sp: Vector2 = e["pos"]
+				later(float(e.get("delay", 0.15)), func() -> void: play("proj/bolt_burst", _wpos(sp, 1.0), 2.0))
+			&"sky_wave":   # 멸망의 화살비 물결
+				var wp: Vector2 = e["pos"]
+				later(float(e.get("delay", 1.0)), func() -> void: play("skill/hunter/sonagi_shot", _wpos(wp, 1.0), 2.0, 0.8))
+			&"sky_pillars":
+				var stp := float(e.get("step", 0.1))
+				var spots: Array = e.get("spots", [])
+				for j in spots.size():
+					var pt: Vector2 = spots[j]
+					later(stp * j, func() -> void: play("skill/hunter/w_flare_land", _wpos(pt, 0.4)))
 			&"trap_snap":
 				play("skill/hunter/deot_snap", _wpos(e["pos"], 0.4))
 			&"proj_burst":
@@ -817,6 +854,12 @@ func on_events(list: Array[Dictionary]) -> void:
 				if _ok("mark", 0.5):
 					play("ui/map_mark")
 			# ---- 수도원 무리 막기(PR #15) ----
+			&"watch_horn":
+				play("world/watch_horn")
+			&"bell_big":
+				play("boss/move_death_bell")
+			&"bell_small":
+				play("boss/move_death_bell", _wpos(e["pos"], 1.4), -9.0 if e["auto"] else -4.0, 1.7)
 			&"horde_start":
 				play("world/horde_start")
 			&"horde_wave":
@@ -958,6 +1001,21 @@ func _on_skill_strike(e: Dictionary) -> void:
 				play("skill/berserker/dorikkae_chop", at, 0.0, 1.0 + 0.03 * float(i))
 			else:
 				play("skill/berserker/dorikkae_sweep", at)
+		# g1.3.289 대검 전직 기술 넷 — 소리는 있는 것을 빌려 씀(소리 작업 멈춤 동안, 연출 전)
+		"hwatotbul":
+			if i == 0:
+				play("skill/berserker/me_slam", at)
+			elif i == 2:
+				play("skill/berserker/neoseol_rock", at, 0.0, 1.15)
+		"deulbul":
+			if i == 0:
+				play("skill/berserker/dorikkae_sweep", at)
+			else:
+				play("skill/berserker/kalbaram_big", at)
+		"hankal":
+			play("skill/berserker/w_sweep" if i == 0 else "skill/berserker/me_slam", at)
+		"gareuma":
+			play("skill/berserker/kalbaram_big", at, 0.0, 0.85 if i == 0 else 0.7)
 
 
 func _on_proj_fire(e: Dictionary) -> void:
@@ -987,6 +1045,10 @@ func _on_proj_fire(e: Dictionary) -> void:
 				play("skill/hunter/r_release", at)
 			else:
 				play("hero/hunter/shot_pierce", at)
+		"arrow_spear":   # 질풍 연사 여덟째(창만 한 빛, g1.3.294) — 깊게 당겨 꿰뚫는 소리를 빌려 씀
+			play("hero/hunter/shot_pierce", at, 1.0)
+			if _ok("afly", 0.05):
+				play("proj/arrow_fly", fly, -2.0)
 		"arrow_rapid":
 			play("skill/hunter/sonagi_shot", at)
 			if _ok("afly", 0.09):
@@ -1107,8 +1169,10 @@ func _on_zone_add(e: Dictionary) -> void:
 		"flare":
 			play("skill/hunter/w_flare_land", at)
 			loop_start(zid, "skill/hunter/w_flare_loop", at)
-		"rain":
+		"rain", "light_rain", "storm_rain":
 			loop_start(zid, "skill/hunter/ult_rain_loop", at)
+		"sky_gate":
+			play("skill/hunter/w_flare_land", at)
 		"lantern":
 			loop_start(zid, "skill/mage/e_lamp_loop", at)
 		"glyph":
@@ -1150,6 +1214,10 @@ func _on_enemy_died(e: Dictionary) -> void:
 	var en := _enemy(int(e["id"]))
 	var kind := en.kind if en != null else "husk"   # 소식의 "kind"는 소식 이름(enemy_died)
 	var at := _wpos(e["pos"], 1.0)
+	if en != null and en.loose:   # 죽은 것이 아니라 사슬이 끊겼다
+		if _ok("loose", 0.12):
+			play("interact/cage_break", at)
+		return
 	var mat: String = MATERIAL.get(kind, "flesh")
 	if kind != "dummy" and _ok("edie", 0.08):
 		play("enemy/%s/vo_death" % voice_kind(kind), _wpos(e["pos"], 1.4))
@@ -1420,6 +1488,9 @@ func _on_skill_start(pl: Player) -> void:
 			play("skill/berserker/w_windup", at)
 			later(0.2, func() -> void: play("skill/berserker/w_sweep", _wpos(world.player.pos, 1.2)))
 			later(0.3, func() -> void: vo.call("vo_heavy"))
+		"hwatotbul", "hankal", "gareuma", "deulbul":   # g1.3.289 대검 전직(빌린 소리)
+			play("skill/berserker/me_gather" if sid != "hankal" else "skill/berserker/w_windup", at)
+			later(0.35, func() -> void: vo.call("vo_heavy" if sid != "deulbul" else "vo_shout"))
 		"jat":
 			_guard_until = _now + 0.8
 			play("skill/berserker/e_guard", at)
@@ -1465,6 +1536,16 @@ func _on_skill_start(pl: Player) -> void:
 		"maenun":
 			play("skill/hunter/maenun_draw", at)
 			later(0.9, func() -> void: vo.call("vo_heavy"))
+		# g1.3.297 활 전직 넷 — 소리는 있는 것을 빌려 씀(소리 작업 멈춤 동안, 연출 전)
+		"saetbyeol":
+			play("skill/hunter/r_draw", at)
+			later(0.4, func() -> void: vo.call("vo_heavy"))
+		"oejul", "eoksu":
+			play("skill/hunter/ult_launch", at)
+			later(0.3, func() -> void: vo.call("vo_shout"))
+		"yeoubi":
+			play("skill/hunter/w_flare_shot", at)
+			vo.call("vo_attack")
 		# 점등사
 		"doenseori":
 			play("skill/mage/q_frost_write", at)
@@ -1476,6 +1557,19 @@ func _on_skill_start(pl: Player) -> void:
 			play("skill/mage/r_chant", at)
 			vo.call("vo_heavy")
 		"haeneomi":
+			play("skill/mage/ult_summon", at)
+			vo.call("vo_shout")
+		# g1.3.308·309 다시 짠 지팡이 기술 — 소리는 있는 것을 빌려 씀(소리 작업 멈춤 동안, 연출 전)
+		"byeorak", "geuneul":
+			play("skill/mage/q_frost_write", at)
+		"sareoreum", "jinggeomdari":
+			play("skill/mage/w_ember_write", at)
+		"bandi", "ieumjul":
+			play("skill/mage/r_chant", at)
+		"deungdae":
+			play("skill/mage/e_lamp_place", at)
+			vo.call("vo_heavy")
+		"haetgwi", "boreumdal", "siltarae":
 			play("skill/mage/ult_summon", at)
 			vo.call("vo_shout")
 		_:
