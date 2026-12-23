@@ -1334,6 +1334,7 @@ func _render_enemies(alpha: float) -> void:
 	var here := Vector2(focus.x, focus.z)
 	var made := 0
 	var cam_basis := camera.global_basis if camera != null else Basis()
+	var sight: Array[Plane] = camera.get_frustum() if camera != null and camera.is_inside_tree() else ([] as Array[Plane])
 	for e: Enemy in world.enemies:
 		seen[e.id] = true
 		var v: EnemyView = _enemy_views.get(e.id)
@@ -1397,6 +1398,7 @@ func _render_enemies(alpha: float) -> void:
 			continue
 		v.hovered = e.id == hovered_id
 		v.render(alpha, delta, dist, cam_basis)
+		v.model.set_detail(v.visible and CharacterModel.in_sight(sight, v.position + Vector3(0.0, e.height * 0.5, 0.0), e.height * 0.5 + 2.5))
 	_fill_views = false
 	if _enemy_views.is_empty():
 		return

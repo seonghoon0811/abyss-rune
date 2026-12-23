@@ -236,7 +236,8 @@ func setup(with_sword: bool, body := "hero", kind := "greatsword") -> void:
 		add_child(_model)
 		anim = AnimationPlayer.new()
 		_model.add_child(anim)
-		anim.add_animation_library("", _hero_library())
+		_moves = AnimationLibrary.new()
+		anim.add_animation_library("", _moves)
 		skeleton = _model.find_child("Skeleton3D", true, false)
 		if body == "ghoul" or body.begins_with("foe_"):
 			_ghoul_glow(FOE_RAGS_TINT.get(body, Color.WHITE))
@@ -323,7 +324,7 @@ func setup(with_sword: bool, body := "hero", kind := "greatsword") -> void:
 	# g1.3.56: 몸은 '몸 층'(2번)에만 — 바닥 자국(Decal)이 어깨·머리 윗면에 묻어 하얗게 보였다(도약 내려찍기 시범 캡처)
 	for c: Node in find_children("*", "VisualInstance3D", true, false):
 		(c as VisualInstance3D).layers = ACTOR_LAYER
-	play(str(KIND_MOVES[kind]["idle"]) if with_sword and KIND_MOVES.has(kind) else "gs_idle" if with_sword else ("z_idle" if body == "ghoul" or body == "beast" or anim.has_animation("z_idle") else "idle"), 0.0)
+	play(str(KIND_MOVES[kind]["idle"]) if with_sword and KIND_MOVES.has(kind) else "gs_idle" if with_sword else ("z_idle" if body == "ghoul" or body == "beast" or has_move("z_idle") else "idle"), 0.0)
 
 
 static func _beast_library() -> AnimationLibrary:
@@ -1296,7 +1297,7 @@ func play_from(anim_name: String, offset: float, speed: float, blend := 0.06, ne
 	play(anim_name, blend, speed)
 	anim.seek(offset, true)
 	anim.clear_queue()
-	if next != "" and anim.has_animation(next):
+	if next != "" and has_move(next):
 		anim.queue(next)
 
 
@@ -2277,6 +2278,53 @@ func foot() -> Vector3:
 	return _model.global_position if _model != null else global_position
 
 
+## 사람 뼈대 적과 마을 사람은 쓰는 동작만 그때그때 담는다(g1.3.423). 동작 묶음이 487개(트랙 2만 9천 개)로 늘어,
+## 몸 하나를 새로 지을 때마다 재생기가 그것을 모두 훑느라 한 장이 0.05~0.1초 멈췄다. 주인공은 통째로 담는다(null).
+var _moves: AnimationLibrary
+
+## 이 몸이 그 동작을 할 수 있나. 묶음에 있으면 이 몸에 담아 둔다 → 동작이 있는지는 anim.has_animation이 아니라 이것으로 물을 것.
+func has_move(n: String) -> bool:
+	if anim.has_animation(n):
+		return true
+	if _moves == null or not _hero_library().has_animation(n):
+		return false
+	_moves.add_animation(n, _hero_library().get_animation(n))
+	return true
+
+
+var _detail := true
+var _rested: Array[SkeletonModifier3D] = []
+
+## 화면 밖에 있는 몸은 뼈 덧손질(발 딛기·기울임·천·손)을 쉰다(g1.3.423). 동작은 그대로 흘러 다시 보일 때 이어진다.
+## 들판 무리에서 뼈 덧손질 300개가 한 장의 3분의 1을 썼는데, 그 대부분이 화면 밖 몸이었다.
+func set_detail(on: bool) -> void:
+	if on == _detail or skeleton == null:
+		return
+	_detail = on
+	if on:
+		for m in _rested:
+			m.active = true
+		_rested.clear()
+		if plant != null:
+			plant.drop()
+		if drape != null:
+			drape.still()
+		return
+	inert.clear()
+	for c in skeleton.get_children():
+		if c is SkeletonModifier3D and c != inert and (c as SkeletonModifier3D).active:
+			_rested.append(c)
+			(c as SkeletonModifier3D).active = false
+
+
+## 자리 p를 가운데로 한 반지름 r의 공이 카메라에 보이는 범위(planes = Camera3D.get_frustum())에 걸치나.
+static func in_sight(planes: Array[Plane], p: Vector3, r: float) -> bool:
+	for pl in planes:
+		if pl.distance_to(p) > r:
+			return false
+	return true
+
+
 func _process(delta: float) -> void:
 	if _hang != null:
 		_swing_hang(delta)
@@ -2319,7 +2367,7 @@ func play_motion(name: String, speed := 1.0, from := 0.0, blend := 0.08) -> void
 	_rig_goal = 1.0
 	_rig_blend = maxf(blend, 0.001)
 	var base := str(m["base"])
-	if anim.has_animation(base) and current != base:
+	if has_move(base) and current != base:
 		soften(blend)
 		current = base
 		anim.play(base, 0.0)
@@ -2413,7 +2461,7 @@ func _drive_lean(delta: float) -> void:
 
 
 func play(anim_name: String, blend := 0.12, speed := 1.0) -> void:
-	if not anim.has_animation(anim_name):
+	if not has_move(anim_name):
 		return
 	if anim_name == current and anim.is_playing():
 		_speed_req = speed
@@ -2450,7 +2498,7 @@ func pace(speed: float) -> void:
 ## 걸음 동작 재생(적, g1.3.250): 걸음끼리 바뀌면 내딛던 발을 이어 가고, 서 있다 걸으면 start(0~1) 자리에서 시작한다.
 ## 무리가 같은 박자로 발을 맞추지 않게 start는 개체마다 다르게 준다.
 func play_gait(anim_name: String, blend: float, speed: float, start: float, from_gait: bool) -> void:
-	if (anim_name == current and anim.is_playing()) or not anim.has_animation(anim_name):
+	if (anim_name == current and anim.is_playing()) or not has_move(anim_name):
 		play(anim_name, blend, speed)
 		return
 	var at := start
@@ -2513,7 +2561,7 @@ func locomote(speed: float, armed: bool) -> void:
 			play("walk", 0.15, k)
 	elif speed < 7.5:
 		# g1.3.217: 파수꾼 달리기 = b_run(run_heavy를 윗몸 26° → 18°로 세우고 다리를 벌림 — 쿼터뷰에서 두 다리가 한 줄로 붙어 보였다)
-		_run("b_run" if armed and anim.has_animation("b_run") else "run_heavy", clampf(speed / STRIDE["b_run" if armed else "run_heavy"], 0.55, 1.3))
+		_run("b_run" if armed and has_move("b_run") else "run_heavy", clampf(speed / STRIDE["b_run" if armed else "run_heavy"], 0.55, 1.3))
 	else:
 		play("sprint", 0.15, clampf(speed / STRIDE["sprint"], 0.8, 1.3))
 
@@ -2539,7 +2587,7 @@ func _stop_step() -> bool:
 	var best_d := 9.0
 	for e: Array in STOPS[current]:
 		var d := absf(wrapf(ph - float(e[0]), -0.5, 0.5))
-		if d < best_d and anim.has_animation(str(e[1])):
+		if d < best_d and has_move(str(e[1])):
 			best_d = d
 			best = str(e[1])
 	if best == "":

@@ -1620,13 +1620,13 @@ func _tick_enemies(delta: float) -> void:
 	var idle_cands: Array = []
 	var light_steps := 0
 	for en: Enemy in world.enemies:
-		seen[en.id] = true
 		var d := en.pos.distance_to(me)
+		if d > 38.0 or en.kind == "dummy":   # 먼저 거른다(g1.3.423): 들판 적 수백 마리를 매 장 사전에 적던 것
+			continue
+		seen[en.id] = true
 		var st := int(en.state)
 		var prev := int(_e_state.get(en.id, st))
 		_e_state[en.id] = st
-		if d > 38.0 or en.kind == "dummy":
-			continue
 		var at := _wpos(en.pos, en.height * 0.8)
 		if st != prev:
 			if st == Enemy.State.CHASE and (prev == Enemy.State.IDLE or prev == Enemy.State.MOVE or prev == Enemy.State.RETURN):

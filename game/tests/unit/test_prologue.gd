@@ -124,7 +124,7 @@ func test_no_fighting_zone_is_empty() -> void:
 		w.release_made()
 
 
-# ------------------------------------------------------------------ 「수레와 사람들」(PrologueTale, g1.3.423)
+# ------------------------------------------------------------------ 「수레와 사람들」(PrologueTale, g1.3.425)
 
 func _run(w: World, sec: float, until := Callable()) -> Array[String]:
 	var said: Array[String] = []
