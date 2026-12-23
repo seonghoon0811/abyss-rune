@@ -23,6 +23,8 @@ const SEATS := {
 	1: [KNEEL], 2: [LOG, GROUND], 3: [LOG, KNEEL, GROUND],
 	4: [LOG, [-0.75, 2.45, "knl", 0.2], [1.05, 2.2, "knl", 1.9], GROUND],
 }
+## 직업 소개를 여는 동안: 인물 앞에서 [물러난 거리, 오른쪽으로 비킨 거리](m) — 오른쪽 창에 가리지 않게 인물이 화면 왼쪽에 온다
+const SEL := {"back": 4.7, "side": 0.92, "h": 1.5, "aim": 0.98}
 const CAM := {"back": 6.9, "h": 1.95, "aim": 1.02, "fov": 34.0}
 const FORGE := {"greatsword": "gs", "lamp_staff": "staff", "bow": "bow"}   ## 그림 무기 → 동작 이름
 ## 다가간 카메라: 인물에서 [옆으로, 앞으로](m), 높이, 보는 높이(앉은 때 → 선 때), 화각
@@ -38,6 +40,7 @@ var view: WorldView
 var rig: CameraRig
 var active := false
 var hover := -1
+var sel := -1                ## 직업 소개를 연 인물(카메라가 다가가 있다)
 var veil := 1.0              ## 화면을 덮는 어둠(CharacterSlots가 그림)
 var men: Array[Dictionary] = []   ## {cid, kind, cm, at, face, seat, up, fill, lit}
 var picked := -1
@@ -48,6 +51,8 @@ var _mode := "idle"          ## idle · depart · leave · swap
 var _t := 0.0
 var _age := 0.0
 var _cam0 := Transform3D()
+var _eye := Vector3.ZERO     ## 고르는 동안의 카메라 자리와 보는 곳(다른 인물로 옮길 때 부드럽게)
+var _look := Vector3.ZERO
 var _fov0 := 30.0
 var _swap: Callable
 var _swapped := false
@@ -97,7 +102,9 @@ func open() -> void:
 func seat(list: Array) -> void:
 	_clear_men()
 	hover = -1
+	sel = -1
 	picked = -1
+	_eye = Vector3.ZERO
 	var seats: Array = SEATS[clampi(list.size(), 1, 4)]
 	for i in mini(list.size(), 4):
 		var s: Array = seats[i]
@@ -199,7 +206,7 @@ func tick(dt: float) -> void:
 	dt = minf(dt, 0.1)   # 긴 프레임 하나에 카메라가 건너뛰지 않게
 	_t += dt
 	_age += dt
-	var home := _home_cam()
+	var home := _home_cam(dt)
 	match _mode:
 		"idle":
 			veil = move_toward(veil, 0.0, dt / 0.9)
@@ -232,8 +239,8 @@ func _place(xf: Transform3D, fov: float) -> void:
 	rig.camera.fov = fov
 
 
-## 고르는 동안의 카메라: 숨 쉬듯 아주 조금 움직이고, 올린 인물 쪽으로 살짝 돈다.
-func _home_cam() -> Transform3D:
+## 고르는 동안의 카메라: 숨 쉬듯 아주 조금 움직이고, 올린 인물 쪽으로 살짝 돈다. 직업 소개를 열면 그 인물 앞으로 간다.
+func _home_cam(dt: float) -> Transform3D:
 	var want := 0.0
 	if hover >= 0 and hover < men.size():
 		want = clampf(((men[hover]["at"] as Vector2) - _fire).dot(_r) / 2.3, -1.0, 1.0)
@@ -242,7 +249,16 @@ func _home_cam() -> Transform3D:
 	var c := _fire - _b * (float(CAM["back"]) + sin(_age * 0.17) * 0.1) + _r * side
 	var aim := _fire + _b * 0.9 + _r * focus * 0.22
 	var from := Vector3(c.x, float(CAM["h"]) + sin(_age * 0.26) * 0.03, c.y)
-	return Transform3D(Basis(), from).looking_at(Vector3(aim.x, float(CAM["aim"]), aim.y), Vector3.UP)
+	var to := Vector3(aim.x, float(CAM["aim"]), aim.y)
+	if sel >= 0 and sel < men.size():
+		var at: Vector2 = men[sel]["at"] + _r * float(SEL["side"])
+		var eye := at - _b * float(SEL["back"]) + _r * sin(_age * 0.21) * 0.05
+		from = Vector3(eye.x, float(SEL["h"]) + sin(_age * 0.26) * 0.02, eye.y)
+		to = Vector3(at.x, float(SEL["aim"]), at.y)
+	var k := 1.0 if _eye == Vector3.ZERO else 1.0 - exp(-dt * 4.2)
+	_eye = _eye.lerp(from, k)
+	_look = _look.lerp(to, k)
+	return Transform3D(Basis(), _eye).looking_at(_look, Vector3.UP)
 
 
 ## 고른 인물에게 다가간다. 화면 안쪽 불빛을 등지지 않게 가운데(불) 쪽 옆에서 보고, 일어서는 만큼 눈길이 따라 오른다.
@@ -297,10 +313,10 @@ func _tick_lamp(cm: CharacterModel, a: Animation, dt: float) -> void:
 		_lamp.omni_attenuation = 1.1
 		_lamp.light_volumetric_fog_energy = 0.4
 		add_child(_lamp)
-	_lamp.global_position = cm.weapon.global_transform * Vector3(0.0, 1.15, 0.0)
+	_lamp.global_position = cm.weapon.global_transform * Vector3(0.0, 0.42, 0.0)
 	_flare = maxf(_flare - dt * 1.6, 0.0)
 	var top := float(a.get_meta("lamp"))
-	var e := smoothstep(top - 0.55, top, _t) * 1.6 + _flare * _flare * 3.2
+	var e := smoothstep(top - 0.55, top, _t) * 1.1 + _flare * _flare * 2.6
 	_lamp.light_energy = e * (1.0 - smoothstep(0.3, 1.0, _back())) * Graphics.light_gain()
 
 
@@ -399,7 +415,7 @@ func _tick_picked(dt: float) -> void:
 	elif not _pulled and a.has_meta("slam") and _t >= float(a.get_meta("slam")):
 		_pulled = true
 		_flare = 1.0
-		var foot := cm.weapon.global_transform * Vector3(0.0, -0.62, 0.0)
+		var foot := cm.weapon.global_transform * Vector3(0.0, -1.27, 0.0)
 		foot.y = 0.0
 		view.skill_fx._impact.dust(foot, 7, 0.1, 2.0, 0.7, 0.4, Vector3.ZERO, 0.15)
 		cue.emit("hero/land_stone", foot)

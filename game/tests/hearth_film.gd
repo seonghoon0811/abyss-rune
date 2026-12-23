@@ -78,6 +78,17 @@ func _new(hud: Hud) -> void:
 	var spot: Vector2 = hud.slots.stage.spot(_pick)
 	var cid := str(hud.slots.stage.men[_pick]["cid"])
 	_click()
+	await _wait(1.3)
+	_ok(bool(_main.get("paused")) and hud.slots.sel == _pick, "누르면 직업 소개가 열리고 아직 시작하지 않음")
+	await _shot("2_소개")
+	await _press("wp:1")
+	await _wait(0.3)
+	await _shot("2_소개_무기")
+	await _hover("sk:1")
+	await _wait(0.3)
+	await _shot("2_소개_기술")
+	await _press("wp:0")
+	await _press("go")
 	for k in 6:
 		await _wait(0.55)
 		await _shot("3_넘어가기_%d" % k)
@@ -122,6 +133,8 @@ func _saved(hud: Hud) -> void:
 	await _glide(hud.slots.stage.screen_rect(1).get_center(), 0.4)
 	await _wait(0.5)
 	await _shot("s1_내캐릭터")
+	_click()
+	await _wait(0.2)
 	await _press("del:1")
 	await _shot("s2_지우기확인")
 	_ok(SaveStore.exists(1), "한 번 눌러서는 안 지워짐")
@@ -136,6 +149,10 @@ func _saved(hud: Hud) -> void:
 	await _glide(hud.slots.stage.screen_rect(2).get_center(), 0.4)
 	await _wait(0.3)
 	_click()
+	await _wait(0.4)
+	await _shot("s4_고름")
+	_ok(hud.slots.visible and bool(_main.get("paused")), "한 번 눌러서는 이어지지 않음")
+	await _press("go")
 	await _wait(0.9)
 	await _shot("s4_이어하기")
 	while hud.slots.visible or not bool(_main.get("playing")):
@@ -160,12 +177,16 @@ func _fake_saves() -> void:
 
 
 func _press(key: String) -> void:
+	await _hover(key)
+	_click()
+	await _wait(0.2)
+
+
+func _hover(key: String) -> void:
 	var slots: CharacterSlots = (_main.get("hud") as Hud).slots
 	for b: Array in slots.get("_buttons"):
 		if str(b[1]) == key:
 			await _glide((b[0] as Rect2).get_center(), 0.35)
-			_click()
-			await _wait(0.2)
 			return
 	_ok(false, "단추 %s" % key)
 
