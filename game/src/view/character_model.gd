@@ -30,6 +30,7 @@ static var _beast_mat: StandardMaterial3D
 const BEAST_DIR := "res://assets/characters/beast/"
 const BEAST_MOVES := "res://assets/characters/beast/beast_moves.res"
 const BOSS_MOVES := "res://assets/characters/boss_moves.res"
+const HEARTH_MOVES := "res://assets/characters/hearth_moves.res"   ## 모닥불가에서 일어서는 동작(g1.3.400, tools/assets/forge/hearth.py)
 const BEAST_VARIANTS := ["hound", "chain_hound", "beast_alpha", "crystal_predator"]
 ## 새 몸 틀(g1.3.129): 몸·뼈대·동작이 glb 하나에 든 몸 — ⑥ 고대 기계(파수병·룬 핵 드론·공명 기계·파수 거상),
 ## ⑦ 결정·그림자 덩어리(공명체·균열의 어미). tools/assets/creature_kit.py가 Blender로 짓고 동작까지 굽는다.
@@ -528,6 +529,9 @@ static func _hero_library() -> AnimationLibrary:
 				_shared_lib.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 		hero.free()
 		var own: AnimationLibrary = load(BOSS_MOVES)   # 보스 몸마다 짠 동작(g1.3.241, tools/anim/giant_moves.gd): g_ = 묘역의 문지기
+		for n in own.get_animation_list():
+			_shared_lib.add_animation(n, own.get_animation(n))
+		own = load(HEARTH_MOVES)
 		for n in own.get_animation_list():
 			_shared_lib.add_animation(n, own.get_animation(n))
 	return _shared_lib
@@ -2341,6 +2345,14 @@ func _drive_lean(delta: float) -> void:
 	_tick_hurt(delta)
 
 
+## 다른 몸과 숨쉬는 박자를 맞춘다(캐릭터 고르는 불가의 인물 → 놀이의 주인공). 둘 다 서기일 때만 뜻이 있다.
+func keep_time(from: CharacterModel) -> void:
+	if current == from.current and from.anim.is_playing():
+		anim.seek(from.anim.current_animation_position, true)
+	if rig != null and from.rig != null and motion_name == from.motion_name:
+		rig.time = from.rig.time
+
+
 func play(anim_name: String, blend := 0.12, speed := 1.0) -> void:
 	if not anim.has_animation(anim_name):
 		return
@@ -2358,7 +2370,7 @@ func play(anim_name: String, blend := 0.12, speed := 1.0) -> void:
 	_speed_req = speed
 	if _stop_t <= 0.0:
 		anim.speed_scale = speed
-	_grip_goal = 0.0 if anim_name in ONE_HAND else 1.0
+	_grip_goal = 0.0 if anim_name in ONE_HAND or anim_name.begins_with("hs_") else 1.0
 	_stance_goal = 1.0 if weapon != null and anim_name in STANCE_ANIMS else 0.0
 	_carry_goal = 1.0 if anim_name in CARRY_ANIMS else 0.0
 	if blend <= 0.0:   # 섞지 않고 바로 바꾸는 재생(시험 캡처 등)이면 손·자세도 바로

@@ -195,7 +195,7 @@ func test_hearth_seats() -> void:
 	for n: int in HearthStage.SEATS:
 		for s: Array in HearthStage.SEATS[n]:
 			var at := fire + HearthStage._r * float(s[0]) + HearthStage._b * float(s[1])
-			check(w.nav.walkable(at.move_toward(fire, HearthStage.STEP if str(s[2]) != "" else 0.0)), "%d명일 때 자리 %s" % [n, s])
+			check(w.nav.walkable(at), "%d명일 때 자리 %s" % [n, s])
 	Prologue.begin(w)
 	w.tale.gather()
 	eq(w.tale.crew.size(), 4, "길동무 넷")

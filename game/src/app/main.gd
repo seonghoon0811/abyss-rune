@@ -163,6 +163,7 @@ func _open_slots() -> void:
 	stage = HearthStage.new()
 	add_child(stage)
 	stage.setup(view, rig)
+	stage.cue.connect(sound.play)
 	stage.open()
 	hud.slots.stage = stage
 	hud.solo(true)
@@ -227,19 +228,20 @@ func _new_character(i: int, cid: String, name: String, west: bool) -> void:
 	_start_playing("%s · %s" % [name, str(data.class_info().get("name", ""))])
 
 
-## 고른 인물이 그 자리에서 일어나 프롤로그가 시작된다: 화면을 가리지 않고 카메라만 물러난다.
+## 고른 인물이 그 자리에서 일어나 프롤로그가 시작된다: 화면을 가리지 않고 카메라가 다가갔다 물러난다.
 func _walk_in(seat: int) -> void:
 	Prologue.begin(world)
 	world.player.place(stage.spot(seat))
 	world.player.facing = stage.face(seat)
 	world.player.prev_facing = world.player.facing
-	world.tale.gather()   # 길동무가 불가 바깥쪽(카메라 밖)에 먼저 서 있게
 	var evs := world.events.drain()
 	view.on_events(evs)
 	hud.on_events(evs)
 	sound.on_events(evs)
 	view.render(1.0)
 	stage.depart(seat)
+	await stage.alone
+	world.tale.gather()   # 고른 인물만 보이는 사이 길동무 넷이 불가에 와 앉고 선다
 	await stage.landed
 	rig.snap()
 	rig.follow(view.focus_point(), 0.0)

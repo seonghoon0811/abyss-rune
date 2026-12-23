@@ -10,11 +10,13 @@ extends RefCounted
 const WAKE := "pro_wake"        ## 야영지 장에 닿았고 아직 불가에서 깨어나지 않음(Prologue.finish가 켬)
 const GATE_R := 4.0
 const FAR := 30.0               ## 길동무가 이보다 처지면 곁으로 옮긴다(m)
+const REST_R := 14.0            ## 이 안에서 시작하면 길동무는 불가에 앉고 선 채 기다린다
+const REST_GO := 3.0             ## 내가 이만큼 걸어 나가야 하나씩 일어나 따라온다(m, 0.5초 간격)
 const HOLD_BACK := 5.0          ## 싸우는 동안 가장 가까운 적과 두는 거리
 
 var w: World
 var cfg: Dictionary = {}
-var crew: Dictionary = {}       ## 사람 → {pos, face, act: follow|stand|sit|down|flee|walk, path, moving, k, light}
+var crew: Dictionary = {}       ## 사람 → {pos, face, act: follow|rest|stand|sit|down|flee|walk, path, moving, k, light}
 var lit := true                 ## 그란의 등이 켜져 있나
 var tossed := false             ## 그 등을 받아 들었나(이때부터 허리에 보인다)
 var black := false              ## 화면을 까맣게 닫나
@@ -28,6 +30,7 @@ var _t := 0.0
 var _gap := 0.0
 var _heading := Vector2.RIGHT
 var _on := false
+var _from := Vector2.ZERO       ## 프롤로그를 시작한 자리
 
 
 func _init(world: World) -> void:
@@ -111,8 +114,14 @@ func _start() -> void:
 	for who: String in cfg["cast"]:
 		var c: Dictionary = cfg["cast"][who]
 		if c.has("slot"):
-			crew[who] = _person(Vector2(c["at"][0], c["at"][1]), "follow")
-			crew[who]["face"] = (w.player.pos - Vector2(crew[who]["pos"])).angle()
+			var at := Vector2(c["at"][0], c["at"][1])
+			var fire := Quests.place_of(w.map, "hearth")
+			crew[who] = _person(at, "follow")
+			crew[who]["face"] = ((w.player.pos if fire == Vector2.INF else fire) - at).angle()
+			if w.player.pos.distance_to(at) < REST_R:
+				crew[who]["act"] = str(c["rest"])
+				crew[who]["wait"] = 0.5 * crew.size() - 0.4
+	_from = w.player.pos
 	var back := false
 	for b: Dictionary in cfg["beats"]:   # 이어 하는 저장: 지나온 장면에서 일어난 일은 이미 일어난 일
 		if w.flags.has("pro:" + str(b["id"])):
@@ -123,8 +132,10 @@ func _start() -> void:
 	for who: String in crew.keys():
 		if back:
 			crew[who]["pos"] = _beside(who)
-			if str(crew[who]["act"]) != "follow":
+			if not str(crew[who]["act"]) in ["follow", str(cfg["cast"][who]["rest"])]:
 				crew.erase(who)
+			else:
+				_get_up(crew[who])
 
 
 func _person(at: Vector2, act: String) -> Dictionary:
@@ -248,6 +259,7 @@ func name_of(who: String) -> String:
 func _do(s: Dictionary, folded: bool) -> void:
 	var who := str(s.get("who", ""))
 	var p: Dictionary = crew.get(who, {})
+	p.erase("wait")   # 이야기가 부르면 쉬던 것은 끝
 	match str(s["do"]):
 		"rocks":
 			_cue("rocks", w.player.pos + Vector2(-9, 0), folded)
@@ -352,7 +364,17 @@ func _beside(who: String) -> Vector2:
 	return ok if ok != Vector2.INF else w.player.pos
 
 
+## 불가에서 쉬던 길동무가 일어나 따라나선다.
+func _get_up(p: Dictionary) -> void:
+	p.erase("wait")
+	p["act"] = "follow"
+
+
 func _move(who: String, p: Dictionary) -> void:
+	if p.has("wait") and w.player.pos.distance_to(_from) > REST_GO:
+		p["wait"] = float(p["wait"]) - w.dt
+		if float(p["wait"]) <= 0.0:
+			_get_up(p)
 	var act := str(p["act"])
 	p["speed"] = 0.0
 	if act == "follow":
