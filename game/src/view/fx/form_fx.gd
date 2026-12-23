@@ -808,7 +808,7 @@ func _tick_zone(rec: Dictionary, z: Dictionary, dt: float) -> void:
 			while float(rec["acc"]) > every:
 				rec["acc"] = float(rec["acc"]) - every
 				var p := at + _flat(_rng.randf() * TAU) * sqrt(_rng.randf()) * r
-				var v := Vector3(9.0 + _r(-4.0, 4.0), -44.0, 7.0 + _r(-4.0, 4.0))
+				var v := Vector3(9.0 + _r(-11.0, 11.0), -44.0, 7.0 + _r(-11.0, 11.0))
 				var tt := 9.0 / 44.0
 				rune.arrow_fall(p, v, _r(1.1, 1.5), tt, minf(float(z["left"]) * 0.6 + 0.9, 2.2), Color(1.0, 0.66, 0.32), 2.2)
 				rune.fling(p - v * tt, v, 0.16, tt, Color(1.0, 0.5, 0.15, 2.0), 0.0, 0.0, 0.05, 0.0, 0.0, 0.5)   # 불붙은 촉이 끄는 꼬리
@@ -1094,9 +1094,10 @@ func _sync_projs(dt: float) -> void:
 			var ms: Array = []
 			for k in 4:
 				var m := _flame(0.1 * (k - 1.5), 0.12 * (k - 1.5), [1.3, 1.6, 1.9, 2.3][k], [0.1, 0.04, 0.0, -0.05][k], [3.0, 2.0, 3.0, 3.0][k], 0.05, 0.1)
-				m.set_shader_parameter(&"base", [0.5, 0.4, 0.32, 0.45][k])
-				m.set_shader_parameter(&"heat", [0.12, 0.28, 0.5, 0.42][k])
+				m.set_shader_parameter(&"base", [0.42, 0.3, 0.22, 0.3][k])
+				m.set_shader_parameter(&"heat", [0.0, 0.1, 0.26, 0.34][k])
 				m.set_shader_parameter(&"edge", 1.0)
+				m.set_shader_parameter(&"ink", [0.55, 0.0, 0.0, 0.0][k])   # 맨 뒤 겹은 그을음 섞인 어두운 불
 				var mi := _mesh(nn, _wall, m, 40.0 + k)
 				mi.scale = Vector3(float(pr["width"]) * 0.5 * (1.04 - 0.05 * k), [2.6, 3.6, 3.0, 1.9][k], 2.4)
 				mi.position.z = [-1.1, -0.6, -0.2, 0.15][k]

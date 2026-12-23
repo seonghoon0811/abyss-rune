@@ -655,9 +655,11 @@ func _tick_fires(dt: float) -> void:
 		if e >= 0.0:
 			e += dt
 			f["end"] = e
-		if t < 1.0 or e >= 0.0:
+		if t < 3.2 or e >= 0.0:
+			var low := lerpf(1.0, 0.5, smoothstep(0.9, 3.0, t))   # 처음엔 치솟고, 땅에 태울 것이 줄며 낮아진다
 			for fl: Dictionary in f["flames"]:
 				var g := smoothstep(float(fl["born"]), float(fl["born"]) + 0.22, t) * (1.0 + 0.5 * exp(-pow((t - float(fl["born"]) - 0.2) / 0.12, 2.0)))
+				g *= low
 				if e >= 0.0:
 					g *= 1.0 - smoothstep((1.0 - float(fl["f"])) * 0.45, (1.0 - float(fl["f"])) * 0.45 + 0.4, e)
 				var fit: Vector2 = FireFx.FIT["field"]
@@ -855,6 +857,37 @@ func light(at: Vector3, c: Color, e: float, rng: float, life: float, flick := 0.
 	_lights[best].visible = true
 	_light_d[best] = {"t": 0.0, "life": life, "e": e, "flick": flick, "hold": life > 50.0, "n": _r(0, 50)}
 	return best
+
+
+## 기술을 쓰는 동안 주인공 몸을 비추는 불빛(어두운 곳에서 몸짓이 묻히지 않게): 무기 앞, 보는 쪽으로 비켜 둔다.
+var _body_l: OmniLight3D
+var _body_e := 0.0
+
+
+func _tick_body_light(dt: float) -> void:
+	if quality <= 0 or player_view == null or world.player == null:
+		return
+	var pl := world.player
+	var on := pl.act == Player.Act.SKILL and pl.alive
+	_body_e = lerpf(_body_e, 2.6 if on else 0.0, 1.0 - exp(-dt * (16.0 if on else 5.0)))
+	if _body_l == null:
+		_body_l = OmniLight3D.new()
+		_body_l.omni_range = 4.2
+		_body_l.omni_attenuation = 1.3
+		_body_l.shadow_enabled = false
+		_body_l.light_specular = 0.6
+		add_child(_body_l)
+	_body_l.visible = _body_e > 0.03
+	if not _body_l.visible:
+		return
+	var cam := get_viewport().get_camera_3d()
+	var to_cam := Vector3.ZERO
+	if cam != null:
+		to_cam = cam.global_transform.basis.z
+	to_cam.y = 0.0
+	_body_l.light_color = Color(1.0, 0.62, 0.3) if pl.class_id != "hunter" else Color(1.0, 0.8, 0.55)
+	_body_l.light_energy = _body_e * (0.88 + 0.12 * sin(_now * 31.0) * sin(_now * 17.0))
+	_body_l.position = player_view.position + _v3(pl.skill_dir) * 1.0 + to_cam.normalized() * 1.1 + Vector3(0, 1.5, 0)
 
 
 func _tick_lights(dt: float) -> void:
@@ -1282,7 +1315,7 @@ func _sync_zones(dt: float) -> void:
 			_rain_acc += dt * (70.0 if quality > 0 else 25.0)
 			while _rain_acc > 1.0:
 				_rain_acc -= 1.0
-				arrow_fall(_v3(z["pos"]) + _flat() * sqrt(_rng.randf()) * float(z["r"]), Vector3(_r(-5, 5), -44.0, -13.0), _r(1.1, 1.4), 0.26, _r(0.9, 1.6), _rain_color(z["key"]), 2.0)
+				arrow_fall(_v3(z["pos"]) + _flat() * sqrt(_rng.randf()) * float(z["r"]), Vector3(_r(-13, 13), -44.0, -10.0 + _r(-8, 8)), _r(1.1, 1.4), 0.26, _r(0.9, 1.6), _rain_color(z["key"]), 2.0)
 		if burns(z) or (glyph == "ember" and float(z["time"]) - float(z["left"]) < float(z.get("burn", 0.0))):
 			seen[id] = true
 			if not _fires.has(id):
@@ -1358,6 +1391,7 @@ func render(dt: float) -> void:
 	_tick_vols(dt)
 	_tick_burn(dt)
 	_tick_lights(dt)
+	_tick_body_light(dt)
 	_tick_marks(dt)
 
 

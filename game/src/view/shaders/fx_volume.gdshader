@@ -180,7 +180,7 @@ vec2 field(vec3 p) {
 		float tick = floor(age * 16.0);
 		float on = step(0.72, fract(sin(tick * 12.98 + v_k.w * 40.0) * 437.5));
 		vec2 fl = vec2(sin(tick * 3.1 + v_k.w * 9.0), cos(tick * 5.3)) * 0.5;
-		float t = on * exp(-dot(p.xz - fl, p.xz - fl) * 9.0) * (0.4 + 0.9 * f);
+		float t = on * exp(-dot(p.xz - fl, p.xz - fl) * 13.0) * (0.12 + 0.5 * f);
 		return vec2(d, t * d);
 	}
 	if (kind == 9) {   // 불의 벽: 가운데가 앞선 활꼴로 달리고, 혀는 뒤로 눕는다

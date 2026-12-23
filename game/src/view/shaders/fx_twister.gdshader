@@ -52,6 +52,9 @@ void fragment() {
 	float tip = smoothstep(tear, 1.0, h);
 	float eat = 0.4 + thin + 0.42 * tip * tip + (1.0 - smoothstep(0.0, 0.05, h)) * 0.4 * (1.0 - step(0.01, base)) - base * exp(-h * 3.2) + (1.0 - clamp(gain, 0.0, 1.0)) * 0.5;
 	eat += edge * smoothstep(0.6, 1.0, abs(UV.x * 2.0 - 1.0)) * 0.55;
+	// 벽: 어디나 같은 높이로 꽉 차면 노란 판으로 읽힌다 → 자리마다 높이가 다른 불길 사이로 어두운 틈이 벌어지게
+	float gap = textureLod(noise3, vec3(UV.x * 1.9 + seed, clock * 0.4, seed + 0.6), 0.0).r;
+	eat += edge * smoothstep(0.4, 0.68, gap) * (0.16 + 0.75 * h);
 	float left = smoothstep(eat - 0.01, eat + 0.05, n);
 	float deepin = smoothstep(eat + 0.02, eat + 0.26, n);
 	float hot = heat * (1.0 - 0.75 * h);

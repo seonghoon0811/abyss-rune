@@ -17,11 +17,14 @@ void fragment() {
 	float n2 = texture(noise_tex, vec2(m * 0.13 - TIME * 1.7, UV.y * 0.25 + 0.6)).g;
 	float n3 = texture(noise_tex, vec2(m * 0.31 - TIME * 2.6, UV.y * 0.8)).g;
 	float v = (UV.y - 0.5) * 2.0 + (n1 - 0.5) * 0.35 * (0.4 + age);
+	float px = fwidth(UV.y) * 2.0;             // 화면 한 점의 너비: 실이 이보다 가늘면 점선으로 끊긴다 → 굵기는 한 점까지, 밝기만 줄인다
 	float w = mix(1.0, 0.35, age) * (0.25 + 0.75 * tip);
+	float wc = max(0.1 * w, px * 0.7);
+	float ws = max(0.05 * w, px * 0.6);
 	// 곧은 막대가 아니라: 가늘고 군데군데 끊긴 심 하나와, 곁에서 어긋나 흐르는 실 두 가닥
-	float core = exp(-pow(v / (0.1 * w), 2.0)) * smoothstep(0.16, 0.62, n2 + 0.3 * (1.0 - age));
-	float s1 = exp(-pow((v - 0.32 * w - (n2 - 0.5) * 0.5) / (0.05 * w), 2.0)) * smoothstep(0.42, 0.7, n3);
-	float s2 = exp(-pow((v + 0.36 * w + (n3 - 0.5) * 0.4) / (0.045 * w), 2.0)) * smoothstep(0.45, 0.7, n2);
+	float core = exp(-pow(v / wc, 2.0)) * smoothstep(0.16, 0.62, n2 + 0.3 * (1.0 - age)) * (0.1 * w / wc);
+	float s1 = exp(-pow((v - 0.32 * w - (n2 - 0.5) * 0.5) / ws, 2.0)) * smoothstep(0.42, 0.7, n3) * (0.05 * w / ws);
+	float s2 = exp(-pow((v + 0.36 * w + (n3 - 0.5) * 0.4) / ws, 2.0)) * smoothstep(0.45, 0.7, n2) * (0.05 * w / ws);
 	float edge = exp(-pow(v / (0.5 * w), 2.0)) * smoothstep(0.2, 0.75, n3 * 0.6 + n2 * 0.4);
 	float life = pow(1.0 - age, 1.6);
 	vec3 tint = COLOR.rgb;
