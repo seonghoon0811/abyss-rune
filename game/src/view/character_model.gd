@@ -96,7 +96,7 @@ const NPC_BODIES := {
 	"foe_rune_ash": preload("res://assets/characters/foe_rune_ash.glb"), "foe_rune_dart": preload("res://assets/characters/foe_rune_dart.glb"),
 	"foe_rune_crawl": preload("res://assets/characters/foe_rune_crawl.glb"), "foe_rune_twin": preload("res://assets/characters/foe_rune_twin.glb"),
 	"foe_rune_host": preload("res://assets/characters/foe_rune_host.glb"),
-	# 여섯째 징발군(g1.3.427, tools/assets/levy_kit.py): 한 벌로 맞춘 등갓 투구와 외투, 하는 일마다 다른 연장
+	# 여섯째 징발군(g1.3.434, tools/assets/levy_kit.py): 한 벌로 맞춘 등갓 투구와 외투, 하는 일마다 다른 연장
 	"foe_levy_shield": preload("res://assets/characters/foe_levy_shield.glb"), "foe_levy_bow": preload("res://assets/characters/foe_levy_bow.glb"),
 	"foe_levy_catch": preload("res://assets/characters/foe_levy_catch.glb"), "foe_levy_draw": preload("res://assets/characters/foe_levy_draw.glb"),
 	"foe_levy_chief": preload("res://assets/characters/foe_levy_chief.glb"), "foe_levy_clerk": preload("res://assets/characters/foe_levy_clerk.glb"),
@@ -633,8 +633,8 @@ func _ghoul_glow(rags_tint := Color.WHITE) -> void:
 					m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 					m.albedo_color = Color(0.72, 0.8, 0.84, 0.3)
 				"levy_sap":   # 뽑아 담은 룬: 징발군에서 빛나는 것은 이것뿐
-					m.emission = Color(1.0, 0.82, 0.5)
-					m.emission_energy_multiplier = 2.4
+					m.emission = Color(1.0, 0.74, 0.42)
+					m.emission_energy_multiplier = 0.75
 				"foe_stone":   # 고대 검은 석재(이음매 없이 매끈, 살짝 윤)
 					m.albedo_color = Color(0.2, 0.2, 0.22)
 					m.roughness = 0.42

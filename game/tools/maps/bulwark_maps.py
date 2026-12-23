@@ -175,6 +175,7 @@ def _ground(B):
     k.mark('back', 'exit', (6.4, -132.4), to='field_01', r=2.2, name='잿빛 들판으로', look='slope')
     k.mark('up_stair', 'exit', pol(160.4, 60), to='bulwark_02', r=1.8, keep=True, arrive=list(sq(pol(186, 57))), look='slope', name='담 위로')
     k.mark('down_tank', 'exit', pol(106, 53.4), to='bulwark_03', r=1.7, keep=True, arrive=list(sq(pol(118, 31))), look='slope', name='담 속으로')
+    # 아래 bw_rok·hana·berka·oth·scrap과 담 속의 bw_gnaw는 build_maps.py의 MOVED가 다른 지도로 옮긴다(g1.3.434)
     k.named('bw_rok', (3, -33), 'raider', ['raider', 'raider', 'thrall'], '값을 매기는 로크')
     k.named('bw_hana', pol(-3, 33), 'raider', ['thrall', 'thrall', 'thrall', 'raider'], '담을 뜯는 하나')
     k.named('bw_berka', (74, -76), 'slaver', ['raider', 'raider', 'xbow', 'chain_hound', 'chain_hound'], '고철 우두머리 베르카', 'elite_chest', id='bb_yard', look='raider_crate', cache_name='베르카의 짐')
@@ -210,27 +211,27 @@ def _ground(B):
 
     zones = [
         dict(id='b0', name='무너진 둑길', areas=['b_road']),
-        dict(id='b1', name='아랫문 앞', areas=['b_fore', 'b_gate_s'], packs=2, gap=13, safe=8, faction='bw_raid'),
-        dict(id='b2', name='무너진 아랫문', areas=['b_gate', 'b_gate_n'], packs=4, gap=11, faction='bw_raid'),
-        dict(id='b3', name='아래 마당', areas=['b_court'], packs=21, gap=12, faction='bw_raid', safe=8),
-        dict(id='b4', name='마구간', areas=['b_stable', 'b_stable_y', 'b_stable_o'], packs=5, gap=10, faction='bw_raid'),
+        dict(id='b1', name='아랫문 앞', areas=['b_fore', 'b_gate_s'], packs=1, gap=16, safe=8, faction='levy'),
+        dict(id='b2', name='무너진 아랫문', areas=['b_gate', 'b_gate_n'], packs=2, gap=14, faction='levy'),
+        dict(id='b3', name='아래 마당', areas=['b_court'], packs=13, gap=15, faction='levy', safe=8),
+        dict(id='b4', name='마구간', areas=['b_stable', 'b_stable_y', 'b_stable_o'], packs=3, gap=12, faction='levy'),
         dict(id='b5', name='서쪽 계단 병영', areas=['b_barrack', 'b_barrack_y', 'b_barrack_o', 'b_link_w'], packs=4, gap=9, faction='garrison', safe=6),
-        dict(id='b6', name='깨진 저수통', areas=['b_cistern', 'b_cistern_y', 'b_link_n'], packs=4, gap=11, faction='bw_raid', safe=7),
+        dict(id='b6', name='깨진 저수통', areas=['b_cistern', 'b_cistern_y', 'b_link_n'], packs=2, gap=14, faction='levy', safe=7),
         dict(id='b7', name='담 밑 구호소', areas=['b_aid', 'b_aid_y', 'b_aid_o'], packs=0, gap=20),
-        dict(id='b8', name='무기고', areas=['b_armory', 'b_armory_y', 'b_armory_o'], packs=5, gap=11, faction='bw_raid'),
+        dict(id='b8', name='무기고', areas=['b_armory', 'b_armory_y', 'b_armory_o'], packs=3, gap=14, faction='levy'),
         dict(id='b9', name='문서고', areas=['b_deeds', 'b_deeds_y', 'b_link_e'], packs=2, gap=11, faction='garrison'),
-        dict(id='b10', name='고철 야적장', areas=['b_yard', 'b_east'], packs=10, gap=14, faction='bw_raid'),
-        dict(id='b11', name='방패 무덤', areas=['b_scrap', 'b_west'], packs=6, gap=14, faction='bw_raid'),
-        dict(id='b12', name='뜯긴 담', areas=['b_torn', 'b_torn_p', 'b_moat'], packs=6, gap=14, faction='bw_raid'),
-        dict(id='b13', name='담 뒤 채마밭', areas=['b_back', 'b_back_p'], packs=4, gap=12, faction='bw_raid')]
+        dict(id='b10', name='고철 야적장', areas=['b_yard', 'b_east'], packs=6, gap=18, faction='levy'),
+        dict(id='b11', name='방패 무덤', areas=['b_scrap', 'b_west'], packs=4, gap=18, faction='levy'),
+        dict(id='b12', name='뜯긴 담', areas=['b_torn', 'b_torn_p', 'b_moat'], packs=4, gap=18, faction='levy'),
+        dict(id='b13', name='담 뒤 채마밭', areas=['b_back', 'b_back_p'], packs=2, gap=15, faction='levy')]
     cover = {'b0': 'gravel', 'b1': 'gravel', 'b10': 'gravel', 'b11': 'gravel', 'b12': 'gravel', 'b13': 'grass'}
     of = {a: z['id'] for z in zones for a in z['areas']}
     for a in k.A:
         if of[a['id']] in cover and 'bld' not in a: a['cover'] = cover[of[a['id']]]
     W = dict(h=7.2, ash=0.12)
     return dict(_note='지상 던전 외성 보루 1층(바깥·마당·담 안이 한 지도). bulwark_maps.py로 만든 파일 — 직접 고치지 말고 스크립트를 고친다.',
-                id='bulwark_01', name='무너진 외성 보루', kind='field', spawn=list(sq((4.0, -126))), theme='abbey', dark=False, faction='bw_raid', depth='지상',
-                about='무너진 나라의 바깥 담. 아래에서는 약탈단이 담을 뜯고, 위에서는 수비대가 아직 교대를 돈다.', watch=dict(every=60, march=8, warn=3, clear=20, land=sq(pol(224, 40)), out=[sq(pol(164, 58)), sq(pol(196, 58)), sq(pol(303, 58)), sq(pol(327, 58)), sq(pol(184, 40)), sq(pol(314, 40))]),
+                id='bulwark_01', name='무너진 외성 보루', kind='field', spawn=list(sq((4.0, -126))), theme='abbey', dark=False, faction='levy', depth='지상',
+                about='무너진 나라의 바깥 담. 아래는 징발군이 차지했고, 위에서는 수비대가 아직 교대를 돈다.', watch=dict(every=60, march=8, warn=3, clear=20, land=sq(pol(224, 40)), out=[sq(pol(164, 58)), sq(pol(196, 58)), sq(pol(303, 58)), sq(pol(327, 58)), sq(pol(184, 40)), sq(pol(314, 40))]),
                 buildings=[dict(id='gate', name='무너진 아랫문', floor='slab', **W), dict(id='stable', name='마구간', floor='brick', **W),
                            dict(id='barrack', name='서쪽 계단 병영', floor='ancient', **W), dict(id='cistern', name='깨진 저수통', floor='ancient', **W),
                            dict(id='aid', name='담 밑 구호소', floor='slab', **W), dict(id='armory', name='무기고', floor='slab', **W),
@@ -362,7 +363,7 @@ def _inner(B):
     k.put('gear', (c[0] - 6, c[1] + 3), 0); k.put('gear', (c[0] + 6.4, c[1] + 4), 0)
     c = pol(25, 47); k.horn('horn_in', (c[0] + 1, c[1] + 4), 270, '첫 나팔'); k.put('pipes', (c[0] - 6, c[1] + 7.6), 0); k.put('pipes', (c[0] + 6, c[1] + 7.6), 0)
     k.mark('back', 'exit', pol(121, 35), to='bulwark_01', r=1.6, keep=True, arrive=list(sq(pol(109, 56))), look='slope', name='저수통으로 올라가기')
-    k.named('bw_gnaw', pol(202, 45), 'slaver', ['thrall'] * 4 + ['raider'] * 2, '담을 파먹는 구스')
+    k.named('bw_gnaw', pol(202, 45), 'slaver', ['thrall'] * 4 + ['raider'] * 2, '벽을 파먹는 구스')
     k.named('bw_wind', (0, -8.4), 'warden', ['warden', 'drone', 'drone', 'resonator', 'resonator'], '태엽을 감는 이', 'elite_chest', id='ib_wind', flag='bulwark_heart', look='rune_case', cache_name='태엽 밑의 함')
     T = k.find
     T('i_heart_stele', 'stele', (5.6, -5.6), '태엽의 새김', '태엽의 새김 탁본', '「울리면 바꾸고, 바꾸면 쉰다.」 고대의 글을 나중 사람이 옮겨 새겼다. 그 밑에 더 거친 글씨. 「쉬는 쪽 칸이 부러졌다. 고칠 줄 아는 사람이 없다.」', look='none')
@@ -370,7 +371,7 @@ def _inner(B):
     T('i_store_cache', 'cache', (pol(300, 45)[0] + 0.5, pol(300, 45)[1] - 3), '태엽 고치던 함', look='rune_case', deg=180)
     T('i_bell_stele', 'stele', (pol(25, 47)[0] - 5, pol(25, 47)[1] - 3), '나팔 가락', '나팔 가락', '짧게 둘은 「일어서라」, 길게 하나는 「넘겨라」. 셋째 가락이 하나 더 새겨져 있는데 누군가 갈아 없앴다. 남은 획으로 읽으면 「돌아가라」.', flag='bulwark_tune')
     zones = [dict(id='i0', name='담 속 어귀', areas=['i_land']), dict(id='i1', name='고리 통로', areas=['i_ring_a', 'i_ring_b', 'i_sp_e', 'i_sp_s', 'i_sp_n'], packs=14, gap=11, safe=8, faction='vault'),
-             dict(id='i2', name='파먹은 굴', areas=['i_dig', 'i_dig_p'], packs=3, gap=10, faction='bw_raid'), dict(id='i3', name='태엽 고치던 방', areas=['i_store', 'i_store_p'], packs=3, gap=10, faction='vault'),
+             dict(id='i2', name='파먹은 굴', areas=['i_dig', 'i_dig_p'], packs=2, gap=12, faction='levy'), dict(id='i3', name='태엽 고치던 방', areas=['i_store', 'i_store_p'], packs=3, gap=10, faction='vault'),
              dict(id='i4', name='첫 나팔의 방', areas=['i_bell', 'i_bell_p'], packs=3, gap=10, faction='garrison'), dict(id='i5', name='태엽 방', areas=['i_heart'], packs=2, gap=12, faction='vault')]
     return dict(_note='지상 던전 외성 보루 담 속. bulwark_maps.py로 만든 파일 — 직접 고치지 말고 스크립트를 고친다.',
                 id='bulwark_03', name='무너진 외성 보루 · 담 속', kind='dungeon', spawn=list(sq(pol(118, 31))), theme='crypt', dark=False, faction='vault', boss_name='', depth='지상 아래',

@@ -9,9 +9,9 @@
  ],
  "theme": "abbey",
  "dark": false,
- "faction": "bw_raid",
+ "faction": "levy",
  "depth": "지상",
- "about": "무너진 나라의 바깥 담. 아래에서는 약탈단이 담을 뜯고, 위에서는 수비대가 아직 교대를 돈다.",
+ "about": "무너진 나라의 바깥 담. 아래는 징발군이 차지했고, 위에서는 수비대가 아직 교대를 돈다.",
  "watch": {
   "every": 60,
   "march": 8,
@@ -2602,68 +2602,6 @@
    "name": "담 속으로"
   },
   {
-   "id": "n_bw_rok",
-   "type": "reward",
-   "at": [
-    34.37,
-    28.64
-   ],
-   "reward": "named",
-   "name": "값을 매기는 로크",
-   "mobs": [
-    [
-     "raider",
-     "named",
-     "bw_rok"
-    ],
-    [
-     "raider",
-     ""
-    ],
-    [
-     "raider",
-     ""
-    ],
-    [
-     "thrall",
-     ""
-    ]
-   ]
-  },
-  {
-   "id": "n_bw_hana",
-   "type": "reward",
-   "at": [
-    33.11,
-    -29.81
-   ],
-   "reward": "named",
-   "name": "담을 뜯는 하나",
-   "mobs": [
-    [
-     "raider",
-     "named",
-     "bw_hana"
-    ],
-    [
-     "thrall",
-     ""
-    ],
-    [
-     "thrall",
-     ""
-    ],
-    [
-     "thrall",
-     ""
-    ],
-    [
-     "raider",
-     ""
-    ]
-   ]
-  },
-  {
    "id": "bb_yard",
    "type": "reward",
    "at": [
@@ -2671,36 +2609,9 @@
     1.91
    ],
    "reward": "elite_chest",
-   "name": "고철 우두머리 베르카",
-   "mobs": [
-    [
-     "slaver",
-     "named",
-     "bw_berka"
-    ],
-    [
-     "raider",
-     ""
-    ],
-    [
-     "raider",
-     ""
-    ],
-    [
-     "xbow",
-     ""
-    ],
-    [
-     "chain_hound",
-     ""
-    ],
-    [
-     "chain_hound",
-     ""
-    ]
-   ],
+   "name": "징발군 짐마차 조",
    "look": "raider_crate",
-   "cache_name": "베르카의 짐"
+   "cache_name": "뽑은 룬을 담은 짐"
   },
   {
    "id": "n_bw_well",
@@ -2727,80 +2638,6 @@
     ],
     [
      "garrison_husk",
-     ""
-    ]
-   ]
-  },
-  {
-   "id": "n_bw_oth",
-   "type": "reward",
-   "at": [
-    -0.85,
-    -48.59
-   ],
-   "reward": "named",
-   "name": "개 이름을 부르는 오스",
-   "mobs": [
-    [
-     "xbow",
-     "named",
-     "bw_oth"
-    ],
-    [
-     "chain_hound",
-     ""
-    ],
-    [
-     "chain_hound",
-     ""
-    ],
-    [
-     "chain_hound",
-     ""
-    ],
-    [
-     "chain_hound",
-     ""
-    ],
-    [
-     "chain_hound",
-     ""
-    ]
-   ]
-  },
-  {
-   "id": "n_bw_scrap",
-   "type": "reward",
-   "at": [
-    29.59,
-    155.6
-   ],
-   "reward": "named",
-   "name": "방패를 입은 도막",
-   "mobs": [
-    [
-     "slaver",
-     "named",
-     "bw_scrap"
-    ],
-    [
-     "thrall",
-     ""
-    ],
-    [
-     "thrall",
-     ""
-    ],
-    [
-     "thrall",
-     ""
-    ],
-    [
-     "thrall",
-     ""
-    ],
-    [
-     "thrall",
      ""
     ]
    ]
@@ -3021,10 +2858,10 @@
     "b_fore",
     "b_gate_s"
    ],
-   "packs": 2,
-   "gap": 13,
+   "packs": 1,
+   "gap": 16,
    "safe": 8,
-   "faction": "bw_raid"
+   "faction": "levy"
   },
   {
    "id": "b2",
@@ -3033,9 +2870,9 @@
     "b_gate",
     "b_gate_n"
    ],
-   "packs": 4,
-   "gap": 11,
-   "faction": "bw_raid"
+   "packs": 2,
+   "gap": 14,
+   "faction": "levy"
   },
   {
    "id": "b3",
@@ -3043,9 +2880,9 @@
    "areas": [
     "b_court"
    ],
-   "packs": 21,
-   "gap": 12,
-   "faction": "bw_raid",
+   "packs": 13,
+   "gap": 15,
+   "faction": "levy",
    "safe": 8
   },
   {
@@ -3056,9 +2893,9 @@
     "b_stable_y",
     "b_stable_o"
    ],
-   "packs": 5,
-   "gap": 10,
-   "faction": "bw_raid"
+   "packs": 3,
+   "gap": 12,
+   "faction": "levy"
   },
   {
    "id": "b5",
@@ -3082,9 +2919,9 @@
     "b_cistern_y",
     "b_link_n"
    ],
-   "packs": 4,
-   "gap": 11,
-   "faction": "bw_raid",
+   "packs": 2,
+   "gap": 14,
+   "faction": "levy",
    "safe": 7
   },
   {
@@ -3106,9 +2943,9 @@
     "b_armory_y",
     "b_armory_o"
    ],
-   "packs": 5,
-   "gap": 11,
-   "faction": "bw_raid"
+   "packs": 3,
+   "gap": 14,
+   "faction": "levy"
   },
   {
    "id": "b9",
@@ -3129,9 +2966,9 @@
     "b_yard",
     "b_east"
    ],
-   "packs": 10,
-   "gap": 14,
-   "faction": "bw_raid"
+   "packs": 6,
+   "gap": 18,
+   "faction": "levy"
   },
   {
    "id": "b11",
@@ -3140,9 +2977,9 @@
     "b_scrap",
     "b_west"
    ],
-   "packs": 6,
-   "gap": 14,
-   "faction": "bw_raid"
+   "packs": 4,
+   "gap": 18,
+   "faction": "levy"
   },
   {
    "id": "b12",
@@ -3152,9 +2989,9 @@
     "b_torn_p",
     "b_moat"
    ],
-   "packs": 6,
-   "gap": 14,
-   "faction": "bw_raid"
+   "packs": 4,
+   "gap": 18,
+   "faction": "levy"
   },
   {
    "id": "b13",
@@ -3163,9 +3000,9 @@
     "b_back",
     "b_back_p"
    ],
-   "packs": 4,
-   "gap": 12,
-   "faction": "bw_raid"
+   "packs": 2,
+   "gap": 15,
+   "faction": "levy"
   }
  ],
  "props": [

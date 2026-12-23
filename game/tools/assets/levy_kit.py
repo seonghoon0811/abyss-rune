@@ -1,4 +1,4 @@
-"""여섯째 징발군(g1.3.427) — Blender(bpy)로 실행한다. build_assets.py build --only levy 가 부른다.
+"""여섯째 징발군(g1.3.434) — Blender(bpy)로 실행한다. build_assets.py build --only levy 가 부른다.
 
   <bpy python> -I levy_kit.py --chars <game/assets/characters> --kind shield|bow|catch|draw|chief|clerk --out <glb>
 

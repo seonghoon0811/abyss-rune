@@ -211,6 +211,12 @@ const BALANCE: Dictionary = {
 	"enemies": "dict:dict",
 	"named": "dict:dict",
 	"classes": "dict",       # 직업 3종(g1.3.113) — 직업마다 player·combo·dash·skills·auto·직업 장치. GameData.section이 지금 직업 칸을 먼저 본다
+	"troops": {              # 징발군의 조(Troops, g1.3.434)
+		"_note": "str", "share": "num:0..1", "wary": "num:0..60", "march": "num:0.3..5", "patrol": "num:0..60", "halt": "num:0..30", "form": "num:0..5", "wheel": "num:0.1..6", "push": "num:0..6",
+		"keep": "num:0.5..10", "loose": "num:3..40", "chase": "num:0..10", "rush": "num:0.5..10", "join": "num:2..40", "horn": "num:0.3..10",
+		"horn_after": "num:0..60", "horn_break": "num:0..1", "horn_cd": "num:0..60", "call_r": "num:0..120", "break_at": "num:0..1", "fall_r": "num:0..120",
+		"draw": "num:0.2..10", "draw_r": "num:1..40", "draw_hp": "num:0.05..1", "keep_body": "num:0..60",
+	},
 	"watch": {               # 교대 나팔(외성 보루, Watch)
 		"march": "num:1..60",
 		"march_long": "num:1..60",
@@ -222,7 +228,7 @@ const BALANCE: Dictionary = {
 		"call_max": "int:0..40",
 		"call_cap": "int:0..60",
 		"truce": "num:0..600",
-		"cower": "num:0..20",
+		"brace": "num:0..20",
 		"feud_r": "num:0..40",
 		"feud_break": "num:0..60",
 		"feud_dmg": "num:0..1",

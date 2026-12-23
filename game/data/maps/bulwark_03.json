@@ -958,47 +958,6 @@
    "name": "저수통으로 올라가기"
   },
   {
-   "id": "n_bw_gnaw",
-   "type": "reward",
-   "at": [
-    -23.74,
-    55.92
-   ],
-   "reward": "named",
-   "name": "담을 파먹는 구스",
-   "mobs": [
-    [
-     "slaver",
-     "named",
-     "bw_gnaw"
-    ],
-    [
-     "thrall",
-     ""
-    ],
-    [
-     "thrall",
-     ""
-    ],
-    [
-     "thrall",
-     ""
-    ],
-    [
-     "thrall",
-     ""
-    ],
-    [
-     "raider",
-     ""
-    ],
-    [
-     "raider",
-     ""
-    ]
-   ]
-  },
-  {
    "id": "ib_wind",
    "type": "reward",
    "at": [
@@ -1122,9 +1081,9 @@
     "i_dig",
     "i_dig_p"
    ],
-   "packs": 3,
-   "gap": 10,
-   "faction": "bw_raid"
+   "packs": 2,
+   "gap": 12,
+   "faction": "levy"
   },
   {
    "id": "i3",

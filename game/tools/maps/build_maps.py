@@ -1949,12 +1949,36 @@ def fit_rocks(m):
             p['w'] = round(2.3 * p.get('r', 0.6), 2)
 
 
+# 외성 보루를 징발군이 차지해 밀려난 약탈단(g1.3.434). 꾸밈을 다 놓은 뒤에 옮긴다(먼저 옮기면 세 지도의 꾸밈이 모두 새로 섞인다)
+MOVED = {'bw_rok': ('ash_07', (1392, 432)), 'bw_oth': ('ash_07', (1496, 432)), 'bw_berka': ('ash_07', (1560, 440)), 'bw_hana': ('ash_07', (1656, 434)),
+         'bw_scrap': ('ash_02', (1250, 330)), 'bw_gnaw': ('dungeon_02', (141.0, -17.0))}
+
+
+def _move_named(maps):
+    by = {m['id']: m for m in maps}
+    for m in ('bulwark_01', 'bulwark_03'):
+        for k in list(by[m]['markers']):
+            nid = (k.get('mobs') or [['', '', '']])[0][2:]
+            if not nid or nid[0] not in MOVED:
+                continue
+            to, at = MOVED[nid[0]]
+            i = by[m]['markers'].index(k)
+            if k['id'] == 'bb_yard':   # 상자는 보루에 남아 징발군 조가 지킨다
+                by[m]['markers'][i] = {**{a: b for a, b in k.items() if a != 'mobs'}, 'name': '징발군 짐마차 조', 'cache_name': '뽑은 룬을 담은 짐'}
+                k = {a: b for a, b in k.items()}
+                k['id'] = 'n_bw_berka'
+            else:
+                del by[m]['markers'][i]
+            by[to]['markers'].append({**k, 'at': [float(at[0]), float(at[1])]})
+
+
 def main():
     settle_maps.B = field_between.B = sys.modules[__name__]
     maps = [field_01(), under_01(), *crypt_maps.build(sys.modules[__name__]), *deep_maps.build(sys.modules[__name__]), test_open(), *ash_rest.build(sys.modules[__name__])] + abbey_maps.build(sys.modules[__name__]) + bulwark_maps.build(sys.modules[__name__]) + hold_maps.build(sys.modules[__name__])
     for m in maps:
         scenery.fill(m, prop)
         fit_rocks(m)
+    _move_named(maps)
     field_index.join(maps)
     os.makedirs(OUT, exist_ok=True)
     for m in maps:

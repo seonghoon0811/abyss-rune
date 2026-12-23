@@ -755,6 +755,27 @@ func on_events(list: Array[Dictionary]) -> void:
 					boss_fx.summon_at(Vector3(sp.x, 0.0, sp.y), se.kind)
 				else:
 					fx.shock(Vector3(sp.x, 0.1, sp.y), 1.6, 0.5, Color(0.9, 0.5, 0.3))
+			&"foe_cue":
+				var cv: EnemyView = _enemy_views.get(int(e["id"]))
+				if cv != null:
+					cv.cue(str(e["cue"]), float(e["t"]))
+			&"troop_horn":   # 조장이 나팔을 든다(g1.3.434): 끊을 수 있다는 것이 보여야 한다
+				var hv: EnemyView = _enemy_views.get(int(e["id"]))
+				if hv != null:
+					hv.note("지원을 부른다", Color(1.0, 0.84, 0.5))
+			&"troop_horn_cut":
+				var kv: EnemyView = _enemy_views.get(int(e["id"]))
+				if kv != null:
+					kv.note("나팔이 끊겼다", Color(1.0, 0.84, 0.5))
+			&"troop_called":
+				var tp: Vector2 = e["pos"]
+				fx.shock(Vector3(tp.x, 0.1, tp.y), 5.0, 0.7, Color(0.95, 0.82, 0.55))
+			&"troop_raised":
+				var rp: Vector2 = e["pos"]
+				fx.shock(Vector3(rp.x, 0.1, rp.y), 1.5, 0.5, Color(0.7, 0.85, 0.95))
+				vfx.sparks(Vector3(rp.x, 0.3, rp.y), Vector3.UP, Color(0.7, 0.85, 0.95), 10, 3.0, 50.0, 0.6, 0.35, 5.0)
+			&"player_snared":
+				toss.snare(player_view, world.player)
 			&"player_pulled":   # 사슬 갈고리에 끌려옴
 				var pf: Vector2 = e["from"]
 				var pt: Vector2 = e["to"]
@@ -905,7 +926,7 @@ func _hit_color(e: Dictionary) -> Color:
 
 
 ## 고유 이펙트마다 화면 흔들림(가까울 때 최대).
-const BOSS_FX_SHAKE := {"bone": 0.25, "soul": 0.2, "bell": 0.35, "grave": 0.3, "chain": 0.1, "cart": 0.3,
+const BOSS_FX_SHAKE := {"net": 0.05, "bone": 0.25, "soul": 0.2, "bell": 0.35, "grave": 0.3, "chain": 0.1, "cart": 0.3,
 	"rock": 0.3, "blast": 0.45, "rune_beam": 0.2, "rune_cross": 0.3, "rune_burst": 0.42, "rune_ring": 0.28,
 	"void": 0.15, "tendril": 0.22, "gaze": 0.45, "void_burst": 0.4, "brood": 0.25, "void_slash": 0.15,
 	"crystal": 0.25, "shard": 0.12, "burrow": 0.45, "prison": 0.3, "shatter": 0.4}

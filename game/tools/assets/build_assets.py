@@ -839,7 +839,7 @@ def build_rune(cache: str) -> None:
         print(f"foe_rune_{body}: 삼각형 {tris} · 재질 {len(j['materials'])} · {os.path.getsize(path) / 1e6:.1f} MB")
 
 
-LEVY_MATS = {   # 여섯째 징발군(g1.3.427, levy_kit.py) — [질감, 거칠기, 쇠, 양면, 곱하는 색]
+LEVY_MATS = {   # 여섯째 징발군(g1.3.434, levy_kit.py) — [질감, 거칠기, 쇠, 양면, 곱하는 색]
     "levy_skin": ("skin", 0.7, 0.0, False, (0.86, 0.8, 0.76)),
     "levy_eyes": ("eyes", 0.3, 0.0, False, (1, 1, 1)),
     "levy_hair": ("hair", 0.8, 0.0, True, (0.4, 0.36, 0.34)),
@@ -859,7 +859,7 @@ LEVY_MATS = {   # 여섯째 징발군(g1.3.427, levy_kit.py) — [질감, 거칠
 
 
 def build_levy(cache: str) -> None:
-    """징발군 병사 여섯 종류 g1.3.427(levy_kit.py): 바탕 몸은 이미 지은 야영지 사람(camp_*.glb), 질감도 있는 것을 같이 쓴다."""
+    """징발군 병사 여섯 종류 g1.3.434(levy_kit.py): 바탕 몸은 이미 지은 야영지 사람(camp_*.glb), 질감도 있는 것을 같이 쓴다."""
     py = os.environ.get("BPY_PYTHON", "")
     if not py:
         raise SystemExit("BPY_PYTHON 없음: 몸 조립(Blender)이 필요하다")
