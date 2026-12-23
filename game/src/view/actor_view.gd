@@ -173,7 +173,7 @@ const CLASS_CLIPS := {
 			&"saetbyeol": {"anim": "h_pierce", "chain": "h_pierce_c", "ready": 1.22, "from": 0.0, "hit": 0.6, "warp": [[9.0, 1.0]]},   # 빌림: 무릎 꿇으며 길게 당김
 			&"oejul": {"anim": "h_sky", "chain": "h_sky_c", "ready": 1.26, "from": 0.0, "hit": 0.34, "warp": [[0.34, 0.68], [9.0, 1.0]]},   # 빌림: 하늘로 신호 화살(0.5초로 늦춤)
 			&"yeoubi": {"anim": "h_seek", "chain": "h_seek_c", "ready": 1.15, "from": 0.0, "hit": 0.4, "warp": [[9.0, 1.0]]},      # 빌림: 하늘로 세 발
-			&"eoksu": {"anim": "h_dawn", "chain": "h_dawn_c", "ready": 1.08, "from": 0.0, "hit": 0.5, "warp": [[9.0, 1.0]]},      # 빌림: 웅크렸다 하늘 높이
+			&"eoksu": {"anim": "h_rain", "chain": "h_rain_c", "ready": 1.4, "from": 0.0, "hit": 0.5, "warp": [[9.0, 1.0]]},      # 낮게 버티고 활을 눕혀 하늘로 다발 한 번 → 젖혀 올려다봄(g1.3.388)
 			# 12-23 쌍석궁(hx) 기술 열둘 — 장궁 동작을 빌림(연출 전, wip). 맞는 순간을 첫 판정 시간에 맞춘 빠르기(scripts/hx.py가 셈)
 			&"buchaetsal": {"anim": "h_rapid", "chain": "h_rapid_c", "ready": 1.45, "from": 0.0, "hit": 0.2, "warp": [[0.2, 2.000], [9.0, 1.0]]},
 			&"jaengeoleum": {"anim": "h_fan", "chain": "h_fan_c", "ready": 1.0, "from": 0.0, "hit": 0.26, "warp": [[0.26, 1.300], [9.0, 1.0]]},
@@ -217,7 +217,7 @@ const CLASS_CLIPS := {
 			&"daenggim": {"anim": "l_read", "from": 0.0, "hit": 0.5, "warp": [[9.0, 1.0]]},      # 들고 읽다가 두 팔을 활짝 펼침
 			&"haeneomi": {"anim": "l_sunset", "from": 0.0, "hit": 1.15, "warp": [[9.0, 1.0]]},       # 머리 위로 해를 부름 → 앞으로 내려쳐 떨어뜨림
 			# g1.3.308·309 다시 짠 지팡이 기술 열 — 동작은 있는 것을 빌려 첫 판정 박자만 맞춤(그래픽 멈춤 동안, 연출 전)
-			&"byeorak": {"anim": "l_frost", "from": 0.0, "hit": 0.52, "warp": [[0.52, 1.733], [9.0, 1.0]]},   # 빌림: 허공에 글자 → 손바닥(벼락)
+			&"byeorak": {"anim": "l_bolt", "from": 0.0, "hit": 0.3, "warp": [[9.0, 1.0]]},   # 지팡이 끝으로 번개 글자 한 획 → 곧추 세우며 왼손바닥으로 자리를 짚음(g1.3.388)
 			&"bandi": {"anim": "l_read", "from": 0.0, "hit": 0.5, "warp": [[0.5, 0.746], [9.0, 1.0]]},   # 빌림: 미끄러지며 펼침(등불이 떠오름)
 			&"sareoreum": {"anim": "l_ember", "from": 0.0, "hit": 0.44, "warp": [[0.44, 1.257], [9.0, 1.0]]},   # 빌림: 땅을 긋고 내리침(얼음 파도)
 			&"geuneul": {"anim": "l_frost", "from": 0.0, "hit": 0.52, "warp": [[0.52, 2.0], [9.0, 1.0]]},   # 빌림: 손바닥(그믐 기둥)
