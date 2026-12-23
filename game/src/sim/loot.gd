@@ -44,11 +44,11 @@ func on_kill(w: World, e: Enemy) -> void:
 			n = int(bd.get("n", 2)) + w.rng.range_i(1, maxi(int(bd.get("extra", 1)), 1))
 			min_g = int(bd.get("min_grade", 3))
 		_:
-			if w.rng.chance(float((c.get("drop", {}) as Dictionary).get(rank, 0.06))):
+			if w.rng.chance(float((c.get("drop", {}) as Dictionary).get(rank, 0.06)) * e.share):
 				n = 1
 	# 룬석(g1.3.197): 등급별 확률로 바로 주머니에(바닥에 떨어뜨리지 않음 — 빛 조각처럼)
 	var sc := Gear.stone_cfg(c)
-	if not sc.is_empty() and w.rng.chance(float((sc.get("drop", {}) as Dictionary).get(rank, 0.0))):
+	if not sc.is_empty() and w.rng.chance(float((sc.get("drop", {}) as Dictionary).get(rank, 0.0)) * e.share):
 		var sid := Gear.roll_stone(c, rank, w.rng)
 		w.player.growth.add_stone(sid, 1)
 		w.events.push(&"stone_gained", {"id": sid, "name": Gear.stone_name(sid), "pos": e.pos})

@@ -265,6 +265,7 @@ const BALANCE: Dictionary = {
 		"pack_base": "num:1..20",
 		"pack_per_lv": "num:0..10",
 		"max_awake": "num:1..50",
+		"pack_grow?": {"from_lv": "num:1..999", "base": "num:1..40", "per_lv": "num:0..2", "cap": "num:1..60", "whole": "num:1..60", "awake": "num:1..80"},
 		"faction_gap": "num:0..200",
 		"near_grown": "num:0..200",
 		"camp_calm_r": "num:0..400",

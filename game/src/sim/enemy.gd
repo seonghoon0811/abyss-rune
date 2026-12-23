@@ -215,6 +215,7 @@ var plan_n := 0                  ## 지금까지 짠 차례 수
 var back_hits := 0               ## 등 뒤에서 맞은 수(BossRules가 세고 지운다)
 var _slot_wait := 0.0            ## 이 칸 기술이 닿는 거리까지 걸어간 시간
 var _last_move := ""
+var share := 1.0                ## 쓰러뜨렸을 때 주는 것(경험치·장비·빛)의 몫. 큰 무리에 더 세운 만큼 줄어든다(Spawner._gathered)
 var _shown := {}                 ## 이 싸움에서 이미 쓴 기술
 const UNSEEN := 8.0
 var resting := false             ## 큰 것 뒤의 긴 틈(몸짓을 하며 선다)
