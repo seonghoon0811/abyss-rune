@@ -50,7 +50,7 @@ func _run() -> void:
 		var view: WorldView = _main.get("view")
 		view.graphics.level = _gfx   # 저장하지 않음(다른 촬영 도구의 기본 단계를 바꾸지 않게)
 		view.apply_graphics()
-		await view.warmup(func(_f: float, _t: String) -> void: pass)
+		await view.warmup(func(_f: float) -> void: pass)
 	_world.auto_on = false
 	for e in _world.enemies:
 		e.state = Enemy.State.DEAD

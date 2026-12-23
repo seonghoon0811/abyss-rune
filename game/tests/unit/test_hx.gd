@@ -114,7 +114,7 @@ func _one(sp: Dictionary) -> float:
 	var s := 0.0
 	match str(sp.get("shape", "circle")):
 		"proj":
-			s += float(sp["mul"]) * (1.0 if float(sp.get("spread", 0.0)) > 180.0 else float(sp.get("count", 1)))
+			s += float(sp["mul"]) * (1.0 if float(sp.get("spread", 0.0)) > 300.0 else float(sp.get("count", 1)))
 		"zone":
 			var wd: Dictionary = sp.get("wind", {})
 			var nt := int(floorf(float(sp["time"]) / float(sp["tick"]) + 1e-6)) if float(sp.get("tick", 0.0)) > 0.0 else 0

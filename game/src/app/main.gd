@@ -44,7 +44,7 @@ func _ready() -> void:
 	add_child(loading)
 	# 프레임 시간 나눠 보기(HUD 오른쪽 위): 그리기 준비(CPU)·GPU 시간을 엔진이 재게 한다
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
-	loading.set_progress(0.0, "데이터")
+	loading.set_progress(0.0)
 	_boot()
 
 
@@ -130,13 +130,13 @@ func _boot() -> void:
 
 	_mark("데이터·세계·화면 준비")
 	var ids: Array = data.section("world").get("maps", [world.map.id])
-	await view.prepare_maps(ids, hud.minimap, func(f: float, t: String) -> void: loading.set_progress(f * 0.35, t))
+	await view.prepare_maps(ids, hud.minimap, func(f: float) -> void: loading.set_progress(f * 0.35))
 	_mark("지도 짓기")
 	sound.refresh_place()
 	sound.rebuild_emitters()
 	rig.follow(view.focus_point(), 1.0)
 	if not skip_warm:
-		await view.warmup(func(f: float, t: String) -> void: loading.set_progress(0.35 + f * 0.65, t))
+		await view.warmup(func(f: float) -> void: loading.set_progress(0.35 + f * 0.65))
 	_mark("셰이더 미리 그리기 %d" % view.warm_count)
 	if not _human_start():
 		await _rehearse()   # 사람은 캐릭터를 고른 뒤 그 직업으로(_start_playing)
@@ -232,7 +232,7 @@ func _prepare_map(events: Array[Dictionary]) -> void:
 	rig.follow(view.focus_point(), 1.0)
 	if skip_warm:
 		return
-	await view.warmup(func(f: float, t: String) -> void: loading.set_progress(f * 0.5, t))
+	await view.warmup(func(f: float) -> void: loading.set_progress(f * 0.5))
 	_mark("셰이더 미리 그리기 %d" % view.warm_count)
 	await _rehearse()
 
@@ -244,9 +244,9 @@ func _rehearse() -> void:
 	if OS.has_feature("web") or skip_warm:
 		return
 	if view.needs_rehearsal():
-		await view.rehearse(func(f: float) -> void: loading.set_progress(0.5 + 0.3 * f, "기술·적 준비 %d%%" % roundi(f * 100.0)))
+		await view.rehearse(func(f: float) -> void: loading.set_progress(0.5 + 0.3 * f))
 		_mark("기술·적 미리 그리기")
-	await view.sweep(func(f: float) -> void: loading.set_progress(0.8 + 0.2 * f, "지도 훑기 %d%%" % roundi(f * 100.0)))
+	await view.sweep(func(f: float) -> void: loading.set_progress(0.8 + 0.2 * f))
 	_mark("지도 훑기")
 
 
@@ -297,7 +297,7 @@ func _on_class_chosen(cid: String) -> void:
 		world.set_class(cid)
 		view.rebuild_player()
 		playing = false
-		loading.show_now("기술 준비")
+		loading.show_now()
 		await get_tree().process_frame
 		await _rehearse()
 		playing = true
@@ -630,11 +630,11 @@ func _change_graphics(auto: bool, prefix: String, to_level: int = -1) -> void:
 	var from := str(Graphics.LEVELS[view.graphics.level])
 	var to_i := view.graphics.below() if auto else (to_level if to_level >= 0 else view.graphics.stepped(1))
 	var head := "그래픽 단계 %s → %s" % [from, str(Graphics.LEVELS[to_i])]
-	loading.show_now(head + " · 그림자·빛 다시 굽는 중")
+	loading.show_now(head)
 	await get_tree().process_frame
 	await RenderingServer.frame_post_draw   # 가리는 화면이 실제로 그려진 다음 바꾼다
 	var label := view.lower_graphics() if auto else view.set_graphics(to_i)
-	await view.warmup(func(f: float, t: String) -> void: loading.set_progress(f, head + " · " + t))
+	await view.warmup(func(f: float) -> void: loading.set_progress(f))
 	if slot >= 0 or not _human_start():
 		await _rehearse()
 	playing = true
