@@ -302,7 +302,7 @@ func _greet(i: int, at: Vector2, hero: Vector2, now: float) -> void:
 		return
 	_met[i] = now
 	var ways: Array = LifeMoves.GREET[LifeMoves.kind(pr)]
-	if ways.is_empty() or pr.has("hold") or pr.has("carry") or pr.has("set") or LifeMoves.seed_of(pr) % 100 >= GREET_SHARE:
+	if ways.is_empty() or pr.has("hold") or pr.has("carry") or pr.has("rounds") or pr.has("set") or LifeMoves.seed_of(pr) % 100 >= GREET_SHARE:
 		return
 	_greet_at = now + 1.4
 	var st := _begin(i, "greet")

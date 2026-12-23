@@ -52,7 +52,11 @@ const BALANCE: Dictionary = {
 		"crit_mul": "num:1..10",
 		"rune_max": "num:>0",
 		"rune_start": "num:>=0",
-		"hurt?": "dict",    # 맞기 규칙(g1.3.390, 꺼 둠)
+		"hurt?": {   # g1.3.390 맞기 반응(player.gd hurt_react) — on false면 예전 그대로
+			"stagger": {"on": "bool", "ranks": "list:str", "frac": "num:0..1", "time": "num:0..3", "again": "num:>=0"},
+			"knock": {"on": "bool", "ranks": "list:str", "moves": "list:str", "fx": "list:str", "time": "num:0..5", "rise": "num:0..5",
+				"push": "num:>=0", "again": "num:>=0", "roll_after": "num:>=0", "rise_iframe": "num:0..5"},
+		},
 	},
 	"dash": {
 		"dist": "num:0..30",
@@ -99,7 +103,6 @@ const BALANCE: Dictionary = {
 		"named_xp": "num:>=0",
 		"boss_xp": "num:>=0",
 		"enemy_hp_lv": "num:1..1.5",
-		"mob_hp_lv": "num:1..1.5",
 		"enemy_dmg_lv": "num:1..1.5",
 		"early_hurt?": "num:0.05..1",
 		"early_named?": "num:0.05..1",
@@ -147,7 +150,6 @@ const BALANCE: Dictionary = {
 		"slot_w": "dict:num:>=0",
 		"slot_empty_k?": "num:1..10",   # 비어 있는 부위가 나올 무게 배
 		"tier_lv": "list:int:1..200",
-		"tier_w?": "list:num:>=0",   # 단계 무게(가장 높은 열린 단계부터 아래로)
 		"pickup_r": "num:0.3..5",
 		"despawn": "num:>0",
 		"salvage": "list:int:0..10000",
@@ -163,7 +165,7 @@ const BALANCE: Dictionary = {
 		"uniques_drop?": {"named": "num:0..1", "boss": "num:0..1", "pity_step": "dict:num:0..1", "pity_max": "dict:num:0..1",
 			"boss_first": "bool", "own_cls": "num:0..1"},
 		"vault?": {"tabs_start": "int:1..20", "tabs_max": "int:1..20", "tab_size": "int:1..500", "tab_price": "list:int:0..1000000"},
-		"craft?": {"_note?": "str", "salvage": "list:dict", "pour": {"max": "int:1..30", "base_k": "num:0..1", "light": "int:0..100000", "awaken": "list:int:1..30", "refund": "num:0..1"}, "fuse": {"n": "int:2..6", "max_grade": "int:2..5", "dust": "list:int:0..100000", "slot_light": "int:0..100000"}, "reread?": {"dust": "list:int:0..100000", "grow": "num:1..5", "offers": "int:1..6"}},
+		"craft?": {"salvage": "list:dict", "pour": {"max": "int:1..30", "base_k": "num:0..1", "light": "int:0..100000", "cinder_from": "int:1..31", "cinder": "int:0..100", "awaken": "list:int:1..30", "awaken_dust": "int:0..100000", "awaken_carve": "int:0..1000", "rehue_light": "int:0..100000", "refund": "num:0..1"}, "resonance": "dict", "fuse": {"n": "int:2..6", "max_grade": "int:2..5", "dust": "list:int:0..100000", "slot_light": "int:0..100000", "carve_to_relic": "int:0..100"}, "reread?": {"dust": "list:int:0..100000", "carve": "list:int:0..1000", "grow": "num:1..5", "offers": "int:1..6"}, "move?": {"carve": "list:int:0..1000", "dust": "int:0..100000"}, "stones?": "dict"},
 		"score_w": "dict:num",
 	},
 	"combo": {
@@ -212,12 +214,6 @@ const BALANCE: Dictionary = {
 	"enemies": "dict:dict",
 	"named": "dict:dict",
 	"classes": "dict",       # 직업 3종(g1.3.113) — 직업마다 player·combo·dash·skills·auto·직업 장치. GameData.section이 지금 직업 칸을 먼저 본다
-	"troops": {              # 징발군의 조(Troops, g1.3.434)
-		"_note": "str", "share": "num:0..1", "wary": "num:0..60", "march": "num:0.3..5", "patrol": "num:0..60", "halt": "num:0..30", "form": "num:0..5", "wheel": "num:0.1..6", "push": "num:0..6",
-		"keep": "num:0.5..10", "loose": "num:3..40", "chase": "num:0..10", "rush": "num:0.5..10", "join": "num:2..40", "horn": "num:0.3..10",
-		"horn_after": "num:0..60", "horn_break": "num:0..1", "horn_cd": "num:0..60", "call_r": "num:0..120", "break_at": "num:0..1", "fall_r": "num:0..120",
-		"draw": "num:0.2..10", "draw_r": "num:1..40", "draw_hp": "num:0.05..1", "keep_body": "num:0..60",
-	},
 	"watch": {               # 교대 나팔(외성 보루, Watch)
 		"march": "num:1..60",
 		"march_long": "num:1..60",
@@ -229,7 +225,7 @@ const BALANCE: Dictionary = {
 		"call_max": "int:0..40",
 		"call_cap": "int:0..60",
 		"truce": "num:0..600",
-		"brace": "num:0..20",
+		"cower": "num:0..20",
 		"feud_r": "num:0..40",
 		"feud_break": "num:0..60",
 		"feud_dmg": "num:0..1",
@@ -275,9 +271,8 @@ const BALANCE: Dictionary = {
 		"near_hp_k": "num:0.05..1",
 		"alpha_lv": "num:1..100",
 		"pack_base": "num:1..20",
-		"pack_per_lv": "num:0..10", "pack_low_lv?": "int:0..100", "pack_low_max?": "int:1..60",
+		"pack_per_lv": "num:0..10",
 		"max_awake": "num:1..50",
-		"pack_grow?": {"from_lv": "num:1..999", "base": "num:1..40", "per_lv": "num:0..2", "cap": "num:1..60", "whole": "num:1..60", "awake": "num:1..80", "near": "num:1..200", "cap_by": "dict:num:1..60"},
 		"faction_gap": "num:0..200",
 		"near_grown": "num:0..200",
 		"camp_calm_r": "num:0..400",
@@ -304,7 +299,6 @@ const BALANCE: Dictionary = {
 		"break_r_elite": "num:0..20", "break_n_elite": "int:0..40",
 		"spark_t": "num:0..2", "stun": "num:0..3", "dark": "num:0..10", "chain": "int:0..20",
 	},
-	"laws": "dict",          # 깊은 던전 넷의 규칙(DeepLaws)
 	"kindle": {              # 타오름과 큰 무리(g1.3.218, Kindle)
 		"zones": "dict:list:str",
 		"kill": "num:0..100", "elite": "num:0..100", "rune": "num:0..10", "ult": "num:0..100",
@@ -319,7 +313,7 @@ const BALANCE: Dictionary = {
 		"pts_lv": "int:0..5", "path_cap": "int:1..99", "steps": ["int:1..99"], "skill_pts_max": "int:0..200", "save2_lv": "int:1..100",
 		"burst_fx": "int:0..100", "burst_fx_t": "num:0..5", "chain_gap": "num:0..2", "chain_per_s": "int:0..500",
 		"heavy_cap_n": "num:0..50", "heavy_take": "num:0..1", "crowd_every": "num:0..5", "area_cap": "num:0..5", "speed_cap": "num:0..5",
-		"cd_cap?": "num:0..1", "auto_gap?": "num:0..5", "relay_cap?": "int:0..60", "stain_v?": "num:0..2", "guard_cap?": "num:0..1", "fire_tick?": "num:0.05..5", "move_cap?": "num:0..5", "linger_r?": "num:0..20", "linger_tick?": "num:0.05..2",
+		"cd_cap?": "num:0..1", "auto_gap?": "num:0..5", "stain_v?": "num:0..2", "guard_cap?": "num:0..1", "fire_tick?": "num:0.05..5", "move_cap?": "num:0..5", "linger_r?": "num:0..20", "linger_tick?": "num:0.05..2",
 		"paths": "dict:dict",
 		"nodes": "dict:dict",   # 큰 칸 마흔 — 칸 이름은 test_passive_tree.gd가 확인
 	},
@@ -362,6 +356,7 @@ const BALANCE: Dictionary = {
 		"sell_per_lv?": "num:0..1",
 		"buyback_n?": "int:0..100",
 		"mats?": "dict",
+		"sealed?": {"price": "int:0..1000000", "min_grade": "int:1..5", "max_grade": "int:1..5"},
 	},
 	"camera": {
 		"pitch": "num:10..89",
@@ -400,7 +395,6 @@ const MAP: Dictionary = {
 	"groups?": "list:dict",      # g1.3.201 자리를 옮기는 무리(상단·떠돌이) {id, sites}
 	"gates?": "list:dict",       # g1.3.201 부탁을 풀면 열리는 길 {id, at, r, open}
 	"bells?": "dict",            # g1.3.336 묘소의 종·관·깨어나는 차례(CryptBells)
-	"law?": "dict",              # 깊은 던전의 하나뿐인 규칙(DeepLaws)
 	"doors?": "list:dict",       # g1.3.178 반대쪽에서 여는 문·조건 문
 }
 

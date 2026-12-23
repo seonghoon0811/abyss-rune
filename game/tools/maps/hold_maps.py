@@ -116,6 +116,10 @@ def _bustle(k, B):
     for c, m, d, w in (((-38.4, 2.8), 'firewood', 90, 0), ((-46.6, 7.2), 'firewood', 80, 0), ((-38.2, -4.6), 'st_stove', 90, 0), ((-38.4, -8.4), 'crate', 10, 0.9), ((-45.8, -10.6), 'sacks', 0, 0), ((-37.6, 9.0), 'crate', 30, 0.8), ((-46.2, -3.0), 'barrel', 0, 0.8), ((-43.6, 13.2), 'sacks', 40, 0)):
         k.put(m, c, d, r=0.5, h=0.9, **({'w': w} if w else {}))
     P('npc_f', 'kneel_fix', (-39.4, -4.4), (-38.2, -4.6), tint=CLAY, phase=1.0, lines=['국은 됐는데 그릇이 모자라네. 돌아가며 먹자.'])
+    # 빨래 너는 사람(줄 앞을 옮겨 다닌다) · 안뜰 장작 곁에서 패고 켜는 둘
+    k.P.append(k.B.rounds('npc_f3', [('l_scoop', (-35.0, 20.8), (-35.7, 21.0)), ('l_scoop', (-35.6, 18.6), (-36.4, 18.4))], tint=SAGE, lines=['재 냄새는 세 번 삶아도 안 빠져.']))
+    k.P.append(k.B.npc('npc_m4', 'idle', (11.2, -16.8), (11.2, -14.8), hold='axe', tint=CLAY, phase=0.2, lines=['등탑에 땔 건 따로 빼 뒀어. 손대지 마.']))
+    k.P.append(k.B.npc('npc_m', 'idle', (15.2, -14.6), (16.4, -13.4), hold='saw', tint=SLATE, phase=0.9, lines=['못이 없어. 홈을 파서 맞춰야 해.']))
     k.P.extend(k.B.haul('npc_m2', q(-40.4, -6.6), q(-38.8, -6.6), q(-44.0, -9.2), q(-45.4, -10.0), tint=SLATE, phase=0.3))
 
 

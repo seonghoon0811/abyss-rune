@@ -1,0 +1,153 @@
+extends SceneTree
+## 룬과 엮은 기술 이펙트 촬영: 게임을 한 번 켜 두고 목록의 「기술 + 룬 돌」을 차례로 써서 찍는다.
+## 손은 tests/human_mouse.gd(진짜 마우스·키 이벤트) — 커서를 무리 위로 옮긴 뒤 W를 한 번 누른다.
+##   VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a -s "-screen 0 1280x720x24" godot --path game --rendering-driver vulkan \
+##     --fixed-fps 30 --resolution 1280x720 -s res://tests/rune_film.gd -- --class=mage --list=/tmp/l.txt --out=/tmp/rf < /dev/null
+## 목록 한 줄: 이름|기술 id|룬 돌(link:3,bolt:0.2·-)|적 수|적 생명|커서 거리(m)|찍는 초
+## --only=0.3,0.5 : 누른 뒤 그 초의 장만 저장(모양을 빨리 볼 때). --zoom=0.8, --no-mark(손 표시 끔), --gfx=0~3
+## 결과: <out>/<이름>_NNN.jpg, 걸린 시간은 표준 출력
+
+const MAIN_SCENE := "res://src/app/main.tscn"
+const Mouse := preload("res://tests/human_mouse.gd")
+const FPS := 30
+
+var _out := "/tmp/rune_film"
+var _list := ""
+var _only: Array[int] = []
+var _zoom := 0.8
+var _gfx := 2
+var _mark := true
+var _bare := false   ## 화면 글·막대 끔(이펙트만 볼 때)
+var _main: Node
+var _world: World
+var _hand: RefCounted
+
+
+func _init() -> void:
+	GameData.wip_force = true
+	for arg in OS.get_cmdline_user_args():
+		var v := arg.get_slice("=", 1)
+		if arg.begins_with("--out="):
+			_out = v
+		elif arg.begins_with("--list="):
+			_list = v
+		elif arg.begins_with("--only="):
+			for t in v.split(","):
+				_only.append(int(round(float(t) * FPS)))
+		elif arg.begins_with("--zoom="):
+			_zoom = float(v)
+		elif arg.begins_with("--gfx="):
+			_gfx = int(v)
+		elif arg == "--bare":
+			_bare = true
+		elif arg == "--no-mark":
+			_mark = false
+	DirAccess.make_dir_recursive_absolute(_out)
+	_run.call_deferred()
+
+
+func _run() -> void:
+	_main = (load(MAIN_SCENE) as PackedScene).instantiate()
+	_main.set("auto_graphics", false)
+	_main.set("skip_warm", true)
+	root.add_child(_main)
+	while not bool(_main.get("playing")):
+		await process_frame
+	_world = _main.get("world")
+	_world.auto_on = false
+	(_main.get("rig") as CameraRig).zoom = _zoom
+	var view: WorldView = _main.get("view")
+	view.graphics.level = _gfx
+	view.apply_graphics()
+	print("준비 %.0f초" % (Time.get_ticks_msec() / 1000.0))
+	_hand = Mouse.new(_main, 7)
+	_hand.mark.visible = _mark
+	if _bare:
+		(_main.get("hud") as Node).process_mode = Node.PROCESS_MODE_DISABLED
+		(_main.get("hud") as CanvasLayer).visible = false
+	var ahead := Vector2(0.75, -1.0).normalized()
+	var stand := _open_spot(9.0, ahead)
+	for line in FileAccess.get_file_as_string(_list).split("\n", false):
+		if line.strip_edges() != "" and not line.begins_with("#"):
+			await _film(stand, ahead, line.strip_edges().split("|"))
+	quit()
+
+
+func _film(stand: Vector2, ahead: Vector2, f: PackedStringArray) -> void:
+	var sid := f[1]
+	for e in _world.enemies:
+		e.state = Enemy.State.DEAD
+		e.respawn = -1.0
+		e.dead_t = 99.0
+	_world.combat.zones.clear()
+	_world.combat.projectiles.clear()
+	var pl := _world.player
+	var g := pl.growth
+	g.set_open_all(false)
+	pl.set_level(30, 0.0)
+	pl.place(stand)
+	pl.hp_max = 99999.0
+	pl.hp = 99999.0
+	pl.facing = ahead.angle()
+	pl.skill_cd.clear()
+	g.learned[sid] = 5
+	g.evo.erase(sid)
+	var stones: Array = []
+	if f[2] != "-":
+		for s in f[2].split(","):
+			var m := s.get_slice(":", 0)
+			stones.append({"id": "film_" + m, "kind": "rune_mod", "mod": m, "val": float(s.get_slice(":", 1)), "lv": 30})
+	g.mods[sid] = stones
+	pl.equip_skill(&"skill_w", sid)
+	pl.rebuild_skills()
+	if str((pl.skills.get(&"skill_w", {}) as Dictionary).get("id", "")) != sid:
+		push_error("기술을 못 끼움: " + sid)
+	var reach := float(f[5])
+	var side := Vector2(-ahead.y, ahead.x)
+	var n := int(f[3])
+	for k in n:   # 커서 둘레에 흩어진 무리(해바라기 차례)
+		var r := 0.9 + 1.25 * sqrt(float(k))
+		var p := stand + ahead * reach + Vector2.from_angle(float(k) * 2.4) * r
+		if p.distance_to(stand) < 2.0 or not _world.nav.walkable(p):
+			continue
+		var e := _world.add_enemy("husk", p)
+		e.hp_max = float(f[4])
+		e.hp = e.hp_max
+		e.aggro = 0.0
+	_hand._spot = stand + ahead * reach + side * 0.1
+	_hand.hand.point(_hand._spot)
+	_hand.queue([["wait", 0.9], ["key", "skill_w"], ["wait", 99.0]])
+	var dt := 1.0 / FPS
+	var i := -1
+	var took := Time.get_ticks_msec()
+	var frames := int(float(f[6]) * FPS)
+	while i < frames:
+		pl.rune = pl.rune_max
+		_hand.play(dt)
+		RenderingServer.render_loop_enabled = _only.is_empty() or (i + 1) in _only   # 안 쓰는 장은 그리지 않아 빨리 넘긴다
+		await process_frame
+		if i < 0 and pl.act != Player.Act.SKILL:
+			continue
+		i += 1
+		if _only.is_empty() or i in _only:
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_jpg(_out.path_join("%s_%03d.jpg" % [f[0], i]), 0.9)
+	print("%s: %d장 %.0f초" % [f[0], frames, float(Time.get_ticks_msec() - took) / 1000.0])
+	_hand.queue([])
+
+
+## 둘레 clear m가 트이고 ahead 쪽이 곧게 트인 자리.
+func _open_spot(clear: float, ahead: Vector2) -> Vector2:
+	var c := _world.player.pos
+	for r in range(20, 200, 4):
+		for i in 16:
+			var p := c + Vector2.from_angle(TAU * i / 16.0) * float(r)
+			var ok := true
+			for k in 16:
+				if not _world.nav.walkable(p + ahead * 5.0 + Vector2.from_angle(TAU * k / 16.0) * clear) \
+						or not _world.nav.walkable(p + ahead * 5.0 + Vector2.from_angle(TAU * k / 16.0) * clear * 0.5):
+					ok = false
+					break
+			if ok:
+				return p
+	return c

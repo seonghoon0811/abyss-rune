@@ -100,8 +100,10 @@ def shift(o, dx, dy, key=None):
         return [round(o[0] + dx, 2), round(o[1] + dy, 2)]
     if key == 'pts':
         return [[round(p[0] + dx, 2), round(p[1] + dy, 2)] for p in o]
-    if key == 'loop':
+    if key in ('loop', 'carry'):
         return [round(o[0] + dx, 2), round(o[1] + dy, 2), *o[2:]]
+    if key == 'rounds':
+        return [[r[0], round(r[1] + dx, 2), round(r[2] + dy, 2), r[3]] for r in o]
     return o
 
 

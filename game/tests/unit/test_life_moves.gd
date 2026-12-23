@@ -235,6 +235,10 @@ func test_tools_fit_the_hands() -> void:
 				cm.tool.tick(1.0 / 15.0)
 				var t := cm.tool.global_transform
 				check(t.is_finite(), clip)
+				if WorkTool.KINDS[kind]["way"] == "one":
+					worst = maxf(worst, t.origin.distance_to(cm.tool._r.global_position))
+					low = minf(low, (t * Vector3(0, -0.32, 0.3)).y)
+					continue
 				low = minf(low, t.origin.y)
 				if k > 5:
 					for hand: Node3D in [cm.tool._r, cm.tool._l]:
@@ -243,3 +247,70 @@ func test_tools_fit_the_hands() -> void:
 			check(worst < 0.16, "%s %s 자루에서 손까지 %.2f" % [kind, clip, worst])
 			check(low > -0.12, "%s %s 땅속으로 %.2f" % [kind, clip, low])
 		map.free()
+
+
+## 할 자리를 옮겨 다니는 사람: 모든 자리에서 그 일을 하고, 뛰지 않고 걸어 옮기며, 놀라 달아났다 와도 이어서 돈다.
+func test_rounds() -> void:
+	var map := _yard()
+	var stops := [["l_water", 0.0, 0.0, 180.0], ["l_plant", 3.0, 0.5, 90.0], ["l_scoop", 2.0, -2.0, 0.0]]
+	map._npc({"m": "npc", "body": "npc_f", "at": [0.0, 0.0], "face": 180.0, "anim": "idle", "rounds": stops})
+	var cm := map.npcs[0]
+	cm.visible = true
+	cm.anim.active = true
+	var done := {}
+	var dt := 1.0 / 30.0
+	var last := cm.position
+	var fast := 0.0
+	var feared := false
+	for k in 5400:
+		map._npc_clock += dt
+		if not feared and map.rounds.walking(0) and cm.position.length() > 1.0:
+			feared = true
+			map.react.foes = PackedVector2Array([Vector2(cm.position.x + 3.0, cm.position.z)])
+			for n in 60:
+				map._npc_clock += dt
+				map.react.tick(0, Vector2(30, 30), map._npc_clock, dt)
+				cm.anim.advance(dt)
+			check(map.react.scared(0), "겁먹음")
+			map.react.foes = PackedVector2Array()
+			for n in 1500:
+				map._npc_clock += dt
+				cm.anim.advance(dt)
+				if not map.react.tick(0, Vector2(30, 30), map._npc_clock, dt):
+					break
+			last = cm.position
+		map.rounds.tick(0, dt)
+		cm.anim.advance(dt)
+		fast = maxf(fast, last.distance_to(cm.position) / dt)
+		last = cm.position
+		for i in stops.size():
+			if cm.current == stops[i][0]:
+				done[i] = true
+				check(cm.position.distance_to(Vector3(stops[i][1], 0, stops[i][2])) < 0.06, "%s 제자리에서" % stops[i][0])
+				check(absf(angle_difference(cm.rotation.y, -deg_to_rad(stops[i][3]))) < 0.1, "%s 볼 곳" % stops[i][0])
+	check(done.size() == 3 and feared, "세 자리를 다 돎")
+	check(fast < 1.3, "걷는 빠르기 %.2f" % fast)
+	map.free()
+
+
+## 지도에 놓인 일꾼: 자리 사이 곧은 길에 막는 물건이 없다.
+func test_rounds_ways_are_clear() -> void:
+	for id: String in ["field_01", "ash_01", "ash_02", "hanui_hold"]:
+		var props: Array = (JSON.parse_string(FileAccess.get_file_as_string("res://data/maps/%s.json" % id)) as Dictionary)["props"]
+		var seen := 0
+		for p: Dictionary in props:
+			if not p.has("rounds"):
+				continue
+			seen += 1
+			var stops: Array = p["rounds"]
+			for i in stops.size():
+				var next: Array = stops[(i + 1) % stops.size()]
+				var a := Vector2(float(stops[i][1]), float(stops[i][2]))
+				var b := Vector2(float(next[1]), float(next[2]))
+				check(a.distance_to(b) < 8.0 and LifeMoves.posture(str(stops[i][0])) == "stand", id + " 자리")
+				for q: Dictionary in props:
+					if is_same(q, p) or float(q.get("r", 0.0)) <= 0.0:
+						continue
+					var c := Vector2(float(q["at"][0]), float(q["at"][1]))
+					check(Geometry2D.get_closest_point_to_segment(c, a, b).distance_to(c) > float(q["r"]) + 0.2, "%s %s가 길을 막음 %s" % [id, q["m"], c])
+		check(seen > 0, id + " 옮겨 다니는 사람")

@@ -124,7 +124,7 @@ func _run(bal: Dictionary, input: Dictionary, seed_value: int) -> Dictionary:
 		if not str(k).begins_with("_") and g.runes.size() < g.vessel_slots():
 			g.give_rune(Growth.rune_id(pl.class_id, str(k)))
 	if _gear:
-		Arena.dress(w, lv, true, 3 if _low else 6, _low)
+		Arena.dress(w, lv, true, 3 if _low else 6, _low, seed_value)
 	else:
 		_spend(pl)
 	pl.refresh_stats(true)

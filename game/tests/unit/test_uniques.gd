@@ -120,7 +120,7 @@ func test_shape_changes() -> void:
 	_slot(w2, "skill_q", "bitsal")
 	_wear(w2, "wind_ring")
 	var q: Dictionary = w2.player.skills[&"skill_q"]["strikes"][0]
-	check(int(q["count"]) == 12 and float(q["spread"]) > 300.0, "갈래바람: 사방 열두 발")
+	check(int(q["count"]) == 16 and float(q["spread"]) > 300.0, "갈래바람: 사방 열여섯 발")
 
 
 func test_then_chain_and_side() -> void:
@@ -670,3 +670,34 @@ func test_relic_strikes_dont_take_last() -> void:
 	check(bool(s0["then"]["then"].get("uniq", false)) and bool(s0["then"]["then"]["then"].get("uniq", false)), "이어지는 then까지 표시")
 	check(not bool(s0["then"].get("uniq", false)), "원래 then엔 표시 없음")
 	World.release_made()
+
+
+## 보스는 던전 맨 아래층(_f2)에 있고 드랍 표는 던전 이름으로 적혀 있다: 층이 달라도 제 표를 찾아야 한다.
+func test_boss_table_found_on_every_boss_floor() -> void:
+	for mid: String in ["dungeon_01_f2", "dungeon_02_f2", "dungeon_03_f2", "rift_01_f2", "rift_02_f2", "monastery_01", "bulwark_top"]:
+		for cls: String in ["berserker", "hunter", "mage"]:
+			var d := default_data()
+			d.class_id = cls
+			var w := World.new(d, 5, mid)
+			var e := w.add_enemy("gatekeeper", w.player.pos + Vector2(3, 0))
+			e.rank = "boss"
+			var key := Loot.chase_key(w, e)
+			check(not key.contains("_f2"), "%s: 층 번호를 뗌(%s)" % [mid, key])
+			check(not Loot.chase_pool(_cfg(w), key, cls).is_empty(), "%s: %s 보스 표가 비지 않음" % [cls, mid])
+			var got := w.loot.chase_drop(w, e)
+			check(got != "", "%s: %s 보스 첫 처치에 유물 확정" % [cls, mid])
+
+
+## 처치·회피·숨등·자동 룬에서 터지는 새 유물: 때가 되면 정말 바닥·탄·판정이 생긴다.
+func test_new_procs_fire() -> void:
+	for row: Array in [["last_lamp_blade", "berserker", "kill"], ["root_bow", "hunter", "kill"], ["small_frost_ring", "mage", "auto_hit"],
+			["sunken_bell", "berserker", "drink"], ["counted_lamps", "hunter", "dash"]]:
+		var w := _world(str(row[1]))
+		_wear(w, str(row[0]))
+		var e := w.add_enemy("dummy", w.player.pos + Vector2(2, 0))
+		w.step(PlayerCmd.new())   # 새로 선 적이 자리 표에 올라간 뒤
+		var hp0 := e.hp
+		var z0 := w.combat.zones.size()
+		var p0 := w.combat.projectiles.size()
+		w.uniq._fire(str(row[2]), w.player.pos, {"enemy": e})
+		check(w.combat.zones.size() > z0 or w.combat.projectiles.size() > p0 or e.hp < hp0, "%s: 효과가 남" % str(row[0]))

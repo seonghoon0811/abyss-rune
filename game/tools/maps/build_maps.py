@@ -286,6 +286,13 @@ def haul(body, at, face_to, to, to_face, **kw):
     return out
 
 
+def rounds(body, stops, **kw):
+    """할 자리를 옮겨 다니며 일하는 사람(12-23, 화면 = src/view/npc_rounds.gd). stops = [(서서 시작하는 동작, 자리, 볼 곳), …]. 자리 사이는 곧은 길이라 비어 있어야 한다."""
+    d = npc(body, 'idle', stops[0][1], stops[0][2], **kw)
+    d['rounds'] = [[m, round(c[0], 2), round(c[1], 2), round(math.degrees(math.atan2(f[1] - c[1], f[0] - c[0])), 1)] for m, c, f in stops]
+    return d
+
+
 def story_npcs(lamp=(27.0, -6.5), road=()):
     """1막 첫 장면의 사람들(g1.3.275, 시트 09 q_m01): 초소 길 꺼진 등불 곁의 등 고치는 남자(키난)와 어둠에 갇힌 세 사람.
     lamp = 꺼진 등불 자리, road = 등불에서 야영지 동문 앞까지의 길목(먼 것부터). walks = 조건이 켜지면 걸어가는 길(MapView). wild = 들판에 나와 있는 사람이라 적을 물리지 않는다. 막지 않음(r 없음)."""

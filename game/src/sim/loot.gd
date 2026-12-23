@@ -88,8 +88,14 @@ func chase_drop(w: World, e: Enemy) -> String:
 
 static func chase_key(w: World, e: Enemy) -> String:
 	if e.rank == "boss":
-		return "boss:" + (w.map.id if w.map != null else "")
+		return "boss:" + (floor_root(w.map.id) if w.map != null else "")
 	return "named:" + e.name
+
+
+## 층 번호(_f2)를 뗀 던전 이름. 보스는 맨 아래층에 있고 표는 던전 이름으로 적혀 있어, 안 떼면 보스 표가 하나도 안 맞는다.
+static func floor_root(id: String) -> String:
+	var i := id.rfind("_f")
+	return id.substr(0, i) if i > 0 and id.substr(i + 2).is_valid_int() else id
 
 
 ## 이 키(네임드·보스)가 내 직업에게 줄 수 있는 고유 룬 목록.
