@@ -142,12 +142,17 @@ const STOPS := {
 	"l_run": [[0.095, "l_stop_l"], [0.619, "l_stop_r"]],
 	"b_run": [[0.909, "b_stop_l"], [0.5, "b_stop_r"]],
 }
+## 파수꾼 대검 들기(g1.3.386, 성훈 님 12-23 17:58 「대검은 뒤로 끌듯이 가지고 가지만 이런 모션일 수도」 + 어깨에 걸친 그림):
+## 싸우고 나서 SHOULDER_AFTER초 넘게 가만히 서 있으면 두 손 겨눔(guard_idle) → 어깨에 걸친 서기(b_idle_sh), 걷기 = 어깨에 걸침(b_walk_sh),
+## 달리기 = 뒤로 낮게 끎(b_run + StanceIK). 기술·공격·움직임이 있으면 시계를 다시 잰다.
+const SHOULDER_AFTER := 3.0
+const IDLE_ANIMS := ["gs_idle", "idle", "h_idle", "l_idle", "b_idle_sh"]
 const STOP_MIN_RUN := 0.3   ## 이만큼(초) 넘게 달렸을 때만 멈춤 동작(잠깐 움찔한 이동은 바로 서기)
 ## 대검을 든 채라도 왼손을 손잡이에서 떼는 동작(구르기·쓰러짐·줍기·물약 등). 나머지는 두 손으로 쥔다(GripIK).
 const ONE_HAND := ["x_recall_l", "x_recall_r", "x_recall_m", "x_getup", "b_whirl", "b_whirl_run", "b_exec", "roll", "death_a", "death_b", "chest_open", "consume", "knockback", "hit_chest", "hit_head",
 	"dodge_left", "dodge_right", "bow_aim", "bow_notch", "bow_shoot", "z_bite", "z_idle", "z_run", "z_scratch",
 	"z_spawn", "z_walk", "idle", "jog", "sprint", "h_idle", "h_walk", "h_run", "l_idle", "l_walk", "l_run",
-	"h_stop_l", "h_stop_r", "l_stop_l", "l_stop_r"]
+	"h_stop_l", "h_stop_r", "l_stop_l", "l_stop_r", "b_idle_sh", "b_walk_sh"]
 const GRIP_BLEND := 0.15   ## 왼손을 쥐고 놓는 데 걸리는 시간(초)
 const STANCE_BLEND := 0.12  ## 대검 자세 층(StanceIK)을 켜고 끄는 시간(초) — 베기·구르기로 들어가고 나올 때
 const CARRY_BLEND := 0.28  ## 서기(두 손 쥠) ↔ 걷고 달릴 때 들고 감 바꾸는 시간(초)
@@ -163,7 +168,7 @@ const CLOAK_BRAKE := 0.05       ## 감속(m/s²)당 앞으로 미는 힘
 const CLOAK_SWING := 0.04       ## (회전 라디안/초 × m/s)당 바깥으로 미는 힘
 ## 이동 기울임(BodyLean): 다리가 늦게 따라오는 최대 각·풀리는 시간, 출발·멈춤 기울임, 도는 동안 안쪽 기울임
 const LOCOMOTION := ["gs_idle", "idle", "walk", "jog", "gs_run", "run_heavy", "sprint", "h_idle", "h_walk", "h_run", "l_idle", "l_walk", "l_run",
-	"b_run", "h_stop_l", "h_stop_r", "l_stop_l", "l_stop_r", "b_stop_l", "b_stop_r"]
+	"b_run", "h_stop_l", "h_stop_r", "l_stop_l", "l_stop_r", "b_stop_l", "b_stop_r", "b_idle_sh", "b_walk_sh"]
 const LEAN_LAG_MAX := 0.55      ## 라디안(약 32°)
 const LEAN_LAG_TAU := 0.09      ## 초
 const LEAN_SPEED_TAU := 0.25    ## 느린 속도(기울임 기준) 따라붙는 시간
@@ -215,6 +220,7 @@ var _hurt_lean := Vector2.ZERO  ## 지난 프레임에 기울임에 얹은 몫(�
 var _turn_rate := 0.0
 var _speed := 0.0
 var _run_since := 0     ## 지금 달리기를 시작한 때(ms) — 멈춤 동작을 고를지
+var _act_ms := 0        ## 마지막으로 움직이거나 기술·공격을 한 때(ms) — 파수꾼이 대검을 어깨에 걸칠지(SHOULDER_AFTER)
 var _stopping := ""    ## 재생 중인 멈춤 동작
 var _speed_slow := 0.0
 var foe_gait := 0.0         ## 적: 지금 걸음 동작 중이면 기울임 배수, 아니면 0(EnemyView가 정함)
@@ -2263,6 +2269,8 @@ func play_motion(name: String, speed := 1.0, from := 0.0, blend := 0.08) -> void
 		anim.speed_scale = speed
 	_stance_goal = 0.0
 	_grip_goal = 1.0
+	if name != "guard_idle":
+		_act_ms = Time.get_ticks_msec()
 	if blend <= 0.0:
 		rig.weight = 1.0
 
@@ -2358,6 +2366,8 @@ func play(anim_name: String, blend := 0.12, speed := 1.0) -> void:
 	current = anim_name
 	anim.play(anim_name, 0.0)
 	anim.advance(0.0)   # 끝나 멈춰 있던 재생기는 다음 프레임에야 새 자세를 낸다 → 지금 내서 자세 차이를 바로 잰다
+	if anim_name not in LOCOMOTION and anim_name not in IDLE_ANIMS:
+		_act_ms = Time.get_ticks_msec()
 	if _rig_goal > 0.0:
 		stop_motion(maxf(blend, 0.06))
 	_speed_req = speed
@@ -2402,6 +2412,8 @@ func set_speed(speed: float) -> void:
 ## 성훈 님 12-16 「너무 별로」), 달리기 = 대검 달리기(run_heavy, 칼은 StanceIK가 낮게 끌 듯 든다).
 func locomote(speed: float, armed: bool) -> void:
 	_speed = speed
+	if speed >= 0.25:
+		_act_ms = Time.get_ticks_msec()
 	if speed < 0.25 and _stop_step():
 		return
 	if speed >= 0.25:
@@ -2417,13 +2429,17 @@ func locomote(speed: float, armed: bool) -> void:
 		return
 	var guard := armed and rig != null
 	if speed < 0.25:
-		if guard:
+		if guard and anim.has_animation("b_idle_sh") and Time.get_ticks_msec() - _act_ms > int(SHOULDER_AFTER * 1000.0):
+			play("b_idle_sh", 0.45)   # g1.3.386: 한동안 가만히 서 있으면 대검을 오른 어깨에 걸침
+		elif guard:
 			play_motion("guard_idle", 1.0, 0.0, 0.22)   # 두 손 가운데 겨눔(열쇠 자세, g1.3.50)
 		else:
 			play("gs_idle" if armed else "idle", 0.2)
 	elif speed < 1.8:
 		var k := clampf(speed / STRIDE["walk"], 0.6, 1.8)
-		if guard:
+		if guard and anim.has_animation("b_walk_sh"):
+			play("b_walk_sh", 0.18, k)   # g1.3.386: 걸을 땐 대검을 어깨에 걸치고(달릴 땐 뒤로 끎)
+		elif guard:
 			play_motion("guard_walk", k, 0.0, 0.18)    # 겨눈 채 걷기(다리는 가져온 걷기)
 		else:
 			play("walk", 0.15, k)

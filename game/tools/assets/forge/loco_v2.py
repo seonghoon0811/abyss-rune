@@ -272,21 +272,24 @@ def h_run():
     legs = c
     # 활 손은 흔들지 않고 왼 엉덩이 앞에 붙든다: 팔을 흔들면(옛 판 흔들림 55%) 뒤로 젖힐 때마다 활이 어깨 위로 넘어가
     # 쿼터뷰에서 「등에 멘 긴 흰 줄」로 보였다(성훈 님 12-22 캡처 셋째). 몸 들썩임만 따라간다.
-    c = M.reach(c, "l", _follow(c, (0.25, 0.1, 0.17)), pole=(1.0, -0.4, -0.5), keep_hand=False)
+    # g1.3.386(성훈 님 「활 잡고 뛰는 모션」): 활을 왼손에 쥐고 팔을 내린 채 엉덩이 옆에 낮게 — 위 끝은 앞으로 27°만 들고
+    # 시위는 몸 쪽. 예전엔 골반 위 0.1m 몸 앞에서 45° 세워 들어(위에서 보면 가슴 앞 사선) 서기와 같은 자세였다.
+    c = M.reach(c, "l", _follow(c, (0.24, -0.02, 0.06)), pole=(1.0, -0.2, -0.6), keep_hand=False)
     c = M.damp(c, ["upperarm_r", "lowerarm_r"], 0.1)
-    # 활은 앞·위로 세워(옛 판보다 15° 더 세움) 아래 끝이 허벅지 뒤로 길게 끌리지 않게
-    c = A.orient_bow(c, [(0, A._u((-0.15, 0.68, 0.72)))], [(0, A._u((0.85, -0.3, 0.42)))])
+    c = A.orient_bow(c, [(0, A._u((0.02, 0.45, 0.89)))], [(0, A._u((0.95, -0.3, 0.0)))])
     c = bow_swing(c, legs, (0.3, 0.35, 0.35), 9.0)   # g1.3.384: 활 손도 팔 흔들기 박자대로(앞뒤 ±0.1m) — 어깨 위로 넘어가지 않게 작게
     c = A.fingers(c)
     return M.damp(c, ["neck_01", "Head"], 0.4)
 
 
 def l_run():
-    """점등사 달리기: 몸은 곧게, 등불 지팡이를 오른손에 쥐고 팔째 흔듦(staff_swing), 빈 왼팔은 작게. 다리는 길잡이와 다른 질주."""
+    """점등사 달리기: 몸은 곧게, 등불 지팡이를 두 손으로 가슴 앞에 비스듬히 받쳐 듦(staff_two_hands). 다리는 길잡이와 다른 질주."""
     # 곧게 선 등불지기(g1.3.385): 다른 질주(Mesh2Motion)를 6.2m/s·1초 2.9걸음, 몸째 뒤로 세워 숙임 약 7°, 키 큰 채 출렁 작게,
     # 무릎은 낮게 스치듯, 몸통 비틀기 반, 빈 왼팔은 몸 가까이 작게 — 등불이 흔들리지 않게 고르게 미끄러지듯.
     c = style_run("m_m2m_sprint", 6.2, 2.9, 7, 0.35, 4.0, knee=0.65, twist=0.5, arm_l=0.5, pel=14.0)
-    c = staff_swing(c, (-0.27, 0.33, 0.22), (0.45, 0.5, 0.5), tilt0=8.0, tilt_amp=16.0)
+    # g1.3.386: 지팡이를 두 손으로 가슴 앞에 비스듬히 받쳐 들고 뜀(쥐는 자리를 가슴 높이로 올리자 한 손으로 흔들면
+    # 물미가 발목 높이에서 다리 사이로 휘둘렸다). 384의 한 손 흔들기(staff_swing)는 걷기에 남김.
+    c = staff_two_hands(c, (-0.17, 0.03, 0.30), (-0.55, 0.82, 0.15))
     return M.damp(c, ["neck_01", "Head"], 0.4)
 
 
@@ -330,6 +333,75 @@ def staff_swing(c, base, k, tilt0, tilt_amp, lag=0.06, bend=0.55, pole=(-0.6, -1
     a = np.radians(tilt0 - tilt_amp * sw)
     up = [(t, (-0.08, float(np.cos(a[i])), float(np.sin(a[i])))) for i, t in enumerate(c.times)]
     return M.hold_staff(c, up, [(0, (0, -0.3, 0.95))], bend)
+
+
+def staff_two_hands(c, off, top, s_left=-0.40, sway=(0.015, 0.02, 0.02), lag=0.05):
+    """점등사 달리기 지팡이(g1.3.386, 성훈 님 12-23 17:58 「지팡이도 두 손으로 잡고 뛰거나」 · 검은사막 위자드처럼 가슴 높이를 쥠):
+    두 손으로 가슴 앞에 비스듬히 받쳐 든다 — 오른손은 등롱 아래(가슴 오른쪽), 왼손은 s_left m 아래 자루(배 앞 왼쪽),
+    등롱은 오른 뺨 옆 머리 높이, 물미는 왼 정강이 바깥으로. 낮게 들면 골프채·몽둥이처럼, 앞을 겨누면 창처럼 보인다
+    (No Rest for the Wicked·Last Epoch 이용자 지적) → 높게, 비스듬히, 앞으로 겨누지 않게.
+    손 = 가슴(spine_03) + off(달리며 몸 출렁·비틀림을 따라감) + 원본 오른손 흔들기 박자로 sway만큼 작게."""
+    _, P = M.fk(c)
+    ch = P["spine_03"]
+    h = P["hand_r"] - P["pelvis"]
+    d = h - h.mean(axis=0)
+    d = d / max(float(np.abs(d).max()), 1e-6)
+    L = c.length
+    d = np.stack([np.interp((c.times - lag) % L, c.times, d[:, k], period=L) for k in range(3)], 1)
+    tgt = ch + np.asarray(off) + d * np.asarray(sway)
+    c = M.reach(c, "r", [(t, tuple(tgt[i]), 1.0) for i, t in enumerate(c.times)], pole=(-0.7, -1.0, -0.2), keep_hand=False)
+    top = np.asarray(top, float) / np.linalg.norm(top)
+    c = M.hold_staff(c, [(0, tuple(top))], [(0, (0.3, -0.2, 0.95))], 1.0)
+    for _ in range(2):
+        G, P = M.fk(c)
+        g = P["hand_r"] + M.qrot(G["hand_r"], np.repeat(np.asarray(A.R_GRIP)[None], c.T, 0))
+        ax = M.qrot(G["hand_r"], np.repeat(np.asarray(STAFF_UP)[None], c.T, 0))
+        pl = g + ax * s_left
+        fa = P["hand_l"] - P["lowerarm_l"]
+        c = M.orient(c, "hand_l", A.BOW_AXIS, [(t, tuple(ax[i])) for i, t in enumerate(c.times)],
+                     A.BOW_FWD, [(t, tuple(fa[i])) for i, t in enumerate(c.times)])
+        G, _ = M.fk(c)
+        hp = pl - M.qrot(G["hand_l"], np.repeat(np.asarray(A.BOW_GRIP)[None], c.T, 0))
+        c = M.reach(c, "l", [(t, tuple(hp[i]), 1.0) for i, t in enumerate(c.times)], pole=(0.8, -1.0, -0.3), keep_hand=True)
+    return M.copy_fingers(c, "l", M.load("m_bow_pull"), 1.0)
+
+
+def _sword_frame():
+    """오른손 국소: 대검 날 방향(새끼 → 검지)·폭(손가락)·면, 날 줄이 지나는 손바닥 점 — Godot _attach_sword와 같은 셈."""
+    pi, pp, pm = M._rest("index_01_r")[1], M._rest("pinky_01_r")[1], M._rest("middle_01_r")[1]
+    blade = A._u(pi - pp)
+    f = A._u(pm)
+    width = A._u(f - blade * f.dot(blade))
+    flat = A._u(np.cross(width, blade))
+    return blade, width, flat, pm * 0.62 - flat * 0.035
+
+
+def sword_shoulder(c, d=(-0.12, 0.2, -0.97), dist=0.22, rest=(-0.04, 0.07, 0.0)):
+    """대검을 오른 어깨에 걸친다(g1.3.386, 성훈 님 12-23 17:58 「대검은 뒤로 끌듯이 가지고 가지만 이런 모션일 수도」 +
+    어깨에 걸친 기준 그림, 검은사막 워리어 각성 그림): 날이 오른 어깨 위에 얹혀 뒤로 거의 눕고(12° 솟음),
+    오른손은 어깨 바로 앞에서 날밑 아래를 쥐며 팔꿈치는 가슴 앞 아래로. 손목은 아래팔과 나란히 날 둘레로만 돌려 맞춤
+    (손을 가슴 앞에 두고 팔꿈치를 옆으로 빼면 손목이 65~100° 꺾였다 → 손을 어깨 바깥 앞까지 올려 45°, 얼굴 옆에 붙지 않게).
+    어깨 자리(위팔 뿌리 + rest)를 장면마다 따라가 걸어도 칼이 어깨에서 안 뜬다."""
+    blade, width, flat, palm = _sword_frame()
+    d = A._u(d)
+    for _ in range(5):
+        G, P = M.fk(c)
+        S = P["upperarm_r"] + np.asarray(rest)
+        fa = P["hand_r"] - P["lowerarm_r"]
+        c = M.orient(c, "hand_r", blade, [(0, tuple(d))], (0.0, 1.0, 0.0), [(t, tuple(fa[i])) for i, t in enumerate(c.times)])
+        G, _ = M.fk(c)
+        hp = S - d * dist - M.qrot(G["hand_r"], np.repeat(palm[None], c.T, 0))
+        c = M.reach(c, "r", [(t, tuple(hp[i]), 1.0) for i, t in enumerate(c.times)], pole=(-0.5, -1.0, 0.3), keep_hand=True)
+    return c
+
+
+def shoulder_clips(wk):
+    """파수꾼 어깨에 걸친 서기(b_idle_sh, 한동안 가만히 서 있으면)·걷기(b_walk_sh). 달리기는 그대로 뒤로 끎(b_run + StanceIK)."""
+    idle = M.load("idle")
+    bi = sword_shoulder(idle)
+    bi = M.damp(bi, ["upperarm_l", "lowerarm_l"], 0.0)
+    bw = sword_shoulder(wk)
+    return {"b_idle_sh": bi, "b_walk_sh": M.damp(bw, ["spine_03", "neck_01", "Head"], 0.2)}
 
 
 def _follow(c, off, bone="pelvis"):
@@ -426,11 +498,14 @@ def l_dash():
     _, P = M.fk(c)
     pel = P["pelvis"]
     # 오른손 지팡이: 접힐 때 앞으로 기울였다가 내려서며 앞 땅을 짚음, 왼손은 옆으로 펼쳐 빛을 털어냄
-    kr = [(0.0, (-0.3, 0.35, 0.24)), (0.1, (-0.24, 0.1, 0.42)), (0.2, (-0.32, 0.16, 0.4)), (0.42, (-0.3, 0.35, 0.24))]   # g1.3.384 서기 손 높이와 같게
+    # g1.3.386: 지팡이를 가슴 높이로 쥐자(물미가 손 아래 1.27m) 예전 손 높이로는 물미가 땅 밑 15cm까지 들어갔다 →
+    # 접힐 때는 손을 들어 지팡이를 앞으로 기울이고, 내려설 때는 손을 높이 든 채 물미를 앞 땅에 꽂아 버팀(위 끝은 뒤로).
+    kr = [(0.0, (-0.3, 0.35, 0.24)), (0.1, (-0.24, 0.42, 0.36)), (0.2, (-0.3, 0.44, 0.24)), (0.42, (-0.3, 0.35, 0.24))]
     tr = pel + M._keys_curve(c.times, kr, 3)
     c = M.reach(c, "r", [(t, tuple(tr[i]), 1.0) for i, t in enumerate(c.times)], pole=(-1, -0.4, -0.4), keep_hand=False)
-    c = M.hold_staff(c, [(0.0, (-0.05, 1, 0.08)), (0.1, (-0.05, 0.75, 0.66)), (0.22, (-0.05, 0.95, 0.3)), (0.42, (-0.05, 1, 0.08))],
-                     [(0.0, (0, -0.3, 1)), (0.42, (0, -0.3, 1))], bend=0.65)
+    c = M.hold_staff(c, [(0.0, (-0.05, 1, 0.08)), (0.1, (-0.05, 0.8, 0.6)), (0.2, (-0.08, 0.92, -0.38)), (0.3, (-0.08, 0.95, -0.3)),
+                         (0.42, (-0.05, 1, 0.08))],
+                     [(0.0, (0, -0.3, 1)), (0.42, (0, -0.3, 1))], bend=0.9)
     kl = [(0.0, (0.25, 0.25, 0.15)), (0.1, (0.2, 0.15, 0.3)), (0.2, (0.62, 0.42, 0.1)), (0.42, (0.3, 0.2, 0.1))]
     tl = pel + M._keys_curve(c.times, kl, 3)
     c = M.reach(c, "l", [(t, tuple(tl[i]), 1.0) for i, t in enumerate(c.times)], pole=(1.0, -0.3, -0.3), keep_hand=False)
@@ -458,6 +533,7 @@ def walks():
     res["h_walk"] = M.damp(hw, ["spine_03", "neck_01", "Head"], 0.3)
     lw = staff_swing(wk, (-0.29, 0.34, 0.22), (0.5, 0.6, 0.7), tilt0=4.0, tilt_amp=9.0, lag=0.08)
     res["l_walk"] = M.damp(lw, ["upperarm_l", "lowerarm_l"], 0.3)
+    res.update(shoulder_clips(wk))
     return res
 
 
@@ -493,6 +569,8 @@ if __name__ == "__main__":
     out["b_dash"] = b_dash()
     out["h_dash"] = h_dash()
     out["l_dash"] = l_dash()
+    for k in [k for k in out if k.startswith("l_")]:   # g1.3.386: 물미가 땅 밑으로 들어가는 장면만 손을 들어 올림
+        out[k] = M.staff_clear(out[k])
     for k, v in out.items():
         check(v, k)
     print("  달리기 땅 속도", {k: round(M.ground_speed(out[k]), 2) for k in ("h_run", "l_run", "b_run")})
