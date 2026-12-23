@@ -48,6 +48,9 @@ BUILDS = {
     "bw_order": dict(wide=0.88, tall=1.08, hunch=12, chin=18, side=6, skull=0.96),
     "bw_harok": dict(wide=1.16, tall=1.1, chest=1.28, hunch=-8, shoulder=0.08, skull=0.84),                             # 가슴을 내민 대장
     "bw_wind": dict(wide=0.9, tall=1.12, hunch=22, cock=20, skull=1.06),                                                # 태엽 풀린 인형처럼 꺾인 고개
+    # 외성 보루의 징발군
+    "lv_berhan": dict(wide=1.12, tall=1.05, chest=1.2, hunch=-10, shoulder=0.05, skull=0.9),                            # 줄 앞에 곧게 선 수비장
+    "lv_sien": dict(wide=0.88, tall=1.08, hunch=22, side=5, chin=12, shoulder=-0.02, skull=1.02),                       # 유리통을 지고 들여다보느라 굽은 추출장
 }
 
 # 같은 몸 틀(옷·결정이 돋은 자리)이 한곳에 몰리지 않게 옮긴 사람
