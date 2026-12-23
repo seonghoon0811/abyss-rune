@@ -8,12 +8,23 @@ extends Node3D
 ## 땅 위 글자·체력 막대·그림자·안개는 카메라가 18m일 때 맞춘 값이다. 기본 거리를 바꾸면(g1.3.365, 23m) 이만큼 곱해 화면에서 같은 크기로 보이게 한다
 const TUNED_DIST := 18.0
 static var text_k := 1.0
+## 그림자가 닿아야 하는 거리 배(1 = 55도·18m일 때 화면 맨 위 땅까지). 눕힐수록 화면 위쪽 땅이 멀어진다(g1.3.408).
+static var reach_k := 1.0
+const TUNED_REACH := 23.8
+
+
+## 카메라에서 화면 맨 위 가운데 땅까지의 깊이(m)
+static func top_depth(pitch_deg: float, dist: float, fov_deg: float) -> float:
+	var up := deg_to_rad(pitch_deg - fov_deg * 0.5)   # 화면 맨 위로 나가는 선이 땅과 이루는 각
+	return dist * sin(deg_to_rad(pitch_deg)) / maxf(sin(up), 0.1) * cos(deg_to_rad(fov_deg * 0.5))
 
 var camera := Camera3D.new()
 var _offset: Vector3
 var _follow_rate: float = 0.0
 var _focus: Vector3 = Vector3.ZERO
 var _started := false
+var _yaw := 0.0
+var _dist := 1.0
 var _spring := SpringFollow.new()
 var _shake := 0.0        ## 흔들림 세기(m) — 매 프레임 빠르게 잦아든다
 var _shake_t := 0.0
@@ -29,13 +40,14 @@ var base_fov := 38.0       ## 게임 시야각(캐릭터 고르는 자리가 잠
 ## 글자를 짓기 전에(WorldView.setup 첫머리) 부른다.
 static func tune(cfg: Dictionary) -> void:
 	text_k = float(cfg["distance"]) / TUNED_DIST
+	reach_k = top_depth(float(cfg["pitch"]), float(cfg["distance"]), float(cfg["fov"])) / TUNED_REACH
 
 
 func setup(cfg: Dictionary) -> void:
-	var pitch := deg_to_rad(float(cfg["pitch"]))
-	var yaw := deg_to_rad(float(cfg["yaw"]))
 	var dist := float(cfg["distance"])
-	_offset = Vector3(0.0, sin(pitch) * dist, cos(pitch) * dist).rotated(Vector3.UP, yaw)
+	_yaw = deg_to_rad(float(cfg["yaw"]))
+	_dist = dist
+	set_pitch(float(cfg["pitch"]))
 	_follow_rate = float(cfg["follow_rate"])
 	_zoom_min = float(cfg.get("zoom_min", 1.0))
 	_zoom_max = float(cfg.get("zoom_max", 1.0))
@@ -47,6 +59,12 @@ func setup(cfg: Dictionary) -> void:
 	camera.far = _base_far * _zoom_max
 	camera.current = true
 	add_child(camera)
+
+
+## 내려다보는 각도(도). 거리·방향은 그대로.
+func set_pitch(deg: float) -> void:
+	var pitch := deg_to_rad(deg)
+	_offset = Vector3(0.0, sin(pitch) * _dist, cos(pitch) * _dist).rotated(Vector3.UP, _yaw)
 
 
 ## 매 화면 프레임: 보간된 캐릭터 위치를 따라간다.
