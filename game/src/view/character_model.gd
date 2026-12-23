@@ -99,9 +99,11 @@ const GREATSWORD: PackedScene = preload("res://assets/weapons/greatsword.glb")
 ## 직업 무기(g1.3.114, 직업 기준서 v2): 길잡이 활(왼손)·점등사 등불 지팡이(오른손). 대검과 달리 자세 IK·열쇠 동작 없이
 ## 손 뼈에만 붙이고, 몸은 작가 동작(Mesh2Motion 활 당기기·주문 쏘기)이 움직인다.
 ## rot = 손 틀(손가락 방향·주먹 구멍·손바닥) 기준 무기 회전(도), off = 손 틀 기준 밀기(m). clip_film --kind로 맞춰 봄.
+## 지팡이 rot (0,0,-15) = 자루가 주먹 구멍을 지나 손가락 쪽으로 15° 기욺(g1.3.384, 옛 60°는 자루가 손 옆을 사선으로 지나 쥔 것으로 안 보였음 —
+## 성훈 님 12-23 「지팡이는 허공에 고정이고 오른손을 대충 박아 둔 것」). 동작 쪽 짝 = motion_forge.STAFF_UP.
 const CLASS_WEAPONS := {
 	"bow": {"scene": "res://assets/weapons/bow.glb", "side": "l", "rot": Vector3(0, 0, 0), "off": Vector3.ZERO},
-	"lamp_staff": {"scene": "res://assets/weapons/lamp_staff.glb", "side": "r", "rot": Vector3(0, 0, 60), "off": Vector3.ZERO},
+	"lamp_staff": {"scene": "res://assets/weapons/lamp_staff.glb", "side": "r", "rot": Vector3(0, 0, -15), "off": Vector3.ZERO},
 }
 ## 무기 종류별 서기·걷기·뛰기 동작(대검은 열쇠 자세 겨눔 — locomote 참고).
 const KIND_MOVES := {
@@ -1977,7 +1979,10 @@ func _attach_sword() -> void:
 		grip = null
 
 
-## 손 뼈 틀: [붙일 BoneAttachment3D, Basis(손가락 방향, 주먹 구멍 새끼→검지, 손바닥 밖), 손바닥 가운데].
+## 손 뼈 틀: [붙일 BoneAttachment3D, Basis(손가락 방향, 주먹 구멍 새끼→검지, fwd×axis), 주먹 구멍 가운데].
+## 쥐는 자리(g1.3.384) = 쥔 손가락 마디들의 가운데(작가 지팡이 동작에서 잼) = 가운뎃손가락 뿌리 × 0.89 + 손바닥 쪽 2.3cm − 구멍 축 1.6cm.
+## 예전엔 「손바닥 가운데 − fwd×axis 3cm」였는데, fwd×axis는 왼손에선 손등 쪽이라 활이 손등 밖 6cm에 붙었고,
+## 오른손도 주먹 구멍보다 2.7cm 손목 쪽이었다.
 func _hand_frame(side: String) -> Array:
 	var hand := skeleton.find_bone("hand_" + side)
 	var inv := skeleton.get_bone_global_rest(hand).affine_inverse()
@@ -1991,7 +1996,8 @@ func _hand_frame(side: String) -> Array:
 	var att := BoneAttachment3D.new()
 	att.bone_name = "hand_" + side
 	skeleton.add_child(att)
-	return [att, Basis(fwd, axis, flat), p_middle * 0.62 - flat * 0.03]
+	var palm := -flat if side == "r" else flat   # 손가락이 말려 들어가는 쪽
+	return [att, Basis(fwd, axis, flat), p_middle * 0.89 + palm * 0.023 - axis * 0.016]
 
 
 ## 직업 무기 쥐기(활·등불 지팡이): 손 뼈에 붙이고 끝. 룬 재질은 대검처럼 사본(blade_glow가 밝힘).
