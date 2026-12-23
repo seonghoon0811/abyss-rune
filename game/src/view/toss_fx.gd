@@ -288,6 +288,8 @@ func _meshes(what: String) -> Array[Mesh]:
 	if what == NET:
 		var nets: Array[Mesh] = [_net_mesh()]
 		return nets
+	if what.begins_with("nm_"):
+		return RelicLook.dress(_kit, what)   # 등에 진 것과 던지는 것이 같은 겉면으로
 	if what != FEATHER:
 		return _kit.meshes(what)
 	if _feather == null:   # 까마귀 깃: 가운데가 접힌 길쭉한 두 장

@@ -968,7 +968,7 @@ func add_relic(what: String, fit: Array = []) -> void:
 	var rest := skeleton.get_bone_global_rest(bone)
 	if _relic_kit == null:
 		_relic_kit = EnvKit.new()
-	for m in _relic_kit.meshes("nm_" + what):
+	for m in RelicLook.dress(_relic_kit, "nm_" + what):
 		var mi := MeshInstance3D.new()
 		mi.mesh = m
 		mi.transform = Transform3D(rest.basis.inverse(), Vector3.ZERO)
@@ -1003,7 +1003,7 @@ func add_held(what: String) -> void:
 	var pole := Node3D.new()
 	pole.transform = rest.affine_inverse() * Transform3D(Basis(Vector3.LEFT, Vector3.BACK, Vector3.UP), grip)
 	att.add_child(pole)
-	for m in _relic_kit.meshes("nm_h_" + what):
+	for m in RelicLook.dress(_relic_kit, "nm_h_" + what):
 		var mi := MeshInstance3D.new()
 		mi.mesh = m
 		pole.add_child(mi)
@@ -1011,7 +1011,7 @@ func add_held(what: String) -> void:
 		var lamp := HangingLamp.new()
 		lamp.position = LAMP_HOOK
 		pole.add_child(lamp)
-		lamp.setup(_relic_kit.meshes("nm_h_lamp"), _relic_kit.named("lamp_crystal"), LAMP_COLD)
+		lamp.setup(RelicLook.dress(_relic_kit, "nm_h_lamp"), _relic_kit.named("lamp_crystal"), LAMP_COLD)
 
 
 const LAMP_HOOK := Vector3(0.0, 0.98, 0.36)   ## 등불 장대 틀에서 등불이 걸리는 점
