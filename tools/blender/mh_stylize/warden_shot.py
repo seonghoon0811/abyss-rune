@@ -68,13 +68,19 @@ def build(sc, face, eL, eR, out, samples):
     if old: bpy.data.objects.remove(old)
     CUPZ=float(os.environ.get('CUP','0.045'))
     z0=nb.z-0.05; z1=zc+CUPZ
-    band=[p for p in W if zc-0.01<p.z<z1]
+    band=[p for p in W if zc-0.01<p.z<zc+float(os.environ.get('BANDZ','0.012'))]
     ncx=0.0; cy=sum(p.y for p in band)/len(band)
     U=48; RA=[0.0]*U
     for p in band:
         an=math.atan2(p.y-cy,p.x-ncx); k=int(((an+2*math.pi)%(2*math.pi))/(2*math.pi)*U)%U
         RA[k]=max(RA[k],math.hypot(p.x-ncx,p.y-cy))
     for it in range(4): RA=[max(RA[i],(RA[i-1]+RA[(i+1)%U])/2) for i in range(U)]
+    RMAX=float(os.environ.get('RMAX','0.072')); RA=[min(r,RMAX) for r in RA]
+    tr=bpy.data.objects.get('trims')
+    if tr:   # 옛 깃 테두리 고리 지우기
+        bm2=bmesh.new(); bm2.from_mesh(tr.data); M2=tr.matrix_world
+        dv=[v for v in bm2.verts if (M2@v.co).z>nb.z-0.03 and abs((M2@v.co).x)<0.13]
+        bmesh.ops.delete(bm2,geom=dv,context='VERTS'); bm2.to_mesh(tr.data); bm2.free()
     print('collar radii',[round(r,3) for r in RA[::6]])
     rx=1.0; ry=1.0
     bm=bmesh.new(); U,V=48,8; g=[]
@@ -97,7 +103,7 @@ def build(sc, face, eL, eR, out, samples):
     cd=bpy.data.curves.new('ctrim','CURVE'); cd.dimensions='3D'; cd.bevel_depth=0.003; cd.bevel_resolution=2
     sp=cd.splines.new('POLY'); sp.points.add(U-1); sp.use_cyclic_u=True
     for i in range(U):
-        an=2*math.pi*(i+0.5)/U; r=RA[i]+0.012+0.004+0.004; sp.points[i].co=(ncx+r*math.cos(an),cy+r*math.sin(an),z1,1)
+        an=2*math.pi*(i+0.5)/U; r=RA[i]+0.012+0.004+0.005; sp.points[i].co=(ncx+r*math.cos(an),cy+r*math.sin(an),z1-0.006,1)
     tro=bpy.data.objects.new('ctrim',cd); sc.collection.objects.link(tro); cd.materials.append(amat)
     # 머리 색: 검은 머리에 차가운 윤기
     for m in bpy.data.materials:

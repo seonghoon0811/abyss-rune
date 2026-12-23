@@ -14,8 +14,12 @@ names=[m.name for m in body.data.materials]
 SHORT=int(kv.get('SHORT',0))
 BB={b.name:(arm.matrix_world@b.head_local, arm.matrix_world@b.tail_local) for b in arm.data.bones}
 bm=bmesh.new(); bm.from_mesh(body.data)
+DL=bm.verts.layers.deform.active; GN={g.index:g.name for g in body.vertex_groups}
 def gone(f):
     n=names[f.material_index]
+    if n in ('hero_leather','hero_strap') and abs(f.calc_center_median().x)>0.3:
+        dv=f.verts[0][DL]
+        if dv and not GN[max(dv.items(),key=lambda kw:kw[1])[0]].startswith('lowerarm'): return False   # 손의 원래 가죽만 둠(손등 구멍 방지)
     if n in ('hero_cowl','hero_strap','hero_iron','hero_cloak'): return True
     if n=='hero_leather' and f.calc_center_median().z>0.62: return True   # 띠는 지우고 장화만
     if n=='hero_tunic' and f.calc_center_median().z<(BB['thigh_l'][0].z+0.06): return True
@@ -117,7 +121,7 @@ def leather(name,col,rough=0.55,scale=7,sheen=0.0):
 M_CHEST=metal('w_chest',pattern='engrave_chest.png')
 M_BAND=metal('w_band',pattern='engrave_band.png')
 M_PLAIN=metal('w_plain',rough=0.38)
-M_RIM=metal('w_rim',base=(0.62,0.6,0.56),rough=0.32)
+M_RIM=metal('w_rim',base=(0.36,0.35,0.33),rough=0.42)
 M_LEA=leather('w_leather',(0.07,0.038,0.02),0.48,7,0.2)
 M_LEA2=leather('w_leather_dk',(0.035,0.024,0.018),0.6,7,0.0)
 M_CLOTH=leather('w_cloth',(0.03,0.029,0.03),0.8,14,0.5)
@@ -140,7 +144,7 @@ def twill(name,col):
     return m
 M_COAT=twill('w_coat',(0.022,0.021,0.022))
 M_COAT2=twill('w_coat_in',(0.05,0.018,0.012))
-M_ALLOY=metal('w_alloy',base=(0.62,0.6,0.56),rough=0.32)
+M_ALLOY=metal('w_alloy',base=(0.36,0.35,0.33),rough=0.42)
 M_IRON=metal('w_iron',base=(0.07,0.07,0.075),pattern='engrave_band.png',rough=0.44)
 M_CHEST=metal('w_chest',base=(0.07,0.07,0.075),pattern='engrave_chest.png',rough=0.42)
 for i,n in enumerate(names):
@@ -358,7 +362,7 @@ for s in 'lr':
     def pg(p,HAND=HAND,h=h,dn=dn,L2=L2,s=s):
         if dom(p.vertices[0]) in HAND: return True
         c=wc(p); return dom(p.vertices[0])=='lowerarm_'+s and (c-h).dot(dn)/L2>0.86
-    gl=shell('glove_'+s,pg,0.0035,0.0015,M_LEA2,rim=M_LEA2,relax=0,subd=0,mats_from=('hero_mh_skin','hero_tunic'),smooth=0)
+    gl=shell('glove_'+s,pg,0.0035,0.0015,M_LEA2,rim=M_LEA2,relax=0,subd=0,mats_from=('hero_mh_skin','hero_tunic','hero_leather','hero_strap'),smooth=0)
     if gl: pieces_skin.append(gl)
     for j in range(5):
         z0=0.22+0.06*j
@@ -385,7 +389,7 @@ bpy.ops.object.transform_apply(scale=True); bk.data.materials.append(M_ALLOY); b
 pieces.append((bk,'pelvis'))
 # 7) 긴 코트 자락: 앞이 트이고 옆·뒤가 갈라져 흐름, 흰 합금 테두리
 def coat_skirt():
-    ztop=zhip+0.075; zbot=float(kv.get('CZB',0.36)); V=26
+    ztop=zhip+0.075; zbot=float(kv.get('CZB',0.36)); V=int(kv.get('CV',40))
     rows=[]; prev=None
     for j in range(V+1):
         t=j/V; z=ztop+(zbot-ztop)*t
@@ -394,18 +398,19 @@ def coat_skirt():
             gx_=max(gx_,prev[0]); f_=min(f_,prev[1]); b_=max(b_,prev[2])
         prev=(gx_,f_,b_); rows.append((t,z,gx_,f_,b_))
     obs=[]
-    CUT=[0,90,180,270]   # 옆(왼)·뒤·옆(오른)·앞
+    CUT=[0,180,270]   # 옆(왼)·옆(오른)·앞 — 뒤는 한 장
     def gap(c,t):
         if c==270: return 4+20*t**1.2
         if c==90: return 0.0 if t<0.45 else 3+5*(t-0.45)/0.55
         return 0.0 if t<0.3 else 2.5+6*(t-0.3)/0.7
-    for k in range(4):
-        c0,c1=CUT[k],CUT[(k+1)%4]+(360 if k==3 else 0)
-        bm=bmesh.new(); g=[]; U=18
+    NC=len(CUT)
+    for k in range(NC):
+        c0,c1=CUT[k],CUT[(k+1)%NC]+(360 if k==NC-1 else 0)
+        bm=bmesh.new(); g=[]; U=int(kv.get('CU',30))*(2 if c1-c0>=180 else 1)
         for (t,z,gx_,f_,b_) in rows:
             m=0.022+0.012*t
-            rx=gx_+m+0.07*t**1.3; cy=(f_+b_)/2; ry=(b_-f_)/2+m+0.05*t**1.3
-            a0=c0+gap(c0,t); a1=c1-gap(CUT[(k+1)%4],t)
+            FL=float(kv.get('CFL',1.0)); rx=gx_+m+0.07*FL*t**1.1; cy=(f_+b_)/2; ry=(b_-f_)/2+m+0.05*FL*t**1.1
+            a0=c0+gap(c0,t); a1=c1-gap(CUT[(k+1)%NC],t)
             row=[]
             for i in range(U+1):
                 a=math.radians(a0+(a1-a0)*i/U)
@@ -418,12 +423,35 @@ def coat_skirt():
         if sum(f.normal.dot(Vector((f.calc_center_median().x,f.calc_center_median().y,0))) for f in bm.faces)<0: bmesh.ops.reverse_faces(bm,faces=bm.faces[:])
         me=bpy.data.meshes.new(f'coat{k}'); bm.to_mesh(me); bm.free(); ob=bpy.data.objects.new(f'coat{k}',me); bpy.context.scene.collection.objects.link(ob)
         me.materials.append(M_COAT); me.materials.append(M_ALLOY)
-        add_trim(ob,0.0028,0,0.004)
-        finish(ob,0.004,0.0015)
+        if int(kv.get('CLOTH',1)):
+            pg=ob.vertex_groups.new(name='pin'); pg.add([v.index for v in me.vertices if v.co.z>ztop-0.03],1.0,'REPLACE')
+            cm=ob.modifiers.new('cloth','CLOTH'); cs=cm.settings; cs.vertex_group_mass='pin'; cs.quality=6; cs.mass=0.25
+            cs.tension_stiffness=12; cs.compression_stiffness=12; cs.bending_stiffness=float(kv.get('CBEND',0.6)); cs.shear_stiffness=6
+            cm.collision_settings.distance_min=0.006; cm.collision_settings.use_self_collision=False
+            CLOTHS.append(ob)
+        else:
+            add_trim(ob,0.0018,0,0.004); finish(ob,0.004,0.0015)
         # 안감은 짙은 적갈색
         obs.append(ob)
     return obs
+CLOTHS=[]
+if int(kv.get('CLOTH',1)):
+    col=body.modifiers.new('col','COLLISION'); body.collision.thickness_outer=0.008
 coat=coat_skirt()
+if CLOTHS:
+    sc0=bpy.context.scene; sc0.frame_start=1; sc0.frame_end=int(kv.get('CF',40))
+    for o in CLOTHS: o.modifiers['cloth'].point_cache.frame_end=sc0.frame_end
+    for f in range(1,sc0.frame_end+1): sc0.frame_set(f)
+    dg_=bpy.context.evaluated_depsgraph_get()
+    for o in CLOTHS:
+        nm_=bpy.data.meshes.new_from_object(o.evaluated_get(dg_)); o.modifiers.clear(); old=o.data; o.data=nm_
+        for v in o.vertex_groups[:]: o.vertex_groups.remove(v)
+        for p in o.data.polygons: p.use_smooth=True
+        sd=o.modifiers.new('sub','SUBSURF'); sd.levels=1; sd.render_levels=1
+        with bpy.context.temp_override(object=o,active_object=o): bpy.ops.object.modifier_apply(modifier='sub')
+        add_trim(o,0.0018,0,0.004); finish(o,0.004,0.0015)
+    sc0.frame_set(1)
+    body.modifiers.remove(body.modifiers['col'])
 pieces_skin+=coat+[chest,cors,collar]
 
 # ---------------- 뼈에 붙이기 ----------------
