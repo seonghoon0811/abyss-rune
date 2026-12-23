@@ -186,6 +186,12 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 	var lc: Array = cfg.get("loco", ["sword_idle", "walk", "jog"] if _human else ["z_idle", "z_walk", "z_run"])
 	_loco = PackedStringArray([str(lc[0]), str(lc[1]), str(lc[2])])
 	_stride = stride_for(e.kind, cfg, _body)
+	# g1.3.405: gaits = 제 몸·제 무기로 짠 걸음 무리 이름(tools/anim/foe_clips.gd). 여럿이면 마리마다 다른 걸음
+	var own: Array = cfg.get("gaits", [])
+	if not own.is_empty():
+		var g := str(own[posmod(e.id, own.size())])
+		_loco = PackedStringArray([g + "_idle", g + "_walk", g + "_run"])
+		_stride = Vector2(GiantClips.gait_speed(_loco[1]), GiantClips.gait_speed(_loco[2])) * float(cfg.get("gait_k", 1.0))   # gait_k = 다리 길이가 다른 몸의 보폭 배율
 	_stride_trot = trot_stride_for(e.kind)
 	_fly = float(cfg.get("fly", 0.0))
 	_step = fposmod(float(e.id) * 0.618, 1.0)
@@ -219,6 +225,8 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 		model.add_tool(0.55)
 	if str(cfg.get("relic", "")) != "":
 		model.add_relic(str(cfg["relic"]), cfg.get("relic_fit", []))   # 네임드마다 지닌 물건(g1.3.210)
+	if str(cfg.get("held", "")) != "":
+		model.add_held(str(cfg["held"]))
 	if _fly > 0.0:
 		_add_ground_shadow(float(cfg.get("radius", 0.4)) * 2.2)
 	if cfg.has("aura"):
@@ -230,6 +238,8 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 		model.set_edge(float(ed[3]), Color(float(ed[0]), float(ed[1]), float(ed[2])))
 	if e.kind in ["lunger", "crawler", "shardling"]:
 		model.scale = Vector3(0.88, 1.0, 0.88) * scale_k
+		if not own.is_empty():
+			_stride *= 0.88   # 폭이 준 만큼 보폭도 줄어든다
 	# 등급 표식(g1.3.25, 아트 규칙 3-4-1 「보면 안다」): 정예 = 잿불빛 결정 왕관 + 몸 주위 오라,
 	# 네임드·보스 = 뒤틀린 룬(자주) 왕관 + 금빛 룬 눈금 고리. 실루엣 크기 → 빛 개수·색 → 표식 순서로 읽힘
 	var crown := not bool(cfg.get("no_crown", false))

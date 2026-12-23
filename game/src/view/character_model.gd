@@ -838,6 +838,35 @@ func add_relic(what: String, fit: Array = []) -> void:
 		att.add_child(mi)
 
 
+## 손에 쥔 물건(g1.3.405, named_kit.py nm_h_*): 자루가 오른손 뼈를 따라가고, 등불 장대면 등불이 끝에 매달려 흔들린다.
+func add_held(what: String) -> void:
+	var h := skeleton.find_bone("hand_r")
+	if h < 0:
+		return
+	if _relic_kit == null:
+		_relic_kit = EnvKit.new()
+	var att := BoneAttachment3D.new()
+	att.bone_name = "hand_r"
+	skeleton.add_child(att)
+	var rest := skeleton.get_bone_global_rest(h)
+	var grip := rest.origin.lerp(skeleton.get_bone_global_rest(skeleton.find_bone("middle_01_r")).origin, 0.75)
+	var pole := Node3D.new()
+	pole.transform = rest.affine_inverse() * Transform3D(Basis(Vector3.LEFT, Vector3.BACK, Vector3.UP), grip)
+	att.add_child(pole)
+	for m in _relic_kit.meshes("nm_h_" + what):
+		var mi := MeshInstance3D.new()
+		mi.mesh = m
+		pole.add_child(mi)
+	if what == "lamppole":
+		var lamp := HangingLamp.new()
+		lamp.position = LAMP_HOOK
+		pole.add_child(lamp)
+		lamp.setup(_relic_kit.meshes("nm_h_lamp"), _relic_kit.named("lamp_crystal"), LAMP_COLD)
+
+
+const LAMP_HOOK := Vector3(0.0, 0.98, 0.36)   ## 등불 장대 틀에서 등불이 걸리는 점
+
+
 ## 묘역의 문지기가 등에 진 묘문 한 짝(g1.3.241, tools/assets/boss_kit.py). 셋째 단계에서 떨어져 바닥에 남는다 → relic을 끄고 같은 모델을 놓는다.
 const GK_SLAB := "res://assets/env/gk_slab.glb"
 static var _gk_mats: Dictionary = {}

@@ -10,7 +10,11 @@ const SPEED := {"g_walk": 0.754, "g_run": 2.035, "g_back": 0.593, "g_side_l": 0.
 	"rm_walk": 0.896, "rm_run": 2.96, "rm_back": 0.789, "rm_side_l": 0.958, "rm_side_r": 0.958,
 	"cp_walk": 1.039, "cp_run": 2.947, "cp_back": 0.788, "cp_side_l": 0.741, "cp_side_r": 0.741,
 	"lk_walk": 0.694, "lk_run": 1.905, "lk_back": 0.556, "lk_side_l": 0.536, "lk_side_r": 0.536, "lf_walk": 1.222, "lf_back": 0.957, "lf_side_l": 0.884, "lf_side_r": 0.884,
-	"gt_walk": 0.893, "gt_run": 2.25, "gt_back": 0.69, "gt_side_l": 0.673, "gt_side_r": 0.673, "gb_walk": 1.261, "gb_back": 0.979, "gb_side_l": 0.909, "gb_side_r": 0.909}
+	"gt_walk": 0.893, "gt_run": 2.25, "gt_back": 0.69, "gt_side_l": 0.673, "gt_side_r": 0.673, "gb_walk": 1.261, "gb_back": 0.979, "gb_side_l": 0.909, "gb_side_r": 0.909,
+	"ha_walk": 1.160, "ha_run": 3.538, "hb_walk": 0.944, "hb_run": 3.106, "hc_walk": 1.154, "hc_run": 3.409, "hd_walk": 1.143, "hd_run": 3.594,
+	"hr_walk": 1.463, "hr_run": 5.091, "hu_walk": 0.948, "hu_run": 2.375, "eg_walk": 1.294, "eg_run": 4.286, "es_walk": 1.107, "es_run": 2.917,
+	"ep_walk": 1.224, "ep_run": 3.538, "eh_walk": 1.078, "eh_run": 3.015, "ew_walk": 1.091, "ew_run": 2.566, "ex_walk": 1.220, "ex_run": 3.968,
+	"el_walk": 0.945, "el_run": 3.000, "ez_walk": 0.893, "ez_run": 3.162}
 
 
 static func gait_speed(nm: String) -> float:

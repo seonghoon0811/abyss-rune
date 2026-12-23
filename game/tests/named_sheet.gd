@@ -47,6 +47,9 @@ func _run() -> void:
 				m.setup(false, body, "")
 				if foe.has("relic"):
 					m.add_relic(str(foe["relic"]))
+				var held := str(foe.get("held", kind.get("held", "")))
+				if held != "":
+					m.add_held(held)
 				if str(kind.get("weapon", "")) == "blade":
 					m.hold_blade(0.7)
 				h.position = Vector3((i - (cells.size() - 1) * 0.5) * 14.0 / cells.size(), -r * 2.7, 0)
