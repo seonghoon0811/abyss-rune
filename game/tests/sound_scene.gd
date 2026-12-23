@@ -1,5 +1,5 @@
 extends SceneTree
-## 소리 장면 기록(g1.3.475): 실제 게임을 켜 사람처럼 한 장면을 하고(마우스 하나로 차례로 누름),
+## 소리 장면 기록(g1.3.502): 실제 게임을 켜 사람처럼 한 장면을 하고(마우스 하나로 차례로 누름),
 ## 그동안 울린 소리 전부와 귀(AudioListener3D) 자리를 적는다 → tools/audio/scene_mix.py가 게임과 같은 크기·거리로 섞어 장면 소리 파일을 만든다.
 ## 구름 컴퓨터엔 소리 장치가 없고 화면 녹화(--write-movie)는 켜기만 14분이라, 소리 감독이 내는 것을 그대로 다시 섞는다.
 ##   godot --headless --path game --fixed-fps 30 -s res://tests/sound_scene.gd -- --scene=fight --seconds=40 --out=/tmp/scene_fight.json
@@ -54,9 +54,16 @@ func _run() -> void:
 	_world.player.hp_max = 99999.0
 	_world.player.hp = 99999.0
 	await _frames(30)
+	if _scene == "field":
+		await _go_field()
 	_sd.trace_on = true
 	_sd.trace.clear()
 	var t0 := float(_sd.get("_now"))
+	# 기록을 켜기 전부터 돌던 배경음·바탕도 적음(안 적으면 다시 섞을 때 빠짐)
+	for slot: String in ["_music", "_bed"]:
+		for p: AudioStreamPlayer in (_sd.get(slot) as Array):
+			if p.playing and p.stream != null:
+				_sd.trace.append([t0, "loop", slot, p.stream.resource_path, p.volume_db, 1.0, str(p.bus), null, 0.05, p.get_playback_position()])
 	match _scene:
 		"camp":
 			await _camp()
@@ -107,6 +114,26 @@ func _camp() -> void:
 		_cmd.move_pressed = i % 120 == 0
 		await _tick()
 	_cmd.move_held = false
+
+
+## 들판으로: 야영지(z0)에서 가장 먼 들판 구역 가운데로 옮김(사람이 걸어 나간 뒤처럼).
+func _go_field() -> void:
+	var best := Vector2.INF
+	var bd := 0.0
+	for z: Dictionary in _world.map.zones:
+		if str(z.get("id", "")) in ["z0", ""]:
+			continue
+		for aid: String in z.get("areas", []):
+			for a in _world.map.areas:
+				if a.id == aid:
+					var c: Vector2 = a.bbox.get_center()
+					var d := c.distance_to(_world.player.pos)
+					if d > bd and d < 400.0 and _world.nav.walkable(c):
+						bd = d
+						best = c
+	if best != Vector2.INF:
+		_world.player.place(best)
+	await _frames(150)   # 구역 바뀜 → 바탕·곡이 바뀌어 자리 잡게
 
 
 ## 들판: 넓은 곳을 길게 걸어 다니다 가까이 온 적은 때림.

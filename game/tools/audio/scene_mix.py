@@ -1,4 +1,4 @@
-"""게임 장면 소리를 다시 섞기 (g1.3.475) — tests/sound_scene.gd가 적은 기록(울린 소리·귀 자리)을 게임과 같은 규칙으로 섞어 wav로.
+"""게임 장면 소리를 다시 섞기 (g1.3.502) — tests/sound_scene.gd가 적은 기록(울린 소리·귀 자리)을 게임과 같은 규칙으로 섞어 wav로.
 
   python3 tools/audio/scene_mix.py /tmp/scene_fight.json /tmp/scene_fight.wav
 

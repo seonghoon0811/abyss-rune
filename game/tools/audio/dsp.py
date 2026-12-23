@@ -467,7 +467,7 @@ def _thump_syn(dur: float, f0: float = 120, f1: float = 38, decay: float = 0.18)
 
 
 def crackle(dur: float, rng: np.random.Generator, rate: float = 25.0, bright: float = 1.0) -> np.ndarray:
-    """불씨 튀는 딱딱 — g1.3.475부터 실제 모닥불·불씨 녹음(real.crackle)이 주, 합성은 15%."""
+    """불씨 튀는 딱딱 — g1.3.502부터 실제 모닥불·불씨 녹음(real.crackle)이 주, 합성은 15%."""
     import real
     return _with_real(real.crackle(dur, rng, rate, bright), _crackle_syn(dur, rng, rate, bright), 0.15)
 
@@ -493,7 +493,7 @@ def _crackle_syn(dur: float, rng: np.random.Generator, rate: float = 25.0, brigh
 
 
 def fire_bed(dur: float, rng: np.random.Generator, size: float = 1.0) -> np.ndarray:
-    """불길 — g1.3.475부터 실제 횃불·모닥불·큰 불 녹음(real.fire_bed)이 주, 합성은 10%."""
+    """불길 — g1.3.502부터 실제 횃불·모닥불·큰 불 녹음(real.fire_bed)이 주, 합성은 10%."""
     import real
     return _with_real(real.fire_bed(dur, rng, size), _fire_bed_syn(dur, rng, size), 0.1)
 
