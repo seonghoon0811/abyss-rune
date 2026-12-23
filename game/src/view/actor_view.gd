@@ -82,10 +82,10 @@ const SKILL_CLIPS := {
 	&"me": {"anim": "b_ram", "from": 0.0, "hit": 0.95, "one_hand": false, "warp": [[9.0, 1.0]], "until": 1.45, "glow": 1.0},  # 들어 버티며 불씨 모음 → 쇠메처럼
 	&"dorikkae": {"anim": "b_flurry", "from": 0.0, "hit": 0.15, "one_hand": false, "warp": [[9.0, 1.0]], "until": 1.27},   # 좌우 넷 → 한 바퀴
 	# g1.3.289 대검 전직 기술 넷 — 그래픽 멈춤(12-23)이라 있는 동작을 빌려 씀(연출 전). 시트 02 기술_동작의 자세로 다시 굽기 남음.
-	&"hwatotbul": {"anim": "b_ram", "from": 0.0, "hit": 0.95, "one_hand": false, "warp": [[9.0, 1.0]], "until": 1.4, "glow": 1.0},   # 빌림: 파성추(들어 올려 박음)
-	&"deulbul": {"anim": "gs_swing", "from": 0.0, "hit": 0.55, "one_hand": false, "warp": [[9.0, 1.0]], "until": 1.6},             # 빌림: 두 손 휩쓸기
-	&"hankal": {"anim": "b_exec", "from": 0.0, "hit": 0.48, "one_hand": true, "warp": [[9.0, 1.0]], "until": 1.4},                 # 빌림: 단죄(감았다 휩쓸기)
-	&"gareuma": {"anim": "b_shatter", "from": 0.0, "hit": 0.36, "one_hand": false, "warp": [[0.36, 0.58], [9.0, 1.0]], "until": 1.6},   # 빌림: 대지 분쇄(박고 끌어 올림)
+	&"hwatotbul": {"anim": "b_altar", "from": 0.0, "hit": 0.95, "one_hand": false, "warp": [[9.0, 1.0]], "until": 1.4, "glow": 1.0},   # 칼을 거꾸로 들어 버티다 무릎 꿇으며 땅에 박음(g1.3.406)
+	&"deulbul": {"anim": "b_wildfire", "from": 0.0, "hit": 0.55, "one_hand": false, "warp": [[9.0, 1.0]], "until": 1.6},             # 머리 뒤로 젖혀 들었다 내리찍고 칼끝을 땅에 끌며 내달림 → 긁어 올림(g1.3.406)
+	&"hankal": {"anim": "b_iai", "from": 0.0, "hit": 0.48, "one_hand": false, "warp": [[9.0, 1.0]], "until": 1.4},                 # 칼을 허리 뒤로 감추고 웅크렸다 한 걸음에 지나치며 수평 한 번 → 멎음 → 털기(g1.3.406)
+	&"gareuma": {"anim": "b_rift", "from": 0.0, "hit": 0.62, "one_hand": false, "warp": [[9.0, 1.0]], "until": 1.6},   # 높이 들어 버티다 왼발 내디디며 오른 위→왼 아래로 비스듬히 한 번 → 틈 터질 때 들림(g1.3.406)
 	# 12-23 검과 방패(새 무기, 연출 전 — 받는 판엔 wip로 빠짐): 방패 모델·동작이 없어 대검 동작을 빌림. 시트 02 기술_동작 자세로 굽기 남음.
 	&"hwimori": {"anim": "b_flurry", "from": 0.0, "hit": 0.15, "one_hand": true, "warp": [[0.15, 0.682], [9.0, 1.0]], "until": 1.76},
 	&"dolpalmae": {"anim": "b_throw", "from": 0.0, "hit": 0.30, "one_hand": true, "warp": [[9.0, 1.0]], "until": 0.8},
