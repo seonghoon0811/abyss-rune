@@ -1933,11 +1933,28 @@ def settle_npcs(props):
     return props
 
 
+# 스캔 바위 셋은 모델이 10~30cm라 크기(w)를 안 적으면 조약돌로 그려지고 막힘(r)만 남아 안 보이는 벽이 된다(12-23)
+TINY_ROCKS = ('rock_dark_a', 'rock_dark_b', 'rock_grey')
+# 벼랑가 큰 바위 'crag': 사람 키를 크게 넘지 않는 바위 셋을 돌려 쓴다. 지하 벽(strata_wall, 13.5m)은 들판에 세우지 않는다 —
+# 잘린 상자처럼 보이고 화면 절반을 가렸다
+CRAGS = (('rock_dark_b', 4.4), ('boulder_big', 3.3), ('rock_dark_b', 3.7), ('rock_grey', 3.9), ('boulder_big', 2.8))
+
+
+def fit_rocks(m):
+    for p in m.get('props', []):
+        if p['m'] == 'crag':
+            x, y = p['at'][:2]
+            p['m'], p['w'] = CRAGS[int(abs(x) * 10 + abs(y) * 7) % len(CRAGS)]
+        elif p['m'] in TINY_ROCKS and 'w' not in p:
+            p['w'] = round(2.3 * p.get('r', 0.6), 2)
+
+
 def main():
     settle_maps.B = field_between.B = sys.modules[__name__]
     maps = [field_01(), under_01(), *crypt_maps.build(sys.modules[__name__]), *deep_maps.build(sys.modules[__name__]), test_open(), *ash_rest.build(sys.modules[__name__])] + abbey_maps.build(sys.modules[__name__]) + bulwark_maps.build(sys.modules[__name__]) + hold_maps.build(sys.modules[__name__])
     for m in maps:
         scenery.fill(m, prop)
+        fit_rocks(m)
     field_index.join(maps)
     os.makedirs(OUT, exist_ok=True)
     for m in maps:
