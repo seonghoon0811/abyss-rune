@@ -181,7 +181,7 @@ func _frame() -> void:
 		root.get_texture().get_image().save_jpg(str(_a["out"]).path_join("%05d.jpg" % _n), 0.88)
 	_n += 1
 	if _n % 30 == 1:
-		print("장 ", _n, " ", Time.get_ticks_msec())
+		print("장 ", _n, " ", Time.get_ticks_msec(), " 상태 ", e.state, " ", e.move.get("id", "") if e.state == Enemy.State.MOVE else "")
 
 
 ## 장마다 그리기 호출 · 삼각형 · 앞 장에서 지난 시간(소프트웨어 그리기라 시간은 숨긴 판과의 비율만 본다).
