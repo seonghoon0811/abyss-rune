@@ -1354,19 +1354,21 @@ func _pick_seq(w: World, dist: float, dt: float) -> Dictionary:
 		return _pick_plan(w, dist, dt)
 	var cands: Array = []
 	var total := 0.0
+	var close := true   # 이 칸은 모두 먼 데서만 쓰는 기술이다(상대가 붙어 있다)
 	for c: Array in bar[_slot % bar.size()]:
 		var m := _move_def(str(c[0]))
 		if m.is_empty() or ((bar[_slot % bar.size()] as Array).size() > 1 and str(c[0]) == _last_move):
 			continue
 		var r: Array = m.get("range", [0.0, 99.0])
 		if dist < float(r[0]) or dist > float(r[1]):
+			close = close and dist < float(r[0])
 			continue
 		var weigh := _slot_weight(c)
 		cands.append([m, weigh])
 		total += weigh
 	if cands.is_empty():
 		_slot_wait += dt
-		if _slot_wait >= SEQ_WAIT:
+		if _slot_wait >= (0.15 if close else SEQ_WAIT):   # 붙어 있는 상대에게 못 쓰는 칸은 기다리지 않고 넘긴다(g1.3.469)
 			_slot_wait = 0.0
 			_slot = (_slot + 1) % bar.size()
 		return {}
@@ -1464,6 +1466,7 @@ func _start_move(m: Dictionary, w: World) -> void:
 	gone = false
 	air = 0.0
 	_path_plan.clear()
+	_steps = _steps_of(move)
 	_aims.clear()
 	move_n += 1
 	attack_dir = (w.player.pos - pos).normalized() if w.player.pos.distance_squared_to(pos) > 1e-4 else Vector2.from_angle(facing)
@@ -1512,13 +1515,32 @@ func lunge_now(t: float) -> Array:
 ## 치고 나서 다음 판정까지 상대 쪽(in)·뒤(out)·둘레(left·right, 상대를 가운데 두고 돈다)로 옮겨 디딘다.
 ## 예고가 디디기 전에 나가므로, 도착할 자리를 먼저 정하고 그 자리에서 판정을 굳힌다(_foot_at) → 몸이 제 예고 자리로 들어가 친다.
 var _path_plan: Array[Dictionary] = []
+var _steps: Array = []                 ## 이번 기술의 디딤(path + 친 뒤의 디딤)
+const TAIL := [0.28, 0.85, 2.3]        ## 마지막 판정 뒤의 디딤(g1.3.469): [쉼, 가장 길게, m] — 친 자세로 1초 가까이 서 있었다
+const IN_MIN := 0.5                    ## 상대까지 남은 거리가 디딤의 이 몫보다 짧으면 안으로 드는 대신 상대 둘레로 돈다(hold = 자리를 지키는 기술은 빼고)
+
+
+## 보스는 마지막 판정 뒤에도 자리를 옮기며 자세를 거둔다.
+func _steps_of(m: Dictionary) -> Array:
+	var out: Array = (m.get("path", []) as Array).duplicate()
+	var hits: Array = m.get("strikes", [])
+	if manner == null or hits.is_empty() or m.has("face") or m.has("hold"):
+		return out
+	var a := TAIL[0] as float
+	for st: Dictionary in hits:
+		a = maxf(a, float(st["t"]) + (TAIL[0] as float))
+	for st: Array in out:
+		a = maxf(a, float(st[1]))
+	var b := minf(float(m.get("time", 2.0)) - 0.05, a + (TAIL[1] as float))
+	if b - a >= 0.3:
+		out.append([a, b, "in", float(TAIL[2]) * (b - a) / float(TAIL[1])])
+	return out
 
 
 ## 기술 시간 until까지 시작하는 디딤의 자리를 차례로 굳힌다.
 func _plan_path(until: float, w: World) -> void:
-	var path: Array = move.get("path", [])
-	while _path_plan.size() < path.size():
-		var st: Array = path[_path_plan.size()]
+	while _path_plan.size() < _steps.size():
+		var st: Array = _steps[_path_plan.size()]
 		if float(st[0]) > until:
 			return
 		var from: Vector2 = pos if _path_plan.is_empty() else _path_plan.back()["to"]
@@ -1528,6 +1550,8 @@ func _plan_path(until: float, w: World) -> void:
 ## 디딤이 닿을 자리: in은 상대 몸 앞에서 서고, 벽에 막히면 줄이거나 반대로 돈다.
 func _path_goal(from: Vector2, how: String, far: float, w: World) -> Vector2:
 	var off := from - w.player.pos
+	if how == "in" and manner != null and not move.has("hold") and off.length() - radius - w.player.radius - 0.3 < far * IN_MIN:
+		how = "left" if (_prowl_side > 0.0) == (_path_plan.size() % 2 == 0) else "right"
 	var away := off.normalized() if off.length_squared() > 1e-4 else -attack_dir
 	var ways: Array[String] = [how]
 	match how:
@@ -1630,7 +1654,7 @@ func _tick_move(dt: float, w: World) -> void:
 			elif w.rules.try_wedge(self):
 				return
 		from = b
-	if move.has("path"):
+	if not _steps.is_empty():
 		_tick_path(t, t0, dt, w)
 	# 도약(leap: {lock, from, to, max, h}): lock 순간 상대 자리로 내릴 곳을 굳히고, from~to 동안 날아간다
 	if move.has("leap"):

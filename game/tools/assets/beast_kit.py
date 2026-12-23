@@ -62,6 +62,7 @@ class Flesh:
 
     def __init__(self) -> None:
         self.parts: list = []
+        self.relief = None      # 겉면에 새기는 높낮이: 점 → 밖으로 m (마디·주름·핏줄)
 
     def ball(self, bone: str, c, r, k: float = 0.05, tilt: float = 0.0) -> None:
         """타원. tilt = 앞이 들린 각(도)."""
@@ -95,7 +96,7 @@ class Flesh:
             else:
                 h = np.clip(0.5 + 0.5 * (out - e) / k, 0.0, 1.0)
                 out = out * (1 - h) + e * h - k * h * (1 - h)
-        return out
+        return out if self.relief is None else out - self.relief(p)
 
     def weights(self, p, soft: float = 0.022) -> list:
         ds = np.stack([d(p) for _, _, d in self.parts], -1)
@@ -192,10 +193,11 @@ def flesh(name: str, s: dict) -> Flesh:
 
 # ------------------------------------------------------------------ 겉면 뽑기(표면 그물)
 
-def surface(f: Flesh) -> tuple:
-    lo, hi = np.array((-0.44, -1.62, -0.06)), np.array((0.44, 2.16, 1.66))
-    n = np.ceil((hi - lo) / CELL).astype(int)
-    ax = [lo[i] + np.arange(n[i]) * CELL for i in range(3)]
+def surface(f: Flesh, lo=(-0.44, -1.62, -0.06), hi=(0.44, 2.16, 1.66), cell: float = CELL) -> tuple:
+    """거리장의 겉면(점, 네모). lo~hi 상자 안을 cell 간격으로 잰다."""
+    lo, hi = np.array(lo, float), np.array(hi, float)
+    n = np.ceil((hi - lo) / cell).astype(int)
+    ax = [lo[i] + np.arange(n[i]) * cell for i in range(3)]
     p = np.stack(np.meshgrid(*ax, indexing="ij"), -1)
     v = np.concatenate([f.field(p[i:i + 8]) for i in range(0, n[0], 8)]).astype(np.float64)
     ins = v < 0
@@ -221,7 +223,7 @@ def surface(f: Flesh) -> tuple:
             q[:, ax_i] += t
             acc[m] += q
             num[m] += 1
-    verts = lo + acc / num[:, None] * CELL
+    verts = lo + acc / num[:, None] * cell
     faces = []
     for a in range(3):
         b, c = (a + 1) % 3, (a + 2) % 3

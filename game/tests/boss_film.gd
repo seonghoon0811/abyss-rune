@@ -104,6 +104,8 @@ func _run() -> void:
 		e.hp = e.hp_max * float(_a["from"])
 	while t < float(_a["secs"]):
 		t += 1.0 / 30.0
+		w.player.iframe_t = 99999.0   # 구르면 무적 시간이 새로 적혀 찍다가 쓰러졌다
+		w.player.hp = w.player.hp_max
 		if e.state != Enemy.State.DEAD and e.state != Enemy.State.IDLE and (e.manner == null or e.manner.rouse <= 0.0):
 			e.take_hit(minf(e.hp_max * float(_a["hp"]) / 30.0, maxf(e.hp - 1.0, 0.0) if t < float(_a["secs"]) - 6.0 else 1e9), Vector2.RIGHT, 0.0)
 		_play(t, side)
@@ -179,7 +181,7 @@ func _frame() -> void:
 		root.get_texture().get_image().save_jpg(str(_a["out"]).path_join("%05d.jpg" % _n), 0.88)
 	_n += 1
 	if _n % 30 == 1:
-		print("장 ", _n, " ", Time.get_ticks_msec())
+		print("장 ", _n, " ", Time.get_ticks_msec(), " 상태 ", e.state, " ", e.move.get("id", "") if e.state == Enemy.State.MOVE else "")
 
 
 ## 장마다 그리기 호출 · 삼각형 · 앞 장에서 지난 시간(소프트웨어 그리기라 시간은 숨긴 판과의 비율만 본다).
