@@ -40,7 +40,7 @@ const MATS := {
 	"keep_block": {"alb": 145, "tex": "stone_block", "uv": 0.5, "tint": Color(0.42, 0.41, 0.4), "sat": 0.3, "fill": 0.12},
 	# g1.3.97 광맥 절벽(시안 a08): 벼랑 바위 질감(지형과 같은 cliff_rock, 같은 크기) + 흐린 하늘빛 채움 — 시안 바위 벽 L* 16~22
 	"cliff_stone": {"alb": 100, "tex": "cliff_rock", "uv": 0.16, "tint": Color(0.36, 0.385, 0.4), "sat": 0.1, "fill": 0.3},
-	"hearth_rock": {"alb": 64, "tex": "stone_block", "uv": 0.5, "tint": Color(0.36, 0.34, 0.33), "sat": 0.2, "grime": 0.6},   # 바닥 화로 고리(그을린 고대 통돌)
+	"hearth_rock": {"alb": 72, "tex": "stone_block", "uv": 0.5, "tint": Color(0.36, 0.34, 0.33), "sat": 0.2, "grime": 0.6},   # 바닥 화로 고리(그을린 고대 통돌)
 	"under_rock": {"alb": 88, "tex": "cliff_rock", "uv": 0.24, "tint": Color(0.5, 0.465, 0.43), "sat": 0.38},   # 굴 바위 = 바닥 암반(GROUND cave)과 같은 결
 	"ore_glow": {"color": Color(0.3, 0.1, 0.03), "emit": Color(1.0, 0.42, 0.1), "energy": 1.4},   # 주황 광맥(시안 a08 L* 49)
 	"rubble_stone": {"alb": 115, "tex": "stone_floor", "uv": 0.3, "tint": Color(0.62, 0.6, 0.57), "sat": 0.28},   # 줄눈 없는 깨진 돌(g1.3.3)
