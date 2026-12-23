@@ -3385,7 +3385,7 @@ static func dress(pr: Dictionary, parent: Node3D) -> CharacterModel:
 	cm.scale = Vector3.ONE * float(pr.get("size", 1.0)) * (CharacterModel.CHILD_SIZE if child else 1.0)
 	cm.play(anim_name, 0.0)
 	if cm.has_move(anim_name):
-		cm.anim.seek(fmod(float(pr.get("phase", 0.0)), cm.anim.get_animation(anim_name).length), true)
+		cm.anim.seek(fmod(float(pr.get("phase", 0.0)), cm.move_of(anim_name).length), true)
 	return cm
 
 
@@ -3400,7 +3400,7 @@ func _npc(pr: Dictionary) -> void:
 	routine = LifeMoves.routine(pr, routine)
 	if cm.current != routine[0]:
 		cm.play(routine[0], 0.0)
-		cm.anim.seek(fmod(float(LifeMoves.seed_of(pr)) * 0.37, cm.anim.get_animation(routine[0]).length), true)
+		cm.anim.seek(fmod(float(LifeMoves.seed_of(pr)) * 0.37, cm.move_of(routine[0]).length), true)
 	_npc_routine.append(routine)
 	_npc_rng.seed = hash(str(pr["at"]))
 	_npc_next.append(0.0)   # 처음 보일 때 정한다(tick_npcs)
@@ -3755,7 +3755,7 @@ func tick_npcs(focus: Vector3) -> void:
 					continue
 				pick = base
 		cm.play(pick, 0.6)
-		var a := cm.anim.get_animation(pick)
+		var a := cm.move_of(pick)
 		var hold := _npc_rng.randf_range(6.0, 12.0) if pick == base else _npc_rng.randf_range(3.5, 7.0)
 		if a.loop_mode == Animation.LOOP_NONE:
 			hold = a.length - 0.5   # 한 번짜리 동작은 끝나기 조금 전에 바탕으로
