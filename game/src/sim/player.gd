@@ -203,6 +203,10 @@ var _dash_refill := 0.0              ## 모아 둘 회피가 차기까지 남은
 var _dash_cut_sum := 0.0             ## 이어 달리기(민첩 9 가): 지금 차는 대기에서 이미 줄인 초
 var free_t := {}                     ## 멈추지 않는 칼(민첩 40 가): 칸 → 룬빛 없이 쓸 수 있는 남은 초
 var cast_free := false               ## 이번 기술을 룬빛 없이 썼나(그 기술은 멈추지 않는 칼을 다시 안 켬)
+var hit_taken_n := 0                 ## 맞은 수(패시브 되미는 힘이 새 맞음을 알아봄)
+var tree_near := 0                   ## 둘러싸여도(체력 9 나): 4m 안 적 수(PassiveTree가 0.25초마다 셈)
+var cheat_cd := 0.0                  ## 꺼지지 않는 숨(체력 40 가): 다시 켜지기까지 초
+var cheat_n := 0                     ## 꺼지지 않는 숨이 켜진 수
 const TRIG_EPS := 1e-6   ## 판정 시각 견줌 여유(g1.3.347 — 1/60초 눈금 오차로 0.25초 판정이 빠지던 것)
 ## 쌍석궁(12-23): run_age = 마지막으로 달린(빠르기 1m/s 넘게 움직인) 뒤 지난 초 — 달리며 맞히면 표식이 번짐(kits.hx.mark_spread) ·
 ## 바람이 자람(줄달음). wind_blink = 줄달음 셋째 단계 동안 회피가 짧은 번개 이동. press_age = 칸마다 마지막으로 누른 뒤 지난 초
@@ -440,6 +444,7 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 	_skill_buf -= dt
 	dash_cd_t = maxf(dash_cd_t - dt, 0.0)
 	_tick_dash_spare(dt)
+	cheat_cd = maxf(cheat_cd - dt, 0.0)
 	for k: StringName in free_t.keys():
 		free_t[k] = float(free_t[k]) - dt
 		if float(free_t[k]) <= 0.0:
@@ -490,6 +495,8 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 				_lamp_push(w)
 			if growth.lamp("pool") > 0.0:   # 자리를 지키는 심지(유물): 부은 자리에 빛 웅덩이
 				w.add_lamp_pool(pos, growth.lamp("pool"))
+			if w.tree != null:
+				w.tree.on_pour()   # 타오르는 숨등(체력 18 나)
 	if cmd.attack_pressed:
 		_attack_buf = buffer
 		_press_target = cmd.target_id   # 누른 순간 커서 아래 적(이 적에게만 다가감, g1.3.193)
@@ -1376,7 +1383,9 @@ func take_hit(amount: float) -> bool:
 		return false
 	if _still_t < STILL_T:   # 초반에 받는 피해 줄임은 싸우거나 움직이는 동안만 — 손 놓고 서 있으면 제값(성훈 님 12-22 15:37)
 		amount *= growth.early_hurt_k()
-	amount *= maxf(1.0 - growth.oath("guard") - growth.gear("guard") - (growth.gear("after_hit_guard") if brace_t > 0.0 else 0.0), 0.1)   # 수호의 맹세 · 장비 성벽 · 버팀 룬
+	var g0 := growth.oath("guard") + growth.gear("guard") + (growth.gear("after_hit_guard") if brace_t > 0.0 else 0.0)
+	var tg := clampf(tree_guard(), 0.0, maxf(float(growth.tree_cfg.get("guard_cap", 0.6)) - g0, 0.0))   # 패시브 나무 몫은 함께 60%까지
+	amount *= maxf(1.0 - g0 - tg, 0.1)   # 수호의 맹세 · 장비 성벽 · 버팀 룬 · 나무(둘러싸여도·물러서지 않기·버티는 자세)
 	if growth.gear("after_hit_guard") > 0.0:
 		brace_t = AFTER_T
 	if boon_t > 0.0:
@@ -1400,6 +1409,15 @@ func take_hit(amount: float) -> bool:
 				ward_broke_n += 1
 	if hp - amount <= 0.0 and _try_undying():
 		amount = maxf(hp - 1.0, 0.0)
+	if hp - amount <= 0.0 and cheat_cd <= 0.0:   # 꺼지지 않는 숨(체력 40 가): 쓰러질 공격을 한 번 버팀 — 생명 left로, safe초 무적
+		var cd := growth.tree_node("vit.cheat_death")
+		if not cd.is_empty():
+			amount = 0.0
+			hp = hp_max * float(cd.get("left", 0.2))
+			iframe_t = maxf(iframe_t, float(cd.get("safe", 1.0)))
+			cheat_cd = float(cd.get("cd", 120.0))
+			cheat_n += 1
+	hit_taken_n += 1
 	hp -= amount
 	since_fight = 0.0
 	hurt_flash = 0.0
@@ -1411,6 +1429,31 @@ func take_hit(amount: float) -> bool:
 		vel = Vector2.ZERO
 		cur_speed = 0.0
 	return true
+
+
+## 패시브 나무가 줄이는 받는 피해(합, 끝은 take_hit에서 guard_cap): 둘러싸여도 · 물러서지 않기 · 버티는 자세.
+func tree_guard() -> float:
+	var t := 0.0
+	var ts := growth.tree_node("vit.thick_skin")
+	if not ts.is_empty():
+		t += minf(float(ts.get("per", 0.02)) * float(tree_near), float(ts.get("max", 0.16)))
+	var ls := growth.tree_node("vit.last_stand")
+	if not ls.is_empty() and hp < hp_max * float(ls.get("below", 0.5)):
+		t += float(ls.get("cut", 0.15))
+	var st := growth.tree_node("vit.steady")
+	if not st.is_empty() and act == Act.SKILL:
+		t += float(st.get("cut", 0.1))
+	return t
+
+
+## 몸이 곧 힘(체력 28 가): 장비·맹세·나무로 늘어난 최대 생명(레벨 몫 뺌) 1배마다 피해 +per, 끝 max.
+func life_power_k() -> float:
+	var lp := growth.tree_node("vit.life_power")
+	if lp.is_empty():
+		return 0.0
+	var lv_hp := _hp_base * growth.life_k()
+	var extra := maxf(hp_max / maxf(lv_hp, 1.0) - 1.0, 0.0)
+	return minf(float(lp.get("per", 0.06)) * extra, float(lp.get("max", 0.18)))
 
 
 ## 쓰러질 피해: 버티는 중이면 생명 1, 아니면 낀 고유 룬 가운데 on = lethal인 것이 준비됐으면 버티기 시작.
@@ -1459,7 +1502,7 @@ func pour() -> bool:
 	var used := minf(light, maxf(light_sip + growth.lamp("sip"), 5.0))
 	light -= used
 	var share := used / light_sip
-	var heal := hp_max * flask_heal * share * (1.0 + growth.gear("flask"))   # 장비 「머금음」
+	var heal := hp_max * flask_heal * share * (1.0 + growth.gear("flask") + float(growth.tree_node("vit.lamp_heal").get("heal", 0.0)))   # 장비 「머금음」 · 밝은 숨등(체력 4 나)
 	if growth.lamp("pour_hurt") > 0.0:
 		heal *= 1.0 + float(lc.get("pour_hurt_heal", 0.2))
 		pour_hurt_t = flask_time

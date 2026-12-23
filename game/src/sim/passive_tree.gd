@@ -27,6 +27,13 @@ var skill_t := -99.0                ## 마지막으로 기술을 쓴 시각(Worl
 var skill_key: StringName = &""     ## 그 기술의 칸
 var _free_ready := 0.0              ## 멈추지 않는 칼(민첩 40 가): 다시 켜질 수 있는 시각(cd초)
 var arcs := 0                       ## 튄 치명타 수(시험·봇)
+var _feast_n := 0                   ## 싸워서 낫기(체력 4 가): 지난 회복 뒤 처치 수
+var _hit_seen := 0                  ## 되미는 힘(체력 9 가): 마지막으로 본 Player.hit_taken_n
+var _push_ready := 0.0              ## 되미는 힘이 다시 켜질 수 있는 시각
+var _near_t := -99.0                ## 둘러싸여도: 마지막으로 센 시각
+var _cheat_seen := 0                ## 꺼지지 않는 숨: 마지막으로 본 Player.cheat_n
+var fire_left := 0.0                ## 타오르는 숨등(체력 18 나): 남은 초
+var _fire_tick := 0.0
 
 
 func _init(world: World) -> void:
@@ -49,6 +56,10 @@ func dmg_k(e: Enemy, src := "") -> float:
 		k += float(cr.get("dmg", 0.15))
 	if src == "auto":
 		k += float(g.tree_node("int.auto_jump").get("dmg", 0.0))
+	k += w.player.life_power_k()   # 몸이 곧 힘(체력 28 가)
+	var lpw := g.tree_node("vit.lamp_power")
+	if not lpw.is_empty() and w.player.light >= w.player.light_cap * float(lpw.get("full", 0.9)):   # 가득한 숨등(체력 40 나): 부으면 바로 꺼짐
+		k += float(lpw.get("dmg", 0.2))
 	return 1.0 + k
 
 
@@ -80,6 +91,16 @@ func on_kill(e: Enemy) -> void:
 	var g := _g()
 	var chain := g.tree_on("str.burst3")
 	_spree(g)   # 처치는 누가 했든 셈(12-23 기획서 스레드: 터짐 처치도 기세에 — 싸워서 낫기·이어 달리기도 같게, 시트 03 패시브_규칙 no_chain)
+	var fe := g.tree_node("vit.feast")
+	if not fe.is_empty():   # 싸워서 낫기: n마리마다 최대 생명의 heal(터짐 처치·보스가 부른 적도 셈)
+		_feast_n += 1
+		if _feast_n >= int(fe.get("n", 10)):
+			_feast_n = 0
+			var p := w.player
+			if p.act != Player.Act.DOWN:
+				var was := p.hp
+				p.hp = minf(p.hp + p.hp_max * float(fe.get("heal", 0.05)), p.hp_max)
+				w.events.push(&"tree_feast", {"pos": p.pos, "heal": p.hp - was})
 	var kd := g.tree_node("agi.kill_dodge")
 	if not kd.is_empty():   # 이어 달리기(민첩 9 가): 처치마다 회피 대기 −cut초(한 번 차는 대기에서 max초까지) — 터짐 처치도 셈
 		w.player.dash_cut(float(kd.get("cut", 0.3)), float(kd.get("max", 1.5)))
@@ -120,6 +141,11 @@ func reset() -> void:
 	_jump_at.clear()
 	_free_ready = 0.0
 	arcs = 0
+	_feast_n = 0
+	_push_ready = 0.0
+	fire_left = 0.0
+	_hit_seen = w.player.hit_taken_n
+	_cheat_seen = w.player.cheat_n
 	_color_at.clear()
 	skill_t = -99.0
 	_q.clear()
@@ -131,6 +157,7 @@ func reset() -> void:
 
 func tick(dt: float) -> void:
 	var p := w.player
+	_tick_vit(dt)
 	if p.cast_n != _cast_seen:   # 기술을 쓴 순간(물드는 자동 룬이 그 색을 씀)
 		_cast_seen = p.cast_n
 		if p.act == Player.Act.SKILL:
@@ -258,6 +285,75 @@ func on_auto_hit(e: Enemy, key: StringName, amount: float) -> void:
 			if not _deal(o, amt, at, key, "color"):
 				_stain(o, el, amt)
 		w.events.push(&"tree_color", {"pos": at, "r": r, "elem": el, "hits": hits, "auto": key})
+
+
+## 체력 길: 둘러싸여도(4m 안 적 수를 crowd_every초마다) · 되미는 힘(새 맞음) · 꺼지지 않는 숨(사건) · 타오르는 숨등(틱).
+func _tick_vit(dt: float) -> void:
+	var p := w.player
+	var g := _g()
+	var ts := g.tree_node("vit.thick_skin")
+	if ts.is_empty():
+		p.tree_near = 0
+	elif w.time - _near_t >= float(cfg.get("crowd_every", 0.25)) or w.time < _near_t:
+		_near_t = w.time
+		var r := float(ts.get("r", 4.0))
+		var n := 0
+		for o in w.hash.query(p.pos, r + 1.2, 1.2):
+			var en := o as Enemy
+			if en != null and en.targetable() and en.pos.distance_to(p.pos) - en.radius <= r:
+				n += 1
+		p.tree_near = n
+	if p.hit_taken_n != _hit_seen:
+		_hit_seen = p.hit_taken_n
+		var pb := g.tree_node("vit.push_back")
+		if not pb.is_empty() and w.time >= _push_ready and p.act != Player.Act.DOWN:   # 되미는 힘: 맞으면 r m 안 적을 dist m 밀침(네임드·보스는 무력화만 조금)
+			_push_ready = w.time + float(pb.get("cd", 6.0))
+			var r2 := float(pb.get("r", 4.0))
+			for e: Enemy in w.active:
+				if not e.targetable() or e.pos.distance_to(p.pos) - e.radius > r2:
+					continue
+				if e.rank == "named" or e.rank == "boss" or e.poise:
+					if e.stagger_max > 0.0:
+						e.stagger = minf(e.stagger + e.stagger_max * 0.05, e.stagger_max * 0.99)
+					continue
+				var d := e.pos - p.pos
+				e.knock_v = (d.normalized() if d.length() > 0.05 else Vector2.from_angle(p.facing)) * float(pb.get("dist", 2.5)) * Enemy.KNOCK_DECAY
+			w.events.push(&"tree_push", {"pos": p.pos, "r": r2})
+	if p.cheat_n != _cheat_seen:
+		_cheat_seen = p.cheat_n
+		w.events.push(&"tree_cheat", {"pos": p.pos, "cd": p.cheat_cd})
+	if fire_left > 0.0:
+		var lf := g.tree_node("vit.lamp_fire")
+		if lf.is_empty() or fire_left <= 0.01:   # 틱은 0·tick·2tick… t초 「앞까지」(장판과 같게: 3초 0.5초 틱 = 여섯)
+			fire_left = 0.0
+		elif _fire_tick <= 0.0:
+			var every := float(cfg.get("fire_tick", 0.5))
+			_fire_tick += every
+			var r3 := float(lf.get("r", 5.0))
+			var ids: Array[int] = []
+			for o in w.hash.query(p.pos, r3 + 1.2, 1.2):
+				var en := o as Enemy
+				if en != null and en.targetable() and en.pos.distance_to(p.pos) - en.radius <= r3:
+					ids.append(en.id)
+			for id: int in ids:
+				var en := w.enemy_by_id(id)
+				if en == null or not en.targetable():
+					continue
+				var amt := p.base_dmg * float(lf.get("mul", 0.6)) * every * p.dmg_mul() * w.out_k(en, "tree", &"")
+				_deal(en, amt, p.pos, &"", "fire", "tree")
+		fire_left -= dt
+		_fire_tick -= dt
+
+
+## 숨등을 부었다(Player.tick): 타오르는 숨등(체력 18 나) — 내 둘레 r m가 t초 탐(1초에 mul배, 다시 부으면 시간만 다시). 색 = 자동 룬 공명.
+func on_pour() -> void:
+	var lf := _g().tree_node("vit.lamp_fire")
+	if lf.is_empty():
+		return
+	if fire_left <= 0.0:
+		_fire_tick = 0.0
+	fire_left = float(lf.get("t", 3.0))
+	w.events.push(&"tree_fire", {"pos": w.player.pos, "r": float(lf.get("r", 5.0)), "time": fire_left, "elem": w.reso_top()})
 
 
 ## 치명타 하나가 났다(평타·기술·자동 룬 — 큰 칸이 만든 피해는 치명이 없어 여기 안 옴). amount = 그 치명타의 피해(치명 배 든 값).

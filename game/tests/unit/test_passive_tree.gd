@@ -611,3 +611,147 @@ func test_free_recast() -> void:
 	check(e2.hp <= 0.0 or e2.state == Enemy.State.DEAD, "거저 쓴 기술도 맞힘")
 	eq(_of(evs2, &"tree_free").size(), 0, "거저 쓴 기술은 다시 안 켬")
 	World.release_made()
+
+
+# ------------------------------------------------------------------ 체력 길 열(g1.3.373)
+
+## 싸워서 낫기(4 가): 열 마리마다 생명 5% — 터짐 처치도 셈.
+func test_vit_feast() -> void:
+	var w := _world()
+	_lv(w, 10, "vit=4:a")
+	_step(w, 0.05)
+	var p := w.player
+	p.hp = p.hp_max * 0.5
+	var hp0 := p.hp
+	for i in 9:
+		_kill(w, _dummy(w, p.pos + Vector2(3, float(i) * 0.3), 10.0))
+	near(p.hp, hp0, 0.001, "아홉은 아직")
+	w.tree.node_src = "burst"
+	_kill(w, _dummy(w, p.pos + Vector2(4, 0), 10.0))
+	w.tree.node_src = ""
+	near(p.hp - hp0, p.hp_max * 0.05, 0.01, "열째(터짐 처치) = 5%")
+	World.release_made()
+
+
+## 밝은 숨등(4 나): 붓는 회복 +20%.
+func test_vit_lamp_heal() -> void:
+	var heal := []
+	for tree: String in ["", "vit=4:b"]:
+		var w := _world()
+		_lv(w, 10, tree)
+		var p := w.player
+		p.hp = p.hp_max * 0.2
+		var hp0 := p.hp
+		p.pour()
+		heal.append((p.hp - hp0 + p._heal_left) / p.hp_max)
+		World.release_made()
+	near(float(heal[1]) / float(heal[0]), 1.2, 0.001, "+20%")
+
+
+## 받는 피해 줄임: 둘러싸여도(9 나, 적 하나 2% 끝 16%) · 물러서지 않기(18 가, 절반 아래 15%) · 버티는 자세(28 나, 기술 중 10%) · 함께 60%까지.
+func test_vit_guard() -> void:
+	var w := _world()
+	_lv(w, 30, "vit=28:bbab")
+	_step(w, 0.05)
+	var p := w.player
+	for i in 10:
+		_dummy(w, p.pos + Vector2.from_angle(TAU * i / 10.0) * 2.5)
+	_step(w, 0.3)
+	eq(p.tree_near, 10, "4m 안 열")
+	p.hp = p.hp_max
+	near(p.tree_guard(), 0.16, 0.001, "둘러싸여도 끝 16%")
+	p.hp = p.hp_max * 0.4
+	near(p.tree_guard(), 0.31, 0.001, "절반 아래면 +15%")
+	p.act = Player.Act.SKILL
+	near(p.tree_guard(), 0.41, 0.001, "기술 중이면 +10%")
+	p.act = Player.Act.FREE
+	p.growth._gear_sum["guard"] = 0.4
+	p.hp = p.hp_max * 0.4
+	var hp0 := p.hp
+	p.iframe_t = 0.0
+	p._still_t = 99.0
+	p.take_hit(100.0)
+	near(hp0 - p.hp, 100.0 * 0.4, 0.5, "장비 40% + 나무 31% → 함께 60%까지")
+	World.release_made()
+
+
+## 되미는 힘(9 가): 맞으면 4m 안 적을 밀침(6초에 한 번).
+func test_vit_push_back() -> void:
+	var w := _world()
+	_lv(w, 12, "vit=9:aa")
+	_step(w, 0.05)
+	var p := w.player
+	var e := _dummy(w, p.pos + Vector2(2, 0))
+	_step(w, 0.05)
+	p.iframe_t = 0.0
+	p.take_hit(1.0)
+	var evs := _step(w, 0.4)
+	eq(_of(evs, &"tree_push").size(), 1, "밀침")
+	check(e.pos.x - p.pos.x > 2.5, "적이 밀려남(%.2fm)" % (e.pos.x - p.pos.x))
+	p.iframe_t = 0.0
+	p.take_hit(1.0)
+	eq(_of(_step(w, 0.2), &"tree_push").size(), 0, "6초 안엔 다시 안 함")
+	World.release_made()
+
+
+## 타오르는 숨등(18 나): 부으면 내 둘레 5m가 3초 탐(1초에 0.6배).
+func test_vit_lamp_fire() -> void:
+	var w := _world()
+	_lv(w, 20, "vit=18:bbb")
+	_step(w, 0.05)
+	var p := w.player
+	var e := _dummy(w, p.pos + Vector2(3, 0))
+	var far := _dummy(w, p.pos + Vector2(8, 0))
+	_step(w, 0.05)
+	p.hp = p.hp_max * 0.3
+	var c := PlayerCmd.new()
+	c.cursor = p.pos + Vector2(1, 0)
+	c.presses[&"flask"] = true
+	w.step(c)
+	var evs: Array[Dictionary] = w.events.drain()
+	evs.append_array(_step(w, 3.5))
+	eq(_of(evs, &"tree_fire").size(), 1, "탐")
+	var hits := evs.filter(func(ev: Dictionary) -> bool: return ev.get("kind") == &"hit" and str(ev.get("tree", "")) == "fire" and int(ev["id"]) == e.id)
+	eq(hits.size(), 6, "0.5초마다 3초 = 여섯 번")
+	check(far.hp == far.hp_max, "5m 밖은 안 탐")
+	World.release_made()
+
+
+## 몸이 곧 힘(28 가): 늘어난 최대 생명 1배마다 +6%, 끝 18%. 가득한 숨등(40 나): 숨등 90% 넘게 차면 +20%, 부으면 꺼짐.
+func test_vit_life_and_lamp_power() -> void:
+	var w := _world()
+	_lv(w, 30, "vit=28:aaaa")
+	var p := w.player
+	var extra := p.hp_max / (p._hp_base * p.growth.life_k()) - 1.0
+	near(p.life_power_k(), minf(0.06 * extra, 0.18), 0.0001, "나무 생명 몫(+%.0f%%) × 6%%" % (extra * 100.0))
+	p.growth._gear_sum["hp_pct"] = 5.0
+	p.refresh_stats()
+	near(p.life_power_k(), 0.18, 0.0001, "끝 18%")
+	World.release_made()
+	var w2 := _world()
+	_lv(w2, 45, "vit=40:bbbbb")
+	var e := _dummy(w2, w2.player.pos + Vector2(3, 0))
+	w2.player.light = w2.player.light_cap
+	var k_full := w2.tree.dmg_k(e)
+	w2.player.light = w2.player.light_cap * 0.5
+	near(k_full - w2.tree.dmg_k(e), 0.2, 0.0001, "가득하면 +20%, 아니면 없음")
+	World.release_made()
+
+
+## 꺼지지 않는 숨(40 가): 쓰러질 공격을 한 번 버팀(생명 20%, 1초 무적), 120초에 한 번.
+func test_vit_cheat_death() -> void:
+	var w := _world()
+	_lv(w, 45, "vit=40:aaaaa")
+	_step(w, 0.05)
+	var p := w.player
+	p.iframe_t = 0.0
+	p._still_t = 99.0
+	p.take_hit(p.hp_max * 10.0)
+	check(p.act != Player.Act.DOWN, "안 쓰러짐")
+	near(p.hp, p.hp_max * 0.2, 0.5, "생명 20%")
+	check(p.iframe_t > 0.9, "1초 무적")
+	eq(_of(_step(w, 0.1), &"tree_cheat").size(), 1, "사건")
+	_step(w, 1.2)
+	p.take_hit(p.hp_max * 10.0)
+	check(p.act == Player.Act.DOWN, "120초 안 둘째는 쓰러짐")
+	World.release_made()
