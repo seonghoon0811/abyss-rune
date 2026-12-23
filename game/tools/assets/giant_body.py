@@ -241,6 +241,45 @@ def loop(c, rx: float, ry: float, tilt: float = 0.0, n: int = 28) -> list:
     return [(c[0] + math.sin(a) * rx, c[1] - math.cos(a) * ry, c[2] - math.cos(a) * tilt) for a in (math.tau * k / n for k in range(n))]
 
 
+def chain(bm, pts: list, size: float, thick: float) -> None:
+    """점을 따라가는 사슬: 고리마다 반 바퀴씩 틀어 물린다. size = 고리 길이."""
+    path, k = [Vector(q) for q in pts], 0
+    left, i, q = 0.0, 0, Vector(pts[0])
+    while i < len(path) - 1:
+        d = path[i + 1] - q
+        if d.length < size * 0.68 - left:
+            left += d.length
+            i, q = i + 1, path[i + 1]
+            continue
+        d.normalize()
+        q = q + d * (size * 0.68 - left)
+        left = 0.0
+        u = d.cross(Vector((0.3, 0.2, 1))).normalized()
+        w = u if k % 2 else d.cross(u)
+        k += 1
+        tube(bm, [q + d * math.cos(m) * size * 0.5 + w * math.sin(m) * size * 0.31 for m in (math.tau * j / 9 for j in range(9))], thick, 5, True)
+
+
+def around(a, b, r: float, turns: float, n: int = 40, squash: float = 1.0) -> list:
+    """a → b 축을 감아 도는 나선."""
+    a, b = Vector(a), Vector(b)
+    d = (b - a).normalized()
+    u = d.cross(Vector((0, 1, 0.01))).normalized()
+    w = d.cross(u)
+    return [a.lerp(b, i / (n - 1)) + (u * math.cos(turns * math.tau * i / (n - 1)) + w * squash * math.sin(turns * math.tau * i / (n - 1))) * r for i in range(n)]
+
+
+def wrapped(f, col, turns: float = 105, slant: float = 16, deep: float = 0.006):
+    """감은 천의 결을 살에 새기고 색 함수를 돌려준다."""
+    lay = lambda p: p[..., 2] * turns + slant * p[..., 0] * np.sign(p[..., 1]) + 1.4 * np.sin(p[..., 0] * 11)   # noqa: E731
+    f.relief = lambda p: deep * np.abs(np.sin(lay(p))) + 0.003 * R._noise(p, 8, (22, 41))
+
+    def paint(p, ao):
+        w = np.abs(np.sin(lay(p)))[:, None]
+        return np.array(col) * (0.45 + 0.9 * w) * (1 + 0.2 * R._noise(p, 2, (8, 15))[:, None]) * ao[:, None] ** 1.4
+    return paint
+
+
 # ==================================================================== 마지막 등불지기 오르엔
 
 SOOT = ((0.082, 0.083, 0.094), (0.24, 0.225, 0.21))          # 그을린 남빛 천, 바랜 끝
@@ -326,12 +365,7 @@ def lampkeeper(b: Body) -> None:
     f.ball("pelvis", (0, 0.022, 1.035), (0.172, 0.140, 0.07), 0.05)
     f.ball("spine_01", (0, 0.022, 1.12), (0.155, 0.122, 0.09), 0.05)
     f.ball("spine_02", (0, 0.024, 1.21), (0.142, 0.108, 0.07), 0.05)
-    lay = lambda p: p[..., 2] * 105 + 16 * p[..., 0] * np.sign(p[..., 1]) + 1.4 * np.sin(p[..., 0] * 11)
-    f.relief = lambda p: 0.006 * np.abs(np.sin(lay(p))) + 0.003 * R._noise(p, 8, (22, 41))
-
-    def sash(p, ao):
-        w = np.abs(np.sin(lay(p)))[:, None]
-        return np.array((0.105, 0.085, 0.066)) * (0.45 + 0.9 * w) * (1 + 0.2 * R._noise(p, 2, (8, 15))[:, None]) * ao[:, None] ** 1.4
+    sash = wrapped(f, (0.105, 0.085, 0.066))
     b.skin("Keeper_Sash", f, (-0.22, -0.18, 0.94), (0.22, 0.22, 1.30), 0.011, 1500, sash, "boss_cloth", 0.03)
 
     # 천: 뒤가 긴 속자락, 그 위에 옆 두 폭, 앞뒤로 내려온 좁은 띠
@@ -385,7 +419,286 @@ def lampkeeper(b: Body) -> None:
     b.metal("Keeper_Yoke", bm, {"spine_03": 0.8, "spine_02": 0.2}, *BRASS)
 
 
-BODIES = {"lampkeeper": lampkeeper}
+# ==================================================================== 묘역의 문지기
+
+DEAD = np.array((0.150, 0.156, 0.130))                       # 오래 묻힌 살: 잿빛 녹색
+SHROUD = ((0.066, 0.096, 0.088), (0.20, 0.20, 0.17))         # 무덤 흙이 밴 수의
+LINEN = ((0.245, 0.212, 0.158), (0.09, 0.085, 0.07))           # 감은 베
+IRON = ((0.050, 0.050, 0.052), (0.34, 0.33, 0.30))
+
+
+def gatekeeper(b: Body) -> None:
+    """제 무덤의 문짝을 등에 진 죽은 거인: 떡 벌어진 맨 어깨와 굵은 팔, 얼굴 자리엔 쇠창살, 팔뚝에 감긴 사슬,
+    허리 아래는 흙이 밴 수의. 문짝(gk_slab)은 게임에서 붙는다."""
+    f = K.Flesh()
+    f.ball("spine_03", (0, 0.045, 1.40), (0.235, 0.150, 0.155), 0.07)
+    f.ball("spine_02", (0, 0.03, 1.25), (0.190, 0.140, 0.13), 0.07)
+    f.ball("spine_01", (0, 0.02, 1.11), (0.175, 0.140, 0.11), 0.06)
+    f.ball("pelvis", (0, 0.03, 0.98), (0.17, 0.13, 0.10), 0.05)
+    f.ball("spine_03", (0, 0.13, 1.50), (0.18, 0.09, 0.09), 0.07)                                   # 짐에 눌려 솟은 등
+    for x in (1, -1):
+        c = f"clavicle_{'l' if x > 0 else 'r'}"
+        f.ball("spine_03", (x * 0.105, -0.075, 1.405), (0.115, 0.062, 0.082), 0.025)                 # 가슴
+        f.rod(c, (x * 0.05, 0.06, 1.575), (x * 0.20, 0.075, 1.53), 0.062, 0.055, 0.04)                # 등세모근
+        f.ball("spine_02", (x * 0.165, 0.06, 1.33), (0.055, 0.095, 0.13), 0.04)                       # 넓은등근
+        for k in range(3):                                                                           # 배와 옆구리
+            f.ball("spine_02" if k < 2 else "spine_01", (x * 0.048, -0.105 + 0.006 * k, 1.285 - 0.075 * k), (0.046, 0.03, 0.036), 0.012)
+            f.rod("spine_02", (x * 0.13, -0.085, 1.29 - 0.045 * k), (x * 0.185, 0.0, 1.32 - 0.045 * k), 0.016, 0.018, 0.012)
+    f.rod("neck_01", (0, 0.05, 1.50), (0, 0.02, 1.64), 0.088, 0.072, 0.04)
+    b.limbs(f, 0.080, 0.095, 1.45)
+    f.ball("Head", (0, 0.0, 1.70), (0.080, 0.098, 0.105), 0.03)
+    f.ball("Head", (0, -0.06, 1.645), (0.058, 0.05, 0.04), 0.03)
+    f.relief = lambda p: 0.0035 * R._noise(p, 5, (16, 31)) - 0.004 * R._step(0.05 - np.abs(R._noise(p, 17, (9, 19))), 0.0, 0.05)
+
+    def skin(p, ao):
+        c = DEAD * (1 + 0.32 * R._noise(p, 3, (7, 15, 28))[:, None])
+        vein = R._step(0.05 - np.abs(R._noise(p, 17, (9, 19))), 0.0, 0.05)[:, None]                   # 검게 죽은 핏줄
+        c = c + (np.array((0.075, 0.085, 0.082)) - c) * vein * 0.7
+        hand = R._step(np.abs(p[:, 0]), 0.52, 0.72)[:, None]                                         # 무덤을 판 손
+        c = c + (np.array((0.075, 0.066, 0.052)) * (1 + 0.5 * R._noise(p, 4, (20, 39))[:, None]) - c) * hand * 0.85
+        blotch = R._step(R._noise(p, 23, (5, 11)), 0.25, 0.6)[:, None]
+        c = c + (np.array((0.155, 0.125, 0.125)) - c) * blotch * 0.45
+        return c * ao[:, None] ** 1.35
+    b.skin("Gate_Skin", f, (-0.98, -0.30, -0.02), (0.98, 0.30, 1.86), 0.0135, 11000, skin, soft=0.018)
+
+    # 머리를 감은 베와 얼굴을 가둔 쇠창살
+    f = K.Flesh()
+    f.ball("Head", (0, 0.012, 1.722), (0.100, 0.118, 0.112), 0.03)
+    f.ball("neck_01", (0, 0.045, 1.60), (0.105, 0.10, 0.055), 0.04)
+    f.ball("Head", (0, -0.12, 1.69), (0.062, 0.07, 0.085), 0.0)
+    f.cut()
+    b.skin("Gate_Wrap", f, (-0.2, -0.2, 1.50), (0.2, 0.2, 1.88), 0.0095, 1500, wrapped(f, LINEN[0], 120, 10, 0.007), "boss_cloth", 0.03)
+    bm = bmesh.new()
+    for z, w in ((1.785, 0.084), (1.60, 0.066)):
+        tube(bm, [(w * math.sin(a), -0.03 - 0.095 * math.cos(a), z) for a in (1.7 * (k / 8 - 0.5) * 2 for k in range(9))], 0.014, 6)
+    for k in range(7):
+        a = 1.15 * (k / 6 - 0.5) * 2
+        tube(bm, [((0.084 - 0.018 * t) * math.sin(a), -0.03 - (0.098 + 0.02 * math.sin(t * math.pi)) * math.cos(a), 1.79 - 0.215 * t) for t in (0, 0.25, 0.5, 0.75, 1)], 0.0075, 5)
+    tube(bm, [(0.085, -0.05, 1.70), (0, -0.152, 1.695), (-0.085, -0.05, 1.70)], 0.0085, 5)
+    tube(bm, loop((0, 0.035, 1.555), 0.135, 0.125, 0.03), 0.026, 8, True)                              # 쇠 목테
+    b.metal("Gate_Grille", bm, "Head", *IRON)
+    bm = bmesh.new()
+    for x in (1, -1):
+        r = bmesh.ops.create_uvsphere(bm, u_segments=8, v_segments=5, radius=0.021)
+        for v in r["verts"]:
+            v.co = Vector((x * 0.034 + v.co.x * 1.2, -0.098 + v.co.y * 0.5, 1.715 + v.co.z * 0.7))
+    import beast_variants as V
+    V._skinned("Gate_Eyes", bm, ["foe_glow_gk"], b.arm, "Head")
+
+    # 왼 어깨: 무덤에서 뜯어 온 쇠판 석 장 / 오른 어깨: 베를 감았다
+    bm = bmesh.new()
+    for k in range(3):
+        cx, r = 0.215 + 0.062 * k, 0.140 - 0.014 * k
+        grid = [[bm.verts.new((cx + 0.085 * v + 0.02 * math.cos(a), 0.07 - math.sin(a) * (r + 0.02 * v), 1.468 + math.cos(a) * (r - 0.02 * v))) for a in (2.5 * (m / 10 - 0.5) for m in range(11))] for v in (0, 0.5, 1)]
+        for p, q in zip(grid, grid[1:]):
+            for m in range(10):
+                bm.faces.new((p[m], q[m], q[m + 1], p[m + 1]))
+        tube(bm, [v.co.copy() for v in grid[2]], 0.010, 5)
+    for a in (-0.8, 0.0, 0.8):
+        r = bmesh.ops.create_uvsphere(bm, u_segments=7, v_segments=4, radius=0.017)
+        for v in r["verts"]:
+            v.co = v.co + Vector((0.245, 0.07 - math.sin(a) * 0.148, 1.468 + math.cos(a) * 0.148))
+    b.metal("Gate_Pauldron", bm, {"clavicle_l": 0.45, "upperarm_l": 0.55}, *IRON)
+
+    # 사슬: 두 팔뚝에 감기고 손목 쇠고랑에서 늘어지고, 가슴을 X자로 가로질러 등의 문짝을 묶는다
+    for s, x in (("l", 1), ("r", -1)):
+        bm = bmesh.new()
+        chain(bm, around((x * 0.47, 0.07, 1.46), (x * 0.625, 0.07, 1.46), 0.083, 2.5, 60), 0.052, 0.0095)
+        tube(bm, around((x * 0.655, 0.07, 1.46), (x * 0.6551, 0.07, 1.46), 0.062, 1.0, 17)[:-1], 0.017, 6, True)
+        tube(bm, around((x * 0.455, 0.07, 1.46), (x * 0.4551, 0.07, 1.46), 0.078, 1.0, 17)[:-1], 0.012, 6, True)
+        b.metal(f"Gate_Chain_{s}", bm, f"lowerarm_{s}", *IRON)
+    bm = bmesh.new()
+    for x in (1, -1):
+        chain(bm, [(x * 0.19, 0.15, 1.52), (x * 0.165, 0.03, 1.595), (x * 0.13, -0.11, 1.50), (x * 0.05, -0.155, 1.38), (0, -0.155, 1.325), (-x * 0.09, -0.138, 1.25), (-x * 0.17, -0.07, 1.17), (-x * 0.205, 0.04, 1.13), (-x * 0.15, 0.16, 1.14)], 0.058, 0.0105)
+    tube(bm, loop((0, 0, 0), 0.05, 0.05), 0.013, 6, True)
+    for v in bm.verts[-28 * 6:]:
+        v.co = Vector((v.co.x, -0.165 + v.co.z, 1.325 + v.co.y))
+    b.metal("Gate_Harness", bm, {"spine_03": 0.55, "spine_02": 0.45}, *IRON)
+
+    # 허리를 감은 베와 수의
+    f = K.Flesh()
+    f.ball("pelvis", (0, 0.022, 1.02), (0.205, 0.165, 0.075), 0.05)
+    f.ball("spine_01", (0, 0.022, 1.10), (0.192, 0.158, 0.07), 0.05)
+    b.skin("Gate_Sash", f, (-0.27, -0.22, 0.92), (0.27, 0.26, 1.20), 0.012, 1500, wrapped(f, LINEN[0], 90, 14), "boss_cloth", 0.03)
+    b.robe("Gate_Under", -math.pi, math.pi, 1.0, 0.10, (0.18, 0.145), (0.30, 0.28), 8, 0.020, (0.052, 0.060, 0.056), SHROUD[1], 0.18, 72)
+    b.robe("Gate_Side_l", 0.35, 2.55, 1.03, 0.26, (0.20, 0.165), (0.355, 0.33), 4.5, 0.026, SHROUD[0], SHROUD[1], 0.30, 40)
+    b.robe("Gate_Side_r", -2.65, -0.42, 1.03, 0.20, (0.203, 0.168), (0.36, 0.335), 4.5, 0.026, SHROUD[0], SHROUD[1], 0.34, 40)
+    for k, (a, w, z) in enumerate(((0.06, 0.17, 0.24), (-0.34, 0.12, 0.45), (0.52, 0.11, 0.52), (1.9, 0.13, 0.40), (-1.6, 0.13, 0.46), (3.0, 0.18, 0.30))):   # 풀려 늘어진 베 끝
+        b.robe(f"Gate_Linen_{k}", a - w, a + w, 1.045, z, (0.212, 0.178), (0.345, 0.325), 0.8, 0.012, LINEN[0], LINEN[1], 0.16, 8, 10)
+    f = K.Flesh()                                                                                     # 오른 위팔을 감은 베
+    f.rod("upperarm_r", (-0.225, 0.07, 1.46), (-0.40, 0.07, 1.46), 0.104, 0.082, 0.03)
+    lay = lambda p: p[..., 0] * 115 + 13 * (p[..., 2] - 1.46) * np.sign(p[..., 1] - 0.07)   # noqa: E731
+    f.relief = lambda p: 0.008 * np.abs(np.sin(lay(p)))
+    b.skin("Gate_Bind", f, (-0.52, -0.08, 1.30), (-0.10, 0.22, 1.62), 0.010, 1100,
+           lambda p, ao: np.array(LINEN[0]) * (0.4 + 0.95 * np.abs(np.sin(lay(p)))[:, None]) * (1 + 0.3 * R._noise(p, 2, (8, 15))[:, None]), "boss_cloth", 0.03)
+    items, rng = [], b.rng
+    for k in range(5):                                                                                # 풀린 끝
+        items.append((Vector((-0.25 - 0.035 * k, 0.03 + 0.02 * k, 1.375)), Vector((-0.55, 0.1, -0.5)), Vector((0, -0.4, -1)), rng.uniform(0.16, 0.30), 0.035, {"upperarm_r": 1.0}))
+    b.strips("Gate_Ends", items, LINEN[0], LINEN[1])
+
+    # 허리 사슬과 열쇠 꾸러미
+    bm = bmesh.new()
+    ring = loop((0, 0.022, 1.045), 0.222, 0.186, 0.02)
+    chain(bm, ring + ring[:1], 0.066, 0.012)
+    tube(bm, [Vector((0.12, -0.17, 0.945)) + Vector((math.sin(m) * 0.055, 0.0, math.cos(m) * 0.055)) for m in (math.tau * j / 16 for j in range(16))], 0.009, 6, True)
+    for k in range(5):
+        a = 2.2 + 0.45 * k
+        q = Vector((0.12 + math.sin(a) * 0.055, -0.175 - 0.006 * (k % 2), 0.945 + math.cos(a) * 0.055))
+        e = q + Vector((math.sin(a) * 0.05, 0, -0.10 - 0.02 * (k % 3)))
+        tube(bm, [q, e], 0.0075, 5)
+        tube(bm, [e, e + Vector((0.028, 0, 0.004))], 0.008, 4)
+    b.metal("Gate_Belt", bm, "pelvis", *IRON)
+
+
+# ==================================================================== 갱도의 감독관 모르크
+
+HIDE = np.array((0.205, 0.135, 0.100))                       # 볕을 못 본 채 광석 먼지에 절은 살
+SMOCK = ((0.105, 0.066, 0.040), (0.28, 0.19, 0.115))         # 기름 먹은 가죽 앞치마
+TROUSER = np.array((0.062, 0.058, 0.060))
+BRONZE = ((0.115, 0.075, 0.040), (0.50, 0.36, 0.19))
+
+
+def shards(b: Body, name: str, items: list, mat: str, bone: str) -> None:
+    """살을 뚫고 나온 결정: items = (밑동, 방향, 길이, 굵기)."""
+    import beast_variants as V
+    import boss_kit as BK
+    bm = bmesh.new()
+    for base, d, ln, r in items:
+        BK._shard(bm, base, ln, r, d, b.rng, 0)
+    V._skinned(name, bm, [mat], b.arm, bone)
+
+
+def morc(b: Body) -> None:
+    """광석에 먹힌 감독관: 통나무 같은 팔과 처진 배, 왼 어깨와 등을 뚫고 나온 호박빛 광석, 가죽 앞치마와 쇠 장화.
+    곡괭이와 투구는 게임에서 붙는다(mr_pick·mr_helm)."""
+    f = K.Flesh()
+    f.ball("spine_03", (0, 0.045, 1.40), (0.225, 0.155, 0.15), 0.07)
+    f.ball("spine_02", (0, 0.01, 1.24), (0.205, 0.170, 0.14), 0.07)
+    f.ball("spine_01", (0, -0.035, 1.10), (0.215, 0.200, 0.135), 0.07)                               # 처진 배
+    f.ball("pelvis", (0, 0.03, 0.97), (0.185, 0.150, 0.10), 0.06)
+    f.ball("spine_03", (0, 0.14, 1.49), (0.17, 0.085, 0.10), 0.07)
+    f.ball("spine_03", (0.13, 0.11, 1.53), (0.11, 0.10, 0.075), 0.06)                                 # 광석이 밀어 올린 왼 등
+    for x in (1, -1):
+        c = f"clavicle_{'l' if x > 0 else 'r'}"
+        f.ball("spine_03", (x * 0.105, -0.085, 1.385), (0.118, 0.070, 0.082), 0.03)
+        f.rod(c, (x * 0.05, 0.06, 1.575), (x * 0.20, 0.075, 1.525), 0.070, 0.062, 0.04)
+        f.ball("spine_02", (x * 0.175, 0.06, 1.31), (0.06, 0.10, 0.14), 0.05)
+        s = "l" if x > 0 else "r"
+        f.rod(f"thigh_{s}", (x * 0.10, 0.03, 0.93), (x * 0.095, 0.03, 0.55), 0.120, 0.095, 0.05)       # 헐렁한 바지
+        f.ball(f"calf_{s}", (x * 0.092, 0.05, 0.47), (0.088, 0.092, 0.085), 0.04)
+        f.rod(f"calf_{s}", (x * 0.092, 0.075, 0.38), (x * 0.09, 0.095, 0.08), 0.082, 0.066, 0.02)      # 장화 목
+        f.rod(f"foot_{s}", (x * 0.09, 0.10, 0.06), (x * 0.092, -0.05, 0.05), 0.062, 0.058, 0.02)
+        f.ball(f"ball_{s}", (x * 0.092, -0.115, 0.042), (0.066, 0.078, 0.045), 0.02)
+    f.rod("neck_01", (0, 0.05, 1.50), (0, 0.015, 1.65), 0.098, 0.086, 0.04)
+    b.limbs(f, 0.088, 0.08, 1.4)
+    f.ball("Head", (0, 0.005, 1.71), (0.086, 0.100, 0.105), 0.03)
+    f.ball("Head", (0, -0.055, 1.635), (0.072, 0.060, 0.045), 0.03)                                   # 턱
+    f.ball("Head", (0, -0.112, 1.69), (0.018, 0.026, 0.028), 0.012)                                   # 뭉툭한 코
+    f.rod("Head", (-0.055, -0.085, 1.735), (0.055, -0.085, 1.735), 0.020, 0.020, 0.015)               # 눈두덩
+    for x in (1, -1):
+        f.ball("Head", (x * 0.034, -0.103, 1.708), (0.019, 0.016, 0.012), 0.0)
+        f.cut()
+    fold = lambda p: np.sin(p[..., 2] * 62 + 6 * np.sin(p[..., 0] * 22) + 4 * np.sin(p[..., 1] * 17))   # noqa: E731
+    f.relief = lambda p: 0.003 * R._noise(p, 5, (16, 31)) + 0.005 * fold(p) * R._step(p[..., 2], 0.36, 0.42) * (1 - R._step(p[..., 2], 0.92, 0.98))
+
+    def skin(p, ao):
+        c = HIDE * (1 + 0.30 * R._noise(p, 3, (7, 15, 28))[:, None])
+        soot = R._step(R._noise(p, 23, (4, 9)), 0.0, 0.5)[:, None]
+        c = c + (np.array((0.060, 0.050, 0.046)) - c) * soot * 0.55
+        d = np.linalg.norm(p - np.array((0.17, 0.09, 1.50)), axis=1)                                  # 광석 둘레의 달아오른 살
+        rot = R._step(0.30 - d, 0.0, 0.22)[:, None]
+        c = c + (np.array((0.115, 0.045, 0.030)) - c) * rot
+        vein = (R._step(0.055 - np.abs(R._noise(p, 17, (11, 21))), 0.0, 0.05) * R._step(0.46 - d, 0.0, 0.3))[:, None]
+        c = c + (np.array((0.95, 0.40, 0.09)) - c) * vein
+        hand = R._step(np.abs(p[:, 0]), 0.58, 0.72)[:, None]
+        c = c + (np.array((0.052, 0.045, 0.042)) - c) * hand * 0.8
+        leg = (1 - R._step(p[:, 2], 0.985, 1.01))[:, None] * (np.abs(p[:, 0]) < 0.4)[:, None]
+        c = c + (TROUSER * (0.75 + 0.45 * fold(p)[:, None]) - c) * leg
+        boot = (1 - R._step(p[:, 2], 0.355, 0.375))[:, None]
+        c = c + (np.array((0.085, 0.052, 0.032)) * (1 + 0.35 * R._noise(p, 4, (20, 39))[:, None]) - c) * boot
+        return c * ao[:, None] ** 1.35
+    b.skin("Morc_Skin", f, (-0.98, -0.32, -0.02), (0.98, 0.32, 1.86), 0.0135, 12500, skin, soft=0.018)
+    bm = bmesh.new()
+    for x in (1, -1):
+        r = bmesh.ops.create_uvsphere(bm, u_segments=8, v_segments=5, radius=0.013)
+        for v in r["verts"]:
+            v.co = Vector((x * 0.034 + v.co.x * 1.2, -0.094 + v.co.y * 0.6, 1.708 + v.co.z * 0.7))
+    import beast_variants as V
+    V._skinned("Morc_Eyes", bm, ["crystal_light"], b.arm, "Head")
+
+    # 광석: 왼 어깨에서 등으로 한 무더기, 팔에 잔가지
+    rng = b.rng
+    items = [((0.15, 0.17, 1.50), (0.25, 0.75, 1.0), 0.46, 0.066), ((0.07, 0.19, 1.47), (-0.10, 0.9, 0.8), 0.34, 0.052), ((0.20, 0.13, 1.51), (0.65, 0.45, 1.0), 0.36, 0.054),
+             ((0.13, 0.20, 1.40), (0.30, 1.0, 0.25), 0.26, 0.046), ((-0.03, 0.19, 1.44), (-0.45, 0.9, 0.6), 0.20, 0.036)]
+    for _ in range(9):
+        a = rng.uniform(0, math.tau)
+        items.append(((0.13 + 0.10 * math.cos(a), 0.16 + 0.02 * math.sin(a * 2), 1.47 + 0.07 * math.sin(a)), (math.cos(a) * 0.8, 0.8, 0.5 + math.sin(a) * 0.6), rng.uniform(0.08, 0.17), rng.uniform(0.018, 0.032)))
+    shards(b, "Morc_Ore", items, "crystal_light", "spine_03")
+    items = []
+    for k in range(9):
+        a, x = rng.uniform(-0.6, 1.9), 0.20 + 0.026 * k
+        d = Vector((0.25, math.sin(a) * 0.9, math.cos(a)))
+        items.append((Vector((x, 0.07, 1.46)) + Vector((0, d.y, d.z)) * 0.065, d, rng.uniform(0.09, 0.22) * (1.15 - 0.07 * k), rng.uniform(0.020, 0.036)))
+    shards(b, "Morc_OreArm", items, "crystal_light", "upperarm_l")
+
+    # 가죽 앞치마: 가슴받이 + 앞뒤 자락, 무릎까지
+    rows, ws, cs = [], [], []
+    for i in range(12):
+        v = i / 11
+        z, half = 1.42 - 0.40 * v, 0.098 + 0.10 * v ** 1.2
+        y = -0.172 - 0.075 * math.sin(min(1, v * 1.15) * 2.6)
+        rows.append([(half * u, y + 0.105 * (u * u) * (0.5 + v), z - 0.02 * (1 - u * u)) for u in (k / 8 - 1 for k in range(17))])
+        ws.append([{"spine_03": max(0.0, 1 - v * 2), "spine_02": 1 - abs(v * 2 - 1), "spine_01": max(0.0, v * 2 - 1)}] * 17)
+        cs.append([np.array(SMOCK[0]) * (0.8 + 0.5 * rng.random()) if 1 < k < 15 and i > 0 else np.array(SMOCK[1]) for k in range(17)])
+    b.cloth("Morc_Bib", rows, [[{q: w for q, w in d.items() if w > 0.01} for d in r] for r in ws], cs, thick=0.012)
+    b.robe("Morc_Apron", -0.85, 0.85, 1.04, 0.44, (0.222, 0.235), (0.29, 0.30), 1.6, 0.014, SMOCK[0], SMOCK[1], 0.10, 26, 12)
+    b.robe("Morc_Back", 2.35, 3.95, 1.04, 0.50, (0.215, 0.165), (0.28, 0.26), 1.4, 0.014, SMOCK[0], SMOCK[1], 0.16, 22, 12)
+    for x in (1, -1):
+        b.robe(f"Morc_Flap_{x}", x * 1.58 - 0.55, x * 1.58 + 0.55, 1.04, 0.66, (0.222, 0.19), (0.275, 0.25), 1.2, 0.012, (0.050, 0.048, 0.052), (0.14, 0.125, 0.11), 0.14, 12, 9)
+
+    # 쇠: 멜빵 버클, 허리띠와 연장, 오른 어깨 덮개, 손목띠, 장화 덧쇠
+    bm = bmesh.new()
+    tube(bm, loop((0, 0.0, 1.045), 0.232, 0.222, -0.02), 0.022, 7, True)
+    r = bmesh.ops.create_cube(bm, size=1.0)
+    for v in r["verts"]:
+        v.co = Vector((v.co.x * 0.11, -0.236 + v.co.y * 0.03, 1.062 + v.co.z * 0.085))
+    for k, a in enumerate((-1.25, -0.95, 1.0, 1.35, 1.7)):                                            # 띠에 찬 정과 화약 심지통
+        q = Vector((math.sin(a) * 0.255, -math.cos(a) * 0.24, 1.04))
+        tube(bm, [q, q - Vector((0, 0, 0.13 + 0.03 * (k % 2)))], 0.021 if k % 2 else 0.013, 7)
+    b.metal("Morc_Belt", bm, "pelvis", *BRONZE)
+    bm = bmesh.new()
+    for x in (1, -1):
+        tube(bm, [(x * 0.085, -0.175, 1.40), (x * 0.115, -0.12, 1.50), (x * 0.12, 0.03, 1.605), (x * 0.10, 0.19, 1.555), (x * 0.03, 0.245, 1.45), (-x * 0.04, 0.225, 1.34), (-x * 0.11, 0.195, 1.20), (-x * 0.15, 0.19, 1.05)], 0.016, 6)
+        r = bmesh.ops.create_uvsphere(bm, u_segments=8, v_segments=5, radius=0.026)
+        for v in r["verts"]:
+            v.co = v.co + Vector((x * 0.085, -0.180, 1.40))
+    b.metal("Morc_Straps", bm, {"spine_03": 0.75, "spine_02": 0.25}, (0.060, 0.038, 0.024), (0.30, 0.21, 0.12))
+    bm = bmesh.new()
+    for k in range(3):
+        cx, rad = 0.205 + 0.066 * k, 0.150 - 0.013 * k
+        grid = [[bm.verts.new((-(cx + 0.09 * v + 0.02 * math.cos(a)), 0.07 - math.sin(a) * (rad + 0.02 * v), 1.468 + math.cos(a) * (rad - 0.02 * v))) for a in (2.4 * (m / 10 - 0.5) for m in range(11))] for v in (0, 0.5, 1)]
+        for p, q in zip(grid, grid[1:]):
+            for m in range(10):
+                bm.faces.new((p[m], p[m + 1], q[m + 1], q[m]))
+        tube(bm, [v.co.copy() for v in grid[2]], 0.011, 5)
+    b.metal("Morc_Pauldron", bm, {"clavicle_r": 0.45, "upperarm_r": 0.55}, *BRONZE)
+    for s, x in (("l", 1), ("r", -1)):
+        bm = bmesh.new()
+        for u, rad in ((0.53, 0.082), (0.575, 0.077), (0.62, 0.070), (0.66, 0.062)):
+            tube(bm, around((x * u, 0.07, 1.46), (x * (u + 0.0001), 0.07, 1.46), rad, 1.0, 17)[:-1], 0.019, 6, True)
+        b.metal(f"Morc_Cuff_{s}", bm, f"lowerarm_{s}", *BRONZE)
+        bm = bmesh.new()
+        for z, rad in ((0.36, 0.098), (0.24, 0.090), (0.12, 0.080)):
+            tube(bm, loop((x * 0.092, 0.078 + (0.36 - z) * 0.05, z), rad, rad, 0.0, 16), 0.013, 6, True)
+        b.metal(f"Morc_Boot_{s}", bm, f"calf_{s}", *BRONZE)
+        bm = bmesh.new()
+        r = bmesh.ops.create_uvsphere(bm, u_segments=10, v_segments=6, radius=1.0)
+        for v in r["verts"]:
+            v.co = Vector((x * 0.092 + v.co.x * 0.072, -0.135 + v.co.y * 0.070, 0.045 + max(-0.4, v.co.z) * 0.052))
+        b.metal(f"Morc_Toe_{s}", bm, f"ball_{s}", *BRONZE)
+
+
+BODIES = {"lampkeeper": lampkeeper, "gatekeeper": gatekeeper, "morc": morc}
 
 
 def main() -> None:

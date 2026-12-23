@@ -132,7 +132,7 @@ const KIND_MOVES := {
 	"lamp_staff": {"idle": "l_idle", "walk": "l_walk", "run": "l_run"},
 }
 ## 살·천·쇠를 새로 빚은 사람 뼈대 보스(g1.3.474, tools/assets/giant_body.py): 색은 정점 색에 있다
-const GIANT_BODIES := ["foe_lampkeeper"]
+const GIANT_BODIES := ["foe_lampkeeper", "foe_gatekeeper", "foe_morc"]
 const RIM_SHADER: Shader = preload("res://src/view/shaders/rim.gdshader")
 const BEHIND_SHADER: Shader = preload("res://src/view/shaders/behind.gdshader")
 ## g1.3.65: 몸에 박힌 룬 결정도 배경의 빛 결정과 같은 셰이더(어두운 유리 몸 + 모서리·안쪽 결만 빛남)로 —
@@ -1010,7 +1010,7 @@ func _add_slab() -> void:
 	att.bone_name = "spine_03"
 	skeleton.add_child(att)
 	relic = att
-	var s := gk_model(GK_SLAB)
+	var s := gk_model(GK_SLAB, "tomb")
 	s.transform = Transform3D(skeleton.get_bone_global_rest(skeleton.find_bone("spine_03")).basis.inverse(), Vector3.ZERO)
 	att.add_child(s)
 
@@ -1027,7 +1027,7 @@ func add_tool(size: float, what := "mr_pick") -> void:
 	att.bone_name = "hand_r"
 	skeleton.add_child(att)
 	relic = att
-	var s := gk_model("res://assets/env/%s.glb" % what, "sooty" if what == "lk_crook" else "")
+	var s := gk_model("res://assets/env/%s.glb" % what, "sooty" if what == "lk_crook" else "mine")
 	var rest := skeleton.get_bone_global_rest(h)
 	var grip := rest.origin.lerp(skeleton.get_bone_global_rest(skeleton.find_bone("middle_01_r")).origin, 0.75)
 	s.transform = rest.affine_inverse() * Transform3D(Basis(Vector3.LEFT, Vector3.BACK, Vector3.UP).scaled(Vector3.ONE * size), grip)
@@ -1042,7 +1042,7 @@ func _add_helm() -> void:
 	helm = BoneAttachment3D.new()
 	(helm as BoneAttachment3D).bone_name = "Head"
 	skeleton.add_child(helm)
-	var s := gk_model("res://assets/env/mr_helm.glb")
+	var s := gk_model("res://assets/env/mr_helm.glb", "mine")
 	s.transform = skeleton.get_bone_global_rest(h).affine_inverse() * Transform3D(Basis.IDENTITY, Vector3(0.0, 1.7, 0.0))
 	helm.add_child(s)
 
@@ -1070,6 +1070,8 @@ func _add_lamp_gear() -> void:
 const GK_FINISH := {
 	"gk_metal:sooty": [Color(0.24, 0.17, 0.095), 0.8, 0.42], "gk_iron:sooty": [Color(0.13, 0.125, 0.13), 0.7, 0.5],
 	"gk_wood:sooty": [Color(0.085, 0.065, 0.052), 0.0, 0.85], "gk_stone:sooty": [Color(0.42, 0.44, 0.5), 0.0, 0.8],
+	"gk_stone:tomb": [Color(0.36, 0.44, 0.50), 0.0, 0.9], "gk_iron:tomb": [Color(0.16, 0.155, 0.15), 0.7, 0.5], "gk_metal:tomb": [Color(0.2, 0.17, 0.12), 0.75, 0.5],
+	"gk_stone:mine": [Color(0.15, 0.13, 0.12), 0.75, 0.42], "gk_iron:mine": [Color(0.15, 0.13, 0.12), 0.75, 0.42], "gk_metal:mine": [Color(0.34, 0.23, 0.12), 0.8, 0.38], "gk_wood:mine": [Color(0.13, 0.085, 0.055), 0.0, 0.8],
 	"gk_cold:sooty": [Color(0.1, 0.2, 0.42), 0.0, 0.5],
 }
 
@@ -1091,6 +1093,13 @@ static func _gk_mat(nm: String, finish := "") -> Material:
 			f.albedo_color = GK_FINISH[key][0]
 			f.metallic = GK_FINISH[key][1]
 			f.roughness = GK_FINISH[key][2]
+			if finish == "mine" and nm == "gk_stone":   # 곡괭이 모서리는 돌이 아니라 두드려 편 쇠
+				f.albedo_texture = null
+				f.normal_enabled = false
+			if finish == "tomb" and nm == "gk_stone":   # 고대 벽 돌은 녹빛·흰 얼룩이 잘아 문짝이 지글거렸다
+				f.albedo_texture = load("res://assets/textures/cliff_rock_diff.jpg")
+				f.normal_texture = load("res://assets/textures/cliff_rock_nor.jpg")
+				f.uv1_scale = Vector3.ONE * 0.55
 			if nm == "gk_cold":   # 세게 켜면 푸른 불이 하얀 박하빛으로 날아간다
 				f.emission = Color(0.2, 0.47, 1.0)
 				f.emission_energy_multiplier = 1.7

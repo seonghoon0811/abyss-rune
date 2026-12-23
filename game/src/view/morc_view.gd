@@ -73,7 +73,7 @@ func _process(delta: float) -> void:
 	_lamp.position = view.global_position + Vector3(1.2, 5.2, 1.2) + f * 2.2
 	var e := view.enemy
 	if _helm == null and view.model.helm != null and e.state == Enemy.State.MOVE and str(e.move.get("id", "")) == "mr_strip" and e.state_t / maxf(e.tempo, 0.01) >= THROW:
-		_helm = CharacterModel.gk_model(HELM)
+		_helm = CharacterModel.gk_model(HELM, "mine")
 		_helm.scale = Vector3.ONE * view.scale_k
 		add_child(_helm)
 		var sk := view.model.skeleton

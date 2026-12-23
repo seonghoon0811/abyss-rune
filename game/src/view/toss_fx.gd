@@ -265,7 +265,7 @@ func _meshes(what: String) -> Array[Mesh]:
 	if what.begins_with("gk_") or what.begins_with("mr_") or what.begins_with("co_") or what.begins_with("rm_") or what.begins_with("cp_") or what.begins_with("lk_"):   # 보스 물건(tools/assets/boss_kit.py, CharacterModel의 재질)
 		if not _gk.has(what):
 			var got: Array[Mesh] = []
-			var s := CharacterModel.gk_model("res://assets/env/%s.glb" % what)
+			var s := CharacterModel.gk_model("res://assets/env/%s.glb" % what, {"mr": "mine", "lk": "sooty", "gk": "tomb"}.get(what.left(2), ""))
 			for c: Node in s.find_children("*", "MeshInstance3D", true, false):
 				var mi := c as MeshInstance3D
 				# 불러온 메시는 모두가 같이 쓴다: 거기에 바로 재질을 넣으면 재질 이름이 사라져, 뒤에 태어난 보스의 물건이 통째로 룬 초록 한 색이 됐다
