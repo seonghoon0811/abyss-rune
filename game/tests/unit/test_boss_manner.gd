@@ -359,9 +359,10 @@ func test_drall_own_moves_and_guards_the_leaf() -> void:
 	var b := default_data().section("boss")
 	var lib := _lib("gatebearer")
 	for id: Variant in b["kits"]["gatebearer"]:
-		var clip := str(((b["moves"][str(id)] as Dictionary)["anim"] as Array)[0][1])
-		check(clip.begins_with("gt_") or clip.begins_with("gb_"), "%s: 빌린 동작이 아니다(%s)" % [id, clip])
-		check(lib.has_animation(clip) and absf(lib.get_animation(clip).length - float(b["moves"][str(id)]["time"])) < 0.05, "%s: 동작 길이가 기술 길이와 같다" % id)
+		var row: Array = ((b["moves"][str(id)] as Dictionary)["anim"] as Array)[0]
+		var clip := str(row[1])
+		check(clip.begins_with("gt_") or clip.begins_with("gb_") or clip.begins_with("dr_"), "%s: 빌린 동작이 아니다(%s)" % [id, clip])
+		check(lib.has_animation(clip) and absf(lib.get_animation(clip).length / float(row[2]) - float(b["moves"][str(id)]["time"])) < 0.05, "%s: 동작 길이가 기술 길이와 같다" % id)
 	World.spawn_default = true
 	var w := World.new(default_data(), 7, "bulwark_top")
 	World.spawn_default = false

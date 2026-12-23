@@ -2996,6 +2996,21 @@
    "cat": "boss",
    "desc": "문짝지기 드랄 「달려가 문짝 찍기」: 판정 박자에 맞춘 몸짓(rush·slam) — 들어 올림·휘두름·목소리·armor"
   },
+  "boss/move_gate_hurl": {
+   "files": [
+    "res://assets/audio/boss/move_charge_s/0.ogg",
+    "res://assets/audio/boss/move_charge_s/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "(임시: boss/move_charge_s 소리를 빌림, 제 소리 만들 것)"
+  },
   "boss/move_gate_shove": {
    "files": [
     "res://assets/audio/boss/move_charge_s/0.ogg",

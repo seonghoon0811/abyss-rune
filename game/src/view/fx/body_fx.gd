@@ -15,7 +15,7 @@ const NOISE: Texture2D = preload("res://assets/fx/trail_noise.png")
 
 const ARMS := [["lowerarm_l", "hand_l", 0.3], ["lowerarm_r", "hand_r", 0.3]]
 const PAWS := [["front_leg_lower_l", "front_leg_tip_l", 0.05], ["front_leg_lower_r", "front_leg_tip_r", 0.05], ["tail_3", "tail_tip", 0.0]]
-## 보스마다: col 색 · core [뼈, 앞으로 m, 위로 m](몸 배율 1) · limbs [안쪽 뼈, 끝 뼈, 끝에서 더 나간 m]
+## 보스마다: col 색 · core [뼈, 앞으로 m, 위로 m](몸 배율 1) · limbs [안쪽 뼈, 끝 뼈, 끝에서 더 나간 m, (몸에 붙은 연장이면) 쉬는 자세에서 끝 뼈부터 연장 끝까지]
 const LOOK := {
 	"gatekeeper": {"col": Color(0.62, 0.95, 0.78), "core": ["spine_03", 0.3, 0.1], "limbs": ARMS},
 	"morc": {"col": Color(1.0, 0.56, 0.2), "core": ["hand_r", 0.0, 0.0], "limbs": ARMS},
@@ -23,7 +23,8 @@ const LOOK := {
 	"rift_mother": {"col": Color(0.66, 0.36, 1.0), "core": ["head", 0.35, 0.05], "limbs": [["arm_l", "claw_l", 0.35], ["arm_r", "claw_r", 0.35]]},
 	"crystal_predator": {"col": Color(0.45, 0.82, 1.0), "core": ["mouth", 0.1, 0.0], "limbs": PAWS},
 	"lampkeeper": {"col": Color(0.52, 0.76, 1.0), "core": ["lantern", 0.0, 0.0], "limbs": ARMS},
-	"gatebearer": {"col": Color(1.0, 0.62, 0.3), "core": ["spine_03", 0.3, 0.05], "limbs": ARMS},
+	"gatebearer": {"col": Color(1.0, 0.62, 0.3), "core": ["spine_03", 0.3, 0.05],
+		"limbs": [["lowerarm_l", "hand_l", 0.3, Vector3(-0.27, 0.5, 0.36)], ["lowerarm_r", "hand_r", 0.3, Vector3(0.0, 0.0, 1.05)]]},
 }
 const PLAIN := {"col": Color(0.86, 0.84, 0.78), "core": ["", 0.0, 1.2], "limbs": ARMS}
 ## 힘을 모아 쏟는 연출 이름(나머지는 몸으로 치는 것 → 모으기 없이 자국만)
@@ -31,10 +32,12 @@ const POWER := ["rune_beam", "rune_burst", "rune_ring", "rune_cross", "crystal",
 	"tendril", "gaze", "brood", "soul", "bell", "grave", "roar", "blast"]
 const BLOW := ["slam", "crack", "ring", "erupt", "burrow", "chainlash", "cart"]
 const GROW := ["crystal", "shard", "burrow", "tendril", "void", "maw"]   ## 땅에서 돋는 것
+const TRAIL_CUTS := 5
 const TRAIL_LIFE := 0.2                 ## 자국이 남는 초
 const TRAIL_FAST := Vector2(7.0, 17.0)  ## 끝이 이 빠르기(m/s)부터 보이고 이 빠르기에 가장 짙다
 const TRAIL_MAX := 45.0                 ## 이보다 빠른 것은 뛰어내리거나 자리를 옮긴 것이라 자국이 아니다
 const NEAR_HIT := Vector2(-0.5, 0.14)   ## 닿는 때 앞뒤 이만큼만 자국을 남긴다(준비 동작에는 안 보이게)
+const SCRAPE_UP := 0.24                 ## 연장 끝이 이보다 낮으면 바닥을 긁는다(m, 몸 배율 1)
 const DWELL := 0.12                     ## 줄기가 한 줄에 머무는 앞뒤 초
 const FIRE := Color(1.0, 0.52, 0.16)
 const MAX_RAYS := 4
@@ -466,8 +469,18 @@ func _find_limbs(v: EnemyView) -> Array:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.custom_aabb = AABB(Vector3(-500, -10, -500), Vector3(1000, 40, 1000))
 		add_child(node)
-		out.append({"mi": node, "im": im, "a": a, "b": b, "more": float(row[2]), "tool": tool, "far": far, "pts": [], "col": col})
+		out.append({"mi": node, "im": im, "a": a, "b": b, "more": float(row[2]), "tool": tool, "far": far, "end": sk.get_bone_global_rest(b).basis.inverse() * (row[3] as Vector3) if row.size() > 3 else Vector3.ZERO, "drag_t": 0.0, "pts": [], "col": col})
 	return out
+
+
+## 연장 끝이 바닥을 긁으며 가면 불티가 튄다(빗장을 끌고 달려드는 드랄).
+func _scrape(v: EnemyView, l: Dictionary, tip: Vector3, on: bool) -> void:
+	var was: Vector3 = l.get("scrape", tip)
+	l["scrape"] = tip
+	if not on or vfx == null or tip.y > SCRAPE_UP * v.scale_k or _now - float(l["drag_t"]) < 0.05 or tip.distance_to(was) < 0.06:
+		return
+	l["drag_t"] = _now
+	vfx.sparks(Vector3(tip.x, 0.08, tip.z), (was - tip).normalized() + Vector3.UP * 0.6, FIRE, 7, 5.0, 34.0)
 
 
 ## 한 팔의 띠를 잇고 그린다. 아직 보이는 점이 있으면 true.
@@ -481,6 +494,10 @@ func _draw_limb(v: EnemyView, l: Dictionary, on: bool) -> bool:
 	if l["tool"] != null and is_instance_valid(l["tool"]):
 		tip = (l["tool"] as Node3D).global_transform * (l["far"] as Vector3)
 		root = b.lerp(tip, 0.35)
+	elif (l["end"] as Vector3) != Vector3.ZERO:
+		tip = xf * (sk.get_bone_global_pose(int(l["b"])) * (l["end"] as Vector3))
+		root = b.lerp(tip, 0.25)
+		_scrape(v, l, tip, on)
 	var pts: Array = l["pts"]
 	var fast := 0.0
 	if on and not pts.is_empty():
@@ -498,12 +515,17 @@ func _draw_limb(v: EnemyView, l: Dictionary, on: bool) -> bool:
 		return false
 	var col: Color = l["col"]
 	im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-	for i in pts.size():
+	for i in pts.size():   # 점과 점 사이를 둥글게 잇는다(그냥 이으면 빠른 휘두르기가 각진 띠로 보인다)
 		var p: Array = pts[i]
-		var age := (_now - float(p[2])) / TRAIL_LIFE
-		for s in 2:
-			im.surface_set_color(Color(col.r, col.g, col.b, float(p[3])))
-			im.surface_set_uv(Vector2(age, float(s)))
-			im.surface_add_vertex(p[s])
+		var q: Array = pts[mini(i + 1, pts.size() - 1)]
+		var p0: Array = pts[maxi(i - 1, 0)]
+		var q1: Array = pts[mini(i + 2, pts.size() - 1)]
+		for k in (TRAIL_CUTS if i < pts.size() - 1 else 1):
+			var u := float(k) / TRAIL_CUTS
+			var age := (_now - lerpf(p[2], q[2], u)) / TRAIL_LIFE
+			for s in 2:
+				im.surface_set_color(Color(col.r, col.g, col.b, lerpf(p[3], q[3], u)))
+				im.surface_set_uv(Vector2(age, float(s)))
+				im.surface_add_vertex((p[s] as Vector3).cubic_interpolate(q[s], p0[s], q1[s], u))
 	im.surface_end()
 	return true
