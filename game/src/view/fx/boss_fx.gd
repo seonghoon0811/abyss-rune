@@ -210,7 +210,7 @@ func strike(o: Dictionary) -> bool:
 					_beam(at + way * 2.0 + Vector3(0, 0.08, 0), at + way * length + Vector3(0, 0.08, 0), 0.8, COL_RUNE, 0.0, 0.55, true)
 		"rune_cross":
 			_beam(at + Vector3(0, 0.08, 0), at + fwd * length + Vector3(0, 0.08, 0), 0.9, COL_RUNE, 0.0, 0.7, true)
-			for i in 5:   # 새긴 금에서 빛이 솟는다(g1.3.363)
+			for i in 5:   # 새긴 금에서 빛이 솟는다(g1.3.373)
 				_pillar(at + fwd * length * (0.16 + 0.19 * float(i)), 0.42, 3.4 - 0.3 * float(i), COL_RUNE, 0.34 + 0.05 * float(i))
 			if combat != null:
 				combat.fissure(at, at + fwd * length, 0.45)

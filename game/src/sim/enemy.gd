@@ -1295,7 +1295,7 @@ func _pick_seq(w: World, dist: float, dt: float) -> Dictionary:
 	return cands[cands.size() - 1][0]
 
 
-## 차례표 한 칸의 비중: 이 싸움에서 아직 안 보인 기술이 먼저 나온다(g1.3.361, 셋째 단계의 새 공격이 열두 판에 한 번만 나왔다).
+## 차례표 한 칸의 비중: 이 싸움에서 아직 안 보인 기술이 먼저 나온다(g1.3.371, 셋째 단계의 새 공격이 열두 판에 한 번만 나왔다).
 func _slot_weight(c: Array) -> float:
 	return float(c[1]) * (1.0 if _shown.has(str(c[0])) else UNSEEN)
 
@@ -1485,7 +1485,7 @@ func _tick_move(dt: float, w: World) -> void:
 		_enter(State.CHASE)
 
 
-## 자리를 비웠다 돌아오기(away: [{by: sky·ground, out: [떠나기 시작, 사라짐], in: [나타남, 닿음], until, follow, h}], g1.3.361).
+## 자리를 비웠다 돌아오기(away: [{by: sky·ground, out: [떠나기 시작, 사라짐], in: [나타남, 닿음], until, follow, h}], g1.3.371).
 ## 사라진 동안 follow(m/초)로 상대를 따라가다 until에 자리를 굳힌다 — 판정 예고(on self)는 그 뒤에 나가므로 예고 자리와 내리는 자리가 같다.
 func _tick_away(t: float, dt: float, w: World) -> void:
 	var list: Array = move["away"]

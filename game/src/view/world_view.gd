@@ -42,7 +42,7 @@ var rift: RiftView                     ## 균열의 어미 싸움의 물건(목�
 var colossus: ColossusView             ## 거상 싸움의 물건(다음 할 일 판, g1.3.244)
 var gatekeeper: GatekeeperView         ## 묘역의 문지기 싸움의 물건(사슬·묘문·문, g1.3.241)
 var boss_fx: BossFx                    ## 보스 기술마다 다른 이펙트(g1.3.178: 뼈 창·넋 기둥·사슬·낙석·폭약·룬 빛줄기·촉수·결정)
-var body_fx: BodyFx                    ## 공격이 몸에서 나오는 모습: 모으기·지나간 자국·줄기·번쩍(g1.3.363)
+var body_fx: BodyFx                    ## 공격이 몸에서 나오는 모습: 모으기·지나간 자국·줄기·번쩍(g1.3.373)
 var shades: ShadeView                  ## 차례로 내닫는 분신(g1.3.355)
 var loot_view: LootView                ## 바닥에 떨어진 장비(g1.3.186)
 var hovered_loot := -1                 ## 커서 아래 바닥 장비 id(main이 명령에 넣는다)
@@ -185,7 +185,18 @@ func rebuild_player() -> void:
 func prepare_maps(ids: Array, minimap: Minimap, progress: Callable) -> void:
 	progress.call(0.0)
 	await get_tree().process_frame
-	build_map(world.map.id)
+	var mv := _start_map(world.map.id)
+	if mv != null:
+		# 큰 들판은 몇 초가 걸린다 → 토막마다 한 프레임씩 그려 불러오는 막대가 얼어붙지 않게(g1.3.361)
+		var m := world.data.map(world.map.id)
+		var steps := mv.build_steps(m, _nav_of(m))
+		get_viewport().disable_3d = true   # 가려진 3D까지 그리느라 토막마다 늦어지지 않게
+		for i in steps.size():
+			steps[i].call()
+			progress.call(0.95 * float(i + 1) / float(steps.size()))
+			await get_tree().process_frame
+		get_viewport().disable_3d = false
+		_views[world.map.id] = mv
 	for id: Variant in ids:
 		if str(id) == world.map.id or world.data.map(str(id)).markers_of("walk").is_empty():   # 이어진 큰 장은 다가갈 때(look_ahead)
 			minimap.prebuild(world.data.map(str(id)))
@@ -200,8 +211,21 @@ func build_map(id: String) -> void:
 	if ahead.id == id:   # 짓는 중이던 장을 벌써 넘었다: 불러오는 화면 뒤에서 마저 짓는다
 		_views[id] = ahead.finish(world.data, self, _ahead_map)
 		return
+	var mv := _start_map(id)
 	var m := world.data.map(id)
-	var nav := NavGrid.for_map(m, world.data.num("world.nav_cell"), world.data.num("world.clearance"))
+	mv.build(m, _nav_of(m))
+	_views[id] = mv
+
+
+func _nav_of(m: MapDef) -> NavGrid:
+	return NavGrid.for_map(m, world.data.num("world.nav_cell"), world.data.num("world.clearance"))
+
+
+## 지을 빈 화면을 세운다(이미 지은 지도면 null).
+func _start_map(id: String) -> MapView:
+	if _views.has(id):
+		return null
+	var m := world.data.map(id)
 	var mv := _new_map_view()
 	mv.visible = false
 	add_child(mv)
@@ -209,8 +233,7 @@ func build_map(id: String) -> void:
 		var low := m.id.get_slice("_", 0) + "_01"
 		if (world.data.balance["world"]["maps"] as Array).has(low):
 			mv.below = world.data.map(low)   # 내려다보이는 아래 지도(없으면 안개만 — 외성 보루 안쪽은 아직 지도가 없다)
-	mv.build(m, nav)
-	_views[id] = mv
+	return mv
 
 
 func has_map(id: String) -> bool:

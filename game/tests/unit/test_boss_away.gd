@@ -81,7 +81,7 @@ func test_away_ends_with_the_move() -> void:
 	check(not e.gone and e.air == 0.0, "싸움이 끊기면 바로 땅에 선다")
 
 
-## 새 기술마다(g1.3.362): 예고가 0.75초보다 짧지 않고, 하늘·땅속에 있는 시간이 3초를 넘지 않고, 차례표에 들어 있다.
+## 새 기술마다(g1.3.372): 예고가 0.75초보다 짧지 않고, 하늘·땅속에 있는 시간이 3초를 넘지 않고, 차례표에 들어 있다.
 func test_new_moves_are_fair_and_used() -> void:
 	var b := default_data().section("boss")
 	var used := {}

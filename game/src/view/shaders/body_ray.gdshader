@@ -1,4 +1,4 @@
-// 몸에서 뿜는 빛줄기(g1.3.363): 흰 심 + 색 가장자리 + 앞으로 흐르는 결. 카메라를 보는 판 한 장(BodyFx가 세운다).
+// 몸에서 뿜는 빛줄기(g1.3.373): 흰 심 + 색 가장자리 + 앞으로 흐르는 결. 카메라를 보는 판 한 장(BodyFx가 세운다).
 // UV.x = 뿌리 0 → 끝 1, UV.y = 가로(가운데 0.5).
 shader_type spatial;
 render_mode blend_add, unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;

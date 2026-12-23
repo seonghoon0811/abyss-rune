@@ -863,7 +863,8 @@ func _update_bar(cam_basis: Basis, delta: float) -> void:
 		_fires.global_basis = Basis(Vector3.UP, atan2(-cam_basis.x.z, cam_basis.x.x))
 	if _bark != null and _bark.visible:
 		_bark_t -= delta
-		_bark.position = Vector3(0, e.height * scale_k + 1.2, 0)   # g1.3.168: 이름과 한 줄 띄움(지적 13)
+		# g1.3.168: 이름과 한 줄 띄움(지적 13). 하늘로 솟은 동안엔 말은 땅 위에 남는다(카메라 코앞까지 따라 올라가 화면을 덮었다)
+		_bark.position = Vector3(0, e.height * scale_k + 1.2 - maxf(e.air, 0.0), 0)
 		bark_low = _keep_bark_in(cam_basis)
 		_bark.modulate.a = clampf(_bark_t / 0.6, 0.0, 1.0) * minf(1.0, (_bark_len - _bark_t) / 0.2 + 0.2)
 		if _bark_t <= 0.0:

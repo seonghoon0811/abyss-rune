@@ -1,4 +1,4 @@
-// 보스 팔·무기가 지나간 자국(g1.3.363): 끝날 쪽이 밝고 안쪽·꼬리로 갈수록 결 따라 찢어진다.
+// 보스 팔·무기가 지나간 자국(g1.3.373): 끝날 쪽이 밝고 안쪽·꼬리로 갈수록 결 따라 찢어진다.
 // UV.x = 나이(0 지금 → 1 꼬리), UV.y = 0 안쪽 → 1 끝. COLOR = 색(a = 그때의 빠르기).
 shader_type spatial;
 render_mode blend_add, unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
