@@ -309,7 +309,7 @@ def forge_panel(w_px, h_px, ring_c=(320, 300), ring_r=150, steps=15):
     M = mats()
     M["alloy"] = mat_tex("old_alloy", "ancient_stone", (0.75, 0.68, 0.6), 0.9, 0.85, 0.5, 1.2)
     M["alloy_dk"] = mat_tex("old_alloy_dk", "ancient_stone", (0.3, 0.27, 0.24), 0.9, 0.8, 0.55, 1.0)
-    M["slab"] = mat_tex("scorch", "cliff_rock", (0.16, 0.13, 0.11), 0.32, 0.0, 0.85, 1.6)
+    M["slab"] = mat_tex("scorch", "cliff_rock", (0.1, 0.085, 0.075), 0.5, 0.0, 0.85, 1.6)
     M["slab2"] = mat_tex("bar", "ancient_stone", (0.12, 0.11, 0.1), 0.7, 0.3, 0.7, 1.0)
     panel(M, w_px, h_px)
     w, h = w_px / U, h_px / U
@@ -333,7 +333,7 @@ def forge_panel(w_px, h_px, ring_c=(320, 300), ring_r=150, steps=15):
     # 가운데 받침 원(무기가 서는 자리) — 살짝 솟은 판
     R.prim("cyl", M["slab2"], loc=(cx, cy, 0.165), scale=(r * 1.55, r * 1.55, 0.012), seg=96, bevel=0.006)
     # 화로 빛: 아래쪽 가운데에서 위로 번지는 따뜻한 빛 + 고리 안 약한 빛
-    R.light("POINT", (cx, -h / 2 + 0.6, 1.0), (0, 0, 0), 260, (1.0, 0.45, 0.16), 1.0)
+    R.light("POINT", (cx, -h / 2 + 0.6, 1.0), (0, 0, 0), 200, (1.0, 0.45, 0.16), 1.0)
     R.light("POINT", (cx, cy, 1.4), (0, 0, 0), 70, (1.0, 0.55, 0.22), 1.0)
 
 
