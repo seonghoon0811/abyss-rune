@@ -91,6 +91,8 @@ func _bake(c: Dictionary, path: String, nm: String) -> Animation:
 	if still:
 		length *= 2.0
 	var hits := [] if bool(c.get("loop", false)) else _find_hits(keys)
+	if not hits.is_empty():
+		_widen_fit(keys, float(c.get("big", BIG)), float(c.get("fist", 0.75)))
 	var a := _new_anim(length, bool(c.get("loop", false)), path)
 	var n := roundi(length * FPS)
 	var worst := 0.0
@@ -160,6 +162,49 @@ func _find_hits(keys: Array) -> Array:
 			out[j - 1][3] = false
 			out[j - 1][4] = false
 	return out
+
+
+const BIG := 1.4   ## 공격에서 몸통이 도는·숙이는·옮겨 가는 폭을 열쇠에 적힌 것보다 키우는 배율
+const WIDE_LIMIT := {"yaw": 60.0, "turn": 62.0, "lean": 58.0, "bend": 50.0, "tilt": 26.0, "roll": 20.0, "side": 0.2, "fwd": 0.4, "up": 0.46}
+
+
+## 손발이 두려던 자리에 못 닿게 되는 만큼(원래보다 0.06m 넘게)은 키우지 않는다: 땅을 짚거나 찍는 동작이 어긋나지 않게.
+func _widen_fit(keys: Array, big: float, fist: float) -> void:
+	var plain := _miss(keys, fist)
+	var k := big
+	while k > 1.0:
+		var trial := keys.duplicate(true)
+		_widen(trial, k)
+		if _miss(trial, fist) <= plain + 0.06:
+			for i in keys.size():
+				keys[i] = trial[i]
+			return
+		k -= 0.1
+
+
+func _miss(keys: Array, fist: float) -> float:
+	var worst := 0.0
+	var length := float(keys[keys.size() - 1]["t"])
+	var n := roundi(length * 12.0)
+	for i in n + 1:
+		worst = maxf(worst, _pose(_at(keys, length * float(i) / float(n)), fist))
+	return worst
+
+
+## 공격 자세를 첫 자세에서 더 멀리 벌린다(성훈 님 12-23 「흐느적거려」: 게임 카메라에서는 몸통이 크게 돌고 꺼져야 힘이 읽힌다).
+## 이미 큰 자세는 한도까지만 — 판정 때는 그대로다. 고개는 몸이 더 돈 만큼 되돌려 상대를 본다.
+func _widen(keys: Array, big: float) -> void:
+	var from: Dictionary = (keys[0] as Dictionary).duplicate()
+	for k: Dictionary in keys:
+		var more := 0.0
+		for f: String in WIDE_LIMIT:
+			var was := float(k[f])
+			var top := maxf(float(WIDE_LIMIT[f]), absf(was))
+			var now := clampf(float(from[f]) + (was - float(from[f])) * big, -top, top)
+			k[f] = now
+			if f == "yaw" or f == "turn":
+				more += now - was
+		k["look"] = float(k["look"]) - more
 
 
 const LEAD_HIP := 0.025     ## 골반이 손보다 먼저 도는 시간(초)
