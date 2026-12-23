@@ -75,9 +75,36 @@ func test_stagger_breaks_skill() -> void:
 	c.presses[&"skill_q"] = true
 	_run(w, c, 0.1)
 	eq(p.act, Player.Act.SKILL, "기술을 쓰는 중")
-	p.last_hit = p.hp_max * 0.2
-	eq(p.hurt_react("elite", "", p.pos + Vector2(1, 0)), "stagger", "비틀거림")
+	p.last_hit = p.hp_max * 0.3
+	eq(p.hurt_react("elite", "", p.pos + Vector2(1, 0)), "", "기술을 쓰는 동안은 안 비틀거림(g1.3.401 skill_armor, 기획서 스레드 12-24)")
+	eq(p.act, Player.Act.SKILL, "하던 기술이 그대로")
+	eq(p.hurt_react("boss", "slam", p.pos + Vector2(1, 0), "smash"), "", "넘어짐 규칙이 꺼져 있으면 안 넘어짐")
+	(p._hurt_cfg["stagger"] as Dictionary)["skill_armor"] = false
+	eq(p.hurt_react("elite", "", p.pos + Vector2(1, 0)), "stagger", "skill_armor를 끄면 비틀거림")
 	eq(p.act, Player.Act.FREE, "하던 기술이 끊김")
+
+
+## 넘어짐은 기술 중에도 그대로(예고가 있는 큰 공격 — 피할 까닭이 남아야 함).
+func test_knock_during_skill() -> void:
+	var w := _world(true, true)
+	var p := w.player
+	p.rune = p.rune_max
+	var c := _cmd(p.pos + Vector2(4, 0))
+	c.presses[&"skill_q"] = true
+	_run(w, c, 0.1)
+	eq(p.act, Player.Act.SKILL, "기술을 쓰는 중")
+	eq(p.hurt_react("boss", "slam", p.pos + Vector2(1, 0), "smash"), "knock", "기술 중에도 보스 찍기에 넘어짐")
+
+
+## 길잡이·점등사는 최대 생명 20%부터 비틀(g1.3.401 frac_class — 생명이 적어 15%면 서툰 손 한 판 23번).
+func test_frac_class() -> void:
+	var w := _world(true, false)
+	var p := w.player
+	p.class_id = "hunter"
+	p.last_hit = p.hp_max * 0.18
+	eq(p.hurt_react("elite", "", p.pos + Vector2(2, 0)), "", "길잡이는 18%에 안 비틀거림")
+	p.last_hit = p.hp_max * 0.21
+	eq(p.hurt_react("elite", "", p.pos + Vector2(2, 0)), "stagger", "길잡이는 20% 넘게 치면 비틀거림")
 
 
 func test_knock_rules() -> void:

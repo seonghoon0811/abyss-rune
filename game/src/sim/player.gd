@@ -1490,8 +1490,8 @@ func hurt_react(rank: String, fx: String, from: Vector2, move := "") -> String:
 		push(d.normalized() if d.length_squared() > 1e-4 else Vector2.from_angle(facing + PI), float(kn.get("push", 1.2)))
 		return "knock"
 	var st: Dictionary = _hurt_cfg.get("stagger", {})
-	if bool(st.get("on", false)) and rank in (st.get("ranks", []) as Array) and last_hit >= hp_max * float(st.get("frac", 0.15)) \
-			and held_kind == "" and stagger_safe_t <= 0.0:
+	if bool(st.get("on", false)) and rank in (st.get("ranks", []) as Array) and last_hit >= hp_max * float((st.get("frac_class", {}) as Dictionary).get(class_id, st.get("frac", 0.15))) \
+			and held_kind == "" and stagger_safe_t <= 0.0 and not (bool(st.get("skill_armor", false)) and act == Act.SKILL):   # 기술을 쓰는 동안은 비틀지 않음(g1.3.401)
 		_hold("stagger", float(st.get("time", 0.4)), from)
 		stagger_safe_t = float(st.get("again", 2.0))
 		stagger_n += 1
