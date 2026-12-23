@@ -305,7 +305,11 @@ const FAVOR_SHOTS := [
 	["dungeon_01", "s10_hear", ["q_m04", "s10_ask", "s10_sound"], 0, [-2.4, 1.6], "25_altar"],
 	["ash_01", "l01_ask", ["pro_done", "pro_woke", "q_m04"], 4, [-1.3, 0.9], "26_levyask"],
 	["ash_06", "l01_board", ["item_levy_board"], 0, [5.0, -0.4], "27_levyboard"],
-	["ash_01", "l01_tell", [], 3, [-1.3, 0.9], "28_levytell"]]
+	["ash_01", "l01_tell", [], 3, [-1.3, 0.9], "28_levytell"],
+	# 직업 장면(--class=berserker|hunter|mage와 함께)
+	["ash_01", "c1_ber", ["pro_woke", "w_lost_guard"], 0, [1.5, 1.3], "29_classber"],
+	["ash_02", "c1_hun", ["pro_woke"], 0, [1.5, 1.3], "30_classhun"],
+	["under_01", "c1_mag", ["q_s21"], 0, [1.5, 1.3], "31_classmag"]]
 
 func _run_favors() -> void:
 	var q := w.quests
