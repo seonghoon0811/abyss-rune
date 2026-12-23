@@ -263,7 +263,7 @@ func apply(viewport: Viewport, sun: DirectionalLight3D, env: Environment) -> voi
 	env.ssao_enabled = fp and bool(p[9])
 	# g1.3.81 화면 공간 간접광(SSIL): 불빛이 바닥·벽에서 한 번 튀어 둘레를 은은히 물들인다(POE2의 화면 공간 간접광과 같은 계열) — 상만
 	env.ssil_enabled = fp and level == 2
-	env.volumetric_fog_enabled = fp and bool(p[10])
+	env.volumetric_fog_enabled = fp and bool(p[10]) and air_haze
 	RenderingServer.directional_shadow_atlas_set_size(int(p[6]), true)
 	RenderingServer.directional_soft_shadow_filter_set_quality(int(p[7]) as RenderingServer.ShadowQuality)
 	# g1.3.167: 불빛(점광) 그림자 지도 — 기본 칸 나눔(2·4·16·64)은 화면에 크게 보이는 불일수록 큰 칸이라 걷는 동안 불이 칸을
@@ -315,8 +315,17 @@ static func setup_env(env: Environment) -> void:
 ## g1.3.81: 불빛 범위를 넓히자 들판 안개가 불빛을 받아 화면이 뿌옇게 떴다 → 들판 0.006 → 0.003(국소 대비 3.9 → 4.3, 야영지 5자리).
 ## g1.3.83: 들판 0.003 → 0.015 — 시안(b01·b01_s101·p05)의 잿빛 공기. 대신 하늘빛이 안개를 비추고(world_view SKY_FOG_FIELD),
 ## 불빛은 덜 비춘다(FIRE_FOG_ENERGY) — 예전에 뿌옇게 뜬 것은 넓힌 불빛이 안개를 주황으로 비춘 탓이었다(c83f3·f6 캡처).
-static func map_env(env: Environment, dungeon: bool) -> void:
-	env.volumetric_fog_density = 0.009 if dungeon else 0.015
+## 12-23 성훈 님 「군인들 뿌연대? 퀄리티 처참해」: 들판은 볼륨 안개를 쓰지 않는다. 횃불이 여럿이면 안개가 주황 김이 되어 병사와 땅을 덮었고,
+## 횃불 몫을 0으로 해도 하늘빛 몫의 잿빛 막이 남았다(같은 순간 넷 비교). 깊이는 거리 안개와 가장자리 어둠이 맡는다. 던전도 절반 아래로.
+static func map_env(env: Environment, dungeon: bool, under := false) -> void:
+	air_haze = dungeon or under
+	env.volumetric_fog_density = 0.004
+	if not air_haze:
+		env.volumetric_fog_enabled = false
+
+
+## 지금 지도가 볼륨 안개를 쓰는가(그래픽 단계를 바꿔도 이 값을 따른다).
+static var air_haze := true
 
 
 ## 하늘빛(방향광)이 볼륨 안개를 얼마나 비추나 — 크면 화면 전체가 뿌옇게 된다. 등불·횃불 둘레만 빛무리가 서게 낮춘다.

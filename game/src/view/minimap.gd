@@ -40,6 +40,11 @@ var line_mat: ShaderMaterial       ## 작은 지도 선 재질(큰 지도는 같
 signal clicked
 
 
+## 둥근 테 안만 누른 것으로 친다(g1.3.486): 네모 전체가 받아서 둘레 네 귀퉁이를 눌러도 걸음이 안 나갔다.
+func _has_point(p: Vector2) -> bool:
+	return p.distance_to(SIZE * 0.5) <= minf(SIZE.x, SIZE.y) * 0.5
+
+
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
 		accept_event()
