@@ -201,3 +201,20 @@ func test_hearth_seats() -> void:
 	eq(w.tale.crew.size(), 4, "길동무 넷")
 	for who: String in w.tale.crew:
 		check(w.nav.walkable(w.tale.crew[who]["pos"]) and fire.distance_to(w.tale.crew[who]["pos"]) < 7.0, "%s 불 둘레" % who)
+
+
+## 지도 사람(MapView.npcs)이 아닌 몸도 바닥 그림자를 가진다(성훈 님 12-23 「왜 다른 인물들은 그림자가 없냐」).
+func test_crew_and_ambush_have_shadows() -> void:
+	var host := Node3D.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(host)
+	var sh := ContactShadows.new()
+	host.add_child(sh)
+	var amb := AmbushView.new()
+	host.add_child(amb)
+	sh.begin(Vector2.ZERO, amb.fires(), 0.1)
+	amb.shade(sh)
+	sh.finish()
+	check(sh.multimesh.visible_instance_count >= AmbushView.DEAD.size() * 2 + AmbushView.THINGS.size(), "쓰러진 둘과 떨어진 물건마다 그림자(%d)" % sh.multimesh.visible_instance_count)
+	var wv := FileAccess.get_file_as_string("res://src/view/world_view.gd")
+	check("crew_view.shade(_shadows)" in wv, "길동무 그림자를 화면이 그린다")
+	host.free()

@@ -1749,7 +1749,7 @@ func _on_pro_cue(e: Dictionary) -> void:
 			later(0.9, func() -> void: play("interact/rubble_break", at, -6.0, 0.7))
 		"lamp_out":
 			play("skill/mage/e_lamp_end", at, 2.0)
-		"vanish":
+		"drag":
 			for i in 3:
 				later(0.28 * i, func() -> void: play("amb/one/chain", at, 5.0, 0.85))
 		"fall":
