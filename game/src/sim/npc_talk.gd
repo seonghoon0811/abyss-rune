@@ -16,9 +16,9 @@ const SERVICE_LINES := {
 	"oath": ["oath_intro", "oath_full", "oath_on", "oath_off"],
 	"home": ["home_set", "home_on"],
 	"shop": ["shop_intro", "shop_wait", "shop_empty", "shop_item", "shop_short", "shop_bought"],
-	"forge": ["forge_intro", "hue_pick", "pour_done", "awaken_done", "pour_full", "craft_short", "fuse_done", "salvage_done", "rehue_done"],
+	"forge": ["forge_intro", "pour_done", "awaken_done", "pour_full", "craft_short", "fuse_done", "salvage_done"],
 	"stash": ["stash_intro"],
-	"rune": ["rune_intro", "reread_pick", "reread_done", "reread_keep", "move_done", "rune_short", "rune_cant"],
+	"rune": ["rune_intro", "reread_pick", "reread_done", "reread_keep", "rune_short", "rune_cant"],
 }
 const TEXT_MAX := 260                                   ## 화제 답 한 덩이 글자 수 상한(창 높이)
 
