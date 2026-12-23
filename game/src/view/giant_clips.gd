@@ -15,7 +15,9 @@ const SPEED := {"wd_walk": 0.948, "wd_run": 2.375, "wo_walk": 0.893, "wo_run": 2
 	"ha_walk": 1.160, "ha_run": 3.538, "hb_walk": 0.944, "hb_run": 3.106, "hc_walk": 1.154, "hc_run": 3.409, "hd_walk": 1.143, "hd_run": 3.594,
 	"hr_walk": 1.463, "hr_run": 5.091, "hu_walk": 0.948, "hu_run": 2.375, "eg_walk": 1.294, "eg_run": 4.286, "es_walk": 1.107, "es_run": 2.917,
 	"ep_walk": 1.224, "ep_run": 3.538, "eh_walk": 1.078, "eh_run": 3.015, "ew_walk": 1.091, "ew_run": 2.566, "ex_walk": 1.220, "ex_run": 3.968,
-	"el_walk": 0.945, "el_run": 3.000, "ez_walk": 0.893, "ez_run": 3.162}
+	"el_walk": 0.945, "el_run": 3.000, "ez_walk": 0.893, "ez_run": 3.162,
+	"ra_walk": 0.893, "ra_run": 3.162, "rx_walk": 1.476, "rx_run": 4.231, "rd_walk": 1.667, "rd_run": 5.600, "rp_walk": 1.075, "rp_run": 3.015, "ry_walk": 0.960, "ry_run": 2.879,
+	"rs_walk": 1.289, "rs_run": 4.630, "rc_walk": 0.960, "rc_run": 4.600, "rh_walk": 1.233, "rh_run": 4.259, "rb_walk": 0.883, "rb_run": 2.312, "rw_walk": 0.914, "rw_run": 2.436}
 
 
 static func gait_speed(nm: String) -> float:
