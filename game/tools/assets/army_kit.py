@@ -115,8 +115,8 @@ def tent():
         t = math.pi * (.02 + .96 * v)
         y, z = arch(t)
         sag = abs(math.sin(u * math.pi * 4))
-        k = 1 - .085 * sag * math.sin(t)
-        w = noise.noise(Vector((x * 1.3, v * 6, 2))) * .05
+        k = 1 - (.13 + .05 * math.sin(v * 9 + u * 5)) * sag * math.sin(t)
+        w = noise.noise(Vector((x * 1.6, v * 6, 2))) * .085
         return Vector((x, y * k + w, max(.0, z * k + w * .6)))
     p.sheet(skin, 32, 18, CLOTH)
 
@@ -142,16 +142,24 @@ def tent():
             return Vector((x + (lift * (1 - v) * math.sin(u * 2.2) * .5 if lift else 0) + noise.noise(Vector((y0 * 2, z * 2, x))) * .04, y0, z))
         return f
     for s in (-1, 1):
-        p.sheet(wall(-L, s, 0), 8, 6, HEM)
-    p.sheet(wall(L, 1, 0), 8, 6, HEM)
-    p.sheet(wall(L, -1, .9), 8, 6, HEM)
-    p.box((L - .5, -.55, .9), (.05, 1.5, 1.7), INNER, bevel=0)          # 열린 자락 안의 어둠
+        p.sheet(wall(-L, s, 0), 8, 6, CLOTH)
+
+    def flap(s):                                                      # 앞자락 둘: 가운데가 세모로 벌어지고 끝을 갈비에 묶어 젖혔다
+        def f(u, v):
+            gap = (.95 if s > 0 else .6) * (1 - u) ** .8              # 아래로 갈수록 벌어진다
+            q = wall(L, s, 0)(u, v)
+            y = s * (gap + (abs(q.y) - gap) * (1 if abs(q.y) > gap else 0))
+            return Vector((L + .3 * (1 - v) * (0) + .22 * v * (1 - u) * math.sin(v * 9) + (.28 * (1 - u) if abs(q.y) <= gap else 0), y, q.z))
+        return f
+    for s in (-1, 1):
+        p.sheet(flap(s), 10, 10, CLOTH)
+    p.sheet(lambda u, v: Vector((L - .55, (v * 2 - 1) * 1.5, u * 1.75 * math.sqrt(max(0, 1 - (v * 2 - 1) ** 2 * .75)))), 4, 8, INNER)   # 안의 어둠
     p.box((L - 1.0, -1.0, .14), (1.7, .6, .18), HEM)                  # 말아 둔 잠자리
     for s in (-1, 1):
         for x in (-2.1, 0, 2.1):
             p.tube([(x, s * 1.2, 1.55), (x + .15, s * 2.35, .05)], .014, ROPE, 4)
             p.box((x + .15, s * 2.35, .08), (.06, .06, .26), IRON, (s * .4, 0, 0), 0)
-    p.save("lv_tent", (CLOTH, HEM))
+    p.save("lv_tent", (CLOTH, HEM, INNER))
 
 
 def lamp_dead(p, c, s=1.0):

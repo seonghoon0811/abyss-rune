@@ -80,6 +80,15 @@ RECIPES = {
     'crypt': [[('column_stub', 0, 0, 0, None), ('rubble_a', 1.8, 1.0, 0, None)], [('broken_column', 0, 0, 30, None), ('crypt_candles', 1.6, 1.4, 0, None)], [('ash_kneel', 0, 0, 0, None), ('crypt_candles', 1.0, 0.8, 0, None)], [('rubble_b', 0, 0, 0, None), ('dirt_heap', 1.6, 0.6, 0, 3.0)]],
 }
 
+# 큰 돌(12-23, 그림 R03): 통돌 기둥과 룬 문. 옛 사람들이 살던 자리(지하 석축·묘소)에만 선다. 광산·공방·균열에는 제 물건이 따로 있다
+RECIPES['monolith'] = [[('mono_a', 0, 0, 0, None), ('mono_hearth', 1.9, 1.9, 12, None)], [('mono_b', 0, 0, 30, None), ('rubble_b', -2.4, 1.6, 0, None)], [('mono_a', -2.9, 0, 10, None), ('mono_b', 2.9, .3, 200, None), ('mono_hearth', 0, 1.0, 0, None)],
+                       [('mono_fallen', 0, 0, 14, None)], [('mono_b', -2.2, 0, 120, None), ('mono_c', 2.2, .6, 40, None)]]
+RECIPES['runegate'] = [[('mono_gate', 0, 0, 0, None), ('mono_step', 0, 1.5, 0, None), ('mono_hearth', -4.9, 1.4, 20, None), ('mono_hearth', 4.9, 1.2, 340, None)]]
+WIDE = {'mono_gate': 3.7, 'mono_step': 2.6, 'mono_fallen': 3.0, 'mono_c': 2.4, 'mono_a': 1.6, 'mono_b': 1.6}      # 놓을 자리를 잴 때의 반지름
+BIG = {'under_01': [('u6', 'runegate', 60), ('u6', 'monolith', 16), ('u10', 'monolith', 28), ('u8', 'monolith', 32), ('u1', 'monolith', 30)],
+       'dungeon_01': [('c6', 'runegate', 60)] + [(c, 'monolith', 13) for c in ('c2', 'c3', 'c5', 'c6', 'c7')],
+       'dungeon_01_f2': [('d10', 'runegate', 60), ('d10', 'monolith', 15), ('d11', 'monolith', 14), ('d12', 'monolith', 13)]}
+
 FLAT = ('graves', 'terrace', 'deadcrop')        # 밟고 지나가는 것(무덤·밭고랑): 길을 막지 않으니 틈을 재지 않고 표식에도 더 가까이 둔다
 
 # 지도 → 구역 → (묶음, 이만큼 넘게 비면 더 놓는다 m)
@@ -160,7 +169,7 @@ def _at(p):
 
 def fill(m, prop):
     light_up(m, prop)
-    plan = PLAN.get(m['id'])
+    plan = BIG.get(m['id'], []) + [(z, *v) for z, v in PLAN.get(m['id'], {}).items()]      # 큰 돌이 먼저 자리를 잡는다
     if not plan:
         return
     rng = random.Random(m['id'] + '꾸밈')
@@ -178,12 +187,14 @@ def fill(m, prop):
     ground = {False: walk.buffer(-.4).difference(solid).difference(unary_union(keep)), True: walk.buffer(-.4).difference(solid).difference(unary_union(keep).buffer(-1.6))}
     lane = walk.difference(solid).buffer(-GAP / 2)                       # 사람 가운데가 다닐 수 있는 땅
     parts = _parts(lane)
-    for z in m['zones']:
-        if z['id'] not in plan:
+    zones = {z['id']: z for z in m['zones']}
+    for zid, kind, far in plan:
+        if zid not in zones:
             continue
-        kind, far = plan[z['id']]
+        z = zones[zid]
+        big = kind in ('monolith', 'runegate')
         zone = unary_union([areas[a] for a in z['areas']])
-        near = [Point(p['at']) for p in m['props'] if p['m'] != 'npc' and zone.buffer(2).contains(Point(p['at']))]
+        near = [Point(p['at']) for p in m['props'] if (p['m'].startswith('mono_') if big else p['m'] != 'npc') and zone.buffer(2).contains(Point(p['at']))]
         x0, y0, x1, y1 = zone.bounds
         spots = []
         step = 2.4 if m['id'] == 'under_01' else 1.6
@@ -204,7 +215,7 @@ def fill(m, prop):
                 rec = recipes[(r0 + t) % len(recipes)]
                 deg = 0 if flat else rng.uniform(-24, 24)
                 pts = [(mo, *turn(x, y, deg), dg - deg, w) for mo, x, y, dg, w in rec]
-                hull = unary_union([Point(p.x + x, p.y + y).buffer(1.3 if w is None else max(1.0, w * .42)) for _, x, y, _, w in pts]).convex_hull
+                hull = unary_union([Point(p.x + x, p.y + y).buffer(WIDE.get(mo, 1.3) if w is None else max(1.0, w * .42)) for mo, x, y, _, w in pts]).convex_hull
                 if not ground[flat].contains(hull):
                     continue
                 left = lane.difference(hull.buffer(GAP / 2))
@@ -221,6 +232,8 @@ def fill(m, prop):
                     near.append(Point(pr['at']))
                 ground = {k: g.difference(hull.buffer(.8)) for k, g in ground.items()}
                 n += 1
+                break
+            if kind == 'runegate' and n:
                 break
         seen = sum(1 for p in spots if min(p.distance(o) for o in near) <= far) / max(1, len(spots)) if near else 0
         print('  꾸밈 %s %s: %d묶음, %dm 안에 무언가 보이는 자리 %d%%' % (m['id'], z['name'], n, far, seen * 100))

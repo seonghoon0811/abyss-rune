@@ -74,6 +74,7 @@ var _say_text := ""
 var marked: Dictionary = {}  ## 느낌표·밝은 물음표가 뜬 사람(talk 키): 혼잣말로 표시를 가리지 않는다(g1.3.275)
 var hush := false            ## 이야기 장면이 나오는 동안 둘레 혼잣말을 쉰다(g1.3.275)
 var _pools: Array[Vector4] = []   ## 빛 웅덩이(x, z, 반지름, 세기) — 지도를 다 지은 뒤 한 번에 그린다(_build_pools)
+const FLOOD_Y := 0.11   ## 고인 물 낯 높이(m) — 발목
 const POOL_SHADER: Shader = preload("res://src/view/shaders/light_pool.gdshader")
 const POOL_FP := 0.35   ## 고급 그리기에서 그린 빛 웅덩이 세기 배율(g1.3.81)
 ## 돌을 쌓은 폐허 담 모델(ruins_kit.make_wall, g1.3.107) → 담 몸 (길이, 두께) m. 높이는 모델 aabb로 잰다.
@@ -795,6 +796,57 @@ func _build_terrain() -> void:
 		add_child(mi)
 	for rv in map.rivers:
 		_build_water(rv)
+	for fl in map.floods:
+		_build_flood(fl)
+
+
+## 고인 물: 칸마다 적힌 깊이를 꼭짓점 색으로 넘긴 얕은 판. 48m씩 끊어 화면 밖 조각은 그리지 않는다.
+## 걷는 땅은 평평하므로(높이 0) 물낯은 발목 높이 한 장이면 된다. 그리는 차례를 앞에 두어 적의 바닥 예고가 물 위로 보인다.
+func _build_flood(fl: Dictionary) -> void:
+	var rows: Array = fl["rows"]
+	var cell := float(fl["cell"])
+	var at := Vector2(float(fl["at"][0]), float(fl["at"][1]))
+	var kind := str(fl.get("kind", "water"))
+	var mat: Material = kit.named("flood" if kind == "water" else "sheet_" + kind)
+	if kind == "furrow":
+		mat = mat.duplicate()
+		(mat as ShaderMaterial).set_shader_parameter("deg", deg_to_rad(float(fl.get("deg", 0.0))))
+	mat.render_priority = -10
+	var level := FLOOD_Y if kind == "water" else 0.03
+	var step := int(48.0 / cell)
+	var wide := str(rows[0]).length()
+	for cy in range(0, rows.size() - 1, step):
+		for cx in range(0, wide - 1, step):
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			var ids := {}
+			for y in range(cy, mini(cy + step, rows.size() - 1)):
+				var a: String = rows[y]
+				var b: String = rows[y + 1]
+				for x in range(cx, mini(cx + step, wide - 1)):
+					var deep := [a.unicode_at(x) - 48, a.unicode_at(x + 1) - 48, b.unicode_at(x) - 48, b.unicode_at(x + 1) - 48]
+					if deep[0] + deep[1] + deep[2] + deep[3] == 0:
+						continue
+					var q: Array[int] = []
+					for k in 4:
+						var gx := x + k % 2
+						var gy := y + (k >> 1)
+						var key := gy * wide + gx
+						if not ids.has(key):
+							ids[key] = ids.size()
+							st.set_normal(Vector3.UP)
+							st.set_color(Color(float(deep[k]) / 9.0, 0, 0))
+							st.add_vertex(Vector3(at.x + gx * cell, level, at.y + gy * cell))
+						q.append(ids[key])
+					for k: int in [0, 1, 2, 2, 1, 3]:
+						st.add_index(q[k])
+			if ids.is_empty():
+				continue
+			var mi := MeshInstance3D.new()
+			mi.mesh = st.commit()
+			mi.material_override = mat
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(mi)
 
 
 ## 강물: 강 가운데를 따라 놓은 띠 하나(물결은 재질이 세계 좌표로 만든다). 바닥보다 조금 위라 비탈이 물가가 된다.
@@ -4242,6 +4294,11 @@ func _prop_light(model: String, pr: Dictionary, at: Vector2, yaw: float) -> void
 		root.add_child(_flame(Vector3(0, 0.2, 0), 0.42, 1.15))
 		root.add_child(_embers(Vector3(0, 0.5, 0), 0.4, 8, 1.6))
 		_light(root, Vector3(0, 1.7, 0), Color(1.0, 0.55, 0.24), 2.1, 11.5, true)
+	elif model == "mono_hearth":
+		# 기둥 발치의 불 돌(그림 R03): 통돌에 판 자리에 불씨. 낮은 빛이 기둥의 깨진 면을 아래에서 훑는다
+		root.add_child(_flame(Vector3(0, 0.42, 0), 0.3, 0.95))
+		root.add_child(_embers(Vector3(0, 0.7, 0), 0.26, 8, 1.6))
+		_light(root, Vector3(0, 1.35, 0.25), Color(1.0, 0.55, 0.24), 1.9, 10.0, true)
 	elif model == "smithy" and bool(pr.get("forge", false)):
 		root.add_child(_flame(Vector3(-1.15, 0.88, -0.95), 0.2, 0.42, "forge", "campfire"))
 		root.add_child(_embers(Vector3(-1.15, 1.1, -0.95), 0.18, 10, 1.4, "forge"))

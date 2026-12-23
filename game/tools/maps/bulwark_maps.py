@@ -154,7 +154,7 @@ def _ground(B):
     k.pillar('tank', pol(130, 58.6), 4.3, 4.0); k.at('pipes', 112, 64); k.at('pipes', 139, 64); k.at('pipes', 116, 52, 180)
     for a in (107, 119): k.pillar('pillar', pol(a, 58.4), 0.7)
     # 구호소(쉼)
-    for a in (72, 78.4, 85): k.at('lv_frame', a, 62.6, 180)                # 침상을 치우고 룬 뽑는 틀 셋을 놓았다
+    for a in (72, 78.4, 85): k.at('lv_frame', a, 62.0, 180, w=4.0)                # 침상을 치우고 룬 뽑는 틀 셋을 놓았다
     k.at('ab_bed', 65.5, 63.4); k.at('lv_cases', 86.4, 56.6, 90)
     k.at('ab_table', 82, 54.0); k.put('barrel', pol(87, 63.6), 0, w=0.8, r=0.45, h=0.9); k.put('sacks', pol(64.4, 53), 0, r=0.6, h=0.8); k.put('fire_pit', pol(74.5, 58), 0, w=1.4, r=0.6, h=0.4)
     k.lamp('lamp_bulwark_aid', pol(69, 55), '담 밑 구호소')
@@ -259,7 +259,7 @@ def _levy_court(k):
     for a in (326, 334): k.at('lv_wagon', a, 41, 90)
     for a, r in ((246, 40), (239, 40), (212, 41)): k.at('lv_wagon', a, r, 90)
     for a in (160, 184, 208): k.at('pen', a, 30.5)
-    k.at('lv_frame', 218, 40.5, 180); k.at('lv_cases', 222, 35)
+    k.at('lv_frame', 218, 40.5, 180, w=4.0); k.at('lv_cases', 222, 35)
     # 줄 맞춰 드러누운 잠자리: 천막이 모자란 조는 한데서 잔다
     for i in range(6): k.at('ab_bed', 250 + i * 2.6, 28.4, w=1.7)
 
@@ -390,7 +390,7 @@ def _inner(B):
     for a in (70, 128, 196, 246, 292, 352): k.at('lv_torch', a, 28.6)      # 징발군이 드나드는 길에만 횃불
     for a in (84, 168, 262, 310): k.at('lv_cases', a, 28.9)
     for a in (154, 338): k.at('lv_shields', a, 28.7, 180)
-    c = pol(202, 44); k.put('lv_frame', (c[0] + 1.5, c[1] + 6.2), 0)
+    c = pol(202, 44); k.put('lv_frame', (c[0] + 1.5, c[1] + 6.2), 0, w=4.0)
     k.mark('back', 'exit', pol(121, 35), to='bulwark_01', r=1.6, keep=True, arrive=list(sq(pol(109, 56))), look='slope', name='저수통으로 올라가기')
     k.named('bw_gnaw', pol(202, 45), 'slaver', ['thrall'] * 4 + ['raider'] * 2, '벽을 파먹는 구스')
     k.named('bw_wind', (0, -8.4), 'warden', ['warden', 'drone', 'drone', 'resonator', 'resonator'], '태엽을 감는 이', 'elite_chest', id='ib_wind', flag='bulwark_heart', look='rune_case', cache_name='태엽 밑의 함')

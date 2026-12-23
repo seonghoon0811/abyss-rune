@@ -16,6 +16,7 @@ import ash_kit as K
 import ash_far_west
 import ash_west as W
 import scenes
+import water
 import settle_maps
 from bulwark_maps import sq as _bw_at
 from ash_kit import LineString, Point, Polygon, box, unary_union
@@ -672,6 +673,7 @@ def sheet(b, P, lay):
     if P.id == 'ash_03':
         s.put('hay_rot', (272, -229), 40, 1.1, 1.8, force=True, w=2.7)   # 묵은 밭 끝 한 자리가 휑했다(볼거리까지 16.1m)
     m = s.build(P.spawn, P.about, clip, *P.camp)
+    water.flood(s, m, clip)
     if s.gates:
         m['gates'] = s.gates
     if GUESTS.get(P.id):

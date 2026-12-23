@@ -1,0 +1,100 @@
+shader_type spatial;
+render_mode blend_mix, depth_draw_never, cull_disabled;
+// 땅을 덮은 얇은 켜(12-23). 꼭짓점 색 r = 두께(0 가장자리 ~ 1 가운데).
+// kind 0 소금 껍질: 말라붙어 거북 등처럼 갈라지고 가장자리가 들린 잿빛 소금
+//      1 쌓인 재: 바람에 밀린 결이 난 고운 재
+//      2 묵은 밭고랑: 무너져 가는 두둑과 젖은 골
+
+uniform int kind = 0;
+uniform float deg = 0.0;
+uniform float energy = 1.0;
+uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+
+varying vec3 wpos;
+
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+vec2 hash2(vec2 p) {
+	return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453);
+}
+
+// 갈라진 틈까지의 거리와 조각 번호(높이가 조각마다 조금씩 다르다)
+vec2 plates(vec2 x) {
+	vec2 n = floor(x);
+	vec2 f = fract(x);
+	vec2 mg = vec2(0.0);
+	vec2 mr = vec2(0.0);
+	float md = 8.0;
+	for (int j = -1; j <= 1; j++) {
+		for (int i = -1; i <= 1; i++) {
+			vec2 g = vec2(float(i), float(j));
+			vec2 r = g + hash2(n + g) * 0.86 - f;
+			float d = dot(r, r);
+			if (d < md) {
+				md = d;
+				mr = r;
+				mg = g;
+			}
+		}
+	}
+	float edge = 8.0;
+	for (int j = -1; j <= 1; j++) {
+		for (int i = -1; i <= 1; i++) {
+			vec2 g = mg + vec2(float(i), float(j));
+			vec2 r = g + hash2(n + g) * 0.86 - f;
+			if (dot(mr - r, mr - r) > 0.0001) {
+				edge = min(edge, dot(0.5 * (mr + r), normalize(r - mr)));
+			}
+		}
+	}
+	return vec2(edge, hash2(n + mg + 7.0).x);
+}
+
+float tex(vec2 p) {
+	return texture(noise_tex, p).r;
+}
+
+void fragment() {
+	vec2 p = wpos.xz;
+	float big = tex(p * 0.06) * 0.6 + tex(p * 0.27) * 0.4;
+	float fine = tex(p * 1.3);
+	float thick = COLOR.r + (big - 0.5) * 0.7;
+	float a = smoothstep(0.08, 0.34, thick);
+	vec2 g = vec2(0.0);
+	vec3 col;
+	if (kind == 0) {
+		vec2 q = p * 0.62 + (vec2(tex(p * 0.19), tex(p * 0.19 + 0.5)) - 0.5) * 1.1;
+		vec2 c = plates(q);
+		float gap = 1.0 - smoothstep(0.02, 0.07, c.x);
+		float lip = smoothstep(0.03, 0.09, c.x) * (1.0 - smoothstep(0.1, 0.24, c.x));    // 들린 가장자리에 소금꽃이 핀다
+		col = mix(vec3(0.17, 0.165, 0.155), vec3(0.33, 0.325, 0.31), c.y * 0.5 + fine * 0.5);
+		col = mix(col, vec3(0.5, 0.49, 0.47), lip * smoothstep(0.4, 0.62, fine));
+		col = mix(col, vec3(0.035, 0.03, 0.026), gap);
+		g = (hash2(floor(q) + c.y) - 0.5) * 0.16 + vec2(dFdx(c.x), dFdy(c.x)) * (1.0 - smoothstep(0.0, 0.2, c.x)) * 4.0;
+		a *= mix(0.9, 1.0, lip);
+		ROUGHNESS = 0.82;
+	} else if (kind == 1) {
+		vec2 w = p + (vec2(tex(p * 0.05), tex(p * 0.05 + 0.3)) - 0.5) * 5.0;
+		float ph = dot(w, vec2(0.83, 0.55)) * 5.2;
+		float calm = smoothstep(0.35, 0.65, big);
+		g = vec2(0.83, 0.55) * cos(ph) * 0.17 * calm + (vec2(fine, tex(p * 1.3 + 0.4)) - 0.5) * 0.25;
+		col = mix(vec3(0.115, 0.113, 0.112), vec3(0.19, 0.187, 0.184), 0.5 + 0.3 * sin(ph) * calm + (fine - 0.5) * 0.6);
+		ROUGHNESS = 0.97;
+	} else {
+		vec2 u = vec2(cos(deg), sin(deg));
+		float v = dot(p, vec2(-u.y, u.x)) + (tex(p * 0.09) - 0.5) * 0.9;
+		float ph = v * 6.2832 / 1.05;                                  // 두둑 사이 105cm
+		float worn = smoothstep(0.3, 0.6, tex(p * 0.13 + 0.2));          // 무너진 데
+		float s = sin(ph);
+		g = vec2(-u.y, u.x) * cos(ph) * mix(0.55, 0.2, worn) + (vec2(fine, tex(p * 1.3 + 0.4)) - 0.5) * 0.7;
+		col = mix(vec3(0.034, 0.027, 0.021), vec3(0.115, 0.092, 0.07), smoothstep(-0.7, 0.8, s) * (0.65 + 0.6 * fine));
+		a *= mix(0.95, 0.6, worn * (1.0 - smoothstep(0.35, 0.5, fine)));
+		ROUGHNESS = mix(0.62, 0.95, smoothstep(-0.8, 0.2, s));
+	}
+	NORMAL = normalize(NORMAL - (VIEW_MATRIX * vec4(g.x, 0.0, g.y, 0.0)).xyz);
+	ALBEDO = col * energy;
+	SPECULAR = 0.3;
+	ALPHA = a;
+}
