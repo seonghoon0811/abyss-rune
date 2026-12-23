@@ -34,6 +34,30 @@ func test_packs_grow_and_worth_stays() -> void:
 			check(e.share == 1.0, "정예·네임드의 몫은 그대로")
 
 
+## 던전(g1.3.398): 무리는 커지되 방 수만큼 남고, 좁은 곳은 낮춘 끝을 넘지 않는다. 한 무리가 주는 몫은 열 마리쯤까지, 겹쳐 서지 않는다.
+func test_dungeon_packs_grow() -> void:
+	for row: Array in [["dungeon_02", 28, 21], ["rift_01", 52, 28], ["monastery_03", 14, 20]]:
+		var a := _world(row[0], row[1], 999)
+		var b := _world(row[0], row[1], 8)
+		var small := _sizes(a)
+		var big := _sizes(b)
+		check(b.enemies.size() > a.enemies.size() * 1.5, "%s 적 %d → %d" % [row[0], a.enemies.size(), b.enemies.size()])
+		check(big.size() * 10 >= small.size() * 7, "%s 무리 수 %d → %d" % [row[0], small.size(), big.size()])
+		check(big.max() <= maxi(row[2], small.max()), "%s 가장 큰 무리 %d" % [row[0], big.max()])
+		var stuck := 0
+		for pi: int in b._pack_specs:
+			var pack: Array = b._packs[pi]
+			var worth := 0.0
+			for i in pack.size():
+				worth += pack[i].share
+				for j in i:
+					if pack[i].home.distance_to(pack[j].home) < 0.6:
+						stuck += 1
+			if pack.size() > 10:
+				check(worth <= 12.5, "%s 무리 %d마리의 몫 %.1f" % [row[0], pack.size(), worth])
+		check(stuck <= b.enemies.size() / 20, "%s 겹쳐 선 적 %d쌍" % [row[0], stuck])
+
+
 ## 몫은 경험치와 숨등 빛에 곱한다.
 func test_share_scales_reward() -> void:
 	var gain := func(share: float) -> Array:

@@ -72,6 +72,7 @@ func _run(data: GameData, seed_value: int) -> Dictionary:
 		pl.set_level(_start, 0.0)
 		pl.growth.flags["sera_gift"] = true
 		pl.rebuild_skills()
+		w.load_map(_map)   # 적 무리의 크기·순위는 들어설 때의 주인공 레벨을 따른다(g1.3.398: 이 줄이 없어 레벨 1의 작은 무리로 재고 있었음)
 		pl.refresh_stats(true)
 	var stuck_t := 0.0
 	var stuck_id := -1
