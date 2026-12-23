@@ -56,6 +56,17 @@ static func load_default() -> GameData:
 	return data
 
 
+## 무기 꾸러미(kits)가 아직 없는 무기의 이름
+const WEAPON_NAMES := {"staff": "등불 지팡이", "jav": "투창", "orb": "룬 구슬", "tome": "룬 책", "chain": "사슬등"}
+## 무기 정의(kits)가 아직 없는 무기의 특성(시트 02 무기 탭). 정의가 생기면 그쪽 trait를 쓴다.
+const WEAPON_TRAITS := {
+	"jav": "박힌 창이 곧 표식이다. 거두면 표식이 터진다.",
+	"orb": "새긴 문자가 구슬에 담겨 나를 따라다닌다.",
+	"tome": "한 번 새긴 문자를 되풀이해 읽는다.",
+	"chain": "등불이 지나간 자취가 문자가 된다.",
+}
+
+
 ## 연출 전 기술 빼기(12-23, 성훈 님 12-21 「빌려 쓴 동작·자리 채움으로 내놓지 말 것」): 정의에 wip true인 기술은
 ## growth.wip_on도 wip_force도 꺼져 있으면 기술 묶음에서 지우고, 직업의 wip_off(처음 칸 loadout · 열리는 레벨 lv)를 덮어쓴다.
 ## 규칙·진화·룬 변화는 그대로 남아 있어 스위치만 켜면 돌아온다.
@@ -75,6 +86,8 @@ func _drop_wip() -> void:
 		var ks: Dictionary = cl.get("kits", {})
 		for wid: String in ks.keys():
 			if ks[wid] is Dictionary and bool((ks[wid] as Dictionary).get("wip", false)):
+				var soon: Dictionary = cl.get_or_add("kits_soon", {})   # 직업 소개에는 이름과 특성을 「준비 중」으로 보여 준다
+				soon[wid] = {"name": ks[wid].get("name", ""), "trait": ks[wid].get("trait", {})}
 				ks.erase(wid)
 		var off: Dictionary = cl.get("wip_off", {})
 		if off.get("loadout") is Dictionary and cl.get("loadout") is Dictionary:
@@ -341,6 +354,32 @@ func weapon_trait(cid: String = "", wid: String = "") -> Dictionary:
 		return (k as Dictionary)["trait"]
 	var t: Variant = class_info(c).get("trait", {})
 	return t if t is Dictionary else {}
+
+
+## 직업 소개에 보일 무기 넷(전직 표 growth.paths 차례, 첫 무기가 맨 앞): [{id, name, trait, ready}]. ready = 지금 게임에서 쥘 수 있음.
+func class_weapons(cid: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var ks := kits(cid)
+	var soon: Dictionary = class_info(cid).get("kits_soon", {})
+	for p: Dictionary in weapon_paths(cid, ""):
+		var wid := str(p["weapon"])
+		if out.any(func(w: Dictionary) -> bool: return str(w["id"]) == wid):
+			continue
+		var ready := ks.has(wid) or wid == default_weapon(cid)
+		var k: Dictionary = ks.get(wid, soon.get(wid, {}))
+		out.append({"id": wid, "name": str(k.get("name", WEAPON_NAMES.get(wid, wid))), "ready": ready,
+			"trait": weapon_trait(cid, wid) if ready else k.get("trait", {"name": "", "desc": WEAPON_TRAITS.get(wid, "")})})
+	return out
+
+
+## 직업의 전직 갈래(무기를 비우면 모두): growth.paths의 정의들.
+func weapon_paths(cid: String, wid: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var ps: Dictionary = (balance.get("growth", {}) as Dictionary).get("paths", {})
+	for id: String in ps:
+		if ps[id] is Dictionary and str(ps[id].get("cls", "")) == cid and (wid == "" or str(ps[id]["weapon"]) == wid):
+			out.append(ps[id])
+	return out
 
 
 ## 쥔 무기의 정의(없으면 {}).

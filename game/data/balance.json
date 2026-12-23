@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.448",
+  "version": "g1.3.455",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -46,7 +46,60 @@
     "crit": 0.08,
     "crit_mul": 1.6,
     "rune_max": 100,
-    "rune_start": 50
+    "rune_start": 50,
+    "hurt": {
+      "_note": "g1.3.390 맞기 규칙(기획서 스레드 12-23 답 — 밸런스 쪽 의견, 성훈 님 결정 아님). on false = 꺼짐(하나씩 켜고 잼). 보통 맞음은 안 멈춤(화면에서 윗몸만 움찔, 지금과 같음). stagger: ranks 등급이 최대 생명 frac를 넘게 친 한 방(줄인 뒤 피해)에 time초 묶임(하던 평타·기술 끊김), again초 안엔 다시 안 걸림(again은 Claude 가정). knock: ranks 등급의 moves 기술 가운데 fx 판정(찍기·도약·돌진 — 같은 기술의 고리·금·남는 장판은 아님)에 맞으면 친 쪽을 보며 push m 밀려 time초 누웠다가 rise초 일어남(일어나는 동안 무적), 누운 동안과 그 뒤 again초는 다시 안 넘어짐. 누운 뒤 roll_after초부터 대시(회피가 찼을 때) = 커서 쪽으로 구르며 일어남, rise_iframe초 무적(로스트아크 기상).",
+      "stagger": {
+        "on": false,
+        "ranks": [
+          "elite",
+          "named",
+          "boss"
+        ],
+        "frac": 0.15,
+        "time": 0.4,
+        "again": 2.0
+      },
+      "knock": {
+        "on": false,
+        "ranks": [
+          "named",
+          "boss"
+        ],
+        "moves": [
+          "smash",
+          "smash_s",
+          "lamp_slam",
+          "gate_bar",
+          "gk_slab",
+          "cp_quake",
+          "leap",
+          "gk_leap",
+          "gk_roof",
+          "rm_pounce",
+          "bar_hop",
+          "charge",
+          "charge_s",
+          "cart_charge",
+          "gate_rush",
+          "gate_rush2",
+          "mr_ram",
+          "cp_charge",
+          "rm_rush"
+        ],
+        "fx": [
+          "slam",
+          "rush",
+          "cart"
+        ],
+        "time": 1.2,
+        "rise": 1.0,
+        "push": 1.2,
+        "again": 10.0,
+        "roll_after": 0.25,
+        "rise_iframe": 1.0
+      }
+    }
   },
   "camera": {
     "_note": "고정 쿼터뷰. pitch = 내려다보는 각도, distance = 캐릭터에서 카메라까지 거리, fov = 세로 시야각. follow_rate = 뒤따르는 빠르기(클수록 바짝, 0이면 완전히 고정). zoom_min~zoom_max = 마우스 휠 확대·축소 배율(거리에 곱함), zoom_step = 한 칸.",
@@ -11589,8 +11642,8 @@
               "mesh": "lk_lantern",
               "how": "arc",
               "size": 1.6,
-              "lift": 5.0,
-              "out": 2.2,
+              "lift": 3.8,
+              "out": 1.2,
               "hold": 0.05
             }
           },
@@ -11610,8 +11663,8 @@
               "mesh": "lk_lantern",
               "how": "arc",
               "size": 1.6,
-              "lift": 5.0,
-              "out": 2.2,
+              "lift": 2.4,
+              "out": 1.6,
               "hold": 0.05
             }
           },
@@ -11631,8 +11684,8 @@
               "mesh": "lk_lantern",
               "how": "arc",
               "size": 1.6,
-              "lift": 5.0,
-              "out": 2.2,
+              "lift": 4.0,
+              "out": 1.4,
               "hold": 0.05
             }
           }
@@ -15604,6 +15657,12 @@
       "name": "파수꾼",
       "origin": "잿빛 성채령",
       "role": "근접 전사",
+      "level_name": "쉬움",
+      "style": [
+        "근접",
+        "버티기",
+        "무리 쓸기"
+      ],
       "verb": "성채는 무너졌다. 그래도 나는 아직 서 있다.",
       "quote": "버티면 된다. 늘 그랬듯이.",
       "card": "잿빛 성채령에서 등불을 지키던 전사. 몸에 불씨를 쌓을수록 단단해지고, 그 불씨를 태워 크게 벤다.",
@@ -32083,6 +32142,12 @@
       "name": "길잡이",
       "origin": "바람길",
       "role": "원거리 추적자",
+      "level_name": "보통",
+      "style": [
+        "먼 거리",
+        "움직이며 쏘기",
+        "한 적 쫓기"
+      ],
       "verb": "바람길의 길은 이제 아무도 모른다. 나 말고는.",
       "quote": "멈추면 먹힌다. 계속 가.",
       "card": "바람길에서 어둠 속 길을 이어 온 추적자. 사냥감에 표식을 남기고, 놓치지 않을 때까지 쫓는다.",
@@ -42741,6 +42806,12 @@
       "name": "점등사",
       "origin": "등탑령",
       "role": "룬 마법사",
+      "level_name": "어려움",
+      "style": [
+        "넓은 공격",
+        "자리 잡기",
+        "글자 터뜨리기"
+      ],
       "verb": "등탑의 불은 꺼졌다. 내가 들고 나온 하나만 빼고.",
       "quote": "이 빛, 헛되이 쓰진 않겠어.",
       "card": "등탑령에서 룬 문자를 익힌 학자. 땅에 문자를 새기고 주문으로 읽어 터뜨린다. 몸이 약해 등불막에 기댄다.",
