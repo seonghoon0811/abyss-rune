@@ -75,6 +75,11 @@ const BALANCE: Dictionary = {
 		"boss_step": "num:0.01..1",
 		"boss_spill": "num:0..100",
 		"boon": "dict",
+		"lamp?": {   # 숨등 심지 접사가 쓰는 고정 값(g1.3.354, Player.pour)
+			"push_r": "num:0..20",
+			"pour_hurt_heal": "num:0..5",
+			"low_full_at": "num:0..1",
+		},
 	},
 	"growth": {   # 5단계 성장 v2(g1.3.13x) — 칸 뜻은 balance.json growth._note, 규칙은 src/sim/growth.gd
 		"xp_k": "num:>0",
