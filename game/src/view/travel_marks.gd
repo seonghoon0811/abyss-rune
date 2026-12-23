@@ -60,7 +60,7 @@ func build(w: World, terrain: FieldTerrain) -> void:
 		lab.font = UiKit.serif()
 		lab.font_size = 28
 		lab.outline_size = 5
-		lab.pixel_size = 0.0075
+		lab.pixel_size = 0.0075 * CameraRig.text_k
 		lab.modulate = Color(1.0, 0.86, 0.6, 0.0)
 		lab.outline_modulate = Color(0.04, 0.03, 0.02, 0.0)
 		lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED

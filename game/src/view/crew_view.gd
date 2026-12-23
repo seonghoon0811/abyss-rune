@@ -7,6 +7,9 @@ const LAMP_RANGE := 13.0
 const LAMP_ENERGY := 2.6
 const SACK_COLOR := Color(0.55, 0.78, 1.0)
 const DIM := 0.7                      ## 불 켜진 내 등이 없는 동안 내 둘레 밝기(0이면 싸울 수 없다)
+const LAYER := 1 << 7                  ## 길동무 층: 사람만 비추는 빛(FILL)이 땅과 풀은 건드리지 않게
+const FILL := 3.0                      ## 등이 꺼진 뒤 길동무 몸에만 닿는 빛 — 들판은 어두운 채로 사람만 읽힌다(코디 12-23)
+const FILL_COLOR := Color(0.78, 0.84, 0.95)
 const RUN_FROM := 2.6                  ## 이보다 빠르면 뛴다(m/s)
 
 var view: WorldView
@@ -37,7 +40,7 @@ func tick(dt: float) -> void:
 	view.player_view.model.belt_lantern(not on or tale.tossed, not on or tale.black or tale.beat == "wake")
 	for who: String in _men.keys():
 		if not tale.crew.has(who):
-			(_men[who]["cm"] as Node3D).queue_free()
+			_free(who)
 			_men.erase(who)
 	if not on:
 		return
@@ -46,6 +49,11 @@ func tick(dt: float) -> void:
 		if not _men.has(who):
 			_men[who] = _make(who, p)
 		_pose(_men[who], p, dt)
+		var fl: OmniLight3D = _men[who]["fill"]
+		var body: Vector3 = (_men[who]["cm"] as Node3D).position
+		var side := view.camera.global_basis.z   # 보는 쪽 위에서 비춰야 머리와 옷이 읽힌다
+		fl.position = body + Vector3(side.x, 0.0, side.z).normalized() * 1.5 + Vector3(0, 2.6, 0)
+		fl.light_energy = move_toward(fl.light_energy, 0.0 if bool(p["light"]) else FILL * _gain() * (0.35 if tale.lit else 1.0), dt * 4.0)
 	if _men.has("gran"):
 		var gl: OmniLight3D = _men["gran"]["light"]
 		var burning := tale.lit and not tale.tossed
@@ -53,19 +61,33 @@ func tick(dt: float) -> void:
 		(_men["gran"]["cm"] as CharacterModel).hand_lantern(not tale.tossed, burning)
 	if _men.has("yura"):
 		var yl: OmniLight3D = _men["yura"]["light"]
-		yl.light_energy = move_toward(yl.light_energy, 4.0 * _gain() if bool(tale.crew["yura"]["light"]) else 0.0, dt * 2.0)
+		yl.light_energy = move_toward(yl.light_energy, 2.8 * _gain() if bool(tale.crew["yura"]["light"]) else 0.0, dt * 2.0)
 
 
 func on_event(e: Dictionary) -> void:
 	if e["kind"] == &"map_loaded":
 		for who: String in _men:
-			(_men[who]["cm"] as Node3D).queue_free()
+			_free(who)
 		_men.clear()
 		if _shoe != null:
 			_shoe.queue_free()
 			_shoe = null
 	elif e["kind"] == &"pro_cue" and str(e["what"]) == "vanish":
 		_drop_shoe(e["pos"])
+
+
+func _free(who: String) -> void:
+	(_men[who]["cm"] as Node3D).queue_free()
+	(_men[who]["fill"] as Node3D).queue_free()
+
+
+## 머리 위 이름 [{name, head, down}](말풍선 Speech가 그림): 넷 가운데 누가 남았는지 알아보게.
+func names() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if Prologue.active(view.world):
+		for who: String in _men:
+			out.append({"who": who, "name": _men[who]["name"], "head": head(who), "down": str(_men[who]["act"]) == "down"})
+	return out
 
 
 static func _gain() -> float:
@@ -85,7 +107,18 @@ func _make(who: String, p: Dictionary) -> Dictionary:
 	l.position = Vector3(0.45, 1.0, 0.0)
 	l.visible = who in ["gran", "yura"]
 	cm.add_child(l)
-	return {"cm": cm, "light": l, "act": ""}
+	cm.set_layers(CharacterModel.ACTOR_LAYER | LAYER)
+	var f := OmniLight3D.new()
+	f.light_cull_mask = LAYER
+	f.light_color = FILL_COLOR
+	f.light_energy = 0.0
+	f.omni_range = 4.2
+	f.omni_attenuation = 0.6
+	f.light_specular = 0.2
+	f.light_volumetric_fog_energy = 0.0
+	f.shadow_enabled = false
+	add_child(f)
+	return {"cm": cm, "light": l, "fill": f, "act": "", "name": str(pr["name"])}
 
 
 func _pose(m: Dictionary, p: Dictionary, dt: float) -> void:

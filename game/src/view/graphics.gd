@@ -280,7 +280,7 @@ func apply(viewport: Viewport, sun: DirectionalLight3D, env: Environment) -> voi
 	sun.shadow_normal_bias = float(FP_NORMAL_BIAS[level]) if fp else 2.0
 	if mode >= 0:
 		sun.directional_shadow_mode = mode as DirectionalLight3D.ShadowMode
-		sun.directional_shadow_max_distance = float(p[1])
+		sun.directional_shadow_max_distance = float(p[1]) * CameraRig.text_k
 		sun.directional_shadow_blend_splits = false
 
 

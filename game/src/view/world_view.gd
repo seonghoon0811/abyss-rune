@@ -68,6 +68,7 @@ func setup(w: World) -> void:
 	add_child(quest_marks)
 	add_child(light_trail)
 	world = w
+	CameraRig.tune(w.data.section("camera"))
 	_build_environment()
 	_make_player_view()
 	fx = CombatFx.new()
@@ -137,7 +138,7 @@ func _make_player_view() -> void:
 ## 규칙의 무기 이름(balance classes.*.weapon) → 그림 무기 종류.
 static func weapon_kind(w: String) -> String:
 	match w:
-		"bow", "dual_crossbow":   # 쌍석궁(12-23)은 모델 전이라 장궁을 빌려 그림(연출 전)
+		"bow", "dual_crossbow", "heavy_crossbow":   # 쌍석궁·대쇠뇌(12-23)는 모델 전이라 장궁을 빌려 그림(연출 전)
 			return "bow"
 		"staff":
 			return "lamp_staff"
@@ -1617,6 +1618,7 @@ func _rebuild_map() -> void:
 	if world.map.theme == "hold":   # 성채(g1.3.208): 등을 켜고 사는 곳이라 잿빛 막을 걷는다(첫 캡처에서 뜰과 성문이 뿌옇게 묻혔다)
 		_env.volumetric_fog_density = 0.005
 		_env.fog_density *= 0.4
+	_env.fog_density /= CameraRig.text_k   # 카메라가 멀어진 만큼 주인공 앞에 낀 안개가 두꺼워지지 않게(g1.3.365)
 	if world.map.theme == "under":
 		_env.volumetric_fog_density = 0.007   # 0.014는 화면 전체가 잿빛으로 뿌옜다(Forward+ 캡처) — 빛 기둥 둘레만 줄기가 서게
 		# 높이 안개는 웹(가벼운 그리기)만: 고급 그리기(Forward+)에선 높이 안개가 잿빛으로 칠해져 솟은 바위가 잿빛 판이 됐다
