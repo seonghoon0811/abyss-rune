@@ -1,0 +1,87 @@
+class_name ShadeView
+extends Node3D
+## 분신이 차례로 내닫는다(g1.3.355, 성훈 님 12-23 「여러 분신들을 소환해서 순차적으로 공격하거나」).
+## 판정은 세운 이의 것 그대로(strikes[].shade = {clip 동작, hit 그 동작이 닿는 초}) — 여기서는 예고 줄이 시작하는 자리에
+## 같은 몸을 비쳐 보이게 세우고, 닿는 순간에 맞춰 줄을 따라 달리게 한 뒤 흩는다. 맞지도 막지도 않는다.
+
+const THIN := 0.45          ## 비쳐 보이는 정도(0 = 온전한 몸)
+const EDGE := Color(0.72, 0.78, 0.86)
+const RUN := Vector2(-0.22, 0.3)   ## 닿는 순간 앞뒤로 달리는 시간(초)
+const FADE_IN := 0.3
+const FADE_OUT := 0.45
+
+var fx: CombatFx
+var _idle := {}                    ## 몸 이름 → 쉬는 몸들
+var _live: Array[Dictionary] = []
+
+
+## cfg = 세운 이의 몸 자료(이름 있는 적은 제 칸을 얹은 것), o = 굳힌 판정, delay초 뒤 닿는다.
+func raise(e: Enemy, cfg: Dictionary, o: Dictionary, delay: float) -> void:
+	var sh: Dictionary = o["shade"]
+	var key := e.kind + "/" + e.named_id
+	var pool: Array = _idle.get_or_add(key, [])
+	var m: CharacterModel = pool.pop_back() if not pool.is_empty() else _build(cfg)
+	var c: Vector2 = o["center"]
+	var d: Vector2 = o["dir"]
+	var from := Vector3(c.x, 0.0, c.y)
+	m.position = from
+	m.rotation.y = -d.angle()
+	m.visible = true
+	m.anim.active = true
+	var clip := str(sh["clip"])
+	var hit := float(sh["hit"])
+	var speed := maxf(hit / maxf(delay, 0.1), 1.0)   # 예고보다 긴 준비는 빨리 감는다
+	m.play_from(clip, maxf(hit - delay * speed, 0.0), speed, 0.0)
+	_live.append({"m": m, "key": key, "owner": e.id, "t": -delay, "from": from, "way": Vector3(d.x, 0.0, d.y) * float(o["length"]), "born": -delay})
+	if fx.impact != null:
+		fx.impact.dust(from, 5, 0.6, 1.6, 1.3, 0.5, Vector3.UP, 0.0)
+
+
+func cancel(owner: int) -> void:
+	for s in _live:
+		if int(s["owner"]) == owner:
+			s["t"] = maxf(float(s["t"]), RUN.y)
+
+
+func clear() -> void:
+	for s in _live:
+		(s["m"] as Node).queue_free()
+	_live.clear()
+	for k: String in _idle:
+		for m: Node in _idle[k]:
+			m.queue_free()
+	_idle.clear()
+
+
+func up() -> int:
+	return _live.size()
+
+
+func _build(cfg: Dictionary) -> CharacterModel:
+	var m := CharacterModel.new()
+	add_child(m)
+	m.setup(false, str(cfg.get("body", "ghoul")))
+	m.scale = Vector3.ONE * float(cfg.get("scale", 1.0))
+	var tint: Array = cfg.get("tint", [])
+	if tint.size() == 3:
+		m.tint_body(Color(float(tint[0]), float(tint[1]), float(tint[2])))
+	if str(cfg.get("relic", "")) != "":
+		m.add_relic(str(cfg["relic"]), cfg.get("relic_fit", []))
+	m.set_edge(1.0, EDGE)
+	return m
+
+
+func _process(delta: float) -> void:
+	for i in range(_live.size() - 1, -1, -1):
+		var s := _live[i]
+		var m: CharacterModel = s["m"]
+		var t := float(s["t"]) + delta
+		s["t"] = t
+		m.position = (s["from"] as Vector3) + (s["way"] as Vector3) * smoothstep(RUN.x, RUN.y, t)
+		var seen := smoothstep(0.0, FADE_IN, t - float(s["born"])) * (1.0 - smoothstep(RUN.y, RUN.y + FADE_OUT, t))
+		m.sink(1.0 - seen * (1.0 - THIN))
+		if t >= RUN.y + FADE_OUT:
+			m.visible = false
+			m.anim.active = false
+			(_idle[s["key"]] as Array).append(m)
+			_live.remove_at(i)

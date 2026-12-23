@@ -1,0 +1,714 @@
+extends SceneTree
+## 퀘스트 표시·말풍선·할 일·빛길·지도 찍기(g1.3.275). 1막 첫 이야기를 차례로 지나가며 찍는다.
+##   VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a -s "-screen 0 1600x900x24" godot --path game --resolution 1600x900 \
+##     --rendering-driver vulkan -s res://tests/quest_shots.gd -- --out=/tmp/quest [--only=start,meet]
+
+const MAIN_SCENE := "res://src/app/main.tscn"
+var _out := "/tmp/quest"
+var _only: PackedStringArray = []
+var _abbey := false   ## --abbey = q_m03b 「마지막 등불지기」만
+var _vault := false   ## --vault = q_m04b 「허가할 자가 남지 않았다」만
+var _crypt := false   ## --crypt = q_m04 「안에서 잠근 문」만
+var _beacon := false  ## --beacon = q_m02b 「대답하는 불」만
+var _favors := false  ## --favors = 1막 부탁 아홉만
+var _chain := false   ## --chain = q_m03 「사슬 끊는 소리」만
+var _main: Node
+var w: World
+var view: WorldView
+var hud: Hud
+
+
+func _initialize() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--out="):
+			_out = arg.substr(6)
+		elif arg == "--abbey":
+			_abbey = true
+		elif arg == "--vault":
+			_vault = true
+		elif arg == "--crypt":
+			_crypt = true
+		elif arg == "--beacon":
+			_beacon = true
+		elif arg == "--favors":
+			_favors = true
+		elif arg == "--chain":
+			_chain = true
+		elif arg.begins_with("--only="):
+			_only = arg.substr(7).split(",", false)
+	DirAccess.make_dir_recursive_absolute(_out)
+	_run.call_deferred()
+
+
+## 규칙만 빨리 돌리고(그리지 않음) 소식은 화면에 그대로 넘긴다 — 소프트웨어 그리기에서도 몇 분 안에 끝나게.
+func _wait(sec: float) -> void:
+	var cmd := PlayerCmd.new()
+	for i in int(sec / w.dt):
+		w.step(cmd)
+		if i % 4 == 0:
+			_give()
+	_give()
+	view.map_view.call("_tick_walks", view.player_view.position, sec)
+
+
+func _give() -> void:
+	var evs := w.events.drain()
+	view.on_events(evs)
+	hud.on_events(evs)
+
+
+func _settle() -> void:
+	for i in 3:
+		await process_frame
+	(_main.get("rig") as CameraRig).follow(view.focus_point(), 5.0)
+	hud.speech.tick(1.0)
+	hud.call("_dodge_marks", 1.0)
+	if _favors:
+		(hud.get("_about") as Control).modulate.a = 0.0
+	if _beacon or _favors:
+		(hud.get("_banner") as Control).modulate.a = 0.0   # 자리를 옮겨 다니며 찍느라 남은 구역 이름
+
+
+func _shot(name: String) -> void:
+	if not _only.is_empty() and not name.get_slice("_", 1) in _only:
+		return
+	await _settle()
+	RenderingServer.render_loop_enabled = true   # 기다리는 동안은 그리지 않는다(소프트웨어 그리기가 느림)
+	for i in 3:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(_out.path_join(name + ".png"))
+	RenderingServer.render_loop_enabled = false
+	print(Time.get_ticks_msec() / 1000, "초 캡처 ", name, " 할 일=", w.quests.todo(), " 장면=", w.quests.scene)
+
+
+func _put(at: Vector2, face := Vector2.INF) -> void:
+	w.player.place(w.nav.nearest_walkable(at, 5.0))
+	if face != Vector2.INF:
+		w.player.face_to(face)
+
+
+func _until(ok: Callable) -> void:
+	for i in 400:
+		if bool(ok.call()):
+			break
+		await _wait(0.5)
+
+
+func _line(id: String, n: int) -> void:
+	await _until(func() -> bool: return w.quests.scene == id and w.quests.line_i >= n)
+	await _wait(0.4)
+
+
+func _run() -> void:
+	_main = (load(MAIN_SCENE) as PackedScene).instantiate()
+	_main.set("auto_graphics", false)
+	_main.set("skip_warm", true)
+	root.add_child(_main)
+	while not bool(_main.get("playing")):
+		await process_frame
+	w = _main.get("world")
+	view = _main.get("view")
+	hud = _main.get("hud")
+	w.spawn_enabled = false
+	w.enemies.clear()
+	view.call("_clear_enemy_views")
+	(_main.get("router") as InputRouter).override_cmd = PlayerCmd.new()
+	var q := w.quests
+	RenderingServer.render_loop_enabled = false
+	q.set("_map_id", w.map.id)
+	if _abbey:
+		await _run_abbey()
+		return
+	if _vault:
+		await _run_vault()
+		return
+	if _crypt:
+		await _run_crypt()
+		return
+	if _favors:
+		await _run_favors()
+		return
+	if _beacon:
+		await _run_beacon()
+		return
+	if _chain:
+		await _run_chain()
+		return
+	q.set("_map_t", -30.0)   # 첫 말을 미뤄 느낌표를 먼저 찍는다
+	_put(q.spot("sera") + Vector2(3.6, 2.6), q.spot("sera"))
+	await _settle()
+	await _shot("01_new")
+	q.set("_map_t", 2.0)
+	await _line("m01_start", 0)
+	await _shot("02_talk")
+	await _until(func() -> bool: return q.scene == "")
+	await _wait(1.6)
+	await _shot("03_trail")
+	_put(q.spot("lamp_post") + Vector2(-3.4, 0.6), q.spot("lamp_post"))
+	await _line("m01_meet", 0)
+	await _shot("04_meet")
+	_put(q.spot("lamp_post") + Vector2(-0.6, 1.0), q.spot("lamp_post"))
+	await _until(func() -> bool: return w.flags.has("q_m01.1"))
+	await _line("m01_lit", 0)
+	await _shot("05_lit")
+	await _line("m01_lit", 3)
+	await _shot("06_kinan")
+	await _until(func() -> bool: return w.flags.has("m01_go"))
+	await _wait(1.8)
+	await _shot("07_walk")
+	await _wait(20.0)
+	q.set("_map_t", -60.0)
+	_put(q.spot("sera") + Vector2(3.6, 2.6), q.spot("sera"))
+	await _settle()
+	await _shot("08_ready")
+	q.set("_map_t", 2.0)
+	_put(q.spot("gatekeeper") + Vector2(1.5, 2.6), q.spot("gatekeeper"))
+	await _line("m01_gate", 0)
+	await _shot("09_gate")
+	await _until(func() -> bool: return q.scene == "")
+	_put(q.spot("sera") + Vector2(2.4, 1.4), q.spot("sera"))
+	await _line("m01_fire", 5)
+	await _shot("10_fire")
+	await _until(func() -> bool: return w.flags.has("q_m01"))
+	q.set("_map_t", -30.0)
+	_put(q.spot("gatekeeper") + Vector2(-0.6, 3.6), q.spot("gatekeeper"))
+	await _settle()
+	await _shot("11_next")
+	_put(q.spot("arin") + Vector2(2.6, 1.6), q.spot("arin"))
+	await _wait(0.3)
+	await _shot("12_favor")
+	_put(Vector2(-6.0, -13.0))
+	await _settle()
+	hud.world_map.toggle()
+	await _shot("13_map")
+	quit(0)
+
+
+## 둘레 far m 안의 이 무리만 남긴다(다른 무리가 끼어들면 이야기가 멈춘다).
+func _keep(ok: Callable) -> void:
+	for e: Enemy in w.enemies.duplicate():
+		if not bool(ok.call(e)):
+			w.enemies.erase(e)
+			w.active.erase(e)
+
+
+## 읽은 글을 접는다(찍는 동안은 화면 시계가 안 흘러 저절로 닫히지 않는다).
+func _close_note() -> void:
+	hud.set("_rec_t", 0.0)
+	(hud.get("_rec") as Control).visible = false
+
+
+## q_m02b: 문 → 방앗간·비석·수레 → 등진 병사 열 → 무덤 → 일지 → 오르반 → 불 둘 → 문지기가 온다 → 넷째 줄.
+func _run_beacon() -> void:
+	var q := w.quests
+	for id: String in ["q_m01", "q_m02"]:
+		q.call("_mark_done", id, true)
+	q.call("_next")
+	view.map_view.apply_holds(w)
+	q.set("_map_t", 2.0)
+	_put(q.spot("gatekeeper") + Vector2(1.5, 2.6), q.spot("gatekeeper"))
+	await _line("m02b_gate", 0)
+	await _shot("01_gate")
+	await _until(func() -> bool: return w.flags.has("m02b_ask"))
+	for s: Array in [["w_rem_mill", "m02b_mill", 0, "02_mill"], ["w_rem_bridge", "m02b_bridge", 1, "03_bridge"], ["w_rem_grave", "m02b_graves", 1, "04_graves"]]:
+		_put(q.spot(str(s[0])) + (Vector2(-2.4, 2.4) if str(s[0]) != "w_rem_grave" else Vector2(-6.0, -5.0)), q.spot(str(s[0])))
+		await _line(str(s[1]), int(s[2]))
+		await _shot(str(s[3]))
+		await _until(func() -> bool: return q.scene == "")
+	w.inter.finish_for_test(w, "w_stele_king")
+	_put(q.spot("w_stele_king") + Vector2(1.6, 2.0), q.spot("w_stele_king"))
+	await _wait(0.4)
+	await _shot("05_stele")
+	_close_note()
+	w.inter.finish_for_test(w, "w_rem_beacon")
+	_put(q.spot("w_rem_beacon") + Vector2(-2.0, 2.2), q.spot("w_rem_beacon"))
+	await _line("m02b_log", 0)
+	await _shot("06_log")
+	_close_note()
+	w.player.hp_max = 99999.0
+	w.player.hp = 99999.0
+	w.spawn_enabled = true
+	w.call("_spawn_enemies")
+	_keep(func(e: Enemy) -> bool: return bool((w._pack_specs.get(e.pack, {}) as Dictionary).get("still", false)) or str((w._pack_specs.get(e.pack, {}) as Dictionary).get("flag", "")) == "orban")
+	w.auto_on = false   # 다섯 걸음 안이면 자동 기술이 먼저 깨운다. 서 있는 줄을 찍으려고 끈다
+	_put(q.spot("w_watchdead") + Vector2(-3.0, 7.0), q.spot("w_watchdead"))
+	await _line("m02b_watch", 1)
+	await _shot("07_watch")
+	await _until(func() -> bool: return q.scene == "")
+	var o: Enemy = w.enemies.filter(func(e: Enemy) -> bool: return e.named_id == "orban")[0]
+	w.auto_on = true
+	_put(o.pos + Vector2(-5.0, 3.0), o.pos)
+	for i in 900:
+		w.step(PlayerCmd.new())
+		_give()
+		if (o.barked & 4) != 0 and o.state_t > 1.2:
+			break
+	await _shot("08_three")
+	o.hp = o.hp_max * 0.38
+	for i in 900:
+		w.step(PlayerCmd.new())
+		_give()
+		if w.enemies.any(func(e: Enemy) -> bool: return e.bowed()):
+			break
+	await _shot("09_two")
+	o.hp = 0.0
+	o.drop_dead()
+	w.call("_on_kill", o, Vector2.RIGHT)
+	w.free_hold_for_test("w_post")
+	await _line("m02b_orban", 1)
+	await _shot("10_orban")
+	await _until(func() -> bool: return q.scene == "")
+	_put(q.spot("lamp_fort") + Vector2(1.6, 2.2), q.spot("lamp_fort"))
+	await _line("m02b_two", 0)
+	await _shot("11_two")
+	await _line("m02b_haron", 0)
+	await _wait(3.0)
+	await _shot("12_haron")
+	await _line("m02b_haron", 8)
+	await _shot("13_told")
+	await _line("m02b_haron", 10)
+	await _shot("14_stranded")
+	await _until(func() -> bool: return w.flags.has("q_m02b"))
+	_put(q.spot("w_fourth") + Vector2(-4.2, -2.6), Vector2(522.0, -139.4))
+	await _line("m02b_fourth", 1)
+	await _shot("15_fourth")
+	quit(0)
+
+
+## 1막 부탁 아홉: [지도, 장면 이름, 켜 둘 조건, 기다릴 줄, 서는 자리(그 사람·물건에서), 그림 이름]. 줄이 -1이면 물건을 살핀 글.
+const FAVOR_SHOTS := [
+	["ash_01", "w_rem_seed", [], -1, [-2.2, 1.8], "01_seed"],
+	["ash_01", "w_stele_plenty", [], -1, [-2.0, 2.2], "02_plenty"],
+	["ash_01", "s01_share", ["item_seed"], 7, [2.4, 1.6], "03_share"],
+	["ash_01", "", ["q_s01", "later:q_s01"], 0, [], "04_sprout"],
+	["ash_01", "s08_ask", ["q_m02b"], 2, [-2.6, 1.8], "05_wall"],
+	["ash_01", "s08_hinge", ["q_m02b", "s08_ask", "item_bolt"], 4, [-2.6, 1.8], "06_hinge"],
+	["ash_01", "s07_ask", ["q_s08"], 1, [2.4, 2.0], "07_iron"],
+	["ash_01", "s07_pipe", ["item_chain", "cage_dig", "s07_ask"], 4, [2.4, 2.0], "08_pipe"],
+	["ash_01", "s06_ask", ["q_m04", "q_s07"], 4, [2.4, 2.0], "09_desk"],
+	["ash_01", "s06_glass", ["elda_down", "s06_ask"], 2, [2.4, 2.0], "10_glass"],
+	["ash_01", "s10_ask", ["q_s06a"], 0, [2.0, 2.2], "11_debt"],
+	["ash_01", "s10_paid", ["s10_ask", "s10_sound"], 2, [2.0, 2.2], "12_paid"],
+	["ash_08", "f_rem3", [], -1, [-2.2, 2.0], "13_shoe"],
+	["under_01", "s02_shoe", ["item_shoe"], 5, [2.6, 1.4], "14_nian"],
+	["under_01", "s21_ask", [], 3, [2.4, 2.2], "15_edina"],
+	["under_01", "s21_point", ["s21_ask", "q_s21_ready"], 2, [2.4, 2.2], "16_point"],
+	["ash_02", "s03_ask", [], 3, [2.2, 2.2], "17_arin"],
+	["ash_05", "b_rem_braz", ["s03_ask"], -1, [-2.2, 2.0], "18_plate"],
+	["ash_02", "s03_tamu", ["s03_ask", "item_plate", "q_s03"], 3, [2.4, 1.6], "19_tamu"],
+	["ash_02", "s03_kinan", ["s03_told", "later:s03_told"], 1, [1.0, 2.6], "20_kinan"],
+	["ash_03", "s22_case", ["item_dispatch"], 3, [2.4, 2.4], "21_kael"],
+	["ash_04", "c_rem_room", [], -1, [-2.0, 2.4], "22_room"],
+	["ash_07", "s_rem_ore", [], -1, [-2.2, 2.0], "23_miner"],
+	["ash_06", "s07_cage", [], 2, [-2.6, 2.4], "24_cage"],
+	["dungeon_01", "s10_hear", ["q_m04", "s10_ask", "s10_sound"], 0, [-2.4, 1.6], "25_altar"]]
+
+func _run_favors() -> void:
+	var q := w.quests
+	for id: String in q.cfg["quests"]:
+		q.done[id] = true
+	for sid: String in q.cfg["scenes"]:
+		if (q.cfg["quests"] as Dictionary).has(str(q.cfg["scenes"][sid]["quest"])):
+			q.said[sid] = true
+	q.call("_next")
+	for k: String in ["z8", "z9", "z10", "m03_free", "m03_in", "m03_sat", "q_m03", "m01_gone"]:
+		w.set_flag(k)
+	w.player.set_level(20, 0.0)   # 낮은 레벨은 높은 땅에서 밀려난다
+	for s: Array in FAVOR_SHOTS:
+		var id := str(s[1])
+		if not _only.is_empty() and not str(s[5]).get_slice("_", 1) in _only:
+			continue
+		for k: String in s[2]:
+			w.set_flag(k)
+		if w.map.id != str(s[0]):
+			await _goto(str(s[0]))
+		view.map_view.apply_holds(w)
+		q.call("_stop_scene")
+		q.set("_rest", 0.0)
+		for sid: String in q.cfg["scenes"]:   # 찍을 장면만 남긴다
+			q.said[sid] = true
+		if id == "":
+			_put(Vector2(-22.4, -1.4), Vector2(-24.8, -3.3))
+			await _shot(str(s[5]))
+			continue
+		var scene := int(s[3]) >= 0
+		var at := q.spot(str(q.cfg["scenes"][id]["at"]) if scene else id)
+		_put(at + Vector2(float(s[4][0]), float(s[4][1])), at)
+		if scene:
+			q.said.erase(id)
+			await _line(id, int(s[3]))
+		else:
+			if id == "c_rem_room":
+				w.inter.finish_for_test(w, "c_rub_wall")
+			w.inter.finish_for_test(w, id)
+			await _wait(0.4)
+		await _shot(str(s[5]))
+		_close_note()
+	if _only.is_empty() or "list" in _only:
+		for f: Dictionary in q.cfg["favors"]:   # 짐 창 「기록」의 맡은 부탁: 몇은 하는 중, 몇은 돌아갈 차례
+			w.flags.erase(str(f["flag"]))
+			if f.has("open"):
+				w.set_flag(str(f["open"]))
+		hud.window.open("bag")
+		hud.window.bag_tab = "record"
+		await _shot("26_list")
+		hud.window.bag_tab = "gear"
+		await _shot("27_list")
+	quit(0)
+
+
+func _bren() -> Enemy:
+	for e in w.enemies:
+		if e.named_id == "bren":
+			return e
+	return null
+
+
+## q_m03: 문 → 마을 → 목책 밖 → 브렌 → 우리 → 문 앞의 이름 → 불가.
+func _run_chain() -> void:
+	var q := w.quests
+	for id: String in ["q_m01", "q_m02", "q_m02b"]:
+		q.done[id] = true
+		w.set_flag(id)
+	for sid: String in q.cfg["scenes"]:
+		if not sid.begins_with("m03"):
+			q.said[sid] = true
+			w.set_flag(str((q.cfg["scenes"][sid] as Dictionary).get("set", "")))
+	q.call("_next")
+	view.map_view.apply_holds(w)
+	q.set("_map_t", 2.0)
+	_put(q.spot("gatekeeper") + Vector2(-0.6, 3.6), q.spot("gatekeeper"))
+	await _line("m03_gate", 1)
+	await _shot("01_gate")
+	await _until(func() -> bool: return w.flags.has("m03_ask"))
+	_put(q.spot("durgan") + Vector2(2.4, 1.8), q.spot("durgan"))
+	await _line("m03_forge", 0)
+	await _shot("02_forge")
+	_put(q.spot("lamp_village") + Vector2(1.6, 1.2), q.spot("lamp_village"))
+	await _line("m03_village", 0)
+	await _shot("03_village")
+	await _until(func() -> bool: return q.scene == "")
+	w.spawn_enabled = true
+	w.call("_spawn_enemies")
+	w.player.hp_max = 99999.0
+	w.player.hp = 99999.0
+	for e: Enemy in w.enemies.duplicate():
+		if w._pack_zone.get(e.pack, "") != "z8":
+			w.enemies.erase(e)
+			w.active.erase(e)
+	_put(q.spot("m03_look"), q.spot("b8"))
+	await _line("m03_out", 1)
+	await _shot("04_out")
+	await _until(func() -> bool: return w.flags.has("m03_lure"))
+	var b := _bren()
+	for e: Enemy in w.enemies.duplicate():
+		if e.pack != b.pack:
+			w.enemies.erase(e)
+			w.active.erase(e)
+	_put(b.pos + Vector2(-5.0, 2.0), b.pos)
+	for i in 400:
+		w.step(PlayerCmd.new())
+		_give()
+		if (b.barked & 4) != 0 and b.state_t > 1.35:
+			break
+	await _shot("05_whistle")
+	for i in 60:
+		w.step(PlayerCmd.new())
+		_give()
+	await _shot("06_fight")
+	b.hp = 0.0
+	b.drop_dead()
+	w.call("_on_kill", b, Vector2.RIGHT)
+	for i in 50:
+		w.step(PlayerCmd.new())
+		_give()
+	await _shot("07_loose")
+	for i in 60:
+		w.step(PlayerCmd.new())
+		_give()
+	await _shot("08_flee")
+	await _until(func() -> bool: return q.said.has("m03_bren"))
+	w.free_hold_for_test("z8")
+	w.inter.finish_for_test(w, "cage_stockade")
+	_put(q.spot("cage_stockade") + Vector2(-0.4, 3.4), q.spot("cage_stockade"))
+	await _line("m03_cage", 2)
+	await _shot("09_cage")
+	await _until(func() -> bool: return w.flags.has("m03_free"))
+	await _wait(1.6)
+	await _shot("10_out")
+	_put(q.spot("stele_stockade") + Vector2(-1.4, 1.6), q.spot("stele_stockade"))
+	await _settle()
+	await _shot("11_stele")
+	w.inter.finish_for_test(w, "stele_stockade")
+	_put(q.spot("gatekeeper") + Vector2(-1.8, 3.4), q.spot("gatekeeper"))
+	await _line("m03_names", 3)
+	await _shot("12_names")
+	await _until(func() -> bool: return w.flags.has("m03_in"))
+	_put(q.spot("sera") + Vector2(2.4, 2.8), q.spot("sera"))
+	await _wait(9.0)
+	await _line("m03_fire", 1)
+	await _shot("13_fire")
+	await _until(func() -> bool: return w.flags.has("q_m03"))
+	await _wait(12.0)
+	_put(q.spot("freed_one") + Vector2(2.2, 1.6), q.spot("freed_one"))
+	await _wait(0.5)
+	await _shot("14_seat")
+	quit(0)
+
+
+func _goto(map_id: String) -> void:
+	w.load_map(map_id)
+	_give()
+	await _settle()
+	w.quests.set("_map_id", w.map.id)
+	w.quests.set("_map_t", 2.0)
+
+
+## q_m04b: 해독가와 발굴꾼 → 고원 비석 → 석축 등불 → 파수병 → 고대 문 → 해독가.
+func _run_vault() -> void:
+	var q := w.quests
+	for id: String in ["q_m01", "q_m02", "q_m02b", "q_m03", "q_m03b", "q_m04"]:
+		q.done[id] = true
+		w.set_flag(id)
+	for sid: String in q.cfg["scenes"]:
+		if not sid.begins_with("m04b"):
+			q.said[sid] = true
+			w.set_flag(str((q.cfg["scenes"][sid] as Dictionary).get("set", "")))
+	w.freed["field_01/z10"] = true
+	q.call("_next")
+	view.map_view.apply_holds(w)
+	w.player.hp_max = 99999.0
+	w.player.hp = 99999.0
+	q.set("_map_t", 2.0)
+	_put(q.spot("reader") + Vector2(2.4, 2.0), q.spot("reader"))
+	await _line("m04b_desk", 1)
+	await _shot("01_desk")
+	await _until(func() -> bool: return w.flags.has("m04b_ask"))
+	_put(q.spot("f_stele3") + Vector2(1.4, 2.0), q.spot("f_stele3"))
+	w.inter.finish_for_test(w, "f_stele3")
+	await _wait(0.6)
+	await create_timer(1.0).timeout
+	await _shot("02_stele")
+	hud.set("_rec_t", 0.0)
+	(hud.get("_rec") as Control).visible = false
+	w.spawn_enabled = true
+	await _goto("under_01")
+	_put(q.spot("vault_door"), q.spot("vault_door"))
+	await _wait(1.5)
+	w.exit_want = "vault_door"
+	await _wait(1.0)
+	await _shot("02b_shut")
+	_put(q.spot("lamp_u6") + Vector2(1.6, 1.2), q.spot("lamp_u6"))
+	await _line("m04b_wall", 0)
+	await _shot("03_wall")
+	await _until(func() -> bool: return q.said.has("m04b_wall"))
+	var foe: Enemy = null
+	for e in w.enemies:
+		if e.name == "석축의 파수병":
+			foe = e
+	if foe == null:
+		push_error("파수병이 없다")
+		quit(1)
+		return
+	_put(foe.pos + Vector2(-2.5, -4.0), foe.pos)
+	for i in 60:
+		await process_frame
+		_give()
+	await _shot("04_warden")
+	for i in 40:
+		if foe.state == Enemy.State.DEAD:
+			break
+		w.hit_enemy(foe, 1.0e7, 0.0, Vector2.RIGHT, "skill", &"q")
+		await _wait(0.3)
+	w.spawn_enabled = false
+	w.enemies.clear()
+	w.active.clear()
+	view.call("_clear_enemy_views")
+	_put(q.spot("ub3") + Vector2(1.0, 2.0), q.spot("ub3"))
+	await _line("m04b_hand", 0)
+	await _until(func() -> bool: return q.said.has("m04b_hand"))
+	_put(q.spot("vault_door") + Vector2(-2.8, 1.8), q.spot("vault_door"))
+	await _line("m04b_door", 0)
+	await _shot("05_door")
+	await _line("m04b_door", 3)
+	await _shot("06_open")
+	await _until(func() -> bool: return w.flags.has("q_m04b"))
+	await _goto("field_01")
+	view.map_view.apply_holds(w)
+	_put(q.spot("reader") + Vector2(2.4, 2.0), q.spot("reader"))
+	await _line("m04b_warm", 0)
+	await _shot("07_warm")
+	quit(0)
+
+
+## q_m04: 해독가의 책상 → 묘소 첫 방 → 일지 → 문지기 → 같은 날 → 기록 창의 여덟 칸.
+func _run_crypt() -> void:
+	var q := w.quests
+	for id: String in ["q_m01", "q_m02", "q_m02b", "q_m03", "q_m03b"]:
+		q.done[id] = true
+		w.set_flag(id)
+	for sid: String in q.cfg["scenes"]:
+		if not sid.begins_with("m04"):
+			q.said[sid] = true
+			w.set_flag(str((q.cfg["scenes"][sid] as Dictionary).get("set", "")))
+	q.call("_next")
+	view.map_view.apply_holds(w)
+	w.player.hp_max = 99999.0
+	w.player.hp = 99999.0
+	q.set("_map_t", 2.0)
+	_put(q.spot("reader") + Vector2(2.4, 2.0), q.spot("reader"))
+	await _line("m04_desk", 2)
+	await _shot("01_desk")
+	await _until(func() -> bool: return w.flags.has("m04_ask"))
+	await _goto("dungeon_01")
+	_put(q.spot("back") + Vector2(2.6, 1.0), q.spot("back"))
+	await _line("m04_open", 0)
+	await _shot("02_open")
+	await _until(func() -> bool: return q.scene == "")
+	_put(q.spot("rec_0") + Vector2(1.4, 1.0), q.spot("rec_0"))
+	await _wait(0.6)
+	await create_timer(1.0).timeout
+	await _shot("03_record")
+	hud.set("_rec_t", 0.0)
+	(hud.get("_rec") as Control).visible = false
+	w.spawn_enabled = true
+	await _goto("dungeon_01_f2")
+	var boss: Enemy = null
+	for e in w.enemies:
+		if e.rank == "boss":
+			boss = e
+	if boss == null:
+		push_error("문지기가 없다")
+		quit(1)
+		return
+	_put(boss.pos + Vector2(-4.5, 3.0), boss.pos)
+	for i in 200:
+		await process_frame
+		_give()
+		if boss.state != Enemy.State.IDLE and w.rules.fight_t > 0.6:
+			break
+	await _shot("04_keeper")
+	w.hit_enemy(boss, 1.0e7, 0.0, Vector2.RIGHT, "skill", &"q")
+	for i in 30:
+		await process_frame
+		_give()
+	await _shot("08_phase")
+	for i in 40:   # 단계마다 한 번에 깎이는 끝이 있다
+		if boss.state == Enemy.State.DEAD:
+			break
+		w.hit_enemy(boss, 1.0e7, 0.0, Vector2.RIGHT, "skill", &"q")
+		await _wait(0.5)
+	_put(boss.pos + Vector2(-3.4, 3.0), boss.pos)
+	await _line("m04_keeper", 0)
+	await _shot("05_wrist")
+	await _until(func() -> bool: return q.said.has("m04_keeper"))
+	w.spawn_enabled = false
+	w.enemies.clear()
+	w.active.clear()
+	view.call("_clear_enemy_views")
+	await _goto("field_01")
+	view.map_view.apply_holds(w)
+	_put(q.spot("reader") + Vector2(2.4, 2.0), q.spot("reader"))
+	await _line("m04_same_day", 2)
+	await _shot("06_same_day")
+	await _until(func() -> bool: return w.flags.has("q_m04"))
+	await _wait(1.0)
+	hud.window.open("bag")
+	hud.window.bag_tab = "record"
+	await _shot("07_frags")
+	quit(0)
+
+
+## q_m03b: 문지기 → 세라 → 갇힌 순례자 → 명부 → 오르엔 → 큰 등불 → 불가의 종이.
+func _run_abbey() -> void:
+	var q := w.quests
+	if "orn" in _only:   # 오르엔의 첫마디만
+		w.player.hp_max = 99999.0
+		w.player.hp = 99999.0
+		await _shot_orn()
+		quit(0)
+		return
+	for id: String in ["q_m01", "q_m02", "q_m02b", "q_m03"]:
+		q.done[id] = true
+		w.set_flag(id)
+	for sid: String in q.cfg["scenes"]:
+		if not sid.begins_with("m03b"):
+			q.said[sid] = true
+			w.set_flag(str((q.cfg["scenes"][sid] as Dictionary).get("set", "")))
+	q.call("_next")
+	view.map_view.apply_holds(w)
+	q.set("_map_t", 2.0)
+	w.player.hp_max = 99999.0
+	w.player.hp = 99999.0
+	_put(q.spot("gatekeeper") + Vector2(-0.6, 3.6), q.spot("gatekeeper"))
+	await _line("m03b_gate", 0)
+	await _shot("01_gate")
+	await _until(func() -> bool: return w.flags.has("m03b_ask"))
+	_put(q.spot("sera") + Vector2(2.4, 2.0), q.spot("sera"))
+	await _line("m03b_sera", 1)
+	await _shot("02_sera")
+	await _goto("monastery_01")
+	_put(q.spot("m_pilgrim_cage") + Vector2(1.2, 3.0), q.spot("m_pilgrim_cage"))
+	await _line("m03b_caged", 1)
+	await _shot("03_caged")
+	await _until(func() -> bool: return q.said.has("m03b_caged"))
+	w.inter.finish_for_test(w, "m_pilgrim_cage")
+	await _line("m03b_marel", 0)
+	await _shot("04_marel")
+	await _until(func() -> bool: return w.flags.has("m03b_free"))
+	await _wait(1.6)
+	await _shot("05_leaves")
+	if "leaves" in _only:   # 떠나는 마렐까지만
+		quit(0)
+		return
+	await _goto("monastery_03")
+	_put(q.spot("s_ledger_stele") + Vector2(1.4, 2.2), q.spot("s_ledger_stele"))
+	w.inter.finish_for_test(w, "s_ledger_stele")
+	await _line("m03b_ledger", 1)
+	await _shot("06_ledger")
+	await _shot_orn()
+	w.set_flag("abbey_boss")
+	await _goto("monastery_02")
+	_put(q.spot("t_beacon") + Vector2(2.6, 3.4), q.spot("t_beacon"))
+	w.inter.finish_for_test(w, "t_beacon")
+	await _line("m03b_beacon", 1)
+	await _shot("08_beacon")
+	await _until(func() -> bool: return q.said.has("m03b_beacon"))
+	await _goto("field_01")
+	view.map_view.apply_holds(w)
+	_put(q.spot("sera") + Vector2(2.0, 3.2), q.spot("sera"))
+	await _line("m03b_paper", 1)
+	await _shot("09_paper")
+	await _line("m03b_paper", 6)
+	await _shot("10_haron")
+	await _until(func() -> bool: return w.flags.has("m03b_told"))
+	await _wait(1.5)
+	await _shot("11_back")
+	quit(0)
+
+
+func _shot_orn() -> void:
+	# 게임에서처럼 불씨를 거둔 뒤에 저절로 나타나는 오르엔을 찍는다(손으로 세운 적은 싸움 규칙이 늦게 알아본다)
+	w.spawn_enabled = true
+	await _goto("monastery_01")
+	w.set_flag("abbey_ember")
+	var orn: Enemy = null
+	for e in w.enemies:
+		if e.kind == "lampkeeper":
+			orn = e
+	if orn == null:
+		push_error("오르엔이 없다")
+		return
+	_put(orn.pos + Vector2(-4.5, 3.0), orn.pos)
+	for i in 200:
+		await process_frame
+		_give()
+		if orn.state != Enemy.State.IDLE and w.rules.fight_t > 0.6:
+			break
+	print("오르엔 상태 %d 싸움 %.2f초" % [orn.state, w.rules.fight_t])
+	await _shot("07_orn")
+	w.spawn_enabled = false
+	w.enemies.clear()
+	w.active.clear()
+	view.call("_clear_enemy_views")

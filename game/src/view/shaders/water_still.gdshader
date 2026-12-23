@@ -11,6 +11,9 @@ uniform float ripple = 0.22;
 uniform vec3 deep_glow = vec3(0.0);           // 물 밑에서 올라오는 빛(g1.3.126 지하 샘 — 청록 결정이 비친 물, 시안 c04·g02)                 // 잔물결 기울기
 uniform float drip_every = 3.6;              // 물방울 고리 사이(초)
 uniform float drip_r = 0.75;                 // 고리가 퍼지는 끝 반지름(m)
+// g1.3.188(성훈 님 지적 28 「지하 샘 = 형광 청록 판에 돌 둘러 놓은 것 — 물 질감·깊이·물가 없음」): pool_r > 0이면 깊이가 있는 못.
+// 가운데(깊은 곳)만 물 밑 빛이 일렁이고, 가장자리로 갈수록 얕아져 빛이 빠지고 바닥 진흙·돌빛이 비쳐 물가가 생긴다.
+uniform float pool_r = 0.0;
 
 varying vec3 wpos;
 varying vec2 origin;
@@ -49,5 +52,17 @@ void fragment() {
 	METALLIC = 0.0;
 	SPECULAR = 0.6;
 	float caust = hgt(p * 0.6, t * 0.6);
-	EMISSION = (sky * (0.06 + 0.6 * fr) + deep_glow * (1.0 - fr) * (0.65 + 0.7 * caust)) * energy;
+	EMISSION = vec3(0.0);
+	float deep = 1.0;
+	if (pool_r > 0.0) {
+		float k = clamp(dist / pool_r, 0.0, 1.0);
+		deep = 1.0 - 0.7 * smoothstep(0.3, 1.0, k);
+		// 얕은 물가: 물 밑 진흙·돌이 비침(물결 따라 살짝 일렁) + 물 가장자리 젖은 띠
+		float shallow = smoothstep(0.55, 0.98, k);
+		ALBEDO = mix(ALBEDO, vec3(0.12, 0.11, 0.09) * (0.8 + 0.4 * h0), shallow);
+		EMISSION += vec3(0.01, 0.022, 0.022) * shallow * energy;
+		ROUGHNESS = mix(0.05, 0.3, shallow);
+		caust = caust * caust * 1.6;
+	}
+	EMISSION += (sky * (0.06 + 0.6 * fr) + deep_glow * deep * deep * (1.0 - fr) * (0.35 + 0.9 * caust)) * energy;
 }

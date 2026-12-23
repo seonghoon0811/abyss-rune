@@ -730,6 +730,81 @@ def build_raider_mh(cache: str) -> None:
         print(f"{name}: 삼각형 {tris} · 재질 {len(j['materials'])} · {os.path.getsize(path) / 1e6:.1f} MB")
 
 
+FOE_MATS = {   # 사람 뼈대 적 새 몸(g1.3.129, mh_foes.py) — 감염자·약탈단 질감 + 쇠·나무·고대 석재·꺼진 룬·등불
+    "ghoul_skin": ("g_skin", 0.75, 0.0, False),
+    "ghoul_eyes": ("g_eyes", 0.4, 0.0, False),
+    "ghoul_rags": ("g_rags", 0.95, 0.0, True),
+    "ghoul_rune": ("g_rune", 0.3, 0.0, False),
+    "raider_skin": ("skin", 0.72, 0.0, False),
+    "raider_cloth": ("cloth", 0.95, 0.0, True),
+    "raider_leather": ("leather", 0.55, 0.0, True),
+    "raider_eyes": ("eyes", 0.3, 0.0, False),
+    "foe_leather": ("leather", 0.6, 0.0, True),
+    "foe_iron": ("iron", 0.5, 0.8, False),
+    "foe_wood": ("wood", 0.85, 0.0, False),
+    "foe_stone": ("stone", 0.8, 0.0, False),
+    "foe_rune_dead": ("rune_dead", 0.9, 0.0, False),
+    "foe_lamp": ("lamp", 0.3, 0.0, False),
+    "foe_alloy": ("iron", 0.3, 0.9, False),        # 흰빛 합금(게임에서 밝게 칠함 — character_model._tune_creature_mats)
+    "foe_glow_gk": ("rune_dead", 0.6, 0.0, False),  # 문지기 녹회빛 룬 홈(게임에서 빛을 넣음)
+    "foe_lamp_cold": ("lamp", 0.3, 0.0, False),     # 꺼진 등불 수도원의 식은 푸른 불(게임에서 색·빛을 넣음)
+    "foe_glow_gold": ("rune_dead", 0.6, 0.0, False),  # 고대 합금판의 금빛 회로(잠식된 수비대 — 게임에서 빛을 넣음)
+    "foe_glow_drall": ("rune_dead", 0.6, 0.0, False), # 드랄 고유 색(보초 신호 연둣빛)
+}
+FOES = {"gatekeeper": "foe_gatekeeper", "morc": "foe_morc", "priest": "foe_priest", "xbow": "foe_xbow",
+        "lamp": "foe_lamp_husk", "lampkeeper": "foe_lampkeeper", "garrison": "foe_garrison_husk",
+        "garrison_archer": "foe_garrison_archer", "faceless": "foe_faceless_shield", "gatebearer": "foe_gatebearer"}
+
+
+def build_foes(cache: str) -> None:
+    """사람 뼈대 적 새 몸 g1.3.129(mh_foes.py): 묘역의 문지기·갱도의 감독관 모르크(보스) · 룬 사제 망자 · 석궁수.
+    질감은 감염자·약탈단 것을 같이 쓰고(mh_skin_tex.py), 꺼진 룬 홈·등불 유리만 여기서 작게 칠한다."""
+    import mh_base
+    root = os.path.join(cache, "makehuman", "data")
+    mh_base.fetch(root)
+    ref = os.path.join(cache, "hero", "ghoul_m.glb")
+    if not os.path.exists(ref):
+        build_ghoul(cache)
+    here = os.path.dirname(os.path.abspath(__file__))
+    tex_dir = os.path.join(OUT, "characters", "textures")
+    subprocess.run([sys.executable, "-I", os.path.join(here, "mh_skin_tex.py"), "--mh", root, "--out", tex_dir], check=True)
+    rng = np.random.default_rng(3)
+    n = rng.normal(0, 1, (128, 128)).cumsum(0).cumsum(1)
+    n = (n - n.min()) / (np.ptp(n) + 1e-6)
+    dead = (np.stack([n * 30 + 38, n * 28 + 35, n * 26 + 33], -1)).astype(np.uint8)   # 꺼진 룬 회색 #6b6760보다 어둡게(홈 속)
+    open(os.path.join(tex_dir, "foe_rune_dead_diff.jpg"), "wb").write(_jpg(Image.fromarray(dead), None))
+    lamp = np.full((32, 32, 3), (255, 170, 90), np.uint8)
+    open(os.path.join(tex_dir, "foe_lamp_diff.jpg"), "wb").write(_jpg(Image.fromarray(lamp), None))
+    open(os.path.join(tex_dir, "foe_lamp_emit.jpg"), "wb").write(_jpg(Image.fromarray(lamp), None))
+    py = os.environ.get("BPY_PYTHON", "")
+    if not py:
+        raise SystemExit("BPY_PYTHON 없음: 몸 조립(Blender)이 필요하다")
+    tex = {"g_skin": {k: f"textures/ghoul_skin_{k}.jpg" for k in ("diff", "nor", "emit")},
+           "g_rags": {k: f"textures/ghoul_rags_{k}.jpg" for k in ("diff", "nor")},
+           "g_eyes": {k: f"textures/ghoul_eyes_{k}.jpg" for k in ("diff", "emit")},
+           "g_rune": {k: f"textures/ghoul_rune_{k}.jpg" for k in ("diff", "emit")},
+           "skin": {k: f"textures/raider_skin_{k}.jpg" for k in ("diff", "nor")},
+           "cloth": {k: f"textures/raider_cloth_{k}.jpg" for k in ("diff", "nor")},
+           "leather": {k: f"textures/raider_leather_{k}.jpg" for k in ("diff", "nor")},
+           "eyes": {"diff": "textures/raider_eyes_diff.jpg"},
+           "iron": {k: f"textures/hero_mh_iron_{k}.jpg" for k in ("diff", "nor")},
+           "wood": {k: f"textures/hero_wood_{k}.jpg" for k in ("diff", "nor")},
+           "stone": {k: f"../textures/ancient_stone_{k}.jpg" for k in ("diff", "nor")},
+           "rune_dead": {"diff": "textures/foe_rune_dead_diff.jpg"},
+           "lamp": {k: f"textures/foe_lamp_{k}.jpg" for k in ("diff", "emit")}}
+    pick = [f for f in os.environ.get("FOES_ONLY", "").split(",") if f]   # 몇 개만 다시 지을 때(예: FOES_ONLY=lamp,lampkeeper)
+    for foe, name in FOES.items():
+        if pick and foe not in pick:
+            continue
+        glb_path = os.path.join(cache, "hero", name + ".glb")
+        subprocess.run([py, "-I", os.path.join(here, "mh_foes.py"), "--mh", root, "--ref", ref, "--out", glb_path, "--foe", foe],
+                       check=True)
+        out, j, _base, tris = _pack_body(glb_path, FOE_MATS, tex)
+        path = os.path.join(OUT, "characters", name + ".glb")
+        out.write(path)
+        print(f"{name}: 삼각형 {tris} · 재질 {len(j['materials'])} · {os.path.getsize(path) / 1e6:.1f} MB")
+
+
 CAMP_MATS = {   # 야영지 사람(g1.3.68) — mh_human.py --kind camp_m·camp_f. 이름은 게임의 사람별 색 곱하기(tint_cloth·tint_look)에 맞춤
     "hero_skin": ("skin", 0.7, 0.0, False),
     "npc_cloth_mh": ("cloth", 0.95, 0.0, True),
@@ -828,7 +903,7 @@ def build_hero_mh(cache: str) -> None:
     print(f"hero_mh: 삼각형 {tris} · 재질 {len(j['materials'])} · {os.path.getsize(path) / 1e6:.1f} MB")
 
 
-STEPS = {"hero": build_hero, "hero_mh": build_hero_mh, "ghoul": build_ghoul, "ghoul_mh": build_ghoul_mh, "raider_mh": build_raider_mh, "camp_mh": build_camp_mh, "npc": build_npc, "ruins": build_ruins, "models": build_models, "textures": build_textures, "procgen": build_procgen}
+STEPS = {"hero": build_hero, "hero_mh": build_hero_mh, "ghoul": build_ghoul, "ghoul_mh": build_ghoul_mh, "raider_mh": build_raider_mh, "foes": build_foes, "camp_mh": build_camp_mh, "npc": build_npc, "ruins": build_ruins, "models": build_models, "textures": build_textures, "procgen": build_procgen}
 
 
 def main() -> None:

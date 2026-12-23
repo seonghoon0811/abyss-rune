@@ -4,7 +4,7 @@ extends SceneTree
 ##     -s res://tests/clip_film.gd -- --out=/tmp/cf --seq=heavy_a@1.0,gs_slam@1.2@0.3 --cam=game|side --size=480
 ## seq 한 칸 = 이름@재생 속도@시작 초(@끝 초)(@1h = 왼손 놓기). 다음 칸은 앞 칸이 끝 초에 닿으면 0.08초 섞어 넘어간다.
 ## 판(땅)·빛·카메라만 있는 빈 장면이라 지도 없이 빨리 뜬다. cam=game은 게임 카메라(내려다봄 55°, 확대 0.72),
-## side는 옆에서(몸 동작·칼 궤적을 보기 쉬움).
+## side는 옆에서(몸 동작·칼 궤적을 보기 쉬움). back은 게임 카메라 높이로 몸 뒤 조금 왼쪽에서(달리는 뒷모습).
 
 var _out := "/tmp/clip_film"
 var _seq: Array = []
@@ -86,6 +86,10 @@ func _run() -> void:
 		cam.fov = 30.0
 		var d := Vector3(1, 0, -1).normalized() * 9.0 * _zoom / 0.72   # 몸 오른쪽 옆에서
 		cam.position = focus + d + Vector3(0, 0.6, 0)
+	elif _cam == "back":   # 게임 카메라 높이(55°)로 몸 뒤 35° 옆에서(game은 바로 뒤) — 달려가는 뒷모습(성훈 님 12-22 달리는 캡처와 같은 각, g1.3.217)
+		cam.fov = 38.0
+		var pb := deg_to_rad(55.0)
+		cam.position = focus + Vector3(0.0, sin(pb) * 18.0 * _zoom, cos(pb) * 18.0 * _zoom).rotated(Vector3.UP, deg_to_rad(45.0 + 35.0))
 	else:
 		cam.fov = 38.0
 		var pitch := deg_to_rad(55.0)

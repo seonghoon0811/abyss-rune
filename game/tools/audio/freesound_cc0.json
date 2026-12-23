@@ -1,0 +1,1325 @@
+{
+ "fire_camp": [
+  {
+   "id": 40699,
+   "user": "Spandau",
+   "title": "campfire.wav",
+   "dur": 236.203,
+   "url": "https://cdn.freesound.org/previews/40/40699_25133-hq.ogg"
+  },
+  {
+   "id": 508110,
+   "user": "ahriik",
+   "title": "fire ambience, flames, crackles, pops, burning",
+   "dur": 27.0094,
+   "url": "https://cdn.freesound.org/previews/508/508110_6657854-hq.ogg"
+  },
+  {
+   "id": 204348,
+   "user": "Sauron974",
+   "title": "Crackling Fire",
+   "dur": 95.5,
+   "url": "https://cdn.freesound.org/previews/204/204348_152878-hq.ogg"
+  },
+  {
+   "id": 400900,
+   "user": "bobv2",
+   "title": "Campfire 2_01.aif",
+   "dur": 25.9259,
+   "url": "https://cdn.freesound.org/previews/400/400900_6305509-hq.ogg"
+  },
+  {
+   "id": 729396,
+   "user": "HECKFRICKER",
+   "title": "Campfire 02",
+   "dur": 267.613,
+   "url": "https://cdn.freesound.org/previews/729/729396_12863902-hq.ogg"
+  },
+  {
+   "id": 563764,
+   "user": "florianreichelt",
+   "title": "bonfire flames sizzling",
+   "dur": 50.005,
+   "url": "https://cdn.freesound.org/previews/563/563764_6253486-hq.ogg"
+  }
+ ],
+ "fire_torch": [
+  {
+   "id": 387924,
+   "user": "Aegersum",
+   "title": "Fire -massive no cracking.wav",
+   "dur": 20.1372,
+   "url": "https://cdn.freesound.org/previews/387/387924_4082837-hq.ogg"
+  },
+  {
+   "id": 497193,
+   "user": "16GPanskaSibinska_N",
+   "title": "torch.wav",
+   "dur": 25.96,
+   "url": "https://cdn.freesound.org/previews/497/497193_10803489-hq.ogg"
+  },
+  {
+   "id": 519520,
+   "user": "Nivatius",
+   "title": "maple fire",
+   "dur": 60.0435,
+   "url": "https://cdn.freesound.org/previews/519/519520_7143328-hq.ogg"
+  }
+ ],
+ "fire_big": [
+  {
+   "id": 483323,
+   "user": "craigsmith",
+   "title": "R30-09-Fires Burns Wood and Metal Crackling.wav",
+   "dur": 73.3342,
+   "url": "https://cdn.freesound.org/previews/483/483323_2524442-hq.ogg"
+  },
+  {
+   "id": 698209,
+   "user": "theoneandtruelybitch",
+   "title": "Fire Large Roar And Hiss With Crackles.mp3",
+   "dur": 184.047,
+   "url": "https://cdn.freesound.org/previews/698/698209_8307157-hq.ogg"
+  },
+  {
+   "id": 554855,
+   "user": "snds_good",
+   "title": "Wood burning stove fire",
+   "dur": 46.5125,
+   "url": "https://cdn.freesound.org/previews/554/554855_12400492-hq.ogg"
+  }
+ ],
+ "fire_whoosh": [
+  {
+   "id": 186932,
+   "user": "ReadeOnly",
+   "title": "fire_explosion.wav",
+   "dur": 4.27107,
+   "url": "https://cdn.freesound.org/previews/186/186932_545448-hq.ogg"
+  },
+  {
+   "id": 90143,
+   "user": "pengo_au",
+   "title": "steam_burst.wav",
+   "dur": 1.33043,
+   "url": "https://cdn.freesound.org/previews/90/90143_793892-hq.ogg"
+  },
+  {
+   "id": 539972,
+   "user": "Za-Games",
+   "title": "Fire Burst Flash",
+   "dur": 0.761814,
+   "url": "https://cdn.freesound.org/previews/539/539972_12029332-hq.ogg"
+  },
+  {
+   "id": 424630,
+   "user": "SuperPhat",
+   "title": "BurstFire.wav",
+   "dur": 5.0,
+   "url": "https://cdn.freesound.org/previews/424/424630_7542558-hq.ogg"
+  }
+ ],
+ "embers": [
+  {
+   "id": 459392,
+   "user": "SamuelGremaud",
+   "title": "FIRE - 2",
+   "dur": 31.3318,
+   "url": "https://cdn.freesound.org/previews/459/459392_8031303-hq.ogg"
+  },
+  {
+   "id": 459393,
+   "user": "SamuelGremaud",
+   "title": "FIRE - 3",
+   "dur": 36.0253,
+   "url": "https://cdn.freesound.org/previews/459/459393_8031303-hq.ogg"
+  },
+  {
+   "id": 459391,
+   "user": "SamuelGremaud",
+   "title": "FIRE - 1",
+   "dur": 38.0973,
+   "url": "https://cdn.freesound.org/previews/459/459391_8031303-hq.ogg"
+  }
+ ],
+ "boil": [
+  {
+   "id": 456382,
+   "user": "monsterthing",
+   "title": "Boiling Pot of Water",
+   "dur": 14.3815,
+   "url": "https://cdn.freesound.org/previews/456/456382_6113906-hq.ogg"
+  },
+  {
+   "id": 137229,
+   "user": "xenognosis",
+   "title": "Boiling water.wav",
+   "dur": 12.44,
+   "url": "https://cdn.freesound.org/previews/137/137229_2515465-hq.ogg"
+  },
+  {
+   "id": 451287,
+   "user": "bolkmar",
+   "title": "Boiling water (Cooking paella)",
+   "dur": 56.04,
+   "url": "https://cdn.freesound.org/previews/451/451287_2927958-hq.ogg"
+  },
+  {
+   "id": 343744,
+   "user": "rucisko",
+   "title": "bubbling hot pot 01",
+   "dur": 35.7137,
+   "url": "https://cdn.freesound.org/previews/343/343744_2978883-hq.ogg"
+  }
+ ],
+ "stream": [
+  {
+   "id": 415151,
+   "user": "BurghRecords",
+   "title": "Stream, Running Water | Aviemore Scotland",
+   "dur": 28.9583,
+   "url": "https://cdn.freesound.org/previews/415/415151_7241289-hq.ogg"
+  },
+  {
+   "id": 333987,
+   "user": "gluckose",
+   "title": "stream2.wav",
+   "dur": 156.0,
+   "url": "https://cdn.freesound.org/previews/333/333987_3562143-hq.ogg"
+  },
+  {
+   "id": 642776,
+   "user": "nicoproson",
+   "title": "RIVER gurgling detailed.wav",
+   "dur": 86.832,
+   "url": "https://cdn.freesound.org/previews/642/642776_457982-hq.ogg"
+  }
+ ],
+ "drip": [
+  {
+   "id": 249806,
+   "user": "spookymodem",
+   "title": "Dripping Water.wav",
+   "dur": 3.68036,
+   "url": "https://cdn.freesound.org/previews/249/249806_3756348-hq.ogg"
+  }
+ ],
+ "pond": [
+  {
+   "id": 352356,
+   "user": "Alex_hears_things",
+   "title": "Gentle small waves lapping on shore.wav",
+   "dur": 164.628,
+   "url": "https://cdn.freesound.org/previews/352/352356_2309965-hq.ogg"
+  },
+  {
+   "id": 91919,
+   "user": "Filipe Chagas",
+   "title": "Water,Lapping,Rocky,Beach,Ambiance.wav",
+   "dur": 121.58,
+   "url": "https://cdn.freesound.org/previews/91/91919_1512131-hq.ogg"
+  },
+  {
+   "id": 376796,
+   "user": "amholma",
+   "title": "Gentle Waves - Quiet Beach 2",
+   "dur": 27.3715,
+   "url": "https://cdn.freesound.org/previews/376/376796_6128004-hq.ogg"
+  }
+ ],
+ "wind_howl": [
+  {
+   "id": 117513,
+   "user": "klangfabrik",
+   "title": "winter wind 01c.aiff",
+   "dur": 392.074,
+   "url": "https://cdn.freesound.org/previews/117/117513_181941-hq.ogg"
+  },
+  {
+   "id": 156414,
+   "user": "felix.blume",
+   "title": "Wind blowing into some cactus spine, on the top of the mountain, in the desert of Atacama (Chile).",
+   "dur": 120.061,
+   "url": "https://cdn.freesound.org/previews/156/156414_1661766-hq.ogg"
+  },
+  {
+   "id": 69512,
+   "user": "audible-edge",
+   "title": "Winter wind whistling through window.mp3",
+   "dur": 239.485,
+   "url": "https://cdn.freesound.org/previews/69/69512_995351-hq.ogg"
+  },
+  {
+   "id": 525292,
+   "user": "nithala",
+   "title": "wind.wav",
+   "dur": 45.04,
+   "url": "https://cdn.freesound.org/previews/525/525292_5446636-hq.ogg"
+  }
+ ],
+ "flag": [
+  {
+   "id": 154794,
+   "user": "felix.blume",
+   "title": "A flag flapping in the wind, at the small village of Assem Souk, in the High Atlas (Morocco).",
+   "dur": 60.4812,
+   "url": "https://cdn.freesound.org/previews/154/154794_1661766-hq.ogg"
+  },
+  {
+   "id": 221090,
+   "user": "AlaskaRobotics",
+   "title": "waving flag",
+   "dur": 12.493,
+   "url": "https://cdn.freesound.org/previews/221/221090_1282865-hq.ogg"
+  },
+  {
+   "id": 448975,
+   "user": "GeorgeHopkins",
+   "title": "flag.wav",
+   "dur": 23.0342,
+   "url": "https://cdn.freesound.org/previews/448/448975_1920058-hq.ogg"
+  },
+  {
+   "id": 187364,
+   "user": "felix.blume",
+   "title": "A flag flapping in the wind in the Mojave Desert (California)",
+   "dur": 180.558,
+   "url": "https://cdn.freesound.org/previews/187/187364_1661766-hq.ogg"
+  }
+ ],
+ "steam": [
+  {
+   "id": 365071,
+   "user": "sniperous",
+   "title": "Steam.wav",
+   "dur": 7.8,
+   "url": "https://cdn.freesound.org/previews/365/365071_6639672-hq.ogg"
+  },
+  {
+   "id": 457294,
+   "user": "brunoboselli",
+   "title": "Air (or steam) pressure release",
+   "dur": 17.8308,
+   "url": "https://cdn.freesound.org/previews/457/457294_300738-hq.ogg"
+  },
+  {
+   "id": 234782,
+   "user": "wubitog",
+   "title": "Steam/hiss",
+   "dur": 1.47447,
+   "url": "https://cdn.freesound.org/previews/234/234782_3501487-hq.ogg"
+  },
+  {
+   "id": 398077,
+   "user": "SukritSen",
+   "title": "Steam.wav",
+   "dur": 4.04,
+   "url": "https://cdn.freesound.org/previews/398/398077_6996854-hq.ogg"
+  }
+ ],
+ "wolf": [
+  {
+   "id": 380156,
+   "user": "taure",
+   "title": "Howl_Echo.wav",
+   "dur": 28.0,
+   "url": "https://cdn.freesound.org/previews/380/380156_2940947-hq.ogg"
+  },
+  {
+   "id": 503516,
+   "user": "sandboks",
+   "title": "Distant howling pupper",
+   "dur": 15.6016,
+   "url": "https://cdn.freesound.org/previews/503/503516_10925575-hq.ogg"
+  }
+ ],
+ "crow": [
+  {
+   "id": 75162,
+   "user": "nigelcoop",
+   "title": "crow.wav",
+   "dur": 4.08113,
+   "url": "https://cdn.freesound.org/previews/75/75162_1088850-hq.ogg"
+  },
+  {
+   "id": 56234,
+   "user": "Q.K.",
+   "title": "Crows_02.wav",
+   "dur": 4.71009,
+   "url": "https://cdn.freesound.org/previews/56/56234_91374-hq.ogg"
+  },
+  {
+   "id": 536732,
+   "user": "egomassive",
+   "title": "Caw.ogg",
+   "dur": 1.9025,
+   "url": "https://cdn.freesound.org/previews/536/536732_1415754-hq.ogg"
+  },
+  {
+   "id": 515290,
+   "user": "Breviceps",
+   "title": "Crows and other birds",
+   "dur": 10.6508,
+   "url": "https://cdn.freesound.org/previews/515/515290_9159316-hq.ogg"
+  }
+ ],
+ "glass_sing": [
+  {
+   "id": 145513,
+   "user": "Zabuhailo",
+   "title": "singingGlass_mono.wav",
+   "dur": 22.9651,
+   "url": "https://cdn.freesound.org/previews/145/145513_2580450-hq.ogg"
+  },
+  {
+   "id": 238514,
+   "user": "anne82",
+   "title": "glass.wav",
+   "dur": 54.996,
+   "url": "https://cdn.freesound.org/previews/238/238514_2406677-hq.ogg"
+  },
+  {
+   "id": 396293,
+   "user": "BJCurlee",
+   "title": "Wine Glass Ringing/Singing",
+   "dur": 21.5685,
+   "url": "https://cdn.freesound.org/previews/396/396293_2036393-hq.ogg"
+  },
+  {
+   "id": 125162,
+   "user": "alienistcog",
+   "title": "singing-bolws2.aif",
+   "dur": 53.1573,
+   "url": "https://cdn.freesound.org/previews/125/125162_296888-hq.ogg"
+  }
+ ],
+ "growl_big": [
+  {
+   "id": 85568,
+   "user": "JoelAudio",
+   "title": "DRAGON_ROAR.wav",
+   "dur": 2.47367,
+   "url": "https://cdn.freesound.org/previews/85/85568_1206321-hq.ogg"
+  },
+  {
+   "id": 398908,
+   "user": "quadraslayer",
+   "title": "Monster Roar 2.wav",
+   "dur": 6.07379,
+   "url": "https://cdn.freesound.org/previews/398/398908_5411212-hq.ogg"
+  },
+  {
+   "id": 370036,
+   "user": "punisherman",
+   "title": "Grunt.wav",
+   "dur": 2.64,
+   "url": "https://cdn.freesound.org/previews/370/370036_4608521-hq.ogg"
+  },
+  {
+   "id": 481642,
+   "user": "JonCon_Library",
+   "title": "Monster Growl",
+   "dur": 7.92602,
+   "url": "https://cdn.freesound.org/previews/481/481642_9580304-hq.ogg"
+  },
+  {
+   "id": 222523,
+   "user": "uagadugu",
+   "title": "Deep Monster Growl",
+   "dur": 5.75,
+   "url": "https://cdn.freesound.org/previews/222/222523_255863-hq.ogg"
+  },
+  {
+   "id": 267240,
+   "user": "zerokingfull",
+   "title": "Monster roar.mp3",
+   "dur": 5.02898,
+   "url": "https://cdn.freesound.org/previews/267/267240_4450479-hq.ogg"
+  },
+  {
+   "id": 368255,
+   "user": "mburgess1",
+   "title": "Deep Growl",
+   "dur": 5.01172,
+   "url": "https://cdn.freesound.org/previews/368/368255_4537796-hq.ogg"
+  }
+ ],
+ "roar_big": [
+  {
+   "id": 85568,
+   "user": "JoelAudio",
+   "title": "DRAGON_ROAR.wav",
+   "dur": 2.47367,
+   "url": "https://cdn.freesound.org/previews/85/85568_1206321-hq.ogg"
+  },
+  {
+   "id": 398908,
+   "user": "quadraslayer",
+   "title": "Monster Roar 2.wav",
+   "dur": 6.07379,
+   "url": "https://cdn.freesound.org/previews/398/398908_5411212-hq.ogg"
+  },
+  {
+   "id": 489901,
+   "user": "NicknameLarry",
+   "title": "Scary Monster Roar #2",
+   "dur": 2.78417,
+   "url": "https://cdn.freesound.org/previews/489/489901_10418401-hq.ogg"
+  },
+  {
+   "id": 145729,
+   "user": "frasbr",
+   "title": "Dragon Roar",
+   "dur": 7.14286,
+   "url": "https://cdn.freesound.org/previews/145/145729_1969152-hq.ogg"
+  },
+  {
+   "id": 132874,
+   "user": "ecfike",
+   "title": "Monster Short Roar.wav",
+   "dur": 1.31222,
+   "url": "https://cdn.freesound.org/previews/132/132874_2337290-hq.ogg"
+  },
+  {
+   "id": 347410,
+   "user": "zerokingfull",
+   "title": "Monster Roar 02",
+   "dur": 4.80479,
+   "url": "https://cdn.freesound.org/previews/347/347410_4450479-hq.ogg"
+  }
+ ],
+ "zombie": [
+  {
+   "id": 370036,
+   "user": "punisherman",
+   "title": "Grunt.wav",
+   "dur": 2.64,
+   "url": "https://cdn.freesound.org/previews/370/370036_4608521-hq.ogg"
+  },
+  {
+   "id": 244320,
+   "user": "Philip_Daniels",
+   "title": "groaning.mp3",
+   "dur": 7.98766,
+   "url": "https://cdn.freesound.org/previews/244/244320_3151690-hq.ogg"
+  },
+  {
+   "id": 555420,
+   "user": "tonsil5",
+   "title": "Zombie Hit 1.wav",
+   "dur": 0.568776,
+   "url": "https://cdn.freesound.org/previews/555/555420_8247784-hq.ogg"
+  },
+  {
+   "id": 196722,
+   "user": "PaulMorek",
+   "title": "SZ_Zombies_06.wav",
+   "dur": 4.5532,
+   "url": "https://cdn.freesound.org/previews/196/196722_172194-hq.ogg"
+  },
+  {
+   "id": 316746,
+   "user": "Arcadium1",
+   "title": "Large Creature or Machinery Sound.wav",
+   "dur": 4.14408,
+   "url": "https://cdn.freesound.org/previews/316/316746_3995641-hq.ogg"
+  },
+  {
+   "id": 169058,
+   "user": "scorpion67890",
+   "title": "Slow Zombie Death",
+   "dur": 1.33043,
+   "url": "https://cdn.freesound.org/previews/169/169058_2389125-hq.ogg"
+  }
+ ],
+ "dog_growl": [
+  {
+   "id": 481642,
+   "user": "JonCon_Library",
+   "title": "Monster Growl",
+   "dur": 7.92602,
+   "url": "https://cdn.freesound.org/previews/481/481642_9580304-hq.ogg"
+  },
+  {
+   "id": 332176,
+   "user": "ivolipa",
+   "title": "Dog_Bark_Agressive.wav",
+   "dur": 4.11655,
+   "url": "https://cdn.freesound.org/previews/332/332176_3474310-hq.ogg"
+  },
+  {
+   "id": 13789,
+   "user": "wingz",
+   "title": "growl.wav",
+   "dur": 1.81279,
+   "url": "https://cdn.freesound.org/previews/13/13789_4524-hq.ogg"
+  },
+  {
+   "id": 190595,
+   "user": "deleted_user_3424813",
+   "title": "Dog snarl (Self-made)",
+   "dur": 5.13011,
+   "url": "https://cdn.freesound.org/previews/190/190595_3424813-hq.ogg"
+  }
+ ],
+ "breath_beast": [
+  {
+   "id": 532156,
+   "user": "soundmast123",
+   "title": "dragon breathe ire",
+   "dur": 9.21,
+   "url": "https://cdn.freesound.org/previews/532/532156_9829875-hq.ogg"
+  },
+  {
+   "id": 276577,
+   "user": "MickBoere",
+   "title": "Dragons Dying Breath",
+   "dur": 5.86304,
+   "url": "https://cdn.freesound.org/previews/276/276577_3411936-hq.ogg"
+  }
+ ],
+ "screech": [
+  {
+   "id": 725210,
+   "user": "zombieallen",
+   "title": "Evil Screech",
+   "dur": 5.04,
+   "url": "https://cdn.freesound.org/previews/725/725210_985232-hq.ogg"
+  },
+  {
+   "id": 125388,
+   "user": "thegoose09",
+   "title": "Monster Screech.wav",
+   "dur": 5.84204,
+   "url": "https://cdn.freesound.org/previews/125/125388_1819657-hq.ogg"
+  }
+ ],
+ "stone_drag": [
+  {
+   "id": 243699,
+   "user": "ertfelda",
+   "title": "Hidden Wall Opening",
+   "dur": 3.54113,
+   "url": "https://cdn.freesound.org/previews/243/243699_3752922-hq.ogg"
+  },
+  {
+   "id": 352829,
+   "user": "Kinoton",
+   "title": "Tomb Door Open, Stone Scrape",
+   "dur": 7.68342,
+   "url": "https://cdn.freesound.org/previews/352/352829_2247456-hq.ogg"
+  },
+  {
+   "id": 552483,
+   "user": "MPTSound",
+   "title": "Tomb_door.wav",
+   "dur": 7.91234,
+   "url": "https://cdn.freesound.org/previews/552/552483_2481400-hq.ogg"
+  },
+  {
+   "id": 530987,
+   "user": "patchytherat",
+   "title": "stone door close.wav",
+   "dur": 2.5514,
+   "url": "https://cdn.freesound.org/previews/530/530987_5911297-hq.ogg"
+  },
+  {
+   "id": 667284,
+   "user": "alegemaate",
+   "title": "Stone Scrape",
+   "dur": 1.2319,
+   "url": "https://cdn.freesound.org/previews/667/667284_2531187-hq.ogg"
+  }
+ ],
+ "chain": [
+  {
+   "id": 370877,
+   "user": "cribbler",
+   "title": "Chains.wav",
+   "dur": 6.15569,
+   "url": "https://cdn.freesound.org/previews/370/370877_3728489-hq.ogg"
+  },
+  {
+   "id": 448917,
+   "user": "Kp69606",
+   "title": "Chain Rattling",
+   "dur": 13.1602,
+   "url": "https://cdn.freesound.org/previews/448/448917_9094336-hq.ogg"
+  },
+  {
+   "id": 345070,
+   "user": "metrostock99",
+   "title": "CHAIN & LOCK ON FENCE SOUND.wav",
+   "dur": 4.20082,
+   "url": "https://cdn.freesound.org/previews/345/345070_1256155-hq.ogg"
+  }
+ ],
+ "paper": [
+  {
+   "id": 669724,
+   "user": "vestibule-door",
+   "title": "paper pages flipped.wav",
+   "dur": 4.50898,
+   "url": "https://cdn.freesound.org/previews/669/669724_14100561-hq.ogg"
+  },
+  {
+   "id": 320148,
+   "user": "OwlStorm",
+   "title": "Paper Sketchbook Page Flips 1",
+   "dur": 9.02261,
+   "url": "https://cdn.freesound.org/previews/320/320148_140737-hq.ogg"
+  },
+  {
+   "id": 397548,
+   "user": "LilMati",
+   "title": "Page Turn 01",
+   "dur": 0.500975,
+   "url": "https://cdn.freesound.org/previews/397/397548_6142149-hq.ogg"
+  },
+  {
+   "id": 166193,
+   "user": "ShawnyBoy",
+   "title": "Pages Flipping.wav",
+   "dur": 5.99075,
+   "url": "https://cdn.freesound.org/previews/166/166193_2989529-hq.ogg"
+  }
+ ],
+ "grind": [
+  {
+   "id": 345846,
+   "user": "pcwvdmark",
+   "title": "Inside a traditional Dutch windmill, 2",
+   "dur": 41.1225,
+   "url": "https://cdn.freesound.org/previews/345/345846_4622540-hq.ogg"
+  },
+  {
+   "id": 347149,
+   "user": "Mediaman57",
+   "title": "Stone,Block,Drag,Wood,Grind.wav",
+   "dur": 1.11537,
+   "url": "https://cdn.freesound.org/previews/347/347149_5501146-hq.ogg"
+  }
+ ],
+ "splash": [
+  {
+   "id": 212143,
+   "user": "qubodup",
+   "title": "SPLASH (by blaukreuz)",
+   "dur": 2.0,
+   "url": "https://cdn.freesound.org/previews/212/212143_71257-hq.ogg"
+  },
+  {
+   "id": 243519,
+   "user": "audiosmedia",
+   "title": "water splash",
+   "dur": 4.41685,
+   "url": "https://cdn.freesound.org/previews/243/243519_1146698-hq.ogg"
+  },
+  {
+   "id": 410335,
+   "user": "bxyorna",
+   "title": "Water drop / Splash",
+   "dur": 1.08376,
+   "url": "https://cdn.freesound.org/previews/410/410335_7963426-hq.ogg"
+  },
+  {
+   "id": 425209,
+   "user": "velkstar",
+   "title": "water_drop.wav",
+   "dur": 0.550476,
+   "url": "https://cdn.freesound.org/previews/425/425209_8520270-hq.ogg"
+  },
+  {
+   "id": 319418,
+   "user": "Braleven",
+   "title": "Small Water Spill",
+   "dur": 0.963628,
+   "url": "https://cdn.freesound.org/previews/319/319418_2809401-hq.ogg"
+  }
+ ],
+ "rope_swish": [
+  {
+   "id": 719638,
+   "user": "zapsplat.com",
+   "title": "Lasso rope being spun, spinning through air then throw",
+   "dur": 2.33573,
+   "url": "https://cdn.freesound.org/previews/719/719638_15601358-hq.ogg"
+  },
+  {
+   "id": 529925,
+   "user": "SciFiSounds",
+   "title": "Whip Crack.m4a",
+   "dur": 0.534059,
+   "url": "https://cdn.freesound.org/previews/529/529925_11751070-hq.ogg"
+  },
+  {
+   "id": 351267,
+   "user": "peterbullmusic",
+   "title": "Mixed Whip Crack 1.wav",
+   "dur": 3.11161,
+   "url": "https://cdn.freesound.org/previews/351/351267_6449824-hq.ogg"
+  },
+  {
+   "id": 615761,
+   "user": "JayRom01",
+   "title": "whip and crack sound",
+   "dur": 0.798821,
+   "url": "https://cdn.freesound.org/previews/615/615761_13658484-hq.ogg"
+  },
+  {
+   "id": 523230,
+   "user": "magnuswaker",
+   "title": "Hard Swing 1",
+   "dur": 0.92275,
+   "url": "https://cdn.freesound.org/previews/523/523230_11537497-hq.ogg"
+  }
+ ],
+ "rockfall": [
+  {
+   "id": 567249,
+   "user": "iwanPlays",
+   "title": "Bricks/Stones/Rocks/Gravel Falling",
+   "dur": 4.20195,
+   "url": "https://cdn.freesound.org/previews/567/567249_7108319-hq.ogg"
+  },
+  {
+   "id": 336023,
+   "user": "adamgryu",
+   "title": "Rocks.wav",
+   "dur": 6.69156,
+   "url": "https://cdn.freesound.org/previews/336/336023_4054883-hq.ogg"
+  },
+  {
+   "id": 202098,
+   "user": "spookymodem",
+   "title": "Falling Rock.wav",
+   "dur": 5.04281,
+   "url": "https://cdn.freesound.org/previews/202/202098_3756348-hq.ogg"
+  },
+  {
+   "id": 567251,
+   "user": "iwanPlays",
+   "title": "Stones Falling",
+   "dur": 4.20195,
+   "url": "https://cdn.freesound.org/previews/567/567251_7108319-hq.ogg"
+  },
+  {
+   "id": 567250,
+   "user": "iwanPlays",
+   "title": "Dropping Rocks",
+   "dur": 4.20195,
+   "url": "https://cdn.freesound.org/previews/567/567250_7108319-hq.ogg"
+  }
+ ],
+ "whisper_crowd": [
+  {
+   "id": 144904,
+   "user": "sketchygio",
+   "title": "CrowdWhisper.aiff",
+   "dur": 9.78263,
+   "url": "https://cdn.freesound.org/previews/144/144904_892689-hq.ogg"
+  }
+ ],
+ "flutter": [
+  {
+   "id": 561009,
+   "user": "TurboFool",
+   "title": "Light Wing Flap",
+   "dur": 2.14329,
+   "url": "https://cdn.freesound.org/previews/561/561009_9160390-hq.ogg"
+  },
+  {
+   "id": 467294,
+   "user": "XfiXy8",
+   "title": "Small Bird Flying.wav",
+   "dur": 6.0,
+   "url": "https://cdn.freesound.org/previews/467/467294_9895957-hq.ogg"
+  },
+  {
+   "id": 330967,
+   "user": "deleted_user_2104797",
+   "title": "Bird Flap B 05.wav",
+   "dur": 1.93073,
+   "url": "https://cdn.freesound.org/previews/330/330967_2104797-hq.ogg"
+  },
+  {
+   "id": 244982,
+   "user": "ani_music",
+   "title": "Wing Flap (Flag Flapping) 5a",
+   "dur": 0.882902,
+   "url": "https://cdn.freesound.org/previews/244/244982_3008343-hq.ogg"
+  },
+  {
+   "id": 651753,
+   "user": "anebulafont",
+   "title": "Large bird wing flutter.wav",
+   "dur": 4.46967,
+   "url": "https://cdn.freesound.org/previews/651/651753_10633223-hq.ogg"
+  }
+ ],
+ "match": [
+  {
+   "id": 248241,
+   "user": "JarredGibb",
+   "title": "MatchBox - Strike and Light 03.wav",
+   "dur": 4.53669,
+   "url": "https://cdn.freesound.org/previews/248/248241_4056007-hq.ogg"
+  },
+  {
+   "id": 370362,
+   "user": "devilqube",
+   "title": "Match Lighting Candle",
+   "dur": 1.34966,
+   "url": "https://cdn.freesound.org/previews/370/370362_4502575-hq.ogg"
+  },
+  {
+   "id": 524306,
+   "user": "Bertsz",
+   "title": "Match strike",
+   "dur": 2.14285,
+   "url": "https://cdn.freesound.org/previews/524/524306_6714882-hq.ogg"
+  },
+  {
+   "id": 423811,
+   "user": "scalywhale",
+   "title": "Match strike 03",
+   "dur": 1.42238,
+   "url": "https://cdn.freesound.org/previews/423/423811_2549846-hq.ogg"
+  }
+ ],
+ "swoosh": [
+  {
+   "id": 367182,
+   "user": "GaussTheWizard",
+   "title": "swing.mp3",
+   "dur": 0.696599,
+   "url": "https://cdn.freesound.org/previews/367/367182_5065048-hq.ogg"
+  },
+  {
+   "id": 507466,
+   "user": "Danjocross",
+   "title": "Clean fast Swoosh.aiff",
+   "dur": 0.917583,
+   "url": "https://cdn.freesound.org/previews/507/507466_2977885-hq.ogg"
+  },
+  {
+   "id": 60024,
+   "user": "qubodup",
+   "title": "swosh swinging sword 37.flac",
+   "dur": 0.557279,
+   "url": "https://cdn.freesound.org/previews/60/60024_71257-hq.ogg"
+  },
+  {
+   "id": 733890,
+   "user": "velcronator",
+   "title": "Whoosh 03",
+   "dur": 0.986145,
+   "url": "https://cdn.freesound.org/previews/733/733890_6703998-hq.ogg"
+  },
+  {
+   "id": 614089,
+   "user": "mateusboga",
+   "title": "Woosh 6",
+   "dur": 0.18576,
+   "url": "https://cdn.freesound.org/previews/614/614089_2476748-hq.ogg"
+  },
+  {
+   "id": 877976,
+   "user": "Qvantor",
+   "title": "Swish Swipe Short",
+   "dur": 0.871104,
+   "url": "https://cdn.freesound.org/previews/877/877976_19512113-hq.ogg"
+  },
+  {
+   "id": 60013,
+   "user": "qubodup",
+   "title": "Whoosh",
+   "dur": 0.426168,
+   "url": "https://cdn.freesound.org/previews/60/60013_71257-hq.ogg"
+  },
+  {
+   "id": 59988,
+   "user": "qubodup",
+   "title": "SWOSH-01 44.1kHz",
+   "dur": 0.276825,
+   "url": "https://cdn.freesound.org/previews/59/59988_71257-hq.ogg"
+  }
+ ],
+ "sand": [
+  {
+   "id": 326304,
+   "user": "Wagna",
+   "title": "sandfall5.wav",
+   "dur": 4.45823,
+   "url": "https://cdn.freesound.org/previews/326/326304_3271346-hq.ogg"
+  },
+  {
+   "id": 137259,
+   "user": "xenognosis",
+   "title": "Salt pour.wav",
+   "dur": 17.0268,
+   "url": "https://cdn.freesound.org/previews/137/137259_2515465-hq.ogg"
+  },
+  {
+   "id": 467301,
+   "user": "XfiXy8",
+   "title": "Sand slidding out of shovel slowly.wav",
+   "dur": 4.45823,
+   "url": "https://cdn.freesound.org/previews/467/467301_9895957-hq.ogg"
+  },
+  {
+   "id": 437567,
+   "user": "Leandri140029",
+   "title": "Pouring sugar into coffee_02.WAV",
+   "dur": 9.21835,
+   "url": "https://cdn.freesound.org/previews/437/437567_4433322-hq.ogg"
+  },
+  {
+   "id": 437566,
+   "user": "Leandri140029",
+   "title": "Sugar sashay into coffee_01.WAV",
+   "dur": 10.7875,
+   "url": "https://cdn.freesound.org/previews/437/437566_4433322-hq.ogg"
+  }
+ ],
+ "bones": [
+  {
+   "id": 381859,
+   "user": "cribbler",
+   "title": "Skeleton bones (game).wav",
+   "dur": 0.842354,
+   "url": "https://cdn.freesound.org/previews/381/381859_3728489-hq.ogg"
+  }
+ ],
+ "fuse": [
+  {
+   "id": 237407,
+   "user": "squareal",
+   "title": "Match Sizzle 02",
+   "dur": 2.272,
+   "url": "https://cdn.freesound.org/previews/237/237407_1502374-hq.ogg"
+  },
+  {
+   "id": 237402,
+   "user": "squareal",
+   "title": "Match Sizzle 01",
+   "dur": 4.408,
+   "url": "https://cdn.freesound.org/previews/237/237402_1502374-hq.ogg"
+  },
+  {
+   "id": 372186,
+   "user": "Seidolon",
+   "title": "FUSE.wav",
+   "dur": 5.14719,
+   "url": "https://cdn.freesound.org/previews/372/372186_5755450-hq.ogg"
+  }
+ ],
+ "earth": [
+  {
+   "id": 569746,
+   "user": "Sheyvan",
+   "title": "Gravel Stone Dirt Debris Falling Small 1 13",
+   "dur": 4.54917,
+   "url": "https://cdn.freesound.org/previews/569/569746_3248005-hq.ogg"
+  }
+ ],
+ "armor_step": [
+  {
+   "id": 876684,
+   "user": "Patinmura",
+   "title": "Walking",
+   "dur": 5.4,
+   "url": "https://cdn.freesound.org/previews/876/876684_19483897-hq.ogg"
+  },
+  {
+   "id": 384902,
+   "user": "Ali_6868",
+   "title": "Knight Left Footstep Forest/Grass 4 (With Chainmail)",
+   "dur": 1.0,
+   "url": "https://cdn.freesound.org/previews/384/384902_984733-hq.ogg"
+  }
+ ],
+ "deep_boom": [
+  {
+   "id": 118934,
+   "user": "Capashen",
+   "title": "whoosh+boom.wav",
+   "dur": 4.15385,
+   "url": "https://cdn.freesound.org/previews/118/118934_643327-hq.ogg"
+  },
+  {
+   "id": 512389,
+   "user": "Kievinay",
+   "title": "Bass Impact - Ki_01.mp3",
+   "dur": 3.93579,
+   "url": "https://cdn.freesound.org/previews/512/512389_3997858-hq.ogg"
+  },
+  {
+   "id": 671306,
+   "user": "xkeril",
+   "title": "Cinematic Hit Bass (title)",
+   "dur": 7.5,
+   "url": "https://cdn.freesound.org/previews/671/671306_13504080-hq.ogg"
+  }
+ ],
+ "knock_door": [
+  {
+   "id": 119833,
+   "user": "kbnevel",
+   "title": "DoorKnock_heavy.aif",
+   "dur": 3.648,
+   "url": "https://cdn.freesound.org/previews/119/119833_1990690-hq.ogg"
+  },
+  {
+   "id": 442878,
+   "user": "qubodup",
+   "title": "Door Knock",
+   "dur": 0.675771,
+   "url": "https://cdn.freesound.org/previews/442/442878_71257-hq.ogg"
+  },
+  {
+   "id": 637480,
+   "user": "kyles",
+   "title": "door metal knock heavy bang from other side.flac",
+   "dur": 5.07733,
+   "url": "https://cdn.freesound.org/previews/637/637480_612689-hq.ogg"
+  },
+  {
+   "id": 83479,
+   "user": "mlestn1",
+   "title": "doorknock.wav",
+   "dur": 1.09134,
+   "url": "https://cdn.freesound.org/previews/83/83479_952161-hq.ogg"
+  },
+  {
+   "id": 336391,
+   "user": "ghaelen",
+   "title": "door knocking pounding.wav",
+   "dur": 2.53388,
+   "url": "https://cdn.freesound.org/previews/336/336391_5962843-hq.ogg"
+  },
+  {
+   "id": 389798,
+   "user": "krnash",
+   "title": "Heavy Knock on Door.wav",
+   "dur": 0.870458,
+   "url": "https://cdn.freesound.org/previews/389/389798_6136319-hq.ogg"
+  },
+  {
+   "id": 592999,
+   "user": "JalynCatbtg",
+   "title": "Heavy Knocking.m4a",
+   "dur": 1.25388,
+   "url": "https://cdn.freesound.org/previews/592/592999_13349052-hq.ogg"
+  },
+  {
+   "id": 154463,
+   "user": "lucaslara",
+   "title": "Knocking_1-2.aif",
+   "dur": 6.38138,
+   "url": "https://cdn.freesound.org/previews/154/154463_2592491-hq.ogg"
+  }
+ ],
+ "ship_horn": [
+  {
+   "id": 328541,
+   "user": "Vendarro",
+   "title": "Deep Horn",
+   "dur": 10.8437,
+   "url": "https://cdn.freesound.org/previews/328/328541_4519159-hq.ogg"
+  },
+  {
+   "id": 261847,
+   "user": "nathanvladimirovich",
+   "title": "Staten Island Ferry Horn (Close).mp3",
+   "dur": 3.43758,
+   "url": "https://cdn.freesound.org/previews/261/261847_4507644-hq.ogg"
+  },
+  {
+   "id": 316977,
+   "user": "1UpArcade",
+   "title": "Fog Horn 1.wav",
+   "dur": 6.97131,
+   "url": "https://cdn.freesound.org/previews/316/316977_5387620-hq.ogg"
+  }
+ ],
+ "ice_crunch": [
+  {
+   "id": 422623,
+   "user": "Aurelon",
+   "title": "Crack and Crunch",
+   "dur": 3.48299,
+   "url": "https://cdn.freesound.org/previews/422/422623_8455865-hq.ogg"
+  },
+  {
+   "id": 719973,
+   "user": "InMotionAudio",
+   "title": "ICEBrk_Break04_InMotionAudio_FREESampleSunday",
+   "dur": 0.933333,
+   "url": "https://cdn.freesound.org/previews/719/719973_14083205-hq.ogg"
+  },
+  {
+   "id": 51734,
+   "user": "cidchili",
+   "title": "pied sur Neon Eclate.wav",
+   "dur": 2.81005,
+   "url": "https://cdn.freesound.org/previews/51/51734_506609-hq.ogg"
+  },
+  {
+   "id": 221536,
+   "user": "unfa",
+   "title": "Glass Shards 2",
+   "dur": 2.52578,
+   "url": "https://cdn.freesound.org/previews/221/221536_1038806-hq.ogg"
+  },
+  {
+   "id": 608677,
+   "user": "eben-frostey",
+   "title": "Small Crack",
+   "dur": 0.719433,
+   "url": "https://cdn.freesound.org/previews/608/608677_8905624-hq.ogg"
+  },
+  {
+   "id": 203381,
+   "user": "C_Rogers",
+   "title": "glass_shard_bounce_4.ogg",
+   "dur": 0.329592,
+   "url": "https://cdn.freesound.org/previews/203/203381_3569783-hq.ogg"
+  }
+ ],
+ "chew": [
+  {
+   "id": 235905,
+   "user": "squashy555",
+   "title": "Eating a Toastie.wav",
+   "dur": 4.51941,
+   "url": "https://cdn.freesound.org/previews/235/235905_1149179-hq.ogg"
+  },
+  {
+   "id": 362024,
+   "user": "Morgan169",
+   "title": "Crunchy cookie eating.wav",
+   "dur": 4.99229,
+   "url": "https://cdn.freesound.org/previews/362/362024_3992445-hq.ogg"
+  },
+  {
+   "id": 521253,
+   "user": "maugusto_sfx",
+   "title": "EatingSFX.wav",
+   "dur": 0.757551,
+   "url": "https://cdn.freesound.org/previews/521/521253_9363865-hq.ogg"
+  },
+  {
+   "id": 334210,
+   "user": "WasabiWielder",
+   "title": "Eating Biscuit",
+   "dur": 2.71998,
+   "url": "https://cdn.freesound.org/previews/334/334210_4290188-hq.ogg"
+  },
+  {
+   "id": 382662,
+   "user": "bbrocer",
+   "title": "Chewing.wav",
+   "dur": 4.23497,
+   "url": "https://cdn.freesound.org/previews/382/382662_4297074-hq.ogg"
+  },
+  {
+   "id": 584290,
+   "user": "AntumDeluge",
+   "title": "Apple Bite",
+   "dur": 0.817868,
+   "url": "https://cdn.freesound.org/previews/584/584290_3403708-hq.ogg"
+  }
+ ],
+ "candle_out": [
+  {
+   "id": 242867,
+   "user": "Reitanna",
+   "title": "blowing out candle.wav",
+   "dur": 0.796,
+   "url": "https://cdn.freesound.org/previews/242/242867_950925-hq.ogg"
+  },
+  {
+   "id": 656818,
+   "user": "JacobEmanuelMadrid",
+   "title": "Candle blow.wav",
+   "dur": 3.48299,
+   "url": "https://cdn.freesound.org/previews/656/656818_14438211-hq.ogg"
+  },
+  {
+   "id": 803296,
+   "user": "Dragon20C",
+   "title": "blow_4",
+   "dur": 0.557279,
+   "url": "https://cdn.freesound.org/previews/803/803296_16017767-hq.ogg"
+  },
+  {
+   "id": 406647,
+   "user": "tlcolbe",
+   "title": "Blowing Out Candle_shorter.wav",
+   "dur": 2.83333,
+   "url": "https://cdn.freesound.org/previews/406/406647_6660506-hq.ogg"
+  },
+  {
+   "id": 826338,
+   "user": "DeqstersLab",
+   "title": "Candle flame flickers, blown out",
+   "dur": 2.5,
+   "url": "https://cdn.freesound.org/previews/826/826338_189858-hq.ogg"
+  }
+ ],
+ "lantern_creak": [],
+ "voice_call": [
+  {
+   "id": 390533,
+   "user": "SVProducties",
+   "title": "Trap_Hey",
+   "dur": 0.895714,
+   "url": "https://cdn.freesound.org/previews/390/390533_871851-hq.ogg"
+  },
+  {
+   "id": 593436,
+   "user": "lil-lugger",
+   "title": "Hey Sample",
+   "dur": 2.98859,
+   "url": "https://cdn.freesound.org/previews/593/593436_10427468-hq.ogg"
+  },
+  {
+   "id": 859347,
+   "user": "qubodup",
+   "title": "Yelling Eyoh in Empty Parking Garage",
+   "dur": 3.59677,
+   "url": "https://cdn.freesound.org/previews/859/859347_71257-hq.ogg"
+  },
+  {
+   "id": 473991,
+   "user": "Stopmotionbros",
+   "title": "weird hi",
+   "dur": 3.54066,
+   "url": "https://cdn.freesound.org/previews/473/473991_7771324-hq.ogg"
+  }
+ ],
+ "voice_hum": [
+  {
+   "id": 431524,
+   "user": "Engie201",
+   "title": "Humming",
+   "dur": 10.4954,
+   "url": "https://cdn.freesound.org/previews/431/431524_8647196-hq.ogg"
+  },
+  {
+   "id": 727689,
+   "user": "owstu",
+   "title": "vocal humming",
+   "dur": 2.97193,
+   "url": "https://cdn.freesound.org/previews/727/727689_1690102-hq.ogg"
+  },
+  {
+   "id": 368817,
+   "user": "mahakush",
+   "title": "male_hum.wav",
+   "dur": 4.44916,
+   "url": "https://cdn.freesound.org/previews/368/368817_6397583-hq.ogg"
+  }
+ ]
+}

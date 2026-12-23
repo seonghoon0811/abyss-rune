@@ -9,16 +9,20 @@ enum Kind { CIRCLE, RECT, POLY, PATH }
 var kind: Kind = Kind.CIRCLE
 var id: String = ""
 var look: String = ""
+var soft := false   ## 꾸밈 소품의 막힘(지도가 막으라고 한 것이 아님) — 길을 통째로 끊으면 NavGrid가 걷어 낸다(g1.3.288)
+var body := Rect2()   ## soft 막힘이 딸린 모델 하나의 전체 자리(집이면 집 한 채). 그 안의 빈 곳은 끊긴 방이 아니라 집 속이다(g1.3.301)
 var height: float = 0.0
 var bbox: Rect2
 
 var center: Vector2       ## 원
 var r: float = 0.0        ## 원 반지름
+var r0: float = 0.0       ## 원 안쪽을 비우는 반지름(고리 회랑, g1.3.178). 0 = 꽉 찬 원
 var rmin: Vector2         ## 사각형
 var rmax: Vector2
 var pts: PackedVector2Array  ## 다각형 꼭짓점 · 길 중심선
 var half_w: float = 0.0   ## 길 폭의 절반
 var edge: String = ""     ## 걷는 곳(areas)의 가장자리 꾸밈 방식: forest · ruin · cliff · rocks(화면 전용, 규칙과 무관)
+var bld: String = ""      ## 이 바닥이 속한 건물 id(MapDef.buildings, g1.3.178) — 비면 하늘 아래. 화면이 벽·지붕을 세운다
 var cover: String = ""    ## 땅 덮개(g1.3.98, 화면 전용): grass 마른 풀 · moss 이끼 · gravel 자갈 · "" 없음(다진 흙·돌)
 
 
@@ -29,13 +33,15 @@ static func parse(d: Dictionary, where: String, errors: PackedStringArray) -> Ma
 	s.height = float(d.get("h", 0.0))
 	s.edge = str(d.get("edge", ""))
 	s.cover = str(d.get("cover", ""))
+	s.bld = str(d.get("bld", ""))
 	match str(d.get("shape", "")):
 		"circle":
 			s.kind = Kind.CIRCLE
 			s.center = _vec(d.get("c"), where + ".c", errors)
 			s.r = float(d.get("r", 0.0))
-			if s.r <= 0.0:
-				errors.append("%s: 원 반지름 r > 0" % where)
+			s.r0 = float(d.get("r0", 0.0))
+			if s.r <= 0.0 or s.r0 < 0.0 or s.r0 >= s.r:
+				errors.append("%s: 원 반지름 r > 0, 0 <= r0 < r" % where)
 			s.bbox = Rect2(s.center - Vector2(s.r, s.r), Vector2(s.r, s.r) * 2.0)
 		"rect":
 			s.kind = Kind.RECT
@@ -94,12 +100,24 @@ static func make_poly(points: PackedVector2Array, look_name: String, h: float) -
 	return s
 
 
+static func make_path(points: PackedVector2Array, w: float, look_name: String, h: float) -> MapShape:
+	var s := MapShape.new()
+	s.kind = Kind.PATH
+	s.pts = points
+	s.half_w = w * 0.5
+	s.look = look_name
+	s.height = h
+	s.bbox = _bbox_of(points).grow(s.half_w)
+	return s
+
+
 func contains(p: Vector2) -> bool:
 	if not bbox.has_point(p):
 		return false
 	match kind:
 		Kind.CIRCLE:
-			return p.distance_squared_to(center) <= r * r
+			var d2 := p.distance_squared_to(center)
+			return d2 <= r * r and (r0 <= 0.0 or d2 >= r0 * r0)
 		Kind.RECT:
 			return true  # bbox가 곧 사각형
 		Kind.POLY:
@@ -111,6 +129,28 @@ func contains(p: Vector2) -> bool:
 				if q.distance_squared_to(p) <= hw2:
 					return true
 	return false
+
+
+## 모양 가장자리까지 거리(m, 안 = +, 밖 = -). 건물 벽·지붕을 모양 그대로 매끈하게 세울 때 쓴다(HallView, g1.3.178).
+func sdf(p: Vector2) -> float:
+	match kind:
+		Kind.CIRCLE:
+			var d := p.distance_to(center)
+			return r - d if r0 <= 0.0 else minf(r - d, d - r0)
+		Kind.RECT:
+			var c := (rmin + rmax) * 0.5
+			var q := (p - c).abs() - (rmax - rmin) * 0.5
+			return -(q.max(Vector2.ZERO).length() + minf(maxf(q.x, q.y), 0.0))
+		Kind.POLY:
+			var best := INF
+			for i in pts.size():
+				var e := Geometry2D.get_closest_point_to_segment(p, pts[i], pts[(i + 1) % pts.size()])
+				best = minf(best, e.distance_squared_to(p))
+			return sqrt(best) * (1.0 if Geometry2D.is_point_in_polygon(p, pts) else -1.0)
+	var near := INF
+	for i in pts.size() - 1:
+		near = minf(near, Geometry2D.get_closest_point_to_segment(p, pts[i], pts[i + 1]).distance_squared_to(p))
+	return half_w - sqrt(near)
 
 
 ## 격자 칸 채우기용: 모양 안에 드는 칸을 줄 단위 구간 [y, x0, x1, y, x0, x1, ...]으로 돌려준다(x1 포함).
@@ -139,7 +179,12 @@ func spans(origin: Vector2, cell: float, off: float, w: int, h: int) -> PackedIn
 				var dy := py - center.y
 				if dy * dy <= r * r:
 					var hx := sqrt(r * r - dy * dy)
-					_span(out, y, center.x - hx, center.x + hx, origin.x, cell, off, w)
+					if r0 > 0.0 and dy * dy < r0 * r0:
+						var hi := sqrt(r0 * r0 - dy * dy)   # 고리: 가운데 빈 곳 양옆 두 구간
+						_span(out, y, center.x - hx, center.x - hi, origin.x, cell, off, w)
+						_span(out, y, center.x + hi, center.x + hx, origin.x, cell, off, w)
+					else:
+						_span(out, y, center.x - hx, center.x + hx, origin.x, cell, off, w)
 			Kind.RECT:
 				_span(out, y, rmin.x, rmax.x - EPS * 2.0 * cell, origin.x, cell, off, w)
 			Kind.POLY:

@@ -19,7 +19,7 @@ func _has(evs: Array[Dictionary], kind: StringName) -> bool:
 
 
 func test_recall_to_camp_and_back() -> void:
-	var w := World.new(default_data(), 1, "field_01")
+	var w := World.new(default_data(), 1, "ash_01")
 	w.spawn_enabled = false   # 귀환 규칙만 본다(g1.3.112 뒤 동쪽 들판 적이 와서 때리면 맞아서 끊겨 시험이 흔들렸다)
 	w.enemies.clear()
 	# 야영지 안에서는 못 씀
@@ -54,8 +54,12 @@ func test_recall_to_camp_and_back() -> void:
 	# 문으로 들어가면 떠난 자리로
 	_run(w, PlayerCmd.new(), 1.1)   # 지도에 막 들어온 1초는 출구·문이 안 먹는다(되돌아 튕김 방지)
 	w.player.place(w.portal["at"])
-	evs = _run(w, PlayerCmd.new(), 0.3)
-	check(_has(evs, &"portal_used"), "문에 들어감")
+	evs = _run(w, PlayerCmd.new(), 0.6)
+	check(not _has(evs, &"portal_used"), "문 위에 서 있기만 해서는 안 넘어감(g1.3.193)")
+	var gk := PlayerCmd.new()
+	gk.presses[&"interact"] = true
+	evs = _run(w, gk, 0.3)
+	check(_has(evs, &"portal_used"), "G를 누르면 문에 들어감")
 	check(w.player.pos.distance_to(far) < 1.5, "떠난 자리로 돌아감(%.1fm)" % w.player.pos.distance_to(far))
 	check(w.portal.is_empty(), "문은 쓰면 닫힘")
 
@@ -73,10 +77,12 @@ func test_recall_keeps_dungeon_state() -> void:
 	var at := w.player.pos
 	w.start_recall()
 	_run(w, PlayerCmd.new(), w.recall_time() + 0.3)
-	check(w.map.id == "field_01", "귀환 → 들판(야영지)")
+	check(w.map.id == "ash_01", "귀환 → 들판(야영지)")
 	_run(w, PlayerCmd.new(), 1.1)
 	w.player.place(w.portal["at"])
-	_run(w, PlayerCmd.new(), 0.3)
+	var gk := PlayerCmd.new()
+	gk.presses[&"interact"] = true   # 문은 G로(g1.3.193)
+	_run(w, gk, 0.3)
 	check(w.map.id == "dungeon_01", "문으로 던전에 돌아옴")
 	check(w.player.pos.distance_to(at) < 1.5, "떠난 자리")
 	check(not w.enemies.has(victim), "쓰러뜨린 적은 그대로 없음")

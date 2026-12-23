@@ -9,11 +9,20 @@ extends TestCase
 
 const OPEN_RADIUS_MAX := 20.0
 const POI_GAP_MAX := 16.0
+const RETURN_WALK_WIDE := 125.0   ## 12-22 여덟 배 넓힌 들판(한 장 845×420m): 걸어서 20초 안
 const RETURN_WALK_MAX := 82.0   ## 어디서 죽어도 가장 가까운 귀환 지점(시작점·등불)에서 걸어서 약 12초 안(6.4m/s) · g1.3.100 걷기 격자 0.5→0.25m로 좁은 틈이 열려 재는 값이 0.7m 늘어 80 → 82
 
 
+## 다른 들판도 같은 잣대로: run_tests … -- --only=test_map_balance --map=ash_01
+func _field_id() -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--map="):
+			return a.substr(6)
+	return "field_01"
+
+
 func _field() -> World:
-	return World.new(default_data(), 1, "field_01")
+	return World.new(default_data(), 1, _field_id())
 
 
 ## 두 번 훑는 3-4 챔퍼 거리 변환: seed가 1인 칸에서의 거리(m, 유클리드 근사 ±8%).
@@ -102,11 +111,29 @@ func test_points_of_interest_spacing() -> void:
 	check(worst <= POI_GAP_MAX, "빈손 걷기: 볼거리까지 %.1fm ≤ %.0fm (%.0f, %.0f)" % [worst, POI_GAP_MAX, at.x, at.y])
 
 
+## 들판 하나를 이루는 장 모두: 걸어서 이어지는(표식 walk) 지도를 따라가 모은다. 이어진 장이 없으면 그 지도 하나.
+## 「들판에 이런 것이 몇 이상」은 들판 전체로 세고, 거리로 재는 검사는 장마다 따로 잰다.
+func _whole_field() -> Array[MapDef]:
+	var d := default_data()
+	var out: Array[MapDef] = [d.map(_field_id())]
+	var seen := {_field_id(): true}
+	var i := 0
+	while i < out.size():
+		for mk in out[i].markers_of("walk"):
+			if not seen.has(str(mk["to"])):
+				seen[str(mk["to"])] = true
+				out.append(d.map(str(mk["to"])))
+		i += 1
+	return out
+
+
 func test_rune_lamps() -> void:
-	var m := _field().map
+	var props: Array = []
+	for m in _whole_field():
+		props.append_array(m.props)
 	var lit := 0
 	var dead := 0
-	for pr in m.props:
+	for pr: Dictionary in props:
 		if str(pr["m"]) == "rune_lamp":
 			if bool(pr.get("lit", false)):
 				lit += 1
@@ -117,18 +144,18 @@ func test_rune_lamps() -> void:
 
 
 func test_edges_and_props_parse() -> void:
-	var m := _field().map
 	var styles := {}
-	for a in m.areas:
-		if a.edge != "":
-			styles[a.edge] = true
-	check(styles.size() >= 4, "가장자리 꾸밈 4종(숲·폐허·절벽·돌무더기): %s" % [styles.keys()])
 	var ruins := 0
-	for b in m.blocks:
-		if b.look == "ruin":
-			ruins += 1
+	for m in _whole_field():
+		for a in m.areas:
+			if a.edge != "":
+				styles[a.edge] = true
+		for b in m.blocks:
+			if b.look == "ruin":
+				ruins += 1
+		check(m.props.size() >= 30, "%s 소품 30개 이상(%d)" % [m.id, m.props.size()])
+	check(styles.size() >= 4, "가장자리 꾸밈 4종(숲·폐허·절벽·돌무더기): %s" % [styles.keys()])
 	check(ruins >= 12, "무너진 돌벽 12곳 이상(%d)" % ruins)
-	check(m.props.size() >= 30, "소품 30개 이상(%d)" % m.props.size())
 
 
 ## 걷는 칸만 지나는 최단 거리(m): 3-4 가중치 다익스트라를 칸 통(버킷 큐, 다이얼 방식)으로 — 가중치가 작은 정수라
@@ -188,6 +215,9 @@ func test_return_point_spacing() -> void:
 	var src: Array[Vector2] = [w.map.spawn]
 	for mk in w.map.markers_of("lamp"):
 		src.append(MapDef.marker_pos(mk))
+	for mk in w.map.markers_of("settle"):
+		if mk.has("home"):
+			src.append(Vector2(float(mk["home"][0]), float(mk["home"][1])))   # 들른 마을에서도 일어난다(g1.3.202)
 	var t0 := Time.get_ticks_msec()
 	var d := _walk_dist(nav, src)
 	var worst := 0.0
@@ -204,4 +234,5 @@ func test_return_point_spacing() -> void:
 	print("  귀환 지점 %d곳 · 가장 먼 걷는 곳 %.1fm (%.0f, %.0f) · 계산 %d ms" % [src.size(), worst, at.x, at.y,
 		Time.get_ticks_msec() - t0])
 	eq(unreached, 0, "모든 걷는 곳이 귀환 지점과 이어짐")
-	check(worst <= RETURN_WALK_MAX, "귀환 간격: 가장 먼 곳 %.1fm ≤ %.0fm (%.0f, %.0f)" % [worst, RETURN_WALK_MAX, at.x, at.y])
+	var lim := RETURN_WALK_MAX if w.map.bounds.size.x < 400.0 else RETURN_WALK_WIDE
+	check(worst <= lim, "귀환 간격: 가장 먼 곳 %.1fm ≤ %.0fm (%.0f, %.0f)" % [worst, lim, at.x, at.y])

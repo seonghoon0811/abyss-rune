@@ -1,0 +1,187 @@
+extends TestCase
+## 게임 첫 5분: 서쪽 고갯길에서 야영지까지(Prologue, ash_10).
+
+
+func _begin() -> World:
+	var w := World.new(default_data(), 1)
+	Prologue.begin(w)
+	return w
+
+
+func test_starts_far_west_and_camp_gate_ends_it() -> void:
+	var w := _begin()
+	eq(w.map.id, Prologue.MAP, "새 캐릭터는 서쪽 끝 장에서 시작")
+	var road := w.nav.find_path(w.player.pos, Vector2(-74, -4))
+	var len := 0.0
+	var last := w.player.pos
+	for p in road:
+		len += last.distance_to(p)
+		last = p
+	check(len > 440.0 and len < 560.0, "이 장에서 걷는 길 %.0fm" % len)
+	w.player.place(Vector2(-78, -4))
+	for i in int(3.0 / w.dt):
+		var c := PlayerCmd.new()
+		c.move_held = true
+		c.cursor = w.player.pos + Vector2(6, 0)
+		w.step(c)
+	eq(w.map.id, "ash_01", "걸어서 야영지가 있는 장으로 넘어온다")
+	check(not Prologue.active(w) and w.flags.has(Prologue.DONE), "넘어오면 프롤로그가 끝난다")
+	check(not w.nav.find_path(w.player.pos, w.map.spawn).is_empty(), "서쪽 문을 지나 야영지 안까지 길이 이어진다")
+	w.release_made()
+
+
+func test_every_spot_is_open_ground() -> void:
+	var w := _begin()
+	for id: String in ["pro_pass", "pro_inn", "pro_dark", "pro_yura", "pro_cart", "pro_hill"]:
+		var hit := false
+		for mk in w.map.markers_of("spot"):
+			if str(mk["id"]) == id:
+				hit = true
+				var at := MapDef.marker_pos(mk)
+				for k in 8:
+					check(w.nav.walkable(at + Vector2.from_angle(k * TAU / 8.0) * 1.8), "%s 둘레는 사람이 누울 만큼 비었다" % id)
+				check(not w.nav.find_path(w.player.pos, at).is_empty(), "%s까지 걸어갈 수 있다" % id)
+		check(hit, "%s 표식" % id)
+	w.release_made()
+
+
+func test_dead_and_beasts_keep_apart_and_far_from_fire() -> void:
+	World.spawn_default = true
+	var w := _begin()
+	World.spawn_default = false
+	var dead: Array[Vector2] = []
+	var beasts: Array[Vector2] = []
+	for e in w.enemies:
+		(dead if e.faction == "" else beasts).append(e.pos)
+	eq(dead.size(), 35, "망자 서른다섯")
+	eq(beasts.size(), 6, "밤짐승 여섯")
+	for p in dead:
+		check(p.distance_to(Vector2(-14, -12)) > 225.0, "망자는 야영지 불에서 225m 밖(%s)" % p)
+		check(p.distance_to(w.map.spawn) > 45.0, "시작 자리 곁에는 적이 없다")
+		for q in beasts:
+			check(p.distance_to(q) > 70.0, "망자와 짐승은 떨어져 산다")
+	w.release_made()
+
+
+func test_no_lamp_no_recall_and_revive_on_the_road() -> void:
+	var w := _begin()
+	var lamp := MapDef.marker_pos(w.map.markers_of("lamp")[0])
+	w.player.place(w.nav.nearest_walkable(lamp + Vector2(1, 1), 4.0))
+	for i in 5:
+		w.step(PlayerCmd.new())
+	check(w.lit_lamps.is_empty(), "아직 등불이 켜지지 않는다")
+	check(not w.start_recall(), "돌아갈 불이 없어 귀환도 안 된다")
+	w.player.place(w.nav.nearest_walkable(Vector2(-262, 2), 4.0))
+	w.player.hp = 0.0
+	w.player.act = Player.Act.DOWN
+	w.player.down_t = 99.0
+	w.step(PlayerCmd.new())
+	check(w.player.pos.distance_to(Vector2(-300, 22)) < 6.0, "쓰러지면 바로 앞에서 지나온 자리에서 일어난다(%s)" % w.player.pos)
+	w.release_made()
+
+
+func test_save_in_the_middle_and_old_saves() -> void:
+	var w := _begin()
+	w.player.place(Vector2(-372, -12))
+	var d := w.save_state()
+	var n := World.new(default_data(), 1)
+	n.load_state(d)
+	eq(n.map.id, Prologue.MAP, "도중에 껐다 켜면 그 길에서 이어 한다")
+	check(Prologue.active(n) and n.player.pos.distance_to(Vector2(-372, -12)) < 6.0, "지나온 자리에서")
+	var o := World.new(default_data(), 1)
+	o.load_state({"map": "ash_01", "pos": [], "visited": ["ash_01"]})
+	eq(o.map.id, "ash_01", "옛 저장은 야영지에서 그대로")
+	check(not Prologue.active(o), "옛 저장은 프롤로그를 겪지 않는다")
+	for v: World in [w, n, o]:
+		v.release_made()
+
+
+## 새 들판의 싸우는 구역에는 모두 적이 있다(12-23: 첫 구역 여섯 곳이 야영지로 잘못 읽혀 비어 있었다).
+func test_no_fighting_zone_is_empty() -> void:
+	for id: String in ["ash_04", "ash_05", "ash_06", "ash_07", "ash_08", "ash_09"]:
+		World.spawn_default = true
+		var w := World.new(default_data(), 1, id)
+		World.spawn_default = false
+		var z: Dictionary = w.map.zones[0]
+		var c := 0
+		for e in w.enemies:
+			c += 1 if str(w.map.zone_at(e.pos).get("id", "")) == str(z["id"]) else 0
+		check(c > 25, "%s %s 적 %d" % [id, z["name"], c])
+		w.release_made()
+
+
+# ------------------------------------------------------------------ 「꺼진 등 뒤의 다섯」(PrologueTale, g1.3.366)
+
+func _run(w: World, sec: float, until := Callable()) -> Array[String]:
+	var said: Array[String] = []
+	for i in int(sec / w.dt):
+		w.step(PlayerCmd.new())
+		for e: Dictionary in w.events.drain():
+			if e["kind"] == &"quest_line":
+				said.append(str(e["who"]))
+		if until.is_valid() and bool(until.call()):
+			break
+	return said
+
+
+func test_five_set_out_and_one_arrives() -> void:
+	var w := _begin()
+	_run(w, 0.1)
+	eq(w.tale.crew.size(), 4, "길동무 넷")
+	eq(w.quests.marks().size(), 0, "프롤로그 동안 느낌표가 없다")
+	eq(w.quests.todo(), "길 따라 동쪽으로 가기", "할 일은 길을 가리킨다")
+	check(_run(w, 20.0).has("holen"), "고갯길에서 말한다")
+	for at: Vector2 in [Vector2(-500, -60), Vector2(-420, -36), Vector2(-300, 20)]:
+		w.player.place(w.nav.nearest_walkable(at, 6.0))
+		_run(w, 45.0, func() -> bool: return w.tale.beat == "" and w.flags.has("pro:pass"))
+	check(not w.tale.crew.has("pale"), "페일은 사라졌다")
+	for who: String in ["holen", "yura", "gran"]:
+		eq(str(w.tale.crew[who]["act"]), "down", "%s는 쓰러졌다" % who)
+	check(w.tale.tossed and not w.tale.lit, "꺼진 등을 받아 들었다")
+	w.release_made()
+
+
+func test_fall_at_the_gate_and_wake_by_the_fire() -> void:
+	var w := _begin()
+	_run(w, 0.1)
+	w.load_map("ash_01")
+	w.player.place(Vector2(-60, -4))
+	check(w.tale.running() and not w.start_recall(), "아직 야영지 불에 이어지지 않았다")
+	_run(w, 1.0)
+	eq(w.tale.beat, "", "문 앞에 닿기 전")
+	w.player.place(w.quests.spot("pro_gate"))
+	_run(w, 0.5)
+	check(w.tale.held and w.player.act == Player.Act.DOWN, "문 앞에서 쓰러진다")
+	_run(w, 40.0, func() -> bool: return w.tale.beat == "wake" and not w.tale.held)
+	check(w.player.act != Player.Act.DOWN and w.player.pos.distance_to(w.quests.spot("sera")) < 7.0, "세라 곁에서 깨어난다")
+	near(w.player.hp, w.player.hp_max, 1.0, "다 나아서")
+	_run(w, 60.0, func() -> bool: return not w.tale.running())
+	w.step(PlayerCmd.new())
+	check(w.flags.has("pro_woke") and w.tale.crew.is_empty(), "이야기가 끝났다")
+	check(_run(w, 30.0).has("sera"), "이어서 세라가 첫 일을 말한다")
+	eq(w.quests.todo(), "초소 길 등불에 불 붙이기", "첫 퀘스트")
+	w.release_made()
+
+
+func test_tale_survives_saving_and_rushing() -> void:
+	var w := _begin()
+	_run(w, 0.5)
+	w.player.place(w.nav.nearest_walkable(Vector2(-275, 8), 6.0))   # 말을 안 듣고 달려온 사람
+	_run(w, 0.5)
+	check(w.flags.has("pro:pass") and w.flags.has("pro:inn") and w.flags.has("pro:dark"), "지나친 장면은 일어난 일만 남는다")
+	var n := World.new(default_data(), 1)
+	n.load_state(w.save_state())
+	_run(n, 0.2)
+	check(not n.tale.crew.has("holen") and not n.tale.crew.has("yura"), "이어 하면 죽은 사람은 없다")
+	check(n.tale.crew.has("gran") and n.tale.crew["gran"]["pos"].distance_to(n.player.pos) < 9.0, "산 사람은 곁에 있다")
+	w.load_map("ash_01", Vector2(-60, -4))
+	var c := World.new(default_data(), 1)
+	c.load_state(w.save_state())
+	_run(c, 0.2)
+	eq(c.tale.beat, "wake", "야영지 장에서 껐다 켜면 불가에서 깨어나는 데부터")
+	var o := World.new(default_data(), 1)
+	o.load_state({"map": "ash_01", "pos": [], "visited": ["ash_01"]})
+	_run(o, 0.2)
+	check(not o.tale.running() and o.tale.crew.is_empty(), "옛 저장에는 아무 일도 없다")
+	for v: World in [w, n, c, o]:
+		v.release_made()

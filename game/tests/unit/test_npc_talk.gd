@@ -19,7 +19,7 @@ func _first(evs: Array[Dictionary], kind: StringName) -> Dictionary:
 
 
 func _world() -> World:
-	var w := World.new(default_data(), 1, "field_01")
+	var w := World.new(default_data(), 1, "ash_01")
 	w.spawn_enabled = false
 	w.enemies.clear()
 	return w
@@ -30,19 +30,30 @@ func _person_item(w: World, who: String) -> Dictionary:
 	return w.inter.items[i] if i >= 0 else {}
 
 
+const CAMP := ["sera", "durgan", "masked", "reader", "gatekeeper", "freed_one", "freed_miner", "freed_digger"]
+
+
 func test_only_named_people_with_talk() -> void:
 	var w := _world()
 	var talk := {}
 	for it in w.inter.items:
 		if it["what"] == "npc":
 			talk[it["talk"]] = it
-	check(talk.size() == 8, "말 걸 수 있는 사람 8명(이름 있는 사람): %s" % str(talk.keys()))
+	for id: String in ["under_01", "ash_02", "ash_03", "ash_06", "hanui_hold"]:
+		for it in World.new(default_data(), 3, id).inter.items:
+			if it["what"] == "npc":
+				talk[it["talk"]] = it
+	for who: String in CAMP:
+		check(talk.has(who), "야영지 사람 %s" % who)
 	for who: String in talk:
 		check(not w.data.person(who).is_empty(), "%s: npcs.json에 있음" % who)
 		check(str(talk[who]["name"]) == str(w.data.person(who)["name"]), "%s: 지도 이름 = 데이터 이름" % who)
 	# 지도 데이터의 talk 키가 npcs.json에 다 있나 · npcs.json 사람이 지도에 다 있나
+	for it in w.inter.items:
+		if it["what"] == "vault":
+			talk["vault"] = it   # 룬 금고 상자(사람이 아닌 시설 — 말 걸기 창을 보관함 모드로 씀)
 	for who: Variant in w.data.npcs:
-		check(talk.has(str(who)), "npcs.json %s가 야영지에 있음" % who)
+		check(talk.has(str(who)), "npcs.json %s가 지도에 있음" % who)
 	var unnamed := 0
 	for pr in w.map.props:
 		if str(pr.get("m", "")) == "npc" and not pr.has("talk"):
@@ -54,7 +65,8 @@ func test_absent_people_not_targetable() -> void:
 	var w := _world()
 	var it := _person_item(w, "freed_one")
 	check(not it.is_empty() and not w.inter.is_open_to_use(it), "목책을 되찾기 전엔 풀려난 사람이 없다(집히지 않음)")
-	w.freed[w.map.id + "/z8"] = true
+	w.set_flag("z8")   # 목책은 들판의 다른 장에 있다(hold.flag)
+	w.set_flag("m03_sat")   # 문 앞에서 이름을 대고 불가에 앉은 뒤(g1.3.292)
 	_run(w, PlayerCmd.new(), 0.05)
 	check(w.inter.is_open_to_use(it), "되찾은 뒤엔 말 걸 수 있다")
 	check(w.inter.is_open_to_use(_person_item(w, "sera")), "세라는 처음부터")
@@ -62,6 +74,7 @@ func test_absent_people_not_targetable() -> void:
 
 func test_click_walks_then_talks_and_closes() -> void:
 	var w := _world()
+	w.quests.said["m01_start"] = true   # 할 말이 남은 사람은 창보다 그 말이 먼저다(test_quests)
 	var it := _person_item(w, "sera")
 	var at: Vector2 = it["pos"]
 	w.player.place(w.nav.nearest_walkable(at + Vector2(5.0, 1.0), 3.0))
@@ -114,7 +127,7 @@ func test_topics_open_by_world_state() -> void:
 	w.visited["dungeon_01"] = true
 	var after := NpcTalk.topics(sera, w, "sera").size()
 	check(after == before + 2, "거점 해방·묘소 다녀옴 → 세라 화제 둘 더 (%d → %d)" % [before, after])
-	check(NpcTalk.greet(sera, w, "sera").find("사슬") >= 0, "해방 뒤 인사말")
+	check(NpcTalk.greet(sera, w, "sera").find("풀어 준") >= 0, "해방 뒤 인사말")
 	var reader := w.data.person("reader")
 	var r0 := NpcTalk.topics(reader, w, "reader").size()
 	for k in 5:
@@ -136,5 +149,7 @@ func test_npc_data_valid() -> void:
 	var total := 0
 	for who: Variant in d.npcs:
 		total += (d.npcs[who]["topics"] as Array).size()
-		check((d.npcs[who]["topics"] as Array).size() >= 3, "%s 화제 셋 이상" % who)
+		# 야영지 사람은 셋 이상, 길에서 만나는 사람(g1.3.201~)은 하나 이상
+		if who != "vault":   # 금고 상자는 화제 없음
+			check((d.npcs[who]["topics"] as Array).size() >= (3 if who in CAMP else 1), "%s 화제 수" % who)
 	check(total >= 35, "화제 %d개" % total)
