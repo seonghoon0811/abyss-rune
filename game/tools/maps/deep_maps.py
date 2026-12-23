@@ -13,12 +13,12 @@ from crypt_maps import Crypt, rng
 # 벽에 붙이는 무더기: (모델, 벽을 따라, 벽에서 안쪽으로, 더할 각도, 막힘 반지름)
 PILES = {
     # 광산
-    'cart': [('mine_cart', -1.6, 1.0, 80, 0.8), ('ore_pile', 0.8, 0.7, 10, 0.9), ('mine_cart', 2.6, 1.5, 30, 0.8)],
+    'cart': [('mk_skip', -1.8, 1.5, 0, 0), ('ore_pile', 0.8, 0.7, 10, 0.9), ('mine_cart', 2.8, 1.5, 30, 0.8)],
     'vein': [('ore_vein', -1.4, 0.3, 0, 0), ('ore_vein', 1.5, 0.5, 40, 0), ('crystal_cluster_b', 0.2, 0.7, 20, 0.6), ('ore_pile', 3.0, 0.9, 0, 0.9)],
     'camp': [('log_bench', -1.6, 1.9, 20, 0.6), ('log_bench', 1.4, 2.1, -30, 0.6), ('fire_pit', 0.0, 3.0, 0, 0.7), ('sacks', -2.8, 0.7, 10, 0.6), ('barrel', 2.6, 0.6, 0, 0.4)],
-    'powder': [('mr_keg', -1.2, 1.4, 0, 0), ('barrel', -2.0, 0.6, 0, 0.4), ('barrel', -1.1, 0.5, 40, 0.4), ('barrel', -0.2, 0.6, 80, 0.4), ('crate', 1.0, 0.7, 10, 0.5), ('crate', 1.9, 0.6, 60, 0.5), ('sacks', 3.0, 0.9, 0, 0.6)],
+    'powder': [('mk_kegrack', -1.2, 1.0, 0, 0), ('mr_keg', -2.9, 1.9, 0, 0), ('crate', 1.0, 0.7, 10, 0.5), ('crate', 1.9, 0.6, 60, 0.5), ('sacks', 3.0, 0.9, 0, 0.6)],
     'cage': [('cage', -1.6, 1.1, 0, 1.0), ('cage', 1.2, 1.2, 12, 1.0), ('weapon_rack', 3.6, 0.6, 0, 0.7)],
-    'hoist': [('scaffold', 0.0, 1.2, 0, 1.6), ('crate', -3.0, 0.8, 20, 0.5), ('sacks', 3.0, 0.8, 0, 0.6)],
+    'hoist': [('mk_winch', 0.0, 1.7, 0, 0), ('crate', -3.0, 0.8, 20, 0.5), ('sacks', 3.0, 0.8, 0, 0.6)],
     'desk': [('st_maptable', 0.0, 1.0, 0, 1.0), ('ledger_stone', 2.4, 1.2, 0, 0), ('crate', -2.0, 0.6, 15, 0.5), ('banner_pole', 3.4, 0.5, 0, 0.3)],
     # 공방
     'bins': [('ore_pile', -2.4, 0.8, 0, 0.9), ('crate', -0.6, 0.7, 0, 0.5), ('crate', 0.4, 0.7, 5, 0.5), ('ore_pile', 2.2, 0.9, 20, 0.9)],
@@ -84,7 +84,7 @@ class Deep(Crypt):
         if self.LOOK == 'rift':                                  # 까닭 없는 자줏빛 동그라미가 바닥에 떠 보였다 → 결정이 박힌 자리 밑에만, 작게
             if kind == 'spikes': self.pool(x + tx * 2.4 + ix * 1.1, y + ty * 2.4 + iy * 1.1, 1.9, self.POOL * .6)
             elif kind in ('crystal', 'nest'): self.pool(x + tx * 1.9 + ix * 1.2, y + ty * 1.9 + iy * 1.2, 2.2, 100.4)
-        else: self.pool(x + ix * 2.2, y + iy * 2.2, 3.4, self.POOL)
+        elif self.LOOK != 'mine' or kind in ('vein', 'camp'): self.pool(x + ix * 2.2, y + iy * 2.2, 3.4, self.POOL)   # 광산은 광맥과 모닥불 둘레만(임자 없는 빛 금지)
         if kind == 'vein':                                       # 두드리면 대답하는 광맥 벽(DeepLaws knock)
             a, b = self.m(x, y), self.m(x + ix, y + iy); self.law.setdefault('walls', []).append(dict(at=a, to=[round(b[0] - a[0], 3), round(b[1] - a[1], 3)]))
 
@@ -216,7 +216,7 @@ def _mine2(B):
     k.pile('hoist', 'e', 20.4, 7.4); k.rec('rec_0', 5.0, 14.0, '수직갱 벽의 긁힌 글', '바구니 줄이 끊긴 날, 아래에서 자줏빛이 올라왔다. 우리는 바구니를 다시 내리지 않았다.')
     # 9 버팀목 숲
     k.rm('n1', '버팀목 숲', 34, 2, 48, 32, 'dug', 2); k.link('u01', 'n1', [(19, 18), (28, 18), (37, 18)])
-    for i, (x, y) in enumerate([(9, 9), (17, 8), (25, 9), (33, 8), (40, 11), (13, 16), (21, 17), (30, 16), (38, 19), (11, 24), (20, 25), (29, 24)]): k.dress(('mine_support', x, y, (i * 47) % 60 - 30, 0.4))
+    for i, (x, y) in enumerate([(9, 9), (17, 8), (25, 9), (33, 8), (40, 11), (13, 16), (21, 17), (30, 16), (38, 19), (11, 24), (20, 25), (29, 24)]): k.dress((('mk_crib', 'mk_props', 'mine_support')[i % 3], x, y, (i * 47) % 40 - 20, 0 if i % 3 < 2 else 0.4))
     k.dress(('ruin_beam', 16, 20, 40), ('ruin_beam', 34, 13, 100), ('rubble_b', 25, 21, 0)); k.pile('vein', 'n', 21, 2.0); k.pile('cart', 's', 34, 29.4)
     k.f('x0', 'rubble', 6.0, 13.0, '무너진 버팀목'); k.f('x0h', 'cache', 6.0, 13.0, '버팀목 밑에 깔린 광차', hidden_by='x0')
     # 쉼: 숯으로 덧쓴 말뚝

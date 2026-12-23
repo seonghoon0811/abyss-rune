@@ -76,6 +76,17 @@ RECIPES = {
             [('dirt_heap', 0, 0, 40, 4.4), ('ore_pile', 2.8, 1.0, 0, None), ('lantern', -2.4, 1.2, 0, None)], [('crate', -0.8, 0, 10, None), ('barrel', 0.6, 0.4, 0, None), ('sacks', 1.8, -0.4, 0, None)],
             [('ore_vein', 0, 0, 0, None), ('crystal_cluster_b', 1.6, 1.0, 40, None), ('ore_pile', -2.2, 0.6, 0, None)]],
     'props': [[('mine_support', 0, 0, 0, 6.0)], [('mine_support', 0, 0, 90, 6.0), ('rubble_a', 2.4, 1.4, 0, None)], [('ore_pile', 0, 0, 0, None), ('ruin_beam', 2.2, 0.8, 50, None)]],
+    # -------------------------------- 무너진 룬 광산(12-24 mine_kit): 구역마다 그때 하던 일로 가른다
+    'm_hoist': [[('mk_winch', 0, 0, 0, None), ('crate', 2.6, 1.0, 20, None)], [('mk_board', 0, 0, 0, None)], [('mk_chute', 0, 0, 0, None)], [('mk_crib', 0, 0, 0, None)], [('mine_cart', 0, 0, 30, None), ('sacks', 2.2, .6, 0, None)]],
+    'm_face': [[('mk_face', 0, 0, 0, None)], [('mk_chute', 0, 0, 20, None)], [('ore_vein', 0, 0, 0, None), ('crystal_cluster_b', 1.6, 1.0, 40, None)], [('mk_face', 0, 0, 340, None)], [('mk_props', 0, 0, 0, None)], [('mk_skip', 0, 0, 0, None)]],
+    'm_track': [[('mk_skip', 0, 0, 0, None)], [('mk_crib', 0, 0, 0, None)], [('mk_props', 0, 0, 0, None)], [('mk_skip', 0, 0, 200, None)]],
+    'm_dam': [[('mk_dam', 0, 0, 0, None)], [('mk_slabfall', 0, 0, 0, None)], [('mk_dam', 0, 0, 30, None)], [('mk_crib', 0, 0, 0, None)]],
+    'm_rest': [[('mk_board', 0, 0, 0, None)], [('mk_plate', 0, 0, 0, None)], [('log_bench', 0, 0, 10, None), ('barrel', 1.8, .4, 0, None)]],
+    'm_tally': [[('mk_tally', 0, 0, 0, None)], [('mk_face', 0, 0, 0, None)], [('mk_tally', 0, 0, 25, None)], [('mk_slabfall', 0, 0, 40, None)], [('mk_plate', 0, 0, 0, None)]],
+    'm_ring': [[('mk_plate', 0, 0, 0, None)], [('mk_face', 0, 0, 0, None)], [('mk_crib', 0, 0, 0, None)], [('mk_chute', 0, 0, 0, None)], [('mk_slabfall', 0, 0, 0, None)], [('mk_skip', 0, 0, 60, None)], [('mk_props', 0, 0, 0, None)]],
+    'm_seal': [[('mk_slabfall', 0, 0, 0, None)], [('conduit_frag', 0, 0, 30, None), ('rubble_b', 2.4, .8, 0, None)], [('mk_props', 0, 0, 0, None)], [('mk_tally', 0, 0, 0, None)]],
+    'm_powder': [[('mk_kegrack', 0, 0, 0, None)], [('mk_kegrack', 0, 0, 0, None), ('crate', 3.0, .6, 20, None)], [('weapon_rack', 0, 0, 0, None)], [('mk_skip', 0, 0, 0, None)]],
+    'm_forest': [[('mk_props', 0, 0, 0, None)], [('mk_crib', 0, 0, 0, None)], [('mk_slabfall', 0, 0, 0, None)], [('mine_support', 0, 0, 0, 5.0)], [('mk_crib', 0, 0, 20, None)]],
     'works': [[('wk_rack', 0, 0, 0, None), ('crate', 3.6, 1.2, 20, None)], [('great_conduit', 0, 0, 0, None), ('conduit_frag', 4.8, 1.8, 50, None)], [('wk_line', 0, 0, 0, None), ('ore_pile', 4.2, .8, 0, None)],
               [('mono_fallen', 0, 0, 10, None)], [('column_stub', -2.2, 0, 0, None), ('mono_b', 2.0, 0, 40, None), ('rubble_a', 0, 1.6, 0, None)]],
     'office': [[('wk_counter', 0, 0, 0, None)], [('ab_shelf', 0, 0, 0, None), ('ledger_stone', 2.6, 1.0, 20, None)], [('gk_slab', 0, 0, 0, None), ('rubble_b', 2.6, 1.0, 0, None)], [('st_ringseat', -1.6, 0, 20, None), ('st_ringseat', 1.8, .6, 330, None)]],
@@ -98,7 +109,8 @@ RECIPES = {
 RECIPES['monolith'] = [[('mono_a', 0, 0, 0, None), ('mono_hearth', 1.9, 1.9, 12, None)], [('mono_b', 0, 0, 30, None), ('rubble_b', -2.4, 1.6, 0, None)], [('mono_a', -2.9, 0, 10, None), ('mono_b', 2.9, .3, 200, None), ('mono_hearth', 0, 1.0, 0, None)],
                        [('mono_fallen', 0, 0, 14, None)], [('mono_b', -2.2, 0, 120, None), ('mono_c', 2.2, .6, 40, None)]]
 RECIPES['runegate'] = [[('mono_gate', 0, 0, 0, None), ('mono_step', 0, 1.5, 0, None), ('mono_hearth', -4.9, 1.4, 20, None), ('mono_hearth', 4.9, 1.2, 340, None)]]
-WIDE = {'rf_fin_a': 2.3, 'rf_fin_b': 2.1, 'rf_ear': 2.3, 'rf_throat': 2.2, 'rf_hung': 2.8, 'rf_twist_wall': 2.5, 'rf_well': 2.0, 'rf_survey': 2.2, 'rc_blades': 1.7, 'rc_columns': 1.6, 'rc_geode': 1.9, 'rc_bell': 1.8, 'rc_crust': 1.6, 'rc_scale': 2.6, 'rc_eaten': 2.2, 'rc_shell': 2.3,
+WIDE = {'mk_crib': 1.5, 'mk_props': 2.4, 'mk_slabfall': 2.5, 'mk_winch': 1.9, 'mk_dam': 2.6, 'mk_face': 2.4, 'mk_tally': 2.0, 'mk_board': 1.3, 'mk_chute': 2.5, 'mk_plate': 1.4, 'mk_skip': 1.6, 'mk_kegrack': 1.8,
+        'rf_fin_a': 2.3, 'rf_fin_b': 2.1, 'rf_ear': 2.3, 'rf_throat': 2.2, 'rf_hung': 2.8, 'rf_twist_wall': 2.5, 'rf_well': 2.0, 'rf_survey': 2.2, 'rc_blades': 1.7, 'rc_columns': 1.6, 'rc_geode': 1.9, 'rc_bell': 1.8, 'rc_crust': 1.6, 'rc_scale': 2.6, 'rc_eaten': 2.2, 'rc_shell': 2.3,
         'uv_house_a': 6.0, 'uv_house_c': 5.0, 'uv_street': 3.6, 'uv_clod': 2.8, 'ld_wheel': 2.4, 'wk_rack': 2.8, 'wk_line': 3.0, 'wk_counter': 2.8, 'great_conduit': 2.6, 'mono_gate': 3.7, 'mono_step': 2.6, 'mono_fallen': 3.0, 'mono_c': 2.4, 'mono_a': 1.6, 'mono_b': 1.6}      # 놓을 자리를 잴 때의 반지름
 BIG = {'under_01': [('u6', 'runegate', 60), ('u6', 'monolith', 16), ('u10', 'monolith', 28), ('u8', 'monolith', 32), ('u1', 'monolith', 30)],
        'dungeon_01': [('c6', 'runegate', 60)] + [(c, 'monolith', 13) for c in ('c2', 'c3', 'c5', 'c6', 'c7')],
@@ -111,8 +123,8 @@ PLAN = {
     'under_01': {'u1': ('fell', 11), 'u9': ('drycrop', 10), 'u11': ('shroom', 8), 'u3': ('root', 9), 'u8': ('market', 9), 'u10': ('canal', 11), 'u6': ('ancient', 10), 'u5': ('miner', 10), 'u4': ('spring', 9), 'u7': ('ancient', 10)},
     'dungeon_01': dict.fromkeys(('c1', 'c2', 'c3', 'c4', 'c7', 'c8'), ('crypt', 8)),
     'dungeon_01_f2': {'d10': ('crypt', 9), 'd12': ('crypt', 8)},
-    'dungeon_02': dict(dict.fromkeys(('m1', 'm2', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'm10'), ('dig', 9)), m3=('props', 9)),
-    'dungeon_02_f2': dict(dict.fromkeys(('n0', 'n2', 'n3', 'n4', 'n5'), ('dig', 9)), n1=('props', 9)),
+    'dungeon_02': {'m1': ('m_hoist', 9), 'm2': ('m_face', 9), 'm3': ('m_track', 9), 'm4': ('m_dam', 9), 'm5': ('m_rest', 9), 'm6': ('m_tally', 9), 'm7': ('m_ring', 10), 'm8': ('m_seal', 9), 'm9': ('m_hoist', 9), 'm10': ('m_powder', 9)},
+    'dungeon_02_f2': {'n0': ('m_hoist', 9), 'n1': ('m_forest', 9), 'n2': ('m_rest', 9), 'n3': ('m_face', 9), 'n4': ('m_ring', 10), 'n5': ('m_dam', 9)},
     'dungeon_03': dict(dict.fromkeys(('v1', 'v4', 'v6', 'v7', 'v8'), ('works', 12)), v2=('office', 13), v3=('office', 13), v5=('office', 11)),
     'dungeon_03_f2': dict(dict.fromkeys(('h0', 'h8', 'h9', 'h11', 'h12'), ('works', 12)), h10=('office', 12)),
     'rift_01': {'r1': ('torngap', 9), 'r2': ('surveycamp', 9), 'r3': ('whisper', 9), 'r4': ('torngap', 9), 'r5': ('whisper', 9), 'r6': ('fallen', 9), 'r7': ('torngap', 9), 'r8': ('surveycamp', 9)},
