@@ -108,6 +108,19 @@ const SKILL_CLIPS := {
 	&"supgil": {"anim": "b_flurry", "from": 0.0, "hit": 0.15, "one_hand": false, "warp": [[0.15, 0.375], [9.0, 1.0]], "until": 1.88},
 	&"neodeol": {"anim": "b_shatter", "from": 0.0, "hit": 0.36, "one_hand": false, "warp": [[0.36, 0.720], [9.0, 1.0]], "until": 1.65},
 	&"goljjagi": {"anim": "b_shatter", "from": 0.0, "hit": 0.36, "one_hand": false, "warp": [[0.36, 0.600], [9.0, 1.0]], "until": 1.88},
+	# 12-23 쌍도끼(새 무기, 연출 전 — 받는 판엔 wip로 빠짐): 두 도끼 모델·동작이 없어 대검 동작을 빌림(맞는 순간만 첫 판정 시간에 맞춤).
+	&"mulre": {"anim": "b_whirl", "from": 0.0, "hit": 0.0, "one_hand": true, "loop": [0.2, 0.77], "warp": [[9.0, 1.0]], "until": 0.0},
+	&"gawi": {"anim": "b_exec", "from": 0.0, "hit": 0.48, "one_hand": true, "warp": [[0.48, 2.400], [9.0, 1.0]], "until": 0.71},
+	&"nanjang": {"anim": "b_flurry", "from": 0.0, "hit": 0.15, "one_hand": false, "warp": [[0.15, 1.613], [9.0, 1.0]], "until": 1.1},
+	&"ssonsal": {"anim": "b_charge", "from": 0.0, "hit": 0.45, "one_hand": false, "warp": [[0.45, 1.500], [9.0, 1.0]], "until": 0.68},
+	&"jebi": {"anim": "b_throw", "from": 0.0, "hit": 0.3, "one_hand": true, "warp": [[0.3, 1.000], [9.0, 1.0]], "until": 0.82},
+	&"bongsunga": {"anim": "b_ram", "from": 0.0, "hit": 0.95, "one_hand": false, "warp": [[0.95, 1.900], [9.0, 1.0]], "until": 0.93, "glow": 1.0},
+	&"ttakttaguri": {"anim": "b_shatter", "from": 0.0, "hit": 0.36, "one_hand": false, "warp": [[0.36, 1.000], [9.0, 1.0]], "until": 1.04},
+	&"talchum": {"anim": "b_gale", "from": 0.0, "hit": 0.25, "one_hand": false, "warp": [[0.25, 0.833], [9.0, 1.0]], "until": 0.96},
+	&"bukchum": {"anim": "b_ram", "from": 0.0, "hit": 0.95, "one_hand": false, "warp": [[0.95, 2.714], [9.0, 1.0]], "until": 1.0, "glow": 1.0},
+	&"sinbaram": {"anim": "b_shatter", "from": 0.0, "hit": 0.36, "one_hand": false, "warp": [[0.36, 0.900], [9.0, 1.0]], "until": 1.14},
+	&"saengchaegi": {"anim": "b_exec", "from": 0.0, "hit": 0.48, "one_hand": true, "warp": [[0.48, 0.800], [9.0, 1.0]], "until": 1.0},
+	&"noeul": {"anim": "b_gale", "from": 0.0, "hit": 0.25, "one_hand": false, "warp": [[0.25, 0.455], [9.0, 1.0]], "until": 1.14},
 }
 ## 룬 문자 동작(g1.3.125): 규칙에 glyph가 있으면 키 대신 글자로 고름. 글자 = 칼이 실제로 그은 궤적(성훈 님 15:55 「모션에 맞게」).
 ## 가름 = 칼 연속베기(Sword_Combo) 앞 두 베기: 바깥으로 휩쓸고(0.27) 되돌려 낮게 휩씀(0.62) → 엇갈린 두 초승달 획.
@@ -157,6 +170,19 @@ const CLASS_CLIPS := {
 			&"oejul": {"anim": "h_sky", "chain": "h_sky_c", "ready": 1.26, "from": 0.0, "hit": 0.34, "warp": [[0.34, 0.68], [9.0, 1.0]]},   # 빌림: 하늘로 신호 화살(0.5초로 늦춤)
 			&"yeoubi": {"anim": "h_seek", "chain": "h_seek_c", "ready": 1.15, "from": 0.0, "hit": 0.4, "warp": [[9.0, 1.0]]},      # 빌림: 하늘로 세 발
 			&"eoksu": {"anim": "h_dawn", "chain": "h_dawn_c", "ready": 1.08, "from": 0.0, "hit": 0.5, "warp": [[9.0, 1.0]]},      # 빌림: 웅크렸다 하늘 높이
+			# 12-23 쌍석궁(hx) 기술 열둘 — 장궁 동작을 빌림(연출 전, wip). 맞는 순간을 첫 판정 시간에 맞춘 빠르기(scripts/hx.py가 셈)
+			&"buchaetsal": {"anim": "h_rapid", "chain": "h_rapid_c", "ready": 1.45, "from": 0.0, "hit": 0.2, "warp": [[0.2, 2.000], [9.0, 1.0]]},
+			&"jaengeoleum": {"anim": "h_fan", "chain": "h_fan_c", "ready": 1.0, "from": 0.0, "hit": 0.26, "warp": [[0.26, 1.300], [9.0, 1.0]]},
+			&"bulttong": {"anim": "h_skip", "chain": "h_skip_c", "ready": 0.85, "from": 0.0, "hit": 0.3, "warp": [[0.3, 1.000], [9.0, 1.0]]},
+			&"gongjungjebi": {"anim": "h_leap", "chain": "h_leap_c", "ready": 0.72, "from": 0.0, "hit": 0.22, "warp": [[0.22, 0.880], [9.0, 1.0]]},
+			&"bamsongi": {"anim": "h_trap", "chain": "h_trap_c", "ready": 0.85, "from": 0.0, "hit": 0.3, "warp": [[0.3, 0.938], [9.0, 1.0]]},
+			&"twibap": {"anim": "h_sky", "chain": "h_sky_c", "ready": 1.1, "from": 0.0, "hit": 0.34, "warp": [[0.34, 1.133], [9.0, 1.0]]},
+			&"jangdaebi": {"anim": "h_hawk", "chain": "h_hawk_c", "ready": 1.62, "from": 0.0, "hit": 1.0, "warp": [[1.0, 1.163], [9.0, 1.0]]},
+			&"geomijul": {"anim": "h_seek", "chain": "h_seek_c", "ready": 1.15, "from": 0.0, "hit": 0.4, "warp": [[0.4, 1.143], [9.0, 1.0]]},
+			&"juldaleum": {"anim": "h_twist", "chain": "h_twist_c", "ready": 1.1, "from": 0.0, "hit": 0.42, "warp": [[0.42, 1.400], [9.0, 1.0]]},
+			&"baramkkot": {"anim": "h_dawn", "chain": "h_dawn_c", "ready": 1.08, "from": 0.0, "hit": 0.5, "warp": [[0.5, 1.667], [9.0, 1.0]]},
+			&"olmu": {"anim": "h_leap", "chain": "h_leap_c", "ready": 0.72, "from": 0.0, "hit": 0.22, "warp": [[0.22, 1.833], [9.0, 1.0]]},
+			&"beoljip": {"anim": "h_trap", "chain": "h_trap_c", "ready": 0.85, "from": 0.0, "hit": 0.3, "warp": [[0.3, 0.600], [9.0, 1.0]]},
 		},
 	},
 	"mage": {

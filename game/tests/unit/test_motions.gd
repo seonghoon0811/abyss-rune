@@ -122,6 +122,10 @@ func test_class_clips_match_rules() -> void:
 			if c.has("then"):
 				check(lib.has_animation(StringName(str(c["then"]))), "%s 이어 동작 %s 있음" % [cid, c["then"]])
 		var skills: Dictionary = d.skill_pool(cid)
+		for wid: String in d.kits(cid):   # 12-23 쌍석궁: 무기마다 쥐어 보고 기술을 모은다
+			d.weapon_id = wid
+			skills.merge(d.skill_pool(cid))
+		d.weapon_id = ""
 		var sc: Dictionary = ActorView.CLASS_CLIPS[cid]["skills"]
 		for key: StringName in sc.keys():
 			var c: Dictionary = sc[key]

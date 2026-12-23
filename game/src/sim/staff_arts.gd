@@ -328,7 +328,7 @@ func _tick_hops(dt: float) -> void:
 			hops.remove_at(j)   # 쓰러지거나 다른 기술로 끊김: 남은 건너뛰기·진은 없음
 			continue
 		hp["t"] = float(hp["t"]) - dt
-		if float(hp["t"]) > 0.0:
+		if float(hp["t"]) > 1e-6:
 			continue
 		if int(hp["left"]) > 0:
 			_hop_step(hp)
@@ -373,7 +373,7 @@ func _hop_step(hp: Dictionary) -> void:
 	pl.pos = to
 	(hp["visited"] as Array).append(to)
 	hp["left"] = int(hp["left"]) - 1
-	hp["t"] = float(p.get("every", 0.2))
+	hp["t"] = maxf(float(hp["t"]) + float(p.get("every", 0.2)), 0.0)   # g1.3.350 남은 몫을 이어 더함
 	var q := {"shape": "circle", "radius": float(p.get("radius", 4.0)), "mul": float(p.get("mul", 1.0)),
 		"knock": float(p.get("knock", 1.0)) * (1.6 if gk == "ember" else 1.0), "stun": 0.8 if gk == "frost" else 0.0,
 		"break": float(p.get("break", 1.0))}

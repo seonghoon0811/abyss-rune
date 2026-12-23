@@ -34,6 +34,7 @@ EVO_COLS = ["key", "name", "text", "mul", "cd_mul", "cost_add", "r_mul", "count_
 FAM_COLS = ["fam", "name", "text", "when", "eff", "v", "unit", "r"]
 EFF_NAME = {"chain": "chain_bolt"}
 GLYPH_BURST = 2.4   # balance glyph.burst_mul 기본값(main에서 읽어 덮음)   # 시트 「chain」(효과 칸) = 번개 튐 — 방식 chain(이음)과 헷갈리지 않게
+WOUND_REF = 5   # 쌍도끼 상처 셈 기준 수(balance kits.da.wounds.ref, main에서 읽어 덮음)
 
 
 def num(s, d=0.0):
@@ -152,10 +153,18 @@ def one_sum(s):
             t += sg.get("snap", {}).get("mul", 0.0)
             if sg.get("final"):
                 t += sg["final"]["mul"]
+        ec = s.get("echo_combo") or {}
+        if ec.get("n_ref"):   # 쌍도끼 광란의 장단: 북이 울리는 동안 평타 n_ref번(큰 울림은 big_every마다)
+            n = ec["n_ref"]
+            nb = n // ec.get("big_every", 9999)
+            t += ec["mul"] * (n - nb) + ec.get("big", {}).get("mul", 0.0) * nb
+        if s.get("tick_q", {}).get("per_wound"):   # 긴 저녁: 틱이 상처를 터뜨림(셈 기준 상처 수, 한 번)
+            t += s["tick_q"]["per_wound"] * WOUND_REF
         if s.get("end_hit"):   # 광휘의 비: 끝에 굵은 한 줄기
-            t += s["end_hit"]["mul"]
-            if s["end_hit"].get("hand"):   # 빛을 삼킨 손(그믐 b2)
-                t += s["end_hit"]["hand"]["mul"]
+            eh = s["end_hit"]
+            t += eh["mul"] * (ec.get("n_ref", 1) if eh.get("per_beat") else 1) + eh.get("per_wound", 0.0) * WOUND_REF
+            if eh.get("hand"):   # 빛을 삼킨 손(그믐 b2)
+                t += eh["hand"]["mul"]
         if s.get("end_zone"):   # 하늘 문 · 그믐 문자(틱 없이 문자만 남음)
             ez = s["end_zone"]
             if ez.get("tick", 0) > 0:
@@ -241,10 +250,12 @@ def one_sum(s):
             sc = s["scorch"]
             t += sc.get("mul", 0.0) * math.floor(sc["time"] / sc.get("tick", 0.5) + 1e-6)
         return t
-    t = s.get("mul", 1.0)
+    t = s.get("mul", 1.0) + s.get("per_wound", 0.0) * WOUND_REF   # 쌍도끼 상처 터뜨림: 셈 기준 상처 수(kits.da.wounds.ref)
+    if s.get("crack"):   # 천 개의 상처: 남긴 상처마다 금이 한 번씩 터짐
+        t += s["crack"]["mul"] * (1 + s.get("wound_add", 0))
     q = s.get("then")
     while q:
-        t += q.get("mul", 1.0)
+        t += q.get("mul", 1.0) + q.get("per_wound", 0.0) * WOUND_REF
         q = q.get("then")
     return t
 
@@ -419,12 +430,13 @@ S["berserker.paengi", "b2"] = P(real=0.85, size=1.35, patch={
                             "explode_r": 3.2, "explode_mul": 2.0, "style": "sun_roll"}})
 
 # ---- 파수꾼 칼바람(검풍 일섬, 0.9 + 0.9 + 1.6)
-S["berserker.kalbaram", "a"] = P(size=1.1, patch={"strikes.2.count": 3, "strikes.2.spread": 40})
+# g1.3.349(밸런스 스레드 12-23, 347에서 첫 검기를 찾은 뒤 다시 잼): a 시트 1.15·한 대 0.60 · a2 시트 1.45·한 대 1.20·도는 바람 r 3.8 · b2 마지막 검기 너비 3.0
+S["berserker.kalbaram", "a"] = P(size=1.1, real=0.9833, patch={"strikes.2.count": 3, "strikes.2.spread": 40})
 S["berserker.kalbaram", "b"] = P(size=0.9, patch={"strikes.1.style": "crescent", "strikes.0.t": 0.25, "strikes.1.t": 0.4,
                                                   "strikes.2.t": 0.58, "time": 1.05, "cancel": 0.85})
-S["berserker.kalbaram", "a2"] = P(real=0.85, patch={"strikes.2.hold": {"t": 2.0, "tick": 0.25, "r": 2.4, "mul": 0.2, "look": "vortex"}})
+S["berserker.kalbaram", "a2"] = P(real=0.9506, patch={"strikes.2.hold": {"t": 2.0, "tick": 0.25, "r": 3.8, "mul": 0.2, "look": "vortex"}})
 S["berserker.kalbaram", "b2"] = P(patch={"strikes.2": {"t": 1.25, "shape": "proj", "count": 1, "spread": 0, "speed": 22.0,
-                                                       "range": 20.0, "width": 5.5, "pierce": -1, "mul": 3.0, "knock": 2.4,
+                                                       "range": 20.0, "width": 3.0, "pierce": -1, "mul": 3.0, "knock": 2.4,
                                                        "stun": 0.5, "style": "sky_split",
                                                        "trail_z": {"every": 1.4, "r": 1.2, "t": 2.0, "tick": 0.5, "mul": 0.0,
                                                                    "kind": "crack"}},
@@ -874,9 +886,10 @@ F["mage.siltarae", "shadow"] = {"delay": 0.5}
 
 
 # ---- 새 무기 아홉(검과 방패 g1.3.326~): 스펙은 evo_nine.py
-from evo_nine import add_sns, add_ga  # noqa: E402
+from evo_nine import add_sns, add_ga, add_da  # noqa: E402
 add_sns(S, F, P)
 add_ga(S, F, P)
+add_da(S, F, P)
 
 
 # ------------------------------------------------------------------ 짓기
@@ -936,6 +949,8 @@ def main():
     assert dump(bal, raw) == raw, "balance.json 꼴이 bdump와 다름"
     global GLYPH_BURST
     GLYPH_BURST = float(bal["classes"]["mage"].get("glyph", {}).get("burst_mul", 2.4))
+    global WOUND_REF
+    WOUND_REF = int(bal["classes"]["berserker"].get("kits", {}).get("da", {}).get("wounds", {}).get("ref", 5))
     src = parse_source()
     n_evo = n_fam = 0
     for sid, rows in src.items():

@@ -3,6 +3,7 @@ extends SceneTree
 ## 과녁: 하나(거리 3·6m) · 여섯이 모인 무리(가운데 4.5m) · 흩어진 열넷(wide: 내 앞 2.5m를 가운데로 반지름 6.5m — 「넓게」 갈래의 값은 여기서만 보인다). 과녁은 안 움직이고 안 죽는다. 다시 쓰기는 다 쓰고 당기기는 끝까지 당긴다. 룬 돌·전직·장비 없음.
 ##   godot --headless --path game -s res://tests/evo_bot.gd -- --class=hunter [--weapon=sns] [--only=dolgae,...] [--seeds=3] [--secs=9] [--shoot]
 ## --weapon: 새 무기(검과 방패 등)의 기술을 잼(g1.3.326). --block: 막는 기술(반격의 섬광·불락의 성벽)이 쓸 때마다 두 번 막은 셈.
+## --wounds=n: 과녁마다 상처 n을 미리 쌓아 둠(쌍도끼 상처 터뜨림 — 시트 합은 다섯 기준, g1.3.336).
 ## --shoot: 기술을 쓴 뒤 평타를 계속 친다(쏠 때마다 떨리는 줄 같은 기술용). 평타 피해는 0으로 두어 기술 피해만 센다.
 ## 결과 한 줄 = 기술 · 진화 · 시트 피해 배(mul) · 하나에게 잰 배(3m, 6m) · 무리에게 잰 배(-1 = 원래 기술이 안 닿음).
 
@@ -13,6 +14,7 @@ var _secs := 9.0
 var _shoot := false
 var _weapon := ""
 var _block := false
+var _wounds := 0   ## --wounds=n: 과녁마다 상처 n을 미리 쌓아 둠(쌍도끼 — 시트 합은 상처 다섯 기준)
 
 
 func _initialize() -> void:
@@ -29,6 +31,7 @@ func _initialize() -> void:
 			"shoot": _shoot = true
 			"weapon": _weapon = v
 			"block": _block = true
+			"wounds": _wounds = v.to_int()
 	World.spawn_default = false
 	var d0 := GameData.load_default()
 	d0.class_id = _cls
@@ -90,6 +93,9 @@ func _cast(id: String, key: String, rank: int, at: Array[Vector2], aim: float, s
 		e.aggro = 0.0
 		e.hp_max = 1e6
 		e.hp = 1e6
+		if _wounds > 0:
+			e.wounds = _wounds
+			e.wound_t = 6.0
 		foes.append(e)
 	var g := pl.growth
 	pl.equip_skill(&"skill_w", id)
