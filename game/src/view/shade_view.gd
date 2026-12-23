@@ -67,6 +67,8 @@ func _build(cfg: Dictionary) -> CharacterModel:
 		m.tint_body(Color(float(tint[0]), float(tint[1]), float(tint[2])))
 	if str(cfg.get("relic", "")) != "":
 		m.add_relic(str(cfg["relic"]), cfg.get("relic_fit", []))
+	if str(cfg.get("held", "")) != "":
+		m.add_held(str(cfg["held"]))
 	m.set_edge(1.0, EDGE)
 	return m
 

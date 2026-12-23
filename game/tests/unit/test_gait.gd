@@ -102,7 +102,7 @@ func test_walk_to_run_keeps_the_same_foot() -> void:
 	a.seek(a.current_animation_length * 0.4, true)
 	v.enemy.speed_now = v.enemy.run_speed
 	v._drive_anim(1.0 / 60.0)
-	eq(v.model.current, "z_run", "뛰는 속도에서 뛴다")
+	eq(v.model.current, v._loco[2], "뛰는 속도에서 뛴다")
 	near(a.current_animation_position / a.current_animation_length, 0.4, 0.02, "걷다 뛰어도 내딛던 발이 이어진다")
 	v.free()
 	fx.free()

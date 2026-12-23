@@ -3,11 +3,11 @@ extends RefCounted
 ##  gt_* = 문짝을 앞세우고 빗장을 어깨에 걸친 보초: 등을 곧게 펴고, 발을 끌지 않고, 문짝은 늘 상대 쪽.
 ##  gb_* = 셋째 단계, 문짝을 세워 둔 뒤: 빗장을 두 손으로 쥐고 몸을 낮춘다.
 
-const GATE := {"up": -0.14, "fwd": 0.0, "lean": 5.0, "bend": 7.0, "nod": -6.0, "yaw": -10.0, "look": 9.0, "el": 48.0, "er": 34.0,
+const GATE := {"up": -0.065, "fwd": 0.0, "lean": 5.0, "bend": 7.0, "nod": -6.0, "yaw": -10.0, "look": 9.0, "el": 48.0, "er": 34.0,
 	"hl": [0.14, -0.2, 0.42], "sn": [0.24, 0.04, 1.0], "su": [0.0, 1.0, -0.04],
 	"hr": [-0.32, -0.06, 0.16], "tr": [-0.16, 0.78, -0.6], "th": [0.0, 0.6, 0.78],
 	"fl": [0.02, 0.0, 0.2], "fr": [-0.03, 0.0, -0.16]}
-const BAR := {"up": -0.21, "fwd": 0.0, "lean": 10.0, "bend": 10.0, "nod": -10.0, "yaw": -24.0, "turn": -8.0, "look": 30.0, "el": 60.0, "er": 66.0, "two": 1.0, "haft": 0.15,
+const BAR := {"up": -0.12, "fwd": 0.0, "lean": 10.0, "bend": 10.0, "nod": -10.0, "yaw": -24.0, "turn": -8.0, "look": 30.0, "el": 60.0, "er": 66.0, "two": 1.0, "haft": 0.15,
 	"hr": [-0.2, -0.04, 0.3], "tr": [0.1, 0.9, 0.42], "th": [0.0, 0.42, -0.9], "hl": [0.0, -0.16, 0.3],
 	"fl": [0.05, 0.0, 0.26], "fr": [-0.06, 0.0, -0.22]}
 
@@ -121,15 +121,15 @@ const POSES := {
 }
 
 const GAITS := {
-	"gt_walk": {"go": [0, 1], "stride": 1.0, "t": 1.12, "lift": 0.08, "sway": 0.035, "rock": 2.0, "bob": 0.028, "hip": 4.0, "arm": 0.0, "pose": GATE},
-	"gt_back": {"go": [0, -1], "stride": 0.8, "t": 1.16, "lift": 0.07, "sway": 0.035, "rock": 2.0, "bob": 0.024, "hip": 3.0, "arm": 0.0, "pose": GATE},
-	"gt_side_l": {"go": [1, 0], "stride": 0.7, "t": 1.04, "lift": 0.07, "sway": 0.02, "rock": 2.0, "bob": 0.028, "arm": 0.0, "pose": GATE},
-	"gt_side_r": {"go": [-1, 0], "stride": 0.7, "t": 1.04, "lift": 0.07, "sway": 0.02, "rock": 2.0, "bob": 0.028, "arm": 0.0, "pose": GATE},
-	"gt_run": {"go": [0, 1], "stride": 1.8, "t": 0.8, "duty": 0.5, "lift": 0.16, "sway": 0.03, "rock": 2.5, "bob": 0.055, "hip": 6.0, "arm": 0.0,
+	"gt_walk": {"go": [0, 1], "flex": 8.0, "late": 1.2, "load": 1.4, "stride": 1.0, "t": 1.12, "lift": 0.08, "sway": 0.035, "rock": 2.0, "bob": 0.028, "hip": 4.0, "arm": [0.02, 0.1], "pose": GATE},
+	"gt_back": {"go": [0, -1], "flex": 9.0, "stride": 0.8, "t": 1.16, "lift": 0.07, "sway": 0.035, "rock": 2.0, "bob": 0.024, "hip": 3.0, "arm": 0.0, "pose": GATE},
+	"gt_side_l": {"go": [1, 0], "flex": 11.0, "stride": 0.7, "t": 1.04, "lift": 0.07, "sway": 0.02, "rock": 2.0, "bob": 0.028, "arm": 0.0, "pose": GATE},
+	"gt_side_r": {"go": [-1, 0], "flex": 11.0, "stride": 0.7, "t": 1.04, "lift": 0.07, "sway": 0.02, "rock": 2.0, "bob": 0.028, "arm": 0.0, "pose": GATE},
+	"gt_run": {"go": [0, 1], "flex": 4.0, "stride": 1.8, "t": 0.8, "duty": 0.5, "lift": 0.16, "sway": 0.03, "rock": 2.5, "bob": 0.055, "hip": 6.0, "arm": [0.03, 0.2],
 		"pose": {"up": -0.15, "lean": 18.0, "bend": 10.0, "nod": -22.0, "yaw": -10.0, "look": 9.0, "el": 50.0, "er": 40.0, "hl": [0.12, -0.1, 0.44], "sn": [0.15, 0.1, 1.0], "su": [0.0, 1.0, -0.1],
 			"hr": [-0.34, -0.2, 0.06], "tr": [-0.2, 0.1, -0.96], "th": [0.0, 0.96, 0.1], "fl": [0.0, 0.0, 0.05], "fr": [0.0, 0.0, -0.05]}},
-	"gb_walk": {"go": [0, 1], "stride": 1.16, "t": 0.92, "lift": 0.09, "sway": 0.03, "rock": 2.0, "bob": 0.03, "hip": 6.0, "arm": 0.0, "pose": BAR},
-	"gb_back": {"go": [0, -1], "stride": 0.94, "t": 0.96, "lift": 0.09, "sway": 0.03, "rock": 2.0, "bob": 0.03, "hip": 4.0, "arm": 0.0, "pose": BAR},
-	"gb_side_l": {"go": [1, 0], "stride": 0.8, "t": 0.88, "lift": 0.08, "sway": 0.02, "rock": 2.0, "bob": 0.03, "arm": 0.0, "pose": BAR},
-	"gb_side_r": {"go": [-1, 0], "stride": 0.8, "t": 0.88, "lift": 0.08, "sway": 0.02, "rock": 2.0, "bob": 0.03, "arm": 0.0, "pose": BAR},
+	"gb_walk": {"go": [0, 1], "flex": 13.0, "stride": 1.16, "t": 0.92, "lift": 0.09, "sway": 0.03, "rock": 2.0, "bob": 0.03, "hip": 6.0, "arm": [0.05, 0.05], "pose": BAR},
+	"gb_back": {"go": [0, -1], "flex": 14.0, "stride": 0.94, "t": 0.96, "lift": 0.09, "sway": 0.03, "rock": 2.0, "bob": 0.03, "hip": 4.0, "arm": 0.0, "pose": BAR},
+	"gb_side_l": {"go": [1, 0], "flex": 16.0, "stride": 0.8, "t": 0.88, "lift": 0.08, "sway": 0.02, "rock": 2.0, "bob": 0.03, "arm": 0.0, "pose": BAR},
+	"gb_side_r": {"go": [-1, 0], "flex": 16.0, "stride": 0.8, "t": 0.88, "lift": 0.08, "sway": 0.02, "rock": 2.0, "bob": 0.03, "arm": 0.0, "pose": BAR},
 }

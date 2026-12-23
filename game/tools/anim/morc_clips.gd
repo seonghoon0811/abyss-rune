@@ -4,10 +4,10 @@ extends RefCounted
 ##  mf_* = 셋째 단계, 혼자 남은 감독: 두 손으로 자루를 낮게 쥐고 몸을 숙인다.
 ## 연장 칸: tr = 자루가 향하는 쪽, th = 망치 머리가 보는 쪽(곡괭이 날은 그 반대) — 몸이 돈 만큼만 도는 틀 [왼쪽, 위, 앞]. two = 왼손이 자루 끝을 쥔 정도.
 
-const BOSS := {"up": -0.05, "fwd": 0.0, "lean": -4.0, "bend": 2.0, "nod": 4.0, "el": 30.0, "er": 34.0,
+const BOSS := {"up": -0.03, "fwd": 0.0, "lean": -4.0, "bend": 2.0, "nod": 4.0, "el": 30.0, "er": 34.0,
 	"hr": [-0.27, -0.06, 0.28], "tr": [0.02, 0.62, -0.78], "th": [0.0, -0.78, -0.62], "hl": [0.36, -0.4, 0.06],
 	"fl": [0.05, 0.0, 0.1], "fr": [-0.05, 0.0, -0.06]}
-const WILD := {"up": -0.17, "fwd": 0.0, "lean": 16.0, "bend": 18.0, "nod": -22.0, "el": 60.0, "er": 60.0, "two": 1.0,
+const WILD := {"up": -0.1, "fwd": 0.0, "lean": 16.0, "bend": 18.0, "nod": -22.0, "el": 60.0, "er": 60.0, "two": 1.0,
 	"hr": [-0.2, -0.24, 0.34], "tr": [-0.35, 0.16, 0.9], "th": [0.0, -1.0, 0.0], "hl": [0.1, -0.3, 0.3],
 	"fl": [0.08, 0.0, 0.16], "fr": [-0.08, 0.0, -0.16]}
 
@@ -172,14 +172,14 @@ const POSES := {
 }
 
 const GAITS := {
-	"mr_walk": {"go": [0, 1], "stride": 1.0, "t": 1.2, "lift": 0.1, "sway": 0.06, "rock": 5.0, "bob": 0.04, "hip": 8.0, "arm": 0.05, "pose": BOSS},
-	"mr_back": {"go": [0, -1], "stride": 0.8, "t": 1.25, "lift": 0.09, "sway": 0.055, "rock": 4.0, "bob": 0.035, "hip": 4.0, "arm": 0.03, "pose": BOSS},
-	"mr_side_l": {"go": [1, 0], "stride": 0.66, "t": 1.15, "lift": 0.09, "sway": 0.02, "rock": 4.0, "bob": 0.04, "arm": 0.02, "pose": BOSS},
-	"mr_side_r": {"go": [-1, 0], "stride": 0.66, "t": 1.15, "lift": 0.09, "sway": 0.02, "rock": 4.0, "bob": 0.04, "arm": 0.02, "pose": BOSS},
-	"mr_run": {"go": [0, 1], "stride": 1.75, "t": 0.82, "duty": 0.46, "lift": 0.2, "sway": 0.04, "rock": 5.0, "bob": 0.08, "hip": 12.0, "arm": 0.05,
+	"mr_walk": {"go": [0, 1], "flex": 3.0, "late": 1.2, "stride": 1.0, "t": 1.2, "lift": 0.1, "sway": 0.06, "rock": 5.0, "bob": 0.04, "hip": 8.0, "arm": [0.24, 0.07], "pose": BOSS},
+	"mr_back": {"go": [0, -1], "flex": 5.0, "stride": 0.8, "t": 1.25, "lift": 0.09, "sway": 0.055, "rock": 4.0, "bob": 0.035, "hip": 4.0, "arm": [0.12, 0.05], "pose": BOSS},
+	"mr_side_l": {"go": [1, 0], "flex": 8.0, "stride": 0.66, "t": 1.15, "lift": 0.09, "sway": 0.02, "rock": 4.0, "bob": 0.04, "arm": 0.02, "pose": BOSS},
+	"mr_side_r": {"go": [-1, 0], "flex": 8.0, "stride": 0.66, "t": 1.15, "lift": 0.09, "sway": 0.02, "rock": 4.0, "bob": 0.04, "arm": 0.02, "pose": BOSS},
+	"mr_run": {"go": [0, 1], "stride": 1.75, "t": 0.82, "duty": 0.46, "lift": 0.2, "sway": 0.04, "rock": 5.0, "bob": 0.08, "hip": 12.0, "arm": [0.3, 0.1],
 		"pose": {"up": -0.12, "lean": 14.0, "bend": 12.0, "nod": -16.0, "hr": [-0.27, -0.06, 0.28], "tr": [0.02, 0.62, -0.78], "th": [0.0, -0.78, -0.62], "hl": [0.36, -0.24, 0.24], "el": 50.0, "er": 34.0}},
-	"mf_walk": {"go": [0, 1], "stride": 1.15, "t": 0.92, "lift": 0.12, "sway": 0.05, "rock": 4.0, "bob": 0.045, "hip": 8.0, "arm": 0.0, "pose": WILD},
-	"mf_back": {"go": [0, -1], "stride": 0.9, "t": 0.98, "lift": 0.1, "sway": 0.045, "rock": 3.0, "bob": 0.035, "hip": 4.0, "arm": 0.0, "pose": WILD},
-	"mf_side_l": {"go": [1, 0], "stride": 0.74, "t": 0.9, "lift": 0.1, "sway": 0.02, "rock": 3.0, "bob": 0.04, "arm": 0.0, "pose": WILD},
-	"mf_side_r": {"go": [-1, 0], "stride": 0.74, "t": 0.9, "lift": 0.1, "sway": 0.02, "rock": 3.0, "bob": 0.04, "arm": 0.0, "pose": WILD},
+	"mf_walk": {"go": [0, 1], "flex": 14.0, "stride": 1.15, "t": 0.92, "lift": 0.12, "sway": 0.05, "rock": 4.0, "bob": 0.045, "hip": 8.0, "arm": [0.05, 0.06], "pose": WILD},
+	"mf_back": {"go": [0, -1], "flex": 14.0, "stride": 0.9, "t": 0.98, "lift": 0.1, "sway": 0.045, "rock": 3.0, "bob": 0.035, "hip": 4.0, "arm": 0.0, "pose": WILD},
+	"mf_side_l": {"go": [1, 0], "flex": 16.0, "stride": 0.74, "t": 0.9, "lift": 0.1, "sway": 0.02, "rock": 3.0, "bob": 0.04, "arm": 0.0, "pose": WILD},
+	"mf_side_r": {"go": [-1, 0], "flex": 16.0, "stride": 0.74, "t": 0.9, "lift": 0.1, "sway": 0.02, "rock": 3.0, "bob": 0.04, "arm": 0.0, "pose": WILD},
 }

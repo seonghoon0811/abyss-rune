@@ -11,6 +11,7 @@ extends SceneTree
 ## 연장 칸: tr = 오른손에 쥔 자루가 향하는 쪽, th = 그 머리가 보는 쪽(위·앞이 바닥 틀이고 yaw + turn만큼만 돈다), two = 왼손도 자루를 쥔 정도.
 ## haft = 두 손으로 쥐었을 때 왼손이 오른손보다 자루 뒤로 물러난 거리.
 ## 문짝 칸(왼손에 붙은 방패): sn = 앞면이 보는 쪽, su = 위쪽 모서리가 향하는 쪽(tr과 같은 틀). sn이 0이면 손목을 곧게 둔다.
+## 석궁 칸(왼손 연장): ml = 살이 나가는 쪽, mh = 활대가 누운 쪽(tr과 같은 틀). ml이 0이면 쓰지 않는다.
 ## spin = 허리 위만 왼쪽으로 돈 각(한 바퀴를 넘어도 된다 — 기계 몸만).
 ## feet = 두 발과 무릎이 몸 가운데를 축으로 왼쪽으로 돌아선 각(뒤로 돌아설 때 yaw와 함께).
 ## 칸마다 단조 3차 보간(열쇠 사이는 둥글고 넘치지 않음). 빠진 칸은 앞 열쇠 값을 잇는다.
@@ -19,15 +20,16 @@ extends SceneTree
 const OUT := "res://assets/characters/boss_moves.res"
 const FPS := 30.0
 const NUM := ["up", "fwd", "side", "lean", "yaw", "roll", "bend", "turn", "tilt", "nod", "look", "wl", "wr", "el", "er", "pl", "pr", "two", "spin", "feet", "haft"]
-const VEC := ["hl", "hr", "gl", "gr", "fl", "fr", "tr", "th", "sn", "su"]
+const VEC := ["hl", "hr", "gl", "gr", "fl", "fr", "tr", "th", "sn", "su", "ml", "mh"]
+const ARM_REACH := 0.965   ## 팔은 끝까지 펴도 팔꿈치가 조금 굽는다(막대기처럼 잠기지 않게)
 const WIDE := 0.17         ## 선 자세에서 발이 옆으로 벌어진 거리(엉덩이 중심에서)
 ## 짐을 진 거인의 선 자세(모든 동작이 여기서 시작해 여기로 끝난다)
-const STAND := {"up": -0.1, "fwd": -0.02, "side": 0.0, "lean": 12.0, "yaw": 0.0, "roll": 0.0, "bend": 16.0, "turn": 0.0, "tilt": 0.0,
+const STAND := {"up": -0.04, "fwd": -0.02, "side": 0.0, "lean": 12.0, "yaw": 0.0, "roll": 0.0, "bend": 16.0, "turn": 0.0, "tilt": 0.0,
 	"nod": -14.0, "look": 0.0, "wl": 0.0, "wr": 0.0, "el": 38.0, "er": 38.0, "pl": 0.0, "pr": 0.0,
 	"hl": [0.34, -0.28, 0.14], "hr": [-0.34, -0.28, 0.14], "gl": [0.3, 0.2, 0.5], "gr": [-0.3, 0.2, 0.5],
-	"fl": [0.0, 0.0, 0.1], "fr": [0.0, 0.0, -0.08], "two": 0.0, "spin": 0.0, "feet": 0.0, "haft": 0.36, "tr": [0, 0, 0], "th": [0, 1, 0], "sn": [0, 0, 0], "su": [0, 1, 0]}
+	"fl": [0.0, 0.0, 0.1], "fr": [0.0, 0.0, -0.08], "two": 0.0, "spin": 0.0, "feet": 0.0, "haft": 0.36, "tr": [0, 0, 0], "th": [0, 1, 0], "sn": [0, 0, 0], "su": [0, 1, 0], "ml": [0, 0, 0], "mh": [1, 0, 0]}
 
-const SETS := [preload("res://tools/anim/giant_clips.gd"), preload("res://tools/anim/morc_clips.gd"), preload("res://tools/anim/colossus_clips.gd"), preload("res://tools/anim/keeper_clips.gd"), preload("res://tools/anim/gate_clips.gd")]
+const SETS := [preload("res://tools/anim/giant_clips.gd"), preload("res://tools/anim/morc_clips.gd"), preload("res://tools/anim/colossus_clips.gd"), preload("res://tools/anim/keeper_clips.gd"), preload("res://tools/anim/gate_clips.gd"), preload("res://tools/anim/foe_clips.gd")]
 ## 드랄의 문짝이 쉬는 자세에서 보는 쪽(앞면)과 위(mh_foes.py의 SHIELD_N·SHIELD_U를 Godot 축으로)
 const GATE_N := Vector3(0.84, 0.45, 0.30)
 const GATE_U := Vector3(-0.54, 0.68, 0.49)
@@ -38,6 +40,7 @@ var _lp: Array[Vector3] = []
 var _g: Array[Transform3D] = []
 var _rest: Array[Transform3D] = []
 var _b := {}
+var _want := {}   ## 이번 자세가 발목을 두려던 자리(foot_l·foot_r)
 
 
 func _initialize() -> void:
@@ -59,7 +62,7 @@ func _initialize() -> void:
 		for nm: String in poses:
 			lib.add_animation(nm, _bake(poses[nm], path, nm))
 		for nm: String in gaits:
-			lib.add_animation(nm, _bake_gait(gaits[nm], path))
+			lib.add_animation(nm, _bake_gait(gaits[nm], path, nm))
 	print("저장 ", error_string(ResourceSaver.save(lib, OUT, ResourceSaver.FLAG_COMPRESS)), " ", lib.get_animation_list().size(), "개")
 	quit()
 
@@ -83,71 +86,356 @@ func _put(a: Animation, t: float) -> void:
 func _bake(c: Dictionary, path: String, nm: String) -> Animation:
 	var keys := _fill(c["keys"], c.get("from", {}))
 	var length := float((keys[keys.size() - 1] as Dictionary)["t"])
+	var alive := bool(c.get("breathe", false))
+	var still := alive and keys.size() == 2   # 서 있기: 숨 두 번에 무게를 한 번 옮긴다
+	if still:
+		length *= 2.0
+	var hits := [] if bool(c.get("loop", false)) else _find_hits(keys)
+	if not hits.is_empty():
+		_widen_fit(keys, float(c.get("big", BIG)), float(c.get("fist", 0.75)))
 	var a := _new_anim(length, bool(c.get("loop", false)), path)
 	var n := roundi(length * FPS)
 	var worst := 0.0
 	for i in n + 1:
 		var t := length * float(i) / float(n)
-		var k := _at(keys, t)
+		var k := (keys[0] as Dictionary).duplicate(true) if still else _at(keys, t) if hits.is_empty() else _at_lead(keys, t, hits)
 		if c.has("shake"):   # 힘을 준 떨림 [시작, 끝, 크기]
 			var s: Array = c["shake"]
 			if t >= float(s[0]) and t <= float(s[1]):
 				k["bend"] = float(k["bend"]) + sin(t * 47.0) * float(s[2])
 				k["turn"] = float(k["turn"]) + sin(t * 61.0) * float(s[2])
-		if bool(c.get("breathe", false)):
+		if still:
+			_stand_alive(k, t / length)
+		elif alive:
 			var u := sin(TAU * t / length)
 			k["bend"] = float(k["bend"]) - 2.6 * u
 			k["up"] = float(k["up"]) + 0.012 * u
 			k["nod"] = float(k["nod"]) + 1.6 * u
+		_shock(k, t, hits)
 		worst = maxf(worst, _pose(k, float(c.get("fist", 0.75))))
 		_put(a, t)
 	print("%s %.2f초 · 손발이 못 닿은 최대 %.3f" % [nm, length, worst])
 	return a
 
 
-## 걸음 한 바퀴. go = 가는 쪽 [왼쪽, 앞], stride = 한 바퀴에 가는 거리(배율 1), t = 한 바퀴 시간.
-func _bake_gait(c: Dictionary, path: String) -> Animation:
+## 서 있기: 한쪽 다리에 무게를 싣고 버티다 다른 다리로 옮긴다. 숨은 어깨와 가슴이 쉰다(들이쉴 땐 빠르고 내쉴 땐 느리다).
+func _stand_alive(k: Dictionary, p: float) -> void:
+	var b := fposmod(p * 2.0, 1.0)
+	var air := smoothstep(0.0, 0.38, b) * (1.0 - smoothstep(0.45, 1.0, b))
+	var lag := fposmod(p * 2.0 - 0.07, 1.0)
+	var air2 := smoothstep(0.0, 0.38, lag) * (1.0 - smoothstep(0.45, 1.0, lag))
+	var w := tanh(3.2 * sin(TAU * p)) / tanh(3.2)
+	var w2 := tanh(3.2 * sin(TAU * (p - 0.03))) / tanh(3.2)
+	k["side"] = float(k["side"]) + 0.035 * w
+	k["up"] = float(k["up"]) - 0.014 * (1.0 - w * w) + 0.006 * air
+	k["roll"] = float(k["roll"]) - 2.6 * w
+	k["tilt"] = float(k["tilt"]) + 3.4 * w2
+	k["turn"] = float(k["turn"]) + 3.0 * w2
+	k["look"] = float(k["look"]) - 3.0 * w2
+	k["bend"] = float(k["bend"]) - 5.0 * air
+	k["nod"] = float(k["nod"]) + 3.5 * air2
+	for h: String in ["hl", "hr"]:
+		k[h] = (k[h] as Vector3) + Vector3(0.0, 0.022 * air2, 0.012 * air2)
+
+
+## 온 힘이 실려 끝나는 토막들 [열쇠 번호, 때, 세기 0~1, 홀로 섰나, 휘두르기의 끝인가]: 손이나 자루 끝이 빠르게 움직여 멈추는 곳.
+func _find_hits(keys: Array) -> Array:
+	var out: Array = []
+	for i in range(1, keys.size()):
+		var a: Dictionary = keys[i - 1]
+		var b: Dictionary = keys[i]
+		var h := float(b["t"]) - float(a["t"])
+		if h < 0.05 or h > 0.45:
+			continue
+		var far := 0.0
+		for s: String in ["l", "r"]:
+			var turn := deg_to_rad(float(b["yaw"]) + float(b["turn"]) - float(a["yaw"]) - float(a["turn"]))
+			far = maxf(far, (b["h" + s] as Vector3).distance_to(a["h" + s]) + absf(turn) * 0.5)
+		far = maxf(far, (b["tr"] as Vector3).distance_to(a["tr"]) * 0.7 + (float(a["up"]) - float(b["up"])))
+		var v := far / h
+		if v > 2.6:
+			out.append([i, float(b["t"]), clampf((v - 2.0) / 4.0, 0.0, 1.0), true, true])
+	# 이어진 토막은 한 번의 휘두르기: 토막마다 느려졌다 빨라지면 끊겨 보인다 → 홀로 선 토막만 당기고, 되튐은 마지막에만
+	for j in range(1, out.size()):
+		if int(out[j][0]) == int(out[j - 1][0]) + 1:
+			out[j][3] = false
+			out[j - 1][3] = false
+			out[j - 1][4] = false
+	return out
+
+
+const BIG := 1.4   ## 공격에서 몸통이 도는·숙이는·옮겨 가는 폭을 열쇠에 적힌 것보다 키우는 배율
+const WIDE_LIMIT := {"yaw": 60.0, "turn": 62.0, "lean": 58.0, "bend": 50.0, "tilt": 26.0, "roll": 20.0, "side": 0.2, "fwd": 0.4, "up": 0.46}
+
+
+## 손발이 두려던 자리에 못 닿게 되는 만큼(원래보다 0.06m 넘게)은 키우지 않는다: 땅을 짚거나 찍는 동작이 어긋나지 않게.
+func _widen_fit(keys: Array, big: float, fist: float) -> void:
+	var plain := _miss(keys, fist)
+	var k := big
+	while k > 1.0:
+		var trial := keys.duplicate(true)
+		_widen(trial, k)
+		if _miss(trial, fist) <= plain + 0.06:
+			for i in keys.size():
+				keys[i] = trial[i]
+			return
+		k -= 0.1
+
+
+func _miss(keys: Array, fist: float) -> float:
+	var worst := 0.0
+	var length := float(keys[keys.size() - 1]["t"])
+	var n := roundi(length * 12.0)
+	for i in n + 1:
+		worst = maxf(worst, _pose(_at(keys, length * float(i) / float(n)), fist))
+	return worst
+
+
+## 공격 자세를 첫 자세에서 더 멀리 벌린다(성훈 님 12-23 「흐느적거려」: 게임 카메라에서는 몸통이 크게 돌고 꺼져야 힘이 읽힌다).
+## 이미 큰 자세는 한도까지만 — 판정 때는 그대로다. 고개는 몸이 더 돈 만큼 되돌려 상대를 본다.
+func _widen(keys: Array, big: float) -> void:
+	var from: Dictionary = (keys[0] as Dictionary).duplicate()
+	for k: Dictionary in keys:
+		var more := 0.0
+		for f: String in WIDE_LIMIT:
+			var was := float(k[f])
+			var top := maxf(float(WIDE_LIMIT[f]), absf(was))
+			var now := clampf(float(from[f]) + (was - float(from[f])) * big, -top, top)
+			k[f] = now
+			if f == "yaw" or f == "turn":
+				more += now - was
+		k["look"] = float(k["look"]) - more
+
+
+const LEAD_HIP := 0.025     ## 골반이 손보다 먼저 도는 시간(초)
+const LEAD_CHEST := 0.012
+const HIPS := ["yaw", "lean", "roll", "side"]
+const CHEST := ["bend", "turn", "tilt"]
+
+
+## 공격: 골반 → 가슴 → 손 차례로 움직이고, 힘이 실린 토막은 느리게 떠나 맞는 순간 가장 빠르다. 손과 연장이 닿는 때는 열쇠 때 그대로다.
+func _at_lead(keys: Array, t: float, hits: Array) -> Dictionary:
+	var o := _at(keys, _snap(keys, t, hits))
+	var hip := _at(keys, _snap(keys, t + LEAD_HIP, hits))
+	var chest := _at(keys, _snap(keys, t + LEAD_CHEST, hits))
+	var ease := smoothstep(0.0, 0.15, t)
+	for f: String in HIPS:
+		o[f] = lerpf(float(o[f]), float(hip[f]), ease)
+	for f: String in CHEST:
+		o[f] = lerpf(float(o[f]), float(chest[f]), ease)
+	return o
+
+
+func _snap(keys: Array, t: float, hits: Array) -> float:
+	for h: Array in hits:
+		var t0 := float(keys[int(h[0]) - 1]["t"])
+		var t1 := float(h[1])
+		if bool(h[3]) and t > t0 and t < t1:
+			var u := (t - t0) / (t1 - t0)
+			return lerpf(t0, t1, lerpf(u, pow(u, 2.3), 0.75 * float(h[2])))
+	return minf(t, float(keys[keys.size() - 1]["t"]))
+
+
+## 맞은 바로 뒤 몸이 되튀었다 가라앉는다.
+func _shock(k: Dictionary, t: float, hits: Array) -> void:
+	for h: Array in hits:
+		var u := t - float(h[1])
+		if not bool(h[4]) or u <= 0.0 or u > 0.6:
+			continue
+		var s := sin(24.0 * u) * exp(-9.0 * u) * float(h[2])
+		k["bend"] = float(k["bend"]) + 7.0 * s
+		k["up"] = float(k["up"]) - 0.03 * maxf(s, 0.0)
+		k["nod"] = float(k["nod"]) + 6.0 * s
+		k["hl"] = (k["hl"] as Vector3) - Vector3(0.0, 0.035 * s, 0.0)
+		k["hr"] = (k["hr"] as Vector3) - Vector3(0.0, 0.035 * s, 0.0)
+
+
+## 걸음 한 바퀴(g1.3.405, 성훈 님 12-23 「아직도 너무 어색하고 흐느적거려」: 전엔 무릎이 내내 굽고 온몸이 고른 물결로 흔들렸다).
+## go = 가는 쪽 [왼쪽, 앞], stride = 한 바퀴에 가는 거리(배율 1), t = 한 바퀴 시간.
+## 골반 높이는 적지 않는다: 디딘 다리가 FLEX대로 펴진 만큼 몸이 서고(가운데서 높고 두 발이 닿을 때 낮다), 발이 닿은 바로 뒤에 무릎이 무게를 받아 꺼진다.
+## flex = 그 위에 더 굽히는 각(웅크린 몸), arm = 팔이 다리와 엇갈려 흔들리는 폭 [왼손, 오른손] m, load = 쥔 것의 무게(닿을 때 손이 처지는 정도),
+## limp = 왼다리를 저는 정도 0~1(왼발은 짧게 디디고 뻣뻣하게 끈다), roll = 발끝 떼기·뒤꿈치 닿기의 크기.
+const FLEX_WALK: Array[Vector2] = [Vector2(0.0, 9.0), Vector2(0.2, 23.0), Vector2(0.55, 8.0), Vector2(0.8, 13.0), Vector2(1.0, 36.0)]
+const FLEX_RUN: Array[Vector2] = [Vector2(0.0, 20.0), Vector2(0.4, 40.0), Vector2(0.75, 24.0), Vector2(1.0, 14.0)]
+
+
+func _bake_gait(c: Dictionary, path: String, nm: String) -> Animation:
 	var base := _fill([{"t": 0.0}], c.get("pose", {}))[0] as Dictionary
 	var length := float(c["t"])
 	var a := _new_anim(length, true, path)
-	var go := Vector2(c["go"][0], c["go"][1]).normalized()
-	var duty := float(c.get("duty", 0.62))
-	var half := float(c["stride"]) * duty * 0.5
-	var lift := float(c.get("lift", 0.1))
-	var sway := float(c.get("sway", 0.05))
 	var n := roundi(length * FPS)
+	var duty := float(c.get("duty", 0.62))
+	var fist := float(c.get("fist", 0.6))
+	var frames: Array[Dictionary] = []
+	var ups: Array[float] = []
+	var caps: Array[float] = []
+	for i in n:
+		var k := _step_frame(c, base, float(i) / float(n))
+		k["up"] = 0.0
+		_pose(k, fist)
+		var h := _leg_heights(c, float(i) / float(n), duty)
+		frames.append(k)
+		ups.append(h.x)
+		caps.append(h.y)
+	# 공중에 뜬 동안(뛰기)은 앞뒤 디딘 높이를 잇는다
+	for i in n:
+		if is_nan(ups[i]):
+			var b := 1
+			while is_nan(ups[posmod(i - b, n)]):
+				b += 1
+			var f := 1
+			while is_nan(ups[(i + f) % n]):
+				f += 1
+			ups[i] = lerpf(ups[posmod(i - b, n)], ups[(i + f) % n], float(b) / float(b + f)) + 9.8 * pow(length * float(b + f) / float(n), 2.0) / 8.0 * sin(PI * float(b) / float(b + f))
+	var soft: Array[float] = []
+	for i in n:
+		soft.append(minf(0.25 * ups[posmod(i - 1, n)] + 0.5 * ups[i] + 0.25 * ups[(i + 1) % n], caps[i]))
+	var jolt := _follow(soft, length)
+	var load_k := float(c.get("load", 1.0))
+	var worst := 0.0
 	for i in n + 1:
-		var p := float(i) / float(n)
-		var k := base.duplicate(true)
-		for s in 2:
-			var q := fposmod(p + 0.5 * s, 1.0)
-			var f := Vector3.ZERO
-			var toe := 0.0
-			if q < duty:
-				f = Vector3(go.x, 0.0, go.y) * lerpf(half, -half, q / duty)
-			else:
-				var u := (q - duty) / (1.0 - duty)
-				var e := u * u * (3.0 - 2.0 * u)
-				f = Vector3(go.x, 0.0, go.y) * lerpf(-half, half, e) + Vector3(0.0, lift * pow(sin(PI * u), 0.8), 0.0)
-				toe = -26.0 * sin(PI * u) * (1.0 - u) * go.y + 10.0 * u * sin(PI * u) * go.y
-			k["fl" if s == 0 else "fr"] = f + (base["fl" if s == 0 else "fr"] as Vector3)
-			k["pl" if s == 0 else "pr"] = toe
-		# 디딘 발 쪽으로 무게가 실리고, 두 발이 다 닿는 순간 몸이 내려앉는다
-		var w := cos(TAU * (p - duty * 0.5))
-		k["side"] = float(k["side"]) + sway * w
-		k["roll"] = float(k["roll"]) - float(c.get("rock", 3.0)) * w
-		k["tilt"] = float(k["tilt"]) + float(c.get("rock", 3.0)) * 0.7 * w
-		var drop := cos(TAU * 2.0 * (p - (duty - 0.5) * 0.5))
-		k["up"] = float(k["up"]) - float(c.get("bob", 0.03)) * (0.5 + 0.5 * drop)
-		k["nod"] = float(k["nod"]) - 1.5 * drop
-		var arm := float(c.get("arm", 0.1)) * sin(TAU * (p - duty * 0.5))
-		k["yaw"] = float(k["yaw"]) - float(c.get("hip", 5.0)) * go.y * sin(TAU * (p - duty * 0.5 + 0.25))
-		k["turn"] = float(k["turn"]) + float(c.get("hip", 5.0)) * 1.8 * go.y * sin(TAU * (p - duty * 0.5 + 0.21))
-		k["hl"] = (k["hl"] as Vector3) + Vector3(0.0, 0.0, arm)
-		k["hr"] = (k["hr"] as Vector3) - Vector3(0.0, 0.0, arm)
-		_pose(k, float(c.get("fist", 0.6)))
-		_put(a, length * p)
+		var j := i % n
+		var k := frames[j].duplicate(true)
+		k["up"] = soft[j]
+		# 몸통과 두 손은 골반보다 늦게 따라온다: 닿는 순간 처졌다가 되올라온다
+		var w := jolt[j]
+		k["bend"] = float(k["bend"]) - 110.0 * w
+		k["nod"] = float(k["nod"]) + 80.0 * w
+		k["hl"] = (k["hl"] as Vector3) + Vector3(0.0, 0.9 * load_k * w, 0.0)
+		k["hr"] = (k["hr"] as Vector3) + Vector3(0.0, 0.9 * load_k * w, 0.0)
+		worst = maxf(worst, _pose(k, fist))
+		_put(a, length * float(i) / float(n))
+	print("%s 걸음 %.2f초 · 손발이 못 닿은 최대 %.3f" % [nm, length, worst])
 	return a
+
+
+## 골반 위아래에 용수철로 매달린 살덩이가 뒤처지는 거리(m, 아래로 −). 세 바퀴 돌려 고리가 이어지게 한다.
+func _follow(ys: Array[float], length: float) -> Array[float]:
+	var n := ys.size()
+	var out: Array[float] = []
+	out.resize(n)
+	var y := ys[0]
+	var v := 0.0
+	var dt := length / float(n) / 8.0
+	for i in n * 24 * 2:
+		var at := float(i) / 8.0
+		var here := lerpf(ys[int(at) % n], ys[(int(at) + 1) % n], at - floorf(at))
+		v += ((here - y) * 420.0 - v * 16.0) * dt
+		y += v * dt
+		if i % 8 == 7:
+			out[(int(at) + 1) % n] = clampf(y - ys[(int(at) + 1) % n], -0.05, 0.05)
+	return out
+
+
+## 디딘 다리가 정한 골반 높이(x)와 두 다리가 닿는 끝 높이(y). 방금 _pose로 푼 자세를 읽는다(골반 높이 0일 때).
+func _leg_heights(c: Dictionary, p: float, duty: float) -> Vector2:
+	var sum := 0.0
+	var wt := 0.0
+	var cap := INF
+	var running := duty < 0.52
+	for s: String in ["l", "r"]:
+		var q := fposmod(p + (0.0 if s == "l" else 0.5), 1.0)
+		var d := _duty(c, s, duty)
+		if q >= d:
+			continue
+		var u := q / d
+		var hip := _g[_b["thigh_" + s]].origin
+		var l1 := hip.distance_to(_g[_b["calf_" + s]].origin)
+		var foot: Vector3 = _want["foot_" + s]
+		var l2 := _g[_b["calf_" + s]].origin.distance_to(_g[_b["foot_" + s]].origin)
+		var flat := Vector2(foot.x - hip.x, foot.z - hip.z).length_squared()
+		var flex := _curve(FLEX_RUN if running else FLEX_WALK, u) + float(c.get("flex", 0.0))
+		if s == "l":
+			flex = lerpf(flex, 4.0, float(c.get("limp", 0.0)))
+		var y := foot.y - hip.y + sqrt(maxf(l1 * l1 + l2 * l2 + 2.0 * l1 * l2 * cos(deg_to_rad(flex)) - flat, 0.01))
+		var w := maxf(smoothstep(-0.02, 0.14, u) * (1.0 - smoothstep(0.72, 1.0, u)), 0.001)
+		sum += y * w
+		wt += w
+		cap = minf(cap, foot.y - hip.y + sqrt(maxf(pow(l1 + l2 - 0.006, 2.0) - flat, 0.01)))
+	return Vector2(sum / wt if wt > 0.0 else NAN, cap)
+
+
+func _duty(c: Dictionary, s: String, duty: float) -> float:
+	return duty - (0.1 * float(c.get("limp", 0.0)) if s == "l" else 0.0)
+
+
+func _curve(pts: Array[Vector2], u: float) -> float:
+	for i in pts.size() - 1:
+		if u <= pts[i + 1].x:
+			return lerpf(pts[i].y, pts[i + 1].y, smoothstep(pts[i].x, pts[i + 1].x, u))
+	return pts[pts.size() - 1].y
+
+
+## 걸음의 한 장(골반 높이만 빼고).
+func _step_frame(c: Dictionary, base: Dictionary, p: float) -> Dictionary:
+	var k := base.duplicate(true)
+	var go := Vector2(c["go"][0], c["go"][1]).normalized()
+	var way := Vector3(go.x, 0.0, go.y)
+	var duty := float(c.get("duty", 0.62))
+	var stride := float(c["stride"])
+	var lift := float(c.get("lift", 0.1))
+	var roll := float(c.get("roll", 1.0))
+	var limp := float(c.get("limp", 0.0))
+	for s: String in ["l", "r"]:
+		var q := fposmod(p + (0.0 if s == "l" else 0.5), 1.0)
+		var d := _duty(c, s, duty)
+		var half := stride * d * 0.5
+		var hurt := limp if s == "l" else 0.0
+		var f := Vector3.ZERO
+		var toe := 0.0
+		if q < d:
+			var u := q / d
+			f = way * lerpf(half, -half, u)
+			if go.y > 0.5:   # 뒤꿈치부터 닿아 발바닥이 붙고, 끝에서 발볼로 민다
+				toe = roll * (1.0 - hurt * 0.7) * (16.0 * (1.0 - smoothstep(0.0, 0.16, u)) - 34.0 * pow(smoothstep(0.62, 1.0, u), 1.3))
+			else:
+				toe = roll * -10.0 * smoothstep(0.75, 1.0, u)
+		else:
+			var u := (q - d) / (1.0 - d)
+			var m := -2.0 * half / d * (1.0 - d)   # 떼고 닿을 때 발이 땅과 같은 빠르기라 툭 끊기지 않는다
+			var u2 := u * u
+			var u3 := u2 * u
+			f = way * ((2.0 * u3 - 3.0 * u2 + 1.0) * -half + (u3 - 2.0 * u2 + u) * m + (-2.0 * u3 + 3.0 * u2) * half + (u3 - u2) * m * 0.5)
+			f.y = lift * (1.0 - hurt * 0.8) * pow(sin(PI * pow(u, float(c.get("late", 1.0)))), 1.15)
+			if go.y > 0.5:
+				toe = roll * (1.0 - hurt * 0.5) * lerpf(-34.0, 16.0, smoothstep(0.1, 0.85, u))
+			else:
+				toe = roll * -10.0 * (1.0 - smoothstep(0.0, 0.7, u))
+			if hurt > 0.0:   # 저는 다리는 옆으로 휘둘러 끈다
+				f.x += 0.07 * hurt * sin(PI * u)
+		var rad := deg_to_rad(-toe)
+		if toe < 0.0:   # 발볼을 축으로 뒤꿈치가 든다(위로는 _pose가 올린다)
+			f.z += 0.13 * (1.0 - cos(rad)) + 0.08 * sin(rad)
+		else:
+			f += Vector3(0.0, 0.05 * sin(-rad), -0.07 * sin(-rad))
+		k["f" + s] = f + (base["f" + s] as Vector3)
+		k["p" + s] = toe
+	# 무게는 두 발이 닿는 짧은 동안 확 옮겨 가고, 디딘 다리 위에서 버틴다
+	var w := tanh(1.9 * cos(TAU * (p - duty * 0.5))) / tanh(1.9)
+	var late_w := tanh(1.9 * cos(TAU * (p - duty * 0.5 - 0.05))) / tanh(1.9)
+	var rock := float(c.get("rock", 3.0))
+	k["side"] = float(k["side"]) + float(c.get("sway", 0.05)) * w - 0.03 * limp * maxf(w, 0.0)
+	k["roll"] = float(k["roll"]) - rock * w
+	k["tilt"] = float(k["tilt"]) + rock * 1.25 * late_w + 7.0 * limp * maxf(w, 0.0)
+	var hip := float(c.get("hip", 5.0)) * go.y
+	var lead := cos(TAU * p)          # 왼발이 가장 앞에 있을 때 1
+	var chase := cos(TAU * (p - 0.045))
+	var yaw := -hip * lead
+	var turn := hip * 2.1 * chase
+	k["yaw"] = float(k["yaw"]) + yaw
+	k["turn"] = float(k["turn"]) + turn
+	k["look"] = float(k["look"]) - (yaw + turn) * 0.85   # 고개는 상대에게 붙어 있다
+	var raw: Variant = c.get("arm", 0.1)
+	var arm := Vector2(raw[0], raw[1]) if raw is Array else Vector2(raw, raw)
+	var sw := -cos(TAU * (p - 0.05))   # 왼손은 오른발과 함께 앞으로
+	k["hl"] = (k["hl"] as Vector3) + _arm_swing(sw * arm.x)
+	k["hr"] = (k["hr"] as Vector3) + _arm_swing(-sw * arm.y)
+	return k
+
+
+## 어깨에 매달린 팔: 앞으로 갈수록 들리고 뒤로는 조금만 간다.
+func _arm_swing(x: float) -> Vector3:
+	return Vector3(0.0, 0.35 * x * x / 0.2 + (0.18 * x if x > 0.0 else 0.0), x if x > 0.0 else x * 0.8)
 
 
 func _fill(src: Array, from: Dictionary) -> Array:
@@ -290,7 +578,7 @@ func _pose(k: Dictionary, fist: float) -> float:
 		_set_rot(cl, cq * Quaternion(Vector3.BACK, deg_to_rad(sg * maxf(hike, 0.0))) * Quaternion(Vector3.UP, deg_to_rad(-sg * clampf(to.z, -0.4, 0.5) * 30.0)) * _rest[cl].basis.get_rotation_quaternion())
 		var e := deg_to_rad(float(k["e" + s]))
 		var pole := cq * Vector3(sg * sin(e), -cos(e), -0.45).normalized()
-		off = maxf(off, _limb(up, lo, ha, goal, pole))
+		off = maxf(off, _limb(up, lo, ha, goal, pole, ARM_REACH))
 		_set_rot(ha, _aim(lo, _rest[lo], _rest[ha]))
 		if s == "r" and tool_dir.length_squared() > 0.01:   # 쥔 연장이 tr을 향하고 머리가 th를 보게 손목을 돌린다(쉬는 자세의 자루 = 앞, 머리 = 위)
 			var face := Quaternion(Vector3.UP, deg_to_rad(float(k["yaw"]) + float(k["turn"]))) * (k["th"] as Vector3)
@@ -299,6 +587,10 @@ func _pose(k: Dictionary, fist: float) -> float:
 		if s == "l" and sn.length_squared() > 0.01:
 			var turn := Quaternion(Vector3.UP, deg_to_rad(float(k["yaw"]) + float(k["turn"])))
 			_set_rot(ha, turn * _frame(sn.normalized(), k["su"]) * _frame(GATE_N.normalized(), GATE_U).inverse() * _rest[ha].basis.get_rotation_quaternion())
+		var ml: Vector3 = k["ml"]
+		if s == "l" and ml.length_squared() > 0.01:
+			var turn := Quaternion(Vector3.UP, deg_to_rad(float(k["yaw"]) + float(k["turn"])))
+			_set_rot(ha, turn * _frame(ml.normalized(), k["mh"]) * _frame(Vector3.BACK, Vector3.UP).inverse() * _rest[ha].basis.get_rotation_quaternion())
 		_curl(s, fist)
 		# 다리
 		var th: int = _b["thigh_" + s]
@@ -310,6 +602,7 @@ func _pose(k: Dictionary, fist: float) -> float:
 		var pitch := float(k["p" + s])
 		if pitch < 0.0:   # 뒤꿈치가 들리면 발목도 오른다
 			fg.y += 0.13 * sin(deg_to_rad(-pitch))
+		_want["foot_" + s] = fg
 		off = maxf(off, _limb(th, ca, fo, fg, about * Vector3(sg * 0.28, 0.0, 1.0)))
 		_set_rot(fo, about * Quaternion(Vector3.UP, deg_to_rad(sg * 16.0)) * Quaternion(Vector3.RIGHT, deg_to_rad(-pitch)) * _rest[fo].basis.get_rotation_quaternion())
 	return off
@@ -321,12 +614,12 @@ func _aim(lo: int, rlo: Transform3D, rha: Transform3D) -> Quaternion:
 
 
 ## 두 마디 팔다리: 끝이 goal에, 가운데 마디가 pole 쪽으로. 돌려줌 = 못 닿은 거리.
-func _limb(up: int, lo: int, en: int, goal: Vector3, pole: Vector3) -> float:
+func _limb(up: int, lo: int, en: int, goal: Vector3, pole: Vector3, reach := 1.0) -> float:
 	var a := _g[up].origin
 	var l1 := _rest[up].origin.distance_to(_rest[lo].origin)
 	var l2 := _rest[lo].origin.distance_to(_rest[en].origin)
 	var raw := a.distance_to(goal)
-	var d := clampf(raw, absf(l1 - l2) + 0.03, l1 + l2 - 0.004)
+	var d := clampf(raw, absf(l1 - l2) + 0.03, (l1 + l2) * reach - 0.004)
 	var dir := (goal - a).normalized()
 	var side := (pole - dir * pole.dot(dir)).normalized()
 	var along := (l1 * l1 - l2 * l2 + d * d) / (2.0 * d)

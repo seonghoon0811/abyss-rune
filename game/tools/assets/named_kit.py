@@ -44,8 +44,7 @@ def nm_pot(s):
     for a in (0, math.pi): _beam(bm, (math.cos(a) * .38, 0, .12), (math.cos(a) * .52, 0, .16), .05, .05, A.IR)
     for k in range(5): A.K2._rock(bm, rng, V(rng.uniform(-.2, .2), rng.uniform(-.2, .2), .22), V(.08, .07, .05), A.WA)
     _at(bm, b, _T(0, .44, .1) @ _rot('X', -14))
-    _beam(bm, (.3, .3, -.1), (.52, .42, .92), .04, .04, A.WD); b = set(bm.verts)          # 국자
-    A._tube(bm, [(-.07, .04), (-.03, .12), (.05, .14)], A.IR, 10, (0, 0), True, False); _at(bm, b, _T(.55, .4, .98) @ _rot('X', 50)); _straps(bm)
+    _straps(bm)   # 국자는 손에(nm_h_ladle)
     return A._done('nm_pot', bm)
 
 
@@ -74,12 +73,8 @@ def nm_climber(s):
 
 
 def nm_crowpole(s):
-    """까마귀 먹이 장대: 굽은 장대 끝 고리에 매단 천 조각과 뼈."""
+    """까마귀 먹이꾼의 깃 어깨 덧옷(먹이 장대는 g1.3.405부터 손에 쥔다 — nm_h_crowpole)."""
     bm = bmesh.new(); rng = random.Random(s)
-    pts = [(.1, .2, -.5), (.14, .26, .4), (.2, .28, 1.0), (.36, .24, 1.35), (.62, .16, 1.46)]
-    for p, q in zip(pts, pts[1:]): _beam(bm, p, q, .055, .055, A.WD)
-    b = set(bm.verts); A._hoop(bm, .2, .24, -.02, .02, A.IR, 12); _at(bm, b, _T(.64, .15, 1.22) @ _rot('X', 90))
-    for k in range(6): x = .46 + k * .072; A._box(bm, (x, .15, 1.02 - .04 * (k % 2)), (.05, .012, rng.uniform(.22, .42)), A.GC if k % 2 else A.PA, 0)
     for k in range(9):                                                                         # 깃 어깨 덧옷
         a = math.radians(-80 + 20 * k); _beam(bm, (math.sin(a) * .16, .1, .16), (math.sin(a) * .46, .22, .1 - .2 * math.cos(a) + rng.uniform(-.05, .05)), .1, .02, A.BK)
     _straps(bm)
@@ -93,7 +88,7 @@ def nm_gravestone(s):
         for r in range(3): A.T._strip(bm, V(-.13, .068, .16 + r * .09), V(.13 - .05 * r, .068, .16 + r * .09), V(0, 1, 0), .02, A.DK)
         _at(bm, b, _T(x, .22, -.42) @ _rot('Y', a) @ _rot('X', -6))
     for z in (-.18, .14): _beam(bm, (-.46, .3, z), (.48, .3, z + .03), .035, .02, A.IR)
-    _straps(bm, A.IR); _beam(bm, (.42, .2, -.5), (.6, .28, .62), .05, .05, A.WD); A._box(bm, (.62, .28, .78), (.26, .04, .32), A.IR, .1)   # 삽
+    _straps(bm, A.IR)   # 삽은 손에(nm_h_shovel)
     return A._done('nm_gravestone', bm)
 
 
@@ -266,5 +261,57 @@ def nm_t_block(s):
     return A._done('nm_t_block', bm)
 
 
-MAKERS = [nm_millstone, nm_pot, nm_ledger, nm_climber, nm_crowpole, nm_gravestone, nm_halo, nm_wick, nm_watchlamp, nm_yoke, nm_ember, nm_quarry, nm_urns26, nm_t_mill, nm_t_ring, nm_t_stone, nm_t_urn, nm_t_block, nm_glass, nm_debts, nm_candles]
+# ---------------------------------------------------------------- 손에 쥔 것(g1.3.405, 성훈 님 12-23 「무기를 정말 들고 있는걸로 가야」)
+# 원점 = 오른손이 쥐는 자리, 자루 = +z, 머리가 보는 쪽 = -y(게임에서 +Y·+Z). 몸가짐의 tr·th가 이 틀을 돌린다.
+
+def nm_h_crowpole(s):
+    """까마귀 먹이 장대: 굽은 장대 끝 고리에 매단 천 조각과 뼈."""
+    bm = bmesh.new(); rng = random.Random(s)
+    pts = [(0, .02, -.92), (0, 0, 0), (0, .03, .62), (0, -.08, .98), (0, -.32, 1.1)]
+    for p, q in zip(pts, pts[1:]): _beam(bm, p, q, .045, .045, A.WD)
+    for z in (-.09, .09): A._tube(bm, [(z - .02, .034), (z + .02, .034)], A.GC, 8)
+    b = set(bm.verts); A._hoop(bm, .18, .22, -.02, .02, A.IR, 12); _at(bm, b, _T(0, -.36, .9) @ _rot('Y', 90))
+    for k in range(6): A._box(bm, (0, -.2 - k * .064, .7 - .04 * (k % 2)), (.012, .05, rng.uniform(.22, .4)), A.GC if k % 2 else A.PA, 0)
+    return A._done('nm_h_crowpole', bm)
+
+
+def nm_h_ladle(s):
+    """솥 젓던 긴 국자."""
+    bm = bmesh.new()
+    _beam(bm, (0, 0, -.4), (0, 0, .82), .042, .042, A.WD)
+    for z in (-.36, .74): A._tube(bm, [(z - .03, .032), (z + .03, .032)], A.IR, 8)
+    b = set(bm.verts); A._tube(bm, [(-.09, .05), (-.04, .15), (.07, .18)], A.IR, 12, (0, 0), True, False); _at(bm, b, _T(0, -.1, .9) @ _rot('X', 62))
+    return A._done('nm_h_ladle', bm)
+
+
+def nm_h_shovel(s):
+    """묘 파는 삽: 넓은 쇠 날."""
+    bm = bmesh.new()
+    _beam(bm, (0, 0, -.62), (0, 0, .7), .05, .05, A.WD); _beam(bm, (-.1, 0, -.63), (.1, 0, -.63), .045, .045, A.WD)
+    A._tube(bm, [(.6, .04), (.76, .05)], A.IR, 8)
+    A._box(bm, (0, -.02, .92), (.3, .035, .36), A.IR, 0, .012); _beam(bm, (0, -.03, 1.08), (0, -.05, 1.24), .2, .03, A.IR); _beam(bm, (0, -.05, .76), (0, -.05, 1.06), .04, .03, A.IR)
+    return A._done('nm_h_shovel', bm)
+
+
+def nm_h_lamppole(s):
+    """등불지기의 장대: 머리 위에서 앞으로 굽고, 끝 고리(0, -.36, .98)에 등불(nm_h_lamp)이 매달린다."""
+    bm = bmesh.new()
+    pts = [(0, .02, -.95), (0, 0, 0), (0, .03, .72), (0, -.08, 1.04), (0, -.36, 1.04)]
+    for p, q in zip(pts, pts[1:]): _beam(bm, p, q, .045, .045, A.WD)
+    for z in (-.86, -.1, .1, .5): A._tube(bm, [(z - .025, .034), (z + .025, .034)], A.AL, 8)
+    b = set(bm.verts); A._hoop(bm, .03, .045, -.01, .01, A.AL, 8); _at(bm, b, _T(0, -.36, 1.0) @ _rot('Y', 90))
+    return A._done('nm_h_lamppole', bm)
+
+
+def nm_h_lamp(s):
+    """장대 끝 등불: 원점 = 매달린 점, 아래로 늘어진다. 합금 틀 안에 식은 푸른 불."""
+    bm = bmesh.new()
+    for k in range(3): _beam(bm, (0, 0, -.04 * k), (0, 0, -.04 * k - .035), .024 if k % 2 else .01, .01 if k % 2 else .024, A.IR)
+    A._tube(bm, [(-.2, .13), (-.12, .03)], A.AL, 8); A._tube(bm, [(-.52, .11), (-.48, .13)], A.AL, 8)
+    for k in range(4): a = math.tau * (k + .5) / 4; _beam(bm, (math.cos(a) * .11, math.sin(a) * .11, -.48), (math.cos(a) * .11, math.sin(a) * .11, -.2), .018, .018, A.AL)
+    A._tube(bm, [(-.46, .05), (-.34, .085), (-.22, .03)], A.LC, 6)
+    return A._done('nm_h_lamp', bm)
+
+
+MAKERS = [nm_millstone, nm_pot, nm_ledger, nm_climber, nm_crowpole, nm_gravestone, nm_halo, nm_wick, nm_watchlamp, nm_yoke, nm_ember, nm_quarry, nm_urns26, nm_t_mill, nm_t_ring, nm_t_stone, nm_t_urn, nm_t_block, nm_glass, nm_debts, nm_candles, nm_h_crowpole, nm_h_ladle, nm_h_shovel, nm_h_lamppole, nm_h_lamp]
 def makers() -> dict: return {f.__name__: (lambda f=f, i=i: f(900 + i)) for i, f in enumerate(MAKERS)}

@@ -4,7 +4,7 @@ extends RefCounted
 ##  gf_* = 셋째 단계, 석판이 떨어져 나간 몸: 허리가 펴지고 두 팔을 벌려 문을 막는다.
 
 ## 짐을 내려놓은 몸의 선 자세(셋째 단계)
-const FREE := {"up": -0.12, "lean": 4.0, "bend": 6.0, "nod": -2.0, "el": 58.0, "er": 58.0,
+const FREE := {"up": -0.065, "lean": 4.0, "bend": 6.0, "nod": -2.0, "el": 58.0, "er": 58.0,
 	"hl": [0.5, -0.26, 0.24], "hr": [-0.5, -0.26, 0.24], "fl": [0.06, 0.0, 0.12], "fr": [-0.06, 0.0, -0.12]}
 
 const POSES := {
@@ -200,14 +200,14 @@ const POSES := {
 
 const LOW := {"up": -0.14}
 const GAITS := {
-	"g_walk": {"go": [0, 1], "stride": 0.98, "t": 1.3, "lift": 0.11, "sway": 0.055, "rock": 4.0, "bob": 0.045, "hip": 7.0, "arm": 0.12, "pose": LOW},
-	"g_run": {"go": [0, 1], "stride": 1.75, "t": 0.86, "duty": 0.46, "lift": 0.2, "sway": 0.035, "rock": 4.0, "bob": 0.08, "hip": 11.0, "arm": 0.22,
+	"g_walk": {"go": [0, 1], "flex": 7.0, "late": 1.35, "stride": 0.98, "t": 1.3, "lift": 0.11, "sway": 0.055, "rock": 4.0, "bob": 0.045, "hip": 7.0, "arm": [0.2, 0.2], "pose": LOW},
+	"g_run": {"go": [0, 1], "flex": 4.0, "stride": 1.75, "t": 0.86, "duty": 0.46, "lift": 0.2, "sway": 0.035, "rock": 4.0, "bob": 0.08, "hip": 11.0, "arm": [0.3, 0.3],
 		"pose": {"up": -0.12, "lean": 24.0, "bend": 20.0, "nod": -30.0, "hl": [0.36, -0.42, 0.22], "hr": [-0.36, -0.42, 0.22], "el": 50.0, "er": 50.0}},
-	"g_back": {"go": [0, -1], "stride": 0.8, "t": 1.35, "lift": 0.09, "sway": 0.05, "rock": 3.0, "bob": 0.035, "hip": 4.0, "arm": 0.06, "pose": LOW},
-	"g_side_l": {"go": [1, 0], "stride": 0.62, "t": 1.25, "lift": 0.09, "sway": 0.02, "rock": 3.5, "bob": 0.04, "arm": 0.03, "pose": {"up": -0.16, "fl": [0.1, 0, 0.1], "fr": [-0.1, 0, -0.08]}},
-	"g_side_r": {"go": [-1, 0], "stride": 0.62, "t": 1.25, "lift": 0.09, "sway": 0.02, "rock": 3.5, "bob": 0.04, "arm": 0.03, "pose": {"up": -0.16, "fl": [0.1, 0, 0.1], "fr": [-0.1, 0, -0.08]}},
-	"gf_walk": {"go": [0, 1], "stride": 1.1, "t": 1.0, "lift": 0.1, "sway": 0.045, "rock": 3.0, "bob": 0.04, "hip": 8.0, "arm": 0.08, "pose": FREE},
-	"gf_back": {"go": [0, -1], "stride": 0.9, "t": 1.05, "lift": 0.09, "sway": 0.045, "rock": 3.0, "bob": 0.035, "hip": 4.0, "arm": 0.05, "pose": FREE},
-	"gf_side_l": {"go": [1, 0], "stride": 0.72, "t": 0.95, "lift": 0.09, "sway": 0.02, "rock": 3.0, "bob": 0.04, "arm": 0.03, "pose": FREE},
-	"gf_side_r": {"go": [-1, 0], "stride": 0.72, "t": 0.95, "lift": 0.09, "sway": 0.02, "rock": 3.0, "bob": 0.04, "arm": 0.03, "pose": FREE},
+	"g_back": {"go": [0, -1], "flex": 7.0, "stride": 0.8, "t": 1.35, "lift": 0.09, "sway": 0.05, "rock": 3.0, "bob": 0.035, "hip": 4.0, "arm": [0.1, 0.1], "pose": LOW},
+	"g_side_l": {"go": [1, 0], "flex": 9.0, "stride": 0.62, "t": 1.25, "lift": 0.09, "sway": 0.02, "rock": 3.5, "bob": 0.04, "arm": 0.03, "pose": {"up": -0.16, "fl": [0.1, 0, 0.1], "fr": [-0.1, 0, -0.08]}},
+	"g_side_r": {"go": [-1, 0], "flex": 9.0, "stride": 0.62, "t": 1.25, "lift": 0.09, "sway": 0.02, "rock": 3.5, "bob": 0.04, "arm": 0.03, "pose": {"up": -0.16, "fl": [0.1, 0, 0.1], "fr": [-0.1, 0, -0.08]}},
+	"gf_walk": {"go": [0, 1], "flex": 8.0, "stride": 1.1, "t": 1.0, "lift": 0.1, "sway": 0.045, "rock": 3.0, "bob": 0.04, "hip": 8.0, "arm": [0.24, 0.24], "pose": FREE},
+	"gf_back": {"go": [0, -1], "flex": 9.0, "stride": 0.9, "t": 1.05, "lift": 0.09, "sway": 0.045, "rock": 3.0, "bob": 0.035, "hip": 4.0, "arm": [0.12, 0.12], "pose": FREE},
+	"gf_side_l": {"go": [1, 0], "flex": 12.0, "stride": 0.72, "t": 0.95, "lift": 0.09, "sway": 0.02, "rock": 3.0, "bob": 0.04, "arm": 0.03, "pose": FREE},
+	"gf_side_r": {"go": [-1, 0], "flex": 12.0, "stride": 0.72, "t": 0.95, "lift": 0.09, "sway": 0.02, "rock": 3.0, "bob": 0.04, "arm": 0.03, "pose": FREE},
 }

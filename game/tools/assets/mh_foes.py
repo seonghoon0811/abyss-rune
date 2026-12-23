@@ -389,33 +389,14 @@ def _lantern(bm, c: Vector, w: float, h: float, seed: int, frame: int = 1, core:
 
 
 def extras_lamp(arm, body) -> list:
-    """등불지기 망자: 등에 동여맨 장대가 머리 위로 굽어 얼굴 앞에 등불을 매닮(먼저 잡을 표적 — 멀리서 빛으로 읽힘)."""
+    """등불지기 망자: 가슴 가죽끈. 등불 장대는 g1.3.405부터 손에 쥔다(named_kit.py nm_h_lamppole·nm_h_lamp) — 전엔 등에 박혀 빈손만 휘둘렀다."""
     s3, _ = _bone(arm, "spine_03")
     s1, _ = _bone(arm, "spine_01")
-    top = max(v.co.z for v in body.data.vertices)
-    back_y = max(v.co.y for v in body.data.vertices if abs(v.co.z - s3.z) < 0.08 and abs(v.co.x) < 0.1)
-    face_y = min(v.co.y for v in body.data.vertices if abs(v.co.z - (top - 0.12)) < 0.05)
-    bm = bmesh.new()
-    x = 0.07
-    base = Vector((x, back_y + 0.04, s1.z - 0.05))
-    up = Vector((x, back_y + 0.1, top + 0.3))
-    bend = Vector((x * 0.6, back_y - 0.02, top + 0.5))
-    tip = Vector((0.0, face_y - 0.18, top + 0.48))
-    for a, b, r in ((base, up, 0.024), (up, bend, 0.021), (bend, tip, 0.019)):
-        _cyl(bm, a, b, r, r * 0.92, 8, 0)
-    for k in (0.15, 0.55, 0.9):   # 주워 감은 합금 띠
-        p = base.lerp(up, k)
-        _cyl(bm, p - Vector((0, 0, 0.03)), p + Vector((0, 0, 0.03)), 0.032, 0.032, 8, 1)
-    _chain(bm, [tip, tip - Vector((0, 0, 0.12))], 0.05, 0.008, 1)
-    _lantern(bm, tip - Vector((0, 0, 0.3)), 0.24, 0.3, 21)
-    out = [_obj("Lamp_Pole", bm, ["foe_wood", "foe_alloy", "foe_lamp_cold"], arm, {"spine_03": 1.0})]
-    # 가슴에 X자로 맨 가죽끈(장대를 등에 묶음)
     front_y = min(v.co.y for v in body.data.vertices if abs(v.co.z - s3.z) < 0.06 and abs(v.co.x) < 0.1)
     bm = bmesh.new()
     for sx in (1, -1):
         _cyl(bm, Vector((0.16 * sx, front_y + 0.02, s3.z + 0.14)), Vector((-0.15 * sx, front_y + 0.03, s1.z - 0.02)), 0.018, 0.018, 4, 0)
-    out.append(_obj("Lamp_Strap", bm, ["foe_leather"], arm, {"spine_02": 0.5, "spine_03": 0.5}))
-    return out
+    return [_obj("Lamp_Strap", bm, ["foe_leather"], arm, {"spine_02": 0.5, "spine_03": 0.5})]
 
 
 def extras_lampkeeper(arm, body) -> list:
