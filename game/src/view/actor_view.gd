@@ -402,6 +402,19 @@ func _clip_done_moving(pl: Player) -> bool:
 	return not model.anim.is_playing() or model.anim.current_animation_position >= model.anim.current_animation_length - 0.02
 
 
+## 걸으며 쓰는 기술·달리며 쏘기(g1.3.403): 규칙이 기술·쏘기 도중에 몸을 옮기는 동안 다리만 가는 쪽으로 달린다(CharacterModel.walk_legs —
+## 윗몸은 기술 동작 그대로 겨눔). 예전엔 기술 동작의 선 다리째 미끄러져 갔다(소나기 갈래 「걸으면서 쏨」 등 walk_k 기술).
+## 평타는 길잡이만(달리며 쏘기 combo.run_shoot) — 다른 직업 평타는 디딤 동작(step_anim)이 제 발로 몸을 옮긴다.
+func _drive_legs(pl: Player) -> void:
+	var on := false
+	if pl.cur_speed > 0.3 and pl.held_kind == "":
+		if pl.act == Player.Act.SKILL:
+			on = (pl.skills.get(pl.skill_key, {}) as Dictionary).has("walk_k")
+		elif pl.act == Player.Act.ATTACK:
+			on = pl.class_id == "hunter"
+	model.walk_legs(Vector3(pl.vel.x, 0.0, pl.vel.y), on, get_process_delta_time())
+
+
 ## 직업 동작 하나를 처음부터(평타·스킬·구르기 공용).
 func _start_clip(c: Dictionary, blend := 0.06) -> void:
 	if c.has("chain") and _in_ready():
@@ -416,6 +429,7 @@ func _start_clip(c: Dictionary, blend := 0.06) -> void:
 func _drive_player(pl: Player) -> void:
 	var act := int(pl.act)
 	var new_act := act != _last_act
+	_drive_legs(pl)
 	if _body_override(pl, act):
 		_last_act = act
 		_last_combo = pl.combo_i

@@ -40,9 +40,12 @@ func _contact_speed(h: CharacterModel, anim_name: String) -> float:
 
 func test_stride_matches_animation() -> void:
 	var h := _hero()
-	for n: String in ["walk", "jog", "gs_run", "sprint"]:  # 주인공 동작만(망자 동작은 망자 몸에서 잰다)
+	# g1.3.403: 직업 달리기 셋도 — 383에서 다시 구운 뒤 값을 안 고쳐 발이 초속 0.6~1.3m 미끄러졌다(h_run 7.01 → 8.58 등).
+	# 뒷걸음(lg_back, 걸으며 쏘기 다리)은 뒤로 가므로 잰 값의 부호를 뒤집어 견줌.
+	for n: String in ["walk", "jog", "gs_run", "sprint", "h_run", "l_run", "b_run", "lg_back"]:  # 주인공 동작만(망자 동작은 망자 몸에서 잰다)
 		var want: float = CharacterModel.STRIDE[n]
-		between(_contact_speed(h, n), want * 0.95, want * 1.05, "%s 보폭 값이 실제 발 속도와 5%% 안" % n)
+		var got := _contact_speed(h, n) * (-1.0 if n == "lg_back" else 1.0)
+		between(got, want * 0.95, want * 1.05, "%s 보폭 값이 실제 발 속도와 5%% 안(잰 값 %.2f)" % [n, got])
 	h.free()
 
 

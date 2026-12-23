@@ -132,9 +132,10 @@ const LOOPS := ["idle", "sword_idle", "gs_idle", "gs_run", "run_heavy", "walk", 
 	"show_b", "show_h", "show_m"]
 ## 걷기·뛰기 동작이 원래 속도(1배)로 재생될 때 실제 이동 속도(m/s). 발이 미끄러지지 않게 재생 속도를 맞춘다.
 ## 잰 방법: 땅에 닿은 발(가장 낮은 발 1cm 안)이 뒤로 움직이는 속도의 중앙값(240Hz 샘플).
-## 주인공 몸(g1.2.0)에서 다시 잼. run_heavy(g1.3.35) = 장병기 달리기 + 질주를 섞어 구운 대검 달리기(tools/assets/anim_blend.py). 망자 동작(z_*)은 옛 마네킹에서 잰 값 — 망자 몸을 만들 때 다시 잰다.
+## 주인공 몸(g1.2.0)에서 다시 잼. g1.3.403: 직업 달리기 h_run·l_run·b_run은 383에 다시 구운 뒤 옛 값(7.01·6.21·6.38)이 남아 발이
+## 초속 0.6~1.3m 뒤로 미끄러졌다(tests/leg_audit.gd --base로 게임 안 자세를 잼) → 같은 방법(test_character)으로 다시 잼. run_heavy(g1.3.35) = 장병기 달리기 + 질주를 섞어 구운 대검 달리기(tools/assets/anim_blend.py). 망자 동작(z_*)은 옛 마네킹에서 잰 값 — 망자 몸을 만들 때 다시 잰다.
 const STRIDE := {"walk": 1.03, "jog": 6.14, "m_rifle_run": 5.1, "gs_run": 3.56, "run_heavy": 5.83, "sprint": 9.75, "z_walk": 0.98, "z_run": 3.86,
-	"h_run": 7.01, "l_run": 6.21, "h_walk": 1.03, "l_walk": 1.03, "b_run": 6.38}
+	"h_run": 8.58, "l_run": 6.83, "h_walk": 1.03, "l_walk": 1.03, "b_run": 7.26, "lg_back": 3.06}   # lg_back = 뒷걸음(legs_dir.py가 잼, g1.3.403)
 ## 멈춤(g1.3.217, 성훈 님 12-22 「모션 거지 같다」 — 달리다 손을 떼면 0.2초 섞어 바로 서기로 미끄러졌다):
 ## 달리기 위상(0~1)마다 그때 앞에 나가 디디는 발의 멈춤 동작 — 앞발을 디뎌 뒤로 버티며 가라앉았다 섬(0.67초).
 ## 값은 tools/assets/forge/loco_v2.py가 찍는 STOPS(앞볼이 땅에 막 닿는 위상).
@@ -210,6 +211,7 @@ var _rig_speed := 1.0
 var _rig_blend := 0.1
 var cloak: SpringBoneSimulator3D
 var lean: BodyLean
+var legs: LegLayer           ## 걸으며 쏘기 다리(g1.3.403, walk_legs)
 var _last_yaw := 0.0
 var _hurt_age := 99.0       ## 맞은 뒤 지난 시간(g1.3.142 맞은 반응 — 보이는 것만)
 var _hurt_amp := 0.0        ## 이번 맞음의 세기(0~1)
@@ -298,6 +300,12 @@ func setup(with_sword: bool, body := "hero", kind := "greatsword") -> void:
 	inert = InertialBlend.new()   # 맨 처음 뼈 보정: 동작이 바뀔 때 자세 차이를 풀어 준다(g1.3.194)
 	skeleton.add_child(inert)
 	inert.active = false
+	if body == "hero":
+		legs = LegLayer.new()   # 걸으며 쏘기 다리(g1.3.403, 주인공만): 동작 바꿈 풀기 다음, 기울임 앞 — 꺾인 몸·손 IK는 달리는 다리 위에서
+		if legs.setup(skeleton):
+			skeleton.add_child(legs)
+		else:
+			legs = null
 	lean = BodyLean.new()
 	if lean.setup(skeleton):
 		skeleton.add_child(lean)   # 왼손 IK(GripIK)·망토보다 먼저 — 기울어진 몸 위에서 손·망토를 맞춘다
@@ -2407,6 +2415,37 @@ func turn_rate() -> float:
 ## 기울임 계산에 쓰는 이동 속도만 알린다(베기·대시처럼 동작을 직접 고를 때).
 func set_speed(speed: float) -> void:
 	_speed = speed
+
+
+const LEGS_BLEND := 0.15   ## 걸으며 쏘기 다리를 켜고 끄는 시간(초)
+
+
+## 걸으며 쏘기 다리(g1.3.403, LegLayer): on이면 다리만 vel(세상 좌표 m/s) 쪽으로 달리고 윗몸은 지금 동작 그대로.
+## 앞·옆 = 이 무기의 달리기 다리를 가는 쪽으로 돌림, 뒤 = 뒷걸음(lg_back). 간 거리만큼 걸음이 나아감(발 미끄러짐 없음).
+func walk_legs(vel: Vector3, on: bool, delta: float) -> void:
+	if legs == null or anim == null:
+		return
+	var sp := Vector2(vel.x, vel.z).length()
+	var run := _leg_cycle()
+	if on and sp > 0.3 and not legs.ready_for(run) and anim.has_animation(run) and anim.has_animation(LegLayer.BACK):
+		legs.set_cycles(run, anim.get_animation(run), anim.get_animation(LegLayer.BACK))
+	var goal := 1.0 if on and sp > 0.3 and legs.ready_for(run) else 0.0
+	legs.weight = move_toward(legs.weight, goal, delta / LEGS_BLEND)
+	if sp > 0.3:
+		var loc := skeleton.global_transform.basis.inverse() * vel
+		legs.angle = atan2(loc.x, loc.z)
+	if legs.weight > 0.0:
+		var k := maxf(scale.x, 0.01)
+		legs.tick(delta, sp / k, float(STRIDE.get(run, 6.4)), float(STRIDE[LegLayer.BACK]))
+	else:
+		legs.back_k = 0.0
+
+
+## 걸으며 쏘기 다리가 앞으로 달릴 때 쓰는 고리 = 이 무기의 달리기.
+func _leg_cycle() -> String:
+	if KIND_MOVES.has(weapon_kind):
+		return str(KIND_MOVES[weapon_kind]["run"])
+	return "b_run"
 
 
 ## 이동 속도(m/s)에 맞춰 서기·걷기·뛰기를 고르고 재생 속도를 맞춘다.
