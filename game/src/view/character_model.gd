@@ -235,6 +235,7 @@ var _still_t := 0.0     ## 마지막으로 움직이거나 기술·공격을 한
 var _stopping := ""    ## 재생 중인 멈춤 동작
 var _speed_slow := 0.0
 var foe_gait := 0.0         ## 적: 지금 걸음 동작 중이면 기울임 배수, 아니면 0(EnemyView가 정함)
+var heed := 0.0         ## 고개로 쳐다보는 각(라디안, + = 왼쪽) — 마을 사람(NpcReact)
 var _model: Node3D
 var _grip_goal := 0.0
 var _stance_goal := 0.0
@@ -2488,8 +2489,10 @@ func _drive_lean(delta: float) -> void:
 	var k := 1.0 - exp(-delta / 0.06)
 	lean.lean_fwd = lerpf(lean.lean_fwd, fwd if moving or absf(prev_s) > 0.3 else 0.0, k)
 	lean.lean_side = lerpf(lean.lean_side, side, k)
-	if foe_gait > 0.0 or lean.look != 0.0:
-		var look := clampf(_turn_rate * FOE_LOOK, -FOE_LOOK_MAX, FOE_LOOK_MAX) if foe_gait > 0.0 else 0.0
+	if foe_gait <= 0.0:
+		lean.look = heed
+	else:
+		var look := clampf(_turn_rate * FOE_LOOK, -FOE_LOOK_MAX, FOE_LOOK_MAX)
 		lean.look = move_toward(lerpf(lean.look, look, 1.0 - exp(-delta / 0.1)), look, delta * 0.02)
 	if cloak != null and _model != null:
 		# 망토 바람: 달리는 만큼 뒤로, 도는 동안 바깥으로(원심), 멈추면 앞으로 잠깐(속도가 느린 속도보다 작을 때)
@@ -2594,7 +2597,7 @@ func locomote(speed: float, armed: bool) -> void:
 		return
 	var guard := armed and rig != null
 	if speed < 0.25:
-		if guard and anim.has_animation("b_idle_sh") and _still_t > SHOULDER_AFTER:
+		if guard and has_move("b_idle_sh") and _still_t > SHOULDER_AFTER:
 			play("b_idle_sh", 0.45)   # g1.3.386: 한동안 가만히 서 있으면 대검을 오른 어깨에 걸침
 		elif guard:
 			play_motion("guard_idle", 1.0, 0.0, 0.22)   # 두 손 가운데 겨눔(열쇠 자세, g1.3.50)
@@ -2602,7 +2605,7 @@ func locomote(speed: float, armed: bool) -> void:
 			play("gs_idle" if armed else "idle", 0.2)
 	elif speed < 1.8:
 		var k := clampf(speed / STRIDE["walk"], 0.6, 1.8)
-		if guard and anim.has_animation("b_walk_sh"):
+		if guard and has_move("b_walk_sh"):
 			play("b_walk_sh", 0.18, k)   # g1.3.386: 걸을 땐 대검을 어깨에 걸치고(달릴 땐 뒤로 끎)
 		elif guard:
 			play_motion("guard_walk", k, 0.0, 0.18)    # 겨눈 채 걷기(다리는 가져온 걷기)
