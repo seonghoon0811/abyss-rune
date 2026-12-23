@@ -68,8 +68,7 @@ func crowd_n(e: Enemy) -> int:
 func on_kill(e: Enemy) -> void:
 	var g := _g()
 	var chain := g.tree_on("str.burst3")
-	if node_src == "":
-		_spree(g)
+	_spree(g)   # 처치는 누가 했든 셈(12-23 기획서 스레드: 터짐 처치도 기세에 — 싸워서 낫기·이어 달리기도 같게, 시트 03 패시브_규칙 no_chain)
 	if burst_tier() > 0 and (node_src == "" or (node_src == "burst" and chain)):
 		var mh := e.hp_max
 		if e.rank == "named" or e.rank == "boss":   # 네임드·보스가 터질 때는 그곳 보통 적 셋의 생명까지만

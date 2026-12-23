@@ -335,7 +335,8 @@ func test_spree() -> void:
 	World.release_made()
 
 
-func test_burst_kills_dont_feed_spree() -> void:
+## 12-23 기획서 스레드: 터짐으로 쓰러진 적도 휩쓰는 기세의 처치 수에 든다(큰 칸 피해가 큰 칸을 켜지 않는 규칙의 예외 — 처치 세기).
+func test_burst_kills_feed_spree() -> void:
 	var w := _world()
 	_lv(w, 30, "str=29:aaaa")
 	_step(w, 0.05)
@@ -346,5 +347,5 @@ func test_burst_kills_dont_feed_spree() -> void:
 	_step(w, 0.05)
 	_kill(w, v)
 	_step(w, 0.3)
-	eq(w.player.spree_t, 0.0, "터짐으로 쓰러진 열둘은 휩쓰는 기세를 켜지 않음(큰 칸이 큰 칸을 부르지 않음)")
+	check(w.player.spree_t > 0.0, "손으로 하나 + 터짐으로 열둘 = 1초에 열셋 → 휩쓰는 기세가 켜짐")
 	World.release_made()
