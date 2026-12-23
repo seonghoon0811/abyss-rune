@@ -313,5 +313,193 @@ def nm_h_lamp(s):
     return A._done('nm_h_lamp', bm)
 
 
-MAKERS = [nm_millstone, nm_pot, nm_ledger, nm_climber, nm_crowpole, nm_gravestone, nm_halo, nm_wick, nm_watchlamp, nm_yoke, nm_ember, nm_quarry, nm_urns26, nm_t_mill, nm_t_ring, nm_t_stone, nm_t_urn, nm_t_block, nm_glass, nm_debts, nm_candles, nm_h_crowpole, nm_h_ladle, nm_h_shovel, nm_h_lamppole, nm_h_lamp]
+RU = len(A.MATS)   # 녹슨 쇠(scrap_rust): 수도원 합금은 어두운 몸 위에서 흰 종이처럼 뜬다(g1.3.479)
+
+
+def _scrap(name, bm):
+    if "scrap_rust" not in A.R.M: A.R.M["scrap_rust"] = A.R._flat_mat("scrap_rust", (0.36, 0.25, 0.18, 1), 0.0, 0.9)
+    return A.C._finish(name, bm, A.MATS + ["scrap_rust"], 0.7)
+
+
+def _links(bm, rng, p, n, w=.05):               # 늘어진 사슬 n마디, 끝 자리를 돌려준다
+    for k in range(n):
+        q = p + V(rng.uniform(-.012, .012), .004, -.075)
+        A.C._beam(bm, p, q, w if k % 2 else .02, .02 if k % 2 else w, A.IR); p = q
+    return p
+
+
+def nm_scrap(s):
+    """고철 우두머리의 등짐: 뜯어 낸 쇠판과 수레바퀴, 늘어진 사슬(g1.3.479)."""
+    bm = bmesh.new(); rng = random.Random(s)
+    for x in (-.24, .24): _beam(bm, (x, .2, -.5), (x * 1.3, .24, .85), .07, .06, A.WD)
+    for z in (-.35, .1, .55): _beam(bm, (-.4, .24, z), (.4, .24, z), .06, .05, A.IR)
+    for k, (x, z, a, w, h) in enumerate(((-.28, .5, 18, .5, .8), (.3, .35, -24, .46, .9), (.02, .78, 4, .56, .55), (-.1, 0, -10, .6, .5))):
+        b = set(bm.verts); A._box(bm, (0, 0, 0), (w, .05, h), RU if k % 2 else A.IR, 0, .015)
+        for q in (-1, 1): A._box(bm, (q * w * .36, .035, h * .36), (.05, .03, .05), A.IR, 0)
+        _at(bm, b, _T(x, .32 + .05 * k, z) @ _rot('Y', a) @ _rot('X', -5 - 3 * k))
+    b = set(bm.verts); A._hoop(bm, .36, .44, -.04, .04, A.WD, 14)
+    for k in range(5):
+        d = V(math.cos(math.tau * k / 5), math.sin(math.tau * k / 5), 0); A.C._beam(bm, d * .05, d * .38, .05, .04, A.WD)
+    _at(bm, b, _T(.42, .42, .62) @ _rot('Y', 14) @ _rot('X', 84))
+    for x in (-.42, .1, .46): _links(bm, rng, V(x, .42, -.25), 7)
+    _straps(bm, A.IR)
+    return _scrap('nm_scrap', bm)
+
+
+def nm_plates(s):
+    """껴입은 방패 열두 장: 등과 두 어깨를 비늘처럼 덮는다."""
+    bm = bmesh.new(); rng = random.Random(s)
+    for r, (n, z, d) in enumerate(((3, -.34, .24), (4, .0, .30), (5, .34, .33))):
+        for k in range(n):
+            u = (k - (n - 1) / 2) / max(1, (n - 1) / 2); x = u * (.26 + .11 * r); b = set(bm.verts)
+            A._tube(bm, [(0, .25), (.035, .24), (.055, .12), (.09, .07), (.10, .03)], RU if (k + r) % 3 else A.WD, 8); A._hoop(bm, .225, .262, -.01, .045, A.IR, 8)
+            _at(bm, b, _T(x, d - .16 * u * u * (1 + r * .4) + .02 * (k % 2), z) @ _rot('Z', -u * 48) @ _rot('X', -72 + rng.uniform(-7, 7)))
+    _straps(bm, A.IR)
+    return _scrap('nm_plates', bm)
+
+
+def nm_props(s):
+    """굴을 받치던 갱목 셋과 작업등, 흙 자루."""
+    bm = bmesh.new(); rng = random.Random(s)
+    for x0, x1, h in ((-.42, .3, 1.25), (.34, -.34, 1.1), (-.05, .1, 1.45)):
+        _beam(bm, (x0, .26, -.55), (x1, .3, h), .13, .12, A.WD); _beam(bm, (x1, .3, h - .1), (x1 * 1.05, .3, h + .02), .16, .15, A.IR)
+    b = set(bm.verts); A._tube(bm, [(-.3, .1), (-.2, .24), (0, .27), (.18, .2), (.26, .08), (.32, .12)], A.CL, 12); _at(bm, b, _T(.06, .42, -.2) @ _rot('Y', 12))
+    for _ in range(6): A.K2._rock(bm, rng, V(rng.uniform(-.12, .2), .42 + rng.uniform(-.08, .1), .12 + rng.uniform(0, .07)), V(.08, .08, .06), A.RS)
+    p = V(-.42, .22, .8); _beam(bm, (-.1, .28, .9), p, .05, .04, A.WD); _beam(bm, p, p + V(0, 0, -.12), .02, .02, A.IR)
+    A._tube(bm, [(.36, .09), (.4, .1), (.66, .1), (.7, .03)], A.IR, 8, (p.x, p.y)); A._tube(bm, [(.42, .104), (.62, .104)], A.EM, 8, (p.x, p.y))
+    _straps(bm, A.WD)
+    return _scrap('nm_props', bm)
+
+
+def nm_scales(s):
+    """통행세를 달던 큰 저울: 한쪽엔 빼앗은 룬 조각, 한쪽엔 추 하나."""
+    bm = bmesh.new(); rng = random.Random(s)
+    _beam(bm, (0, .24, -.45), (0, .24, 1.12), .09, .08, A.WD)
+    A._tube(bm, [(1.08, .05), (1.14, .075), (1.28, .01)], A.GG, 6, (0, .24))
+    l, r = V(-.82, .24, .92), V(.82, .24, 1.06); A.C._beam(bm, l, r, .07, .06, A.IR)
+    for k in range(6):                              # 가로대에 매단 쪽지(받을 몫)
+        t = (.12, .24, .36, .62, .74, .86)[k]; c = l.lerp(r, t); h = rng.uniform(.13, .22); _beam(bm, c, c + V(0, .01, -.04 - h), .08, .012, A.PA)
+    for e, drop in ((l, .52), (r, .40)):
+        c = e + V(0, 0, -drop)
+        for k in range(3):
+            d = V(math.cos(math.tau * k / 3), math.sin(math.tau * k / 3), 0) * .2; A.C._beam(bm, e, c + d, .012, .012, A.IR)
+        A._tube(bm, [(c.z - .07, .07), (c.z - .03, .19), (c.z, .24), (c.z + .012, .22)], A.GG, 12, (c.x, c.y))
+    a, b = l + V(0, 0, -.50), r + V(0, 0, -.36)
+    for _ in range(6): A.K2._rock(bm, rng, a + V(rng.uniform(-.11, .11), rng.uniform(-.11, .11), .02), V(.05, .05, .06), A.LC if rng.random() < .5 else A.RS)
+    A._tube(bm, [(b.z - .03, .08), (b.z + .08, .065), (b.z + .1, .025), (b.z + .15, .035)], RU, 8, (b.x, b.y))
+    _straps(bm, A.WD)
+    return _scrap('nm_scales', bm)
+
+
+def nm_planks(s):
+    """뜯어 온 문짝 널판 한 짐과 노루발 지렛대."""
+    bm = bmesh.new(); rng = random.Random(s)
+    for k in range(9):
+        z = -.36 + .1 * k; a = rng.uniform(-.05, .05); w = rng.uniform(.72, .98); x = rng.uniform(-.1, .1)
+        _beam(bm, (x - w, .27 + .05 * (k % 3), z - a), (x + w, .27 + .05 * (k % 3), z + a), .035, .15, A.WD)
+        if k % 3 == 0: _beam(bm, (x + w - .2, .24, z + a - .05), (x + w - .2, .24, z + a + .06), .09, .03, RU)     # 붙은 채 뜯긴 경첩
+    for x in (-.32, .32): _beam(bm, (x, .40, -.46), (x, .40, .56), .05, .03, A.IR)
+    pts = [(.36, .46, -.5), (-.28, .46, .72), (-.44, .46, .98), (-.60, .46, 1.0)]
+    for p, q in zip(pts, pts[1:]): _beam(bm, p, q, .055, .05, A.IR)
+    _straps(bm, A.WD)
+    return _scrap('nm_planks', bm)
+
+
+def nm_bucket(s):
+    """뽑아 온 우물 도르래: 기둥 둘, 밧줄 감긴 굴대, 매달린 두레박."""
+    bm = bmesh.new(); rng = random.Random(s)
+    for x in (-.40, .40): _beam(bm, (x, .3, -.7), (x * .92, .3, .98), .09, .08, A.WD)
+    _beam(bm, (-.62, .3, .86), (.66, .3, .86), .06, .06, A.IR)
+    b = set(bm.verts); A._tube(bm, [(-.32, .10), (.32, .10)], A.WD, 10)
+    for k in range(9): z = -.24 + .06 * k; A._tube(bm, [(z - .026, .125), (z, .155), (z + .026, .125)], A.CL, 10)
+    _at(bm, b, _T(0, .3, .86) @ _rot('Y', 90))
+    _beam(bm, (-.62, .3, .86), (-.62, .3, 1.1), .045, .045, A.IR); _beam(bm, (-.62, .3, 1.1), (-.78, .3, 1.1), .045, .045, A.IR)      # 손잡이
+    c = V(.62, .3, .16); A.C._beam(bm, V(.62, .3, .86), c + V(0, 0, .3), .03, .03, A.CL)
+    for x in (-.16, .16): A.C._beam(bm, c + V(x, 0, .1), c + V(0, 0, .3), .022, .022, A.IR)
+    A._tube(bm, [(c.z - .22, .12), (c.z + .12, .175), (c.z + .10, .15), (c.z - .1, .12)], A.WD, 12, (c.x, c.y))
+    for z, r in ((c.z - .16, .134), (c.z + .06, .172)): A._hoop(bm, r - .012, r + .012, z - .02, z + .02, RU, 12, (c.x, c.y))
+    _straps(bm, A.WD)
+    return _scrap('nm_bucket', bm)
+
+
+def nm_standard(s):
+    """돌아오지 않은 부대의 찢긴 군기와, 임자 없는 투구 셋."""
+    bm = bmesh.new(); rng = random.Random(s)
+    _beam(bm, (.12, .22, -.5), (.1, .26, 1.75), .06, .06, A.WD)
+    A._tube(bm, [(1.72, .035), (1.78, .075), (1.88, .06), (2.05, .004)], RU, 6, (.1, .26))
+    _beam(bm, (-.32, .27, 1.55), (.52, .27, 1.55), .05, .05, A.IR)
+    for k in range(9):                              # 세로로 갈라진 깃발 가닥
+        x = -.27 + .092 * k; h = rng.uniform(.45, 1.0); y = .29 + .03 * math.sin(k * 1.7)
+        _beam(bm, (x, .28, 1.54), (x + rng.uniform(-.02, .02), y + .05, 1.54 - h * .55), .094, .012, A.GC)
+        _beam(bm, (x, y + .05, 1.55 - h * .55), (x + rng.uniform(-.05, .05), y + .02, 1.54 - h), .078, .012, A.GC)
+    for x, z in ((-.24, .02), (.02, -.24), (-.22, -.42)):
+        b = set(bm.verts); A._tube(bm, [(-.02, .19), (.0, .155), (.1, .14), (.17, .085), (.2, .02)], RU, 10)
+        _at(bm, b, _T(x, .34, z) @ _rot('X', -52 + rng.uniform(-8, 8)) @ _rot('Z', rng.uniform(0, 60)))
+    _straps(bm, A.IR)
+    return _scrap('nm_standard', bm)
+
+
+def nm_logs(s):
+    """젖은 장작 지게: 통나무 열둘과 도끼 한 자루."""
+    bm = bmesh.new(); rng = random.Random(s)
+    for x in (-.34, .34):
+        _beam(bm, (x, .2, -.6), (x, .24, .86), .07, .07, A.WD); _beam(bm, (x, .22, -.3), (x, .86, -.22), .06, .06, A.WD); _beam(bm, (x, .84, -.24), (x, .24, .1), .04, .04, A.WD)
+    k = 0
+    for r, n in enumerate((4, 3, 3, 2)):
+        for i in range(n):
+            b = set(bm.verts); rr = rng.uniform(.075, .098); h = rng.uniform(.52, .68); A._tube(bm, [(-h, rr * .94), (-h + .02, rr), (h - .02, rr), (h, rr * .94)], A.WD, 8)
+            _at(bm, b, _T(rng.uniform(-.06, .06), .36 + .16 * i + .06 * (r % 2), -.14 + .175 * r) @ _rot('Y', 90 + rng.uniform(-3, 3)) @ _rot('Z', 37 * k)); k += 1
+    _beam(bm, (.44, .3, -.4), (.36, .34, .98), .045, .045, A.WD); _beam(bm, (.36, .34, .9), (.62, .36, .92), .16, .04, RU)
+    _straps(bm, A.WD)
+    return _scrap('nm_logs', bm)
+
+
+def nm_collars(s):
+    """방울 달린 목줄 걸이: 등에서 두 갈래로 굽은 살에 빈 목줄이 줄줄이."""
+    bm = bmesh.new(); rng = random.Random(s)
+    for q in (-1, 1):
+        pts = [V(q * .06, .22, -.3), V(q * .26, .26, .72), V(q * .44, .26, 1.02), V(q * .76, .24, 1.0), V(q * .98, .22, .8)]
+        for i, (p, e) in enumerate(zip(pts, pts[1:])): A.C._beam(bm, p, e, .075 - .012 * i, .06 - .009 * i, A.WD)
+        for k, (i, t) in enumerate(((1, .75), (2, .3), (2, .85), (3, 1.0))):
+            p = pts[i].lerp(pts[i + 1], t); e = _links(bm, rng, p, 2 + (k * 2 + (q > 0)) % 4, .036)
+            b = set(bm.verts); A._hoop(bm, .10, .125, -.03, .03, RU, 12); _at(bm, b, _T(e.x, e.y, e.z - .115) @ _rot('Z', rng.uniform(-35, 35)) @ _rot('X', 84))
+            A._tube(bm, [(e.z - .33, .038), (e.z - .29, .04), (e.z - .25, .02), (e.z - .235, .008)], A.GG, 6, (e.x, e.y))
+    _straps(bm, A.WD)
+    return _scrap('nm_collars', bm)
+
+
+def nm_winder(s):
+    """태엽 감는 큰 톱니 뭉치: 맞물린 톱니 셋과 등에서 솟은 태엽 열쇠."""
+    bm = bmesh.new()
+
+    def gear(x, y, z, r, n, mat):
+        b = set(bm.verts); A._hoop(bm, r * .66, r, -.04, .04, mat, 16)
+        for k in range(n): a = math.tau * k / n; A._box(bm, (math.cos(a) * r * 1.07, math.sin(a) * r * 1.07, 0), (r * .22, r * .24, .07), mat, a)
+        for k in range(4): d = V(math.cos(math.tau * k / 4 + .3), math.sin(math.tau * k / 4 + .3), 0); A.C._beam(bm, d * .03, d * r * .7, .05, .05, mat)
+        A._tube(bm, [(-.07, .06), (.07, .06)], A.GG, 8); _at(bm, b, _T(x, y, z) @ _rot('X', 90))
+    gear(-.1, .26, .16, .36, 16, RU); gear(.34, .32, .52, .22, 11, A.IR); gear(.24, .30, -.30, .20, 10, A.IR)
+    _beam(bm, (-.1, .2, .16), (-.1, .72, .16), .09, .09, A.IR)
+    for x, z in ((-.1, .38), (-.1, -.06)):          # 태엽 열쇠의 두 귀
+        b = set(bm.verts); A._hoop(bm, .13, .23, -.035, .035, RU, 14); _at(bm, b, _T(x, .74, z) @ _rot('Y', 90))
+    A._tube(bm, [(.08, .06), (.24, .06)], RU, 8, (-.1, .74))
+    _straps(bm, A.IR)
+    return _scrap('nm_winder', bm)
+
+
+def nm_shackles(s):
+    """사슬 감독의 족쇄 걸이: 등에서 뿔처럼 벌어진 쇠대에 빈 족쇄가 매달려 있다."""
+    bm = bmesh.new(); rng = random.Random(s)
+    _beam(bm, (0, .24, -.6), (0, .24, .72), .1, .07, A.IR)
+    for q in (-1, 1):
+        pts = [V(0, .24, .5), V(q * .42, .28, .86), V(q * .8, .26, .8), V(q * .96, .22, 1.08)]
+        for i, (p, e) in enumerate(zip(pts, pts[1:])): A.C._beam(bm, p, e, .08 - .018 * i, .07 - .015 * i, A.IR)
+        for k in range(4):
+            e = _links(bm, rng, pts[1].lerp(pts[2], k / 3), rng.randint(4, 9))
+            b = set(bm.verts); A._hoop(bm, .06, .092, -.028, .028, RU, 10); _at(bm, b, _T(e.x, e.y, e.z - .08) @ _rot('X', 84))
+    _straps(bm, A.IR)
+    return _scrap('nm_shackles', bm)
+
+
+MAKERS = [nm_millstone, nm_pot, nm_ledger, nm_climber, nm_crowpole, nm_gravestone, nm_halo, nm_wick, nm_watchlamp, nm_yoke, nm_ember, nm_quarry, nm_urns26, nm_t_mill, nm_t_ring, nm_t_stone, nm_t_urn, nm_t_block, nm_glass, nm_debts, nm_candles, nm_h_crowpole, nm_h_ladle, nm_h_shovel, nm_h_lamppole, nm_h_lamp,
+          nm_scrap, nm_plates, nm_props, nm_scales, nm_planks, nm_bucket, nm_standard, nm_logs, nm_collars, nm_winder, nm_shackles]
 def makers() -> dict: return {f.__name__: (lambda f=f, i=i: f(900 + i)) for i, f in enumerate(MAKERS)}

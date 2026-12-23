@@ -61,6 +61,7 @@ const MATS := {
 	"ash_white": {"alb": 150, "tex": "ground_dirt", "uv": 0.5, "tint": Color(0.7, 0.69, 0.68), "sat": 0.03, "grime": 0.0, "fill": 0.06},
 	"ash_drift": {"shader": "ash_drift", "body": Color(0.52, 0.51, 0.5)},
 	"abbey_cloth": {"alb": 104, "tex": "canvas", "uv": 0.9, "tint": Color(0.47, 0.46, 0.45), "sat": 0.12, "fill": 0.08},
+	"scrap_rust": {"color": Color(0.28, 0.185, 0.135), "metal": 0.35, "rough": 0.68},   # g1.3.479 이름 있는 적이 진 녹슨 쇠판·톱니·고리
 	"abbey_gold": {"color": Color(0.34, 0.24, 0.12), "metal": 0.4, "rough": 0.5, "emit": Color(1.0, 0.56, 0.2), "energy": 0.32},
 	"ember_heart": {"color": Color(0.5, 0.26, 0.1), "emit": Color(1.0, 0.55, 0.2), "energy": 1.5},
 	"relay_glow": {"color": Color(0.44, 0.57, 0.22), "emit": Color(0.74, 0.95, 0.36), "energy": 1.4},   # g1.3.231 드랄 문짝의 보초 신호(CharacterModel.DRALL_SIGNAL)
