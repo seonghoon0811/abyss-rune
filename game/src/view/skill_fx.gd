@@ -57,6 +57,7 @@ const CUES := {
 
 var world: World
 var player_view: ActorView
+var rune_fx: RuneFx   ## 룬이 걸린 기술의 모습(WorldView가 넣음)
 var _guard_seen := 0            ## 잿빛 방벽: 화면이 본 버틴 수(새로 맞으면 칼에서 불꽃)
 var fx: CombatFx
 var vfx: VfxKit                ## 빛 줄기·별빛·불티 고리(g1.3.154, WorldView가 넣음) — 파수꾼 E·R·F 큰 연출
@@ -867,6 +868,8 @@ func _cue(name: String, pl: Player) -> void:
 			var left := float(sk.get("dash", 0.0)) * clampf((d_to - pl.act_t) / maxf(d_to - d_from, 0.01), 0.0, 1.0)
 			var at := Vector3(feet.x, 0, feet.z) + fwd * left
 			# g1.3.53 캡처: 흰 실선처럼 보였다 → 짙은 호박빛 + 덜 밝게(가산 혼합이라 밝으면 하얗게 날아감)
+			if rune_fx != null and rune_fx.sweep(at, pl.skill_dir, float(st0.get("length", 4.4)), float(st0.get("angle", 300.0)), pl.skill_key):
+				return
 			fx.slash(at, pl.skill_dir, 3, float(st0.get("length", 4.4)), float(st0.get("angle", 300.0)), Color(1.0, 0.42, 0.12), 1.45, 0.3)
 		"brace":       # 잿빛 방벽 세움: 발밑 잿가루가 둥글게 밀려나고 칼에 잿불이 오른다
 			_dust_ring(feet, 10, 0.3, 2.2, 0.4, 1.2, 0.4)

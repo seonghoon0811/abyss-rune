@@ -175,7 +175,12 @@ def mark_scorch(out):
     e = ((d[:, 1] ** 2 - d[:, 0] ** 2) / (2 * gap)).reshape(N, N)     # 두 칸의 경계선까지 거리
     crack = np.exp(-(e / 0.009) ** 2) + .3 * np.exp(-(e / 0.03) ** 2)
     crack *= np.clip((0.8 + 0.12 * n - rr) / 0.4, 0, 1) * np.clip(.3 + .75 * np.roll(n, 140, 1), 0, 1)
-    save_mark(out, "mark_scorch", np.clip(crack, 0, 1), soot)
+    # 잉걸: 금만 그리면 벌집 네온처럼 보인다 → 드문드문 달아오른 숯 얼룩이 주인공, 금은 그 안에서만 옅게
+    nn = lambda s: (lambda g: g / g.std())(gaussian_filter(rng.standard_normal((N, N)), s, mode="wrap"))
+    coal = np.clip(nn(9) * .8 + nn(3.5) * .7 + nn(1.4) * .35 - .75, 0, 2.2) / 2.2
+    coal *= np.clip((0.85 + 0.12 * n - rr) / 0.5, 0, 1)
+    glow = coal + .55 * crack * np.clip(coal * 5 + .12, 0, 1)
+    save_mark(out, "mark_scorch", np.clip(glow, 0, 1), soot)
 
 
 def save_mark(out, name, glow, soot):

@@ -28,7 +28,7 @@ float zig(float t, float n, float s) {
 vec3 path(vec3 a, vec3 d, float t, float jag, float seed, float tick) {
 	float len = length(d);
 	vec3 f = d / max(len, 0.001);
-	vec3 s = normalize(abs(f.y) > 0.9 ? cross(f, vec3(1.0, 0.0, 0.0)) : cross(f, vec3(0.0, 1.0, 0.0)));
+	vec3 s = normalize((abs(f.y) > 0.9 ? cross(f, vec3(1.0, 0.0, 0.0)) : cross(f, vec3(0.0, 1.0, 0.0))) + vec3(0.0, 0.0, 1e-5));
 	vec3 u = cross(s, f);
 	float slow = floor(tick * 0.5);          // 큰 마디는 두 번에 한 번만 바뀌어 같은 줄기로 읽힌다
 	float amp = min(len * 0.17, 1.5) * jag;

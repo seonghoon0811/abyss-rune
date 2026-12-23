@@ -34,18 +34,20 @@ void vertex() {
 	vec3 pv = (VIEW_MATRIX * vec4(p, 1.0)).xyz;
 	vec3 tv = (VIEW_MATRIX * vec4(p - q + v0 * 1e-4, 0.0)).xyz;
 	vec3 side = normalize(cross(tv, pv) + vec3(1e-5, 0.0, 0.0));
-	float w = l.z * mix(1.0, 0.1, VERTEX.x) * (1.0 - 0.6 * x);
+	// 물방울 꼴: 앞은 둥글게 모이고 뒤로 가늘게
+	float w = l.z * smoothstep(-0.03, 0.2, VERTEX.x) * pow(max(1.0 - VERTEX.x, 0.0), 0.7) * 1.5 * (1.0 - 0.6 * x);
 	VERTEX = pv + side * (UV.y - 0.5) * w * vis;
 	NORMAL = vec3(0.0, 0.0, 1.0);
 	v_x = x;
-	COLOR.rgb = mix(COLOR.rgb, COLOR.rgb * vec3(0.62, 0.42, 0.25), INSTANCE_CUSTOM.y * max(x, VERTEX.x * 0.8));
+	COLOR.rgb = mix(COLOR.rgb, COLOR.rgb * vec3(0.7, 0.62, 0.5), INSTANCE_CUSTOM.y * max(x, VERTEX.x * 0.8));
 	COLOR.a *= pow(1.0 - x, 0.8);
 }
 
 void fragment() {
 	float v = abs(UV.y - 0.5) * 2.0;
 	float body = exp(-pow(v / 0.42, 2.0));
-	float core = exp(-pow(v / 0.18, 2.0)) * pow(1.0 - UV.x, 3.0);
-	float tail = pow(1.0 - UV.x, 1.6) * smoothstep(0.0, 0.06, UV.x + 0.03);
-	ALBEDO = fx_space((COLOR.rgb * body * 1.4 + vec3(1.0, 0.95, 0.85) * core * 3.0 * (1.0 - v_x)) * tail * COLOR.a);
+	float along = max(1.0 - UV.x, 0.0);   // 띠 끝에서 1을 살짝 넘으면 pow가 NaN → 빛 번짐이 흰 공으로 퍼뜨린다
+	float core = exp(-pow(v / 0.18, 2.0)) * pow(along, 3.0);
+	float tail = pow(along, 1.6) * smoothstep(0.0, 0.06, UV.x + 0.03);
+	ALBEDO = fx_space((COLOR.rgb * body * 1.4 + mix(vec3(1.0), COLOR.rgb, 0.4) * core * 1.3 * (1.0 - v_x)) * tail * COLOR.a);
 }

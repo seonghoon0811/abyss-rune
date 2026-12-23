@@ -117,6 +117,7 @@ func setup(w: World) -> void:
 	add_child(rune_fx)
 	rune_fx.setup(world, player_view, skill_fx, vfx)
 	rune_fx.enemy_at = class_fx.enemy_at
+	skill_fx.rune_fx = rune_fx
 	law_view = DeepLawView.new()
 	law_view.fx = fx
 	law_view.vfx = vfx
