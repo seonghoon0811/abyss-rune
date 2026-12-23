@@ -23,7 +23,7 @@ const ROCKS_LO := ["rock_dark_a_lo", "rock_dark_b_lo", "rock_grey_lo"]
 const TREES := ["dead_tree_a", "dead_tree_b", "dead_tree_c"]
 const PINES := ["dead_pine_a", "dead_pine_b", "dead_pine_c"]   ## 숲 가장자리를 빽빽하게 메우는 죽은 침엽수(g1.2.2)
 const ROCKS_BIG := ["rock_dark_a", "rock_dark_b", "boulder_big"]
-const ROCKS_OUTCROP := ["boulder_big", "rock_grey"]   ## 바위 고원 노두(g1.3.129) — 잿빛 바위 둘
+const CRAGS := ["crag_a", "crag_b", "crag_c"]   ## 땅에서 드러난 켜진 암반(12-23, heap_kit). 바위 턱은 이것으로 잇는다 — 낱돌을 세워 늘어놓으면 이빨처럼 보였다
 const STYLES := ["rocks", "forest", "ruin", "cliff", "camp", "town", "farm", "cave", "hall", "bank"]   # hall = 건물 벽(HallView, g1.3.178) · g1.3.131 cave = 지하 필드 지층 벽   ## 가장자리 꾸밈 방식(MapShape.edge), 번호 = 거리장 칸 값
 ## g1.3.129 R1 잿빛 폐허(월드 설계 v2 8장 · 시안 a01): 성읍(town) = 무너진 집·성문 터 고리·룬 등탑·우물,
 ## 농가(farm) = 말라 죽은 밭·부서진 울타리·짚더미·외딴 맨가지 나무. 숲(forest)은 북쪽 숲 어귀(R2 문)에만.
@@ -74,6 +74,7 @@ var _say_text := ""
 var marked: Dictionary = {}  ## 느낌표·밝은 물음표가 뜬 사람(talk 키): 혼잣말로 표시를 가리지 않는다(g1.3.275)
 var hush := false            ## 이야기 장면이 나오는 동안 둘레 혼잣말을 쉰다(g1.3.275)
 var _pools: Array[Vector4] = []   ## 빛 웅덩이(x, z, 반지름, 세기) — 지도를 다 지은 뒤 한 번에 그린다(_build_pools)
+const FLOOD_Y := 0.11   ## 고인 물 낯 높이(m) — 발목
 const POOL_SHADER: Shader = preload("res://src/view/shaders/light_pool.gdshader")
 const POOL_FP := 0.35   ## 고급 그리기에서 그린 빛 웅덩이 세기 배율(g1.3.81)
 ## 돌을 쌓은 폐허 담 모델(ruins_kit.make_wall, g1.3.107) → 담 몸 (길이, 두께) m. 높이는 모델 aabb로 잰다.
@@ -795,6 +796,58 @@ func _build_terrain() -> void:
 		add_child(mi)
 	for rv in map.rivers:
 		_build_water(rv)
+	for fl in map.floods:
+		_build_flood(fl)
+
+
+## 고인 물: 칸마다 적힌 깊이를 꼭짓점 색으로 넘긴 얕은 판. 48m씩 끊어 화면 밖 조각은 그리지 않는다.
+## 걷는 땅은 평평하므로(높이 0) 물낯은 발목 높이 한 장이면 된다. 그리는 차례를 앞에 두어 적의 바닥 예고가 물 위로 보인다.
+func _build_flood(fl: Dictionary) -> void:
+	var rows: Array = fl["rows"]
+	var cell := float(fl["cell"])
+	var at := Vector2(float(fl["at"][0]), float(fl["at"][1]))
+	var kind := str(fl.get("kind", "water"))
+	var mat: Material = kit.named("flood" if kind == "water" else "sheet_" + kind)
+	if kind in ["furrow", "trod"]:
+		mat = mat.duplicate()
+		(mat as ShaderMaterial).set_shader_parameter("line", Vector2(float(fl.get("line", [0, 0])[0]), float(fl.get("line", [0, 0])[1])))
+		(mat as ShaderMaterial).set_shader_parameter("deg", deg_to_rad(float(fl.get("deg", 0.0))))
+	mat.render_priority = -10
+	var level := FLOOD_Y if kind == "water" else 0.055   # 돌길 낯(0.03)과 같으면 가로줄로 지글거린다
+	var step := int(48.0 / cell)
+	var wide := str(rows[0]).length()
+	for cy in range(0, rows.size() - 1, step):
+		for cx in range(0, wide - 1, step):
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			var ids := {}
+			for y in range(cy, mini(cy + step, rows.size() - 1)):
+				var a: String = rows[y]
+				var b: String = rows[y + 1]
+				for x in range(cx, mini(cx + step, wide - 1)):
+					var deep := [a.unicode_at(x) - 48, a.unicode_at(x + 1) - 48, b.unicode_at(x) - 48, b.unicode_at(x + 1) - 48]
+					if deep[0] + deep[1] + deep[2] + deep[3] == 0:
+						continue
+					var q: Array[int] = []
+					for k in 4:
+						var gx := x + k % 2
+						var gy := y + (k >> 1)
+						var key := gy * wide + gx
+						if not ids.has(key):
+							ids[key] = ids.size()
+							st.set_normal(Vector3.UP)
+							st.set_color(Color(float(deep[k]) / 9.0, 0, 0))
+							st.add_vertex(Vector3(at.x + gx * cell, level, at.y + gy * cell))
+						q.append(ids[key])
+					for k: int in [0, 1, 2, 2, 1, 3]:
+						st.add_index(q[k])
+			if ids.is_empty():
+				continue
+			var mi := MeshInstance3D.new()
+			mi.mesh = st.commit()
+			mi.material_override = mat
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(mi)
 
 
 ## 강물: 강 가운데를 따라 놓은 띠 하나(물결은 재질이 세계 좌표로 만든다). 바닥보다 조금 위라 비탈이 물가가 된다.
@@ -1215,16 +1268,13 @@ func _rocks_band(p: Vector2, d: float, low: bool, r: float) -> void:
 			_place_batch(ROCKS_LO[_vr.randi() % ROCKS_LO.size()], p, _vr.randf_range(0.9, 2.4),
 				_vr.randf_range(0.3, 0.9), _vr.randf_range(0, TAU), -0.12)
 		return
-	if d > 0.9 and d < 2.5 and _claim("cliff", p, 3.4):
-		# 노두 = 잿빛 바위 둘만(어두운 바위를 크게 눌러 펴면 위에서 검은 구멍·관처럼 보였다), 높이는 폭의 0.6~0.9
-		var w := _vr.randf_range(2.6, 3.8)
-		_place_batch(ROCKS_OUTCROP[_vr.randi() % ROCKS_OUTCROP.size()], p, w, w * _vr.randf_range(0.6, 0.9),
-			_vr.randf_range(0, TAU), -0.3)
+	if d > 0.9 and d < 2.6 and _claim("cliff", p, _vr.randf_range(2.8, 4.4)):
+		_place_batch(CRAGS[_vr.randi() % 3], p, _vr.randf_range(3.2, 5.6), -1.0, _vr.randf_range(0, TAU), -0.12)
 	elif r < 0.03 and _spaced("cairn", p, 26.0):
 		_place_batch("cairn", p, _vr.randf_range(1.2, 1.6), -1.0, _vr.randf_range(0, TAU), 0.0)
-	elif _claim("rock", p, 1.9):
-		_place_batch(ROCKS_LO[_vr.randi() % ROCKS_LO.size()], p, _vr.randf_range(1.2, 2.2),
-			_vr.randf_range(0.7, 2.2), _vr.randf_range(0, TAU), -0.12)
+	elif _vr.randf() < 0.55 and _claim("rock", p, 2.2):
+		_place_batch(ROCKS_LO[_vr.randi() % ROCKS_LO.size()], p, _vr.randf_range(1.0, 2.2),
+			_vr.randf_range(0.3, 0.8), _vr.randf_range(0, TAU), -0.12)
 
 
 func _place_houses() -> void:
@@ -1406,9 +1456,12 @@ func _town_arch(p: Vector2, tan: Vector2, out: Vector2) -> bool:
 
 
 func _edge_rock(p: Vector2, low: bool) -> void:
+	if not low and _claim("cliff", p, _vr.randf_range(2.8, 4.2)):
+		_place_batch(CRAGS[_vr.randi() % 3], p, _vr.randf_range(3.0, 5.4), -1.0, _vr.randf_range(0, TAU), -0.12)
+		return
 	var model: String = ROCKS_LO[_vr.randi() % ROCKS_LO.size()]
-	var wid := _vr.randf_range(1.5, 2.6)
-	var hgt := _vr.randf_range(0.45, 0.85) if low else _vr.randf_range(1.4, 3.2)
+	var wid := _vr.randf_range(1.2, 2.4)
+	var hgt := _vr.randf_range(0.35, 0.85)
 	_place_batch(model, p, wid, hgt, _vr.randf_range(0, TAU), -0.12)
 
 
@@ -1471,8 +1524,7 @@ func _outer_piece(p: Vector2, d: float, style: String) -> void:
 					return
 			if r >= 0.04 and r < 0.16 and _claim("cliff", p, 3.0):
 				var w := _vr.randf_range(2.8, 4.6)
-				_place_batch(ROCKS_OUTCROP[_vr.randi() % ROCKS_OUTCROP.size()], p, w, w * _vr.randf_range(0.55, 0.85),
-					_vr.randf_range(0, TAU), -0.35)
+				_place_batch(CRAGS[_vr.randi() % 3], p, w * 1.3, -1.0, _vr.randf_range(0, TAU), -0.2)
 				return
 	if r < big_chance:
 		if _claim("cliff", p, 2.8):
@@ -1944,11 +1996,28 @@ var _fires: Array[Vector2] = []   ## 타는 모닥불 자리: 둘레 FIRE_BARE �
 const FIRE_BARE := 4.2
 
 
+## 줄지어 밟고 간 흙길(floods의 trod) 위인가: 풀도 자갈도 남지 않는다.
+func _trodden(p: Vector2) -> bool:
+	for fl: Dictionary in map.floods:
+		if str(fl["kind"]) != "trod":
+			continue
+		var cell := float(fl["cell"])
+		var at := (p - Vector2(float(fl["at"][0]), float(fl["at"][1]))) / cell
+		var rows: Array = fl["rows"]
+		var x := roundi(at.x)
+		var y := roundi(at.y)
+		if y >= 0 and y < rows.size() and x >= 0 and x < str(rows[y]).length() and str(rows[y])[x] > "3":
+			return true
+	return false
+
+
 func _place_batch(model: String, p: Vector2, wid: float, hgt: float, yaw: float, sink: float, shadow := true) -> void:
 	if not _fires.is_empty() and model.begins_with("grass_"):
 		for f in _fires:
 			if f.distance_squared_to(p) < FIRE_BARE * FIRE_BARE:
 				return
+	if _trodden(p):
+		return
 	var bb := kit.aabb(model)
 	var base_w := maxf(bb.size.x, bb.size.z)
 	var sx := wid / base_w if wid > 0.0 else hgt / bb.size.y
@@ -2106,12 +2175,12 @@ func _build_dungeon_shell() -> void:
 			mat = kit.wall("rock", Color(0.62, 0.5, 0.38))
 			rough = 0.75
 		"vault":
-			mat = kit.wall("floor", Color(0.2, 0.2, 0.23))
+			mat = kit.block_wall("stone_block", Color(0.5, 0.5, 0.55), 62.0, 0.25, Vector2(2.7, 1.42), 0.012, 0.03)   # 틈이 거의 안 보이게 맞춘 큰 판돌
 		"rift":
 			mat = kit.wall("rock", Color(0.42, 0.3, 0.44))
 			rough = 0.95
 		_:
-			mat = kit.wall("stone", Color(0.55, 0.56, 0.6))
+			mat = kit.block_wall("stone_block", Color(0.62, 0.6, 0.58), 108.0, 0.45, Vector2(1.75, 0.82), 0.02, 0.09)
 			# 묘소는 땅을 파고 돌을 쌓은 곳이라 벽 뒤는 흙이다(벽돌 결이 땅 위까지 번져 지붕처럼 읽혔다)
 			back = kit.wall("rock", Color(0.34, 0.31, 0.29))
 	var shell: Array[ArrayMesh] = [cm.wall_mesh(cam_dir, WALL_TALL, WALL_LOW, WALL_THICK, rough)]
@@ -3305,7 +3374,7 @@ func _build_props_all() -> void:
 		else:
 			n.position.y += prop_ground(model, at, w, yaw)
 		add_child(n)
-		if model == "fire_pit":   # 화덕 돌은 제 불빛에 그림자가 떨어져 보인다
+		if model in ["fire_pit", "lv_torch"]:   # 제 불빛에 떨어지는 제 그림자: 화덕 돌, 횃불 쇠바구니(땅에 바퀴 무늬가 찍혔다)
 			for c: Node in n.find_children("*", "GeometryInstance3D", true, false):
 				(c as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if model in SHADOW_PROXY:
@@ -4235,12 +4304,23 @@ func _prop_light(model: String, pr: Dictionary, at: Vector2, yaw: float) -> void
 		root.add_child(_flame(Vector3(0, 0.15, 0), 0.45, 1.3))
 		root.add_child(_embers(Vector3(0, 0.35, 0), 0.25, 12, 1.8))
 		_light(root, Vector3(0, 1.8, 0), Color(1.0, 0.58, 0.28), 1.6, 9.0, true)
+	elif model == "lv_torch":
+		# 징발군의 횃불: 제 등은 모두 꺼졌으므로 진영에서 빛나는 것은 이 불뿐이다
+		root.add_child(_flame(Vector3(0, 1.72, 0), 0.24, 0.85))
+		root.add_child(_embers(Vector3(0, 1.95, 0), 0.14, 8, 1.6))
+		_light(root, Vector3(0, 2.3, 0), Color(1.0, 0.56, 0.26), 1.7, 10.5, true)
 	elif model == "ember_slab":
 		# 바닥 화로(12-23, 그림 R03): 고대 검은 돌 고리 안 불씨. 빛이 낮아 둘레 돌바닥의 결과 틈에 긴 그늘이 진다
 		root.add_child(_pit_bed(2.1, -0.16))
 		root.add_child(_flame(Vector3(0, 0.2, 0), 0.42, 1.15))
 		root.add_child(_embers(Vector3(0, 0.5, 0), 0.4, 8, 1.6))
 		_light(root, Vector3(0, 1.7, 0), Color(1.0, 0.55, 0.24), 2.1, 11.5, true)
+	elif model == "mono_hearth":
+		# 기둥 발치의 불 돌(그림 R03): 통돌에 판 자리에 불씨. 낮은 빛이 기둥의 깨진 면을 아래에서 훑는다
+		root.add_child(_pit_bed(1.15, 0.36))
+		root.add_child(_flame(Vector3(0, 0.6, 0), 0.4, 1.15))
+		root.add_child(_embers(Vector3(0, 0.95, 0), 0.3, 8, 1.6))
+		_light(root, Vector3(0, 2.1, 0.3), Color(1.0, 0.55, 0.24), 1.9, 10.5, true)
 	elif model == "smithy" and bool(pr.get("forge", false)):
 		root.add_child(_flame(Vector3(-1.15, 0.88, -0.95), 0.2, 0.42, "forge", "campfire"))
 		root.add_child(_embers(Vector3(-1.15, 1.1, -0.95), 0.18, 10, 1.4, "forge"))

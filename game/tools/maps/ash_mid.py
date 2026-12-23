@@ -9,6 +9,8 @@ import math
 
 import ash_kit as K
 import ash_west as W
+import scenes
+import water
 import settle_maps
 from ash_kit import LineString, Point, Polygon, box, unary_union
 
@@ -398,6 +400,7 @@ SIGNS = {
 
 def adder(s):
     r = s.rng
+    dress = scenes.Dresser(s)
 
     def add(z, c):
         d = r.uniform(-9, 9)
@@ -422,7 +425,7 @@ def adder(s):
         elif z == 'm_hill':
             stone(s, c, r)
         elif z == 'm_cart':
-            s.puts(r.choice(WAGONS), c, r.uniform(0, 360))
+            return Point(c) if dress.put('cart', c) else None
         elif z == 'm_past':                       # 담 안쪽의 여물
             s.put('hay_rot', c, r.uniform(0, 360), 1.1, 1.8, w=2.6)
         elif z == 'm_cross':
@@ -489,5 +492,6 @@ def build(b, map_id='ash_02'):
     s.filled = W.fill(s, clip, (X0 - 38, Y0 - 38, X1 + 38, Y1 + 38), kind_of)
     home = dict(home, air='gold')
     m = s.build((1272.0, 113.0), '첫 초소를 지나 갈림길에서 늦불 마을까지. 북쪽은 닫힌 성읍, 남쪽은 끊긴 상단길이다.', clip, areas, home)
+    water.flood(s, m, clip)
     m['_filled'], m['groups'] = s.filled, s.groups
     return m
