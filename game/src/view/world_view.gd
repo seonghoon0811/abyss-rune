@@ -1257,6 +1257,8 @@ func _on_rune_break(e: Dictionary) -> void:
 
 ## 큰 무리의 다음 물결: 일어날 자리마다 금빛 금이 먼저 간다.
 func _on_horde_wave(e: Dictionary) -> void:
+	if not e.has("spots"):
+		return   # 지도에 서 있는 무리(Hordes)의 물결은 자리 없이 온다. 그 알림은 화면 글이 맡는다
 	for s: Vector2 in e["spots"]:
 		var at := Vector3(s.x, 0.05, s.y)
 		fx.shock(at, 1.1, float(e["warn"]), RUNE_GOLD)
