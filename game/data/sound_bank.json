@@ -1,7 +1,7 @@
 {
   "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
-  "count": 1210,
-  "files": 4917,
+  "count": 1216,
+  "files": 4953,
   "sounds": {
     "amb/bed/abbey": {
       "files": [
@@ -20649,6 +20649,120 @@
       "dist": 30,
       "cat": "impact",
       "desc": "점등사 글자 잇기: 새긴 글자끼리 빛줄이 차례로 이어지며 맑은 종이 오름(실제 종·유리 녹음)"
+    },
+    "boss/move_rd_whip": {
+      "files": [
+        "res://assets/audio/enemy/beast_alpha/vo_attack/0.ogg",
+        "res://assets/audio/enemy/beast_alpha/vo_attack/1.ogg",
+        "res://assets/audio/enemy/beast_alpha/vo_attack/2.ogg",
+        "res://assets/audio/enemy/beast_alpha/vo_attack/3.ogg",
+        "res://assets/audio/enemy/beast_alpha/vo_attack/4.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 30,
+      "cat": "boss",
+      "desc": "(임시: enemy/beast_alpha/vo_attack 소리를 빌림, 제 소리 만들 것)"
+    },
+    "boss/move_cv_stamp": {
+      "files": [
+        "res://assets/audio/enemy/beast/vo_attack/0.ogg",
+        "res://assets/audio/enemy/beast/vo_attack/1.ogg",
+        "res://assets/audio/enemy/beast/vo_attack/2.ogg",
+        "res://assets/audio/enemy/beast/vo_attack/3.ogg",
+        "res://assets/audio/enemy/beast/vo_attack/4.ogg",
+        "res://assets/audio/enemy/beast/vo_attack/5.ogg",
+        "res://assets/audio/enemy/beast/vo_attack/6.ogg",
+        "res://assets/audio/enemy/beast/vo_attack/7.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 30,
+      "cat": "boss",
+      "desc": "(임시: enemy/beast/vo_attack 소리를 빌림, 제 소리 만들 것)"
+    },
+    "boss/move_dn_hurl": {
+      "files": [
+        "res://assets/audio/enemy/beast_alpha/vo_attack/0.ogg",
+        "res://assets/audio/enemy/beast_alpha/vo_attack/1.ogg",
+        "res://assets/audio/enemy/beast_alpha/vo_attack/2.ogg",
+        "res://assets/audio/enemy/beast_alpha/vo_attack/3.ogg",
+        "res://assets/audio/enemy/beast_alpha/vo_attack/4.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 30,
+      "cat": "boss",
+      "desc": "(임시: enemy/beast_alpha/vo_attack 소리를 빌림, 제 소리 만들 것)"
+    },
+    "boss/move_cn_sweep": {
+      "files": [
+        "res://assets/audio/enemy/beast/vo_attack/0.ogg",
+        "res://assets/audio/enemy/beast/vo_attack/1.ogg",
+        "res://assets/audio/enemy/beast/vo_attack/2.ogg",
+        "res://assets/audio/enemy/beast/vo_attack/3.ogg",
+        "res://assets/audio/enemy/beast/vo_attack/4.ogg",
+        "res://assets/audio/enemy/beast/vo_attack/5.ogg",
+        "res://assets/audio/enemy/beast/vo_attack/6.ogg",
+        "res://assets/audio/enemy/beast/vo_attack/7.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 30,
+      "cat": "boss",
+      "desc": "(임시: enemy/beast/vo_attack 소리를 빌림, 제 소리 만들 것)"
+    },
+    "boss/move_st_slam": {
+      "files": [
+        "res://assets/audio/enemy/beast_alpha/vo_attack/0.ogg",
+        "res://assets/audio/enemy/beast_alpha/vo_attack/1.ogg",
+        "res://assets/audio/enemy/beast_alpha/vo_attack/2.ogg",
+        "res://assets/audio/enemy/beast_alpha/vo_attack/3.ogg",
+        "res://assets/audio/enemy/beast_alpha/vo_attack/4.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 30,
+      "cat": "boss",
+      "desc": "(임시: enemy/beast_alpha/vo_attack 소리를 빌림, 제 소리 만들 것)"
+    },
+    "boss/move_cr_wing": {
+      "files": [
+        "res://assets/audio/enemy/carrion_crow/vo_attack/0.ogg",
+        "res://assets/audio/enemy/carrion_crow/vo_attack/1.ogg",
+        "res://assets/audio/enemy/carrion_crow/vo_attack/2.ogg",
+        "res://assets/audio/enemy/carrion_crow/vo_attack/3.ogg",
+        "res://assets/audio/enemy/carrion_crow/vo_attack/4.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 30,
+      "cat": "boss",
+      "desc": "(임시: enemy/carrion_crow/vo_attack 소리를 빌림, 제 소리 만들 것)"
     }
   }
 }
