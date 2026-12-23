@@ -44,6 +44,10 @@ func _run() -> void:
 			if e.rank == "boss":
 				foe = e
 		w.player.place(w.nav.nearest_walkable(foe.pos + Vector2(-3.5, 3.0), 8.0))
+	elif what == "at":   # 정한 자리(--map= --x= --y=), 가장 가까운 적을 본다
+		w.load_map(_arg("map", "ash_10"))
+		view.on_events(w.events.drain())
+		w.player.place(w.nav.nearest_walkable(Vector2(float(_arg("x", "0")), float(_arg("y", "0"))), 8.0))
 	elif what == "field":   # 여섯 넘게 모인 가장 가까운 무리
 		var best := INF
 		for e: Enemy in w.enemies:
@@ -80,7 +84,7 @@ func _run() -> void:
 		for i in 5:
 			await process_frame
 		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_jpg("%s_%s_%s.jpg" % [_arg("out", "/tmp/cam"), what, d], 0.93)
+		root.get_texture().get_image().save_jpg("%s_%s_%s.jpg" % [_arg("out", "/tmp/cam"), _arg("name", what), d], 0.93)
 		var size := root.get_visible_rect().size
 		var foot := view.player_view.global_position
 		var tall := rig.camera.unproject_position(foot).y - rig.camera.unproject_position(foot + Vector3(0, 1.85, 0)).y
