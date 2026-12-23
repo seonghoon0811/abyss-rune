@@ -3,7 +3,7 @@ extends SceneTree
 ## tests/human_mouse.gd로 진짜 마우스·키 이벤트를 넣는다(override_cmd 안 씀): 한 번에 한 곳을 딸깍, 키는 한 번에 하나, 줄 사이 0.15~0.6초.
 ## 그림에 손(커서)·누름 고리·누른 키가 함께 찍힌다. 결과 = <out>/NNNN.jpg + <out>.csv(손 기록) + <out>_feet.csv(발 기록).
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path game --rendering-driver opengl3 --fixed-fps 30 \
-##     --resolution 1280x720 -s res://tests/skill_film.gd -- --class=berserker --out=/tmp/sf_ber [--crop=380] [--zoom=0.6] [--gfx=2] [--solo] [--turns]
+##     --resolution 1280x720 -s res://tests/skill_film.gd -- --class=berserker --out=/tmp/sf_ber [--crop=380] [--zoom=0.6] [--gfx=2] [--solo] [--turns|--runs]
 ## 파수꾼: 무리 쪽을 한 번 눌러 걷다 Q 회오리(그 자리로 돌며 나아감) → 옆을 한 번 눌러 걸어 나옴 → 앞을 눌러 R 살별
 ## 길잡이: 무리 쪽을 한 번 눌러 E 역풍(쏘며 뒤로 뜀) → 옆을 한 번 눌러 걸음 → Q 돌개 → W 빛살
 
@@ -21,6 +21,7 @@ var _n := 0
 var _feet: FileAccess
 var _solo := false   ## 적 없이(맞는 불꽃·숫자에 몸이 가리지 않게 — 몸동작만 볼 때)
 var _turns := false  ## 제자리 돌기 차례(옆·뒤 적을 눌러 치기, 서 있다 뒤쪽 누르기) — 몸이 굳은 채 도는지 볼 때
+var _runs := false   ## 달리기 차례(멀리 눌러 달림 → 달리는 중 옆을 눌러 꺾음 → 서기 → 뒤로 달려 나감 → 또 꺾음 → 짧게) — 달리기·꺾기·멈춤·출발을 볼 때
 
 
 func _init() -> void:
@@ -37,6 +38,8 @@ func _init() -> void:
 			_solo = true
 		elif arg == "--turns":
 			_turns = true
+		elif arg == "--runs":
+			_runs = true
 	DirAccess.make_dir_recursive_absolute(_out)
 	_run.call_deferred()
 
@@ -73,7 +76,11 @@ func _run() -> void:
 	var m := Mouse.new(_main, 7)
 	m.gap = Vector2(0.15, 0.6)
 	var steps: Array = [["wait", 0.5]]
-	if _turns:
+	if _runs:
+		steps += [_mv(ahead * 7.0), ["wait", 0.55], _mv(side * 4.5 + ahead * 2.0), ["wait", 1.6], ["wait", 0.5],
+			_mv(-ahead * 6.0), ["wait", 0.5], _mv(-side * 4.0 - ahead * 1.0), ["wait", 1.6],
+			_mv(ahead * 2.5), ["wait", 1.2]]
+	elif _turns:
 		# 사람이 흔히 하는 것: 옆 적을 눌러 침 → 뒤 적을 눌러 침 → 서 있다 뒤쪽을 한 번 눌러 걸음 → 옆을 한 번 눌러 걸음 → 앞 적
 		var ids: Array[int] = []
 		for v: Vector2 in [side * 2.2, -ahead * 2.2 - side * 0.6, ahead * 2.4]:

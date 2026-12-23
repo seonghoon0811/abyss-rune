@@ -26,6 +26,11 @@ const CARRY_POLE := Vector3(-0.6, 0.0, -0.8)
 ## 늘어뜨린 팔은 달리기의 앞 숙임을 덜 따라야 칼끝이 들리지 않는다)
 const GUARD_FOLLOW := 0.55
 const CARRY_FOLLOW := 0.4
+## 들고 달릴 때 칼 든 팔 흔들기(g1.3.382): 달리는 내내 팔이 가슴에 묶여 대검이 막대처럼 굳어 있었다 → 왼발이 앞에 나가면
+## 오른손이 앞으로(사람 팔은 반대 발과 함께 흔들린다). 두 발 앞뒤 거리(뼈대 공간 z)를 SWING_FEET로 나눠 −1~1.
+const SWING_FEET := 0.8
+const SWING_PALM := 0.13    ## 손이 앞뒤로 흔들리는 폭(m, 한쪽)
+const SWING_TILT := 0.12    ## 칼날이 함께 끄덕이는 각(라디안, 약 7°): 손이 앞이면 칼끝이 뒤로 처져 들리고, 손이 뒤면 그 0.4만 숙임(칼끝이 땅에 닿지 않게)
 
 var weight := 0.0
 var carry := 0.0
@@ -34,6 +39,8 @@ var _spine := -1
 var _upper := -1
 var _lower := -1
 var _hand := -1
+var _foot_l := -1
+var _foot_r := -1
 var _spine_rest := Transform3D()
 var _r_blade := Vector3.UP
 var _r_width := Vector3.FORWARD
@@ -45,6 +52,8 @@ func setup(skel: Skeleton3D) -> bool:
 	_upper = skel.find_bone("upperarm_r")
 	_lower = skel.find_bone("lowerarm_r")
 	_hand = skel.find_bone("hand_r")
+	_foot_l = skel.find_bone("foot_l")
+	_foot_r = skel.find_bone("foot_r")
 	if mini(mini(_spine, _upper), mini(_lower, _hand)) < 0:
 		return false
 	_spine_rest = skel.get_bone_global_rest(_spine)
@@ -67,6 +76,10 @@ func _process_modification() -> void:
 	# 서기 ↔ 들고 달림 사이는 손 자리를 곡선으로(바깥 앞으로 조금 내밀었다가) — 칼이 다리를 지나지 않게
 	var palm_rest := UP_PALM.lerp(CARRY_PALM, s) + Vector3(-0.08, 0.0, 0.08) * sin(s * PI)
 	var blade_rest := _slerp_dir(UP_BLADE.normalized(), CARRY_BLADE.normalized(), s)
+	var sw := swing(skel) * s
+	if absf(sw) > 0.001:
+		palm_rest += Vector3(0.0, 0.015 * absf(sw), SWING_PALM * sw)
+		blade_rest = blade_rest.rotated(Vector3.RIGHT, SWING_TILT * (sw if sw > 0.0 else sw * 0.4))
 	var fist_rest := UP_FIST.normalized().slerp(CARRY_FIST.normalized(), s)
 	var pole_rest := UP_POLE.normalized().slerp(CARRY_POLE.normalized(), s)
 	var palm := sp.origin + rot * (palm_rest - _spine_rest.origin)
@@ -82,6 +95,14 @@ func _process_modification() -> void:
 	var t_pos := gh.origin.lerp(wrist, w)
 	var t_rot := Quaternion(gh.basis.orthonormalized()).slerp(Quaternion(hand_basis), w)
 	_solve_arm(skel, t_pos, Basis(t_rot), (rot * pole_rest).normalized(), w)
+
+
+## 팔 흔들기 위상(−1~1): 왼발이 오른발보다 앞이면 +(오른팔이 앞으로).
+func swing(skel: Skeleton3D) -> float:
+	if _foot_l < 0 or _foot_r < 0:
+		return 0.0
+	var dz := skel.get_bone_global_pose(_foot_l).origin.z - skel.get_bone_global_pose(_foot_r).origin.z
+	return clampf(dz / SWING_FEET, -1.0, 1.0)
 
 
 ## 서기(칼끝 앞) ↔ 들고 달림(칼끝 뒤 아래)은 각이 커서, 오른 옆(SWING_MID)을 거쳐 시계추처럼 옮긴다
