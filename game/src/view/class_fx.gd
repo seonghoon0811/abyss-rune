@@ -1182,7 +1182,7 @@ func _tick_lanterns(alpha: float, dt: float) -> void:
 			n.visible = false
 		return
 	var st := world.blades_state()
-	var on := world.auto_on and bool(st["active"]) and world.player.alive
+	var on := world.auto_on and bool(st["active"]) and world.player.alive and world.quests.scene == ""   # 이야기하는 동안엔 거둔다(SkillFx와 같음)
 	_lant_k = move_toward(_lant_k, 1.0 if on else 0.0, dt / 0.25)
 	var n := int(bl.get("count", 2))
 	while _lanterns.size() < n:

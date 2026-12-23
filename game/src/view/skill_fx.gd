@@ -1024,7 +1024,7 @@ func _tick_blades(alpha: float, now: float, dt: float) -> void:
 				_blade_trails[k].clear()
 		return
 	var st := world.blades_state()
-	var on := world.auto_on and bool(st["active"]) and world.player.alive
+	var on := world.auto_on and bool(st["active"]) and world.player.alive and world.quests.scene == ""   # 이야기하는 동안엔 칼을 거둔다(보이는 것만)
 	_blade_fade = move_toward(_blade_fade, 1.0 if on else 0.0, dt / (0.2 if on else 0.3))
 	var bl: Dictionary = world.data.section("auto")["blades"]
 	var n := _blades.size()
