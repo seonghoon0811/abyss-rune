@@ -19,6 +19,7 @@ uniform float lumps = 0.16;  // 겉이 울퉁불퉁한 정도
 uniform float thin = 0.0;    // 클수록 성기다(바깥 겹)
 uniform float fine = 1.0;    // 가닥 굵기(클수록 가늚)
 uniform float seed = 0.0;
+uniform float edge = 0.0;   // 1 = 벽의 양옆 끝이 찢겨 사라진다(둥글게 이어지지 않는 겉)
 uniform float base = 0.0;   // 땅에 붙은 밑동을 빽빽하게(벽) — 발톱처럼 갈라져 뜨지 않게
 uniform float heat = 1.0;    // 심의 뜨거움(겉 겹은 낮게)
 uniform float ink = 0.0;     // 1 = 빛을 삼키는 검은 가닥(암흑 각인)
@@ -50,6 +51,7 @@ void fragment() {
 	float strand = pow(clamp(1.0 - abs(n2 * 0.55 + n3 * 0.45 - 0.5) * 2.2, 0.0, 1.0), 7.0);
 	float tip = smoothstep(tear, 1.0, h);
 	float eat = 0.4 + thin + 0.42 * tip * tip + (1.0 - smoothstep(0.0, 0.05, h)) * 0.4 * (1.0 - step(0.01, base)) - base * exp(-h * 3.2) + (1.0 - clamp(gain, 0.0, 1.0)) * 0.5;
+	eat += edge * smoothstep(0.6, 1.0, abs(UV.x * 2.0 - 1.0)) * 0.55;
 	float left = smoothstep(eat - 0.01, eat + 0.05, n);
 	float deepin = smoothstep(eat + 0.02, eat + 0.26, n);
 	float hot = heat * (1.0 - 0.75 * h);

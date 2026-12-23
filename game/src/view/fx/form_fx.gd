@@ -237,7 +237,7 @@ static func _wall_mesh() -> ArrayMesh:
 			var x := lerpf(-1.0, 1.0, float(i) / float(seg))
 			st.set_uv(Vector2(float(i) / float(seg), h))
 			st.set_normal(Vector3(x * 0.5, 0.0, 1.0).normalized())
-			st.add_vertex(Vector3(x, h * (1.0 - 0.65 * pow(absf(x), 3.0)), -0.34 * x * x + 0.1 * h * h))
+			st.add_vertex(Vector3(x, h * (1.0 - 0.4 * pow(absf(x), 3.0)), -0.34 * x * x + 0.1 * h * h))
 	for j in rows:
 		for i in seg:
 			var b := j * (seg + 1) + i
@@ -863,17 +863,17 @@ func _tick_more(rec: Dictionary, z: Dictionary, at: Vector3, r: float, li: int, 
 				var up := (o + tan * 0.25 + Vector3(0, 0.08, 0)).normalized()
 				var b := Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, a)
 				var p := o * rad + Vector3(0, 1.05 + 0.12 * sin(t * 3.0 + k * 2.1), 0)
-				sw.transform = Transform3D(b.scaled(Vector3.ONE * 1.25), p - up * 0.7)
+				sw.transform = Transform3D(b.scaled(Vector3.ONE * 1.5), p - up * 0.7)
 			if float(rec["acc2"]) > 0.1:   # 날이 지나간 자리: 칼마다 짧은 칼자국이 이어 붙는다
 				rec["acc2"] = 0.0
 				for k in 3:
 					var a3 := TAU * float(k) / 3.0 + t * 7.4 - 0.1
-					rune.boom.arc(at + Vector3(0, 1.0, 0), Vector2.from_angle(a3 + 0.1), rad + 1.0, rad - 0.15, 1.6, RuneFx.FIRE, 0.128, 0.42, 0.9, 0.2)
-			while float(rec["acc"]) > 0.03:
-				rec["acc"] = float(rec["acc"]) - 0.03
+					rune.boom.arc(at + Vector3(0, 1.0, 0), Vector2.from_angle(a3 + 0.1), rad + 1.02, rad + 0.66, 1.15, Color(1.0, 0.42, 0.1), 0.1, 0.2, 0.7, 0.25)
+			while float(rec["acc"]) > 0.0035:   # 날 끝에서 뜯겨 뒤로 흩날리는 불티
+				rec["acc"] = float(rec["acc"]) - 0.0035
 				var a2 := TAU * float(_rng.randi() % 3) / 3.0 + t * 7.4
 				var o2 := _flat(a2)
-				rune.fling(at + o2 * r * _r(0.6, 1.0) + Vector3(0, 1.05, 0), Vector3(-o2.z, 0, o2.x) * _r(4.0, 9.0) + Vector3(0, _r(0.0, 2.0), 0), _r(0.04, 0.09), _r(0.2, 0.4), Color(1.0, 0.55, 0.18, 2.0), 6.0, 1.0, 0.06)
+				rune.fling(at + o2 * (rad + _r(-0.5, 1.0)) + Vector3(0, 1.05 + _r(-0.15, 0.25), 0), Vector3(-o2.z, 0, o2.x) * _r(2.0, 8.0) + o2 * _r(-0.5, 2.0) + Vector3(0, _r(0.0, 2.4), 0), _r(0.05, 0.15), _r(0.18, 0.42), Color(1.0, 0.5, 0.16, 1.9), 3.0, 1.4, 0.15, 0.0, 0.06, 0.7)
 			if li >= 0:
 				rune._lights[li].position = at + Vector3(0, 1.4, 0)
 		"lava":
@@ -1094,8 +1094,9 @@ func _sync_projs(dt: float) -> void:
 			var ms: Array = []
 			for k in 4:
 				var m := _flame(0.1 * (k - 1.5), 0.12 * (k - 1.5), [1.3, 1.6, 1.9, 2.3][k], [0.1, 0.04, 0.0, -0.05][k], [3.0, 2.0, 3.0, 3.0][k], 0.05, 0.1)
-				m.set_shader_parameter(&"base", [0.3, 0.24, 0.2, 0.34][k])
-				m.set_shader_parameter(&"heat", [0.35, 0.6, 0.9, 0.75][k])
+				m.set_shader_parameter(&"base", [0.5, 0.4, 0.32, 0.45][k])
+				m.set_shader_parameter(&"heat", [0.12, 0.28, 0.5, 0.42][k])
+				m.set_shader_parameter(&"edge", 1.0)
 				var mi := _mesh(nn, _wall, m, 40.0 + k)
 				mi.scale = Vector3(float(pr["width"]) * 0.5 * (1.04 - 0.05 * k), [2.6, 3.6, 3.0, 1.9][k], 2.4)
 				mi.position.z = [-1.1, -0.6, -0.2, 0.15][k]
