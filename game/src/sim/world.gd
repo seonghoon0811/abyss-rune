@@ -328,6 +328,7 @@ func step(cmd: PlayerCmd) -> void:
 			_resolve_skill_strike()
 	_tick_pending()
 	tree.tick(dt)
+	_tick_lamp_pools(dt)
 	combat.tick(dt)
 	_tick_burns()
 	_tick_auto()
@@ -1561,7 +1562,44 @@ func out_k(e: Enemy, src: String, key: StringName) -> float:
 		k *= 1.0 + g.gear("crowd_dmg")
 	if player.riposte_t > 0.0:
 		k *= 1.0 + g.gear("after_dash_dmg")
+	if not lamp_pools.is_empty():
+		k *= 1.0 + lamp_pool_k(e)   # 자리를 지키는 심지의 빛 웅덩이
 	return k * tree.dmg_k(e, src)   # 패시브 나무: 힘 길 + 피해 큰 칸(자동 룬이면 더 튀는 자동 룬)을 한데 더한 뒤 한 번
+
+
+## 자리를 지키는 심지(숨등 유물 lamp.pool, 12-23 장비 판 8): 부은 자리에 빛 웅덩이(flask.lamp pool_r m · pool_t초).
+## 안의 적은 내게서 받는 피해 +v(웅덩이끼리 겹쳐도 가장 큰 하나), 안에 선 나는 1초마다 룬빛 pool_rune(겹쳐도 하나).
+var lamp_pools: Array[Dictionary] = []
+
+func add_lamp_pool(at: Vector2, v: float) -> void:
+	var lc: Dictionary = data.section("flask").get("lamp", {})
+	var pool := {"pos": at, "r": float(lc.get("pool_r", 3.0)), "left": float(lc.get("pool_t", 5.0)), "v": v, "rune": float(lc.get("pool_rune", 3.0))}
+	lamp_pools.append(pool)
+	events.push(&"lamp_pool", {"pos": at, "r": pool["r"], "time": pool["left"], "v": v})
+
+
+func _tick_lamp_pools(dt: float) -> void:
+	if lamp_pools.is_empty():
+		return
+	var rn := 0.0
+	for i in range(lamp_pools.size() - 1, -1, -1):
+		var lp: Dictionary = lamp_pools[i]
+		lp["left"] = float(lp["left"]) - dt
+		if float(lp["left"]) <= 0.0:
+			lamp_pools.remove_at(i)
+			continue
+		if player.pos.distance_to(lp["pos"]) <= float(lp["r"]):
+			rn = maxf(rn, float(lp["rune"]))
+	if rn > 0.0 and player.act != Player.Act.DOWN:
+		player.add_rune(rn * dt)
+
+
+func lamp_pool_k(e: Enemy) -> float:
+	var v := 0.0
+	for lp: Dictionary in lamp_pools:
+		if e.pos.distance_to(lp["pos"]) - e.radius <= float(lp["r"]):
+			v = maxf(v, float(lp["v"]))
+	return v
 
 
 const CROWD_N := 6

@@ -5,6 +5,14 @@
 
 ---
 
+## g1.3.368 — 2026-12-23 · 숨등 심지 줄이기: 접사 넷·유물 셋 + 「자리를 지키는 심지」 빛 웅덩이
+
+- 왜: 장비 판 8(12-23 성훈 님 카드 「규칙도 줄이고 숫자도 새로」, 밸런스 스레드 values.json 6번, 시트 04 숨등_심지). 364에서 멈춰 둔 유물 pool이 「남김」으로 정해짐.
+- 굴러 나오는 접사 = burst·gain_k·trickle·boon_rune 넷(flask.lamp.affix에 이 넷의 폭만). sip·wait·boon_t·boon_push와 boon_t_not은 표에서 뺌 — 붓기 규칙은 남아 있어 옛 저장의 심지도 그대로 읽힘.
+- 유물 셋 = relic_ids: lamp.hurry(pour_hurt 0.35) · lamp.last_drop(low_full) · lamp.pool(pool 0.08). 뺀 유물 = borrowed·dead_light·relay(새 장치 over_ward·elite_k·refund는 넣지 않음).
+- 새 규칙 「자리를 지키는 심지」: 부은 자리에 반지름 3m 빛 웅덩이가 5초(flask.lamp pool_r·pool_t). 안의 적은 내게서 받는 피해 +8%(World.out_k, 겹쳐도 가장 큰 하나), 안에 선 나는 1초마다 룬빛 +3(pool_rune). 사건 lamp_pool(그림은 그래픽 쉼이 풀린 뒤).
+- 시험: test_lamp_wick test_affix_ranges 고침 + test_relic_pool. test_lamp_wick·test_data·test_combat·test_gear_lines2·test_uniques·test_boss_manner 실패 0.
+
 ## g1.3.367 — 2026-12-23 · 기술 랭크 1당 피해 0.1 → 0.2
 
 - 왜: 밸런스 스레드 장비 판 8(12-23 성훈 님 카드 「규칙도 줄이고 숫자도 새로」, 원본 /mnt/project-files/work/balance/gear-v8/values.json 5번). 레벨 30 위에서 기술 랭크 몫이 너무 작음 — 셈이고 게임에서 잰 값 아님.

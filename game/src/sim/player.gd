@@ -475,8 +475,11 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 	variety_t = maxf(variety_t - dt, 0.0)
 	light = minf(light + maxf(float(_light_cfg.get("trickle", 0.0)) + growth.lamp("trickle"), 0.0) * dt, light_cap)
 	if cmd.pressed(&"flask"):
-		if pour() and w != null and growth.lamp("boon_push") > 0.0:
-			_lamp_push(w)
+		if pour() and w != null:
+			if growth.lamp("boon_push") > 0.0:
+				_lamp_push(w)
+			if growth.lamp("pool") > 0.0:   # 자리를 지키는 심지(유물): 부은 자리에 빛 웅덩이
+				w.add_lamp_pool(pos, growth.lamp("pool"))
 	if cmd.attack_pressed:
 		_attack_buf = buffer
 		_press_target = cmd.target_id   # 누른 순간 커서 아래 적(이 적에게만 다가감, g1.3.193)

@@ -107,14 +107,53 @@ func test_relic_pour_hurt() -> void:
 ## g1.3.364: 접사 값 폭(밸런스 스레드 셈) — 떨굼이 굴릴 폭이 모두 lo<hi, 덤 갈래 셋, 씻기 없음, 기다림은 줄이는 쪽(음수).
 func test_affix_ranges() -> void:
 	var af: Dictionary = default_data().section("flask")["lamp"]["affix"]
-	for k: String in ["sip", "burst", "wait", "gain_k", "trickle", "boon_t", "boon_rune", "boon_push"]:
+	for k: String in ["burst", "gain_k", "trickle", "boon_rune"]:
 		check(af.has(k), "%s 폭 있음" % k)
 		check(float(af[k][0]) < float(af[k][1]), "%s: 아래 < 위" % k)
-	check(float(af["wait"][1]) < 0.0, "기다림 접사는 줄이기만")
-	check(not af.has("boon_cleanse"), "씻기 덤은 뺌(주인공 상태 이상 없음)")
+	for k: String in ["sip", "wait", "boon_t", "boon_push", "boon_cleanse"]:
+		check(not af.has(k), "%s 접사는 굴러 나오지 않음(장비 판 8)" % k)
 	check(bool(af["boon_one"]), "덤 갈래는 한 심지에 하나")
-	check("mage" in (af["boon_t_not"] as Array), "점등사 심지엔 덤 시간 접사 없음")
-	near(float(af["relic"]["pour_hurt"]), 0.35, 0.001, "유물 심지 붓는 동안 받는 피해 +35%")
+	near(float(af["relic"]["pour_hurt"]), 0.35, 0.001, "유물 서두른 등지기: 붓는 동안 받는 피해 +35%")
+	near(float(af["relic"]["pool"]), 0.08, 0.001, "유물 자리를 지키는: 웅덩이 안 적 받는 피해 +8%")
+	eq((af["relic_ids"] as Dictionary).keys().size(), 3, "유물 셋만")
+	eq(str(af["relic_ids"]["lamp.pool"]), "pool", "자리를 지키는 심지 = pool 줄")
+
+
+## 자리를 지키는 심지(유물): 부은 자리 3m 웅덩이 5초 — 안 적은 받는 피해 +8%, 안에 선 나는 1초마다 룬빛 3.
+func test_relic_pool() -> void:
+	var w := _world()
+	var p := w.player
+	_wick(p, {"pool": 0.08})
+	var near_e := w.add_enemy("dummy", p.pos + Vector2(2, 0))
+	var far_e := w.add_enemy("dummy", p.pos + Vector2(7, 0))
+	near_e.aggro = 0.0
+	far_e.aggro = 0.0
+	var k_in0 := w.out_k(near_e, "combo", &"")
+	var k_out0 := w.out_k(far_e, "combo", &"")
+	p.hp = p.hp_max * 0.3
+	var c := PlayerCmd.new()
+	c.cursor = p.pos + Vector2(1, 0)
+	c.presses[&"flask"] = true
+	w.step(c)
+	eq(w.lamp_pools.size(), 1, "부으면 웅덩이 하나")
+	near(w.out_k(near_e, "combo", &"") / k_in0, 1.08, 0.001, "안 적 +8%")
+	near(w.out_k(far_e, "combo", &"") / k_out0, 1.0, 0.001, "밖 적은 그대로")
+	p.rune = 0.0
+	var c2 := PlayerCmd.new()
+	c2.cursor = p.pos + Vector2(1, 0)
+	var n := int(1.0 / w.dt)
+	for i in n:
+		w.step(c2)
+	var with_pool := p.rune
+	var w2 := _world()
+	w2.player.rune = 0.0
+	for i in n:
+		w2.step(c2)
+	near(with_pool - w2.player.rune, 3.0, 0.15, "웅덩이 안 1초 = 룬빛 +3")
+	for i in int(4.2 / w.dt):
+		w.step(c2)
+	eq(w.lamp_pools.size(), 0, "5초 뒤 사라짐")
+	World.release_made()
 
 
 func test_relic_low_full() -> void:
