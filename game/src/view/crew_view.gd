@@ -11,7 +11,9 @@ const DIM := 1.0                      ## 불 켜진 내 등이 없는 동안 내
 const LAYER := 1 << 7                  ## 길동무 층: 사람만 비추는 빛(FILL)이 땅과 풀은 건드리지 않게
 const FILL := 4.5                      ## 등이 꺼진 뒤 길동무 몸에만 닿는 빛 — 들판은 어두운 채로 사람만 읽힌다(코디 12-23)
 const FILL_COLOR := Color(0.78, 0.84, 0.95)
-const RUN_FROM := 2.6                  ## 이보다 빠르면 뛴다(m/s)
+## 길동무마다 걸음새(LifeMoves.GAITS [갈래, 몇째])와 서 있는 자세
+const WAY := {"gran": ["man", 2, "l_stand_calm"], "holen": ["big", 0, "l_wait_big"], "yura": ["woman", 1, "l_listen"],
+	"pale": ["young", 1, "l_scared"], "gatekeeper": ["woman", 2, "l_idle_b"]}
 
 var view: WorldView
 var _men: Dictionary = {}              ## 사람 → {cm, light, act}
@@ -167,30 +169,46 @@ func _make(who: String, p: Dictionary) -> Dictionary:
 	f.light_volumetric_fog_energy = 0.0
 	f.shadow_enabled = false
 	add_child(f)
-	return {"cm": cm, "light": l, "fill": f, "act": "", "name": str(pr["name"])}
+	var way: Array = WAY.get(who, ["man", 0, "idle"])
+	return {"cm": cm, "light": l, "fill": f, "act": "", "name": str(pr["name"]),
+		"v": 0.0, "kind": way[0], "pick": way[1], "stand": way[2]}
 
 
 func _pose(m: Dictionary, p: Dictionary, dt: float) -> void:
 	var cm: CharacterModel = m["cm"]
 	var to := Vector3(p["pos"].x, 0.0, p["pos"].y)
 	cm.position = to if cm.position.distance_to(to) > 6.0 else cm.position.lerp(to, 1.0 - exp(-dt * 18.0))
-	cm.rotation.y = lerp_angle(cm.rotation.y, -float(p["face"]), 1.0 - exp(-dt * 12.0))
 	var act := str(p["act"])
-	var v := float(p["speed"])
-	var clip := "idle"
+	# 규칙이 정한 속도는 뚝뚝 바뀐다(멈춤 0 ↔ 출발 1.6) → 눈에 보이는 걸음은 부드럽게 따라간다
+	var v := lerpf(float(m["v"]), float(p["speed"]), 1.0 - exp(-dt * (5.0 if float(p["speed"]) > 0.0 else 9.0)))
+	m["v"] = v
+	if v <= 0.35 and not act in ["sit", "down", "drag"]:
+		if LifeMoves.turn(cm, m["kind"], int(m["pick"]), -float(p["face"]), dt):
+			m["act"] = act
+			return
+	else:
+		cm.rotation.y = lerp_angle(cm.rotation.y, -float(p["face"]), 1.0 - exp(-dt * 9.0))
+	var clip := str(m["stand"])
 	var speed := 1.0
+	var blend := 0.3
 	if act == "sit":
 		clip = "sit_ground"
+	elif act == "rest" and v <= 0.35:   # 불가에 서서 쉼
+		clip = "l_cold" if m["kind"] == "young" else str(m["stand"])
 	elif act in ["down", "drag"]:
 		clip = "death_a"
-	elif v > RUN_FROM:
-		clip = "jog"
-		speed = clampf(v / float(CharacterModel.STRIDE["jog"]), 0.6, 1.3)
-	elif v > 0.2:
-		clip = "walk"
-		speed = clampf(v / float(CharacterModel.STRIDE["walk"]), 0.8, 2.2)
-	if act in ["down", "drag"] and str(m["act"]) == act:
+	elif v > 0.35:
+		var g := LifeMoves.gait(m["kind"], int(m["pick"]), v / cm.scale.x, cm.current)
+		if CharacterModel.stride(cm.current) > 0.0:   # 걷다 뛰면 내딛던 발을 잇는다
+			m["act"] = act
+			cm.play_gait(g[0], 0.22, g[1], 0.0, true)
+			cm.pace(g[1])
+			return
+		clip = g[0]
+		speed = g[1]
+		blend = 0.22
+	if act in ["down", "drag"] and str(m["act"]) in ["down", "drag"]:
 		return   # 한 번 쓰러지면 그대로
 	m["act"] = act
-	cm.play(clip, 0.25, speed)
+	cm.play(clip, blend, speed)
 

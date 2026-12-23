@@ -23,3 +23,25 @@ func test_cart_blocks_its_body_not_its_side() -> void:
 	var b := MapDef.prop_block(pr, Vector2.ZERO, 1.5)
 	check(b.contains(Vector2(-2.5, 0.6)), "수레 긴 쪽 끝(모델 x -2.5)은 막힘")
 	check(not b.contains(Vector2(0.0, -1.4)), "수레 옆(모델 z -1.4) 빈 땅은 지나감")
+
+
+func test_rocks_show_what_they_block() -> void:
+	# 12-23: 크기를 안 적은 스캔 바위 1,700여 개가 10~30cm 조약돌로 그려지면서 1.2m를 막았고(안 보이는 벽),
+	# 지하 벽 조각(13.5m)이 들판에 서서 상자처럼 화면 절반을 가렸다. 지도 파일을 그대로 읽어 빠르게 본다.
+	var feet := MapDef.footprints()
+	var tiny: PackedStringArray = []
+	var walls: PackedStringArray = []
+	for i in range(1, 11):
+		var id := "ash_%02d" % i
+		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/maps/%s.json" % id))
+		for pr: Dictionary in d["props"]:
+			var model := str(pr["m"])
+			var fp: Dictionary = feet.get(model, {})
+			if model.begins_with("rock_") and float(pr.get("r", 0.0)) > 0.0 and not fp.is_empty():
+				var wide := float(pr.get("w", fp["base"]))
+				if wide < float(pr["r"]) * 1.6:
+					tiny.append("%s %s %s" % [id, model, pr["at"]])
+			if model.begins_with("strata_wall"):
+				walls.append("%s %s" % [id, pr["at"]])
+	check(tiny.is_empty(), "들판 바위는 막는 만큼 크게 보임 — 작은 것 %d개: %s" % [tiny.size(), ", ".join(tiny.slice(0, 3))])
+	check(walls.is_empty(), "들판에 지하 벽 조각이 없음 — %d개: %s" % [walls.size(), ", ".join(walls.slice(0, 3))])

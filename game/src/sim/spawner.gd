@@ -192,7 +192,7 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 				mobs = _soften(mobs, lv_max, plv < alpha_lv)
 		var pk := _pack(nav, rng, p, mobs, "")
 		pk["near"] = (near or calm) and map.kind == "field"
-		pk["grow"] = map.kind == "field" and map.watch.is_empty() and not near and not calm and not z.has("hold")
+		pk["grow"] = not (map.kind == "field" and near) and not calm and not z.has("hold")
 		pk["wander"] = float(plan.get("wander", 0.0))
 		pk["faction"] = fac
 		out.append(pk)
@@ -200,15 +200,26 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 	return _gathered(out, map, s, nav, rng, lv_max)
 
 
-## 적이 강한 곳일수록 무리가 크다(g1.3.376). 크기 = spawn.pack_grow의 base + per_lv × 구역 레벨(from_lv부터, cap까지).
+## 적이 강한 곳일수록 무리가 크다(g1.3.395). 크기 = spawn.pack_grow의 base + per_lv × 구역 레벨(from_lv부터, cap까지).
 ## 먼저 같은 구역·같은 집단의 이웃 무리를 whole마리까지 모으고, 나머지는 보통 적을 더 세워 채운다. 더 세운 만큼 보통 적 한 마리의
-## 몫(share: 경험치·장비·빛)을 나누므로 땅 전체에서 얻는 것은 그대로다. 주인공이 낮은 레벨로 들어오면 lv_max까지만 커진다.
+## 몫(share: 경험치·장비·빛)을 나누므로 들판 전체에서 얻는 것은 그대로다. 던전(g1.3.400)은 방마다 서너 마리뿐이라 방 옆 무리(near 안)만
+## 모으고, 무리 하나가 whole마리 몫까지 준다. 좁은 곳은 cap_by로 끝을 낮춘다. 주인공이 낮은 레벨로 들어오면 lv_max까지만 커진다.
 ## 입구 둘레·야영지 둘레·거점·이야기 무리·보상 무리는 모으지 않는다(grow 표시가 없음).
 static func _gathered(packs: Array[Dictionary], map: MapDef, s: Dictionary, nav: NavGrid, rng: Rng, lv_max: int) -> Array[Dictionary]:
 	var cfg: Dictionary = s.get("pack_grow", {})
-	var lvs: Dictionary = GameData.zone_levels().get(map.id, {})
-	if cfg.is_empty() or lvs.is_empty():
+	if cfg.is_empty():
 		return packs
+	var lvs: Dictionary = GameData.zone_levels().get(map.id, {})
+	var base := World.base_map_id(map.id)
+	var whole_map: Vector2i = GameData.map_levels().get(map.id, GameData.map_levels().get(base, Vector2i.ZERO))
+	if map.id != base:
+		whole_map.x = whole_map.y   # 아래층은 높은 쪽 레벨(World.map_lv_range)
+	var deep := map.kind != "field"
+	var cap := float(cfg["cap"])   # 좁은 곳은 끝을 낮춘다(cap_by: 지도 id의 앞머리 → 끝)
+	for head: String in cfg.get("cap_by", {}):
+		if map.id.begins_with(head):
+			cap = minf(cap, float(cfg["cap_by"][head]))
+	var reach := float(cfg["near"]) if lvs.is_empty() else INF   # 방으로 나뉜 곳은 옆 무리만 모은다(먼 방이 비지 않게)
 	var out: Array[Dictionary] = []
 	var used := {}
 	for i in packs.size():
@@ -216,16 +227,16 @@ static func _gathered(packs: Array[Dictionary], map: MapDef, s: Dictionary, nav:
 			continue
 		var pk := packs[i]
 		var zid := str(map.zone_at(pk["at"]).get("id", ""))
-		var band: Vector2i = lvs.get(zid, Vector2i.ZERO)
+		var band: Vector2i = lvs.get(zid, whole_map)
 		var lv := (band.x + band.y) * 0.5
 		if not bool(pk.get("grow", false)) or lv < float(cfg["from_lv"]):
 			out.append(pk)
 			continue
-		var want := mini(roundi(minf(float(cfg["base"]) + float(cfg["per_lv"]) * lv, float(cfg["cap"]))), lv_max)
+		var want := mini(roundi(minf(float(cfg["base"]) + float(cfg["per_lv"]) * lv, cap)), lv_max)
 		var whole := mini(want, int(cfg["whole"]))
 		var specs: Array = _specs_of(pk)
 		while specs.size() < whole:
-			var j := _nearest_kin(packs, used, i, zid, map)
+			var j := _nearest_kin(packs, used, i, zid, map, reach)
 			var sum := specs.size() + ((packs[j]["mobs"] as Array).size() if j >= 0 else 0)
 			if j < 0 or sum > want or sum - whole > whole - specs.size():   # 보태면 더 벗어난다
 				break
@@ -237,13 +248,39 @@ static func _gathered(packs: Array[Dictionary], map: MapDef, s: Dictionary, nav:
 			specs.append(plain[k % plain.size()])
 		if specs.size() > (pk["mobs"] as Array).size():
 			var big := _pack(nav, rng, pk["at"], specs, str(pk["label"]))
+			_spread(nav, big["mobs"], pk["at"])
 			big["near"] = false
 			big["wander"] = 0.0   # 떼가 함께 서성이면 길을 막고 서로 얽힌다
 			big["faction"] = pk["faction"]
-			big["share"] = float(plain.size()) / float(plain.size() + maxi(extra, 0))
+			# 던전은 방마다 서너 마리뿐이라, 다 모은 열 마리 몫(whole)까지는 그대로 준다(기획 셈의 무리 하나 = 10마리 몫)
+			var worth := maxi(plain.size(), whole - (specs.size() - extra - plain.size())) if deep else plain.size()
+			big["share"] = minf(float(worth) / float(plain.size() + maxi(extra, 0)), 1.0)
 			pk = big
 		out.append(pk)
 	return out
+
+
+## 좁은 방에 큰 무리를 세우면 벽에 막힌 자리들이 한 점으로 몰린다: 겹친 적을 가운데에서 바깥으로 돌아 나가며 빈 곳에 다시 세운다
+## (가운데에서 곧장 보이는 곳만, 벽 너머 방으로는 안 넘어간다). 빈 곳이 없으면 선 자리 그대로 둔다.
+static func _spread(nav: NavGrid, mobs: Array, c: Vector2) -> void:
+	var put: Array[Vector2] = []
+	for m: Dictionary in mobs:
+		var at: Vector2 = m["at"]
+		var k := 0
+		while k < 90 and not _roomy(put, at):
+			k += 1
+			var q := c + Vector2.from_angle(float(k) * 2.4) * (0.9 * sqrt(float(k)))   # 해바라기 씨 차례, 90번째가 8.5m
+			if nav.walkable(q) and nav.line_clear(c, q) and _roomy(put, q):
+				at = q
+		m["at"] = at
+		put.append(at)
+
+
+static func _roomy(put: Array[Vector2], p: Vector2) -> bool:
+	for q in put:
+		if p.distance_squared_to(q) < 1.0:
+			return false
+	return true
 
 
 static func _specs_of(pk: Dictionary) -> Array:
@@ -251,9 +288,9 @@ static func _specs_of(pk: Dictionary) -> Array:
 
 
 ## i번 무리와 같은 구역·같은 집단이면서 아직 안 모은 가장 가까운 무리(없으면 -1). 앞 번호는 이미 제자리를 잡았다.
-static func _nearest_kin(packs: Array[Dictionary], used: Dictionary, i: int, zid: String, map: MapDef) -> int:
+static func _nearest_kin(packs: Array[Dictionary], used: Dictionary, i: int, zid: String, map: MapDef, reach: float) -> int:
 	var best := -1
-	var best_d := INF
+	var best_d := reach * reach
 	for j in range(i + 1, packs.size()):
 		var q := packs[j]
 		if used.has(j) or not bool(q.get("grow", false)) or q["faction"] != packs[i]["faction"]:

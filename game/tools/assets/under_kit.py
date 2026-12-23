@@ -25,8 +25,8 @@ RT = None   # runetech_kit
 
 SLOTS = ["ruin_dirt", "ruin_block", "cliff_stone", "rt_stone", "rt_alloy", "rt_circuit", "rt_circuit_dead",
          "ruin_wood", "plank", "tent_rope", "lamp_iron", "roof_plank", "ruin_stone", "water", "crystal_teal",
-         "shroom_cap", "shroom_stem", "water_glow", "shroom_cap_big"]
-DIRT, BLOCK, ROCK, RTS, ALLOY, CIRC, CDEAD, WOOD, PLANK, ROPE, IRON, ROOF, STONE, WATER, CRYS, CAP, STEM, WATERG, CAPB = range(len(SLOTS))
+         "shroom_cap", "shroom_stem", "water_glow"]
+DIRT, BLOCK, ROCK, RTS, ALLOY, CIRC, CDEAD, WOOD, PLANK, ROPE, IRON, ROOF, STONE, WATER, CRYS, CAP, STEM, WATERG = range(len(SLOTS))
 
 
 def _obj(name: str, bm, mirror_y: bool = False):
@@ -420,39 +420,6 @@ def make_cave_pool(seed: int):
     return _obj("cave_pool", bm)
 
 
-def make_big_shroom(name: str, seed: int, n: int):
-    """큰 빛 버섯 무리(시안 g01 버섯 숲): 키 1.5~4m 버섯 n개 — 굽은 줄기 + 넓은 갓(아랫면 주름이 빛남, glow_cap 셰이더)."""
-    rng = random.Random(seed)
-    bm = bmesh.new()
-    for i in range(n):
-        big = i == 0
-        h = rng.uniform(3.0, 4.2) if big else rng.uniform(1.2, 2.6)
-        rc = h * rng.uniform(0.42, 0.55)
-        base = Vector((rng.uniform(-1.5, 1.5), rng.uniform(-1.5, 1.5), 0.0)) if not big else Vector((0, 0, 0))
-        lean = Vector((rng.uniform(-0.3, 0.3), rng.uniform(-0.3, 0.3), 0.0)) * h
-        pts = [base + lean * (t * t) + Vector((0, 0, h * t)) for t in (0.0, 0.35, 0.7, 1.0)]
-        rs = h * 0.07
-        R._tube_line(bm, pts, [rs * 1.5, rs, rs * 0.9, rs * 0.85], 8, STEM)
-        top = pts[-1]
-        # 갓: 위가 둥근 접시(18각 × 4단) + 아랫면
-        rings = []
-        for k, (fr, fz) in enumerate(((0.0, 0.42), (0.45, 0.36), (0.8, 0.2), (1.0, 0.0), (0.92, -0.08))):
-            ring = []
-            for j in range(18):
-                a = math.tau * j / 18
-                wob = 1.0 + 0.05 * math.sin(a * 3 + i)
-                ring.append(bm.verts.new(top + Vector((math.cos(a) * rc * fr * wob, math.sin(a) * rc * fr * wob, fz * rc * 0.6))))
-            rings.append(ring)
-        for r0, r1 in zip(rings, rings[1:]):
-            for j in range(18):
-                f = bm.faces.new((r0[j], r0[(j + 1) % 18], r1[(j + 1) % 18], r1[j]))
-                f.material_index = CAPB
-        f = bm.faces.new(list(reversed(rings[-1])))
-        f.material_index = CAPB
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-    return _obj(name, bm)
-
-
 def makers(ruins_kit, runetech_kit) -> dict:
     global R, RT
     R = ruins_kit
@@ -460,7 +427,7 @@ def makers(ruins_kit, runetech_kit) -> dict:
     for name, (col, metal, rough) in runetech_kit.MATS.items():
         if name not in R.M:
             R.M[name] = R._flat_mat(name, (*col, 1.0), metal, rough)
-    for nm, col in (("water_glow", (0.02, 0.05, 0.05)), ("shroom_cap_big", (0.1, 0.15, 0.16))):
+    for nm, col in (("water_glow", (0.02, 0.05, 0.05)),):
         if nm not in R.M:
             R.M[nm] = R._flat_mat(nm, (*col, 1.0), 0.0, 0.5)
     if "cliff_stone" not in R.M:
@@ -474,6 +441,4 @@ def makers(ruins_kit, runetech_kit) -> dict:
         "hang_roots": lambda: make_hang_roots(2106),
         "sunken_house": lambda: make_sunken_house(2107),
         "cave_pool": lambda: make_cave_pool(2108),
-        "big_shroom_a": lambda: make_big_shroom("big_shroom_a", 2109, 5),
-        "big_shroom_b": lambda: make_big_shroom("big_shroom_b", 2110, 3),
     }

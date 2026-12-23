@@ -31,6 +31,7 @@ const BEAST_DIR := "res://assets/characters/beast/"
 const BEAST_MOVES := "res://assets/characters/beast/beast_moves.res"
 const BOSS_MOVES := "res://assets/characters/boss_moves.res"
 const HEARTH_MOVES := "res://assets/characters/hearth_moves.res"   ## 모닥불가에서 일어서는 동작(g1.3.400, tools/assets/forge/hearth.py)
+const LIFE_MOVES := "res://assets/characters/life_moves.glb"
 const BEAST_VARIANTS := ["hound", "chain_hound", "beast_alpha", "crystal_predator"]
 ## 새 몸 틀(g1.3.129): 몸·뼈대·동작이 glb 하나에 든 몸 — ⑥ 고대 기계(파수병·룬 핵 드론·공명 기계·파수 거상),
 ## ⑦ 결정·그림자 덩어리(공명체·균열의 어미). tools/assets/creature_kit.py가 Blender로 짓고 동작까지 굽는다.
@@ -205,6 +206,8 @@ var _rig_speed := 1.0
 var _rig_blend := 0.1
 var cloak: SpringBoneSimulator3D
 var lean: BodyLean
+var drape: SkirtDrape        ## 드리운 천(12-23) — 천 뼈가 없는 몸은 null
+var plant: FootPlant                 ## 디딘 발 붙이기(적, g1.3.403) — plant_feet()를 부른 몸에만 있다
 var _last_yaw := 0.0
 var _hurt_age := 99.0       ## 맞은 뒤 지난 시간(g1.3.142 맞은 반응 — 보이는 것만)
 var _hurt_amp := 0.0        ## 이번 맞음의 세기(0~1)
@@ -297,6 +300,12 @@ func setup(with_sword: bool, body := "hero", kind := "greatsword") -> void:
 		skeleton.add_child(lean)   # 왼손 IK(GripIK)·망토보다 먼저 — 기울어진 몸 위에서 손·망토를 맞춘다
 	else:
 		lean = null
+	drape = SkirtDrape.new()
+	if drape.setup(skeleton):
+		skeleton.add_child(drape)   # 드리운 천(치마·외투): 기울인 몸과 다리가 정해진 뒤에 덮는다
+	else:
+		drape.free()
+		drape = null
 	if with_sword:
 		if CLASS_WEAPONS.has(kind):
 			_attach_class_weapon(kind)
@@ -535,7 +544,27 @@ static func _hero_library() -> AnimationLibrary:
 		own = load(HEARTH_MOVES)
 		for n in own.get_animation_list():
 			_shared_lib.add_animation(n, own.get_animation(n))
+		_add_life(_shared_lib)
 	return _shared_lib
+
+
+## 살아가는 동작(l_ 걷기·기다림·일·마음, tools/assets/life_moves.py가 구움)을 사람 동작 묶음에 더한다.
+static func _add_life(lib: AnimationLibrary) -> void:
+	var src := (load(LIFE_MOVES) as PackedScene).instantiate()
+	var life: AnimationLibrary = (src.find_child("AnimationPlayer", true, false) as AnimationPlayer).get_animation_library("")
+	for n in life.get_animation_list():
+		if lib.has_animation(n):   # 점등사 달리기(l_run)를 덮을 뻔했다
+			push_error("살아가는 동작 이름이 주인공 동작과 겹침: " + n)
+			continue
+		var a := life.get_animation(n)
+		a.loop_mode = Animation.LOOP_NONE if LifeTable.ONCE.has(str(n)) else Animation.LOOP_LINEAR
+		lib.add_animation(n, a)
+	src.free()
+
+
+## 이 동작이 1배로 돌 때 땅 빠르기(m/s). 걸음이 아니면 0.
+static func stride(anim_name: String) -> float:
+	return float(STRIDE.get(anim_name, LifeTable.STRIDE.get(anim_name, 0.0)))
 
 
 ## 감염자 빛(룬 핏줄·눈·가슴 결정): 가져온 재질의 빛 세기를 맞춘다(가져온 재질은 모든 감염자가 같이 씀 → 한 번만).
@@ -2419,6 +2448,13 @@ func play(anim_name: String, blend := 0.12, speed := 1.0) -> void:
 			grip.influence = _grip_goal if _stance_goal < 0.5 else clampf(1.0 - _carry_goal * 1.6, 0.0, 1.0)
 
 
+## 지금 걸음의 재생 빠르기만 바꾼다(같은 걸음으로 조금 빨라지고 느려질 때).
+func pace(speed: float) -> void:
+	_speed_req = speed
+	if _stop_t <= 0.0:
+		anim.speed_scale = speed
+
+
 ## 걸음 동작 재생(적, g1.3.250): 걸음끼리 바뀌면 내딛던 발을 이어 가고, 서 있다 걸으면 start(0~1) 자리에서 시작한다.
 ## 무리가 같은 박자로 발을 맞추지 않게 start는 개체마다 다르게 준다.
 func play_gait(anim_name: String, blend: float, speed: float, start: float, from_gait: bool) -> void:
@@ -2430,6 +2466,17 @@ func play_gait(anim_name: String, blend: float, speed: float, start: float, from
 		at = anim.current_animation_position / anim.current_animation_length - float(GAIT_PHASE.get(current, 0.0))
 	play(anim_name, blend, speed)
 	anim.seek(fposmod(at + float(GAIT_PHASE.get(anim_name, 0.0)), 1.0) * anim.current_animation_length, true)
+
+
+## 디딘 발을 땅에 붙인다(적). 몸 기울임 뒤, 손·망토 앞에 끼운다. 다리가 없는 몸이면 plant는 null로 남는다.
+func plant_feet() -> void:
+	plant = FootPlant.new()
+	if not plant.setup(skeleton):
+		plant.free()
+		plant = null
+		return
+	skeleton.add_child(plant)
+	skeleton.move_child(plant, (lean.get_index() if lean != null else inert.get_index()) + 1)
 
 
 ## 제자리에서 도는 빠르기(라디안/초, 0.1초 평균).

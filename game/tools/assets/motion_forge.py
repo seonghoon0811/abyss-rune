@@ -672,9 +672,9 @@ def face(c: Clip, keys: list) -> Clip:
     return turn(c, "pelvis", [(t, (0.0, float(d[i]), 0.0)) for i, t in enumerate(c.times)])
 
 
-def compact() -> None:
+def compact(path: str = HERO) -> None:
     """쓰이지 않는 바이너리 조각(바뀐 동작의 옛 자료)을 걷어 내 파일을 다시 쓴다."""
-    g = glb.GltfIn(HERO)
+    g = glb.GltfIn(path)
     j = copy.deepcopy(g.j)
     # 쓰이는 accessor만 남김(메시·스킨·동작)
     acc_used = set()
@@ -748,7 +748,7 @@ def compact() -> None:
         if "bufferView" in im:
             im["bufferView"] = remap[im["bufferView"]]
     out.j = j
-    out.write(HERO)
+    out.write(path)
     global _BASE
     _BASE = None
-    print("정리 →", f"{os.path.getsize(HERO) / 1e6:.1f} MB")
+    print("정리 →", f"{os.path.getsize(path) / 1e6:.1f} MB")

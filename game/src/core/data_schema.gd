@@ -269,7 +269,7 @@ const BALANCE: Dictionary = {
 		"pack_base": "num:1..20",
 		"pack_per_lv": "num:0..10",
 		"max_awake": "num:1..50",
-		"pack_grow?": {"from_lv": "num:1..999", "base": "num:1..40", "per_lv": "num:0..2", "cap": "num:1..60", "whole": "num:1..60", "awake": "num:1..80"},
+		"pack_grow?": {"from_lv": "num:1..999", "base": "num:1..40", "per_lv": "num:0..2", "cap": "num:1..60", "whole": "num:1..60", "awake": "num:1..80", "near": "num:1..200", "cap_by": "dict:num:1..60"},
 		"faction_gap": "num:0..200",
 		"near_grown": "num:0..200",
 		"camp_calm_r": "num:0..400",
@@ -311,7 +311,7 @@ const BALANCE: Dictionary = {
 		"pts_lv": "int:0..5", "path_cap": "int:1..99", "steps": ["int:1..99"], "skill_pts_max": "int:0..200", "save2_lv": "int:1..100",
 		"burst_fx": "int:0..100", "burst_fx_t": "num:0..5", "chain_gap": "num:0..2", "chain_per_s": "int:0..500",
 		"heavy_cap_n": "num:0..50", "heavy_take": "num:0..1", "crowd_every": "num:0..5", "area_cap": "num:0..5", "speed_cap": "num:0..5",
-		"cd_cap?": "num:0..1", "auto_gap?": "num:0..5", "stain_v?": "num:0..2", "guard_cap?": "num:0..1", "fire_tick?": "num:0.05..5", "move_cap?": "num:0..5", "linger_r?": "num:0..20", "linger_tick?": "num:0.05..2",
+		"cd_cap?": "num:0..1", "auto_gap?": "num:0..5", "relay_cap?": "int:0..60", "stain_v?": "num:0..2", "guard_cap?": "num:0..1", "fire_tick?": "num:0.05..5", "move_cap?": "num:0..5", "linger_r?": "num:0..20", "linger_tick?": "num:0.05..2",
 		"paths": "dict:dict",
 		"nodes": "dict:dict",   # 큰 칸 마흔 — 칸 이름은 test_passive_tree.gd가 확인
 	},
