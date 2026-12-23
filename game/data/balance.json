@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.543",
+  "version": "g1.3.544",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -53342,7 +53342,7 @@
           "bh_ranks"
         ],
         "hp_k": 1.15,
-        "scale": 1.18,
+        "scale": 1.42,
         "lines": {
           "spot": "비키지 않으시면 당신 룬부터 재겠습니다. 앞줄, 방패 세워!",
           "half": "뒷줄도 앞으로 나와! 여기서 밀리면 아무도 집에 못 간다!",
@@ -53358,17 +53358,17 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "gt_reel"
+            "gest": "bk_reel"
           },
           "clips": {
-            "run": "vh_run",
-            "fall": "vh_fall",
-            "kneel": "gt_kneel",
-            "end": "gt_end"
+            "run": "bk_run",
+            "fall": "bk_fall",
+            "kneel": "bk_kneel",
+            "end": "bk_end"
           },
           "phases": [
             {
-              "loco": "gt",
+              "loco": "bk",
               "speed": 1.6,
               "time": [
                 0.7,
@@ -53389,19 +53389,23 @@
                 ]
               ],
               "gest": {
-                "stare": "gt_look"
+                "stare": "bk_look"
               }
             }
           ]
         },
-        "build": {
-          "wide": 1.12,
-          "tall": 1.05,
-          "chest": 1.2,
-          "hunch": -10,
-          "shoulder": 0.05,
-          "skull": 0.9
-        }
+        "body": "foe_berhan",
+        "gaits": [
+          "bk"
+        ],
+        "edge": [
+          0.74,
+          0.78,
+          0.86,
+          0.5,
+          0.13
+        ],
+        "no_crown": true
       },
       "lv_sien": {
         "name": "추출장 시엔",
@@ -53413,7 +53417,7 @@
           "sn_drain"
         ],
         "hp_k": 0.8,
-        "scale": 1.1,
+        "scale": 1.34,
         "lines": {
           "spot": "사흘 치는 나오겠네. 죽이지 말고 틀에 앉혀.",
           "half": "통 깨지잖아! 저게 사람 둘 값이란 말이야!",
@@ -53429,18 +53433,18 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "lk_reel"
+            "gest": "sx_reel"
           },
           "clips": {
-            "run": "vd_run",
-            "fall": "vd_fall",
-            "kneel": "lk_kneel",
-            "end": "lk_end"
+            "run": "sx_run",
+            "fall": "sx_fall",
+            "kneel": "sx_kneel",
+            "end": "sx_end"
           },
           "phases": [
             {
-              "loco": "lk",
-              "speed": 1.6,
+              "loco": "sx",
+              "speed": 1.9,
               "time": [
                 0.7,
                 1.3
@@ -53460,20 +53464,23 @@
                 ]
               ],
               "gest": {
-                "stare": "lk_cup"
+                "stare": "sx_look"
               }
             }
           ]
         },
-        "build": {
-          "wide": 0.88,
-          "tall": 1.08,
-          "hunch": 22,
-          "side": 5,
-          "chin": 12,
-          "shoulder": -0.02,
-          "skull": 1.02
-        }
+        "body": "foe_sien",
+        "gaits": [
+          "sx"
+        ],
+        "edge": [
+          0.9,
+          0.82,
+          0.66,
+          0.5,
+          0.12
+        ],
+        "no_crown": true
       }
     },
     "moves": {
@@ -65425,41 +65432,31 @@
         "anim": [
           [
             0,
-            "vh_cut",
-            0.74,
-            0
-          ],
-          [
+            "bk_drill",
             1.0,
-            "vh_cut",
-            1.08,
-            0
-          ],
-          [
-            1.75,
-            "vh_thrust",
-            0.88,
             0
           ]
         ],
         "anim_claw": [
           [
             0,
-            "vh_cut",
-            0.74,
-            0
-          ],
-          [
+            "bk_drill",
             1.0,
-            "vh_cut",
-            1.08,
             0
+          ]
+        ],
+        "path": [
+          [
+            0.76,
+            0.95,
+            "in",
+            0.9
           ],
           [
-            1.75,
-            "vh_thrust",
-            0.88,
-            0
+            1.36,
+            1.65,
+            "in",
+            0.9
           ]
         ]
       },
@@ -65494,16 +65491,16 @@
         "anim": [
           [
             0,
-            "vh_thrust",
-            0.65,
+            "bk_step",
+            1.0,
             0
           ]
         ],
         "anim_claw": [
           [
             0,
-            "vh_thrust",
-            0.65,
+            "bk_step",
+            1.0,
             0
           ]
         ]
@@ -65606,16 +65603,16 @@
         "anim": [
           [
             0,
-            "vh_order",
-            0.7,
+            "bk_volley",
+            1.0,
             0
           ]
         ],
         "anim_claw": [
           [
             0,
-            "vh_order",
-            0.7,
+            "bk_volley",
+            1.0,
             0
           ]
         ]
@@ -65655,16 +65652,16 @@
         "anim": [
           [
             0,
-            "vh_horn",
-            0.95,
+            "bk_horn",
+            1.0,
             0
           ]
         ],
         "anim_claw": [
           [
             0,
-            "vh_horn",
-            0.95,
+            "bk_horn",
+            1.0,
             0
           ]
         ]
@@ -65744,40 +65741,16 @@
         "anim": [
           [
             0,
-            "vh_order",
-            0.75,
-            0
-          ],
-          [
-            1.7,
-            "vh_order",
-            1.4,
-            0.1
-          ],
-          [
-            2.65,
-            "vh_cut",
-            0.93,
+            "bk_ranks",
+            1.0,
             0
           ]
         ],
         "anim_claw": [
           [
             0,
-            "vh_order",
-            0.75,
-            0
-          ],
-          [
-            1.7,
-            "vh_order",
-            1.4,
-            0.1
-          ],
-          [
-            2.65,
-            "vh_cut",
-            0.93,
+            "bk_ranks",
+            1.0,
             0
           ]
         ]
@@ -65816,29 +65789,31 @@
         "anim": [
           [
             0,
-            "vd_jab",
-            0.75,
-            0
-          ],
-          [
-            1.1,
-            "vd_jab",
-            1.07,
+            "sx_needle",
+            1.0,
             0
           ]
         ],
         "anim_claw": [
           [
             0,
-            "vd_jab",
-            0.75,
+            "sx_needle",
+            1.0,
             0
+          ]
+        ],
+        "path": [
+          [
+            0.86,
+            1.0,
+            "in",
+            1.0
           ],
           [
-            1.1,
-            "vd_jab",
-            1.07,
-            0
+            1.6,
+            1.8,
+            "in",
+            1.2
           ]
         ]
       },
@@ -65855,7 +65830,7 @@
         "strikes": [
           {
             "t": 1.1,
-            "lead": 0.9,
+            "lead": 0.75,
             "shape": "circle",
             "r": 1.6,
             "dmg": 0.5,
@@ -65864,15 +65839,15 @@
             "linger": 3.5,
             "tick": 0.6,
             "toss": {
-              "mesh": "nm_t_urn",
+              "mesh": "vial",
               "how": "arc",
-              "size": 0.6,
-              "hold": 0.4
+              "size": 1.0,
+              "hold": 0.05
             }
           },
           {
             "t": 1.5,
-            "lead": 0.9,
+            "lead": 0.75,
             "shape": "circle",
             "r": 1.6,
             "dmg": 0.5,
@@ -65881,17 +65856,17 @@
             "linger": 3.5,
             "tick": 0.6,
             "toss": {
-              "mesh": "nm_t_urn",
+              "mesh": "vial",
               "how": "arc",
-              "size": 0.6,
-              "hold": 0.4
+              "size": 1.0,
+              "hold": 0.05
             },
             "at": 2.8,
             "ang": 110
           },
           {
             "t": 1.9,
-            "lead": 0.9,
+            "lead": 0.75,
             "shape": "circle",
             "r": 1.6,
             "dmg": 0.5,
@@ -65900,10 +65875,10 @@
             "linger": 3.5,
             "tick": 0.6,
             "toss": {
-              "mesh": "nm_t_urn",
+              "mesh": "vial",
               "how": "arc",
-              "size": 0.6,
-              "hold": 0.4
+              "size": 1.0,
+              "hold": 0.05
             },
             "at": 2.8,
             "ang": 250
@@ -65912,29 +65887,25 @@
         "anim": [
           [
             0,
-            "vd_jab",
-            0.68,
-            0
-          ],
-          [
-            1.2,
-            "vd_jab",
-            1.07,
+            "sx_glass",
+            1.0,
             0
           ]
         ],
         "anim_claw": [
           [
             0,
-            "vd_jab",
-            0.68,
+            "sx_glass",
+            1.0,
             0
-          ],
+          ]
+        ],
+        "path": [
           [
-            1.2,
-            "vd_jab",
-            1.07,
-            0
+            1.36,
+            1.66,
+            "out",
+            2.0
           ]
         ]
       },
@@ -65972,16 +65943,16 @@
         "anim": [
           [
             0,
-            "vd_draw",
-            0.75,
+            "sx_drain",
+            1.0,
             0
           ]
         ],
         "anim_claw": [
           [
             0,
-            "vd_draw",
-            0.75,
+            "sx_drain",
+            1.0,
             0
           ]
         ]

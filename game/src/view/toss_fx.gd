@@ -12,10 +12,12 @@ extends Node3D
 ## glow = 달아오른 재·불씨로 빛난다(밝기)
 const FEATHER := "feather"
 const NET := "net"
+const VIAL := "vial"           ## 추출장 시엔의 유리병(뽑은 룬이 찬)
 const LEASH_OUT := 0.3       ## 던진 문짝이 끝까지 가는 초
 const LEASH_HOME := 0.26     ## 당겨져 손에 돌아오는 초
 const LEASH_SPIN := 13.0
 static var _net: ArrayMesh
+static var _vial: ArrayMesh
 var _snare: MeshInstance3D       ## 주인공 몸에 걸린 그물
 var _snared: Player
 
@@ -29,7 +31,7 @@ static var _embers: Dictionary = {}
 
 func setup(kit: EnvKit) -> void:
 	_kit = kit
-	for m: String in ["nm_t_mill", "nm_t_ring", "nm_t_stone", "nm_t_urn", "nm_t_block", "rock_dark_b", "gk_shard", "mr_keg", "co_slug", "rm_egg", "bw_leaf", "cp_shard", "lk_lantern", "mine_cart"]:
+	for m: String in ["nm_t_mill", "nm_t_ring", "nm_t_stone", "nm_t_urn", "nm_t_block", "rock_dark_b", "gk_shard", "mr_keg", "co_slug", "rm_egg", "bw_leaf", "cp_shard", "lk_lantern", "mine_cart", VIAL]:
 		_meshes(m)   # 싸움 도중에 불러와 끊기지 않게
 
 
@@ -236,6 +238,37 @@ static func _ember_mat(k: float) -> StandardMaterial3D:
 	return _embers[k]
 
 
+## 유리병: 쇠 마개 둘 사이의 얇은 유리와 그 안에 찬 룬(등에 진 항아리에 담긴 것과 같은 빛깔). 게임 거리에서 읽히게 팔뚝만 하다.
+static func _vial_mesh() -> ArrayMesh:
+	if _vial == null:
+		_vial = ArrayMesh.new()
+		var sap := StandardMaterial3D.new()
+		sap.albedo_color = Color(0.5, 0.29, 0.1)
+		sap.emission_enabled = true
+		sap.emission = Color(1.0, 0.6, 0.24)
+		sap.emission_energy_multiplier = 1.1
+		var glass := StandardMaterial3D.new()
+		glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		glass.albedo_color = Color(0.72, 0.8, 0.84, 0.32)
+		glass.roughness = 0.12
+		var iron := StandardMaterial3D.new()
+		iron.albedo_color = Color(0.42, 0.31, 0.17)
+		iron.metallic = 0.6
+		iron.roughness = 0.45
+		for part: Array in [[0.075, 0.3, -0.03, sap], [0.095, 0.4, 0.0, glass], [0.105, 0.07, 0.23, iron], [0.105, 0.07, -0.23, iron]]:
+			var c := CylinderMesh.new()
+			c.top_radius = part[0]
+			c.bottom_radius = part[0]
+			c.height = part[1]
+			c.radial_segments = 10
+			c.rings = 1
+			var st := SurfaceTool.new()
+			st.append_from(c, 0, Transform3D(Basis.IDENTITY, Vector3(0.0, part[2], 0.0)))
+			st.set_material(part[3])
+			st.commit(_vial)
+	return _vial
+
+
 ## 던지는 그물: 가운데가 봉긋한 둥근 그물(반지름 1.5m). 바큇살 열둘과 고리 넷의 가는 줄, 끝에는 납추.
 static func _net_mesh() -> ArrayMesh:
 	if _net != null:
@@ -288,6 +321,9 @@ func _meshes(what: String) -> Array[Mesh]:
 	if what == NET:
 		var nets: Array[Mesh] = [_net_mesh()]
 		return nets
+	if what == VIAL:
+		var vials: Array[Mesh] = [_vial_mesh()]
+		return vials
 	if what.begins_with("nm_"):
 		return RelicLook.dress(_kit, what)   # 등에 진 것과 던지는 것이 같은 겉면으로
 	if what != FEATHER:
