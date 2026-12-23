@@ -303,7 +303,7 @@ func _exit_tree() -> void:
 
 
 ## 직업 고르기 열기(일시 정지). closable = 뒤로·Esc로 닫을 수 있나(메뉴의 「직업 변경」).
-## 새 캐릭터의 직업 고르기. 이미 만든 캐릭터가 있으면 서쪽 길을 건너뛰고 야영지에서 시작할 수도 있다(g1.3.355).
+## 새 캐릭터의 직업 고르기. 이미 만든 캐릭터가 있으면 서쪽 길을 건너뛰고 야영지에서 시작할 수도 있다(g1.3.361).
 func _open_new_class() -> void:
 	hud.class_select.open("", true)
 	hud.class_select.can_skip = SaveStore.list().any(func(m: Dictionary) -> bool: return not m.is_empty())

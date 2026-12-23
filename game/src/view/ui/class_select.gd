@@ -20,7 +20,7 @@ const WEAPON_NAME := {"greatsword": "룬 새긴 대검", "bow": "유리 그릇 �
 var data: GameData
 var current := ""      ## 지금 직업(바꾸기로 열었을 때 표시)
 var can_close := false
-var can_skip := false     ## 새 캐릭터인데 이미 만든 캐릭터가 있음 → 시작 자리를 고를 수 있다(g1.3.355)
+var can_skip := false     ## 새 캐릭터인데 이미 만든 캐릭터가 있음 → 시작 자리를 고를 수 있다(g1.3.361)
 var from_west := true     ## 새 캐릭터가 서쪽 고갯길에서 시작하나(거짓 = 잿불 야영지에서 바로)
 var _hover_from := false
 var _ids: Array = []

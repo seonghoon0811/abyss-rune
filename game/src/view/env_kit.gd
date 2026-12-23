@@ -286,7 +286,7 @@ func hall_floor(style: String, center: Vector2, ash: float, disc := 0.0) -> Shad
 const COVER := {
 	# g1.3.264: 노랑 색조(0.62, 0.57, 0.2)·채도 1.0이 호박빛 등불 밑에서 주황 융단이 됨(12-22 성훈 님 스샷) → 잿빛 누른 풀(시안 a01 C 9~14)
 	"grass": {"tex": "cover_grass", "alb": 78.0, "hue": Color(0.52, 0.5, 0.42), "s": 2.2, "sat": 0.42},
-	"moss": {"tex": "tree_moss", "alb": 78.0, "hue": Color(0.33, 0.46, 0.41), "s": 1.5, "sat": 0.45, "floor": 0.5},
+	"moss": {"tex": "tree_moss", "alb": 70.0, "hue": Color(0.40, 0.44, 0.44), "s": 1.5, "sat": 0.12, "floor": 0.5},
 	"gravel": {"tex": "cover_gravel", "alb": 96.0, "hue": Color(0.5, 0.49, 0.47), "s": 1.8, "sat": 0.4, "floor": 0.55},
 }
 const COVER_TERRAIN := 0.9
@@ -699,7 +699,7 @@ func occ_variant(mat: Material) -> Material:
 
 ## 모델 파일의 메시 목록(세트 모델은 여러 개). MultiMesh에 넣을 때 쓴다.
 ## occ = true면 가림 처리 재질을 입힌 사본(키 큰 모델이 걷는 곳 가까이 있을 때만 — 잘라 내기 셰이더는 조금 비싸다).
-## 이름 뒤 「~」 = 같은 모델을 다른 색으로(g1.3.355): 등불 둘레 산 곡식과 빛이 끊겨 죽은 곡식.
+## 이름 뒤 「~」 = 같은 모델을 다른 색으로(g1.3.360): 등불 둘레 산 곡식과 빛이 끊겨 죽은 곡식.
 const RECOLOR := {"live": Color(0.7, 0.56, 0.24), "ash": Color(0.24, 0.255, 0.265)}
 
 func meshes(model: String, occ := false) -> Array[Mesh]:

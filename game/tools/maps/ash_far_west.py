@@ -15,6 +15,7 @@ from ash_kit import LineString, Point, unary_union
 
 CAMP = (-14.0, -12.0)
 PASS, INN, DARK, CART, HILL = (-556, -98), (-484, -50), (-372, -12), (-300, 22), (-258, -4)
+START = (-575, -106)      # 새 캐릭터가 서는 자리: 등 뒤로 길을 막은 산사태가 한 화면에 든다
 W_ = lambda w: dict(w=w)
 SIG = {
     'pass': [[('rock_dark_a', 0, 0, 0, 1.2, 1.6), ('rubble_b', 2.6, 1.2, 40, None, 0)], [('rock_dark_b', 0, 0, 60, 1.2, 1.6), ('boulder_big', 2.6, .8, 0, .9, 1.2, W_(1.9))], [('strata_wall_a', 0, 0, 20, 1.6, 2.0)]],
@@ -51,7 +52,7 @@ def lay(s, P):
 
 def beats(s):
     """사건 자리(마지막 pro_gate는 문이 있는 장 ash_west에). 사람이 쓰러져 누울 자리(반지름 clear)는 비워 둔다. revive = 프롤로그 도중 쓰러지면 다시 일어나는 자리."""
-    for i, c, name, clear in (('pro_pass', PASS, '무너진 고갯길', 5), ('pro_inn', (-488, -64), '역참 문턱', 3.4), ('pro_dark', DARK, '등이 꺼지는 자리', 5), ('pro_yura', (-358, 20), '길 밖 스무 걸음', 3.4),
+    for i, c, name, clear in (('pro_pass', START, '무너진 고갯길', 5), ('pro_inn', (-488, -64), '역참 문턱', 3.4), ('pro_dark', DARK, '등이 꺼지는 자리', 5), ('pro_yura', (-358, 20), '길 밖 스무 걸음', 3.4),
                               ('pro_cart', CART, '뒤집힌 수레', 4.5), ('pro_hill', HILL, '불빛이 보이는 언덕', 5)):
         s.markers.append(dict(id=i, type='spot', at=[float(c[0]), float(c[1])], name=name, **({} if i == 'pro_yura' else {'revive': True})))
         s.taken.append(Point(c).buffer(clear))
@@ -62,7 +63,7 @@ def town(s):
     # 고갯길: 되돌아갈 수 없게 산사태가 막았다. 남쪽에 문 닫은 구덩이, 북쪽에 품삯 창구
     for x, y, a, w in ((-592, -112, 0, 5.2), (-588, -121, 70, 4.6), (-586, -105, 140, 4.4), (-581, -112, 200, 3.4), (-582, -119, 260, 3.0)):
         put('boulder_big', (x, y), a, w * .42, 3.0, force=True, w=w)
-    put('rubble_b', (-577, -108), 30), put('rubble_a', (-576, -114), 80), put('fallen_log', (-578, -103), 40)
+    put('rubble_b', (-581.5, -108), 30), put('rubble_a', (-579.5, -114), 80), put('fallen_log', (-580.5, -101.5), 40)
     s.taken.append(Point(-587, -112).buffer(11))
     puts([('mine_support', 0, 0, 30, .9, 2.4), ('scaffold', -3.4, 1.4, 30, 1.2, 3.0), ('ld_barricade', 2.4, -1.8, 30, 1.6, 1.7), ('mine_cart', 4.6, 1.0, 100, .9, 1.0), ('dirt_heap', -1, 3.4, 0, .7, .7), ('dirt_heap', 1.2, 4.0, 60, .7, .7)], (-549, -85))
     s.taken.append(Point(-549, -84).buffer(6))

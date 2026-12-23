@@ -40,10 +40,7 @@ func _run(c: String, sd: int, rush: bool) -> void:
 	var skip := {}
 	var seen := {}
 	var times: Array[String] = []
-	print(c, " 적 ", w.enemies.size())
 	while w.time < 240.0:
-		if OS.has_environment("PB") and int(w.time / w.dt) % 180 == 0:
-			print("%.0f %s hp%.0f 적 %d 맵 %s act %d" % [w.time, w.player.pos, w.player.hp, w.enemies.size(), w.map.id, w.player.act])
 		var cmd := PlayerCmd.new()
 		var foe: Enemy = null
 		var reach := 13.0
