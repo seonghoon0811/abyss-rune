@@ -328,6 +328,13 @@ func test_foe_body_fall_and_move() -> void:
 		check(sd.has_sound("enemy/move_" + str(SoundDirector.FOE_MOVE[kind])), "움직임 소리 " + kind)
 	check(sd.has_sound("enemy/fall_heavy"), "큰 몸 땅 울림")
 	check(sd.has_sound("enemy/dummy/attack"), "허수아비 공격 소리(전엔 없어 경고)")
+	# g1.3.463: 모든 적 종류가 빌리지 않은 제 목소리·공격 소리를 가짐(징발군 여섯 포함)
+	check(SoundDirector.VOICE_AS.is_empty(), "목소리 빌려 쓰기 없음")
+	for kind: String in SoundDirector.MATERIAL:
+		if kind == "dummy":
+			continue
+		for wh: String in ["vo_spot", "vo_attack", "vo_hurt", "vo_death", "attack"]:
+			check(sd.has_sound("enemy/%s/%s" % [kind, wh]), "제 소리 %s %s" % [kind, wh])
 	sd.queue_free()
 
 

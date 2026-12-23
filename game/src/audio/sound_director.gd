@@ -84,7 +84,7 @@ const MATERIAL := {"husk": "husk", "beast": "flesh", "lunger": "husk", "brute": 
 	"levy_shield": "metal", "levy_bow": "flesh", "levy_catch": "flesh", "levy_draw": "flesh", "levy_chief": "metal", "levy_clerk": "flesh",
 	"garrison_husk": "metal", "garrison_archer": "husk", "faceless_shield": "metal", "gatebearer": "metal"}
 ## 제 소리를 아직 굽지 않은 종류 → 빌려 쓸 목소리
-const VOICE_AS := {"levy_shield": "faceless_shield", "levy_bow": "xbow", "levy_catch": "raider", "levy_draw": "raider", "levy_chief": "slaver", "levy_clerk": "raider"}
+const VOICE_AS := {}   # g1.3.463: 징발군 여섯도 제 목소리(tools/audio/r_levy.py)
 ## 새 보스 기술의 소리(g1.3.242~): 제 소리가 만들어지기 전까지 몸놀림이 비슷한 기술의 소리를 쓴다(목록에 제 이름이 생기면 그것이 먼저).
 ## 보스 기술이 제 소리가 없을 때 빌려 쓸 비슷한 기술. g1.3.315·376부터 보스 일곱·오르반·우리 스물여섯의 기술은 모두
 ## 판정 박자에 맞춘 제 소리가 있다(tools/audio/r_bossrule.py) — 새 기술은 먼저 여기 넣고, 소리를 구우면 줄을 뺀다.
@@ -779,9 +779,9 @@ const EVENT_SND := {
 	&"watch_settled": ["world/watch_settled", 3.0, 0.0], &"watch_tangle": ["world/watch_tangle", 1.0, 0.0], &"watch_truce": ["world/watch_truce", 3.0, 0.0],
 	&"horde_hush": ["world/horde_hush", 3.0, 0.0], &"lamp_pool": ["hero/lamp_pool", 0.5, 0.0], &"lamp_push": ["hero/lamp_push", 0.4, 0.0],
 	&"player_react": ["hero/hurt_blunt", 0.3, -3.0],   # 비틀·넘어짐(규칙은 꺼 둠)
-	# 징발군(g1.3.442)·늦게 터지는 화살·연쇄 끝 벼락: 뜻이 맞는 소리를 빌림
-	&"troop_called": ["enemy/foe_signal", 2.0, 0.0], &"troop_fall": ["world/watch_warn", 2.0, -6.0], &"troop_draw": ["mod/beam_on", 0.5, -4.0],
-	&"proj_stick": ["reach/fuse_plant", 0.1, -3.0], &"end_bolt": ["mod/tree_shock", 0.12, 0.0],
+	# 징발군(g1.3.442)·늦게 터지는 살·연쇄 끝 벼락 — g1.3.463부터 제 소리(r_levy.py)
+	&"troop_called": ["enemy/troop_called", 2.0, 0.0], &"troop_fall": ["enemy/troop_fall", 2.0, 0.0], &"troop_draw": ["enemy/troop_draw", 0.5, 0.0],
+	&"proj_stick": ["proj/stick", 0.1, 0.0], &"end_bolt": ["mod/end_bolt", 0.12, 0.0],
 }
 
 
@@ -2097,7 +2097,7 @@ func music_id() -> String:
 	return _music_id
 
 
-## 프롤로그의 일(PrologueTale): 바위가 쏟아짐 · 등이 꺼짐 · 끌려가는 쇠사슬 · 쓰러짐 · 불가에서 깨어남.
+## 프롤로그의 일(PrologueTale): 바위가 쏟아짐 · 등을 끄고 켬 · 군대가 지나감 · 대롱에 찔림 · 쓰러짐 · 불가에서 깨어남.
 func _on_pro_cue(e: Dictionary) -> void:
 	var at := _wpos(e["pos"], 0.5)
 	match str(e["what"]):
@@ -2107,11 +2107,13 @@ func _on_pro_cue(e: Dictionary) -> void:
 			later(0.9, func() -> void: play("interact/rubble_break", at, -6.0, 0.7))
 		"lamp_out":
 			play("skill/mage/e_lamp_end", at, 2.0)
-		"drag":
-			for i in 3:
-				later(0.28 * i, func() -> void: play("amb/one/chain", at, 5.0, 0.85))
-		"fall":
-			play("enemy/collapse", at, 2.0)
+		"lamp_on":
+			play("emit/fire_torch", at, -2.0)
+		"march":   # 여럿이 맞춰 걷는 갑옷 발소리
+			for i in 44:
+				later(0.55 * i, func() -> void: play("enemy/step_armor", _wpos(MarchView.at(e["way"], 0.55 * i), 0.1), 4.0, 0.9 if i % 2 == 0 else 1.0))
+		"prick":
+			play("hero/%s/vo_hurt_big" % _cls(), at)
 		"drop":
 			play("hero/down")
 			_duck_music(6.0)

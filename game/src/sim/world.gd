@@ -80,6 +80,7 @@ var _pack_zone: Dictionary = {}      ## 무리 번호 → 처음 자리의 구�
 var _hold_hint_t: Dictionary = {}    ## 구역 id → 마지막 '잠긴 등불' 알림 시각
 ## 지하 기록 조각(g1.3.74): "지도id/기록id" → true. 다가가면 한 번 읽힌다(판 안에서 유지).
 var records_read: Dictionary = {}
+var texts_read: Dictionary = {}   ## 읽은 글 전부(기록·탁본·잔해에 남은 글) "지도/id" → true, 읽은 차례(g1.3.464, 기록 창 — RecordBook). 조건(records:N)은 records_read만 센다
 var taint := 0.0                     ## 작은 심연 잠식 0~1(g1.3.76): 빛 밖에서 차고 빛 안에서 빠진다
 var _taint_full := false
 var _taint_warned := false
@@ -664,6 +665,10 @@ func _check_walks() -> void:
 		var dir := Vector2(float(mk["dir"][0]), float(mk["dir"][1]))
 		if d.dot(dir) < 0.0 or d.dot(dir) > 12.0 or absf(d.dot(dir.orthogonal())) > float(mk["half"]):
 			continue
+		if Prologue.holds_road(self):
+			_exit_cool = 4.0
+			events.push(&"recall_denied", {"why": "수레와 사람들이 아직 뒤에 있습니다"})
+			return
 		_pending_map = str(mk["to"])
 		_pending_arrive = player.pos
 		_stash_map()
@@ -960,6 +965,7 @@ func _check_records() -> void:
 		var r := float(mk.get("r", 2.4))
 		if player.pos.distance_squared_to(MapDef.marker_pos(mk)) <= r * r:
 			records_read[key] = true
+			texts_read[key] = true
 			events.push(&"record_read", {"id": str(mk["id"]), "title": str(mk.get("title", "")),
 				"text": str(mk.get("text", "")), "place": map.name, "count": records_read.size()})
 
@@ -1512,7 +1518,7 @@ func _crit_chain(from: Enemy) -> void:
 ## 저장할 세계 쪽 상태: 지금 지도 · 자리 · 다녀간 곳 · 밝힌 등불 · 되찾은 거점 · 읽은 기록.
 func save_state() -> Dictionary:
 	return {"flags": flags.keys(), "map": map.id, "pos": [player.pos.x, player.pos.y], "seed": seed_value, "visited": visited.keys(),
-		"lit": lit_lamps.keys(), "freed": freed.keys(), "records": records_read.keys(),
+		"lit": lit_lamps.keys(), "freed": freed.keys(), "records": records_read.keys(), "texts": texts_read.keys(),
 		"talk_met": talk_met.keys(), "talk_seen": talk_seen.keys(), "places": places.save_state(), "quests": quests.save_state()}
 
 
@@ -1531,6 +1537,8 @@ func load_state(saved: Dictionary) -> void:
 		flags[str(k)] = true
 	for k: Variant in d.get("records", []):
 		records_read[str(k)] = true
+	for k: Variant in d.get("texts", d.get("records", [])):   # 옛 저장: 읽은 기록만 옮겨 온다(탁본·잔해는 다시 읽으면 남는다)
+		texts_read[str(k)] = true
 	for k: Variant in d.get("talk_met", []):   # g1.3.176: 만난 사람·읽은 화제(◆ 새 화제 표시가 다시 켜지지 않게)
 		talk_met[str(k)] = true
 	for k: Variant in d.get("talk_seen", []):
