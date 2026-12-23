@@ -39,7 +39,7 @@ class Body:
                 bpy.data.objects.remove(o)
         self.rng = random.Random(12)
         self.chain = []
-        for i in range(SKIRT):
+        for i in range(SKIRT if "skirt_0_1" in self.arm.data.bones else 0):
             h = self.at(f"skirt_{i}_1")[0]
             self.chain.append(math.atan2(h[0], -(h[1] - 0.02)))      # 앞 = 0, 왼(+x) = 양수
 
