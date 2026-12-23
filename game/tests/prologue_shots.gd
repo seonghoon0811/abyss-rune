@@ -21,11 +21,22 @@ func _until(ok: Callable) -> void:
 
 
 func _settle() -> void:
-	for i in 14:   # 길동무 몸짓이 이어지게 몇 장 돌린다
+	(hud.get("_banner") as Control).modulate.a = 0.0   # 건너뛰며 찍느라 남은 구역 이름
+	await process_frame   # 할 일·기술 칸이 한 번 새로 그려지게
+	await process_frame
+	_main.set_process(false)   # 찍는 동안 게임이 흘러 몸짓이 앞서가지 않게
+	w.player.save_prev()
+	for i in 14:
+		view.render(1.0)
 		view.crew_view.tick(0.1)
 		hud.call("_tick_vitals", 0.1)
 		await process_frame
 	await super()
+
+
+func _shot(name: String) -> void:
+	await super(name)
+	_main.set_process(true)
 
 
 func _run() -> void:
@@ -62,7 +73,10 @@ func _run() -> void:
 	await _shot("4_dark")
 	await _until(func() -> bool: return str(w.tale.crew["yura"]["act"]) == "flee")
 	await _wait(0.1)
+	await _wait(0.7)
 	await _shot("5_yura")
+	await _on("dark", "yura", "저리")
+	await _shot("5b_scream")
 	await _go(Vector2(-304, 17))
 	for e in w.enemies:
 		if e.pos.x < -320.0:
@@ -81,7 +95,9 @@ func _run() -> void:
 	await _wait(0.5)
 	w.player.place(w.quests.spot("pro_gate"))
 	await _on("gate", "gatekeeper", "사람이다")
-	await _wait(1.2)
+	await _wait(2.2)
+	for i in 6:   # 쓰러지는 몸짓이 이어지게
+		await process_frame
 	await _shot("9_gate")
 	await _on("gate", "sera", "물어볼")
 	await _shot("10_black")
