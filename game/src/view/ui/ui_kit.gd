@@ -93,12 +93,13 @@ static func icon_region(kind: String) -> Rect2:
 ## 땅·바위 = 청동, 빛·등 = 금, 그 밖(칼·바람) = 흰 쇠.
 const TINT_EMBER := Color(1.0, 0.64, 0.32)
 const TINT_STEEL := Color(0.84, 0.9, 0.98)
-const TINT_EARTH := Color(0.9, 0.74, 0.5)
+const TINT_EARTH := Color(0.78, 0.82, 0.5)     ## 땅·바위(마른 풀빛 — 잿불 주황과 갈리게)
 const TINT_LIGHT := Color(1.0, 0.9, 0.56)
 const TINT_BOLT := Color(0.78, 0.72, 1.0)
 const TINT_RUNE := Color(0.46, 0.96, 0.86)
 const TINT_WORD := Color(0.8, 0.62, 1.0)
 const TINT_AUTO := Color(1.0, 0.84, 0.58)
+const TINT_WIND := Color(0.66, 0.95, 0.72)    ## 바람(옅은 풀빛)
 const TINT_FROST := Color(0.62, 0.84, 1.0)
 
 
@@ -111,17 +112,23 @@ static func skill_tint(def: Dictionary, kind_hint := "") -> Color:
 			return TINT_WORD
 		"auto", "vessel":
 			return TINT_AUTO
-	var t := str(def.get("name", "")) + " " + str(def.get("desc", ""))
-	var best := TINT_STEEL
+	# 12-23 3차: 설명까지 보면 잿불 직업의 기술이 거의 다 주황이 됨 → 이름에 든 성질만 보고, 없으면 이름마다 다른 색(빨강 X)
+	var t := str(def.get("name", ""))
+	var best := Color(0, 0, 0, 0)
 	var at := 1 << 30
-	for pair: Array in [[["불", "잿불", "태우", "타오", "화로", "화산", "불씨"], TINT_EMBER], [["벼락", "번개", "우레"], TINT_BOLT],
-			[["바위", "땅", "돌", "지맥", "균열"], TINT_EARTH], [["빛", "등불", "새벽", "해"], TINT_LIGHT], [["서리", "얼음", "눈보라"], TINT_FROST]]:
+	for pair: Array in [[["불", "잿불", "화", "겁화", "제단", "봉화"], TINT_EMBER], [["벼락", "번개", "뇌전", "우레"], TINT_BOLT],
+			[["바위", "땅", "대지", "돌", "분쇄", "파쇄", "성문"], TINT_EARTH], [["빛", "등불", "샛별", "새벽", "태양", "광", "만월", "별"], TINT_LIGHT],
+			[["서리", "얼음", "빙결"], TINT_FROST], [["바람", "풍", "질풍", "폭풍"], TINT_WIND], [["암흑", "그림자", "유령"], TINT_WORD],
+			[["검", "날", "도", "단죄", "추"], TINT_STEEL]]:
 		for w: String in pair[0]:
 			var i := t.find(w)
-			if i >= 0 and i < at:   # 글에 가장 먼저 나온 성질
+			if i >= 0 and i < at:   # 이름에 가장 먼저 나온 성질
 				at = i
 				best = pair[1]
-	return best
+	if best.a > 0.0:
+		return best
+	var pal := [TINT_STEEL, TINT_EARTH, TINT_LIGHT, TINT_WIND, TINT_FROST, TINT_BOLT, TINT_EMBER]
+	return pal[absi(hash(t)) % pal.size()]
 
 
 ## 스킬 그림 한 칸을 색 입혀 그림. dim 0~1 = 어둡게(못 씀·재사용 대기).
@@ -377,3 +384,16 @@ static func draw_confirm(ci: CanvasItem, screen: Vector2, title: String, line: S
 			LIGHT if on else BONE)
 		draw_keycap(ci, Vector2(b.get_center().x + tw * 0.5 + 8.0, b.get_center().y), key, 10, on)
 	return [b_yes, b_no]
+
+
+## 등급이 오를수록 화려하게(12-23 3차): 각인 = 바닥에서 옅은 빛, 고대 유물 이상 = 칸 안 빛 번짐 + 네 귀 불씨. 그림 밑에 깐다.
+static func grade_aura(ci: CanvasItem, r: Rect2, grade: int) -> void:
+	if grade < 3:
+		return
+	var gc := Gear.grade_color(grade)
+	var k := 0.16 if grade == 3 else (0.3 if grade == 4 else 0.42)
+	Ash.glow(ci, r.get_center() + Vector2(0, r.size.y * 0.12), r.size * Vector2(0.55, 0.5), gc, k)
+	if grade >= 4:
+		for c: Vector2 in [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]:
+			var cc := c.lerp(r.get_center(), 0.12)
+			Ash.glow(ci, cc, Vector2(5, 5), gc.lerp(Color.WHITE, 0.4), 0.8)

@@ -1078,7 +1078,8 @@ func tick(delta: float) -> void:
 	_todo_flash = maxf(_todo_flash - delta * 0.35, 0.0)
 	_todo.visible = minimap.visible and todo != ""
 	_todo.modulate = Color(1, 1, 1).lerp(Color(1.5, 1.4, 1.2), _todo_flash)
-	speech.visible = not world_map.is_full() and not menu.visible and not class_select.visible and not slots.visible
+	# 12-23 3차: 큰 창(짐·캐릭터·스킬·대화·대장간)이 열리면 그 뒤로 반쯤 잘려 남던 말풍선을 숨김
+	speech.visible = not world_map.is_full() and not menu.visible and not class_select.visible and not slots.visible and not window.visible and not talk.visible and not craft.visible
 	speech.tick(delta)
 	if _zone_flash > 0.0:
 		_zone_flash = maxf(_zone_flash - delta * 0.5, 0.0)
@@ -1093,8 +1094,10 @@ func tick(delta: float) -> void:
 	# 지도를 편 동안 이름 띠·목표 글자가 지도 뒤로 비치지 않게(성훈 님 12-22 캡처)
 	_banner.visible = not world_map.visible
 	_banner_rule.visible = _banner.visible
-	_about.visible = _banner.visible
-	if world_map.visible:
+	# 12-23 3차: 옆 창(대화·짐·대장간)이 열리면 긴 설명 줄이 창 밑으로 잘려 지나감 → 설명 줄은 숨기고 제목 띠만
+	var side_open := window.visible or talk.visible or craft.visible
+	_about.visible = _banner.visible and not side_open
+	if world_map.visible or side_open:
 		_about_x.visible = false
 	elif _about_said and _about_t > 0.0:
 		_about_x.visible = true
