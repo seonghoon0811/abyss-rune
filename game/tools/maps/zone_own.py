@@ -18,6 +18,8 @@ OWN = {
     'ash_09': {'g_field': ('fd_seedpit', 14, 2.2), 'g_river': ('fd_fishweir', 9, 3.4)},
     'ash_10': {'p_cart': ('fd_harness', 1, 2.4), 'p_hill': ('fd_lookout', 2, 2.4), 'p_gleam': ('fd_rangepost', 4, 2.0)},
 }
+BIGGER = {'fd_boardwalk': 7.6, 'fd_jetty': 8.8, 'fd_waterlift': 7.3, 'fd_fishweir': 7.2, 'fd_trough': 6.4, 'fd_mirror': 2.8, 'fd_debt': 5.8, 'fd_watchpit': 6.2}      # 화면에서 작게 읽히던 것의 너비 m
+AIR = 3.6                        # 앞을 갈대와 곡식이 덮지 않게 더 비우는 둘레
 NEAR, DEEP = 11.0, 60.0          # 절반 넘게는 길에서 이만큼 안에, 나머지는 안쪽에
 
 
@@ -35,6 +37,8 @@ def place(s, clip, only=None, skip=None):
         if z['id'] not in plan or z['id'] == skip or only and z['id'] != only:
             continue
         m, n, rad = plan[z['id']]
+        rad *= 1.22 if m in BIGGER else 1
+        air = AIR if ground.area > 14000 else 1.0
         ground = ground.intersection(clip)
         gap, put = math.sqrt(ground.area / n) * .8, []
         x0, y0, x1, y1 = ground.bounds
@@ -50,7 +54,7 @@ def place(s, clip, only=None, skip=None):
             d = min((w.distance(p) - h for w, h in ways), default=0)
             if d < rad + 1.2 or (len(put) < n * .6 and d > rad + NEAR) or d > DEEP or not s.free(c, rad + 1.4) or any(math.dist(c, q) < rad + 7 for q in spots):
                 continue                                                # 둘레로 사람 하나가 돌아갈 만큼(1.4m) 비운다
-            s.put(m, c, 45 + r.uniform(-24, 24), claim=rad + 1.0)
+            s.put(m, c, 45 + r.uniform(-24, 24), claim=rad + air, **({'w': BIGGER[m]} if m in BIGGER else {}))
             put.append(c)
         if not put:
             raise RuntimeError(f'{s.id} {z["name"]}: 제 물건 {m}을 놓을 자리가 없다')

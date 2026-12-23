@@ -18,7 +18,7 @@ from army_kit import Piece  # noqa: E402
 from mono_kit import T, block  # noqa: E402
 
 STONE, WOOD, CUT, IRON, ROPE, CLOTH, STRAW, REED, SOIL, CHAR, ALLOY, BARK, PALE = (
-    "rubble_stone", "ruin_wood", "wood_cut", "iron_dark", "tent_rope", "levy_cloth", "hay_straw", "hay_dry", "soil_tilled", "char_stalk", "alloy_worn", "tree_bark", "parchment")
+    "rubble_stone", "ruin_wood", "wood_cut", "iron_dark", "tent_rope", "levy_cloth", "hay_straw", "hay_dry", "soil_tilled", "char_stalk", "alloy_worn", "bark_dry", "parchment")
 
 
 def R(deg, ax="Z"):
