@@ -499,7 +499,8 @@ static func _hide_mat(nm: String) -> StandardMaterial3D:
 		m.resource_name = nm
 		m.vertex_color_use_as_albedo = true
 		# 짐승 가죽·털은 1.75배로 밝힌 위에 몸 빛(world_view _body_light)이 또 겹쳐 온몸이 하얗게 떴다(12-24) → 제 색 가까이로
-		var lift := 0.64 if nm in ["beast_hide", "beast_tuft"] else 1.75
+		# 보스 살·껍질과 아래 giant_mat의 천·쇠·돌도 같은 까닭. 재는 도구 = tests/foe_glare.gd
+		var lift := 0.64 if nm in ["beast_hide", "beast_tuft"] else 0.8
 		m.albedo_color = Color(lift, lift * 0.983, lift * 0.96)
 		m.rim_enabled = true
 		m.rim = 0.55
@@ -523,7 +524,7 @@ static func giant_mat(nm: String) -> StandardMaterial3D:
 		var m := StandardMaterial3D.new()
 		m.resource_name = nm
 		m.vertex_color_use_as_albedo = true
-		m.albedo_color = Color(1.9, 1.85, 1.75) if iron else Color(1.7, 1.7, 1.75)
+		m.albedo_color = Color(1.2, 1.17, 1.105) if iron else Color(0.88, 0.88, 0.905)
 		m.metallic = 0.75 if iron else 0.0
 		m.roughness = 0.42 if iron else 0.92
 		m.metallic_specular = 0.5 if iron else 0.2
@@ -536,7 +537,7 @@ static func giant_mat(nm: String) -> StandardMaterial3D:
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		if nm == "boss_stone":   # 다듬은 고대 돌: 면마다 다른 밝기는 정점 색, 결은 바위 결로 잘게
 			m.albedo_texture = load("res://assets/textures/cliff_rock_diff.jpg")
-			m.albedo_color = Color(2.5, 3.3, 4.5)
+			m.albedo_color = Color(1.35, 1.78, 2.43)
 			m.roughness = 0.78
 			m.metallic_specular = 0.35
 			m.rim_enabled = false
