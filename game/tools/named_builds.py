@@ -51,6 +51,8 @@ BUILDS = {
     # 외성 보루의 징발군
     "lv_berhan": dict(wide=1.12, tall=1.05, chest=1.2, hunch=-10, shoulder=0.05, skull=0.9),                            # 줄 앞에 곧게 선 수비장
     "lv_sien": dict(wide=0.88, tall=1.08, hunch=22, side=5, chin=12, shoulder=-0.02, skull=1.02),                       # 유리통을 지고 들여다보느라 굽은 추출장
+    # 무너진 룬 광산
+    "mn_tol": dict(wide=1.08, tall=0.98, chest=1.2, hunch=30, side=-6, chin=8, shoulder=0.06, skull=0.96),                # 여러 해 벽을 찍어 등과 어깨만 굵어진 몸
 }
 
 # 같은 몸 틀(옷·결정이 돋은 자리)이 한곳에 몰리지 않게 옮긴 사람

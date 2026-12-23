@@ -496,6 +496,11 @@ def camp_npcs():
             routine=['idle', 'look_around'], tint=[0.62, 0.58, 0.5], coat=[0.8, 0.74, 0.66],
             look=[0.92, 0.86, 0.8, 1.0, 1.0, 1.0], size=0.99, after='z10', name='풀려난 발굴꾼', talk='freed_digger',
             lines=['유적 문에 손을 대 보니까 아직 따뜻하더라고.', '그 문 안에는 파수병이 아직도 서 있어.']),
+        # 2막 「깊이 판 자리」(q_m05b) 뒤: 셋째 갱도에서 살아 나온 넷. 풀려난 사람 가까이, 큰불 쪽을 보고 앉았다.
+        npc('npc_f', 'sit_ground', (-3.6, -17.4), (-1.0, -16.0), tint=[.52, .48, .44], after='q_m05b', name='셋째 갱도의 광부', talk='third_miner', lines=['밝은 데는 아직 눈이 시려요.']),
+        npc('npc_m2', 'sit_ground', (-4.8, -16.0), (-2.0, -15.4), tint=[.47, .47, .46], routine=['tired'], after='q_m05b', name='셋째 갱도의 광부', lines=['물맛이 이렇게 좋은 줄 몰랐소.']),
+        npc('npc_m4', 'sit_ground', (-4.6, -18.8), (-2.0, -17.0), tint=[.5, .46, .42], routine=['tired'], after='q_m05b', name='셋째 갱도의 광부', lines=['자다가도 숨소리가 들려서 깨요.']),
+        npc('npc_f3', 'tired', (-2.6, -19.2), (-2.2, -16.8), tint=[.46, .48, .5], routine=['look_around'], after='q_m05b', name='셋째 갱도의 광부', lines=['루벤, 이드, 사라요. 다 적으셨죠?']),
     ]
 
 

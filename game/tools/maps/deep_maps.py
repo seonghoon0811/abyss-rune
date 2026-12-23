@@ -165,6 +165,7 @@ def _third(k):
                                         ('npc_m4', 'sit_ground', 25.0, 17.6, [.5, .46, .42], ['등이 켜져 있다고요? 정말로요?']), ('npc_f3', 'tired', 23.8, 18.9, [.46, .48, .5], ['저분들도 데리고 올라가야 돼요.'])):
         k.person(body, anim, k.at(x, y), k.at(18.0, 15.6), name='셋째 갱도의 광부', tint=tint, routine=['tired'] if anim != 'tired' else ['look_around'], after=on, lines=say,
                  **(dict(talk='third_miner') if body == 'npc_f' else {}))
+    k.dress(('ash_lying_a', 26.4, 18.6, 80), ('ash_lying_b', 26.3, 19.8, 95), ('ash_lying_a', 25.6, 20.8, 70))   # 옷을 덮어 놓은 셋
     k.rew('m05b_tol', 'named', 9.4, 9.0, '곡괭이를 놓지 못한 톨', need='s04_ask&!s04_tol', flag='s04_tol', mobs=[['miner', 'named', 'mn_tol'], ['miner', ''], ['miner', ''], ['miner', '']])
 
 

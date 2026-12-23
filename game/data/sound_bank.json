@@ -1,7 +1,7 @@
 {
   "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
-  "count": 1224,
-  "files": 4969,
+  "count": 1227,
+  "files": 4975,
   "sounds": {
     "amb/bed/abbey": {
       "files": [
@@ -20883,6 +20883,51 @@
       "dist": 40,
       "cat": "boss",
       "desc": "시엔 바닥에서 빨아들이기: 낮은 울림이 차오름 → 둘레가 조이고 한가운데가 터짐"
+    },
+    "boss/move_tol_pick": {
+      "files": [
+        "res://assets/audio/boss/move_tol_pick/0.ogg",
+        "res://assets/audio/boss/move_tol_pick/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "톨 벽 찍고 비틀기: 곡괭이가 돌에 박히고 → 비틀어 뽑은 돌이 터짐"
+    },
+    "boss/move_tol_dig": {
+      "files": [
+        "res://assets/audio/boss/move_tol_dig/0.ogg",
+        "res://assets/audio/boss/move_tol_dig/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "톨 옆으로 파 들어가기: 벽을 셋 찍을 때마다 금이 뻗어 나감"
+    },
+    "boss/move_tol_shove": {
+      "files": [
+        "res://assets/audio/boss/move_tol_shove/0.ogg",
+        "res://assets/audio/boss/move_tol_shove/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "톨 떠밀기: 곡괭이 자루를 가로로 쥐고 온몸으로 밂"
     }
   }
 }
