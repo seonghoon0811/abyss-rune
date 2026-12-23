@@ -9,6 +9,6 @@ void fragment() {
 	float age = clamp(UV.x, 0.0, 1.0);
 	float n = texture(noise_tex, vec2(age * 0.9 - TIME * 0.6, UV.y * 1.6)).g;
 	float rim = exp(-pow((1.0 - UV.y) / 0.07, 2.0)) * pow(1.0 - age, 2.2);
-	float body = smoothstep(0.0, 0.85, UV.y) * pow(1.0 - age, 1.3) * smoothstep(age * 0.75, age * 0.75 + 0.35, n);
-	ALBEDO = (vec3(1.0, 0.96, 0.9) * rim * 2.6 + COLOR.rgb * (body * 1.25 + rim * 1.4)) * COLOR.a;
+	float body = smoothstep(0.0, 0.95, UV.y) * pow(1.0 - age, 1.3) * smoothstep(age * 0.75, age * 0.75 + 0.35, n);
+	ALBEDO = (vec3(1.0, 0.96, 0.9) * rim * 2.6 + COLOR.rgb * (body * 1.25 + rim * 1.4)) * COLOR.a * smoothstep(0.0, 0.12, age);
 }

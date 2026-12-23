@@ -364,7 +364,8 @@ func _render_rune(delta: float) -> void:
 		_rune_power = move_toward(_rune_power, 0.0, delta * 4.0)
 		if _rune_power <= 0.0:
 			_rune = -1.0
-	model.set_overlay(_flash, hover, _rune, _rune_power, e.height * float(_cfg.get("scale", 1.0)))
+	# 우두머리는 싸우는 내내 커서가 올라가 있고 계속 맞는다: 보통 적만큼 빛나면 몸빛이 다 날아가 아이보리 덩어리로 보였다(g1.3.474)
+	model.set_overlay(_flash, hover * (0.22 if e.grand() else 1.0), _rune, _rune_power, e.height * float(_cfg.get("scale", 1.0)))
 
 
 ## 띄우기(대지 가르기·룬 해방, g1.3.53): 맞은 순간부터 포물선으로 떴다 떨어진다(규칙의 묶임 시간 안).
@@ -383,7 +384,9 @@ func on_hit(crit: bool, died: bool, dir := Vector2.ZERO) -> void:
 	if dir != Vector2.ZERO and not died:
 		model.flinch(dir, (0.25 if enemy.rank == "boss" else 0.45) * (1.6 if crit else 1.0))
 		_hit_big = crit
-	_flash = (1.0 if not crit else 1.3) * (0.32 if enemy.rank == "boss" else 1.0)   # 거인은 온몸이 하얗게 날아가 동작이 안 보였다(g1.3.241)
+	_flash = (1.0 if not crit else 1.3) * (0.13 if enemy.grand() else 0.32 if enemy.rank == "boss" else 1.0)   # 거인은 온몸이 하얗게 날아가 동작이 안 보였다(g1.3.241)
+	if enemy.grand() and not died:   # 거인은 칼에 멈추지 않는다: 무게는 제가 칠 때 싣는다(BlowFx)
+		return
 	model.hitstop(0.09 if crit or died else 0.06)
 
 
@@ -495,7 +498,7 @@ func _drive_anim(delta: float) -> void:
 				else:
 					model.play(_loco[0], 0.0)
 		Enemy.State.MOVE:
-			_drive_move(e)
+			_drive_move(e, delta)
 		Enemy.State.GROGGY:
 			if e.daze_why == "relay":   # 교대: 휘청이지 않고 문짝을 내리고 선다(g1.3.231)
 				if entered:
@@ -775,7 +778,24 @@ static func stride_for(kind: String, cfg: Dictionary, body: String) -> Vector2:
 ## 보스·네임드 기술 동작(g1.3.110): balance boss.moves.<기술>.anim(사람 몸)·anim_claw(감염자 몸) = [[시작, 동작, 빠르기, 처음 자리]].
 ## 처음 자리 -1 = 같은 동작을 이어서 빠르기만 바꿈 → '들어 올려 멈칫(0.08배) → 확 내려침' 같은 준비 버팀을 가져온 동작으로 만든다.
 ## 시간은 규칙 기술 시간 ÷ tempo(2단계는 빨라짐).
-func _drive_move(e: Enemy) -> void:
+var _sync_at := 0.0                    ## 기술 동작이 지금 있어야 할 자리(초). 멈춤이 없었다면 재생기가 와 있을 곳
+var _sync_sp := 0.0                    ## 그 동작의 제 빠르기
+
+const SYNC_LAG := 0.025                ## 이보다 늦으면 따라잡는다(초)
+const SYNC_GAIN := 7.0
+
+
+## 기술 동작을 판정 시계에 묶는다(g1.3.473). 맞을 때마다 몸이 0.06초씩 멈추고 그만큼 늦은 채로 갔더니, 연달아 맞는 보스는
+## 판정이 지나간 뒤에야 느릿느릿 팔을 휘둘렀다. 늦은 만큼 빨리 돌려 곧 제자리로 온다.
+func _keep_time(delta: float) -> void:
+	_sync_at += delta * _sync_sp
+	if _sync_sp <= 0.0 or not model.anim.is_playing():
+		return
+	var lag := _sync_at - model.anim.current_animation_position
+	model.set_anim_speed(_sync_sp * (1.0 + clampf((lag - SYNC_LAG) * SYNC_GAIN, 0.0, 1.6)))
+
+
+func _drive_move(e: Enemy, delta: float) -> void:
 	if e.move_n != _move_n:
 		_move_n = e.move_n
 		_anim_i = 0
@@ -788,12 +808,15 @@ func _drive_move(e: Enemy) -> void:
 		if not model.has_move(nm):
 			# 제 뼈대 몸(균열의 어미·결정 포식자 등)엔 사람·감염자 동작 이름이 없다 → 그 몸의 공격 동작으로(멈춰 선 채 기술이 나가지 않게)
 			nm = str(_attack_anim()[0])
+		_sync_sp = sp
 		if float(a[3]) < 0.0 and model.current == nm:
 			model.set_anim_speed(sp)
 		else:
+			_sync_at = maxf(float(a[3]), 0.0)
 			model.play_from(nm, maxf(float(a[3]), 0.0), sp, 0.08)
 			model.current = nm if _beastly else model.current
 		_anim_i += 1
+	_keep_time(delta)
 	if _anim_i >= list.size() and e.air <= 0.0 and not model.anim.is_playing():
 		model.play(_loco[0] if e.manner == null else e.manner.loco(e) + "_idle", 0.25)   # 동작이 기술보다 먼저 끝남 → 제 서기로
 	if _beastly and e.speed_now > 0.1 and STEP_ANIMS.has(model.current):   # 돌며 걷는 발은 실제 빠르기에 맞춘다
@@ -992,7 +1015,7 @@ func signal_fires(n: int, t: float) -> void:
 	end.tween_callback(_fires.queue_free)
 
 
-## 단계가 바뀜: 드랄은 셋째 단계에서 문짝을 세워 두고 싸운다 → 팔의 문짝을 끈다(문짝 마디 = tools/assets/split_gate.py).
+## 단계가 바뀜: 드랄은 셋째 단계에서 문짝을 세워 두고 싸운다 → 팔의 문짝을 끈다(문짝 마디 = tools/assets/stone_giant.py).
 func on_phase(n: int) -> void:
 	var gate := model.find_child("Drall_Gate", true, false) as Node3D
 	if gate != null:

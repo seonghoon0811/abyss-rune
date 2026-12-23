@@ -467,7 +467,13 @@ def _thump_syn(dur: float, f0: float = 120, f1: float = 38, decay: float = 0.18)
 
 
 def crackle(dur: float, rng: np.random.Generator, rate: float = 25.0, bright: float = 1.0) -> np.ndarray:
-    """불씨 튀는 딱딱 소리(포아송 간격, 크기·색 제각각)."""
+    """불씨 튀는 딱딱 — g1.3.502부터 실제 모닥불·불씨 녹음(real.crackle)이 주, 합성은 15%."""
+    import real
+    return _with_real(real.crackle(dur, rng, rate, bright), _crackle_syn(dur, rng, rate, bright), 0.15)
+
+
+def _crackle_syn(dur: float, rng: np.random.Generator, rate: float = 25.0, bright: float = 1.0) -> np.ndarray:
+    """(옛) 합성 딱딱."""
     n = sec(dur)
     y = np.zeros(n, dtype=np.float32)
     t = 0.0
@@ -487,11 +493,17 @@ def crackle(dur: float, rng: np.random.Generator, rate: float = 25.0, bright: fl
 
 
 def fire_bed(dur: float, rng: np.random.Generator, size: float = 1.0) -> np.ndarray:
-    """불길: 낮은 숨소리(일렁임) + 쉿 + 딱딱. size 0.3(횃불) ~ 2(큰 화로)."""
+    """불길 — g1.3.502부터 실제 횃불·모닥불·큰 불 녹음(real.fire_bed)이 주, 합성은 10%."""
+    import real
+    return _with_real(real.fire_bed(dur, rng, size), _fire_bed_syn(dur, rng, size), 0.1)
+
+
+def _fire_bed_syn(dur: float, rng: np.random.Generator, size: float = 1.0) -> np.ndarray:
+    """(옛) 합성 불길: 낮은 숨소리(일렁임) + 쉿 + 딱딱."""
     roar = lp(noise(dur, rng, "brown"), 180 + 120 * size) * (0.6 + 0.4 * lfo_noise(dur, 1.3, rng)) * (0.5 * size)
     hiss = bp(noise(dur, rng, "pink"), 1500, 7000) * (0.35 + 0.65 * lfo_noise(dur, 2.2, rng)) * 0.12
     lick = bp(noise(dur, rng, "pink"), 250, 900) * lfo_noise(dur, 3.0, rng) ** 2 * 0.3 * size
-    cr = crackle(dur, rng, rate=6 + 14 / max(size, 0.4), bright=1.0) * (0.55 if size < 1.2 else 0.75)
+    cr = _crackle_syn(dur, rng, rate=6 + 14 / max(size, 0.4), bright=1.0) * (0.55 if size < 1.2 else 0.75)
     return roar + hiss + lick + cr
 
 
