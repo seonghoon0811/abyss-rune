@@ -304,6 +304,7 @@ func test_gate_is_barred_while_he_lives() -> void:
 	e.take_hit(1e9, Vector2.RIGHT, 0.0)
 	for i in 120:   # 쓰러지는 순간의 멈춤이 지나간 뒤
 		w.step(PlayerCmd.new())
+	w.player.growth.level = 60   # 다음 곳의 레벨 문턱은 여기서 보는 것이 아니다
 	w.player.place(e.manner.post + Vector2(1.2, 0.0))
 	c.presses[&"interact"] = true
 	w._exit_cool = 0.0

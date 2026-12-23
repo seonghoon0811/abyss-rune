@@ -1440,11 +1440,13 @@ func _read_move(cmd: PlayerCmd) -> void:
 		path.append(goal)
 		_last_goal = goal
 		return
+	# 길을 잃었나: 싸우거나 맞아 멈추면 길이 지워진다. 커서가 그대로라고 다시 안 찾으면 누르고 있어도 제자리에 선다(g1.3.336, 수도원 봇이 찾음)
+	var lost := path.is_empty() and goal.distance_squared_to(pos) > 0.25
 	var moved_goal := _last_goal == Vector2.INF or goal.distance_squared_to(_last_goal) > 0.25
-	if cmd.move_pressed or (_repath_cd <= 0.0 and moved_goal):
+	if cmd.move_pressed or (_repath_cd <= 0.0 and (moved_goal or lost)):
 		set_path(nav.find_path(pos, goal))
 		_last_goal = goal
-		_repath_cd = hold_repath
+		_repath_cd = hold_repath if not path.is_empty() else hold_repath * 6.0   # 갈 수 없는 곳이면 드문드문
 
 
 ## 막혔을 때 미끄러질 곳: 커서에서 가장 가까운 걸을 곳(slide_reach 안). 길이가 곧은 거리 × slide_detour를 넘으면 원래 자리.

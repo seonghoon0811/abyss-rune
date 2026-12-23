@@ -1,7 +1,7 @@
 {
  "_note": "야영지 밖 거점·상단·떠돌이(g1.3.201, 거점-마을-만남 기획서 v1.1). 규칙 = src/sim/settlements.gd, 자리 = tools/maps/settle_maps.py. all = 모두 켜지면 켜지는 조건 · solved = 조건이 켜지는 순간의 이름 띠·글·보상(shards 빛 조각, flask 숨등 가득, xp, record 기록 조각 열쇠, mark 지도에 표시할 자리) · vigils = 불 지키기(time초, r m 안에 있어야 함, waves [[시작 초, [적]]], ring 몰려오는 거리) · wanderers = 떠돌이가 맡기는 일(task: vigil·pack·named·lamp·listen·gather) · homes = 귀환지로 부탁할 수 있는 사람 → 거점.",
  "maps": [
-  "field_01",
+  "ash_01", "ash_02", "ash_03", "ash_04", "ash_05", "ash_06", "ash_07", "ash_08", "ash_09",
   "under_01"
  ],
  "homes": {
@@ -71,7 +71,7 @@
   "w_runaway": {
    "title": "",
    "text": "목책 남쪽에 묻은 짐 자리가 지도에 표시되었다",
-   "mark": "field_01/f_hid3"
+   "mark": "ash_07/f_hid3"
   },
   "w_lost_guard": {
    "title": "",

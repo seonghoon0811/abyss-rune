@@ -23,7 +23,7 @@ const BOSS_BY_MAP := {
 
 ## 방 배치가 시드마다 달라 표식에 적을 수 없는 던전의 이름 있는 적(g1.3.231)
 ## 네임드 자리를 방마다 정해 놓은 지도. 등불·계단이 방마다 있어 입구 규칙을 그대로 쓰면 네임드가 거의 다 사라진다.
-const PLACED_NAMED_MAPS: Array[String] = ["monastery_01", "monastery_02", "monastery_03"]
+const PLACED_NAMED_MAPS: Array[String] = ["monastery_01", "monastery_02", "monastery_03", "bulwark_01", "bulwark_02", "bulwark_03"]
 const NAMED_BY_MAP := {
 	"dungeon_01": [["husk_priest", "named", "wax_priest"], ["husk", ""], ["husk", ""]],
 }
@@ -35,7 +35,7 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 	# g1.3.203 입구 둘레(성훈 님 12-22 「나오자마자 몹이 확 몰려와 바로 죽음」「입구 앞에 적이 와다다」): 시작점·지도 출구·
 	# 야영지·거점 문·쉼터·등불 둘레 entrance_clear 안엔 무리를 두지 않고, entrance_near까지는 작고 약한 무리만(near_*).
 	var entries := entrance_spots(map, nav)
-	var e_clear := float(s.get("entrance_clear", 32.0))
+	var e_clear := float(map.watch.get("clear", s.get("entrance_clear", 32.0)))   # 외성 보루(g1.3.339): 계단 여럿이 담 하나를 사이에 두고 모여 있어 32m면 병영이 통째로 빈다 → 한 화면
 	var e_near := float(s.get("entrance_near", 64.0))
 	# 「첫 구간」(작고 약한 무리)은 시작점 둘레 입구에서만 잰다. 거점 문·지하 굴까지 치면 들판 무리 39개 중 38개가 첫 구간이 된다(합친 판에서 잼).
 	var first: Array[Vector2] = []
@@ -43,6 +43,9 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 		if map.spawn != Vector2.INF and q.distance_to(map.spawn) < FIRST_R:
 			first.append(q)
 	var near_max := int(s.get("near_max", 3))
+	if plv >= int(s.get("alpha_lv", 5)):
+		e_near = minf(e_near, e_clear + float(s.get("near_grown", 14.0)))   # g1.3.218: 자란 뒤엔 입구 바로 둘레만 작은 무리(들판 끝까지 세 마리씩이던 것)
+	var f_gap := float(s.get("faction_gap", 30.0))
 	var alpha_lv := int(s.get("alpha_lv", 5))
 	var lv_max := int(s.get("pack_base", 4)) + maxi(plv - 1, 0) * int(s.get("pack_per_lv", 1))
 	var gap := float(s.get("min_gap", 18.0))
@@ -114,7 +117,7 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 	cands.append_array(_dense_candidates(map, nav))
 	var avoid: Array[Vector2] = [map.spawn]
 	var avoid_r: Array[float] = [spawn_clear]
-	for t: String in ["lamp", "exit", "rest"]:
+	for t: String in ["lamp", "exit", "walk", "rest"]:
 		for mk in map.markers_of(t):
 			if t == "lamp" and str(mk.get("hold", "")) != "":
 				continue   # g1.3.70: 약탈단이 지키는 등불(거점)은 안전한 원이 아니다 — 되찾은 뒤에야 켜진다
@@ -133,11 +136,21 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 		avoid_r.append(e_clear)
 	var count_by_zone: Dictionary = {}
 	var placed := 0
+	# 큰 들판은 후보가 4만 곳이라 싼 거르개부터(g1.3.290): 구역 번호는 찾아 둔 표로, 이미 놓은 무리는 16m 칸으로 묶어 둘레만 본다. 결과는 같다.
+	var zone_i := {}
+	for i in map.zones.size():
+		zone_i[str(map.zones[i].get("id", ""))] = i
+	var near_grid := {}
+	for t2 in taken:
+		_bucket(near_grid, t2)
 	for p in cands:
 		var z := map.zone_at(p)
-		var zi := map.zones.find(z) if not z.is_empty() else 1
+		var zi := int(zone_i.get(str(z.get("id", "")), -1)) if not z.is_empty() else 1
 		if (map.kind == "field" and zi <= 0) or bool(z.get("camp", false)):
 			continue   # 야영지(들판 첫 구역·camp 표시 구역) 안에는 없음
+		var n := int(count_by_zone.get(zi, 0))
+		if n >= roundi(float(int(z.get("packs", per_zone)) if not z.is_empty() else per_zone) * pack_k):
+			continue
 		var bad := false
 		var zsafe := float(z.get("safe", safe)) if not z.is_empty() else safe
 		for i in avoid.size():
@@ -153,14 +166,9 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 		var calm := calm_r > 0.0 and p.distance_to(map.spawn) < calm_r and not z.has("hold")
 		if calm:
 			g = maxf(g, calm_gap)
-		for t2 in taken:
-			if p.distance_to(t2) < g:
-				bad = true
-				break
-		if bad:
+		if _crowded(near_grid, p, g):
 			continue
-		var n := int(count_by_zone.get(zi, 0))
-		if n >= roundi(float(int(z.get("packs", per_zone)) if not z.is_empty() else per_zone) * pack_k):
+		if map.kind == "field" and _rival_near(out, group_of(str(z.get("faction", map.faction))), p, f_gap if map.watch.is_empty() else minf(f_gap, 14.0)):   # 보루는 약탈단과 수비대가 맞붙은 곳이라 먼저 놓인 쪽이 상대 방을 비우지 않게(g1.3.339)
 			continue
 		count_by_zone[zi] = n + 1
 		# 들판은 구역마다 순서대로, 던전(구역 하나에 몇 무리뿐)은 지도 전체 순서로 돌려 큰 떼만 몰리지 않게.
@@ -185,10 +193,59 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 		pk["wander"] = float(plan.get("wander", 0.0))
 		pk["faction"] = fac
 		out.append(pk)
-		taken.append(p)
+		_bucket(near_grid, p)
 	return out
 
 
+const NEAR_CELL := 16.0
+
+static func _bucket(grid: Dictionary, p: Vector2) -> void:
+	var k := Vector2i((p / NEAR_CELL).floor())
+	if not grid.has(k):
+		grid[k] = PackedVector2Array()
+	var arr: PackedVector2Array = grid[k]
+	arr.append(p)
+	grid[k] = arr
+
+
+## g 안에 이미 놓은 무리가 있나.
+static func _crowded(grid: Dictionary, p: Vector2, g: float) -> bool:
+	var a := Vector2i(((p - Vector2(g, g)) / NEAR_CELL).floor())
+	var b := Vector2i(((p + Vector2(g, g)) / NEAR_CELL).floor())
+	for y in range(a.y, b.y + 1):
+		for x in range(a.x, b.x + 1):
+			for q: Vector2 in grid.get(Vector2i(x, y), PackedVector2Array()):
+				if p.distance_to(q) < g:
+					return true
+	return false
+
+
+## 적 집단의 편(g1.3.218): 짐승 · 망자 · 약탈단 … 빈 집단(옛 구역 순서 규칙) = 망자.
+static func group_of(fac: String) -> String:
+	match fac:
+		"beasts", "strays", "scavengers":
+			return "beasts"
+		"", "dead", "sunken":
+			return "dead"
+	return fac
+
+
+## 대사·이름을 고르는 집단 이름(들판 배치용으로 잘게 나눈 이름을 옛 이름으로).
+static func voice_of(fac: String) -> String:
+	match fac:
+		"strays", "scavengers":
+			return "beasts"
+		"dead", "sunken":
+			return ""
+	return fac
+
+
+## 다른 편 무리가 gap 안에 있나(g1.3.218, 성훈 님 12-22 「왜 망자들이 바로 근처에 있고 바로 근처에 약탈꾼들이 있고」).
+static func _rival_near(packs: Array[Dictionary], group: String, p: Vector2, gap: float) -> bool:
+	for pk in packs:
+		if group_of(str(pk.get("faction", ""))) != group and p.distance_to(pk["at"] as Vector2) < gap:
+			return true
+	return false
 const FIRST_R := 40.0   ## 시작점에서 이 안의 입구만 「첫 구간」을 연다
 
 
@@ -238,7 +295,7 @@ static func entrance_spots(map: MapDef, nav: NavGrid) -> Array[Vector2]:
 	if map.spawn != Vector2.INF:
 		out.append(map.spawn)
 	# 등불은 던전에서만 입구(밝힌 등불에서 다시 시작) — 들판 등불은 길가 쉼터라 safe_r로 충분하고, 입구로 치면 들판 대부분이 「첫 구간」이 된다
-	for t: String in (["exit", "rest", "lamp"] if map.kind != "field" else ["exit", "rest"]):
+	for t: String in (["exit", "rest", "lamp"] if map.kind != "field" else ["exit", "rest", "walk"]):
 		for mk in map.markers_of(t):
 			if t == "lamp" and str(mk.get("hold", "")) != "":
 				continue
@@ -251,7 +308,14 @@ static func entrance_spots(map: MapDef, nav: NavGrid) -> Array[Vector2]:
 				out.append(Vector2(float(at[0]), float(at[1])))
 	# 야영지 구역의 틈: 구역 안 걷는 자리 중 3m 옆이 걷는 바깥 자리 → 8m 안에 겹치면 하나로
 	if map.kind == "field" and not map.zones.is_empty():
-		var b := map.bounds
+		# 야영지 구역 바닥을 두른 상자만 훑는다(칸 자리는 지도 전체를 훑던 것과 같게 2m 격자에 맞춤)
+		var b := Rect2()
+		for z in map.zones:
+			if _camp_zone(map, z):
+				for s in map.areas:
+					if s.id != "" and (z["areas"] as PackedStringArray).has(s.id):
+						b = s.bbox if b.size == Vector2.ZERO else b.merge(s.bbox)
+		b.position = map.bounds.position + ((b.position - map.bounds.position) / 2.0).floor() * 2.0
 		var y := b.position.y + 1.0
 		while y < b.end.y:
 			var x := b.position.x + 1.0
@@ -343,12 +407,19 @@ static func _reward_faction(kind: String, fac: String) -> Array:
 		"abbey": {"elite_chest": [["lamp_husk", "elite"], ["husk", ""], ["husk", ""], ["lunger", ""]],
 			"named": [["brute", "named"], ["lamp_husk", ""], ["lamp_husk", ""], ["husk", ""], ["husk", ""]],
 			"rune_altar": [["husk_priest", ""], ["lamp_husk", ""], ["husk", ""], ["husk", ""]]},
+		"bw_raid": {"elite_chest": [["slaver", "elite"], ["raider", ""], ["raider", ""], ["xbow", ""], ["xbow", ""], ["thrall", ""]],
+			"named": [["slaver", "named"], ["raider", ""], ["raider", ""], ["xbow", ""]],
+			"rune_altar": [["thrall", ""], ["thrall", ""], ["thrall", ""], ["raider", ""], ["xbow", ""]]},
+		"garrison": {"elite_chest": [["faceless_shield", "elite"], ["garrison_husk", ""], ["garrison_husk", ""], ["garrison_husk", ""], ["garrison_archer", ""], ["garrison_archer", ""]],
+			"named": [["faceless_shield", "named"], ["garrison_husk", ""], ["garrison_husk", ""], ["garrison_archer", ""]],
+			"rune_altar": [["garrison_husk", ""], ["garrison_husk", ""], ["garrison_archer", ""]]},
 		"rift": {"elite_chest": [["rift_brute", "elite"], ["shardling", ""], ["shardling", ""], ["rift_beast", ""]],
 			"named": [["rift_brute", "named"], ["resonant", ""], ["rift_beast", ""], ["shardling", ""]],
 			"rune_altar": [["resonant", ""], ["resonant", ""], ["rift_beast", ""], ["shardling", ""]],
 			"boss": [["rift_brute", "boss"], ["shardling", ""], ["shardling", ""], ["rift_beast", ""], ["rift_beast", ""]]},
 	}
 	fac = "abbey" if fac.begins_with("abbey") else fac
+	fac = "beasts" if group_of(fac) == "beasts" else fac
 	if not tbl.has(fac):
 		return []
 	return (tbl[fac] as Dictionary).get(kind, []) as Array
@@ -361,6 +432,24 @@ static func _mix_faction(fac: String, n: int) -> Dictionary:
 	# g1.3.129: 집단마다 새 종류(들개·까마귀·우두머리 / 석궁수·사냥개 / 드론·공명 기계 / 공명체)를 섞어 6가지 짜임 —
 	# 같은 짜임이 이웃 무리에 겹치지 않게 순서대로 돈다(참고작: 근접 떼 + 원거리 + 돌진 + 자폭이 섞인 무리).
 	match fac:
+		"strays":   # 야영지 가까운 들의 약한 짐승(g1.3.218) = 옛 첫 구역 짜임
+			return _mix(1, n)
+		"dead":     # 성벽 안 · 꺼진 화로 고원의 망자(g1.3.218) = 옛 3·4구역 짜임
+			return _mix(3, n)
+		"scavengers":   # 싸움이 지나간 빈 땅에 남은 것(g1.3.218): 까마귀와 굶은 들개 몇
+			var SC := ["carrion_crow", ""]
+			var SD := ["hound", ""]
+			return {"mobs": [SC, SC, SC], "wander": 8.0} if n % 2 == 0 else {"mobs": [SD, SD, SC, SC], "wander": 7.0}
+		"sunken":   # 가라앉은 마을 사람들(g1.3.218): 우물가에 모인 떼 · 제 집을 찾아 서성이는 둘셋 · 룬을 붙든 사제
+			var VH := ["husk", ""]
+			var VL := ["lunger", ""]
+			var VP := ["husk_priest", ""]
+			match n % 5:
+				0: return {"mobs": [VH, VH, VH, VH, VH, VL], "wander": 3.0}
+				1: return {"mobs": [VH, VH, VH], "wander": 9.0}
+				2: return {"mobs": [VP, VH, VH, VH, VH]}
+				3: return {"mobs": [VH, VH, VL, VL], "wander": 5.0}
+				_: return {"mobs": [["brute", "elite"], VH, VH, VP]}
 		"beasts":
 			var H := ["hound", ""]
 			var B := ["beast", ""]
@@ -385,6 +474,31 @@ static func _mix_faction(fac: String, n: int) -> Dictionary:
 				3: return {"mobs": [D, D, R], "wander": 9.0}
 				4: return {"mobs": [R, R, R, X]}
 				_: return {"mobs": [T, T, T, R, X], "wander": 6.0}
+		"bw_raid":
+			# 외성 보루의 약탈단(g1.3.336): 담을 뜯는 일꾼 떼와 지키는 칼잡이. 레벨 15~18이라 들판 약탈단보다 무리가 크다
+			var R := ["raider", ""]
+			var T := ["thrall", ""]
+			var X := ["xbow", ""]
+			var D := ["chain_hound", ""]
+			match n % 6:
+				0: return {"mobs": [R, T, T, T, T, T, T], "wander": 3.0}
+				1: return {"mobs": [R, R, R, X, X]}
+				2: return {"mobs": [["slaver", "elite"], T, T, T, R, R]}
+				3: return {"mobs": [D, D, D, R], "wander": 9.0}
+				4: return {"mobs": [X, X, X, R, R]}
+				_: return {"mobs": [T, T, T, T, R, X, D], "wander": 5.0}
+		"garrison":
+			# 수비대(g1.3.336): 방패를 앞에, 장창과 활을 뒤에 둔 근무조. 나팔이 울리면 조째로 자리를 바꾼다
+			var H := ["garrison_husk", ""]
+			var A := ["garrison_archer", ""]
+			var S := ["faceless_shield", ""]
+			match n % 6:
+				0: return {"mobs": [S, H, H, H, A, A]}
+				1: return {"mobs": [H, H, H, H, H, H]}
+				2: return {"mobs": [S, S, A, A, A]}
+				3: return {"mobs": [H, H, H, A]}
+				4: return {"mobs": [["faceless_shield", "elite"], S, H, H, H, A]}
+				_: return {"mobs": [S, H, H, H, H, H, A]}
 		"abbey":
 			# 꺼진 등불 수도원 바깥(g1.3.211): 불빛을 찾아 헤매는 재 떼(10~12)를 돌아다니며 쓸어 버린다. 사이사이 버티는 무리
 			var H := ["husk", ""]
@@ -511,6 +625,8 @@ static func _candidates(map: MapDef, nav: NavGrid, rng: Rng) -> Array[Vector2]:
 ## 무리 밀도를 따로 적은 구역(gap)의 덧 후보(g1.3.69): 좁은 길·마당이라 기본 후보(사방 2.5m 비어야 함)가 거의 없다 →
 ## 3m 간격, 사방 1.5m만 비면 후보. 기본 후보 뒤에 붙여(난수를 쓰지 않음) 옛 구역의 배치는 그대로 둔다.
 static func _dense_candidates(map: MapDef, nav: NavGrid) -> Array[Vector2]:
+	if nav.has_meta(&"dense"):   # 뒤에서 미리 뽑아 둔 것(warm)
+		return nav.get_meta(&"dense")
 	var out: Array[Vector2] = []
 	var b := map.bounds
 	var y := b.position.y + 1.5
@@ -526,6 +642,12 @@ static func _dense_candidates(map: MapDef, nav: NavGrid) -> Array[Vector2]:
 			x += 3.0
 		y += 3.0
 	return out
+
+
+## 다음 장 미리 짓기: 무리 후보 자리를 뒤에서 뽑아 격자에 적어 둔다(넘어가는 순간의 일을 줄인다).
+static func warm(map: MapDef, nav: NavGrid) -> void:
+	map.zone_at(map.spawn)
+	nav.set_meta(&"dense", _dense_candidates(map, nav))
 
 
 ## 적이 오지 않는 사람 자리(우리에 갇힌 사람 = until 은 뺌).

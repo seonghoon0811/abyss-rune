@@ -9,6 +9,8 @@ extends CanvasLayer
 const ZONE_NOTICE_K := 0.125   ## 알림 띠 윗변 = 화면 높이 × 이 값(900이면 112 — 대상 띠 아래, 야영지 화톳불 말풍선 위)
 const NOTICE_TIME := 2.6
 
+var _horn_told := 0                   ## 교대 나팔을 몇 번 알렸나
+var _bell_told := 0                   ## 묘소의 큰 종을 몇 번 알렸나
 var _version := ""
 var _banner_queue: Array = []   ## [글, 순위] — 떠 있는 띠가 끝나면 차례로(겹쳐 덮지 않음)
 var _fps_mode := 0       ## 0 = 한 줄(흐림), 1 = 자세히(시간 나눔·장치 전체 이름), 2 = 숨김
@@ -432,17 +434,25 @@ func on_events(list: Array[Dictionary]) -> void:
 				if _banner_pri == 0:   # 앞 지도 이름이 아직 떠 있으면 바로 걷는다(새 지도에 앞 지도 이름이 뜨던 것, g1.3.267)
 					_banner_t = 0.0
 					_banner_queue = _banner_queue.filter(func(q: Array) -> bool: return int(q[1]) != 0)
-				show_banner(str(e["name"]))
-				_set_zone(str(e["name"]))
+				# 큰 제목 = 지금 선 곳의 이름, 그곳을 품은 지역 이름은 밑줄로. 지역 이름을 크게 띄우니 늦불 마을 한가운데에
+				# 「잿빛 들판」이라고 떴다(성훈 님 12-22 「들판이라 해놓고 어딜 봐서 이게 들판이야」).
+				var here := str(e["name"])
+				if _world != null:
+					here = str(_world.map.zone_at(_world.player.pos).get("name", here))
+				show_banner(here)
+				_set_zone(here)
 				# g1.3.117 성훈 님 12-21 「이렇게 길게 표기되어 있는데 너무 별로」: 들어갈 때는 참고작처럼 이름(띠) + 짧은 한 줄
 				# (깊이 · 권장 레벨)만. 어떤 곳인지 긴 설명은 세계 지도(M) 정보 패널로 옮김.
 				var depth := str(e.get("depth", ""))
 				var lv := world_map.level_of(str(e.get("id", _world.map.id if _world != null else "")))
 				var parts: PackedStringArray = []
+				if here != str(e["name"]):
+					parts.append(str(e["name"]))
 				if depth != "":
 					parts.append(depth)
-				if lv != "":
-					parts.append("Lv " + lv)
+				if lv != "" and _world != null:
+					var zr := _world.thr.place_lv(_world.map.id, _world.player.pos)   # 지도 전체가 아니라 지금 선 곳의 레벨(g1.3.240)
+					parts.append("Lv %d" % zr.x if zr.x == zr.y else "Lv %d~%d" % [zr.x, zr.y])
 				if not parts.is_empty():
 					_about.text = "  ·  ".join(parts)
 					_about_said = false
@@ -477,7 +487,7 @@ func on_events(list: Array[Dictionary]) -> void:
 					_fade_zone_banner()
 				_set_zone(str(e["name"]))
 				if int(e.get("hold_left", -1)) > 0:
-					_say("사슬 약탈단 거점 · 무리를 모두 쓰러뜨리면 되찾는다 · 남은 무리 %d" % int(e["hold_left"]))
+					_say("%s · 무리를 모두 쓰러뜨리면 되찾는다 · 남은 무리 %d" % [str(e["name"]), int(e["hold_left"])])
 			&"record_read":
 				_rec_title.text = "%s · %s" % [str(e["title"]), str(e["place"])]
 				# 어절 단위로 직접 줄바꿈(엔진 줄바꿈은 한글 글자 사이에서도 끊음 — "두 배\n로")
@@ -506,6 +516,27 @@ func on_events(list: Array[Dictionary]) -> void:
 				show_banner(str(e["name"]), 1)
 			&"relay_lit":
 				_say("계단 앞 룬이 켜졌다 · 교대 시각이다")
+			&"bell_warn":
+				if str(e["room"]) != "" and _bell_told < 2:   # 처음 두 번만 말하고, 그 뒤엔 빛과 소리로 안다
+					_say("관의 새김이 켜졌다 · 곧 큰 종이 울린다")
+			&"bell_big":
+				if _bell_told < 2:
+					_bell_told += 1
+					show_banner("큰 종이 울린다", 1)
+			&"watch_horn":
+				if _horn_told < 2:   # 처음 두 번만 말한다
+					_horn_told += 1
+					show_banner("교대 나팔이 울린다", 1)
+					_say("교대 문이 열렸다")
+			&"watch_called":
+				_say("나팔 소리에 막사에서 %d명이 나온다" % int(e["n"]))
+			&"watch_tangle":
+				if int(e["n"]) > 0:
+					_say("두 나팔이 엇갈려 행렬이 멈춰 섰다")
+			&"watch_truce":
+				_say("담 위의 병사들이 봉화를 본다 · 한동안 먼저 덤비지 않는다")
+			&"crypt_quiet":
+				_say("%s · 이 방의 관이 모두 비었다" % str(e["name"]))
 			&"horde_start":
 				show_banner(str(e["name"]), 2)
 				if str(e["say"]) != "":
@@ -571,8 +602,25 @@ func on_events(list: Array[Dictionary]) -> void:
 				_say("%s · 곁을 지키는 무리가 아직 있다 · 남은 적 %d" % [str(e["name"]), int(e["left"])])
 			&"locked":
 				_say(str(e["text"]))
+			&"threshold_exit":   # 레벨 문턱(g1.3.240): 왜 막혔는지 + 언제 열리는지
+				if int(e["state"]) == Threshold.CLOSED:
+					show_banner("닫힌 길 · %s" % str(e["name"]), 1)
+					_say("%s\n안쪽 적 레벨 %d~%d · 레벨 %d부터 들어갈 수 있다" % [str(e["why"]), int(e["lo"]), int(e["hi"]), int(e["open_lv"])])
+				else:
+					show_banner("위험한 길 · %s" % str(e["name"]), 1)
+					_say("%s\n안쪽 적 레벨 %d~%d, 나보다 %d 높다 · 한 번 더 누르면 들어간다" % [str(e["why"]), int(e["lo"]), int(e["hi"]), int(e["gap"])])
+			&"threshold_zone":
+				if int(e["state"]) == Threshold.CLOSED:
+					show_banner("어둠이 밀어낸다 · %s" % str(e["name"]), 1)
+					_say("등불이 바닥까지 눕는다. 더 들어갈 수 없다\n이곳 적 레벨 %d~%d · 레벨 %d부터 들어갈 수 있다" % [int(e["lo"]), int(e["hi"]), int(e["open_lv"])])
+				else:
+					show_banner("위험한 곳 · %s" % str(e["name"]), 1)
+					_say("등불이 줄어든다. 이곳의 어둠이 내 빛보다 깊다\n이곳 적 레벨 %d~%d, 나보다 %d 높다" % [int(e["lo"]), int(e["hi"]), int(e["gap"])])
 			&"door_opened":
-				_say("%s · 이제 이 길로 드나들 수 있다" % str(e["name"]) if str(e["kind"]) == "back" else "%s · 룬 장막이 걷혔다" % str(e["name"]))
+				if str(e.get("say", "")) != "":
+					_say(str(e["say"]))
+				else:
+					_say("%s · 이제 이 길로 드나들 수 있다" % str(e["name"]) if str(e["kind"]) == "back" else "%s · 룬 장막이 걷혔다" % str(e["name"]))
 			&"interact_none":
 				_say("곁에 살필 것이 없다")
 			&"settle_entered":
@@ -775,6 +823,14 @@ func _say(text: String) -> void:
 
 func _set_zone(text: String) -> void:
 	_zone.text = text
+	# 구역 이름 옆 적 레벨(g1.3.240). 거점처럼 적이 없는 곳(1~1)은 이름만
+	if _world != null and not GameData.zone_levels().get(_world.map.id, {}).is_empty():
+		var r := _world.thr.place_lv(_world.map.id, _world.player.pos)
+		if r.y > 1:
+			_zone.text = "%s  Lv %d~%d" % [text, r.x, r.y]
+			_zone.add_theme_color_override("font_color", TargetFrame.gap_color(r.x - _world.player.level).lerp(Color(0.9, 0.8, 0.6), 0.35))
+		else:
+			_zone.add_theme_color_override("font_color", Color(0.9, 0.8, 0.6))
 	_zone_flash = 1.0
 
 
@@ -946,7 +1002,18 @@ func tick(delta: float) -> void:
 	_tick_vitals(delta)
 	_taint_pulse = maxf(_taint_pulse - delta * 1.6, 0.0)
 	var tk := _world.taint if _world != null else 0.0
-	_taint_vig.modulate.a = clampf(tk * tk * 0.85 + _taint_pulse * 0.35 * tk, 0.0, 1.0)
+	var ta := clampf(tk * tk * 0.85 + _taint_pulse * 0.35 * tk, 0.0, 1.0)
+	# 레벨 문턱의 어둠(g1.3.240): 같은 가장자리 그림을 검푸르게
+	var wa := _world.thr.weight * 0.95 if _world != null else 0.0
+	_taint_vig.modulate = Color(0.12, 0.16, 0.26, wa) if wa > ta else Color(1, 1, 1, ta)
+	# 지도를 편 동안 이름 띠·목표 글자가 지도 뒤로 비치지 않게(성훈 님 12-22 캡처)
+	_banner.visible = not world_map.visible
+	_banner_rule.visible = _banner.visible
+	_about.visible = _banner.visible
+	if world_map.visible:
+		_about_x.visible = false
+	elif _about_said and _about_t > 0.0:
+		_about_x.visible = true
 	if _banner_t > 0.0:
 		if target.engaged():
 			_fade_zone_banner()   # g1.3.32: 구역 이름이 떠 있는 사이 싸움이 붙으면 이름 띠는 걷는다(대상 띠와 겹침)

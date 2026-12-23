@@ -105,6 +105,7 @@ var _air := 0.0               ## 보스 도약 높이(화면, 규칙 air를 부�
 var _move_n := -1             ## 동작을 건 기술 번호(g1.3.110)
 var _anim_i := 0              ## 기술 동작 목록에서 다음에 걸 칸
 var _groggy_t := 0.0
+var _fires: Node3D = null      ## 머리 위 신호 불빛(g1.3.337)
 var _note: Label3D            ## 띄어쓰기에서만 줄을 바꾼다(Label3D의 자동 줄 바꿈은 한글 낱말 가운데를 자른다).
 func _wrap(text: String) -> String:
 	var out := ""
@@ -213,7 +214,7 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 	if e.crew >= 0:
 		model.add_tool(0.55)
 	if str(cfg.get("relic", "")) != "":
-		model.add_relic(str(cfg["relic"]))   # 네임드마다 지닌 물건(g1.3.210)
+		model.add_relic(str(cfg["relic"]), cfg.get("relic_fit", []))   # 네임드마다 지닌 물건(g1.3.210)
 	if _fly > 0.0:
 		_add_ground_shadow(float(cfg.get("radius", 0.4)) * 2.2)
 	if cfg.has("aura"):
@@ -263,7 +264,7 @@ func render(alpha: float, delta: float, dist: float, cam_basis: Basis) -> void:
 		_placed = false
 		return
 	var p := e.interp_pos(alpha)
-	_air = lerpf(_air, e.air, 1.0 - exp(-delta * 55.0)) if e.air > 0.0 or _air > 0.01 else 0.0
+	_air = lerpf(_air, e.air, 1.0 - exp(-delta * 55.0)) if e.air != 0.0 or _air > 0.01 else 0.0
 	# 규칙의 몸은 한 칸 만에 제 속도로 걷고 서고 밀린다 → 그림은 몇 프레임에 걸쳐 따라붙는다(g1.3.194). 멀리 옮겨지면(점멸·되살아남) 바로.
 	if not _placed or Vector2(_follow.pos.x, _follow.pos.z).distance_squared_to(p) > 9.0:
 		_placed = true
@@ -397,6 +398,8 @@ func _drive_anim(delta: float) -> void:
 	model.foe_gait = 0.0
 	model.set_speed(0.0)
 	match e.state:
+		_ when e.duty == "cower" and e.state != Enemy.State.DEAD:   # 담이 우는 소리에 엎드린다(외성 보루)
+			model.play("crouch" if not _beastly else "b_pant", 0.2, 1.0)
 		Enemy.State.IDLE when e.crew >= 0:
 			_drive_crew(e, entered)
 		Enemy.State.IDLE, Enemy.State.CHASE, Enemy.State.RETURN when e.manner != null:
@@ -438,6 +441,10 @@ func _drive_anim(delta: float) -> void:
 			if e.daze_why == "relay":   # 교대: 휘청이지 않고 문짝을 내리고 선다(g1.3.231)
 				if entered:
 					model.play("crouch", 0.45, 0.6)
+				return
+			if e.daze_why == "bell":   # 묘소의 종: 고개를 숙이고 멈춰 선다(g1.3.336)
+				if entered:
+					model.play("crouch" if not _beastly else "b_pant", 0.3, 0.5)
 				return
 			if e.daze_why == "wedge":   # 담에 박힌 문짝을 빼느라 버틴다
 				if entered:
@@ -800,6 +807,26 @@ func note(text: String, col: Color) -> void:
 	_note.visible = true
 
 
+## 봉화지기의 불빛: 머리 위에 불 n개가 하나씩 차례로 켜진다(색이 아니라 수로 읽는다).
+func signal_fires(n: int, t: float) -> void:
+	if is_instance_valid(_fires):
+		_fires.queue_free()
+	_fires = Node3D.new()
+	_fires.position = Vector3(0, enemy.height * scale_k + 2.05, 0)   # 이름과 두 줄 대사 위
+	add_child(_fires)
+	for i in n:
+		var f := FireFx.flame(Vector3.ZERO, 0.2, 0.95, "ember", "torch")
+		f.position.x = (float(i) - float(n - 1) * 0.5) * 0.85
+		_fires.add_child(f)
+		f.scale = Vector3.ONE * 0.01
+		var tw := f.create_tween()
+		tw.tween_interval(0.14 * i)
+		tw.tween_property(f, "scale", Vector3.ONE, 0.16)
+	var end := _fires.create_tween()
+	end.tween_interval(t)
+	end.tween_callback(_fires.queue_free)
+
+
 ## 단계가 바뀜: 드랄은 셋째 단계에서 문짝을 세워 두고 싸운다 → 팔의 문짝을 끈다(문짝 마디 = tools/assets/split_gate.py).
 func on_phase(n: int) -> void:
 	var gate := model.find_child("Drall_Gate", true, false) as Node3D
@@ -827,6 +854,8 @@ func _update_bar(cam_basis: Basis, delta: float) -> void:
 		_note.modulate.a = clampf(_note_t / 0.5, 0.0, 1.0)
 		_note.visible = _note_t > 0.0
 	var bark_low := false
+	if is_instance_valid(_fires):   # 몸이 돌아도 불빛 줄은 늘 화면 가로로 서서 수가 읽힌다
+		_fires.global_basis = Basis(Vector3.UP, atan2(-cam_basis.x.z, cam_basis.x.x))
 	if _bark != null and _bark.visible:
 		_bark_t -= delta
 		_bark.position = Vector3(0, e.height * scale_k + 1.2, 0)   # g1.3.168: 이름과 한 줄 띄움(지적 13)

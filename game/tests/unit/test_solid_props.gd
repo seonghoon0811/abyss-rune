@@ -3,7 +3,7 @@ extends TestCase
 
 
 func test_field_props_stay_solid() -> void:
-	var floor_of := {"field_01": 0.98, "under_01": 0.98, "monastery_01": 0.98}
+	var floor_of := {"ash_01": 0.98, "under_01": 0.98, "monastery_01": 0.98}
 	for id: String in floor_of:
 		var w := World.new(default_data(), 1, id)
 		var fresh := MapDef.parse(JSON.parse_string(FileAccess.get_file_as_string("res://data/maps/%s.json" % id)) as Dictionary)

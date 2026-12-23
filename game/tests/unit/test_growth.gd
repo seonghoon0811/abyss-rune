@@ -199,7 +199,7 @@ func test_vessel_gates_auto_runes() -> void:
 func test_enemy_level_scales_hp_dmg_xp_and_diff() -> void:
 	var w := _world()
 	var r := w.map_lv_range("dungeon_02")
-	check(r == Vector2i(8, 12), "무너진 룬 광산 = world.json 8~12 (%s)" % r)
+	check(r == Vector2i(24, 28), "무너진 룬 광산 = world.json 24~28 (%s)" % r)
 	var e := w.add_enemy("husk", w.player.pos + Vector2(5, 0))
 	var hp1 := e.hp_max
 	var dmg1 := e.dmg
@@ -215,7 +215,7 @@ func test_enemy_level_scales_hp_dmg_xp_and_diff() -> void:
 
 func test_spawned_enemies_get_map_levels() -> void:
 	World.spawn_default = true
-	var w := _world("field_01")
+	var w := _world("ash_01")
 	World.spawn_default = false
 	var lo := 99
 	var hi := 0
@@ -223,7 +223,7 @@ func test_spawned_enemies_get_map_levels() -> void:
 		lo = mini(lo, e.level)
 		hi = maxi(hi, e.level)
 	check(not w.enemies.is_empty(), "들판에 적이 선다")
-	check(lo >= 1 and hi <= 10 + 1, "잿빛 들판 적 레벨 1~10(네임드 +1) 안 (%d~%d)" % [lo, hi])
+	check(lo >= 1 and hi <= 20 + 1, "잿빛 들판 적 레벨 1~20(네임드 +1) 안 (%d~%d)" % [lo, hi])
 	check(hi > lo, "시작점에서 멀수록 높다")
 
 
@@ -271,7 +271,7 @@ func test_save_slot_roundtrip_world() -> void:
 	for i in SaveStore.SLOTS:
 		SaveStore.erase(i)
 	check(SaveStore.list().all(func(m: Dictionary) -> bool: return m.is_empty()), "빈 슬롯 넷")
-	var w := _world("field_01")
+	var w := _world("ash_01")
 	w.save_name = "시험 방랑자"
 	w.set_class("hunter")
 	w.player.growth.set_open_all(false)
@@ -292,7 +292,7 @@ func test_save_slot_roundtrip_world() -> void:
 	check(w2.player.class_id == "hunter" and w2.save_name == "시험 방랑자", "직업·이름")
 	check(w2.player.level == w.player.level and w2.player.growth.rank(&"skill_q") == 1, "레벨·배운 기술")
 	check(not w2.player.growth.open_all, "불러온 캐릭터는 칸이 닫힌 성장")
-	check(w2.map.id == "field_01", "들판 지도에서")
+	check(w2.map.id == "ash_01", "들판 지도에서")
 	if lamp != "":
 		check(w2.is_lamp_lit(lamp), "밝힌 등불이 남음")
 		check(w2.player.pos.distance_to(w.player.pos) < 8.0, "저장 지점(밝힌 등불) 곁에서 다시 시작 (%.1fm)" % w2.player.pos.distance_to(w.player.pos))

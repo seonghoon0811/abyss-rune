@@ -43,7 +43,7 @@ static func need_ok(need: String, w: World, who: String) -> bool:
 		"again":
 			return w.talk_met.has(who)
 		"freed":
-			return w.is_freed(arg, str(w.data.str_of("world.start_map")))
+			return w.freed_somewhere(arg)
 		"visited":
 			return w.visited.has(arg)
 		"flag":

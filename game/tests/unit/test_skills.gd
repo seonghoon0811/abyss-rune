@@ -222,7 +222,7 @@ func test_r_leap_never_teleports() -> void:
 	var worst := 0.0
 	var crossed := 0
 	var blocked := 0
-	var w := World.new(default_data(), 1, "field_01")
+	var w := World.new(default_data(), 1, "ash_01")
 	var home := w.player.pos
 	w.enemies.clear()
 	for seed_i in 60:

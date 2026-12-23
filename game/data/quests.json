@@ -48,14 +48,14 @@
    "steps": [
     {
      "kind": "light",
-     "map": "field_01",
+     "map": "ash_01",
      "target": "lamp_post",
      "text": "초소 길 등불에 불 붙이기",
      "pay": true
     },
     {
      "kind": "scene",
-     "map": "field_01",
+     "map": "ash_01",
      "target": "sera",
      "scene": "m01_fire",
      "text": "세라가 있는 불가로 가기"
@@ -76,20 +76,20 @@
    "steps": [
     {
      "kind": "light",
-     "map": "field_01",
+     "map": "ash_01",
      "target": "lamp_glade",
      "text": "북쪽 밭둑 등불에 불 붙이기"
     },
     {
      "kind": "flag",
-     "map": "field_01",
+     "map": "ash_01",
      "target": "f_rem2",
      "flag": "item_dispatch",
      "text": "쓰러진 전령 살피기"
     },
     {
      "kind": "scene",
-     "map": "field_01",
+     "map": "ash_01",
      "target": "sera",
      "scene": "m02_fire",
      "text": "세라에게 편지 통 전하기",
@@ -111,41 +111,41 @@
    "steps": [
     {
      "kind": "light",
-     "map": "field_01",
+     "map": "ash_08",
      "target": "lamp_village",
      "text": "가라앉은 마을 등불에 불 붙이기"
     },
     {
      "kind": "happened",
-     "map": "field_01",
-     "target": "lamp_stockade",
+     "map": "ash_07",
+     "target": "s_lamp_stock",
      "key": "z8",
      "text": "사슬 약탈단 목책 되찾기"
     },
     {
      "kind": "happened",
-     "map": "field_01",
+     "map": "ash_07",
      "target": "cage_stockade",
      "key": "cage_stockade",
      "text": "사슬 우리 부수기"
     },
     {
      "kind": "flag",
-     "map": "field_01",
+     "map": "ash_07",
      "target": "stele_stockade",
      "flag": "rub_stockade",
      "text": "쌓인 비석 조각 탁본 뜨기"
     },
     {
      "kind": "scene",
-     "map": "field_01",
+     "map": "ash_01",
      "target": "gatekeeper",
      "scene": "m03_names",
      "text": "풀려난 사람들 만나러 문으로 가기"
     },
     {
      "kind": "scene",
-     "map": "field_01",
+     "map": "ash_01",
      "target": "sera",
      "scene": "m03_fire",
      "text": "세라가 있는 불가로 가기",
@@ -164,7 +164,8 @@
    "xp": 3250,
    "shards": 60,
    "maps": [
-    "field_01",
+    "ash_01",
+    "ash_06",
     "monastery_01",
     "monastery_02",
     "monastery_03"
@@ -219,7 +220,8 @@
    "xp": 6050,
    "shards": 75,
    "maps": [
-    "field_01",
+    "ash_01",
+    "ash_05",
     "dungeon_01",
     "dungeon_01_f2"
    ],
@@ -245,7 +247,7 @@
     },
     {
      "kind": "scene",
-     "map": "field_01",
+     "map": "ash_01",
      "target": "reader",
      "scene": "m04_same_day",
      "text": "해독가에게 일지 들려주기",
@@ -264,13 +266,14 @@
    "xp": 13000,
    "shards": 90,
    "maps": [
-    "field_01",
+    "ash_01",
+    "ash_05",
     "under_01"
    ],
    "steps": [
     {
      "kind": "flag",
-     "map": "field_01",
+     "map": "ash_05",
      "target": "f_stele3",
      "flag": "rub_3",
      "text": "고원 이정 비석 탁본 뜨기"
@@ -308,7 +311,7 @@
  "scenes": {
   "m01_start": {
    "quest": "q_m01",
-   "map": "field_01",
+   "map": "ash_01",
    "need": "!flag:q_m01.1",
    "at": "sera",
    "r": 7,
@@ -327,7 +330,7 @@
   },
   "m01_meet": {
    "quest": "q_m01",
-   "map": "field_01",
+   "map": "ash_01",
    "need": "!flag:q_m01.1",
    "at": "lamp_post",
    "r": 8,
@@ -345,7 +348,7 @@
   },
   "m01_lit": {
    "quest": "q_m01",
-   "map": "field_01",
+   "map": "ash_01",
    "need": "flag:q_m01.1",
    "at": "lamp_post",
    "r": 16,
@@ -373,7 +376,7 @@
   },
   "m01_gate": {
    "quest": "q_m01",
-   "map": "field_01",
+   "map": "ash_01",
    "need": "flag:m01_go",
    "at": "gatekeeper",
    "r": 6,
@@ -407,7 +410,7 @@
   },
   "m01_fire": {
    "quest": "q_m01",
-   "map": "field_01",
+   "map": "ash_01",
    "need": "flag:m01_go",
    "at": "sera",
    "r": 6,
@@ -450,7 +453,7 @@
   },
   "m02_gate": {
    "quest": "q_m02",
-   "map": "field_01",
+   "map": "ash_01",
    "need": "flag:q_m01&!flag:q_m02.1",
    "at": "gatekeeper",
    "r": 7,
@@ -473,7 +476,7 @@
   },
   "m02_glade": {
    "quest": "q_m02",
-   "map": "field_01",
+   "map": "ash_01",
    "need": "flag:q_m02.1&!flag:item_dispatch",
    "at": "lamp_glade",
    "r": 14,
@@ -492,7 +495,7 @@
   },
   "m02_read": {
    "quest": "q_m02",
-   "map": "field_01",
+   "map": "ash_01",
    "need": "flag:item_dispatch&flag:q_m02.1",
    "at": "f_rem2",
    "r": 10,
@@ -511,7 +514,7 @@
   },
   "m02_fire": {
    "quest": "q_m02",
-   "map": "field_01",
+   "map": "ash_01",
    "need": "flag:q_m02.2",
    "at": "sera",
    "r": 6,
@@ -549,7 +552,7 @@
   },
   "m03_gate": {
    "quest": "q_m03",
-   "map": "field_01",
+   "map": "ash_01",
    "need": "flag:q_m02&!flag:q_m03.2",
    "at": "gatekeeper",
    "r": 7,
@@ -577,7 +580,7 @@
   },
   "m03_forge": {
    "quest": "q_m03",
-   "map": "field_01",
+   "map": "ash_01",
    "need": "flag:m03_ask&!flag:q_m03.2",
    "at": "durgan",
    "r": 5,
@@ -595,7 +598,7 @@
   },
   "m03_village": {
    "quest": "q_m03",
-   "map": "field_01",
+   "map": "ash_08",
    "need": "flag:q_m03.1",
    "at": "lamp_village",
    "r": 12,
@@ -614,10 +617,10 @@
   },
   "m03_out": {
    "quest": "q_m03",
-   "map": "field_01",
+   "map": "ash_07",
    "need": "flag:m03_ask&!flag:bren_down",
    "at": "m03_look",
-   "r": 9,
+   "r": 14,
    "fold": 16,
    "set": "m03_lure",
    "lines": [
@@ -637,9 +640,9 @@
   },
   "m03_bren": {
    "quest": "q_m03",
-   "map": "field_01",
+   "map": "ash_07",
    "need": "flag:bren_down",
-   "at": "b8",
+   "at": "bren",
    "r": 16,
    "fold": 24,
    "drop": 40,
@@ -652,7 +655,7 @@
   },
   "m03_cage": {
    "quest": "q_m03",
-   "map": "field_01",
+   "map": "ash_07",
    "need": "freed:z8&freed:cage_stockade",
    "at": "cage_stockade",
    "r": 9,
@@ -684,7 +687,7 @@
   },
   "m03_names": {
    "quest": "q_m03",
-   "map": "field_01",
+   "map": "ash_01",
    "need": "flag:q_m03.4",
    "at": "gatekeeper",
    "r": 7,
@@ -731,7 +734,7 @@
   },
   "m03_fire": {
    "quest": "q_m03",
-   "map": "field_01",
+   "map": "ash_01",
    "need": "flag:m03_in",
    "at": "sera",
    "r": 7,
@@ -754,7 +757,7 @@
   },
   "m03_sleep": {
    "quest": "q_m03",
-   "map": "field_01",
+   "map": "ash_01",
    "need": "flag:q_m03",
    "at": "gatekeeper",
    "r": 6,
@@ -772,7 +775,7 @@
   },
   "m03b_gate": {
    "quest": "q_m03b",
-   "map": "field_01",
+   "map": "ash_01",
    "need": "flag:q_m03",
    "at": "gatekeeper",
    "r": 6,
@@ -795,7 +798,7 @@
   },
   "m03b_sera": {
    "quest": "q_m03b",
-   "map": "field_01",
+   "map": "ash_01",
    "need": "flag:m03b_ask",
    "at": "sera",
    "r": 5,
@@ -918,7 +921,7 @@
   },
   "m03b_paper": {
    "quest": "q_m03b",
-   "map": "field_01",
+   "map": "ash_01",
    "need": "flag:q_m03b",
    "at": "sera",
    "r": 6,
@@ -965,7 +968,7 @@
   },
   "m04_desk": {
    "quest": "q_m04",
-   "map": "field_01",
+   "map": "ash_01",
    "need": "flag:q_m03b",
    "at": "reader",
    "r": 6,
@@ -1036,7 +1039,7 @@
   },
   "m04_same_day": {
    "quest": "q_m04",
-   "map": "field_01",
+   "map": "ash_01",
    "need": "flag:q_m04.3",
    "at": "reader",
    "r": 6,
@@ -1078,7 +1081,7 @@
   },
   "m04b_desk": {
    "quest": "q_m04b",
-   "map": "field_01",
+   "map": "ash_01",
    "need": "flag:q_m04",
    "at": "reader",
    "r": 6,
@@ -1174,7 +1177,7 @@
   },
   "m04b_warm": {
    "quest": "q_m04b",
-   "map": "field_01",
+   "map": "ash_01",
    "need": "flag:q_m04b",
    "at": "reader",
    "r": 6,

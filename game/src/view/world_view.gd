@@ -174,7 +174,8 @@ func prepare_maps(ids: Array, minimap: Minimap, progress: Callable) -> void:
 	await get_tree().process_frame
 	build_map(world.map.id)
 	for id: Variant in ids:
-		minimap.prebuild(world.data.map(str(id)))
+		if str(id) == world.map.id or world.data.map(str(id)).markers_of("walk").is_empty():   # 이어진 큰 장은 다가갈 때(look_ahead)
+			minimap.prebuild(world.data.map(str(id)))
 	progress.call(1.0, "지도")
 	_rebuild_map()
 
@@ -182,6 +183,9 @@ func prepare_maps(ids: Array, minimap: Minimap, progress: Callable) -> void:
 ## 아직 짓지 않은 지도면 3D 그림을 짓는다(보이지 않게). 이미 있으면 아무것도 안 한다.
 func build_map(id: String) -> void:
 	if _views.has(id):
+		return
+	if ahead.id == id:   # 짓는 중이던 장을 벌써 넘었다: 불러오는 화면 뒤에서 마저 짓는다
+		_views[id] = ahead.finish(world.data, self, _ahead_map)
 		return
 	var m := world.data.map(id)
 	var nav := NavGrid.for_map(m, world.data.num("world.nav_cell"), world.data.num("world.clearance"))
@@ -198,6 +202,61 @@ func build_map(id: String) -> void:
 
 func has_map(id: String) -> bool:
 	return _views.has(id)
+
+
+## 들판 다음 장을 걷는 동안 지어 둔다(프레임마다, main이 부름).
+func look_ahead(minimap: Minimap) -> void:
+	_ahead_map = minimap
+	if ahead.busy():
+		var nid := ahead.id
+		var mv := ahead.tick(world.data, self, minimap)
+		if mv != null:
+			_views[nid] = mv
+			_ready_ahead[nid] = true
+		return
+	if OS.has_feature("web"):   # 웹판은 실이 없다 → 넘을 때 불러오는 화면
+		return
+	_ahead_t -= _dt
+	if _ahead_t > 0.0:
+		return
+	_ahead_t = 0.5
+	var nid2 := SheetAhead.want(world, _views)
+	if nid2 != "":
+		_drop_far_sheets()
+		var mv2 := _new_map_view()
+		mv2.kit.share_from(map_view.kit)
+		ahead.start(world.data, nid2, mv2, minimap)
+
+
+## 이어진 장은 지금 장과 가장 가까운 것 몇 장만 남긴다.
+func _drop_far_sheets() -> void:
+	var sheets: Array[String] = []
+	for id: String in _views:
+		if id != world.map.id and not (_views[id] as MapView).map.markers_of("walk").is_empty():
+			sheets.append(id)
+	while sheets.size() > SheetAhead.KEEP - 2:
+		var far := ""
+		var far_d := -1.0
+		for id in sheets:
+			var b := (_views[id] as MapView).map.bounds
+			var d := world.player.pos.distance_to(world.player.pos.clamp(b.position, b.end))
+			if d > far_d:
+				far_d = d
+				far = id
+		sheets.erase(far)
+		(_views[far] as MapView).queue_free()
+		_views.erase(far)
+		_ready_ahead.erase(far)
+
+
+var ahead := SheetAhead.new()
+var _ahead_t := 0.0
+var _ahead_map: Minimap
+var _ready_ahead: Dictionary = {}   ## 걸어서 넘을 장 → true(같은 들판 재료라 따로 훑지 않는다)
+
+
+func _exit_tree() -> void:
+	ahead.drop()
 
 
 static var prewarm := true   ## 시험 도구만 끈다(소프트웨어 그리기에선 미리 그리기만 4분)
@@ -343,7 +402,7 @@ func sweep(progress: Callable) -> void:
 
 ## 이 그래픽 단계에서 훑어 둔 지도인가(아니면 처음 들어갈 때 불러오는 화면 뒤에서 훑는다).
 func is_swept(id: String) -> bool:
-	return OS.has_feature("web") or _rehearsed.has("지도|%d|%s" % [graphics.level, id])
+	return OS.has_feature("web") or _ready_ahead.has(id) or _rehearsed.has("지도|%d|%s" % [graphics.level, id])
 
 
 const SWEEP_STEP := 22.0
@@ -596,6 +655,24 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"horde_rise":   # 재 떼가 바닥에서 일어남(g1.3.211)
 				var hp: Vector2 = e["pos"]
 				vfx.sparks(Vector3(hp.x, 0.15, hp.y), Vector3.UP, Color(0.62, 0.6, 0.58), 7, 3.0, 60.0, 0.5, 0.35, 5.0)
+			&"coffin_open":   # 묘소: 관 뚜껑이 밀린다(g1.3.336)
+				var co: Vector2 = e["pos"]
+				vfx.sparks(Vector3(co.x, 0.15, co.y), Vector3.UP, Color(0.6, 0.6, 0.62), 5, 2.4, 60.0, 0.5, 0.35, 5.0)
+				if map_view.crypt_view != null:
+					map_view.crypt_view.on_open(str(e["room"]), int(e["i"]))
+			&"bell_big":
+				_shake_req = maxf(_shake_req, 0.18)
+			&"bell_small":
+				var bp: Vector2 = e["pos"]
+				fx.shock(Vector3(bp.x, 0.1, bp.y), 4.5, 0.6, Color(0.62, 0.78, 1.0))
+			&"watch_horn":
+				_shake_req = maxf(_shake_req, 0.15)
+				if bool(e["by_hand"]):
+					var wp: Vector2 = e["pos"]
+					fx.shock(Vector3(wp.x, 0.1, wp.y), 6.0, 0.7, Color(0.95, 0.82, 0.55))
+			&"feud_hit":   # 수비대와 약탈단이 서로 때린다
+				var ft: Vector2 = e["pos"]
+				vfx.sparks(Vector3(ft.x, 1.1, ft.y), Vector3.UP, Color(0.75, 0.7, 0.62), 4, 2.6, 60.0, 0.35, 0.3, 5.0)
 			&"horde_start", &"horde_wave":
 				_shake_req = maxf(_shake_req, 0.2)
 			&"enemy_summoned":   # 부르기: 졸개가 땅에서 솟는 자리
@@ -613,6 +690,10 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"enemy_tele_cancel":
 				fx.cancel_telegraph(int(e["id"]))
 				toss.cancel(int(e["id"]))
+			&"foe_signal":
+				var sg: EnemyView = _enemy_views.get(int(e["id"]))
+				if sg != null:
+					sg.signal_fires(int(e["n"]), float(e["time"]))
 			&"beast_dusk":
 				_dusk_t = float(e["time"])
 			&"beast_eyes":
@@ -1004,6 +1085,8 @@ func render(alpha: float) -> void:
 		if map_view.inter_view != null:
 			map_view.inter_view.set_hover(hovered_use)
 			map_view.inter_view.tick(player_view.position, _dt)
+			if map_view.crypt_view != null:
+				map_view.crypt_view.tick(_dt, world.bells)
 			quest_marks.tick(world, player_view.position, map_view.inter_view.speaking, _dt)
 		if world.talking != "":
 			map_view.talk_follow(player_view.position)
@@ -1017,6 +1100,7 @@ func render(alpha: float) -> void:
 	if _lantern != null and _lantern_base > 0.0:
 		_tick_kindle(_dt)
 		var want := (_lantern_base + 0.5 * float(world.player.embers) + float(world.kindle.step)) * (1.0 - 0.55 * _hush_k)
+		want *= 1.0 - 0.5 * world.thr.weight   # 레벨 문턱(g1.3.240): 내 빛보다 깊은 곳에서는 등불이 줄어든다
 		_lantern.omni_range = move_toward(_lantern.omni_range, want, 3.0 * _dt)
 	_time += _dt
 	for l in _flicker:
@@ -1404,6 +1488,8 @@ func _sync_places() -> void:
 	map_view.sync_towers(world)
 	if map_view.inter_view != null:
 		map_view.inter_view.sync(world.inter)
+		if map_view.crypt_view != null:
+			map_view.crypt_view.sync(world.bells)
 	_light_check = 0.0
 
 
@@ -1430,6 +1516,8 @@ func _rebuild_map() -> void:
 	map_view.sync_towers(world)
 	if map_view.inter_view != null:
 		map_view.inter_view.sync(world.inter)   # 열어 본 그릇·부순 잔해(g1.3.126)
+		if map_view.crypt_view != null:
+			map_view.crypt_view.sync(world.bells)
 	_lights.clear()
 	_flicker.clear()
 	for l in _lights_all():
@@ -1525,20 +1613,77 @@ func _zone_light() -> void:
 		return
 	var want := map_view.camp_light_weight(Vector2(player_view.position.x, player_view.position.z))
 	var k := want if _zone_k < 0.0 else move_toward(_zone_k, want, 1.5 * _dt)
-	if absf(k - _zone_k) < 0.0005 and absf(_hall_k - _hall_lit) < 0.0005 and absf(_dusk - _dusk_lit) < 0.0005:
+	var moving := _blend_air(_zone_k < 0.0)
+	if not moving and absf(k - _zone_k) < 0.0005 and absf(_hall_k - _hall_lit) < 0.0005 and absf(_dusk - _dusk_lit) < 0.0005:
 		return
 	_dusk_lit = _dusk
 	_zone_k = k
 	_hall_lit = _hall_k
 	var fp := Graphics.is_forward_plus()
-	_sky_light.light_energy = lerpf(MOON_FIELD if fp else MOON_FIELD_GL, MOON_CAMP if fp else MOON_CAMP_GL, k)
-	_env.ambient_light_energy = lerpf(AMBIENT_FIELD if fp else AMBIENT_FIELD_GL, AMBIENT_CAMP if fp else AMBIENT_CAMP_GL, k)
+	_sky_light.light_energy = lerpf((MOON_FIELD if fp else MOON_FIELD_GL) * _air_sky, MOON_CAMP if fp else MOON_CAMP_GL, k)
+	_env.ambient_light_energy = lerpf((AMBIENT_FIELD if fp else AMBIENT_FIELD_GL) * _air_amb, AMBIENT_CAMP if fp else AMBIENT_CAMP_GL, k)
+	_sky_light.light_color = _air_col.lerp(MOON_COLOR, k)
+	_env.fog_light_color = _air_fog.lerp(FOG_FIELD if fp else FOG_GL_FIELD, k)
 	if _vignette:
 		_vignette.set_shader_parameter("strength", lerpf(lerpf(VIGNETTE_FIELD, VIGNETTE_CAMP, k), VIGNETTE_HALL, _hall_k))
 	_env.ambient_light_energy *= lerpf(1.0, 1.7, _hall_k)   # 어둠 하한: 불에서 먼 방 구석도 벽과 물건이 읽히게
 	_env.ambient_light_energy *= lerpf(1.0, 0.55, _dusk)
 	_sky_light.light_energy *= lerpf(1.0, 0.45, _dusk)
 	_sky_light.light_energy *= lerpf(1.0, 0.7 if fp else 0.5, _hall_k)   # 지붕 밑(g1.3.178): 하늘빛은 그림자가 막고, 그림자 없는 웹은 세기로
+
+
+## 구역 공기(성훈 님 12-22 「이름과 맵배경이 너무 안 어울리는걸?」): 지도 구역의 air 이름마다 하늘빛·바탕빛 배율과 색, 안개 색.
+## 이웃 구역이 바닥만 다른 같은 잿빛으로 보이지 않게, 등탑 빛이 닿는 밭은 금빛, 솔숲은 청록 그늘, 불 놓은 밭은 붉은 재로 갈린다.
+## 이름이 없는 구역과 옛 지도는 "" = 예전 잿빛 황혼 그대로.
+const AIRS := {
+	"": [1.0, 1.0, MOON_COLOR, FOG_FIELD],
+	"gold": [1.75, 1.8, Color(1.0, 0.85, 0.6), Color(0.25, 0.2, 0.12)],
+	"stubble": [1.45, 1.6, Color(0.95, 0.88, 0.74), Color(0.2, 0.185, 0.15)],
+	"mill": [1.45, 1.6, Color(0.84, 0.92, 0.8), Color(0.15, 0.18, 0.15)],
+	"hamlet": [1.45, 1.6, Color(0.96, 0.87, 0.76), Color(0.2, 0.175, 0.15)],
+	"pine": [1.05, 1.5, Color(0.6, 0.82, 0.8), Color(0.07, 0.13, 0.13)],
+	"orchard": [1.5, 1.6, Color(1.0, 0.86, 0.68), Color(0.21, 0.17, 0.13)],
+	"river": [1.4, 1.6, Color(0.78, 0.88, 0.96), Color(0.15, 0.18, 0.2)],
+	"war": [1.5, 1.6, Color(0.88, 0.8, 0.76), Color(0.17, 0.14, 0.13)],
+	"beacon": [1.5, 1.6, Color(0.82, 0.86, 0.94), Color(0.14, 0.16, 0.2)],
+	"burnt": [1.3, 1.5, Color(0.96, 0.84, 0.77), Color(0.165, 0.14, 0.125)],
+	"pasture": [1.5, 1.65, Color(0.9, 0.94, 0.8), Color(0.17, 0.185, 0.15)],
+	"pilgrim": [1.5, 1.6, Color(1.0, 0.9, 0.74), Color(0.2, 0.18, 0.145)],
+	"crow": [1.3, 1.5, Color(0.8, 0.8, 0.92), Color(0.135, 0.135, 0.175)],
+	"reed": [1.3, 1.6, Color(0.76, 0.92, 0.8), Color(0.11, 0.165, 0.14)],
+	"caravan": [1.45, 1.6, Color(1.0, 0.86, 0.7), Color(0.2, 0.165, 0.13)],
+	"fort": [1.45, 1.5, Color(0.86, 0.86, 0.88), Color(0.17, 0.17, 0.18)],
+}
+const AIR_TIME := 2.2   ## 구역을 넘을 때 공기가 바뀌는 시간(초)
+var _air_sky := 1.0
+var _air_amb := 1.0
+var _air_col := MOON_COLOR
+var _air_fog := FOG_FIELD
+var _air_last := ""
+
+
+## 지금 선 구역의 공기로 조금씩 옮긴다. now = 바로 맞춤. 아직 옮기는 중이면 true.
+func _blend_air(now: bool) -> bool:
+	var z := world.map.zone_at(Vector2(player_view.position.x, player_view.position.z))
+	if not z.is_empty():   # 구역 사이 틈에서는 앞 구역 공기를 그대로
+		_air_last = str(z.get("air", ""))
+	elif now:
+		_air_last = ""
+	var a: Array = AIRS.get(_air_last, AIRS[""])
+	var col: Color = a[2]
+	var fog: Color = a[3]
+	if fog == FOG_FIELD and not Graphics.is_forward_plus():
+		fog = FOG_GL_FIELD
+	if is_equal_approx(_air_sky, float(a[0])) and _air_col.is_equal_approx(col) and _air_fog.is_equal_approx(fog):
+		return false
+	var t := 1.0 if now else 1.0 - exp(-3.0 * _dt / AIR_TIME)
+	if absf(_air_sky - float(a[0])) < 0.004 and absf(_air_col.g - col.g) < 0.004 and absf(_air_col.b - col.b) < 0.004:
+		t = 1.0
+	_air_sky = lerpf(_air_sky, float(a[0]), t)
+	_air_amb = lerpf(_air_amb, float(a[1]), t)
+	_air_col = _air_col.lerp(col, t)
+	_air_fog = _air_fog.lerp(fog, t)
+	return true
 
 
 ## g1.3.81 빛 구조(원인 기준서 4장): 바탕빛 거의 0 · 화면 왼쪽에서 비스듬히 드는 약한 잿빛 달빛(해·파란 하늘 없음 — 아트 규칙 0-5) ·

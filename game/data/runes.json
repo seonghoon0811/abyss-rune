@@ -17,7 +17,7 @@
       "where": "잿빛 들판 — 사슬 약탈단 목책에 쌓인 비석 조각",
       "get": {
         "how": "stele",
-        "map": "field_01",
+        "map": "ash_07",
         "id": "stele_stockade"
       }
     },
@@ -25,10 +25,10 @@
       "name": "맞바람",
       "gloss": "마주 부는 바람",
       "desc": "마주 불어오는 바람. 쓰면 몸이 바람을 타고 물러나며 친다.",
-      "where": "잿빛 들판 — 화로 고원 이정 비석 탁본",
+      "where": "잿빛 들판 — 거대 화로 곁 이정 비석 탁본",
       "get": {
         "how": "stele",
-        "map": "field_01",
+        "map": "ash_05",
         "id": "f_stele3"
       }
     },

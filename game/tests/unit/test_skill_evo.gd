@@ -9,9 +9,16 @@ const KEYS := ["a", "b", "a2", "b2"]
 const FAMS := ["ember", "blade", "frost", "bolt", "shadow"]
 
 
+var _data := {}   ## 직업·무기 → 데이터. 아래 수백 번 써 보기가 판마다 지도를 다 다시 읽어 메모리 12GB를 넘겼다
+
+
 func _world(cid := "berserker", wid := "") -> World:
-	var d := default_data()
-	d.class_id = cid
+	var key := cid + "/" + wid
+	if not _data.has(key):
+		var fresh := default_data()
+		fresh.class_id = cid
+		_data[key] = fresh
+	var d: GameData = _data[key]
 	var w := World.new(d, 1, "test_open")
 	if wid != "":
 		w.set_weapon(wid)   # 새 무기(검과 방패 등)의 기술

@@ -45,6 +45,7 @@ func _initialize() -> void:
 				var xy := s.split(",")
 				_spots.append(Vector2(float(xy[0]), float(xy[1])))
 	DirAccess.make_dir_recursive_absolute(_out)
+	World.auto_default = false   # 자동 기술 이펙트가 땅을 가리지 않게
 	_run.call_deferred()
 
 
@@ -62,6 +63,14 @@ func _run() -> void:
 		while (world.map.id != _map or not bool(_main.get("playing"))) and waited < 600:
 			await process_frame
 			waited += 1
+	if OS.get_cmdline_user_args().has("--title"):   # 지도에 들어설 때 뜨는 큰 이름
+		var hud: Node = _main.get("hud")
+		for i in 60:
+			await process_frame
+			if (hud.get("_banner") as CanvasItem).modulate.a > 0.9:
+				break
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(_out.path_join("title.png"))
 	for f in _flags:
 		world.set_flag(f)
 	for i in _outing:
@@ -118,8 +127,13 @@ func _run() -> void:
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(_out.path_join("w_%s.png" % gid))
 	for p in _spots:
-		world.player.place(p)
-		for i in 30:
+		world.player.place(world.nav.nearest_walkable(p, 6.0) if not world.nav.walkable(p) else p)
+		RenderingServer.render_loop_enabled = false   # 소프트웨어 그리기에서 기다리는 틀을 건너뛰어 빨리 찍는다
+		for i in 40:
+			await process_frame
+		(_main.get("view") as Node).set("_zone_k", -1.0)   # 구역 공기를 바로 맞춘다(실제로는 2초쯤에 걸쳐 바뀐다)
+		RenderingServer.render_loop_enabled = true
+		for i in 4:
 			await process_frame
 		await RenderingServer.frame_post_draw
 		var path := _out.path_join("s%02d_%d_%d.png" % [k, roundi(p.x), roundi(p.y)])

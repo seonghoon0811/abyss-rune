@@ -416,6 +416,7 @@ func _process(delta: float) -> void:
 		_save()
 	var t3 := Time.get_ticks_usec()
 	view.render(clock.alpha)
+	view.look_ahead(hud.minimap)
 	HitchLog.add(&"화면", t3)
 	rig.shake(view.take_shake() * Settings.shake)
 	rig.follow(view.focus_point(), delta)
@@ -429,7 +430,7 @@ func _process(delta: float) -> void:
 ## 소식 중 아직 3D 그림이 없거나 훑어 두지 않은(셰이더 준비 안 된) 지도로 바뀐 것이 있으면 그 id.
 func _unbuilt_map(events: Array[Dictionary]) -> String:
 	for e in events:
-		if e["kind"] == &"map_loaded" and not (view.has_map(str(e["id"])) and view.is_swept(str(e["id"]))):
+		if e["kind"] == &"map_loaded" and not (view.has_map(str(e["id"])) and (bool(e.get("walked", false)) or view.is_swept(str(e["id"])))):
 			return str(e["id"])
 	return ""
 

@@ -58,31 +58,39 @@ func todo() -> String:
 	return str(step_now().get("text", "")) if o.is_empty() else str(o["text"])
 
 
-## 할 일이 있는 자리. 다른 지도에 있거나 할 일이 없으면 Vector2.INF.
+## 할 일이 있는 자리. 들판의 다른 장이나 다른 지도에 있으면 그리로 가는 길 끝·출입구. 길이 없거나 할 일이 없으면 Vector2.INF.
 func target_pos() -> Vector2:
 	var st := step_now()
 	if st.is_empty():
 		return Vector2.INF
-	if str(st["map"]) != w.map.id:
-		return _way_out(str(st["map"]))
 	var o := offer()
-	return spot(str(st["target"])) if o.is_empty() else spot(str(o["who"]))
+	var id := str(st["target"]) if o.is_empty() else str(o["who"])
+	var to := str(st["map"]) if o.is_empty() else str((cfg["scenes"][str(o["scene"])] as Dictionary)["map"])
+	return spot(id) if to == w.map.id else _way_out(to, id)
 
 
-var _ways: Dictionary = {}     ## "퀘스트/지금 지도/갈 지도" → 나갈 출입구 자리
-
-
-## 할 일이 다른 지도에 있으면 그리로 나가는 출입구(g1.3.303). 퀘스트의 maps에 적힌 지도 사이에서만 찾는다. 길이 없으면 INF.
-func _way_out(to_map: String) -> Vector2:
-	var key := "%s/%s/%s" % [cur, w.map.id, to_map]
-	if not _ways.has(key):
-		_ways[key] = _find_way(w.map.id, to_map, (cfg["quests"][cur] as Dictionary).get("maps", []))
-	return _ways[key]
+## 할 일이 다른 지도에 있을 때 지금 지도에서 향할 자리. 들판 아홉 장은 걸어서 이어진 한 땅으로 보고(FieldWalk),
+## 던전은 출입구를 따라 퀘스트의 maps에 적힌 지도 사이에서만 찾는다(g1.3.301).
+func _way_out(to_map: String, id: String) -> Vector2:
+	var f := GameData.field()
+	var maps: Array = (cfg["quests"][cur] as Dictionary).get("maps", [])
+	if not f.has(w.map.id):
+		return _find_way(w.map.id, to_map, maps)
+	if f.has(to_map):
+		var at: Array = (f[to_map]["ids"] as Dictionary).get(id, f[to_map]["spawn"])   # 사람은 표에 없다: 그 장의 시작점(1막은 모두 야영지) 쪽으로
+		return FieldWalk.toward(w.map.id, w.player.pos, to_map, Vector2(float(at[0]), float(at[1])))
+	for sheet: String in f:
+		for ex: Dictionary in f[sheet]["exits"]:
+			var to := str(ex["to"])
+			if to == to_map or (maps.has(to) and _find_way(to, to_map, maps) != Vector2.INF):
+				return FieldWalk.toward(w.map.id, w.player.pos, sheet, Vector2(float(ex["at"][0]), float(ex["at"][1])))
+	return Vector2.INF
 
 
 func _find_way(from: String, to_map: String, maps: Array) -> Vector2:
 	if not maps.has(from):
 		return Vector2.INF
+	var f := GameData.field()
 	var seen := {from: Vector2.INF}   # 지도 → 처음 나간 출입구
 	var queue: Array[String] = [from]
 	while not queue.is_empty():
@@ -92,9 +100,10 @@ func _find_way(from: String, to_map: String, maps: Array) -> Vector2:
 			if seen.has(to) or not maps.has(to) or bool(mk.get("drop", false)):
 				continue
 			seen[to] = MapDef.marker_pos(mk) if at == from else seen[at]
-			if to == to_map:
+			if to == to_map or (f.has(to) and f.has(to_map)):
 				return seen[to]
-			queue.append(to)
+			if not f.has(to):
+				queue.append(to)
 	return Vector2.INF
 
 
@@ -399,7 +408,7 @@ func _flow(to: Vector2) -> void:
 	var goal := w.nav.nearest_walkable(to, 3.0)
 	if goal == Vector2.INF:
 		return
-	var path := cut_path(from, w.nav.find_path(from, goal), float(cfg["trail"]["length"]))
+	var path := cut_path(from, w.nav.find_path(from, goal, float(cfg["trail"]["length"]) + 20.0), float(cfg["trail"]["length"]))
 	if path.size() >= 2:
 		w.events.push(&"light_trail", {"path": path, "time": float(cfg["trail"]["time"])})
 

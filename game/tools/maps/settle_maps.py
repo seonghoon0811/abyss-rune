@@ -51,8 +51,8 @@ def late_village():
     prop, npc, circle = B.prop, B.npc, B.circle
     c, sol = LATE, 'q_s03'
     A = [
-        B.poly([(c[0] + 20.0 * math.cos(t * math.pi / 10), c[1] + 17.0 * math.sin(t * math.pi / 10)) for t in range(20)], 'yard', id='late_yard', edge='farm'),
-        circle(c, 6.2, 'road', id='late_plaza', edge='farm'),
+        B.poly([(c[0] + 20.0 * math.cos(t * math.pi / 10), c[1] + 17.0 * math.sin(t * math.pi / 10)) for t in range(20)], 'grass', id='late_yard', edge='farm'),
+        circle(c, 5.4, 'road', id='late_plaza', edge='farm'),
         B.path([(116.5, -9.4), (121.0, -8.6), (127.0, -8.0), (137.0, -8.0)], 4.6, 'trail', id='late_west', edge='farm'),
         B.path([(151.0, -35.0), (150.0, -28.0), (147.0, -21.0), (143.5, -13.0)], 4.6, 'trail', id='late_north', edge='farm'),
     ]
@@ -74,9 +74,24 @@ def late_village():
             P.append(prop('lantern', lamp, 45, w=0.32, glow=[0.5, 0.9, 5.0, 'ember'], after=sol))
         else:
             P.append(prop('lantern', lamp, 45, w=0.32, **({'glow': [0.5, 0.8, 4.5, 'ember']} if nm in ('노르의 집', '아린의 집') else {})))
+    # 바닥은 들판의 풀밭 그대로이고, 사람이 밟은 데만 길이 났다: 등탑에서 집마다 문 앞까지(성훈 님 12-22 「어딜 봐서 이게 들판이야」)
+    for n, (at, w, m, nm) in enumerate(houses):
+        door = B.local_at(at, face_yaw(at, c), 0.0, w * 0.5 + 0.2)
+        A.append(B.path([c, door], 1.9 if nm != '곳간' else 2.8, 'trail', id=f'late_door{n}', edge='farm'))
+    # 집과 담 사이의 남는 땅은 모두 심었다: 텃밭 두 배미와 짚더미, 담 밑 땔감
+    for n, (at, deg, rows) in enumerate((((131.6, -9.0), 80, 2), ((144.2, -20.4), 8, 3), ((143.4, 5.6), -6, 2), ((155.6, 1.8), 60, 2), ((125.8, -8.2 + 5.0), 90, 2))):
+        for k in range(rows):
+            a = math.radians(deg)
+            P.append(prop('garden_rows', (at[0] + math.sin(a) * 1.9 * k, at[1] + math.cos(a) * 1.9 * k), deg, w=3.4))
+    P += [prop('hay_rot', (150.2, 6.2), 30, w=2.6, r=1.1, h=1.6), prop('hay_rot', (153.4, 5.0), 100, w=2.1, r=0.9, h=1.4), prop('dead_tree_b', (133.6, 6.6), 40, w=3.4, r=0.4, h=5.0),
+          prop('dead_tree_a', (155.6, -18.6), 200, w=3.6, r=0.4, h=5.0), prop('firewood', (134.4, -19.6), 30, r=0.8, h=0.8)]
     # 고리 담: 서쪽 입구(180°)와 북쪽 입구(약 -68°)를 비운다
     for p, yaw in ring(c, 20.6, 17.6, -56, 168, 4.7) + ring(c, 20.6, 17.6, 194, 281, 4.7):
         P.append(prop('st_fence', p, round(yaw, 1), r=0.4, h=1.3))
+    # 담 밖: 등탑 빛이 닿던 밭이 담을 따라 이랑으로 이어진다(안에서 울타리 너머로 보인다). 멀수록 묵은 밭
+    for off, m, w in ((3.4, 'garden_rows', 4.2), (7.4, 'field_dead', 7.6)):
+        for p, yaw in ring(c, 20.6 + off, 17.6 + off, -50, 164, 4.6 if m == 'garden_rows' else 9.4) + ring(c, 20.6 + off, 17.6 + off, 202, 274, 4.6 if m == 'garden_rows' else 9.4):
+            P.append(prop(m, p, round(yaw, 1), w=w))
     # 벽돌 가마와 마르는 벽돌(노르) — 불 드는 아궁이는 있는 화덕 모델
     kiln = (155.0, -14.0)
     P += [prop('st_kiln', kiln, round(face_yaw(kiln, (149, -10)), 1), w=4.4, r=1.9, h=3.0),
@@ -121,7 +136,7 @@ def late_village():
     ]
     M += [dict(id='late_village', type='settle', at=list(c), zone='z11', name='늦불 마을', flag=sol, r=8.0, r_lit=18.5, home=[146.6, -7.0], top=5.25,
                fire_w=0.3, fire_h=0.7, energy=3.6)]
-    Z = [dict(id='z11', name='늦불 마을', camp=True, areas=['late_yard', 'late_plaza', 'late_west', 'late_north'])]
+    Z = [dict(id='z11', name='늦불 마을', camp=True, areas=['late_yard', 'late_plaza', 'late_west', 'late_north'] + [f'late_door{n}' for n in range(len(houses))])]
     return A, blocks, P, M, Z
 
 
@@ -136,7 +151,7 @@ def hanui_camp():
     prop, npc = B.prop, B.npc
     c, sol = HANUI, 'q_s22'
     A = [
-        B.blob(c, 9.6, 'yard', 0.8, id='hanui_yard', edge='ruin'),
+        B.blob(c, 9.6, 'grass', 0.8, id='hanui_yard', edge='ruin'),
         B.path([(44.6, -70.6), (41.0, -77.0), (36.0, -82.0)], 4.4, 'trail', id='hanui_south', edge='ruin'),
         B.path([(30.2, -94.0), (30.4, -104.0)], 4.0, 'trail', id='hanui_north', edge='ruin'),
     ]
@@ -175,9 +190,9 @@ ROAD_SPOTS = [(75.5, -37.0), (100.0, -32.0), (79.0, -68.0), (146.0, -79.5)]   # 
 DEEP_SPOTS = [(-23.0, -42.0), (28.0, -54.0), (-15.5, -63.0)]
 
 
-def caravan():
+def caravan(sites=CARAVAN):
     """바람길 상단 여섯. 바퀴 집·노새·짐을 자리째 옮긴다(첫 자리 기준으로 적음)."""
-    x, y = CARAVAN[0]
+    x, y = sites[0]
     g = dict(group='wind_caravan')
     N = lambda *a, **k: dict(B.npc(*a, **k), **g)
     P = [
@@ -195,10 +210,12 @@ def caravan():
         # 세 번 만난 에워싸인 짐꾼은 상단을 따라다닌다
         N('npc_m2', 'idle', (x + 4.4, y + 3.4), (x + 2.4, y + 3.2), name='짐꾼 도무', talk='porter_home', tint=CLAY, routine=['look_around'], after='settled:pinned_porter'),
     ] + B.tied_mule([x - 5.0, y - 1.0], 335, **g)   # 바람길 상단의 노새 「삼촌」
-    return P, [dict(id='wind_caravan', sites=[list(p) for p in CARAVAN])]
+    return P, [dict(id='wind_caravan', sites=[list(p) for p in sites])]
 
 
 def wanderer(gid, body, anim, name, sites, tint, props=(), routine=None, wear=None, until=None):
+    if not sites:
+        return None
     at = sites[0]
     n = B.npc(body, anim, at, (at[0] + 4, at[1] + 4), name=name, talk=gid, tint=tint, routine=routine, wear=wear, until=until)
     n['group'] = gid
@@ -208,15 +225,19 @@ def wanderer(gid, body, anim, name, sites, tint, props=(), routine=None, wear=No
     return out, dict(id=gid, sites=[list(p) for p in sites])
 
 
-def field_wanderers():
+def field_wanderers(spots=None):
+    """spots = {떠돌이: 자리들}(없으면 옛 들판의 자리에 다섯 모두)."""
     P, G = [], []
+    S = spots or dict.fromkeys(('silent_pilgrim', 'pinned_porter', 'trapper', 'runaway', 'lost_guard'), ROAD_SPOTS)
     for w in [
-        wanderer('silent_pilgrim', 'npc_hood', 'idle', '불 없는 순례자', ROAD_SPOTS, [0.85, 0.85, 0.95], [('traveler_pack', -1.2, -0.6, 40, dict(w=0.9))]),
-        wanderer('pinned_porter', 'npc_m2', 'kneel_fix', '에워싸인 짐꾼', ROAD_SPOTS, CLAY, [('sacks', -1.3, -0.5, 10, dict(w=1.5)), ('crate', -0.6, -1.4, 50, dict(w=0.9))]),
-        wanderer('trapper', 'npc_m4', 'kneel_fix', '덫 놓는 사냥꾼', ROAD_SPOTS, SAGE, [('hide_rack', -1.8, -1.0, 45, dict(w=1.9)), ('lantern', 1.0, -1.0, 0, dict(w=0.32, glow=[0.5, 0.8, 4.5]))]),
-        wanderer('runaway', 'npc_m3', 'idle', '달아난 약탈단원', ROAD_SPOTS, [0.44, 0.36, 0.32], [], routine=['look_around']),
-        wanderer('lost_guard', 'npc_coat_m', 'look_around', '길 잃은 성채령 병사', ROAD_SPOTS, [0.9, 0.88, 0.8], [('lantern', 0.9, -0.7, 0, dict(w=0.32))], routine=['idle']),
+        wanderer('silent_pilgrim', 'npc_hood', 'idle', '불 없는 순례자', S.get('silent_pilgrim'), [0.85, 0.85, 0.95], [('traveler_pack', -1.2, -0.6, 40, dict(w=0.9))]),
+        wanderer('pinned_porter', 'npc_m2', 'kneel_fix', '에워싸인 짐꾼', S.get('pinned_porter'), CLAY, [('sacks', -1.3, -0.5, 10, dict(w=1.5)), ('crate', -0.6, -1.4, 50, dict(w=0.9))]),
+        wanderer('trapper', 'npc_m4', 'kneel_fix', '덫 놓는 사냥꾼', S.get('trapper'), SAGE, [('hide_rack', -1.8, -1.0, 45, dict(w=1.9)), ('lantern', 1.0, -1.0, 0, dict(w=0.32, glow=[0.5, 0.8, 4.5]))]),
+        wanderer('runaway', 'npc_m3', 'idle', '달아난 약탈단원', S.get('runaway'), [0.44, 0.36, 0.32], [], routine=['look_around']),
+        wanderer('lost_guard', 'npc_coat_m', 'look_around', '길 잃은 성채령 병사', S.get('lost_guard'), [0.9, 0.88, 0.8], [('lantern', 0.9, -0.7, 0, dict(w=0.32))], routine=['idle']),
     ]:
+        if w is None:
+            continue
         P += w[0]
         G.append(w[1])
     return P, G
@@ -347,8 +368,8 @@ def add_field(areas, blocks, landmarks, props, markers, zones):
         if lm.get('id') == 'brazier':
             lm['flag'] = 'q_s03'   # 화로지기의 나무패: 화로는 꺼져 있다
     markers.append(B.find('f_brazier', 'beacon', (146.0, -102.0), '꺼진 거대 화로', vigil='brazier', flag='q_s03', wide=3.5))
-    markers += [B.find('f_rub3', 'rubble', (42.0, 39.0), '흙으로 덮은 더미', yaw=30),
-                B.find('f_hid3', 'cache', (42.0, 39.0), '흙에 묻은 약탈단 궤짝', look='raider_crate', hidden_by='f_rub3', yaw=30)]
+    markers += [B.find('f_rub3', 'rubble', (B.STOCKADE[0] - 6.5, B.STOCKADE[1] + 8.2), '흙으로 덮은 더미', yaw=30),
+                B.find('f_hid3', 'cache', (B.STOCKADE[0] - 6.5, B.STOCKADE[1] + 8.2), '흙에 묻은 약탈단 궤짝', look='raider_crate', hidden_by='f_rub3', yaw=30)]
     return gr3 + gr4, g2
 
 

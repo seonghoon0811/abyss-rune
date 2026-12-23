@@ -7,7 +7,7 @@ func _eq(a: Variant, b: Variant, msg: String) -> void:
 
 
 func _world() -> World:
-	var w := World.new(default_data(), 3, "field_01")
+	var w := World.new(default_data(), 3, "ash_01")
 	w.spawn_enabled = false
 	w.enemies.clear()
 	w.player.set_level(20, 0.0)
@@ -48,7 +48,7 @@ func test_buy_gear_and_restock_on_return() -> void:
 	_eq(str(g.bag[g.bag.size() - 1]["name"]), str(first["name"]), "짐에 들어옴")
 	_eq(_ids(w, "gear").size(), 3, "진열에서 빠짐")
 	var gen := int(g.shop["gen"])
-	w.load_map("field_01")
+	w.load_map("ash_01")
 	_eq(_ids(w, "gear").size(), 4, "들판으로 돌아오면 다시 넷")
 	check(int(g.shop["gen"]) != gen, "진열 바뀜")
 
@@ -122,7 +122,7 @@ func test_mat_limits_and_level_gate() -> void:
 	_eq(w.buy("mat:carve_shard"), "", "각인 파편 1")
 	_eq(w.buy("mat:carve_shard"), "", "각인 파편 2")
 	check(w.buy("mat:carve_shard") != "", "들판 한 번에 둘까지")
-	w.load_map("field_01")
+	w.load_map("ash_01")
 	w.start_talk("masked", w.player.pos)
 	_eq(w.buy("mat:carve_shard"), "", "다녀오면 다시 삼")
 	w.data.section("vendor")["mats"]["cinder"]["min_lv"] = 20   # 지금 최고 레벨이 70 밑인 가지에서도 문턱을 시험

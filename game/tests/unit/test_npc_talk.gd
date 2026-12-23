@@ -19,7 +19,7 @@ func _first(evs: Array[Dictionary], kind: StringName) -> Dictionary:
 
 
 func _world() -> World:
-	var w := World.new(default_data(), 1, "field_01")
+	var w := World.new(default_data(), 1, "ash_01")
 	w.spawn_enabled = false
 	w.enemies.clear()
 	return w
@@ -39,7 +39,7 @@ func test_only_named_people_with_talk() -> void:
 	for it in w.inter.items:
 		if it["what"] == "npc":
 			talk[it["talk"]] = it
-	for id: String in ["under_01", "hanui_hold"]:
+	for id: String in ["under_01", "ash_02", "ash_03", "ash_06", "hanui_hold"]:
 		for it in World.new(default_data(), 3, id).inter.items:
 			if it["what"] == "npc":
 				talk[it["talk"]] = it
@@ -62,7 +62,7 @@ func test_absent_people_not_targetable() -> void:
 	var w := _world()
 	var it := _person_item(w, "freed_one")
 	check(not it.is_empty() and not w.inter.is_open_to_use(it), "목책을 되찾기 전엔 풀려난 사람이 없다(집히지 않음)")
-	w.freed[w.map.id + "/z8"] = true
+	w.set_flag("z8")   # 목책은 들판의 다른 장에 있다(hold.flag)
 	w.set_flag("m03_sat")   # 문 앞에서 이름을 대고 불가에 앉은 뒤(g1.3.292)
 	_run(w, PlayerCmd.new(), 0.05)
 	check(w.inter.is_open_to_use(it), "되찾은 뒤엔 말 걸 수 있다")

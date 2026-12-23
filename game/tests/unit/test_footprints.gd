@@ -7,7 +7,7 @@ func test_footprints_cover_props() -> void:
 	check(feet.size() > 10, "발자국 표가 있다(tests/footprints.gd로 굽기)")
 	var d := default_data()
 	var missing: PackedStringArray = []
-	for id: String in ["field_01", "dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02"]:
+	for id: String in ["ash_01", "dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02"]:
 		var m := d.map(id)
 		for pr in m.props:
 			var model := str(pr["m"])

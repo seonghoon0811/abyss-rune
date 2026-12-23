@@ -201,6 +201,24 @@ const BALANCE: Dictionary = {
 	"enemies": "dict:dict",
 	"named": "dict:dict",
 	"classes": "dict",       # 직업 3종(g1.3.113) — 직업마다 player·combo·dash·skills·auto·직업 장치. GameData.section이 지금 직업 칸을 먼저 본다
+	"watch": {               # 교대 나팔(외성 보루, Watch)
+		"march": "num:1..60",
+		"march_long": "num:1..60",
+		"pace": "num:0.5..10",
+		"horn_cd": "num:0..300",
+		"twice": "num:0..30",
+		"tangle": "num:0..60",
+		"call_base": "int:0..20",
+		"call_max": "int:0..40",
+		"call_cap": "int:0..60",
+		"truce": "num:0..600",
+		"cower": "num:0..20",
+		"feud_r": "num:0..40",
+		"feud_break": "num:0..60",
+		"feud_dmg": "num:0..1",
+		"fallen_max": "int:0..60",
+		"_note": "str",
+	},
 	"recall": {
 		"time": "num:0..20",
 		"cd": "num:0..120",
@@ -219,6 +237,17 @@ const BALANCE: Dictionary = {
 		"pack_k": "num:0..5",
 		"gap_k": "num:0.1..5",
 		"horde": "dict",         # 몰려오는 떼(g1.3.211, Hordes)
+		"bells": {               # 묘소의 종(g1.3.336, CryptBells)
+			"warn": "num:0..30",
+			"bow": "num:0..10",
+			"bow_dmg": "num:1..5",
+			"bell_cd": "num:0..120",
+			"cap": "int:1..60",
+			"rise": "num:0.1..5",
+			"leash": "num:5..200",
+			"work_aggro": "num:0.5..30",
+			"chime": "num:0..10",
+		},
 		"elite_hp?": "num:>0",
 		"elite_dmg?": "num:>0",
 		"entrance_clear": "num:0..200",
@@ -231,6 +260,8 @@ const BALANCE: Dictionary = {
 		"pack_base": "num:1..20",
 		"pack_per_lv": "num:0..10",
 		"max_awake": "num:1..50",
+		"faction_gap": "num:0..200",
+		"near_grown": "num:0..200",
 		"camp_calm_r": "num:0..400",
 		"camp_calm_max": "num:1..20",
 		"camp_calm_gap": "num:0..200",
@@ -272,6 +303,15 @@ const BALANCE: Dictionary = {
 		"hurt_frac": "num:0..1",
 		"floor_frac": "num:0..1",
 		"lamp_r": "num:0..100",
+	},
+	"threshold": {           # 레벨 문턱(g1.3.240, Threshold)
+		"warn": "num:1..100",
+		"close": "num:1..100",
+		"confirm_s": "num:0..20",
+		"confirm_keep": "num:1..600",
+		"push_r": "num:1..60",
+		"push_speed": "num:0..40",
+		"fade_s": "num:0..20",
 	},
 	"interact": {            # 탐험 상호작용(g1.3.126, Interacts)
 		"reach": "num:0.3..5",
@@ -328,9 +368,12 @@ const MAP: Dictionary = {
 	"zones": "list:dict",
 	"props": "list:dict",
 	"buildings?": "list:dict",   # g1.3.178 안팎이 한 지도인 지상 던전: 벽·지붕을 세울 건물
+	"rivers?": "list:dict",      # 큰 들판의 강 {id, pts, w 폭, depth 바닥 깊이, water 물 폭} — 걷는 곳은 지도 도구가 이미 뺐다(그림·지도 표시용)
+	"crops?": "list:dict",       # 큰 들판의 곡식밭 {pts 배미, deg 이랑 방향, kind grain·stubble·dead} — 그림만(길은 막지 않는다)
 	"floors?": "list:dict",      # g1.3.178 지상 던전의 바닥 무늬(제단·고리)
 	"groups?": "list:dict",      # g1.3.201 자리를 옮기는 무리(상단·떠돌이) {id, sites}
 	"gates?": "list:dict",       # g1.3.201 부탁을 풀면 열리는 길 {id, at, r, open}
+	"bells?": "dict",            # g1.3.336 묘소의 종·관·깨어나는 차례(CryptBells)
 	"doors?": "list:dict",       # g1.3.178 반대쪽에서 여는 문·조건 문
 }
 

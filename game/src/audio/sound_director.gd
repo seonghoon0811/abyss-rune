@@ -50,7 +50,8 @@ const MOVE_LIKE := {
 	"cp_quake": "quake", "cp_charge": "charge", "cp_tail": "whirl", "cp_spit": "crystal_spine", "cp_shed": "shard_nova",
 	"cp_eat": "crystal_prison", "cp_bloom": "crystal_spine", "cp_break": "shard_nova", "lk_swing": "lamp_sweep",
 	"lk_hook": "pole_sweep", "lk_plant": "lamp_slam", "lk_spark": "ember_rain", "lk_shine": "lamp_flash", "lk_snuff": "wick_burn",
-	"lk_call": "grave_call", "lk_pour": "ash_wave", "lk_break": "lights_out", "lf_flurry": "lamp_sweep", "lf_dash": "light_step"}
+	"lk_call": "grave_call", "lk_pour": "ash_wave", "lk_break": "lights_out", "lf_flurry": "lamp_sweep", "lf_dash": "light_step",
+	"orban_pot": "ladle_splash", "orban_rake": "hook_rake", "orban_three": "bw_call_up", "orban_two": "bw_last_bell"}
 
 const BIG := {"brute": true, "slaver": true, "warden": true, "rift_brute": true, "gatekeeper": true, "morc": true,
 	"crystal_predator": true, "colossus": true, "rift_mother": true, "lampkeeper": true, "gatebearer": true}
@@ -850,6 +851,12 @@ func on_events(list: Array[Dictionary]) -> void:
 				if _ok("mark", 0.5):
 					play("ui/map_mark")
 			# ---- 수도원 무리 막기(PR #15) ----
+			&"watch_horn":
+				play("world/watch_horn")
+			&"bell_big":
+				play("boss/move_death_bell")
+			&"bell_small":
+				play("boss/move_death_bell", _wpos(e["pos"], 1.4), -9.0 if e["auto"] else -4.0, 1.7)
 			&"horde_start":
 				play("world/horde_start")
 			&"horde_wave":
