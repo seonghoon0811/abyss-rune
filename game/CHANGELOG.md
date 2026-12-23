@@ -5,6 +5,14 @@
 
 ---
 
+## g1.3.463 — 징발군 여섯 제 목소리·조 싸움 소리, 보스 소리 박자 다시 맞춤
+- 최종판(462)에서 징발군 여섯은 다른 적 목소리를 빌려 쓰고(VOICE_AS), troop_called·troop_fall·troop_draw·proj_stick·end_bolt는 뜻이 비슷한 다른 소리를 임시로 썼음.
+- 새 모듈 tools/audio/r_levy.py: 병사마다 다른 배우의 실제 기합·아픔 녹음(낱말 없음)으로 vo_spot·idle·attack·hurt·death + 무기에 맞는 공격 소리(방패 밀치기·쇠뇌 방아쇠·사슬 그물·무거운 칼·단검).
+  enemy/troop_called(먼 나팔 + 달려오는 갑옷 발) · enemy/troop_fall(짧은 나팔 둘 + 물러나는 쇠 소리) · enemy/troop_draw(무릎 꿇고 약병 마개) · proj/stick(살이 박히고 심지가 탐) · mod/end_bolt(끝 벼락).
+- VOICE_AS를 비움: 이제 모든 적이 제 목소리. 시험이 이것을 확인(빌려 쓰면 실패).
+- 다시 짠 보스 일곱(449~453): 판정 시각은 그대로이고 동작만 바뀌어, 판정 시각에 맞춰 구운 기술 소리를 다시 구움 — 감독 모르크 셋(mr_order·pick·quake)만 달라짐.
+- 시험: test_sound 18개 실패 0. 귀로 들은 확인은 아직.
+
 ## g1.3.462 — 2026-12-23 · 던전 보스가 첫 처치 유물을 하나도 안 주던 것 고침 + 유물 29개
 
 - 보스는 맨 아래층(_f2)에 있는데 표는 던전 이름으로 적혀 있어 못 찾았다 → Loot.floor_root.

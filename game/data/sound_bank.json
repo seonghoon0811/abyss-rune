@@ -1,7 +1,7 @@
 {
  "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
- "count": 1134,
- "files": 4544,
+ "count": 1175,
+ "files": 4788,
  "sounds": {
   "amb/bed/abbey": {
    "files": [
@@ -8944,6 +8944,696 @@
    "cat": "enemy_vox",
    "desc": "lampkeeper 목소리 — spot"
   },
+  "enemy/levy_bow/attack": {
+   "files": [
+    "res://assets/audio/enemy/levy_bow/attack/0.ogg",
+    "res://assets/audio/enemy/levy_bow/attack/1.ogg",
+    "res://assets/audio/enemy/levy_bow/attack/2.ogg",
+    "res://assets/audio/enemy/levy_bow/attack/3.ogg",
+    "res://assets/audio/enemy/levy_bow/attack/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "enemy_act",
+   "desc": "징발군 쇠뇌병 공격"
+  },
+  "enemy/levy_bow/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/levy_bow/vo_attack/0.ogg",
+    "res://assets/audio/enemy/levy_bow/vo_attack/1.ogg",
+    "res://assets/audio/enemy/levy_bow/vo_attack/2.ogg",
+    "res://assets/audio/enemy/levy_bow/vo_attack/3.ogg",
+    "res://assets/audio/enemy/levy_bow/vo_attack/4.ogg",
+    "res://assets/audio/enemy/levy_bow/vo_attack/5.ogg",
+    "res://assets/audio/enemy/levy_bow/vo_attack/6.ogg",
+    "res://assets/audio/enemy/levy_bow/vo_attack/7.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "징발군 쇠뇌병 목소리 — attack"
+  },
+  "enemy/levy_bow/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/levy_bow/vo_death/0.ogg",
+    "res://assets/audio/enemy/levy_bow/vo_death/1.ogg",
+    "res://assets/audio/enemy/levy_bow/vo_death/2.ogg",
+    "res://assets/audio/enemy/levy_bow/vo_death/3.ogg",
+    "res://assets/audio/enemy/levy_bow/vo_death/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "징발군 쇠뇌병 목소리 — death"
+  },
+  "enemy/levy_bow/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/levy_bow/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/levy_bow/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/levy_bow/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/levy_bow/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/levy_bow/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/levy_bow/vo_hurt/5.ogg",
+    "res://assets/audio/enemy/levy_bow/vo_hurt/6.ogg",
+    "res://assets/audio/enemy/levy_bow/vo_hurt/7.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "징발군 쇠뇌병 목소리 — hurt"
+  },
+  "enemy/levy_bow/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/levy_bow/vo_idle/0.ogg",
+    "res://assets/audio/enemy/levy_bow/vo_idle/1.ogg",
+    "res://assets/audio/enemy/levy_bow/vo_idle/2.ogg",
+    "res://assets/audio/enemy/levy_bow/vo_idle/3.ogg",
+    "res://assets/audio/enemy/levy_bow/vo_idle/4.ogg",
+    "res://assets/audio/enemy/levy_bow/vo_idle/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "징발군 쇠뇌병 목소리 — idle"
+  },
+  "enemy/levy_bow/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/levy_bow/vo_spot/0.ogg",
+    "res://assets/audio/enemy/levy_bow/vo_spot/1.ogg",
+    "res://assets/audio/enemy/levy_bow/vo_spot/2.ogg",
+    "res://assets/audio/enemy/levy_bow/vo_spot/3.ogg",
+    "res://assets/audio/enemy/levy_bow/vo_spot/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "징발군 쇠뇌병 목소리 — spot"
+  },
+  "enemy/levy_catch/attack": {
+   "files": [
+    "res://assets/audio/enemy/levy_catch/attack/0.ogg",
+    "res://assets/audio/enemy/levy_catch/attack/1.ogg",
+    "res://assets/audio/enemy/levy_catch/attack/2.ogg",
+    "res://assets/audio/enemy/levy_catch/attack/3.ogg",
+    "res://assets/audio/enemy/levy_catch/attack/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "enemy_act",
+   "desc": "징발군 사슬잡이 공격"
+  },
+  "enemy/levy_catch/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/levy_catch/vo_attack/0.ogg",
+    "res://assets/audio/enemy/levy_catch/vo_attack/1.ogg",
+    "res://assets/audio/enemy/levy_catch/vo_attack/2.ogg",
+    "res://assets/audio/enemy/levy_catch/vo_attack/3.ogg",
+    "res://assets/audio/enemy/levy_catch/vo_attack/4.ogg",
+    "res://assets/audio/enemy/levy_catch/vo_attack/5.ogg",
+    "res://assets/audio/enemy/levy_catch/vo_attack/6.ogg",
+    "res://assets/audio/enemy/levy_catch/vo_attack/7.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "징발군 사슬잡이 목소리 — attack"
+  },
+  "enemy/levy_catch/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/levy_catch/vo_death/0.ogg",
+    "res://assets/audio/enemy/levy_catch/vo_death/1.ogg",
+    "res://assets/audio/enemy/levy_catch/vo_death/2.ogg",
+    "res://assets/audio/enemy/levy_catch/vo_death/3.ogg",
+    "res://assets/audio/enemy/levy_catch/vo_death/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "징발군 사슬잡이 목소리 — death"
+  },
+  "enemy/levy_catch/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/levy_catch/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/levy_catch/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/levy_catch/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/levy_catch/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/levy_catch/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/levy_catch/vo_hurt/5.ogg",
+    "res://assets/audio/enemy/levy_catch/vo_hurt/6.ogg",
+    "res://assets/audio/enemy/levy_catch/vo_hurt/7.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "징발군 사슬잡이 목소리 — hurt"
+  },
+  "enemy/levy_catch/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/levy_catch/vo_idle/0.ogg",
+    "res://assets/audio/enemy/levy_catch/vo_idle/1.ogg",
+    "res://assets/audio/enemy/levy_catch/vo_idle/2.ogg",
+    "res://assets/audio/enemy/levy_catch/vo_idle/3.ogg",
+    "res://assets/audio/enemy/levy_catch/vo_idle/4.ogg",
+    "res://assets/audio/enemy/levy_catch/vo_idle/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "징발군 사슬잡이 목소리 — idle"
+  },
+  "enemy/levy_catch/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/levy_catch/vo_spot/0.ogg",
+    "res://assets/audio/enemy/levy_catch/vo_spot/1.ogg",
+    "res://assets/audio/enemy/levy_catch/vo_spot/2.ogg",
+    "res://assets/audio/enemy/levy_catch/vo_spot/3.ogg",
+    "res://assets/audio/enemy/levy_catch/vo_spot/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "징발군 사슬잡이 목소리 — spot"
+  },
+  "enemy/levy_chief/attack": {
+   "files": [
+    "res://assets/audio/enemy/levy_chief/attack/0.ogg",
+    "res://assets/audio/enemy/levy_chief/attack/1.ogg",
+    "res://assets/audio/enemy/levy_chief/attack/2.ogg",
+    "res://assets/audio/enemy/levy_chief/attack/3.ogg",
+    "res://assets/audio/enemy/levy_chief/attack/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "enemy_act",
+   "desc": "징발군 조장 공격"
+  },
+  "enemy/levy_chief/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/levy_chief/vo_attack/0.ogg",
+    "res://assets/audio/enemy/levy_chief/vo_attack/1.ogg",
+    "res://assets/audio/enemy/levy_chief/vo_attack/2.ogg",
+    "res://assets/audio/enemy/levy_chief/vo_attack/3.ogg",
+    "res://assets/audio/enemy/levy_chief/vo_attack/4.ogg",
+    "res://assets/audio/enemy/levy_chief/vo_attack/5.ogg",
+    "res://assets/audio/enemy/levy_chief/vo_attack/6.ogg",
+    "res://assets/audio/enemy/levy_chief/vo_attack/7.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "징발군 조장 목소리 — attack"
+  },
+  "enemy/levy_chief/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/levy_chief/vo_death/0.ogg",
+    "res://assets/audio/enemy/levy_chief/vo_death/1.ogg",
+    "res://assets/audio/enemy/levy_chief/vo_death/2.ogg",
+    "res://assets/audio/enemy/levy_chief/vo_death/3.ogg",
+    "res://assets/audio/enemy/levy_chief/vo_death/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "징발군 조장 목소리 — death"
+  },
+  "enemy/levy_chief/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/levy_chief/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/levy_chief/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/levy_chief/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/levy_chief/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/levy_chief/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/levy_chief/vo_hurt/5.ogg",
+    "res://assets/audio/enemy/levy_chief/vo_hurt/6.ogg",
+    "res://assets/audio/enemy/levy_chief/vo_hurt/7.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "징발군 조장 목소리 — hurt"
+  },
+  "enemy/levy_chief/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/levy_chief/vo_idle/0.ogg",
+    "res://assets/audio/enemy/levy_chief/vo_idle/1.ogg",
+    "res://assets/audio/enemy/levy_chief/vo_idle/2.ogg",
+    "res://assets/audio/enemy/levy_chief/vo_idle/3.ogg",
+    "res://assets/audio/enemy/levy_chief/vo_idle/4.ogg",
+    "res://assets/audio/enemy/levy_chief/vo_idle/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "징발군 조장 목소리 — idle"
+  },
+  "enemy/levy_chief/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/levy_chief/vo_spot/0.ogg",
+    "res://assets/audio/enemy/levy_chief/vo_spot/1.ogg",
+    "res://assets/audio/enemy/levy_chief/vo_spot/2.ogg",
+    "res://assets/audio/enemy/levy_chief/vo_spot/3.ogg",
+    "res://assets/audio/enemy/levy_chief/vo_spot/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "징발군 조장 목소리 — spot"
+  },
+  "enemy/levy_clerk/attack": {
+   "files": [
+    "res://assets/audio/enemy/levy_clerk/attack/0.ogg",
+    "res://assets/audio/enemy/levy_clerk/attack/1.ogg",
+    "res://assets/audio/enemy/levy_clerk/attack/2.ogg",
+    "res://assets/audio/enemy/levy_clerk/attack/3.ogg",
+    "res://assets/audio/enemy/levy_clerk/attack/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "enemy_act",
+   "desc": "징발군 서기 공격"
+  },
+  "enemy/levy_clerk/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/levy_clerk/vo_attack/0.ogg",
+    "res://assets/audio/enemy/levy_clerk/vo_attack/1.ogg",
+    "res://assets/audio/enemy/levy_clerk/vo_attack/2.ogg",
+    "res://assets/audio/enemy/levy_clerk/vo_attack/3.ogg",
+    "res://assets/audio/enemy/levy_clerk/vo_attack/4.ogg",
+    "res://assets/audio/enemy/levy_clerk/vo_attack/5.ogg",
+    "res://assets/audio/enemy/levy_clerk/vo_attack/6.ogg",
+    "res://assets/audio/enemy/levy_clerk/vo_attack/7.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "징발군 서기 목소리 — attack"
+  },
+  "enemy/levy_clerk/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/levy_clerk/vo_death/0.ogg",
+    "res://assets/audio/enemy/levy_clerk/vo_death/1.ogg",
+    "res://assets/audio/enemy/levy_clerk/vo_death/2.ogg",
+    "res://assets/audio/enemy/levy_clerk/vo_death/3.ogg",
+    "res://assets/audio/enemy/levy_clerk/vo_death/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "징발군 서기 목소리 — death"
+  },
+  "enemy/levy_clerk/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/levy_clerk/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/levy_clerk/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/levy_clerk/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/levy_clerk/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/levy_clerk/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/levy_clerk/vo_hurt/5.ogg",
+    "res://assets/audio/enemy/levy_clerk/vo_hurt/6.ogg",
+    "res://assets/audio/enemy/levy_clerk/vo_hurt/7.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "징발군 서기 목소리 — hurt"
+  },
+  "enemy/levy_clerk/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/levy_clerk/vo_idle/0.ogg",
+    "res://assets/audio/enemy/levy_clerk/vo_idle/1.ogg",
+    "res://assets/audio/enemy/levy_clerk/vo_idle/2.ogg",
+    "res://assets/audio/enemy/levy_clerk/vo_idle/3.ogg",
+    "res://assets/audio/enemy/levy_clerk/vo_idle/4.ogg",
+    "res://assets/audio/enemy/levy_clerk/vo_idle/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "징발군 서기 목소리 — idle"
+  },
+  "enemy/levy_clerk/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/levy_clerk/vo_spot/0.ogg",
+    "res://assets/audio/enemy/levy_clerk/vo_spot/1.ogg",
+    "res://assets/audio/enemy/levy_clerk/vo_spot/2.ogg",
+    "res://assets/audio/enemy/levy_clerk/vo_spot/3.ogg",
+    "res://assets/audio/enemy/levy_clerk/vo_spot/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "징발군 서기 목소리 — spot"
+  },
+  "enemy/levy_draw/attack": {
+   "files": [
+    "res://assets/audio/enemy/levy_draw/attack/0.ogg",
+    "res://assets/audio/enemy/levy_draw/attack/1.ogg",
+    "res://assets/audio/enemy/levy_draw/attack/2.ogg",
+    "res://assets/audio/enemy/levy_draw/attack/3.ogg",
+    "res://assets/audio/enemy/levy_draw/attack/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "enemy_act",
+   "desc": "징발군 약병잡이 공격"
+  },
+  "enemy/levy_draw/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/levy_draw/vo_attack/0.ogg",
+    "res://assets/audio/enemy/levy_draw/vo_attack/1.ogg",
+    "res://assets/audio/enemy/levy_draw/vo_attack/2.ogg",
+    "res://assets/audio/enemy/levy_draw/vo_attack/3.ogg",
+    "res://assets/audio/enemy/levy_draw/vo_attack/4.ogg",
+    "res://assets/audio/enemy/levy_draw/vo_attack/5.ogg",
+    "res://assets/audio/enemy/levy_draw/vo_attack/6.ogg",
+    "res://assets/audio/enemy/levy_draw/vo_attack/7.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "징발군 약병잡이 목소리 — attack"
+  },
+  "enemy/levy_draw/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/levy_draw/vo_death/0.ogg",
+    "res://assets/audio/enemy/levy_draw/vo_death/1.ogg",
+    "res://assets/audio/enemy/levy_draw/vo_death/2.ogg",
+    "res://assets/audio/enemy/levy_draw/vo_death/3.ogg",
+    "res://assets/audio/enemy/levy_draw/vo_death/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "징발군 약병잡이 목소리 — death"
+  },
+  "enemy/levy_draw/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/levy_draw/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/levy_draw/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/levy_draw/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/levy_draw/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/levy_draw/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/levy_draw/vo_hurt/5.ogg",
+    "res://assets/audio/enemy/levy_draw/vo_hurt/6.ogg",
+    "res://assets/audio/enemy/levy_draw/vo_hurt/7.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "징발군 약병잡이 목소리 — hurt"
+  },
+  "enemy/levy_draw/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/levy_draw/vo_idle/0.ogg",
+    "res://assets/audio/enemy/levy_draw/vo_idle/1.ogg",
+    "res://assets/audio/enemy/levy_draw/vo_idle/2.ogg",
+    "res://assets/audio/enemy/levy_draw/vo_idle/3.ogg",
+    "res://assets/audio/enemy/levy_draw/vo_idle/4.ogg",
+    "res://assets/audio/enemy/levy_draw/vo_idle/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "징발군 약병잡이 목소리 — idle"
+  },
+  "enemy/levy_draw/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/levy_draw/vo_spot/0.ogg",
+    "res://assets/audio/enemy/levy_draw/vo_spot/1.ogg",
+    "res://assets/audio/enemy/levy_draw/vo_spot/2.ogg",
+    "res://assets/audio/enemy/levy_draw/vo_spot/3.ogg",
+    "res://assets/audio/enemy/levy_draw/vo_spot/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "징발군 약병잡이 목소리 — spot"
+  },
+  "enemy/levy_shield/attack": {
+   "files": [
+    "res://assets/audio/enemy/levy_shield/attack/0.ogg",
+    "res://assets/audio/enemy/levy_shield/attack/1.ogg",
+    "res://assets/audio/enemy/levy_shield/attack/2.ogg",
+    "res://assets/audio/enemy/levy_shield/attack/3.ogg",
+    "res://assets/audio/enemy/levy_shield/attack/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "enemy_act",
+   "desc": "징발군 방패병 공격"
+  },
+  "enemy/levy_shield/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/levy_shield/vo_attack/0.ogg",
+    "res://assets/audio/enemy/levy_shield/vo_attack/1.ogg",
+    "res://assets/audio/enemy/levy_shield/vo_attack/2.ogg",
+    "res://assets/audio/enemy/levy_shield/vo_attack/3.ogg",
+    "res://assets/audio/enemy/levy_shield/vo_attack/4.ogg",
+    "res://assets/audio/enemy/levy_shield/vo_attack/5.ogg",
+    "res://assets/audio/enemy/levy_shield/vo_attack/6.ogg",
+    "res://assets/audio/enemy/levy_shield/vo_attack/7.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "징발군 방패병 목소리 — attack"
+  },
+  "enemy/levy_shield/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/levy_shield/vo_death/0.ogg",
+    "res://assets/audio/enemy/levy_shield/vo_death/1.ogg",
+    "res://assets/audio/enemy/levy_shield/vo_death/2.ogg",
+    "res://assets/audio/enemy/levy_shield/vo_death/3.ogg",
+    "res://assets/audio/enemy/levy_shield/vo_death/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "징발군 방패병 목소리 — death"
+  },
+  "enemy/levy_shield/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/levy_shield/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/levy_shield/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/levy_shield/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/levy_shield/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/levy_shield/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/levy_shield/vo_hurt/5.ogg",
+    "res://assets/audio/enemy/levy_shield/vo_hurt/6.ogg",
+    "res://assets/audio/enemy/levy_shield/vo_hurt/7.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "징발군 방패병 목소리 — hurt"
+  },
+  "enemy/levy_shield/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/levy_shield/vo_idle/0.ogg",
+    "res://assets/audio/enemy/levy_shield/vo_idle/1.ogg",
+    "res://assets/audio/enemy/levy_shield/vo_idle/2.ogg",
+    "res://assets/audio/enemy/levy_shield/vo_idle/3.ogg",
+    "res://assets/audio/enemy/levy_shield/vo_idle/4.ogg",
+    "res://assets/audio/enemy/levy_shield/vo_idle/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "징발군 방패병 목소리 — idle"
+  },
+  "enemy/levy_shield/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/levy_shield/vo_spot/0.ogg",
+    "res://assets/audio/enemy/levy_shield/vo_spot/1.ogg",
+    "res://assets/audio/enemy/levy_shield/vo_spot/2.ogg",
+    "res://assets/audio/enemy/levy_shield/vo_spot/3.ogg",
+    "res://assets/audio/enemy/levy_shield/vo_spot/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "징발군 방패병 목소리 — spot"
+  },
   "enemy/lunger/attack": {
    "files": [
     "res://assets/audio/enemy/lunger/attack/0.ogg",
@@ -10816,6 +11506,55 @@
    "dist": 28,
    "cat": "enemy_vox",
    "desc": "thrall 목소리 — spot"
+  },
+  "enemy/troop_called": {
+   "files": [
+    "res://assets/audio/enemy/troop_called/0.ogg",
+    "res://assets/audio/enemy/troop_called/1.ogg",
+    "res://assets/audio/enemy/troop_called/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -2,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 80,
+   "cat": "enemy_act",
+   "desc": "징발군이 다른 조를 부름: 먼 나팔 한 번 + 달려오는 갑옷 발소리"
+  },
+  "enemy/troop_draw": {
+   "files": [
+    "res://assets/audio/enemy/troop_draw/0.ogg",
+    "res://assets/audio/enemy/troop_draw/1.ogg",
+    "res://assets/audio/enemy/troop_draw/2.ogg",
+    "res://assets/audio/enemy/troop_draw/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -5,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 20,
+   "cat": "enemy_act",
+   "desc": "약병잡이가 쓰러진 동료 곁에 무릎 꿇고 약병 마개를 땀"
+  },
+  "enemy/troop_fall": {
+   "files": [
+    "res://assets/audio/enemy/troop_fall/0.ogg",
+    "res://assets/audio/enemy/troop_fall/1.ogg",
+    "res://assets/audio/enemy/troop_fall/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 60,
+   "cat": "enemy_act",
+   "desc": "징발군 조가 물러나 다시 모임: 짧은 나팔 둘 + 방패를 들고 뒤로 뛰는 쇠 소리"
   },
   "enemy/warden/attack": {
    "files": [
@@ -15045,6 +15784,25 @@
    "cat": "impact",
    "desc": "불씨가 터져 흩어짐"
   },
+  "mod/end_bolt": {
+   "files": [
+    "res://assets/audio/mod/end_bolt/0.ogg",
+    "res://assets/audio/mod/end_bolt/1.ogg",
+    "res://assets/audio/mod/end_bolt/2.ogg",
+    "res://assets/audio/mod/end_bolt/3.ogg",
+    "res://assets/audio/mod/end_bolt/4.ogg",
+    "res://assets/audio/mod/end_bolt/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "impact",
+   "desc": "연쇄가 끝난 자리에 벼락: 쩍 갈라지는 번개 + 땅 울림"
+  },
   "mod/fire_link": {
    "files": [
     "res://assets/audio/mod/fire_link/0.ogg",
@@ -16404,6 +17162,25 @@
    "dist": 22,
    "cat": "skill",
    "desc": "룬 탄이 나는 소리(작은 불꽃 덩이가 웅)"
+  },
+  "proj/stick": {
+   "files": [
+    "res://assets/audio/proj/stick/0.ogg",
+    "res://assets/audio/proj/stick/1.ogg",
+    "res://assets/audio/proj/stick/2.ogg",
+    "res://assets/audio/proj/stick/3.ogg",
+    "res://assets/audio/proj/stick/4.ogg",
+    "res://assets/audio/proj/stick/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": true,
+   "loop": false,
+   "dist": 25,
+   "cat": "impact",
+   "desc": "늦게 터지는 살이 땅에 박힘: 퍽 꽂힘 + 심지가 치직 타들어감"
   },
   "reach/fuse_blast": {
    "files": [
