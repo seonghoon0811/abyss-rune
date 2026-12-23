@@ -29,13 +29,17 @@ func _run(w: World, cmd: PlayerCmd, seconds: float) -> Array[Dictionary]:
 	return evs
 
 
-func test_off_by_default() -> void:
+## g1.3.400부터 기본값으로 켬(본판 사람 손 봇으로 잼 — 묶인 시간 싸움의 4% 아래).
+func test_on_by_default() -> void:
 	var w := World.new(default_data(), 1, "test_open")
 	var p := w.player
 	p.last_hit = p.hp_max * 0.5
-	eq(p.hurt_react("elite", "", p.pos + Vector2(2, 0)), "", "기본값: 비틀거림 꺼짐")
-	eq(p.hurt_react("boss", "slam", p.pos + Vector2(2, 0), "smash"), "", "기본값: 넘어짐 꺼짐")
-	eq(p.held_kind, "", "묶이지 않음")
+	eq(p.hurt_react("elite", "", p.pos + Vector2(2, 0)), "stagger", "기본값: 정예의 큰 한 방에 비틀거림")
+	eq(p.held_kind, "stagger", "비틀거리는 동안 묶임")
+	var w2 := World.new(default_data(), 1, "test_open")
+	var p2 := w2.player
+	eq(p2.hurt_react("boss", "slam", p2.pos + Vector2(2, 0), "smash"), "knock", "기본값: 보스 찍기에 넘어짐")
+	eq(p2.hurt_react("normal", "", p2.pos + Vector2(2, 0)), "", "보통 적은 묶지 않음")
 
 
 func test_stagger() -> void:
