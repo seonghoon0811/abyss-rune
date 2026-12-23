@@ -65,8 +65,10 @@ def village(s):
             return [round(o[0] + dx, 2), round(o[1] + dy, 2)]
         if key == 'pts':
             return [[round(p[0] + dx, 2), round(p[1] + dy, 2)] for p in o]
-        if key == 'loop':
+        if key in ('loop', 'carry'):
             return [round(o[0] + dx, 2), round(o[1] + dy, 2), *o[2:]]
+        if key == 'rounds':
+            return [[r[0], round(r[1] + dx, 2), round(r[2] + dy, 2), r[3]] for r in o]
         return o
     a, b, p, m, z = settle_maps.late_village()
     a, b, p, m = ([mv(o) for o in q] for q in (a, b, p, m))
@@ -100,6 +102,8 @@ def village(s):
         *K.B.haul('npc_m3', (1232.6, 101.9), (1230, 104), (1237.4, 102.4), (1237.4, 104), tint=[.7, .66, .58], phase=.5, lines=['남쪽 길이 막혀서 싣기만 하고 못 떠나.', '사슬 두른 놈들이 통행세를 두 번 걷는다더라.']),
         npc('npc_f4', 'kneel_fix', (1352.0, 98.0), (1355, 98), tint=[1.1, .95, .8], phase=.9, lines=['등탑이 반만 타니까 보리도 반만 커.']),
         npc('npc_m2', 'idle', (1270.0, 168.0), (1273, 168), hold='shovel', tint=[.8, .8, .7], phase=1.7, lines=['여기 끝줄은 내년엔 못 심겠어. 빛이 안 와.']),
+        K.B.rounds('npc_f3', [('l_harvest', (1256.2, 160.4), (1255.7, 158.4)), ('l_plant', (1257.8, 160.6), (1258.6, 162.6)), ('l_pick', (1258.0, 157.6), (1255.7, 158.4))], tint=[1.05, .98, .82], lines=['묶어 두면 까마귀가 먼저 와.']),
+        npc('npc_m4', 'idle', (1265.4, 162.6), (1265.4, 160.6), hold='saw', tint=[.6, .58, .55], phase=.8, lines=['문짝 하나면 관이 둘 나와.']),
         npc('npc_f', 'kneel_fix', (1356.0, 146.0), (1358, 146), tint=[.9, .82, .7], phase=.3, lines=['이삭은 재를 털고 말려야 해.'])]
     return a, z[0]
 

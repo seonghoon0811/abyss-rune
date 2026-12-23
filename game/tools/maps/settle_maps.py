@@ -119,7 +119,7 @@ def late_village():
     P[-1]['who'] = 'kinan'
     # 이름 없는 마을 사람(말은 지나갈 때 한마디)
     P += [
-        npc('npc_f3', 'idle', (134.0, -11.6), (133.2, -10.2), tint=BONE, routine=['look_around'], phase=0.8, lines=['마른 재가 붙어서 두 번 빨아야 해.']),
+        B.rounds('npc_f3', [('l_scoop', (134.3, -9.7), (133.6, -9.35)), ('l_scoop', (133.4, -11.4), (132.7, -11.05))], tint=BONE, phase=0.8, lines=['마른 재가 붙어서 두 번 빨아야 해.']),
         npc('npc_m2', 'kneel_fix', (140.2, -2.35), (140.2, -3.4), tint=CLAY, phase=0.3, lines=['곳간에 기름이 여섯 통. 어제는 일곱이었는데.'],
             more={sol: ['화로가 살아나니 기름을 절반만 써도 돼.']}),
         npc('npc_f', 'idle', (141.5, -2.0), (140.2, -2.4), tint=SAGE, routine=['look_around'], phase=1.9, lines=['어제도 여섯이었어. 네가 잘못 셌지.']),
@@ -132,6 +132,7 @@ def late_village():
     # 풀린 뒤: 담 밖까지 밝아져 북쪽 길목과 밭에 사람이 나온다
     P += [
         npc('npc_f4', 'idle', (149.0, -19.2), (149.4, -21.0), hold='rake', tint=BONE, after=sol, lines=['여기까지 밝아진 게 얼마 만이야. 뭐든 심어야지.']),
+        B.rounds('npc_f', [('l_water', (146.4, -20.4), (144.6, -18.8)), ('l_water', (146.7, -18.3), (144.9, -16.7)), ('l_plant', (146.6, -16.1), (144.6, -15.7))], hold='can', tint=OCHRE, after=sol, lines=['우물이 버티는 데까지만 준다.']),
         npc('npc_m2', 'look_around', (150.8, -24.0), (150, -34), tint=CLAY, routine=['idle'], after=sol, phase=0.6, lines=['고원 불이 여기서도 보여.']),
         # 꺼진 등불 수도원의 우리에서 구한 순례자(지상 던전 m_pilgrim_cage) → 빈집
         npc('npc_hood', 'idle', (139.4, -0.6), (142, -8), name='순례자 마렐', talk='marel', tint=[0.5, 0.48, 0.45], routine=['look_around'], after='monastery_01/m_pilgrim_cage'),

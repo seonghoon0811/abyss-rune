@@ -337,6 +337,8 @@ func _finish(w: World, i: int) -> void:
 		w.open_door(str(it["id"]))
 		return
 	w.set_flag(str(it.get("flag", "")))
+	if what in RecordBook.KINDS and str(it["text"]) != "":
+		w.texts_read[key_of(it)] = true
 	var ev := {"id": str(it["id"]), "what": what, "look": str(it["look"]), "name": str(it["name"]), "pos": it["pos"],
 		"title": str(it["title"]), "text": str(it["text"]), "place": w.map.name}
 	var gain := float(rw.get("xp", 0.0))

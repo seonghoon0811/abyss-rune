@@ -478,7 +478,7 @@ func _make_zone(z: Dictionary) -> Dictionary:
 	mi.position = Vector3(pos.x, 0.04 + 0.001 * float(int(z["id"]) % 20), pos.y)
 	var dsize := r * 2.0 * (1.0 if str(z["kind"]) != "rain" else 1.08)
 	mi.scale = Vector3(dsize, 1.0, dsize)
-	mi.visible = not ZONE_HIDE.has(str(z["kind"]))
+	mi.visible = not ZONE_HIDE.has(str(z["kind"])) and not RuneFx.owns(z)   # 타는 땅은 RuneFx가 불꽃·잉걸 금으로 그림
 	add_child(mi)
 	rec["decal"] = mi
 	rec["mat"] = m
@@ -686,6 +686,8 @@ func on_event(e: Dictionary) -> void:
 				vfx.star(hit_at, c2, 0.9, 0.09, 3.0)
 				vfx.sparks(hit_at, Vector3(d2.x, 0.25, d2.y), c2, 7, 7.0, 55.0, 0.3, 0.2, 6.0)
 		&"proj_burst":
+			if e.has("rune_drawn"):
+				return
 			var p: Vector2 = e["pos"]
 			var r := float(e["r"])
 			var big := str(e["style"]) == "bolt_big"
@@ -1150,7 +1152,7 @@ func _build_ward() -> void:
 ## 등불막(점등사): 막이 남은 만큼 옅은 호박빛 껍질 — 맞으면 번쩍, 깨지면 조각.
 func _tick_ward(dt: float) -> void:
 	var pl := world.player
-	var on := active() and pl.ward_max > 0.0 and pl.ward > 0.5 and pl.alive
+	var on := active() and player_view.visible and pl.ward_max > 0.0 and pl.ward > 0.5 and pl.alive
 	_ward_k = move_toward(_ward_k, 1.0 if on else 0.0, dt / (0.18 if on else 0.12))
 	_ward.visible = _ward_k > 0.01
 	if pl.ward_broke_n != _ward_broke:

@@ -1,7 +1,7 @@
 """잿빛 들판의 서쪽 끝(ash_10): 무너진 고갯길에서 잿불 야영지 서쪽 문까지, 길 약 560m.
 
 성훈 님 12-23 09:43 「야영지가 결국 한쪽 맵 끝에 있는 구조가 이상하다 … 왜 야영지에서부터 주인공이 시작을 할까?」
- → 「서쪽 땅을 새로 짓기」 + 「5분 이내」. 새 캐릭터는 여기 서쪽 끝에서 시작해 걸어서 야영지에 닿는다(프롤로그 「꺼진 등 뒤의 다섯」).
+ → 「서쪽 땅을 새로 짓기」 + 「5분 이내」. 새 캐릭터는 여기 서쪽 끝에서 시작해 걸어서 야영지에 닿는다(프롤로그 「수레와 사람들」).
 
 땅의 까닭: 왕의 길은 본래 서쪽 고개를 넘어 야영지 자리를 지나 성읍까지 이어졌다. 고개 밑에 룬 구덩이가 있어 채집꾼들이 살았고,
 구덩이가 바닥나자 문을 닫았다. 더 서쪽은 산사태로 끊겼다. 길가의 역참과 등은 구덩이가 닫히며 함께 꺼졌다.
@@ -19,10 +19,10 @@ START = (-575, -106)      # 새 캐릭터가 서는 자리: 등 뒤로 길을 �
 HEARTH = (-569.6, -102.4)  # 캐릭터를 고르는 모닥불(HearthStage). 카메라가 남동쪽에서 북서쪽을 보므로 등 뒤로 막힌 고개가 든다
 W_ = lambda w: dict(w=w)
 SIG = {
-    'pass': [[('rock_dark_a', 0, 0, 0, 1.2, 1.6), ('rubble_b', 2.6, 1.2, 40, None, 0)], [('rock_dark_b', 0, 0, 60, 1.2, 1.6), ('boulder_big', 2.6, .8, 0, .9, 1.2, W_(1.9))], [('crag', 0, 0, 20, 1.6, 2.0)]],
+    'pass': [[('rock_dark_a', 0, 0, 0, 1.2, 1.6), ('rubble_b', 2.6, 1.2, 40, None, 0)], [('rock_dark_b', 0, 0, 60, 1.2, 1.6), ('boulder_big', 2.6, .8, 0, .9, 1.2, W_(1.9))], [('crag_a', 0, 0, 20, 1.6, 2.0)]],
     'inn': [[('st_house_stub', 0, 0, 0, 2.6, 2.4), ('barrel', 3.6, 1.2, 0, .45, 1.0, W_(.75))], [('hay_rot', 0, 0, 30, 1.1, 1.8, W_(2.6)), ('st_fence', 0, 2.6, 5, None, 0)], [('cart_wreck', 0, 0, 30, 1.5, 1.2), ('crate', 2.4, 1, 10, .5, .9, W_(.9))]],
     'dark': [[('town_lamp', 0, 0, 0, .35, 3.4), ('dead_tree_b', 3.2, 1.6, 0, .45, 6.0)], [('town_lamp', 0, 0, 90, .35, 3.4), ('stump', 2.2, 1.2, 0, None, 0)]],
-    'cart': [[('sacks', 0, 0, 0, .6, .8), ('traveler_pack', 1.8, .8, 40, .6, .6)], [('cart_wreck', 0, 0, 60, 1.5, 1.2)], [('traveler_pack', 0, 0, 0, .6, .6), ('crate', 1.6, .6, 20, .5, .9, W_(.9))]],
+    'cart': [[('sacks', 0, 0, 0, .6, .8), ('traveler_pack', 1.8, .8, 40, .6, .6)], [('sacks', 0, 0, 60, .6, .8)], [('traveler_pack', 0, 0, 0, .6, .6), ('crate', 1.6, .6, 20, .5, .9, W_(.9))]],
     'hill': [[('cairn', 0, 0, 0, .7, 1.5), ('boulder_big', 2.4, 1, 0, .9, 1.2, W_(1.9))], [('st_windbreak', 0, 0, 10, 1.0, 1.6), ('cairn', 2.6, 1, 0, .6, 1.5)]],
     'gleam': [[('hay_rot', 0, 0, 20, 1.1, 1.8, W_(2.6)), ('town_fence', 0, 2.6, 5, None, 0)], [('ld_sheaves', 0, 0, 0, .9, 1.4), ('ld_sheaves', 2.0, .8, 60, .9, 1.4)]],
 }
@@ -37,7 +37,7 @@ def lay(s, P):
     P.zone(s, 'p_pass', '무너진 고갯길', (-660, -240, -526, 200), 'pass', 'strays', [1, 1], 0, 'crow', look='ash', edge='rocks', cover='gravel')
     P.zone(s, 'p_inn', '버려진 역참', (-526, -240, -432, 200), 'inn', 'dead', [1, 1], 0, 'burnt', edge='rocks', cover='gravel')
     P.zone(s, 'p_dark', '등이 꺼진 길', (-432, -240, -330, 200), 'dark', 'beasts', [1, 1], 0, 'pine', edge='forest', cover='moss')
-    P.zone(s, 'p_cart', '뒤집힌 수레', (-330, -240, -282, 200), 'cart', 'strays', [1, 1], 0, 'caravan', edge='rocks', cover='gravel')
+    P.zone(s, 'p_cart', '빼앗긴 수레', (-330, -240, -282, 200), 'cart', 'strays', [1, 1], 0, 'caravan', edge='rocks', cover='gravel')
     P.zone(s, 'p_hill', '불빛이 보이는 언덕', (-282, -240, -214, 200), 'hill', 'dead', [1, 2], 0, 'stubble', edge='rocks')
     P.zone(s, 'p_gleam', '야영지 서쪽 빈 길', (-214, -240, -40, 200), 'gleam', 'strays', [1, 1], 0, 'gold', crop=('stubble', 'dead'))
 
@@ -55,9 +55,13 @@ def lay(s, P):
 def beats(s):
     """사건 자리(마지막 pro_gate는 문이 있는 장 ash_west에). 사람이 쓰러져 누울 자리(반지름 clear)는 비워 둔다. revive = 프롤로그 도중 쓰러지면 다시 일어나는 자리."""
     for i, c, name, clear in (('pro_pass', START, '무너진 고갯길', 5), ('pro_inn', (-488, -64), '역참 문턱', 3.4), ('pro_dark', DARK, '등이 꺼지는 자리', 5), ('pro_yura', (-358, 20), '길 밖 스무 걸음', 3.4),
-                              ('pro_cart', CART, '뒤집힌 수레', 4.5), ('pro_hill', HILL, '불빛이 보이는 언덕', 5)):
+                              ('pro_cart', CART, '빼앗긴 수레', 4.5), ('pro_hill', HILL, '불빛이 보이는 언덕', 5)):
         s.markers.append(dict(id=i, type='spot', at=[float(c[0]), float(c[1])], name=name, **({} if i == 'pro_yura' else {'revive': True})))
         s.taken.append(Point(c).buffer(clear))
+    # 등을 끈 사이 군대가 지나가는 줄(PrologueTale.march_way): 멈춰 선 자리의 화면 위쪽 7m를 가로지른다. 물건이 있으면 병사가 뚫고 지나간다
+    for x in (-438, -434, -430):
+        mx, my = x - 4.95, -46 + (x + 438) * .45 - 4.95
+        s.taken.append(LineString([(mx - 10, my + 10), (mx + 10, my - 10)]).buffer(1.7))
 
 
 def town(s):
@@ -74,6 +78,14 @@ def town(s):
     put('log_bench', at(-2.45, .45), 60)
     put('firewood', at(-3.5, 1.9), 100, .8, .8, force=True), put('traveler_pack', at(3.3, 1.2), 10, .5, .6, force=True)
     put('traveler_pack', at(2.7, 3.7), 130, .5, .6, force=True), put('crate', at(3.9, 2.3), 25, .5, .9, force=True, w=.8)
+    # 불 뒤(화면 안쪽): 바람을 막은 천과 짐, 그 너머 무너진 고대 관문 — 캐릭터를 고르는 화면의 배경
+    put('st_windbreak', at(-6.2, 4.3), 66, 1.0, 1.6, force=True)
+    put('sacks', at(-4.9, 3.0), 20, .6, .8, force=True), put('crate', at(-5.3, 4.1), 60, .5, .9, force=True, w=.9)
+    put('lantern', at(-4.5, 2.4), 20, w=.35, glow=[.5, .8, 4.0, 'ember'])
+    put('hide_rack', at(5.3, 4.4), 30, .5, 1.6, force=True)
+    put('boulder_big', at(-6.4, 9.6), 50, 1.6, 2.0, force=True, w=4.0), put('dead_tree_b', at(7.4, 9.8), 30, .45, 6.0, force=True)
+    put('st_ringgate', at(1.9, 11.4), 45, 1.6, 4.0, force=True, glow=[1.6, 1.6, 9.0, 'ember', 1.4])
+    put('broken_column', at(5.2, 8.6), 20, .6, 1.4, force=True), put('broken_column', at(-1.6, 10.8), 100, .6, 1.4, force=True)
     s.taken.append(Point(HEARTH).buffer(6))
     puts([('mine_support', 0, 0, 30, .9, 2.4), ('scaffold', -3.4, 1.4, 30, 1.2, 3.0), ('ld_barricade', 2.4, -1.8, 30, 1.6, 1.7), ('mine_cart', 4.6, 1.0, 100, .9, 1.0), ('dirt_heap', -1, 3.4, 0, .7, .7), ('dirt_heap', 1.2, 4.0, 60, .7, .7)], (-549, -85))
     s.taken.append(Point(-549, -84).buffer(6))
@@ -92,11 +104,10 @@ def town(s):
     for x, side in ((-452, 1), (-424, -1), (-398, 1), (-352, -1), (-330, 1), (-318, -1)):
         d = min(range(int(L.length)), key=lambda k: abs(L.interpolate(k).x - x))
         put('town_lamp', K.B.along(road, d, side * 5.2), 0 if side > 0 else 180, .35, 3.4, force=True)
-    # 뒤집힌 수레: 먼저 떠난 일곱의 짐. 끌려간 자국은 남쪽으로
-    puts([('cart_wreck', 5.4, -3.0, 200, 1.5, 1.2), ('cart_wreck', -6.4, 4.4, 70, 1.5, 1.2), ('sacks', 7.6, -.6, 30, .6, .8), ('sacks', -4.2, 6.2, 80, .6, .8), ('traveler_pack', 3.0, 6.4, 40, .6, .6), ('traveler_pack', 5.2, 5.2, 120, .6, .6),
-          ('traveler_pack', -8.6, 1.4, 200, .6, .6)], CART)
-    s.find('p_rem_cart', 'remains', (-305.6, 13.6), '습격당한 수레', '습격당한 수레',
-           '먼저 떠난 일곱의 수레다. 자루는 칼에 찢겼고 궤짝은 비었다. 한 사람은 곡괭이를 쥔 채 죽었고, 약탈단도 하나 쓰러져 있다. 여럿이 묶여 끌려간 자국이 남쪽 풀밭으로 나 있다.', look='traveler_pack', yaw=30)
+    # 빼앗긴 수레: 징발군이 세워 두고 지키는 자리(수레·묶인 사람·횃불은 화면 쪽 PrologueTale·AmbushView). 짐은 꺼내 한쪽에 줄지어 놓았다
+    puts([('crate', 6.6, -4.6, 20, .5, .9, W_(.9)), ('crate', 7.7, -4.2, 20, .5, .9, W_(.9)), ('crate', 8.8, -3.8, 20, .5, .9, W_(.9)), ('sacks', 9.4, .6, 30, .6, .8), ('barrel', 7.4, 7.0, 0, .45, 1.0, W_(.75))], CART)
+    s.find('p_rem_cart', 'remains', (-305.6, 13.6), '징발군의 셈판', '징발군의 셈판',
+           '얇은 쇠판에 숫자만 적혀 있다. 「일곱. 역참에서 둘 씀, 엿새 치. 둘 먼저 보냄. 셋 남음, 아흐레 치.」 밑에 도장이 찍혔다. 여섯째 성채.', look='stele_ledger', yaw=30)
     # 언덕 끝: 야영지 파수가 세운 첫 불. 여기서부터 빛이 이어진다
     lit = dict(glow=[4.3, 1.3, 11.0, 'ember'])
     for c, y in (((-222, -18), 200), ((-168, -30), 120), ((-114, 10), 60), ((-72, -14), 90)):
@@ -113,7 +124,7 @@ def town(s):
 
 def clear_view(m):
     """모닥불 앞(화면 아래쪽)에 선 큰 바위는 첫 장면을 가리므로 뺀다. 다 놓은 뒤에 빼야 다른 물건 자리가 안 바뀐다."""
-    m['props'] = [p for p in m['props'] if not (p['m'] == 'crag' and Point(p['at'][:2]).distance(Point(HEARTH)) < 24)]
+    m['props'] = [p for p in m['props'] if not (p['m'] == 'crag_a' and Point(p['at'][:2]).distance(Point(HEARTH)) < 24)]
 
 
 def walkers(s):

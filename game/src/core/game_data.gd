@@ -9,6 +9,7 @@ const INPUT_PATH := "res://data/input.json"
 const MAP_DIR := "res://data/maps"
 const PROLOGUE_PATH := "res://data/prologue.json"   ## 게임 첫 5분의 이야기(PrologueTale)
 const QUESTS_PATH := "res://data/quests.json"   ## 메인 이야기(시트 09)
+const RECORDS_PATH := "res://data/records.json"   ## 기록 창의 글(일지·조각·곳마다 묶은 글, 시트 09 「기록」)
 const SETTLEMENTS_PATH := "res://data/settlements.json"   ## 거점의 부탁·불 지키기·떠돌이·소문(거점-마을-만남 기획서)
 const NPCS_PATH := "res://data/npcs.json"   ## 야영지 사람 말 걸기(NPC 상호작용 기준서 v1)
 const RUNES_PATH := "res://data/runes.json"   ## 룬 글자·낱말(g1.3.155, 직업-기술-전체-목록-v1)
@@ -21,6 +22,7 @@ var runes: Dictionary = {}   ## runes.json — letters(글자 id → 이름·뜻
 var npcs: Dictionary = {}   ## npcs.json people — 말 걸 수 있는 사람(talk 키 → 이름·인사말·화제·시설)
 var prologue: Dictionary = {}   ## prologue.json — 게임 첫 5분의 사람·말(g1.3.366)
 var quests: Dictionary = {}   ## quests.json — 메인 이야기 단계·걸으며 듣는 말(g1.3.275)
+var records: Dictionary = {}   ## records.json — 기록 창의 글(g1.3.464)
 var settlements: Dictionary = {}   ## settlements.json — 야영지 밖 거점·떠돌이(g1.3.201)
 var errors: PackedStringArray = []
 var warnings: PackedStringArray = []
@@ -46,6 +48,7 @@ static func load_default() -> GameData:
 	data.runes = data._read_json(RUNES_PATH)
 	data.settlements = data._read_json(SETTLEMENTS_PATH)
 	data.quests = data._read_json(QUESTS_PATH)
+	data.records = data._read_json(RECORDS_PATH)
 	data.prologue = data._read_json(PROLOGUE_PATH)
 	data._drop_wip()
 	data._check()
@@ -54,6 +57,17 @@ static func load_default() -> GameData:
 			data.map(map_id)
 		data.map(str(data.balance["world"]["start_map"]))
 	return data
+
+
+## 무기 꾸러미(kits)가 아직 없는 무기의 이름
+const WEAPON_NAMES := {"staff": "등불 지팡이", "jav": "투창", "orb": "룬 구슬", "tome": "룬 책", "chain": "사슬등"}
+## 무기 정의(kits)가 아직 없는 무기의 특성(시트 02 무기 탭). 정의가 생기면 그쪽 trait를 쓴다.
+const WEAPON_TRAITS := {
+	"jav": "박힌 창이 곧 표식이다. 거두면 표식이 터진다.",
+	"orb": "새긴 문자가 구슬에 담겨 나를 따라다닌다.",
+	"tome": "한 번 새긴 문자를 되풀이해 읽는다.",
+	"chain": "등불이 지나간 자취가 문자가 된다.",
+}
 
 
 ## 연출 전 기술 빼기(12-23, 성훈 님 12-21 「빌려 쓴 동작·자리 채움으로 내놓지 말 것」): 정의에 wip true인 기술은
@@ -75,6 +89,8 @@ func _drop_wip() -> void:
 		var ks: Dictionary = cl.get("kits", {})
 		for wid: String in ks.keys():
 			if ks[wid] is Dictionary and bool((ks[wid] as Dictionary).get("wip", false)):
+				var soon: Dictionary = cl.get_or_add("kits_soon", {})   # 직업 소개에는 이름과 특성을 「준비 중」으로 보여 준다
+				soon[wid] = {"name": ks[wid].get("name", ""), "trait": ks[wid].get("trait", {})}
 				ks.erase(wid)
 		var off: Dictionary = cl.get("wip_off", {})
 		if off.get("loadout") is Dictionary and cl.get("loadout") is Dictionary:
@@ -343,6 +359,32 @@ func weapon_trait(cid: String = "", wid: String = "") -> Dictionary:
 	return t if t is Dictionary else {}
 
 
+## 직업 소개에 보일 무기 넷(전직 표 growth.paths 차례, 첫 무기가 맨 앞): [{id, name, trait, ready}]. ready = 지금 게임에서 쥘 수 있음.
+func class_weapons(cid: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var ks := kits(cid)
+	var soon: Dictionary = class_info(cid).get("kits_soon", {})
+	for p: Dictionary in weapon_paths(cid, ""):
+		var wid := str(p["weapon"])
+		if out.any(func(w: Dictionary) -> bool: return str(w["id"]) == wid):
+			continue
+		var ready := ks.has(wid) or wid == default_weapon(cid)
+		var k: Dictionary = ks.get(wid, soon.get(wid, {}))
+		out.append({"id": wid, "name": str(k.get("name", WEAPON_NAMES.get(wid, wid))), "ready": ready,
+			"trait": weapon_trait(cid, wid) if ready else k.get("trait", {"name": "", "desc": WEAPON_TRAITS.get(wid, "")})})
+	return out
+
+
+## 직업의 전직 갈래(무기를 비우면 모두): growth.paths의 정의들.
+func weapon_paths(cid: String, wid: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var ps: Dictionary = (balance.get("growth", {}) as Dictionary).get("paths", {})
+	for id: String in ps:
+		if ps[id] is Dictionary and str(ps[id].get("cls", "")) == cid and (wid == "" or str(ps[id]["weapon"]) == wid):
+			out.append(ps[id])
+	return out
+
+
 ## 쥔 무기의 정의(없으면 {}).
 func kit(cid: String = "") -> Dictionary:
 	var k: Variant = kits(cid).get(weapon(cid), {})
@@ -427,6 +469,7 @@ func _check() -> void:
 	errors.append_array(NpcTalk.check(npcs))
 	errors.append_array(Settlements.check(settlements, npcs))
 	errors.append_array(Quests.check(quests, self))
+	errors.append_array(RecordBook.check(records, quests))
 	errors.append_array(PrologueTale.check(prologue))
 
 

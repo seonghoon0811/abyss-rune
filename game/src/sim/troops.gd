@@ -22,6 +22,7 @@ class Squad:
 	var size0 := 0
 	var fresh := true                   ## 아직 자리에 서 본 적이 없다
 	var wary := false                   ## 싸우는 소리를 듣고 방패를 세워 이쪽을 보고 있다(깨어 싸우는 조의 수에는 끝이 있다)
+	var still := false                  ## 순찰하지 않고 선 자리를 지키다가, 멀리서 깨면 뛰어온다(수레를 지키는 병사)
 	var fell := false                   ## 이미 한 번 물러났다
 	var blown := false                  ## 나팔을 끝까지 불었다
 	var horn_cd := 0.0
@@ -101,6 +102,13 @@ func _found(e: Enemy, w: World) -> Squad:
 	return sq
 
 
+## 정해진 자리를 지키는 한 조로 묶는다(프롤로그의 수레): 나를 볼 때까지 저마다 선 자리에 있다가 함께 줄을 세운다.
+func stand(row: Array[Enemy], w: World) -> void:
+	for i in range(1, row.size()):
+		w.join_pack(row[i], row[0].pack)
+	_found(row[0], w).still = true
+
+
 func _tick_squad(sq: Squad, w: World) -> void:
 	var c := cfg(w)
 	sq.t += w.dt
@@ -149,6 +157,8 @@ func _stand_easy(sq: Squad) -> void:
 
 ## 두 줄 종대로 순찰길을 오간다. 자리 = 조장이 맨 앞, 방패, 석궁, 나머지 차례.
 func _patrol(sq: Squad, w: World) -> void:
+	if sq.still:
+		return
 	if sq.route.is_empty():
 		_find_route(sq, w)
 		_seat(sq, true)
@@ -319,6 +329,14 @@ func _steer(sq: Squad, w: World) -> void:
 		_seat(sq, false)
 	var d := w.player.pos - sq.at
 	var gap := d.length()
+	if _running(sq, w):   # 자리를 지키던 조는 저마다 길을 찾아 뛰어온 다음 가까이서 줄을 세운다(줄째 곧게 가면 벽에 걸려 돌아섰다)
+		sq.phase = Phase.FORM
+		sq.t = 0.0
+		sq.at = Watch._middle(sq.row)
+		sq.dir = d / gap
+		for e in sq.row:
+			e.stance = ""
+		return
 	if gap > 0.5:
 		sq.dir = _swing(sq.dir, d / gap, float(c["wheel"]) * w.dt)
 	if sq.phase == Phase.LINE and shields > 0:
@@ -335,10 +353,14 @@ func _steer(sq: Squad, w: World) -> void:
 			sq.at = Watch._middle(sq.row)
 
 
+func _running(sq: Squad, w: World) -> bool:
+	return sq.still and sq.at.distance_to(w.player.pos) > float(cfg(w)["loose"])
+
+
 ## 싸우는 병사 하나의 이번 칸. 돌려줌 = 줄이 움직였다(제멋대로 쫓지 않는다).
 func lead(e: Enemy, dist: float, to_pl: Vector2, dt: float, w: World) -> bool:
 	var sq := squad_of(e)
-	if sq == null or not (sq.phase == Phase.FORM or sq.phase == Phase.LINE):
+	if sq == null or not (sq.phase == Phase.FORM or sq.phase == Phase.LINE) or _running(sq, w):
 		return false
 	if e.post == "clerk":
 		_flee(e, sq, dt, w)
