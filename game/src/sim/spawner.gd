@@ -48,6 +48,8 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 	var f_gap := float(s.get("faction_gap", 30.0))
 	var alpha_lv := int(s.get("alpha_lv", 5))
 	var lv_max := int(s.get("pack_base", 4)) + maxi(plv - 1, 0) * int(s.get("pack_per_lv", 1))
+	if plv <= int(s.get("pack_low_lv", 0)):   # 처음 몇 레벨은 떼가 확 몰려오지 않게
+		lv_max = mini(lv_max, int(s.get("pack_low_max", 8)))
 	var gap := float(s.get("min_gap", 18.0))
 	var safe := float(s.get("safe_r", 12.0))
 	var spawn_clear := float(s.get("spawn_clear", 30.0))
