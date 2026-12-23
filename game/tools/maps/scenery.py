@@ -78,12 +78,12 @@ RECIPES = {
     'props': [[('mine_support', 0, 0, 0, 6.0)], [('mine_support', 0, 0, 90, 6.0), ('rubble_a', 2.4, 1.4, 0, None)], [('ore_pile', 0, 0, 0, None), ('ruin_beam', 2.2, 0.8, 50, None)]],
     # -------------------------------- 무너진 룬 광산(12-24 mine_kit): 구역마다 그때 하던 일로 가른다
     'm_hoist': [[('mk_winch', 0, 0, 0, None), ('crate', 2.6, 1.0, 20, None)], [('mk_board', 0, 0, 0, None)], [('mk_chute', 0, 0, 0, None)], [('mk_crib', 0, 0, 0, None)], [('mine_cart', 0, 0, 30, None), ('sacks', 2.2, .6, 0, None)]],
-    'm_face': [[('mk_face', 0, 0, 0, None)], [('mk_chute', 0, 0, 20, None)], [('ore_vein', 0, 0, 0, None), ('crystal_cluster_b', 1.6, 1.0, 40, None)], [('mk_face', 0, 0, 340, None)], [('mk_props', 0, 0, 0, None)], [('mk_skip', 0, 0, 0, None)]],
+    'm_face': [[('mk_face', 0, 0, 0, None)], [('mk_chute', 0, 0, 20, None)], [('ore_vein', 0, 0, 0, None), ('crystal_cluster_b', 1.6, 1.0, 40, None)], [('mk_face_b', 0, 0, 340, None)], [('mk_props', 0, 0, 0, None)], [('mk_skip', 0, 0, 0, None)]],
     'm_track': [[('mk_skip', 0, 0, 0, None)], [('mk_crib', 0, 0, 0, None)], [('mk_props', 0, 0, 0, None)], [('mk_skip', 0, 0, 200, None)]],
     'm_dam': [[('mk_dam', 0, 0, 0, None)], [('mk_slabfall', 0, 0, 0, None)], [('mk_dam', 0, 0, 30, None)], [('mk_crib', 0, 0, 0, None)]],
     'm_rest': [[('mk_board', 0, 0, 0, None)], [('mk_plate', 0, 0, 0, None)], [('log_bench', 0, 0, 10, None), ('barrel', 1.8, .4, 0, None)]],
-    'm_tally': [[('mk_tally', 0, 0, 0, None)], [('mk_face', 0, 0, 0, None)], [('mk_tally', 0, 0, 25, None)], [('mk_slabfall', 0, 0, 40, None)], [('mk_plate', 0, 0, 0, None)]],
-    'm_ring': [[('mk_plate', 0, 0, 0, None)], [('mk_face', 0, 0, 0, None)], [('mk_crib', 0, 0, 0, None)], [('mk_chute', 0, 0, 0, None)], [('mk_slabfall', 0, 0, 0, None)], [('mk_skip', 0, 0, 60, None)], [('mk_props', 0, 0, 0, None)]],
+    'm_tally': [[('mk_tally', 0, 0, 0, None)], [('mk_face_b', 0, 0, 0, None)], [('mk_tally', 0, 0, 25, None)], [('mk_slabfall', 0, 0, 40, None)], [('mk_plate', 0, 0, 0, None)]],
+    'm_ring': [[('mk_plate', 0, 0, 0, None)], [('mk_face_b', 0, 0, 0, None)], [('mk_crib', 0, 0, 0, None)], [('mk_chute', 0, 0, 0, None)], [('mk_slabfall', 0, 0, 0, None)], [('mk_skip', 0, 0, 60, None)], [('mk_props', 0, 0, 0, None)]],
     'm_seal': [[('mk_slabfall', 0, 0, 0, None)], [('conduit_frag', 0, 0, 30, None), ('rubble_b', 2.4, .8, 0, None)], [('mk_props', 0, 0, 0, None)], [('mk_tally', 0, 0, 0, None)]],
     'm_powder': [[('mk_kegrack', 0, 0, 0, None)], [('mk_kegrack', 0, 0, 0, None), ('crate', 3.0, .6, 20, None)], [('weapon_rack', 0, 0, 0, None)], [('mk_skip', 0, 0, 0, None)]],
     'm_forest': [[('mk_props', 0, 0, 0, None)], [('mk_crib', 0, 0, 0, None)], [('mk_slabfall', 0, 0, 0, None)], [('mine_support', 0, 0, 0, 5.0)], [('mk_crib', 0, 0, 20, None)]],
@@ -109,7 +109,7 @@ RECIPES = {
 RECIPES['monolith'] = [[('mono_a', 0, 0, 0, None), ('mono_hearth', 1.9, 1.9, 12, None)], [('mono_b', 0, 0, 30, None), ('rubble_b', -2.4, 1.6, 0, None)], [('mono_a', -2.9, 0, 10, None), ('mono_b', 2.9, .3, 200, None), ('mono_hearth', 0, 1.0, 0, None)],
                        [('mono_fallen', 0, 0, 14, None)], [('mono_b', -2.2, 0, 120, None), ('mono_c', 2.2, .6, 40, None)]]
 RECIPES['runegate'] = [[('mono_gate', 0, 0, 0, None), ('mono_step', 0, 1.5, 0, None), ('mono_hearth', -4.9, 1.4, 20, None), ('mono_hearth', 4.9, 1.2, 340, None)]]
-WIDE = {'mk_crib': 1.5, 'mk_props': 2.4, 'mk_slabfall': 2.5, 'mk_winch': 1.9, 'mk_dam': 2.6, 'mk_face': 2.4, 'mk_tally': 2.0, 'mk_board': 1.3, 'mk_chute': 2.5, 'mk_plate': 1.4, 'mk_skip': 1.6, 'mk_kegrack': 1.8,
+WIDE = {'mk_crib': 1.5, 'mk_props': 2.4, 'mk_slabfall': 2.5, 'mk_winch': 1.9, 'mk_dam': 2.6, 'mk_face': 2.4, 'mk_face_b': 2.4, 'mk_tally': 2.0, 'mk_board': 1.3, 'mk_chute': 2.5, 'mk_plate': 1.4, 'mk_skip': 1.6, 'mk_kegrack': 1.8,
         'rf_fin_a': 2.3, 'rf_fin_b': 2.1, 'rf_ear': 2.3, 'rf_throat': 2.2, 'rf_hung': 2.8, 'rf_twist_wall': 2.5, 'rf_well': 2.0, 'rf_survey': 2.2, 'rc_blades': 1.7, 'rc_columns': 1.6, 'rc_geode': 1.9, 'rc_bell': 1.8, 'rc_crust': 1.6, 'rc_scale': 2.6, 'rc_eaten': 2.2, 'rc_shell': 2.3,
         'uv_house_a': 6.0, 'uv_house_c': 5.0, 'uv_street': 3.6, 'uv_clod': 2.8, 'ld_wheel': 2.4, 'wk_rack': 2.8, 'wk_line': 3.0, 'wk_counter': 2.8, 'great_conduit': 2.6, 'mono_gate': 3.7, 'mono_step': 2.6, 'mono_fallen': 3.0, 'mono_c': 2.4, 'mono_a': 1.6, 'mono_b': 1.6}      # 놓을 자리를 잴 때의 반지름
 BIG = {'under_01': [('u6', 'runegate', 60), ('u6', 'monolith', 16), ('u10', 'monolith', 28), ('u8', 'monolith', 32), ('u1', 'monolith', 30)],

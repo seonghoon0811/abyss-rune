@@ -30,7 +30,14 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from army_kit import Piece  # noqa: E402
 from mono_kit import T, block  # noqa: E402
 
-ROCK, WOOD, CUT, IRON, ORE, ROPE = "under_rock", "ruin_wood", "wood_cut", "iron_dark", "ore_glow", "levy_cloth"
+ROCK, WOOD, CUT, IRON, ORE, ROPE = "under_rock", "ruin_wood", "wood_cut", "iron_dark", "crystal_teal", "levy_cloth"
+
+
+def gem(p, at, d, ln, r):
+    """광석 한 알: 여섯모 기둥에 뾰족한 끝. 광산의 다른 광맥(ore_vein)과 같은 푸른 광석이라야 한 광산으로 읽힌다."""
+    at, d = Vector(at), Vector(d).normalized()
+    p.tube([at - d * ln * .3, at + d * ln * .62], r, ORE, n=6, taper=.82)
+    p.tube([at + d * ln * .62, at + d * ln], r * .82, ORE, n=6, taper=.06)
 LEAN = math.radians(8)   # 파낸 쪽으로 휜 각(시트 06 지역_특색 mine.lean_deg)
 
 
@@ -175,9 +182,11 @@ def face():
         p.box((x, y - .02, z), (.05, .1, .26), "mono_core", rot=(0, .5 + g.uniform(-.2, .2), 0), bevel=0)
     a = [(-1.7, -.44, .35), (-1.1, -.46, .55), (-.6, -.45, .85), (-.1, .1, 1.15), (.4, .14, 1.5), (.8, .2, 1.75), (1.05, .72, 2.1), (1.35, .8, 2.5)]
     a = [(x, y + .07, z) for x, y, z in a]                              # 돌 속에 반쯤 묻힌다
-    p.tube(a, .07, ORE, n=6, taper=.5)                                 # 드러난 광맥 한 줄기와 곁가지
-    p.tube([a[2], (-.35, -.46, .5), (-.1, -.45, .28)], .035, ORE, n=5, taper=.3)
-    p.tube([a[4], (.9, .14, 1.32), (1.3, .16, 1.42)], .035, ORE, n=5, taper=.3)
+    for (x0, y0, z0), (x1, y1, z1) in zip(a, a[1:]):                    # 광맥 = 이어진 줄이 아니라 갈라진 틈에 알알이 박힌 광석
+        for i in range(g.randint(3, 5)):
+            t, big = g.random(), g.random() < .3
+            gem(p, (x0 + (x1 - x0) * t + g.uniform(-.13, .13), y0 + (y1 - y0) * t, z0 + (z1 - z0) * t + g.uniform(-.12, .12)),
+                (g.uniform(-.7, .7), -1, g.uniform(-.2, .9)), g.uniform(.34, .5) if big else g.uniform(.14, .26), .085 if big else g.uniform(.03, .055))
     for x, z, r in ((-.85, .72, .2), (.15, 1.36, -.15), (1.2, 2.3, .1)):    # 박아 둔 쇠 쐐기
         y = -.62 if z < 1 else (-.02 if z < 2 else .6)
         p.tube([(x, y, z + .05), (x + r * .2, y + .3, z)], .04, IRON, n=6, taper=.6)
@@ -185,6 +194,28 @@ def face():
     p.tube([(1.22, -.42, 1.02), (1.6, -.35, 1.17), (1.95, -.32, 1.0)], .035, IRON, n=6, taper=.6)
     rubble(p, 8, 1.2, 2.0, 13, -.5)
     p.save("mk_face")
+
+
+def face_b():
+    """다 파먹은 막장: 광석은 빠지고 구멍만 남았다. 기댄 사다리와 걸어 둔 자루."""
+    p, g = Piece(), random.Random(47)
+    for x, y, z, w, d, h, sd in ((-1.45, .7, 1.0, 1.7, 1.6, 2.2, 1), (1.5, .8, .8, 1.5, 1.5, 1.8, 2), (.1, 1.35, 1.35, 1.9, .9, 2.9, 3), (-.2, .5, 2.35, 3.2, 1.5, .9, 4), (-2.1, .1, .3, .9, .9, .8, 5)):
+        rock(p, (x, y, z), (w, d, h), 160 + sd, .14)
+    rock(p, (.12, .93, .85), (1.35, .1, 1.7), 170, .05)                  # 안쪽으로 파 들어간 구멍의 뒷벽
+    for i in range(16):                                               # 광석을 빼낸 자국
+        p.box((g.uniform(-.45, .7), .84, g.uniform(.25, 1.6)), (g.uniform(.08, .2), .09, g.uniform(.08, .2)), "mono_core", rot=(0, g.uniform(-1, 1), 0), bevel=0)
+    for i in range(4):                                                # 못 캐고 남은 알
+        gem(p, (g.uniform(-.4, .6), .8, g.uniform(.3, 1.5)), (g.uniform(-.5, .5), -1, .4), g.uniform(.14, .3), g.uniform(.03, .06))
+    a, b = Vector((1.15, -.75, .0)), Vector((1.5, .3, 2.35))              # 사다리
+    for s in (-.24, .24):
+        p.tube([a + Vector((s, 0, 0)), b + Vector((s, 0, 0))], .045, WOOD, n=6)
+    for i in range(7):
+        c = a.lerp(b, .1 + i * .13)
+        if i != 4:                                                    # 한 칸은 부러졌다
+            p.tube([c - Vector((.3, 0, 0)), c + Vector((.3, 0, 0))], .032, CUT if i == 5 else WOOD, n=6)
+    p.tube([(-.95, -.3, .26), (-.6, -.42, .3), (-.3, -.3, .2)], .2, ROPE, n=8, taper=.7)      # 반쯤 찬 자루
+    rubble(p, 10, .9, 1.9, 14, -.5)
+    p.save("mk_face_b")
 
 
 def tally():
@@ -197,9 +228,9 @@ def tally():
     def cut(x, z, ln, w, a, mat):
         y = -.07 + math.tan(LEAN) * (z - 1.15)
         p.box((x, y, z), (w, .09, ln), mat, rot=(-LEAN, a, 0), bevel=0)
-    for i in range(3):                                                # 크게 새긴 금 셋: 안쪽 광맥이 비친다
+    for i in range(3):                                                # 크게 새긴 금 셋: 돌가루가 허옇게 남았다
         cut(-.42 + i * .42, 1.62 + g.uniform(-.05, .05), .95, .1, .12 + g.uniform(-.06, .06), "mono_core")
-        cut(-.42 + i * .42, 1.60, .7, .035, .12, ORE)
+        cut(-.42 + i * .42 + .06, 1.61, .86, .05, .12, ROPE)
     for r in range(3):                                                # 밑에 날을 센 잔금. 셋째 줄은 하다 말았다
         for i in range(14 if r < 2 else 5):
             cut(-.95 + i * .14 + g.uniform(-.015, .015), .95 - r * .28, .17, .026, g.uniform(-.15, .15), "mono_core")
@@ -251,7 +282,7 @@ def chute():
         rock(p, (g.uniform(-.8, .8), -2.0 + g.uniform(-.45, .4), s * .3), (s * 1.2, s, s), 130 + i, .2)
     for i in range(4):
         x, y = g.uniform(-.6, .6), -2.0 + g.uniform(-.4, .3)
-        p.tube([(x, y, .22), (x + .12, y + .05, .34)], .05, ORE, n=5, taper=.4)
+        gem(p, (x, y, .2), (g.uniform(-1, 1), -.6, 1), .3, .06)
     p.save("mk_chute")
 
 
@@ -303,7 +334,7 @@ def skip():
         rock(p, (math.cos(a) * d, math.sin(a) * d * .8, s * .32), (s * 1.2, s, s), 150 + i, .2)
     for i in range(3):
         a, d = -1.0 - i * .5, 1.1 + i * .2
-        p.tube([(math.cos(a) * d, math.sin(a) * d * .8, .2), (math.cos(a) * d + .1, math.sin(a) * d * .8 + .04, .34)], .055, ORE, n=5, taper=.4)
+        gem(p, (math.cos(a) * d, math.sin(a) * d * .8, .2), (g.uniform(-1, 1), -.6, 1), .34, .07)
     p.save("mk_skip", both=(IRON,))
 
 
@@ -332,6 +363,6 @@ def kegrack():
 
 
 if __name__ == "__main__":
-    for f in (crib, props, slabfall, winch, dam, face, tally, board, chute, plate, skip, kegrack):
+    for f in (crib, props, slabfall, winch, dam, face, face_b, tally, board, chute, plate, skip, kegrack):
         if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]:
             f()

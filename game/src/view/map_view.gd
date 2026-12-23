@@ -5268,7 +5268,7 @@ func _torch_stand(parent: Node3D, at: Vector3, ht: float, pal := "ember") -> voi
 	parent.add_child(_embers(at + Vector3(0, ht + 0.3, 0), 0.08, 6, 1.4, pal))
 
 
-## 작은 심연 균열에서 새어 오르는 뒤틀린 자줏빛 불(g1.3.78): rift_crack 모델(x 방향 7m, 가운데가 넓게 벌어짐 — world_kit.make_rift_crack)의
+## 작은 심연 균열에서 새어 오르는 뒤틀린 자줏빛 불(g1.3.78): rift_crack 모델(x 방향 7m, 가운데가 넓게 벌어짐 — rift_kit.crack)의
 ## 틈을 따라 불 혀 넷. yaw·s = 균열 모델의 돌림·크기, at = 균열 자리(부모 기준).
 func _rift_flames(parent: Node3D, yaw: float, s: float, at := Vector3.ZERO) -> void:
 	var n := Node3D.new()
@@ -5279,7 +5279,7 @@ func _rift_flames(parent: Node3D, yaw: float, s: float, at := Vector3.ZERO) -> v
 		var x := (-3.5 + 7.0 * t) * s
 		var z := -sin(t * 5.1 + 1.0) * 0.35 * s
 		var w := (pow(sin(t * PI), 0.7) * 0.75 + 0.08) * s
-		n.add_child(_flame(Vector3(x, 0.0, z), w * 0.5, (1.0 + 0.45 * sin(t * 11.0)) * 1.5 * s, "twist", "bonfire"))
+		n.add_child(_flame(Vector3(x, 0.0, z), w * 0.4, (1.0 + 0.45 * sin(t * 11.0)) * 0.9 * s, "twist", "bonfire"))
 	parent.add_child(n)
 
 
