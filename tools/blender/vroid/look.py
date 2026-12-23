@@ -24,6 +24,18 @@ if os.environ.get('NO_AHOGE'):
             if max(zs)>top-0.008 and max(zs)-min(zs)<0.03: kill+=comp
         bmesh.ops.delete(bm,geom=kill,context='VERTS'); bm.to_mesh(h.data); bm.free()
 E=os.environ.get
+for m in bpy.data.materials:
+    for mk,ek in (('EyeWhite','WHITE_K'),('EyeIris','IRIS_K')):
+        if mk in m.name and E(ek):
+            for n in m.node_tree.nodes:
+                if n.type=='EMISSION': n.inputs['Strength'].default_value=float(E(ek))
+for key,mk in (('IRIS_TEX','EyeIris'),('HL_TEX','EyeHighlight')):
+    if E(key):
+        img=bpy.data.images.load(E(key))
+        for m in bpy.data.materials:
+            if mk in m.name:
+                for n in m.node_tree.nodes:
+                    if n.type=='TEX_IMAGE': n.image=img
 # 1) 빛 받는 재질로 바꾸기(애니 무광 → 반실사)
 HAIR_V=float(E('HAIR_V',0.45)); SKIN_T=E('SKIN_T','1.0,0.93,0.88')
 for m in bpy.data.materials:
