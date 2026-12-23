@@ -203,6 +203,7 @@ var _rig_speed := 1.0
 var _rig_blend := 0.1
 var cloak: SpringBoneSimulator3D
 var lean: BodyLean
+var drape: SkirtDrape        ## 드리운 천(12-23) — 천 뼈가 없는 몸은 null
 var _last_yaw := 0.0
 var _hurt_age := 99.0       ## 맞은 뒤 지난 시간(g1.3.142 맞은 반응 — 보이는 것만)
 var _hurt_amp := 0.0        ## 이번 맞음의 세기(0~1)
@@ -295,6 +296,12 @@ func setup(with_sword: bool, body := "hero", kind := "greatsword") -> void:
 		skeleton.add_child(lean)   # 왼손 IK(GripIK)·망토보다 먼저 — 기울어진 몸 위에서 손·망토를 맞춘다
 	else:
 		lean = null
+	drape = SkirtDrape.new()
+	if drape.setup(skeleton):
+		skeleton.add_child(drape)   # 드리운 천(치마·외투): 기울인 몸과 다리가 정해진 뒤에 덮는다
+	else:
+		drape.free()
+		drape = null
 	if with_sword:
 		if CLASS_WEAPONS.has(kind):
 			_attach_class_weapon(kind)
