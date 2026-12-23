@@ -1853,8 +1853,6 @@ func _read_move(cmd: PlayerCmd) -> void:
 	var goal := nav.resolve_target(cmd.cursor, pos, snap)
 	if goal == Vector2.INF:
 		return
-	if not nav.walkable(cmd.cursor):
-		goal = _front_goal(cmd.cursor, goal)
 	if slide_reach > 0.0 and goal.distance_squared_to(pos) < 0.09 and cmd.cursor.distance_squared_to(pos) > 1.0:
 		goal = _slide_goal(cmd.cursor, goal)
 	if nav.line_clear(pos, goal):
@@ -1869,57 +1867,6 @@ func _read_move(cmd: PlayerCmd) -> void:
 		set_path(nav.find_path(pos, goal))
 		_last_goal = goal
 		_repath_cd = hold_repath if not path.is_empty() else hold_repath * 6.0   # 갈 수 없는 곳이면 드문드문
-
-
-## 건물·바위 위를 눌렀을 때(g1.3.486): 커서에서 가장 가까운 걸을 곳이 건물 뒤편이면 누른 쪽과 딴 데로 빙 돌아갔다
-## (사람처럼 눌러 본 점검에서 야영지·들판 475번 가운데 46번). 많이 돌아야 하면 이쪽 면까지만 가고, 이미 붙어 있으면 벽을 따라 커서 쪽으로 미끄러진다.
-func _front_goal(cursor: Vector2, near: Vector2) -> Vector2:
-	if nav.line_clear(pos, near):
-		return near if near.distance_squared_to(pos) >= 0.09 else _along_wall(cursor, near)
-	if _front_cursor.distance_squared_to(cursor) < 0.04 and _front_from.distance_squared_to(pos) < 1.0:
-		return _front_at if _front_at.distance_squared_to(pos) >= 0.09 else _along_wall(cursor, pos)
-	_front_cursor = cursor
-	_front_from = pos
-	_front_at = near
-	var way := nav.find_path(pos, near)
-	path_searches += 1
-	var length := 0.0
-	var prev := pos
-	for q in way:
-		length += prev.distance_to(q)
-		prev = q
-	if not way.is_empty() and length <= pos.distance_to(near) * FRONT_DETOUR + 1.0:
-		return near
-	# 주인공 → 커서로 곧게 가다 처음 막히는 데 바로 앞
-	var dir := (cursor - pos).normalized()
-	var far := cursor.distance_to(pos)
-	var at := pos
-	var t := nav.cell
-	while t < far and nav.walkable(pos + dir * t):
-		at = pos + dir * t
-		t += nav.cell
-	_front_at = at
-	return at if at.distance_squared_to(pos) >= 0.09 else _along_wall(cursor, pos)
-
-
-## 벽에 붙은 채 커서 쪽으로: 커서 방향에서 조금씩 벌려 가며(왼쪽·오른쪽 번갈아) 처음으로 WALL_STEP만큼 곧게 갈 수 있는 쪽.
-func _along_wall(cursor: Vector2, fallback: Vector2) -> Vector2:
-	var dir := (cursor - pos).normalized()
-	for deg: float in [15.0, 30.0, 45.0, 60.0, 75.0]:
-		for side: float in [_wall_side, -_wall_side]:
-			var q := pos + dir.rotated(deg_to_rad(deg) * side) * WALL_STEP
-			if nav.walkable(q) and nav.line_clear(pos, q):
-				_wall_side = side   # 다음에도 같은 쪽을 먼저 본다(좌우로 떨지 않게)
-				return q
-	return fallback
-
-
-const FRONT_DETOUR := 1.5   ## 누른 곳까지 길이 곧은 거리의 이 배를 넘으면 이쪽 면까지만
-const WALL_STEP := 1.2
-var _wall_side := 1.0
-var _front_cursor := Vector2.INF
-var _front_from := Vector2.INF
-var _front_at := Vector2.INF
 
 
 ## 막혔을 때 미끄러질 곳: 커서에서 가장 가까운 걸을 곳(slide_reach 안). 길이가 곧은 거리 × slide_detour를 넘으면 원래 자리.
