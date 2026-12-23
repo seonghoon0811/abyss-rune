@@ -38,7 +38,7 @@ void vertex() {
 	VERTEX = pv + side * (UV.y - 0.5) * w * vis;
 	NORMAL = vec3(0.0, 0.0, 1.0);
 	v_x = x;
-	COLOR.rgb = mix(COLOR.rgb, COLOR.rgb * vec3(0.8, 0.22, 0.06), INSTANCE_CUSTOM.y * max(x, VERTEX.x * 0.8));
+	COLOR.rgb = mix(COLOR.rgb, COLOR.rgb * vec3(0.62, 0.42, 0.25), INSTANCE_CUSTOM.y * max(x, VERTEX.x * 0.8));
 	COLOR.a *= pow(1.0 - x, 0.8);
 }
 

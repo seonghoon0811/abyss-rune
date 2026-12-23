@@ -326,11 +326,11 @@ func blast(at: Vector3, r: float, k := 1.0) -> void:
 		_puff(at + Vector3(0, 0.5, 0), r * 1.6, 0.5, 0.0, 1.0, 0.5)
 		return
 	var c := at + Vector3(0, r * 0.34, 0)
-	_puff(c, r * 2.75, 0.8 + 0.12 * r, 0.0, 1.0, 1.0, r * 0.35, r * 0.5)
+	_puff(c, r * 2.5, 0.66 + 0.1 * r, 0.0, 1.05, 0.72, r * 0.35, r * 1.3)
 	if quality > 0:
 		for i in 2 + int(k > 1.2):   # 겹쳐 터지는 작은 덩어리(큰 폭발일수록 여럿이 차례로)
 			var d := _flat() * r * _r(0.4, 0.7)
-			_puff(c + d + Vector3(0, _r(-0.1, 0.4) * r, 0), r * _r(1.1, 1.6), _r(0.55, 0.8), _r(0.03, 0.13), 1.0, 0.8, r * 0.4, r * 0.3)
+			_puff(c + d + Vector3(0, _r(-0.1, 0.4) * r, 0), r * _r(1.1, 1.6), _r(0.45, 0.65), _r(0.03, 0.13), 1.0, 0.5, r * 0.4, r * 1.15)
 	vfx.star(c, Color(1.0, 0.82, 0.5), r * 1.3, 0.1, 4.0)
 	var q := 1.0 if quality > 0 else 0.4
 	for i in int((5.0 + 3.0 * k) * q):   # 꼬리 달린 불덩이
@@ -343,7 +343,7 @@ func blast(at: Vector3, r: float, k := 1.0) -> void:
 		fling(at + _flat() * _r(0.1, 0.9) * r + Vector3(0, _r(0.2, 1.0), 0), Vector3(_r(-0.6, 0.6), _r(1.0, 2.6), _r(-0.6, 0.6)), _r(0.03, 0.055), _r(1.0, 2.0),
 			Color(1.0, 0.48, 0.12, 2.0), -0.3, 0.5, 0.03, _r(0.05, 0.3), 0.28, 0.6)
 	light(c + Vector3(0, 0.7, 0), FIRE_L, 8.0 * minf(k, 1.5), r * 2.6 + 4.0, 0.6, 0.25)
-	mark("scorch", at, r * 1.25, 3.0, Color(1.0, 0.42, 0.1), 5.0)
+	_wait(0.16, mark.bind("scorch", at, r * 1.2, 3.4, Color(1.0, 0.3, 0.05), 1.5))
 	if sfx != null and quality > 0:
 		sfx._impact.dust(at, 6, r * 0.5, 3.4, 1.2, 0.4, Vector3.ZERO, 0.4)
 		sfx._debris_burst(at, 6, Vector3.ZERO, 0.0, 2.5, 6.0, 3.0, 7.0, 0.04, 0.11, 1.0, r * 0.4)
@@ -378,7 +378,7 @@ func _fire_on(id: int, at: Vector3, r: float, to: Vector3) -> void:
 	rec["marks"] = []
 	for j in maxi(1, int(ceilf(len / (r * 1.5)))):
 		var c := at + (run * (float(j) + 0.5) / ceilf(len / (r * 1.5)) if len > 0.5 else Vector3.ZERO)
-		(rec["marks"] as Array).append(mark("scorch", c, r * 1.18, 99.0, Color(1.0, 0.4, 0.08), 3.4))
+		(rec["marks"] as Array).append(mark("scorch", c, r * 1.18, 99.0, Color(1.0, 0.3, 0.05), 1.7))
 	rec["light"] = light(at + run * 0.5 + Vector3(0, 1.3, 0), FIRE_L, 3.6, r * 2.0 + len * 0.6 + 3.0, 99.0, 0.35)
 	_fires[id] = rec
 
@@ -651,7 +651,7 @@ func _on_strike(e: Dictionary) -> void:
 	var c := at if shp != "circle" else _v3(e["center"])
 	for i in n:   # 칼이 지나간 호를 따라 차례로
 		var f := (float(i) + 0.5) / float(n)
-		var a := -dir.angle() - (0.5 - f) * sweep   # 오른쪽 → 왼쪽(World.pop_spots와 같은 차례)
+		var a := -dir.angle() + (0.5 - f) * sweep   # 몸 왼쪽 → 오른쪽(칼끝이 지나간 길 = World.pop_spots 차례)
 		var p := c + _flat(a + 0.0001) * r * _r(0.68, 0.85)
 		var t := f * 0.17
 		if float(lk["fire"]) >= 1.0:   # 날이 지난 자리에 불씨가 흩뿌려지고, 이어 호 위 세 자리가 터진다(delayed_strike pop)
@@ -659,7 +659,7 @@ func _on_strike(e: Dictionary) -> void:
 				fling(p + Vector3(0, _r(0.3, 1.2), 0), (p - c).normalized() * _r(1.5, 6.0) + Vector3(0, _r(0.5, 4.0), 0), _r(0.05, 0.14), _r(0.35, 0.8),
 					Color(1.0, 0.5, 0.14, 2.0), 9.0, 1.4, 0.1, t, 0.05, 0.7)
 		if float(lk["bolt"]) > 0.0 and i < n - 1:
-			var a2 := a + sweep / float(n)
+			var a2 := a - sweep / float(n)
 			var p2 := c + _flat(a2 + 0.0001) * r * _r(0.68, 0.85)
 			_wait(t, bolt.bind(p + Vector3(0, 0.7, 0), p2 + Vector3(0, 0.7, 0), 0.6, 0.32, 2, 1, 1.1, 0.0, 1.0, 0.03))
 
@@ -675,7 +675,7 @@ func _stick(e: Dictionary) -> void:
 	var at := _v3(e["pos"], 1.1)
 	var life := float(e["t"])
 	_sticks.append({"id": id, "pos": at, "t": 0.0, "life": life, "acc": 0.0, "a": _rng.randf() * TAU})
-	light(at, FIRE_L, 2.2, 3.4, life + 0.05, 0.5)
+	light(at, FIRE_L, 3.5, 4.0, life + 0.05, 0.5)
 
 
 func _tick_sticks(dt: float) -> void:
@@ -698,10 +698,10 @@ func _tick_sticks(dt: float) -> void:
 		var f := float(s["t"]) / float(s["life"])
 		var p: Vector3 = s["pos"]
 		var out := Vector3(cos(float(s["a"])), 0.7, sin(float(s["a"])))
-		fling(p, out * 0.5, 0.2 + 0.3 * f, 0.07, Color(1.0, 0.45 + 0.3 * f, 0.12 + 0.3 * f, 1.4 + 2.2 * f), 0.0, 0.0, 0.05)   # 달아오르는 살
+		fling(p, out * 6.0, 0.35 + 0.5 * f, 0.09, Color(1.0, 0.45 + 0.3 * f, 0.12 + 0.3 * f, 1.4 + 2.2 * f), 0.0, 0.0, 0.05)   # 달아오르는 살
 		for i in 3:   # 빨려 드는 불티
 			var d := (_flat() + Vector3(0, _r(-0.4, 0.9), 0)).normalized() * _r(0.7, 1.3)
-			fling(p + d, -d / 0.14, 0.04, 0.13, Color(1.0, 0.6, 0.2, 2.2), 0.0, 0.0, 0.04)
+			fling(p + d, -d / 0.14, 0.07, 0.13, Color(1.0, 0.6, 0.2, 3.0), 0.0, 0.0, 0.04)
 
 
 var _sticks: Array[Dictionary] = []

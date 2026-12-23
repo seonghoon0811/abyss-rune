@@ -14,7 +14,7 @@ uniform vec3 c_lo = vec3(0.75, 0.07, 0.008);
 uniform vec3 c_mid = vec3(2.6, 0.72, 0.09);
 uniform vec3 c_hi = vec3(5.0, 2.7, 0.8);
 uniform vec3 c_core = vec3(9.0, 7.0, 4.2);
-uniform vec3 smoke = vec3(0.075, 0.066, 0.062);
+uniform vec3 smoke = vec3(0.040, 0.034, 0.032);
 #if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 #endif
@@ -59,7 +59,7 @@ void fragment() {
 	fire = mix(fire, c_mid, smoothstep(0.14, 0.38, t));
 	fire = mix(fire, c_hi, smoothstep(0.36, 0.7, t));
 	fire = mix(fire, c_core, smoothstep(0.7, 1.05, t));
-	float a = s.g * v_k.z * (1.0 - smoothstep(0.72, 1.0, v_x));
+	float a = s.g * v_k.z * (1.0 - smoothstep(0.32, 0.95, v_x));
 	float fade = 1.0;
 #if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 	float depth = texture(depth_tex, SCREEN_UV).r;
