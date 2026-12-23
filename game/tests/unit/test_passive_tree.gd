@@ -502,7 +502,7 @@ func _dash_once(w: World) -> bool:
 	return ok
 
 
-## 튀는 치명타(민첩 4 가): 치명 +10%p, 치명타가 4m 안 가까운 둘에게 70%(튄 피해는 치명 없고 다시 안 튐). 28 가 = 셋.
+## 튀는 치명타(민첩 4 가): 치명 +10%p, 치명타가 4m 안 가까운 둘에게 70%(튄 피해는 치명 없고 다시 안 튐). 28 가 = 5m 넷에게 100%(g1.3.372).
 func test_arc_crit() -> void:
 	for tree: String in ["agi=4:a", "agi=28:aaaa", "agi=28:baba"]:
 		var w := _world()
@@ -512,20 +512,22 @@ func test_arc_crit() -> void:
 		var at := w.player.pos + Vector2(3, 0)
 		var e := _dummy(w, at)
 		var ns: Array[Enemy] = []
-		for k in 4:
-			ns.append(_dummy(w, at + Vector2.from_angle(TAU * k / 4.0) * (1.5 + 0.3 * k)))
+		for k in 5:
+			ns.append(_dummy(w, at + Vector2.from_angle(TAU * k / 5.0) * (1.5 + 0.3 * k)))
 		var far := _dummy(w, at + Vector2(0, 7))
 		_step(w, 0.05)
 		w.player.crit = 1.0
 		w.hit_enemy(e, 1.0, 0.0, Vector2.RIGHT, "skill", &"skill_q")
 		var evs: Array[Dictionary] = w.events.drain()
 		var arcs := evs.filter(func(ev: Dictionary) -> bool: return ev.get("kind") == &"hit" and str(ev.get("tree", "")) == "arc")
-		var want := 2 if tree == "agi=4:a" else 3
+		var want := 2 if tree == "agi=4:a" else 4
 		eq(arcs.size(), want, "%s: %d에게 튐(튄 피해는 다시 안 튐)" % [tree, want])
 		check(far.hp == far.hp_max, "%s: 7m는 안 맞음" % tree)
+		check(ns[4].hp == ns[4].hp_max or tree != "agi=4:a", "4점: 가까운 둘만")
 		var main_dmg := e.hp_max - e.hp
 		if not arcs.is_empty():
-			near(float(arcs[0]["dmg"]), main_dmg * 0.7, main_dmg * 0.01, "%s: 치명타 피해의 70%%" % tree)
+			var sh := 0.7 if tree == "agi=4:a" else 1.0
+			near(float(arcs[0]["dmg"]), main_dmg * sh, main_dmg * 0.01, "%s: 치명타 피해의 %d%%" % [tree, roundi(sh * 100.0)])
 			check(not bool(arcs[0]["crit"]), "%s: 튄 피해는 치명 없음" % tree)
 		var w0 := _world()
 		_lv(w0, 30, "")
