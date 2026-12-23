@@ -250,6 +250,7 @@ var vel: Vector2 = Vector2.ZERO
 var cur_speed: float = 0.0
 ## 따라갈 점들(마지막 = 목적지). 비면 멈춤.
 var path := PackedVector2Array()
+var _chase_at := Vector2.INF   ## 쫓는 길을 마지막으로 찾을 때 적이 선 자리
 var _repath_cd: float = 0.0
 const STILL_T := 3.0
 var _still_t: float = 0.0        ## 아무것도 안 하고 서 있은 시간(맞는 동안에도 흐름)
@@ -604,9 +605,14 @@ func _approach_target(w: World, dt: float) -> void:
 	if nav.line_clear(pos, e.pos):
 		path.clear()
 		path.append(e.pos)
-	elif _repath_cd <= 0.0 or path.is_empty():
+	elif path.is_empty() or (_repath_cd <= 0.0 and e.pos.distance_to(_chase_at) > maxf(0.5, 0.15 * path.size() + 0.1 * pos.distance_to(e.pos))):
+		# 길은 적이 옮겨 갔을 때만 다시 찾는다(g1.3.402): 담 너머 가만히 선 적을 눌러도 0.2초마다 먼 길을 새로 찾아 화면이 뚝뚝 끊겼다
+		if path.is_empty() and _repath_cd > 0.0 and e.pos.distance_to(_chase_at) < 0.5:
+			_move(dt)   # 방금 찾아 봤는데 갈 길이 없다 → 제자리
+			return
 		set_path(nav.find_path(pos, e.pos))
-		_repath_cd = hold_repath * 2.0
+		_chase_at = e.pos
+		_repath_cd = hold_repath * (2.0 if not path.is_empty() else 6.0)
 	_move(dt)
 
 

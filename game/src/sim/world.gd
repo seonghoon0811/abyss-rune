@@ -1698,7 +1698,10 @@ func level_enemy(e: Enemy, far: float) -> void:
 		lv = r.y + int(g.get("boss_lv", 2))
 	if e.named_id != "":   # 이야기가 정한 적은 그 이야기의 레벨보다 낮아지지 않는다(g1.3.292)
 		lv = maxi(lv, int((data.section("named")["foes"][e.named_id] as Dictionary).get("lv", 0)))
-	var hp_k := pow(float(g.get("enemy_hp_lv", 1.09)), float(lv - 1))
+	var hp_lv := float(g.get("enemy_hp_lv", 1.09))
+	if e.rank == "normal":   # 보통 적은 더 천천히 단단해진다: 레벨이 오를수록 빨리 쓸리게
+		hp_lv = float(g.get("mob_hp_lv", hp_lv))
+	var hp_k := pow(hp_lv, float(lv - 1))
 	if e.rank == "named":   # 첫 네임드는 짧게(1레벨 early_named배 → early_hurt_until 레벨에 1배, g1.3.221)
 		hp_k *= lerpf(float(g.get("early_named", 1.0)), 1.0, clampf(float(lv - 1) / maxf(float(g.get("early_hurt_until", 1)) - 1.0, 1.0), 0.0, 1.0))
 	var dmg_k := pow(float(g.get("enemy_dmg_lv", 1.065)), float(lv - 1))
