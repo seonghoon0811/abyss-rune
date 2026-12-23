@@ -523,11 +523,11 @@ func _make_ash() -> CPUParticles3D:
 	p.scale_amount_min = 0.5
 	p.scale_amount_max = 1.4
 	var q := QuadMesh.new()
-	q.size = Vector2(0.12, 0.12)
+	q.size = Vector2(0.075, 0.034)   # 네모 판으로 읽히던 큰 조각을 얇은 재 비늘로
 	q.material = _particle_material(false, _flake_texture())
 	p.mesh = q
 	var g := Gradient.new()
-	g.set_color(0, Color(0.42, 0.4, 0.38, 0.95))
+	g.set_color(0, Color(0.25, 0.22, 0.2, 0.95))
 	g.set_color(1, Color(0.16, 0.15, 0.15, 0.0))
 	p.color_ramp = g
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

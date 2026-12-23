@@ -100,7 +100,7 @@ def town(s):
     puts([('st_house_stub', 0, 0, 20, 2.6, 2.4), ('st_longtable', 1.6, 3.6, 20, 1.2, .9), ('nm_debts', 5.0, 2.4, 45, .6, 1.6), ('crate', -2.8, 3.2, 10, .5, .9, W_(.9))], (-545, -108))
     s.taken.append(Point(-543, -106).buffer(6))
     s.find('p_rem_wage', 'remains', (-538.6, -101.6), '품삯 창구의 마지막 장부', '품삯 창구의 마지막 장부',
-           '「구덩이 바닥남. 오늘로 문 닫음. 밀린 품삯은 룬으로 대신 줌.」 그 밑에 다른 글씨. 「일곱 명 먼저 떠남. 동쪽 불 있는 데로.」', look='signpost', yaw=45)
+           '「구덩이 바닥남. 오늘로 문 닫음. 밀린 품삯은 룬으로 대신 줌.」 그 밑에 다른 글씨. 「일곱 명 먼저 떠남. 동쪽 불 있는 데로.」', look='ledger', yaw=45)
     # 역참: 북쪽에 긴 집과 마구간, 우물, 문턱은 길을 본다
     puts([('st_house_long', -5.0, -8.6, 0, 4.4, 3.4), ('st_house_round', 7.0, -8.0, 0, 3.6, 5.0), ('st_well', 12.6, .6, 0, 1.6, 2.4), ('hay_rot', -13.4, -5.6, 20, 1.2, 1.8, W_(2.8)), ('barrel', 2.4, -4.4, 0, .45, 1.0, W_(.75)),
           ('crate', 3.6, -3.8, 20, .5, .9, W_(.9)), ('banner_pole', 9.4, 1.8, 0, .35, 3.3)], (-488, -66))
@@ -158,3 +158,10 @@ def foes(s):
                        ('p_foe_dark1', (-350, -4), [d, d, b]), ('p_foe_dark2', (-344, 20), [b, b, d]),
                        ('p_foe_hill1', (-268, 6), [h] * 5), ('p_foe_hill2', (-262, -14), [h] * 5), ('p_foe_hill3', (-254, 8), [h] * 5), ('p_foe_hill4', (-250, -10), [h] * 5), ('p_foe_hill5', (-246, 0), [h] * 5)):
         s.markers.append(dict(id=i, type='reward', reward='pack', at=[float(c[0]), float(c[1])], name='', mobs=mobs))
+
+
+def road_foes(m):
+    """수레를 끌고 가는 길의 밤짐승 7(언덕 망자와 70m, 야영지 서쪽 문과 60m 넘게 떨어뜨림). 꾸밈을 다 놓은 뒤에 더해야 길가 물건 자리가 바뀌지 않는다."""
+    b, d = ['beast', ''], ['hound', '']
+    for i, c, mobs in (('p_foe_road1', (-164, 2), [d, d, b]), ('p_foe_road2', (-134, -8), [d, d, b, b])):
+        m['markers'].append(dict(id=i, type='reward', reward='pack', at=[float(c[0]), float(c[1])], name='', mobs=mobs))

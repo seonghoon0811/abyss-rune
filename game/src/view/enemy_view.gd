@@ -106,7 +106,6 @@ const PIVOT_AT := 1.1          ## 라디안/초. 이보다 빨리 돌면 발을 
 const PIVOT_HOLD := 0.22
 const PIVOT_TWO := 0.3         ## 도는 중심에서 발까지(m, 몸 배율 1)
 const PIVOT_FOUR := 0.55
-const BEAST_FAMILY := ["beast", "night_beast", "hound", "chain_hound", "beast_alpha", "rift_beast", "crystal_predator"]
 var _rune := -1.0             ## 켜진 룬이 차오른 높이(음수 = 꺼짐)
 var _rune_power := 0.0
 var _air := 0.0               ## 보스 도약 높이(화면, 규칙 air를 부드럽게)
@@ -187,7 +186,7 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 	# g1.3.61: 몸 모델·색·뒤틀림·무기를 적 자료(balance enemies)에서 — 같은 몸 틀 × 집단 × 룬 변형으로 종류를 넓힌다
 	# (세계관 v0.7 「룬 종류 무궁무진 → 크리처도 무궁무진」, 제작은 몸 틀 × 행동 역할 × 룬 변형)
 	_body = str(cfg.get("body", "ghoul"))
-	var beastly := BEAST_FAMILY.has(_body)
+	var beastly := (_body == "beast" or CharacterModel.BEAST_VARIANTS.has(_body))
 	_beastly = beastly
 	_human = str(cfg.get("anim", "")) == "human"
 	# 서기·걷기·뛰기 동작(g1.3.178): 사람 몸 기본 = 칼 서기·걷기·조깅, 활 든 수비대 궁수 = 사냥꾼 활 서기·걷기·달리기(활을 붙든 상체)
@@ -248,10 +247,10 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 	if cfg.has("aura"):
 		_add_aura_ring(float((cfg["aura"] as Dictionary).get("r", 7.0)))
 	# g1.3.202 늘 켜진 옅은 윤곽: 밤 들판의 어두운 짐승 무리가 한 덩어리로, 작은 기계·까마귀가 땅에 묻혀 안 보였다(게임 안 캡처).
-	# cfg edge [r, g, b, 세기], 없으면 짐승 몸(보스 빼고)만 잿불빛 0.3
+	# cfg edge [r, g, b, 세기, 위쪽 빛(없어도 됨)], 없으면 짐승 몸(보스 빼고)만 잿불빛 0.3
 	var ed: Array = cfg.get("edge", [0.8, 0.7, 0.58, 0.3] if beastly and e.rank != "boss" else [])
-	if ed.size() == 4:
-		model.set_edge(float(ed[3]), Color(float(ed[0]), float(ed[1]), float(ed[2])))
+	if ed.size() >= 4:
+		model.set_edge(float(ed[3]), Color(float(ed[0]), float(ed[1]), float(ed[2])), float(ed[4]) if ed.size() > 4 else 0.0)
 	if _body == "ghoul" and e.kind in ["lunger", "crawler", "shardling"]:
 		model.scale = Vector3(0.88, 1.0, 0.88) * scale_k
 		if not own.is_empty():
@@ -273,7 +272,7 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 		am.set_shader_parameter(&"twist", 1.0)
 		am.set_shader_parameter(&"veins", 1.0 if e.rank == "boss" or e.tier == "mid" else 0.0)
 		am.set_shader_parameter(&"noise_tex", NOISE_TEX)
-		if e.tier != "minor":
+		if e.tier != "minor" and not (beastly and e.rank == "named"):   # 땅 위 짐승에게는 룬이 없다
 			_add_twist_fx(e.rank == "boss" or e.tier == "mid")
 	_death_anim = _own_clip("fall", "death_a" if e.id % 2 == 0 else "death_b")
 	if model.inert != null:
@@ -384,7 +383,7 @@ func on_hit(crit: bool, died: bool, dir := Vector2.ZERO) -> void:
 	if dir != Vector2.ZERO and not died:
 		model.flinch(dir, (0.25 if enemy.rank == "boss" else 0.45) * (1.6 if crit else 1.0))
 		_hit_big = crit
-	_flash = (1.0 if not crit else 1.3) * (0.13 if enemy.grand() else 0.32 if enemy.rank == "boss" else 1.0)   # 거인은 온몸이 하얗게 날아가 동작이 안 보였다(g1.3.241)
+	_flash = (1.0 if not crit else 1.3) * (0.13 if enemy.grand() else 0.32 if enemy.rank == "boss" else 0.42)   # 온몸이 하얗게 날아가 동작이 안 보였다(거인 g1.3.241 · 나머지 g1.3.478: 여러 번 맞는 기술 앞에서 무리가 통째로 흰 그림자였다)
 	if enemy.grand() and not died:   # 거인은 칼에 멈추지 않는다: 무게는 제가 칠 때 싣는다(BlowFx)
 		return
 	model.hitstop(0.09 if crit or died else 0.06)
@@ -770,7 +769,7 @@ static func stride_for(kind: String, cfg: Dictionary, body: String) -> Vector2:
 		return Vector2(float(g[0]), float(g[1]))
 	if str(cfg.get("anim", "")) == "human":
 		return STRIDE_HUMAN
-	if BEAST_FAMILY.has(body):
+	if body == "beast" or CharacterModel.BEAST_VARIANTS.has(body):
 		return STRIDE_BEAST
 	return STRIDE_GHOUL
 

@@ -132,6 +132,16 @@ def tip(M, w_px, h_px):
             box(M, "alloy", sx * (w / 2 - 0.1), sy * (h / 2 - 0.1), 0.1, 0.1, 0.05, 0.17, 0.01, 45)
 
 
+def btn(M, w_px, h_px):
+    """단추 판(12-23 밤): 도드라진 돌 + 합금 테 두 겹, 모서리 받침 없음(작아서 겹쳐 보임). 9칸 늘림(가장자리 12px)."""
+    w, h = w_px / U, h_px / U
+    o0 = FK.chamfer(w, h, 0.07)
+    R.extrude_outline(o0, 0.07, M["stone"], 0.0, "back")
+    FK.ring(o0, FK.inset(o0, 0.022), 0.07, 0.13, M["alloy_dk"], "r0", 0.008)
+    FK.ring(FK.inset(o0, 0.022), FK.inset(o0, 0.045), 0.07, 0.16, M["alloy"], "r1", 0.01)
+    FK.ring(FK.inset(o0, 0.045), FK.inset(o0, 0.06), 0.07, 0.11, M["alloy_dk"], "r2", 0.004)
+
+
 RING_ANG = [240.0, 210.0, 180.0, 150.0, 120.0, 270.0, 300.0, 330.0, 0.0, 30.0, 60.0, 90.0]
 RING_GRP = [0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2]
 GRP_COL = [(1.0, 0.55, 0.18), (0.25, 0.95, 0.75), (0.68, 0.42, 1.0)]
@@ -221,6 +231,11 @@ def bake(out, spec):
         scene(W, H, 40)
         tip(mats(), W, H)
         name = "tip_%dx%d" % (W, H)
+    elif kind == "btn":
+        W, H = int(a[0]), int(a[1])
+        scene(W, H, 40)
+        btn(mats(), W, H)
+        name = "btn_%dx%d" % (W, H)
     elif kind in ("slot", "slotw"):
         W = int(a[0])
         H = int(a[1]) if kind == "slotw" else W

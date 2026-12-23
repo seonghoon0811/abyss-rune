@@ -32459,7 +32459,7 @@
    "name": "보루 앞의 군기",
    "title": "보루 앞의 군기",
    "text": "깃대를 문 쪽으로 눕혀 놓았다. 천에는 「나팔이 울리면 길을 비킬 것」이라고 적혀 있다.",
-   "look": "signpost"
+   "look": "fallen_flag"
   },
   {
    "id": "walk_ash_02_1157",
@@ -32740,6 +32740,131 @@
    ],
    "r": 2.8,
    "name": "불탄 산등성이"
+  },
+  {
+   "id": "cage_convoy_a",
+   "type": "interact",
+   "what": "cage",
+   "at": [
+    1643.3,
+    515.4
+   ],
+   "yaw": 100,
+   "name": "호송 우리",
+   "text": "자물쇠가 떨어졌다. 안에 있던 사람들이 서로 붙잡고 나왔다",
+   "after": "l02_ask"
+  },
+  {
+   "id": "cage_convoy_b",
+   "type": "interact",
+   "what": "cage",
+   "at": [
+    1642.6,
+    521.0
+   ],
+   "yaw": 80,
+   "name": "호송 우리",
+   "text": "자물쇠가 떨어졌다. 안에 있던 사람들이 서로 붙잡고 나왔다",
+   "after": "l02_ask"
+  },
+  {
+   "id": "l02_log",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    1639.9,
+    530.0
+   ],
+   "yaw": 80,
+   "name": "기록병의 장부",
+   "title": "기록병의 장부",
+   "text": "「사람 여덟, 수레 둘. 바퀴 하나 빠짐. 키 큰 자는 조장이 먼저 데려감.」 아래에 다른 줄이 있다. 「혼자 다니며 우리를 여는 자가 있음. 잡으면 룬부터 잴 것.」",
+   "look": "tally_board",
+   "flag": "item_levy_log",
+   "after": "l02_ask"
+  },
+  {
+   "id": "l02_front",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    1640.0,
+    502.0
+   ],
+   "name": "",
+   "faction": "levy",
+   "need": "l02_ask&!q_l02",
+   "stand": {
+    "cols": 3,
+    "gap": 1.7,
+    "face": -90
+   },
+   "mobs": [
+    [
+     "levy_shield",
+     ""
+    ],
+    [
+     "levy_shield",
+     ""
+    ],
+    [
+     "levy_shield",
+     ""
+    ],
+    [
+     "levy_bow",
+     ""
+    ],
+    [
+     "levy_catch",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "l02_rear",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    1640.0,
+    527.0
+   ],
+   "name": "",
+   "faction": "levy",
+   "need": "l02_ask&!l02_won",
+   "flag": "l02_won",
+   "stand": {
+    "cols": 3,
+    "gap": 1.7,
+    "face": -90
+   },
+   "mobs": [
+    [
+     "levy_shield",
+     ""
+    ],
+    [
+     "levy_chief",
+     ""
+    ],
+    [
+     "levy_shield",
+     ""
+    ],
+    [
+     "levy_bow",
+     ""
+    ],
+    [
+     "levy_draw",
+     ""
+    ],
+    [
+     "levy_clerk",
+     ""
+    ]
+   ]
   },
   {
    "id": "n_bw_rok",
@@ -86798,6 +86923,252 @@
    "yaw": 354.4,
    "r": 0.6,
    "h": 1.2
+  },
+  {
+   "m": "crate",
+   "at": [
+    1637.7,
+    514.1
+   ],
+   "yaw": 20,
+   "r": 0.5,
+   "h": 0.9
+  },
+  {
+   "m": "sacks",
+   "at": [
+    1638.0,
+    520.6
+   ],
+   "yaw": 70,
+   "r": 0.7,
+   "h": 0.9
+  },
+  {
+   "m": "traveler_pack",
+   "at": [
+    1641.0,
+    523.4
+   ],
+   "yaw": 30
+  },
+  {
+   "m": "traveler_pack",
+   "at": [
+    1642.2,
+    517.9
+   ],
+   "yaw": 140
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    1643.6,
+    512.6
+   ],
+   "yaw": 0,
+   "r": 0.4,
+   "h": 1.7
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    1642.9,
+    526.4
+   ],
+   "yaw": 0,
+   "r": 0.4,
+   "h": 1.7
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    1643.4,
+    503.4
+   ],
+   "yaw": 0,
+   "r": 0.4,
+   "h": 1.7
+  },
+  {
+   "m": "lv_cases",
+   "at": [
+    1638.1,
+    529.6
+   ],
+   "yaw": 80,
+   "r": 1.0,
+   "h": 1.0
+  },
+  {
+   "m": "npc",
+   "at": [
+    1643.4,
+    515.5
+   ],
+   "body": "npc_m4",
+   "anim": "sit_ground",
+   "face": -178.9,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.55,
+    0.5,
+    0.46
+   ],
+   "name": "우리에 갇힌 사람",
+   "after": "l02_ask&!cage_convoy_a",
+   "lines": [
+    "바퀴 고치면 바로 떠난대요.",
+    "문만 열어 주시면 걸을 수 있어요."
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    1642.2,
+    521.25
+   ],
+   "body": "npc_f",
+   "anim": "sit_ground",
+   "face": -176.6,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.5,
+    0.47,
+    0.44
+   ],
+   "name": "우리에 갇힌 사람",
+   "after": "l02_ask&!cage_convoy_b",
+   "lines": [
+    "여긴 넷이에요.",
+    "한 사람은 어제부터 못 일어나요."
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    1643.05,
+    520.7
+   ],
+   "body": "npc_m2",
+   "anim": "sit_ground",
+   "face": 176.6,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.48,
+    0.5,
+    0.47
+   ],
+   "name": "못 일어나는 사람",
+   "after": "l02_ask&!cage_convoy_b"
+  },
+  {
+   "m": "npc",
+   "at": [
+    1639.3,
+    520.4
+   ],
+   "body": "npc_f",
+   "anim": "idle",
+   "face": -83.8,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "tired",
+    "look_around"
+   ],
+   "tint": [
+    0.5,
+    0.47,
+    0.44
+   ],
+   "name": "수레에서 풀려난 사람",
+   "after": "cage_convoy_a&cage_convoy_b&!later:q_l02",
+   "talk": "convoy_free"
+  },
+  {
+   "m": "npc",
+   "at": [
+    1638.4,
+    522.6
+   ],
+   "body": "npc_m4",
+   "anim": "crouch",
+   "face": 24.0,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.55,
+    0.5,
+    0.46
+   ],
+   "name": "짐을 챙기는 사람",
+   "after": "cage_convoy_a&cage_convoy_b&!later:q_l02",
+   "lines": [
+    "제 짐이 여기 다 있네요.",
+    "업고 갈 테니 등만 빌려주세요."
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    1640.4,
+    524.6
+   ],
+   "body": "npc_m2",
+   "anim": "sit_ground",
+   "face": -92.7,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.48,
+    0.5,
+    0.47
+   ],
+   "name": "못 일어나는 사람",
+   "after": "cage_convoy_a&cage_convoy_b&!later:q_l02"
+  },
+  {
+   "m": "npc",
+   "at": [
+    1611.8,
+    455.0
+   ],
+   "body": "npc_coat_m",
+   "anim": "look_around",
+   "face": 65.2,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "idle"
+   ],
+   "tint": [
+    0.9,
+    0.88,
+    0.8
+   ],
+   "name": "에른",
+   "after": "q_l01&!later:q_l02",
+   "talk": "eren"
   }
  ],
  "rivers": [],

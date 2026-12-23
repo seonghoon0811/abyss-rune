@@ -778,7 +778,7 @@ func vo(what: String, cls: String = "") -> String:
 ## 없으면 화면 소리. 퀘스트·무기 바꾸기·룬 변형·패시브 발동·던전 규칙·망루 등 소리가 없던 소식들(tools/audio/r_events.py).
 const EVENT_SND := {
 	&"quest_step": ["ui/quest_step", 0.5, 0.0], &"quest_done": ["ui/quest_done", 0.5, 0.0], &"quest_paid": ["ui/quest_paid", 0.5, 0.0],
-	&"quest_line": ["ui/quest_line", 1.5, 0.0], &"glyph_gained": ["ui/glyph_gained", 0.5, 0.0],
+	&"quest_line": ["ui/quest_line", 1.5, 0.0], &"glyph_gained": ["ui/glyph_gained", 0.5, 0.0], &"lantern_rune": ["ui/glyph_gained", 0.5, 0.0],
 	&"threshold_zone": ["ui/threshold_warn", 3.0, 0.0], &"threshold_exit": ["ui/threshold_clear", 3.0, 0.0],
 	&"rune_lit": ["ui/rune_lit", 0.1, 0.0], &"kindle_step": ["ui/kindle_step", 0.5, 0.0], &"kindle_banked": ["ui/kindle_bank", 0.5, 0.0],
 	&"prologue_done": ["music/sting_discover", 1.0, 0.0],
@@ -789,6 +789,8 @@ const EVENT_SND := {
 	&"thorn_spread": ["mod/thorn", 0.25, 0.0], &"bind": ["mod/bind", 0.2, 0.0], &"net_spread": ["mod/net", 0.3, 0.0],
 	&"mark_burst": ["mod/mark_burst", 0.12, 0.0], &"mark_spread": ["mod/mark_spread", 0.2, 0.0], &"wound_burst": ["mod/wound_burst", 0.15, 0.0],
 	&"weaken": ["mod/weaken", 0.4, 0.0], &"ember_refund": ["mod/refund", 0.3, 0.0], &"rune_refund": ["mod/refund", 0.3, 0.0],
+	# 직업 장치·모두 깨어남(g1.3.506): 우선 가까운 뜻의 소리를 빌림 — 제 소리는 소리 스레드가 구우면 바꿈
+	&"ember_flare": ["device/ember_flare", 0.2, 0.0], &"chase_line": ["device/chase_line", 0.12, 0.0], &"glyph_link": ["device/glyph_link", 0.15, 0.0], &"auto_rush": ["device/auto_rush", 1.0, 0.0],
 	&"ember_burst": ["mod/ember_burst", 0.15, 0.0], &"star_pop": ["mod/star_pop", 0.1, 0.0], &"stars_fall": ["mod/stars_fall", 0.3, 0.0],
 	&"grenade_chain": ["mod/grenade", 0.12, 0.0], &"trap_chain": ["mod/trap_snap", 0.15, 0.0], &"trap_revive": ["mod/trap_set", 0.3, 0.0],
 	&"sweep_mark": ["mod/sweep_mark", 0.3, 0.0], &"petal": ["mod/petal", 0.12, 0.0], &"light_jump": ["mod/light_jump", 0.1, 0.0],
@@ -1067,8 +1069,6 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"enemy_summoned":
 				if _ok("summon", 0.2):
 					play("enemy/summon", _wpos(e["pos"], 0.2))
-			&"player_pulled":
-				play("hero/pulled")
 			&"shot_fired":
 				var sk := _enemy(int(e.get("from", -1)))
 				var look: String = SHOT_LOOK.get(sk.kind, "orb") if sk != null else "orb"

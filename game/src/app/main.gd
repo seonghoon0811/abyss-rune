@@ -32,7 +32,7 @@ var stage: HearthStage       ## 캐릭터 고르는 불가(고르는 동안만)
 var _save_t := 0.0
 const AUTOSAVE_SEC := 60.0
 ## 이 소식이 오면 바로 저장(레벨 · 지도 옮김 · 귀환 · 등불 · 거점 · 룬 · 기록 = 저장 지점)
-const SAVE_EVENTS := [&"level_up", &"map_loaded", &"recall_done", &"lamp_lit", &"hold_freed", &"rune_gained", &"glyph_gained", &"record_read", &"class_changed", &"flag_set", &"quest_paid", &"quest_step", &"home_set", &"loot_pick", &"forged", &"stash_changed", &"bought", &"embers_offered", &"oath_set", &"crafted", &"vault_changed"]
+const SAVE_EVENTS := [&"level_up", &"map_loaded", &"recall_done", &"lamp_lit", &"hold_freed", &"rune_gained", &"glyph_gained", &"lantern_rune", &"lantern_lit", &"lantern_dim", &"lantern_hang", &"record_read", &"class_changed", &"flag_set", &"quest_paid", &"quest_step", &"home_set", &"loot_pick", &"forged", &"stash_changed", &"bought", &"embers_offered", &"oath_set", &"crafted", &"vault_changed"]
 var hitch := HitchLog.new()   ## 끊김 기록(g1.3.178)
 var hand_log := HandLog.new()   ## 누름 기록(g1.3.398, 이 PC 파일로만)
 var _changing_gfx := false   ## 그래픽 단계 바꾸는 중(겹쳐 누르기 막음)
@@ -97,6 +97,11 @@ func _boot() -> void:
 		_set_paused(true))   # 직업 변경(일시 정지 메뉴에서 연 것)의 뒤로·Esc = 직업 그대로 일시 정지 메뉴로(QA 15)
 	hud.slots.play.connect(_continue)
 	hud.slots.begin.connect(_new_character)
+	hud.book_requested.connect(func(id: String) -> void:
+		hud.window.close()
+		if not paused:
+			_set_paused(true)
+		hud.menu.open_book(id))
 	hud.menu_requested.connect(func() -> void:
 		if not paused:
 			_set_paused(true))

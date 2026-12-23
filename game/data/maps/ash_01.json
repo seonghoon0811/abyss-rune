@@ -42877,7 +42877,7 @@
    "name": "지도판 위의 명령서",
    "title": "지도판 위의 명령서",
    "text": "「봉화가 꺼져도 자리를 지킨다. 교대는 온다.」 서명 밑에 날마다 그은 금이 마흔한 개. 마지막 금들은 손톱으로 그었다.",
-   "look": "signpost"
+   "look": "ledger"
   },
   {
    "id": "w_rem_stable",
@@ -43441,7 +43441,7 @@
    "name": "무덤 밭의 삽",
    "title": "무덤 밭의 삽",
    "text": "무덤이 열다섯. 넷째 줄은 파다 말았다. 삽자루에 묶은 천에 「나머지는 같이 묻어 줘」라고 적혀 있다.",
-   "look": "signpost"
+   "look": "shovel"
   },
   {
    "id": "w_altar_beacon",
@@ -67698,7 +67698,7 @@
    ],
    "body": "npc_coat_m",
    "anim": "idle",
-   "face": -117.4,
+   "face": 134.0,
    "phase": 0.0,
    "routine": [
     "fold_arms",
@@ -67735,12 +67735,12 @@
   {
    "m": "npc",
    "at": [
-    -11.6,
-    -4.6
+    -12.8,
+    -3.6
    ],
    "body": "npc_m2",
    "anim": "idle",
-   "face": -61.9,
+   "face": 52.6,
    "phase": 0.7,
    "routine": [
     "look_around",
@@ -67843,6 +67843,18 @@
     0.34
    ],
    "talk": "yura"
+  },
+  {
+   "m": "fire_pit",
+   "at": [
+    -11.5,
+    -1.9
+   ],
+   "yaw": 0,
+   "w": 1.2,
+   "r": 0.6,
+   "h": 0.4,
+   "fire": true
   },
   {
    "m": "npc",

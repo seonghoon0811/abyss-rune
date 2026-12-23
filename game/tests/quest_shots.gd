@@ -302,7 +302,16 @@ const FAVOR_SHOTS := [
 	["ash_04", "c_rem_room", [], -1, [-2.0, 2.4], "22_room"],
 	["ash_07", "s_rem_ore", [], -1, [-2.2, 2.0], "23_miner"],
 	["ash_06", "s07_cage", [], 2, [-2.6, 2.4], "24_cage"],
-	["dungeon_01", "s10_hear", ["q_m04", "s10_ask", "s10_sound"], 0, [-2.4, 1.6], "25_altar"]]
+	["dungeon_01", "s10_hear", ["q_m04", "s10_ask", "s10_sound"], 0, [-2.4, 1.6], "25_altar"],
+	["ash_01", "l01_ask", ["pro_done", "pro_woke", "q_m04"], 4, [-1.3, 0.9], "26_levyask"],
+	["ash_06", "l01_board", ["item_levy_board"], 0, [5.0, -0.4], "27_levyboard"],
+	["ash_01", "l01_tell", [], 3, [-1.3, 0.9], "28_levytell"],
+	["ash_07", "l02_ask", ["q_l01", "w_lost_guard"], 3, [-1.5, 1.4], "32_convoyask"],
+	["ash_07", "l02_free", ["l02_ask", "l02_won", "cage_convoy_a", "cage_convoy_b"], 2, [-1.0, -2.0], "33_convoyfree"],
+	# 직업 장면(--class=berserker|hunter|mage와 함께)
+	["ash_01", "c1_ber", ["pro_woke", "w_lost_guard"], 2, [-1.5, 1.3], "29_classber"],
+	["ash_02", "c1_hun", ["pro_woke"], 2, [-1.5, 1.3], "30_classhun"],
+	["under_01", "c1_mag", ["q_s21"], 2, [-1.5, 1.3], "31_classmag"]]
 
 func _run_favors() -> void:
 	var q := w.quests
@@ -321,6 +330,9 @@ func _run_favors() -> void:
 			continue
 		for k: String in s[2]:
 			w.set_flag(k)
+		if id == "c1_hun":
+			for i in 3:
+				w.lit_lamps["찍기%d" % i] = true
 		if w.map.id != str(s[0]):
 			await _goto(str(s[0]))
 		view.map_view.apply_holds(w)
@@ -345,6 +357,24 @@ func _run_favors() -> void:
 			await _wait(0.4)
 		await _shot(str(s[5]))
 		_close_note()
+	if _only.is_empty() or "convoyguard" in _only:   # 수레를 지키는 조 둘(부탁을 들은 뒤)
+		for k: String in ["l02_won", "cage_convoy_a", "cage_convoy_b", "q_l02"]:
+			w.flags.erase(k)
+		w.set_flag("q_l01")
+		w.set_flag("l02_ask")
+		if w.map.id != "ash_07":
+			await _goto("ash_07")
+		w.player.hp = 99999.0
+		w.auto_on = false
+		w.spawn_enabled = true
+		w.call("_spawn_enemies")
+		_keep(func(e: Enemy) -> bool: return bool((w._pack_specs.get(e.pack, {}) as Dictionary).get("still", false)))
+		view.map_view.apply_holds(w)
+		q.call("_stop_scene")
+		for m: Array in [["l02_front", Vector2(1.5, -7.0)], ["l02_rear", Vector2(0.5, -2.5)]]:
+			_put(q.spot(str(m[0])) + Vector2(m[1]), q.spot(str(m[0])))
+			await _wait(0.6)
+			await _shot("34_convoyguard_" + str(m[0]))
 	if _only.is_empty() or "list" in _only:
 		for f: Dictionary in q.cfg["favors"]:   # 짐 창 「기록」의 맡은 부탁: 몇은 하는 중, 몇은 돌아갈 차례
 			w.flags.erase(str(f["flag"]))
@@ -352,9 +382,9 @@ func _run_favors() -> void:
 				w.set_flag(str(f["open"]))
 		hud.window.open("bag")
 		hud.window.bag_tab = "record"
-		await _shot("26_list")
+		await _shot("29_list")
 		hud.window.bag_tab = "gear"
-		await _shot("27_list")
+		await _shot("30_list")
 	quit(0)
 
 

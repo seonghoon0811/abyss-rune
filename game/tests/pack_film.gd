@@ -1,7 +1,7 @@
 extends SceneTree
 ## 적 무리 하나와 싸우는 장면 찍기·렉 재기(g1.3.400). 무리 키우기를 켠 판과 끈 판을 같은 자리에서 견준다.
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path game --rendering-driver opengl3 --fixed-fps 30 --resolution 1280x720 \
-##     -s res://tests/pack_film.gd -- --map=rift_01 --lv=52 --secs=9 --out=/tmp/f [--grow=0] [--tree=str=40:aaaaa] [--gfx=0] [--skip=skill_q(안 쓸 칸)]
+##     -s res://tests/pack_film.gd -- --map=rift_01 --lv=52 --secs=9 --out=/tmp/f [--grow=0] [--tree=str=40:aaaaa] [--gfx=0] [--who=raider,xbow] [--calm=1(맨손으로 서서 적만 본다)] [--skip=skill_q(안 쓸 칸)]
 ##   --cost=1(--seed=1로 같은 배치): 그림 대신 잰다 — 홀수 장은 그리지 않고 한 장의 CPU 시간을, 짝수 장은 그리기 호출·삼각형을 센다(작은 해상도로 돌릴 것).
 ## 주인공은 그 레벨의 장비를 입고(balance_arena와 같게) 쓰러지지 않는다. 적의 생명·공격은 게임 그대로.
 
@@ -12,7 +12,7 @@ const Habit := preload("res://tests/human_habit.gd")
 
 var _hand: Mouse      ## 진짜 마우스 하나(tests/TESTING.md)
 var _habit: Habit
-var _a := {"map": "rift_01", "lv": "52", "secs": "9", "out": "/tmp/pack_film", "grow": "1", "tree": "", "cost": "0", "gfx": "-1", "skip": ""}
+var _a := {"map": "rift_01", "lv": "52", "secs": "9", "out": "/tmp/pack_film", "grow": "1", "tree": "", "cost": "0", "gfx": "-1", "skip": "", "who": "", "calm": "0"}
 
 
 func _initialize() -> void:
@@ -37,7 +37,8 @@ func _run() -> void:
 	for lb: String in ["_fps", "_warn"]:   # 왼쪽 위 개발 글자
 		((m.get("hud") as Hud).get(lb) as CanvasItem).modulate.a = 0.0
 	Arena.tree_text = str(_a["tree"])
-	Arena.dress(w, int(str(_a["lv"])))
+	if str(_a["calm"]) == "0":
+		Arena.dress(w, int(str(_a["lv"])))
 	w.load_map(str(_a["map"]))
 	var at := _biggest(w)   # 키운 판에서 고른 자리를 끈 판에서도 쓴다
 	if str(_a["grow"]) == "0":
@@ -64,7 +65,8 @@ func _run() -> void:
 	var kills0 := w.kills
 	var frames := roundi(float(str(_a["secs"])) * 30.0)
 	for n in frames:
-		_play(w, cmd, at)
+		if str(_a["calm"]) == "0":
+			_play(w, cmd, at)
 		if str(_a["cost"]) == "0":
 			await process_frame
 			await RenderingServer.frame_post_draw
@@ -99,6 +101,8 @@ func _biggest(w: World) -> Vector2:
 	var n := -1
 	for pi: int in w._pack_specs:
 		var p: Array = w._packs[pi]
+		if str(_a["who"]) != "":   # 보고 싶은 종류가 가장 많은 무리
+			p = p.filter(func(e: Enemy) -> bool: return e.kind in str(_a["who"]).split(","))
 		if p.size() > n and not p.any(func(e: Enemy) -> bool: return e.rank == "boss" or e.rank == "named"):
 			n = p.size()
 			best = w._pack_specs[pi]["at"]

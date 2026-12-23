@@ -52,7 +52,7 @@ const BALANCE: Dictionary = {
 		"crit_mul": "num:1..10",
 		"rune_max": "num:>0",
 		"rune_start": "num:>=0",
-		"hurt?": {"stagger": {"on": "bool", "ranks": "list:str", "frac": "num:0..1", "time": "num:0..3", "again": "num:0..60"},
+		"hurt?": {"stagger": {"on": "bool", "ranks": "list:str", "frac": "num:0..1", "frac_class?": "dict:num:0..1", "time": "num:0..3", "again": "num:0..60", "skill_armor?": "bool"},
 			"knock": {"on": "bool", "ranks": "list:str", "moves": "list:str", "fx": "list:str", "time": "num:0..5", "rise": "num:0..5",
 				"push": "num:0..10", "ward_saves?": "bool", "again": "num:0..60", "roll_after": "num:0..5", "rise_iframe": "num:0..3",
 				"rise_move?": "dict"}},   # g1.3.394 직업 id → [거리 m, 시작 초, 끝 초](일어나며 뒤로 옮겨 감)
@@ -175,6 +175,7 @@ const BALANCE: Dictionary = {
 		"rune_gain": "num:>=0",
 		"rune_extra": "num:>=0",
 		"rune_max": "num:>=0",
+		"run_shoot?": "dict",   # 달리며 쏘기(길잡이, ClassDevice)
 		"hits": [{
 			"name": "str",
 			"windup": "num:0..2",
@@ -325,6 +326,10 @@ const BALANCE: Dictionary = {
 		"cd_cap?": "num:0..1", "auto_gap?": "num:0..5", "relay_cap?": "int:0..60", "stain_v?": "num:0..2", "guard_cap?": "num:0..1", "fire_tick?": "num:0.05..5", "move_cap?": "num:0..5", "linger_r?": "num:0..20", "linger_tick?": "num:0.05..2",
 		"paths": "dict:dict",
 		"nodes": "dict:dict",   # 큰 칸 마흔 — 칸 이름은 test_passive_tree.gd가 확인
+	},
+	"lantern?": {            # 등불 성장(12-23, 규칙 Lantern, 시트 03 등불_룬) — 룬 열둘의 칸은 test_lantern.gd가 확인
+		"on": "bool", "light_lv": ["int:1..100"], "light_every": "int:1..100", "lamps_per": "int:1..200", "lamps_max": "int:0..100",
+		"cost": ["int:0..50"], "nodes": "dict:dict", "runes": "dict:dict",
 	},
 	"dark": {
 		"fill_s": "num:0.1..600",

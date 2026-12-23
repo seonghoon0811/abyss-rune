@@ -40,7 +40,8 @@ var _k := 1.0
 var _wash: GradientTexture2D
 var _cards: Array = []        ## [Rect2(화면 좌표), 고름 번호] — 카드 줄(적 생김새·등불 룬 돌)
 var _mouse_body := Vector2(-1e6, -1e6)
-var _pick := 0                ## 등불: 고른 룬
+var _pick := 0                ## 고른 카드
+var _lantern := LanternPage.new()   ## 등불 창(그리기·누름)
 var _tex_cache := {}
 
 
@@ -61,6 +62,8 @@ func open(what: String) -> void:
 	tab = 0
 	_pick = 0
 	visible = true
+	if what == "lantern":
+		_lantern.open(_world)
 	if what == "record":   # 첫 갈래가 비었으면 글이 있는 갈래부터(빈 첫 화면이 고장처럼 보임 — 12-23)
 		for t in (TABS["record"] as Array).size():
 			var rs := _rows_of(what, t)
@@ -97,8 +100,6 @@ func _rows_of(what: String, t: int) -> Array[Dictionary]:
 			out = _quest_rows(t)
 		"oath":
 			out = _oath_rows()
-		"lantern":
-			out = _lantern_rows()
 		"depth":
 			out = _depth_rows()
 		"foes":
@@ -162,40 +163,8 @@ func _quest_rows(t: int) -> Array[Dictionary]:
 	var q := _world.quests
 	var qs: Dictionary = q.cfg.get("quests", {})
 	match t:
-		0:   # 지금 일(할 일 차례 · 보상) + 이야기 줄기 전체(끝낸 것 · 지금 · 아직 모르는 것) — 12-23 2판: 한 줄만 있던 빈 화면 채움
-			var order0: Array = q.cfg.get("order", [])
-			if q.cur != "" and qs.has(q.cur):
-				var cq: Dictionary = qs[q.cur]
-				out.append({"title": "지금 하는 일", "meta": "이야기 %d / %d" % [order0.find(q.cur) + 1, order0.size()], "head": true})
-				out.append({"title": str(cq.get("title", "")), "body": q.todo()})
-				var steps: Array = cq.get("steps", [])
-				for si in steps.size():
-					var st: Dictionary = steps[si]
-					var mark := "✓  " if si < q.step else ("◆  " if si == q.step else "·  ")
-					out.append({"title": mark + str(st.get("text", "")), "dim": si != q.step, "meta": "끝냄" if si < q.step else ("지금" if si == q.step else "")})
-				var pay := PackedStringArray()
-				if int(cq.get("xp", 0)) > 0:
-					pay.append("경험치 %d" % int(cq["xp"]))
-				if int(cq.get("shards", 0)) > 0:
-					pay.append("빛 조각 %d" % int(cq["shards"]))
-				if not pay.is_empty():
-					out.append({"title": "보상", "meta": "  ·  ".join(pay)})
-			else:
-				out.append({"title": "지금 맡은 일이 없다", "dim": true})
-			out.append({"title": "이야기 줄기", "meta": "%d / %d" % [q.done.size(), order0.size()], "head": true})
-			var known := true
-			for qid: Variant in order0:
-				var id2 := str(qid)
-				if not qs.has(id2):
-					continue
-				if q.done.has(id2):
-					out.append({"title": str(qs[id2].get("title", "")), "meta": "끝냄", "dim": true})
-				elif id2 == q.cur:
-					out.append({"title": str(qs[id2].get("title", "")), "meta": "지금"})
-					known = false
-				else:
-					out.append({"title": "아직 모르는 일" if not known else str(qs[id2].get("title", "")), "dim": true})
-					known = false
+		0:   # 지금 일 = 왼쪽 큰 카드(할 일 차례·보상·맡긴 사람) + 오른쪽 이야기 줄기 길(12-23 3판: 넓게 빈 가운데·「아직 모르는 일」 여섯 줄 없앰)
+			out.append({"quest_page": true})
 		1:
 			for f: Dictionary in q.favor_list():
 				out.append({"title": str(f["title"]), "body": str(f["text"]), "meta": "돌아가 알리기" if bool(f["ready"]) else ""})
@@ -232,58 +201,6 @@ func _oath_rows() -> Array[Dictionary]:
 				"body": str(o.get("desc", "")) + "\n맹세는 잿불 야영지의 세라에게서 켜고 끈다.", "img_h": 300}
 	return [{"feature": fe, "grid": grid, "count_label": "켠 맹세", "count": "%d / %d" % [g.oaths.size(), g.oath_slots()],
 		"cw": 130, "ch": 168, "img": 110}] as Array[Dictionary]
-
-
-## 등불 = 룬 열두 개 × 세 단(12-23 17:51 성훈 님 확정 「룬 하나로 합치기」). 단마다 효과는 지금 게임의 패시브 큰 칸(balance passive.nodes)을
-## 그대로 쓰고, 켜졌는지는 Growth.tree_on. 룬 얻기·빛 붓기 규칙이 들어오면 켜짐 판정만 바꾼다.
-## g1.3.491: 아직 없는 규칙(룬 걸기·빛 붓기)을 되는 것처럼 적어 둔 글을 뺌(패시브 점을 쓰는 창도 없어 지금은 켤 수 없음). 규칙이 들어올 때 다시 쓴다.
-const LANTERN_RUNES := [
-	["폭발", ["str.burst1", "str.burst2", "str.burst3"]],
-	["휩쓸기", ["str.wide_last", "str.crowd", "int.variety"]],
-	["질풍", ["agi.after_dodge", "agi.kill_dodge", "str.spree"]],
-	["연쇄", ["agi.arc1", "agi.arc2", "agi.free_recast"]],
-	["버팀", ["vit.thick_skin", "vit.last_stand", "vit.cheat_death"]],
-	["사냥", ["str.broken", "str.big_game", "agi.far_crit"]],
-	["되받기", ["vit.push_back", "vit.steady", "vit.life_power"]],
-	["숨등", ["vit.lamp_heal", "vit.lamp_fire", "vit.lamp_power"]],
-	["메아리", ["str.aftershock", "str.echo_last", "int.third_twice"]],
-	["깨움", ["int.auto_jump", "int.auto_color", ""]],
-	["칼바람", ["agi.dodge_cut", "agi.dodge2", "agi.dodge_storm"]],
-	["룬빛", ["int.refill", "int.full_light", "int.empty_burst"]],
-]
-
-
-const LANTERN_ART := ["burst", "sweep", "gust", "chain", "endure", "hunt", "riposte", "lamp", "echo", "awaken", "bladewind", "runelight"]
-
-
-func _lantern_rows() -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	var g := _world.player.growth
-	var nodes: Dictionary = g.tree_cfg.get("nodes", {})
-	var lit_all := 0
-	var cards: Array = []
-	var detail: Array[Dictionary] = []
-	for ri in LANTERN_RUNES.size():
-		var rn: Array = LANTERN_RUNES[ri]
-		var lit := 0
-		var tiers: Array[Dictionary] = []
-		for i in 3:
-			var nid: String = rn[1][i]
-			var nd: Dictionary = nodes.get(nid, {})
-			var on := nid != "" and g.tree_on(nid)
-			lit += 1 if on else 0
-			tiers.append({"title": "%d단  %s" % [i + 1, str(nd.get("name", "아직 새겨지지 않음"))], "body": str(nd.get("text", "")),
-				"meta": "켜짐" if on else "", "dim": not on})
-		lit_all += lit
-		cards.append({"tex": "res://assets/ui/lantern_rune/%s_%s.png" % [LANTERN_ART[ri], "on" if lit > 0 else "off"],
-			"title": str(rn[0]), "pips": lit, "dim": lit == 0, "pick": ri})
-		if ri == _pick:
-			detail.append({"title": "%s의 룬" % rn[0], "meta": "%d / 3" % lit, "head": true})
-			detail.append_array(tiers)
-	out.append({"title": "켜진 빛", "meta": "%d / %d" % [lit_all, LANTERN_RUNES.size() * 3], "head": true,
-		"body": "룬을 켜는 방법은 아직 준비 중이다."})
-	out.append({"cards": cards, "cw": 124, "ch": 160, "img": 104, "side_w": 400, "side": detail})
-	return out
 
 
 func _depth_rows() -> Array[Dictionary]:
@@ -435,6 +352,8 @@ func _ring_item() -> Array:
 
 
 func _body_rect() -> Rect2:
+	if id == "lantern":   # 갈래가 하나뿐이라 왼쪽 띠 없이 넓게
+		return Rect2(Vector2(110, 116) * _k, Vector2(1382, 708) * _k)
 	return Rect2(Vector2(392, 112) * _k, Vector2(1092, 708) * _k)
 
 
@@ -471,14 +390,15 @@ func _draw() -> void:
 	var gw := f.get_string_size(str(GameMenu.GROUPS[int(it[3])][0]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * _k)).x
 	_text(f, o + Vector2(160, 80) * _k + Vector2(gw + 12 * _k, 0), str(it[1]), int(28 * _k), Pane.GOLD, true)
 	UiKit.draw_keycap(self, o + Vector2(1300, 70) * _k, "Esc", int(11 * _k), true)
-	_text(UiKit.SANS_R, o + Vector2(1324, 76) * _k, "메뉴로  ·  휠로 넘기기", int(14 * _k), DIM)
+	_text(UiKit.SANS_R, o + Vector2(1324, 76) * _k, "메뉴로" if id == "lantern" else "메뉴로  ·  휠로 넘기기", int(14 * _k), DIM)
 	# 왼쪽 갈래 띠(판에 파인 띠)
 	var side := Rect2(o + Vector2(92, 116) * _k, Vector2(266, 700) * _k)
-	draw_rect(side, Color(0, 0, 0, 0.22))
-	draw_line(Vector2(side.end.x, side.position.y), side.end, Color(0, 0, 0, 0.5), 1.0)
-	draw_line(Vector2(side.end.x + 1, side.position.y), side.end + Vector2(1, 0), Color(Pane.LINE, 0.3), 1.0)
+	if id != "lantern":
+		draw_rect(side, Color(0, 0, 0, 0.22))
+		draw_line(Vector2(side.end.x, side.position.y), side.end, Color(0, 0, 0, 0.5), 1.0)
+		draw_line(Vector2(side.end.x + 1, side.position.y), side.end + Vector2(1, 0), Color(Pane.LINE, 0.3), 1.0)
 	_tab_rects.clear()
-	var tabs: Array = TABS.get(id, [])
+	var tabs: Array = TABS.get(id, []) if id != "lantern" else []
 	for i in tabs.size():
 		var r := Rect2(o + Vector2(100, 126 + i * 48) * _k, Vector2(250, 42) * _k)
 		_tab_rects.append(r)
@@ -514,6 +434,10 @@ func _text(f: Font, at: Vector2, t: String, px: int, c: Color, shadow := false, 
 func _draw_body() -> void:
 	var gcol: Color = GameMenu.GROUPS[int(_ring_item()[3])][2]
 	_cards.clear()
+	if id == "lantern":
+		_lantern.draw(_body, _k)
+		_content_h = 0.0
+		return
 	var y := _draw_rows(_rows, 0.0, -_scroll, _body.size.x, gcol)
 	_content_h = y + _scroll + 20 * _k
 
@@ -524,6 +448,9 @@ func _draw_rows(rows: Array, x: float, y: float, w: float, gcol: Color) -> float
 	for r: Dictionary in rows:
 		if r.has("feature"):
 			y = _draw_feature(r, x, y, w, gcol)
+			continue
+		if r.has("quest_page"):
+			y = _draw_quest_page(x, y, w, gcol)
 			continue
 		if r.has("cards"):
 			var sw := float(r.get("side_w", 0.0)) * _k
@@ -555,6 +482,185 @@ func _draw_rows(rows: Array, x: float, y: float, w: float, gcol: Color) -> float
 		if head:
 			Pane.rule(_body, Vector2(x, y - 10 * _k), Vector2(x + w, y - 10 * _k), false)
 	return y
+
+
+## 퀘스트 일지 첫 탭: 왼쪽 = 지금 일 카드(돌판), 오른쪽 = 이야기 줄기(지난 일 · 지금 · 남은 수).
+func _draw_quest_page(x: float, y: float, w: float, gcol: Color) -> float:
+	var q := _world.quests
+	var qs: Dictionary = q.cfg.get("quests", {})
+	var order: Array = q.cfg.get("order", [])
+	var names: Dictionary = q.cfg.get("names", {})
+	var k := _k
+	var f := UiKit.serif()
+	var lw := w * 0.6
+	var y0 := y + 8 * k
+	# ---- 왼쪽 카드
+	var card := Rect2(x, y0, lw, 0)
+	var cy := y0 + 34 * k
+	if q.cur != "" and qs.has(q.cur):
+		var cq: Dictionary = qs[q.cur]
+		var who := str(names.get(str(cq.get("end", (cq.get("offer", {}) as Dictionary).get("who", ""))), ""))
+		var steps: Array = cq.get("steps", [])
+		var h := 34 * k + 30 * k + 36 * k + (26 * k if who != "" else 0.0) + 24 * k + float(steps.size()) * 40 * k + 30 * k + 56 * k + 20 * k
+		card.size.y = h
+		Pane.tip(_body, card)
+		_text(UiKit.SANS, Vector2(x + 30 * k, cy), "이야기  %d / %d" % [order.find(q.cur) + 1, order.size()], int(15 * k), gcol.lerp(TITLE, 0.35), false, _body)
+		cy += 36 * k
+		_text(f, Vector2(x + 30 * k, cy), str(cq.get("title", "")), int(30 * k), TITLE, true, _body)
+		cy += 32 * k
+		if who != "":
+			_text(UiKit.SANS_R, Vector2(x + 30 * k, cy), "알릴 사람 · " + who, int(15 * k), DIM, false, _body)
+			cy += 26 * k
+		Pane.rule(_body, Vector2(x + 30 * k, cy), Vector2(card.end.x - 30 * k, cy), false)
+		cy += 34 * k
+		for si in steps.size():
+			var st: Dictionary = steps[si]
+			var now := si == q.step
+			var done := si < q.step
+			var dc := Vector2(x + 40 * k, cy - 6 * k)
+			var dr := 7.0 * k if now else 5.0 * k
+			var dpts := PackedVector2Array([dc + Vector2(0, -dr), dc + Vector2(dr, 0), dc + Vector2(0, dr), dc + Vector2(-dr, 0)])
+			if now:
+				_body.draw_colored_polygon(dpts, gcol.lerp(Color.WHITE, 0.3))
+			elif done:
+				_body.draw_colored_polygon(dpts, Color(DIM, 0.6))
+			else:
+				dpts.append(dpts[0])
+				_body.draw_polyline(dpts, Color(DIM, 0.6), 1.5, true)
+			_text(UiKit.SANS if now else UiKit.SANS_R, Vector2(x + 60 * k, cy), str(st.get("text", "")), int((19 if now else 17) * k), TITLE if now else Color(DIM, 0.75 if done else 0.9), false, _body)
+			var tag := "끝냄" if done else ("지금" if now else "")
+			if tag != "":
+				var tw := UiKit.SANS.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * k)).x
+				_text(UiKit.SANS, Vector2(card.end.x - 30 * k - tw, cy - 1 * k), tag, int(14 * k), META if now else DIM, false, _body)
+			cy += 40 * k
+		cy += 6 * k
+		Pane.rule(_body, Vector2(x + 30 * k, cy), Vector2(card.end.x - 30 * k, cy), false)
+		cy += 40 * k
+		_text(f, Vector2(x + 30 * k, cy), "보상", int(18 * k), DIM, false, _body)
+		var px := x + 100 * k
+		if int(cq.get("shards", 0)) > 0:
+			Ash.mat(_body, Vector2(px + 16 * k, cy - 7 * k), 40 * k, "light")
+			_text(UiKit.SANS, Vector2(px + 38 * k, cy), "빛 조각 %d" % int(cq["shards"]), int(17 * k), TITLE, false, _body)
+			px += 170 * k
+		if int(cq.get("xp", 0)) > 0:
+			_text(UiKit.SANS, Vector2(px, cy), "경험치 %d" % int(cq["xp"]), int(17 * k), TITLE, false, _body)
+	else:
+		card.size.y = 120 * k
+		Pane.tip(_body, card)
+		_text(f, Vector2(x + 30 * k, y0 + 70 * k), "지금 맡은 일이 없다", int(22 * k), DIM, false, _body)
+	var ly := card.end.y + 40 * k
+	# 왼쪽 아래: 맡은 부탁(짧게) — 자세한 건 「부탁」 탭
+	var favs := q.favor_list()
+	_text(f, Vector2(x + 4 * k, ly), "맡은 부탁", int(20 * k), gcol.lerp(TITLE, 0.55), true, _body)
+	_text(UiKit.SANS, Vector2(x + lw - 40 * k, ly), "%d" % favs.size(), int(15 * k), META, false, _body)
+	ly += 12 * k
+	Pane.rule(_body, Vector2(x, ly), Vector2(x + lw, ly), false)
+	ly += 34 * k
+	if favs.is_empty():
+		_text(UiKit.SANS_R, Vector2(x + 4 * k, ly), "아직 맡은 부탁이 없다 · 마을 사람 머리 위 표시를 찾아 말을 걸면 생긴다", int(16 * k), DIM, false, _body)
+		ly += 30 * k
+	for fv: Dictionary in favs.slice(0, 4):
+		_text(UiKit.SANS, Vector2(x + 4 * k, ly), str(fv["title"]), int(17 * k), TITLE, false, _body)
+		var tt := "돌아가 알리기" if bool(fv["ready"]) else str(fv["text"])
+		var tw2 := UiKit.SANS_R.get_string_size(tt, HORIZONTAL_ALIGNMENT_LEFT, -1, int(15 * k)).x
+		_text(UiKit.SANS_R, Vector2(x + lw - tw2, ly), tt, int(15 * k), META if bool(fv["ready"]) else DIM, false, _body)
+		ly += 32 * k
+	# 왼쪽 맨 아래(12-23 3차 — 아래가 비어 있었음): 최근에 알게 된 것 = 새로 읽은 글 셋(자세한 건 「기록」)
+	var news := RecordBook.newest(_world)
+	ly += 34 * k
+	_text(f, Vector2(x + 4 * k, ly), "최근에 알게 된 것", int(20 * k), gcol.lerp(TITLE, 0.55), true, _body)
+	_text(UiKit.SANS, Vector2(x + lw - 40 * k, ly), "%d" % news.size(), int(15 * k), META, false, _body)
+	ly += 12 * k
+	Pane.rule(_body, Vector2(x, ly), Vector2(x + lw, ly), false)
+	ly += 34 * k
+	if news.is_empty():
+		_text(UiKit.SANS_R, Vector2(x + 4 * k, ly), "비석 탁본·주검의 쪽지 같은 글을 읽으면 여기 남는다", int(16 * k), DIM, false, _body)
+		ly += 30 * k
+	for t: Dictionary in news.slice(0, 3):
+		var ttl := str(t.get("title", ""))
+		_text(UiKit.SANS, Vector2(x + 4 * k, ly), ttl, int(17 * k), TITLE, false, _body)
+		var pl := str(t.get("place", ""))
+		if pl != "":
+			var pw := UiKit.SANS_R.get_string_size(pl, HORIZONTAL_ALIGNMENT_LEFT, -1, int(15 * k)).x
+			_text(UiKit.SANS_R, Vector2(x + lw - pw, ly), pl, int(15 * k), DIM, false, _body)
+		var ex := UiKit.wrap_words(str(t.get("text", "")).replace("\n", " "), UiKit.SANS_R, int(15 * k), lw - 30 * k)
+		if ex.size() > 0:
+			_text(UiKit.SANS_R, Vector2(x + 4 * k, ly + 24 * k), ex[0] + ("…" if ex.size() > 1 else ""), int(15 * k), Color(DIM, 0.85), false, _body)
+		ly += 58 * k
+	# ---- 오른쪽: 이야기 줄기(세로 길)
+	var rx := x + lw + 60 * k
+	var ry := y0 + 30 * k
+	_text(f, Vector2(rx, ry), "이야기 줄기", int(22 * k), gcol.lerp(TITLE, 0.55), true, _body)
+	_text(UiKit.SANS, Vector2(x + w - 50 * k, ry), "%d / %d" % [q.done.size(), order.size()], int(15 * k), META, false, _body)
+	ry += 14 * k
+	Pane.rule(_body, Vector2(rx, ry), Vector2(x + w, ry), false)
+	ry += 40 * k
+	var lx := rx + 14 * k
+	var top := ry - 8 * k
+	var n_seen := 0
+	var n_hid := 0
+	for qid: Variant in order:
+		if qs.has(str(qid)):
+			if q.done.has(str(qid)) or str(qid) == q.cur:
+				n_seen += 1
+			else:
+				n_hid += 1
+	var bot := ry + float(n_seen) * 46 * k + (22 * k if q.cur != "" else 0.0) + float(mini(n_hid, 6)) * 18 * k - 30 * k
+	_body.draw_line(Vector2(lx, top), Vector2(lx, bot), Color(0.52, 0.5, 0.47, 0.45), 2.0 * k)   # 길 선(마디 밑에 먼저)
+	var hidden := 0
+	for qid: Variant in order:
+		var id2 := str(qid)
+		if not qs.has(id2):
+			continue
+		var done2 := q.done.has(id2)
+		var now2 := id2 == q.cur
+		if not done2 and not now2:
+			hidden += 1
+			continue
+		var c := Vector2(lx, ry - 6 * k)
+		var rr := 9.0 * k if now2 else 6.0 * k
+		if now2:
+			_body.draw_circle(c, rr + 5 * k, Color(gcol, 0.25))
+		_body.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -rr), c + Vector2(rr, 0), c + Vector2(0, rr), c + Vector2(-rr, 0)]), gcol.lerp(Color.WHITE, 0.3) if now2 else Color(DIM, 0.7))
+		_text(f if now2 else UiKit.SANS_R, Vector2(lx + 26 * k, ry), str(qs[id2].get("title", "")), int((20 if now2 else 17) * k), TITLE if now2 else Color(DIM, 0.85), false, _body)
+		if now2:
+			_text(UiKit.SANS_R, Vector2(lx + 26 * k, ry + 24 * k), q.todo(), int(15 * k), META, false, _body)
+			ry += 22 * k
+		ry += 46 * k
+	if hidden > 0:   # 아직 모르는 일: 이름 없이 작은 마디들 + 수 한 줄
+		for h2 in mini(hidden, 6):
+			var c2 := Vector2(lx, ry - 6 * k + float(h2) * 18 * k)
+			var pts := PackedVector2Array([c2 + Vector2(0, -4 * k), c2 + Vector2(4 * k, 0), c2 + Vector2(0, 4 * k), c2 + Vector2(-4 * k, 0), c2 + Vector2(0, -4 * k)])
+			_body.draw_polyline(pts, Color(DIM, 0.4), 1.2, true)
+		_text(UiKit.SANS_R, Vector2(lx + 26 * k, ry), "아직 모르는 이야기 %d" % hidden, int(16 * k), Color(DIM, 0.7), false, _body)
+		ry += float(mini(hidden, 6)) * 18 * k + 10 * k
+	# 오른쪽 아래(12-23 3차 — 줄기 밑이 비어 있었음): 이야기에 얽힌 사람 = 만난 사람(누구에게 무엇을 알려야 하는지 찾기 쉽게)
+	var ppl := RecordBook.people(_world)
+	ry += 40 * k
+	_text(f, Vector2(rx, ry), "만난 사람", int(20 * k), gcol.lerp(TITLE, 0.55), true, _body)
+	_text(UiKit.SANS, Vector2(x + w - 50 * k, ry), "%d" % ppl.size(), int(15 * k), META, false, _body)
+	ry += 12 * k
+	Pane.rule(_body, Vector2(rx, ry), Vector2(x + w, ry), false)
+	ry += 34 * k
+	if ppl.is_empty():
+		_text(UiKit.SANS_R, Vector2(rx + 4 * k, ry), "아직 말을 나눈 사람이 없다", int(16 * k), DIM, false, _body)
+		ry += 30 * k
+	var cur_who := ""
+	if q.cur != "" and qs.has(q.cur):
+		var cq2: Dictionary = qs[q.cur]
+		cur_who = str(cq2.get("end", (cq2.get("offer", {}) as Dictionary).get("who", "")))
+	for pp: Dictionary in ppl.slice(0, 8):
+		var mine := str(pp["id"]) == cur_who
+		if mine:   # 지금 이야기를 알릴 사람 = 잿불 마름모
+			var dc2 := Vector2(rx + 8 * k, ry - 6 * k)
+			_body.draw_colored_polygon(PackedVector2Array([dc2 + Vector2(0, -5 * k), dc2 + Vector2(5 * k, 0), dc2 + Vector2(0, 5 * k), dc2 + Vector2(-5 * k, 0)]), gcol.lerp(Color.WHITE, 0.3))
+		_text(UiKit.SANS if mine else UiKit.SANS_R, Vector2(rx + 24 * k, ry), str(pp["name"]), int(17 * k), TITLE if mine else BODY, false, _body)
+		var ttl2 := str(pp["title"])
+		if ttl2 != "":
+			var tw3 := UiKit.SANS_R.get_string_size(ttl2, HORIZONTAL_ALIGNMENT_LEFT, -1, int(15 * k)).x
+			_text(UiKit.SANS_R, Vector2(x + w - tw3, ry), ttl2, int(15 * k), DIM, false, _body)
+		ry += 32 * k
+	return maxf(ly, ry) + 10 * k
 
 
 ## 크게 보기 + 모음판(도감·맹세): 왼쪽 = 고른 것 큰 그림과 글(넘겨도 제자리), 오른쪽 = 모두(못 만난 것은 그림자 자리).
@@ -693,6 +799,7 @@ func _gui_input(event: InputEvent) -> void:
 			_tab_hover = h
 			queue_redraw()
 		_mouse_body = p - _body.position
+		_lantern.mouse = _mouse_body
 		for c: Array in _cards:
 			if (c[0] as Rect2).has_point(_mouse_body) and int(c[1]) != _pick:
 				_pick = int(c[1])
@@ -708,6 +815,8 @@ func _gui_input(event: InputEvent) -> void:
 		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			scroll_by(80.0 * _k)
 		elif mb.button_index == MOUSE_BUTTON_LEFT:
+			if id == "lantern" and _lantern.click(mb.position - _body.position):
+				_body.queue_redraw()
 			for i in _tab_rects.size():
 				if _tab_rects[i].has_point(mb.position) and i != tab:
 					tab = i

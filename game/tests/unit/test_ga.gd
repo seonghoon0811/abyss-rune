@@ -199,7 +199,7 @@ func test_every_ga_art_casts() -> void:
 # ------------------------------------------------------------------ 무기 장치
 
 ## 불씨가 많을수록 찍는 자리가 넓어진다: 불씨 다섯이면 거신의 원무 첫 고리 3.5m → 4.55m(+30%), 4.6m 적이 그때만 맞음.
-## 대검은 이 칸이 없어 불씨가 있어도 크기 그대로.
+## 대검은 이 칸 대신 가진 불씨마다 칼끝이 embers.reach만큼 길어진다(직업 장치, g1.3.506).
 func test_embers_widen_strikes() -> void:
 	var r := {}
 	for em: int in [0, 5]:
@@ -222,7 +222,7 @@ func test_embers_widen_strikes() -> void:
 	gw.player.rune = gw.player.rune_max
 	gw.player.since_fight = 99.0
 	_run(gw, _cmd(gw.player.pos + Vector2(6, 0), &"skill_q"), 0.1)
-	near(gw.player.area_k, 1.0, 0.0001, "대검: 불씨가 있어도 크기 그대로")
+	near(gw.player.area_k, 1.0 + 5.0 * float(d.section("embers")["reach"]), 0.0001, "대검: 불씨 다섯만큼 넓어짐")
 
 
 # ------------------------------------------------------------------ 기술마다
