@@ -32265,6 +32265,43 @@
    ],
    "r": 2.8,
    "name": "버려진 장원"
+  },
+  {
+   "id": "n_bw_scrap",
+   "type": "reward",
+   "at": [
+    1250.0,
+    330.0
+   ],
+   "reward": "named",
+   "name": "방패를 입은 도막",
+   "mobs": [
+    [
+     "slaver",
+     "named",
+     "bw_scrap"
+    ],
+    [
+     "thrall",
+     ""
+    ],
+    [
+     "thrall",
+     ""
+    ],
+    [
+     "thrall",
+     ""
+    ],
+    [
+     "thrall",
+     ""
+    ],
+    [
+     "thrall",
+     ""
+    ]
+   ]
   }
  ],
  "zones": [

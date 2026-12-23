@@ -228,6 +228,7 @@ var _skill_buf_key: StringName = &""
 var buff_t: float = 0.0             ## 남은 강화 시간(전쟁 함성)
 var buff_dmg: float = 0.0
 var buff_speed: float = 0.0
+var snare_t: float = 0.0            ## 그물에 걸린 남은 시간(징발군 포획병, g1.3.434): 걸음이 SNARE_K배, 회피로 벗는다
 var hurt_flash: float = 99.0    ## 맞은 뒤 지난 시간(화면 연출용)
 ## 직업(g1.3.113, 직업 3종 기준서): 무기 · 대시 방식(점멸) · 등불막(마법사 마력 보호막)
 var class_id: String = "berserker"
@@ -418,6 +419,12 @@ func face_to(p: Vector2) -> void:
 		facing = d.angle()
 
 
+const SNARE_K := 0.4
+
+func snare(t: float) -> void:
+	snare_t = maxf(snare_t, t)
+
+
 func stop() -> void:
 	path.clear()
 	vel = Vector2.ZERO
@@ -428,6 +435,7 @@ func stop() -> void:
 ## w: 적 위치를 묻는 데만 쓴다(다가가서 벨 적). 판정은 World.
 func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 	_repath_cd -= dt
+	snare_t = maxf(snare_t - dt, 0.0)
 	cursor = cmd.cursor
 	if shove.length_squared() > 0.04:   # 떠밀림(보스 떠밀기, g1.3.241): 미끄러지며 잦아든다
 		_slide(shove * dt)
@@ -724,6 +732,7 @@ func _start_dash(cmd: PlayerCmd) -> void:
 	dash_dir = d.normalized() if d.length_squared() > 0.04 else Vector2.from_angle(facing)
 	act = Act.DASH
 	act_t = 0.0
+	snare_t = 0.0
 	if dash_spare > 0:   # 두 번째 회피: 모아 둔 것을 먼저 씀(지금 회피는 그대로 준비) — 비었던 칸이 이제 참
 		dash_spare -= 1
 		if _dash_refill <= 0.0:
@@ -1789,7 +1798,7 @@ func _move(dt: float) -> void:
 		return
 	# 속도 크기는 시간 상수 accel_tau로 붙고(프레임 수와 무관), 방향은 바로 다음 점 쪽(디아블로·로아식 반응).
 	var k := 1.0 - exp(-dt / accel_tau) if accel_tau > 0.0 else 1.0
-	cur_speed = lerpf(cur_speed, speed * (1.0 + move_extra()), k)
+	cur_speed = lerpf(cur_speed, speed * (1.0 + move_extra()) * (SNARE_K if snare_t > 0.0 else 1.0), k)
 	var budget := cur_speed * dt
 	var start := pos
 	# 한 칸 안에서 여러 꺾임점을 지나도 속도를 잃지 않게 남은 거리만큼 이어서 간다.

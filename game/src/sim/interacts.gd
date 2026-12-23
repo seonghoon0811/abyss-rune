@@ -14,7 +14,7 @@ extends RefCounted
 const HAND := ["cache", "remains", "stele", "altar", "door", "beacon", "herb", "bell", "horn"]   # bell 묘소의 종 · horn 교대 나팔: 몇 번이고 쓴다
 const BREAK := ["rubble", "cage"]
 ## 보상 표식 → 그릇 모양(곳·세력마다 다름, v2 7-1 15번)
-const CACHE_BY_FACTION := {"raiders": "raider_crate", "miners": "ore_cart", "vault": "rune_case", "rift": "crystal_pack"}
+const CACHE_BY_FACTION := {"raiders": "raider_crate", "levy": "raider_crate", "miners": "ore_cart", "vault": "rune_case", "rift": "crystal_pack"}
 const CACHE_BY_THEME := {"crypt": "coffin", "mine": "ore_cart", "vault": "rune_case", "rift": "crystal_pack"}
 const CACHE_NAMES := {
 	"raider_crate": "약탈 궤짝", "cart_pile": "부서진 수레 짐", "traveler_pack": "순례자의 짐 꾸러미", "coffin": "덮개가 밀린 석관",

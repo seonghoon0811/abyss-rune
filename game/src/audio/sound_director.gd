@@ -81,9 +81,10 @@ const MATERIAL := {"husk": "husk", "beast": "flesh", "lunger": "husk", "brute": 
 	"husk_priest": "husk", "xbow": "flesh", "gatekeeper": "stone", "morc": "flesh", "hound": "flesh", "chain_hound": "flesh",
 	"beast_alpha": "flesh", "ash_husk": "husk", "ash_runner": "husk", "crystal_predator": "crystal", "carrion_crow": "flesh", "colossus": "metal", "drone": "metal",
 	"resonator": "metal", "resonant": "crystal", "rift_mother": "crystal", "lamp_husk": "husk", "lampkeeper": "husk",
+	"levy_shield": "metal", "levy_bow": "flesh", "levy_catch": "flesh", "levy_draw": "flesh", "levy_chief": "metal", "levy_clerk": "flesh",
 	"garrison_husk": "metal", "garrison_archer": "husk", "faceless_shield": "metal", "gatebearer": "metal"}
 ## 제 소리를 아직 굽지 않은 종류 → 빌려 쓸 목소리
-const VOICE_AS := {}   # g1.3.234: 재 떼 2종은 제 소리가 생겨 빌려 쓰지 않음
+const VOICE_AS := {"levy_shield": "faceless_shield", "levy_bow": "xbow", "levy_catch": "raider", "levy_draw": "raider", "levy_chief": "slaver", "levy_clerk": "raider"}
 ## 새 보스 기술의 소리(g1.3.242~): 제 소리가 만들어지기 전까지 몸놀림이 비슷한 기술의 소리를 쓴다(목록에 제 이름이 생기면 그것이 먼저).
 ## 보스 기술이 제 소리가 없을 때 빌려 쓸 비슷한 기술. g1.3.315·376부터 보스 일곱·오르반·우리 스물여섯의 기술은 모두
 ## 판정 박자에 맞춘 제 소리가 있다(tools/audio/r_bossrule.py) — 새 기술은 먼저 여기 넣고, 소리를 구우면 줄을 뺀다.
@@ -122,7 +123,7 @@ const RUNE_CUT := 0.7
 ## 나는 적(발소리 대신 날갯짓·기관 소리)
 const FLY := {"carrion_crow": "enemy/fly_wings", "drone": "enemy/fly_hum"}
 ## 적 탄 모양(balance enemies.*.shot.look과 같게) → enemy/shot/<모양>_fire·_end
-const SHOT_LOOK := {"husk_priest": "orb", "xbow": "bolt", "garrison_archer": "bolt", "drone": "ray"}
+const SHOT_LOOK := {"husk_priest": "orb", "xbow": "bolt", "levy_bow": "bolt", "garrison_archer": "bolt", "drone": "ray"}
 ## 자폭 결(기계 / 결정)
 const BLAST := {"drone": "enemy/blast_machine", "resonator": "enemy/blast_machine", "colossus": "enemy/blast_machine"}
 ## 전리품 등급(0 보통 … 3 전설) → 떨어지는 소리
@@ -1082,6 +1083,19 @@ func on_events(list: Array[Dictionary]) -> void:
 			# ---- 수도원 무리 막기(PR #15) ----
 			&"watch_horn":
 				play("world/watch_horn")
+			&"troop_horn":   # 조장의 나팔: 담의 나팔보다 짧고 높다. 끊기면 소리도 끊긴다
+				later(0.35, func() -> void:
+					var bl := _enemy(int(e["id"]))
+					if bl != null and bl.duty == "horn":
+						play("world/watch_horn", _wpos(e["pos"], 1.6), -7.0, 1.45))
+			&"troop_horn_cut":
+				play("enemy/blast_machine", _wpos(e["pos"], 1.4), -12.0, 1.6)
+			&"troop_form":
+				play("world/stone_door", _wpos(e["pos"], 0.5), -8.0, 1.7)
+			&"troop_raised":
+				play("enemy/rise", _wpos(e["pos"], 0.3))
+			&"player_snared":
+				play("hero/pulled", Vector3.INF, -6.0)
 			&"law_knock":
 				play("boss/move_death_bell", _wpos(e["pos"], 1.2), -12.0, 0.6)
 			&"law_burst":

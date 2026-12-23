@@ -51337,6 +51337,144 @@
    ],
    "r": 2.8,
    "name": "꺼진 구멍"
+  },
+  {
+   "id": "n_bw_rok",
+   "type": "reward",
+   "at": [
+    1392.0,
+    432.0
+   ],
+   "reward": "named",
+   "name": "값을 매기는 로크",
+   "mobs": [
+    [
+     "raider",
+     "named",
+     "bw_rok"
+    ],
+    [
+     "raider",
+     ""
+    ],
+    [
+     "raider",
+     ""
+    ],
+    [
+     "thrall",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "n_bw_hana",
+   "type": "reward",
+   "at": [
+    1656.0,
+    434.0
+   ],
+   "reward": "named",
+   "name": "담을 뜯는 하나",
+   "mobs": [
+    [
+     "raider",
+     "named",
+     "bw_hana"
+    ],
+    [
+     "thrall",
+     ""
+    ],
+    [
+     "thrall",
+     ""
+    ],
+    [
+     "thrall",
+     ""
+    ],
+    [
+     "raider",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "n_bw_berka",
+   "type": "reward",
+   "at": [
+    1560.0,
+    440.0
+   ],
+   "reward": "elite_chest",
+   "name": "고철 우두머리 베르카",
+   "mobs": [
+    [
+     "slaver",
+     "named",
+     "bw_berka"
+    ],
+    [
+     "raider",
+     ""
+    ],
+    [
+     "raider",
+     ""
+    ],
+    [
+     "xbow",
+     ""
+    ],
+    [
+     "chain_hound",
+     ""
+    ],
+    [
+     "chain_hound",
+     ""
+    ]
+   ],
+   "look": "raider_crate",
+   "cache_name": "베르카의 짐"
+  },
+  {
+   "id": "n_bw_oth",
+   "type": "reward",
+   "at": [
+    1496.0,
+    432.0
+   ],
+   "reward": "named",
+   "name": "개 이름을 부르는 오스",
+   "mobs": [
+    [
+     "xbow",
+     "named",
+     "bw_oth"
+    ],
+    [
+     "chain_hound",
+     ""
+    ],
+    [
+     "chain_hound",
+     ""
+    ],
+    [
+     "chain_hound",
+     ""
+    ],
+    [
+     "chain_hound",
+     ""
+    ],
+    [
+     "chain_hound",
+     ""
+    ]
+   ]
   }
  ],
  "zones": [

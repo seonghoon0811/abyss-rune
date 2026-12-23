@@ -172,7 +172,7 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 			g = maxf(g, calm_gap)
 		if _crowded(near_grid, p, g):
 			continue
-		if map.kind == "field" and _rival_near(out, group_of(str(z.get("faction", map.faction))), p, f_gap if map.watch.is_empty() else minf(f_gap, 14.0)):   # 보루는 약탈단과 수비대가 맞붙은 곳이라 먼저 놓인 쪽이 상대 방을 비우지 않게(g1.3.339)
+		if map.kind == "field" and _rival_near(out, group_of(str(z.get("faction", map.faction))), p, f_gap if map.watch.is_empty() else minf(f_gap, 14.0)):   # 보루는 징발군과 수비대가 맞붙은 곳이라 먼저 놓인 쪽이 상대 방을 비우지 않게(g1.3.339)
 			continue
 		count_by_zone[zi] = n + 1
 		# 들판은 구역마다 순서대로, 던전(구역 하나에 몇 무리뿐)은 지도 전체 순서로 돌려 큰 떼만 몰리지 않게.
@@ -194,9 +194,11 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 				mobs = _soften(mobs, lv_max, plv < alpha_lv)
 		var pk := _pack(nav, rng, p, mobs, "")
 		pk["near"] = (near or calm) and map.kind == "field"
-		pk["grow"] = not (map.kind == "field" and near) and not calm and not z.has("hold")
+		pk["grow"] = not (map.kind == "field" and near) and not calm and not z.has("hold") and fac != "levy"   # 징발군은 조의 크기가 정해져 있다
 		pk["wander"] = float(plan.get("wander", 0.0))
 		pk["faction"] = fac
+		if fac == "levy":
+			pk["share"] = data.num("troops.share")
 		out.append(pk)
 		_bucket(near_grid, p)
 	return _gathered(out, map, s, nav, rng, lv_max)
@@ -516,9 +518,9 @@ static func _reward_faction(kind: String, fac: String) -> Array:
 		"abbey": {"elite_chest": [["lamp_husk", "elite"], ["husk", ""], ["husk", ""], ["lunger", ""]],
 			"named": [["brute", "named"], ["lamp_husk", ""], ["lamp_husk", ""], ["husk", ""], ["husk", ""]],
 			"rune_altar": [["husk_priest", ""], ["lamp_husk", ""], ["husk", ""], ["husk", ""]]},
-		"bw_raid": {"elite_chest": [["slaver", "elite"], ["raider", ""], ["raider", ""], ["xbow", ""], ["xbow", ""], ["thrall", ""]],
-			"named": [["slaver", "named"], ["raider", ""], ["raider", ""], ["xbow", ""]],
-			"rune_altar": [["thrall", ""], ["thrall", ""], ["thrall", ""], ["raider", ""], ["xbow", ""]]},
+		"levy": {"elite_chest": _squad(4, 2, 1, 1, true),
+			"named": [["levy_chief", "named"], ["levy_shield", ""], ["levy_shield", ""], ["levy_shield", ""], ["levy_shield", ""], ["levy_bow", ""], ["levy_bow", ""], ["levy_draw", ""]],
+			"rune_altar": _squad(4, 3, 0, 2)},
 		"garrison": {"elite_chest": [["faceless_shield", "elite"], ["garrison_husk", ""], ["garrison_husk", ""], ["garrison_husk", ""], ["garrison_archer", ""], ["garrison_archer", ""]],
 			"named": [["faceless_shield", "named"], ["garrison_husk", ""], ["garrison_husk", ""], ["garrison_archer", ""]],
 			"rune_altar": [["garrison_husk", ""], ["garrison_husk", ""], ["garrison_archer", ""]]},
@@ -591,19 +593,14 @@ static func _mix_faction(fac: String, n: int) -> Dictionary:
 				3: return {"mobs": [D, D, R], "wander": 9.0}
 				4: return {"mobs": [R, R, R, X]}
 				_: return {"mobs": [T, T, T, R, X], "wander": 6.0}
-		"bw_raid":
-			# 외성 보루의 약탈단(g1.3.336): 담을 뜯는 일꾼 떼와 지키는 칼잡이. 레벨 15~18이라 들판 약탈단보다 무리가 크다
-			var R := ["raider", ""]
-			var T := ["thrall", ""]
-			var X := ["xbow", ""]
-			var D := ["chain_hound", ""]
-			match n % 6:
-				0: return {"mobs": [R, T, T, T, T, T, T], "wander": 3.0}
-				1: return {"mobs": [R, R, R, X, X]}
-				2: return {"mobs": [["slaver", "elite"], T, T, T, R, R]}
-				3: return {"mobs": [D, D, D, R], "wander": 9.0}
-				4: return {"mobs": [X, X, X, R, R]}
-				_: return {"mobs": [T, T, T, T, R, X, D], "wander": 5.0}
+		"levy":
+			# 여섯째 징발군(g1.3.434): 어느 조나 방패가 앞줄, 조장이 하나. 짜임만 다르다 — 무리가 아니라 조로 읽히게
+			match n % 5:
+				0: return {"mobs": _squad(4, 3, 1, 1)}
+				1: return {"mobs": _squad(5, 2, 2, 0)}
+				2: return {"mobs": _squad(4, 2, 0, 1) + [["levy_clerk", ""]]}   # 뽑은 룬을 적는 조: 기록병이 옆 조로 달아난다
+				3: return {"mobs": _squad(3, 5, 0, 0)}
+				_: return {"mobs": _squad(5, 3, 1, 2)}
 		"garrison":
 			# 수비대(g1.3.336): 방패를 앞에, 장창과 활을 뒤에 둔 근무조. 나팔이 울리면 조째로 자리를 바꾼다
 			var H := ["garrison_husk", ""]
@@ -717,6 +714,15 @@ static func _pack(nav: NavGrid, rng: Rng, c: Vector2, mobs: Array, label: String
 
 
 ## 줄지어 선 무리(표식 stand = {cols 한 줄 사람 수, gap 간격, face 바라보는 쪽(도)}, g1.3.353). 건드리기 전에는 돌아보지 않는다.
+## 징발군 한 조: 조장 하나 + 방패 · 석궁 · 포획 · 추출.
+static func _squad(shields: int, bows: int, catchers: int, drawers: int, big := false) -> Array:
+	var out: Array = [["levy_chief", "elite" if big else ""]]
+	for pair: Array in [["levy_shield", shields], ["levy_bow", bows], ["levy_catch", catchers], ["levy_draw", drawers]]:
+		for i in int(pair[1]):
+			out.append([pair[0], ""])
+	return out
+
+
 static func _line_up(pk: Dictionary, nav: NavGrid, c: Vector2, st: Dictionary) -> void:
 	var cols := int(st["cols"])
 	var gap := float(st["gap"])
