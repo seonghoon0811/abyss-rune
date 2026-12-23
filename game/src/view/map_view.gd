@@ -160,6 +160,10 @@ func build_steps(m: MapDef, grid: NavGrid) -> Array[Callable]:
 		halls = HallView.new()
 		halls.prepare(m)
 		add_child(halls)
+	_fires.clear()
+	for pr: Dictionary in m.props:
+		if str(pr.get("m", "")) == "fire_pit" and bool(pr.get("fire", false)):
+			_fires.append(MapDef.marker_pos(pr))
 	return [_build_inside, _build_void, _build_distance, _step_floor, _step_paving, _build_terrain, _build_edges, _build_blocks,
 		_step_halls, _step_roads, _step_props, _step_scatter, _step_marks, _build_dark, _build_glow_mist, _seal_edges, _flush_batches, _build_candles]
 
@@ -231,7 +235,7 @@ func _start_side() -> void:
 		_side.halls = halls
 		_side.cam_dir = cam_dir
 		_side._vr.seed = hash(map.id) + 356
-		for key: String in ["_dist", "_dist_origin", "_dist_w", "_dist_h", "_cover_w", "_in_look", "_looks", "_inside", "_in_origin", "_in_w", "_in_h"]:
+		for key: String in ["_dist", "_dist_origin", "_dist_w", "_dist_h", "_cover_w", "_in_look", "_looks", "_inside", "_in_origin", "_in_w", "_in_h", "_fires"]:
 			_side.set(key, get(key))
 		for model: String in SCATTER_MODELS + ROCKS_LO:
 			_side.kit.borrow(kit, model)
@@ -1622,6 +1626,7 @@ func _ruin_piece(p: Vector2, yaw: float, length: float, h: float, thick: float, 
 ## 카메라 쪽 가장자리는 낮은 돌만 드문드문 → 풀밭이 그대로 이어지는데 못 가는 곳이 들판에서만 약 870㎡였다(tests/wall_audit.gd).
 const SEAL_CELL := 0.5
 var _seal_cov: Dictionary = {}   ## 0.5m 칸 → true: 몸 높이 무엇이 서 있음
+var _prop_feet: Dictionary = {}   ## 4m 칸 → [Vector3(x, z, 반지름)] 놓은 물건 발치
 var seal_count := 0           ## 마지막으로 메운 조각 수(점검용)
 var seal_ms := 0              ## 틈 메우기에 든 시간(점검용)
 var _batch_n := 0             ## 묶음에 넣은 모델 수(지도마다)
@@ -1786,11 +1791,15 @@ func _seal_inner(p: Vector2) -> void:
 		# 건물 안(g1.3.200): 막는 것이 가구·선반이라 그 자체가 보인다 — 밑에 돌무더기를 두르지 않는다
 		_cover_disc(p, Vector2.RIGHT, 0.6, 0.6)
 		return
+	if _near_prop(p):
+		# 도면에 놓은 물건이 막는 자리는 그 물건이 이미 보인다. 의자 열둘을 청록 결정이 둘러 대기실이 결정밭으로 읽혔다
+		_cover_disc(p, Vector2.RIGHT, 0.6, 0.6)
+		return
 	var before := _batch_total()
 	var wid := _vr.randf_range(0.9, 1.3)
 	match map.theme:
 		"vault":
-			_place_batch("crystal_cluster_a", p, wid, -1.0, _vr.randf_range(0, TAU), -0.05)
+			_place_batch("rubble_b", p, wid * 1.2, -1.0, _vr.randf_range(0, TAU), -0.05)
 		"rift":
 			_place_sunk("twist_spike_b", p, _vr.randf_range(0.6, 0.8), _vr.randf() * TAU)
 		"mine":
@@ -1800,6 +1809,26 @@ func _seal_inner(p: Vector2) -> void:
 	if _batch_total() > before:
 		seal_count += 1
 	_cover_disc(p, Vector2.RIGHT, wid * 0.5, wid * 0.5)
+
+
+## 도면에 놓은 물건(지도 props)의 발치인가.
+func _near_prop(p: Vector2) -> bool:
+	if _prop_feet.is_empty():
+		for pr: Dictionary in map.props:
+			var model := str(pr["m"])
+			if model == "light_pool" or not ResourceLoader.exists("res://assets/env/%s.glb" % model):
+				continue
+			var bb := kit.aabb(model).size
+			var base := maxf(bb.x, bb.z)
+			var reach := maxf(float(pr.get("w", base)) * 0.5, float(pr.get("r", 0.0))) + 0.5
+			var at := Vector2(float(pr["at"][0]), float(pr["at"][1]))
+			for y in range(floori((at.y - reach) / 4.0), floori((at.y + reach) / 4.0) + 1):
+				for x in range(floori((at.x - reach) / 4.0), floori((at.x + reach) / 4.0) + 1):
+					(_prop_feet.get_or_add(Vector2i(x, y), []) as Array).append(Vector3(at.x, at.y, reach))
+	for f: Vector3 in _prop_feet.get(Vector2i((p / 4.0).floor()), []):
+		if p.distance_squared_to(Vector2(f.x, f.y)) < f.z * f.z:
+			return true
+	return false
 
 
 func _in_areas_exact(p: Vector2) -> bool:
@@ -1909,7 +1938,15 @@ func _cover_nodes(node: Node, xf: Transform3D) -> void:
 
 ## 모델 하나를 MultiMesh 묶음에 넣는다. wid = 가로 크기(m, -1이면 hgt 비율로), hgt = 높이(m, -1이면 wid 비율로).
 ## shadow: 해 그림자를 드리우나. 낮은 것(1m 밑)·걷는 곳에서 먼 것은 끈다 — 그림자 그리기 비용(g1.1.8 측정 25%)을 줄인다.
+var _fires: Array[Vector2] = []   ## 타는 모닥불 자리: 둘레 FIRE_BARE 안에는 풀이 없다
+const FIRE_BARE := 4.2
+
+
 func _place_batch(model: String, p: Vector2, wid: float, hgt: float, yaw: float, sink: float, shadow := true) -> void:
+	if not _fires.is_empty() and model.begins_with("grass_"):
+		for f in _fires:
+			if f.distance_squared_to(p) < FIRE_BARE * FIRE_BARE:
+				return
 	var bb := kit.aabb(model)
 	var base_w := maxf(bb.size.x, bb.size.z)
 	var sx := wid / base_w if wid > 0.0 else hgt / bb.size.y
@@ -2046,6 +2083,7 @@ func _flush_batches() -> void:
 const WALL_TALL := 4.2
 const WALL_LOW := 0.9
 const WALL_THICK := 1.2
+const ROCK_REACH := 9.0   ## 벽 뒤 암반이 이어지는 거리(m)
 
 func _build_dungeon_shell() -> void:
 	var cm := ContourMesh.new()
@@ -2056,19 +2094,34 @@ func _build_dungeon_shell() -> void:
 		mi.material_override = kit.ground(str(item[0]), "solid_nc")
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
-	var wall := MeshInstance3D.new()
-	wall.mesh = cm.wall_mesh(cam_dir, WALL_TALL, WALL_LOW, WALL_THICK, hash(map.id))
 	# 지하 성격별 벽(g1.3.61): 묘소 = 쌓은 돌 · 광산 = 갈색 바위 · 룬 공방 = 이음매 없는 검은 석재(아트 규칙 0-7) · 작은 심연 = 자줏빛 바위
+	# rough = 벽면과 벽 뒤 암반의 울퉁불퉁함(m). 사람이 다듬은 곳은 반듯하게, 파 들어간 곳과 찢어진 곳은 거칠게
+	var mat: Material
+	var back: Material
+	var rough := 0.0
 	match map.theme:
 		"mine":
-			wall.material_override = kit.wall("rock", Color(0.62, 0.5, 0.38))
+			mat = kit.wall("rock", Color(0.62, 0.5, 0.38))
+			rough = 0.75
 		"vault":
-			wall.material_override = kit.wall("floor", Color(0.2, 0.2, 0.23))
+			mat = kit.wall("floor", Color(0.2, 0.2, 0.23))
 		"rift":
-			wall.material_override = kit.wall("rock", Color(0.42, 0.3, 0.44))
+			mat = kit.wall("rock", Color(0.42, 0.3, 0.44))
+			rough = 0.95
 		_:
-			wall.material_override = kit.wall("stone", Color(0.55, 0.56, 0.6))
-	add_child(wall)
+			mat = kit.wall("stone", Color(0.55, 0.56, 0.6))
+			# 묘소는 땅을 파고 돌을 쌓은 곳이라 벽 뒤는 흙이다(벽돌 결이 땅 위까지 번져 지붕처럼 읽혔다)
+			back = kit.wall("rock", Color(0.34, 0.31, 0.29))
+	var shell: Array[ArrayMesh] = [cm.wall_mesh(cam_dir, WALL_TALL, WALL_LOW, WALL_THICK, rough)]
+	var made := shell.size()
+	shell.append_array(cm.rock_meshes(cam_dir, WALL_TALL, WALL_LOW, ROCK_REACH, maxf(rough, 0.35), CHUNK))
+	for i in shell.size():
+		var mi := MeshInstance3D.new()
+		mi.mesh = shell[i]
+		mi.material_override = mat if i < made or back == null else back
+		if i >= made:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
 
 
 # ------------------------------------------------------------------ 안쪽 장애물
@@ -2402,9 +2455,8 @@ func _vault_edge(p: Vector2, n_out: Vector2, inward: Vector2, face_yaw: float, a
 		_place_batch("conduit_frag", p + inward * 0.5, _vr.randf_range(2.6, 3.4), -1.0, along + _vr.randf_range(-0.1, 0.1), -0.03)
 		_pools.append(Vector4(p.x + inward.x * 0.8, p.y + inward.y * 0.8, 3.0, 0.8))
 	elif roll < 0.44:
-		var cm: String = "crystal_cluster_a" if _vr.randf() < 0.5 else "crystal_cluster_b"
-		_place_batch(cm, p + n_out * 0.1, 0.0, _vr.randf_range(1.1, 2.0), _vr.randf_range(0, TAU), -0.05)
-		_pools.append(Vector4(p.x + inward.x * 0.5, p.y + inward.y * 0.5, 2.6, 101.0))
+		# 청록 결정은 원석을 다루는 방에만 도면으로 둔다. 벽가에 아무 데나 돋으면 공방이 아니라 결정 동굴로 읽혔다
+		_place_batch("rubble_b", p + n_out * 0.1, 0.0, _vr.randf_range(0.5, 0.8), _vr.randf_range(0, TAU), -0.05)
 	elif roll < 0.56:
 		# 부서진 룬 기둥: 거대 구조물 조각을 작게(땅에 박혀 비스듬히)
 		_place_sunk("rt_shard", p + n_out * 0.3, _vr.randf_range(0.28, 0.38), face_yaw + _vr.randf_range(-0.5, 0.5))
@@ -2549,7 +2601,11 @@ func _theme_block(b: MapShape, kind: String) -> bool:
 		"rift":
 			match kind:
 				"pillar":
-					_place_sunk("twist_spike", b.center, b.r * (1.6 if b.r > 1.6 else 1.3), _vr.randf_range(0, TAU))
+					# 가운데는 바위 덩이, 그 어깨를 뚫고 가시가 솟는다(가시만 두르면 빈 고리로 보였다)
+					_place_batch("boulder_big", b.center, b.r * 2.3, b.r * 1.5, _vr.randf_range(0, TAU), -0.25)
+					for k in 3:
+						_place_sunk("twist_spike", b.center + Vector2.from_angle(TAU * k / 3.0 + _vr.randf() * 0.7) * b.r * 0.7,
+							clampf(b.r * 0.6, 0.8, 1.5), _vr.randf_range(0, TAU))
 					_pools.append(Vector4(b.center.x, b.center.y, b.r + 2.4, -1.2))
 				"coffin":
 					var mid2 := (b.rmin + b.rmax) * 0.5
@@ -3216,6 +3272,9 @@ func _build_props_all() -> void:
 		else:
 			n.position.y += prop_ground(model, at, w, yaw)
 		add_child(n)
+		if model == "fire_pit":   # 화덕 돌은 제 불빛에 그림자가 떨어져 보인다
+			for c: Node in n.find_children("*", "GeometryInstance3D", true, false):
+				(c as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if model in SHADOW_PROXY:
 			_shadow_proxy(n, model)
 		if model in ENTERABLE:
@@ -4322,10 +4381,10 @@ func _sky_shaft(root: Node3D, at: Vector2, r: float, h: float) -> void:
 	sp.position = Vector3(0, h, 0)
 	sp.rotation = Vector3(-PI * 0.5, 0, 0)
 	sp.light_color = SKY_GREY
-	sp.light_energy = (3.6 if fp else 1.9) * (r / 9.0 + 0.4)
+	sp.light_energy = (1.3 if fp else 0.8) * (r / 9.0 + 0.4)   # g1.3.402: 해가 없으니 틈으로 드는 빛도 흐리다(잿빛 원판처럼 보이던 것)
 	sp.spot_range = h + 6.0
 	sp.spot_angle = clampf(rad_to_deg(atan((r * 1.15) / h)), 6.0, 40.0)
-	sp.spot_angle_attenuation = 0.6
+	sp.spot_angle_attenuation = 2.4
 	sp.spot_attenuation = 0.15
 	sp.shadow_enabled = fp and r >= 4.0
 	sp.light_volumetric_fog_energy = 0.8   # 첫 고급 그리기 캡처(1.6): 빛 기둥이 하얀 원기둥으로 화면을 덮었다 — 안개를 옅게 한 만큼 조금 되돌림

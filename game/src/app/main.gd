@@ -28,7 +28,7 @@ var _boot_ms := 0   ## 불러오기 단계별 시간(콘솔 [boot] 줄 — 웹�
 ## 시험·촬영 도구(auto_graphics = false)와 --class= 바로 시작은 슬롯 없이 '모두 열기' 성장으로 돈다(지금까지와 같음).
 var slot := -1               ## 지금 캐릭터의 슬롯(-1 = 저장 안 함)
 var _created_at := 0
-var _creating := -1          ## 새 캐릭터를 만드는 중인 슬롯
+var stage: HearthStage       ## 캐릭터 고르는 불가(고르는 동안만)
 var _save_t := 0.0
 const AUTOSAVE_SEC := 60.0
 ## 이 소식이 오면 바로 저장(레벨 · 지도 옮김 · 귀환 · 등불 · 거점 · 룬 · 기록 = 저장 지점)
@@ -65,7 +65,7 @@ func _boot() -> void:
 
 	var arg_class := _class_from_args()
 	Growth.open_all_default = not _human_start()   # 사람: 레벨 1 평타만 · 도구: 모두 열기
-	world = World.new(data, _seed_from_args())
+	world = World.new(data, _seed_from_args(), Prologue.MAP if _human_start() else "")   # 사람: 고르는 불가가 프롤로그 첫 자리에 있다
 	if arg_class != "":
 		world.set_class(arg_class)   # 시험 도구·바로 시작: --class=hunter|mage|berserker
 		world.events.drain()
@@ -94,21 +94,9 @@ func _boot() -> void:
 	hud.class_select.chosen.connect(_on_class_chosen)
 	hud.class_select.closed.connect(func() -> void:
 		hud.class_select.close()
-		if _creating >= 0:   # 새 캐릭터 직업 고르기에서 Esc → 캐릭터 고르기로
-			_creating = -1
-			hud.slots.open()
-			return
 		_set_paused(true))   # 직업 변경(일시 정지 메뉴에서 연 것)의 뒤로·Esc = 직업 그대로 일시 정지 메뉴로(QA 15)
-	hud.slots.play.connect(_load_slot)
-	hud.slots.create.connect(func(i: int) -> void:
-		_creating = i
-		hud.slots.close()
-		_open_new_class())
-	hud.slots.named.connect(_new_character)
-	hud.slots.back_to_class.connect(func(i: int) -> void:
-		_creating = i
-		hud.slots.close()
-		_open_new_class())
+	hud.slots.play.connect(_continue)
+	hud.slots.begin.connect(_new_character)
 	hud.menu_requested.connect(func() -> void:
 		if not paused:
 			_set_paused(true))
@@ -139,8 +127,10 @@ func _boot() -> void:
 	if not skip_warm:
 		await view.warmup(func(f: float) -> void: loading.set_progress(0.35 + f * 0.65))
 	_mark("셰이더 미리 그리기 %d" % view.warm_count)
-	if not _human_start():
-		await _rehearse()   # 사람은 캐릭터를 고른 뒤 그 직업으로(_start_playing)
+	if _human_start():
+		await _rehearse_all()   # 고르면 불러오는 화면 없이 바로 시작하므로 세 직업을 미리
+	else:
+		await _rehearse()
 	# 첫 소식(시작 지도)은 여기서 바로 전한다 — _process가 '처음 가는 지도'로 보고 불러오기를 한 번 더 겹쳐 돌리지 않게
 	var first := world.events.drain()
 	view.on_events(first)
@@ -165,19 +155,41 @@ func _human_start() -> bool:
 	return auto_graphics and _class_from_args() == "" and not OS.get_cmdline_user_args().has("--open-all")
 
 
-## 캐릭터 고르기 열기(멈춤).
+## 캐릭터 고르기 열기(멈춤): 프롤로그 첫 자리의 모닥불(HearthStage) + 이름표·단추(CharacterSlots).
 func _open_slots() -> void:
 	paused = true
 	hud.menu.close()
 	hud.window.close()
+	stage = HearthStage.new()
+	add_child(stage)
+	stage.setup(view, rig)
+	stage.open()
+	hud.slots.stage = stage
+	hud.solo(true)
 	hud.slots.open()
+
+
+func _close_stage() -> void:
+	hud.slots.close()
+	hud.slots.stage = null
+	stage.close()
+	stage.queue_free()
+	stage = null
+
+
+## 불가의 내 캐릭터를 눌렀다: 일어서고 어두워진 뒤 저장한 곳으로.
+func _continue(i: int) -> void:
+	stage.leave(hud.slots.hovered)
+	await stage.darkened
+	_load_slot(i)
 
 
 ## 찬 슬롯 이어 하기: 직업 → 성장 → 세계(지도·저장 지점·등불·거점·기록).
 func _load_slot(i: int) -> void:
 	var d := SaveStore.read(i)
 	if d.is_empty():
-		hud.slots.open()
+		_close_stage()
+		_open_slots()
 		return
 	var cid := world.player.class_id
 	var wk := world.data.weapon()
@@ -191,9 +203,9 @@ func _load_slot(i: int) -> void:
 	_start_playing("%s · 레벨 %d" % [world.save_name, world.player.level])
 
 
-## 새 캐릭터: 고른 직업 · 지은 이름 · 레벨 1 성장으로 야영지 안뜰에서 시작하고 바로 저장.
-func _new_character(i: int, name: String) -> void:
-	var cid := str(hud.class_select.get_meta("picked", world.player.class_id))
+## 새 캐릭터: 고른 직업 · 지은 이름 · 레벨 1 성장. west = 프롤로그부터(불가에서 그대로 이어짐), 아니면 야영지에서.
+func _new_character(i: int, cid: String, name: String, west: bool) -> void:
+	var seat := hud.slots.hovered
 	if cid != world.player.class_id:
 		world.set_class(cid)
 		view.rebuild_player()
@@ -204,20 +216,50 @@ func _new_character(i: int, name: String) -> void:
 	world.migrate_vault_v8()
 	world.save_name = name
 	slot = i
-	_creating = -1
 	_created_at = int(Time.get_unix_time_from_system())
-	if hud.class_select.from_west:
-		Prologue.begin(world)
+	if west:
+		_walk_in(seat)
+		return
+	stage.leave(seat)
+	await stage.darkened
+	world.load_map(data.str_of("world.start_map"))
 	_save()
 	_start_playing("%s · %s" % [name, str(data.class_info().get("name", ""))])
 
 
+## 고른 인물이 그 자리에서 일어나 프롤로그가 시작된다: 화면을 가리지 않고 카메라만 물러난다.
+func _walk_in(seat: int) -> void:
+	Prologue.begin(world)
+	world.player.place(stage.spot(seat))
+	world.player.facing = stage.face(seat)
+	world.player.prev_facing = world.player.facing
+	world.tale.gather()   # 길동무가 불가 바깥쪽(카메라 밖)에 먼저 서 있게
+	var evs := world.events.drain()
+	view.on_events(evs)
+	hud.on_events(evs)
+	sound.on_events(evs)
+	view.render(1.0)
+	stage.depart(seat)
+	await stage.landed
+	rig.snap()
+	rig.follow(view.focus_point(), 0.0)
+	_close_stage()
+	hud.solo(false)
+	paused = false
+	clock.advance(0.0)
+	_save()
+	_auto_rearm()
+
+
 func _start_playing(banner: String) -> void:
-	hud.slots.close()
-	hud.class_select.close()
 	playing = false
 	paused = false
 	loading.show_now(world.map.name)
+	if stage != null:
+		_close_stage()
+		rig.snap()
+		hud.solo(false)
+	hud.class_select.close()
 	await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	world.events.drain()
@@ -257,6 +299,30 @@ func _rehearse() -> void:
 		_mark("기술·적 미리 그리기")
 	await view.sweep(func(f: float) -> void: loading.set_progress(0.8 + 0.2 * f))
 	_mark("지도 훑기")
+
+
+## 세 직업 모두 예행 연습(적·쓰러짐은 첫 직업에서만). 화면 주사율을 기다리지 않게 해 몇 초로 줄인다.
+func _rehearse_all() -> void:
+	if OS.has_feature("web") or skip_warm:
+		return
+	var vs := DisplayServer.window_get_vsync_mode()
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	var ids := data.class_ids()
+	var first := world.player.class_id
+	for i in ids.size():
+		world.set_class(str(ids[i]))
+		view.rebuild_player()
+		world.events.drain()
+		if view.needs_rehearsal():
+			var at := 0.5 + 0.3 * float(i) / float(ids.size())
+			await view.rehearse(func(f: float) -> void: loading.set_progress(at + 0.1 * f), i == 0)
+	world.set_class(first)
+	view.rebuild_player()
+	world.events.drain()
+	_mark("기술·적 미리 그리기(세 직업)")
+	await view.sweep(func(f: float) -> void: loading.set_progress(0.8 + 0.2 * f))
+	_mark("지도 훑기")
+	DisplayServer.window_set_vsync_mode(vs)
 
 
 ## 지금 캐릭터를 슬롯에 저장(슬롯이 없으면 아무것도 안 함).
@@ -307,13 +373,7 @@ func _exit_tree() -> void:
 	hand_log.flush(true)
 
 
-## 직업 고르기 열기(일시 정지). closable = 뒤로·Esc로 닫을 수 있나(메뉴의 「직업 변경」).
-## 새 캐릭터의 직업 고르기. 이미 만든 캐릭터가 있으면 서쪽 길을 건너뛰고 야영지에서 시작할 수도 있다(g1.3.363).
-func _open_new_class() -> void:
-	hud.class_select.open("", true)
-	hud.class_select.can_skip = SaveStore.list().any(func(m: Dictionary) -> bool: return not m.is_empty())
-
-
+## 직업 고르기 열기(일시 정지, 메뉴의 「직업 변경」). closable = 뒤로·Esc로 닫을 수 있나.
 func _open_class_select(closable: bool) -> void:
 	paused = true
 	hud.menu.close()
@@ -322,10 +382,6 @@ func _open_class_select(closable: bool) -> void:
 
 func _on_class_chosen(cid: String) -> void:
 	hud.class_select.close()
-	if _creating >= 0:   # 새 캐릭터: 직업을 고른 뒤 이름 짓기
-		hud.class_select.set_meta("picked", cid)
-		hud.slots.ask_name(_creating, cid)
-		return
 	if cid != world.player.class_id:
 		world.set_class(cid)
 		view.rebuild_player()
@@ -391,6 +447,9 @@ func _process(delta: float) -> void:
 	if paused:
 		hitch.skip()
 		view.render(clock.alpha)
+		if stage != null:
+			stage.tick(delta)
+			return
 		hud.tick(delta)
 		return
 	hitch.frame(get_viewport().get_viewport_rid(), "%s/%s%s" % [world.map.id, world.zone_id, " 싸움" if hud.target.engaged() else ""])
@@ -720,7 +779,9 @@ func _change_graphics(auto: bool, prefix: String, to_level: int = -1) -> void:
 	await RenderingServer.frame_post_draw   # 가리는 화면이 실제로 그려진 다음 바꾼다
 	var label := view.lower_graphics() if auto else view.set_graphics(to_i)
 	await view.warmup(func(f: float) -> void: loading.set_progress(f))
-	if slot >= 0 or not _human_start():
+	if stage != null:
+		await _rehearse_all()
+	else:
 		await _rehearse()
 	playing = true
 	_changing_gfx = false

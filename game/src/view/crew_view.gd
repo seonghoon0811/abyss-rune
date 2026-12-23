@@ -3,12 +3,13 @@ extends Node3D
 ## 프롤로그 길동무의 몸(g1.3.366, PrologueTale.crew를 그림). 자리·몸짓은 규칙 쪽이 정하고 여기서는 부드럽게 따라 그린다.
 ##  - 등은 그란이 든다: 켜져 있는 동안 그 둘레가 밝고, 꺼지면 내 둘레만 겨우 보인다. 받아 든 뒤부터 내 허리에 달린다(불은 야영지에서 붙는다).
 
+const WICK := 0.42                    ## 꺼진 등 심지에 남은 불씨: 길동무 둘레와 발밑 길은 읽힌다(성훈 님 12-23 「어두움의 조절」)
 const LAMP_RANGE := 13.0
 const LAMP_ENERGY := 2.6
 const SACK_COLOR := Color(0.55, 0.78, 1.0)
-const DIM := 0.7                      ## 불 켜진 내 등이 없는 동안 내 둘레 밝기(0이면 싸울 수 없다)
+const DIM := 1.0                      ## 불 켜진 내 등이 없는 동안 내 둘레 밝기(0이면 싸울 수 없다)
 const LAYER := 1 << 7                  ## 길동무 층: 사람만 비추는 빛(FILL)이 땅과 풀은 건드리지 않게
-const FILL := 3.0                      ## 등이 꺼진 뒤 길동무 몸에만 닿는 빛 — 들판은 어두운 채로 사람만 읽힌다(코디 12-23)
+const FILL := 4.5                      ## 등이 꺼진 뒤 길동무 몸에만 닿는 빛 — 들판은 어두운 채로 사람만 읽힌다(코디 12-23)
 const FILL_COLOR := Color(0.78, 0.84, 0.95)
 ## 길동무마다 걸음새(LifeMoves.GAITS [갈래, 몇째])와 서 있는 자세
 const WAY := {"gran": ["man", 2, "l_stand_calm"], "holen": ["big", 0, "l_wait_big"], "yura": ["woman", 1, "l_listen"],
@@ -16,7 +17,7 @@ const WAY := {"gran": ["man", 2, "l_stand_calm"], "holen": ["big", 0, "l_wait_bi
 
 var view: WorldView
 var _men: Dictionary = {}              ## 사람 → {cm, light, act}
-var _shoe: Node3D
+var _ambush: AmbushView            ## 약탈단이 덮친 수레 자리(서쪽 길에 있는 동안)
 
 
 func has(who: String) -> bool:
@@ -36,6 +37,16 @@ func lamp_k() -> float:
 func tick(dt: float) -> void:
 	if view.map_view == null:   # 아직 지도를 짓는 중
 		return
+	if (view.world.map.id == Prologue.MAP) != (_ambush != null):
+		if _ambush != null:
+			_ambush.queue_free()
+			_ambush = null
+		else:
+			_ambush = AmbushView.new()
+			add_child(_ambush)
+	if _ambush != null:
+		_ambush.eye = view.player_view.position
+		_ambush.cast = mini(1, view.graphics.fire_shadows())
 	var tale := view.world.tale
 	var on := tale.running()
 	view.map_view.away = "gatekeeper" if on and tale.stands_in("gatekeeper") else ""
@@ -55,15 +66,53 @@ func tick(dt: float) -> void:
 		var body: Vector3 = (_men[who]["cm"] as Node3D).position
 		var side := view.camera.global_basis.z   # 보는 쪽 위에서 비춰야 머리와 옷이 읽힌다
 		fl.position = body + Vector3(side.x, 0.0, side.z).normalized() * 1.5 + Vector3(0, 2.6, 0)
-		fl.light_energy = move_toward(fl.light_energy, 0.0 if bool(p["light"]) else FILL * _gain() * (0.35 if tale.lit else 1.0), dt * 4.0)
+		fl.light_energy = move_toward(fl.light_energy, 0.0 if bool(p["light"]) else FILL * gain() * (0.35 if tale.lit else 1.0), dt * 4.0)
 	if _men.has("gran"):
 		var gl: OmniLight3D = _men["gran"]["light"]
 		var burning := tale.lit and not tale.tossed
-		gl.light_energy = move_toward(gl.light_energy, LAMP_ENERGY * _gain() if burning else 0.0, dt * 6.0)
+		gl.light_energy = move_toward(gl.light_energy, LAMP_ENERGY * gain() * (0.0 if tale.tossed else (1.0 if burning else WICK)), dt * 6.0)
 		(_men["gran"]["cm"] as CharacterModel).hand_lantern(not tale.tossed, burning)
 	if _men.has("yura"):
 		var yl: OmniLight3D = _men["yura"]["light"]
-		yl.light_energy = move_toward(yl.light_energy, 2.8 * _gain() if bool(tale.crew["yura"]["light"]) else 0.0, dt * 2.0)
+		yl.light_energy = move_toward(yl.light_energy, 2.8 * gain() if bool(tale.crew["yura"]["light"]) else 0.0, dt * 2.0)
+
+
+## 길동무와 습격 자리의 바닥 그림자: 지도 사람(MapView.npcs)이 아니라서 빠져 있었다(성훈 님 12-23 「왜 다른 인물들은 그림자가 없냐」).
+func shade(s: ContactShadows) -> void:
+	for who: String in _men:
+		var cm: CharacterModel = _men[who]["cm"]
+		if not cm.is_visible_in_tree():
+			continue
+		if str(_men[who]["act"]) in ["down", "drag"]:
+			shade_lying(s, cm)
+		else:
+			s.add(-cm.get_instance_id(), cm.foot(), cm.global_position.y, 0.42)
+	if _ambush != null:
+		_ambush.shade(s)
+
+
+## 누운 몸: 골반과 머리 사이를 따라 길게 깐다.
+static func shade_lying(s: ContactShadows, cm: CharacterModel) -> void:
+	var sk := cm.skeleton
+	var hips := maxi(sk.find_bone("pelvis"), sk.find_bone("hips"))
+	var top := maxi(sk.find_bone("head"), sk.find_bone("Head"))
+	if hips < 0 or top < 0:
+		s.add(-cm.get_instance_id(), cm.foot(), cm.global_position.y, 0.5)
+		return
+	var a := sk.global_transform * sk.get_bone_global_pose(hips).origin
+	var b := sk.global_transform * sk.get_bone_global_pose(top).origin
+	var y := cm.global_position.y
+	s.add(-cm.get_instance_id(), Vector3(a.x, y, a.z), y, 0.38, 0.9, Vector2(b.x - a.x, b.z - a.z) * 0.6)
+
+
+## 내가 켠 불: 사람들 그림자가 이 불의 반대쪽으로 눕는다.
+func fires() -> Array[OmniLight3D]:
+	var out: Array[OmniLight3D] = []
+	for who: String in _men:
+		out.append(_men[who]["light"])
+	if _ambush != null:
+		out.append_array(_ambush.fires())
+	return out
 
 
 func on_event(e: Dictionary) -> void:
@@ -71,11 +120,11 @@ func on_event(e: Dictionary) -> void:
 		for who: String in _men:
 			_free(who)
 		_men.clear()
-		if _shoe != null:
-			_shoe.queue_free()
-			_shoe = null
-	elif e["kind"] == &"pro_cue" and str(e["what"]) == "vanish":
-		_drop_shoe(e["pos"])
+	elif e["kind"] == &"pro_cue" and str(e["what"]) == "drag" and _ambush != null:
+		var by: Vector2 = e["to"] - e["pos"]
+		var mid: Vector2 = (e["to"] + e["pos"]) * 0.5
+		_ambush.mark([1, AmbushView.DIRT, mid.x, mid.y, 1.0, by.length(), rad_to_deg(atan2(by.x, by.y))], 50.0)
+		_ambush.mark([0, AmbushView.BLOOD, e["pos"].x, e["pos"].y, 1.0, 0.8, 0.0], 61.0)
 
 
 func _free(who: String) -> void:
@@ -92,7 +141,7 @@ func names() -> Array[Dictionary]:
 	return out
 
 
-static func _gain() -> float:
+static func gain() -> float:
 	return Graphics.light_gain() * WorldView.LANTERN_FP_GAIN
 
 
@@ -133,7 +182,7 @@ func _pose(m: Dictionary, p: Dictionary, dt: float) -> void:
 	# 규칙이 정한 속도는 뚝뚝 바뀐다(멈춤 0 ↔ 출발 1.6) → 눈에 보이는 걸음은 부드럽게 따라간다
 	var v := lerpf(float(m["v"]), float(p["speed"]), 1.0 - exp(-dt * (5.0 if float(p["speed"]) > 0.0 else 9.0)))
 	m["v"] = v
-	if v <= 0.35 and act != "sit" and act != "down":
+	if v <= 0.35 and not act in ["sit", "down", "drag"]:
 		if LifeMoves.turn(cm, m["kind"], int(m["pick"]), -float(p["face"]), dt):
 			m["act"] = act
 			return
@@ -146,7 +195,7 @@ func _pose(m: Dictionary, p: Dictionary, dt: float) -> void:
 		clip = "sit_ground"
 	elif act == "rest" and v <= 0.35:   # 불가에 서서 쉼
 		clip = "l_cold" if m["kind"] == "young" else str(m["stand"])
-	elif act == "down":
+	elif act in ["down", "drag"]:
 		clip = "death_a"
 	elif v > 0.35:
 		var g := LifeMoves.gait(m["kind"], int(m["pick"]), v / cm.scale.x, cm.current)
@@ -158,28 +207,8 @@ func _pose(m: Dictionary, p: Dictionary, dt: float) -> void:
 		clip = g[0]
 		speed = g[1]
 		blend = 0.22
-	if act == "down" and str(m["act"]) == "down":
+	if act in ["down", "drag"] and str(m["act"]) in ["down", "drag"]:
 		return   # 한 번 쓰러지면 그대로
 	m["act"] = act
 	cm.play(clip, blend, speed)
 
-
-## 페일이 서 있던 자리에 남은 신발 한 짝.
-func _drop_shoe(at: Vector2) -> void:
-	_shoe = Node3D.new()
-	var hide := StandardMaterial3D.new()
-	hide.albedo_color = Color(0.2, 0.13, 0.08)
-	hide.roughness = 0.9
-	for part: Array in [[Vector3(0.0, 0.05, 0.0), Vector3(0.3, 0.1, 0.12)], [Vector3(-0.09, 0.15, 0.0), Vector3(0.12, 0.2, 0.12)]]:
-		var mi := MeshInstance3D.new()
-		var cap := SphereMesh.new()
-		cap.radius = 0.5
-		cap.height = 1.0
-		mi.mesh = cap
-		mi.material_override = hide
-		mi.position = part[0]
-		mi.scale = part[1]
-		_shoe.add_child(mi)
-	_shoe.position = Vector3(at.x, 0.0, at.y)
-	_shoe.rotation.y = 0.7
-	add_child(_shoe)

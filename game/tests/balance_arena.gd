@@ -171,7 +171,7 @@ func _fight(bal: Dictionary, input: Dictionary, lv: int, id: String, seed_value:
 		e.apply_rank(str(m[1]), data.section("spawn"), "")
 		var g := pl.growth.cfg
 		var el := lv + _dlv
-		e.set_level(el, pow(float(g["enemy_hp_lv"]), float(el - 1)), pow(float(g["enemy_dmg_lv"]), float(el - 1)) * (Enemy.boss_early(el, data.section("spawn")) if e.rank == "boss" else 1.0))
+		e.set_level(el, pow(float(g["mob_hp_lv"] if e.rank == "normal" else g["enemy_hp_lv"]), float(el - 1)), pow(float(g["enemy_dmg_lv"]), float(el - 1)) * (Enemy.boss_early(el, data.section("spawn")) if e.rank == "boss" else 1.0))
 		if str(m[1]) != "":
 			w.give_moves(e)
 		foes.append(e)

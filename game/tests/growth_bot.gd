@@ -74,6 +74,8 @@ func _run(data: GameData, seed_value: int) -> Dictionary:
 		pl.growth.flags["sera_gift"] = true
 		pl.rebuild_skills()
 		pl.refresh_stats(true)
+	var way := Vector2.INF   # 화면 안에서 다음에 누를 자리
+	var way_t := 0.0
 	var stuck_t := 0.0
 	var stuck_id := -1
 	var stuck_hp := 0.0
@@ -155,6 +157,26 @@ func _run(data: GameData, seed_value: int) -> Dictionary:
 				cmd.attack_held = true
 				if not pl.attack_target == e.id:
 					cmd.attack_pressed = true
+				if pl.pos.distance_to(e.pos) > 10.0:   # 화면 밖 적은 누를 수 없다: 가는 길을 화면 안(8m쯤)에서 딸깍딸깍 눌러 간다
+					cmd.attack_held = false
+					cmd.attack_pressed = false
+					cmd.target_id = -1
+					cmd.move_held = true
+					cmd.move_pressed = true
+					if w.time >= way_t or pl.pos.distance_to(way) < 2.0:
+						way_t = w.time + 0.6
+						way = e.pos
+						var left := 8.0
+						var at := pl.pos
+						for q: Vector2 in w.nav.find_path(pl.pos, e.pos):
+							var seg := at.distance_to(q)
+							if seg >= left:
+								way = at.lerp(q, left / seg)
+								break
+							left -= seg
+							at = q
+							way = q
+					cmd.cursor = way
 				if pl.pos.distance_to(e.pos) < 6.0 and not _basic:
 					for k: StringName in Player.SKILL_KEYS:
 						if pl._skill_ready(k):

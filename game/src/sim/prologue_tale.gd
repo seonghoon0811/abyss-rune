@@ -67,6 +67,12 @@ func stands_in(who: String) -> bool:
 	return crew.has(who)
 
 
+## 길동무를 제자리에 세우기만 한다(놀기가 시작되기 전, 캐릭터 고르는 화면에서 넘어오는 동안 보이게).
+func gather() -> void:
+	if running() and not _on:
+		_start()
+
+
 func tick(cmd: PlayerCmd) -> void:
 	if not running():
 		if _on:
@@ -88,8 +94,10 @@ func tick(cmd: PlayerCmd) -> void:
 	if held and line and (cmd.attack_pressed or cmd.move_pressed):
 		_t = minf(_t, w.dt)
 	_run()
-	for who: String in crew:
+	for who: String in crew.keys():
 		_move(who, crew[who])
+		if str(crew[who]["act"]) == "dragged":
+			crew.erase(who)
 
 
 # ------------------------------------------------------------------ 장면 잇기
@@ -106,6 +114,7 @@ func _start() -> void:
 		var c: Dictionary = cfg["cast"][who]
 		if c.has("slot"):
 			crew[who] = _person(Vector2(c["at"][0], c["at"][1]), "follow")
+			crew[who]["face"] = (w.player.pos - Vector2(crew[who]["pos"])).angle()
 	var back := false
 	for b: Dictionary in cfg["beats"]:   # 이어 하는 저장: 지나온 장면에서 일어난 일은 이미 일어난 일
 		if w.flags.has("pro:" + str(b["id"])):
@@ -264,10 +273,15 @@ func _do(s: Dictionary, folded: bool) -> void:
 		"left":
 			if not p.is_empty() and str(p["act"]) == "sit":
 				p["act"] = "down"
-		"vanish":
-			if not p.is_empty():
-				_cue("vanish", p["pos"], folded, who)
+		"drag":   # 약탈단의 사슬에 채여 풀숲으로 끌려간다. 어둠 속까지 가면 사라진다
+			if folded:
 				crew.erase(who)
+			elif not p.is_empty():
+				var to := Vector2(p["pos"]) + Vector2(s["by"][0], s["by"][1])
+				p["act"] = "drag"
+				p["pace"] = float(s["speed"])
+				p["path"] = PackedVector2Array([to])
+				w.events.push(&"pro_cue", {"what": "drag", "pos": p["pos"], "to": to, "who": who})
 		"rise":
 			if not folded and w.spawn_enabled:
 				# 수레 곁이면 수레에서, 벌써 지나갔으면 등 뒤에서 올라온다
@@ -371,7 +385,7 @@ func _move(who: String, p: Dictionary) -> void:
 	var v := float(cfg["speed"])
 	if act == "follow":
 		v = clampf(left * 1.6, 1.6, v)
-	elif act == "flee":
+	elif act in ["flee", "drag"]:
 		v = float(p["pace"])
 	elif act == "leave":
 		v = 1.75
@@ -388,12 +402,14 @@ func _move(who: String, p: Dictionary) -> void:
 		else:
 			var dir := (path[0] - at) / gap
 			at += dir * step
-			p["face"] = lerp_angle(float(p["face"]), dir.angle(), 0.18)
+			p["face"] = lerp_angle(float(p["face"]), dir.angle() + (PI if act == "drag" else 0.0), 0.18)
 			step = 0.0
 	p["pos"] = at
 	p["path"] = path
 	p["speed"] = v
-	if path.is_empty() and act == "leave":
+	if path.is_empty() and act == "drag":
+		p["act"] = "dragged"
+	elif path.is_empty() and act == "leave":
 		p["act"] = "gone"
 	elif path.is_empty() and act == "walk":
 		p["act"] = "stand"

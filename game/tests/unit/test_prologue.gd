@@ -185,3 +185,36 @@ func test_tale_survives_saving_and_rushing() -> void:
 	check(not o.tale.running() and o.tale.crew.is_empty(), "옛 저장에는 아무 일도 없다")
 	for v: World in [w, n, c, o]:
 		v.release_made()
+
+
+## 캐릭터 고르는 불가(HearthStage): 표식이 있고, 앉고 일어서는 자리와 길동무 자리가 모두 걷는 땅이다.
+func test_hearth_seats() -> void:
+	var w := World.new(GameData.load_default(), 1, Prologue.MAP)
+	var fire := Quests.place_of(w.map, HearthStage.HEARTH)
+	check(fire != Vector2.INF, "불가 표식")
+	for n: int in HearthStage.SEATS:
+		for s: Array in HearthStage.SEATS[n]:
+			var at := fire + HearthStage._r * float(s[0]) + HearthStage._b * float(s[1])
+			check(w.nav.walkable(at.move_toward(fire, HearthStage.STEP if str(s[2]) != "" else 0.0)), "%d명일 때 자리 %s" % [n, s])
+	Prologue.begin(w)
+	w.tale.gather()
+	eq(w.tale.crew.size(), 4, "길동무 넷")
+	for who: String in w.tale.crew:
+		check(w.nav.walkable(w.tale.crew[who]["pos"]) and fire.distance_to(w.tale.crew[who]["pos"]) < 7.0, "%s 불 둘레" % who)
+
+
+## 지도 사람(MapView.npcs)이 아닌 몸도 바닥 그림자를 가진다(성훈 님 12-23 「왜 다른 인물들은 그림자가 없냐」).
+func test_crew_and_ambush_have_shadows() -> void:
+	var host := Node3D.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(host)
+	var sh := ContactShadows.new()
+	host.add_child(sh)
+	var amb := AmbushView.new()
+	host.add_child(amb)
+	sh.begin(Vector2.ZERO, amb.fires(), 0.1)
+	amb.shade(sh)
+	sh.finish()
+	check(sh.multimesh.visible_instance_count >= AmbushView.DEAD.size() * 2 + AmbushView.THINGS.size(), "쓰러진 둘과 떨어진 물건마다 그림자(%d)" % sh.multimesh.visible_instance_count)
+	var wv := FileAccess.get_file_as_string("res://src/view/world_view.gd")
+	check("crew_view.shade(_shadows)" in wv, "길동무 그림자를 화면이 그린다")
+	host.free()

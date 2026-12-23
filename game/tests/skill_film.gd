@@ -1,0 +1,198 @@
+extends SceneTree
+## 기술 이어 찍기(g1.3.381, 성훈 님 12-23 「굳은 자세 한 개로만 돌려」·「사람처럼 마우스 하나로 차례로 눌러 시험」).
+## tests/human_mouse.gd로 진짜 마우스·키 이벤트를 넣는다(override_cmd 안 씀): 한 번에 한 곳을 딸깍, 키는 한 번에 하나, 줄 사이 0.15~0.6초.
+## 그림에 손(커서)·누름 고리·누른 키가 함께 찍힌다. 결과 = <out>/NNNN.jpg + <out>.csv(손 기록) + <out>_feet.csv(발 기록).
+##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path game --rendering-driver opengl3 --fixed-fps 30 \
+##     --resolution 1280x720 -s res://tests/skill_film.gd -- --class=berserker --out=/tmp/sf_ber [--crop=380] [--zoom=0.6] [--gfx=2] [--solo] [--turns]
+## 파수꾼: 무리 쪽을 한 번 눌러 걷다 Q 회오리(그 자리로 돌며 나아감) → 옆을 한 번 눌러 걸어 나옴 → 앞을 눌러 R 살별
+## 길잡이: 무리 쪽을 한 번 눌러 E 역풍(쏘며 뒤로 뜀) → 옆을 한 번 눌러 걸음 → Q 돌개 → W 빛살
+
+const MAIN_SCENE := "res://src/app/main.tscn"
+const Mouse := preload("res://tests/human_mouse.gd")
+
+var _out := "/tmp/skill_film"
+var _gfx := -1
+var _crop := 380
+var _zoom := 0.6
+var _main: Node
+var _world: World
+var _rig: Node
+var _n := 0
+var _feet: FileAccess
+var _solo := false   ## 적 없이(맞는 불꽃·숫자에 몸이 가리지 않게 — 몸동작만 볼 때)
+var _turns := false  ## 제자리 돌기 차례(옆·뒤 적을 눌러 치기, 서 있다 뒤쪽 누르기) — 몸이 굳은 채 도는지 볼 때
+
+
+func _init() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--out="):
+			_out = arg.get_slice("=", 1)
+		elif arg.begins_with("--gfx="):
+			_gfx = int(arg.get_slice("=", 1))
+		elif arg.begins_with("--crop="):
+			_crop = int(arg.get_slice("=", 1))
+		elif arg.begins_with("--zoom="):
+			_zoom = float(arg.get_slice("=", 1))
+		elif arg == "--solo":
+			_solo = true
+		elif arg == "--turns":
+			_turns = true
+	DirAccess.make_dir_recursive_absolute(_out)
+	_run.call_deferred()
+
+
+func _run() -> void:
+	_main = (load(MAIN_SCENE) as PackedScene).instantiate()
+	_main.set("auto_graphics", false)
+	_main.set("skip_warm", true)
+	root.add_child(_main)
+	while not bool(_main.get("playing")):
+		await process_frame
+	_world = _main.get("world")
+	_rig = _main.get("rig")
+	if _rig != null:
+		_rig.set("zoom", _zoom)
+	if _gfx >= 0:
+		var view: WorldView = _main.get("view")
+		view.graphics.level = _gfx
+		view.apply_graphics()
+		await view.warmup(func(_f: float) -> void: pass)
+	_world.auto_on = false
+	_clear_foes()
+	var pl := _world.player
+	pl.set_level(30, 0.0)
+	var ahead := Vector2(1.0, 0.35).normalized()
+	var side := Vector2(-ahead.y, ahead.x)
+	var stand := _open_spot(8.0, ahead)
+	pl.place(stand)
+	pl.hp_max = 99999.0
+	pl.hp = 99999.0
+	pl.rune = pl.rune_max
+	pl.facing = ahead.angle()
+	await _frames(20)
+	var m := Mouse.new(_main, 7)
+	m.gap = Vector2(0.15, 0.6)
+	var steps: Array = [["wait", 0.5]]
+	if _turns:
+		# 사람이 흔히 하는 것: 옆 적을 눌러 침 → 뒤 적을 눌러 침 → 서 있다 뒤쪽을 한 번 눌러 걸음 → 옆을 한 번 눌러 걸음 → 앞 적
+		var ids: Array[int] = []
+		for v: Vector2 in [side * 2.2, -ahead * 2.2 - side * 0.6, ahead * 2.4]:
+			var e := _world.add_enemy("husk", stand + v)
+			e.hp_max = 1.0e7
+			e.hp = 1.0e7
+			e.aggro = 0.0
+			ids.append(e.id)
+		steps += [["attack", ids[0], 1.2], ["wait", 0.6], ["attack", ids[1], 1.2], ["wait", 0.6],
+			_mv(ahead * 3.0), ["wait", 0.8], _mv(-side * 2.5), ["wait", 0.8], _mv(-ahead * 2.0), ["wait", 0.8],
+			["attack", ids[2], 1.2], ["wait", 0.8]]
+	elif pl.class_id == "berserker":
+		_pack(stand + ahead * 5.0, ahead, side, 7)
+		var far := stand + ahead * 11.0 + side * 3.5
+		_pack(far, ahead, side, 4)
+		steps += [_mv(ahead * 6.0), ["key", "skill_q"], ["wait", 2.6],
+			_mv(side * 3.5 + ahead * 2.0), ["wait", 1.0],
+			_mv(ahead * 2.0), ["key", "skill_r"], ["wait", 1.6]]
+	elif pl.class_id == "hunter":
+		_pack(stand + ahead * 6.0, ahead, side, 5)
+		steps += [_mv(ahead * 1.5), ["key", "skill_e"], ["wait", 1.0],
+			_mv(side * 2.0), ["wait", 0.8],
+			_mv(ahead * 1.0), ["key", "skill_q"], ["wait", 1.6],
+			["key", "skill_w"], ["wait", 1.6]]
+	else:
+		steps += [_mv(ahead * 3.0), ["key", "skill_q"], ["wait", 2.0]]
+	m.queue(steps)
+	var dt := 1.0 / 30.0
+	while m.play(dt):
+		pl.rune = pl.rune_max   # 룬빛 모자람으로 기술이 안 나가지 않게(찍기만)
+		await _shot()
+	for i in 15:
+		m.play(dt)
+		await _shot()
+	var f := FileAccess.open(_out + ".csv", FileAccess.WRITE)
+	f.store_string("\n".join(m.log_rows))
+	quit()
+
+
+func _mv(v: Vector2) -> Array:
+	return ["move", v.x, v.y]
+
+
+func _pack(at: Vector2, ahead: Vector2, side: Vector2, n: int) -> void:
+	if _solo:
+		return
+	for i in n:
+		var p := at + ahead * (float(i % 3) - 1.0) * 1.3 + side * (float(i / 3) - 1.0) * 1.4 + side * 0.3 * float(i % 2)
+		if _world.nav.walkable(p):
+			var e := _world.add_enemy("husk", p)
+			e.hp_max = 1.0e7
+			e.hp = 1.0e7
+			e.aggro = 0.0
+
+
+func _clear_foes() -> void:
+	for e in _world.enemies:
+		e.state = Enemy.State.DEAD
+		e.respawn = -1.0
+		e.dead_t = 99.0
+
+
+func _shot() -> void:
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var img := root.get_texture().get_image()
+	if _crop > 0 and _rig != null:
+		var cam: Camera3D = _rig.get("camera")
+		var pp := _world.player.pos
+		var c := cam.unproject_position(Vector3(pp.x, 0.9, pp.y)) * (float(img.get_width()) / root.get_visible_rect().size.x)
+		var s := mini(_crop, mini(img.get_width(), img.get_height()))
+		var x := clampi(int(c.x) - s / 2, 0, img.get_width() - s)
+		var y := clampi(int(c.y) - s / 2, 0, img.get_height() - s)
+		img = img.get_region(Rect2i(x, y, s, s))
+	img.save_jpg(_out.path_join("%04d.jpg" % _n), 0.88)
+	_log_feet()
+	_n += 1
+
+
+## 발 기록: 장마다 두 발 세상 자리(땅 높이 뺌)·동작·행동 — 디딘 발 미끄러짐을 잰다.
+func _log_feet() -> void:
+	var view: WorldView = _main.get("view")
+	if view == null or view.player_view == null or view.player_view.model == null:
+		return
+	var md: CharacterModel = view.player_view.model
+	var sk: Skeleton3D = md.skeleton
+	if _feet == null:
+		_feet = FileAccess.open(_out + "_feet.csv", FileAccess.WRITE)
+		_feet.store_line("n,act,anim,apos,fl_x,fl_y,fl_z,fr_x,fr_y,fr_z,vx,vz,vyaw,facing")
+	var g := 0.0   # 땅 높이는 분석에서 발 높이 최저로 잡음
+	var row := [_n, int(_world.player.act), md.anim.current_animation, md.anim.current_animation_position if md.anim.current_animation != "" else -1.0]
+	for b: String in ["foot_l", "foot_r"]:
+		var i := sk.find_bone(b)
+		var p := sk.global_transform * sk.get_bone_global_pose(i).origin
+		row.append_array([p.x, p.y - g, p.z])
+	row.append_array([view.player_view.position.x, view.player_view.position.z, view.player_view.rotation.y, _world.player.facing])
+	_feet.store_line(",".join(row.map(func(v: Variant) -> String: return ("%.4f" % v) if v is float else str(v))))
+
+
+## 둘레 clear m가 트이고 ahead 쪽 14m가 곧게 트인 자리.
+func _open_spot(clear: float, ahead: Vector2) -> Vector2:
+	var c := _world.player.pos
+	for r in range(34, 160, 4):
+		for i in 16:
+			var p := c + Vector2.from_angle(TAU * i / 16.0) * float(r)
+			var ok := true
+			for k in 12:
+				if not _world.nav.walkable(p + Vector2.from_angle(TAU * k / 12.0) * clear):
+					ok = false
+					break
+			for k in 15:
+				if ok and not _world.nav.walkable(p + ahead * float(k) + Vector2(-ahead.y, ahead.x) * 1.5) \
+						or ok and not _world.nav.walkable(p + ahead * float(k) - Vector2(-ahead.y, ahead.x) * 1.5):
+					ok = false
+			if ok:
+				return p
+	return c
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await process_frame

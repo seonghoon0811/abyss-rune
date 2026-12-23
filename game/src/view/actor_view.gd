@@ -62,13 +62,17 @@ const DASH_MOTION := "dash"   ## 옛 열쇠 자세(지금은 안 씀 — data/mo
 ##   R 도약 내려찍기 = Mesh2Motion Jump_Attack: 웅크렸다 뛰어올라 머리 위로 든 칼을 떨어지며 내려찍는다.
 ##   F 룬 해방 = UAL 대검 내려찍기(GS_Slam): 두 손으로 칼을 머리 위로 천천히 들어(룬이 차오름) 앞 땅을 내려찍는다.
 const SKILL_CLIPS := {
-	# g1.3.152 파수꾼 전용(tools/assets/forge/berserker.py): Q = 0.2초에 감았다 풀며 칼을 옆으로 뻗고 그 자세로 돎(노드가 돌림),
+	# g1.3.152 파수꾼 전용(tools/assets/forge/berserker.py): Q = 0.2초에 감았다 풀며 칼을 옆으로 뻗고 돎.
+	# g1.3.381 회오리(forge/ber_whirl.py): 동작 안에서 몸이 0.5초에 한 바퀴 돌며 발을 네 번 옮겨 디딤(옛 판은 굳은 자세 한 장을 화면이 통째로
+	# 돌렸음 — 성훈 님 12-23 「굳은 자세 한 개로만 돌려」). 고리 = 둘째 바퀴. 움직이는 동안은 run_anim(디딘 발이 땅에 붙게 걸음을 뒤로 흘린 판).
 	# W = 뒤로 크게 감고(0~0.36) 몸을 낮춰 내디디며 300° 휩쓸기(0.48) → 윗몸이 반대로 끌려가며 멈춤. 예전엔 둘 다 칼 연속베기 토막을 빌림.
-	&"hoeri": {"anim": "b_whirl", "from": 0.0, "hit": 0.0, "one_hand": true, "loop": [0.2, 0.77], "spin": -720.0, "warp": [[9.0, 1.0]], "until": 0.0},
+	&"hoeri": {"anim": "b_whirl", "from": 0.0, "hit": 0.0, "one_hand": true, "loop": [0.7, 1.2], "run_anim": "b_whirl_run", "warp": [[9.0, 1.0]], "until": 0.0},
 	&"gareum": {"anim": "b_exec", "from": 0.0, "hit": 0.48, "one_hand": true, "warp": [[9.0, 1.0]], "until": 1.0},
 	&"jat": {"anim": "m_defend", "from": 0.0, "hit": 0.60, "one_hand": false, "warp": [[9.0, 1.0]],
 		"then": {"anim": "gs_swing", "from": 0.30, "hit": 0.55, "one_hand": false, "warp": [[9.0, 1.0]], "until": 1.0}},
-	&"salbyeol": {"anim": "m_jump_attack", "from": 0.30, "hit": 1.30, "one_hand": false, "warp": [[0.55, 1.8], [1.05, 2.1], [1.30, 1.55], [9.0, 1.2]], "until": 1.75, "glow": 0.5},
+	# g1.3.381 살별 = forge/ber_leap.py: 다리만 시간을 휘어 1.26초(규칙 leap_to 0.52초)에 내려앉고 1.32초(0.54초)에 칼이 찍힘 —
+	# 옛 판(m_jump_attack)은 발이 0.43초에 땅에 닿고 몸은 0.52초까지 더 날아가 디딘 발이 미끄러졌다.
+	&"salbyeol": {"anim": "b_leap_slam", "from": 0.30, "hit": 1.32, "one_hand": false, "warp": [[0.55, 2.78], [1.26, 1.65], [1.32, 3.0], [9.0, 1.2]], "until": 1.75, "glow": 0.5},
 	&"sareum": {"anim": "m_air_vertical", "from": 0.0, "hit": 0.45, "one_hand": false, "warp": [[0.25, 0.43], [0.45, 0.9], [9.0, 1.0]], "until": 1.1, "glow": 1.0},
 	# g1.3.181 파수꾼 몸 기술 새 여섯(tools/assets/forge/berserker_arts.py) — 동작을 규칙 판정 시간에 맞춰 구웠다(from 0·빠르기 1·hit = 첫 판정).
 	&"neoseol": {"anim": "b_shatter", "from": 0.0, "hit": 0.36, "one_hand": false, "warp": [[9.0, 1.0]], "until": 1.0},    # 뛰어 박고 → 끌어 뽑아 올림
@@ -93,10 +97,10 @@ const SKILL_CLIPS := {
 	&"moli": {"anim": "b_flurry", "from": 0.0, "hit": 0.15, "one_hand": false, "warp": [[0.15, 1.250], [9.0, 1.0]], "until": 1.08},
 	&"doldam": {"anim": "m_defend", "from": 0.0, "hit": 0.60, "one_hand": false, "warp": [[0.6, 3.000], [9.0, 1.0]], "until": 1.12},
 	&"bitjang": {"anim": "gs_swing", "from": 0.0, "hit": 0.55, "one_hand": false, "warp": [[0.55, 1.833], [9.0, 1.0]], "until": 1.28},
-	&"bitgil": {"anim": "b_whirl", "from": 0.0, "hit": 0.0, "one_hand": true, "loop": [0.2, 0.77], "spin": -720.0, "warp": [[9.0, 1.0]], "until": 0.0},
+	&"bitgil": {"anim": "b_whirl", "from": 0.0, "hit": 0.0, "one_hand": true, "loop": [0.7, 1.2], "run_anim": "b_whirl_run", "warp": [[9.0, 1.0]], "until": 0.0},
 	&"mulkko": {"anim": "b_charge", "from": 0.0, "hit": 0.45, "one_hand": false, "warp": [[0.45, 0.703], [9.0, 1.0]], "until": 1.28},
 	# 12-23 양손도끼(새 무기, 연출 전 — 받는 판엔 wip로 빠짐): 도끼 모델·동작이 없어 대검 동작을 빌림(맞는 순간만 판정 시간에 맞춤).
-	&"baramgaebi": {"anim": "b_whirl", "from": 0.0, "hit": 0.0, "one_hand": true, "loop": [0.2, 0.77], "spin": -720.0, "warp": [[9.0, 1.0]], "until": 0.0},
+	&"baramgaebi": {"anim": "b_whirl", "from": 0.0, "hit": 0.0, "one_hand": true, "loop": [0.7, 1.2], "run_anim": "b_whirl_run", "warp": [[9.0, 1.0]], "until": 0.0},
 	&"jangjak": {"anim": "b_ram", "from": 0.0, "hit": 0.95, "one_hand": false, "warp": [[0.95, 1.583], [9.0, 1.0]], "until": 1.18, "glow": 1.0},
 	&"gorang": {"anim": "b_charge", "from": 0.0, "hit": 0.45, "one_hand": false, "warp": [[0.45, 0.818], [9.0, 1.0]], "until": 1.18},
 	&"seongkeum": {"anim": "b_shatter", "from": 0.0, "hit": 0.36, "one_hand": false, "warp": [[0.36, 0.800], [9.0, 1.0]], "until": 1.12},
@@ -109,7 +113,7 @@ const SKILL_CLIPS := {
 	&"neodeol": {"anim": "b_shatter", "from": 0.0, "hit": 0.36, "one_hand": false, "warp": [[0.36, 0.720], [9.0, 1.0]], "until": 1.65},
 	&"goljjagi": {"anim": "b_shatter", "from": 0.0, "hit": 0.36, "one_hand": false, "warp": [[0.36, 0.600], [9.0, 1.0]], "until": 1.88},
 	# 12-23 쌍도끼(새 무기, 연출 전 — 받는 판엔 wip로 빠짐): 두 도끼 모델·동작이 없어 대검 동작을 빌림(맞는 순간만 첫 판정 시간에 맞춤).
-	&"mulre": {"anim": "b_whirl", "from": 0.0, "hit": 0.0, "one_hand": true, "loop": [0.2, 0.77], "spin": -720.0, "warp": [[9.0, 1.0]], "until": 0.0},
+	&"mulre": {"anim": "b_whirl", "from": 0.0, "hit": 0.0, "one_hand": true, "loop": [0.7, 1.2], "run_anim": "b_whirl_run", "warp": [[9.0, 1.0]], "until": 0.0},
 	&"gawi": {"anim": "b_exec", "from": 0.0, "hit": 0.48, "one_hand": true, "warp": [[0.48, 2.400], [9.0, 1.0]], "until": 0.71},
 	&"nanjang": {"anim": "b_flurry", "from": 0.0, "hit": 0.15, "one_hand": false, "warp": [[0.15, 1.613], [9.0, 1.0]], "until": 1.1},
 	&"ssonsal": {"anim": "b_charge", "from": 0.0, "hit": 0.45, "one_hand": false, "warp": [[0.45, 1.500], [9.0, 1.0]], "until": 0.68},
@@ -282,6 +286,7 @@ func setup(e: Entity, height: float, color: Color) -> void:
 
 
 const SOFT_POS := 0.05   ## 몸 자리가 규칙 자리에 뒤처지는 시간(초)
+const SKILL_POS_K := 0.2 ## 기술 중에는 뒤처짐 × 이만큼(0.01초)
 const TURN_MAX := 17.5   ## 그림이 도는 빠르기 한도(라디안/초) = 뒤로 돌기 0.18초
 const SOFT_YAW := 0.05   ## 몸 방향이 따라 도는 시간
 var _placed := false
@@ -306,7 +311,10 @@ func render(alpha: float) -> void:
 	else:
 		# 규칙은 3칸 만에 제 속도·제 방향이 된다(누르면 바로). 그림은 그 꺾임을 몇 프레임에 걸쳐 풀어 툭 튀지 않게(g1.3.194)
 		var dt := get_process_delta_time()
-		position = _follow.step(Vector3(p.x, 0.0, p.y), SOFT_POS, dt)
+		# g1.3.381: 기술이 몸을 옮기는 동안(뒤로 뛰기·도약·회오리)은 거의 바로 따라감. 0.05초 뒤처지면 초속 21m 역풍은 1m, 살별은 0.35m를
+		# 내려앉은 뒤에 마저 미끄러져 왔다(발 기록 초속 16→8→3m). 기술 길은 규칙이 이미 곧게 그리므로 꺾임을 풀 일이 없다.
+		var lag := SOFT_POS * (SKILL_POS_K if entity is Player and (entity as Player).act == Player.Act.SKILL else 1.0)
+		position = _follow.step(Vector3(p.x, 0.0, p.y), lag, dt)
 		# g1.3.275: 주인공이 치기·기술·대시를 시작하며 크게 돌 때는 두 배 빠르게(초당 1,800° — 150°를 약 0.08초).
 		# 느리게 돌면 디딘 두 발이 몸 둘레로 0.17초 동안 땅을 쓸었다(게임 안 발 기록 move_film.csv, 초속 3~4m).
 		var acting := entity is Player and (entity as Player).act != Player.Act.FREE
@@ -331,8 +339,6 @@ func render(alpha: float) -> void:
 
 var _clip: Dictionary = {}   ## 지금 틀고 있는 평타 동작(COMBO_CLIPS 한 칸)
 var _clip_left := false      ## 기술 동작이 먼저 끝나 걷기·달리기로 넘어갔나(이 기술이 끝날 때까지)
-var _whirl := 0.0             ## 몸째 도는 각(라디안 0~TAU, 기술 동작의 spin) — 기술이 끝나면 같은 쪽으로 남은 바퀴를 마저 돌고 0
-var _whirl_dir := -1.0        ## 돌던 쪽(spin의 부호)
 
 
 ## 평타 동작 박자: 지금 재생 위치에 맞는 속도로(맞힌 순간 멈춤은 CharacterModel이 따로).
@@ -344,13 +350,21 @@ func _in_ready() -> bool:
 	return model.current == a and model.anim.is_playing() and model.anim.current_animation_position < float(_clip["ready"])
 
 
-func _tick_clip() -> void:
-	if _clip.is_empty() or model.current != str(_clip["anim"]):
+func _tick_clip(speed := -1.0) -> void:
+	if _clip.is_empty() or (model.current != str(_clip["anim"]) and model.current != str(_clip.get("run_anim", ""))):
 		return
+	if _clip.has("run_anim") and speed >= 0.0 and model.anim.is_playing():   # 제자리 ↔ 달리며 도는 판(같은 시간·같은 윗몸, 발만 다름)
+		var want := str(_clip["run_anim"]) if speed > 1.5 else str(_clip["anim"])
+		if model.current != want and model.anim.has_animation(want):
+			var at := model.anim.current_animation_position
+			model.play_from(want, at, clip_rate(_clip, at), 0.12)
+			model.current = want
 	if _clip.has("loop") and not model.anim.is_playing():
 		# 되풀이 동작이 끝에 닿아 멈춰 버렸으면(12-23 성훈 님 「저 모션인 채로 멈추고 앞으로 공중부양하듯이 날아가는데」 —
 		# 회리 b_whirl 길이 0.767초 < 되풀이 끝 0.77초라 0.77초에 몸이 굳고 남은 1.4초를 그 자세로 걸어갔다) 되풀이 처음부터 다시
-		model.play_from(str(_clip["anim"]), float(_clip["loop"][0]), clip_rate(_clip, float(_clip["loop"][0])), 0.05)
+		var la := model.current if model.current != "" else str(_clip["anim"])
+		model.play_from(la, float(_clip["loop"][0]), clip_rate(_clip, float(_clip["loop"][0])), 0.05)
+		model.current = la
 		return
 	var pos := model.anim.current_animation_position
 	if _clip.has("then") and pos >= float(_clip["hit"]):   # 놓는 순간: 이어지는 동작(활 놓음·주문 마무리·방벽 받아치기)으로
@@ -375,25 +389,6 @@ func _tick_clip() -> void:
 static func loop_end(c: Dictionary, length: float, delta: float) -> float:
 	var step := maxf(delta * clip_rate(c, float(c["loop"][1])) * 1.5, 0.02)
 	return minf(float(c["loop"][1]), length - step)
-
-
-## 몸째 돌기(12-23 성훈 님 「저 모션인 채로 멈추고 앞으로 공중부양하듯이 날아가는데」): 회오리 동작 b_whirl은 칼을 옆으로 뻗은
-## 자세만 담고 「몸 돌림은 화면이 한다」고 만들었는데(g1.3.152), 그 돌림이 없어 2.2초 동안 뻗은 자세 그대로 커서 쪽으로 미끄러졌다.
-## spin(°/초, 음수 = 감는 동작이 휩쓴 쪽)이 있는 동작은 되풀이 구간부터 모델(뼈대 아래 몸)을 그 빠르기로 돌린다 — 망토·칼 꼬리가 같이 돈다.
-## 기술이 끝나면 같은 쪽으로 남은 바퀴를 초당 1,440°로 마저 돌아(0.25초 안) 정면으로 — 툭 돌아오지 않게.
-func _tick_whirl(pl: Player) -> void:
-	var dt := get_process_delta_time()
-	var on := pl.act == Player.Act.SKILL and _clip.has("spin") and model.current == str(_clip["anim"]) \
-			and (not model.anim.is_playing() or model.anim.current_animation_position >= float(_clip["loop"][0]) - 0.01)
-	if on:
-		var rate := deg_to_rad(float(_clip["spin"]))
-		_whirl = fposmod(_whirl + rate * dt, TAU)
-		_whirl_dir = signf(rate)
-	elif _whirl != 0.0:
-		_whirl += _whirl_dir * deg_to_rad(1440.0) * dt
-		if _whirl <= 0.0 or _whirl >= TAU:
-			_whirl = 0.0
-	model.whirl = _whirl
 
 
 ## 기술 동작이 끝났는데 규칙의 기술은 아직이고 몸이 움직이는 중인가(걸으며 쏘기·돌진 끝자락 등) — 그러면 걷기·달리기로.
@@ -425,7 +420,6 @@ func _drive_player(pl: Player) -> void:
 		_last_combo = pl.combo_i
 		_last_act_t = pl.act_t
 		return
-	_tick_whirl(pl)
 	if CLASS_CLIPS.has(pl.class_id):
 		_drive_class(pl, CLASS_CLIPS[pl.class_id], new_act)
 		_last_act = act
@@ -456,7 +450,7 @@ func _drive_player(pl: Player) -> void:
 				_clip = sc
 				_clip_left = false
 				_dash_from = position
-			_tick_clip()
+			_tick_clip(pl.cur_speed)
 			model.glow_req = float(sc.get("glow", 0.0)) * minf(pl.act_t / 0.4, 1.0)   # 들어 올리며 룬이 차오른다
 			if _clip_left or _clip_done_moving(pl):
 				_clip_left = true

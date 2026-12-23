@@ -31,6 +31,7 @@ var toss: TossFx                      ## 적이 던지고 굴리는 물건(g1.3.
 var skill_fx: SkillFx                  ## 스킬·자동 스킬 이펙트(g1.3.53)
 var breath_fx: BreathFx               ## 숨등: 날아와 담기는 빛·붓는 순간(g1.3.274)
 var _pour_seen := 0
+var law_view: DeepLawView             ## 깊은 던전 넷의 규칙 그림
 var vfx: VfxKit                       ## 타격 번쩍·불티 줄·잔상 띠·빛(g1.3.130)
 var class_fx: ClassFx                  ## 길잡이·점등사 화살·탄·바닥 빛·표식·등불막(g1.3.114)
 var glyph_fx: RuneGlyphFx              ## 룬 문자 쓰기·새겨짐·남음(g1.3.125, 기준서 v3)
@@ -52,6 +53,8 @@ var enemy_shots: EnemyShots            ## 적 투사체 그림(g1.3.129)
 var _shot_looks: Dictionary = {}       ## 적 종류 → 투사체 모양(bolt·orb·ray)
 var _pending_says: Dictionary = {}     ## 적 id → 그림이 생기기 전에 온 말(BossRules)
 var _pending_barks: Dictionary = {}    ## 적 id → 그림이 생기기 전에 온 대사 소식(g1.3.71)
+var hide_player := false               ## 캐릭터 고르는 동안: 규칙 쪽 주인공은 있지만 그리지 않는다(HearthStage)
+var extra_feet: Array[CharacterModel] = []   ## 발밑 그림자를 함께 드리울 몸(HearthStage의 인물)
 var hovered_id := -1                   ## 커서 아래 적(main이 명령에 넣는다)
 var hovered_use := -1                  ## 커서 아래 상호작용 항목(g1.3.126, main이 명령에 넣는다)
 var camera: Camera3D                   ## 체력 막대 방향·적 집기에 쓴다(main이 넘김)
@@ -109,6 +112,12 @@ func setup(w: World) -> void:
 	mod_fx = ModFx.new()
 	add_child(mod_fx)
 	mod_fx.setup(world, player_view, skill_fx, fx, vfx)
+	law_view = DeepLawView.new()
+	law_view.fx = fx
+	law_view.vfx = vfx
+	law_view.views = _enemy_views
+	law_view.clips = ActorView.COMBO_CLIPS
+	add_child(law_view)
 	boss_fx = BossFx.new()
 	boss_fx.combat = fx
 	boss_fx.impact = fx.impact
@@ -174,6 +183,7 @@ func rebuild_player() -> void:
 	glyph_fx.player_view = player_view
 	mod_fx.player_view = player_view
 	fx.tele.clear_all()
+	law_view.clear_all()
 	reach_fx.clear_all()
 	body_fx.clear()
 	skill_fx.clear_all()
@@ -356,7 +366,8 @@ func needs_rehearsal() -> bool:
 ## 그리지만, 싸울 때만 생기는 조합(몸 덧그리기·재로 굳음·불티·궤적·예고·날아가는 것)이 빠져 있어 첫 싸움마다 뚝뚝 끊겼다
 ## (tests/hitch.gd로 셈). → 연습용 규칙 세계를 하나 만들어 이 직업의 평타·기술·대시와 모든 적 종류를 불러오는 화면 뒤에서
 ## 실제로 한 번 싸우게 한다. 기술·적을 새로 더해도 따로 적어 둘 것이 없다. 진짜 세계(경험치·적·저장)는 건드리지 않는다.
-func rehearse(progress: Callable) -> void:
+## foes = 모든 적 종류와 쓰러짐까지(직업이 달라도 같으므로 한 번이면 된다).
+func rehearse(progress: Callable, foes := true) -> void:
 	_rehearsed[_rehearsal_key()] = true
 	var real := world
 	var spawn_was := World.spawn_default
@@ -370,7 +381,8 @@ func rehearse(progress: Callable) -> void:
 	rw.player.growth.set_open_all(true)
 	rw.player.refresh_stats(true)
 	_swap_world(rw)
-	_stage_enemies(rw)
+	if foes:
+		_stage_enemies(rw)
 	rw.events.drain()
 	var cmd := PlayerCmd.new()
 	var script: Array[StringName] = [&"", &"skill_q", &"skill_w", &"skill_e", &"skill_r", &"ult", &"dash"]
@@ -392,7 +404,8 @@ func rehearse(progress: Callable) -> void:
 				cmd.clear_presses()
 			on_events(rw.events.drain())
 			await get_tree().process_frame
-	await _rehearse_deaths()
+	if foes:
+		await _rehearse_deaths()
 	progress.call(1.0)
 	_swap_world(real)
 	_clear_enemy_views()
@@ -401,6 +414,7 @@ func rehearse(progress: Callable) -> void:
 	glyph_fx.clear_all()
 	mod_fx.clear_all()
 	breath_fx.clear_all()
+	law_view.clear_all()
 	enemy_shots.clear_all()
 	fx.clear_all()
 	_shake_req = 0.0
@@ -634,6 +648,8 @@ func on_events(list: Array[Dictionary]) -> void:
 					lv.bark(Barks.loosed(int(e["id"])), Barks.color("raiders"), false)
 			&"rune_break":
 				_on_rune_break(e)
+			&"law_knock", &"law_burst", &"law_beam_warn", &"law_beam", &"law_shadow_kept", &"law_pour", &"law_red_warn", &"law_red":
+				_shake_req = maxf(_shake_req, law_view.on_event(e))
 			&"horde_wave":
 				_on_horde_wave(e)
 			&"enemy_rise":
@@ -670,7 +686,10 @@ func on_events(list: Array[Dictionary]) -> void:
 				if not class_fx.active():
 					skill_fx.on_skill_strike(e)
 			&"delayed_strike":
-				skill_fx.on_delayed_strike(e)
+				if str(e["sub"]) == "late_shadow":
+					law_view.on_event(e)
+				else:
+					skill_fx.on_delayed_strike(e)
 			&"auto_afterimage":
 				if not e.has("ranged"):
 					skill_fx.on_afterimage(e, ActorView.COMBO_CLIPS[ActorView.COMBO_CLIPS.size() - 1])
@@ -1118,6 +1137,8 @@ func render(alpha: float) -> void:
 	_dt = clampf(get_process_delta_time(), 0.0, 0.1)
 	player_view.recall_on = world.recall_t >= 0.0
 	player_view.render(alpha)
+	if hide_player:
+		player_view.visible = false
 	var te := Time.get_ticks_usec()
 	_render_enemies(alpha)
 	body_fx.tick(_dt, camera)
@@ -1136,6 +1157,7 @@ func render(alpha: float) -> void:
 	if map_view != null and not map_view.npcs.is_empty():
 		map_view.tick_npcs(player_view.position)
 	crew_view.tick(_dt)
+	law_view.tick(_dt, world)
 	light_trail.tick(_dt)
 	if map_view != null:
 		map_view.marked = quest_marks.bright
@@ -1262,6 +1284,8 @@ func _on_rune_break(e: Dictionary) -> void:
 
 ## 큰 무리의 다음 물결: 일어날 자리마다 금빛 금이 먼저 간다.
 func _on_horde_wave(e: Dictionary) -> void:
+	if not e.has("spots"):
+		return   # 지도에 서 있는 무리(Hordes)의 물결은 자리 없이 온다. 그 알림은 화면 글이 맡는다
 	for s: Vector2 in e["spots"]:
 		var at := Vector3(s.x, 0.05, s.y)
 		fx.shock(at, 1.1, float(e["warn"]), RUNE_GOLD)
@@ -1384,10 +1408,12 @@ func _render_shadows() -> void:
 	var fwd := -_sky_light.global_basis.z
 	var flat := Vector2(fwd.x, fwd.z)
 	var moon := flat.normalized() * clampf(_sky_light.light_energy * 1.2, 0.0, 0.75) if flat.length_squared() > 1e-6 else Vector2.ZERO
-	_shadows.begin(moon, _lights, _dt)
+	_shadows.begin(moon, _lights + crew_view.fires(), _dt)
 	var pm := player_view.model
 	if player_view.visible:
 		_shadows.add(-1, pm.foot(), 0.0, world.player.radius * 1.35)
+	for cm in extra_feet:
+		_shadows.add(-cm.get_instance_id(), cm.foot(), 0.0, 0.42)
 	for v: EnemyView in _enemy_views.values():
 		if v.visible:
 			_shadows.add(v.enemy.id, v.model.foot(), 0.0, v.enemy.radius * (1.9 if v.enemy.rank == "boss" else 1.3), v.shadow_fade() * ENEMY_SHADOW, v.shadow_along())
@@ -1401,6 +1427,7 @@ func _render_shadows() -> void:
 			if an.is_visible_in_tree() and an.kind != "crow":
 				var f := Vector2(an.global_basis.z.x, an.global_basis.z.z).normalized() * 0.5   # 앞 = 몸의 +z(g1.3.285: 옆으로 깔려 발밑에 검은 얼룩으로 보였다)
 				_shadows.add(-an.get_instance_id(), an.global_position, an.global_position.y, 0.5, 1.0, f)
+	crew_view.shade(_shadows)
 	_shadows.finish()
 
 

@@ -586,6 +586,53 @@ def sink(c: Clip, keys: list) -> Clip:
     return plant(c, move(c, "pelvis", keys))
 
 
+def alive(c: Clip, t0: float, t1: float, amp: float = 1.0, hz: float = 1.4, fade: float = 0.1) -> Clip:
+    """서 있는 끝자세(t0~t1)에 숨·무게 내림을 작게 넣는다(g1.3.381). 손발이 0.3초 넘게 3cm도 안 움직이면 화면에서 굳어 보인다.
+    골반 1.2cm 내려앉고 ±0.8cm 숨(발은 땅에 붙임) · 몸통 끄덕 ±2°·돌림 ±1.5° · 머리 ±2.5°. 처음·끝 fade초에 섞어 들고 남."""
+    t = c.times
+    w = _smooth((t - t0) / fade) * (1.0 - _smooth((t - (t1 - fade)) / fade))
+    w = np.where((t < t0) | (t > t1), 0.0, w)
+    ph = 2.0 * np.pi * hz * (t - t0)
+    kp = [(float(x), (0.0, amp * w[i] * (-0.012 + 0.008 * np.sin(ph[i])), 0.0)) for i, x in enumerate(t)]
+    ks = [(float(x), (amp * w[i] * 2.0 * np.sin(ph[i] + 0.6), amp * w[i] * 1.5 * np.sin(0.5 * ph[i]), 0.0)) for i, x in enumerate(t)]
+    kh = [(float(x), (0.0, amp * w[i] * 2.5 * np.sin(0.5 * ph[i] + 1.0), 0.0)) for i, x in enumerate(t)]
+    c = sink(c, kp)
+    c = turn_spread(c, ["spine_01", "spine_02", "spine_03"], ks)
+    return turn(c, "Head", kh)
+
+
+HOLD_BONES = ["hand_l", "hand_r", "foot_l", "foot_r", "pelvis", "Head"]
+
+
+def held(c: Clip, min_len: float = 0.3, tol: float = 0.03) -> list[tuple[float, float]]:
+    """손·발·골반·머리가 min_len초 넘게 tol(m) 안에 머무는 구간들(굳은 자세 찾기, freeze 점검과 같은 셈)."""
+    _, P = fk(c)
+    X = np.stack([P[b] for b in HOLD_BONES], 1)
+    T = c.T
+    dt = c.length / max(T - 1, 1)
+    w = max(2, int(round(min_len / dt)))
+    out = []
+    i = 0
+    while i + w < T:
+        if np.max(np.linalg.norm(X[i:i + w + 1] - X[i:i + w + 1].mean(0), axis=2)) < tol:
+            j = i + w
+            while j + 1 < T and np.max(np.linalg.norm(X[i:j + 2] - X[i:j + 2].mean(0), axis=2)) < tol:
+                j += 1
+            out.append((float(c.times[i]), float(c.times[j])))
+            i = j + 1
+        else:
+            i += 1
+    return out
+
+
+def liven(c: Clip, amp: float = 2.0) -> Clip:
+    """굳은 구간마다 alive를 건다(amp 2 = 골반 2.4cm 내려앉음·숨 ±1.6cm, 몸통 ±4°: 손이 3cm 넘게 움직여 굳음 점검을 넘음).
+    굳은 데가 없으면 그대로(같은 동작을 다시 구워도 같은 결과)."""
+    for t0, t1 in held(c):
+        c = alive(c, t0, t1, amp)
+    return c
+
+
 def hip_yaw(c: Clip) -> np.ndarray:
     """엉덩이 정면 방향(°) — 위에서 본 각, 0 = 앞(+z), + = 왼쪽(+x)으로 돈 쪽. 이어진 값(한 바퀴 넘으면 ±360 넘게)."""
     _, P = fk(c)

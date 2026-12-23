@@ -23,6 +23,7 @@ var _zoom_min := 1.0
 var _zoom_max := 1.0
 var _zoom_step := 0.08
 var _base_far := 100.0
+var base_fov := 38.0       ## 게임 시야각(캐릭터 고르는 자리가 잠깐 바꿨다 돌려놓는다)
 
 
 ## 글자를 짓기 전에(WorldView.setup 첫머리) 부른다.
@@ -39,7 +40,8 @@ func setup(cfg: Dictionary) -> void:
 	_zoom_min = float(cfg.get("zoom_min", 1.0))
 	_zoom_max = float(cfg.get("zoom_max", 1.0))
 	_zoom_step = float(cfg.get("zoom_step", 0.08))
-	camera.fov = float(cfg["fov"])
+	base_fov = float(cfg["fov"])
+	camera.fov = base_fov
 	camera.near = 0.5
 	_base_far = dist * 6.0
 	camera.far = _base_far * _zoom_max
@@ -64,6 +66,16 @@ func follow(target: Vector3, delta: float) -> void:
 	_zoom_cur = lerpf(_zoom_cur, zoom, 1.0 - exp(-delta * 10.0))
 	camera.global_position = _focus + _offset * _zoom_cur + jitter
 	camera.look_at(_focus + jitter, Vector3.UP)
+
+
+## target을 가운데 둔 게임 카메라의 자리(흔들림 없이) — 다른 카메라 움직임을 여기까지 잇는 데 쓴다.
+func pose(target: Vector3) -> Transform3D:
+	return Transform3D(Basis(), target + _offset * _zoom_cur).looking_at(target, Vector3.UP)
+
+
+## 다음 follow를 그 자리에 바로 맞춘다(뒤따라 미끄러지지 않게).
+func snap() -> void:
+	_started = false
 
 
 ## 휠 한 칸: dir = -1 가까이(확대), +1 멀리(축소).
