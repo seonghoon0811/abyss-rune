@@ -161,6 +161,11 @@ func _run(bal: Dictionary, input: Dictionary, seed_value: int) -> Dictionary:
 		elif lit and _relay and pl.pos.distance_to(w.rules.relay) > 0.5 and not _hot(w, w.rules.relay):
 			go = w.rules.relay
 			go_t = 0.05
+		if danger >= 99.0 and go_t <= 0.0 and w.map.dark and w.taint >= 0.5 and not w.in_light(pl.pos):
+			var lit_at := _to_light(w, pl, e)   # 잠식 경고가 뜨면 사람처럼 가까운 빛으로 들어간다
+			if lit_at != Vector2.INF:
+				go = lit_at
+				go_t = 0.6
 		if pl.hp < pl.hp_max * 0.5 and pl.light >= sip:
 			cmd.presses[&"flask"] = true
 		go_t -= w.dt
@@ -255,6 +260,16 @@ func _run(bal: Dictionary, input: Dictionary, seed_value: int) -> Dictionary:
 	out["click"] = snappedf(hand.clicks / hand.secs, 0.1) if hand.on else 0.0   # 1초에 마우스 누름 · 키 누름
 	out["key"] = snappedf(hand.keys / hand.secs, 0.1) if hand.on else 0.0
 	return out
+
+
+## 걸어서 갈 수 있는 가장 가까운 빛(없으면 INF).
+func _to_light(w: World, pl: Player, e: Enemy) -> Vector2:
+	for r: float in [2.0, 4.0, 6.0, 8.0, 11.0]:
+		for k in 16:
+			var q := pl.pos + Vector2.from_angle(TAU * k / 16.0) * r
+			if w.in_light(q) and w.nav.walkable(q) and w.nav.line_clear(pl.pos, q) and not _hot(w, q) and q.distance_to(e.pos) > e.radius + 2.0:
+				return q
+	return Vector2.INF
 
 
 func _hit(w: World, pl: Player, e: Enemy, cmd: PlayerCmd) -> void:

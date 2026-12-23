@@ -353,7 +353,7 @@ func test_burst_kills_feed_spree() -> void:
 
 # ------------------------------------------------------------------ 지능 가 다섯(g1.3.366)
 
-## 더 튀는 자동 룬(지능 4 가): 자동 룬 피해 +20%, 맞은 적 둘레 6m의 가까운 둘에게 같은 세기 — 같은 자동 룬은 auto_gap초에 한 번.
+## 더 튀는 자동 룬(지능 4 가): 자동 룬 피해 +20%, 맞은 적 둘레 6m의 가까운 둘에게 1.5배 — 같은 자동 룬은 auto_gap초에 한 번.
 func test_auto_jump() -> void:
 	var dealt := []
 	for tree: String in ["", "int=4:a"]:
@@ -375,7 +375,7 @@ func test_auto_jump() -> void:
 		else:
 			eq(jumps.size(), 2, "둘에게 튐")
 			check(a.hp < a.hp_max and b.hp < b.hp_max and far.hp == far.hp_max, "6m 안 가까운 둘만(8m는 안 맞음)")
-			near(a.hp_max - a.hp, e.hp_max - e.hp, 0.5, "같은 세기")
+			near(a.hp_max - a.hp, (e.hp_max - e.hp) * 1.5, 0.5, "1.5배")
 			w._auto_hit(e, 1.0, 0.0, Vector2.RIGHT, &"wave")
 			var again := w.events.drain().filter(func(ev: Dictionary) -> bool: return str(ev.get("tree", "")) == "jump")
 			eq(again.size(), 0, "같은 자동 룬은 0.5초 안에 다시 안 튐")
@@ -500,6 +500,33 @@ func _dash_once(w: World) -> bool:
 	var ok := w.player.dash_n > n0
 	_step(w, 0.5)   # 대시가 끝나기까지
 	return ok
+
+
+## 튄 치명타가 쓰러뜨리면 거기서 또 둘에게(28 가 again). 안 쓰러뜨리면 이어지지 않고, 한 번에 relay_cap번까지.
+func test_arc_relay() -> void:
+	for weak: bool in [true, false]:
+		var w := _world()
+		_lv(w, 30, "agi=28:aaaa")
+		_step(w, 0.05)
+		var at := w.player.pos + Vector2(3, 0)
+		var e := _dummy(w, at)
+		var line: Array[Enemy] = []
+		for k in 30:   # 5m 안에는 앞의 몇 마리뿐인 긴 줄
+			line.append(_dummy(w, at + Vector2(1.2 * (k + 1), 0)))
+		_step(w, 0.05)
+		if weak:
+			for o: Enemy in line:
+				o.hp = 0.01
+		w.player.crit = 1.0
+		w.hit_enemy(e, 1.0, 0.0, Vector2.RIGHT, "skill", &"skill_q")
+		var evs: Array[Dictionary] = w.events.drain()
+		var n := _tree_hits(evs, "arc").size()
+		if weak:
+			check(n > 4, "쓰러뜨리면 이어짐(%d)" % n)
+			check(n <= 4 + 4 * int(w.tree.cfg["relay_cap"]), "끝이 있음(%d)" % n)
+			check(line[8].hp <= 0.0, "5m 밖까지 이어짐")
+		else:
+			eq(n, 4, "안 쓰러지면 넷에서 멈춤")
 
 
 ## 튀는 치명타(민첩 4 가): 치명 +10%p, 치명타가 4m 안 가까운 둘에게 70%(튄 피해는 치명 없고 다시 안 튐). 28 가 = 5m 넷에게 100%(g1.3.372).
