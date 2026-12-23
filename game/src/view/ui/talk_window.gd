@@ -550,6 +550,7 @@ func _draw_gear_extra() -> void:
 			if has:
 				var it: Dictionary = world.stash[j]
 				var col := Gear.grade_color(int(it.get("grade", 1)))
+				UiKit.grade_aura(self, r, int(it.get("grade", 1)))
 				if not Ash.item_of(self, r.grow(r.size.x * 0.1), it):
 					var glyph := str(it.get("kind", it.get("slot", "")))
 					if not InfoWindow.GLYPH_ORDER.has(glyph):

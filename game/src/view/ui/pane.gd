@@ -29,6 +29,12 @@ static func button(ci: CanvasItem, r: Rect2, label: String, on: bool, hover: boo
 			_btn_box.set_texture_margin(s, 9.0)
 	_btn_box.modulate_color = Color(1, 1, 1) if on else Color(0.62, 0.6, 0.58)
 	ci.draw_style_box(_btn_box, r)
+	if on:   # 12-23 3차: 넓게 늘리면 검은 홈 + 가는 테만 남아 「선 두 줄」로 읽힘 → 안쪽을 돌빛으로 돋우고 위 밝은 턱·아래 그늘
+		var face := r.grow(-4.0)
+		ci.draw_rect(face, Color(0.46, 0.41, 0.35, 0.34))
+		ci.draw_rect(Rect2(face.position, Vector2(face.size.x, face.size.y * 0.45)), Color(1.0, 0.95, 0.86, 0.06))
+		ci.draw_line(face.position + Vector2(2, 0.5), Vector2(face.end.x - 2, face.position.y + 0.5), Color(1.0, 0.94, 0.84, 0.22), 1.0)
+		ci.draw_line(Vector2(face.position.x + 2, face.end.y - 0.5), face.end - Vector2(2, 0.5), Color(0, 0, 0, 0.35), 1.0)
 	if hover and on:
 		ci.draw_rect(r.grow(-5.0), Color(1.0, 0.9, 0.7, 0.08))
 		ci.draw_polyline(Ash.closed(Ash.chamfer(r.grow(-2.0), 5.0)), Color(HOVER, 0.7), 1.2, true)

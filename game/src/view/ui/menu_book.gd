@@ -565,6 +565,28 @@ func _draw_quest_page(x: float, y: float, w: float, gcol: Color) -> float:
 		var tw2 := UiKit.SANS_R.get_string_size(tt, HORIZONTAL_ALIGNMENT_LEFT, -1, int(15 * k)).x
 		_text(UiKit.SANS_R, Vector2(x + lw - tw2, ly), tt, int(15 * k), META if bool(fv["ready"]) else DIM, false, _body)
 		ly += 32 * k
+	# 왼쪽 맨 아래(12-23 3차 — 아래가 비어 있었음): 최근에 알게 된 것 = 새로 읽은 글 셋(자세한 건 「기록」)
+	var news := RecordBook.newest(_world)
+	ly += 34 * k
+	_text(f, Vector2(x + 4 * k, ly), "최근에 알게 된 것", int(20 * k), gcol.lerp(TITLE, 0.55), true, _body)
+	_text(UiKit.SANS, Vector2(x + lw - 40 * k, ly), "%d" % news.size(), int(15 * k), META, false, _body)
+	ly += 12 * k
+	Pane.rule(_body, Vector2(x, ly), Vector2(x + lw, ly), false)
+	ly += 34 * k
+	if news.is_empty():
+		_text(UiKit.SANS_R, Vector2(x + 4 * k, ly), "비석 탁본·주검의 쪽지 같은 글을 읽으면 여기 남는다", int(16 * k), DIM, false, _body)
+		ly += 30 * k
+	for t: Dictionary in news.slice(0, 3):
+		var ttl := str(t.get("title", ""))
+		_text(UiKit.SANS, Vector2(x + 4 * k, ly), ttl, int(17 * k), TITLE, false, _body)
+		var pl := str(t.get("place", ""))
+		if pl != "":
+			var pw := UiKit.SANS_R.get_string_size(pl, HORIZONTAL_ALIGNMENT_LEFT, -1, int(15 * k)).x
+			_text(UiKit.SANS_R, Vector2(x + lw - pw, ly), pl, int(15 * k), DIM, false, _body)
+		var ex := UiKit.wrap_words(str(t.get("text", "")).replace("\n", " "), UiKit.SANS_R, int(15 * k), lw - 30 * k)
+		if ex.size() > 0:
+			_text(UiKit.SANS_R, Vector2(x + 4 * k, ly + 24 * k), ex[0] + ("…" if ex.size() > 1 else ""), int(15 * k), Color(DIM, 0.85), false, _body)
+		ly += 58 * k
 	# ---- 오른쪽: 이야기 줄기(세로 길)
 	var rx := x + lw + 60 * k
 	var ry := y0 + 30 * k
@@ -612,6 +634,32 @@ func _draw_quest_page(x: float, y: float, w: float, gcol: Color) -> float:
 			_body.draw_polyline(pts, Color(DIM, 0.4), 1.2, true)
 		_text(UiKit.SANS_R, Vector2(lx + 26 * k, ry), "아직 모르는 이야기 %d" % hidden, int(16 * k), Color(DIM, 0.7), false, _body)
 		ry += float(mini(hidden, 6)) * 18 * k + 10 * k
+	# 오른쪽 아래(12-23 3차 — 줄기 밑이 비어 있었음): 이야기에 얽힌 사람 = 만난 사람(누구에게 무엇을 알려야 하는지 찾기 쉽게)
+	var ppl := RecordBook.people(_world)
+	ry += 40 * k
+	_text(f, Vector2(rx, ry), "만난 사람", int(20 * k), gcol.lerp(TITLE, 0.55), true, _body)
+	_text(UiKit.SANS, Vector2(x + w - 50 * k, ry), "%d" % ppl.size(), int(15 * k), META, false, _body)
+	ry += 12 * k
+	Pane.rule(_body, Vector2(rx, ry), Vector2(x + w, ry), false)
+	ry += 34 * k
+	if ppl.is_empty():
+		_text(UiKit.SANS_R, Vector2(rx + 4 * k, ry), "아직 말을 나눈 사람이 없다", int(16 * k), DIM, false, _body)
+		ry += 30 * k
+	var cur_who := ""
+	if q.cur != "" and qs.has(q.cur):
+		var cq2: Dictionary = qs[q.cur]
+		cur_who = str(cq2.get("end", (cq2.get("offer", {}) as Dictionary).get("who", "")))
+	for pp: Dictionary in ppl.slice(0, 8):
+		var mine := str(pp["id"]) == cur_who
+		if mine:   # 지금 이야기를 알릴 사람 = 잿불 마름모
+			var dc2 := Vector2(rx + 8 * k, ry - 6 * k)
+			_body.draw_colored_polygon(PackedVector2Array([dc2 + Vector2(0, -5 * k), dc2 + Vector2(5 * k, 0), dc2 + Vector2(0, 5 * k), dc2 + Vector2(-5 * k, 0)]), gcol.lerp(Color.WHITE, 0.3))
+		_text(UiKit.SANS if mine else UiKit.SANS_R, Vector2(rx + 24 * k, ry), str(pp["name"]), int(17 * k), TITLE if mine else BODY, false, _body)
+		var ttl2 := str(pp["title"])
+		if ttl2 != "":
+			var tw3 := UiKit.SANS_R.get_string_size(ttl2, HORIZONTAL_ALIGNMENT_LEFT, -1, int(15 * k)).x
+			_text(UiKit.SANS_R, Vector2(x + w - tw3, ry), ttl2, int(15 * k), DIM, false, _body)
+		ry += 32 * k
 	return maxf(ly, ry) + 10 * k
 
 

@@ -798,6 +798,10 @@ func _bag_gear(body: Rect2) -> void:
 	var g := pl.growth
 	var o := body.position + Vector2(8.0, 10.0)
 	var glyphs := {"weapon": str(WEAPON_GLYPH.get(pl.weapon, "greatsword")), "ring1": "ring", "ring2": "ring"}
+	# 낀 장비 자리를 먼저 보게: 등불빛 웅덩이(따뜻한 빛) + 살짝 밝은 판 — 회색 그림이 회색 돌에 묻히지 않게(12-23 3차)
+	var dc := o + Vector2(135, DOLL_H * 0.5)
+	Ash.glow(self, dc, Vector2(190, 175), Color(1.0, 0.72, 0.42), 0.2)
+	draw_colored_polygon(Ash.chamfer(Rect2(o - Vector2(4, 4), Vector2(276, DOLL_H + 4)), 10.0), Color(1.0, 0.9, 0.75, 0.035))
 	for k: String in DOLL:
 		var r: Rect2 = DOLL[k]
 		_bag_equip_cell(Rect2(o + r.position, r.size), k, str(glyphs.get(k, k)), str(DOLL_NAMES[k]))
@@ -1010,6 +1014,7 @@ func _bag_item_bg(r: Rect2, it: Dictionary, hov: bool, takes := false) -> void:
 	var grade := int(it.get("grade", 1))
 	var gc := Gear.grade_color(grade) if grade >= 2 else Color(0, 0, 0, 0)
 	Pane.well(self, r, 2 if takes else (1 if hov else 0), gc, grade >= 4)
+	UiKit.grade_aura(self, r, grade)
 
 
 ## 장비 그림: 렌더 그림(없으면 옛 실루엣).
@@ -1018,7 +1023,7 @@ func _bag_item_art(r: Rect2, it: Dictionary, a: float) -> void:
 	if str(it.get("slot", "")) == "ring":
 		glyph = "ring"
 	# 렌더 그림은 둘레 여백이 있어 칸보다 조금 크게(그림이 칸을 채우게) · 긴 칸(무기)은 높이에 맞춤
-	var s2 := minf(r.size.y, r.size.x * 1.9) if r.size.y > r.size.x * 1.4 else r.size.x * 1.32
+	var s2 := minf(r.size.y, r.size.x * 1.42) if r.size.y > r.size.x * 1.4 else r.size.x * 1.24   # 칸 밖으로 넘쳐 옆 글을 덮지 않게(12-23 3차)
 	var ir := Rect2(r.get_center() - Vector2(s2, s2) * 0.5, Vector2(s2, s2))
 	if not Ash.item_of(self, ir, it, Color(1, 1, 1, a)):
 		_glyph_in(r, glyph if GLYPH_ORDER.has(glyph) else str(it.get("slot", "helm")), Color(Gear.grade_color(int(it.get("grade", 1))).lightened(0.25), 0.95 * a))
@@ -1597,6 +1602,8 @@ func _draw_list(lr: Rect2, items: Array) -> void:
 		var lit := bool(st[2])
 		var ir := Rect2(row.position + Vector2(8.0, (row.size.y - 40.0) * 0.5), Vector2(40.0, 40.0))
 		Pane.well(self, ir, 0)
+		if lit:   # 성질 색 옅은 빛을 칸 바닥에(그림이 모두 같은 주황 선으로 보이지 않게)
+			Ash.glow(self, ir.get_center(), ir.size * 0.5, _tint_of(it), 0.22)
 		UiKit.draw_skill_icon(self, ir.grow(-4.0), str(it["icon"]), _tint_of(it), 1.0 if lit else 0.4)
 		var sl := _slot_of(id)
 		if sl != "":
@@ -1604,7 +1611,33 @@ func _draw_list(lr: Rect2, items: Array) -> void:
 		var tx := ir.end.x + 12.0
 		var nm := str(it["name"])
 		_text(Vector2(tx, row.position.y + 20.0), nm, 16, UiKit.GOLD if lit else Color(UiKit.GOLD, 0.5), UiKit.serif())
-		var l2 := UiKit.wrap_words(str(st[0]), UiKit.SANS_R, 12, row.end.x - tx - 6.0)
+		# 오른쪽(12-23 3차 — 줄 오른쪽 절반이 비었음): 룬빛·재사용 + 랭크 점, 성질 색 마름모
+		var rx := row.end.x - 10.0
+		var d2: Dictionary = it.get("def", {})
+		var costs := PackedStringArray()
+		if float(d2.get("cost", 0)) > 0.0:
+			costs.append("룬빛 %d" % roundi(float(d2["cost"])))
+		if float(d2.get("cd", 0)) > 0.0:
+			costs.append("%s초" % str(snappedf(float(d2["cd"]), 0.1)))
+		var cw := 0.0
+		if not costs.is_empty():
+			var ct := " · ".join(costs)
+			cw = UiKit.SANS_R.get_string_size(ct, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+			_text(Vector2(rx - cw, row.position.y + 20.0), ct, 12, Color(Pane.DIM, 0.95 if lit else 0.6))
+			Ash.diamond(self, Vector2(rx - cw - 10.0, row.position.y + 15.0), 4.0, Color(_tint_of(it), 0.9 if lit else 0.45))
+		if not d2.is_empty() and book_tab != "word":
+			var rk := world.player.growth.rank(StringName(id), d2)
+			var rm := world.player.growth.rank_max()
+			for d in rm:
+				var pc := Vector2(rx - float(rm - 1 - d) * 11.0 - 4.0, row.position.y + 34.0)
+				var pts := PackedVector2Array([pc + Vector2(0, -4), pc + Vector2(4, 0), pc + Vector2(0, 4), pc + Vector2(-4, 0)])
+				if d < rk:
+					draw_colored_polygon(pts, Pane.GOLD)
+				else:
+					pts.append(pts[0])
+					draw_polyline(pts, Color(Pane.DIM, 0.5), 1.0, true)
+			cw = maxf(cw, float(rm) * 11.0 + 8.0)
+		var l2 := UiKit.wrap_words(str(st[0]), UiKit.SANS_R, 12, row.end.x - tx - 6.0 - cw - 10.0)
 		if l2.size() > 0:
 			_text(Vector2(tx, row.position.y + 38.0), l2[0] + ("…" if l2.size() > 1 else ""), 12, st[1] as Color)
 		y += BOOK_ROW
