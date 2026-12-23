@@ -1,7 +1,7 @@
 import bpy, sys, numpy as np
 from mathutils import kdtree
 argv=sys.argv[sys.argv.index('--')+1:]
-src,dst=argv[0],argv[1]; HAIR_RGB=(0.012,0.011,0.012)
+src,dst=argv[0],argv[1]; HAIR_RGB=(0.006,0.0055,0.006)
 bpy.ops.wm.open_mainfile(filepath=src)
 dz=np.load(src.replace('.blend','_disp.npz')); W=dz['W']; D=dz['D']
 kd=kdtree.KDTree(len(W))
@@ -32,16 +32,18 @@ def card_mat(name,atlas,base,tip,rough=0.35,LO=0.12,HI=0.55,UVN='UVMap',FLIP=Fal
     nt.links.new(mix.outputs[2],hv.inputs[6]); nt.links.new(sp.outputs[2],hv.inputs[7])
     nt.links.new(hv.outputs[2],b.inputs['Base Color'])
     b.inputs['Roughness'].default_value=rough
-    try: b.inputs['Coat Weight'].default_value=0.15
+    b.inputs['Specular IOR Level'].default_value=0.25
+    try: b.inputs['Coat Weight'].default_value=0.0
     except: pass
     m.blend_method='HASHED' if hasattr(m,'blend_method') else None
     return m
-hm=card_mat('hair',"hair_cardsatlas_Attribute.png",HAIR_RGB,(0.035,0.03,0.03),0.35,0.01,0.2,'UVmap_0')
-bm=card_mat('brow',"eyebrows_cardsatlas_Attribute.png",(0.025,0.02,0.017),(0.06,0.05,0.045),0.5,0.02,0.3,'UVmap_0',True)
+hm=card_mat('hair',"hair_cardsatlas_Attribute.png",HAIR_RGB,(0.035,0.03,0.03),0.55,0.01,0.2,'UVmap_0')
+bm=card_mat('brow',"eyebrows_cardsatlas_Attribute.png",(0.018,0.014,0.012),(0.03,0.025,0.022),0.6,0.0,float(__import__('os').environ.get('BROW_HI','0.15')),'UVmap_0',True)
 objs=[]
 EYE_Z=float(dz['eye_z']) if 'eye_z' in dz else 1.706
 HAIR_LIFT=0.006
-sm=bpy.data.materials.new('scalp'); sm.use_nodes=True; sb=sm.node_tree.nodes['Principled BSDF']; sb.inputs['Base Color'].default_value=(0.02,0.018,0.018,1); sb.inputs['Roughness'].default_value=0.6
+HEL_K=0.985
+sm=bpy.data.materials.new('scalp'); sm.use_nodes=True; sb=sm.node_tree.nodes['Principled BSDF']; sb.inputs['Base Color'].default_value=(0.004,0.0035,0.0035,1); sb.inputs['Roughness'].default_value=0.9; sb.inputs['Specular IOR Level'].default_value=0.05
 for f,m in (('hair_cards_LOD0.fbx',hm),('eyebrows_cards_LOD0.fbx',bm),('hair_helmet_LOD5.fbx',None)):
     for o in imp(f):
         if m is None or o.name.startswith('UCX'): bpy.data.objects.remove(o); continue
@@ -63,6 +65,31 @@ for f,m in (('hair_cards_LOD0.fbx',hm),('eyebrows_cards_LOD0.fbx',bm),('hair_hel
             add[i]=(D[idx]*w[:,None]).sum(0)/w.sum()
         Wp2=Wp+add
         L=(np.c_[Wp2,np.ones(n)]@np.linalg.inv(M).T)[:,:3]; me.vertices.foreach_set('co',L.ravel()); me.update()
+# straighten/thicken brows
+import os as _os
+_bs=float(_os.environ.get('BROW_STRAIGHT','0')); _bk=float(_os.environ.get('BROW_THICK','1'))
+for _o in [o for o in objs if o.name.startswith('Eyebrows')]:
+    _W=np.array([_o.matrix_world@v.co for v in _o.data.vertices]); _x=np.abs(_W[:,0]); _z=_W[:,2]
+    _A=np.c_[_x**2,_x,np.ones_like(_x)]; _c=np.linalg.lstsq(_A,_z,rcond=None)[0]; _f=_A@_c
+    _zc=_f.mean(); _W[:,2]=_z-_bs*(_f-_zc)
+    _W[:,2]=_zc+(_W[:,2]-_zc)*1.0; _loc=_W[:,2]-(_f-_bs*(_f-_zc)); _W[:,2]=_W[:,2]+_loc*(_bk-1)
+    _Mi=_o.matrix_world.inverted()
+    for _i,_v in enumerate(_o.data.vertices): _v.co=_Mi@mathutils.Vector(_W[_i]) if False else _Mi@__import__('mathutils').Vector(_W[_i])
+# densify: inner copy of hair cards
+hair0=[o for o in objs if o.name.startswith('Hair')][0]
+dup=hair0.copy(); dup.data=hair0.data.copy(); bpy.context.scene.collection.objects.link(dup)
+import mathutils
+hc=mathutils.Vector((0,(W[:,1].min()+W[:,1].max())/2*0+0.0,EYE_Z+0.02))
+for v in dup.data.vertices:
+    p=dup.matrix_world@v.co; q=hc+(p-hc)*0.985; v.co=dup.matrix_world.inverted()@q
+objs.append(dup)
+for hel in [o for o in objs if 'Helmet' in o.name]:
+    for v in hel.data.vertices:
+        p=hel.matrix_world@v.co; q=hc+(p-hc)*HEL_K; v.co=hel.matrix_world.inverted()@q
+    import bmesh
+    bm_=bmesh.new(); bm_.from_mesh(hel.data)
+    kill=[f for f in bm_.faces if (hel.matrix_world@f.calc_center_median()).z<EYE_Z+0.075 or (hel.matrix_world@f.calc_center_median()).y<-0.07]
+    bmesh.ops.delete(bm_,geom=kill,context='FACES'); bm_.to_mesh(hel.data); bm_.free()
 # scalp tint on head under hair
 hair=[o for o in objs if o.name.startswith('Hair')][0]
 hv=np.array([hair.matrix_world@v.co for v in hair.data.vertices])
@@ -71,7 +98,7 @@ for i,p in enumerate(hv): kh.insert(p,i)
 kh.balance()
 face=[o for o in bpy.data.objects if o.type=='MESH' and o.name.startswith('FaceMesh')][0]
 fw=[face.matrix_world@v.co for v in face.data.vertices]
-sc=np.array([min(1.0,max(0.0,1.4*(1-kh.find(p)[2]/0.012)))*min(1.0,max(0.0,(p.z-(EYE_Z+0.05))/0.02)) for p in fw])
+sc=np.array([max(min(1.0,max(0.0,2.0*(1-kh.find(p)[2]/0.03)))*min(1.0,max(0.0,(p.z-(EYE_Z+0.045))/0.015)), min(1.0,max(0.0,(p.z-(EYE_Z+0.07))/0.01))*(1.0 if p.y>-0.085 else 0.0)) for p in fw])
 a=face.data.color_attributes.new('scalp','FLOAT_COLOR','POINT'); c=np.repeat(sc[:,None],4,1); c[:,3]=1; a.data.foreach_set('color',c.ravel())
 bpy.ops.wm.save_as_mainfile(filepath=dst)
 print('dressed',[o.name for o in objs])

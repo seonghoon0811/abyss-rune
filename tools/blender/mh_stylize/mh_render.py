@@ -72,7 +72,7 @@ LIN=np.zeros(n); BL=np.zeros(n)
 for e,pref in ((eL,'eyeLeft'),(eR,'eyeRight')):
     rr=np.linalg.norm(Wp-e,axis=1)
     er=np.percentile(rr[np.isin(vm,[i for i,x in enumerate(ORIG) if x.startswith(pref)])],95)
-    LIN=np.maximum(LIN,np.clip(1-np.abs(rr-er*1.02)/(er*0.12),0,1)*((e[1]-Wp[:,1])>er*0.7)*(Wp[:,1]<e[1]-0.004)*headm*(Wp[:,2]>e[2]-0.004))
+    LIN=np.maximum(LIN,np.clip(1-np.abs(rr-er*1.02)/(er*float(__import__('os').environ.get('LINW','0.12'))),0,1)*((e[1]-Wp[:,1])>er*0.7)*(Wp[:,1]<e[1]-0.004)*headm*(Wp[:,2]>e[2]-0.004))
     BL=np.maximum(BL,np.exp(-(((Wp[:,0]-e[0]*1.25)/0.02)**2+((Wp[:,2]-(e[2]-0.035))/0.015)**2))*headm*(Wp[:,1]<e[1]))
 for nmz,arr in (('lip',LIP),('lin',LIN),('bl',BL)):
     a2=face.data.color_attributes.new(nmz,'FLOAT_COLOR','POINT'); c2=np.repeat(arr[:,None],4,1); c2[:,3]=1; a2.data.foreach_set('color',c2.ravel())
@@ -90,11 +90,15 @@ for nmz,col,f in ((('scalp',(0.03,0.025,0.024),1.0),) if HAS_SCALP else ())+(('b
     mm=nt.nodes.new('ShaderNodeMath'); mm.operation='MULTIPLY'; mm.inputs[1].default_value=f; nt.links.new(aa.outputs['Fac'],mm.inputs[0])
     mxx=nt.nodes.new('ShaderNodeMix'); mxx.data_type='RGBA'; nt.links.new(mm.outputs[0],mxx.inputs[0]); nt.links.new(last,mxx.inputs[6]); mxx.inputs[7].default_value=(*col,1); last=mxx.outputs[2]
 nz=nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value=180; nz.inputs['Detail'].default_value=4
-mv=nt.nodes.new('ShaderNodeMix'); mv.data_type='RGBA'; mv.blend_type='OVERLAY'; mv.inputs[0].default_value=0.06
+mv=nt.nodes.new('ShaderNodeMix'); mv.data_type='RGBA'; mv.blend_type='OVERLAY'; mv.inputs[0].default_value=(0.0 if __import__('os').environ.get('PAINT') else 0.06)
 nt.links.new(last,mv.inputs[6]); nt.links.new(nz.outputs['Color'],mv.inputs[7]); last=mv.outputs[2]
 bmp=nt.nodes.new('ShaderNodeBump'); bmp.inputs['Strength'].default_value=0.04; bmp.inputs['Distance'].default_value=0.0005
 nt.links.new(nz.outputs['Fac'],bmp.inputs['Height']); nt.links.new(bmp.outputs[0],bsdf.inputs['Normal'])
 nt.links.new(last,bsdf.inputs['Base Color'])
+if HAS_SCALP:
+    sa=nt.nodes.new('ShaderNodeAttribute'); sa.attribute_name='scalp'
+    inv=nt.nodes.new('ShaderNodeMath'); inv.operation='SUBTRACT'; inv.inputs[0].default_value=1; nt.links.new(sa.outputs['Fac'],inv.inputs[1])
+    mspec=nt.nodes.new('ShaderNodeMath'); mspec.operation='MULTIPLY'; mspec.inputs[1].default_value=0.5; nt.links.new(inv.outputs[0],mspec.inputs[0]); nt.links.new(mspec.outputs[0],bsdf.inputs['Specular IOR Level'])
 TEX=__import__('os').environ.get('TEX')
 T='/tmp/sty/in/export/hero_m_tex/'
 def timg(f,nc=False):
@@ -104,7 +108,7 @@ def timg(f,nc=False):
 def tex_skin(m,pre,makeup=True):
     nt=m.node_tree; b=nt.nodes['Principled BSDF']
     uvn=nt.nodes.new('ShaderNodeUVMap'); uvn.uv_map='DiffuseUV'
-    tc=nt.nodes.new('ShaderNodeTexImage'); tc.image=timg(pre+'_Basecolor.png'); nt.links.new(uvn.outputs[0],tc.inputs[0])
+    tc=nt.nodes.new('ShaderNodeTexImage'); tc.image=timg(pre+('_Basecolor_paint.png' if __import__('os').environ.get('PAINT') else '_Basecolor.png')); nt.links.new(uvn.outputs[0],tc.inputs[0])
     tn=nt.nodes.new('ShaderNodeTexImage'); tn.image=timg(pre+'_Normal.png',True); nt.links.new(uvn.outputs[0],tn.inputs[0])
     ts=nt.nodes.new('ShaderNodeTexImage'); ts.image=timg(pre+'_SRMF.png',True); nt.links.new(uvn.outputs[0],ts.inputs[0])
     # DX->GL normal: invert G
@@ -115,6 +119,8 @@ def tex_skin(m,pre,makeup=True):
     nt.links.new(nm.outputs[0],b.inputs['Normal'])
     ss_=nt.nodes.new('ShaderNodeSeparateColor'); nt.links.new(ts.outputs[0],ss_.inputs[0])
     rr=nt.nodes.new('ShaderNodeMapRange'); rr.inputs[3].default_value=RLO; rr.inputs[4].default_value=RHI; nt.links.new(ss_.outputs[1],rr.inputs[0]); nt.links.new(rr.outputs[0],b.inputs['Roughness'])
+    if __import__('os').environ.get('PAINT'):
+        nt.links.remove(b.inputs['Roughness'].links[0]); b.inputs['Roughness'].default_value=0.52
     # tone: slightly lift/brighten base (game beauty)
     hs=nt.nodes.new('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value=SAT; hs.inputs['Value'].default_value=VAL; nt.links.new(tc.outputs[0],hs.inputs['Color'])
     return hs.outputs[0]
@@ -134,11 +140,19 @@ if TEX:
     # eyes
     for nmn in ('eye',):
         em=bpy.data.materials[nmn]; ent=em.node_tree; eb=ent.nodes['Principled BSDF']
-        t=ent.nodes.new('ShaderNodeTexImage'); t.image=timg('Eyes_Color.png'); u=ent.nodes.new('ShaderNodeUVMap'); u.uv_map='DiffuseUV'; ent.links.new(u.outputs[0],t.inputs[0]); ent.links.new(t.outputs[0],eb.inputs['Base Color'])
+        t=ent.nodes.new('ShaderNodeTexImage'); t.image=timg('Eyes_Color_paint.png' if __import__('os').environ.get('PAINT') else 'Eyes_Color.png'); u=ent.nodes.new('ShaderNodeUVMap'); u.uv_map='DiffuseUV'; ent.links.new(u.outputs[0],t.inputs[0]); ent.links.new(t.outputs[0],eb.inputs['Base Color'])
     # lashes
+    if __import__('os').environ.get('NOLOWLASH'):
+        import bmesh as _bm
+        for _ob in [o for o in bpy.data.objects if o.type=='MESH']:
+            _ids=[i for i,mm in enumerate(_ob.data.materials) if mm and mm.name=='lash']
+            if not _ids: continue
+            _b=_bm.new(); _b.from_mesh(_ob.data); _mw=_ob.matrix_world
+            _k=[f for f in _b.faces if f.material_index in _ids and (_mw@f.calc_center_median()).z < (eL[2] if (_mw@f.calc_center_median()).x*eL[0]>0 else eR[2])]
+            _bm.ops.delete(_b,geom=_k,context='FACES'); _b.to_mesh(_ob.data); _b.free()
     lm=bpy.data.materials['lash']; lnt=lm.node_tree; lb=lnt.nodes['Principled BSDF']
     t=lnt.nodes.new('ShaderNodeTexImage'); t.image=timg('Eyelashes_Color.png'); u=lnt.nodes.new('ShaderNodeUVMap'); u.uv_map='DiffuseUV'; lnt.links.new(u.outputs[0],t.inputs[0])
-    lnt.links.new(t.outputs['Alpha'],lb.inputs['Alpha']); lb.inputs['Base Color'].default_value=(0.01,0.008,0.008,1)
+    _la=lnt.nodes.new('ShaderNodeMath'); _la.operation='MULTIPLY'; _la.use_clamp=True; _la.inputs[1].default_value=float(__import__('os').environ.get('LASH','1')); lnt.links.new(t.outputs['Alpha'],_la.inputs[0]); lnt.links.new(_la.outputs[0],lb.inputs['Alpha']); lb.inputs['Base Color'].default_value=(0.01,0.008,0.008,1)
     tm=bpy.data.materials['teeth']; tnt=tm.node_tree; t=tnt.nodes.new('ShaderNodeTexImage'); t.image=timg('Teeth_Color.png'); u=tnt.nodes.new('ShaderNodeUVMap'); u.uv_map='DiffuseUV'; tnt.links.new(u.outputs[0],t.inputs[0]); tnt.links.new(t.outputs[0],tnt.nodes['Principled BSDF'].inputs['Base Color'])
 vs=[face.matrix_world@v.co for v in face.data.vertices]
 zs=[v.z for v in vs]; ztop=max(zs)
@@ -159,10 +173,11 @@ FWD=-1  # face looks to -Y
 light('key',(cen.x-0.55,cen.y+FWD*0.75,cen.z+0.55),30,0.6)
 light('fill',(cen.x+0.7,cen.y+FWD*0.6,cen.z+0.0),4,1.2)
 light('rim',(cen.x+0.3,cen.y-FWD*0.8,cen.z+0.5),30,0.5)
+light('front',(cen.x+0.05,cen.y+FWD*1.0,cen.z+0.15),10,1.5)
 cam=bpy.data.cameras.new('c'); cam.lens=85; co=bpy.data.objects.new('c',cam); sc.collection.objects.link(co); sc.camera=co
 VIEWS=(('front',0),('34',35),('side',90)) if len(argv)<4 else tuple((v,{'front':0,'34':35,'side':90}[v]) for v in argv[3].split(','))
 for tag,ang in VIEWS:
-    a=math.radians(ang); dist=1.0
+    a=math.radians(ang); dist=float(__import__('os').environ.get('DIST','1.0'))
     co.location=(cen.x+math.sin(a)*dist, cen.y+FWD*math.cos(a)*dist, cen.z+0.01)
     co.rotation_euler=(cen-co.location).to_track_quat('-Z','Y').to_euler()
     sc.render.filepath=f'{out}_{tag}.png'; bpy.ops.render.render(write_still=True)
