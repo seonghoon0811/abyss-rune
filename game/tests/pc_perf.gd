@@ -114,7 +114,10 @@ func _scene(s: String) -> void:
 func _crowd() -> Vector2:
 	var best := _w.player.pos
 	var most := -1
+	var outs := _w.map.markers_of("exit")
 	for e in _w.enemies:
+		if outs.any(func(m: Dictionary) -> bool: return MapDef.marker_pos(m).distance_to(e.pos) < 25.0):
+			continue   # 싸우다 나가는 길을 밟아 다른 지도에서 재지 않게
 		var n := 0
 		for o in _w.enemies:
 			if o.pos.distance_to(e.pos) < 18.0:
