@@ -731,7 +731,9 @@ def add_da(S, F, P):
 # 봇이 못 보는 몫: 달려야 커지는 바람(폭풍의 질주자) · 적이 밟아야 터지는 뇌관(연쇄 뇌관) · 다른 탄으로 쏘아야 터지는 별·유탄은
 # real 없이 시트 배 그대로(밸런스 스레드에 알림).
 REAL_HX = {
-    ("buchaetsal", "a"): 0.922,   # 둘레 30°씩이라 한 적엔 몇 발만(0.53·0.82·0.83·0.86) → 무리 0.9
+    ("buchaetsal", "a"): 0.75,    # 둘레 30°씩이라 한 적엔 몇 발만 — 0.922(한 대 0.976)는 「넓게」가 네 자리 모두 진화 전보다 약해 밸런스 스레드 셈 한 대 1.2(12-23)
+    ("jangdaebi", "a"): 0.818,    # 줄기 둘이 벌어져 한 적엔 한 줄기만 — 한 대 0.45 → 0.55(밸런스 스레드 12-23, 네 자리 모두 진화 전보다 약했음)
+    ("jangdaebi", "a2"): 0.879,   # a와 같은 꼴 + 줄 터짐 — 한 대 0.457 → 0.52(밸런스 스레드 12-23)
     ("buchaetsal", "b"): 1.532,   # 한 줄로 모아 꿰뚫음(1.41·2.18·1.73·1.26) → 적 하나·무리 기하 평균 1.15
     ("buchaetsal", "a2"): 0.918,  # a와 같은 꼴(0.80·1.24·1.24·1.28) — 쓰러뜨려 늘어난 살은 봇이 못 봄(더 셈)
     ("buchaetsal", "b2"): 1.654,  # 빛 포가 모두 꿰뚫음(1.74·2.69·2.49·3.17) → 기하 평균 1.42
@@ -910,13 +912,14 @@ def add_hx(S, F, P):
 
     # ---- 백 개의 그림자(잔상 스물이 끝날 때 커서 자리로 + 터짐)
     k = H + "baramkkot"
-    S[k, "a"] = P(patch={"strikes.0.r": 18.0, "strikes.0.ghosts.max": 26, "strikes.0.ghosts.every": 0.15, "strikes.0.ghosts.r": 18.0},
-                  note="잔상 스물여섯(0.15초마다), 18m")
+    S[k, "a"] = P(patch={"strikes.0.r": 18.0, "strikes.0.ghosts.max": 26, "strikes.0.ghosts.every": 0.15, "strikes.0.ghosts.r": 18.0,
+                         "strikes.0.ghosts.end.spread": True, "strikes.0.ghosts.end.over": 6.0, "strikes.0.end_hit.radius": 6.0},
+                  note="잔상 스물여섯(0.15초마다), 18m — 끝에 잔상마다 서로 다른 가까운 적을 겨눔(g1.3.365, 없으면 커서 자리)")
     near = {"strikes.0.ghosts.place": "near", "strikes.0.ghosts.ring": 4.0, "strikes.0.ghosts.max": 24, "strikes.0.ghosts.every": 0.165,
             "strikes.0.ghosts.end.to": "near"}
     S[k, "b"] = P(patch=near, note="잔상 스물넷이 가장 가까운 적 둘레 4m에만, 끝에 그 적에게")
     S[k, "a2"] = P(patch={"strikes.0.r": 18.0, "strikes.0.ghosts.max": 26, "strikes.0.ghosts.every": 0.15, "strikes.0.ghosts.r": 18.0,
-                          "strikes.0.ghosts.end.again": 1.0}, note="a + 1초 뒤 잔상들이 한 번 더 쏨")
+                          "strikes.0.ghosts.end.spread": True, "strikes.0.ghosts.end.over": 6.0, "strikes.0.end_hit.radius": 6.0, "strikes.0.ghosts.end.again": 1.0}, note="a + 1초 뒤 잔상들이 한 번 더 쏨")
     S[k, "b2"] = P(patch=dict(near, **{"strikes.0.ghosts.end_dash": {"over": 3.0, "width": 2.0, "mul": 1.2, "knock": 0.6}}),
                    defs={"execute": {"below": 0.3, "k": 2.0}},
                    note="b + 쏘는 동안 잔상들 가운데를 가르며 지나감(1.2) · 생명 30% 아래 두 배")

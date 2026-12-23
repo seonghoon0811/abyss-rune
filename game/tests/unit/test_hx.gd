@@ -538,6 +538,28 @@ func test_baramkkot_shadows() -> void:
 	check(_hits_on(evs, e) >= 10, "잔상 살이 사이의 적을 꿰뚫음(%d)" % _hits_on(evs, e))
 
 
+## g1.3.365 백 개의 그림자 「넓게」(end.spread, 밸런스 스레드 12-23): 끝 일제 사격에서 잔상마다 아직 안 겨눈 가까운 적을 하나씩 —
+## 커서 줄에서 비켜 선 흩어진 적에게도 닿는다(전엔 모두 커서 자리로만 쏴 0발).
+func test_baramkkot_spread_volley() -> void:
+	for spread: bool in [false, true]:
+		var w := _world()
+		_form(w, "baramkkot")
+		var en: Dictionary = w.player.skills[&"skill_w"]["strikes"][0]["ghosts"]["end"]
+		en["spread"] = spread
+		en["over"] = 6.0
+		var p0 := w.player.pos
+		var side: Array[Enemy] = [_dummy(w, p0 + Vector2(0, 5)), _dummy(w, p0 + Vector2(0, -5)), _dummy(w, p0 + Vector2(-5, 0))]
+		var evs := _run(w, _cmd(p0 + Vector2(9, 0), &"skill_w"), 4.8)
+		var n := 0
+		for e: Enemy in side:
+			n += 1 if _hits_on(evs, e) >= 3 else 0
+		if spread:
+			eq(n, 3, "흩어 쏘면 비켜 선 셋 모두 잔상 살을 셋 넘게 맞음")
+		else:
+			eq(n, 0, "커서로만 쏘면 비켜 선 셋은 못 맞음(견줌)")
+		World.release_made()
+
+
 ## 연쇄 뇌관: 뒤로 14m 미끄러지며 뇌관 여섯 — 하나를 쏘면 도화선을 따라 0.12초마다 차례로, 마지막이 가장 큼.
 func test_olmu_fuse_chain() -> void:
 	var w := _world()

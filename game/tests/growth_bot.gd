@@ -7,6 +7,7 @@ extends SceneTree
 ## 결과: 레벨에 닿은 시각 · 분당 경험치 · 순위별 처치 시간(첫 피해 → 쓰러짐) · 일반 적 한 마리에 든 평타 타수 ·
 ##       사망 수 · 자동 칸(그릇 룬) 피해 비율. 20판 미만 비율은 참고 수준(운영 규칙).
 
+const Hand := preload("res://tests/human_hand.gd")
 var _minutes := 20.0
 var _seeds := 3
 var _open_all := false
@@ -80,6 +81,7 @@ func _run(data: GameData, seed_value: int) -> Dictionary:
 	var start_xp := _xp_total(pl)
 	var foes0 := w.enemies.size()
 	var cmd := PlayerCmd.new()
+	var hand := Hand.new(seed_value)   # 사람 손: 마우스 하나, 한 번에 한 곳(tests/human_hand.gd)
 	var ticks := int(_minutes * 60.0 / w.dt)
 	var lv_at: Dictionary = {}
 	var first_hit: Dictionary = {}     # 적 id → [첫 피해 시각, 순위, 레벨, 평타 수]
@@ -158,7 +160,7 @@ func _run(data: GameData, seed_value: int) -> Dictionary:
 						if pl._skill_ready(k):
 							cmd.presses[k] = true
 							break
-		w.step(cmd)
+		w.step(hand.act(w, cmd))
 		if pl.alive:
 			low = minf(low, pl.hp / maxf(pl.hp_max, 1.0))
 		if pl.hp < hp_prev:

@@ -52,8 +52,7 @@ var shop := {"gen": -1, "gear": [], "buyback": [], "bought": {}}   ## 행상인 
 var restocks := 0   ## 야영지 들판으로 돌아온 횟수(진열이 바뀜)
 var chase := {}     ## 노리는 전리품 불운 막이(g1.3.223): "boss:지도" · "named:이름" → 놓친 만큼 오른 확률
 var chase_got := {} ## 처음 잡아 확정 고유를 받은 보스 "boss:지도" → true
-var stones := {}   ## 룬석 주머니(g1.3.197): "빛색:등급" → 개수
-var mats := {"cinder": 0, "dust": 0, "carve_shard": 0}   ## 손보기 재료(g1.3.195): 꺼지지 않는 불씨(빛 축)·룬 먼지·각인 파편(룬 축) — 빛 조각은 shards
+var mats := {"dust": 0}   ## 손보기 재료: 룬 먼지(12-23 장비 판 8 — 불씨·각인 파편·룬석은 뺌, 옛 저장은 룬 먼지로) — 빛 조각은 shards
 var offered := 0                ## 야영지 룬 횃불에 바친 잿불(빛 조각) 누계
 var oaths: Array = []           ## 켠 맹세 id
 var bag: Array = []             ## 물건 칸. 물건 하나 = {id, kind, ...}(장비 구조는 3번 장비 작업)
@@ -70,6 +69,8 @@ var _lamp_sum: Dictionary = {}  ## 숨등 심지(칸 "lamp") 접사 합 — 다�
 ## 점수는 무기 넷이 함께 쓰고(레벨 − 1), 찍은 모양은 무기마다 따로 기억했다가 무기를 바꾸면 따라 바뀐다(시트 03 패시브_규칙 per_weapon).
 var tree: Dictionary = {}
 var tree_cfg: Dictionary = {}   ## balance passive(Player가 넣음)
+var tree_alt: Dictionary = {}   ## 모양 저장 둘째 벌(레벨 save2_lv부터, 무기마다): 무기 → 지금 안 쓰는 모양 {pts, pick}
+var tree_slot: Dictionary = {}  ## 무기 → 지금 쓰는 벌(0 첫째 · 1 둘째, 창 글자)
 var _on: Dictionary = {}        ## 지금 켜진 큰 칸 id → 칸 정의(모양이 바뀔 때 다시 셈)
 var _on_w := "?"
 
@@ -455,6 +456,31 @@ func tree_reset() -> void:
 	_on_w = "?"
 
 
+## 모양 저장 둘째 벌이 열렸나(레벨 passive.save2_lv — 시트 03 save2 75).
+func tree_save2_open() -> bool:
+	return level >= int(tree_cfg.get("save2_lv", 75))
+
+
+## 쥔 무기의 지금 벌(0 | 1).
+func tree_slot_now() -> int:
+	return int(tree_slot.get(_cur_weapon(), 0))
+
+
+## 쥔 무기의 두 벌을 맞바꿈(사냥용 ↔ 보스용 — 점수는 함께, 바꾸는 자리는 창이 정함: 야영지). 안 열렸으면 false.
+## 바꾼 뒤 Player.tree_changed()를 부를 것(생명·룬빛 최대가 길 점수를 따름).
+func tree_swap() -> bool:
+	if not tree_save2_open():
+		return false
+	var k := _cur_weapon()
+	var cur: Dictionary = _shape()
+	var other: Dictionary = tree_alt.get(k, {"pts": {}, "pick": {}})
+	tree[k] = other
+	tree_alt[k] = cur
+	tree_slot[k] = 1 - tree_slot_now()
+	_on_w = "?"
+	return true
+
+
 ## 켜진 큰 칸의 정의(꺼졌으면 {}). id = 시트 id(예 "str.burst1").
 func tree_node(id: String) -> Dictionary:
 	if _on_w != _cur_weapon():
@@ -496,17 +522,33 @@ func tree_stat(key: String) -> float:
 
 ## 레벨이 내려갔거나 손댄 저장: 무기마다 받은 점보다 많이 찍은 것·한 길 끝을 넘은 것은 그 모양을 되돌림.
 func _tree_fit() -> void:
-	var cap := int(tree_cfg.get("path_cap", 40))
-	for k: String in tree:
-		var n := 0
-		var bad := false
-		for p: Variant in (tree[k]["pts"] as Dictionary):
-			var v := int(tree[k]["pts"][p])
-			n += v
-			bad = bad or not TREE_PATHS.has(str(p)) or v < 0 or v > cap
-		if bad or n > tree_max():
-			tree[k] = {"pts": {}, "pick": {}}
+	for set: Dictionary in [tree, tree_alt]:
+		for k: String in set:
+			if _tree_bad(set[k]):
+				set[k] = {"pts": {}, "pick": {}}
 	_on_w = "?"
+
+
+func _tree_bad(sh: Dictionary) -> bool:
+	var cap := int(tree_cfg.get("path_cap", 40))
+	var n := 0
+	for p: Variant in (sh["pts"] as Dictionary):
+		var v := int(sh["pts"][p])
+		n += v
+		if not TREE_PATHS.has(str(p)) or v < 0 or v > cap:
+			return true
+	return n > tree_max()
+
+
+func _load_shapes(src: Variant) -> Dictionary:
+	var out := {}
+	if not src is Dictionary:
+		return out
+	for k: Variant in src:
+		var sh: Variant = src[k]
+		if sh is Dictionary:
+			out[str(k)] = {"pts": ((sh as Dictionary).get("pts", {}) as Dictionary).duplicate(), "pick": ((sh as Dictionary).get("pick", {}) as Dictionary).duplicate()}
+	return out
 
 
 ## 봇·시험용: "str=29:aaba,int=4" → 길마다 점수와 고른 쪽(steps 차례, 빈 칸은 a). 남은 점을 넘으면 넘는 만큼 안 찍힘.
@@ -918,14 +960,8 @@ func _recount_gear() -> void:
 		if k == "lamp":
 			continue
 		var st := Gear.stats_of(equip[k])
-		var ss := Gear.socket_stats(gear_cfg, equip[k])   # 박힌 룬석(g1.3.197)
-		for s: String in ss:
-			st[s] = float(st.get(s, 0.0)) + float(ss[s])
 		for s: String in st:
 			_gear_sum[s] = float(_gear_sum.get(s, 0.0)) + float(st[s])
-	var rb := Gear.resonance_bonus(gear_cfg, equip)   # 빛 색 공명(g1.3.195)
-	for s: String in rb:
-		_gear_sum[s] = float(_gear_sum.get(s, 0.0)) + float(rb[s])
 
 
 ## 낀 고대 유물 고유 룬 id 목록(효과 = World.uniq가 봄).
@@ -1040,18 +1076,6 @@ func salvage_mats(i: int) -> Dictionary:
 
 
 ## 재료 n개 수(light = 빛 조각).
-## 룬석 주머니에 넣기·꺼내기(n < 0). 돌려줌 = 됐나.
-func add_stone(id: String, n := 1) -> bool:
-	var have := int(stones.get(id, 0))
-	if have + n < 0:
-		return false
-	if have + n == 0:
-		stones.erase(id)
-	else:
-		stones[id] = have + n
-	return true
-
-
 func mat(m: String) -> int:
 	return shards if m == "light" else int(mats.get(m, 0))
 
@@ -1117,9 +1141,10 @@ func to_dict() -> Dictionary:
 		"runes": runes.duplicate(), "vessel": vessel.duplicate(), "codex": codex.duplicate(), "shards": shards,
 		"offered": offered, "oaths": oaths.duplicate(), "bag": bag.duplicate(true), "flags": flags.duplicate(),
 		"play_time": play_time, "evo": evo.duplicate(), "mods": mods.duplicate(true),
-		"equip": equip.duplicate(true), "next_uid": next_uid, "mats": mats.duplicate(), "stones": stones.duplicate(), "shop": shop.duplicate(true), "restocks": restocks,
+		"equip": equip.duplicate(true), "next_uid": next_uid, "mats": mats.duplicate(), "shop": shop.duplicate(true), "restocks": restocks,
 		"chase": chase.duplicate(), "chase_got": chase_got.keys(), "path": path,
-		"weapon": weapon, "weapon_slots": weapon_slots.duplicate(true), "weapon_path": weapon_path.duplicate(), "tree": tree.duplicate(true)}
+		"weapon": weapon, "weapon_slots": weapon_slots.duplicate(true), "weapon_path": weapon_path.duplicate(), "tree": tree.duplicate(true),
+		"tree_alt": tree_alt.duplicate(true), "tree_slot": tree_slot.duplicate()}
 
 
 func load_dict(d: Dictionary) -> void:
@@ -1162,10 +1187,13 @@ func load_dict(d: Dictionary) -> void:
 		if str(k) in Gear.EQUIP_KEYS and it is Dictionary and Gear.slot_of_key(str(k)) == str((it as Dictionary).get("slot", "")):
 			equip[str(k)] = (it as Dictionary).duplicate(true)
 	next_uid = maxi(int(d.get("next_uid", 1)), 1)
-	mats = {"cinder": 0, "dust": 0, "carve_shard": 0}
 	var md: Dictionary = d.get("mats", {})
-	for m: String in mats:
-		mats[m] = maxi(int(md.get(m, 0)), 0)
+	mats = {"dust": maxi(int(md.get("dust", 0)), 0)}
+	# 장비 판 8(12-23): 옛 각인 파편·불씨·룬석·박힌 룬석은 룬 먼지로 돌려줌, 뺀 룬 줄·빛 색·홈은 고침
+	var back := maxi(int(md.get("carve_shard", 0)), 0) * int(Gear.V8_DUST["carve_shard"]) + maxi(int(md.get("cinder", 0)), 0) * int(Gear.V8_DUST["cinder"])
+	var sd: Dictionary = d.get("stones", {})
+	for k: Variant in sd:
+		back += maxi(int(sd[k]), 0) * int(Gear.V8_DUST["stone"]) * maxi(int(str(k).get_slice(":", 1)), 1)
 	restocks = maxi(int(d.get("restocks", 0)), 0)
 	chase = (d.get("chase", {}) as Dictionary).duplicate()
 	chase_got = {}
@@ -1174,18 +1202,27 @@ func load_dict(d: Dictionary) -> void:
 	var shd: Dictionary = d.get("shop", {})
 	shop = {"gen": int(shd.get("gen", -1)), "gear": (shd.get("gear", []) as Array).duplicate(true), "buyback": (shd.get("buyback", []) as Array).duplicate(true),
 		"bought": (shd.get("bought", {}) as Dictionary).duplicate()}
-	stones = {}
-	var sd: Dictionary = d.get("stones", {})
-	for k: Variant in sd:
-		if str(k).get_slice(":", 0) in Gear.HUES and int(sd[k]) > 0:
-			stones[str(k)] = int(sd[k])
+	for k: String in equip:
+		back += Gear.migrate_v8(gear_cfg, equip[k])
+	for it: Variant in bag:
+		if it is Dictionary:
+			back += Gear.migrate_v8(gear_cfg, it)
+	for it: Variant in (shop["gear"] as Array):
+		if it is Dictionary:
+			Gear.migrate_v8(gear_cfg, it)
+	for b2: Variant in (shop["buyback"] as Array):
+		if b2 is Dictionary and (b2 as Dictionary).get("item") is Dictionary:
+			Gear.migrate_v8(gear_cfg, b2["item"])
+	mats["dust"] = int(mats["dust"]) + back
 	_recount_gear()
 	_fit_vessel()
-	tree = {}
-	for k: Variant in (d.get("tree", {}) as Dictionary):
-		var sh: Variant = d["tree"][k]
-		if sh is Dictionary:
-			tree[str(k)] = {"pts": ((sh as Dictionary).get("pts", {}) as Dictionary).duplicate(), "pick": ((sh as Dictionary).get("pick", {}) as Dictionary).duplicate()}
+	tree = _load_shapes(d.get("tree", {}))
+	tree_alt = _load_shapes(d.get("tree_alt", {}))
+	tree_slot = {}
+	var ts: Variant = d.get("tree_slot", {})
+	if ts is Dictionary:
+		for k: Variant in ts:
+			tree_slot[str(k)] = clampi(int(ts[k]), 0, 1)
 	_tree_fit()
 	while spent() > train_max() and not learned.is_empty():   # 손댄 저장 파일: 점보다 많이 쓴 것은 되돌림
 		learned.clear()

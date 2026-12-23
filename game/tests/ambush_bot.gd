@@ -4,6 +4,7 @@ extends SceneTree
 ##   godot --headless --path game -s res://tests/ambush_bot.gd -- [--seeds=10]
 ## 행동: 서 있기 = 아무것도 안 함(버티는 초) · 평타만 = 가까운 적부터 평타, 피하기·물약 없음.
 
+const Hand := preload("res://tests/human_hand.gd")
 const CASES := ["지금까지", "+순번", "+다가오는 박자", "+준비 동작"]
 const PACK := [["beast_alpha", "elite"], ["beast_alpha", "named"], ["hound", ""], ["hound", ""], ["hound", ""],
 	["beast", ""], ["beast", ""], ["beast", ""]]
@@ -66,6 +67,7 @@ func _run(data: GameData, cls: String, stand: bool, c: int, seed_value: int) -> 
 	for e in foes:
 		e.wake()
 	var cmd := PlayerCmd.new()
+	var hand := Hand.new(seed_value)   # 사람 손: 마우스 하나, 한 번에 한 곳(tests/human_hand.gd)
 	var first := -1.0
 	var worst := 0.0
 	var recent: Array = []
@@ -85,7 +87,7 @@ func _run(data: GameData, cls: String, stand: bool, c: int, seed_value: int) -> 
 			cmd.target_id = best.id
 			cmd.attack_held = true
 			cmd.attack_pressed = pl.attack_target != best.id
-		w.step(cmd)
+		w.step(hand.act(w, cmd))
 		for ev in w.events.drain():
 			if ev["kind"] == &"player_hurt":
 				if first < 0.0:
