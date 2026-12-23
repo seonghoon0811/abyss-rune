@@ -12,6 +12,7 @@ func _share(pack: String, cap: float, seeds: int = 2) -> void:
 		var r: Dictionary = BOT.one(pack, 3, 100 + s, 20.0, 0.4, 6.2)
 		hits += int(r["hits"])
 		struck += int(r["struck"])
+		World.release_made()   # 판마다 놓는다(보스 시험 하나가 서른 판이라 넓어진 지도에서 메모리 한도를 넘음)
 	check(struck > 5, "%s: 공격이 나옴(%d)" % [pack, struck])
 	check(float(hits) <= maxf(float(struck) * cap, 1.0), "%s: 걸어서 피해짐(%d번 가운데 %d번 맞음)" % [pack, struck, hits])
 
