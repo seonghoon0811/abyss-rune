@@ -5,6 +5,17 @@
 
 ---
 
+## g1.3.375 — 2026-12-23 · 패시브 나무: 민첩 길 「나」 다섯
+
+- 왜: 넣는 차례의 나머지(시트 03 패시브_나무 agi.* 「나」 다섯).
+- 가벼운 발(4 나): 회피 뒤 2초 걷기 +20% — 기술 덤·숨등 덤·바람길과 더해 이동 끝 +40%(passive.move_cap, 앞의 것이 이미 넘으면 그대로). Player.move_extra.
+- 스치는 칼바람(9 나): 회피가 끝나면 지나간 길 폭 2m 안 적마다 평타 한 대(세 타 배 평균) × 1.5, 회피 한 번에 적 하나를 한 번. 사건 tree_dodge_cut. World.combo_amt = 평타가 받는 배수 그대로, 치명 없음.
+- 날 선 손(18 나): 치명타마다 맺음 뺀 기술 대기 −0.2초, 1초에 0.6초까지(대기 줄임 끝과 따로).
+- 급소 거리(28 나): 제 거리의 치명타 배 +0.15 — 파수꾼 4m 안 · 길잡이 8m 넘게 · 점등사 6m 넘게(적 몸 가장자리까지). 치명 배를 쓰는 네 자리가 Player.crit_k(e)로 바뀜.
+- 지나간 자리의 폭풍(40 나): 지나간 길 폭 3m 안 적마다 평타 한 바퀴(타마다 따로) × 1.0, 3초에 한 번. 사건 tree_dodge_storm(길잡이 화살 셋 · 점등사 빛 탄 셋은 그림 쪽 — 그래픽 쉼이라 그림 없음).
+- 시트 「뜻」 글에만 있던 수를 칸으로: agi.far_crit.dist · agi.dodge_storm.w(passive_import NODE_EXTRA).
+- 시험: test_passive_tree에 test_after_dodge·test_dodge_cut·test_crit_cd·test_far_crit·test_dodge_storm. test_passive_tree 41·test_combat·test_classes·test_data·test_growth·test_hx·test_hvx·test_gait·test_uniques 실패 0.
+
 ## g1.3.374 — 2026-12-23 · 패시브 나무: 힘 길 「나」 다섯
 
 - 왜: 넣는 차례의 나머지(원본 시트 03 패시브_나무 str.* 「나」 다섯, 기획 셈 sim2.py와 같은 뜻).

@@ -868,3 +868,133 @@ func test_echo_last() -> void:
 	near(echo, first * 0.5, first * 0.05, "절반 세기")
 	eq(_of(_last_swing(w), &"tree_echo").size(), 0, "6초 안엔 다시 안 함")
 	World.release_made()
+
+
+# ------------------------------------------------------------------ 민첩 길 「나」 다섯(g1.3.375)
+
+func _dash_left(w: World) -> Array[Dictionary]:
+	var c := PlayerCmd.new()
+	c.cursor = w.player.pos + Vector2(-6, 0)
+	c.presses[&"dash"] = true
+	w.step(c)
+	var evs: Array[Dictionary] = w.events.drain()
+	evs.append_array(_step(w, 0.6))
+	return evs
+
+
+func _tree_hits(evs: Array[Dictionary], how: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for ev: Dictionary in evs:
+		if ev.get("kind") == &"hit" and str(ev.get("tree", "")) == how:
+			out.append(ev)
+	return out
+
+
+## 가벼운 발(4 나): 회피 뒤 2초 +20% — 이동 빠르기 끝 +40%에 함께.
+func test_after_dodge() -> void:
+	var w := _world()
+	_lv(w, 10, "agi=4:b")
+	_step(w, 0.05)
+	var p := w.player
+	near(p.move_extra(), 0.0, 0.0001, "회피 전")
+	_dash_left(w)
+	near(p.move_extra(), 0.2, 0.0001, "회피 뒤 +20%")
+	p.haste_k = 0.3
+	near(p.move_extra(), 0.4, 0.0001, "바람길과 더해 끝 40%")
+	p.haste_k = 0.0
+	_step(w, 2.0)
+	near(p.move_extra(), 0.0, 0.0001, "2초 뒤 끝")
+	World.release_made()
+
+
+## 스치는 칼바람(9 나): 회피로 지나간 폭 2m 안 적마다 평타 한 대 × 1.5(한 번만), 길 밖은 안 맞음.
+func test_dodge_cut() -> void:
+	var w := _world()
+	_lv(w, 10, "agi=9:bb")
+	_step(w, 0.05)
+	var p := w.player
+	var on := _dummy(w, p.pos + Vector2(-2.0, 1.2))
+	var off := _dummy(w, p.pos + Vector2(-2.0, 3.2))
+	_step(w, 0.05)
+	var evs := _dash_left(w)
+	var hs := _tree_hits(evs, "dodge_cut")
+	eq(hs.size(), 1, "길 위 적 하나만, 한 번")
+	eq(int(hs[0]["id"]) if hs.size() > 0 else -1, on.id, "길 위 적")
+	var avg := 0.0
+	for h: Dictionary in p.combo_hits:
+		avg += float(h["mul"])
+	avg /= float(p.combo_hits.size())
+	if hs.size() > 0:
+		near(float(hs[0]["dmg"]), w.combo_amt(on, avg) * 1.5, w.combo_amt(on, avg) * 0.02, "평타 한 대 × 1.5")
+	check(off.hp == off.hp_max, "길 밖 적은 안 맞음")
+	eq(_of(evs, &"tree_dodge_cut").size(), 1, "사건 하나")
+	World.release_made()
+
+
+## 날 선 손(18 나): 치명타마다 맺음 뺀 기술 대기 −0.2초, 1초에 0.6초까지.
+func test_crit_cd() -> void:
+	var w := _world()
+	_lv(w, 20, "agi=18:bbb")
+	var e := _dummy(w, w.player.pos + Vector2(2, 0))
+	_step(w, 0.05)
+	var p := w.player
+	p.skill_cd[&"skill_q"] = 5.0
+	p.skill_cd[&"ult"] = 5.0
+	for i in 4:
+		w.tree.on_crit(e, 100.0, "combo", &"", false)
+	near(float(p.skill_cd[&"skill_q"]), 4.4, 0.0001, "넷 쳐도 1초에 0.6초까지")
+	near(float(p.skill_cd[&"ult"]), 5.0, 0.0001, "맺음은 안 줄어듦")
+	_step(w, 1.05)
+	var q0 := float(p.skill_cd[&"skill_q"])
+	w.tree.on_crit(e, 100.0, "combo", &"", false)
+	near(float(p.skill_cd[&"skill_q"]), q0 - 0.2, 0.0001, "1초 지나면 다시")
+	World.release_made()
+
+
+## 급소 거리(28 나): 직업 제 거리(파수꾼 4m 안 · 길잡이 8m 넘게 · 점등사 6m 넘게)의 치명타 +15%.
+func test_far_crit() -> void:
+	for cid: String in ["berserker", "hunter", "mage"]:
+		var w := _world(cid)
+		_lv(w, 30, "agi=28:bbbb")
+		var p := w.player
+		var a := _dummy(w, p.pos + Vector2(2.0 + 0.5, 0))
+		var b := _dummy(w, p.pos + Vector2(10.0 + 0.5, 0))
+		var near_k := p.crit_k(a) - p.crit_mul
+		var far_k := p.crit_k(b) - p.crit_mul
+		if cid == "berserker":
+			eq([snappedf(near_k, 0.01), snappedf(far_k, 0.01)], [0.15, 0.0], "파수꾼: 가까운 적만")
+		else:
+			eq([snappedf(near_k, 0.01), snappedf(far_k, 0.01)], [0.0, 0.15], cid + ": 먼 적만")
+		World.release_made()
+
+
+## 지나간 자리의 폭풍(40 나): 폭 3m 안 지나간 적마다 평타 한 바퀴(타마다), 3초에 한 번.
+func test_dodge_storm() -> void:
+	var w := _world()
+	_lv(w, 45, "agi=40:bbbbb")
+	_step(w, 0.05)
+	var p := w.player
+	var e1 := _dummy(w, p.pos + Vector2(-1.5, 1.5))
+	var e2 := _dummy(w, p.pos + Vector2(-2.5, -1.4))
+	_step(w, 0.05)
+	var evs := _dash_left(w)
+	var hs := _tree_hits(evs, "dodge_storm")
+	eq(hs.size(), 2 * p.combo_hits.size(), "적마다 평타 한 바퀴")
+	var tot := 0.0
+	for h: Dictionary in p.combo_hits:
+		tot += float(h["mul"])
+	var got := 0.0
+	for ev: Dictionary in hs:
+		if int(ev["id"]) == e1.id:
+			got += float(ev["dmg"])
+	near(got, w.combo_amt(e1, tot), w.combo_amt(e1, tot) * 0.03, "세 타 배 합 × 1.0")
+	check(e2.hp < e2.hp_max, "둘째 적도")
+	_step(w, 0.6)
+	p.dash_cd_t = 0.0
+	p.dash_spare = 0
+	e1.pos = p.pos + Vector2(-1.5, 0.9)
+	_step(w, 0.05)
+	var ev2 := _dash_left(w)
+	eq(_tree_hits(ev2, "dodge_storm").size(), 0, "3초 안엔 다시 안 함")
+	eq(_tree_hits(ev2, "dodge_cut").size(), 1, "(그 길 위에 적이 있었음 — 칼바람은 맞음)")
+	World.release_made()

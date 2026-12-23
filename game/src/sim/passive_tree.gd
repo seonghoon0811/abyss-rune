@@ -42,6 +42,11 @@ var _shock_q: Array[Dictionary] = []   ## 늦게 울릴 땅 {t, pos, amt, r}
 var _echo_key: StringName = &""     ## 되치는 마무리(힘 40 나): 맺음을 뺀 마지막 기술과 그 시각
 var _echo_t := -99.0
 var _echo_ready := 0.0
+var _dash_seen := 0                 ## 스치는 칼바람·지나간 자리의 폭풍(민첩 9·40 나): 마지막으로 본 Player.dash_n
+var _dash_open := false             ## 그 회피가 아직 안 끝남(끝나면 지나간 길을 셈)
+var _dash_from := Vector2.ZERO
+var _storm_ready := 0.0
+var _ccd: Array[Vector2] = []       ## 날 선 손(민첩 18 나): 최근 1초의 (시각, 줄인 초)
 
 
 func _init(world: World) -> void:
@@ -164,6 +169,10 @@ func reset() -> void:
 	_shock_q.clear()
 	_echo_t = -99.0
 	_echo_ready = 0.0
+	_dash_seen = w.player.dash_n
+	_dash_open = false
+	_storm_ready = 0.0
+	_ccd.clear()
 	_hit_seen = w.player.hit_taken_n
 	_cheat_seen = w.player.cheat_n
 	_color_at.clear()
@@ -179,6 +188,7 @@ func tick(dt: float) -> void:
 	var p := w.player
 	_tick_vit(dt)
 	_tick_shock()
+	_tick_dodge()
 	if p.cast_n != _cast_seen:   # 기술을 쓴 순간(물드는 자동 룬이 그 색을 씀)
 		_cast_seen = p.cast_n
 		if p.act == Player.Act.SKILL:
@@ -421,13 +431,73 @@ func _note_cast() -> void:
 		_shock_key = p.skill_key
 
 
+## 회피가 끝나면 지나간 길(시작 → 끝 자리)을 셈: 스치는 칼바람(민첩 9 나) = 폭 w m 안 적마다 평타 한 대 × mul,
+## 지나간 자리의 폭풍(민첩 40 나) = 폭 w m 안 적마다 평타 한 바퀴(세 타 배 합) × mul, cd초에 한 번. 둘 다 회피 한 번에 적 하나를 한 번만, 치명 없음.
+func _tick_dodge() -> void:
+	var p := w.player
+	if p.dash_n != _dash_seen:
+		if _dash_open:   # 회피가 끝나자마자 다음 회피 — 앞 회피는 새 회피를 시작한 자리까지
+			_dodge_path(_dash_from, p.dash_from)
+		_dash_seen = p.dash_n
+		_dash_open = true
+		_dash_from = p.dash_from
+	if _dash_open and p.act != Player.Act.DASH:
+		_dash_open = false
+		_dodge_path(_dash_from, p.pos)
+
+
+func _dodge_path(a: Vector2, b: Vector2) -> void:
+	var g := _g()
+	var dc := g.tree_node("agi.dodge_cut")
+	var ds := g.tree_node("agi.dodge_storm")
+	if ds.is_empty() or w.time < _storm_ready:
+		ds = {}
+	if dc.is_empty() and ds.is_empty():
+		return
+	var hw := maxf(float(dc.get("w", 0.0)), float(ds.get("w", 0.0))) * 0.5
+	var mid := (a + b) * 0.5
+	var ids: Array[int] = []
+	var cut_ids: Array[int] = []
+	for o in w.hash.query(mid, a.distance_to(b) * 0.5 + hw + 1.2, 1.2):
+		var en := o as Enemy
+		if en == null or not en.targetable():
+			continue
+		var d := Geometry2D.get_closest_point_to_segment(en.pos, a, b).distance_to(en.pos) - en.radius
+		if not ds.is_empty() and d <= float(ds.get("w", 3.0)) * 0.5:
+			ids.append(en.id)
+		if not dc.is_empty() and d <= float(dc.get("w", 2.0)) * 0.5:
+			cut_ids.append(en.id)
+	var p := w.player
+	var hits: Array = p.combo_hits
+	if not dc.is_empty():
+		var avg := 0.0
+		for h: Dictionary in hits:
+			avg += float(h.get("mul", 1.0))
+		avg /= maxf(float(hits.size()), 1.0)
+		for id: int in cut_ids:
+			var en := w.enemy_by_id(id)
+			if en != null and en.targetable():
+				_deal(en, w.combo_amt(en, avg) * float(dc.get("mul", 1.5)), a, &"", "dodge_cut", "combo")
+		w.events.push(&"tree_dodge_cut", {"from": a, "to": b, "w": float(dc.get("w", 2.0)), "hits": cut_ids.size()})
+	if not ds.is_empty() and not ids.is_empty():
+		_storm_ready = w.time + float(ds.get("cd", 3.0))
+		for id: int in ids:
+			for h: Dictionary in hits:   # 평타 한 바퀴: 타마다 따로(쓰러지면 멈춤)
+				var en := w.enemy_by_id(id)
+				if en == null or not en.targetable():
+					break
+				_deal(en, w.combo_amt(en, float(h.get("mul", 1.0))) * float(ds.get("mul", 1.0)), b, &"", "dodge_storm", "combo")
+		w.events.push(&"tree_dodge_storm", {"from": a, "to": b, "ids": ids})
+
+
 ## 기술이 적을 맞혔다(World.hit_enemy · strike_area, src skill): 땅울림이 셀 피해. amount = 받은 피해(치명이면 치명 배 뺌).
 func on_skill_hit(e: Enemy, amount: float, key: StringName, crit: bool) -> void:
 	if w.player.act == Player.Act.SKILL:
 		_note_cast()
 	if _shock_cast == -1 or node_src != "" or key != _shock_key or w.player.cast_n != _shock_cast:
 		return
-	var a := amount / (w.player.crit_mul if crit and w.player.crit_mul > 0.0 else 1.0)
+	var ck := w.player.crit_k(e)
+	var a := amount / (ck if crit and ck > 0.0 else 1.0)
 	_shock_hit[e.id] = float(_shock_hit.get(e.id, 0.0)) + a
 	_shock_at = e.pos
 
@@ -478,8 +548,23 @@ func on_crit(e: Enemy, amount: float, src: String, key: StringName, died: bool) 
 		if pts.size() > 1:
 			arcs += pts.size() - 1
 			w.events.push(&"tree_arc", {"pts": pts, "src": src})
-	var fr := g.tree_node("agi.free_recast")
 	var p := w.player
+	var cc := g.tree_node("agi.crit_cd")
+	if not cc.is_empty():   # 날 선 손(민첩 18 나): 치명타마다 맺음 뺀 기술 대기 cut초 — 1초에 per_s초까지
+		var used := 0.0
+		var keep: Array[Vector2] = []
+		for v: Vector2 in _ccd:
+			if w.time - v.x < 1.0:
+				keep.append(v)
+				used += v.y
+		_ccd = keep
+		var c := minf(float(cc.get("cut", 0.2)), maxf(float(cc.get("per_s", 0.6)) - used, 0.0))
+		if c > 1e-6:
+			_ccd.append(Vector2(w.time, c))
+			for k: StringName in p.skill_cd:
+				if k != &"ult":
+					p.skill_cd[k] = maxf(float(p.skill_cd[k]) - c, 0.0)
+	var fr := g.tree_node("agi.free_recast")
 	if died and not fr.is_empty() and src == "skill" and key != &"ult" and p.skills.has(key) and w.time >= _free_ready \
 			and not (p.cast_free and key == p.skill_key):
 		_free_ready = w.time + float(fr.get("cd", 6.0))

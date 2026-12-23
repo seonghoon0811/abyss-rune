@@ -1193,7 +1193,7 @@ func _resolve_player_strike() -> void:
 		if d.length_squared() > 0.04 and absf(angle_difference(player.swing_dir.angle(), d.angle())) > half + atan2(e.radius, d.length()):
 			continue
 		var is_crit := rng.chance(player.crit)
-		var amount := player.base_dmg * float(h["mul"]) * player.dmg_mul() * (player.crit_mul if is_crit else 1.0) * combat.dmg_k(e) * out_k(e, "combo", &"")
+		var amount := player.base_dmg * float(h["mul"]) * player.dmg_mul() * (player.crit_k(e) if is_crit else 1.0) * combat.dmg_k(e) * out_k(e, "combo", &"")
 		var dir := d.normalized() if d.length_squared() > 1e-6 else player.swing_dir
 		var died := e.take_hit(amount, dir, knock)
 		if not died:
@@ -1272,6 +1272,11 @@ func _twin(p: Dictionary, origin: Vector2, dir: Vector2, key: StringName, how: S
 		events.push(&"tree_twin", {"key": key, "pos": player.pos, "gap": float(tw.get("gap", 0.25))})
 
 
+## 평타 한 대(배 mul)의 피해 — 치명 없이, 평타가 받는 배수 그대로(스치는 칼바람·지나간 자리의 폭풍).
+func combo_amt(e: Enemy, mul: float) -> float:
+	return player.base_dmg * mul * player.dmg_mul() * combat.dmg_k(e) * out_k(e, "combo", &"")
+
+
 ## 되치는 마무리(패시브 힘 40 나): 그 기술의 판정을 k배로 한 번 더(평타 방향·지금 자리, 룬빛·대기·셈·룬 변화 덤 없음). 판정 사이 간격은 그대로.
 func echo_skill(key: StringName, k: float) -> void:
 	var def: Dictionary = player.skills.get(key, {})
@@ -1321,7 +1326,7 @@ func hit_enemy(e: Enemy, mul: float, knock: float, dir: Vector2, src: String, ke
 	var r := auto_rng if src == "auto" else rng
 	var cb: float = mods.crit_bonus(e, key) if src == "skill" else 0.0
 	var is_crit := r.chance(player.crit + cb) or sure_crit   # sure_crit = 매의 눈(g1.3.189)처럼 반드시 급소
-	var amount := player.base_dmg * mul * player.dmg_mul() * (player.crit_mul if is_crit else 1.0) * combat.dmg_k(e) * out_k(e, src, key)
+	var amount := player.base_dmg * mul * player.dmg_mul() * (player.crit_k(e) if is_crit else 1.0) * combat.dmg_k(e) * out_k(e, src, key)
 	var died := e.take_hit(amount, dir, knock, stun, 0.0, time)
 	wake_pack(e)
 	dmg_by[src] = float(dmg_by.get(src, 0.0)) + amount
@@ -3086,7 +3091,7 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 			emul += float(p["per_wound"]) * float(e.wounds)
 			popped = bool(p.get("consume", true))
 		var is_crit := (auto_rng if src == "auto" else rng).chance(player.crit + (mods.crit_bonus(e, key) if src == "skill" else 0.0))
-		var amount := player.base_dmg * emul * player.dmg_mul() * (player.crit_mul if is_crit else 1.0) * combat.dmg_k(e) * out_k(e, src, key)
+		var amount := player.base_dmg * emul * player.dmg_mul() * (player.crit_k(e) if is_crit else 1.0) * combat.dmg_k(e) * out_k(e, src, key)
 		if src == "skill" and key == player.skill_key:
 			amount *= player.burn_k   # 불씨를 태운 무거운 기술
 			if player.guard_hits > 0 and float(p.get("counter_k", 0.0)) > 0.0:
@@ -3533,7 +3538,7 @@ func _wave_target(seek: float) -> Enemy:
 
 func _auto_hit(e: Enemy, mul: float, knock: float, dir: Vector2, key: StringName, stun := 0.0) -> void:
 	var is_crit := auto_rng.chance(player.crit)
-	var amount := player.base_dmg * mul * player.dmg_mul() * (player.crit_mul if is_crit else 1.0) * combat.dmg_k(e) * out_k(e, "auto", key)
+	var amount := player.base_dmg * mul * player.dmg_mul() * (player.crit_k(e) if is_crit else 1.0) * combat.dmg_k(e) * out_k(e, "auto", key)
 	var died := e.take_hit(amount, dir, knock, stun, 0.0, time)
 	wake_pack(e)
 	dmg_by["auto"] = float(dmg_by.get("auto", 0.0)) + amount

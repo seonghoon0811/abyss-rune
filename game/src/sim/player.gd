@@ -198,6 +198,7 @@ var variety_t: float = 0.0           ## 다음 기술까지 남은 이음 시간
 var _variety_last: StringName = &""
 var twin_count := 0                  ## 세 번째는 두 번(지능 40 가): 맺음 기술을 뺀 기술 쓴 수
 var twin_now := false                ## 이번 기술이 두 번 나가는가(World가 판정마다 늦은 한 번을 더 검)
+var after_dodge_t := 0.0             ## 가벼운 발(민첩 4 나): 회피 뒤 빨라짐 남은 초
 var dash_spare := 0                  ## 두 번째 회피(민첩 18 가): 지금 회피 말고 모아 둔 회피 수(0 ~ n−1)
 var _dash_refill := 0.0              ## 모아 둘 회피가 차기까지 남은 초(지금 회피가 준비된 뒤에만 흐름 — 대기는 하나씩 참)
 var _dash_cut_sum := 0.0             ## 이어 달리기(민첩 9 가): 지금 차는 대기에서 이미 줄인 초
@@ -445,6 +446,7 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 	dash_cd_t = maxf(dash_cd_t - dt, 0.0)
 	_tick_dash_spare(dt)
 	cheat_cd = maxf(cheat_cd - dt, 0.0)
+	after_dodge_t = maxf(after_dodge_t - dt, 0.0)
 	for k: StringName in free_t.keys():
 		free_t[k] = float(free_t[k]) - dt
 		if float(free_t[k]) <= 0.0:
@@ -725,6 +727,9 @@ func _start_dash(cmd: PlayerCmd) -> void:
 			_dash_refill = dash_cd_full()
 	iframe_t = dash_iframe
 	_dash_buf = -1.0
+	var ad := growth.tree_node("agi.after_dodge")
+	if not ad.is_empty():   # 가벼운 발: 회피가 끝난 뒤 t초
+		after_dodge_t = dash_time + float(ad.get("t", 2.0))
 	if growth.gear("after_dash_dmg") > 0.0:
 		riposte_t = AFTER_T
 	attack_target = -1
@@ -1446,6 +1451,28 @@ func tree_guard() -> float:
 	return t
 
 
+## 걷는 빠르기에 더하는 몫: 기술 덤·숨등 덤·바람길 + 가벼운 발(민첩 4 나, 함께 move_cap까지 — 앞의 것이 이미 넘으면 그대로).
+func move_extra() -> float:
+	var x := (buff_speed if buff_t > 0.0 else 0.0) + (float(boon.get("speed", 0.0)) if boon_t > 0.0 else 0.0) + haste_k
+	if after_dodge_t > 0.0:
+		var ad := growth.tree_node("agi.after_dodge")
+		if not ad.is_empty():
+			x = minf(x + float(ad.get("speed", 0.2)), maxf(x, float(growth.tree_cfg.get("move_cap", 0.4))))
+	return x
+
+
+## 치명 배: 장비 치명 피해 + 급소 거리(민첩 28 나 — 직업 제 거리에서 맞힌 적이면 crit_mul만큼 더).
+func crit_k(e: Enemy) -> float:
+	var fc := growth.tree_node("agi.far_crit")
+	if fc.is_empty() or e == null:
+		return crit_mul
+	var dr: Array = (fc.get("dist", {}) as Dictionary).get(class_id, [])
+	if dr.size() < 2:
+		return crit_mul
+	var d := pos.distance_to(e.pos) - e.radius
+	return crit_mul + (float(fc.get("crit_mul", 0.15)) if d >= float(dr[0]) and d <= float(dr[1]) else 0.0)
+
+
 ## 넓은 마무리(힘 4 나): 평타 마지막 타 넓이 배 — 장비 넓힘·지능 길과 더해 area_cap(60%)까지만.
 func combo_wide_k() -> float:
 	var wl := growth.tree_node("str.wide_last")
@@ -1717,7 +1744,7 @@ func _move(dt: float) -> void:
 		return
 	# 속도 크기는 시간 상수 accel_tau로 붙고(프레임 수와 무관), 방향은 바로 다음 점 쪽(디아블로·로아식 반응).
 	var k := 1.0 - exp(-dt / accel_tau) if accel_tau > 0.0 else 1.0
-	cur_speed = lerpf(cur_speed, speed * (1.0 + (buff_speed if buff_t > 0.0 else 0.0) + (float(boon.get("speed", 0.0)) if boon_t > 0.0 else 0.0) + haste_k), k)
+	cur_speed = lerpf(cur_speed, speed * (1.0 + move_extra()), k)
 	var budget := cur_speed * dt
 	var start := pos
 	# 한 칸 안에서 여러 꺾임점을 지나도 속도를 잃지 않게 남은 거리만큼 이어서 간다.
