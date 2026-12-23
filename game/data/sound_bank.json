@@ -1,7 +1,7 @@
 {
  "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
- "count": 849,
- "files": 3356,
+ "count": 906,
+ "files": 3489,
  "sounds": {
   "amb/bed/abbey": {
    "files": [
@@ -1073,6 +1073,321 @@
    "cat": "boss",
    "desc": "파고들어 솟기: 땅속을 긁고 지나감 → 흙 터지며 솟음"
   },
+  "boss/move_bw_call_up": {
+   "files": [
+    "res://assets/audio/boss/move_bw_call_up/0.ogg",
+    "res://assets/audio/boss/move_bw_call_up/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "부관 근무자 호출: 창대로 바닥을 두 번 → 방패 부딪히는 소리"
+  },
+  "boss/move_bw_chop": {
+   "files": [
+    "res://assets/audio/boss/move_bw_chop/0.ogg",
+    "res://assets/audio/boss/move_bw_chop/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "로크 쇠지레 두 번: 짧은 쇠 휘두름 + 돌바닥을 치는 쇠"
+  },
+  "boss/move_bw_count": {
+   "files": [
+    "res://assets/audio/boss/move_bw_count/0.ogg",
+    "res://assets/audio/boss/move_bw_count/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "리안 하나, 둘, 셋: 셋을 세며 쏘고 한 박자 쉬어 마지막"
+  },
+  "boss/move_bw_crank": {
+   "files": [
+    "res://assets/audio/boss/move_bw_crank/0.ogg",
+    "res://assets/audio/boss/move_bw_crank/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "태엽 두 바퀴: 톱니 걸리는 소리가 빨라지다 크게 두 번 돎"
+  },
+  "boss/move_bw_dig_out": {
+   "files": [
+    "res://assets/audio/boss/move_bw_dig_out/0.ogg",
+    "res://assets/audio/boss/move_bw_dig_out/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "구스 담 밑에서 파고들기: 땅속을 긁다가 셋이 터져 나옴"
+  },
+  "boss/move_bw_dogs": {
+   "files": [
+    "res://assets/audio/boss/move_bw_dogs/0.ogg",
+    "res://assets/audio/boss/move_bw_dogs/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "오스 개 이름 부르기: 부르는 목소리 → 짖으며 달려옴"
+  },
+  "boss/move_bw_haul": {
+   "files": [
+    "res://assets/audio/boss/move_bw_haul/0.ogg",
+    "res://assets/audio/boss/move_bw_haul/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "베르카 쇠사슬 당기기: 사슬이 날아가 걸림 → 땅을 침"
+  },
+  "boss/move_bw_last_bell": {
+   "files": [
+    "res://assets/audio/boss/move_bw_last_bell/0.ogg",
+    "res://assets/audio/boss/move_bw_last_bell/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "하록 근무 끝 종: 쇠판을 세 번 쳐 울림이 고리로 번짐"
+  },
+  "boss/move_bw_log": {
+   "files": [
+    "res://assets/audio/boss/move_bw_log/0.ogg",
+    "res://assets/audio/boss/move_bw_log/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "토르 젖은 장작 던지기: 나무가 날아와 구름"
+  },
+  "boss/move_bw_nock": {
+   "files": [
+    "res://assets/audio/boss/move_bw_nock/0.ogg",
+    "res://assets/audio/boss/move_bw_nock/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "리안 발밑에 꽂기: 살 둘이 떨어져 박힘"
+  },
+  "boss/move_bw_pair": {
+   "files": [
+    "res://assets/audio/boss/move_bw_pair/0.ogg",
+    "res://assets/audio/boss/move_bw_pair/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "오스 두 대 메겨 쏘기: 시위 둘"
+  },
+  "boss/move_bw_plate": {
+   "files": [
+    "res://assets/audio/boss/move_bw_plate/0.ogg",
+    "res://assets/audio/boss/move_bw_plate/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "도막 방패째 들이받기: 쇠판 걸친 몸이 부딪힘"
+  },
+  "boss/move_bw_plate_slam": {
+   "files": [
+    "res://assets/audio/boss/move_bw_plate_slam/0.ogg",
+    "res://assets/audio/boss/move_bw_plate_slam/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "도막 방패 내려찍기: 쇠판이 바닥을 때려 울림"
+  },
+  "boss/move_bw_pry": {
+   "files": [
+    "res://assets/audio/boss/move_bw_pry/0.ogg",
+    "res://assets/audio/boss/move_bw_pry/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "담판 젖히기: 돌판 셋이 차례로 들렸다 엎어짐"
+  },
+  "boss/move_bw_roll": {
+   "files": [
+    "res://assets/audio/boss/move_bw_roll/0.ogg",
+    "res://assets/audio/boss/move_bw_roll/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "하록 당직 호명: 이름을 부를 때마다 발밑이 울림, 셋째가 가장 큼"
+  },
+  "boss/move_bw_salute": {
+   "files": [
+    "res://assets/audio/boss/move_bw_salute/0.ogg",
+    "res://assets/audio/boss/move_bw_salute/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "세온 경례하고 찌르기: 뒤꿈치를 붙임 → 창이 길게 나감"
+  },
+  "boss/move_bw_scrap_rain": {
+   "files": [
+    "res://assets/audio/boss/move_bw_scrap_rain/0.ogg",
+    "res://assets/audio/boss/move_bw_scrap_rain/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "베르카 고철 쏟기: 쇠판 셋이 쏟아져 떨어짐"
+  },
+  "boss/move_bw_spring": {
+   "files": [
+    "res://assets/audio/boss/move_bw_spring/0.ogg",
+    "res://assets/audio/boss/move_bw_spring/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "튀어 나간 태엽: 쇠줄이 핑 튀어 네 갈래로, 두 번"
+  },
+  "boss/move_bw_weight": {
+   "files": [
+    "res://assets/audio/boss/move_bw_weight/0.ogg",
+    "res://assets/audio/boss/move_bw_weight/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "로크 저울추 던지기: 던지는 숨 → 추가 돌에 떨어짐"
+  },
+  "boss/move_bw_yank": {
+   "files": [
+    "res://assets/audio/boss/move_bw_yank/0.ogg",
+    "res://assets/audio/boss/move_bw_yank/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "하나 걸어서 당기기: 쇠갈고리 나감 → 끌려와 부딪힘"
+  },
+  "boss/move_capt_sweep": {
+   "files": [
+    "res://assets/audio/boss/move_capt_sweep/0.ogg",
+    "res://assets/audio/boss/move_capt_sweep/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "부관 창대 쓸기: 긴 창대가 낮게 쓸고 지나감"
+  },
   "boss/move_cart_charge": {
    "files": [
     "res://assets/audio/boss/move_cart_charge/0.ogg",
@@ -1210,6 +1525,22 @@
    "cat": "boss",
    "desc": "거상 「지지는 일」: 판정 박자에 맞춘 몸짓(rune_beam) — 들어 올림·휘두름·목소리·machine"
   },
+  "boss/move_cl_cut": {
+   "files": [
+    "res://assets/audio/boss/move_cl_cut/0.ogg",
+    "res://assets/audio/boss/move_cl_cut/1.ogg",
+    "res://assets/audio/boss/move_cl_cut/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 50,
+   "cat": "boss",
+   "desc": "거상 「나누는 일」: 판정 박자에 맞춘 몸짓(rune_beam) — 들어 올림·휘두름·목소리·machine"
+  },
   "boss/move_cl_march": {
    "files": [
     "res://assets/audio/boss/move_cl_march/0.ogg",
@@ -1241,6 +1572,22 @@
    "dist": 50,
    "cat": "boss",
    "desc": "거상 「열이 넘치다」: 판정 박자에 맞춘 몸짓(rune_ring) — 들어 올림·휘두름·목소리·machine"
+  },
+  "boss/move_cl_plan": {
+   "files": [
+    "res://assets/audio/boss/move_cl_plan/0.ogg",
+    "res://assets/audio/boss/move_cl_plan/1.ogg",
+    "res://assets/audio/boss/move_cl_plan/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 50,
+   "cat": "boss",
+   "desc": "거상 「적힌 차례대로」: 판정 박자에 맞춘 몸짓(rune_beam) — 들어 올림·휘두름·목소리·machine"
   },
   "boss/move_cl_press": {
    "files": [
@@ -1417,6 +1764,38 @@
    "cat": "boss",
    "desc": "결정 포식자 「앞발로 짓누르기」: 판정 박자에 맞춘 몸짓(slam·swipe) — 들어 올림·휘두름·목소리·crystal"
   },
+  "boss/move_cp_dive": {
+   "files": [
+    "res://assets/audio/boss/move_cp_dive/0.ogg",
+    "res://assets/audio/boss/move_cp_dive/1.ogg",
+    "res://assets/audio/boss/move_cp_dive/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 50,
+   "cat": "boss",
+   "desc": "결정 포식자 「땅속으로 쫓아와 솟기」: 판정 박자에 맞춘 몸짓(burrow·crystal·shard) — 들어 올림·휘두름·목소리·crystal"
+  },
+  "boss/move_cp_dive2": {
+   "files": [
+    "res://assets/audio/boss/move_cp_dive2/0.ogg",
+    "res://assets/audio/boss/move_cp_dive2/1.ogg",
+    "res://assets/audio/boss/move_cp_dive2/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 50,
+   "cat": "boss",
+   "desc": "결정 포식자 「파고들어 두 번 터뜨리기」: 판정 박자에 맞춘 몸짓(burrow·crystal·shard) — 들어 올림·휘두름·목소리·crystal"
+  },
   "boss/move_cp_eat": {
    "files": [
     "res://assets/audio/boss/move_cp_eat/0.ogg",
@@ -1586,6 +1965,66 @@
    "dist": 60,
    "cat": "boss",
    "desc": "죽음의 종: 성당 종이 아닌 고대 룬 공명판 — 어긋난 배음이 낮게 울리고 길게 맥놀이"
+  },
+  "boss/move_deed_guard": {
+   "files": [
+    "res://assets/audio/boss/move_deed_guard/0.ogg",
+    "res://assets/audio/boss/move_deed_guard/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "파수장 문서함 앞을 막다: 방패를 세움 → 크게 밀어냄"
+  },
+  "boss/move_deed_list": {
+   "files": [
+    "res://assets/audio/boss/move_deed_list/0.ogg",
+    "res://assets/audio/boss/move_deed_list/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "파수장 빠진 이름 부르기: 쉰 목소리가 이름을 부를 때마다 바닥이 터짐"
+  },
+  "boss/move_deed_pages": {
+   "files": [
+    "res://assets/audio/boss/move_deed_pages/0.ogg",
+    "res://assets/audio/boss/move_deed_pages/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "파수장 낱장 날리기: 마른 낱장이 부채로 날아감"
+  },
+  "boss/move_deed_seal": {
+   "files": [
+    "res://assets/audio/boss/move_deed_seal/0.ogg",
+    "res://assets/audio/boss/move_deed_seal/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "파수장 봉인 도장: 도장이 돌에 찍힘"
   },
   "boss/move_dynamite": {
    "files": [
@@ -1856,6 +2295,22 @@
    "cat": "boss",
    "desc": "(임시: boss/move_roar 소리를 빌림, 제 소리 만들 것)"
   },
+  "boss/move_gate_rows": {
+   "files": [
+    "res://assets/audio/boss/move_gate_rows/0.ogg",
+    "res://assets/audio/boss/move_gate_rows/1.ogg",
+    "res://assets/audio/boss/move_gate_rows/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 50,
+   "cat": "boss",
+   "desc": "문짝지기 드랄 「문짝 줄 밀기」: 판정 박자에 맞춘 몸짓() — 들어 올림·휘두름·목소리·armor"
+  },
   "boss/move_gate_rush": {
    "files": [
     "res://assets/audio/boss/move_charge/0.ogg",
@@ -1870,6 +2325,22 @@
    "dist": 44,
    "cat": "boss",
    "desc": "(임시: boss/move_charge 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_gate_rush2": {
+   "files": [
+    "res://assets/audio/boss/move_gate_rush2/0.ogg",
+    "res://assets/audio/boss/move_gate_rush2/1.ogg",
+    "res://assets/audio/boss/move_gate_rush2/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 50,
+   "cat": "boss",
+   "desc": "문짝지기 드랄 「달려가 문짝 찍기」: 판정 박자에 맞춘 몸짓(rush·slam) — 들어 올림·휘두름·목소리·armor"
   },
   "boss/move_gate_shove": {
    "files": [
@@ -1982,6 +2453,22 @@
    "cat": "boss",
    "desc": "문지기 「세 번 두드리기」: 판정 박자(1.1·2.0·2.9초)에 묘문을 쿵·쿵·쿵, 갈수록 낮고 크게 + 땅 울림이 바깥으로 번짐"
   },
+  "boss/move_gk_knock_rev": {
+   "files": [
+    "res://assets/audio/boss/move_gk_knock_rev/0.ogg",
+    "res://assets/audio/boss/move_gk_knock_rev/1.ogg",
+    "res://assets/audio/boss/move_gk_knock_rev/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 50,
+   "cat": "boss",
+   "desc": "묘역의 문지기 「거꾸로 두드리기」: 판정 박자에 맞춘 몸짓(ring·slam) — 들어 올림·휘두름·목소리·chain"
+  },
   "boss/move_gk_leap": {
    "files": [
     "res://assets/audio/boss/move_gk_leap/0.ogg",
@@ -1997,6 +2484,22 @@
    "dist": 50,
    "cat": "boss",
    "desc": "묘역의 문지기 「문을 막아서는 도약」: 판정 박자에 맞춘 몸짓(slam) — 들어 올림·휘두름·목소리·chain"
+  },
+  "boss/move_gk_roof": {
+   "files": [
+    "res://assets/audio/boss/move_gk_roof/0.ogg",
+    "res://assets/audio/boss/move_gk_roof/1.ogg",
+    "res://assets/audio/boss/move_gk_roof/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 50,
+   "cat": "boss",
+   "desc": "묘역의 문지기 「지붕까지 뛰어 막아서기」: 판정 박자에 맞춘 몸짓(ring·slam) — 들어 올림·휘두름·목소리·chain"
   },
   "boss/move_gk_shove": {
    "files": [
@@ -2163,6 +2666,21 @@
    "cat": "boss",
    "desc": "(임시: enemy/beast_alpha/vo_attack 소리를 빌림, 제 소리 만들 것)"
   },
+  "boss/move_gnaw_spade": {
+   "files": [
+    "res://assets/audio/boss/move_gnaw_spade/0.ogg",
+    "res://assets/audio/boss/move_gnaw_spade/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "구스 흙 퍼 끼얹기: 삽이 흙을 뜸 → 흙이 쏟아짐, 두 번"
+  },
   "boss/move_grain_split": {
    "files": [
     "res://assets/audio/boss/move_grain_split/0.ogg",
@@ -2222,6 +2740,66 @@
    "dist": 40,
    "cat": "boss",
    "desc": "벤 묻힌 이 깨우기: 삽으로 땅을 두드림 → 흙 속 긁는 소리 + 신음"
+  },
+  "boss/move_halb_edge": {
+   "files": [
+    "res://assets/audio/boss/move_halb_edge/0.ogg",
+    "res://assets/audio/boss/move_halb_edge/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "파수장 방패 모서리 두 번: 쇠 모서리가 좌우로"
+  },
+  "boss/move_harok_all": {
+   "files": [
+    "res://assets/audio/boss/move_harok_all/0.ogg",
+    "res://assets/audio/boss/move_harok_all/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "하록 당직자 전원 집합: 짧은 나팔 → 활 든 근무자가 나섬"
+  },
+  "boss/move_harok_press": {
+   "files": [
+    "res://assets/audio/boss/move_harok_press/0.ogg",
+    "res://assets/audio/boss/move_harok_press/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "하록 방패로 밀고 가기: 무거운 발 셋 → 방패가 부딪힘"
+  },
+  "boss/move_harok_turn": {
+   "files": [
+    "res://assets/audio/boss/move_harok_turn/0.ogg",
+    "res://assets/audio/boss/move_harok_turn/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "하록 반 바퀴 교대: 방패를 휘둘러 왼쪽, 다시 오른쪽"
   },
   "boss/move_hook_rake": {
    "files": [
@@ -2407,6 +2985,21 @@
    "cat": "boss",
    "desc": "오르엔(등 틀을 내려놓은 뒤) 「두 손으로 몰아치기」: 판정 박자에 맞춘 몸짓(slam·swipe) — 들어 올림·휘두름·목소리·cloth"
   },
+  "boss/move_lian_gap": {
+   "files": [
+    "res://assets/audio/boss/move_lian_gap/0.ogg",
+    "res://assets/audio/boss/move_lian_gap/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "리안 거리 벌리고 세 갈래: 물러서는 발 → 시위 셋이 한꺼번에"
+  },
   "boss/move_light_step": {
    "files": [
     "res://assets/audio/boss/move_light_step/0.ogg",
@@ -2516,6 +3109,38 @@
    "dist": 50,
    "cat": "boss",
    "desc": "등지기 오르엔 「거둔 빛 쏟기」: 판정 박자에 맞춘 몸짓(ring·slam) — 들어 올림·휘두름·목소리·lantern"
+  },
+  "boss/move_lk_shelter": {
+   "files": [
+    "res://assets/audio/boss/move_lk_shelter/0.ogg",
+    "res://assets/audio/boss/move_lk_shelter/1.ogg",
+    "res://assets/audio/boss/move_lk_shelter/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 50,
+   "cat": "boss",
+   "desc": "등지기 오르엔 「큰 등 곁만 남기기」: 판정 박자에 맞춘 몸짓(roar) — 들어 올림·휘두름·목소리·lantern"
+  },
+  "boss/move_lk_shelter2": {
+   "files": [
+    "res://assets/audio/boss/move_lk_shelter2/0.ogg",
+    "res://assets/audio/boss/move_lk_shelter2/1.ogg",
+    "res://assets/audio/boss/move_lk_shelter2/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 50,
+   "cat": "boss",
+   "desc": "등지기 오르엔 「옮겨 켜지는 등」: 판정 박자에 맞춘 몸짓(roar) — 들어 올림·휘두름·목소리·lantern"
   },
   "boss/move_lk_shine": {
    "files": [
@@ -2673,6 +3298,38 @@
    "dist": 50,
    "cat": "boss",
    "desc": "감독 모르크 「팔에 감은 쇠사슬 채찍」: 판정 박자에 맞춘 몸짓(chainlash) — 들어 올림·휘두름·목소리·armor"
+  },
+  "boss/move_mr_lanes": {
+   "files": [
+    "res://assets/audio/boss/move_mr_lanes/0.ogg",
+    "res://assets/audio/boss/move_mr_lanes/1.ogg",
+    "res://assets/audio/boss/move_mr_lanes/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 50,
+   "cat": "boss",
+   "desc": "감독 모르크 「선로 발파」: 판정 박자에 맞춘 몸짓(blast) — 들어 올림·휘두름·목소리·armor"
+  },
+  "boss/move_mr_lanes3": {
+   "files": [
+    "res://assets/audio/boss/move_mr_lanes3/0.ogg",
+    "res://assets/audio/boss/move_mr_lanes3/1.ogg",
+    "res://assets/audio/boss/move_mr_lanes3/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 50,
+   "cat": "boss",
+   "desc": "감독 모르크 「선로 발파 세 번」: 판정 박자에 맞춘 몸짓(blast) — 들어 올림·휘두름·목소리·armor"
   },
   "boss/move_mr_order": {
    "files": [
@@ -2968,9 +3625,119 @@
    "max": 1,
    "pos": true,
    "loop": false,
+   "dist": 50,
+   "cat": "boss",
+   "desc": "우리 스물여섯 「두 번 휘두르기」: 판정 박자에 맞춘 몸짓(swipe) — 들어 올림·휘두름·목소리·chain"
+  },
+  "boss/move_nm_two": {
+   "files": [
+    "res://assets/audio/boss/move_nm_two/0.ogg",
+    "res://assets/audio/boss/move_nm_two/1.ogg",
+    "res://assets/audio/boss/move_nm_two/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 50,
+   "cat": "boss",
+   "desc": "우리 스물여섯 「둘이 먼저 나선다」: 판정 박자에 맞춘 몸짓(rush·slam) — 들어 올림·휘두름·목소리·chain"
+  },
+  "boss/move_orban_pot": {
+   "files": [
+    "res://assets/audio/boss/move_orban_pot/0.ogg",
+    "res://assets/audio/boss/move_orban_pot/1.ogg",
+    "res://assets/audio/boss/move_orban_pot/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 50,
+   "cat": "boss",
+   "desc": "봉화지기 오르반 「냄비 뿌리기(불빛 하나)」: 판정 박자에 맞춘 몸짓(erupt) — 들어 올림·휘두름·목소리·lantern"
+  },
+  "boss/move_orban_rake": {
+   "files": [
+    "res://assets/audio/boss/move_orban_rake/0.ogg",
+    "res://assets/audio/boss/move_orban_rake/1.ogg",
+    "res://assets/audio/boss/move_orban_rake/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 50,
+   "cat": "boss",
+   "desc": "봉화지기 오르반 「불갈고리 휘두르기」: 판정 박자에 맞춘 몸짓(swipe) — 들어 올림·휘두름·목소리·lantern"
+  },
+  "boss/move_orban_three": {
+   "files": [
+    "res://assets/audio/boss/move_orban_three/0.ogg",
+    "res://assets/audio/boss/move_orban_three/1.ogg",
+    "res://assets/audio/boss/move_orban_three/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 50,
+   "cat": "boss",
+   "desc": "봉화지기 오르반 「불빛 셋」: 판정 박자에 맞춘 몸짓() — 들어 올림·휘두름·목소리·lantern"
+  },
+  "boss/move_orban_two": {
+   "files": [
+    "res://assets/audio/boss/move_orban_two/0.ogg",
+    "res://assets/audio/boss/move_orban_two/1.ogg",
+    "res://assets/audio/boss/move_orban_two/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 50,
+   "cat": "boss",
+   "desc": "봉화지기 오르반 「불빛 둘」: 판정 박자에 맞춘 몸짓(slam) — 들어 올림·휘두름·목소리·lantern"
+  },
+  "boss/move_order_fold": {
+   "files": [
+    "res://assets/audio/boss/move_order_fold/0.ogg",
+    "res://assets/audio/boss/move_order_fold/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
    "dist": 40,
    "cat": "boss",
-   "desc": "네임드 두 번 휘두르기(일하던 물건 그대로)"
+   "desc": "부관 명령서 접기: 종이 접히는 소리 → 두 줄이 모이고 한가운데로"
+  },
+  "boss/move_oth_heel": {
+   "files": [
+    "res://assets/audio/boss/move_oth_heel/0.ogg",
+    "res://assets/audio/boss/move_oth_heel/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "오스 발로 밀고 쏘기: 뒤로 뛰는 발 → 시위 둘"
   },
   "boss/move_overload": {
    "files": [
@@ -3151,7 +3918,7 @@
    "loop": false,
    "dist": 50,
    "cat": "boss",
-   "desc": "균열의 어미 「알 낳기」: 판정 박자에 맞춘 몸짓(rune_burst) — 들어 올림·휘두름·목소리·chitin"
+   "desc": "균열의 어미 「알 낳기」: 판정 박자에 맞춘 몸짓(void_burst) — 들어 올림·휘두름·목소리·chitin"
   },
   "boss/move_rm_burst": {
    "files": [
@@ -3167,7 +3934,7 @@
    "loop": false,
    "dist": 50,
    "cat": "boss",
-   "desc": "균열의 어미 「배가 터지다」: 판정 박자에 맞춘 몸짓(rune_burst) — 들어 올림·휘두름·목소리·chitin"
+   "desc": "균열의 어미 「배가 터지다」: 판정 박자에 맞춘 몸짓(void_burst) — 들어 올림·휘두름·목소리·chitin"
   },
   "boss/move_rm_call": {
    "files": [
@@ -3214,7 +3981,23 @@
    "loop": false,
    "dist": 50,
    "cat": "boss",
-   "desc": "균열의 어미 「여섯 다리로 두드리기」: 판정 박자에 맞춘 몸짓(rune_burst) — 들어 올림·휘두름·목소리·chitin"
+   "desc": "균열의 어미 「여섯 다리로 두드리기」: 판정 박자에 맞춘 몸짓(void_burst) — 들어 올림·휘두름·목소리·chitin"
+  },
+  "boss/move_rm_drum4": {
+   "files": [
+    "res://assets/audio/boss/move_rm_drum4/0.ogg",
+    "res://assets/audio/boss/move_rm_drum4/1.ogg",
+    "res://assets/audio/boss/move_rm_drum4/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 50,
+   "cat": "boss",
+   "desc": "균열의 어미 「두드리다 주저앉기」: 판정 박자에 맞춘 몸짓(slam·void_burst) — 들어 올림·휘두름·목소리·chitin"
   },
   "boss/move_rm_pounce": {
    "files": [
@@ -3278,7 +4061,7 @@
    "loop": false,
    "dist": 50,
    "cat": "boss",
-   "desc": "균열의 어미 「알주머니 뱉기」: 판정 박자에 맞춘 몸짓(rune_burst) — 들어 올림·휘두름·목소리·chitin"
+   "desc": "균열의 어미 「알주머니 뱉기」: 판정 박자에 맞춘 몸짓(void_burst) — 들어 올림·휘두름·목소리·chitin"
   },
   "boss/move_rm_split": {
    "files": [
@@ -3311,6 +4094,22 @@
    "dist": 50,
    "cat": "boss",
    "desc": "균열의 어미 「낫 내리꽂기」: 판정 박자에 맞춘 몸짓(rush·slam) — 들어 올림·휘두름·목소리·chitin"
+  },
+  "boss/move_rm_three": {
+   "files": [
+    "res://assets/audio/boss/move_rm_three/0.ogg",
+    "res://assets/audio/boss/move_rm_three/1.ogg",
+    "res://assets/audio/boss/move_rm_three/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 50,
+   "cat": "boss",
+   "desc": "균열의 어미 「셋이 부르고 하나가 문다」: 판정 박자에 맞춘 몸짓(rush·slam) — 들어 올림·휘두름·목소리·chitin"
   },
   "boss/move_roar": {
    "files": [
@@ -3371,6 +4170,21 @@
    "dist": 50,
    "cat": "boss",
    "desc": "밀려오는 룬 벽: 두 손으로 땅을 두 번 내려침 + 룬이 땅속으로 번짐"
+  },
+  "boss/move_seon_front": {
+   "files": [
+    "res://assets/audio/boss/move_seon_front/0.ogg",
+    "res://assets/audio/boss/move_seon_front/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "세온 앞으로 나란히: 창대를 휘두르고 한 발 내딛어 찍음"
   },
   "boss/move_shard_nova": {
    "files": [
@@ -3509,6 +4323,21 @@
    "cat": "boss",
    "desc": "촉수 부채: 젖은 채찍질 넷 + 낮은 숨"
   },
+  "boss/move_torv_drag": {
+   "files": [
+    "res://assets/audio/boss/move_torv_drag/0.ogg",
+    "res://assets/audio/boss/move_torv_drag/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "토르 장작단 끌어 넘기기: 장작 셋이 차례로 엎어짐"
+  },
   "boss/move_under_maw": {
    "files": [
     "res://assets/audio/boss/move_under_maw/0.ogg",
@@ -3583,6 +4412,36 @@
    "dist": 40,
    "cat": "boss",
    "desc": "(임시: boss/move_wick_burn 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_well_bucket": {
+   "files": [
+    "res://assets/audio/boss/move_well_bucket/0.ogg",
+    "res://assets/audio/boss/move_well_bucket/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "두레박 휘두르기: 젖은 나무통이 크게 한 바퀴"
+  },
+  "boss/move_well_thrust": {
+   "files": [
+    "res://assets/audio/boss/move_well_thrust/0.ogg",
+    "res://assets/audio/boss/move_well_thrust/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "우물가 찌르기: 긴 창이 나감"
   },
   "boss/move_whirl": {
    "files": [
@@ -14379,6 +15238,21 @@
    "dist": 30.0,
    "cat": "interact",
    "desc": "불 지키기 시작: 낮은 북 둘 + 멀리서 다가오는 신음·바람(적이 몰려옴)"
+  },
+  "world/watch_horn": {
+   "files": [
+    "res://assets/audio/world/watch_horn/0.ogg",
+    "res://assets/audio/world/watch_horn/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -3,
+   "pitch": 0.0,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "interact",
+   "desc": "교대 나팔(외성 보루): 담 전체가 우는 낮은 금속 나팔 한 번 + 담 안을 도는 울림"
   },
   "world/zone_enter": {
    "files": [

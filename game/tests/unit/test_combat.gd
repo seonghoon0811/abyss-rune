@@ -145,7 +145,7 @@ func test_down_and_revive_at_return_point() -> void:
 
 func test_field_packs_spawn_outside_camp() -> void:
 	World.spawn_default = true
-	var w := World.new(default_data(), 7, "field_01")
+	var w := World.new(default_data(), 7, "ash_01")
 	World.spawn_default = false
 	check(w.enemies.size() >= 20, "들판에 몹이 충분히 있다(%d)" % w.enemies.size())
 	var camp := 0
@@ -188,7 +188,7 @@ func _kill_pack(w: World, pi: int) -> int:
 
 func test_field_packs_vary_in_size_and_some_wander() -> void:
 	World.spawn_default = true
-	var w := World.new(default_data(), 7, "field_01")
+	var w := World.new(default_data(), 7, "ash_01")
 	World.spawn_default = false
 	# g1.3.203: 들판 무리 크기는 주인공 레벨을 따라 커진다(레벨 1 = 최대 4마리) → 큰 떼는 레벨이 오른 뒤의 배치로 본다
 	w.player.growth.level = 10
@@ -210,7 +210,7 @@ func test_field_packs_vary_in_size_and_some_wander() -> void:
 	# 시드 셋을 합쳐 본다(시드 7 = 1, 11 = 4, 23 = 1)
 	for sd: int in [11, 23]:
 		World.spawn_default = true
-		var w2 := World.new(default_data(), sd, "field_01")
+		var w2 := World.new(default_data(), sd, "ash_01")
 		World.spawn_default = false
 		w2.player.growth.level = 10
 		w2._spawn_enemies()
@@ -258,7 +258,7 @@ func _field_count(w: World) -> int:
 ## 멀리 쉬는 적은 재우고(자리·상태 그대로), 다가가면 깬다. 쫓던 적은 멀어져도 집까지 돌아온다(g1.3.179).
 func test_far_enemies_sleep_and_wake() -> void:
 	World.spawn_default = true
-	var w := World.new(default_data(), 7, "field_01")
+	var w := World.new(default_data(), 7, "ash_01")
 	World.spawn_default = false
 	var idle := PlayerCmd.new()
 	idle.cursor = w.player.pos
@@ -290,7 +290,7 @@ func test_far_enemies_sleep_and_wake() -> void:
 
 func test_field_packs_respawn_after_camp_visit() -> void:
 	World.spawn_default = true
-	var w := World.new(default_data(), 7, "field_01")
+	var w := World.new(default_data(), 7, "ash_01")
 	World.spawn_default = false
 	var n0 := _field_count(w)
 	var pi := _far_pack(w)
@@ -315,7 +315,7 @@ func test_field_packs_respawn_after_camp_visit() -> void:
 
 func test_field_packs_respawn_after_time_not_near_player() -> void:
 	World.spawn_default = true
-	var w := World.new(data_with({"spawn.respawn_time": 2.0}), 7, "field_01")
+	var w := World.new(data_with({"spawn.respawn_time": 2.0}), 7, "ash_01")
 	World.spawn_default = false
 	var n0 := w.enemies.size()
 	var pi := _far_pack(w)
@@ -363,7 +363,7 @@ func test_dungeon_mid_lamp_becomes_shortcut() -> void:
 	var evs := _run(w, PlayerCmd.new(), 0.2)
 	eq(_count(evs, &"lamp_lit"), 1, "가까이 가면 밝힘")
 	eq(w.return_points().size(), 2, "귀환 지점 = 시작점 + 등불")
-	w.load_map("field_01")
+	w.load_map("ash_01")
 	w.load_map("dungeon_01")
 	check(w.player.pos.distance_to(at) < 4.0, "다시 들어오면 등불 곁에서 시작(%.1fm)" % w.player.pos.distance_to(at))
 
@@ -442,20 +442,20 @@ func test_boss_spills_light_once_per_step() -> void:
 ## g1.3.70 거점 해방: 목책(z8)의 무리를 모두 쓰러뜨리면 해방 → 목책 등불이 켜지고(귀환 지점) 약탈단은 다시 생기지 않는다.
 func test_stronghold_frees_after_all_packs_down() -> void:
 	World.spawn_default = true
-	var w := World.new(default_data(), 7, "field_01")
+	var w := World.new(default_data(), 7, "ash_07")
 	World.spawn_default = false
 	var hold: Array[int] = []
 	for pi: int in w._pack_zone:
-		if w._pack_zone[pi] == "z8":
+		if w._pack_zone[pi] == "s_stock":
 			hold.append(pi)
 	check(hold.size() >= 3, "목책에 무리가 여럿(%d)" % hold.size())
-	eq(w.hold_left("z8"), hold.size(), "남은 무리 = 처음 무리 수")
-	check(not w.is_lamp_lit("lamp_stockade"), "해방 전 목책 등불은 꺼짐")
+	eq(w.hold_left("s_stock"), hold.size(), "남은 무리 = 처음 무리 수")
+	check(not w.is_lamp_lit("s_lamp_stock"), "해방 전 목책 등불은 꺼짐")
 	# 해방 전엔 등불 곁에 가도 켜지지 않고 '지키는 등불' 알림만
 	for e in w.enemies:
 		e.aggro = 0.0
 	var idle := PlayerCmd.new()
-	var lamp_at := Vector2(30.5, 36.2)
+	var lamp_at := MapDef.marker_pos(w.map.markers.filter(func(k: Dictionary) -> bool: return str(k["id"]) == "s_lamp_stock")[0])
 	w.player.place(w.nav.nearest_walkable(lamp_at + Vector2(1.0, 0.0), 3.0))
 	var evs := _run(w, idle, 0.3)
 	eq(_count(evs, &"hold_locked"), 1, "지키는 등불 알림")
@@ -473,8 +473,9 @@ func test_stronghold_frees_after_all_packs_down() -> void:
 		evs.append(e)
 	eq(_count(evs, &"hold_progress"), hold.size() - 1, "무리마다 남은 수 알림")
 	eq(_count(evs, &"hold_freed"), 1, "해방 소식 한 번")
-	check(w.is_freed("z8"), "목책 해방")
-	check(w.is_lamp_lit("lamp_stockade"), "목책 등불이 켜짐(귀환 지점)")
+	check(w.is_freed("s_stock"), "목책 해방")
+	check(NpcTalk.need_ok("freed:z8", w, "") and w.happened("z8"), "야영지 사람들도 안다(다른 장)")
+	check(w.is_lamp_lit("s_lamp_stock"), "목책 등불이 켜짐(귀환 지점)")
 	check(w.return_points().size() >= 2, "귀환 지점에 들어감")
 	# 야영지에 다녀오고 시간이 지나도 목책 무리는 다시 생기지 않는다
 	w.player.place(w.map.spawn)
@@ -482,13 +483,13 @@ func test_stronghold_frees_after_all_packs_down() -> void:
 	for pi in hold:
 		check(not w._pack_specs.has(pi), "되찾은 거점 무리는 다시 놓지 않음(%d)" % pi)
 	# 지도를 다시 불러도(지하에 다녀옴) 목책 구역엔 무리가 없다
-	w.load_map("field_01")
-	var in_z8 := 0
+	w.load_map("ash_07")
+	var in_stock := 0
 	for pi: int in w._pack_zone:
-		if w._pack_zone[pi] == "z8":
-			in_z8 += 1
-	eq(in_z8, 0, "다시 와도 목책은 비어 있음")
-	check(w.hold_left("z9") > 0, "다른 거점(광산)은 그대로")
+		if w._pack_zone[pi] == "s_stock":
+			in_stock += 1
+	eq(in_stock, 0, "다시 와도 목책은 비어 있음")
+	check(w.hold_left("s_ore") > 0, "다른 거점(광산)은 그대로")
 
 
 ## g1.3.142(QA 12-21 「몬스터들이 공격할 때 순간이동」): 뛰어드는 몹은 한 틱에 통째로 옮겨지지 않고
@@ -549,7 +550,7 @@ func test_blocked_approach_still_swings() -> void:
 
 ## 지적 1·19번: 사람(NPC) 곁에는 적이 서지 않고, 쫓던 적도 거점 안까지 들어오지 않는다.
 func test_no_enemies_near_people() -> void:
-	for id: String in ["field_01", "under_01"]:
+	for id: String in ["ash_01", "under_01"]:
 		var w := World.new(default_data(), 1, id)
 		var spots := Spawner.npc_spots(w.map)
 		check(not spots.is_empty(), "%s 사람 자리가 있다" % id)

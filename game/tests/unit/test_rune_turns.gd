@@ -4,7 +4,7 @@ extends TestCase
 
 ## 빛 끊기·타오름은 켜고 본다(들판 어디에 켜 둘지는 balance가 정한다).
 func _all_on() -> GameData:
-	return data_with({"turns.break_on": true, "kindle.zones": {"field_01": ["z3"]}})
+	return data_with({"turns.break_on": true, "kindle.zones": {"ash_04": ["c_town"]}})
 
 
 func _world() -> World:
@@ -112,14 +112,14 @@ func test_no_break_when_not_lit_or_after_strike() -> void:
 
 
 func test_kindle_rises_cools_and_calls_a_horde() -> void:
-	var w := World.new(_all_on(), 7, "field_01")
+	var w := World.new(_all_on(), 7, "ash_04")
 	w.player.hp_max = 1.0e6
 	w.player.hp = 1.0e6
-	var at := w.nav.nearest_walkable(Vector2(81, -55), 6.0)
+	var at := w.nav.nearest_walkable(Vector2(1003, -262), 6.0)
 	w.player.place(at)
 	var cmd := _idle(w)
 	w.step(cmd)
-	eq(w.zone_id, "z3", "무너진 성벽 안")
+	eq(w.zone_id, "c_town", "묻힌 성읍 안")
 	w.kindle.add(w.kindle.at_step(1), w)
 	eq(w.kindle.step, 1, "1단")
 	for i in int(5.5 / w.dt):
@@ -158,8 +158,8 @@ func test_kindle_rises_cools_and_calls_a_horde() -> void:
 
 
 func test_bank_light_at_lamp() -> void:
-	var w := World.new(_all_on(), 7, "field_01")
-	w.player.place(w.nav.nearest_walkable(Vector2(81, -53), 6.0))
+	var w := World.new(_all_on(), 7, "ash_04")
+	w.player.place(w.nav.nearest_walkable(Vector2(1003, -230), 6.0))
 	w.step(_idle(w))
 	check(not w.kindle.can_bank(w), "달아오르지 않았으면 옮길 빛이 없다")
 	w.kindle.add(w.kindle.at_step(1), w)
@@ -190,7 +190,7 @@ func test_arrival_is_not_an_instant_hit() -> void:
 
 
 func test_whole_field_follows_turns() -> void:
-	var w := World.new(_all_on(), 7, "field_01")
+	var w := World.new(_all_on(), 7, "ash_01")
 	w._spawn_enemies()
 	if w.enemies.is_empty():
 		w.spawn_enabled = true
@@ -209,11 +209,11 @@ func test_whole_field_follows_turns() -> void:
 
 ## 돌담 너머 가까운 적도 발소리로 알아채고 돌아서 온다(g1.3.226, 성훈 님 12-22 15:58).
 func test_hears_through_wall_and_walks_around() -> void:
-	var w := World.new(default_data(), 11, "field_01")
+	var w := World.new(default_data(), 11, "ash_01")
 	w.spawn_enabled = false
 	w._spawn_enemies()
-	var home := Vector2(215, -96)
-	var at := w.nav.nearest_walkable(Vector2(219, -92), 1.0)
+	var home := Vector2(210, -130)
+	var at := w.nav.nearest_walkable(Vector2(214, -126), 1.0)
 	check(not w.nav.line_clear(home, at), "사이에 담이 있다")
 	check(w.nav.path_length(home, at) > 0.0, "돌아갈 길은 있다")
 	var e := _foe(w, "slaver", home)

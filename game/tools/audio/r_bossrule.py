@@ -283,7 +283,9 @@ import os
 
 _BAL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data", "balance.json")
 with open(_BAL, encoding="utf-8") as _f:
-    MOVES: dict = json.load(_f)["boss"]["moves"]
+    _B = json.load(_f)
+MOVES: dict = dict(_B["boss"]["moves"])
+MOVES.update({k: v for k, v in _B.get("named", {}).get("moves", {}).items() if k.split("_")[0] in ("orban", "nm")})
 
 # 보스마다: 이름 · 재질(맞는 소리) · 목소리 원재료(음높이) · 몸 소리
 WHO = {
@@ -296,7 +298,12 @@ WHO = {
     "cp": ("결정 포식자", "crystal", ("FSgrowl_big_", -6), "crystal"),
     "lk": ("등지기 오르엔", "metal", ("VOXEfrt_Male02Effort", -2), "lantern"),
     "lf": ("오르엔(등 틀을 내려놓은 뒤)", "flesh", ("VOXEfrt_Male01Effort", -1), "cloth"),
+    "gate": ("문짝지기 드랄", "metal", ("VOXEfrt_Male02Effort", -4), "armor"),
+    "orban": ("봉화지기 오르반", "husk", ("FSzombie_", -4), "lantern"),
+    "nm": ("우리 스물여섯", "flesh", ("FSzombie_", -6), "chain"),
 }
+# 처음부터 있던 드랄 기술(gate_shove 등)은 다른 모듈(r_abbey 등)이 이미 만든다 — 여기서는 새것만
+OLD_OWN = {"gate_shove", "gate_bar", "gate_relay", "gate_rush", "gate_fall", "gate_plant"}
 DONE = {"gk_knock", "cp_eat", "lk_snuff", "rm_call", "rm_call2"}   # 위에서 따로 만든 것
 
 
@@ -373,6 +380,21 @@ def _fx_at(rng, fx: str, who: str, mat: str) -> list:
         if fx == "rune_beam":
             out.append((bp(noise(0.35, rng, "pink"), 600, 4000) * env_exp(0.35, 0.15) * 0.5, 0.0, 1.0))
         return out
+    if fx == "void_burst":
+        d = 0.5
+        a = kit.glass_hum(d, rng, dsp.mtof(45 + rng.integers(-2, 3)), 0.4)
+        b = kit.glass_hum(d, rng, dsp.mtof(45.5 + rng.integers(-2, 3)), 0.4)
+        swell = (a + b) * 0.5 * env_points(d, [(0, 0), (d * 0.9, 1), (d, 0)])
+        return [(lp(swell, 2500) * 0.6, -d, 1.0), (dsp.thump(0.5, 80, 30, 0.14), 0.0, 0.6), (lp(fs("earth", rng, 0.5, -5), 2500) * 0.5, 0.0, 1.0)]
+    if fx == "burrow":
+        dig = doppler(lp(fs("earth", rng, 1.0, -4), 1500), -2, 2)
+        return [(dig * 0.6, -0.9, 1.0), (_rumble(rng, 1.0, 1.4), -0.8, 0.6), (earth_burst(rng, 1.0) * 0.6, 0.0, 1.0)]
+    if fx == "shard":
+        return [(kit.shard_tinkle(rng, 0.7, 9) * 0.5, 0.0, 1.0), (kit.impact(rng, "crystal", 1.0) * 0.4, 0.0, 1.0)]
+    if fx == "None":
+        # 문짝을 줄지어 밀고 나감: 쇠 문짝이 땅을 긁고 미는 소리
+        return [(kit.stone_scrape(rng, 0.8, -10) * 0.6, -0.6, 1.0), (resample_pitch(pick("impactPlate_heavy", rng), -6) * 0.5, 0.0, 1.0),
+                (_rumble(rng, 0.7), 0.0, 0.5)]
     if fx == "crystal":
         return [(kit.shard_tinkle(rng, 0.5, 6) * 0.45, -0.05, 1.0), (_fs_or("ice_crunch", rng, 0.4, -5, lambda: kit.impact(rng, "crystal", 0.8)) * 0.4, 0.0, 1.0)]
     if fx == "tendril":
@@ -416,7 +438,7 @@ def _build_move(rng, mid: str) -> np.ndarray:
     mat = WHO[who][1]
     parts: list = []
     seen: set = set()
-    hits = sorted({round(float(s["t"]), 2): str(s.get("fx", "slam")) for s in m.get("strikes", [])}.items())
+    hits = sorted({round(float(s["t"]), 2): str(s.get("fx") or ("None" if who == "gate" else "slam")) for s in m.get("strikes", [])}.items())
     # 맨 앞: 목소리(큰 기술일수록) + 몸 소리
     first = hits[0][0] if hits else 1.0
     parts.append((_body(rng, WHO[who][3], min(0.8, first)), 0.02, 1.0))
@@ -449,5 +471,5 @@ def _reg(mid: str) -> None:
 
 
 for _mid in MOVES:
-    if _mid.split("_")[0] in WHO and _mid not in DONE:
+    if _mid.split("_")[0] in WHO and _mid not in DONE and _mid not in OLD_OWN and not _mid.startswith("_"):
         _reg(_mid)

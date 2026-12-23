@@ -48,6 +48,7 @@ func shift_of(gid: String) -> Vector2:
 ## 지도에 들어왔을 때(World.load_map): 야영지에 다녀온 뒤 처음이면 자리를 다시 정하고, 막힘·안전한 곳을 맞춘다.
 func on_map() -> void:
 	vigil = {}
+	refresh_perks()
 	if int(_rolled.get(w.map.id, -1)) != outing:
 		_roll()
 	_place()
@@ -180,6 +181,7 @@ func on_zone(zid: String) -> void:
 ## 나들이가 끝났다 → 상단이 옮기고 떠돌이가 바뀐다.
 func advance() -> void:
 	outing += 1
+	w.quests.on_outing()
 	if not w.map.groups.is_empty() and int(_rolled.get(w.map.id, -1)) != outing:
 		_roll()
 		_place()
@@ -212,7 +214,7 @@ func home_point() -> Dictionary:
 	for mid: String in cfg.get("maps", []):
 		if home == "":
 			break
-		for mk in w.data.map(mid).markers_of("settle"):
+		for mk: Dictionary in GameData.field()[mid]["settle"] if GameData.field().has(mid) else w.data.map(mid).markers_of("settle"):
 			if str(mk["id"]) == home:
 				return {"id": home, "map": mid, "pos": MapShape._vec(mk["home"], "", PackedStringArray()), "name": str(mk["name"]),
 					"zone": str(mk.get("zone", ""))}
@@ -220,6 +222,23 @@ func home_point() -> Dictionary:
 
 
 # ------------------------------------------------------------------ 부탁이 풀림
+
+## 끝낸 부탁이 남긴 것(settlements.json solved의 cap·bag): 숨등이 담는 양 +비율, 짐 칸 +개. 조건에서 셈하므로 따로 저장하지 않는다.
+func refresh_perks() -> void:
+	var cap := 0.0
+	var bag := 0
+	var solved: Dictionary = cfg.get("solved", {})
+	for key: String in solved:
+		if w.flags.has(key):
+			cap += float((solved[key] as Dictionary).get("cap", 0.0))
+			bag += int((solved[key] as Dictionary).get("bag", 0))
+	var g := w.player.growth
+	if is_equal_approx(g.perk_cap, cap) and g.perk_bag == bag:
+		return
+	g.perk_cap = cap
+	g.perk_bag = bag
+	w.player.refresh_light_cap()
+
 
 ## 조건 하나가 켜졌다: 모아야 켜지는 조건(all)을 살피고, 풀린 부탁이면 보상과 소식.
 func on_flag(key: String) -> void:
@@ -239,6 +258,9 @@ func on_flag(key: String) -> void:
 	if sh > 0:
 		w.player.growth.add_shards(sh)
 		ev["shards"] = sh
+	refresh_perks()
+	if s.has("gear"):
+		w.loot.give_gear(w, str(s["gear"][0]), int(s["gear"][1]))
 	if bool(s.get("flask", false)):
 		w.player.refill_flask()
 		ev["flask"] = true
@@ -398,7 +420,20 @@ func rumor() -> String:
 	if _rumor_at == outing and _rumor_text != "":
 		return _rumor_text
 	var pool: Array[Array] = []
+	var near := {}
+	for s: String in GameData.field():
+		if w.visited.has(s):
+			near[s] = true
+			for wk: Dictionary in GameData.field()[s]["walks"]:
+				near[str(wk["to"])] = true
 	for mid: String in cfg.get("maps", []):
+		if GameData.field().has(mid):   # 큰 들판의 장은 표만 읽는다(아홉 장을 모두 열면 멈칫한다). 가 본 장과 그 이웃의 소문만
+			if near.has(mid):
+				for ru: Dictionary in GameData.field()[mid]["rumors"]:
+					var rk := mid + "/" + str(ru["id"])
+					if not marks.has(rk) and not w.inter.done.has(rk):
+						pool.append([rk, str(ru["kind"]), null, ru])
+			continue
 		var m := w.data.map(mid)
 		for mk in m.markers:
 			var key := mid + "/" + str(mk.get("id", ""))
@@ -415,7 +450,9 @@ func rumor() -> String:
 		return _rumor_text
 	var got: Array = pool[absi(hash("rumor/%d/%d" % [outing, w.seed_value])) % pool.size()]
 	marks[str(got[0])] = true
-	var place := str((got[2] as MapDef).zone_at(MapDef.marker_pos(got[3])).get("name", (got[2] as MapDef).name))
+	var gm: MapDef = got[2] if got[2] != null else w.data.map(str(got[0]).get_slice("/", 0))
+	var mk_at := gm.markers.filter(func(k: Dictionary) -> bool: return str(k.get("id", "")) == str((got[3] as Dictionary)["id"]))
+	var place := str(gm.zone_at(MapDef.marker_pos(mk_at[0])).get("name", gm.name))
 	_rumor_text = str(lines.get(str(got[1]), "")).format({"place": place})
 	w.events.push(&"mark_added", {"key": str(got[0])})
 	return _rumor_text

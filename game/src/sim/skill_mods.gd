@@ -22,6 +22,7 @@ var key: StringName = &""
 var active := false
 var hits: Dictionary = {}       ## 적 id → [맞은 수, 받은 피해]
 var hit_total := 0
+var kill_total := 0   ## 이번 쓰기로 쓰러뜨린 수(Player.cast_kills — 쌍탄 폭주 a2 늘어남)
 var fam_done: Dictionary = {}   ## 「마지막」 효과를 이미 받은 적
 var counter := 0                ## every 셈(이 쓰기에서 맞힌 수)
 var paid_rune := false
@@ -65,6 +66,7 @@ func tick(dt: float) -> void:
 		_cast_end()
 	if active:
 		pl.cast_hits = hit_total
+		pl.cast_kills = kill_total
 	_tick_later(dt)
 	_tick_grave()
 	_tick_orbit(dt)
@@ -82,6 +84,7 @@ func _new_cast() -> void:
 	fam_done.clear()
 	claimed.clear()
 	hit_total = 0
+	kill_total = 0
 	counter = 0
 	paid_rune = false
 	paid_ember = false
@@ -279,6 +282,8 @@ func on_mark_move(from: Vector2, to: Enemy) -> void:
 
 ## 쓰러뜨림(이 기술로): 룬빛 돌려받기 · 불씨 돌려받기(일도양단 「쓰러뜨리면 셋을 돌려받는다」) — 한 번 쓰기에 한 번.
 func on_kill(_e: Enemy, k: StringName) -> void:
+	if active and k == key:
+		kill_total += 1
 	var d := sd(k)
 	if d.has("kill_rune") and not paid_rune and k == key:
 		paid_rune = true
@@ -418,6 +423,17 @@ func on_zone_end(z: Dictionary) -> void:
 	_end_point(fr, z["pos"], ref, z["key"], {"radius": float(z["r"])}, Vector2.RIGHT)
 
 
+## 지팡이 장치(StaffArts)가 끝난 자리: 룬 변화 「끝」을 그 자리에(빛 줄기 끝 · 큰 진 · 문장의 마침표 · 글자 폭풍 가운데).
+func end_here(k: StringName, at: Vector2, ref: float, dir: Vector2) -> void:
+	var fr := fam(k)
+	if fr.is_empty() or str(fr.get("when", "")) != "end":
+		return
+	if str(fr.get("eff", "")) == "delay_hit":
+		_delay_all(fr, k)
+		return
+	_end_point(fr, at, maxf(ref, 0.5), k, {}, dir)
+
+
 ## 문자가 읽혀 터짐(점등사 된서리·잉걸): 끝 효과(서리 속 불씨 · 얼음칼).
 func on_glyph_burst(z: Dictionary) -> void:
 	if str(z["src"]) != "skill":
@@ -443,6 +459,10 @@ func _end_at(fr: Dictionary, at: Vector2, d: Dictionary, k: StringName, p := {},
 				_end_point(fr, pt, ref * 2.0 / float(maxi(pts.size(), 1)), k, {}, sdir)
 		"self":
 			_end_point(fr, w.player.pos, ref, k, p, sdir)
+		"zig":   # 꺾인 자리마다(삼연 돌파 — 문마다 벼락·불·칼금)
+			var zp := w.player.zig_pts
+			for zi in range(1, zp.size()):
+				_end_point(fr, zp[zi], ref * 2.0 / float(maxi(zp.size() - 1, 1)), k, {}, sdir)
 		"top3":
 			var ids := hits.keys()
 			ids.sort_custom(func(a: Variant, b: Variant) -> bool: return float(hits[a][1]) > float(hits[b][1]))
@@ -517,7 +537,7 @@ func _ref_mul(d: Dictionary) -> float:
 		return 1.0
 	if str(d.get("shape", "")) == "spin":
 		var s0: Dictionary = st[0]
-		var ticks := floorf((float(d.get("time", 2.0)) - float(d.get("first", 0.08))) / float(d.get("tick", 0.2))) + 1.0
+		var ticks := floorf((float(d.get("time", 2.0)) - float(d.get("first", 0.08))) / float(s0.get("gap", d.get("tick", 0.2))) + 1e-6) + 1.0
 		return float(s0.get("mul", 0.5)) * ticks
 	var tot := 0.0
 	for s: Dictionary in st:
@@ -815,11 +835,20 @@ func _tick_path_fire() -> void:
 	if pl.act != Player.Act.SKILL or not active:
 		return
 	var d := sd(key)
-	if not d.has("dash"):
-		return
-	var t0 := float(d.get("dash_from", 0.0))
-	var t1 := float(d.get("dash_to", 0.2))
-	if pl.act_t < t0 or pl.act_t > t1 + 0.05:
+	if d.has("dash"):
+		var t0 := float(d.get("dash_from", 0.0))
+		var t1 := float(d.get("dash_to", 0.2))
+		if pl.act_t < t0 or pl.act_t > t1 + 0.05:
+			return
+	elif d.get("zig") is Dictionary:   # 꺾어 달린 길(삼연 돌파)
+		var zg: Dictionary = d["zig"]
+		var z0 := float(zg.get("from", 0.1))
+		if pl.act_t < z0 or pl.act_t > z0 + float(zg.get("seg", 0.2)) * float(zg.get("n", 3)) + 0.05:
+			return
+	elif str(d.get("shape", "")) == "spin":   # 미끄러져 달린 길(빛길 활강)
+		if pl.act_t > float(d.get("time", 2.0)):
+			return
+	else:
 		return
 	if _path_last == Vector2.INF:
 		_path_last = pl.skill_from
@@ -844,9 +873,9 @@ func _tick_orbit(dt: float) -> void:
 	var od: Dictionary = orbit["def"]
 	orbit["t"] = float(orbit["t"]) + dt
 	orbit["tick"] = float(orbit["tick"]) - dt
-	if float(orbit["tick"]) > 0.0:
+	if float(orbit["tick"]) > 1e-6:
 		return
-	orbit["tick"] = float(od.get("every", 0.25))
+	orbit["tick"] = maxf(float(orbit["tick"]) + float(od.get("every", 0.25)), 0.0)   # g1.3.350 남은 몫을 이어 더함(1/60초 눈금만큼 늦던 것)
 	for pos: Vector2 in orbit_points():
 		var q := {"shape": "circle", "radius": float(od.get("hit_r", 1.3)), "mul": float(od.get("mul", 0.25)), "knock": 0.3}
 		w.strike_area(q, pos, Vector2.RIGHT, "skill", orbit["key"], {}, false)
@@ -882,7 +911,8 @@ func _schedule_after(a: Dictionary) -> void:
 	var side := Vector2(-dir.y, dir.x)
 	var base: Vector2 = pl.skill_to if str(a.get("at", "aim")) == "aim" else pl.pos
 	var off: Array = a.get("off", [0.0, 0.0])
-	var at := base + dir * float(off[0]) + side * float(off[1])
+	var amk := pl.meet_k if bool(a.get("meet", false)) else 1.0   # 쌍익 투척: 만나는 자리
+	var at := base + dir * float(off[0]) * amk + side * float(off[1])
 	var p: Dictionary = a["p"]
 	var sdir := side if bool(p.get("side_dir", false)) else dir
 	var n := int(a.get("n", 1))
@@ -952,6 +982,9 @@ func ring_wave(p: Dictionary, origin: Vector2, dir: Vector2, k: StringName) -> v
 		var r := r0 + sgn * minf(spd * step * j, absf(r1 - r0))
 		var q := {"shape": "ring", "radius": r, "width": float(p.get("width", 1.4)), "mul": float(p.get("mul", 1.0)),
 			"knock": float(p.get("knock", 0.6)) if sgn > 0.0 else 0.0}
+		for kk: String in ["angle", "freeze", "stun", "slow", "break", "launch"]:   # 얼음골 부채꼴 파도·온글 물결(g1.3.308)
+			if p.has(kk):
+				q[kk] = p[kk]
 		w.schedule({"t": delay + step * j + 0.001, "p": q, "origin": origin, "dir": dir, "src": "skill", "key": k, "kind": "ring",
 			"once": once, "silent": j > 0})
 	w.events.push(&"ring_wave", {"pos": origin, "r0": r0, "r1": r1, "speed": spd, "look": str(p.get("look", "")), "skey": k, "delay": delay,

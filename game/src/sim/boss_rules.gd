@@ -43,6 +43,7 @@ var vein_up: Array[bool] = []        ## 아직 서 있나(결정 포식자가 �
 var _jam_at := -1                    ## 이번 바퀴에 이미 한 칸을 뺐나(그 바퀴 번호)
 var _jam_n := 0
 var quiet := Vector2.INF             ## 어미가 솟을 자리(목소리의 반대쪽)
+var warm: Array[Vector2] = []        ## 지금 켜진 등 자리(「큰 등 곁만 남기기」에서 안전한 곳)
 var lamps: Array[Vector2] = []       ## 뜰의 등(순번대로)
 var lamp_on: Array[bool] = []
 var lamp_next := 0                   ## 다음에 끌 등
@@ -250,14 +251,24 @@ func _reset_lamps() -> void:
 	lamp_on.fill(true)
 	lamp_next = 0
 	light = 0
+	_mark_warm()
 	frame_at = Vector2.INF
 	_relight = 0.0
 	_relight_i = -1
 	_fix_n = 0
 
 
+## 켜진 등 자리를 다시 적는다. 굳힌 판정(safe)이 이 목록을 그대로 들고 있어, 예고 중에 켠 등도 바로 안전해진다.
+func _mark_warm() -> void:
+	warm.clear()
+	for i in lamps.size():
+		if lamp_on[i]:
+			warm.append(lamps[i])
+
+
 func _set_lamp(i: int, on: bool, why: String) -> void:
 	lamp_on[i] = on
+	_mark_warm()
 	_w.events.push(&"lamp_set", {"i": i, "pos": lamps[i], "on": on, "why": why, "light": light, "next": lamp_next})
 
 
@@ -380,7 +391,7 @@ func tick(dt: float) -> void:
 			_say("death")
 		return
 	if boss.state == Enemy.State.IDLE or boss.state == Enemy.State.RETURN:
-		if fight_t > 0.0 and boss.state == Enemy.State.IDLE:
+		if fight_t > 0.0 and boss.state == Enemy.State.IDLE and boss.hp >= boss.hp_max:   # 생명을 다 되찾아야 처음부터(g1.3.311)
 			boss.phase = 1
 			boss.calm()
 			boss.shell = 0

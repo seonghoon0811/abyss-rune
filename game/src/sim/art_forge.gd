@@ -94,6 +94,7 @@ static func build(base: Dictionary, evo_keys: Array, stones: Array, mods_cfg: Di
 ## 진화 줄 하나를 입힌다(크기 → 고쳐 쓰기 → 판정 덧붙이기 → 기술 칸 → 대기·값·빠르기). 원본 셈은 tools/skills/evo_import.py form()과 같다.
 static func evolve(d: Dictionary, e: Dictionary) -> void:
 	var k := float(e.get("size", 1.0))
+	d["size_k"] = float(d.get("size_k", 1.0)) * k   # 넓힌 배(양손도끼 불씨 넓이 상한이 함께 셈)
 	if k != 1.0:
 		for s: Dictionary in d.get("strikes", []):
 			_scale(s, k)
@@ -238,6 +239,7 @@ static func _apply(d: Dictionary, acc: Dictionary, mech: Dictionary) -> void:
 			s["leave"] = float(mech["leave"])
 	# 커짐
 	var rk := 1.0 + float(acc["r"])
+	d["size_k"] = float(d.get("size_k", 1.0)) * rk
 	if rk != 1.0:
 		for s: Dictionary in strikes:
 			_scale(s, rk)
@@ -272,7 +274,7 @@ static func _scale(s: Dictionary, k: float) -> void:
 	for key: String in SIZE_KEYS:
 		if s.has(key):
 			s[key] = float(s[key]) * k
-	for sub: String in ["snap", "then", "star", "end_hit", "pillars", "strings"]:   # 덫 터짐·이어 판정·별 터짐·마지막 한 줄기·기둥 화살·빛 줄
+	for sub: String in ["snap", "then", "star", "end_hit", "pillars", "strings", "end", "letter"]:   # 덫 터짐·이어 판정·별 터짐·마지막 한 줄기·기둥 화살·빛 줄·큰 진(징검다리)·글자(온글)
 		if s.get(sub) is Dictionary:
 			_scale(s[sub], k)
 

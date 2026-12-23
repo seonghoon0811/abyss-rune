@@ -23,9 +23,13 @@ const NOISE_TEX: Texture2D = preload("res://assets/fx/trail_noise.png")   ## 자
 const MATS := {
 	# g1.3.202 거점 집(고대 룬 공학을 물려받아 고쳐 쓰는 사람들): 재벽돌 · 석회벽 · 굽은 합금판 지붕 · 잿빛 천
 	"ash_brick": {"alb": 96, "tex": "ash_brick", "uv": 0.833, "tint": Color(0.6, 0.55, 0.5), "sat": 0.45},
-	"lime_plaster": {"alb": 136, "tex": "lime_plaster", "uv": 0.5, "tint": Color(0.8, 0.78, 0.74), "sat": 0.3},
-	"alloy_plate": {"alb": 116, "uvtex": "alloy_plate", "tint": Color(0.7, 0.7, 0.68), "sat": 0.12, "grime": 0.4},
+	"lime_plaster": {"alb": 150, "tex": "lime_plaster", "uv": 0.5, "tint": Color(0.82, 0.8, 0.76), "sat": 0.3},
+	"alloy_plate": {"alb": 148, "uvtex": "alloy_plate", "tint": Color(0.74, 0.735, 0.71), "sat": 0.14, "grime": 0.35},   # g1.3.261 밝힘(첫 판 116은 게임에서 어두운 양철로 읽힘 — 시대 양식 「흰빛 합금판」)
 	"ash_cloth": {"alb": 84, "tex": "canvas", "uv": 1.1, "tint": Color(0.46, 0.43, 0.4), "sat": 0.3},
+	# g1.3.262 고대 룬 공학 문명의 흰빛 합금(사람이 주운 판이 아닌 고대 몸 그대로 — 징·이음 없이 정밀한 가공 홈, era_tex.ancient_alloy, 한 장 2m)
+	"ancient_alloy": {"alb": 140, "uvtex": "ancient_alloy", "tint": Color(0.72, 0.725, 0.71), "sat": 0.1, "grime": 0.3},
+	# 고대 잔해에 아주 희미하게 남은 회로 빛(흰 금빛, 불빛 호박색과 다름) — 들판에서 「무엇이 아직 살아 있나」 하는 정도만
+	"anc_vein": {"color": Color(0.24, 0.22, 0.19), "emit": Color(1.0, 0.88, 0.66), "energy": 0.32},
 	# g1.3.208 하늬재 망명 성채: 구리판으로 때운 자리(닳아 어두운 구릿빛) · 밭에 심은 순무 잎
 	"copper_patch": {"alb": 98, "tex": "stone_block", "uv": 0.9, "tint": Color(0.6, 0.31, 0.15), "sat": 1.0, "grime": 0.6, "fill": 0.06},
 	"leaf_dull": {"color": Color(0.17, 0.22, 0.12), "rough": 0.9},
@@ -80,6 +84,7 @@ const MATS := {
 	"roof_wood": {"alb": 88, "uvtex": "rough_wood", "tint": Color(0.55, 0.48, 0.42), "sat": 0.6},
 	"roof_hide": {"alb": 90, "tex": "canvas", "uv": 1.1, "tint": Color(0.55, 0.38, 0.27), "sat": 0.7},
 	"water": {"shader": "water_still", "energy": 1.0, "dark_ok": true},   # g1.3.91: 검은 거울 + 잔물결 + 물방울 고리(셰이더)
+	"river": {"shader": "river_flow", "energy": 1.0, "dark_ok": true},
 	"flag_stone": {"alb": 112, "tex": "stone_road", "uv": 0.22, "tint": Color(0.5, 0.49, 0.47), "sat": 0.3, "grime": 0.0},
 	"grass_dry": {"color": Color(0.6, 0.53, 0.34)},   # g1.3.98 땅 덮개 마른 풀(시안 a01 누런 황토)과 같은 빛깔
 	"grass_dead": {"color": Color(0.5, 0.45, 0.33)},
@@ -99,6 +104,8 @@ const MATS := {
 	"ember_bed_twist": {"shader": "ember_bed", "energy": 1.5, "params": {"cool": Color(0.3, 0.08, 0.28), "glow": Color(0.7, 0.34, 0.64), "hot": Color(0.95, 0.8, 0.95)}},
 	"ember_ash_twist": {"shader": "ember_bed", "energy": 1.5, "params": {"bed": true, "fill_glow": 1.0, "hot_r": 0.34,
 		"cool": Color(0.3, 0.08, 0.28), "glow": Color(0.7, 0.34, 0.64), "hot": Color(0.95, 0.8, 0.95)}},
+	"char_stalk": {"color": Color(0.19, 0.176, 0.165), "rough": 0.95},   # 불 놓은 밭의 탄 그루
+	"cinder": {"color": Color(0.2, 0.05, 0.02), "emit": Color(1.0, 0.36, 0.08), "energy": 1.1},
 	"rune_faint": {"color": Color(0.16, 0.09, 0.05), "emit": Color(1.0, 0.5, 0.16), "energy": 0.85},
 	# g1.3.3: 하얗게 뜨던 창 → 안쪽 불빛처럼 낮게(단색 0.75). g1.3.90: 단색은 가까이서 주황 판지·멀리서 어두운 점 → 방 안 불빛 셰이더
 	# (아래 노란 불가·위 붉은 그늘·창마다 다른 밝기와 깜박임, 시안 b02·o01). 등불 유리도 같은 재질
@@ -180,6 +187,8 @@ const TALL := ["dead_tree_a", "dead_tree_b", "dead_tree_c", "dead_pine_a", "dead
 	"giant_tree_a", "giant_tree_b", "giant_tree_c", "ore_cliff",
 	"town_house_a", "town_house_b", "town_corner", "town_arch", "town_lamp", "town_well",   # g1.3.129 R1 성읍
 	"st_house_round", "st_house_long", "st_house_stub", "st_lamptower", "st_lamptower_b", "st_ringgate", "st_kiln",   # g1.3.202 거점
+	"ld_wheel", "ld_beacon", "ld_fruit_a", "ld_fruit_b",
+	"camp_gate",   # g1.3.353: 야영지 문 안쪽에 서면 주인공과 문지기가 문에 통째로 가렸다
 	"hd_wall", "hd_bastion", "hd_gate", "hd_beacon", "hd_row_a", "hd_row_b",   # g1.3.208 망명 성채
 	# g1.3.131 지하 필드 조각(under_kit)
 	"strata_wall_a", "strata_wall_b", "strata_wall_c", "sunken_house", "scaffold", "great_conduit", "big_shroom_a", "big_shroom_b"]   # g1.3.96 이끼 낀 거목   # g1.3.77 야영지 2판   # g1.3.59 룬 공학 유적. g1.3.33: 고원 수로 조각은 높이 1m 아래라 가림 목록에서 뺌
@@ -195,11 +204,14 @@ const GROUND := {
 		"tb": Color(0.533, 0.518, 0.504), "mix": 0.4, "macro": 0.22, "sat": 0.45, "cover": 0.18, "cover_rim": 0.5},
 	"ash": {"alb": 110, "a": "ground_dirt", "b": "ground_trail", "sa": 3.0, "sb": 3.6, "ta": Color(0.432, 0.418, 0.418),
 		"tb": Color(0.396, 0.382, 0.374), "mix": 0.35, "macro": 0.28, "sat": 0.22, "cover": 0.45, "cover_rim": 0.3},
+	"char": {"alb": 62, "a": "ground_dirt", "b": "ground_trail", "sa": 2.6, "sb": 3.4, "ta": Color(0.21, 0.2, 0.195),
+		"tb": Color(0.33, 0.315, 0.305), "mix": 0.42, "macro": 0.5, "sat": 0.12, "cover": 0.0},   # 불 놓은 밭: 검게 탄 흙에 재가 얼룩진다
 	"trail": {"alb": 115, "a": "ground_trail", "b": "ground_dirt", "sa": 3.0, "sb": 3.2, "ta": Color(0.49, 0.468, 0.446),
 		"tb": Color(0.533, 0.518, 0.504), "mix": 0.3, "macro": 0.2, "sat": 0.4, "cover": 0.04, "cover_rim": 0.75},
 	# 큰길 바닥 = 포장 돌(MapView._build_paving) 아래·갓길의 다진 흙(g1.2.5: 질감 띠 대신 돌을 깐 길)
 	"road": {"alb": 105, "a": "ground_trail", "b": "ground_dirt", "sa": 3.0, "sb": 3.2, "ta": Color(0.38, 0.365, 0.35),
-		"tb": Color(0.44, 0.425, 0.41), "mix": 0.35, "macro": 0.2, "sat": 0.35, "cover": 0.03, "cover_rim": 0.6},
+		"tb": Color(0.44, 0.425, 0.41), "mix": 0.35, "macro": 0.2, "sat": 0.35, "cover": 0.03, "cover_rim": 0.6,
+		"bare_gravel": 0.55, "rim_lo": 0.3, "rim_hi": 0.7},   # g1.3.264 포장 옆은 흙·자갈 띠, 풀은 그 바깥부터
 	"crypt": {"alb": 105, "a": "stone_floor", "b": "ground_dirt", "sa": 3.0, "sb": 3.0, "ta": Color(0.8, 0.82, 0.9),
 		"tb": Color(0.55, 0.55, 0.56), "mix": 0.2, "macro": 0.2, "sat": 0.6},
 	# 야영지 마당: 밟아 다진 어두운 흙(사람 발길로 풀이 없음). 빛은 횃불·모닥불이 준다(g1.2.0)
@@ -272,7 +284,8 @@ func hall_floor(style: String, center: Vector2, ash: float, disc := 0.0) -> Shad
 ## 얼마나 덮는지는 바닥 look마다 GROUND의 cover(없으면 0 — 지하 바닥은 늘 0) + 모양 가장자리에 더 덮는 cover_rim
 ## (흙길은 가운데 맨흙·길섶은 풀), 걷는 곳 밖 평평한 땅은 COVER_TERRAIN.
 const COVER := {
-	"grass": {"tex": "cover_grass", "alb": 76.0, "hue": Color(0.62, 0.57, 0.2), "s": 2.2, "sat": 1.0},
+	# g1.3.264: 노랑 색조(0.62, 0.57, 0.2)·채도 1.0이 호박빛 등불 밑에서 주황 융단이 됨(12-22 성훈 님 스샷) → 잿빛 누른 풀(시안 a01 C 9~14)
+	"grass": {"tex": "cover_grass", "alb": 78.0, "hue": Color(0.58, 0.54, 0.38), "s": 2.2, "sat": 0.7},
 	"moss": {"tex": "tree_moss", "alb": 78.0, "hue": Color(0.33, 0.46, 0.41), "s": 1.5, "sat": 0.45, "floor": 0.5},
 	"gravel": {"tex": "cover_gravel", "alb": 96.0, "hue": Color(0.5, 0.49, 0.47), "s": 1.8, "sat": 0.4, "floor": 0.55},
 }
@@ -379,6 +392,9 @@ func ground(look: String, part := "edge") -> ShaderMaterial:
 	# 지하 바닥(part "solid_nc", 꼭짓점 색 없는 메시)은 덮개 없음 — 덮개 무게는 들판 바닥 꼭짓점 색에만 있다
 	if not part.ends_with("_nc"):
 		_cover_params(m, float(g.get("cover", 0.0)), float(g.get("cover_rim", 0.0)))
+		m.set_shader_parameter("rim_lo", float(g.get("rim_lo", 0.55)))
+		m.set_shader_parameter("rim_hi", float(g.get("rim_hi", 0.95)))
+		m.set_shader_parameter("bare_gravel", float(g.get("bare_gravel", 0.0)))
 	m.set_shader_parameter("albedo_a", _tex(g["a"], "diff"))
 	m.set_shader_parameter("normal_a", _tex(g["a"], "nor"))
 	m.set_shader_parameter("noise_rg", load(TEX + "noise_rg.png") as Texture2D)
@@ -595,6 +611,18 @@ func named(mat_name: String) -> Material:
 	return m
 
 
+## 이어진 들판의 다음 장: 지금 장의 재질을 물려받는다. 모델 메시는 모든 지도가 함께 쓰므로,
+## 저마다 제 재질을 만들면 다음 장을 짓는 동안 눈앞의 물건 재질이 바뀐다.
+func share_from(o: EnvKit) -> void:
+	_named = o._named.duplicate()
+
+
+## 다른 묶음이 이미 연 모델과 그 크기를 그대로 빌린다(다시 열면 화면에 선 모델의 재질을 또 갈아 끼운다).
+func borrow(o: EnvKit, model: String) -> void:
+	_aabbs[model] = o.aabb(model)
+	_scenes[model] = o.scene(model)
+
+
 ## 켠 룬 등불 결정(빛나는 재질, 하나를 같이 쓴다).
 func lamp_lit() -> StandardMaterial3D:
 	if not _named.has("|lamp_lit"):
@@ -716,7 +744,9 @@ func scene(model: String) -> PackedScene:
 			for i in mi.mesh.get_surface_count():
 				var src := mi.mesh.surface_get_material(i)
 				if src != null and MATS.has(src.resource_name):
-					mi.mesh.surface_set_material(i, named(src.resource_name))  # 폐허 조각: 이름 → 게임 재질
+					var own := named(src.resource_name)  # 폐허 조각: 이름 → 게임 재질
+					if src != own:   # 이미 이 재질이면 그대로: 화면에 서 있는 모델의 메시를 다른 실에서 건드리지 않는다(share_from)
+						mi.mesh.surface_set_material(i, own)
 					continue
 				var mat := src as StandardMaterial3D
 				if mat == null or mat.has_meta("tinted"):

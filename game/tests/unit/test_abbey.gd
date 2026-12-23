@@ -79,7 +79,7 @@ func test_door_state_survives_travel_and_save() -> void:
 	var dr: Dictionary = w.map.doors[0]
 	var at := MapDef.marker_pos(dr)
 	w.open_door(str(dr["id"]))
-	w.load_map("field_01")
+	w.load_map("ash_01")
 	w.load_map("monastery_01")
 	check(w.nav.walkable(at), "들판에 다녀와도 연 문은 열려 있음")
 	var st: Dictionary = JSON.parse_string(JSON.stringify(w.save_state()))
@@ -119,6 +119,7 @@ func test_ember_then_boss_then_tower() -> void:
 
 func test_floors_keep_enemies() -> void:
 	var w := _world("monastery_01", true)
+	w.player.growth.level = 12   # 수도원에 맞는 레벨(g1.3.240 문턱)
 	var n := w.enemies.size()
 	var plain := w.enemies.filter(func(e: Enemy) -> bool: return e.rank == "normal")
 	for i in 5:

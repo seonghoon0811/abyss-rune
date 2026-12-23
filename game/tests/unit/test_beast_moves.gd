@@ -43,7 +43,7 @@ func test_beasts_use_body_attacks() -> void:
 ## 들판에 서는 이름 있는 짐승은 제 기술을 쓴다(공용 세 번 베기·내려찍기·돌진이 아니라).
 func test_field_beasts_get_own_moves() -> void:
 	World.spawn_default = true
-	var w := World.new(default_data(), 7, "field_01")
+	var w := World.new(default_data(), 7, "ash_01")
 	w.player.growth.level = 12
 	w._spawn_enemies()
 	World.spawn_default = false

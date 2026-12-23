@@ -64,7 +64,7 @@ func test_old_stash_file_migrates() -> void:
 
 
 func test_world_vault_flow() -> void:
-	var w := World.new(default_data(), 3, "field_01")
+	var w := World.new(default_data(), 3, "ash_01")
 	w.spawn_enabled = false
 	var g := w.player.growth
 	g.bag_add(_it("helm", 2, 4))

@@ -28,6 +28,11 @@ var _generated: Dictionary = {}   ## 만들어 쓰는 지도 id → true
 ## 지금 직업(g1.3.113, 직업 3종 기준서): balance classes.<직업>에 같은 이름 칸(player·combo·dash·skills·auto·ward…)이 있으면
 ## section()이 그 칸을 돌려준다 — 직업마다 다른 수치를 규칙 코드를 고치지 않고 바꿔 끼운다. 광전사는 맨 위 칸 그대로.
 var class_id: String = "berserker"
+## 지금 쥔 무기(12-23, 기획서 03 「직업마다 무기 넷」): "" = 직업의 첫 무기. balance classes.<직업>.kits의 열쇠.
+## World.set_weapon이 바꾼다 — skill_pool·loadout·section이 이 무기의 기술·처음 칸·평타를 돌려준다.
+var weapon_id: String = ""
+## 연출 전 기술 켜기(12-23): balance growth.wip_on이 꺼져 있어도 켠다 — 시험·진화 봇·판정 그림·촬영·게임 --wip.
+static var wip_force := false
 
 
 ## 기본 데이터 파일을 읽어 검사한 결과. ok()가 false면 게임을 시작하지 않는다.
@@ -39,12 +44,43 @@ static func load_default() -> GameData:
 	data.runes = data._read_json(RUNES_PATH)
 	data.settlements = data._read_json(SETTLEMENTS_PATH)
 	data.quests = data._read_json(QUESTS_PATH)
+	data._drop_wip()
 	data._check()
 	if data.ok():
 		for map_id: String in data.balance["world"]["maps"]:
 			data.map(map_id)
 		data.map(str(data.balance["world"]["start_map"]))
 	return data
+
+
+## 연출 전 기술 빼기(12-23, 성훈 님 12-21 「빌려 쓴 동작·자리 채움으로 내놓지 말 것」): 정의에 wip true인 기술은
+## growth.wip_on도 wip_force도 꺼져 있으면 기술 묶음에서 지우고, 직업의 wip_off(처음 칸 loadout · 열리는 레벨 lv)를 덮어쓴다.
+## 규칙·진화·룬 변화는 그대로 남아 있어 스위치만 켜면 돌아온다.
+func _drop_wip() -> void:
+	if wip_force or bool((balance.get("growth", {}) as Dictionary).get("wip_on", false)):
+		return
+	var classes: Dictionary = balance.get("classes", {})
+	for cid: Variant in classes:
+		if str(cid).begins_with("_") or not classes[cid] is Dictionary:
+			continue
+		var cl: Dictionary = classes[cid]
+		for pool: String in POOLS:
+			var d: Dictionary = cl.get(pool, {})
+			for id: String in d.keys():
+				if d[id] is Dictionary and bool((d[id] as Dictionary).get("wip", false)):
+					d.erase(id)
+		var ks: Dictionary = cl.get("kits", {})
+		for wid: String in ks.keys():
+			if ks[wid] is Dictionary and bool((ks[wid] as Dictionary).get("wip", false)):
+				ks.erase(wid)
+		var off: Dictionary = cl.get("wip_off", {})
+		if off.get("loadout") is Dictionary and cl.get("loadout") is Dictionary:
+			(cl["loadout"] as Dictionary).merge(off["loadout"], true)
+		var lv: Dictionary = off.get("lv", {})
+		var arts: Dictionary = cl.get("arts", {})
+		for id: String in lv:
+			if arts.get(id) is Dictionary:
+				arts[id]["lv"] = int(lv[id])
 
 
 ## 지도 id → 적 레벨 범위 Vector2i(낮음, 높음). data/world.json 마디의 map·lv("3~6")를 읽는다(세계 구조 스레드가 정하는 값 —
@@ -75,7 +111,75 @@ static func map_levels() -> Dictionary:
 		var hi := parts[parts.size() - 1].strip_edges().to_int()
 		if lo >= 1 and hi >= lo:
 			_map_lv[m] = Vector2i(lo, hi)
+	# 세계 지도 마디가 아직 없는 지도(짓는 중인 들판 장): 구역 레벨 표의 가장 낮은 값 ~ 높은 값
+	var zs: Dictionary = (w as Dictionary).get("zones", {})
+	for mid: String in zs:
+		if _map_lv.has(mid):
+			continue
+		var r := Vector2i(999, 1)
+		for zid: String in zs[mid]:
+			var a: Array = zs[mid][zid]
+			r = Vector2i(mini(r.x, int(a[0])), maxi(r.y, int(a[1])))
+		_map_lv[mid] = r
 	return _map_lv
+
+
+## 지도 id → {구역 id: Vector2i(낮음, 높음)} — data/world.json zones(g1.3.240, 한 지도 안에서도 곳마다 레벨이 다르다).
+static var _zone_lv: Dictionary = {}
+## 지도 id → 마디 gate {kind, why 막힌 까닭, how 여는 방법}
+static var _gates: Dictionary = {}
+static var _zones_read := false
+
+
+static func zone_levels() -> Dictionary:
+	_read_zones()
+	return _zone_lv
+
+
+static func gate_of(map_id: String) -> Dictionary:
+	_read_zones()
+	return _gates.get(map_id, {})
+
+
+static func _read_zones() -> void:
+	if _zones_read:
+		return
+	_zones_read = true
+	if not FileAccess.file_exists(WORLD_PATH):
+		return
+	var w: Variant = JSON.parse_string(FileAccess.get_file_as_string(WORLD_PATH))
+	if not w is Dictionary:
+		return
+	var zs: Dictionary = (w as Dictionary).get("zones", {})
+	for m: String in zs:
+		var one := {}
+		for z: String in zs[m]:
+			var a: Array = zs[m][z]
+			one[z] = Vector2i(int(a[0]), int(a[1]))
+		_zone_lv[m] = one
+	for n: Dictionary in (w as Dictionary).get("nodes", []):
+		if n.has("map") and n.has("gate"):
+			_gates[str(n["map"])] = n["gate"]
+
+
+## 큰 들판(잿빛 들판 아홉 장)을 한 들판으로 묶는 표 — data/field.json(tools/maps/field_index.py가 만듦). 장 하나가 1MB라
+## 세계 지도·길안내·소문이 장을 열지 않고 여기서 읽는다. {장 id: {bounds, spawn, lamps, exits, walks, settle, rumors, ids, zones}}
+const FIELD_PATH := "res://data/field.json"
+static var _field: Dictionary = {}
+
+
+static func field() -> Dictionary:
+	if _field.is_empty() and FileAccess.file_exists(FIELD_PATH):
+		_field = JSON.parse_string(FileAccess.get_file_as_string(FIELD_PATH))
+	return _field
+
+
+## 표식 id가 있는 들판 장("" = 없음).
+static func sheet_of(id: String) -> String:
+	for s: String in field():
+		if (_field[s]["ids"] as Dictionary).has(id):
+			return s
+	return ""
 
 
 ## 시험용: 사전을 바로 넣어 만든다(수치를 바꾼 판을 돌릴 때).
@@ -112,6 +216,24 @@ func ok() -> bool:
 func map(map_id: String) -> MapDef:
 	if _maps.has(map_id):
 		return _maps[map_id]
+	var m := read_map(map_id)
+	_maps[map_id] = m
+	return m
+
+
+func has_map(map_id: String) -> bool:
+	return _maps.has(map_id)
+
+
+## 뒤에서(다른 실에서) read_map으로 읽어 둔 지도를 넣는다. 이미 있으면 있던 것을 쓴다.
+func adopt_map(m: MapDef) -> MapDef:
+	if not _maps.has(m.id):
+		_maps[m.id] = m
+	return _maps[m.id]
+
+
+## 지도 파일을 읽어 새 MapDef로(기억해 두지 않는다).
+func read_map(map_id: String) -> MapDef:
 	var path := MAP_DIR.path_join(map_id + ".json")
 	var raw := _read_json(path)
 	if raw.has("generate"):
@@ -123,7 +245,6 @@ func map(map_id: String) -> MapDef:
 	errors.append_array(m.errors)
 	if m.id != map_id:
 		errors.append("%s: 파일 이름과 id가 다름(%s)" % [path, m.id])
-	_maps[map_id] = m
 	return m
 
 
@@ -141,6 +262,9 @@ func section(name: String) -> Dictionary:
 	var cl: Dictionary = (balance.get("classes", {}) as Dictionary).get(class_id, {})
 	if name == "skills" and cl.has("loadout"):   # g1.3.155: 칸 → 기술 id(loadout)로 칸별 정의를 만든다
 		return loadout_skills(class_id)
+	var k := kit()
+	if k.get(name) is Dictionary:   # 무기마다 다른 칸(평타 combo 등)
+		return k[name]
 	if cl.has(name) and cl[name] is Dictionary:
 		return cl[name]
 	return balance.get(name, {})
@@ -150,10 +274,14 @@ func section(name: String) -> Dictionary:
 func skill_pool(cid: String = "") -> Dictionary:
 	var cl: Dictionary = class_info(cid)
 	var out := {}
+	var wid := weapon(cid)
+	var w0 := default_weapon(cid)
 	for pool: String in POOLS:
 		var d: Dictionary = cl.get(pool, {})
 		for id: String in d:
 			if id.begins_with("_") or not (d[id] is Dictionary):
+				continue
+			if pool == "arts" and str((d[id] as Dictionary).get("weapon", w0)) != wid:   # 몸·전직 기술은 쥔 무기 것만
 				continue
 			var def: Dictionary = (d[id] as Dictionary).duplicate()
 			def["id"] = id
@@ -164,9 +292,69 @@ func skill_pool(cid: String = "") -> Dictionary:
 	return out
 
 
-## 처음 끼워 둔 기술(칸 키 → 기술 id).
+## 처음 끼워 둔 기술(칸 키 → 기술 id). 첫 무기가 아니면 Q·W는 그 무기의 처음 칸(E·R·F 글자는 무기 넷이 함께 씀).
 func loadout(cid: String = "") -> Dictionary:
-	return (class_info(cid).get("loadout", {}) as Dictionary).duplicate()
+	var lo := (class_info(cid).get("loadout", {}) as Dictionary).duplicate()
+	if weapon(cid) != default_weapon(cid):
+		lo.merge(kit(cid).get("loadout", {}) as Dictionary, true)
+	return lo
+
+
+## 직업의 무기들(balance classes.<직업>.kits: 무기 id → {name, kind, loadout, combo, speed_k…}). 없으면 {}.
+func kits(cid: String = "") -> Dictionary:
+	var out := {}
+	var ks: Dictionary = class_info(cid).get("kits", {})
+	for wid: String in ks:
+		if ks[wid] is Dictionary:   # "_note" 같은 글 칸은 빼고
+			out[wid] = ks[wid]
+	return out
+
+
+## 직업의 첫 무기 id(kits 가운데 kind가 직업 weapon과 같은 것, 없으면 직업 weapon 그대로).
+func default_weapon(cid: String = "") -> String:
+	var w0 := str(class_info(cid).get("weapon", ""))
+	var ks := kits(cid)
+	for wid: String in ks:
+		if ks[wid] is Dictionary and str((ks[wid] as Dictionary).get("kind", "")) == w0:
+			return wid
+	return w0
+
+
+## 지금 쥔 무기 id(다른 직업을 물으면 그 직업의 첫 무기).
+func weapon(cid: String = "") -> String:
+	var c := cid if cid != "" else class_id
+	if c == class_id and weapon_id != "" and kits(c).has(weapon_id):
+		return weapon_id
+	return default_weapon(c)
+
+
+## 무기 특성(12-23 성훈 님 스킬 창 A안 — 패시브 탭 「무기 특성」, 늘 켜짐): {name, desc}. 무기 꾸러미가 없는 직업(점등사)은 직업 칸 trait.
+## wid를 비우면 지금 쥔 무기. 글의 숫자는 규칙 값과 맞춰 둠(tests/unit/test_lamp_wick.gd test_weapon_traits가 견줌).
+func weapon_trait(cid: String = "", wid: String = "") -> Dictionary:
+	var c := cid if cid != "" else class_id
+	var w := wid if wid != "" else weapon(c)
+	var k: Variant = kits(c).get(w, {})
+	if k is Dictionary and (k as Dictionary).get("trait") is Dictionary:
+		return (k as Dictionary)["trait"]
+	var t: Variant = class_info(c).get("trait", {})
+	return t if t is Dictionary else {}
+
+
+## 쥔 무기의 정의(없으면 {}).
+func kit(cid: String = "") -> Dictionary:
+	var k: Variant = kits(cid).get(weapon(cid), {})
+	return k if k is Dictionary else {}
+
+
+## 직업의 몸·전직 기술 id → 무기 id(무기마다 따로 찍는 단련 점 셈 — Growth.art_weapon).
+func art_weapons(cid: String = "") -> Dictionary:
+	var out := {}
+	var w0 := default_weapon(cid)
+	var arts: Dictionary = class_info(cid).get("arts", {})
+	for id: String in arts:
+		if arts[id] is Dictionary:
+			out[id] = str((arts[id] as Dictionary).get("weapon", w0))
+	return out
 
 
 ## 칸 키 → 정의. slots가 비면 기본 loadout.

@@ -14,7 +14,7 @@ var _basic := false   ## --basic: 기술 없이 평타·물약만(처음 하는 
 var _class := ""      ## --class=berserker|hunter|mage (없으면 기본 직업)
 var _no_flask := false   ## --no-flask: 물약도 안 마심(가장 서툰 사람)
 var _seed0 := 2000    ## --seed0=N 첫 시드
-var _map := "field_01"
+var _map := "ash_01"
 var _start := 1
 var _sets: Array[String] = []
 
@@ -120,7 +120,7 @@ func _run(data: GameData, seed_value: int) -> Dictionary:
 			g.auto_equip()
 		if pl.act == Player.Act.DOWN:
 			pass
-		elif not g.open_all and g.level >= int(g.cfg.get("rune_gift_lv", 3)) and not g.flags.has("sera_gift") and _map == "field_01":
+		elif not g.open_all and g.level >= int(g.cfg.get("rune_gift_lv", 3)) and not g.flags.has("sera_gift") and _map == "ash_01":
 			cmd.cursor = w.map.spawn   # 세라에게(야영지)
 			cmd.move_held = true
 			if pl.pos.distance_to(w.map.spawn) > 3.0 and not pl.has_target:

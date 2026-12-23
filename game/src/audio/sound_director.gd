@@ -36,21 +36,10 @@ const MATERIAL := {"husk": "husk", "beast": "flesh", "lunger": "husk", "brute": 
 	"garrison_husk": "metal", "garrison_archer": "husk", "faceless_shield": "metal", "gatebearer": "metal"}
 ## 제 소리를 아직 굽지 않은 종류 → 빌려 쓸 목소리
 const VOICE_AS := {}   # g1.3.234: 재 떼 2종은 제 소리가 생겨 빌려 쓰지 않음
-## 새 보스 기술의 소리(g1.3.242~247): 제 소리가 만들어지기 전까지 몸놀림이 비슷한 기술의 소리를 쓴다. 목록(sound_bank)에 제 이름이 생기면 그것이 먼저다.
-const MOVE_LIKE := {
-	"gk_sweep": "pole_sweep", "gk_chain": "lash3", "gk_slab": "smash", "gk_shove": "gate_shove", "gk_throw": "stone_toss",
-	"gk_throw3": "stone_toss", "gk_knock": "quake", "gk_stomp": "smash_s", "gk_leap": "leap", "gk_hammer": "death_bell",
-	"gk_break": "gate_fall", "gf_flail": "cleave3", "gf_push": "gate_shove", "mr_swing": "pole_sweep", "mr_pick": "smash",
-	"mr_chain": "chain_hook", "mr_cart": "cart_charge", "mr_ram": "charge", "mr_powder": "dynamite", "mr_quake": "cave_in",
-	"mr_whirl": "whirl", "mr_order": "roar", "mr_strip": "overload", "mf_rage": "cleave3", "cl_press": "cross_slam",
-	"cl_spin": "whirl", "cl_beam": "rune_beam", "cl_vent": "core_pulse", "cl_shot": "boulder", "cl_march": "quake",
-	"cl_over": "overload", "cl_all": "cross_slam", "rm_stab": "tendrils", "rm_rake": "hook_rake", "rm_drum": "quake",
-	"rm_pounce": "pounce", "rm_rush": "charge_s", "rm_spit": "void_pool", "rm_brood": "spawn_brood", "rm_call": "rift_blink",
-	"rm_call2": "rift_blink", "rm_split": "abyss_gaze", "rm_burst": "abyss_gaze", "cp_bite": "pounce_on", "cp_claw": "hook_rake",
-	"cp_quake": "quake", "cp_charge": "charge", "cp_tail": "whirl", "cp_spit": "crystal_spine", "cp_shed": "shard_nova",
-	"cp_eat": "crystal_prison", "cp_bloom": "crystal_spine", "cp_break": "shard_nova", "lk_swing": "lamp_sweep",
-	"lk_hook": "pole_sweep", "lk_plant": "lamp_slam", "lk_spark": "ember_rain", "lk_shine": "lamp_flash", "lk_snuff": "wick_burn",
-	"lk_call": "grave_call", "lk_pour": "ash_wave", "lk_break": "lights_out", "lf_flurry": "lamp_sweep", "lf_dash": "light_step"}
+## 새 보스 기술의 소리(g1.3.242~): 제 소리가 만들어지기 전까지 몸놀림이 비슷한 기술의 소리를 쓴다(목록에 제 이름이 생기면 그것이 먼저).
+## 보스 기술이 제 소리가 없을 때 빌려 쓸 비슷한 기술. g1.3.315·376부터 보스 일곱·오르반·우리 스물여섯의 기술은 모두
+## 판정 박자에 맞춘 제 소리가 있다(tools/audio/r_bossrule.py) — 새 기술은 먼저 여기 넣고, 소리를 구우면 줄을 뺀다.
+const MOVE_LIKE := {}
 
 const BIG := {"brute": true, "slaver": true, "warden": true, "rift_brute": true, "gatekeeper": true, "morc": true,
 	"crystal_predator": true, "colossus": true, "rift_mother": true, "lampkeeper": true, "gatebearer": true}
@@ -850,6 +839,12 @@ func on_events(list: Array[Dictionary]) -> void:
 				if _ok("mark", 0.5):
 					play("ui/map_mark")
 			# ---- 수도원 무리 막기(PR #15) ----
+			&"watch_horn":
+				play("world/watch_horn")
+			&"bell_big":
+				play("boss/move_death_bell")
+			&"bell_small":
+				play("boss/move_death_bell", _wpos(e["pos"], 1.4), -9.0 if e["auto"] else -4.0, 1.7)
 			&"horde_start":
 				play("world/horde_start")
 			&"horde_wave":
@@ -1581,6 +1576,19 @@ func _on_skill_start(pl: Player) -> void:
 			play("skill/mage/r_chant", at)
 			vo.call("vo_heavy")
 		"haeneomi":
+			play("skill/mage/ult_summon", at)
+			vo.call("vo_shout")
+		# g1.3.308·309 다시 짠 지팡이 기술 — 소리는 있는 것을 빌려 씀(소리 작업 멈춤 동안, 연출 전)
+		"byeorak", "geuneul":
+			play("skill/mage/q_frost_write", at)
+		"sareoreum", "jinggeomdari":
+			play("skill/mage/w_ember_write", at)
+		"bandi", "ieumjul":
+			play("skill/mage/r_chant", at)
+		"deungdae":
+			play("skill/mage/e_lamp_place", at)
+			vo.call("vo_heavy")
+		"haetgwi", "boreumdal", "siltarae":
 			play("skill/mage/ult_summon", at)
 			vo.call("vo_shout")
 		_:

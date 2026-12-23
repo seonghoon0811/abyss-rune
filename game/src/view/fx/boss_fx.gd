@@ -121,6 +121,8 @@ func pre(o: Dictionary, delay: float) -> void:
 		"rock":
 			_falling_rock(Vector3(c.x, 0, c.y), float(o.get("r", 1.6)), delay)
 		"blast":
+			if str(o["shape"]) == "line":   # 깔아 둔 도화선(BodyFx)
+				return
 			_thrown_stick(Vector3(from.x, 1.6, from.y), Vector3(c.x, 0.05, c.y), delay, float(o.get("land", delay * 0.55)))
 		# 룬 빛줄기 겨냥선·넋·공허·결정 바닥 빛은 TelegraphFx의 재질 바닥이 대신함(g1.3.215)
 
@@ -185,7 +187,7 @@ func strike(o: Dictionary) -> bool:
 			if impact != null:
 				impact.dust(at, 7, r * 0.6, 2.4, 1.5, 0.6, Vector3.UP, 0.0)
 		"blast":
-			if again:
+			if again or str(o["shape"]) == "line":   # 줄지어 터지는 것은 BodyFx
 				return true
 			combat.spark(at + Vector3(0, 0.5, 0), Vector2.ZERO, true)
 			combat.shock(at + Vector3(0, 0.1, 0), r * 1.1, 0.35, COL_FIRE)
@@ -197,12 +199,19 @@ func strike(o: Dictionary) -> bool:
 				_fire(at, r * 0.55, 1.3, "ember", lg)
 		# ── 공방 ──
 		"rune_beam":
-			var a := at + Vector3(0, 0.6, 0)
-			_beam(a, a + fwd * length, 0.7, COL_RUNE, 0.0, 0.32, false)
-			if combat != null:
-				combat.fissure(at, at + fwd * length, 0.3)
+			if str(o["shape"]) == "line":   # 줄기는 몸에서 나온다(BodyFx) — 여기는 바닥에 녹아 남은 자국
+				_beam(at + fwd + Vector3(0, 0.08, 0), at + fwd * length + Vector3(0, 0.08, 0), 0.9, COL_RUNE, 0.0, 0.9, true)
+				if combat != null:
+					combat.fissure(at, at + fwd * length, 0.3)
+			else:
+				var half := deg_to_rad(float(o.get("angle", 60.0))) * 0.5
+				for i in 5:
+					var way := fwd.rotated(Vector3.UP, lerpf(-half, half, float(i) / 4.0) * 0.85)
+					_beam(at + way * 2.0 + Vector3(0, 0.08, 0), at + way * length + Vector3(0, 0.08, 0), 0.8, COL_RUNE, 0.0, 0.55, true)
 		"rune_cross":
-			_beam(at + Vector3(0, 0.08, 0), at + fwd * length + Vector3(0, 0.08, 0), 0.9, COL_RUNE, 0.0, 0.45, true)
+			_beam(at + Vector3(0, 0.08, 0), at + fwd * length + Vector3(0, 0.08, 0), 0.9, COL_RUNE, 0.0, 0.7, true)
+			for i in 5:   # 새긴 금에서 빛이 솟는다(g1.3.373)
+				_pillar(at + fwd * length * (0.16 + 0.19 * float(i)), 0.42, 3.4 - 0.3 * float(i), COL_RUNE, 0.34 + 0.05 * float(i))
 			if combat != null:
 				combat.fissure(at, at + fwd * length, 0.45)
 			_dust_line(at, fwd, length, 5)

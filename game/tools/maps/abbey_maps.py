@@ -273,7 +273,7 @@ def _ground(B):
            mobs=[['brute', 'named', 'abbey_ember']] + [['ash_husk', '']] * 6 + [['lamp_husk', '']] * 2)
     k.mark('mb_ossuary', 'reward', (84, -40.5), reward='elite_chest', name='정예 무리 · 납골당', look='coffin', cache_name='이름 없는 석관')
     k.named('abbey_dor', (-79, -26.5), 'husk', ['ash_husk'] * 5, '맷돌을 멘 도르', 'elite_chest', id='mb_mill', look='traveler_pack', cache_name='양조장에 숨긴 짐')
-    k.named('abbey_moog', (17, 109), 'brute', ['ash_runner'] * 4, '돌을 못다 깎은 무그', 'rune_altar', id='mb_altar')
+    k.named('abbey_moog', (17, 109), 'brute', ['ash_runner'] * 4, '돌을 못다 깎은 무그', 'rune_altar', id='mb_altar', thing_at=list(q(12.0, 113.5)))   # 무그는 제단 곁이 아니라 돌 앞에 선다
     k.named('abbey_boos', (-42, -16), 'husk', ['ash_husk'] * 5 + ['husk'], '솥을 진 부스')
     k.named('abbey_mion', (47, 14), 'husk_priest', ['husk', 'husk', 'ash_husk', 'ash_husk', 'ash_husk'], '숫자를 세는 미온')
     k.named('abbey_kaz', (-35, -72), 'lunger', ['ash_runner'] * 5, '담을 넘던 카즈')

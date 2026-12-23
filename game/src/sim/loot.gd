@@ -115,7 +115,7 @@ func drop_cache(w: World, kind: String, at: Vector2) -> void:
 	var cd: Array = (c.get("cache_drop", {}) as Dictionary).get(kind, [])
 	if cd.size() < 2:
 		return
-	var ilvl := maxi(w.map_lv_range(w.map.id).y, 1)
+	var ilvl := maxi(w.thr.place_lv(w.map.id, at).y, 1)
 	for i in int(cd[0]):
 		_spawn(w, ilvl, "elite", at, int(cd[1]))
 
@@ -136,13 +136,18 @@ func _spawn(w: World, ilvl: int, rank: String, at: Vector2, min_grade: int) -> v
 
 ## 이야기 보상: 내 직업 무기 하나를 발밑에(g1.3.292). 등급은 정해져 있고 룬 줄만 굴린다.
 func give_weapon(w: World, grade: int) -> void:
+	give_gear(w, "weapon", grade)
+
+
+## 부탁 보상: 정해진 부위 하나(g1.3.354).
+func give_gear(w: World, slot: String, grade: int) -> void:
 	var c := cfg(w).duplicate()
 	if c.is_empty():
 		return
 	c["own_weapon"] = 1.0
 	var g := w.player.growth
 	var it := Gear.roll_item(c, maxi(w.player.level, 1), "named", w.rng, w.player.class_id, w.data.balance.get("classes", {}),
-		g.next_uid, grade, "weapon", grade)
+		g.next_uid, grade, slot, grade)
 	g.next_uid += 1
 	drop_item(w, it, w.player.pos)
 
@@ -182,7 +187,8 @@ func pre_tick(w: World, cmd: PlayerCmd) -> PlayerCmd:
 		asked = cmd.loot_id
 	elif cmd.pressed(&"interact") and cmd.use_id < 0:
 		var n := nearest(p.pos, 3.5)
-		if n >= 0:
+		# 짐이 가득 차면 못 줍는 물건이 G를 가로채지 않는다(g1.3.336, 묘소 봇: 곁의 주검을 끝내 못 뒤졌다)
+		if n >= 0 and (p.growth.bag.size() < p.growth.bag_size() or w.inter.nearest(p.pos, float(w.data.section("interact").get("key_r", 3.5))) < 0):
 			asked = n
 	if asked >= 0 and index_of(asked) >= 0:
 		var c := cmd.copy()

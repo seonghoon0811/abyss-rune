@@ -5,7 +5,7 @@ extends SceneTree
 ##   godot --headless --path game -s res://tests/boss_bot.gd -- --foe=gatebearer [--lv=0(적 레벨)] [--class=berserker] [--seeds=4]
 ##        [--react=0.35] [--relay=1] [--dodge=1] [--map=dungeon_01_f2] [--log(기술 차례)] [--set=spawn.boss_hp=5]
 ##        [--gear=1(그 레벨에 권하는 차림, balance_arena와 같음)] [--die=1(쓰러지면 진 것으로 끝)] [--walk=1(대시 안 함)] [--lamps=0(켠 등불)]
-##        [--slow=1(보스 생명 배 — 사람은 봇보다 느려 2로 봄)] [--wall=0(가운데에서 이만큼 벗어나지 못함, 보스 방 벽)]
+##        [--slow=1(보스 생명 배 — 사람은 봇보다 느려 2로 봄)] [--sk=4(기술을 쓰는 거리, 길잡이는 10으로 재야 멀리서도 기술을 쓴다)] [--wall=0(가운데에서 이만큼 벗어나지 못함, 보스 방 벽)]
 ## 숨등(g1.3.277): ward = 등불막이 대신 받은 피해(최대 생명 배). 생명 반 아래이고 한 번 부을 빛이 있으면 붓는다. pour = 부은 수, heal = 채운 생명(최대 생명 배), low = 가장 낮던 생명.
 ## 결과: 초 · 단계마다 든 초 · 맞은 수 · 쓰러진 수 · 담에 박힌 수 · 교대한 수 · 무릎 꿇은 수.
 
@@ -28,6 +28,7 @@ var _walk := false
 var _lamps := 0
 var _slow := 1.0
 var _wall := 0.0
+var _sk := 4.0
 var _sets: PackedStringArray = []
 
 
@@ -52,6 +53,7 @@ func _initialize() -> void:
 			"walk": _walk = v != "0"
 			"slow": _slow = v.to_float()
 			"wall": _wall = v.to_float()
+			"sk": _sk = v.to_float()
 			"lamps": _lamps = v.to_int()
 			"set": _sets.append(v)
 	var base := GameData.load_default()
@@ -253,7 +255,7 @@ func _hit(w: World, pl: Player, e: Enemy, cmd: PlayerCmd) -> void:
 	cmd.target_id = e.id
 	cmd.attack_held = true
 	cmd.attack_pressed = pl.attack_target != e.id
-	if pl.pos.distance_to(e.pos) < 4.0 + e.radius:
+	if pl.pos.distance_to(e.pos) < _sk + e.radius:
 		for k: StringName in Player.SKILL_KEYS:
 			if pl._skill_ready(k):
 				cmd.presses[k] = true

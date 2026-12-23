@@ -8,7 +8,7 @@ var _fails := 0
 
 
 func _world() -> World:
-	var w := World.new(default_data(), 5, "field_01")
+	var w := World.new(default_data(), 5, "ash_01")
 	w.spawn_enabled = false
 	w.enemies.clear()
 	return w

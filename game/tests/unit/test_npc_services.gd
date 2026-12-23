@@ -3,7 +3,7 @@ extends TestCase
 
 
 func _world() -> World:
-	var w := World.new(default_data(), 1, "field_01")
+	var w := World.new(default_data(), 1, "ash_01")
 	w.spawn_enabled = false
 	w.enemies.clear()
 	return w
@@ -71,13 +71,13 @@ func test_offer_raises_camp_light_and_oath_slots() -> void:
 	var evs := w.events.drain()
 	var off := _kinds(evs, &"embers_offered")
 	check(off.size() == 1 and int(off[0]["up"]) == 1 and int(off[0]["stage"]) == 1, "소식 embers_offered(up 1)")
-	check(tw.body_text().contains("넓어졌"), "세라가 원이 넓어졌다고 말함: " + tw.body_text())
+	check(tw.body_text().contains("커졌"), "세라가 원이 넓어졌다고 말함: " + tw.body_text())
 	check(g.shards == 10, "남은 조각 10")
 	# 모자라면 조각이 나가지 않음
 	g.shards = 5
 	tw._rebuild()
 	tw.choose_label("10")
-	check(g.shards == 5 and tw.body_text().contains("모자라"), "모자라면 안 나감: " + tw.body_text())
+	check(g.shards == 5 and tw.body_text().contains("모자란"), "모자라면 안 나감: " + tw.body_text())
 
 
 func test_offer_rows_vanish_at_last_stage() -> void:

@@ -19,7 +19,7 @@ func _has(evs: Array[Dictionary], kind: StringName) -> bool:
 
 
 func test_recall_to_camp_and_back() -> void:
-	var w := World.new(default_data(), 1, "field_01")
+	var w := World.new(default_data(), 1, "ash_01")
 	w.spawn_enabled = false   # 귀환 규칙만 본다(g1.3.112 뒤 동쪽 들판 적이 와서 때리면 맞아서 끊겨 시험이 흔들렸다)
 	w.enemies.clear()
 	# 야영지 안에서는 못 씀
@@ -77,7 +77,7 @@ func test_recall_keeps_dungeon_state() -> void:
 	var at := w.player.pos
 	w.start_recall()
 	_run(w, PlayerCmd.new(), w.recall_time() + 0.3)
-	check(w.map.id == "field_01", "귀환 → 들판(야영지)")
+	check(w.map.id == "ash_01", "귀환 → 들판(야영지)")
 	_run(w, PlayerCmd.new(), 1.1)
 	w.player.place(w.portal["at"])
 	var gk := PlayerCmd.new()

@@ -86,6 +86,9 @@ def main():
     if errors:
         print(errors[0][2])
         sys.exit(1)
+    if not a.only:   # 구운 소리를 엮어 만드는 것(외성 보루 공격) — 재료가 다 있어야 하니 맨 끝에
+        import r_bulwark
+        r_bulwark.main()
 
 
 if __name__ == "__main__":
