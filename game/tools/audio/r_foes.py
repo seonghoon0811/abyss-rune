@@ -14,6 +14,7 @@ import numpy as np
 
 import dsp
 import kit
+import real
 from bank import snd
 from dsp import bp, env_exp, env_points, hp, lp, mix, noise, osc, pick, resample_pitch, sec
 from r_enemy import growl, ringmod, _rev, vox as base_vox, attack_sfx as base_attack
@@ -44,7 +45,7 @@ def _machine(rng, what: str, size: float = 1.0) -> np.ndarray:
         return mix((kit.impact(rng, "metal", 0.8 * size), 0, 1.0), (kit.rune_chime(rng, [63], 0.5, 1.2) * 0.3, 0, 1.0))
     # death: 장치가 꺼지며 내려앉음
     d = 1.6
-    down = osc(dsp.glide(220 / size, 40 / size, d, 2.0), d) * env_points(d, [(0, 0.5), (d, 0)]) * 0.2
+    down = real.glide(220 / size, 40 / size, d, rng) * env_points(d, [(0, 0.5), (d, 0)]) * 0.2
     return mix((down, 0, 1.0), (resample_pitch(pick("MACHFan_FanOff", rng)[: sec(1.4)], semis) * 0.5, 0, 1.0),
                (kit.debris(rng, 0.8, 0.6 * size) * 0.5, 0.6, 1.0))
 
@@ -124,8 +125,7 @@ def vox(kind: str, what: str, rng) -> np.ndarray:
         return x
     if kind == "beast_alpha":
         if what == "spot":   # 무리를 부르는 울부짖음
-            howl = osc(dsp.glide(260, 420, 1.6, 1.0), 1.6, "saw") * env_points(1.6, [(0, 0), (0.3, 1), (1.3, 0.8), (1.6, 0)]) * 0.15
-            howl = dsp.peak_eq(lp(howl, 2000), 600, 8, 3)
+            howl = kit.seg("FSwolf_", rng, -30, 0.6, 2.4) * 0.5   # g1.3.466: 톱니파 울부짖음 → 실제 늑대 녹음
             return mix((howl, 0, 1.0), (growl(rng, 1.4, 50, 0.6) * 0.6, 0, 1.0))
         x = base_vox("beast", what, rng)
         return mix((dsp.pshift(x, -3), 0, 1.0), (growl(rng, 0.8, 40, 0.8) * 0.5, 0, 1.0))
@@ -148,7 +148,7 @@ def vox(kind: str, what: str, rng) -> np.ndarray:
                        (resample_pitch(pick("MECHSwtch_SwitchSmallOn", rng), -2) * 0.4, 0, 1.0))
         if what == "attack":   # 떨며 차오름(터지기 전)
             d = 1.2
-            return mix((osc(dsp.glide(120, 900, d, 0.7), d) * env_points(d, [(0, 0.2), (d, 1)]) * 0.15, 0, 1.0),
+            return mix((real.glide(120, 900, d, rng) * env_points(d, [(0, 0.2), (d, 1)]) * 0.15, 0, 1.0),
                        (dsp.crackle(d, rng, 50) * env_points(d, [(0, 0), (d, 1)]) * 0.3, 0, 1.0))
         return _machine(rng, what, 0.5)
     if kind == "resonant":
@@ -237,7 +237,7 @@ def _orb_end(rng, i):
 @snd("enemy/shot/bolt_fire", n=5, cat="enemy_act", max=3, dist=34, desc="석궁·수비대 활: 시위 퉁 + 짧은 바람")
 def _bolt_fire(rng, i):
     f = rng.uniform(140, 180)
-    twang = (osc(f, 0.25) + 0.4 * osc(f * 2.03, 0.25)) * env_exp(0.25, 0.05) * 0.5
+    twang = real.twang(f, 0.25, rng, 0.05) * 0.6   # g1.3.466: 실제 줄 녹음
     return mix((resample_pitch(pick("impactWood_light", rng), -2) * 0.6, 0, 1.0), (twang, 0, 1.0), (kit.whoosh(0.2, rng, 1500, 5000, 0.2, weight=0.5) * 0.5, 0.02, 1.0))
 
 
@@ -249,7 +249,7 @@ def _bolt_end(rng, i):
 @snd("enemy/shot/ray_fire", n=4, cat="enemy_act", max=3, dist=30, desc="룬 핵 드론 빛줄기: 고대 장치가 짧게 쏨(유리 울림 + 쉬익)")
 def _ray_fire(rng, i):
     d = 0.5
-    zap = osc(dsp.glide(1200, 300, d, 4.0), d) * env_exp(d, 0.12) * 0.15
+    zap = real.glide(1200, 300, d, rng) * env_exp(d, 0.12) * 0.15
     return mix((zap, 0, 1.0), (bp(noise(d, rng, "pink"), 1500, 6000) * env_exp(d, 0.08) * 0.4, 0, 1.0), (kit.glass_hum(0.3, rng, 466.2, 14) * 0.25, 0, 1.0))
 
 

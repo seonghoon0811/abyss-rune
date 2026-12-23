@@ -5,6 +5,7 @@ import numpy as np
 
 import dsp
 import kit
+import real
 from bank import snd
 from r_world import fire_real
 from dsp import bp, env_exp, env_points, hp, lp, mix, noise, osc, pick, resample_pitch, sec
@@ -244,7 +245,7 @@ def _down(rng, i):
     fall = mix((resample_pitch(pick("FEETHmn_ShoeDirtLand", rng), -4), 0, 1.0), (dsp.thump(0.5, 90, 30, 0.15), 0, 0.8))
     sword = resample_pitch(pick("METLImpt_MetalObjDrop", rng), -5)
     fade_out = lp(noise(2.5, rng, "brown"), 200) * env_points(2.5, [(0, 0), (0.3, 1), (2.5, 0)]) * 0.5
-    low = osc(dsp.glide(110, 40, 2.5, 1.2), 2.5) * env_points(2.5, [(0, 0), (0.4, 0.4), (2.5, 0)]) * 0.3
+    low = real.glide(110, 40, 2.5, rng) * env_points(2.5, [(0, 0), (0.4, 0.4), (2.5, 0)]) * 0.3
     return mix((fall, 0, 1.0), (sword, 0.35, 0.9), (fade_out, 0.4, 1.0), (low, 0.4, 1.0))
 
 
@@ -301,7 +302,7 @@ for _m in ("flesh", "husk", "metal", "stone", "crystal", "wood"):
 def _arrow_hit(rng, m: str) -> np.ndarray:
     thunk = resample_pitch(pick("impactWood_light", rng), rng.uniform(-2, 2))
     body = kit.impact(rng, m, 0.5) * 0.7
-    quiver = osc(rng.uniform(140, 200), 0.25) * env_exp(0.25, 0.06) * osc(28, 0.25) * 0.15  # 깃대 떨림
+    quiver = real.twang(rng.uniform(140, 200), 0.25, rng, 0.06) * osc(28, 0.25) * 0.15  # 깃대 떨림
     return mix((thunk, 0, 0.8), (body, 0, 1.0), (quiver, 0.01, 1.0))
 
 
@@ -325,7 +326,7 @@ def _bow_draw(rng, dur: float = 0.25) -> np.ndarray:
 def _bow_release(rng, power: float = 1.0) -> np.ndarray:
     """시위 놓음: 둔탁한 퉁 + 시위 떨림 + 화살 떠남."""
     f = rng.uniform(90, 120) / power ** 0.3
-    twang = (osc(f, 0.35) + 0.4 * osc(f * 2.02, 0.35) + 0.2 * osc(f * 3.1, 0.35)) * env_exp(0.35, 0.07) * 0.5
+    twang = real.twang(f, 0.35, rng, 0.07) * 0.6   # g1.3.466: 실제 줄 녹음
     snap = bp(noise(0.05, rng), 800, 4000) * env_exp(0.05, 0.008) * 1.2
     thump = dsp.thump(0.2, 160, 70, 0.04) * 0.6
     leave = kit.whoosh(0.22, rng, 1500, 5000, 0.25, q=2.5) * 0.6
