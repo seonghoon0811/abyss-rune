@@ -102,7 +102,11 @@ func play(dt: float) -> bool:
 			_spot = _w.player.pos + Vector2(float(s[1]), float(s[2]))
 			hand.point(_spot)
 	var over := false
-	if kind == "wait":
+	if kind == "equip":   # [칸, 기술 id] 스킬 창에서 끼우는 셈(기술 이어 찍기)
+		if not _w.player.equip_skill(StringName(str(s[1])), str(s[2])):
+			print("못 끼움 ", s)
+		over = true
+	elif kind == "wait":
 		_step_t += dt
 		over = _step_t >= float(s[1])
 	elif kind == "key":

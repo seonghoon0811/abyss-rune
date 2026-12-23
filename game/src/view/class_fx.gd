@@ -10,6 +10,8 @@ const RUNE_SEAL_SHADER: Shader = preload("res://src/view/shaders/rune_seal.gdsha
 const GLOW_SHADER: Shader = preload("res://src/view/shaders/fx_glow.gdshader")
 const AMBER := Color(1.0, 0.56, 0.2)
 const GOLD := Color(1.0, 0.8, 0.42)
+const GUST_SHADER := preload("res://src/view/shaders/gust.gdshader")
+const GUST_LIFE := 0.5                      ## 이어 쫓기의 바람이 지나가고 다 흩어지기까지(초)
 const PALE := Color(1.0, 0.92, 0.72)       ## 화살 깃빛(흰 금)
 const FROST := Color(0.55, 0.82, 1.0)      ## 서리 문자
 const FROST_W := Color(0.88, 0.96, 1.0)
@@ -90,6 +92,7 @@ var _ward_mat: ShaderMaterial
 var _ward_hit := 0.0   ## 막이 방금 깎인 만큼 번쩍(1 → 0)
 var _ward_was := 0.0
 var _ward_broke := 0
+var _gusts: Array[Dictionary] = []   # 이어 쫓기의 바람 칼날 {node, mat, a, b, t, f, ids, n, r}
 var _lanterns: Array[Node3D] = []
 var vfx: VfxKit   ## 잔상 띠·번쩍·불티 줄(g1.3.130, WorldView가 넣음)
 var _lights: Array[OmniLight3D] = []
@@ -150,6 +153,11 @@ func clear_all() -> void:
 	for id: int in _held.keys():
 		(_held[id]["node"] as Node3D).queue_free()
 	_held.clear()
+	for g: Dictionary in _gusts:
+		(g["node"] as Node3D).queue_free()
+		for rid: int in g["ids"]:
+			vfx.ribbon_end(rid)
+	_gusts.clear()
 
 
 # ------------------------------------------------------------------ 매 프레임
@@ -169,6 +177,7 @@ func render(alpha: float) -> void:
 	_tick_blink()
 	_tick_arts(dt)
 	_tick_held(dt)
+	_tick_gusts(dt)
 	_glow.tick(dt)
 	_tick_lights(dt)
 
@@ -747,22 +756,8 @@ func on_event(e: Dictionary) -> void:
 			_flame_ring(at, r, n)
 			_flash(at + Vector3(0, 0.9, 0), EMBER, 2.0 + 0.8 * float(n), r + 4.0, 0.45, 0.03)
 			sfx.shake_req = maxf(sfx.shake_req, 0.05 * float(n))
-		&"chase_line":   # 이어 쫓기: 쓰러진 사냥감에서 다음 사냥감까지 낮게 꺾여 나가는 바람 줄기 — 이어질수록 굵고 밝음
-			var a: Vector2 = e["from"]
-			var b: Vector2 = e["to"]
-			var k := 0.7 + 0.15 * float(e["n"])
-			var va := Vector3(a.x, 1.0, a.y)
-			var vb := Vector3(b.x, 1.0, b.y)
-			if vfx != null:
-				vfx.beam(va, vb, Color(0.62, 0.84, 1.0, 1.0) * (1.6 * k), 0.34 * k, 0.24)
-				vfx.beam(va, vb, Color(0.95, 0.99, 1.0, 1.0) * (2.4 * k), 0.1 * k, 0.16)
-				vfx.sparks(vb, (vb - va).normalized(), Color(0.75, 0.9, 1.0), 6 + 2 * int(e["n"]), 9.0, 35.0)
-			var side := (vb - va).normalized().cross(Vector3.UP)
-			var m := mini(int(a.distance_to(b) / 0.3), 40)
-			for i in m:
-				var f := float(i) / float(maxi(m, 1))
-				_glow.emit(va.lerp(vb, f) + side * sin(f * TAU * 1.5) * 0.35, (vb - va).normalized() * 5.0 + side * _rng.randf_range(-1.2, 1.2),
-					0.13 * k, 0.03, _rng.randf_range(0.2, 0.4), Color(0.7, 0.88, 1.0), 0.0, 2.0, f * 0.08, _rng)
+		&"chase_line":   # 이어 쫓기: 쓰러진 사냥감에서 다음 사냥감까지 땅을 쓸며 내닫는 바람 칼날 — 이어질수록 높고 진함
+			_gust(e["from"], e["to"], int(e["n"]))
 		&"glyph_link":   # 이어 읽기: 문자에서 문자로 빛줄이 차례로 그어짐. 셋이면 안쪽 땅이 한 번 밝아짐
 			var pts: Array = e["pts"]
 			var gap := float(e["gap"])
@@ -851,6 +846,83 @@ func on_event(e: Dictionary) -> void:
 							var d := Vector3.RIGHT.rotated(Vector3.UP, TAU * float(i) / 10.0) * float(e["radius"]) * 0.8
 							_glow.emit(at + d, -d * 1.5 + Vector3(0, 4.0, 0), 0.2, 0.05, 0.3, PALE, -12.0, 1.0, 0.0, _rng)
 					sfx.shake_req = maxf(sfx.shake_req, 0.1 if int(e["hits"]) > 0 else 0.0)
+
+
+## 이어 쫓기의 바람 칼날: 판정 폭(chase.width)만 한 낮은 바람이 a에서 b로 내닫고, 바람 줄기 하나와 흙먼지가 따라가다 찢어짐.
+func _gust(a: Vector2, b: Vector2, n: int) -> void:
+	var length := a.distance_to(b)
+	if length < 0.3:
+		return
+	var width := float(world.data.balance["classes"]["hunter"]["mark"]["chase"]["width"])
+	var high := 0.75 + 0.1 * float(n)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var nx := maxi(6, int(length / 0.4))
+	for i in nx + 1:
+		for j in 9:
+			var th := PI * float(j) / 8.0
+			st.set_uv(Vector2(float(i) / float(nx), float(j) / 8.0))
+			st.add_vertex(Vector3(cos(th) * width * 0.62, 0.12 + sin(th) * high, -length * float(i) / float(nx)))
+	for i in nx:
+		for j in 8:
+			var k := i * 9 + j
+			for q: int in [k, k + 1, k + 9, k + 1, k + 10, k + 9]:
+				st.add_index(q)
+	var mat := ShaderMaterial.new()
+	mat.shader = GUST_SHADER
+	mat.set_shader_parameter(&"tint", WIND)
+	mat.set_shader_parameter(&"len_m", length)
+	mat.set_shader_parameter(&"power", 0.4 + 0.2 * float(n))
+	mat.set_shader_parameter(&"seed", _rng.randf() * 20.0)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = Vector3(a.x, 0.0, a.y)
+	mi.rotation.y = atan2(a.x - b.x, a.y - b.y)
+	add_child(mi)
+	var ids: Array = []
+	if vfx != null:
+		ids.append(vfx.ribbon_begin(Color(WIND.r, WIND.g, WIND.b, 0.3), 0.3 + 0.05 * float(n), 0.22))
+	_gusts.append({"node": mi, "mat": mat, "a": Vector3(a.x, 0.55, a.y), "b": Vector3(b.x, 0.55, b.y), "t": 0.0, "f": 0.0, "ids": ids, "n": n, "r": width * 0.5})
+
+
+func _tick_gusts(dt: float) -> void:
+	for i in range(_gusts.size() - 1, -1, -1):
+		var g: Dictionary = _gusts[i]
+		g["t"] = float(g["t"]) + dt / GUST_LIFE
+		var t := float(g["t"])
+		(g["mat"] as ShaderMaterial).set_shader_parameter(&"t", minf(t, 1.0))
+		var va: Vector3 = g["a"]
+		var vb: Vector3 = g["b"]
+		var fwd := (vb - va).normalized()
+		var side := fwd.cross(Vector3.UP)
+		var f0 := float(g["f"])
+		var f1 := minf(t / 0.3, 1.0)
+		if f0 < 1.0:
+			var length := va.distance_to(vb)
+			var sub := maxi(2, int((f1 - f0) * length / 0.22))
+			for j in range(1, sub + 1):
+				var f := lerpf(f0, f1, float(j) / float(sub))
+				for k in (g["ids"] as Array).size():
+					var th := f * PI * 1.5
+					vfx.ribbon_add(int(g["ids"][k]), va.lerp(vb, f) + (side * cos(th) + Vector3.UP * sin(th) * 0.35) * float(g["r"]) * 0.7)
+			var c := va.lerp(vb, f1)
+			if sfx != null:
+				sfx._impact.dust(Vector3(c.x, 0.0, c.z), 3 if quality > 0 else 1, 0.7, 2.4, 0.9, 0.34, fwd * 0.8, 0.2)
+			g["f"] = f1
+			if f1 >= 1.0:   # 다음 사냥감에 부딪혀 양옆으로 갈라지는 바람
+				for id: int in g["ids"]:
+					vfx.ribbon_end(id)
+				if vfx != null:
+					vfx.sparks(vb, fwd + Vector3.UP * 0.3, Color(0.7, 0.9, 0.85), 5 + 2 * int(g["n"]), 8.0, 55.0)
+				for k in 8 + 3 * int(g["n"]):
+					var s := side * (1.0 if k % 2 == 0 else -1.0)
+					_glow.emit(vb, (s + fwd * _rng.randf_range(0.2, 1.0)).normalized() * _rng.randf_range(4.0, 8.0) + Vector3(0, _rng.randf_range(0.5, 2.5), 0),
+						0.12, 0.03, _rng.randf_range(0.2, 0.4), WIND, 0.5, 3.0, 0.0, _rng)
+		if t >= 1.0:
+			(g["node"] as Node3D).queue_free()
+			_gusts.remove_at(i)
 
 
 ## 직업 스킬 판정 순간의 큰 연출(바닥에 남는 것·화살은 따로 그린다 — 여기는 판정 자리의 충격만).
