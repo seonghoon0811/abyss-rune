@@ -376,7 +376,7 @@ def cart_crew():
                 tint=c['tint'], look=c['look'], coat=c.get('coat'), size=c['size'], phase=0.7 * len(out))
         del d['r'], d['h']
         out.append(d)
-    # 페일의 형(g1.3.534): 보루에서 풀려난 뒤 동생 곁에 앉는다
+    # 페일의 형(g1.3.535): 보루에서 풀려난 뒤 동생 곁에 앉는다
     d = npc('npc_m', 'sit_ground', (-14.2, -2.6), (-11.5, -1.9), name='게일', talk='gale', routine=['tired'], tint=[.5, .52, .56], phase=0.4, after='pro_woke&later:q_l04',
             lines=['페일. 페일이지, 그래.', '이 불은 안 꺼지네.'])
     del d['r'], d['h']
