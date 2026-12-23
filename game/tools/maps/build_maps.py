@@ -22,6 +22,7 @@ import deep_maps
 import hold_maps
 import grow
 import scenery
+import debris
 import settle_maps
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -2050,6 +2051,7 @@ def main():
         grow.grow(m, maps)
     for m in maps:
         scenery.fill(m, prop)
+        debris.vary(m)
         fit_rocks(m)
     _move_named(maps)
     field_index.join(maps)

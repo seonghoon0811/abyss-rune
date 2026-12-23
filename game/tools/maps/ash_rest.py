@@ -20,6 +20,7 @@ import water
 import settle_maps
 from bulwark_maps import sq as _bw_at
 from ash_kit import LineString, Point, Polygon, box, unary_union
+import zone_own
 
 BW_IN = list(_bw_at((4.0, -126)))     # 보루로 들어가 서는 자리
 
@@ -625,6 +626,7 @@ def sheet(b, P, lay):
                         s.patch((x, y), r.uniform(-20, 20), 38, 28, 'reed', soil=False)
                     else:
                         s.fields((x, y), r.uniform(-6, 6), 1, 1, 33, 26, lambda i, j, rr, k=k: 'burn' if k == 'char' else k)
+    zone_own.place(s, clip)
     busy = unary_union([ways.buffer(3)] + [t.buffer(4) for t in s.taken] + s.solid + [p for p, _, _ in s.plots])
     for y in range(Y0 + 16, Y1, 30):
         for x in range(X0 + 16, X1, 34):

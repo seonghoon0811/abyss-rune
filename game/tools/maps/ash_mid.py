@@ -13,6 +13,7 @@ import scenes
 import water
 import settle_maps
 from ash_kit import LineString, Point, Polygon, box, unary_union
+import zone_own
 
 X0, Y0, X1, Y1 = 744, -200, 1484, 372
 LATE = (1300.0, 114.0)
@@ -479,6 +480,7 @@ def build(b, map_id='ash_02'):
     reeds(s), lamps(s), crossroads(s), pilgrims(s), manor(s), pasture(s), caravan_road(s), refugees(s), hill(s)
     fields(s)
     s.taken += [Point(m['at']).buffer(9) for m in s.markers if m['type'] != 'npc' and 'at' in m]
+    zone_own.place(s, clip)
     busy = unary_union([LineString(p).buffer(w / 2 + 6) for p, w, _, _ in s.roads.values()] + [t.buffer(4) for t in s.taken] + s.solid + [p for p, _, _ in s.plots])
     for y in range(Y0 + 16, Y1, 30):
         for x in range(X0 + 16, X1, 34):
