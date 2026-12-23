@@ -134,7 +134,7 @@ func _make_player_view() -> void:
 ## 규칙의 무기 이름(balance classes.*.weapon) → 그림 무기 종류.
 static func weapon_kind(w: String) -> String:
 	match w:
-		"bow", "dual_crossbow":   # 쌍석궁(12-23)은 모델 전이라 장궁을 빌려 그림(연출 전)
+		"bow", "dual_crossbow", "heavy_crossbow":   # 쌍석궁·대쇠뇌(12-23)는 모델 전이라 장궁을 빌려 그림(연출 전)
 			return "bow"
 		"staff":
 			return "lamp_staff"

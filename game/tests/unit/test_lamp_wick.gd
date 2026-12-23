@@ -164,6 +164,7 @@ func test_weapon_traits() -> void:
 		["hunter", "bow"]: ["%d초" % roundi(float(mk["time"])), "+%d%%" % roundi(float(mk["bonus"]) * 100), "%dm" % roundi(float(mk["hop"])), "+%d" % int(mk["rune"])],
 		["hunter", "hx"]: ["%.2f초" % float((hk["hx"] as Dictionary)["mark_spread"]["run"]), "%dm" % roundi(float((hk["hx"] as Dictionary)["mark_spread"]["r"])),
 			"%d초" % roundi(float((hk["hx"] as Dictionary)["mark_spread"]["t"]))],
+		["hunter", "hvx"]: ["%dm" % roundi(float((hk["hvx"] as Dictionary)["mark_burst"]["r"])), "%d초" % roundi(float((hk["hvx"] as Dictionary)["mark_burst"]["t"]))],
 		["mage", ""]: ["%d%%" % roundi(float(wd["frac"]) * 100), "%d초" % roundi(float(wd["delay"])), "%d%%" % roundi(float(wd["rate"]) * 100),
 			"%.1f배" % float(gl["burst_mul"])],
 	}

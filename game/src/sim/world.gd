@@ -1253,6 +1253,7 @@ func hit_enemy(e: Enemy, mul: float, knock: float, dir: Vector2, src: String, ke
 	events.push(&"hit", {"id": e.id, "dmg": e.last_dmg, "block": e.last_blocked, "crit": is_crit, "pos": e.pos, "dir": dir, "died": died,
 		"combo": 2 if src != "combo" else 0, "skill": key, "src": src, "auto": key if src == "auto" else &""})
 	uniq.on_hit(e, src)
+	combat.bound_hit(e, src)   # 거수 포박: 사슬에 묶인 적을 치면 둘레로 번개
 	if died:
 		if src == "skill":
 			mods.on_kill(e, key)
@@ -2250,6 +2251,8 @@ func _resolve_skill_strike() -> void:
 	var p: Dictionary = strikes[i]
 	if bool(p.get("need_block", false)) and player.guard_hits == 0:   # 거울 방패: 막은 것이 있어야 쏟아짐
 		return
+	if bool(p.get("need_beat", false)) and not player.beat_ok:   # 폭렬 도약: 나는 동안 다시 눌러야 아래로 쏨(def.beat 창)
+		return
 	if bool(p.get("fell_walls", false)):   # 벽을 쓰러뜨리다: 세워 둔 내 벽이 넘어지며 사라짐
 		combat.end_walls(key)
 	if bool(p.get("spin_end", false)) and def.get("loop") is Dictionary:   # 도는 빛길: 길을 끝낼 때 고리를 봄
@@ -2276,6 +2279,12 @@ func _resolve_skill_strike() -> void:
 	var origin := player.skill_to if bool(p.get("aim", false)) else player.pos
 	if bool(p.get("spot", false)):   # 쓴 순간의 커서 자리(역천 강하: 뒤로 솟은 몸이 앞 커서 자리에 살비를 쏟음)
 		origin = player.skill_spot
+	if p.has("cursor"):   # 천공 폭격(대쇠뇌): 지금 커서 자리(cursor m까지) — 커서를 움직이면 포탄이 그 길을 따라 떨어짐
+		var cat := player.pos + (player.cursor - player.pos).limit_length(float(p["cursor"]))
+		if nav != null and not nav.walkable(cat):
+			var cna := nav.nearest_walkable(cat, 3.0)
+			cat = cna if cna != Vector2.INF else player.pos
+		origin = cat
 	var shp := str(p.get("shape", "circle"))
 	if shp == "proj":   # 화살·탄을 부채꼴로(갈래 화살·물러서며 쏘기·관통 사격)
 		var pp: Dictionary = p.duplicate()
@@ -2826,6 +2835,7 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 	var hit_n := 0
 	var killed := 0
 	var bloom: Array[Vector2] = []   # 상처가 터진 자리(꽃잎이 옆 적에게 — wound_spread)
+	var hit_at: Array = []   # 맞은 적 자리(전격 봉쇄망 그물 번짐)
 	var dead_at: Array[Vector2] = []   # 이 판정에 쓰러진 자리(마지막 황혼 a2 — 빛이 다음 적에게 옮아감)
 	var gather_id := -1
 	if bool(p.get("gather", false)):   # 상흔 개화 b 한 송이: 둘레 상처를 가장 상처가 많은 적 하나에게 모음(그 적만 맞음, 다른 적의 상처는 사라짐)
@@ -2914,6 +2924,9 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 		events.push(&"hit", {"id": e.id, "dmg": e.last_dmg, "block": e.last_blocked, "crit": is_crit, "pos": e.pos, "dir": hdir, "died": died,
 			"combo": 2, "skill": key, "src": src, "launch": launch if not e.poise else 0.0})
 		uniq.on_hit(e, src)
+		hit_at.append(e.pos)
+		if combat != null:
+			combat.bound_hit(e, src)   # 거수 포박: 사슬에 묶인 적을 치면 둘레로 번개
 		if died:
 			killed += 1
 			dead_at.append(e.pos)
@@ -2969,6 +2982,8 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 			events.push(&"light_jump", {"from": from_pt, "to": to_pt, "skill": key})
 			if int(jr["kills"]) > 0:
 				dead_at.append(to_pt)
+	if combat != null and not hit_at.is_empty():   # 그물 위의 적을 맞히면 그물 안 다른 적 모두에게 번짐(대쇠뇌 전격 봉쇄망)
+		combat.net_spread(hit_at, mul, src, key, once)
 	if src != "auto":
 		if shape == "cone":
 			inter.strike(self, "cone", origin, dir, a, b, reach, half, 2)
