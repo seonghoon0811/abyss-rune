@@ -333,6 +333,30 @@ def story_npcs(lamp=(27.0, -6.5), road=()):
     return out
 
 
+def cart_crew():
+    """수레를 끌고 온 넷(g1.3.466): 프롤로그가 끝나면(pro_woke) 야영지에 남는다. 몸·옷 색은 data/prologue.json의 cast 그대로라 불가에서 깨어난 장면과 이어진다.
+    막지 않음(r 없음). 프롤로그를 안 겪은 저장에는 안 보인다."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'prologue.json')
+    with open(path, encoding='utf-8') as f:
+        pro = json.load(f)
+    out = []
+    for who, anim, at, to, routine, lines in [
+            ('gran', 'idle', pro['wake_at']['gran'], (-10.0, -7.6), ['fold_arms', 'look_around', 'tired'],
+             ['스물두 개 싣고 와서 하나도 안 남았어.', '노새 값도 아직 다 못 갚았는데.']),
+            ('pale', 'idle', pro['wake_at']['pale'], (-10.0, -7.6), ['look_around', 'tired'],
+             ['물 다 길어 놨어요. 다른 일 없어요?', '형도 밥은 먹었겠죠.']),
+            ('holen', 'kneel_fix', (-5.7, -1.0), (-6.9, -1.3), ['crouch'],
+             ['바퀴 축이 휘었네. 이걸 끌고 왔단 말이야?', '망치 어디 뒀더라.']),
+            ('yura', 'look_around', (-20.4, -8.6), (-26.0, -8.0), ['idle', 'fold_arms'],
+             ['서쪽엔 새 발자국 없어.', '비만 안 오면 자국이 사흘은 가.'])]:
+        c = pro['cast'][who]
+        d = npc(c['body'], anim, at, to, name=c['name'], talk=who, routine=routine, lines=lines, after='pro_woke',
+                tint=c['tint'], look=c['look'], coat=c.get('coat'), size=c['size'], phase=0.7 * len(out))
+        del d['r'], d['h']
+        out.append(d)
+    return out
+
+
 def outpost_npcs(post):
     """q_m02b 「대답하는 불」(g1.3.345): 봉화에 불 둘이 오르면 문지기·두르간·다리 저는 사람이 남문으로 들어온다. 이야기가 끝나면
     두르간은 돌아가고, 문지기는 무덤 밭에서 넷째 줄을 메우고(목책 이야기를 꺼내기 전까지), 다리 저는 사람은 봉화 곁에 남는다."""

@@ -654,7 +654,7 @@ def build(b, map_id='ash_01'):
     s.props += b.camp_props() + b.gate_walk(b.camp_npcs()) + b.camp_outskirts() + b.camp_animals()
     home = settle_maps.camp_guests()
     settle_maps.murmur(home)
-    s.props += b.story_npcs((74, -21), [(66, -15), (44, -13.5), (30, -13.4)]) + home + b.freed_npcs()
+    s.props += b.story_npcs((74, -21), [(66, -15), (44, -13.5), (30, -13.4)]) + home + b.freed_npcs() + b.cart_crew()
     ash_rest.guests(s, clip, lost_guard=[(560, -40), (690, -70), (520, -130)])
     s.blocks += b.camp_blocks()
     ash_rest.fill_open(s, clip, 16.0)
