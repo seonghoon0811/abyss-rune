@@ -13,6 +13,7 @@ const ANKLE_R := 0.10
 const CALF_R := 0.10      ## 땅에 누운 종아리 위로 천이 얹히는 높이
 const BACK_R := 0.06      ## 뒷줄에 더하는 종아리 살 두께: 뼈 뒤로 불룩한 만큼(12-24, 걸을 때 외투 뒤로 장화가 비침)
 const SEAT_UP := 0.035    ## 땅바닥에 앉을 때 몸을 드는 높이
+const LYING_R := 0.085    ## 땅에 붙은 다리 위로 천이 지나는 높이
 const FLOOR_Y := 0.035    ## 천 끝이 내려갈 수 있는 가장 낮은 높이
 const RELEASE := 9.0      ## 다리가 빠진 뒤 천이 내려앉는 빠르기(1/초)
 const SWAY_K := 60.0      ## 늦게 따라오기: 되돌리는 힘·잦아드는 힘
@@ -108,6 +109,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	for k: int in [0, 1, 3, 4]:
 		tilt.append(_lean((p[k + 1] as Vector3) - p[k]))
 	var keep := exp(-dt * RELEASE)
+	var down := smoothstep(0.28, 0.16, gp.origin.y - up)      # 땅바닥에 앉은 만큼
 	var gpq := gp.basis.get_rotation_quaternion()
 	for i in _b1.size():
 		var root := gp * _at[i]
@@ -117,9 +119,11 @@ func _process_modification_with_delta(delta: float) -> void:
 		var back := BACK_R if _out[i].z < -0.5 else 0.0
 		var shin_r := ANKLE_R + back
 		var far := 0.2 if _out[i].z < -0.5 else 0.5
-		var l1 := _l1[i]
+		var bunch := lerpf(1.0, lerpf(0.5, 0.85, smoothstep(-0.2, 0.6, _out[i].z)), down)   # 깔고 앉은 뒷자락은 접혀 모인다(고무보트처럼 둥글게 퍼졌다)
+		var l1 := _l1[i] * bunch
 		var reach := minf(l1 / maxf((p[1] as Vector3).distance_to(p[0]), 0.1), 1.0)
-		var r := lerpf(THIGH_R, KNEE_R + back, reach)
+		var r := lerpf(lerpf(THIGH_R, KNEE_R + back, reach), LYING_R, down)
+		shin_r = lerpf(shin_r, LYING_R, down)
 		var d1 := _push(i * 4, root, hang, n, l1, (p[0] as Vector3).lerp(p[1], reach) + tilt[0] * n * r,
 				(p[3] as Vector3).lerp(p[4], reach) + tilt[2] * n * r, wl, keep, 1.0, far)
 		d1 = _floor(root, d1, n, l1)
@@ -127,6 +131,7 @@ func _process_modification_with_delta(delta: float) -> void:
 		d1 = _over(root, d1, n, l1, p[4], p[5], smoothstep(0.0, 0.5, 1.0 - wl))
 		var q1 := Quaternion(yaw * _d1[i], d1) * yaw * _r1[i]
 		skel.set_bone_pose_rotation(_b1[i], gpq.inverse() * q1)
+		skel.set_bone_pose_scale(_b1[i], Vector3(1.0, bunch, 1.0))
 		if _b2[i] < 0:
 			continue
 		var knee := root + d1 * l1
@@ -145,6 +150,7 @@ func _process_modification_with_delta(delta: float) -> void:
 			if lie > 0.0:
 				d2 = (d2 * (1.0 - lie) + Vector3(n.x, 0.03, n.z) * lie).normalized()
 				fold = lerpf(fold, 0.45, lie)
+		fold = lerpf(fold, minf(fold, 0.6), down) / bunch
 		skel.set_bone_pose_scale(_b2[i], Vector3(1.0, fold, 1.0))
 		var q2 := Quaternion(yaw * _d2[i], d2) * yaw * _r2[i]
 		skel.set_bone_pose_rotation(_b2[i], q1.inverse() * q2)
