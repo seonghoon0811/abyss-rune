@@ -4,6 +4,7 @@ extends SceneTree
 ##   godot --headless --path game --fixed-fps 30 -s res://tests/foe_freeze.gd -- --foes=husk,named:elda,boss:morc@dungeon_02 [--secs=12] [--part=0/3]
 ##   --foes를 빼면 게임의 모든 적. --part=k/n이면 그 몫만(나눠 돌리기).
 ## 미끄럼 = WIN초 동안 몸이 MOVE_MIN m 넘게 갔는데 뼈가 (몸통에 대해) POSE_MAX m도 안 움직임. 몸째 돌기만 하는 것도 굳음으로 센다.
+## 발 미끄럼(g1.3.403) = 땅에 닿은 발이 하나도 땅에 붙어 있지 않음(가장 덜 가는 발도 초속 SLIP_V m 넘게 감) — 굳은 채 스윽 돌거나 밀리듯 가는 몸.
 ## 섬 = 공격하는 중인데 STAND초 넘게 뼈가 STAND_MAX m도 안 움직임.
 
 const WIN := 0.4
@@ -11,6 +12,8 @@ const MOVE_MIN := 0.8
 const POSE_MAX := 0.06
 const STAND := 0.7
 const STAND_MAX := 0.025
+const SLIP_V := 0.45
+const SLIP_UP := 0.05      ## 이보다 뜬 발은 든 발(m, 몸 배율 1)
 const DT := 1.0 / 30.0
 
 var w: World
@@ -19,7 +22,9 @@ var _stand := Vector2.ZERO
 var _sk: Skeleton3D
 var _pose := PackedVector3Array()
 var _cmd := PlayerCmd.new()
-var _opt := {"foes": "", "secs": "12", "part": "0/1"}
+var _feet := PackedVector3Array()      # 발끝마다 세계 자리(y = 쉬는 자세보다 뜬 높이)
+var _soles := {}                        # 뼈대 → 발마다 [뼈, 뼈에서 본 발끝, 쉬는 높이]
+var _opt := {"foes": "", "secs": "12", "part": "0/1", "plant": "1"}
 
 
 func _initialize() -> void:
@@ -94,7 +99,12 @@ func _add(what: String, at: Vector2) -> Enemy:
 		var bb := w.data.section("boss")
 		e = w.add_enemy(what.trim_prefix("boss:").get_slice("@", 0), at)
 		e.apply_rank("boss", w.data.section("spawn"), "시험")
-		e.set_moves(bb["moves"], bb["kits_by_map"].get(what.get_slice("@", 1), bb["kits"].get(e.kind, [])), bb["boss_cfg"])
+		var bc: Dictionary = (bb["boss_cfg"] as Dictionary).duplicate()   # World.give_moves와 같게: 차례와 몸가짐까지
+		if bb["seqs"].has(e.kind):
+			bc["seq"] = bb["seqs"][e.kind]
+		if bb["manners"].has(e.kind):
+			bc["manner"] = bb["manners"][e.kind]
+		e.set_moves(bb["moves"], bb["kits_by_map"].get(what.get_slice("@", 1), bb["kits"].get(e.kind, [])), bc)
 	else:
 		e = w.add_enemy(what, at)
 	e.hp_max = 1e7
@@ -115,6 +125,13 @@ func _one(what: String) -> void:
 	e.wake()
 	if e.manner != null:
 		e.manner.rouse = 0.0
+	if str(_opt["plant"]) == "0":   # 옛 모습과 견주기
+		await process_frame
+		await process_frame
+		var ev: EnemyView = (_view.get("_enemy_views") as Dictionary).get(e.id)
+		if ev != null and ev.model.plant != null:
+			ev.model.plant.free()
+			ev.model.plant = null
 	var bad := {}      # 장면 → [가장 긴 초, 그때 간 거리, 동작]
 	for i in 6:
 		await process_frame
@@ -137,6 +154,20 @@ func _one(what: String) -> void:
 		_kite(t2, e)
 		await _sample(e, rows2)
 	_judge(rows2, "", bad)
+	var rows3: Array = []      # 제자리에서 돌기: 주인공이 둘레를 0.9초마다 건너뛴다
+	var t3 := 0.0
+	var a := 0.0
+	w.player.place(w.nav.nearest_walkable(e.pos + Vector2(3.0, 0.0), 4.0))
+	_cmd.move_held = false
+	_cmd.clear_presses()
+	while t3 < 8.0:
+		if fmod(t3, 0.9) < DT:
+			a += 2.1
+			w.player.place(w.nav.nearest_walkable(e.pos + Vector2.from_angle(a) * 3.0, 4.0))
+		t3 += DT
+		await _sample(e, rows3)
+	_judge(rows3, "제자리 돌기", bad)
+	_slips(what, rows2 + rows3)
 	print("FOE %-26s 기술 %d %s" % [what, e.moves.size(), "이상 없음" if bad.is_empty() else ""])
 	for k: String in bad:
 		print("  BAD %-26s %-34s %.1f초 · %.1fm · 동작 %s" % [what, k, bad[k][0], bad[k][1], bad[k][2]])
@@ -164,7 +195,58 @@ func _sample(e: Enemy, rows: Array) -> void:
 		_sk = sk
 		sk.skeleton_updated.connect(_grab.bind(sk))
 	var pose := _pose
-	rows.append([Vector2(v.global_position.x, v.global_position.z), pose, str(v.model.anim.current_animation), int(e.state), e.air, str(e.move.get("id", ""))])
+	rows.append([Vector2(v.global_position.x, v.global_position.z), pose, str(v.model.anim.current_animation), int(e.state), e.air, str(e.move.get("id", "")), _feet, v.rotation.y])
+
+
+## 닿은 발 가운데 가장 덜 가는 발의 빠르기로 미끄러진 시간을 상태마다 더한다.
+func _slips(what: String, rows: Array) -> void:
+	var sums := {}
+	var turn_t := 0.0
+	var turn_bad := 0.0
+	for i in range(1, rows.size()):
+		if rows[i].size() < 8 or rows[i - 1].size() < 8 or rows[i][6].size() != rows[i - 1][6].size() or (rows[i][6] as PackedVector3Array).is_empty():
+			continue
+		var least := INF
+		for j in (rows[i][6] as PackedVector3Array).size():
+			var p: Vector3 = rows[i][6][j]
+			var q: Vector3 = rows[i - 1][6][j]
+			if maxf(p.y, q.y) < SLIP_UP:
+				least = minf(least, Vector2(p.x - q.x, p.z - q.z).length() / DT)
+		var st := str(Enemy.State.find_key(rows[i][3]))
+		if st == "MOVE":
+			st = str(rows[i][5])
+		else:
+			st += ":" + str(rows[i][2])
+		if not sums.has(st):
+			sums[st] = [0.0, 0.0]
+		var bad := least < INF and least > SLIP_V
+		sums[st][0] += DT
+		sums[st][1] += DT if bad else 0.0
+		if absf(wrapf(float(rows[i][7]) - float(rows[i - 1][7]), -PI, PI)) / DT > 0.8:
+			turn_t += DT
+			turn_bad += DT if bad else 0.0
+	var line := ""
+	var all := Vector2.ZERO
+	for st: String in sums:
+		all += Vector2(sums[st][0], sums[st][1])
+		if sums[st][1] > 0.15:
+			line += " %s %.1f/%.1f" % [st, sums[st][1], sums[st][0]]
+	print("SLIP %-26s 모두 %4.1f%%  도는 동안 %4.1f/%4.1f초 |%s" % [what, 100.0 * all.y / maxf(all.x, 0.01), turn_bad, turn_t, line])
+
+
+func _find_soles(sk: Skeleton3D) -> Array:
+	var out: Array = []
+	for n: String in ["foot_l", "foot_r", "front_leg_foot_l", "front_leg_foot_r", "back_leg_foot_l", "back_leg_foot_r"]:
+		var b := sk.find_bone(n)
+		if b >= 0:
+			out.append([b, Vector3.ZERO, sk.get_bone_global_rest(b).origin.y])
+	var i := 0
+	while sk.find_bone("leg_%d_b" % i) >= 0:
+		var b := sk.find_bone("leg_%d_b" % i)
+		var r := sk.get_bone_global_rest(b)
+		out.append([b, Vector3(0.0, -r.origin.y / minf(r.basis.y.y, -0.1), 0.0), 0.0])
+		i += 1
+	return out
 
 
 func _grab(sk: Skeleton3D) -> void:
@@ -172,12 +254,19 @@ func _grab(sk: Skeleton3D) -> void:
 	_pose = PackedVector3Array()
 	for b in sk.get_bone_count():
 		_pose.append(sk.get_bone_global_pose(b).origin * k)
+	if not _soles.has(sk):
+		_soles[sk] = _find_soles(sk)
+	_feet = PackedVector3Array()
+	for f: Array in _soles[sk]:
+		var p := sk.get_bone_global_pose(f[0]) * (f[1] as Vector3)
+		var at := sk.global_transform * p
+		_feet.append(Vector3(at.x, p.y - float(f[2]), at.z))
 
 
 ## 보이지 않은 동안을 한 번만 빈 줄로 적는다(빈 줄이 든 창은 세지 않는다).
 func _judge_gap(rows: Array) -> void:
 	if not rows.is_empty() and not (rows.back()[1] as PackedVector3Array).is_empty():
-		rows.append([Vector2.ZERO, PackedVector3Array(), "", -1, 0.0, ""])
+		rows.append([Vector2.ZERO, PackedVector3Array(), "", -1, 0.0, "", PackedVector3Array(), 0.0])
 
 
 func _judge(rows: Array, scene: String, bad: Dictionary) -> void:

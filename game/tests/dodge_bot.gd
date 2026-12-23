@@ -55,7 +55,12 @@ static func one(pack: String, lv: int, seed_value: int, secs: float, react: floa
 				var bb := w.data.section("boss")
 				e = w.add_enemy(kind.trim_prefix("boss:").get_slice("@", 0), at)
 				e.apply_rank("boss", w.data.section("spawn"), "시험")
-				e.set_moves(bb["moves"], bb["kits_by_map"].get(kind.get_slice("@", 1), bb["kits"].get(e.kind, [])), bb["boss_cfg"])
+				var bc: Dictionary = (bb["boss_cfg"] as Dictionary).duplicate()   # World.give_moves와 같게: 차례와 몸가짐까지
+				if bb["seqs"].has(e.kind):
+					bc["seq"] = bb["seqs"][e.kind]
+				if bb["manners"].has(e.kind):
+					bc["manner"] = bb["manners"][e.kind]
+				e.set_moves(bb["moves"], bb["kits_by_map"].get(kind.get_slice("@", 1), bb["kits"].get(e.kind, [])), bc)
 			else:
 				e = w.add_enemy(kind, at)
 			e.level = lv

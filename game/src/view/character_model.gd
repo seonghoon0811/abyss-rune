@@ -203,6 +203,7 @@ var _rig_speed := 1.0
 var _rig_blend := 0.1
 var cloak: SpringBoneSimulator3D
 var lean: BodyLean
+var plant: FootPlant                 ## 디딘 발 붙이기(적, g1.3.403) — plant_feet()를 부른 몸에만 있다
 var _last_yaw := 0.0
 var _hurt_age := 99.0       ## 맞은 뒤 지난 시간(g1.3.142 맞은 반응 — 보이는 것만)
 var _hurt_amp := 0.0        ## 이번 맞음의 세기(0~1)
@@ -2380,6 +2381,17 @@ func play_gait(anim_name: String, blend: float, speed: float, start: float, from
 		at = anim.current_animation_position / anim.current_animation_length - float(GAIT_PHASE.get(current, 0.0))
 	play(anim_name, blend, speed)
 	anim.seek(fposmod(at + float(GAIT_PHASE.get(anim_name, 0.0)), 1.0) * anim.current_animation_length, true)
+
+
+## 디딘 발을 땅에 붙인다(적). 몸 기울임 뒤, 손·망토 앞에 끼운다. 다리가 없는 몸이면 plant는 null로 남는다.
+func plant_feet() -> void:
+	plant = FootPlant.new()
+	if not plant.setup(skeleton):
+		plant.free()
+		plant = null
+		return
+	skeleton.add_child(plant)
+	skeleton.move_child(plant, (lean.get_index() if lean != null else inert.get_index()) + 1)
 
 
 ## 제자리에서 도는 빠르기(라디안/초, 0.1초 평균).
