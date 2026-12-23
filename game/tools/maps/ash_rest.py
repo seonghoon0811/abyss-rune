@@ -690,7 +690,10 @@ def _one(k):
         m = (ash_west if k == -2 else ash_mid).build(b)
         return m, m['id'], None
     P, lay = SHEETS[k]
-    return sheet(b, P, lay), P.id, LEVELS[P.id]
+    m = sheet(b, P, lay)
+    if P.id == 'ash_10':
+        ash_far_west.clear_view(m)
+    return m, P.id, LEVELS[P.id]
 
 
 def build(b):

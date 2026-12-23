@@ -111,6 +111,11 @@ def town(s):
         s.lamp(i, c, n)
 
 
+def clear_view(m):
+    """모닥불 앞(화면 아래쪽)에 선 키 큰 바위벽은 첫 장면을 가리므로 뺀다. 다 놓은 뒤에 빼야 다른 물건 자리가 안 바뀐다."""
+    m['props'] = [p for p in m['props'] if not (p['m'] == 'strata_wall_a' and Point(p['at'][:2]).distance(Point(HEARTH)) < 24)]
+
+
 def walkers(s):
     """빈 길에는 사람 흔적만: 야영지 사람들이 갈다 접은 밭."""
     s.fields((-148, -34), 4, 1, 1, 30, 17, lambda i, j, r: 'stubble')
