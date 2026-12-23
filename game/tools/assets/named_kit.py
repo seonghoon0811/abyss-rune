@@ -500,6 +500,42 @@ def nm_shackles(s):
     return _scrap('nm_shackles', bm)
 
 
+def nm_horn(s):
+    """당직 대장의 소집 나팔: 등에서 어깨 위로 감아 올라 앞을 보고 벌어진 큰 나팔과 당직 패."""
+    bm = bmesh.new(); rng = random.Random(s)
+    pts = [V(.40 * math.cos(a) - .05, .34 - .004 * k, .28 + .40 * math.sin(a)) for k, a in ((k, math.radians(-60 - 14 * k)) for k in range(17))]
+    a, c, d, e = pts[-1], V(.12, .30, .74), V(.24, .16, .92), V(.34, -.16, 1.06)        # 등을 돌아 오른 어깨 위로 넘어온다
+    pts += [a * (1 - t) ** 3 + c * 3 * t * (1 - t) ** 2 + d * 3 * t * t * (1 - t) + e * t ** 3 for t in (k / 9 for k in range(1, 10))]
+    rows = []
+    for i, p in enumerate(pts):
+        t = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized(); u = t.cross(V(.1, 1, .05)).normalized(); w = t.cross(u)
+        rows.append([p + (u * math.cos(g) + w * math.sin(g)) * (.030 + .0018 * i) for g in (math.tau * k / 9 for k in range(9))])
+    A.K2._loft(bm, rows, RU, True, True)
+    for i in (1, 7, 13, 19): A.K2._loft(bm, [[pts[m] + (q - pts[m]) * g for q in rows[m]] for m, g in ((i, 1.05), (i, 1.4), (i + 1, 1.4), (i + 1, 1.05))], A.GG, True, True)
+    b = set(bm.verts); A._tube(bm, [(0, .07), (.12, .11), (.22, .19), (.27, .27), (.285, .255), (.2, .15), (.1, .07)], RU, 14); A._hoop(bm, .25, .28, .25, .30, A.GG, 14)
+    d = (pts[-1] - pts[-2]).normalized(); _at(bm, b, Matrix.Translation(pts[-1]) @ d.to_track_quat('Z', 'Y').to_matrix().to_4x4())
+    _beam(bm, (-.05, .24, -.5), (-.05, .26, .7), .08, .06, A.IR); _beam(bm, (-.45, .28, .28), (.36, .28, .28), .06, .05, A.IR)
+    for k in range(6): x = -.40 + .15 * k; _beam(bm, (x, .30, -.10), (x + rng.uniform(-.02, .02), .34, -.34 - rng.uniform(0, .07)), .10, .02, A.WD)      # 근무자 이름패
+    _beam(bm, (-.46, .29, -.10), (.42, .29, -.10), .04, .04, A.IR); _straps(bm, A.IR)
+    return _scrap('nm_horn', bm)
+
+
+def nm_tally(s):
+    """화살 세는 틀: 다섯 대씩 묶어 부채처럼 꽂은 화살과 금을 새긴 셈판."""
+    bm = bmesh.new(); rng = random.Random(s)
+    _beam(bm, (-.42, .24, -.1), (.42, .24, -.1), .08, .06, A.WD); _beam(bm, (-.62, .28, .42), (.62, .28, .42), .05, .05, A.WD)
+    for g in range(5):
+        a = math.radians(-44 + 22 * g); d, w = V(math.sin(a), .05, math.cos(a)), V(math.cos(a), 0, -math.sin(a)); o = V(-.28 + .14 * g, .27, -.12)
+        for k in range(5):
+            c = o + w * (k - 2) * .034; ln = rng.uniform(.92, 1.08); A.C._beam(bm, c, c + d * ln, .016, .016, A.WD)
+            for q in (-1, 1): A.C._beam(bm, c + d * (ln - .16) + w * q * .012, c + d * (ln - .01) + w * q * .022, .024, .008, A.PA)
+        A.C._beam(bm, o + d * .5 - w * .10, o + d * .5 + w * .10, .05, .045, RU)
+    b = set(bm.verts); A._box(bm, (0, 0, 0), (.46, .035, .34), A.WD, 0, .01)
+    for k in range(9): A._box(bm, (-.18 + .045 * k, .02, .02 if k % 5 != 4 else 0), (.012, .012, .2), A.PA, 0)
+    _at(bm, b, _T(0, .36, -.32) @ _rot('X', 6)); _straps(bm, A.WD)
+    return _scrap('nm_tally', bm)
+
+
 MAKERS = [nm_millstone, nm_pot, nm_ledger, nm_climber, nm_crowpole, nm_gravestone, nm_halo, nm_wick, nm_watchlamp, nm_yoke, nm_ember, nm_quarry, nm_urns26, nm_t_mill, nm_t_ring, nm_t_stone, nm_t_urn, nm_t_block, nm_glass, nm_debts, nm_candles, nm_h_crowpole, nm_h_ladle, nm_h_shovel, nm_h_lamppole, nm_h_lamp,
-          nm_scrap, nm_plates, nm_props, nm_scales, nm_planks, nm_bucket, nm_standard, nm_logs, nm_collars, nm_winder, nm_shackles]
+          nm_scrap, nm_plates, nm_props, nm_scales, nm_planks, nm_bucket, nm_standard, nm_logs, nm_collars, nm_winder, nm_shackles, nm_horn, nm_tally]
 def makers() -> dict: return {f.__name__: (lambda f=f, i=i: f(900 + i)) for i, f in enumerate(MAKERS)}

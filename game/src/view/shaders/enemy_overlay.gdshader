@@ -32,10 +32,10 @@ void fragment() {
 	if (rune >= 0.0) {
 		float h = (wy - base_y) / body_h;
 		float below = 1.0 - smoothstep(rune - 0.04, rune + 0.04, h);
-		float d = (h - rune) * 9.0;
+		float d = (h - rune) * 15.0;
 		float line = exp(-d * d);
 		float full = smoothstep(0.75, 1.0, rune);
-		c += rune_color.rgb * rune_power * (line * 0.8 + below * (0.05 + (0.22 + 0.28 * full) * f));   // 온몸이 노란 그림자가 되지 않게 테두리만(g1.3.478)
+		c += rune_color.rgb * rune_power * (line * 0.6 + below * (0.03 + (0.14 + 0.16 * full) * f));   // 온몸이 노란 그림자가 되지 않게 가는 띠와 테두리만(g1.3.478·480)
 	}
 	ALBEDO = add_space(c);
 }
