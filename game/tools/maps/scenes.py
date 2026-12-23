@@ -375,6 +375,53 @@ def convoy(s, road, spots):
                 s.put(m, at, yaw + (0 if side > 0 else 0), r, h)
 
 
+class Late:
+    """다 지은 장에 뒤늦게 더하기(put·find만). 꾸밈을 뿌리기 전에 더하면 그 장의 물건 자리가 모두 바뀐다. 겹치는 물건은 스스로 피해야 한다."""
+    def __init__(self, m):
+        self.props, self.markers = m['props'], m['markers']
+
+    def put(self, m, c, yaw=45, r=None, h=1.5, force=False, **kw):
+        import build_maps
+        if r is not None:
+            kw.update(r=r, h=h)
+        self.props.append(build_maps.prop(m, c, round(yaw, 1), **kw))
+
+    def find(self, *a, **kw):
+        import build_maps
+        self.markers.append(build_maps.find(*a, **kw))
+
+
+def stuck_convoy(s, c):
+    """바퀴가 빠져 벼랑길에 선 호송(ash_07, 부탁 「호송을 끊다」). 길가의 수레 둘은 convoy가 놓은 그대로 두고, 무게를 덜려고 길에 내려놓은 우리 둘과
+    풀어 놓은 짐, 지키는 조 둘을 더한다. 부탁을 들은 뒤에만 사람과 병사가 있다. c = 수레 옆 길 한가운데, 북쪽에서 내려오는 길."""
+    import build_maps
+    at = lambda x, y: (c[0] + x, c[1] + y)
+    for m, x, y, yaw, r, h in (('crate', -2.3, -1.9, 20, .5, .9), ('sacks', -2.0, 4.6, 70, .7, .9), ('traveler_pack', 1.0, 7.4, 30, None, 0), ('traveler_pack', 2.2, 1.9, 140, None, 0),
+                               ('lv_torch', 3.6, -3.4, 0, .4, 1.7), ('lv_torch', 2.9, 10.4, 0, .4, 1.7), ('lv_torch', 3.4, -12.6, 0, .4, 1.7), ('lv_cases', -1.9, 13.6, 80, 1.0, 1.0)):
+        s.put(m, at(x, y), yaw, r, h, force=True)
+    on, off = 'l02_ask', 'l02_ask&!q_l02'
+    for id_, x, y, yaw, who in (('cage_convoy_a', 3.3, -.6, 100, (('npc_m4', 'sit_ground', [.55, .5, .46], '우리에 갇힌 사람', ['바퀴 고치면 바로 떠난대요.', '문만 열어 주시면 걸을 수 있어요.'], .1, .1),)),
+                                ('cage_convoy_b', 2.6, 5.0, 80, (('npc_f', 'sit_ground', [.5, .47, .44], '우리에 갇힌 사람', ['여긴 넷이에요.', '한 사람은 어제부터 못 일어나요.'], -.4, .25),
+                                                                ('npc_m2', 'sit_ground', [.48, .5, .47], '못 일어나는 사람', None, .45, -.3)))):
+        q = at(x, y)
+        s.find(id_, 'cage', q, '호송 우리', text='자물쇠가 떨어졌다. 안에 있던 사람들이 서로 붙잡고 나왔다', yaw=yaw)
+        s.markers[-1]['after'] = on
+        for body, anim, tint, name, lines, dx, dy in who:
+            s.props.append(build_maps.npc(body, anim, (q[0] + dx, q[1] + dy), at(-2, y), name=name, tint=tint, routine=['tired'], after=on + '&!' + id_, lines=lines))
+    out = 'cage_convoy_a&cage_convoy_b&!later:q_l02'
+    s.props += [build_maps.npc('npc_f', 'idle', at(-.7, 4.4), at(0, -2), name='수레에서 풀려난 사람', tint=[.5, .47, .44], routine=['tired', 'look_around'], after=out, talk='convoy_free'),
+                build_maps.npc('npc_m4', 'crouch', at(-1.6, 6.6), at(.2, 7.4), name='짐을 챙기는 사람', tint=[.55, .5, .46], after=out, lines=['제 짐이 여기 다 있네요.', '업고 갈 테니 등만 빌려주세요.']),
+                build_maps.npc('npc_m2', 'sit_ground', at(.4, 8.6), at(0, 0), name='못 일어나는 사람', tint=[.48, .5, .47], after=out),
+                build_maps.npc('npc_coat_m', 'look_around', (1611.8, 455.0), at(0, 0), name='에른', tint=[.9, .88, .8], routine=['idle'], after='q_l01&!later:q_l02', talk='eren')]
+    s.find('l02_log', 'remains', at(-.1, 14.0), '기록병의 장부', '기록병의 장부', '「사람 여덟, 수레 둘. 바퀴 하나 빠짐. 키 큰 자는 조장이 먼저 데려감.」 아래에 다른 줄이 있다. 「혼자 다니며 우리를 여는 자가 있음. 잡으면 룬부터 잴 것.」', look='tally_board', yaw=80, flag='item_levy_log')
+    s.markers[-1]['after'] = on
+    face = dict(cols=3, gap=1.7, face=-90)
+    s.markers.append(dict(id='l02_front', type='reward', reward='levy', at=[float(c[0]), float(c[1] - 14)], name='', faction='levy', need=off, stand=dict(face),
+                          mobs=[['levy_shield', ''], ['levy_shield', ''], ['levy_shield', ''], ['levy_bow', ''], ['levy_catch', '']]))
+    s.markers.append(dict(id='l02_rear', type='reward', reward='levy', at=[float(c[0]), float(c[1] + 11)], name='', faction='levy', need='l02_ask&!l02_won', flag='l02_won', stand=dict(face),
+                          mobs=[['levy_shield', ''], ['levy_chief', ''], ['levy_shield', ''], ['levy_bow', ''], ['levy_draw', ''], ['levy_clerk', '']]))
+
+
 def _disc(c, d):
     from shapely.geometry import Point
     return Point(c).buffer(d)
