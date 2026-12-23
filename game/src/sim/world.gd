@@ -2012,7 +2012,7 @@ func _on_kill(e: Enemy, dir: Vector2, depth := 0) -> void:
 			if o.pos.distance_to(e.pos) < best:
 				best = o.pos.distance_to(e.pos)
 				tgt = o
-		if tgt != null:
+		if tgt != null and (auto_rush > 0.0 or auto_rng.chance(float(sp.get("chance", 1.0)))):   # 불씨에 쓰러진 적이 또 튀므로, 늘 튀면 무리 하나가 저절로 다 탄다(파편과 같은 규칙)
 			_pending.append({"t": float(sp.get("delay", 0.15)), "p": {"shape": "circle", "radius": 0.9, "mul": float(sp["mul"]),
 				"knock": float(sp.get("knock", 0.0))}, "origin": tgt.pos, "dir": (tgt.pos - e.pos).normalized(), "src": "auto",
 				"key": &"spark", "kind": "spark", "from": e.pos})

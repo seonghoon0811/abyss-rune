@@ -283,6 +283,7 @@ func test_hunter_auto_runes() -> void:
 
 func test_mage_auto_runes() -> void:
 	var w := _world("mage", true)
+	w.data.section("auto")["spark"]["chance"] = 1.0   # 확률은 아래 시험에서 따로 봄
 	var p := w.player.pos
 	var a := _dummy(w, p + Vector2(2.2, 0), 30.0)
 	var b := _dummy(w, p + Vector2(5, 3))
@@ -297,6 +298,23 @@ func test_mage_auto_runes() -> void:
 	check(orbit >= 1, "등불 궤도가 곁의 적을 태움 (%d)" % orbit)
 	check(not a.targetable() and spark, "쓰러지면 잿불 자국이 튐")
 	check(b.hp < b.hp_max, "튄 불씨·책이 다른 적을 맞힘")
+
+
+## 불씨 튐은 「가끔」만 튄다: 튄 불씨에 쓰러진 적이 다시 튀므로, 늘 튀면 무리가 저절로 다 타 손으로 쏠 까닭이 없어진다.
+func test_mage_spark_is_sometimes() -> void:
+	var w := _world("mage", true)
+	w.data.section("auto")["spark"]["chance"] = 0.0
+	var p := w.player.pos
+	var a := _dummy(w, p + Vector2(2.2, 0), 30.0)
+	_dummy(w, p + Vector2(5, 3))
+	var spark := 0
+	for e in _run(w, PlayerCmd.new(), 3.0):
+		if e["kind"] == &"delayed_strike" and e["key"] == &"spark":
+			spark += 1
+	check(not a.targetable() and spark == 0, "확률이 0이면 쓰러져도 안 튐 (%d)" % spark)
+	var real := _world("mage", true)
+	var ch := float(real.data.section("auto")["spark"].get("chance", 1.0))
+	check(ch > 0.0 and ch < 1.0, "게임 값은 가끔 튐 (%.2f)" % ch)
 
 
 func test_projectile_stops_at_wall() -> void:
