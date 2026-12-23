@@ -1915,7 +1915,7 @@ func _tick_ghosts(z: Dictionary, dt: float) -> void:
 		_ghost_fire(z, at, shp, "near")
 
 
-func _ghost_fire(z: Dictionary, at: Vector2, shp: Dictionary, to: String) -> void:
+func _ghost_fire(z: Dictionary, at: Vector2, shp: Dictionary, to: String, fallback := "") -> void:
 	var gh: Dictionary = z["ghosts"]
 	var dir := Vector2.ZERO
 	var tid := -1
@@ -1929,16 +1929,22 @@ func _ghost_fire(z: Dictionary, at: Vector2, shp: Dictionary, to: String) -> voi
 		dir = d.normalized()
 		q["range"] = d.length() + float(shp.get("over", 2.0))
 	else:
-		var seen: Dictionary = z["spread_seen"] if bool(gh.get("spread", false)) else {}   # 긴 잔상(a): 아직 안 겨눈 적부터 돌아가며
+		# 긴 잔상(a) · 흩어 쏘는 끝(백 개의 그림자 a, g1.3.365 shp.spread): 아직 안 겨눈 적부터 돌아가며
+		var spread := bool(gh.get("spread", false)) or bool(shp.get("spread", false))
+		var seen: Dictionary = z["spread_seen"] if spread else {}
 		var ne := w.near_enemy(at, float(gh.get("r", 9.0)), seen)
 		if ne == null and not seen.is_empty():
 			seen.clear()
 			ne = w.near_enemy(at, float(gh.get("r", 9.0)), seen)
 		if ne == null:
+			if fallback != "":
+				_ghost_fire(z, at, shp, fallback)   # 둘레에 적이 없으면 원래 쏘던 곳(커서 자리)으로
 			return
-		if bool(gh.get("spread", false)):
+		if spread:
 			seen[ne.id] = true
 		dir = (ne.pos - at).normalized() if ne.pos.distance_to(at) > 0.05 else Vector2.from_angle(w.player.facing)
+		if shp.has("over"):
+			q["range"] = ne.pos.distance_to(at) + float(shp["over"])
 		tid = ne.id
 	fire(at, dir, q, str(z["src"]), z["key"], tid)
 
@@ -1998,10 +2004,17 @@ func _ghosts_end(z: Dictionary) -> void:
 			"from": from, "elem": "", "look": "ghost_cut", "a": from, "b": to})
 
 
+## en.spread(g1.3.365 백 개의 그림자 a, 밸런스 스레드 12-23): 잔상마다 아직 안 겨눈 가까운 적을 하나씩(없으면 원래 to) — 흩어진 적에게도 닿게.
 func _volley(z: Dictionary, en: Dictionary, pts: Array) -> void:
 	var to := str(en.get("to", "near"))
+	var spread := bool(en.get("spread", false))
+	if spread:
+		(z["spread_seen"] as Dictionary).clear()
 	for at: Vector2 in pts:
-		_ghost_fire(z, at, en, "near" if to == "surround" else to)
+		if spread:
+			_ghost_fire(z, at, en, "near", "" if to == "near" or to == "surround" else to)
+		else:
+			_ghost_fire(z, at, en, "near" if to == "surround" else to)
 	w.events.push(&"ghost_volley", {"id": z["id"], "pts": pts.duplicate(), "to": to, "pos": z["pos"] if to == "cursor" else w.player.pos,
 		"skey": z["key"], "kind": z["kind"]})
 
