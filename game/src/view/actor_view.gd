@@ -157,18 +157,18 @@ const CLASS_CLIPS := {
 		# 피하기: 웅크려 박차고 낮게 미끄러지듯 질주(활은 뒤로 눕혀 끎) → 오른손 땅 짚고 미끄러져 멈춤 → 낮은 준비로
 		"dash": {"anim": "h_dash", "from": 0.0, "hit": 0.22, "one_hand": true, "warp": [[9.0, 1.0]]},
 		"skills": {
-			&"bitsal": {"anim": "h_fan", "chain": "h_fan_c", "ready": 1.0, "from": 0.0, "hit": 0.26, "warp": [[9.0, 1.0]]},      # 활을 눕혀 당기고 놓으며 쓸어 부채꼴
-			&"hwae": {"anim": "h_sky", "chain": "h_sky_c", "ready": 1.1, "from": 0.0, "hit": 0.34, "warp": [[9.0, 1.0]]},      # 몸을 젖혀 하늘로 신호 화살
+			&"bitsal": {"anim": "h_fan", "chain": "h_fan_c", "ready": 1.0, "from": 0.0, "hit": 0.26, "warp": [[9.0, 1.0]]},      # 내디뎌 낮게 파고들며 눕힌 활로 쓸어 부채꼴(g1.3.398)
+			&"hwae": {"anim": "h_sky", "chain": "h_sky_c", "ready": 1.1, "from": 0.0, "hit": 0.34, "warp": [[9.0, 1.0]]},      # 오른발을 빼 낮게 앉아 하늘로 신호 화살(g1.3.398)
 			&"matbaram": {"anim": "h_leap", "chain": "h_leap_c", "ready": 0.72, "from": 0.0, "hit": 0.22, "warp": [[9.0, 1.0]]},     # 뒤로 뛰며 공중에서 당겨 쏨
-			&"sal": {"anim": "h_pierce", "chain": "h_pierce_c", "ready": 1.22, "from": 0.0, "hit": 0.6, "warp": [[9.0, 1.0]]},    # 무릎 꿇으며 길게 당김 → 반동
-			&"gatbalgi": {"anim": "h_dawn", "chain": "h_dawn_c", "ready": 1.08, "from": 0.0, "hit": 0.5, "warp": [[9.0, 1.0]]},          # 웅크렸다 튀어 오르며 하늘 높이
+			&"sal": {"anim": "h_pierce", "chain": "h_pierce_c", "ready": 1.22, "from": 0.0, "hit": 0.6, "warp": [[9.0, 1.0]]},    # 내디뎌 버티며 길게 당김 → 반동에 두 발이 밀림(g1.3.398)
+			&"gatbalgi": {"anim": "h_dawn", "chain": "h_dawn_c", "ready": 1.08, "from": 0.0, "hit": 0.5, "warp": [[9.0, 1.0]]},          # 웅크렸다 무릎 접고 뛰어올라 하늘 높이(g1.3.398)
 			# g1.3.189 몸 기술 새 여섯(tools/assets/forge/hunter_arts.py) — hit = 첫 화살이 시위를 떠나는 순간 = strikes[0].t
-			&"sonagi": {"anim": "h_rapid", "chain": "h_rapid_c", "ready": 1.45, "from": 0.0, "hit": 0.2, "warp": [[9.0, 1.0]]},     # 반쯤 눕혀 짧게 당겨 놓기 여덟 번
-			&"deot": {"anim": "h_trap", "chain": "h_trap_c", "ready": 0.85, "from": 0.0, "hit": 0.3, "warp": [[9.0, 1.0]]},        # 숙이며 아래로 겨눠 땅에 내리꽂음
-			&"dolgae": {"anim": "h_twist", "chain": "h_twist_c", "ready": 1.1, "from": 0.0, "hit": 0.42, "warp": [[9.0, 1.0]]},     # 몸을 감고 활을 돌리며 당겨 놓음
-			&"mulsujebi": {"anim": "h_skip", "chain": "h_skip_c", "ready": 0.85, "from": 0.0, "hit": 0.3, "warp": [[9.0, 1.0]]},    # 낮게 웅크려 눕힌 활로 옆에서 쓸며
-			&"maenun": {"anim": "h_hawk", "chain": "h_hawk_c", "ready": 1.62, "from": 0.0, "hit": 1.0, "warp": [[9.0, 1.0]]},      # 거궁 → 내리며 만작 → 숨 멈춤 → 발시
-			&"jachwi": {"anim": "h_seek", "chain": "h_seek_c", "ready": 1.15, "from": 0.0, "hit": 0.4, "warp": [[9.0, 1.0]]},      # 젖혀 하늘로 오른쪽·가운데·왼쪽 세 발
+			&"sonagi": {"anim": "h_rapid", "chain": "h_rapid_c", "ready": 1.45, "from": 0.0, "hit": 0.2, "warp": [[9.0, 1.0]]},     # 두 발을 넓게 벌려 낮게 버티고 여덟 번(g1.3.398)
+			&"deot": {"anim": "h_trap", "chain": "h_trap_c", "ready": 0.85, "from": 0.0, "hit": 0.3, "warp": [[9.0, 1.0]]},        # 뛰어올라 공중에서 아래로 땅에 내리꽂음(g1.3.398)
+			&"dolgae": {"anim": "h_twist", "chain": "h_twist_c", "ready": 1.1, "from": 0.0, "hit": 0.42, "warp": [[9.0, 1.0]]},     # 골반째 감았다 디디며 풀어 활을 돌려 놓음(g1.3.398)
+			&"mulsujebi": {"anim": "h_skip", "chain": "h_skip_c", "ready": 0.85, "from": 0.0, "hit": 0.3, "warp": [[9.0, 1.0]]},    # 옆으로 깊이 앉아 눕힌 활로 낮게 → 튕겨 올림(g1.3.398)
+			&"maenun": {"anim": "h_hawk", "chain": "h_hawk_c", "ready": 1.62, "from": 0.0, "hit": 1.0, "warp": [[9.0, 1.0]]},      # 무릎 꿇고 거궁 → 만작 → 숨 멈춤 → 발시(g1.3.398)
+			&"jachwi": {"anim": "h_seek", "chain": "h_seek_c", "ready": 1.15, "from": 0.0, "hit": 0.4, "warp": [[9.0, 1.0]]},      # 숙였다 발끝으로 서며 온몸 젖혀 하늘로 한 발(g1.3.398)
 			# g1.3.297 활 전직 넷 — 동작은 빌려 씀(연출 전). hit = 첫 판정 시간(시트 기술_동작 타격 구간 안)
 			&"saetbyeol": {"anim": "h_pierce", "chain": "h_pierce_c", "ready": 1.22, "from": 0.0, "hit": 0.6, "warp": [[9.0, 1.0]]},   # 빌림: 무릎 꿇으며 길게 당김
 			&"oejul": {"anim": "h_sky", "chain": "h_sky_c", "ready": 1.26, "from": 0.0, "hit": 0.34, "warp": [[0.34, 0.68], [9.0, 1.0]]},   # 빌림: 하늘로 신호 화살(0.5초로 늦춤)
@@ -212,9 +212,9 @@ const CLASS_CLIPS := {
 		"dash": {"anim": "l_dash", "from": 0.0, "hit": 0.12, "one_hand": true, "warp": [[9.0, 1.0]]},
 		"skills": {
 			&"doenseori": {"anim": "l_frost", "from": 0.0, "hit": 0.52, "warp": [[9.0, 1.0]]},    # 왼손으로 허공에 글자를 쓰고 손바닥을 내던짐
-			&"ingeol": {"anim": "l_ember", "from": 0.0, "hit": 0.44, "warp": [[9.0, 1.0]]},    # 낮춰 지팡이 끝으로 땅에 호를 긋고 내리쳐 새김
-			&"chorong": {"anim": "l_ward", "from": 0.0, "hit": 0.45, "warp": [[9.0, 1.0]]},     # 두 손으로 들어 올렸다 땅에 내리꽂아 세움
-			&"daenggim": {"anim": "l_read", "from": 0.0, "hit": 0.5, "warp": [[9.0, 1.0]]},      # 들고 읽다가 두 팔을 활짝 펼침
+			&"ingeol": {"anim": "l_ember", "from": 0.0, "hit": 0.44, "warp": [[9.0, 1.0]]},    # 낮춰 호를 긋고 → 들어 멈췄다 → 디디며 내리쳐 새김(g1.3.398)
+			&"chorong": {"anim": "l_ward", "from": 0.0, "hit": 0.45, "warp": [[9.0, 1.0]]},     # 웅크렸다 발끝으로 서며 들어 → 내리꽂고 왼손 펼침(g1.3.398)
+			&"daenggim": {"anim": "l_chant", "from": 0.0, "hit": 0.5, "warp": [[9.0, 1.0]]},      # 옆 땅에 짚고 읊다가 왼팔을 쳐내며 젖힘(g1.3.398, 빌린 l_read 대신)
 			&"haeneomi": {"anim": "l_sunset", "from": 0.0, "hit": 1.15, "warp": [[9.0, 1.0]]},       # 머리 위로 해를 부름 → 앞으로 내려쳐 떨어뜨림
 			# g1.3.308·309 다시 짠 지팡이 기술 열 — 동작은 있는 것을 빌려 첫 판정 박자만 맞춤(그래픽 멈춤 동안, 연출 전)
 			&"byeorak": {"anim": "l_bolt", "from": 0.0, "hit": 0.3, "warp": [[9.0, 1.0]]},   # 지팡이 끝으로 번개 글자 한 획 → 곧추 세우며 왼손바닥으로 자리를 짚음(g1.3.388)
