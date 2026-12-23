@@ -5,6 +5,7 @@ extends SceneTree
 ##     --resolution 1280x720 -s res://tests/evo_film.gd -- --class=berserker --list=/tmp/evo_ber.txt --out=/tmp/evo_ber
 ## 목록 한 줄: 이름|기술 id|진화(a·b·a2·b2·-)|룬 돌(frost,blade·-)|무리 수|적 생명|다시 누를 초(0.9,1.8·-)|초|바라보는 쪽(x,z·-)
 ## --fixed-fps 10: 그린 한 장 = 0.1초(규칙은 그사이 세 번 돎) — 찍는 장 수를 셋으로 줄여 빨리 찍는다.
+## 칸 하나 더(열째): 누를 칸(skill_q·skill_e·skill_r·ult, 비면 skill_w). 기술 id가 slash면 평타를 누르고 있는다(직업 소개 미리 보기, tools/ui/skill_clips.py).
 ## 결과: <out>/<이름>_<NN>.jpg
 
 const MAIN_SCENE := "res://src/app/main.tscn"
@@ -33,6 +34,7 @@ func _init() -> void:
 func _run() -> void:
 	_main = (load(MAIN_SCENE) as PackedScene).instantiate()
 	_main.set("auto_graphics", false)
+	_main.set("skip_warm", "--cold" in OS.get_cmdline_user_args())   # 셰이더 미리 그리기를 건너뜀
 	root.add_child(_main)
 	while not bool(_main.get("playing")):
 		await process_frame
@@ -42,6 +44,10 @@ func _run() -> void:
 	var rig: Variant = _main.get("rig")
 	if rig != null:
 		rig.set("zoom", 0.8)
+	if "--bare" in OS.get_cmdline_user_args():   # 직업 소개 미리 보기: 화면 막대·글 없이 가까이(tools/ui/skill_clips.py가 잘라 묶음)
+		rig.set("_zoom_min", 0.5)
+		rig.set("zoom", 0.5)
+		(_main.get("hud") as CanvasLayer).visible = false
 	var stand := _open_spot(12.0)
 	_world.auto_on = false
 	var lines := FileAccess.get_file_as_string(_list).split("\n", false)
@@ -69,6 +75,7 @@ func _film_one(stand: Vector2, f: PackedStringArray) -> void:
 			else:
 				again.append(int(round(float(t) * float(_fps))))
 	var seconds := float(f[7])
+	var slot := StringName(f[9]) if f.size() > 9 else &"skill_w"
 	var ahead := Vector2(0.6, -1.0).normalized()
 	if f.size() > 8 and f[8] != "-":
 		ahead = Vector2(float(f[8].get_slice(",", 0)), float(f[8].get_slice(",", 1))).normalized()
@@ -103,10 +110,12 @@ func _film_one(stand: Vector2, f: PackedStringArray) -> void:
 		var p := pl.pos + ahead.rotated(a) * (5.0 + 1.6 * float(k / 4)) + side * sin(float(k) * 12.9898) * 0.3
 		_enemy(p, hp)
 	var g := pl.growth
-	g.set_open_all(false)
+	g.set_open_all("--bare" in OS.get_cmdline_user_args())   # 룬 글자·낱말은 찾아야 열린다 — 소개 장면은 다 연 채로
 	g.level = 60
-	pl.equip_skill(&"skill_w", sid)
-	var path := str((pl.skills.get(&"skill_w", {}) as Dictionary).get("path", ""))
+	_cmd.attack_held = false
+	if sid != "slash":
+		pl.equip_skill(slot, sid)
+	var path := str((pl.skills.get(slot, {}) as Dictionary).get("path", ""))
 	if path != "":   # 전직 기술은 그 갈래여야 쓴다
 		g.path = path
 	g.evo.erase(sid)
@@ -120,25 +129,43 @@ func _film_one(stand: Vector2, f: PackedStringArray) -> void:
 		stones.append({"id": "film_" + k, "kind": "rune_mod", "mod": k, "val": float(vals.get(k, 0.2)), "lv": 40})
 	g.mods[sid] = stones
 	pl.rebuild_skills()
-	var sd: Dictionary = pl.skills.get(&"skill_w", {})
+	var sd: Dictionary = pl.skills.get(slot, {})
 	print("%s: 진화 %s · 룬 변화 %s" % [name, sd.get("evo_name", "-"), (sd.get("fam_row", {}) as Dictionary).get("name", "-")])
 	await _frames(4 * _fps / 10)
 	_cmd.cursor = pl.pos + ahead * 3.0
-	_cmd.presses[&"skill_w"] = true
+	if sid == "slash":
+		_cmd.stand_held = true
+		_cmd.attack_held = true
+		_cmd.attack_pressed = true
+	else:
+		_cmd.stand_held = false
+		_cmd.presses[slot] = true
 	var n := int(seconds * float(_fps))
+	var bare := "--bare" in OS.get_cmdline_user_args()
+	var still: Camera3D = null
+	if f.size() > 10 and f[10] == "fix":   # 뒤로 멀리 물러나는 기술(열한째 칸 fix): 카메라를 세워 둔다
+		still = (_main.get("rig") as CameraRig).camera.duplicate() as Camera3D
+		root.add_child(still)
+		still.global_transform = (_main.get("rig") as CameraRig).camera.global_transform
+		still.current = true
 	for i in n:
 		await process_frame
+		if bare:   # 떨어진 물건 이름표가 장면을 가리지 않게
+			_world.loot.drops.clear()
 		if other.has(i):
 			_cmd.cursor = pl.pos + ahead * 3.0
 			_cmd.presses[other[i]] = true
 		elif i in again:
 			_cmd.cursor = pl.pos + ahead * 6.0
-			_cmd.presses[&"skill_w"] = true
+			_cmd.presses[slot] = true
 		else:
-			_cmd.presses.clear()
+			_cmd.clear_presses()
 		await RenderingServer.frame_post_draw
 		var img := root.get_texture().get_image()
 		img.save_jpg(_out.path_join("%s_%03d.jpg" % [name, i] if _fps > 10 else "%s_%02d.jpg" % [name, i]), 0.85)
+	if still != null:
+		still.queue_free()
+		(_main.get("rig") as CameraRig).camera.current = true
 
 
 func _enemy(p: Vector2, hp: float) -> void:

@@ -22,6 +22,10 @@ const MARKS := ["sns", "ga", "da", "hx", "hvx", "jav", "orb", "tome", "chain"]
 const PICS := {"gs": preload("res://assets/ui/weapon_pics/greatsword.png"), "bow": preload("res://assets/ui/weapon_pics/bow.png"),
 	"staff": preload("res://assets/ui/weapon_pics/lamp_staff.png")}                ## 게임 무기 모델을 찍은 그림(tools/ui/weapon_pics.gd)
 const EMBLEM_AT := {"berserker": 0, "hunter": 1, "mage": 2}
+## 기술 미리 보기: 게임에서 찍은 320×180 장면 24칸(6×4)을 돌린다(tools/ui/skill_clips.py). 파일 = <직업>_<칸>.webp
+const CLIPS := "res://assets/ui/skill_clips/%s_%s.webp"
+const CLIP_N := 24
+const CLIP_FPS := 12.0
 const PANEL := Vector2(560.0, 780.0)
 const PAD := 44.0
 const TILE := Vector2(290.0, 92.0)
@@ -41,6 +45,8 @@ var sel := -1               ## 고른 인물(새 캐릭터면 직업 소개가 �
 var _wsel := 0              ## 소개에서 고른 무기 칸(그 무기의 전직을 보인다)
 var _open := 0.0            ## 소개 창이 열린 정도
 var _mouse := Vector2.ZERO
+var _clip_key := ""         ## 지금 도는 미리 보기(바뀌면 첫 장면부터)
+var _clip_t := 0.0
 var _hover_btn := ""
 var _buttons: Array = []    ## [Rect2, 이름]
 var _k: Array[float] = [0.0, 0.0, 0.0, 0.0]   ## 이름표 밝기
@@ -151,7 +157,10 @@ func _gui_input(event: InputEvent) -> void:
 		if _hover_btn != "":
 			_on_button(_hover_btn)
 		elif hovered >= 0:
-			_choose(hovered)
+			if not fresh and hovered == sel:   # 이미 고른 내 캐릭터를 한 번 더 누르면 바로 이어 하기
+				_pick(sel)
+			else:
+				_choose(hovered)
 
 
 func _point(p: Vector2) -> void:
@@ -293,6 +302,14 @@ func _shade(vs: Vector2, a: float) -> void:
 		var none := Color(dark, 0.0)
 		draw_polygon(PackedVector2Array([Vector2(0, y0), Vector2(vs.x, y0), Vector2(vs.x, y1), Vector2(0, y1)]),
 			PackedColorArray([dark, dark, none, none]))
+	# 양옆도 어둡게: 눈이 불가의 인물에게 가게
+	for e: Array in [[0.0, 0.3], [1.0, 0.7]]:
+		var dark := Color(0.01, 0.009, 0.008, 0.78 * a)
+		var none := Color(dark, 0.0)
+		var x0 := vs.x * float(e[0])
+		var x1 := vs.x * float(e[1])
+		draw_polygon(PackedVector2Array([Vector2(x0, 0), Vector2(x0, vs.y), Vector2(x1, vs.y), Vector2(x1, 0)]),
+			PackedColorArray([dark, dark, none, none]))
 
 
 ## 머리 위 이름표: 직업 이름 · 역할 / 내 캐릭터 이름 · 직업 · 레벨.
@@ -420,7 +437,28 @@ func _draw_panel(cid: String, a: float) -> void:
 	_edit.position = Vector2(x + 60.0, y + 630.0)
 	_go_button(Rect2(r.get_center().x - 150.0, y + 688.0, 300.0, 57.5), "이 직업으로 시작", a)
 	if not tip.is_empty() and a > 0.6:
-		ActionBar.draw_info_panel(self, tip, tip_key, r.position.x - 220.0, tip_y, 12.0, r.position.x - 10.0, a)
+		var box := ActionBar.draw_info_panel(self, tip, tip_key, r.position.x - 220.0, tip_y, 12.0, r.position.x - 10.0, a)
+		if tip_key != "":
+			_draw_clip(cid, _hover_btn, box, a)
+	else:
+		_clip_key = ""
+
+
+## 기술 설명 위에 그 기술을 실제로 쓰는 장면.
+func _draw_clip(cid: String, key: String, box: Rect2, a: float) -> void:
+	if key != _clip_key:
+		_clip_key = key
+		_clip_t = _t
+	var path := CLIPS % [cid, str(ClassSelect.SKILL_KEYS[int(key.get_slice(":", 1))])]
+	if not ResourceLoader.exists(path):
+		return
+	var tex: Texture2D = load(path)
+	var w := box.size.x
+	var h := (w - 24.0) * 9.0 / 16.0 + 24.0
+	var r := Rect2(box.position.x, box.position.y - h + 6.0, w, h)
+	var i := int((_t - _clip_t) * CLIP_FPS) % CLIP_N
+	UiKit.draw_panel(self, r)
+	draw_texture_rect_region(tex, r.grow(-12.0), Rect2(float(i % 6) * 320.0, float(i / 6) * 180.0, 320.0, 180.0), Color(1, 1, 1, a))
 
 
 func _head(at: Vector2, w: float, label: String, right: String, a: float) -> void:

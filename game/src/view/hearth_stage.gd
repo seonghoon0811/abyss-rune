@@ -34,6 +34,9 @@ const COME := 1.15           ## 다가가는 시간
 const WATCH := 0.75          ## 동작이 이만큼 남았을 때부터 물러난다
 const FLY := 2.9
 const LEAVE := 0.9           ## 다 일어선 뒤 어두워지는 시간
+## 가까이서 보는 모닥불은 붉은 가장자리를 줄이고 노란 속불을 키운다(성훈 님이 좋아하신 시안의 불빛 색감, 12-23 18:27)
+const FLAME := {&"c_lo": Color(1.0, 0.36, 0.05), &"c_mid": Color(1.0, 0.6, 0.16), &"c_hi": Color(1.0, 0.8, 0.42), &"c_core": Color(1.0, 0.93, 0.76)}
+const WARM := Color(1.0, 0.56, 0.25)   ## 불 쪽에서 얼굴과 옷에 닿는 빛
 const RIM := 2.6              ## 등 뒤 달빛(사람만)
 
 var view: WorldView
@@ -96,6 +99,24 @@ func open() -> void:
 		if Vector2(p.x, p.z).distance_to(_fire) < 0.6:
 			_fire_light = l as OmniLight3D
 			_fog0 = _fire_light.light_volumetric_fog_energy
+	_warm_flame()
+
+
+## 이 불가의 불꽃만 색을 바꾸고 불티를 잘게 한다(놀이로 넘어가도 그대로 — 갑자기 바뀌지 않게).
+func _warm_flame() -> void:
+	for n: Node in view.map_view.find_children("*", "GeometryInstance3D", true, false):
+		var g := n as GeometryInstance3D
+		if not g.is_inside_tree() or Vector2(g.global_position.x, g.global_position.z).distance_to(_fire) > 0.9:
+			continue
+		if g is CPUParticles3D:
+			(g as CPUParticles3D).scale_amount_min *= 0.45
+			(g as CPUParticles3D).scale_amount_max *= 0.45
+		elif g.material_override is ShaderMaterial and g.material_override.resource_name.begins_with("fire_ember"):
+			var m := g.material_override.duplicate() as ShaderMaterial
+			m.resource_name = "hearth_flame"
+			for k: StringName in FLAME:
+				m.set_shader_parameter(k, FLAME[k])
+			g.material_override = m
 
 
 ## 불가에 앉힐 사람들. list = [{cid, kind}] — kind는 그림 무기 종류(WorldView.weapon_kind).
@@ -341,7 +362,7 @@ func _man(cid: String, kind: String, at: Vector2, s: Array) -> Dictionary:
 	var clip := "hs_%s_%s" % [place, forge]
 	cm.play(clip, 0.0)
 	cm.anim.seek(float(s[3]), true)
-	var fill := _people_light(Color(1.0, 0.72, 0.46), 3.8)
+	var fill := _people_light(WARM, 3.8)
 	view.extra_feet.append(cm)
 	return {"cid": cid, "kind": kind, "cm": cm, "at": at, "face": ang, "seat": place, "clip": clip,
 		"up": cm.anim.get_animation(clip + "_up").length, "fill": fill, "lit": 0.0}
@@ -391,7 +412,7 @@ func _tick_men(dt: float) -> void:
 		var from := (_r * (0.9 if (at - _fire).dot(_r) < 0.0 else -0.9) - _b * 1.5)
 		var fill: OmniLight3D = m["fill"]
 		fill.position = Vector3(at.x + from.x, 1.75, at.y + from.y)
-		var e := lerpf(0.8, 2.4, float(m["lit"])) if picked < 0 or i == picked else 0.0
+		var e := lerpf(1.5, 2.8, float(m["lit"])) if picked < 0 or i == picked else 0.0
 		if _mode == "depart":   # 놀기로 넘어갈 때 갑자기 꺼지지 않게 물러나는 동안 걷는다
 			e *= 1.0 - smoothstep(0.2, 0.95, _back())
 		fill.light_energy = lerpf(fill.light_energy, e * Graphics.light_gain(), 1.0 - exp(-dt * 6.0))
