@@ -151,7 +151,8 @@ func _run() -> void:
 	while m.play(dt):
 		pl.rune = pl.rune_max   # 룬빛 모자람으로 기술이 안 나가지 않게(찍기만)
 		if _walkcast:
-			pl.skill_cd.clear()   # 같은 기술을 쪽마다 다시 쓰게(찍기만)
+			for sk: StringName in pl.skill_cd.keys():   # 같은 기술을 쪽마다 다시 쓰게(찍기만) — clear()는 칸 키까지 지워 기술 칸(ActionBar)이 멈추고
+				pl.skill_cd[sk] = 0.0                    # 그 장면 세계가 안 돌아 기술이 한 번도 안 나갔다(g1.3.403 찍기, 405에서 찾음)
 		if foe != null:   # 맞기 규칙 보기: 정해진 때에 친 것으로(적 AI를 기다리지 않음)
 			fr += 1
 			var hit_at := pl.pos + Vector2.from_angle(pl.facing) * 2.0

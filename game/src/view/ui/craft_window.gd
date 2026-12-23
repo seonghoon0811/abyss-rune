@@ -434,6 +434,7 @@ func _cell(r: Rect2, it: Dictionary, mark := 0, empty_glyph := "") -> void:
 		return
 	var grade := int(it.get("grade", 1))
 	Pane.well(self, r, 3 if mark == 1 else (1 if hov else 0), Gear.grade_color(grade))
+	UiKit.grade_aura(self, r, grade)
 	if int(it.get("lit", 0)) > 0:   # 빛 부은 장비: 홈 아래에 잿불 줄(빛 단계만큼)
 		var k := float(it.get("lit", 0)) / float(Gear.pour_max(_cfg()))
 		var hc := Ash.EMBER

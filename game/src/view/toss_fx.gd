@@ -77,8 +77,11 @@ func launch(eid: int, o: Dictionary, tail := Color(0.8, 0.76, 0.68, 0.6)) -> flo
 		it["dir"] = Vector3(dir.x, 0.0, dir.y)
 		it["end"] = way[-1].x + 0.15
 		it["rad"] = float(ts.get("rad", 0.55)) * size
-	if vfx != null and how in ["arc", "leash"]:   # 날아가는 뒤로 띠(g1.3.373)
-		it["rib"] = vfx.ribbon_begin(tail, 0.34 * size, 0.28)
+	if str(ts["mesh"]) == FEATHER and how == "slide":
+		it["dart"] = true
+	var small := str(ts["mesh"]) in ["rock_dark_b", FEATHER]   # 작은 돌·불씨·깃은 가는 띠, 불 없는 흙덩이는 띠 없이(흰 고깔로 보였다)
+	if vfx != null and (how in ["arc", "leash"] or it.has("dart")) and not (str(ts["mesh"]) == "rock_dark_b" and not ts.has("glow")):   # 날아가는 뒤로 띠(g1.3.373)
+		it["rib"] = vfx.ribbon_begin(tail, (0.11 if small else 0.34) * size, 0.18 if small else 0.28)
 	_place(it)
 	_live.append(it)
 	return float(it["end"]) if bool(ts.get("hide", false)) else 0.0
@@ -117,7 +120,7 @@ func _process(delta: float) -> void:
 	for i in range(_live.size() - 1, -1, -1):
 		var it := _live[i]
 		it["t"] = float(it["t"]) + delta
-		if it.has("rib") and float(it["t"]) >= (float(it["end"]) if str(it["how"]) == "leash" else minf(float(it["hit"]), float(it["end"]))):
+		if it.has("rib") and float(it["t"]) >= (float(it["end"]) if str(it["how"]) == "leash" or it.has("dart") else minf(float(it["hit"]), float(it["end"]))):
 			vfx.ribbon_end(int(it["rib"]))
 			it.erase("rib")
 		if float(it["t"]) >= float(it["end"]):
@@ -200,6 +203,11 @@ func _place(it: Dictionary) -> void:
 				var tip := clampf(1.0 - left / 0.75, 0.0, 1.0)
 				n.position.y += 0.05 * absf(sin(d * 3.1))
 				n.basis = (yaw * Basis(Vector3.RIGHT, 0.04 * sin(d * 4.3) + 1.35 * tip * tip)).scaled(Vector3.ONE * size)
+			elif it.has("dart"):   # 깃은 끝을 앞으로 두고 살처럼 난다
+				n.position.y = 0.7
+				if it.has("rib") and n.visible:
+					vfx.ribbon_add(int(it["rib"]), n.position)
+				n.basis = (yaw * Basis(Vector3.RIGHT, t * 14.0) * Basis(Vector3.BACK, -PI * 0.5)).scaled(Vector3.ONE * size)
 			else:
 				n.basis = (yaw * Basis(Vector3.UP, t * 9.0)).scaled(Vector3.ONE * size)
 

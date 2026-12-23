@@ -105,6 +105,7 @@ func play(dt: float) -> bool:
 	if kind == "equip":   # [칸, 기술 id] 스킬 창에서 끼우는 셈(기술 이어 찍기)
 		if not _w.player.equip_skill(StringName(str(s[1])), str(s[2])):
 			print("못 끼움 ", s)
+		_w.player.skill_cd[StringName(str(s[1]))] = 0.0   # 같은 칸에 여러 기술을 이어 찍을 때 앞 기술의 대기를 물려받지 않게
 		over = true
 	elif kind == "wait":
 		_step_t += dt

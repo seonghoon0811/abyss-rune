@@ -790,7 +790,7 @@ const EVENT_SND := {
 	&"mark_burst": ["mod/mark_burst", 0.12, 0.0], &"mark_spread": ["mod/mark_spread", 0.2, 0.0], &"wound_burst": ["mod/wound_burst", 0.15, 0.0],
 	&"weaken": ["mod/weaken", 0.4, 0.0], &"ember_refund": ["mod/refund", 0.3, 0.0], &"rune_refund": ["mod/refund", 0.3, 0.0],
 	# 직업 장치·모두 깨어남(g1.3.506): 우선 가까운 뜻의 소리를 빌림 — 제 소리는 소리 스레드가 구우면 바꿈
-	&"ember_flare": ["mod/ember_burst", 0.2, 0.0], &"chase_line": ["mod/wind_stage", 0.12, 0.0], &"glyph_link": ["mod/link", 0.15, 0.0], &"auto_rush": ["mod/glyph_array", 1.0, 0.0],
+	&"ember_flare": ["device/ember_flare", 0.2, 0.0], &"chase_line": ["device/chase_line", 0.12, 0.0], &"glyph_link": ["device/glyph_link", 0.15, 0.0], &"auto_rush": ["device/auto_rush", 1.0, 0.0],
 	&"ember_burst": ["mod/ember_burst", 0.15, 0.0], &"star_pop": ["mod/star_pop", 0.1, 0.0], &"stars_fall": ["mod/stars_fall", 0.3, 0.0],
 	&"grenade_chain": ["mod/grenade", 0.12, 0.0], &"trap_chain": ["mod/trap_snap", 0.15, 0.0], &"trap_revive": ["mod/trap_set", 0.3, 0.0],
 	&"sweep_mark": ["mod/sweep_mark", 0.3, 0.0], &"petal": ["mod/petal", 0.12, 0.0], &"light_jump": ["mod/light_jump", 0.1, 0.0],
@@ -1069,8 +1069,6 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"enemy_summoned":
 				if _ok("summon", 0.2):
 					play("enemy/summon", _wpos(e["pos"], 0.2))
-			&"player_pulled":
-				play("hero/pulled")
 			&"shot_fired":
 				var sk := _enemy(int(e.get("from", -1)))
 				var look: String = SHOT_LOOK.get(sk.kind, "orb") if sk != null else "orb"
