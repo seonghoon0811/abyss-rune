@@ -38,9 +38,11 @@ func test_wip_arts_dropped() -> void:
 	var on := default_data()
 	var ids := _wip_ids(on)
 	check(ids.size() >= 18, "켠 판에 연출 전 기술 열여덟 이상(지금 %d)" % ids.size())
-	for id: String in ["byeorak", "bandi", "sareoreum", "geuneul", "haetgwi", "jinggeomdari", "deungdae", "boreumdal",
-			"ieumjul", "siltarae", "hwatotbul", "deulbul", "hankal", "gareuma", "saetbyeol", "oejul", "yeoubi", "eoksu"]:
+	for id: String in ["hwatotbul", "deulbul", "hankal", "gareuma", "saetbyeol", "oejul", "yeoubi", "eoksu"]:
 		check(ids.has(id), "%s는 연출 전(wip)" % id)
+	# g1.3.404: 점등사 열은 제 동작(399)·이펙트(이펙트 스레드 PR 54)가 붙어 켬
+	for id: String in ["byeorak", "bandi", "sareoreum", "geuneul", "haetgwi", "jinggeomdari", "deungdae", "boreumdal", "ieumjul", "siltarae"]:
+		check(not ids.has(id), "%s는 켜짐(연출 붙음)" % id)
 	var off := _shipped()
 	eq(_wip_ids(off).size(), 0, "꺼진 판엔 연출 전 기술 없음")
 	for cid: String in ["berserker", "hunter", "mage"]:
@@ -49,16 +51,12 @@ func test_wip_arts_dropped() -> void:
 			check(not pool.has(id), "%s 기술 묶음에 %s 없음" % [cid, id])
 
 
-## 꺼진 판의 지팡이: 이전 판처럼 Q 서리 각인(레벨 1) · W 잿불 각인.
-func test_mage_start_like_317() -> void:
-	var off := _shipped()
-	var lo := off.loadout("mage")
-	eq(str(lo["skill_q"]), "doenseori", "꺼진 판 Q = 서리 각인")
-	eq(str(lo["skill_w"]), "ingeol", "꺼진 판 W = 잿불 각인")
-	eq(int(off.skill_pool("mage")["doenseori"]["lv"]), 1, "서리 각인은 레벨 1에 열림")
-	var on := default_data()
-	eq(str(on.loadout("mage")["skill_q"]), "byeorak", "켠 판 Q = 뇌전 각인")
-	eq(int(on.skill_pool("mage")["doenseori"]["lv"]), 3, "켠 판 서리 각인은 시트대로 레벨 3")
+## 지팡이(g1.3.404): 기술 열다섯이 모두 연출이 붙어 꺼진 판(성훈 님이 받는 판)도 시트대로 — Q 뇌전 각인(레벨 1), 서리 각인은 레벨 3.
+## 예전(317~403)엔 꺼진 판만 Q 서리 각인(레벨 1) · W 잿불 각인으로 시작했다(wip_off).
+func test_mage_start_like_sheet() -> void:
+	for d: GameData in [_shipped(), default_data()]:
+		eq(str(d.loadout("mage")["skill_q"]), "byeorak", "Q = 뇌전 각인")
+		eq(int(d.skill_pool("mage")["doenseori"]["lv"]), 3, "서리 각인은 시트대로 레벨 3")
 
 
 ## 꺼진 판: 세 직업 모두 처음 칸이 모두 있는 기술이고, 레벨 1 주인공이 Q를 쓸 수 있다.
@@ -86,7 +84,10 @@ func test_shipped_loadouts_valid() -> void:
 func test_path_skills_absent() -> void:
 	var off := _shipped()
 	var paths: Dictionary = off.balance["growth"]["paths"]
-	for pid: String in ["gs.hwatotjigi", "bow.byeoljapi", "staff.deungdaejigi", "staff.hoekjapi"]:
+	for pid: String in ["gs.hwatotjigi", "bow.byeoljapi"]:
 		var p: Dictionary = paths[pid]
 		var cid := str(p["cls"])
 		check(not off.skill_pool(cid).has(str(p["adv1"])), "%s 대표 기술 꺼짐" % pid)
+	for pid: String in ["staff.deungdaejigi", "staff.hoekjapi"]:   # g1.3.404: 점등사 전직 기술은 연출이 붙어 켬
+		var p: Dictionary = paths[pid]
+		check(off.skill_pool(str(p["cls"])).has(str(p["adv1"])), "%s 대표 기술 켜짐" % pid)
