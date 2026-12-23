@@ -136,7 +136,7 @@ func refresh_safe() -> void:
 		if str(pr.get("m", "")) != "npc" or pr.has("until") or pr.has("wild") or not w.shown(pr):
 			continue
 		if str(pr.get("after", "")).contains("!"):
-			continue   # 잠깐 있다 떠나는 사람(우리에 갇힌 사람, 싸움 전의 병사)은 until과 같다. 이들 둘레까지 적이 못 드는 곳으로 치면 지키던 병사가 나를 못 본 척했다(g1.3.541)
+			continue   # 잠깐 있다 떠나는 사람(우리에 갇힌 사람, 싸움 전의 병사)은 until과 같다. 이들 둘레까지 적이 못 드는 곳으로 치면 지키던 병사가 나를 못 본 척했다(g1.3.542)
 		var gid := str(pr.get("group", ""))
 		if gid != "" and str(_wanderer(gid).get("task", "")) in ["pack", "vigil"] and not w.flags.has("w_" + gid):
 			continue

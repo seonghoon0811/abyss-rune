@@ -1279,7 +1279,7 @@ func _spawn_pack(pi: int, pk: Dictionary) -> void:
 			e.hp_max *= float(data.section("spawn").get("near_hp_k", 0.6))
 			e.hp = e.hp_max
 		if e.post != "" and e.rank == "normal" and str(pk.get("need", "")) != "":
-			# 부탁에서 맞서는 조(g1.3.541): 길에서 만나는 조보다 버티고 더 아프다. 예전엔 아홉이 12초 만에 다치지도 않고 쓰러졌다
+			# 부탁에서 맞서는 조(g1.3.542): 길에서 만나는 조보다 버티고 더 아프다. 예전엔 아홉이 12초 만에 다치지도 않고 쓰러졌다
 			var tr := data.section("troops")
 			var led: bool = (pk["mobs"] as Array).any(func(o: Dictionary) -> bool: return str(o.get("rank", "normal")) in ["named", "boss"])
 			e.hp_max *= float(tr.get("story_hp_led" if led else "story_hp", 1.0))   # 이름 있는 이 곁의 병사는 덜 버틴다(그와의 싸움이 늘어지지 않게)
@@ -1304,7 +1304,7 @@ func _spawn_pack(pi: int, pk: Dictionary) -> void:
 		members.append(e)
 		if turns.covers(map.id, str(_pack_zone.get(pi, ""))):
 			turns.enlist(e)
-		if bool(pk.get("still", false)) and e.post == "":   # 징발군은 줄지어 서 있어도 다가오면 알아본다(g1.3.541)
+		if bool(pk.get("still", false)) and e.post == "":   # 징발군은 줄지어 서 있어도 다가오면 알아본다(g1.3.542)
 			e.aggro = -1.0   # 다가가도 돌아보지 않는다. 하나를 건드리면 무리째 깬다
 	# 배회 무리(g1.3.38): 앞 개체가 집 둘레를 천천히 돌아다니고, 나머지는 그 곁을 따라 걷는다
 	var wander := float(pk.get("wander", 0.0))
@@ -2044,7 +2044,7 @@ func _on_kill(e: Enemy, dir: Vector2, depth := 0) -> void:
 		events.push(&"thrall_loose", {"id": e.id, "pos": e.pos})
 
 
-## 무리에 걸린 조건(표식의 flag)을 켠다: 이름 있는 적이 이끄는 무리는 그가 쓰러지면, 병사뿐인 무리는 모두 쓰러지면(g1.3.541).
+## 무리에 걸린 조건(표식의 flag)을 켠다: 이름 있는 적이 이끄는 무리는 그가 쓰러지면, 병사뿐인 무리는 모두 쓰러지면(g1.3.542).
 func _check_pack_flag(e: Enemy) -> void:
 	var key := str((_pack_specs.get(e.pack, {}) as Dictionary).get("flag", ""))
 	if key == "" or flags.has(key):

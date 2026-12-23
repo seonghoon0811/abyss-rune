@@ -513,7 +513,7 @@ func _fall_back(sq: Squad, w: World) -> bool:
 		return false
 	for e in sq.row:
 		if e.rank == "named" or e.rank == "boss":
-			return false   # 이름 있는 이가 선 조는 물러나 다른 조에 섞이지 않는다(베르한이 싸우다 사라졌다, g1.3.541)
+			return false   # 이름 있는 이가 선 조는 물러나 다른 조에 섞이지 않는다(베르한이 싸우다 사라졌다, g1.3.542)
 	var c := cfg(w)
 	var led := false
 	for e: Enemy in w.pack_of(sq.pack):
