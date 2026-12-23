@@ -88,6 +88,7 @@ func _scene(s: String) -> void:
 		"under":   # 넓어진 지하 들판: 화로가 많은 곳을 걷고, 무리와 싸운다
 			var ut := await _go("under_01")
 			await _measure("지하 걷기", func() -> void: _want_walk(), 0.0, " · 넘어가기 %.1f초" % ut)
+			await _go("under_01")   # 걷다가 드나드는 굴을 밟아 위로 나갔으면 다시
 			_w.player.place(_crowd())
 			await _measure("지하 무리", func() -> void: _want_fight(null))
 		"troop":   # 외성 보루의 징발군 조
