@@ -63,6 +63,7 @@ var equip: Dictionary = {}      ## 장비 칸(Gear.EQUIP_KEYS) → 장비(Gear �
 var next_uid := 1               ## 다음 장비 번호(떨굼마다 +1, 저장됨)
 var gear_cfg: Dictionary = {}   ## balance gear(Player가 넣음)
 var _gear_sum: Dictionary = {}  ## 낀 장비 능력치 합(끼우고 뺄 때 다시 셈)
+var _lamp_sum: Dictionary = {}  ## 숨등 심지(칸 "lamp") 접사 합 — 다른 장비 능력치와 섞지 않음(lamp_mods)
 
 
 func _init(growth_cfg: Dictionary = {}, cid: String = "berserker") -> void:
@@ -733,9 +734,24 @@ func gear(stat: String) -> float:
 	return float(_gear_sum.get(stat, 0.0))
 
 
+## 숨등 심지(12-23 성훈 님 A안 — UI·UX 기획서 v2 「숨등 칸」): 장비 창 가운데 아래 칸 "lamp"에 낀 심지의 접사 합.
+## 키(값은 바탕 값에 더하는 몫): sip 한 번 붓는 양 · burst 바로 낫는 몫 · wait 다시 붓기 초 · gain_k 처치 담김 배(+) ·
+## trickle 1초에 저절로 · boon_t 직업 덤 초 · boon_rune 부을 때 룬빛 · boon_push 부을 때 둘레 적 밀침 세기 · boon_cleanse(아직 풀 것 없음) ·
+## pour_hurt 붓는 동안 받는 피해 +(대신 낫는 양 +, 유물) · low_full 생명이 낮을 때만 붓고 한꺼번에 나음(유물). 규칙 = Player.pour.
+func lamp_mods() -> Dictionary:
+	return _lamp_sum
+
+
+func lamp(stat: String) -> float:
+	return float(_lamp_sum.get(stat, 0.0))
+
+
 func _recount_gear() -> void:
 	_gear_sum = {}
+	_lamp_sum = Gear.stats_of(equip["lamp"]) if equip.get("lamp") is Dictionary else {}
 	for k: String in equip:
+		if k == "lamp":
+			continue
 		var st := Gear.stats_of(equip[k])
 		var ss := Gear.socket_stats(gear_cfg, equip[k])   # 박힌 룬석(g1.3.197)
 		for s: String in ss:
