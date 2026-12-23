@@ -7,10 +7,14 @@ extends Node3D
 ##   rise = 판정 순간 땅에서 솟아 hold초 서 있다가 가라앉는다
 ##   cart = 뒤에서 굴러온 광차가 path를 따라 곧게 달리다 끝에서 넘어진다
 ##   net  = 포물선으로 날며 펴지고 판정 자리에 납작하게 깔린다(징발군 포획병, g1.3.434)
+##   leash = 원반처럼 돌며 dir로 far m까지 날아가 멈췄다가 back초 뒤 던진 이의 손으로 끌려온다(드랄의 문짝, g1.3.454)
 ##   roll = 바닥을 굴러 path([[첫 판정부터 초, 앞으로 m]…])를 따라간다 · slide = 눕힌 채 미끄러진다
 ## glow = 달아오른 재·불씨로 빛난다(밝기)
 const FEATHER := "feather"
 const NET := "net"
+const LEASH_OUT := 0.3       ## 던진 문짝이 끝까지 가는 초
+const LEASH_HOME := 0.26     ## 당겨져 손에 돌아오는 초
+const LEASH_SPIN := 13.0
 static var _net: ArrayMesh
 var _snare: MeshInstance3D       ## 주인공 몸에 걸린 그물
 var _snared: Player
@@ -25,7 +29,7 @@ static var _embers: Dictionary = {}
 
 func setup(kit: EnvKit) -> void:
 	_kit = kit
-	for m: String in ["nm_t_mill", "nm_t_ring", "nm_t_stone", "nm_t_urn", "nm_t_block", "rock_dark_b", "gk_shard", "mr_keg", "co_slug", "rm_egg", "cp_shard", "lk_lantern", "mine_cart"]:
+	for m: String in ["nm_t_mill", "nm_t_ring", "nm_t_stone", "nm_t_urn", "nm_t_block", "rock_dark_b", "gk_shard", "mr_keg", "co_slug", "rm_egg", "bw_leaf", "cp_shard", "lk_lantern", "mine_cart"]:
 		_meshes(m)   # 싸움 도중에 불러와 끊기지 않게
 
 
@@ -52,6 +56,15 @@ func launch(eid: int, o: Dictionary, tail := Color(0.8, 0.76, 0.68, 0.6)) -> flo
 	var it := {"id": eid, "node": node, "how": how, "t": 0.0, "hit": delay, "size": size, "yaw": -dir.angle(),
 		"from": Vector3(from.x, float(ts.get("lift", 1.7)), from.y) + Vector3(dir.x, 0.0, dir.y) * float(ts.get("out", 0.0)), "to": Vector3(c.x, float(ts.get("y", 0.25)) * size, c.y), "end": delay + float(ts.get("hold", 0.9)),
 		"axis": Vector3(sin(c.x * 7.1 + c.y), 0.35, cos(c.y * 5.3)).normalized()}
+	if how == "leash":
+		it["dir"] = Vector3(dir.x, 0.0, dir.y)
+		it["far"] = float(ts["far"])
+		it["go"] = leash_span(o)
+		it["end"] = float((it["go"] as Vector2).y)
+		for mi: MeshInstance3D in node.get_children():   # 문짝 한가운데를 축으로 돈다
+			mi.position = -mi.mesh.get_aabb().get_center()
+			mi.material_overlay = _sheen()
+		node.visible = false
 	if how in ["roll", "slide", "cart"]:
 		var pts: Array = [[-delay * 0.55, 0.5]] if how != "cart" else [[-delay, -7.5], [-delay * 0.35, 1.0]]   # 광차는 뒤에서 굴러와 발 앞에 선다
 		pts.append_array(ts["path"])
@@ -64,11 +77,17 @@ func launch(eid: int, o: Dictionary, tail := Color(0.8, 0.76, 0.68, 0.6)) -> flo
 		it["dir"] = Vector3(dir.x, 0.0, dir.y)
 		it["end"] = way[-1].x + 0.15
 		it["rad"] = float(ts.get("rad", 0.55)) * size
-	if vfx != null and how == "arc":   # 날아가는 뒤로 띠(g1.3.373)
+	if vfx != null and how in ["arc", "leash"]:   # 날아가는 뒤로 띠(g1.3.373)
 		it["rib"] = vfx.ribbon_begin(tail, 0.34 * size, 0.28)
 	_place(it)
 	_live.append(it)
 	return float(it["end"]) if bool(ts.get("hide", false)) else 0.0
+
+
+## leash가 손을 떠나는 때와 돌아오는 때(예고부터 초).
+static func leash_span(o: Dictionary) -> Vector2:
+	var hit := maxf(float(o["delay"]), 0.05)
+	return Vector2(hit - LEASH_OUT * 0.35, hit + float((o["toss"] as Dictionary)["back"]) * float(o.get("tempo", 1.0)) + LEASH_HOME * 0.5)
 
 
 ## 던진 이가 쓰러지거나 무력화되면 아직 닿지 않은 것은 사라진다(판정도 함께 취소되므로).
@@ -98,7 +117,7 @@ func _process(delta: float) -> void:
 	for i in range(_live.size() - 1, -1, -1):
 		var it := _live[i]
 		it["t"] = float(it["t"]) + delta
-		if it.has("rib") and float(it["t"]) >= minf(float(it["hit"]), float(it["end"])):
+		if it.has("rib") and float(it["t"]) >= (float(it["end"]) if str(it["how"]) == "leash" else minf(float(it["hit"]), float(it["end"]))):
 			vfx.ribbon_end(int(it["rib"]))
 			it.erase("rib")
 		if float(it["t"]) >= float(it["end"]):
@@ -127,6 +146,19 @@ func _place(it: Dictionary) -> void:
 				vfx.ribbon_add(int(it["rib"]), n.position)
 			if left < 0.3:
 				n.position.y = to.y - (0.3 - left) * 2.4 * size
+		"leash":   # 판정(hit) 조금 앞에서 손을 떠나 끝에서 돌다가, 판정 둘째 번에 맞춰 손으로 돌아온다
+			var span: Vector2 = it["go"]
+			var go := t - span.x
+			var home := t - (span.y - LEASH_HOME)
+			var u := 1.0 - pow(1.0 - clampf(go / LEASH_OUT, 0.0, 1.0), 2.0)
+			var v := pow(clampf(home / LEASH_HOME, 0.0, 1.0), 1.6)
+			n.visible = go >= 0.0 and v < 1.0
+			var from: Vector3 = it["from"]
+			n.position = from + (it["dir"] as Vector3) * float(it["far"]) * u * (1.0 - v)
+			n.position.y = lerpf(from.y, 0.75, u * (1.0 - v))
+			n.basis = (Basis(Vector3.UP, t * LEASH_SPIN) * Basis(Vector3.RIGHT, PI * 0.5 - 0.16)).scaled(Vector3.ONE * size)
+			if it.has("rib") and n.visible:
+				vfx.ribbon_add(int(it["rib"]), n.position)
 		"net":
 			var wait := hit * 0.45
 			n.visible = t >= wait
@@ -170,6 +202,18 @@ func _place(it: Dictionary) -> void:
 				n.basis = (yaw * Basis(Vector3.RIGHT, 0.04 * sin(d * 4.3) + 1.35 * tip * tip)).scaled(Vector3.ONE * size)
 			else:
 				n.basis = (yaw * Basis(Vector3.UP, t * 9.0)).scaled(Vector3.ONE * size)
+
+
+## 빠르게 도는 쇠가 받는 빛(어두운 바닥 위에서 날아가는 문짝이 묻히지 않게).
+static func _sheen() -> StandardMaterial3D:
+	if not _embers.has(-1.0):
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		mat.albedo_color = Color(0.62, 0.56, 0.46, 0.34)
+		_embers[-1.0] = mat
+	return _embers[-1.0]
 
 
 ## 달아오른 재·불씨 덩이

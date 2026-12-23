@@ -68,6 +68,8 @@ var _lamp_sum: Dictionary = {}  ## 숨등 심지(칸 "lamp") 접사 합 — 다�
 ## 패시브 나무(12-23 성훈 님 「A 패시브 나무 하나」, balance passive · 규칙 PassiveTree): 무기 id → {pts: 길 → 점수, pick: "길.점" → "a"|"b"}.
 ## 점수는 무기 넷이 함께 쓰고(레벨 − 1), 찍은 모양은 무기마다 따로 기억했다가 무기를 바꾸면 따라 바뀐다(시트 03 패시브_규칙 per_weapon).
 var tree: Dictionary = {}
+var foes: Dictionary = {}       ## 도감(12-23 메뉴 룬 고리): 쓰러뜨린 적 key → {kind, name, rank, n}. 네임드·보스는 이름마다, 보통·정예는 종류마다
+var relics: Dictionary = {}     ## 도감: 손에 넣은 유물 id → {name, slot}
 var tree_cfg: Dictionary = {}   ## balance passive(Player가 넣음)
 var tree_alt: Dictionary = {}   ## 모양 저장 둘째 벌(레벨 save2_lv부터, 무기마다): 무기 → 지금 안 쓰는 모양 {pts, pick}
 var tree_slot: Dictionary = {}  ## 무기 → 지금 쓰는 벌(0 첫째 · 1 둘째, 창 글자)
@@ -874,7 +876,25 @@ func bag_add(item: Dictionary) -> bool:
 	if bag.size() >= bag_size():
 		return false
 	bag.append(item)
+	note_relic(item)
 	return true
+
+
+## 도감: 쓰러뜨린 적 하나를 적는다(World._on_kill).
+func note_foe(kind: String, name: String, rank: String) -> void:
+	var big := rank == "named" or rank == "boss"
+	var key := ("%s:%s" % [rank, name]) if big and name != "" else kind
+	var row: Dictionary = foes.get(key, {"kind": kind, "name": name if big else "", "rank": rank if big else "normal", "n": 0})
+	row["n"] = int(row["n"]) + 1
+	foes[key] = row
+
+
+## 도감: 유물(고대 유물 등급)을 손에 넣으면 적는다.
+func note_relic(item: Dictionary) -> void:
+	var u: Dictionary = item.get("unique", {})
+	if u.is_empty() or relics.has(str(u.get("id", ""))):
+		return
+	relics[str(u.get("id", ""))] = {"name": str(u.get("name", "")), "slot": str(u.get("slot", ""))}
 
 
 ## 짐 정리(12-22 짐 창): 잠근 것 먼저 → 부위(무기 → … → 반지) → 등급 높은 것 → 아이템 레벨 높은 것. 빈칸 없이 앞으로 모음.
@@ -1144,7 +1164,7 @@ func to_dict() -> Dictionary:
 		"equip": equip.duplicate(true), "next_uid": next_uid, "mats": mats.duplicate(), "shop": shop.duplicate(true), "restocks": restocks,
 		"chase": chase.duplicate(), "chase_got": chase_got.keys(), "path": path,
 		"weapon": weapon, "weapon_slots": weapon_slots.duplicate(true), "weapon_path": weapon_path.duplicate(), "tree": tree.duplicate(true),
-		"tree_alt": tree_alt.duplicate(true), "tree_slot": tree_slot.duplicate()}
+		"tree_alt": tree_alt.duplicate(true), "tree_slot": tree_slot.duplicate(), "foes": foes.duplicate(true), "relics": relics.duplicate(true)}
 
 
 func load_dict(d: Dictionary) -> void:
@@ -1167,6 +1187,8 @@ func load_dict(d: Dictionary) -> void:
 	shards = maxi(int(d.get("shards", 0)), 0)
 	offered = maxi(int(d.get("offered", 0)), 0)
 	oaths = (d.get("oaths", []) as Array).duplicate()
+	foes = (d.get("foes", {}) as Dictionary).duplicate(true)
+	relics = (d.get("relics", {}) as Dictionary).duplicate(true)
 	bag = (d.get("bag", []) as Array).duplicate(true)
 	flags = (d.get("flags", {}) as Dictionary).duplicate()
 	play_time = maxf(float(d.get("play_time", 0.0)), 0.0)

@@ -302,7 +302,7 @@ func _do(s: Dictionary, folded: bool) -> void:
 		"lamp_on":
 			lit = true
 			_cue("lamp_on", _at("gran"), folded)
-		"march":   # 등을 끈 사이 군대가 두 줄로 지나간다(화면만의 일)
+		"march":   # 등을 끈 사이 군대가 네 줄로 지나간다(화면만의 일)
 			if not folded:
 				w.events.push(&"pro_cue", {"what": "march", "pos": w.player.pos, "who": "", "way": march_way(w.nav, w.player.pos)})
 		"guards":   # 빼앗긴 수레: 묶인 사람 셋과 지키는 병사
@@ -382,20 +382,20 @@ func _wake(at: Vector2) -> void:
 	w.events.push(&"pro_cue", {"what": "wake", "pos": w.player.pos, "who": "hero"})
 
 
-## 걸을 길을 고른다: 막힌 데가 가장 적고 방랑자에게서 6.5~10m 떨어져 화면을 가로지르는 곧은 길. [시작, 방향]
+## 걸을 길을 고른다: 막힌 데가 가장 적고 방랑자에게서 8~11m 떨어져 화면을 가로지르는 곧은 길. [시작, 방향]
 static func march_way(nav: NavGrid, from: Vector2) -> Array[Vector2]:
 	var up := Vector2(-1, -1).normalized()
 	var best: Array[Vector2] = []
 	var low := INF
-	for off: float in [7.0, 6.5, 6.0, 7.5, 8.0, 8.5, 9.0, 9.5, 10.0]:
+	for off: float in [9.0, 8.5, 9.5, 8.0, 10.0, 10.5, 11.0]:
 		for turn: float in [0.0, 0.06, -0.06, 0.12, -0.12, 0.18, -0.18, 0.25, -0.25, 0.32, -0.32, 0.4, -0.4, 0.55, -0.55, 0.7, -0.7]:
 			for flip: float in [1.0, -1.0]:
 				var dir := Vector2(-1, 1).normalized().rotated(turn) * flip
 				var start := from + up * off - dir * MARCH_BEFORE
-				var cost := absf(turn) * 2.0 + absf(off - 7.0) + (0.0 if flip > 0.0 else 0.5)
+				var cost := absf(turn) * 2.0 + absf(off - 9.0) + (0.0 if flip > 0.0 else 0.5)
 				var s := 0.0
 				while s < MARCH_BEFORE + MARCH_AFTER:
-					for side: float in [-1.1, 0.0, 1.1]:
+					for side: float in [-1.5, 0.0, 1.5]:
 						if not nav.walkable(start + dir * s + dir.orthogonal() * side):
 							cost += 4.0 if absf(s - MARCH_BEFORE) < 12.0 else 0.2   # 화면 안에서 막히는 것이 더 나쁘다
 					s += 0.5

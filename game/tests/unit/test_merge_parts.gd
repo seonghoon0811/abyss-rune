@@ -16,7 +16,7 @@ func _count(m: CharacterModel) -> Vector2i:
 
 
 func test_parts_merge_once_and_keep_triangles() -> void:
-	for body: String in ["hound", "foe_colossus", "drone", "resonator", "rift_mother"]:
+	for body: String in ["crystal_predator", "foe_colossus", "drone", "resonator", "rift_mother"]:
 		var made := []
 		for k in 3:
 			var m := CharacterModel.new()
