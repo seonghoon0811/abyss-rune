@@ -214,7 +214,7 @@ func _about(sq: Squad) -> void:
 	sq.at -= sq.dir * deep
 	sq.dir = -sq.dir
 	for e in sq.row:
-		if e.post != "chief":
+		if e.post != "chief" and sq.slot.has(e.id):   # 막 합친 병사는 아직 자리가 없다
 			var s: Vector2 = sq.slot[e.id]
 			sq.slot[e.id] = Vector2(-s.x, deep - s.y)
 
@@ -511,6 +511,9 @@ func _arrive(sq: Squad, w: World) -> void:
 func _fall_back(sq: Squad, w: World) -> bool:
 	if sq.fell or sq.size0 < 4:
 		return false
+	for e in sq.row:
+		if e.rank == "named" or e.rank == "boss":
+			return false   # 이름 있는 이가 선 조는 물러나 다른 조에 섞이지 않는다(베르한이 싸우다 사라졌다, g1.3.541)
 	var c := cfg(w)
 	var led := false
 	for e: Enemy in w.pack_of(sq.pack):
