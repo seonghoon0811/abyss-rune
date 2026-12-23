@@ -10,5 +10,5 @@ uniform float strength = 0.0;
 void fragment() {
 	float f = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 1.6);
 	ALBEDO = tone.rgb;
-	ALPHA = strength * (0.22 + 0.6 * f);
+	ALPHA = strength * (0.52 + 0.36 * f);   // 482까지 0.22 + 0.6: 겹친 옷 조각마다 얼룩져 사람 꼴로 안 읽혔다
 }
