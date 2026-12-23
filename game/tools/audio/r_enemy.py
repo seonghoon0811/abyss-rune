@@ -15,6 +15,7 @@ import numpy as np
 
 import dsp
 import kit
+import real
 from bank import snd
 from dsp import bp, env_exp, env_points, hp, lp, mix, noise, osc, pick, resample_pitch, sec
 
@@ -37,7 +38,7 @@ def growl(rng, dur: float = 0.9, f0: float = 60, rough: float = 1.0) -> np.ndarr
     x = dsp.pad(x, sec(dur))[: sec(dur)]
     x = x * env_points(dur, [(0, 0), (0.03, 1), (dur * 0.75, 0.85), (dur, 0)])
     x *= (np.sqrt(np.mean(syn ** 2)) + 1e-9) / (np.sqrt(np.mean(x ** 2)) + 1e-9)
-    return x * 0.9 + syn * 0.2
+    return x * 0.95 + syn * 0.08   # g1.3.466: 합성 0.2 → 0.08
 
 
 def _growl_syn(rng, dur: float, f0: float, rough: float) -> np.ndarray:
@@ -411,7 +412,7 @@ def _b_dynamite(rng, i):
 @snd("boss/move_rune_beam", n=2, cat="boss", vol=1, max=1, dist=50, desc="공방 보스 도는 룬 빛줄기: 고대 장치가 켜지는 윙 → 높은 음 쓸고 지나감(어긋난 음)")
 def _b_rune_beam(rng, i):
     d = 2.6
-    up = osc(dsp.glide(110, 440, d, 1.5), d) * env_points(d, [(0, 0), (0.3, 0.6), (2.2, 0.8), (d, 0)]) * 0.2
+    up = real.glide(110, 440, d, rng) * env_points(d, [(0, 0), (0.3, 0.6), (2.2, 0.8), (d, 0)]) * 0.2
     sweep = dsp.sweep_bp_fast(noise(d, rng, "pink"), np.geomspace(400, 3000, sec(d)), 3.0)
     return mix((kit.ancient_hum(d, rng, 55.0, 4.0) * 0.6, 0, 1.0), (up, 0, 1.0),
                (sweep * env_points(d, [(0, 0), (0.4, 0.7), (d, 0)]) * 0.4, 0, 1.0), (kit.rune_chime(rng, [61, 66, 68], 1.6, 1.2) * 0.3, 0.3, 1.0))
@@ -436,7 +437,7 @@ def _b_cross_slam(rng, i):
 @snd("boss/move_overload", n=2, cat="boss", vol=3, max=1, dist=60, desc="룬 핵 폭주: 높아지는 윙윙 → 유리 터짐 + 큰 울림")
 def _b_overload(rng, i):
     d = 2.0
-    rise = osc(dsp.glide(80, 900, d, 1.0), d) * env_points(d, [(0, 0), (d - 0.05, 1), (d, 0)]) * 0.2
+    rise = real.glide(80, 900, d, rng) * env_points(d, [(0, 0), (d - 0.05, 1), (d, 0)]) * 0.2
     crackle = dsp.crackle(d, rng, 30) * env_points(d, [(0, 0), (d, 1)]) * 0.3
     blast = mix((pick("GLASBrk_", rng) * 0.7, 0, 1.0), (dsp.thump(1.5, 60, 25, 0.6), 0, 1.0),
                 (kit.shard_tinkle(rng, 1.2, 14) * 0.5, 0.05, 1.0))
@@ -533,7 +534,7 @@ def _b_phase2(rng, i):
 
 @snd("boss/groggy", n=2, cat="boss", max=1, desc="보스 무력화: 무릎 꿇음 + 쇠 울림 + 거친 숨")
 def _b_groggy(rng, i):
-    ring = (osc(612, 2.0) + 0.5 * osc(1240, 2.0)) * env_exp(2.0, 0.6) * 0.15
+    ring = dsp.bell(612, 2.0, rng, 0.8) * 0.12   # g1.3.466: 실제 종 녹음
     breath = dsp.pshift(kit.seg("HMNBrth_MaleBreathing", rng, -30, 0.25, 1.2), -7)
     return mix((kit.ground_slam(rng, 0.8), 0, 1.0), (ring, 0, 1.0), (breath * 0.6, 0.4, 1.0), (breath * 0.5, 1.2, 1.0))
 

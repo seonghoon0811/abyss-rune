@@ -14,6 +14,7 @@ import numpy as np
 
 import dsp
 import kit
+import real
 from bank import snd
 from dsp import bp, env_exp, env_points, hp, lp, mix, noise, osc, pick, resample_pitch, sec
 
@@ -95,7 +96,7 @@ def _h_crystal(rng, i):
 @snd("hero/hurt_pierce", n=8, cat="impact", vol=3, max=2, pos=False, desc="살·탄에 맞음: 짧게 박히는 퍽 + 깃 떨림")
 def _h_pierce(rng, i):
     thunk = resample_pitch(pick("impactSoft_medium", rng), rng.uniform(-3, 0))
-    quiver = osc(rng.uniform(150, 210), 0.2) * env_exp(0.2, 0.05) * osc(30, 0.2) * 0.12
+    quiver = real.twang(rng.uniform(150, 210), 0.2, rng, 0.05) * osc(30, 0.2) * 0.12
     return mix((thunk, 0, 1.0), (_cloth_hit(rng) * 0.6, 0, 1.0), (quiver, 0.01, 1.0))
 
 

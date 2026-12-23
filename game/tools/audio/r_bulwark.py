@@ -62,6 +62,38 @@ R = {
     "bw_dig_out": ("구스 담 밑에서 파고들기: 땅속을 긁다가 셋이 터져 나옴", [(.1, "boss/move_burrow", .7, 1)], [(0, HEAVY, .6, 0), (.01, GROUND, .5, 1)]),
     "gnaw_spade": ("구스 흙 퍼 끼얹기: 삽이 흙을 뜸 → 흙이 쏟아짐, 두 번", [(.4, RUB, .6, 3)], [(-.2, SWING, .7, -1), (0, "hero/land_gravel", 1, -2), (.08, "hero/step_gravel_run", 1, -1)]),
     "bw_crank": ("태엽 두 바퀴: 톱니 걸리는 소리가 빨라지다 크게 두 번 돎", [(.2, METAL, .4, 6), (.45, METAL, .4, 6), (.65, METAL, .4, 7), (.8, METAL, .4, 7), (.92, METAL, .4, 8)], [(-.25, SWING, 1, -6), (0, METAL, .8, -9)]),
+    # g1.3.466: 다른 스레드가 남의 소리를 빌려 은행에만 적어 둔 31가지(전체 굽기에서 사라짐) → 공격 박자에 맞춘 제 소리로
+    "bar_hop": ("빗장지기 뛰어 찍기: 도움닫기 숨 → 두 번 뛰어 돌바닥을 쇠로 찍음", [(.3, VS + "attack", .5, -3)], [(-.25, SWING, .8, -4), (0, METAL, .8, -8), (.02, GROUND, .9, -3)]),
+    "bar_two": ("빗장지기 두세 번 휘두르기: 무거운 빗장이 좌우로", [(.2, VS + "attack", .4, -3)], [(-.25, SWING, 1, -6), (0, METAL, .8, -7)]),
+    "bar_whirl": ("빗장지기 빗장 돌리기: 쇠빗장이 크게 두 바퀴 돌며 쓸고 지나감", [(.3, VS + "spot", .6, -4), (.8, SWING, .6, -6), (1.3, SWING, .7, -6)], [(-.3, SWING, 1, -7), (0, METAL, .8, -8), (.02, GROUND, .5, -2)]),
+    "bren_chain": ("브렌 사슬 휘돌리기: 사슬 풀림 → 휘두름 → 쇠 부딪힘", [(.1, "enemy/move_chain", .8, 0), (.5, CHAIN, .6, 0)], [(-.25, SWING, .8, -2), (0, METAL, .9, -4), (.03, "enemy/move_chain", .6, 2)]),
+    "elda_beg": ("엘다 매달리기: 쉰 목소리로 빌며 다가와 손톱으로 할큄", [(.1, "enemy/husk/vo_spot", .8, 3), (.6, "enemy/husk/vo_idle", .6, 3)], [(-.15, SWING, .5, 4), (0, FLESH, .7, 2)]),
+    "elda_glass": ("엘다 등불 유리 깨기: 등불을 내던져 유리가 깨지며 조각이 흩어짐", [(.2, "enemy/husk/vo_attack", .6, 3), (.6, SWING, .5, 2)], [(0, "hit/blade_crystal", .7, 4), (.03, RUB, .4, 3)]),
+    "elda_stumble": ("엘다 비틀거리며 세 번: 넘어질 듯 발을 끌다 손톱이 셋", [(.2, "enemy/husk/vo_attack", .6, 3), (.5, "enemy/move_drag", .6, 0)], [(-.15, SWING, .6, 3), (0, FLESH, .7, 2), (.02, "enemy/step_husk", .6, 0)]),
+    "fh_burst": ("굶주린 우두머리 덮치기: 낮게 웅크렸다가 튀어 올라 물어뜯음", [(.4, "enemy/beast_alpha/vo_idle", .6, -2), (1.0, "enemy/step_paw", .8, -2), (1.25, "enemy/step_paw", .9, -2)], [(-.1, "enemy/beast_alpha/vo_attack", .9, -1), (0, "boss/move_cp_bite", .8, 0), (.02, FLESH, .7, -2)]),
+    "fh_gnash": ("굶주린 우두머리 네 번 물기: 이빨이 맞부딪히며 넷", [(.2, "enemy/beast_alpha/vo_spot", .6, -2)], [(-.1, "enemy/beast_alpha/vo_attack", .6, 0), (0, "boss/move_cp_bite", .8, 0), (.02, FLESH, .5, -1)]),
+    "fh_gorge": ("굶주린 우두머리 뜯어먹기: 쓰러진 것을 뜯는 젖은 소리와 낮은 으르렁", [(.2, "enemy/beast_alpha/vo_idle", .7, -3), (1.0, FLESH, .6, -5), (1.8, FLESH, .6, -4), (2.6, "enemy/beast_alpha/vo_idle", .6, -2), (3.2, FLESH, .5, -5)], []),
+    "gate_bar": ("문지기 빗장 두 번: 성문 빗장으로 좌우를 쓸어냄", [(.2, VS + "attack", .5, -5)], [(-.3, SWING, 1, -7), (0, WOOD, .9, -6), (.01, METAL, .5, -9)]),
+    "gate_fall": ("문지기 문짝 넘어뜨리기: 문짝이 기울다 크게 엎어짐, 두 번", [(.3, "world/stone_door", .7, -3)], [(-.1, SWING, .7, -8), (0, HEAVY, .9, -4), (.02, GROUND, 1, -4)]),
+    "gate_plant": ("문지기 기둥 박기: 무거운 쇠기둥을 땅에 두 번 박음", [(.3, VS + "attack", .5, -5)], [(-.2, SWING, .7, -6), (0, METAL, .9, -10), (.02, GROUND, .9, -3), (.04, RUB, .5, -2)]),
+    "gate_relay": ("문지기 교대 외침: 담을 울리는 고함 → 나팔", [(.2, VS + "spot", 1, -6), (.7, HORN, .6, 2)], [(0, GROUND, .6, -3)]),
+    "gate_rush": ("문지기 돌진: 무거운 발 셋 → 방패째 부딪힘", [(.3, "enemy/warden/step", .8, -2), (.7, "enemy/warden/step", .9, -2), (1.0, "enemy/warden/step", 1, -2)], [(0, SHIELD, 1, -6), (.01, METAL, .8, -8), (.03, GROUND, .7, -2)]),
+    "gate_shove": ("문지기 두 번 밀치기: 방패 모서리로 밀어냄", [(.2, VS + "attack", .5, -5)], [(-.15, SWING, .6, -5), (0, SHIELD, .9, -5)]),
+    "gm_charge": ("뿔짐승 우두머리 돌진: 울부짖음 → 발굽 질주 → 들이받음, 두 번", [(.1, "enemy/beast_alpha/vo_spot", .8, -3), (.6, "enemy/step_paw", .8, -3), (.85, "enemy/step_paw", .9, -3), (1.1, "enemy/step_paw", 1, -3)], [(0, "enemy/beast_alpha/attack", .9, -3), (.02, GROUND, .8, -2)]),
+    "gm_drive": ("뿔짐승 우두머리 밀어붙이기: 오래 땅을 긁으며 밀다 끝에 크게 들이받음", [(.2, "enemy/beast_alpha/vo_spot", .8, -4), (.8, "enemy/move_drag", .7, -3), (1.6, "enemy/move_drag", .7, -3), (2.4, "enemy/move_drag", .8, -3)], [(0, "enemy/beast_alpha/attack", 1, -4), (.02, GROUND, 1, -3), (.04, RUB, .6, -2)]),
+    "gm_shake": ("뿔짐승 우두머리 머리 흔들기: 뿔이 좌우로 세 번 쳐냄", [(.2, "enemy/beast_alpha/vo_attack", .6, -3)], [(-.12, SWING, .7, -4), (0, "enemy/beast_alpha/attack", .7, -2)]),
+    "gm_twice": ("뿔짐승 우두머리 두 번 들이받기: 물러섰다가 두 번", [(.2, "enemy/beast_alpha/vo_attack", .7, -3), (.8, "enemy/step_paw", .8, -3)], [(-.1, "enemy/beast_alpha/vo_attack", .6, -2), (0, "enemy/beast_alpha/attack", 1, -3), (.02, GROUND, .8, -2)]),
+    "ned_long": ("네드 길게 겨눠 쏘기: 시위를 오래 당겨 버티다 한 발", [(.2, "enemy/xbow/vo_attack", .4, 0), (.5, "enemy/move_armor", .5, 0)], [(0, XBOW, 1, -2), (.02, SWING, .5, 4)]),
+    "ned_pin": ("네드 발 묶기 셋: 볼트 셋이 차례로 발밑에 박힘", [(.1, "enemy/xbow/vo_attack", .4, 0)], [(-.1, XBOW, .8, 0), (0, "enemy/shot/bolt_end", 1, 0)]),
+    "ned_step": ("네드 물러서며 셋: 뒤로 딛는 발마다 한 발", [(.2, "hero/land_stone", .6, 1)], [(-.08, "hero/land_stone", .6, 1), (0, XBOW, 1, 0)]),
+    "nh_circle": ("밤을 우는 것 맴돌기: 낮은 숨이 둘레를 돌다 옆에서 덮침", [(.2, "enemy/beast_alpha/vo_idle", .6, -3), (.7, "enemy/step_paw", .6, -3), (1.2, "enemy/step_paw", .6, -3), (1.7, "enemy/step_paw", .7, -3)], [(-.1, "enemy/beast_alpha/vo_attack", .8, -2), (0, "hero/hurt_claw", .7, -1)]),
+    "nh_cut": ("밤을 우는 것 발톱 베기: 숨을 들이켰다 앞발로 길게 벰", [(.4, "enemy/beast_alpha/vo_idle", .6, -3)], [(-.2, SWING, .8, -1), (-.05, "enemy/beast_alpha/vo_attack", .8, -2), (0, "hero/hurt_claw", .8, -1)]),
+    "nh_dark": ("밤을 우는 것 어둠에 숨기: 숨소리가 멀어졌다 뒤에서 덮침", [(.2, "enemy/beast_alpha/vo_idle", .7, -4), (1.4, "enemy/step_paw", .4, -4), (2.4, "enemy/beast_alpha/vo_idle", .4, -5), (3.4, "enemy/step_paw", .6, -3)], [(-.12, "enemy/beast_alpha/vo_attack", 1, -2), (0, "boss/move_cp_bite", .9, -1)]),
+    "nh_howl": ("밤을 우는 것 울부짖기: 길고 낮은 울음이 들판을 울림", [(.2, "amb/one/howl", 1, -2), (1.6, "enemy/beast_alpha/vo_spot", .7, -4)], []),
+    "nh_snap": ("밤을 우는 것 한 번 물기: 짧은 숨 → 이빨이 맞부딪힘", [(.3, "enemy/beast_alpha/vo_idle", .5, -3)], [(-.08, "enemy/beast_alpha/vo_attack", .8, -2), (0, "boss/move_cp_bite", .9, 0)]),
+    "wax_candle": ("밀랍 사제 초 넷: 심지 넷이 차례로 붙으며 불이 튐", [(.2, "camp/ember_offer", .5, 0)], [(0, "hero/berserker/ember_burn", .7, 2), (.01, "mod/fire_link", .5, 0)]),
+    "wax_line": ("밀랍 사제 불씨 줄: 바닥을 따라 불씨가 한 줄로 터짐", [(.2, VH + "attack", .4, 2), (.6, "camp/ember_offer", .6, -2)], [(0, "mod/tree_fire", .9, -2), (.02, GROUND, .5, 0)]),
+    "wax_pray": ("밀랍 사제 기도: 낮게 읊조림 → 심지가 크게 타오름", [(.1, VH + "idle", .7, -3), (.8, VH + "idle", .6, -4)], [(0, "mod/tree_fire", 1, -4), (.02, "camp/ember_offer", .6, -3)]),
     "bw_spring": ("튀어 나간 태엽: 쇠줄이 핑 튀어 네 갈래로, 두 번", [(.3, METAL, .5, 5), (.6, METAL, .5, 6)], [(-.05, "loot/drop_metal", .9, 4), (0, SWING, .7, 5), (.03, METAL, .6, 3)]),
 }
 
@@ -75,7 +107,9 @@ def load(path: str, semis: float) -> np.ndarray:
 def main() -> None:
     bank = json.load(open(BANK, encoding="utf-8"))
     snd = bank["sounds"]
-    moves = json.load(open(os.path.join(ROOT, "data", "balance.json"), encoding="utf-8"))["named"]["moves"]
+    bal = json.load(open(os.path.join(ROOT, "data", "balance.json"), encoding="utf-8"))
+    moves = dict(bal.get("boss", {}).get("moves", {}))
+    moves.update(bal["named"]["moves"])
     only = sys.argv[1] if len(sys.argv) > 1 and __name__ == "__main__" else ""   # 하나만 더할 때: r_bulwark.py orban_
     for mv, (desc, head, each) in R.items():
         if not mv.startswith(only):

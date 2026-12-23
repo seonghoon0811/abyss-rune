@@ -118,6 +118,14 @@ def _relay_took(rng, i):
                (lp(kit.chain_rattle(rng, 0.7), 3000) * 0.5, 0.06, 1.0), (_rumble(rng, 0.8), 0.03, 0.5))
 
 
+@snd("world/watch_horn", n=2, cat="interact", vol=-3, max=1, dist=30, pos=False,
+     desc="교대 나팔(외성 보루): 담 전체가 우는 낮은 금속 나팔 한 번 + 담 안을 도는 울림")
+def _watch_horn(rng, i):
+    """g1.3.466: 맵 스레드가 넣은 합성 나팔(만드는 코드 없음)을 뱃고동 녹음 나팔로 — 전체 굽기에서 사라지지 않게 여기 둠."""
+    h = _horn(rng, 2.6, rng.uniform(-8, -6))
+    return dsp.reverb(lp(h, 1800), "hall", 0.55, 0.05)
+
+
 # ================================================================== 균열의 어미: 아는 목소리 (rift_voice · rm_call)
 
 def _voice(rng, i: int) -> np.ndarray:

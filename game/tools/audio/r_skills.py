@@ -12,6 +12,7 @@ import numpy as np
 
 import dsp
 import kit
+import real
 from bank import snd
 from r_world import fire_real
 from dsp import bp, env_exp, env_points, hp, lp, mix, noise, osc, pick, resample_pitch, sec
@@ -255,7 +256,7 @@ def _paengi_throw(rng, i):
     t = dsp.t_axis(d)
     whirl = bp(noise(d, rng, "pink"), 250, 2200) * (0.35 + 0.65 * np.abs(np.sin(np.pi * rate * t))) ** 2
     near = env_points(d, [(0, 0.3), (0.1, 1.0), (0.45, 0.45), (0.55, 0.45), (0.9, 1.0), (d, 0.4)])   # 멀어졌다 돌아옴
-    ring = osc(dsp.glide(330, 300, d, 1), d) * 0.05 * near
+    ring = real.glide(330, 300, d, rng) * 0.05 * near
     return mix((kit.whoosh(0.3, rng, 200, 1500, 0.4, weight=2.4) * 0.6, 0, 1.0), (whirl * near * 0.7, 0.05, 1.0), (ring, 0.05, 1.0))
 
 
@@ -281,7 +282,7 @@ def _kalbaram_big(rng, i):
 def _me_gather(rng, i):
     d = 0.9
     roar = fire_real(d, rng, 1.2) * env_points(d, [(0, 0.1), (d, 1.0)]) * 0.7
-    heat = osc(dsp.glide(70, 110, d, -2), d, "saw")
+    heat = real.glide(70, 110, d, rng)   # g1.3.466: 톱니파 → 실제 현
     heat = lp(heat, 400) * env_points(d, [(0, 0), (d, 0.25)])
     lift = kit.whoosh(0.4, rng, 150, 900, 0.7, weight=2.4) * 0.6
     return mix((lift, 0, 1.0), (pick("CLOTHMvmt_MovementWithGear", rng) * 0.4, 0, 1.0), (roar, 0.05, 1.0), (heat, 0.05, 1.0))
@@ -319,7 +320,7 @@ def _hq(rng, i):
 
 def _twang(rng, power: float = 1.0) -> np.ndarray:
     f = rng.uniform(85, 110) / power ** 0.3
-    tw = (osc(f, 0.4) + 0.5 * osc(f * 2.01, 0.4) + 0.2 * osc(f * 3.05, 0.4)) * env_exp(0.4, 0.08) * 0.5
+    tw = real.twang(f, 0.4, rng, 0.08) * 0.6   # g1.3.466: 사인 배음 → 실제 줄 뜯는 녹음
     snap = bp(noise(0.05, rng), 800, 4000) * env_exp(0.05, 0.008) * 1.2
     return mix((snap, 0, 1.0), (tw, 0, 1.0), (dsp.thump(0.2, 170, 70, 0.04), 0, 0.6 * power))
 
@@ -361,7 +362,7 @@ def _hr_draw(rng, i):
     d = 0.7
     cr = resample_pitch(pick("WOODFric_CreaksCreepy_", rng), 2)
     cr = dsp.fade(cr[: sec(d)], 0.05, 0.1) * 0.6
-    tense = osc(dsp.glide(300, 520, d, -2), d) * env_points(d, [(0, 0), (d, 0.15)])
+    tense = real.glide(300, 520, d, rng) * env_points(d, [(0, 0), (d, 0.15)])
     return mix((cr, 0, 1.0), (tense, 0, 1.0), (bp(noise(d, rng), 2000, 5000) * env_points(d, [(0, 0), (d, 0.2)]), 0, 1.0))
 
 
@@ -480,7 +481,7 @@ def _dolgae(rng, i):
     d = 1.1
     t = dsp.t_axis(d)
     spin = bp(noise(d, rng, "pink"), 300, 3500) * (0.45 + 0.55 * np.abs(np.sin(np.pi * 6.0 * t))) * env_points(d, [(0, 0), (0.08, 1), (0.8, 0.8), (d, 0)])
-    howl = osc(dsp.glide(420, 300, d, 1), d) * 0.04 * env_points(d, [(0, 0), (0.1, 1), (d, 0)])
+    howl = real.glide(420, 300, d, rng) * 0.04 * env_points(d, [(0, 0), (0.1, 1), (d, 0)])
     return mix((_twang(rng, 1.4), 0, 1.0), (spin * 0.8, 0.02, 1.0), (howl, 0.02, 1.0), (kit.whoosh(0.5, rng, 200, 1500, 0.3, weight=1.8) * 0.5, 0, 1.0))
 
 
@@ -493,7 +494,7 @@ def _mulsujebi_shot(rng, i):
 @snd("skill/hunter/mulsujebi_skip", n=5, cat="impact", max=3, pitch=0.04, desc="도탄 사격: 화살이 적에게 맞고 다음 적으로 튕김(탁 튀는 소리 + 물수제비 같은 맑은 퐁 — 튈수록 높아짐)")
 def _mulsujebi_skip(rng, i):
     tick = resample_pitch(pick("impactWood_light", rng), 4) * 0.6
-    plip = osc(dsp.glide(900, 1500, 0.12, -1), 0.12) * env_exp(0.12, 0.04) * 0.25
+    plip = real.glide(900, 1500, 0.12, rng) * env_exp(0.12, 0.04) * 0.25
     return mix((tick, 0, 1.0), (plip, 0.005, 1.0), (kit.whoosh(0.25, rng, 2000, 5000, 0.15, q=3) * 0.4, 0.01, 1.0))
 
 
@@ -503,7 +504,7 @@ def _maenun_draw(rng, i):
     cr = resample_pitch(pick("WOODFric_CreaksCreepy_", rng), 1)
     cr = dsp.fade(cr[: sec(d)], 0.05, 0.1) * 0.55
     gather = kit.glass_hum(d, rng, dsp.mtof(81), 0.6) * env_points(d, [(0, 0), (d, 0.3)])
-    tense = osc(dsp.glide(260, 640, d, -2), d) * env_points(d, [(0, 0), (d, 0.12)])
+    tense = real.glide(260, 640, d, rng) * env_points(d, [(0, 0), (d, 0.12)])
     return mix((pick("CLOTHMvmt_", rng) * 0.4, 0, 1.0), (cr, 0.1, 1.0), (gather, 0, 1.0), (tense, 0, 1.0))
 
 
@@ -511,7 +512,7 @@ def _maenun_draw(rng, i):
 def _maenun_loose(rng, i):
     tear = kit.whoosh(0.9, rng, 600, 8000, 0.08, q=1.4)
     crack = hp(noise(0.03, rng), 2500) * env_exp(0.03, 0.004) * 1.8
-    cry = osc(dsp.glide(2600, 1700, 0.45, 2), 0.45) * env_points(0.45, [(0, 0), (0.04, 1), (0.45, 0)]) * 0.12
+    cry = real.glide(2600, 1700, 0.45, rng) * env_points(0.45, [(0, 0), (0.04, 1), (0.45, 0)]) * 0.12
     return mix((_twang(rng, 2.4), 0, 1.4), (crack, 0.015, 1.0), (tear, 0.01, 1.0), (cry, 0.03, 1.0), (dsp.thump(0.4, 110, 40, 0.1), 0, 0.8))
 
 
@@ -523,7 +524,7 @@ def _jachwi_launch(rng, i):
 @snd("skill/hunter/jachwi_dive", n=3, cat="skill", max=3, desc="바람의 추적: 휘어 돌아온 화살이 표식 적에게 내리꽂힘(내려오는 휘파람 + 박힘)")
 def _jachwi_dive(rng, i):
     d = 0.35
-    whistle = osc(dsp.glide(2400, 1100, d, 1), d) * env_points(d, [(0, 0), (0.2, 1), (d, 0.3)]) * 0.08
+    whistle = real.glide(2400, 1100, d, rng) * env_points(d, [(0, 0), (0.2, 1), (d, 0.3)]) * 0.08
     air = kit.whoosh(d, rng, 3000, 1200, 0.8, q=3) * 0.5
     return mix((whistle, 0, 1.0), (air, 0, 1.0), (resample_pitch(pick("impactWood_light", rng), -1) * 0.6, d - 0.02, 1.0),
                (kit.rune_chime(rng, [76], 0.5, 1.0, 0.0) * 0.15, d, 1.0))
@@ -621,7 +622,7 @@ def _mu_sum(rng, i):
     d = 1.6
     roar = fire_real(d, rng, 2.0) * env_points(d, [(0, 0), (d, 1)])
     fall = kit.whoosh(d, rng, 2500, 200, 0.9, weight=2.5) * 0.8
-    sub = osc(dsp.glide(60, 35, d, -1.5), d) * env_points(d, [(0, 0), (d, 0.6)])
+    sub = real.glide(60, 35, d, rng) * env_points(d, [(0, 0), (d, 0.6)])
     return mix((roar, 0, 1.0), (fall, 0, 1.0), (sub, 0, 1.0))
 
 

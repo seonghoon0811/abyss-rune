@@ -5,6 +5,15 @@
 
 ---
 
+## g1.3.466 — 소리 전부 실제 녹음으로 다시(「너무 인위적」)
+- 성훈 님 12-23 22:15 「소리가 너무 인위적이야… 싹 다 수정해」. 원인: 음악의 현·합창·저음·북과 공용 기본 소리(룬 종·쿵·낮은 웅웅·드론·활 시위·미끄러지는 음)가 사인파·톱니파 합성이었고, 이것을 1,200여 소리가 나눠 썼음.
+- 새 재료: VSCO 2 CE(CC0, 오케스트라 악기 33종 742개 — tools/audio/fetch_vsco.py, 음 높이 표 vsco_notes.json) + Freesound CC0 새 묶음(손북·흔들개·태고·싱잉볼·문지른 볼·차임·유리잔·쿵·붐·휘두름·종).
+- tools/audio/orch.py(샘플러) → r_music의 strings·choir·bass·drum을 실제 현악 합주·콘트라베이스·호른·트롬본·튜바·목관·팀파니·큰북으로. 곡 안의 적 쪽 금관도 실제 트롬본·튜바(brass_snarl). 음악 23곡 다시 구움.
+- tools/audio/real.py → dsp.bell·thump·drone, kit.ancient_hum이 실제 녹음 위주(합성은 10~30% 결만). 휘두름·예고 으르렁·불 등 _blend의 합성 몫 0.3 → 0.12. 활·석궁 시위는 실제 줄 뜯는 녹음(real.twang), 사인파 미끄럼음 15곳은 실제 현·유리 녹음을 테이프처럼 늘인 real.glide.
+- 전체 다시 굽기: 1,175종 4,746개. 맵 스레드가 코드 없이 넣었던 world/watch_horn을 r_bossrule에(뱃고동 녹음), 다른 스레드가 은행에만 적어 남의 소리를 빌려 쓰던 보스·네임드 공격 31가지(bar·bren·elda·fh·gate·gm·ned·nh·wax)를 r_bulwark에서 공격 박자(boss.moves·named.moves strikes)에 맞춘 제 소리로.
+- 잰 것: 소리마다 「가장 센 8개 주파수 몫」(곧은 사인 줄일수록 큼)이 0.5 넘는 소리 184 → 60(남은 것은 대부분 실제 종·유리·부엉이처럼 원래 맑은 녹음). 전후 그림 /mnt/project-files/sound/g1.3.466-전후.png, 들어 보기 그룹 music464·sfx464·amb464·borrow464.
+- 시험: test_sound 18개 통과(확인 8,783번). 사람 귀로 듣는 확인은 아직.
+
 ## g1.3.463 — 징발군 여섯 제 목소리·조 싸움 소리, 보스 소리 박자 다시 맞춤
 - 최종판(462)에서 징발군 여섯은 다른 적 목소리를 빌려 쓰고(VOICE_AS), troop_called·troop_fall·troop_draw·proj_stick·end_bolt는 뜻이 비슷한 다른 소리를 임시로 썼음.
 - 새 모듈 tools/audio/r_levy.py: 병사마다 다른 배우의 실제 기합·아픔 녹음(낱말 없음)으로 vo_spot·idle·attack·hurt·death + 무기에 맞는 공격 소리(방패 밀치기·쇠뇌 방아쇠·사슬 그물·무거운 칼·단검).
