@@ -53,10 +53,10 @@ def old(sex: str, k: float, a=0.2, e=0.4, c=0.4) -> list:
     return r + [(f"macrodetails/universal-{s}-old-averagemuscle-averageweight.target", k), (f"macrodetails/universal-{s}-young-averagemuscle-averageweight.target", -k)]
 
 
-OPEN = both("eyes/*-eye-height2-incr.target", 0.12) + both("eyes/*-eye-scale-incr.target", 0.28)
+OPEN = both("eyes/*-eye-scale-incr.target", 0.14)
 SOFT = [("nose/nose-width2-decr.target", 0.35), ("nose/nose-point-width-decr.target", 0.3)]
 FEM = [("chin/chin-width-decr.target", 0.35), ("chin/chin-height-decr.target", 0.3), ("nose/nose-scale-horiz-decr.target", 0.25),
-       ("mouth/mouth-upperlip-volume-incr.target", 0.35), ("mouth/mouth-lowerlip-volume-incr.target", 0.3), ("head/head-fat-incr.target", 0.12)] + both("eyes/*-eye-scale-incr.target", 0.25)
+       ("mouth/mouth-upperlip-volume-incr.target", 0.35), ("mouth/mouth-lowerlip-volume-incr.target", 0.3), ("head/head-fat-incr.target", 0.12)] + both("eyes/*-eye-scale-incr.target", 0.16)
 # 이름: (목표, 살갗 그림)
 FACES = {
     "m0": (race("m", "young", 0, 0.45, 0.55) + OPEN + SOFT + [("chin/chin-width-incr.target", 0.25), ("chin/chin-prominent-incr.target", 0.25),
@@ -82,6 +82,30 @@ FACES = {
     "f4": (old("f", 0.8) + OPEN + [("eyebrows/eyebrows-trans-up.target", 0.2)] + both("cheek/*-cheek-bones-incr.target", 0.35), "fo"),
     "f5": (race("f", "young", 0.8, 0.1, 0.1) + FEM + OPEN + SOFT + [("head/head-oval.target", 0.35), ("chin/chin-triangle.target", 0.25)] + both("cheek/*-cheek-bones-incr.target", 0.3), "fy"),
 }
+
+UNIT = "expression/units/caucasian/"
+
+
+def mien(lid=0.25, down=0.0, inner=0.0, up=0.0, smile=0.0, press=0.0, sad=0.0, squint=0.0) -> list:
+    """얼굴마다 다른 낯빛: 눈꺼풀이 홍채 위를 덮고, 눈썹과 입꼬리가 움직인다(모두 같은 눈으로 멍하니 보던 것을 고침)."""
+    o = []
+    for s in ("left", "right"):
+        o += [(f"{UNIT}eye-{s}-closure.target", lid * 0.5), (f"{UNIT}eye-{s}-slit.target", squint * 0.7), (f"{UNIT}eyebrows-{s}-down.target", down),
+              (f"{UNIT}eyebrows-{s}-inner-up.target", inner), (f"{UNIT}eyebrows-{s}-up.target", up)]
+    o += [(UNIT + "mouth-corner-puller.target", smile), (UNIT + "mouth-compression.target", press), (UNIT + "mouth-depression.target", sad)]
+    return [x for x in o if x[1]]
+
+
+# 얼굴: (낯빛, 눈길 — 옆·위로 m)
+MIEN = {
+    "m0": (mien(0.20, up=0.15, smile=0.15), (0.0010, 0.0002)), "m1": (mien(0.30, down=0.55, press=0.35, squint=0.15), (-0.0006, -0.0004)),
+    "m2": (mien(0.26, smile=0.40, up=0.1), (0.0004, 0.0)), "m3": (mien(0.36, down=0.3, sad=0.35, inner=0.2), (-0.0012, -0.0010)),
+    "m4": (mien(0.38, inner=0.45, smile=0.12), (0.0008, -0.0012)), "m5": (mien(0.24, down=0.35, press=0.15), (-0.0010, 0.0002)),
+    "f0": (mien(0.20, smile=0.28), (-0.0008, 0.0)), "f1": (mien(0.30, down=0.2, press=0.12), (0.0012, -0.0004)),
+    "f2": (mien(0.22, smile=0.45, up=0.15), (0.0006, 0.0002)), "f3": (mien(0.33, down=0.35, sad=0.2, squint=0.12), (-0.0006, -0.0008)),
+    "f4": (mien(0.36, inner=0.4, smile=0.22), (0.0008, -0.0010)), "f5": (mien(0.27, inner=0.2, sad=0.08), (-0.0012, -0.0006)),
+}
+FACES = {k: (t + MIEN[k][0], sk) for k, (t, sk) in FACES.items()}
 
 
 class Head:
@@ -275,7 +299,7 @@ def paint(h: Head, P: np.ndarray, name: str, age: float, tone, lip, brow, beard:
         crow = smooth(0.026, 0.031, np.abs(p[:, 0]) - 0.022) * smooth(0.065, 0.055, np.abs(p[:, 0])) * smooth(0.014, 0.004, np.abs(p[:, 1] - h.eye[1])) * face
         fan = smooth(0.7, 1.0, np.sin((p[:, 1] - h.eye[1]) * (1 + 9 * (np.abs(p[:, 0]) - 0.045)) * 2 * np.pi / 0.0055)) * crow
         col = col * (1 - age * (0.22 * line + 0.18 * fan))[:, None]
-        blot = smooth(0.62, 0.72, S.fbm(p * 90.0, 223, 2)) * 0.16 * age
+        blot = smooth(0.62, 0.72, S.fbm(p * 90.0, 223, 2)) * 0.07 * age
         col = col * (1 - blot[:, None] * np.array([0.6, 1.0, 1.1])[None])
     # 입술
     lk = smooth(0.30, 0.55, lips) * smooth(0.075, 0.085, p[:, 2])
@@ -286,19 +310,19 @@ def paint(h: Head, P: np.ndarray, name: str, age: float, tone, lip, brow, beard:
     e = h.eye
     for s in (1, -1):
         u = (p[:, 0] * s - e[0])
-        a0, a1 = -0.0165, 0.0255
+        a0, a1 = -0.0170, 0.0275
         q = np.clip((u - a0) / (a1 - a0), 0, 1)
-        mid = e[1] + 0.0205 + brow[1] * np.sin(q * np.pi * 0.78) - 0.0035 * smooth(0.7, 1.0, q) + brow[2] * (q - 0.5)
-        half = brow[0] * (0.75 + 0.35 * np.sin(q * np.pi * 0.8)) * (1 - 0.72 * smooth(0.55, 1.0, q))
+        mid = e[1] + 0.0190 + brow[1] * np.sin(q * np.pi * 0.78) - 0.0035 * smooth(0.7, 1.0, q) + brow[2] * (q - 0.5)
+        half = brow[0] * 0.86 * (0.75 + 0.35 * np.sin(q * np.pi * 0.8)) * (1 - 0.72 * smooth(0.55, 1.0, q))
         d = np.abs(p[:, 1] - mid) / half
         lean = (p[:, 1] - mid) * (0.9 - 1.6 * q)
         hair = 0.5 + 0.5 * np.sin((u + lean) * 2 * np.pi / 0.0013 + 5 * S.fbm(p * 300.0, 227, 2))
-        b = smooth(1.15, 0.55, d + 0.35 * (hair - 0.5)) * smooth(a0 - 0.001, a0 + 0.006, u) * smooth(a1 + 0.001, a1 - 0.004, u) * smooth(0.05, 0.07, p[:, 2])
-        b = b * (0.62 + 0.38 * hair) * 0.9
-        c = np.array([0.12, 0.09, 0.075]) * (1 - grey) + np.array([0.56, 0.54, 0.52]) * grey
+        b = smooth(1.15, 0.55, d + 0.35 * (hair - 0.5)) * smooth(a0 - 0.002, a0 + 0.012, u) * smooth(a1 + 0.001, a1 - 0.004, u) * smooth(0.05, 0.07, p[:, 2])
+        b = b * (0.74 + 0.26 * hair) * 0.95
+        c = np.array([0.095, 0.07, 0.06]) * (1 - grey) + np.array([0.56, 0.54, 0.52]) * grey
         col = col * (1 - b[:, None]) + c[None] * b[:, None]
     # 눈시울(속눈썹 줄): 위는 짙게, 아래는 옅게
-    rimk = smooth(0.0034, 0.0012, de) * face * np.where(p[:, 1] > e[1] - 0.001, 0.85, 0.42)
+    rimk = smooth(0.0034, 0.0012, de) * face * np.where(p[:, 1] > e[1] - 0.001, 0.92, 0.42)
     col = col * (1 - rimk[:, None]) + np.array([0.07, 0.05, 0.045])[None] * rimk[:, None]
     hgt = 0.35 * mott + 0.5 * fine - 0.25 * np.clip(cav, 0, 1)
     ci, hi = np.zeros((H, W, 3)), np.zeros((H, W, 3))
@@ -329,7 +353,7 @@ def fill(img, mask, uv, val) -> None:
 
 SKINS = {   # 이름: 바탕 얼굴, 나이, 살빛, 입술, 눈썹(굵기·활·기울기), 수염 그늘, 볼, 흰 털
     "my": ("m0", 0.0, (0.80, 0.615, 0.505), (0.66, 0.415, 0.36), (0.0040, 0.0025, 0.0020), 0.22, 0.55, 0.0),
-    "mb": ("m1", 0.35, (0.77, 0.575, 0.46), (0.62, 0.39, 0.335), (0.0046, 0.0015, 0.0010), 0.75, 0.6, 0.0),
+    "mb": ("m1", 0.35, (0.77, 0.575, 0.46), (0.62, 0.39, 0.335), (0.0046, 0.0015, 0.0010), 0.45, 0.6, 0.0),
     "mo": ("m4", 1.0, (0.76, 0.58, 0.48), (0.60, 0.41, 0.36), (0.0042, 0.0015, -0.0015), 0.4, 0.7, 0.8),
     "fy": ("f0", 0.0, (0.845, 0.665, 0.565), (0.74, 0.405, 0.37), (0.0027, 0.0040, 0.0015), 0.0, 0.8, 0.0),
     "fm": ("f3", 0.45, (0.80, 0.61, 0.505), (0.67, 0.39, 0.35), (0.0028, 0.0034, 0.0005), 0.0, 0.65, 0.15),
@@ -345,18 +369,44 @@ def eyes_tex() -> None:
     out = []
     for iris in ((0.36, 0.215, 0.12), (0.2, 0.125, 0.085), (0.36, 0.44, 0.5), (0.34, 0.33, 0.18)):
         ray = 0.5 + 0.25 * np.sin(a * 37 + 2 * np.sin(a * 5)) + 0.25 * np.sin(a * 61 + 1.3)
-        white = np.array([0.80, 0.765, 0.735]) * (1 - 0.25 * smooth(0.6, 1.0, r))[..., None]
+        white = np.array([0.66, 0.625, 0.595]) * (1 - 0.45 * smooth(0.5, 0.95, r))[..., None]
         ic = np.array(iris) * (0.7 + 0.7 * ray * smooth(0.18, 0.45, r))[..., None] * (1 - 0.72 * smooth(0.37, 0.475, r))[..., None]
         k = smooth(0.50, 0.465, r)[..., None]
         c = white * (1 - k) + ic * k
         c = c * (1 - 0.96 * smooth(0.205, 0.17, r))[..., None]
-        c = c * (1 - 0.45 * smooth(0.05, -0.55, yy))[..., None]
+        c = c * (1 - 0.6 * smooth(0.0, -0.45, yy))[..., None]
         glint = smooth(0.075, 0.045, np.hypot(xx + 0.13, yy + 0.16))[..., None]
         out.append(c * (1 - glint) + 0.95 * glint)
     S.save(np.concatenate(out, 1), os.path.join(TEX, "villager_eyes_diff.jpg"))
 
 
-def eye_mesh(h: Head, P: np.ndarray, which: int) -> dict:
+def cloth_tex(n: int = 1024) -> None:
+    """옷감: 가는 능직. 전에는 굵은 격자와 가로세로 얼룩 띠가 그대로 보여 종이처럼 평평했다."""
+    f = np.fft.fftfreq(n) * n
+    fx, fy = np.meshgrid(f, f)
+
+    def cloud(seed, lo, hi, sx=1.0, sy=1.0):      # 이어 붙여도 금이 없는 구름
+        r = np.hypot(fx * sx, fy * sy)
+        q = np.fft.ifft2(np.fft.fft2(np.random.default_rng(seed).normal(size=(n, n))) * ((r >= lo) & (r <= hi)) / np.maximum(r, 1) ** 1.3).real
+        return np.clip(q / q.std() / 2.5, -1, 1)
+    y, x = np.mgrid[0:n, 0:n] / n
+    for name, base, lines in (("villager_cloth", (0.5, 0.46, 0.4), 170), ("villager_coat", (0.34, 0.27, 0.2), 128)):
+        k = len(name)
+        slub = cloud(k, 6, 300, 1.0, 14.0) + cloud(k + 1, 6, 300, 14.0, 1.0)
+        twill = np.sin(2 * np.pi * lines * (x + y) + 0.5 * slub)
+        wear, fuzz = cloud(k + 2, 1, 14), cloud(k + 3, 60, 400)
+        v = 0.75 * (1 + 0.03 * twill + 0.022 * slub + 0.035 * wear + 0.06 * fuzz)
+        warm = 1 + 0.03 * cloud(k + 4, 1, 6)[..., None] * np.array([1.0, 0.0, -1.0])
+        S.save(np.array(base) * v[..., None] * warm, os.path.join(TEX, name + "_diff.jpg"))
+        S.save(S.normal_from_height(0.05 * twill + 0.09 * slub + 0.16 * fuzz + 0.5 * wear, 1.4), os.path.join(TEX, name + "_nor.jpg"))
+    # 가죽: 잔 알갱이와 닳아 밝아진 자리(전에는 가죽에도 천의 격자가 찍혀 있었다)
+    grain, crease, wear = cloud(41, 40, 260), np.abs(cloud(43, 8, 60)), cloud(47, 1, 10)
+    v = 0.78 * (1 + 0.06 * grain - 0.09 * smooth(0.10, 0.0, crease) + 0.16 * wear)
+    S.save((np.array((0.15, 0.12, 0.095)) * v[..., None])[::2, ::2], os.path.join(TEX, "villager_leather_diff.jpg"))
+    S.save(S.normal_from_height(0.10 * grain + 0.16 * smooth(0.0, 0.12, crease) + 0.4 * wear, 1.3), os.path.join(TEX, "villager_leather_nor.jpg"))
+
+
+def eye_mesh(h: Head, P: np.ndarray, which: int, gaze=(0.0, 0.0)) -> dict:
     """눈알의 그림 자리를 앞에서 곧게 비춰 새로 편다(동공이 눈 가운데에 오게)."""
     ms = []
     for s in "lr":
@@ -368,8 +418,8 @@ def eye_mesh(h: Head, P: np.ndarray, which: int) -> dict:
         at = {v: i for i, v in enumerate(ids)}
         t = np.array([x for f in fs for x in tri([at[v] for v, _ in f])])
         n = unit(q - c + [0, 0, 0.004])
-        look = np.array([0.0012 * (-1 if s == "l" else 1), -0.0008])      # 코끝 쪽·살짝 아래를 본다
-        g = (q[:, :2] - c[:2] - look) / (rad * 1.15)
+        look = np.array([0.0007 * (-1 if s == "l" else 1) + gaze[0], -0.0008 + gaze[1]])      # 코끝 쪽·살짝 아래를 본다
+        g = (q[:, :2] - c[:2] - look) / (rad * 1.24)
         g = np.clip(g, -0.98, 0.98)
         uv = np.stack([(g[:, 0] * 0.5 + 0.5 + which) / 4, 0.5 - g[:, 1] * 0.5], 1)
         ms.append(dict(p=q, n=n, uv=uv, t=t, w=np.zeros((len(q), len(h.names)))))
@@ -380,36 +430,33 @@ def eye_mesh(h: Head, P: np.ndarray, which: int) -> dict:
 
 # ------------------------------------------------------------------ 머리카락: 두피에서 자라는 가닥 띠
 
-def hair_tex(n: int = 512) -> None:
-    """여덟 줄 띠(위 = 뿌리): 결마다 밝기가 다르고 끝으로 갈수록 갈래가 진다."""
+def hair_tex(n: int = 1024) -> None:
+    """여덟 줄 띠(위 = 뿌리): 가는 올이 모여 갈래지고 끝에서 흩어진다. 맨 위 8분의 1은 두피 바탕용으로 꽉 차 있다."""
     rng = np.random.default_rng(5)
-    a, l = np.zeros((n, n)), np.full((n, n), 0.6)
+    a, l = np.zeros((n, n)), np.full((n, n), 0.55)
     w = n // 8
     v = np.arange(n) / n
     for c in range(8):
-        for k in range(46):
-            x0 = rng.uniform(0.06, 0.94)
-            end = rng.uniform(0.72, 1.0) if rng.random() < 0.8 else rng.uniform(0.45, 0.8)
-            pull = 0.5 + (x0 - 0.5) * (1 - (0.10 + 0.5 * rng.random()) * v ** 2)
-            x = (pull + 0.018 * np.sin(v * rng.uniform(4, 11) + rng.uniform(0, 6))) * w + c * w
-            th = rng.uniform(1.6, 3.6) * (1 - 0.75 * smooth(end - 0.35, end, v)) * (v < end)
-            lum = rng.uniform(0.42, 1.0)
-            for y in range(n):
-                if th[y] <= 0:
-                    continue
-                i0, i1 = int(max(c * w + 1, x[y] - th[y])), int(min(c * w + w - 1, x[y] + th[y] + 1))
+        lock = np.sort(rng.uniform(0.12, 0.88, 5 + c % 3))          # 끝이 모이는 갈래
+        for k in range(120):
+            x0 = rng.uniform(0.04, 0.96)
+            to = lock[np.abs(lock - x0).argmin()] + rng.normal(0, 0.035)
+            end = rng.uniform(0.70, 1.0) if rng.random() < 0.75 else rng.uniform(0.4, 0.8)
+            pull = x0 + (to - x0) * (0.75 * smooth(0.25, 1.0, v))
+            x = np.clip(pull + 0.012 * np.sin(v * rng.uniform(4, 9) + rng.uniform(0, 6)), 0.015, 0.985) * w + c * w
+            th = rng.uniform(1.0, 2.3) * (1 - 0.6 * smooth(end - 0.4, end, v)) * (v < end) * smooth(-0.02, 0.17 + 0.12 * rng.random(), v)
+            lum = rng.uniform(0.40, 1.0) ** 1.1
+            for y in np.where(th > 0.25)[0]:
+                i0, i1 = int(max(c * w, x[y] - th[y] - 1)), int(min(c * w + w, x[y] + th[y] + 2))
                 d = np.abs(np.arange(i0, i1) + 0.5 - x[y]) / th[y]
-                k_ = np.clip(1.25 - d, 0, 1)
+                k_ = np.clip(1.4 - d, 0, 1)
                 a[y, i0:i1] = np.maximum(a[y, i0:i1], k_)
-                l[y, i0:i1] = l[y, i0:i1] * (1 - k_) + lum * (1 - 0.35 * d) * k_
-    for c in range(8):      # 뿌리 가운데는 촘촘히
-        g = np.abs((np.arange(w) + 0.5) / w - 0.5) * 2
-        core = smooth(0.86, 0.6, g)[None] * smooth(0.75, 0.35, v)[:, None]
-        a[:, c * w:c * w + w] = np.maximum(a[:, c * w:c * w + w], core)
+                l[y, i0:i1] = l[y, i0:i1] * (1 - k_) + lum * (1 - 0.3 * np.minimum(d, 1)) * k_
+    a[v < 0.115] = 1.0
     rgb = np.repeat(l[..., None], 3, 2) * np.array([1.0, 0.985, 0.97])
     img = np.concatenate([rgb, a[..., None]], 2)
     Image.fromarray((np.clip(img, 0, 1) * 255 + 0.5).astype(np.uint8)).save(os.path.join(TEX, "villager_hair_diff.png"))
-    S.save(S.normal_from_height(l * 0.8 + a * 0.3, 1.6), os.path.join(TEX, "villager_hair_nor.jpg"))
+    S.save(S.normal_from_height(l * 0.8 + a * 0.3, 1.2), os.path.join(TEX, "villager_hair_nor.jpg"))
 
 
 def big_c(ms: list) -> np.ndarray:
@@ -419,16 +466,16 @@ def big_c(ms: list) -> np.ndarray:
 
 
 class Hair:
-    def __init__(self, h: Head):
+    def __init__(self, h: Head, P=None):
         self.h = h
-        self.P = h.P
-        self.n = h.normal(h.P)
+        self.P = h.P if P is None else P
+        self.n = h.normal(self.P)
         t = h._t
         self.t = t
         c = self.P[t].mean(1)
         a = self.P[t]
         self.area = np.linalg.norm(np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0]), axis=1) / 2
-        ear = (np.abs(c[:, 0]) > 0.074) & (c[:, 1] < h.eye[1] + 0.025) & (c[:, 1] > h.eye[1] - 0.06) & (c[:, 2] > -0.055)
+        ear = (np.abs(c[:, 0]) > 0.074) & (c[:, 1] < h.eye[1] + 0.016) & (c[:, 1] > h.eye[1] - 0.06) & (c[:, 2] > -0.055)
         self.ear = ear
         self.c = c
         self.line = T.hairline(c, unit(self.n[t].sum(1)))
@@ -442,6 +489,7 @@ class Hair:
         self.tn = np.concatenate([self.n[ids], sh["n"][s]])
         self.tp = self.tree.data
         self.mid = np.array([0.0, 1.705, -0.012])
+        self.strips = []
 
     def roots(self, where, count: int, rng) -> tuple:
         """where(자리) > 0인 두피에 고르게."""
@@ -460,7 +508,7 @@ class Hair:
             d = np.minimum(d, np.linalg.norm(p - p[i], axis=1))
         return p[keep], n[keep]
 
-    def grow(self, p, n, flow, length, lift, weight=0.0, steps=7, wave=0.0, rng=None, stiff=0.55, face=False) -> tuple:
+    def grow(self, p, n, flow, length, lift, weight=0.0, steps=7, wave=0.0, rng=None, stiff=0.55, face=False, hug=0.0) -> tuple:
         """flow(자리, 진행 0~1) = 빗어 넘긴 쪽. 매 걸음 머리통 밖으로 밀려나며 weight만큼 처진다."""
         L = np.broadcast_to(np.asarray(length, float), (len(p),))
         lf = np.broadcast_to(np.asarray(lift, float), (len(p),))
@@ -479,6 +527,8 @@ class Hair:
             need = lf * np.sin(min(t * 1.6, 1.57)) + 0.002
             push = np.clip(need - sd, 0, 0.04) * (dist[:, 0] < 0.05)
             q = q + cn * push[:, None]
+            loose = np.clip(sd - need * 1.15, 0, 0.05) * hug * (cn[:, 1] > -0.35)      # 머리통 밖으로 뻗지 않고 등을 타고 눕는다
+            q = q - cn * loose[:, None]
             if not face:      # 얼굴 앞은 비운다: 앞머리는 관자놀이 밖으로 흘러내린다
                 clear = 0.071 * smooth(1.738, 1.700, q[:, 1]) * smooth(0.015, 0.04, q[:, 2])
                 q[:, 0] = np.where(np.abs(q[:, 0]) < clear, np.sign(q[:, 0] + 1e-6) * clear, q[:, 0])
@@ -487,7 +537,7 @@ class Hair:
             nn.append(cn)
         return np.stack(out, 1), np.stack(nn, 1)
 
-    def ribbons(self, path, nn, width, rng, root=0.75, tip=0.35, shade=(0.5, 1.0), bow=0.25, cols=8) -> dict:
+    def ribbons(self, path, nn, width, rng, root=0.45, tip=0.35, shade=(0.5, 1.0), bow=0.25, cols=8) -> dict:
         """가닥 길 → 가운데가 도톰한 띠(점 셋 × 마디)."""
         N, K = path.shape[:2]
         width = np.broadcast_to(np.asarray(width, float), (N,))
@@ -507,28 +557,45 @@ class Hair:
         u = np.array([0.03, 0.5, 0.97])
         U = np.where(flip[:, None], 1 - u, u)
         U = (col[:, None] + U) / 8
-        uv = np.stack([np.broadcast_to(U[:, None], (N, K, 3)), np.broadcast_to(s[None, :, None] * 0.98 + 0.01, (N, K, 3))], -1)
+        uv = np.stack([np.broadcast_to(U[:, None], (N, K, 3)), np.broadcast_to(s[None, :, None] * 0.855 + 0.135, (N, K, 3))], -1)
         tint = rng.uniform(0.84, 1.1, N)
         c = (shade[0] + (shade[1] - shade[0]) * smooth(0, 0.45, s))[None] * tint[:, None]
         c = np.broadcast_to(c[..., None], (N, K, 3))
         i = np.arange(N * K * 3).reshape(N, K, 3)
         q = [np.stack([i[:, :-1, a], i[:, :-1, a + 1], i[:, 1:, a + 1], i[:, 1:, a]], -1).reshape(-1, 4) for a in (0, 1)]
         q = np.concatenate(q)
+        self.strips.append((N, K))
         return dict(p=P.reshape(-1, 3), n=n.reshape(-1, 3), uv=uv.reshape(-1, 2), c=np.repeat(np.clip(c, 0, 1).reshape(-1, 1), 3, 1), t=np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]))
 
-    def cap(self, where, gap=0.0035, shade=0.5) -> dict:
-        """두피가 비치지 않게 까는 얇은 바탕(가장자리는 가닥이 덮는다)."""
-        k = (where(self.c) > 0) & ~self.ear
+    def cap(self, where, gap=0.0035, shade=0.5, fringe=(0.006, 0.010), down=False) -> dict:
+        """두피가 비치지 않게 까는 얇은 바탕. 가장자리는 면을 자른 선이 아니라 가는 올로 흩어진다(전에는 이마 선이 톱니였다)."""
+        out, in_ = fringe
+        k = (where(self.c) > -out - 0.004) & ~self.ear
         lab = T.parts(dict(p=self.P, n=self.n, uv=self.P[:, :2], w=self.P, t=self.t[k]))      # 귀 앞에 떨어져 남은 조각은 버린다
         k &= np.isin(np.round(self.c * 1e6).astype(np.int64).view("i8,i8,i8").reshape(-1), np.round(big_c(lab) * 1e6).astype(np.int64).view("i8,i8,i8").reshape(-1))
         used, inv = np.unique(self.t[k], return_inverse=True)
-        p, n = self.P[used], self.n[used]
+        m = dict(p=self.P[used], n=self.n[used], uv=np.zeros((len(used), 2)), w=np.zeros((len(used), 1)), t=inv.reshape(-1, 3))
+        m = T.cut(T.halve(m) if len(m["t"]) < 1500 else m, lambda p, n: where(p) + out)
+        p, n, f = m["p"], m["n"], where(m["p"])
         a = np.arctan2(p[:, 0], p[:, 2] + 0.01)
-        uv = np.stack([0.0625 + 0.03 * np.sin(a * 9), np.full(len(p), 0.12)], 1)
-        g = np.clip(gap * smooth(0, 0.012, where(p)) + 0.0006, 0, gap)
-        return dict(p=p + n * g[:, None], n=n, uv=uv, c=np.full((len(p), 3), shade), t=inv.reshape(-1, 3))
+        u = (p[:, 0] / 0.13 + 0.03) if down else 0.03 + a / np.pi * 1.55 + 0.4 * np.maximum(1.70 - p[:, 1], 0)
+        uv = np.stack([u, np.interp(f, [-out, in_ * 0.4, in_], [0.93, 0.45, 0.06])], 1)
+        g = np.clip(gap * smooth(-out, 0.012, f) + 0.0007, 0, gap)
+        return dict(p=p + n * g[:, None], n=n, uv=uv, c=np.full((len(p), 3), shade), t=m["t"])
 
     def done(self, ms: list) -> dict:
+        """머리 한 벌과 게임 거리용 가벼운 벌("far")."""
+        st, left = [], list(self.strips)
+        for m in ms:
+            hit = bool(left) and len(m["p"]) == left[0][0] * left[0][1] * 3
+            st.append(left.pop(0) if hit else None)
+            m.pop("w", None)
+        self.strips = []
+        full = self.bind(ms)
+        full["far"] = self.bind(light_hair(self, ms, st))
+        return full
+
+    def bind(self, ms: list) -> dict:
         at = np.cumsum([0] + [len(m["p"]) for m in ms])
         m = {k: np.concatenate([x[k] for x in ms]) for k in ("p", "n", "uv", "c")} | {"t": np.concatenate([x["t"] + o for x, o in zip(ms, at)])}
         y = m["p"][:, 1]
@@ -581,7 +648,7 @@ def style(H: Hair, name: str) -> dict:
         L = length(p) if callable(length) else np.full(len(p), length)
         L = L * rng.uniform(1 - jitter, 1 + jitter * 0.4, len(p))
         lf = (lift(p) if callable(lift) else lift) * rng.uniform(0.6, 1.25, len(p))
-        path, nn = H.grow(p, n, flow, L, lf, weight, steps, wave, rng, kw.pop("stiff", 0.55), kw.pop("face", False))
+        path, nn = H.grow(p, n, flow, L, lf, weight, steps, wave, rng, kw.pop("stiff", 0.55), kw.pop("face", False), kw.pop("hug", 0.0))
         ms.append(H.ribbons(path, nn, width * rng.uniform(0.75, 1.25, len(p)), rng, **kw))
         return path
 
@@ -596,10 +663,14 @@ def style(H: Hair, name: str) -> dict:
     elif name == "swept":         # 옆 가르마로 넘긴 머리
         ms.append(H.cap(line))
         add(sides, 150, away(0.0, down=1.0, back=0.9), 0.040, 0.005, 0.014, steps=4, tip=0.45)
-        fl = lambda p, t: unit(np.stack([-0.9 + 0 * p[:, 0], -0.2 + 0 * p[:, 0], -0.75 + 1.0 * (1 - t) * smooth(0.03, 0.07, p[:, 2])], 1))
-        fr = lambda p, t: unit(np.stack([0.8 + 0 * p[:, 0], -0.6 + 0 * p[:, 0], -0.6 + 0 * p[:, 0]], 1))
-        add(lambda c: np.minimum(top(c), 0.036 - c[:, 0]), 190, fl, 0.105, lambda p: 0.012 + 0.016 * smooth(0.0, 0.06, p[:, 2]), 0.017, 0.15, 6, 0.004, tip=0.25)
-        add(lambda c: np.minimum(top(c), c[:, 0] - 0.032), 55, fr, 0.06, 0.008, 0.014, 0.2, 4, 0.002, tip=0.3)
+        lift_ = lambda p: 0.006 + 0.017 * smooth(0.005, 0.06, p[:, 2]) * smooth(0.06, 0.02, np.abs(p[:, 0]))
+        def fl(p, t):      # 가르마에서 비스듬히 뒤로, 옆머리에 닿으면 귀 뒤로 내려간다
+            low = smooth(1.785, 1.735, p[:, 1])
+            return unit(np.stack([-0.75 * (1 - low) - 0.1 * low, 0.25 * (1 - t) * smooth(0.05, 0.08, p[:, 2]) - 0.75 * low, np.full(len(p), -0.85)], 1))
+        def fr(p, t):
+            return unit(np.stack([np.full(len(p), 0.35), np.full(len(p), -0.7), np.full(len(p), -0.8)], 1))
+        add(lambda c: np.minimum(top(c), 0.036 - c[:, 0]), 250, fl, 0.082, lift_, 0.013, 0.35, 8, 0.002, tip=0.3, hug=0.9, stiff=0.45)
+        add(lambda c: np.minimum(top(c), c[:, 0] - 0.030), 70, fr, 0.06, 0.007, 0.012, 0.3, 6, 0.002, tip=0.3, hug=0.9)
     elif name == "shag":          # 턱까지 내려오는 흐트러진 머리
         ms.append(H.cap(line))
         add(line, 230, away(0.012, down=0.9, back=0.35), lambda p: 0.115 + 0.35 * np.maximum(p[:, 1] - 1.72, 0), 0.010, 0.019, 0.9, 8, 0.007, tip=0.2)
@@ -640,9 +711,9 @@ def style(H: Hair, name: str) -> dict:
         ms.append(H.cap(rest, 0.002, 0.7))
         add(rest, 200, away(0.0, down=1.2, back=0.6), 0.05, 0.007, 0.014, 0.4, 4, 0.004, tip=0.25, shade=(0.75, 1.0))
     elif name == "under":         # 두건·머릿수건 속: 이마에 보이는 앞머리만
-        fr = lambda c: np.minimum.reduce([line(c), c[:, 2] - 0.05, 0.05 - np.abs(c[:, 0])])
+        show = lambda c: np.minimum(line(c), 0.016 - folds.kerchief_line(c))
         ms.append(H.cap(line, 0.002))
-        add(fr, 60, away(0.01, down=0.5, back=0.3), 0.04, 0.002, 0.011, 0.0, 5, 0.001, tip=0.3)
+        add(show, 260, toward(np.array([0.0, 1.70, -0.13]), 0.12), 0.085, 0.0025, 0.009, 0.0, 6, 0.001, tip=0.6, hug=1.0, stiff=0.3, root=0.3, bow=0.12)
     return H.done(ms)
 
 
@@ -711,31 +782,78 @@ def plait(H, key, rad, rng) -> dict:
 
 def beard(H: Hair, name: str) -> dict:
     rng = np.random.default_rng(len(name) * 31)
-    my, my_z = H.h.mouth[1], H.h.eye[2]
-    jaw = lambda c: np.minimum.reduce([my - 0.010 - c[:, 1] + 0.9 * np.maximum(np.abs(c[:, 0]) - 0.026, 0), c[:, 1] - 1.578, c[:, 2] - 0.012 - 0.2 * np.maximum(1.60 - c[:, 1], 0), 0.075 - np.abs(c[:, 0])])
-    lip = lambda c: np.minimum.reduce([c[:, 1] - my - 0.0085, my + 0.021 - c[:, 1], 0.030 - np.abs(c[:, 0]), c[:, 2] - 0.085])
+    my = H.h.mouth[1]
+    x_ = lambda c: np.abs(c[:, 0])
+    jaw = lambda c: np.minimum.reduce([my - 0.012 - c[:, 1] + 1.0 * np.maximum(x_(c) - 0.026, 0) + 0.25 * np.maximum(0.014 - x_(c), 0), c[:, 1] - 1.572, c[:, 2] - 0.012 - 0.2 * np.maximum(1.60 - c[:, 1], 0), 0.078 - x_(c)])
+    lip = lambda c: np.minimum.reduce([c[:, 1] - my - 0.0085, my + 0.020 - c[:, 1] - 0.18 * x_(c), 0.034 - x_(c), c[:, 2] - 0.080])
     dn = lambda p, t: unit(np.stack([p[:, 0] * 1.5, -1.0 + 0 * p[:, 0], 0.35 - 0.5 * t + 0 * p[:, 0]], 1))
-    out = lambda p, t: unit(np.stack([np.sign(p[:, 0]) * 1.0, -0.75 - 0.6 * t + 0 * p[:, 0], 0.15 + 0 * p[:, 0]], 1))
+    out = lambda p, t: unit(np.stack([np.sign(p[:, 0]) * 1.0, -0.65 - 0.7 * t + 0 * p[:, 0], 0.15 + 0 * p[:, 0]], 1))
     ms = []
 
-    def add(where, count, flow, L, lift, w, **k):
-        p, n = H.roots(where, int(count * 0.7), rng)
-        w = w * 1.25
+    def add(where, count, flow, L, lift, w, steps=4, **k):
+        p, n = H.roots(where, count, rng)
         LL = L(p) if callable(L) else np.full(len(p), L)
-        path, nn = H.grow(p, n, flow, LL * rng.uniform(0.75, 1.15, len(p)), lift, 0.3, 5, 0.003, rng, face=True)
-        ms.append(H.ribbons(path, nn, w * rng.uniform(0.7, 1.2, len(p)), rng, tip=0.2, shade=(0.7, 1.0), **k))
+        path, nn = H.grow(p, n, flow, LL * rng.uniform(0.7, 1.15, len(p)), lift, 0.3, steps, 0.003, rng, face=True)
+        ms.append(H.ribbons(path, nn, w * rng.uniform(0.7, 1.2, len(p)), rng, tip=0.45, shade=(0.62, 1.0), **k))
+    if name != "tache":
+        ms.append(H.cap(jaw, 0.0018, 0.6, (0.005, 0.009), True))
     if name == "short":
-        add(jaw, 460, dn, 0.022, 0.004, 0.011)
-        add(lip, 80, out, 0.018, 0.003, 0.008)
+        add(jaw, 230, dn, 0.013, 0.003, 0.012, 3)
+        add(lip, 64, out, 0.021, 0.0025, 0.010, 3)
     elif name == "full":
-        add(jaw, 220, dn, lambda p: 0.04 + 0.03 * smooth(0.05, 0.0, np.abs(p[:, 0])), 0.011, 0.014)
-        add(lip, 50, out, 0.030, 0.005, 0.009)
+        add(jaw, 230, dn, lambda p: 0.026 + 0.030 * smooth(0.055, 0.0, np.abs(p[:, 0])), 0.007, 0.014)
+        add(lip, 50, out, 0.026, 0.004, 0.010)
     elif name == "long":
-        add(jaw, 230, dn, lambda p: 0.05 + 0.10 * smooth(0.055, 0.0, np.abs(p[:, 0])), 0.013, 0.016)
-        add(lip, 54, out, 0.042, 0.006, 0.010)
+        add(jaw, 240, dn, lambda p: 0.032 + 0.095 * smooth(0.055, 0.0, np.abs(p[:, 0])), 0.009, 0.016, 5)
+        add(lip, 54, out, 0.036, 0.005, 0.011)
     elif name == "tache":
-        add(lip, 60, out, 0.028, 0.004, 0.009)
+        add(lip, 70, out, 0.024, 0.0035, 0.010)
     return H.done(ms)
+
+
+# ------------------------------------------------------------------ 게임 거리(23m)에서 쓰는 가벼운 단계
+
+def light(m: dict, goal: int, err=0.02) -> dict:
+    """살은 이음매를 지키며 줄인다(점은 원래 것을 골라 쓰므로 무게·그림 자리·법선이 그대로)."""
+    import ctypes as C
+    import meshoptimizer as mo
+    from meshoptimizer import simplifier
+    fp, z = C.POINTER(C.c_float), C.c_size_t      # 묶음이 이 함수의 인자 꼴을 적어 두지 않았다
+    simplifier.lib.meshopt_simplifyWithAttributes.argtypes = [C.POINTER(C.c_uint), C.POINTER(C.c_uint), z, fp, z, z, fp, z, fp, z, C.POINTER(C.c_ubyte), z, C.c_float, C.c_uint, fp]
+    simplifier.lib.meshopt_simplifyWithAttributes.restype = z
+    idx = np.ascontiguousarray(m["t"].reshape(-1).astype(np.uint32))
+    if len(idx) <= goal * 3:
+        return m
+    at = np.concatenate([m["n"], m.get("c", np.ones((len(m["p"]), 3)))[:, :1]], 1).astype(np.float32)
+    out = np.zeros(len(idx), np.uint32)
+    n = mo.simplify_with_attributes(out, idx, np.ascontiguousarray(m["p"].astype(np.float32)), np.ascontiguousarray(at), np.array([0.25, 0.25, 0.25, 0.3], np.float32),
+                                    target_index_count=goal * 3, target_error=err)
+    t = out[:n].reshape(-1, 3).astype(np.int64)
+    used, inv = np.unique(t, return_inverse=True)
+    return {k: v[used] for k, v in m.items() if k != "t"} | {"t": inv.reshape(-1, 3)}
+
+
+def light_hair(H: Hair, ms: list, strips: list) -> list:
+    """머리카락 띠: 가운데 점을 빼고 마디를 반으로, 띠 셋에 하나를 덜고 남은 띠를 넓힌다."""
+    out = []
+    for m, st in zip(ms, strips):
+        if st is None:
+            out.append(light(m, 420, 0.05))
+            continue
+        N, K = st
+        keep = np.arange(N) % 3 != 2
+        ks = np.unique(np.round(np.linspace(0, K - 1, max(3, K // 2 + 1))).astype(int))
+        g = {k: m[k].reshape(N, K, 3, -1)[keep][:, ks] for k in ("p", "n", "uv", "c")}
+        p = g["p"]
+        mid = p[:, :, 1:2]
+        g["p"] = np.concatenate([mid + (p[:, :, :1] - mid) * 1.35, mid + (p[:, :, 2:] - mid) * 1.35], 2)
+        for k in ("n", "uv", "c"):
+            g[k] = g[k][:, :, [0, 2]]
+        n, k_ = len(p), len(ks)
+        i = np.arange(n * k_ * 2).reshape(n, k_, 2)
+        q = np.stack([i[:, :-1, 0], i[:, :-1, 1], i[:, 1:, 1], i[:, 1:, 0]], -1).reshape(-1, 4)
+        out.append({k: v.reshape(n * k_ * 2, -1) for k, v in g.items()} | {"t": np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])})
+    return out
 
 
 # ------------------------------------------------------------------ 쓰기
@@ -748,8 +866,9 @@ def prim(acc, m: dict, mat: int) -> dict:
           "TEXCOORD_0": acc(m["uv"].astype("<f4"), "VEC2", 5126, 34962), "JOINTS_0": acc(o.astype(np.uint8), "VEC4", 5121, 34962),
           "WEIGHTS_0": acc(w.astype("<f4"), "VEC4", 5126, 34962)}
     if "c" in m:
-        at["COLOR_0"] = acc(m["c"].astype("<f4"), "VEC3", 5126, 34962)
-    return {"attributes": at, "indices": acc(m["t"].reshape(-1).astype("<u4"), "SCALAR", 5125, 34963), "material": mat}
+        c = np.concatenate([np.clip(m["c"], 0, 1), np.ones((len(m["c"]), 1))], 1)
+        at["COLOR_0"] = acc(np.round(c * 65535).astype("<u2"), "VEC4", 5123, 34962)
+    return {"attributes": at, "indices": acc(m["t"].reshape(-1).astype("<u2"), "SCALAR", 5123, 34963) if len(m["p"]) < 65535 else acc(m["t"].reshape(-1).astype("<u4"), "SCALAR", 5125, 34963), "material": mat}
 
 
 def pack(path: str, items: list, mats: list) -> None:
@@ -765,7 +884,7 @@ def pack(path: str, items: list, mats: list) -> None:
             blob.append(0)
         views.append({"buffer": 0, "byteOffset": len(blob), "byteLength": v.nbytes} | ({"target": target} if target else {}))
         blob.extend(v.tobytes())
-        a = {"bufferView": len(views) - 1, "componentType": code, "count": len(v), "type": kind}
+        a = {"bufferView": len(views) - 1, "componentType": code, "count": len(v), "type": kind} | ({"normalized": True} if code == 5123 and kind == "VEC4" else {})
         if box:
             a |= {"min": v.min(0).tolist(), "max": v.max(0).tolist()}
         accs.append(a)
@@ -819,7 +938,7 @@ def save_glb(path, j, blob) -> None:
         f.write(struct.pack("<I4s", len(js), b"JSON") + js + struct.pack("<I4s", len(blob), b"BIN\0") + bytes(blob))
 
 
-def strip(name: str) -> str:
+def strip(name: str, heads: dict) -> str:
     """몸 glb에서 옛 머리·눈·머리카락을 떼고, 머릿수건·두건은 「Wrap」 메시로 갈라 벗길 수 있게."""
     path = os.path.join(F.DIR, name + ".glb")
     g, names, inv = F._load(name)
@@ -827,7 +946,7 @@ def strip(name: str) -> str:
     j = g.j
     if j["asset"].get("extras", {}).get(MARK):
         return f"{name}: 이미 함"
-    body, head = [], []
+    body, thin, head = [], [], []
     for p in j["meshes"][0]["primitives"]:
         mt = j["materials"][p["material"]]["name"]
         m = T.read(g, p, len(names))
@@ -836,21 +955,37 @@ def strip(name: str) -> str:
         if mt in ("camp_eyes", T.HAIR):
             continue
         if mt in (T.CLOTH, T.WRAP, T.PLAIN, T.COAT):
-            m = folds.drape(m, bones, names, mt, mt != T.COAT and (name.endswith("_coat") or name in ("camp_m", "camp_smith")))
+            under = mt != T.COAT and (name.endswith("_coat") or name in ("camp_m", "camp_smith"))
+            plain = folds.drape(m, bones, names, mt, under, False)
+            m = folds.drape(m, bones, names, mt, under)
+        else:
+            plain = m
         if mt == T.SKIN:
             c = m["p"][m["t"]].mean(1)
-            m = T.take(m, m["t"][~((c[:, 1] > 1.40) & (np.abs(c[:, 0]) < 0.2))])
+            m = plain = T.take(m, m["t"][~((c[:, 1] > 1.40) & (np.abs(c[:, 0]) < 0.2))])
         elif mt in (T.CLOTH, T.WRAP) and name != "camp_merchant":
             on, off = [], []
             for q in folds.split(m):
                 lo, hi = T.box(q)
                 (on if hi[1] > 1.72 and lo[1] > 1.45 else off).append(q)
             if on:
-                head.append((p["material"], folds.join(on + [folds.tail(on[0], names)])))
+                h = heads["f" if "_f" in name else "m"]
+                scalp = dict(p=h.P, n=h.normal(h.P), uv=h.P[:, :2], w=np.zeros((len(h.P), len(names))), t=h._t)
+                head.append((p["material"], folds.kerchief(scalp, folds.join(on), names)))
                 if not off:
                     continue
                 m = folds.join(off)
+                plain = folds.join([q for q in folds.split(plain) if not (T.box(q)[1][1] > 1.72 and T.box(q)[0][1] > 1.45)])
         body.append((p["material"], m))
+        thin.append((p["material"], plain))      # 먼 단계에는 솔기를 뺀다(한 점보다 가늘어 깜박인다)
+    folds.occlude([m for _, m in body + head])
+    folds.occlude([m for _, m in thin])
+    far = [(k, light(m, max(120, int(3600 * len(m["t"]) / sum(len(x["t"]) for _, x in thin))), 0.03)) for k, m in thin]
+    far_head = [(k, light(m, 700, 0.03)) for k, m in head]
+    for im in j["images"]:
+        for a, b in (("camp_cloth", "villager_cloth"), ("camp_coat", "villager_coat"), ("camp_leather", "villager_leather")):
+            im["uri"] = im.get("uri", "").replace(a, b)
+            im["name"] = im.get("name", "").replace(a, b)
     blob, views, accs = bytearray(), [], []
 
     def acc(v, kind, code, target=None, box=False):
@@ -858,7 +993,7 @@ def strip(name: str) -> str:
             blob.append(0)
         views.append({"buffer": 0, "byteOffset": len(blob), "byteLength": v.nbytes} | ({"target": target} if target else {}))
         blob.extend(v.tobytes())
-        a = {"bufferView": len(views) - 1, "componentType": code, "count": len(v), "type": kind}
+        a = {"bufferView": len(views) - 1, "componentType": code, "count": len(v), "type": kind} | ({"normalized": True} if code == 5123 and kind == "VEC4" else {})
         if box:
             a |= {"min": v.min(0).tolist(), "max": v.max(0).tolist()}
         accs.append(a)
@@ -867,9 +1002,11 @@ def strip(name: str) -> str:
     old = next(i for i, n in enumerate(j["nodes"]) if "mesh" in n)
     j["meshes"] = [{"name": "Body", "primitives": [prim(acc, m, k) for k, m in body]}]
     j["nodes"][old] = {"mesh": 0, "name": "Body", "skin": 0}
-    if head:
-        j["meshes"].append({"name": "Wrap", "primitives": [prim(acc, m, k) for k, m in head]})
-        j["nodes"].append({"mesh": 1, "name": "Wrap", "skin": 0})
+    for nm, prs in (("BodyFar", far), ("Wrap", head), ("WrapFar", far_head)):
+        if not prs:
+            continue
+        j["meshes"].append({"name": nm, "primitives": [prim(acc, m, k) for k, m in prs]})
+        j["nodes"].append({"mesh": len(j["meshes"]) - 1, "name": nm, "skin": 0})
         for n in j["nodes"]:
             if old in n.get("children", []):
                 n["children"].append(len(j["nodes"]) - 1)
@@ -880,7 +1017,7 @@ def strip(name: str) -> str:
     j["accessors"], j["bufferViews"], j["buffers"] = accs, views, [{"byteLength": len(blob)}]
     j["asset"].setdefault("extras", {})[MARK] = True
     save_glb(path, j, blob)
-    return f"{name}: 몸 {sum(len(m['t']) for _, m in body)} · 두건 {sum(len(m['t']) for _, m in head)}"
+    return f"{name}: 몸 {sum(len(m['t']) for _, m in body)} → {sum(len(m['t']) for _, m in far)} · 두건 {sum(len(m['t']) for _, m in head)} → {sum(len(m['t']) for _, m in far_head)}"
 
 
 MARK = "heads_1224"
@@ -897,18 +1034,24 @@ def main() -> None:
             paint(h, h.shape(FACES[face][0]), k, *a)
         eyes_tex()
         hair_tex()
+        cloth_tex()
     items = []
     for i, (name, (tg, sk)) in enumerate(FACES.items()):
         h = heads[name[0]]
         P = h.shape(tg)
-        items.append((f"face_{name}", [("vill_skin_" + sk, weigh(h, mesh_of(h, P, h.pick, atlas))), ("vill_eyes", eye_mesh(h, P, [0, 1, 1, 2, 3, 1][int(name[1])]))]))
+        face, eye = weigh(h, mesh_of(h, P, h.pick, atlas)), eye_mesh(h, P, [0, 1, 1, 2, 3, 1][int(name[1])], MIEN[name][1])
+        items.append((f"face_{name}_far", [("vill_skin_" + sk, light(face, 1300)), ("vill_eyes", light(eye, 60, 0.2))]))
+        items.append((f"face_{name}", [("vill_skin_" + sk, face), ("vill_eyes", eye)]))
     for s in "mf":
         H = Hair(heads[s])
         for n in HAIR[s]:
-            items.append((f"hair_{s}_{n}", [("vill_hair", style(H, n))]))
-        if s == "m":
-            for n in BEARD:
-                items.append((f"beard_{n}", [("vill_hair", beard(H, n))]))
+            m = style(H, n)
+            items += [(f"hair_{s}_{n}", [("vill_hair", m)]), (f"hair_{s}_{n}_far", [("vill_hair", m["far"])])]
+    for f in "012345":      # 수염은 얼굴마다 턱이 달라 얼굴마다 따로 심는다
+        H = Hair(heads["m"], heads["m"].shape(FACES["m" + f][0]))
+        for n in BEARD:
+            m = beard(H, n)
+            items += [(f"beard_{n}_m{f}", [("vill_hair", m)]), (f"beard_{n}_m{f}_far", [("vill_hair", m["far"])])]
     mats = [{"name": "vill_skin_" + k, "rough": 0.58, "diff": f"villager_{k}_diff.jpg", "nor": f"villager_{k}_nor.jpg"} for k in SKINS]
     mats += [{"name": "vill_eyes", "rough": 0.12, "diff": "villager_eyes_diff.jpg"},
              {"name": "vill_hair", "rough": 0.5, "diff": "villager_hair_diff.png", "nor": "villager_hair_nor.jpg", "cut": True, "two": True}]
@@ -917,7 +1060,7 @@ def main() -> None:
         print(n, " · ".join(f"{m} {len(x['t'])}" for m, x in prs))
     if "--no-strip" not in sys.argv:
         for b in F.BODIES:
-            print(strip(b))
+            print(strip(b, heads))
 
 
 if __name__ == "__main__":
