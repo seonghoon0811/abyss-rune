@@ -17,12 +17,13 @@ const DARK_SHADER: Shader = preload("res://src/view/shaders/fire_dark.gdshader")
 const FLIPS := {
 	"bonfire": preload("res://assets/fx/fire_bonfire.png"),
 	"campfire": preload("res://assets/fx/fire_campfire.png"),
+	"field": preload("res://assets/fx/fire_field.png"),
 	"torch": preload("res://assets/fx/fire_torch.png"),
 	"candle": preload("res://assets/fx/fire_candle.png"),
 }
 ## 묶음 한 장 안에서 불이 차지하는 몫(fire_sim 결과를 재서 정함 — 불 밑 폭 ≈ 칸 폭의 28%, 높이 ≈ 50%):
 ## 판 가로 = 불 밑 반지름 r × x, 판 세로 = 보이는 불 높이 h × y.
-const FIT := {"bonfire": Vector2(7.0, 2.0), "campfire": Vector2(10.0, 2.5), "torch": Vector2(12.0, 2.1),
+const FIT := {"bonfire": Vector2(7.0, 2.0), "campfire": Vector2(10.0, 2.5), "field": Vector2(6.0, 1.9), "torch": Vector2(12.0, 2.1),
 	"candle": Vector2(20.0, 2.3)}
 ## 온도 띠 넷(c_lo → c_mid → c_hi → c_core). 색은 빛 색만(아트 규칙 0-6) — 적 공격 색 #d8344c는 쓰지 않는다.
 const PALS := {

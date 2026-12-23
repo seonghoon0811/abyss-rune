@@ -11,6 +11,8 @@ extends Node3D
 
 const BOLT_SHADER: Shader = preload("res://src/view/shaders/fx_bolt.gdshader")
 const FLING_SHADER: Shader = preload("res://src/view/shaders/fx_fling.gdshader")
+const VOLUME_SHADER: Shader = preload("res://src/view/shaders/fx_volume.gdshader")
+const NOISE3: Texture3D = preload("res://assets/fx/noise3d.png")
 const BLAST_SHADER: Shader = preload("res://src/view/shaders/fx_blast.gdshader")
 const BLAST_A: Texture2D = preload("res://assets/fx/blast_a.png")
 const BLAST_B: Texture2D = preload("res://assets/fx/blast_b.png")
@@ -26,6 +28,7 @@ const N_BOLT := 360
 const N_FLING := 480
 const N_BLAST := 48
 const N_FLAME := 110                         ## 묶음(큰 불·작은 불)마다
+const N_VOL := 18                            ## 속이 찬 불(한 화면에 함께)
 const N_LIGHT := 8
 const N_MARK := 14
 const BLASTS_MAX := 12
@@ -46,6 +49,8 @@ var _bolt: MultiMesh
 var _fling: MultiMesh
 var _blast: MultiMesh
 var _flame: Array[MultiMesh] = []
+var _vol: MultiMesh                          ## 웹(Compatibility)이면 없음 → 그림 묶음으로 그린다
+var _vol_d: Array[Dictionary] = []           ## {kind, t, life, seed, held, out}
 var _mats: Array[ShaderMaterial] = []
 var _nodes: Array[Node] = []                 ## 미리 그리기에 넘길 것
 var _next := {"bolt": 0, "fling": 0, "blast": 0, "mark": 0}
@@ -78,6 +83,11 @@ func setup(w: World, pv: ActorView, skill_fx: SkillFx, kit: VfxKit) -> void:
 	_blast = _batch(BLAST_SHADER, q, N_BLAST)
 	_mats[2].set_shader_parameter(&"flip_a", BLAST_A)
 	_mats[2].set_shader_parameter(&"flip_b", BLAST_B)
+	if RenderingServer.get_current_rendering_method() != "gl_compatibility":
+		_vol = _batch(VOLUME_SHADER, volume_box(), N_VOL)
+		(_mats[-1] as ShaderMaterial).set_shader_parameter(&"noise3", NOISE3)
+		for i in N_VOL:
+			_vol_d.append({"t": -1.0})
 	for i in 2:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -85,7 +95,7 @@ func setup(w: World, pv: ActorView, skill_fx: SkillFx, kit: VfxKit) -> void:
 		mm.instance_count = N_FLAME
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
-		mi.material_override = FireFx.material("ember", ["bonfire", "campfire"][i], 0.8)
+		mi.material_override = FireFx.material("ember", "field", [0.62, 0.8][i])
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.custom_aabb = AABB(Vector3(-4000, -50, -4000), Vector3(8000, 200, 8000))
 		mi.sorting_offset = 58.0
@@ -142,6 +152,20 @@ func _batch(sh: Shader, mesh: Mesh, n: int) -> MultiMesh:
 	add_child(mi)
 	_nodes.append(mi)
 	return mm
+
+
+## 입체 이펙트 상자: x·z ±1, y 0~1(밑면이 땅).
+static func volume_box() -> ArrayMesh:
+	var b := BoxMesh.new()
+	b.size = Vector3(2, 1, 2)
+	var a := b.get_mesh_arrays()
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	for i in v.size():
+		v[i].y += 0.5
+	a[Mesh.ARRAY_VERTEX] = v
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return m
 
 
 ## 길이 1 띠(마디 seg개): 꼭짓점 x = 띠를 따라 0~1, UV.y = 가로.
@@ -324,14 +348,120 @@ func _puff(at: Vector3, size: float, life: float, delay: float, heat := 1.0, smo
 	_blast.set_instance_custom_data(i, Color(float(_rng.randi() % 2), heat, smoke, 0))
 
 
+enum Vol { BURST, JET, RIFT, GROUND, BLADE }   ## fx_volume.gdshader의 종류
+
+
+## 속이 찬 불을 그릴 수 있나(고급 그리기 + 그래픽 중 이상).
+func solid() -> bool:
+	return _vol != null and quality > 0
+
+
+## 속이 찬 불 하나. at = 땅에 닿는 가운데, dir = 뻗는 쪽, half = (뻗는 쪽 반길이, 높이, 반너비) m. 자리가 없으면 -1.
+## held면 _vol_end를 부를 때까지 탄다.
+func volume(kind: Vol, at: Vector3, dir: Vector3, half: Vector3, life: float, fire := 1.0, smoke := 1.0, b := 0.0, a := 0.0, held := false) -> int:
+	if not solid():
+		return -1
+	var slot := -1
+	var old := -1.0
+	for i in N_VOL:
+		var d := _vol_d[i]
+		if float(d["t"]) < 0.0:
+			slot = i
+			break
+		if not bool(d["held"]) and float(d["t"]) / float(d["life"]) > old:   # 꽉 찼으면 가장 많이 사그라진 것을 바꾼다
+			old = float(d["t"]) / float(d["life"])
+			slot = i
+	if slot < 0:
+		return -1
+	var x := Vector3(dir.x, 0, dir.z).normalized() if Vector2(dir.x, dir.z).length() > 0.01 else Vector3.RIGHT
+	_vol.set_instance_transform(slot, Transform3D(Basis(x * half.x, Vector3.UP * half.y, x.cross(Vector3.UP) * half.z), Vector3(at.x, at.y - 0.03, at.z)))
+	_vol.set_instance_color(slot, Color(fire, smoke, b, a))
+	_vol_d[slot] = {"kind": kind, "t": 0.0, "life": life, "seed": _rng.randf(), "held": held, "out": 0.0}
+	_vol_push(slot)
+	return slot
+
+
+func _vol_push(i: int) -> void:
+	var d := _vol_d[i]
+	var x := float(d["out"]) if int(d["kind"]) == Vol.GROUND else float(d["t"]) / float(d["life"])
+	_vol.set_instance_custom_data(i, Color(float(d["kind"]), float(d["t"]), clampf(x, 0.0, 1.0), float(d["seed"])))
+
+
+func _vol_end(i: int, life: float) -> void:
+	if i >= 0 and float(_vol_d[i]["t"]) >= 0.0 and bool(_vol_d[i]["held"]):
+		_vol_d[i]["held"] = false
+		_vol_d[i]["life"] = life
+		_vol_d[i]["end"] = _now
+
+
+func _tick_vols(dt: float) -> void:
+	for i in _vol_d.size():
+		var d := _vol_d[i]
+		if float(d["t"]) < 0.0:
+			continue
+		d["t"] = float(d["t"]) + dt
+		var gone: bool
+		if d.has("end"):
+			d["out"] = (_now - float(d["end"])) / float(d["life"])
+			gone = float(d["out"]) >= 1.0
+		else:
+			gone = not bool(d["held"]) and float(d["t"]) >= float(d["life"])
+		if gone:
+			d["t"] = -1.0
+			_vol.set_instance_transform(i, _hidden())
+		else:
+			_vol_push(i)
+
+
+## 몸에 붙은 불: 그 자리 둘레 적의 몸을 타고 불길이 오르다 꺼진다.
+func burn_bodies(at: Vector3, r: float, life := 1.1) -> void:
+	if quality <= 0:
+		return
+	var n := 0
+	for en: Enemy in world.enemies:
+		if n >= 5 or not enemy_at.is_valid():
+			return
+		var q: Vector3 = enemy_at.call(en.id)
+		if q == Vector3.INF or Vector2(q.x - at.x, q.z - at.z).length() > r + 0.4:
+			continue
+		n += 1
+		_burn[en.id] = {"t": life, "acc": 0.0, "pos": q}
+
+
+var _burn: Dictionary = {}
+
+
+func _tick_burn(dt: float) -> void:
+	for id: int in _burn.keys():
+		var b: Dictionary = _burn[id]
+		b["t"] = float(b["t"]) - dt
+		if float(b["t"]) <= 0.0:
+			_burn.erase(id)
+			continue
+		var q: Vector3 = enemy_at.call(id)
+		if q != Vector3.INF:
+			b["pos"] = q
+		b["acc"] = float(b["acc"]) + dt * 38.0 * minf(float(b["t"]) * 1.6, 1.0)
+		while float(b["acc"]) > 1.0:   # 어깨·등·팔에서 혀처럼 오르는 불
+			b["acc"] = float(b["acc"]) - 1.0
+			var d := _flat()
+			fling((b["pos"] as Vector3) + d * _r(0.12, 0.34) + Vector3(0, _r(0.35, 1.6), 0), d * _r(0.0, 0.5) + Vector3(0, _r(1.4, 2.8), 0), _r(0.08, 0.2), _r(0.16, 0.34),
+				Color(1.0, 0.5, 0.13, _r(0.8, 1.7)), -2.0, 0.6, 0.12, 0.0, 0.1, 0.8)
+
+
 ## 폭발 한 번: 흰 번쩍 → 부푸는 불덩이 → 구르는 연기 + 튀는 불덩이·불티·돌, 땅에 잉걸 금이 남는다.
-func blast(at: Vector3, r: float, k := 1.0) -> void:
+## kind·dir = 기술의 모양: 화살은 날던 쪽으로 뿜고(JET), 칼은 벤 길을 따라 땅이 갈라지며 솟는다(RIFT).
+func blast(at: Vector3, r: float, k := 1.0, kind := Vol.BURST, dir := Vector3.ZERO) -> void:
 	if not _budget("blast", BLASTS_MAX):
 		_puff(at + Vector3(0, 0.5, 0), r * 1.6, 0.5, 0.0, 1.0, 0.5)
 		return
 	var c := at + Vector3(0, r * 0.34, 0)
-	_puff(c, r * 2.5, 0.66 + 0.1 * r, 0.0, 1.05, 0.55, r * 0.35, r * 1.3)
-	if quality > 0:
+	var half: Vector3 = {Vol.JET: Vector3(1.75, 1.6, 1.15), Vol.RIFT: Vector3(1.4, 1.9, 0.95)}.get(kind, Vector3(1.45, 1.9, 1.45)) * r
+	var made := volume(kind, at, dir, half, 0.75 + 0.12 * r, 0.8, 0.6 if kind == Vol.JET else 0.9, 1.0 if kind == Vol.RIFT else 0.0)
+	burn_bodies(at, r)
+	if made < 0:
+		_puff(c, r * 2.5, 0.66 + 0.1 * r, 0.0, 1.05, 0.55, r * 0.35, r * 1.3)
+	if made < 0 and quality > 0:
 		for i in 2 + int(k > 1.2):   # 겹쳐 터지는 작은 덩어리(큰 폭발일수록 여럿이 차례로)
 			var d := _flat() * r * _r(0.4, 0.7)
 			_puff(c + d + Vector3(0, _r(-0.1, 0.4) * r, 0), r * _r(1.1, 1.6), _r(0.45, 0.65), _r(0.03, 0.13), 1.0, 0.5, r * 0.4, r * 1.15)
@@ -339,6 +469,10 @@ func blast(at: Vector3, r: float, k := 1.0) -> void:
 	var q := 1.0 if quality > 0 else 0.4
 	for i in int((5.0 + 3.0 * k) * q):   # 꼬리 달린 불덩이
 		var d := _flat()
+		if kind == Vol.JET:
+			d = (d * 0.55 + dir).normalized() * 1.25
+		elif kind == Vol.RIFT:
+			d = (d * 0.35 + dir.cross(Vector3.UP) * (1.0 if i % 2 == 0 else -1.0)).normalized() * 0.8
 		fling(c, d * _r(3.0, 7.5) * sqrt(r) + Vector3(0, _r(3.5, 8.5), 0), _r(0.16, 0.3), _r(0.55, 1.0), Color(1.0, 0.5, 0.13, 1.9), 15.0, 0.5, 0.15, 0.0, 0.0, 0.75)
 	for i in int(20.0 * q):   # 빠른 불티
 		var d := (_flat() + Vector3(0, _r(0.0, 1.1), 0)).normalized()
@@ -347,7 +481,7 @@ func blast(at: Vector3, r: float, k := 1.0) -> void:
 		fling(at + _flat() * _r(0.1, 0.9) * r + Vector3(0, _r(0.2, 1.0), 0), Vector3(_r(-0.6, 0.6), _r(1.0, 2.6), _r(-0.6, 0.6)), _r(0.03, 0.055), _r(1.0, 2.0),
 			Color(1.0, 0.48, 0.12, 2.0), -0.3, 0.5, 0.03, _r(0.05, 0.3), 0.28, 0.6)
 	light(c + Vector3(0, 0.7, 0), FIRE_L, 8.0 * minf(k, 1.5), r * 2.6 + 4.0, 0.6, 0.25)
-	_wait(0.16, mark.bind("scorch", at, r * 1.2, 3.4, Color(1.0, 0.3, 0.05), 1.5))
+	_wait(0.3, mark.bind("scorch", at, r * 1.1, 3.4, Color(1.0, 0.3, 0.05), 1.5))
 	if sfx != null and quality > 0:
 		sfx._impact.dust(at, 6, r * 0.5, 3.4, 1.2, 0.4, Vector3.ZERO, 0.4)
 		sfx._debris_burst(at, 6, Vector3.ZERO, 0.0, 2.5, 6.0, 3.0, 7.0, 0.04, 0.11, 1.0, r * 0.4)
@@ -361,6 +495,11 @@ func _fire_on(id: int, at: Vector3, r: float, to: Vector3) -> void:
 	var len := run.length()
 	var rec := {"pos": at, "run": run, "r": r, "t": 0.0, "end": -1.0, "flames": [], "light": -1, "marks": [], "acc": 0.0, "roll": 0.0}
 	var n := clampi(int((PI * r * r + 2.0 * r * len) * 1.35), 9, 52 if quality > 0 else 14)
+	var mid := at + run * 0.5
+	var hv := Vector3(r * 1.12 + len * 0.5, clampf(1.5 + r * 0.42, 1.8, 3.2), r * 1.12)
+	rec["vol"] = volume(Vol.GROUND, mid, run, hv, 1.0, 0.8, 1.0, 1.0 if len > 0.5 else 0.0, 0.0, true)
+	if int(rec["vol"]) >= 0:
+		n = 0   # 속이 찬 불이 있으면 그림판 불꽃은 안 세운다
 	for i in n:
 		var big := i % 3 == 0
 		var pool := 0 if big else 1
@@ -401,7 +540,7 @@ func _tick_fires(dt: float) -> void:
 				var g := smoothstep(float(fl["born"]), float(fl["born"]) + 0.22, t) * (1.0 + 0.5 * exp(-pow((t - float(fl["born"]) - 0.2) / 0.12, 2.0)))
 				if e >= 0.0:
 					g *= 1.0 - smoothstep((1.0 - float(fl["f"])) * 0.45, (1.0 - float(fl["f"])) * 0.45 + 0.4, e)
-				var fit: Vector2 = FireFx.FIT[["bonfire", "campfire"][int(fl["pool"])]]
+				var fit: Vector2 = FireFx.FIT["field"]
 				var mm := _flame[int(fl["pool"])]
 				mm.set_instance_transform(int(fl["slot"]), Transform3D(Basis.from_scale(Vector3(maxf(float(fl["w"]) * 0.3 * fit.x * (0.4 + 0.6 * g), 0.001),
 					maxf(float(fl["h"]) * fit.y * g, 0.001), 0.001)), fl["at"]) if g > 0.01 else _hidden())
@@ -410,7 +549,7 @@ func _tick_fires(dt: float) -> void:
 			f["acc"] = float(f["acc"]) - 1.0
 			fling((f["pos"] as Vector3) + (f["run"] as Vector3) * _rng.randf() + _flat() * sqrt(_rng.randf()) * float(f["r"]) + Vector3(0, _r(0.1, 0.7), 0), Vector3(_r(-0.4, 0.4), _r(1.2, 3.0), _r(-0.4, 0.4)),
 				_r(0.028, 0.055), _r(0.8, 1.7), Color(1.0, 0.5, 0.13, 2.0), -0.2, 0.4, 0.035, 0.0, 0.25, 0.6)
-		if quality > 0 and e < 0.25:   # 불 사이로 구르며 솟는 불덩이와 검은 연기: 불길에 부피를 준다
+		if int(f["vol"]) < 0 and quality > 0 and e < 0.25:   # 불 사이로 구르며 솟는 불덩이와 검은 연기: 불길에 부피를 준다
 			f["roll"] = float(f["roll"]) + dt * minf(2.0 + float(f["r"]) * 1.6 + (f["run"] as Vector3).length() * 0.5, 9.0)
 			while float(f["roll"]) > 1.0:
 				f["roll"] = float(f["roll"]) - 1.0
@@ -432,6 +571,7 @@ func _fire_off(id: int) -> void:
 	if float(f["end"]) >= 0.0:
 		return
 	f["end"] = 0.0
+	_vol_end(int(f["vol"]), 0.95)
 	var l := int(f["light"])
 	if l >= 0:
 		_light_d[l]["life"] = float(_light_d[l]["t"]) + 0.9
@@ -574,7 +714,20 @@ func hop(from: Vector2, to: Vector2, id := -1) -> void:
 	_wait(dl, func() -> void:
 		var a := _v3(from, _r(0.8, 1.25))
 		var b := _v3(to, _r(0.8, 1.25))
-		bolt(a, b, 0.46, _r(0.26, 0.38), 3, 2, 1.0, 0.0, 1.0, 0.045)
+		match world.player.class_id:
+			"berserker":   # 칼로 내리친 번개: 굵고 거칠게 땅을 핥고 가서, 닿은 자리의 땅이 갈라진다
+				a.y = _r(0.25, 0.6)
+				bolt(a, b, 0.56, _r(0.24, 0.34), 5, 1, 0.95, 0.0, 1.5, 0.05)
+				ground_forks(b, 0.9, 4, 0.03)
+				if sfx != null and quality > 0:
+					sfx._debris_burst(Vector3(b.x, 0, b.z), 3, Vector3.ZERO, 0.0, 1.5, 4.0, 2.5, 5.0, 0.04, 0.09, 0.8, 0.3)
+			"hunter":   # 번개가 된 화살: 팽팽하게 곧은 줄이 꿰뚫고 지나가 등 뒤로 살촉 빛이 튄다
+				var d := (b - a).normalized()
+				bolt(a, b + d * 0.9, 0.36, _r(0.34, 0.46), 2, 1, 1.25, 0.0, 0.34, 0.03)
+				for i in 7:
+					fling(b, (d + _flat() * 0.35 + Vector3(0, _r(-0.1, 0.35), 0)).normalized() * _r(6.0, 14.0), _r(0.04, 0.09), _r(0.12, 0.26), Color(0.4, 0.66, 1.0, 2.4), 6.0, 2.0, 0.05)
+			_:   # 점등사: 얽힌 줄기 여럿
+				bolt(a, b, 0.46, _r(0.26, 0.38), 3, 2, 1.0, 0.0, 1.0, 0.045)
 		bolt_node(b)
 		wrap_body(id, b)
 		if _hop_light <= _now:
@@ -601,7 +754,8 @@ func on_event(e: Dictionary) -> bool:
 				return false
 			var at := _v3(e["pos"])
 			var r := float(e["r"])
-			_wait(_r(0.0, 0.07), blast.bind(at, r * 0.8, 0.8))
+			var d := at - _v3(world.player.pos)
+			_wait(_r(0.0, 0.07), blast.bind(at, r * 0.76, 0.8, Vol.JET if style.begins_with("arrow") else Vol.BURST, Vector3(d.x, 0, d.z).normalized()))
 			return true
 		&"glyph_jolt":
 			var from: Vector2 = e["pos"]
@@ -617,7 +771,11 @@ func on_event(e: Dictionary) -> bool:
 		&"delayed_strike":
 			match str(e["sub"]):
 				"pop":
-					blast(_v3(e["center"]), float(e["radius"]), 1.3 * maxf(float(look(e["key"])["fire"]) * 0.7, 1.0))
+					var pc := _v3(e["center"])
+					var out := pc - _v3(world.player.pos)
+					out = Vector3(out.x, 0, out.z).normalized()
+					var blade: bool = world.player.class_id == "berserker" and out != Vector3.ZERO
+					blast(pc, float(e["radius"]), 1.3 * maxf(float(look(e["key"])["fire"]) * 0.7, 1.0), Vol.RIFT if blade else Vol.BURST, out.cross(Vector3.UP) if blade else out)
 					return true
 				"bolt_drop":
 					sky_bolt(_v3(e["center"]), maxf(float(e["radius"]), 1.4), 0.8)
@@ -683,6 +841,9 @@ func sweep(at: Vector3, dir: Vector2, reach: float, arc_deg: float, key: Variant
 	var lk := look(key)
 	if float(lk["fire"]) + float(lk["ground"]) > 0.0:
 		var n := 46 if quality > 0 else 20
+		var box := reach * 1.3
+		if volume(Vol.BLADE, at, Vector3(dir.x, 0, dir.y), Vector3(box, 2.0, box), 0.5, 0.75, 1.0, deg_to_rad(arc_deg), reach) >= 0:
+			n = 16
 		for i in n:
 			var f := (float(i) + _rng.randf()) / float(n)
 			var d := _flat(-dir.angle() + (0.5 - f) * deg_to_rad(arc_deg) + 0.0001)
@@ -693,6 +854,11 @@ func sweep(at: Vector3, dir: Vector2, reach: float, arc_deg: float, key: Variant
 		light(at + Vector3(0, 1.2, 0), FIRE_L, 3.4, reach + 4.0, 0.3, 0.3)
 		return true
 	return float(lk["bolt"]) > 0.0
+
+
+func burns_blade(key: Variant) -> bool:
+	var lk := look(key)
+	return solid() and float(lk["fire"]) + float(lk["ground"]) > 0.0
 
 
 func _strike_def(key: Variant, i: int) -> Dictionary:
@@ -883,6 +1049,8 @@ func render(dt: float) -> void:
 	_tick_crawl(dt)
 	_tick_sticks(dt)
 	_tick_fires(dt)
+	_tick_vols(dt)
+	_tick_burn(dt)
 	_tick_lights(dt)
 	_tick_marks(dt)
 
@@ -898,6 +1066,10 @@ func clear_all() -> void:
 			_flame[int(fl["pool"])].set_instance_transform(int(fl["slot"]), _hidden())
 			(_flame_free[int(fl["pool"])] as Array).append(fl["slot"])
 	_fires.clear()
+	_burn.clear()
+	for i in _vol_d.size():
+		_vol_d[i] = {"t": -1.0}
+		_vol.set_instance_transform(i, _hidden())
 	for i in N_BOLT:
 		_bolt.set_instance_transform(i, _hidden())
 	for i in N_FLING:
@@ -917,5 +1089,6 @@ func warm(at: Vector3) -> void:
 	bolt(at, at + Vector3(1, 1, 0), 0.05, 0.4)
 	fling(at, Vector3.UP, 0.02, 0.4, Color(0.1, 0.1, 0.1, 0.1))
 	_puff(at, 0.1, 0.4, 0.0)
+	volume(Vol.BURST, at, Vector3.RIGHT, Vector3(0.1, 0.1, 0.1), 0.4, 0.05, 0.05)
 	mark("bolt", at, 0.2, 1.1, Color.BLACK, 0.0)
 	mark("scorch", at, 0.2, 1.1, Color.BLACK, 0.0)
