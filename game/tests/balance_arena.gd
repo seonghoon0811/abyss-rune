@@ -96,11 +96,11 @@ static func _step_of(tab: Array, lv: int) -> int:
 
 
 ## 그 레벨에 권하는 차림.
-func _dress(w: World, lv: int) -> void:
-	dress(w, lv, _gear)
+func _dress(w: World, lv: int, luck := 0) -> void:
+	dress(w, lv, _gear, 6, false, luck)
 
 
-static func dress(w: World, lv: int, gear := true, picks := 6, low := false) -> void:
+static func dress(w: World, lv: int, gear := true, picks := 6, low := false, luck := 0) -> void:   # luck = 판마다 다른 차림(0이면 옛 한 벌)
 	var pl := w.player
 	var g := pl.growth
 	pl.set_level(lv, 0.0)
@@ -116,7 +116,7 @@ static func dress(w: World, lv: int, gear := true, picks := 6, low := false) -> 
 	if gear:
 		var cfg: Dictionary = w.data.balance["gear"]
 		var cls: Dictionary = w.data.balance["classes"]
-		var rng := Rng.new(lv * 31 + 5)
+		var rng := Rng.new(lv * 31 + 5 + luck * 7919)
 		var grade := 1 if lv < 5 else (2 if lv < 20 else 3)
 		if low:   # 한 등급 아래(대충 끼운 사람). g1.3.319까지는 20레벨부터도 1등급을 입혀 두 등급 아래였다
 			grade = maxi(grade - 1, 1)
@@ -149,7 +149,7 @@ func _fight(bal: Dictionary, input: Dictionary, lv: int, id: String, seed_value:
 	var data := GameData.from_dicts(bal.duplicate(true), input)
 	data.class_id = _cls
 	var w := World.new(data, seed_value, "test_open")
-	_dress(w, lv)
+	_dress(w, lv, seed_value)
 	var pl := w.player
 	pl.rune = float(bal["player"].get("rune_start", 50.0))
 	var foes: Array[Enemy] = []

@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.455",
+  "version": "g1.3.462",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -2015,7 +2015,7 @@
       "role": "보스(거구 광부)",
       "radius": 0.95,
       "height": 3.6,
-      "hp": 430,
+      "hp": 370,
       "speed": 1.15,
       "run": 2.9,
       "aggro": 14,
@@ -2286,7 +2286,7 @@
       "role": "보스(균열)",
       "radius": 1.35,
       "height": 2.4,
-      "hp": 350,
+      "hp": 275,
       "speed": 1.0,
       "run": 5.0,
       "aggro": 22,
@@ -42834,7 +42834,7 @@
         "rune_regen": 2.0,
         "calm_time": 5.0,
         "calm_mul": 3.0,
-        "dmg": 22,
+        "dmg": 25,
         "crit": 0.08,
         "crit_mul": 1.6,
         "rune_max": 110,
@@ -61493,7 +61493,7 @@
           "name": "떨어진 별의 쌍둥이",
           "slot": "ring",
           "skill": "salbyeol",
-          "text": "낙성이 내려앉고 0.6초 뒤 같은 자리에 별 하나가 더 떨어진다.",
+          "text": "낙성이 내려앉고 0.6초 뒤 같은 자리에 더 큰 별 하나가 떨어진다.",
           "lore": "살별은 늘 둘이 함께 떨어진다는 바람길 사람들 말이 있다. 반지 안쪽에 그 말이 새겨져 있다.",
           "fixed": [
             "eye",
@@ -61507,8 +61507,8 @@
               "put": {
                 "delay": 0.6,
                 "shape": "circle",
-                "radius": 3.2,
-                "mul": 1.8,
+                "radius": 4.4,
+                "mul": 4.4,
                 "knock": 1.0,
                 "stun": 0.3
               }
@@ -61662,6 +61662,272 @@
               }
             }
           }
+        },
+        {
+          "id": "ash_wheel",
+          "name": "재를 거두는 날",
+          "slot": "weapon",
+          "skill": "dorikkae",
+          "text": "잿불 난무의 마지막 휩쓸기가 넓어지고, 0.4초 뒤 재가 안쪽에서 한 번 더 터진다.",
+          "lore": "다 탄 마을의 재를 긁어모으던 긴 날. 재 속에 아직 산 불씨가 있었다.",
+          "fixed": [
+            "blade",
+            "mow"
+          ],
+          "lv": 58,
+          "mods": [
+            {
+              "skill": "dorikkae",
+              "path": "strikes.4.radius",
+              "mul": 1.35
+            },
+            {
+              "skill": "dorikkae",
+              "path": "strikes.4.then",
+              "put": {
+                "delay": 0.4,
+                "shape": "circle",
+                "at": 1.0,
+                "radius": 4.6,
+                "mul": 1.6,
+                "knock": 1.2
+              }
+            }
+          ],
+          "from": [
+            "boss:rift_02"
+          ]
+        },
+        {
+          "id": "deep_furrow",
+          "name": "갱도를 여는 쐐기날",
+          "slot": "weapon",
+          "skill": "neoseol",
+          "text": "대지 분쇄의 바위가 앞으로 두 번 더 솟는다.",
+          "lore": "막장 끝에 박혀 있던 쐐기를 날로 폈다. 모르크는 이것으로 길을 더 냈다.",
+          "fixed": [
+            "blade",
+            "reach"
+          ],
+          "lv": 20,
+          "mods": [
+            {
+              "skill": "neoseol",
+              "path": "strikes",
+              "append": {
+                "t": 0.66,
+                "shape": "circle",
+                "at": 7.3,
+                "radius": 2.2,
+                "mul": 1.6,
+                "knock": 0.6,
+                "launch": 1.1
+              }
+            },
+            {
+              "skill": "neoseol",
+              "path": "strikes",
+              "append": {
+                "t": 0.76,
+                "shape": "circle",
+                "at": 9.5,
+                "radius": 2.4,
+                "mul": 1.8,
+                "knock": 0.8,
+                "launch": 1.2
+              }
+            }
+          ],
+          "from": [
+            "boss:dungeon_02"
+          ]
+        },
+        {
+          "id": "last_lamp_blade",
+          "name": "불 꺼진 등탑의 살",
+          "slot": "weapon",
+          "skill": "gareum",
+          "text": "적을 쓰러뜨리면 바라보는 쪽으로 푸른 검기 셋을 날린다(2초에 한 번).",
+          "lore": "등탑의 문살을 뜯어 만든 대검. 오르엔이 끄지 못한 불이 쇠 속에 남았다.",
+          "fixed": [
+            "blade",
+            "mow"
+          ],
+          "lv": 14,
+          "proc": {
+            "on": "kill",
+            "cd": 2.0,
+            "do": {
+              "fan": {
+                "count": 3,
+                "spread": 40,
+                "speed": 18,
+                "range": 9.0,
+                "width": 1.4,
+                "mul": 0.9,
+                "knock": 0.4,
+                "style": "crescent"
+              }
+            }
+          },
+          "from": [
+            "boss:monastery_01"
+          ]
+        },
+        {
+          "id": "gate_trail",
+          "name": "두 번째 성문의 빗장쇠",
+          "slot": "weapon",
+          "skill": "chidaleum",
+          "text": "성문 돌파가 지나간 길에 잿불이 3초 남아 밟은 적을 태운다.",
+          "lore": "두 번째 성문을 잠그던 빗장. 문은 뚫렸고 빗장만 뜨거운 채로 남았다.",
+          "fixed": [
+            "blade",
+            "ember"
+          ],
+          "lv": 50,
+          "proc": {
+            "on": "skill_tick",
+            "skill": "chidaleum",
+            "every": 0.12,
+            "do": {
+              "zone": {
+                "kind": "fire",
+                "r": 1.5,
+                "time": 3.0,
+                "tick": 0.5,
+                "mul": 0.3,
+                "light": true,
+                "max": 8
+              }
+            }
+          },
+          "from": [
+            "boss:rift_01"
+          ]
+        },
+        {
+          "id": "gate_heel",
+          "name": "문턱을 넘은 발",
+          "slot": "boots",
+          "skill": "chidaleum",
+          "text": "성문 돌파가 끝난 자리에서 문이 닫히듯 둘레 3.6m를 한 번 더 친다.",
+          "lore": "교대가 오지 않는 문 앞을 삼백 번쯤 오간 신. 앞코만 닳았다.",
+          "fixed": [
+            "wind",
+            "lightfoot"
+          ],
+          "lv": 17,
+          "proc": {
+            "on": "skill_end",
+            "skill": "chidaleum",
+            "cd": 0.0,
+            "do": {
+              "strike": {
+                "shape": "circle",
+                "radius": 3.6,
+                "mul": 1.8,
+                "knock": 1.4
+              }
+            }
+          },
+          "from": [
+            "boss:bulwark_top"
+          ]
+        },
+        {
+          "id": "turning_grip",
+          "name": "놓친 적 없는 손",
+          "slot": "gloves",
+          "skill": "paengi",
+          "text": "선회검이 6m 더 멀리 나갔다가 돌아오고, 칼이 커져 한 번에 더 많이 벤다.",
+          "lore": "쇳물이 끓는 동안 자루를 놓지 못한 사람의 장갑. 안쪽에 손금이 눌어붙었다.",
+          "fixed": [
+            "ember",
+            "life"
+          ],
+          "lv": 44,
+          "mods": [
+            {
+              "skill": "paengi",
+              "path": "strikes.0.range",
+              "add": 6.0
+            },
+            {
+              "skill": "paengi",
+              "path": "strikes.0.width",
+              "mul": 1.4
+            },
+            {
+              "skill": "paengi",
+              "path": "strikes.0.mul",
+              "mul": 1.2
+            }
+          ]
+        },
+        {
+          "id": "three_cuts",
+          "name": "세 번째 이름의 목걸이",
+          "slot": "amulet",
+          "skill": "kalbaram",
+          "text": "검풍 일섬의 마지막 검기가 맞히는 적마다 그 자리가 터진다.",
+          "lore": "석관 뚜껑에 이름 셋이 차례로 새겨졌다. 앞의 둘은 스스로 지웠다.",
+          "fixed": [
+            "eye",
+            "haste"
+          ],
+          "lv": 48,
+          "mods": [
+            {
+              "skill": "kalbaram",
+              "path": "strikes.2.explode_r",
+              "put": 2.4
+            },
+            {
+              "skill": "kalbaram",
+              "path": "strikes.2.explode_mul",
+              "put": 0.9
+            },
+            {
+              "skill": "kalbaram",
+              "path": "strikes.2.explode_keep",
+              "put": true
+            }
+          ],
+          "from": [
+            "boss:rift_02"
+          ]
+        },
+        {
+          "id": "second_quake",
+          "name": "땅이 외운 무게",
+          "slot": "ring",
+          "skill": "me",
+          "text": "파성추의 울림이 한 번 더 넓게 퍼진다. 셋째 울림은 둘레 7.5m에 닿는다.",
+          "lore": "기단을 받치던 쐐기돌을 깎은 반지. 바닥에 놓으면 잠시 뒤 바닥이 답한다.",
+          "fixed": [
+            "eye",
+            "haste"
+          ],
+          "lv": 32,
+          "mods": [
+            {
+              "skill": "me",
+              "path": "strikes.0.then.then",
+              "put": {
+                "delay": 0.3,
+                "shape": "circle",
+                "at": 1.6,
+                "radius": 7.5,
+                "mul": 1.0,
+                "knock": 1.0,
+                "break": 1.0
+              }
+            }
+          ],
+          "from": [
+            "boss:rift_01"
+          ]
         }
       ],
       "hunter": [
@@ -61759,7 +62025,7 @@
           "name": "바람이 머무는 고리",
           "slot": "amulet",
           "skill": "bitsal",
-          "text": "갈래바람이 앞 부채꼴이 아니라 몸 둘레 사방으로 열두 발을 쏜다(한 발 세기 70%).",
+          "text": "갈래바람이 앞 부채꼴이 아니라 몸 둘레 사방으로 열여섯 발을 쏘고, 한 발이 적 하나를 꿰뚫고 더 나간다.",
           "lore": "바람길 유랑민이 갓난아이 목에 걸어 주는 고리를 크게 본뜬 것. 어느 쪽에서 바람이 불어도 소리가 난다.",
           "fixed": [
             "blade",
@@ -61770,17 +62036,27 @@
             {
               "skill": "bitsal",
               "path": "strikes.0.count",
-              "set": 12
+              "set": 16
             },
             {
               "skill": "bitsal",
               "path": "strikes.0.spread",
-              "set": 330.0
+              "set": 337.5
+            },
+            {
+              "skill": "bitsal",
+              "path": "strikes.0.width",
+              "set": 0.9
+            },
+            {
+              "skill": "bitsal",
+              "path": "strikes.0.pierce",
+              "set": 1
             },
             {
               "skill": "bitsal",
               "path": "strikes.0.mul",
-              "mul": 0.7
+              "mul": 1.3
             }
           ],
           "from": [
@@ -61825,7 +62101,7 @@
           "name": "새벽을 데려가는 자",
           "slot": "boots",
           "skill": "gatbalgi",
-          "text": "새벽비가 떨어진 자리에 머물지 않고 나를 따라온다.",
+          "text": "새벽비가 떨어진 자리에 머물지 않고 나를 따라오며, 1.2초 더 쏟아진다.",
           "lore": "해가 없는 땅에서 새벽을 기다리던 파수꾼의 신. 밑창에 해 뜨는 쪽을 가리키는 바늘이 박혀 있다.",
           "fixed": [
             "wind",
@@ -61837,6 +62113,11 @@
               "skill": "gatbalgi",
               "path": "strikes.0.follow",
               "put": true
+            },
+            {
+              "skill": "gatbalgi",
+              "path": "strikes.0.time",
+              "add": 1.2
             }
           ],
           "from": [
@@ -61895,6 +62176,268 @@
               }
             }
           }
+        },
+        {
+          "id": "signal_bow",
+          "name": "오르엔의 첫 심지",
+          "slot": "weapon",
+          "skill": "hwae",
+          "text": "봉화가 꽂힌 자리의 둘레를 1초 뒤 한 번 더 태운다. 두 번째는 빛이 닿은 6m를 모두 친다.",
+          "lore": "등지기가 처음 불을 붙이던 심지를 시위로 꼬았다. 당기면 손끝이 따뜻하다.",
+          "fixed": [
+            "blade",
+            "reach"
+          ],
+          "lv": 14,
+          "mods": [
+            {
+              "skill": "hwae",
+              "path": "strikes.0.then",
+              "put": {
+                "delay": 1.0,
+                "shape": "circle",
+                "radius": 6.0,
+                "mul": 2.2,
+                "knock": 0.4
+              }
+            }
+          ],
+          "from": [
+            "boss:monastery_01"
+          ]
+        },
+        {
+          "id": "shed_shell",
+          "name": "허물의 등뼈",
+          "slot": "weapon",
+          "skill": "bitsal",
+          "text": "갈래바람이 0.25초 뒤 뒤로도 한 번 더 나간다(세기 70%).",
+          "lore": "허물을 벗은 것의 등뼈로 만든 활. 앞뒤가 없다.",
+          "fixed": [
+            "knot",
+            "mow"
+          ],
+          "lv": 50,
+          "mods": [
+            {
+              "skill": "bitsal",
+              "path": "strikes",
+              "append": {
+                "t": 0.51,
+                "shape": "proj",
+                "count": 5,
+                "spread": 50,
+                "speed": 34,
+                "range": 15,
+                "width": 0.55,
+                "pierce": 0,
+                "mul": 0.665,
+                "knock": 0.7,
+                "style": "arrow",
+                "turn": 180.0
+              }
+            }
+          ],
+          "from": [
+            "boss:rift_01"
+          ]
+        },
+        {
+          "id": "root_bow",
+          "name": "땅속에서 자란 활",
+          "slot": "weapon",
+          "skill": "dolgae",
+          "text": "적을 쓰러뜨리면 그 자리에서 뿌리가 돋아 4초 동안 둘레 3m를 느리게 하고 친다(2초에 한 번).",
+          "lore": "샘굴 바닥에서 뽑아 보니 뿌리가 이미 활 모양이었다.",
+          "fixed": [
+            "blade",
+            "mow"
+          ],
+          "lv": 24,
+          "proc": {
+            "on": "kill",
+            "cd": 2.0,
+            "do": {
+              "zone": {
+                "kind": "flare",
+                "r": 3.0,
+                "time": 4.0,
+                "tick": 0.5,
+                "mul": 0.3,
+                "slow": 0.4,
+                "light": true
+              }
+            }
+          },
+          "from": [
+            "boss:dungeon_02"
+          ]
+        },
+        {
+          "id": "spiral_back",
+          "name": "끊어진 신호탑의 시위",
+          "slot": "weapon",
+          "skill": "dolgae",
+          "text": "폭풍을 꿰는 살이 끝에서 멈춰 돌다가 내게 돌아오며 한 번 더 꿰뚫는다.",
+          "lore": "신호가 끊긴 날에도 시위는 누군가를 기다리듯 떨고 있었다.",
+          "fixed": [
+            "blade",
+            "reach"
+          ],
+          "lv": 58,
+          "mods": [
+            {
+              "skill": "dolgae",
+              "path": "strikes.0.back",
+              "put": true
+            },
+            {
+              "skill": "dolgae",
+              "path": "strikes.0.back_mul",
+              "put": 2.0
+            },
+            {
+              "skill": "dolgae",
+              "path": "strikes.0.back_stop",
+              "put": true
+            }
+          ],
+          "from": [
+            "boss:rift_02"
+          ]
+        },
+        {
+          "id": "snare_coat",
+          "name": "그물을 진 등",
+          "slot": "armor",
+          "skill": "deot",
+          "text": "바람 묶는 진이 넷까지 놓이고, 터질 때 둘레가 5.2m로 넓어진다.",
+          "lore": "문을 지키는 자의 걸음을 재려고 사흘을 엎드려 있던 사람의 외투. 등에 그물 자국이 있다.",
+          "fixed": [
+            "life",
+            "rampart"
+          ],
+          "lv": 17,
+          "mods": [
+            {
+              "skill": "deot",
+              "path": "strikes.0.max",
+              "set": 4
+            },
+            {
+              "skill": "deot",
+              "path": "strikes.0.snap.radius",
+              "set": 5.2
+            }
+          ],
+          "from": [
+            "boss:bulwark_top"
+          ]
+        },
+        {
+          "id": "quiet_breath",
+          "name": "숨을 멈춘 자리",
+          "slot": "armor",
+          "skill": "maenun",
+          "text": "하늘눈의 일격을 쏜 뒤 4초 동안 내 둘레 5m가 밝아지고, 그 안의 적은 느려지고 더 아프게 맞는다.",
+          "lore": "얼음 아래에서 숨을 참은 사람의 옷. 가슴께에 입김이 아직 얼어 있다.",
+          "fixed": [
+            "life",
+            "rampart"
+          ],
+          "lv": 46,
+          "proc": {
+            "on": "skill_end",
+            "skill": "maenun",
+            "cd": 0.0,
+            "do": {
+              "zone": {
+                "kind": "flare",
+                "r": 5.0,
+                "time": 4.0,
+                "light": true,
+                "slow": 0.35,
+                "vuln": 0.12,
+                "follow": true
+              }
+            }
+          }
+        },
+        {
+          "id": "three_strings",
+          "name": "마지막 줄을 당긴 손",
+          "slot": "gloves",
+          "skill": "sonagi",
+          "text": "질풍 연사의 마지막 화살이 세 갈래로 갈라진다.",
+          "lore": "보초 셋이 한 활을 나눠 당겼다. 손가락 자국이 아홉이다.",
+          "fixed": [
+            "ember",
+            "lightfoot"
+          ],
+          "lv": 29,
+          "mods": [
+            {
+              "skill": "sonagi",
+              "path": "strikes.7.count",
+              "set": 3
+            },
+            {
+              "skill": "sonagi",
+              "path": "strikes.7.spread",
+              "set": 24
+            }
+          ],
+          "from": [
+            "boss:dungeon_03"
+          ]
+        },
+        {
+          "id": "five_followers",
+          "name": "먼저 간 다섯의 방울",
+          "slot": "amulet",
+          "skill": "jachwi",
+          "text": "별의 추격자가 여섯 발을 더 쏘아 열여덟이 쫓는다.",
+          "lore": "조사대가 서로 놓치지 않으려고 달던 방울. 여섯 가운데 다섯은 앞서 울린다.",
+          "fixed": [
+            "well",
+            "eye"
+          ],
+          "lv": 30,
+          "mods": [
+            {
+              "skill": "jachwi",
+              "path": "strikes.0.count",
+              "add": 6
+            }
+          ],
+          "from": [
+            "boss:rift_02"
+          ]
+        },
+        {
+          "id": "skipping_stone",
+          "name": "물 위를 걸은 돌",
+          "slot": "ring",
+          "skill": "mulsujebi",
+          "text": "연쇄 번개살이 세 번 더 옮겨 붙고, 옮겨 붙는 거리가 12m로 늘어난다.",
+          "lore": "수로 바닥에서 건진 납작한 돌. 빛을 먹은 짐승의 배 속에 있었다.",
+          "fixed": [
+            "eye",
+            "haste"
+          ],
+          "lv": 38,
+          "mods": [
+            {
+              "skill": "mulsujebi",
+              "path": "strikes.0.bounce",
+              "add": 3
+            },
+            {
+              "skill": "mulsujebi",
+              "path": "strikes.0.bounce_r",
+              "set": 12.0
+            }
+          ]
         }
       ],
       "mage": [
@@ -61928,7 +62471,10 @@
                 "from_enemy": true
               }
             }
-          }
+          },
+          "from": [
+            "boss:dungeon_01"
+          ]
         },
         {
           "id": "loud_read",
@@ -61987,7 +62533,7 @@
           "name": "글자를 비추는 등갓",
           "slot": "weapon",
           "skill": "ingeol",
-          "text": "잿불 각인이 새긴 쪽으로 6m를 천천히 걸어가며 태운다.",
+          "text": "잿불 각인이 새긴 쪽으로 6m를 천천히 걸어가며 태운다. 글자가 커지고 절반 더 뜨겁다.",
           "lore": "낭독자가 어두운 서고에서 글줄을 따라 옮겨 가며 비추던 등갓을 지팡이 끝에 단 것.",
           "fixed": [
             "blade",
@@ -61999,6 +62545,16 @@
               "skill": "ingeol",
               "path": "strikes.0.drift",
               "put": 0.75
+            },
+            {
+              "skill": "ingeol",
+              "path": "strikes.0.r",
+              "add": 0.8
+            },
+            {
+              "skill": "ingeol",
+              "path": "strikes.0.mul",
+              "mul": 1.5
             }
           ],
           "from": [
@@ -62069,16 +62625,16 @@
               "put": {
                 "delay": 0.4,
                 "shape": "circle",
-                "side": 4.5,
-                "radius": 3.6,
-                "mul": 3.0,
+                "side": 2.8,
+                "radius": 4.5,
+                "mul": 3.6,
                 "knock": 1.6,
                 "then": {
                   "delay": 0.4,
                   "shape": "circle",
-                  "side": -4.5,
-                  "radius": 3.6,
-                  "mul": 3.0,
+                  "side": -2.8,
+                  "radius": 4.5,
+                  "mul": 3.6,
                   "knock": 1.6
                 }
               }
@@ -62145,6 +62701,318 @@
                   "mul": 3.0,
                   "knock": 1.0
                 }
+              }
+            }
+          }
+        },
+        {
+          "id": "walking_lamp",
+          "name": "나를 따라온 등",
+          "slot": "weapon",
+          "skill": "chorong",
+          "text": "꺼지지 않는 등이 제자리에 서지 않고 나를 따라온다.",
+          "lore": "오르엔이 끝내 못 끈 등 하나. 주워 들자 제 발로 따라왔다.",
+          "fixed": [
+            "knot",
+            "reach"
+          ],
+          "lv": 14,
+          "mods": [
+            {
+              "skill": "chorong",
+              "path": "strikes.0.follow",
+              "put": true
+            }
+          ],
+          "from": [
+            "boss:monastery_01"
+          ]
+        },
+        {
+          "id": "twelve_pages",
+          "name": "열두 장짜리 울음",
+          "slot": "weapon",
+          "skill": "daenggim",
+          "text": "연쇄 점화를 쓰면 불붙은 글자 열둘이 사방으로 흩어졌다가 적을 쫓아간다.",
+          "lore": "잿빛 왕의 연대기에서 찢긴 열두 장. 장마다 같은 날이 적혀 있다.",
+          "fixed": [
+            "knot",
+            "blade"
+          ],
+          "lv": 29,
+          "proc": {
+            "on": "skill_end",
+            "skill": "daenggim",
+            "cd": 0.0,
+            "do": {
+              "fan": {
+                "count": 12,
+                "spread": 330,
+                "speed": 16,
+                "range": 16.0,
+                "width": 0.7,
+                "mul": 1.3,
+                "knock": 0.3,
+                "seek": true,
+                "turn_rate": 7.0,
+                "seek_delay": 0.2,
+                "style": "bolt"
+              }
+            }
+          },
+          "from": [
+            "boss:dungeon_03"
+          ]
+        },
+        {
+          "id": "fallen_sun",
+          "name": "바닥에 닿은 해",
+          "slot": "weapon",
+          "skill": "haeneomi",
+          "text": "낙일이 터지고 1.2초 뒤 같은 자리에서 한 번 더 솟아 터진다. 불은 3초 더 탄다.",
+          "lore": "해가 떨어진 자리의 유리를 지팡이 끝에 물렸다. 만지면 아직 빛이 튄다.",
+          "fixed": [
+            "knot",
+            "blade"
+          ],
+          "lv": 50,
+          "mods": [
+            {
+              "skill": "haeneomi",
+              "path": "strikes.0.then",
+              "put": {
+                "delay": 1.2,
+                "shape": "circle",
+                "radius": 5.0,
+                "mul": 3.2,
+                "knock": 1.2
+              }
+            },
+            {
+              "skill": "haeneomi",
+              "path": "strikes.1.time",
+              "add": 3.0
+            }
+          ],
+          "from": [
+            "boss:rift_01"
+          ]
+        },
+        {
+          "id": "sunset_robe",
+          "name": "저녁을 두른 옷",
+          "slot": "armor",
+          "skill": "haeneomi",
+          "text": "낙일이 남긴 불이 그 자리에 머물지 않고 나를 따라오며, 3초 더 탄다.",
+          "lore": "불을 삼킨 것이 벗어 둔 껍질을 안감으로 댔다. 해 질 녘에만 무겁다.",
+          "fixed": [
+            "life",
+            "rampart"
+          ],
+          "lv": 59,
+          "mods": [
+            {
+              "skill": "haeneomi",
+              "path": "strikes.1.follow",
+              "put": true
+            },
+            {
+              "skill": "haeneomi",
+              "path": "strikes.1.time",
+              "add": 3.0
+            }
+          ]
+        },
+        {
+          "id": "closed_door",
+          "name": "안쪽에서 잠근 옷",
+          "slot": "armor",
+          "skill": "chorong",
+          "text": "꺼지지 않는 등을 세우면 둘레 5m의 적을 크게 밀어낸다.",
+          "lore": "드랄의 문 안쪽에 걸려 있던 겉옷. 빗장이 옷깃에 달려 있다.",
+          "fixed": [
+            "life",
+            "rampart"
+          ],
+          "lv": 17,
+          "proc": {
+            "on": "skill_end",
+            "skill": "chorong",
+            "cd": 0.0,
+            "do": {
+              "strike": {
+                "shape": "circle",
+                "radius": 5.0,
+                "mul": 1.2,
+                "knock": 3.2,
+                "stun": 0.4
+              }
+            }
+          },
+          "from": [
+            "boss:bulwark_top"
+          ]
+        },
+        {
+          "id": "reading_steps",
+          "name": "읽으며 걷는 신",
+          "slot": "boots",
+          "skill": "daenggim",
+          "text": "연쇄 점화를 쓴 뒤 4초 동안 발밑의 빛이 따라오며 둘레 4m의 적을 느리게 한다.",
+          "lore": "금서고 바닥에 난 길은 책을 읽으며 걷던 한 사람의 것이다.",
+          "fixed": [
+            "lightfoot",
+            "wind"
+          ],
+          "lv": 29,
+          "proc": {
+            "on": "skill_end",
+            "skill": "daenggim",
+            "cd": 0.0,
+            "do": {
+              "zone": {
+                "kind": "flare",
+                "r": 4.0,
+                "time": 4.0,
+                "light": true,
+                "slow": 0.3,
+                "vuln": 0.08,
+                "follow": true
+              }
+            }
+          },
+          "from": [
+            "boss:dungeon_03"
+          ]
+        },
+        {
+          "id": "frost_steps",
+          "name": "얼음 위에 남은 줄",
+          "slot": "boots",
+          "skill": "doenseori",
+          "text": "서리 각인을 새기면 내가 선 자리에도 서리가 번져 2.5초 동안 둘레 3m의 적을 느리게 하고 얼려 다치게 한다.",
+          "lore": "저수조 얼음 위를 건넌 사람은 없다. 신만 건너편에 있었다.",
+          "fixed": [
+            "wind",
+            "lightfoot"
+          ],
+          "lv": 28,
+          "proc": {
+            "on": "skill_end",
+            "skill": "doenseori",
+            "cd": 3.0,
+            "do": {
+              "zone": {
+                "kind": "flare",
+                "r": 3.0,
+                "time": 2.5,
+                "slow": 0.45,
+                "tick": 0.5,
+                "mul": 0.4,
+                "light": true
+              }
+            }
+          },
+          "from": [
+            "boss:dungeon_02"
+          ]
+        },
+        {
+          "id": "both_hands",
+          "name": "두 손으로 쓴 글",
+          "slot": "gloves",
+          "skill": "ingeol",
+          "text": "잿불 각인이 양옆으로 나란히 둘 새겨진다. 겹친 가운데는 둘 다 태우고, 둘째 글자는 절반 세기다.",
+          "lore": "사제장은 오른손으로 기도문을 쓰고 왼손으로 그것을 지웠다.",
+          "fixed": [
+            "ember",
+            "life"
+          ],
+          "lv": 40,
+          "mods": [
+            {
+              "skill": "ingeol",
+              "path": "strikes.0.off",
+              "put": [
+                0.0,
+                1.4
+              ]
+            },
+            {
+              "skill": "ingeol",
+              "path": "strikes",
+              "append": {
+                "t": 0.44,
+                "shape": "zone",
+                "kind": "glyph",
+                "glyph": "ember",
+                "aim": true,
+                "r": 2.8,
+                "time": 8.0,
+                "burn": 2.0,
+                "tick": 0.5,
+                "mul": 0.75,
+                "knock": 0.0,
+                "off": [
+                  0.0,
+                  -1.4
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "cold_crown",
+          "name": "녹지 않는 생각",
+          "slot": "helm",
+          "skill": "doenseori",
+          "text": "서리 각인이 터지고 0.5초 뒤 바깥 고리가 한 번 더 언다. 둘레 5m, 잠깐 묶는다.",
+          "lore": "결정에 먹힌 학자의 머리에서 떼어 낸 고리. 쓰면 생각이 또렷하고 귀가 시리다.",
+          "fixed": [
+            "ember",
+            "lightfoot"
+          ],
+          "lv": 30,
+          "mods": [
+            {
+              "skill": "doenseori",
+              "path": "strikes.0.then",
+              "put": {
+                "delay": 0.5,
+                "shape": "circle",
+                "radius": 5.0,
+                "mul": 1.8,
+                "knock": 0.1,
+                "stun": 0.5
+              }
+            }
+          ],
+          "from": [
+            "boss:rift_02"
+          ]
+        },
+        {
+          "id": "small_frost_ring",
+          "name": "물그릇에 뜬 달",
+          "slot": "ring",
+          "text": "자동 룬이 적을 칠 때 4초에 한 번, 그 자리에 서리가 3초 남아 적을 느리게 한다.",
+          "lore": "수로에 비친 달을 먹으려던 것의 이빨 사이에서 나왔다.",
+          "fixed": [
+            "well",
+            "eye"
+          ],
+          "lv": 38,
+          "proc": {
+            "on": "auto_hit",
+            "cd": 4.0,
+            "do": {
+              "zone": {
+                "kind": "flare",
+                "r": 2.8,
+                "time": 3.0,
+                "slow": 0.4,
+                "light": true,
+                "vuln": 0.05
               }
             }
           }
@@ -62562,6 +63430,62 @@
               }
             }
           }
+        },
+        {
+          "id": "sunken_bell",
+          "name": "가라앉은 종의 안쪽",
+          "slot": "armor",
+          "text": "숨등을 부으면 종이 울려 둘레 4.5m의 적을 밀쳐 내고 잠깐 멍하게 한다(6초에 한 번).",
+          "lore": "종을 녹여 갑옷을 만들었더니 입은 사람의 숨소리가 울렸다.",
+          "fixed": [
+            "life",
+            "draught"
+          ],
+          "lv": 14,
+          "proc": {
+            "on": "drink",
+            "cd": 6.0,
+            "do": {
+              "strike": {
+                "shape": "circle",
+                "radius": 4.5,
+                "mul": 1.0,
+                "knock": 2.6,
+                "stun": 0.5
+              }
+            }
+          },
+          "from": [
+            "boss:monastery_01"
+          ]
+        },
+        {
+          "id": "counted_lamps",
+          "name": "등불을 세고 걷는 발",
+          "slot": "boots",
+          "text": "회피한 자리에 빛이 3초 남는다. 그 안의 적은 느려지고, 켠 빛이라 어둠이 가까이 오지 못한다(4초에 한 번).",
+          "lore": "켜진 등을 하나씩 세며 걸으면 길을 잃지 않는다고 했다. 밑창에 세다 만 금이 있다.",
+          "fixed": [
+            "wind",
+            "rampart"
+          ],
+          "lv": 17,
+          "proc": {
+            "on": "dash",
+            "cd": 4.0,
+            "do": {
+              "zone": {
+                "kind": "flare",
+                "r": 3.0,
+                "time": 3.0,
+                "light": true,
+                "slow": 0.25
+              }
+            }
+          },
+          "from": [
+            "boss:bulwark_top"
+          ]
         }
       ]
     },
