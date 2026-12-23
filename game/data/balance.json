@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.555",
+  "version": "g1.3.556",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -53484,7 +53484,8 @@
         "moves": [
           "tol_pick",
           "tol_dig",
-          "tol_shove"
+          "tol_shove",
+          "tol_hear"
         ],
         "hp_k": 0.62,
         "scale": 1.12,
@@ -66216,6 +66217,81 @@
           [
             0,
             "mr_swing",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "tol_hear": {
+        "name": "바닥에 귀 대고 파기",
+        "time": 4.0,
+        "range": [
+          0,
+          12
+        ],
+        "weight": 3,
+        "cd": 14,
+        "turn": 1.5,
+        "first_cd": 6.0,
+        "strikes": [
+          {
+            "t": 1.9,
+            "lead": 0.85,
+            "shape": "circle",
+            "r": 1.8,
+            "dmg": 0.7,
+            "fx": "erupt",
+            "on": "player",
+            "toss": {
+              "mesh": "nm_t_block",
+              "how": "rise",
+              "size": 0.8,
+              "hold": 0.5
+            }
+          },
+          {
+            "t": 2.5,
+            "lead": 0.85,
+            "shape": "circle",
+            "r": 1.8,
+            "dmg": 0.7,
+            "fx": "erupt",
+            "on": "player",
+            "toss": {
+              "mesh": "nm_t_block",
+              "how": "rise",
+              "size": 0.8,
+              "hold": 0.5
+            }
+          },
+          {
+            "t": 3.1,
+            "lead": 0.85,
+            "shape": "circle",
+            "r": 2.6,
+            "dmg": 1.0,
+            "fx": "erupt",
+            "on": "player",
+            "toss": {
+              "mesh": "nm_t_block",
+              "how": "rise",
+              "size": 1.2,
+              "hold": 0.5
+            }
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "mr_hear",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "mr_hear",
             1.0,
             0
           ]
