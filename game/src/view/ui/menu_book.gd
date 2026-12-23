@@ -204,7 +204,7 @@ func _oath_rows() -> Array[Dictionary]:
 
 ## 등불 = 룬 열두 개 × 세 단(12-23 17:51 성훈 님 확정 「룬 하나로 합치기」). 단마다 효과는 지금 게임의 패시브 큰 칸(balance passive.nodes)을
 ## 그대로 쓰고, 켜졌는지는 Growth.tree_on. 룬 얻기·빛 붓기 규칙이 들어오면 켜짐 판정만 바꾼다.
-## g1.3.491: 아직 없는 규칙(룬 걸기·빛 붓기)을 되는 것처럼 적어 둔 글을 지금 되는 것으로 바꿈. 규칙이 들어올 때 다시 쓴다.
+## g1.3.491: 아직 없는 규칙(룬 걸기·빛 붓기)을 되는 것처럼 적어 둔 글을 뺌(패시브 점을 쓰는 창도 없어 지금은 켤 수 없음). 규칙이 들어올 때 다시 쓴다.
 const LANTERN_RUNES := [
 	["폭발", ["str.burst1", "str.burst2", "str.burst3"]],
 	["휩쓸기", ["str.wide_last", "str.crowd", "int.variety"]],
@@ -249,7 +249,7 @@ func _lantern_rows() -> Array[Dictionary]:
 			detail.append({"title": "%s의 룬" % rn[0], "meta": "%d / 3" % lit, "head": true})
 			detail.append_array(tiers)
 	out.append({"title": "켜진 빛", "meta": "%d / %d" % [lit_all, LANTERN_RUNES.size() * 3], "head": true,
-		"body": "스킬 창의 패시브에서 고른 큰 칸이 여기에 켜진다."})
+		"body": "룬을 켜는 방법은 아직 준비 중이다."})
 	out.append({"cards": cards, "cw": 124, "ch": 160, "img": 104, "side_w": 400, "side": detail})
 	return out
 

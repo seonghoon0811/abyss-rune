@@ -122,7 +122,7 @@ def fix(name: str, thick: float) -> str:
     return f"{name}: 손 살 {int(gone.sum())}점 → {sum(len(h['POSITION']) for h in add)}점, 온몸 살 {len(pos)} → {n}점"
 
 
-def _write(g, prim: dict, attrs: dict, idx: np.ndarray, path: str) -> None:
+def _write(g, prim: dict, attrs: dict, idx: np.ndarray, path: str, mark: str = MARK) -> None:
     """이 조각의 자료만 바꿔 다시 쓴다(나머지 자료는 바이트 그대로)."""
     j = g.j
     replaced = {prim["attributes"][k]: (k, v) for k, v in attrs.items()} | {prim["indices"]: ("i", idx.reshape(-1))}
@@ -152,7 +152,7 @@ def _write(g, prim: dict, attrs: dict, idx: np.ndarray, path: str) -> None:
     while len(blob) % 4:
         blob.append(0)
     j["buffers"] = [{"byteLength": len(blob)}]
-    j["asset"].setdefault("extras", {})[MARK] = True
+    j["asset"].setdefault("extras", {})[mark] = True
     js = json.dumps(j, ensure_ascii=False, separators=(",", ":")).encode()
     js += b" " * (-len(js) % 4)
     with open(path, "wb") as f:

@@ -211,7 +211,7 @@ static func _sheen() -> StandardMaterial3D:
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		mat.albedo_color = Color(0.62, 0.56, 0.46, 0.34)
+		mat.albedo_color = Color(0.74, 0.95, 0.36, 0.09)   # 어두운 방에서 윤곽만 뜨게(짙으면 문짝이 납작한 잿빛 판이 됐다)
 		_embers[-1.0] = mat
 	return _embers[-1.0]
 
@@ -265,12 +265,15 @@ func _meshes(what: String) -> Array[Mesh]:
 	if what.begins_with("gk_") or what.begins_with("mr_") or what.begins_with("co_") or what.begins_with("rm_") or what.begins_with("cp_") or what.begins_with("lk_"):   # 보스 물건(tools/assets/boss_kit.py, CharacterModel의 재질)
 		if not _gk.has(what):
 			var got: Array[Mesh] = []
-			var s := CharacterModel.gk_model("res://assets/env/%s.glb" % what)
+			var s := CharacterModel.gk_model("res://assets/env/%s.glb" % what, {"mr": "mine", "lk": "sooty", "gk": "tomb"}.get(what.left(2), ""))
 			for c: Node in s.find_children("*", "MeshInstance3D", true, false):
 				var mi := c as MeshInstance3D
-				for i in mi.mesh.get_surface_count():
-					mi.mesh.surface_set_material(i, mi.get_surface_override_material(i))
-				got.append(mi.mesh)
+				# 불러온 메시는 모두가 같이 쓴다: 거기에 바로 재질을 넣으면 재질 이름이 사라져, 뒤에 태어난 보스의 물건이 통째로 룬 초록 한 색이 됐다
+				# (오르엔의 등불이 박하빛 덩어리였다, g1.3.473) → 베낀 것에 넣는다
+				var own := mi.mesh.duplicate() as Mesh
+				for i in own.get_surface_count():
+					own.surface_set_material(i, mi.get_surface_override_material(i))
+				got.append(own)
 			s.free()
 			_gk[what] = got
 		return _gk[what]

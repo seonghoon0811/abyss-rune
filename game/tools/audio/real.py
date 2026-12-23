@@ -207,3 +207,51 @@ def twang(f: float, dur: float, rng, decay: float = 0.08) -> np.ndarray:
     y = dsp.pad(y, n)[:n] * np.exp(-np.arange(n) / (SR * decay * 1.5)).astype(np.float32)
     y = dsp.lp(y, 3500)
     return (y / (np.abs(y).max() + 1e-9) * 0.9).astype(np.float32)
+
+
+@lru_cache(maxsize=None)
+def _fire_src(kind: str) -> tuple:
+    pre = {"crack": ("FSembers_", "FSfire_camp_"), "small": ("FSfire_torch_", "FSfire_camp_"),
+           "mid": ("FSfire_camp_",), "big": ("FSfire_big_", "FSfire_camp_")}[kind]
+    out = []
+    for p in pre:
+        for nm in dsp.names(p):
+            x = dsp._load(nm)
+            if len(x) > sec(2):
+                out.append(x.astype(np.float32))
+    return tuple(out)
+
+
+def _window(pool: tuple, n: int, rng) -> np.ndarray:
+    x = pool[int(rng.integers(len(pool)))]
+    if len(x) <= n:
+        x = np.tile(x, n // len(x) + 2)
+    s = int(rng.integers(0, len(x) - n))
+    return x[s:s + n].copy()
+
+
+def crackle(dur: float, rng, rate: float = 25.0, bright: float = 1.0) -> np.ndarray | None:
+    """불씨 튀는 딱딱: 실제 모닥불·불씨 녹음의 높은 결(딱딱만 남게 거름). rate가 크면 여러 겹."""
+    pool = _fire_src("crack")
+    if not pool:
+        return None
+    rng = rng if rng is not None else _RNG
+    n = sec(dur)
+    layers = int(np.clip(round(rate / 25.0), 1, 3))
+    y = np.zeros(n, np.float32)
+    for _ in range(layers):
+        y += dsp.hp(_window(pool, n, rng), 900 * bright)
+    return dsp.fade(y, 0.005, min(0.05, dur * 0.2))
+
+
+def fire_bed(dur: float, rng, size: float = 1.0) -> np.ndarray | None:
+    """불길 바탕: 크기(size 0.3 횃불 ~ 2 큰 화로)에 맞는 실제 불 녹음."""
+    kind = "small" if size < 0.6 else ("mid" if size < 1.5 else "big")
+    pool = _fire_src(kind)
+    if not pool:
+        return None
+    rng = rng if rng is not None else _RNG
+    y = _window(pool, sec(dur), rng)
+    if size < 0.6:
+        y = dsp.hp(y, 200)
+    return dsp.fade(y, 0.02, min(0.2, dur * 0.2))
