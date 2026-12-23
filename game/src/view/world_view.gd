@@ -172,7 +172,18 @@ func rebuild_player() -> void:
 func prepare_maps(ids: Array, minimap: Minimap, progress: Callable) -> void:
 	progress.call(0.0)
 	await get_tree().process_frame
-	build_map(world.map.id)
+	var mv := _start_map(world.map.id)
+	if mv != null:
+		# 큰 들판은 몇 초가 걸린다 → 토막마다 한 프레임씩 그려 불러오는 막대가 얼어붙지 않게(g1.3.361)
+		var m := world.data.map(world.map.id)
+		var steps := mv.build_steps(m, _nav_of(m))
+		get_viewport().disable_3d = true   # 가려진 3D까지 그리느라 토막마다 늦어지지 않게
+		for i in steps.size():
+			steps[i].call()
+			progress.call(0.95 * float(i + 1) / float(steps.size()))
+			await get_tree().process_frame
+		get_viewport().disable_3d = false
+		_views[world.map.id] = mv
 	for id: Variant in ids:
 		if str(id) == world.map.id or world.data.map(str(id)).markers_of("walk").is_empty():   # 이어진 큰 장은 다가갈 때(look_ahead)
 			minimap.prebuild(world.data.map(str(id)))
@@ -187,8 +198,21 @@ func build_map(id: String) -> void:
 	if ahead.id == id:   # 짓는 중이던 장을 벌써 넘었다: 불러오는 화면 뒤에서 마저 짓는다
 		_views[id] = ahead.finish(world.data, self, _ahead_map)
 		return
+	var mv := _start_map(id)
 	var m := world.data.map(id)
-	var nav := NavGrid.for_map(m, world.data.num("world.nav_cell"), world.data.num("world.clearance"))
+	mv.build(m, _nav_of(m))
+	_views[id] = mv
+
+
+func _nav_of(m: MapDef) -> NavGrid:
+	return NavGrid.for_map(m, world.data.num("world.nav_cell"), world.data.num("world.clearance"))
+
+
+## 지을 빈 화면을 세운다(이미 지은 지도면 null).
+func _start_map(id: String) -> MapView:
+	if _views.has(id):
+		return null
+	var m := world.data.map(id)
 	var mv := _new_map_view()
 	mv.visible = false
 	add_child(mv)
@@ -196,8 +220,7 @@ func build_map(id: String) -> void:
 		var low := m.id.get_slice("_", 0) + "_01"
 		if (world.data.balance["world"]["maps"] as Array).has(low):
 			mv.below = world.data.map(low)   # 내려다보이는 아래 지도(없으면 안개만 — 외성 보루 안쪽은 아직 지도가 없다)
-	mv.build(m, nav)
-	_views[id] = mv
+	return mv
 
 
 func has_map(id: String) -> bool:
@@ -1635,7 +1658,7 @@ func _zone_light() -> void:
 ## 구역 공기(성훈 님 12-22 「이름과 맵배경이 너무 안 어울리는걸?」): 지도 구역의 air 이름마다 하늘빛·바탕빛 배율과 색, 안개 색.
 ## 이웃 구역이 바닥만 다른 같은 잿빛으로 보이지 않게, 등탑 빛이 닿는 밭은 금빛, 솔숲은 청록 그늘, 불 놓은 밭은 붉은 재로 갈린다.
 ## 이름이 없는 구역과 옛 지도는 "" = 예전 잿빛 황혼 그대로.
-## g1.3.360(성훈 님 12-23 「왜 어두웠다가 나오니까 바로 밝아져? … 태양이 없는데 왜 이렇게 밝아?」): 배율이 1.3~1.8이라 문밖 바탕빛이 야영지의 여섯 배였다 →
+## g1.3.362(성훈 님 12-23 「왜 어두웠다가 나오니까 바로 밝아져? … 태양이 없는데 왜 이렇게 밝아?」): 배율이 1.3~1.8이라 문밖 바탕빛이 야영지의 여섯 배였다 →
 ## 구역은 밝기가 아니라 색으로만 가른다(1.25배를 넘지 않는다, test_field_light). 따뜻한 빛은 하늘이 아니라 등불에서만.
 const AIRS := {
 	"": [1.0, 1.0, MOON_COLOR, FOG_FIELD],
@@ -1701,7 +1724,7 @@ func _blend_air(now: bool) -> bool:
 ## 화면 가장자리 어둠은 들판만 0.68 → 0.3(옆 가장자리가 66% 어두워져 빛 밖 밝기가 하한 45% 아래였다). 지하·작은 심연은 그대로.
 ## 후보 6개를 같은 다섯 자리에서 찍어 고름(tests/_exp.gd, /tmp/e92): 들판 L* 15 → 23~26, 빛 밖 39~62% → 57~76%, 검정 0%.
 const CAMP_LIGHT_RANGE := 0.12   ## 야영지 빛 단계 하나에 룬 횃불 불빛 반경 +12%(g1.3.176)
-## g1.3.360: 해가 없는 땅 — 하늘에 남은 것은 재 구름 너머 식은 빛 한 겹뿐이고, 환한 곳은 등불·불·룬 둘레와 내 숨등 둘레다.
+## g1.3.362: 해가 없는 땅 — 하늘에 남은 것은 재 구름 너머 식은 빛 한 겹뿐이고, 환한 곳은 등불·불·룬 둘레와 내 숨등 둘레다.
 ## 92의 황혼(달 0.6·바탕빛 0.14)을 야영지 안과 거의 같은 세기로 내렸다(가장 낮은 단계 들판 L* 31 → 15, 거의 검정 3%). 적·길은 숨등이 넓어져 읽힌다.
 const AMBIENT_FIELD := 0.065
 const AMBIENT_FIELD_GL := 0.08   ## g1.3.92: 0.08 → 0.14(웹 캡처 L* 11 → 25, 고급 그리기와 같은 자리 ±1)

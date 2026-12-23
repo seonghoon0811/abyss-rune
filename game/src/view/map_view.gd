@@ -131,7 +131,14 @@ var _in_h := 0
 const IN_CELL := 0.5
 
 
+## 지도 하나를 짓는다(한 번에 끝까지).
 func build(m: MapDef, grid: NavGrid) -> void:
+	for step in build_steps(m, grid):
+		step.call()
+
+
+## 짓는 차례를 토막으로: 불러오는 화면이 사이사이 그려지게 한 토막씩 부른다(WorldView.prepare_maps, g1.3.361). 차례를 바꾸거나 빼면 안 된다.
+func build_steps(m: MapDef, grid: NavGrid) -> Array[Callable]:
 	map = m
 	nav = grid
 	_vr.seed = hash(m.id)
@@ -151,9 +158,11 @@ func build(m: MapDef, grid: NavGrid) -> void:
 		halls = HallView.new()
 		halls.prepare(m)
 		add_child(halls)
-	_build_inside()
-	_build_void()
-	_build_distance()   # g1.3.98: 바닥보다 먼저 — 바닥 꼭짓점 색에 땅 덮개 무게(_cover_w)를 넣는다
+	return [_build_inside, _build_void, _build_distance, _step_floor, _step_paving, _build_terrain, _build_edges, _build_blocks,
+		_step_halls, _step_roads, _step_props, _step_scatter, _step_marks, _build_dark, _build_glow_mist, _seal_edges, _flush_batches, _build_candles]
+
+
+func _step_floor() -> void:
 	if map.kind == "dungeon":
 		if halls == null:   # 건물이 있는 지하·높은 곳(g1.3.178)은 바닥·벽도 HallView가 짓는다
 			_build_dungeon_shell()
@@ -162,32 +171,45 @@ func build(m: MapDef, grid: NavGrid) -> void:
 	else:
 		_start_side()
 		_build_ground()
+
+
+func _step_paving() -> void:
+	if map.kind != "dungeon":
 		_build_paving()
 		_hills.wait()
-	_build_terrain()
-	_build_edges()
-	_build_blocks()
+
+
+func _step_halls() -> void:
 	if halls != null:
-		halls.build(self, m)
+		halls.build(self, map)
+
+
+func _step_roads() -> void:
 	if dressing:
 		_build_roads()
+
+
+func _step_props() -> void:
+	if dressing:
 		_build_props()
+
+
+func _step_scatter() -> void:
+	if dressing:
 		_join_scatter()
 		if map.kind == "dungeon" and halls == null:
 			_build_theme_dressing()
-	elif _side_task >= 0:
+	elif _side_task >= 0:   # 꾸밈을 껐어도 실은 거둔다
 		WorkerThreadPool.wait_for_task_completion(_side_task)
 		_side_task = -1
+
+
+func _step_marks() -> void:
 	_build_landmarks()
 	if not behind:
 		_build_people()
 	_build_markers()
 	_build_pools()
-	_build_dark()
-	_build_glow_mist()
-	_seal_edges()
-	_flush_batches()
-	_build_candles()
 
 
 ## 높낮이 셈과 풀·곡식 뿌리기(큰 들판 약 20만 포기)는 바닥과 가장자리를 짓는 동안 옆 실에서 함께 한다(g1.3.356, 켜는 시간).
@@ -210,7 +232,7 @@ func _start_side() -> void:
 		for key: String in ["_dist", "_dist_origin", "_dist_w", "_dist_h", "_cover_w", "_in_look", "_looks", "_inside", "_in_origin", "_in_w", "_in_h"]:
 			_side.set(key, get(key))
 		for model: String in SCATTER_MODELS + ROCKS_LO:
-			_side.kit.aabb(model)
+			_side.kit.borrow(kit, model)
 	_side_task = WorkerThreadPool.add_task(_side_work, true)
 
 
@@ -2980,7 +3002,7 @@ func _build_scatter() -> void:
 const CROPS := {"grain": [1.0, 0.62, 1.5, 1.9, 0.95], "stubble": [1.1, 0.7, 0.42, 0.6, 0.8], "dead": [1.5, 1.0, 1.1, 1.7, 0.5], "char": [1.2, 0.6, 0.9, 1.7, 0.72],
 	"reed": [0.75, 0.6, 1.9, 2.9, 0.8]}   # 줄 사이, 포기 사이, 키 배율 최소·최대, 남은 비율
 
-## 해가 없으니 곡식은 켜진 등불 둘레에서만 산다(g1.3.360, 성훈 님 12-23 「태양이 없는데 농사 등의 재배를 어떻게 해?」).
+## 해가 없으니 곡식은 켜진 등불 둘레에서만 산다(g1.3.362, 성훈 님 12-23 「태양이 없는데 농사 등의 재배를 어떻게 해?」).
 const LIVE_R := 7.5
 var _lit_at := PackedVector2Array()
 var _lit_done := false

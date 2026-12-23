@@ -124,7 +124,7 @@ func test_topics_open_by_world_state() -> void:
 	w.visited["dungeon_01"] = true
 	var after := NpcTalk.topics(sera, w, "sera").size()
 	check(after == before + 2, "거점 해방·묘소 다녀옴 → 세라 화제 둘 더 (%d → %d)" % [before, after])
-	check(NpcTalk.greet(sera, w, "sera").find("목책") >= 0, "해방 뒤 인사말")
+	check(NpcTalk.greet(sera, w, "sera").find("풀어 준") >= 0, "해방 뒤 인사말")
 	var reader := w.data.person("reader")
 	var r0 := NpcTalk.topics(reader, w, "reader").size()
 	for k in 5:
