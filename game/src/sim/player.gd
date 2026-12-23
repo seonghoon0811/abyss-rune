@@ -1446,6 +1446,15 @@ func tree_guard() -> float:
 	return t
 
 
+## 넓은 마무리(힘 4 나): 평타 마지막 타 넓이 배 — 장비 넓힘·지능 길과 더해 area_cap(60%)까지만.
+func combo_wide_k() -> float:
+	var wl := growth.tree_node("str.wide_last")
+	if wl.is_empty():
+		return 1.0
+	var base := growth.gear("area") + tree_area()
+	return 1.0 + clampf(float(wl.get("wide", 0.4)), 0.0, maxf(float(growth.tree_cfg.get("area_cap", 0.6)) - base, 0.0))
+
+
 ## 몸이 곧 힘(체력 28 가): 장비·맹세·나무로 늘어난 최대 생명(레벨 몫 뺌) 1배마다 피해 +per, 끝 max.
 func life_power_k() -> float:
 	var lp := growth.tree_node("vit.life_power")

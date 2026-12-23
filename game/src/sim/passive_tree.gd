@@ -34,6 +34,14 @@ var _near_t := -99.0                ## 둘러싸여도: 마지막으로 센 시�
 var _cheat_seen := 0                ## 꺼지지 않는 숨: 마지막으로 본 Player.cheat_n
 var fire_left := 0.0                ## 타오르는 숨등(체력 18 나): 남은 초
 var _fire_tick := 0.0
+var _shock_cast := -1               ## 땅울림(힘 28 나): 지금 세는 기술 쓰기(Player.cast_n, −1 = 없음)
+var _shock_key: StringName = &""
+var _shock_hit := {}                ## 그 쓰기에서 적마다 받은 피해(치명 배 뺀 값)
+var _shock_at := Vector2.ZERO       ## 그 쓰기가 마지막으로 맞힌 자리
+var _shock_q: Array[Dictionary] = []   ## 늦게 울릴 땅 {t, pos, amt, r}
+var _echo_key: StringName = &""     ## 되치는 마무리(힘 40 나): 맺음을 뺀 마지막 기술과 그 시각
+var _echo_t := -99.0
+var _echo_ready := 0.0
 
 
 func _init(world: World) -> void:
@@ -57,6 +65,13 @@ func dmg_k(e: Enemy, src := "") -> float:
 	if src == "auto":
 		k += float(g.tree_node("int.auto_jump").get("dmg", 0.0))
 	k += w.player.life_power_k()   # 몸이 곧 힘(체력 28 가)
+	if e != null:
+		var bk := g.tree_node("str.broken")
+		if not bk.is_empty() and e.state == Enemy.State.GROGGY:   # 빈틈 노리기(힘 9 나): 무력화가 다 차 멈춘 적
+			k += float(bk.get("dmg", 0.25))
+		var bg := g.tree_node("str.big_game")
+		if not bg.is_empty() and (e.rank == "elite" or e.rank == "named" or e.rank == "boss"):   # 큰 적 사냥(힘 18 나)
+			k += float(bg.get("dmg", 0.12))
 	var lpw := g.tree_node("vit.lamp_power")
 	if not lpw.is_empty() and w.player.light >= w.player.light_cap * float(lpw.get("full", 0.9)):   # 가득한 숨등(체력 40 나): 부으면 바로 꺼짐
 		k += float(lpw.get("dmg", 0.2))
@@ -144,6 +159,11 @@ func reset() -> void:
 	_feast_n = 0
 	_push_ready = 0.0
 	fire_left = 0.0
+	_shock_cast = -1
+	_shock_hit.clear()
+	_shock_q.clear()
+	_echo_t = -99.0
+	_echo_ready = 0.0
 	_hit_seen = w.player.hit_taken_n
 	_cheat_seen = w.player.cheat_n
 	_color_at.clear()
@@ -158,6 +178,7 @@ func reset() -> void:
 func tick(dt: float) -> void:
 	var p := w.player
 	_tick_vit(dt)
+	_tick_shock()
 	if p.cast_n != _cast_seen:   # 기술을 쓴 순간(물드는 자동 룬이 그 색을 씀)
 		_cast_seen = p.cast_n
 		if p.act == Player.Act.SKILL:
@@ -343,6 +364,83 @@ func _tick_vit(dt: float) -> void:
 				_deal(en, amt, p.pos, &"", "fire", "tree")
 		fire_left -= dt
 		_fire_tick -= dt
+
+
+## 땅울림(힘 28 나): 룬빛 cost 넘는 기술이 끝나면 0.1초 뒤 그 자리(파수꾼 = 내 자리, 길잡이·점등사 = 마지막으로 맞힌 자리) r m가
+## 한 번 더 울림 — 세기 = 그 기술이 한 적에게 준 피해 합(가장 많이 받은 적, 치명 뺌) × share. 치명 없고 다른 칸을 안 켬.
+## 되치는 마무리(힘 40 나)를 위해 맺음을 뺀 마지막 기술도 여기서 적어 둠.
+func _tick_shock() -> void:
+	var p := w.player
+	var g := _g()
+	var on := p.act == Player.Act.SKILL
+	if _shock_cast != -1 and (not on or p.cast_n != _shock_cast):
+		var sh := g.tree_node("str.aftershock")
+		if not sh.is_empty() and not _shock_hit.is_empty():
+			var top := 0.0
+			for id: Variant in _shock_hit:
+				top = maxf(top, float(_shock_hit[id]))
+			var at := p.pos if p.class_id == "berserker" else _shock_at
+			_shock_q.append({"t": w.time + 0.1, "pos": at, "amt": top * float(sh.get("share", 0.15)), "r": float(sh.get("r", 3.5))})
+		_shock_cast = -1
+		_shock_hit.clear()
+	if on:
+		_note_cast()
+	var i := 0
+	while i < _shock_q.size():
+		var q: Dictionary = _shock_q[i]
+		if float(q["t"]) > w.time:
+			i += 1
+			continue
+		_shock_q.remove_at(i)
+		var ids: Array[int] = []
+		for o in w.hash.query(q["pos"], float(q["r"]) + 1.2, 1.2):
+			var en := o as Enemy
+			if en != null and en.targetable() and en.pos.distance_to(q["pos"]) - en.radius <= float(q["r"]):
+				ids.append(en.id)
+		for id: int in ids:
+			var en := w.enemy_by_id(id)
+			if en != null and en.targetable():
+				_deal(en, float(q["amt"]), q["pos"], &"", "shock", "tree")
+		w.events.push(&"tree_shock", {"pos": q["pos"], "r": q["r"], "hits": ids.size()})
+var _cast_shock_seen := -1
+
+
+## 새 기술 쓰기를 알아봄(첫 판정이 나무 차례보다 먼저 맞을 수 있어 맞을 때도 부름).
+func _note_cast() -> void:
+	var p := w.player
+	if _shock_cast != -1 or p.cast_n == _cast_shock_seen:
+		return
+	_cast_shock_seen = p.cast_n
+	if p.skill_key != &"ult":
+		_echo_key = p.skill_key
+		_echo_t = w.time
+	var sh2 := _g().tree_node("str.aftershock")
+	var def: Dictionary = p.skills.get(p.skill_key, {})
+	if not sh2.is_empty() and float(def.get("cost", 0.0)) >= float(sh2.get("cost", 24.0)) - 1e-4:
+		_shock_cast = p.cast_n
+		_shock_key = p.skill_key
+
+
+## 기술이 적을 맞혔다(World.hit_enemy · strike_area, src skill): 땅울림이 셀 피해. amount = 받은 피해(치명이면 치명 배 뺌).
+func on_skill_hit(e: Enemy, amount: float, key: StringName, crit: bool) -> void:
+	if w.player.act == Player.Act.SKILL:
+		_note_cast()
+	if _shock_cast == -1 or node_src != "" or key != _shock_key or w.player.cast_n != _shock_cast:
+		return
+	var a := amount / (w.player.crit_mul if crit and w.player.crit_mul > 0.0 else 1.0)
+	_shock_hit[e.id] = float(_shock_hit.get(e.id, 0.0)) + a
+	_shock_at = e.pos
+
+
+## 평타 마지막 타(World._resolve_player_strike): 되치는 마무리(힘 40 나) — 10초 안에 쓴 맺음 빼고 마지막 기술이 k배로 다시 나감(룬빛·대기 없음, cd초에 한 번).
+func on_combo_last() -> void:
+	var el := _g().tree_node("str.echo_last")
+	if el.is_empty() or _echo_key == &"" or w.time - _echo_t > 10.0 or w.time < _echo_ready:
+		return
+	if not w.player.skills.has(_echo_key):
+		return
+	_echo_ready = w.time + float(el.get("cd", 6.0))
+	w.echo_skill(_echo_key, float(el.get("k", 0.5)))
 
 
 ## 숨등을 부었다(Player.tick): 타오르는 숨등(체력 18 나) — 내 둘레 r m가 t초 탐(1초에 mul배, 다시 부으면 시간만 다시). 색 = 자동 룬 공명.

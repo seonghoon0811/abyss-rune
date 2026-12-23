@@ -755,3 +755,116 @@ func test_vit_cheat_death() -> void:
 	p.take_hit(p.hp_max * 10.0)
 	check(p.act == Player.Act.DOWN, "120초 안 둘째는 쓰러짐")
 	World.release_made()
+
+
+# ------------------------------------------------------------------ 힘 길 「나」 다섯(g1.3.374)
+
+func _last_swing(w: World, dir := Vector2.RIGHT) -> Array[Dictionary]:
+	var p := w.player
+	p.strike = p.combo_hits.size() - 1
+	p.swing_dir = dir
+	w._resolve_player_strike()
+	return w.events.drain()
+
+
+## 넓은 마무리(4 나): 평타 마지막 타 +40%(넓이 끝 60%에 함께).
+func test_wide_last() -> void:
+	var hit := []
+	for tree: String in ["", "str=4:b"]:
+		var w := _world()
+		_lv(w, 10, tree)
+		_step(w, 0.05)
+		var p := w.player
+		var reach := float(p.combo_hits[p.combo_hits.size() - 1]["range"])
+		var e := _dummy(w, p.pos + Vector2(4, 0))
+		_step(w, 0.05)
+		e.pos = p.pos + Vector2((reach + p.radius) * 1.2 + e.radius, 0)
+		_last_swing(w)
+		hit.append(e.hp < e.hp_max)
+		if tree != "":
+			near(p.combo_wide_k(), 1.4, 0.0001, "+40%")
+			p.growth._gear_sum["area"] = 0.5
+			near(p.combo_wide_k(), 1.0 + 0.6 - 0.5 - p.tree_area(), 0.0001, "장비 넓힘과 더해 60%까지")
+		World.release_made()
+	eq(hit, [false, true], "마지막 타가 1.2배 거리의 적에게 닿음(칸 없으면 안 닿음)")
+
+
+## 빈틈 노리기(9 나): 무력화된 적 +25% · 큰 적 사냥(18 나): 정예·네임드·보스 +12%.
+func test_broken_and_big_game() -> void:
+	var w := _world()
+	_lv(w, 20, "str=18:bbb")
+	var e := _dummy(w, w.player.pos + Vector2(3, 0))
+	var k0 := w.tree.dmg_k(e)
+	e.state = Enemy.State.GROGGY
+	near(w.tree.dmg_k(e) - k0, 0.25, 0.0001, "무력화 +25%")
+	e.state = Enemy.State.IDLE
+	e.rank = "elite"
+	near(w.tree.dmg_k(e) - k0, 0.12, 0.0001, "정예 +12%")
+	World.release_made()
+
+
+## 땅울림(28 나): 룬빛 24 넘는 기술이 끝나면 0.1초 뒤 그 자리 3.5m가 한 적 합의 15%로 한 번 더(파수꾼 = 내 자리).
+func test_aftershock() -> void:
+	var w := _world()
+	_lv(w, 30, "str=28:bbbb")
+	_step(w, 0.05)
+	var p := w.player
+	var e := _dummy(w, p.pos + Vector2(1.5, 0))
+	_step(w, 0.05)
+	p.rune = p.rune_max
+	var c := PlayerCmd.new()
+	c.cursor = e.pos
+	c.presses[&"skill_q"] = true
+	w.step(c)
+	var evs: Array[Dictionary] = w.events.drain()
+	evs.append_array(_step(w, 3.0))
+	var sk := 0.0
+	var shock := 0.0
+	var rang := false
+	for ev: Dictionary in evs:   # 울리기 앞의 기술 피해만(잿불 회오리가 남긴 불길은 기술이 끝난 뒤에도 탐)
+		if ev.get("kind") == &"tree_shock":
+			rang = true
+		if ev.get("kind") == &"hit" and int(ev["id"]) == e.id:
+			if str(ev.get("tree", "")) == "shock":
+				shock += float(ev["dmg"])
+			elif str(ev.get("src", "")) == "skill" and not rang:
+				sk += float(ev["dmg"])
+	eq(_of(evs, &"tree_shock").size(), 1, "한 번 울림")
+	check(sk > 0.0, "기술이 맞힘")
+	near(shock, sk * 0.15, sk * 0.03, "그 기술 한 적 합의 15%")
+	World.release_made()
+
+
+## 되치는 마무리(40 나): 평타 마지막 타에 10초 안 마지막 기술(맺음 빼고)이 절반 세기로 다시 — 6초에 한 번.
+func test_echo_last() -> void:
+	var w := _world()
+	_lv(w, 45, "str=40:bbbbb")
+	_step(w, 0.05)
+	var p := w.player
+	var e := _dummy(w, p.pos + Vector2(2, 0))
+	_step(w, 0.05)
+	p.rune = p.rune_max
+	var c := PlayerCmd.new()
+	c.cursor = e.pos
+	c.presses[&"skill_w"] = true
+	w.step(c)
+	var evs: Array[Dictionary] = w.events.drain()
+	evs.append_array(_step(w, 1.5))
+	var first := 0.0
+	for ev: Dictionary in evs:
+		if ev.get("kind") == &"hit" and int(ev["id"]) == e.id and str(ev.get("src", "")) == "skill":
+			first += float(ev["dmg"])
+	var rune0 := p.rune
+	var cd0 := float(p.skill_cd[&"skill_w"])
+	var ev2 := _last_swing(w)
+	eq(_of(ev2, &"tree_echo").size(), 1, "다시 나감")
+	ev2.append_array(_step(w, 1.5))
+	check(p.rune >= rune0, "룬빛 안 씀")
+	check(float(p.skill_cd[&"skill_w"]) <= cd0, "대기 안 돎")
+	var echo := 0.0
+	for ev: Dictionary in ev2:
+		if ev.get("kind") == &"hit" and int(ev["id"]) == e.id and str(ev.get("src", "")) == "skill":
+			echo += float(ev["dmg"])
+	near(echo, first * 0.5, first * 0.05, "절반 세기")
+	eq(_of(_last_swing(w), &"tree_echo").size(), 0, "6초 안엔 다시 안 함")
+	World.release_made()

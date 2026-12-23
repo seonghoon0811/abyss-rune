@@ -1171,11 +1171,15 @@ func _foe_named(nm: String, kind: String) -> String:
 ## 플레이어 타격 순간: 부채꼴 안 적을 모두 벤다(공간 해시로 후보만).
 func _resolve_player_strike() -> void:
 	var h: Dictionary = player.combo_hits[player.strike]
+	var last := player.strike == player.combo_hits.size() - 1
+	if last and tree != null:
+		tree.on_combo_last()   # 되치는 마무리(힘 40 나)
+	var wk := player.combo_wide_k() if last else 1.0   # 넓은 마무리(힘 4 나)
 	if h.has("proj"):
-		_fire_combo(h)
+		_fire_combo(h, wk)
 		return
-	var rng_m := float(h["range"])
-	var half := deg_to_rad(float(h["arc"])) * 0.5
+	var rng_m := float(h["range"]) * wk
+	var half := deg_to_rad(float(h["arc"])) * 0.5 * wk
 	var knock := float(h.get("knock", 0.0))
 	var hit_n := 0
 	var killed := 0
@@ -1225,9 +1229,13 @@ func _resolve_player_strike() -> void:
 
 
 ## 활·지팡이 평타(g1.3.113): 부채꼴 대신 화살·룬 탄을 쏜다. 룬빛은 맞힌 순간(ClassCombat). 마지막 타면 메아리 화살 룬.
-func _fire_combo(h: Dictionary) -> void:
+func _fire_combo(h: Dictionary, wk := 1.0) -> void:
 	var p: Dictionary = (h["proj"] as Dictionary).duplicate()
 	p["mul"] = float(h["mul"])
+	if wk > 1.0:   # 넓은 마무리: 꿰뚫는 줄의 굵기와 터짐 · 솟는 빛의 반지름
+		p["width"] = float(p.get("width", 0.6)) * wk
+		if p.has("explode_r"):
+			p["explode_r"] = float(p["explode_r"]) * wk
 	p["knock"] = float(h.get("knock", 0.0))
 	var from := player.pos + player.swing_dir * 0.5
 	combat.fire(from, player.swing_dir, p, "combo", &"combo")
@@ -1262,6 +1270,30 @@ func _twin(p: Dictionary, origin: Vector2, dir: Vector2, key: StringName, how: S
 	if _twin_cast != player.cast_n:
 		_twin_cast = player.cast_n
 		events.push(&"tree_twin", {"key": key, "pos": player.pos, "gap": float(tw.get("gap", 0.25))})
+
+
+## 되치는 마무리(패시브 힘 40 나): 그 기술의 판정을 k배로 한 번 더(평타 방향·지금 자리, 룬빛·대기·셈·룬 변화 덤 없음). 판정 사이 간격은 그대로.
+func echo_skill(key: StringName, k: float) -> void:
+	var def: Dictionary = player.skills.get(key, {})
+	var sts: Array = player.skill_strikes(def)
+	if sts.is_empty():
+		return
+	var dir := player.swing_dir
+	var tgt := enemy_by_id(player.attack_target)
+	var aim := tgt.pos if tgt != null and tgt.targetable() else player.pos + dir * 3.0
+	var t0 := float((sts[0] as Dictionary).get("t", 0.0))
+	for sp: Variant in sts:
+		if not sp is Dictionary:
+			continue
+		var q: Dictionary = (sp as Dictionary).duplicate(true)
+		_scale_mul(q, k)
+		var shp := str(q.get("shape", "circle"))
+		var how := "fan" if shp == "proj" else ("zone" if shp == "zone" else "p")
+		var at := aim if bool(q.get("aim", false)) or how == "zone" else player.pos
+		var pd := {"t": maxf(float(q.get("t", 0.0)) - t0, 0.0) + 0.05, "origin": at, "dir": dir, "src": "skill", "key": key, "kind": "echo", "quiet": true}
+		pd[how] = q
+		_pending.append(pd)
+	events.push(&"tree_echo", {"key": key, "pos": player.pos, "dir": dir})
 
 
 ## 판정 정의 안의 모든 "mul"(끝 터짐·남는 바닥 등 안쪽까지)에 k를 곱함.
@@ -1303,6 +1335,8 @@ func hit_enemy(e: Enemy, mul: float, knock: float, dir: Vector2, src: String, ke
 		_on_kill(e, dir)
 	if src == "auto" and tree != null:
 		tree.on_auto_hit(e, key, amount)
+	if src == "skill" and tree != null:
+		tree.on_skill_hit(e, amount, key, is_crit)   # 땅울림이 셀 피해(힘 28 나)
 	if is_crit and tree != null:
 		tree.on_crit(e, amount, src, key, died)   # 튀는 치명타·멈추지 않는 칼(민첩 4·28·40 가)
 	if is_crit and src != "auto":
@@ -3097,6 +3131,8 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 				if p.get("kill_split") is Dictionary:
 					_kill_split(p["kill_split"], e.pos, hdir, key)
 			_on_kill(e, hdir)
+		if src == "skill" and tree != null:
+			tree.on_skill_hit(e, amount, key, is_crit)
 		if is_crit and tree != null:
 			tree.on_crit(e, amount, src, key, died)
 		if is_crit and src != "auto":
