@@ -285,7 +285,7 @@ _BAL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "dat
 with open(_BAL, encoding="utf-8") as _f:
     _B = json.load(_f)
 MOVES: dict = dict(_B["boss"]["moves"])
-MOVES.update({k: v for k, v in _B.get("named", {}).get("moves", {}).items() if k.split("_")[0] in ("orban", "nm")})
+MOVES.update({k: v for k, v in _B.get("named", {}).get("moves", {}).items() if k.split("_")[0] in ("orban", "nm", "bq", "er", "rd", "cv", "dn", "cn", "st", "cr")})
 
 # 보스마다: 이름 · 재질(맞는 소리) · 목소리 원재료(음높이) · 몸 소리
 WHO = {
@@ -301,6 +301,15 @@ WHO = {
     "gate": ("문짝지기 드랄", "metal", ("VOXEfrt_Male02Effort", -4), "armor"),
     "orban": ("봉화지기 오르반", "husk", ("FSzombie_", -4), "lantern"),
     "nm": ("우리 스물여섯", "flesh", ("FSzombie_", -6), "chain"),
+    # 들판의 이름 있는 짐승 여덟(g1.3.481)
+    "bq": ("흰 이빨 바르크", "flesh", ("FSdog_growl_", -3), "hide"),
+    "er": ("외귀", "flesh", ("FSdog_growl_", 2), "hide"),
+    "rd": ("갈대 밑에 엎드린 것", "flesh", ("FSgrowl_big_", -5), "hide"),
+    "cv": ("벼랑을 타는 뿔", "stone", ("FSbreath_beast_", 1), "hide"),
+    "dn": ("굴에서 나온 어미", "flesh", ("FSroar_big_", -4), "hide"),
+    "cn": ("재를 핥는 것", "flesh", ("FSgrowl_big_", -2), "hide"),
+    "st": ("소금에 전 이마", "stone", ("FSbreath_beast_", -5), "hide"),
+    "cr": ("검은 깃 어미", "flesh", ("FScrow_", -5), "hide"),
 }
 # 처음부터 있던 드랄 기술(gate_shove 등)은 다른 모듈(r_abbey 등)이 이미 만든다 — 여기서는 새것만
 OLD_OWN = {"gate_shove", "gate_bar", "gate_relay", "gate_rush", "gate_fall", "gate_plant"}

@@ -4367,18 +4367,6 @@ func _resolve_order(eid: int, o: Dictionary) -> void:
 		events.push(&"player_snared", {"time": float(o["snare"]), "pos": player.pos})
 	if landed and float(o.get("push", 0.0)) > 0.0 and player.alive:
 		player.push(o["dir"] as Vector2, float(o["push"]))
-	# 끌어당김(사슬 갈고리): 맞으면 기술 쓴 자리 쪽으로 pull m(벽 앞에서 멈춤)
-	if landed and float(o.get("pull", 0.0)) > 0.0 and player.alive:
-		var to: Vector2 = o.get("from", o["center"])
-		var d := to - player.pos
-		var go := minf(float(o["pull"]), maxf(d.length() - 1.6, 0.0))
-		var n := d.normalized() if d.length_squared() > 1e-4 else Vector2.ZERO
-		var step := 0.0
-		while step + 0.25 <= go and nav.walkable(player.pos + n * (step + 0.25)):
-			step += 0.25
-		if step > 0.0:
-			player.teleport(player.pos + n * step)
-			events.push(&"player_pulled", {"from": to, "to": player.pos})
 	# 남는 장판: tick초마다 같은 자리 다시 판정(예고 없이 짧게 깜박이며) — linger초 동안
 	var lg := float(o.get("linger", 0.0))
 	if o.has("lingering") and lg <= 0.0:
@@ -4390,7 +4378,6 @@ func _resolve_order(eid: int, o: Dictionary) -> void:
 		nx["delay"] = tk + float(o.get("late", 0.0))   # g1.3.350: 늦은 만큼 당겨 tick초 간격을 지킴(예전엔 한 번마다 1/60초씩 밀림)
 		nx["dmg"] = float(o["dmg"]) * (0.35 if not o.has("lingering") else 1.0)
 		nx["lingering"] = true
-		nx["pull"] = 0.0
 		var e := enemy_by_id(eid)
 		if e != null and e.state != Enemy.State.DEAD:
 			_enemy_order(e, nx)

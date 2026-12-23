@@ -795,11 +795,6 @@ func on_events(list: Array[Dictionary]) -> void:
 				vfx.sparks(Vector3(rp.x, 0.3, rp.y), Vector3.UP, Color(0.7, 0.85, 0.95), 10, 3.0, 50.0, 0.6, 0.35, 5.0)
 			&"player_snared":
 				toss.snare(player_view, world.player)
-			&"player_pulled":   # 사슬 갈고리에 끌려옴
-				var pf: Vector2 = e["from"]
-				var pt: Vector2 = e["to"]
-				fx.fissure(Vector3(pt.x, 0.05, pt.y), Vector3(pf.x, 0.05, pf.y), 0.25)
-				_shake_req = maxf(_shake_req, 0.2)
 			&"enemy_tele_cancel":
 				fx.cancel_telegraph(int(e["id"]))
 				toss.cancel(int(e["id"]))

@@ -130,7 +130,7 @@ func test_world_order_knocks() -> void:
 	w.step(_cmd(p.pos))
 	w.events.drain()
 	var o := {"shape": "circle", "center": p.pos, "dir": Vector2.LEFT, "r": 2.5, "dmg": 10.0, "fx": "slam", "move": "smash", "delay": 0.0,
-		"linger": 0.0, "push": 0.0, "pull": 0.0}
+		"linger": 0.0, "push": 0.0}
 	w._resolve_order(e.id, o)
 	var evs := w.events.drain()
 	eq(p.held_kind, "knock", "보스 내려찍기 판정에 맞으면 넘어짐")

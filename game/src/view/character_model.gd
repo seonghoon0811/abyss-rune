@@ -1279,7 +1279,7 @@ var _behind: ShaderMaterial   ## 큰 몸 뒤 실루엣
 var overlay_edge := 0.0
 
 
-func set_edge(k: float, c: Color) -> void:
+func set_edge(k: float, c: Color, top := 0.0) -> void:
 	overlay_edge = k
 	if k > 0.0:
 		if _overlay == null:
@@ -1287,6 +1287,7 @@ func set_edge(k: float, c: Color) -> void:
 			_overlay.shader = OVERLAY_SHADER
 		_overlay.set_shader_parameter(&"edge", k)
 		_overlay.set_shader_parameter(&"edge_color", c)
+		_overlay.set_shader_parameter(&"edge_top", top)
 	set_overlay(0.0, 0.0)
 
 

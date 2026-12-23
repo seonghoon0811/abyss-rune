@@ -1861,7 +1861,7 @@ func _order(st: Dictionary, pl: Player, rng: Rng = null) -> Dictionary:
 		_spots.append(center)
 	_last_center = center
 	var o := {"shape": shape, "center": center, "dir": dir, "delay": _lead(st) * tempo,
-		"linger": float(st.get("linger", 0.0)), "tick": float(st.get("tick", 0.5)), "pull": float(st.get("pull", 0.0)),
+		"linger": float(st.get("linger", 0.0)), "tick": float(st.get("tick", 0.5)),
 		"push": float(st.get("push", 0.0)),
 		"from": here,
 		"dmg": dmg * float(st.get("dmg", 1.0)), "r": float(st.get("r", 2.5)), "r0": float(st.get("r0", 0.0)),

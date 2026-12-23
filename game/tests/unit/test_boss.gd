@@ -220,12 +220,17 @@ func test_boss_new_mechanics() -> void:
 	w3.player.hp_max = 99999.0
 	w3.player.hp = 99999.0
 	var e3 := _kit_boss(w3, "dungeon_02", "slaver")
-	e3.set_moves(bs["moves"], ["chain_hook", "smash"], bs["boss_cfg"])   # 모르크에게서 뺀 기술(g1.3.243) — 끌어옴 규칙은 그대로 본다
+	e3.set_moves(bs["moves"], ["chain_hook", "smash"], bs["boss_cfg"])   # 482: 적은 주인공을 끌어당기지 않는다
 	e3.teleport(w3.player.pos + Vector2(7, 0))
 	var p0 := w3.player.pos
 	_force(w3, e3, "chain_hook")
 	_run(w3, c, 1.0)
-	check(w3.player.pos.distance_to(e3.pos) < p0.distance_to(e3.pos) - 2.0, "사슬 갈고리: 맞으면 끌려옴 (%.1f → %.1fm)" % [p0.distance_to(e3.pos), w3.player.pos.distance_to(e3.pos)])
+	check(w3.player.pos.distance_to(p0) < 0.1, "사슬 내리박기: 맞아도 끌려오지 않음 (%.1fm 옮겨짐)" % w3.player.pos.distance_to(p0))
+	for group: String in ["boss", "named"]:
+		var moves: Dictionary = default_data().section(group)["moves"]
+		for id: String in moves:
+			for st: Dictionary in moves[id].get("strikes", []) + moves[id].get("after", []):
+				check(not st.has("pull"), "%s: 끌어당기는 판정이 없다" % id)
 	# 남는 장판
 	var w4 := _world()
 	w4.player.hp_max = 99999.0
