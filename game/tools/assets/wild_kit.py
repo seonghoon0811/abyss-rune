@@ -350,7 +350,35 @@ def ht_den():
     p.save("ht_den", both=(DARK,))
 
 
-ALL = (cb_rut, cb_dug, cb_sunk, cb_alloy, lg_split, lg_sawn, lg_hollow, lg_drift, tr_wind, tr_bolt, tr_char, tr_pollard, bo_split, bo_scale, bo_worn, ht_pit, ht_ash, ht_den)
+def char_tuft(name, seed, embers):
+    """불탄 그루 한 포기(폭 0.7m). 검은 대가 가늘어지며 휘고, 몇은 끝이 꺾여 늘어졌다. 밑동의 재 속에 아직 붉은 데가 있을 수 있다.
+    예전 것은 네모난 막대를 직각으로 이어 붙여 게임에서 스테이플러 심으로 보였다(12-24)."""
+    p, g = Piece(), random.Random(seed)
+    for i in range(17):
+        a, d = g.uniform(0, math.tau), g.uniform(.01, .2)
+        c, s = math.cos(a), math.sin(a)
+        h, out = g.uniform(.12, .46), g.uniform(.02, .16)
+        b = Vector((c * d, s * d, -.02))
+        q = [b, b + Vector((c * out * .3, s * out * .3, h * .55)), b + Vector((c * out, s * out, h))]
+        if i % 5 == 0:                                                # 꺾여 늘어진 끝
+            q.append(q[-1] + Vector((c * .07, s * .07, -.03 - h * .22)))
+        p.tube(q, g.uniform(.011, .02), "char_stalk", n=3, taper=.3)
+    heap(p, (0, 0, 0), .2, .18, .04, "char_stalk", seed, 0, 8, 2)
+    for i in range(embers):
+        a = g.uniform(0, math.tau)
+        p.box((math.cos(a) * .15, math.sin(a) * .15, .035), (g.uniform(.02, .04), .013, .01), "cinder", rot=(0, 0, a), bevel=0)
+    p.save(name)
+
+
+def ld_char():
+    char_tuft("ld_char", 31, 0)
+
+
+def ld_char_b():
+    char_tuft("ld_char_b", 37, 3)
+
+
+ALL = (ld_char, ld_char_b, cb_rut, cb_dug, cb_sunk, cb_alloy, lg_split, lg_sawn, lg_hollow, lg_drift, tr_wind, tr_bolt, tr_char, tr_pollard, bo_split, bo_scale, bo_worn, ht_pit, ht_ash, ht_den)
 
 if __name__ == "__main__":
     for f in ALL:
