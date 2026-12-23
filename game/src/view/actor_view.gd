@@ -232,6 +232,30 @@ const CLASS_CLIPS := {
 }
 
 
+## 「다른 기술」이 된 변화의 몸동작(진화 def.form → 동작). 바탕 기술과 몸짓부터 달라야 한다. hit = 첫 판정 시간에 맞춤(warp).
+const FORM_CLIPS := {
+	"tornado": {"anim": "gs_swing", "from": 0.0, "hit": 0.55, "one_hand": false, "warp": [[0.55, 1.375], [9.0, 1.0]], "until": 1.1},
+	"sky_sword": {"anim": "b_ram", "from": 0.35, "hit": 0.95, "one_hand": false, "warp": [[0.95, 1.2], [9.0, 1.0]], "until": 1.5, "glow": 1.0},
+	"rain": {"anim": "h_sky", "chain": "h_sky_c", "ready": 1.1, "from": 0.0, "hit": 0.34, "warp": [[9.0, 1.0]]},
+	"fence": {"anim": "h_seek", "chain": "h_seek_c", "ready": 1.15, "from": 0.0, "hit": 0.4, "warp": [[9.0, 1.0]]},
+	"jet": {"anim": "l_sunspear", "from": 0.0, "hit": 0.8, "loop": [0.95, 1.35], "warp": [[0.8, 2.0], [9.0, 0.7]]},
+	"ice": {"anim": "l_icewave", "from": 0.0, "hit": 0.35, "warp": [[9.0, 1.0]]},
+	"orbit": {"anim": "b_throw", "from": 0.0, "hit": 0.30, "one_hand": true, "warp": [[9.0, 1.0]], "until": 0.7},
+	"wave": {"anim": "b_shatter", "from": 0.0, "hit": 0.36, "one_hand": false, "warp": [[9.0, 1.0]], "until": 1.0},
+	"lava": {"anim": "b_exec", "from": 0.0, "hit": 0.48, "one_hand": true, "warp": [[9.0, 1.0]], "until": 1.0},
+	"quake": {"anim": "b_leap_slam", "from": 0.30, "hit": 1.32, "one_hand": false, "warp": [[0.55, 2.78], [1.26, 1.65], [1.32, 3.0], [9.0, 1.2]], "until": 1.75, "glow": 0.8},
+	"bomb": {"anim": "h_pierce", "chain": "h_pierce_c", "ready": 1.22, "from": 0.0, "hit": 0.6, "warp": [[9.0, 1.0]]},
+	"stars": {"anim": "h_dawn", "chain": "h_dawn_c", "ready": 1.08, "from": 0.0, "hit": 0.5, "warp": [[9.0, 1.0]]},
+	"cloud": {"anim": "h_sky", "chain": "h_sky_c", "ready": 1.1, "from": 0.0, "hit": 0.34, "warp": [[9.0, 1.0]]},
+	"comet": {"anim": "l_sunset", "from": 0.0, "hit": 1.15, "warp": [[1.15, 1.6], [9.0, 1.0]]},
+	"orb": {"anim": "l_atk3", "from": 0.0, "hit": 0.4, "one_hand": true, "warp": [[9.0, 1.0]]},
+}
+
+
+static func form_clip(pl: Player, base: Dictionary) -> Dictionary:
+	return FORM_CLIPS.get(str((pl.skills.get(pl.skill_key, {}) as Dictionary).get("form", "")), base)
+
+
 ## 이 직업의 평타 동작 목록(파수꾼 = COMBO_CLIPS).
 static func combo_clips(cid: String) -> Array:
 	return (CLASS_CLIPS[cid]["combo"] as Array) if CLASS_CLIPS.has(cid) else COMBO_CLIPS
@@ -441,7 +465,7 @@ func _drive_player(pl: Player) -> void:
 			_tick_clip()
 			model.set_speed(pl.cur_speed)
 		Player.Act.SKILL:
-			var sc: Dictionary = SKILL_CLIPS.get(pl.skill_id, SKILL_CLIPS[&"gareum"])
+			var sc: Dictionary = form_clip(pl, SKILL_CLIPS.get(pl.skill_id, SKILL_CLIPS[&"gareum"]))
 			var gl := str((pl.skills.get(pl.skill_key, {}) as Dictionary).get("glyph", ""))
 			if GLYPH_CLIPS.has(gl):
 				sc = GLYPH_CLIPS[gl]
@@ -569,7 +593,7 @@ func _drive_class(pl: Player, cc: Dictionary, new_act: bool) -> void:
 			_tick_clip()
 			model.set_speed(pl.cur_speed)
 		Player.Act.SKILL:
-			var sc: Dictionary = (cc["skills"] as Dictionary).get(pl.skill_id, {})
+			var sc: Dictionary = form_clip(pl, (cc["skills"] as Dictionary).get(pl.skill_id, {}))
 			if (new_act or pl.act_t < _last_act_t) and not sc.is_empty():
 				_start_clip(sc, 0.06)
 			_tick_clip()

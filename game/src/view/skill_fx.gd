@@ -752,9 +752,9 @@ func _tick_cues(pl: Player, dt: float) -> void:
 		_cue_last = -1.0
 		_comet_end()
 		return
-	if pl.skill_id != &"salbyeol" and pl.skill_id != &"chidaleum":
+	if pl.look_id() != &"salbyeol" and pl.look_id() != &"chidaleum":
 		_comet_end()
-	var key := pl.skill_id   # 칸이 아니라 끼운 기술(g1.3.178)
+	var key := pl.look_id()   # 칸이 아니라 끼운 기술(g1.3.178)
 	var t := pl.act_t
 	if key != _cue_key or t < _cue_last:
 		_cue_key = key
@@ -978,13 +978,13 @@ func _comet_end() -> void:
 
 
 func _tick_whirl(pl: Player, dt: float) -> void:
-	var on := pl.act == Player.Act.SKILL and pl.skill_id == &"hoeri"
+	var on := pl.act == Player.Act.SKILL and pl.look_id() == &"hoeri"
 	_whirl_fade = move_toward(_whirl_fade, 1.0 if on else 0.0, dt / (0.12 if on else 0.25))
 	_whirl.visible = _whirl_fade > 0.01
 	if not _whirl.visible:
 		return
 	var r := 3.1
-	var def: Dictionary = pl.skills.get(pl.skill_key, {}) if pl.skill_id == &"hoeri" else {}
+	var def: Dictionary = pl.skills.get(pl.skill_key, {}) if pl.look_id() == &"hoeri" else {}
 	if def.has("strikes"):
 		r = float((def["strikes"] as Array)[0].get("radius", 3.1))
 	var feet := player_view.position

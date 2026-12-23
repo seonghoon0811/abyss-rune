@@ -30,7 +30,7 @@ const N_BOLT := 360
 const N_FLING := 900
 const N_SHAFT := 560                         ## 화살비로 땅에 꽂힌 화살
 const N_PILLAR := 16                         ## 기둥만 한 화살
-const N_BLAST := 48
+const N_BLAST := 128
 const N_FLAME := 110                         ## 묶음(큰 불·작은 불)마다
 const N_VOL := 18                            ## 속이 찬 불(한 화면에 함께)
 const N_LIGHT := 8
@@ -1180,6 +1180,8 @@ static func owns(z: Dictionary) -> bool:
 func _sync_zones(dt: float) -> void:
 	var seen := {}
 	for z: Dictionary in world.combat.zones:
+		if str(z.get("form", "")) != "":
+			continue
 		var id := int(z["id"])
 		var glyph := str(z.get("glyph", ""))
 		if str(z["kind"]) == "storm_rain":   # 쉬지 않는 비

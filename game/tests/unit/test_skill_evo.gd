@@ -99,10 +99,12 @@ func test_recast_dash() -> void:
 func test_sonagi_evolutions() -> void:
 	var w := _world("hunter")
 	var p := w.player.pos
+	var under := _dummy(w, p + Vector2(8.0, 0.0))
 	_form(w, "sonagi", "a2")
-	var evs := _run(w, _cmd(p + Vector2(10.0, 0.0), &"skill_w"), 2.6)
-	var shots := _of(evs, &"proj_fire").filter(func(e: Dictionary) -> bool: return e["skey"] == &"skill_w").size()
-	check(shots == 16, "걷는 질풍: 열여섯 발(%d)" % shots)
+	var evs := _run(w, _cmd(p + Vector2(8.0, 0.0), &"skill_w"), 5.2)
+	var rained := _of(evs, &"hit").filter(func(e: Dictionary) -> bool: return e["id"] == under.id).size()
+	check(_forms(evs) == ["rain"] and rained >= 10, "쫓는 화살비: 커서 자리에 비가 한 번 서고 그 아래 적이 여러 번 맞음(%d)" % rained)
+	check(_of(evs, &"proj_fire").filter(func(e: Dictionary) -> bool: return e["skey"] == &"skill_w").is_empty(), "원래의 연사는 안 나감")
 	w = _world("hunter")
 	p = w.player.pos
 	var tg := _dummy(w, p + Vector2(7.0, 4.0))
@@ -133,9 +135,9 @@ func test_spin_end_slam_and_orbit() -> void:
 	p = w.player.pos
 	_targets(w)
 	_form(w, "hoeri", "a2")
-	evs = _run(w, _cmd(p, &"skill_w"), 3.2)
-	check(_of(evs, &"orbit_on").size() == 1, "잿불 태풍: 불기둥 넷이 몸 둘레를 돎")
-	check(_of(evs, &"proj_fire").filter(func(e: Dictionary) -> bool: return e["style"] == "fire_pillar").size() == 4, "끝에 바깥으로 흩어짐")
+	evs = _run(w, _cmd(p, &"skill_w"), 7.5)
+	check(_forms(evs) == ["tornado", "tornado", "tornado"], "불회오리 떼: 떠도는 회오리 셋(%s)" % str(_forms(evs)))
+	check(_of(evs, &"delayed_strike").filter(func(e: Dictionary) -> bool: return str(e.get("look", "")) == "twist_pop").size() == 3, "저마다 끝에 한 번씩 터짐")
 
 
 func test_ring_wall_hold_drop() -> void:
@@ -143,8 +145,9 @@ func test_ring_wall_hold_drop() -> void:
 	var p := w.player.pos
 	var far := _dummy(w, p + Vector2(9.5, 0.0))
 	_form(w, "gareum", "a2")
-	var evs := _run(w, _cmd(p + Vector2(5.0, 0.0), &"skill_w"), 2.2)
-	check(_of(evs, &"hit").filter(func(e: Dictionary) -> bool: return e["id"] == far.id).size() == 1, "보름달: 빛 테가 9.5m 적을 한 번 침")
+	var evs := _run(w, _cmd(p + Vector2(5.0, 0.0), &"skill_w"), 3.2)
+	check(_of(evs, &"hit").filter(func(e: Dictionary) -> bool: return e["id"] == far.id).size() >= 2, "마지막 심판: 9.5m 적에게 대검과 마지막 큰 대검이 떨어짐")
+	check(w.player.pos.distance_to(p) < 1.0, "단죄의 내닫기는 하지 않음")
 	w = _world()
 	p = w.player.pos
 	_form(w, "neoseol", "a2")
@@ -153,15 +156,17 @@ func test_ring_wall_hold_drop() -> void:
 	check(_of(evs, &"delayed_strike").filter(func(e: Dictionary) -> bool: return e["sub"] == "wall_fall").size() == 3, "3초 뒤 무너지며 터짐")
 	w = _world()
 	p = w.player.pos
+	var near := _dummy(w, p + Vector2(3.0, 0.0))
 	_form(w, "paengi", "b")
-	evs = _run(w, _cmd(p + Vector2(5.0, 0.0), &"skill_w"), 2.8)
-	check(_of(evs, &"proj_grind").size() >= 4 and _of(evs, &"proj_turn").size() == 1, "맴도는 칼: 끝에서 1초 갈아 내고 돌아옴")
+	evs = _run(w, _cmd(p + Vector2(5.0, 0.0), &"skill_w"), 7.0)
+	check(_forms(evs) == ["orbit"] and _of(evs, &"hit").filter(func(e: Dictionary) -> bool: return e["id"] == near.id).size() >= 12, "몸을 도는 대검: 곁의 적을 6초 동안 벰")
 	w = _world("hunter")
 	p = w.player.pos
 	_dummy(w, p + Vector2(8.0, 0.0))
 	_form(w, "maenun", "a2")
-	evs = _run(w, _cmd(p + Vector2(8.0, 0.0), &"skill_w"), 2.6)
-	check(_of(evs, &"delayed_strike").filter(func(e: Dictionary) -> bool: return e["sub"] == "sky_rain").size() == 6, "꿰뚫린 하늘: 지나온 줄에 하늘 살 여섯")
+	evs = _run(w, _cmd(p + Vector2(8.0, 0.0), &"skill_w"), 3.0)
+	var looks := _of(evs, &"delayed_strike").map(func(e: Dictionary) -> String: return str(e.get("look", "")))
+	check(looks.count("bomb") == 1 and looks.count("bomb_small") == 6, "줄줄이 터지는 화살: 큰 폭발 하나 뒤 작은 폭발 여섯(%s)" % str(looks))
 
 
 func test_trap_chain_and_kill_rune() -> void:

@@ -1200,6 +1200,12 @@ func skill_speed() -> float:
 	return float(sd.get("speed", 1.0)) + (float(sd.get("still_speed", 0.0)) if cast_still else 0.0)
 
 
+## 화면이 이펙트를 고를 이름: 기술이 「다른 기술」로 바뀌었으면(진화 def.form) 그 이름, 아니면 끼운 기술 id.
+func look_id() -> StringName:
+	var f := str((skills.get(skill_key, {}) as Dictionary).get("form", ""))
+	return StringName("form_" + f) if f != "" else StringName(str(skill_id))
+
+
 func skill_strikes(def: Dictionary) -> Array:
 	return def.get("strikes", [])
 
@@ -1497,7 +1503,8 @@ func hurt_react(rank: String, fx: String, from: Vector2, move := "") -> String:
 		return ""
 	var kn: Dictionary = _hurt_cfg.get("knock", {})
 	if bool(kn.get("on", false)) and rank in (kn.get("ranks", []) as Array) and move in (kn.get("moves", []) as Array) and fx in (kn.get("fx", []) as Array) \
-			and held_kind != "knock" and held_kind != "rise" and knock_safe_t <= 0.0:
+			and held_kind != "knock" and held_kind != "rise" and knock_safe_t <= 0.0 \
+			and (last_hit > 0.0 or not bool(kn.get("ward_saves", false))):   # 보호막이 다 막아 낸 한 방에는 안 넘어짐
 		_hold("knock", float(kn.get("time", 1.2)), from)
 		knock_safe_t = float(kn.get("time", 1.2)) + float(kn.get("again", 10.0))
 		knock_n += 1
