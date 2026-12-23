@@ -1971,8 +1971,28 @@ func _read_move(cmd: PlayerCmd) -> void:
 	var moved_goal := _last_goal == Vector2.INF or goal.distance_squared_to(_last_goal) > 0.25
 	if cmd.move_pressed or (_repath_cd <= 0.0 and (moved_goal or lost)):
 		set_path(nav.find_path(pos, goal))
+		_stay_near_side(cmd.cursor)
 		_last_goal = goal
 		_repath_cd = hold_repath if not path.is_empty() else hold_repath * 6.0   # 갈 수 없는 곳이면 드문드문
+
+
+## 막힌 곳(바위·담·집)을 눌렀는데 붙인 자리가 그 너머라 빙 돌아가게 되면, 돌지 않고 누른 쪽 바로 앞까지만 간다(g1.3.548).
+## 사람 손 돌아다니기에서 딴 쪽으로 달린 69번 가운데 48번이 이것이었다. 작은 바위처럼 조금만 도는 길은 그대로 돈다.
+func _stay_near_side(cursor: Vector2) -> void:
+	if path.is_empty() or nav.walkable(cursor):
+		return
+	var length := 0.0
+	var prev := pos
+	for q in path:
+		length += prev.distance_to(q)
+		prev = q
+	if length <= pos.distance_to(prev) * 1.5 + 1.5:
+		return
+	var front := nav.front_of(cursor, pos)
+	if front == Vector2.INF or front.distance_squared_to(pos) < 1.0:
+		return   # 이미 그 앞에 서 있다: 또 누른 것은 돌아서라도 가겠다는 뜻(그대로 세우면 헛누름이 는다)
+	path.clear()
+	path.append(front)
 
 
 ## 막혔을 때 미끄러질 곳: 커서에서 가장 가까운 걸을 곳(slide_reach 안). 길이가 곧은 거리 × slide_detour를 넘으면 원래 자리.

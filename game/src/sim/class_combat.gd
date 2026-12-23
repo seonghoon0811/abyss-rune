@@ -1786,6 +1786,8 @@ func dmg_k(e: Enemy) -> float:
 			v = maxf(v, float(z["vuln"]))
 	if e.hex_t > 0.0:   # 룬 변형 그림자(g1.3.194): 약해져 피해를 더 받음
 		k += e.hex_k
+	if e.frozen():   # 점등사: 언 적은 다음 피해를 더 받음(얼려 깨기)
+		k += float(w.data.section("glyph").get("frozen_bonus", 0.0))
 	return k + v
 
 

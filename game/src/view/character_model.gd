@@ -107,6 +107,8 @@ const NPC_BODIES := {
 	"foe_levy_shield": preload("res://assets/characters/foe_levy_shield.glb"), "foe_levy_bow": preload("res://assets/characters/foe_levy_bow.glb"),
 	"foe_levy_catch": preload("res://assets/characters/foe_levy_catch.glb"), "foe_levy_draw": preload("res://assets/characters/foe_levy_draw.glb"),
 	"foe_levy_chief": preload("res://assets/characters/foe_levy_chief.glb"), "foe_levy_clerk": preload("res://assets/characters/foe_levy_clerk.glb"),
+	# 징발군 우두머리 둘의 제 몸(g1.3.544, tools/assets/levy_heads.py)
+	"foe_berhan": preload("res://assets/characters/foe_berhan.glb"), "foe_sien": preload("res://assets/characters/foe_sien.glb"),
 	# 고대 룬 기계(살 없는 몸, tools/assets/machine_foes.py): 파수병·파수 거상 — 사람 동작 그대로
 	"foe_sentinel": preload("res://assets/characters/foe_sentinel.glb"),
 	"foe_colossus": preload("res://assets/characters/foe_colossus.glb"),
@@ -137,7 +139,7 @@ const KIND_MOVES := {
 ## 살·천·쇠를 새로 빚은 사람 뼈대 보스(g1.3.474, tools/assets/giant_body.py): 색은 정점 색에 있다
 const GIANT_BODIES := ["foe_lampkeeper", "foe_gatekeeper", "foe_morc", "foe_colossus", "foe_gatebearer",
 	"raider_mh", "slaver_mh", "foe_xbow", "foe_priest", "foe_sentinel",
-	"foe_garrison_husk", "foe_garrison_archer", "foe_faceless_shield", "foe_lamp_husk"]
+	"foe_garrison_husk", "foe_garrison_archer", "foe_faceless_shield", "foe_lamp_husk", "foe_berhan", "foe_sien"]
 const RIM_SHADER: Shader = preload("res://src/view/shaders/rim.gdshader")
 const BEHIND_SHADER: Shader = preload("res://src/view/shaders/behind.gdshader")
 ## g1.3.65: 몸에 박힌 룬 결정도 배경의 빛 결정과 같은 셰이더(어두운 유리 몸 + 모서리·안쪽 결만 빛남)로 —
@@ -271,6 +273,7 @@ var body_name := "hero"   ## setup에 받은 몸 이름
 func setup(with_sword: bool, body := "hero", kind := "greatsword") -> void:
 	body_name = body
 	weapon_kind = kind if with_sword else ""
+	_made_of = body
 	if body == "ghoul" or NPC_BODIES.has(body):
 		_model = (GHOUL if body == "ghoul" else NPC_BODIES[body] as PackedScene).instantiate()
 		_model.rotation.y = PI * 0.5
@@ -728,8 +731,10 @@ func _ghoul_glow(rags_tint := Color.WHITE) -> void:
 					m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 					m.albedo_color = Color(0.72, 0.8, 0.84, 0.3)
 				"levy_sap":   # 뽑아 담은 룬: 징발군에서 빛나는 것은 이것뿐
-					m.emission = Color(1.0, 0.74, 0.42)
-					m.emission_energy_multiplier = 0.75
+					m.emission_enabled = true
+					m.albedo_color = Color(0.5, 0.29, 0.1)
+					m.emission = Color(1.0, 0.6, 0.24)
+					m.emission_energy_multiplier = 0.55
 				"foe_stone":   # 고대 검은 석재(이음매 없이 매끈, 살짝 윤)
 					m.albedo_color = Color(0.2, 0.2, 0.22)
 					m.roughness = 0.42
@@ -985,7 +990,7 @@ func add_relic(what: String, fit: Array = []) -> void:
 	var rest := skeleton.get_bone_global_rest(bone)
 	if _relic_kit == null:
 		_relic_kit = EnvKit.new()
-	for m in _relic_kit.meshes("nm_" + what):
+	for m in RelicLook.dress(_relic_kit, "nm_" + what):
 		var mi := MeshInstance3D.new()
 		mi.mesh = m
 		mi.transform = Transform3D(rest.basis.inverse(), Vector3.ZERO)
@@ -1005,6 +1010,33 @@ func set_build(build: Dictionary) -> void:
 	skeleton.move_child(physique, lean.get_index() + 1)   # 기울임 다음, 드리운 천과 발 붙이기 앞
 
 
+## 무기나 투구 장식이 몸에 붙어 구워진 몸들(tools/assets/band_kit.py). 제 것을 들고 쓰면 붙어 있던 것을 잘라 낸다.
+const GEARED := ["raider_mh", "slaver_mh", "foe_xbow", "foe_garrison_husk", "foe_garrison_archer", "foe_faceless_shield"]
+const HEAD_AT := Vector3(0.0, 1.71, 0.0)   ## 머리 한가운데(쉬는 자세, 뼈대 좌표)
+var headgear: Node3D
+var _made_of := ""   ## 어느 몸으로 지었는지(setup의 body)
+
+
+## 머리에 쓴 것(g1.3.490, named_gear.py nm_c_*).
+func add_headgear(what: String) -> void:
+	var h := skeleton.find_bone("Head")
+	if h < 0:
+		return
+	if _made_of in GEARED:
+		GearTrim.cut(skeleton, _model, "Head", HEAD_AT, 0.165)
+	if _relic_kit == null:
+		_relic_kit = EnvKit.new()
+	var att := BoneAttachment3D.new()
+	att.bone_name = "Head"
+	skeleton.add_child(att)
+	headgear = att
+	for m in RelicLook.dress(_relic_kit, "nm_c_" + what):
+		var mi := MeshInstance3D.new()
+		mi.mesh = m
+		mi.transform = skeleton.get_bone_global_rest(h).affine_inverse() * Transform3D(Basis.IDENTITY, HEAD_AT)
+		att.add_child(mi)
+
+
 ## 손에 쥔 물건(g1.3.405, named_kit.py nm_h_*): 자루가 오른손 뼈를 따라가고, 등불 장대면 등불이 끝에 매달려 흔들린다.
 func add_held(what: String) -> void:
 	var h := skeleton.find_bone("hand_r")
@@ -1017,10 +1049,12 @@ func add_held(what: String) -> void:
 	skeleton.add_child(att)
 	var rest := skeleton.get_bone_global_rest(h)
 	var grip := rest.origin.lerp(skeleton.get_bone_global_rest(skeleton.find_bone("middle_01_r")).origin, 0.75)
+	if _made_of in GEARED:
+		GearTrim.cut(skeleton, _model, "hand_r", grip, 0.09)
 	var pole := Node3D.new()
 	pole.transform = rest.affine_inverse() * Transform3D(Basis(Vector3.LEFT, Vector3.BACK, Vector3.UP), grip)
 	att.add_child(pole)
-	for m in _relic_kit.meshes("nm_h_" + what):
+	for m in RelicLook.dress(_relic_kit, "nm_h_" + what):
 		var mi := MeshInstance3D.new()
 		mi.mesh = m
 		pole.add_child(mi)
@@ -1028,7 +1062,7 @@ func add_held(what: String) -> void:
 		var lamp := HangingLamp.new()
 		lamp.position = LAMP_HOOK
 		pole.add_child(lamp)
-		lamp.setup(_relic_kit.meshes("nm_h_lamp"), _relic_kit.named("lamp_crystal"), LAMP_COLD)
+		lamp.setup(RelicLook.dress(_relic_kit, "nm_h_lamp"), _relic_kit.named("lamp_crystal"), LAMP_COLD)
 
 
 const LAMP_HOOK := Vector3(0.0, 0.98, 0.36)   ## 등불 장대 틀에서 등불이 걸리는 점

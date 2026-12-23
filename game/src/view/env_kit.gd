@@ -735,7 +735,7 @@ func occ_variant(mat: Material) -> Material:
 		sm.shader = TRI_OCC_SHADER if sm.shader == TRI_SHADER else UV_OCC_SHADER
 		out = sm
 	elif mat is ShaderMaterial and (mat as ShaderMaterial).shader == CARVE_SHADER:
-		var cm := (mat as ShaderMaterial).duplicate() as ShaderMaterial   # g1.3.553: 성벽·망루에 새긴 룬
+		var cm := (mat as ShaderMaterial).duplicate() as ShaderMaterial   # g1.3.559: 성벽·망루에 새긴 룬
 		cm.shader = CARVE_OCC_SHADER
 		out = cm
 	elif mat is StandardMaterial3D:

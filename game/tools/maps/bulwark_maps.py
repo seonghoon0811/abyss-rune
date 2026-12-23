@@ -286,7 +286,7 @@ def _levy_price(k):
     # 수비장: 말을 마칠 때까지는 사람으로 서 있고, 그 자리에서 싸움이 된다
     # 앞에 방패 다섯, 뒤에 석궁 셋. 저수통 문 쪽을 본다. 천막 둘을 걷어 앞마당을 냈다
     wait = 'l04_sien&!l04_meet&!l04_won'; c = pol(128, 36.6)
-    k.person('foe_levy_chief', 'vhm_idle', c, pol(125, 47), name='수비장 베르한', size=1.18, after=wait, talk='berhan')
+    k.person('foe_berhan', 'bk_idle', c, pol(125, 47), name='수비장 베르한', size=1.42, after=wait, talk='berhan')
     rows = [('levy_shield', 'vsm_idle', 124.2 + 1.9 * i, 33.8) for i in range(5)] + [('levy_bow', 'vbm_idle', 126.1 + 1.9 * i, 32.2) for i in range(3)]
     for kind, anim, a, r in rows: k.person('foe_' + kind, anim, pol(a, r), pol(a, 47), after=wait, name='징발군')
     k.mark('l04_berhan', 'reward', c, reward='levy', name='', faction='levy', need='l04_meet&!l04_won', flag='l04_won', stand=dict(cols=4, gap=1.8, face=facing(c, pol(125, 47))),

@@ -5447,13 +5447,13 @@
     -49.04,
     -6.02
    ],
-   "body": "foe_levy_chief",
-   "anim": "vhm_idle",
+   "body": "foe_berhan",
+   "anim": "bk_idle",
    "face": -159.6,
    "r": 0.4,
    "h": 1.8,
    "phase": 0.0,
-   "size": 1.18,
+   "size": 1.42,
    "name": "수비장 베르한",
    "after": "l04_sien&!l04_meet&!l04_won",
    "talk": "berhan"
