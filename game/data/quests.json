@@ -28,7 +28,7 @@
   "bren": "사슬 감독 브렌",
   "prisoner": "갇힌 사람",
   "freed_one": "풀려난 사람",
-  "marel": "갇힌 순례자 마렐",
+  "marel": "순례자 마렐",
   "orn": "등불지기 오르엔",
   "freed_digger": "발굴꾼",
   "orban": "봉화지기 오르반",
@@ -51,7 +51,8 @@
   "lost_guard": "에른",
   "lior": "리오르",
   "eren": "에른",
-  "convoy_free": "수레에서 풀려난 사람"
+  "convoy_free": "수레에서 풀려난 사람",
+  "yard_free": "늙은 순례자"
  },
  "order": [
   "q_m01",
@@ -2598,6 +2599,80 @@
     ]
    ]
   },
+  "l03_ask": {
+   "quest": "q_l03",
+   "map": "ash_02",
+   "need": "flag:q_m03b&flag:q_l01&!flag:l03_ask&!flag:q_l03",
+   "at": "marel",
+   "r": 5,
+   "fold": 14,
+   "set": "l03_ask",
+   "lines": [
+    [
+     "marel",
+     "저기, 수도원 쪽에 또 가실 일 있으세요? 그 뜰에서 군대가 순례자들을 잡아 뒀대요. 넷이요."
+    ],
+    [
+     "hero",
+     "거긴 이제 아무도 없는데, 군대가 뭐 하러요?"
+    ],
+    [
+     "marel",
+     "사람 룬으로 등을 이었다는 소문이 돌았거든요. 그걸 배우러 온 거예요. 저한테도 물으러 왔었어요."
+    ],
+    [
+     "hero",
+     "뭐라고 하셨어요?"
+    ],
+    [
+     "marel",
+     "모른다고 했죠. 그랬더니 제 팔을 걷어 보고 장부에 뭘 적어 갔어요. 그 사람들, 뭐든 적더라고요."
+    ],
+    [
+     "hero",
+     "제가 가 볼게요. 문 잠그고 계세요."
+    ]
+   ]
+  },
+  "l03_free": {
+   "quest": "q_l03",
+   "map": "monastery_01",
+   "need": "flag:l03_won&flag:item_levy_draw&flag:cage_yard_a&flag:cage_yard_b&!flag:q_l03",
+   "at": "yard_free",
+   "r": 5,
+   "fold": 16,
+   "set": "q_l03",
+   "lines": [
+    [
+     "yard_free",
+     "고맙소. 저 두 사람은 숨은 쉬는데 말을 못 해요. 틀에 앉힌 뒤로 저렇소."
+    ],
+    [
+     "hero",
+     "장부 봤어요. 내일은 남은 두 분 차례였어요."
+    ],
+    [
+     "yard_free",
+     "알고 있었소. 우리 앞에서 소리 내서 적었으니까. 병사 여섯은 저 문으로 들어갔는데, 아직도 안 나왔소."
+    ],
+    [
+     "hero",
+     "안에는 재가 된 사람들이 아직 돌아다녀요. 창 든 사람도 안 가려요. 더 있지 말고 여길 뜨세요."
+    ],
+    [
+     "yard_free",
+     "어디로 가면 되겠소? 업고 멀리는 못 가오."
+    ],
+    [
+     "hero",
+     "늦불 마을이요. 마렐 씨가 거기 계세요. 빈집이 있으니까 눕힐 수 있을 거예요."
+    ],
+    [
+     "yard_free",
+     "마렐이 살아 있었소? 그럼 서둘러야겠네. 이건 받아 두시오. 불씨 값으로 모은 건데, 이제 쓸 데가 없소."
+    ]
+   ]
+  },
   "c1_ber": {
    "quest": "class",
    "map": "ash_01",
@@ -2985,6 +3060,42 @@
    ],
    "last": "풀려난 사람과 이야기하기",
    "map": "ash_07"
+  },
+  {
+   "flag": "q_l03",
+   "title": "뜰의 천막",
+   "giver": "marel",
+   "end": "yard_free",
+   "need": "flag:q_m03b&flag:q_l01",
+   "open": "l03_ask",
+   "steps": [
+    {
+     "done": "flag:l03_won",
+     "text": "수도원 뜰의 군대 쫓아내기",
+     "map": "monastery_01",
+     "target": "l03_yard"
+    },
+    {
+     "done": "flag:item_levy_draw",
+     "text": "추출병의 장부 읽기",
+     "map": "monastery_01",
+     "target": "l03_log"
+    },
+    {
+     "done": "flag:cage_yard_a",
+     "text": "순례자 우리 열기",
+     "map": "monastery_01",
+     "target": "cage_yard_a"
+    },
+    {
+     "done": "flag:cage_yard_b",
+     "text": "남은 우리 열기",
+     "map": "monastery_01",
+     "target": "cage_yard_b"
+    }
+   ],
+   "last": "늙은 순례자와 이야기하기",
+   "map": "monastery_01"
   }
  ],
  "frags": {
