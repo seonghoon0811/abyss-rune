@@ -141,6 +141,63 @@ func test_five_set_out_and_one_arrives() -> void:
 	w.release_made()
 
 
+## 길동무는 모이려고 뛰지 않고 서로 길을 가로지르지 않고, 내가 달려도 놓치지 않는다(성훈 님 12-23 「왜 갑자기 냅다 뛰어서 모이냐」).
+func test_crew_follows_without_dashing_or_crossing() -> void:
+	var w := _begin()
+	w.spawn_enabled = false
+	w.tale.gather()
+	var ring := {"gran": Vector2(-571.6, -98.3), "holen": Vector2(-566.3, -104.7), "yura": Vector2(-570.0, -98.7), "pale": Vector2(-565.9, -102.8)}
+	for who: String in ring:   # 불을 둘러싸고 있다가 나선다
+		w.tale.crew[who]["pos"] = ring[who]
+	var last: Dictionary = {}
+	var trail: Dictionary = {}
+	var still := 0.0
+	var dash := 0.0
+	var crossed := 0
+	var lag := 0.0
+	var near_t := 0.0
+	for i in int(40.0 / w.dt):
+		var t := i * w.dt
+		var cmd := PlayerCmd.new()
+		# 조금 걷다 서고(2~6초), 다시 달리고, 되돌아온다
+		if (t > 1.0 and t < 2.0) or (t > 7.0 and t < 17.0) or (t > 25.0 and t < 29.0):
+			cmd.move_held = true
+			var way := w.tale.target_pos() - w.player.pos
+			cmd.cursor = w.player.pos + way.normalized() * (6.0 if t < 20.0 else -6.0)
+		w.step(cmd)
+		w.events.drain()
+		still = still + w.dt if w.player.vel.length() < 0.5 else 0.0
+		for who: String in w.tale.crew:
+			var p: Dictionary = w.tale.crew[who]
+			if str(p["act"]) != "follow":
+				continue
+			if still > 2.0 and float(p["speed"]) > 3.0 and w.player.pos.distance_to(p["pos"]) < 9.0:
+				dash += w.dt
+			if last.has(who):
+				check(Vector2(last[who]).distance_to(p["pos"]) < 0.3, "%s 뛰어넘지 않음 %.1f초" % [who, t])
+			last[who] = p["pos"]
+			lag = maxf(lag, w.player.pos.distance_to(p["pos"]))
+			near_t += w.dt if w.player.pos.distance_to(p["pos"]) < 8.0 else 0.0
+			if i % 15 == 0 and t < 12.0:   # 모여서 달려가기까지
+				if not trail.has(who):
+					trail[who] = {}
+				trail[who][i / 15] = p["pos"]
+	for a: String in trail:
+		for b: String in trail:
+			if a >= b:
+				continue
+			for i: int in trail[a]:
+				for j in range(i - 6, i + 7):   # 앞뒤 1.5초 사이에 같은 데를 가로지르나
+					if trail[a].has(i + 1) and trail[b].has(j) and trail[b].has(j + 1) \
+							and Geometry2D.segment_intersects_segment(trail[a][i], trail[a][i + 1], trail[b][j], trail[b][j + 1]) != null:
+						crossed += 1
+	check(dash < 0.2, "내가 서 있을 때 뛰는 시간 %.1f초" % dash)
+	eq(crossed, 0, "떠날 때 서로 가로지르지 않음")
+	check(lag < 14.0, "가장 멀리 처진 거리 %.1fm" % lag)
+	print("  길동무: 선 동안 뜀 %.1f초, 가장 처짐 %.1fm, 8m 안 %.0f%%" % [dash, lag, near_t / 160.0 * 100.0])
+	w.release_made()
+
+
 func test_fall_at_the_gate_and_wake_by_the_fire() -> void:
 	var w := _begin()
 	_run(w, 0.1)
@@ -185,3 +242,36 @@ func test_tale_survives_saving_and_rushing() -> void:
 	check(not o.tale.running() and o.tale.crew.is_empty(), "옛 저장에는 아무 일도 없다")
 	for v: World in [w, n, c, o]:
 		v.release_made()
+
+
+## 캐릭터 고르는 불가(HearthStage): 표식이 있고, 앉고 일어서는 자리와 길동무 자리가 모두 걷는 땅이다.
+func test_hearth_seats() -> void:
+	var w := World.new(GameData.load_default(), 1, Prologue.MAP)
+	var fire := Quests.place_of(w.map, HearthStage.HEARTH)
+	check(fire != Vector2.INF, "불가 표식")
+	for n: int in HearthStage.SEATS:
+		for s: Array in HearthStage.SEATS[n]:
+			var at := fire + HearthStage._r * float(s[0]) + HearthStage._b * float(s[1])
+			check(w.nav.walkable(at.move_toward(fire, HearthStage.STEP if str(s[2]) != "" else 0.0)), "%d명일 때 자리 %s" % [n, s])
+	Prologue.begin(w)
+	w.tale.gather()
+	eq(w.tale.crew.size(), 4, "길동무 넷")
+	for who: String in w.tale.crew:
+		check(w.nav.walkable(w.tale.crew[who]["pos"]) and fire.distance_to(w.tale.crew[who]["pos"]) < 7.0, "%s 불 둘레" % who)
+
+
+## 지도 사람(MapView.npcs)이 아닌 몸도 바닥 그림자를 가진다(성훈 님 12-23 「왜 다른 인물들은 그림자가 없냐」).
+func test_crew_and_ambush_have_shadows() -> void:
+	var host := Node3D.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(host)
+	var sh := ContactShadows.new()
+	host.add_child(sh)
+	var amb := AmbushView.new()
+	host.add_child(amb)
+	sh.begin(Vector2.ZERO, amb.fires(), 0.1)
+	amb.shade(sh)
+	sh.finish()
+	check(sh.multimesh.visible_instance_count >= AmbushView.DEAD.size() * 2 + AmbushView.THINGS.size(), "쓰러진 둘과 떨어진 물건마다 그림자(%d)" % sh.multimesh.visible_instance_count)
+	var wv := FileAccess.get_file_as_string("res://src/view/world_view.gd")
+	check("crew_view.shade(_shadows)" in wv, "길동무 그림자를 화면이 그린다")
+	host.free()

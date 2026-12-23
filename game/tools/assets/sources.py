@@ -328,7 +328,7 @@ RUINS = {
          # 지하 필드(under_kit.py, 12-21 지하 컨셉 기준서 v1)
          "strata_wall_a": 9000, "strata_wall_b": 10000, "strata_wall_c": 7000, "great_conduit": 3200,
          "scaffold": 2600, "hang_roots": 4200, "sunken_house": 4500,
-         "cave_pool": 5000, "big_shroom_a": 3000, "big_shroom_b": 2000,
+         "cave_pool": 5000,
          # 잿불 야영지(camp_kit.py, g1.2.0)
          "camp_hearth": 16000, "rune_menhir": 14000, "rune_menhir_b": 16500, "camp_lodge": 15200, "archive_hut": 12650, "smithy": 7000, "merchant_wagon": 2600,
          "camp_well": 2000, "fort_wall": 2700, "fort_wall_low": 1350, "weapon_rack": 500,
@@ -346,7 +346,7 @@ RUINS = {
          "ash_lying_a": 1700, "ash_lying_b": 1700, "ash_kneel": 1700, "ash_crawl": 1700, "ash_huddle": 1700,
          # 고대 룬 공학 유적·빛나는 자연(runetech_kit.py, g1.3.59 판타지 배경 시범)
          "rt_shard": 3000, "rt_ring_gate": 2400, "rt_ring_inner": 1400, "rt_core": 600, "rt_vein": 1600,
-         "crystal_cluster_a": 400, "crystal_cluster_b": 300, "glow_shrooms": 1600,
+         "crystal_cluster_a": 400, "crystal_cluster_b": 300,
          # 세계 넓히기(world_kit.py, g1.3.61): 약탈자 감옥·광산·뒤틀린 땅·작은 심연 균열·봉인 금고·광맥
          "cage": 2400, "mine_support": 900, "mine_cart": 1800, "mine_entrance": 4200,
          "twist_spike": 900, "twist_spike_b": 1400, "rift_crack": 3600, "vault_door": 3200, "ore_vein": 1400,

@@ -24,9 +24,15 @@ out = {}
 ready = {}
 
 
+LIVEN = {"h_twist"}   ## 끝자세가 굳어 있던 기술 동작(평타는 다음 타로 이어지므로 뺌)
+
+
 def both(name, build, ready_t):
     out[name] = build(0.0)
     out[name + "_c"] = build(SET)
+    if name in LIVEN:   # g1.3.381: 놓은 뒤 0.35~0.4초 손발이 꼼짝 않던 끝자세에 숨·무게 내림(M.liven)
+        out[name] = M.liven(out[name])
+        out[name + "_c"] = M.liven(out[name + "_c"])
     ready[name] = ready_t
 
 
@@ -181,5 +187,6 @@ if __name__ == "__main__":
                     ("h_seek", list(SEEK)), ("h_hawk_c", [1.0])):
         A.check(out[k], k, hits)
     print("READY", ready)
+    only = [a.split("=", 1)[1].split(",") for a in sys.argv if a.startswith("--only=")]   # --only=h_twist,h_twist_c
     if "--dry" not in sys.argv:
-        M.write(out)
+        M.write({k: v for k, v in out.items() if not only or k in only[0]})

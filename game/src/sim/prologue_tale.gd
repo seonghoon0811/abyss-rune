@@ -11,6 +11,10 @@ const WAKE := "pro_wake"        ## 야영지 장에 닿았고 아직 불가에�
 const GATE_R := 4.0
 const FAR := 30.0               ## 길동무가 이보다 처지면 곁으로 옮긴다(m)
 const HOLD_BACK := 5.0          ## 싸우는 동안 가장 가까운 적과 두는 거리
+const STAY := 5.0               ## 내가 멈춰 서 있으면 길동무는 이 안에서 제 선 데 멈춘다(m)
+const WALK := 1.9               ## 모일 때 걸음(m/s). 뛰는 것은 내가 뛰어갈 때뿐
+const GAIN := 3.2               ## 걸음이 빨라지는 정도(m/s²): 걷다가 뛴다
+const APART := 1.6             ## 길동무끼리·나와 벌리는 거리(m)
 
 var w: World
 var cfg: Dictionary = {}
@@ -28,6 +32,10 @@ var _t := 0.0
 var _gap := 0.0
 var _heading := Vector2.RIGHT
 var _on := false
+var _pace := 0.0                ## 내가 요즘 얼마나 빨리 가고 있나(m/s, 1초쯤 고른 값)
+var _halt := 0.0                ## 내가 멈춰 선 지(초)
+var _spots: Dictionary = {}     ## 사람 → 지금 맡은 뒤쪽 자리의 임자(cast의 slot)
+var _pick_t := 0.0
 
 
 func _init(world: World) -> void:
@@ -67,6 +75,12 @@ func stands_in(who: String) -> bool:
 	return crew.has(who)
 
 
+## 길동무를 제자리에 세우기만 한다(놀기가 시작되기 전, 캐릭터 고르는 화면에서 넘어오는 동안 보이게).
+func gather() -> void:
+	if running() and not _on:
+		_start()
+
+
 func tick(cmd: PlayerCmd) -> void:
 	if not running():
 		if _on:
@@ -88,8 +102,11 @@ func tick(cmd: PlayerCmd) -> void:
 	if held and line and (cmd.attack_pressed or cmd.move_pressed):
 		_t = minf(_t, w.dt)
 	_run()
-	for who: String in crew:
+	_lead()
+	for who: String in crew.keys():
 		_move(who, crew[who])
+		if str(crew[who]["act"]) == "dragged":
+			crew.erase(who)
 
 
 # ------------------------------------------------------------------ 장면 잇기
@@ -99,6 +116,8 @@ func _start() -> void:
 	crew.clear()
 	lit = true
 	tossed = false
+	_spots.clear()
+	_pace = 0.0
 	if w.flags.has(WAKE):   # 껐다 켠 저장: 불가에서 깨어나는 데부터
 		_play("wake", cfg["wake"])
 		return
@@ -106,6 +125,7 @@ func _start() -> void:
 		var c: Dictionary = cfg["cast"][who]
 		if c.has("slot"):
 			crew[who] = _person(Vector2(c["at"][0], c["at"][1]), "follow")
+			crew[who]["face"] = (w.player.pos - Vector2(crew[who]["pos"])).angle()
 	var back := false
 	for b: Dictionary in cfg["beats"]:   # 이어 하는 저장: 지나온 장면에서 일어난 일은 이미 일어난 일
 		if w.flags.has("pro:" + str(b["id"])):
@@ -121,7 +141,7 @@ func _start() -> void:
 
 
 func _person(at: Vector2, act: String) -> Dictionary:
-	return {"pos": at, "face": 0.0, "act": act, "path": PackedVector2Array(), "speed": 0.0, "think": 0.0, "light": false}
+	return {"pos": at, "face": 0.0, "act": act, "path": PackedVector2Array(), "speed": 0.0, "v": 0.0, "want": 0.0, "think": 0.0, "light": false}
 
 
 func _clear() -> void:
@@ -249,7 +269,10 @@ func _do(s: Dictionary, folded: bool) -> void:
 			_cue("lamp_out", _at("gran"), folded)
 		"sit":
 			if not p.is_empty():
-				p["act"] = "sit"
+				if folded or float(p["v"]) < 0.5:
+					p["act"] = "sit"
+				else:   # 걷던 걸음을 멈춘 뒤에 주저앉는다
+					p["then"] = "sit"
 		"flee":
 			if not p.is_empty():
 				p["act"] = "flee"
@@ -262,12 +285,17 @@ func _do(s: Dictionary, folded: bool) -> void:
 				p["light"] = false
 				_cue("fall", p["pos"], folded, who)
 		"left":
-			if not p.is_empty() and str(p["act"]) == "sit":
+			if not p.is_empty() and "sit" in [str(p["act"]), str(p.get("then", ""))]:
 				p["act"] = "down"
-		"vanish":
-			if not p.is_empty():
-				_cue("vanish", p["pos"], folded, who)
+		"drag":   # 약탈단의 사슬에 채여 풀숲으로 끌려간다. 어둠 속까지 가면 사라진다
+			if folded:
 				crew.erase(who)
+			elif not p.is_empty():
+				var to := Vector2(p["pos"]) + Vector2(s["by"][0], s["by"][1])
+				p["act"] = "drag"
+				p["pace"] = float(s["speed"])
+				p["path"] = PackedVector2Array([to])
+				w.events.push(&"pro_cue", {"what": "drag", "pos": p["pos"], "to": to, "who": who})
 		"rise":
 			if not folded and w.spawn_enabled:
 				# 수레 곁이면 수레에서, 벌써 지나갔으면 등 뒤에서 올라온다
@@ -331,10 +359,59 @@ func _road(from: Vector2, to: Vector2) -> PackedVector2Array:
 
 # ------------------------------------------------------------------ 걷기
 
-## 내 뒤쪽 제 자리(slot = 뒤로, 옆으로). 막힌 곳이면 가까운 걷는 땅.
+## 내가 가는 쪽과 빠르기를 고르고, 뒤쪽 자리를 지금 선 데서 가까운 사람끼리 나눈다.
+func _lead() -> void:
+	_pace = lerpf(_pace, w.player.vel.length(), 1.0 - exp(-w.dt * 1.6))
+	_halt = 0.0 if w.player.vel.length() > 1.0 else _halt + w.dt
+	if _halt == 0.0:
+		_heading = Vector2.from_angle(lerp_angle(_heading.angle(), w.player.vel.angle(), 1.0 - exp(-w.dt * 1.2)))
+	_pick_t -= w.dt
+	if _pick_t <= 0.0:
+		_pick_t = 0.5
+		_share()
+
+
+## 걷는 거리의 합이 가장 짧게 나눈다: 그러면 서로 가로지르지 않는다. 조금 나은 정도로는 안 바꾼다.
+func _share() -> void:
+	var men: Array[String] = []
+	for who: String in crew:
+		if str(crew[who]["act"]) == "follow":
+			men.append(who)
+	var all: Array[String] = []
+	for who: String in cfg["cast"]:
+		if (cfg["cast"][who] as Dictionary).has("slot"):
+			all.append(who)
+	var best := _split(men, all)
+	var now := 0.0
+	for who in men:
+		now += _slot(_spots[who]).distance_to(crew[who]["pos"]) if _spots.has(who) else INF
+	if float(best[0]) < now * 0.8 - 0.5:
+		_spots = best[1]
+
+
+func _split(men: Array[String], free: Array[String]) -> Array:
+	if men.is_empty():
+		return [0.0, {}]
+	var best := [INF, {}]
+	for one in free:
+		var rest: Array[String] = free.duplicate()
+		rest.erase(one)
+		var got := _split(men.slice(1), rest)
+		var sum := float(got[0]) + _slot(one).distance_to(crew[men[0]]["pos"])
+		if sum < float(best[0]):
+			best = [sum, got[1]]
+			best[1][men[0]] = one
+	return best
+
+
+func _slot(owner: String) -> Vector2:
+	var s: Array = cfg["cast"][owner]["slot"]
+	return w.player.pos + _heading * float(s[0]) + _heading.orthogonal() * float(s[1])
+
+
+## 내 뒤쪽 자리(slot = 뒤로, 옆으로). 막힌 곳이면 가까운 걷는 땅.
 func _beside(who: String) -> Vector2:
-	var s: Array = cfg["cast"][who]["slot"]
-	var to := w.player.pos + _heading * float(s[0]) + _heading.orthogonal() * float(s[1])
+	var to := _slot(str(_spots.get(who, who)))
 	var near: Enemy = null
 	for e in w.active:
 		if e.targetable() and (near == null or e.pos.distance_squared_to(to) < near.pos.distance_squared_to(to)):
@@ -345,33 +422,90 @@ func _beside(who: String) -> Vector2:
 	return ok if ok != Vector2.INF else w.player.pos
 
 
+## 어디로 얼마나 빨리 따라가나. 내가 가면 뒤쪽 자리로, 내가 서 있으면 저마다 선 쪽에서 걸어와 제자리에 멈춘다.
+func _follow(who: String, p: Dictionary) -> void:
+	var at: Vector2 = p["pos"]
+	var off := at - w.player.pos
+	var going := _pace > 1.5 and _halt < 0.3
+	var ahead := off.dot(_heading)
+	p["think"] = float(p["think"]) - w.dt
+	if float(p["think"]) <= 0.0:
+		p["think"] = 0.25
+		var goal := _beside(who)
+		if goal.distance_to(at) > FAR:
+			p["pos"] = goal
+			p["path"] = PackedVector2Array()
+			p["want"] = 0.0
+			return
+		var held_back := not w.quests.quiet()   # 싸우는 동안은 내 잔걸음을 따라다니지 않는다
+		if going and ahead > 0.8 and off.length() < 9.0:   # 내 앞에 있으면 내가 지나갈 때까지 기다린다
+			p["want"] = 0.0
+			var side := off.dot(_heading.orthogonal())
+			if absf(side) < 1.1 and off.length() < 4.5:   # 가는 길 위라면 한 걸음 비킨다
+				goal = w.nav.nearest_walkable(at + _heading.orthogonal() * (1.4 if side >= 0.0 else -1.4), 2.0)
+				if goal != Vector2.INF:
+					p["path"] = PackedVector2Array([goal])
+					p["want"] = WALK
+		elif going and not (held_back and off.length() < 7.0):
+			var left := goal.distance_to(at)
+			goal = w.nav.nearest_walkable(goal + w.player.vel * 0.5, 4.0)
+			p["want"] = clampf(_pace + (left - 0.4) * 0.6, 0.0, float(cfg["speed"]))
+			_head_for(p, w.player.pos if goal == Vector2.INF else goal)
+		elif off.length() > (STAY if float(p["want"]) > 0.0 else STAY + 1.5):
+			p["want"] = WALK + clampf((off.length() - 9.0) * 0.4, 0.0, 2.5)
+			_head_for(p, goal if held_back or ahead < 0.0 else w.player.pos)
+		else:
+			p["want"] = 0.0
+	if p.has("then"):
+		p["want"] = 0.0
+	p["v"] = move_toward(float(p["v"]), float(p["want"]), w.dt * GAIN * (1.0 if float(p["want"]) > float(p["v"]) else 1.6))
+	if float(p["v"]) < 0.3 and float(p["want"]) <= 0.0:
+		p["v"] = 0.0
+		p["path"] = PackedVector2Array()
+		p["act"] = str(p.get("then", "follow"))
+		p.erase("then")
+	elif (p["path"] as PackedVector2Array).is_empty():
+		p["v"] = minf(float(p["v"]), WALK)
+
+
+func _head_for(p: Dictionary, goal: Vector2) -> void:
+	p["path"] = PackedVector2Array([goal]) if w.nav.line_clear(p["pos"], goal) else w.nav.find_path(p["pos"], goal)
+
+
+## 걷는 동안 곁 사람과 겹치지 않게 조금씩 비켜 간다.
+func _make_room(who: String, p: Dictionary) -> void:
+	if float(p["v"]) <= 0.0:
+		return
+	var at: Vector2 = p["pos"]
+	var push := Vector2.ZERO
+	var others: Array[Vector2] = [w.player.pos]
+	for o: String in crew:
+		if o != who and not str(crew[o]["act"]) in ["down", "drag"]:
+			others.append(crew[o]["pos"])
+	for q in others:
+		var d := at.distance_to(q)
+		if d < APART and d > 0.01:
+			push += (at - q) / d * (APART - d)
+	var to := at + push.limit_length(0.5) * w.dt * 3.0
+	if push != Vector2.ZERO and w.nav.walkable(to):
+		p["pos"] = to
+
+
 func _move(who: String, p: Dictionary) -> void:
 	var act := str(p["act"])
 	p["speed"] = 0.0
 	if act == "follow":
-		if w.player.vel.length() > 1.0:
-			_heading = _heading.slerp(w.player.vel.normalized(), 0.02).normalized()
-		p["think"] = float(p["think"]) - w.dt
-		if float(p["think"]) <= 0.0:
-			p["think"] = 0.35
-			var goal := _beside(who)
-			var d := goal.distance_to(p["pos"])
-			if d > FAR:
-				p["pos"] = goal
-			elif d > (0.8 if not (p["path"] as PackedVector2Array).is_empty() else 1.8):
-				p["path"] = PackedVector2Array([goal]) if w.nav.line_clear(p["pos"], goal) else w.nav.find_path(p["pos"], goal)
-			else:
-				p["path"] = PackedVector2Array()
+		_follow(who, p)
+		_make_room(who, p)
 	var path: PackedVector2Array = p["path"]
 	if path.is_empty():
 		if act in ["follow", "stand"]:
 			p["face"] = lerp_angle(float(p["face"]), (w.player.pos - Vector2(p["pos"])).angle(), 0.06)
 		return
-	var left := Vector2(p["pos"]).distance_to(path[path.size() - 1])
 	var v := float(cfg["speed"])
 	if act == "follow":
-		v = clampf(left * 1.6, 1.6, v)
-	elif act == "flee":
+		v = float(p["v"])
+	elif act in ["flee", "drag"]:
 		v = float(p["pace"])
 	elif act == "leave":
 		v = 1.75
@@ -388,12 +522,14 @@ func _move(who: String, p: Dictionary) -> void:
 		else:
 			var dir := (path[0] - at) / gap
 			at += dir * step
-			p["face"] = lerp_angle(float(p["face"]), dir.angle(), 0.18)
+			p["face"] = lerp_angle(float(p["face"]), dir.angle() + (PI if act == "drag" else 0.0), 0.18)
 			step = 0.0
 	p["pos"] = at
 	p["path"] = path
 	p["speed"] = v
-	if path.is_empty() and act == "leave":
+	if path.is_empty() and act == "drag":
+		p["act"] = "dragged"
+	elif path.is_empty() and act == "leave":
 		p["act"] = "gone"
 	elif path.is_empty() and act == "walk":
 		p["act"] = "stand"

@@ -1,7 +1,7 @@
 extends SceneTree
 ## 동작 한 묶음을 한 장에(g1.3.241): 같은 몸 여럿을 줄 세워 저마다 다른 순간의 자세로 굳혀 찍는다(움직임을 눈으로 고를 때).
 ##   xvfb-run -a -s "-screen 0 1600x900x24" godot --path game --rendering-driver opengl3 --resolution 1600x900 \
-##     -s res://tests/clip_sheet.gd -- --body=foe_gatekeeper --clips=g_sweep,g_chain --n=10 --out=/tmp/clip [--yaw=35]
+##     -s res://tests/clip_sheet.gd -- --body=foe_gatekeeper --clips=g_sweep,g_chain --n=10 --out=/tmp/clip [--yaw=35] [--rows=3]
 ## 한 줄 = 동작 하나, 왼쪽부터 시간 순서.
 
 func _initialize() -> void:
@@ -14,12 +14,14 @@ func _run() -> void:
 	var n := 10
 	var yaw := 35.0
 	var out := "/tmp/clip"
+	var rows := 3
 	for a in OS.get_cmdline_user_args():
 		var v := a.get_slice("=", 1)
 		match a.get_slice("=", 0):
 			"--body": body = v
 			"--clips": clips = v.split(",")
 			"--n": n = int(v)
+			"--rows": rows = int(v)
 			"--yaw": yaw = float(v)
 			"--out": out = v
 	var env := WorldEnvironment.new()
@@ -37,10 +39,10 @@ func _run() -> void:
 	var cam := Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	root.add_child(cam)
-	var gap := 13.0 / n
 	var row := 2.45
-	for page in ceili(clips.size() / 3.0):
-		var mine := clips.slice(page * 3, page * 3 + 3)
+	var gap := 13.0 / n * rows / 3.0 * (root.size.x / float(root.size.y)) / (16.0 / 9.0)   # 창 비율에 맞춘 사람 사이
+	for page in ceili(clips.size() / float(rows)):
+		var mine := clips.slice(page * rows, page * rows + rows)
 		var made: Array[Node3D] = []
 		for r in mine.size():
 			for i in n:
@@ -73,9 +75,10 @@ func _run() -> void:
 				lb.outline_size = 0
 				root.add_child(lb)
 				made.append(lb)
-		cam.size = row * 3.0
-		cam.position = Vector3(0, 0.95 - row, 12) + Vector3(0, 2.2, 0)
-		cam.look_at(Vector3(0, 0.95 - row, 0))
+		var mid := 0.95 - row * (rows - 1) * 0.5
+		cam.size = row * rows
+		cam.position = Vector3(0, mid, 12) + Vector3(0, 2.2, 0)
+		cam.look_at(Vector3(0, mid, 0))
 		for k in 4:
 			await process_frame
 		await RenderingServer.frame_post_draw

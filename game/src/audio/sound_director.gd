@@ -182,6 +182,8 @@ func setup(w: World, v: WorldView, h: Hud) -> void:
 	if hud != null:
 		hud.menu.chosen.connect(func(_a: String) -> void: play_ui("ui/click"))
 		hud.class_select.chosen.connect(_on_class_chosen)
+		hud.slots.play.connect(func(_i: int) -> void: _on_class_chosen("berserker"))
+		hud.slots.begin.connect(func(_i: int, cid: String, _n: String, _w: bool) -> void: _on_class_chosen(cid))
 	apply_volumes()
 
 
@@ -844,6 +846,19 @@ func on_events(list: Array[Dictionary]) -> void:
 			# ---- 수도원 무리 막기(PR #15) ----
 			&"watch_horn":
 				play("world/watch_horn")
+			&"law_knock":
+				play("boss/move_death_bell", _wpos(e["pos"], 1.2), -12.0, 0.6)
+			&"law_burst":
+				play("world/stone_door", _wpos(e["pos"], 0.6), -2.0, 1.2)
+				play("enemy/rise", _wpos(e["pos"], 0.3))
+			&"law_edict":
+				if e["duty"]:
+					play("boss/move_death_bell", Vector3.INF, -10.0, 1.9)
+			&"law_beam":
+				if _ok("lawbeam", 0.1):
+					play("enemy/blast_machine", _wpos(e["pos"], 0.6), -4.0, 1.3)
+			&"law_pour", &"law_red":
+				play("enemy/blast_crystal", _wpos(e["pos"], 1.0), 0.0, 0.8)
 			&"bell_big":
 				play("boss/move_death_bell")
 			&"bell_small":
@@ -1604,13 +1619,13 @@ func _tick_enemies(delta: float) -> void:
 	var idle_cands: Array = []
 	var light_steps := 0
 	for en: Enemy in world.enemies:
-		seen[en.id] = true
 		var d := en.pos.distance_to(me)
+		if d > 38.0 or en.kind == "dummy":   # 먼저 거른다(g1.3.423): 들판 적 수백 마리를 매 장 사전에 적던 것
+			continue
+		seen[en.id] = true
 		var st := int(en.state)
 		var prev := int(_e_state.get(en.id, st))
 		_e_state[en.id] = st
-		if d > 38.0 or en.kind == "dummy":
-			continue
 		var at := _wpos(en.pos, en.height * 0.8)
 		if st != prev:
 			if st == Enemy.State.CHASE and (prev == Enemy.State.IDLE or prev == Enemy.State.MOVE or prev == Enemy.State.RETURN):
@@ -1668,7 +1683,7 @@ func _tick_ui() -> void:
 	_ui_edge("window", hud.window.visible, "ui/window_open", "ui/window_close")
 	_ui_edge("map", hud.world_map.visible, "ui/map_open", "ui/map_close")
 	_ui_edge("menu", hud.menu.visible, "ui/menu_open", "ui/menu_close")
-	var cs_vis := hud.class_select.visible
+	var cs_vis := hud.class_select.visible or hud.slots.visible
 	if cs_vis and not bool(_ui_vis.get("class", false)):
 		_music_override = "title"
 		refresh_place()
@@ -1677,7 +1692,7 @@ func _tick_ui() -> void:
 	if mh != _menu_hover and mh >= 0:
 		play("ui/hover")
 	_menu_hover = mh
-	var ch := int(hud.class_select.get("_hover")) if cs_vis else -1
+	var ch := hud.slots.hovered if hud.slots.visible else (int(hud.class_select.get("_hover")) if cs_vis else -1)
 	if ch != _class_hover and ch >= 0:
 		var snd := "ui/class_hover"
 		if bank.has(snd):
@@ -1747,7 +1762,7 @@ func _on_pro_cue(e: Dictionary) -> void:
 			later(0.9, func() -> void: play("interact/rubble_break", at, -6.0, 0.7))
 		"lamp_out":
 			play("skill/mage/e_lamp_end", at, 2.0)
-		"vanish":
+		"drag":
 			for i in 3:
 				later(0.28 * i, func() -> void: play("amb/one/chain", at, 5.0, 0.85))
 		"fall":

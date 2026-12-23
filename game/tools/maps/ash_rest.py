@@ -126,7 +126,7 @@ SIG = {
     'ore': [[('ore_pile', 0, 0, 0, .9, .9), ('mine_cart', 2.6, .8, 60, .9, 1.0)], [('mine_support', 0, 0, 30, .9, 2.4), ('ore_pile', 2.4, 1.2, 40, .9, .9)], [('rock_dark_a', 0, 0, 0, 1.2, 1.6), ('ore_pile', 2.6, .4, 0, .9, .9)]],
     'chain': [[('palisade', 0, 0, 0, 1.0, 2.0), ('nm_debts', 2.2, 1, 40, .6, 1.6)], [('cage', 0, 0, 20, 1.0, 2.0), ('crate', 2.2, .6, 20, .5, .9, w_(.9))], [('st_stakes', 0, 0, 0, .5, 1.0), ('fire_pit', 1.4, 2.6, 0, .8, .5, w_(1.4)), ('banner_pole', -2, .6, 0, .35, 3.3)]],
     'fort': [[('fort_wall_low', 0, 0, 0, 1.6, 1.4), ('rubble_b', 2.8, 1.2, 0, None, 0)], [('st_stakes', 0, 0, 0, .5, 1.0), ('ash_lying_a', 1.6, 1.4, 40, .5, .4), ('weapon_rack', -2.2, .4, 0, .6, 2.0)], [('fallen_bastion', 0, 0, 30, 3.0, 3.0)]],
-    'cliff': [[('strata_wall_a', 0, 0, 20, 1.6, 2.0)], [('rock_dark_b', 0, 0, 0, 1.2, 1.6), ('dead_tree_b', 2.8, 1.2, 0, .45, 6.0)]],
+    'cliff': [[('crag', 0, 0, 20, 1.6, 2.0)], [('rock_dark_b', 0, 0, 0, 1.2, 1.6), ('dead_tree_b', 2.8, 1.2, 0, .45, 6.0)]],
     'sunk': [[('sunken_house', 0, 0, 30, 2.6, 2.0)], [('ld_boat', 0, 0, 60, 1.2, 1.2), ('ld_nets', 2.8, 1, 0, 1.0, 1.9)], [('town_fence_b', 0, 0, 10, None, 0), ('barrel', 1.8, .8, 0, .45, 1.0, w_(.75))]],
     'tower': [[('st_oilstand', 0, 0, 0, .6, 1.4), ('st_lamptower_b', 2.4, .8, 20, 1.2, 1.4)], [('cairn', 0, 0, 0, .6, 1.5), ('st_stakes', 2, .6, 0, .5, 1.0)]],
     'salt': [[('boulder_big', 0, 0, 0, .9, 1.2, w_(2.0)), ('sacks', 2, .6, 0, .6, .8), ('sacks', 2.8, 1.4, 50, .6, .8)], [('ld_boat', 0, 0, 60, 1.2, 1.2), ('st_stakes', 2.6, .8, 20, .5, 1.0)]],
@@ -690,7 +690,10 @@ def _one(k):
         m = (ash_west if k == -2 else ash_mid).build(b)
         return m, m['id'], None
     P, lay = SHEETS[k]
-    return sheet(b, P, lay), P.id, LEVELS[P.id]
+    m = sheet(b, P, lay)
+    if P.id == 'ash_10':
+        ash_far_west.clear_view(m)
+    return m, P.id, LEVELS[P.id]
 
 
 def build(b):

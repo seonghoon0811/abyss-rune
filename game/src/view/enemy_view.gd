@@ -198,9 +198,9 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 	var twisted := bool(cfg.get("twist", false))
 	model.setup(false, _body)
 	model.scale = Vector3.ONE * scale_k
-	if model.anim.has_animation(_loco[0]):   # 무리가 한 박자로 숨 쉬지 않게
+	if model.has_move(_loco[0]):   # 무리가 한 박자로 숨 쉬지 않게
 		model.play_from(_loco[0], _step * model.anim.get_animation(_loco[0]).length, 1.0, 0.0)
-	_trot = model.anim.has_animation("z_trot") and _stride_trot > 0.0
+	_trot = model.has_move("z_trot") and _stride_trot > 0.0
 	var tint: Array = cfg.get("tint", [])
 	if tint.size() == 3:
 		model.tint_body(Color(float(tint[0]), float(tint[1]), float(tint[2])))
@@ -271,7 +271,7 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 ## 제 몸으로 짠 동작(걸음 무리 이름 + _hit·_reel·_fall·_rise, g1.3.409)이 있으면 그것, 없으면 모두가 같이 쓰는 동작.
 func _own_clip(what: String, common: String) -> String:
 	var own := _loco[0].trim_suffix("_idle") + "_" + what
-	return own if model.anim.has_animation(own) else common
+	return own if model.has_move(own) else common
 
 
 ## dist: 플레이어까지 거리(멀면 그리지 않음). cam_basis: 체력 막대를 카메라 쪽으로 돌리는 데 쓴다.
@@ -462,7 +462,7 @@ func _drive_anim(delta: float) -> void:
 			if entered:
 				var a: Array = _attack_anim()
 				var rest := float(a[2]) - float(a[1])
-				if a.size() > 3 and model.anim.has_animation(str(a[3])):   # 닿은 뒤가 다른 동작(활: 당김 → 놓음)
+				if a.size() > 3 and model.has_move(str(a[3])):   # 닿은 뒤가 다른 동작(활: 당김 → 놓음)
 					model.play_from(str(a[3]), 0.0, 1.0, 0.05)
 				else:
 					model.play(str(a[0]), 0.1, clampf(rest / maxf(e.recover, 0.1), 0.8, 2.4))
@@ -471,7 +471,7 @@ func _drive_anim(delta: float) -> void:
 		Enemy.State.RISE:
 			if entered:
 				var up := _own_clip("rise", "z_spawn")
-				if model.anim.has_animation(up):
+				if model.has_move(up):
 					model.play_from(up, 0.0, clampf(model.anim.get_animation(up).length / maxf(e.rise_time, 0.2), 0.8, 3.0), 0.0)
 				else:
 					model.play(_loco[0], 0.0)
@@ -554,12 +554,12 @@ func _drive_manner(e: Enemy) -> void:
 	var m := e.manner
 	var kit := m.loco(e)
 	if e.state == Enemy.State.IDLE:
-		model.play(kit + "_wait" if model.anim.has_animation(kit + "_wait") else kit + "_idle", 0.3)
+		model.play(kit + "_wait" if model.has_move(kit + "_wait") else kit + "_idle", 0.3)
 		_gest_n = m.gest_n
 		return
 	if m.gest_n != _gest_n:
 		_gest_n = m.gest_n
-		if model.anim.has_animation(m.gest):
+		if model.has_move(m.gest):
 			model.play_from(m.gest, 0.0, 1.0, 0.18)
 			_gest_t = model.anim.get_animation(m.gest).length
 	_gest_t -= get_process_delta_time()
@@ -721,7 +721,7 @@ func _drive_move(e: Enemy) -> void:
 		var a: Array = list[_anim_i]
 		var nm := str(a[1])
 		var sp := float(a[2]) / maxf(e.tempo, 0.01)
-		if not model.anim.has_animation(nm):
+		if not model.has_move(nm):
 			# 제 뼈대 몸(균열의 어미·결정 포식자 등)엔 사람·감염자 동작 이름이 없다 → 그 몸의 공격 동작으로(멈춰 선 채 기술이 나가지 않게)
 			nm = str(_attack_anim()[0])
 		if float(a[3]) < 0.0 and model.current == nm:

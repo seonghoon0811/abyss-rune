@@ -107,7 +107,7 @@ void fragment() {
 	float a = 0.0;
 	if (kind == 0) {
 		vec3 c = inlay(wp.xz);
-		float worn = step(0.34, vnoise(wp.xz * 0.8 + 1.3));          // 합금이 빠진 자리 = 빈 홈
+		float worn = step(0.5, vnoise(wp.xz * 0.8 + 1.3)) * step(0.58, vnoise(wp.xz * 0.11 + 4.4));          // 합금이 빠진 자리 = 빈 홈
 		float alloy = c.x * worn;
 		float empty = max(c.x * (1.0 - worn), c.y);
 		float alive = smoothstep(0.7, 0.78, vnoise(wp.xz * 0.06 + 3.1));   // 살아 있는 도관(약 1할)
@@ -117,7 +117,7 @@ void fragment() {
 		metal = alloy * 0.7;
 		rough = mix(0.85, 0.38, alloy);
 		emit = live_col * energy * pulse * live;
-		a = max(alloy * 0.92, empty * 0.75);
+		a = max(alloy * 0.6, empty * 0.55);
 	} else {
 		vec2 k = cracks(wp.xz);
 		float spread = smoothstep(0.42, 0.62, vnoise(wp.xz * 0.06 + 7.7));     // 금이 간 자리(약 절반)

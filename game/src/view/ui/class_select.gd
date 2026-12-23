@@ -1,6 +1,6 @@
 class_name ClassSelect
 extends Control
-## 직업 고르기(g1.3.114, 바이블 7-2 직업 카드 · 직업 기준서 v2): 처음 들어올 때 · Esc 메뉴 「직업 변경」(야영지에서만).
+## 직업 고르기(g1.3.114, 바이블 7-2 직업 카드 · 직업 기준서 v2): Esc 메뉴 「직업 변경」(야영지에서만).
 ## 카드 셋 = 그 작은 왕국에서 하던 일. 이름 · 온 곳 · 맡은 일 · 동사 · 한마디 · 카드 글 · 무기 그릇 · 스킬 그림 여섯.
 ## 디아블로4·로스트아크처럼 고르기 전에 직업의 결(무기·스킬 모양)이 한눈에 보이게 — 글은 개조식(UI 문구 원칙).
 ## 1·2·3 키 또는 카드를 눌러 고른다. 닫기(Esc)는 바꾸기로 열었을 때만.
@@ -20,9 +20,6 @@ const WEAPON_NAME := {"greatsword": "룬 새긴 대검", "bow": "유리 그릇 �
 var data: GameData
 var current := ""      ## 지금 직업(바꾸기로 열었을 때 표시)
 var can_close := false
-var can_skip := false     ## 새 캐릭터인데 이미 만든 캐릭터가 있음 → 시작 자리를 고를 수 있다(g1.3.363)
-var from_west := true     ## 새 캐릭터가 서쪽 고갯길에서 시작하나(거짓 = 잿불 야영지에서 바로)
-var _hover_from := false
 var _ids: Array = []
 var _hover := -1
 var _hover_back := false
@@ -43,8 +40,6 @@ func setup(d: GameData) -> void:
 func open(cur: String, closable: bool) -> void:
 	current = cur
 	can_close = closable
-	can_skip = false
-	from_west = true
 	visible = true
 	_t = 0.0
 	_fit_screen()
@@ -70,7 +65,6 @@ func _gui_input(event: InputEvent) -> void:
 			if (h[0] as Rect2).has_point(_mouse):
 				_hover_skill = Vector2i(int(h[1]), int(h[2]))
 		_hover_back = can_close and _back_rect().has_point(_mouse)
-		_hover_from = can_skip and _from_rect().has_point(_mouse)
 	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed \
 			and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_RIGHT and can_close:
 		accept_event()
@@ -80,9 +74,6 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 		if can_close and _back_rect().has_point((event as InputEventMouseButton).position):
 			closed.emit()
-			return
-		if can_skip and _from_rect().has_point((event as InputEventMouseButton).position):
-			from_west = not from_west
 			return
 		var i := _card_at((event as InputEventMouseButton).position)
 		if i >= 0:
@@ -111,11 +102,6 @@ func _card_rect(i: int) -> Rect2:
 ## 「뒤로」 단추 자리: 왼쪽 위(창 크기와 상관없이 늘 보이게 — 카드 밑은 768 높이 창에서 잘림). 맨 위 줄은 프레임 표시 글자 자리라 그 밑.
 func _back_rect() -> Rect2:
 	return Rect2(24.0, 60.0, 170.0, 44.0)
-
-
-## 시작 자리 단추(오른쪽 위). 처음 만드는 캐릭터에는 없다.
-func _from_rect() -> Rect2:
-	return Rect2(size.x - 24.0 - 300.0, 60.0, 300.0, 44.0)
 
 
 func _card_at(p: Vector2) -> int:
@@ -185,8 +171,6 @@ func _draw() -> void:
 			ActionBar.draw_info_panel(self, info, key, _mouse.x, _mouse.y - 18.0, 12.0, vs.x - 12.0, 1.0)
 	if can_close:
 		_draw_back()
-	if can_skip:
-		_draw_from()
 
 
 ## 뒤로 단추(직업을 바꾸지 않고 일시 정지 메뉴로).
@@ -204,15 +188,6 @@ func _draw_back() -> void:
 		Vector2(cx - tw * 0.5 - 9, br.get_center().y + 6)]), AMBER if _hover_back else UiKit.BONE_DIM)
 	UiProbe.ds(self, f, Vector2(cx - tw * 0.5, br.position.y + 31), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, AMBER if _hover_back else UiKit.BONE)
 	UiKit.draw_keycap(self, Vector2(br.end.x - 34, br.get_center().y), "Esc", 11)
-
-
-func _draw_from() -> void:
-	var br := _from_rect()
-	draw_rect(br, Color(0.06, 0.054, 0.048, 0.95))
-	if _hover_from:
-		draw_rect(br, Color(1.0, 0.62, 0.25, 0.14))
-	draw_rect(br, Color(AMBER, 1.0 if _hover_from else 0.55), false, 2.0)
-	_center(br.get_center().x, br.position.y + 29.0, "시작 자리 · %s" % ("무너진 고갯길" if from_west else "잿불 야영지"), 17, AMBER if _hover_from else UiKit.BONE, UiKit.serif())
 
 
 func _draw_card(i: int) -> void:
