@@ -52,7 +52,7 @@ func open(e: Dictionary) -> void:
 	_person = world.data.person(who)
 	_body = str(e.get("greet", ""))
 	_sel = ""
-	_mode = "talk"
+	_mode = "stash" if (_person.get("services", []) as Array) == ["stash"] else "talk"   # 금고 상자: 바로 보관함
 	_hover = -1
 	visible = true
 	_rebuild()
@@ -400,6 +400,9 @@ func choose(i: int) -> void:
 				if rec["key"] == r["id"]:
 					_body = "「%s」 — %s\n%s" % [rec["title"], rec["place"], rec["text"]]
 					_sel = str(r["id"])
+		"back" when (_person.get("services", []) as Array) == ["stash"]:
+			world.end_talk("bye")   # 금고 상자엔 돌아갈 말 목록이 없음
+			return
 		"back":
 			_mode = "talk"
 			_sel = ""

@@ -4854,6 +4854,18 @@
    "cache_name": "약탈단 궤짝"
   },
   {
+   "id": "camp_vault",
+   "type": "interact",
+   "what": "vault",
+   "at": [
+    -26.2,
+    -17.2
+   ],
+   "yaw": 130,
+   "name": "룬 금고 상자",
+   "look": "rune_case"
+  },
+  {
    "id": "f_rem1",
    "type": "interact",
    "what": "remains",

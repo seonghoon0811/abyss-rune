@@ -184,13 +184,28 @@ func _run() -> void:
 	_world.end_talk("done")
 	await _frames(3)
 
-	print("— 두르간 보관함")
+	print("— 룬 금고 상자")
 	for k in 20:
 		g.bag.pop_back()
+	# 두르간에겐 이제 보관함이 없음(12-23 성훈 님 「왜 대장장이를 눌렀는데 금고가 있어」)
 	_world.start_talk("durgan", _world.player.pos)
 	await _frames(3)
-	_t.call("choose_label", "stash")
+	_check(not (_t.get("_rows") as Array).any(func(r: Dictionary) -> bool: return str(r["id"]) == "stash"), "두르간 말 목록에 보관함 없음")
+	_world.end_talk("done")
+	await _frames(2)
+	# 야영지 금고 상자로 걸어가 열기(실제 상호작용 길)
+	var vi := _world.inter.index_of("camp_vault")
+	_check(vi >= 0, "야영지에 금고 상자가 있음")
+	var vpos: Vector2 = _world.inter.items[vi]["pos"]
+	_world.player.pos = vpos + Vector2(3.0, 2.0)
+	_world.inter._request(_world, vi)
+	var n := 0
+	while _world.talking != "vault" and n < 600:
+		await process_frame
+		n += 1
 	await _frames(4)
+	_check(_world.talking == "vault" and str(_t.call("mode")) == "stash", "상자에 다가가면 금고가 열림 (%d프레임)" % n)
+	await _shot("0-금고상자")
 	var w: InfoWindow = _hud.window
 	_check(w.visible and w.mode == "bag" and w.stash_open, "보관함을 열면 짐 창이 같이 열림")
 	var tabs := 0

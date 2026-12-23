@@ -238,6 +238,10 @@ func _tick_approach(w: World, cmd: PlayerCmd, _cfg: Dictionary) -> PlayerCmd:
 	var i := want
 	want = -1
 	p.stop()
+	if str(it["what"]) == "vault":   # 룬 금고 상자(12-23 성훈 님: 금고는 대장장이가 아니라 따로) — 말 걸기 창의 보관함 모드로 연다
+		p.face_to(it["pos"])
+		w.start_talk("vault", it["pos"])
+		return cmd
 	if str(it["what"]) == "npc":
 		p.face_to(it["pos"])
 		if w.talking != str(it["talk"]) and w.quests.hear(str(it["talk"])):

@@ -162,7 +162,7 @@ func _scan(tag: String) -> void:
 	# 말 걸기 시설: 행상인 물건 보기(줄 많음 → 굴림)·두르간 보관함(금고 탭 줄)
 	_world.player.growth.flags["sera_gift"] = true
 	var tw := _hud.talk
-	for pair: Array in [["masked", "shop", "상점"], ["durgan", "stash", "보관함"], ["sera", "oath", "맹세"]]:
+	for pair: Array in [["masked", "shop", "상점"], ["vault", "stash", "보관함"], ["sera", "oath", "맹세"]]:
 		_world.start_talk(str(pair[0]), _world.player.pos)
 		await _frames(2)
 		tw.choose_label(str(pair[1]))

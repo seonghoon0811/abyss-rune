@@ -719,7 +719,10 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"interact_none":
 				pass
 			&"npc_talk":
-				play("world/npc_greet", _wpos(e.get("pos", world.player.pos), 1.6))
+				if str(e.get("who", "")) == "vault":
+					play("camp/stash", _wpos(e.get("pos", world.player.pos), 1.0))
+				else:
+					play("world/npc_greet", _wpos(e.get("pos", world.player.pos), 1.6))
 				play_ui("ui/window_open")
 			&"npc_talk_end":
 				play_ui("ui/window_close")

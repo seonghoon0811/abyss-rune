@@ -49,6 +49,9 @@ func test_only_named_people_with_talk() -> void:
 		check(not w.data.person(who).is_empty(), "%s: npcs.json에 있음" % who)
 		check(str(talk[who]["name"]) == str(w.data.person(who)["name"]), "%s: 지도 이름 = 데이터 이름" % who)
 	# 지도 데이터의 talk 키가 npcs.json에 다 있나 · npcs.json 사람이 지도에 다 있나
+	for it in w.inter.items:
+		if it["what"] == "vault":
+			talk["vault"] = it   # 룬 금고 상자(사람이 아닌 시설 — 말 걸기 창을 보관함 모드로 씀)
 	for who: Variant in w.data.npcs:
 		check(talk.has(str(who)), "npcs.json %s가 지도에 있음" % who)
 	var unnamed := 0
@@ -146,5 +149,6 @@ func test_npc_data_valid() -> void:
 	for who: Variant in d.npcs:
 		total += (d.npcs[who]["topics"] as Array).size()
 		# 야영지 사람은 셋 이상, 길에서 만나는 사람(g1.3.201~)은 하나 이상
-		check((d.npcs[who]["topics"] as Array).size() >= (3 if who in CAMP else 1), "%s 화제 수" % who)
+		if who != "vault":   # 금고 상자는 화제 없음
+			check((d.npcs[who]["topics"] as Array).size() >= (3 if who in CAMP else 1), "%s 화제 수" % who)
 	check(total >= 35, "화제 %d개" % total)

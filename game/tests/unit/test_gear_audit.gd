@@ -166,12 +166,12 @@ func test_random_gear_actions_keep_items_safe() -> void:
 				if not bb.is_empty():
 					w.buy_back(0)
 			"stash_put":
-				w.start_talk("durgan", w.player.pos)
+				w.start_talk("vault", w.player.pos)
 				if bs > 0:
 					if w.stash_put(bi):
 						done["put_ok"] = int(done.get("put_ok", 0)) + 1
 			"stash_take":
-				w.start_talk("durgan", w.player.pos)
+				w.start_talk("vault", w.player.pos)
 				w.stash_take(0)
 			"buy":
 				keep = false   # 사면 진열 → 짐(수 그대로), 봉인된 것은 새로 생김
@@ -187,7 +187,7 @@ func test_random_gear_actions_keep_items_safe() -> void:
 					if why == "":
 						done["buy_ok"] = int(done.get("buy_ok", 0)) + 1
 			"vault":
-				w.start_talk("durgan", w.player.pos)
+				w.start_talk("vault", w.player.pos)
 				var r := rng.randi() % 3
 				if r == 0:
 					w.vault_do("sort")
