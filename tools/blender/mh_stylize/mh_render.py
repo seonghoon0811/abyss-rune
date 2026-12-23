@@ -85,7 +85,7 @@ mx.inputs[6].default_value=(*SKIN,1); mx.inputs[7].default_value=(0.02,0.014,0.0
 nt.links.new(a.outputs['Fac'],mx.inputs[0])
 last=mx.outputs[2]
 HAS_SCALP='scalp' in face.data.color_attributes
-for nmz,col,f in ((('scalp',(0.03,0.025,0.024),1.0),) if HAS_SCALP else ())+(('bl',(0.85,0.5,0.48),0.35),('lip',(0.62,0.32,0.3),0.75),('lin',(0.05,0.03,0.025),0.9)):
+for nmz,col,f in ((('scalp',(0.007,0.006,0.006),1.0),) if HAS_SCALP else ())+(('bl',(0.85,0.5,0.48),float(__import__('os').environ.get('BLUSH','0.35'))),('lip',(0.62,0.32,0.3),0.75),('lin',(0.05,0.03,0.025),0.9)):
     aa=nt.nodes.new('ShaderNodeAttribute'); aa.attribute_name=nmz
     mm=nt.nodes.new('ShaderNodeMath'); mm.operation='MULTIPLY'; mm.inputs[1].default_value=f; nt.links.new(aa.outputs['Fac'],mm.inputs[0])
     mxx=nt.nodes.new('ShaderNodeMix'); mxx.data_type='RGBA'; nt.links.new(mm.outputs[0],mxx.inputs[0]); nt.links.new(last,mxx.inputs[6]); mxx.inputs[7].default_value=(*col,1); last=mxx.outputs[2]
@@ -100,7 +100,7 @@ if HAS_SCALP:
     inv=nt.nodes.new('ShaderNodeMath'); inv.operation='SUBTRACT'; inv.inputs[0].default_value=1; nt.links.new(sa.outputs['Fac'],inv.inputs[1])
     mspec=nt.nodes.new('ShaderNodeMath'); mspec.operation='MULTIPLY'; mspec.inputs[1].default_value=0.5; nt.links.new(inv.outputs[0],mspec.inputs[0]); nt.links.new(mspec.outputs[0],bsdf.inputs['Specular IOR Level'])
 TEX=__import__('os').environ.get('TEX')
-T='/tmp/sty/in/export/hero_m_tex/'
+T=__import__('os').environ.get('TEXDIR','/tmp/sty/in/export/hero_m_tex/')
 def timg(f,nc=False):
     i=bpy.data.images.load(T+f,check_existing=True)
     if nc: i.colorspace_settings.name='Non-Color'

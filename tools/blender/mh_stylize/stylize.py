@@ -109,6 +109,15 @@ D[:,1]+=(W[:,1]-hc[1])*(P.get('skull_y',1)-1)*back*(W[:,1]>hc[1])
 top=ss(eye_z+0.03,eye_z+0.12,W[:,2])
 D[:,2]+=(W[:,2]-(eye_z+0.03))*(P.get('skull_z',1)-1)*top
 W2=W+D
+# ears: smaller and closer to head
+ek=P.get('ear',1.0)
+if ek!=1.0:
+    for sg in (1,-1):
+        m=(W[:,0]*sg>0.062)&(W[:,2]>eye_z-0.06)&(W[:,2]<eye_z+0.035)&(W[:,1]>eyeL[1]+0.06)
+        if m.sum()>10:
+            ec=W[m].mean(0); wE=ss(0.058,0.068,W[:,0]*sg)*ss(eye_z-0.075,eye_z-0.055,W[:,2])*(1-ss(eye_z+0.03,eye_z+0.045,W[:,2]))*ss(eyeL[1]+0.04,eyeL[1]+0.06,W[:,1])
+            tgt=ec+(W-ec)*ek; tgt[:,0]-= (W[:,0]*sg-0.062).clip(0)*sg*(1-ek)*1.5
+            D+= (tgt-W)*wE[:,None]
 np.savez(dst.replace('.blend','_disp.npz'),W=W[head],D=D[head])
 L=(np.c_[W2,np.ones(n)]@Mi.T)[:,:3]
 me.vertices.foreach_set('co',L.ravel()); me.update()

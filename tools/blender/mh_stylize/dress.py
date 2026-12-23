@@ -83,6 +83,11 @@ hc=mathutils.Vector((0,(W[:,1].min()+W[:,1].max())/2*0+0.0,EYE_Z+0.02))
 for v in dup.data.vertices:
     p=dup.matrix_world@v.co; q=hc+(p-hc)*0.985; v.co=dup.matrix_world.inverted()@q
 objs.append(dup)
+for _k in [float(x) for x in __import__('os').environ.get('HAIR_LAYERS','').split(',') if x]:
+    d2=hair0.copy(); d2.data=hair0.data.copy(); bpy.context.scene.collection.objects.link(d2)
+    for v in d2.data.vertices:
+        p=d2.matrix_world@v.co; q=hc+(p-hc)*_k; v.co=d2.matrix_world.inverted()@q
+    objs.append(d2)
 for hel in [o for o in objs if 'Helmet' in o.name]:
     for v in hel.data.vertices:
         p=hel.matrix_world@v.co; q=hc+(p-hc)*HEL_K; v.co=hel.matrix_world.inverted()@q
@@ -90,6 +95,19 @@ for hel in [o for o in objs if 'Helmet' in o.name]:
     bm_=bmesh.new(); bm_.from_mesh(hel.data)
     kill=[f for f in bm_.faces if (hel.matrix_world@f.calc_center_median()).z<EYE_Z+0.075 or (hel.matrix_world@f.calc_center_median()).y<-0.07]
     bmesh.ops.delete(bm_,geom=kill,context='FACES'); bm_.to_mesh(hel.data); bm_.free()
+# drop floating sideburn cards (temple band, far from skin)
+_face=[o for o in bpy.data.objects if o.type=='MESH' and o.name.startswith('FaceMesh')][0]
+_fw=[_face.matrix_world@v.co for v in _face.data.vertices]
+_kf=kdtree.KDTree(len(_fw))
+for _i,_p in enumerate(_fw): _kf.insert(_p,_i)
+_kf.balance()
+import bmesh as _bmm
+for _h in [o for o in objs if o.name.startswith('Hair')]:
+    _b=_bmm.new(); _b.from_mesh(_h.data); _mw=_h.matrix_world; _kill=[]
+    for _f in _b.faces:
+        _c=_mw@_f.calc_center_median()
+        if abs(_c.x)>0.055 and _c.z<EYE_Z+0.03 and (_kf.find(_c)[2]>float(__import__('os').environ.get('SIDE_GAP','0.012')) or (_c.y<float(__import__('os').environ.get('SIDE_Y','-9')) and _c.z<EYE_Z+0.015)): _kill.append(_f)
+    _bmm.ops.delete(_b,geom=_kill,context='FACES'); _b.to_mesh(_h.data); _b.free(); print('sideburn drop',_h.name,len(_kill))
 # scalp tint on head under hair
 hair=[o for o in objs if o.name.startswith('Hair')][0]
 hv=np.array([hair.matrix_world@v.co for v in hair.data.vertices])
