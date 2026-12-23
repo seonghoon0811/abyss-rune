@@ -52,8 +52,7 @@ var shop := {"gen": -1, "gear": [], "buyback": [], "bought": {}}   ## 행상인 
 var restocks := 0   ## 야영지 들판으로 돌아온 횟수(진열이 바뀜)
 var chase := {}     ## 노리는 전리품 불운 막이(g1.3.223): "boss:지도" · "named:이름" → 놓친 만큼 오른 확률
 var chase_got := {} ## 처음 잡아 확정 고유를 받은 보스 "boss:지도" → true
-var stones := {}   ## 룬석 주머니(g1.3.197): "빛색:등급" → 개수
-var mats := {"cinder": 0, "dust": 0, "carve_shard": 0}   ## 손보기 재료(g1.3.195): 꺼지지 않는 불씨(빛 축)·룬 먼지·각인 파편(룬 축) — 빛 조각은 shards
+var mats := {"dust": 0}   ## 손보기 재료: 룬 먼지(12-23 장비 판 8 — 불씨·각인 파편·룬석은 뺌, 옛 저장은 룬 먼지로) — 빛 조각은 shards
 var offered := 0                ## 야영지 룬 횃불에 바친 잿불(빛 조각) 누계
 var oaths: Array = []           ## 켠 맹세 id
 var bag: Array = []             ## 물건 칸. 물건 하나 = {id, kind, ...}(장비 구조는 3번 장비 작업)
@@ -755,14 +754,8 @@ func _recount_gear() -> void:
 		if k == "lamp":
 			continue
 		var st := Gear.stats_of(equip[k])
-		var ss := Gear.socket_stats(gear_cfg, equip[k])   # 박힌 룬석(g1.3.197)
-		for s: String in ss:
-			st[s] = float(st.get(s, 0.0)) + float(ss[s])
 		for s: String in st:
 			_gear_sum[s] = float(_gear_sum.get(s, 0.0)) + float(st[s])
-	var rb := Gear.resonance_bonus(gear_cfg, equip)   # 빛 색 공명(g1.3.195)
-	for s: String in rb:
-		_gear_sum[s] = float(_gear_sum.get(s, 0.0)) + float(rb[s])
 
 
 ## 낀 고대 유물 고유 룬 id 목록(효과 = World.uniq가 봄).
@@ -877,18 +870,6 @@ func salvage_mats(i: int) -> Dictionary:
 
 
 ## 재료 n개 수(light = 빛 조각).
-## 룬석 주머니에 넣기·꺼내기(n < 0). 돌려줌 = 됐나.
-func add_stone(id: String, n := 1) -> bool:
-	var have := int(stones.get(id, 0))
-	if have + n < 0:
-		return false
-	if have + n == 0:
-		stones.erase(id)
-	else:
-		stones[id] = have + n
-	return true
-
-
 func mat(m: String) -> int:
 	return shards if m == "light" else int(mats.get(m, 0))
 
@@ -954,7 +935,7 @@ func to_dict() -> Dictionary:
 		"runes": runes.duplicate(), "vessel": vessel.duplicate(), "codex": codex.duplicate(), "shards": shards,
 		"offered": offered, "oaths": oaths.duplicate(), "bag": bag.duplicate(true), "flags": flags.duplicate(),
 		"play_time": play_time, "evo": evo.duplicate(), "mods": mods.duplicate(true),
-		"equip": equip.duplicate(true), "next_uid": next_uid, "mats": mats.duplicate(), "stones": stones.duplicate(), "shop": shop.duplicate(true), "restocks": restocks,
+		"equip": equip.duplicate(true), "next_uid": next_uid, "mats": mats.duplicate(), "shop": shop.duplicate(true), "restocks": restocks,
 		"chase": chase.duplicate(), "chase_got": chase_got.keys(), "path": path,
 		"weapon": weapon, "weapon_slots": weapon_slots.duplicate(true), "weapon_path": weapon_path.duplicate()}
 
@@ -999,10 +980,13 @@ func load_dict(d: Dictionary) -> void:
 		if str(k) in Gear.EQUIP_KEYS and it is Dictionary and Gear.slot_of_key(str(k)) == str((it as Dictionary).get("slot", "")):
 			equip[str(k)] = (it as Dictionary).duplicate(true)
 	next_uid = maxi(int(d.get("next_uid", 1)), 1)
-	mats = {"cinder": 0, "dust": 0, "carve_shard": 0}
 	var md: Dictionary = d.get("mats", {})
-	for m: String in mats:
-		mats[m] = maxi(int(md.get(m, 0)), 0)
+	mats = {"dust": maxi(int(md.get("dust", 0)), 0)}
+	# 장비 판 8(12-23): 옛 각인 파편·불씨·룬석·박힌 룬석은 룬 먼지로 돌려줌, 뺀 룬 줄·빛 색·홈은 고침
+	var back := maxi(int(md.get("carve_shard", 0)), 0) * int(Gear.V8_DUST["carve_shard"]) + maxi(int(md.get("cinder", 0)), 0) * int(Gear.V8_DUST["cinder"])
+	var sd: Dictionary = d.get("stones", {})
+	for k: Variant in sd:
+		back += maxi(int(sd[k]), 0) * int(Gear.V8_DUST["stone"]) * maxi(int(str(k).get_slice(":", 1)), 1)
 	restocks = maxi(int(d.get("restocks", 0)), 0)
 	chase = (d.get("chase", {}) as Dictionary).duplicate()
 	chase_got = {}
@@ -1011,11 +995,18 @@ func load_dict(d: Dictionary) -> void:
 	var shd: Dictionary = d.get("shop", {})
 	shop = {"gen": int(shd.get("gen", -1)), "gear": (shd.get("gear", []) as Array).duplicate(true), "buyback": (shd.get("buyback", []) as Array).duplicate(true),
 		"bought": (shd.get("bought", {}) as Dictionary).duplicate()}
-	stones = {}
-	var sd: Dictionary = d.get("stones", {})
-	for k: Variant in sd:
-		if str(k).get_slice(":", 0) in Gear.HUES and int(sd[k]) > 0:
-			stones[str(k)] = int(sd[k])
+	for k: String in equip:
+		back += Gear.migrate_v8(gear_cfg, equip[k])
+	for it: Variant in bag:
+		if it is Dictionary:
+			back += Gear.migrate_v8(gear_cfg, it)
+	for it: Variant in (shop["gear"] as Array):
+		if it is Dictionary:
+			Gear.migrate_v8(gear_cfg, it)
+	for b2: Variant in (shop["buyback"] as Array):
+		if b2 is Dictionary and (b2 as Dictionary).get("item") is Dictionary:
+			Gear.migrate_v8(gear_cfg, b2["item"])
+	mats["dust"] = int(mats["dust"]) + back
 	_recount_gear()
 	_fit_vessel()
 	while spent() > level - 1 and not learned.is_empty():   # 손댄 저장 파일: 점보다 많이 쓴 것은 되돌림

@@ -160,6 +160,7 @@ static func apply(w: World, d: Dictionary) -> void:
 	w.load_weapon(str((d.get("growth", {}) as Dictionary).get("weapon", "")))   # 저장한 무기의 평타·걸음으로 몸부터
 	var g := Growth.new(w.data.balance.get("growth", {}) as Dictionary, w.player.class_id)
 	g.set_open_all(false)
+	g.gear_cfg = w.data.balance.get("gear", {})   # 장비 판 8 옛 저장 옮기기가 룬 줄 표를 봄(12-23)
 	g.load_dict(d.get("growth", {}) as Dictionary)
 	w.player.set_growth(g)
 	w.load_state(d.get("world", {}) as Dictionary)

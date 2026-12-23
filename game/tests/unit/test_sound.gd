@@ -111,10 +111,9 @@ func test_events_call_known_sounds() -> void:
 	ev.append({"kind": &"stash_changed", "put": "a"})
 	ev.append({"kind": &"door_opened", "id": "d", "name": "", "pos": p})
 	ev.append({"kind": &"locked", "id": "d", "text": ""})
-	for wh: String in ["salvage", "pour", "rehue", "fuse", "reread", "reread_pick", "move", "socket_open", "stone_set", "stone_take", "stone_fuse"]:
+	for wh: String in ["salvage", "pour", "fuse", "reread", "reread_pick"]:
 		ev.append({"kind": &"crafted", "what": wh, "lit": 3, "where": "bag:0"})
 	ev.append({"kind": &"crafted", "what": "pour", "lit": 10, "where": "bag:0"})
-	ev.append({"kind": &"stone_gained", "id": "s", "name": "", "pos": p})
 	ev.append({"kind": &"sold", "name": "", "price": 1, "shards": 1})
 	ev.append({"kind": &"vault_changed", "what": "put"})
 	ev.append({"kind": &"gear_locked", "where": "bag:0", "on": true})

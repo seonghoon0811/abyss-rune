@@ -70,7 +70,7 @@ func _run() -> void:
 		var gr: int = [1, 1, 2, 2, 2, 3, 1, 2, 3, 4, 1, 2, 2, 1, 3, 2][k]
 		g.bag_add(Gear.roll_item(cfg, 14 + k, "named" if gr > 1 else "normal", world.rng, world.player.class_id, cls, uid, gr, "", gr))
 		uid += 1
-	g.add_mats({"light": 2400, "cinder": 3, "dust": 140, "carve_shard": 9})
+	g.add_mats({"light": 2400, "dust": 140})
 	g._recount_gear()
 	world.player.refresh_stats()
 	var di := world.inter.index_of("npc:durgan")
@@ -81,7 +81,7 @@ func _run() -> void:
 	world.start_talk("durgan", dat)
 	for k: String in ["helm", "gloves", "boots"]:
 		for n in 3:
-			world.craft_pour("equip:" + k, -1, "storm")
+			world.craft_pour("equip:" + k)
 	await _wait(30)
 	hud.talk.choose_label("forge")
 	await _wait(4)
@@ -89,21 +89,20 @@ func _run() -> void:
 	# 1) 빛 붓기: 낀 갑옷(+7까지 잿불)을 고름
 	g.equip["armor"]["lit"] = 0
 	for n in 4:
-		world.craft_pour("equip:armor", -1, "ember")
+		world.craft_pour("equip:armor")
 	c._click("equip", "armor", false)
 	await _wait(3)
 	_move(c, _hit(c, "do", "pour"))
 	await _shot("화로-빛붓기")
-	world.craft_pour("equip:armor", -1, "ember")
+	world.craft_pour("equip:armor")
 	c._flash = 1.0
 	await _wait(1)
-	# 2) 룬 깨우기 단(+5 → 다음이 깨우기): 무기를 +4까지 붓고 줄 고름
+	# 2) 룬 깨우기 단(+5 → 다음이 깨우기): 무기를 +4까지 붓기(판 8: 줄은 저절로)
 	for n in 4:
-		world.craft_pour("equip:weapon", -1, "ember")
+		world.craft_pour("equip:weapon")
 	c._click("equip", "weapon", false)
-	c._click("line", "1", false)
 	await _wait(3)
-	await _shot("화로-룬깨우기-줄고름")
+	await _shot("화로-룬깨우기-저절로")
 	c._do("pour")
 	await _wait(2)
 	await _shot("화로-룬깨어남")

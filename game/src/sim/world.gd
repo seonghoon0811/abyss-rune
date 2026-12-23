@@ -1925,8 +1925,8 @@ func craft_salvage(bag_ids: Array) -> Dictionary:
 
 
 ## 두르간 「빛 붓기」(g1.3.195 강화 — 룬과 빛): where 장비에 빛을 한 단 붓는다. 깨우기 단(+5·+10·+15)이면 line_i 줄 단계 +1.
-## hue = 처음 부을 때 빛 색. 돌려줌 = "" 성공, 아니면 못 한 까닭. 실패 확률 없음(12-22 성훈 님 확정 성공).
-func craft_pour(where: String, line_i := -1, hue := "ember") -> String:
+## 깨우기 단은 가장 낮은 줄이 저절로(12-23 장비 판 8). 돌려줌 = "" 성공, 아니면 못 한 까닭. 실패 확률 없음(12-22 성훈 님 확정 성공).
+func craft_pour(where: String, line_i := -1) -> String:
 	if not has_service("forge"):
 		return "대장장이와 말하는 중이 아님"
 	var it := gear_at(where)
@@ -1936,30 +1936,15 @@ func craft_pour(where: String, line_i := -1, hue := "ember") -> String:
 	var cost := Gear.pour_cost(cfg, it)
 	if cost.is_empty():
 		return "빛이 가득 참"
-	if Gear.pour_awakens(cfg, it) > 0 and not Gear.awaken_lines(it).is_empty() and not Gear.awaken_lines(it).has(line_i):
-		return "깨울 룬 줄을 고르세요"
 	var g := player.growth
 	if not g.spend_mats(cost):
 		return "재료가 모자람"
-	Gear.pour(cfg, it, line_i, hue, rng, cost)
+	var aw := Gear.pour_awakens(cfg, it) > 0 and not Gear.awaken_lines(it).is_empty()
+	if aw and not Gear.awaken_lines(it).has(line_i):
+		line_i = Gear.auto_awaken_line(it)   # 12-23 장비 판 8: 깨우기는 저절로(가장 낮은 단계 줄)
+	Gear.pour(cfg, it, line_i, rng, cost)
 	_gear_changed(where)
-	events.push(&"crafted", {"what": "pour", "where": where, "lit": int(it["lit"]), "line": line_i, "name": str(it["name"])})
-	return ""
-
-
-## 빛 색 바꾸기(빛을 부은 장비만).
-func craft_rehue(where: String, hue: String) -> String:
-	if not has_service("forge"):
-		return "대장장이와 말하는 중이 아님"
-	var it := gear_at(where)
-	var cost := Gear.rehue_cost(data.balance.get("gear", {}), it)
-	if cost.is_empty() or not Gear.HUES.has(hue) or str(it.get("hue", "")) == hue:
-		return "바꿀 수 없음"
-	if not player.growth.spend_mats(cost):
-		return "재료가 모자람"
-	it["hue"] = hue
-	_gear_changed(where)
-	events.push(&"crafted", {"what": "rehue", "where": where, "hue": hue})
+	events.push(&"crafted", {"what": "pour", "where": where, "lit": int(it["lit"]), "line": line_i if aw else -1, "name": str(it["name"])})
 	return ""
 
 
@@ -1969,7 +1954,7 @@ func _gear_changed(where: String) -> void:
 		player.refresh_stats(false)
 
 
-## 두르간 「룬 모으기」(합치기, g1.3.195): 짐 번호 셋(같은 등급)의 룬을 녹여 한 등급 위 장비 하나(짐에 들어감). slot = "" 이면 넣은 것 중 하나의 부위.
+## 두르간 「룬 모으기」(합치기): 짐 번호 셋(같은 등급)의 룬을 녹여 한 등급 위 장비 하나(짐에 들어감). slot = "" 이면 넣은 것 중 하나의 부위.
 func craft_fuse(bag_ids: Array, slot := "") -> String:
 	if not has_service("forge"):
 		return "대장장이와 말하는 중이 아님"
@@ -2053,100 +2038,18 @@ func craft_reread_pick(where: String, k: int) -> String:
 	return ""
 
 
-## 해독가 「룬 옮기기」: 짐의 장비(src_bag)의 줄 si를 dst의 줄 di 자리에. 뽑힌 장비는 사라진다.
-func craft_move(src_bag: int, si: int, dst_where: String, di: int) -> String:
-	if not has_service("rune"):
-		return "해독가와 말하는 중이 아님"
-	var g := player.growth
-	if src_bag < 0 or src_bag >= g.bag.size():
-		return "룬을 뽑을 장비는 짐에 있어야 함"
-	var src: Dictionary = g.bag[src_bag]
-	if bool(src.get("locked", false)):
-		return "잠근 장비에서는 룬을 뽑을 수 없음"
-	var dst := gear_at(dst_where)
+## 금고 장비를 장비 판 8로 고침(12-23, 불러온 뒤 한 번). 박혀 있던 룬석 몫 룬 먼지는 지금 캐릭터에게.
+func migrate_vault_v8() -> void:
+	if vault == null:
+		return
 	var cfg: Dictionary = data.balance.get("gear", {})
-	var chk := Gear.move_check(cfg, src, si, dst, di)
-	if not chk.has("cost"):
-		return str(chk.get("why", "옮길 수 없음"))
-	if not g.spend_mats(chk["cost"]):
-		return "재료가 모자람"
-	Gear.move_apply(cfg, src, si, dst, di)
-	g.bag.remove_at(src_bag)
-	if dst_where.begins_with("equip:"):
-		_gear_changed(dst_where)
-	events.push(&"crafted", {"what": "move", "name": str(dst["name"])})
-	return ""
-
-
-## 해독가 「룬 홈 열기」(g1.3.197): 장비에 홈 하나를 더 엶.
-func craft_socket_open(where: String) -> String:
-	if not has_service("rune"):
-		return "해독가와 말하는 중이 아님"
-	var it := gear_at(where)
-	var cfg: Dictionary = data.balance.get("gear", {})
-	var cost := Gear.socket_open_cost(cfg, it)
-	if it.is_empty() or cost.is_empty():
-		return "더 열 수 있는 홈이 없음"
-	if not player.growth.spend_mats(cost):
-		return "재료가 모자람"
-	Gear.socket_open(cfg, it)
-	events.push(&"crafted", {"what": "socket_open", "where": where})
-	return ""
-
-
-## 룬석 박기(공짜): 주머니의 룬석 id를 장비 홈 k에. 홈에 이미 있으면 먼저 빼야 함.
-func craft_stone_set(where: String, k: int, id: String) -> String:
-	if not has_service("rune"):
-		return "해독가와 말하는 중이 아님"
-	var it := gear_at(where)
-	var socks: Array = it.get("sockets", [])
-	if k < 0 or k >= socks.size():
-		return "룬 홈이 없음"
-	if str(socks[k]) != "":
-		return "홈에 이미 룬석이 있음"
-	if not player.growth.add_stone(id, -1):
-		return "그 룬석이 없음"
-	socks[k] = id
-	_gear_changed(where)
-	events.push(&"crafted", {"what": "stone_set", "where": where, "stone": id})
-	return ""
-
-
-## 룬석 빼기: 빛 조각을 내고 룬석은 주머니로 돌아옴.
-func craft_stone_take(where: String, k: int) -> String:
-	if not has_service("rune"):
-		return "해독가와 말하는 중이 아님"
-	var it := gear_at(where)
-	var socks: Array = it.get("sockets", [])
-	if k < 0 or k >= socks.size() or str(socks[k]) == "":
-		return "뺄 룬석이 없음"
-	var id := str(socks[k])
-	if not player.growth.spend_mats(Gear.stone_take_cost(data.balance.get("gear", {}), id)):
-		return "재료가 모자람"
-	socks[k] = ""
-	player.growth.add_stone(id, 1)
-	_gear_changed(where)
-	events.push(&"crafted", {"what": "stone_take", "where": where, "stone": id})
-	return ""
-
-
-## 룬석 모으기: 같은 룬석 셋 → 한 등급 위 하나.
-func craft_stone_fuse(id: String) -> String:
-	if not has_service("rune"):
-		return "해독가와 말하는 중이 아님"
-	var g := player.growth
-	var cost := Gear.stone_fuse_cost(data.balance.get("gear", {}), id)
-	if cost.is_empty():
-		return "더 올릴 수 없는 룬석"
-	if int(g.stones.get(id, 0)) < 3:
-		return "같은 룬석 셋이 필요함"
-	if not g.spend_mats(cost):
-		return "재료가 모자람"
-	g.add_stone(id, -3)
-	var up := "%s:%d" % [id.get_slice(":", 0), int(id.get_slice(":", 1)) + 1]
-	g.add_stone(up, 1)
-	events.push(&"crafted", {"what": "stone_fuse", "stone": up})
-	return ""
+	var back := 0
+	for t: Dictionary in vault.tabs:
+		for it: Variant in (t.get("items", []) as Array):
+			if it is Dictionary:
+				back += Gear.migrate_v8(cfg, it)
+	if back > 0:
+		player.growth.add_mats({"dust": back})
 
 
 ## where("equip:칸" · "bag:번호" · "stash:번호")가 가리키는 장비({} = 없음). 고치면 그 자리 장비가 바뀐다(같은 사전).

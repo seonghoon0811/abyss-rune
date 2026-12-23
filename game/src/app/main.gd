@@ -181,6 +181,7 @@ func _load_slot(i: int) -> void:
 	var wk := world.data.weapon()
 	SaveStore.apply(world, d)
 	world.vault = SaveStore.read_vault((world.data.balance.get("gear", {}) as Dictionary).get("vault", {}))
+	world.migrate_vault_v8()
 	if world.player.class_id != cid or world.data.weapon() != wk:
 		view.rebuild_player()
 	slot = i
@@ -198,6 +199,7 @@ func _new_character(i: int, name: String) -> void:
 	g.set_open_all(false)
 	world.player.set_growth(g)
 	world.vault = SaveStore.read_vault((world.data.balance.get("gear", {}) as Dictionary).get("vault", {}))
+	world.migrate_vault_v8()
 	world.save_name = name
 	slot = i
 	_creating = -1

@@ -259,14 +259,20 @@ func test_skill_end_fan_and_auto_echo() -> void:
 	check(w.combat.projectiles.filter(func(pr: Dictionary) -> bool: return str(pr["src"]) == "unique").size() == 8, "여덟 발")
 
 
-func test_two_names_resonance() -> void:
+func test_two_names_fixed_top() -> void:
 	var w := _world()
 	var cfg := _cfg(w)
-	var eq := {"helm": {"hue": "ember"}, "armor": {"hue": "ember"}, "boots": {"hue": "ember"}}
-	var a := Gear.resonance_bonus(cfg, eq)
-	eq["ring1"] = {"unique": {"id": "two_names"}}
-	var b := Gear.resonance_bonus(cfg, eq)
-	check(JSON.stringify(a) != JSON.stringify(b), "두 이름의 반지: 잿불 셋 → 넷으로 셈(공명 단계 오름)")
+	var u: Dictionary = {}
+	for us: Variant in (cfg["uniques"] as Dictionary).values():
+		if us is Array:
+			for x: Dictionary in us:
+				if str(x["id"]) == "two_names":
+					u = x
+	var it := Gear.make_unique(cfg, u, 40, Rng.new(4), w.player.class_id, w.data.balance["classes"], 77)
+	for i in 2:
+		var l: Dictionary = it["lines"][i]
+		var tiers: Array = cfg["lines"][str(l["rune"])]["tiers"]
+		check(int(l["tier"]) == tiers.size() and is_equal_approx(float(l["val"]), float(tiers[tiers.size() - 1][1])), "두 이름의 반지: 고정 줄은 가장 높은 단계의 가장 큰 값 (%s)" % str(l))
 
 
 func test_chase_first_boss_and_pity() -> void:

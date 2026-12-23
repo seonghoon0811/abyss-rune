@@ -824,8 +824,6 @@ func on_events(list: Array[Dictionary]) -> void:
 			# ---- g1.3.196: 장비 손보기(PR #12) ----
 			&"crafted":
 				_on_crafted(e)
-			&"stone_gained":
-				play("loot/stone", _wpos(e.get("pos", world.player.pos), 0.3))
 			&"sold":
 				play("camp/sell")
 			&"vault_changed":
@@ -1118,24 +1116,12 @@ func _on_crafted(e: Dictionary) -> void:
 				play("craft/awaken")
 			else:
 				play("craft/pour", Vector3.INF, 0.0, 1.0 + 0.02 * lit)
-		"rehue":
-			play("craft/rehue")
 		"fuse":
 			play("craft/fuse")
 		"reread":
 			play("craft/reread")
 		"reread_pick":
 			play("craft/pick")
-		"move":
-			play("craft/move")
-		"socket_open":
-			play("craft/socket")
-		"stone_set":
-			play("craft/stone_set")
-		"stone_take":
-			play("craft/stone_take")
-		"stone_fuse":
-			play("craft/stone_fuse")
 		_:
 			play("camp/forge")
 
