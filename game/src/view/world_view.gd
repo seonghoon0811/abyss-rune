@@ -35,6 +35,7 @@ var law_view: DeepLawView             ## 깊은 던전 넷의 규칙 그림
 var vfx: VfxKit                       ## 타격 번쩍·불티 줄·잔상 띠·빛(g1.3.130)
 var class_fx: ClassFx                  ## 길잡이·점등사 화살·탄·바닥 빛·표식·등불막(g1.3.114)
 var glyph_fx: RuneGlyphFx              ## 룬 문자 쓰기·새겨짐·남음(g1.3.125, 기준서 v3)
+var rune_fx: RuneFx                    ## 룬과 엮은 기술 이펙트: 연쇄 번개·폭발 불덩이·타는 땅
 var mod_fx: ModFx                      ## 기술 진화·룬 변화 이펙트·적 상태(g1.3.202)
 var morc: MorcView                     ## 모르크 싸움의 물건(사슬 채찍·투구, g1.3.243)
 var keeper: KeeperView                 ## 오르엔 싸움의 물건(등불·등 틀·뜰의 등, g1.3.247)
@@ -112,6 +113,10 @@ func setup(w: World) -> void:
 	mod_fx = ModFx.new()
 	add_child(mod_fx)
 	mod_fx.setup(world, player_view, skill_fx, fx, vfx)
+	rune_fx = RuneFx.new()
+	add_child(rune_fx)
+	rune_fx.setup(world, player_view, skill_fx, vfx)
+	rune_fx.enemy_at = class_fx.enemy_at
 	law_view = DeepLawView.new()
 	law_view.fx = fx
 	law_view.vfx = vfx
@@ -182,6 +187,7 @@ func rebuild_player() -> void:
 	class_fx.player_view = player_view
 	glyph_fx.player_view = player_view
 	mod_fx.player_view = player_view
+	rune_fx.player_view = player_view
 	fx.tele.clear_all()
 	law_view.clear_all()
 	reach_fx.clear_all()
@@ -189,6 +195,7 @@ func rebuild_player() -> void:
 	skill_fx.clear_all()
 	class_fx.clear_all()
 	mod_fx.clear_all()
+	rune_fx.clear_all()
 	breath_fx.actor = player_view
 	breath_fx.clear_all()
 	old.queue_free()
@@ -336,6 +343,7 @@ func warmup(progress: Callable) -> void:
 	roots.append(fx)
 	roots.append(skill_fx)
 	roots.append(class_fx)
+	roots.append(rune_fx)
 	roots.append(vfx)
 	roots.append(glyph_fx)
 	var n := w.collect(roots)
@@ -413,6 +421,7 @@ func rehearse(progress: Callable, foes := true) -> void:
 	class_fx.clear_all()
 	glyph_fx.clear_all()
 	mod_fx.clear_all()
+	rune_fx.clear_all()
 	breath_fx.clear_all()
 	law_view.clear_all()
 	enemy_shots.clear_all()
@@ -475,6 +484,7 @@ func _swap_world(w: World) -> void:
 	class_fx.world = w
 	glyph_fx.world = w
 	mod_fx.world = w
+	rune_fx.world = w
 
 
 ## 연습 상대: 모든 적 종류 하나씩 + 정예·네임드·보스(기술 예고 모양까지). 주인공 앞 둘레에 세운다.
@@ -531,6 +541,8 @@ func apply_graphics() -> void:
 		vfx.quality = graphics.fx_quality()
 	if mod_fx != null:
 		mod_fx.quality = graphics.fx_quality()
+	if rune_fx != null:
+		rune_fx.quality = graphics.fx_quality()
 	_light_check = 0.0
 
 
@@ -559,6 +571,8 @@ func lower_graphics() -> String:
 
 func on_events(list: Array[Dictionary]) -> void:
 	for e in list:
+		if rune_fx.on_event(e):
+			e["rune_drawn"] = true   # 룬 모습으로 그렸으니 옛 고리·금빛 호는 그리지 않는다
 		class_fx.on_event(e)
 		arena.on_event(e)
 		if is_instance_valid(gatekeeper):
@@ -589,6 +603,7 @@ func on_events(list: Array[Dictionary]) -> void:
 				class_fx.clear_all()
 				glyph_fx.clear_all()
 				mod_fx.clear_all()
+				rune_fx.clear_all()
 				loot_view.terrain_h = Callable(map_view.terrain, "height_at") if map_view != null and map_view.terrain != null else Callable()
 			&"recall_done", &"portal_used":
 				_on_recall_arrive()
@@ -688,7 +703,7 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"delayed_strike":
 				if str(e["sub"]) == "late_shadow":
 					law_view.on_event(e)
-				else:
+				elif not e.has("rune_drawn"):
 					skill_fx.on_delayed_strike(e)
 			&"auto_afterimage":
 				if not e.has("ranged"):
@@ -1149,6 +1164,7 @@ func render(alpha: float) -> void:
 	class_fx.render(alpha)
 	glyph_fx.render(alpha)
 	mod_fx.render(alpha)
+	rune_fx.render(_dt)
 	HitchLog.add(&"이펙트", te)
 	te = Time.get_ticks_usec()
 	loot_view.hovered = hovered_loot
@@ -1487,6 +1503,7 @@ func _warm_stage() -> Node3D:
 		var n3 := n as Node3D
 		n3.position = player_view.position + Vector3(1.5, 1.0, 1.5)
 	skill_fx.warm_nodes()
+	rune_fx.warm(player_view.position + Vector3(1.5, 0.5, 1.5))
 	for n in breath_fx.warm_nodes():
 		stage.add_child(n.duplicate())
 	for n in boss_fx.warm_nodes():   # 보스 기술 조각 재질(g1.3.178) — 무대와 같이 지워짐
