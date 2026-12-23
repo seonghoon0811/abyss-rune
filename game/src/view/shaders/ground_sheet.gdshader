@@ -4,9 +4,11 @@ render_mode blend_mix, depth_draw_never, cull_disabled;
 // kind 0 소금 껍질: 말라붙어 거북 등처럼 갈라지고 가장자리가 들린 잿빛 소금
 //      1 쌓인 재: 바람에 밀린 결이 난 고운 재
 //      2 묵은 밭고랑: 무너져 가는 두둑과 젖은 골
+//      3 줄지어 밟고 간 흙길: 수레바퀴 골 둘과 넉 줄로 찍힌 장화 자국
 
 uniform int kind = 0;
 uniform float deg = 0.0;
+uniform vec2 line = vec2(0.0);
 uniform float energy = 1.0;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 
@@ -76,12 +78,36 @@ void fragment() {
 		a *= mix(0.9, 1.0, lip);
 		ROUGHNESS = 0.82;
 	} else if (kind == 1) {
-		vec2 w = p + (vec2(tex(p * 0.05), tex(p * 0.05 + 0.3)) - 0.5) * 5.0;
-		float ph = dot(w, vec2(0.83, 0.55)) * 5.2;
-		float calm = smoothstep(0.35, 0.65, big);
-		g = vec2(0.83, 0.55) * cos(ph) * 0.17 * calm + (vec2(fine, tex(p * 1.3 + 0.4)) - 0.5) * 0.25;
-		col = mix(vec3(0.115, 0.113, 0.112), vec3(0.19, 0.187, 0.184), 0.5 + 0.3 * sin(ph) * calm + (fine - 0.5) * 0.6);
+		// 바람 자국은 군데군데만 잘게(손바닥 너비), 나머지는 눌린 재와 섞인 부스러기
+		vec2 w = p + (vec2(tex(p * 0.037), tex(p * 0.031 + 0.37)) - 0.5) * 7.0;
+		float ph = dot(w, vec2(0.83, 0.55)) * 17.0;
+		float calm = smoothstep(0.5, 0.68, tex(p * 0.043 + 0.61));
+		float grit = tex(p * 3.7);
+		float drift = tex(p * vec2(0.021, 0.034) + 0.2);
+		g = vec2(0.83, 0.55) * cos(ph) * 0.1 * calm + (vec2(fine, tex(p * 1.3 + 0.4)) - 0.5) * 0.45 + (vec2(grit, tex(p * 3.7 + 0.4)) - 0.5) * 0.35;
+		col = mix(vec3(0.07, 0.069, 0.069), vec3(0.18, 0.176, 0.172), clamp(drift * 0.7 + (fine - 0.5) * 0.7 + (grit - 0.5) * 0.4 + 0.1 * sin(ph) * calm, 0.0, 1.0));
+		a *= mix(1.0, 0.45, smoothstep(0.56, 0.7, tex(p * 0.17 + 0.8)));      // 얇은 데로 밑의 돌길이 비친다
 		ROUGHNESS = 0.97;
+	} else if (kind == 3) {
+		vec2 u = vec2(cos(deg), sin(deg));
+		vec2 side = vec2(-u.y, u.x);
+		float along = dot(p - line, u);
+		float v = dot(p - line, side) + (tex(p * 0.05) - 0.5) * 0.7;
+		float rut = 1.0 - smoothstep(0.09, 0.19, abs(abs(v) - 0.78) + (fine - 0.5) * 0.12);
+		// 장화 자국: 줄마다 왼발 오른발이 번갈아 73cm 걸음으로
+		vec2 q = vec2(v / 0.52, along / 0.73);
+		float odd = mod(floor(q.x), 2.0);
+		q.y += odd * 0.5;
+		vec2 id = floor(q);
+		vec2 f = (fract(q) - 0.5) * vec2(0.52, 0.73) + (hash2(id) - 0.5) * vec2(0.2, 0.26);
+		float sole = length(f * vec2(1.0 / 0.062, 1.0 / 0.13));
+		float heel = length((f + vec2(0.0, 0.17)) * vec2(1.0 / 0.05, 1.0 / 0.06));
+		float step_ = (1.0 - smoothstep(0.75, 1.1, min(sole, heel))) * step(0.45, hash2(id + 3.0).x) * smoothstep(0.35, 0.6, tex(p * 0.11 + 0.2));
+		float low = max(rut * (0.55 + 0.45 * fine), step_ * 0.55);
+		g = vec2(dFdx(low), dFdy(low)) * 2.2 + (vec2(fine, tex(p * 1.3 + 0.4)) - 0.5) * 0.6;
+		col = mix(vec3(0.105, 0.085, 0.066), vec3(0.15, 0.125, 0.1), fine) * mix(1.0, 0.36, low);
+		ROUGHNESS = mix(0.95, 0.5, rut);
+		a = smoothstep(0.02, 0.5, COLOR.r + (fine - 0.5) * 0.5) * 0.97;
 	} else {
 		vec2 u = vec2(cos(deg), sin(deg));
 		float v = dot(p, vec2(-u.y, u.x)) + (tex(p * 0.09) - 0.5) * 0.9;

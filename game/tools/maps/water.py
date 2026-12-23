@@ -15,12 +15,12 @@ DRY = ('fire_pit', 'lv_torch', 'camp_tent', 'st_kiln', 'forge', 'merchant_wagon'
 # 장 → 구역 → (무엇, 덮는 몫 0~1)
 COVER = {
     'ash_02': {'m_reed': ('water', .5)},
-    'ash_03': {'n_ford': ('water', .42), 'n_field': ('furrow', .72)},
+    'ash_03': {'n_ford': ('water', .42), 'n_field': ('furrow', .9)},
     'ash_04': {'c_town': ('ash', .56), 'c_barr': ('ash', .46), 'c_keep': ('ash', .42), 'c_north': ('ash', .36)},
     'ash_05': {'b_craft': ('ash', .4), 'b_braz': ('ash', .58)},
     'ash_07': {'s_burn': ('ash', .4)},
     'ash_08': {'l_lake': ('water', .84), 'l_ferry': ('water', .55), 'l_low': ('water', .6), 'l_barn': ('ash', .4)},
-    'ash_09': {'g_river': ('water', .4), 'g_salt': ('salt', .8), 'g_field': ('furrow', .72)},
+    'ash_09': {'g_river': ('water', .4), 'g_salt': ('salt', .8), 'g_field': ('furrow', .9)},
 }
 SIZE = {'water': 5.0, 'salt': 7.0, 'ash': 3.2}                       # 덮인 자리의 크기(칸)
 
@@ -43,7 +43,7 @@ def _plots(poly, seed, deg):
         x = -R + rng.uniform(0, 12)
         while x < R:
             w = rng.uniform(24, 40)
-            if rng.random() < .8:
+            if rng.random() < .9:
                 out.append(shapely.box(c[0] + x, c[1] + y, c[0] + x + w, c[1] + y + h))
             x += w + rng.uniform(3, 6)
         y += h + rng.uniform(3, 5)
@@ -86,3 +86,15 @@ def flood(s, m, clip):
         d[wet & (d < 1)] = 1
         m['floods'].append(dict(kind=kind, at=[x0, y0], cell=CELL, deg=degs.get(kind, 0), rows=[''.join(map(str, r)) for r in d]))
         print('  땅 덮음 %s %s: %d㎡' % (m['id'], kind, int(wet.sum() * CELL * CELL)))
+
+
+def trod(m, pts, wide):
+    """줄지어 지나간 자리: 곧은 흙길 하나에 장화 자국과 수레바퀴 골. deg = 길 방향, line = 길 위의 한 점."""
+    cell = .5
+    L = LineString(pts)
+    x0, y0, x1, y1 = [round(v) for v in L.buffer(wide).bounds]
+    X, Y = np.meshgrid(np.arange(x0, x1 + cell, cell), np.arange(y0, y1 + cell, cell))
+    d = wide / 2 - shapely.distance(L, shapely.points(X, Y))
+    k = np.clip(np.round(d * 6), 0, 9).astype(int)
+    a, b = pts[0], pts[-1]
+    m.setdefault('floods', []).append(dict(kind='trod', at=[x0, y0], cell=cell, deg=round(float(np.degrees(np.arctan2(b[1] - a[1], b[0] - a[0]))), 2), line=[a[0], a[1]], rows=[''.join(map(str, r)) for r in k]))

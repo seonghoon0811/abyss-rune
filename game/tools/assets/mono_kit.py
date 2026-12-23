@@ -156,9 +156,9 @@ def gate():
 def hearth():
     """불 돌: 통돌 윗면에 불씨 담을 자리를 팠다."""
     bm = bmesh.new()
-    for i, (x, y, sx, sy) in enumerate(((0, .62, .95, .26), (0, -.62, .92, .26), (.72, 0, .25, .42), (-.72, 0, .25, .42))):
-        block(bm, T((x, y, .3)), (sx, sy, .4), 91 + i, step=.26, rough=.05, cuts=3, k=1.4)
-    block(bm, T((0, 0, .1)), (.7, .6, .28), 97, step=.4, rough=.04, cuts=0)
+    for i, (x, y, sx, sy) in enumerate(((0, .68, .98, .2), (0, -.68, .95, .2), (.78, 0, .19, .5), (-.78, 0, .19, .5))):
+        block(bm, T((x, y, .3)), (sx, sy, .4), 91 + i, step=.26, rough=.03, cuts=3, k=1.4)
+    block(bm, T((0, 0, 0)), (.72, .62, .26), 97, step=.4, rough=.04, cuts=0)
     save("mono_hearth", bm)
 
 

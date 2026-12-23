@@ -336,6 +336,7 @@ def east(s, P):
                     ('e_lamp_dig2', (1780, 288), '발굴지 남쪽'), ('e_lamp_back', (1612, 350), '목책 뒷길'), ('e_lamp_slope', (1540, 120), '서쪽 비탈'), ('e_lamp_cliff', (1840, -120), '벼랑 끝')):
         s.lamp(i, c, n)
     pack(s, 'e_named_crow', (1760, -190), 'named', '네임드'), pack(s, 'e_named_cave', (1600, 190), 'named', '네임드'), pack(s, 'b9', (1890, 100), 'elite_chest', '정예 무리', look='cart_pile', cache_name='발굴꾼의 연장 궤'), pack(s, 'e_altar', (1500, 270), 'rune_altar', '룬 제단')
+    s.find('l_post_board', 'remains', (1646, 63.6), '호송 셈판', '호송 셈판', '판자에 분필로 적었다. 「서쪽 역참 일곱. 둘 뽑음. 둘 보냄. 셋 잃음.」 보낸 둘은 따로 적었다. 「하나는 키 크고 왼손 새끼손가락 짧음. 힘 좋음. 보루로.」', look='signpost', yaw=30, flag='item_levy_board')
     s.find('e_rem_cave', 'remains', (1706, 214), '굴 앞의 아기 신', '굴 앞의 아기 신', '아기 신 한 짝을 돌 위에 올려 두었다. 굴 안에서 다른 한 짝이 나왔다. 발은 없다.', look='traveler_pack', yaw=20)
     s.find('e_stele_crow', 'stele', (1560, -80), '벼랑 이정 비석', '벼랑 이정 비석 탁본', '「동, 등불의 집. 하루를 걸어온 이에게 하룻밤을 준다.」 하룻밤이라는 글자를 누가 긁었다.', yaw=45)
 
@@ -711,6 +712,7 @@ def _one(k):
     m = sheet(b, P, lay)
     if P.id == 'ash_10':
         ash_far_west.clear_view(m)
+        water.trod(m, ash_far_west.MARCH, 8.4)
     return m, P.id, LEVELS[P.id]
 
 

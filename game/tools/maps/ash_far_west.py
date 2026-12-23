@@ -17,6 +17,7 @@ CAMP = (-14.0, -12.0)
 PASS, INN, DARK, CART, HILL = (-556, -98), (-484, -50), (-372, -12), (-300, 22), (-258, -4)
 START = (-575, -106)      # 새 캐릭터가 서는 자리: 등 뒤로 길을 막은 산사태가 한 화면에 든다
 HEARTH = (-569.6, -102.4)  # 캐릭터를 고르는 모닥불(HearthStage). 카메라가 남동쪽에서 북서쪽을 보므로 등 뒤로 막힌 고개가 든다
+MARCH = [(-417, -72), (-474, -15)]         # 군대가 지나가는 줄(PrologueTale)
 W_ = lambda w: dict(w=w)
 SIG = {
     'pass': [[('rock_dark_a', 0, 0, 0, 1.2, 1.6), ('rubble_b', 2.6, 1.2, 40, None, 0)], [('rock_dark_b', 0, 0, 60, 1.2, 1.6), ('boulder_big', 2.6, .8, 0, .9, 1.2, W_(1.9))], [('crag_a', 0, 0, 20, 1.6, 2.0)]],
@@ -28,10 +29,17 @@ SIG = {
 }
 
 
+def scr(r, b):
+    """군대가 지나가는 장면(멈춰 선 자리에서 본 화면)의 가운데에서 r = 화면 오른쪽, b = 화면 위쪽(m)."""
+    return (-443 + (r - b) * .7071, -48 - (r + b) * .7071)
+
+
 def lay(s, P):
     pts = [(-592, -116), PASS, (-520, -72), INN, (-430, -40), DARK, (-338, 12), CART, HILL, (-206, -30), (-150, -16), (-96, 2), (-60, -4), (-24, -6)]
     s.road('king', pts, 7.5, 'road', 'bank')
     s.road('yard', [(-492, -52), (-488, -66)], 5.0, 'stone', 'ruin', soft=False)            # 역참 문 앞
+    s.road('x_court', [scr(-15, 6.6), scr(16, 6.0)], 6.0, 'stone', 'ruin', soft=False)       # 역참 마당: 군대가 지나는 뒤편
+    s.road('x_march', MARCH, 8.0, 'trail', soft=False)   # 군대가 줄지어 밟고 지나간 흙길(길 자국은 water.trod)
     s.road('off', [DARK, (-368, 4), (-358, 20)], 3.0)                                        # 길 밖 스무 걸음(유라)
     s.road('hearth', [(-573.2, -106.0), (-563.2, -96.0)], 8.5, 'trail')                      # 모닥불 둘레: 밟아 다진 자리(풀이 없다)
     P.zone(s, 'p_pass', '무너진 고갯길', (-660, -240, -526, 200), 'pass', 'strays', [1, 1], 0, 'crow', look='ash', edge='rocks', cover='gravel')
@@ -46,7 +54,7 @@ def lay(s, P):
     r = s.rng
     band = [K.lump((q.x, q.y), rad * r.uniform(.92, 1.12), r) for d in range(0, int(line.length), 9)
             for q in [line.interpolate(d)] for rad in [13 + 15 * min(1.0, d / 420)]]
-    wide = [K.lump((-486, -62), 25, r), K.lump((-360, 8), 24, r), K.lump((-300, 20), 23, r), K.lump((-256, 0), 30, r), K.lump((-150, -12), 36, r), K.lump((-104, 0), 38, r)]
+    wide = [K.lump((-486, -62), 25, r), K.lump((-454, -60), 23, r), K.lump((-360, 8), 24, r), K.lump((-300, 20), 23, r), K.lump((-256, 0), 30, r), K.lump((-150, -12), 36, r), K.lump((-104, 0), 38, r)]
     s.solid.append(K.box(-700, -300, -40, 300).difference(unary_union(band + wide).buffer(3).buffer(-3)))
 
     beats(s), town(s), walkers(s), foes(s)
@@ -98,6 +106,16 @@ def town(s):
           ('crate', 3.6, -3.8, 20, .5, .9, W_(.9)), ('banner_pole', 9.4, 1.8, 0, .35, 3.3)], (-488, -66))
     s.fence((-506, -62), (-506, -74), 'st_fence'), s.fence((-506, -62), (-498, -60), 'st_fence', skip=(1,))
     puts([('merchant_wagon', 0, 0, 160, 1.7, 2.2), ('sacks', 2.8, .8, 20, .6, .8)], (-470, -38))
+    # 군대가 지나가는 역참 마당: 뒤로 묵던 긴 집과 물통, 길 이쪽에 짐승 매던 칸과 소식 기둥(화면 위는 6m 남짓만 보여서 온몸을 보일 것은 이쪽에). 왕의 길에는 문이 섰다
+    put('ps_stalls', scr(-9.6, -8.6), 45, 5.2, 3.0, force=True)
+    put('st_house_long', scr(7.5, 7.4), 45, 4.4, 3.4, force=True)
+    put('ps_mast', scr(9.6, -6.6), 45, 1.2, 6.8, force=True)
+    put('ps_trough', scr(-4.6, 4.6), 45, 1.6, .7, force=True)
+    put('ps_gate', K.B.along(s.roads['king'][0], LineString(s.roads['king'][0]).project(Point(-461, -46)), 0), 100, 5.6, 4.6, force=True)
+    for m_, r_, b_, a in (('sacks', -11.6, 4.2, 20), ('barrel', -12.4, 4.8, 0), ('crate', 16.0, 4.6, 30), ('hay_rot', 17.4, 6.2, 20), ('cart_wreck', -14.6, 5.0, 70), ('crate', -2.6, -10.6, 15), ('barrel', -2.0, -11.4, 0), ('hay_rot', -15.6, -11.4, 30), ('sacks', -13.4, -12.6, 60), ('ledger_stone', -13.0, -14.0, 60)):
+        put(m_, scr(r_, b_), a, *((1.5, 1.2) if m_ == 'cart_wreck' else (1.1, 1.6) if m_ == 'hay_rot' else (.5, .9) if m_ not in ('rubble_b', 'fallen_log') else ()), force=True, **({'w': .8} if m_ in ('crate', 'barrel') else {'w': 2.5} if m_ == 'hay_rot' else {}))
+    for r_, b_ in ((-6.2, -12.6), (2.4, 3.9), (-14.5, 3.6)):                # 징발군이 지나갈 길 곁에 꽂아 둔 횃불
+        put('lv_torch', scr(r_, b_), 0, .3, 1.2, force=True)
     # 등이 꺼진 길: 길 양쪽 등이 셋씩, 모두 꺼졌다
     road = s.roads['king'][0]
     L = LineString(road)

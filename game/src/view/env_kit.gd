@@ -97,6 +97,7 @@ const MATS := {
 	"sheet_salt": {"shader": "ground_sheet", "energy": 1.0, "dark_ok": true, "params": {"kind": 0}},   # 땅을 덮은 것(map floods kind)
 	"sheet_ash": {"shader": "ground_sheet", "energy": 1.0, "dark_ok": true, "params": {"kind": 1}},
 	"sheet_furrow": {"shader": "ground_sheet", "energy": 1.0, "dark_ok": true, "params": {"kind": 2}},
+	"sheet_trod": {"shader": "ground_sheet", "energy": 1.0, "dark_ok": true, "params": {"kind": 3}},
 	"river": {"shader": "river_flow", "energy": 1.0, "dark_ok": true},
 	"flag_stone": {"alb": 112, "tex": "stone_road", "uv": 0.22, "tint": Color(0.5, 0.49, 0.47), "sat": 0.3, "grime": 0.0},
 	"grass_dry": {"color": Color(0.27, 0.285, 0.29)},   # g1.3.98 땅 덮개 마른 풀(시안 a01 누런 황토)과 같은 빛깔
@@ -190,7 +191,7 @@ const MODEL_SAT := {
 
 ## 플레이어를 가릴 만큼 큰 모델 → 가림 처리 재질을 쓸 수 있다(배치할 때 occ = true).
 const TALL := ["dead_tree_a", "dead_tree_b", "dead_tree_c", "dead_pine_a", "dead_pine_b", "dead_pine_c", "boulder_big", "rock_dark_a", "rock_dark_b",
-	"rock_moss_set", "rock_dark_a_lo", "rock_dark_b_lo", "rock_grey_lo", "cave_rock_a", "cave_rock_b", "cave_rock_c", "crag_a", "crag_b", "crag_c", "mono_a", "mono_b", "mono_c", "mono_gate", "lv_tent", "lv_standard", "lv_wagon", "lv_frame",
+	"rock_moss_set", "rock_dark_a_lo", "rock_dark_b_lo", "rock_grey_lo", "cave_rock_a", "cave_rock_b", "cave_rock_c", "crag_a", "crag_b", "crag_c", "mono_a", "mono_b", "mono_c", "mono_gate", "ps_stalls", "ps_mast", "ps_gate", "lv_tent", "lv_standard", "lv_wagon", "lv_frame",
 	"ruin_wall_tall", "ruin_wall_half", "ruin_wall_mid", "ruin_wall_window", "ruin_corner", "ruin_tower", "rune_stone",
 	"statue_buried", "rune_lamp", "camp_lodge", "archive_hut", "smithy", "fort_wall", "palisade",
 	"camp_tent", "camp_well", "weapon_rack", "merchant_wagon",
@@ -452,6 +453,24 @@ func wall(kind := "stone", tint := Color(0.7, 0.7, 0.72), occluder := true) -> S
 	var lum := 0.2126 * tint.r + 0.7152 * tint.g + 0.0722 * tint.b
 	var target := 120.0 * clampf(lum / 0.62, 0.55, 1.15)
 	var m := _tri(name, uv, albedo_tint(name, tint, target), 0.6, occluder and occlusion)
+	_walls[key] = m
+	return m
+
+
+## 지하 벽: 통돌을 쌓은 벽(wall_block). block = 돌 길이·높이(m).
+func block_wall(tex: String, tint: Color, alb: float, sat: float, block: Vector2, joint: float, chip: float) -> ShaderMaterial:
+	var key := "block|%s|%s|%s" % [tex, tint.to_html(), block]
+	if _walls.has(key):
+		return _walls[key]
+	var m := ShaderMaterial.new()
+	m.shader = load("res://src/view/shaders/wall_block.gdshader")
+	m.set_shader_parameter("albedo_tex", _tex(tex, "diff"))
+	m.set_shader_parameter("normal_tex", _tex(tex, "nor"))
+	m.set_shader_parameter("albedo_color", albedo_tint(tex, tint, alb))
+	m.set_shader_parameter("saturation", sat_k(sat))
+	m.set_shader_parameter("block", block)
+	m.set_shader_parameter("joint", joint)
+	m.set_shader_parameter("chip", chip)
 	_walls[key] = m
 	return m
 
