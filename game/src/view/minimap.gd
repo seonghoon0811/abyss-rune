@@ -131,6 +131,9 @@ func setup(w: World, reveal: float) -> void:
 	line_mat.set_shader_parameter(&"fill_a", 0.5)
 	line_mat.set_shader_parameter(&"road_a", 0.26)
 	line_mat.set_shader_parameter(&"glow_a", 0.38)
+	# 12-23 성훈 님 카드 「가 잿불 길」: 지도 선은 잿불 호박빛(Tab·M 지도와 같은 색)
+	line_mat.set_shader_parameter(&"line_col", EMBER_LINE)
+	line_mat.set_shader_parameter(&"block_col", EMBER_BLOCK)
 	_map_layer = Control.new()
 	_map_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_map_layer.size = SIZE
@@ -488,10 +491,14 @@ func _draw_overlay() -> void:
 	_draw_ring(o, c)
 
 
-## 내 표시(g1.3.241, 성훈 님 12-22 「내 캐릭터가 어딨는지도 잘 안 보이고」). 작은 지도·큰 지도·세계 지도가 같이 쓴다.
-## 색 ME는 지도에서 이것만 쓴다(적 붉음 · 등불·거점·퀘스트 금빛 · 출구 옅은 파랑 · 벽 뼈빛). f = 화면에서 바라보는 각도,
-## k = 크기 배율, ping = 지도를 편 뒤 지난 시간(초, 음수면 퍼지는 빛 없음).
-const ME := Color(0.2, 1.0, 0.86)
+## 내 표시(g1.3.241 성훈 님 12-22 「내 캐릭터가 어딨는지도 잘 안 보이고」 → 12-23 카드 「가 잿불 길」로 다시 그림).
+## 청록 화살 대신 불꽃 촉: 검은 테 · 호박빛 몸 · 흰 심, 앞으로 빛 부채, 둘레에 숨 쉬는 잿불. 작은 지도·Tab·M·세계 지도가 같이 쓴다.
+## 퀘스트 잿불 점과 색이 가까우므로 모양(촉·부채)과 흰 심으로 가른다. f = 화면에서 바라보는 각도, k = 크기 배율,
+## ping = 지도를 편 뒤 지난 시간(초, 음수면 퍼지는 빛 없음).
+const ME := Color(1.0, 0.7, 0.32)
+const ME_CORE := Color(1.0, 0.98, 0.9)
+const EMBER_LINE := Color(1.0, 0.76, 0.44)    ## 지도 선(가 잿불 길)
+const EMBER_BLOCK := Color(0.5, 0.32, 0.16)
 
 
 static func draw_me(ci: CanvasItem, c: Vector2, f: float, k: float, ping: float) -> void:
@@ -499,23 +506,22 @@ static func draw_me(ci: CanvasItem, c: Vector2, f: float, k: float, ping: float)
 		for i in 2:
 			var q := ping / 1.1 - float(i) * 0.28
 			if q > 0.0 and q < 1.0:
-				ci.draw_arc(c, lerpf(14.0, 120.0, 1.0 - pow(1.0 - q, 2.5)) * k, 0.0, TAU, 72, Color(ME, (1.0 - q) * 0.9), (4.5 - q * 3.0) * k, true)
-	# 앞쪽 빛 부채
+				ci.draw_arc(c, lerpf(14.0, 110.0, 1.0 - pow(1.0 - q, 2.5)) * k, 0.0, TAU, 72, Color(ME, (1.0 - q) * 0.75), (3.5 - q * 2.5) * k, true)
+	var fw := Vector2.from_angle(f)
+	var sd := Vector2.from_angle(f + PI * 0.5)
+	var b := 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) * 0.003)
+	ci.draw_circle(c, 22.0 * k, Color(0, 0, 0, 0.28))
+	ci.draw_circle(c, (16.0 + 2.0 * b) * k, Color(ME, 0.12 + 0.06 * b))
 	var cone := PackedVector2Array([c])
-	var ccol := PackedColorArray([Color(ME, 0.42)])
+	var ccol := PackedColorArray([Color(ME, 0.5)])
 	for i in 11:
-		var a := f - 0.55 + 1.1 * float(i) / 10.0
-		cone.append(c + Vector2.from_angle(a) * 46.0 * k)
+		var a := f - 0.5 + 1.0 * float(i) / 10.0
+		cone.append(c + Vector2.from_angle(a) * 44.0 * k)
 		ccol.append(Color(ME, 0.0))
 	ci.draw_polygon(cone, ccol)
-	ci.draw_circle(c, 17.0 * k, Color(0.0, 0.02, 0.02, 0.55))
-	var shape := func(g: float) -> PackedVector2Array:
-		var s := k * g
-		return PackedVector2Array([c + Vector2.from_angle(f) * 17.0 * s, c + Vector2.from_angle(f + 2.45) * 14.0 * s,
-			c - Vector2.from_angle(f) * 5.0 * s, c + Vector2.from_angle(f - 2.45) * 14.0 * s])
-	ci.draw_colored_polygon(shape.call(1.28), Color(0.0, 0.03, 0.03, 0.95))
-	ci.draw_colored_polygon(shape.call(1.0), ME)
-	ci.draw_colored_polygon(shape.call(0.5), Color(0.92, 1.0, 0.98))
+	ci.draw_colored_polygon(PackedVector2Array([c + fw * 19.0 * k, c + sd * 9.0 * k - fw * 7.0 * k, c - fw * 2.5 * k, c - sd * 9.0 * k - fw * 7.0 * k]), Color(0.12, 0.05, 0.0, 0.95))
+	ci.draw_colored_polygon(PackedVector2Array([c + fw * 16.0 * k, c + sd * 6.8 * k - fw * 5.5 * k, c - fw * 1.0 * k, c - sd * 6.8 * k - fw * 5.5 * k]), ME)
+	ci.draw_colored_polygon(PackedVector2Array([c + fw * 12.0 * k, c + sd * 3.4 * k - fw * 2.5 * k, c + fw * 2.0 * k, c - sd * 3.4 * k - fw * 2.5 * k]), ME_CORE)
 
 
 func _draw_ring(o: Control, c: Vector2) -> void:

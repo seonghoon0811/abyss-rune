@@ -671,6 +671,8 @@ def build(b, map_id='ash_01'):
     s.markers.append(dict(id='w_watchdead', type='reward', reward='watch', at=[516.0, -49.0], name='등진 병사들', faction='post', need='m02b_ask&!orban',
                           stand=dict(cols=5, gap=1.7, face=-20), mobs=[['garrison_husk', '']] * 10))
     s.props += b.outpost_npcs(POST)
+    # 룬 금고 상자(12-23 성훈 님: 금고는 대장장이 일이 아니라 따로) — 두르간 화로와 해독가 사이 빈터. 모양은 지금 있는 룬 궤짝
+    s.markers.append(b.find('camp_vault', 'vault', (-26.2, -17.2), '룬 금고 상자', look='rune_case', yaw=130))
     camp = b.camp_ground()
     m = s.build(b.CAMP_SPAWN, '잿불 야영지에서 왕의 길을 따라 밭과 다리를 지나 첫 초소까지. 강을 건너면 등이 꺼진 땅이다.', clip, camp,
                 dict(id='z0', name='잿불 야영지', areas=[a['id'] for a in camp]))

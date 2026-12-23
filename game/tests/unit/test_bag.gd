@@ -14,6 +14,11 @@ func _item(w: World, grade: int, slot: String, sd: int) -> Dictionary:
 	return Gear.roll_item(w.data.balance["gear"], 20 + sd, "named", rng, w.player.class_id, w.data.balance["classes"], 800 + sd, grade, slot, grade)
 
 
+func test_bag_is_sixty() -> void:
+	var w := _world()
+	check(w.player.growth.bag_size() == 60, "짐 60칸: %d" % w.player.growth.bag_size())
+
+
 func test_sort_move_lock() -> void:
 	var w := _world()
 	var g := w.player.growth
