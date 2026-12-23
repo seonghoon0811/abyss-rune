@@ -30,7 +30,7 @@ func test_texts_match_maps() -> void:
 
 
 ## 탁본·잔해의 글도 읽으면 남고, 껐다 켜도 남는다. 조건이 세는 「기록」 수는 늘지 않는다.
-## 표에 없는 생김새를 적으면 화면에서는 말없이 여행자 짐더미가 된다(g1.3.512: 이정표·장부·군기 13개가 그랬다).
+## 표에 없는 생김새를 적으면 화면에서는 말없이 여행자 짐더미가 된다(g1.3.513: 이정표·장부·군기 13개가 그랬다).
 func test_every_look_has_a_shape() -> void:
 	for file in DirAccess.get_files_at("res://data/maps"):
 		if not file.ends_with(".json"):
