@@ -1014,7 +1014,7 @@ func signal_fires(n: int, t: float) -> void:
 	end.tween_callback(_fires.queue_free)
 
 
-## 단계가 바뀜: 드랄은 셋째 단계에서 문짝을 세워 두고 싸운다 → 팔의 문짝을 끈다(문짝 마디 = tools/assets/split_gate.py).
+## 단계가 바뀜: 드랄은 셋째 단계에서 문짝을 세워 두고 싸운다 → 팔의 문짝을 끈다(문짝 마디 = tools/assets/stone_giant.py).
 func on_phase(n: int) -> void:
 	var gate := model.find_child("Drall_Gate", true, false) as Node3D
 	if gate != null:

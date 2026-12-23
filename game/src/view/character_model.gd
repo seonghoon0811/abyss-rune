@@ -132,7 +132,7 @@ const KIND_MOVES := {
 	"lamp_staff": {"idle": "l_idle", "walk": "l_walk", "run": "l_run"},
 }
 ## 살·천·쇠를 새로 빚은 사람 뼈대 보스(g1.3.474, tools/assets/giant_body.py): 색은 정점 색에 있다
-const GIANT_BODIES := ["foe_lampkeeper", "foe_gatekeeper", "foe_morc"]
+const GIANT_BODIES := ["foe_lampkeeper", "foe_gatekeeper", "foe_morc", "foe_colossus", "foe_gatebearer"]
 const RIM_SHADER: Shader = preload("res://src/view/shaders/rim.gdshader")
 const BEHIND_SHADER: Shader = preload("res://src/view/shaders/behind.gdshader")
 ## g1.3.65: 몸에 박힌 룬 결정도 배경의 빛 결정과 같은 셰이더(어두운 유리 몸 + 모서리·안쪽 결만 빛남)로 —
@@ -464,8 +464,8 @@ func _tune_creature_mats() -> void:
 				mi.set_surface_override_material(i, _variant_fur(nm))
 			elif nm in ["beast_hide", "beast_tuft", "beast_chitin", "boss_skin"]:
 				mi.set_surface_override_material(i, _hide_mat(nm))
-			elif nm == "boss_cloth" or nm == "boss_iron":
-				mi.set_surface_override_material(i, _giant_mat(nm))
+			elif nm in ["boss_cloth", "boss_iron", "boss_stone"]:
+				mi.set_surface_override_material(i, giant_mat(nm))
 			elif PART_MATS.has(nm):
 				mi.set_surface_override_material(i, _part_mat(nm))
 			elif nm == "glow_twist":   # 균열 몸 안쪽 빛·알주머니(탁한 자주 — 균열의 어미 고유 색)
@@ -501,7 +501,7 @@ static func _hide_mat(nm: String) -> StandardMaterial3D:
 
 
 ## 사람 뼈대 보스의 천과 쇠(tools/assets/giant_body.py). 색은 정점 색.
-static func _giant_mat(nm: String) -> StandardMaterial3D:
+static func giant_mat(nm: String) -> StandardMaterial3D:
 	if not _fur_mats.has(nm):
 		var iron := nm == "boss_iron"
 		var m := StandardMaterial3D.new()
@@ -518,6 +518,15 @@ static func _giant_mat(nm: String) -> StandardMaterial3D:
 		m.normal_texture = load("res://assets/characters/textures/%s_nor.jpg" % ("hero_mh_iron" if iron else "camp_coat"))
 		m.normal_scale = 0.6 if iron else 0.9
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		if nm == "boss_stone":   # 다듬은 고대 돌: 면마다 다른 밝기는 정점 색, 결은 바위 결로 잘게
+			m.albedo_texture = load("res://assets/textures/cliff_rock_diff.jpg")
+			m.albedo_color = Color(2.5, 3.3, 4.5)
+			m.roughness = 0.78
+			m.metallic_specular = 0.35
+			m.rim_enabled = false
+			m.normal_texture = load("res://assets/textures/cliff_rock_nor.jpg")
+			m.normal_scale = 1.1
+			m.cull_mode = BaseMaterial3D.CULL_BACK
 		_fur_mats[nm] = m
 	return _fur_mats[nm]
 
