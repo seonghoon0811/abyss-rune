@@ -198,6 +198,7 @@ var _rune_e0 := 1.0
 var glow_req := 0.0          ## 칼 룬 빛 세기 요청(작가 동작 스킬 — 룬 해방 등, ActorView가 정함)
 var motion_name := ""       ## 지금 열쇠 자세 동작(없으면 "")
 var _rig_goal := 0.0
+var whirl := 0.0              ## 몸째 도는 각(라디안) — 회오리 기술(ActorView._tick_whirl)이 정함, 열쇠 자세 spin에 더함(12-23)
 var _rig_speed := 1.0
 var _rig_blend := 0.1
 var cloak: SpringBoneSimulator3D
@@ -2272,7 +2273,7 @@ func _tick_rig(delta: float) -> void:
 	blade_glow = maxf(blade_glow, glow_req)   # 작가 동작 스킬(g1.3.128)은 ActorView가 정한다
 	if _rune_mat != null:
 		_rune_mat.emission_energy_multiplier = _rune_e0 * (1.0 + 2.6 * blade_glow)
-	_model.rotation.y = PI * 0.5 + spin
+	_model.rotation.y = PI * 0.5 + spin + whirl
 	_model.position.y = lift
 
 

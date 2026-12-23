@@ -301,6 +301,13 @@ const BALANCE: Dictionary = {
 		"leave_r": "num:5..200", "leave_t": "num:0..60", "faction": "str",
 		"bank_r": "num:0.5..20", "bank": ["int:0..1000"], "win_shards": "int:0..1000",
 	},
+	"passive?": {            # 패시브 나무(12-23, 시트 03 패시브_나무·패시브_규칙 → tools/growth/passive_import.py, 규칙 PassiveTree·Growth.tree_*)
+		"pts_lv": "int:0..5", "path_cap": "int:1..99", "steps": ["int:1..99"], "skill_pts_max": "int:0..200", "save2_lv": "int:1..100",
+		"burst_fx": "int:0..100", "burst_fx_t": "num:0..5", "chain_gap": "num:0..2", "chain_per_s": "int:0..500",
+		"heavy_cap_n": "num:0..50", "heavy_take": "num:0..1", "crowd_every": "num:0..5", "area_cap": "num:0..5", "speed_cap": "num:0..5",
+		"paths": "dict:dict",
+		"nodes": "dict:dict",   # 큰 칸 마흔 — 칸 이름은 test_passive_tree.gd가 확인
+	},
 	"dark": {
 		"fill_s": "num:0.1..600",
 		"drain_s": "num:0.1..600",

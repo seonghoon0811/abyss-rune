@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.361",
+  "version": "g1.3.362",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -39722,6 +39722,736 @@
               "unit": "비율"
             }
           }
+        },
+        "ubak": {
+          "lv": 1,
+          "name": "섬멸 산탄",
+          "rune": "누리비",
+          "gloss": "",
+          "icon": "r_sonagi",
+          "icon_new": "hvx_ubak",
+          "weapon": "hvx",
+          "wip": true,
+          "cost": 24.0,
+          "cd": 0.4,
+          "time": 2.93,
+          "cancel": 2.6,
+          "walk_k": 0.6,
+          "strikes": [
+            {
+              "t": 0.35,
+              "shape": "cone",
+              "length": 9.0,
+              "angle": 80,
+              "mul": 1.55,
+              "knock": 1.4,
+              "stun": 0.1,
+              "look": "scatter_blast"
+            },
+            {
+              "t": 1.05,
+              "shape": "cone",
+              "length": 9.0,
+              "angle": 80,
+              "mul": 1.55,
+              "knock": 1.4,
+              "stun": 0.1,
+              "look": "scatter_blast"
+            },
+            {
+              "t": 1.75,
+              "shape": "cone",
+              "length": 9.0,
+              "angle": 80,
+              "mul": 1.55,
+              "knock": 1.4,
+              "stun": 0.1,
+              "look": "scatter_blast"
+            },
+            {
+              "t": 2.45,
+              "shape": "cone",
+              "length": 9.0,
+              "angle": 80,
+              "mul": 2.78,
+              "knock": 2.2,
+              "stun": 0.25,
+              "look": "chamber_blast"
+            }
+          ],
+          "desc": "고대 룬 포를 허리에 끼고 걸으며 네 번 쾅쾅 쏜다. 한 발마다 빛 쇠구슬 스무 개가 부채꼴로 터져 앞의 무리를 벽까지 날려 보내고, 넷째 발은 약실에 남은 빛을 모두 뿜는다"
+        },
+        "daemot": {
+          "lv": 3,
+          "name": "관통 철추",
+          "rune": "대못",
+          "gloss": "",
+          "icon": "r_bitsal",
+          "icon_new": "hvx_daemot",
+          "weapon": "hvx",
+          "wip": true,
+          "cost": 15.0,
+          "cd": 6.0,
+          "time": 1.33,
+          "cancel": 1.0,
+          "strikes": [
+            {
+              "t": 0.45,
+              "shape": "proj",
+              "count": 1,
+              "spread": 0,
+              "speed": 45,
+              "range": 20.0,
+              "width": 2.4,
+              "pierce": -1,
+              "mul": 3.4,
+              "knock": 1.2,
+              "stun": 0.2,
+              "aim_stop": 6.0,
+              "carry": 4,
+              "carry_m": 10.0,
+              "style": "iron_spike",
+              "stick": {
+                "kind": "iron_spike",
+                "r": 1.0,
+                "time": 4.0,
+                "light": true,
+                "struck": {
+                  "r": 2.0,
+                  "radius": 4.0,
+                  "mul": 3.35,
+                  "knock": 1.6,
+                  "stun": 0.4,
+                  "break": 1.2,
+                  "n": 1,
+                  "look": "spike_burst"
+                }
+              }
+            }
+          ],
+          "desc": "기둥만 한 룬 쇠못이 날아가 한 줄의 적을 모두 꿰고 끝에 박힌다. 박힌 쇠못은 4초 동안 남고, 다음 포격이 닿으면 그 자리에서 크게 터진다"
+        },
+        "dokkaebibul": {
+          "lv": 3,
+          "name": "혼불 유도포",
+          "rune": "도깨비불",
+          "gloss": "",
+          "icon": "r_jachwi",
+          "icon_new": "hvx_dokkaebibul",
+          "weapon": "hvx",
+          "wip": true,
+          "cost": 20.0,
+          "cd": 5.0,
+          "time": 1.33,
+          "cancel": 1.0,
+          "strikes": [
+            {
+              "t": 0.4,
+              "shape": "proj",
+              "count": 5,
+              "spread": 140,
+              "speed": 11,
+              "range": 24.0,
+              "width": 0.8,
+              "pierce": 0,
+              "mul": 0.3,
+              "knock": 0.5,
+              "seek_spread": {
+                "r": 14.0,
+                "max": 5,
+                "mark": 2
+              },
+              "seek_delay": 0.5,
+              "turn_rate": 5.0,
+              "explode_r": 4.0,
+              "explode_mul": 0.888,
+              "explode_all": true,
+              "style": "ghost_fire"
+            }
+          ],
+          "desc": "푸른 혼불 다섯을 쏘아 올린다. 혼불은 해골처럼 일그러진 불꽃으로 둥실 떠 있다가, 0.5초 뒤 저마다 적을 향해 울부짖으며 내리꽂힌다"
+        },
+        "dwitgeoleum": {
+          "lv": 5,
+          "name": "폭렬 도약",
+          "rune": "튀어오름",
+          "gloss": "",
+          "icon": "r_dolgae",
+          "icon_new": "hvx_dwitgeoleum",
+          "weapon": "hvx",
+          "wip": true,
+          "cost": 18.0,
+          "cd": 7.0,
+          "time": 1.27,
+          "cancel": 1.0,
+          "leap": 9.0,
+          "leap_min": 4.0,
+          "leap_from": 0.15,
+          "leap_to": 0.8,
+          "iframe": 0.8,
+          "beat": {
+            "from": 0.2,
+            "to": 0.6,
+            "k": 1.0
+          },
+          "strikes": [
+            {
+              "t": 0.12,
+              "shape": "circle",
+              "radius": 5.0,
+              "mul": 1.8,
+              "knock": 1.6,
+              "look": "blast_off"
+            },
+            {
+              "t": 0.6,
+              "shape": "circle",
+              "radius": 3.0,
+              "mul": 1.4,
+              "knock": 0.8,
+              "need_beat": true,
+              "look": "down_shot"
+            },
+            {
+              "t": 0.82,
+              "shape": "circle",
+              "radius": 3.5,
+              "mul": 1.93,
+              "knock": 1.0,
+              "stun": 0.3,
+              "look": "barrel_slam"
+            }
+          ],
+          "desc": "발밑에 포를 쏘아 그 폭발로 커서 쪽 9m를 날아간다. 나는 동안 한 번 더 누르면 아래로 포격하고, 내려설 때 포신으로 땅을 내리찍는다"
+        },
+        "geumul": {
+          "lv": 7,
+          "name": "전격 봉쇄망",
+          "rune": "그물",
+          "gloss": "",
+          "icon": "r_deot",
+          "icon_new": "hvx_geumul",
+          "weapon": "hvx",
+          "wip": true,
+          "cost": 22.0,
+          "cd": 6.0,
+          "time": 1.53,
+          "cancel": 1.2,
+          "spot": 9.0,
+          "strikes": [
+            {
+              "t": 0.45,
+              "shape": "circle",
+              "spot": true,
+              "radius": 7.0,
+              "mul": 0.9,
+              "knock": 0.1,
+              "stun": 0.4,
+              "look": "net_drop"
+            },
+            {
+              "t": 0.46,
+              "shape": "zone",
+              "spot": true,
+              "kind": "shock_net",
+              "r": 7.0,
+              "time": 3.0,
+              "tick": 0.5,
+              "mul": 0.885,
+              "knock": 0.05,
+              "slow": 0.4,
+              "light": true,
+              "net": {
+                "share": 0.35
+              }
+            }
+          ],
+          "desc": "말뚝 여섯을 흩뿌려 쏘면 땅에 박히며 번개 그물이 펼쳐진다. 3초 동안 안의 적은 감전되어 느려지고, 그 위에서 터지는 포격은 그물을 타고 안의 모든 적에게 번진다"
+        },
+        "hambaknun": {
+          "lv": 10,
+          "name": "천공 폭격",
+          "rune": "무더기비",
+          "gloss": "",
+          "icon": "r_sonagi",
+          "icon_new": "hvx_hambaknun",
+          "weapon": "hvx",
+          "wip": true,
+          "cost": 26.0,
+          "cd": 8.0,
+          "time": 1.73,
+          "cancel": 1.65,
+          "strikes": [
+            {
+              "t": 0.5,
+              "shape": "circle",
+              "cursor": 8.0,
+              "radius": 4.0,
+              "mul": 1.15,
+              "knock": 0.6,
+              "stun": 0.1,
+              "look": "shell_fall"
+            },
+            {
+              "t": 0.7,
+              "shape": "circle",
+              "cursor": 8.0,
+              "radius": 4.0,
+              "mul": 1.15,
+              "knock": 0.6,
+              "stun": 0.1,
+              "look": "shell_fall"
+            },
+            {
+              "t": 0.9,
+              "shape": "circle",
+              "cursor": 8.0,
+              "radius": 4.0,
+              "mul": 1.15,
+              "knock": 0.6,
+              "stun": 0.1,
+              "look": "shell_fall"
+            },
+            {
+              "t": 1.1,
+              "shape": "circle",
+              "cursor": 8.0,
+              "radius": 4.0,
+              "mul": 1.15,
+              "knock": 0.6,
+              "stun": 0.1,
+              "look": "shell_fall"
+            },
+            {
+              "t": 1.3,
+              "shape": "circle",
+              "cursor": 8.0,
+              "radius": 4.0,
+              "mul": 1.15,
+              "knock": 0.6,
+              "stun": 0.1,
+              "look": "shell_fall"
+            },
+            {
+              "t": 1.55,
+              "shape": "circle",
+              "cursor": 8.0,
+              "radius": 5.6,
+              "mul": 2.22,
+              "knock": 1.4,
+              "stun": 0.4,
+              "look": "shell_big",
+              "break": 1.2
+            }
+          ],
+          "desc": "포를 하늘로 세워 여섯 발을 연달아 쏜다. 커서를 움직이면 포탄이 그 길을 따라 차례로 떨어져, 내가 그린 줄대로 땅이 뒤집힌다. 여섯째 포탄은 두 배로 크다"
+        },
+        "sswaegi": {
+          "lv": 13,
+          "name": "심장 파쇄탄",
+          "rune": "쐐기",
+          "gloss": "",
+          "icon": "r_maenun",
+          "icon_new": "hvx_sswaegi",
+          "weapon": "hvx",
+          "wip": true,
+          "cost": 30.0,
+          "cd": 10.0,
+          "time": 1.93,
+          "cancel": 1.25,
+          "aim": 16.0,
+          "strikes": [
+            {
+              "t": 1.0,
+              "shape": "proj",
+              "count": 1,
+              "spread": 0,
+              "speed": 70,
+              "range": 20.0,
+              "width": 0.8,
+              "pierce": 0,
+              "mul": 2.2,
+              "knock": 0.3,
+              "seek": true,
+              "turn_rate": 9.0,
+              "style": "heart_wedge",
+              "pulses": [
+                {
+                  "delay": 0.35,
+                  "r": 0.4,
+                  "mul": 1.2,
+                  "knock": 0.2,
+                  "stun": 0.15,
+                  "break": 3.0,
+                  "look": "heartbeat"
+                },
+                {
+                  "delay": 0.7,
+                  "r": 0.4,
+                  "mul": 1.2,
+                  "knock": 0.2,
+                  "stun": 0.15,
+                  "break": 3.0,
+                  "look": "heartbeat"
+                },
+                {
+                  "delay": 1.05,
+                  "r": 6.0,
+                  "mul": 5.66,
+                  "knock": 1.8,
+                  "stun": 0.5,
+                  "break": 3.0,
+                  "look": "heart_burst"
+                }
+              ]
+            }
+          ],
+          "desc": "1초 동안 겨누면 적의 몸에 룬 과녁이 좁혀진다. 박힌 쐐기가 몸속을 파고들며 세 번 심장처럼 뛰고, 세 번째에 안에서 터진다. 정예의 무력화가 크게 쌓인다"
+        },
+        "sanulrim": {
+          "lv": 16,
+          "name": "여명포",
+          "rune": "새벽벌",
+          "gloss": "",
+          "icon": "r_maenun",
+          "icon_new": "hvx_sanulrim",
+          "weapon": "hvx",
+          "wip": true,
+          "cost": 28.0,
+          "cd": 9.0,
+          "time": 1.8,
+          "cancel": 1.6,
+          "strikes": [
+            {
+              "t": 0.3,
+              "shape": "zone",
+              "kind": "dawn_beam",
+              "length": 20.0,
+              "r": 2.0,
+              "time": 1.8,
+              "tick": 0.1,
+              "mul": 0.3,
+              "knock": 0.1,
+              "steer": 40.0,
+              "light": true,
+              "melt": {
+                "every": 0.15,
+                "mul": 2.7,
+                "knock": 1.4,
+                "stun": 0.3,
+                "break": 1.5
+              }
+            }
+          ],
+          "desc": "포를 땅에 박아 버티고 새벽빛 포를 1.8초 뿜는다. 천천히 방향을 돌리며 훑을 수 있고, 포가 지난 땅은 녹아 빛나다가 끝나는 순간 줄 전체가 뒤늦게 솟구쳐 터진다"
+        },
+        "bulgama": {
+          "lv": 15,
+          "name": "용광로 포탄",
+          "rune": "도가니",
+          "gloss": "",
+          "icon": "r_hwae",
+          "icon_new": "hvx_bulgama",
+          "weapon": "hvx",
+          "wip": true,
+          "cost": 30.0,
+          "cd": 12.0,
+          "time": 1.87,
+          "adv": 1,
+          "path": "hvx.posu",
+          "cancel": 1.5,
+          "strikes": [
+            {
+              "t": 0.5,
+              "shape": "proj",
+              "count": 1,
+              "spread": 0,
+              "speed": 11,
+              "range": 14.0,
+              "width": 1.0,
+              "pierce": 0,
+              "mul": 0.0,
+              "knock": 1.2,
+              "lob": true,
+              "aim_stop": 4.0,
+              "explode_r": 6.0,
+              "explode_mul": 4.2,
+              "explode_all": true,
+              "style": "molten_shell",
+              "trail_z": {
+                "every": 1.5,
+                "kind": "molten_trail",
+                "r": 1.2,
+                "t": 3.0,
+                "tick": 0.5,
+                "mul": 0.0,
+                "slow": 0.3
+              },
+              "stick": {
+                "kind": "molten_pool",
+                "r": 6.0,
+                "time": 5.0,
+                "tick": 0.5,
+                "mul": 0.35,
+                "slow": 0.2,
+                "light": true,
+                "struck": {
+                  "r": 6.0,
+                  "radius": 6.0,
+                  "mul": 2.02,
+                  "knock": 1.6,
+                  "stun": 0.3,
+                  "break": 2.0,
+                  "n": 1,
+                  "end": false,
+                  "look": "molten_geyser"
+                }
+              }
+            }
+          ],
+          "desc": "녹은 쇳물 덩어리를 천천히 쏘아 올린다. 지나는 길에 쇳물을 흘리고, 떨어지면 크게 터져 5초 동안 끓는 쇳물 못이 된다. 못에 포격을 더하면 쇳물이 하늘로 솟구친다"
+        },
+        "bulbada": {
+          "lv": 45,
+          "name": "종말 포격",
+          "rune": "불바다",
+          "gloss": "",
+          "icon": "r_hwae",
+          "icon_new": "hvx_bulbada",
+          "weapon": "hvx",
+          "wip": true,
+          "cost": 36.0,
+          "cd": 16.0,
+          "time": 2.13,
+          "adv": 2,
+          "path": "hvx.posu",
+          "cancel": 1.95,
+          "spot": 10.0,
+          "strikes": [
+            {
+              "t": 1.4,
+              "shape": "circle",
+              "spot": true,
+              "radius": 5.0,
+              "mul": 6.0,
+              "knock": 0.0,
+              "stun": 0.6,
+              "break": 2.5,
+              "look": "doom_fall"
+            },
+            {
+              "t": 1.5,
+              "shape": "circle",
+              "spot": true,
+              "radius": 13.0,
+              "mul": 2.55,
+              "knock": 0.5,
+              "stun": 0.3,
+              "look": "light_wall"
+            },
+            {
+              "t": 1.75,
+              "shape": "circle",
+              "spot": true,
+              "at": 2.5,
+              "side": 0.0,
+              "radius": 3.0,
+              "mul": 0.9,
+              "knock": 1.0,
+              "look": "fire_pillar"
+            },
+            {
+              "t": 1.75,
+              "shape": "circle",
+              "spot": true,
+              "at": -2.5,
+              "side": 0.0,
+              "radius": 3.0,
+              "mul": 0.9,
+              "knock": 1.0,
+              "look": "fire_pillar"
+            },
+            {
+              "t": 1.75,
+              "shape": "circle",
+              "spot": true,
+              "at": 0.0,
+              "side": 2.5,
+              "radius": 3.0,
+              "mul": 0.9,
+              "knock": 1.0,
+              "look": "fire_pillar"
+            },
+            {
+              "t": 1.75,
+              "shape": "circle",
+              "spot": true,
+              "at": 0.0,
+              "side": -2.5,
+              "radius": 3.0,
+              "mul": 0.9,
+              "knock": 1.0,
+              "look": "fire_pillar"
+            }
+          ],
+          "desc": "하늘로 거대한 포탄을 쏘아 올린다. 1초 동안 모든 소리가 멎고, 구름이 둥글게 밀려나며 불타는 룬 덩어리가 천천히 내려온다. 닿는 순간 빛의 벽이 화면 끝까지 밀려 나가고 불기둥 넷이 솟는다"
+        },
+        "jaksal": {
+          "lv": 15,
+          "name": "거수 포박",
+          "rune": "작살",
+          "gloss": "",
+          "icon": "r_deot",
+          "icon_new": "hvx_jaksal",
+          "weapon": "hvx",
+          "wip": true,
+          "cost": 30.0,
+          "cd": 12.0,
+          "time": 1.87,
+          "adv": 1,
+          "path": "hvx.jaksalkkun",
+          "cancel": 1.3,
+          "aim": 16.0,
+          "strikes": [
+            {
+              "t": 0.35,
+              "shape": "proj",
+              "count": 1,
+              "spread": 0,
+              "speed": 50,
+              "range": 18.0,
+              "width": 0.6,
+              "pierce": 0,
+              "mul": 1.1,
+              "knock": 0.0,
+              "seek": true,
+              "seek_strong": 6.0,
+              "turn_rate": 9.0,
+              "root": 3.0,
+              "style": "chain_harpoon",
+              "bind": {
+                "kind": "chain_bind",
+                "r": 5.0,
+                "time": 3.0,
+                "tick": 0.5,
+                "mul": 0.62,
+                "light": true,
+                "bound": {
+                  "r": 5.0,
+                  "mul": 0.9,
+                  "gap": 0.2,
+                  "max": 3
+                }
+              }
+            },
+            {
+              "t": 0.6,
+              "shape": "proj",
+              "count": 1,
+              "spread": 0,
+              "speed": 50,
+              "range": 18.0,
+              "width": 0.6,
+              "pierce": 0,
+              "mul": 1.1,
+              "knock": 0.0,
+              "seek": true,
+              "seek_strong": 6.0,
+              "turn_rate": 9.0,
+              "root": 3.0,
+              "style": "chain_harpoon",
+              "bind": {
+                "kind": "chain_bind",
+                "r": 5.0,
+                "time": 3.0,
+                "tick": 0.5,
+                "mul": 0.62,
+                "light": true,
+                "bound": {
+                  "r": 5.0,
+                  "mul": 0.9,
+                  "gap": 0.2,
+                  "max": 3
+                }
+              }
+            },
+            {
+              "t": 0.85,
+              "shape": "proj",
+              "count": 1,
+              "spread": 0,
+              "speed": 50,
+              "range": 18.0,
+              "width": 0.6,
+              "pierce": 0,
+              "mul": 1.1,
+              "knock": 0.0,
+              "seek": true,
+              "seek_strong": 6.0,
+              "turn_rate": 9.0,
+              "root": 3.0,
+              "style": "chain_harpoon",
+              "bind": {
+                "kind": "chain_bind",
+                "r": 5.0,
+                "time": 3.0,
+                "tick": 0.5,
+                "mul": 0.62,
+                "light": true,
+                "bound": {
+                  "r": 5.0,
+                  "mul": 0.9,
+                  "gap": 0.2,
+                  "max": 3
+                }
+              }
+            }
+          ],
+          "desc": "사슬 달린 작살 셋을 잇달아 쏘아 큰 적을 땅에 못 박는다. 3초 동안 사슬을 타고 번개가 흐르며, 묶인 적을 칠 때마다 둘레로 번개가 터진다. 보스는 묶이지 않고 느려진다"
+        },
+        "kkochi": {
+          "lv": 45,
+          "name": "신살의 창",
+          "rune": "꿰뚫음",
+          "gloss": "",
+          "icon": "r_maenun",
+          "icon_new": "hvx_kkochi",
+          "weapon": "hvx",
+          "wip": true,
+          "cost": 36.0,
+          "cd": 16.0,
+          "time": 2.13,
+          "adv": 2,
+          "path": "hvx.jaksalkkun",
+          "cancel": 1.6,
+          "strikes": [
+            {
+              "t": 1.3,
+              "shape": "proj",
+              "count": 1,
+              "spread": 0,
+              "speed": 60,
+              "range": 30.0,
+              "width": 1.6,
+              "grow_w": 1.5,
+              "pierce": -1,
+              "mul": 6.15,
+              "knock": 0.5,
+              "carry": 6,
+              "carry_m": 8.0,
+              "style": "god_spear",
+              "pierced_pop": {
+                "delay": 0.3,
+                "radius": 3.0,
+                "mul": 6.0,
+                "knock": 1.8,
+                "stun": 0.5,
+                "break": 2.5,
+                "look": "spear_burst"
+              }
+            }
+          ],
+          "desc": "포가 스스로 펼쳐져 사람 키 네 배의 거대한 노가 된다. 룬 문이 앞에 셋 열리고, 쏜 작살이 문을 지날 때마다 커져 화면 끝까지 모든 것을 꿰고 지나간다. 꿰인 적은 끝에 함께 박혀 터진다"
         }
       },
       "letters": {
@@ -39913,6 +40643,100 @@
           "trait": {
             "name": "달리며 번지는 표식",
             "desc": "사냥감 표식(받는 피해 +25%)에 더해, 달린 뒤 0.35초 안에 표식 적을 맞히면 5m 안 가장 가까운 다른 적에게 4초 표식이 번진다(셋까지)."
+          }
+        },
+        "hvx": {
+          "name": "대쇠뇌",
+          "kind": "heavy_crossbow",
+          "wip": true,
+          "speed_k": 0.94,
+          "mark_burst": {
+            "r": 5.0,
+            "max": 3,
+            "t": 4.0,
+            "cap": 6,
+            "_note": "표식 적을 터뜨리면 둘레 적에게 표식이 옮는다(시트 02 무기 hvx 장치) — 표식(번진 표식 포함) 적이 쓰러지면 5m 안 가까운 적 셋까지 4초 표식(표식과 같은 피해 +25%, 번진 표식은 모두 여섯까지)."
+          },
+          "loadout": {
+            "skill_q": "ubak",
+            "skill_w": "daemot"
+          },
+          "combo": {
+            "_note": "대쇠뇌 평타(시트 02 무기_평타 hvx.hit1~3, 12-23): 허리에 받쳐 한 발 · 어깨에 메고 한 발 · 큰 한 발(표식, 맞은 자리 둘레 2.5m 터짐 0.8). 느리고(한 바퀴 1.92초) 멀리 쏨(쏘기 시작 13m, 날아감 15m), 한 발이 무거움(배 1.08·1.08·2.3 = 장궁 × 시트 세기 1.35). 룬빛 = 장궁 초당 룬빛 × 시트 룬빛 배율 1.3 → 13·13·18.",
+            "chain_window": 0.6,
+            "approach": 0.9,
+            "rune_gain": 13,
+            "rune_extra": 0,
+            "rune_max": 13,
+            "hits": [
+              {
+                "name": "허리 한 발",
+                "windup": 0.23,
+                "active": 0.05,
+                "recovery": 0.23,
+                "chain_at": 0.08,
+                "range": 13.0,
+                "arc": 35,
+                "mul": 1.08,
+                "knock": 0.2,
+                "proj": {
+                  "speed": 50,
+                  "range": 15,
+                  "width": 0.6,
+                  "pierce": 0,
+                  "rune": 13,
+                  "stun": 0.09,
+                  "style": "bolt_heavy"
+                }
+              },
+              {
+                "name": "어깨 한 발",
+                "windup": 0.2,
+                "active": 0.05,
+                "recovery": 0.23,
+                "chain_at": 0.08,
+                "range": 13.0,
+                "arc": 35,
+                "mul": 1.08,
+                "knock": 0.2,
+                "proj": {
+                  "speed": 50,
+                  "range": 15,
+                  "width": 0.6,
+                  "pierce": 0,
+                  "rune": 13,
+                  "stun": 0.09,
+                  "style": "bolt_heavy"
+                }
+              },
+              {
+                "name": "큰 한 발",
+                "windup": 0.48,
+                "active": 0.05,
+                "recovery": 0.4,
+                "chain_at": 0.15,
+                "range": 13.0,
+                "arc": 35,
+                "mul": 2.3,
+                "knock": 1.22,
+                "proj": {
+                  "speed": 55,
+                  "range": 15,
+                  "width": 0.9,
+                  "pierce": 0,
+                  "rune": 18,
+                  "stun": 0.12,
+                  "style": "bolt_huge",
+                  "mark": true,
+                  "explode_r": 2.5,
+                  "explode_mul": 0.8
+                }
+              }
+            ]
+          },
+          "trait": {
+            "name": "터지는 표식",
+            "desc": "사냥감 표식(받는 피해 +25%)에 더해, 표식이 붙은 적(번진 표식 포함)이 쓰러지면 5m 안 가까운 적 셋까지 4초 표식이 옮는다."
           }
         }
       }
@@ -58932,5 +59756,529 @@
     "feud_break": 16,
     "feud_dmg": 0.12,
     "fallen_max": 12
+  },
+  "passive": {
+    "_note": "패시브 나무(12-23 성훈 님 카드 「A 패시브 나무 하나」, 시트 03 패시브_나무·패시브_규칙 → tools/growth/passive_import.py). 패시브 점 = (레벨 − 1) × pts_lv, 한 길 끝 path_cap. 길마다 1점 몫(paths), 큰 칸은 길 점수가 steps에 닿으면 가(a)·나(b) 가운데 하나를 고름. 점수는 무기 넷이 함께, 찍은 모양은 무기마다 따로(Growth.tree). 나무 피해 %는 무기 숙련 자리에서 더한 뒤 한 번 곱함(Player.dmg_mul). 큰 칸이 만든 피해(터짐·튄 치명타·땅울림)는 다른 큰 칸을 켜지 않음(연쇄 폭발만 예외). 기술 점은 따로 skill_pts_max까지. 규칙 = src/sim/passive_tree.gd.",
+    "pts_lv": 1,
+    "path_cap": 40,
+    "steps": [
+      4,
+      9,
+      18,
+      28,
+      40
+    ],
+    "skill_pts_max": 49,
+    "save2_lv": 75,
+    "burst_fx": 12,
+    "burst_fx_t": 0.6,
+    "chain_gap": 0.08,
+    "chain_per_s": 40,
+    "heavy_cap_n": 3,
+    "heavy_take": 0.5,
+    "crowd_every": 0.25,
+    "area_cap": 0.6,
+    "speed_cap": 0.5,
+    "paths": {
+      "str": {
+        "name": "힘",
+        "motto": "크게 쓸어버린다",
+        "dmg": 0.005
+      },
+      "agi": {
+        "name": "민첩",
+        "motto": "빠르게 이어 친다",
+        "crit": 0.003,
+        "dash_cd": -0.004
+      },
+      "int": {
+        "name": "지능",
+        "motto": "기술을 크고 자주 쓴다",
+        "area": 0.005,
+        "rune": 1
+      },
+      "vit": {
+        "name": "체력",
+        "motto": "버티며 밀고 들어간다",
+        "hp": 0.01
+      }
+    },
+    "nodes": {
+      "str.burst1": {
+        "path": "str",
+        "at": 4,
+        "side": "a",
+        "pair": "str.wide_last",
+        "name": "터지는 적",
+        "text": "쓰러뜨린 적이 터져 둘레의 적을 친다",
+        "note": "터져 죽은 적은 다시 터지지 않음(40점 「연쇄 폭발」이 풀어 줌). 네임드·보스는 받는 몫 절반. 네임드·보스가 터질 때는 그 곳 보통 적 셋의 생명까지만",
+        "r": 3.0,
+        "share": 1.0
+      },
+      "str.wide_last": {
+        "path": "str",
+        "at": 4,
+        "side": "b",
+        "pair": "str.burst1",
+        "name": "넓은 마무리",
+        "text": "평타 마지막 타가 40% 넓어진다",
+        "note": "시트 10의 넓이 끝 +60%에 함께 셈",
+        "wide": 0.4,
+        "cls": {
+          "berserker": "휘두르는 각과 거리",
+          "hunter": "꿰뚫는 줄의 굵기와 터짐",
+          "mage": "솟는 빛의 반지름"
+        }
+      },
+      "str.crowd": {
+        "path": "str",
+        "at": 9,
+        "side": "a",
+        "pair": "str.broken",
+        "name": "몰아 베기",
+        "text": "적이 여섯 넘게 몰리면 피해가 15% 오른다",
+        "note": "마릿수는 0.25초마다 셈. 쓰러진 적은 안 셈",
+        "dmg": 0.15,
+        "n": 6,
+        "r": 5,
+        "cls": {
+          "hunter": "센 둘레를 내가 아니라 맞은 적에서 잼",
+          "mage": "센 둘레를 내가 아니라 맞은 적에서 잼"
+        }
+      },
+      "str.broken": {
+        "path": "str",
+        "at": 9,
+        "side": "b",
+        "pair": "str.crowd",
+        "name": "빈틈 노리기",
+        "text": "무너진 적에게 주는 피해가 25% 오른다",
+        "note": "무력화가 다 차서 멈춘 적에게만",
+        "dmg": 0.25
+      },
+      "str.burst2": {
+        "path": "str",
+        "at": 18,
+        "side": "a",
+        "pair": "str.big_game",
+        "name": "큰 폭발",
+        "text": "터지는 넓이와 피해가 한 단계 커진다",
+        "note": "터짐의 단 = 고른 터짐 칸(4·18·40점)의 수. 4점에서 다른 것을 골랐으면 여기서 첫 단이 켜짐",
+        "r": 3.5,
+        "share": 1.2
+      },
+      "str.big_game": {
+        "path": "str",
+        "at": 18,
+        "side": "b",
+        "pair": "str.burst2",
+        "name": "큰 적 사냥",
+        "text": "정예와 보스에게 주는 피해가 12% 오른다",
+        "note": "정예·네임드·보스",
+        "dmg": 0.12
+      },
+      "str.spree": {
+        "path": "str",
+        "at": 28,
+        "side": "a",
+        "pair": "str.aftershock",
+        "name": "휩쓰는 기세",
+        "text": "1초 안에 열 마리를 잡으면 3초 동안 공격이 20% 빨라진다",
+        "note": "켜진 동안 또 채우면 시간만 다시 3초. 공격 빠르기 끝 +50%에 함께 셈",
+        "n": 10,
+        "speed": 0.2,
+        "t": 3
+      },
+      "str.aftershock": {
+        "path": "str",
+        "at": 28,
+        "side": "b",
+        "pair": "str.spree",
+        "name": "땅울림",
+        "text": "큰 기술 뒤에 그 자리의 땅이 한 번 더 울린다",
+        "note": "치명 없음. 땅울림은 다른 칸을 부르지 않음",
+        "r": 3.5,
+        "share": 0.15,
+        "cost": 24,
+        "cls": {
+          "berserker": "기술이 끝난 내 자리",
+          "hunter": "기술이 마지막으로 맞은 자리",
+          "mage": "기술이 마지막으로 맞은 자리"
+        }
+      },
+      "str.burst3": {
+        "path": "str",
+        "at": 40,
+        "side": "a",
+        "pair": "str.echo_last",
+        "name": "연쇄 폭발",
+        "text": "터져 죽은 적도 다시 터진다",
+        "note": "다음 터짐까지 0.08초. 한 번 시작한 연쇄는 1초에 마흔 번까지. 빛과 소리는 열두 개까지만 그리고 나머지는 셈만",
+        "r": 4.0,
+        "share": 1.2,
+        "chain_k": 0.5
+      },
+      "str.echo_last": {
+        "path": "str",
+        "at": 40,
+        "side": "b",
+        "pair": "str.burst3",
+        "name": "되치는 마무리",
+        "text": "평타 마지막 타에 방금 쓴 기술이 절반 세기로 다시 나간다",
+        "note": "10초 안에 쓴 무기 기술·룬 기술만. 맺음 기술은 빼고, 룬빛을 안 쓰고 대기도 안 돎",
+        "k": 0.5,
+        "cd": 6
+      },
+      "agi.arc1": {
+        "path": "agi",
+        "at": 4,
+        "side": "a",
+        "pair": "agi.after_dodge",
+        "name": "튀는 치명타",
+        "text": "치명 확률이 10%p 오르고 치명타가 옆 적 둘에게 튄다",
+        "note": "4m 안. 튄 피해에는 치명이 없고 다시 튀지 않음",
+        "n": 2,
+        "share": 0.7,
+        "crit": 0.1
+      },
+      "agi.after_dodge": {
+        "path": "agi",
+        "at": 4,
+        "side": "b",
+        "pair": "agi.arc1",
+        "name": "가벼운 발",
+        "text": "회피한 뒤 2초 동안 20% 빨리 움직인다",
+        "note": "이동 빠르기 끝 +40%에 함께 셈",
+        "speed": 0.2,
+        "t": 2
+      },
+      "agi.kill_dodge": {
+        "path": "agi",
+        "at": 9,
+        "side": "a",
+        "pair": "agi.dodge_cut",
+        "name": "이어 달리기",
+        "text": "적을 쓰러뜨릴 때마다 회피 대기가 0.3초 줄어든다",
+        "note": "",
+        "cut": 0.3,
+        "max": 1.5
+      },
+      "agi.dodge_cut": {
+        "path": "agi",
+        "at": 9,
+        "side": "b",
+        "pair": "agi.kill_dodge",
+        "name": "스치는 칼바람",
+        "text": "회피로 지나간 자리에 베기가 남는다",
+        "note": "회피 한 번에 적 하나를 한 번만",
+        "mul": 1.5,
+        "w": 2.0,
+        "cls": {
+          "berserker": "칼금이 남음",
+          "hunter": "화살 자국이 줄지어 터짐",
+          "mage": "빛 글자가 이어져 터짐"
+        }
+      },
+      "agi.dodge2": {
+        "path": "agi",
+        "at": 18,
+        "side": "a",
+        "pair": "agi.crit_cd",
+        "name": "두 번째 회피",
+        "text": "회피를 두 번까지 모아 둔다",
+        "note": "대기는 하나씩 참",
+        "n": 2
+      },
+      "agi.crit_cd": {
+        "path": "agi",
+        "at": 18,
+        "side": "b",
+        "pair": "agi.dodge2",
+        "name": "날 선 손",
+        "text": "치명타마다 기술 대기가 0.2초 줄어든다",
+        "note": "맺음 기술은 빼고. 대기 줄임 끝 40%와 따로 셈",
+        "cut": 0.2,
+        "per_s": 0.6
+      },
+      "agi.arc2": {
+        "path": "agi",
+        "at": 28,
+        "side": "a",
+        "pair": "agi.far_crit",
+        "name": "사방으로 튀는 치명타",
+        "text": "튀는 치명타가 셋까지 이어진다",
+        "note": "4점에서 다른 것을 골랐으면 여기서 처음 켜짐. 튄 피해에는 치명이 없음",
+        "n": 3,
+        "share": 0.7,
+        "r": 4
+      },
+      "agi.far_crit": {
+        "path": "agi",
+        "at": 28,
+        "side": "b",
+        "pair": "agi.arc2",
+        "name": "급소 거리",
+        "text": "제 거리에서 맞힌 치명타가 더 아프다",
+        "note": "치명 피해에 더함",
+        "crit_mul": 0.15,
+        "cls": {
+          "berserker": "4m 안의 적",
+          "hunter": "8m 넘게 떨어진 적",
+          "mage": "6m 넘게 떨어진 적"
+        }
+      },
+      "agi.free_recast": {
+        "path": "agi",
+        "at": 40,
+        "side": "a",
+        "pair": "agi.dodge_storm",
+        "name": "멈추지 않는 칼",
+        "text": "치명타로 적을 잡으면 그 기술을 룬빛 없이 바로 다시 쓴다",
+        "note": "맺음 기술은 빼고. 거저 쓴 기술은 이 칸을 다시 부르지 않음",
+        "cd": 6,
+        "window": 3
+      },
+      "agi.dodge_storm": {
+        "path": "agi",
+        "at": 40,
+        "side": "b",
+        "pair": "agi.free_recast",
+        "name": "지나간 자리의 폭풍",
+        "text": "회피로 지나간 적 모두를 평타 한 바퀴로 벤다",
+        "note": "폭 3m. 9점 「스치는 칼바람」과 함께 켜짐",
+        "mul": 1.0,
+        "cd": 3,
+        "cls": {
+          "hunter": "지나간 적마다 화살 셋",
+          "mage": "지나간 적마다 빛 탄 셋"
+        }
+      },
+      "int.auto_jump": {
+        "path": "int",
+        "at": 4,
+        "side": "a",
+        "pair": "int.refill",
+        "name": "더 튀는 자동 룬",
+        "text": "자동 룬이 20% 세지고 적 둘에게 더 튄다",
+        "note": "6m 안. 자동 룬마다 따로",
+        "n": 2,
+        "share": 1.0,
+        "dmg": 0.2
+      },
+      "int.refill": {
+        "path": "int",
+        "at": 4,
+        "side": "b",
+        "pair": "int.auto_jump",
+        "name": "채우는 손",
+        "text": "기술을 쓴 뒤 평타 세 대가 룬빛을 두 배로 채운다",
+        "note": "기술을 또 써도 세 대로만 다시 참",
+        "k": 2.0,
+        "hits": 3
+      },
+      "int.variety": {
+        "path": "int",
+        "at": 9,
+        "side": "a",
+        "pair": "int.full_light",
+        "name": "번갈아 쓰기",
+        "text": "서로 다른 기술을 이어 쓰면 점점 넓어진다",
+        "note": "같은 기술을 되풀이하면 처음부터. 기술 넓이 끝 +60%에 함께 셈",
+        "step": 0.1,
+        "max": 0.3,
+        "t": 5
+      },
+      "int.full_light": {
+        "path": "int",
+        "at": 9,
+        "side": "b",
+        "pair": "int.variety",
+        "name": "넘치는 룬빛",
+        "text": "룬빛이 가득하면 다음 기술의 피해가 20% 오른다",
+        "note": "누르는 순간의 룬빛으로 셈",
+        "dmg": 0.2,
+        "full": 0.9
+      },
+      "int.auto_color": {
+        "path": "int",
+        "at": 18,
+        "side": "a",
+        "pair": "int.linger",
+        "name": "물드는 자동 룬",
+        "text": "자동 룬이 방금 쓴 기술의 색으로 터진다",
+        "note": "그 색의 상태(불탐·얼어붙음 등)를 한 겹 묻힘. 룬 돌이 없으면 룬 공명의 색",
+        "r": 2.6,
+        "mul": 1.0,
+        "t": 5
+      },
+      "int.linger": {
+        "path": "int",
+        "at": 18,
+        "side": "b",
+        "pair": "int.auto_color",
+        "name": "오래 남는 빛",
+        "text": "기술이 남긴 불과 덫이 2초 더 간다",
+        "note": "한꺼번에 놓을 수 있는 수는 그대로",
+        "t": 2.0,
+        "share": 0.2
+      },
+      "int.ult_cd": {
+        "path": "int",
+        "at": 28,
+        "side": "a",
+        "pair": "int.blood_cast",
+        "name": "빠른 맺음",
+        "text": "맺음 기술의 대기가 20% 줄어든다",
+        "note": "대기 줄임 끝 40%에 함께 셈",
+        "cd": 0.2
+      },
+      "int.blood_cast": {
+        "path": "int",
+        "at": 28,
+        "side": "b",
+        "pair": "int.ult_cd",
+        "name": "생명으로 쓰는 기술",
+        "text": "룬빛이 모자라면 생명으로 기술을 쓴다",
+        "note": "이 생명 소모로 쓰러지지 않음. 피해 감소로 줄지 않음",
+        "per": 0.005,
+        "floor": 0.2
+      },
+      "int.third_twice": {
+        "path": "int",
+        "at": 40,
+        "side": "a",
+        "pair": "int.empty_burst",
+        "name": "세 번째는 두 번",
+        "text": "세 번째 기술마다 두 번 나간다",
+        "note": "둘째는 룬빛과 대기를 안 쓰고 셈에도 안 들어감. 맺음 기술은 빼고",
+        "nth": 3,
+        "k": 0.6,
+        "gap": 0.25
+      },
+      "int.empty_burst": {
+        "path": "int",
+        "at": 40,
+        "side": "b",
+        "pair": "int.third_twice",
+        "name": "다 쏟아붓기",
+        "text": "룬빛을 다 쓰면 둘레 전체가 터진다",
+        "note": "룬빛이 10 아래로 내려가는 순간. 룬빛 100이면 배수 6",
+        "r": 8.0,
+        "per": 0.06,
+        "cd": 8
+      },
+      "vit.feast": {
+        "path": "vit",
+        "at": 4,
+        "side": "a",
+        "pair": "vit.lamp_heal",
+        "name": "싸워서 낫기",
+        "text": "열 마리를 잡을 때마다 생명을 5% 회복한다",
+        "note": "보스와 싸울 때 보스가 부른 적도 셈",
+        "n": 10,
+        "heal": 0.05
+      },
+      "vit.lamp_heal": {
+        "path": "vit",
+        "at": 4,
+        "side": "b",
+        "pair": "vit.feast",
+        "name": "밝은 숨등",
+        "text": "숨등이 낫게 하는 양이 20% 는다",
+        "note": "심지의 접사와 더해서 셈",
+        "heal": 0.2
+      },
+      "vit.push_back": {
+        "path": "vit",
+        "at": 9,
+        "side": "a",
+        "pair": "vit.thick_skin",
+        "name": "되미는 힘",
+        "text": "맞으면 둘레의 적을 밀쳐 낸다",
+        "note": "네임드·보스는 안 밀리고 무력화만 조금 참",
+        "r": 4.0,
+        "dist": 2.5,
+        "cd": 6
+      },
+      "vit.thick_skin": {
+        "path": "vit",
+        "at": 9,
+        "side": "b",
+        "pair": "vit.push_back",
+        "name": "둘러싸여도",
+        "text": "적이 많이 붙을수록 덜 아프다",
+        "note": "받는 피해 줄임 끝 60%에 함께 셈",
+        "per": 0.02,
+        "max": 0.16,
+        "r": 4
+      },
+      "vit.last_stand": {
+        "path": "vit",
+        "at": 18,
+        "side": "a",
+        "pair": "vit.lamp_fire",
+        "name": "물러서지 않기",
+        "text": "생명이 절반 아래면 받는 피해가 15% 준다",
+        "note": "받는 피해 줄임 끝 60%에 함께 셈",
+        "cut": 0.15,
+        "below": 0.5
+      },
+      "vit.lamp_fire": {
+        "path": "vit",
+        "at": 18,
+        "side": "b",
+        "pair": "vit.last_stand",
+        "name": "타오르는 숨등",
+        "text": "숨등을 부으면 둘레가 타오른다",
+        "note": "룬 공명의 색으로 탐. 다시 부으면 시간만 다시 참",
+        "r": 5.0,
+        "mul": 0.6,
+        "t": 3
+      },
+      "vit.life_power": {
+        "path": "vit",
+        "at": 28,
+        "side": "a",
+        "pair": "vit.steady",
+        "name": "몸이 곧 힘",
+        "text": "늘어난 최대 생명만큼 피해도 오른다",
+        "note": "장비·맹세·나무로 늘어난 몫만. 레벨로 늘어난 것은 안 셈",
+        "per": 0.06,
+        "max": 0.18
+      },
+      "vit.steady": {
+        "path": "vit",
+        "at": 28,
+        "side": "b",
+        "pair": "vit.life_power",
+        "name": "버티는 자세",
+        "text": "기술을 쓰는 동안 밀리지 않고 덜 아프다",
+        "note": "붉은 예고가 있는 큰 공격에는 밀림",
+        "cut": 0.1
+      },
+      "vit.cheat_death": {
+        "path": "vit",
+        "at": 40,
+        "side": "a",
+        "pair": "vit.lamp_power",
+        "name": "꺼지지 않는 숨",
+        "text": "쓰러질 공격을 한 번 버틴다",
+        "note": "켜지면 화면 가장자리가 한 번 밝아지고 칸에 남은 시간이 보임",
+        "left": 0.2,
+        "cd": 120,
+        "safe": 1.0
+      },
+      "vit.lamp_power": {
+        "path": "vit",
+        "at": 40,
+        "side": "b",
+        "pair": "vit.cheat_death",
+        "name": "가득한 숨등",
+        "text": "숨등이 가득하면 피해가 20% 오른다",
+        "note": "부으면 바로 꺼짐: 낫느냐 세냐를 고르는 칸",
+        "dmg": 0.2,
+        "full": 0.9
+      }
+    }
   }
 }
