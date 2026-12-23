@@ -57,14 +57,14 @@ def limb(p, a, b):
     return s, np.arctan2(q @ y, q @ x)
 
 
-def drape(m: dict, bones: dict, names: list, mt: str, under: bool) -> dict:
+def drape(m: dict, bones: dict, names: list, mt: str, under: bool, sewn=True) -> dict:
     out = []
     for q in split(m):
-        out.append(one(q, bones, names, mt, under) if len(q["t"]) > 300 else dress_uv(q, bones, names))
+        out.append(one(q, bones, names, mt, under, sewn) if len(q["t"]) > 300 else dress_uv(q, bones, names))
     return join(out)
 
 
-def one(q: dict, B: dict, names: list, mt: str, under: bool) -> dict:
+def one(q: dict, B: dict, names: list, mt: str, under: bool, sewn=True) -> dict:
     lo, hi = T.box(q)
     k = q["w"].shape[1]
     c0 = q.get("c", np.ones((len(q["p"]), 3)))
@@ -153,7 +153,13 @@ def one(q: dict, B: dict, names: list, mt: str, under: bool) -> dict:
     valley = np.clip((loc - h) / 0.0045, -0.6, 1)
     shade = 1 - 0.34 * np.clip(valley, 0, 1) + 0.10 * np.clip(-valley, 0, 1)
     if not (head or (not top and not skirt and not leg)):      # 어깨 천·두건은 이미 접힌 단이 있다
+        kind = "skirt" if skirt else "leg" if leg else "top"
+        sew = seams(m, B, names, kind, skirt or lo[1] < 0.62) if sewn and not under else []
         m, shade = hem(m, shade)
+        if sew:
+            at = np.cumsum([len(m["p"])] + [len(q_["p"]) for q_ in sew])
+            shade = np.concatenate([shade] + [q_["c"] for q_ in sew])
+            m = {x: np.concatenate([m[x]] + [q_[x] for q_ in sew]) for x in ("p", "n", "uv", "w")} | {"t": np.concatenate([m["t"]] + [q_["t"] + o for q_, o in zip(sew, at)])}
     c = np.clip(m["w"][:, k:] * shade[:, None], 0, 1)
     m["w"] = m["w"][:, :k]
     m["c"] = c
@@ -187,6 +193,200 @@ def tail(like: dict, names: list) -> dict:
     m, k = hem(m, k)
     m["c"] = np.repeat(np.clip(k, 0, 1)[:, None], 3, 1)
     return m
+
+
+def kerchief_line(p):
+    """머릿수건 앞선: 이마 위로 머리카락을 두 손가락쯤 남기고, 귀 위를 지나 목덜미로."""
+    z = p[:, 2]
+    return p[:, 1] - np.interp(z, [-0.14, -0.10, -0.06, -0.02, 0.02, 0.06, 0.09, 0.12], [1.612, 1.625, 1.668, 1.722, 1.748, 1.768, 1.782, 1.79]) - 0.006 * np.sin(p[:, 0] * 38 + 0.6) * smooth(0.0, 0.05, z)
+
+
+def snap(m: dict, line, up=-1.0) -> dict:
+    """line > 0인 면만 남기고 끝점을 선 위로 옮긴다. 면을 자르면 바늘 같은 조각이 생겨 끝을 접을 때 검게 삐져나왔다."""
+    m = T.take(m, m["t"][(line(m["p"]) > 0)[m["t"]].all(1)])
+    m = T.weld(max(T.parts(m), key=lambda q: len(q["t"])))
+    for _ in range(3):      # 끝에 귀처럼 한 장만 달린 면은 접으면 뒤집힌다
+        m = T.take(m, m["t"][(np.bincount(m["t"].reshape(-1), minlength=len(m["p"])) > 1)[m["t"]].all(1)])
+    e = np.unique(T.rim(m["t"]))
+    f = line(m["p"][e])
+    near = f < 0.02
+    m["p"] = m["p"].copy()
+    m["p"][e[near], 1] += up * f[near]
+    m = T.even_edge(m, 6)
+    m["n"] = T.normals(m)
+    return m
+
+
+def kerchief(scalp: dict, old: dict, names: list) -> dict:
+    """머릿수건: 머리에 얹어 목덜미에서 묶은 세모 천. 전에는 얼굴만 뚫린 통이라 투구로 보였다. 목에 두른 단은 옛 것에서 남긴다."""
+    m = T.take(scalp, scalp["t"][(kerchief_line(scalp["p"]) > -0.03)[scalp["t"]].all(1)])
+    m = snap(T.halve(T.weld(m)), kerchief_line)
+    m = T.relax(m, 3)
+    p, n = m["p"], m["n"]
+    f = kerchief_line(p)
+    knot = np.array([0.0, 1.640, -0.118])
+    d = p - knot
+    far = np.linalg.norm(d, axis=1)
+    th = np.arctan2(d[:, 0], d[:, 1] + 0.3 * d[:, 2])
+    pull = crest(6.5 * th + 1.8 * noise(p, 8.0, 351)) * smooth(0.015, 0.06, far) * smooth(0.27, 0.12, far)
+    across = crest(np.pi * f / 0.026 + 1.5 * np.sin(p[:, 0] * 22 + 1.0)) * smooth(0.075, 0.02, f) * smooth(-0.02, 0.05, p[:, 2])      # 이마 쪽에서 접힌 단
+    back = smooth(0.03, -0.08, p[:, 2])
+    h = 0.0085 + 0.010 * smooth(1.76, 1.81, p[:, 1]) + 0.012 * back * smooth(0.0, 0.05, f) + 0.0085 * pull + 0.0055 * across + 0.004 * np.exp(-(f / 0.010) ** 2)
+    m["p"] = p + n * h[:, None]
+    m["n"] = T.normals(m)
+    k = 1 - 0.30 * (1 - pull) * smooth(0.27, 0.12, far) * smooth(0.015, 0.05, far) - 0.16 * (1 - across) * smooth(0.075, 0.02, f) * smooth(-0.02, 0.05, p[:, 2])
+    low = m["p"][(np.abs(p[:, 0]) < 0.02) & (p[:, 2] < -0.05)]
+    knot = np.array([0.0, low[:, 1].min() + 0.012, low[low[:, 1].argmin(), 2] + 0.004])
+    m, k = hem(m, k, 0.004, 0.008)
+    w = np.zeros((len(m["p"]), len(names)))
+    w[:, names.index("Head")] = 1
+    m["w"] = w
+    m["c"] = np.repeat(np.clip(k, 0, 1)[:, None], 3, 1)
+    m["uv"] = np.stack([m["p"][:, 0] / 0.42 + 0.3 * m["p"][:, 2], (m["p"][:, 2] * 0.8 - m["p"][:, 1]) / 0.42], 1)
+    # 매듭: 납작한 공 하나와 짧은 끝 둘
+    u, v = np.meshgrid(np.linspace(0, 2 * np.pi, 13), np.linspace(0, np.pi, 8))
+    ball = np.stack([np.sin(v) * np.cos(u) * 0.021, np.cos(v) * 0.015, np.sin(v) * np.sin(u) * 0.014], -1)
+    ball = ball * (1 + 0.16 * np.cos(3 * u + 2 * v))[..., None] + knot + [0, -0.002, -0.004]
+    out = [m, sheet(ball, names, 0.8)]
+    for sx, long in ((1, 0.23), (-1, 0.17)):
+        s_, q = np.meshgrid(np.linspace(-1, 1, 11), np.linspace(0, 1, 12))
+        x = knot[0] + sx * (0.006 + 0.030 * q ** 0.8) + s_ * (0.009 + 0.030 * q ** 0.7)
+        y = knot[1] - long * q * (1 + 0.10 * s_ * sx * q)
+        z = np.interp(knot[1] - y, [0, 0.03, 0.08, 0.14, 0.24], np.minimum([knot[2] - 0.012, knot[2] - 0.014, knot[2] - 0.016, -0.158, -0.188], [0, 0, 0, knot[2] - 0.03, knot[2] - 0.05])) - 0.004 * (sx > 0) - 0.007 * crest(s_ * 3.2 + 1.6 * q + sx) * (0.3 + q)
+        out.append(sheet(np.stack([x, y, z], -1), names, 0.9))
+    top = lambda p: 1.572 + 0.10 * np.minimum(-p[:, 2], 0.06) - p[:, 1]
+    neck = snap(T.weld(old | {"w": np.concatenate([old["w"], old["c"]], 1)}), top, up=1.0)
+    c = neck["w"][:, len(names):]
+    neck["w"] = neck["w"][:, :len(names)]
+    neck["n"] = T.normals(neck)
+    neck, k = hem(neck, np.ones(len(neck["p"])), 0.006, 0.014)
+    neck["c"] = np.concatenate([c, np.repeat(k[len(c):, None], 3, 1)])
+    a = np.arctan2(neck["p"][:, 0], neck["p"][:, 2] - AXIS_Z)
+    neck["uv"] = np.stack([np.abs(a) * 0.085 / 0.42, -neck["p"][:, 1] / 0.42], 1)
+    return join(out + [neck])
+
+
+def sheet(p: np.ndarray, names: list, shade: float) -> dict:
+    """격자 점 → 천 조각. 뒤통수에서 등까지는 머리 → 목 → 가슴 뼈로 넘어간다."""
+    H, W = p.shape[:2]
+    i = np.arange(H * W).reshape(H, W)
+    q = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4)
+    m = dict(p=p.reshape(-1, 3), t=np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]))
+    m["n"] = T.normals(m)
+    if (m["n"] * (m["p"] - [0, m["p"][:, 1].mean(), -0.10])).sum() < 0:
+        m["t"], m["n"] = m["t"][:, ::-1], -m["n"]
+    m["uv"] = m["p"][:, :2] / 0.42
+    w = np.zeros((H * W, len(names)))
+    hd, nk = smooth(1.55, 1.62, m["p"][:, 1]), smooth(1.44, 1.52, m["p"][:, 1])
+    w[:, names.index("Head")], w[:, names.index("neck_01")], w[:, names.index("spine_03")] = hd, (1 - hd) * nk, (1 - hd) * (1 - nk)
+    return m | {"w": w, "c": np.full((H * W, 3), shade)}
+
+
+def seam(m: dict, f: np.ndarray, on: np.ndarray, wide=0.0042, lift=0.0020) -> dict | None:
+    """솔기: f = 0인 선을 따라 도톰하게 눌러 박은 띠. 이웃 면끼리 같은 변의 점을 쓰므로 끊기지 않는다."""
+    p, n, t = m["p"], m["n"], m["t"]
+    # 점마다 f가 커지는 쪽(면 위에서)
+    a, b, c = (p[t[:, k]] for k in range(3))
+    fn = np.cross(b - a, c - a)
+    ar = np.maximum((fn ** 2).sum(1, keepdims=True), 1e-18)
+    g = (f[t[:, [0]]] * np.cross(fn, c - b) + f[t[:, [1]]] * np.cross(fn, a - c) + f[t[:, [2]]] * np.cross(fn, b - a)) / ar
+    gv = np.zeros_like(p)
+    for k in range(3):
+        np.add.at(gv, t[:, k], unit(g))
+    gv = unit(gv)
+    pos, made, P, N, G, W, tri = f > 0, {}, [], [], [], [], []
+
+    def at(i, j):
+        key = (min(i, j), max(i, j))
+        if key not in made:
+            s = f[i] / (f[i] - f[j])
+            made[key] = len(P)
+            for L, A in ((P, p), (N, n), (G, gv), (W, m["w"])):
+                L.append(A[i] * (1 - s) + A[j] * s)
+        return made[key]
+    seg = []
+    for x in t[(pos[t].sum(1) % 3 != 0) & on[t].all(1)]:
+        e = [at(x[k], x[(k + 1) % 3]) for k in range(3) if pos[x[k]] != pos[x[(k + 1) % 3]]]
+        seg.append(e if pos[x[0]] != pos[x[1]] and pos[x[0]] else e)
+    if not seg:
+        return None
+    P, N, G, W, seg = np.array(P), unit(np.array(N)), unit(np.array(G)), np.array(W), np.array(seg)
+    k = len(P)
+    q = np.concatenate([P - G * wide - N * 0.0006, P + N * lift, P + G * wide - N * 0.0006])
+    nn = np.concatenate([unit(N - G * 0.8), N, unit(N + G * 0.8)])
+    for r_ in (0, 1):
+        i, j = seg[:, 0] + r_ * k, seg[:, 1] + r_ * k
+        tri += [np.stack([i, j, j + k], 1), np.stack([i, j + k, i + k], 1)]
+    tri = np.concatenate(tri)
+    flip = (np.cross(q[tri[:, 1]] - q[tri[:, 0]], q[tri[:, 2]] - q[tri[:, 0]]) * nn[tri[:, 0]]).sum(1) < 0
+    tri[flip] = tri[flip][:, ::-1]
+    return dict(p=q, n=nn, uv=np.zeros((3 * k, 2)), w=np.concatenate([W] * 3), t=tri, c=np.concatenate([np.full(k, 0.50), np.full(k, 1.0), np.full(k, 0.50)]))
+
+
+def seams(m: dict, B: dict, names: list, kind: str, long: bool) -> list:
+    """옷본대로: 진동·옆선·어깨선·소맷부리·앞여밈 / 치마 폭과 단 / 바지 옆선."""
+    p, out = m["p"], []
+    x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]
+
+    def go(f, on, **k):
+        s = seam(m, f, on, **k)
+        if s is not None:
+            out.append(s)
+    if kind == "top":
+        ax = 0.172 + 0.055 * smooth(1.44, 1.29, y)
+        go(x - ax, (y > 1.26) & (x < 0.27))                                       # 진동
+        go(z - AXIS_Z - 0.004, (x > 0.05) & (x < ax - 0.004) & (y < 1.27) & (y > 0.98))      # 옆선
+        go(z + 0.030, (x > 0.062) & (x < ax - 0.004) & (y > 1.40))                # 어깨선
+        go(p[:, 0] - 0.016, (z > 0.0) & (y > 1.02) & (y < 1.485), wide=0.0032)        # 앞여밈
+        for s in "lr":
+            E, W = B[f"lowerarm_{s}"], B[f"hand_{s}"]
+            d, _ = limb(p, E, W)
+            arm = m["w"][:, [names.index(b) for b in (f"lowerarm_{s}", f"hand_{s}")]].sum(1) > 0.6
+            go(d - (np.linalg.norm(W - E) - 0.062), arm)                         # 소맷부리
+    if kind in ("skirt", "top") and long:
+        e = np.unique(T.rim(m["t"]))
+        e = e[(p[e, 1] < p[:, 1].min() + 0.25)]
+        a = np.arctan2(p[:, 0], z - AXIS_Z)
+        o = np.argsort(a[e])
+        low = np.interp(a, a[e][o], p[e, 1][o], period=2 * np.pi)
+        go(y - low - 0.045, y < low + 0.12, wide=0.0038)
+        top = 0.98 if kind == "top" else p[:, 1].max() - 0.02
+        for g in (0.9, -0.9, 2.3, -2.3):
+            d = np.array([np.sin(g), np.cos(g)])
+            r = np.stack([p[:, 0], z - AXIS_Z], 1)
+            go(r[:, 0] * d[1] - r[:, 1] * d[0], ((r @ d) > 0.02) & (y < top) & (y > low + 0.01))
+    if kind == "leg":
+        go(z + 0.035, (y < 0.86) & (p[:, 0] * np.sign(p[:, 0]) > 0.09) & (m["n"][:, 0] * np.sign(p[:, 0]) > 0.3))
+    return out
+
+
+def occlude(ms: list, rays: int = 20, far: float = 0.11) -> None:
+    """겹친 자리·겨드랑이·깃 밑·골을 쏘아 재서 꼭짓점 색에 그늘로 굽는다(옷이 한 장 그림처럼 평평하던 것)."""
+    import bpy  # noqa: F401
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    P = np.concatenate([m["p"] for m in ms])
+    at = np.cumsum([0] + [len(m["p"]) for m in ms])
+    t = np.concatenate([m["t"] + o for m, o in zip(ms, at)])
+    tree = BVHTree.FromPolygons(P.tolist(), t.tolist())
+    i = np.arange(rays) + 0.5
+    r, g = np.sqrt(i / rays), i * 2.39996
+    d0 = np.stack([r * np.cos(g), r * np.sin(g), np.sqrt(1 - r ** 2)], 1)
+    for m in ms:
+        key, inv = np.unique(np.round(np.concatenate([m["p"] * 3000, m["n"] * 3], 1)).astype(np.int64), axis=0, return_index=True, return_inverse=True)[1:]
+        p, n = m["p"][key], m["n"][key]
+        x = unit(np.cross(n, np.where(np.abs(n[:, :1]) < 0.8, [[1.0, 0, 0]], [[0, 1.0, 0]])))
+        y = np.cross(n, x)
+        occ = np.zeros(len(p))
+        for v in range(len(p)):
+            D = d0[:, :1] * x[v] + d0[:, 1:2] * y[v] + d0[:, 2:] * n[v]
+            o = Vector(p[v] + n[v] * 0.0035)
+            for d in D:
+                h = tree.ray_cast(o, Vector(d), far)[3]
+                if h is not None:
+                    occ[v] += 1 - h / far
+        k = 1 - 0.62 * np.clip(occ / rays * 1.25, 0, 1)
+        m["c"] = np.clip(m.get("c", np.ones((len(m["p"]), 3))) * k[inv.reshape(-1)][:, None], 0, 1)
 
 
 def hem(m: dict, shade: np.ndarray, thick=0.007, deep=0.022):

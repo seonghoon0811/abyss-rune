@@ -1943,8 +1943,7 @@ func tint_outfit(c: Color, seed_: int) -> void:
 			m2.vertex_color_use_as_albedo = true      # 주름 골의 그늘(tools/assets/folds.py)
 			match m.resource_name:
 				"camp_plain":
-					m2.uv1_scale = Vector3(1.7, 1.7, 1.0)      # 고운 아마
-				"camp_wrap": m2.uv1_scale = Vector3(0.75, 0.75, 1.0)     # 굵게 짠 모직
+					m2.uv1_scale = Vector3(1.25, 1.25, 1.0)      # 고운 아마
 			mi.set_surface_override_material(i, m2)
 
 
@@ -1957,6 +1956,7 @@ func tint_coat(c: Color) -> void:
 			if m != null and m.resource_name == "camp_coat":
 				var m2 := m.duplicate() as StandardMaterial3D
 				m2.albedo_color = c
+				m2.vertex_color_use_as_albedo = true
 				mi.set_surface_override_material(i, m2)
 
 
