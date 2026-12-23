@@ -604,4 +604,6 @@ def nm_tally(s):
 
 MAKERS = [nm_millstone, nm_pot, nm_ledger, nm_climber, nm_crowpole, nm_gravestone, nm_halo, nm_wick, nm_watchlamp, nm_yoke, nm_ember, nm_quarry, nm_urns26, nm_t_mill, nm_t_ring, nm_t_stone, nm_t_urn, nm_t_block, nm_glass, nm_debts, nm_candles, nm_h_crowpole, nm_h_ladle, nm_h_shovel, nm_h_lamppole, nm_h_lamp,
           nm_scrap, nm_plates, nm_props, nm_scales, nm_planks, nm_bucket, nm_standard, nm_logs, nm_collars, nm_winder, nm_shackles, nm_horn, nm_tally]
-def makers() -> dict: return {f.__name__: (lambda f=f, i=i: f(900 + i)) for i, f in enumerate(MAKERS)}
+def makers() -> dict:
+    import named_gear   # 머리에 쓴 것과 손에 든 것(g1.3.490)
+    return {f.__name__: (lambda f=f, i=i: f(900 + i)) for i, f in enumerate(MAKERS + named_gear.MAKERS)}

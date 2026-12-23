@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.489",
+  "version": "g1.3.490",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -47721,7 +47721,9 @@
           "hunch": 26,
           "chin": 10,
           "skull": 0.94
-        }
+        },
+        "cap": "millsack",
+        "held": "flourpeel"
       },
       "abbey_boos": {
         "held": "ladle",
@@ -47865,7 +47867,8 @@
           "hunch": -6,
           "side": 6,
           "skull": 1.0
-        }
+        },
+        "cap": "potlid"
       },
       "abbey_mion": {
         "gaits": [
@@ -48007,7 +48010,8 @@
           "chin": 22,
           "shoulder": -0.03,
           "skull": 1.12
-        }
+        },
+        "cap": "abacus"
       },
       "abbey_kaz": {
         "name": "담을 넘던 카즈",
@@ -48288,7 +48292,8 @@
           "shoulder": -0.02,
           "shrug": 0.03,
           "skull": 0.92
-        }
+        },
+        "cap": "nest"
       },
       "abbey_ben": {
         "held": "shovel",
@@ -48460,7 +48465,8 @@
           "chin": 6,
           "shoulder": 0.04,
           "skull": 0.98
-        }
+        },
+        "cap": "widehat"
       },
       "abbey_hagen": {
         "name": "고리등을 쓴 하겐",
@@ -48776,7 +48782,8 @@
           "tall": 1.06,
           "hunch": 16,
           "side": -10
-        }
+        },
+        "cap": "braids"
       },
       "abbey_ire": {
         "name": "난간의 파수 이레",
@@ -48935,7 +48942,8 @@
           "shoulder": 0.05,
           "chest": 1.08,
           "skull": 0.9
-        }
+        },
+        "cap": "spyglass"
       },
       "abbey_morte": {
         "name": "재를 빚는 모르테",
@@ -49095,7 +49103,8 @@
           "hunch": 14,
           "shoulder": 0.04,
           "skull": 0.92
-        }
+        },
+        "cap": "claymask"
       },
       "abbey_ember": {
         "name": "불씨를 삼킨 자",
@@ -49342,7 +49351,8 @@
           "shoulder": 0.06,
           "shrug": 0.03,
           "skull": 0.86
-        }
+        },
+        "cap": "chimney"
       },
       "abbey_moog": {
         "name": "돌을 못다 깎은 무그",
@@ -49591,7 +49601,9 @@
           "shoulder": 0.08,
           "shrug": 0.04,
           "skull": 0.84
-        }
+        },
+        "cap": "halfcut",
+        "held": "chisel"
       },
       "abbey_26": {
         "name": "우리 스물여섯",
@@ -50006,7 +50018,8 @@
           "shoulder": -0.03,
           "skull": 1.06
         },
-        "body": "foe_rune_dart"
+        "body": "foe_rune_dart",
+        "cap": "shardveil"
       },
       "xbow_ned": {
         "name": "빚 받는 네드",
@@ -50108,7 +50121,8 @@
           "chest": 1.08,
           "hunch": -4,
           "skull": 1.02
-        }
+        },
+        "cap": "stack"
       },
       "bren": {
         "name": "사슬 감독 브렌",
@@ -50298,7 +50312,9 @@
           "shoulder": 0.07,
           "shrug": 0.02,
           "skull": 0.88
-        }
+        },
+        "cap": "cage",
+        "held": "hook"
       },
       "wax_priest": {
         "name": "촛농 사제",
@@ -50442,7 +50458,9 @@
           "chin": 14,
           "side": 5,
           "skull": 0.94
-        }
+        },
+        "cap": "taper",
+        "held": "censer"
       },
       "beast_howler": {
         "name": "밤을 우는 것",
@@ -50862,7 +50880,9 @@
           "cock": 14,
           "shoulder": -0.02,
           "skull": 0.96
-        }
+        },
+        "cap": "teller",
+        "held": "weight"
       },
       "bw_hana": {
         "name": "담을 뜯는 하나",
@@ -50938,7 +50958,9 @@
           "side": 8,
           "shoulder": 0.05,
           "skull": 0.94
-        }
+        },
+        "cap": "plate",
+        "held": "crowbar"
       },
       "bw_berka": {
         "name": "고철 우두머리 베르카",
@@ -51010,7 +51032,9 @@
           "hunch": 6,
           "shoulder": 0.08,
           "skull": 0.86
-        }
+        },
+        "cap": "sawcrown",
+        "held": "sawblade"
       },
       "bw_well": {
         "name": "우물가 초병",
@@ -51080,7 +51104,9 @@
           "side": 12,
           "chin": 10,
           "skull": 1.0
-        }
+        },
+        "cap": "bucket",
+        "held": "drawhook"
       },
       "bw_oth": {
         "name": "개 이름을 부르는 오스",
@@ -51151,7 +51177,8 @@
           "side": -10,
           "cock": -18,
           "skull": 1.04
-        }
+        },
+        "cap": "houndskull"
       },
       "bw_scrap": {
         "name": "방패를 입은 도막",
@@ -51228,7 +51255,9 @@
           "shoulder": 0.07,
           "shrug": 0.05,
           "skull": 0.9
-        }
+        },
+        "cap": "shieldhat",
+        "held": "boss"
       },
       "bw_deed": {
         "name": "문서 지키는 파수장",
@@ -51308,7 +51337,9 @@
           "chin": 12,
           "shoulder": 0.04,
           "skull": 0.92
-        }
+        },
+        "cap": "deedbox",
+        "held": "stamp"
       },
       "bw_seon": {
         "name": "빈자리에 경례하는 세온",
@@ -51379,7 +51410,8 @@
           "shoulder": 0.03,
           "chest": 1.06,
           "skull": 0.9
-        }
+        },
+        "cap": "plume"
       },
       "bw_torv": {
         "name": "젖은 장작을 지키는 토르",
@@ -51455,7 +51487,9 @@
           "hunch": 30,
           "shoulder": 0.05,
           "skull": 0.94
-        }
+        },
+        "cap": "furcap",
+        "held": "axe"
       },
       "bw_lian": {
         "name": "화살을 세는 리안",
@@ -51526,7 +51560,8 @@
           "side": -8,
           "chin": 16,
           "skull": 0.94
-        }
+        },
+        "cap": "arrows"
       },
       "bw_order": {
         "name": "명령을 접는 부관",
@@ -51602,7 +51637,8 @@
           "chin": 18,
           "side": 6,
           "skull": 0.96
-        }
+        },
+        "cap": "folded"
       },
       "bw_harok": {
         "name": "당직 대장 하록",
@@ -51680,7 +51716,9 @@
           "hunch": -8,
           "shoulder": 0.08,
           "skull": 0.84
-        }
+        },
+        "cap": "crest",
+        "held": "maul"
       },
       "bw_gnaw": {
         "name": "벽을 파먹는 구스",
@@ -51755,7 +51793,9 @@
           "chin": -14,
           "shoulder": 0.03,
           "skull": 1.1
-        }
+        },
+        "cap": "miner",
+        "held": "pick"
       },
       "bw_wind": {
         "name": "태엽을 감는 이",
@@ -51826,7 +51866,8 @@
           "hunch": 22,
           "cock": 20,
           "skull": 1.06
-        }
+        },
+        "cap": "key"
       },
       "orban": {
         "name": "봉화지기 오르반",
@@ -52085,7 +52126,9 @@
           "side": -6,
           "shoulder": 0.05,
           "skull": 0.9
-        }
+        },
+        "cap": "brazier",
+        "held": "firebasket"
       },
       "beast_barq": {
         "name": "흰 이빨 바르크",

@@ -231,7 +231,7 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 		model.tint_body(Color(float(tint[0]), float(tint[1]), float(tint[2])))
 	if twisted and _body.begins_with("foe_rune_"):
 		model.twist_crystals()
-	if str(cfg.get("weapon", "")) == "blade":
+	if str(cfg.get("weapon", "")) == "blade" and str(cfg.get("held", "")) == "":
 		model.hold_blade(0.62 if e.kind == "raider" else 0.75)
 	# 종류마다 실루엣(g1.3.7): 거구 = 등에 솟은 룬 결정, 뛰어드는 자 = 마르고 길쭉하게(옆 폭 88%)
 	if beastly:
@@ -254,6 +254,8 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 		model.add_relic(str(cfg["relic"]), cfg.get("relic_fit", []))   # 네임드마다 지닌 물건(g1.3.210)
 	if str(cfg.get("held", "")) != "":
 		model.add_held(str(cfg["held"]))
+	if str(cfg.get("cap", "")) != "":
+		model.add_headgear(str(cfg["cap"]))
 	if _fly > 0.0:
 		_add_ground_shadow(float(cfg.get("radius", 0.4)) * 2.2)
 	if cfg.has("aura"):

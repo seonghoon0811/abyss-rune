@@ -265,6 +265,7 @@ var body_name := "hero"   ## setup에 받은 몸 이름
 func setup(with_sword: bool, body := "hero", kind := "greatsword") -> void:
 	body_name = body
 	weapon_kind = kind if with_sword else ""
+	_made_of = body
 	if body == "ghoul" or NPC_BODIES.has(body):
 		_model = (GHOUL if body == "ghoul" else NPC_BODIES[body] as PackedScene).instantiate()
 		_model.rotation.y = PI * 0.5
@@ -988,6 +989,33 @@ func set_build(build: Dictionary) -> void:
 	skeleton.move_child(physique, lean.get_index() + 1)   # 기울임 다음, 드리운 천과 발 붙이기 앞
 
 
+## 무기나 투구 장식이 몸에 붙어 구워진 몸들(tools/assets/band_kit.py). 제 것을 들고 쓰면 붙어 있던 것을 잘라 낸다.
+const GEARED := ["raider_mh", "slaver_mh", "foe_xbow", "foe_garrison_husk", "foe_garrison_archer", "foe_faceless_shield"]
+const HEAD_AT := Vector3(0.0, 1.71, 0.0)   ## 머리 한가운데(쉬는 자세, 뼈대 좌표)
+var headgear: Node3D
+var _made_of := ""   ## 어느 몸으로 지었는지(setup의 body)
+
+
+## 머리에 쓴 것(g1.3.490, named_gear.py nm_c_*).
+func add_headgear(what: String) -> void:
+	var h := skeleton.find_bone("Head")
+	if h < 0:
+		return
+	if _made_of in GEARED:
+		GearTrim.cut(skeleton, _model, "Head", HEAD_AT, 0.165)
+	if _relic_kit == null:
+		_relic_kit = EnvKit.new()
+	var att := BoneAttachment3D.new()
+	att.bone_name = "Head"
+	skeleton.add_child(att)
+	headgear = att
+	for m in RelicLook.dress(_relic_kit, "nm_c_" + what):
+		var mi := MeshInstance3D.new()
+		mi.mesh = m
+		mi.transform = skeleton.get_bone_global_rest(h).affine_inverse() * Transform3D(Basis.IDENTITY, HEAD_AT)
+		att.add_child(mi)
+
+
 ## 손에 쥔 물건(g1.3.405, named_kit.py nm_h_*): 자루가 오른손 뼈를 따라가고, 등불 장대면 등불이 끝에 매달려 흔들린다.
 func add_held(what: String) -> void:
 	var h := skeleton.find_bone("hand_r")
@@ -1000,6 +1028,8 @@ func add_held(what: String) -> void:
 	skeleton.add_child(att)
 	var rest := skeleton.get_bone_global_rest(h)
 	var grip := rest.origin.lerp(skeleton.get_bone_global_rest(skeleton.find_bone("middle_01_r")).origin, 0.75)
+	if _made_of in GEARED:
+		GearTrim.cut(skeleton, _model, "hand_r", grip, 0.09)
 	var pole := Node3D.new()
 	pole.transform = rest.affine_inverse() * Transform3D(Basis(Vector3.LEFT, Vector3.BACK, Vector3.UP), grip)
 	att.add_child(pole)
