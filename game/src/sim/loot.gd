@@ -44,7 +44,7 @@ func on_kill(w: World, e: Enemy) -> void:
 			n = int(bd.get("n", 2)) + w.rng.range_i(1, maxi(int(bd.get("extra", 1)), 1))
 			min_g = int(bd.get("min_grade", 3))
 		_:
-			if w.rng.chance(float((c.get("drop", {}) as Dictionary).get(rank, 0.06))):
+			if w.rng.chance(float((c.get("drop", {}) as Dictionary).get(rank, 0.06)) * e.share):
 				n = 1
 	for i in n:
 		# 보스: 확정 몫(n)은 바닥 등급 이상, 덤은 아무 등급

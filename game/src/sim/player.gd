@@ -1628,11 +1628,12 @@ func refresh_light_cap() -> void:
 
 
 ## 처치 하나마다 숨등에 빛이 담긴다(강한 적일수록 많이). 돌려주는 것: 담긴 양.
-func on_kill(rank := "") -> float:
+## share = 큰 무리에 더 세운 적의 몫(Enemy.share).
+func on_kill(rank := "", share := 1.0) -> float:
 	if growth.gear("kill_hp") > 0.0 and act != Act.DOWN:
-		hp = minf(hp + growth.gear("kill_hp"), hp_max)   # 장비 「불씨 먹기」 룬 줄
+		hp = minf(hp + growth.gear("kill_hp") * share, hp_max)   # 장비 「불씨 먹기」 룬 줄
 	var g: Dictionary = _light_cfg.get("gain", {})
-	return add_light(float(g.get(rank, g.get("normal", 0.0))) * maxf(1.0 + growth.lamp("gain_k"), 0.0))   # 심지 「처치 때 담김」
+	return add_light(float(g.get(rank, g.get("normal", 0.0))) * maxf(1.0 + growth.lamp("gain_k"), 0.0) * share)   # 심지 「처치 때 담김」
 
 
 ## 다음 레벨까지 필요한 경험치(이번 레벨 기준).

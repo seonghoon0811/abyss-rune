@@ -25,6 +25,8 @@ const BOSS_GAP := 22.0    ## 보스 집에서는 이만큼(보스 방 반지름 
 const ENTRY_MIN := 4.0    ## 아무리 가까워도 입구 바로 앞은 안전
 var _awake: Dictionary = {}          ## 이번 틱에 깨어 있는 무리 번호
 var _max_awake := 2
+var _awake_n := 0                    ## 깨어 있는 마리 수
+var _grow: Dictionary = {}           ## spawn.pack_grow
 var zone_id: String = ""
 var player: Player
 var enemies: Array[Enemy] = []
@@ -415,14 +417,22 @@ func lit_ground(p: Vector2) -> bool:
 ## 한꺼번에 깨어 있을 수 있는 무리 수(g1.3.203, spawn.max_awake): 이미 그만큼 깨어 있으면 다른 무리는 주인공을 알아채지 않는다
 ## (때리면 깨어남 — wake_pack). 무리 수는 틱마다 한 번 센다(_count_awake).
 func can_wake(pack_id: int) -> bool:
-	return _awake.has(pack_id) or _awake.size() < _max_awake
+	if _awake.has(pack_id):
+		return true
+	var most := int(_grow.get("awake", 0))
+	if most > 0 and map.kind == "field":   # 큰 무리는 합친 마리 수로도 묶는다(g1.3.376)
+		if not _awake.is_empty() and _awake_n + (_packs.get(pack_id, []) as Array).size() > most:
+			return false
+	return _awake.size() < _max_awake
 
 
 func _count_awake() -> void:
 	_awake.clear()
+	_awake_n = 0
 	for e: Enemy in active:   # 멀리서 쉬는 적은 어차피 IDLE
 		if e.state != Enemy.State.IDLE and e.state != Enemy.State.RETURN and e.state != Enemy.State.DEAD and e.duty == "":
 			_awake[e.pack] = true
+			_awake_n += 1
 
 
 # ------------------------------------------------------------------ 귀환(g1.3.102)
@@ -553,6 +563,7 @@ func load_map(map_id: String, arrive := Vector2.INF) -> void:
 			var at := MapDef.marker_pos(mk)
 			entry_spots = entry_spots.filter(func(q: Vector2) -> bool: return q.distance_to(at) > entry_r + 8.0)
 	entry_r = float(data.section("spawn").get("entrance_guard", 16.0))
+	_grow = data.section("spawn").get("pack_grow", {})
 	_max_awake = int(data.section("spawn").get("max_awake", 2)) if map.kind == "field" else 99
 	var start_at := map.spawn if arrive == Vector2.INF else arrive
 	if map.kind == "dungeon" and arrive == Vector2.INF:
@@ -1056,8 +1067,10 @@ func enemy_by_id(eid: int) -> Enemy:
 ## 무리 하나가 깨면 무리 전체가 쫓아온다(설계서 4장 무리 인식).
 func wake_pack(e: Enemy) -> void:
 	_active_t = 0
-	_awake[e.pack] = true   # 같은 틱에 깨는 무리도 세어 둔다(can_wake)
 	var members: Array = _packs.get(e.pack, [e])
+	if not _awake.has(e.pack):   # 같은 틱에 깨는 무리도 세어 둔다(can_wake)
+		_awake[e.pack] = true
+		_awake_n += members.size()
 	for m: Enemy in members:
 		m.wake()
 
@@ -1198,6 +1211,8 @@ func _spawn_pack(pi: int, pk: Dictionary) -> void:
 			e.hp_max *= float(data.section("spawn").get("near_hp_k", 0.6))
 			e.hp = e.hp_max
 		give_moves(e)
+		if e.rank == "normal":
+			e.share = float(pk.get("share", 1.0))
 		e.pack = pi
 		e.faction = fac
 		e.dark_bound = map.kind == "field" and str(pk.get("faction", map.faction)) in ["dead", "sunken", "post"]
@@ -1868,11 +1883,11 @@ func _on_kill(e: Enemy, dir: Vector2, depth := 0) -> void:
 	tree.on_kill(e)
 	turns.on_kill(e, self, depth)
 	kindle.on_kill(e, self)
-	var lit := player.on_kill(e.rank)
+	var lit := player.on_kill(e.rank, e.share)
 	if lit > 0.0:
 		events.push(&"light_gain", {"pos": e.pos, "amount": lit, "rank": e.rank})
 	events.push(&"enemy_died", {"id": e.id, "kind": e.kind, "pos": e.pos, "dir": dir})
-	var gain := player.growth.kill_xp(float(e.exp_value), e.rank, e.level)
+	var gain := player.growth.kill_xp(float(e.exp_value), e.rank, e.level) * e.share
 	# 자동 4 · 룬 파열: 쓰러진 자리에서 확률로 룬 조각이 터진다
 	combat.on_kill(e)
 	uniq.on_kill(e)
@@ -1900,7 +1915,7 @@ func _on_kill(e: Enemy, dir: Vector2, depth := 0) -> void:
 				"kind": "burst", "once": {e.id: true}})
 	gain_xp(gain)
 	var sh := roundi(float(player.growth.kill_shards(e.rank)) * e.shard_k)
-	if sh > 0:
+	if sh > 0 and (e.share >= 1.0 or rng.chance(e.share)):   # 큰 무리에 더 세운 적은 가끔만 떨군다(개수는 그대로)
 		player.growth.add_shards(sh)
 		events.push(&"shards_gained", {"n": sh, "pos": e.pos, "source": "kill"})
 	_on_first_kill(e)
