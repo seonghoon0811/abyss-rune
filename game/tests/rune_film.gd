@@ -17,6 +17,7 @@ var _only: Array[int] = []
 var _zoom := 0.8
 var _gfx := 2
 var _mark := true
+var _bare := false   ## 화면 글·막대 끔(이펙트만 볼 때)
 var _main: Node
 var _world: World
 var _hand: RefCounted
@@ -37,6 +38,8 @@ func _init() -> void:
 			_zoom = float(v)
 		elif arg.begins_with("--gfx="):
 			_gfx = int(v)
+		elif arg == "--bare":
+			_bare = true
 		elif arg == "--no-mark":
 			_mark = false
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -59,6 +62,9 @@ func _run() -> void:
 	print("준비 %.0f초" % (Time.get_ticks_msec() / 1000.0))
 	_hand = Mouse.new(_main, 7)
 	_hand.mark.visible = _mark
+	if _bare:
+		(_main.get("hud") as Node).process_mode = Node.PROCESS_MODE_DISABLED
+		(_main.get("hud") as CanvasLayer).visible = false
 	var ahead := Vector2(0.75, -1.0).normalized()
 	var stand := _open_spot(9.0, ahead)
 	for line in FileAccess.get_file_as_string(_list).split("\n", false):

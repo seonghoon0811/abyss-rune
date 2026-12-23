@@ -11,8 +11,8 @@ render_mode blend_add, unshaded, cull_disabled, depth_draw_never, shadows_disabl
 #include "res://src/view/shaders/add_space.gdshaderinc"
 
 uniform float clock = 0.0;
-uniform float core_k = 9.0;
-uniform float halo_k = 1.5;
+uniform float core_k = 5.0;
+uniform float halo_k = 1.0;
 
 varying float v_age;    // 0~1
 varying float v_glow;   // 지금 밝기
@@ -83,7 +83,7 @@ void vertex() {
 	NORMAL = vec3(0.0, 0.0, 1.0);
 	// 켜질 때 가장 밝고, 다시 치는 칸마다 밝기가 튄다
 	float fl = 0.45 + 0.75 * hash21(vec2(tick, seed));
-	v_glow = COLOR.a * fl * pow(1.0 - x, 1.3) * (1.0 + 1.6 * exp(-age * 40.0));
+	v_glow = COLOR.a * fl * pow(1.0 - x, 1.3) * (1.0 + 0.7 * exp(-age * 40.0));
 	v_cut = grow > 0.0 ? age / grow - (start + (1.0 - start) * t) : 1.0;
 	v_age = x;
 	v_thin = taper;
@@ -97,8 +97,8 @@ void fragment() {
 	float core = exp(-pow(v / 0.085, 2.0));
 	float mid = exp(-pow(v / 0.22, 2.0));
 	float halo = pow(max(1.0 - v, 0.0), 3.0);
-	float head = 1.0 + 2.5 * exp(-v_cut * 9.0) * step(v_cut, 0.6);   // 뻗어 가는 끝이 더 밝다
+	float head = 1.0 + 1.2 * exp(-v_cut * 9.0) * step(v_cut, 0.6);   // 뻗어 가는 끝이 더 밝다
 	vec3 white = mix(vec3(1.0), COLOR.rgb, 0.18);
-	vec3 col = white * core * core_k + COLOR.rgb * (mid * 2.6 + halo * 0.55) * halo_k;
+	vec3 col = white * core * core_k + COLOR.rgb * (mid * 2.2 + halo * 0.22) * halo_k;
 	ALBEDO = fx_space(col * v_glow * head);
 }

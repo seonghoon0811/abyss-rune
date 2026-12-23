@@ -18,7 +18,7 @@ const MARKS := {
 	"bolt": [preload("res://assets/fx/mark_bolt_a.png"), preload("res://assets/fx/mark_bolt_e.png")],
 	"scorch": [preload("res://assets/fx/mark_scorch_a.png"), preload("res://assets/fx/mark_scorch_e.png")],
 }
-const BOLT := Color(0.24, 0.5, 1.0)          ## 번개 둘레(심은 흰빛)
+const BOLT := Color(0.13, 0.36, 1.0)         ## 번개 둘레(심은 흰빛)
 const BOLT_L := Color(0.45, 0.68, 1.0)       ## 번개 불빛
 const FIRE := Color(1.0, 0.5, 0.14)
 const FIRE_L := Color(1.0, 0.56, 0.24)
@@ -225,11 +225,11 @@ func bolt(a: Vector3, b: Vector3, width := 0.55, life := 0.3, forks := 4, strand
 func bolt_node(at: Vector3, k := 1.0) -> void:
 	for i in (7 if quality > 0 else 3):
 		var d := (_flat() + Vector3(0, _r(-0.35, 0.9), 0)).normalized()
-		_one_bolt(at, at + d * _r(0.5, 1.15) * k, 0.26 * k, 1.5, _r(1, 90), _r(0.0, 0.04), _r(0.1, 0.24), 0.025, Color(BOLT, 0.9))
+		_one_bolt(at, at + d * _r(0.5, 1.15) * k, 0.2 * k, 1.5, _r(1, 90), _r(0.0, 0.04), _r(0.1, 0.24), 0.025, Color(BOLT, 0.7))
 	for i in (9 if quality > 0 else 4):
 		var d := (_flat() + Vector3(0, _r(0.0, 1.0), 0)).normalized()
 		fling(at, d * _r(4.0, 10.0) * k, 0.045, _r(0.2, 0.45), Color(0.55, 0.75, 1.0, 2.2), 14.0, 2.0, 0.045)
-	vfx.star(at, Color(0.7, 0.85, 1.0), 1.15 * k, 0.09, 3.2)
+	vfx.star(at, Color(0.7, 0.85, 1.0), 0.8 * k, 0.08, 2.0)
 
 
 ## 맞은 몸을 번개가 잠깐 타고 돈다(D4 연쇄 번개처럼 적이 감긴다). id가 0보다 작으면 그 자리.
@@ -275,8 +275,8 @@ func _tick_crawl(dt: float) -> void:
 ## 하늘에서 내리꽂히는 벼락: 굵은 줄기가 두 번 치고, 닿은 땅에서 번개가 기어 퍼지며 나뭇가지 화상이 남는다.
 func sky_bolt(at: Vector3, r: float, k := 1.0) -> void:
 	var top := at + Vector3(_r(-2.5, 0.5), 15.0, _r(-3.0, -0.5))
-	bolt(top, at + Vector3(0, 0.05, 0), 1.5 * k, 0.26, 7, 2, 1.7, 0.0, 0.55, 0.04)
-	bolt(top + Vector3(0.6, 0, 0.2), at + Vector3(0, 0.05, 0), 1.0 * k, 0.24, 5, 1, 1.2, 0.12, 0.65, 0.02)
+	bolt(top, at + Vector3(0, 0.05, 0), 0.95 * k, 0.28, 7, 2, 1.3, 0.0, 0.55, 0.04)
+	bolt(top + Vector3(0.6, 0, 0.2), at + Vector3(0, 0.05, 0), 0.7 * k, 0.24, 5, 1, 1.0, 0.13, 0.65, 0.02)
 	ground_forks(at, r, 9)
 	bolt_node(at + Vector3(0, 0.35, 0), 1.5 * k)
 	ground_forks(at, r * 0.8, 6, 0.13)
@@ -299,7 +299,7 @@ func ground_forks(at: Vector3, r: float, n: int, delay := 0.0) -> void:
 	var g := Vector3(at.x, 0.09, at.z)
 	for i in n:
 		var d := _flat(a0 + TAU * (float(i) + _r(-0.3, 0.3)) / float(n) + 0.001)
-		bolt(g, g + d * r * _r(0.75, 1.45), 0.34, _r(0.16, 0.34), 2, 0, 0.9, delay + _r(0.0, 0.05), 1.3, 0.07)
+		bolt(g, g + d * r * _r(0.75, 1.45), 0.26, _r(0.16, 0.34), 2, 0, 0.9, delay + _r(0.0, 0.05), 1.3, 0.07)
 
 
 # ------------------------------------------------------------------ 부품: 불
@@ -351,9 +351,12 @@ func blast(at: Vector3, r: float, k := 1.0) -> void:
 
 
 ## 타는 땅: 가운데에서 밖으로 번지며 불꽃이 돋고, 땅에는 잉걸 금, 위로 재 불티. 끝나면 가장자리부터 사그라짐.
-func _fire_on(id: int, at: Vector3, r: float) -> void:
-	var rec := {"pos": at, "r": r, "t": 0.0, "end": -1.0, "flames": [], "light": -1, "mark": -1, "acc": 0.0}
-	var n := clampi(int(r * r * 2.6), 7, 34 if quality > 0 else 12)
+## to가 at과 다르면 띠(돌진한 길): 달린 차례대로 불이 붙어 나간다.
+func _fire_on(id: int, at: Vector3, r: float, to: Vector3) -> void:
+	var run := to - at
+	var len := run.length()
+	var rec := {"pos": at, "run": run, "r": r, "t": 0.0, "end": -1.0, "flames": [], "light": -1, "marks": [], "acc": 0.0}
+	var n := clampi(int((PI * r * r + 2.0 * r * len) * 0.85), 7, 40 if quality > 0 else 14)
 	for i in n:
 		var big := i % 3 == 0
 		var pool := 0 if big else 1
@@ -362,12 +365,21 @@ func _fire_on(id: int, at: Vector3, r: float) -> void:
 			continue
 		var f := sqrt((float(i) + 0.5) / float(n))
 		var d := _flat(float(i) * 2.4 + _r(-0.4, 0.4) + 0.001) * f * r * _r(0.86, 1.06)
+		var u := 0.0
+		if len > 0.5:   # 띠를 따라 고르게, 옆으로만 흩음
+			u = (float(i) + _r(0.0, 1.0)) / float(n)
+			var side := Vector3(-run.z, 0, run.x) / len
+			f = absf(_r(-1.0, 1.0))
+			d = run * u + side * r * f * (1.0 if i % 2 == 0 else -1.0)
 		var h := _r(0.95, 1.5) if big else _r(0.45, 0.95)
 		h *= 1.15 - 0.4 * f
 		(rec["flames"] as Array).append({"pool": pool, "slot": free.pop_back(), "at": at + d + Vector3(0, 0.02, 0), "h": h,
-			"w": h * _r(0.8, 1.15), "born": f * 0.45 + _r(0.0, 0.08), "f": f})
-	rec["mark"] = mark("scorch", at, r * 1.18, 99.0, Color(1.0, 0.4, 0.08), 3.4)
-	rec["light"] = light(at + Vector3(0, 1.3, 0), FIRE_L, 3.6, r * 2.0 + 3.0, 99.0, 0.35)
+			"w": h * _r(0.8, 1.15), "born": (f * 0.45 if len <= 0.5 else u * minf(len * 0.05, 0.6)) + _r(0.0, 0.08), "f": f})
+	rec["marks"] = []
+	for j in maxi(1, int(ceilf(len / (r * 1.5)))):
+		var c := at + (run * (float(j) + 0.5) / ceilf(len / (r * 1.5)) if len > 0.5 else Vector3.ZERO)
+		(rec["marks"] as Array).append(mark("scorch", c, r * 1.18, 99.0, Color(1.0, 0.4, 0.08), 3.4))
+	rec["light"] = light(at + run * 0.5 + Vector3(0, 1.3, 0), FIRE_L, 3.6, r * 2.0 + len * 0.6 + 3.0, 99.0, 0.35)
 	_fires[id] = rec
 
 
@@ -392,7 +404,7 @@ func _tick_fires(dt: float) -> void:
 		f["acc"] = float(f["acc"]) + dt * float(f["r"]) * (7.0 if quality > 0 else 2.0) * (1.0 if e < 0.0 else 0.4)
 		while float(f["acc"]) > 1.0:
 			f["acc"] = float(f["acc"]) - 1.0
-			fling((f["pos"] as Vector3) + _flat() * sqrt(_rng.randf()) * float(f["r"]) + Vector3(0, _r(0.1, 0.7), 0), Vector3(_r(-0.4, 0.4), _r(1.2, 3.0), _r(-0.4, 0.4)),
+			fling((f["pos"] as Vector3) + (f["run"] as Vector3) * _rng.randf() + _flat() * sqrt(_rng.randf()) * float(f["r"]) + Vector3(0, _r(0.1, 0.7), 0), Vector3(_r(-0.4, 0.4), _r(1.2, 3.0), _r(-0.4, 0.4)),
 				_r(0.028, 0.055), _r(0.8, 1.7), Color(1.0, 0.5, 0.13, 2.0), -0.2, 0.4, 0.035, 0.0, 0.25, 0.6)
 		if e >= 1.0:
 			for fl: Dictionary in f["flames"]:
@@ -410,9 +422,9 @@ func _fire_off(id: int) -> void:
 	if l >= 0:
 		_light_d[l]["life"] = float(_light_d[l]["t"]) + 0.9
 		_light_d[l]["hold"] = false
-	var m := int(f["mark"])
-	if m >= 0:
-		_mark_d[m]["life"] = float(_mark_d[m]["t"]) + 2.6
+	for m: int in f["marks"]:
+		if m >= 0:
+			_mark_d[m]["life"] = float(_mark_d[m]["t"]) + 2.6
 
 
 # ------------------------------------------------------------------ 부품: 빛·땅 자국
@@ -501,6 +513,8 @@ func _tick_marks(dt: float) -> void:
 			heat = exp(-t * (3.6 if str(m["kind"]) == "bolt" else 1.7))
 		else:
 			heat = smoothstep(0.0, 0.5, t) * (0.8 + 0.2 * sin(t * 5.0) * sin(t * 2.3))
+			if str(m["kind"]) == "bolt":
+				heat = 0.35 + 0.65 * fposmod(sin(floorf(t * 15.0) * 12.9 + float(i)) * 437.5, 1.0)
 			var g := smoothstep(0.0, 0.5, t) * 0.55 + 0.45
 			d.size = Vector3(float(m["r"]) * 2.0 * g, 1.6, float(m["r"]) * 2.0 * g)
 		# 데칼의 빛나는 결은 흑백이라 modulate로 물들인다(그을음은 거의 검정이라 물들어도 티가 안 남)
@@ -546,7 +560,7 @@ func hop(from: Vector2, to: Vector2, id := -1) -> void:
 	_wait(dl, func() -> void:
 		var a := _v3(from, _r(0.8, 1.25))
 		var b := _v3(to, _r(0.8, 1.25))
-		bolt(a, b, 0.62, _r(0.26, 0.38), 3, 2, 1.25, 0.0, 1.0, 0.045)
+		bolt(a, b, 0.46, _r(0.26, 0.38), 3, 2, 1.0, 0.0, 1.0, 0.045)
 		bolt_node(b)
 		wrap_body(id, b)
 		if _hop_light <= _now:
@@ -597,8 +611,16 @@ func on_event(e: Dictionary) -> bool:
 				"bolt_line":
 					bolt(_v3(e["a"], 0.7), _v3(e["b"], 0.7), 0.6, 0.3, 4, 1, 1.0)
 					return true
-		&"glyph_chain":
-			return false
+				_:
+					if str(e.get("look", "")) == "rune_pop":   # 문자가 사라지며 터짐
+						blast(_v3(e["center"]), float(e["radius"]), 1.4)
+						return true
+		&"proj_stick":
+			_stick(e)
+			return true
+		&"end_bolt":
+			sky_bolt(_v3(e["pos"]), float(e["r"]) * 0.8, 0.7)
+			return true
 	return false
 
 
@@ -607,7 +629,7 @@ func _jolt_one(from: Vector3, id: int) -> void:
 	if q == Vector3.INF:
 		return
 	var b := q + Vector3(0, _r(0.7, 1.2), 0)
-	bolt(from, b, 0.7, _r(0.26, 0.4), 4, 1, 1.25, 0.0, 1.1, 0.05)
+	bolt(from, b, 0.42, _r(0.26, 0.4), 4, 1, 0.9, 0.0, 1.1, 0.05)
 	bolt_node(b)
 	wrap_body(id, q, 0.7)
 
@@ -624,20 +646,65 @@ func _on_strike(e: Dictionary) -> void:
 		return
 	if not shp in ["cone", "spin", "circle"] or r < 1.5:
 		return
-	var sweep := deg_to_rad(300.0 if shp != "circle" else 360.0)
+	var sweep := deg_to_rad(float(_strike_def(key, int(e["i"])).get("angle", 360.0)))
 	var n := clampi(int(r * 1.5), 4, 8)
 	var c := at if shp != "circle" else _v3(e["center"])
 	for i in n:   # 칼이 지나간 호를 따라 차례로
 		var f := (float(i) + 0.5) / float(n)
-		var a := -dir.angle() + (0.5 - f) * sweep
+		var a := -dir.angle() - (0.5 - f) * sweep   # 오른쪽 → 왼쪽(World.pop_spots와 같은 차례)
 		var p := c + _flat(a + 0.0001) * r * _r(0.68, 0.85)
 		var t := f * 0.17
-		if float(lk["fire"]) >= 1.0:
-			_wait(t + 0.03, blast.bind(p, 1.25 + 0.12 * float(lk["fire"]), 0.6))
+		if float(lk["fire"]) >= 1.0:   # 날이 지난 자리에 불씨가 흩뿌려지고, 이어 호 위 세 자리가 터진다(delayed_strike pop)
+			for j in 5:
+				fling(p + Vector3(0, _r(0.3, 1.2), 0), (p - c).normalized() * _r(1.5, 6.0) + Vector3(0, _r(0.5, 4.0), 0), _r(0.05, 0.14), _r(0.35, 0.8),
+					Color(1.0, 0.5, 0.14, 2.0), 9.0, 1.4, 0.1, t, 0.05, 0.7)
 		if float(lk["bolt"]) > 0.0 and i < n - 1:
-			var a2 := a - sweep / float(n)
+			var a2 := a + sweep / float(n)
 			var p2 := c + _flat(a2 + 0.0001) * r * _r(0.68, 0.85)
 			_wait(t, bolt.bind(p + Vector3(0, 0.7, 0), p2 + Vector3(0, 0.7, 0), 0.6, 0.32, 2, 1, 1.1, 0.0, 1.0, 0.03))
+
+
+func _strike_def(key: Variant, i: int) -> Dictionary:
+	var st: Array = (world.player.skills.get(key, {}) as Dictionary).get("strikes", [])
+	return st[clampi(i, 0, st.size() - 1)] if not st.is_empty() else {}
+
+
+## 박힌 화살이 불씨를 머금음(폭발 룬): 불티가 화살로 빨려 들고, 살이 달아오르다 터진다(ClassCombat proj_stick → proj_burst).
+func _stick(e: Dictionary) -> void:
+	var id := int(e["follow"])
+	var at := _v3(e["pos"], 1.1)
+	var life := float(e["t"])
+	_sticks.append({"id": id, "pos": at, "t": 0.0, "life": life, "acc": 0.0, "a": _rng.randf() * TAU})
+	light(at, FIRE_L, 2.2, 3.4, life + 0.05, 0.5)
+
+
+func _tick_sticks(dt: float) -> void:
+	var k := 0
+	while k < _sticks.size():
+		var s := _sticks[k]
+		s["t"] = float(s["t"]) + dt
+		if float(s["t"]) >= float(s["life"]):
+			_sticks.remove_at(k)
+			continue
+		k += 1
+		if int(s["id"]) >= 0 and enemy_at.is_valid():
+			var q: Vector3 = enemy_at.call(int(s["id"]))
+			if q != Vector3.INF:
+				s["pos"] = q + Vector3(0, 1.1, 0)
+		s["acc"] = float(s["acc"]) + dt
+		if float(s["acc"]) < 0.02:
+			continue
+		s["acc"] = 0.0
+		var f := float(s["t"]) / float(s["life"])
+		var p: Vector3 = s["pos"]
+		var out := Vector3(cos(float(s["a"])), 0.7, sin(float(s["a"])))
+		fling(p, out * 0.5, 0.2 + 0.3 * f, 0.07, Color(1.0, 0.45 + 0.3 * f, 0.12 + 0.3 * f, 1.4 + 2.2 * f), 0.0, 0.0, 0.05)   # 달아오르는 살
+		for i in 3:   # 빨려 드는 불티
+			var d := (_flat() + Vector3(0, _r(-0.4, 0.9), 0)).normalized() * _r(0.7, 1.3)
+			fling(p + d, -d / 0.14, 0.04, 0.13, Color(1.0, 0.6, 0.2, 2.2), 0.0, 0.0, 0.04)
+
+
+var _sticks: Array[Dictionary] = []
 
 
 ## 싸울 때 무기에 룬이 드러난다: 연쇄 = 날을 타는 번개, 폭발·숨등 = 날에서 떨어지는 불티.
@@ -698,6 +765,11 @@ static func burns(z: Dictionary) -> bool:
 	return str(z["kind"]) in FIRE_KINDS or (str(z["kind"]) == "rune" and str(z.get("elem", "")) == "ember")
 
 
+## 룬 고리 그림을 끄는 장판(여기서 땅 자국까지 그림): 타는 땅 + 번개 문자.
+static func owns(z: Dictionary) -> bool:
+	return burns(z) or str(z.get("glyph", "")) == "bolt" or str(z.get("elem", "")) == "bolt"
+
+
 func _sync_zones(dt: float) -> void:
 	var seen := {}
 	for z: Dictionary in world.combat.zones:
@@ -706,7 +778,7 @@ func _sync_zones(dt: float) -> void:
 		if burns(z) or (glyph == "ember" and float(z["time"]) - float(z["left"]) < float(z.get("burn", 0.0))):
 			seen[id] = true
 			if not _fires.has(id):
-				_fire_on(id, _v3(z["pos"]), float(z["r"]))
+				_fire_on(id, _v3(z["pos"]), float(z["r"]), _v3((z["pos"] as Vector2) + (z["dir"] as Vector2) * float(z.get("length", 0.0))))
 		elif glyph == "bolt" or str(z.get("elem", "")) == "bolt":
 			seen[id] = true
 			_tick_field(id, z, dt)
@@ -715,13 +787,16 @@ func _sync_zones(dt: float) -> void:
 			_fire_off(id)
 	for id: int in _fields.keys():
 		if not seen.has(id):
+			var m := int(_fields[id]["mark"])
+			if m >= 0:
+				_mark_d[m]["life"] = float(_mark_d[m]["t"]) + 1.6
 			_fields.erase(id)
 
 
 ## 번개 깔린 땅: 안쪽 땅을 번개가 이따금 기고, 가까운 번개 문자끼리는 굵은 줄기로 이어진다.
 func _tick_field(id: int, z: Dictionary, dt: float) -> void:
 	if not _fields.has(id):
-		_fields[id] = {"acc": 0.0, "link": 0.0}
+		_fields[id] = {"acc": 0.0, "link": 0.0, "mark": mark("bolt", _v3(z["pos"]), float(z["r"]) * 1.1, 99.0, Color(0.35, 0.6, 1.0), 2.2)}
 	var f: Dictionary = _fields[id]
 	f["acc"] = float(f["acc"]) - dt
 	var at := _v3(z["pos"], 0.09)
@@ -763,6 +838,7 @@ func render(dt: float) -> void:
 		_tick_shots(dt)
 	_tick_weapon(dt)
 	_tick_crawl(dt)
+	_tick_sticks(dt)
 	_tick_fires(dt)
 	_tick_lights(dt)
 	_tick_marks(dt)
@@ -771,6 +847,7 @@ func render(dt: float) -> void:
 func clear_all() -> void:
 	_later.clear()
 	_crawl.clear()
+	_sticks.clear()
 	_fields.clear()
 	_pairs.clear()
 	for id: int in _fires.keys():
