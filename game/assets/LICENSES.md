@@ -62,7 +62,7 @@ Mixamo 원본 파일은 재배포가 금지라 이 공개 저장소에 올리지
 
 ## 소리(g1.3.182)
 
-`assets/audio/` 아래 소리 399종 1,493개는 모두 Claude가 `tools/audio/`(파이썬: numpy·scipy·pedalboard, 인코딩 ffmpeg libvorbis)로 **새로 만든 것**이다. 원본 녹음을 그대로 넣은 파일은 없다 — 아래 녹음을 잘라·겹치고·음높이·길이·필터·잔향으로 바꾼 재료로 쓰고, 불·바람·룬빛·드론은 합성했다. 원재료 받기: `bash game/tools/audio/fetch_sources.sh` (GitHub 공개 저장소만).
+`assets/audio/` 아래 소리 399종 1,493개는 모두 Claude가 `tools/audio/`(파이썬: numpy·scipy·pedalboard, 인코딩 ffmpeg libvorbis)로 **새로 만든 것**이다. 원본 녹음을 그대로 넣은 파일은 없다 — 아래 녹음을 잘라·겹치고·음높이·길이·필터·잔향으로 바꾼 재료로 쓰고, 불·바람·룬빛·드론은 합성했다. **g1.3.467부터 합성은 결로만 조금 남기고(10~30%) 실제 녹음이 주** — 「너무 인위적」 지적. 원재료 받기: `bash game/tools/audio/fetch_sources.sh` (GitHub 공개 저장소만).
 
 | 원재료 | 라이선스 | 쓴 곳 |
 |---|---|---|

@@ -673,6 +673,8 @@ func _tick_player_trail(pl: Player, now: float, dt: float) -> void:
 	_trail.mat.set_shader_parameter(&"glow_frac", (0.2 if skill else 0.13) / _trail.life)
 	_trail.mat.set_shader_parameter(&"edge", GOLD if ult else AMBER)
 	_trail.mat.set_shader_parameter(&"power", 1.25 if skill else 1.0)
+	if rune_fx != null and skill and rune_fx.burns_blade(pl.skill_key):
+		k *= 0.25   # 불의 호가 궤적이다 — 흰 테 띠가 겹치면 그림처럼 보인다
 	_trail.push(pts[0], pts[1], now, k)
 	_trail.build(now)
 	# 불티(L7): 칼끝이 빠르게 지날 때 칼날을 따라 떨어져 나감

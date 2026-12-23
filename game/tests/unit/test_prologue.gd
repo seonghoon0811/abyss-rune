@@ -282,6 +282,13 @@ func test_fall_at_the_gate_and_wake_by_the_fire() -> void:
 	_run(w, 60.0, func() -> bool: return not w.tale.running())
 	w.step(PlayerCmd.new())
 	check(w.flags.has("pro_woke") and w.tale.crew.is_empty(), "이야기가 끝났다")
+	for pr in w.map.props:   # 수레를 끌고 온 넷은 야영지에 남고, 깨어난 장면에서 서 있던 자리 그대로다
+		var who := str(pr.get("talk", ""))
+		if str(pr.get("after", "")) == "pro_woke":
+			check(w.shown(pr) and str(NpcTalk.greet(w.data.npcs[who], w, who)) != "", "%s에게 말을 걸 수 있다" % who)
+			if w.data.prologue["wake_at"].has(who):
+				near(float(pr["at"][0]), float(w.data.prologue["wake_at"][who][0]), 0.01, who)
+	check("벌써 일어났구나" in NpcTalk.greet(w.data.npcs["sera"], w, "sera"), "살려 준 사람은 처음 만난 듯 말하지 않는다")
 	check(_run(w, 30.0).has("sera"), "이어서 세라가 첫 일을 말한다")
 	eq(w.quests.todo(), "초소 길 등불에 불 붙이기", "첫 퀘스트")
 	w.release_made()

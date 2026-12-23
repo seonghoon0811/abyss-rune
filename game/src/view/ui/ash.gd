@@ -285,8 +285,8 @@ static func broken(r: Rect2, seed := 1) -> PackedVector2Array:
 ## 돌판 위 홈 칸(깎은 네모 홈). state: 0 빈칸 · 1 올림 · 2 고름(빛 테) · 3 룬(청록) · 4 귀함 · 5 막힘.
 static func cell(ci: CanvasItem, r: Rect2, state := 0, col := EMBER) -> void:
 	var c := clampf(r.size.x * 0.14, 4.0, 9.0)
-	ci.draw_colored_polygon(chamfer(r, c), Color(0.012, 0.012, 0.014, 0.95 if state != 5 else 0.6))
-	ci.draw_line(r.position + Vector2(c, 2.5), Vector2(r.end.x - c, r.position.y + 2.5), Color(0, 0, 0, 0.9), 3.0)   # 위 그늘
+	ci.draw_colored_polygon(chamfer(r, c), Color(0.13, 0.12, 0.11, 0.88 if state != 5 else 0.6))   # 12-23 「너무 어두워」: 검은 칸 → 밝은 잿빛
+	ci.draw_line(r.position + Vector2(c, 2.5), Vector2(r.end.x - c, r.position.y + 2.5), Color(0, 0, 0, 0.45), 3.0)   # 위 그늘
 	ci.draw_line(Vector2(r.position.x + c, r.end.y - 0.5), Vector2(r.end.x - c, r.end.y - 0.5), Color(ETCH, 0.35), 1.0)   # 아래 빛받이
 	match state:
 		1:

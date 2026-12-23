@@ -106,7 +106,7 @@ const PIVOT_AT := 1.1          ## 라디안/초. 이보다 빨리 돌면 발을 
 const PIVOT_HOLD := 0.22
 const PIVOT_TWO := 0.3         ## 도는 중심에서 발까지(m, 몸 배율 1)
 const PIVOT_FOUR := 0.55
-const BEAST_FAMILY := ["beast", "hound", "chain_hound", "beast_alpha", "crystal_predator"]
+const BEAST_FAMILY := ["beast", "night_beast", "hound", "chain_hound", "beast_alpha", "rift_beast", "crystal_predator"]
 var _rune := -1.0             ## 켜진 룬이 차오른 높이(음수 = 꺼짐)
 var _rune_power := 0.0
 var _air := 0.0               ## 보스 도약 높이(화면, 규칙 air를 부드럽게)
@@ -186,7 +186,7 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 	add_child(model)
 	# g1.3.61: 몸 모델·색·뒤틀림·무기를 적 자료(balance enemies)에서 — 같은 몸 틀 × 집단 × 룬 변형으로 종류를 넓힌다
 	# (세계관 v0.7 「룬 종류 무궁무진 → 크리처도 무궁무진」, 제작은 몸 틀 × 행동 역할 × 룬 변형)
-	_body = str(cfg.get("body", "beast" if e.kind == "beast" or e.kind == "rift_beast" else "ghoul"))
+	_body = str(cfg.get("body", "ghoul"))
 	var beastly := BEAST_FAMILY.has(_body)
 	_beastly = beastly
 	_human = str(cfg.get("anim", "")) == "human"
@@ -683,6 +683,10 @@ var _lunge_at := -1.0
 func _drive_lunge(e: Enemy) -> void:
 	var lg := e.lunge_now(e.state_t / maxf(e.tempo, 0.01)) if e.state == Enemy.State.MOVE and e.air <= 0.0 else []
 	model.plant.run = Vector3.ZERO
+	var st := e.path_now(e.state_t / maxf(e.tempo, 0.01)) if e.state == Enemy.State.MOVE and e.air <= 0.0 else {}
+	if not st.is_empty():
+		_drive_path(e, st)
+		return
 	if lg.is_empty():
 		_lunge_at = -1.0
 		return
@@ -692,6 +696,19 @@ func _drive_lunge(e: Enemy) -> void:
 	elif _lunge_at != float(lg[0]):
 		_lunge_at = float(lg[0])
 		model.plant.stride(way * float(lg[2]), (float(lg[1]) - e.state_t / maxf(e.tempo, 0.01)) * e.tempo)
+
+
+## 기술 속 발놀림(Enemy.path_now): 한 걸음 길이(몸 배율만큼)면 한 발 크게, 더 길거나 빠르면 달음질.
+func _drive_path(e: Enemy, st: Dictionary) -> void:
+	var d: Vector2 = (st["to"] as Vector2) - (st["from"] as Vector2)
+	if d.length() < 0.15:
+		return
+	var way := Vector3(d.x, 0.0, d.y)
+	if d.length() >= Enemy.LUNGE_RUN * maxf(scale_k, 1.0) or (d.length() >= 2.0 and scale_k < 1.3):
+		model.plant.run = way.normalized() * maxf(e.speed_now, 1.0)
+	elif _lunge_at != float(st["a"]):
+		_lunge_at = float(st["a"])
+		model.plant.stride(way, (float(st["b"]) - e.state_t / maxf(e.tempo, 0.01)) * e.tempo)
 
 
 ## 큰 보스가 발을 내려놓은 자리에 먼지(g1.3.404): 옷자락에 발이 가려도 딛는 것이 보이게.
@@ -983,6 +1000,18 @@ func on_phase(n: int) -> void:
 			gate.visible = true
 	if enemy.grand() and n < 3 and model.relic != null:
 		model.relic.visible = true
+
+
+## 문짝이 손을 떠나(leave초 뒤) 돌아올(home초 뒤) 때까지 감춘다(TossFx leash).
+func hide_gate(leave: float, home: float) -> void:
+	var gate := model.find_child("Drall_Gate", true, false) as Node3D
+	if gate == null or _drop_gate:
+		return
+	var tw := create_tween()
+	tw.tween_interval(maxf(leave, 0.01))
+	tw.tween_callback(func() -> void: gate.visible = false)
+	tw.tween_interval(maxf(home - leave, 0.01))
+	tw.tween_callback(func() -> void: gate.visible = not _drop_gate)
 
 
 func _sync_gate() -> void:

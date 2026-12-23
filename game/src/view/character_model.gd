@@ -32,7 +32,10 @@ const BEAST_MOVES := "res://assets/characters/beast/beast_moves.res"
 const BOSS_MOVES := "res://assets/characters/boss_moves.res"
 const HEARTH_MOVES := "res://assets/characters/hearth_moves.res"   ## 모닥불가에서 일어서는 동작(g1.3.400, tools/assets/forge/hearth.py)
 const LIFE_MOVES := "res://assets/characters/life_moves.glb"
-const BEAST_VARIANTS := ["hound", "chain_hound", "beast_alpha", "crystal_predator"]
+const BEAST_VARIANTS := ["night_beast", "hound", "chain_hound", "beast_alpha", "rift_beast", "crystal_predator"]
+## 새로 빚은 짐승(tools/assets/beast_kit.py)의 눈구멍 자리: 머리 뼈에서 [앞, 위, 옆] ÷ 몸길이(엉덩이~머리). 표에 없는 몸 = 옛 여우 머리
+const BEAST_EYES := {"night_beast": [0.112, 0.004, 0.043], "hound": [0.112, 0.004, 0.041], "chain_hound": [0.112, 0.004, 0.047],
+	"beast_alpha": [0.112, 0.004, 0.046], "rift_beast": [0.112, 0.004, 0.043]}
 ## 새 몸 틀(g1.3.129): 몸·뼈대·동작이 glb 하나에 든 몸 — ⑥ 고대 기계(파수병·룬 핵 드론·공명 기계·파수 거상),
 ## ⑦ 결정·그림자 덩어리(공명체·균열의 어미). tools/assets/creature_kit.py가 Blender로 짓고 동작까지 굽는다.
 ## 동작 이름은 감염자와 같은 이름(z_idle·z_walk·z_run·hit_chest·death_a·death_b) + 몸마다 공격(atk_*)·기술(skill_*).
@@ -248,7 +251,11 @@ var _carry_goal := 0.0
 static var _shared_lib: AnimationLibrary   ## 주인공 glb의 동작 묶음(감염자도 같은 뼈 이름이라 그대로 붙인다)
 
 
+var body_name := "hero"   ## setup에 받은 몸 이름
+
+
 func setup(with_sword: bool, body := "hero", kind := "greatsword") -> void:
+	body_name = body
 	weapon_kind = kind if with_sword else ""
 	if body == "ghoul" or NPC_BODIES.has(body):
 		_model = (GHOUL if body == "ghoul" else NPC_BODIES[body] as PackedScene).instantiate()
@@ -451,6 +458,8 @@ func _tune_creature_mats() -> void:
 				mi.set_surface_override_material(i, _beast_mat)
 			elif nm.begins_with("fur_"):
 				mi.set_surface_override_material(i, _variant_fur(nm))
+			elif nm == "beast_hide" or nm == "beast_tuft":
+				mi.set_surface_override_material(i, _hide_mat(nm))
 			elif PART_MATS.has(nm):
 				mi.set_surface_override_material(i, _part_mat(nm))
 			elif nm == "glow_twist":   # 균열 몸 안쪽 빛·알주머니(탁한 자주 — 균열의 어미 고유 색)
@@ -461,6 +470,28 @@ func _tune_creature_mats() -> void:
 const BEAST_FUR_TINT := {"fur_hound": Color(1.12, 1.02, 0.86), "fur_chain_hound": Color(0.72, 0.6, 0.5),
 	"fur_beast_alpha": Color(0.36, 0.36, 0.38), "fur_crystal_predator": Color(0.42, 0.46, 0.55)}
 static var _fur_mats: Dictionary = {}
+
+
+## 새로 빚은 짐승의 살과 털(tools/assets/beast_kit.py): 색은 정점 색에 있고, 살은 주름 결을 얹는다. 다섯 종류가 같은 재질을 나눠 쓴다.
+static func _hide_mat(nm: String) -> StandardMaterial3D:
+	if not _fur_mats.has(nm):
+		var m := StandardMaterial3D.new()
+		m.resource_name = nm
+		m.vertex_color_use_as_albedo = true
+		m.albedo_color = Color(1.75, 1.72, 1.68)   # 어두운 들판에서도 몸이 읽히게
+		m.rim_enabled = true
+		m.rim = 0.55
+		m.rim_tint = 0.4
+		m.roughness = 0.72 if nm == "beast_hide" else 0.95
+		m.metallic_specular = 0.35 if nm == "beast_hide" else 0.15
+		if nm == "beast_hide":
+			m.normal_enabled = true
+			m.normal_texture = load(BEAST_DIR + "hide_nor.png")
+			m.normal_scale = 0.9
+		else:
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_fur_mats[nm] = m
+	return _fur_mats[nm]
 
 
 static func _variant_fur(nm: String) -> StandardMaterial3D:
@@ -476,7 +507,7 @@ static func _variant_fur(nm: String) -> StandardMaterial3D:
 
 ## 새 몸에 덧붙인 것 재질(쇠·가죽·뼈·고대 석재·흰빛 합금): [색, 거칠기, 쇠 느낌]
 const PART_MATS := {
-	"beast_iron": [Color(0.2, 0.19, 0.18), 0.55, 0.85], "beast_leather": [Color(0.24, 0.16, 0.11), 0.8, 0.0],
+	"beast_iron": [Color(0.2, 0.19, 0.18), 0.55, 0.85], "beast_leather": [Color(0.17, 0.115, 0.08), 0.8, 0.0],
 	"beast_bone": [Color(0.44, 0.41, 0.35), 0.75, 0.0], "beast_shell": [Color(0.15, 0.17, 0.215), 0.5, 0.15],   # 결정 포식자의 딱지
 	"rift_flesh": [Color(0.17, 0.11, 0.16), 0.55, 0.0],   # 균열 살(검자주, 젖은 윤)
 }
@@ -793,11 +824,12 @@ func _beast_eyes(head: int, col := Color(0, 0, 0, 0), size := 1.0) -> void:
 	skeleton.add_child(att)
 	eyes.clear()
 	var to_bone := hr.affine_inverse()
+	var at: Array = BEAST_EYES.get(body_name, [0.2, 0.035, 0.055])
 	for sgn: float in [-1.0, 1.0]:
 		var e := MeshInstance3D.new()
 		e.mesh = _eye_mesh
 		e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		e.position = to_bone * (hr.origin + fwd * body * 0.2 + Vector3.UP * body * 0.035 + side * body * 0.055 * sgn)
+		e.position = to_bone * (hr.origin + (fwd * float(at[0]) + Vector3.UP * float(at[1]) + side * float(at[2]) * sgn) * body)
 		e.scale = Vector3.ONE * size
 		if col.a > 0.0:
 			var m := StandardMaterial3D.new()

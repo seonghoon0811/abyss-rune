@@ -751,8 +751,8 @@ func _bag_equip_cell(r: Rect2, key: String, glyph: String, label: String) -> voi
 			Ash.glow(self, r.get_center(), r.size * 0.8, Ash.EMBER, 0.35 if hov else 0.18)
 	if it.is_empty():
 		Ash.cell(self, r, 1 if hov else 0)
-		if not Ash.item(self, r.grow(-r.size.x * 0.18), glyph, Color(1, 1, 1, 0.16)):
-			_glyph_in(r, glyph, Color(1, 1, 1, 0.2))
+		if not Ash.item(self, r.grow(-r.size.x * 0.18), glyph, Color(1, 1, 1, 0.38)):
+			_glyph_in(r, glyph, Color(1, 1, 1, 0.42))
 		_hits.append([r, label, PackedStringArray()])
 		return
 	_bag_item_bg(r, it, hov)

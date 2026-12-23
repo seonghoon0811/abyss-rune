@@ -86,6 +86,8 @@ var _ring_pick := 0               ## 켜진 돌(마우스를 올리거나 ← �
 var _tex := {}                     ## id → [off, on]
 var _glow: Texture2D
 var _k := 1.0                      ## 1600×900 기준 배율
+var book := MenuBook.new()         ## 고리에서 연 읽는 창(기록·퀘스트·맹세·등불·깊이·도감 셋) — 메뉴 안에서 열림(멈춘 채)
+const BOOK_IDS := ["record", "quest", "oath", "lantern", "depth", "foes", "relic", "rubbing"]
 
 
 func setup(world: World = null, bar: ActionBar = null) -> void:
@@ -102,6 +104,8 @@ func setup(world: World = null, bar: ActionBar = null) -> void:
 	_grey.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_grey.show_behind_parent = true
 	add_child(_grey)
+	book.setup(world, self)
+	add_child(book)
 	for it: Array in RING:
 		var id := str(it[0])
 		_tex[id] = [load("res://assets/ui/menu_rune/%s_off.png" % id), load("res://assets/ui/menu_rune/%s_on.png" % id)]
@@ -129,15 +133,25 @@ func open() -> void:
 	queue_redraw()
 
 
+## 고리의 읽는 창 열기(메뉴는 멈춘 채 그대로).
+func open_book(id: String) -> void:
+	_page = ""
+	book.open(id)
+	queue_redraw()
+
+
 func close() -> void:
 	visible = false
+	book.close()
 	_capture = ""
 	_confirm = ""
 
 
 ## Esc를 메뉴가 먼저 받나: 키 기다리는 중·확인 창·열린 항목 창이 있으면 그것부터 닫는다(창 규칙 3). 다 닫혔으면 false.
 func back() -> bool:
-	if _capture != "":
+	if book.visible:
+		book.close()
+	elif _capture != "":
 		_capture = ""
 	elif _confirm != "":
 		_confirm = ""
@@ -175,7 +189,7 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	# 룬 고리 키: ← → (위·아래도) 로 돌 옮기기, Enter로 열기
-	if _page == "" and _confirm == "" and event is InputEventKey and (event as InputEventKey).pressed:
+	if _page == "" and _confirm == "" and not book.visible and event is InputEventKey and (event as InputEventKey).pressed:
 		var kk := (event as InputEventKey).keycode
 		var step := 0
 		if kk == KEY_RIGHT or kk == KEY_DOWN:
@@ -396,7 +410,7 @@ func _ring_center() -> Vector2:
 
 
 func _ring_at(p: Vector2) -> int:
-	if _page != "" or _confirm != "":
+	if _page != "" or _confirm != "" or book.visible:
 		return -1
 	for i in RING.size():
 		if p.distance_to(_ring_pos(i) + Vector2(0, 8) * _k) < 62.0 * _k:
@@ -419,6 +433,8 @@ func _draw() -> void:
 	_k = minf(vs.x / 1600.0, vs.y / 900.0)
 	_grey.position = Vector2.ZERO
 	_grey.size = vs
+	if book.visible:
+		return
 	if _page == "":
 		_draw_ring()
 	else:
