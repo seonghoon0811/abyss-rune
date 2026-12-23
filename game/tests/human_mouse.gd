@@ -107,6 +107,9 @@ func play(dt: float) -> bool:
 			print("못 끼움 ", s)
 		_w.player.skill_cd[StringName(str(s[1]))] = 0.0   # 같은 칸에 여러 기술을 이어 찍을 때 앞 기술의 대기를 물려받지 않게
 		over = true
+	elif kind == "far":   # 마지막으로 누른 데서 지금 얼마나 먼가
+		print("누른 데서 %.1fm" % _spot.distance_to(_w.player.pos))
+		over = true
 	elif kind == "wait":
 		_step_t += dt
 		over = _step_t >= float(s[1])
