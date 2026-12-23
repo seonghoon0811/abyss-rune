@@ -683,6 +683,10 @@ var _lunge_at := -1.0
 func _drive_lunge(e: Enemy) -> void:
 	var lg := e.lunge_now(e.state_t / maxf(e.tempo, 0.01)) if e.state == Enemy.State.MOVE and e.air <= 0.0 else []
 	model.plant.run = Vector3.ZERO
+	var st := e.path_now(e.state_t / maxf(e.tempo, 0.01)) if e.state == Enemy.State.MOVE and e.air <= 0.0 else {}
+	if not st.is_empty():
+		_drive_path(e, st)
+		return
 	if lg.is_empty():
 		_lunge_at = -1.0
 		return
@@ -692,6 +696,19 @@ func _drive_lunge(e: Enemy) -> void:
 	elif _lunge_at != float(lg[0]):
 		_lunge_at = float(lg[0])
 		model.plant.stride(way * float(lg[2]), (float(lg[1]) - e.state_t / maxf(e.tempo, 0.01)) * e.tempo)
+
+
+## 기술 속 발놀림(Enemy.path_now): 한 걸음 길이(몸 배율만큼)면 한 발 크게, 더 길거나 빠르면 달음질.
+func _drive_path(e: Enemy, st: Dictionary) -> void:
+	var d: Vector2 = (st["to"] as Vector2) - (st["from"] as Vector2)
+	if d.length() < 0.15:
+		return
+	var way := Vector3(d.x, 0.0, d.y)
+	if d.length() >= Enemy.LUNGE_RUN * maxf(scale_k, 1.0) or (d.length() >= 2.0 and scale_k < 1.3):
+		model.plant.run = way.normalized() * maxf(e.speed_now, 1.0)
+	elif _lunge_at != float(st["a"]):
+		_lunge_at = float(st["a"])
+		model.plant.stride(way, (float(st["b"]) - e.state_t / maxf(e.tempo, 0.01)) * e.tempo)
 
 
 ## 큰 보스가 발을 내려놓은 자리에 먼지(g1.3.404): 옷자락에 발이 가려도 딛는 것이 보이게.
@@ -983,6 +1000,18 @@ func on_phase(n: int) -> void:
 			gate.visible = true
 	if enemy.grand() and n < 3 and model.relic != null:
 		model.relic.visible = true
+
+
+## 문짝이 손을 떠나(leave초 뒤) 돌아올(home초 뒤) 때까지 감춘다(TossFx leash).
+func hide_gate(leave: float, home: float) -> void:
+	var gate := model.find_child("Drall_Gate", true, false) as Node3D
+	if gate == null or _drop_gate:
+		return
+	var tw := create_tween()
+	tw.tween_interval(maxf(leave, 0.01))
+	tw.tween_callback(func() -> void: gate.visible = false)
+	tw.tween_interval(maxf(home - leave, 0.01))
+	tw.tween_callback(func() -> void: gate.visible = not _drop_gate)
 
 
 func _sync_gate() -> void:
