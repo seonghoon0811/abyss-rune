@@ -8,38 +8,76 @@ const GAITS := {
 	"man": [["l_walk_slow", "l_walk_plain", "l_walk_brisk", "l_trot", "l_run_a", "l_run_fast", "l_dash_b"],
 		["l_walk_low", "l_walk_easy", "l_walk_brisk_b", "l_trot", "l_run_b", "l_run_fast", "l_dash_b"],
 		["l_walk_stroll", "l_walk_relax", "l_walk_firm", "l_walk_stern", "l_trot", "l_run_a", "l_run_fast", "l_dash_b"],
-		["l_walk_relax", "l_walk_b", "l_walk_quick", "l_walk_brisk", "l_trot", "l_run_b", "l_dash_b"]],
+		["l_walk_relax", "l_walk_b", "l_walk_quick", "l_walk_brisk", "l_trot", "l_run_b", "l_dash_b"],
+		["l_walk_pocket", "l_walk_plain", "l_walk_brisk", "l_trot", "l_run_a", "l_run_fast", "l_dash_b"],
+		["l_walk_behind", "l_walk_proud", "l_walk_firm", "l_walk_rush", "l_trot", "l_run_b", "l_dash_b"],
+		["l_walk_folded", "l_walk_neutral", "l_walk_firm", "l_walk_cross", "l_trot", "l_run_a", "l_run_fast", "l_dash_b"],
+		["l_walk_strut", "l_walk_akimbo", "l_walk_b", "l_walk_brisk_b", "l_trot", "l_run_b", "l_run_fast", "l_dash_b"]],
 	"young": [["l_walk_slow", "l_walk_casual", "l_walk_quick", "l_walk_brisk_b", "l_trot", "l_run_b", "l_dash_b"],
-		["l_walk_wary", "l_walk_happy", "l_walk_brisk", "l_trot", "l_run_a", "l_run_fast", "l_dash_b"]],
+		["l_walk_wary", "l_walk_happy", "l_walk_brisk", "l_trot", "l_run_a", "l_run_fast", "l_dash_b"],
+		["l_walk_crowd", "l_walk_tail", "l_walk_quick", "l_walk_rush", "l_trot", "l_run_b", "l_dash_b"],
+		["l_walk_pocket", "l_walk_casual", "l_walk_joy", "l_walk_brisk", "l_trot", "l_run_a", "l_run_fast", "l_dash_b"]],
 	"woman": [["l_walk_f_b", "l_walk_f", "l_walk_quick", "l_walk_brisk", "l_run_f", "l_dash_f"],
 		["l_walk_shy", "l_walk_g", "l_walk_happy", "l_walk_quick", "l_run_f", "l_dash_f"],
-		["l_walk_formal", "l_walk_f_c", "l_walk_f", "l_walk_quick", "l_run_f", "l_dash_f"]],
+		["l_walk_formal", "l_walk_f_c", "l_walk_f", "l_walk_quick", "l_run_f", "l_dash_f"],
+		["l_walk_akimbo", "l_walk_proud", "l_walk_quick", "l_walk_brisk", "l_run_f", "l_dash_f"],
+		["l_walk_folded", "l_walk_neutral", "l_walk_happy", "l_walk_rush", "l_run_f", "l_dash_f"],
+		["l_walk_monk", "l_walk_crowd", "l_walk_f", "l_walk_quick", "l_walk_brisk", "l_run_f", "l_dash_f"]],
 	"old": [["l_walk_old", "l_walk_ache", "l_walk_slow", "l_walk_plain", "l_walk_quick", "l_trot"],
-		["l_walk_ache", "l_walk_sad", "l_walk_down", "l_walk_easy", "l_walk_quick", "l_trot"]],
-	"big": [["l_walk_strong", "l_walk_easy", "l_walk_firm", "l_walk_stern", "l_trot", "l_run_a", "l_dash_b"]],
-	"hurt": [["l_walk_limp", "l_walk_hurt", "l_walk_belly", "l_walk_down", "l_walk_quick", "l_trot"]],
+		["l_walk_ache", "l_walk_sad", "l_walk_down", "l_walk_easy", "l_walk_quick", "l_trot"],
+		["l_walk_aged", "l_run_aged", "l_walk_behind", "l_walk_easy", "l_walk_quick", "l_trot"],
+		["l_walk_monk", "l_walk_gloom", "l_walk_behind", "l_walk_plain", "l_walk_quick", "l_trot"]],
+	"big": [["l_walk_strong", "l_walk_easy", "l_walk_firm", "l_walk_stern", "l_trot", "l_run_a", "l_dash_b"],
+		["l_walk_stout", "l_walk_firm", "l_walk_stern", "l_trot", "l_run_a", "l_dash_b"]],
+	"hurt": [["l_walk_limp", "l_walk_hurt", "l_walk_belly", "l_walk_down", "l_walk_quick", "l_trot"],
+		["l_walk_lame_l", "l_walk_gloom", "l_walk_down", "l_walk_quick", "l_trot"],
+		["l_walk_drag", "l_walk_lame_r", "l_walk_belly", "l_walk_quick", "l_trot"]],
 	"child": [["l_walk_casual", "l_walk_happy", "l_walk_quick", "l_trot", "l_run_a", "l_run_fast", "l_dash_b"],
-		["l_walk_casual", "l_walk_happy", "l_walk_quick", "l_run_f", "l_run_fast", "l_dash_f"]],
+		["l_walk_casual", "l_walk_happy", "l_walk_quick", "l_run_f", "l_run_fast", "l_dash_f"],
+		["l_play_march", "l_skip", "l_run_joy", "l_run_f", "l_run_fast", "l_dash_f"],
+		["l_play_beast", "l_walk_joy", "l_play_super", "l_run_a", "l_run_fast", "l_dash_b"],
+		["l_walk_happy", "l_play_plane", "l_walk_joy", "l_trot", "l_run_f", "l_dash_f"]],
 }
 const KEEP := [0.74, 1.3]     ## 지금 걸음의 재생 빠르기가 이 안이면 걸음을 바꾸지 않는다
 
 ## 서 있는 바탕 자세(사람마다 하나)와 그 사이에 하는 몸짓(사람마다 넷)
 const STAND := {
-	"man": ["idle", "l_idle_b", "l_wait_big", "l_stand_calm", "l_stand_shift", "l_wait", "l_listen", "l_idle_a"],
-	"young": ["l_wait_young", "l_idle_b", "l_stand_shift", "l_listen", "l_idle_a"],
-	"woman": ["idle", "l_wait_f", "l_stand_calm", "l_listen", "l_idle_b", "l_stand_hip"],
-	"old": ["l_wait_old", "tired", "idle", "l_stand_calm"],
-	"big": ["l_wait_big", "l_stand_shift", "fold_arms", "l_idle_a"],
-	"hurt": ["l_hurt", "l_cold", "tired"],
-	"child": ["idle", "l_wait_young", "l_idle_b"],
+	"man": ["idle", "l_idle_b", "l_wait_big", "l_stand_calm", "l_stand_shift", "l_wait", "l_listen", "l_idle_a", "l_wait_pocket", "l_wait_akimbo", "l_wait_behind", "l_wait_folded", "l_wait_neutral", "l_wait_proud", "l_wait_crowd", "l_wait_strut"],
+	"young": ["l_wait_young", "l_idle_b", "l_stand_shift", "l_listen", "l_idle_a", "l_wait_pocket", "l_wait_crowd", "l_wait_rush", "l_wait_neutral"],
+	"woman": ["idle", "l_wait_f", "l_stand_calm", "l_listen", "l_idle_b", "l_stand_hip", "l_wait_akimbo", "l_wait_folded", "l_wait_neutral", "l_wait_monk", "l_wait_crowd"],
+	"old": ["l_wait_old", "tired", "idle", "l_stand_calm", "l_wait_aged", "l_wait_behind", "l_wait_monk"],
+	"big": ["l_wait_big", "l_stand_shift", "fold_arms", "l_idle_a", "l_wait_stout", "l_wait_akimbo", "l_wait_proud", "l_wait_folded"],
+	"hurt": ["l_hurt", "l_cold", "tired", "l_wait_gloom"],
+	"child": ["idle", "l_wait_young", "l_idle_b", "l_wait_joy", "l_wait_sky", "l_wait_rush"],
 }
 const FIDGET := ["look_around", "fold_arms", "l_stretch", "l_yawn", "l_cold_b", "l_shrug", "l_shake", "l_drink", "l_stand_hip", "l_wait", "l_scared",
-	"l_eat", "l_sew", "l_nod", "l_confused", "l_pay", "l_wipe", "l_search"]
+	"l_eat", "l_sew", "l_nod", "l_confused", "l_pay", "l_wipe", "l_search", "l_wait_watch", "l_wait_sky", "l_sip", "l_sip_b", "l_chug", "l_squat_pick"]
 const TALK := ["talk", "l_talk_a", "l_talk_b", "l_talk_argue", "l_talk_point", "l_yes", "l_refuse", "l_laugh", "l_upset", "l_confused", "l_nod"]
-const WEARY := ["tired", "l_hurt", "l_cold", "l_cold_b", "l_cry_b", "l_yawn", "l_shiver"]
-const WORK := ["l_search", "l_plant", "l_seed", "l_harvest", "l_stretch", "l_wipe", "l_grab", "l_mix", "l_tap", "l_saw"]   ## 무릎 꿇고 고치던 사람이 일어나 하는 일
-const SAT := ["sit_ground", "l_cry_sit", "l_meditate"]
+const WEARY := ["tired", "l_hurt", "l_cold", "l_cold_b", "l_cry_b", "l_yawn", "l_shiver", "l_wait_gloom", "l_wait_drunk"]
+## 무릎 꿇고 일하는 사람: 바탕 일(사람마다 하나)과 그 사이 손일. 일어나서 하는 일은 l_kneel_up으로 일어선 뒤에(NpcReact.stand_for)
+const KNEEL := ["kneel_fix", "l_kn_tidy", "l_kn_search", "l_kn_tap", "l_kn_knead", "l_kn_sew", "l_kn_slice", "l_kn_wipe"]
+const KNEEL_MORE := ["l_kn_tidy", "l_kn_search", "l_kn_tap", "l_kn_scoop", "l_kn_look", "l_kn_rest", "l_kn_mix", "l_kn_wash", "l_kn_eat", "l_kn_knead"]
+const WORK := ["l_stretch", "l_wipe", "l_wait_akimbo", "l_pry", "l_tidy", "l_sip", "l_yawn", "l_stand_hip"]
+const GROUND := ["sit_ground", "l_sg_rest", "l_sg_sew", "l_sg_gloom", "l_meditate", "l_sg_cold"]
+const GROUND_MORE := ["l_sg_talk", "l_sg_eat", "l_sg_look", "l_sg_rest", "l_sg_slice", "l_sg_cold", "l_sg_talk_b", "l_sg_laugh"]
+const CHAIR := ["sit_idle", "l_si_think", "l_si_weep", "l_si_sew"]
+const CHAIR_MORE := ["l_si_look", "l_si_eat", "l_si_talk", "l_si_think", "l_si_talk_b", "sit_nod", "l_si_mix", "l_si_laugh"]
+const SAT := ["l_cry_sit", "l_meditate", "l_cower", "l_cower_b"]
+## 인사: 주인공이 다가오면 한 번. 다친 사람은 고개만 든다
+const GREET := {"man": ["l_nod", "l_greet", "l_yes"], "young": ["l_greet", "l_nod"], "woman": ["l_bow", "l_nod", "l_greet"], "old": ["l_bow", "l_nod"],
+	"big": ["l_nod", "l_yes"], "child": ["l_greet", "l_clap"], "hurt": []}
 const HOLDING := ["idle", "l_stand_calm", "l_idle_b", "look_around", "l_nod"]   ## 손에 든 것이 있으면 팔을 크게 쓰지 않는 것만
+
+
+## 몸을 낮춘 모양: stand 섬 · kneel 한 무릎 · ground 바닥에 앉음 · chair 걸터앉음 · crouch 웅크림
+static func posture(clip: String) -> String:
+	if clip.begins_with("l_cower"):
+		return "crouch"
+	if clip.begins_with("kneel") or clip.begins_with("l_kn_"):
+		return "kneel"
+	if clip == "sit_ground" or clip.begins_with("l_sg_") or clip in ["l_cry_sit", "l_meditate"]:
+		return "ground"
+	return "chair" if clip.begins_with("sit") or clip.begins_with("l_si_") else "stand"
 
 
 static func kind(pr: Dictionary) -> String:
@@ -122,10 +160,15 @@ static func routine(pr: Dictionary, given: PackedStringArray) -> PackedStringArr
 		out.append(WEARY[n % 3])
 		pool = WEARY
 	elif base == "kneel_fix":
-		out.append(base)
-		pool = WORK
+		out.append(str(KNEEL[n % KNEEL.size()]))
+		out.append(str(WORK[(n / 5) % WORK.size()]))
+		pool = KNEEL_MORE
 	elif base == "sit_ground":
-		out.append("l_meditate" if n % 5 == 0 else base)
+		out.append(str(GROUND[n % GROUND.size()]))
+		pool = GROUND_MORE
+	elif base == "sit_idle":
+		out.append(str(CHAIR[n % CHAIR.size()]))
+		pool = CHAIR_MORE
 	else:
 		out.append(base)
 	for i in range(1, given.size()):

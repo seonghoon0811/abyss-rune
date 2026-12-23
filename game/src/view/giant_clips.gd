@@ -2,7 +2,8 @@ class_name GiantClips
 extends RefCounted
 ## 보스 걸음 동작이 1배로 재생될 때 실제 빠르기(m/s, 몸 배율 1) = 한 바퀴 거리 ÷ 한 바퀴 시간.
 ## 값은 tools/anim/giant_clips.gd의 GAITS와 같아야 한다(시험 test_boss_manner가 맞춰 봄).
-const SPEED := {"g_walk": 0.754, "g_run": 2.035, "g_back": 0.593, "g_side_l": 0.496, "g_side_r": 0.496,
+const SPEED := {"wd_walk": 0.948, "wd_run": 2.375, "wo_walk": 0.893, "wo_run": 2.568, "wd_back": 0.655, "wd_side_l": 0.555, "wd_side_r": 0.555, "wo_back": 0.647, "wo_side_l": 0.549, "wo_side_r": 0.549,
+	"g_walk": 0.754, "g_run": 2.035, "g_back": 0.593, "g_side_l": 0.496, "g_side_r": 0.496,
 	"gf_walk": 1.1, "gf_back": 0.857, "gf_side_l": 0.758, "gf_side_r": 0.758,
 	"mr_walk": 0.833, "mr_run": 2.134, "mr_back": 0.64, "mr_side_l": 0.574, "mr_side_r": 0.574,
 	"mf_walk": 1.25, "mf_back": 0.918, "mf_side_l": 0.822, "mf_side_r": 0.822,
@@ -14,7 +15,9 @@ const SPEED := {"g_walk": 0.754, "g_run": 2.035, "g_back": 0.593, "g_side_l": 0.
 	"ha_walk": 1.160, "ha_run": 3.538, "hb_walk": 0.944, "hb_run": 3.106, "hc_walk": 1.154, "hc_run": 3.409, "hd_walk": 1.143, "hd_run": 3.594,
 	"hr_walk": 1.463, "hr_run": 5.091, "hu_walk": 0.948, "hu_run": 2.375, "eg_walk": 1.294, "eg_run": 4.286, "es_walk": 1.107, "es_run": 2.917,
 	"ep_walk": 1.224, "ep_run": 3.538, "eh_walk": 1.078, "eh_run": 3.015, "ew_walk": 1.091, "ew_run": 2.566, "ex_walk": 1.220, "ex_run": 3.968,
-	"el_walk": 0.945, "el_run": 3.000, "ez_walk": 0.893, "ez_run": 3.162}
+	"el_walk": 0.945, "el_run": 3.000, "ez_walk": 0.893, "ez_run": 3.162,
+	"ra_walk": 0.893, "ra_run": 3.162, "rx_walk": 1.476, "rx_run": 4.231, "rd_walk": 1.667, "rd_run": 5.600, "rp_walk": 1.075, "rp_run": 3.015, "ry_walk": 0.960, "ry_run": 2.879,
+	"rs_walk": 1.289, "rs_run": 4.630, "rc_walk": 0.960, "rc_run": 4.600, "rh_walk": 1.233, "rh_run": 4.259, "rb_walk": 0.883, "rb_run": 2.312, "rw_walk": 0.914, "rw_run": 2.436}
 
 
 static func gait_speed(nm: String) -> float:

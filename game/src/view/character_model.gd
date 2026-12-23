@@ -89,6 +89,13 @@ const NPC_BODIES := {
 	"foe_garrison_archer": preload("res://assets/characters/foe_garrison_archer.glb"),
 	"foe_faceless_shield": preload("res://assets/characters/foe_faceless_shield.glb"),
 	"foe_gatebearer": preload("res://assets/characters/foe_gatebearer.glb"),
+	# 룬 결정이 끄는 몸(g1.3.409, tools/assets/rune_husks.py): 룬이 먹은 자리가 종류마다 다르다
+	"foe_rune_arm": preload("res://assets/characters/foe_rune_arm.glb"), "foe_rune_pick": preload("res://assets/characters/foe_rune_pick.glb"),
+	"foe_rune_yoke": preload("res://assets/characters/foe_rune_yoke.glb"), "foe_rune_stilt": preload("res://assets/characters/foe_rune_stilt.glb"),
+	"foe_rune_hulk": preload("res://assets/characters/foe_rune_hulk.glb"), "foe_rune_shard": preload("res://assets/characters/foe_rune_shard.glb"),
+	"foe_rune_ash": preload("res://assets/characters/foe_rune_ash.glb"), "foe_rune_dart": preload("res://assets/characters/foe_rune_dart.glb"),
+	"foe_rune_crawl": preload("res://assets/characters/foe_rune_crawl.glb"), "foe_rune_twin": preload("res://assets/characters/foe_rune_twin.glb"),
+	"foe_rune_host": preload("res://assets/characters/foe_rune_host.glb"),
 	# 고대 룬 기계(살 없는 몸, tools/assets/machine_foes.py): 파수병·파수 거상 — 사람 동작 그대로
 	"foe_sentinel": preload("res://assets/characters/foe_sentinel.glb"),
 	"foe_colossus": preload("res://assets/characters/foe_colossus.glb"),
@@ -120,6 +127,7 @@ const RIM_SHADER: Shader = preload("res://src/view/shaders/rim.gdshader")
 const BEHIND_SHADER: Shader = preload("res://src/view/shaders/behind.gdshader")
 ## g1.3.65: 몸에 박힌 룬 결정도 배경의 빛 결정과 같은 셰이더(어두운 유리 몸 + 모서리·안쪽 결만 빛남)로 —
 ## 통째로 빛나는 재질은 고급 그래픽에서 납작한 주황 꽃잎처럼 보였다(실사 몸 캡처)
+const RUNE_STONE_SHADER: Shader = preload("res://src/view/shaders/rune_husk.gdshader")
 const CRYSTAL_SHADER: Shader = preload("res://src/view/shaders/rune_crystal_body.gdshader")
 const CRYSTAL_NOISE: Texture2D = preload("res://assets/fx/trail_noise.png")
 const METAL_ENV: Shader = preload("res://src/view/shaders/metal_env.gdshader")
@@ -227,6 +235,7 @@ var _still_t := 0.0     ## 마지막으로 움직이거나 기술·공격을 한
 var _stopping := ""    ## 재생 중인 멈춤 동작
 var _speed_slow := 0.0
 var foe_gait := 0.0         ## 적: 지금 걸음 동작 중이면 기울임 배수, 아니면 0(EnemyView가 정함)
+var heed := 0.0         ## 고개로 쳐다보는 각(라디안, + = 왼쪽) — 마을 사람(NpcReact)
 var _model: Node3D
 var _grip_goal := 0.0
 var _stance_goal := 0.0
@@ -242,7 +251,8 @@ func setup(with_sword: bool, body := "hero", kind := "greatsword") -> void:
 		add_child(_model)
 		anim = AnimationPlayer.new()
 		_model.add_child(anim)
-		anim.add_animation_library("", _hero_library())
+		_moves = AnimationLibrary.new()
+		anim.add_animation_library("", _moves)
 		skeleton = _model.find_child("Skeleton3D", true, false)
 		if body == "ghoul" or body.begins_with("foe_"):
 			_ghoul_glow(FOE_RAGS_TINT.get(body, Color.WHITE))
@@ -329,7 +339,7 @@ func setup(with_sword: bool, body := "hero", kind := "greatsword") -> void:
 	# g1.3.56: 몸은 '몸 층'(2번)에만 — 바닥 자국(Decal)이 어깨·머리 윗면에 묻어 하얗게 보였다(도약 내려찍기 시범 캡처)
 	for c: Node in find_children("*", "VisualInstance3D", true, false):
 		(c as VisualInstance3D).layers = ACTOR_LAYER
-	play(str(KIND_MOVES[kind]["idle"]) if with_sword and KIND_MOVES.has(kind) else "gs_idle" if with_sword else ("z_idle" if body == "ghoul" or body == "beast" or anim.has_animation("z_idle") else "idle"), 0.0)
+	play(str(KIND_MOVES[kind]["idle"]) if with_sword and KIND_MOVES.has(kind) else "gs_idle" if with_sword else ("z_idle" if body == "ghoul" or body == "beast" or has_move("z_idle") else "idle"), 0.0)
 
 
 static func _beast_library() -> AnimationLibrary:
@@ -597,6 +607,8 @@ func _ghoul_glow(rags_tint := Color.WHITE) -> void:
 				"ghoul_rune":
 					# g1.3.65: 통째로 빛나던 결정이 실사 몸 위에서 납작한 주황 종이처럼 읽혔다 → 빛 결정 셰이더(가장자리·속결만 빛남)
 					mi.mesh.surface_set_material(i, crystal_material(false))
+				"husk_rune":
+					mi.mesh.surface_set_material(i, rune_stone(false))
 				"ghoul_eyes":
 					m.emission = Color(1.0, 0.6, 0.3)
 					m.emission_energy_multiplier = 2.2
@@ -902,6 +914,15 @@ func add_held(what: String) -> void:
 const LAMP_HOOK := Vector3(0.0, 0.98, 0.36)   ## 등불 장대 틀에서 등불이 걸리는 점
 
 
+## 몸에 돋은 결정을 뒤틀린 룬 색으로(작은 심연의 망자, g1.3.409).
+func twist_crystals() -> void:
+	for n: Node in _model.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			if mi.get_active_material(i) == rune_stone(false):
+				mi.set_surface_override_material(i, rune_stone(true))
+
+
 ## 묘역의 문지기가 등에 진 묘문 한 짝(g1.3.241, tools/assets/boss_kit.py). 셋째 단계에서 떨어져 바닥에 남는다 → relic을 끄고 같은 모델을 놓는다.
 const GK_SLAB := "res://assets/env/gk_slab.glb"
 static var _gk_mats: Dictionary = {}
@@ -1082,6 +1103,19 @@ static var _crystal_mats := {}
 ## 몸에 박힌 룬 결정 재질(같은 세기끼리 나눠 씀): 빛 룬 = 잿불 호박빛, 뒤틀린 룬 = 탁한 자주(#9a5a86 계열).
 ## strength = 옛 표준 재질 빛 세기(등 결정 0.2 · 정예 왕관 0.5 · 짐승 가시 0.8 · 뒤틀림 0.9~0.95) — 왕관이 더 밝아
 ## 등급이 읽히는 차이(아트 규칙 3-4-1)는 그대로 둔다.
+static func rune_stone(twisted: bool) -> ShaderMaterial:
+	var key := "stone|%s" % twisted
+	if not _crystal_mats.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = RUNE_STONE_SHADER
+		m.set_shader_parameter(&"noise_tex", CRYSTAL_NOISE)
+		if twisted:
+			m.set_shader_parameter(&"stone", Color(0.085, 0.07, 0.09))
+			m.set_shader_parameter(&"glow", Color(0.8, 0.4, 0.86))
+		_crystal_mats[key] = m
+	return _crystal_mats[key]
+
+
 static func crystal_material(twisted: bool, strength := 0.2) -> ShaderMaterial:
 	var key := "%s|%d" % [twisted, roundi(strength * 20.0)]
 	if not _crystal_mats.has(key):
@@ -1302,7 +1336,7 @@ func play_from(anim_name: String, offset: float, speed: float, blend := 0.06, ne
 	play(anim_name, blend, speed)
 	anim.seek(offset, true)
 	anim.clear_queue()
-	if next != "" and anim.has_animation(next):
+	if next != "" and has_move(next):
 		anim.queue(next)
 
 
@@ -2283,6 +2317,58 @@ func foot() -> Vector3:
 	return _model.global_position if _model != null else global_position
 
 
+## 사람 뼈대 적과 마을 사람은 쓰는 동작만 그때그때 담는다(g1.3.423). 동작 묶음이 487개(트랙 2만 9천 개)로 늘어,
+## 몸 하나를 새로 지을 때마다 재생기가 그것을 모두 훑느라 한 장이 0.05~0.1초 멈췄다. 주인공은 통째로 담는다(null).
+var _moves: AnimationLibrary
+
+## 이 몸이 그 동작을 할 수 있나. 묶음에 있으면 이 몸에 담아 둔다 → 동작이 있는지는 anim.has_animation이 아니라 이것으로 물을 것.
+func has_move(n: String) -> bool:
+	if anim.has_animation(n):
+		return true
+	if _moves == null or not _hero_library().has_animation(n):
+		return false
+	_moves.add_animation(n, _hero_library().get_animation(n))
+	return true
+
+
+## 그 동작(없으면 null). 몸에 아직 안 담긴 동작도 찾으므로 anim.get_animation 대신 쓴다.
+func move_of(n: String) -> Animation:
+	return anim.get_animation(n) if has_move(n) else null
+
+
+var _detail := true
+var _rested: Array[SkeletonModifier3D] = []
+
+## 화면 밖에 있는 몸은 뼈 덧손질(발 딛기·기울임·천·손)을 쉰다(g1.3.423). 동작은 그대로 흘러 다시 보일 때 이어진다.
+## 들판 무리에서 뼈 덧손질 300개가 한 장의 3분의 1을 썼는데, 그 대부분이 화면 밖 몸이었다.
+func set_detail(on: bool) -> void:
+	if on == _detail or skeleton == null:
+		return
+	_detail = on
+	if on:
+		for m in _rested:
+			m.active = true
+		_rested.clear()
+		if plant != null:
+			plant.drop()
+		if drape != null:
+			drape.still()
+		return
+	inert.clear()
+	for c in skeleton.get_children():
+		if c is SkeletonModifier3D and c != inert and (c as SkeletonModifier3D).active:
+			_rested.append(c)
+			(c as SkeletonModifier3D).active = false
+
+
+## 자리 p를 가운데로 한 반지름 r의 공이 카메라에 보이는 범위(planes = Camera3D.get_frustum())에 걸치나.
+static func in_sight(planes: Array[Plane], p: Vector3, r: float) -> bool:
+	for pl in planes:
+		if pl.distance_to(p) > r:
+			return false
+	return true
+
+
 func _process(delta: float) -> void:
 	_still_t += delta
 	if _hang != null:
@@ -2326,7 +2412,7 @@ func play_motion(name: String, speed := 1.0, from := 0.0, blend := 0.08) -> void
 	_rig_goal = 1.0
 	_rig_blend = maxf(blend, 0.001)
 	var base := str(m["base"])
-	if anim.has_animation(base) and current != base:
+	if has_move(base) and current != base:
 		soften(blend)
 		current = base
 		anim.play(base, 0.0)
@@ -2408,8 +2494,10 @@ func _drive_lean(delta: float) -> void:
 	var k := 1.0 - exp(-delta / 0.06)
 	lean.lean_fwd = lerpf(lean.lean_fwd, fwd if moving or absf(prev_s) > 0.3 else 0.0, k)
 	lean.lean_side = lerpf(lean.lean_side, side, k)
-	if foe_gait > 0.0 or lean.look != 0.0:
-		var look := clampf(_turn_rate * FOE_LOOK, -FOE_LOOK_MAX, FOE_LOOK_MAX) if foe_gait > 0.0 else 0.0
+	if foe_gait <= 0.0:
+		lean.look = heed
+	else:
+		var look := clampf(_turn_rate * FOE_LOOK, -FOE_LOOK_MAX, FOE_LOOK_MAX)
 		lean.look = move_toward(lerpf(lean.look, look, 1.0 - exp(-delta / 0.1)), look, delta * 0.02)
 	if cloak != null and _model != null:
 		# 망토 바람: 달리는 만큼 뒤로, 도는 동안 바깥으로(원심), 멈추면 앞으로 잠깐(속도가 느린 속도보다 작을 때)
@@ -2422,7 +2510,7 @@ func _drive_lean(delta: float) -> void:
 
 
 func play(anim_name: String, blend := 0.12, speed := 1.0) -> void:
-	if not anim.has_animation(anim_name):
+	if not has_move(anim_name):
 		return
 	if anim_name == current and anim.is_playing():
 		_speed_req = speed
@@ -2461,7 +2549,7 @@ func pace(speed: float) -> void:
 ## 걸음 동작 재생(적, g1.3.250): 걸음끼리 바뀌면 내딛던 발을 이어 가고, 서 있다 걸으면 start(0~1) 자리에서 시작한다.
 ## 무리가 같은 박자로 발을 맞추지 않게 start는 개체마다 다르게 준다.
 func play_gait(anim_name: String, blend: float, speed: float, start: float, from_gait: bool) -> void:
-	if (anim_name == current and anim.is_playing()) or not anim.has_animation(anim_name):
+	if (anim_name == current and anim.is_playing()) or not has_move(anim_name):
 		play(anim_name, blend, speed)
 		return
 	var at := start
@@ -2514,7 +2602,7 @@ func locomote(speed: float, armed: bool) -> void:
 		return
 	var guard := armed and rig != null
 	if speed < 0.25:
-		if guard and anim.has_animation("b_idle_sh") and _still_t > SHOULDER_AFTER:
+		if guard and has_move("b_idle_sh") and _still_t > SHOULDER_AFTER:
 			play("b_idle_sh", 0.45)   # g1.3.386: 한동안 가만히 서 있으면 대검을 오른 어깨에 걸침
 		elif guard:
 			play_motion("guard_idle", 1.0, 0.0, 0.22)   # 두 손 가운데 겨눔(열쇠 자세, g1.3.50)
@@ -2522,7 +2610,7 @@ func locomote(speed: float, armed: bool) -> void:
 			play("gs_idle" if armed else "idle", 0.2)
 	elif speed < 1.8:
 		var k := clampf(speed / STRIDE["walk"], 0.6, 1.8)
-		if guard and anim.has_animation("b_walk_sh"):
+		if guard and has_move("b_walk_sh"):
 			play("b_walk_sh", 0.18, k)   # g1.3.386: 걸을 땐 대검을 어깨에 걸치고(달릴 땐 뒤로 끎)
 		elif guard:
 			play_motion("guard_walk", k, 0.0, 0.18)    # 겨눈 채 걷기(다리는 가져온 걷기)
@@ -2530,7 +2618,7 @@ func locomote(speed: float, armed: bool) -> void:
 			play("walk", 0.15, k)
 	elif speed < 7.5:
 		# g1.3.217: 파수꾼 달리기 = b_run(run_heavy를 윗몸 26° → 18°로 세우고 다리를 벌림 — 쿼터뷰에서 두 다리가 한 줄로 붙어 보였다)
-		_run("b_run" if armed and anim.has_animation("b_run") else "run_heavy", clampf(speed / STRIDE["b_run" if armed else "run_heavy"], 0.55, 1.3))
+		_run("b_run" if armed and has_move("b_run") else "run_heavy", clampf(speed / STRIDE["b_run" if armed else "run_heavy"], 0.55, 1.3))
 	else:
 		play("sprint", 0.15, clampf(speed / STRIDE["sprint"], 0.8, 1.3))
 
@@ -2556,7 +2644,7 @@ func _stop_step() -> bool:
 	var best_d := 9.0
 	for e: Array in STOPS[current]:
 		var d := absf(wrapf(ph - float(e[0]), -0.5, 0.5))
-		if d < best_d and anim.has_animation(str(e[1])):
+		if d < best_d and has_move(str(e[1])):
 			best_d = d
 			best = str(e[1])
 	if best == "":
