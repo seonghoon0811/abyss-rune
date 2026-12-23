@@ -172,6 +172,7 @@ var skill_dir := Vector2.RIGHT
 var skill_from := Vector2.ZERO      ## 쓰기 시작한 자리(돌진의 지나온 길·도약 출발점)
 var skill_to := Vector2.ZERO        ## 도약 내려찍기의 내릴 자리
 var skill_cursor := Vector2.ZERO   ## 쓴 순간의 커서 자리(사거리로 안 자름) — 머무는 탄이 멈출 곳
+var skill_spot := Vector2.ZERO   ## 쓴 순간의 커서 자리(def.spot m까지) — 몸이 물러나도 판정은 그 자리(역천 강하 살비, g1.3.351)
 var meet_k := 1.0                  ## 쌍익 투척: 도끼가 만나는 자리 = 커서 거리(def.meet {ref, min, max}) ÷ ref — 판정의 meet 칸이 앞 칸을 곱함
 var skill_tick_n: int = 0           ## 도는 기술(회오리)의 지난 판정 수
 var skill_strike: int = -1          ## 이번 칸이 판정 순간이면 판정 번호(World가 판정 후 -1로)
@@ -896,6 +897,13 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 	skill_from = pos
 	skill_to = pos
 	skill_cursor = cmd.cursor
+	skill_spot = pos
+	if def.has("spot"):   # 판정 spot: true인 칸이 떨어질 커서 자리(최대 spot m, 막힌 곳이면 가장 가까운 걸을 수 있는 곳)
+		var to_spot := pos + skill_dir * minf(d.length(), float(def["spot"]))
+		if nav != null and not nav.walkable(to_spot):
+			var near_spot := nav.nearest_walkable(to_spot, 3.0)
+			to_spot = near_spot if near_spot != Vector2.INF else pos
+		skill_spot = to_spot
 	meet_k = 1.0
 	if def.get("meet") is Dictionary:
 		var mt: Dictionary = def["meet"]

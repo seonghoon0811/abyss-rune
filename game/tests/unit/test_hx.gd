@@ -150,17 +150,18 @@ func _one(sp: Dictionary) -> float:
 # ------------------------------------------------------------------ 표
 
 ## 시트 02 무기_기술(열리는 레벨·룬빛·대기·시간·피해 합 — 역천 강하는 셋을 담으려 0.95초) · 갈래 · 무기 · 연출 전 · 빌린 동작 · 처음 칸 · 평타 · 무기 칸.
+## g1.3.351(밸런스 스레드): 룬빛·대기 ×0.7(쌍탄 폭주 대기 0.4 그대로) · 피해 ×1.097(한 대 0.62 → 0.68) · 쌍탄 폭주 마지막 한 발 2.4(합 5.3).
 func test_hx_table() -> void:
 	var d := _data()
 	d.weapon_id = "hx"
 	var pool := d.skill_pool()
 	var paths: Dictionary = d.balance["growth"]["paths"]
 	var clips: Dictionary = ActorView.CLASS_CLIPS["hunter"]["skills"]
-	for row: Array in [["buchaetsal", 1, 24, 0.4, 1.47, 3.41, ""], ["jaengeoleum", 3, 15, 6.0, 0.67, 3.1, ""], ["bulttong", 3, 20, 5.0, 0.67, 2.73, ""],
-			["gongjungjebi", 5, 18, 7.0, 0.95, 2.36, ""], ["bamsongi", 7, 22, 6.0, 0.77, 2.85, ""], ["twibap", 10, 26, 8.0, 0.87, 3.66, ""],
-			["jangdaebi", 13, 30, 10.0, 0.97, 4.71, ""], ["geomijul", 16, 28, 9.0, 0.9, 3.72, ""],
-			["juldaleum", 15, 30, 12.0, 0.93, 4.46, "hx.juldaleumkkun/1"], ["baramkkot", 45, 36, 16.0, 1.07, 5.58, "hx.juldaleumkkun/2"],
-			["olmu", 15, 30, 12.0, 0.93, 4.46, "hx.deotsanyangkkun/1"], ["beoljip", 45, 36, 16.0, 1.07, 5.58, "hx.deotsanyangkkun/2"]]:
+	for row: Array in [["buchaetsal", 1, 17, 0.4, 1.47, 5.3, ""], ["jaengeoleum", 3, 11, 4.2, 0.67, 3.4, ""], ["bulttong", 3, 14, 3.5, 0.67, 2.99, ""],
+			["gongjungjebi", 5, 13, 4.9, 0.95, 2.59, ""], ["bamsongi", 7, 15, 4.2, 0.77, 3.13, ""], ["twibap", 10, 18, 5.6, 0.87, 4.02, ""],
+			["jangdaebi", 13, 21, 7.0, 0.97, 5.17, ""], ["geomijul", 16, 20, 6.3, 0.9, 4.08, ""],
+			["juldaleum", 15, 21, 8.4, 0.93, 4.89, "hx.juldaleumkkun/1"], ["baramkkot", 45, 25, 11.2, 1.07, 6.12, "hx.juldaleumkkun/2"],
+			["olmu", 15, 21, 8.4, 0.93, 4.89, "hx.deotsanyangkkun/1"], ["beoljip", 45, 25, 11.2, 1.07, 6.12, "hx.deotsanyangkkun/2"]]:
 		var id := str(row[0])
 		check(pool.has(id), "%s 쌍석궁 기술에 있음" % id)
 		var a: Dictionary = pool.get(id, {})
@@ -195,7 +196,7 @@ func test_hx_table() -> void:
 		eq(int(hits[i]["arc"]), 25, "평타 %d발 25°" % (i + 1))
 		check(hits[i].get("proj") is Dictionary, "평타 %d발 = 탄" % (i + 1))
 		cyc += float(hits[i]["windup"]) + float(hits[i]["active"]) + float(hits[i]["recovery"])
-	near(float(hits[0]["mul"]) + float(hits[1]["mul"]) + float(hits[2]["mul"]), 0.5 + 0.5 + 1.05, 0.001, "평타 배수 = 시트")
+	near(float(hits[0]["mul"]) + float(hits[1]["mul"]) + float(hits[2]["mul"]), 0.55 + 0.55 + 1.15, 0.001, "평타 배수 0.55·0.55·1.15(351 한 대 0.68)")
 	check(bool(hits[2]["proj"].get("mark", false)), "셋째 발이 표식")
 	near(cyc, 1.02, 0.001, "한 바퀴 1.02초")
 	var rune := 0.0
@@ -326,6 +327,17 @@ func test_bulttong_hops_and_pop() -> void:
 	var hops := _subs(evs, "grenade_hop")
 	eq(hops.size(), 6, "둘 × 세 번")
 	check(float(hops[hops.size() - 1]["radius"]) > float(hops[0]["radius"]), "튈수록 커짐")
+	for dist: float in [3.0, 6.0]:   # 351: 튀는 자리가 커서 거리를 따름 — 가운데 튐이 커서에, 그 자리의 적은 여섯 번 모두
+		var wd := _world()
+		_form(wd, "bulttong")
+		var pd := wd.player.pos
+		var ed := _dummy(wd, pd + Vector2(dist, 0))
+		var evd := _run(wd, _cmd(pd + Vector2(dist, 0), &"skill_w"), 1.5)
+		var mids := _subs(evd, "grenade_hop").filter(func(x: Dictionary) -> bool: return int(x["n"]) == 1)
+		eq(mids.size(), 2, "%.0fm: 가운데 튐 둘" % dist)
+		for m: Dictionary in mids:
+			near((m["pos"] as Vector2).distance_to(pd), dist, 0.15, "%.0fm: 가운데 튐이 커서 거리" % dist)
+		eq(_hits_on(evd, ed), 6, "%.0fm 적: 둘 × 세 번 모두 맞음" % dist)
 	var w2 := _world()
 	_form(w2, "bulttong")
 	var e := _dummy(w2, w2.player.pos + Vector2(4.0, 0.8))
@@ -342,12 +354,13 @@ func test_bulttong_hops_and_pop() -> void:
 	check(e.hp < e.hp_max, "둘레 적이 맞음")
 
 
-## 역천 강하: 뒤로 7m 솟아 맞지 않는 채 앞에 살 여섯 → 커서 쪽으로 몸을 날려 내려섬(물러선 자리에서 최대 7m).
+## 역천 강하: 뒤로 7m 솟아 맞지 않는 채 쓴 순간의 커서 자리(10m까지)에 살 여섯 → 커서 쪽으로 몸을 날려 내려섬(물러선 자리에서 최대 7m).
 func test_gongjungjebi_back_rain_dive() -> void:
 	var w := _world()
 	_form(w, "gongjungjebi")
 	var p0 := w.player.pos
-	var e := _dummy(w, p0 + Vector2(1.0, 0))
+	var e := _dummy(w, p0 + Vector2(5.0, 0))   # 커서 자리 — 살비만
+	var e2 := _dummy(w, p0 + Vector2(-0.5, 1.5))   # 내려서는 자리 곁 — 내려섬만
 	var evs: Array[Dictionary] = []
 	var c := _cmd(p0 + Vector2(5, 0), &"skill_w")
 	var back := 0.0
@@ -362,7 +375,13 @@ func test_gongjungjebi_back_rain_dive() -> void:
 	check(back < -6.0, "뒤로 솟음(%.1fm)" % back)
 	check(safe, "도는 동안 맞지 않음")
 	near(w.player.pos.x - p0.x, 0.0, 0.8, "물러선 자리에서 7m 앞(커서 쪽)으로 내려섬")
-	eq(_hits_on(evs, e), 7, "살 여섯 + 내려섬")
+	eq(_hits_on(evs, e), 6, "커서 자리(5m)에 살 여섯")
+	eq(_hits_on(evs, e2), 1, "내려선 자리 둘레")
+	var w2 := _world()
+	_form(w2, "gongjungjebi")
+	var q0 := w2.player.pos
+	_run(w2, _cmd(q0 + Vector2(16, 0), &"skill_w"), 0.1)
+	near(w2.player.skill_spot.distance_to(q0), 10.0, 0.05, "커서가 멀면 10m에서 자름")
 
 
 ## 가시 지옥: 쐐기 셋 — 하나를 밟으면 셋이 함께 솟고(묶음), 꿰인 적을 쏘면 가시가 한 번 더 자라 둘레까지.
@@ -434,13 +453,16 @@ func test_geomijul_stars() -> void:
 	_form(w, "geomijul")
 	var p0 := w.player.pos
 	var e := _dummy(w, p0 + Vector2(1.9, 0))
+	var e6 := _dummy(w, p0 + Vector2(6.0, 0))
 	var evs := _run(w, _cmd(p0 + Vector2(6, 0), &"skill_w"), 1.0)
 	var sz := _zones(w, "stars")
 	eq(sz.size(), 1, "별자리")
 	eq((sz[0]["star_pts"] as Array).size(), 12, "별 열둘")
-	eq(w.combat.star_segs(sz[0]).size(), 12, "줄 열둘")
+	eq(w.combat.star_segs(sz[0]).size(), 18, "줄 열여덟(다섯 칸 건너 열둘 + 가운데를 지나는 여섯, 351)")
+	check((sz[0]["star_pts"] as Array).any(func(sp: Vector2) -> bool: return sp.distance_to(p0 + Vector2(7, 0)) < 0.1), "별 하나가 커서 쪽 7m")
 	evs.append_array(_run(w, _cmd(w.player.pos), 1.0))
 	check(_hits_on(evs, e) >= 4, "줄에 닿은 적을 계속(%d)" % _hits_on(evs, e))
+	check(_hits_on(evs, e6) >= 5, "커서 쪽 6m 적 = 빛 살 + 가운데 줄(%d)" % _hits_on(evs, e6))
 	var sp: Vector2 = (sz[0]["star_pts"] as Array)[0]
 	w.combat._shot_zones({"src": "combo"}, sp - Vector2(0, 2), sp + Vector2(0, 2))
 	var ev2 := w.events.drain()
@@ -499,12 +521,20 @@ func test_baramkkot_shadows() -> void:
 	c.move_held = false
 	c.cursor = p0
 	c.move_held = true
-	evs.append_array(_run(w, c, 2.6))
+	evs.append_array(_run(w, c, 1.4))
+	c.move_held = false
+	var e6 := _dummy(w, p0 + Vector2(6, 0))
+	c.cursor = p0 + Vector2(6, 0)   # 351: 끝날 때 커서 자리로 일제 사격(내 자리에서 10m까지)
+	evs.append_array(_run(w, c, 1.2))
 	eq(_of(evs, &"ghost_drop").size(), 20, "잔상 스물")
 	var vo := _of(evs, &"ghost_volley")
 	eq(vo.size(), 1, "한꺼번에")
-	eq(str(vo[0]["to"]), "center", "내 쪽으로")
-	eq(_subs(evs, "finger_snap").size(), 1, "손가락을 튕겨 터짐")
+	eq(str(vo[0]["to"]), "cursor", "커서 자리로")
+	near((vo[0]["pos"] as Vector2).distance_to(p0 + Vector2(6, 0)), 0.0, 1.0, "모이는 자리 = 커서(6m)")
+	var sn := _subs(evs, "finger_snap")
+	eq(sn.size(), 1, "손가락을 튕겨 터짐")
+	check(int(sn[0]["hits"]) >= 1 if not sn.is_empty() else false, "커서 자리 적이 터짐에 맞음")
+	check(_hits_on(evs, e6) >= 10, "커서 자리 적 = 잔상 살 + 터짐(%d)" % _hits_on(evs, e6))
 	check(_hits_on(evs, e) >= 10, "잔상 살이 사이의 적을 꿰뚫음(%d)" % _hits_on(evs, e))
 
 
@@ -542,7 +572,7 @@ func test_beoljip_hunting_ground() -> void:
 	evs.append_array(_run(w, _cmd(w.player.pos), 0.3))
 	eq(_of(evs, &"trap_snap").size(), 1, "밟은 문양이 터짐")
 	near(float(_zones(w, "trap")[4]["snap"]["radius"]), r0 * 1.08, 0.001, "남은 문양이 8% 커짐")
-	# 많이 터져도 처음 크기의 1.8배·+0.2까지(곱해 쌓던 때는 스물셋째에 6배 — 판정 그림에서 들판 전체를 덮음)
+	# 많이 터져도 처음 크기의 1.8배·+0.2(×1.097)까지(곱해 쌓던 때는 스물셋째에 6배 — 판정 그림에서 들판 전체를 덮음)
 	var w3 := _world()
 	_form(w3, "beoljip")
 	_run(w3, _cmd(w3.player.pos + Vector2(6, 0), &"skill_w"), 0.7)
@@ -551,7 +581,7 @@ func test_beoljip_hunting_ground() -> void:
 	for i in 20:
 		w3.combat._fire_trap(_zones(w3, "trap")[0])
 	near(float(keep["snap"]["radius"]), 2.5 * 1.8, 0.001, "커지는 끝 1.8배")
-	near(float(keep["snap"]["mul"]), 0.35 + 0.2, 0.001, "세지는 끝 +0.2")
+	near(float(keep["snap"]["mul"]), (0.35 + 0.2) * 1.097, 0.002, "세지는 끝 +0.2(351 피해 ×1.097)")
 	near(float(keep["r"]), 1.5 * 1.8, 0.001, "밟는 둘레도 1.8배까지")
 	var far := _dummy(w, p0 + Vector2(-11.0, 0.0))
 	evs.append_array(_run(w, _cmd(w.player.pos), 5.0))

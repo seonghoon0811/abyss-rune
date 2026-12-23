@@ -2274,6 +2274,8 @@ func _resolve_skill_strike() -> void:
 		if gk_mul > 1.0:
 			p["mul"] = float(p.get("mul", 1.0)) * gk_mul
 	var origin := player.skill_to if bool(p.get("aim", false)) else player.pos
+	if bool(p.get("spot", false)):   # 쓴 순간의 커서 자리(역천 강하: 뒤로 솟은 몸이 앞 커서 자리에 살비를 쏟음)
+		origin = player.skill_spot
 	var shp := str(p.get("shape", "circle"))
 	if shp == "proj":   # 화살·탄을 부채꼴로(갈래 화살·물러서며 쏘기·관통 사격)
 		var pp: Dictionary = p.duplicate()
@@ -2393,6 +2395,13 @@ func _resolve_skill_strike() -> void:
 		zp["main"] = true
 		zp["ref_mul"] = _main_mul(def)
 		zp["home"] = origin   # 몰아넣기: 뇌관이 끝에 조여 올 가운데
+		if bool(p.get("meet", false)) and p.get("hops") is Dictionary:   # 작열 유탄: 튀는 자리가 커서 거리를 따름(meet_k)
+			var hp2: Dictionary = (p["hops"] as Dictionary).duplicate(true)
+			var pts2: Array = []
+			for pt: Array in hp2.get("pts", []):
+				pts2.append([float(pt[0]) * player.meet_k, float(pt[1])])
+			hp2["pts"] = pts2
+			zp["hops"] = hp2
 		if beat and p.has("beat_r"):   # 벼림: 모으는 끝에 맞춰 눌렀으면 줄기가 굵어짐
 			zp["r"] = float(p.get("r", 3.0)) * float(p["beat_r"])
 		var zdir := tdir

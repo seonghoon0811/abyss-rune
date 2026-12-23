@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.350",
+  "version": "g1.3.351",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -33444,7 +33444,7 @@
           "icon_new": "hx_buchaetsal",
           "weapon": "hx",
           "wip": true,
-          "cost": 24.0,
+          "cost": 17.0,
           "cd": 0.4,
           "time": 1.47,
           "cancel": 1.42,
@@ -33460,7 +33460,7 @@
               "range": 10,
               "width": 0.5,
               "pierce": 0,
-              "mul": 0.22,
+              "mul": 0.241,
               "knock": 0.1,
               "style": "bolt"
             },
@@ -33474,7 +33474,7 @@
               "range": 10,
               "width": 0.5,
               "pierce": 0,
-              "mul": 0.22,
+              "mul": 0.241,
               "knock": 0.1,
               "style": "bolt"
             },
@@ -33488,7 +33488,7 @@
               "range": 10,
               "width": 0.5,
               "pierce": 0,
-              "mul": 0.22,
+              "mul": 0.241,
               "knock": 0.1,
               "style": "bolt"
             },
@@ -33502,7 +33502,7 @@
               "range": 10,
               "width": 0.5,
               "pierce": 0,
-              "mul": 0.22,
+              "mul": 0.241,
               "knock": 0.1,
               "style": "bolt"
             },
@@ -33516,7 +33516,7 @@
               "range": 10,
               "width": 0.5,
               "pierce": 0,
-              "mul": 0.22,
+              "mul": 0.241,
               "knock": 0.1,
               "style": "bolt"
             },
@@ -33530,7 +33530,7 @@
               "range": 10,
               "width": 0.5,
               "pierce": 0,
-              "mul": 0.22,
+              "mul": 0.241,
               "knock": 0.1,
               "style": "bolt"
             },
@@ -33544,7 +33544,7 @@
               "range": 10,
               "width": 0.5,
               "pierce": 0,
-              "mul": 0.22,
+              "mul": 0.241,
               "knock": 0.1,
               "style": "bolt"
             },
@@ -33558,7 +33558,7 @@
               "range": 10,
               "width": 0.5,
               "pierce": 0,
-              "mul": 0.22,
+              "mul": 0.241,
               "knock": 0.1,
               "style": "bolt"
             },
@@ -33572,7 +33572,7 @@
               "range": 10,
               "width": 0.5,
               "pierce": 0,
-              "mul": 0.22,
+              "mul": 0.241,
               "knock": 0.1,
               "style": "bolt"
             },
@@ -33586,7 +33586,7 @@
               "range": 10,
               "width": 0.5,
               "pierce": 0,
-              "mul": 0.22,
+              "mul": 0.241,
               "knock": 0.1,
               "style": "bolt"
             },
@@ -33600,7 +33600,7 @@
               "range": 10,
               "width": 0.5,
               "pierce": 0,
-              "mul": 0.22,
+              "mul": 0.241,
               "knock": 0.1,
               "style": "bolt"
             },
@@ -33614,7 +33614,7 @@
               "range": 10,
               "width": 0.5,
               "pierce": 0,
-              "mul": 0.22,
+              "mul": 0.241,
               "knock": 0.1,
               "style": "bolt"
             },
@@ -33628,7 +33628,7 @@
               "range": 11,
               "width": 1.0,
               "pierce": 2,
-              "mul": 0.77,
+              "mul": 2.4,
               "knock": 0.6,
               "style": "bolt_heavy"
             }
@@ -33644,8 +33644,8 @@
           "icon_new": "hx_jaengeoleum",
           "weapon": "hx",
           "wip": true,
-          "cost": 15.0,
-          "cd": 6.0,
+          "cost": 11.0,
+          "cd": 4.2,
           "time": 0.67,
           "cancel": 0.6,
           "strikes": [
@@ -33653,7 +33653,7 @@
               "t": 0.2,
               "shape": "circle",
               "radius": 2.0,
-              "mul": 0.1,
+              "mul": 0.11,
               "knock": 0.3,
               "look": "wind_melt"
             },
@@ -33670,7 +33670,7 @@
                 "max": 6,
                 "r": 9.0,
                 "shot": {
-                  "mul": 0.25,
+                  "mul": 0.274,
                   "speed": 40,
                   "range": 11,
                   "width": 0.5,
@@ -33679,7 +33679,7 @@
                   "style": "bolt_ghost"
                 },
                 "end": {
-                  "mul": 0.25,
+                  "mul": 0.274,
                   "to": "near",
                   "speed": 40,
                   "range": 11,
@@ -33702,10 +33702,15 @@
           "icon_new": "hx_bulttong",
           "weapon": "hx",
           "wip": true,
-          "cost": 20.0,
-          "cd": 5.0,
+          "cost": 14.0,
+          "cd": 3.5,
           "time": 0.67,
           "cancel": 0.6,
+          "meet": {
+            "ref": 7.5,
+            "min": 2.5,
+            "max": 9.0
+          },
           "strikes": [
             {
               "t": 0.3,
@@ -33716,6 +33721,7 @@
                 1.0,
                 0.0
               ],
+              "meet": true,
               "r": 0.6,
               "time": 2.0,
               "shot": {
@@ -33744,9 +33750,9 @@
                   3.4
                 ],
                 "muls": [
-                  0.4,
-                  0.455,
-                  0.51
+                  0.439,
+                  0.499,
+                  0.559
                 ],
                 "knock": 0.4,
                 "pop": {
@@ -33765,6 +33771,7 @@
                 1.0,
                 0.0
               ],
+              "meet": true,
               "r": 0.6,
               "time": 2.0,
               "shot": {
@@ -33793,9 +33800,9 @@
                   3.4
                 ],
                 "muls": [
-                  0.4,
-                  0.455,
-                  0.51
+                  0.439,
+                  0.499,
+                  0.559
                 ],
                 "knock": 0.4,
                 "pop": {
@@ -33817,8 +33824,8 @@
           "icon_new": "hx_gongjungjebi",
           "weapon": "hx",
           "wip": true,
-          "cost": 18.0,
-          "cd": 7.0,
+          "cost": 13.0,
+          "cd": 4.9,
           "time": 0.95,
           "cancel": 0.9,
           "dash": 7.0,
@@ -33831,63 +33838,64 @@
           "leap_from": 0.6,
           "leap_to": 0.85,
           "leap_here": true,
+          "spot": 10.0,
           "strikes": [
             {
               "t": 0.25,
-              "shape": "cone",
-              "length": 10.5,
-              "angle": 60,
-              "mul": 0.28,
+              "shape": "circle",
+              "radius": 3.5,
+              "spot": true,
+              "mul": 0.307,
               "knock": 0.05,
               "slow": 0.5,
               "look": "rain_down"
             },
             {
               "t": 0.31,
-              "shape": "cone",
-              "length": 10.5,
-              "angle": 60,
-              "mul": 0.28,
+              "shape": "circle",
+              "radius": 3.5,
+              "spot": true,
+              "mul": 0.307,
               "knock": 0.05,
               "slow": 0.5,
               "look": "rain_down"
             },
             {
               "t": 0.37,
-              "shape": "cone",
-              "length": 10.5,
-              "angle": 60,
-              "mul": 0.28,
+              "shape": "circle",
+              "radius": 3.5,
+              "spot": true,
+              "mul": 0.307,
               "knock": 0.05,
               "slow": 0.5,
               "look": "rain_down"
             },
             {
               "t": 0.43,
-              "shape": "cone",
-              "length": 10.5,
-              "angle": 60,
-              "mul": 0.28,
+              "shape": "circle",
+              "radius": 3.5,
+              "spot": true,
+              "mul": 0.307,
               "knock": 0.05,
               "slow": 0.5,
               "look": "rain_down"
             },
             {
               "t": 0.49,
-              "shape": "cone",
-              "length": 10.5,
-              "angle": 60,
-              "mul": 0.28,
+              "shape": "circle",
+              "radius": 3.5,
+              "spot": true,
+              "mul": 0.307,
               "knock": 0.05,
               "slow": 0.5,
               "look": "rain_down"
             },
             {
               "t": 0.55,
-              "shape": "cone",
-              "length": 10.5,
-              "angle": 60,
-              "mul": 0.28,
+              "shape": "circle",
+              "radius": 3.5,
+              "spot": true,
+              "mul": 0.307,
               "knock": 0.05,
               "slow": 0.5,
               "look": "rain_down"
@@ -33896,7 +33904,7 @@
               "t": 0.86,
               "shape": "circle",
               "radius": 2.5,
-              "mul": 0.68,
+              "mul": 0.746,
               "knock": 0.8,
               "look": "dive_land"
             }
@@ -33912,8 +33920,8 @@
           "icon_new": "hx_bamsongi",
           "weapon": "hx",
           "wip": true,
-          "cost": 22.0,
-          "cd": 6.0,
+          "cost": 15.0,
+          "cd": 4.2,
           "time": 0.77,
           "cancel": 0.7,
           "strikes": [
@@ -33933,13 +33941,13 @@
               "light": true,
               "snap": {
                 "radius": 4.0,
-                "mul": 0.6,
+                "mul": 0.658,
                 "root": 1.0,
                 "knock": 0.0,
                 "thorn": {
                   "t": 2.0,
                   "r": 3.0,
-                  "mul": 1.05,
+                  "mul": 1.152,
                   "knock": 0.3
                 }
               }
@@ -33960,13 +33968,13 @@
               "light": true,
               "snap": {
                 "radius": 4.0,
-                "mul": 0.6,
+                "mul": 0.658,
                 "root": 1.0,
                 "knock": 0.0,
                 "thorn": {
                   "t": 2.0,
                   "r": 3.0,
-                  "mul": 1.05,
+                  "mul": 1.152,
                   "knock": 0.3
                 }
               }
@@ -33987,13 +33995,13 @@
               "light": true,
               "snap": {
                 "radius": 4.0,
-                "mul": 0.6,
+                "mul": 0.658,
                 "root": 1.0,
                 "knock": 0.0,
                 "thorn": {
                   "t": 2.0,
                   "r": 3.0,
-                  "mul": 1.05,
+                  "mul": 1.152,
                   "knock": 0.3
                 }
               }
@@ -34010,8 +34018,8 @@
           "icon_new": "hx_twibap",
           "weapon": "hx",
           "wip": true,
-          "cost": 26.0,
-          "cd": 8.0,
+          "cost": 18.0,
+          "cd": 5.6,
           "time": 0.87,
           "cancel": 0.8,
           "strikes": [
@@ -34023,14 +34031,14 @@
               "r": 10.0,
               "time": 2.0,
               "tick": 0.1,
-              "mul": 0.13,
+              "mul": 0.143,
               "tick_one": 10.0,
               "tick_spread": true,
               "knock": 0.05,
               "end_proj": {
                 "count": 2,
                 "spread": 6,
-                "mul": 0.53,
+                "mul": 0.581,
                 "speed": 44,
                 "range": 12,
                 "width": 0.6,
@@ -34040,7 +34048,7 @@
                 "press": {
                   "window": 0.3,
                   "explode_r": 3.0,
-                  "explode_mul": 0.5
+                  "explode_mul": 0.548
                 }
               }
             }
@@ -34056,8 +34064,8 @@
           "icon_new": "hx_jangdaebi",
           "weapon": "hx",
           "wip": true,
-          "cost": 30.0,
-          "cd": 10.0,
+          "cost": 21.0,
+          "cd": 7.0,
           "time": 0.97,
           "cancel": 0.9,
           "beat": {
@@ -34075,7 +34083,7 @@
               "r": 1.5,
               "time": 1.5,
               "tick": 0.1,
-              "mul": 0.314,
+              "mul": 0.344,
               "knock": 0.05,
               "steer": 90.0,
               "beat": true,
@@ -34093,8 +34101,8 @@
           "icon_new": "hx_geomijul",
           "weapon": "hx",
           "wip": true,
-          "cost": 28.0,
-          "cd": 9.0,
+          "cost": 20.0,
+          "cd": 6.3,
           "time": 0.9,
           "cancel": 0.85,
           "strikes": [
@@ -34103,11 +34111,12 @@
               "shape": "proj",
               "count": 12,
               "spread": 330,
+              "turn": 15.0,
               "speed": 30,
               "range": 7.0,
               "width": 0.6,
               "pierce": -1,
-              "mul": 0.5,
+              "mul": 0.548,
               "knock": 0.2,
               "style": "star_bolt",
               "no_pop": true
@@ -34119,23 +34128,27 @@
               "r": 10.0,
               "time": 4.0,
               "tick": 0.25,
-              "mul": 0.12,
+              "mul": 0.132,
               "shot": {
                 "r": 1.2
               },
               "stars": {
                 "n": 12,
                 "spread": 330,
+                "turn": 15.0,
                 "r": 7.0,
-                "link": 5,
+                "link": [
+                  5,
+                  6
+                ],
                 "width": 1.2,
                 "pop": {
                   "r": 2.5,
-                  "mul": 0.8,
+                  "mul": 0.878,
                   "knock": 0.6
                 },
                 "flash": {
-                  "mul": 0.5
+                  "mul": 0.548
                 }
               }
             }
@@ -34151,8 +34164,8 @@
           "icon_new": "hx_juldaleum",
           "weapon": "hx",
           "wip": true,
-          "cost": 30.0,
-          "cd": 12.0,
+          "cost": 21.0,
+          "cd": 8.4,
           "time": 0.93,
           "adv": 1,
           "path": "hx.juldaleumkkun",
@@ -34167,14 +34180,14 @@
               "r": 4.0,
               "time": 5.0,
               "tick": 0.5,
-              "mul": 0.2,
+              "mul": 0.219,
               "knock": 0.1,
               "wind": {
                 "stage_t": 1.4,
                 "muls": [
-                  0.2,
-                  0.3,
-                  0.4
+                  0.219,
+                  0.329,
+                  0.439
                 ],
                 "rs": [
                   4.0,
@@ -34195,9 +34208,9 @@
                   "angle": 100,
                   "knock": 1.0,
                   "muls": [
-                    0.45,
-                    0.85,
-                    1.36
+                    0.494,
+                    0.932,
+                    1.492
                   ]
                 }
               }
@@ -34214,8 +34227,8 @@
           "icon_new": "hx_baramkkot",
           "weapon": "hx",
           "wip": true,
-          "cost": 36.0,
-          "cd": 16.0,
+          "cost": 25.0,
+          "cd": 11.2,
           "time": 1.07,
           "adv": 2,
           "path": "hx.juldaleumkkun",
@@ -34238,8 +34251,9 @@
                   "mul": 0.0
                 },
                 "end": {
-                  "mul": 0.2,
-                  "to": "center",
+                  "mul": 0.219,
+                  "to": "cursor",
+                  "reach": 10.0,
                   "speed": 50,
                   "width": 0.7,
                   "pierce": -1,
@@ -34249,7 +34263,7 @@
                 }
               },
               "end_hit": {
-                "mul": 1.58,
+                "mul": 1.733,
                 "radius": 4.0,
                 "knock": 1.0,
                 "look": "finger_snap"
@@ -34267,8 +34281,8 @@
           "icon_new": "hx_olmu",
           "weapon": "hx",
           "wip": true,
-          "cost": 30.0,
-          "cd": 12.0,
+          "cost": 21.0,
+          "cd": 8.4,
           "time": 0.93,
           "adv": 1,
           "path": "hx.deotsanyangkkun",
@@ -34296,7 +34310,7 @@
               },
               "snap": {
                 "radius": 3.0,
-                "mul": 0.55,
+                "mul": 0.603,
                 "root": 0.6,
                 "knock": 0.3
               }
@@ -34319,7 +34333,7 @@
               },
               "snap": {
                 "radius": 3.0,
-                "mul": 0.55,
+                "mul": 0.603,
                 "root": 0.6,
                 "knock": 0.3
               }
@@ -34342,7 +34356,7 @@
               },
               "snap": {
                 "radius": 3.0,
-                "mul": 0.55,
+                "mul": 0.603,
                 "root": 0.6,
                 "knock": 0.3
               }
@@ -34365,7 +34379,7 @@
               },
               "snap": {
                 "radius": 3.0,
-                "mul": 0.55,
+                "mul": 0.603,
                 "root": 0.6,
                 "knock": 0.3
               }
@@ -34388,7 +34402,7 @@
               },
               "snap": {
                 "radius": 3.0,
-                "mul": 0.55,
+                "mul": 0.603,
                 "root": 0.6,
                 "knock": 0.3
               }
@@ -34411,7 +34425,7 @@
               },
               "snap": {
                 "radius": 3.0,
-                "mul": 0.55,
+                "mul": 0.603,
                 "root": 0.6,
                 "knock": 0.3
               }
@@ -34428,8 +34442,8 @@
           "icon_new": "hx_beoljip",
           "weapon": "hx",
           "wip": true,
-          "cost": 36.0,
-          "cd": 16.0,
+          "cost": 25.0,
+          "cd": 11.2,
           "time": 1.07,
           "adv": 2,
           "path": "hx.deotsanyangkkun",
@@ -34466,14 +34480,14 @@
               },
               "snap": {
                 "radius": 2.5,
-                "mul": 0.35,
+                "mul": 0.384,
                 "knock": 0.3
               },
               "pop_grow": {
                 "r": 0.08,
-                "mul": 0.02,
+                "mul": 0.0219,
                 "cap": 0.8,
-                "mul_cap": 0.2
+                "mul_cap": 0.2194
               },
               "end_pop": {
                 "k": 0.5
@@ -34486,7 +34500,7 @@
               "r": 14.0,
               "time": 5.1,
               "end_hit": {
-                "mul": 4.18,
+                "mul": 4.585,
                 "radius": 14.0,
                 "knock": 1.2,
                 "stun": 0.4,
@@ -34609,7 +34623,7 @@
             "skill_w": "jaengeoleum"
           },
           "combo": {
-            "_note": "쌍석궁 평타(시트 02 무기_평타 hx.hit1~3, 12-23): 오른 석궁 한 발 · 왼 석궁 한 발 · 두 석궁을 모아 쏨(꿰뚫어 둘, 표식). 장궁보다 빠르고(한 바퀴 1.02초) 짧음(쏘기 시작 10m, 날아감 12m), 한 발이 가벼움. 룬빛은 시트 무기 룬빛 배율 0.7 — 장궁 평타(7·7·12, 한 바퀴 1.47초)와 초당 0.7배가 되게 4·4·5.",
+            "_note": "쌍석궁 평타(시트 02 무기_평타 hx.hit1~3, 12-23): 오른 석궁 한 발 · 왼 석궁 한 발 · 두 석궁을 모아 쏨(꿰뚫어 둘, 표식). 장궁보다 빠르고(한 바퀴 1.02초) 짧음(쏘기 시작 10m, 날아감 12m), 한 발이 가벼움(배 0.55·0.55·1.15 — 351 한 대 세기 0.68). 룬빛은 시트 무기 룬빛 배율 0.7 — 장궁 평타(7·7·12, 한 바퀴 1.47초)와 초당 0.7배가 되게 4·4·5.",
             "chain_window": 0.5,
             "approach": 0.9,
             "rune_gain": 4,
@@ -34624,7 +34638,7 @@
                 "chain_at": 0.06,
                 "range": 10.0,
                 "arc": 25,
-                "mul": 0.5,
+                "mul": 0.55,
                 "knock": 0.09,
                 "proj": {
                   "speed": 42,
@@ -34644,7 +34658,7 @@
                 "chain_at": 0.06,
                 "range": 10.0,
                 "arc": 25,
-                "mul": 0.5,
+                "mul": 0.55,
                 "knock": 0.09,
                 "proj": {
                   "speed": 42,
@@ -34664,7 +34678,7 @@
                 "chain_at": 0.15,
                 "range": 10.0,
                 "arc": 25,
-                "mul": 1.05,
+                "mul": 1.15,
                 "knock": 0.56,
                 "proj": {
                   "speed": 48,

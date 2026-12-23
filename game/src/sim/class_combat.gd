@@ -772,7 +772,8 @@ func add_zone(p: Dictionary, at: Vector2, src: String, key: StringName, dir := V
 		var st: Dictionary = z["stars"]
 		var sn := maxi(int(st.get("n", 12)), 3)
 		for k in sn:
-			var ang := deg_to_rad(lerpf(-float(st.get("spread", 330.0)) * 0.5, float(st.get("spread", 330.0)) * 0.5, float(k) / float(sn - 1)))
+			var ang := deg_to_rad(lerpf(-float(st.get("spread", 330.0)) * 0.5, float(st.get("spread", 330.0)) * 0.5, float(k) / float(sn - 1))
+				+ float(st.get("turn", 0.0)))   # turn: 쏜 빛 살과 같이 틀어 별 하나가 커서 쪽에 박힘(g1.3.351)
 			var sp := at + dir.rotated(ang) * float(st.get("r", 7.0))
 			if w.nav != null and not w.nav.walkable(sp):
 				var ns := w.nav.nearest_walkable(sp, 3.0)
@@ -1723,8 +1724,8 @@ func _ghost_fire(z: Dictionary, at: Vector2, shp: Dictionary, to: String) -> voi
 	var q: Dictionary = shp.duplicate()
 	q["no_pluck"] = true
 	q["no_pop"] = true
-	if to == "center":   # 온바람: 모든 잔상이 다시 나타난 내 쪽으로(사이의 적을 꿰뚫음)
-		var d := w.player.pos - at
+	if to == "center" or to == "cursor":   # 온바람: 모든 잔상이 한 자리로(사이의 적을 꿰뚫음) — center 내 쪽 · cursor 끝날 때 커서 자리(z.pos)
+		var d: Vector2 = (w.player.pos if to == "center" else z["pos"] as Vector2) - at
 		if d.length() < 0.5:
 			d = Vector2.from_angle(w.player.facing) * 0.5
 		dir = d.normalized()
@@ -1744,10 +1745,16 @@ func _ghosts_end(z: Dictionary) -> void:
 	var en: Dictionary = gh.get("end", {})
 	if float(en.get("mul", 0.0)) <= 0.0:
 		return
+	if str(en.get("to", "near")) == "cursor":   # 백 개의 그림자(g1.3.351): 일제 사격과 끝 터짐이 커서 자리(지금 내 자리에서 최대 reach m)로
+		var sp: Vector2 = w.player.pos + (w.player.cursor - w.player.pos).limit_length(float(en.get("reach", 10.0)))
+		if w.nav != null and not w.nav.walkable(sp):
+			var ns := w.nav.nearest_walkable(sp, 3.0)
+			sp = ns if ns != Vector2.INF else w.player.pos
+		z["pos"] = sp
 	for at: Vector2 in z["ghost_pts"]:
 		_ghost_fire(z, at, en, str(en.get("to", "near")))
 	w.events.push(&"ghost_volley", {"id": z["id"], "pts": (z["ghost_pts"] as Array).duplicate(), "to": str(en.get("to", "near")),
-		"pos": w.player.pos, "skey": z["key"], "kind": z["kind"]})
+		"pos": z["pos"] if str(en.get("to", "near")) == "cursor" else w.player.pos, "skey": z["key"], "kind": z["kind"]})
 
 
 ## 유탄(불똥): first초 뒤부터 gap초마다 pts의 다음 자리로 튀어 rs[i] m · muls[i]로 터짐. 다 튀면 끝. 돌려줌: 끝났나.
@@ -1806,17 +1813,19 @@ func _hop_pop(z: Dictionary) -> void:
 		"look": "grenade_pop", "a": at, "b": at})
 
 
-## 별자리 줄(별 k → k + link): 띠 판정 목록.
+## 별자리 줄(별 k → k + link): 띠 판정 목록. link가 목록이면 칸마다(성좌 난사 [5, 6] = 다섯 칸 건너 + 가운데를 지나는 맞은편).
 func star_segs(z: Dictionary) -> Array:
 	var st: Dictionary = z["stars"]
 	var pts: Array = z["star_pts"]
 	var n := pts.size()
-	var lk := int(st.get("link", 5))
+	var lks: Array = st["link"] if st.get("link") is Array else [st.get("link", 5)]
 	var out: Array = []
-	for k in n:
-		if lk * 2 == n and k >= n / 2:   # 맞은편끼리면 같은 줄을 두 번 긋지 않음
-			break
-		out.append([pts[k], pts[(k + lk) % n]])
+	for lv: Variant in lks:
+		var lk := int(lv)
+		for k in n:
+			if lk * 2 == n and k >= n / 2:   # 맞은편끼리면 같은 줄을 두 번 긋지 않음
+				break
+			out.append([pts[k], pts[(k + lk) % n]])
 	return out
 
 
