@@ -1551,8 +1551,9 @@ func out_k(e: Enemy, src: String, key: StringName) -> float:
 	if src == "skill":
 		var sd: Dictionary = player.skills.get(key, {})
 		k *= g.rank_k(key, sd) * float(sd.get("dmg_k", 1.0)) * mods.dmg_k(e, key) * (1.0 + g.gear("skill"))   # 진화·룬 변형 피해 배(ArtForge) · 처형 · 쌓임
+		k *= 1.0 + reso_k(skill_fam(key))   # 자동 룬 공명: 그 속성 돌을 낀 기술
 	elif src == "auto":
-		k *= g.vessel_k() * (1.0 + g.gear("vessel"))
+		k *= g.vessel_k() * (1.0 + g.gear("vessel")) * (1.0 + reso_k(auto_fam(key)))
 	elif src == "combo":
 		k *= 1.0 + g.gear("atk")
 	# 장비 룬(g1.3.209 — 시트 04 장비_룬줄): 겨눔(정예·이름 있는 적·보스) · 쓸기(둘레 적 여섯 넘음) · 되받음(회피 뒤 2초)
@@ -1565,6 +1566,79 @@ func out_k(e: Enemy, src: String, key: StringName) -> float:
 	if not lamp_pools.is_empty():
 		k *= 1.0 + lamp_pool_k(e)   # 자리를 지키는 심지의 빛 웅덩이
 	return k * tree.dmg_k(e, src)   # 패시브 나무: 힘 길 + 피해 큰 칸(자동 룬이면 더 튀는 자동 룬)을 한데 더한 뒤 한 번
+
+
+## 자동 룬 공명(12-23 장비 판 8, balance growth.reso): 그릇의 자동 룬 계열 + 낀 기술의 속성 돌 계열을 함께 세어
+## 같은 계열 need[i]개 이상이면 그 계열 피해(자동 룬·기술) × (1 + val[i]). 세기는 칸마다 한 번(같은 칸 안에서 바꾸면 reso_dirty).
+var _reso := {}
+var _reso_at := -99.0
+
+func reso_counts() -> Dictionary:
+	if _reso_at == time:
+		return _reso
+	_reso_at = time
+	_reso = {}
+	var rc: Dictionary = data.section("growth").get("reso", {})
+	var fm: Dictionary = rc.get("fam", {})
+	for id: Variant in player.growth.vessel:
+		var f := str(fm.get(str(id), ""))
+		if f != "":
+			_reso[f] = int(_reso.get(f, 0)) + 1
+	for k: StringName in Player.SKILL_KEYS:
+		var f := skill_fam(k)
+		if f != "":
+			_reso[f] = int(_reso.get(f, 0)) + 1
+	return _reso
+
+
+func reso_dirty() -> void:
+	_reso_at = -99.0
+
+
+## 그 계열의 공명 덤(문턱 못 넘으면 0).
+func reso_k(fam: String) -> float:
+	if fam == "":
+		return 0.0
+	var n := int(reso_counts().get(fam, 0))
+	var rc: Dictionary = data.section("growth").get("reso", {})
+	var need: Array = rc.get("need", [])
+	var val: Array = rc.get("val", [])
+	var v := 0.0
+	for i in mini(need.size(), val.size()):
+		if n >= int(need[i]):
+			v = float(val[i])
+	return v
+
+
+## 공명 색(물드는 자동 룬의 바탕 색): 가장 많이 모인 계열(같으면 그릇 앞쪽 자동 룬의 계열 → 기술 차례).
+func reso_top() -> String:
+	var rc := reso_counts()
+	var best := ""
+	var fm: Dictionary = (data.section("growth").get("reso", {}) as Dictionary).get("fam", {})
+	var order: Array[String] = []
+	for id: Variant in player.growth.vessel:
+		order.append(str(fm.get(str(id), "")))
+	for k: StringName in Player.SKILL_KEYS:
+		order.append(skill_fam(k))
+	for f: String in order:
+		if f != "" and (best == "" or int(rc.get(f, 0)) > int(rc.get(best, 0))):
+			best = f
+	return best
+
+
+func auto_fam(key: StringName) -> String:
+	var fm: Dictionary = (data.section("growth").get("reso", {}) as Dictionary).get("fam", {})
+	return str(fm.get(Growth.rune_id(player.growth.class_id, str(key)), ""))
+
+
+## 기술의 계열 = 넣은 속성 돌 가운데 가장 센 것("" = 돌 없음).
+func skill_fam(key: StringName) -> String:
+	var els: Dictionary = (player.skills.get(key, {}) as Dictionary).get("elems", {})
+	var best := ""
+	for el: String in els:
+		if best == "" or float(els[el]) > float(els[best]):
+			best = el
+	return best
 
 
 ## 자리를 지키는 심지(숨등 유물 lamp.pool, 12-23 장비 판 8): 부은 자리에 빛 웅덩이(flask.lamp pool_r m · pool_t초).

@@ -87,6 +87,7 @@ const BALANCE: Dictionary = {
 		"xp_k": "num:>0",
 		"xp_pow": "num:1..3",
 		"max_level": "int:1..200",
+		"reso?": {"need": "list:int:1..10", "val": "list:num:0..5", "fam": "dict"},   # 자동 룬 공명(g1.3.369)
 		"early_xp": "num:0..1",
 		"early_xp_until": "int:1..200",
 		"late_xp": "num:1..10",

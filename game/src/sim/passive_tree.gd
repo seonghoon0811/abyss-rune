@@ -269,21 +269,10 @@ func _deal(o: Enemy, amt: float, from: Vector2, key: StringName, how: String) ->
 	return died
 
 
-## 방금 쓴 기술의 색: 그 기술의 속성 돌(가장 센 것) → 없으면 장비 빛 색 공명(가장 많이 모은 색) → 없으면 "".
+## 방금 쓴 기술의 색: 그 기술의 속성 돌(가장 센 것) → 없으면 자동 룬 공명 색(World.reso_top, 가장 많이 모인 계열) → 없으면 "".
 func skill_elem() -> String:
-	var sd: Dictionary = w.player.skills.get(skill_key, {})
-	var els: Dictionary = sd.get("elems", {})
-	var best := ""
-	for el: String in els:
-		if best == "" or float(els[el]) > float(els[best]):
-			best = el
-	if best != "":
-		return best
-	var hc := Gear.hue_counts(_g().equip)
-	for hue: String in hc:
-		if best == "" or int(hc[hue]) > int(hc[best]):
-			best = hue
-	return "bolt" if best == "storm" else best
+	var f := w.skill_fam(skill_key)
+	return f if f != "" else w.reso_top()
 
 
 ## 그 색의 상태 한 겹(세기 stain_v — 속성 돌 기본 효과와 같은 꼴): 잿불 = 불탐 · 서리 = 느려짐 · 그림자 = 약해짐 · 번개 = 옆 적에게 튐 · 칼날 = 늦게 한 번 더.

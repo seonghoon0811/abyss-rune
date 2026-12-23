@@ -433,6 +433,10 @@ func test_auto_color() -> void:
 	eq(tc.size(), 1, "물들어 터짐")
 	eq(str(tc[0]["elem"]) if not tc.is_empty() else "", "frost", "방금 쓴 기술의 색(서리)")
 	check(nb.hp < hp0 and nb.slow_t > 0.0, "2.6m 안 옆 적이 맞고 느려짐")
+	w.player.skills[&"skill_q"]["elems"] = {}
+	w.player.growth.vessel = ["berserker.afterimage", "", "", "", ""]
+	w.reso_dirty()
+	eq(w.tree.skill_elem(), "blade", "돌 없는 기술 = 자동 룬 공명 색(칼날 잔향)")
 	_step(w, 5.2)
 	w.events.drain()
 	w._auto_hit(e, 1.0, 0.0, Vector2.RIGHT, &"blades")
