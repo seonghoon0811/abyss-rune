@@ -45,6 +45,8 @@ var attack_anim: Array = []     ## 보기 쪽이 쓸 동작(비면 종류 기본
 var _base: Dictionary = {}
 var near_d: float = 1.65          ## 이 거리(몸 사이)까지 다가가 멈춘다
 const SHOT_LOCK := 0.6         ## 쏘는 적의 겨눔이 굳어 있는 초
+var lunge_t := LUNGE_T           ## 이번 공격이 뛰어드는 데 드는 시간(공격의 fly)
+var lock_t := 0.0               ## 이번 공격이 닿기 몇 초 전에 겨눔이 굳나(공격의 lock, 0 = 준비의 70%에서, g1.3.402)
 const LUNGE_T := 0.16           ## 뛰어드는 데 드는 시간(준비 마지막 구간, 초)
 var exp_value: int = 0
 ## 역할(g1.3.129, 몬스터 설정 2-0 — 돌격·도약·버팀만 있던 것에 원거리·자폭·비행을 더함, 6단계 월드 v1 6장 세력표):
@@ -635,7 +637,7 @@ func _tick(dt: float, w: World) -> void:
 			# 뛰어들기: 준비 끝 LUNGE_T초 동안 미끄러지듯 앞으로(g1.3.142 — 예전엔 판정 순간 한 틱에 1.4~1.8m를 옮겨
 			# 「공격할 때 순간이동」으로 보였다, QA 12-21). 막히면 거기서 멈춘다.
 			if lunge > 0.0:
-				var lt := minf(LUNGE_T, windup * 0.5)
+				var lt := minf(lunge_t, windup * 0.5)
 				var t0 := maxf(state_t - dt, windup - lt)
 				var t1 := minf(state_t, windup)
 				if t1 > t0:
@@ -693,6 +695,8 @@ func _tick(dt: float, w: World) -> void:
 
 ## 겨눔이 굳는 때(준비 시작부터 초). 쏘는 적은 쏘기 SHOT_LOCK초 전에 굳는다: 0.27초 전이면 코앞에서 걸어서 비켜설 틈이 없었다(g1.3.248, dodge_bot).
 func aim_lock() -> float:
+	if lock_t > 0.0:
+		return maxf(windup - lock_t, windup * 0.2)
 	return windup * 0.7 if shot.is_empty() else clampf(windup - SHOT_LOCK, windup * 0.2, windup * 0.7)
 
 
@@ -1181,6 +1185,8 @@ func _try_attack(w: World, dist: float, to_pl: Vector2) -> bool:
 	recover = float(pick.get("recover", _base["recover"]))
 	dmg = float(_base["dmg"]) * float(pick.get("dmg_k", 1.0))
 	lunge = float(pick.get("lunge", 0.0))
+	lunge_t = float(pick.get("fly", LUNGE_T))
+	lock_t = float(pick.get("lock", 0.0))
 	attack_anim = pick.get("anim", []) as Array
 	if pick.has("cd"):
 		move_cd["a_" + attack_id] = float(pick["cd"])
@@ -1199,6 +1205,8 @@ func _reset_attack() -> void:
 	recover = float(_base["recover"])
 	dmg = float(_base["dmg"])
 	lunge = float(_base["lunge"])
+	lunge_t = LUNGE_T
+	lock_t = 0.0
 	attack_anim = []
 
 
