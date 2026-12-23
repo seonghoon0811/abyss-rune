@@ -4,7 +4,7 @@ extends SceneTree
 ##     -s res://tests/boss_film.gd -- --map=dungeon_01_f2 --out=/tmp/gk --secs=90 [--from=0 --hp=0.02] [--only=gk_sweep,gk_chain]
 ##  hp = 1초에 깎는 보스 생명 비율(각본 싸움 길이를 줄인다). only = 그 기술만 차례로 걸어 봄. every = 몇 장면마다 한 장(1 = 모두).
 
-var _a := {"map": "dungeon_01_f2", "out": "/tmp/boss", "secs": "60", "hp": "0.012", "only": "", "every": "1", "quiet": "1", "phase": "1", "stand": "0", "from": "1", "named": "", "seed": "3"}
+var _a := {"map": "dungeon_01_f2", "out": "/tmp/boss", "secs": "60", "hp": "0.012", "only": "", "every": "1", "quiet": "1", "phase": "1", "stand": "0", "from": "1", "named": "", "flags": "", "seed": "3"}
 const Mouse := preload("res://tests/human_mouse.gd")
 const Habit := preload("res://tests/human_habit.gd")
 
@@ -41,6 +41,8 @@ func _run() -> void:
 		((m.get("hud") as Hud).get(lb) as CanvasItem).modulate.a = 0.0
 	w.auto_on = false
 	w.player.set_level(8, 0.0)
+	for f: String in str(_a["flags"]).split(",", false):   # 부탁을 들은 뒤에만 서는 적: --flags=q_l02,l03_ask
+		w.set_flag(f)
 	w.load_map(str(_a["map"]))
 	if str(_a["map"]) == "monastery_01":   # 오르엔은 불씨를 얻은 뒤에야 뜰에 선다
 		w.set_flag("abbey_ember")

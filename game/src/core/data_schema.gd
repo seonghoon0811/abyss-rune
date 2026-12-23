@@ -409,6 +409,7 @@ const MAP: Dictionary = {
 	"groups?": "list:dict",      # g1.3.201 자리를 옮기는 무리(상단·떠돌이) {id, sites}
 	"gates?": "list:dict",       # g1.3.201 부탁을 풀면 열리는 길 {id, at, r, open}
 	"bells?": "dict",            # g1.3.336 묘소의 종·관·깨어나는 차례(CryptBells)
+	"watch?": "dict",            # 외성 보루의 교대 나팔(Watch)
 	"law?": "dict",              # 깊은 던전의 하나뿐인 규칙(DeepLaws)
 	"doors?": "list:dict",       # g1.3.178 반대쪽에서 여는 문·조건 문
 }

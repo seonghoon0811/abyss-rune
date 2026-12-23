@@ -764,7 +764,7 @@ func occ_variant(mat: Material) -> Material:
 ## 모델 파일의 메시 목록(세트 모델은 여러 개). MultiMesh에 넣을 때 쓴다.
 ## occ = true면 가림 처리 재질을 입힌 사본(키 큰 모델이 걷는 곳 가까이 있을 때만 — 잘라 내기 셰이더는 조금 비싸다).
 ## 이름 뒤 「~」 = 같은 모델을 다른 색으로(g1.3.362): 등불 둘레 산 곡식과 빛이 끊겨 죽은 곡식.
-const RECOLOR := {"live": Color(0.7, 0.56, 0.24), "ash": Color(0.24, 0.255, 0.265)}
+const RECOLOR := {"live": Color(0.4, 0.345, 0.19), "ash": Color(0.24, 0.255, 0.265)}
 
 func meshes(model: String, occ := false) -> Array[Mesh]:
 	if model.contains("~") and not _meshes.has(model):

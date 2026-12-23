@@ -10,6 +10,7 @@
  "theme": "abbey",
  "dark": false,
  "faction": "levy",
+ "boss_name": "",
  "depth": "지상",
  "about": "무너진 나라의 바깥 담. 아래는 징발군이 차지했고, 위에서는 수비대가 아직 교대를 돈다.",
  "watch": {
@@ -2841,6 +2842,170 @@
    "yaw": 45.0,
    "name": "징발군의 우리",
    "text": "풀려난 사람이 구호소 쪽으로 몸을 낮추고 뛰었다"
+  },
+  {
+   "id": "l04_pen_a",
+   "type": "interact",
+   "what": "cage",
+   "at": [
+    -31.71,
+    16.86
+   ],
+   "yaw": 208,
+   "name": "보루의 우리",
+   "text": "문이 열렸다. 걷는 사람이 못 걷는 사람을 일으켰다",
+   "after": "l04_ask"
+  },
+  {
+   "id": "l04_pen_b",
+   "type": "interact",
+   "what": "cage",
+   "at": [
+    -9.36,
+    34.95
+   ],
+   "yaw": 255,
+   "name": "보루의 우리",
+   "text": "문이 열렸다. 걷는 사람이 못 걷는 사람을 일으켰다",
+   "after": "l04_ask"
+  },
+  {
+   "id": "l04_sien",
+   "type": "reward",
+   "at": [
+    -74.93,
+    -20.78
+   ],
+   "reward": "named",
+   "name": "추출장 시엔",
+   "faction": "levy",
+   "need": "l04_ask&!l04_sien",
+   "flag": "l04_sien",
+   "stand": {
+    "cols": 4,
+    "gap": 1.8,
+    "face": 42.3
+   },
+   "mobs": [
+    [
+     "levy_draw",
+     "named",
+     "lv_sien"
+    ],
+    [
+     "levy_draw",
+     ""
+    ],
+    [
+     "levy_draw",
+     ""
+    ],
+    [
+     "levy_catch",
+     ""
+    ],
+    [
+     "levy_catch",
+     ""
+    ],
+    [
+     "levy_shield",
+     ""
+    ],
+    [
+     "levy_shield",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "l04_berhan",
+   "type": "reward",
+   "at": [
+    -49.04,
+    -6.02
+   ],
+   "reward": "levy",
+   "name": "",
+   "faction": "levy",
+   "need": "l04_meet&!l04_won",
+   "flag": "l04_won",
+   "stand": {
+    "cols": 4,
+    "gap": 1.8,
+    "face": -159.6
+   },
+   "mobs": [
+    [
+     "levy_chief",
+     "named",
+     "lv_berhan"
+    ],
+    [
+     "levy_shield",
+     ""
+    ],
+    [
+     "levy_shield",
+     ""
+    ],
+    [
+     "levy_shield",
+     ""
+    ],
+    [
+     "levy_shield",
+     ""
+    ],
+    [
+     "levy_shield",
+     ""
+    ],
+    [
+     "levy_bow",
+     ""
+    ],
+    [
+     "levy_bow",
+     ""
+    ],
+    [
+     "levy_bow",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "l04_crate",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    44.1,
+    20.1
+   ],
+   "yaw": 335,
+   "name": "그란의 룬 상자",
+   "title": "그란의 룬 상자",
+   "text": "쇠띠를 두른 검은 나무 상자다. 자물쇠는 부서졌고 룬이 열아홉 개 남았다. 빈 칸 셋에 「유리통 시험에 씀」이라고 적은 쪽지가 끼워져 있다.",
+   "look": "raider_crate",
+   "flag": "item_rune_crate",
+   "after": "l04_ask"
+  },
+  {
+   "id": "l04_ledger",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    46.22,
+    14.57
+   ],
+   "yaw": 342,
+   "name": "징발군의 장부",
+   "title": "징발군의 장부",
+   "text": "「맨 처음 예순. 우리 병사. 큰 등 반년.」 그 밑에 이름이 예순 줄 있다. 다음 장부터는 이름이 없고 수만 있다. 끝에 편지가 끼워져 있다. 「여기 애들은 하루 한 끼 먹어요.」",
+   "look": "tally_board",
+   "flag": "item_levy_ledger",
+   "after": "l04_ask"
   }
  ],
  "zones": [
@@ -3758,22 +3923,6 @@
   {
    "m": "lv_tent",
    "at": [
-    -38.94,
-    -8.99
-   ],
-   "yaw": 347
-  },
-  {
-   "m": "lv_tent",
-   "at": [
-    -39.95,
-    -0.7
-   ],
-   "yaw": 359
-  },
-  {
-   "m": "lv_tent",
-   "at": [
     -39.23,
     7.62
    ],
@@ -3850,14 +3999,6 @@
     -32.24
    ],
    "yaw": 49.0
-  },
-  {
-   "m": "lv_torch",
-   "at": [
-    -48.77,
-    -5.99
-   ],
-   "yaw": 83.0
   },
   {
    "m": "lv_torch",
@@ -5054,6 +5195,476 @@
     "피는 멎었어. 나팔이 울리면 문 옆에 붙어. 그 사람들은 길만 걸어.",
     "위로 가려거든 병영으로 가. 문은 나팔이 열어 줘."
    ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    -31.59,
+    16.8
+   ],
+   "body": "npc_m2",
+   "anim": "sit_ground",
+   "face": 152.0,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.48,
+    0.47,
+    0.46
+   ],
+   "name": "우리에 갇힌 사람",
+   "after": "l04_ask&!l04_pen_a",
+   "lines": [
+    "넷이 들어왔는데 저만 남았어요."
+   ]
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    -31.52,
+    20.86
+   ],
+   "yaw": 123.5
+  },
+  {
+   "m": "npc",
+   "at": [
+    -38.29,
+    16.89
+   ],
+   "body": "npc_m4",
+   "anim": "sit_ground",
+   "face": -9.8,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.47,
+    0.47,
+    0.49
+   ],
+   "name": "우리에 갇힌 사람",
+   "after": "l04_ask&!l04_pen_a",
+   "lines": [
+    "저쪽 문부터 열어요. 자물쇠가 하나예요."
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    -36.28,
+    18.01
+   ],
+   "body": "npc_f3",
+   "anim": "sit_ground",
+   "face": -20.1,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.47,
+    0.47,
+    0.49
+   ],
+   "name": "우리에 갇힌 사람",
+   "after": "l04_ask&!l04_pen_a",
+   "lines": [
+    "저쪽 문부터 열어요. 자물쇠가 하나예요."
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    -9.33,
+    34.82
+   ],
+   "body": "npc_f",
+   "anim": "sit_ground",
+   "face": 105.0,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.48,
+    0.47,
+    0.46
+   ],
+   "name": "우리에 갇힌 사람",
+   "after": "l04_ask&!l04_pen_b",
+   "lines": [
+    "일어설 수가 없어요. 문만 열어 줘요."
+   ]
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    -6.28,
+    37.55
+   ],
+   "yaw": 170.5
+  },
+  {
+   "m": "npc",
+   "at": [
+    -13.07,
+    39.76
+   ],
+   "body": "npc_m4",
+   "anim": "sit_ground",
+   "face": -61.0,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.47,
+    0.47,
+    0.49
+   ],
+   "name": "우리에 갇힌 사람",
+   "after": "l04_ask&!l04_pen_b",
+   "lines": [
+    "저쪽 문부터 열어요. 자물쇠가 하나예요."
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    -10.89,
+    39.01
+   ],
+   "body": "npc_f3",
+   "anim": "sit_ground",
+   "face": -72.0,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.47,
+    0.47,
+    0.49
+   ],
+   "name": "우리에 갇힌 사람",
+   "after": "l04_ask&!l04_pen_b",
+   "lines": [
+    "저쪽 문부터 열어요. 자물쇠가 하나예요."
+   ]
+  },
+  {
+   "m": "lv_frame",
+   "at": [
+    -80.17,
+    -29.18
+   ],
+   "yaw": 250,
+   "w": 4.0
+  },
+  {
+   "m": "lv_frame",
+   "at": [
+    -82.79,
+    -20.64
+   ],
+   "yaw": 256,
+   "w": 4.0
+  },
+  {
+   "m": "lv_cases",
+   "at": [
+    -84.92,
+    -12.69
+   ],
+   "yaw": 81.5
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    -80.82,
+    -24.71
+   ],
+   "yaw": 73.0
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    -68.57,
+    -30.53
+   ],
+   "yaw": 66.0
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    -71.02,
+    -8.72
+   ],
+   "yaw": 83.0
+  },
+  {
+   "m": "npc",
+   "at": [
+    -77.89,
+    -28.35
+   ],
+   "body": "npc_m4",
+   "anim": "sit_ground",
+   "face": 20.0,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.46,
+    0.47,
+    0.5
+   ],
+   "name": "룬을 뽑힌 사람",
+   "after": "l04_ask&!later:q_l04"
+  },
+  {
+   "m": "npc",
+   "at": [
+    -49.04,
+    -6.02
+   ],
+   "body": "foe_levy_chief",
+   "anim": "vhm_idle",
+   "face": -159.6,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "size": 1.18,
+   "name": "수비장 베르한",
+   "after": "l04_sien&!l04_meet&!l04_won",
+   "talk": "berhan"
+  },
+  {
+   "m": "npc",
+   "at": [
+    -44.82,
+    -8.55
+   ],
+   "body": "foe_levy_shield",
+   "anim": "vsm_idle",
+   "face": -169.2,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "name": "징발군",
+   "after": "l04_sien&!l04_meet&!l04_won"
+  },
+  {
+   "m": "npc",
+   "at": [
+    -45.08,
+    -7.06
+   ],
+   "body": "foe_levy_shield",
+   "anim": "vsm_idle",
+   "face": -171.1,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "name": "징발군",
+   "after": "l04_sien&!l04_meet&!l04_won"
+  },
+  {
+   "m": "npc",
+   "at": [
+    -45.29,
+    -5.56
+   ],
+   "body": "foe_levy_shield",
+   "anim": "vsm_idle",
+   "face": -173.0,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "name": "징발군",
+   "after": "l04_sien&!l04_meet&!l04_won"
+  },
+  {
+   "m": "npc",
+   "at": [
+    -45.45,
+    -4.06
+   ],
+   "body": "foe_levy_shield",
+   "anim": "vsm_idle",
+   "face": -174.9,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "name": "징발군",
+   "after": "l04_sien&!l04_meet&!l04_won"
+  },
+  {
+   "m": "npc",
+   "at": [
+    -45.56,
+    -2.55
+   ],
+   "body": "foe_levy_shield",
+   "anim": "vsm_idle",
+   "face": -176.8,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "name": "징발군",
+   "after": "l04_sien&!l04_meet&!l04_won"
+  },
+  {
+   "m": "npc",
+   "at": [
+    -42.95,
+    -6.73
+   ],
+   "body": "foe_levy_bow",
+   "anim": "vbm_idle",
+   "face": -171.1,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "name": "징발군",
+   "after": "l04_sien&!l04_meet&!l04_won"
+  },
+  {
+   "m": "npc",
+   "at": [
+    -43.15,
+    -5.3
+   ],
+   "body": "foe_levy_bow",
+   "anim": "vbm_idle",
+   "face": -173.0,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "name": "징발군",
+   "after": "l04_sien&!l04_meet&!l04_won"
+  },
+  {
+   "m": "npc",
+   "at": [
+    -43.3,
+    -3.86
+   ],
+   "body": "foe_levy_bow",
+   "anim": "vbm_idle",
+   "face": -174.9,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "name": "징발군",
+   "after": "l04_sien&!l04_meet&!l04_won"
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    -51.78,
+    -13.29
+   ],
+   "yaw": 75.6
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    -53.44,
+    -1.49
+   ],
+   "yaw": 88.4
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    -40.84,
+    -9.13
+   ],
+   "yaw": 77.4
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    -41.84,
+    -1.02
+   ],
+   "yaw": 88.6
+  },
+  {
+   "m": "lv_standard",
+   "at": [
+    -40.73,
+    -5.0
+   ],
+   "yaw": 83.0
+  },
+  {
+   "m": "npc",
+   "at": [
+    -9.13,
+    45.26
+   ],
+   "body": "npc_m",
+   "anim": "sit_ground",
+   "face": -54.5,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.7,
+    0.7,
+    0.7
+   ],
+   "name": "게일",
+   "after": "l04_ask&!later:q_l04",
+   "talk": "gale"
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    -10.22,
+    42.25
+   ],
+   "yaw": 166.4
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    43.36,
+    16.64
+   ],
+   "yaw": 249.0
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    -3.02,
+    49.32
+   ],
+   "yaw": 176.5
   }
  ]
 }

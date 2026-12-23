@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.535",
+  "version": "g1.3.546",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -12004,9 +12004,9 @@
         ],
         "anim": [
           [
-            0.0,
+            0,
             "cp_bite",
-            1.22,
+            1.0,
             0
           ]
         ],
@@ -12082,9 +12082,9 @@
         ],
         "anim": [
           [
-            0.0,
+            0,
             "cp_claw",
-            1.22,
+            1.0,
             0
           ]
         ],
@@ -12138,9 +12138,9 @@
         ],
         "anim": [
           [
-            0.0,
+            0,
             "cp_quake",
-            1.176,
+            1.0,
             0
           ]
         ],
@@ -12246,9 +12246,9 @@
         ],
         "anim": [
           [
-            0.0,
+            0,
             "cp_tail",
-            1.176,
+            1.0,
             0
           ]
         ],
@@ -12352,9 +12352,9 @@
         ],
         "anim": [
           [
-            0.0,
+            0,
             "cp_spit",
-            1.22,
+            1.0,
             0
           ]
         ],
@@ -12551,9 +12551,9 @@
         ],
         "anim": [
           [
-            0.0,
+            0,
             "cp_shed",
-            1.176,
+            1.0,
             0
           ]
         ],
@@ -12666,9 +12666,9 @@
         ],
         "anim": [
           [
-            0.0,
+            0,
             "cp_bloom",
-            1.176,
+            1.0,
             0
           ]
         ],
@@ -48094,6 +48094,16 @@
               -1
             ]
           ]
+        },
+        "build": {
+          "wide": 1.16,
+          "tall": 0.94,
+          "chest": 1.22,
+          "belly": 1.08,
+          "shoulder": 0.05,
+          "hunch": 26,
+          "chin": 10,
+          "skull": 0.94
         }
       },
       "abbey_boos": {
@@ -48103,7 +48113,7 @@
         ],
         "name": "솥을 진 부스",
         "kind": "husk",
-        "body": "foe_rune_host",
+        "body": "foe_rune_ash",
         "tier": "minor",
         "moves": [
           "nm_swing2",
@@ -48229,6 +48239,15 @@
               -1
             ]
           ]
+        },
+        "build": {
+          "wide": 1.1,
+          "tall": 0.98,
+          "belly": 1.5,
+          "chest": 1.12,
+          "hunch": -6,
+          "side": 6,
+          "skull": 1.0
         }
       },
       "abbey_mion": {
@@ -48363,6 +48382,14 @@
               -1
             ]
           ]
+        },
+        "build": {
+          "wide": 0.9,
+          "tall": 0.94,
+          "hunch": 30,
+          "chin": 22,
+          "shoulder": -0.03,
+          "skull": 1.12
         }
       },
       "abbey_kaz": {
@@ -48491,6 +48518,14 @@
               -1
             ]
           ]
+        },
+        "build": {
+          "wide": 0.86,
+          "tall": 1.06,
+          "hunch": 34,
+          "chin": -8,
+          "shoulder": 0.03,
+          "skull": 0.9
         }
       },
       "abbey_odan": {
@@ -48626,6 +48661,16 @@
               -1
             ]
           ]
+        },
+        "build": {
+          "wide": 0.84,
+          "tall": 1.16,
+          "hunch": 20,
+          "side": 10,
+          "cock": 16,
+          "shoulder": -0.02,
+          "shrug": 0.03,
+          "skull": 0.92
         }
       },
       "abbey_ben": {
@@ -48635,7 +48680,7 @@
         ],
         "name": "묘지기 벤",
         "kind": "brute",
-        "body": "foe_rune_host",
+        "body": "foe_rune_ash",
         "tier": "named",
         "moves": [
           "lash3",
@@ -48788,6 +48833,16 @@
               -1
             ]
           ]
+        },
+        "build": {
+          "wide": 1.04,
+          "tall": 1.0,
+          "chest": 1.14,
+          "hunch": 18,
+          "side": -12,
+          "chin": 6,
+          "shoulder": 0.04,
+          "skull": 0.98
         }
       },
       "abbey_hagen": {
@@ -48943,7 +48998,16 @@
               -1
             ]
           ]
-        }
+        },
+        "build": {
+          "wide": 0.92,
+          "tall": 1.14,
+          "hunch": -8,
+          "shoulder": 0.02,
+          "chest": 0.96,
+          "skull": 0.88
+        },
+        "body": "foe_rune_arm"
       },
       "abbey_yurie": {
         "name": "심지를 꼬는 유리에",
@@ -49089,6 +49153,12 @@
               -1
             ]
           ]
+        },
+        "build": {
+          "wide": 0.86,
+          "tall": 1.06,
+          "hunch": 16,
+          "side": -10
         }
       },
       "abbey_ire": {
@@ -49240,6 +49310,14 @@
               -1
             ]
           ]
+        },
+        "build": {
+          "wide": 0.96,
+          "tall": 1.12,
+          "hunch": -6,
+          "shoulder": 0.05,
+          "chest": 1.08,
+          "skull": 0.9
         }
       },
       "abbey_morte": {
@@ -49391,6 +49469,15 @@
               -1
             ]
           ]
+        },
+        "build": {
+          "wide": 1.18,
+          "tall": 0.98,
+          "belly": 1.24,
+          "chest": 1.16,
+          "hunch": 14,
+          "shoulder": 0.04,
+          "skull": 0.92
         }
       },
       "abbey_ember": {
@@ -49628,6 +49715,16 @@
               -1
             ]
           ]
+        },
+        "build": {
+          "wide": 1.0,
+          "tall": 1.08,
+          "chest": 1.36,
+          "belly": 0.86,
+          "hunch": -10,
+          "shoulder": 0.06,
+          "shrug": 0.03,
+          "skull": 0.86
         }
       },
       "abbey_moog": {
@@ -49867,6 +49964,16 @@
               -1
             ]
           ]
+        },
+        "build": {
+          "wide": 1.26,
+          "tall": 0.92,
+          "chest": 1.24,
+          "belly": 1.2,
+          "hunch": 16,
+          "shoulder": 0.08,
+          "shrug": 0.04,
+          "skull": 0.84
         }
       },
       "abbey_26": {
@@ -50121,7 +50228,17 @@
               -1
             ]
           ]
-        }
+        },
+        "build": {
+          "wide": 0.94,
+          "tall": 1.12,
+          "hunch": 38,
+          "side": 8,
+          "chin": 14,
+          "cock": -14,
+          "skull": 1.08
+        },
+        "body": "foe_rune_host"
       },
       "elda": {
         "name": "굶주린 순례자 엘다",
@@ -50260,7 +50377,19 @@
               -1
             ]
           ]
-        }
+        },
+        "build": {
+          "wide": 0.82,
+          "tall": 1.1,
+          "belly": 0.8,
+          "chest": 0.9,
+          "hunch": 32,
+          "side": -6,
+          "chin": -6,
+          "shoulder": -0.03,
+          "skull": 1.06
+        },
+        "body": "foe_rune_dart"
       },
       "xbow_ned": {
         "name": "빚 받는 네드",
@@ -50354,6 +50483,14 @@
               }
             }
           ]
+        },
+        "build": {
+          "wide": 1.16,
+          "tall": 0.94,
+          "belly": 1.42,
+          "chest": 1.08,
+          "hunch": -4,
+          "skull": 1.02
         }
       },
       "bren": {
@@ -50535,6 +50672,15 @@
               -1
             ]
           ]
+        },
+        "build": {
+          "wide": 1.1,
+          "tall": 1.08,
+          "chest": 1.26,
+          "hunch": 8,
+          "shoulder": 0.07,
+          "shrug": 0.02,
+          "skull": 0.88
         }
       },
       "wax_priest": {
@@ -50671,6 +50817,14 @@
               -1
             ]
           ]
+        },
+        "build": {
+          "wide": 0.8,
+          "tall": 1.16,
+          "hunch": -10,
+          "chin": 14,
+          "side": 5,
+          "skull": 0.94
         }
       },
       "beast_howler": {
@@ -51082,7 +51236,16 @@
           1,
           0.86,
           0.7
-        ]
+        ],
+        "build": {
+          "wide": 0.88,
+          "tall": 1.1,
+          "hunch": 16,
+          "chin": 8,
+          "cock": 14,
+          "shoulder": -0.02,
+          "skull": 0.96
+        }
       },
       "bw_hana": {
         "name": "담을 뜯는 하나",
@@ -51149,7 +51312,16 @@
           0.8,
           0.84,
           0.9
-        ]
+        ],
+        "build": {
+          "wide": 1.06,
+          "tall": 0.96,
+          "chest": 1.16,
+          "hunch": 26,
+          "side": 8,
+          "shoulder": 0.05,
+          "skull": 0.94
+        }
       },
       "bw_berka": {
         "name": "고철 우두머리 베르카",
@@ -51212,7 +51384,16 @@
             }
           ]
         },
-        "relic": "scrap"
+        "relic": "scrap",
+        "build": {
+          "wide": 1.22,
+          "tall": 1.04,
+          "belly": 1.26,
+          "chest": 1.26,
+          "hunch": 6,
+          "shoulder": 0.08,
+          "skull": 0.86
+        }
       },
       "bw_well": {
         "name": "우물가 초병",
@@ -51274,6 +51455,14 @@
               }
             }
           ]
+        },
+        "build": {
+          "wide": 0.92,
+          "tall": 1.02,
+          "hunch": 18,
+          "side": 12,
+          "chin": 10,
+          "skull": 1.0
         }
       },
       "bw_oth": {
@@ -51337,6 +51526,14 @@
               }
             }
           ]
+        },
+        "build": {
+          "wide": 0.86,
+          "tall": 1.02,
+          "hunch": 24,
+          "side": -10,
+          "cock": -18,
+          "skull": 1.04
         }
       },
       "bw_scrap": {
@@ -51404,7 +51601,17 @@
           0.75,
           0.8,
           0.86
-        ]
+        ],
+        "build": {
+          "wide": 1.3,
+          "tall": 0.86,
+          "belly": 1.2,
+          "chest": 1.24,
+          "hunch": 12,
+          "shoulder": 0.07,
+          "shrug": 0.05,
+          "skull": 0.9
+        }
       },
       "bw_deed": {
         "name": "문서 지키는 파수장",
@@ -51474,7 +51681,17 @@
             }
           ]
         },
-        "relic": "ledger"
+        "relic": "ledger",
+        "build": {
+          "wide": 1.14,
+          "tall": 1.02,
+          "chest": 1.14,
+          "belly": 1.16,
+          "hunch": -4,
+          "chin": 12,
+          "shoulder": 0.04,
+          "skull": 0.92
+        }
       },
       "bw_seon": {
         "name": "빈자리에 경례하는 세온",
@@ -51536,6 +51753,15 @@
               }
             }
           ]
+        },
+        "build": {
+          "wide": 0.94,
+          "tall": 1.14,
+          "hunch": -12,
+          "chin": -4,
+          "shoulder": 0.03,
+          "chest": 1.06,
+          "skull": 0.9
         }
       },
       "bw_torv": {
@@ -51603,7 +51829,16 @@
           0.86,
           0.82,
           0.76
-        ]
+        ],
+        "build": {
+          "wide": 1.14,
+          "tall": 0.96,
+          "chest": 1.18,
+          "belly": 1.12,
+          "hunch": 30,
+          "shoulder": 0.05,
+          "skull": 0.94
+        }
       },
       "bw_lian": {
         "name": "화살을 세는 리안",
@@ -51666,6 +51901,14 @@
               }
             }
           ]
+        },
+        "build": {
+          "wide": 0.84,
+          "tall": 1.12,
+          "hunch": 10,
+          "side": -8,
+          "chin": 16,
+          "skull": 0.94
         }
       },
       "bw_order": {
@@ -51734,7 +51977,15 @@
             }
           ]
         },
-        "relic": "debts"
+        "relic": "debts",
+        "build": {
+          "wide": 0.88,
+          "tall": 1.08,
+          "hunch": 12,
+          "chin": 18,
+          "side": 6,
+          "skull": 0.96
+        }
       },
       "bw_harok": {
         "name": "당직 대장 하록",
@@ -51804,6 +52055,14 @@
               }
             }
           ]
+        },
+        "build": {
+          "wide": 1.16,
+          "tall": 1.1,
+          "chest": 1.28,
+          "hunch": -8,
+          "shoulder": 0.08,
+          "skull": 0.84
         }
       },
       "bw_gnaw": {
@@ -51871,7 +52130,15 @@
           0.82,
           0.76,
           0.7
-        ]
+        ],
+        "build": {
+          "wide": 0.96,
+          "tall": 0.9,
+          "hunch": 40,
+          "chin": -14,
+          "shoulder": 0.03,
+          "skull": 1.1
+        }
       },
       "bw_wind": {
         "name": "태엽을 감는 이",
@@ -51935,6 +52202,13 @@
               }
             }
           ]
+        },
+        "build": {
+          "wide": 0.9,
+          "tall": 1.12,
+          "hunch": 22,
+          "cock": 20,
+          "skull": 1.06
         }
       },
       "orban": {
@@ -52185,7 +52459,16 @@
           0.62
         ],
         "lv": 6,
-        "relief": true
+        "relief": true,
+        "build": {
+          "wide": 1.08,
+          "tall": 1.1,
+          "chest": 1.16,
+          "hunch": -4,
+          "side": -6,
+          "shoulder": 0.05,
+          "skull": 0.9
+        }
       },
       "beast_barq": {
         "name": "흰 이빨 바르크",
@@ -52211,7 +52494,8 @@
           0.86,
           0.78,
           0.66,
-          0.5
+          0.5,
+          0.1
         ],
         "seq": {
           "gap": [
@@ -52313,7 +52597,8 @@
           0.84,
           0.8,
           0.7,
-          0.42
+          0.42,
+          0.08
         ],
         "seq": {
           "gap": [
@@ -52412,7 +52697,8 @@
           0.74,
           0.8,
           0.56,
-          0.62
+          0.62,
+          0.13
         ],
         "seq": {
           "gap": [
@@ -52515,7 +52801,8 @@
           0.86,
           0.86,
           0.84,
-          0.42
+          0.42,
+          0.04
         ],
         "seq": {
           "gap": [
@@ -52620,7 +52907,8 @@
           0.9,
           0.74,
           0.56,
-          0.7
+          0.7,
+          0.15
         ],
         "seq": {
           "gap": [
@@ -52725,7 +53013,8 @@
           0.95,
           0.62,
           0.4,
-          0.6
+          0.6,
+          0.1
         ],
         "seq": {
           "gap": [
@@ -52826,7 +53115,8 @@
           0.95,
           0.93,
           0.88,
-          0.26
+          0.26,
+          0.03
         ],
         "seq": {
           "gap": [
@@ -52922,6 +53212,13 @@
         ],
         "lines": {},
         "eye_size": 0.72,
+        "edge": [
+          0.42,
+          0.54,
+          0.86,
+          0.42,
+          0.035
+        ],
         "seq": {
           "gap": [
             0.9,
@@ -52988,6 +53285,151 @@
               ]
             }
           ]
+        }
+      },
+      "lv_berhan": {
+        "name": "수비장 베르한",
+        "kind": "levy_chief",
+        "tier": "mid",
+        "moves": [
+          "bh_drill",
+          "bh_step",
+          "bh_volley",
+          "bh_horn",
+          "bh_ranks"
+        ],
+        "hp_k": 1.15,
+        "scale": 1.18,
+        "lines": {
+          "spot": "비키지 않으시면 당신 룬부터 재겠습니다. 앞줄, 방패 세워!",
+          "half": "뒷줄도 앞으로 나와! 여기서 밀리면 아무도 집에 못 간다!",
+          "death": "장부는… 태우지 마십시오. 이름이… 적혀 있습니다…"
+        },
+        "manner": {
+          "turn": 3.4,
+          "walk_in": 4.5,
+          "gest_t": 1.2,
+          "reel": {
+            "at": 0.09,
+            "win": 1.6,
+            "cd": 6.0,
+            "t": 0.8,
+            "back": 1.2,
+            "gest": "gt_reel"
+          },
+          "clips": {
+            "run": "vh_run",
+            "fall": "vh_fall",
+            "kneel": "gt_kneel",
+            "end": "gt_end"
+          },
+          "phases": [
+            {
+              "loco": "gt",
+              "speed": 1.6,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "press",
+                  3
+                ],
+                [
+                  "circle",
+                  3
+                ],
+                [
+                  "stare",
+                  1
+                ]
+              ],
+              "gest": {
+                "stare": "gt_look"
+              }
+            }
+          ]
+        },
+        "build": {
+          "wide": 1.12,
+          "tall": 1.05,
+          "chest": 1.2,
+          "hunch": -10,
+          "shoulder": 0.05,
+          "skull": 0.9
+        }
+      },
+      "lv_sien": {
+        "name": "추출장 시엔",
+        "kind": "levy_draw",
+        "tier": "named",
+        "moves": [
+          "sn_needle",
+          "sn_glass",
+          "sn_drain"
+        ],
+        "hp_k": 0.8,
+        "scale": 1.1,
+        "lines": {
+          "spot": "사흘 치는 나오겠네. 죽이지 말고 틀에 앉혀.",
+          "half": "통 깨지잖아! 저게 사람 둘 값이란 말이야!",
+          "death": "마개를… 아직 안 막았는데…"
+        },
+        "manner": {
+          "turn": 3.4,
+          "walk_in": 4.5,
+          "gest_t": 1.2,
+          "reel": {
+            "at": 0.09,
+            "win": 1.6,
+            "cd": 6.0,
+            "t": 0.8,
+            "back": 1.2,
+            "gest": "lk_reel"
+          },
+          "clips": {
+            "run": "vd_run",
+            "fall": "vd_fall",
+            "kneel": "lk_kneel",
+            "end": "lk_end"
+          },
+          "phases": [
+            {
+              "loco": "lk",
+              "speed": 1.6,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "back",
+                  3
+                ],
+                [
+                  "circle",
+                  3
+                ],
+                [
+                  "stare",
+                  1
+                ]
+              ],
+              "gest": {
+                "stare": "lk_cup"
+              }
+            }
+          ]
+        },
+        "build": {
+          "wide": 0.88,
+          "tall": 1.08,
+          "hunch": 22,
+          "side": 5,
+          "chin": 12,
+          "shoulder": -0.02,
+          "skull": 1.02
         }
       }
     },
@@ -64892,6 +65334,611 @@
             2.0,
             "z_idle",
             1.0,
+            0
+          ]
+        ]
+      },
+      "bh_drill": {
+        "name": "훈련장 세 번째 칼",
+        "time": 3.3,
+        "range": [
+          0,
+          5
+        ],
+        "weight": 4,
+        "cd": 4,
+        "turn": 3.0,
+        "strikes": [
+          {
+            "t": 0.95,
+            "lead": 0.75,
+            "shape": "cone",
+            "length": 3.8,
+            "angle": 110,
+            "ang": -35,
+            "dmg": 0.7,
+            "fx": "swipe"
+          },
+          {
+            "t": 1.65,
+            "lead": 0.75,
+            "shape": "cone",
+            "length": 3.8,
+            "angle": 110,
+            "ang": 35,
+            "dmg": 0.7,
+            "fx": "swipe"
+          },
+          {
+            "t": 2.6,
+            "lead": 0.85,
+            "shape": "line",
+            "length": 6.5,
+            "width": 1.3,
+            "dmg": 1.1,
+            "fx": "rush"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "vh_cut",
+            0.74,
+            0
+          ],
+          [
+            1.0,
+            "vh_cut",
+            1.08,
+            0
+          ],
+          [
+            1.75,
+            "vh_thrust",
+            0.88,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "vh_cut",
+            0.74,
+            0
+          ],
+          [
+            1.0,
+            "vh_cut",
+            1.08,
+            0
+          ],
+          [
+            1.75,
+            "vh_thrust",
+            0.88,
+            0
+          ]
+        ]
+      },
+      "bh_step": {
+        "name": "한 걸음에 찌르기",
+        "time": 2.4,
+        "range": [
+          3,
+          11
+        ],
+        "weight": 3,
+        "cd": 6,
+        "turn": 3.0,
+        "lunges": [
+          [
+            1.0,
+            1.25,
+            4.5
+          ]
+        ],
+        "strikes": [
+          {
+            "t": 1.15,
+            "lead": 0.9,
+            "shape": "line",
+            "length": 8,
+            "width": 1.4,
+            "dmg": 1.1,
+            "fx": "rush"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "vh_thrust",
+            0.65,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "vh_thrust",
+            0.65,
+            0
+          ]
+        ]
+      },
+      "bh_volley": {
+        "name": "뒷줄, 쏴",
+        "time": 3.2,
+        "range": [
+          0,
+          16
+        ],
+        "weight": 3,
+        "cd": 11,
+        "turn": 2.0,
+        "first_cd": 4.0,
+        "strikes": [
+          {
+            "t": 1.35,
+            "lead": 1.05,
+            "shape": "circle",
+            "on": "player",
+            "r": 1.2,
+            "dmg": 0.6,
+            "fx": "slam",
+            "sky": {
+              "what": "arrow",
+              "up": 0.25
+            }
+          },
+          {
+            "t": 1.6,
+            "lead": 1.05,
+            "shape": "circle",
+            "on": "player",
+            "r": 1.2,
+            "dmg": 0.6,
+            "fx": "slam",
+            "sky": {
+              "what": "arrow",
+              "up": 0.25
+            },
+            "scatter": 3.2
+          },
+          {
+            "t": 1.85,
+            "lead": 1.05,
+            "shape": "circle",
+            "on": "player",
+            "r": 1.2,
+            "dmg": 0.6,
+            "fx": "slam",
+            "sky": {
+              "what": "arrow",
+              "up": 0.25
+            },
+            "scatter": 3.2
+          },
+          {
+            "t": 2.1,
+            "lead": 1.05,
+            "shape": "circle",
+            "on": "player",
+            "r": 1.2,
+            "dmg": 0.6,
+            "fx": "slam",
+            "sky": {
+              "what": "arrow",
+              "up": 0.25
+            }
+          },
+          {
+            "t": 2.35,
+            "lead": 1.05,
+            "shape": "circle",
+            "on": "player",
+            "r": 1.2,
+            "dmg": 0.6,
+            "fx": "slam",
+            "sky": {
+              "what": "arrow",
+              "up": 0.25
+            },
+            "scatter": 3.2
+          },
+          {
+            "t": 2.6,
+            "lead": 1.05,
+            "shape": "circle",
+            "on": "player",
+            "r": 1.2,
+            "dmg": 0.6,
+            "fx": "slam",
+            "sky": {
+              "what": "arrow",
+              "up": 0.25
+            },
+            "scatter": 3.2
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "vh_order",
+            0.7,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "vh_order",
+            0.7,
+            0
+          ]
+        ]
+      },
+      "bh_horn": {
+        "name": "예비 조 부르기",
+        "time": 3.0,
+        "range": [
+          0,
+          18
+        ],
+        "weight": 2,
+        "cd": 24,
+        "turn": 1.0,
+        "first_cd": 12.0,
+        "acts": [
+          {
+            "t": 1.6,
+            "do": "summon",
+            "kind": "levy_shield",
+            "n": 2,
+            "r": 6.0,
+            "cap": 6
+          }
+        ],
+        "strikes": [
+          {
+            "t": 1.5,
+            "lead": 1.0,
+            "shape": "ring",
+            "r0": 1.4,
+            "r": 3.6,
+            "dmg": 0.5,
+            "fx": "roar"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "vh_horn",
+            0.95,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "vh_horn",
+            0.95,
+            0
+          ]
+        ]
+      },
+      "bh_ranks": {
+        "name": "줄 맞춰 밀기",
+        "time": 4.2,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 4,
+        "cd": 13,
+        "turn": 1.0,
+        "phase": 2,
+        "strikes": [
+          {
+            "t": 1.4,
+            "lead": 1.0,
+            "shape": "line",
+            "length": 14,
+            "width": 1.8,
+            "ang": -44,
+            "dmg": 0.9,
+            "fx": "rush"
+          },
+          {
+            "t": 1.4,
+            "lead": 1.0,
+            "shape": "line",
+            "length": 14,
+            "width": 1.8,
+            "ang": 0,
+            "dmg": 0.9,
+            "fx": "rush"
+          },
+          {
+            "t": 1.4,
+            "lead": 1.0,
+            "shape": "line",
+            "length": 14,
+            "width": 1.8,
+            "ang": 44,
+            "dmg": 0.9,
+            "fx": "rush"
+          },
+          {
+            "t": 2.4,
+            "lead": 0.95,
+            "shape": "line",
+            "length": 14,
+            "width": 1.8,
+            "ang": -22,
+            "dmg": 0.9,
+            "fx": "rush"
+          },
+          {
+            "t": 2.4,
+            "lead": 0.95,
+            "shape": "line",
+            "length": 14,
+            "width": 1.8,
+            "ang": 22,
+            "dmg": 0.9,
+            "fx": "rush"
+          },
+          {
+            "t": 3.4,
+            "lead": 0.95,
+            "shape": "cone",
+            "length": 4.4,
+            "angle": 120,
+            "dmg": 1.1,
+            "fx": "swipe"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "vh_order",
+            0.75,
+            0
+          ],
+          [
+            1.7,
+            "vh_order",
+            1.4,
+            0.1
+          ],
+          [
+            2.65,
+            "vh_cut",
+            0.93,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "vh_order",
+            0.75,
+            0
+          ],
+          [
+            1.7,
+            "vh_order",
+            1.4,
+            0.1
+          ],
+          [
+            2.65,
+            "vh_cut",
+            0.93,
+            0
+          ]
+        ]
+      },
+      "sn_needle": {
+        "name": "바늘 두 번",
+        "time": 2.6,
+        "range": [
+          0,
+          5
+        ],
+        "weight": 3,
+        "cd": 4,
+        "turn": 4.0,
+        "strikes": [
+          {
+            "t": 1.0,
+            "lead": 0.8,
+            "shape": "line",
+            "length": 4.2,
+            "width": 1.0,
+            "dmg": 0.8,
+            "fx": "rush"
+          },
+          {
+            "t": 1.8,
+            "lead": 0.75,
+            "shape": "line",
+            "length": 4.2,
+            "width": 1.0,
+            "aim": "player",
+            "dmg": 0.9,
+            "fx": "rush"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "vd_jab",
+            0.75,
+            0
+          ],
+          [
+            1.1,
+            "vd_jab",
+            1.07,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "vd_jab",
+            0.75,
+            0
+          ],
+          [
+            1.1,
+            "vd_jab",
+            1.07,
+            0
+          ]
+        ]
+      },
+      "sn_glass": {
+        "name": "유리통 던지기",
+        "time": 2.8,
+        "range": [
+          2,
+          14
+        ],
+        "weight": 3,
+        "cd": 7,
+        "turn": 3.0,
+        "strikes": [
+          {
+            "t": 1.1,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 1.6,
+            "dmg": 0.5,
+            "fx": "erupt",
+            "on": "player",
+            "linger": 3.5,
+            "tick": 0.6,
+            "toss": {
+              "mesh": "nm_t_urn",
+              "how": "arc",
+              "size": 0.6,
+              "hold": 0.4
+            }
+          },
+          {
+            "t": 1.5,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 1.6,
+            "dmg": 0.5,
+            "fx": "erupt",
+            "on": "player",
+            "linger": 3.5,
+            "tick": 0.6,
+            "toss": {
+              "mesh": "nm_t_urn",
+              "how": "arc",
+              "size": 0.6,
+              "hold": 0.4
+            },
+            "at": 2.8,
+            "ang": 110
+          },
+          {
+            "t": 1.9,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 1.6,
+            "dmg": 0.5,
+            "fx": "erupt",
+            "on": "player",
+            "linger": 3.5,
+            "tick": 0.6,
+            "toss": {
+              "mesh": "nm_t_urn",
+              "how": "arc",
+              "size": 0.6,
+              "hold": 0.4
+            },
+            "at": 2.8,
+            "ang": 250
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "vd_jab",
+            0.68,
+            0
+          ],
+          [
+            1.2,
+            "vd_jab",
+            1.07,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "vd_jab",
+            0.68,
+            0
+          ],
+          [
+            1.2,
+            "vd_jab",
+            1.07,
+            0
+          ]
+        ]
+      },
+      "sn_drain": {
+        "name": "바닥에서 빨아들이기",
+        "time": 3.4,
+        "range": [
+          0,
+          9
+        ],
+        "weight": 2,
+        "cd": 12,
+        "turn": 0.5,
+        "first_cd": 6.0,
+        "strikes": [
+          {
+            "t": 1.3,
+            "lead": 1.1,
+            "shape": "ring",
+            "r0": 4.0,
+            "r": 7.5,
+            "dmg": 0.8,
+            "fx": "ring"
+          },
+          {
+            "t": 2.3,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 4.0,
+            "at": 0,
+            "dmg": 1.0,
+            "fx": "erupt"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "vd_draw",
+            0.75,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "vd_draw",
+            0.75,
             0
           ]
         ]
