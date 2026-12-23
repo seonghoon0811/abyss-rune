@@ -107,6 +107,7 @@ func test_named_use_their_moves() -> void:
 				break
 			e.hp = e.hp_max * 0.45
 		check(used.size() >= e.moves.size() - 1, "%s: 기술 %d 가운데 %d 씀 %s" % [nid, e.moves.size(), used.size(), used.keys()])
+		World.release_made()   # 네임드마다 세계 하나 — 놓지 않으면 한 시험에 수십 개가 쌓여 메모리 한도를 넘음
 
 
 func test_horde_waves_and_reward() -> void:

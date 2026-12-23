@@ -252,6 +252,7 @@ func test_favors_run_to_the_end() -> void:
 		if not f.has("title"):
 			continue
 		var flag := str(f["flag"])
+		World.release_made()   # 앞 바퀴의 세계를 놓는다(메모리)
 		var w := World.new(default_data(), 1, str(f["map"]))
 		w.spawn_enabled = false
 		for sid: String in w.data.quests["scenes"]:   # 메인 이야기의 장면은 다 들은 셈
@@ -320,6 +321,7 @@ func test_save_and_catch_up() -> void:
 func test_every_lamp_can_be_lit() -> void:
 	# 등불마다 켜지는 거리 안에 설 자리가 있나. 걷는 칸은 모두 시작점과 이어져 있다(NavGrid._keep_reachable) — 길은 먼 것 몇만 재어 본다.
 	for sheet: String in ["ash_01", "ash_02"]:
+		World.release_made()   # 앞 바퀴의 세계를 놓는다(메모리)
 		var w := World.new(default_data(), 1, sheet)
 		var lamps := w.map.markers_of("lamp")
 		for k in lamps.size():
@@ -487,6 +489,7 @@ func test_crypt_always_has_quest_spots() -> void:
 	var bare := 0
 	var data := default_data()   # 씨앗마다 들판 아홉 장까지 다시 읽지 않게 하나로(묘소는 씨앗이 바뀌면 새로 짓는다)
 	for s in range(1, 41):
+		World.release_made()   # 앞 바퀴의 세계를 놓는다(메모리)
 		var w := World.new(data, s, "dungeon_01")
 		if w.quests.spot("rec_0") == Vector2.INF or w.quests.spot("back") == Vector2.INF or w.quests.spot("next_floor") == Vector2.INF:
 			miss += 1
@@ -534,6 +537,7 @@ func _lines_in(evs: Array[Dictionary], sid: String) -> int:
 ## q_m04b 「허가할 자가 남지 않았다」(g1.3.316): 해독가 → 고원 비석 → 땅 밑 석축의 등불 · 파수병 · 고대 문.
 func test_act1_vault_door_quest() -> void:
 	for dug: bool in [false, true]:   # 발굴꾼을 풀어 주기 전에도 이야기가 이어진다
+		World.release_made()   # 앞 바퀴의 세계를 놓는다(메모리)
 		var w := World.new(default_data(), 1, "ash_01")
 		var q := w.quests
 		w.player.growth.set_open_all(false)
