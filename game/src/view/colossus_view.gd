@@ -64,6 +64,9 @@ func _process(delta: float) -> void:
 	var right := cam.global_basis.x
 	var up := cam.global_basis.y
 	var mid := _over_head(cam)
+	var foot := view.bark_foot()
+	if foot != Vector3.INF:   # 말하는 동안은 판이 말 아래로 비켜선다(g1.3.363, 글과 판이 겹쳐 둘 다 안 읽혔다)
+		mid -= up * maxf(0.0, (mid - foot).dot(up) + PLATE * 0.85)
 	var busy := e.state == Enemy.State.MOVE and str(e.move.get("id", "")) == (e.plan[e.plan_at()] if on else "")
 	for i in 4:
 		var p := _plates[i]

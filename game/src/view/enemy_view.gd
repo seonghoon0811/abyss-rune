@@ -788,6 +788,11 @@ func bark(text: String, col: Color, whisper: bool) -> void:
 	_bark.visible = true
 
 
+## 떠 있는 대사의 아래 끝(없으면 INF). 머리 위에 다른 것을 띄우는 보스가 겹치지 않게 본다(거상의 다음 할 일).
+func bark_foot() -> Vector3:
+	return _bark.global_position if _bark != null and _bark.visible else Vector3.INF
+
+
 ## 상태 알림(무력화 · 문짝이 박혔다): 대사와 다른 줄 — 막대 밑에 짧게 떠올랐다 사라진다(g1.3.231, 말과 겹쳐 지우던 것).
 func note(text: String, col: Color) -> void:
 	if _note == null:

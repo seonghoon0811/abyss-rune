@@ -3907,7 +3907,9 @@ func _boss_act(e: Enemy, rq: Dictionary) -> void:
 
 ## 기술이 굳힌 공격 하나: 예고 사건을 내고 delay초 뒤 판정(0이면 바로).
 func _enemy_order(e: Enemy, o: Dictionary) -> void:
-	if o.has("safe"):
+	if o.has("safe") and not rules.cfg.has("rounds"):   # 등이 있는 뜰 밖에서는 가려 줄 자리가 없다
+		o.erase("safe")
+	elif o.has("safe"):
 		o["safe"] = rules.warm
 		o["safe_r"] = float(rules.cfg["rounds"]["safe"])
 	if o.has("shade") and not nav.walkable(o["center"]):   # 벽 속에서 나오지 않게: 같은 줄을 반대 끝에서 달린다
