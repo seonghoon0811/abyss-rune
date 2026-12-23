@@ -167,16 +167,16 @@ func rebuild_player() -> void:
 	old.queue_free()
 
 
-## 불러오는 화면: 시작 지도의 3D 그림 + 모든 지도의 미니맵 그림을 짓는다. progress(0~1, 글).
+## 불러오는 화면: 시작 지도의 3D 그림 + 모든 지도의 미니맵 그림을 짓는다. progress(0~1).
 ## g1.1.10: 던전은 처음 들어갈 때 짓는다(불러오기 시간을 시작 지도만큼으로 — 디아블로·POE도 던전 입구에서 불러오기 화면).
 func prepare_maps(ids: Array, minimap: Minimap, progress: Callable) -> void:
-	progress.call(0.0, "지도")
+	progress.call(0.0)
 	await get_tree().process_frame
 	build_map(world.map.id)
 	for id: Variant in ids:
 		if str(id) == world.map.id or world.data.map(str(id)).markers_of("walk").is_empty():   # 이어진 큰 장은 다가갈 때(look_ahead)
 			minimap.prebuild(world.data.map(str(id)))
-	progress.call(1.0, "지도")
+	progress.call(1.0)
 	_rebuild_map()
 
 
@@ -289,7 +289,7 @@ func warmup(progress: Callable) -> void:
 	for l in _lights:
 		lights.append(l)
 	await w.run(player_view.position, lights, func(f: float) -> void:
-		progress.call(f, "그림 준비 %d/%d" % [roundi(f * n), n]))
+		progress.call(f))
 	await _warm_skinned()
 	fx.hide_warm()
 	skill_fx.hide_warm()

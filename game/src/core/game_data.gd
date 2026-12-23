@@ -328,6 +328,18 @@ func weapon(cid: String = "") -> String:
 	return default_weapon(c)
 
 
+## 무기 특성(12-23 성훈 님 스킬 창 A안 — 패시브 탭 「무기 특성」, 늘 켜짐): {name, desc}. 무기 꾸러미가 없는 직업(점등사)은 직업 칸 trait.
+## wid를 비우면 지금 쥔 무기. 글의 숫자는 규칙 값과 맞춰 둠(tests/unit/test_lamp_wick.gd test_weapon_traits가 견줌).
+func weapon_trait(cid: String = "", wid: String = "") -> Dictionary:
+	var c := cid if cid != "" else class_id
+	var w := wid if wid != "" else weapon(c)
+	var k: Variant = kits(c).get(w, {})
+	if k is Dictionary and (k as Dictionary).get("trait") is Dictionary:
+		return (k as Dictionary)["trait"]
+	var t: Variant = class_info(c).get("trait", {})
+	return t if t is Dictionary else {}
+
+
 ## 쥔 무기의 정의(없으면 {}).
 func kit(cid: String = "") -> Dictionary:
 	var k: Variant = kits(cid).get(weapon(cid), {})

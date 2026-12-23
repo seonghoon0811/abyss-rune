@@ -22,6 +22,7 @@ var key: StringName = &""
 var active := false
 var hits: Dictionary = {}       ## 적 id → [맞은 수, 받은 피해]
 var hit_total := 0
+var kill_total := 0   ## 이번 쓰기로 쓰러뜨린 수(Player.cast_kills — 쌍탄 폭주 a2 늘어남)
 var fam_done: Dictionary = {}   ## 「마지막」 효과를 이미 받은 적
 var counter := 0                ## every 셈(이 쓰기에서 맞힌 수)
 var paid_rune := false
@@ -65,6 +66,7 @@ func tick(dt: float) -> void:
 		_cast_end()
 	if active:
 		pl.cast_hits = hit_total
+		pl.cast_kills = kill_total
 	_tick_later(dt)
 	_tick_grave()
 	_tick_orbit(dt)
@@ -82,6 +84,7 @@ func _new_cast() -> void:
 	fam_done.clear()
 	claimed.clear()
 	hit_total = 0
+	kill_total = 0
 	counter = 0
 	paid_rune = false
 	paid_ember = false
@@ -279,6 +282,8 @@ func on_mark_move(from: Vector2, to: Enemy) -> void:
 
 ## 쓰러뜨림(이 기술로): 룬빛 돌려받기 · 불씨 돌려받기(일도양단 「쓰러뜨리면 셋을 돌려받는다」) — 한 번 쓰기에 한 번.
 func on_kill(_e: Enemy, k: StringName) -> void:
+	if active and k == key:
+		kill_total += 1
 	var d := sd(k)
 	if d.has("kill_rune") and not paid_rune and k == key:
 		paid_rune = true
