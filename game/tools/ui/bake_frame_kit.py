@@ -353,6 +353,29 @@ def machine_panel(w_px, h_px):
     R.prim("torus", M["groove"], loc=(cx, cy, 0.16), R=2.35, r=0.03, seg=128)
     R.prim("torus", M["alloy"], loc=(cx, cy, 0.165), R=2.22, r=0.008, seg=128)
     R.prim("torus", M["alloy"], loc=(cx, cy, 0.165), R=2.48, r=0.008, seg=128)
+    # 큰 원 띠 안에 새긴 룬 글자(각진 획 두셋) — 위 카드 자리는 비움
+    import random
+    rnd = random.Random(7)
+    for k in range(28):
+        an = math.pi / 2 + 2 * math.pi * (k + 0.5) / 28
+        if abs(math.cos(an)) < 0.28 and math.sin(an) > 0:
+            continue
+        rx, ry = cx + math.cos(an) * 2.35, cy + math.sin(an) * 2.35
+        tx, ty = -math.sin(an), math.cos(an)
+        nx_, ny_ = math.cos(an), math.sin(an)
+        R.prim("cube", M["alloy"], loc=(rx, ry, 0.168), rot=(0, 0, math.degrees(an)), scale=(0.1, 0.012, 0.01))
+        for _ in range(2):
+            a0 = rnd.uniform(-0.06, 0.06)
+            a1 = rnd.choice((-0.07, 0.07))
+            p0 = (rx + tx * a0 - nx_ * 0.045, ry + ty * a0 - ny_ * 0.045, 0.168)
+            p1 = (rx + tx * (a0 + a1) + nx_ * 0.045, ry + ty * (a0 + a1) + ny_ * 0.045, 0.168)
+            R.groove_line(p0, p1, M["alloy"], 0.01, 0)
+    # 안쪽 네 귀퉁이 꺾쇠 무늬
+    for sx_, sy_ in ((-1, 1), (1, 1), (-1, -1), (1, -1)):
+        x0, y0 = sx_ * (w / 2 - 0.55), sy_ * (h / 2 - 0.95)
+        R.groove_line((x0, y0, 0.165), (x0 - sx_ * 0.9, y0, 0.165), M["alloy"], 0.012, 0)
+        R.groove_line((x0, y0, 0.165), (x0, y0 - sy_ * 0.9, 0.165), M["alloy"], 0.012, 0)
+        R.groove_line((x0 - sx_ * 0.18, y0 - sy_ * 0.18, 0.165), (x0 - sx_ * 0.6, y0 - sy_ * 0.6, 0.165), M["groove"], 0.03, 0)
     # 장비 카드 받침: 바깥 판 + 안 홈 + 양 날개
     kx, ky = P(320, 190)
     o = [(kx + x, ky + y) for x, y in chamfer(1.5, 1.9, 0.18)]
@@ -374,6 +397,7 @@ def machine_panel(w_px, h_px):
     # 룬 마디 셋: 곁가지 도관 + 둥근 받침
     for sx, sy in ((150, 335), (490, 410), (150, 485)):
         jx, jy = P(320, sy)
+        R.prim("cube", M["alloy"], loc=(jx, jy, 0.18), rot=(0, 0, 45), scale=(0.2, 0.2, 0.03), bevel=0.006)
         nx, ny = P(sx, sy)
         bend = (nx + (0.36 if sx < 320 else -0.36), ny)
         R.groove_line((jx, jy, 0.17), (bend[0], bend[1], 0.17), M["groove"], 0.09, 0)
