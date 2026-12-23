@@ -35,7 +35,7 @@ const LIFE_MOVES := "res://assets/characters/life_moves.glb"
 const BEAST_VARIANTS := ["night_beast", "hound", "chain_hound", "beast_alpha", "rift_beast", "crystal_predator"]
 ## 새로 빚은 짐승(tools/assets/beast_kit.py)의 눈구멍 자리: 머리 뼈에서 [앞, 위, 옆] ÷ 몸길이(엉덩이~머리). 표에 없는 몸 = 옛 여우 머리
 const BEAST_EYES := {"night_beast": [0.112, 0.004, 0.043], "hound": [0.112, 0.004, 0.041], "chain_hound": [0.112, 0.004, 0.047],
-	"beast_alpha": [0.112, 0.004, 0.046], "rift_beast": [0.112, 0.004, 0.043]}
+	"beast_alpha": [0.112, 0.004, 0.046], "rift_beast": [0.112, 0.004, 0.043], "crystal_predator": [0.114, 0.004, 0.047]}
 ## 새 몸 틀(g1.3.129): 몸·뼈대·동작이 glb 하나에 든 몸 — ⑥ 고대 기계(파수병·룬 핵 드론·공명 기계·파수 거상),
 ## ⑦ 결정·그림자 덩어리(공명체·균열의 어미). tools/assets/creature_kit.py가 Blender로 짓고 동작까지 굽는다.
 ## 동작 이름은 감염자와 같은 이름(z_idle·z_walk·z_run·hit_chest·death_a·death_b) + 몸마다 공격(atk_*)·기술(skill_*).
@@ -131,6 +131,8 @@ const KIND_MOVES := {
 	"bow": {"idle": "h_idle", "walk": "h_walk", "run": "h_run"},
 	"lamp_staff": {"idle": "l_idle", "walk": "l_walk", "run": "l_run"},
 }
+## 살·천·쇠를 새로 빚은 사람 뼈대 보스(g1.3.474, tools/assets/giant_body.py): 색은 정점 색에 있다
+const GIANT_BODIES := ["foe_lampkeeper", "foe_gatekeeper", "foe_morc", "foe_colossus", "foe_gatebearer"]
 const RIM_SHADER: Shader = preload("res://src/view/shaders/rim.gdshader")
 const BEHIND_SHADER: Shader = preload("res://src/view/shaders/behind.gdshader")
 ## g1.3.65: 몸에 박힌 룬 결정도 배경의 빛 결정과 같은 셰이더(어두운 유리 몸 + 모서리·안쪽 결만 빛남)로 —
@@ -269,6 +271,8 @@ func setup(with_sword: bool, body := "hero", kind := "greatsword") -> void:
 		skeleton = _model.find_child("Skeleton3D", true, false)
 		if body == "ghoul" or body.begins_with("foe_"):
 			_ghoul_glow(FOE_RAGS_TINT.get(body, Color.WHITE))
+		if GIANT_BODIES.has(body):
+			_tune_creature_mats()
 		if body == "foe_gatekeeper":
 			_add_slab()
 		elif body == "foe_morc":
@@ -459,8 +463,10 @@ func _tune_creature_mats() -> void:
 				mi.set_surface_override_material(i, _beast_mat)
 			elif nm.begins_with("fur_"):
 				mi.set_surface_override_material(i, _variant_fur(nm))
-			elif nm in ["beast_hide", "beast_tuft", "beast_chitin"]:
+			elif nm in ["beast_hide", "beast_tuft", "beast_chitin", "boss_skin"]:
 				mi.set_surface_override_material(i, _hide_mat(nm))
+			elif nm in ["boss_cloth", "boss_iron", "boss_stone"]:
+				mi.set_surface_override_material(i, giant_mat(nm))
 			elif PART_MATS.has(nm):
 				mi.set_surface_override_material(i, _part_mat(nm))
 			elif nm == "glow_twist":   # 균열 몸 안쪽 빛·알주머니(탁한 자주 — 균열의 어미 고유 색)
@@ -483,14 +489,45 @@ static func _hide_mat(nm: String) -> StandardMaterial3D:
 		m.rim_enabled = true
 		m.rim = 0.55
 		m.rim_tint = 0.4
-		m.roughness = {"beast_hide": 0.72, "beast_chitin": 0.46}.get(nm, 0.95)   # chitin = 굳은 껍질(균열의 어미): 젖은 듯 윤이 난다
+		m.roughness = {"beast_hide": 0.72, "beast_chitin": 0.46, "boss_skin": 0.62}.get(nm, 0.95)   # chitin = 굳은 껍질(균열의 어미): 젖은 듯 윤이 난다
 		m.metallic_specular = {"beast_hide": 0.35, "beast_chitin": 0.5}.get(nm, 0.15)
 		if nm != "beast_tuft":
 			m.normal_enabled = true
 			m.normal_texture = load(BEAST_DIR + "hide_nor.png")
-			m.normal_scale = 0.9 if nm == "beast_hide" else 0.45
+			m.normal_scale = {"beast_hide": 0.9, "beast_chitin": 0.45, "boss_skin": 0.3}[nm]
 		else:
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_fur_mats[nm] = m
+	return _fur_mats[nm]
+
+
+## 사람 뼈대 보스의 천과 쇠(tools/assets/giant_body.py). 색은 정점 색.
+static func giant_mat(nm: String) -> StandardMaterial3D:
+	if not _fur_mats.has(nm):
+		var iron := nm == "boss_iron"
+		var m := StandardMaterial3D.new()
+		m.resource_name = nm
+		m.vertex_color_use_as_albedo = true
+		m.albedo_color = Color(1.9, 1.85, 1.75) if iron else Color(1.7, 1.7, 1.75)
+		m.metallic = 0.75 if iron else 0.0
+		m.roughness = 0.42 if iron else 0.92
+		m.metallic_specular = 0.5 if iron else 0.2
+		m.rim_enabled = not iron
+		m.rim = 0.35
+		m.rim_tint = 0.6
+		m.normal_enabled = true
+		m.normal_texture = load("res://assets/characters/textures/%s_nor.jpg" % ("hero_mh_iron" if iron else "camp_coat"))
+		m.normal_scale = 0.6 if iron else 0.9
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		if nm == "boss_stone":   # 다듬은 고대 돌: 면마다 다른 밝기는 정점 색, 결은 바위 결로 잘게
+			m.albedo_texture = load("res://assets/textures/cliff_rock_diff.jpg")
+			m.albedo_color = Color(2.5, 3.3, 4.5)
+			m.roughness = 0.78
+			m.metallic_specular = 0.35
+			m.rim_enabled = false
+			m.normal_texture = load("res://assets/textures/cliff_rock_nor.jpg")
+			m.normal_scale = 1.1
+			m.cull_mode = BaseMaterial3D.CULL_BACK
 		_fur_mats[nm] = m
 	return _fur_mats[nm]
 
@@ -983,7 +1020,7 @@ func _add_slab() -> void:
 	att.bone_name = "spine_03"
 	skeleton.add_child(att)
 	relic = att
-	var s := gk_model(GK_SLAB)
+	var s := gk_model(GK_SLAB, "tomb")
 	s.transform = Transform3D(skeleton.get_bone_global_rest(skeleton.find_bone("spine_03")).basis.inverse(), Vector3.ZERO)
 	att.add_child(s)
 
@@ -1000,7 +1037,7 @@ func add_tool(size: float, what := "mr_pick") -> void:
 	att.bone_name = "hand_r"
 	skeleton.add_child(att)
 	relic = att
-	var s := gk_model("res://assets/env/%s.glb" % what)
+	var s := gk_model("res://assets/env/%s.glb" % what, "sooty" if what == "lk_crook" else "mine")
 	var rest := skeleton.get_bone_global_rest(h)
 	var grip := rest.origin.lerp(skeleton.get_bone_global_rest(skeleton.find_bone("middle_01_r")).origin, 0.75)
 	s.transform = rest.affine_inverse() * Transform3D(Basis(Vector3.LEFT, Vector3.BACK, Vector3.UP).scaled(Vector3.ONE * size), grip)
@@ -1015,7 +1052,7 @@ func _add_helm() -> void:
 	helm = BoneAttachment3D.new()
 	(helm as BoneAttachment3D).bone_name = "Head"
 	skeleton.add_child(helm)
-	var s := gk_model("res://assets/env/mr_helm.glb")
+	var s := gk_model("res://assets/env/mr_helm.glb", "mine")
 	s.transform = skeleton.get_bone_global_rest(h).affine_inverse() * Transform3D(Basis.IDENTITY, Vector3(0.0, 1.7, 0.0))
 	helm.add_child(s)
 
@@ -1027,28 +1064,57 @@ const CROOK_HOOK := Vector3(0.0, 1.24, 0.2)   ## 장대 틀에서 등불이 걸�
 
 func _add_lamp_gear() -> void:
 	add_tool(1.0, "lk_crook")
-	lantern = gk_model("res://assets/env/lk_lantern.glb")
+	lantern = gk_model("res://assets/env/lk_lantern.glb", "sooty")
 	(relic.get_child(0) as Node3D).add_child(lantern)
 	lantern.position = CROOK_HOOK
 	var b := skeleton.find_bone("spine_02")
 	frame = BoneAttachment3D.new()
 	(frame as BoneAttachment3D).bone_name = "spine_02"
 	skeleton.add_child(frame)
-	var s := gk_model("res://assets/env/lk_frame.glb")
+	var s := gk_model("res://assets/env/lk_frame.glb", "sooty")
 	s.transform = skeleton.get_bone_global_rest(b).affine_inverse() * Transform3D(Basis(Vector3.UP, 0.0), Vector3(0.0, 1.06, -0.4))
 	frame.add_child(s)
 
 
-static func gk_model(path: String) -> Node3D:
+## 재질 이름 뒤에 붙는 판(finish)마다 다른 빛깔. sooty = 오르엔의 그을린 놋쇠·숯 먹은 나무(전에는 밝은 쇠라 등불에 아이보리 덩어리로 떴다).
+const GK_FINISH := {
+	"gk_metal:sooty": [Color(0.24, 0.17, 0.095), 0.8, 0.42], "gk_iron:sooty": [Color(0.13, 0.125, 0.13), 0.7, 0.5],
+	"gk_wood:sooty": [Color(0.085, 0.065, 0.052), 0.0, 0.85], "gk_stone:sooty": [Color(0.42, 0.44, 0.5), 0.0, 0.8],
+	"gk_stone:tomb": [Color(0.36, 0.44, 0.50), 0.0, 0.9], "gk_iron:tomb": [Color(0.16, 0.155, 0.15), 0.7, 0.5], "gk_metal:tomb": [Color(0.2, 0.17, 0.12), 0.75, 0.5],
+	"gk_stone:mine": [Color(0.15, 0.13, 0.12), 0.75, 0.42], "gk_iron:mine": [Color(0.15, 0.13, 0.12), 0.75, 0.42], "gk_metal:mine": [Color(0.34, 0.23, 0.12), 0.8, 0.38], "gk_wood:mine": [Color(0.13, 0.085, 0.055), 0.0, 0.8],
+	"gk_cold:sooty": [Color(0.1, 0.2, 0.42), 0.0, 0.5],
+}
+
+
+static func gk_model(path: String, finish := "") -> Node3D:
 	var s := (load(path) as PackedScene).instantiate() as Node3D
 	for c: Node in s.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
 		for i in mi.mesh.get_surface_count():
-			mi.set_surface_override_material(i, _gk_mat(mi.mesh.surface_get_material(i).resource_name))
+			mi.set_surface_override_material(i, _gk_mat(mi.mesh.surface_get_material(i).resource_name, finish))
 	return s
 
 
-static func _gk_mat(nm: String) -> Material:
+static func _gk_mat(nm: String, finish := "") -> Material:
+	var key := nm + ":" + finish
+	if GK_FINISH.has(key):
+		if not _gk_mats.has(key):
+			var f := _gk_mat(nm).duplicate() as StandardMaterial3D
+			f.albedo_color = GK_FINISH[key][0]
+			f.metallic = GK_FINISH[key][1]
+			f.roughness = GK_FINISH[key][2]
+			if finish == "mine" and nm == "gk_stone":   # 곡괭이 모서리는 돌이 아니라 두드려 편 쇠
+				f.albedo_texture = null
+				f.normal_enabled = false
+			if finish == "tomb" and nm == "gk_stone":   # 고대 벽 돌은 녹빛·흰 얼룩이 잘아 문짝이 지글거렸다
+				f.albedo_texture = load("res://assets/textures/cliff_rock_diff.jpg")
+				f.normal_texture = load("res://assets/textures/cliff_rock_nor.jpg")
+				f.uv1_scale = Vector3.ONE * 0.55
+			if nm == "gk_cold":   # 세게 켜면 푸른 불이 하얀 박하빛으로 날아간다
+				f.emission = Color(0.2, 0.47, 1.0)
+				f.emission_energy_multiplier = 1.7
+			_gk_mats[key] = f
+		return _gk_mats[key]
 	if nm == "gk_pale":
 		return pale_crystal_material()
 	if not _gk_mats.has(nm):
@@ -1777,6 +1843,52 @@ func tint_cloth(c: Color) -> void:
 				var m2 := m.duplicate() as StandardMaterial3D
 				m2.albedo_color = c
 				mi.set_surface_override_material(i, m2)
+
+
+## 옷 갈래마다 다른 색(12-24, 머리부터 발까지 한 색이면 찰흙 인형처럼 보임): dye = 그 사람의 물들인 천, seed = 사람마다 고정된 수.
+## 속옷은 물들이지 않은 아마, 바지는 어두운 모직(꼭짓점 색), 머릿수건·숄은 dye와 가장 먼 색, 가죽은 갈색 셋 가운데 하나.
+const CAMP_BODY := ["npc_m", "npc_m2", "npc_m3", "npc_m4", "npc_hood", "npc_f", "npc_f2", "npc_f3", "npc_f4", "npc_coat_m", "npc_coat_f",
+	"npc_dig", "npc_smith", "npc_merchant", "npc_elder", "npc_child_f", "npc_child_m"]
+const WRAPS: Array[Color] = [Color(0.42, 0.27, 0.2), Color(0.66, 0.3, 0.25), Color(0.4, 0.46, 0.34), Color(0.36, 0.42, 0.52), Color(0.34, 0.33, 0.35), Color(0.7, 0.5, 0.28)]   # 두건·숄: 아마 윗옷보다 늘 짙게(12-24 우물 두 사람이 머리부터 허리까지 한 색)
+const LINENS: Array[Color] = [Color(1.24, 1.21, 1.13), Color(0.98, 0.98, 0.97), Color(1.12, 0.98, 0.82), Color(0.82, 0.8, 0.74)]   # 속옷·앞치마: 바랜 흰색·잿빛·호두 물·때 탄 것
+const HIDES: Array[Color] = [Color(2.1, 1.65, 1.4), Color(2.5, 1.85, 1.45), Color(1.6, 1.42, 1.35)]
+const HAIRS: Array[Color] = [Color(0.62, 0.56, 0.54), Color(0.95, 0.85, 0.78), Color(1.3, 1.0, 0.82), Color(1.6, 1.48, 1.32)]
+
+
+## 지도에 적힌 옷 색을 염색한 모직답게: 색은 조금 더 뚜렷하게, 밝기는 낮게(속옷·살갗과 갈린다).
+static func dye_of(c: Color) -> Color:
+	var m := (c.r + c.g + c.b) / 3.0
+	var v := minf(m * 0.85, 0.92)
+	var f := func(x: float) -> float: return clampf(1.0 + (x / m - 1.0) * 0.72, 0.6, 1.3) * v
+	return Color(f.call(c.r), f.call(c.g), f.call(c.b))
+
+
+func tint_outfit(c: Color, seed_: int, own_hair: bool) -> void:
+	var dye := dye_of(c)
+	var wrap := WRAPS[seed_ % WRAPS.size()]
+	var other := WRAPS[(seed_ / 7 + 3) % WRAPS.size()]
+	var far := func(a: Color) -> float: return absf(a.r - dye.r) + absf(a.g - dye.g) + absf(a.b - dye.b)
+	if far.call(other) > far.call(wrap):
+		wrap = other
+	var tones := {"npc_cloth_mh": dye, "camp_wrap": wrap, "camp_plain": LINENS[seed_ % LINENS.size()],
+		"camp_leather": HIDES[seed_ / 3 % HIDES.size()]}
+	if not own_hair:
+		tones["hero_hair"] = HAIRS[seed_ / 5 % HAIRS.size()]
+	for n: Node in _model.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(i) as StandardMaterial3D
+			if m == null or not tones.has(m.resource_name):
+				continue
+			var m2 := m.duplicate() as StandardMaterial3D
+			var t: Color = tones[m.resource_name]
+			m2.albedo_color = Color(t.r, t.g, t.b)
+			match m.resource_name:
+				"camp_plain":
+					m2.vertex_color_use_as_albedo = true
+					m2.uv1_scale = Vector3(1.7, 1.7, 1.0)      # 고운 아마
+				"camp_wrap": m2.uv1_scale = Vector3(0.75, 0.75, 1.0)     # 굵게 짠 모직
+			mi.set_surface_override_material(i, m2)
 
 
 ## 외투 색(g1.3.87): 방랑자 긴 외투·행상인 덧옷(camp_coat)만 이 사람 것으로 복사해 색을 곱한다(안 옷·목도리는 tint_cloth).

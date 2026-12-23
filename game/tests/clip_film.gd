@@ -178,7 +178,7 @@ func _skill_shot(cm: CharacterModel, id: String) -> void:
 		var sk: Dictionary = ActorView.CLASS_CLIPS[cid].get("skills", {})
 		if sk.has(StringName(id)):
 			sc = sk[StringName(id)]
-	if sc.is_empty() or not cm.anim.has_animation(str(sc["anim"])):
+	if sc.is_empty() or not cm.has_move(str(sc["anim"])):
 		print(id, " 기술 없음")
 		return
 	var an := str(sc["anim"])

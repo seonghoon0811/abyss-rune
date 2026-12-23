@@ -362,7 +362,7 @@ def glass_hum(dur: float, rng, freq: float = 293.66, beat: float = 0.7) -> np.nd
         t += len(c) - k
     real = real[:n]
     real *= np.sqrt(np.mean(syn ** 2)) / (np.sqrt(np.mean(real ** 2)) + 1e-9)
-    return (real * 0.9 + syn * 0.1).astype(np.float32)
+    return (real * 0.97 + syn * 0.03).astype(np.float32)   # g1.3.502: 합성 결 0.1 → 0.03
 
 
 def ancient_hum(dur: float, rng, root: float = 49.0, pulse: float = 0.5) -> np.ndarray:

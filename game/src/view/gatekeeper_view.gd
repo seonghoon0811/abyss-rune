@@ -58,7 +58,7 @@ func on_event(e: Dictionary) -> void:
 			if is_instance_valid(view) and view.model.relic != null:
 				view.model.relic.visible = false
 			if _slab == null:
-				_slab = CharacterModel.gk_model(CharacterModel.GK_SLAB)
+				_slab = CharacterModel.gk_model(CharacterModel.GK_SLAB, "tomb")
 				_slab.scale = Vector3.ONE * view.scale_k
 				add_child(_slab)
 			_slab.position = Vector3(p.x, 0.0, p.y)
