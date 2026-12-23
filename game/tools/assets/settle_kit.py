@@ -4,6 +4,7 @@ g1.3.207 곳마다 다른 한가운데(성훈 님 12-22 「어딜 가든 통나�
   st_ringseat(잿불 야영지: 무너진 고리 돌을 뉘어 앉는 자리) · st_oilstand(늦불: 기름 나눔대) · st_maptable(하늬재: 상자 위 지도) ·
   st_windbreak(하늬재: 바람막이 가죽 벽) · st_stove(하늬재: 연기 없는 작은 화덕) · st_longtable(들밑: 문짝 밥상) ·
   st_sorter(광부: 광석 고르는 대) · st_transit·st_stakes(측량대: 룬 측량 기구·줄 친 말뚝) · st_wares(상단: 펼친 좌판).
+12-23 일하는 사람의 짐: st_handcart(손수레) · st_pallet(짐 받침) · load_sack·load_hay(어깨에 메는 자루·마른풀 단) · st_pail(물동이) · st_trough(물통).
 좌표: Blender Z 위, 바닥 가운데 원점, 앞(아궁이) = -y(게임 +z)."""
 from __future__ import annotations
 
@@ -311,14 +312,110 @@ def make_wares(seed):
     return C._finish("st_wares", bm, ["banner_cloth", "hide", "parchment", "iron_dark", "ash_brick", "alloy_plate", "ruin_wood", "window_glow"], 0.7)
 
 
+def make_handcart(seed):
+    """짐 싣는 손수레(짐칸 2.1 × 1.0m, 바닥 0.8m, 끌채 = -x): 바퀴 둘, 앞뒤 버팀 다리, 낮은 옆널. 사람이 옆에서 짐을 얹으므로 옆널은 한 뼘."""
+    rng = random.Random(seed); bm = bmesh.new()
+    WD_, PL, IR_, RP = range(4)
+    for k in range(7):                                          # 짐칸 널: 틈과 높이가 조금씩 다름
+        _box(bm, (-0.9 + k * 0.3, rng.uniform(-0.02, 0.02), 0.775 + rng.uniform(-0.006, 0.006)), (0.285, 1.0, 0.045), PL, rng.uniform(-0.01, 0.01), 0.006)
+    for y in (-0.42, 0.42):
+        C._beam(bm, (1.08, y, 0.72), (-1.1, y, 0.72), 0.08, 0.08, WD_)
+        C._beam(bm, (-1.05, y, 0.72), (-2.15, y * 0.72, 0.52), 0.065, 0.065, WD_)
+        _box(bm, (0, y * 1.18, 0.86), (2.1, 0.035, 0.13), PL, rng.uniform(-0.006, 0.006), 0.006)
+        for x in (-0.95, 0.0, 0.95): _box(bm, (x, y * 1.24, 0.83), (0.05, 0.03, 0.22), IR_)
+    for x in (-1.04, 1.04): _box(bm, (x, 0, 0.86), (0.035, 1.0, 0.13), PL, 0, 0.006)
+    C._beam(bm, (-2.05, -0.36, 0.54), (-2.05, 0.36, 0.54), 0.05, 0.05, WD_)
+    _box(bm, (0.1, 0, 0.34), (0.09, 0.9, 0.09), WD_)
+    for y in (-0.42, 0.42):                                     # 바퀴는 짐칸 밑(옆에서 짐을 얹을 때 걸리지 않게)
+        _box(bm, (0.1, y * 0.8, 0.54), (0.12, 0.07, 0.36), WD_)
+        C._wheel(bm, Vector((0.1, y, 0.34)), 0.34, WD_, IR_)
+    for y in (-0.36, 0.36): _box(bm, (-0.92, y, 0.35), (0.06, 0.06, 0.72), WD_, 0.1)
+    R._tube_line(bm, [Vector((0.75, -0.55, 0.88)), Vector((0.85, -0.58, 0.7)), Vector((1.0, -0.56, 0.86))], [0.014] * 3, 5, RP)
+    return C._finish("st_handcart", bm, ["ruin_wood", "plank", "iron_dark", "tent_rope"], 0.7)
+
+
+def make_pallet(seed):
+    """짐 받침(2.1 × 0.6m, 높이 0.34m): 각목 셋 위에 널."""
+    rng = random.Random(seed); bm = bmesh.new()
+    for x in (-0.85, 0.0, 0.85): _box(bm, (x, 0, 0.145), (0.16, 0.56, 0.29), 0, rng.uniform(-0.05, 0.05), 0.012)
+    for k in range(4): _box(bm, (rng.uniform(-0.03, 0.03), -0.225 + k * 0.15, 0.315), (2.1, 0.138, 0.045), 1, rng.uniform(-0.008, 0.008), 0.006)
+    return C._finish("st_pallet", bm, ["ruin_wood", "plank"], 0.7)
+
+
+def make_load_sack(seed):
+    """어깨에 메는 자루 하나(길이 0.78m, 누운 채 원점 = 가운데, 긴 쪽 = x): 가운데가 처지고 한쪽 목을 끈으로 묶음."""
+    rng = random.Random(seed); bm = bmesh.new()
+    prof = [(-0.34, 0.03), (-0.325, 0.11), (-0.27, 0.165), (-0.12, 0.185), (0.06, 0.18), (0.2, 0.145), (0.28, 0.075), (0.31, 0.05), (0.35, 0.075), (0.39, 0.095)]
+    turn = Matrix.Rotation(math.pi / 2, 4, "Y")
+    for pr, mat in ((prof, 0), ([(0.292, 0.072), (0.322, 0.068)], 1)):
+        before = set(bm.verts)
+        R._lathe(bm, pr, 14, 1.0, 1.0, mat, cap_top=True, fold=lambda t, z: 0.016 * math.sin(t * 3 + z * 9) + 0.009 * math.sin(t * 7 - z * 14))
+        for v in (v for v in bm.verts if v not in before):
+            v.co = turn @ v.co
+            v.co.z = v.co.z * 0.9 if v.co.z > 0 else v.co.z * 0.8
+            v.co.z -= 0.035 * (v.co.x / 0.39) ** 2              # 양끝이 처짐
+    return C._finish("load_sack", bm, ["sack_linen", "tent_rope"], 1.4)
+
+
+def make_load_hay(seed):
+    """어깨에 메는 마른풀 단(길이 1.15m, 원점 = 가운데, 긴 쪽 = x): 두 군데를 끈으로 조여 양끝이 퍼진다."""
+    rng = random.Random(seed); bm = bmesh.new()
+    for k in range(120):
+        a, r = rng.uniform(0, math.tau), 0.155 * math.sqrt(rng.random())
+        pts = []
+        for x in (-0.56, -0.24, 0.0, 0.24, 0.56):
+            wide = 1.0 if abs(x) == 0.24 else (1.14 if x == 0 else rng.uniform(1.25, 1.75))
+            j = rng.uniform(-0.05, 0.05) if abs(x) > 0.5 else 0.0
+            pts.append(Vector((x + j, math.cos(a) * r * wide + rng.uniform(-0.01, 0.01), math.sin(a) * r * wide * 0.92 + rng.uniform(-0.01, 0.01) - (0.03 if abs(x) > 0.5 else 0))))
+        R._tube_line(bm, pts, [0.006, 0.013, 0.013, 0.013, 0.004], 3, 0)
+    before = set(bm.verts)
+    R._lathe(bm, [(-0.45, 0.06), (-0.24, 0.13), (0.0, 0.15), (0.24, 0.13), (0.45, 0.06)], 10, 1, 1, 0)
+    for x in (-0.24, 0.24): R._lathe(bm, [(x - 0.02, 0.172), (x + 0.02, 0.172)], 12, 1, 1, 1)
+    turn = Matrix.Rotation(math.pi / 2, 4, "Y")
+    for v in (v for v in bm.verts if v not in before): v.co = turn @ v.co
+    return C._finish("load_hay", bm, ["hay_dry", "tent_rope"], 1.4)
+
+
+def make_pail(seed):
+    """물동이(원점 = 손잡이 꼭대기, 아래로 0.5m): 널쪽을 쇠테로 조인 통, 안에 물."""
+    bm = bmesh.new()
+    WD_, IR_, WT, DK_ = range(4)
+    n = 12
+    for k in range(n):
+        a = math.tau * k / n
+        C._box(bm, (math.cos(a) * 0.145, math.sin(a) * 0.145, -0.345), (0.076, 0.02, 0.31), Matrix.Rotation(a + math.pi / 2, 4, "Z") @ Matrix.Rotation(-0.07, 4, "X"), WD_)
+    _tube(bm, [(-0.49, 0.13), (-0.475, 0.13)], WD_, n)
+    for z, r in ((-0.44, 0.15), (-0.25, 0.166)): K2._ann_slab(bm, r - 0.012, r, 0, math.tau * 0.4999, z, z + 0.028, IR_, 0.001, 8); K2._ann_slab(bm, r - 0.012, r, math.pi, math.tau * 0.9999, z, z + 0.028, IR_, 0.001, 8)
+    _tube(bm, [(-0.262, 0.138), (-0.256, 0.138)], WT, n)
+    R._tube_line(bm, [Vector((0, math.cos(math.pi * k / 8) * 0.155, -0.2 + math.sin(math.pi * k / 8) * 0.2)) for k in range(9)], [0.008] * 9, 5, IR_)
+    return C._finish("st_pail", bm, ["ruin_wood", "iron_dark", "pail_water", "rune_crack"], 1.2)
+
+
+def make_trough(seed):
+    """마을 물통(1.5 × 0.62m, 높이 0.56m): 널로 짠 긴 통에 물이 찰랑."""
+    rng = random.Random(seed); bm = bmesh.new()
+    WD_, PL, IR_, WT = range(4)
+    for x in (-0.55, 0.55): _box(bm, (x, 0, 0.06), (0.14, 0.72, 0.12), WD_, 0, 0.01)
+    _box(bm, (0, 0, 0.15), (1.5, 0.6, 0.05), PL)
+    for y in (-0.29, 0.29):
+        for z in (0.26, 0.4, 0.5): _box(bm, (rng.uniform(-0.01, 0.01), y, z), (1.5, 0.045, 0.135 if z < 0.45 else 0.07), PL, 0, 0.006)
+    for x in (-0.73, 0.73): _box(bm, (x, 0, 0.345), (0.045, 0.6, 0.38), PL, 0, 0.006)
+    for x in (-0.5, 0.5):
+        for y in (-0.32, 0.32): _box(bm, (x, y, 0.34), (0.05, 0.015, 0.42), IR_)
+    _box(bm, (0, 0, 0.47), (1.42, 0.54, 0.01), WT)
+    return C._finish("st_trough", bm, ["ruin_wood", "plank", "iron_dark", "pail_water"], 0.7)
+
+
 def makers(ruins_kit, camp_kit, camp_kit2) -> dict:
     global R, C, K2
     R, C, K2 = ruins_kit, camp_kit, camp_kit2
-    for name in MATS:
+    for name in MATS + ["sack_linen", "hay_dry", "pail_water"]:
         if name not in R.M:
             R.M[name] = R._flat_mat(name, (0.45, 0.42, 0.38, 1), 0.0, 0.9)
     return {"st_kiln": lambda: make_kiln(811), "st_brickrow": lambda: make_brickrow(812),
             "st_ringseat": lambda: make_ringseat(820), "st_oilstand": lambda: make_oilstand(821), "st_maptable": lambda: make_maptable(822),
             "st_windbreak": lambda: make_windbreak(823), "st_stove": lambda: make_stove(824), "st_longtable": lambda: make_longtable(825),
             "st_sorter": lambda: make_sorter(826), "st_transit": lambda: make_transit(827), "st_stakes": lambda: make_stakes(828),
-            "st_wares": lambda: make_wares(829)}
+            "st_wares": lambda: make_wares(829),
+            "st_handcart": lambda: make_handcart(830), "st_pallet": lambda: make_pallet(831), "load_sack": lambda: make_load_sack(832),
+            "load_hay": lambda: make_load_hay(833), "st_pail": lambda: make_pail(834), "st_trough": lambda: make_trough(835)}

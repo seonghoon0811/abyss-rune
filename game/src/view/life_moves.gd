@@ -149,7 +149,7 @@ static func routine(pr: Dictionary, given: PackedStringArray) -> PackedStringArr
 		out.append_array(PackedStringArray(LEANING))
 		return out
 	if pr.has("hold"):
-		pool = HOLDING if base in ["idle", "look_around"] else (["l_stretch", "l_nod"] if base == "hammer" else [])
+		pool = HOLDING if base in ["idle", "look_around"] else (["l_stretch", "l_nod"] if base == "l_forge" else [])
 		out.append(base)
 	elif base in ["idle", "look_around"]:
 		var stands: Array = STAND[who]

@@ -776,8 +776,8 @@ static func skill_tip(def: Dictionary, kind: String) -> Dictionary:
 		return {}
 	var spin := str(def.get("shape", "")) == "spin"
 	var tags := PackedStringArray(["궁극기" if kind == "ult" else "스킬"])
-	if def.has("rune"):   # 새기는 룬 글자(스킬 이름 방식 C — 큰 이름 + 글자 이름, knowledge/claude/스킬-이름-후보-v1.md)
-		tags.insert(0, "룬 글자 「%s」" % str(def["rune"]))
+	if def.has("rune"):   # 새기는 룬 기술(스킬 이름 방식 C — 큰 이름 + 글자 이름, knowledge/claude/스킬-이름-후보-v1.md)
+		tags.insert(0, "룬 기술 「%s」" % str(def["rune"]))
 	if float(def.get("cost", 0.0)) > 0.0:
 		tags.append("룬빛 %d" % int(def["cost"]))
 	if float(def.get("gain", 0.0)) > 0.0:
@@ -907,9 +907,9 @@ func auto_tip_info(key: String) -> Dictionary:
 			stats.append("피해: 무기 피해의 %d%%" % roundi(float(d.get("mul", 0.0)) * 100.0))
 			stats.append("범위: 쓰러진 자리에서 %sm 안 가까운 적 하나" % _num(float(d.get("range", 7.0))))
 	var g := world.player.growth
-	var tag := "그릇 룬 · 그릇에 담겨 스스로 터짐 · 룬빛 안 씀"
+	var tag := "자동 룬 · 칸에 담겨 스스로 터짐 · 룬빛 안 씀"
 	if not g.vessel_has(key):
-		tag = "그릇 룬 · 가졌지만 그릇에 안 담음(K 스킬 창)" if g.runes.has(Growth.rune_id(world.player.class_id, key)) else "그릇 룬 · 아직 찾지 못함 · 탐험(세라·거점·네임드·보스)으로 얻음"
+		tag = "자동 룬 · 가졌지만 칸에 안 담음(K 스킬 창)" if g.runes.has(Growth.rune_id(world.player.class_id, key)) else "자동 룬 · 아직 찾지 못함 · 탐험(세라·거점·네임드·보스)으로 얻음"
 	return {"name": str(d.get("name", key)), "tags": tag, "desc": str(d.get("desc", "")), "stats": stats}
 
 

@@ -68,12 +68,12 @@ def _people(k):
     P('npc_f', 'kneel_fix', (-41.4, 1.0), (-43, 1.5), tint=SAGE, lines=['물이 어제보다 차네.']); P('npc_f2', 'idle', (-41.6, 3.2), (-43, 1.5), tint=BONE, routine=['talk', 'look_around'], phase=0.8, lines=['위층은 바람이 들어. 천을 하나 더 쳐야겠어.'])
     P('npc_f4', 'idle', (-38.2, 9.4), (-39.5, 11.5), hold='broom', tint=DUSK, phase=0.4); P('npc_elder', 'sit_ground', (-46.8, -5.6), (-41, -4), tint=CLAY, lines=['여기가 성채라고? 우리 외양간이 더 컸지.'])
     P('npc_m4', 'kneel_fix', (-45.6, 9.6), (-48, 10), tint=CLAY, phase=0.6, lines=['문이 또 안 닫혀. 돌이 내려앉나.']); P('npc_m', 'talk', (-41.2, -11.0), (-43.0, -12.4), tint=SLATE, routine=['idle'], phase=0.2); P('npc_f3', 'fold_arms', (-43.0, -12.6), (-41.2, -11), tint=SAGE, routine=['idle', 'talk'], phase=1.3)
-    child((-42.0, -5.2), 2.4, 1.0, BONE, ['위층까지 누가 먼저 올라가나!'])
+    child((-42.0, -5.2), 1.8, 1.0, BONE, ['위층까지 누가 먼저 올라가나!'])
     # 등불 밭과 구리 세공 거리
     P('npc_elder', 'idle', (29.0, -1.6), (29.6, 1), hold='rake', tint=BONE, name='밭 가는 노인', lines=['전하께서 오늘도 새벽부터 나오셔서 등을 들여다보시더라.'])
     P('npc_f', 'idle', (31.6, -1.8), (29.0, -1.6), tint=DUSK, routine=['talk'], phase=0.6, name='젊은 어머니', lines=['추우실 텐데요. 누가 말씀 좀 드리지 그래요.'])
     P('npc_f2', 'kneel_fix', (37.0, 3.6), (37.4, 6), tint=SAGE, phase=0.9); P('npc_m3', 'idle', (28.6, 8.6), (29.6, 11), hold='shovel', tint=CLAY, phase=0.3); P('npc_m2', 'look_around', (33.5, 13.4), (37.4, 16), tint=SLATE, routine=['idle'], phase=1.4, lines=['이 등 기름은 오늘까지야.'])
-    P('npc_smith', 'hammer', (30.6, -17.4), (30.3, -16.4), tint=CLAY, lines=['등갓은 얇게. 빛이 새면 순무가 굶어.']); P('npc_m4', 'kneel_fix', (35.0, -20.8), (35.4, -19), tint=SAGE, phase=0.5); P('npc_dig', 'fold_arms', (39.6, -17.4), (42.5, -15.5), tint=BONE, routine=['idle'], phase=0.2)
+    P('npc_smith', 'l_forge', (30.6, -17.4), (30.3, -16.4), hold='hammer', tint=CLAY, lines=['등갓은 얇게. 빛이 새면 순무가 굶어.']); P('npc_m4', 'kneel_fix', (35.0, -20.8), (35.4, -19), tint=SAGE, phase=0.5); P('npc_dig', 'fold_arms', (39.6, -17.4), (42.5, -15.5), tint=BONE, routine=['idle'], phase=0.2)
     # 여왕의 큰 방: 레이네와 군사 둘, 상 곁의 신하들
     P('npc_coat_f', 'idle', (0, 43.4), (0, 30), tint=BONE, coat=[0.55, 0.62, 0.86], routine=['look_around'], name='레이네', talk='reine')
     for s in (-1, 1): P('npc_coat_m', 'idle', (s * 2.7, 44.6), (s * 1.2, 30), hold='spear', tint=SLATE, coat=[0.6, 0.78, 1.1], phase=0.6 + s * 0.5)
@@ -157,7 +157,7 @@ def _hold(B):
     for a, m, l in ((149, 'hd_row_b', 10.6), (165, 'hd_row_a', 14.6), (182, 'hd_row_a', 14.6), (198, 'hd_row_b', 10.6), (212, 'hd_row_a', 14.6)): k.face(m, (0, 0), a, 52.0, l, 5.8, 6.0, glow=DOOR)
     for a, m, l in ((155, 'hd_row_b', 10.6), (179, 'hd_row_b', 10.6), (203, 'hd_row_b', 10.6)):
         c = pol(a, 34.0); k.solid(m, c, l, 5.8, a - 270, 6.0, glow=DOOR)
-    k.solid('st_well', (-43, 1.5), 2.2, 2.2, 0, 1.0)
+    k.P += k.B.drawing('npc_f3', q(-43, 1.5), 90, tint=CLAY, lines=['저녁 전에 여섯 번은 더 길어야 해.', '첫 물은 아픈 사람들 먼저.'])
     k.put('laundry_line', (-39.5, 11.5), 60); k.put('laundry_line', (-38.6, -12.5), 300)
     for c, d in (((-45.4, 5), 0), ((-44.6, -8), 40), ((-39.2, 6.4), 0)): k.put('barrel', c, d, w=0.8, r=0.45, h=0.9)
     # ------------------------------------------------ 등불 밭(동쪽)과 구리 세공 거리(동남쪽)

@@ -165,9 +165,13 @@ def _ground(B):
                     ('ash_lying_a', (12, -86), 80), ('ash_huddle', (17, -67), 300)): k.put(m, c, d, r=0.5, h=0.7)
     k.lamp('lamp_abbey_road', (-3.0, -121.0), '순례자 길')
     k.put('traveler_pack', (3.8, -121), 40, r=0.6, h=0.6)
-    k.solid('cart_wreck', (-22, -105.5), 3.0, 2.0, 30, 1.2); k.put('laundry_line', (-31, -118), 10); k.put('fire_pit', (-26, -113), 0, w=1.6, r=0.7, h=0.4)
+    k.put('fire_pit', (-26, -113), 0, w=1.6, r=0.7, h=0.4)
     k.put('crate', (-23.5, -114.5), 20, w=0.9, r=0.45, h=0.5); k.put('traveler_pack', (-28.5, -111.5), 300, r=0.5, h=0.6); k.put('barrel', (-35, -109), 0, w=0.7, r=0.4, h=0.9)
-    k.solid('camp_tent', (-33, -114), 3.2, 3.0, 60, 2.3); k.put('sacks', (-20, -118), 0, r=0.6, h=0.8)
+    # 여섯째 징발군의 선발대(12-23): 여관터에 천막 셋을 줄 세우고 뜰 어귀에 보초를 두었다. 건물 안과 오르엔은 건드리지 않는다
+    for i, y in enumerate((-107.4, -112.4, -117.4)): k.put('lv_tent', (-32.6, y), 0)
+    k.put('lv_shields', (-26.4, -119.2), 20); k.put('lv_spears', (-27.6, -106.0)); k.put('lv_standard', (-24.6, -109.6), 0); k.put('lv_torch', (-23.8, -115.8)); k.put('lv_wagon', (-18.6, -107.4), 0)
+    for s in (-1, 1): k.put('lv_pale', (s * 7.2, -93.4), 0); k.put('lv_torch', (s * 4.6, -90.6)); k.put('lv_standard', (s * 6.4, -88.6), 90 if s > 0 else 270)
+    k.put('lv_tent', (-9.6, -80.6), 90); k.put('lv_tent', (-9.6, -72.4), 90); k.put('lv_shields', (-4.8, -84.6), 80); k.put('lv_cases', (12.4, -72.2), 90); k.put('lv_torch', (5.6, -64.6)); k.put('lv_torch', (-4.4, -66.4))
     # 바깥뜰 = 마을마다 한 단씩 놓인 재 단지(12단 × 9 + 끝 단 4 = 112). 기름이 떨어진 뒤 등불에 태운 사람들이다
     VC = (0, -73)
     for i, a in enumerate((30, 48, 66, 114, 132, 150, 213, 231, 249, 291, 309, 327)): k.face('ab_plinth_a' if i % 2 else 'ab_plinth_b', VC, a, 17.2, 3.2, 1.4, 1.2)
@@ -326,7 +330,7 @@ def _ground(B):
 
     zones = [
         dict(id='m0', name='순례자 길', areas=['m_road']),
-        dict(id='m1', name='바깥뜰', areas=['m_court', 'm_gate_s'], packs=5, gap=13),
+        dict(id='m1', name='바깥뜰', areas=['m_court', 'm_gate_s'], packs=2, gap=16, faction='levy'),
         dict(id='m2', name='무너진 담길', areas=['m_wall_path', 'm_inn_up'], packs=3, gap=16),
         dict(id='m3', name='재 묘지', areas=['m_graves', 'm_grave_path'], packs=5, gap=13),
         dict(id='m4', name='문간채', areas=['m_gate', 'm_gate_n'], packs=1, gap=12),
@@ -342,7 +346,7 @@ def _ground(B):
         dict(id='m14', name='무너진 순례 계단', areas=['m_steps', 'm_tents'], packs=6, gap=15),
         dict(id='m15', name='방앗간과 양조장', areas=['m_mill', 'm_mill_e', 'm_mill_n'], packs=2, gap=11),
         dict(id='m16', name='계단밭', areas=['m_terrace', 'm_terrace_p'], packs=4, gap=14),
-        dict(id='m17', name='순례자 여관터', areas=['m_inn', 'm_inn_p'], packs=2, gap=14),
+        dict(id='m17', name='순례자 여관터', areas=['m_inn', 'm_inn_p'], packs=1, gap=16, faction='levy'),
         dict(id='m18', name='등불 언덕', areas=['m_hill', 'm_quarry', 'm_quarry_p'], packs=6, gap=15),
         dict(id='m19', name='원장의 집', areas=['m_abbot', 'm_abbot_e'], packs=2, gap=11)]
     # 자리마다 다른 무리: 바깥 = 헤매는 망자, 방 안 = 하던 일을 되풀이하는 수도자, 등불·각인 자리 = 룬을 다루던 수도자

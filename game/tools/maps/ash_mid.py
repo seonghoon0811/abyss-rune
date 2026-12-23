@@ -9,6 +9,8 @@ import math
 
 import ash_kit as K
 import ash_west as W
+import scenes
+import water
 import settle_maps
 from ash_kit import LineString, Point, Polygon, box, unary_union
 
@@ -63,6 +65,8 @@ def village(s):
             return [round(o[0] + dx, 2), round(o[1] + dy, 2)]
         if key == 'pts':
             return [[round(p[0] + dx, 2), round(p[1] + dy, 2)] for p in o]
+        if key == 'water':
+            return [round(o[0] + dx, 2), round(o[1] + dy, 2), round(o[2] + dx, 2), round(o[3] + dy, 2), o[4]]
         if key in ('loop', 'carry'):
             return [round(o[0] + dx, 2), round(o[1] + dy, 2), *o[2:]]
         if key == 'rounds':
@@ -97,7 +101,7 @@ def village(s):
         npc('npc_coat_m', 'look_around', (1310.4, 2.0), (1306, -40), name='마을 파수', hold='lantern', tint=[.72, .62, .5], routine=['idle'],
             lines=['북쪽 언덕 까마귀가 어제부터 조용해.', '성문 쪽으로는 가지 마. 거기 사람들은 이제 사람이 아니야.']),
         npc('npc_coat_f', 'sit_idle', (1319.6, 7.6), (1318.4, 9.2), name='마을 파수', tint=[.66, .6, .54], routine=['sit_nod'], phase=1.1, lines=['장원 돌담 너머에 양이 한 마리 남았대. 털이 반은 재야.']),
-        *K.B.haul('npc_m3', (1232.6, 101.9), (1230, 104), (1237.4, 102.4), (1237.4, 104), tint=[.7, .66, .58], phase=.5, lines=['남쪽 길이 막혀서 싣기만 하고 못 떠나.', '사슬 두른 놈들이 통행세를 두 번 걷는다더라.']),
+        *K.B.lading('npc_m3', 'hay', 2, (1233.6, 101.0), -90, (1238.8, 101.6), 90, tint=[.7, .66, .58], phase=.5, lines=['남쪽 길이 막혀서 싣기만 하고 못 떠나.', '사슬 두른 놈들이 통행세를 두 번 걷는다더라.']),
         npc('npc_f4', 'kneel_fix', (1352.0, 98.0), (1355, 98), tint=[1.1, .95, .8], phase=.9, lines=['등탑이 반만 타니까 보리도 반만 커.']),
         npc('npc_m2', 'idle', (1270.0, 168.0), (1273, 168), hold='shovel', tint=[.8, .8, .7], phase=1.7, lines=['여기 끝줄은 내년엔 못 심겠어. 빛이 안 와.']),
         K.B.rounds('npc_f3', [('l_harvest', (1256.2, 160.4), (1255.7, 158.4)), ('l_plant', (1257.8, 160.6), (1258.6, 162.6)), ('l_pick', (1258.0, 157.6), (1255.7, 158.4))], tint=[1.05, .98, .82], lines=['묶어 두면 까마귀가 먼저 와.']),
@@ -398,6 +402,7 @@ SIGNS = {
 
 def adder(s):
     r = s.rng
+    dress = scenes.Dresser(s)
 
     def add(z, c):
         d = r.uniform(-9, 9)
@@ -422,7 +427,7 @@ def adder(s):
         elif z == 'm_hill':
             stone(s, c, r)
         elif z == 'm_cart':
-            s.puts(r.choice(WAGONS), c, r.uniform(0, 360))
+            return Point(c) if dress.put('cart', c) else None
         elif z == 'm_past':                       # 담 안쪽의 여물
             s.put('hay_rot', c, r.uniform(0, 360), 1.1, 1.8, w=2.6)
         elif z == 'm_cross':
@@ -489,5 +494,6 @@ def build(b, map_id='ash_02'):
     s.filled = W.fill(s, clip, (X0 - 38, Y0 - 38, X1 + 38, Y1 + 38), kind_of)
     home = dict(home, air='gold')
     m = s.build((1272.0, 113.0), '첫 초소를 지나 갈림길에서 늦불 마을까지. 북쪽은 닫힌 성읍, 남쪽은 끊긴 상단길이다.', clip, areas, home)
+    water.flood(s, m, clip)
     m['_filled'], m['groups'] = s.filled, s.groups
     return m

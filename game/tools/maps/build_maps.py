@@ -286,6 +286,28 @@ def haul(body, at, face_to, to, to_face, **kw):
     return out
 
 
+def lading(body, what, n, at, face_deg, to, to_deg, **kw):
+    """짐 받침에 늘어놓은 짐(what = sack·hay·box, n개)을 손수레로 하나씩 나르는 사람(12-23, 화면 = src/view/npc_work.gd). at·to = 받침 앞과 수레 앞에 서는 자리,
+    각 = 그 자리에서 보는 쪽(도, 0 = +x, 90 = +y). 두 자리 사이는 곧은 길이라 비어 있어야 한다."""
+    ahead = lambda c, deg, far: (c[0] + math.cos(math.radians(deg)) * far, c[1] + math.sin(math.radians(deg)) * far)
+    d = npc(body, 'idle', at, ahead(at, face_deg, 1.0), **kw)
+    d['carry'] = [round(to[0], 2), round(to[1], 2), to_deg]
+    d['load'] = dict(what=what, n=n)
+    return [d, prop('st_pallet', ahead(at, face_deg, 0.72), 90 - face_deg, r=0.6, h=0.4), prop('st_handcart', ahead(to, to_deg, 0.8), 90 - to_deg, r=0.9, h=0.9)]
+
+
+def drawing(body, well, side, **kw):
+    """우물에서 물을 길어 곁의 물통에 붓는 사람(12-23, 화면 = src/view/npc_well.gd)과 우물·물통. side = 우물 가운데에서 사람이 선 쪽(도).
+    사람은 둘레돌 앞 1.33m, 물통은 거기서 오른쪽 2.7m·바깥 1m. 우물은 넘어진 석판과 다리가 길을 막지 않게 돌려 놓는다."""
+    a = math.radians(side)
+    out, right = (math.cos(a), math.sin(a)), (math.sin(a), -math.cos(a))
+    at_ = lambda r, o: (well[0] + right[0] * r + out[0] * o, well[1] + right[1] * r + out[1] * o)
+    home, to = at_(0, 1.33), at_(2.7, 3.23)
+    d = npc(body, 'idle', home, well, **kw)
+    d['water'] = [round(well[0], 2), round(well[1], 2), round(to[0], 2), round(to[1], 2), round(((side + 180) + 180) % 360 - 180, 1)]
+    return [d, prop('st_well', well, (103 - side) % 360, w=3.0, r=1.25, h=2.3), prop('st_trough', at_(2.7, 2.33), (90 - side) % 360, r=0.55, h=0.6)]
+
+
 def rounds(body, stops, **kw):
     """할 자리를 옮겨 다니며 일하는 사람(12-23, 화면 = src/view/npc_rounds.gd). stops = [(서서 시작하는 동작, 자리, 볼 곳), …]. 자리 사이는 곧은 길이라 비어 있어야 한다."""
     d = npc(body, 'idle', stops[0][1], stops[0][2], **kw)
@@ -419,7 +441,7 @@ def camp_npcs():
             lines=['아이고, 이제 좀 따뜻하구나.', '이 불 밑에 옛 왕국 때 물건이 묻혀 있단다.',
                    '잿불 좀 구해 오렴. 불이 자꾸 작아져서.'],
             more={'z8': ['사슬에서 풀린 이들이 불을 쬐러 왔구나. 잘했다.']}),
-        npc('npc_smith', 'hammer', smith, anvil, hold='hammer', tint=[0.7, 0.66, 0.62], name='대장장이 두르간', talk='durgan',
+        npc('npc_smith', 'l_forge', smith, anvil, hold='hammer', tint=[0.7, 0.66, 0.62], name='대장장이 두르간', talk='durgan',
             routine=['tired', 'look_around'], look=[0.8, 0.8, 0.84, 0.62, 0.62, 0.66], size=1.12,
             lines=['고칠 거 있으면 불 있을 때 가져와.', '룬이 뒤틀린 쇠는 나도 못 펴.',
                    '날이 무뎌지면 가져와. 공짜는 아니고.'],

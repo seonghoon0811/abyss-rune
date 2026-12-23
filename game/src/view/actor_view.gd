@@ -218,12 +218,12 @@ const CLASS_CLIPS := {
 			&"haeneomi": {"anim": "l_sunset", "from": 0.0, "hit": 1.15, "warp": [[9.0, 1.0]]},       # 머리 위로 해를 부름 → 앞으로 내려쳐 떨어뜨림
 			# g1.3.308·309 다시 짠 지팡이 기술 열 — 동작은 있는 것을 빌려 첫 판정 박자만 맞춤(그래픽 멈춤 동안, 연출 전)
 			&"byeorak": {"anim": "l_bolt", "from": 0.0, "hit": 0.3, "warp": [[9.0, 1.0]]},   # 지팡이 끝으로 번개 글자 한 획 → 곧추 세우며 왼손바닥으로 자리를 짚음(g1.3.388)
-			&"bandi": {"anim": "l_read", "from": 0.0, "hit": 0.5, "warp": [[0.5, 0.746], [9.0, 1.0]]},   # 빌림: 미끄러지며 펼침(등불이 떠오름)
+			&"bandi": {"anim": "l_flow", "from": 0.0, "hit": 0.67, "warp": [[9.0, 1.0]]},   # g1.3.392 제 동작: 등불 열고 뛰어 흘러가 내려서며 들어 올림
 			&"sareoreum": {"anim": "l_icewave", "from": 0.0, "hit": 0.35, "warp": [[9.0, 1.0]]},   # 두 손으로 물미를 뒤에서 앞으로 긁어 와 지팡이째 들어 올림 · 왼손바닥 밀어 올림(g1.3.389)
 			&"geuneul": {"anim": "l_dusk", "from": 0.0, "hit": 0.26, "warp": [[9.0, 1.0]]},   # 왼손으로 빛을 움켜쥐어 끌어내리며 지팡이를 짧게 꽂고 웅크려 버팀(g1.3.389)
 			&"haetgwi": {"anim": "l_sunspear", "from": 0.0, "hit": 0.8, "warp": [[9.0, 1.0]]},   # 두 손으로 세워 모음 → 0.8초 높이 내밀어 받치고 반동을 떨며 버팀(g1.3.389)
-			&"jinggeomdari": {"anim": "l_ward", "from": 0.0, "hit": 0.45, "warp": [[0.45, 1.667], [9.0, 1.0]]},   # 빌림: 내리꽂음(건너뜀)
-			&"deungdae": {"anim": "l_ward", "from": 0.0, "hit": 0.45, "warp": [[0.45, 0.9], [9.0, 1.0]]},   # 빌림: 내리꽂아 세움(태양탑)
+			&"jinggeomdari": {"anim": "l_hop", "from": 0.0, "hit": 0.27, "warp": [[9.0, 1.0]]},   # g1.3.392 제 동작: 문자마다 내려서 짚기 넷 → 큰 진에 내리꽂음
+			&"deungdae": {"anim": "l_tower", "from": 0.0, "hit": 0.5, "warp": [[9.0, 1.0]]},   # g1.3.392 제 동작: 발 구르며 내리꽂고 왼손으로 탑을 끌어올림
 			&"boreumdal": {"anim": "l_sunset", "from": 0.0, "hit": 1.15, "warp": [[1.15, 1.917], [9.0, 1.0]]},   # 빌림: 머리 위로 부름(달)
 			&"ieumjul": {"anim": "l_read", "from": 0.0, "hit": 0.5, "warp": [[0.5, 1.429], [9.0, 1.0]]},   # 빌림: 읽고 펼침(문장)
 			&"siltarae": {"anim": "l_atk3", "from": 0.0, "hit": 0.4, "warp": [[0.4, 0.833], [9.0, 1.0]]},   # 빌림: 세 획 → 내지름(글자 폭풍)
@@ -485,7 +485,8 @@ func _drive_player(pl: Player) -> void:
 		Player.Act.DASH:
 			if new_act:
 				_dash_from = position
-				model.play_from(str(DASH_CLIP["anim"]), 0.0, clip_rate(DASH_CLIP, 0.0), 0.04)
+				# 누운 채 대시(구르며 일어남, g1.3.393): 누운 자세에서 바로 튀면 몸이 한 장면에 서 버려 길게 섞음
+				model.play_from(str(DASH_CLIP["anim"]), 0.0, clip_rate(DASH_CLIP, 0.0), 0.14 if model.current.begins_with("x_knock_") else 0.04)
 				model.set_one_hand(true)
 				_clip = DASH_CLIP
 			_tick_clip()
@@ -535,8 +536,8 @@ func _body_override(pl: Player, act: int) -> bool:
 		_clip = {}
 	# 맞아 묶임(g1.3.390, balance player.hurt): 비틀거림·넘어져 누움·일어남 — 직업마다 무기 쥔 동작(tools/assets/forge/hurt.py).
 	# 비틀거림은 섞는 시간 없이 바로(둥둥 떠 보이지 않게), 일어남은 규칙의 일어나는 시간에 빠르기를 맞춤.
-	# 몸은 직업마다 다름(g1.3.391): 파수꾼 = 대검을 땅에 박아 버팀·짚고 일어남, 길잡이 = 뒤로 뛰어 물러남·뒤구르기·굴러 일어남,
-	# 점등사 = 지팡이에 기댐·다리가 풀려 주저앉음·지팡이 붙잡고 일어남.
+	# 비틀거림은 직업마다 몸이 다름(g1.3.391). 넘어짐·일어남은 실제 사람 몸짓 기록(CMU)에서 — 넘어짐은 셋 다 90_18(발이 쓸려
+	# 날려 떨어짐, 393), 일어남은 직업마다(394): 파수꾼 한 무릎 꿇고 대검 짚고, 길잡이 뒤로 짚고 넘어 구름(몸째 옮겨 감), 점등사 지팡이 붙잡고.
 	if pl.held_kind != "" and act == Player.Act.FREE:
 		var hc := _cls_clip(pl, {"stagger": "x_stag_", "knock": "x_knock_", "rise": "x_rise_"}.get(pl.held_kind, "x_stag_"))
 		if model.current != hc and model.anim.has_animation(hc):
@@ -603,7 +604,7 @@ func _drive_class(pl: Player, cc: Dictionary, new_act: bool) -> void:
 				model.set_speed(pl.cur_speed)
 		Player.Act.DASH:
 			if new_act and cc.has("dash"):
-				_start_clip(cc["dash"], 0.04)
+				_start_clip(cc["dash"], 0.14 if model.current.begins_with("x_knock_") else 0.04)
 			elif not cc.has("dash"):
 				model.locomote(0.0, armed)   # 점멸: 몸은 그대로 서 있고 자리만 바뀐다(빛 알갱이는 ClassFx)
 			_tick_clip()

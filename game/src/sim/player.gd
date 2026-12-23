@@ -1554,6 +1554,15 @@ func _tick_held(cmd: PlayerCmd, dt: float) -> bool:
 		_start_dash(cmd)
 		iframe_t = maxf(iframe_t, float(kn.get("rise_iframe", 1.0)))
 		return true
+	if held_kind == "rise":   # 일어나며 몸이 옮겨 감(g1.3.394 길잡이 = 뒤로 짚고 넘어 구름): [거리 m, 시작 초, 끝 초] — 동작(forge/hurt.py ROLL_H)과 같은 박자
+		var mv: Array = (kn.get("rise_move", {}) as Dictionary).get(class_id, [])
+		if mv.size() == 3 and float(mv[2]) > float(mv[1]):
+			var span := float(mv[2]) - float(mv[1])
+			var u0 := clampf((held_age - dt - float(mv[1])) / span, 0.0, 1.0)
+			var u1 := clampf((held_age - float(mv[1])) / span, 0.0, 1.0)
+			var step := float(mv[0]) * (u1 * u1 * (3.0 - 2.0 * u1) - u0 * u0 * (3.0 - 2.0 * u0))
+			if step > 0.0:
+				_slide(Vector2.from_angle(facing + PI) * step)
 	if held_t > 0.0:
 		return true
 	if held_kind == "knock":   # 다 누웠음 → 일어남(일어나는 동안 무적)

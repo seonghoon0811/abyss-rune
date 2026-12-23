@@ -1776,7 +1776,8 @@ func _rebuild_map() -> void:
 			vol = Color(0.95, 0.7, 1.0)
 	_env.ambient_light_color = amb
 	_env.volumetric_fog_albedo = vol
-	Graphics.map_env(_env, dungeon)
+	Graphics.map_env(_env, dungeon, world.map.theme == "under")
+	graphics.apply(get_tree().root, _sky_light, _env)
 	# 높이 안개(g1.3.128 지하 필드, 웹만): 키 큰 지층 벽 윗단이 어둠 속으로 사라진다 — 위에서 내려다보는 카메라에 벽 윗면(평평한 흙)이
 	# 밝게 드러나 '책상 위 블록'처럼 읽혔다(첫 캡처). 음수 = 높이 오를수록 짙어짐. 다른 지도는 끈다
 	_env.fog_height = 3.0
@@ -1785,11 +1786,9 @@ func _rebuild_map() -> void:
 		_env.fog_height = -2.0
 		_env.fog_height_density = 0.07
 	if world.map.theme == "hold":   # 성채(g1.3.208): 등을 켜고 사는 곳이라 잿빛 막을 걷는다(첫 캡처에서 뜰과 성문이 뿌옇게 묻혔다)
-		_env.volumetric_fog_density = 0.005
 		_env.fog_density *= 0.4
 	_env.fog_density /= CameraRig.text_k   # 카메라가 멀어진 만큼 주인공 앞에 낀 안개가 두꺼워지지 않게(g1.3.365)
 	if world.map.theme == "under":
-		_env.volumetric_fog_density = 0.007   # 0.014는 화면 전체가 잿빛으로 뿌옜다(Forward+ 캡처) — 빛 기둥 둘레만 줄기가 서게
 		# 높이 안개는 웹(가벼운 그리기)만: 고급 그리기(Forward+)에선 높이 안개가 잿빛으로 칠해져 솟은 바위가 잿빛 판이 됐다
 		# (같은 자리 켬·끔 캡처 비교). 고급 그리기는 하늘빛을 끈 것만으로 벽 윗단이 어둠에 묻힌다
 		if not fp:

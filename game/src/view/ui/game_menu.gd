@@ -503,7 +503,7 @@ func _draw_ring() -> void:
 	var pick: Array = RING[_ring_pick]
 	var who := str(_world.data.section("player").get("name", "")) if _world != null else ""
 	if who != "":
-		_silver(c + Vector2(0, -46) * k, "  ".join(who.split("")), int(14 * k), Color(0.86, 0.7, 0.45))
+		_silver(c + Vector2(0, -60) * k, "  ".join(who.split("")), int(14 * k), Color(0.86, 0.7, 0.45))
 	_silver(c + Vector2(0, 2) * k, str(pick[1]), int(44 * k))
 	var lc := Color(0.86, 0.7, 0.45, 0.6)
 	draw_line(c + Vector2(-130, 22) * k, c + Vector2(-10, 22) * k, lc, 1.0)

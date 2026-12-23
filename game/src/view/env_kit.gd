@@ -43,7 +43,14 @@ const MATS := {
 	"hearth_rock": {"alb": 72, "tex": "stone_block", "uv": 0.5, "tint": Color(0.36, 0.34, 0.33), "sat": 0.2, "grime": 0.6},   # 바닥 화로 고리(그을린 고대 통돌)
 	"under_rock": {"alb": 88, "tex": "cliff_rock", "uv": 0.24, "tint": Color(0.5, 0.465, 0.43), "sat": 0.38},   # 굴 바위 = 바닥 암반(GROUND cave)과 같은 결
 	"ore_glow": {"color": Color(0.3, 0.1, 0.03), "emit": Color(1.0, 0.42, 0.1), "energy": 1.4},   # 주황 광맥(시안 a08 L* 49)
-	"rubble_stone": {"alb": 115, "tex": "stone_floor", "uv": 0.3, "tint": Color(0.62, 0.6, 0.57), "sat": 0.28},   # 줄눈 없는 깨진 돌(g1.3.3)
+	# 여섯째 징발군의 물건(army_kit.py): 기름 먹인 검은 천, 빛이 바랜 룬 판, 그을음으로 막힌 등 유리. 셋 다 스스로 빛나지 않는다
+	"levy_cloth": {"alb": 78, "tex": "canvas", "uv": 0.8, "tint": Color(0.33, 0.325, 0.33), "sat": 0.2},
+	"levy_rune": {"alb": 92, "tex": "stone_block", "uv": 0.6, "tint": Color(0.5, 0.47, 0.43), "sat": 0.2},
+	"levy_dead_glass": {"color": Color(0.2, 0.19, 0.175), "rough": 0.42},
+	"mono_stone": {"alb": 104, "tex": "cliff_rock", "uv": 0.34, "tint": Color(0.6, 0.55, 0.49), "sat": 0.34},   # 통돌 기둥·룬 문(mono_kit)
+	"mono_core": {"color": Color(0.26, 0.17, 0.1), "metal": 0.7, "rough": 0.55},
+	"field_rock": {"alb": 104, "tex": "cliff_rock", "uv": 0.2, "tint": Color(0.56, 0.55, 0.53), "sat": 0.24},   # 들판에 드러난 켜진 암반(crag_*)
+	"rubble_stone": {"alb": 115, "tex": "cliff_rock", "uv": 0.42, "tint": Color(0.62, 0.6, 0.57), "sat": 0.28},   # 줄눈 없는 깨진 돌(g1.3.3)
 	"ruin_dirt": {"alb": 108, "tex": "ground_dirt", "uv": 0.31, "tint": Color(0.6, 0.58, 0.55), "sat": 0.38, "grime": 0.0},
 	# g1.3.79: 깎은 목재(나무껍질 질감은 들보·기둥을 통나무 덩어리로 보이게 했다) — 모델 UV가 결을 따른다(weather.py)
 	"ruin_wood": {"alb": 100, "uvtex": "rough_wood", "tint": Color(0.55, 0.48, 0.42), "sat": 0.6},
@@ -72,7 +79,10 @@ const MATS := {
 	"lamp_crystal": {"color": Color(0.36, 0.36, 0.38), "rough": 0.3},
 	"statue_stone": {"alb": 125, "tex": "stone_floor", "uv": 0.7, "tint": Color(0.6, 0.6, 0.58), "sat": 0.25},
 	"tent_cloth": {"alb": 105, "tex": "canvas", "uv": 0.9, "tint": Color(0.5, 0.38, 0.29), "sat": 0.6},   # 가죽 덧댄 천막(갈색)
-	"tent_inner": {"color": Color(0.2, 0.19, 0.18)},
+	"sack_linen": {"alb": 112, "tex": "canvas", "uv": 0.9, "tint": Color(0.86, 0.75, 0.56), "sat": 0.75},   # 어깨에 메는 곡식 자루
+	"pail_water": {"color": Color(0.17, 0.235, 0.255), "metal": 0.25, "rough": 0.12},   # 통에 담긴 얕은 물("water"는 깊은 우물의 검은 거울이라 통에서는 구멍처럼 보인다)
+	"hay_dry": {"color": Color(0.4, 0.35, 0.24), "rough": 0.95},   # 마른풀 단
+	"tent_inner": {"color": Color(0.05, 0.047, 0.045), "dark_ok": true},
 	"tent_rope": {"color": Color(0.46, 0.42, 0.36)},
 	"tent_dirt": {"alb": 75, "tex": "canvas", "uv": 0.9, "tint": Color(0.27, 0.22, 0.18), "sat": 0.45},   # g1.3.18: 흙 튄 천막 아랫단
 	"fur": {"alb": 75, "tex": "canvas", "uv": 2.6, "tint": Color(0.24, 0.21, 0.19), "sat": 0.3},          # g1.3.18: 용마루에 걸친 털가죽
@@ -86,6 +96,11 @@ const MATS := {
 	"roof_wood": {"alb": 88, "uvtex": "rough_wood", "tint": Color(0.55, 0.48, 0.42), "sat": 0.6},
 	"roof_hide": {"alb": 90, "tex": "canvas", "uv": 1.1, "tint": Color(0.55, 0.38, 0.27), "sat": 0.7},
 	"water": {"shader": "water_still", "energy": 1.0, "dark_ok": true},   # g1.3.91: 검은 거울 + 잔물결 + 물방울 고리(셰이더)
+	"flood": {"shader": "flood", "energy": 1.0, "dark_ok": true},   # 고인 얕은 물(map floods)
+	"sheet_salt": {"shader": "ground_sheet", "energy": 1.0, "dark_ok": true, "params": {"kind": 0}},   # 땅을 덮은 것(map floods kind)
+	"sheet_ash": {"shader": "ground_sheet", "energy": 1.0, "dark_ok": true, "params": {"kind": 1}},
+	"sheet_furrow": {"shader": "ground_sheet", "energy": 1.0, "dark_ok": true, "params": {"kind": 2}},
+	"sheet_trod": {"shader": "ground_sheet", "energy": 1.0, "dark_ok": true, "params": {"kind": 3}},
 	"river": {"shader": "river_flow", "energy": 1.0, "dark_ok": true},
 	"flag_stone": {"alb": 112, "tex": "stone_road", "uv": 0.22, "tint": Color(0.5, 0.49, 0.47), "sat": 0.3, "grime": 0.0},
 	"grass_dry": {"color": Color(0.27, 0.285, 0.29)},   # g1.3.98 땅 덮개 마른 풀(시안 a01 누런 황토)과 같은 빛깔
@@ -179,7 +194,7 @@ const MODEL_SAT := {
 
 ## 플레이어를 가릴 만큼 큰 모델 → 가림 처리 재질을 쓸 수 있다(배치할 때 occ = true).
 const TALL := ["dead_tree_a", "dead_tree_b", "dead_tree_c", "dead_pine_a", "dead_pine_b", "dead_pine_c", "boulder_big", "rock_dark_a", "rock_dark_b",
-	"rock_moss_set", "rock_dark_a_lo", "rock_dark_b_lo", "rock_grey_lo", "cave_rock_a", "cave_rock_b", "cave_rock_c",
+	"rock_moss_set", "rock_dark_a_lo", "rock_dark_b_lo", "rock_grey_lo", "cave_rock_a", "cave_rock_b", "cave_rock_c", "crag_a", "crag_b", "crag_c", "mono_a", "mono_b", "mono_c", "mono_gate", "ps_stalls", "ps_mast", "ps_gate", "lv_tent", "lv_standard", "lv_wagon", "lv_frame",
 	"ruin_wall_tall", "ruin_wall_half", "ruin_wall_mid", "ruin_wall_window", "ruin_corner", "ruin_tower", "rune_stone",
 	"statue_buried", "rune_lamp", "camp_lodge", "archive_hut", "smithy", "fort_wall", "palisade",
 	"camp_tent", "camp_well", "weapon_rack", "merchant_wagon",
@@ -441,6 +456,24 @@ func wall(kind := "stone", tint := Color(0.7, 0.7, 0.72), occluder := true) -> S
 	var lum := 0.2126 * tint.r + 0.7152 * tint.g + 0.0722 * tint.b
 	var target := 120.0 * clampf(lum / 0.62, 0.55, 1.15)
 	var m := _tri(name, uv, albedo_tint(name, tint, target), 0.6, occluder and occlusion)
+	_walls[key] = m
+	return m
+
+
+## 지하 벽: 통돌을 쌓은 벽(wall_block). block = 돌 길이·높이(m).
+func block_wall(tex: String, tint: Color, alb: float, sat: float, block: Vector2, joint: float, chip: float) -> ShaderMaterial:
+	var key := "block|%s|%s|%s" % [tex, tint.to_html(), block]
+	if _walls.has(key):
+		return _walls[key]
+	var m := ShaderMaterial.new()
+	m.shader = load("res://src/view/shaders/wall_block.gdshader")
+	m.set_shader_parameter("albedo_tex", _tex(tex, "diff"))
+	m.set_shader_parameter("normal_tex", _tex(tex, "nor"))
+	m.set_shader_parameter("albedo_color", albedo_tint(tex, tint, alb))
+	m.set_shader_parameter("saturation", sat_k(sat))
+	m.set_shader_parameter("block", block)
+	m.set_shader_parameter("joint", joint)
+	m.set_shader_parameter("chip", chip)
 	_walls[key] = m
 	return m
 

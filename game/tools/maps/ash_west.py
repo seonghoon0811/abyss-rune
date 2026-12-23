@@ -136,7 +136,7 @@ def watch(s):
             ('st_longtable', 66, -1.6, 8, 1.2, .9), ('log_bench', 66, .6, 0, None, 0), ('cauldron', 70.6, -.4, 0, .7, 1.0), ('barrel', 62.6, -1.4, 0, .45, 1.0, dict(w=.75)),
             ('hay_rot', 86, 3.4, 40, 1.2, 1.8, dict(w=2.8)), ('cart_wreck', 90, 4.6, 200, 1.5, 1.2), ('firewood', 84, -16.4, 80, .8, .8), ('st_windbreak', 97, -14.6, 5, 1.0, 1.6)])
     s.props += [
-        *K.B.haul('npc_m3', (43.6, -7.4), (41, -5.6), (48.2, -6.8), (48.2, -5.6), tint=[.7, .66, .58], phase=.4, lines=['이거 다 실어도 사흘 치야.', '수레 한 대가 밭머리에서 안 돌아왔어.']),
+        *K.B.lading('npc_m3', 'sack', 3, (43.4, -7.9), -90, (48.4, -7.4), 90, tint=[.7, .66, .58], phase=.4, lines=['이거 다 실어도 사흘 치야.', '수레 한 대가 밭머리에서 안 돌아왔어.']),
         npc('npc_m4', 'idle', (86.6, -15.0), (88.6, -14.4), hold='axe', tint=[.66, .62, .56], phase=.6, lines=['젖은 건 따로 쌓아. 연기가 나면 놈들이 봐.']),
         K.B.rounds('npc_f', [('l_harvest', (85.7, -1.2), (83.7, -1.0)), ('l_pick', (83.4, .9), (83.6, -1.0)), ('l_harvest', (87.6, -3.6), (88.6, -6.0))], tint=[.78, .72, .6], lines=['이삭 반은 재야. 그래도 털어야지.']),
         npc('npc_f3', 'talk', (67.4, -3.2), (65.0, -3.4), tint=[.86, .8, .7], phase=1.1, routine=['idle'], lines=['잿물 우려내면 먹을 만해.']),
@@ -552,9 +552,11 @@ def signs(s, clip, table=SIGNS, adder=None, marks=('w_post', 'w_bridge', 'w_beac
 
     add = adder or add
     out = {}
+    before_ = Polygon()                              # 먼저 적은 구역이 이긴다(마지막 구역은 장 전체를 덮으므로 빼지 않으면 그 구역 것이 온 장에 놓인다)
     for z in s.zones:
         i = z['id']
-        own = z['poly'].intersection(clip).difference(solid)
+        own = z['poly'].difference(before_).intersection(clip).difference(solid)
+        before_ = unary_union([before_, z['poly']])
         x0, y0, x1, y1 = own.bounds
         grid = [(x + (y // 5 % 2) * 2.5, y) for y in range(int(y0) + 3, int(y1), 5) for x in range(int(x0) + 3, int(x1), 5) if own.contains(Point(x + (y // 5 % 2) * 2.5, y))]
         spots = shapely.points(np.array(grid, float).reshape(-1, 2))

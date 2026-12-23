@@ -19,7 +19,7 @@ var playing := false   ## 불러오기가 끝나 규칙이 돌기 시작했나(�
 var paused := false    ## Esc 메뉴(일시 정지)가 열려 규칙이 멈춤
 var display := Display.new()   ## 창 / 전체 화면 · 창 크기(QA 7, g1.3.173)
 signal ready_to_play
-var skip_warm := false        ## 촬영 도구만 켠다(소프트웨어 그리기에서 셰이더 미리 그리기가 4분 — 찍는 자리만 그때그때 만든다)
+var skip_warm := OS.has_environment("ABYSS_SKIP_WARM")        ## 촬영 도구만 켠다(소프트웨어 그리기에서 셰이더 미리 그리기가 4분 — 찍는 자리만 그때그때 만든다)
 var auto_graphics := true   ## 시험 도구는 끈다(소프트웨어 그리기라 fps가 늘 낮아 단계가 바뀌면 비교가 안 됨)
 var _auto_time := -1.0   ## 자동 그래픽 낮춤용 측정(-1 = 측정 안 함)
 var _auto_frames := 0
@@ -440,6 +440,7 @@ func _process(delta: float) -> void:
 	_check_cards()
 	if world == null or view == null or hud == null:
 		return
+	var ts := Time.get_ticks_usec()
 	if sound != null:
 		sound.tick(delta, paused or not playing)
 	if not playing:
@@ -454,7 +455,9 @@ func _process(delta: float) -> void:
 			return
 		hud.tick(delta)
 		return
+	hitch.main_begin(ts)
 	hitch.frame(get_viewport().get_viewport_rid(), "%s/%s%s" % [world.map.id, world.zone_id, " 싸움" if hud.target.engaged() else ""])
+	HitchLog.add(&"소리", ts)
 	var t0 := Time.get_ticks_usec()
 	var cmd := router.sample()
 	if router.lost_focus:
@@ -509,7 +512,9 @@ func _process(delta: float) -> void:
 		t2 = Time.get_ticks_usec()
 		hud.on_events(events)
 		HitchLog.add(&"소식 글자", t2)
+		t2 = Time.get_ticks_usec()
 		sound.on_events(events)
+		HitchLog.add(&"소리", t2)
 		for e in events:
 			if SAVE_EVENTS.has(e["kind"]):
 				_save()
@@ -528,6 +533,7 @@ func _process(delta: float) -> void:
 	HitchLog.add(&"창", t3)
 	_auto_check(delta)
 	hud.add_script_time(Time.get_ticks_usec() - t0)
+	hitch.main_done()
 
 
 ## 소식 중 아직 3D 그림이 없거나 훑어 두지 않은(셰이더 준비 안 된) 지도로 바뀐 것이 있으면 그 id.

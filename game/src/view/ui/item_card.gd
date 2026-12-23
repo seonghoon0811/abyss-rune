@@ -8,7 +8,7 @@ extends RefCounted
 const W := 300.0
 const PAD := 14.0
 const SLOT_NAMES := {"weapon": "무기", "helm": "투구", "armor": "갑옷", "gloves": "장갑", "boots": "장화", "amulet": "목걸이", "ring": "반지"}
-const STAT_NAMES := {"wdmg": "무기 피해", "dmg": "모든 피해", "atk": "평타 피해", "skill": "스킬 피해", "vessel": "그릇 룬 피해",
+const STAT_NAMES := {"wdmg": "무기 피해", "dmg": "모든 피해", "atk": "평타 피해", "skill": "스킬 피해", "vessel": "자동 룬 피해",
 	"hp": "생명의 빛", "hp_pct": "생명의 빛", "guard": "받는 피해 줄임", "regen": "온기", "rune": "룬빛 최대", "rune_regen": "룬빛 회복",
 	"crit": "치명 확률", "crit_mul": "치명 피해", "speed": "이동", "cd": "재사용 대기 줄임", "kill_hp": "처치 때 생명",
 	"area": "스킬 넓이", "elite_dmg": "정예·보스 피해", "crowd_dmg": "무리 속 피해", "flask": "숨등 회복",
@@ -151,16 +151,14 @@ static func draw(ci: CanvasItem, at: Vector2, rs: Array[Dictionary], grade: int)
 	var r := Rect2(at, Vector2(W, height(rs)))
 	UiProbe.box(ci, r, "장비 카드")
 	var col := Gear.grade_color(grade)
-	ci.draw_rect(r, Color(0.03, 0.03, 0.034, 0.97))
-	# 이름 띠: 위에서 등급 색이 옅게 번지다 사라짐(디아블로4 풍선 머리 색 띠 자리 — 여기선 빛만)
+	Pane.tip(ci, r)
+	# 이름 띠: 위에서 등급 색이 옅게 번지다 사라짐(디아블로4 풍선 머리 색 띠 자리 — 여기선 빛만, 테 안쪽에)
 	for k in 8:
-		ci.draw_rect(Rect2(r.position + Vector2(0, k * 6.0), Vector2(W, 6.0)), Color(col, 0.10 * (1.0 - float(k) / 8.0)))
-	ci.draw_rect(r, Color(UiKit.ALLOY, 0.5), false, 1.0)
-	ci.draw_line(r.position + Vector2(10, 0), r.position + Vector2(W - 10, 0), Color(col, 0.85), 1.5)
+		ci.draw_rect(Rect2(r.position + Vector2(5, 5 + k * 6.0), Vector2(W - 10.0, 6.0)), Color(col, 0.09 * (1.0 - float(k) / 8.0)))
 	var y := r.position.y + PAD
 	for row in rs:
 		if row.has("rule"):
-			ci.draw_line(Vector2(r.position.x + PAD, y + 5.0), Vector2(r.end.x - PAD, y + 5.0), Color(UiKit.ALLOY_DIM, 0.7), 1.0)
+			Pane.rule(ci, Vector2(r.position.x + PAD, y + 5.0), Vector2(r.end.x - PAD, y + 5.0), false)
 			y += 11.0
 			continue
 		y += float(row.get("gap", 0.0))
