@@ -200,9 +200,9 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 	return _gathered(out, map, s, nav, rng, lv_max)
 
 
-## 적이 강한 곳일수록 무리가 크다(g1.3.377). 크기 = spawn.pack_grow의 base + per_lv × 구역 레벨(from_lv부터, cap까지).
+## 적이 강한 곳일수록 무리가 크다(g1.3.395). 크기 = spawn.pack_grow의 base + per_lv × 구역 레벨(from_lv부터, cap까지).
 ## 먼저 같은 구역·같은 집단의 이웃 무리를 whole마리까지 모으고, 나머지는 보통 적을 더 세워 채운다. 더 세운 만큼 보통 적 한 마리의
-## 몫(share: 경험치·장비·빛)을 나누므로 들판 전체에서 얻는 것은 그대로다. 던전(g1.3.398)은 방마다 서너 마리뿐이라 방 옆 무리(near 안)만
+## 몫(share: 경험치·장비·빛)을 나누므로 들판 전체에서 얻는 것은 그대로다. 던전(g1.3.400)은 방마다 서너 마리뿐이라 방 옆 무리(near 안)만
 ## 모으고, 무리 하나가 whole마리 몫까지 준다. 좁은 곳은 cap_by로 끝을 낮춘다. 주인공이 낮은 레벨로 들어오면 lv_max까지만 커진다.
 ## 입구 둘레·야영지 둘레·거점·이야기 무리·보상 무리는 모으지 않는다(grow 표시가 없음).
 static func _gathered(packs: Array[Dictionary], map: MapDef, s: Dictionary, nav: NavGrid, rng: Rng, lv_max: int) -> Array[Dictionary]:

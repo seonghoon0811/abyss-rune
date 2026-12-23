@@ -123,7 +123,7 @@ func test_rank_up_and_reset() -> void:
 	for i in 4:
 		g.rank_up(&"skill_q")
 	check(g.rank(&"skill_q") == 5 and not g.rank_up(&"skill_q"), "랭크 5에서 멈춤")
-	check(is_equal_approx(g.rank_k(&"skill_q"), 1.4), "랭크 5 = 피해 +40%")
+	check(is_equal_approx(g.rank_k(&"skill_q"), 1.8), "랭크 5 = 피해 +80%(12-23 장비 판 8: rank_k 0.2)")
 	check(g.train_pts() == top - 3 - 4, "쓴 점 = 배움 3 + 랭크 4(첫 기술 랭크 1은 공짜)")
 	g.reset_training()
 	check(g.train_pts() == top and g.rank(&"skill_q") == 1 and g.rank(&"skill_w") == 0, "되돌리기는 점을 다 돌려주고 첫 기술은 남긴다")
@@ -403,3 +403,35 @@ func test_early_hurt_curve() -> void:
 		if lv <= int(g.cfg["early_hurt_from"]):
 			check(is_equal_approx(k, float(g.cfg["early_hurt"])), "레벨 %d까지 같은 값" % lv)
 	check(last == 1.0, "끝나면 제값")
+
+
+## 자동 룬 공명(g1.3.369, 장비 판 8): 그릇 자동 룬 계열 + 기술 속성 돌 계열을 함께 셈 → 2·3·4·5개에 그 계열 피해 +8·24·40·55%.
+func test_auto_rune_resonance() -> void:
+	var w := _world()
+	var g := w.player.growth
+	var e := w.add_enemy("dummy", w.player.pos + Vector2(3, 0))
+	g.vessel = ["berserker.wave", "", "", "", ""]
+	w.reso_dirty()
+	var base_wave := w.out_k(e, "auto", &"wave")
+	near(w.reso_k("ember"), 0.0, 0.001, "잿불 하나 = 공명 없음")
+	g.vessel = ["berserker.wave", "berserker.blades", "", "", ""]
+	w.reso_dirty()
+	near(w.reso_k("ember"), 0.08, 0.001, "잿불 둘 = +8%")
+	near(w.out_k(e, "auto", &"wave") / base_wave, 1.08, 0.001, "잿불 자동 룬 피해 +8%")
+	var after := w.out_k(e, "auto", &"afterimage")
+	g.vessel = ["berserker.wave", "berserker.blades", "berserker.afterimage", "", ""]
+	w.reso_dirty()
+	near(w.out_k(e, "auto", &"afterimage") / after, 1.0, 0.001, "칼날 하나뿐인 잔향은 그대로")
+	var sk0 := w.out_k(e, "skill", &"skill_q")
+	w.player.skills[&"skill_q"]["elems"] = {"ember": 0.2}
+	w.reso_dirty()
+	eq(int(w.reso_counts().get("ember", 0)), 3, "속성 돌도 함께 셈(자동 룬 둘 + 돌 하나)")
+	near(w.reso_k("ember"), 0.24, 0.001, "셋 = +24%")
+	near(w.out_k(e, "skill", &"skill_q") / sk0, 1.24, 0.001, "잿불 돌을 낀 기술 피해도 +24%")
+	g.vessel = ["berserker.wave", "berserker.blades", "berserker.burst", "", ""]
+	for k: StringName in [&"skill_w", &"skill_e"]:
+		w.player.skills[k]["elems"] = {"ember": 0.1}
+	w.reso_dirty()
+	near(w.reso_k("ember"), 0.55, 0.001, "여섯(다섯 넘음) = +55%")
+	eq(w.reso_top(), "ember", "공명 색 = 가장 많이 모인 계열")
+	World.release_made()

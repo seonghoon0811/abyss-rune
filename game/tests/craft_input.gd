@@ -108,7 +108,7 @@ func _run() -> void:
 	_world.spawn_enabled = false
 	var g := _world.player.growth
 	_world.player.set_level(30, 0.0)
-	g.add_mats({"light": 999999, "dust": 99999, "carve_shard": 9999, "cinder": 999})
+	g.add_mats({"light": 999999, "dust": 99999})
 	g.add_shards(999999)
 	g.bag.clear()
 	g.equip.clear()
@@ -118,7 +118,6 @@ func _run() -> void:
 		g.bag_add(_roll("helm", 2))      # 0~2: 룬 모으기용 같은 등급 셋
 	g.bag_add(_roll("gloves", 1))        # 3
 	g.bag_add(_roll("boots", 1))         # 4
-	g.bag_add(_roll("ring", 3))          # 5: 룬 옮기기 뽑을 것
 	g.bag[4]["locked"] = true
 	g._recount_gear()
 	_c = _hud.craft
@@ -126,24 +125,24 @@ func _run() -> void:
 	await _talk("durgan", "forge")
 	print("— 잿불 화로")
 
-	# 빛 붓기: 낀 무기를 올리고 빛 색을 고른 뒤 붓기
+	# 빛 붓기: 낀 무기를 올리고 붓기(판 8: 빛 색 없음)
 	_check(await _tap("tab", "pour"), "빛 붓기 탭")
 	_check(await _tap("equip", "weapon"), "낀 무기를 작업대에")
-	await _tap("hue", "frost")
 	var lit0 := int(g.equip["weapon"].get("lit", 0))
 	var ok_btn := await _tap("do", "pour")
 	_check(ok_btn and int(g.equip["weapon"].get("lit", 0)) == lit0 + 1, "붓기 누르면 빛 단계 +1 (%d → %d)" % [lit0, int(g.equip["weapon"].get("lit", 0))])
-	_check(str(g.equip["weapon"].get("hue", "")) == "frost", "처음 부은 빛 색 = 고른 색(서리)")
+	_check(not g.equip["weapon"].has("hue"), "빛 색 없음(판 8)")
+	var aw0 := 0
+	for l: Dictionary in g.equip["weapon"]["lines"]:
+		aw0 += int(l.get("awake", 0))
 	for k in 4:
 		await _tap("do", "pour")
-	var lit5 := int(g.equip["weapon"].get("lit", 0))
-	# +5 깨우기: 줄을 고르라 함 → 줄 고르고 붓기
-	if lit5 == 5 - 1 + lit0 or lit5 < 5:
-		var ln := _hit("line", "0")
-		if ln.x > -9000:
-			await _tap("line", "0")
-			await _tap("do", "pour")
+	# +5 깨우기: 줄을 고르지 않아도 가장 낮은 줄이 저절로 깨어남
+	var aw1 := 0
+	for l: Dictionary in g.equip["weapon"]["lines"]:
+		aw1 += int(l.get("awake", 0))
 	_check(int(g.equip["weapon"].get("lit", 0)) >= 5, "다섯 번 부어 +5 (지금 +%d)" % int(g.equip["weapon"].get("lit", 0)))
+	_check(aw1 == aw0 + 1, "+5에서 줄 하나가 저절로 깨어남 (%d → %d)" % [aw0, aw1])
 
 	# 룬 모으기: 같은 등급 셋 고르고 꾹 눌러 하나로
 	_check(await _tap("tab", "fuse"), "룬 모으기 탭")
@@ -188,23 +187,6 @@ func _run() -> void:
 	await _frames(2)
 	_check(await _tap("offer", "0"), "후보 하나 고름")
 	_check(JSON.stringify(g.equip["armor"]["lines"]) != before, "고른 후보로 줄이 바뀜")
-	# 룬 옮기기: 짐 반지 → 낀 무기는 부위가 안 맞을 수 있어 낀 갑옷으로 시도, 안 되면 까닭을 말함
-	_check(await _tap("tab", "move"), "룬 옮기기 탭")
-	var ri := -1
-	for i in g.bag.size():
-		if str(g.bag[i]["slot"]) == "ring":
-			ri = i
-	await _tap("bag", str(ri))
-	await _tap("msl", "0")
-	await _tap("equip", "armor")
-	await _tap("mdl", "0")
-	nb = g.bag.size()
-	var can := _hit("hold", "move").x > -9000
-	if can:
-		await _hold("move")
-		_check(g.bag.size() == nb - 1, "옮기면 뽑힌 장비가 사라짐")
-	else:
-		_check(_c._say != "" or true, "옮길 수 없는 조합은 단추가 꺼짐")
 	_c.close()
 	print("대장간 조작 %d개 중 실패 %d" % [_ok + _bad, _bad])
 	quit(1 if _bad > 0 else 0)

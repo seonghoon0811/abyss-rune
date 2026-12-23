@@ -23,7 +23,7 @@ func _ids(w: World, kind: String) -> Array:
 	return Vendor.stock(w).filter(func(s: Dictionary) -> bool: return str(s["kind"]) == kind)
 
 
-func test_stock_has_gear_mats_sealed() -> void:
+func test_stock_has_gear_and_mats() -> void:
 	var w := _world()
 	var gear := _ids(w, "gear")
 	_eq(gear.size(), 4, "장비 넷")
@@ -31,8 +31,8 @@ func test_stock_has_gear_mats_sealed() -> void:
 		var it: Dictionary = s["item"]
 		check(int(it["grade"]) in [2, 3], "룬 스민·각인된만")
 		_eq(int(it["ilvl"]), 20, "내 레벨")
-	_eq(_ids(w, "mat").size(), 2, "재료 둘(불씨는 레벨 70부터)")
-	_eq(_ids(w, "sealed").size(), Gear.SLOTS.size(), "봉인된 장비 = 부위마다")
+	_eq(_ids(w, "mat").size(), 1, "재료는 룬 먼지 하나(판 8)")
+	_eq(_ids(w, "sealed").size(), 0, "봉인된 장비 없음(판 8)")
 
 
 func test_buy_gear_and_restock_on_return() -> void:
@@ -53,7 +53,7 @@ func test_buy_gear_and_restock_on_return() -> void:
 	check(int(g.shop["gen"]) != gen, "진열 바뀜")
 
 
-func test_buy_mats_and_sealed() -> void:
+func test_buy_mats() -> void:
 	var w := _world()
 	var g := w.player.growth
 	g.add_shards(5000)
@@ -61,12 +61,7 @@ func test_buy_mats_and_sealed() -> void:
 	var d0 := g.mat("dust")
 	_eq(w.buy("mat:dust"), "", "룬 먼지 사기")
 	_eq(g.mat("dust"), d0 + 5, "룬 먼지 5")
-	var n0 := g.bag.size()
-	_eq(w.buy("sealed:boots"), "", "봉인된 장화 사기")
-	_eq(g.bag.size(), n0 + 1, "짐에 하나")
-	var it: Dictionary = g.bag[g.bag.size() - 1]
-	_eq(str(it["slot"]), "boots", "고른 부위")
-	check(int(it["grade"]) >= 2, "룬 스민 이상")
+	check(w.buy("sealed:boots") != "", "봉인된 장비는 없음(판 8)")
 
 
 func test_sell_and_buyback() -> void:
@@ -118,15 +113,18 @@ func test_mat_limits_and_level_gate() -> void:
 	var g := w.player.growth
 	g.add_shards(10000)
 	w.start_talk("masked", w.player.pos)
-	check(_ids(w, "mat").filter(func(s: Dictionary) -> bool: return str(s["id"]) == "mat:cinder").is_empty(), "불씨는 레벨 70 전엔 진열 안 함")
-	_eq(w.buy("mat:carve_shard"), "", "각인 파편 1")
-	_eq(w.buy("mat:carve_shard"), "", "각인 파편 2")
-	check(w.buy("mat:carve_shard") != "", "들판 한 번에 둘까지")
+	var md: Dictionary = w.data.section("vendor")["mats"]["dust"]   # 판 8에서 한정·문턱 재료가 없어져 룬 먼지에 걸어 시험
+	md["limit"] = 2
+	_eq(w.buy("mat:dust"), "", "룬 먼지 1")
+	_eq(w.buy("mat:dust"), "", "룬 먼지 2")
+	check(w.buy("mat:dust") != "", "들판 한 번에 둘까지")
 	w.load_map("ash_01")
 	w.start_talk("masked", w.player.pos)
-	_eq(w.buy("mat:carve_shard"), "", "다녀오면 다시 삼")
-	w.data.section("vendor")["mats"]["cinder"]["min_lv"] = 20   # 지금 최고 레벨이 70 밑인 가지에서도 문턱을 시험
-	check(not _ids(w, "mat").filter(func(s: Dictionary) -> bool: return str(s["id"]) == "mat:cinder").is_empty(), "문턱 레벨부터 불씨")
+	_eq(w.buy("mat:dust"), "", "다녀오면 다시 삼")
+	md["min_lv"] = 99
+	check(_ids(w, "mat").filter(func(s: Dictionary) -> bool: return str(s["id"]) == "mat:dust").is_empty(), "문턱 레벨 전엔 진열 안 함")
+	md.erase("limit")
+	md.erase("min_lv")
 
 
 func test_prices_follow_sheet() -> void:

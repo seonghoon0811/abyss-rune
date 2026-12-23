@@ -1,5 +1,5 @@
 extends SceneTree
-## 적 무리 하나와 싸우는 장면 찍기·렉 재기(g1.3.398). 무리 키우기를 켠 판과 끈 판을 같은 자리에서 견준다.
+## 적 무리 하나와 싸우는 장면 찍기·렉 재기(g1.3.400). 무리 키우기를 켠 판과 끈 판을 같은 자리에서 견준다.
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path game --rendering-driver opengl3 --fixed-fps 30 --resolution 1280x720 \
 ##     -s res://tests/pack_film.gd -- --map=rift_01 --lv=52 --secs=9 --out=/tmp/f [--grow=0] [--tree=str=40:aaaaa] [--gfx=0] [--skip=skill_q(안 쓸 칸)]
 ##   --cost=1(--seed=1로 같은 배치): 그림 대신 잰다 — 홀수 장은 그리지 않고 한 장의 CPU 시간을, 짝수 장은 그리기 호출·삼각형을 센다(작은 해상도로 돌릴 것).

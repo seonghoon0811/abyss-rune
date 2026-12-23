@@ -5,7 +5,7 @@ extends TestCase
 func _world() -> World:
 	var w := World.new(default_data(), 3, "ash_01")
 	w.spawn_enabled = false
-	w.player.growth.add_mats({"light": 9999, "dust": 9999, "carve_shard": 999, "cinder": 99})
+	w.player.growth.add_mats({"light": 9999, "dust": 9999})
 	return w
 
 

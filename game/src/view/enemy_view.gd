@@ -397,7 +397,7 @@ func _drive_anim(delta: float) -> void:
 		model.position.x = 0.0
 	model.foe_gait = 0.0
 	model.set_speed(0.0)
-	if model.lean != null:   # 겨누고 버티는 자세가 석상처럼 굳지 않게(g1.3.399)
+	if model.lean != null:   # 겨누고 버티는 자세가 석상처럼 굳지 않게(g1.3.401)
 		var busy := e.state in [Enemy.State.WINDUP, Enemy.State.RECOVER, Enemy.State.MOVE]
 		model.lean.strain = move_toward(model.lean.strain, 1.0 if busy else 0.0, delta * 4.0)
 		model.lean.strain_t = world_time + float(e.id) * 0.37

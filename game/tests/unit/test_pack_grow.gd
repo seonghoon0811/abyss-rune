@@ -1,5 +1,5 @@
 extends TestCase
-## 강한 곳일수록 큰 무리(g1.3.377, spawn.pack_grow).
+## 강한 곳일수록 큰 무리(g1.3.395, spawn.pack_grow).
 
 
 func _world(map_id: String, lv: int, from_lv: int) -> World:
@@ -34,7 +34,7 @@ func test_packs_grow_and_worth_stays() -> void:
 			check(e.share == 1.0, "정예·네임드의 몫은 그대로")
 
 
-## 던전(g1.3.398): 무리는 커지되 방 수만큼 남고, 좁은 곳은 낮춘 끝을 넘지 않는다. 한 무리가 주는 몫은 열 마리쯤까지, 겹쳐 서지 않는다.
+## 던전(g1.3.400): 무리는 커지되 방 수만큼 남고, 좁은 곳은 낮춘 끝을 넘지 않는다. 한 무리가 주는 몫은 열 마리쯤까지, 겹쳐 서지 않는다.
 func test_dungeon_packs_grow() -> void:
 	for row: Array in [["dungeon_02", 28, 21], ["rift_01", 52, 28], ["monastery_03", 14, 20]]:
 		var a := _world(row[0], row[1], 999)

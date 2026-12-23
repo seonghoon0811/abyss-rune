@@ -3,6 +3,7 @@ extends SceneTree
 ##   godot --headless --path game -s res://tests/prologue_bot.gd -- [--class=hunter] [--seeds=6] [--rush]
 ## 결과: 불가에서 깨어나 첫 말이 끝날 때까지 걸린 시간 · 자리마다 닿은 시각 · 쓰러진 수 · 가장 적었던 생명. --rush = 싸우지 않고 달리기만.
 
+const Hand := preload("res://tests/human_hand.gd")
 var _listen := false   ## --listen = 말이 나오는 동안 싸움이 없으면 서서 듣는다(가장 느긋한 사람)
 var _script := false   ## --script = 나온 말을 시각과 함께
 
@@ -49,6 +50,7 @@ func _run(c: String, sd: int, rush: bool) -> void:
 	var times: Array[String] = []
 	var said: Array[String] = []
 	var talk := 0.0
+	var hand := Hand.new(sd)   # 사람 손: 마우스 하나, 한 번에 한 곳(tests/human_hand.gd)
 	while w.time < 420.0:
 		var cmd := PlayerCmd.new()
 		var foe: Enemy = null
@@ -85,7 +87,7 @@ func _run(c: String, sd: int, rush: bool) -> void:
 				seen["step"] = next
 			cmd.cursor = w.player.pos + (Vector2(seen["step"]) - w.player.pos).normalized() * 6.0
 		var was := w.player.act == Player.Act.DOWN
-		w.step(cmd)
+		w.step(hand.act(w, cmd))
 		for ev: Dictionary in w.events.drain():
 			if ev["kind"] == &"quest_line" and str(ev["scene"]).begins_with("pro:"):
 				talk += float(ev["time"])

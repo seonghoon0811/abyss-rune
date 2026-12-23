@@ -66,16 +66,14 @@ func test_random_gear_actions_keep_items_safe() -> void:
 	var w := _world()
 	var g := w.player.growth
 	w.player.set_level(30, 0.0)
-	g.add_mats({"light": 999999, "dust": 99999, "carve_shard": 9999, "cinder": 999})
+	g.add_mats({"light": 999999, "dust": 99999})
 	g.add_shards(999999)
-	g.add_stone("ember:1", 3)
-	g.add_stone("frost:1", 2)
 	for k in 30:
 		g.bag_add(_roll(w, k))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4242
-	var ops := ["pick", "equip", "unequip", "sort", "move", "lock", "salvage", "pour", "fuse", "rune_move", "sell", "buy_back", "stash_put", "stash_take", "save",
-		"buy", "vault", "reread", "stone"]
+	var ops := ["pick", "equip", "unequip", "sort", "move", "lock", "salvage", "pour", "fuse", "sell", "buy_back", "stash_put", "stash_take", "save",
+		"buy", "vault", "reread"]
 	var done := {}
 	for step in 600:
 		var op: String = ops[rng.randi() % ops.size()]
@@ -120,7 +118,7 @@ func test_random_gear_actions_keep_items_safe() -> void:
 				w.start_talk("durgan", w.player.pos)
 				var keys: Array = g.equip.keys()
 				if not keys.is_empty():
-					var why := w.craft_pour("equip:" + str(keys[0]), 0, "ember")
+					var why := w.craft_pour("equip:" + str(keys[0]))
 					if why == "":
 						done["pour_ok"] = int(done.get("pour_ok", 0)) + 1
 			"fuse":
@@ -143,13 +141,6 @@ func test_random_gear_actions_keep_items_safe() -> void:
 						if why == "" and g.bag.size() != bs - 2:
 							_fail("룬 모으기: 셋 → 하나여야 함(%d → %d)" % [bs, g.bag.size()])
 						break
-			"rune_move":
-				keep = false
-				w.start_talk("reader", w.player.pos)
-				var keys: Array = g.equip.keys()
-				if bs > 0 and not keys.is_empty():
-					if w.craft_move(bi, 0, "equip:" + str(keys[0]), 0) == "":
-						done["move_ok"] = int(done.get("move_ok", 0)) + 1
 			"sell":
 				keep = false   # 되사기 목록은 12개를 넘으면 옛것이 사라짐
 				w.start_talk("masked", w.player.pos)
@@ -174,10 +165,10 @@ func test_random_gear_actions_keep_items_safe() -> void:
 				w.start_talk("vault", w.player.pos)
 				w.stash_take(0)
 			"buy":
-				keep = false   # 사면 진열 → 짐(수 그대로), 봉인된 것은 새로 생김
+				keep = false   # 사면 진열 → 짐(수 그대로)
 				w.start_talk("masked", w.player.pos)
 				var st: Array = Vendor.stock(w)
-				var gs: Array = st.filter(func(x: Dictionary) -> bool: return str(x["kind"]) in ["gear", "sealed"])
+				var gs: Array = st.filter(func(x: Dictionary) -> bool: return str(x["kind"]) == "gear")
 				if not gs.is_empty():
 					var pick: Dictionary = gs[rng.randi() % gs.size()]
 					var nb := g.bag.size()
@@ -206,33 +197,6 @@ func test_random_gear_actions_keep_items_safe() -> void:
 					if w.craft_reread(wh, 0) == "":
 						w.craft_reread_pick(wh, rng.randi() % 3)
 						done["reread_ok"] = int(done.get("reread_ok", 0)) + 1
-			"stone":
-				w.start_talk("reader", w.player.pos)
-				var keys: Array = g.equip.keys()
-				if not keys.is_empty():
-					var wh := "equip:" + str(keys[0])
-					var it := w.gear_at(wh)
-					w.craft_socket_open(wh)
-					var socks: Array = it.get("sockets", [])
-					var n_before := 0
-					for v: int in g.stones.values():
-						n_before += v
-					for k in socks.size():
-						n_before += 1 if str(socks[k]) != "" else 0
-					if not socks.is_empty():
-						if str(socks[0]) == "" and not g.stones.is_empty():
-							if w.craft_stone_set(wh, 0, str(g.stones.keys()[0])) == "":
-								done["stone_set"] = int(done.get("stone_set", 0)) + 1
-						elif str(socks[0]) != "":
-							if w.craft_stone_take(wh, 0) == "":
-								done["stone_take"] = int(done.get("stone_take", 0)) + 1
-					var n_after := 0
-					for v: int in g.stones.values():
-						n_after += v
-					for k in socks.size():
-						n_after += 1 if str(socks[k]) != "" else 0
-					if n_after != n_before:
-						_fail("룬석: 박고 빼도 수가 그대로여야 함(%d → %d)" % [n_before, n_after])
 			"save":
 				var d := g.to_dict()
 				var vd := w.vault.to_dict()

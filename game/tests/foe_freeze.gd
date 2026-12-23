@@ -1,5 +1,5 @@
 extends SceneTree
-## 적·보스가 굳은 자세로 미끄러지는 것 찾기(g1.3.399, 성훈 님 「모션 똑같이 공중부양하고 이펙트만」 — freeze_audit는 주인공, 이것은 적).
+## 적·보스가 굳은 자세로 미끄러지는 것 찾기(g1.3.401, 성훈 님 「모션 똑같이 공중부양하고 이펙트만」 — freeze_audit는 주인공, 이것은 적).
 ## 실제 게임(보기 포함)에서 적 하나씩 세워 놓고, 기술을 하나씩 걸고 이어서 달아나는 주인공을 secs초 쫓게 하며 뼈를 잰다.
 ##   godot --headless --path game --fixed-fps 30 -s res://tests/foe_freeze.gd -- --foes=husk,named:elda,boss:morc@dungeon_02 [--secs=12] [--part=0/3]
 ##   --foes를 빼면 게임의 모든 적. --part=k/n이면 그 몫만(나눠 돌리기).

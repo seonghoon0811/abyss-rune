@@ -11,6 +11,7 @@ var _bad: Dictionary = {}
 var _w: World
 var _data: GameData
 var _cmd := PlayerCmd.new()
+var _hand := (preload("res://tests/human_hand.gd")).new(1)   # 사람 손
 var _deaths := 0
 var _picked := 0
 var _events: Dictionary = {}
@@ -75,7 +76,7 @@ func _step() -> void:
 	var p0 := pl.pos
 	var m0 := _w.map.id
 	var act0 := pl.act
-	_w.step(_cmd)
+	_w.step(_hand.act(_w, _cmd))
 	_cmd.clear_presses()
 	_maps[m0] = snappedf(float(_maps.get(m0, 0.0)) + _w.dt / 60.0, 0.001)
 	if is_nan(pl.pos.x) or is_nan(pl.hp) or is_nan(pl.rune):

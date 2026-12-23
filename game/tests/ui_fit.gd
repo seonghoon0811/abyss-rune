@@ -85,7 +85,7 @@ func _fill() -> void:
 			it["locked"] = true
 		else:
 			it["lit"] = 1 + k
-	g.add_mats({"light": 99999, "cinder": 999, "dust": 9999, "carve_shard": 999})
+	g.add_mats({"light": 99999, "dust": 9999})
 	g._recount_gear()
 	pl.refresh_stats()
 	for m: String in ["dungeon_01"]:
