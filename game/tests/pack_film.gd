@@ -1,7 +1,7 @@
 extends SceneTree
 ## 적 무리 하나와 싸우는 장면 찍기·렉 재기(g1.3.398). 무리 키우기를 켠 판과 끈 판을 같은 자리에서 견준다.
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path game --rendering-driver opengl3 --fixed-fps 30 --resolution 1280x720 \
-##     -s res://tests/pack_film.gd -- --map=rift_01 --lv=52 --secs=9 --out=/tmp/f [--grow=0] [--tree=str=40:aaaaa] [--gfx=0]
+##     -s res://tests/pack_film.gd -- --map=rift_01 --lv=52 --secs=9 --out=/tmp/f [--grow=0] [--tree=str=40:aaaaa] [--gfx=0] [--skip=skill_q(안 쓸 칸)]
 ##   --cost=1(--seed=1로 같은 배치): 그림 대신 잰다 — 홀수 장은 그리지 않고 한 장의 CPU 시간을, 짝수 장은 그리기 호출·삼각형을 센다(작은 해상도로 돌릴 것).
 ## 주인공은 그 레벨의 장비를 입고(balance_arena와 같게) 쓰러지지 않는다. 적의 생명·공격은 게임 그대로.
 
@@ -13,7 +13,7 @@ var _aim := Vector2.ZERO
 var _foe := -1
 var _wait := 0.0
 var _beat := 0
-var _a := {"map": "rift_01", "lv": "52", "secs": "9", "out": "/tmp/pack_film", "grow": "1", "tree": "", "cost": "0", "gfx": "-1"}
+var _a := {"map": "rift_01", "lv": "52", "secs": "9", "out": "/tmp/pack_film", "grow": "1", "tree": "", "cost": "0", "gfx": "-1", "skip": ""}
 
 
 func _initialize() -> void:
@@ -137,7 +137,7 @@ func _play(w: World, cmd: PlayerCmd, at: Vector2) -> void:
 		_next = "hit"
 		if e.pos.distance_to(pl.pos) < 5.5 and _beat % 3 == 0:
 			for k: StringName in Player.SKILL_KEYS:
-				if pl._skill_ready(k):
+				if pl._skill_ready(k) and not str(k) in str(_a["skip"]).split(","):
 					_next = str(k)
 					break
 		elif _beat % 7 == 5:   # 무리 옆으로 자리를 옮긴다
