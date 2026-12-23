@@ -98,17 +98,17 @@ def mats():
     M["groove"] = R.mat_principled("groove", (0.008, 0.008, 0.009), 0.0, 0.9)
     M["ember"] = R.mat_principled("ember", (0.4, 0.18, 0.05), 0.0, 0.35, (1.0, 0.5, 0.16), 10.0)
     M["ember_core"] = R.mat_principled("ember_core", (0.4, 0.18, 0.05), 0.0, 0.35, (1.0, 0.5, 0.16), 7.0)
-    M["ember_lo"] = R.mat_principled("ember_lo", (0.3, 0.14, 0.04), 0.0, 0.4, (1.0, 0.42, 0.12), 4.0)
+    M["ember_lo"] = R.mat_principled("ember_lo", (0.3, 0.14, 0.04), 0.0, 0.4, (1.0, 0.36, 0.08), 2.5)
     return M
 
 
-def scene(w_px, h_px, samples=40):
+def scene(w_px, h_px, samples=40, sun_k=1.0):
     sc = R.reset((int(w_px * K), int(h_px * K)), samples)
     sc.render.film_transparent = True
     R.camera((0, 0, 20), (0, 0, 0), ortho=max(w_px, h_px) / U)
     # 왼쪽 위에서 낮게 드는 등불 빛(두께가 보이게) + 오른쪽 아래 차가운 테두리 빛 + 위에서 약한 채움
-    R.light("SUN", (0, 0, 5), (58, 0, -135), 3.2, (1.0, 0.84, 0.66))
-    R.light("SUN", (0, 0, 5), (66, 0, 45), 1.4, (0.66, 0.78, 1.0))
+    R.light("SUN", (0, 0, 5), (58, 0, -135), 3.2 * sun_k, (1.0, 0.84, 0.66))
+    R.light("SUN", (0, 0, 5), (66, 0, 45), 1.4 * sun_k, (0.66, 0.78, 1.0))
     R.light("SUN", (0, 0, 5), (0, 0, 0), 0.25, (1, 1, 1))
     return sc
 
@@ -211,6 +211,162 @@ def rule(M, w_px):
     node(M, -w / 2 + 0.05, 0, 0.035, 0.04)
 
 
+TEX = os.path.normpath(os.path.join(HERE, "..", "..", "assets", "textures"))
+
+
+def mat_tex(name, stem, tint=(1, 1, 1), scale=0.5, metal=0.0, rough=0.8, nor_k=1.0, emit=None):
+    """스캔 질감(assets/textures/<stem>_diff/_nor) 재질 — 물체 좌표로 깔고 tint를 곱한다."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    p = nt.nodes["Principled BSDF"]
+    p.inputs["Metallic"].default_value = metal
+    p.inputs["Roughness"].default_value = rough
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (scale, scale, scale)
+    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+    di = nt.nodes.new("ShaderNodeTexImage")
+    di.image = bpy.data.images.load(os.path.join(TEX, stem + "_diff.jpg"))
+    nt.links.new(mp.outputs["Vector"], di.inputs["Vector"])
+    mul = nt.nodes.new("ShaderNodeMix")
+    mul.data_type = "RGBA"
+    mul.blend_type = "MULTIPLY"
+    mul.inputs[0].default_value = 1.0
+    nt.links.new(di.outputs["Color"], mul.inputs[6])
+    mul.inputs[7].default_value = (*tint, 1)
+    nt.links.new(mul.outputs[2], p.inputs["Base Color"])
+    npath = os.path.join(TEX, stem + "_nor.jpg")
+    if os.path.exists(npath):
+        ni = nt.nodes.new("ShaderNodeTexImage")
+        ni.image = bpy.data.images.load(npath)
+        ni.image.colorspace_settings.name = "Non-Color"
+        nt.links.new(mp.outputs["Vector"], ni.inputs["Vector"])
+        nm = nt.nodes.new("ShaderNodeNormalMap")
+        nm.inputs["Strength"].default_value = nor_k
+        nt.links.new(ni.outputs["Color"], nm.inputs["Color"])
+        nt.links.new(nm.outputs["Normal"], p.inputs["Normal"])
+    if emit is not None:
+        p.inputs["Emission Color"].default_value = (*emit[0], 1)
+        p.inputs["Emission Strength"].default_value = emit[1]
+    return m
+
+
+def mat_scorched(name, scale=2.2):
+    """그을린 돌: 보로노이 금(갈라진 판) + 얼룩 + 금 안쪽은 더 검게."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    p = nt.nodes["Principled BSDF"]
+    p.inputs["Metallic"].default_value = 0.0
+    p.inputs["Roughness"].default_value = 0.82
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    v = nt.nodes.new("ShaderNodeTexVoronoi")
+    v.feature = "DISTANCE_TO_EDGE"
+    v.inputs["Scale"].default_value = scale
+    v.inputs["Randomness"].default_value = 0.9
+    nt.links.new(tc.outputs["Object"], v.inputs["Vector"])
+    crack = nt.nodes.new("ShaderNodeMapRange")
+    crack.inputs["From Min"].default_value = 0.0
+    crack.inputs["From Max"].default_value = 0.035
+    nt.links.new(v.outputs["Distance"], crack.inputs["Value"])
+    n = nt.nodes.new("ShaderNodeTexNoise")
+    n.inputs["Scale"].default_value = 1.4
+    n.inputs["Detail"].default_value = 9.0
+    nt.links.new(tc.outputs["Object"], n.inputs["Vector"])
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].color = (0.012, 0.011, 0.011, 1)
+    ramp.color_ramp.elements[1].color = (0.075, 0.066, 0.058, 1)
+    nt.links.new(n.outputs["Fac"], ramp.inputs["Fac"])
+    mul = nt.nodes.new("ShaderNodeMix")
+    mul.data_type = "RGBA"
+    mul.blend_type = "MULTIPLY"
+    mul.inputs[0].default_value = 1.0
+    nt.links.new(ramp.outputs["Color"], mul.inputs[6])
+    nt.links.new(crack.outputs["Result"], mul.inputs[7])
+    nt.links.new(mul.outputs[2], p.inputs["Base Color"])
+    b = nt.nodes.new("ShaderNodeBump")
+    b.inputs["Strength"].default_value = 0.6
+    n2 = nt.nodes.new("ShaderNodeTexNoise")
+    n2.inputs["Scale"].default_value = 14.0
+    n2.inputs["Detail"].default_value = 10.0
+    nt.links.new(tc.outputs["Object"], n2.inputs["Vector"])
+    add = nt.nodes.new("ShaderNodeMath")
+    add.operation = "ADD"
+    nt.links.new(crack.outputs["Result"], add.inputs[0])
+    sc = nt.nodes.new("ShaderNodeMath")
+    sc.operation = "MULTIPLY"
+    sc.inputs[1].default_value = 0.25
+    nt.links.new(n2.outputs["Fac"], sc.inputs[0])
+    nt.links.new(sc.outputs[0], add.inputs[1])
+    nt.links.new(add.outputs[0], b.inputs["Height"])
+    nt.links.new(b.outputs["Normal"], p.inputs["Normal"])
+    return m
+
+
+def forge_panel(w_px, h_px, ring_c=(320, 300), ring_r=150, steps=15):
+    """대장간 창 판: 어둡고 낡은 테 + 그을린 돌 바닥 + 아래에서 비치는 화로 빛 + 가운데 룬 고리(강화 칸 열다섯 홈)."""
+    M = mats()
+    M["alloy"] = mat_tex("old_alloy", "ancient_stone", (0.75, 0.68, 0.6), 0.9, 0.85, 0.5, 1.2)
+    M["alloy_dk"] = mat_tex("old_alloy_dk", "ancient_stone", (0.3, 0.27, 0.24), 0.9, 0.8, 0.55, 1.0)
+    M["slab"] = mat_tex("scorch", "cliff_rock", (0.16, 0.13, 0.11), 0.32, 0.0, 0.85, 1.6)
+    M["slab2"] = mat_tex("bar", "ancient_stone", (0.12, 0.11, 0.1), 0.7, 0.3, 0.7, 1.0)
+    panel(M, w_px, h_px)
+    w, h = w_px / U, h_px / U
+    cx, cy = ring_c[0] / U - w / 2, h / 2 - ring_c[1] / U
+    r = ring_r / U
+    if ring_r <= 0:
+        # 고리 없는 판(소지품 창 등): 화로 빛은 아래 한쪽에서 약하게만
+        R.light("POINT", (-w / 2 + 0.4, -h / 2 + 0.4, 1.2), (0, 0, 0), 90, (1.0, 0.45, 0.16), 1.0)
+        return
+    # 룬 고리: 바닥에 판 홈 + 흰빛 합금 얇은 테 두 줄
+    R.prim("torus", M["groove"], loc=(cx, cy, 0.17), R=r, r=0.05, seg=96)
+    R.prim("torus", M["alloy"], loc=(cx, cy, 0.185), R=r + 0.075, r=0.012, seg=96)
+    R.prim("torus", M["alloy"], loc=(cx, cy, 0.185), R=r - 0.075, r=0.01, seg=96)
+    # 열다섯 홈(위에서 시계 방향) — 켜짐은 게임이 덮어 그림
+    for i in range(steps):
+        a = math.pi / 2 - 2 * math.pi * i / steps
+        x, y = cx + math.cos(a) * r, cy + math.sin(a) * r
+        big = (i + 1) % 5 == 0
+        R.prim("cyl", M["alloy"], loc=(x, y, 0.19), scale=(0.24 if big else 0.18,) * 2 + (0.04,), seg=24, bevel=0.006)
+        R.prim("cyl", M["groove"], loc=(x, y, 0.212), scale=(0.15 if big else 0.1,) * 2 + (0.01,), seg=24)
+    # 가운데 받침 원(무기가 서는 자리) — 살짝 솟은 판
+    R.prim("cyl", M["slab2"], loc=(cx, cy, 0.165), scale=(r * 1.55, r * 1.55, 0.012), seg=96, bevel=0.006)
+    # 화로 빛: 아래쪽 가운데에서 위로 번지는 따뜻한 빛 + 고리 안 약한 빛
+    R.light("POINT", (cx, -h / 2 + 0.6, 1.0), (0, 0, 0), 260, (1.0, 0.45, 0.16), 1.0)
+    R.light("POINT", (cx, cy, 1.4), (0, 0, 0), 70, (1.0, 0.55, 0.22), 1.0)
+
+
+def heated_button(w_px, h_px):
+    """달군 쇠 단추: 검붉은 낡은 금속 판 + 가운데가 달아오른 빛 + 안쪽 잿불 테 + 낡은 테."""
+    M = mats()
+    w, h = w_px / U, h_px / U
+    o = chamfer(w, h, 0.12)
+    hot = mat_tex("hot", "ancient_alloy", (0.42, 0.16, 0.07), 0.8, 0.85, 0.45, 0.6)
+    nt = hot.node_tree
+    p = nt.nodes["Principled BSDF"]
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    g = nt.nodes.new("ShaderNodeTexGradient")
+    g.gradient_type = "SPHERICAL"
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (1.0 / (w * 0.5), 1.0 / (h * 0.9), 1)
+    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+    nt.links.new(mp.outputs["Vector"], g.inputs["Vector"])
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position = 0.0
+    ramp.color_ramp.elements[0].color = (0, 0, 0, 1)
+    ramp.color_ramp.elements[1].position = 0.9
+    ramp.color_ramp.elements[1].color = (1.0, 0.36, 0.08, 1)
+    nt.links.new(g.outputs["Fac"], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], p.inputs["Emission Color"])
+    p.inputs["Emission Strength"].default_value = 0.9
+    R.extrude_outline(o, 0.12, hot, 0.015)
+    oldm = mat_tex("old_alloy", "ancient_stone", (0.75, 0.68, 0.6), 0.9, 0.85, 0.5, 1.2)
+    ring(o, inset(o, 0.05), 0.12, 0.18, oldm, "brim", 0.01)
+    i1, i2 = inset(o, 0.085), inset(o, 0.1)
+    ring(i1, i2, 0.12, 0.13, M["ember"], "hotline", 0.0)
+
+
 def bake(out, spec):
     kind, *a = spec.split(":")
     from PIL import Image
@@ -220,6 +376,21 @@ def bake(out, spec):
         M = mats()
         panel(M, W, H)
         name = "panel_%dx%d" % (W, H)
+    elif kind == "stone":
+        W, H = int(a[0]), int(a[1])
+        scene(W, H, 32, 0.45)
+        forge_panel(W, H, (0, 0), 0)
+        name = "stone_%dx%d" % (W, H)
+    elif kind == "forge":
+        W, H = int(a[0]), int(a[1])
+        scene(W, H, 32, 0.45)
+        forge_panel(W, H, (int(a[2]), int(a[3])), int(a[4]))
+        name = "forge_%dx%d" % (W, H)
+    elif kind == "hot":
+        W, H = int(a[0]), int(a[1])
+        scene(W, H, 48, 0.5)
+        heated_button(W, H)
+        name = "hot_%dx%d" % (W, H)
     elif kind == "button":
         W, H = int(a[0]), int(a[1])
         scene(W, H, 48)
