@@ -302,7 +302,10 @@ const FAVOR_SHOTS := [
 	["ash_04", "c_rem_room", [], -1, [-2.0, 2.4], "22_room"],
 	["ash_07", "s_rem_ore", [], -1, [-2.2, 2.0], "23_miner"],
 	["ash_06", "s07_cage", [], 2, [-2.6, 2.4], "24_cage"],
-	["dungeon_01", "s10_hear", ["q_m04", "s10_ask", "s10_sound"], 0, [-2.4, 1.6], "25_altar"]]
+	["dungeon_01", "s10_hear", ["q_m04", "s10_ask", "s10_sound"], 0, [-2.4, 1.6], "25_altar"],
+	["ash_01", "l01_ask", ["pro_done", "pro_woke", "q_m04"], 4, [1.6, -0.6], "26_levyask"],
+	["ash_06", "l01_board", ["item_levy_board"], 0, [2.2, 1.6], "27_levyboard"],
+	["ash_01", "l01_tell", [], 3, [1.6, -0.6], "28_levytell"]]
 
 func _run_favors() -> void:
 	var q := w.quests
@@ -352,9 +355,9 @@ func _run_favors() -> void:
 				w.set_flag(str(f["open"]))
 		hud.window.open("bag")
 		hud.window.bag_tab = "record"
-		await _shot("26_list")
+		await _shot("29_list")
 		hud.window.bag_tab = "gear"
-		await _shot("27_list")
+		await _shot("30_list")
 	quit(0)
 
 

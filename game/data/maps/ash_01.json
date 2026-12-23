@@ -67730,12 +67730,12 @@
   {
    "m": "npc",
    "at": [
-    -11.6,
-    -4.6
+    -12.8,
+    -3.6
    ],
    "body": "npc_m2",
    "anim": "idle",
-   "face": -61.9,
+   "face": -55.0,
    "phase": 0.7,
    "routine": [
     "look_around",
