@@ -2996,6 +2996,96 @@
    "cat": "boss",
    "desc": "문짝지기 드랄 「달려가 문짝 찍기」: 판정 박자에 맞춘 몸짓(rush·slam) — 들어 올림·휘두름·목소리·armor"
   },
+  "boss/move_rm_storm": {
+   "files": [
+    "res://assets/audio/boss/move_rm_stab/0.ogg",
+    "res://assets/audio/boss/move_rm_stab/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "(임시: boss/move_rm_stab 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_rm_drop": {
+   "files": [
+    "res://assets/audio/boss/move_rm_stab/0.ogg",
+    "res://assets/audio/boss/move_rm_stab/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "(임시: boss/move_rm_stab 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_rm_dart": {
+   "files": [
+    "res://assets/audio/boss/move_rm_stab/0.ogg",
+    "res://assets/audio/boss/move_rm_stab/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "(임시: boss/move_rm_stab 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_cp_maul": {
+   "files": [
+    "res://assets/audio/boss/move_cp_bite/0.ogg",
+    "res://assets/audio/boss/move_cp_bite/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "(임시: boss/move_cp_bite 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_cp_pounce": {
+   "files": [
+    "res://assets/audio/boss/move_cp_quake/0.ogg",
+    "res://assets/audio/boss/move_cp_quake/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "(임시: boss/move_cp_quake 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_cp_double": {
+   "files": [
+    "res://assets/audio/boss/move_cp_charge/0.ogg",
+    "res://assets/audio/boss/move_cp_charge/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "(임시: boss/move_cp_charge 소리를 빌림, 제 소리 만들 것)"
+  },
   "boss/move_gate_hurl": {
    "files": [
     "res://assets/audio/boss/move_charge_s/0.ogg",
@@ -3624,9 +3714,9 @@
   },
   "boss/move_lf_dash": {
    "files": [
-    "res://assets/audio/boss/move_lf_dash/0.ogg",
-    "res://assets/audio/boss/move_lf_dash/1.ogg",
-    "res://assets/audio/boss/move_lf_dash/2.ogg"
+    "res://assets/audio/boss/move_lf_flurry/0.ogg",
+    "res://assets/audio/boss/move_lf_flurry/1.ogg",
+    "res://assets/audio/boss/move_lf_flurry/2.ogg"
    ],
    "bus": "SFX",
    "vol": 0,
@@ -3954,9 +4044,9 @@
   },
   "boss/move_mr_chain": {
    "files": [
-    "res://assets/audio/boss/move_mr_chain/0.ogg",
-    "res://assets/audio/boss/move_mr_chain/1.ogg",
-    "res://assets/audio/boss/move_mr_chain/2.ogg"
+    "res://assets/audio/boss/move_mr_pick/0.ogg",
+    "res://assets/audio/boss/move_mr_pick/1.ogg",
+    "res://assets/audio/boss/move_mr_pick/2.ogg"
    ],
    "bus": "SFX",
    "vol": 0,

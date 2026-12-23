@@ -104,6 +104,8 @@ func _run() -> void:
 		e.hp = e.hp_max * float(_a["from"])
 	while t < float(_a["secs"]):
 		t += 1.0 / 30.0
+		w.player.iframe_t = 99999.0   # 구르면 무적 시간이 새로 적혀 찍다가 쓰러졌다
+		w.player.hp = w.player.hp_max
 		if e.state != Enemy.State.DEAD and e.state != Enemy.State.IDLE and (e.manner == null or e.manner.rouse <= 0.0):
 			e.take_hit(minf(e.hp_max * float(_a["hp"]) / 30.0, maxf(e.hp - 1.0, 0.0) if t < float(_a["secs"]) - 6.0 else 1e9), Vector2.RIGHT, 0.0)
 		_play(t, side)

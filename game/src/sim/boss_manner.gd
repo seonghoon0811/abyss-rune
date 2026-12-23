@@ -11,6 +11,8 @@ extends RefCounted
 ## 걸음은 상대를 본 채 앞·옆·뒤로 간다: 화면은 vel을 보고 걸음 동작(<loco>_walk·_back·_side_l·_side_r)을 고른다.
 
 const ACCEL := 5.0
+const NEAR := 2.2                  ## 이보다 가까우면 더 다가가지 않고 둘레를 돈다(m)
+const CALM := 5.5                  ## 상대가 이보다 가까우면 두리번거리거나 노려보며 서 있지 않는다(g1.3.469, m)
 
 var cfg: Dictionary
 var act := ""
@@ -185,8 +187,10 @@ func tick(e: Enemy, dt: float, w: World, dist: float, to_pl: Vector2, gap: float
 	var go := Vector2.ZERO
 	match act:
 		"press":
-			if dist > 1.7:
+			if dist > NEAR:
 				go = n * sp
+			else:   # 다 왔으면 서지 않고 둘레를 돈다(g1.3.469)
+				act = "circle"
 		"guard":
 			var spot := _spot(clampf(pl.distance_to(post) * 0.5, 2.6, 6.0), pl) if post != Vector2.INF else pl - n * 4.0
 			var d := spot - e.pos
@@ -195,7 +199,10 @@ func tick(e: Enemy, dt: float, w: World, dist: float, to_pl: Vector2, gap: float
 		"circle":
 			go = (Vector2(-n.y, n.x) * _side + n * clampf((dist - 3.0) * 0.35, -0.5, 0.6)).normalized() * sp * 0.9
 		"back":
-			go = -n * sp if dist < 5.0 else Vector2.ZERO
+			if dist < 5.0:
+				go = -n * sp
+			else:
+				act = "circle"
 	var face := e.facing if act in (cfg.get("still", []) as Array) else to_pl.angle()
 	if not _go(e, go, face, dt, w) and act == "circle":
 		_side = -_side
@@ -218,13 +225,13 @@ func _choose(e: Enemy, w: World, gap: float, dist: float) -> void:
 	var ok: Array = []
 	for a: Array in (cfg["rest"] if e.resting and gap > 1.6 and cfg.has("rest") else ph["acts"]):
 		var id := str(a[0])
-		if id == act or (id == "back" and dist > 4.0) or (id == "press" and dist < 1.8) or (id == "guard" and post == Vector2.INF):
+		if id == act or (id == "back" and dist > 4.0) or (id == "press" and dist < NEAR + 0.3) or (id in ["look", "stare"] and dist < CALM) or (id == "guard" and post == Vector2.INF):
 			continue
 		var k := float(a[1]) * (2.5 if dist < 2.6 and id in ["back", "circle"] else 1.0)   # 바짝 붙으면 선 채로 맞지 않고 자리를 옮긴다
 		ok.append([id, k])
 		total += k
 	var x := w.rng.range_f(0.0, maxf(total, 0.01))
-	act = "stare"
+	act = "stare" if dist >= CALM else "circle"
 	for a: Array in ok:
 		x -= float(a[1])
 		if x <= 0.0:
