@@ -98,6 +98,7 @@ const FOE_BODY := {"husk": "husk", "lunger": "husk", "miner": "husk", "crawler":
 	"raider": "flesh", "thrall": "flesh", "xbow": "flesh", "morc": "flesh",
 	"beast": "beast", "hound": "beast", "chain_hound": "beast", "beast_alpha": "beast", "rift_beast": "beast",
 	"slaver": "armor", "warden": "armor", "garrison_husk": "armor", "faceless_shield": "armor", "gatebearer": "armor",
+	"levy_shield": "armor", "levy_chief": "armor", "levy_bow": "flesh", "levy_catch": "flesh", "levy_draw": "flesh", "levy_clerk": "flesh",
 	"brute": "big", "gatekeeper": "big",
 	"shardling": "crystal", "rift_brute": "crystal", "crystal_predator": "crystal", "resonant": "crystal", "rift_mother": "crystal",
 	"colossus": "machine", "drone": "machine", "resonator": "machine", "carrion_crow": "fly"}
@@ -106,6 +107,7 @@ const FOE_MOVE := {"husk": "bone", "miner": "bone", "ash_husk": "bone", "ash_run
 	"lunger": "drag", "crawler": "drag", "husk_priest": "robe", "lamp_husk": "robe", "lampkeeper": "robe",
 	"slaver": "chain", "thrall": "chain", "chain_hound": "chain",
 	"warden": "armor", "garrison_husk": "armor", "faceless_shield": "armor", "gatebearer": "armor", "raider": "armor",
+	"levy_shield": "armor", "levy_chief": "armor", "levy_catch": "chain", "levy_draw": "robe", "levy_clerk": "robe",
 	"shardling": "crystal", "rift_brute": "crystal", "crystal_predator": "crystal", "resonant": "crystal", "rift_mother": "crystal",
 	"rift_beast": "crystal", "colossus": "machine", "resonator": "machine"}
 const PAW := {"beast": true, "rift_beast": true, "hound": true, "chain_hound": true, "beast_alpha": true}
@@ -776,6 +778,10 @@ const EVENT_SND := {
 	&"watch_called": ["world/watch_horn", 3.0, 0.0], &"watch_warn": ["world/watch_warn", 3.0, 0.0], &"watch_fell": ["world/watch_fell", 0.5, 0.0],
 	&"watch_settled": ["world/watch_settled", 3.0, 0.0], &"watch_tangle": ["world/watch_tangle", 1.0, 0.0], &"watch_truce": ["world/watch_truce", 3.0, 0.0],
 	&"horde_hush": ["world/horde_hush", 3.0, 0.0], &"lamp_pool": ["hero/lamp_pool", 0.5, 0.0], &"lamp_push": ["hero/lamp_push", 0.4, 0.0],
+	&"player_react": ["hero/hurt_blunt", 0.3, -3.0],   # 비틀·넘어짐(규칙은 꺼 둠)
+	# 징발군(g1.3.442)·늦게 터지는 화살·연쇄 끝 벼락: 뜻이 맞는 소리를 빌림
+	&"troop_called": ["enemy/foe_signal", 2.0, 0.0], &"troop_fall": ["world/watch_warn", 2.0, -6.0], &"troop_draw": ["mod/beam_on", 0.5, -4.0],
+	&"proj_stick": ["reach/fuse_plant", 0.1, -3.0], &"end_bolt": ["mod/tree_shock", 0.12, 0.0],
 }
 
 
