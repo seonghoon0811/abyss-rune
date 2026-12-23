@@ -309,7 +309,7 @@ def forge_panel(w_px, h_px, ring_c=(320, 300), ring_r=150, steps=15):
     M = mats()
     M["alloy"] = mat_tex("old_alloy", "ancient_stone", (0.75, 0.68, 0.6), 0.9, 0.85, 0.5, 1.2)
     M["alloy_dk"] = mat_tex("old_alloy_dk", "ancient_stone", (0.3, 0.27, 0.24), 0.9, 0.8, 0.55, 1.0)
-    M["slab"] = mat_tex("scorch", "cliff_rock", (0.1, 0.085, 0.075), 0.5, 0.0, 0.85, 1.6)
+    M["slab"] = mat_tex("scorch", "cliff_rock", (0.055, 0.055, 0.06), 0.5, 0.0, 0.85, 1.6)
     M["slab2"] = mat_tex("bar", "ancient_stone", (0.12, 0.11, 0.1), 0.7, 0.3, 0.7, 1.0)
     panel(M, w_px, h_px)
     w, h = w_px / U, h_px / U
@@ -317,7 +317,7 @@ def forge_panel(w_px, h_px, ring_c=(320, 300), ring_r=150, steps=15):
     r = ring_r / U
     if ring_r <= 0:
         # 고리 없는 판(소지품 창 등): 화로 빛은 아래 한쪽에서 약하게만
-        R.light("POINT", (-w / 2 + 0.4, -h / 2 + 0.4, 1.2), (0, 0, 0), 90, (1.0, 0.45, 0.16), 1.0)
+        R.light("POINT", (-w / 2 + 0.4, -h / 2 + 0.4, 1.2), (0, 0, 0), 20, (1.0, 0.45, 0.16), 1.0)
         return
     # 룬 고리: 바닥에 판 홈 + 흰빛 합금 얇은 테 두 줄
     R.prim("torus", M["groove"], loc=(cx, cy, 0.17), R=r, r=0.05, seg=96)
@@ -333,16 +333,16 @@ def forge_panel(w_px, h_px, ring_c=(320, 300), ring_r=150, steps=15):
     # 가운데 받침 원(무기가 서는 자리) — 살짝 솟은 판
     R.prim("cyl", M["slab2"], loc=(cx, cy, 0.165), scale=(r * 1.55, r * 1.55, 0.012), seg=96, bevel=0.006)
     # 화로 빛: 아래쪽 가운데에서 위로 번지는 따뜻한 빛 + 고리 안 약한 빛
-    R.light("POINT", (cx, -h / 2 + 0.6, 1.0), (0, 0, 0), 200, (1.0, 0.45, 0.16), 1.0)
-    R.light("POINT", (cx, cy, 1.4), (0, 0, 0), 70, (1.0, 0.55, 0.22), 1.0)
+    R.light("POINT", (cx, -h / 2 + 0.6, 1.0), (0, 0, 0), 45, (1.0, 0.45, 0.16), 1.0)
+    R.light("POINT", (cx, cy, 1.4), (0, 0, 0), 22, (1.0, 0.55, 0.22), 1.0)
 
 
 def heated_button(w_px, h_px):
     """달군 쇠 단추: 검붉은 낡은 금속 판 + 가운데가 달아오른 빛 + 안쪽 잿불 테 + 낡은 테."""
     M = mats()
     w, h = w_px / U, h_px / U
-    o = chamfer(w, h, 0.12)
-    hot = mat_tex("hot", "ancient_alloy", (0.42, 0.16, 0.07), 0.8, 0.85, 0.45, 0.6)
+    o = chamfer(w, h, 0.08)
+    hot = mat_tex("hot", "ancient_stone", (0.1, 0.09, 0.085), 0.9, 0.3, 0.6, 1.0)
     nt = hot.node_tree
     p = nt.nodes["Principled BSDF"]
     tc = nt.nodes.new("ShaderNodeTexCoord")
@@ -359,12 +359,12 @@ def heated_button(w_px, h_px):
     ramp.color_ramp.elements[1].color = (1.0, 0.36, 0.08, 1)
     nt.links.new(g.outputs["Fac"], ramp.inputs["Fac"])
     nt.links.new(ramp.outputs["Color"], p.inputs["Emission Color"])
-    p.inputs["Emission Strength"].default_value = 0.9
+    p.inputs["Emission Strength"].default_value = 0.12
     R.extrude_outline(o, 0.12, hot, 0.015)
     oldm = mat_tex("old_alloy", "ancient_stone", (0.75, 0.68, 0.6), 0.9, 0.85, 0.5, 1.2)
     ring(o, inset(o, 0.05), 0.12, 0.18, oldm, "brim", 0.01)
     i1, i2 = inset(o, 0.085), inset(o, 0.1)
-    ring(i1, i2, 0.12, 0.13, M["ember"], "hotline", 0.0)
+    ring(i1, i2, 0.12, 0.13, M["groove"], "hotline", 0.0)
 
 
 def bake(out, spec):
