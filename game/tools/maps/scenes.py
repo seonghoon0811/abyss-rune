@@ -342,6 +342,25 @@ def outpost(s, road, d):
     s.taken.append(_disc((c.x, c.y), 15))
 
 
+def tally_yard(s, c):
+    """끌려온 사람을 세어 보내는 마당(ash_06 길목 초소, 셈판 둘레): 셈하는 책상, 다음 수레를 기다리는 우리 둘(사람이 갇혀 있고 부수면 풀린다),
+    룬을 뽑는 틀, 빼앗은 짐더미가 한 화면에 이어 보이게 한다. 가운데 흙길(water.trod)은 걸어 다니게 비운다."""
+    import build_maps
+    put = lambda m, x, y, yaw, r, h, **kw: s.put(m, (c[0] + x, c[1] + y), yaw, r, h, force=True, **kw)
+    for m, x, y, yaw, r, h in (
+            ('st_maptable', -1.9, -1.9, 40, .8, 1.0), ('log_bench', -3.0, -3.0, 40, None, 0), ('lv_torch', .4, -2.6, 0, .4, 1.7), ('lv_standard', 4.6, -5.6, -30, .35, 4.0),   # 셈하는 책상, 군대 깃대
+            ('lv_torch', 3.0, 8.9, 0, .4, 1.7), ('lv_torch', 6.9, 1.2, 0, .4, 1.7), ('st_stakes', -2.6, 9.0, -45, .5, 1.0),
+            ('lv_frame', 7.6, -2.2, 200, 1.1, 2.4), ('lv_cases', 9.6, -.2, 80, 1.0, 1.0), ('barrel', 5.6, -3.4, 0, .4, .9),                                                   # 룬을 뽑는 틀과 담는 상자
+            ('sacks', 1.9, 3.4, 20, .7, .9), ('traveler_pack', .3, 4.4, 70, None, 0), ('traveler_pack', 6.0, 5.6, 150, None, 0), ('crate', 7.2, 4.6, 25, .5, .5)):         # 빼앗은 짐
+        put(m, x, y, yaw, r, h)
+    for id_, x, y, yaw, body, anim, tint, name, lines in (
+            ('cage_post_a', 3.2, 5.9, 35, 'npc_m2', 'sit_ground', [.62, .55, .48], '우리에 묶인 사람', ['키 큰 친구는 어제 실려 갔소.', '난 힘이 없다고 남겨 두더군.']),
+            ('cage_post_b', .2, 8.0, 55, 'npc_f3', 'sit_idle', [.5, .53, .5], '우리에 갇힌 사람', ['다음 수레가 우리 차례래요.', '저 틀에 앉은 사람은 못 걸었어요.'])):
+        at = (c[0] + x, c[1] + y)
+        s.find(id_, 'cage', at, '징발군의 우리', text='우리 문이 열렸다. 갇혔던 사람이 고맙다고 하고 서쪽 길로 떠났다', yaw=yaw)
+        s.props.append(build_maps.npc(body, anim, (at[0] + .25, at[1] + .35) if id_ == 'cage_post_b' else (at[0] + 1.5, at[1] + .7), (at[0] + 5, at[1] + 3), name=name, tint=tint, routine=['tired'], until=id_, lines=lines))
+
+
 def convoy(s, road, spots):
     """보루로 가는 호송 수레: 길가에 멈춰 선 수레와 앞뒤의 깃대·횃불. spots = [(길을 따라 m, 어느 옆)…]"""
     from shapely.geometry import LineString

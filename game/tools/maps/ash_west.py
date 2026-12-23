@@ -299,7 +299,7 @@ def war(s):
     s.put('wayside_shrine', (529, -121.6), 20, .65, 1.5), s.put('dirt_heap', (540, -130), 0, .7, .7), s.put('dirt_heap', (541, -135), 0, .7, .7)
     s.markers.append(dict(id='w_fourth', type='spot', at=[523.6, -138.8], name='무덤 밭의 넷째 줄'))   # q_m02b 뒤 문지기가 있는 자리
     s.find('w_rem_grave', 'remains', (536.6, -123.6), '무덤 밭의 삽', '무덤 밭의 삽',
-           '무덤이 열다섯. 넷째 줄은 파다 말았다. 삽자루에 묶은 천에 「나머지는 같이 묻어 줘」라고 적혀 있다.', look='signpost', yaw=20)
+           '무덤이 열다섯. 넷째 줄은 파다 말았다. 삽자루에 묶은 천에 「나머지는 같이 묻어 줘」라고 적혀 있다.', look='shovel', yaw=20)
     # 꺼진 봉화
     x, y = BEACON
     s.landmarks.append(dict(id='west_beacon', look='tower', at=[x, y - 6], r=3.4, h=8, name='꺼진 봉화'))
@@ -357,7 +357,7 @@ def post(s):
                           mobs=[['garrison_husk', 'named', 'orban']] + [['garrison_husk', '']] * 4))   # 불빛 하나·둘·셋(g1.3.332)
     s.markers.append(dict(id='w_post_chest', type='reward', reward='elite_chest', at=[x + 20, y - 17], name='정예 무리', look='cart_pile', cache_name='초소 무기고의 궤'))
     s.find('w_rem_post', 'remains', o(10.8, -6.2), '지도판 위의 명령서', '지도판 위의 명령서',
-           '「봉화가 꺼져도 자리를 지킨다. 교대는 온다.」 서명 밑에 날마다 그은 금이 마흔한 개. 마지막 금들은 손톱으로 그었다.', look='signpost', yaw=20)
+           '「봉화가 꺼져도 자리를 지킨다. 교대는 온다.」 서명 밑에 날마다 그은 금이 마흔한 개. 마지막 금들은 손톱으로 그었다.', look='ledger', yaw=20)
     s.find('w_rem_stable', 'remains', o(-30, 12.4), '비어 있는 마구간', '비어 있는 마구간', '고삐가 모두 풀려 있다. 말부터 보냈다. 구유에 새 짚을 넣어 두고.', look='cellar', yaw=60)
     s.find('w_rub_post', 'rubble', o(33.6, 4.6), '무너진 동쪽 담', yaw=0)
     s.find('w_hid_post', 'cache', o(33.6, 4.6), '담 밑의 수비대 궤짝', look='raider_crate', hidden_by='w_rub_post', yaw=0)
