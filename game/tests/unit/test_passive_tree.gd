@@ -349,3 +349,137 @@ func test_burst_kills_feed_spree() -> void:
 	_step(w, 0.3)
 	check(w.player.spree_t > 0.0, "손으로 하나 + 터짐으로 열둘 = 1초에 열셋 → 휩쓰는 기세가 켜짐")
 	World.release_made()
+
+
+# ------------------------------------------------------------------ 지능 가 다섯(g1.3.366)
+
+## 더 튀는 자동 룬(지능 4 가): 자동 룬 피해 +20%, 맞은 적 둘레 6m의 가까운 둘에게 같은 세기 — 같은 자동 룬은 auto_gap초에 한 번.
+func test_auto_jump() -> void:
+	var dealt := []
+	for tree: String in ["", "int=4:a"]:
+		var w := _world()
+		_lv(w, 10, tree)
+		_step(w, 0.05)
+		var at := w.player.pos + Vector2(4, 0)
+		var e := _dummy(w, at)
+		var a := _dummy(w, at + Vector2(2, 0))
+		var b := _dummy(w, at + Vector2(0, 3))
+		var far := _dummy(w, at + Vector2(0, -8))
+		_step(w, 0.05)   # 칸 나눔(hash)은 한 번 돌아야 새 적을 앎
+		w._auto_hit(e, 1.0, 0.0, Vector2.RIGHT, &"wave")
+		var evs: Array[Dictionary] = w.events.drain()
+		dealt.append(e.hp_max - e.hp)
+		var jumps := evs.filter(func(ev: Dictionary) -> bool: return ev.get("kind") == &"hit" and str(ev.get("tree", "")) == "jump")
+		if tree == "":
+			eq(jumps.size(), 0, "칸 없으면 안 튐")
+		else:
+			eq(jumps.size(), 2, "둘에게 튐")
+			check(a.hp < a.hp_max and b.hp < b.hp_max and far.hp == far.hp_max, "6m 안 가까운 둘만(8m는 안 맞음)")
+			near(a.hp_max - a.hp, e.hp_max - e.hp, 0.5, "같은 세기")
+			w._auto_hit(e, 1.0, 0.0, Vector2.RIGHT, &"wave")
+			var again := w.events.drain().filter(func(ev: Dictionary) -> bool: return str(ev.get("tree", "")) == "jump")
+			eq(again.size(), 0, "같은 자동 룬은 0.5초 안에 다시 안 튐")
+			w._auto_hit(e, 1.0, 0.0, Vector2.RIGHT, &"blades")
+			var other := w.events.drain().filter(func(ev: Dictionary) -> bool: return str(ev.get("tree", "")) == "jump")
+			eq(other.size(), 2, "다른 자동 룬은 따로")
+		World.release_made()
+	near(float(dealt[1]) / float(dealt[0]), 1.2 * (1.0 + 4 * 0.0), 0.01, "자동 룬 피해 +20%(지능 길 점은 피해 아님)")
+
+
+## 번갈아 쓰기(지능 9 가): 서로 다른 기술을 이어 쓰면 +10%씩(끝 30%), 같은 기술·5초 넘음 = 처음부터, 넓이 끝 60%에 함께.
+func test_variety() -> void:
+	var w := _world()
+	_lv(w, 12, "int=9:aa")
+	var p := w.player
+	p._tree_on_cast(&"skill_q", {"id": "a"}, false)
+	near(p.variety_area(), 0.0, 0.001, "첫 기술은 덤 없음")
+	p._tree_on_cast(&"skill_w", {"id": "b"}, false)
+	near(p.variety_area(), 0.1, 0.001, "다른 기술 +10%")
+	p._tree_on_cast(&"skill_q", {"id": "a"}, false)
+	p._tree_on_cast(&"skill_w", {"id": "b"}, false)
+	p._tree_on_cast(&"skill_q", {"id": "a"}, false)
+	near(p.variety_area(), 0.3, 0.001, "끝 30%")
+	p._tree_on_cast(&"skill_q", {"id": "a"}, false)
+	near(p.variety_area(), 0.0, 0.001, "같은 기술 되풀이 = 처음부터")
+	p._tree_on_cast(&"skill_w", {"id": "b"}, false)
+	p.variety_t = 0.0
+	p._tree_on_cast(&"skill_q", {"id": "a"}, false)
+	near(p.variety_area(), 0.0, 0.001, "5초 넘으면 처음부터")
+	p._tree_on_cast(&"skill_w", {"id": "b"}, false)
+	p._tree_on_cast(&"skill_q", {"id": "a"}, false)
+	p.growth._gear_sum["area"] = 0.5
+	near(p.variety_area(), 0.6 - 0.5 - p.tree_area(), 0.001, "장비 넓힘·지능 길과 더해 60%까지만")
+	World.release_made()
+
+
+## 물드는 자동 룬(지능 18 가): 기술을 쓴 뒤 5초 동안 자동 룬이 그 기술 색(속성 돌)으로 2.6m 터지고 상태 한 겹.
+func test_auto_color() -> void:
+	var w := _world()
+	_lv(w, 20, "int=18:aaa")
+	_step(w, 0.05)
+	var at := w.player.pos + Vector2(4, 0)
+	var e := _dummy(w, at)
+	var nb := _dummy(w, at + Vector2(1.5, 0))
+	_step(w, 0.05)
+	w._auto_hit(e, 1.0, 0.0, Vector2.RIGHT, &"wave")
+	eq(_of(w.events.drain(), &"tree_color").size(), 0, "기술을 안 썼으면 안 물듦")
+	w.player.skills[&"skill_q"]["elems"] = {"frost": 0.2}
+	w.tree.skill_t = w.time
+	w.tree.skill_key = &"skill_q"
+	w.tree._color_at.clear()
+	var hp0 := nb.hp
+	w._auto_hit(e, 1.0, 0.0, Vector2.RIGHT, &"blades")
+	var tc := _of(w.events.drain(), &"tree_color")
+	eq(tc.size(), 1, "물들어 터짐")
+	eq(str(tc[0]["elem"]) if not tc.is_empty() else "", "frost", "방금 쓴 기술의 색(서리)")
+	check(nb.hp < hp0 and nb.slow_t > 0.0, "2.6m 안 옆 적이 맞고 느려짐")
+	_step(w, 5.2)
+	w.events.drain()
+	w._auto_hit(e, 1.0, 0.0, Vector2.RIGHT, &"blades")
+	eq(_of(w.events.drain(), &"tree_color").size(), 0, "5초 지나면 안 물듦")
+	World.release_made()
+
+
+## 빠른 맺음(지능 28 가): 맺음 기술 대기 −20%(다른 대기 줄임과 더해 40%까지).
+func test_ult_cd() -> void:
+	var cds := []
+	for tree: String in ["", "int=28:aaaa"]:
+		var w := _world()
+		_lv(w, 30, tree)
+		w.player.rune = w.player.rune_max
+		var c := PlayerCmd.new()
+		c.cursor = w.player.pos + Vector2(3, 0)
+		c.presses[&"ult"] = true
+		w.step(c)
+		cds.append(float(w.player.skill_cd.get(&"ult", 0.0)))
+		World.release_made()
+	check(float(cds[0]) > 1.0, "맺음 기술을 씀(대기 %.1f초)" % float(cds[0]))
+	near(float(cds[1]) / float(cds[0]), 0.8, 0.01, "대기 20% 짧음")
+
+
+## 세 번째는 두 번(지능 40 가): 맺음을 뺀 기술 셋째마다 판정이 0.25초 뒤 0.6배로 한 번 더(룬빛·대기 없음).
+func test_third_twice() -> void:
+	var w := _world()
+	_lv(w, 45, "int=40:aaaaa")
+	_step(w, 0.05)
+	var e := _dummy(w, w.player.pos + Vector2(2, 0))
+	var twins := 0
+	var echo_hits := 0
+	for n in 4:
+		var key: StringName = &"ult" if n == 1 else &"skill_w"
+		w.player.skill_cd[key] = 0.0
+		w.player.rune = w.player.rune_max
+		var c := PlayerCmd.new()
+		c.cursor = e.pos
+		c.presses[key] = true
+		w.step(c)
+		var evs: Array[Dictionary] = w.events.drain()
+		evs.append_array(_step(w, 2.5))
+		var tw := _of(evs, &"tree_twin")
+		twins += tw.size()
+		if n == 3:
+			eq(tw.size(), 1, "셋째(맺음 빼고 W·W·W의 셋째)에 두 번")
+			echo_hits = _of(evs, &"delayed_strike").filter(func(ev: Dictionary) -> bool: return str(ev.get("sub", "")) == "twin" and int(ev["hits"]) > 0).size()
+	eq(twins, 1, "네 번 써서(맺음 하나 포함) 한 번만")
+	check(echo_hits >= 1, "둘째 판정이 적을 맞힘")
+	World.release_made()

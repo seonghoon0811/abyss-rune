@@ -6,6 +6,8 @@ extends RefCounted
 ##  - 피해 자리(dmg_k): 힘 길 1점마다 +0.5% + 피해를 올리는 큰 칸을 한데 더한 뒤 한 번 곱함(무기 숙련과 같은 자리, 장비 룬 줄과는 곱).
 ##  - 터지는 적 · 큰 폭발 · 연쇄 폭발(힘 4·18·40 가): 쓰러진 적이 제 최대 생명의 몫으로 둘레를 친다. 단 = 고른 터짐 칸의 수.
 ##  - 몰아 베기(힘 9 가), 휩쓰는 기세(힘 28 가).
+##  - 더 튀는 자동 룬(지능 4 가: 자동 룬 피해 + · 맞은 적 둘레 둘에게 같은 세기) · 물드는 자동 룬(지능 18 가: 기술을 쓴 뒤 몇 초 동안
+##    자동 룬이 그 기술의 색으로 터짐). 번갈아 쓰기(9 가)·빠른 맺음(28 가)·세 번째는 두 번(40 가)은 Player·World가 기술을 쓸 때.
 ## 큰 칸이 만든 피해(node_src가 빈 칸이 아님)는 다른 큰 칸을 켜지 않는다. 연쇄 폭발 하나만 예외(시트 no_chain).
 
 var w: World
@@ -18,6 +20,11 @@ var _fx_at: Array[float] = []       ## 그린 터짐 시각(burst_fx_t 창 — b
 var _kills_at: Array[float] = []    ## 휩쓰는 기세: 최근 1초의 처치 시각
 var _crowd: Dictionary = {}         ## 몰아 베기 센 값: 적 id(-1 = 나) → [센 시각, 마리 수]
 var bursts := 0                     ## 이 판에서 터진 수(시험·봇)
+var _jump_at := {}                  ## 더 튀는 자동 룬: 자동 룬 key → 마지막으로 튄 시각(같은 자동 룬은 auto_gap초에 한 번)
+var _color_at := {}                 ## 물드는 자동 룬: 자동 룬 key → 마지막으로 물들어 터진 시각
+var _cast_seen := -1                ## 마지막으로 본 Player.cast_n(기술을 쓴 순간 찾기)
+var skill_t := -99.0                ## 마지막으로 기술을 쓴 시각(World.time) — 물드는 자동 룬
+var skill_key: StringName = &""     ## 그 기술의 칸
 
 
 func _init(world: World) -> void:
@@ -31,13 +38,15 @@ func _g() -> Growth:
 
 # ------------------------------------------------------------------ 피해 자리
 
-## 내가 주는 피해에 곱하는 나무 몫 = 1 + 힘 길 + 피해 큰 칸(이 적에게 켜진 것).
-func dmg_k(e: Enemy) -> float:
+## 내가 주는 피해에 곱하는 나무 몫 = 1 + 힘 길 + 피해 큰 칸(이 적에게 켜진 것 · 자동 룬이면 더 튀는 자동 룬).
+func dmg_k(e: Enemy, src := "") -> float:
 	var g := _g()
 	var k := g.tree_stat("dmg")
 	var cr := g.tree_node("str.crowd")
 	if not cr.is_empty() and crowd_n(e) > int(cr.get("n", 6)):
 		k += float(cr.get("dmg", 0.15))
+	if src == "auto":
+		k += float(g.tree_node("int.auto_jump").get("dmg", 0.0))
 	return 1.0 + k
 
 
@@ -103,6 +112,9 @@ func normal_hp(e: Enemy) -> float:
 
 ## 지도를 바꿀 때: 늦게 터질 것·센 값을 비움.
 func reset() -> void:
+	_jump_at.clear()
+	_color_at.clear()
+	skill_t = -99.0
 	_q.clear()
 	_chain_at.clear()
 	_kills_at.clear()
@@ -112,6 +124,11 @@ func reset() -> void:
 
 func tick(dt: float) -> void:
 	var p := w.player
+	if p.cast_n != _cast_seen:   # 기술을 쓴 순간(물드는 자동 룬이 그 색을 씀)
+		_cast_seen = p.cast_n
+		if p.act == Player.Act.SKILL:
+			skill_t = w.time
+			skill_key = p.skill_key
 	if p.spree_t > 0.0:
 		p.spree_t = maxf(p.spree_t - dt, 0.0)
 	if _q.is_empty():
@@ -189,3 +206,99 @@ func _spree(g: Growth) -> void:
 			w.events.push(&"tree_spree", {"pos": w.player.pos, "t": float(nd.get("t", 3.0))})
 		w.player.spree_t = float(nd.get("t", 3.0))   # 켜진 동안 또 채우면 시간만 다시
 		w.player.spree_k = float(nd.get("speed", 0.2))
+
+
+# ------------------------------------------------------------------ 자동 룬(지능 4 가 · 18 가)
+
+## 자동 룬이 적을 맞힌 순간(World._auto_hit · hit_enemy · strike_area — src "auto"). amount = 그 적이 받은 피해.
+## 같은 자동 룬은 auto_gap초에 한 번만 튀고 물듦(칼날처럼 쉬지 않고 닿는 것이 맞을 때마다 세 배가 되지 않게 — 자동 룬마다 따로).
+## 큰 칸이 만든 피해(튐·물든 터짐)는 다시 튀거나 물들지 않는다.
+func on_auto_hit(e: Enemy, key: StringName, amount: float) -> void:
+	if node_src != "" or amount <= 0.0:
+		return
+	var g := _g()
+	var gap := float(cfg.get("auto_gap", 0.5))
+	var jp := g.tree_node("int.auto_jump")
+	if not jp.is_empty() and w.time - float(_jump_at.get(key, -99.0)) >= gap - 1e-6:
+		_jump_at[key] = w.time
+		var skip := {e.id: true}
+		for i in int(jp.get("n", 2)):
+			var nx := w.near_enemy(e.pos, 6.0, skip)
+			if nx == null:
+				break
+			skip[nx.id] = true
+			_deal(nx, amount * float(jp.get("share", 1.0)), e.pos, key, "jump")
+	var co := g.tree_node("int.auto_color")
+	if not co.is_empty() and w.time - skill_t <= float(co.get("t", 5.0)) \
+			and w.time - float(_color_at.get(key, -99.0)) >= gap - 1e-6:
+		_color_at[key] = w.time
+		var r := float(co.get("r", 2.6))
+		var el := skill_elem()
+		var amt := amount * float(co.get("mul", 1.0))
+		var at := e.pos
+		var hits := 0
+		var hit_ids: Array[int] = []
+		for c in w.hash.query(at, r + 1.2, 1.2):
+			var o := c as Enemy
+			if o == null or not o.targetable() or o.pos.distance_to(at) - o.radius > r:
+				continue
+			hit_ids.append(o.id)
+		for id: int in hit_ids:
+			var o := w.enemy_by_id(id)
+			if o == null or not o.targetable():
+				continue
+			hits += 1
+			if not _deal(o, amt, at, key, "color"):
+				_stain(o, el, amt)
+		w.events.push(&"tree_color", {"pos": at, "r": r, "elem": el, "hits": hits, "auto": key})
+
+
+## 큰 칸이 주는 자동 룬 피해 하나(치명·배수 없이 그 세기 그대로). 쓰러뜨렸으면 true.
+func _deal(o: Enemy, amt: float, from: Vector2, key: StringName, how: String) -> bool:
+	var dir := (o.pos - from).normalized() if o.pos.distance_squared_to(from) > 0.01 else Vector2.RIGHT
+	var died := o.take_hit(amt, dir, 0.1, 0.0, 0.0, w.time)
+	w.wake_pack(o)
+	w.dmg_by["auto"] = float(w.dmg_by.get("auto", 0.0)) + o.last_dmg
+	w.events.push(&"hit", {"id": o.id, "dmg": o.last_dmg, "block": o.last_blocked, "crit": false, "pos": o.pos, "dir": dir, "died": died,
+		"combo": 0, "skill": &"", "src": "auto", "auto": key, "tree": how})
+	if died:
+		var prev := node_src
+		node_src = how
+		w._on_kill(o, dir)
+		node_src = prev
+	return died
+
+
+## 방금 쓴 기술의 색: 그 기술의 속성 돌(가장 센 것) → 없으면 장비 빛 색 공명(가장 많이 모은 색) → 없으면 "".
+func skill_elem() -> String:
+	var sd: Dictionary = w.player.skills.get(skill_key, {})
+	var els: Dictionary = sd.get("elems", {})
+	var best := ""
+	for el: String in els:
+		if best == "" or float(els[el]) > float(els[best]):
+			best = el
+	if best != "":
+		return best
+	var hc := Gear.hue_counts(_g().equip)
+	for hue: String in hc:
+		if best == "" or int(hc[hue]) > int(hc[best]):
+			best = hue
+	return "bolt" if best == "storm" else best
+
+
+## 그 색의 상태 한 겹(세기 stain_v — 속성 돌 기본 효과와 같은 꼴): 잿불 = 불탐 · 서리 = 느려짐 · 그림자 = 약해짐 · 번개 = 옆 적에게 튐 · 칼날 = 늦게 한 번 더.
+func _stain(o: Enemy, el: String, amt: float) -> void:
+	var v := float(cfg.get("stain_v", 0.3))
+	match el:
+		"ember":
+			o.ignite(amt * v / 3.0, 3.0)
+		"frost":
+			o.slow(clampf(v, 0.0, 0.8), 2.0)
+		"shadow":
+			o.hex(minf(v, SkillMods.WEAKEN_CAP), 4.0)
+		"bolt":
+			var nb := w.near_enemy(o.pos, 5.0, {o.id: true})
+			if nb != null:
+				_deal(nb, amt * v, o.pos, &"", "color")
+		"blade":
+			w.schedule({"t": 0.25, "rider": amt * v, "follow": o.id, "key": skill_key, "how": "blade"})
