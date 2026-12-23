@@ -10,7 +10,7 @@ extends Control
 ## 시설 창은 같은 창 안에서 바뀐다(모드): 위 머리 오른쪽에 가진 빛 조각, 말 칸 = 그 사람이 지금 상태를 말로, 줄 = 할 수 있는 일.
 
 const W := 470.0
-const PAD := 30.0
+const PAD := 46.0   ## 구운 판 테(약 40px) 안쪽
 const ROW_H := 34.0
 const BODY_SIZE := 18
 const ROW_SIZE := 16
@@ -19,9 +19,9 @@ const LIST_ROW_H := 29.0    ## 맹세 12줄처럼 긴 목록 모드의 줄 높�
 const SERVICE_NAMES := {"offer": "잿불 바치기", "oath": "맹세", "shop": "물건 보기", "records": "읽은 기록 다시 보기", "home": "이곳을 귀환지로 삼는다",
 	"forge": "장비 손보기", "stash": "보관함 열기", "rune": "룬 다시 읽기"}
 const STASH_COLS := 10       ## 보관함 칸(80 = 10 × 8)
-const STASH_CELL := 39.0
+const STASH_CELL := 35.0   ## 구운 판 테 안(10칸 = 370px)
 const STASH_GAP := 2.0
-const SLOT_SHORT := {"weapon": "무기", "helm": "투구", "armor": "갑옷", "gloves": "장갑", "boots": "장화", "amulet": "목걸이", "ring1": "반지", "ring2": "반지", "ring": "반지"}
+const SLOT_SHORT := {"weapon": "무기", "offhand": "보조", "helm": "투구", "shoulder": "견갑", "armor": "상의", "gloves": "장갑", "pants": "하의", "boots": "장화", "amulet": "목걸이", "belt": "허리띠", "ring1": "반지", "ring2": "반지", "ring": "반지"}
 
 var world: World
 var who := ""
@@ -160,7 +160,7 @@ func _oath_rows() -> void:
 func _shop_rows() -> void:
 	for it in Vendor.stock(world):
 		_rows.append({"kind": "item", "id": str(it["id"]), "label": str(it["name"]), "right": "%d 조각" % int(it["price"]),
-			"seen": false, "off": not bool(it["ok"])})
+			"seen": false, "off": not bool(it["ok"]), "gear": it.get("item", {})})
 		if str(it["id"]) == _sel and bool(it["ok"]):
 			_rows.append({"kind": "buy", "id": str(it["id"]), "label": "「%s」 사기 · 빛 조각 %d" % [it["name"], it["price"]], "seen": false})
 	# 되사기(12-22): 판 것 최근 12개를 판 값 그대로. 팔기 = 오른쪽 짐 칸 누름(Hud가 짐 창을 같이 엶)
@@ -437,8 +437,7 @@ func _draw() -> void:
 	if who == "" or _mode in ["forge", "rune"]:   # 두르간 화로는 CraftWindow가 화면 가운데에 그린다
 		return
 	var r := Rect2(Vector2.ZERO, size)
-	draw_rect(r.grow(-8.0), Color(0.02, 0.018, 0.016, 0.95))
-	UiKit.draw_panel(self, r)
+	Pane.panel(self, r)   # 12-23 2차: 검은 판 + 주황 테 대신 다른 창과 같은 구운 돌 판
 	var serif := UiKit.serif()
 	# 이름 · 칭호
 	var name_s := str(_person.get("name", ""))
@@ -462,9 +461,11 @@ func _draw() -> void:
 		var kind := str(row["kind"])
 		var hot := i == _hover
 		var picked := (kind in ["topic", "record", "item"] and str(row["id"]) == _sel) or (kind == "vtab" and int(row["id"]) == world.vault.cur)
-		if hot or picked:
-			draw_rect(rr, Color(0.55, 0.36, 0.14, 0.28 if hot else 0.18))
-			draw_rect(Rect2(rr.position, Vector2(2.0, rr.size.y)), UiKit.AMBER)
+		if kind in ["service", "buy", "offer"]:   # 시설·사기·바치기 = 돌 단추(누르는 것이 한눈에)
+			Pane.button(self, rr.grow_individual(0, -2, 0, -2), "", not bool(row.get("off", false)), hot)
+		elif hot or picked:   # 올림·고름 = 판이 살짝 밝아짐(주황 막대 X)
+			draw_rect(rr, Color(1.0, 0.92, 0.78, 0.09 if hot else 0.06))
+			Ash.diamond(self, Vector2(rr.position.x + 2.0, rr.get_center().y), 4.0, Pane.GOLD)
 		var col := UiKit.BONE
 		var mark := ""
 		match kind:
@@ -495,18 +496,26 @@ func _draw() -> void:
 		if hot:
 			col = col.lightened(0.25)
 		var base_y := rr.position.y + _row_h() * 0.5 + ROW_SIZE * 0.36
+		var lx := 30.0
+		var gi: Dictionary = row.get("gear", {})
+		if not gi.is_empty():   # 파는 장비: 그림 칸(등급 테) — 글자 표시 대신
+			var ir := Rect2(rr.position.x + 6.0, rr.get_center().y - 14.0, 28.0, 28.0)
+			Pane.well(self, ir, 0, Gear.grade_color(int(gi.get("grade", 1))))
+			Ash.item_of(self, ir.grow(3.0), gi)
+			mark = ""
+			lx = 42.0
 		if mark != "":
 			UiProbe.ds(self, UiKit.SANS, Vector2(rr.position.x + 10.0, base_y), mark, HORIZONTAL_ALIGNMENT_LEFT, -1, 12,
 				col if kind == "record" else UiKit.AMBER)
 		var right := str(row.get("right", ""))
-		var lw := rr.size.x - 40.0
+		var lw := rr.size.x - lx - 10.0
 		if right != "":
 			lw -= UiKit.SANS_R.get_string_size(right, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 14.0
 		var label := str(row["label"])
 		var fs := ROW_SIZE
 		while fs > 12 and UiKit.SANS_R.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > lw:
 			fs -= 1
-		UiProbe.ds(self, UiKit.SANS if kind == "service" else UiKit.SANS_R, Vector2(rr.position.x + 30.0, base_y), label,
+		UiProbe.ds(self, UiKit.SANS if kind == "service" else UiKit.SANS_R, Vector2(rr.position.x + lx, base_y), label,
 			HORIZONTAL_ALIGNMENT_LEFT, lw, fs, col)
 		if right != "":
 			var rw := UiKit.SANS_R.get_string_size(right, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
@@ -537,12 +546,11 @@ func _draw_gear_extra() -> void:
 		var hov_j := -1
 		for j in n:
 			var r := _stash_rect(j)
-			draw_rect(r, Color(0.05, 0.05, 0.055, 0.95))
-			draw_rect(r, Color(UiKit.ALLOY_DIM, 0.6), false, 1.0)
-			if j < world.stash.size():
+			var has := j < world.stash.size()
+			Pane.well(self, r, 1 if r.has_point(_mouse) else 0, Gear.grade_color(int((world.stash[j] as Dictionary).get("grade", 1))) if has else Color(0, 0, 0, 0))
+			if has:
 				var it: Dictionary = world.stash[j]
 				var col := Gear.grade_color(int(it.get("grade", 1)))
-				draw_rect(r.grow(-2.0), Color(col, 0.12 + 0.04 * float(it.get("grade", 1))))
 				if not Ash.item_of(self, r.grow(r.size.x * 0.1), it):
 					var glyph := str(it.get("kind", it.get("slot", "")))
 					if not InfoWindow.GLYPH_ORDER.has(glyph):
@@ -550,13 +558,11 @@ func _draw_gear_extra() -> void:
 					var gi := maxi(InfoWindow.GLYPH_ORDER.find(glyph), 0)
 					draw_texture_rect_region(InfoWindow.GLYPHS, r.grow(-4.0), Rect2(float(gi % 4) * 128.0, floorf(float(gi) / 4.0) * 128.0, 128.0, 128.0),
 						Color(col.lightened(0.25), 0.95))
-				draw_rect(r.grow(-1.0), Color(col, 0.9), false, 1.0)
 				if r.has_point(_mouse):
 					hov_j = j
-					draw_rect(r, Color(1.0, 0.85, 0.55, 0.8), false, 1.5)
 		var cnt := "%d / %d" % [world.stash.size(), n]
 		var cw := UiKit.SANS_R.get_string_size(cnt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-		UiProbe.ds(self, UiKit.SANS_R, Vector2(W - PAD - cw, _rows_top - 18.0), cnt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiKit.BONE_DIM)
+		UiProbe.ds(self, UiKit.SANS_R, Vector2(W - PAD - cw, _grid_top - 8.0), cnt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Pane.DIM)   # 칸 위(마지막 칸을 덮지 않게)
 		if hov_j >= 0:
 			var it: Dictionary = world.stash[hov_j]
 			var g := world.player.growth
@@ -569,7 +575,7 @@ func _draw_purse() -> void:
 	var g := world.player.growth
 	var s1 := "빛 조각 %d" % g.shards
 	var w1 := UiKit.SANS.get_string_size(s1, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-	UiProbe.ds(self, UiKit.SANS, Vector2(W - PAD - w1, 60.0), s1, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UiKit.AMBER)
+	UiProbe.ds(self, UiKit.SANS, Vector2(W - PAD - w1, 60.0), s1, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Pane.GOLD)
 	var s2 := ""
 	if _mode == "offer":
 		s2 = "야영지 빛 %d / %d" % [g.camp_light(), (g.cfg.get("camp_light", []) as Array).size()]
@@ -581,6 +587,4 @@ func _draw_purse() -> void:
 
 
 func _rule(y: float) -> void:
-	var rw := W - PAD * 2.0
-	var rh := float(UiKit.RULE.get_height()) / UiKit.ART_SCALE
-	draw_texture_rect(UiKit.RULE, Rect2(PAD, y, rw, rh), false)
+	Pane.rule(self, Vector2(PAD, y + 4.0), Vector2(W - PAD, y + 4.0), false)

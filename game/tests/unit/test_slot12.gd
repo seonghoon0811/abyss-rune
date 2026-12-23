@@ -70,3 +70,22 @@ func test_new_slot_lines_scaled() -> void:
 		var it := _item(w, s, 40)
 		check(is_equal_approx(Gear.line_k(it), 0.8), "%s 줄 몫 0.8 (%.2f)" % [s, Gear.line_k(it)])
 	check(is_equal_approx(Gear.line_k(_item(w, "helm", 41)), 1.0), "투구 줄 몫 1")
+
+
+func test_offhand_opens_with_sword_and_shield() -> void:
+	var w := _world()
+	w.set_weapon("sns")
+	var g := w.player.growth
+	check(g.offhand_kind == "shield", "검과 방패 = 방패 보조 칸 (%s)" % g.offhand_kind)
+	var it := {}
+	for sd in 30:   # 보조 굴림은 이 직업이 쥘 수 있는 보조(방패·손도끼) 가운데 하나
+		var rng := Rng.new(9 + sd)
+		it = Gear.roll_item(w.data.balance["gear"], 20, "named", rng, w.player.class_id, w.data.balance["classes"], 3000 + sd, 2, "offhand", 2)
+		if str(it.get("kind", "")) == "shield":
+			break
+	check(str(it.get("slot", "")) == "offhand" and str(it.get("kind", "")) == "shield", "보조 굴림 = 방패 (%s %s)" % [str(it.get("slot", "")), str(it.get("kind", ""))])
+	g.bag_add(it)
+	check(g.equip_from_bag(g.bag.size() - 1) == "offhand", "방패를 보조 칸에 낌")
+	check(g.offhand_on(), "보조 칸 능력치가 셈에 들어감")
+	w.set_weapon("gs")
+	check(not w.player.growth.offhand_on(), "대검으로 바꾸면 낀 채로 잠김(능력치 안 셈)")

@@ -12,8 +12,8 @@ signal back_requested
 
 const DW := 1600.0             ## 설계 화면(그리기 좌표)
 const DH := 900.0
-const CELL := 40.0
-const GAP := 4.0
+const CELL := 36.0
+const GAP := 3.0
 const RING := Vector2(585, 520)   ## 바닥 빛 고리 가운데
 const COL_X := 905.0             ## 오른쪽 작업 글 줄
 const COL_W := 272.0
@@ -428,18 +428,12 @@ func _item_col(it: Dictionary, lit_up: bool) -> Color:
 func _cell(r: Rect2, it: Dictionary, mark := 0, empty_glyph := "") -> void:
 	var hov := r.has_point(_mouse)
 	if it.is_empty():
-		Ash.cell(self, r, 1 if hov else 0)
+		Pane.well(self, r, 1 if hov else 0)   # 12-23 2차: 짐 창과 같은 파인 칸
 		if empty_glyph != "":
 			_glyph(r, empty_glyph, Color(Ash.ETCH, 0.3), 0.7)
 		return
 	var grade := int(it.get("grade", 1))
-	var st := 2 if mark == 1 else (1 if hov else (4 if grade >= 3 else 0))
-	Ash.cell(self, r, st, _accent() if mark == 1 else Gear.grade_color(grade))
-	if grade >= 2:   # 등급 빛이 홈 바닥에서 올라옴(로아·라엪 칸 원리)
-		var gc := Gear.grade_color(grade)
-		for k in 4:
-			var hh := r.size.y * (0.5 - 0.1 * k)
-			draw_rect(Rect2(Vector2(r.position.x + 3, r.end.y - 3 - hh), Vector2(r.size.x - 6, hh)), Color(gc, 0.05))
+	Pane.well(self, r, 3 if mark == 1 else (1 if hov else 0), Gear.grade_color(grade))
 	if int(it.get("lit", 0)) > 0:   # 빛 부은 장비: 홈 아래에 잿불 줄(빛 단계만큼)
 		var k := float(it.get("lit", 0)) / float(Gear.pour_max(_cfg()))
 		var hc := Ash.EMBER
@@ -470,10 +464,10 @@ func _socket_item(c: Vector2, rad: float, it: Dictionary, on: bool, col: Color, 
 ## 오른쪽 깨진 돌판: 재료 넷(늘 보임) · 낀 장비 · 짐.
 func _draw_bag() -> void:
 	var g := world.player.growth
-	Ash.slab_tex(self, SLAB)
-	var x0 := SLAB.position.x + 14.0
-	var w := SLAB.size.x - 28.0
-	var y := SLAB.position.y + 42.0
+	Pane.panel(self, SLAB)   # 깨진 돌판 대신 다른 창과 같은 구운 판
+	var x0 := SLAB.position.x + 30.0   # 구운 판 테 안쪽
+	var w := SLAB.size.x - 60.0
+	var y := SLAB.position.y + 58.0
 	Ash.heading(self, Vector2(x0, y), w, "재료")
 	y += 30.0
 	var mw := w / 4.0
@@ -499,7 +493,7 @@ func _draw_bag() -> void:
 	y += 50.0
 	for i in g.bag_size():
 		var cr := Rect2(x0 + float(i % BAG_COLS) * (CELL + GAP), y + floorf(float(i) / BAG_COLS) * (CELL + GAP), CELL, CELL)
-		if cr.end.y > SLAB.end.y - 14.0:
+		if cr.end.y > SLAB.end.y - 30.0:
 			break
 		var it: Dictionary = g.bag[i] if i < g.bag.size() else {}
 		var mark := 0
@@ -619,7 +613,7 @@ func _draw_pour() -> void:
 	var fc := RING + Vector2(0, -190 + sin(Ash.t * 1.4) * 5.0)
 	Ash.embers(self, RING, 300, 330, hc, 10 + lit * 2, 0.4 + 0.6 * kk)
 	Ash.glow(self, fc, Vector2(190, 200), hc, 0.16 + 0.3 * kk)
-	_art(Rect2(fc - Vector2(170, 170), Vector2(340, 340)), it, Gear.grade_color(int(it.get("grade", 1))).lerp(Color.WHITE, 0.35).lerp(hc, 0.25 * kk), 1.0)
+	_art(Rect2(fc - Vector2(120, 120) + Vector2(0, 40), Vector2(240, 240)), it, Gear.grade_color(int(it.get("grade", 1))).lerp(Color.WHITE, 0.35).lerp(hc, 0.25 * kk), 1.0)
 	Ash.spaced(self, RING + Vector2(-78, 196), "강화 +%d / +%d" % [lit, pmax], 16, hc.lerp(Color(0.85, 0.8, 0.72), 0.5), 0.25)
 	# 오른쪽: 룬 줄 · 미리 보기 · 비용 · 단추
 	var y := 236.0
@@ -694,6 +688,8 @@ func _draw_fuse() -> void:
 	y += 34.0
 	var sx := x
 	for s: String in [""] + Gear.SLOTS:
+		if s == "offhand" and world.player.growth.offhand_kind == "":
+			continue   # 양손 무기: 보조 칸 잠김 — 고를 수 없게
 		var lab := "넣은 것 중 하나" if s == "" else str(ItemCard.SLOT_NAMES.get(s, s))
 		var lw := UiKit.SANS.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, Ash.BODY).x
 		if sx + lw > x + COL_W:
@@ -802,7 +798,7 @@ func _draw_reread() -> void:
 	Ash.ring(self, RING, 205, 78, 0, 0, [], Ash.TEAL, 0.6 + 0.4 * _flash, false, 47)
 	var fc := RING + Vector2(0, -200 + sin(Ash.t * 1.4) * 5.0)
 	Ash.glow(self, fc, Vector2(160, 180), Ash.TEAL, 0.25)
-	_art(Rect2(fc - Vector2(140, 140), Vector2(280, 280)), it, Gear.grade_color(int(it.get("grade", 1))).lerp(Color.WHITE, 0.35), 1.0)
+	_art(Rect2(fc - Vector2(110, 110) + Vector2(0, 30), Vector2(220, 220)), it, Gear.grade_color(int(it.get("grade", 1))).lerp(Color.WHITE, 0.35), 1.0)
 	var y := 236.0
 	var lines: Array = it.get("lines", [])
 	Ash.heading(self, Vector2(x, y), COL_W, "룬 줄" + (" — 다시 새길 줄을 고르세요" if locked < 0 and not pending else ""), 14)

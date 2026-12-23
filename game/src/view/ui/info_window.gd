@@ -887,7 +887,7 @@ func _bag_gear(body: Rect2) -> void:
 			parts.append("▲ %d칸" % above)
 		if below > 0:
 			parts.append("▼ %d칸 더" % below)
-		Pane.text(self, Vector2(_bag_grid.end.x, _bag_grid.end.y + 14.0), "  ".join(parts), 13, Pane.DIM, null, 2)
+		Pane.text(self, Vector2(_bag_grid.get_center().x, _bag_grid.end.y + 14.0), "  ".join(parts), 13, Pane.DIM, null, 1)   # 가운데(오른쪽 「짐 N / 60」과 겹치지 않게)
 
 
 ## 여럿 부수기 중 아래 줄: 고른 수 · 받는 것 · 부수기 단추(되돌릴 수 없음 = 빨강).
@@ -1488,8 +1488,10 @@ func _draw_passive(r: Rect2) -> void:
 	Pane.tip(self, a)
 	var wr := Rect2(a.position + Vector2(16.0, 16.0), Vector2(92.0, 92.0))
 	Pane.well(self, wr, 0)
-	if not Ash.item(self, wr.grow(-8.0), wid):
-		Ash.item(self, wr.grow(-8.0), str(world.data.class_info().get("weapon", "greatsword")))
+	var weq: Dictionary = world.player.growth.equip.get("weapon", {})
+	if not (not weq.is_empty() and Ash.item_of(self, wr.grow(4.0), weq)):   # 낀 무기 그림(새 묶음) → 없으면 종류 그림
+		if not Ash.item(self, wr.grow(4.0), wid):
+			Ash.item(self, wr.grow(4.0), str(world.data.class_info().get("weapon", "greatsword")))
 	var x := wr.end.x + 18.0
 	Pane.text(self, Vector2(x, a.position.y + 32.0), "무기 특성", 13, Pane.DIM, UiKit.SANS)
 	Pane.text(self, Vector2(x + 70.0, a.position.y + 32.0), wname, 13, Pane.CREAM, UiKit.SANS)
@@ -1520,7 +1522,7 @@ func _draw_passive(r: Rect2) -> void:
 		var orr := Rect2(Vector2(b.position.x + 18.0 + float(i2 % ocols) * ocell, b.position.y + 54.0 + float(i2 / ocols) * ocell), Vector2(ocell - 6.0, ocell - 6.0))
 		var ot := _tex("res://assets/ui/oath_rune/%s_%s.png" % [oid, "on" if on else "off"])
 		if ot != null:
-			draw_texture_rect(ot, orr, false, Color.WHITE if on else Color(0.85, 0.82, 0.78))
+			draw_texture_rect(ot, orr, false, Color.WHITE if on else Color(1.7, 1.62, 1.55))   # 꺼진 돌도 문양이 읽히게(어둡게 두지 않음)
 		if on:
 			on_names.append(str(od.get("name", oid)))
 		if orr.has_point(_mouse):
@@ -1532,7 +1534,7 @@ func _draw_passive(r: Rect2) -> void:
 			break
 		_text(Vector2(b.position.x + 18.0, ny), l, 13, Pane.CREAM if not on_names.is_empty() else Pane.DIM)
 		ny += 18.0
-	_button(Rect2(b.position.x + 16.0, b.end.y - 44.0, b.size.x - 32.0, 30.0), "맹세 창 열기", "book", "oath")
+	_button(Rect2(b.get_center().x - 90.0, b.end.y - 50.0, 180.0, 34.0), "맹세 창 열기", "book", "oath")
 	# 3) 등불
 	var c := Rect2(Vector2(b.end.x + gap, b.position.y), Vector2(hw, b.size.y))
 	Pane.tip(self, c)
@@ -1555,7 +1557,7 @@ func _draw_passive(r: Rect2) -> void:
 		var on := lits[i] > 0
 		var tp := "res://assets/ui/lantern_rune/%s_%s.png" % [MenuBook.LANTERN_ART[i], "on" if on else "off"]
 		if _tex(tp) != null:
-			draw_texture_rect(_tex(tp), cr, false, Color.WHITE if on else Color(0.85, 0.82, 0.78))
+			draw_texture_rect(_tex(tp), cr, false, Color.WHITE if on else Color(1.7, 1.62, 1.55))
 		for d in 3:   # 단 셋 = 점 셋
 			draw_circle(Vector2(cr.get_center().x - 8.0 + float(d) * 8.0, cr.end.y - 2.0), 2.4, Pane.GOLD if d < lits[i] else Color(0.3, 0.27, 0.23))
 		if cr.has_point(_mouse):
@@ -1571,7 +1573,7 @@ func _draw_passive(r: Rect2) -> void:
 			break
 		_text(Vector2(c.position.x + 18.0, ly), l, 13, Pane.CREAM if not lit_names.is_empty() else Pane.DIM)
 		ly += 18.0
-	_button(Rect2(c.position.x + 16.0, c.end.y - 44.0, c.size.x - 32.0, 30.0), "등불 창 열기", "book", "lantern")
+	_button(Rect2(c.get_center().x - 90.0, c.end.y - 50.0, 180.0, 34.0), "등불 창 열기", "book", "lantern")
 
 
 func _draw_list(lr: Rect2, items: Array) -> void:
@@ -1650,7 +1652,7 @@ func _draw_detail(dr: Rect2, it: Dictionary) -> void:
 	var y := dr.position.y + 98.0
 	draw_line(Vector2(x0, y - 8.0), Vector2(xr, y - 8.0), LINE, 1.0)
 	var ww := xr - x0
-	var btn_top := dr.end.y - 96.0
+	var btn_top := dr.end.y - (62.0 if g.open_all else 96.0)   # 모두 열기면 단추 한 줄뿐 — 아래가 비지 않게
 	# 글자·낱말의 뜻(공용) — 이 직업 정의가 없어도 보인다
 	if str(it.get("lore", "")) != "":
 		for l in UiKit.wrap_words(str(it["lore"]), UiKit.SANS_R, 13, ww):
@@ -1683,9 +1685,16 @@ func _draw_detail(dr: Rect2, it: Dictionary) -> void:
 	var stats: PackedStringArray = tip.get("stats", PackedStringArray())
 	if r > 1:
 		stats.insert(0, "랭크 %d: 이 기술 피해 +%d%%" % [r, roundi((g.rank_k(StringName(id), def) - 1.0) * 100.0)])
+	# 진화(랭크를 올리면) 줄 자리를 먼저 남겨 둠: 수치 줄보다 갈림 길이 더 중요(12-23 2차 — 자리가 없어 안 보였음)
+	var evd: Dictionary = def.get("evo", {})
+	var n_ev := 0
+	for ek: Variant in evd:
+		if evd[ek] is Dictionary and str((evd[ek] as Dictionary).get("name", "")) != "":
+			n_ev += 1
+	var ev_room := (36.0 + 18.0 * float(mini(n_ev, 4))) if n_ev > 0 else 0.0
 	for sline in stats:
 		for l in UiKit.wrap_words(sline, UiKit.SANS_R, 12, ww):
-			if y + 17.0 > btn_top:
+			if y + 17.0 > btn_top - ev_room:
 				break
 			_text(Vector2(x0, y + 12.0), l, 12, UiKit.BONE_DIM)
 			y += 17.0

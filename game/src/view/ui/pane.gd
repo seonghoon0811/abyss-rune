@@ -36,6 +36,19 @@ static func button(ci: CanvasItem, r: Rect2, label: String, on: bool, hover: boo
 		(GOLD if not hover else HOVER) if on else Color(DIM, 0.6), UiKit.SANS, 1)
 
 
+## 크기가 바뀌는 창 판(대화·상점·금고): 구운 돌 + 합금 테(assets/ui/pane/talk.png 480×720), 테는 늘리지 않고 이어 붙임.
+static var _panel_box: StyleBoxTexture
+static func panel(ci: CanvasItem, r: Rect2) -> void:
+	if _panel_box == null:
+		_panel_box = StyleBoxTexture.new()
+		_panel_box.texture = load("res://assets/ui/pane/talk.png")
+		for s: int in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+			_panel_box.set_texture_margin(s, 46.0)
+		_panel_box.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+		_panel_box.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+	ci.draw_style_box(_panel_box, r)
+
+
 ## 풍선·작은 판(구운 돌 + 얇은 합금 테, 9칸 늘림).
 static func tip(ci: CanvasItem, r: Rect2) -> void:
 	if _tip_box == null:

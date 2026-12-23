@@ -71,6 +71,8 @@ func _fill() -> void:
 	var uid := 900
 	for k: String in Gear.EQUIP_KEYS:
 		var slot := "ring" if k.begins_with("ring") else k
+		if slot == "offhand" and g.offhand_kind == "":
+			continue   # 양손 무기: 보조 칸 잠김
 		g.equip[k] = Gear.roll_item(cfg, 40, "named", _world.rng, pl.class_id, cls, uid, 3, slot, 3)
 		uid += 1
 	while g.bag.size() < g.bag_size():
