@@ -954,6 +954,7 @@ func add_zone(p: Dictionary, at: Vector2, src: String, key: StringName, dir := V
 			zones.erase(old)
 			w.events.push(&"zone_end", {"id": old["id"], "kind": old["kind"], "read": false})
 	if z["glyph"] != "":
+		z["r"] = float(z["r"]) * (1.0 + w.player.growth.gear("letter_r"))   # 점등사 무기 옵션 「여백」
 		var mx := int(w.data.section("glyph").get("max", 3)) + int(p.get("max_add", 0))
 		var sd: Dictionary = w.player.skills.get(key, {})
 		var fr: Dictionary = sd.get("fam_row", {})
@@ -1752,7 +1753,9 @@ func lit(p: Vector2) -> bool:
 func dmg_k(e: Enemy) -> float:
 	var k := 1.0
 	if e.id == mark_id or marks2.has(e.id):   # 번진 표식(쌍석궁)도 같은 배
-		k += float(w.data.section("mark").get("bonus", 0.25))
+		k += float(w.data.section("mark").get("bonus", 0.25)) + w.player.growth.gear("mark_dmg")   # 장궁 옵션 「표식」
+		if e.id != mark_id:
+			k += w.player.growth.gear("spread_dmg")   # 쌍석궁 옵션 「번짐」
 	var v := 0.0
 	for z: Dictionary in zones:
 		if float(z["vuln"]) > 0.0 and e.pos.distance_to(z["pos"]) - e.radius <= float(z["r"]):
@@ -1802,7 +1805,7 @@ func _burst_glyph(z: Dictionary, from := Vector2.INF) -> void:
 	var gk := str(z["glyph"])
 	var frost := gk == "frost"
 	var sd: Dictionary = w.player.skills.get(z["key"], {}) if str(z["src"]) == "skill" else {}
-	var q := {"shape": "circle", "radius": float(z["r"]) + 0.4, "mul": float(g.get("burst_mul", 2.4)) * float(sd.get("dmg_k", 1.0)),
+	var q := {"shape": "circle", "radius": float(z["r"]) + 0.4, "mul": float(g.get("burst_mul", 2.4)) * (1.0 + w.player.growth.gear("letter_dmg")) * float(sd.get("dmg_k", 1.0)),
 		"knock": float(g.get("ember_knock", 1.6)) if not frost else 0.4,
 		"stun": float(g.get("frost_stun", 1.0)) if frost else 0.0}
 	if gk == "bolt":   # 벼락 문자: 덜 밀고 잠깐 멈칫(g1.3.308)
@@ -2410,9 +2413,10 @@ func _melt_end(z: Dictionary) -> void:
 ## 표식 적이 쓰러지면 둘레에 표식(대쇠뇌 — kits.hvx.mark_burst {r, max, t, cap}): r m 안 가까운 적 max에게 t초 번진 표식(같은 +25%).
 func _mark_burst(e: Enemy, mb: Dictionary) -> void:
 	var cand: Array = []
-	for c in w.hash.query(e.pos, float(mb.get("r", 5.0)), 1.2):
+	var mr := float(mb.get("r", 5.0)) * (1.0 + w.player.growth.gear("scatter"))   # 대쇠뇌 옵션 「흩뿌림」
+	for c in w.hash.query(e.pos, mr, 1.2):
 		var o := c as Enemy
-		if o == null or o == e or not o.targetable() or o.id == mark_id or marks2.has(o.id) or o.pos.distance_to(e.pos) > float(mb.get("r", 5.0)):
+		if o == null or o == e or not o.targetable() or o.id == mark_id or marks2.has(o.id) or o.pos.distance_to(e.pos) > mr:
 			continue
 		cand.append(o)
 	cand.sort_custom(func(x: Enemy, y: Enemy) -> bool: return x.pos.distance_squared_to(e.pos) < y.pos.distance_squared_to(e.pos))
@@ -2457,7 +2461,7 @@ func on_kill(e: Enemy) -> void:
 	if e.id != mark_id:
 		return
 	var mk := w.data.section("mark")
-	w.player.add_rune(float(mk.get("rune", 12.0)))
+	w.player.add_rune(float(mk.get("rune", 12.0)) + w.player.growth.gear("prey_rune"))   # 길잡이 무기 옵션 「몰이」
 	var best: Enemy = null
 	var best_d := float(mk.get("hop", 11.0))
 	for c in w.hash.query(e.pos, best_d, 1.2):

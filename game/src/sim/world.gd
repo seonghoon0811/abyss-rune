@@ -3275,7 +3275,7 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 		var emul := mul
 		var popped := false
 		if float(p.get("per_wound", 0.0)) > 0.0 and e.wounds >= int(p.get("wound_need", 1)):   # 상처를 터뜨림: 수만큼 세게
-			emul += float(p["per_wound"]) * float(e.wounds)
+			emul += float(p["per_wound"]) * float(e.wounds) * (1.0 + player.growth.gear("wound_dmg"))   # 쌍도끼 옵션 「상처」
 			popped = bool(p.get("consume", true))
 		var is_crit := (auto_rng if src == "auto" else rng).chance(player.crit + (mods.crit_bonus(e, key) if src == "skill" else 0.0))
 		var amount := player.base_dmg * emul * player.dmg_mul() * (player.crit_k(e) if is_crit else 1.0) * combat.dmg_k(e) * out_k(e, src, key)
