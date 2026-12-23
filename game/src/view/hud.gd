@@ -918,6 +918,13 @@ func set_adapter(full_name: String) -> void:
 		_warn.visible = true
 
 
+## 별도 그래픽카드가 있는데 내장 그래픽으로 켜졌을 때(25초 뒤 사라짐).
+func warn_card(card: String) -> void:
+	_warn.text = "그래픽카드 %s 대신 내장 그래픽으로 켜졌습니다\n윈도우 설정 › 시스템 › 디스플레이 › 그래픽 › AbyssRune › 고성능, 모니터 선은 그래픽카드 쪽에 꽂기" % card
+	_warn.visible = true
+	get_tree().create_timer(25.0, true).timeout.connect(func() -> void: _warn.visible = false)
+
+
 ## 쓰러짐 화면 + 낮은 체력 그늘.
 func _tick_vitals(delta: float) -> void:
 	var pl := _world.player
@@ -1056,6 +1063,9 @@ func tick(delta: float) -> void:
 	var split := "프레임 %.1fms = 스크립트 %.1f · 그리기 준비 %.1f · GPU %s · 호출 %d" % [
 		1000.0 / maxf(avg, 1.0), cpu_ms, draw_ms, ("%.1f" % gpu_ms) if gpu_ms > 0.0 else "-", draws]
 	var line := "%s · %d fps · 최저 %d%s · %s" % [_version, roundi(avg), roundi(_fps_low), (" · " + info) if info != "" else "", gpu if gpu != "" else "-"]
+	# 느릴 때는 무엇이 느린지도 한 줄에(화면 캡처만으로 카드 탓인지 셈 탓인지 가르게, g1.3.359)
+	if _fps_mode == 0 and avg < 45.0:
+		line += " · 셈 %.0f · 준비 %.0f · 카드 %.0fms" % [cpu_ms, draw_ms, gpu_ms]
 	_fps.text = line if _fps_mode == 0 else "%s\n%s" % [line, split]
 	var col := Color(0.72, 0.8, 0.68, 0.62)
 	if avg < 40.0:

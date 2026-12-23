@@ -152,6 +152,9 @@ func _boot() -> void:
 	_auto_rearm()
 	if _human_start():
 		hitch.start("심연의 룬 %s · %s · %s" % [str(data.balance["version"]), adapter, view.graphics.info(get_viewport())])
+		if Graphics.is_integrated():
+			_cards = Thread.new()
+			_cards.start(Graphics.installed_adapters)
 		_open_slots()   # 사람이 켤 때: 캐릭터 고르기(시험 도구는 auto_graphics를 꺼서 건너뜀)
 
 
@@ -274,9 +277,26 @@ func _notification(what: int) -> void:
 		_save()
 
 
+var _cards: Thread   ## 내장 그래픽으로 켜졌을 때 별도 카드가 있는지 알아보는 실
+
+## 알아보기가 끝났으면 기록하고, 별도 카드가 있는데 못 쓰고 있으면 알린다.
+func _check_cards() -> void:
+	if _cards == null or _cards.is_alive():
+		return
+	var names: PackedStringArray = _cards.wait_to_finish()
+	_cards = null
+	hitch.say("그래픽 장치: " + ", ".join(names))
+	var better := Graphics.better_card(names)
+	if better != "":
+		hud.warn_card(better)
+
+
 ## 장면이 사라질 때(끄기 · 처음 화면으로): 뒤에서 쓰던 저장·끊김 기록을 다 마친다. 남겨 두면 엔진이 꺼지며 비정상 종료한다(g1.3.178 흐름 시험).
 func _exit_tree() -> void:
 	SaveStore.finish()
+	if _cards != null:
+		_cards.wait_to_finish()
+		_cards = null
 	hitch.flush(true)
 
 
@@ -346,6 +366,7 @@ func _mark(label: String) -> void:
 
 
 func _process(delta: float) -> void:
+	_check_cards()
 	if world == null or view == null or hud == null:
 		return
 	if sound != null:

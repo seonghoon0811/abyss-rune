@@ -24,3 +24,11 @@ func test_bar_only_forward() -> void:
 	ls.show_now()
 	check(ls._bar.size.x == 0.0, "새로 띄우면 처음부터")
 	ls.free()
+
+
+## 내장 그래픽으로 켜졌을 때 별도 카드를 이름으로 알아본다(g1.3.359).
+func test_better_card() -> void:
+	var names := Graphics.parse_adapters("Intel(R) UHD Graphics 630\r\nNVIDIA GeForce GTX 1050\r\n")
+	check(names.size() == 2 and Graphics.better_card(names) == "NVIDIA GeForce GTX 1050", "지포스를 찾음")
+	check(Graphics.better_card(Graphics.parse_adapters("Intel(R) UHD Graphics 630\r\n")) == "", "내장뿐이면 없음")
+	check(Graphics.better_card(Graphics.parse_adapters("AMD Radeon(TM) Graphics\r\n")) == "", "내장 라데온은 별도 카드가 아님")

@@ -106,6 +106,12 @@ static func describe(h: Dictionary, usual: float) -> String:
 		float(h["draw"]), float(h["gpu"]), str(h["where"])]
 
 
+## 끊김이 아닌 한 줄(장치 이름 등).
+func say(line: String) -> void:
+	if to_file:
+		_buf.append(line)
+
+
 ## 모은 줄을 다른 스레드에서 파일 끝에 붙인다. wait = 끝날 때까지 기다림(게임을 끌 때).
 func flush(wait := false) -> void:
 	_flush_t = 0.0
