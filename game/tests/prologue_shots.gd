@@ -82,7 +82,7 @@ func _run() -> void:
 		if e.pos.x < -320.0:
 			e.alive = false
 			e.state = Enemy.State.DEAD
-	await _on("cart", "pale", "신발이")
+	await _on("cart", "pale", "이름패")
 	await _shot("6_cart")
 	await _on("cart", "-", "쇠사슬")
 	await _shot("7_vanish")
