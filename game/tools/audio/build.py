@@ -49,7 +49,7 @@ def main():
     ap.add_argument("--list", action="store_true")
     a = ap.parse_args()
     load_all()
-    ids = [k for k in sorted(bank.REG) if k.startswith(a.only)]
+    ids = [k for k in sorted(bank.REG) if any(k.startswith(o) for o in a.only.split(","))]   # 쉼표로 여러 접두
     if a.list:
         for k in ids:
             s = bank.REG[k]

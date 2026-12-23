@@ -331,6 +331,42 @@ func test_foe_body_fall_and_move() -> void:
 	sd.queue_free()
 
 
+## 싸움 음악(g1.3.427): 보스 곡 다섯·보통 싸움 곡 둘이 있고, 보스 곡은 보스 종류에 맞게 고르며, 무리에 붙으면 싸움 곡이 켜진다.
+func test_fight_and_boss_music() -> void:
+	var w := World.new(default_data(), 1)
+	var sd := _director(w)
+	for t: String in ["boss", "boss_named", "boss_great", "boss_p2", "boss_rift", "fight", "fight_deep"]:
+		check(sd.has_sound("music/" + t), "곡 " + t)
+	var en := Enemy.new()
+	en.rank = "named"
+	check(SoundDirector.boss_track(en, "crypt") == "boss_named", "네임드 → 날 선 곡")
+	en.rank = "boss"
+	en.act_boss = true
+	check(SoundDirector.boss_track(en, "crypt") == "boss_great", "막 끝 보스 → 무거운 곡")
+	en.act_boss = false
+	check(SoundDirector.boss_track(en, "rift") == "boss_rift", "균열 보스 → 결정 곡")
+	check(SoundDirector.boss_track(en, "crypt") == "boss", "보통 보스 곡")
+	# 무리 셋이 쫓아오면 1.2초 뒤 싸움 곡, 조용해지고 8초 뒤 꺼짐
+	w.enemies.clear()
+	for k in 3:
+		var e := Enemy.new()
+		e.kind = "husk"
+		e.pos = w.player.pos + Vector2(4.0 + k, 0)
+		e.state = Enemy.State.CHASE
+		w.enemies.append(e)
+	for k in 20:
+		sd._tick_fight(0.1)
+	check(sd._fight_track.begins_with("fight"), "무리에 붙으면 싸움 곡")
+	w.enemies.clear()
+	for k in 50:
+		sd._tick_fight(0.1)
+	check(sd._fight_track.begins_with("fight"), "5초 조용해도 아직 켜 둠")
+	for k in 40:
+		sd._tick_fight(0.1)
+	check(sd._fight_track == "", "8초 넘게 조용하면 끔")
+	sd.queue_free()
+
+
 ## 보스·이름 있는 적의 기술(g1.3.314·315·376): 빌린 소리(MOVE_LIKE) 없이 제 소리가 있고, 박자를 맞춰 구운 것은 마지막 판정 시각까지 닿는다
 ## (tools/audio/r_bossrule.py가 balance 판정 박자를 읽어 굽는다 — 박자를 바꾸면 build.py --only boss/move_ 로 다시 구울 것).
 func test_boss_moves_have_own_timed_sounds() -> void:

@@ -158,6 +158,9 @@ var _music: Array[AudioStreamPlayer] = []
 var _bed_id := ""
 var _music_id := ""
 var _music_override := ""          ## 보스·제목 등 구역 곡보다 앞서는 곡
+var _fight_track := ""             ## 보통 싸움 곡(g1.3.426~427): 무리에 붙으면 켜지고 조용해지면 꺼짐 — 보스 곡보다 뒤, 구역 곡보다 앞
+var _fight_hot := 0.0              ## 싸움이 이어진 초(켜기 문턱)
+var _fight_cool := 0.0             ## 조용해진 초(끄기 문턱)
 var _zone_kinds: Dictionary = {}   ## 땅 효과 id → 종류(flare·rain·lantern·glyph·fire)
 var _emitters: Array = []          ## [{id, pos, dist, player}]
 var _emit_t := 0.0
@@ -489,7 +492,7 @@ func set_music(track: String) -> void:
 	if id == _music_id:
 		return
 	_music_id = id
-	_crossfade(_music, id, 3.0 if track != "boss" else 1.2, 0.0)
+	_crossfade(_music, id, 1.2 if track.begins_with("boss") else (2.0 if track.begins_with("fight") else 3.0), 0.0)
 
 
 func _place() -> Array:
@@ -577,7 +580,10 @@ static func voice_kind(kind: String) -> String:
 func refresh_place() -> void:
 	var pl := _place()
 	set_bed(str(pl[0]))
-	set_music(_music_override if _music_override != "" else str(pl[1]))
+	var mus := str(pl[1])
+	if _fight_track != "" and mus != "" and str(pl[2]) != "camp":
+		mus = _fight_track
+	set_music(_music_override if _music_override != "" else mus)
 	var rv: Array = REVERB.get(str(pl[2]), REVERB["field"])
 	if _reverb != null:
 		_reverb.room_size = float(rv[0])
@@ -731,6 +737,8 @@ func on_events(list: Array[Dictionary]) -> void:
 				_shot_look.clear()
 				_boss_ids.clear()
 				_music_override = ""
+				_fight_track = ""
+				_fight_hot = 0.0
 				_stop_skill_loops()
 				refresh_place()
 				rebuild_emitters()
@@ -738,6 +746,12 @@ func on_events(list: Array[Dictionary]) -> void:
 					play("music/sting_dungeon")
 			&"zone_entered":
 				refresh_place()
+			&"boss_phase":
+				# 보스 2단계(g1.3.427): 네임드가 아닌 보스는 곡이 더 빠르고 빽빽한 2단계로 넘어감
+				var bp := _enemy(int(e.get("id", -1)))
+				if bp != null and bp.rank == "boss" and int(e.get("phase", 1)) >= 2 and _music_override.begins_with("boss"):
+					_music_override = "boss_p2"
+					refresh_place()
 				if world.map.theme == "abyss":
 					# 대심연엔 「구역 들어섬」 쿵 소리를 내지 않음(고요). 멈춰 서는 곳에 처음 들 때만 낮은 현 한 숨.
 					if world.zone_id == "quiet" and not _abyss_still:
@@ -1418,7 +1432,7 @@ func _on_bark(e: Dictionary) -> void:
 		if _boss_ids.is_empty():
 			play("tell/named")
 			play("boss/appear")
-			_music_override = "boss"
+			_music_override = boss_track(en, world.map.theme if world.map != null else "")
 			refresh_place()
 		_boss_ids[en.id] = true
 
@@ -1527,8 +1541,53 @@ func tick(delta: float, paused: bool) -> void:
 	if paused:
 		return
 	_tick_spice(delta, ear)
+	_tick_fight(delta)
 	_tick_player(delta)
 	_tick_enemies(delta)
+
+
+## 보스 곡 고르기(g1.3.427): 네임드 = 짧고 날 선 곡, 막 끝 보스 = 무거운 곡, 균열·대심연 쪽 = 결정 곡, 나머지 = 보스 곡.
+static func boss_track(en: Enemy, theme: String) -> String:
+	if en == null:
+		return "boss"
+	if en.rank == "named":
+		return "boss_named"
+	if en.act_boss:
+		return "boss_great"
+	if theme == "rift" or theme == "abyss":
+		return "boss_rift"
+	return "boss"
+
+
+## 보통 싸움 곡(g1.3.427): 18m 안에서 나를 쫓거나 치려는 적이 셋 이상(정예·네임드면 하나)인 채 1.2초 지나면 켜고,
+## 둘 아래로 8초 조용하면 끈다. 대심연(음악 없음 규칙)·야영지·보스 곡 중엔 안 켬.
+func _tick_fight(delta: float) -> void:
+	if world.map == null or world.player == null:
+		return
+	var me := world.player.pos
+	var n := 0
+	for en: Enemy in world.enemies:
+		var st := int(en.state)
+		if not (st in [Enemy.State.CHASE, Enemy.State.WINDUP, Enemy.State.RECOVER, Enemy.State.HURT]):
+			continue
+		if en.pos.distance_to(me) > 18.0 or en.kind == "dummy" or en.loose:
+			continue
+		n += 3 if en.rank == "elite" else 1
+	var quiet := world.map.theme == "abyss" or world.map.theme == "hold"
+	if n >= 3 and not quiet:
+		_fight_hot += delta
+		_fight_cool = 0.0
+	else:
+		_fight_hot = 0.0
+		_fight_cool += delta
+	var want := _fight_track
+	if _fight_hot > 1.2:
+		want = "fight_deep" if world.map.kind == "dungeon" or world.map.theme == "under" else "fight"
+	elif _fight_cool > 8.0:
+		want = ""
+	if want != _fight_track:
+		_fight_track = want
+		refresh_place()
 
 
 func _tick_player(delta: float) -> void:

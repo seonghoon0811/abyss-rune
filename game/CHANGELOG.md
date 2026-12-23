@@ -5,6 +5,14 @@
 
 ---
 
+## g1.3.427 — 보스 음악 다섯·보통 싸움 음악
+- 성훈 님 12-23: 「보스 몬스터나 전투 시 음악」. 전엔 보스·네임드 모두 같은 boss 한 곡, 보통 싸움엔 곡이 바뀌지 않았음.
+- 새 곡(r_music): boss_named(네임드, 120bpm 손북·스타카토 현, 합창 없음) · boss_great(막 끝 보스, 92bpm 큰북 엇박·합창·룬 동기) · boss_p2(보스 2단계, 148bpm 빽빽) · boss_rift(균열·대심연 쪽, 결정 울림·속삭이는 합창) · fight / fight_deep(보통 싸움, 들판·지하).
+- SoundDirector.boss_track(): 네임드 → boss_named, act_boss → boss_great, 균열·대심연 → boss_rift, 나머지 boss. boss_phase 소식(2단계) → boss_p2.
+- 보통 싸움: 18m 안에서 쫓거나 치는 적이 셋 이상(정예는 셋으로 셈)인 채 1.2초 → fight 곡, 8초 조용하면 원래 곡. 대심연(음악 없음 규칙)·거점·야영지엔 안 켬.
+- build.py --only가 쉼표로 여러 접두를 받음.
+- 시험: test_sound 16개 실패 0(새 test_fight_and_boss_music). 귀로 들은 확인은 아직.
+
 ## g1.3.426 — 몬스터 몸마다 쓰러지는 소리·걸을 때 몸 소리
 - 성훈 님 12-23: 「몬스터 별로도 소리 추가」. 전엔 모든 적이 같은 enemy/collapse 하나로 쓰러졌고, 걷는 동안엔 발소리뿐이었음.
 - 새 모듈 tools/audio/r_foe_body.py(진짜 녹음 위주, Freesound CC0 새 묶음 7개 35개): 쓰러짐 9가지 enemy/fall_<husk·flesh·beast·armor·big·crystal·machine·fly·heavy>,
