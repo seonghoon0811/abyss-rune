@@ -552,9 +552,11 @@ def signs(s, clip, table=SIGNS, adder=None, marks=('w_post', 'w_bridge', 'w_beac
 
     add = adder or add
     out = {}
+    before_ = Polygon()                              # 먼저 적은 구역이 이긴다(마지막 구역은 장 전체를 덮으므로 빼지 않으면 그 구역 것이 온 장에 놓인다)
     for z in s.zones:
         i = z['id']
-        own = z['poly'].intersection(clip).difference(solid)
+        own = z['poly'].difference(before_).intersection(clip).difference(solid)
+        before_ = unary_union([before_, z['poly']])
         x0, y0, x1, y1 = own.bounds
         grid = [(x + (y // 5 % 2) * 2.5, y) for y in range(int(y0) + 3, int(y1), 5) for x in range(int(x0) + 3, int(x1), 5) if own.contains(Point(x + (y // 5 % 2) * 2.5, y))]
         spots = shapely.points(np.array(grid, float).reshape(-1, 2))
