@@ -442,7 +442,7 @@ static func _mix_faction(fac: String, n: int) -> Dictionary:
 			var SC := ["carrion_crow", ""]
 			var SD := ["hound", ""]
 			return {"mobs": [SC, SC, SC], "wander": 8.0} if n % 2 == 0 else {"mobs": [SD, SD, SC, SC], "wander": 7.0}
-		"post":     # 첫 초소의 죽은 군사들(g1.3.345, 대본 q_m02b): 장창조와 활잡이 하나둘. 방패병은 외성 보루에만 있다
+		"post":     # 첫 초소의 죽은 군사들(g1.3.353, 대본 q_m02b): 장창조와 활잡이 하나둘. 방패병은 외성 보루에만 있다
 			var PH := ["garrison_husk", ""]
 			var PA := ["garrison_archer", ""]
 			match n % 4:
@@ -609,7 +609,7 @@ static func _pack(nav: NavGrid, rng: Rng, c: Vector2, mobs: Array, label: String
 	return {"at": c, "mobs": list, "label": label}
 
 
-## 줄지어 선 무리(표식 stand = {cols 한 줄 사람 수, gap 간격, face 바라보는 쪽(도)}, g1.3.345). 건드리기 전에는 돌아보지 않는다.
+## 줄지어 선 무리(표식 stand = {cols 한 줄 사람 수, gap 간격, face 바라보는 쪽(도)}, g1.3.353). 건드리기 전에는 돌아보지 않는다.
 static func _line_up(pk: Dictionary, nav: NavGrid, c: Vector2, st: Dictionary) -> void:
 	var cols := int(st["cols"])
 	var gap := float(st["gap"])

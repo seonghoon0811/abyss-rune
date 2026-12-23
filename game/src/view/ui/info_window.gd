@@ -744,7 +744,7 @@ func _bag_records(body: Rect2) -> void:
 		y += 60.0
 
 
-## 맡은 부탁(g1.3.346): 이름과 지금 할 일 한 줄. 돌아가면 끝나는 것은 밝게. 돌려주는 것 = 다음 줄 높이.
+## 맡은 부탁(g1.3.354): 이름과 지금 할 일 한 줄. 돌아가면 끝나는 것은 밝게. 돌려주는 것 = 다음 줄 높이.
 func _bag_favors(body: Rect2, y: float) -> float:
 	var list := world.quests.favor_list()
 	if list.is_empty():

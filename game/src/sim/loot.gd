@@ -139,7 +139,7 @@ func give_weapon(w: World, grade: int) -> void:
 	give_gear(w, "weapon", grade)
 
 
-## 부탁 보상: 정해진 부위 하나(g1.3.346).
+## 부탁 보상: 정해진 부위 하나(g1.3.354).
 func give_gear(w: World, slot: String, grade: int) -> void:
 	var c := cfg(w).duplicate()
 	if c.is_empty():

@@ -3492,7 +3492,7 @@ func _head_of(i: int) -> Vector3:
 
 
 ## 이야기 속 사람(who 키) 또는 말 거는 사람(talk 키)의 머리 자리. 없거나 안 보이면 Vector3.INF.
-## 같은 사람이 두 자리에 있으면(문지기: 야영지 문 · 첫 초소, g1.3.345) near에서 가까운 쪽.
+## 같은 사람이 두 자리에 있으면(문지기: 야영지 문 · 첫 초소, g1.3.353) near에서 가까운 쪽.
 func speaker_head(who: String, near: Vector3) -> Vector3:
 	var best := Vector3.INF
 	for i in npcs.size():
