@@ -78,7 +78,7 @@ MOVES = {
     "abbey_26": {"nm_swing2": [(F4, 0, .8), (F4, 1, 1.35)], "many_hands": [("gf_push", 0, 1.05), ("gf_push", 0, 1.6)],
                  "chorus": [("g_stomp", 0, 1.0), ("g_stomp", 0, 1.8), ("g_stomp", 0, 2.7)], "name_call": [("lk_call", 0, 1.2)],
                  "hush": [("lk_plant", 0, 1.3), ("lk_plant", 1, 2.4)], "last_name": [("g_hammer", 0, 1.2), ("g_hammer", 1, 2.0), ("g_slab", 0, 3.0)],
-                 "roar": [("lk_call", 0, 1.05)]},
+                 "roar": [("lk_call", 0, 1.05)], "nm_two": [("lk_call", 0, 1.1), ("g_leap", 0, 3.6)]},
     "elda": {"elda_glass": [("mr_whirl", 0, 1.1)], "elda_stumble": [(F4, 0, 1.0), (F4, 1, 1.75), ("mf_rage", 2, 2.5)]},
     "orban": {"orban_pot": [("lk_spark", 0, 1.7), ("lk_spark", 1, 2.45)], "orban_rake": [("lk_swing", 0, .95), ("lk_swing", 1, 1.7)],
               "orban_three": [("lk_call", 0, 1.4)], "orban_two": [("lk_plant", 0, .95), ("g_stomp", 0, 3.6)]},

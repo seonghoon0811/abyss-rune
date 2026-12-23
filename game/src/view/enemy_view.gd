@@ -258,7 +258,7 @@ func render(alpha: float, delta: float, dist: float, cam_basis: Basis) -> void:
 			model.relic.visible = true
 	var e := enemy
 	var near := dist < SHOW_DIST
-	visible = near and (e.grand() or e.state != Enemy.State.DEAD or e.loose or _dead_t < PETRIFY_TIME + CRUMBLE_TIME + FREEZE_AT)
+	visible = near and not e.gone and (e.grand() or e.state != Enemy.State.DEAD or e.loose or _dead_t < PETRIFY_TIME + CRUMBLE_TIME + FREEZE_AT)
 	model.anim.active = visible
 	if not visible:
 		_placed = false
@@ -788,6 +788,11 @@ func bark(text: String, col: Color, whisper: bool) -> void:
 	_bark.visible = true
 
 
+## 떠 있는 대사의 아래 끝(없으면 INF). 머리 위에 다른 것을 띄우는 보스가 겹치지 않게 본다(거상의 다음 할 일).
+func bark_foot() -> Vector3:
+	return _bark.global_position if _bark != null and _bark.visible else Vector3.INF
+
+
 ## 상태 알림(무력화 · 문짝이 박혔다): 대사와 다른 줄 — 막대 밑에 짧게 떠올랐다 사라진다(g1.3.231, 말과 겹쳐 지우던 것).
 func note(text: String, col: Color) -> void:
 	if _note == null:
@@ -858,7 +863,8 @@ func _update_bar(cam_basis: Basis, delta: float) -> void:
 		_fires.global_basis = Basis(Vector3.UP, atan2(-cam_basis.x.z, cam_basis.x.x))
 	if _bark != null and _bark.visible:
 		_bark_t -= delta
-		_bark.position = Vector3(0, e.height * scale_k + 1.2 * CameraRig.text_k, 0)   # g1.3.168: 이름과 한 줄 띄움(지적 13)
+		# g1.3.168: 이름과 한 줄 띄움(지적 13). 하늘로 솟은 동안엔 말은 땅 위에 남는다(카메라 코앞까지 따라 올라가 화면을 덮었다)
+		_bark.position = Vector3(0, e.height * scale_k + 1.2 * CameraRig.text_k - maxf(e.air, 0.0), 0)
 		bark_low = _keep_bark_in(cam_basis)
 		_bark.modulate.a = clampf(_bark_t / 0.6, 0.0, 1.0) * minf(1.0, (_bark_len - _bark_t) / 0.2 + 0.2)
 		if _bark_t <= 0.0:

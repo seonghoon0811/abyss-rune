@@ -39,6 +39,9 @@ uniform sampler2D rune_tex : hint_default_white, filter_linear_mipmap_anisotropi
 uniform sampler2D flow_tex : hint_default_black, filter_linear_mipmap, repeat_enable;
 uniform sampler2D crystal_tex : hint_default_black, filter_linear_mipmap_anisotropic, repeat_enable;
 
+uniform vec3 safe[8];             // 이 자리들(기술 자리 기준 x, y, 반지름)은 비워 둔다 = 안전
+uniform int safe_n = 0;
+
 const float TILE = 0.25;          // 그림 한 칸 = 4m
 
 varying vec3 wpos;
@@ -85,6 +88,9 @@ void fragment() {
 	vec2 uv = (w + vec2(seed * 1.37, seed * 0.73)) * TILE;
 	vec4 fl = texture(flow_tex, uv * 0.8 + vec2(0.0, TIME * 0.015));
 	float d = inside(lp);
+	for (int i = 0; i < safe_n; i++) {
+		d = min(d, length(lp - safe[i].xy) - safe[i].z);
+	}
 	float g = along(lp);
 	float ang = atan(lp.y, lp.x);
 
