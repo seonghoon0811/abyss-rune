@@ -86,8 +86,9 @@ func _line(l: Label, top: float, size: int, col: Color) -> void:
 func _next_tip() -> void:
 	var from := _how if _turn % 2 == 0 or _world.is_empty() else _world
 	_tip.text = "" if from.is_empty() else with_keys(str(from[(_turn / 2) % from.size()]))
+	_tip_t = TIP_FADE if _turn == 0 else 0.0   # 첫 줄은 처음부터 또렷하게(곧바로 몇 초 멈추므로)
 	_turn += 1
-	_tip_t = 0.0
+	_tip.modulate.a = _tip_t / TIP_FADE
 
 
 ## {동작} → 지금 그 동작에 묶인 키 이름.
@@ -114,7 +115,7 @@ static func _key_name(action: String) -> String:
 func _process(dt: float) -> void:
 	if not visible:
 		return
-	_tip_t += minf(dt, 0.1)   # 오래 걸린 한 프레임에 줄을 건너뛰지 않게
+	_tip_t += minf(dt, 1.0)   # 오래 걸린 한 프레임에 줄을 건너뛰지 않게
 	if _tip_t >= TIP_SEC:
 		_next_tip()
 	_tip.modulate.a = clampf(minf(_tip_t, TIP_SEC - _tip_t) / TIP_FADE, 0.0, 1.0)

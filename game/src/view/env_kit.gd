@@ -617,6 +617,12 @@ func share_from(o: EnvKit) -> void:
 	_named = o._named.duplicate()
 
 
+## 다른 묶음이 이미 연 모델과 그 크기를 그대로 빌린다(다시 열면 화면에 선 모델의 재질을 또 갈아 끼운다).
+func borrow(o: EnvKit, model: String) -> void:
+	_aabbs[model] = o.aabb(model)
+	_scenes[model] = o.scene(model)
+
+
 ## 켠 룬 등불 결정(빛나는 재질, 하나를 같이 쓴다).
 func lamp_lit() -> StandardMaterial3D:
 	if not _named.has("|lamp_lit"):
