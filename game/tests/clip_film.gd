@@ -13,6 +13,7 @@ var _moves := {}
 var _size := 480
 var _tail := 0.4
 var _zoom := 0.72
+var _show_ang := 62.0   ## --ang= show 카메라 각(몸 앞에서 오른쪽으로 잰 각 = 90 − ang)
 var _kind := "greatsword"   ## --kind= 무기(greatsword·bow·lamp_staff, g1.3.114)   ## --zoom= 게임 카메라 거리 배율(휠 확대 최대 0.72)
 
 
@@ -32,6 +33,8 @@ func _initialize() -> void:
 				_moves[q[0]] = q
 		elif arg.begins_with("--cam="):
 			_cam = arg.substr(6)
+		elif arg.begins_with("--ang="):
+			_show_ang = float(arg.substr(6))
 		elif arg.begins_with("--kind="):
 			_kind = arg.substr(7)
 		elif arg.begins_with("--zoom="):
@@ -87,6 +90,10 @@ func _run() -> void:
 		cam.fov = 30.0
 		var dn := (-cm.global_basis.z.normalized().rotated(Vector3.UP, deg_to_rad(-40.0)) * cos(deg_to_rad(22.0)) + Vector3(0, sin(deg_to_rad(22.0)), 0)) * 6.2 * _zoom / 0.72
 		cam.position = focus + dn
+	elif _cam == "show":   # 창·직업 고르기처럼 눈높이 앞 3/4(몸 오른쪽 앞 28°, 가슴 높이) — 서 있는 자세 보기(g1.3.397)
+		cam.fov = 24.0
+		focus = Vector3(0, 0.95, 0)
+		cam.position = focus + (cm.global_basis.z.normalized().rotated(Vector3.UP, deg_to_rad(_show_ang)) * 6.4 + Vector3(0, 0.25, 0)) * _zoom / 0.72
 	elif _cam == "side":
 		cam.fov = 30.0
 		var d := Vector3(1, 0, -1).normalized() * 9.0 * _zoom / 0.72   # 몸 오른쪽 옆에서
@@ -111,6 +118,12 @@ func _run() -> void:
 	var n := 0
 	for s: Dictionary in _seq:
 		var a: Animation = cm.anim.get_animation(s["name"]) if cm.anim.has_animation(s["name"]) else null
+		if a == null and cm.rig != null and MotionLib.has(str(s["name"])):   # 열쇠 자세(MotionRig, 파수꾼 서기 guard_idle) — 2초
+			cm.play_motion(str(s["name"]), 1.0, 0.0, 0.2)
+			print("%s 열쇠 자세 2초" % s["name"])
+			for i in 60:
+				await _shot(cm, str(s["name"]))
+			continue
 		if a == null:
 			print(s["name"], " 없음")
 			continue

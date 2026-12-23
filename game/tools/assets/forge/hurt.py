@@ -941,13 +941,19 @@ def rise_roll_h(kc, k=1.7, cuts=(3.38, 5.0)):
     return finish_mc(c, "h", ramp=0.15)
 
 
-out = {"x_stag_b": stagger_b(), "x_stag_h": stagger_h(), "x_stag_m": stagger_m()}
-for _c in "bhm":   # g1.3.393: 실제 사람 기록으로(옛 knock_*·rise_*는 비교용으로 남김)
-    out["x_knock_" + _c], _tl = knock_mc(_c, KNOCK_K[_c], KNOCK_HOLD, {"b": -10.0, "h": 14.0, "m": 10.0}[_c])
-# g1.3.394: 일어나는 몸을 직업마다
-out["x_rise_b"] = rise_lean("b", out["x_knock_b"], "140_03", (2.3, 3.6, 4.6, 5.2, 6.1), (4.0, 3.2, 4.5, 3.0), (-0.35, 0.0, 0.9, 1.3), (-0.12, 0.42, 0.38))
-out["x_rise_h"] = rise_roll_h(out["x_knock_h"])
-out["x_rise_m"] = rise_lean("m", out["x_knock_m"], "140_09", (1.3, 2.4, 3.7, 4.3), RISE_K["m"], (-0.45, -0.2, 0.5, 0.85), (-0.2, 0.7, 0.25))
+def bake():
+    out = {"x_stag_b": stagger_b(), "x_stag_h": stagger_h(), "x_stag_m": stagger_m()}
+    for _c in "bhm":   # g1.3.393: 실제 사람 기록으로(옛 knock_*·rise_*는 비교용으로 남김)
+        out["x_knock_" + _c], _tl = knock_mc(_c, KNOCK_K[_c], KNOCK_HOLD, {"b": -10.0, "h": 14.0, "m": 10.0}[_c])
+    # g1.3.394: 일어나는 몸을 직업마다
+    out["x_rise_b"] = rise_lean("b", out["x_knock_b"], "140_03", (2.3, 3.6, 4.6, 5.2, 6.1), (4.0, 3.2, 4.5, 3.0), (-0.35, 0.0, 0.9, 1.3), (-0.12, 0.42, 0.38))
+    out["x_rise_h"] = rise_roll_h(out["x_knock_h"])
+    out["x_rise_m"] = rise_lean("m", out["x_knock_m"], "140_09", (1.3, 2.4, 3.7, 4.3), RISE_K["m"], (-0.45, -0.2, 0.5, 0.85), (-0.2, 0.7, 0.25))
+    return out
+
+
+if __name__ != "hurt":   # 실행·미리보기(exec)일 때만 굽는다 — import hurt(forge/show.py 등)는 도우미만 씀(g1.3.397)
+    out = bake()
 
 if __name__ == "__main__":
     for k_, v in out.items():
