@@ -52,6 +52,11 @@ const BALANCE: Dictionary = {
 		"crit_mul": "num:1..10",
 		"rune_max": "num:>0",
 		"rune_start": "num:>=0",
+		"hurt?": {   # g1.3.390 맞기 반응(player.gd hurt_react) — on false면 예전 그대로
+			"stagger": {"on": "bool", "ranks": "list:str", "frac": "num:0..1", "time": "num:0..3", "again": "num:>=0"},
+			"knock": {"on": "bool", "ranks": "list:str", "moves": "list:str", "fx": "list:str", "time": "num:0..5", "rise": "num:0..5",
+				"push": "num:>=0", "again": "num:>=0", "roll_after": "num:>=0", "rise_iframe": "num:0..5"},
+		},
 	},
 	"dash": {
 		"dist": "num:0..30",

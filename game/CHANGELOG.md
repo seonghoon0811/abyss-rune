@@ -28,6 +28,7 @@
 - 시험: test_hurt_react 6/39(새로) · test_motions 8/432 · test_character 5/182 · test_staff_arts 13/198 · test_bow_arts 7/29 ·
   test_combat 24/764 · test_boss 38/1652 · test_boss_rules 11/340 · test_boss_manner 13/512 · test_boss_away 4/350 · test_dodge 3/20 ·
   test_named 11/2357 · test_telegraph 4/927 · test_hall_death 2/51 · test_enemy_roles 8/89 통과(규칙이 꺼진 채라 기존 결과와 같아야 함). 전체 묶음은 안 돌림.
+  자동 검사에서 test_data가 player.hurt를 「모르는 칸」으로 잡음 → src/core/data_schema.gd에 player.hurt? 기준을 넣음(test_data 5/14 통과).
 - 화면 확인: 세 직업 사람 손(마우스 하나) 영상 — 규칙을 켜고 걷다 비틀 → 보스 찍기에 누움·일어남 → 보스 돌진에 누운 채 대시로 구름
   (tests/skill_film.gd --react, g1-shots/g1.3.390-맞기-넘어지기/). 확인 못 함: 실제 적 AI가 친 장면(촬영은 정해진 때에 친 것으로), 맞기 소리·이펙트.
 
