@@ -34,7 +34,7 @@ const RING := [
 	["rubbing", "탁본 모음", "", 2, "비석에서 뜬 탁본"],
 ]
 const RING_ANG := [240.0, 210.0, 180.0, 150.0, 120.0, 270.0, 300.0, 330.0, 0.0, 30.0, 60.0, 90.0]
-const GROUPS := [["캐릭터", 180.0, Color(1.0, 0.62, 0.25)], ["모험", 315.0, Color(0.3, 0.95, 0.78)], ["도감", 60.0, Color(0.72, 0.5, 1.0)]]
+const GROUPS := [["캐릭터", 195.0, Color(1.0, 0.62, 0.25)], ["모험", 315.0, Color(0.3, 0.95, 0.78)], ["도감", 45.0, Color(0.72, 0.5, 1.0)]]
 const SILVER := Color(0.93, 0.91, 0.87)
 const LABEL := Color(0.86, 0.81, 0.73)
 const TABS := [["screen", "화면"], ["combat", "전투 보기"], ["sound", "소리"], ["bind", "키"]]
@@ -470,11 +470,11 @@ func _silver(pos: Vector2, t: String, px: int, col := SILVER, center := true) ->
 func _draw_ring() -> void:
 	var k := _k
 	var c := _ring_center()
-	# 묶음 이름(금빛 작은 글, 고리 바깥)
+	# 묶음 이름(금빛 작은 글): 고리 돌 사이 틈 바로 바깥 — 멀리 떠 있지 않게(12-23 코디 지적)
 	for g: Array in GROUPS:
 		var a := deg_to_rad(float(g[1]))
-		var gp := c + Vector2(cos(a) * 500.0, sin(a) * 420.0) * k
-		_silver(gp, "  ".join(str(g[0]).split("")), int(15 * k), Color(0.86, 0.7, 0.45))
+		var gp := c + Vector2(cos(a) * 440.0, sin(a) * 400.0) * k
+		_silver(gp, "  ".join(str(g[0]).split("")), int(17 * k), (g[2] as Color).lerp(Color(0.92, 0.9, 0.86), 0.45))   # 묶음 색(돌 빛과 같은 갈래)
 	for i in RING.size():
 		var it: Array = RING[i]
 		var id := str(it[0])

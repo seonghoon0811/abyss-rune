@@ -7,6 +7,7 @@ extends RefCounted
 const FRAME: Texture2D = preload("res://assets/ui/hud_frame.png")
 const SLOT: Texture2D = preload("res://assets/ui/slot.png")
 const ICONS: Texture2D = preload("res://assets/ui/icons.png")
+const ICONS_MONO: Texture2D = preload("res://assets/ui/icons_mono.png")   ## 같은 그림의 밝기만(12-23 밤: 모든 스킬이 같은 주황 한 벌이라 구별 안 됨 → 기술마다 색을 입힘)
 const RING: Texture2D = preload("res://assets/ui/minimap_ring.png")
 const TARGET: Texture2D = preload("res://assets/ui/target_bar.png")
 const RULE: Texture2D = preload("res://assets/ui/rule.png")
@@ -85,6 +86,48 @@ static func icon_region(kind: String) -> Rect2:
 	if i < 0:
 		return Rect2()
 	return Rect2(float(i % 3) * ICON_PX, floorf(float(i) / 3.0) * ICON_PX, ICON_PX, ICON_PX)
+
+
+## 스킬 그림 색(12-23 밤): 그림은 같은 밝기판(ICONS_MONO)에 기술의 성질 색을 입힌다. 빨강은 적 공격·되돌릴 수 없는 단추 몫이라 안 씀.
+## 룬 기술 = 청록, 맺음 기술 = 보라, 자동 룬 = 옅은 금. 무기 기술은 하는 일(이름·설명 말)로 — 불 = 잿불 주황, 벼락 = 옅은 보라,
+## 땅·바위 = 청동, 빛·등 = 금, 그 밖(칼·바람) = 흰 쇠.
+const TINT_EMBER := Color(1.0, 0.64, 0.32)
+const TINT_STEEL := Color(0.84, 0.9, 0.98)
+const TINT_EARTH := Color(0.9, 0.74, 0.5)
+const TINT_LIGHT := Color(1.0, 0.9, 0.56)
+const TINT_BOLT := Color(0.78, 0.72, 1.0)
+const TINT_RUNE := Color(0.46, 0.96, 0.86)
+const TINT_WORD := Color(0.8, 0.62, 1.0)
+const TINT_AUTO := Color(1.0, 0.84, 0.58)
+const TINT_FROST := Color(0.62, 0.84, 1.0)
+
+
+static func skill_tint(def: Dictionary, kind_hint := "") -> Color:
+	var k := kind_hint if kind_hint != "" else str(def.get("kind", ""))
+	match k:
+		"letter", "rune":
+			return TINT_RUNE
+		"word", "ult":
+			return TINT_WORD
+		"auto", "vessel":
+			return TINT_AUTO
+	var t := str(def.get("name", "")) + " " + str(def.get("desc", ""))
+	var best := TINT_STEEL
+	var at := 1 << 30
+	for pair: Array in [[["불", "잿불", "태우", "타오", "화로", "화산", "불씨"], TINT_EMBER], [["벼락", "번개", "우레"], TINT_BOLT],
+			[["바위", "땅", "돌", "지맥", "균열"], TINT_EARTH], [["빛", "등불", "새벽", "해"], TINT_LIGHT], [["서리", "얼음", "눈보라"], TINT_FROST]]:
+		for w: String in pair[0]:
+			var i := t.find(w)
+			if i >= 0 and i < at:   # 글에 가장 먼저 나온 성질
+				at = i
+				best = pair[1]
+	return best
+
+
+## 스킬 그림 한 칸을 색 입혀 그림. dim 0~1 = 어둡게(못 씀·재사용 대기).
+static func draw_skill_icon(ci: CanvasItem, r: Rect2, key: String, tint: Color, dim := 1.0) -> void:
+	var c := Color(tint.r * dim, tint.g * dim, tint.b * dim, tint.a)
+	ci.draw_texture_rect_region(ICONS_MONO, r, icon_region(key), c)
 
 
 ## 메뉴 단추 그림 한 칸.

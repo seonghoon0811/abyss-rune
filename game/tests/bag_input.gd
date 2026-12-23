@@ -115,7 +115,9 @@ func _run() -> void:
 	g.equip.clear()
 	for s: String in ["helm", "armor", "gloves", "boots", "weapon", "ring", "amulet"]:
 		g.bag_add(_roll(s))
-	g.bag_add(_roll("weapon", 2, "hunter" if _world.player.class_id != "hunter" else "berserker"))   # 다른 직업 무기(7)
+	var ow := _roll("weapon", 2, "hunter" if _world.player.class_id != "hunter" else "berserker")
+	ow["cls"] = "hunter" if _world.player.class_id != "hunter" else "berserker"   # 굴림이 20%로 제 직업 무기를 줄 수 있어 못 박음
+	g.bag_add(ow)   # 다른 직업 무기(7)
 	g._recount_gear()
 	_win = _hud.window
 	_win.open("bag")

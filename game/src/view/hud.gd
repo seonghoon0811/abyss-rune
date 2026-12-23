@@ -56,6 +56,7 @@ var _todo := Label.new()    ## 지금 할 일 한 줄(작은 지도 구역 이�
 var _todo_flash := 0.0
 var craft: CraftWindow      ## 두르간 잿불 화로(g1.3.195 — 빛 붓기·룬 모으기·부수기)
 
+signal book_requested(id: String)   ## 창 안에서 메뉴 읽는 창(맹세·등불)을 부름 → main이 멈추고 연다
 signal menu_requested       ## 메뉴 단추 → main이 일시 정지 메뉴를 연다
 var _world: World
 var _down := ColorRect.new()
@@ -373,6 +374,7 @@ func setup(version: String, _stage: String, world: World) -> void:
 	world_map.setup(world, minimap)
 	minimap.clicked.connect(world_map.toggle_full)
 	window = InfoWindow.new()
+	window.book_requested.connect(func(id: String) -> void: book_requested.emit(id))
 	add_child(window)
 	window.setup(world, bar)
 	talk = TalkWindow.new()

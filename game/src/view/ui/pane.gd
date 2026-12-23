@@ -16,6 +16,37 @@ const LINE := Color(0.62, 0.55, 0.45)       ## 판에 새긴 나눔 줄
 const TIP_TEX: Texture2D = preload("res://assets/ui/pane/tip.png")
 static var _well_box: StyleBoxTexture
 static var _tip_box: StyleBoxTexture
+static var _btn_box: StyleBoxTexture
+const BTN_PATH := "res://assets/ui/pane/btn.png"   ## 단추(구운 돌 + 합금 테, 120×36, 9칸 늘림 12)
+
+
+## 단추: 도드라진 돌 판. on false = 못 누름(흐림), hover = 테가 밝아지고 판이 살짝 밝음. 글은 가운데.
+static func button(ci: CanvasItem, r: Rect2, label: String, on: bool, hover: bool, size := 13) -> void:
+	if _btn_box == null:
+		_btn_box = StyleBoxTexture.new()
+		_btn_box.texture = load(BTN_PATH)
+		for s: int in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+			_btn_box.set_texture_margin(s, 9.0)
+	_btn_box.modulate_color = Color(1, 1, 1) if on else Color(0.62, 0.6, 0.58)
+	ci.draw_style_box(_btn_box, r)
+	if hover and on:
+		ci.draw_rect(r.grow(-5.0), Color(1.0, 0.9, 0.7, 0.08))
+		ci.draw_polyline(Ash.closed(Ash.chamfer(r.grow(-2.0), 5.0)), Color(HOVER, 0.7), 1.2, true)
+	Ash.text(ci, Vector2(r.get_center().x, r.get_center().y + float(size) * 0.38), label, size,
+		(GOLD if not hover else HOVER) if on else Color(DIM, 0.6), UiKit.SANS, 1)
+
+
+## 크기가 바뀌는 창 판(대화·상점·금고): 구운 돌 + 합금 테(assets/ui/pane/talk.png 480×720), 테는 늘리지 않고 이어 붙임.
+static var _panel_box: StyleBoxTexture
+static func panel(ci: CanvasItem, r: Rect2) -> void:
+	if _panel_box == null:
+		_panel_box = StyleBoxTexture.new()
+		_panel_box.texture = load("res://assets/ui/pane/talk.png")
+		for s: int in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+			_panel_box.set_texture_margin(s, 46.0)
+		_panel_box.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+		_panel_box.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+	ci.draw_style_box(_panel_box, r)
 
 
 ## 풍선·작은 판(구운 돌 + 얇은 합금 테, 9칸 늘림).
@@ -70,8 +101,8 @@ static func text(ci: CanvasItem, at: Vector2, s: String, size: int, col: Color, 
 
 
 ## 창 머리: 제목(부리체) + 오른쪽 닫기 X. 돌려줌 = 제목 끝 x.
-static func header(ci: CanvasItem, w: float, title: String, close_r: Rect2, close_hover: bool, y := 39.0) -> float:
-	var tw := Ash.text(ci, Vector2(62.0, y), title, 21, GOLD, UiKit.serif())
+static func header(ci: CanvasItem, w: float, title: String, close_r: Rect2, close_hover: bool, y := 50.0) -> float:
+	var tw := Ash.text(ci, Vector2(62.0, y), title, 20, GOLD, UiKit.serif())
 	var xc := HOVER if close_hover else DIM
 	var c := close_r.get_center()
 	ci.draw_line(c + Vector2(-7, -7), c + Vector2(7, 7), xc, 2.0, true)

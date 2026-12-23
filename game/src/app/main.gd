@@ -97,6 +97,11 @@ func _boot() -> void:
 		_set_paused(true))   # 직업 변경(일시 정지 메뉴에서 연 것)의 뒤로·Esc = 직업 그대로 일시 정지 메뉴로(QA 15)
 	hud.slots.play.connect(_continue)
 	hud.slots.begin.connect(_new_character)
+	hud.book_requested.connect(func(id: String) -> void:
+		hud.window.close()
+		if not paused:
+			_set_paused(true)
+		hud.menu.open_book(id))
 	hud.menu_requested.connect(func() -> void:
 		if not paused:
 			_set_paused(true))

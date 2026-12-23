@@ -1777,6 +1777,10 @@ func set_growth(g: Growth) -> void:
 		growth.skill_slots = {}
 	growth.art_weapon = _data.art_weapons(class_id) if _data != null else {}
 	growth.set_default_slots(_data.loadout(class_id) if _data != null else {})
+	var ok := str(_data.kit(class_id).get("offhand", "")) if _data != null else ""
+	if ok != growth.offhand_kind:   # 쥔 무기가 보조를 쓰나(12-23 장비 12칸) — 양손 무기면 낀 보조는 잠김
+		growth.offhand_kind = ok
+		growth._recount_gear()
 	rebuild_skills()
 	refresh_stats(true)
 

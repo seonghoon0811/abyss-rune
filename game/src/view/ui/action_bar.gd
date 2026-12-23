@@ -224,6 +224,14 @@ func icon_key(kind: String) -> String:
 
 ## 기술 하나의 그림 이름(g1.3.179 기술 목록): 정의의 icon → 룬 글자는 글자 그림(r_글자, 세 직업 공용)
 ## → 낱말은 낱말 그림(w_낱말). 없으면 "".
+## 칸 그림 색(UiKit.skill_tint): 평타·이동·회피 = 흰 쇠, 기술 칸 = 끼운 기술의 성질 색.
+func _slot_tint(kind: String) -> Color:
+	if kind in ["slash", "move", "dash"]:
+		return UiKit.TINT_STEEL
+	var def: Dictionary = world.player.skills.get(StringName(kind), {})
+	return UiKit.skill_tint(def, "ult" if kind == "ult" else "")
+
+
 static func def_icon(def: Dictionary) -> String:
 	var ic := str(def.get("icon", ""))
 	if ic != "" and UiKit.ICON_ORDER.has(ic):
@@ -365,7 +373,8 @@ func _draw_over() -> void:
 		bglow = maxf(bglow, 0.35 + 0.3 * sin(Time.get_ticks_msec() * 0.007))
 	UiKit.draw_breath(_over, _slot_rects[0].grow(-ICON_INSET), _light_shown, st[0]["tint"] as Color, bglow)
 	for i in range(1, SLOTS.size()):   # 1) 스킬 그림(한 장 묶음). 0번 = 숨등(찬 만큼 차오르는 그림)
-		_over.draw_texture_rect_region(UiKit.ICONS, _slot_rects[i].grow(-ICON_INSET), UiKit.icon_region(icon_key(str(SLOTS[i][1]))), st[i]["tint"] as Color)
+		var tc := _slot_tint(str(SLOTS[i][1])) * (st[i]["tint"] as Color)
+		UiKit.draw_skill_icon(_over, _slot_rects[i].grow(-ICON_INSET), icon_key(str(SLOTS[i][1])), tc)
 	for i in SLOTS.size():   # 2) 재사용 대기 부채꼴·번쩍(도형)
 		_slot_shapes(_slot_rects[i], i, st[i], pl)
 	for i in SLOTS.size():   # 3) 쇠 틀
@@ -411,7 +420,7 @@ func _draw_auto() -> void:
 			if not _auto_shown(k):
 				continue   # 아직 못 찾은 룬 자리는 안 그린다(g1.3.494): 레벨 1에 뜻 모를 검은 네모 넷이 떠 있었다
 			_over.draw_rect(r.grow(2.0), Color(0.02, 0.02, 0.02, 0.92))
-			_over.draw_texture_rect_region(UiKit.ICONS, r, UiKit.icon_region(icon_key("auto_" + key)), Color(0.3, 0.3, 0.3, 1.0))
+			UiKit.draw_skill_icon(_over, r, icon_key("auto_" + key), UiKit.TINT_AUTO, 0.3)
 			_over.draw_rect(r.grow(2.0), UiKit.KEY_EDGE, false, 1.0)
 			continue
 		match key:
@@ -426,7 +435,7 @@ func _draw_auto() -> void:
 				var per := maxf(float(a["wave"]["period"]), 0.01)
 				clock = 1.0 - clampf(world.wave_t / per, 0.0, 1.0)
 		_over.draw_rect(r.grow(2.0), Color(0.02, 0.02, 0.02, 0.92))
-		_over.draw_texture_rect_region(UiKit.ICONS, r, UiKit.icon_region(icon_key("auto_" + key)), Color(dim, dim, dim, 1.0))
+		UiKit.draw_skill_icon(_over, r, icon_key("auto_" + key), UiKit.TINT_AUTO, dim)
 		if clock >= 0.0 and clock < 0.999:
 			# 시계: 아직 안 찬 만큼 어둡게(위 → 아래로 걷힘)
 			_over.draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y * (1.0 - clock))), Color(0, 0, 0, 0.5))
@@ -495,7 +504,7 @@ func _draw_buffs(pl: Player) -> void:
 	var total := maxf(float(def.get("buff", 1.0)), 0.01)
 	var r := Rect2(_slot_rects[0].position + Vector2(1, -58), Vector2(32, 32))
 	_over.draw_rect(r.grow(2.0), Color(0.02, 0.02, 0.02, 0.9))
-	_over.draw_texture_rect_region(UiKit.ICONS, r, UiKit.icon_region("skill_r"))
+	UiKit.draw_skill_icon(_over, r, icon_key("skill_r"), _slot_tint("skill_r"))
 	# 남은 시간: 위에서부터 어두워지는 막(참고작 버프 시계)
 	var gone := 1.0 - clampf(pl.buff_t / total, 0.0, 1.0)
 	_over.draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y * gone)), Color(0, 0, 0, 0.55))
@@ -783,8 +792,7 @@ static func skill_tip(def: Dictionary, kind: String) -> Dictionary:
 		return {}
 	var spin := str(def.get("shape", "")) == "spin"
 	var tags := PackedStringArray(["궁극기" if kind == "ult" else "스킬"])
-	if def.has("rune"):   # 새기는 룬 기술(스킬 이름 방식 C — 큰 이름 + 글자 이름, knowledge/claude/스킬-이름-후보-v1.md)
-		tags.insert(0, "룬 기술 「%s」" % str(def["rune"]))
+	# 룬 낱말 이름(「회리」 등)은 12-23 성훈 님 스킬 창 결정으로 폐기 — 풍선에 안 냄
 	if float(def.get("cost", 0.0)) > 0.0:
 		tags.append("룬빛 %d" % int(def["cost"]))
 	if float(def.get("gain", 0.0)) > 0.0:
