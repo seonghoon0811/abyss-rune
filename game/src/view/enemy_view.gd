@@ -204,6 +204,8 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 	var tint: Array = cfg.get("tint", [])
 	if tint.size() == 3:
 		model.tint_body(Color(float(tint[0]), float(tint[1]), float(tint[2])))
+	if twisted and _body.begins_with("foe_rune_"):
+		model.twist_crystals()
 	if str(cfg.get("weapon", "")) == "blade":
 		model.hold_blade(0.62 if e.kind == "raider" else 0.75)
 	# 종류마다 실루엣(g1.3.7): 거구 = 등에 솟은 룬 결정, 뛰어드는 자 = 마르고 길쭉하게(옆 폭 88%)
@@ -236,7 +238,7 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 	var ed: Array = cfg.get("edge", [0.8, 0.7, 0.58, 0.3] if beastly and e.rank != "boss" else [])
 	if ed.size() == 4:
 		model.set_edge(float(ed[3]), Color(float(ed[0]), float(ed[1]), float(ed[2])))
-	if e.kind in ["lunger", "crawler", "shardling"]:
+	if _body == "ghoul" and e.kind in ["lunger", "crawler", "shardling"]:
 		model.scale = Vector3(0.88, 1.0, 0.88) * scale_k
 		if not own.is_empty():
 			_stride *= 0.88   # 폭이 준 만큼 보폭도 줄어든다
@@ -259,9 +261,17 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 		am.set_shader_parameter(&"noise_tex", NOISE_TEX)
 		if e.tier != "minor":
 			_add_twist_fx(e.rank == "boss" or e.tier == "mid")
-	_death_anim = "death_a" if e.id % 2 == 0 else "death_b"
+	_death_anim = _own_clip("fall", "death_a" if e.id % 2 == 0 else "death_b")
+	if model.inert != null:
+		model.inert.flow = true
 	model.merge_parts(["Drall_Gate"])   # 문지기의 문은 내려놓으면 손에서 사라진다(drop_gate)
 	_build_bar()
+
+
+## 제 몸으로 짠 동작(걸음 무리 이름 + _hit·_reel·_fall·_rise, g1.3.409)이 있으면 그것, 없으면 모두가 같이 쓰는 동작.
+func _own_clip(what: String, common: String) -> String:
+	var own := _loco[0].trim_suffix("_idle") + "_" + what
+	return own if model.has_move(own) else common
 
 
 ## dist: 플레이어까지 거리(멀면 그리지 않음). cam_basis: 체력 막대를 카메라 쪽으로 돌리는 데 쓴다.
@@ -460,8 +470,9 @@ func _drive_anim(delta: float) -> void:
 				model.play(_loco[0], 0.25)
 		Enemy.State.RISE:
 			if entered:
-				if model.has_move("z_spawn"):
-					model.play_from("z_spawn", 0.0, clampf(model.anim.get_animation("z_spawn").length / maxf(e.rise_time, 0.2), 0.8, 3.0), 0.0)
+				var up := _own_clip("rise", "z_spawn")
+				if model.has_move(up):
+					model.play_from(up, 0.0, clampf(model.anim.get_animation(up).length / maxf(e.rise_time, 0.2), 0.8, 3.0), 0.0)
 				else:
 					model.play(_loco[0], 0.0)
 		Enemy.State.MOVE:
@@ -495,7 +506,7 @@ func _drive_anim(delta: float) -> void:
 				return
 			# 무력화(g1.3.110): 크게 휘청였다가 무릎 꿇고 버팀(로아 무력화) — 머리 위에 「무력화」
 			if entered:
-				model.restart("knockback" if not _beastly else "hit_chest", 0.06, 1.0)
+				model.restart(_own_clip("reel", "knockback") if not _beastly else "hit_chest", 0.06, 1.0)
 				_groggy_t = 0.0
 			_groggy_t += delta
 			if _groggy_t > 0.7:
@@ -506,11 +517,11 @@ func _drive_anim(delta: float) -> void:
 				_hit_n += 1
 				var hs := 1.4 + 0.1 * float((enemy.id + _hit_n * 2) % 4)
 				if e.swarm and e.hits_taken == 0:
-					model.restart("z_spawn", 0.0, 1.6)   # 재 떼가 바닥에서 몸을 일으킴(g1.3.211)
+					model.restart(_own_clip("rise", "z_spawn"), 0.0, 1.6)   # 재 떼가 바닥에서 몸을 일으킴(g1.3.211)
 				elif _hit_big and not _beastly:
-					model.restart("knockback", 0.06, 1.5)
+					model.restart(_own_clip("reel", "knockback"), 0.06, 1.5)
 				else:
-					model.restart("hit_head" if (enemy.id + _hit_n) % 2 == 0 and not _beastly else "hit_chest", 0.06, hs)
+					model.restart(_own_clip("hit", "hit_head" if (enemy.id + _hit_n) % 2 == 0 and not _beastly else "hit_chest"), 0.06, hs)
 				_hit_big = false
 				_fx.cancel_telegraph(e.id)
 		Enemy.State.DEAD:

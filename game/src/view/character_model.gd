@@ -89,6 +89,13 @@ const NPC_BODIES := {
 	"foe_garrison_archer": preload("res://assets/characters/foe_garrison_archer.glb"),
 	"foe_faceless_shield": preload("res://assets/characters/foe_faceless_shield.glb"),
 	"foe_gatebearer": preload("res://assets/characters/foe_gatebearer.glb"),
+	# 룬 결정이 끄는 몸(g1.3.409, tools/assets/rune_husks.py): 룬이 먹은 자리가 종류마다 다르다
+	"foe_rune_arm": preload("res://assets/characters/foe_rune_arm.glb"), "foe_rune_pick": preload("res://assets/characters/foe_rune_pick.glb"),
+	"foe_rune_yoke": preload("res://assets/characters/foe_rune_yoke.glb"), "foe_rune_stilt": preload("res://assets/characters/foe_rune_stilt.glb"),
+	"foe_rune_hulk": preload("res://assets/characters/foe_rune_hulk.glb"), "foe_rune_shard": preload("res://assets/characters/foe_rune_shard.glb"),
+	"foe_rune_ash": preload("res://assets/characters/foe_rune_ash.glb"), "foe_rune_dart": preload("res://assets/characters/foe_rune_dart.glb"),
+	"foe_rune_crawl": preload("res://assets/characters/foe_rune_crawl.glb"), "foe_rune_twin": preload("res://assets/characters/foe_rune_twin.glb"),
+	"foe_rune_host": preload("res://assets/characters/foe_rune_host.glb"),
 	# 고대 룬 기계(살 없는 몸, tools/assets/machine_foes.py): 파수병·파수 거상 — 사람 동작 그대로
 	"foe_sentinel": preload("res://assets/characters/foe_sentinel.glb"),
 	"foe_colossus": preload("res://assets/characters/foe_colossus.glb"),
@@ -120,6 +127,7 @@ const RIM_SHADER: Shader = preload("res://src/view/shaders/rim.gdshader")
 const BEHIND_SHADER: Shader = preload("res://src/view/shaders/behind.gdshader")
 ## g1.3.65: 몸에 박힌 룬 결정도 배경의 빛 결정과 같은 셰이더(어두운 유리 몸 + 모서리·안쪽 결만 빛남)로 —
 ## 통째로 빛나는 재질은 고급 그래픽에서 납작한 주황 꽃잎처럼 보였다(실사 몸 캡처)
+const RUNE_STONE_SHADER: Shader = preload("res://src/view/shaders/rune_husk.gdshader")
 const CRYSTAL_SHADER: Shader = preload("res://src/view/shaders/rune_crystal_body.gdshader")
 const CRYSTAL_NOISE: Texture2D = preload("res://assets/fx/trail_noise.png")
 const METAL_ENV: Shader = preload("res://src/view/shaders/metal_env.gdshader")
@@ -598,6 +606,8 @@ func _ghoul_glow(rags_tint := Color.WHITE) -> void:
 				"ghoul_rune":
 					# g1.3.65: 통째로 빛나던 결정이 실사 몸 위에서 납작한 주황 종이처럼 읽혔다 → 빛 결정 셰이더(가장자리·속결만 빛남)
 					mi.mesh.surface_set_material(i, crystal_material(false))
+				"husk_rune":
+					mi.mesh.surface_set_material(i, rune_stone(false))
 				"ghoul_eyes":
 					m.emission = Color(1.0, 0.6, 0.3)
 					m.emission_energy_multiplier = 2.2
@@ -903,6 +913,15 @@ func add_held(what: String) -> void:
 const LAMP_HOOK := Vector3(0.0, 0.98, 0.36)   ## 등불 장대 틀에서 등불이 걸리는 점
 
 
+## 몸에 돋은 결정을 뒤틀린 룬 색으로(작은 심연의 망자, g1.3.409).
+func twist_crystals() -> void:
+	for n: Node in _model.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			if mi.get_active_material(i) == rune_stone(false):
+				mi.set_surface_override_material(i, rune_stone(true))
+
+
 ## 묘역의 문지기가 등에 진 묘문 한 짝(g1.3.241, tools/assets/boss_kit.py). 셋째 단계에서 떨어져 바닥에 남는다 → relic을 끄고 같은 모델을 놓는다.
 const GK_SLAB := "res://assets/env/gk_slab.glb"
 static var _gk_mats: Dictionary = {}
@@ -1083,6 +1102,19 @@ static var _crystal_mats := {}
 ## 몸에 박힌 룬 결정 재질(같은 세기끼리 나눠 씀): 빛 룬 = 잿불 호박빛, 뒤틀린 룬 = 탁한 자주(#9a5a86 계열).
 ## strength = 옛 표준 재질 빛 세기(등 결정 0.2 · 정예 왕관 0.5 · 짐승 가시 0.8 · 뒤틀림 0.9~0.95) — 왕관이 더 밝아
 ## 등급이 읽히는 차이(아트 규칙 3-4-1)는 그대로 둔다.
+static func rune_stone(twisted: bool) -> ShaderMaterial:
+	var key := "stone|%s" % twisted
+	if not _crystal_mats.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = RUNE_STONE_SHADER
+		m.set_shader_parameter(&"noise_tex", CRYSTAL_NOISE)
+		if twisted:
+			m.set_shader_parameter(&"stone", Color(0.085, 0.07, 0.09))
+			m.set_shader_parameter(&"glow", Color(0.8, 0.4, 0.86))
+		_crystal_mats[key] = m
+	return _crystal_mats[key]
+
+
 static func crystal_material(twisted: bool, strength := 0.2) -> ShaderMaterial:
 	var key := "%s|%d" % [twisted, roundi(strength * 20.0)]
 	if not _crystal_mats.has(key):
