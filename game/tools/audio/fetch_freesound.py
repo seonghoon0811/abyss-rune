@@ -90,7 +90,7 @@ QUERIES: dict[str, tuple[list[str], int, float, float]] = {
     "servo": (["servo motor", "mechanical servo whir"], 6, 0.3, 8),
     "metal_fall": (["armor fall ground", "metal body fall", "knight falls armor"], 6, 0.3, 6),
     "flesh_drag": (["body drag ground", "dragging body"], 6, 1, 15),
-    # g1.3.466 인위적인 소리 걷어내기: 합성 북·종·합창·쿵을 실제 녹음으로
+    # g1.3.467 인위적인 소리 걷어내기: 합성 북·종·합창·쿵을 실제 녹음으로
     "frame_drum": (["frame drum hit", "bodhran hit", "hand drum hit"], 8, 0.2, 4),
     "shaker": (["shaker single", "seed shaker", "rattle shaker hit"], 6, 0.1, 3),
     "taiko": (["taiko drum hit", "big drum hit low"], 8, 0.5, 6),

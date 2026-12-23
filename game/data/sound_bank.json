@@ -1,6 +1,6 @@
 {
   "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
-  "count": 1175,
+  "count": 1176,
   "files": 4746,
   "sounds": {
     "amb/bed/abbey": {
@@ -1590,7 +1590,7 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "빗장지기 뛰어 찍기: 도움닫기 숨 → 두 번 뛰어 돌바닥을 쇠로 찍음"
+      "desc": "드랄 빗장 짚고 뛰기: 빗장을 짚고 뛰어 찍음 → 빗장이 울림"
     },
     "boss/move_bar_two": {
       "files": [
@@ -1605,7 +1605,7 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "빗장지기 두세 번 휘두르기: 무거운 빗장이 좌우로"
+      "desc": "드랄 두 손 빗장 몰아치기: 빗장 셋 휘두름 → 돌진 → 내려찍기"
     },
     "boss/move_bar_whirl": {
       "files": [
@@ -1620,7 +1620,7 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "빗장지기 빗장 돌리기: 쇠빗장이 크게 두 바퀴 돌며 쓸고 지나감"
+      "desc": "드랄 「평생 지킨 쪽」: 빗장을 크게 돌려 쓸고 내려찍음"
     },
     "boss/move_beam_sweep": {
       "files": [
@@ -2888,7 +2888,7 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "문지기 빗장 두 번: 성문 빗장으로 좌우를 쓸어냄"
+      "desc": "드랄 빗장 끌고 달려들기: 빗장이 돌바닥을 긁으며 갈라 놓고 찍음"
     },
     "boss/move_gate_fall": {
       "files": [
@@ -2903,7 +2903,7 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "문지기 문짝 넘어뜨리기: 문짝이 기울다 크게 엎어짐, 두 번"
+      "desc": "드랄 옥탑 무너뜨리기: 위에서 돌이 쏟아지고 크게 엎어짐"
     },
     "boss/move_gate_plant": {
       "files": [
@@ -2918,7 +2918,7 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "문지기 기둥 박기: 무거운 쇠기둥을 땅에 두 번 박음"
+      "desc": "드랄 문짝 세우기: 문짝을 땅에 박고 쇠가 울림"
     },
     "boss/move_gate_relay": {
       "files": [
@@ -2933,13 +2933,12 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "문지기 교대 외침: 담을 울리는 고함 → 나팔"
+      "desc": "드랄 교대 신호: 담을 울리는 고함 → 짧은 나팔"
     },
     "boss/move_gate_rows": {
       "files": [
         "res://assets/audio/boss/move_gate_rows/0.ogg",
-        "res://assets/audio/boss/move_gate_rows/1.ogg",
-        "res://assets/audio/boss/move_gate_rows/2.ogg"
+        "res://assets/audio/boss/move_gate_rows/1.ogg"
       ],
       "bus": "SFX",
       "vol": 0,
@@ -2947,9 +2946,9 @@
       "max": 1,
       "pos": true,
       "loop": false,
-      "dist": 50,
+      "dist": 40,
       "cat": "boss",
-      "desc": "문짝지기 드랄 「문짝 줄 밀기」: 판정 박자에 맞춘 몸짓() — 들어 올림·휘두름·목소리·armor"
+      "desc": "드랄 문짝 줄 밀기: 세운 문짝들이 땅을 긁으며 밀려옴, 두 번"
     },
     "boss/move_gate_rush": {
       "files": [
@@ -2964,13 +2963,12 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "문지기 돌진: 무거운 발 셋 → 방패째 부딪힘"
+      "desc": "드랄 문짝 앞세워 왕복 돌진: 무거운 발 → 문짝째 부딪힘, 두 번"
     },
     "boss/move_gate_rush2": {
       "files": [
         "res://assets/audio/boss/move_gate_rush2/0.ogg",
-        "res://assets/audio/boss/move_gate_rush2/1.ogg",
-        "res://assets/audio/boss/move_gate_rush2/2.ogg"
+        "res://assets/audio/boss/move_gate_rush2/1.ogg"
       ],
       "bus": "SFX",
       "vol": 0,
@@ -2978,14 +2976,16 @@
       "max": 1,
       "pos": true,
       "loop": false,
-      "dist": 50,
+      "dist": 40,
       "cat": "boss",
-      "desc": "문짝지기 드랄 「달려가 문짝 찍기」: 판정 박자에 맞춘 몸짓(rush·slam) — 들어 올림·휘두름·목소리·armor"
+      "desc": "드랄 달려가 문짝 찍기: 돌진해 부딪히고 문짝을 내려찍음"
     },
     "boss/move_gate_hurl": {
       "files": [
         "res://assets/audio/boss/move_charge_s/0.ogg",
-        "res://assets/audio/boss/move_charge_s/1.ogg"
+        "res://assets/audio/boss/move_charge_s/1.ogg",
+        "res://assets/audio/boss/move_gate_hurl/0.ogg",
+        "res://assets/audio/boss/move_gate_hurl/1.ogg"
       ],
       "bus": "SFX",
       "vol": 0.0,
@@ -3010,7 +3010,7 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "문지기 두 번 밀치기: 방패 모서리로 밀어냄"
+      "desc": "드랄 문짝으로 몰아치기: 문짝을 좌우로 세 번 휘두르고 끝에 내려찍음"
     },
     "boss/move_gf_flail": {
       "files": [

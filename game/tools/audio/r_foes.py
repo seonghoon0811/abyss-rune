@@ -125,7 +125,7 @@ def vox(kind: str, what: str, rng) -> np.ndarray:
         return x
     if kind == "beast_alpha":
         if what == "spot":   # 무리를 부르는 울부짖음
-            howl = kit.seg("FSwolf_", rng, -30, 0.6, 2.4) * 0.5   # g1.3.466: 톱니파 울부짖음 → 실제 늑대 녹음
+            howl = kit.seg("FSwolf_", rng, -30, 0.6, 2.4) * 0.5   # g1.3.467: 톱니파 울부짖음 → 실제 늑대 녹음
             return mix((howl, 0, 1.0), (growl(rng, 1.4, 50, 0.6) * 0.6, 0, 1.0))
         x = base_vox("beast", what, rng)
         return mix((dsp.pshift(x, -3), 0, 1.0), (growl(rng, 0.8, 40, 0.8) * 0.5, 0, 1.0))
@@ -237,7 +237,7 @@ def _orb_end(rng, i):
 @snd("enemy/shot/bolt_fire", n=5, cat="enemy_act", max=3, dist=34, desc="석궁·수비대 활: 시위 퉁 + 짧은 바람")
 def _bolt_fire(rng, i):
     f = rng.uniform(140, 180)
-    twang = real.twang(f, 0.25, rng, 0.05) * 0.6   # g1.3.466: 실제 줄 녹음
+    twang = real.twang(f, 0.25, rng, 0.05) * 0.6   # g1.3.467: 실제 줄 녹음
     return mix((resample_pitch(pick("impactWood_light", rng), -2) * 0.6, 0, 1.0), (twang, 0, 1.0), (kit.whoosh(0.2, rng, 1500, 5000, 0.2, weight=0.5) * 0.5, 0.02, 1.0))
 
 

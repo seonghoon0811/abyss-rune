@@ -420,7 +420,7 @@ def _rms(x):
 
 
 def _with_real(real, syn, keep: float):
-    """실제 녹음(real)을 합성(syn) 크기에 맞추고 합성은 keep만큼만 남김 (g1.3.466)."""
+    """실제 녹음(real)을 합성(syn) 크기에 맞추고 합성은 keep만큼만 남김 (g1.3.467)."""
     if real is None:
         return syn
     real = pad(real, len(syn))[: len(syn)]
@@ -433,7 +433,7 @@ def _with_real(real, syn, keep: float):
 
 
 def bell(freq: float, dur: float, rng: np.random.Generator, bright: float = 1.0, inharm: float = 1.0) -> np.ndarray:
-    """룬 종·유리 한 번 — g1.3.466부터 실제 녹음(글로켄슈필·종·하프·싱잉볼·차임·유리잔, real.bell)이 주, 합성 배음은 15%만."""
+    """룬 종·유리 한 번 — g1.3.467부터 실제 녹음(글로켄슈필·종·하프·싱잉볼·차임·유리잔, real.bell)이 주, 합성 배음은 15%만."""
     import real
     return _with_real(real.bell(freq, dur, rng, bright), _bell_syn(freq, dur, rng, bright, inharm), 0.15)
 
@@ -455,7 +455,7 @@ def _bell_syn(freq: float, dur: float, rng: np.random.Generator, bright: float =
 
 
 def thump(dur: float, f0: float = 120, f1: float = 38, decay: float = 0.18, rng=None) -> np.ndarray:
-    """몸으로 느끼는 저음 쿵 — g1.3.466부터 실제 큰북·팀파니·태고 녹음(real.thump)이 주, 합성 밑울림은 무게로 30%."""
+    """몸으로 느끼는 저음 쿵 — g1.3.467부터 실제 큰북·팀파니·태고 녹음(real.thump)이 주, 합성 밑울림은 무게로 30%."""
     import real
     return _with_real(real.thump(dur, f0, f1, decay, rng), _thump_syn(dur, f0, f1, decay), 0.3)
 
@@ -513,7 +513,7 @@ def wind_bed(dur: float, rng: np.random.Generator, strength: float = 0.5, whistl
 
 def drone(dur: float, rng: np.random.Generator, root: float = 55.0, dark: float = 0.5, voices: int = 5,
           kind: str = "saw") -> np.ndarray:
-    """어두운 지속음 — g1.3.466부터 실제 첼로·콘트라베이스·문지른 큰북·징(real.drone)이 주, 합성은 10%."""
+    """어두운 지속음 — g1.3.467부터 실제 첼로·콘트라베이스·문지른 큰북·징(real.drone)이 주, 합성은 10%."""
     import real
     try:
         r = real.drone(dur, rng, root, dark)
