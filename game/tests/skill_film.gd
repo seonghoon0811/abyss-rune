@@ -7,6 +7,7 @@ extends SceneTree
 ## --react(g1.3.390): 맞기 규칙을 켜고 걷는 중 정예의 큰 한 방(비틀거림) → 보스 찍기(넘어져 누웠다 일어남) → 보스 돌진(누운 채 대시로 구르며 일어남).
 ## 파수꾼: 무리 쪽을 한 번 눌러 걷다 Q 회오리(그 자리로 돌며 나아감) → 옆을 한 번 눌러 걸어 나옴 → 앞을 눌러 R 살별
 ## 길잡이: 무리 쪽을 한 번 눌러 E 역풍(쏘며 뒤로 뜀) → 옆을 한 번 눌러 걸음 → Q 돌개 → W 빛살
+## --cast=skill_q:bandi,skill_w:deungdae(g1.3.393): 칸마다 기술을 끼우고, 무리 쪽을 한 번 눌러 걷다 그 키 → 옆을 한 번 눌러 걸음 → 다음 칸.
 
 const MAIN_SCENE := "res://src/app/main.tscn"
 const Mouse := preload("res://tests/human_mouse.gd")
@@ -24,6 +25,7 @@ var _solo := false   ## 적 없이(맞는 불꽃·숫자에 몸이 가리지 않
 var _turns := false  ## 제자리 돌기 차례(옆·뒤 적을 눌러 치기, 서 있다 뒤쪽 누르기) — 몸이 굳은 채 도는지 볼 때
 var _runs := false   ## 달리기 차례(멀리 눌러 달림 → 달리는 중 옆을 눌러 꺾음 → 서기 → 뒤로 달려 나감 → 또 꺾음 → 짧게) — 달리기·꺾기·멈춤·출발을 볼 때
 var _react := false
+var _cast: Array = []   ## [[칸, 기술 id], …] — 새 기술 동작을 사람 손으로 차례로 찍기
 
 
 func _init() -> void:
@@ -44,6 +46,10 @@ func _init() -> void:
 			_runs = true
 		elif arg == "--react":
 			_react = true
+		elif arg.begins_with("--cast="):
+			GameData.wip_force = true   # 연출 전(wip) 기술도 끼워 찍는다 — 새 동작을 붙이는 중인 기술
+			for pair: String in arg.substr(7).split(","):
+				_cast.append(Array(pair.split(":")))
 	DirAccess.make_dir_recursive_absolute(_out)
 	_run.call_deferred()
 
@@ -92,6 +98,16 @@ func _run() -> void:
 		foe.hp = 1.0e7
 		steps += [_mv(ahead * 6.0), ["wait", 1.2], _mv(side * 3.0 + ahead * 1.0), ["wait", 3.2],
 			_mv(-ahead * 4.0), ["key", "dash"], ["wait", 2.4]]
+	elif not _cast.is_empty():
+		_pack(stand + ahead * 6.0, ahead, side, 5)
+		for c: Array in _cast:
+			if not pl.equip_skill(StringName(c[0]), str(c[1])):
+				push_error("끼우기 실패: %s" % str(c))
+		var k := 0
+		for c: Array in _cast:
+			var sway := side * (1.5 if k % 2 == 0 else -1.5)
+			steps += [_mv(ahead * 1.5 + sway), ["wait", 0.45], ["key", str(c[0])], ["wait", 2.4]]
+			k += 1
 	elif _runs:
 		steps += [_mv(ahead * 7.0), ["wait", 0.55], _mv(side * 4.5 + ahead * 2.0), ["wait", 1.6], ["wait", 0.5],
 			_mv(-ahead * 6.0), ["wait", 0.5], _mv(-side * 4.0 - ahead * 1.0), ["wait", 1.6],
