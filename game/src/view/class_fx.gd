@@ -478,7 +478,7 @@ func _make_zone(z: Dictionary) -> Dictionary:
 	mi.position = Vector3(pos.x, 0.04 + 0.001 * float(int(z["id"]) % 20), pos.y)
 	var dsize := r * 2.0 * (1.0 if str(z["kind"]) != "rain" else 1.08)
 	mi.scale = Vector3(dsize, 1.0, dsize)
-	mi.visible = not ZONE_HIDE.has(str(z["kind"]))
+	mi.visible = not ZONE_HIDE.has(str(z["kind"])) and not RuneFx.owns(z)   # 타는 땅은 RuneFx가 불꽃·잉걸 금으로 그림
 	add_child(mi)
 	rec["decal"] = mi
 	rec["mat"] = m
@@ -686,6 +686,8 @@ func on_event(e: Dictionary) -> void:
 				vfx.star(hit_at, c2, 0.9, 0.09, 3.0)
 				vfx.sparks(hit_at, Vector3(d2.x, 0.25, d2.y), c2, 7, 7.0, 55.0, 0.3, 0.2, 6.0)
 		&"proj_burst":
+			if e.has("rune_drawn"):
+				return
 			var p: Vector2 = e["pos"]
 			var r := float(e["r"])
 			var big := str(e["style"]) == "bolt_big"
