@@ -198,6 +198,8 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 	var twisted := bool(cfg.get("twist", false))
 	model.setup(false, _body)
 	model.scale = Vector3.ONE * scale_k
+	if e.kind.begins_with("levy"):   # 망한 성채의 군대: 빛바랜 룬을 지니고 다닌다
+		MarchView.outfit(model)
 	if model.anim.has_animation(_loco[0]):   # 무리가 한 박자로 숨 쉬지 않게
 		model.play_from(_loco[0], _step * model.anim.get_animation(_loco[0]).length, 1.0, 0.0)
 	_trot = model.anim.has_animation("z_trot") and _stride_trot > 0.0

@@ -660,6 +660,10 @@ func _check_walks() -> void:
 		var dir := Vector2(float(mk["dir"][0]), float(mk["dir"][1]))
 		if d.dot(dir) < 0.0 or d.dot(dir) > 12.0 or absf(d.dot(dir.orthogonal())) > float(mk["half"]):
 			continue
+		if Prologue.holds_road(self):
+			_exit_cool = 4.0
+			events.push(&"recall_denied", {"why": "수레와 사람들이 아직 뒤에 있습니다"})
+			return
 		_pending_map = str(mk["to"])
 		_pending_arrive = player.pos
 		_stash_map()

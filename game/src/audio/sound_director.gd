@@ -33,9 +33,10 @@ const MATERIAL := {"husk": "husk", "beast": "flesh", "lunger": "husk", "brute": 
 	"husk_priest": "husk", "xbow": "flesh", "gatekeeper": "stone", "morc": "flesh", "hound": "flesh", "chain_hound": "flesh",
 	"beast_alpha": "flesh", "ash_husk": "husk", "ash_runner": "husk", "crystal_predator": "crystal", "carrion_crow": "flesh", "colossus": "metal", "drone": "metal",
 	"resonator": "metal", "resonant": "crystal", "rift_mother": "crystal", "lamp_husk": "husk", "lampkeeper": "husk",
-	"garrison_husk": "metal", "garrison_archer": "husk", "faceless_shield": "metal", "gatebearer": "metal"}
+	"garrison_husk": "metal", "garrison_archer": "husk", "faceless_shield": "metal", "gatebearer": "metal",
+	"levy": "metal", "levy_bow": "flesh"}
 ## 제 소리를 아직 굽지 않은 종류 → 빌려 쓸 목소리
-const VOICE_AS := {}   # g1.3.234: 재 떼 2종은 제 소리가 생겨 빌려 쓰지 않음
+const VOICE_AS := {"levy": "raider", "levy_bow": "xbow"}   # g1.3.234: 재 떼 2종은 제 소리가 생겨 빌려 쓰지 않음
 ## 새 보스 기술의 소리(g1.3.242~): 제 소리가 만들어지기 전까지 몸놀림이 비슷한 기술의 소리를 쓴다(목록에 제 이름이 생기면 그것이 먼저).
 ## 보스 기술이 제 소리가 없을 때 빌려 쓸 비슷한 기술. g1.3.315·376부터 보스 일곱·오르반·우리 스물여섯의 기술은 모두
 ## 판정 박자에 맞춘 제 소리가 있다(tools/audio/r_bossrule.py) — 새 기술은 먼저 여기 넣고, 소리를 구우면 줄을 뺀다.
@@ -58,7 +59,7 @@ const RUNE_CUT := 0.7
 ## 나는 적(발소리 대신 날갯짓·기관 소리)
 const FLY := {"carrion_crow": "enemy/fly_wings", "drone": "enemy/fly_hum"}
 ## 적 탄 모양(balance enemies.*.shot.look과 같게) → enemy/shot/<모양>_fire·_end
-const SHOT_LOOK := {"husk_priest": "orb", "xbow": "bolt", "garrison_archer": "bolt", "drone": "ray"}
+const SHOT_LOOK := {"husk_priest": "orb", "xbow": "bolt", "levy_bow": "bolt", "garrison_archer": "bolt", "drone": "ray"}
 ## 자폭 결(기계 / 결정)
 const BLAST := {"drone": "enemy/blast_machine", "resonator": "enemy/blast_machine", "colossus": "enemy/blast_machine"}
 ## 전리품 등급(0 보통 … 3 전설) → 떨어지는 소리
@@ -1752,7 +1753,7 @@ func music_id() -> String:
 	return _music_id
 
 
-## 프롤로그의 일(PrologueTale): 바위가 쏟아짐 · 등이 꺼짐 · 끌려가는 쇠사슬 · 쓰러짐 · 불가에서 깨어남.
+## 프롤로그의 일(PrologueTale): 바위가 쏟아짐 · 등을 끄고 켬 · 군대가 지나감 · 대롱에 찔림 · 쓰러짐 · 불가에서 깨어남.
 func _on_pro_cue(e: Dictionary) -> void:
 	var at := _wpos(e["pos"], 0.5)
 	match str(e["what"]):
@@ -1762,11 +1763,13 @@ func _on_pro_cue(e: Dictionary) -> void:
 			later(0.9, func() -> void: play("interact/rubble_break", at, -6.0, 0.7))
 		"lamp_out":
 			play("skill/mage/e_lamp_end", at, 2.0)
-		"drag":
-			for i in 3:
-				later(0.28 * i, func() -> void: play("amb/one/chain", at, 5.0, 0.85))
-		"fall":
-			play("enemy/collapse", at, 2.0)
+		"lamp_on":
+			play("emit/fire_torch", at, -2.0)
+		"march":   # 여럿이 맞춰 걷는 갑옷 발소리
+			for i in 44:
+				later(0.55 * i, func() -> void: play("enemy/step_armor", _wpos(MarchView.at(e["way"], 0.55 * i), 0.1), 4.0, 0.9 if i % 2 == 0 else 1.0))
+		"prick":
+			play("hero/%s/vo_hurt_big" % _cls(), at)
 		"drop":
 			play("hero/down")
 			_duck_music(6.0)

@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.422",
+  "version": "g1.3.423",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -1779,6 +1779,79 @@
         ]
       }
     },
+  "levy": {
+   "_note": "여섯째 징발군 병사(g1.3.423): 몸과 걸음은 방패병 것을 빌려 쓴다. 제 몸은 몬스터 스레드",
+   "gaits": [
+    "eh"
+   ],
+   "name": "징발군 병사",
+   "role": "방패(인간)",
+   "radius": 0.48,
+   "height": 1.85,
+   "hp": 80,
+   "speed": 1.1,
+   "run": 3.4,
+   "aggro": 13,
+   "leash": 24,
+   "reach": 1.3,
+   "arc": 100,
+   "windup": 0.7,
+   "recover": 1.15,
+   "cd": 1.8,
+   "dmg": 6,
+   "exp": 13,
+   "scale": 1.0,
+   "body": "foe_faceless_shield",
+   "anim": "human",
+   "crystals": false,
+   "guard": {
+    "arc": 110,
+    "k": 0.2
+   },
+   "atk": [
+    "gt_shove",
+    1.0,
+    1.55
+   ]
+  },
+  "levy_bow": {
+   "gaits": [
+    "ex"
+   ],
+   "name": "징발군 석궁병",
+   "role": "원거리(인간)",
+   "radius": 0.42,
+   "height": 1.8,
+   "hp": 50,
+   "speed": 1.5,
+   "run": 4.0,
+   "aggro": 16,
+   "leash": 28,
+   "reach": 1.2,
+   "arc": 90,
+   "windup": 0.85,
+   "recover": 0.6,
+   "cd": 2.0,
+   "dmg": 6,
+   "exp": 13,
+   "scale": 1.0,
+   "body": "foe_xbow",
+   "anim": "human",
+   "atk": [
+    "bow_notch",
+    1.1,
+    2.5,
+    "bow_shoot"
+   ],
+   "shot": {
+    "range": 13.0,
+    "speed": 17.0,
+    "r": 0.2,
+    "life": 1.2,
+    "keep": 5.0,
+    "look": "bolt"
+   }
+  },
     "xbow": {
       "gaits": [
         "ex"
