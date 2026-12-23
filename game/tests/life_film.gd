@@ -3,6 +3,7 @@ extends SceneTree
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path game --rendering-driver opengl3 --resolution 1280x720 --fixed-fps 30 \
 ##     -s res://tests/life_film.gd -- --out=/tmp/life --at=144,-8 --secs=12 [--near=0.6]
 ##     … -- --out=/tmp/walk --walk                 여섯 사람이 멈춤 → 걷기 → 뛰기 → 멈춤(길동무와 같은 셈)
+##     … --cue="2:go:142,-4;6:hit:140,-2;9:foe:147,-6"  그 초에 주인공이 거기를 눌러 걷거나(go), 그쪽으로 무기를 휘두르거나(hit), 적이 나타나 쫓는다(foe). clear = 적이 사라짐
 ## 장마다 000.jpg(--at은 초당 15장, --walk는 30장). 이어 붙이기: ffmpeg -framerate 30 -i /tmp/life/%03d.jpg out.mp4
 
 const WHO := [["npc_coat_m", "gran"], ["npc_m4", "holen"], ["npc_coat_f", "yura"], ["npc_m2", "pale"], ["npc_f", "gatekeeper"], ["npc_elder", "old"]]
@@ -16,6 +17,8 @@ var _walk := false
 var _map := ""
 var _tale := false    ## --tale 프롤로그를 처음부터: 주인공이 갈 곳을 눌러 걷고 길동무가 따른다(--from= 이 초부터 찍음)
 var _bright := false   ## --bright 몸짓이 보이게 밝힌다(게임 밝기가 아님)
+var _cues: Array = []   ## --cue= [[초, 할 일, 자리]]
+var _foes: Array[Enemy] = []
 var _from := 0.0   ## --from= --to= 이 사이만 찍는다(초, --walk)
 var _to := 99.0
 
@@ -34,6 +37,11 @@ func _initialize() -> void:
 			"--from": _from = float(v)
 			"--to": _to = float(v)
 			"--walk": _walk = true
+			"--cue":
+				for c in v.split(";"):
+					var q := c.split(":")
+					var xy := q[2].split(",") if q.size() > 2 else PackedStringArray(["0", "0"])
+					_cues.append([float(q[0]), q[1], Vector2(float(xy[0]), float(xy[1]))])
 	DirAccess.make_dir_recursive_absolute(_out)
 	(_stage if _walk else _game).call_deferred()
 
@@ -88,12 +96,44 @@ func _game() -> void:
 			cmd.move_pressed = i % 30 == 15 and i % 270 > 40 and i % 270 < 190   # 사람처럼 앞쪽을 1초에 한 번 딸깍, 5초 가다 4초쯤 선다
 			if cmd.move_pressed:
 				cmd.cursor = world.player.pos + (world.tale.target_pos() - world.player.pos).normalized() * 8.0
+		_cue(world, cmd, i)
 		await process_frame
 		if i % 2 == 0 and i >= int(_from * 30.0):
 			RenderingServer.force_draw(false)
 			root.get_texture().get_image().save_jpg(_out.path_join("%03d.jpg" % k), 0.88)
 			k += 1
 	quit()
+
+
+func _cue(world: World, cmd: PlayerCmd, i: int) -> void:
+	if _cues.is_empty():
+		return
+	world.player.hp = world.player.hp_max
+	cmd.move_pressed = false
+	cmd.attack_pressed = false
+	cmd.attack_held = false
+	for c: Array in _cues:
+		var t := float(i) / 30.0 - float(c[0])
+		match str(c[1]):
+			"go":
+				if absf(t) < 0.02:
+					cmd.move_pressed = true
+					cmd.cursor = c[2]
+			"hit":
+				if t >= 0.0 and t < 1.6:
+					cmd.cursor = c[2]
+					cmd.attack_pressed = absf(t) < 0.02
+					cmd.attack_held = true
+			"foe":
+				if absf(t) < 0.02:
+					_foes.append(world.add_enemy("husk", c[2]))
+			"clear":
+				if absf(t) < 0.02:
+					world.enemies.clear()
+					_foes.clear()
+	for e in _foes:
+		if e.state == Enemy.State.IDLE:
+			e.wake()
 
 
 func _stage() -> void:

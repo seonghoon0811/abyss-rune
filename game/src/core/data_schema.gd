@@ -146,6 +146,7 @@ const BALANCE: Dictionary = {
 		"slot_w": "dict:num:>=0",
 		"slot_empty_k?": "num:1..10",   # 비어 있는 부위가 나올 무게 배
 		"tier_lv": "list:int:1..200",
+		"tier_w?": "list:num:>=0",   # 단계 무게(가장 높은 열린 단계부터 아래로)
 		"pickup_r": "num:0.3..5",
 		"despawn": "num:>0",
 		"salvage": "list:int:0..10000",
@@ -267,7 +268,7 @@ const BALANCE: Dictionary = {
 		"near_hp_k": "num:0.05..1",
 		"alpha_lv": "num:1..100",
 		"pack_base": "num:1..20",
-		"pack_per_lv": "num:0..10",
+		"pack_per_lv": "num:0..10", "pack_low_lv?": "int:0..100", "pack_low_max?": "int:1..60",
 		"max_awake": "num:1..50",
 		"pack_grow?": {"from_lv": "num:1..999", "base": "num:1..40", "per_lv": "num:0..2", "cap": "num:1..60", "whole": "num:1..60", "awake": "num:1..80", "near": "num:1..200", "cap_by": "dict:num:1..60"},
 		"faction_gap": "num:0..200",

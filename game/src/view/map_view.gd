@@ -3412,7 +3412,7 @@ func _npc(pr: Dictionary) -> void:
 	_npc_head.append((1.3 if low else 2.0) * float(pr.get("size", 1.0)) * (0.72 if child else 1.0))
 	if pr.has("loop"):
 		_loops[npcs.size()] = pr["loop"]
-		var g := LifeMoves.gait(LifeMoves.kind(pr), LifeMoves.seed_of(pr), float((pr["loop"] as Array)[3]) / cm.scale.x, "")
+		var g := LifeMoves.gait(LifeMoves.kind(pr), LifeMoves.seed_of(pr) + _loops.size(), float((pr["loop"] as Array)[3]) / cm.scale.x, "")
 		cm.play(g[0], 0.0, g[1])
 		_npc_routine[npcs.size()] = PackedStringArray([g[0]])
 	var said := PackedStringArray()
@@ -3453,7 +3453,7 @@ func talk_begin(talk: String, hero_at: Vector3) -> void:
 	if _talk_i >= 0 and _talk_i != i:
 		talk_end()
 	if _talk_i != i:
-		_talk_yaw0 = npcs[i].rotation.y
+		_talk_yaw0 = react.release(i)
 	_talk_i = i
 	_talk_to = hero_at
 	if _talk_back == i:
@@ -3461,8 +3461,7 @@ func talk_begin(talk: String, hero_at: Vector3) -> void:
 	if _say_who == i:
 		_say_t = minf(_say_t, 0.3)
 	var cm := npcs[i]
-	var sitting := _low(cm.current)
-	var a := "sit_talk" if sitting else str(LifeMoves.TALK[i % 3])
+	var a: String = {"kneel": "l_kn_talk", "ground": "l_sg_talk", "chair": "sit_talk", "crouch": "l_cower"}.get(LifeMoves.posture(cm.current), LifeMoves.TALK[i % 3])
 	_talk_clip = a
 	if cm.has_move(a):
 		cm.play(a, 0.4)
@@ -3514,7 +3513,74 @@ func _turn_npc(i: int, want: float, dt: float, after: String) -> void:
 
 
 static func _low(clip: String) -> bool:
-	return clip.begins_with("sit") or clip.begins_with("kneel") or clip in LifeMoves.SAT
+	return LifeMoves.posture(clip) != "stand"
+
+
+# ------------------------------------------------------------------ 반응(NpcReact)이 묻는 것
+var react := NpcReact.new(self)
+
+
+func npc_src(i: int) -> Dictionary:
+	return _npc_src[i]
+
+
+func base_of(i: int) -> String:
+	return _npc_routine[i][0]
+
+
+## 자리를 뜨면 안 되는 사람: 말을 걸 수 있거나, 이야기로 움직이거나, 손에 든 것이 있거나, 걸터앉은 사람.
+func pinned(i: int) -> bool:
+	var pr := _npc_src[i]
+	for key: String in ["talk", "after", "until", "group", "walks", "who", "set", "hold"]:
+		if str(pr.get(key, "")) != "":
+			return true
+	return LifeMoves.posture(base_of(i)) == "chair"
+
+
+## 이야기나 놀이로 이미 움직이는 사람(반응하지 않는다).
+func is_moved(i: int) -> bool:
+	return _loops.has(i) or i == _talk_i or i == _talk_back or (_walks.has(i) and int(_walks[i]["leg"]) < int(_walks[i]["todo"]))
+
+
+func strolling(i: int) -> bool:
+	return _strolls.has(i) and bool((_strolls[i] as Dictionary).get("going", false))
+
+
+func home_of(i: int) -> Vector2:
+	var st: Dictionary = _strolls.get(i, {})
+	return st["home"] if not st.is_empty() else Vector2(npcs[i].position.x, npcs[i].position.z)
+
+
+func yaw_of(i: int) -> float:
+	var st: Dictionary = _strolls.get(i, {})
+	return float(st["yaw"]) if not st.is_empty() else npcs[i].rotation.y
+
+
+func clock() -> float:
+	return _npc_clock
+
+
+func clear_of_people(i: int, from: Vector2, to: Vector2, but := -1) -> bool:
+	for j in npcs.size():
+		if j == i or j == but or not npcs[j].visible:
+			continue
+		var p := Vector2(npcs[j].position.x, npcs[j].position.z)
+		if Geometry2D.get_closest_point_to_segment(p, from, to).distance_to(p) < 1.0:
+			return false
+	return true
+
+
+## 반응이 끝나 제자리로 돌아왔다: 하던 일을 잇는다.
+func resume(i: int) -> void:
+	npcs[i].play(base_of(i), 0.4)
+	npcs[i].pace(1.0)
+	_npc_next[i] = _npc_clock + _npc_rng.randf_range(4.0, 10.0)
+	var st: Dictionary = _strolls.get(i, {})
+	if not st.is_empty():
+		st["going"] = false
+		st["out"] = false
+		st["v"] = 0.0
+		st["next"] = _npc_clock + _npc_rng.randf_range(8.0, 18.0)
 
 
 ## 거점 해방(g1.3.70): 되찾은 구역에 맞춰 풀려난 사람을 보이고(야영지), 약탈단 깃발을 치운다(거점).
@@ -3656,6 +3722,7 @@ func tick_npcs(focus: Vector3) -> void:
 	_tick_walks(focus, clampf(get_process_delta_time(), 0.0, 0.05))
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	var sight: Array[Plane] = cam.get_frustum() if cam != null else ([] as Array[Plane])
+	react.see_hero(Vector2(focus.x, focus.z), clampf(get_process_delta_time(), 0.0, 0.1))
 	for i in npcs.size():
 		var cm := npcs[i]
 		var near := _npc_on[i] and cm.position.distance_squared_to(focus) < 36.0 * 36.0 and not (away != "" and _npc_talk[i] == away)
@@ -3666,11 +3733,13 @@ func tick_npcs(focus: Vector3) -> void:
 			cm.anim.active = near
 		# 화면 밖이거나 멀리 있는 사람의 치마·몸 기울임은 셈하지 않는다(치마는 한 사람 0.03ms)
 		cm.set_detail(near and cm.position.distance_squared_to(focus) < DRAPE_R * DRAPE_R and CharacterModel.in_sight(sight, cm.global_position + Vector3.UP, 3.0))
-		if near and not hush and _say_clock >= _hush_end and not _leaving(i) and not marked.has(_npc_talk[i]) and _say_who < 0 and i != _talk_i and not _npc_lines[i].is_empty() and _say_clock >= _npc_say_next[i]:
+		if near and not hush and _say_clock >= _hush_end and not _leaving(i) and not marked.has(_npc_talk[i]) and _say_who < 0 and i != _talk_i and not react.scared(i) and not _npc_lines[i].is_empty() and _say_clock >= _npc_say_next[i]:
 			var flat := Vector2(cm.position.x - focus.x, cm.position.z - focus.z)
 			if flat.length_squared() < SAY_R * SAY_R:
 				_start_say(i)
 		var routine := _npc_routine[i]
+		if near and react.tick(i, Vector2(focus.x, focus.z), now, clampf(get_process_delta_time(), 0.0, 0.05)):
+			continue
 		if not near or i == _talk_i or i == _talk_back or _stroll(i, clampf(get_process_delta_time(), 0.0, 0.05)) or routine.size() < 2:
 			continue
 		if _npc_next[i] <= 0.0:
@@ -3681,6 +3750,10 @@ func tick_npcs(focus: Vector3) -> void:
 		var pick := base
 		if cm.current == base:
 			pick = routine[1 + _npc_rng.randi() % (routine.size() - 1)]
+			if LifeMoves.posture(pick) != LifeMoves.posture(base):   # 자세가 다른 일은 일어서는 동작을 거쳐서만
+				if react.stand_for(i, pick):
+					continue
+				pick = base
 		cm.play(pick, 0.6)
 		var a := cm.anim.get_animation(pick)
 		var hold := _npc_rng.randf_range(6.0, 12.0) if pick == base else _npc_rng.randf_range(3.5, 7.0)
@@ -3703,6 +3776,9 @@ func tick_npcs(focus: Vector3) -> void:
 		if not st.is_empty():   # 자리를 뜬 사람의 그림자 판은 자리에 남지 않는다(걸어 나간 만큼 옅어짐)
 			var h: Vector2 = st["home"]
 			fade = clampf(1.0 - h.distance_to(Vector2(npcs[who].position.x, npcs[who].position.z)) * 1.6, 0.0, 1.0)
+			((fs[0] as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("strength", float(fs[3]) * fade)
+		elif react.busy(who):
+			fade = clampf(1.0 - react.home(who).distance_to(Vector2(npcs[who].position.x, npcs[who].position.z)) * 1.6, 0.0, 1.0)
 			((fs[0] as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("strength", float(fs[3]) * fade)
 		(fs[0] as Node3D).visible = npcs[who].visible and not l.shadow_enabled and fade > 0.0
 	_tick_talk_turn(adt)

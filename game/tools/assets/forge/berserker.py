@@ -32,7 +32,7 @@ def recall(side: str, base: M.Clip) -> M.Clip:
     return k
 out['x_recall_l'] = recall('l', gidle)
 out['x_recall_r'] = recall('r', M.load('h_idle'))
-out['x_recall_m'] = recall('l', M.load('l_idle'))   # 점등사: 오른손 지팡이는 서기 자세 그대로
+out['x_recall_m'] = M.staff_clear(recall('l', M.load('l_idle')))   # 점등사: 오른손 지팡이는 서기 자세, 꿇으면 물미가 땅을 뚫지 않게 손을 듦(386)
 
 # 일어남(x_getup): 쓰러진 자리(뒤로 누움, death_a 끝)에서 몸을 일으켜 무릎을 짚고 선다 — 쓰러짐(0.6~1.2초)을 거꾸로 느리게.
 da = M.load('death_a')
