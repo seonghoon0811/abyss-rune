@@ -259,14 +259,156 @@ func test_skill_end_fan_and_auto_echo() -> void:
 	check(w.combat.projectiles.filter(func(pr: Dictionary) -> bool: return str(pr["src"]) == "unique").size() == 8, "여덟 발")
 
 
-func test_two_names_resonance() -> void:
+## 유물 새 효과(g1.3.378, 밸런스 스레드 gear-v8 7번 — 게임에 있던 열): 숫자 늘리기 대신 새 장치.
+func _cast_id(w: World, id: String, at: Vector2, seconds := 3.0) -> Array[Dictionary]:
+	_slot(w, "skill_q", id)
+	var p := w.player
+	p.rune = 999.0
+	p.skill_cd[&"skill_q"] = 0.0
+	p.facing = (at - p.pos).angle()
+	var cmd := PlayerCmd.new()
+	cmd.cursor = at
+	p._skill_buf_key = &"skill_q"
+	p._skill_buf = 1.0
+	p._try_skill(cmd)
+	var evs: Array[Dictionary] = []
+	var stay := PlayerCmd.new()
+	stay.cursor = at
+	for i in int(seconds / w.dt):
+		w.step(stay)
+		evs.append_array(w.events.drain())
+	return evs
+
+
+func _dummy(w: World, at: Vector2) -> Enemy:
+	var e := w.add_enemy("dummy", at)
+	e.hp = 1e9
+	e.hp_max = 1e9
+	e.aggro = 0.0
+	return e
+
+
+func _u_hits(evs: Array[Dictionary], id: int) -> int:
+	var n := 0
+	for ev: Dictionary in evs:
+		if ev.get("kind") == &"hit" and int(ev["id"]) == id and str(ev.get("src", "")) == "unique":
+			n += 1
+	return n
+
+
+func test_new_relics_berserker() -> void:
 	var w := _world()
-	var cfg := _cfg(w)
-	var eq := {"helm": {"hue": "ember"}, "armor": {"hue": "ember"}, "boots": {"hue": "ember"}}
-	var a := Gear.resonance_bonus(cfg, eq)
-	eq["ring1"] = {"unique": {"id": "two_names"}}
-	var b := Gear.resonance_bonus(cfg, eq)
-	check(JSON.stringify(a) != JSON.stringify(b), "두 이름의 반지: 잿불 셋 → 넷으로 셈(공명 단계 오름)")
+	_wear(w, "endless_spin")
+	var far := _dummy(w, w.player.pos + Vector2(5.0, 0))
+	w.step(PlayerCmd.new())
+	var evs := _cast_id(w, "hoeri", w.player.pos)
+	check(_u_hits(evs, far.id) >= 3, "꺼지지 않는 잿불 심장: 도는 동안 바퀴마다 6m 불고리(%d번)" % _u_hits(evs, far.id))
+	var w2 := _world()
+	_wear(w2, "long_leap")
+	var p := w2.player
+	var e := _dummy(w2, p.pos + Vector2(5.0 + 6.0, 0))
+	w2.step(PlayerCmd.new())
+	var hp0 := e.hp
+	_cast_id(w2, "salbyeol", p.pos + Vector2(5.0, 0), 1.5)
+	check(e.hp < hp0, "성채 망루의 다리뼈: 떨어진 자리 앞 6m까지 땅이 터짐")
+	var w3 := _world()
+	_wear(w3, "long_guard")
+	var evs3 := _cast_id(w3, "jat", w3.player.pos + Vector2(3, 0), 2.0)
+	var gate := w3.combat.zones.filter(func(z: Dictionary) -> bool: return str(z["src"]) == "unique" and str(z["kind"]) == "fire")
+	check(gate.size() == 1 and float(gate[0]["time"]) >= 3.9, "무너지지 않은 성문 빗장: 세운 자리에 불타는 성문 4초")
+	check(not evs3.is_empty(), "")
+
+
+func test_new_relics_hunter() -> void:
+	var w := _world("hunter")
+	_wear(w, "seven_arrows")
+	var p := w.player
+	var e := _dummy(w, p.pos + Vector2(6, 0))
+	w.step(PlayerCmd.new())
+	var evs := _cast_id(w, "bitsal", e.pos, 2.0)
+	var n := 0
+	for ev: Dictionary in evs:
+		if ev.get("kind") == &"hit" and int(ev["id"]) == e.id and str(ev.get("src", "")) == "skill":
+			n += 1
+	check(_of_kind(evs, &"proj_turn") >= 1, "일곱 갈래 바람길 깃: 화살이 돌아옴")
+	check(n >= 2, "돌아오며 같은 적을 한 번 더 꿰뚫음(%d번)" % n)
+	var w2 := _world("hunter")
+	_wear(w2, "long_flare")
+	var p2 := w2.player
+	var ks: Array[Enemy] = []
+	for i in 5:
+		ks.append(_dummy(w2, p2.pos + Vector2(8, -2.0 + i)))
+	w2.step(PlayerCmd.new())
+	_cast_id(w2, "hwae", p2.pos + Vector2(8, 0), 1.0)
+	for k: Enemy in ks:
+		w2.hit_enemy(k, 1e10, 0.0, Vector2.RIGHT, "combo", &"")
+		w2.step(PlayerCmd.new())
+		w2.uniq._cd.clear()
+	var small := w2.combat.zones.filter(func(z: Dictionary) -> bool: return str(z["src"]) == "unique" and str(z["kind"]) == "flare")
+	check(small.size() == 3, "꺼지지 않는 신호 등: 봉화 빛 안 처치 자리에 작은 봉화, 셋까지(%d)" % small.size())
+	var out := _dummy(w2, p2.pos + Vector2(-20, 0))
+	w2.step(PlayerCmd.new())
+	w2.hit_enemy(out, 1e10, 0.0, Vector2.RIGHT, "combo", &"")
+	w2.step(PlayerCmd.new())
+	check(not w2.combat.zones.any(func(z: Dictionary) -> bool: return str(z["src"]) == "unique" and (z["pos"] as Vector2).distance_to(out.pos) < 0.5), "빛 밖 처치엔 안 켜짐")
+	var w3 := _world("hunter")
+	_wear(w3, "back_volley")
+	_cast_id(w3, "matbaram", w3.player.pos + Vector2(6, 0), 1.0)
+	var wz := w3.combat.zones.filter(func(z: Dictionary) -> bool: return str(z["src"]) == "unique" and float(z["drift"]) > 0.0)
+	check(wz.size() == 1, "뒤돌아 쏘는 자의 장화: 물러난 자리에 회오리")
+	if wz.size() == 1:
+		var a: Vector2 = wz[0]["pos"]
+		for i in 60:
+			w3.step(PlayerCmd.new())
+		check((wz[0]["pos"] as Vector2).x > a.x + 1.0, "회오리가 쏜 쪽(앞)으로 나아감")
+
+
+func _of_kind(evs: Array[Dictionary], k: StringName) -> int:
+	return evs.filter(func(ev: Dictionary) -> bool: return ev.get("kind") == k).size()
+
+
+func test_new_relics_mage() -> void:
+	var w := _world("mage")
+	_wear(w, "wide_frost")
+	var e := _dummy(w, w.player.pos + Vector2(5, 0))
+	w.step(PlayerCmd.new())
+	e.freeze(2.0)
+	w.hit_enemy(e, 1e10, 0.0, Vector2.RIGHT, "combo", &"")
+	var shards := w.combat.projectiles.filter(func(pr: Dictionary) -> bool: return str(pr["src"]) == "unique")
+	check(shards.size() == 6, "서리 학장의 문진: 언 적이 부서지면 조각 여섯(%d)" % shards.size())
+	var e2 := _dummy(w, w.player.pos + Vector2(-5, 0))
+	w.step(PlayerCmd.new())
+	var n0 := w.combat.projectiles.size()
+	w.hit_enemy(e2, 1e10, 0.0, Vector2.RIGHT, "combo", &"")
+	check(w.combat.projectiles.size() == n0, "안 언 적은 그대로")
+	var w2 := _world("mage")
+	_wear(w2, "loud_read")
+	var g1 := w2.combat.add_zone({"kind": "glyph", "glyph": "ember", "r": 2.0, "time": 8.0}, w2.player.pos + Vector2(6, 0), "skill", &"skill_w")
+	var near := _dummy(w2, (g1["pos"] as Vector2) + Vector2(1.0, 0))
+	w2.step(PlayerCmd.new())
+	var evs := _cast_id(w2, "daenggim", w2.player.pos, 1.5)
+	check(_u_hits(evs, near.id) >= 1, "낭독자의 울림 관: 불길이 옮겨붙은 문자 자리에서 작은 폭발")
+	var w3 := _world("mage")
+	_wear(w3, "long_ward")
+	var p3 := w3.player
+	var e3 := _dummy(w3, p3.pos + Vector2(3, 0))
+	w3.step(PlayerCmd.new())
+	var evs3 := _cast_id(w3, "chorong", p3.pos, 20.0)
+	check(_u_hits(evs3, e3.id) == 1, "꺼지지 않는 결계 등심: 등이 꺼질 때 빛기둥 한 번")
+
+
+func test_two_names() -> void:
+	var w := _world()
+	_wear(w, "two_names")
+	var e := _dummy(w, w.player.pos + Vector2(2, 0))
+	w.step(PlayerCmd.new())
+	var hp0 := e.hp
+	w._auto_hit(e, 1.0, 0.0, Vector2.RIGHT, &"blades")
+	var first := hp0 - e.hp
+	for i in 12:
+		w.step(PlayerCmd.new())
+	check(w.uniq.twins == 1, "두 이름의 반지: 자동 룬이 하나 더")
+	check(absf((hp0 - e.hp) - first * 1.5) < first * 0.01, "둘째는 세기 절반(%.1f / %.1f)" % [hp0 - e.hp - first, first])
 
 
 func test_chase_first_boss_and_pity() -> void:

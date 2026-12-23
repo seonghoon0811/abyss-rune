@@ -1055,7 +1055,7 @@ func test_full_light() -> void:
 	World.release_made()
 
 
-## 오래 남는 빛(18 나): 기술이 남긴 장판 +2초, 장판 없는 기술은 끝자리 3m가 1초 동안 한 적 합의 20%.
+## 오래 남는 빛(18 나): 기술이 남긴 장판 +2초, 장판 없는 기술은 끝자리 3m가 1초 동안 한 적 합의 35%.
 func test_linger() -> void:
 	var w := _world()
 	_lv(w, 20, "int=18:bbb")
@@ -1094,7 +1094,7 @@ func test_linger() -> void:
 				elif str(ev.get("src", "")) == "skill" and not after:
 					sk += float(ev["dmg"]) / (p.crit_k(e) if bool(ev.get("crit", false)) else 1.0)
 		eq(lt, 4, str(key) + ": 1초에 네 번")
-		near(ln, sk * 0.2, sk * 0.03, str(key) + ": 한 적 합의 20%")
+		near(ln, sk * 0.35, sk * 0.04, str(key) + ": 한 적 합의 35%(g1.3.378)")
 		World.release_made()
 		break
 	check(found, "장판 없는 기술을 찾음")

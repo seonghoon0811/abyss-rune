@@ -149,7 +149,9 @@ func test_unique_mods_skill_def() -> void:
 	var p := w.player
 	var g := p.growth
 	var t0 := float(p.skills[&"skill_q"]["time"])
-	var u: Dictionary = (_cfg()["uniques"]["berserker"] as Array)[0]
+	# 고치기 장치 시험용 유물(g1.3.378부터 「꺼지지 않는 잿불 심장」은 시간 더하기가 아니라 불고리라 따로 만듦)
+	var u: Dictionary = {"id": "t_time", "name": "시험 유물", "slot": "armor", "skill": "hoeri", "text": "", "lore": "",
+		"mods": [{"skill": "hoeri", "path": "time", "add": 0.8}]}
 	var it := {"uid": 9, "slot": str(u["slot"]), "kind": str(u["slot"]), "grade": 4, "ilvl": 20, "name": str(u["name"]),
 		"base": {}, "lines": [], "unique": u}
 	g.bag_add(it)

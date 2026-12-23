@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.377",
+  "version": "g1.3.378",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -54116,27 +54116,34 @@
           "name": "꺼지지 않는 잿불 심장",
           "slot": "armor",
           "skill": "hoeri",
-          "text": "잿불 폭풍이 0.8초 더 돈다.",
+          "text": "잿불 폭풍을 도는 동안 한 바퀴마다 불고리 하나가 바깥 6m까지 퍼져 나간다.",
           "lore": "늦불 마을 화덕지기가 입던 흉갑. 가슴 안쪽에 불씨를 담는 쇠 주머니가 달려 있다.",
           "fixed": [
             "life",
             "warmth"
           ],
           "lv": 1,
-          "mods": [
-            {
-              "skill": "hoeri",
-              "path": "time",
-              "add": 0.8
+          "proc": {
+            "on": "skill_tick",
+            "skill": "hoeri",
+            "every": 0.5,
+            "cd": 0.0,
+            "do": {
+              "strike": {
+                "shape": "circle",
+                "radius": 6.0,
+                "mul": 0.6,
+                "knock": 0.4
+              }
             }
-          ]
+          }
         },
         {
           "id": "long_leap",
           "name": "성채 망루의 다리뼈",
           "slot": "boots",
           "skill": "salbyeol",
-          "text": "낙성이 3m 더 멀리 뛴다.",
+          "text": "낙성이 떨어진 자리에서 앞으로 3m마다 땅이 두 번 더 터진다.",
           "lore": "무너진 성채 망루의 철골을 두들겨 편 장화. 망루에서 뛰어내려 성문 앞을 막던 파수병들이 신었다.",
           "fixed": [
             "life",
@@ -54146,8 +54153,27 @@
           "mods": [
             {
               "skill": "salbyeol",
-              "path": "leap",
-              "add": 3.0
+              "path": "strikes",
+              "append": {
+                "t": 0.68,
+                "shape": "circle",
+                "at": 3.0,
+                "radius": 2.6,
+                "mul": 2.0,
+                "knock": 1.2
+              }
+            },
+            {
+              "skill": "salbyeol",
+              "path": "strikes",
+              "append": {
+                "t": 0.82,
+                "shape": "circle",
+                "at": 6.0,
+                "radius": 2.6,
+                "mul": 2.0,
+                "knock": 1.2
+              }
             }
           ]
         },
@@ -54156,20 +54182,29 @@
           "name": "무너지지 않은 성문 빗장",
           "slot": "gloves",
           "skill": "jat",
-          "text": "잿빛 보루를 0.4초 더 버틴다.",
+          "text": "잿빛 보루를 세운 자리에 불타는 성문이 4초 남아 지나가는 적을 태운다.",
           "lore": "성문 빗장을 잘라 손등에 덧댄 쇠장갑. 그 성문은 끝까지 열리지 않았다.",
           "fixed": [
             "rampart",
             "weight"
           ],
           "lv": 1,
-          "mods": [
-            {
-              "skill": "jat",
-              "path": "guard",
-              "add": 0.4
+          "proc": {
+            "on": "skill_end",
+            "skill": "jat",
+            "cd": 0.0,
+            "do": {
+              "zone": {
+                "kind": "fire",
+                "r": 2.6,
+                "time": 4.0,
+                "tick": 0.4,
+                "burn": 4.0,
+                "mul": 0.4,
+                "light": true
+              }
             }
-          ]
+          }
         },
         {
           "id": "full_verdict",
@@ -54354,7 +54389,7 @@
           "name": "일곱 갈래 바람길 깃",
           "slot": "gloves",
           "skill": "bitsal",
-          "text": "갈래바람이 화살 두 발을 더 쏜다.",
+          "text": "갈래바람의 화살이 끝까지 날아갔다가 내게 돌아오며 한 번 더 꿰뚫는다.",
           "lore": "바람길 일곱 가문이 한 깃씩 내어 묶은 손목 깃. 가문 하나는 이제 없다.",
           "fixed": [
             "eye",
@@ -54364,8 +54399,18 @@
           "mods": [
             {
               "skill": "bitsal",
-              "path": "strikes.0.count",
-              "add": 2
+              "path": "strikes.0.back",
+              "put": true
+            },
+            {
+              "skill": "bitsal",
+              "path": "strikes.0.back_mul",
+              "put": 0.95
+            },
+            {
+              "skill": "bitsal",
+              "path": "strikes.0.back_stop",
+              "put": true
             }
           ]
         },
@@ -54374,40 +54419,59 @@
           "name": "꺼지지 않는 신호 등",
           "slot": "helm",
           "skill": "hwae",
-          "text": "봉화의 빛이 4초 더 남는다.",
+          "text": "봉화 빛 안에서 쓰러진 적의 자리에 작은 봉화가 켜진다(세 개까지).",
           "lore": "측량대가 길을 잃은 사람을 찾을 때 머리에 달던 등. 기름이 떨어져도 한참 더 탄다.",
           "fixed": [
             "well",
             "haste"
           ],
           "lv": 1,
-          "mods": [
-            {
-              "skill": "hwae",
-              "path": "strikes.1.time",
-              "add": 4.0
+          "proc": {
+            "on": "kill",
+            "in_skill": "hwae",
+            "cd": 0.3,
+            "do": {
+              "zone": {
+                "kind": "flare",
+                "r": 2.6,
+                "time": 4.0,
+                "light": true,
+                "vuln": 0.08,
+                "slow": 0.15,
+                "max": 3
+              }
             }
-          ]
+          }
         },
         {
           "id": "back_volley",
           "name": "뒤돌아 쏘는 자의 장화",
           "slot": "boots",
           "skill": "matbaram",
-          "text": "역풍이 화살 두 발을 더 쏜다.",
+          "text": "역풍을 쏘고 물러난 자리에서 회오리가 일어 3초 동안 앞으로 나아가며 벤다.",
           "lore": "밤짐승 떼에 쫓기며 사흘을 걸어 돌아온 사냥꾼의 장화. 뒤꿈치가 닳아 없다.",
           "fixed": [
             "wind",
             "lightfoot"
           ],
           "lv": 1,
-          "mods": [
-            {
-              "skill": "matbaram",
-              "path": "strikes.0.count",
-              "add": 2
+          "proc": {
+            "on": "skill_end",
+            "skill": "matbaram",
+            "cd": 0.0,
+            "do": {
+              "zone": {
+                "kind": "wind",
+                "r": 2.2,
+                "time": 3.0,
+                "tick": 0.3,
+                "mul": 0.35,
+                "knock": 0.4,
+                "drift": 3.0,
+                "drift_m": 9.0
+              }
             }
-          ]
+          }
         },
         {
           "id": "wind_ring",
@@ -54528,65 +54592,84 @@
           "name": "서리 학장의 문진",
           "slot": "amulet",
           "skill": "doenseori",
-          "text": "서리 각인이 1.2m 더 넓다.",
+          "text": "서리 각인에 언 적이 부서지면 얼음 조각 여섯이 사방으로 날아간다.",
           "lore": "학원 서리 학장이 책상 위 종이를 누르던 문진을 목에 건 것. 늘 차갑다.",
           "fixed": [
             "knot",
             "flow"
           ],
           "lv": 1,
-          "mods": [
-            {
-              "skill": "doenseori",
-              "path": "strikes.0.radius",
-              "add": 1.2
-            },
-            {
-              "skill": "doenseori",
-              "path": "strikes.1.r",
-              "add": 1.2
+          "proc": {
+            "on": "kill",
+            "frost": true,
+            "cd": 0.0,
+            "do": {
+              "fan": {
+                "count": 6,
+                "spread": 300,
+                "speed": 22,
+                "range": 8.0,
+                "width": 0.6,
+                "pierce": 1,
+                "mul": 0.9,
+                "knock": 0.4,
+                "style": "bolt",
+                "from_enemy": true
+              }
             }
-          ]
+          }
         },
         {
           "id": "loud_read",
           "name": "낭독자의 울림 관",
           "slot": "helm",
           "skill": "daenggim",
-          "text": "연쇄 점화가 2m 더 멀리 닿는다.",
+          "text": "연쇄 점화가 적에서 적으로 번질 때마다 그 자리에서 작은 폭발이 하나 더 인다.",
           "lore": "학원 낭독자가 글자를 읽을 때 소리가 멀리 가도록 쓰던 관. 안쪽이 종처럼 비어 있다.",
           "fixed": [
             "well",
             "haste"
           ],
           "lv": 1,
-          "mods": [
-            {
-              "skill": "daenggim",
-              "path": "strikes.0.radius",
-              "add": 2.0
+          "proc": {
+            "on": "spread",
+            "skill": "daenggim",
+            "cd": 0.0,
+            "do": {
+              "strike": {
+                "shape": "circle",
+                "radius": 2.4,
+                "mul": 1.4,
+                "knock": 0.6
+              }
             }
-          ]
+          }
         },
         {
           "id": "long_ward",
           "name": "꺼지지 않는 결계 등심",
           "slot": "ring",
           "skill": "chorong",
-          "text": "꺼지지 않는 등이 4초 더 남는다.",
+          "text": "꺼지지 않는 등이 꺼질 때 빛기둥이 솟아 둘레 5m를 한꺼번에 태운다.",
           "lore": "등탑령 등지기들이 반지 안에 등심 한 가닥을 넣어 다닌다. 등이 꺼지면 이것으로 다시 붙인다.",
           "fixed": [
             "well",
             "life"
           ],
           "lv": 1,
-          "mods": [
-            {
-              "skill": "chorong",
-              "path": "strikes.0.time",
-              "add": 4.0
+          "proc": {
+            "on": "zone_end",
+            "skill": "chorong",
+            "cd": 0.0,
+            "do": {
+              "strike": {
+                "shape": "circle",
+                "radius": 5.0,
+                "mul": 3.0,
+                "knock": 1.0
+              }
             }
-          ]
+          }
         },
         {
           "id": "walking_letter",
@@ -54695,7 +54778,7 @@
           ]
         }
       ],
-      "_note": "고대 유물 고유 룬(g1.3.222 — 시트 04 장비_고유). 직업마다 + any(모든 직업). skill = 바뀌는 기술 id(시트 기술 id — 회리 hoeri·가름 gareum …, Gear.skill_id가 칸의 기술과 맞춤). mods = 기술 정의 고치기 [{skill, path(점 경로), add|mul|set|put|append}] — set/put/append로 판정 모양 자체를 바꿈(부채꼴 → 한 바퀴, 판정 더하기, then 잇기, 바닥이 따라오기·걸어가기 follow·drift, 바닥 자리 옮기기 off). proc = 기술 밖 효과 {on: dash|kill|hit|drink|lethal|skill_end|auto_hit, skill?, cd, every?, dark?, do: {zone|strike|fan|undying}}(World.uniq — UniqueProcs). fixed = 함께 붙는 룬 줄 id(단계는 아이템 레벨로 굴림). lv = 떨어지는 아이템 레벨 바닥.",
+      "_note": "고대 유물 고유 룬(g1.3.222 — 시트 04 장비_고유). 직업마다 + any(모든 직업). skill = 바뀌는 기술 id(시트 기술 id — 회리 hoeri·가름 gareum …, Gear.skill_id가 칸의 기술과 맞춤). mods = 기술 정의 고치기 [{skill, path(점 경로), add|mul|set|put|append}] — set/put/append로 판정 모양 자체를 바꿈(부채꼴 → 한 바퀴, 판정 더하기, then 잇기, 바닥이 따라오기·걸어가기 follow·drift, 바닥 자리 옮기기 off). proc = 기술 밖 효과 {on: dash|kill|hit|drink|lethal|skill_end|auto_hit|skill_tick|spread|zone_end, skill?, cd, every?, dark?, in_skill?, frost?, do: {zone(max?)|strike|fan(from_enemy?)|twin|undying}}(World.uniq — UniqueProcs). fixed = 함께 붙는 룬 줄 id(단계는 아이템 레벨로 굴림). lv = 떨어지는 아이템 레벨 바닥.",
       "any": [
         {
           "id": "burning_step",
@@ -54734,7 +54817,7 @@
           "name": "두 이름의 반지",
           "slot": "ring",
           "skill": "",
-          "text": "빛 색 공명에서 가장 많이 모은 색을 하나 더 센다.",
+          "text": "자동 룬이 둘씩 함께 나간다(둘째는 세기 절반).",
           "lore": "두 사람의 이름이 안팎으로 새겨진 반지. 안쪽 이름은 긁혀 지워졌다.",
           "fixed": [
             "eye",
@@ -54743,7 +54826,15 @@
           "lv": 20,
           "from": [
             "boss:rift_01"
-          ]
+          ],
+          "proc": {
+            "on": "auto_hit",
+            "cd": 0.0,
+            "do": {
+              "twin": 0.5,
+              "t": 0.12
+            }
+          }
         },
         {
           "id": "echo_star",
@@ -56510,7 +56601,7 @@
         "text": "기술이 남긴 불과 덫이 2초 더 간다",
         "note": "한꺼번에 놓을 수 있는 수는 그대로",
         "t": 2.0,
-        "share": 0.2
+        "share": 0.35
       },
       "int.ult_cd": {
         "path": "int",

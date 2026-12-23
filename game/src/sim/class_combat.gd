@@ -106,6 +106,7 @@ func fire(from: Vector2, dir: Vector2, p: Dictionary, src: String, key: StringNa
 		"explode_mul": float(p.get("explode_mul", 0.0)), "target": target, "gave_rune": false,
 		# 되돌아오는 것(g1.3.181 선회검「팽이」): 사거리 끝(또는 벽)에서 몸 쪽으로 꺾어 돌아오며 다시 벤다, 손에 닿으면 끝
 		"back": bool(p.get("back", false)), "back_mul": float(p.get("back_mul", p.get("mul", 1.0))), "returning": false, "age": 0.0,
+		"back_stop": bool(p.get("back_stop", false)),   # 꿰뚫기가 다한 적에서도 돌아옴(고유 「일곱 갈래 바람길 깃」)
 		# 길잡이 몸 기술(g1.3.189): 튕김(물수제비 — 맞힌 적에서 bounce_r m 안 다음 적으로 꺾임, 한 번마다 bounce_mul배),
 		# 옆으로 밀침(돌개 — 길 밖으로 쳐냄), 꼭 치명타(매눈), 쫓음(자취 — 표식 적을 따라 휘고, 놓치면 다음 표식·가까운 적)
 		"bounce": int(p.get("bounce", 0)), "bounce_r": float(p.get("bounce_r", 8.0)), "bounce_mul": float(p.get("bounce_mul", 1.0)),
@@ -759,6 +760,10 @@ func _sweep(pr: Dictionary, a: Vector2, b: Vector2) -> bool:
 			w.events.push(&"proj_bounce", {"id": pr["id"], "pos": e.pos, "to": nxt.pos, "n": int(pr["bounce_n"]), "style": pr["style"]})
 			return false
 		var left := int(pr["pierce"])
+		if left == 0 and bool(pr["back"]) and bool(pr["back_stop"]) and not bool(pr["returning"]):
+			pr["pos"] = e.pos
+			_turn_back(pr)
+			return false
 		if left == 0:
 			if int(pr["rehit"]) > 0 and e.targetable():   # 끝까지 쫓는 살: 돌아 나와 같은 적에게 다시 박힘
 				pr["rehit"] = int(pr["rehit"]) - 1
@@ -1217,6 +1222,7 @@ func _tick_zones(dt: float) -> void:
 			zones.remove_at(j)
 			w.events.push(&"zone_end", {"id": z["id"], "kind": z["kind"], "read": false})
 			w.mods.on_zone_end(z)
+			w.uniq.on_zone_end(z)   # 고유 「꺼지지 않는 결계 등심」: 등이 꺼질 때
 			if not (z["staff"] as Dictionary).is_empty():
 				staff.zone_end(z)
 			if not (z["end_zone"] as Dictionary).is_empty():   # 하늘 문: 마지막에 큰 빛이 이어서 쏟아짐
@@ -1783,6 +1789,7 @@ func _burst_glyph(z: Dictionary, from := Vector2.INF) -> void:
 	w.events.push(&"zone_end", {"id": z["id"], "kind": z["kind"], "read": true})
 	w.events.push(&"glyph_read", {"pos": z["pos"], "r": float(z["r"]) + 0.4, "glyph": z["glyph"], "hits": res["hits"],
 		"kills": res["kills"], "from": from})
+	w.uniq.on_spread(z["pos"])   # 고유 「낭독자의 울림 관」: 연쇄 점화를 쓰는 동안 불길이 옮겨붙은 문자 자리
 	if not sd.is_empty():
 		w.mods.on_glyph_burst(z)
 	staff.on_glyph_burst(z)

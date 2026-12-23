@@ -696,16 +696,6 @@ static func resonance_bonus(cfg: Dictionary, equip: Dictionary) -> Dictionary:
 	var need: Array = rc.get("need", [2, 4, 6])
 	var out := {}
 	var hc := hue_counts(equip)
-	var two := false   # 고유 「두 이름의 반지」: 가장 많이 모은 색을 하나 더 센다
-	for k: String in equip:
-		if str((equip[k] as Dictionary).get("unique", {}).get("id", "")) == "two_names":
-			two = true
-	if two and not hc.is_empty():
-		var top := ""
-		for hue: String in hc:
-			if top == "" or int(hc[hue]) > int(hc[top]):
-				top = hue
-		hc[top] = int(hc[top]) + 1
 	for hue: String in hc:
 		var d: Dictionary = rc.get(hue, {})
 		if d.is_empty():
