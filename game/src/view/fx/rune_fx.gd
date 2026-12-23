@@ -330,7 +330,7 @@ func blast(at: Vector3, r: float, k := 1.0) -> void:
 		_puff(at + Vector3(0, 0.5, 0), r * 1.6, 0.5, 0.0, 1.0, 0.5)
 		return
 	var c := at + Vector3(0, r * 0.34, 0)
-	_puff(c, r * 2.5, 0.66 + 0.1 * r, 0.0, 1.05, 0.72, r * 0.35, r * 1.3)
+	_puff(c, r * 2.5, 0.66 + 0.1 * r, 0.0, 1.05, 0.55, r * 0.35, r * 1.3)
 	if quality > 0:
 		for i in 2 + int(k > 1.2):   # 겹쳐 터지는 작은 덩어리(큰 폭발일수록 여럿이 차례로)
 			var d := _flat() * r * _r(0.4, 0.7)
@@ -591,7 +591,7 @@ func on_event(e: Dictionary) -> bool:
 				return false
 			var at := _v3(e["pos"])
 			var r := float(e["r"])
-			_wait(_r(0.0, 0.07), blast.bind(at, r * 0.95, 1.0))
+			_wait(_r(0.0, 0.07), blast.bind(at, r * 0.8, 0.8))
 			return true
 		&"glyph_jolt":
 			var from: Vector2 = e["pos"]
