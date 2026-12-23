@@ -102,6 +102,12 @@ QUERIES: dict[str, tuple[list[str], int, float, float]] = {
     "bat": (["bats flying", "bat wings flutter"], 4, 0.5, 15),
     "wood_creak": (["wooden creak", "old wood creaking"], 8, 0.4, 8),
     "bird_flock": (["birds flock take off", "pigeons flying off"], 5, 0.8, 10),
+    # g1.3.425 직업별 남녀 목소리(20~30대 사람 기합·아픈 소리·숨)
+    "vo_f_effort": (["female grunt effort", "woman attack grunt", "female fighting grunts"], 12, 0.2, 40),
+    "vo_f_hurt": (["female pain grunt", "woman hurt", "female pain voice"], 12, 0.2, 30),
+    "vo_f_breath": (["woman breathing heavy", "female exhausted breathing"], 6, 1, 40),
+    "vo_m_effort": (["male grunt effort", "man attack grunt", "male fighting grunts"], 12, 0.2, 40),
+    "vo_m_hurt": (["male pain grunt", "man hurt voice"], 10, 0.2, 30),
 }
 
 

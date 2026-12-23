@@ -298,6 +298,23 @@ func test_place_beds_and_spice() -> void:
 	sd.queue_free()
 
 
+## 주인공 목소리 남·여(g1.3.425): 세 직업 모두 남(hero/<직업>/vo_*)과 여(hero/<직업>/f/vo_*) 목소리가 같은 가짓수로 있고,
+## vo()가 성별에 따라 고른다(기본 남, --voice=f 또는 Player.gender = "f"면 여).
+func test_hero_voice_male_female() -> void:
+	var w := World.new(default_data(), 1)
+	var sd := _director(w)
+	for c: String in ["berserker", "hunter", "mage"]:
+		for k: String in ["vo_attack", "vo_heavy", "vo_shout", "vo_hurt", "vo_hurt_big", "vo_down", "vo_dash",
+				"vo_breath_tired", "vo_revive", "vo_drink"]:
+			check(sd.has_sound("hero/%s/%s" % [c, k]), "남 %s %s" % [c, k])
+			check(sd.has_sound("hero/%s/f/%s" % [c, k]), "여 %s %s" % [c, k])
+	sd.voice_gender = "m"
+	check(sd.vo("vo_hurt", "mage") == "hero/mage/vo_hurt", "기본 = 남 목소리")
+	sd.voice_gender = "f"
+	check(sd.vo("vo_hurt", "mage") == "hero/mage/f/vo_hurt", "여 목소리 고름")
+	sd.queue_free()
+
+
 ## 보스·이름 있는 적의 기술(g1.3.314·315·376): 빌린 소리(MOVE_LIKE) 없이 제 소리가 있고, 박자를 맞춰 구운 것은 마지막 판정 시각까지 닿는다
 ## (tools/audio/r_bossrule.py가 balance 판정 박자를 읽어 굽는다 — 박자를 바꾸면 build.py --only boss/move_ 로 다시 구울 것).
 func test_boss_moves_have_own_timed_sounds() -> void:

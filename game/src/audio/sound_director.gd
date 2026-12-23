@@ -678,6 +678,30 @@ func _cls() -> String:
 	return world.player.class_id if world != null and world.player != null else "berserker"
 
 
+## 주인공 목소리 성별(g1.3.425): 직업마다 남·여 목소리가 따로 있다(hero/<직업>/vo_* = 남, hero/<직업>/f/vo_* = 여).
+## Player에 gender("m"·"f")가 있으면 그것, 없으면 voice_gender(시작 인자 --voice=f 또는 설정)를 쓴다.
+var voice_gender := ""
+
+
+func gender() -> String:
+	if world != null and world.player != null and "gender" in world.player:
+		var g := str(world.player.get("gender"))
+		if g == "f" or g == "m":
+			return g
+	if voice_gender == "":
+		voice_gender = "m"
+		for a: String in OS.get_cmdline_user_args() + OS.get_cmdline_args():
+			if a == "--voice=f":
+				voice_gender = "f"
+	return voice_gender
+
+
+## 그 직업·성별의 주인공 목소리 이름.
+func vo(what: String, cls: String = "") -> String:
+	var c := cls if cls != "" else _cls()
+	return "hero/%s/f/%s" % [c, what] if gender() == "f" else "hero/%s/%s" % [c, what]
+
+
 func on_events(list: Array[Dictionary]) -> void:
 	if world == null or bank.is_empty():
 		return
@@ -786,12 +810,12 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"player_down":
 				_stop_skill_loops()
 				play("hero/down")
-				play("hero/%s/vo_down" % _cls())
+				play(vo("vo_down"))
 				_duck_music(4.0)
 				play("music/sting_death")
 			&"player_revived":
 				play("hero/revive")
-				later(0.3, func() -> void: play("hero/%s/vo_revive" % _cls()))
+				later(0.3, func() -> void: play(vo("vo_revive")))
 			&"level_up":
 				play("ui/level_up")
 			&"enemy_died":
@@ -1176,7 +1200,7 @@ func _on_proj_fire(e: Dictionary) -> void:
 				if _ok("shot", 0.06):
 					play("hero/hunter/shot", at)
 					if _rng.randf() < 0.35 and _ok("vo_atk", 0.8):
-						play("hero/hunter/vo_attack")
+						play(vo("vo_attack", "hunter"))
 			if _ok("afly", 0.05):
 				play("proj/arrow_fly", fly, -2.0)
 		"arrow_pierce":
@@ -1214,7 +1238,7 @@ func _on_proj_fire(e: Dictionary) -> void:
 				play("hero/mage/bolt_cast", at, 2.0 if st == "bolt_big" else 0.0)
 				play("proj/bolt_fly", at + Vector3((e["dir"] as Vector2).x, 0, (e["dir"] as Vector2).y) * 3.0)
 				if _rng.randf() < 0.3 and _ok("vo_atk", 0.8):
-					play("hero/mage/vo_attack")
+					play(vo("vo_attack", "mage"))
 		"book":
 			play("auto/mage/book_bolt", at)
 		"lantern":
@@ -1334,7 +1358,7 @@ func _on_player_hurt(e: Dictionary) -> void:
 		play("hero/hurt_body")
 	var big := float(e.get("dmg", 0.0)) >= world.player.hp_max * 0.15
 	if _ok("vo_hurt", 0.55 if not big else 0.3):
-		play("hero/%s/%s" % [c, "vo_hurt_big" if big else "vo_hurt"])
+		play(vo("vo_hurt_big" if big else "vo_hurt", c))
 
 
 func _on_enemy_died(e: Dictionary) -> void:
@@ -1517,7 +1541,7 @@ func _tick_player(delta: float) -> void:
 	# 숨등
 	if pl.pour_n > _p_pour:
 		play("hero/breath_pour")
-		later(0.7, func() -> void: play("hero/%s/vo_drink" % c))
+		later(0.7, func() -> void: play(vo("vo_drink", c)))
 	elif _p_flask >= 0 and pl.flask_charges > _p_flask:
 		play("hero/breath_gain")
 	_p_flask = pl.flask_charges
@@ -1566,7 +1590,7 @@ func _tick_player(delta: float) -> void:
 		_tired_t -= delta
 		if _tired_t <= 0.0:
 			_tired_t = _rng.randf_range(4.0, 7.0)
-			play("hero/%s/vo_breath_tired" % c)
+			play(vo("vo_breath_tired", c))
 	# 발소리: 걸은 거리로(뛰는 빠르기면 한 걸음 1.25m)
 	if view == null or view.player_view == null:   # 그리는 쪽 없이 도는 시험
 		return
@@ -1595,7 +1619,7 @@ func _on_attack_start(pl: Player) -> void:
 	var n := clampi(pl.combo_i, 0, 2) + 1
 	later(maxf(0.0, wind - 0.18), func() -> void: play("hero/berserker/swing%d" % n, _wpos(pl.pos, 1.2)))
 	if _rng.randf() < (0.3 if n < 3 else 0.7) and _ok("vo_atk", 0.7):
-		later(maxf(0.0, wind - 0.12), func() -> void: play("hero/berserker/%s" % ("vo_heavy" if n == 3 else "vo_attack")))
+		later(maxf(0.0, wind - 0.12), func() -> void: play(vo("vo_heavy" if n == 3 else "vo_attack", "berserker")))
 
 
 ## 기술 시작 소리 — 끼운 기술 id로 고른다(g1.3.193). 몸 기술 여섯씩은 판정 소식(skill_strike·proj_fire)이 나머지를 낸다.
@@ -1603,77 +1627,77 @@ func _on_skill_start(pl: Player) -> void:
 	var c := pl.class_id
 	var sid := _sid(str(pl.skill_key))
 	var at := _wpos(pl.pos, 1.2)
-	var vo := func(kind: String) -> void:
+	var say := func(kind: String) -> void:
 		if _ok("vo_skill", 0.6):
-			play("hero/%s/%s" % [c, kind])
+			play(vo(kind, c))
 	match sid:
 		# 파수꾼
 		"hoeri":
 			play("skill/berserker/q_spin_start", at)
 			later(0.12, func() -> void: loop_start("spin", "skill/berserker/q_spin_loop", Vector3.INF))
-			vo.call("vo_attack")
+			say.call("vo_attack")
 		"gareum":
 			play("skill/berserker/w_windup", at)
 			later(0.2, func() -> void: play("skill/berserker/w_sweep", _wpos(world.player.pos, 1.2)))
-			later(0.3, func() -> void: vo.call("vo_heavy"))
+			later(0.3, func() -> void: say.call("vo_heavy"))
 		"hwatotbul", "hankal", "gareuma", "deulbul":   # g1.3.289 대검 전직(빌린 소리)
 			play("skill/berserker/me_gather" if sid != "hankal" else "skill/berserker/w_windup", at)
-			later(0.35, func() -> void: vo.call("vo_heavy" if sid != "deulbul" else "vo_shout"))
+			later(0.35, func() -> void: say.call("vo_heavy" if sid != "deulbul" else "vo_shout"))
 		"jat":
 			_guard_until = _now + 0.8
 			play("skill/berserker/e_guard", at)
 		"salbyeol":
 			play("skill/berserker/r_jump", at)
-			vo.call("vo_heavy")
+			say.call("vo_heavy")
 		"sareum":
 			play("skill/berserker/ult_gather", at)
-			later(0.9, func() -> void: vo.call("vo_shout"))
+			later(0.9, func() -> void: say.call("vo_shout"))
 		"neoseol":
 			later(0.12, func() -> void: play("skill/berserker/neoseol_drive", _wpos(world.player.pos, 1.0)))
-			later(0.3, func() -> void: vo.call("vo_heavy"))
+			later(0.3, func() -> void: say.call("vo_heavy"))
 		"chidaleum":
 			play("skill/berserker/chidaleum_rush", at)
-			vo.call("vo_shout")
+			say.call("vo_shout")
 		"paengi":
-			vo.call("vo_attack")
+			say.call("vo_attack")
 		"kalbaram":
-			later(0.2, func() -> void: vo.call("vo_attack"))
+			later(0.2, func() -> void: say.call("vo_attack"))
 		"me":
 			play("skill/berserker/me_gather", at)
-			later(0.85, func() -> void: vo.call("vo_heavy"))
+			later(0.85, func() -> void: say.call("vo_heavy"))
 		"dorikkae":
-			later(0.1, func() -> void: vo.call("vo_shout"))
+			later(0.1, func() -> void: say.call("vo_shout"))
 		# 길잡이
 		"bitsal":
-			vo.call("vo_attack")
+			say.call("vo_attack")
 		"hwae":
 			play("skill/hunter/w_flare_shot", at)
 		"matbaram":
 			play("skill/hunter/e_leap_shot", at)
-			vo.call("vo_dash")
+			say.call("vo_dash")
 		"sal":
 			play("skill/hunter/r_draw", at)
-			later(0.3, func() -> void: vo.call("vo_heavy"))
+			later(0.3, func() -> void: say.call("vo_heavy"))
 		"gatbalgi":
 			play("skill/hunter/ult_launch", at)
-			vo.call("vo_shout")
+			say.call("vo_shout")
 		"sonagi", "deot", "mulsujebi", "jachwi":
-			vo.call("vo_attack")
+			say.call("vo_attack")
 		"dolgae":
-			later(0.3, func() -> void: vo.call("vo_heavy"))
+			later(0.3, func() -> void: say.call("vo_heavy"))
 		"maenun":
 			play("skill/hunter/maenun_draw", at)
-			later(0.9, func() -> void: vo.call("vo_heavy"))
+			later(0.9, func() -> void: say.call("vo_heavy"))
 		# g1.3.297 활 전직 넷 — 소리는 있는 것을 빌려 씀(소리 작업 멈춤 동안, 연출 전)
 		"saetbyeol":
 			play("skill/hunter/r_draw", at)
-			later(0.4, func() -> void: vo.call("vo_heavy"))
+			later(0.4, func() -> void: say.call("vo_heavy"))
 		"oejul", "eoksu":
 			play("skill/hunter/ult_launch", at)
-			later(0.3, func() -> void: vo.call("vo_shout"))
+			later(0.3, func() -> void: say.call("vo_shout"))
 		"yeoubi":
 			play("skill/hunter/w_flare_shot", at)
-			vo.call("vo_attack")
+			say.call("vo_attack")
 		# 점등사
 		"doenseori":
 			play("skill/mage/q_frost_write", at)
@@ -1683,10 +1707,10 @@ func _on_skill_start(pl: Player) -> void:
 			play("skill/mage/e_lamp_place", at)
 		"daenggim":
 			play("skill/mage/r_chant", at)
-			vo.call("vo_heavy")
+			say.call("vo_heavy")
 		"haeneomi":
 			play("skill/mage/ult_summon", at)
-			vo.call("vo_shout")
+			say.call("vo_shout")
 		# g1.3.308·309 다시 짠 지팡이 기술 — 소리는 있는 것을 빌려 씀(소리 작업 멈춤 동안, 연출 전)
 		"byeorak", "geuneul":
 			play("skill/mage/q_frost_write", at)
@@ -1696,10 +1720,10 @@ func _on_skill_start(pl: Player) -> void:
 			play("skill/mage/r_chant", at)
 		"deungdae":
 			play("skill/mage/e_lamp_place", at)
-			vo.call("vo_heavy")
+			say.call("vo_heavy")
 		"haetgwi", "boreumdal", "siltarae":
 			play("skill/mage/ult_summon", at)
-			vo.call("vo_shout")
+			say.call("vo_shout")
 		_:
 			play("rune/glyph_stroke", at)
 
@@ -1712,7 +1736,7 @@ func _on_dash_start(pl: Player) -> void:
 	else:
 		play("hero/%s/dash" % c, at)
 	if _rng.randf() < 0.45:
-		play("hero/%s/vo_dash" % c)
+		play(vo("vo_dash", c))
 	later(0.32, func() -> void: play("hero/land_%s" % str(_place()[3]).replace("grass", "ash"), _wpos(world.player.pos, 0.1), -6.0))
 
 

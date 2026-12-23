@@ -1,7 +1,7 @@
 {
  "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
- "count": 938,
- "files": 3599,
+ "count": 968,
+ "files": 3743,
  "sounds": {
   "amb/bed/abbey": {
    "files": [
@@ -10578,6 +10578,184 @@
    "cat": "rune",
    "desc": "불씨 하나 참(맞힐 때마다): 숯이 톡 붙음, 칸마다 음이 오름"
   },
+  "hero/berserker/f/vo_attack": {
+   "files": [
+    "res://assets/audio/hero/berserker/f/vo_attack/0.ogg",
+    "res://assets/audio/hero/berserker/f/vo_attack/1.ogg",
+    "res://assets/audio/hero/berserker/f/vo_attack/2.ogg",
+    "res://assets/audio/hero/berserker/f/vo_attack/3.ogg",
+    "res://assets/audio/hero/berserker/f/vo_attack/4.ogg",
+    "res://assets/audio/hero/berserker/f/vo_attack/5.ogg",
+    "res://assets/audio/hero/berserker/f/vo_attack/6.ogg",
+    "res://assets/audio/hero/berserker/f/vo_attack/7.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "berserker 여 평타·짧은 힘 줌(헙·핫)"
+  },
+  "hero/berserker/f/vo_breath_tired": {
+   "files": [
+    "res://assets/audio/hero/berserker/f/vo_breath_tired/0.ogg",
+    "res://assets/audio/hero/berserker/f/vo_breath_tired/1.ogg",
+    "res://assets/audio/hero/berserker/f/vo_breath_tired/2.ogg",
+    "res://assets/audio/hero/berserker/f/vo_breath_tired/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -10,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "berserker 여 생명 적을 때 거친 숨"
+  },
+  "hero/berserker/f/vo_dash": {
+   "files": [
+    "res://assets/audio/hero/berserker/f/vo_dash/0.ogg",
+    "res://assets/audio/hero/berserker/f/vo_dash/1.ogg",
+    "res://assets/audio/hero/berserker/f/vo_dash/2.ogg",
+    "res://assets/audio/hero/berserker/f/vo_dash/3.ogg",
+    "res://assets/audio/hero/berserker/f/vo_dash/4.ogg",
+    "res://assets/audio/hero/berserker/f/vo_dash/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -8,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "berserker 여 피하기 숨(훅)"
+  },
+  "hero/berserker/f/vo_down": {
+   "files": [
+    "res://assets/audio/hero/berserker/f/vo_down/0.ogg",
+    "res://assets/audio/hero/berserker/f/vo_down/1.ogg",
+    "res://assets/audio/hero/berserker/f/vo_down/2.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "berserker 여 쓰러짐"
+  },
+  "hero/berserker/f/vo_drink": {
+   "files": [
+    "res://assets/audio/hero/berserker/f/vo_drink/0.ogg",
+    "res://assets/audio/hero/berserker/f/vo_drink/1.ogg",
+    "res://assets/audio/hero/berserker/f/vo_drink/2.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -8,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "berserker 여 숨등을 부은 뒤 숨 돌림(하아)"
+  },
+  "hero/berserker/f/vo_heavy": {
+   "files": [
+    "res://assets/audio/hero/berserker/f/vo_heavy/0.ogg",
+    "res://assets/audio/hero/berserker/f/vo_heavy/1.ogg",
+    "res://assets/audio/hero/berserker/f/vo_heavy/2.ogg",
+    "res://assets/audio/hero/berserker/f/vo_heavy/3.ogg",
+    "res://assets/audio/hero/berserker/f/vo_heavy/4.ogg",
+    "res://assets/audio/hero/berserker/f/vo_heavy/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "berserker 여 큰 기술 힘 줌(흐읍 — 하!)"
+  },
+  "hero/berserker/f/vo_hurt": {
+   "files": [
+    "res://assets/audio/hero/berserker/f/vo_hurt/0.ogg",
+    "res://assets/audio/hero/berserker/f/vo_hurt/1.ogg",
+    "res://assets/audio/hero/berserker/f/vo_hurt/2.ogg",
+    "res://assets/audio/hero/berserker/f/vo_hurt/3.ogg",
+    "res://assets/audio/hero/berserker/f/vo_hurt/4.ogg",
+    "res://assets/audio/hero/berserker/f/vo_hurt/5.ogg",
+    "res://assets/audio/hero/berserker/f/vo_hurt/6.ogg",
+    "res://assets/audio/hero/berserker/f/vo_hurt/7.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 1,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "berserker 여 맞음(윽·크)"
+  },
+  "hero/berserker/f/vo_hurt_big": {
+   "files": [
+    "res://assets/audio/hero/berserker/f/vo_hurt_big/0.ogg",
+    "res://assets/audio/hero/berserker/f/vo_hurt_big/1.ogg",
+    "res://assets/audio/hero/berserker/f/vo_hurt_big/2.ogg",
+    "res://assets/audio/hero/berserker/f/vo_hurt_big/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 3,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "berserker 여 크게 맞음(생명 많이 깎임)"
+  },
+  "hero/berserker/f/vo_revive": {
+   "files": [
+    "res://assets/audio/hero/berserker/f/vo_revive/0.ogg",
+    "res://assets/audio/hero/berserker/f/vo_revive/1.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "berserker 여 다시 일어남(깊은 들숨)"
+  },
+  "hero/berserker/f/vo_shout": {
+   "files": [
+    "res://assets/audio/hero/berserker/f/vo_shout/0.ogg",
+    "res://assets/audio/hero/berserker/f/vo_shout/1.ogg",
+    "res://assets/audio/hero/berserker/f/vo_shout/2.ogg",
+    "res://assets/audio/hero/berserker/f/vo_shout/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "berserker 여 궁극기 외침(짧게 끊은 함성)"
+  },
   "hero/berserker/slam3": {
    "files": [
     "res://assets/audio/hero/berserker/slam3/0.ogg",
@@ -10684,7 +10862,7 @@
    "loop": false,
    "dist": 30.0,
    "cat": "voice",
-   "desc": "berserker 평타·짧은 힘 줌(헙·핫)"
+   "desc": "berserker 남 평타·짧은 힘 줌(헙·핫)"
   },
   "hero/berserker/vo_breath_tired": {
    "files": [
@@ -10701,7 +10879,7 @@
    "loop": false,
    "dist": 30.0,
    "cat": "voice",
-   "desc": "berserker 생명 적을 때 거친 숨"
+   "desc": "berserker 남 생명 적을 때 거친 숨"
   },
   "hero/berserker/vo_dash": {
    "files": [
@@ -10720,7 +10898,7 @@
    "loop": false,
    "dist": 30.0,
    "cat": "voice",
-   "desc": "berserker 피하기 숨(훅)"
+   "desc": "berserker 남 피하기 숨(훅)"
   },
   "hero/berserker/vo_down": {
    "files": [
@@ -10736,7 +10914,7 @@
    "loop": false,
    "dist": 30.0,
    "cat": "voice",
-   "desc": "berserker 쓰러짐"
+   "desc": "berserker 남 쓰러짐"
   },
   "hero/berserker/vo_drink": {
    "files": [
@@ -10752,7 +10930,7 @@
    "loop": false,
    "dist": 30.0,
    "cat": "voice",
-   "desc": "berserker 숨등을 부은 뒤 숨 돌림(하아)"
+   "desc": "berserker 남 숨등을 부은 뒤 숨 돌림(하아)"
   },
   "hero/berserker/vo_heavy": {
    "files": [
@@ -10771,7 +10949,7 @@
    "loop": false,
    "dist": 30.0,
    "cat": "voice",
-   "desc": "berserker 큰 기술 힘 줌(흐읍 — 하!)"
+   "desc": "berserker 남 큰 기술 힘 줌(흐읍 — 하!)"
   },
   "hero/berserker/vo_hurt": {
    "files": [
@@ -10792,7 +10970,7 @@
    "loop": false,
    "dist": 30.0,
    "cat": "voice",
-   "desc": "berserker 맞음(윽·크)"
+   "desc": "berserker 남 맞음(윽·크)"
   },
   "hero/berserker/vo_hurt_big": {
    "files": [
@@ -10809,7 +10987,7 @@
    "loop": false,
    "dist": 30.0,
    "cat": "voice",
-   "desc": "berserker 크게 맞음(생명 많이 깎임)"
+   "desc": "berserker 남 크게 맞음(생명 많이 깎임)"
   },
   "hero/berserker/vo_revive": {
    "files": [
@@ -10824,7 +11002,7 @@
    "loop": false,
    "dist": 30.0,
    "cat": "voice",
-   "desc": "berserker 다시 일어남(깊은 들숨)"
+   "desc": "berserker 남 다시 일어남(깊은 들숨)"
   },
   "hero/berserker/vo_shout": {
    "files": [
@@ -10841,7 +11019,7 @@
    "loop": false,
    "dist": 30.0,
    "cat": "voice",
-   "desc": "berserker 궁극기 외침(짧게 끊은 함성)"
+   "desc": "berserker 남 궁극기 외침(짧게 끊은 함성)"
   },
   "hero/breath_empty": {
    "files": [
@@ -11054,6 +11232,184 @@
    "cat": "weapon",
    "desc": "길잡이 파고드는 돌진: 가벼운 발 두 번 + 바람 가르는 소리"
   },
+  "hero/hunter/f/vo_attack": {
+   "files": [
+    "res://assets/audio/hero/hunter/f/vo_attack/0.ogg",
+    "res://assets/audio/hero/hunter/f/vo_attack/1.ogg",
+    "res://assets/audio/hero/hunter/f/vo_attack/2.ogg",
+    "res://assets/audio/hero/hunter/f/vo_attack/3.ogg",
+    "res://assets/audio/hero/hunter/f/vo_attack/4.ogg",
+    "res://assets/audio/hero/hunter/f/vo_attack/5.ogg",
+    "res://assets/audio/hero/hunter/f/vo_attack/6.ogg",
+    "res://assets/audio/hero/hunter/f/vo_attack/7.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "hunter 여 평타·짧은 힘 줌(헙·핫)"
+  },
+  "hero/hunter/f/vo_breath_tired": {
+   "files": [
+    "res://assets/audio/hero/hunter/f/vo_breath_tired/0.ogg",
+    "res://assets/audio/hero/hunter/f/vo_breath_tired/1.ogg",
+    "res://assets/audio/hero/hunter/f/vo_breath_tired/2.ogg",
+    "res://assets/audio/hero/hunter/f/vo_breath_tired/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -10,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "hunter 여 생명 적을 때 거친 숨"
+  },
+  "hero/hunter/f/vo_dash": {
+   "files": [
+    "res://assets/audio/hero/hunter/f/vo_dash/0.ogg",
+    "res://assets/audio/hero/hunter/f/vo_dash/1.ogg",
+    "res://assets/audio/hero/hunter/f/vo_dash/2.ogg",
+    "res://assets/audio/hero/hunter/f/vo_dash/3.ogg",
+    "res://assets/audio/hero/hunter/f/vo_dash/4.ogg",
+    "res://assets/audio/hero/hunter/f/vo_dash/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -8,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "hunter 여 피하기 숨(훅)"
+  },
+  "hero/hunter/f/vo_down": {
+   "files": [
+    "res://assets/audio/hero/hunter/f/vo_down/0.ogg",
+    "res://assets/audio/hero/hunter/f/vo_down/1.ogg",
+    "res://assets/audio/hero/hunter/f/vo_down/2.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "hunter 여 쓰러짐"
+  },
+  "hero/hunter/f/vo_drink": {
+   "files": [
+    "res://assets/audio/hero/hunter/f/vo_drink/0.ogg",
+    "res://assets/audio/hero/hunter/f/vo_drink/1.ogg",
+    "res://assets/audio/hero/hunter/f/vo_drink/2.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -8,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "hunter 여 숨등을 부은 뒤 숨 돌림(하아)"
+  },
+  "hero/hunter/f/vo_heavy": {
+   "files": [
+    "res://assets/audio/hero/hunter/f/vo_heavy/0.ogg",
+    "res://assets/audio/hero/hunter/f/vo_heavy/1.ogg",
+    "res://assets/audio/hero/hunter/f/vo_heavy/2.ogg",
+    "res://assets/audio/hero/hunter/f/vo_heavy/3.ogg",
+    "res://assets/audio/hero/hunter/f/vo_heavy/4.ogg",
+    "res://assets/audio/hero/hunter/f/vo_heavy/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "hunter 여 큰 기술 힘 줌(흐읍 — 하!)"
+  },
+  "hero/hunter/f/vo_hurt": {
+   "files": [
+    "res://assets/audio/hero/hunter/f/vo_hurt/0.ogg",
+    "res://assets/audio/hero/hunter/f/vo_hurt/1.ogg",
+    "res://assets/audio/hero/hunter/f/vo_hurt/2.ogg",
+    "res://assets/audio/hero/hunter/f/vo_hurt/3.ogg",
+    "res://assets/audio/hero/hunter/f/vo_hurt/4.ogg",
+    "res://assets/audio/hero/hunter/f/vo_hurt/5.ogg",
+    "res://assets/audio/hero/hunter/f/vo_hurt/6.ogg",
+    "res://assets/audio/hero/hunter/f/vo_hurt/7.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 1,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "hunter 여 맞음(윽·크)"
+  },
+  "hero/hunter/f/vo_hurt_big": {
+   "files": [
+    "res://assets/audio/hero/hunter/f/vo_hurt_big/0.ogg",
+    "res://assets/audio/hero/hunter/f/vo_hurt_big/1.ogg",
+    "res://assets/audio/hero/hunter/f/vo_hurt_big/2.ogg",
+    "res://assets/audio/hero/hunter/f/vo_hurt_big/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 3,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "hunter 여 크게 맞음(생명 많이 깎임)"
+  },
+  "hero/hunter/f/vo_revive": {
+   "files": [
+    "res://assets/audio/hero/hunter/f/vo_revive/0.ogg",
+    "res://assets/audio/hero/hunter/f/vo_revive/1.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "hunter 여 다시 일어남(깊은 들숨)"
+  },
+  "hero/hunter/f/vo_shout": {
+   "files": [
+    "res://assets/audio/hero/hunter/f/vo_shout/0.ogg",
+    "res://assets/audio/hero/hunter/f/vo_shout/1.ogg",
+    "res://assets/audio/hero/hunter/f/vo_shout/2.ogg",
+    "res://assets/audio/hero/hunter/f/vo_shout/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "hunter 여 궁극기 외침(짧게 끊은 함성)"
+  },
   "hero/hunter/shot": {
    "files": [
     "res://assets/audio/hero/hunter/shot/0.ogg",
@@ -11115,7 +11471,7 @@
    "loop": false,
    "dist": 30.0,
    "cat": "voice",
-   "desc": "hunter 평타·짧은 힘 줌(헙·핫)"
+   "desc": "hunter 남 평타·짧은 힘 줌(헙·핫)"
   },
   "hero/hunter/vo_breath_tired": {
    "files": [
@@ -11132,7 +11488,7 @@
    "loop": false,
    "dist": 30.0,
    "cat": "voice",
-   "desc": "hunter 생명 적을 때 거친 숨"
+   "desc": "hunter 남 생명 적을 때 거친 숨"
   },
   "hero/hunter/vo_dash": {
    "files": [
@@ -11151,7 +11507,7 @@
    "loop": false,
    "dist": 30.0,
    "cat": "voice",
-   "desc": "hunter 피하기 숨(훅)"
+   "desc": "hunter 남 피하기 숨(훅)"
   },
   "hero/hunter/vo_down": {
    "files": [
@@ -11167,7 +11523,7 @@
    "loop": false,
    "dist": 30.0,
    "cat": "voice",
-   "desc": "hunter 쓰러짐"
+   "desc": "hunter 남 쓰러짐"
   },
   "hero/hunter/vo_drink": {
    "files": [
@@ -11183,7 +11539,7 @@
    "loop": false,
    "dist": 30.0,
    "cat": "voice",
-   "desc": "hunter 숨등을 부은 뒤 숨 돌림(하아)"
+   "desc": "hunter 남 숨등을 부은 뒤 숨 돌림(하아)"
   },
   "hero/hunter/vo_heavy": {
    "files": [
@@ -11202,7 +11558,7 @@
    "loop": false,
    "dist": 30.0,
    "cat": "voice",
-   "desc": "hunter 큰 기술 힘 줌(흐읍 — 하!)"
+   "desc": "hunter 남 큰 기술 힘 줌(흐읍 — 하!)"
   },
   "hero/hunter/vo_hurt": {
    "files": [
@@ -11223,7 +11579,7 @@
    "loop": false,
    "dist": 30.0,
    "cat": "voice",
-   "desc": "hunter 맞음(윽·크)"
+   "desc": "hunter 남 맞음(윽·크)"
   },
   "hero/hunter/vo_hurt_big": {
    "files": [
@@ -11240,7 +11596,7 @@
    "loop": false,
    "dist": 30.0,
    "cat": "voice",
-   "desc": "hunter 크게 맞음(생명 많이 깎임)"
+   "desc": "hunter 남 크게 맞음(생명 많이 깎임)"
   },
   "hero/hunter/vo_revive": {
    "files": [
@@ -11255,7 +11611,7 @@
    "loop": false,
    "dist": 30.0,
    "cat": "voice",
-   "desc": "hunter 다시 일어남(깊은 들숨)"
+   "desc": "hunter 남 다시 일어남(깊은 들숨)"
   },
   "hero/hunter/vo_shout": {
    "files": [
@@ -11272,7 +11628,7 @@
    "loop": false,
    "dist": 30.0,
    "cat": "voice",
-   "desc": "hunter 궁극기 외침(짧게 끊은 함성)"
+   "desc": "hunter 남 궁극기 외침(짧게 끊은 함성)"
   },
   "hero/hurt_body": {
    "files": [
@@ -11431,6 +11787,184 @@
    "cat": "skill",
    "desc": "점등사 룬 탄 쏨: 지팡이 끝 등불이 톡 튀며 빛 덩이가 떠남"
   },
+  "hero/mage/f/vo_attack": {
+   "files": [
+    "res://assets/audio/hero/mage/f/vo_attack/0.ogg",
+    "res://assets/audio/hero/mage/f/vo_attack/1.ogg",
+    "res://assets/audio/hero/mage/f/vo_attack/2.ogg",
+    "res://assets/audio/hero/mage/f/vo_attack/3.ogg",
+    "res://assets/audio/hero/mage/f/vo_attack/4.ogg",
+    "res://assets/audio/hero/mage/f/vo_attack/5.ogg",
+    "res://assets/audio/hero/mage/f/vo_attack/6.ogg",
+    "res://assets/audio/hero/mage/f/vo_attack/7.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "mage 여 평타·짧은 힘 줌(헙·핫)"
+  },
+  "hero/mage/f/vo_breath_tired": {
+   "files": [
+    "res://assets/audio/hero/mage/f/vo_breath_tired/0.ogg",
+    "res://assets/audio/hero/mage/f/vo_breath_tired/1.ogg",
+    "res://assets/audio/hero/mage/f/vo_breath_tired/2.ogg",
+    "res://assets/audio/hero/mage/f/vo_breath_tired/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -10,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "mage 여 생명 적을 때 거친 숨"
+  },
+  "hero/mage/f/vo_dash": {
+   "files": [
+    "res://assets/audio/hero/mage/f/vo_dash/0.ogg",
+    "res://assets/audio/hero/mage/f/vo_dash/1.ogg",
+    "res://assets/audio/hero/mage/f/vo_dash/2.ogg",
+    "res://assets/audio/hero/mage/f/vo_dash/3.ogg",
+    "res://assets/audio/hero/mage/f/vo_dash/4.ogg",
+    "res://assets/audio/hero/mage/f/vo_dash/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -8,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "mage 여 피하기 숨(훅)"
+  },
+  "hero/mage/f/vo_down": {
+   "files": [
+    "res://assets/audio/hero/mage/f/vo_down/0.ogg",
+    "res://assets/audio/hero/mage/f/vo_down/1.ogg",
+    "res://assets/audio/hero/mage/f/vo_down/2.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "mage 여 쓰러짐"
+  },
+  "hero/mage/f/vo_drink": {
+   "files": [
+    "res://assets/audio/hero/mage/f/vo_drink/0.ogg",
+    "res://assets/audio/hero/mage/f/vo_drink/1.ogg",
+    "res://assets/audio/hero/mage/f/vo_drink/2.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -8,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "mage 여 숨등을 부은 뒤 숨 돌림(하아)"
+  },
+  "hero/mage/f/vo_heavy": {
+   "files": [
+    "res://assets/audio/hero/mage/f/vo_heavy/0.ogg",
+    "res://assets/audio/hero/mage/f/vo_heavy/1.ogg",
+    "res://assets/audio/hero/mage/f/vo_heavy/2.ogg",
+    "res://assets/audio/hero/mage/f/vo_heavy/3.ogg",
+    "res://assets/audio/hero/mage/f/vo_heavy/4.ogg",
+    "res://assets/audio/hero/mage/f/vo_heavy/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "mage 여 큰 기술 힘 줌(흐읍 — 하!)"
+  },
+  "hero/mage/f/vo_hurt": {
+   "files": [
+    "res://assets/audio/hero/mage/f/vo_hurt/0.ogg",
+    "res://assets/audio/hero/mage/f/vo_hurt/1.ogg",
+    "res://assets/audio/hero/mage/f/vo_hurt/2.ogg",
+    "res://assets/audio/hero/mage/f/vo_hurt/3.ogg",
+    "res://assets/audio/hero/mage/f/vo_hurt/4.ogg",
+    "res://assets/audio/hero/mage/f/vo_hurt/5.ogg",
+    "res://assets/audio/hero/mage/f/vo_hurt/6.ogg",
+    "res://assets/audio/hero/mage/f/vo_hurt/7.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 1,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "mage 여 맞음(윽·크)"
+  },
+  "hero/mage/f/vo_hurt_big": {
+   "files": [
+    "res://assets/audio/hero/mage/f/vo_hurt_big/0.ogg",
+    "res://assets/audio/hero/mage/f/vo_hurt_big/1.ogg",
+    "res://assets/audio/hero/mage/f/vo_hurt_big/2.ogg",
+    "res://assets/audio/hero/mage/f/vo_hurt_big/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 3,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "mage 여 크게 맞음(생명 많이 깎임)"
+  },
+  "hero/mage/f/vo_revive": {
+   "files": [
+    "res://assets/audio/hero/mage/f/vo_revive/0.ogg",
+    "res://assets/audio/hero/mage/f/vo_revive/1.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "mage 여 다시 일어남(깊은 들숨)"
+  },
+  "hero/mage/f/vo_shout": {
+   "files": [
+    "res://assets/audio/hero/mage/f/vo_shout/0.ogg",
+    "res://assets/audio/hero/mage/f/vo_shout/1.ogg",
+    "res://assets/audio/hero/mage/f/vo_shout/2.ogg",
+    "res://assets/audio/hero/mage/f/vo_shout/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "mage 여 궁극기 외침(짧게 끊은 함성)"
+  },
   "hero/mage/vo_attack": {
    "files": [
     "res://assets/audio/hero/mage/vo_attack/0.ogg",
@@ -11450,7 +11984,7 @@
    "loop": false,
    "dist": 30.0,
    "cat": "voice",
-   "desc": "mage 평타·짧은 힘 줌(헙·핫)"
+   "desc": "mage 남 평타·짧은 힘 줌(헙·핫)"
   },
   "hero/mage/vo_breath_tired": {
    "files": [
@@ -11467,7 +12001,7 @@
    "loop": false,
    "dist": 30.0,
    "cat": "voice",
-   "desc": "mage 생명 적을 때 거친 숨"
+   "desc": "mage 남 생명 적을 때 거친 숨"
   },
   "hero/mage/vo_dash": {
    "files": [
@@ -11486,7 +12020,7 @@
    "loop": false,
    "dist": 30.0,
    "cat": "voice",
-   "desc": "mage 피하기 숨(훅)"
+   "desc": "mage 남 피하기 숨(훅)"
   },
   "hero/mage/vo_down": {
    "files": [
@@ -11502,7 +12036,7 @@
    "loop": false,
    "dist": 30.0,
    "cat": "voice",
-   "desc": "mage 쓰러짐"
+   "desc": "mage 남 쓰러짐"
   },
   "hero/mage/vo_drink": {
    "files": [
@@ -11518,7 +12052,7 @@
    "loop": false,
    "dist": 30.0,
    "cat": "voice",
-   "desc": "mage 숨등을 부은 뒤 숨 돌림(하아)"
+   "desc": "mage 남 숨등을 부은 뒤 숨 돌림(하아)"
   },
   "hero/mage/vo_heavy": {
    "files": [
@@ -11537,7 +12071,7 @@
    "loop": false,
    "dist": 30.0,
    "cat": "voice",
-   "desc": "mage 큰 기술 힘 줌(흐읍 — 하!)"
+   "desc": "mage 남 큰 기술 힘 줌(흐읍 — 하!)"
   },
   "hero/mage/vo_hurt": {
    "files": [
@@ -11558,7 +12092,7 @@
    "loop": false,
    "dist": 30.0,
    "cat": "voice",
-   "desc": "mage 맞음(윽·크)"
+   "desc": "mage 남 맞음(윽·크)"
   },
   "hero/mage/vo_hurt_big": {
    "files": [
@@ -11575,7 +12109,7 @@
    "loop": false,
    "dist": 30.0,
    "cat": "voice",
-   "desc": "mage 크게 맞음(생명 많이 깎임)"
+   "desc": "mage 남 크게 맞음(생명 많이 깎임)"
   },
   "hero/mage/vo_revive": {
    "files": [
@@ -11590,7 +12124,7 @@
    "loop": false,
    "dist": 30.0,
    "cat": "voice",
-   "desc": "mage 다시 일어남(깊은 들숨)"
+   "desc": "mage 남 다시 일어남(깊은 들숨)"
   },
   "hero/mage/vo_shout": {
    "files": [
@@ -11607,7 +12141,7 @@
    "loop": false,
    "dist": 30.0,
    "cat": "voice",
-   "desc": "mage 궁극기 외침(짧게 끊은 함성)"
+   "desc": "mage 남 궁극기 외침(짧게 끊은 함성)"
   },
   "hero/pulled": {
    "files": [
