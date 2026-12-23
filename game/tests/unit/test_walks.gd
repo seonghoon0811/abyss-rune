@@ -68,14 +68,16 @@ func test_far_path_from_narrow_spot() -> void:
 	var d := default_data()
 	var m := d.map("ash_01")
 	var g := NavGrid.for_map(m, d.num("world.nav_cell"), d.num("world.clearance"))
-	# 지도를 고칠 때마다 틈 자리가 옮겨 다니므로 야영지 남쪽 밭에서 그런 틈을 찾아 쓴다
+	# 지도를 고칠 때마다 틈 자리가 옮겨 다니므로 그런 칸을 찾아 쓴다
 	var at := Vector2.INF
-	for y in range(20, 100):
-		for x in range(-40, 120):
-			var p := Vector2(x + 0.5, y + 0.5)
-			if at == Vector2.INF and g.walkable(p) and g._coarse.is_point_solid(g.cell_of(p) / NavGrid.COARSE):
-				at = p
+	for i in g.walk.size():
+		var c := Vector2i(i % g.w, i / g.w)
+		if g.walk[i] == 1 and g._coarse.is_point_solid(c / NavGrid.COARSE):
+			at = g.center_of(c)
+			break
 	check(at != Vector2.INF, "막힘으로 적힌 묶음에서 떠남")
+	if at == Vector2.INF:
+		return
 	for pair: Array in [[at, Vector2(38.0, 189.0)], [Vector2(38.0, 189.0), at]]:
 		var p := g.find_path(pair[0], pair[1])
 		check(not p.is_empty() and p[p.size() - 1].distance_to(pair[1]) < 0.5, "%s → %s 끝까지 감(길점 %d)" % [pair[0], pair[1], p.size()])
