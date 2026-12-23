@@ -1223,12 +1223,24 @@ func _restore_map(st: Dictionary) -> void:
 	_spawn_due()   # 떠나 있는 동안 켜진 조건(등탑에서 큰 등불을 밝히고 뛰어내림)
 
 
+## 이 구역에 자리를 받은 이름 있는 적(balance named.posts, g1.3.481). 전에는 이름표 없는 자리를 몇 안 되는 이름으로 돌려 채워
+## 같은 엘다와 밤을 우는 것이 여덟 곳씩 나왔다.
+func _posted(at: Vector2) -> String:
+	var here: Dictionary = (data.section("named").get("posts", {}) as Dictionary).get(map.id, {})
+	return str(here.get(str(map.zone_at(at).get("id", "")), "")) if not here.is_empty() else ""
+
+
 ## 무리 하나를 처음 배치대로 놓는다(처음 생김·다시 생김 같은 길).
 func _spawn_pack(pi: int, pk: Dictionary) -> void:
 	var cfg := data.section("enemies")
 	var members: Array[Enemy] = []
 	for m: Dictionary in pk["mobs"]:
 		var kind := str(m["kind"])
+		var nid := str(m.get("named", ""))
+		if nid == "" and str(m.get("rank", "")) == "named" and str(pk.get("foe_name", "")) == "":
+			nid = _posted(m["at"])
+			if nid != "":
+				kind = str(data.section("named")["foes"][nid]["kind"])
 		var e := Enemy.new()
 		e.setup(kind, cfg[kind], m["at"])
 		var rk := str(m.get("rank", ""))
@@ -1237,10 +1249,9 @@ func _spawn_pack(pi: int, pk: Dictionary) -> void:
 		var nm := ""
 		if rk == "named" and str(pk.get("foe_name", "")) != "":
 			nm = str(pk["foe_name"])
-		elif rk == "named" and str(m.get("named", "")) == "":
+		elif rk == "named" and nid == "":
 			nm = str(names[_named_i % names.size()])   # g1.3.168: 한 지도에 같은 이름 네임드가 둘 서던 것(무리 번호 나머지가 겹침)
 			_named_i += 1
-		var nid := str(m.get("named", ""))
 		if nid == "" and nm != "":
 			nid = _foe_named(nm, kind)   # 이름이 정해진 이의 기술·크기를 그대로(g1.3.232: 짐승이 사람·거인 기술을 빌려 썼다)
 		if nid != "":

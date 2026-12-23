@@ -721,7 +721,7 @@ func on_events(list: Array[Dictionary]) -> void:
 					continue
 				fx.telegraph_order(int(e["id"]), o, float(o["delay"]))
 				var by := world.enemy_by_id(int(e["id"]))
-				var gone := toss.launch(int(e["id"]), o, BodyFx.look(by)["col"] if by != null and by.grand() else Color(0.8, 0.76, 0.68, 0.6))
+				var gone := toss.launch(int(e["id"]), o, BodyFx.look(by)["col"] if by != null and by.grand() else _toss_tail(o))
 				if str((o.get("toss", {}) as Dictionary).get("how", "")) == "leash" and _enemy_views.has(int(e["id"])):
 					var span := TossFx.leash_span(o)
 					(_enemy_views[int(e["id"])] as EnemyView).hide_gate(span.x, span.y)
@@ -1514,6 +1514,11 @@ func _render_gone(e: Enemy) -> void:
 	vfx.sparks(at + Vector3(0, 0.1, 0), Vector3.UP, Color(0.42, 0.36, 0.3), 6, 3.2, 45.0, 0.4, 0.4, 9.0)
 	if fx.impact != null:
 		fx.impact.dust(at, 3, e.radius * 0.6, 1.2, 1.1, 0.6, Vector3.UP, 0.0)
+
+
+## 던진 것 뒤에 남는 띠의 빛: 불씨는 주황, 흙과 돌은 옅은 먼지(흰 띠는 던지는 몸 앞에 흰 고깔로 보였다).
+static func _toss_tail(o: Dictionary) -> Color:
+	return Color(1.0, 0.5, 0.2, 0.4) if (o.get("toss", {}) as Dictionary).has("glow") else Color(0.52, 0.46, 0.38, 0.26)
 
 
 func _on_boss_away(e: Dictionary) -> void:
