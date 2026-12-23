@@ -3604,7 +3604,7 @@ func _drop_picks(pd: Dictionary) -> void:
 	q["shape"] = "circle"
 	for j in n:
 		var at := origin + dir * (4.0 + 2.5 * j)
-		var sub := {"t": float(pk.get("step", 0.1)) * j + 0.001, "p": q, "origin": at, "dir": dir, "src": str(pd["src"]), "key": pd["key"],
+		var sub := {"t": float(pk.get("fall", 0.0)) + float(pk.get("step", 0.1)) * j + 0.001, "p": q, "origin": at, "dir": dir, "src": str(pd["src"]), "key": pd["key"],
 			"kind": str(pk.get("look", "sky_pillar")), "last": bool(pk.get("last", true))}
 		if j < tg.size():
 			at = tg[j].pos
@@ -3613,7 +3613,7 @@ func _drop_picks(pd: Dictionary) -> void:
 		spots.append(at)
 		_pending.append(sub)
 	events.push(&"sky_pillars", {"pos": origin, "spots": spots, "ids": tg.map(func(e: Enemy) -> int: return e.id), "skey": pd["key"],
-		"look": str(pk.get("look", "sky_pillar")), "step": float(pk.get("step", 0.1))})
+		"look": str(pk.get("look", "sky_pillar")), "step": float(pk.get("step", 0.1)), "fall": float(pk.get("fall", 0.0))})
 	mods.on_spots(spots, float(pk.get("mul", 1.0)), pd["key"], bool(pk.get("last", true)))
 
 
