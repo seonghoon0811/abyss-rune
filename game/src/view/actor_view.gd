@@ -170,9 +170,9 @@ const CLASS_CLIPS := {
 			&"maenun": {"anim": "h_hawk", "chain": "h_hawk_c", "ready": 1.62, "from": 0.0, "hit": 1.0, "warp": [[9.0, 1.0]]},      # 무릎 꿇고 거궁 → 만작 → 숨 멈춤 → 발시(g1.3.398)
 			&"jachwi": {"anim": "h_seek", "chain": "h_seek_c", "ready": 1.15, "from": 0.0, "hit": 0.4, "warp": [[9.0, 1.0]]},      # 숙였다 발끝으로 서며 온몸 젖혀 하늘로 한 발(g1.3.398)
 			# g1.3.297 활 전직 넷 — 동작은 빌려 씀(연출 전). hit = 첫 판정 시간(시트 기술_동작 타격 구간 안)
-			&"saetbyeol": {"anim": "h_pierce", "chain": "h_pierce_c", "ready": 1.22, "from": 0.0, "hit": 0.6, "warp": [[9.0, 1.0]]},   # 빌림: 무릎 꿇으며 길게 당김
-			&"oejul": {"anim": "h_sky", "chain": "h_sky_c", "ready": 1.26, "from": 0.0, "hit": 0.34, "warp": [[0.34, 0.68], [9.0, 1.0]]},   # 빌림: 하늘로 신호 화살(0.5초로 늦춤)
-			&"yeoubi": {"anim": "h_seek", "chain": "h_seek_c", "ready": 1.15, "from": 0.0, "hit": 0.4, "warp": [[9.0, 1.0]]},      # 빌림: 하늘로 세 발
+			&"saetbyeol": {"anim": "h_star", "chain": "h_star_c", "ready": 1.2, "from": 0.0, "hit": 0.6, "warp": [[9.0, 1.0]]},   # 꿇어앉아 활 끝을 땅에 박고 온몸으로 당김 → 반동에 활 끝이 튀고 몸이 밀림(g1.3.405)
+			&"oejul": {"anim": "h_strings", "chain": "h_strings_c", "ready": 1.42, "from": 0.0, "hit": 0.5, "warp": [[9.0, 1.0]]},   # 하늘로 흩어 쏘고 → 시위 손으로 하늘의 줄을 움켜쥐어 옆으로 크게 끌어내림(g1.3.405)
+			&"yeoubi": {"anim": "h_sunrain", "chain": "h_sunrain_c", "ready": 1.15, "from": 0.0, "hit": 0.4, "warp": [[9.0, 1.0]]},      # 가슴 펴고 하늘 높이 0.12초마다 세 발(왼·가운데·오른), 걸을 땐 다리 층(g1.3.405)
 			&"eoksu": {"anim": "h_rain", "chain": "h_rain_c", "ready": 1.4, "from": 0.0, "hit": 0.5, "warp": [[9.0, 1.0]]},      # 낮게 버티고 활을 눕혀 하늘로 다발 한 번 → 젖혀 올려다봄(g1.3.388)
 			# 12-23 쌍석궁(hx) 기술 열둘 — 장궁 동작을 빌림(연출 전, wip). 맞는 순간을 첫 판정 시간에 맞춘 빠르기(scripts/hx.py가 셈)
 			&"buchaetsal": {"anim": "h_rapid", "chain": "h_rapid_c", "ready": 1.45, "from": 0.0, "hit": 0.2, "warp": [[0.2, 2.000], [9.0, 1.0]]},
