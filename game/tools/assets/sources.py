@@ -304,6 +304,8 @@ RUINS = {
     # g1.3.207 곳마다 다른 한가운데
     "st_ringseat": 900, "st_oilstand": 5200, "st_maptable": 2200, "st_windbreak": 1900, "st_stove": 900, "st_longtable": 4200,
     "st_sorter": 3600, "st_transit": 1700, "st_stakes": 500, "st_wares": 4200,
+    # 물 긷기·짐 싣기(12-23): 손수레·짐 받침·자루·마른풀 단·물동이·물통
+    "st_handcart": 1400, "st_pallet": 320, "load_sack": 320, "load_hay": 3400, "st_pail": 760, "st_trough": 520,
     # g1.3.208 하늬재 망명 성채(hold_kit.py)
     "hd_wall": 4200, "hd_bastion": 5200, "hd_gate": 11000, "hd_beacon": 22000, "hd_row_a": 9000, "hd_row_b": 6500,
     "hd_seat": 5200, "hd_wallmap": 900, "hd_lampbed": 5200, "hd_copper": 3800, "hd_register": 3000, "hd_lamppost": 900, "hd_drill": 4000,
