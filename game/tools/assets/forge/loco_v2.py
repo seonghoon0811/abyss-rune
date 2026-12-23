@@ -97,7 +97,58 @@ def squeeze(c, k):
     return out
 
 
-def run_legs(src, speed, steps, up, bob_k):
+def feet_to(c, P):
+    """두 발을 P(모델 공간 발 자리)로 다리 IK — 몸을 옮긴 뒤 발은 그대로 두기(발 방향 그대로)."""
+    for s_, side in (("l", 1.0), ("r", -1.0)):
+        keys = [(t, tuple(P["foot_" + s_][i]), 1.0) for i, t in enumerate(c.times)]
+        c = M._ik(c, f"thigh_{s_}", f"calf_{s_}", f"foot_{s_}", "pelvis", keys, (0.15 * side, 0.0, 1.0), True)
+    return c
+
+
+def _contact(P, s_):
+    """발이 땅을 디딘 무게(0~1, 장면마다)."""
+    fy, by = P["foot_" + s_][:, 1], P["ball_" + s_][:, 1]
+    h = np.minimum(fy - fy.min(), by - by.min())
+    return np.clip(1.0 - (h - 0.02) / 0.06, 0.0, 1.0)
+
+
+def crouch(c, dy):
+    """골반을 dy m 낮추고 발은 그 자리에(무릎을 더 굽힌 낮은 달리기). dy < 0이면 키를 세움."""
+    _, P = M.fk(c)
+    return feet_to(M.move(c, "pelvis", [(0.0, (0.0, -dy, 0.0))]), P)
+
+
+def tilt(c, deg):
+    """골반째 몸 전체를 deg° 뒤로 세우고(다리도 같이) 발은 그 자리에 — 윗몸만 젖히면 허리가 뒤로 휘어 보인다."""
+    _, P = M.fk(c)
+    return feet_to(M.turn(c, "pelvis", [(0.0, (-deg, 0.0, 0.0))]), P)
+
+
+def sway(c, amp, roll=0.0):
+    """디딘 발 쪽으로 골반이 amp m 옮겨 실리고(무게 옮김), 윗몸은 roll°만큼 반대로 기울어 버팀 — 무거운 달리기."""
+    _, P = M.fk(c)
+    s = _contact(P, "l") - _contact(P, "r")
+    s = (np.roll(s, 1) + 2 * s + np.roll(s, -1)) / 4.0
+    out = M.move(c, "pelvis", [(t, (amp * float(s[i]), 0.0, 0.0)) for i, t in enumerate(c.times)])
+    out = feet_to(out, P)
+    if roll:
+        out = M.turn_spread(out, SPINE3, [(t, (0.0, 0.0, -roll * float(s[i]))) for i, t in enumerate(c.times)])
+    return out
+
+
+def knee_lift(c, k):
+    """든 발 높이(땅에서)를 k배 — 무릎을 높이 끌어올림(k > 1) · 낮게 스치듯(k < 1)."""
+    _, P = M.fk(c)
+    Q = {}
+    for s_ in ("l", "r"):
+        f = P["foot_" + s_].copy()
+        g = f[:, 1].min()
+        f[:, 1] = g + (f[:, 1] - g) * k
+        Q["foot_" + s_] = f
+    return feet_to(c, Q)
+
+
+def run_legs(src, speed, steps, up, bob_k, width=5.0):
     """달리기 다리(g1.3.383): 힘 있게 뛰는 질주 한 벌(src)을 1초 steps걸음 박자로 맞추고 걸음 폭을 줄여 게임 빠르기(speed m/s)에
     딱 맞춘다(재생 배율 1) → 윗몸 up° 세움 · 다리 벌림 · 골반 출렁 bob_k배.
     옛 판(조깅 8 : 질주 2)은 한 걸음 2.8m로 겅중겅중 떴고, 382(느긋이 뛰는 사람 기록 + 질주 반반)는 두 동작을 섞어 자세가 뭉개지고
@@ -109,7 +160,46 @@ def run_legs(src, speed, steps, up, bob_k):
     n = int(np.sum(on & ~np.roll(on, 1))) * 2   # 한 고리의 걸음 수(왼발 디딤 × 2)
     c = M.speed(c, steps * c.length / max(n, 1))
     c = squeeze(c, speed / M.ground_speed(c))
-    return calm(widen(upright(c, up)), bob_k)
+    return calm(widen(upright(c, up), width), bob_k)
+
+
+def _lean_fwd(c):
+    """윗몸 앞 숙임(골반 → spine_03, 앞뒤 면에서 세로로부터 °) 평균."""
+    _, P = M.fk(c)
+    v = P["spine_03"] - P["pelvis"]
+    return float(np.degrees(np.arctan2(v[:, 2], v[:, 1])).mean())
+
+
+def style_run(src, speed, steps, lean_t, bob, width, dy=0.0, sw=0.0, roll=0.0, knee=1.0, twist=0.0, arm_l=0.0, arm_r=0.0, pel=0.0):
+    """직업마다 다른 달리기(g1.3.385, 성훈 님 12-23 17:52 「뛰는 모션이 다 똑같아 전사 법사 궁사 다 다르게」).
+    384까지 셋 다 숙임 22~26° · 한 걸음 2.1~2.3m · 무릎 27~29° · 발 너비 0.26~0.28m로 거의 같았다.
+    한 질주(src)의 박자를 1초 steps걸음에 맞추고 → 윗몸 숙임이 lean_t°가 되게 세움(되풀이로 맞춤) → 몸째 뒤로 pel° ·
+    골반 dy m 낮춤 · 디딘 발 쪽으로 sw m 실리며 윗몸 roll° 버팀 · 든 발 높이 knee배 · 몸통 비틀기 (1−twist)배 ·
+    두 팔 흔들기 (1−arm)배 → 마지막에 걸음 폭만 줄여 땅 속도를 speed에 딱(재생 배율 1).
+    섞지 않는다(382 교훈: 성격 다른 두 달리기를 섞으면 자세가 뭉개짐)."""
+    base = run_legs(src, speed, steps, 0.0, 1.0, width=0.0)
+    up = (_lean_fwd(base) - lean_t) * 1.6
+    for _ in range(3):
+        c = run_legs(src, speed, steps, up, bob, width=width)
+        if pel:
+            c = tilt(c, pel)
+        if dy:
+            c = crouch(c, dy)
+        if sw:
+            c = sway(c, sw, roll)
+        if knee != 1.0:
+            c = knee_lift(c, knee)
+        if twist:
+            c = M.damp(c, ["spine_02", "spine_03"], twist)
+        if arm_l:
+            c = M.damp(c, ["upperarm_l", "lowerarm_l"], arm_l)
+        if arm_r:
+            c = M.damp(c, ["upperarm_r", "lowerarm_r"], arm_r)
+        e = _lean_fwd(c) - lean_t
+        if abs(e) < 1.0:
+            break
+        up += e * 1.4
+    return squeeze(c, speed / M.ground_speed(c))
 
 
 def contact_start(c, bone):
@@ -176,7 +266,9 @@ def stop(run, idle, foot, idle_t=0.0, back=5.0, dip=0.07, length=0.62, settle=0.
 # ---------------------------------------------------------------- 길잡이
 def h_run():
     """달리기: 윗몸 세운 빠른 달리기, 활은 왼손에 앞·위로 비스듬히(위에서 봐도 활이 몸 앞으로 뻗어 보이게), 오른팔은 흔듦."""
-    c = run_legs("sprint", 7.0, 3.0, 30, 0.5)   # 가볍고 빠른 정찰병: 질주(Quaternius)를 7m/s·1초 3걸음에, 윗몸 앞으로 약 19°
+    # 가볍고 빠른 정찰병(g1.3.385): 질주를 7m/s·1초 3.3걸음(셋 중 가장 잦게), 윗몸 30° 앞으로 숙여 파고듦, 조금 낮게,
+    # 발은 한 줄에 가깝게 좁게, 무릎 높이, 몸통 비틀기는 작고 빠르게.
+    c = style_run("sprint", 7.0, 3.3, 30, 0.45, 1.5, dy=0.05, knee=1.1, twist=0.3)
     legs = c
     # 활 손은 흔들지 않고 왼 엉덩이 앞에 붙든다: 팔을 흔들면(옛 판 흔들림 55%) 뒤로 젖힐 때마다 활이 어깨 위로 넘어가
     # 쿼터뷰에서 「등에 멘 긴 흰 줄」로 보였다(성훈 님 12-22 캡처 셋째). 몸 들썩임만 따라간다.
@@ -190,10 +282,11 @@ def h_run():
 
 
 def l_run():
-    """점등사 달리기: 몸은 곧게, 등불 지팡이를 오른손에 쥐고 팔째 흔듦(staff_swing), 왼팔도 흔듦. 다리는 길잡이와 다른 질주."""
-    c = run_legs("m_m2m_sprint", 6.2, 2.9, 36, 0.45)   # 다른 질주(Mesh2Motion)를 6.2m/s·1초 2.9걸음에, 등불이 덜 흔들리게 더 곧고 덜 출렁
+    """점등사 달리기: 몸은 곧게, 등불 지팡이를 오른손에 쥐고 팔째 흔듦(staff_swing), 빈 왼팔은 작게. 다리는 길잡이와 다른 질주."""
+    # 곧게 선 등불지기(g1.3.385): 다른 질주(Mesh2Motion)를 6.2m/s·1초 2.9걸음, 몸째 뒤로 세워 숙임 약 7°, 키 큰 채 출렁 작게,
+    # 무릎은 낮게 스치듯, 몸통 비틀기 반, 빈 왼팔은 몸 가까이 작게 — 등불이 흔들리지 않게 고르게 미끄러지듯.
+    c = style_run("m_m2m_sprint", 6.2, 2.9, 7, 0.35, 4.0, knee=0.65, twist=0.5, arm_l=0.5, pel=14.0)
     c = staff_swing(c, (-0.27, 0.33, 0.22), (0.45, 0.5, 0.5), tilt0=8.0, tilt_amp=16.0)
-    c = M.damp(c, ["upperarm_l", "lowerarm_l"], 0.2)
     return M.damp(c, ["neck_01", "Head"], 0.4)
 
 
@@ -246,8 +339,10 @@ def _follow(c, off, bone="pelvis"):
 
 
 def b_run():
-    """파수꾼 달리기: 무거운 달리기(run_heavy) 다리, 윗몸 세우고 다리 벌림 — 대검은 게임의 StanceIK가 오른 엉덩이 옆에서 낮게 끎."""
-    return widen(upright(M.load("run_heavy"), 20))
+    """파수꾼 달리기: 무거운 달리기(run_heavy), 낮고 넓게 좌우로 실리며 — 대검은 게임의 StanceIK가 오른 엉덩이 옆에서 낮게 끎."""
+    # g1.3.385: 무거운 달리기를 6.4m/s·1초 2.7걸음(셋 중 가장 느린 박자), 골반 7cm 낮추고 발 넓게(허벅지 8°),
+    # 디딜 때마다 골반이 디딘 발 쪽으로 3cm 실리고 윗몸은 반대로 5° 버팀, 어깨는 크게 돌림 — 쿵쿵 무게가 실리는 달리기.
+    return style_run("run_heavy", 6.4, 2.7, 16, 1.0, 8.0, dy=0.07, sw=0.03, roll=5.0, twist=-0.5)
 
 
 # ---------------------------------------------------------------- 대시(세 박자: 낮추며 박차기 → 미끄러지듯 → 디뎌 멈춤)
