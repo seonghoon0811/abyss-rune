@@ -1,0 +1,269 @@
+"""창 틀 조각 굽기(12-23, 성훈 님 「테 두른 게임 창」 결정 뒤 — 「CSS 선이 아니라 두께와 재질이 있는 그림」).
+모양 = 「주워 든 고대 룬 기구」: 검은 돌빛 합금 판 + 흰빛 합금 테(두께 있음) + 45° 깎은 모서리 + 모서리 룬 마디에서 뻗는 짧은 잿불 홈.
+쇠·리벳·가죽·금테 번개무늬(중세) 금지.
+
+  /tmp/bpyenv/bin/python -I game/tools/ui/bake_frame_kit.py OUT_DIR [panel:W:H:title ...] [button:W:H] [slot:S] [tab:W:H] [close:S] [rule:W]
+크기는 화면 픽셀. 2배로 구워 줄여서 쓴다(가장자리 계단 없앰). 100px = 블렌더 1.
+"""
+import math
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import bpy  # noqa: E402
+import bmesh  # noqa: E402
+from mathutils import Vector  # noqa: E402
+import bake_ui_renders as R  # noqa: E402
+
+K = 2  # 굽는 배율
+U = 100.0  # px per unit
+
+
+def chamfer(w, h, c):
+    """가운데 원점, 너비 w 높이 h, 모서리 c만큼 45° 깎은 윤곽(반시계)."""
+    x, y = w / 2, h / 2
+    return [(-x + c, -y), (x - c, -y), (x, -y + c), (x, y - c), (x - c, y), (-x + c, y), (-x, y - c), (-x, -y + c)]
+
+
+def ring(outer, inner, z0, z1, mat, name="ring", bevel=0.012):
+    """두 윤곽 사이 띠(테)."""
+    bm = bmesh.new()
+    n = len(outer)
+    ob = [bm.verts.new((px, py, z0)) for px, py in outer]
+    ot = [bm.verts.new((px, py, z1)) for px, py in outer]
+    ib = [bm.verts.new((px, py, z0)) for px, py in inner]
+    it = [bm.verts.new((px, py, z1)) for px, py in inner]
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new([ot[i], ot[j], it[j], it[i]])
+        bm.faces.new([ob[j], ob[i], ib[i], ib[j]])
+        bm.faces.new([ob[i], ob[j], ot[j], ot[i]])
+        bm.faces.new([ib[j], ib[i], it[i], it[j]])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return R.mesh_obj(name, bm, mat, False, bevel)
+
+
+def inset(pts, d):
+    """윤곽을 안쪽으로 d만큼(깎은 모서리 유지 — 8각 윤곽용 근사)."""
+    out = []
+    n = len(pts)
+    for i in range(n):
+        p0, p1, p2 = Vector(pts[i - 1] + (0,)), Vector(pts[i] + (0,)), Vector(pts[(i + 1) % n] + (0,))
+        e1 = (p1 - p0).normalized()
+        e2 = (p2 - p1).normalized()
+        n1 = Vector((-e1.y, e1.x, 0))
+        n2 = Vector((-e2.y, e2.x, 0))
+        bis = (n1 + n2).normalized()
+        k = d / max(0.2, bis.dot(n1))
+        q = p1 + bis * k
+        out.append((q.x, q.y))
+    return out
+
+
+def _mottle(m, scale):
+    """돌 얼룩: 큰 결로 바탕 색을 조금씩 밝고 어둡게(평평한 플라스틱처럼 안 보이게)."""
+    nt = m.node_tree
+    p = nt.nodes["Principled BSDF"]
+    src = p.inputs["Base Color"].links[0].from_socket if p.inputs["Base Color"].is_linked else None
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    n = nt.nodes.new("ShaderNodeTexNoise")
+    n.inputs["Scale"].default_value = scale
+    n.inputs["Detail"].default_value = 6.0
+    nt.links.new(tc.outputs["Object"], n.inputs["Vector"])
+    mul = nt.nodes.new("ShaderNodeMix")
+    mul.data_type = "RGBA"
+    mul.blend_type = "MULTIPLY"
+    mul.inputs[0].default_value = 1.0
+    if src is not None:
+        nt.links.new(src, mul.inputs[6])
+    else:
+        mul.inputs[6].default_value = p.inputs["Base Color"].default_value
+    r = nt.nodes.new("ShaderNodeMapRange")
+    r.inputs["To Min"].default_value = 0.7
+    r.inputs["To Max"].default_value = 1.3
+    nt.links.new(n.outputs["Fac"], r.inputs["Value"])
+    nt.links.new(r.outputs["Result"], mul.inputs[7])
+    nt.links.new(mul.outputs[2], p.inputs["Base Color"])
+
+
+def mats():
+    M = R.mats()
+    # 판 돌: 아주 어두운 돌빛 합금, 고운 결 + 얼룩
+    M["slab"] = R.mat_principled("slab", (0.012, 0.012, 0.013), 0.15, 0.72, bump=0.35, scale=4)
+    _mottle(M["slab"], 0.8)
+    M["slab2"] = R.mat_principled("slab2", (0.03, 0.029, 0.028), 0.25, 0.62, bump=0.25, scale=7)
+    M["alloy"] = R.mat_principled("alloy", (0.86, 0.83, 0.77), 1.0, 0.38, bump=0.06, scale=30)
+    M["alloy_dk"] = R.mat_principled("alloy_dk", (0.32, 0.3, 0.28), 1.0, 0.36, bump=0.05, scale=30)
+    M["groove"] = R.mat_principled("groove", (0.008, 0.008, 0.009), 0.0, 0.9)
+    M["ember"] = R.mat_principled("ember", (0.4, 0.18, 0.05), 0.0, 0.35, (1.0, 0.5, 0.16), 10.0)
+    M["ember_core"] = R.mat_principled("ember_core", (0.4, 0.18, 0.05), 0.0, 0.35, (1.0, 0.5, 0.16), 7.0)
+    M["ember_lo"] = R.mat_principled("ember_lo", (0.3, 0.14, 0.04), 0.0, 0.4, (1.0, 0.42, 0.12), 4.0)
+    return M
+
+
+def scene(w_px, h_px, samples=40):
+    sc = R.reset((int(w_px * K), int(h_px * K)), samples)
+    sc.render.film_transparent = True
+    R.camera((0, 0, 20), (0, 0, 0), ortho=max(w_px, h_px) / U)
+    # 왼쪽 위에서 낮게 드는 등불 빛(두께가 보이게) + 오른쪽 아래 차가운 테두리 빛 + 위에서 약한 채움
+    R.light("SUN", (0, 0, 5), (58, 0, -135), 3.2, (1.0, 0.84, 0.66))
+    R.light("SUN", (0, 0, 5), (66, 0, 45), 1.4, (0.66, 0.78, 1.0))
+    R.light("SUN", (0, 0, 5), (0, 0, 0), 0.25, (1, 1, 1))
+    return sc
+
+
+def node(M, x, y, r=0.07, z=0.2):
+    """룬 마디: 흰빛 합금 마름모 받침 + 잿불 심."""
+    d = R.prim("cube", M["alloy"], loc=(x, y, z), rot=(0, 0, 45), scale=(r * 2.1, r * 2.1, 0.06), bevel=0.012)
+    c = R.prim("cyl", M["ember_core"], loc=(x, y, z + 0.035), scale=(r * 0.9, r * 0.9, 0.03), seg=24)
+    return d, c
+
+
+def conduit(M, a, b, z, w=0.018):
+    """짧은 잿불 홈 — 검은 홈 + 그 안의 빛줄."""
+    R.groove_line((a[0], a[1], z), (b[0], b[1], z), M["groove"], w * 2.2, 0)
+    R.groove_line((a[0], a[1], z + w * 0.9), (b[0], b[1], z + w * 0.9), M["ember_lo"], w * 0.75, 0)
+
+
+def panel(M, w_px, h_px, title_h_px=48):
+    w, h = w_px / U, h_px / U
+    c = 0.36
+    base = R.extrude_outline(chamfer(w, h, c), 0.16, M["slab"], 0.02, "slab")
+    o_out = chamfer(w, h, c)
+    o_in = inset(o_out, 0.09)
+    ring(o_out, o_in, 0.16, 0.24, M["alloy"], "rim", 0.02)
+    # 테 안쪽 검은 홈 띠 + 가는 두 번째 합금 선
+    i2 = inset(o_out, 0.15)
+    i3 = inset(o_out, 0.165)
+    ring(i2, i3, 0.15, 0.185, M["alloy_dk"], "rim2", 0.004)
+    # 제목띠: 판 위로 솟은 돌 띠, 아래쪽에 흰빛 합금 턱
+    th = title_h_px / U
+    ty = h / 2 - 0.13 - th / 2
+    bar = R.extrude_outline(chamfer(w - 0.3, th, 0.1), 0.06, M["slab2"], 0.012, "bar")
+    bar.location = (0, ty, 0.16)
+    lip = R.prim("cube", M["alloy"], loc=(0, ty - th / 2 - 0.01, 0.2), scale=(w - 0.5, 0.022, 0.03), bevel=0.006)
+    # 제목띠 가운데 아래 룬 마디 + 양옆으로 짧게 뻗는 빛 홈
+    node(M, 0, ty - th / 2 - 0.01, 0.055, 0.215)
+    conduit(M, (-0.12, ty - th / 2 - 0.01), (-1.1, ty - th / 2 - 0.01), 0.222, 0.012)
+    conduit(M, (0.12, ty - th / 2 - 0.01), (1.1, ty - th / 2 - 0.01), 0.222, 0.012)
+    # 네 모서리: 깎은 면을 덮는 두꺼운 흰빛 합금 쐐기 + 룬 마디 + 두 갈래 빛 홈
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            p1 = (sx * (w / 2 - c - 0.18), sy * h / 2)
+            p2 = (sx * w / 2, sy * (h / 2 - c - 0.18))
+            q2 = (sx * (w / 2 - 0.2), sy * (h / 2 - c - 0.18))
+            q1 = (sx * (w / 2 - c - 0.18), sy * (h / 2 - 0.2))
+            pts = [p1, (sx * (w / 2 - c), sy * h / 2), (sx * w / 2, sy * (h / 2 - c)), p2, q2, (sx * (w / 2 - 0.2), sy * (h / 2 - 0.2 - c * 0.42)), (sx * (w / 2 - 0.2 - c * 0.42), sy * (h / 2 - 0.2)), q1]
+            if sx * sy < 0:
+                pts = list(reversed(pts))
+            wedge = R.extrude_outline(pts, 0.1, M["alloy"], 0.018, "wedge")
+            wedge.location.z = 0.16
+            cx, cy = sx * (w / 2 - 0.2 - c * 0.12), sy * (h / 2 - 0.2 - c * 0.12)
+            node(M, cx, cy, 0.06, 0.27)
+            conduit(M, (cx, cy - sy * 0.3), (cx, cy - sy * 1.1), 0.19)
+            conduit(M, (cx - sx * 0.3, cy), (cx - sx * 1.1, cy), 0.19)
+    return base
+
+
+def button(M, w_px, h_px, lit=True):
+    w, h = w_px / U, h_px / U
+    o = chamfer(w, h, 0.12)
+    R.extrude_outline(o, 0.12, M["slab2"], 0.015)
+    ring(o, inset(o, 0.04), 0.12, 0.17, M["alloy"], "brim", 0.008)
+    # 안쪽 잿불 띠(켜진 단추) — 아래 가장자리에서 올라오는 빛
+    if lit:
+        R.prim("cube", M["ember_lo"], loc=(0, -h / 2 + 0.075, 0.125), scale=(w - 0.4, 0.012, 0.01))
+        node(M, -w / 2 + 0.16, 0, 0.05, 0.16)
+        node(M, w / 2 - 0.16, 0, 0.05, 0.16)
+
+
+def slot(M, s_px):
+    s = s_px / U
+    o = chamfer(s, s, 0.06)
+    R.extrude_outline(o, 0.05, M["groove"], 0.006)
+    M["slot_lip"] = R.mat_principled("slot_lip", (0.13, 0.125, 0.12), 1.0, 0.45, bump=0.05, scale=30)
+    ring(o, inset(o, 0.03), 0.05, 0.09, M["slot_lip"], "slip", 0.006)
+    R.prim("cube", M["slab"], loc=(0, 0, 0.02), scale=(s - 0.1, s - 0.1, 0.02))
+
+
+def tab(M, w_px, h_px, on):
+    w, h = w_px / U, h_px / U
+    pts = [(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2 - 0.08), (w / 2 - 0.08, h / 2), (-w / 2 + 0.08, h / 2), (-w / 2, h / 2 - 0.08)]
+    R.extrude_outline(pts, 0.08 if on else 0.05, M["slab2"] if on else M["slab"], 0.01)
+    top = R.prim("cube", M["alloy"] if on else M["alloy_dk"], loc=(0, h / 2 - 0.015, 0.09 if on else 0.06), scale=(w - 0.18, 0.02, 0.02))
+    if on:
+        R.prim("cube", M["ember"], loc=(0, h / 2 - 0.04, 0.095), scale=(w * 0.5, 0.008, 0.008))
+
+
+def close(M, s_px):
+    s = s_px / U
+    R.prim("cyl", M["slab2"], loc=(0, 0, 0.04), scale=(s * 0.92, s * 0.92, 0.08), seg=40, bevel=0.01)
+    R.prim("torus", M["alloy"], loc=(0, 0, 0.085), R=s * 0.43, r=0.022, seg=48)
+    for a in (45, -45):
+        R.prim("cube", M["alloy"], loc=(0, 0, 0.1), rot=(0, 0, a), scale=(s * 0.46, 0.035, 0.025), bevel=0.006)
+
+
+def rule(M, w_px):
+    w = w_px / U
+    R.groove_line((-w / 2 + 0.05, 0, 0.02), (w / 2 - 0.05, 0, 0.02), M["groove"], 0.03, 0)
+    R.groove_line((-w / 2 + 0.05, -0.02, 0.03), (w / 2 - 0.05, -0.02, 0.03), M["alloy_dk"], 0.008, 0)
+    node(M, -w / 2 + 0.05, 0, 0.035, 0.04)
+
+
+def bake(out, spec):
+    kind, *a = spec.split(":")
+    from PIL import Image
+    if kind == "panel":
+        W, H = int(a[0]), int(a[1])
+        scene(W, H)
+        M = mats()
+        panel(M, W, H)
+        name = "panel_%dx%d" % (W, H)
+    elif kind == "button":
+        W, H = int(a[0]), int(a[1])
+        scene(W, H, 48)
+        M = mats()
+        button(M, W, H, True)
+        name = "button_%dx%d" % (W, H)
+    elif kind == "slot":
+        W = H = int(a[0])
+        scene(W, H, 32)
+        M = mats()
+        slot(M, W)
+        name = "slot_%d" % W
+    elif kind == "tab":
+        W, H = int(a[0]), int(a[1])
+        for on in (True, False):
+            scene(W, H, 32)
+            M = mats()
+            tab(M, W, H, on)
+            p = os.path.join(out, "tab_%s_%dx%d.png" % ("on" if on else "off", W, H))
+            R.render(p)
+            Image.open(p).resize((W, H), Image.LANCZOS).save(p)
+        return
+    elif kind == "close":
+        W = H = int(a[0])
+        scene(W, H, 32)
+        M = mats()
+        close(M, W)
+        name = "close_%d" % W
+    elif kind == "rule":
+        W, H = int(a[0]), 12
+        scene(W, H, 24)
+        M = mats()
+        rule(M, W)
+        name = "rule_%d" % W
+    else:
+        raise SystemExit("모르는 조각 " + kind)
+    p = os.path.join(out, name + ".png")
+    R.render(p)
+    Image.open(p).resize((W, H), Image.LANCZOS).save(p)
+    print("굽기", p)
+
+
+if __name__ == "__main__":
+    out = sys.argv[1]
+    os.makedirs(out, exist_ok=True)
+    for s in sys.argv[2:]:
+        bake(out, s)
