@@ -73,7 +73,7 @@ def town(s):
     put('fire_pit', HEARTH, 0, .8, .5, force=True, w=1.4, fire=True)
     put('log_bench', at(-2.45, .45), 60)
     put('firewood', at(-3.5, 1.9), 100, .8, .8, force=True), put('traveler_pack', at(3.3, 1.2), 10, .5, .6, force=True)
-    put('traveler_pack', at(-1.5, 3.2), 130, .5, .6, force=True), put('crate', at(3.9, 2.3), 25, .5, .9, force=True, w=.8)
+    put('traveler_pack', at(2.7, 3.7), 130, .5, .6, force=True), put('crate', at(3.9, 2.3), 25, .5, .9, force=True, w=.8)
     s.taken.append(Point(HEARTH).buffer(6))
     puts([('mine_support', 0, 0, 30, .9, 2.4), ('scaffold', -3.4, 1.4, 30, 1.2, 3.0), ('ld_barricade', 2.4, -1.8, 30, 1.6, 1.7), ('mine_cart', 4.6, 1.0, 100, .9, 1.0), ('dirt_heap', -1, 3.4, 0, .7, .7), ('dirt_heap', 1.2, 4.0, 60, .7, .7)], (-549, -85))
     s.taken.append(Point(-549, -84).buffer(6))

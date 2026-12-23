@@ -4,6 +4,7 @@ extends SceneTree
 ##   godot --headless --path game -s res://tests/boss_breath_bot.gd -- [--class=hunter] [--map=dungeon_01_f2] [--seeds=4] [--set=flask.heal=0.2]
 ## 결과: 싸운 초(보스 첫 피해 → 끝) · 채운 생명 합(최대 생명 배) · 그중 숨등 몫 · 부은 수 · 보스에게서 담긴 빛 · 쓰러짐.
 
+const Hand := preload("res://tests/human_hand.gd")
 func _initialize() -> void:
 	var cls := "berserker"
 	var map := "dungeon_01_f2"
@@ -59,6 +60,7 @@ func _run(bal: Dictionary, cls: String, map: String, seed_value: int) -> Diction
 	pl.hp = pl.hp_max
 	pl.light = pl.light_cap
 	var cmd := PlayerCmd.new()
+	var hand := Hand.new(seed_value)   # 사람 손: 마우스 하나, 한 번에 한 곳(tests/human_hand.gd)
 	var t0 := -1.0
 	var healed := 0.0
 	var healed_pour := 0.0
@@ -90,7 +92,7 @@ func _run(bal: Dictionary, cls: String, map: String, seed_value: int) -> Diction
 			cmd.presses[&"flask"] = true
 		var hp0 := pl.hp
 		var pn := pl.pour_n
-		w.step(cmd)
+		w.step(hand.act(w, cmd))
 		if pl.pour_n > pn:
 			pours += 1
 		if t0 < 0.0 and boss.hp < boss_hp0:

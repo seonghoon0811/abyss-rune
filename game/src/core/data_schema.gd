@@ -79,12 +79,15 @@ const BALANCE: Dictionary = {
 			"push_r": "num:0..20",
 			"pour_hurt_heal": "num:0..5",
 			"low_full_at": "num:0..1",
+			"pool_r?": "num:0..20", "pool_t?": "num:0..60", "pool_rune?": "num:0..100",   # 자리를 지키는 심지 빛 웅덩이(g1.3.368)
+			"affix?": "dict",   # 접사 값 폭 lo~hi · boon_one · relic · relic_ids(g1.3.364·368)
 		},
 	},
 	"growth": {   # 5단계 성장 v2(g1.3.13x) — 칸 뜻은 balance.json growth._note, 규칙은 src/sim/growth.gd
 		"xp_k": "num:>0",
 		"xp_pow": "num:1..3",
 		"max_level": "int:1..200",
+		"reso?": {"need": "list:int:1..10", "val": "list:num:0..5", "fam": "dict"},   # 자동 룬 공명(g1.3.369)
 		"early_xp": "num:0..1",
 		"early_xp_until": "int:1..200",
 		"late_xp": "num:1..10",
@@ -157,7 +160,7 @@ const BALANCE: Dictionary = {
 		"uniques_drop?": {"named": "num:0..1", "boss": "num:0..1", "pity_step": "dict:num:0..1", "pity_max": "dict:num:0..1",
 			"boss_first": "bool", "own_cls": "num:0..1"},
 		"vault?": {"tabs_start": "int:1..20", "tabs_max": "int:1..20", "tab_size": "int:1..500", "tab_price": "list:int:0..1000000"},
-		"craft?": {"salvage": "list:dict", "pour": {"max": "int:1..30", "base_k": "num:0..1", "light": "int:0..100000", "cinder_from": "int:1..31", "cinder": "int:0..100", "awaken": "list:int:1..30", "awaken_dust": "int:0..100000", "awaken_carve": "int:0..1000", "rehue_light": "int:0..100000", "refund": "num:0..1"}, "resonance": "dict", "fuse": {"n": "int:2..6", "max_grade": "int:2..5", "dust": "list:int:0..100000", "slot_light": "int:0..100000", "carve_to_relic": "int:0..100"}, "reread?": {"dust": "list:int:0..100000", "carve": "list:int:0..1000", "grow": "num:1..5", "offers": "int:1..6"}, "move?": {"carve": "list:int:0..1000", "dust": "int:0..100000"}, "stones?": "dict"},
+		"craft?": {"_note?": "str", "salvage": "list:dict", "pour": {"max": "int:1..30", "base_k": "num:0..1", "light": "int:0..100000", "awaken": "list:int:1..30", "refund": "num:0..1"}, "fuse": {"n": "int:2..6", "max_grade": "int:2..5", "dust": "list:int:0..100000", "slot_light": "int:0..100000"}, "reread?": {"dust": "list:int:0..100000", "grow": "num:1..5", "offers": "int:1..6"}},
 		"score_w": "dict:num",
 	},
 	"combo": {
@@ -265,6 +268,7 @@ const BALANCE: Dictionary = {
 		"pack_base": "num:1..20",
 		"pack_per_lv": "num:0..10",
 		"max_awake": "num:1..50",
+		"pack_grow?": {"from_lv": "num:1..999", "base": "num:1..40", "per_lv": "num:0..2", "cap": "num:1..60", "whole": "num:1..60", "awake": "num:1..80"},
 		"faction_gap": "num:0..200",
 		"near_grown": "num:0..200",
 		"camp_calm_r": "num:0..400",
@@ -305,6 +309,7 @@ const BALANCE: Dictionary = {
 		"pts_lv": "int:0..5", "path_cap": "int:1..99", "steps": ["int:1..99"], "skill_pts_max": "int:0..200", "save2_lv": "int:1..100",
 		"burst_fx": "int:0..100", "burst_fx_t": "num:0..5", "chain_gap": "num:0..2", "chain_per_s": "int:0..500",
 		"heavy_cap_n": "num:0..50", "heavy_take": "num:0..1", "crowd_every": "num:0..5", "area_cap": "num:0..5", "speed_cap": "num:0..5",
+		"cd_cap?": "num:0..1", "auto_gap?": "num:0..5", "stain_v?": "num:0..2", "guard_cap?": "num:0..1", "fire_tick?": "num:0.05..5", "move_cap?": "num:0..5", "linger_r?": "num:0..20", "linger_tick?": "num:0.05..2",
 		"paths": "dict:dict",
 		"nodes": "dict:dict",   # 큰 칸 마흔 — 칸 이름은 test_passive_tree.gd가 확인
 	},
@@ -347,7 +352,6 @@ const BALANCE: Dictionary = {
 		"sell_per_lv?": "num:0..1",
 		"buyback_n?": "int:0..100",
 		"mats?": "dict",
-		"sealed?": {"price": "int:0..1000000", "min_grade": "int:1..5", "max_grade": "int:1..5"},
 	},
 	"camera": {
 		"pitch": "num:10..89",

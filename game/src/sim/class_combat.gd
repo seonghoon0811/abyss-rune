@@ -106,6 +106,7 @@ func fire(from: Vector2, dir: Vector2, p: Dictionary, src: String, key: StringNa
 		"explode_mul": float(p.get("explode_mul", 0.0)), "target": target, "gave_rune": false,
 		# 되돌아오는 것(g1.3.181 선회검「팽이」): 사거리 끝(또는 벽)에서 몸 쪽으로 꺾어 돌아오며 다시 벤다, 손에 닿으면 끝
 		"back": bool(p.get("back", false)), "back_mul": float(p.get("back_mul", p.get("mul", 1.0))), "returning": false, "age": 0.0,
+		"back_stop": bool(p.get("back_stop", false)),   # 꿰뚫기가 다한 적에서도 돌아옴(고유 「일곱 갈래 바람길 깃」)
 		# 길잡이 몸 기술(g1.3.189): 튕김(물수제비 — 맞힌 적에서 bounce_r m 안 다음 적으로 꺾임, 한 번마다 bounce_mul배),
 		# 옆으로 밀침(돌개 — 길 밖으로 쳐냄), 꼭 치명타(매눈), 쫓음(자취 — 표식 적을 따라 휘고, 놓치면 다음 표식·가까운 적)
 		"bounce": int(p.get("bounce", 0)), "bounce_r": float(p.get("bounce_r", 8.0)), "bounce_mul": float(p.get("bounce_mul", 1.0)),
@@ -717,7 +718,7 @@ func _sweep(pr: Dictionary, a: Vector2, b: Vector2) -> bool:
 			set_mark(e)
 			pr["mark"] = false
 		if not bool(pr["gave_rune"]) and float(pr["rune"]) > 0.0:
-			w.player.add_rune(float(pr["rune"]))
+			w.player.add_rune(float(pr["rune"]) * (w.player.refill_k() if pr["src"] == "combo" else 1.0))   # 채우는 손(지능 4 나)
 			pr["gave_rune"] = true
 		if float(pr["explode_r"]) > 0.0:
 			_explode(pr, e.pos, e)
@@ -759,6 +760,10 @@ func _sweep(pr: Dictionary, a: Vector2, b: Vector2) -> bool:
 			w.events.push(&"proj_bounce", {"id": pr["id"], "pos": e.pos, "to": nxt.pos, "n": int(pr["bounce_n"]), "style": pr["style"]})
 			return false
 		var left := int(pr["pierce"])
+		if left == 0 and bool(pr["back"]) and bool(pr["back_stop"]) and not bool(pr["returning"]):
+			pr["pos"] = e.pos
+			_turn_back(pr)
+			return false
 		if left == 0:
 			if int(pr["rehit"]) > 0 and e.targetable():   # 끝까지 쫓는 살: 돌아 나와 같은 적에게 다시 박힘
 				pr["rehit"] = int(pr["rehit"]) - 1
@@ -932,6 +937,8 @@ func add_zone(p: Dictionary, at: Vector2, src: String, key: StringName, dir := V
 			var old: Dictionary = glyphs.pop_front()
 			zones.erase(old)
 			w.events.push(&"zone_end", {"id": old["id"], "kind": old["kind"], "read": false})
+	if src == "skill" and w.tree != null:
+		w.tree.on_zone(key, z)   # 오래 남는 빛(지능 18 나)
 	zones.append(z)
 	w.events.push(&"zone_add", {"id": z["id"], "zkind": z["kind"], "glyph": z["glyph"], "pos": at, "r": z["r"], "time": z["time"],
 		"skey": key, "elem": z["elem"], "small": z["small"], "haste": z["haste"] > 0.0, "fam": z["fam_zone"],
@@ -1215,6 +1222,7 @@ func _tick_zones(dt: float) -> void:
 			zones.remove_at(j)
 			w.events.push(&"zone_end", {"id": z["id"], "kind": z["kind"], "read": false})
 			w.mods.on_zone_end(z)
+			w.uniq.on_zone_end(z)   # 고유 「꺼지지 않는 결계 등심」: 등이 꺼질 때
 			if not (z["staff"] as Dictionary).is_empty():
 				staff.zone_end(z)
 			if not (z["end_zone"] as Dictionary).is_empty():   # 하늘 문: 마지막에 큰 빛이 이어서 쏟아짐
@@ -1781,6 +1789,7 @@ func _burst_glyph(z: Dictionary, from := Vector2.INF) -> void:
 	w.events.push(&"zone_end", {"id": z["id"], "kind": z["kind"], "read": true})
 	w.events.push(&"glyph_read", {"pos": z["pos"], "r": float(z["r"]) + 0.4, "glyph": z["glyph"], "hits": res["hits"],
 		"kills": res["kills"], "from": from})
+	w.uniq.on_spread(z["pos"])   # 고유 「낭독자의 울림 관」: 연쇄 점화를 쓰는 동안 불길이 옮겨붙은 문자 자리
 	if not sd.is_empty():
 		w.mods.on_glyph_burst(z)
 	staff.on_glyph_burst(z)
@@ -1915,7 +1924,7 @@ func _tick_ghosts(z: Dictionary, dt: float) -> void:
 		_ghost_fire(z, at, shp, "near")
 
 
-func _ghost_fire(z: Dictionary, at: Vector2, shp: Dictionary, to: String) -> void:
+func _ghost_fire(z: Dictionary, at: Vector2, shp: Dictionary, to: String, fallback := "") -> void:
 	var gh: Dictionary = z["ghosts"]
 	var dir := Vector2.ZERO
 	var tid := -1
@@ -1929,16 +1938,22 @@ func _ghost_fire(z: Dictionary, at: Vector2, shp: Dictionary, to: String) -> voi
 		dir = d.normalized()
 		q["range"] = d.length() + float(shp.get("over", 2.0))
 	else:
-		var seen: Dictionary = z["spread_seen"] if bool(gh.get("spread", false)) else {}   # 긴 잔상(a): 아직 안 겨눈 적부터 돌아가며
+		# 긴 잔상(a) · 흩어 쏘는 끝(백 개의 그림자 a, g1.3.365 shp.spread): 아직 안 겨눈 적부터 돌아가며
+		var spread := bool(gh.get("spread", false)) or bool(shp.get("spread", false))
+		var seen: Dictionary = z["spread_seen"] if spread else {}
 		var ne := w.near_enemy(at, float(gh.get("r", 9.0)), seen)
 		if ne == null and not seen.is_empty():
 			seen.clear()
 			ne = w.near_enemy(at, float(gh.get("r", 9.0)), seen)
 		if ne == null:
+			if fallback != "":
+				_ghost_fire(z, at, shp, fallback)   # 둘레에 적이 없으면 원래 쏘던 곳(커서 자리)으로
 			return
-		if bool(gh.get("spread", false)):
+		if spread:
 			seen[ne.id] = true
 		dir = (ne.pos - at).normalized() if ne.pos.distance_to(at) > 0.05 else Vector2.from_angle(w.player.facing)
+		if shp.has("over"):
+			q["range"] = ne.pos.distance_to(at) + float(shp["over"])
 		tid = ne.id
 	fire(at, dir, q, str(z["src"]), z["key"], tid)
 
@@ -1998,10 +2013,17 @@ func _ghosts_end(z: Dictionary) -> void:
 			"from": from, "elem": "", "look": "ghost_cut", "a": from, "b": to})
 
 
+## en.spread(g1.3.365 백 개의 그림자 a, 밸런스 스레드 12-23): 잔상마다 아직 안 겨눈 가까운 적을 하나씩(없으면 원래 to) — 흩어진 적에게도 닿게.
 func _volley(z: Dictionary, en: Dictionary, pts: Array) -> void:
 	var to := str(en.get("to", "near"))
+	var spread := bool(en.get("spread", false))
+	if spread:
+		(z["spread_seen"] as Dictionary).clear()
 	for at: Vector2 in pts:
-		_ghost_fire(z, at, en, "near" if to == "surround" else to)
+		if spread:
+			_ghost_fire(z, at, en, "near", "" if to == "near" or to == "surround" else to)
+		else:
+			_ghost_fire(z, at, en, "near" if to == "surround" else to)
 	w.events.push(&"ghost_volley", {"id": z["id"], "pts": pts.duplicate(), "to": to, "pos": z["pos"] if to == "cursor" else w.player.pos,
 		"skey": z["key"], "kind": z["kind"]})
 

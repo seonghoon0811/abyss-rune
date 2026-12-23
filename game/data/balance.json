@@ -100,10 +100,43 @@
       }
     },
     "lamp": {
-      "_note": "숨등 심지(12-23 성훈 님 A안, UI·UX 기획서 v2): 장비 창 「lamp」 칸 심지의 접사는 Growth.lamp_mods(키 sip·burst·wait·gain_k·trickle·boon_t·boon_rune·boon_push·pour_hurt·low_full, 바탕 값에 더함). 여기는 접사가 쓰는 고정 값: push_r 밀치는 둘레 m · pour_hurt_heal 「붓는 동안 더 아픔」 심지의 회복 더함 · low_full_at 「낮을 때만 붓기」 문턱(최대 생명 대비). 값 폭은 밸런스 스레드가 셈(보스 한 판 생명 약 1.6배 예산).",
+      "_note": "숨등 심지(12-23 성훈 님 A안, UI·UX 기획서 v2): 장비 창 「lamp」 칸 심지의 접사는 Growth.lamp_mods(바탕 값에 더함). 12-23 장비 판 8(성훈 님 「규칙도 줄이고 숫자도 새로」)부터 굴러 나오는 접사는 burst·gain_k·trickle·boon_rune 넷, 유물은 셋(서두른 등지기 pour_hurt · 끝에서만 타는 low_full · 자리를 지키는 pool). 옛 키(sip·wait·boon_t·boon_push)는 규칙만 남아 있고 굴러 나오지 않음. 여기는 접사가 쓰는 고정 값: push_r 밀치는 둘레 m · pour_hurt_heal 「붓는 동안 더 아픔」 심지의 회복 더함 · low_full_at 「낮을 때만 붓기」 문턱(최대 생명 대비) · pool_r·pool_t·pool_rune 「자리를 지키는」 빛 웅덩이 반지름 m·남는 초·안에 선 나에게 1초마다 룬빛(받는 피해 +는 유물 값 pool).",
       "push_r": 3.0,
-      "pour_hurt_heal": 0.3,
-      "low_full_at": 0.3
+      "pour_hurt_heal": 0.2,
+      "low_full_at": 0.3,
+      "affix": {
+        "_note": "심지 접사 값 폭 lo~hi(원본 = 시트 04 숨등_심지·심지_접사, 12-23 장비 판 8 — 게임에서 잰 값 아님). 떨굼·창(UI·장비 스레드)이 이 폭에서 굴림: burst·gain_k·trickle·boon_rune 넷만. boon_*(덤 갈래)는 한 심지에 하나만(boon_one). relic = 유물 심지 셋의 정해진 값(id → 줄: lamp.hurry → pour_hurt, lamp.last_drop → low_full, lamp.pool → pool). 뺀 것: sip·wait·boon_t·boon_push 접사, 유물 lamp.borrowed·dead_light·relay.",
+        "burst": [
+          0.08,
+          0.3
+        ],
+        "gain_k": [
+          0.1,
+          0.3
+        ],
+        "trickle": [
+          0.05,
+          0.15
+        ],
+        "boon_rune": [
+          4,
+          10
+        ],
+        "boon_one": true,
+        "relic": {
+          "pour_hurt": 0.35,
+          "low_full": 1.0,
+          "pool": 0.08
+        },
+        "relic_ids": {
+          "lamp.hurry": "pour_hurt",
+          "lamp.last_drop": "low_full",
+          "lamp.pool": "pool"
+        }
+      },
+      "pool_r": 3.0,
+      "pool_t": 5.0,
+      "pool_rune": 3.0
     }
   },
   "growth": {
@@ -161,7 +194,7 @@
       "ult": 12
     },
     "rank_max": 5,
-    "rank_k": 0.1,
+    "rank_k": 0.2,
     "mod_slots": [
       7,
       36
@@ -679,7 +712,36 @@
     "swap_time": 3,
     "_swap_note": "무기 바꾸기(12-23, 기획서 03 2-2): 직업마다 무기 넷(classes.<직업>.kits). 싸움 밖(player.calm_time 5초)에서만 swap_time초 동안 바꿔 쥐고, 움직이거나 치거나 맞으면 끊김. Q·W·전직 갈래·몸 기술 단련 점은 무기마다 따로(Growth.weapon_slots·weapon_path·art_weapon), E·R·F 글자는 함께. 기술 대기는 바꿔도 그대로 흐름. 새 무기 아홉은 연출 전이라 kits에 wip true로 넣고 꺼 둠.",
     "_wip_note": "연출 전 스위치(12-23): 기술 정의에 wip true = 전용 동작·이펙트·소리 없이 빌려 쓰는 새 기술(전직 열둘 · 지팡이 새 몸 기술 여섯). wip_on false면 게임 데이터에서 빼고 직업의 wip_off(처음 칸·열리는 레벨)를 씀 → 성훈 님이 받는 판에는 연출이 있는 기술만 나옴. 그래픽을 다시 시작해 연출을 붙이면 그 기술의 wip를 지우거나 wip_on을 켬. 시험·진화 봇·판정 그림·촬영은 GameData.wip_force로 켜고 돎, 게임은 --wip로 켬.",
-    "_paths_note": "전직(g1.3.289, 시트 02 「전직」 24갈래): 레벨 15에 대표 기술(adv1)을 배우는 순간 그 갈래로 전직, 레벨 45에 둘째 기술(adv2). 바꾸기 = 야영지 단련 되돌리기(무료). path_trial = 전직 시험을 마쳐야 하나(시험 내용은 아직 없음 → false). 무기가 게임에 없는 갈래는 기술도 아직 없음."
+    "_paths_note": "전직(g1.3.289, 시트 02 「전직」 24갈래): 레벨 15에 대표 기술(adv1)을 배우는 순간 그 갈래로 전직, 레벨 45에 둘째 기술(adv2). 바꾸기 = 야영지 단련 되돌리기(무료). path_trial = 전직 시험을 마쳐야 하나(시험 내용은 아직 없음 → false). 무기가 게임에 없는 갈래는 기술도 아직 없음.",
+    "reso": {
+      "_note": "자동 룬 공명(12-23 장비 판 8, 원본 시트 03 공명·자동_룬 계열 칸): 그릇에 낀 자동 룬의 계열 + 낀 기술(Q·W·E·R·F)에 넣은 속성 돌의 계열(기술마다 가장 센 하나)을 함께 셈. 같은 계열이 need[i]개 이상이면 그 계열 피해 전부(그 계열 자동 룬 · 그 속성 돌을 낀 기술)에 × (1 + val[i]) — 가장 높은 문턱 하나. 계열 = blade 칼날 · ember 잿불 · frost 서리 · bolt 번개 · shadow 그림자. 다섯 개 한 줄 덤은 아직 없음. 규칙 = World.reso_k.",
+      "need": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "val": [
+        0.08,
+        0.24,
+        0.4,
+        0.55
+      ],
+      "fam": {
+        "berserker.afterimage": "blade",
+        "berserker.blades": "ember",
+        "berserker.wave": "ember",
+        "berserker.burst": "ember",
+        "hunter.wave": "ember",
+        "hunter.afterimage": "blade",
+        "hunter.chain": "bolt",
+        "hunter.dash_mark": "shadow",
+        "mage.wave": "ember",
+        "mage.dash_mark": "shadow",
+        "mage.spark": "ember",
+        "mage.blades": "ember"
+      }
+    }
   },
   "combo": {
     "_note": "좌클릭 연속 베기(Q3 1-4·1-6). 한 타 = 준비(windup) → 타격(active, 시작 순간 판정) → 마무리(recovery, 이동·대시로 끊김). 누르고 있거나 입력이 기억돼 있으면 chain_at(마무리 시작부터 초)에 다음 타. 3타째 뒤 chain_window 안에 다시 누르면 1타부터. range = 내 중심에서 적 몸 가장자리까지 닿는 거리(m), arc = 부채꼴 각도. 룬빛: 적을 1마리 이상 맞히면 rune_gain, 더 맞힌 적마다 rune_extra, 한 타 최대 rune_max. g1.3.107(성훈 님 12-21 「평타가 휙휙 파리채」): 대검 무게 — 준비 0.08 → 0.18·0.16·0.30초, 마무리 길게, 타마다 앞으로 내딛기 step(m, 준비 40%부터 판정까지). 한 바퀴(3타) 1.02 → 1.6초라 초당 피해·룬빛이 같게 배수(3.9 → 6.1)와 룬빛(rune_gain 10 → 16·extra 2 → 3·max 16 → 25)을 같은 비율로 올림. g1.3.111(성훈 님 12-21 「너무 어색 — 두 손으로도, 한 손으로도 무겁게」): 작가 동작을 제 박자로(view ActorView.COMBO_CLIPS) — 1·2타 한 손 무거운 베기, 3타 두 손 내려찍기(g1.3.128 제자리 — 뛰어오르지 않음, step 0.6 → 0.3). 준비 = 동작의 감기 그대로 0.30·0.29·0.47초, 한 바퀴 1.46 → 1.92초라 배수(1.9·2.05·3.45)·룬빛(16 → 20·3 → 4·25 → 33)을 다시 맞춤(같은 15초 허수아비 시험: 옛 초당 피해 82.5·룬빛 28.9 → 새 83.7·29.2 — 새 판은 21번 다 맞음, 옛 판은 28번 중 26).",
@@ -2584,7 +2646,7 @@
     ]
   },
   "spawn": {
-    "_note": "무리 배치(Spawner). min_gap = 무리 사이 최소 거리, safe_r = 등불·출구·쉼터 둘레 빈 반지름, spawn_clear = 시작점 둘레 빈 반지름, npc_clear = 사람(NPC, 갇힌 사람 빼고) 둘레 빈 반지름, npc_guard = 쫓던 적이 그 둘레 안으로는 안 들어오고 돌아가는 반지름(g1.3.165), per_zone = 구역마다 일반 무리 수. pack_k·gap_k(g1.3.178, 들판만) = 지도에 적힌 구역별 무리 수·간격에 곱하는 배율(지상 몹 밀도 +50%: 들판 적 164(g1.3.127) → 약 250). respawn_time = 지상 무리가 줄어든 뒤 다시 생기기까지(초, 거점에 다녀오면 바로), respawn_far = 플레이어가 이보다 멀 때만 다시 놓음(m). 순위 배율: named·boss는 체력·피해를 곱함. g1.3.203 입구(성훈 님 12-22 「나오자마자 몹이 몰려와 바로 죽음」「입구 앞에 적이 와다다」): entrance_clear = 시작점·출구·야영지·거점 문·쉼터·등불 둘레 무리 없는 반지름, entrance_near까지는 들판 일반 무리를 near_max마리·정예/우두머리 없이·체력 near_hp_k배로, entrance_guard = 적이 쫓아 들어오지 않는 반지름(열린 귀환문 둘레도). alpha_lv = 들판 일반 무리에 밤짐승 우두머리가 나오는 주인공 레벨(그 아래면 입구 reward_near 안의 네임드·정예 표식 무리도 일반·작게), pack_base + (레벨−1)×pack_per_lv = 들판 일반 무리 최대 마리 수(지도에 들어올 때 레벨). max_awake = 들판에서 한꺼번에 깨어 있는 무리 수(넘으면 다른 무리는 주인공을 알아채지 않음, 때리면 깸). faction_gap(g1.3.218) = 들판에서 편이 다른 무리(짐승·망자·약탈단) 사이 최소 거리. near_grown(g1.3.218) = 주인공이 alpha_lv에 닿으면 작은 무리 띠를 entrance_clear + 이만큼으로 좁힘.",
+    "_note": "무리 배치(Spawner). min_gap = 무리 사이 최소 거리, safe_r = 등불·출구·쉼터 둘레 빈 반지름, spawn_clear = 시작점 둘레 빈 반지름, npc_clear = 사람(NPC, 갇힌 사람 빼고) 둘레 빈 반지름, npc_guard = 쫓던 적이 그 둘레 안으로는 안 들어오고 돌아가는 반지름(g1.3.165), per_zone = 구역마다 일반 무리 수. pack_k·gap_k(g1.3.178, 들판만) = 지도에 적힌 구역별 무리 수·간격에 곱하는 배율(지상 몹 밀도 +50%: 들판 적 164(g1.3.127) → 약 250). respawn_time = 지상 무리가 줄어든 뒤 다시 생기기까지(초, 거점에 다녀오면 바로), respawn_far = 플레이어가 이보다 멀 때만 다시 놓음(m). 순위 배율: named·boss는 체력·피해를 곱함. g1.3.203 입구(성훈 님 12-22 「나오자마자 몹이 몰려와 바로 죽음」「입구 앞에 적이 와다다」): entrance_clear = 시작점·출구·야영지·거점 문·쉼터·등불 둘레 무리 없는 반지름, entrance_near까지는 들판 일반 무리를 near_max마리·정예/우두머리 없이·체력 near_hp_k배로, entrance_guard = 적이 쫓아 들어오지 않는 반지름(열린 귀환문 둘레도). alpha_lv = 들판 일반 무리에 밤짐승 우두머리가 나오는 주인공 레벨(그 아래면 입구 reward_near 안의 네임드·정예 표식 무리도 일반·작게), pack_base + (레벨−1)×pack_per_lv = 들판 일반 무리 최대 마리 수(지도에 들어올 때 레벨). max_awake = 들판에서 한꺼번에 깨어 있는 무리 수(넘으면 다른 무리는 주인공을 알아채지 않음, 때리면 깸). faction_gap(g1.3.218) = 들판에서 편이 다른 무리(짐승·망자·약탈단) 사이 최소 거리. near_grown(g1.3.218) = 주인공이 alpha_lv에 닿으면 작은 무리 띠를 entrance_clear + 이만큼으로 좁힘. pack_grow(g1.3.376) = 적 레벨이 from_lv부터인 들판 구역의 무리 크기 = base + per_lv × 구역 레벨(cap까지, 주인공 레벨의 최대 마리 수도 지킴). 이웃 무리를 whole마리까지 모으고 나머지는 보통 적을 더 세우며, 더 세운 만큼 한 마리의 경험치·장비·빛 몫을 나눈다. awake = 한꺼번에 깨어 있는 마리 수 끝.",
     "min_gap": 15,
     "safe_r": 12,
     "npc_clear": 16,
@@ -2603,6 +2665,14 @@
     "pack_base": 4,
     "pack_per_lv": 1,
     "max_awake": 2,
+    "pack_grow": {
+      "from_lv": 8,
+      "base": 8,
+      "per_lv": 0.45,
+      "cap": 40,
+      "whole": 10,
+      "awake": 40
+    },
     "respawn_time": 120,
     "respawn_far": 32,
     "horde": {
@@ -35006,9 +35076,9 @@
               "mech": "orbit",
               "anim": "same",
               "fx": "빙 둘러 퍼지는 빛 살",
-              "hit_k": 0.976,
+              "hit_k": 1.2,
               "sum0": 5.292,
-              "sum1": 4.879,
+              "sum1": 3.969,
               "def": {
                 "strikes": [
                   {
@@ -38708,9 +38778,9 @@
               "mech": "split",
               "anim": "same",
               "fx": "가위처럼 벌어지는 번개",
-              "hit_k": 0.45,
+              "hit_k": 0.55,
               "sum0": 5.16,
-              "sum1": 10.32,
+              "sum1": 8.442,
               "def": {
                 "strikes": [
                   {
@@ -38788,9 +38858,9 @@
               "mech": "trail",
               "anim": "same",
               "fx": "줄 따라 이어지는 폭발",
-              "hit_k": 0.457,
+              "hit_k": 0.52,
               "sum0": 5.16,
-              "sum1": 14.45,
+              "sum1": 12.702,
               "def": {
                 "strikes": [
                   {
@@ -39612,9 +39682,12 @@
                 "strikes.0.r": 18.0,
                 "strikes.0.ghosts.max": 26,
                 "strikes.0.ghosts.every": 0.15,
-                "strikes.0.ghosts.r": 18.0
+                "strikes.0.ghosts.r": 18.0,
+                "strikes.0.ghosts.end.spread": true,
+                "strikes.0.ghosts.end.over": 6.0,
+                "strikes.0.end_hit.radius": 6.0
               },
-              "note": "잔상 스물여섯(0.15초마다), 18m"
+              "note": "잔상 스물여섯(0.15초마다), 18m — 끝에 잔상마다 서로 다른 가까운 적을 겨눔(g1.3.365, 없으면 커서 자리)"
             },
             "b": {
               "branch": "b",
@@ -39666,6 +39739,9 @@
                 "strikes.0.ghosts.max": 26,
                 "strikes.0.ghosts.every": 0.15,
                 "strikes.0.ghosts.r": 18.0,
+                "strikes.0.ghosts.end.spread": true,
+                "strikes.0.ghosts.end.over": 6.0,
+                "strikes.0.end_hit.radius": 6.0,
                 "strikes.0.ghosts.end.again": 1.0
               },
               "note": "a + 1초 뒤 잔상들이 한 번 더 쏨"
@@ -41752,7 +41828,7 @@
               "width": 1.6,
               "grow_w": 1.5,
               "pierce": -1,
-              "mul": 6.15,
+              "mul": 9.84,
               "knock": 0.5,
               "carry": 6,
               "carry_m": 8.0,
@@ -41760,7 +41836,7 @@
               "pierced_pop": {
                 "delay": 0.3,
                 "radius": 3.0,
-                "mul": 6.0,
+                "mul": 9.6,
                 "knock": 1.8,
                 "stun": 0.5,
                 "break": 2.5,
@@ -45010,7 +45086,7 @@
       500
     ],
     "offer_step": 10,
-    "_note_trade": "장비 사고팔기(g1.3.198). gear_n = 진열 장비 수(야영지 들판으로 돌아올 때마다 바뀜, 룬 스민·각인된, 내 레벨). gear_price·sell_price = 등급(빈 것·룬 스민·각인된·고대 유물)별 빛 조각 × (1 + 아이템 레벨 × buy_per_lv 또는 sell_per_lv — 시트 스레드 12-22 값, 기획서 16 재화와 경제). 팔기는 부수기보다 빛 조각이 많지만 룬 재료는 없음. 빛 부은 장비는 부은 빛 절반을 더 받음. buyback_n = 되살 수 있는 최근 판 것 수. mats = 재료 {n 묶음 수, price 값, limit 들판을 다녀올 때마다 살 수 있는 수(없으면 끝없음), min_lv 진열되는 레벨}. sealed = 봉인된 장비(부위만 고름, 등급 min_grade~max_grade는 열어야 앎) 값 × (1 + 내 레벨 × buy_per_lv).",
+    "_note_trade": "장비 사고팔기(g1.3.198). gear_n = 진열 장비 수(야영지 들판으로 돌아올 때마다 바뀜, 룬 스민·각인된, 내 레벨). gear_price·sell_price = 등급(빈 것·룬 스민·각인된·고대 유물)별 빛 조각 × (1 + 아이템 레벨 × buy_per_lv 또는 sell_per_lv — 시트 스레드 12-22 값, 기획서 16 재화와 경제). 팔기는 부수기보다 빛 조각이 많지만 룬 재료는 없음. 빛 부은 장비는 부은 빛 절반을 더 받음. buyback_n = 되살 수 있는 최근 판 것 수. mats = 재료 {n 묶음 수, price 값, limit 들판을 다녀올 때마다 살 수 있는 수(없으면 끝없음), min_lv 진열되는 레벨}. 봉인된 장비는 12-23 장비 판 8에서 뺌.",
     "gear_n": 4,
     "gear_price": [
       10,
@@ -45031,22 +45107,7 @@
       "dust": {
         "n": 5,
         "price": 40
-      },
-      "carve_shard": {
-        "n": 1,
-        "price": 180,
-        "limit": 2
-      },
-      "cinder": {
-        "n": 1,
-        "price": 600,
-        "min_lv": 70
       }
-    },
-    "sealed": {
-      "price": 160,
-      "min_grade": 2,
-      "max_grade": 4
     }
   },
   "named": {
@@ -58227,55 +58288,91 @@
       ]
     },
     "grade_w": [
-      55,
-      33,
-      11,
-      1
+      76.8,
+      18.3,
+      4.8,
+      0
     ],
     "grade_w_by": [
       {
-        "lv": 28,
-        "w": [
-          74,
-          15.6,
-          9.1,
-          1.3
-        ]
-      },
-      {
         "lv": 36,
         "w": [
-          74,
-          14.4,
-          9.5,
-          2.1
+          67.8,
+          22.5,
+          7.3,
+          2.3
         ]
       },
       {
         "lv": 52,
         "w": [
-          76.4,
-          10.6,
-          9.7,
+          61.4,
+          19.3,
+          16.1,
           3.2
+        ]
+      },
+      {
+        "lv": 57,
+        "w": [
+          61.4,
+          19.3,
+          15.4,
+          3.9
+        ]
+      },
+      {
+        "lv": 62,
+        "w": [
+          61.4,
+          19.3,
+          14.5,
+          4.8
+        ]
+      },
+      {
+        "lv": 67,
+        "w": [
+          61.4,
+          19.3,
+          13.5,
+          5.8
         ]
       },
       {
         "lv": 70,
         "w": [
-          79.2,
-          3.5,
-          12.1,
-          5.2
+          51.7,
+          19.3,
+          24.2,
+          4.8
         ]
       },
       {
-        "lv": 101,
+        "lv": 79,
         "w": [
-          82.7,
-          1.1,
-          9.7,
-          6.5
+          51.7,
+          19.3,
+          22.6,
+          6.4
+        ]
+      },
+      {
+        "lv": 91,
+        "w": [
+          51.7,
+          19.3,
+          20.7,
+          8.3
+        ]
+      },
+      {
+        "lv": 100,
+        "w": [
+          51.7,
+          19.3,
+          17.4,
+          11.6
         ]
       }
     ],
@@ -58311,130 +58408,96 @@
       "blade": {
         "name": "날",
         "stat": "dmg",
-        "pct": true,
         "text": "모든 피해 +%s%%",
-        "slots": [
-          "weapon",
-          "ring",
-          "amulet"
-        ],
-        "tiers": [
-          [
-            0.03,
-            0.05
-          ],
-          [
-            0.05,
-            0.08
-          ],
-          [
-            0.08,
-            0.11
-          ],
-          [
-            0.11,
-            0.15
-          ],
-          [
-            0.15,
-            0.2
-          ]
-        ]
-      },
-      "weight": {
-        "name": "무게",
-        "stat": "atk",
         "pct": true,
-        "text": "평타 피해 +%s%%",
         "slots": [
           "weapon",
-          "gloves"
+          "offhand"
         ],
         "tiers": [
           [
-            0.05,
-            0.08
+            0.02,
+            0.032
           ],
           [
-            0.08,
+            0.032,
+            0.048
+          ],
+          [
+            0.048,
+            0.066
+          ],
+          [
+            0.066,
+            0.09
+          ],
+          [
+            0.09,
             0.12
-          ],
-          [
-            0.12,
-            0.17
-          ],
-          [
-            0.17,
-            0.23
-          ],
-          [
-            0.23,
-            0.3
           ]
         ]
       },
       "knot": {
         "name": "맺음",
         "stat": "skill",
-        "pct": true,
         "text": "스킬 피해 +%s%%",
+        "pct": true,
         "slots": [
           "weapon",
-          "amulet",
-          "helm"
+          "offhand"
         ],
         "tiers": [
           [
-            0.04,
-            0.06
+            0.024,
+            0.038
           ],
           [
-            0.06,
-            0.09
+            0.038,
+            0.056
           ],
           [
-            0.09,
-            0.13
+            0.056,
+            0.077
           ],
           [
-            0.13,
-            0.18
+            0.077,
+            0.105
           ],
           [
-            0.18,
-            0.24
+            0.105,
+            0.14
           ]
         ]
       },
       "echo": {
         "name": "그릇울림",
         "stat": "vessel",
+        "text": "자동 룬 피해 +%s%%",
         "pct": true,
-        "text": "그릇 룬 피해 +%s%%",
         "slots": [
-          "weapon",
-          "amulet"
+          "amulet",
+          "ring"
         ],
         "tiers": [
           [
-            0.06,
-            0.1
+            0.037,
+            0.059
           ],
           [
-            0.1,
-            0.15
+            0.059,
+            0.088
           ],
           [
-            0.15,
-            0.21
+            0.088,
+            0.121
           ],
           [
-            0.21,
-            0.28
+            0.121,
+            0.165
           ],
           [
-            0.28,
-            0.36
+            0.165,
+            0.22
           ]
         ]
       },
@@ -58442,98 +58505,75 @@
         "name": "생명",
         "stat": "hp",
         "text": "생명의 빛 +%s",
-        "step": 1,
+        "pct": false,
         "slots": [
-          "armor",
           "helm",
+          "shoulder",
+          "armor",
+          "gloves",
+          "pants",
           "boots",
-          "ring"
+          "belt",
+          "shield"
         ],
         "tiers": [
           [
-            8,
-            14
+            10.0,
+            16.0
           ],
           [
-            14,
-            24
+            16.0,
+            24.0
           ],
           [
-            24,
-            40
+            24.0,
+            33.0
           ],
           [
-            40,
-            62
+            33.0,
+            45.0
           ],
           [
-            62,
-            90
+            45.0,
+            60.0
           ]
         ]
       },
       "rampart": {
         "name": "성벽",
         "stat": "guard",
-        "pct": true,
         "text": "받는 피해 −%s%%",
-        "step": 0.005,
+        "pct": true,
         "slots": [
+          "helm",
+          "shoulder",
           "armor",
-          "gloves"
+          "gloves",
+          "pants",
+          "boots",
+          "belt",
+          "shield"
         ],
         "tiers": [
           [
-            0.02,
+            0.005,
+            0.008
+          ],
+          [
+            0.008,
+            0.012
+          ],
+          [
+            0.012,
+            0.017
+          ],
+          [
+            0.017,
+            0.022
+          ],
+          [
+            0.022,
             0.03
-          ],
-          [
-            0.03,
-            0.05
-          ],
-          [
-            0.05,
-            0.07
-          ],
-          [
-            0.07,
-            0.09
-          ],
-          [
-            0.09,
-            0.12
-          ]
-        ]
-      },
-      "warmth": {
-        "name": "온기",
-        "stat": "regen",
-        "text": "생명의 빛 회복 +초당 %s",
-        "step": 0.1,
-        "slots": [
-          "armor",
-          "amulet"
-        ],
-        "tiers": [
-          [
-            0.3,
-            0.6
-          ],
-          [
-            0.6,
-            1.1
-          ],
-          [
-            1.1,
-            1.8
-          ],
-          [
-            1.8,
-            2.8
-          ],
-          [
-            2.8,
-            4.0
           ]
         ]
       },
@@ -58541,136 +58581,71 @@
         "name": "룬샘",
         "stat": "rune",
         "text": "룬빛 최대 +%s",
-        "step": 1,
+        "pct": false,
         "slots": [
-          "helm",
+          "amulet",
           "ring"
         ],
         "tiers": [
           [
-            5,
-            8
+            3.0,
+            5.0
           ],
           [
-            8,
-            12
+            5.0,
+            7.0
           ],
           [
-            12,
-            17
+            7.0,
+            10.0
           ],
           [
-            17,
-            23
+            10.0,
+            14.0
           ],
           [
-            23,
-            30
-          ]
-        ]
-      },
-      "flow": {
-        "name": "흐름",
-        "stat": "rune_regen",
-        "pct": true,
-        "text": "룬빛 회복 +%s%%",
-        "slots": [
-          "helm",
-          "amulet"
-        ],
-        "tiers": [
-          [
-            0.08,
-            0.12
-          ],
-          [
-            0.12,
-            0.18
-          ],
-          [
-            0.18,
-            0.25
-          ],
-          [
-            0.25,
-            0.33
-          ],
-          [
-            0.33,
-            0.42
+            14.0,
+            18.0
           ]
         ]
       },
       "eye": {
-        "name": "눈",
+        "name": "치명",
         "stat": "crit",
-        "pct": true,
         "text": "치명 확률 +%s%%",
-        "step": 0.005,
+        "pct": true,
         "slots": [
-          "gloves",
+          "amulet",
           "ring"
         ],
         "tiers": [
           [
             0.01,
-            0.02
+            0.016
           ],
           [
-            0.02,
-            0.03
+            0.016,
+            0.024
           ],
           [
-            0.03,
+            0.024,
+            0.033
+          ],
+          [
+            0.033,
             0.045
           ],
           [
             0.045,
             0.06
-          ],
-          [
-            0.06,
-            0.08
-          ]
-        ]
-      },
-      "split": {
-        "name": "쪼갬",
-        "stat": "crit_mul",
-        "pct": true,
-        "text": "치명 피해 +%s%%",
-        "slots": [
-          "gloves",
-          "amulet"
-        ],
-        "tiers": [
-          [
-            0.08,
-            0.12
-          ],
-          [
-            0.12,
-            0.18
-          ],
-          [
-            0.18,
-            0.25
-          ],
-          [
-            0.25,
-            0.33
-          ],
-          [
-            0.33,
-            0.42
           ]
         ]
       },
       "wind": {
         "name": "바람",
         "stat": "speed",
-        "pct": true,
         "text": "이동 +%s%%",
+        "pct": true,
         "slots": [
           "boots"
         ],
@@ -58700,32 +58675,32 @@
       "haste": {
         "name": "서두름",
         "stat": "cd",
-        "pct": true,
         "text": "스킬 재사용 대기 −%s%%",
+        "pct": true,
         "slots": [
-          "helm",
-          "boots"
+          "amulet",
+          "ring"
         ],
         "tiers": [
           [
-            0.02,
-            0.03
+            0.014,
+            0.022
           ],
           [
-            0.03,
-            0.05
+            0.022,
+            0.032
           ],
           [
-            0.05,
-            0.07
+            0.032,
+            0.044
           ],
           [
-            0.07,
-            0.09
+            0.044,
+            0.06
           ],
           [
-            0.09,
-            0.12
+            0.06,
+            0.08
           ]
         ]
       },
@@ -58733,31 +58708,37 @@
         "name": "불씨 먹기",
         "stat": "kill_hp",
         "text": "처치 때 생명의 빛 +%s",
-        "step": 1,
+        "pct": false,
         "slots": [
+          "helm",
+          "shoulder",
+          "armor",
           "gloves",
-          "ring"
+          "pants",
+          "boots",
+          "belt",
+          "shield"
         ],
         "tiers": [
           [
-            2,
-            4
+            2.4,
+            3.8
           ],
           [
-            4,
-            7
+            3.8,
+            5.6
           ],
           [
-            7,
-            11
+            5.6,
+            7.7
           ],
           [
-            11,
-            16
+            7.7,
+            10.5
           ],
           [
-            16,
-            22
+            10.5,
+            14.0
           ]
         ]
       },
@@ -58765,260 +58746,203 @@
         "name": "단련",
         "stat": "rank",
         "text": "%s 랭크 +1(배운 기술만)",
-        "min_lv": 10,
+        "pct": false,
         "slots": [
-          "helm",
-          "amulet"
+          "amulet",
+          "ring"
         ],
         "tiers": [
           [
-            1,
-            1
+            1.0,
+            1.0
           ],
           [
-            1,
-            1
+            1.0,
+            1.0
           ],
           [
-            1,
-            1
+            1.0,
+            1.0
           ],
           [
-            1,
-            1
+            1.0,
+            1.0
           ],
           [
-            1,
-            1
+            1.0,
+            1.0
           ]
         ]
       },
       "reach": {
         "name": "넓힘",
         "stat": "area",
-        "pct": true,
         "text": "스킬 넓이 +%s%%",
-        "step": 0.005,
+        "pct": true,
         "slots": [
           "weapon",
-          "gloves"
+          "offhand"
         ],
         "tiers": [
           [
-            0.03,
-            0.05
+            0.02,
+            0.032
           ],
           [
-            0.05,
-            0.07
+            0.032,
+            0.048
           ],
           [
-            0.07,
-            0.1
+            0.048,
+            0.066
           ],
           [
-            0.1,
-            0.13
+            0.066,
+            0.09
           ],
           [
-            0.13,
-            0.17
+            0.09,
+            0.12
           ]
         ]
       },
       "hunt": {
         "name": "겨눔",
         "stat": "elite_dmg",
+        "text": "정예와 이름 있는 적과 보스에게 주는 피해 +%s%%",
         "pct": true,
-        "text": "정예·이름 있는 적·보스에게 주는 피해 +%s%%",
-        "step": 0.005,
         "slots": [
           "weapon",
-          "ring"
+          "offhand"
         ],
         "tiers": [
           [
-            0.05,
-            0.08
+            0.031,
+            0.049
           ],
           [
-            0.08,
-            0.12
+            0.049,
+            0.072
           ],
           [
-            0.12,
-            0.17
+            0.072,
+            0.099
           ],
           [
-            0.17,
-            0.23
+            0.099,
+            0.135
           ],
           [
-            0.23,
-            0.3
+            0.135,
+            0.18
           ]
         ]
       },
       "mow": {
         "name": "쓸기",
         "stat": "crowd_dmg",
-        "pct": true,
         "text": "둘레에 적이 여섯 넘으면 피해 +%s%%",
-        "step": 0.005,
+        "pct": true,
         "slots": [
           "weapon",
-          "gloves"
+          "offhand"
         ],
         "tiers": [
           [
-            0.05,
-            0.08
+            0.031,
+            0.049
           ],
           [
-            0.08,
-            0.12
+            0.049,
+            0.072
           ],
           [
-            0.12,
-            0.17
+            0.072,
+            0.099
           ],
           [
-            0.17,
-            0.23
+            0.099,
+            0.135
           ],
           [
-            0.23,
-            0.3
+            0.135,
+            0.18
           ]
         ]
       },
       "draught": {
         "name": "머금음",
         "stat": "flask",
-        "pct": true,
         "text": "숨등 회복 +%s%%",
-        "step": 0.005,
+        "pct": true,
         "slots": [
+          "helm",
+          "shoulder",
           "armor",
-          "boots"
+          "gloves",
+          "pants",
+          "boots",
+          "belt",
+          "shield"
         ],
         "tiers": [
+          [
+            0.014,
+            0.022
+          ],
+          [
+            0.022,
+            0.032
+          ],
+          [
+            0.032,
+            0.044
+          ],
+          [
+            0.044,
+            0.06
+          ],
           [
             0.06,
-            0.1
-          ],
-          [
-            0.1,
-            0.15
-          ],
-          [
-            0.15,
-            0.21
-          ],
-          [
-            0.21,
-            0.28
-          ],
-          [
-            0.28,
-            0.36
-          ]
-        ]
-      },
-      "brace": {
-        "name": "버팀",
-        "stat": "after_hit_guard",
-        "pct": true,
-        "text": "맞은 뒤 2초 동안 받는 피해 −%s%%",
-        "step": 0.005,
-        "slots": [
-          "armor"
-        ],
-        "tiers": [
-          [
-            0.03,
-            0.05
-          ],
-          [
-            0.05,
-            0.07
-          ],
-          [
-            0.07,
-            0.1
-          ],
-          [
-            0.1,
-            0.13
-          ],
-          [
-            0.13,
-            0.17
+            0.08
           ]
         ]
       },
       "lightfoot": {
         "name": "가벼움",
         "stat": "dash_cd",
-        "pct": true,
         "text": "회피 재사용 대기 −%s%%",
-        "step": 0.005,
-        "slots": [
-          "boots"
-        ],
-        "tiers": [
-          [
-            0.04,
-            0.06
-          ],
-          [
-            0.06,
-            0.09
-          ],
-          [
-            0.09,
-            0.12
-          ],
-          [
-            0.12,
-            0.16
-          ],
-          [
-            0.16,
-            0.2
-          ]
-        ]
-      },
-      "riposte": {
-        "name": "되받음",
-        "stat": "after_dash_dmg",
         "pct": true,
-        "text": "회피 뒤 2초 동안 주는 피해 +%s%%",
-        "step": 0.005,
         "slots": [
+          "helm",
+          "shoulder",
+          "armor",
+          "gloves",
+          "pants",
           "boots",
-          "ring"
+          "belt",
+          "shield"
         ],
         "tiers": [
           [
-            0.05,
-            0.08
+            0.012,
+            0.019
           ],
           [
-            0.08,
-            0.12
+            0.019,
+            0.028
           ],
           [
-            0.12,
-            0.17
+            0.028,
+            0.039
           ],
           [
-            0.17,
-            0.23
+            0.039,
+            0.053
           ],
           [
-            0.23,
-            0.3
+            0.053,
+            0.07
           ]
         ]
       }
@@ -59028,7 +58952,7 @@
         "stats": {
           "wdmg": [
             0.1,
-            0.022
+            0.012
           ]
         }
       },
@@ -59138,27 +59062,34 @@
           "name": "꺼지지 않는 잿불 심장",
           "slot": "armor",
           "skill": "hoeri",
-          "text": "잿불 폭풍이 0.8초 더 돈다.",
+          "text": "잿불 폭풍을 도는 동안 한 바퀴마다 불고리 하나가 바깥 6m까지 퍼져 나간다.",
           "lore": "늦불 마을 화덕지기가 입던 흉갑. 가슴 안쪽에 불씨를 담는 쇠 주머니가 달려 있다.",
           "fixed": [
             "life",
-            "warmth"
+            "rampart"
           ],
           "lv": 1,
-          "mods": [
-            {
-              "skill": "hoeri",
-              "path": "time",
-              "add": 0.8
+          "proc": {
+            "on": "skill_tick",
+            "skill": "hoeri",
+            "every": 0.5,
+            "cd": 0.0,
+            "do": {
+              "strike": {
+                "shape": "circle",
+                "radius": 6.0,
+                "mul": 1.0,
+                "knock": 0.4
+              }
             }
-          ]
+          }
         },
         {
           "id": "long_leap",
           "name": "성채 망루의 다리뼈",
           "slot": "boots",
           "skill": "salbyeol",
-          "text": "낙성이 3m 더 멀리 뛴다.",
+          "text": "낙성이 떨어진 자리에서 앞으로 3m마다 땅이 두 번 더 터진다.",
           "lore": "무너진 성채 망루의 철골을 두들겨 편 장화. 망루에서 뛰어내려 성문 앞을 막던 파수병들이 신었다.",
           "fixed": [
             "life",
@@ -59168,8 +59099,27 @@
           "mods": [
             {
               "skill": "salbyeol",
-              "path": "leap",
-              "add": 3.0
+              "path": "strikes",
+              "append": {
+                "t": 0.68,
+                "shape": "circle",
+                "at": 3.0,
+                "radius": 2.6,
+                "mul": 2.6,
+                "knock": 0.2
+              }
+            },
+            {
+              "skill": "salbyeol",
+              "path": "strikes",
+              "append": {
+                "t": 0.82,
+                "shape": "circle",
+                "at": 6.0,
+                "radius": 2.6,
+                "mul": 2.6,
+                "knock": 0.2
+              }
             }
           ]
         },
@@ -59178,20 +59128,29 @@
           "name": "무너지지 않은 성문 빗장",
           "slot": "gloves",
           "skill": "jat",
-          "text": "잿빛 보루를 0.4초 더 버틴다.",
+          "text": "잿빛 보루를 세운 자리에 불타는 성문이 4초 남아 지나가는 적을 태운다.",
           "lore": "성문 빗장을 잘라 손등에 덧댄 쇠장갑. 그 성문은 끝까지 열리지 않았다.",
           "fixed": [
             "rampart",
-            "weight"
+            "blade"
           ],
           "lv": 1,
-          "mods": [
-            {
-              "skill": "jat",
-              "path": "guard",
-              "add": 0.4
+          "proc": {
+            "on": "skill_end",
+            "skill": "jat",
+            "cd": 0.0,
+            "do": {
+              "zone": {
+                "kind": "fire",
+                "r": 2.6,
+                "time": 4.0,
+                "tick": 0.4,
+                "burn": 4.0,
+                "mul": 0.8,
+                "light": true
+              }
             }
-          ]
+          }
         },
         {
           "id": "full_verdict",
@@ -59250,7 +59209,7 @@
                 "speed": 20,
                 "range": 8.0,
                 "width": 0.7,
-                "mul": 1.1,
+                "mul": 0.9,
                 "knock": 0.6,
                 "explode_r": 1.8,
                 "explode_mul": 0.8,
@@ -59340,7 +59299,7 @@
           "lore": "옥좌가 빈 나라에서 마지막으로 내려진 칙령을 새긴 투구. 칙령의 내용은 지워져 있다.",
           "fixed": [
             "knot",
-            "flow"
+            "well"
           ],
           "lv": 20,
           "mods": [
@@ -59368,6 +59327,75 @@
           "from": [
             "boss:dungeon_03"
           ]
+        },
+        {
+          "id": "gate_shoulder",
+          "name": "성문을 멘 어깨",
+          "slot": "shoulder",
+          "skill": "",
+          "text": "모은 불씨를 한꺼번에 태우면 성문만 한 불벽이 앞으로 8m 밀려 나간다.",
+          "lore": "성문이 내려앉을 때 등으로 받친 수비병의 견갑. 어깨 판이 문틀 모양으로 우그러져 있다.",
+          "fixed": [
+            "rampart",
+            "life"
+          ],
+          "lv": 18,
+          "from": [],
+          "proc": {
+            "on": "burn",
+            "min": 3,
+            "cd": 0.0,
+            "do": {
+              "zone": {
+                "kind": "fire",
+                "r": 3.0,
+                "time": 1.6,
+                "tick": 0.2,
+                "burn": 2.0,
+                "mul": 0.5,
+                "knock": 1.2,
+                "light": true,
+                "drift": 5.0,
+                "drift_m": 8.0
+              }
+            }
+          }
+        },
+        {
+          "id": "coal_pouch",
+          "name": "불씨 주머니",
+          "slot": "belt",
+          "skill": "",
+          "text": "맺음 기술을 쓰면 허리 주머니에서 숯불 여덟이 사방으로 흩어져 터진다.",
+          "lore": "말을 다 잃은 기마병이 마지막까지 챙긴 것은 숯이 든 주머니였다.",
+          "fixed": [
+            "ember",
+            "life"
+          ],
+          "lv": 17,
+          "from": [
+            "boss:dungeon_02"
+          ],
+          "proc": {
+            "on": "cast",
+            "slot": "ult",
+            "cd": 0.0,
+            "do": {
+              "strike_at": "player",
+              "scatter": {
+                "n": 8,
+                "r_min": 2.0,
+                "r_max": 6.0,
+                "step": 0.12,
+                "strike": {
+                  "shape": "circle",
+                  "radius": 2.0,
+                  "mul": 1.2,
+                  "knock": 0.6
+                }
+              }
+            }
+          }
         }
       ],
       "hunter": [
@@ -59376,18 +59404,28 @@
           "name": "일곱 갈래 바람길 깃",
           "slot": "gloves",
           "skill": "bitsal",
-          "text": "갈래바람이 화살 두 발을 더 쏜다.",
+          "text": "갈래바람의 화살이 끝까지 날아갔다가 내게 돌아오며 한 번 더 꿰뚫는다.",
           "lore": "바람길 일곱 가문이 한 깃씩 내어 묶은 손목 깃. 가문 하나는 이제 없다.",
           "fixed": [
             "eye",
-            "split"
+            "life"
           ],
           "lv": 1,
           "mods": [
             {
               "skill": "bitsal",
-              "path": "strikes.0.count",
-              "add": 2
+              "path": "strikes.0.back",
+              "put": true
+            },
+            {
+              "skill": "bitsal",
+              "path": "strikes.0.back_mul",
+              "put": 0.8
+            },
+            {
+              "skill": "bitsal",
+              "path": "strikes.0.back_stop",
+              "put": true
             }
           ]
         },
@@ -59396,40 +59434,59 @@
           "name": "꺼지지 않는 신호 등",
           "slot": "helm",
           "skill": "hwae",
-          "text": "봉화의 빛이 4초 더 남는다.",
+          "text": "봉화 빛 안에서 쓰러진 적의 자리에 작은 봉화가 켜진다(세 개까지).",
           "lore": "측량대가 길을 잃은 사람을 찾을 때 머리에 달던 등. 기름이 떨어져도 한참 더 탄다.",
           "fixed": [
             "well",
             "haste"
           ],
           "lv": 1,
-          "mods": [
-            {
-              "skill": "hwae",
-              "path": "strikes.1.time",
-              "add": 4.0
+          "proc": {
+            "on": "kill",
+            "in_skill": "hwae",
+            "cd": 0.3,
+            "do": {
+              "zone": {
+                "kind": "flare",
+                "r": 3.5,
+                "time": 4.0,
+                "light": true,
+                "vuln": 0.15,
+                "slow": 0.15,
+                "max": 3
+              }
             }
-          ]
+          }
         },
         {
           "id": "back_volley",
           "name": "뒤돌아 쏘는 자의 장화",
           "slot": "boots",
           "skill": "matbaram",
-          "text": "역풍이 화살 두 발을 더 쏜다.",
+          "text": "역풍을 쏘고 물러난 자리에서 회오리가 일어 3초 동안 앞으로 나아가며 벤다.",
           "lore": "밤짐승 떼에 쫓기며 사흘을 걸어 돌아온 사냥꾼의 장화. 뒤꿈치가 닳아 없다.",
           "fixed": [
             "wind",
             "lightfoot"
           ],
           "lv": 1,
-          "mods": [
-            {
-              "skill": "matbaram",
-              "path": "strikes.0.count",
-              "add": 2
+          "proc": {
+            "on": "skill_end",
+            "skill": "matbaram",
+            "cd": 0.0,
+            "do": {
+              "zone": {
+                "kind": "wind",
+                "r": 2.2,
+                "time": 3.0,
+                "tick": 0.3,
+                "mul": 0.7,
+                "knock": 0.0,
+                "drift": 3.0,
+                "drift_m": 9.0
+              }
             }
-          ]
+          }
         },
         {
           "id": "wind_ring",
@@ -59506,7 +59563,7 @@
           "lore": "해가 없는 땅에서 새벽을 기다리던 파수꾼의 신. 밑창에 해 뜨는 쪽을 가리키는 바늘이 박혀 있다.",
           "fixed": [
             "wind",
-            "riposte"
+            "blade"
           ],
           "lv": 1,
           "mods": [
@@ -59529,7 +59586,7 @@
           "lore": "길들인 매가 앉던 어깨받이를 투구로 고쳐 쓴 것. 깃털 자국이 남아 있다.",
           "fixed": [
             "haste",
-            "flow"
+            "well"
           ],
           "lv": 1,
           "mods": [
@@ -59542,6 +59599,36 @@
           "from": [
             "named:결정에 먹힌 사냥꾼"
           ]
+        },
+        {
+          "id": "wet_knees",
+          "name": "이슬에 젖은 무릎",
+          "slot": "pants",
+          "skill": "",
+          "text": "회피하면 지나온 길에서 화살 다섯이 솟아오른다.",
+          "lore": "밤새 엎드려 기다린 사냥꾼의 바지. 사냥감도 그만큼 기다렸다.",
+          "fixed": [
+            "lightfoot",
+            "ember"
+          ],
+          "lv": 24,
+          "from": [],
+          "proc": {
+            "on": "dash_end",
+            "cd": 0.0,
+            "do": {
+              "line": {
+                "n": 5,
+                "step": 0.05,
+                "strike": {
+                  "shape": "circle",
+                  "radius": 1.4,
+                  "mul": 0.9,
+                  "knock": 0.4
+                }
+              }
+            }
+          }
         }
       ],
       "mage": [
@@ -59550,65 +59637,84 @@
           "name": "서리 학장의 문진",
           "slot": "amulet",
           "skill": "doenseori",
-          "text": "서리 각인이 1.2m 더 넓다.",
+          "text": "서리 각인에 언 적이 부서지면 얼음 조각 여섯이 사방으로 날아간다.",
           "lore": "학원 서리 학장이 책상 위 종이를 누르던 문진을 목에 건 것. 늘 차갑다.",
           "fixed": [
             "knot",
-            "flow"
+            "well"
           ],
           "lv": 1,
-          "mods": [
-            {
-              "skill": "doenseori",
-              "path": "strikes.0.radius",
-              "add": 1.2
-            },
-            {
-              "skill": "doenseori",
-              "path": "strikes.1.r",
-              "add": 1.2
+          "proc": {
+            "on": "kill",
+            "frost": true,
+            "cd": 0.0,
+            "do": {
+              "fan": {
+                "count": 6,
+                "spread": 300,
+                "speed": 22,
+                "range": 8.0,
+                "width": 0.6,
+                "pierce": 1,
+                "mul": 1.4,
+                "knock": 0.4,
+                "style": "bolt",
+                "from_enemy": true
+              }
             }
-          ]
+          }
         },
         {
           "id": "loud_read",
           "name": "낭독자의 울림 관",
           "slot": "helm",
           "skill": "daenggim",
-          "text": "연쇄 점화가 2m 더 멀리 닿는다.",
+          "text": "연쇄 점화가 적에서 적으로 번질 때마다 그 자리에서 작은 폭발이 하나 더 인다.",
           "lore": "학원 낭독자가 글자를 읽을 때 소리가 멀리 가도록 쓰던 관. 안쪽이 종처럼 비어 있다.",
           "fixed": [
             "well",
             "haste"
           ],
           "lv": 1,
-          "mods": [
-            {
-              "skill": "daenggim",
-              "path": "strikes.0.radius",
-              "add": 2.0
+          "proc": {
+            "on": "spread",
+            "skill": "daenggim",
+            "cd": 0.0,
+            "do": {
+              "strike": {
+                "shape": "circle",
+                "radius": 2.4,
+                "mul": 2.0,
+                "knock": 0.6
+              }
             }
-          ]
+          }
         },
         {
           "id": "long_ward",
           "name": "꺼지지 않는 결계 등심",
           "slot": "ring",
           "skill": "chorong",
-          "text": "꺼지지 않는 등이 4초 더 남는다.",
+          "text": "꺼지지 않는 등이 꺼질 때 빛기둥이 솟아 둘레 5m를 한꺼번에 태운다.",
           "lore": "등탑령 등지기들이 반지 안에 등심 한 가닥을 넣어 다닌다. 등이 꺼지면 이것으로 다시 붙인다.",
           "fixed": [
             "well",
             "life"
           ],
           "lv": 1,
-          "mods": [
-            {
-              "skill": "chorong",
-              "path": "strikes.0.time",
-              "add": 4.0
+          "proc": {
+            "on": "zone_end",
+            "skill": "chorong",
+            "cd": 0.0,
+            "do": {
+              "strike": {
+                "shape": "circle",
+                "radius": 5.0,
+                "mul": 4.0,
+                "knock": 1.0
+              }
             }
-          ]
+          }
         },
         {
           "id": "walking_letter",
@@ -59687,7 +59793,7 @@
           "lore": "솔렌이 떨어진 날을 본 사람이 만들었다는 목걸이. 고리 셋 가운데 하나만 빛이 난다.",
           "fixed": [
             "blade",
-            "split"
+            "eye"
           ],
           "lv": 20,
           "mods": [
@@ -59715,9 +59821,70 @@
           "from": [
             "boss:rift_02"
           ]
+        },
+        {
+          "id": "standing_reader",
+          "name": "서서 읽은 밤",
+          "slot": "pants",
+          "skill": "",
+          "text": "룬 기술을 쓰면 발밑에 룬 원이 3초 남아 그 위의 적을 태운다.",
+          "lore": "무얼 읽는지 잊은 서기는 기둥 옆에 선 채 발견됐다. 무릎이 굽혀지지 않았다.",
+          "fixed": [
+            "draught",
+            "rampart"
+          ],
+          "lv": 28,
+          "from": [],
+          "proc": {
+            "on": "cast",
+            "cd": 0.0,
+            "do": {
+              "strike_at": "player",
+              "zone": {
+                "kind": "rune",
+                "r": 2.6,
+                "time": 3.0,
+                "tick": 0.5,
+                "burn": 2.0,
+                "mul": 0.35,
+                "light": true
+              }
+            }
+          }
+        },
+        {
+          "id": "spare_ink",
+          "name": "여벌 먹통",
+          "slot": "belt",
+          "skill": "",
+          "text": "맺음 기술이 끝난 자리에 먹빛 글자가 떠올라 1초 뒤 한 번 더 터진다.",
+          "lore": "끝내 열지 않은 먹통. 쓸 말이 다 떨어진 뒤에야 뚜껑이 저절로 열렸다.",
+          "fixed": [
+            "draught",
+            "ember"
+          ],
+          "lv": 42,
+          "from": [],
+          "proc": {
+            "on": "skill_end",
+            "slot": "ult",
+            "cd": 0.0,
+            "do": {
+              "strike_at": "aim",
+              "late": {
+                "delay": 1.0,
+                "strike": {
+                  "shape": "circle",
+                  "radius": 3.5,
+                  "mul": 3.0,
+                  "knock": 1.0
+                }
+              }
+            }
+          }
         }
       ],
-      "_note": "고대 유물 고유 룬(g1.3.222 — 시트 04 장비_고유). 직업마다 + any(모든 직업). skill = 바뀌는 기술 id(시트 기술 id — 회리 hoeri·가름 gareum …, Gear.skill_id가 칸의 기술과 맞춤). mods = 기술 정의 고치기 [{skill, path(점 경로), add|mul|set|put|append}] — set/put/append로 판정 모양 자체를 바꿈(부채꼴 → 한 바퀴, 판정 더하기, then 잇기, 바닥이 따라오기·걸어가기 follow·drift, 바닥 자리 옮기기 off). proc = 기술 밖 효과 {on: dash|kill|hit|drink|lethal|skill_end|auto_hit, skill?, cd, every?, dark?, do: {zone|strike|fan|undying}}(World.uniq — UniqueProcs). fixed = 함께 붙는 룬 줄 id(단계는 아이템 레벨로 굴림). lv = 떨어지는 아이템 레벨 바닥.",
+      "_note": "고대 유물 고유 룬(g1.3.222 — 시트 04 장비_고유). 직업마다 + any(모든 직업). skill = 바뀌는 기술 id(시트 기술 id — 회리 hoeri·가름 gareum …, Gear.skill_id가 칸의 기술과 맞춤). mods = 기술 정의 고치기 [{skill, path(점 경로), add|mul|set|put|append}] — set/put/append로 판정 모양 자체를 바꿈(부채꼴 → 한 바퀴, 판정 더하기, then 잇기, 바닥이 따라오기·걸어가기 follow·drift, 바닥 자리 옮기기 off). proc = 기술 밖 효과 {on: dash|kill|hit|drink|lethal|skill_end|auto_hit|skill_tick|spread|zone_end, skill?, cd, every?, dark?, in_skill?, frost?, do: {zone(max?)|strike|fan(from_enemy?)|twin|undying}}(World.uniq — UniqueProcs). fixed = 함께 붙는 룬 줄 id(단계는 아이템 레벨로 굴림). lv = 떨어지는 아이템 레벨 바닥. 부위가 Gear.SLOTS에 없는 것(어깨 shoulder·바지 pants·허리띠 belt — 장비 12칸 전)은 규칙만 있고 떨어지지 않음(unique_pool·chase_pool이 거름).",
       "any": [
         {
           "id": "burning_step",
@@ -59756,7 +59923,7 @@
           "name": "두 이름의 반지",
           "slot": "ring",
           "skill": "",
-          "text": "빛 색 공명에서 가장 많이 모은 색을 하나 더 센다.",
+          "text": "자동 룬이 둘씩 함께 나간다(둘째는 세기 절반).",
           "lore": "두 사람의 이름이 안팎으로 새겨진 반지. 안쪽 이름은 긁혀 지워졌다.",
           "fixed": [
             "eye",
@@ -59765,7 +59932,15 @@
           "lv": 20,
           "from": [
             "boss:rift_01"
-          ]
+          ],
+          "proc": {
+            "on": "auto_hit",
+            "cd": 0.0,
+            "do": {
+              "twin": 0.5,
+              "t": 0.12
+            }
+          }
         },
         {
           "id": "echo_star",
@@ -59805,7 +59980,7 @@
           "lore": "룬에 이름을 걸고 맡은 일이 있는 사람은 그 일이 끝날 때까지 죽지 못한다고 한다. 이 갑옷 안쪽에는 이름이 일곱 개 적혀 있다.",
           "fixed": [
             "life",
-            "brace"
+            "rampart"
           ],
           "lv": 20,
           "proc": {
@@ -59831,8 +60006,8 @@
           "text": "빛이 닿지 않는 곳에서 적을 쓰러뜨리면 그 자리에 빛이 4초 남는다. 그 빛 안의 적은 받는 피해가 10% 늘고 느려진다.",
           "lore": "솔렌이 떨어지던 날 마지막으로 땅에 닿은 빛을 유리에 가뒀다고 전한다. 정말인지 아는 사람은 없다.",
           "fixed": [
-            "flow",
-            "warmth"
+            "well",
+            "life"
           ],
           "lv": 1,
           "proc": {
@@ -59863,8 +60038,8 @@
           "text": "같은 적을 다섯 번 맞히면 다섯 번째에 그 적 둘레 2.5m가 터진다.",
           "lore": "측량대가 깊이를 잴 때 늘어뜨리던 쇠추. 줄에 매듭이 일정하게 지어져 있다.",
           "fixed": [
-            "weight",
-            "split"
+            "blade",
+            "eye"
           ],
           "lv": 1,
           "proc": {
@@ -59894,7 +60069,7 @@
           "lore": "늦불 마을 큰 등이 꺼질 때 남은 등심을 땋아 투구 테에 감았다. 마을 사람들은 아직 그 등을 다시 켤 날을 기다린다.",
           "fixed": [
             "life",
-            "flow"
+            "well"
           ],
           "lv": 1,
           "proc": {
@@ -59917,6 +60092,210 @@
             "named:굶주린 순례자 엘다",
             "named:재를 뒤집어쓴 순례자 하르"
           ]
+        },
+        {
+          "id": "comma_ring",
+          "name": "쉼표 하나",
+          "slot": "ring",
+          "skill": "",
+          "text": "맺음 기술을 쓰면 룬빛이 절반 찬다.",
+          "lore": "긴 낱말을 읽다 숨이 모자란 사람이 새겨 넣은 쉼표. 그 뒤로 아무도 숨이 차지 않았다.",
+          "fixed": [
+            "well",
+            "haste"
+          ],
+          "lv": 38,
+          "from": [],
+          "proc": {
+            "on": "cast",
+            "slot": "ult",
+            "cd": 0.0,
+            "do": {
+              "rune": 0.5
+            }
+          }
+        },
+        {
+          "id": "lamp_yoke",
+          "name": "등을 진 자의 멍에",
+          "slot": "shoulder",
+          "skill": "",
+          "text": "적을 쓰러뜨리면 열에 한 번 어깨의 등에서 빛 파도가 둘레 6m로 퍼진다.",
+          "lore": "등지기는 꺼진 등까지 모두 지고 내려갔다. 어깨가 먼저 닳았다.",
+          "fixed": [
+            "draught",
+            "life"
+          ],
+          "lv": 26,
+          "from": [
+            "boss:monastery_01",
+            "boss:rift_01"
+          ],
+          "proc": {
+            "on": "kill",
+            "chance": 0.1,
+            "cd": 0.0,
+            "do": {
+              "strike_at": "player",
+              "strike": {
+                "shape": "circle",
+                "radius": 6.0,
+                "mul": 1.5,
+                "knock": 0.8
+              }
+            }
+          }
+        },
+        {
+          "id": "cracked_plate",
+          "name": "금 간 룬 판",
+          "slot": "shoulder",
+          "skill": "",
+          "text": "기술을 쓸 때마다 어깨의 금에서 룬 조각 셋이 튀어 가까운 적에게 박힌다.",
+          "lore": "깨진 판 사이로 빛이 새야 도는 회로다. 고쳐 보려던 기술자는 멈춘 회로만 남겼다.",
+          "fixed": [
+            "draught",
+            "rampart"
+          ],
+          "lv": 40,
+          "from": [
+            "boss:dungeon_03"
+          ],
+          "proc": {
+            "on": "cast",
+            "cd": 0.0,
+            "do": {
+              "shards": {
+                "n": 3,
+                "r": 10.0,
+                "proj": {
+                  "speed": 24,
+                  "range": 14,
+                  "width": 0.5,
+                  "mul": 0.8,
+                  "knock": 0.2,
+                  "style": "bolt"
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "unbent_stone",
+          "name": "굽혀지지 않은 돌 무릎",
+          "slot": "pants",
+          "skill": "",
+          "text": "회피가 끝난 자리의 땅이 둘레 3m로 갈라지며 적을 밀쳐 낸다.",
+          "lore": "무릎 꿇라는 명령을 마지막까지 어긴 조각상의 다리에서 떼어 냈다.",
+          "fixed": [
+            "lightfoot",
+            "rampart"
+          ],
+          "lv": 30,
+          "from": [],
+          "proc": {
+            "on": "dash_end",
+            "cd": 0.0,
+            "do": {
+              "strike": {
+                "shape": "circle",
+                "radius": 3.0,
+                "mul": 1.0,
+                "knock": 2.5
+              }
+            }
+          }
+        },
+        {
+          "id": "crowd_walker",
+          "name": "떼를 헤친 바짓단",
+          "slot": "pants",
+          "skill": "",
+          "text": "걸어 지나간 자리에 빛 자국이 2초 남아 밟은 적을 벤다.",
+          "lore": "바짓단에 손톱자국이 수십 개 나 있다. 붙잡은 손은 하나도 남지 않았다.",
+          "fixed": [
+            "lightfoot",
+            "life"
+          ],
+          "lv": 17,
+          "from": [
+            "named:균열을 기는 어미"
+          ],
+          "proc": {
+            "on": "walk",
+            "every": 1.2,
+            "cd": 0.0,
+            "do": {
+              "zone": {
+                "kind": "flare",
+                "r": 1.0,
+                "time": 2.0,
+                "tick": 0.5,
+                "mul": 0.2,
+                "light": true
+              }
+            }
+          }
+        },
+        {
+          "id": "twisted_wick",
+          "name": "꼬아 둔 심지",
+          "slot": "belt",
+          "skill": "",
+          "text": "숨등을 부으면 둘레 5m의 적이 모두 불붙는다.",
+          "lore": "죽은 등지기들의 심지를 한 가닥씩 뽑아 꼬았다. 그래서 잘 꺼지지 않는다.",
+          "fixed": [
+            "draught",
+            "life"
+          ],
+          "lv": 24,
+          "from": [
+            "boss:monastery_01"
+          ],
+          "proc": {
+            "on": "drink",
+            "cd": 0.0,
+            "do": {
+              "ignite": {
+                "r": 5.0,
+                "k": 0.5,
+                "t": 3.0
+              }
+            }
+          }
+        },
+        {
+          "id": "toll_chain",
+          "name": "통행세 사슬",
+          "slot": "belt",
+          "skill": "",
+          "text": "정예를 쓰러뜨리면 허리의 사슬이 뻗어 가까운 적 여섯을 꿰뚫는다.",
+          "lore": "다리를 건너려면 하나씩 내놓아야 했다. 사슬에는 내놓은 것들의 표가 울린다.",
+          "fixed": [
+            "life",
+            "ember"
+          ],
+          "lv": 36,
+          "from": [
+            "named:약탈단 두목 가르크"
+          ],
+          "proc": {
+            "on": "kill",
+            "rank": [
+              "elite",
+              "named",
+              "boss"
+            ],
+            "cd": 0.0,
+            "do": {
+              "chain": {
+                "n": 6,
+                "r": 10.0,
+                "mul": 2.0,
+                "knock": 0.6
+              }
+            }
+          }
         }
       ]
     },
@@ -60004,7 +60383,7 @@
       "upgrade_max": 3
     },
     "craft": {
-      "_note": "장비 손보기(g1.3.195, 설계안 「장비 손보기·상점·창고 v1」 — 룬과 빛 두 축 · 규칙 = src/sim/gear.gd 아래쪽 · World.craft_*). 재료: 빛 축 light = 빛 조각 · cinder = 꺼지지 않는 불씨 / 룬 축 dust = 룬 먼지 · carve_shard = 각인 파편. salvage = 부술 때 받는 것(등급순: 빈 것·룬 스민·각인된·고대 유물·왕국 세트). pour = 두르간 「빛 붓기」(강화): max 단, base_k = 단마다 바탕 수치 +비율, light = 빛 조각 × 단, cinder_from 단부터 불씨 cinder개, awaken = 룬 깨우기 단(고른 룬 줄 단계 +1) — 그 단엔 룬 먼지 awaken_dust × k · 각인 파편 awaken_carve × k(k = 몇 번째 깨우기), rehue_light = 빛 색 바꾸기 값(× 빛 단계), refund = 빛을 부은 장비를 부술 때 돌려주는 몫. resonance = 낀 장비 빛 색 공명: need 개수 문턱, 색마다 stat과 문턱별 값(가장 높은 문턱 하나). fuse = 「룬 모으기」(합치기): 같은 등급 n개 → 한 등급 위(max_grade 미만만), dust = 넣는 등급별 룬 먼지, slot_light = 부위를 고르면 빛 조각 × 등급, carve_to_relic = 고대 유물이 될 때 각인 파편. reread = 해독가 「다시 새기기」(g1.3.196): 등급(룬 스민·각인된·고대 유물)별 룬 먼지·각인 파편, 할 때마다 grow배, 후보 offers개. move = 「룬 옮기기」: 뽑는 장비 등급별 각인 파편 + 룬 먼지(뽑힌 장비는 사라짐).",
+      "_note": "장비 손보기(g1.3.195, 설계안 「장비 손보기·상점·창고 v1」 — 룬과 빛 두 축 · 규칙 = src/sim/gear.gd 아래쪽 · World.craft_*). 재료: 빛 축 light = 빛 조각 · cinder = 꺼지지 않는 불씨 / 룬 축 dust = 룬 먼지 · carve_shard = 각인 파편. salvage = 부술 때 받는 것(등급순: 빈 것·룬 스민·각인된·고대 유물·왕국 세트). pour = 두르간 「빛 붓기」(강화): max 단, base_k = 단마다 바탕 수치 +비율, light = 빛 조각 × 단, cinder_from 단부터 불씨 cinder개, awaken = 룬 깨우기 단(고른 룬 줄 단계 +1) — 그 단엔 룬 먼지 awaken_dust × k · 각인 파편 awaken_carve × k(k = 몇 번째 깨우기), rehue_light = 빛 색 바꾸기 값(× 빛 단계), refund = 빛을 부은 장비를 부술 때 돌려주는 몫. resonance = 낀 장비 빛 색 공명: need 개수 문턱, 색마다 stat과 문턱별 값(가장 높은 문턱 하나). fuse = 「룬 모으기」(합치기): 같은 등급 n개 → 한 등급 위(max_grade 미만만), dust = 넣는 등급별 룬 먼지, slot_light = 부위를 고르면 빛 조각 × 등급, carve_to_relic = 고대 유물이 될 때 각인 파편. reread = 해독가 「다시 새기기」(g1.3.196): 등급(룬 스민·각인된·고대 유물)별 룬 먼지·각인 파편, 할 때마다 grow배, 후보 offers개. move = 「룬 옮기기」: 뽑는 장비 등급별 각인 파편 + 룬 먼지(뽑힌 장비는 사라짐). · 12-23 장비 판 8(성훈 님 「규칙도 줄이고 숫자도 새로」): 룬석·홈·룬 옮기기·빛 색 공명·각인 파편·불씨 뺌, 깨우기(+5·+10·+15)는 재료 없이 저절로.",
       "salvage": [
         {
           "light": 1,
@@ -60016,284 +60395,36 @@
         },
         {
           "light": 8,
-          "dust": 8,
-          "carve_shard": 1
+          "dust": 10
         },
         {
           "light": 25,
-          "dust": 12,
-          "carve_shard": 3,
-          "cinder": 1
+          "dust": 25
         },
         {
           "light": 40,
-          "dust": 20,
-          "carve_shard": 5,
-          "cinder": 2
+          "dust": 40
         }
       ],
       "pour": {
         "max": 15,
         "base_k": 0.04,
-        "light": 15,
-        "cinder_from": 11,
-        "cinder": 1,
+        "light": 12,
         "awaken": [
           5,
           10,
           15
         ],
-        "awaken_dust": 10,
-        "awaken_carve": 1,
-        "rehue_light": 10,
         "refund": 0.5
-      },
-      "resonance": {
-        "need": [
-          2,
-          4,
-          6
-        ],
-        "ember": {
-          "stat": "vessel",
-          "val": [
-            0.06,
-            0.14,
-            0.25
-          ]
-        },
-        "blade": {
-          "stat": "atk",
-          "val": [
-            0.06,
-            0.14,
-            0.25
-          ]
-        },
-        "frost": {
-          "stat": "guard",
-          "val": [
-            0.03,
-            0.06,
-            0.1
-          ]
-        },
-        "storm": {
-          "stat": "crit",
-          "val": [
-            0.02,
-            0.05,
-            0.08
-          ]
-        },
-        "shadow": {
-          "stat": "crit_mul",
-          "val": [
-            0.08,
-            0.18,
-            0.3
-          ]
-        }
       },
       "reread": {
         "dust": [
           15,
-          30,
-          60
-        ],
-        "carve": [
-          0,
-          1,
-          2
+          35,
+          80
         ],
         "grow": 1.5,
         "offers": 3
-      },
-      "move": {
-        "carve": [
-          3,
-          5,
-          8
-        ],
-        "dust": 20
-      },
-      "stones": {
-        "_note": "룬 홈·룬석(g1.3.197, 해독가). max = 부위별 홈 상한(빈 것은 0). open = 홈 하나 여는 값(k번째 홈 × k). take_light = 빼는 값(빛 조각 × 룬석 등급, 룬석은 돌아옴). fuse_light = 같은 룬석 셋 → 한 등급 위 값(× 등급). drop = 적 등급별 룬석 떨굴 확률, grade_w = [조각난, 온전한, 빛나는] 무게. kinds = 빛 색마다 무기 · 방어구(투구·갑옷·장갑·장화) · 장신구(목걸이·반지)에 박을 때 효과(등급별 값).",
-        "max": {
-          "weapon": 2,
-          "armor": 2,
-          "helm": 1,
-          "gloves": 1,
-          "boots": 1,
-          "amulet": 1,
-          "ring": 1
-        },
-        "open": {
-          "carve_shard": 4,
-          "cinder": 1
-        },
-        "take_light": 20,
-        "fuse_light": 10,
-        "drop": {
-          "normal": 0.005,
-          "elite": 0.06,
-          "named": 0.15,
-          "boss": 1.0
-        },
-        "grade_w": {
-          "normal": [
-            1,
-            0,
-            0
-          ],
-          "elite": [
-            0.9,
-            0.1,
-            0
-          ],
-          "named": [
-            0.7,
-            0.3,
-            0
-          ],
-          "boss": [
-            0.3,
-            0.6,
-            0.1
-          ]
-        },
-        "kinds": {
-          "ember": {
-            "weapon": {
-              "stat": "vessel",
-              "val": [
-                0.04,
-                0.07,
-                0.11
-              ]
-            },
-            "armor": {
-              "stat": "hp",
-              "val": [
-                12,
-                24,
-                40
-              ]
-            },
-            "jewel": {
-              "stat": "regen",
-              "val": [
-                0.4,
-                0.8,
-                1.4
-              ]
-            }
-          },
-          "blade": {
-            "weapon": {
-              "stat": "atk",
-              "val": [
-                0.04,
-                0.07,
-                0.11
-              ]
-            },
-            "armor": {
-              "stat": "guard",
-              "val": [
-                0.015,
-                0.03,
-                0.045
-              ]
-            },
-            "jewel": {
-              "stat": "dmg",
-              "val": [
-                0.02,
-                0.04,
-                0.06
-              ]
-            }
-          },
-          "frost": {
-            "weapon": {
-              "stat": "skill",
-              "val": [
-                0.03,
-                0.055,
-                0.085
-              ]
-            },
-            "armor": {
-              "stat": "rune",
-              "val": [
-                4,
-                8,
-                13
-              ]
-            },
-            "jewel": {
-              "stat": "cd",
-              "val": [
-                0.015,
-                0.03,
-                0.045
-              ]
-            }
-          },
-          "storm": {
-            "weapon": {
-              "stat": "crit",
-              "val": [
-                0.015,
-                0.03,
-                0.045
-              ]
-            },
-            "armor": {
-              "stat": "speed",
-              "val": [
-                0.015,
-                0.03,
-                0.045
-              ]
-            },
-            "jewel": {
-              "stat": "rune_regen",
-              "val": [
-                0.05,
-                0.1,
-                0.16
-              ]
-            }
-          },
-          "shadow": {
-            "weapon": {
-              "stat": "crit_mul",
-              "val": [
-                0.06,
-                0.12,
-                0.2
-              ]
-            },
-            "armor": {
-              "stat": "kill_hp",
-              "val": [
-                2,
-                4,
-                7
-              ]
-            },
-            "jewel": {
-              "stat": "crit",
-              "val": [
-                0.01,
-                0.02,
-                0.03
-              ]
-            }
-          }
-        }
       },
       "fuse": {
         "n": 3,
@@ -60301,10 +60432,9 @@
         "dust": [
           5,
           20,
-          60
+          80
         ],
-        "slot_light": 40,
-        "carve_to_relic": 5
+        "slot_light": 40
       }
     },
     "stash_size": 60,
@@ -60350,7 +60480,7 @@
           "stats": {
             "wdmg": [
               0.1,
-              0.022
+              0.012
             ],
             "guard": [
               0.01,
@@ -60372,7 +60502,7 @@
           "stats": {
             "wdmg": [
               0.1,
-              0.022
+              0.012
             ],
             "kill_hp": [
               1.0,
@@ -60394,7 +60524,7 @@
           "stats": {
             "wdmg": [
               0.09,
-              0.02
+              0.011
             ],
             "skill": [
               0.02,
@@ -60418,7 +60548,7 @@
           "stats": {
             "wdmg": [
               0.1,
-              0.022
+              0.012
             ],
             "speed": [
               0.02,
@@ -60440,7 +60570,7 @@
           "stats": {
             "wdmg": [
               0.1,
-              0.022
+              0.012
             ],
             "crit": [
               0.01,
@@ -60462,7 +60592,7 @@
           "stats": {
             "wdmg": [
               0.09,
-              0.02
+              0.011
             ],
             "skill": [
               0.02,
@@ -60486,7 +60616,7 @@
           "stats": {
             "wdmg": [
               0.1,
-              0.022
+              0.012
             ],
             "rune_regen": [
               0.04,
@@ -60508,7 +60638,7 @@
           "stats": {
             "wdmg": [
               0.1,
-              0.022
+              0.012
             ],
             "skill": [
               0.02,
@@ -60530,7 +60660,7 @@
           "stats": {
             "wdmg": [
               0.09,
-              0.02
+              0.011
             ],
             "rune": [
               4.0,
@@ -61196,6 +61326,14 @@
     "crowd_every": 0.25,
     "area_cap": 0.6,
     "speed_cap": 0.5,
+    "cd_cap": 0.4,
+    "auto_gap": 0.5,
+    "stain_v": 0.3,
+    "guard_cap": 0.6,
+    "fire_tick": 0.5,
+    "move_cap": 0.4,
+    "linger_r": 3.0,
+    "linger_tick": 0.25,
     "paths": {
       "str": {
         "name": "힘",
@@ -61423,11 +61561,11 @@
         "side": "a",
         "pair": "agi.far_crit",
         "name": "사방으로 튀는 치명타",
-        "text": "튀는 치명타가 셋까지 이어진다",
+        "text": "튀는 치명타가 약해지지 않고 넷까지 튄다",
         "note": "4점에서 다른 것을 골랐으면 여기서 처음 켜짐. 튄 피해에는 치명이 없음",
-        "n": 3,
-        "share": 0.7,
-        "r": 4
+        "n": 4,
+        "share": 1,
+        "r": 5
       },
       "agi.far_crit": {
         "path": "agi",
@@ -61442,6 +61580,20 @@
           "berserker": "4m 안의 적",
           "hunter": "8m 넘게 떨어진 적",
           "mage": "6m 넘게 떨어진 적"
+        },
+        "dist": {
+          "berserker": [
+            0.0,
+            4.0
+          ],
+          "hunter": [
+            8.0,
+            999.0
+          ],
+          "mage": [
+            6.0,
+            999.0
+          ]
         }
       },
       "agi.free_recast": {
@@ -61468,7 +61620,8 @@
         "cls": {
           "hunter": "지나간 적마다 화살 셋",
           "mage": "지나간 적마다 빛 탄 셋"
-        }
+        },
+        "w": 3.0
       },
       "int.auto_jump": {
         "path": "int",
@@ -61537,7 +61690,7 @@
         "text": "기술이 남긴 불과 덫이 2초 더 간다",
         "note": "한꺼번에 놓을 수 있는 수는 그대로",
         "t": 2.0,
-        "share": 0.2
+        "share": 0.35
       },
       "int.ult_cd": {
         "path": "int",

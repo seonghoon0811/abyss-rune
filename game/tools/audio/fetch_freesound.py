@@ -71,6 +71,15 @@ QUERIES: dict[str, tuple[list[str], int, float, float]] = {
     "armor_step": (["armor footsteps", "chainmail walking", "plate armor walk"], 8, 0.8, 12),
     "deep_boom": (["deep boom", "sub boom impact", "distant thunder boom"], 6, 0.8, 8),
     "swoosh": (["sword swing whoosh", "stick swing whoosh", "heavy swing whoosh", "whoosh swing"], 14, 0.15, 2.5),
+    # g1.3.314 보스 일곱 규칙 소리(몬스터·보스 스레드 요청)
+    "knock_door": (["heavy door knock", "knocking wooden door loud"], 8, 0.3, 8),
+    "ship_horn": (["ship horn", "foghorn", "steam whistle factory"], 8, 1, 20),
+    "voice_call": (["woman shouting hey", "hey shout voice", "hello voice female", "help me voice", "calling someone voice"], 12, 0.3, 6),
+    "voice_hum": (["woman humming", "humming voice", "man humming"], 6, 1, 15),
+    "ice_crunch": (["ice crunch chew", "crunching ice", "glass crunch"], 8, 0.3, 8),
+    "chew": (["chewing eating crunchy", "animal eating crunching"], 6, 0.5, 12),
+    "candle_out": (["blow out candle", "flame extinguish", "lantern blow out"], 8, 0.2, 5),
+    "lantern_creak": (["metal creak", "squeaky metal hinge"], 5, 0.3, 8),
 }
 
 
