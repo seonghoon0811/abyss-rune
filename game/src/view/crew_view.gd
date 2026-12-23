@@ -14,7 +14,7 @@ const RUN_FROM := 2.6                  ## 이보다 빠르면 뛴다(m/s)
 
 var view: WorldView
 var _men: Dictionary = {}              ## 사람 → {cm, light, act}
-var _tag: Node3D
+var _ambush: AmbushView            ## 약탈단이 덮친 수레 자리(서쪽 길에 있는 동안)
 
 
 func has(who: String) -> bool:
@@ -34,6 +34,13 @@ func lamp_k() -> float:
 func tick(dt: float) -> void:
 	if view.map_view == null:   # 아직 지도를 짓는 중
 		return
+	if (view.world.map.id == Prologue.MAP) != (_ambush != null):
+		if _ambush != null:
+			_ambush.queue_free()
+			_ambush = null
+		else:
+			_ambush = AmbushView.new()
+			add_child(_ambush)
 	var tale := view.world.tale
 	var on := tale.running()
 	view.map_view.away = "gatekeeper" if on and tale.stands_in("gatekeeper") else ""
@@ -53,15 +60,15 @@ func tick(dt: float) -> void:
 		var body: Vector3 = (_men[who]["cm"] as Node3D).position
 		var side := view.camera.global_basis.z   # 보는 쪽 위에서 비춰야 머리와 옷이 읽힌다
 		fl.position = body + Vector3(side.x, 0.0, side.z).normalized() * 1.5 + Vector3(0, 2.6, 0)
-		fl.light_energy = move_toward(fl.light_energy, 0.0 if bool(p["light"]) else FILL * _gain() * (0.35 if tale.lit else 1.0), dt * 4.0)
+		fl.light_energy = move_toward(fl.light_energy, 0.0 if bool(p["light"]) else FILL * gain() * (0.35 if tale.lit else 1.0), dt * 4.0)
 	if _men.has("gran"):
 		var gl: OmniLight3D = _men["gran"]["light"]
 		var burning := tale.lit and not tale.tossed
-		gl.light_energy = move_toward(gl.light_energy, LAMP_ENERGY * _gain() if burning else 0.0, dt * 6.0)
+		gl.light_energy = move_toward(gl.light_energy, LAMP_ENERGY * gain() if burning else 0.0, dt * 6.0)
 		(_men["gran"]["cm"] as CharacterModel).hand_lantern(not tale.tossed, burning)
 	if _men.has("yura"):
 		var yl: OmniLight3D = _men["yura"]["light"]
-		yl.light_energy = move_toward(yl.light_energy, 2.8 * _gain() if bool(tale.crew["yura"]["light"]) else 0.0, dt * 2.0)
+		yl.light_energy = move_toward(yl.light_energy, 2.8 * gain() if bool(tale.crew["yura"]["light"]) else 0.0, dt * 2.0)
 
 
 func on_event(e: Dictionary) -> void:
@@ -69,11 +76,11 @@ func on_event(e: Dictionary) -> void:
 		for who: String in _men:
 			_free(who)
 		_men.clear()
-		if _tag != null:
-			_tag.queue_free()
-			_tag = null
-	elif e["kind"] == &"pro_cue" and str(e["what"]) == "vanish":
-		_drop_tag(e["pos"])
+	elif e["kind"] == &"pro_cue" and str(e["what"]) == "drag" and _ambush != null:
+		var by: Vector2 = e["to"] - e["pos"]
+		var mid: Vector2 = (e["to"] + e["pos"]) * 0.5
+		_ambush.mark([1, AmbushView.DIRT, mid.x, mid.y, 1.0, by.length(), rad_to_deg(atan2(by.x, by.y))], 50.0)
+		_ambush.mark([0, AmbushView.BLOOD, e["pos"].x, e["pos"].y, 1.0, 0.8, 0.0], 61.0)
 
 
 func _free(who: String) -> void:
@@ -90,7 +97,7 @@ func names() -> Array[Dictionary]:
 	return out
 
 
-static func _gain() -> float:
+static func gain() -> float:
 	return Graphics.light_gain() * WorldView.LANTERN_FP_GAIN
 
 
@@ -132,7 +139,7 @@ func _pose(m: Dictionary, p: Dictionary, dt: float) -> void:
 	var speed := 1.0
 	if act == "sit":
 		clip = "sit_ground"
-	elif act == "down":
+	elif act in ["down", "drag"]:
 		clip = "death_a"
 	elif v > RUN_FROM:
 		clip = "jog"
@@ -140,30 +147,8 @@ func _pose(m: Dictionary, p: Dictionary, dt: float) -> void:
 	elif v > 0.2:
 		clip = "walk"
 		speed = clampf(v / float(CharacterModel.STRIDE["walk"]), 0.8, 2.2)
-	if act == "down" and str(m["act"]) == "down":
+	if act in ["down", "drag"] and str(m["act"]) == act:
 		return   # 한 번 쓰러지면 그대로
 	m["act"] = act
 	cm.play(clip, 0.25, speed)
 
-
-## 페일이 서 있던 자리에 떨어진 이름패(쇠판과 끊어진 끈).
-func _drop_tag(at: Vector2) -> void:
-	_tag = Node3D.new()
-	for part: Array in [[Vector3(0.0, 0.03, 0.0), Vector3(0.22, 0.02, 0.14), 0.0, Color(0.42, 0.4, 0.36), 0.7],
-			[Vector3(-0.2, 0.02, 0.05), Vector3(0.24, 0.01, 0.025), 0.5, Color(0.2, 0.13, 0.08), 0.0],
-			[Vector3(-0.19, 0.02, -0.07), Vector3(0.2, 0.01, 0.025), -0.7, Color(0.2, 0.13, 0.08), 0.0]]:
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = part[3]
-		mat.metallic = part[4]
-		mat.roughness = 0.6
-		var mi := MeshInstance3D.new()
-		var box := BoxMesh.new()
-		box.size = part[1]
-		mi.mesh = box
-		mi.material_override = mat
-		mi.position = part[0]
-		mi.rotation.y = part[2]
-		_tag.add_child(mi)
-	_tag.position = Vector3(at.x, 0.0, at.y)
-	_tag.rotation.y = 0.7
-	add_child(_tag)
