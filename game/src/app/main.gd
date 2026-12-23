@@ -119,13 +119,13 @@ func _boot() -> void:
 
 	_mark("데이터·세계·화면 준비")
 	var ids: Array = data.section("world").get("maps", [world.map.id])
-	await view.prepare_maps(ids, hud.minimap, func(f: float) -> void: loading.set_progress(f * 0.35))
+	await view.prepare_maps(ids, hud.minimap, func(f: float) -> void: loading.set_progress(f * 0.25))
 	_mark("지도 짓기")
 	sound.refresh_place()
 	sound.rebuild_emitters()
 	rig.follow(view.focus_point(), 1.0)
 	if not skip_warm:
-		await view.warmup(func(f: float) -> void: loading.set_progress(0.35 + f * 0.65))
+		await view.warmup(func(f: float) -> void: loading.set_progress(0.25 + f * 0.25))   # 나머지 반은 기술·적 미리 그리기(0.5~0.8)와 지도 훑기(0.8~1) — 여기서 끝까지 차면 그 뒤가 멈춘 것처럼 보인다
 	_mark("셰이더 미리 그리기 %d" % view.warm_count)
 	if _human_start():
 		await _rehearse_all()   # 고르면 불러오는 화면 없이 바로 시작하므로 세 직업을 미리

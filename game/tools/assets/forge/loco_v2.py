@@ -66,23 +66,8 @@ def widen(c, deg=5.0, shin=0.5):
     return M.turn(c, "foot_r", [(0.0, (0, 0, deg * (1 - shin)))])
 
 
-BVH = os.environ.get("MOCAP_BVH", "/mnt/project-files/motion-1223/bvh")   ## CMU 몸짓 기록 BVH(저장소에 안 올림 — 원본 되팔기 금지)
-
-
-def cmu(src):
-    """실제 사람 달리기 기록(CMU 모션 캡처, mocap.py가 우리 뼈대로 옮김)에서 가장 잘 이어지는 한 걸음 고리(g1.3.382)."""
-    import mocap
-    path = os.path.join(BVH, src + ".bvh")
-    if not os.path.exists(path):
-        raise SystemExit(f"{path} 없음 — 몸짓 기록 BVH 자리를 MOCAP_BVH로 알려 주세요")
-    c, _ = mocap.cycle(mocap.retarget(mocap.load(path)))
-    return c
-
-
-def calm(c, k, tuck=0.0):
-    """골반 위아래 출렁임을 k배로(g1.3.382): 디딘 발은 땅에 그대로 두고, 든 발은 골반을 따라 같이 옮긴다(다리 IK).
-    tuck = 든 발이 몸 뒤로 뻗치는 길이를 그만큼 줄여 엉덩이 밑으로 접는다 — 내려다보는 카메라에선 뒤로 수평까지 차올린
-    정강이가 「뒷발 차기」로 크게 보였다(참고작 달리기는 무릎을 앞으로 끌어 다리가 몸 밑에 모인다)."""
+def calm(c, k):
+    """골반 위아래 출렁임을 k배로(g1.3.382): 디딘 발은 땅에 그대로 두고, 든 발은 골반을 따라 같이 옮긴다(다리 IK)."""
     _, P = M.fk(c)
     y = P["pelvis"][:, 1]
     d = (y - y.mean()) * (k - 1.0)
@@ -94,23 +79,37 @@ def calm(c, k, tuck=0.0):
         w = np.clip(1.0 - (h - 0.03) / 0.08, 0.0, 1.0)   # 땅에 닿음 1 → 11cm 넘게 듦 0
         tgt = P["foot_" + s_].copy()
         tgt[:, 1] += d * (1.0 - w)
-        behind = np.minimum(tgt[:, 2] - P["pelvis"][:, 2], 0.0)
-        tgt[:, 2] -= behind * tuck * (1.0 - w)
         keys = [(t, tuple(tgt[i]), 1.0) for i, t in enumerate(c.times)]
         out = M._ik(out, f"thigh_{s_}", f"calf_{s_}", f"foot_{s_}", "pelvis", keys, (0.15 * side, 0.0, 1.0), True)
     return out
 
 
-def run_legs(src, sprint_w, up, bob_k, tuck=0.35):
-    """달리기 다리(g1.3.382): 실제 사람 기록(4~4.5m/s)에 질주를 sprint_w만큼 섞어 걸음을 게임 빠르기(6~7m/s)까지 늘이고,
-    윗몸을 up° 세우고 다리를 벌리고, 골반 출렁임을 bob_k배로. 옛 판(작가 조깅 8 : 질주 2)은 한 걸음 2.8m·공중 52%·골반 12.5cm
-    출렁 — 게임 빠르기에서 1초에 2.3~2.5걸음으로 겅중겅중 떠서 뛰었다(성훈 님 12-23 「뛰는 모션 심각」). 이제 1초에 약 3걸음·6cm."""
-    legs = M.blend_loops(cmu(src), M.load("sprint"), sprint_w)
-    c = calm(widen(upright(legs, up)), bob_k, tuck)
-    sp = M.load("sprint")
-    for s_ in ("l", "r"):
-        c = M.copy_fingers(c, s_, sp, 0.1)   # 기록에는 손가락이 없다 → 가볍게 쥔 주먹
-    return c
+def squeeze(c, k):
+    """걸음 폭만 k배로(g1.3.383): 두 발의 앞뒤 자리(골반 기준)를 줄이고 다리 IK로 맞춘다 — 박자·무릎 끌어올림·팔 흔들기는 그대로.
+    디딘 발이 뒤로 밀리는 빠르기(땅 속도)도 k배가 된다."""
+    _, P = M.fk(c)
+    out = c
+    for s_, side in (("l", 1.0), ("r", -1.0)):
+        tgt = P["foot_" + s_].copy()
+        tgt[:, 2] = P["pelvis"][:, 2] + (tgt[:, 2] - P["pelvis"][:, 2]) * k
+        keys = [(t, tuple(tgt[i]), 1.0) for i, t in enumerate(c.times)]
+        out = M._ik(out, f"thigh_{s_}", f"calf_{s_}", f"foot_{s_}", "pelvis", keys, (0.15 * side, 0.0, 1.0), True)
+    return out
+
+
+def run_legs(src, speed, steps, up, bob_k):
+    """달리기 다리(g1.3.383): 힘 있게 뛰는 질주 한 벌(src)을 1초 steps걸음 박자로 맞추고 걸음 폭을 줄여 게임 빠르기(speed m/s)에
+    딱 맞춘다(재생 배율 1) → 윗몸 up° 세움 · 다리 벌림 · 골반 출렁 bob_k배.
+    옛 판(조깅 8 : 질주 2)은 한 걸음 2.8m로 겅중겅중 떴고, 382(느긋이 뛰는 사람 기록 + 질주 반반)는 두 동작을 섞어 자세가 뭉개지고
+    무릎이 내내 굽은 채 다리가 늘어져 흐느적거렸다(성훈 님 12-23 16:14). 섞지 않고 한 동작의 무릎 끌어올림·팔 치기를 살린다."""
+    c = M.load(src)
+    _, P = M.fk(c)
+    fy = P["foot_l"][:, 1]
+    on = fy < fy.min() + 0.03
+    n = int(np.sum(on & ~np.roll(on, 1))) * 2   # 한 고리의 걸음 수(왼발 디딤 × 2)
+    c = M.speed(c, steps * c.length / max(n, 1))
+    c = squeeze(c, speed / M.ground_speed(c))
+    return calm(widen(upright(c, up)), bob_k)
 
 
 def contact_start(c, bone):
@@ -177,7 +176,7 @@ def stop(run, idle, foot, idle_t=0.0, back=5.0, dip=0.07, length=0.62, settle=0.
 # ---------------------------------------------------------------- 길잡이
 def h_run():
     """달리기: 윗몸 세운 빠른 달리기, 활은 왼손에 앞·위로 비스듬히(위에서 봐도 활이 몸 앞으로 뻗어 보이게), 오른팔은 흔듦."""
-    c = run_legs("16_45", 0.5, 17, 0.6)   # 가볍고 빠른 정찰병: 1초 3.1걸음(7m/s)
+    c = run_legs("sprint", 7.0, 3.0, 30, 0.5)   # 가볍고 빠른 정찰병: 질주(Quaternius)를 7m/s·1초 3걸음에, 윗몸 앞으로 약 19°
     # 활 손은 흔들지 않고 왼 엉덩이 앞에 붙든다: 팔을 흔들면(옛 판 흔들림 55%) 뒤로 젖힐 때마다 활이 어깨 위로 넘어가
     # 쿼터뷰에서 「등에 멘 긴 흰 줄」로 보였다(성훈 님 12-22 캡처 셋째). 몸 들썩임만 따라간다.
     c = M.reach(c, "l", _follow(c, (0.25, 0.1, 0.17)), pole=(1.0, -0.4, -0.5), keep_hand=False)
@@ -189,8 +188,8 @@ def h_run():
 
 
 def l_run():
-    """점등사 달리기: 몸은 곧게, 등불 지팡이는 오른손에 세워 들고(등불이 위), 왼팔만 흔듦. 다리는 길잡이와 다른 사람의 기록."""
-    c = run_legs("09_06", 0.42, 18, 0.55)   # 등불을 흔들지 않게 더 곧고 덜 출렁: 1초 2.9걸음(6.1m/s)
+    """점등사 달리기: 몸은 곧게, 등불 지팡이는 오른손에 세워 들고(등불이 위), 왼팔만 흔듦. 다리는 길잡이와 다른 질주."""
+    c = run_legs("m_m2m_sprint", 6.2, 2.9, 36, 0.45)   # 다른 질주(Mesh2Motion)를 6.2m/s·1초 2.9걸음에, 등불이 덜 흔들리게 더 곧고 덜 출렁
     c = M.reach(c, "r", _follow(c, (-0.27, 0.12, 0.22)), pole=(-1, -0.2, -0.6), keep_hand=False)
     c = M.orient(c, "hand_r", STAFF_UP, [(0, (-0.1, 0.97, 0.0))], STAFF_SIDE, [(0, (0, -0.3, 0.95))])
     c = M.damp(c, ["upperarm_l", "lowerarm_l"], 0.2)
@@ -205,7 +204,7 @@ def _follow(c, off, bone="pelvis"):
 
 def b_run():
     """파수꾼 달리기: 무거운 달리기(run_heavy) 다리, 윗몸 세우고 다리 벌림 — 대검은 게임의 StanceIK가 오른 엉덩이 옆에서 낮게 끎."""
-    return calm(widen(upright(M.load("run_heavy"), 20)), 1.0, 0.25)   # g1.3.382: 든 발 뒤로 뻗침만 줄임(출렁은 6.5cm로 이미 낮음)
+    return widen(upright(M.load("run_heavy"), 20))
 
 
 # ---------------------------------------------------------------- 대시(세 박자: 낮추며 박차기 → 미끄러지듯 → 디뎌 멈춤)
