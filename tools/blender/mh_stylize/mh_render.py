@@ -174,6 +174,10 @@ light('key',(cen.x-0.55,cen.y+FWD*0.75,cen.z+0.55),30,0.6)
 light('fill',(cen.x+0.7,cen.y+FWD*0.6,cen.z+0.0),4,1.2)
 light('rim',(cen.x+0.3,cen.y-FWD*0.8,cen.z+0.5),30,0.5)
 light('front',(cen.x+0.05,cen.y+FWD*1.0,cen.z+0.15),10,1.5)
+if __import__('os').environ.get('WARDEN'):
+    import sys as _s; _s.path.insert(0,'/tmp/sty'); import warden_shot as WS
+    sc.cycles.samples=int(argv[2]) if len(argv)>2 else 24
+    WS.build(sc, face, eL, eR, out, sc.cycles.samples); raise SystemExit
 if __import__('os').environ.get('SELECT'):
     import sys as _s; _s.path.insert(0,'/tmp/sty'); import select_shot as SS
     if __import__('os').environ.get('OUTFIT'):
