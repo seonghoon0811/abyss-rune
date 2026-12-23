@@ -116,7 +116,7 @@ func test_no_fighting_zone_is_empty() -> void:
 		World.spawn_default = true
 		var w := World.new(default_data(), 1, id)
 		World.spawn_default = false
-		var z: Dictionary = w.map.zones[0]
+		var z: Dictionary = w.map.zones.filter(func(o: Dictionary) -> bool: return str(o["id"]) not in ["e_post", "s_post"])[0]   # 징발군 초소는 열여덟이 서는 작은 자리다
 		var c := 0
 		for e in w.enemies:
 			c += 1 if str(w.map.zone_at(e.pos).get("id", "")) == str(z["id"]) else 0

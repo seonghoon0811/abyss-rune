@@ -9,6 +9,7 @@ extends SceneTree
 var _out := "/tmp/clip_film"
 var _seq: Array = []
 var _cam := "game"
+var _moves := {}
 var _size := 480
 var _tail := 0.4
 var _zoom := 0.72
@@ -25,6 +26,10 @@ func _initialize() -> void:
 				_seq.append({"name": p[0], "speed": float(p[1]) if p.size() > 1 else 1.0,
 					"from": float(p[2]) if p.size() > 2 and p[2] != "1h" else 0.0,
 					"to": float(p[3]) if p.size() > 3 and p[3] != "1h" else -1.0, "one_hand": "1h" in p})
+		elif arg.begins_with("--move="):   # 이름@push@거리 | 이름@ease@거리@시작@끝 — 그 동작 동안 몸째 뒤로(게임의 떠밀림·일어나며 옮김, g1.3.394), 카메라가 따라감
+			for m in arg.substr(7).split(","):
+				var q := m.split("@")
+				_moves[q[0]] = q
 		elif arg.begins_with("--cam="):
 			_cam = arg.substr(6)
 		elif arg.begins_with("--kind="):
@@ -116,11 +121,23 @@ func _run() -> void:
 			cm.set("_grip_goal", 0.0)
 		print("%s 길이 %.2f · %.2f~%.2f초 · 속도 %.2f" % [s["name"], a.length, s["from"], to, s["speed"]])
 		var last := -1.0
+		var p0 := cm.position
+		var c0 := cam.position
+		var mv: Array = _moves.get(s["name"], [])
 		while cm.anim.current_animation_position < to - 0.001 and cm.anim.is_playing():
 			var now := cm.anim.current_animation_position
 			if now < last - 0.001:   # 고리 동작이 감겼다 = 한 바퀴 끝
 				break
 			last = now
+			if mv.size() >= 3:
+				var d := 0.0
+				if mv[1] == "push":
+					d = float(mv[2]) * (1.0 - exp(-6.0 * now))
+				else:
+					var u := clampf((now - float(mv[3])) / (float(mv[4]) - float(mv[3])), 0.0, 1.0)
+					d = float(mv[2]) * u * u * (3.0 - 2.0 * u)
+				cm.position = p0 - cm.global_basis.z.normalized() * d
+				cam.position = c0 + (cm.position - p0)
 			await _shot(cm, "%s ×%.2f" % [s["name"], s["speed"]])
 			n += 1
 			if n > 900:

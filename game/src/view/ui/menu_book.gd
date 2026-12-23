@@ -17,9 +17,9 @@ const TABS := {
 	"relic": ["유물"],
 	"rubbing": ["탁본"],
 }
-const SLOT_NAME := {"weapon": "무기", "offhand": "보조", "helm": "투구", "shoulder": "견갑", "chest": "상의", "gloves": "장갑",
+const SLOT_NAME := {"weapon": "무기", "armor": "상의", "greatsword": "무기", "bow": "무기", "staff": "무기", "lamp": "숨등 심지", "offhand": "보조", "helm": "투구", "shoulder": "견갑", "chest": "상의", "gloves": "장갑",
 	"pants": "하의", "boots": "장화", "amulet": "목걸이", "belt": "허리띠", "ring": "반지"}
-const RELIC_ART := {"helm": "helm", "chest": "armor", "gloves": "gloves", "boots": "boots", "amulet": "amulet", "ring": "ring", "weapon": "greatsword"}
+const RELIC_ART := {"helm": "helm", "chest": "armor", "armor": "armor", "shoulder": "armor", "pants": "boots", "belt": "amulet", "offhand": "greatsword", "greatsword": "greatsword", "bow": "bow", "staff": "staff", "gloves": "gloves", "boots": "boots", "amulet": "amulet", "ring": "ring", "weapon": "greatsword"}
 const TITLE := Color(0.95, 0.93, 0.89)
 const BODY := Color(0.96, 0.94, 0.89)
 const META := Color(0.98, 0.80, 0.52)
@@ -37,6 +37,7 @@ var _tab_hover := -1
 var _body := Control.new()
 var _k := 1.0
 var _wash: GradientTexture2D
+var _back: GradientTexture2D
 var _cards: Array = []        ## [Rect2(화면 좌표), 고름 번호] — 카드 줄(적 생김새·등불 룬 돌)
 var _mouse_body := Vector2(-1e6, -1e6)
 var _pick := 0                ## 등불: 고른 룬
@@ -75,6 +76,7 @@ func close() -> void:
 
 
 func _rebuild() -> void:
+	_pick = 0
 	_scroll = 0.0
 	_content_h = 0.0
 	_rows = _rows_of(id, tab)
@@ -182,18 +184,25 @@ func _quest_rows(t: int) -> Array[Dictionary]:
 
 
 func _oath_rows() -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
 	var g := _world.player.growth
 	var all: Dictionary = g.cfg.get("oaths", {})
-	out.append({"title": "켠 맹세", "meta": "%d / %d" % [g.oaths.size(), g.oath_slots()], "head": true,
-		"body": "맹세는 잿불 야영지의 세라에게서 켜고 끈다."})
+	var grid: Array = []
+	var ids: Array[String] = []
 	for oid: String in all:
-		if oid.begins_with("_"):
-			continue
-		var o: Dictionary = all[oid]
-		var on := g.oaths.has(oid)
-		out.append({"title": str(o.get("name", oid)), "body": str(o.get("desc", "")), "meta": "켜짐" if on else "", "dim": not on})
-	return out
+		if not oid.begins_with("_"):
+			ids.append(oid)
+	var p := clampi(_pick, 0, maxi(ids.size() - 1, 0))
+	var fe := {}
+	for i in ids.size():
+		var o: Dictionary = all[ids[i]]
+		var on := g.oaths.has(ids[i])
+		var tex := "res://assets/ui/oath_rune/%s_%s.png" % [ids[i], "on" if on else "off"]
+		grid.append({"pick": i, "tex": tex, "title": str(o.get("name", ids[i])).trim_suffix("의 맹세"), "dim": not on})
+		if i == p:
+			fe = {"tex": tex, "title": str(o.get("name", ids[i])), "sub": "켜 둔 맹세" if on else "꺼져 있음",
+				"body": str(o.get("desc", "")) + "\n맹세는 잿불 야영지의 세라에게서 켜고 끈다.", "img_h": 300}
+	return [{"feature": fe, "grid": grid, "count_label": "켠 맹세", "count": "%d / %d" % [g.oaths.size(), g.oath_slots()],
+		"cw": 130, "ch": 168, "img": 110}] as Array[Dictionary]
 
 
 ## 등불 = 룬 열두 개 × 세 단(12-23 17:51 성훈 님 확정 「룬 하나로 합치기」). 단마다 효과는 지금 게임의 패시브 큰 칸(balance passive.nodes)을
@@ -274,48 +283,97 @@ func _depth_rows() -> Array[Dictionary]:
 
 
 func _foe_rows(t: int) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
 	var g := _world.player.growth
 	var kinds: Dictionary = _world.data.balance.get("enemies", {})
-	var cards: Array = []
+	var named: Dictionary = (_world.data.balance.get("named", {}) as Dictionary).get("foes", {})
+	var list: Array[Dictionary] = []   ## {tex, title, sub, body, seen, n}
+	var seen_named := {}
+	var seen_kind := {}
 	for key: String in g.foes:
 		var r: Dictionary = g.foes[key]
 		var big := str(r["rank"]) in ["named", "boss"]
 		if big != (t == 0):
 			continue
-		var kn := str((kinds.get(str(r["kind"]), {}) as Dictionary).get("name", r["kind"]))
-		var title := str(r["name"]) if big and str(r["name"]) != "" else kn
+		var kc: Dictionary = kinds.get(str(r["kind"]), {})
+		var nid := str(r.get("nid", ""))
+		if nid == "":   # 옛 저장(이름만): 이름으로 찾음
+			for k2: String in named:
+				if str(named[k2]["name"]) == str(r["name"]):
+					nid = k2
+		var title := str(r["name"]) if big and str(r["name"]) != "" else str(kc.get("name", r["kind"]))
 		var rank := str({"boss": "보스", "named": "네임드", "elite": "정예"}.get(str(r["rank"]), ""))
-		cards.append({"tex": "res://assets/ui/foes/%s.png" % str(r["kind"]), "title": title,
-			"sub": ((str(rank) + " · ") if str(rank) != "" else "") + ("쓰러뜨림 %d" % int(r["n"]))})
-	var total := 0
-	for k: String in kinds:
-		total += 0 if k.begins_with("_") or k == "dummy" else 1
-	if t == 1:
-		out.append({"title": "만난 적", "meta": "%d / %d 종류" % [cards.size(), total], "head": true})
-	if cards.is_empty():
-		out.append({"title": "아직 쓰러뜨린 %s 없다" % ("보스나 네임드가" if t == 0 else "적이"), "dim": true})
+		var quote := ""
+		if nid != "":
+			seen_named[nid] = true
+			quote = str((named[nid].get("lines", {}) as Dictionary).get("spot", ""))
+		seen_kind[str(r["kind"])] = true
+		list.append({"tex": "res://assets/ui/foes/%s.png" % (("n_" + nid) if nid != "" else str(r["kind"])), "title": title,
+			"sub": ((rank + "  ·  ") if rank != "" else "") + "쓰러뜨림 %d" % int(r["n"]), "body": ("「%s」" % quote) if quote != "" else "",
+			"seen": true})
+	# 아직 못 만난 것 = 그림자 자리
+	if t == 0:
+		for nid: String in named:
+			if not seen_named.has(nid):
+				list.append({"tex": "res://assets/ui/foes/n_%s.png" % nid, "seen": false})
+		for k: String in kinds:
+			if not k.begins_with("_") and bool((kinds[k] as Dictionary).get("boss_body", false)) and not seen_kind.has(k):
+				list.append({"tex": "res://assets/ui/foes/%s.png" % k, "seen": false})
 	else:
-		out.append({"cards": cards, "cw": 220, "ch": 330, "img": 260})
-	return out
+		for k: String in kinds:
+			if k.begins_with("_") or k == "dummy" or bool((kinds[k] as Dictionary).get("boss_body", false)) or seen_kind.has(k):
+				continue
+			list.append({"tex": "res://assets/ui/foes/%s.png" % k, "seen": false})
+	return _codex(list, "쓰러뜨린 " + ("보스 · 네임드" if t == 0 else "적"), "아직 만나지 못했다")
+
+
+## 도감 모음(적·유물 공용): 고른 것 크게 + 모두(못 만난 것 그림자).
+func _codex(list: Array[Dictionary], label: String, unseen: String) -> Array[Dictionary]:
+	var n_seen := 0
+	var grid: Array = []
+	for i in list.size():
+		var e: Dictionary = list[i]
+		var c := {"pick": i}
+		if e.has("tex"):
+			c["tex"] = e["tex"]
+		if e.has("item"):
+			c["item"] = e["item"]
+		if bool(e["seen"]):
+			n_seen += 1
+			c["title"] = e["title"]
+		else:
+			c["title"] = "?"
+			c["shadow"] = true
+			c["dim"] = true
+		grid.append(c)
+	var p := clampi(_pick, 0, maxi(list.size() - 1, 0))
+	var fe := {}
+	if not list.is_empty():
+		var e: Dictionary = list[p]
+		fe = e.duplicate()
+		if not bool(e["seen"]):
+			fe["shadow"] = true
+			fe["title"] = "?"
+			fe["sub"] = unseen
+			fe["body"] = ""
+	return [{"feature": fe, "grid": grid, "count_label": label, "count": "%d / %d" % [n_seen, list.size()]}] as Array[Dictionary]
 
 
 func _relic_rows() -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
 	var g := _world.player.growth
-	var total := 0
-	for cls: Variant in (_world.data.balance.get("gear", {}) as Dictionary).get("uniques", {}).values():
-		total += (cls as Array).size() if cls is Array else 0
-	out.append({"title": "손에 넣은 유물", "meta": "%d / %d" % [g.relics.size(), total] if total > 0 else "%d" % g.relics.size(), "head": true})
-	var cards: Array = []
-	for rid: String in g.relics:
-		var r: Dictionary = g.relics[rid]
-		cards.append({"item": str(RELIC_ART.get(str(r["slot"]), "")), "title": str(r["name"]), "sub": str(SLOT_NAME.get(str(r["slot"]), r["slot"]))})
-	if not cards.is_empty():
-		out.append({"cards": cards, "cw": 220, "ch": 250, "img": 170})
-	if g.relics.is_empty():
-		out.append({"title": "아직 손에 넣은 유물이 없다", "dim": true})
-	return out
+	var list: Array[Dictionary] = []
+	var seen: Array[Dictionary] = []
+	for cls: String in (_world.data.balance.get("gear", {}) as Dictionary).get("uniques", {}):
+		var arr: Variant = _world.data.balance["gear"]["uniques"][cls]
+		if not (arr is Array):
+			continue
+		for u: Dictionary in arr:
+			var got := g.relics.has(str(u["id"]))
+			var e := {"item": str(RELIC_ART.get(str(u.get("slot", "")), "ring")), "seen": got, "title": str(u["name"]),
+				"sub": str(SLOT_NAME.get(str(u.get("slot", "")), u.get("slot", ""))),
+				"body": str(u.get("text", "")) + ("\n" + str(u["lore"]) if u.has("lore") else "")}
+			(seen if got else list).append(e)
+	seen.append_array(list)
+	return _codex(seen, "손에 넣은 유물", "아직 손에 넣지 못했다")
 
 
 func _rubbing_rows() -> Array[Dictionary]:
@@ -357,6 +415,7 @@ func _draw() -> void:
 	_k = minf(vs.x / 1600.0, vs.y / 900.0)
 	var it := _ring_item()
 	var gcol: Color = GameMenu.GROUPS[int(it[3])][2]
+	_draw_backdrop(vs, gcol)
 	# 머리: 돌판 + 이름 + 묶음
 	var tex: Texture2D = load("res://assets/ui/menu_rune/%s_on.png" % id) if id != "" else null
 	if tex != null:
@@ -377,23 +436,7 @@ func _draw() -> void:
 			var m := Vector2(r.position.x - 18 * _k, r.get_center().y - 4 * _k)
 			draw_colored_polygon(PackedVector2Array([m + Vector2(0, -d), m + Vector2(d, 0), m + Vector2(0, d), m + Vector2(-d, 0)]), gcol)
 		_text(f, Vector2(r.position.x, r.get_center().y + 4 * _k), str(tabs[i]), int((28 if on else 25) * _k), c, on)
-	# 글 자리 뒤 밝은 잿빛 번짐(12-23 「너무 어두워」: 검은 그늘 대신 바탕을 밝혀 읽히게, 테 없음)
 	var br := _body_rect()
-	if _wash == null:
-		var gr := Gradient.new()
-		gr.set_color(0, Color(0.86, 0.78, 0.66, 0.22))
-		gr.set_color(1, Color(0.86, 0.78, 0.66, 0.0))
-		_wash = GradientTexture2D.new()
-		_wash.gradient = gr
-		_wash.fill = GradientTexture2D.FILL_RADIAL
-		_wash.fill_from = Vector2(0.5, 0.5)
-		_wash.fill_to = Vector2(1.0, 0.5)
-		_wash.width = 256
-		_wash.height = 256
-	draw_rect(Rect2(Vector2.ZERO, vs), Color(0.78, 0.70, 0.60, 0.10))
-	draw_texture_rect(_wash, br.grow_individual(br.size.x * 0.25, br.size.y * 0.30, br.size.x * 0.25, br.size.y * 0.30), false)
-	var tw := Rect2(Vector2(40, 40) * _k, Vector2(480, 760) * _k)
-	draw_texture_rect(_wash, tw.grow(60 * _k), false, Color(gcol.lerp(Color.WHITE, 0.6), 0.7))
 	_body.position = br.position
 	_body.size = br.size
 	_body.queue_redraw()
@@ -406,6 +449,35 @@ func _draw() -> void:
 		draw_rect(bar, Color(1, 1, 1, 0.08))
 		var hh := bar.size.y * br.size.y / _content_h
 		draw_rect(Rect2(bar.position + Vector2(0, (bar.size.y - hh) * k), Vector2(bar.size.x, hh)), Color(gcol, 0.8))
+
+
+## 바탕(12-23 「뿌옇다」): 흐린 게임 화면 대신 불투명한 잿빛 판 — 위가 밝고 아래로 조금 어두운 결, 글 자리에 밝은 번짐,
+## 머리 돌판 뒤에 제 묶음 빛. 테·검은 판 없음.
+func _draw_backdrop(vs: Vector2, gcol: Color) -> void:
+	if _wash == null:
+		var gr := Gradient.new()
+		gr.set_color(0, Color(1, 1, 1, 1))
+		gr.set_color(1, Color(1, 1, 1, 0))
+		_wash = GradientTexture2D.new()
+		_wash.gradient = gr
+		_wash.fill = GradientTexture2D.FILL_RADIAL
+		_wash.fill_from = Vector2(0.5, 0.5)
+		_wash.fill_to = Vector2(1.0, 0.5)
+		_wash.width = 256
+		_wash.height = 256
+		var lg := Gradient.new()
+		lg.set_color(0, Color(0.235, 0.215, 0.195))
+		lg.set_color(1, Color(0.145, 0.135, 0.125))
+		_back = GradientTexture2D.new()
+		_back.gradient = lg
+		_back.fill_from = Vector2(0.5, 0.0)
+		_back.fill_to = Vector2(0.5, 1.0)
+		_back.width = 4
+		_back.height = 256
+	draw_texture_rect(_back, Rect2(Vector2.ZERO, vs), false)
+	var br := _body_rect()
+	draw_texture_rect(_wash, br.grow_individual(br.size.x * 0.2, br.size.y * 0.25, br.size.x * 0.2, br.size.y * 0.25), false, Color(0.95, 0.88, 0.76, 0.10))
+	draw_texture_rect(_wash, Rect2(Vector2(-40, -60) * _k, Vector2(520, 420) * _k), false, Color(gcol, 0.16))
 
 
 func _text(f: Font, at: Vector2, t: String, px: int, c: Color, shadow := false, ci: CanvasItem = null) -> void:
@@ -426,12 +498,15 @@ func _draw_body() -> void:
 func _draw_rows(rows: Array, x: float, y: float, w: float, gcol: Color) -> float:
 	var f := UiKit.serif()
 	for r: Dictionary in rows:
+		if r.has("feature"):
+			y = _draw_feature(r, x, y, w, gcol)
+			continue
 		if r.has("cards"):
 			var sw := float(r.get("side_w", 0.0)) * _k
 			var y0 := y + 14 * _k
 			y = _draw_cards(r, y0, w - sw, gcol) + 18 * _k
 			if sw > 0.0:   # 옆 칸(등불: 고른 룬의 세 단)
-				y = maxf(y, _draw_rows(r.get("side", []), x + w - sw + 28 * _k, y0 - 30 * _k, sw - 28 * _k, gcol))
+				y = maxf(y, _draw_rows(r.get("side", []), x + w - sw + 28 * _k, y0 - 6 * _k, sw - 28 * _k, gcol))
 			continue
 		var head := bool(r.get("head", false))
 		var dim := bool(r.get("dim", false))
@@ -458,15 +533,64 @@ func _draw_rows(rows: Array, x: float, y: float, w: float, gcol: Color) -> float
 	return y
 
 
+## 크게 보기 + 모음판(도감·맹세): 왼쪽 = 고른 것 큰 그림과 글(넘겨도 제자리), 오른쪽 = 모두(못 만난 것은 그림자 자리).
+func _draw_feature(r: Dictionary, x: float, y: float, w: float, gcol: Color) -> float:
+	var fw := 380.0 * _k
+	var fe: Dictionary = r["feature"]
+	var fy := 0.0   # 왼쪽은 넘기지 않음
+	var f := UiKit.serif()
+	var ir := Rect2(Vector2(x, fy + 4 * _k), Vector2(fw - 30 * _k, float(fe.get("img_h", 400)) * _k))
+	_body.draw_texture_rect(_wash, ir.grow(30 * _k), false, Color(gcol.lerp(Color.WHITE, 0.4), 0.28))
+	if fe.has("tex"):
+		var t := _tex(str(fe["tex"]))
+		if t != null:
+			var ts := t.get_size()
+			var k := minf(ir.size.x / ts.x, ir.size.y / ts.y)
+			var ds := ts * k
+			_body.draw_texture_rect(t, Rect2(ir.position + Vector2((ir.size.x - ds.x) * 0.5, ir.size.y - ds.y), ds), false,
+				Color(0.06, 0.055, 0.05, 0.9) if bool(fe.get("shadow", false)) else Color.WHITE)
+	elif str(fe.get("item", "")) != "":
+		Ash.item(_body, ir.grow(-ir.size.x * 0.12), str(fe["item"]), Color(0.06, 0.055, 0.05, 0.9) if bool(fe.get("shadow", false)) else Color.WHITE)
+	var ty := ir.end.y + 44 * _k
+	_text(f, Vector2(x, ty), str(fe.get("title", "")), int(32 * _k), TITLE, true, _body)
+	if str(fe.get("sub", "")) != "":
+		ty += 32 * _k
+		_text(UiKit.SANS, Vector2(x, ty), str(fe["sub"]), int(19 * _k), gcol.lerp(TITLE, 0.45), false, _body)
+	for para: String in str(fe.get("body", "")).split("\n"):
+		if para == "":
+			continue
+		ty += 8 * _k
+		for line: String in UiKit.wrap_words(para, UiKit.SANS_R, int(20 * _k), fw - 40 * _k):
+			ty += 30 * _k
+			_text(UiKit.SANS_R, Vector2(x, ty), line, int(20 * _k), BODY, false, _body)
+	# 오른쪽 모음판(넘김)
+	var gx := x + fw + 10 * _k
+	var gw := w - fw - 10 * _k
+	var yy := y
+	if str(r.get("count", "")) != "":
+		yy += 30 * _k
+		_text(f, Vector2(gx, yy), str(r.get("count_label", "")), int(24 * _k), gcol.lerp(TITLE, 0.55), true, _body)
+		var cw2 := UiKit.SANS.get_string_size(str(r["count"]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(19 * _k)).x
+		_text(UiKit.SANS, Vector2(gx + gw - cw2, yy), str(r["count"]), int(19 * _k), META, false, _body)
+		yy += 6 * _k
+	var cr: Dictionary = {"cards": r["grid"], "cw": r.get("cw", 118), "ch": r.get("ch", 150), "img": r.get("img", 100)}
+	var end := _draw_cards_at(cr, gx, yy + 8 * _k, gw, gcol)
+	return maxf(end, ty + 30 * _k - _scroll * 0.0)
+
+
 ## 카드 줄: 그림(적 생김새·룬 돌·장비) + 이름 + 한 줄. 돌려주는 값 = 다음 y.
 func _draw_cards(r: Dictionary, y0: float, w: float, gcol: Color) -> float:
+	return _draw_cards_at(r, 0.0, y0, w, gcol)
+
+
+func _draw_cards_at(r: Dictionary, x0b: float, y0: float, w: float, gcol: Color) -> float:
 	var cards: Array = r["cards"]
 	var cw := float(r.get("cw", 220)) * _k
 	var ch := float(r.get("ch", 300)) * _k
 	var im := float(r.get("img", 200)) * _k
 	var gap := 18.0 * _k
 	var cols := maxi(1, int((w + gap) / (cw + gap)))
-	var x0 := (w - (cols * cw + (cols - 1) * gap)) * 0.5
+	var x0 := x0b + (w - (cols * cw + (cols - 1) * gap)) * 0.5
 	var f := UiKit.serif()
 	for i in cards.size():
 		var c: Dictionary = cards[i]
@@ -483,6 +607,8 @@ func _draw_cards(r: Dictionary, y0: float, w: float, gcol: Color) -> float:
 		var ir := Rect2(pos + Vector2((cw - im) * 0.5, 10 * _k), Vector2(im, im * (1.25 if str(c.get("tex", "")).contains("/foes/") else 1.0)))
 		ir.size.y = minf(ir.size.y, ch - 76 * _k)
 		var mod := Color(1, 1, 1, 1) if not dim else Color(0.92, 0.9, 0.87, 1.0)
+		if bool(c.get("shadow", false)):
+			mod = Color(0.06, 0.055, 0.05, 0.85)
 		if c.has("tex"):
 			var t := _tex(str(c["tex"]))
 			if t != null:
@@ -495,7 +621,13 @@ func _draw_cards(r: Dictionary, y0: float, w: float, gcol: Color) -> float:
 		var ty := pos.y + ch - (44 if c.has("pips") else 40) * _k
 		var tp := int(22 * _k)
 		var tw := f.get_string_size(str(c["title"]), HORIZONTAL_ALIGNMENT_LEFT, -1, tp).x
-		_text(f, Vector2(pos.x + (cw - tw) * 0.5, ty), str(c["title"]), tp, DIM if dim else TITLE, true, _body)
+		var title := str(c["title"])
+		if tw > cw - 8 * _k:   # 긴 이름은 조금 줄이고, 그래도 넘으면 끝을 「…」로
+			tp = maxi(int(tp * (cw - 8 * _k) / tw), int(16 * _k))
+			while title.length() > 2 and f.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, tp).x > cw - 8 * _k:
+				title = title.substr(0, title.length() - 2) + "…"
+			tw = f.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, tp).x
+		_text(f, Vector2(pos.x + (cw - tw) * 0.5, ty), title, tp, DIM if dim else TITLE, true, _body)
 		if c.has("pips"):
 			for k2 in 3:
 				var m := Vector2(pos.x + cw * 0.5 + (k2 - 1) * 18 * _k, ty + 20 * _k)

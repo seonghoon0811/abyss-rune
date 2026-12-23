@@ -87,14 +87,15 @@ func test_knock_rules() -> void:
 	near(p.facing, (from - p.pos).angle(), 0.01, "친 쪽을 보며 뒤로 넘어짐")
 	check(p.shove.length() > 0.1 and p.shove.dot(p.pos - from) > 0.0, "친 반대쪽으로 밀려남")
 	eq(p.hurt_react("named", "rush", from, "charge"), "", "누워 있는 동안 다시 안 넘어짐")
-	_run(w, _cmd(p.pos), 1.25)
-	eq(p.held_kind, "rise", "1.2초 누운 뒤 일어남")
-	check(p.iframe_t > 0.5, "일어나는 동안 무적")
+	var kn: Dictionary = p._hurt_cfg["knock"]   # g1.3.393: 누움 0.75초·일어남 0.8초(값은 balance에서 읽음)
+	_run(w, _cmd(p.pos), float(kn["time"]) + 0.05)
+	eq(p.held_kind, "rise", "누운 뒤 일어남")
+	check(p.iframe_t > float(kn["rise"]) - 0.15, "일어나는 동안 무적")
 	check(not p.take_hit(30.0), "일어나는 동안 안 맞음")
-	_run(w, _cmd(p.pos), 1.0)
+	_run(w, _cmd(p.pos), float(kn["rise"]) + 0.05)
 	eq(p.held_kind, "", "일어나 풀림")
 	eq(p.hurt_react("boss", "slam", from, "leap"), "", "넘어진 뒤 10초 안엔 다시 안 넘어짐")
-	_run(w, _cmd(p.pos), 9.0)
+	_run(w, _cmd(p.pos), float(kn["again"]) - float(kn["rise"]))   # 넘어진 때부터 누움 + 10초가 지나도록
 	eq(p.hurt_react("boss", "slam", p.pos + Vector2(0, 3), "leap"), "knock", "10초 뒤엔 다시 넘어짐")
 
 
@@ -147,3 +148,22 @@ func test_world_order_knocks() -> void:
 	p.iframe_t = 0.0
 	w._resolve_order(e.id, lo)
 	eq(p.held_kind, "", "남는 장판의 다시 맞음은 안 넘어뜨림")
+
+
+## g1.3.394: 길잡이는 일어나며 뒤로 짚고 넘어 구름 — 친 쪽 반대로 rise_move 거리만큼 옮겨 감(동작 forge/hurt.py ROLL_H와 같은 박자), 파수꾼은 제자리.
+func test_rise_move() -> void:
+	for cid: String in ["hunter", "berserker"]:
+		var w := _world(false, true)
+		var p := w.player
+		p.class_id = cid
+		var kn: Dictionary = p._hurt_cfg["knock"]
+		var from := p.pos + Vector2(0, 3)
+		eq(p.hurt_react("boss", "slam", from, "smash"), "knock", "%s 넘어짐" % cid)
+		_run(w, _cmd(p.pos), float(kn["time"]) + 0.02)
+		eq(p.held_kind, "rise", "%s 일어나는 중" % cid)
+		var at := p.pos
+		_run(w, _cmd(p.pos), float(kn["rise"]))
+		var mv: Array = (kn.get("rise_move", {}) as Dictionary).get(cid, [0.0, 0.0, 1.0])
+		near(p.pos.distance_to(at), float(mv[0]), 0.15, "%s 일어나며 옮겨 간 거리" % cid)
+		if float(mv[0]) > 0.0:
+			check((p.pos - at).dot(at - from) > 0.0, "%s 친 쪽 반대로 물러남" % cid)

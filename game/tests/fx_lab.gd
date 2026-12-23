@@ -66,11 +66,16 @@ func _go() -> void:
 	mi.material_override = mat
 	mi.custom_aabb = AABB(Vector3(-50, -5, -50), Vector3(100, 50, 100))
 	w.add_child(mi)
+	if "--volt" in OS.get_cmdline_user_args():   # 불 대신 번개
+		l.light_color = Color(0.45, 0.68, 1.0)
 	for ks in kinds.split(","):
 		var k := int(ks)
 		var half: Vector3 = [Vector3(2.4, 3.2, 2.4), Vector3(2.8, 2.8, 1.7), Vector3(2.6, 3.4, 1.5), Vector3(3.0, 2.6, 3.0), Vector3(3.6, 1.8, 3.6)][k]
 		mm.set_instance_transform(0, Transform3D(Basis.from_scale(half), Vector3.ZERO))
 		mm.set_instance_color(0, [Color(.8, 1, 0, 0), Color(.8, 1, 0, 0), Color(.8, 1, 1, 0), Color(1, 1, 0, 0), Color(1, 1, 2.6, 3.3)][k])
+		if "--volt" in OS.get_cmdline_user_args():
+			var c0 := mm.get_instance_color(0)
+			mm.set_instance_color(0, Color(-1.0, 1.0, c0.b, c0.a))
 		for i in 6:
 			var t: float = T[k][i]
 			var custom := Color(k, t * 0.8, t, 0.37) if k < 3 else Color(k, t, clampf((t - 2.2) / 0.8, 0.0, 1.0) if k == 3 else 0.0, 0.37)

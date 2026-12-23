@@ -440,6 +440,7 @@ func _process(delta: float) -> void:
 	_check_cards()
 	if world == null or view == null or hud == null:
 		return
+	var ts := Time.get_ticks_usec()
 	if sound != null:
 		sound.tick(delta, paused or not playing)
 	if not playing:
@@ -454,7 +455,9 @@ func _process(delta: float) -> void:
 			return
 		hud.tick(delta)
 		return
+	hitch.main_begin(ts)
 	hitch.frame(get_viewport().get_viewport_rid(), "%s/%s%s" % [world.map.id, world.zone_id, " 싸움" if hud.target.engaged() else ""])
+	HitchLog.add(&"소리", ts)
 	var t0 := Time.get_ticks_usec()
 	var cmd := router.sample()
 	if router.lost_focus:
@@ -509,7 +512,9 @@ func _process(delta: float) -> void:
 		t2 = Time.get_ticks_usec()
 		hud.on_events(events)
 		HitchLog.add(&"소식 글자", t2)
+		t2 = Time.get_ticks_usec()
 		sound.on_events(events)
+		HitchLog.add(&"소리", t2)
 		for e in events:
 			if SAVE_EVENTS.has(e["kind"]):
 				_save()
@@ -528,6 +533,7 @@ func _process(delta: float) -> void:
 	HitchLog.add(&"창", t3)
 	_auto_check(delta)
 	hud.add_script_time(Time.get_ticks_usec() - t0)
+	hitch.main_done()
 
 
 ## 소식 중 아직 3D 그림이 없거나 훑어 두지 않은(셰이더 준비 안 된) 지도로 바뀐 것이 있으면 그 id.
