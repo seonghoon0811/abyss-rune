@@ -100,6 +100,21 @@ def pad(c, length):
     return c if c.length >= length else M.warp(c, [(0.0, 0.0), (c.length, c.length), (length, c.length)])
 
 
+def sway(c, rod, foot, much, keys):
+    """땅에 짚은 무기는 땅에 닿은 끝(원점에서 foot)을 축으로 몸이 가는 쪽을 따라 기운다 — 허공에 못 박힌 것처럼 서 있지 않게.
+    much = 가슴이 움직인 몫 가운데 따라가는 비율 · keys = 짚고 있는 동안 1 [(t, w)]"""
+    org, ax, wd = rod
+    _, P = M.fk(c)
+    d = P["spine_03"] - P["spine_03"].mean(0) if keys is None else P["spine_03"] - P["spine_03"][0]
+    w = much * (np.ones(c.T) if keys is None else curve(c, keys))
+    d = np.stack([A._soft(d[:, i], 5) * w for i in range(3)], 1) * [1.0, 0.0, 1.0]
+    f = org + ax * foot
+    r = np.linalg.norm(ax[0] * foot) * 1.7                       # 손이 쥐는 높이쯤
+    s = np.sign(foot)
+    new = unit(ax * r - s * d)                                   # 발끝에서 손 쪽으로 d만큼 넘어간다
+    return f - new * foot, new, unit(wd - (wd * new).sum(1, keepdims=True) * new)
+
+
 def idle_weapon(kind):
     """서기 동작에서 무기 원점·방향(모델 공간)."""
     c = M.load(KINDS[kind])
@@ -149,12 +164,18 @@ def fingers(c, side):
     return M.copy_fingers(c, side, M.load(FINGERS[side][0]), 0.0)
 
 
-def hands(c, side, rod, slide, weight, thumb=1.0, fix=None, kind=""):
-    """막대 rod를 side 손으로: slide = 쥐는 자리 [(t, s)] · weight [(t, w)] · fix = 무기가 손에 붙는 정도 [(t, w)]."""
+def hands(c, side, rod, slide, weight, thumb=1.0, fix=None, kind="", stuck=None):
+    """막대 rod를 side 손으로: slide = 쥐는 자리 [(t, s)] · weight [(t, w)] · fix = 무기가 손에 붙는 정도 [(t, w)].
+    stuck = 막대가 주먹 구멍(0)에서 게임이 무기를 붙이는 자리(1)로 옮겨 가는 정도 [(t, w)] — 없으면 fix와 같다."""
     org, ax, wd = rod
     s = curve(c, slide)
     F = None if fix is None else np.stack([frame(kind, ax[i], wd[i]) for i in range(c.T)])
-    return A.hold(c, side, org + ax * s[:, None], ax, np.full(c.T, thumb), curve(c, weight), ELBOW[side], F, None if fix is None else curve(c, fix))
+    palm = None
+    if kind:
+        _, a, _, o = WEAPON[kind]
+        g = curve(c, stuck or fix)[:, None]
+        palm = A.HOLE[side] * (1 - g) + (np.array(o) + np.array(a) * ATTACH[kind]) * g
+    return A.hold(c, side, org + ax * s[:, None], ax, np.full(c.T, thumb), curve(c, weight), ELBOW[side], F, None if fix is None else curve(c, fix), palm)
 
 
 def mix(a, b, w, side):
@@ -187,7 +208,7 @@ PLANT = {
 # 등불 지팡이: 아래 끝이 원점에서 0.62m
 STAND = {
     "log": ((-0.18, 0.62, 0.31), (0.0, 1.0, -0.02), (1.0, 0.0, 0.0)),
-    "knl": ((-0.19, 0.62, 0.47), (0.0, 1.0, -0.02), (1.0, 0.0, 0.0)),
+    "knl": ((-0.19, 0.62, 0.51), (0.0, 1.0, -0.02), (1.0, 0.0, 0.0)),
 }
 # 활: 몸 왼쪽 바깥
 REST = {
@@ -236,15 +257,16 @@ def loop_clip(seat, kind):
         return c, None, 0.0, [("l", a)], bow_rod(c)
     P = (PLANT if kind == "gs" else STAND)[seat]
     rod = rod_path(c, [(0.0, *P), (n, *P)])
+    rod = sway(c, rod, 1.4 if kind == "gs" else -0.62, 0.25 if kind == "gs" else 1.0, None)
     c = fingers(fingers(c, "l"), "r")
-    s = GRIP[kind]
+    s = GRIP.get(f"{seat}_{kind}", GRIP[kind])
     th = -1.0 if kind == "gs" else 1.0
     c, a = hands(c, "r", rod, [(0.0, s[0]), (n, s[0])], on, th)
     c, b = hands(c, "l", rod, [(0.0, s[1]), (n, s[1])], on, th)
     return c, rod, 99.0, [("r", a), ("l", b)], rod
 
 
-GRIP = {"gs": (0.07, -0.08), "staff": (0.40, 0.22)}     # 오른손·왼손이 쥐는 자리
+GRIP = {"gs": (0.07, -0.08), "staff": (0.40, 0.22), "knl_staff": (0.24, 0.06)}     # 오른손·왼손이 쥐는 자리(무릎 꿇으면 어깨가 낮아 더 아래)
 
 
 def bow_rod(c):
@@ -278,7 +300,7 @@ def rise(seat, kind):
             c = on_knee(c, "r", "r" if seat == "log" else "l", [(0.0, 1.0), (0.75, 1.0), (1.25, 0.0), (total, 0.0)])
         return c, None, 0.0, [("l", m)], bow_rod(c), {}
     c = fingers(fingers(c, "l"), "r")
-    sr, sl = GRIP[kind]
+    sr, sl = GRIP.get(f"{seat}_{kind}", GRIP[kind])
     if kind == "gs":
         o, a, w = (np.array(v) for v in PLANT[seat])
         a = unit(a)
@@ -290,8 +312,9 @@ def rise(seat, kind):
             (0.0, o, a, w), (dip, o, a, w), (out, top, a, w),
             (out + 0.28, (-0.33, 1.18, 0.31 + z), (0.05, -0.62, 0.78), (0.8, 0.45, 0.35)),
             (out + 0.55, (-0.33, 1.04, 0.24 + z), (0.05, 0.35, 0.93), (0.45, -0.75, 0.45)), (total - 0.12, io, ia, iw), (total, io, ia, iw)])
+        rod = sway(c, rod, 1.4, 0.12, [(0.0, 0.0), (0.4, 1.0), (up, 1.0), (dip, 0.0), (total, 0.0)])
         r0, m0 = hands(c, "r", rod, [(0.0, sr), (total, sr)], [(0.0, 1.0), (total, 1.0)], -1.0)
-        r1, m1 = hands(c, "r", rod, [(0.0, 0.1), (total, 0.1)], [(0.0, 1.0), (total, 1.0)], 1.0)
+        r1, m1 = hands(c, "r", rod, [(0.0, 0.1), (total, 0.1)], [(0.0, 1.0), (total, 1.0)], 1.0, None, "gs", [(0.0, 1.0), (total, 1.0)])
         k = curve(c, [(0.0, 0.0), (out - 0.02, 0.0), (out + 0.26, 1.0), (total, 1.0)])
         d = mix(r0, r1, k, "r")
         # 바로 쥔 뒤에는 검이 손을 따라 돈다: 뽑혀 나오는 동안 날의 폭을 그 손에 맞게 돌려 둔다
@@ -309,10 +332,11 @@ def rise(seat, kind):
     hi = np.array([-0.05, 1.30, 0.32 + z])
     rod = rod_path(c, [(0.0, o, a, w), (lift - 0.05, o, a, w), (top, hi, (0.03, 0.985, 0.17), w), (slam - 0.16, hi + np.array([0.0, 0.03, -0.02]), (0.03, 0.99, 0.12), w),
                        (slam, hit, (0.0, 1.0, 0.03), w), (slam + 0.42, hit, (0.0, 1.0, 0.03), w), (total - 0.12, io, ia, iw), (total, io, ia, iw)])
+    rod = sway(c, rod, -0.62, 0.32, [(0.0, 0.0), (0.4, 1.0), (up, 1.0), (lift, 0.0), (total, 0.0)])
     c0 = c
-    c, m0 = hands(c, "r", rod, [(0.0, sr), (0.6, sr), (up, 0.64), (lift, 0.64), (top, 0.30), (slam - 0.16, 0.30), (slam, 0.46), (slam + 0.42, 0.46), (total - 0.12, 0.0), (total, 0.0)], [(0.0, 1.0), (total, 1.0)], 1.0,
+    c, m0 = hands(c, "r", rod, [(0.0, sr), (0.35, sr), (0.75, 0.62), (1.2, 0.64), (lift, 0.64), (top, 0.30), (slam - 0.16, 0.30), (slam, 0.46), (slam + 0.42, 0.46), (total - 0.12, 0.0), (total, 0.0)], [(0.0, 1.0), (total, 1.0)], 1.0,
                   [(0.0, 0.0), (slam + 0.6, 0.0), (total - 0.12, 1.0), (total, 1.0)], "staff")
-    c, m1 = hands(c, "l", rod, [(0.0, sl), (0.6, sl), (up, 0.48), (lift, 0.48), (top, 0.06), (slam - 0.16, 0.06), (slam, 0.30), (total, 0.30)],
+    c, m1 = hands(c, "l", rod, [(0.0, sl), (0.65, sl), (1.0, 0.44), (1.35, 0.48), (lift, 0.48), (top, 0.06), (slam - 0.16, 0.06), (slam, 0.30), (total, 0.30)],
                   [(0.0, 1.0), (slam + 0.38, 1.0), (slam + 0.72, 0.0), (total, 0.0)], 1.0)
     return back_to(c, c0, [(0.0, 1.0), (total - 0.10, 1.0), (total - 0.02, 0.0), (total, 0.0)]), rod, total - 0.11, [("r", m0), ("l", m1)], rod, {"slam": slam, "lamp": top}
 

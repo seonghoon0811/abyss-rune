@@ -10,7 +10,7 @@ motion_forge._ik는 위팔·아래팔을 가장 짧은 길로 돌리기만 해�
 import numpy as np
 import motion_forge as M
 
-PALM = {"r": np.array([-0.037, 0.068, 0.005]), "l": np.array([-0.0256, 0.0717, 0.004])}   # 손 뼈 안에서 막대가 지나는 자리
+HOLE = {"r": np.array([-0.031, 0.093, -0.005]), "l": np.array([0.031, 0.095, -0.012])}   # 쥔 주먹의 구멍 가운데(손가락 뼈 자리로 잼)
 THUMB = np.array([0.0, 0.2564, 0.9666])                                                   # 막대가 엄지 쪽으로 나가는 방향
 HINGE_U = {"r": np.array([0.957, 0.0, -0.291]), "l": np.array([0.871, 0.0, 0.491])}
 MEAN = {"r": np.array([0.093, 0.136, -0.072, 0.984]), "l": np.array([0.079, -0.081, 0.056, 0.992])}
@@ -85,13 +85,15 @@ def _reach(c, side, point, weight):
     return out
 
 
-def hold(c, side, point, axis, thumb, weight, elbow, fixed=None, fix_w=None):
+def hold(c, side, point, axis, thumb, weight, elbow, fixed=None, fix_w=None, palm=None):
     """side 손으로 막대를 쥔다.
     point(T,3) 막대 위 쥐는 자리 · axis(T,3) 막대 방향 · thumb(T) +1이면 엄지가 axis 쪽, -1이면 반대쪽
     weight(T) 0이면 원래 동작 · elbow 팔꿈치가 향하기 좋은 쪽(모델 공간)
     fixed(T,3,3)·fix_w(T) 무기가 손에 붙은 뒤의 손 방향(그때는 막대 둘레로 돌지 못함)
+    palm(T,3) 손 뼈 안에서 막대가 지나는 자리 — 없으면 주먹 구멍 가운데
     돌려주는 값 = (동작, 재는 값)"""
     T = c.T
+    palm = np.repeat(HOLE[side][None], T, 0) if palm is None else palm
     c = _reach(c, side, point, weight)
     G, P = M.fk(c)
     S = P[f"upperarm_{side}"]
@@ -113,7 +115,7 @@ def hold(c, side, point, axis, thumb, weight, elbow, fixed=None, fix_w=None):
             f = M._mat2q(np.repeat(fixed[:, None], phi_.shape[1], 1).reshape(-1, 3, 3))
             q = M.qslerp(q, f, np.repeat(fix_w, phi_.shape[1]))
             R = _q2m(q).reshape(R.shape)
-        W = point[:, None] - R @ PALM[side]
+        W = point[:, None] - (R @ palm[:, None, :, None])[..., 0]
         d = W - S[:, None]
         L = np.linalg.norm(d, axis=-1)
         D = np.clip(L, abs(la - lb) + 0.02, (la + lb) * 0.995)
@@ -146,8 +148,9 @@ def hold(c, side, point, axis, thumb, weight, elbow, fixed=None, fix_w=None):
     cost += 0.35 * (np.abs(rotv(turn)[:, 1]).reshape(T, k) / 60.0) ** 2           # 어깨 돌림이 작을수록
     tw, sw = shoulder(side, M._mat2q((np.swapaxes(np.repeat(_q2m(G[f"clavicle_{side}"])[:, None], k, 1), -1, -2) @ Um).reshape(-1, 3, 3)))
     cost += ((np.maximum(np.abs(tw) - 45, 0) / 18) ** 2 + (np.maximum(sw - 90, 0) / 12) ** 2).reshape(T, k)   # 어깨 천이 찢기지 않는 범위
-    cost += 1.6 * (1 - np.cos(PS.reshape(1, -1)))                                   # 팔꿈치가 편한 쪽
+    cost += 3.5 * (1 - np.cos(PS.reshape(1, -1)))                                   # 팔꿈치가 편한 쪽
     cost += (np.abs(miss) / 0.01) ** 1.5
+    cost += (np.maximum(E[..., 1] - S[:, None, 1] + 0.05, 0) / 0.05) ** 2          # 팔꿈치가 어깨 위로 들리지 않게
     for q, rad in ((E, 0.21), ((E + W2) * 0.5, 0.17)):
         a, b = chest[1][:, None], (P["neck_01"])[:, None]
         t = np.clip(((q - a) * (b - a)).sum(-1) / ((b - a) ** 2).sum(-1), 0, 1)[..., None]
