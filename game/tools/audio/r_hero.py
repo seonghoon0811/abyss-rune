@@ -326,7 +326,7 @@ def _bow_draw(rng, dur: float = 0.25) -> np.ndarray:
 def _bow_release(rng, power: float = 1.0) -> np.ndarray:
     """시위 놓음: 둔탁한 퉁 + 시위 떨림 + 화살 떠남."""
     f = rng.uniform(90, 120) / power ** 0.3
-    twang = real.twang(f, 0.35, rng, 0.07) * 0.6   # g1.3.466: 실제 줄 녹음
+    twang = real.twang(f, 0.35, rng, 0.07) * 0.6   # g1.3.467: 실제 줄 녹음
     snap = bp(noise(0.05, rng), 800, 4000) * env_exp(0.05, 0.008) * 1.2
     thump = dsp.thump(0.2, 160, 70, 0.04) * 0.6
     leave = kit.whoosh(0.22, rng, 1500, 5000, 0.25, q=2.5) * 0.6

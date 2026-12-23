@@ -38,7 +38,7 @@ def growl(rng, dur: float = 0.9, f0: float = 60, rough: float = 1.0) -> np.ndarr
     x = dsp.pad(x, sec(dur))[: sec(dur)]
     x = x * env_points(dur, [(0, 0), (0.03, 1), (dur * 0.75, 0.85), (dur, 0)])
     x *= (np.sqrt(np.mean(syn ** 2)) + 1e-9) / (np.sqrt(np.mean(x ** 2)) + 1e-9)
-    return x * 0.95 + syn * 0.08   # g1.3.466: 합성 0.2 → 0.08
+    return x * 0.95 + syn * 0.08   # g1.3.467: 합성 0.2 → 0.08
 
 
 def _growl_syn(rng, dur: float, f0: float, rough: float) -> np.ndarray:
@@ -534,7 +534,7 @@ def _b_phase2(rng, i):
 
 @snd("boss/groggy", n=2, cat="boss", max=1, desc="보스 무력화: 무릎 꿇음 + 쇠 울림 + 거친 숨")
 def _b_groggy(rng, i):
-    ring = dsp.bell(612, 2.0, rng, 0.8) * 0.12   # g1.3.466: 실제 종 녹음
+    ring = dsp.bell(612, 2.0, rng, 0.8) * 0.12   # g1.3.467: 실제 종 녹음
     breath = dsp.pshift(kit.seg("HMNBrth_MaleBreathing", rng, -30, 0.25, 1.2), -7)
     return mix((kit.ground_slam(rng, 0.8), 0, 1.0), (ring, 0, 1.0), (breath * 0.6, 0.4, 1.0), (breath * 0.5, 1.2, 1.0))
 

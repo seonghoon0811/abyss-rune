@@ -282,7 +282,7 @@ def _kalbaram_big(rng, i):
 def _me_gather(rng, i):
     d = 0.9
     roar = fire_real(d, rng, 1.2) * env_points(d, [(0, 0.1), (d, 1.0)]) * 0.7
-    heat = real.glide(70, 110, d, rng)   # g1.3.466: 톱니파 → 실제 현
+    heat = real.glide(70, 110, d, rng)   # g1.3.467: 톱니파 → 실제 현
     heat = lp(heat, 400) * env_points(d, [(0, 0), (d, 0.25)])
     lift = kit.whoosh(0.4, rng, 150, 900, 0.7, weight=2.4) * 0.6
     return mix((lift, 0, 1.0), (pick("CLOTHMvmt_MovementWithGear", rng) * 0.4, 0, 1.0), (roar, 0.05, 1.0), (heat, 0.05, 1.0))
@@ -320,7 +320,7 @@ def _hq(rng, i):
 
 def _twang(rng, power: float = 1.0) -> np.ndarray:
     f = rng.uniform(85, 110) / power ** 0.3
-    tw = real.twang(f, 0.4, rng, 0.08) * 0.6   # g1.3.466: 사인 배음 → 실제 줄 뜯는 녹음
+    tw = real.twang(f, 0.4, rng, 0.08) * 0.6   # g1.3.467: 사인 배음 → 실제 줄 뜯는 녹음
     snap = bp(noise(0.05, rng), 800, 4000) * env_exp(0.05, 0.008) * 1.2
     return mix((snap, 0, 1.0), (tw, 0, 1.0), (dsp.thump(0.2, 170, 70, 0.04), 0, 0.6 * power))
 
