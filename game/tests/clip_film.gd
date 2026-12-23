@@ -118,6 +118,10 @@ func _run() -> void:
 	var n := 0
 	for s: Dictionary in _seq:
 		var a: Animation = cm.anim.get_animation(s["name"]) if cm.anim.has_animation(s["name"]) else null
+		if str(s["name"]).begins_with("skill:"):   # 게임 안 기술 박자 그대로(ActorView 기술 표의 from·hit·warp, g1.3.398)
+			await _skill_shot(cm, str(s["name"]).substr(6))
+			n += 1
+			continue
 		if a == null and cm.rig != null and MotionLib.has(str(s["name"])):   # 열쇠 자세(MotionRig, 파수꾼 서기 guard_idle) — 2초
 			cm.play_motion(str(s["name"]), 1.0, 0.0, 0.2)
 			print("%s 열쇠 자세 2초" % s["name"])
@@ -163,6 +167,46 @@ func _run() -> void:
 
 
 var _n := 0
+
+
+## 기술 하나를 게임처럼 재생: 기술 표에서 동작·시작·맞는 순간·재생 빠르기(warp)를 찾아 장마다 빠르기를 바꿈. 맞는 순간 앞뒤 3장은 표시.
+func _skill_shot(cm: CharacterModel, id: String) -> void:
+	var sc: Dictionary = {}
+	if ActorView.SKILL_CLIPS.has(StringName(id)):
+		sc = ActorView.SKILL_CLIPS[StringName(id)]
+	for cid: String in ActorView.CLASS_CLIPS:
+		var sk: Dictionary = ActorView.CLASS_CLIPS[cid].get("skills", {})
+		if sk.has(StringName(id)):
+			sc = sk[StringName(id)]
+	if sc.is_empty() or not cm.anim.has_animation(str(sc["anim"])):
+		print(id, " 기술 없음")
+		return
+	var an := str(sc["anim"])
+	var a: Animation = cm.anim.get_animation(an)
+	var until := float(sc.get("until", 0.0))
+	var to := until if until > 0.0 else a.length
+	if bool(sc.get("one_hand", false)):
+		cm.set("_grip_goal", 0.0)
+	cm.play_from(an, float(sc.get("from", 0.0)), ActorView.clip_rate(sc, float(sc.get("from", 0.0))), 0.06)
+	print("%s = %s 맞음 %.2f · %.2f~%.2f" % [id, an, float(sc["hit"]), float(sc.get("from", 0.0)), to])
+	var g := 0.0
+	var hit_g := -1.0
+	while cm.anim.current_animation_position < to - 0.001 and cm.anim.is_playing():
+		var pos := cm.anim.current_animation_position
+		cm.set_anim_speed(ActorView.clip_rate(sc, pos))
+		if hit_g < 0.0 and pos >= float(sc["hit"]):
+			hit_g = g
+			print("맞음 장 %d (%s, %.2f초)" % [_n, id, g])
+		var tag := "%s %.2f초" % [id, g]
+		if hit_g >= 0.0 and g - hit_g < 0.1:
+			tag += " ◆맞음"
+		await _shot(cm, tag)
+		g += 1.0 / 30.0
+		if g > 4.0:
+			break
+	cm.play(str(CharacterModel.KIND_MOVES[_kind]["idle"]) if CharacterModel.KIND_MOVES.has(_kind) else "gs_idle", 0.2, 1.0)
+	for i in 12:
+		await _shot(cm, "준비")
 
 
 func _shot(_cm: CharacterModel, _label: String) -> void:

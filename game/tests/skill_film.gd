@@ -100,13 +100,10 @@ func _run() -> void:
 			_mv(-ahead * 4.0), ["key", "dash"], ["wait", 2.4]]
 	elif not _cast.is_empty():
 		_pack(stand + ahead * 6.0, ahead, side, 5)
-		for c: Array in _cast:
-			if not pl.equip_skill(StringName(c[0]), str(c[1])):
-				push_error("끼우기 실패: %s" % str(c))
 		var k := 0
-		for c: Array in _cast:
+		for c: Array in _cast:   # 칸마다 쓰기 바로 앞에 끼움(같은 칸에 여러 기술을 차례로 — g1.3.398)
 			var sway := side * (1.5 if k % 2 == 0 else -1.5)
-			steps += [_mv(ahead * 1.5 + sway), ["wait", 0.45], ["key", str(c[0])], ["wait", 2.4]]
+			steps += [["equip", str(c[0]), str(c[1])], _mv(ahead * 1.5 + sway), ["wait", 0.45], ["key", str(c[0])], ["wait", 2.4]]
 			k += 1
 	elif _runs:
 		steps += [_mv(ahead * 7.0), ["wait", 0.55], _mv(side * 4.5 + ahead * 2.0), ["wait", 1.6], ["wait", 0.5],
