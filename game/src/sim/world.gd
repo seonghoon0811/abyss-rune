@@ -3040,7 +3040,8 @@ func leave_strip(a: Vector2, b: Vector2, r: float, t: float, key: StringName) ->
 const POP_STEP := 0.07   ## 호를 따라 터지는 간격(초)
 
 
-## 터짐 자리: 파수꾼의 90° 넘는 부채꼴 베기는 호 위 셋(칼이 지나간 차례 = 오른쪽→왼쪽), 그 밖은 판정 가운데 하나.
+## 터짐 자리: 파수꾼의 90° 넘는 부채꼴 베기는 호 위 셋을 칼이 지나간 차례로, 그 밖은 판정 가운데 하나.
+## 차례 = 판정 칸 sweep(1 = 몸 왼쪽 → 오른쪽, 단죄 b_exec에서 잰 칼끝 길, −1 = 반대). Vector2.rotated(+) = 몸 오른쪽.
 func pop_spots(p: Dictionary, res: Dictionary, sdir: Vector2) -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	var ang := float(p.get("angle", 0.0))
@@ -3048,8 +3049,9 @@ func pop_spots(p: Dictionary, res: Dictionary, sdir: Vector2) -> Array[Vector2]:
 		var o: Vector2 = res["a"]
 		var rr := float(res["r"]) * 0.62
 		var h := deg_to_rad(minf(ang, 300.0)) / 3.0
+		var sw := -1.0 if float(p.get("sweep", 1.0)) < 0.0 else 1.0
 		for j in 3:
-			out.append(o + sdir.rotated(h * float(1 - j)) * rr)
+			out.append(o + sdir.rotated(h * float(j - 1) * sw) * rr)
 		return out
 	out.append(res["center"])
 	return out
