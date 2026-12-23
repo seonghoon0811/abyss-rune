@@ -881,10 +881,10 @@ func bag_add(item: Dictionary) -> bool:
 
 
 ## 도감: 쓰러뜨린 적 하나를 적는다(World._on_kill).
-func note_foe(kind: String, name: String, rank: String) -> void:
+func note_foe(kind: String, name: String, rank: String, nid := "") -> void:
 	var big := rank == "named" or rank == "boss"
 	var key := ("%s:%s" % [rank, name]) if big and name != "" else kind
-	var row: Dictionary = foes.get(key, {"kind": kind, "name": name if big else "", "rank": rank if big else "normal", "n": 0})
+	var row: Dictionary = foes.get(key, {"kind": kind, "name": name if big else "", "rank": rank if big else "normal", "n": 0, "nid": nid})
 	row["n"] = int(row["n"]) + 1
 	foes[key] = row
 

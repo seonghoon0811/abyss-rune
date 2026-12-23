@@ -1902,7 +1902,7 @@ func in_k(e: Enemy) -> float:
 func _on_kill(e: Enemy, dir: Vector2, depth := 0) -> void:
 	kills += 1
 	if player != null and player.growth != null:
-		player.growth.note_foe(e.kind, e.name, e.rank)
+		player.growth.note_foe(e.kind, e.name, e.rank, e.named_id)
 	if e.crack_t > 0.0 and not e.crack_spread.is_empty():   # 천 개의 상처 a 번지는 금: 금 간 적이 쓰러지면 곁 적 n에게 금과 상처
 		var sp := e.crack_spread
 		var cr := {"t": e.crack_t, "mul": e.crack_mul, "spread": sp, "shatter": e.crack_shatter}
