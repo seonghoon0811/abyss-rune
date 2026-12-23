@@ -1,5 +1,5 @@
 extends "res://tests/quest_shots.gd"
-## 프롤로그 「수레와 사람들」 찍기(g1.3.433). 부르는 법은 quest_shots와 같다: -s res://tests/prologue_shots.gd -- --out=/tmp/pro [--only=dark,wake]
+## 프롤로그 「수레와 사람들」 찍기(g1.3.434). 부르는 법은 quest_shots와 같다: -s res://tests/prologue_shots.gd -- --out=/tmp/pro [--only=dark,wake]
 
 
 func _go(at: Vector2) -> void:

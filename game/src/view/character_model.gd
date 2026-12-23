@@ -2331,6 +2331,11 @@ func has_move(n: String) -> bool:
 	return true
 
 
+## 그 동작(없으면 null). 몸에 아직 안 담긴 동작도 찾으므로 anim.get_animation 대신 쓴다.
+func move_of(n: String) -> Animation:
+	return anim.get_animation(n) if has_move(n) else null
+
+
 var _detail := true
 var _rested: Array[SkeletonModifier3D] = []
 

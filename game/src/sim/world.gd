@@ -78,7 +78,7 @@ var _pack_zone: Dictionary = {}      ## 무리 번호 → 처음 자리의 구�
 var _hold_hint_t: Dictionary = {}    ## 구역 id → 마지막 '잠긴 등불' 알림 시각
 ## 지하 기록 조각(g1.3.74): "지도id/기록id" → true. 다가가면 한 번 읽힌다(판 안에서 유지).
 var records_read: Dictionary = {}
-var texts_read: Dictionary = {}   ## 읽은 글 전부(기록·탁본·잔해에 남은 글) "지도/id" → true, 읽은 차례(g1.3.434, 기록 창 — RecordBook). 조건(records:N)은 records_read만 센다
+var texts_read: Dictionary = {}   ## 읽은 글 전부(기록·탁본·잔해에 남은 글) "지도/id" → true, 읽은 차례(g1.3.435, 기록 창 — RecordBook). 조건(records:N)은 records_read만 센다
 var taint := 0.0                     ## 작은 심연 잠식 0~1(g1.3.76): 빛 밖에서 차고 빛 안에서 빠진다
 var _taint_full := false
 var _taint_warned := false

@@ -201,7 +201,7 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 	if e.kind.begins_with("levy"):   # 망한 성채의 군대: 빛바랜 룬을 지니고 다닌다
 		MarchView.outfit(model)
 	if model.has_move(_loco[0]):   # 무리가 한 박자로 숨 쉬지 않게
-		model.play_from(_loco[0], _step * model.anim.get_animation(_loco[0]).length, 1.0, 0.0)
+		model.play_from(_loco[0], _step * model.move_of(_loco[0]).length, 1.0, 0.0)
 	_trot = model.has_move("z_trot") and _stride_trot > 0.0
 	var tint: Array = cfg.get("tint", [])
 	if tint.size() == 3:
@@ -474,7 +474,7 @@ func _drive_anim(delta: float) -> void:
 			if entered:
 				var up := _own_clip("rise", "z_spawn")
 				if model.has_move(up):
-					model.play_from(up, 0.0, clampf(model.anim.get_animation(up).length / maxf(e.rise_time, 0.2), 0.8, 3.0), 0.0)
+					model.play_from(up, 0.0, clampf(model.move_of(up).length / maxf(e.rise_time, 0.2), 0.8, 3.0), 0.0)
 				else:
 					model.play(_loco[0], 0.0)
 		Enemy.State.MOVE:
@@ -563,7 +563,7 @@ func _drive_manner(e: Enemy) -> void:
 		_gest_n = m.gest_n
 		if model.has_move(m.gest):
 			model.play_from(m.gest, 0.0, 1.0, 0.18)
-			_gest_t = model.anim.get_animation(m.gest).length
+			_gest_t = model.move_of(m.gest).length
 	_gest_t -= get_process_delta_time()
 	var v := e.speed_now
 	if _gest_t > 0.05 and (m.reeling() or v < 0.3):
