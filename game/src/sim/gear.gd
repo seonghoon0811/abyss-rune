@@ -306,12 +306,7 @@ static func make_unique(cfg: Dictionary, u: Dictionary, ilvl: int, rng: Rng, my_
 	var taken := {}
 	for rid: Variant in (u.get("fixed", []) as Array):
 		if lines.has(str(rid)):
-			var fl := roll_line(cfg, str(rid), ilvl, rng, [])
-			if bool(u.get("fixed_top", false)):   # 두 이름의 반지(판 8): 고정 줄은 늘 가장 높은 단계의 가장 큰 값
-				var tiers: Array = (lines[str(rid)] as Dictionary).get("tiers", [[1, 1]])
-				fl["tier"] = tiers.size()
-				fl["val"] = float((tiers[tiers.size() - 1] as Array)[1])
-			(it["lines"] as Array).append(fl)
+			(it["lines"] as Array).append(roll_line(cfg, str(rid), ilvl, rng, []))
 			taken[str(rid)] = true
 	var pool := line_pool(cfg, slot, ilvl).filter(func(r: Variant) -> bool: return not taken.has(str(r)))
 	while (it["lines"] as Array).size() < 3 and not pool.is_empty():

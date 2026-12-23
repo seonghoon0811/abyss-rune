@@ -259,20 +259,18 @@ func test_skill_end_fan_and_auto_echo() -> void:
 	check(w.combat.projectiles.filter(func(pr: Dictionary) -> bool: return str(pr["src"]) == "unique").size() == 8, "여덟 발")
 
 
-func test_two_names_fixed_top() -> void:
+## 유물 고정 줄은 모두 그 부위에 나올 수 있는 줄(장비 판 8, 시트 04 장비_고유 Z열).
+func test_fixed_lines_fit_slot() -> void:
 	var w := _world()
 	var cfg := _cfg(w)
-	var u: Dictionary = {}
 	for us: Variant in (cfg["uniques"] as Dictionary).values():
-		if us is Array:
-			for x: Dictionary in us:
-				if str(x["id"]) == "two_names":
-					u = x
-	var it := Gear.make_unique(cfg, u, 40, Rng.new(4), w.player.class_id, w.data.balance["classes"], 77)
-	for i in 2:
-		var l: Dictionary = it["lines"][i]
-		var tiers: Array = cfg["lines"][str(l["rune"])]["tiers"]
-		check(int(l["tier"]) == tiers.size() and is_equal_approx(float(l["val"]), float(tiers[tiers.size() - 1][1])), "두 이름의 반지: 고정 줄은 가장 높은 단계의 가장 큰 값 (%s)" % str(l))
+		if not us is Array:
+			continue
+		for u: Dictionary in us:
+			for rid: Variant in u.get("fixed", []):
+				var ld: Dictionary = (cfg["lines"] as Dictionary).get(str(rid), {})
+				var sl: Array = ld.get("slots", [])
+				check(not ld.is_empty() and (sl.is_empty() or sl.has(str(u["slot"]))), "%s 고정 줄 %s가 %s에 나올 수 있음" % [u["id"], rid, u["slot"]])
 
 
 func test_chase_first_boss_and_pity() -> void:

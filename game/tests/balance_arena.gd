@@ -134,8 +134,7 @@ static func dress(w: World, lv: int, gear := true, picks := 6, low := false) -> 
 			if best.is_empty():
 				continue
 			for n in (0 if low else _step_of(LIT, lv)):
-				var al := Gear.awaken_lines(best)
-				Gear.pour(cfg, best, int(al[0]) if not al.is_empty() else -1, "ember", rng, {})
+				Gear.pour(cfg, best, -1, rng, {})
 			g.equip[key] = best
 		g._recount_gear()
 	if tree_text != "":
