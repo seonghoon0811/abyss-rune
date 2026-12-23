@@ -191,6 +191,8 @@ var recast_t: Dictionary = {}       ## 칸 → 다시 쓰기 남은 시간(초).
 var _recast_cd: Dictionary = {}     ## 칸 → 다시 쓰기가 끝나면 걸 재사용 대기
 var _recast_base: Dictionary = {}   ## 칸 → 마지막 다시 쓰기 동안 바꿔 낀 정의의 원래 것
 var haste_k: float = 0.0            ## 바람길 위 빨라짐(돌개 a2, World가 칸마다 채움)
+var spree_t: float = 0.0            ## 휩쓰는 기세(패시브 힘 28 가) 남은 초 — PassiveTree가 켬
+var spree_k: float = 0.0
 const TRIG_EPS := 1e-6   ## 판정 시각 견줌 여유(g1.3.347 — 1/60초 눈금 오차로 0.25초 판정이 빠지던 것)
 ## 쌍석궁(12-23): run_age = 마지막으로 달린(빠르기 1m/s 넘게 움직인) 뒤 지난 초 — 달리며 맞히면 표식이 번짐(kits.hx.mark_spread) ·
 ## 바람이 자람(줄달음). wind_blink = 줄달음 셋째 단계 동안 회피가 짧은 번개 이동. press_age = 칸마다 마지막으로 누른 뒤 지난 초
@@ -311,6 +313,7 @@ func _init(data: GameData) -> void:
 	flask_time = float(f.get("time", 1.0))
 	growth = Growth.new(data.balance.get("growth", {}) as Dictionary, class_id)
 	growth.gear_cfg = data.balance.get("gear", {})
+	growth.tree_cfg = data.balance.get("passive", {})
 	_data = data
 	_after_block = data.kit().get("after_block", {})
 	_ember_area = data.kit().get("ember_area", {})
@@ -324,9 +327,10 @@ func _init(data: GameData) -> void:
 ## 레벨 능력치를 직업 기본 수치에 얹는다(생명의 빛 · 룬빛 최대 · 치명). full = 체력·룬빛 비율 대신 가득 채움.
 func refresh_stats(full: bool = false) -> void:
 	var hp_frac := hp / hp_max if hp_max > 0.0 else 1.0
-	hp_max = _hp_base * growth.life_k() * (1.0 + growth.oath("hp") + growth.gear("hp_pct")) + growth.gear("hp")
-	rune_max = _rune_base + growth.rune_bonus() + growth.oath("rune") + growth.gear("rune")
-	crit = _crit_base + growth.crit_bonus() + growth.oath("crit") + growth.gear("crit")
+	hp_max = _hp_base * growth.life_k() * (1.0 + growth.oath("hp") + growth.gear("hp_pct") + growth.tree_stat("hp")) + growth.gear("hp")
+	rune_max = _rune_base + growth.rune_bonus() + growth.oath("rune") + growth.gear("rune") + growth.tree_stat("rune")
+	crit = _crit_base + growth.crit_bonus() + growth.oath("crit") + growth.gear("crit") + growth.tree_stat("crit") \
+		+ float(growth.tree_node("agi.arc1").get("crit", 0.0))
 	crit_mul = _crit_mul_base + growth.gear("crit_mul")
 	speed = _speed_base * (1.0 + growth.oath("speed") + growth.gear("speed"))
 	apply_gear()
@@ -341,10 +345,21 @@ func refresh_stats(full: bool = false) -> void:
 	rune = minf(rune, rune_max)
 
 
+## 패시브 나무 지능 길의 기술 넓이(1점마다 +0.5%). 장비 「넓힘」과 더해 끝 passive.area_cap(시트 10 넓이 끝 +60%).
+func tree_area() -> float:
+	var cap := float(growth.tree_cfg.get("area_cap", 0.6))
+	return clampf(growth.tree_stat("area"), 0.0, maxf(cap - growth.gear("area"), 0.0))
+
+
+## 나무를 고친 뒤(점 찍기·큰 칸 고르기·되돌리기·무기 바꾸기): 능력치와 기술 넓이를 다시 셈.
+func tree_changed() -> void:
+	refresh_stats()
+
+
 ## 고대 유물 고유 룬을 기술 정의에 얹는다(원본에서 다시 — 끼우고 뺄 때마다).
 func apply_gear() -> void:
 	var mods := growth.gear_mods()
-	var area := growth.gear("area")   # 장비 「넓힘」: 기술 넓이(반지름·폭) × (1 + area)
+	var area := growth.gear("area") + tree_area()   # 장비 「넓힘」·지능 길: 기술 넓이(반지름·폭) × (1 + area)
 	for k: StringName in _skills_src:
 		var src: Dictionary = _skills_src[k]
 		var mine: Array = mods.filter(func(m: Dictionary) -> bool:   # 고유 룬은 기술 id로(어느 칸에 끼워도)
@@ -669,7 +684,7 @@ func _start_dash(cmd: PlayerCmd) -> void:
 	dash_dir = d.normalized() if d.length_squared() > 0.04 else Vector2.from_angle(facing)
 	act = Act.DASH
 	act_t = 0.0
-	dash_cd_t = dash_cd * maxf(1.0 - growth.gear("dash_cd"), 0.5)   # 장비 「가벼움」
+	dash_cd_t = dash_cd * maxf(1.0 - growth.gear("dash_cd") + growth.tree_stat("dash_cd"), 0.5)   # 장비 「가벼움」 · 민첩 길(1점마다 −0.4%)
 	iframe_t = dash_iframe
 	_dash_buf = -1.0
 	if growth.gear("after_dash_dmg") > 0.0:
@@ -962,6 +977,8 @@ func attack_speed() -> float:
 	var k := 1.0 + (drum_k if drum_t > 0.0 else 0.0)
 	if not _ember_speed.is_empty():
 		k += float(_ember_speed.get("k", 0.04)) * float(embers)
+	if spree_t > 0.0:   # 휩쓰는 기세(힘 28 가): 공격 빠르기 끝 +speed_cap에 함께 셈
+		k = minf(k + spree_k, maxf(k, 1.0 + float(growth.tree_cfg.get("speed_cap", 0.5))))
 	return k
 
 
@@ -1386,6 +1403,8 @@ func xp_next() -> float:
 func set_growth(g: Growth) -> void:
 	var changed := g.class_id != class_id
 	growth = g
+	if _data != null:
+		growth.tree_cfg = _data.balance.get("passive", {})
 	growth.set_class(class_id)
 	if changed:   # 다른 직업의 칸은 새 직업 기본 칸으로(배운 글자·기술 랭크는 캐릭터 것이라 남음)
 		growth.skill_slots = {}

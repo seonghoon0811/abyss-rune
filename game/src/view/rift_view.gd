@@ -39,7 +39,7 @@ func on_event(e: Dictionary) -> void:
 			l.text = str(e["text"])
 			l.font = UiKit.serif()
 			l.font_size = 54
-			l.pixel_size = 0.0085
+			l.pixel_size = 0.0085 * CameraRig.text_k
 			l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 			l.no_depth_test = true
 			l.modulate = Color(0.95, 0.92, 0.84)

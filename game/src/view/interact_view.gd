@@ -71,7 +71,7 @@ func build(mv: MapView, map: MapDef) -> void:
 		lab.text = str(it["name"])
 		lab.font = UiKit.serif()
 		lab.font_size = 34
-		lab.pixel_size = 0.0045
+		lab.pixel_size = 0.0045 * CameraRig.text_k
 		lab.outline_size = 10
 		lab.outline_modulate = Color(0, 0, 0, 0.85)
 		lab.modulate = Color(0.95, 0.84, 0.6)
@@ -116,7 +116,7 @@ func _add_person(mv: MapView, it: Dictionary) -> void:
 	lab.text = str(it["name"])
 	lab.font = UiKit.serif()
 	lab.font_size = 34
-	lab.pixel_size = 0.0045
+	lab.pixel_size = 0.0045 * CameraRig.text_k
 	lab.outline_size = 10
 	lab.outline_modulate = Color(0, 0, 0, 0.85)
 	lab.modulate = PERSON_COL

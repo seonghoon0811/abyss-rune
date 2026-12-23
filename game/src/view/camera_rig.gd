@@ -5,6 +5,10 @@ extends Node3D
 ## 출발·멈춤·대시하는 순간 화면 전체가 한 프레임에 툭 움직였다(성훈 님 12-22 「더 부드럽게」).
 ## g1.3.47 확대·축소(마우스 휠, POE2·라스트 에포크식): 거리만 zoom_min~zoom_max배로 부드럽게 바꾼다(각도 그대로).
 
+## 땅 위 글자·체력 막대·그림자·안개는 카메라가 18m일 때 맞춘 값이다. 기본 거리를 바꾸면(g1.3.365, 23m) 이만큼 곱해 화면에서 같은 크기로 보이게 한다
+const TUNED_DIST := 18.0
+static var text_k := 1.0
+
 var camera := Camera3D.new()
 var _offset: Vector3
 var _follow_rate: float = 0.0
@@ -19,6 +23,11 @@ var _zoom_min := 1.0
 var _zoom_max := 1.0
 var _zoom_step := 0.08
 var _base_far := 100.0
+
+
+## 글자를 짓기 전에(WorldView.setup 첫머리) 부른다.
+static func tune(cfg: Dictionary) -> void:
+	text_k = float(cfg["distance"]) / TUNED_DIST
 
 
 func setup(cfg: Dictionary) -> void:

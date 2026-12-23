@@ -10,6 +10,7 @@ var _world: World
 var _hud: Hud
 var _sizes: Array = [[1920, 1080], [1600, 900], [1366, 768], [1280, 720], [1024, 768], [800, 600]]
 var _out := ""
+var _all := false   ## --all: 문제가 없어도 모든 화면을 찍음
 var _seen := {}
 var _n := {"clip": 0, "box": 0, "overlap": 0}
 
@@ -20,6 +21,8 @@ func _initialize() -> void:
 			_sizes.clear()
 			for s in arg.substr(8).split(","):
 				_sizes.append([int(s.get_slice("x", 0)), int(s.get_slice("x", 1))])
+		elif arg == "--all":
+			_all = true
 		elif arg.begins_with("--out="):
 			_out = arg.substr(6)
 			DirAccess.make_dir_recursive_absolute(_out)
@@ -74,6 +77,14 @@ func _fill() -> void:
 		var gr := 1 + uid % 4
 		g.bag_add(Gear.roll_item(cfg, 30 + uid % 10, "named" if gr > 1 else "normal", _world.rng, pl.class_id, cls, uid, gr, "", gr))
 		uid += 1
+	for k in mini(g.bag.size(), 12):   # 표시가 다 보이게: 새로 주움 · 잠금 · 빛 단
+		var it: Dictionary = g.bag[k * 3 % g.bag.size()]
+		if k % 3 == 0:
+			it["new"] = true
+		elif k % 3 == 1:
+			it["locked"] = true
+		else:
+			it["lit"] = 1 + k
 	g.add_mats({"light": 99999, "cinder": 999, "dust": 9999, "carve_shard": 999})
 	g._recount_gear()
 	pl.refresh_stats()
@@ -91,6 +102,23 @@ func _scan(tag: String) -> void:
 	for t: Array in InfoWindow.BAG_TABS:
 		win.bag_tab = str(t[0])
 		await _look(tag, "짐-" + str(t[1]), win)
+	win.bag_tab = "gear"
+	for k: int in [0, 9, 55]:   # 칸에 올렸을 때(장비 카드 + 낀 것 비교) — 왼쪽 위·오른쪽 위·아래 칸
+		await _look(tag, "짐-장비", win)
+		for c: Array in win._bag_cells:
+			if int(c[1]) == k:
+				win._mouse = (c[0] as Rect2).get_center()
+		await _look(tag, "짐-올림-%d" % k, win)
+	win._mouse = Vector2(-1, -1)
+	win.bag_salv = true
+	for k: int in [3, 4, 9, 15, 22]:
+		win._salv_pick[k] = true
+	await _look(tag, "짐-여럿부수기", win)
+	win.bag_salv = false
+	win._salv_pick.clear()
+	win.bag_filter = "armor"
+	await _look(tag, "짐-거르기-방어구", win)
+	win.bag_filter = "all"
 	win.open("skills")
 	for t: Array in InfoWindow.BOOK_TABS:
 		win.book_tab = str(t[0])
@@ -134,7 +162,7 @@ func _scan(tag: String) -> void:
 	# 말 걸기 시설: 행상인 물건 보기(줄 많음 → 굴림)·두르간 보관함(금고 탭 줄)
 	_world.player.growth.flags["sera_gift"] = true
 	var tw := _hud.talk
-	for pair: Array in [["masked", "shop", "상점"], ["durgan", "stash", "보관함"], ["sera", "oath", "맹세"]]:
+	for pair: Array in [["masked", "shop", "상점"], ["vault", "stash", "보관함"], ["sera", "oath", "맹세"]]:
 		_world.start_talk(str(pair[0]), _world.player.pos)
 		await _frames(2)
 		tw.choose_label(str(pair[1]))
@@ -175,7 +203,7 @@ func _look(tag: String, what: String, ctl: CanvasItem) -> void:
 			var small := minf(a.get_area(), (texts[j][1] as Rect2).get_area())
 			if o.get_area() > 0.25 * small and small > 30.0:
 				bad += _say(tag, what, "overlap", "겹침 「%s」 × 「%s」" % [_short(texts[i][2]), _short(texts[j][2])])
-	if bad > 0 and _out != "":
+	if (bad > 0 or _all) and _out != "" and not what.begins_with("스킬-") or (bad > 0 and _out != ""):
 		var img := root.get_texture().get_image()
 		img.save_png("%s/%s-%s.png" % [_out, tag, what.replace("/", "_")])
 

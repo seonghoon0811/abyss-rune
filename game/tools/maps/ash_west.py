@@ -37,6 +37,7 @@ def roads(s):
     s.road('beacon', [(488, -40), (520, -96), (506, -170), (560, -186), (628, -172), (642, -224)], 5.0)
     s.road('postern', [(628, -172), (630, -140)], 4.5, soft=False)
     s.road('fareast', [(580, 60), (650, 44), (704, -20), (708, -102)], 5.0)
+    s.road('west', [(-24, -6), (-44, -6), (-60, -4), (-96, 2), (-150, -16)], 7.5)       # 서쪽 문 밖: 왕의 길 서쪽 끝(ash_10)에서 들어오는 길
     s.road('post_gate', [(603, -80), (603, -100)], 8.0, 'road', 'ruin', soft=False)
     s.nogo += [box(-40, -40, 9, 14)]
 
@@ -64,6 +65,7 @@ def camp_land(s):
     """야영지 담 밖: 문 셋으로만 드나든다. 담 둘레는 옛 고리 터의 둔덕."""
     s.solid.append(box(-46, -43, 2.0, 17).buffer(3).difference(box(1.5, -26, 60, -1)))
     s.taken.append(box(-46, -43, 9.5, 17))
+    s.markers.append(dict(id='pro_gate', type='spot', at=[-41.0, -6.0], name='서쪽 문 앞'))      # 프롤로그: 문 앞 열 걸음에서 쓰러진다
 
 
 def fields(s):
@@ -125,7 +127,7 @@ def watch(s):
             lines=['여기까진 우리가 지켜. 저 말뚝부터는 혼자 가지 마.', '길을 따라가면 강이 나와. 다리는 아직 서 있어.', '밭머리 마을 등이 꺼진 지 석 달이야.']),
         npc('npc_coat_f', 'sit_idle', (107.0, 8.2), (108.5, 9.6), name='밭 파수', tint=[.66, .6, .54], routine=['sit_nod'], phase=1.3,
             lines=['들개 발자국은 셋. 어제랑 같네.', '교대하면 순무 하나 남겨 줘.']),
-        npc('npc_f4', 'kneel_fix', (52.4, -49.8), (55, -50), tint=[1.1, .95, .8], phase=.7, lines=['재를 두 치 걷으면 흙이 나와.', '등이 닿는 데까지만 심어. 그 밖은 싹이 안 나.']),
+        npc('npc_f4', 'kneel_fix', (52.4, -49.8), (55, -50), tint=[1.1, .95, .8], phase=.7, lines=['재를 두 치만 걷어 내면 흙이 나와.', '등불 닿는 데까지만 심어. 그 밖엔 싹이 안 나더라.']),
         npc('npc_m2', 'kneel_fix', (84.6, 20.8), (87, 20), tint=[.8, .8, .7], phase=1.8, lines=['싹이 셋. 어제는 둘이었어.']),
         npc('npc_m4', 'tired', (43.0, 24.0), (60, 20), tint=[.72, .7, .62], phase=2.4, routine=['idle'], lines=['물은 수로에서 왔대. 지금은 우물에서 길어.']),
         npc('npc_f', 'kneel_fix', (-40.0, 50.0), (-44, 52), tint=[.9, .82, .7], phase=.2, lines=['남쪽 묵은 밭으로 아이들 보내지 마.'])]
@@ -663,11 +665,14 @@ def build(b, map_id='ash_01'):
     s.landmarks += [
         dict(id='camp', look='camp_gate', at=[0.9, -12], size=[2.6, 6.4], h=5, yaw=90, solid=False, name='잿불 야영지'),
         dict(id='camp_n', look='camp_gate', at=[-4.0, -27.6], size=[6.4, 2.6], h=5, yaw=180, solid=False, name='잿불 야영지 북문'),
-        dict(id='camp_s', look='camp_gate', at=[-13.5, 1.6], size=[6.4, 2.6], h=5, yaw=0, solid=False, name='잿불 야영지 남문')]
+        dict(id='camp_s', look='camp_gate', at=[-13.5, 1.6], size=[6.4, 2.6], h=5, yaw=0, solid=False, name='잿불 야영지 남문'),
+        dict(id='camp_w', look='camp_gate', at=[-30.6, -6.0], size=[2.6, 6.4], h=5, yaw=270, solid=False, name='잿불 야영지 서문')]
     # 「대답하는 불」(g1.3.345): 다리를 등지고 선 죽은 군사 열, 봉화를 보고 야영지에서 온 세 사람
     s.markers.append(dict(id='w_watchdead', type='reward', reward='watch', at=[516.0, -49.0], name='등진 병사들', faction='post', need='m02b_ask&!orban',
                           stand=dict(cols=5, gap=1.7, face=-20), mobs=[['garrison_husk', '']] * 10))
     s.props += b.outpost_npcs(POST)
+    # 룬 금고 상자(12-23 성훈 님: 금고는 대장장이 일이 아니라 따로) — 두르간 화로와 해독가 사이 빈터. 모양은 지금 있는 룬 궤짝
+    s.markers.append(b.find('camp_vault', 'vault', (-26.2, -17.2), '룬 금고 상자', look='rune_case', yaw=130))
     camp = b.camp_ground()
     m = s.build(b.CAMP_SPAWN, '잿불 야영지에서 왕의 길을 따라 밭과 다리를 지나 첫 초소까지. 강을 건너면 등이 꺼진 땅이다.', clip, camp,
                 dict(id='z0', name='잿불 야영지', areas=[a['id'] for a in camp]))

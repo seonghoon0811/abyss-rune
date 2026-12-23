@@ -138,6 +138,7 @@ var inter := Interacts.new()
 ## 야영지 밖 거점·상단·떠돌이(g1.3.201, 거점-마을-만남 기획서): 부탁이 풀렸을 때 · 불 지키기 · 자리 옮기기 · 귀환지
 var places: Settlements
 var quests: Quests          ## 메인 이야기(할 일 한 줄·걸으며 듣는 말·빛길, g1.3.275)
+var tale: PrologueTale          ## 게임 첫 5분의 이야기(g1.3.366)
 var turns: RuneTurns                 ## 켜진 룬·빛 끊기(g1.3.216·217)
 var kindle: Kindle                   ## 타오름과 큰 무리(g1.3.218)
 ## 야영지 사람과 말 걸기(NPC 상호작용 기준서 v1, NpcTalk): 지금 말하는 사람(talk 키, "" = 없음)과 그 자리,
@@ -154,6 +155,7 @@ var stash: Array:
 			vault = Vault.new((data.balance.get("gear", {}) as Dictionary).get("vault", {}))
 		return vault.items()
 var uniq: UniqueProcs                 ## 고대 유물 고유 룬의 기술 밖 효과(g1.3.222)
+var tree: PassiveTree                 ## 패시브 나무가 싸움에서 하는 일(12-23 — 피해 자리·터지는 적·휩쓰는 기세)
 var loot := Loot.new()                ## 바닥에 떨어진 장비(g1.3.186)
 
 
@@ -171,9 +173,11 @@ static func release_made() -> void:
 			old.mods = null
 			old.places = null
 			old.quests = null
+			old.tale = null
 			old.rules = null
 			old.uniq = null
 			old.thr.drop()   # g1.3.340: 레벨 문턱도 세계를 쥐고 있어 하나도 안 풀렸다(전체 시험이 자동 검사 기계를 메모리로 껐다)
+			old.tree = null
 	_made.clear()
 
 
@@ -192,11 +196,13 @@ func _init(game_data: GameData, seed_value: int, map_id: String = "") -> void:
 	mods = SkillMods.new(self)
 	places = Settlements.new(self)
 	quests = Quests.new(self)
+	tale = PrologueTale.new(self)
 	if track_made:
 		_made.append(weakref(self))
 	turns = RuneTurns.new(data.section("turns"))
 	kindle = Kindle.new(data.section("kindle"))
 	uniq = UniqueProcs.new(self)
+	tree = PassiveTree.new(self)
 	spawn_enabled = spawn_default
 	auto_on = auto_default
 	load_map(map_id if map_id != "" else data.str_of("world.start_map"))
@@ -332,6 +338,7 @@ func step(cmd: PlayerCmd) -> void:
 			player.skill_strike = j
 			_resolve_skill_strike()
 	_tick_pending()
+	tree.tick(dt)
 	combat.tick(dt)
 	_tick_burns()
 	_tick_auto()
@@ -352,6 +359,7 @@ func step(cmd: PlayerCmd) -> void:
 	_check_zone()
 	_check_respawn()
 	places.tick()
+	tale.tick(cmd)
 	quests.tick()
 	hordes.tick(self)
 	bells.tick(self)
@@ -411,7 +419,7 @@ func can_wake(pack_id: int) -> bool:
 	if _awake.has(pack_id):
 		return true
 	var most := int(_grow.get("awake", 0))
-	if most > 0 and map.kind == "field":   # 큰 무리는 합친 마리 수로도 묶는다(g1.3.376)
+	if most > 0 and map.kind == "field":   # 큰 무리는 합친 마리 수로도 묶는다(g1.3.377)
 		if not _awake.is_empty() and _awake_n + (_packs.get(pack_id, []) as Array).size() > most:
 			return false
 	return _awake.size() < _max_awake
@@ -437,6 +445,9 @@ func in_camp() -> bool:
 ## 귀환 키를 눌렀을 때: 모으기 시작(돌려주는 것: 시작했나). 못 쓰면 이유를 소식으로.
 func start_recall() -> bool:
 	if recall_t >= 0.0 or player.act == Player.Act.DOWN:
+		return false
+	if tale.running() or Prologue.active(self):
+		events.push(&"recall_denied", {"why": "돌아갈 불이 아직 없습니다"})
 		return false
 	var hp := places.home_point()
 	if (in_camp() and str(hp["id"]) == "") or (str(hp["zone"]) != "" and map.id == str(hp["map"]) and zone_id == str(hp["zone"])):
@@ -538,6 +549,8 @@ func _stash_map() -> void:
 func load_map(map_id: String, arrive := Vector2.INF) -> void:
 	map = data.map(map_id)
 	visited[map.id] = true
+	if map.id == data.str_of("world.start_map"):
+		Prologue.finish(self)
 	nav = NavGrid.for_map(map, data.num("world.nav_cell"), data.num("world.clearance"))
 	_apply_doors()
 	player.nav = nav
@@ -565,6 +578,8 @@ func load_map(map_id: String, arrive := Vector2.INF) -> void:
 	_enemy_walls.clear()
 	waves.clear()
 	combat.clear()
+	if tree != null:
+		tree.reset()
 	_blade_hit.clear()
 	_gap_hit.clear()
 	recall_t = -1.0
@@ -875,6 +890,8 @@ func _spawn_due() -> void:
 ## 꺼진 등불(표식 type "lamp")에 가까이 가면 밝힌다 → 귀환 지점이 되고 소식(lamp_lit)을 낸다.
 ## 처음부터 켜진 등불(lit: true, 야영지 등)은 건너뛴다.
 func _check_lamps() -> void:
+	if Prologue.active(self):
+		return
 	for mk in map.markers_of("lamp"):
 		if bool(mk.get("lit", false)):
 			continue
@@ -995,7 +1012,7 @@ func _check_zone() -> void:
 		var left := hold_left(zid) if z.has("hold") and not is_freed(zid) else -1
 		events.push(&"zone_entered", {"id": zid, "name": str(z["name"]), "hold_left": left, "freed": is_freed(zid)})
 		places.on_zone(zid)
-	if zid != "" and map.kind == "field" and not map.zones.is_empty() and zid == str(map.zones[0].get("id", "")):
+	if map.kind == "field" and Spawner._camp_zone(map, z):
 		_camp_t = time
 
 
@@ -1319,6 +1336,7 @@ func hit_enemy(e: Enemy, mul: float, knock: float, dir: Vector2, src: String, ke
 	events.push(&"hit", {"id": e.id, "dmg": e.last_dmg, "block": e.last_blocked, "crit": is_crit, "pos": e.pos, "dir": dir, "died": died,
 		"combo": 2 if src != "combo" else 0, "skill": key, "src": src, "auto": key if src == "auto" else &""})
 	uniq.on_hit(e, src)
+	combat.bound_hit(e, src)   # 거수 포박: 사슬에 묶인 적을 치면 둘레로 번개
 	if died:
 		if src == "skill":
 			mods.on_kill(e, key)
@@ -1396,7 +1414,8 @@ func load_state(saved: Dictionary) -> void:
 	var mid := str(d.get("map", start))
 	var pa: Array = d.get("pos", [])
 	var at := Vector2(float(pa[0]), float(pa[1])) if pa.size() == 2 else Vector2.INF
-	if mid != start and not (GameData.field().has(start) and GameData.field().has(mid) and _lit_on(mid)):
+	var pro := flags.has(Prologue.ON) and mid == Prologue.MAP
+	if mid != start and not pro and not (GameData.field().has(start) and GameData.field().has(mid) and _lit_on(mid)):
 		mid = start   # 들판의 다른 장은 거기 밝힌 등불이 있을 때만 그 장에서 이어 한다
 		at = Vector2.INF
 	var rs := player.growth.restocks
@@ -1407,6 +1426,8 @@ func load_state(saved: Dictionary) -> void:
 		for rp in return_points():
 			if rp.distance_to(at) < best.distance_to(at):
 				best = rp
+		if pro:
+			best = Prologue.revive_spot(self, at)
 		var p := nav.nearest_walkable(best + (Vector2(1.5, 1.5) if best != map.spawn else Vector2.ZERO), 6.0)
 		player.place(p if p != Vector2.INF else map.spawn)
 		_check_zone()
@@ -1600,7 +1621,7 @@ func out_k(e: Enemy, src: String, key: StringName) -> float:
 		k *= 1.0 + g.gear("crowd_dmg")
 	if player.riposte_t > 0.0:
 		k *= 1.0 + g.gear("after_dash_dmg")
-	return k
+	return k * tree.dmg_k(e)   # 패시브 나무: 힘 길 + 피해 큰 칸을 한데 더한 뒤 한 번
 
 
 const CROWD_N := 6
@@ -1662,6 +1683,7 @@ func _on_kill(e: Enemy, dir: Vector2, depth := 0) -> void:
 			if z["key"] == player.trance_key and str(z["kind"]) == "trance":
 				z["left"] = float(z["left"]) + add
 	mods.on_death(e)
+	tree.on_kill(e)
 	turns.on_kill(e, self, depth)
 	kindle.on_kill(e, self)
 	var lit := player.on_kill(e.rank, e.share)
@@ -2368,6 +2390,8 @@ func _resolve_skill_strike() -> void:
 	var p: Dictionary = strikes[i]
 	if bool(p.get("need_block", false)) and player.guard_hits == 0:   # 거울 방패: 막은 것이 있어야 쏟아짐
 		return
+	if bool(p.get("need_beat", false)) and not player.beat_ok:   # 폭렬 도약: 나는 동안 다시 눌러야 아래로 쏨(def.beat 창)
+		return
 	if bool(p.get("fell_walls", false)):   # 벽을 쓰러뜨리다: 세워 둔 내 벽이 넘어지며 사라짐
 		combat.end_walls(key)
 	if bool(p.get("spin_end", false)) and def.get("loop") is Dictionary:   # 도는 빛길: 길을 끝낼 때 고리를 봄
@@ -2394,6 +2418,12 @@ func _resolve_skill_strike() -> void:
 	var origin := player.skill_to if bool(p.get("aim", false)) else player.pos
 	if bool(p.get("spot", false)):   # 쓴 순간의 커서 자리(역천 강하: 뒤로 솟은 몸이 앞 커서 자리에 살비를 쏟음)
 		origin = player.skill_spot
+	if p.has("cursor"):   # 천공 폭격(대쇠뇌): 지금 커서 자리(cursor m까지) — 커서를 움직이면 포탄이 그 길을 따라 떨어짐
+		var cat := player.pos + (player.cursor - player.pos).limit_length(float(p["cursor"]))
+		if nav != null and not nav.walkable(cat):
+			var cna := nav.nearest_walkable(cat, 3.0)
+			cat = cna if cna != Vector2.INF else player.pos
+		origin = cat
 	var shp := str(p.get("shape", "circle"))
 	if shp == "proj":   # 화살·탄을 부채꼴로(갈래 화살·물러서며 쏘기·관통 사격)
 		var pp: Dictionary = p.duplicate()
@@ -2944,6 +2974,7 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 	var hit_n := 0
 	var killed := 0
 	var bloom: Array[Vector2] = []   # 상처가 터진 자리(꽃잎이 옆 적에게 — wound_spread)
+	var hit_at: Array = []   # 맞은 적 자리(전격 봉쇄망 그물 번짐)
 	var dead_at: Array[Vector2] = []   # 이 판정에 쓰러진 자리(마지막 황혼 a2 — 빛이 다음 적에게 옮아감)
 	var gather_id := -1
 	if bool(p.get("gather", false)):   # 상흔 개화 b 한 송이: 둘레 상처를 가장 상처가 많은 적 하나에게 모음(그 적만 맞음, 다른 적의 상처는 사라짐)
@@ -3032,6 +3063,9 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 		events.push(&"hit", {"id": e.id, "dmg": e.last_dmg, "block": e.last_blocked, "crit": is_crit, "pos": e.pos, "dir": hdir, "died": died,
 			"combo": 2, "skill": key, "src": src, "launch": launch if not e.poise else 0.0})
 		uniq.on_hit(e, src)
+		hit_at.append(e.pos)
+		if combat != null:
+			combat.bound_hit(e, src)   # 거수 포박: 사슬에 묶인 적을 치면 둘레로 번개
 		if died:
 			killed += 1
 			dead_at.append(e.pos)
@@ -3087,6 +3121,8 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 			events.push(&"light_jump", {"from": from_pt, "to": to_pt, "skill": key})
 			if int(jr["kills"]) > 0:
 				dead_at.append(to_pt)
+	if combat != null and not hit_at.is_empty():   # 그물 위의 적을 맞히면 그물 안 다른 적 모두에게 번짐(대쇠뇌 전격 봉쇄망)
+		combat.net_spread(hit_at, mul, src, key, once)
 	if src != "auto":
 		if shape == "cone":
 			inter.strike(self, "cone", origin, dir, a, b, reach, half, 2)
@@ -4068,13 +4104,16 @@ func _hurt_by_order(o: Dictionary) -> void:
 
 ## 쓰러지면 REVIVE_TIME 뒤 가장 가까운 귀환 지점에서 일어나고, 몹은 제자리로 돌아간다.
 func _check_down() -> void:
-	if player.act != Player.Act.DOWN or player.down_t < REVIVE_TIME:
+	if player.act != Player.Act.DOWN or player.down_t < REVIVE_TIME or tale.held:
 		return
 	var best := map.spawn
 	for p in return_points():
 		if p.distance_squared_to(player.pos) < best.distance_squared_to(player.pos):
 			best = p
 	places.on_down()
+	var pro := Prologue.revive_spot(self, player.pos)
+	if pro != Vector2.INF:
+		best = pro
 	var at := nav.nearest_walkable(best + Vector2(1.5, 1.5), 6.0)
 	player.revive_at(at if at != Vector2.INF else best)
 	for e in enemies:

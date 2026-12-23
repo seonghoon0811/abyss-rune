@@ -46,7 +46,7 @@ func tick(dt: float) -> void:
 		_line = {}
 	if view == null or view.map_view == null:
 		return
-	view.map_view.hush = world.quests.scene != ""
+	view.map_view.hush = world.quests.scene != "" or world.tale.running()
 	if view.map_view.inter_view != null:
 		var who := str(_line.get("who", ""))
 		view.map_view.inter_view.speaking = who if who != "" else str(view.map_view.saying().get("talk", ""))
@@ -57,13 +57,29 @@ func _draw() -> void:
 	shown = Rect2()
 	if view == null or view.map_view == null or view.camera == null:
 		return
+	_crew_names()
 	if not _line.is_empty():
 		var who := str(_line["who"])
+		if world.tale.black:   # 눈을 감고 듣는 말: 화면 가운데
+			who = "hero"
 		_bubble(view.speaker_head(who), str(_line["name"]), str(_line["text"]), _a, true, who == "-")
 		return
 	var s := view.map_view.saying()
 	if not s.is_empty():
 		_bubble(s["head"], str(s["name"]), str(s["text"]), float(s["a"]), false, false)
+
+
+## 프롤로그 길동무의 이름(g1.3.369): 말하고 있는 사람은 풍선에 이름이 있으니 뺀다. 쓰러진 사람은 흐리게.
+func _crew_names() -> void:
+	var f := UiKit.serif()
+	for m in view.crew_view.names():
+		if str(_line.get("who", "")) == str(m["who"]) or view.camera.is_position_behind(m["head"]):
+			continue
+		var at := view.camera.unproject_position(m["head"])
+		var x := at.x - f.get_string_size(str(m["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x * 0.5
+		var a := 0.45 if bool(m["down"]) else 0.9
+		draw_string_outline(f, Vector2(x, at.y - 2.0), str(m["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 5, Color(INK, a * 0.8))
+		draw_string(f, Vector2(x, at.y - 2.0), str(m["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(UiKit.BONE, a))
 
 
 func _bubble(head: Vector3, who: String, text: String, a: float, story: bool, plain: bool) -> void:

@@ -148,7 +148,7 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 	for p in cands:
 		var z := map.zone_at(p)
 		var zi := int(zone_i.get(str(z.get("id", "")), -1)) if not z.is_empty() else 1
-		if (map.kind == "field" and zi <= 0) or bool(z.get("camp", false)):
+		if _camp_zone(map, z):
 			continue   # 야영지(들판 첫 구역·camp 표시 구역) 안에는 없음
 		var n := int(count_by_zone.get(zi, 0))
 		if n >= roundi(float(int(z.get("packs", per_zone)) if not z.is_empty() else per_zone) * pack_k):
@@ -200,7 +200,7 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 	return _gathered(out, map, s, nav, rng, lv_max)
 
 
-## 적이 강한 곳일수록 무리가 크다(g1.3.376). 크기 = spawn.pack_grow의 base + per_lv × 구역 레벨(from_lv부터, cap까지).
+## 적이 강한 곳일수록 무리가 크다(g1.3.377). 크기 = spawn.pack_grow의 base + per_lv × 구역 레벨(from_lv부터, cap까지).
 ## 먼저 같은 구역·같은 집단의 이웃 무리를 whole마리까지 모으고, 나머지는 보통 적을 더 세워 채운다. 더 세운 만큼 보통 적 한 마리의
 ## 몫(share: 경험치·장비·빛)을 나누므로 땅 전체에서 얻는 것은 그대로다. 주인공이 낮은 레벨로 들어오면 lv_max까지만 커진다.
 ## 입구 둘레·야영지 둘레·거점·이야기 무리·보상 무리는 모으지 않는다(grow 표시가 없음).
@@ -401,10 +401,12 @@ static func entrance_spots(map: MapDef, nav: NavGrid) -> Array[Vector2]:
 	return out
 
 
+## 야영지 구역인가: camp 표시, 또는 무리 수(packs)를 적지 않은 들판 첫 구역.
+## 새 들판의 여러 장은 첫 구역도 싸우는 땅이다(12-23: 바라크 거리·장인 거리·광석장 등 여섯 곳이 야영지로 잘못 읽혀 텅 비어 있었다).
 static func _camp_zone(map: MapDef, z: Dictionary) -> bool:
 	if z.is_empty():
 		return false
-	return bool(z.get("camp", false)) or (map.kind == "field" and map.zones.find(z) == 0)
+	return bool(z.get("camp", false)) or (map.kind == "field" and not z.has("packs") and map.zones.find(z) == 0)
 
 
 ## 구역 번호(1부터) · 그 구역 몇 번째 무리 → {"mobs": 구성, "wander": 배회 반지름(0 = 제자리)}.

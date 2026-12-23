@@ -102,8 +102,8 @@ func _run() -> void:
 	await _shot("캐릭터창-낀-장비")
 	print("낀 장비: ", g.equip.keys(), " 생명 ", world.player.hp_max, " 피해배수 ", world.player.dmg_mul())
 	hud.window.close()
-	# 두르간 보관함(짐 창과 나란히). 잿불 화로(빛 붓기)는 tests/craft_shots.gd
-	var di := world.inter.index_of("npc:durgan")
+	# 룬 금고 상자(짐 창과 나란히, 12-23 두르간에서 뗌). 잿불 화로(빛 붓기)는 tests/craft_shots.gd
+	var di := world.inter.index_of("camp_vault")
 	var dat: Vector2 = world.inter.items[di]["pos"]
 	var stand := world.nav.nearest_walkable(dat + Vector2(1.9, 0.2), 1.5)
 	world.player.place(stand if stand != Vector2.INF else dat)
@@ -112,9 +112,8 @@ func _run() -> void:
 	for k in 3:
 		var extra := Gear.roll_item(world.data.balance["gear"], 18, "named", world.rng, world.player.class_id, world.data.balance["classes"], 700 + k, 2 + k % 2)
 		world.stash.append(extra)
-	world.start_talk("durgan", dat)
+	world.start_talk("vault", dat)
 	await _wait(30)
-	hud.talk.choose_label("stash")
 	await _wait(4)
 	var tmv := InputEventMouseMotion.new()
 	tmv.position = hud.talk._stash_rect(1).get_center()

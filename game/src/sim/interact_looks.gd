@@ -52,7 +52,7 @@ static func key_of(it: Dictionary, map: MapDef) -> String:
 			return what
 		"door", "beacon":
 			return "none"   # 문은 HallView, 큰 등불은 소품이 그린다(여기는 이름표·집기만)
-		"cache", "altar":
+		"cache", "altar", "vault":
 			return look
 		"remains":
 			if look != "":

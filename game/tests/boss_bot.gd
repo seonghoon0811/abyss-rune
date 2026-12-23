@@ -4,7 +4,7 @@ extends SceneTree
 ## 생명이 반 아래면 물약 · 교대 룬이 켜지면 --relay=1일 때 가서 선다. 쓰러지면 세고 다시 채워 싸움을 잇는다(길이를 재는 것이 목적).
 ##   godot --headless --path game -s res://tests/boss_bot.gd -- --foe=gatebearer [--lv=0(적 레벨)] [--class=berserker] [--seeds=4]
 ##        [--react=0.35] [--relay=1] [--dodge=1] [--map=dungeon_01_f2] [--log(기술 차례)] [--set=spawn.boss_hp=5]
-##        [--gear=1(그 레벨에 권하는 차림, balance_arena와 같음)] [--die=1(쓰러지면 진 것으로 끝)] [--walk=1(대시 안 함)] [--lamps=0(켠 등불)]
+##        [--gear=1(그 레벨에 권하는 차림, balance_arena와 같음)]  [--tree=str=9:aa(패시브 나무, --gear=1일 때)] [--die=1(쓰러지면 진 것으로 끝)] [--walk=1(대시 안 함)] [--lamps=0(켠 등불)]
 ##        [--slow=1(보스 생명 배 — 사람은 봇보다 느려 2로 봄)] [--sk=4(기술을 쓰는 거리, 길잡이는 10으로 재야 멀리서도 기술을 쓴다)] [--wall=0(가운데에서 이만큼 벗어나지 못함, 보스 방 벽)]
 ## 숨등(g1.3.277): ward = 등불막이 대신 받은 피해(최대 생명 배). 생명 반 아래이고 한 번 부을 빛이 있으면 붓는다. pour = 부은 수, heal = 채운 생명(최대 생명 배), low = 가장 낮던 생명.
 ## 결과: 초 · 단계마다 든 초 · 맞은 수 · 쓰러진 수 · 담에 박힌 수 · 교대한 수 · 무릎 꿇은 수.
@@ -50,6 +50,7 @@ func _initialize() -> void:
 				_gear = v != "0"
 				_low = v == "low"
 			"die": _die = v != "0"
+			"tree": Arena.tree_text = v
 			"walk": _walk = v != "0"
 			"slow": _slow = v.to_float()
 			"wall": _wall = v.to_float()

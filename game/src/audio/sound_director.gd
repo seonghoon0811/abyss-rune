@@ -692,6 +692,8 @@ func on_events(list: Array[Dictionary]) -> void:
 				play("skill/hunter/mark_clear")
 			&"player_hurt":
 				_on_player_hurt(e)
+			&"pro_cue":
+				_on_pro_cue(e)
 			&"player_down":
 				_stop_skill_loops()
 				play("hero/down")
@@ -759,7 +761,10 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"interact_none":
 				pass
 			&"npc_talk":
-				play("world/npc_greet", _wpos(e.get("pos", world.player.pos), 1.6))
+				if str(e.get("who", "")) == "vault":
+					play("camp/stash", _wpos(e.get("pos", world.player.pos), 1.0))
+				else:
+					play("world/npc_greet", _wpos(e.get("pos", world.player.pos), 1.6))
 				play_ui("ui/window_open")
 			&"npc_talk_end":
 				play_ui("ui/window_close")
@@ -1725,3 +1730,25 @@ func bed_id() -> String:
 
 func music_id() -> String:
 	return _music_id
+
+
+## 프롤로그의 일(PrologueTale): 바위가 쏟아짐 · 등이 꺼짐 · 끌려가는 쇠사슬 · 쓰러짐 · 불가에서 깨어남.
+func _on_pro_cue(e: Dictionary) -> void:
+	var at := _wpos(e["pos"], 0.5)
+	match str(e["what"]):
+		"rocks":
+			play("reach/sky_land_rock", at)
+			later(0.35, func() -> void: play("interact/rubble_break", at, -2.0, 0.8))
+			later(0.9, func() -> void: play("interact/rubble_break", at, -6.0, 0.7))
+		"lamp_out":
+			play("skill/mage/e_lamp_end", at, 2.0)
+		"vanish":
+			for i in 3:
+				later(0.28 * i, func() -> void: play("amb/one/chain", at, 5.0, 0.85))
+		"fall":
+			play("enemy/collapse", at, 2.0)
+		"drop":
+			play("hero/down")
+			_duck_music(6.0)
+		"wake":
+			play("hero/revive")

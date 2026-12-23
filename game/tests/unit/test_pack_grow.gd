@@ -1,5 +1,5 @@
 extends TestCase
-## 강한 곳일수록 큰 무리(g1.3.376, spawn.pack_grow).
+## 강한 곳일수록 큰 무리(g1.3.377, spawn.pack_grow).
 
 
 func _world(map_id: String, lv: int, from_lv: int) -> World:
