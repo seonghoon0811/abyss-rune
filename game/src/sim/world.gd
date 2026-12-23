@@ -2894,8 +2894,11 @@ static func _then_own(p: Dictionary) -> bool:
 func _skill_after(def: Dictionary, p: Dictionary, i: int, res: Dictionary, key: StringName, sdir: Vector2) -> void:
 	var mech: Dictionary = def.get("mech", {})
 	if mech.has("leave") and str(def.get("shape", "")) != "spin":
-		var lr := maxf(float(res["r"]), (res["a"] as Vector2).distance_to(res["b"]) * 0.5)
-		leave_zone(res["center"], clampf(lr, 1.2, 4.5), float(mech["leave"]), key)
+		if str(p.get("shape", "")) == "path":   # 돌진 + 남김 = 달린 길이 띠 장판으로 남음(룬 엮기 1판 숨등 「성문 돌파」, g1.3.387)
+			leave_strip(res["a"], res["b"], clampf(float(res["r"]), 0.8, 1.6), float(mech["leave"]), key)
+		else:
+			var lr := maxf(float(res["r"]), (res["a"] as Vector2).distance_to(res["b"]) * 0.5)
+			leave_zone(res["center"], clampf(lr, 1.2, 4.5), float(mech["leave"]), key)
 	if i != int(def.get("last_i", -1)) or bool(p.get("split_of", false)) or str(def.get("shape", "")) == "spin":
 		return
 	var strikes: Array = def.get("strikes", [])
@@ -2903,9 +2906,15 @@ func _skill_after(def: Dictionary, p: Dictionary, i: int, res: Dictionary, key: 
 	for s: Dictionary in strikes:
 		if not bool(s.get("split_of", false)) and not bool(s.get("uniq", false)):   # 유물이 붙인 판정은 터짐 몫에 안 셈
 			sum_mul += float(s.get("mul", 1.0))
-	if mech.has("pop"):
-		var q := {"shape": "circle", "radius": 2.4, "mul": sum_mul * float(mech["pop"]), "knock": 0.8, "launch": 0.4}
-		_pending.append({"t": 0.22, "p": q, "origin": res["center"], "dir": sdir, "src": "skill", "key": key, "kind": "pop"})
+	if mech.has("pop") and str(p.get("shape", "")) != "zone":   # 장판 끝 터짐은 ArtForge가 end_hit로 붙임
+		# 파수꾼 넓은 베기는 칼이 지난 호 위 세 자리에서 차례로 터짐(룬 엮기 1판 폭발 「단죄」, g1.3.387).
+		# 몫은 셋으로 나눠 한 적이 셋 다 맞아도 옛 한 번 몫을 넘지 않는다(기획서 스레드 12-23).
+		var spots := pop_spots(p, res, sdir)
+		var pk := 1.0 / float(spots.size())
+		for j in spots.size():
+			var q := {"shape": "circle", "radius": 2.4 if spots.size() == 1 else 2.0, "mul": sum_mul * float(mech["pop"]) * pk,
+				"knock": 0.8, "launch": 0.4}
+			_pending.append({"t": 0.22 + POP_STEP * j, "p": q, "origin": spots[j], "dir": sdir, "src": "skill", "key": key, "kind": "pop"})
 	if mech.has("return"):   # 끝자리에서 몸 쪽으로 되짚어 오는 띠
 		var back: Vector2 = player.pos - (res["center"] as Vector2)
 		if back.length() > 1.0:
@@ -2962,12 +2971,47 @@ func _spin_loop(lp: Dictionary, key: StringName) -> void:
 
 ## 친 자리에 남는 장판(룬 변형 남김): 잿불이면 불길, 그 밖은 룬빛 장판(서리 = 느려짐).
 func leave_zone(at: Vector2, r: float, t: float, key: StringName) -> void:
+	combat.add_zone(_leave_def(key, r, t), at, "skill", key)
+
+
+## 남김 장판 꼴(속성 돌이 빛·불을 정함).
+func _leave_def(key: StringName, r: float, t: float) -> Dictionary:
 	var sd: Dictionary = player.skills.get(key, {})
 	var el := str(sd.get("elem", ""))
-	var z := {"kind": "fire" if el == "ember" or (el == "" and player.class_id == "berserker") else "rune", "elem": el,
+	return {"kind": "fire" if el == "ember" or (el == "" and player.class_id == "berserker") else "rune", "elem": el,
 		"r": r, "time": t, "tick": 0.5, "burn": t, "mul": 0.14, "light": true, "slow": 0.3 if el == "frost" else 0.0,
 		"vuln": float(sd.get("elem_v", 0.0)) if el == "shadow" else 0.0}
-	combat.add_zone(z, at, "skill", key)
+
+
+## 띠 장판(돌진이 지나온 길): a에서 b까지, 반너비 r. 한 적은 띠 하나에서만 틱을 받는다(장판 여러 개를 겹쳐 깔지 않음).
+func leave_strip(a: Vector2, b: Vector2, r: float, t: float, key: StringName) -> void:
+	var d := b - a
+	if d.length() < 1.0:
+		leave_zone((a + b) * 0.5, maxf(r, 1.2), t, key)
+		return
+	var z := _leave_def(key, r, t)
+	z["length"] = d.length()
+	combat.add_zone(z, a, "skill", key, d.normalized())
+
+
+const POP_STEP := 0.07   ## 호를 따라 터지는 간격(초)
+
+
+## 터짐 자리: 파수꾼의 90° 넘는 부채꼴 베기는 호 위 셋을 칼이 지나간 차례로, 그 밖은 판정 가운데 하나.
+## 차례 = 판정 칸 sweep(1 = 몸 왼쪽 → 오른쪽, 단죄 b_exec에서 잰 칼끝 길, −1 = 반대). Vector2.rotated(+) = 몸 오른쪽.
+func pop_spots(p: Dictionary, res: Dictionary, sdir: Vector2) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var ang := float(p.get("angle", 0.0))
+	if player.class_id == "berserker" and str(p.get("shape", "")) == "cone" and ang >= 90.0:
+		var o: Vector2 = res["a"]
+		var rr := float(res["r"]) * 0.62
+		var h := deg_to_rad(minf(ang, 300.0)) / 3.0
+		var sw := -1.0 if float(p.get("sweep", 1.0)) < 0.0 else 1.0
+		for j in 3:
+			out.append(o + sdir.rotated(h * float(j - 1) * sw) * rr)
+		return out
+	out.append(res["center"])
+	return out
 
 
 ## 기술이 적을 맞힐 때 붙는 것: 속성 돌 기본 효과·룬 변화 줄(SkillMods.on_hit)과 이음(다음 적으로 튐).
@@ -2977,15 +3021,57 @@ func skill_rider(e: Enemy, key: StringName, amount: float) -> void:
 	mods.on_hit(e, key, amount)
 	var mech: Dictionary = sd.get("mech", {})
 	if mech.has("link"):
-		var skip := {e.id: true}
-		var at := e.pos
-		for n in int(roundf(float(mech["link"]))):
-			var nx := _near_enemy(at, 6.0, skip)
+		_link_from(e, key, amount, int(mech.get("link_tier", 1)))
+
+
+## 이음(룬 엮기 1판 연쇄, g1.3.387 — 기획서 스레드 12-23): 튀는 수는 돌 값이 아니라 룬의 단으로 정한다
+## (balance mods.link.tier_n: 1단 둘 · 2단 넷). tier_fork = 처음 맞은 적에서 갈라지는 가지 수(2단부터 둘로 갈라짐).
+## 한 번 튈 때마다 6m 안 가장 가까운, 아직 안 맞은 적에게 피해 50%. 3단은 가지 끝마다 벼락(end_bolt, 새 규칙 — 단이 들어오기 전엔 안 씀).
+func _link_from(e: Enemy, key: StringName, amount: float, tier: int) -> void:
+	var lk: Dictionary = (data.balance.get("mods", {}) as Dictionary).get("link", {})
+	var ti := clampi(tier, 1, 3) - 1
+	var ns: Array = lk.get("tier_n", [2, 4, 4])
+	var fs: Array = lk.get("tier_fork", [1, 2, 2])
+	var left := int(ns[mini(ti, ns.size() - 1)])
+	var forks := int(fs[mini(ti, fs.size() - 1)])
+	var r := float(lk.get("range", 6.0))
+	var k := float(lk.get("mul", 0.5))
+	var skip := {e.id: true}
+	var heads: Array = []
+	for f in forks:   # 처음 맞은 적에서 forks 갈래
+		var nx := _near_enemy(e.pos, r, skip)
+		if nx == null or left <= 0:
+			break
+		skip[nx.id] = true
+		_rider_hit(nx, amount * k, e.pos, key, "link")
+		heads.append(nx)
+		left -= 1
+	while left > 0 and not heads.is_empty():   # 갈래마다 한 칸씩 번갈아 이어 감
+		var next: Array = []
+		for h: Enemy in heads:
+			if left <= 0:
+				next.append(h)
+				continue
+			var nx := _near_enemy(h.pos, r, skip)
 			if nx == null:
-				break
+				continue
 			skip[nx.id] = true
-			_rider_hit(nx, amount * 0.5, at, key, "link")
-			at = nx.pos
+			_rider_hit(nx, amount * k, h.pos, key, "link")
+			next.append(nx)
+			left -= 1
+		if next == heads:
+			break
+		heads = next
+	var eb: Dictionary = lk.get("end_bolt", {})
+	if tier >= 3 and not eb.is_empty():   # 끝난 자리 벼락: 가지 끝 적 둘레 r m에 처음 맞은 피해의 mul배
+		var er := float(eb.get("r", 2.0))
+		for h: Enemy in heads:
+			var at := h.pos
+			events.push(&"end_bolt", {"pos": at, "r": er, "skey": key})
+			for c in hash.query(at, er + 1.0, 1.2):
+				var o := c as Enemy
+				if o != null and o.targetable() and o.pos.distance_to(at) - o.radius <= er:
+					_rider_hit(o, amount * float(eb.get("mul", 0.6)), at, key, "end_bolt")
 
 
 func near_enemy(at: Vector2, r: float, skip: Dictionary) -> Enemy:
@@ -3035,12 +3121,27 @@ func _rider_hit(e: Enemy, amount: float, from: Vector2, key: StringName, how: St
 	dmg_by["skill"] = float(dmg_by.get("skill", 0.0)) + amount
 	events.push(&"hit", {"id": e.id, "dmg": amount, "crit": false, "pos": e.pos, "dir": dir, "died": died,
 		"combo": 2, "skill": key, "src": "rider", "rider": how})
-	if how != "burn":
+	if how != "burn" and _link_line_ok(how):
 		var sd: Dictionary = player.skills.get(key, {})
 		events.push(&"skill_link", {"from": from, "to": e.pos, "how": how, "elem": str(sd.get("elem", "")), "skey": key})
 	if died:
 		mods.on_kill(e, key)
 		_on_kill(e, dir)
+
+
+var _line_cast := -1   ## 번개 줄을 세는 한 번 쓰기(player.cast_n)
+var _line_n := 0
+
+
+## 번개·이음 줄은 한 번 쓸 때 mods.link.lines_cap(16)개까지만 그린다. 넘친 것은 줄만 빼고 피해는 그대로(기획서 스레드 12-23).
+func _link_line_ok(how: String) -> bool:
+	if how != "link" and how != "bolt":
+		return true
+	if player.cast_n != _line_cast:
+		_line_cast = player.cast_n
+		_line_n = 0
+	_line_n += 1
+	return _line_n <= int(((data.balance.get("mods", {}) as Dictionary).get("link", {}) as Dictionary).get("lines_cap", 16))
 
 
 ## 불탐(룬 변형 잿불): 0.5초마다.

@@ -104,6 +104,7 @@ func fire(from: Vector2, dir: Vector2, p: Dictionary, src: String, key: StringNa
 		"slow": float(p.get("slow", 0.0)), "mark": bool(p.get("mark", false)), "rune": float(p.get("rune", 0.0)),
 		"src": src, "key": key, "style": str(p.get("style", "arrow")), "explode_r": float(p.get("explode_r", 0.0)),
 		"explode_mul": float(p.get("explode_mul", 0.0)), "target": target, "gave_rune": false,
+		"explode_delay": float(p.get("explode_delay", 0.0)),   # 룬 터짐 화살: 박히고 반 박자 뒤 터짐(g1.3.387 룬 엮기 1판)
 		# 되돌아오는 것(g1.3.181 선회검「팽이」): 사거리 끝(또는 벽)에서 몸 쪽으로 꺾어 돌아오며 다시 벤다, 손에 닿으면 끝
 		"back": bool(p.get("back", false)), "back_mul": float(p.get("back_mul", p.get("mul", 1.0))), "returning": false, "age": 0.0,
 		"back_stop": bool(p.get("back_stop", false)),   # 꿰뚫기가 다한 적에서도 돌아옴(고유 「일곱 갈래 바람길 깃」)
@@ -264,6 +265,8 @@ func seek_target(aim: Vector2, from: Vector2, skip := {}) -> int:
 
 
 func _tick_projectiles(dt: float) -> void:
+	if not _bursts.is_empty():
+		_tick_bursts(dt)
 	for j in range(projectiles.size() - 1, -1, -1):
 		var pr: Dictionary = projectiles[j]
 		var dir: Vector2 = pr["dir"]
@@ -799,9 +802,36 @@ func _nearest(at: Vector2, r: float, skip: Dictionary) -> Enemy:
 
 
 ## 맞은 자리 폭발(룬 탄): 직접 맞은 적은 빼고 둘레만(explode_all이면 직접 맞은 적도).
+## explode_delay가 있으면 박힌 자리(맞은 적이 있으면 그 적을 따라감)에서 그 초 뒤 터진다(_tick_bursts).
 func _explode(pr: Dictionary, at: Vector2, direct: Enemy) -> void:
 	if float(pr["explode_r"]) <= 0.0:
 		return
+	if float(pr.get("explode_delay", 0.0)) > 0.0:
+		_bursts.append({"t": float(pr["explode_delay"]), "pr": pr.duplicate(), "at": at, "direct": direct})
+		w.events.push(&"proj_stick", {"pos": at, "r": float(pr["explode_r"]), "style": pr["style"], "t": float(pr["explode_delay"]),
+			"follow": direct.id if direct != null else -1})
+		return
+	_explode_now(pr, at, direct)
+
+
+var _bursts: Array[Dictionary] = []   ## 늦게 터질 박힌 탄 {t, pr, at, direct}
+
+
+func _tick_bursts(dt: float) -> void:
+	var j := 0
+	while j < _bursts.size():
+		var b: Dictionary = _bursts[j]
+		b["t"] = float(b["t"]) - dt
+		if float(b["t"]) > 0.0:
+			j += 1
+			continue
+		_bursts.remove_at(j)
+		var d: Enemy = b["direct"]
+		var at: Vector2 = d.pos if d != null and d.targetable() else b["at"]
+		_explode_now(b["pr"], at, d)
+
+
+func _explode_now(pr: Dictionary, at: Vector2, direct: Enemy) -> void:
 	var once := {}
 	if direct != null and not bool(pr.get("explode_all", false)):
 		once[direct.id] = true
