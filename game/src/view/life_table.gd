@@ -1,0 +1,48 @@
+class_name LifeTable
+## tools/assets/life_moves.py가 쓴 표(손으로 고치지 않는다): 살아가는 동작 묶음(life_moves.glb)의 걸음 빠르기와 되풀이 여부.
+
+## 걷기·뛰기가 1배로 돌 때 땅 빠르기(m/s)
+const STRIDE := {
+	"l_walk_plain": 1.32,
+	"l_walk_easy": 1.28,
+	"l_walk_firm": 1.52,
+	"l_walk_brisk": 2.16,
+	"l_walk_brisk_b": 2.00,
+	"l_walk_quick": 1.59,
+	"l_walk_slow": 0.99,
+	"l_walk_stroll": 0.65,
+	"l_walk_sad": 0.67,
+	"l_walk_down": 1.10,
+	"l_walk_low": 0.80,
+	"l_walk_shy": 0.92,
+	"l_walk_ache": 0.56,
+	"l_walk_limp": 0.53,
+	"l_walk_belly": 0.91,
+	"l_walk_wary": 1.08,
+	"l_walk_old": 0.42,
+	"l_walk_f": 1.14,
+	"l_walk_f_b": 0.82,
+	"l_walk_f_c": 0.97,
+	"l_walk_load": 1.04,
+	"l_walk_strong": 0.72,
+	"l_walk_stern": 2.08,
+	"l_walk_casual": 1.24,
+	"l_walk_b": 1.28,
+	"l_trot": 2.85,
+	"l_run": 3.64,
+	"l_run_b": 3.70,
+	"l_run_fast": 4.24,
+	"l_walk_g": 0.98,
+	"l_walk_formal": 0.82,
+	"l_walk_happy": 1.34,
+	"l_walk_relax": 0.95,
+	"l_walk_carry": 0.69,
+	"l_walk_hurt": 0.62,
+	"l_walk_big": 0.65,
+	"l_walk_drunk": 0.71,
+	"l_run_f": 3.20,
+	"l_dash_b": 6.36,
+	"l_dash_f": 5.67,
+}
+## 한 번 하고 끝나는 몸짓(나머지는 되풀이)
+const ONCE: Array[String] = ["l_stretch", "l_yawn", "l_drink", "l_pay", "l_shrug", "l_pick", "l_pick_f", "l_grab", "l_table", "l_reach", "l_greet", "l_nod", "l_yes", "l_confused", "l_refuse", "l_shake", "l_call", "l_kneel"]

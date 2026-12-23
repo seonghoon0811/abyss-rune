@@ -3337,6 +3337,10 @@ func _npc(pr: Dictionary) -> void:
 	for a: Variant in pr.get("routine", []):
 		if cm.anim.has_animation(str(a)):
 			routine.append(str(a))
+	routine = LifeMoves.routine(pr, routine)
+	if cm.current != routine[0]:
+		cm.play(routine[0], 0.0)
+		cm.anim.seek(fmod(float(LifeMoves.seed_of(pr)) * 0.37, cm.anim.get_animation(routine[0]).length), true)
 	_npc_routine.append(routine)
 	_npc_rng.seed = hash(str(pr["at"]))
 	_npc_next.append(0.0)   # 처음 보일 때 정한다(tick_npcs)
@@ -3348,7 +3352,9 @@ func _npc(pr: Dictionary) -> void:
 	_npc_head.append((1.3 if low else 2.0) * float(pr.get("size", 1.0)) * (0.72 if child else 1.0))
 	if pr.has("loop"):
 		_loops[npcs.size()] = pr["loop"]
-		cm.anim.speed_scale = float((pr["loop"] as Array)[3]) / (float(CharacterModel.STRIDE[anim_name]) * cm.scale.x)
+		var g := LifeMoves.gait(LifeMoves.kind(pr), LifeMoves.seed_of(pr), float((pr["loop"] as Array)[3]) / cm.scale.x, "")
+		cm.play(g[0], 0.0, g[1])
+		_npc_routine[npcs.size()] = PackedStringArray([g[0]])
 	var said := PackedStringArray()
 	for l: Variant in pr.get("lines", []):
 		said.append(str(l))
@@ -3396,10 +3402,10 @@ func talk_begin(talk: String, hero_at: Vector3) -> void:
 		_say_t = minf(_say_t, 0.3)
 	var cm := npcs[i]
 	var sitting := cm.current.begins_with("sit") or cm.current.begins_with("kneel")
-	var a := "sit_talk" if sitting else "talk"
+	var a := "sit_talk" if sitting else str(LifeMoves.TALK[i % 3])
 	if cm.anim.has_animation(a):
 		cm.play(a, 0.4)
-	_npc_next[i] = Time.get_ticks_msec() * 0.001 + 9999.0   # 말하는 동안은 하던 일 돌려 가기를 멈춤
+	_npc_next[i] = _npc_clock + 9999.0   # 말하는 동안은 하던 일 돌려 가기를 멈춤
 
 
 ## 말 걸기 끝: 몸을 원래 방향으로 천천히 되돌리고, 하던 바탕 동작으로.
@@ -3562,8 +3568,11 @@ func _build_pools() -> void:
 ## 할 일 돌려 가며(g1.3.40, 성훈 님 「모션도 이상해」): 한 동작만 끝없이 되풀이하면 기계처럼 보인다 →
 ## 사람마다 바탕 동작(망치질·이야기·팔짱 …)을 하다가 몇 초마다 쉬기·끄덕임·두리번 같은 다른 동작으로 천천히 넘어갔다 돌아온다.
 ## 한 번짜리 동작(마시기 등)은 끝나면 바탕으로. 바꾸는 시각은 사람마다 달라 여럿이 한꺼번에 바뀌지 않는다.
+var _npc_clock := 0.0   ## 사람들의 시계(초) — 진짜 시각을 쓰면 화면이 느릴 때 도는 아이들이 순간이동한다
+
 func tick_npcs(focus: Vector3) -> void:
-	var now := Time.get_ticks_msec() * 0.001
+	_npc_clock += clampf(get_process_delta_time(), 0.0, 0.1)
+	var now := _npc_clock
 	_say_clock += clampf(get_process_delta_time(), 0.0, 0.1)
 	if hush:
 		_hush_end = _say_clock + 3.0   # 이야기가 막 끝난 자리에서 바로 혼잣말로 넘어가지 않는다(g1.3.303)
@@ -3581,7 +3590,7 @@ func tick_npcs(focus: Vector3) -> void:
 			if flat.length_squared() < SAY_R * SAY_R:
 				_start_say(i)
 		var routine := _npc_routine[i]
-		if not near or routine.size() < 2:
+		if not near or i == _talk_i or _stroll(i, clampf(get_process_delta_time(), 0.0, 0.05)) or routine.size() < 2:
 			continue
 		if _npc_next[i] <= 0.0:
 			_npc_next[i] = now + _npc_rng.randf_range(4.0, 12.0)
@@ -3765,6 +3774,83 @@ func _arrive(i: int, leg: Dictionary) -> void:
 		_npc_on[i] = false
 
 
+## 제자리를 떠나 조금 걷는 사람: 서 있는 사람 셋에 하나쯤은 가까운 빈자리까지 걸어갔다가 돌아온다(모두가 박힌 듯 서 있지 않게).
+## 말을 걸 수 있는 사람·이야기로 움직이는 사람·불빛 그림자가 깔린 사람은 빼 둔다.
+const STROLL_SHARE := 45       ## 백에 몇
+const STROLL_FAR := [6.5, 5.0, 3.6]   ## 이만큼(m) 떨어진 빈자리를 먼 것부터 찾는다
+var _strolls: Dictionary = {}  ## 사람 번호 → {home, to, yaw, out, next, v}(빈 표 = 안 걷는 사람)
+
+
+func _stroll_plan(i: int) -> Dictionary:
+	var pr := _npc_src[i]
+	var n := LifeMoves.seed_of(pr)
+	if nav == null or n % 100 >= STROLL_SHARE or not str(pr.get("anim", "idle")) in ["idle", "look_around", "fold_arms", "talk", "tired"]:
+		return {}
+	for key: String in ["talk", "after", "until", "group", "loop", "walks", "who", "set"]:
+		if str(pr.get(key, "")) != "":
+			return {}
+	for fs: Array in _fire_shadows:
+		if int(fs[2]) == i:
+			return {}
+	var home := Vector2(npcs[i].position.x, npcs[i].position.z)
+	for far: float in STROLL_FAR:
+		for k in 8:
+			var to := home + Vector2.from_angle(float((k * 3 + n) % 8) * PI * 0.25) * far
+			if not nav.line_clear(home, to):
+				continue
+			var free := true
+			for j in npcs.size():
+				if j != i and Geometry2D.get_closest_point_to_segment(Vector2(npcs[j].position.x, npcs[j].position.z), home, to).distance_to(
+						Vector2(npcs[j].position.x, npcs[j].position.z)) < 1.1:
+					free = false
+					break
+			if free:
+				return {"home": home, "to": to, "yaw": npcs[i].rotation.y, "out": false, "going": false, "v": 0.0,
+					"next": _npc_clock + 2.0 + float(n % 90) * 0.1}
+	return {}
+
+
+## 걷는 중이면 true(하던 일 돌리기를 쉰다).
+func _stroll(i: int, dt: float) -> bool:
+	if not _strolls.has(i):
+		_strolls[i] = _stroll_plan(i)
+	var st: Dictionary = _strolls[i]
+	if st.is_empty():
+		return false
+	var cm := npcs[i]
+	var now := _npc_clock
+	if not bool(st["going"]):
+		if not bool(st["out"]):   # 제자리로 돌아와서는 보던 쪽으로 천천히 돈다
+			cm.rotation.y = lerp_angle(cm.rotation.y, float(st["yaw"]), 1.0 - exp(-dt * 3.0))
+		if now < float(st["next"]) or _say_who == i:
+			return false
+		st["going"] = true
+	var goal: Vector2 = st["home"] if bool(st["out"]) else st["to"]
+	var at := Vector2(cm.position.x, cm.position.z)
+	var left := at.distance_to(goal)
+	var who := LifeMoves.kind(_npc_src[i])
+	var top := float({"old": 0.62, "hurt": 0.6, "big": 0.95, "child": 1.4}.get(who, 1.1)) * (0.88 + 0.06 * float(LifeMoves.seed_of(_npc_src[i]) % 5))
+	var yaw := -(goal - at).angle()
+	var off := absf(angle_difference(cm.rotation.y, yaw))
+	cm.rotation.y = lerp_angle(cm.rotation.y, yaw, 1.0 - exp(-dt * 5.0))
+	# 돌아서는 동안은 거의 제자리, 끝에 다가가면 늦춘다
+	st["v"] = move_toward(float(st["v"]), minf(top * clampf(1.3 - off, 0.25, 1.0), maxf(left * 1.8, 0.3)), dt * 1.8)
+	var v := float(st["v"])
+	cm.position = _v3(at.move_toward(goal, v * dt))
+	var g := LifeMoves.gait(who, LifeMoves.seed_of(_npc_src[i]), maxf(v, 0.3) / cm.scale.x, cm.current)
+	cm.play_gait(g[0], 0.35, g[1], 0.0, CharacterModel.stride(cm.current) > 0.0)
+	cm.pace(g[1])
+	if left <= 0.06:
+		st["going"] = false
+		st["out"] = not bool(st["out"])
+		st["v"] = 0.0
+		st["next"] = now + _npc_rng.randf_range(7.0, 18.0)
+		var routine := _npc_routine[i]
+		cm.play(routine[0], 0.4)
+		_npc_next[i] = now + _npc_rng.randf_range(2.0, 6.0)
+	return true
+
+
 func _tick_walks(focus: Vector3, dt: float) -> void:
 	for i: int in _walks:
 		var st: Dictionary = _walks[i]
@@ -3778,9 +3864,10 @@ func _tick_walks(focus: Vector3, dt: float) -> void:
 				pts.append(Vector2(float(q[0]), float(q[1])))
 			st["pts"] = pts
 			st["k"] = 0
-			cm.play("walk", 0.3, WALK_SPEED / (float(CharacterModel.STRIDE["walk"]) * cm.scale.x))
+			var g := LifeMoves.gait(LifeMoves.kind(_npc_src[i]), LifeMoves.seed_of(_npc_src[i]), WALK_SPEED / cm.scale.x, "")
+			cm.play(g[0], 0.3, g[1])
 			_npc_head[i] = 2.0 * float(_npc_src[i].get("size", 1.0))
-			_npc_routine[i] = PackedStringArray(["walk"])
+			_npc_routine[i] = PackedStringArray([g[0]])
 		var at := Vector2(cm.position.x, cm.position.z)
 		var goal := pts[int(st["k"])]
 		var seen := cm.position.distance_squared_to(focus) < 20.0 * 20.0

@@ -30,6 +30,7 @@ static var _beast_mat: StandardMaterial3D
 const BEAST_DIR := "res://assets/characters/beast/"
 const BEAST_MOVES := "res://assets/characters/beast/beast_moves.res"
 const BOSS_MOVES := "res://assets/characters/boss_moves.res"
+const LIFE_MOVES := "res://assets/characters/life_moves.glb"
 const BEAST_VARIANTS := ["hound", "chain_hound", "beast_alpha", "crystal_predator"]
 ## 새 몸 틀(g1.3.129): 몸·뼈대·동작이 glb 하나에 든 몸 — ⑥ 고대 기계(파수병·룬 핵 드론·공명 기계·파수 거상),
 ## ⑦ 결정·그림자 덩어리(공명체·균열의 어미). tools/assets/creature_kit.py가 Blender로 짓고 동작까지 굽는다.
@@ -537,7 +538,24 @@ static func _hero_library() -> AnimationLibrary:
 		var own: AnimationLibrary = load(BOSS_MOVES)   # 보스 몸마다 짠 동작(g1.3.241, tools/anim/giant_moves.gd): g_ = 묘역의 문지기
 		for n in own.get_animation_list():
 			_shared_lib.add_animation(n, own.get_animation(n))
+		_add_life(_shared_lib)
 	return _shared_lib
+
+
+## 살아가는 동작(l_ 걷기·기다림·일·마음, tools/assets/life_moves.py가 구움)을 사람 동작 묶음에 더한다.
+static func _add_life(lib: AnimationLibrary) -> void:
+	var src := (load(LIFE_MOVES) as PackedScene).instantiate()
+	var life: AnimationLibrary = (src.find_child("AnimationPlayer", true, false) as AnimationPlayer).get_animation_library("")
+	for n in life.get_animation_list():
+		var a := life.get_animation(n)
+		a.loop_mode = Animation.LOOP_NONE if LifeTable.ONCE.has(str(n)) else Animation.LOOP_LINEAR
+		lib.add_animation(n, a)
+	src.free()
+
+
+## 이 동작이 1배로 돌 때 땅 빠르기(m/s). 걸음이 아니면 0.
+static func stride(anim_name: String) -> float:
+	return float(STRIDE.get(anim_name, LifeTable.STRIDE.get(anim_name, 0.0)))
 
 
 ## 감염자 빛(룬 핏줄·눈·가슴 결정): 가져온 재질의 빛 세기를 맞춘다(가져온 재질은 모든 감염자가 같이 씀 → 한 번만).
@@ -2374,6 +2392,13 @@ func play(anim_name: String, blend := 0.12, speed := 1.0) -> void:
 			stance.carry = _carry_goal
 		if grip != null:
 			grip.influence = _grip_goal if _stance_goal < 0.5 else clampf(1.0 - _carry_goal * 1.6, 0.0, 1.0)
+
+
+## 지금 걸음의 재생 빠르기만 바꾼다(같은 걸음으로 조금 빨라지고 느려질 때).
+func pace(speed: float) -> void:
+	_speed_req = speed
+	if _stop_t <= 0.0:
+		anim.speed_scale = speed
 
 
 ## 걸음 동작 재생(적, g1.3.250): 걸음끼리 바뀌면 내딛던 발을 이어 가고, 서 있다 걸으면 start(0~1) 자리에서 시작한다.
