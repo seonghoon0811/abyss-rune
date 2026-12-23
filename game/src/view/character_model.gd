@@ -162,7 +162,7 @@ const SHOULDER_AFTER := 3.0
 const IDLE_ANIMS := ["gs_idle", "idle", "h_idle", "l_idle", "b_idle_sh"]
 const STOP_MIN_RUN := 0.3   ## 이만큼(초) 넘게 달렸을 때만 멈춤 동작(잠깐 움찔한 이동은 바로 서기)
 ## 대검을 든 채라도 왼손을 손잡이에서 떼는 동작(구르기·쓰러짐·줍기·물약 등). 나머지는 두 손으로 쥔다(GripIK).
-const ONE_HAND := ["x_recall_l", "x_recall_r", "x_recall_m", "x_getup", "b_whirl", "b_whirl_run", "b_exec", "roll", "death_a", "death_b", "chest_open", "consume", "knockback", "hit_chest", "hit_head",
+const ONE_HAND := ["x_recall_l", "x_recall_r", "x_recall_m", "x_getup", "x_stag_b", "x_knock_b", "x_rise_b", "x_stag_h", "x_knock_h", "x_rise_h", "x_stag_m", "x_knock_m", "x_rise_m", "b_whirl", "b_whirl_run", "b_exec", "roll", "death_a", "death_b", "chest_open", "consume", "knockback", "hit_chest", "hit_head",
 	"dodge_left", "dodge_right", "bow_aim", "bow_notch", "bow_shoot", "z_bite", "z_idle", "z_run", "z_scratch",
 	"z_spawn", "z_walk", "idle", "jog", "sprint", "h_idle", "h_walk", "h_run", "l_idle", "l_walk", "l_run",
 	"h_stop_l", "h_stop_r", "l_stop_l", "l_stop_r", "b_idle_sh", "b_walk_sh"]
