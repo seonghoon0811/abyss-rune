@@ -117,13 +117,10 @@ func spot(id: String) -> Vector2:
 
 
 static func place_of(m: MapDef, id: String) -> Vector2:
-	for mk in m.markers:
-		if str(mk.get("id", "")) == id:
-			return MapDef.marker_pos(mk)
-	for pr in m.props:
-		if str(pr.get("m", "")) == "npc" and str(pr.get("talk", "")) == id:
-			return MapDef.marker_pos(pr) if not pr.has("talk_at") else Vector2(float(pr["talk_at"][0]), float(pr["talk_at"][1]))
-	return Vector2.INF
+	var it := m.named(id)
+	if it.is_empty():
+		return Vector2.INF
+	return MapDef.marker_pos(it) if not it.has("talk_at") else Vector2(float(it["talk_at"][0]), float(it["talk_at"][1]))
 
 
 ## 세라가 이야기 속에서 첫 룬을 건네기로 되어 있나(전령을 찾은 뒤 불가에서) — 그 전에 따로 주지 않는다(World._tick_growth).
@@ -160,6 +157,18 @@ func marks() -> Array[Dictionary]:
 			var k: Array = kinds[str(it["talk"])]
 			out.append({"who": str(it["talk"]), "pos": it["pos"], "kind": k[0], "main": k[1]})
 	return out
+
+
+## 지도에 그릴 것(표시·할 일 자리·부탁 자리)을 MARK_SEC마다만 다시 셈한다 — 작은 지도가 매 장 물어 매 장 1~3ms가 들었다(g1.3.423).
+const MARK_SEC := 0.2
+var _shown := {}
+var _shown_at := -1.0
+
+func shown() -> Dictionary:
+	if _shown.is_empty() or _shown["map"] != w.map.id or w.time < _shown_at or w.time - _shown_at >= MARK_SEC:
+		_shown_at = w.time
+		_shown = {"map": w.map.id, "goal": target_pos(), "marks": marks(), "favors": favor_spots()}
+	return _shown
 
 
 # ------------------------------------------------------------------ 부탁(메인과 나란히)
@@ -367,13 +376,18 @@ func _tick_scene() -> void:
 func _try_start() -> void:
 	for id: String in cfg["scenes"]:
 		var sc: Dictionary = cfg["scenes"][id]
-		if said.has(id) or str(sc["map"]) != w.map.id or not NpcTalk.need_ok(str(sc["need"]), w, ""):
+		if said.has(id) or str(sc["map"]) != w.map.id:
+			continue
+		# 거리부터 잰다(g1.3.423): 이 자리는 매 칸 도는데, 조건 읽기(need_ok)를 장면마다 다 하던 것이 한 칸의 절반이었다
+		var d := w.player.pos.distance_to(spot(str(sc["at"])))
+		if d > float(sc["r"]) and not (sc.has("drop") and d > float(sc["drop"])):
+			continue
+		if not NpcTalk.need_ok(str(sc["need"]), w, ""):
 			continue
 		if _rest > 0.0 and str(sc["quest"]) != _last_quest:
 			continue
 		if not (cfg["quests"] as Dictionary).has(str(sc["quest"])) and _absent(str(sc["at"])):
 			continue   # 부탁은 언제든 이어지므로 그 사람이 자리를 비웠을 수 있다
-		var d := w.player.pos.distance_to(spot(str(sc["at"])))
 		if d <= float(sc["r"]):
 			_begin(id)
 			return

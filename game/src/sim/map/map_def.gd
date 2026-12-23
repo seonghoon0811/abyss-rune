@@ -444,6 +444,25 @@ func _index_zones() -> void:
 					(_zone_grid[k] as Array).append([z, s])
 
 
+## 표식 id(먼저)나 사람 talk 키로 그 항목을 찾는다(없으면 빈 사전). 매 칸 물으므로 이름표를 한 번 만들어 쓴다(g1.3.423).
+## 자리(at)는 옮겨질 수 있어 항목째 돌려준다. 표식·소품 수가 달라지면 이름표를 다시 만든다.
+var _named := {}
+var _named_n := -1
+
+func named(id: String) -> Dictionary:
+	var n := markers.size() * 100000 + props.size()
+	if n != _named_n:
+		_named_n = n
+		_named = {}
+		for pr in props:
+			var talk := str(pr.get("talk", ""))
+			if str(pr.get("m", "")) == "npc" and not _named.has(talk):
+				_named[talk] = pr
+		for i in range(markers.size() - 1, -1, -1):   # 같은 id면 앞의 것, 사람과 같으면 표식이 이긴다
+			_named[str(markers[i].get("id", ""))] = markers[i]
+	return _named.get(id, {})
+
+
 func markers_of(type_name: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for mk in markers:

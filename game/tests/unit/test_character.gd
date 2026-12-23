@@ -75,7 +75,7 @@ func test_berserker_outfit() -> void:
 func test_greatsword_motions_exist() -> void:
 	var h := _hero()
 	for n: String in ["gs_idle", "gs_run", "gs_swing", "gs_slam", "gs_draw"]:
-		check(h.anim.has_animation(n), "대검 두손 동작 %s 있음" % n)
+		check(h.has_move(n), "대검 두손 동작 %s 있음" % n)
 	eq(h.current, "gs_idle", "대검을 든 사람의 첫 동작 = 두손 서기")
 	h.free()
 
@@ -130,7 +130,7 @@ func test_spin_skills_move_feet_pelvis_arms() -> void:
 		if not c.has("loop"):
 			continue
 		for an: String in [str(c["anim"]), str(c.get("run_anim", ""))]:
-			if an == "" or not h.anim.has_animation(an):
+			if an == "" or not h.has_move(an):
 				continue
 			n += 1
 			h.play(an, 0.0)

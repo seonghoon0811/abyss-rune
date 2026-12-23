@@ -105,7 +105,7 @@ func _run() -> void:
 		await _shot(cm, "준비")
 	var n := 0
 	for s: Dictionary in _seq:
-		var a: Animation = cm.anim.get_animation(s["name"]) if cm.anim.has_animation(s["name"]) else null
+		var a: Animation = cm.anim.get_animation(s["name"]) if cm.has_move(s["name"]) else null
 		if a == null:
 			print(s["name"], " 없음")
 			continue

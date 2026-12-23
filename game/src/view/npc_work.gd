@@ -103,14 +103,14 @@ func tick(i: int, dt: float) -> bool:
 			cm.play("l_box_up", 0.35)
 		"up":
 			job["held"] = clampf((t - TOUCH) / 0.2, 0.0, 1.0)
-			if t >= cm.anim.get_animation("l_box_up").length - 0.05:
+			if t >= cm.move("l_box_up").length - 0.05:
 				job["held"] = 1.0
 				job["at"] = 1 - int(job["at"])
 				_go(job, "walk")
 		"walk":
 			_walk(cm, job, dt)
 		"down":
-			var long := cm.anim.get_animation("l_box_down").length
+			var long := cm.move("l_box_down").length
 			cm.play("l_box_down", 0.3)
 			job["held"] = clampf((long - TOUCH - t) / 0.2, 0.0, 1.0)
 			if t >= long - 0.05:

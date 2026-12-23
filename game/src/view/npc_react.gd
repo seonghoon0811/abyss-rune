@@ -116,7 +116,7 @@ func stand_for(i: int, clip: String) -> bool:
 	var base := LifeMoves.posture(view.npcs[i].current)
 	if not UP.has(base) or view.pinned(i):
 		return false
-	var a := view.npcs[i].anim.get_animation(clip)
+	var a := view.npcs[i].move(clip)
 	var secs := a.length - 0.4 if a.loop_mode == Animation.LOOP_NONE else maxf(a.length, 5.0)
 	var st := _begin(i, "stand")
 	st["steps"] = [["clip", _up(i, base), 0.0], ["clip", clip, secs]]
@@ -369,7 +369,7 @@ func _step(i: int, st: Dictionary, s: Array, dt: float) -> bool:
 				cm.play(s[1], 0.35, speed)
 				st["k"] = 0.0
 				st["from"] = cm.rotation.y
-			var length := cm.anim.get_animation(s[1]).length
+			var length := cm.move(s[1]).length
 			if LifeTable.SHIFT.has(s[1]):
 				var k := clampf(cm.anim.current_animation_position / length, 0.0, 1.0) if cm.anim.is_playing() else 1.0
 				k = k * k * (3.0 - 2.0 * k)
