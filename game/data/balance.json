@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.553",
+  "version": "g1.3.554",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -34442,13 +34442,13 @@
               "speed": 34,
               "range": 15,
               "width": 0.55,
-              "pierce": 0,
+              "pierce": 2,
               "mul": 0.95,
               "knock": 0.7,
               "style": "arrow"
             }
           ],
-          "desc": "화살 다섯 대를 앞 50° 부채꼴로 한꺼번에 놓는다. 가까이 붙은 무리를 앞으로 쓸어낸다.",
+          "desc": "화살 다섯 대를 앞 50° 부채꼴로 한꺼번에 놓는다. 화살마다 적 둘을 꿰뚫고 셋째에 박힌다. 가까이 붙은 무리를 앞으로 쓸어낸다.",
           "evo": {
             "a": {
               "branch": "a",
@@ -44733,7 +44733,7 @@
               "shape": "circle",
               "aim": true,
               "radius": 2.0,
-              "mul": 1.6,
+              "mul": 2.2,
               "knock": 0.6,
               "stun": 0.3,
               "look": "bolt_strike"
@@ -44784,8 +44784,8 @@
               "anim": "same",
               "fx": "나무처럼 뻗는 번개",
               "hit_k": 0.95,
-              "sum0": 7.6,
-              "sum1": 7.6,
+              "sum0": 8.2,
+              "sum1": 8.2,
               "size": 1.2,
               "patch": {
                 "strikes.1.jolt": {
@@ -44812,12 +44812,12 @@
               "mech": "charge",
               "anim": "same",
               "fx": "눈부신 한 줄기 벼락",
-              "hit_k": 1.074,
-              "sum0": 7.6,
-              "sum1": 9.2,
+              "hit_k": 1.088,
+              "sum0": 8.2,
+              "sum1": 9.8,
               "patch": {
                 "strikes.0.radius": 1.4,
-                "strikes.0.mul": 2.6,
+                "strikes.0.mul": 3.2,
                 "strikes.0.stun": 0.6,
                 "strikes.1.jolt": {
                   "n": 1,
@@ -44843,9 +44843,9 @@
               "mech": "linger",
               "anim": "same",
               "fx": "땅에서 피어나는 번개",
-              "hit_k": 1.105,
-              "sum0": 7.6,
-              "sum1": 8.8,
+              "hit_k": 1.117,
+              "sum0": 8.2,
+              "sum1": 9.4,
               "size": 1.29,
               "patch": {
                 "strikes.1.staff": {
@@ -44875,9 +44875,9 @@
               "mech": "burst",
               "anim": "new:anim_mage_byeorak_b2",
               "fx": "하늘과 땅을 잇는 번개 기둥",
-              "hit_k": 0.999,
-              "sum0": 7.6,
-              "sum1": 10.8,
+              "hit_k": 1.021,
+              "sum0": 8.2,
+              "sum1": 11.4,
               "size": 1.23,
               "patch": {
                 "strikes.1.burst": {
