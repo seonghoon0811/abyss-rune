@@ -289,7 +289,7 @@ def _lk_snuff(rng, i):
 import json
 import os
 
-_BAL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data", "balance.json")
+_BAL = os.environ.get("BAL_JSON") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data", "balance.json")   # BAL_JSON = 다른 가지의 새 판정 때로 구울 때
 with open(_BAL, encoding="utf-8") as _f:
     _B = json.load(_f)
 MOVES: dict = dict(_B["boss"]["moves"])
