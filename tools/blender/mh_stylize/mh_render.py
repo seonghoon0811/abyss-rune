@@ -163,6 +163,7 @@ vs=[face.matrix_world@v.co for v in face.data.vertices]
 zs=[v.z for v in vs]; ztop=max(zs)
 c=Vector((0,0,0)); 
 cen=Vector((0,(min(v.y for v in vs)+max(v.y for v in vs))/2, ztop-0.12))
+if __import__('os').environ.get('CENZ'): cen.z=float(__import__('os').environ['CENZ'])
 sc.render.engine='CYCLES'; sc.cycles.samples=int(argv[2]) if len(argv)>2 else 24; sc.cycles.device='CPU'; sc.cycles.transparent_max_bounces=128; sc.cycles.max_bounces=16
 sc.render.resolution_x=int(__import__('os').environ.get('RX','600')); sc.render.resolution_y=int(__import__('os').environ.get('RY','700'))
 w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True
@@ -170,15 +171,17 @@ w.node_tree.nodes['Background'].inputs[0].default_value=(0.32,0.32,0.34,1); w.no
 sc.view_settings.view_transform='AgX'
 try: sc.view_settings.look='AgX - Medium High Contrast'
 except Exception as ex: print('look',ex)
+LS=float(__import__('os').environ.get('LSCALE','1'))
 def light(name,loc,energy,size):
+    loc=tuple(cen[i]+(loc[i]-cen[i])*LS for i in range(3)); energy*=LS*LS; size*=LS
     l=bpy.data.lights.new(name,'AREA'); l.energy=energy; l.size=size
     ob=bpy.data.objects.new(name,l); sc.collection.objects.link(ob); ob.location=loc
     d=cen-Vector(loc); ob.rotation_euler=d.to_track_quat('-Z','Y').to_euler()
 FWD=-1  # face looks to -Y
-light('key',(cen.x-0.55,cen.y+FWD*0.75,cen.z+0.55),30,0.6)
-light('fill',(cen.x+0.7,cen.y+FWD*0.6,cen.z+0.0),4,1.2)
+light('key',(cen.x-0.55,cen.y+FWD*0.75,cen.z+0.55),float(__import__('os').environ.get('LKEY','30')),0.6)
+light('fill',(cen.x+0.7,cen.y+FWD*0.6,cen.z+0.0),float(__import__('os').environ.get('LFILL','4')),1.2)
 light('rim',(cen.x+0.3,cen.y-FWD*0.8,cen.z+0.5),30,0.5)
-light('front',(cen.x+0.05,cen.y+FWD*1.0,cen.z+0.15),10,1.5)
+light('front',(cen.x+0.05,cen.y+FWD*1.0,cen.z+0.15),float(__import__('os').environ.get('LFRONT','10')),1.5)
 if __import__('os').environ.get('WARDEN'):
     import sys as _s; _s.path.insert(0,'/tmp/sty'); import warden_shot as WS
     sc.cycles.samples=int(argv[2]) if len(argv)>2 else 24
