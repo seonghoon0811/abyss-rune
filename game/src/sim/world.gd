@@ -4005,7 +4005,7 @@ func _resolve_enemy_strike(e: Enemy) -> void:
 	var landed := ok and player.take_hit(e.dmg * in_k(e))
 	events.push(&"enemy_strike", {"id": e.id, "landed": landed})
 	if landed:
-		events.push(&"player_hurt", {"dmg": e.dmg, "from": e.pos, "hp": player.hp})
+		events.push(&"player_hurt", {"dmg": e.dmg, "from": e.pos, "hp": player.hp, "how": "melee", "id": e.id})
 		if player.act == Player.Act.DOWN:
 			events.push(&"player_down", {})
 
@@ -4037,7 +4037,7 @@ func _tick_shots() -> void:
 			end = "wall"
 		if not walled and player.act != Player.Act.DOWN and Geometry2D.get_closest_point_to_segment(player.pos, p, nxt).distance_to(player.pos) <= r:
 			if player.take_hit(float(s["dmg"])):
-				events.push(&"player_hurt", {"dmg": float(s["dmg"]), "from": p, "hp": player.hp})
+				events.push(&"player_hurt", {"dmg": float(s["dmg"]), "from": p, "hp": player.hp, "how": "shot"})
 				if player.act == Player.Act.DOWN:
 					events.push(&"player_down", {})
 				end = "hit"
@@ -4061,7 +4061,7 @@ func _blast(e: Enemy) -> void:
 	events.push(&"enemy_strike", {"id": e.id, "landed": landed})
 	events.push(&"enemy_blast", {"id": e.id, "pos": e.pos, "r": e.blast_r, "kind": e.kind})
 	if landed:
-		events.push(&"player_hurt", {"dmg": e.dmg, "from": e.pos, "hp": player.hp})
+		events.push(&"player_hurt", {"dmg": e.dmg, "from": e.pos, "hp": player.hp, "how": "blast"})
 		if player.act == Player.Act.DOWN:
 			events.push(&"player_down", {})
 	e.blow_up()
@@ -4360,7 +4360,7 @@ func _resolve_order(eid: int, o: Dictionary) -> void:
 
 
 func _hurt_by_order(o: Dictionary) -> void:
-	events.push(&"player_hurt", {"dmg": float(o["dmg"]), "from": o["center"], "hp": player.hp})
+	events.push(&"player_hurt", {"dmg": float(o["dmg"]), "from": o["center"], "hp": player.hp, "how": "area", "id": int(o.get("id", -1))})
 	if player.act == Player.Act.DOWN:
 		events.push(&"player_down", {})
 

@@ -23,6 +23,54 @@ const BED_ZONE := {"z0": "camp", "z1": "ruin_wall", "z2": "farm", "z3": "ruin_wa
 	"z7": "sunken", "z8": "raider", "z9": "mine_mouth", "z10": "dig"}
 const MUSIC_ZONE := {"z0": "camp", "z1": "field", "z2": "field", "z3": "field_dark", "z4": "field", "z5": "field", "z6": "field",
 	"z7": "field_dark", "z8": "field_dark", "z9": "field_dark", "z10": "field_dark"}
+## 구역 이름에 든 낱말 → 바탕 소리(g1.3.423). 앞에서부터 먼저 맞는 것. BED_ZONE(옛 들판 id)이 있으면 그것이 먼저.
+const PLACE_WORD := [["야영지", "camp"], ["선발대", "fort"], ["화로", "brazier"], ["불탄", "burnt"], ["불 놓은", "burnt"],
+	["소금", "salt"], ["가라앉은", "sunken"], ["습지", "lake"], ["갈대", "lake"], ["나루", "lake"], ["물 먹은", "lake"], ["저수", "lake"],
+	["여울", "river"], ["다리", "river"], ["강", "river"], ["물레방아", "river"], ["광석", "quarry"], ["돌 깎", "quarry"], ["구멍", "quarry"],
+	["굴", "quarry"], ["광산", "mine_mouth"], ["발굴", "dig"], ["벼랑", "heights"], ["고개", "heights"], ["고갯", "heights"], ["언덕", "heights"],
+	["바람받이", "heights"], ["오르막", "heights"], ["솔숲", "dark_wood"], ["사냥꾼", "dark_wood"], ["숲", "forest"], ["목장", "pasture"],
+	["양치기", "pasture"], ["마구간", "pasture"], ["목책", "raider"], ["약탈단", "raider"], ["초소", "fort"], ["방책", "fort"], ["병영", "fort"],
+	["무기고", "fort"], ["성문", "fort"], ["숙소", "fort"], ["보루", "fort"], ["아랫문", "fort"], ["야적장", "fort"], ["바라크", "fort"],
+	["마을", "town"], ["거리", "town"], ["성읍", "town"], ["역참", "town"], ["여관", "town"], ["구호소", "town"], ["살림터", "town"],
+	["부엌", "town"], ["식당", "town"], ["장원", "farm"], ["농가", "farm"], ["곳간", "farm"], ["봉화", "ruin_wall"], ["성벽", "ruin_wall"],
+	["무너진 성", "ruin_wall"], ["담", "ruin_wall"], ["등탑", "ruin_wall"], ["회랑", "abbey"], ["홀", "abbey"], ["각인실", "abbey"],
+	["납골", "night_field"], ["무덤", "night_field"], ["묘지", "night_field"], ["비석", "night_field"], ["등불", "night_field"],
+	["꺼진", "night_field"], ["밭", "meadow"], ["과수원", "meadow"], ["풀밭", "meadow"], ["들", "meadow"]]
+const DARK_BED := {"night_field": true, "dark_wood": true, "burnt": true, "sunken": true, "raider": true, "quarry": true}
+## 바탕 → 가끔 들리는 소리(amb/one/*, 무게). 주인공 둘레 10~30m 어딘가에서 몇 초마다 하나(g1.3.423)
+const SPICE := {
+	"field": [["crow", 3], ["songbird", 1], ["insect", 1], ["rustle", 1], ["howl", 1], ["wings", 1]],
+	"meadow": [["songbird", 3], ["insect", 2], ["cricket", 2], ["crow", 1], ["rustle", 1]],
+	"night_field": [["cricket", 3], ["owl", 2], ["howl", 1], ["crow", 1], ["twig", 1]],
+	"lake": [["frog", 3], ["duck", 2], ["water_plop", 2], ["songbird", 1], ["insect", 1]],
+	"river": [["songbird", 2], ["water_plop", 2], ["duck", 1], ["frog", 1], ["crow", 1]],
+	"town": [["dog_far", 2], ["wood_creak", 2], ["goat", 1], ["crow", 1], ["songbird", 1]],
+	"fort": [["crow", 2], ["chain", 2], ["wood_creak", 1], ["dog_far", 1], ["hawk", 1]],
+	"burnt": [["crow", 3], ["creak", 1], ["howl", 1], ["rustle", 1]],
+	"quarry": [["pebble", 4], ["rockfall_far", 2], ["hawk", 1], ["crow", 1]],
+	"heights": [["hawk", 2], ["pebble", 2], ["crow", 1], ["elk", 1]],
+	"salt": [["hawk", 1], ["pebble", 1], ["crow", 1]],
+	"pasture": [["goat", 3], ["songbird", 2], ["insect", 2], ["dog_far", 1]],
+	"dark_wood": [["owl", 3], ["twig", 3], ["rustle", 2], ["howl", 1], ["elk", 1], ["cricket", 1]],
+	"forest": [["songbird", 2], ["twig", 2], ["rustle", 2], ["owl", 1], ["elk", 1], ["insect", 1]],
+	"hold": [["dog_far", 2], ["goat", 1], ["wood_creak", 2], ["crow", 1], ["songbird", 1]],
+	"tower_in": [["wood_creak", 3], ["wings", 2], ["rat", 1], ["crow", 1], ["drip_cave", 1]],
+	"camp": [["crow", 2], ["wood_creak", 1], ["dog_far", 1], ["songbird", 1]],
+	"farm": [["crow", 2], ["wood_creak", 2], ["goat", 1], ["insect", 1], ["rustle", 1]],
+	"ruin_wall": [["crow", 2], ["pebble", 2], ["wings", 1], ["hawk", 1]],
+	"brazier": [["crow", 1], ["pebble", 1], ["creak", 1]],
+	"sunken": [["frog", 2], ["water_plop", 2], ["crow", 1], ["wood_creak", 1]],
+	"raider": [["crow", 2], ["chain", 2], ["dog_far", 1], ["wood_creak", 1]],
+	"mine_mouth": [["pebble", 3], ["rockfall_far", 1], ["pick", 2], ["crow", 1]],
+	"dig": [["pebble", 3], ["rockfall_far", 1], ["pick", 2], ["crow", 1]],
+	"crypt": [["drip_cave", 3], ["rat", 2], ["chain", 1], ["stone", 2], ["whisper", 1], ["rumble", 1]],
+	"mine": [["drip_cave", 3], ["pebble", 3], ["pick", 1], ["rockfall_far", 1], ["rat", 1], ["creak", 1]],
+	"foundry": [["drip_cave", 2], ["steam", 2], ["tick", 2], ["rumble", 1], ["pebble", 1]],
+	"rift_whisper": [["whisper", 3], ["crystal", 1], ["rumble", 1], ["pebble", 1], ["drip_cave", 1]],
+	"rift_crystal": [["crystal", 3], ["whisper", 1], ["rumble", 1], ["pebble", 1], ["drip_cave", 1]],
+	"abbey": [["crow", 2], ["wings", 2], ["wood_creak", 2], ["rat", 1], ["drip_cave", 1]],
+	"under": [["drip_cave", 4], ["pebble", 3], ["rat", 1], ["rumble", 1], ["rockfall_far", 1]],
+}
 ## 지도 성격 → 엔진 잔향(SFX·Voice 버스): [방 크기, 젖음]
 const REVERB := {"field": [0.35, 0.06], "camp": [0.4, 0.09], "crypt": [0.75, 0.24], "mine": [0.6, 0.2], "vault": [0.9, 0.26],
 	"rift": [0.95, 0.3], "abbey": [0.85, 0.22], "under": [0.65, 0.2], "abyss": [0.98, 0.3]}
@@ -43,6 +91,22 @@ const MOVE_LIKE := {}
 
 const BIG := {"brute": true, "slaver": true, "warden": true, "rift_brute": true, "gatekeeper": true, "morc": true,
 	"crystal_predator": true, "colossus": true, "rift_mother": true, "lampkeeper": true, "gatebearer": true}
+## 적 몸 → 쓰러지는 소리 enemy/fall_<몸>(g1.3.426). 없으면 공용 enemy/collapse.
+const FOE_BODY := {"husk": "husk", "lunger": "husk", "miner": "husk", "crawler": "husk", "husk_priest": "husk", "ash_husk": "husk",
+	"ash_runner": "husk", "lamp_husk": "husk", "lampkeeper": "husk", "garrison_archer": "husk",
+	"raider": "flesh", "thrall": "flesh", "xbow": "flesh", "morc": "flesh",
+	"beast": "beast", "hound": "beast", "chain_hound": "beast", "beast_alpha": "beast", "rift_beast": "beast",
+	"slaver": "armor", "warden": "armor", "garrison_husk": "armor", "faceless_shield": "armor", "gatebearer": "armor",
+	"brute": "big", "gatekeeper": "big",
+	"shardling": "crystal", "rift_brute": "crystal", "crystal_predator": "crystal", "resonant": "crystal", "rift_mother": "crystal",
+	"colossus": "machine", "drone": "machine", "resonator": "machine", "carrion_crow": "fly"}
+## 적이 걷는 동안 가끔 나는 몸 소리 enemy/move_<결>(갑옷 짤랑·사슬 끌림·뼈 달그락·결정·서보·옷자락·끄는 몸).
+const FOE_MOVE := {"husk": "bone", "miner": "bone", "ash_husk": "bone", "ash_runner": "bone", "garrison_archer": "bone",
+	"lunger": "drag", "crawler": "drag", "husk_priest": "robe", "lamp_husk": "robe", "lampkeeper": "robe",
+	"slaver": "chain", "thrall": "chain", "chain_hound": "chain",
+	"warden": "armor", "garrison_husk": "armor", "faceless_shield": "armor", "gatebearer": "armor", "raider": "armor",
+	"shardling": "crystal", "rift_brute": "crystal", "crystal_predator": "crystal", "resonant": "crystal", "rift_mother": "crystal",
+	"rift_beast": "crystal", "colossus": "machine", "resonator": "machine"}
 const PAW := {"beast": true, "rift_beast": true, "hound": true, "chain_hound": true, "beast_alpha": true}
 ## 적 룬 예고(소리 기획서 12 「적의 룬은 어긋난 음을 내고 그 음이 끊길 때 피한다」, g1.3.196 시험 — 거구만):
 ## 준비 동작에 들어서면 어긋난 음이 차오르고, 몸 방향이 굳는 순간(windup × RUNE_CUT — 그 뒤엔 피할 틈)에 뚝 끊는다.
@@ -94,6 +158,9 @@ var _music: Array[AudioStreamPlayer] = []
 var _bed_id := ""
 var _music_id := ""
 var _music_override := ""          ## 보스·제목 등 구역 곡보다 앞서는 곡
+var _fight_track := ""             ## 보통 싸움 곡(g1.3.426~427): 무리에 붙으면 켜지고 조용해지면 꺼짐 — 보스 곡보다 뒤, 구역 곡보다 앞
+var _fight_hot := 0.0              ## 싸움이 이어진 초(켜기 문턱)
+var _fight_cool := 0.0             ## 조용해진 초(끄기 문턱)
 var _zone_kinds: Dictionary = {}   ## 땅 효과 id → 종류(flare·rain·lantern·glyph·fire)
 var _emitters: Array = []          ## [{id, pos, dist, player}]
 var _emit_t := 0.0
@@ -425,7 +492,7 @@ func set_music(track: String) -> void:
 	if id == _music_id:
 		return
 	_music_id = id
-	_crossfade(_music, id, 3.0 if track != "boss" else 1.2, 0.0)
+	_crossfade(_music, id, 1.2 if track.begins_with("boss") else (2.0 if track.begins_with("fight") else 3.0), 0.0)
 
 
 func _place() -> Array:
@@ -435,8 +502,8 @@ func _place() -> Array:
 	var m := world.map
 	if m.kind == "dungeon":
 		var th := m.theme
-		var bed: String = {"crypt": "crypt", "mine": "mine", "vault": "foundry", "abbey": "abbey", "under": "under"}.get(th, "")
-		var mus: String = {"crypt": "crypt", "mine": "mine", "vault": "foundry", "abbey": "crypt", "under": "mine"}.get(th, "")
+		var bed: String = {"crypt": "crypt", "mine": "mine", "vault": "foundry", "abbey": "abbey", "under": "under", "tower": "tower_in"}.get(th, "")
+		var mus: String = {"crypt": "crypt", "mine": "mine", "vault": "foundry", "abbey": "crypt", "under": "mine", "tower": "crypt"}.get(th, "")
 		if th == "rift":
 			bed = "rift_crystal" if m.id.ends_with("02") else "rift_whisper"
 			mus = bed
@@ -449,7 +516,61 @@ func _place() -> Array:
 		var abed := "abyss_quiet" if az == "quiet" else "abyss_sand"
 		return [abed, "abyss_vista" if az == "vista" else "", "abyss", "ash"]
 	var z := world.zone_id
-	return [BED_ZONE.get(z, "field"), MUSIC_ZONE.get(z, "field"), "camp" if z == "z0" else "field", SURFACE_ZONE.get(z, "ash")]
+	if m.theme == "hold":
+		return ["hold", "camp", "camp", "stone"]
+	if m.id == "field_01" and BED_ZONE.has(z):
+		return [BED_ZONE[z], MUSIC_ZONE.get(z, "field"), "camp" if z == "z0" else "field", SURFACE_ZONE.get(z, "ash")]
+	var pb := place_bed(_zone_name(z))
+	var mz := "camp" if pb == "camp" else ("field_dark" if DARK_BED.has(pb) else "field")
+	return [pb, mz, "camp" if pb == "camp" else "field", SURFACE_ZONE.get(z, "ash")]
+
+
+## 구역 이름 → 바탕 소리 이름(PLACE_WORD 낱말). 맞는 게 없으면 들판.
+static func place_bed(zone_name: String) -> String:
+	for pw: Array in PLACE_WORD:
+		if zone_name.contains(str(pw[0])):
+			return str(pw[1])
+	return "field"
+
+
+func _zone_name(z: String) -> String:
+	if world == null or world.map == null:
+		return ""
+	for zz: Dictionary in world.map.zones:
+		if str(zz.get("id", "")) == z:
+			return str(zz.get("name", ""))
+	return ""
+
+
+## 가끔 들리는 소리: 지금 바탕의 목록에서 무게대로 하나 골라 주인공 둘레 10~30m 어딘가에서 울림.
+## 보스와 싸우는 동안은 쉰다(싸움 소리를 가리지 않게). 대심연은 고요가 규칙이라 없음.
+var _spice_t := 6.0
+func _tick_spice(delta: float, ear: Vector3) -> void:
+	_spice_t -= delta
+	if _spice_t > 0.0:
+		return
+	var dungeon := world.map != null and world.map.kind == "dungeon"
+	_spice_t = _rng.randf_range(4.0, 10.0) if dungeon else _rng.randf_range(3.5, 9.0)
+	if not _boss_ids.is_empty() or _bed_id == "":
+		return
+	var list: Array = SPICE.get(_bed_id.trim_prefix("amb/bed/"), [])
+	if list.is_empty():
+		return
+	var total := 0.0
+	for it: Array in list:
+		total += float(it[1])
+	var r := _rng.randf() * total
+	var id := ""
+	for it: Array in list:
+		r -= float(it[1])
+		if r <= 0.0:
+			id = "amb/one/" + str(it[0])
+			break
+	if id == "" or not has_sound(id):
+		return
+	var a := _rng.randf() * TAU
+	var d := _rng.randf_range(10.0, 30.0)
+	play(id, Vector3(ear.x + cos(a) * d, _ground_y() + _rng.randf_range(0.3, 6.0), ear.z + sin(a) * d), _rng.randf_range(-3.0, 0.0))
 
 
 static func voice_kind(kind: String) -> String:
@@ -459,7 +580,10 @@ static func voice_kind(kind: String) -> String:
 func refresh_place() -> void:
 	var pl := _place()
 	set_bed(str(pl[0]))
-	set_music(_music_override if _music_override != "" else str(pl[1]))
+	var mus := str(pl[1])
+	if _fight_track != "" and mus != "" and str(pl[2]) != "camp":
+		mus = _fight_track
+	set_music(_music_override if _music_override != "" else mus)
 	var rv: Array = REVERB.get(str(pl[2]), REVERB["field"])
 	if _reverb != null:
 		_reverb.room_size = float(rv[0])
@@ -576,11 +700,115 @@ func _cls() -> String:
 	return world.player.class_id if world != null and world.player != null else "berserker"
 
 
+## 주인공 목소리 성별(g1.3.425): 직업마다 남·여 목소리가 따로 있다(hero/<직업>/vo_* = 남, hero/<직업>/f/vo_* = 여).
+## Player에 gender("m"·"f")가 있으면 그것, 없으면 voice_gender(시작 인자 --voice=f 또는 설정)를 쓴다.
+var voice_gender := ""
+
+
+func gender() -> String:
+	if world != null and world.player != null and "gender" in world.player:
+		var g := str(world.player.get("gender"))
+		if g == "f" or g == "m":
+			return g
+	if voice_gender == "":
+		voice_gender = "m"
+		for a: String in OS.get_cmdline_user_args() + OS.get_cmdline_args():
+			if a == "--voice=f":
+				voice_gender = "f"
+	return voice_gender
+
+
+## 그 직업·성별의 주인공 목소리 이름.
+func vo(what: String, cls: String = "") -> String:
+	var c := cls if cls != "" else _cls()
+	return "hero/%s/f/%s" % [c, what] if gender() == "f" else "hero/%s/%s" % [c, what]
+
+
+## 표로 처리하는 소식(g1.3.429): 소식 → [소리 이름, 같은 소식 최소 간격(초), 크기 dB]. 자리는 소식의 pos·at·to·from·pts[0]·path[0] 순으로 찾고,
+## 없으면 화면 소리. 퀘스트·무기 바꾸기·룬 변형·패시브 발동·던전 규칙·망루 등 소리가 없던 소식들(tools/audio/r_events.py).
+const EVENT_SND := {
+	&"quest_step": ["ui/quest_step", 0.5, 0.0], &"quest_done": ["ui/quest_done", 0.5, 0.0], &"quest_paid": ["ui/quest_paid", 0.5, 0.0],
+	&"quest_line": ["ui/quest_line", 1.5, 0.0], &"glyph_gained": ["ui/glyph_gained", 0.5, 0.0],
+	&"threshold_zone": ["ui/threshold_warn", 3.0, 0.0], &"threshold_exit": ["ui/threshold_clear", 3.0, 0.0],
+	&"rune_lit": ["ui/rune_lit", 0.1, 0.0], &"kindle_step": ["ui/kindle_step", 0.5, 0.0], &"kindle_banked": ["ui/kindle_bank", 0.5, 0.0],
+	&"prologue_done": ["music/sting_discover", 1.0, 0.0],
+	&"weapon_swap_start": ["hero/weapon_swap", 0.3, 0.0], &"weapon_changed": ["hero/weapon_ready", 0.3, 0.0],
+	&"weapon_swap_cut": ["hero/weapon_swap_cut", 0.3, 0.0],
+	&"freeze": ["mod/freeze", 0.15, 0.0], &"frost_burst": ["mod/frost_burst", 0.15, 0.0], &"ice_ring": ["mod/ice_ring", 0.3, 0.0],
+	&"shatter": ["mod/shatter", 0.12, 0.0], &"melt_burst": ["mod/melt_burst", 0.2, 0.0], &"root_burst": ["mod/root_burst", 0.2, 0.0],
+	&"thorn_spread": ["mod/thorn", 0.25, 0.0], &"bind": ["mod/bind", 0.2, 0.0], &"net_spread": ["mod/net", 0.3, 0.0],
+	&"mark_burst": ["mod/mark_burst", 0.12, 0.0], &"mark_spread": ["mod/mark_spread", 0.2, 0.0], &"wound_burst": ["mod/wound_burst", 0.15, 0.0],
+	&"weaken": ["mod/weaken", 0.4, 0.0], &"ember_refund": ["mod/refund", 0.3, 0.0], &"rune_refund": ["mod/refund", 0.3, 0.0],
+	&"ember_burst": ["mod/ember_burst", 0.15, 0.0], &"star_pop": ["mod/star_pop", 0.1, 0.0], &"stars_fall": ["mod/stars_fall", 0.3, 0.0],
+	&"grenade_chain": ["mod/grenade", 0.12, 0.0], &"trap_chain": ["mod/trap_snap", 0.15, 0.0], &"trap_revive": ["mod/trap_set", 0.3, 0.0],
+	&"sweep_mark": ["mod/sweep_mark", 0.3, 0.0], &"petal": ["mod/petal", 0.12, 0.0], &"light_jump": ["mod/light_jump", 0.1, 0.0],
+	&"kill_split": ["mod/split", 0.2, 0.0], &"kill_turn": ["mod/turn", 0.2, 0.0], &"skill_link": ["mod/link", 0.25, 0.0],
+	&"fire_link": ["mod/fire_link", 0.2, 0.0], &"orbit_on": ["mod/orbit_on", 0.5, 0.0], &"orbit_end": ["mod/orbit_end", 0.5, 0.0],
+	&"ring_wave": ["mod/ring_wave", 0.2, 0.0], &"wall_add": ["mod/wall_up", 0.3, 0.0], &"wall_block": ["mod/wall_block", 0.12, 0.0],
+	&"proj_seek": ["mod/proj_turn", 0.2, 0.0], &"proj_turn": ["mod/proj_turn", 0.2, 0.0], &"proj_hold": ["mod/proj_hold", 0.4, 0.0],
+	&"proj_grind": ["mod/proj_grind", 0.4, 0.0], &"proj_retrace": ["mod/proj_retrace", 0.3, 0.0], &"pulse_set": ["mod/pulse_set", 0.3, 0.0],
+	&"wind_stage": ["mod/wind_stage", 0.4, 0.0], &"ghost_drop": ["mod/ghost_drop", 0.3, 0.0], &"ghost_swap": ["mod/ghost_swap", 0.3, 0.0],
+	&"ghost_volley": ["mod/ghost_volley", 0.3, 0.0], &"glyph_chain": ["mod/glyph", 0.15, 0.0], &"glyph_hop": ["mod/glyph", 0.15, 0.0],
+	&"glyph_jolt": ["mod/glyph", 0.15, 0.0], &"glyph_stack": ["mod/glyph", 0.15, 0.0], &"glyph_array": ["mod/glyph_array", 0.4, 0.0],
+	&"letters_write": ["mod/letters_write", 0.3, 0.0], &"sentence_on": ["mod/sentence_on", 0.5, 0.0], &"sentence_grow": ["mod/sentence_grow", 0.15, 0.0],
+	&"sentence_end": ["mod/sentence_end", 0.4, 0.0], &"lanterns_up": ["mod/lanterns_up", 0.5, 0.0], &"beam_on": ["mod/beam_on", 0.3, 0.0],
+	&"beam_off": ["mod/beam_off", 0.3, 0.0], &"tower_sweep": ["mod/tower_sweep", 0.5, 0.0], &"catch_shots": ["mod/catch", 0.12, 0.0],
+	&"unique_proc": ["mod/unique", 0.4, 0.0],
+	&"tree_burst": ["mod/tree_burst", 0.3, 0.0], &"tree_shock": ["mod/tree_shock", 0.3, 0.0], &"tree_arc": ["mod/tree_shock", 0.3, 0.0],
+	&"tree_fire": ["mod/tree_fire", 0.5, 0.0], &"tree_color": ["mod/tree_burst", 0.3, 0.0], &"tree_push": ["mod/tree_push", 0.4, 0.0],
+	&"tree_empty": ["mod/tree_burst", 0.4, -2.0], &"tree_feast": ["mod/tree_heal", 0.6, 0.0], &"tree_spree": ["mod/tree_tick", 0.6, 0.0],
+	&"tree_cheat": ["mod/tree_tick", 0.6, 0.0], &"tree_free": ["mod/tree_tick", 0.6, 0.0], &"tree_twin": ["mod/tree_tick", 0.6, 0.0],
+	&"tree_echo": ["mod/tree_tick", 0.6, 0.0], &"tree_linger": ["mod/tree_tick", 0.6, 0.0], &"tree_dodge_cut": ["mod/tree_cut", 0.4, 0.0],
+	&"tree_dodge_storm": ["mod/tree_push", 0.4, 0.0],
+	&"bell_warn": ["world/bell_warn", 2.0, 0.0], &"bell_bow": ["world/bell_bow", 3.0, 0.0], &"coffin_open": ["world/coffin_open", 0.4, 0.0],
+	&"crypt_quiet": ["world/crypt_quiet", 3.0, 0.0], &"law_beam_warn": ["world/law_warn", 0.6, 0.0], &"law_red_warn": ["world/law_warn", 0.6, 0.0],
+	&"law_edict_soon": ["world/law_edict", 2.0, 0.0], &"law_shadow_kept": ["world/law_shadow", 1.0, 0.0],
+	&"crack_spread": ["world/crack_spread", 0.4, 0.0], &"rune_break": ["world/rune_break", 0.15, 0.0], &"light_trail": ["world/light_trail", 2.0, 0.0],
+	&"edge_fall": ["boss/edge_fall", 1.0, 0.0], &"slab_drop": ["boss/slab_drop", 0.3, 0.0], &"frame_down": ["boss/frame_down", 0.5, 0.0],
+	&"cover_hit": ["boss/cover_hit", 0.15, 0.0], &"cover_down": ["boss/cover_down", 0.5, 0.0], &"wax_hard": ["boss/wax_hard", 0.5, 0.0],
+	&"lamp_spill": ["boss/lamp_spill", 0.5, 0.0], &"leaf_set": ["boss/leaf_set", 0.5, 0.0], &"arena_done": ["boss/arena_done", 2.0, 0.0],
+	&"plan_cut": ["boss/plan_cut", 0.5, 0.0], &"boss_away": ["boss/away", 2.0, 0.0],
+	&"foe_signal": ["enemy/foe_signal", 3.0, 0.0], &"beast_dusk": ["enemy/beast_dusk", 10.0, 0.0], &"beast_eyes": ["enemy/beast_eyes", 4.0, 0.0],
+	&"beast_gorge": ["enemy/beast_gorge", 2.0, 0.0], &"beast_growl": ["enemy/beast_alpha/vo_idle", 2.0, 0.0],
+	&"enemy_rise": ["enemy/rise", 0.2, 0.0], &"thrall_loose": ["interact/cage_break", 0.3, 0.0], &"feud_hit": ["hit/blade_flesh", 0.15, -4.0],
+	&"kindle_elite": ["tell/named", 2.0, 0.0], &"fall": ["enemy/collapse", 0.15, 0.0],
+	&"watch_called": ["world/watch_horn", 3.0, 0.0], &"watch_warn": ["world/watch_warn", 3.0, 0.0], &"watch_fell": ["world/watch_fell", 0.5, 0.0],
+	&"watch_settled": ["world/watch_settled", 3.0, 0.0], &"watch_tangle": ["world/watch_tangle", 1.0, 0.0], &"watch_truce": ["world/watch_truce", 3.0, 0.0],
+	&"horde_hush": ["world/horde_hush", 3.0, 0.0], &"lamp_pool": ["hero/lamp_pool", 0.5, 0.0], &"lamp_push": ["hero/lamp_push", 0.4, 0.0],
+}
+
+
+func _event_pos(e: Dictionary) -> Variant:
+	for key: String in ["pos", "at", "to", "from", "center"]:
+		var v: Variant = e.get(key)
+		if v is Vector2:
+			return v
+	for key: String in ["pts", "path"]:
+		var a: Variant = e.get(key)
+		if a is Array and not (a as Array).is_empty() and (a as Array)[0] is Vector2:
+			return (a as Array)[0]
+	return null
+
+
+func _on_table_event(k: StringName, e: Dictionary) -> void:
+	var row: Array = EVENT_SND[k]
+	if not _ok("ev_" + str(k), float(row[1])):
+		return
+	var p: Variant = _event_pos(e)
+	if p != null:
+		play(str(row[0]), _wpos(p, 1.0), float(row[2]))
+	else:
+		play(str(row[0]), Vector3.INF, float(row[2]))
+
+
 func on_events(list: Array[Dictionary]) -> void:
 	if world == null or bank.is_empty():
 		return
 	for e in list:
 		var k: StringName = e["kind"]
+		if EVENT_SND.has(k):
+			_on_table_event(k, e)
+			continue
 		match k:
 			&"map_loaded":
 				_abyss_still = false
@@ -589,6 +817,8 @@ func on_events(list: Array[Dictionary]) -> void:
 				_shot_look.clear()
 				_boss_ids.clear()
 				_music_override = ""
+				_fight_track = ""
+				_fight_hot = 0.0
 				_stop_skill_loops()
 				refresh_place()
 				rebuild_emitters()
@@ -596,6 +826,12 @@ func on_events(list: Array[Dictionary]) -> void:
 					play("music/sting_dungeon")
 			&"zone_entered":
 				refresh_place()
+			&"boss_phase":
+				# 보스 2단계(g1.3.427): 네임드가 아닌 보스는 곡이 더 빠르고 빽빽한 2단계로 넘어감
+				var bp := _enemy(int(e.get("id", -1)))
+				if bp != null and bp.rank == "boss" and int(e.get("phase", 1)) >= 2 and _music_override.begins_with("boss"):
+					_music_override = "boss_p2"
+					refresh_place()
 				if world.map.theme == "abyss":
 					# 대심연엔 「구역 들어섬」 쿵 소리를 내지 않음(고요). 멈춰 서는 곳에 처음 들 때만 낮은 현 한 숨.
 					if world.zone_id == "quiet" and not _abyss_still:
@@ -684,12 +920,12 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"player_down":
 				_stop_skill_loops()
 				play("hero/down")
-				play("hero/%s/vo_down" % _cls())
+				play(vo("vo_down"))
 				_duck_music(4.0)
 				play("music/sting_death")
 			&"player_revived":
 				play("hero/revive")
-				later(0.3, func() -> void: play("hero/%s/vo_revive" % _cls()))
+				later(0.3, func() -> void: play(vo("vo_revive")))
 			&"level_up":
 				play("ui/level_up")
 			&"enemy_died":
@@ -977,6 +1213,40 @@ func on_events(list: Array[Dictionary]) -> void:
 				_stop_skill_loops()
 
 
+## 주인공이 무엇에 맞았나(g1.3.428): 근접 = 때린 적의 몸(짐승·감염자 발톱 / 사람 날붙이 / 거구·기계 둔기 / 결정),
+## 탄 = 살, 터짐·장판 = 휩쓸림. 모르면 예전 둔탁한 타격.
+const HURT_BY_BODY := {"beast": "claw", "husk": "claw", "fly": "claw", "flesh": "blade", "armor": "blade",
+	"big": "blunt", "machine": "blunt", "crystal": "crystal"}
+
+
+func hurt_kind_id(e: Dictionary) -> String:
+	var how := str(e.get("how", ""))
+	if how == "shot":
+		return "hero/hurt_pierce"
+	if how == "blast" or how == "area":
+		return "hero/hurt_blast"
+	if how == "melee":
+		var en := _enemy(int(e.get("id", -1)))
+		if en != null:
+			var hk := str(HURT_BY_BODY.get(str(FOE_BODY.get(en.kind, "")), ""))
+			if hk != "" and has_sound("hero/hurt_" + hk):
+				return "hero/hurt_" + hk
+	return "hero/hurt_body"
+
+
+## 무기 → 맞히는 소리 결(g1.3.428): 대검 = blade, 검과 방패 = sword, 도끼 둘 = axe, 장궁 = arrow, 쇠뇌 둘 = bolt, 점등사 = rune.
+const WEAPON_HIT := {"greatsword": "blade", "sns": "sword", "greataxe": "axe", "dual_axe": "axe",
+	"bow": "arrow", "dual_crossbow": "bolt", "heavy_crossbow": "bolt"}
+
+
+func hit_kind() -> String:
+	var c := _cls()
+	if c == "mage":
+		return "rune"
+	var w := str(world.player.weapon) if world != null and world.player != null else ""
+	return str(WEAPON_HIT.get(w, "blade" if c == "berserker" else "arrow"))
+
+
 ## 평타·스킬·자동 칸이 적에게 닿음: 직업 무기 결 × 적 몸 재질 + 적 아픔 소리.
 func _on_hit(e: Dictionary) -> void:
 	var en := _enemy(int(e["id"]))
@@ -984,14 +1254,13 @@ func _on_hit(e: Dictionary) -> void:
 	var at := _wpos(e["pos"], 1.0)
 	var crit := bool(e.get("crit", false))
 	var src := str(e.get("src", ""))
-	var c := _cls()
 	if src == "auto":
 		if _ok("autohit", 0.07):
 			play("auto/blade_hit", at, -2.0)
 	else:
-		var weapon := "blade" if c == "berserker" else ("arrow" if c == "hunter" else "rune")
+		var weapon := hit_kind()
 		var id := "hit/%s_%s" % [weapon, mat]
-		if crit and weapon == "blade":
+		if crit and has_sound(id + "_crit"):
 			id += "_crit"
 		if _ok("hit", 0.035):
 			play(id, at, 2.0 if crit else 0.0)
@@ -1074,7 +1343,7 @@ func _on_proj_fire(e: Dictionary) -> void:
 				if _ok("shot", 0.06):
 					play("hero/hunter/shot", at)
 					if _rng.randf() < 0.35 and _ok("vo_atk", 0.8):
-						play("hero/hunter/vo_attack")
+						play(vo("vo_attack", "hunter"))
 			if _ok("afly", 0.05):
 				play("proj/arrow_fly", fly, -2.0)
 		"arrow_pierce":
@@ -1112,7 +1381,7 @@ func _on_proj_fire(e: Dictionary) -> void:
 				play("hero/mage/bolt_cast", at, 2.0 if st == "bolt_big" else 0.0)
 				play("proj/bolt_fly", at + Vector3((e["dir"] as Vector2).x, 0, (e["dir"] as Vector2).y) * 3.0)
 				if _rng.randf() < 0.3 and _ok("vo_atk", 0.8):
-					play("hero/mage/vo_attack")
+					play(vo("vo_attack", "mage"))
 		"book":
 			play("auto/mage/book_bolt", at)
 		"lantern":
@@ -1229,10 +1498,10 @@ func _on_player_hurt(e: Dictionary) -> void:
 	if world.player.ward > 0.0 and c == "mage":
 		return   # 등불막이 받음 — 훑기에서 소리
 	if _ok("hurt_body", 0.12):
-		play("hero/hurt_body")
+		play(hurt_kind_id(e))
 	var big := float(e.get("dmg", 0.0)) >= world.player.hp_max * 0.15
 	if _ok("vo_hurt", 0.55 if not big else 0.3):
-		play("hero/%s/%s" % [c, "vo_hurt_big" if big else "vo_hurt"])
+		play(vo("vo_hurt_big" if big else "vo_hurt", c))
 
 
 func _on_enemy_died(e: Dictionary) -> void:
@@ -1252,7 +1521,12 @@ func _on_enemy_died(e: Dictionary) -> void:
 	if mat in ["husk", "crystal"] and _ok("death_fx", 0.06):
 		later(0.15, func() -> void: play(death, at))
 	if _ok("collapse", 0.1):
-		later(0.35, func() -> void: play("enemy/collapse", _wpos(e["pos"], 0.2)))
+		var fall := "enemy/fall_%s" % str(FOE_BODY.get(kind, ""))
+		if not has_sound(fall):
+			fall = "enemy/collapse"
+		later(0.35 if kind != "carrion_crow" else 0.05, func() -> void: play(fall, _wpos(e["pos"], 0.2)))
+		if BIG.has(kind):
+			later(0.45, func() -> void: play("enemy/fall_heavy", _wpos(e["pos"], 0.1)))
 	if _ok("shard", 0.05):
 		later(0.55, func() -> void: play("death/rune_shard"))
 	if _boss_ids.has(int(e["id"])):
@@ -1271,7 +1545,7 @@ func _on_bark(e: Dictionary) -> void:
 		if _boss_ids.is_empty():
 			play("tell/named")
 			play("boss/appear")
-			_music_override = "boss"
+			_music_override = boss_track(en, world.map.theme if world.map != null else "")
 			refresh_place()
 		_boss_ids[en.id] = true
 
@@ -1379,8 +1653,54 @@ func tick(delta: float, paused: bool) -> void:
 	_tick_emitters(ear)
 	if paused:
 		return
+	_tick_spice(delta, ear)
+	_tick_fight(delta)
 	_tick_player(delta)
 	_tick_enemies(delta)
+
+
+## 보스 곡 고르기(g1.3.427): 네임드 = 짧고 날 선 곡, 막 끝 보스 = 무거운 곡, 균열·대심연 쪽 = 결정 곡, 나머지 = 보스 곡.
+static func boss_track(en: Enemy, theme: String) -> String:
+	if en == null:
+		return "boss"
+	if en.rank == "named":
+		return "boss_named"
+	if en.act_boss:
+		return "boss_great"
+	if theme == "rift" or theme == "abyss":
+		return "boss_rift"
+	return "boss"
+
+
+## 보통 싸움 곡(g1.3.427): 18m 안에서 나를 쫓거나 치려는 적이 셋 이상(정예·네임드면 하나)인 채 1.2초 지나면 켜고,
+## 둘 아래로 8초 조용하면 끈다. 대심연(음악 없음 규칙)·야영지·보스 곡 중엔 안 켬.
+func _tick_fight(delta: float) -> void:
+	if world.map == null or world.player == null:
+		return
+	var me := world.player.pos
+	var n := 0
+	for en: Enemy in world.enemies:
+		var st := int(en.state)
+		if not (st in [Enemy.State.CHASE, Enemy.State.WINDUP, Enemy.State.RECOVER, Enemy.State.HURT]):
+			continue
+		if en.pos.distance_to(me) > 18.0 or en.kind == "dummy" or en.loose:
+			continue
+		n += 3 if en.rank == "elite" else 1
+	var quiet := world.map.theme == "abyss" or world.map.theme == "hold"
+	if n >= 3 and not quiet:
+		_fight_hot += delta
+		_fight_cool = 0.0
+	else:
+		_fight_hot = 0.0
+		_fight_cool += delta
+	var want := _fight_track
+	if _fight_hot > 1.2:
+		want = "fight_deep" if world.map.kind == "dungeon" or world.map.theme == "under" else "fight"
+	elif _fight_cool > 8.0:
+		want = ""
+	if want != _fight_track:
+		_fight_track = want
+		refresh_place()
 
 
 func _tick_player(delta: float) -> void:
@@ -1414,7 +1734,7 @@ func _tick_player(delta: float) -> void:
 	# 숨등
 	if pl.pour_n > _p_pour:
 		play("hero/breath_pour")
-		later(0.7, func() -> void: play("hero/%s/vo_drink" % c))
+		later(0.7, func() -> void: play(vo("vo_drink", c)))
 	elif _p_flask >= 0 and pl.flask_charges > _p_flask:
 		play("hero/breath_gain")
 	_p_flask = pl.flask_charges
@@ -1463,7 +1783,7 @@ func _tick_player(delta: float) -> void:
 		_tired_t -= delta
 		if _tired_t <= 0.0:
 			_tired_t = _rng.randf_range(4.0, 7.0)
-			play("hero/%s/vo_breath_tired" % c)
+			play(vo("vo_breath_tired", c))
 	# 발소리: 걸은 거리로(뛰는 빠르기면 한 걸음 1.25m)
 	if view == null or view.player_view == null:   # 그리는 쪽 없이 도는 시험
 		return
@@ -1492,7 +1812,7 @@ func _on_attack_start(pl: Player) -> void:
 	var n := clampi(pl.combo_i, 0, 2) + 1
 	later(maxf(0.0, wind - 0.18), func() -> void: play("hero/berserker/swing%d" % n, _wpos(pl.pos, 1.2)))
 	if _rng.randf() < (0.3 if n < 3 else 0.7) and _ok("vo_atk", 0.7):
-		later(maxf(0.0, wind - 0.12), func() -> void: play("hero/berserker/%s" % ("vo_heavy" if n == 3 else "vo_attack")))
+		later(maxf(0.0, wind - 0.12), func() -> void: play(vo("vo_heavy" if n == 3 else "vo_attack", "berserker")))
 
 
 ## 기술 시작 소리 — 끼운 기술 id로 고른다(g1.3.193). 몸 기술 여섯씩은 판정 소식(skill_strike·proj_fire)이 나머지를 낸다.
@@ -1500,77 +1820,77 @@ func _on_skill_start(pl: Player) -> void:
 	var c := pl.class_id
 	var sid := _sid(str(pl.skill_key))
 	var at := _wpos(pl.pos, 1.2)
-	var vo := func(kind: String) -> void:
+	var say := func(kind: String) -> void:
 		if _ok("vo_skill", 0.6):
-			play("hero/%s/%s" % [c, kind])
+			play(vo(kind, c))
 	match sid:
 		# 파수꾼
 		"hoeri":
 			play("skill/berserker/q_spin_start", at)
 			later(0.12, func() -> void: loop_start("spin", "skill/berserker/q_spin_loop", Vector3.INF))
-			vo.call("vo_attack")
+			say.call("vo_attack")
 		"gareum":
 			play("skill/berserker/w_windup", at)
 			later(0.2, func() -> void: play("skill/berserker/w_sweep", _wpos(world.player.pos, 1.2)))
-			later(0.3, func() -> void: vo.call("vo_heavy"))
+			later(0.3, func() -> void: say.call("vo_heavy"))
 		"hwatotbul", "hankal", "gareuma", "deulbul":   # g1.3.289 대검 전직(빌린 소리)
 			play("skill/berserker/me_gather" if sid != "hankal" else "skill/berserker/w_windup", at)
-			later(0.35, func() -> void: vo.call("vo_heavy" if sid != "deulbul" else "vo_shout"))
+			later(0.35, func() -> void: say.call("vo_heavy" if sid != "deulbul" else "vo_shout"))
 		"jat":
 			_guard_until = _now + 0.8
 			play("skill/berserker/e_guard", at)
 		"salbyeol":
 			play("skill/berserker/r_jump", at)
-			vo.call("vo_heavy")
+			say.call("vo_heavy")
 		"sareum":
 			play("skill/berserker/ult_gather", at)
-			later(0.9, func() -> void: vo.call("vo_shout"))
+			later(0.9, func() -> void: say.call("vo_shout"))
 		"neoseol":
 			later(0.12, func() -> void: play("skill/berserker/neoseol_drive", _wpos(world.player.pos, 1.0)))
-			later(0.3, func() -> void: vo.call("vo_heavy"))
+			later(0.3, func() -> void: say.call("vo_heavy"))
 		"chidaleum":
 			play("skill/berserker/chidaleum_rush", at)
-			vo.call("vo_shout")
+			say.call("vo_shout")
 		"paengi":
-			vo.call("vo_attack")
+			say.call("vo_attack")
 		"kalbaram":
-			later(0.2, func() -> void: vo.call("vo_attack"))
+			later(0.2, func() -> void: say.call("vo_attack"))
 		"me":
 			play("skill/berserker/me_gather", at)
-			later(0.85, func() -> void: vo.call("vo_heavy"))
+			later(0.85, func() -> void: say.call("vo_heavy"))
 		"dorikkae":
-			later(0.1, func() -> void: vo.call("vo_shout"))
+			later(0.1, func() -> void: say.call("vo_shout"))
 		# 길잡이
 		"bitsal":
-			vo.call("vo_attack")
+			say.call("vo_attack")
 		"hwae":
 			play("skill/hunter/w_flare_shot", at)
 		"matbaram":
 			play("skill/hunter/e_leap_shot", at)
-			vo.call("vo_dash")
+			say.call("vo_dash")
 		"sal":
 			play("skill/hunter/r_draw", at)
-			later(0.3, func() -> void: vo.call("vo_heavy"))
+			later(0.3, func() -> void: say.call("vo_heavy"))
 		"gatbalgi":
 			play("skill/hunter/ult_launch", at)
-			vo.call("vo_shout")
+			say.call("vo_shout")
 		"sonagi", "deot", "mulsujebi", "jachwi":
-			vo.call("vo_attack")
+			say.call("vo_attack")
 		"dolgae":
-			later(0.3, func() -> void: vo.call("vo_heavy"))
+			later(0.3, func() -> void: say.call("vo_heavy"))
 		"maenun":
 			play("skill/hunter/maenun_draw", at)
-			later(0.9, func() -> void: vo.call("vo_heavy"))
+			later(0.9, func() -> void: say.call("vo_heavy"))
 		# g1.3.297 활 전직 넷 — 소리는 있는 것을 빌려 씀(소리 작업 멈춤 동안, 연출 전)
 		"saetbyeol":
 			play("skill/hunter/r_draw", at)
-			later(0.4, func() -> void: vo.call("vo_heavy"))
+			later(0.4, func() -> void: say.call("vo_heavy"))
 		"oejul", "eoksu":
 			play("skill/hunter/ult_launch", at)
-			later(0.3, func() -> void: vo.call("vo_shout"))
+			later(0.3, func() -> void: say.call("vo_shout"))
 		"yeoubi":
 			play("skill/hunter/w_flare_shot", at)
-			vo.call("vo_attack")
+			say.call("vo_attack")
 		# 점등사
 		"doenseori":
 			play("skill/mage/q_frost_write", at)
@@ -1580,10 +1900,10 @@ func _on_skill_start(pl: Player) -> void:
 			play("skill/mage/e_lamp_place", at)
 		"daenggim":
 			play("skill/mage/r_chant", at)
-			vo.call("vo_heavy")
+			say.call("vo_heavy")
 		"haeneomi":
 			play("skill/mage/ult_summon", at)
-			vo.call("vo_shout")
+			say.call("vo_shout")
 		# g1.3.308·309 다시 짠 지팡이 기술 — 소리는 있는 것을 빌려 씀(소리 작업 멈춤 동안, 연출 전)
 		"byeorak", "geuneul":
 			play("skill/mage/q_frost_write", at)
@@ -1593,10 +1913,10 @@ func _on_skill_start(pl: Player) -> void:
 			play("skill/mage/r_chant", at)
 		"deungdae":
 			play("skill/mage/e_lamp_place", at)
-			vo.call("vo_heavy")
+			say.call("vo_heavy")
 		"haetgwi", "boreumdal", "siltarae":
 			play("skill/mage/ult_summon", at)
-			vo.call("vo_shout")
+			say.call("vo_shout")
 		_:
 			play("rune/glyph_stroke", at)
 
@@ -1609,7 +1929,7 @@ func _on_dash_start(pl: Player) -> void:
 	else:
 		play("hero/%s/dash" % c, at)
 	if _rng.randf() < 0.45:
-		play("hero/%s/vo_dash" % c)
+		play(vo("vo_dash", c))
 	later(0.32, func() -> void: play("hero/land_%s" % str(_place()[3]).replace("grass", "ash"), _wpos(world.player.pos, 0.1), -6.0))
 
 
@@ -1665,6 +1985,11 @@ func _tick_enemies(delta: float) -> void:
 			rec[1] = 0.0
 			light_steps += 1
 			play(step_id(en.kind), _wpos(en.pos, 0.1))
+		# 몸 소리(g1.3.426): 걷는 동안 가끔 갑옷·사슬·뼈·결정·서보·옷자락(가까운 몇 마리만, 한 마리는 1.6초, 같은 결은 0.5초에 한 번)
+		if moved > 0.02 and d < 14.0 and FOE_MOVE.has(en.kind) and _rng.randf() < 0.035:
+			var mv := "enemy/move_" + str(FOE_MOVE[en.kind])
+			if _ok("fm%d" % en.id, 1.6) and _ok(mv, 0.5) and _ok("fmove", 0.18):
+				play(mv, _wpos(en.pos, en.height * 0.5), -2.0)
 	for id: int in _e_state.keys():
 		if not seen.has(id):
 			_e_state.erase(id)
