@@ -215,6 +215,8 @@ var plan_n := 0                  ## 지금까지 짠 차례 수
 var back_hits := 0               ## 등 뒤에서 맞은 수(BossRules가 세고 지운다)
 var _slot_wait := 0.0            ## 이 칸 기술이 닿는 거리까지 걸어간 시간
 var _last_move := ""
+var _shown := {}                 ## 이 싸움에서 이미 쓴 기술
+const UNSEEN := 8.0
 var resting := false             ## 큰 것 뒤의 긴 틈(몸짓을 하며 선다)
 var rest_look := Vector2.INF     ## 긴 틈에 바라보는 자리(드랄 = 교대할 사람이 올 계단)
 var daze_why := ""               ## 무력화가 아닌 열림: wedge 담에 박힘 · relay 자리를 넘김
@@ -377,6 +379,7 @@ func calm() -> void:
 	_gap_range = _gap0
 	guard = _guard0
 	_slot = 0
+	_shown.clear()
 	plan.clear()
 	_slot_wait = 0.0
 	resting = false
@@ -1040,7 +1043,7 @@ func _boss_think(dt: float, w: World, dist: float, to_pl: Vector2) -> void:
 			tempo = _tempo0 * float(ph.get("tempo", 1.0))
 			if not bool(ph.get("guard", true)):
 				guard = {}
-			_slot = 0
+			_slot = 0 if bool(seq.get("plan", false)) else maxi(_bar().size() - 2, 0)   # 단계가 열리면 아는 것 하나, 그다음 이 단계의 큰 것
 			plan.clear()
 			_slot_wait = 0.0
 			resting = false
@@ -1275,8 +1278,9 @@ func _pick_seq(w: World, dist: float, dt: float) -> Dictionary:
 		var r: Array = m.get("range", [0.0, 99.0])
 		if dist < float(r[0]) or dist > float(r[1]):
 			continue
-		cands.append([m, float(c[1])])
-		total += float(c[1])
+		var weigh := _slot_weight(c)
+		cands.append([m, weigh])
+		total += weigh
 	if cands.is_empty():
 		_slot_wait += dt
 		if _slot_wait >= SEQ_WAIT:
@@ -1289,6 +1293,11 @@ func _pick_seq(w: World, dist: float, dt: float) -> Dictionary:
 		if x <= 0.0:
 			return c[0]
 	return cands[cands.size() - 1][0]
+
+
+## 차례표 한 칸의 비중: 이 싸움에서 아직 안 보인 기술이 먼저 나온다(g1.3.361, 셋째 단계의 새 공격이 열두 판에 한 번만 나왔다).
+func _slot_weight(c: Array) -> float:
+	return float(c[1]) * (1.0 if _shown.has(str(c[0])) else UNSEEN)
 
 
 func _step_slot(n: int) -> void:
@@ -1326,8 +1335,8 @@ func make_plan(rng: Rng) -> void:
 		for c: Array in slot:
 			if slot.size() > 1 and not plan.is_empty() and plan[plan.size() - 1] == str(c[0]):
 				continue
-			ok.append(c)
-			total += float(c[1])
+			ok.append([c[0], _slot_weight(c)])
+			total += _slot_weight(c)
 		var x := rng.range_f(0.0, total)
 		var id := str((ok[ok.size() - 1] as Array)[0])
 		for c: Array in ok:
@@ -1354,6 +1363,7 @@ func _start_move(m: Dictionary, w: World) -> void:
 			return
 	move = w.rules.shape_move(self, m)
 	_last_move = str(m["id"])
+	_shown[_last_move] = true
 	_slot_wait = 0.0
 	resting = false
 	move_cd[str(m["id"])] = float(m.get("cd", 4.0))
@@ -1595,6 +1605,9 @@ func _order(st: Dictionary, pl: Player, rng: Rng = null) -> Dictionary:
 	if st.has("toss"):
 		o["toss"] = st["toss"]   # 날아가는 물건(화면만, TossFx)
 	for k: String in ["sky", "under", "tell"]:   # 닿는 길(화면만, ReachFx): 하늘에서 · 땅속으로 · 몸짓으로만
+		if st.has(k):
+			o[k] = st[k]
+	for k: String in ["shade", "safe"]:   # 분신이 대신 내닫는 줄(화면만, ShadeView) · 켜진 등 곁은 안전(World._enemy_order)
 		if st.has(k):
 			o[k] = st[k]
 	if st.has("fuse"):   # 박힌 뒤 늦게 터짐: 판정이 fuse초 더 늦다

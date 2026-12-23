@@ -3907,6 +3907,14 @@ func _boss_act(e: Enemy, rq: Dictionary) -> void:
 
 ## 기술이 굳힌 공격 하나: 예고 사건을 내고 delay초 뒤 판정(0이면 바로).
 func _enemy_order(e: Enemy, o: Dictionary) -> void:
+	if o.has("safe"):
+		o["safe"] = rules.warm
+		o["safe_r"] = float(rules.cfg["rounds"]["safe"])
+	if o.has("shade") and not nav.walkable(o["center"]):   # 벽 속에서 나오지 않게: 같은 줄을 반대 끝에서 달린다
+		var far: Vector2 = (o["center"] as Vector2) + (o["dir"] as Vector2) * float(o["length"])
+		if nav.walkable(far):
+			o["center"] = far
+			o["dir"] = -(o["dir"] as Vector2)
 	events.push(&"enemy_tele", {"id": e.id, "o": o})
 	if float(o["delay"]) <= 0.0:
 		_resolve_order(e.id, o)
@@ -3966,6 +3974,9 @@ static func wall_hits(o: Dictionary, d0: float, d1: float, p: Vector2, pr: float
 
 ## 모양 안에 주인공이 있나(몸 반지름 포함). circle·ring(r0~r) · cone(자리에서 dir로 length, angle) · line(자리에서 dir로 length, 폭 width).
 static func order_hits(o: Dictionary, p: Vector2, pr: float) -> bool:
+	for s: Vector2 in o.get("safe", []):
+		if p.distance_to(s) <= float(o["safe_r"]):
+			return false
 	var c: Vector2 = o["center"]
 	var d := p - c
 	match str(o["shape"]):

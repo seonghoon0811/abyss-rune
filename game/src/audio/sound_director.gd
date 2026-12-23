@@ -51,7 +51,10 @@ const MOVE_LIKE := {
 	"cp_eat": "crystal_prison", "cp_bloom": "crystal_spine", "cp_break": "shard_nova", "lk_swing": "lamp_sweep",
 	"lk_hook": "pole_sweep", "lk_plant": "lamp_slam", "lk_spark": "ember_rain", "lk_shine": "lamp_flash", "lk_snuff": "wick_burn",
 	"lk_call": "grave_call", "lk_pour": "ash_wave", "lk_break": "lights_out", "lf_flurry": "lamp_sweep", "lf_dash": "light_step",
-	"orban_pot": "ladle_splash", "orban_rake": "hook_rake", "orban_three": "bw_call_up", "orban_two": "bw_last_bell"}
+	"orban_pot": "ladle_splash", "orban_rake": "hook_rake", "orban_three": "bw_call_up", "orban_two": "bw_last_bell",
+	"gk_roof": "leap", "gk_knock_rev": "quake", "mr_lanes": "dynamite", "mr_lanes3": "dynamite", "cl_cut": "overload", "cl_plan": "rune_beam",
+	"rm_three": "rift_blink", "rm_drum4": "quake", "cp_dive": "burrow", "cp_dive2": "burrow", "lk_shelter": "lights_out",
+	"lk_shelter2": "lights_out", "gate_rows": "gate_shove", "gate_rush2": "gate_rush", "nm_two": "many_hands"}   # g1.3.354~357
 
 const BIG := {"brute": true, "slaver": true, "warden": true, "rift_brute": true, "gatekeeper": true, "morc": true,
 	"crystal_predator": true, "colossus": true, "rift_mother": true, "lampkeeper": true, "gatebearer": true}

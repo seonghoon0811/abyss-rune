@@ -10,6 +10,7 @@ extends Node3D
 ## glow = 달아오른 재·불씨로 빛난다(밝기)
 const FEATHER := "feather"
 
+var vfx: VfxKit                 ## 날아가는 뒤의 띠
 var _kit: EnvKit
 var _live: Array[Dictionary] = []
 static var _feather: ArrayMesh
@@ -24,7 +25,7 @@ func setup(kit: EnvKit) -> void:
 
 
 ## 예고가 나온 순간 부른다. tempo = 기술 빠르기 배율. 돌려주는 값 = 지닌 물건을 감출 시간(초, 0 = 그대로).
-func launch(eid: int, o: Dictionary) -> float:
+func launch(eid: int, o: Dictionary, tail := Color(0.8, 0.76, 0.68, 0.6)) -> float:
 	var ts: Dictionary = o.get("toss", {})
 	if ts.is_empty():
 		return 0.0
@@ -58,6 +59,8 @@ func launch(eid: int, o: Dictionary) -> float:
 		it["dir"] = Vector3(dir.x, 0.0, dir.y)
 		it["end"] = way[-1].x + 0.15
 		it["rad"] = float(ts.get("rad", 0.55)) * size
+	if vfx != null and how == "arc":   # 날아가는 뒤로 띠(g1.3.354)
+		it["rib"] = vfx.ribbon_begin(tail, 0.34 * size, 0.28)
 	_place(it)
 	_live.append(it)
 	return float(it["end"]) if bool(ts.get("hide", false)) else 0.0
@@ -74,6 +77,9 @@ func _process(delta: float) -> void:
 	for i in range(_live.size() - 1, -1, -1):
 		var it := _live[i]
 		it["t"] = float(it["t"]) + delta
+		if it.has("rib") and float(it["t"]) >= minf(float(it["hit"]), float(it["end"])):
+			vfx.ribbon_end(int(it["rib"]))
+			it.erase("rib")
 		if float(it["t"]) >= float(it["end"]):
 			(it["node"] as Node3D).queue_free()
 			_live.remove_at(i)
@@ -96,6 +102,8 @@ func _place(it: Dictionary) -> void:
 			var from: Vector3 = it["from"]
 			n.position = from.lerp(to, u) + Vector3.UP * (4.0 * u * (1.0 - u) * clampf(from.distance_to(to) * 0.3, 1.0, 3.2))
 			n.basis = Basis(it["axis"] as Vector3, u * 7.0).scaled(Vector3.ONE * size)
+			if it.has("rib") and n.visible:
+				vfx.ribbon_add(int(it["rib"]), n.position)
 			if left < 0.3:
 				n.position.y = to.y - (0.3 - left) * 2.4 * size
 		"drop":

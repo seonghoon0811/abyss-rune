@@ -1,0 +1,509 @@
+class_name BodyFx
+extends Node3D
+## 보스 공격이 그 몸에서 나오는 모습(g1.3.354, 성훈 님 12-23 「보스 몸에서 레이저 형태의 공격이 나간다던지
+## 보스가 공격하는 모션이나 보스의 공격에 이펙트가 없어」). 바닥 표시(TelegraphFx)와 땅에 돋는 것(BossFx) 사이의 빠진 층 넷:
+##   ① 모으기   힘을 쓰는 기술은 예고 동안 몸의 한곳(핵·등불·입·주먹)에 빛이 모여 든다
+##   ② 지나간 자국   팔·무기·앞발이 빠르게 지나간 자리에 띠가 남는다(뼈 자리를 그대로 따라감)
+##   ③ 줄기   rune_beam은 핵에서 뿜어 나와 줄을 훑고, 바닥에 녹은 자국을 남긴다
+##   ④ 닿는 순간   그 보스의 색으로 번쩍 + 불티 + 땅과 몸을 비추는 빛
+## 판정은 하나도 정하지 않는다. 색은 보스마다 하나(LOOK) — 붉은색은 바닥 예고의 것이라 쓰지 않는다.
+
+const RAY: Shader = preload("res://src/view/shaders/body_ray.gdshader")
+const TRAIL: Shader = preload("res://src/view/shaders/body_trail.gdshader")
+const STAR: Shader = preload("res://src/view/shaders/fx_star.gdshader")
+const NOISE: Texture2D = preload("res://assets/fx/trail_noise.png")
+
+const ARMS := [["lowerarm_l", "hand_l", 0.3], ["lowerarm_r", "hand_r", 0.3]]
+const PAWS := [["front_leg_lower_l", "front_leg_tip_l", 0.05], ["front_leg_lower_r", "front_leg_tip_r", 0.05], ["tail_3", "tail_tip", 0.0]]
+## 보스마다: col 색 · core [뼈, 앞으로 m, 위로 m](몸 배율 1) · limbs [안쪽 뼈, 끝 뼈, 끝에서 더 나간 m]
+const LOOK := {
+	"gatekeeper": {"col": Color(0.62, 0.95, 0.78), "core": ["spine_03", 0.3, 0.1], "limbs": ARMS},
+	"morc": {"col": Color(1.0, 0.56, 0.2), "core": ["hand_r", 0.0, 0.0], "limbs": ARMS},
+	"colossus": {"col": Color(1.0, 0.68, 0.26), "core": ["spine_03", 0.34, 0.02], "limbs": ARMS},
+	"rift_mother": {"col": Color(0.66, 0.36, 1.0), "core": ["head", 0.35, 0.05], "limbs": [["arm_l", "claw_l", 0.35], ["arm_r", "claw_r", 0.35]]},
+	"crystal_predator": {"col": Color(0.45, 0.82, 1.0), "core": ["mouth", 0.1, 0.0], "limbs": PAWS},
+	"lampkeeper": {"col": Color(0.52, 0.76, 1.0), "core": ["lantern", 0.0, 0.0], "limbs": ARMS},
+	"gatebearer": {"col": Color(1.0, 0.62, 0.3), "core": ["spine_03", 0.3, 0.05], "limbs": ARMS},
+}
+const PLAIN := {"col": Color(0.86, 0.84, 0.78), "core": ["", 0.0, 1.2], "limbs": ARMS}
+## 힘을 모아 쏟는 연출 이름(나머지는 몸으로 치는 것 → 모으기 없이 자국만)
+const POWER := ["rune_beam", "rune_burst", "rune_ring", "rune_cross", "crystal", "shard", "prison", "shatter", "void", "void_burst",
+	"tendril", "gaze", "brood", "soul", "bell", "grave", "roar", "blast"]
+const BLOW := ["slam", "crack", "ring", "erupt", "burrow", "chainlash", "cart"]
+const GROW := ["crystal", "shard", "burrow", "tendril", "void", "maw"]   ## 땅에서 돋는 것
+const TRAIL_LIFE := 0.2                 ## 자국이 남는 초
+const TRAIL_FAST := Vector2(7.0, 17.0)  ## 끝이 이 빠르기(m/s)부터 보이고 이 빠르기에 가장 짙다
+const TRAIL_MAX := 45.0                 ## 이보다 빠른 것은 뛰어내리거나 자리를 옮긴 것이라 자국이 아니다
+const NEAR_HIT := Vector2(-0.5, 0.14)   ## 닿는 때 앞뒤 이만큼만 자국을 남긴다(준비 동작에는 안 보이게)
+const DWELL := 0.12                     ## 줄기가 한 줄에 머무는 앞뒤 초
+const FIRE := Color(1.0, 0.52, 0.16)
+const MAX_RAYS := 4
+
+var vfx: VfxKit
+var fx: CombatFx
+var boss: BossFx
+
+var _now := 0.0
+var _charge := {}                       ## 적 id → {node, star, mote, beats: [초], from}
+var _rays: Array[Dictionary] = []       ## {mi, mat, keys: [{t, at, dir, len, arc}], owner, view, spark}
+var _later: Array[Array] = []           ## 조금 뒤 할 것 [때, 적 id(0 = 취소 안 함), 할 일]
+var _limbs := {}                        ## 적 id → 팔·무기마다 {pts, mi, a, b, off}
+var _views: Dictionary = {}             ## WorldView._enemy_views
+var _quad: ArrayMesh
+var _star_quad: QuadMesh
+
+
+func setup(views: Dictionary) -> void:
+	_views = views
+	var st := SurfaceTool.new()   # x 0~1, y -0.5~0.5
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for q: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+		st.set_uv(q)
+		st.add_vertex(Vector3(q.x, q.y - 0.5, 0.0))
+	_quad = st.commit()
+	_star_quad = QuadMesh.new()
+	_star_quad.size = Vector2.ONE
+
+
+static func look(e: Enemy) -> Dictionary:
+	return LOOK.get(e.kind, PLAIN) if e.rank == "boss" or e.tier == "mid" else PLAIN
+
+
+## 몸의 힘이 나오는 자리(세계).
+func core_at(v: EnemyView) -> Vector3:
+	var c: Array = look(v.enemy)["core"]
+	var f := Vector3.RIGHT.rotated(Vector3.UP, v.rotation.y) * float(c[1]) * v.scale_k + Vector3.UP * float(c[2]) * v.scale_k
+	if str(c[0]) == "lantern" and v.model.lantern != null and v.model.lantern.is_visible_in_tree():
+		return v.model.lantern.global_position + Vector3.DOWN * 0.25 * v.scale_k
+	var sk := v.model.skeleton
+	var b := sk.find_bone(str(c[0])) if sk != null else -1
+	if b < 0:
+		return v.global_position + Vector3.UP * v.scale_k * 1.2 + f
+	return sk.global_transform * sk.get_bone_global_pose(b).origin + f
+
+
+# ───────────────────────────── 예고 ─────────────────────────────
+
+func pre(v: EnemyView, o: Dictionary, delay: float) -> void:
+	if bool(o.get("lingering", false)) or v == null or v.enemy == null:
+		return
+	var what := str(o.get("fx", ""))
+	if not what in POWER or o.has("shade"):
+		return
+	if not o.has("toss"):
+		_gather(v, delay)
+	if what == "rune_beam":
+		_aim(v, o, delay)
+	elif what == "blast" and str(o["shape"]) == "line":
+		_fuse_line(v.enemy.id, o, delay)
+
+
+func _gather(v: EnemyView, delay: float) -> void:
+	var id := v.enemy.id
+	if _charge.has(id):
+		(_charge[id]["beats"] as Array).append(_now + delay)
+		return
+	var col: Color = look(v.enemy)["col"]
+	var root := Node3D.new()
+	add_child(root)
+	var star := MeshInstance3D.new()
+	star.mesh = _star_quad
+	var m := ShaderMaterial.new()
+	m.shader = STAR
+	m.set_shader_parameter(&"tint", col)
+	m.set_shader_parameter(&"t", 1.0)
+	star.material_override = m
+	star.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(star)
+	root.add_child(_motes(col, v.scale_k))
+	var l: OmniLight3D = null
+	if vfx.quality > 0:
+		l = OmniLight3D.new()
+		l.light_color = col
+		l.light_energy = 0.0
+		l.omni_range = 3.4 * v.scale_k
+		l.shadow_enabled = false
+		root.add_child(l)
+	_charge[id] = {"node": root, "star": star, "mat": m, "light": l, "beats": [_now + delay], "from": _now, "view": v, "size": v.scale_k, "end": -1.0}
+
+
+## 바깥에서 한 점으로 빨려 드는 알갱이.
+func _motes(col: Color, k: float) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.amount = 26 if vfx.quality > 0 else 12
+	p.lifetime = 0.55
+	p.local_coords = true
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE_SURFACE
+	p.emission_sphere_radius = 0.95 * k
+	p.spread = 180.0
+	p.initial_velocity_min = 0.0
+	p.initial_velocity_max = 0.2
+	p.gravity = Vector3.ZERO
+	p.radial_accel_min = -6.4 * k
+	p.radial_accel_max = -5.0 * k
+	p.scale_amount_min = 0.05 * k
+	p.scale_amount_max = 0.1 * k
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE
+	q.material = boss._glow_mat(boss._disc_tex, Color(col.r * 1.5, col.g * 1.5, col.b * 1.5))
+	(q.material as StandardMaterial3D).billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	(q.material as StandardMaterial3D).billboard_keep_scale = true
+	p.mesh = q
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return p
+
+
+## 줄을 따라 불씨가 타들어 간다(선로 발파): 예고가 끝나는 때에 끝까지 닿는다.
+func _fuse_line(owner: int, o: Dictionary, delay: float) -> void:
+	var c: Vector2 = o["center"]
+	var way := (o["dir"] as Vector2) * float(o["length"])
+	var n := maxi(int(delay / 0.09), 4)
+	for i in n:
+		var p := c + way * float(i) / float(n - 1)
+		_later.append([_now + delay * float(i) / float(n), owner, func() -> void:
+			vfx.sparks(Vector3(p.x, 0.12, p.y), Vector3.UP, FIRE, 5, 4.0, 55.0, 0.32, 0.3, 9.0)])
+
+
+## 줄지어 터진다: 앞에서 뒤로 0.2초.
+func _blast_line(at: Vector3, fwd: Vector3, length: float) -> void:
+	var n := maxi(int(length / 2.6), 3)
+	for i in n:
+		var p := at + fwd * length * (float(i) + 0.5) / float(n)
+		var big := i % 2 == 0
+		_later.append([_now + 0.2 * float(i) / float(n), 0, func() -> void:
+			boss._pillar(p, 1.1, 4.6, FIRE, 0.4)
+			vfx.star(p + Vector3(0, 0.6, 0), FIRE, 5.0, 0.18, 5.0)
+			vfx.sparks(p + Vector3(0, 0.3, 0), Vector3.UP, FIRE, 12, 11.0, 55.0, 0.6, 0.45, 13.0)
+			if fx.impact != null:
+				fx.impact.dust(p, 4, 0.9, 3.4, 1.7, 0.6, Vector3.UP, 0.6)
+			if big:
+				vfx.light(p + Vector3(0, 1.2, 0), FIRE, 5.0, 7.0, 0.3)])
+
+
+## 줄기의 차례표에 한 줄을 얹는다. 같은 때 여러 줄이면 줄기를 여럿 세운다.
+func _aim(v: EnemyView, o: Dictionary, delay: float) -> void:
+	var key := {"t": _now + delay, "at": o["center"], "dir": o["dir"], "len": float(o.get("length", 8.0)), "arc": 0.0}
+	if str(o["shape"]) == "cone":
+		key["arc"] = float(o.get("angle", 60.0))
+	for r in _rays:
+		if int(r["owner"]) == v.enemy.id:
+			var last: Dictionary = (r["keys"] as Array)[-1]
+			if float(key["t"]) > float(last["t"]) + 0.05:
+				(r["keys"] as Array).append(key)
+				return
+	if _rays.size() >= MAX_RAYS:
+		return
+	var col: Color = look(v.enemy)["col"]
+	var mi := MeshInstance3D.new()
+	mi.mesh = _quad
+	var m := ShaderMaterial.new()
+	m.shader = RAY
+	m.set_shader_parameter(&"tint", col)
+	m.set_shader_parameter(&"noise_tex", NOISE)
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visible = false
+	add_child(mi)
+	_rays.append({"mi": mi, "mat": m, "keys": [key], "owner": v.enemy.id, "view": v, "spark": 0.0, "col": col})
+
+
+func cancel(owner: int) -> void:
+	_later = _later.filter(func(q: Array) -> bool: return int(q[1]) != owner)
+	if _charge.has(owner):
+		_charge[owner]["end"] = _now
+	for i in range(_rays.size() - 1, -1, -1):
+		if int(_rays[i]["owner"]) == owner:
+			(_rays[i]["mi"] as Node).queue_free()
+			_rays.remove_at(i)
+
+
+func clear() -> void:
+	_later.clear()
+	for id: int in _charge:
+		(_charge[id]["node"] as Node).queue_free()
+	_charge.clear()
+	for r in _rays:
+		(r["mi"] as Node).queue_free()
+	_rays.clear()
+	for id: int in _limbs:
+		_drop_limbs(id)
+	_limbs.clear()
+
+
+# ───────────────────────────── 판정 순간 ─────────────────────────────
+
+func strike(v: EnemyView, o: Dictionary, near: float) -> void:
+	if bool(o.get("lingering", false)) or v == null or v.enemy == null:
+		return
+	var col: Color = look(v.enemy)["col"]
+	var c: Vector2 = o["center"]
+	var d: Vector2 = o["dir"]
+	var at := Vector3(c.x, 0.0, c.y)
+	var fwd := Vector3(d.x, 0.0, d.y)
+	var what := str(o.get("fx", ""))
+	var r := float(o.get("r", 2.0))
+	var shape := str(o["shape"])
+	if what in GROW and shape == "circle":
+		boss._pillar(at, r * 0.5, 4.6, col, 0.42)
+	if what in BLOW and shape != "line":
+		var big := clampf(r / 3.0, 0.8, 1.8)
+		if shape == "ring":
+			r = lerpf(float(o.get("r0", 0.0)), r, 0.5)
+			vfx.light(at + Vector3(0, 1.4, 0), col, 3.0, r * 1.6 + 2.0, 0.35)
+			for i in 6:
+				var a := Vector3.RIGHT.rotated(Vector3.UP, TAU * (float(i) + 0.5) / 6.0)
+				vfx.sparks(at + a * r + Vector3(0, 0.15, 0), a * 0.5 + Vector3.UP, col, 7, 7.0, 40.0, 0.55, 0.4, 13.0)
+		else:
+			vfx.star(at + Vector3(0, 0.45, 0), col, 4.6 * big, 0.2, 5.0)
+			fx.shock(at + Vector3(0, 0.1, 0), r * 1.15, 0.34, col)
+			vfx.ring_burst(at, col, int(18.0 * big), 10.0)
+			vfx.light(at + Vector3(0, 1.1, 0), col, 4.5, 4.0 + r * 1.6, 0.3)
+	elif what in ["slam", "swipe", "bite", "void_slash"]:
+		var tip := at + fwd * float(o.get("length", r)) * 0.75 + Vector3(0, 0.6, 0)
+		vfx.star(tip, col, 2.2, 0.12, 3.6)
+		vfx.sparks(tip, fwd + Vector3(0, 0.5, 0), col, 16, 9.0, 65.0, 0.6, 0.32, 10.0)
+		vfx.light(tip, col, 2.6, 6.0, 0.22)
+	elif what == "blast" and shape == "line":
+		_blast_line(at, fwd, float(o["length"]))
+	elif shape == "line":
+		if what in GROW:   # 돋아나는 줄이 어두운 바닥에 묻히지 않게 밑에서 빛이 솟는다
+			boss._beam(at + fwd + Vector3(0, 0.08, 0), at + fwd * float(o["length"]) + Vector3(0, 0.08, 0), float(o.get("width", 1.2)) * 1.3, col, 0.0, 0.45, true)
+			for i in 4:
+				boss._pillar(at + fwd * float(o["length"]) * (0.2 + 0.24 * float(i)), 0.4, 2.8, col, 0.3 + 0.05 * float(i))
+		var length := float(o.get("length", 6.0))
+		for i in 3:
+			var p := at + fwd * length * (0.25 + 0.3 * float(i)) + Vector3(0, 0.3, 0)
+			vfx.sparks(p, fwd + Vector3(0, 0.6, 0), col, 9, 8.0, 40.0, 0.6, 0.35, 11.0)
+		vfx.light(at + fwd * length * 0.5 + Vector3(0, 1.2, 0), col, 3.0, length * 0.6 + 2.0, 0.28)
+	elif what in POWER:
+		var from := core_at(v)
+		vfx.star(from, col, 2.6 * v.scale_k * 0.6, 0.18, 5.0)
+		vfx.light(from, col, 5.0, 9.0, 0.3)
+	if what == "roar":
+		if shape == "ring":   # 온 자리를 훑는 빛 물결
+			fx.shock(at + Vector3(0, 0.12, 0), minf(r, 20.0), 0.6, col)
+			vfx.light(at + Vector3(0, 3.0, 0), col, 7.0, 20.0, 0.6)
+			var safe: Array = Array(o["safe"]) if o.has("safe") else []
+			for k in 27:   # 세 겹으로 번지며 솟는 찬 불. 켜진 등 곁에는 닿지 않는다
+				var ring := k / 9
+				var p := c + Vector2.from_angle(TAU * (float(k % 9) + 0.5 * float(ring)) / 9.0) * (float(o.get("r0", 0.0)) + 3.0 + 4.0 * float(ring))
+				if safe.any(func(q: Vector2) -> bool: return q.distance_to(p) < float(o.get("safe_r", 0.0))):
+					continue
+				_later.append([_now + 0.09 * float(ring), 0, func() -> void:
+					boss._pillar(Vector3(p.x, 0.0, p.y), 0.55, 3.0, col, 0.45)])
+		else:
+			fx.shock(at + Vector3(0, 0.1, 0), r * 1.4, 0.6, col * 0.8)
+
+
+# ───────────────────────────── 매 프레임 ─────────────────────────────
+
+func tick(delta: float, cam: Camera3D) -> void:
+	_now += delta
+	if cam == null:
+		return
+	for i in range(_later.size() - 1, -1, -1):
+		if float(_later[i][0]) <= _now:
+			(_later[i][2] as Callable).call()
+			_later.remove_at(i)
+	_tick_charge()
+	_tick_rays(cam, delta)
+	_tick_trails()
+
+
+func _tick_charge() -> void:
+	for id: int in _charge.keys():
+		var c: Dictionary = _charge[id]
+		var v: EnemyView = _views.get(id)
+		var beats: Array = c["beats"]
+		while not beats.is_empty() and float(beats[0]) <= _now:
+			beats.pop_front()
+			c["from"] = _now
+		if float(c["end"]) < 0.0 and (beats.is_empty() or v == null):
+			c["end"] = _now + 0.12
+		if v == null or (float(c["end"]) >= 0.0 and _now >= float(c["end"])):
+			(c["node"] as Node).queue_free()
+			_charge.erase(id)
+			continue
+		var k: float = c["size"]
+		(c["node"] as Node3D).position = core_at(v)
+		(c["node"] as Node3D).visible = v.visible
+		var u := 1.0 if beats.is_empty() else clampf((_now - float(c["from"])) / maxf(float(beats[0]) - float(c["from"]), 0.05), 0.0, 1.0)
+		var up := u * u
+		var beat := 1.0 + 0.12 * sin(_now * 38.0) * up
+		(c["star"] as Node3D).scale = Vector3.ONE * k * lerpf(0.35, 1.5, up) * beat
+		(c["mat"] as ShaderMaterial).set_shader_parameter(&"t", 1.0 - sqrt(lerpf(0.12, 1.0, up)))
+		if c["light"] != null:
+			(c["light"] as OmniLight3D).light_energy = 3.6 * up
+
+
+func _tick_rays(cam: Camera3D, delta: float) -> void:
+	for i in range(_rays.size() - 1, -1, -1):
+		var r := _rays[i]
+		var keys: Array = r["keys"]
+		var mi: MeshInstance3D = r["mi"]
+		var last: Dictionary = keys[-1]
+		var v: EnemyView = _views.get(int(r["owner"]))
+		if v == null or _now > float(last["t"]) + DWELL + 0.16:
+			mi.queue_free()
+			_rays.remove_at(i)
+			continue
+		if _now < float((keys[0] as Dictionary)["t"]) - DWELL:
+			continue
+		# 지금 줄과 다음 줄: 머무는 동안은 밝고, 건너가는 사이는 가늘다(그 사이에는 맞지 않으므로)
+		var a: Dictionary = keys[0]
+		var b: Dictionary = a
+		for k: Dictionary in keys:
+			b = k
+			if _now < float(k["t"]) + DWELL:
+				break
+			a = k
+		var u := 1.0
+		var power := 1.0
+		if a != b:
+			var t0 := float(a["t"]) + DWELL
+			var t1 := float(b["t"]) - DWELL
+			u = smoothstep(0.0, 1.0, clampf((_now - t0) / maxf(t1 - t0, 0.02), 0.0, 1.0))
+			if t1 - t0 > 0.4:   # 오래 비면 끊었다 다시 뿜는다
+				power = 1.0 if _now >= t1 else 0.0
+			else:
+				power = lerpf(1.0, 0.3, sin(u * PI))
+		if b == last and _now > float(b["t"]) + DWELL:
+			power = 1.0 - (_now - float(b["t"]) - DWELL) / 0.16
+		var ang := lerp_angle((a["dir"] as Vector2).angle(), (b["dir"] as Vector2).angle(), u)
+		var hit := clampf((_now - float(b["t"]) + DWELL) / (DWELL * 1.4), 0.0, 1.0)
+		if float(b["arc"]) > 0.0:   # 부채꼴은 한쪽 끝에서 다른 끝까지 훑는다
+			ang = (b["dir"] as Vector2).angle() + deg_to_rad(float(b["arc"])) * lerpf(-0.5, 0.5, clampf((_now - float(b["t"]) + DWELL) / (DWELL * 2.0), 0.0, 1.0))
+		var out := float(b["len"]) * (lerpf(0.25, 1.0, hit) if a == b or power < 0.99 else 1.0)
+		var foot: Vector2 = (a["at"] as Vector2).lerp(b["at"], u) + Vector2.from_angle(ang) * out
+		var from := core_at(v)
+		var to := Vector3(foot.x, 0.08, foot.y)
+		mi.visible = power > 0.01
+		if not mi.visible:
+			continue
+		_stretch(mi, from, to, 1.5 * lerpf(0.5, 1.0, power), cam)
+		var m: ShaderMaterial = r["mat"]
+		m.set_shader_parameter(&"power", power)
+		m.set_shader_parameter(&"len", from.distance_to(to))
+		r["spark"] = float(r["spark"]) - delta
+		if float(r["spark"]) <= 0.0:
+			r["spark"] = 0.07
+			var way := (to - from).normalized()
+			vfx.star(to + Vector3(0, 0.25, 0), r["col"], 2.6 * power, 0.1, 5.0)
+			vfx.sparks(to, Vector3(way.x, 1.1, way.z), r["col"], 9, 9.0, 45.0, 0.6, 0.35, 12.0)
+			vfx.light(to + Vector3(0, 0.8, 0), r["col"], 3.2 * power, 6.0, 0.12)
+
+
+## 두 점 사이에 카메라를 보는 판을 세운다.
+static func _stretch(mi: MeshInstance3D, a: Vector3, b: Vector3, w: float, cam: Camera3D) -> void:
+	var way := b - a
+	var side := way.cross(cam.global_position - (a + b) * 0.5).normalized()
+	mi.global_transform = Transform3D(Basis(way, side * w, way.normalized().cross(side)), a)
+
+
+func _tick_trails() -> void:
+	for id: int in _views:
+		var v: EnemyView = _views[id]
+		var e := v.enemy
+		if e == null or not v.visible or not e.grand() or v.model.skeleton == null:
+			if _limbs.has(id):
+				_drop_limbs(id)
+			continue
+		var on := false
+		if e.state == Enemy.State.MOVE:
+			var t := e.state_t / maxf(e.tempo, 0.01)
+			for st: Dictionary in e.move.get("strikes", []):
+				var gap := t - float(st["t"])
+				if gap > NEAR_HIT.x and gap < NEAR_HIT.y and not st.has("shade"):
+					on = true
+					break
+		if not on and not _limbs.has(id):
+			continue
+		if not _limbs.has(id):
+			_limbs[id] = _find_limbs(v)
+		var left := false
+		for l: Dictionary in _limbs[id]:
+			left = _draw_limb(v, l, on) or left
+		if not on and not left:
+			_drop_limbs(id)
+	for id: int in _limbs.keys():
+		if not _views.has(id):
+			_drop_limbs(id)
+
+
+func _drop_limbs(id: int) -> void:
+	for l: Dictionary in _limbs[id]:
+		(l["mi"] as Node).queue_free()
+	_limbs.erase(id)
+
+
+func _find_limbs(v: EnemyView) -> Array:
+	var out: Array = []
+	var sk := v.model.skeleton
+	var col: Color = look(v.enemy)["col"]
+	var held := v.model.relic as BoneAttachment3D
+	for row: Array in look(v.enemy)["limbs"]:
+		var a := sk.find_bone(str(row[0]))
+		var b := sk.find_bone(str(row[1]))
+		if a < 0 or b < 0:
+			continue
+		var tool: Node3D = null
+		var far := Vector3.ZERO
+		if held != null and held.visible and held.bone_name == str(row[1]):   # 든 것이 있으면 그 끝까지
+			for mi: MeshInstance3D in held.find_children("*", "MeshInstance3D", true, false):
+				var box := mi.get_aabb()
+				for i in 8:
+					var p := held.global_transform.affine_inverse() * (mi.global_transform * box.get_endpoint(i))
+					if p.length() > far.length():
+						far = p
+						tool = held
+		var node := MeshInstance3D.new()
+		var im := ImmediateMesh.new()
+		node.mesh = im
+		var m := ShaderMaterial.new()
+		m.shader = TRAIL
+		m.set_shader_parameter(&"noise_tex", NOISE)
+		node.material_override = m
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.custom_aabb = AABB(Vector3(-500, -10, -500), Vector3(1000, 40, 1000))
+		add_child(node)
+		out.append({"mi": node, "im": im, "a": a, "b": b, "more": float(row[2]), "tool": tool, "far": far, "pts": [], "col": col})
+	return out
+
+
+## 한 팔의 띠를 잇고 그린다. 아직 보이는 점이 있으면 true.
+func _draw_limb(v: EnemyView, l: Dictionary, on: bool) -> bool:
+	var sk := v.model.skeleton
+	var xf := sk.global_transform
+	var a := xf * sk.get_bone_global_pose(int(l["a"])).origin
+	var b := xf * sk.get_bone_global_pose(int(l["b"])).origin
+	var tip := b + (b - a).normalized() * float(l["more"]) * v.scale_k
+	var root := a.lerp(b, 0.35)
+	if l["tool"] != null and is_instance_valid(l["tool"]):
+		tip = (l["tool"] as Node3D).global_transform * (l["far"] as Vector3)
+		root = b.lerp(tip, 0.35)
+	var pts: Array = l["pts"]
+	var fast := 0.0
+	if on and not pts.is_empty():
+		var was: Array = pts[-1]
+		var speed := (was[1] as Vector3).distance_to(tip) / maxf(_now - float(was[2]), 0.001)
+		fast = smoothstep(TRAIL_FAST.x, TRAIL_FAST.y, speed) if speed < TRAIL_MAX else 0.0
+		if speed >= TRAIL_MAX:
+			pts.clear()
+	pts.append([root, tip, _now, fast])
+	while not pts.is_empty() and _now - float(pts[0][2]) > TRAIL_LIFE:
+		pts.pop_front()
+	var im: ImmediateMesh = l["im"]
+	im.clear_surfaces()
+	if pts.size() < 2 or not pts.any(func(p: Array) -> bool: return float(p[3]) > 0.01):
+		return false
+	var col: Color = l["col"]
+	im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for i in pts.size():
+		var p: Array = pts[i]
+		var age := (_now - float(p[2])) / TRAIL_LIFE
+		for s in 2:
+			im.surface_set_color(Color(col.r, col.g, col.b, float(p[3])))
+			im.surface_set_uv(Vector2(age, float(s)))
+			im.surface_add_vertex(p[s])
+	im.surface_end()
+	return true

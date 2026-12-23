@@ -42,6 +42,8 @@ var rift: RiftView                     ## 균열의 어미 싸움의 물건(목�
 var colossus: ColossusView             ## 거상 싸움의 물건(다음 할 일 판, g1.3.244)
 var gatekeeper: GatekeeperView         ## 묘역의 문지기 싸움의 물건(사슬·묘문·문, g1.3.241)
 var boss_fx: BossFx                    ## 보스 기술마다 다른 이펙트(g1.3.178: 뼈 창·넋 기둥·사슬·낙석·폭약·룬 빛줄기·촉수·결정)
+var body_fx: BodyFx                    ## 공격이 몸에서 나오는 모습: 모으기·지나간 자국·줄기·번쩍(g1.3.354)
+var shades: ShadeView                  ## 차례로 내닫는 분신(g1.3.355)
 var loot_view: LootView                ## 바닥에 떨어진 장비(g1.3.186)
 var hovered_loot := -1                 ## 커서 아래 바닥 장비 id(main이 명령에 넣는다)
 var _enemy_views: Dictionary = {}      ## 적 id → EnemyView
@@ -107,6 +109,16 @@ func setup(w: World) -> void:
 	boss_fx.combat = fx
 	boss_fx.impact = fx.impact
 	add_child(boss_fx)
+	body_fx = BodyFx.new()
+	add_child(body_fx)
+	body_fx.fx = fx
+	body_fx.boss = boss_fx
+	body_fx.vfx = vfx
+	toss.vfx = vfx
+	body_fx.setup(_enemy_views)
+	shades = ShadeView.new()
+	shades.fx = fx
+	add_child(shades)
 	reach_fx = ReachFx.new()
 	reach_fx.boss = boss_fx
 	add_child(reach_fx)
@@ -159,6 +171,7 @@ func rebuild_player() -> void:
 	mod_fx.player_view = player_view
 	fx.tele.clear_all()
 	reach_fx.clear_all()
+	body_fx.clear()
 	skill_fx.clear_all()
 	class_fx.clear_all()
 	mod_fx.clear_all()
@@ -639,11 +652,17 @@ func on_events(list: Array[Dictionary]) -> void:
 						tv.tell(float(o["delay"]))
 					continue
 				fx.telegraph_order(int(e["id"]), o, float(o["delay"]))
-				var gone := toss.launch(int(e["id"]), o)
+				var by := world.enemy_by_id(int(e["id"]))
+				var gone := toss.launch(int(e["id"]), o, BodyFx.look(by)["col"] if by != null and by.grand() else Color(0.8, 0.76, 0.68, 0.6))
 				if gone > 0.0 and _enemy_views.has(int(e["id"])):
 					(_enemy_views[int(e["id"])] as EnemyView).hide_relic(gone)
 				boss_fx.pre(o, float(o["delay"]))
+				body_fx.pre(_enemy_views.get(int(e["id"])), o, float(o["delay"]))
 				reach_fx.pre(int(e["id"]), o, float(o["delay"]))
+				if o.has("shade"):
+					var sb := world.enemy_by_id(int(e["id"]))
+					if sb != null:
+						shades.raise(sb, _body_cfg(sb), o, float(o["delay"]))
 			&"enemy_blink":   # 보스 순간이동(g1.3.129): 떠난 자리·나타난 자리에 검은 충격
 				var bf: Vector2 = e["from"]
 				var bt: Vector2 = e["to"]
@@ -692,6 +711,9 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"enemy_tele_cancel":
 				fx.cancel_telegraph(int(e["id"]))
 				toss.cancel(int(e["id"]))
+				reach_fx.cancel(int(e["id"]))
+				body_fx.cancel(int(e["id"]))
+				shades.cancel(int(e["id"]))
 			&"foe_signal":
 				var sg: EnemyView = _enemy_views.get(int(e["id"]))
 				if sg != null:
@@ -708,7 +730,6 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"beast_gorge":
 				var gp: Vector2 = e["pos"]
 				vfx.sparks(Vector3(gp.x, 0.4, gp.y), Vector3.UP, Color(0.62, 0.6, 0.58), 8, 2.4, 50.0, 0.4, 0.3, 5.0)
-				reach_fx.cancel(int(e["id"]))
 			&"boss_strike":
 				_on_boss_strike(e)
 			&"boss_groggy":
@@ -846,6 +867,7 @@ func _on_boss_strike(e: Dictionary) -> void:
 	if str(o.get("tell", "")) == "body":   # 이빨과 발: 땅이 갈라지지 않는다. 문 자리의 침·흙과 발톱 자국만
 		_beast_strike(o, bool(e["landed"]), near)
 		return
+	body_fx.strike(_enemy_views.get(int(e["id"])), o, near)
 	if reach_fx.strike(int(e["id"]), o) or boss_fx.strike(o):   # 기술마다 고유 이펙트(g1.3.178)
 		if not bool(o.get("lingering", false)):
 			_shake_req = maxf(_shake_req, BOSS_FX_SHAKE.get(str(o.get("fx", "")), 0.2) * near)
@@ -876,8 +898,6 @@ func _on_boss_strike(e: Dictionary) -> void:
 					impact.dust(at + fwd * float(o["length"]) * (float(i) + 0.5) / 8.0, 1, 0.3, 1.6, 1.2, 0.45, fwd)
 			_shake_req = maxf(_shake_req, 0.22 * near)
 		"roar":
-			fx.shock(at + Vector3(0, 0.1, 0), float(o.get("r", 4.0)) * 1.4, 0.6, Color(0.75, 0.3, 0.5))
-			fx.shock(at + Vector3(0, 0.1, 0), float(o.get("r", 4.0)) * 2.2, 0.9, Color(0.6, 0.25, 0.45), 0.12)
 			_shake_req = maxf(_shake_req, 0.45 * near)
 		_:   # swipe
 			if impact != null:
@@ -1060,6 +1080,7 @@ func render(alpha: float) -> void:
 	player_view.render(alpha)
 	var te := Time.get_ticks_usec()
 	_render_enemies(alpha)
+	body_fx.tick(_dt, camera)
 	enemy_shots.render(world, alpha, _shot_looks)
 	HitchLog.add(&"적", te)
 	te = Time.get_ticks_usec()
@@ -1240,7 +1261,6 @@ func _render_enemies(alpha: float) -> void:
 	EnemyView.world_time = world.time - (1.0 - alpha) * world.dt
 	var delta := get_process_delta_time()
 	var seen := {}
-	var cfg := world.data.section("enemies")
 	var focus := player_view.position
 	var here := Vector2(focus.x, focus.z)
 	var made := 0
@@ -1258,11 +1278,7 @@ func _render_enemies(alpha: float) -> void:
 			var t0 := Time.get_ticks_usec()
 			v = EnemyView.new()
 			add_child(v)
-			var ec: Dictionary = cfg.get(e.kind, {})
-			if e.named_id != "":
-				ec = ec.duplicate()
-				ec.merge(world.data.section("named")["foes"][e.named_id], true)
-			v.setup(e, ec, fx)
+			v.setup(e, _body_cfg(e), fx)
 			_enemy_views[e.id] = v
 			if e.kind == "gatekeeper" and e.rank == "boss":
 				if is_instance_valid(gatekeeper):
@@ -1346,6 +1362,15 @@ func _render_shadows() -> void:
 	_shadows.finish()
 
 
+## 이 적의 몸 자료: 종류 칸 위에 이름 있는 적의 제 칸을 얹는다.
+func _body_cfg(e: Enemy) -> Dictionary:
+	var c: Dictionary = (world.data.section("enemies") as Dictionary).get(e.kind, {})
+	if e.named_id != "":
+		c = c.duplicate()
+		c.merge(world.data.section("named")["foes"][e.named_id], true)
+	return c
+
+
 var _gone_at: Dictionary = {}          ## 땅속으로 움직이는 적 → 마지막으로 흙이 솟은 자리
 const TRAIL_STEP := 0.8                ## 흙이 솟는 간격(m)
 
@@ -1376,6 +1401,7 @@ func _on_boss_away(e: Dictionary) -> void:
 
 func _clear_enemy_views() -> void:
 	_gone_at.clear()
+	shades.clear()
 	for v: EnemyView in _enemy_views.values():
 		v.queue_free()
 	_enemy_views.clear()

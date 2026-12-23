@@ -41,6 +41,10 @@ func _run() -> void:
 	for x in w.enemies:
 		if (x.named_id == str(_a["named"])) if str(_a["named"]) != "" else x.rank == "boss":   # --named=이름 있는 적의 id
 			e = x
+	if e == null:
+		print("ERROR: 이 지도에 그 보스가 없다: ", _a["map"], " ", _a["named"])
+		quit(1)
+		return
 	if _a.has("gfx"):
 		(m.get("view") as WorldView).graphics.set_level(int(str(_a["gfx"])))
 	w.player.iframe_t = 99999.0
