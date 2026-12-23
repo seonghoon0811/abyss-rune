@@ -194,6 +194,7 @@ def camp_props():
         prop('ore_pile', (-20.3, -25.9), 10, r=1.0, h=0.6, pool=[1.8, 100.55]),
         prop('laundry_line', (-27.0, -5.6), 0),
         prop('garden_rows', (-25.2, -0.7), 0, sunk=True),
+        dict(prop('garden_rows', (-24.8, -3.3), 0, sunk=True), after='q_s01'),   # 「씨앗 한 줌」: 담 밑 봄보리 밭
         # 담 구석 잔해
         prop('rubble_a', (-0.6, -26.4), 0),
     ]
@@ -293,6 +294,7 @@ def story_npcs(lamp=(27.0, -6.5), road=()):
         out.append(walker('stranded' if i == 0 else 'stranded%d' % i, body, 'idle', at(*start), lamp, lines=says[i], tint=tint, phase=0.7 * i, after='q_m01.1',
                           walks=[dict(on='q_m01.1', path=[list(at(32.4, -2.9 + 0.3 * i)), list(at(*wait))], face=200, anim='tired' if i == 0 else 'idle'),
                                  dict(on='m01_go', path=[[round(home[0][0] + i, 1), round(home[0][1] + 0.4 - 0.4 * i, 1)]] + home[1:] + [end], face=-60, anim=['tired', 'idle', 'look_around'][i])]))
+    out[1]['until'] = 'm02b_two'   # 첫 초소의 봉화를 맡으러 간다(outpost_npcs)
     # q_m03(g1.3.292): 문지기 앞에 선 풀려난 둘 → 불가에 앉는다(목책 우리에 갇힌 셋은 prisoners)
     out.append(walker('freed_one', 'npc_f', 'tired', (-0.4, -14.5), (-1.4, -16.6), after='z8', phase=0.9, tint=[0.55, 0.5, 0.46],
                       look=[0.9, 0.84, 0.8, 0.4, 0.36, 0.34], size=0.94, name='풀려난 사람', talk='freed_one',
@@ -306,6 +308,32 @@ def story_npcs(lamp=(27.0, -6.5), road=()):
     return out
 
 
+def outpost_npcs(post):
+    """q_m02b 「대답하는 불」(g1.3.345): 봉화에 불 둘이 오르면 문지기·두르간·다리 저는 사람이 남문으로 들어온다. 이야기가 끝나면
+    두르간은 돌아가고, 문지기는 무덤 밭에서 넷째 줄을 메우고(목책 이야기를 꺼내기 전까지), 다리 저는 사람은 봉화 곁에 남는다."""
+    x, y = post
+    gate, yard = [603.0, y + 34.0], [604.5, y + 18.0]
+    lamp = (x + 4.4, y + 1.4)
+    toward = lambda a, b: round(math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])), 1)
+
+    def one(who, body, end, i, walks, **kw):
+        d = npc(body, 'idle', (gate[0] + 1.3 * (i - 1), gate[1] + 1.2 * i), yard, after='m02b_two', phase=.6 * i, **kw)
+        del d['r'], d['h']
+        d.update(who=who, wild=True, walks=[dict(on='m02b_two', path=[[yard[0] + 1.3 * (i - 1), yard[1] + i], [lamp[0] - 1.2, lamp[1] + 6.5], [lamp[0] - 1.2, lamp[1] + 3.2], [x + end[0], y + end[1]]],
+                                                 face=toward((x + end[0], y + end[1]), lamp), anim=['lantern', 'fold_arms', 'tired'][i])] + walks)
+        return d
+    back = dict(on='q_m02b', path=[yard, gate], gone=True)
+    out = [one('gatekeeper', 'npc_coat_f', (1.8, 3.4), 0, [back], hold='lantern', look=[0.9, 0.84, 0.78, 1.0, 1.0, 1.0], tint=[0.52, 0.56, 0.6], coat=[0.85, 0.8, 0.74], size=1.01,
+               lines=['화살통이 비었는데 화살은 한 대도 안 남았군.']),
+           one('durgan', 'npc_smith', (0.2, 2.5), 1, [back], look=[0.8, 0.8, 0.84, 0.62, 0.62, 0.66], tint=[0.7, 0.66, 0.62], size=1.12, lines=['걸이는 제대로 물렸군.']),
+           one('stranded', 'npc_m2', (3.6, 5.6), 2, [dict(on='q_m02b', path=[[x + 6.6, y + 3.6]], face=toward((x + 6.6, y + 3.6), lamp), anim='sit_ground')], tint=[0.78, 0.7, 0.6],
+               lines=['여기 밤에 조용해요. 불만 보면 되니까요.', '사흘 뒤면 사람이 와요. 날짜를 세고 있어요.'])]
+    grave = npc('npc_coat_f', 'kneel_fix', (522.0, -139.4), (522.0, -141.4), after='q_m02b', look=[0.9, 0.84, 0.78, 1.0, 1.0, 1.0], tint=[0.52, 0.56, 0.6], coat=[0.85, 0.8, 0.74], size=1.01)
+    del grave['r'], grave['h']
+    grave.update(lines=['흙이 아직 무르다. 돌이라도 얹어 둬야겠어.'], who='gatekeeper', wild=True, until='m03_ask')
+    return out + [grave]
+
+
 GATE_TO_FIRE = [[-5.0, -14.6], [-9.4, -12.2]]   # 문에서 세라 곁까지
 GATE_AT_FIRE = 139
 
@@ -314,7 +342,7 @@ def gate_walk(npcs):
     """문지기(g1.3.303): 수도원의 명부를 들고 오면 불가로 와서 같이 듣고, 다 들으면 문으로 돌아간다. 그동안 문에서는 말을 걸 수 없다."""
     for d in npcs:
         if d.get('talk') == 'gatekeeper':
-            d.update(talk_off='q_m03b&!m03b_told',
+            d.update(until='m02b_two&!q_m02b', talk_off='q_m03b&!m03b_told',
                      walks=[dict(on='q_m03b', path=GATE_TO_FIRE, face=GATE_AT_FIRE, anim='lantern'),
                             dict(on='m03b_told', path=GATE_TO_FIRE[-2::-1] + [d['at']], face=d['face'], anim='lantern')])
     return npcs
@@ -346,7 +374,7 @@ def camp_npcs():
             routine=['tired', 'look_around'], look=[0.8, 0.8, 0.84, 0.62, 0.62, 0.66], size=1.12,
             lines=['불 닿는 데까진 내 망치도 닿지. 쇠 가져와.', '룬이 뒤틀린 쇠는 내 망치로도 안 펴져.',
                    '날이 무뎌지면 가져와. 공짜는 아니고.'],
-            more={'z9': ['광부가 돌아왔으니 이제 쇳돌 걱정은 덜었군.']}),
+            more={'z9': ['광부가 돌아왔으니 이제 쇳돌 걱정은 덜었군.']}, until='m02b_two&!q_m02b'),
         npc('npc_f3', 'sit_talk', (fx - 1.95, fy - 0.2), (fx, fy), phase=0.3, routine=['sit_idle', 'sit_nod'],
             look=[1.0, 0.95, 0.92, 0.62, 0.46, 0.36], size=0.97,
             lines=['오늘도 해는 안 떴어. 그래도 불은 있지.', '바람길 사람이라고? 거기도 아직 버틴대?'],
@@ -354,8 +382,9 @@ def camp_npcs():
         npc('npc_hood', 'sit_idle', (fx + 0.3, fy - 2.0), (fx, fy), phase=1.7, routine=['sit_talk', 'sit_nod'],
             look=[0.92, 0.86, 0.8, 1.0, 1.0, 1.0],
             lines=['북쪽 숲 결정은 밤에도 빛나. 너무 가까이 가진 마.', '등불을 하나 밝힐 때마다 길이 조금씩 넓어져.']),
-        npc('npc_m3', 'sit_ground', (fx - 0.7, fy + 2.0), (fx, fy), look=[1.0, 0.96, 0.92, 0.7, 0.7, 0.72], size=0.98,
-            lines=['…다리가 안 움직여. 조금만 쉬자.', '묘소에서 살아 돌아온 건 우리 넷뿐이었어.']),
+        dict(npc('npc_m3', 'sit_ground', (fx - 0.7, fy + 2.0), (fx, fy), look=[1.0, 0.96, 0.92, 0.7, 0.7, 0.72], size=0.98,
+            lines=['밤번을 서고 오면 무릎이 안 펴져.', '묘소에서 살아 돌아온 건 우리 넷뿐이었어.'], name='늙은 밤번',
+            more={'q_s01': ['물통이 어디 갔나. 밭에 두고 왔군.']}), who='oldwatch'),
         # NPC 상호작용 v1: 판매대 뒤(덮개 밑)는 45° 카메라에서 몸이 안 보여 말 걸 대상을 못 찾음 → 판매대 앞 왼쪽 모서리, 손님 쪽을 봄
         npc('npc_merchant', 'idle', local_at(CAMP_TENT, CAMP_TENT_YAW, -2.35, 1.25), local_at(CAMP_TENT, CAMP_TENT_YAW, 0.5, 1.75),   # 물건 고르는 손님 쪽
             name='가면 쓴 행상인', talk='masked', routine=['talk', 'look_around'], wear='mask,beads', hold='lantern', tint=[0.3, 0.28, 0.31],
@@ -817,8 +846,8 @@ def field_finds():
 
 def caged(at, face):
     """발굴지의 우리에 갇힌 발굴꾼(부수면 사라짐)."""
-    return [npc('npc_hood', 'sit_idle', (at[0], at[1] + 0.1), face, phase=1.2, routine=['sit_nod'],
-        until='cage_dig', name='갇힌 발굴꾼', lines=['고대 문을 열 줄 안다 했더니 가뒀소.', '꺼내 주시오.'])]
+    return [dict(npc('npc_hood', 'sit_idle', (at[0], at[1] + 0.1), face, phase=1.2, routine=['sit_nod'],
+        until='cage_dig', name='갇힌 발굴꾼', lines=['고대 문을 열 줄 안다 했더니 가뒀네.', '꺼내 주게.']), who='freed_digger')]
 
 
 def prisoners(cages, face, out):

@@ -107,6 +107,8 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 			mobs = _soften(mobs, near_max + 1, false)
 		var rp := _pack(nav, rng, c, mobs, str(mk.get("name", "")))
 		rp["faction"] = str(mk.get("faction", _fac_at(map, at)))
+		if mk.has("stand"):
+			_line_up(rp, nav, c, mk["stand"])
 		for k: String in ["need", "flag", "foe_name"]:   # foe_name = 이야기에서 정한 네임드 이름(g1.3.316) · g1.3.178: 조건이 켜져야 서는 무리 · 쓰러뜨리면 켜지는 조건
 			if mk.has(k):
 				rp[k] = str(mk[k])
@@ -225,7 +227,7 @@ static func group_of(fac: String) -> String:
 	match fac:
 		"beasts", "strays", "scavengers":
 			return "beasts"
-		"", "dead", "sunken":
+		"", "dead", "sunken", "post":
 			return "dead"
 	return fac
 
@@ -235,7 +237,7 @@ static func voice_of(fac: String) -> String:
 	match fac:
 		"strays", "scavengers":
 			return "beasts"
-		"dead", "sunken":
+		"dead", "sunken", "post":
 			return ""
 	return fac
 
@@ -440,6 +442,14 @@ static func _mix_faction(fac: String, n: int) -> Dictionary:
 			var SC := ["carrion_crow", ""]
 			var SD := ["hound", ""]
 			return {"mobs": [SC, SC, SC], "wander": 8.0} if n % 2 == 0 else {"mobs": [SD, SD, SC, SC], "wander": 7.0}
+		"post":     # 첫 초소의 죽은 군사들(g1.3.345, 대본 q_m02b): 장창조와 활잡이 하나둘. 방패병은 외성 보루에만 있다
+			var PH := ["garrison_husk", ""]
+			var PA := ["garrison_archer", ""]
+			match n % 4:
+				0: return {"mobs": [PH, PH, PH, PA]}
+				1: return {"mobs": [PH, PH, PH, PH], "wander": 5.0}
+				2: return {"mobs": [PH, PH, PA, PA]}
+				_: return {"mobs": [PH, PH, PH, PH, PA]}
 		"sunken":   # 가라앉은 마을 사람들(g1.3.218): 우물가에 모인 떼 · 제 집을 찾아 서성이는 둘셋 · 룬을 붙든 사제
 			var VH := ["husk", ""]
 			var VL := ["lunger", ""]
@@ -597,6 +607,22 @@ static func _pack(nav: NavGrid, rng: Rng, c: Vector2, mobs: Array, label: String
 		list.append({"kind": spec[0], "rank": spec[1], "at": at, "facing": face + rng.range_f(-0.8, 0.8),
 			"named": str(spec[2]) if spec.size() > 2 else ""})
 	return {"at": c, "mobs": list, "label": label}
+
+
+## 줄지어 선 무리(표식 stand = {cols 한 줄 사람 수, gap 간격, face 바라보는 쪽(도)}, g1.3.345). 건드리기 전에는 돌아보지 않는다.
+static func _line_up(pk: Dictionary, nav: NavGrid, c: Vector2, st: Dictionary) -> void:
+	var cols := int(st["cols"])
+	var gap := float(st["gap"])
+	var face := deg_to_rad(float(st["face"]))
+	var list: Array = pk["mobs"]
+	for i in list.size():
+		var side := (float(i % cols) - float(cols - 1) * 0.5) * gap
+		var back := float(floori(float(i) / float(cols))) * gap * 1.2
+		var q := _near_free(nav, c + Vector2(-back, side).rotated(face), 2.0)
+		if q != Vector2.INF:
+			list[i]["at"] = q
+		list[i]["facing"] = face
+	pk["still"] = true
 
 
 static func _candidates(map: MapDef, nav: NavGrid, rng: Rng) -> Array[Vector2]:

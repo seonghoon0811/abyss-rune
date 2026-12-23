@@ -58,6 +58,8 @@ var offered := 0                ## 야영지 룬 횃불에 바친 잿불(빛 조
 var oaths: Array = []           ## 켠 맹세 id
 var bag: Array = []             ## 물건 칸. 물건 하나 = {id, kind, ...}(장비 구조는 3번 장비 작업)
 var flags: Dictionary = {}      ## 한 번뿐인 일(첫 룬 선물·첫 거점·첫 네임드·첫 보스 …)
+var perk_cap := 0.0   ## 끝낸 부탁이 남긴 숨등 담는 양 +비율(Settlements.refresh_perks가 조건에서 셈 — 저장하지 않음)
+var perk_bag := 0     ## 끝낸 부탁이 남긴 짐 칸
 var play_time := 0.0            ## 이 캐릭터로 논 시간(초)
 var equip: Dictionary = {}      ## 장비 칸(Gear.EQUIP_KEYS) → 장비(Gear 장비 사전). 빈 칸은 키 없음
 var next_uid := 1               ## 다음 장비 번호(떨굼마다 +1, 저장됨)
@@ -659,7 +661,7 @@ func kill_shards(rank: String) -> int:
 
 
 func bag_size() -> int:
-	return int(cfg.get("bag_size", 40))
+	return int(cfg.get("bag_size", 40)) + perk_bag
 
 
 func bag_add(item: Dictionary) -> bool:

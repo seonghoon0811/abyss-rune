@@ -256,8 +256,10 @@ def city(s, P):
         s.lamp(i, c, n)
     pack(s, 'c_named_town', (1130, -330), 'named', '네임드'), pack(s, 'c_named_keep', (1150, -650), 'named', '네임드'), pack(s, 'c_elite_barr', (800, -290), 'elite_chest', '정예 무리', look='cart_pile', cache_name='바라크 무기고의 궤')
     pack(s, 'c_altar_north', (780, -660), 'rune_altar', '룬 제단'), pack(s, 'c_elite_keep', (1000, -640), 'elite_chest', '정예 무리', look='cart_pile', cache_name='성에서 끌어낸 함')
-    s.find('f_stele1', 'stele', (1006, -214), '성벽 수호 비석', '성벽 수호 비석 탁본', '「안쪽의 등 하나가 바깥의 밭 백을 밝힌다. 안쪽 등을 먼저 지킨다.」 마지막 문장은 나중에 더 깊이 새겼다.', yaw=45, flag='rub_1')
+    s.find('f_stele1', 'stele', (1006, -214), '성벽 수호 비석', '성벽 수호 비석 탁본', '「이 성벽은 태양의 룬으로 굳혔으니 결코 무너지지 않는다.」 밑돌에 누군가 나중에 새긴 글이 있다. 「룬이 꺼졌다. 이제 그냥 돌이다.」', yaw=45, flag='rub_1')
     s.find('c_rub_wall', 'rubble', (900, -620), '금 간 성벽 잔해', yaw=10), s.find('c_hid_wall', 'cache', (900, -620), '잔해에 묻힌 수비대 궤짝', look='raider_crate', hidden_by='c_rub_wall', yaw=10)
+    s.markers.append(K.B.find('c_rem_room', 'remains', (903.7, -616.3), '밖에서 잠긴 방', '밖에서 잠긴 방',
+           '스무 명 남짓이 문 쪽에 몰려 굳어 있다. 빗장은 바깥에서 걸렸다. 문밖에 앉은 채 굳은 사람의 창 자루에 새긴 글. 「밖이 더 위험하다. 조용해지면 열어 주기로 했다.」', yaw=40, hidden_by='c_rub_wall', flag='item_bolt'))   # 꾸밈이 다시 섞이지 않게 표식만 더한다(자리는 interact_spots로 고름)
     s.find('c_rem_market', 'remains', (1034, -282), '시장 저울', '시장 저울', '한쪽 접시에는 보리 한 줌, 다른 쪽에는 열쇠 꾸러미. 저울은 보리 쪽으로 기울어 있다.', look='signpost', yaw=30)
     for k, st in (('king', 15), ('south', 15), ('alley_a', 14), ('alley_b', 15), ('alley_c', 15), ('alley_d', 15), ('wall', 18)):
         shells(s, k, st, start=100 if k == 'king' else 16, trades=('barrack',) if k in ('alley_c', 'alley_d') else ('town', 'craft'))
@@ -292,9 +294,9 @@ def brazier(s, P):
     for i, c, n in (('b_lamp_king', (1262, -350), '장인 거리'), ('b_lamp_ring', (1342, -440), '거대 화로'), ('b_lamp_north', (1296, -678), '북쪽 성벽 길'), ('b_lamp_east', (1494, -500), '동문 안'), ('b_lamp_grave', (1652, -408), '무덤밭 어귀'),
                     ('b_lamp_crypt', (1738, -576), '묘소 어귀'), ('b_lamp_crow', (1650, -262), '성벽 밖'), ('b_lamp_rim', (1846, -420), '벼랑 끝'), ('b_lamp_craft', (1398, -284), '장인 거리 동쪽'), ('b_lamp_ne', (1440, -650), '화로 북쪽'), ('b_lamp_graves', (1618, -566), '무덤밭 안')):
         s.lamp(i, c, n)
-    pack(s, 'b_named_braz', (1384, -620), 'named', '네임드'), pack(s, 'b_named_grave', (1820, -560), 'named', '네임드'), pack(s, 'b_named_howl', (1780, -340), 'named', '밤을 우는 것', mobs=[['beast_alpha', 'named', 'beast_howler'], ['hound', ''], ['hound', ''], ['hound', '']])
+    pack(s, 'b_named_braz', (1384, -620), 'named', '네임드'), pack(s, 'b_named_grave', (1820, -560), 'named', '굶주린 순례자 엘다', mobs=[['brute', 'named', 'elda'], ['husk', ''], ['husk', '']], flag='elda_down'), pack(s, 'b_named_howl', (1780, -340), 'named', '밤을 우는 것', mobs=[['beast_alpha', 'named', 'beast_howler'], ['hound', ''], ['hound', ''], ['hound', '']])
     pack(s, 'b_elite_craft', (1420, -240), 'elite_chest', '정예 무리', look='cart_pile', cache_name='장인의 연장 함'), pack(s, 'b_altar_grave', (1570, -620), 'rune_altar', '룬 제단'), pack(s, 'b_elite_crow', (1560, -290), 'elite_chest', '정예 무리', look='traveler_pack', cache_name='성벽을 넘다 떨어진 짐')
-    s.find('b_rem_braz', 'remains', (1370, -494), '화로지기의 마지막 자리', '화로지기의 마지막 자리', '부젓가락을 쥔 채 앉아 있다. 재 위에 손가락으로 쓴 셈. 「장작 셋. 오늘 하나, 내일 하나, 그다음 날 하나.」', look='remains_kneel', yaw=45)
+    s.find('b_rem_braz', 'remains', (1370, -494), '화로지기의 마지막 자리', '화로지기의 마지막 자리', '무릎 위에 나무패가 놓여 있다. 「타무 보아라. 장작은 바람 드는 쪽부터 넣어라. 불이 붙으면 아래에서 짐승이 몰려오니 자리 잡을 때까지 꼭 지켜야 한다. 아버지가.」', look='remains_kneel', yaw=45, flag='item_plate')
     s.find('f_stele3', 'stele', (1340, -446), '화로 고원 이정 비석', '화로 고원 이정 비석 탁본', '「이 불이 꺼지면 들판의 등이 차례로 꺼진다. 서쪽부터.」', yaw=45, flag='rub_3')
     s.find('b_stele_grave', 'stele', (1700, -420), '이름을 지운 비석', '이름을 지운 비석 탁본', '비석 앞면을 통째로 밀어 냈다. 뒷면 아래에 작게. 「아래에서 부르면 대답하게 되므로.」', yaw=45)
     for k, st in (('south', 15), ('craft', 14), ('wall', 20), ('north', 16)):
@@ -385,7 +387,7 @@ def south(s, P):
                     ('s_lamp_fort', (1702, 726), '외성 보루 앞'), ('s_lamp_out', (1612, 588), '목책 남쪽'), ('s_lamp_low', (1530, 768), '남쪽 낮은 길'), ('s_lamp_west', (1160, 570), '서쪽 비탈'), ('s_lamp_east', (1812, 570), '깎인 벼랑길'), ('s_lamp_sunk', (1190, 798), '가라앉은 마을 쪽')):
         s.lamp(i, c, n)
     pack(s, 's_named_ore', (1300, 390), 'named', '네임드'), pack(s, 's_named_fort', (1660, 830), 'named', '네임드'), pack(s, 's_elite_ridge', (1420, 680), 'elite_chest', '정예 무리', look='cart_pile', cache_name='불에 그슬린 함'), pack(s, 's_altar', (1140, 700), 'rune_altar', '룬 제단'), pack(s, 's_elite_cliff', (1760, 540), 'elite_chest', '정예 무리', look='traveler_pack', cache_name='벼랑 밑에 떨어진 짐')
-    s.find('s_rem_ore', 'remains', (1176, 436), '도망친 광부', '도망친 광부', '곡괭이 자루에 이름이 넷. 셋은 줄을 그어 지웠다. 남은 이름은 이 사람의 것이 아니다.', look='remains_kneel', yaw=60)
+    s.find('s_rem_ore', 'remains', (1176, 436), '도망친 광부', '도망친 광부', '발목에 끊어진 룬 사슬이 감겨 있다. 고리를 돌로 수없이 내리친 자국이 있다. 발목도 성하지 않다.', look='remains_kneel', yaw=60, flag='item_chain')
     s.find('s_rem_fort', 'remains', (1700, 696), '보루 앞의 군기', '보루 앞의 군기', '깃대를 문 쪽으로 눕혀 놓았다. 천에는 「나팔이 울리면 길을 비킬 것」이라고 적혀 있다.', look='signpost', yaw=20)
 
 
@@ -413,7 +415,9 @@ def sunken(s, P):
                     ('l_lamp_low', (650, 808), '남쪽 물가'), ('l_lamp_dike', (950, 812), '둑 위'), ('l_lamp_west', (530, 604), '서쪽 물가'), ('l_lamp_mid', (792, 620), '돌다리목')):
         s.lamp(i, c, n)
     pack(s, 'l_named_lake', (1000, 790), 'named', '네임드'), pack(s, 'l_named_barn', (1010, 490), 'named', '네임드'), pack(s, 'b8', (1040, 700), 'elite_chest', '정예 무리', look='cart_pile', cache_name='물에서 건진 함'), pack(s, 'l_elite_ferry', (700, 620), 'elite_chest', '정예 무리', look='traveler_pack', cache_name='나루에 두고 간 짐'), pack(s, 'l_altar', (520, 700), 'rune_altar', '룬 제단')
-    s.find('f_rem3', 'remains', (930, 744), '우물가의 신발 한 짝', '우물가의 신발 한 짝', '우물의 등을 끈 날부터 물이 차올랐다. 문턱마다 짐이 나와 있는데 가져간 것은 하나도 없다. 아이 신발 한 짝이 우물 턱에 가지런히 올려져 있다.', yaw=45, flag='item_shoe')
+    s.taken.append(Point(930, 744).buffer(1.6))   # 옛 자리: 집이 덮어 손이 안 닿았다(꾸밈이 다시 섞이지 않게 자리만 남김)
+    s.props.append(K.B.prop('st_well', (933.4, 733.6), 0, r=1.6, h=2.4))
+    s.markers.append(K.B.find('f_rem3', 'remains', (935.6, 735.4), '우물가에 굳은 여자', '우물가의 신발', '아이 신발 한 짝을 품에 안고 있다. 안쪽에 「니안」이라고 바느질되어 있다. 둘레의 흙이 손톱으로 파여 있다. 무너져 내린 땅을 맨손으로 파다가 굳은 것이다.', look='remains_kneel', yaw=45, flag='item_shoe'))
     s.find('f_rub2', 'rubble', (890, 800), '내려앉은 지붕 더미', yaw=20), s.find('f_hid2', 'remains', (890, 800), '지붕에 깔린 사람', '지붕에 깔린 사람', '팔 하나로 지붕을 받친 모양 그대로다. 그 밑에 빈 요람이 있다. 요람은 비어 있었다.', hidden_by='f_rub2', yaw=20)
     s.find('l_rem_barn', 'remains', (960, 430), '타다 만 곳간 문', '타다 만 곳간 문', '문빗장이 바깥에 걸려 있다. 안쪽 문짝에는 도끼 자국. 도끼는 안에 없다.', look='signpost', yaw=30)
 

@@ -3,13 +3,14 @@
 원재료 녹음을 새로 굽지 않고, 게임에 이미 든 소리를 공격이 닿는 때(balance named.moves strikes.t)에 맞춰 엮는다.
 휘두름은 닿기 0.22초 앞, 부딪힘은 닿는 때. 공격 시간을 고치면 이 파일을 다시 돌리면 된다.
 
-  python3 tools/audio/r_bulwark.py          # game/ 에서. numpy·ffmpeg만 있으면 됨
+  python3 tools/audio/r_bulwark.py          # game/ 에서. numpy·ffmpeg만 있으면 됨. 뒤에 orban_ 처럼 적으면 그 이름만
 """
 from __future__ import annotations
 
 import json
 import os
 import subprocess
+import sys
 
 import numpy as np
 
@@ -75,7 +76,10 @@ def main() -> None:
     bank = json.load(open(BANK, encoding="utf-8"))
     snd = bank["sounds"]
     moves = json.load(open(os.path.join(ROOT, "data", "balance.json"), encoding="utf-8"))["named"]["moves"]
+    only = sys.argv[1] if len(sys.argv) > 1 and __name__ == "__main__" else ""   # 하나만 더할 때: r_bulwark.py orban_
     for mv, (desc, head, each) in R.items():
+        if not mv.startswith(only):
+            continue
         m = moves[mv]
         hits = sorted({round(float(s["t"]), 2) for s in m["strikes"]})
         parts = list(head)

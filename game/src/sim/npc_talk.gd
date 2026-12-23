@@ -8,7 +8,7 @@ extends RefCounted
 ## 로스트아크(G 키, 머리 위 이름표). 바이블 3-5 「야영지는 걸어 다니는 메뉴」, 몬스터 설정 4-3 「긴 분기 대화 금지」 →
 ## 화제를 고르면 그 답 한 덩이(분기 없음).
 
-const NEEDS := ["first", "again", "freed", "visited", "records", "lit", "flag", "met"]
+const NEEDS := ["first", "again", "freed", "visited", "records", "read", "lit", "flag", "met"]   ## read:지도/기록 = 그 기록을 읽음
 const SERVICES := ["offer", "oath", "shop", "records", "home", "forge", "stash", "rune"]   ## 시설 단추 종류(기준서 3장)
 ## 시설마다 그 사람이 해야 하는 말(npcs.json people.*.lines, {이름} 자리는 TalkWindow가 채움 — g1.3.176).
 const SERVICE_LINES := {
@@ -52,6 +52,8 @@ static func need_ok(need: String, w: World, who: String) -> bool:
 			return w.places.meets_of(who) >= arg.to_int()
 		"records":
 			return w.records_read.size() >= arg.to_int()
+		"read":
+			return w.records_read.has(arg)
 		"lit":
 			return w.lit_lamps.size() >= arg.to_int()
 	return false
@@ -135,6 +137,6 @@ static func _check_need(need: String, w: String) -> PackedStringArray:
 	var kind := need.get_slice(":", 0)
 	if not kind in NEEDS:
 		return [w + ": 모르는 조건 '%s'" % need]
-	if kind in ["freed", "visited", "records", "lit", "flag", "met"] and need.substr(kind.length() + 1) == "":
+	if kind in ["freed", "visited", "records", "read", "lit", "flag", "met"] and need.substr(kind.length() + 1) == "":
 		return [w + ": 조건 값 없음 '%s'" % need]
 	return []

@@ -14,11 +14,17 @@
       "name": "살별",
       "gloss": "혜성",
       "desc": "꼬리를 끌며 떨어지는 별. 쓰면 하늘에서 무언가 떨어진다.",
-      "where": "잿빛 들판 — 사슬 약탈단 목책에 쌓인 비석 조각",
+      "where": "잿빛 들판, 왕의 다리 비석",
       "get": {
         "how": "stele",
-        "map": "ash_07",
-        "id": "stele_stockade"
+        "map": "ash_01",
+        "id": "w_stele_king",
+        "also": [
+          {
+            "map": "ash_07",
+            "id": "stele_stockade"
+          }
+        ]
       }
     },
     "matbaram": {

@@ -76,7 +76,7 @@ func test_act1_flow_from_start_to_first_lamp_and_letter() -> void:
 	check(not w.player.growth.flags.has("sera_gift"), "첫 룬은 아직")
 	_go(w, "sera")
 	_run(w, 70.0)
-	check(w.flags.has("q_m02") and q.cur == "q_m03", "q_m02 끝")
+	check(w.flags.has("q_m02") and q.cur == "q_m02b", "q_m02 끝")
 	check(w.player.growth.flags.has("sera_gift"), "세라가 이야기 속에서 첫 룬을 건넨다")
 
 
@@ -91,7 +91,7 @@ func test_act1_chain_quest() -> void:
 	World.spawn_default = false
 	var q := w.quests
 	w.player.growth.set_open_all(false)
-	for id: String in ["q_m01", "q_m02"]:
+	for id: String in ["q_m01", "q_m02", "q_m02b"]:
 		q.done[id] = true
 		w.set_flag(id)
 	for sid: String in q.cfg["scenes"]:
@@ -235,10 +235,65 @@ func test_favor_marks() -> void:
 		check(not bool(m["main"]), "%s 부탁은 작은 표시" % f["giver"])
 	check(n >= 2, "들판에 부탁 표시가 있다(%d)" % n)
 	check(str(_mark(w, "arin").get("kind", "")) == "new", "아린 = 느낌표")
-	w.talk_met["arin"] = true
-	check(str(_mark(w, "arin").get("kind", "")) == "doing", "들은 뒤 = 흐린 물음표")
+	w.set_flag("s03_ask")
+	check(_mark(w, "arin").is_empty() and str(_mark(w, "tamu").get("kind", "")) == "doing", "맡은 뒤 = 끝나는 사람(타무)에게 흐린 물음표")
+	w.set_flag("item_plate")
 	w.set_flag("q_s03")
-	check(_mark(w, "arin").is_empty(), "끝나면 사라짐")
+	check(str(_mark(w, "tamu").get("kind", "")) == "ready", "다 하면 밝은 물음표")
+	w.set_flag("s03_told")
+	check(_mark(w, "tamu").is_empty(), "끝나면 사라짐")
+
+
+## 부탁 아홉을 실제로 장면을 들어 가며 끝까지: 조건이 켜지면 그 사람 앞에서 장면이 나오고, 끝나고, 보상이 들어오고, 뒷이야기는 야영지에 다녀온 뒤.
+func test_favors_run_to_the_end() -> void:
+	var before := {"q_s01": ["m03_sat", "item_seed"], "q_s08": ["q_m02b"], "q_s07": ["q_m03"], "q_s06a": ["q_m04"], "q_s10a": ["q_m04"]}
+	var people_on := ["z8", "z9", "z10", "m03_free", "m03_in", "m03_sat"]   # 야영지에 와 있는 사람들
+	for f: Dictionary in default_data().quests["favors"]:
+		if not f.has("title"):
+			continue
+		var flag := str(f["flag"])
+		var w := World.new(default_data(), 1, str(f["map"]))
+		w.spawn_enabled = false
+		for sid: String in w.data.quests["scenes"]:   # 메인 이야기의 장면은 다 들은 셈
+			if (w.data.quests["quests"] as Dictionary).has(str(w.data.quests["scenes"][sid]["quest"])):
+				w.quests.said[sid] = true
+		w.quests.cur = ""
+		for k: String in people_on + (before.get(flag, []) as Array):
+			w.flags[k] = true
+		var g := w.player.growth
+		var had := g.shards
+		var bag := g.bag_size()
+		var cap := w.player.light_cap
+		if flag != "q_s01" and flag != "q_s22" and flag != "q_s02":
+			_stand(w, str(f["giver"]))
+			_run(w, 90.0)
+			check(w.flags.has(str(f["open"])), "%s: 앞에 서면 부탁을 듣는다" % flag)
+			check(not w.quests.favor_list().is_empty(), "%s: 맡은 부탁에 적힌다" % flag)
+		for st: Dictionary in f["steps"]:
+			var need := str(st["done"])
+			if need.begins_with("read:"):
+				w.records_read[need.substr(5)] = true
+			else:
+				w.set_flag(need.substr(5))
+		check(w.flags.has(flag) or w.quests.favor_state(f) == "ready", "%s: 할 일을 다 하면 돌아갈 차례" % flag)
+		_stand(w, str(f["end"]))
+		_run(w, 130.0)
+		check(w.flags.has(flag), "%s: 돌아가 말하면 끝난다" % flag)
+		check(w.quests.favor_state(f) == "", "%s: 목록에서 사라짐" % flag)
+		check(g.shards > had, "%s: 빛 조각을 받음" % flag)
+		check(g.bag_size() == bag + (5 if flag == "q_s01" else 0), "%s: 짐 칸 %d" % [flag, g.bag_size()])
+		check((w.player.light_cap > cap + 1.0) == (flag == "q_s02"), "%s: 숨등 %d" % [flag, roundi(w.player.light_cap)])
+		check(not w.flags.has("later:" + flag), "%s: 뒷이야기는 바로 안 나옴" % flag)
+		w.places.advance()
+		check(w.flags.has("later:" + flag), "%s: 야영지에 다녀오면 뒷이야기" % flag)
+		var w2 := World.new(default_data(), 1, str(f["map"]))
+		w2.load_state(w.save_state())
+		check(w2.player.growth.bag_size() == g.bag_size() and is_equal_approx(w2.player.light_cap, w.player.light_cap), "%s: 저장했다 열어도 남은 것이 그대로" % flag)
+
+
+func _stand(w: World, who: String) -> void:
+	w.player.pos = w.nav.nearest_walkable(w.quests.spot(who) + Vector2(0.9, 0.9), 3.0)
+	w.player.prev_pos = w.player.pos
 
 
 func test_save_and_catch_up() -> void:
@@ -303,7 +358,7 @@ func test_act1_abbey_quest() -> void:
 	var w := World.new(default_data(), 1, "ash_01")
 	var q := w.quests
 	w.player.growth.set_open_all(false)
-	for id: String in ["q_m01", "q_m02", "q_m03"]:
+	for id: String in ["q_m01", "q_m02", "q_m02b", "q_m03"]:
 		q.done[id] = true
 		w.set_flag(id)
 	for sid: String in q.cfg["scenes"]:
@@ -386,7 +441,7 @@ func test_act1_crypt_quest() -> void:
 	var w := World.new(default_data(), 1, "ash_01")
 	var q := w.quests
 	w.player.growth.set_open_all(false)
-	for id: String in ["q_m01", "q_m02", "q_m03", "q_m03b"]:
+	for id: String in ["q_m01", "q_m02", "q_m02b", "q_m03", "q_m03b"]:
 		q.done[id] = true
 		w.set_flag(id)
 	for sid: String in q.cfg["scenes"]:
@@ -482,7 +537,7 @@ func test_act1_vault_door_quest() -> void:
 		var w := World.new(default_data(), 1, "ash_01")
 		var q := w.quests
 		w.player.growth.set_open_all(false)
-		for id: String in ["q_m01", "q_m02", "q_m03", "q_m03b", "q_m04"]:
+		for id: String in ["q_m01", "q_m02", "q_m02b", "q_m03", "q_m03b", "q_m04"]:
 			q.done[id] = true
 			w.set_flag(id)
 		for sid: String in q.cfg["scenes"]:
@@ -573,3 +628,115 @@ func test_vault_door_locked_until_quest() -> void:
 	_go(w2, "vault_door", Vector2.ZERO)
 	w2.exit_want = "vault_door"
 	check(_of(_run(w2, 0.3), &"exit_used").size() == 1, "퀘스트를 마치면 열린다")
+
+
+## 1막 q_m02b 「대답하는 불」(g1.3.345): 문 → 왕의 다리 비석 → 봉화지기의 일지 → 오르반 → 불 둘 → 문지기가 온다.
+func test_act1_beacon_quest() -> void:
+	World.spawn_default = true
+	var w := World.new(default_data(), 1, "ash_01")
+	World.spawn_default = false
+	var q := w.quests
+	w.player.growth.set_open_all(false)
+	for id: String in ["q_m01", "q_m02"]:
+		q.call("_mark_done", id, true)
+	q.call("_next")
+	check(q.cur == "q_m02b", "다음은 대답하는 불: %s" % q.cur)
+	w.spawn_enabled = true
+	w.call("_spawn_enemies")
+	var foes := func() -> Array: return _standing(w).filter(func(e: Enemy) -> bool: return str((w._pack_specs.get(e.pack, {}) as Dictionary).get("label", "")) == "등진 병사들")
+	check(foes.call().is_empty(), "등진 병사들은 아직 없다")
+	_go(w, "gatekeeper")
+	var evs := _run(w, 60.0)
+	check(_lines_in(evs, "m02b_gate") == 6 and w.flags.has("m02b_ask"), "문지기의 부탁 여섯 줄(%d)" % _lines_in(evs, "m02b_gate"))
+	check(q.target_pos() == q.spot("w_stele_king"), "왕의 다리 비석으로")
+	for s: Array in [["w_rem_mill", "m02b_mill", 1], ["w_rem_bridge", "m02b_bridge", 2], ["w_rem_grave", "m02b_graves", 2]]:
+		check(not q.said.has(s[1]), "멀리서 지나가 버리지 않는다 %s" % s[1])
+		for e: Enemy in w.enemies.duplicate():
+			if e.pos.distance_to(q.spot(str(s[0]))) < 40.0 and not w.map.zone_at(e.pos).has("hold") and str((w._pack_specs.get(e.pack, {}) as Dictionary).get("label", "")) != "등진 병사들":
+				w.enemies.erase(e)
+				w.active.erase(e)
+		_go(w, str(s[0]))
+		evs = _run(w, 20.0)
+		check(_lines_in(evs, str(s[1])) == int(s[2]), "%s %d줄" % [s[1], _lines_in(evs, str(s[1]))])
+	# 등진 병사 열: 다가가도 돌아보지 않고, 하나를 치면 모두 깬다
+	var row: Array = foes.call()
+	check(row.size() == 10, "등진 병사 열(%d)" % row.size())
+	w.player.hp_max = 99999.0
+	w.player.hp = 99999.0
+	if row.size() == 10:
+		var one: Enemy = row[0]
+		w.player.place(w.nav.nearest_walkable(one.pos + Vector2(-3.0, 0), 3.0))
+		_run(w, 4.0)
+		check(row.all(func(e: Enemy) -> bool: return e.state == Enemy.State.IDLE), "다가가도 그대로 서 있다")
+		one.take_hit(1.0, Vector2.RIGHT, 0.0)
+		w.wake_pack(one)
+		_run(w, 1.0)
+		check(row.all(func(e: Enemy) -> bool: return e.state != Enemy.State.IDLE and e.state != Enemy.State.RETURN), "하나를 치면 무리째 깬다 %s" % str(row.map(func(e: Enemy) -> int: return e.state)))
+	w.player.place(w.nav.nearest_walkable(q.spot("w_stele_king") + Vector2(1.5, 1.5), 3.0))
+	w.inter.finish_for_test(w, "w_stele_king")
+	_run(w, 0.2)
+	check(q.step == 1 and w.player.growth.glyphs.has("salbyeol"), "비석 → 살별")
+	w.inter.finish_for_test(w, "w_rem_beacon")
+	_run(w, 0.2)
+	check(q.step == 2 and q.target_pos() == q.spot("w_post_named"), "일지 → 첫 초소")
+	# 오르반: 불 둘에 군사들이 멈춘다
+	var orban: Enemy = null
+	for e: Enemy in _standing(w):
+		if e.named_id == "orban":
+			orban = e
+	check(orban != null, "봉화지기 오르반이 초소에 있다")
+	if orban == null:
+		return
+	check(orban.level >= 6, "레벨 %d" % orban.level)
+	w.player.place(w.nav.nearest_walkable(orban.pos + Vector2(-4, 0), 3.0))
+	var mates := _standing(w).filter(func(e: Enemy) -> bool: return e != orban and w.call("_same_watch", orban, e) and e.pos.distance_to(orban.pos) < 20.0)
+	check(mates.size() >= 3, "곁의 군사 %d" % mates.size())
+	w.wake_pack(orban)
+	w.call("_boss_act", orban, {"do": "halt", "r": 30.0, "time": 4.0})
+	_run(w, 0.4)
+	var at := {}
+	for e: Enemy in mates:
+		at[e.id] = e.pos
+	_run(w, 1.0)
+	check(mates.all(func(e: Enemy) -> bool: return e.state == Enemy.State.HURT or e.pos.distance_to(at[e.id] as Vector2) < 0.3), "불 둘: 제자리에 멈춘다")
+	orban.hp = 0.0
+	orban.drop_dead()
+	w.call("_on_kill", orban, Vector2.RIGHT)
+	evs = _run(w, 0.2)
+	check(w.flags.has("orban") and w.is_freed("w_post") and w.is_lamp_lit("lamp_fort", "ash_01"), "그가 쓰러지면 초소가 풀리고 봉화가 켜진다")
+	check(foes.call().is_empty(), "등진 병사들도 쓰러진다")
+	w.enemies.clear()
+	w.active.clear()
+	_run(w, 40.0)
+	check(q.step == 3, "봉화 곁으로 %d" % q.step)
+	_go(w, "lamp_fort")
+	_run(w, 40.0)
+	check(w.flags.has("m02b_two"), "불 둘")
+	evs = _run(w, 120.0)
+	check(w.flags.has("q_m02b") and _of(evs, &"quest_paid").size() == 1 and q.cur == "q_m03", "q_m02b 끝 → %s" % q.cur)
+	_go(w, "w_fourth")
+	evs = _run(w, 45.0)
+	check(_lines_in(evs, "m02b_fourth") == 3, "무덤 밭의 문지기")
+
+
+func _standing(w: World) -> Array:
+	return w.enemies.filter(func(e: Enemy) -> bool: return e.state != Enemy.State.DEAD)
+
+
+## 새로 끼워 넣은 퀘스트: 뒤 이야기를 이미 시작한 저장은 되돌려 보내지 않고, 아직 안 시작한 저장은 새 퀘스트부터.
+func test_inserted_quest_in_old_save() -> void:
+	var w := _world()
+	var q := w.quests
+	for id: String in ["q_m01", "q_m02"]:
+		q.call("_mark_done", id, true)
+	var d := q.save_state()
+	d["cur"] = "q_m03"
+	d["step"] = 2
+	var w2 := _world()
+	w2.quests.load_state(d)
+	check(w2.quests.cur == "q_m03" and w2.quests.step == 2 and w2.quests.done.has("q_m02b"), "하던 q_m03을 이어서: %s %d" % [w2.quests.cur, w2.quests.step])
+	check(not w2.flags.has("m02b_two") and w2.flags.has("q_m02b"), "못 본 장면의 조건은 켜지 않는다")
+	d["step"] = 0
+	var w3 := _world()
+	w3.quests.load_state(d)
+	check(w3.quests.cur == "q_m02b" and w3.quests.step == 0, "아직이면 새 퀘스트부터: %s" % w3.quests.cur)

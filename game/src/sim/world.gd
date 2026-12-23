@@ -397,7 +397,7 @@ func _fit_entries() -> void:
 		_entry_rs.append(maxf(r, ENTRY_MIN))
 
 
-## 망자가 나오지 않는 땅(g1.3.218): 구역이 있고 그 구역이 망자의 것(dead·sunken)이 아닌 곳. 큰길처럼 구역 없는 곳은 막지 않는다.
+## 망자가 나오지 않는 땅(g1.3.218): 구역이 있고 그 구역이 망자의 것(dead·sunken·post)이 아닌 곳. 큰길처럼 구역 없는 곳은 막지 않는다.
 func lit_ground(p: Vector2) -> bool:
 	var z := map.zone_at(p)
 	return not z.is_empty() and Spawner.group_of(str(z.get("faction", map.faction))) != "dead"
@@ -852,7 +852,7 @@ func _spawn_due() -> void:
 	var left: Array[Dictionary] = []
 	for d in _due:
 		var pk: Dictionary = d["pk"]
-		if flags.has(str(pk["need"])):
+		if happened(str(pk["need"])):
 			_pack_specs[d["pi"]] = pk
 			_pack_zone[d["pi"]] = str(map.zone_at(pk["at"]).get("id", ""))
 			_spawn_pack(d["pi"], pk)
@@ -1086,7 +1086,7 @@ func _spawn_enemies() -> void:
 		if _lured(packs[pi], zid, lured):
 			lured[zid] = int(lured.get(zid, 0)) + 1
 			continue
-		if str(packs[pi].get("need", "")) != "" and not flags.has(str(packs[pi]["need"])):
+		if str(packs[pi].get("need", "")) != "" and not happened(str(packs[pi]["need"])):
 			_due.append({"pi": pi, "pk": packs[pi]})
 			continue
 		_pack_specs[pi] = packs[pi]
@@ -1181,7 +1181,7 @@ func _spawn_pack(pi: int, pk: Dictionary) -> void:
 		give_moves(e)
 		e.pack = pi
 		e.faction = fac
-		e.dark_bound = map.kind == "field" and str(pk.get("faction", map.faction)) in ["dead", "sunken"]
+		e.dark_bound = map.kind == "field" and str(pk.get("faction", map.faction)) in ["dead", "sunken", "post"]
 		e.facing = float(m.get("facing", 0.0))
 		_stand_guard(e)
 		e.prev_facing = e.facing
@@ -1192,6 +1192,8 @@ func _spawn_pack(pi: int, pk: Dictionary) -> void:
 		members.append(e)
 		if turns.covers(map.id, str(_pack_zone.get(pi, ""))):
 			turns.enlist(e)
+		if bool(pk.get("still", false)):
+			e.aggro = -1.0   # 다가가도 돌아보지 않는다. 하나를 건드리면 무리째 깬다
 	# 배회 무리(g1.3.38): 앞 개체가 집 둘레를 천천히 돌아다니고, 나머지는 그 곁을 따라 걷는다
 	var wander := float(pk.get("wander", 0.0))
 	if wander > 0.0 and not members.is_empty():
@@ -1463,9 +1465,12 @@ func letter_found(how: String, info: Dictionary) -> void:
 		var gt: Dictionary = lt.get("get", {})
 		if str(gt.get("how", "")) != how:
 			continue
-		if gt.has("map") and str(gt["map"]) != base_map_id(map.id):   # 던전 두 층은 한 곳으로 친다
+		var here := false   # 같은 글자가 적힌 다른 자리(also, g1.3.345: 살별 = 왕의 다리 비석 · 목책의 비석 조각)
+		for a: Dictionary in gt.get("also", []):
+			here = here or (str(a["map"]) == base_map_id(map.id) and str(a["id"]) == str(info.get("id", "")))
+		if not here and gt.has("map") and str(gt["map"]) != base_map_id(map.id):   # 던전 두 층은 한 곳으로 친다
 			continue
-		if gt.has("id") and str(gt["id"]) != str(info.get("id", "")):
+		if not here and gt.has("id") and str(gt["id"]) != str(info.get("id", "")):
 			continue
 		g.glyphs.append(lid)
 		var form: Dictionary = {}
@@ -1691,6 +1696,8 @@ func _on_kill(e: Enemy, dir: Vector2, depth := 0) -> void:
 	_check_hold(e)
 	if e.named_id != "" and bool((data.section("named")["foes"][e.named_id] as Dictionary).get("keeper", false)):
 		_loose_all(e)
+	elif e.named_id != "" and bool((data.section("named")["foes"][e.named_id] as Dictionary).get("relief", false)):
+		_stand_down(e)
 	elif e.loose:
 		events.push(&"thrall_loose", {"id": e.id, "pos": e.pos})
 
@@ -1706,6 +1713,28 @@ func _loose_all(boss: Enemy) -> void:
 		o.hp = 0.0
 		o.drop_dead()
 		_on_kill(o, Vector2.ZERO)
+
+
+## 봉화지기가 교대를 받으면 그가 부리던 죽은 군사들도 창을 내려놓는다(g1.3.345, 대본 q_m02b). 이 지도의 같은 편 모두.
+func _stand_down(boss: Enemy) -> void:
+	for o: Enemy in enemies.duplicate():
+		if o == boss or not o.alive or o.state == Enemy.State.DEAD or not _same_watch(boss, o):
+			continue
+		o.hp = 0.0
+		o.drop_dead()
+		_on_kill(o, Vector2.ZERO)
+	for pi: int in _pack_specs.keys():
+		if bool((_pack_specs[pi] as Dictionary).get("still", false)):
+			_pack_specs.erase(pi)   # 줄지어 섰던 이들은 다시 생기지 않는다
+			_pack_down_t.erase(pi)
+
+
+## 같은 초소에 묶인 적인가: 제 무리의 편이 같거나 그가 부른 이.
+func _same_watch(boss: Enemy, o: Enemy) -> bool:
+	if o.summoner == boss.id:
+		return true
+	return _pack_specs.has(o.pack) and _pack_specs.has(boss.pack) \
+		and str((_pack_specs[o.pack] as Dictionary).get("faction", "")) == str((_pack_specs[boss.pack] as Dictionary).get("faction", ""))
 
 
 ## 튄 빛에 쓰러짐(빛 끊기, RuneTurns). depth = 몇 번째로 튄 빛인가.
@@ -3820,7 +3849,7 @@ func _boss_act(e: Enemy, rq: Dictionary) -> void:
 			if (e.barked & 4) == 0:
 				e.barked |= 4
 				events.push(&"enemy_bark", {"id": e.id, "when": str(rq["when"]), "faction": e.faction, "name": e.name, "named": e.named_id})
-		"signal":    # 봉화지기의 불빛(g1.3.337): 하나 = 냄비를 뿌린다 · 둘 = 모두 멈춘다 · 셋 = 군사들이 달려든다. 몸보다 불빛이 먼저 오른다
+		"signal":    # 봉화지기의 불빛(g1.3.345): 하나 = 냄비를 뿌린다 · 둘 = 모두 멈춘다 · 셋 = 군사들이 달려든다. 몸보다 불빛이 먼저 오른다
 			events.push(&"foe_signal", {"id": e.id, "n": int(rq["n"]), "time": float(rq.get("time", 2.6))})
 		"halt":      # 「둘이다, 둘!」: 둘레의 군사들이 그 자리에 멈춰 선다
 			for o in enemies:

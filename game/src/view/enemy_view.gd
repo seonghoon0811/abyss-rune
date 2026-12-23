@@ -105,7 +105,7 @@ var _air := 0.0               ## 보스 도약 높이(화면, 규칙 air를 부�
 var _move_n := -1             ## 동작을 건 기술 번호(g1.3.110)
 var _anim_i := 0              ## 기술 동작 목록에서 다음에 걸 칸
 var _groggy_t := 0.0
-var _fires: Node3D = null      ## 머리 위 신호 불빛(g1.3.337)
+var _fires: Node3D = null      ## 머리 위 신호 불빛(g1.3.345)
 var _note: Label3D            ## 띄어쓰기에서만 줄을 바꾼다(Label3D의 자동 줄 바꿈은 한글 낱말 가운데를 자른다).
 func _wrap(text: String) -> String:
 	var out := ""

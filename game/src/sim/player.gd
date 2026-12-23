@@ -327,7 +327,7 @@ func refresh_stats(full: bool = false) -> void:
 	crit_mul = _crit_mul_base + growth.gear("crit_mul")
 	speed = _speed_base * (1.0 + growth.oath("speed") + growth.gear("speed"))
 	apply_gear()
-	_refresh_light_cap()
+	refresh_light_cap()
 	ward_max = hp_max * _ward_frac
 	if full:
 		hp = hp_max
@@ -1325,13 +1325,13 @@ func add_light(v: float) -> float:
 func set_lamps(n: int) -> void:
 	var was := light_cap
 	lamps_lit = n
-	_refresh_light_cap()
+	refresh_light_cap()
 	light = clampf(light + maxf(light_cap - was, 0.0), 0.0, light_cap)
 
 
-func _refresh_light_cap() -> void:
+func refresh_light_cap() -> void:
 	var base := float(_light_cfg.get("cap", 100)) + float(_light_cfg.get("cap_lamp", 0)) * lamps_lit
-	light_cap = minf(base, float(_light_cfg.get("cap_max", base))) + growth.oath("flask") * light_sip   # 연금술의 맹세 = 한 번 더
+	light_cap = minf(base, float(_light_cfg.get("cap_max", base))) * (1.0 + growth.perk_cap) + growth.oath("flask") * light_sip   # 연금술의 맹세 = 한 번 더
 	light = minf(light, light_cap)
 
 

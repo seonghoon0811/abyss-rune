@@ -45,7 +45,7 @@ def zones(s):
     dead = dict(faction='dead')
     beasts = dict(faction='beasts')
     s.zone('w_post', '첫 초소', [(566, -150), (658, -150), (658, -88), (566, -88)], 'stone', 'ruin', 'gravel', air='fort', gap=11, packs=5, safe=7,
-           hold={'lamp': 'lamp_fort', 'text': '초소의 봉화가 다시 켜졌다. 왕의 길이 강 건너까지 밝아졌다'}, **dead)
+           hold={'lamp': 'lamp_fort', 'text': '초소의 봉화가 다시 켜졌다. 왕의 길이 강 건너까지 밝아졌다'}, faction='post')
     s.zone('w_bridge', '왕의 다리', [(372, -78), (508, -78), (508, 16), (372, 16)], 'grass', 'ruin', 'moss', air='river', packs=0, faction='strays')
     s.zone('z13', '야영지가 지키는 밭', [(X0, -82), (120, -82), (120, 74), (X0, 74)], 'grass', 'bank', 'grass', air='gold', packs=0, faction='strays')
     s.zone('w_north', '북쪽 밭둑', [(X0, -230), (120, -230), (120, -82), (X0, -82)], 'grass', 'bank', 'grass', air='stubble', gap=21, packs=9, **beasts)
@@ -262,7 +262,7 @@ def bridge(s):
     s.puts([('statue_buried', 390, -21, 60, 1.0, 2.6), ('statue_buried', 493, -47, 300, 1.0, 2.6), ('st_stakes', 499, -31, 95, .5, 1.0), ('st_stakes', 499.6, -41, 85, .5, 1.0),
             ('ash_kneel', 497, -29, 200, .5, 1.0), ('weapon_rack', 497, -21, 180, .6, 2.0)])
     s.find('w_stele_king', 'stele', (389, -40.4), '왕의 다리 비석', '왕의 다리 비석 탁본',
-           '「솔렌의 이름으로 이 다리를 잇는다. 등을 든 자는 누구나 건넌다.」 등이라는 글자만 손때로 닳아 반들거린다.', yaw=45)
+           '「솔렌의 이름으로 이 다리를 잇는다. 등을 든 자는 누구나 건넌다.」 등이라는 글자만 손때로 닳아 반들거린다. 맨 아래 한 줄은 룬이다. 꼬리를 끌며 떨어지는 별.', yaw=45, flag='rub_king')
     s.find('w_rem_bridge', 'remains', (447.4, -31), '다리를 막은 수레', '다리를 막은 수레',
            '바퀴를 일부러 부쉈다. 초소 쪽에서 끌어다 놓은 자국이 있다. 난간 뒤에 화살통이 비어 있고, 바닥에 박힌 화살은 모두 밭머리 쪽을 향한다.', look='cart_pile', yaw=100)
     s.wall([(404, 111.6), (424, 112.8)], .8), s.wall([(450, 121.0), (484, 124.4)], .8)
@@ -293,6 +293,7 @@ def war(s):
     for x in (520, 523.6):                     # 파다 만 넷째 줄
         s.put('dirt_heap', (x, -141.4), 0, .7, .7)
     s.put('wayside_shrine', (529, -121.6), 20, .65, 1.5), s.put('dirt_heap', (540, -130), 0, .7, .7), s.put('dirt_heap', (541, -135), 0, .7, .7)
+    s.markers.append(dict(id='w_fourth', type='spot', at=[523.6, -138.8], name='무덤 밭의 넷째 줄'))   # q_m02b 뒤 문지기가 있는 자리
     s.find('w_rem_grave', 'remains', (536.6, -123.6), '무덤 밭의 삽', '무덤 밭의 삽',
            '무덤이 열다섯. 넷째 줄은 파다 말았다. 삽자루에 묶은 천에 「나머지는 같이 묻어 줘」라고 적혀 있다.', look='signpost', yaw=20)
     # 꺼진 봉화
@@ -302,7 +303,7 @@ def war(s):
     s.puts([('ld_beacon', 5.5, -1.5, 20, 1.7, 3.0), ('ld_beacon', -24, 8, 80, 1.7, 3.0), ('ld_beacon', 27, -11, 140, 1.7, 3.0), ('ash_brazier', 6, -6, 0, .8, 1.0), ('firewood', 9.4, 1.6, 30, .8, .8), ('barrel', -6, -2, 0, .45, 1.0, dict(w=.75)), ('ash_kneel', 5, -6.4, 200, .5, 1.0)], (x, y))
     s.markers.append(dict(id='w_altar_beacon', type='reward', reward='rune_altar', at=[x - 14, y + 4], name='룬 제단'))
     s.find('w_rem_beacon', 'remains', (x + 5, y + 3.4), '봉화지기의 일지', '봉화지기의 일지',
-           '「불 셋은 적. 불 둘은 사람. 오르반.」 「열아흐레째 밤. 다리로 여럿이 온다. 등이 없다. 둘을 올려도 대답을 안 한다. 셋을 올렸다. 군사들이 활을 쏘았다.」 「스무날째. 밀자루였다. 우리 먹으라고 가져온 밀이었다.」', look='remains_kneel', yaw=45)
+           '「불 셋은 적. 불 둘은 사람. 오르반.」 「나흘째. 봉화가 꺼졌다. 냄비로 셋을 올렸다. 야영지에서 답이 없다.」 「열하루째. 지나가던 등 고치는 사람이 심지를 갈아 주었다. 불은 그릇 찬 사람이 와야 붙는다고 한다.」 「열아흐레째 밤. 다리로 여럿이 온다. 등이 없다. 둘을 올려도 대답을 안 한다. 셋을 올렸다. 군사들이 활을 쏘았다.」 「스무날째. 밀자루였다. 우리 먹으라고 가져온 밀이었다. 내가 셋을 올렸다.」', look='remains_kneel', yaw=45, flag='read_beacon')
     s.farmstead((568, 128), 5, 'c'), s.farmstead((682, 75), 4, 'c')
     s.markers.append(dict(id='w_named_east', type='reward', reward='named', at=[708.0, 30.0], name='네임드'))
     s.markers.append(dict(id='w_elite_east', type='reward', reward='elite_chest', at=[598.0, 34.0], name='정예 무리', look='traveler_pack', cache_name='달아나던 이들의 짐'))
@@ -348,8 +349,8 @@ def post(s):
             ('banner_pole', -14, 21, 0, .35, 3.3), ('banner_pole', -4, 21, 0, .35, 3.3), ('ash_kneel', -7, 9, 180, .5, 1.0), ('ash_lying_a', 3, 13, 30, .5, .4),
             ('ash_crawl', -12, 3, 200, .5, .5), ('st_maptable', 9, -9, 20, 1.2, 1.0), ('st_stakes', -14, 31, 0, .5, 1.0), ('st_stakes', -2, 31, 0, .5, 1.0)], POST)
     s.fence(o(-37, 3), o(-24, 3), 'st_fence'), s.fence(o(-24, 3), o(-24, 18), 'st_fence', skip=(1,))
-    s.markers.append(dict(id='w_post_named', type='reward', reward='named', at=[x + 12, y + 5], name='봉화지기 오르반', flag='orban', faction='garrison',
-                          mobs=[['garrison_husk', 'named', 'orban']] + [['garrison_husk', '']] * 4))   # 불빛 하나·둘·셋(g1.3.337)
+    s.markers.append(dict(id='w_post_named', type='reward', reward='named', at=[x + 12, y + 5], name='봉화지기 오르반', flag='orban', faction='post',
+                          mobs=[['garrison_husk', 'named', 'orban']] + [['garrison_husk', '']] * 4))   # 불빛 하나·둘·셋(g1.3.332)
     s.markers.append(dict(id='w_post_chest', type='reward', reward='elite_chest', at=[x + 20, y - 17], name='정예 무리', look='cart_pile', cache_name='초소 무기고의 궤'))
     s.find('w_rem_post', 'remains', o(10.8, -6.2), '지도판 위의 명령서', '지도판 위의 명령서',
            '「봉화가 꺼져도 자리를 지킨다. 교대는 온다.」 서명 밑에 날마다 그은 금이 마흔한 개. 마지막 금들은 손톱으로 그었다.', look='signpost', yaw=20)
@@ -363,6 +364,10 @@ def north_south(s):
     s.find('f_rem2', 'remains', (9.6, -115), '길을 나선 전령', '길을 나선 전령',      # 등을 밝히면 빛 끝에 걸리는 자리(시트 12 첫30분_장면 fs_11)
            '편지 통은 비었고 봉인만 새것이다. 뜯은 사람이 다시 닫아 놓고 갔다. 통 안쪽에 급히 긁은 글씨. 「북쪽 숲이 저절로 빛난다. 등불도 없고 사람도 없다. 밝은데 하나도 따뜻하지 않다. 백성을 이리로 데려오면 안 된다.」',
            yaw=60, flag='item_dispatch')
+    s.find('w_rem_seed', 'remains', (50.9, -161.1), '밭둑에 쓰러진 농부', '씨앗 한 줌',
+           '씨앗 한 줌을 꼭 쥐고 있다. 반은 재가 됐다. 주머니 안쪽에 바늘로 글자를 수놓았다. 「봄보리. 물 많이 줄 것.」', yaw=70, flag='item_seed')
+    s.find('w_stele_plenty', 'stele', (200, -74), '풍요 비석', '풍요 비석 탁본',
+           '「해마다 첫 이삭을 이 돌 앞에 올린다. 등불이 닿는 땅에서 모두 배불리 먹기를.」 밑에 마른 이삭 한 묶음이 놓여 있다. 묶은 끈은 최근 것이다.', yaw=45)
     s.find('w_cache_north', 'cache', (104, -196), '밭둑 밑 씨앗 단지', yaw=30, look='cellar')
     s.farmstead((62, 91), 6, 'a')
     s.find('w_rem_south', 'remains', (22, 150), '남쪽 길의 이정표', '남쪽 길의 이정표',
@@ -659,6 +664,10 @@ def build(b, map_id='ash_01'):
         dict(id='camp', look='camp_gate', at=[0.9, -12], size=[2.6, 6.4], h=5, yaw=90, solid=False, name='잿불 야영지'),
         dict(id='camp_n', look='camp_gate', at=[-4.0, -27.6], size=[6.4, 2.6], h=5, yaw=180, solid=False, name='잿불 야영지 북문'),
         dict(id='camp_s', look='camp_gate', at=[-13.5, 1.6], size=[6.4, 2.6], h=5, yaw=0, solid=False, name='잿불 야영지 남문')]
+    # 「대답하는 불」(g1.3.345): 다리를 등지고 선 죽은 군사 열, 봉화를 보고 야영지에서 온 세 사람
+    s.markers.append(dict(id='w_watchdead', type='reward', reward='watch', at=[516.0, -49.0], name='등진 병사들', faction='post', need='m02b_ask&!orban',
+                          stand=dict(cols=5, gap=1.7, face=-20), mobs=[['garrison_husk', '']] * 10))
+    s.props += b.outpost_npcs(POST)
     camp = b.camp_ground()
     m = s.build(b.CAMP_SPAWN, '잿불 야영지에서 왕의 길을 따라 밭과 다리를 지나 첫 초소까지. 강을 건너면 등이 꺼진 땅이다.', clip, camp,
                 dict(id='z0', name='잿불 야영지', areas=[a['id'] for a in camp]))

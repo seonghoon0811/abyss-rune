@@ -51040,8 +51040,9 @@
    "yaw": 60,
    "name": "도망친 광부",
    "title": "도망친 광부",
-   "text": "곡괭이 자루에 이름이 넷. 셋은 줄을 그어 지웠다. 남은 이름은 이 사람의 것이 아니다.",
-   "look": "remains_kneel"
+   "text": "발목에 끊어진 룬 사슬이 감겨 있다. 고리를 돌로 수없이 내리친 자국이 있다. 발목도 성하지 않다.",
+   "look": "remains_kneel",
+   "flag": "item_chain"
   },
   {
    "id": "s_rem_fort",
