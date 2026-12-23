@@ -1081,7 +1081,7 @@ func set_overlay(flash_amount: float, hover_amount: float, rune := -1.0, rune_po
 		_overlay_on = on
 		for c: Node in _model.find_children("*", "MeshInstance3D", true, false):
 			if not _is_line(c):
-				(c as MeshInstance3D).material_overlay = _overlay if on else null
+				(c as MeshInstance3D).material_overlay = _overlay if on else _rim_of(c)
 	if on:
 		_overlay.set_shader_parameter(&"flash", flash_amount)
 		_overlay.set_shader_parameter(&"hover", hover_amount)
@@ -1124,6 +1124,13 @@ func unpetrify() -> void:
 			(c as MeshInstance3D).visible = true
 			continue
 		(c as MeshInstance3D).material_override = null
+		(c as MeshInstance3D).material_overlay = _rim_of(c)
+
+
+## 덧씌운 것을 걷은 뒤 돌아갈 덧그리기: 주인공은 외곽 테두리(없앤 채로 두면 한 대 맞은 뒤로 테두리 빛과 큰 보스 뒤 실루엣이
+## 그 판 내내 꺼졌다, g1.3.399), 나머지는 없음.
+func _rim_of(c: Node) -> Material:
+	return _rim if c.has_meta(&"rim") else null
 
 
 ## 타격 멈춤: t초 동안 동작을 거의 멈춘다(맞히는 손맛). 규칙 세계는 멈추지 않는다.
@@ -1298,6 +1305,7 @@ func _add_rim() -> void:
 	for n: Node in find_children("*", "MeshInstance3D", true, false):
 		if not _is_line(n) and not (bow != null and bow.is_ancestor_of(n)):
 			(n as MeshInstance3D).material_overlay = rim
+			n.set_meta(&"rim", true)
 	_rim = rim
 
 
