@@ -79,11 +79,12 @@ func test_wick_fill_and_boon_lines() -> void:
 func test_relic_pour_hurt() -> void:
 	var w := _world()
 	var p := w.player
-	_wick(p, {"pour_hurt": 0.2})
+	var relic := float(w.data.section("flask")["lamp"]["affix"]["relic"]["pour_hurt"])
+	_wick(p, {"pour_hurt": relic})
 	p.hp = p.hp_max * 0.3
 	var hp0 := p.hp
 	check(p.pour(), "부음")
-	near(_healed(p, hp0), p.hp_max * p.flask_heal * 1.3, 0.01, "붓는 동안 더 아픈 심지: 1.3배 나음")
+	near(_healed(p, hp0), p.hp_max * p.flask_heal * 1.2, 0.01, "붓는 동안 더 아픈 심지: 1.2배 나음(g1.3.364 0.3 → 0.2)")
 	check(p.pour_hurt_t > 0.0, "붓는 동안 시간이 켜짐")
 	p.boon_t = 0.0
 	p.iframe_t = 0.0
@@ -99,8 +100,21 @@ func test_relic_pour_hurt() -> void:
 	p.take_hit(50.0)
 	var hurt_off := a - p.hp
 	check(hurt_off > 0.0, "맞으면 아픔(%.1f)" % hurt_off)
-	near(hurt_on / maxf(hurt_off, 0.001), 1.2, 0.01, "붓는 동안 받는 피해 1.2배")
+	near(hurt_on / maxf(hurt_off, 0.001), 1.0 + relic, 0.01, "붓는 동안 받는 피해 %.2f배(유물 값)" % (1.0 + relic))
 	World.release_made()
+
+
+## g1.3.364: 접사 값 폭(밸런스 스레드 셈) — 떨굼이 굴릴 폭이 모두 lo<hi, 덤 갈래 셋, 씻기 없음, 기다림은 줄이는 쪽(음수).
+func test_affix_ranges() -> void:
+	var af: Dictionary = default_data().section("flask")["lamp"]["affix"]
+	for k: String in ["sip", "burst", "wait", "gain_k", "trickle", "boon_t", "boon_rune", "boon_push"]:
+		check(af.has(k), "%s 폭 있음" % k)
+		check(float(af[k][0]) < float(af[k][1]), "%s: 아래 < 위" % k)
+	check(float(af["wait"][1]) < 0.0, "기다림 접사는 줄이기만")
+	check(not af.has("boon_cleanse"), "씻기 덤은 뺌(주인공 상태 이상 없음)")
+	check(bool(af["boon_one"]), "덤 갈래는 한 심지에 하나")
+	check("mage" in (af["boon_t_not"] as Array), "점등사 심지엔 덤 시간 접사 없음")
+	near(float(af["relic"]["pour_hurt"]), 0.35, 0.001, "유물 심지 붓는 동안 받는 피해 +35%")
 
 
 func test_relic_low_full() -> void:

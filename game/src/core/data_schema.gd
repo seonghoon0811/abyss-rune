@@ -79,6 +79,7 @@ const BALANCE: Dictionary = {
 			"push_r": "num:0..20",
 			"pour_hurt_heal": "num:0..5",
 			"low_full_at": "num:0..1",
+			"affix?": "dict",   # 접사 값 폭 lo~hi · boon_one · boon_t_not · relic(g1.3.364)
 		},
 	},
 	"growth": {   # 5단계 성장 v2(g1.3.13x) — 칸 뜻은 balance.json growth._note, 규칙은 src/sim/growth.gd

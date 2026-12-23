@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.363",
+  "version": "g1.3.364",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -102,8 +102,50 @@
     "lamp": {
       "_note": "숨등 심지(12-23 성훈 님 A안, UI·UX 기획서 v2): 장비 창 「lamp」 칸 심지의 접사는 Growth.lamp_mods(키 sip·burst·wait·gain_k·trickle·boon_t·boon_rune·boon_push·pour_hurt·low_full, 바탕 값에 더함). 여기는 접사가 쓰는 고정 값: push_r 밀치는 둘레 m · pour_hurt_heal 「붓는 동안 더 아픔」 심지의 회복 더함 · low_full_at 「낮을 때만 붓기」 문턱(최대 생명 대비). 값 폭은 밸런스 스레드가 셈(보스 한 판 생명 약 1.6배 예산).",
       "push_r": 3.0,
-      "pour_hurt_heal": 0.3,
-      "low_full_at": 0.3
+      "pour_hurt_heal": 0.2,
+      "low_full_at": 0.3,
+      "affix": {
+        "_note": "심지 접사 값 폭 lo~hi(12-23 밸런스 스레드 셈, 원본 = 시트 04 숨등_심지·심지_접사 — 게임에서 잰 값 아님). 떨굼·창(UI·장비 스레드)이 이 폭에서 굴림. boon_*(덤 갈래)는 한 심지에 하나만(boon_one), boon_t는 점등사 심지에 안 나옴(boon_t_not). boon_cleanse는 뺌(주인공 상태 이상 없음). relic = 유물 심지의 정해진 값.",
+        "sip": [
+          3,
+          10
+        ],
+        "burst": [
+          0.08,
+          0.3
+        ],
+        "wait": [
+          -0.2,
+          -0.05
+        ],
+        "gain_k": [
+          0.1,
+          0.3
+        ],
+        "trickle": [
+          0.05,
+          0.15
+        ],
+        "boon_t": [
+          0.6,
+          2.0
+        ],
+        "boon_rune": [
+          4,
+          10
+        ],
+        "boon_push": [
+          1.2,
+          3.0
+        ],
+        "boon_one": true,
+        "boon_t_not": [
+          "mage"
+        ],
+        "relic": {
+          "pour_hurt": 0.35
+        }
+      }
     }
   },
   "growth": {

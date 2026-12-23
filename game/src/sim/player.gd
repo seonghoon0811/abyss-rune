@@ -1332,7 +1332,7 @@ func pour() -> bool:
 	var share := used / light_sip
 	var heal := hp_max * flask_heal * share * (1.0 + growth.gear("flask"))   # 장비 「머금음」
 	if growth.lamp("pour_hurt") > 0.0:
-		heal *= 1.0 + float(lc.get("pour_hurt_heal", 0.3))
+		heal *= 1.0 + float(lc.get("pour_hurt_heal", 0.2))
 		pour_hurt_t = flask_time
 	var now := heal * (1.0 if low_full else clampf(float(_light_cfg.get("burst", 0.0)) + growth.lamp("burst"), 0.0, 1.0))
 	hp = minf(hp + now, hp_max)
