@@ -2097,7 +2097,7 @@ func music_id() -> String:
 	return _music_id
 
 
-## 프롤로그의 일(PrologueTale): 바위가 쏟아짐 · 등이 꺼짐 · 끌려가는 쇠사슬 · 쓰러짐 · 불가에서 깨어남.
+## 프롤로그의 일(PrologueTale): 바위가 쏟아짐 · 등을 끄고 켬 · 군대가 지나감 · 대롱에 찔림 · 쓰러짐 · 불가에서 깨어남.
 func _on_pro_cue(e: Dictionary) -> void:
 	var at := _wpos(e["pos"], 0.5)
 	match str(e["what"]):
@@ -2107,11 +2107,13 @@ func _on_pro_cue(e: Dictionary) -> void:
 			later(0.9, func() -> void: play("interact/rubble_break", at, -6.0, 0.7))
 		"lamp_out":
 			play("skill/mage/e_lamp_end", at, 2.0)
-		"drag":
-			for i in 3:
-				later(0.28 * i, func() -> void: play("amb/one/chain", at, 5.0, 0.85))
-		"fall":
-			play("enemy/collapse", at, 2.0)
+		"lamp_on":
+			play("emit/fire_torch", at, -2.0)
+		"march":   # 여럿이 맞춰 걷는 갑옷 발소리
+			for i in 44:
+				later(0.55 * i, func() -> void: play("enemy/step_armor", _wpos(MarchView.at(e["way"], 0.55 * i), 0.1), 4.0, 0.9 if i % 2 == 0 else 1.0))
+		"prick":
+			play("hero/%s/vo_hurt_big" % _cls(), at)
 		"drop":
 			play("hero/down")
 			_duck_music(6.0)

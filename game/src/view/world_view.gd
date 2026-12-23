@@ -1114,6 +1114,9 @@ func speaker_head(who: String) -> Vector3:
 		return player_view.position + Vector3(0, 2.05, 0)
 	if crew_view != null and crew_view.has(who):
 		return crew_view.head(who)
+	for g in world.tale.guards:   # 수레 지키는 병사
+		if who == g.kind and g.alive:
+			return Vector3(g.pos.x, g.height + 0.4, g.pos.y)
 	var at := map_view.speaker_head(who, player_view.position) if map_view != null else Vector3.INF
 	if at == Vector3.INF:   # 이름 있는 적이 멀리서 하는 말(대본 q_m03 목책 밖)
 		for en in world.enemies:
