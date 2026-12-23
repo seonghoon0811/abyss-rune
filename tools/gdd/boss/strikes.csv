@@ -25,7 +25,7 @@ death_bell.2,death_bell,,2,1.45,0.9,circle,,,0.7,soul,,2.2,,player,,,3.5,,,,꺼 
 death_bell.3,death_bell,,3,1.95,0.9,circle,,,0.7,soul,,2.2,,player,,,3.5,,,,꺼 둠,balance:boss.moves.death_bell.strikes.2,
 death_bell.4,death_bell,,4,2.75,1.1,ring,,,1.1,bell,,8.0,,,3.0,,,,,,꺼 둠,balance:boss.moves.death_bell.strikes.3,
 chain_hook.1,chain_hook,,1,0.75,0.55,line,10.0,,0.7,chain,,,1.3,,,,,,,,게임에 있음,balance:boss.moves.chain_hook.strikes.0,
-chain_hook.2,chain_hook,,2,1.35,0.8,circle,,,0.6,erupt,8.6,2.0,,,,,,,,,게임에 있음,balance:boss.moves.chain_hook.strikes.1,앞 줄로 되돌아온다
+chain_hook.2,chain_hook,,2,1.35,0.8,circle,,,0.6,erupt,8.6,2.0,,,,,,,,,게임에 있음,balance:boss.moves.chain_hook.strikes.1,앞 판정과 같은 방향
 cart_charge.1,cart_charge,,1,0.8,0.5,line,9.0,,1.0,cart,,,2.4,,,,,,,,꺼 둠,balance:boss.moves.cart_charge.strikes.0,
 cart_charge.2,cart_charge,,2,1.8,0.5,line,9.0,,1.0,cart,,,2.4,,,,,,,,꺼 둠,balance:boss.moves.cart_charge.strikes.1,
 cave_in.1,cave_in,,1,1.0,0.8,circle,,,0.8,rock,,1.6,,player,,,,,3.5,,꺼 둠,balance:boss.moves.cave_in.strikes.0,
@@ -179,7 +179,7 @@ lights_out.4,lights_out,,4,2.15,0.95,circle,,,0.7,erupt,,2.1,,player,,,2.4,,,0.6
 bq_pack.1,bq_pack,,1,3.0,0.86,line,5.6,,1.0,rush,,,1.3,,,,,,,,합치는 중,balance:named.moves.bq_pack.strikes.0,
 bq_rush.1,bq_rush,,1,1.55,0.86,line,6.0,,1.1,rush,,,1.3,,,,,,,,합치는 중,balance:named.moves.bq_rush.strikes.0,
 bq_weave.1,bq_weave,,1,0.9,0.8,circle,,,0.7,bite,1.4,1.0,,,,,,,,,합치는 중,balance:named.moves.bq_weave.strikes.0,몸이 닿는 순간 맞는다
-bq_weave.2,bq_weave,,2,1.7,0.8,circle,,,0.9,bite,1.5,1.05,,,,,,,,,합치는 중,balance:named.moves.bq_weave.strikes.1,"다시 겨눔, 몸이 닿는 순간 맞는다"
+bq_weave.2,bq_weave,,2,1.7,0.8,circle,,,0.9,bite,1.5,1.05,,,,,,,,,합치는 중,balance:named.moves.bq_weave.strikes.1,치는 순간 다시 겨눈다
 orban_pot.1,orban_pot,,1,1.7,0.95,circle,,,0.7,erupt,4.6,1.6,,,,-34,2.0,,,0.5,게임에 있음,balance:named.moves.orban_pot.strikes.0,던져 떨어뜨린다
 orban_pot.2,orban_pot,,2,1.7,0.95,circle,,,0.7,erupt,5.6,1.6,,,,0,2.0,,,0.5,게임에 있음,balance:named.moves.orban_pot.strikes.1,던져 떨어뜨린다
 orban_pot.3,orban_pot,,3,1.7,0.95,circle,,,0.7,erupt,4.6,1.6,,,,34,2.0,,,0.5,게임에 있음,balance:named.moves.orban_pot.strikes.2,던져 떨어뜨린다
@@ -522,7 +522,7 @@ ward_open.7,ward_open,여섯 이름,7.0,4.5,1.0,line,14.0,,1.0,rush,,,2.2,,,45.0
 ward_open.8,ward_open,여섯 이름,8.0,4.5,1.0,line,14.0,,1.0,rush,,,2.2,,,135.0,,,,,기획,,
 ward_open.9,ward_open,여섯 이름,9.0,4.5,1.0,line,14.0,,1.0,rush,,,2.2,,,225.0,,,,,기획,,
 ward_open.10,ward_open,여섯 이름,10.0,4.5,1.0,line,14.0,,1.0,rush,,,2.2,,,315.0,,,,,기획,,
-cr_drop.1,cr_drop,,1,1.75,1.0,circle,,,1.2,pounce,,1.8,,leap,,,,,,,합치는 중,balance:named.moves.cr_drop.strikes.0,
+cr_drop.1,cr_drop,,1,1.75,1.0,circle,,,1.2,pounce,,1.8,,leap,,,,,,,합치는 중,balance:named.moves.cr_drop.strikes.0,뛰어내리는 자리
 cr_flock.1,cr_flock,,1,2.5,0.95,line,7.0,,1.0,rush,,,1.6,,,,,,,,합치는 중,balance:named.moves.cr_flock.strikes.0,
 er_dig.1,er_dig,,1,1.6,0.8,circle,,,0.6,erupt,4.2,1.3,,,,-24,,,,,합치는 중,balance:named.moves.er_dig.strikes.0,던져 떨어뜨린다
 er_dig.2,er_dig,,2,1.6,0.8,circle,,,0.6,erupt,4.8,1.3,,,,0,,,,,합치는 중,balance:named.moves.er_dig.strikes.1,던져 떨어뜨린다
@@ -1078,23 +1078,23 @@ mor_echo.3,mor_echo,제 모습 셋이 겨누다,3.0,3.4,1.1,line,16.0,,0.7,,-8.0
 mor_echo.4,mor_echo,제 모습 셋이 겨누다,4.0,4.9,1.35,line,18.0,,1.0,,-9.0,,1.6,player,,0.0,,,,,기획,,
 mor_echo.5,mor_echo,제 모습 셋이 겨누다,5.0,4.9,1.35,line,18.0,,1.0,,-9.0,,1.6,player,,60.0,,,,,기획,,
 mor_echo.6,mor_echo,제 모습 셋이 겨누다,6.0,4.9,1.35,line,18.0,,1.0,,-9.0,,1.6,player,,120.0,,,,,기획,,
-cr_plume.1,cr_plume,,1,1.2,0.85,line,9.0,,0.7,rush,,,0.9,,,-34,,,,,합치는 중,balance:named.moves.cr_plume.strikes.0,던져 떨어뜨린다
-cr_plume.2,cr_plume,,2,1.2,0.85,line,9.0,,0.7,rush,,,0.9,,,-17,,,,,합치는 중,balance:named.moves.cr_plume.strikes.1,던져 떨어뜨린다
-cr_plume.3,cr_plume,,3,1.2,0.85,line,9.0,,0.7,rush,,,0.9,,,0,,,,,합치는 중,balance:named.moves.cr_plume.strikes.2,던져 떨어뜨린다
-cr_plume.4,cr_plume,,4,1.2,0.85,line,9.0,,0.7,rush,,,0.9,,,17,,,,,합치는 중,balance:named.moves.cr_plume.strikes.3,던져 떨어뜨린다
-cr_plume.5,cr_plume,,5,1.2,0.85,line,9.0,,0.7,rush,,,0.9,,,34,,,,,합치는 중,balance:named.moves.cr_plume.strikes.4,던져 떨어뜨린다
+cr_plume.1,cr_plume,,1,1.2,0.85,line,9.0,,0.7,rush,,,0.9,,,-34,,,,,합치는 중,balance:named.moves.cr_plume.strikes.0,깃을 날린다
+cr_plume.2,cr_plume,,2,1.2,0.85,line,9.0,,0.7,rush,,,0.9,,,-17,,,,,합치는 중,balance:named.moves.cr_plume.strikes.1,깃을 날린다
+cr_plume.3,cr_plume,,3,1.2,0.85,line,9.0,,0.7,rush,,,0.9,,,0,,,,,합치는 중,balance:named.moves.cr_plume.strikes.2,깃을 날린다
+cr_plume.4,cr_plume,,4,1.2,0.85,line,9.0,,0.7,rush,,,0.9,,,17,,,,,합치는 중,balance:named.moves.cr_plume.strikes.3,깃을 날린다
+cr_plume.5,cr_plume,,5,1.2,0.85,line,9.0,,0.7,rush,,,0.9,,,34,,,,,합치는 중,balance:named.moves.cr_plume.strikes.4,깃을 날린다
 er_twice.1,er_twice,,1,1.95,0.86,line,5.6,,0.8,rush,,,1.1,,,,,,,,합치는 중,balance:named.moves.er_twice.strikes.0,
 er_twice.2,er_twice,,2,3.35,0.86,line,5.6,,0.9,rush,,,1.1,,,,,,,,합치는 중,balance:named.moves.er_twice.strikes.1,
 rd_jaw.1,rd_jaw,,1,0.95,0.8,circle,,,0.9,bite,1.7,1.2,,,,,,,,,합치는 중,balance:named.moves.rd_jaw.strikes.0,몸이 닿는 순간 맞는다
-rd_jaw.2,rd_jaw,,2,1.6,0.8,circle,,,0.8,bite,1.7,1.2,,,,,,,,,합치는 중,balance:named.moves.rd_jaw.strikes.1,"다시 겨눔, 몸이 닿는 순간 맞는다"
+rd_jaw.2,rd_jaw,,2,1.6,0.8,circle,,,0.8,bite,1.7,1.2,,,,,,,,,합치는 중,balance:named.moves.rd_jaw.strikes.1,치는 순간 다시 겨눈다
 rd_mud.1,rd_mud,,1,1.45,0.75,circle,,,0.6,erupt,,1.4,,player,,,2.4,,,0.6,합치는 중,balance:named.moves.rd_mud.strikes.0,던져 떨어뜨린다
 rd_mud.2,rd_mud,,2,2.0,0.75,circle,,,0.6,erupt,,1.4,,player,,,2.4,,,0.6,합치는 중,balance:named.moves.rd_mud.strikes.1,던져 떨어뜨린다
 rd_roll.1,rd_roll,,1,1.8,1.15,line,6.4,,1.3,rush,,,1.6,,,,,,,,합치는 중,balance:named.moves.rd_roll.strikes.0,
 cv_hops.1,cv_hops,,1,1.4,0.8,circle,,,0.8,bite,3.7,1.35,,,,,,,,,합치는 중,balance:named.moves.cv_hops.strikes.0,몸이 닿는 순간 맞는다
-cv_hops.2,cv_hops,,2,2.35,0.8,circle,,,0.8,bite,3.7,1.35,,,,,,,,,합치는 중,balance:named.moves.cv_hops.strikes.1,"다시 겨눔, 몸이 닿는 순간 맞는다"
-cv_hops.3,cv_hops,,3,3.3,0.8,circle,,,1.0,bite,3.7,1.45,,,,,,,,,합치는 중,balance:named.moves.cv_hops.strikes.2,"다시 겨눔, 몸이 닿는 순간 맞는다"
+cv_hops.2,cv_hops,,2,2.35,0.8,circle,,,0.8,bite,3.7,1.35,,,,,,,,,합치는 중,balance:named.moves.cv_hops.strikes.1,치는 순간 다시 겨눈다
+cv_hops.3,cv_hops,,3,3.3,0.8,circle,,,1.0,bite,3.7,1.45,,,,,,,,,합치는 중,balance:named.moves.cv_hops.strikes.2,치는 순간 다시 겨눈다
 cv_horn.1,cv_horn,,1,1.25,0.8,circle,,,1.2,bite,1.6,1.35,,,,,,,,,합치는 중,balance:named.moves.cv_horn.strikes.0,몸이 닿는 순간 맞는다
-cv_leap.1,cv_leap,,1,1.5,0.8,circle,,,1.2,pounce,,1.55,,leap,,,,,,,합치는 중,balance:named.moves.cv_leap.strikes.0,
+cv_leap.1,cv_leap,,1,1.5,0.8,circle,,,1.2,pounce,,1.55,,leap,,,,,,,합치는 중,balance:named.moves.cv_leap.strikes.0,뛰어내리는 자리
 dn_drive.1,dn_drive,,1,2.2,1.0,line,6.2,,1.3,rush,,,2.0,,,,,,,,합치는 중,balance:named.moves.dn_drive.strikes.0,
 dn_maul.1,dn_maul,,1,1.0,0.8,circle,,,0.8,bite,1.7,1.4,,,,,,,,,합치는 중,balance:named.moves.dn_maul.strikes.0,몸이 닿는 순간 맞는다
 dn_maul.2,dn_maul,,2,1.45,0.8,circle,,,0.8,bite,1.7,1.4,,,,,,,,,합치는 중,balance:named.moves.dn_maul.strikes.1,몸이 닿는 순간 맞는다
