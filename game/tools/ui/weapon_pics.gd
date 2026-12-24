@@ -3,7 +3,15 @@ extends SceneTree
 ##   xvfb-run -a godot --path game --rendering-driver opengl3 -s res://tools/ui/weapon_pics.gd
 func _initialize() -> void: _run.call_deferred()
 func _run() -> void:
-	for d: Array in [["greatsword", 2.0, 0.62, 0.8], ["bow", 1.75, 0.0, 0.38], ["lamp_staff", 1.95, -0.345, 0.32]]:
+	var only := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--only="):
+			only = a.substr(7)
+	for d: Array in [["greatsword", 2.0, 0.62, 0.8], ["bow", 1.75, 0.0, 0.38], ["lamp_staff", 1.95, -0.345, 0.32],
+			["crossbow", 0.0, 0.0, 0.36, "dual_crossbow", 2], ["heavy_crossbow", 0.0, 0.0, 0.38, "heavy_crossbow", 1]]:   # 쇠뇌 = [모델, -, -, 빛, 그림 이름, 자루 수]
+		var out := str(d[4]) if d.size() > 4 else str(d[0])
+		if only != "" and not only.split(",").has(out):
+			continue
 		var vp := SubViewport.new()
 		vp.size = Vector2i(512, 512)
 		vp.transparent_bg = true
@@ -33,12 +41,25 @@ func _run() -> void:
 		piv.add_child(w)
 		w.position = -box.get_center()
 		piv.rotation_degrees.z = -42
+		var n := int(d[5]) if d.size() > 5 else 1
+		if d.size() > 4:   # 쇠뇌: 활대가 보이게 위에서 비스듬히
+			piv.rotation_degrees = Vector3(52, 0, 0)
+			var tilt := Node3D.new()
+			vp.add_child(tilt)
+			piv.reparent(tilt)
+			tilt.rotation_degrees.z = 40
+			if n == 2:
+				var q := piv.duplicate() as Node3D
+				tilt.add_child(q)
+				tilt.rotation_degrees.z = 48
+				piv.position.y = box.size.z * 0.27
+				q.position = Vector3(0.0, -box.size.z * 0.27, -0.6)
 		var cam := Camera3D.new()
 		cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-		cam.size = box.size.y * 0.80
+		cam.size = box.size.y * 0.80 if d.size() <= 4 else maxf(box.size.x, box.size.z) * (1.0 if n == 1 else 1.25)
 		vp.add_child(cam)
 		cam.position = Vector3(0, 0, 4)
 		for i in 8: await process_frame
 		await RenderingServer.frame_post_draw
-		vp.get_texture().get_image().save_png("res://assets/ui/weapon_pics/%s.png" % d[0])
+		vp.get_texture().get_image().save_png("res://assets/ui/weapon_pics/%s.png" % out)
 	quit()

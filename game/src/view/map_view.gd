@@ -4033,9 +4033,10 @@ func _show_fire(n: Node3D, on: bool, size: float) -> void:
 
 
 ## 불 지키기: 붙인 불은 다 살아날 때까지 작다. 실패하면 꺼진다.
-func set_vigil(id: String, on: bool) -> void:
-	if _cond_fires.has(id):
-		_show_fire((_cond_fires[id] as Array)[0], on, 0.38)
+func set_vigil(id: String, on: bool, flag := "-") -> void:
+	for k: String in _cond_fires:   # 불 이름이 지키는 일의 이름과 같거나(거대 화로), 켜지는 조건이 같다(도관 셋)
+		if k == id or str((_cond_fires[k] as Array)[1]) == flag:
+			_show_fire((_cond_fires[k] as Array)[0], on, 0.38)
 
 
 ## 빛 웅덩이(g1.3.5): 모든 웅덩이를 판 하나(MultiMesh) — 그리기 호출 1번.
@@ -5061,6 +5062,13 @@ func _build_landmarks() -> void:
 				_light(root, Vector3(0, 3.0, 2.2), Color(1.0, 0.6, 0.3), 1.0, 9.0, true)
 			"camp_gate":
 				_build_camp(root, deg_to_rad(float(lm.get("yaw", 90.0))))
+			"kiln":   # 도관 앞 불판(q_c03): 조건이 켜져야 타는 낮은 불만. 판은 소품이 그린다
+				var pan := Node3D.new()
+				root.add_child(pan)
+				_cond_fires[str(lm["id"])] = [pan, str(lm["flag"])]
+				pan.add_child(_flame(Vector3(0, h + 0.1, 0), 0.30, 0.75, "rune", "campfire"))
+				pan.add_child(_embers(Vector3(0, h + 0.2, 0), 0.2, 8, 1.2, "rune"))
+				_light(pan, Vector3(0, h + 0.9, 0.4), FireFx.LIGHT["rune"], 1.6, 7.0, true)
 			"brazier":
 				var r2 := float(lm.get("r", 2.0))
 				root.add_child(_mesh(_cyl(r2 * 0.45, r2 * 0.6, h * 0.6), stone, Vector3(0, h * 0.3, 0)))

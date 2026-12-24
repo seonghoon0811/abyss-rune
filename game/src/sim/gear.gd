@@ -281,7 +281,7 @@ static func roll_grade(cfg: Dictionary, ilvl: int, rank: String, rng: Rng, min_g
 
 ## 장비 하나 만들기. cls = 무기가 맞을 직업(내 직업 80%), slot = ""이면 굴림(slot_k = 부위 → 무게에 곱할 배, 빈 칸 먼저).
 static func roll_item(cfg: Dictionary, ilvl: int, rank: String, rng: Rng, my_cls: String, classes: Dictionary,
-		uid: int, min_grade := 1, slot := "", max_grade := 4, slot_k := {}) -> Dictionary:
+		uid: int, min_grade := 1, slot := "", max_grade := 4, slot_k := {}, held := "") -> Dictionary:
 	var grade := roll_grade(cfg, ilvl, rank, rng, min_grade, max_grade)
 	if grade == 4:
 		var u0 := pick_unique(cfg, my_cls, slot, rng, ilvl)
@@ -314,7 +314,7 @@ static func roll_item(cfg: Dictionary, ilvl: int, rank: String, rng: Rng, my_cls
 		slot = "weapon"   # 보조를 쥘 무기가 없는 직업(정한 부위로 굴릴 때): 무기로
 	var kind := slot
 	if slot == "weapon":
-		kind = str((classes.get(cls, {}) as Dictionary).get("weapon", "greatsword"))
+		kind = roll_weapon_kind(cfg, classes, cls, held if cls == my_cls else "", rng)
 	elif slot == "offhand":
 		var ok := offhand_kinds(classes, cls)
 		if ok.is_empty():
@@ -641,6 +641,18 @@ static func line_text(cfg: Dictionary, l: Dictionary, skill_names: Dictionary = 
 	return fmt % shown
 
 
+## 오르기 전·후를 견줘 보이는 두 글. 정수로는 같아 보이는 작은 오름(방어력 +10 → +10)이면 둘 다 소수 한 자리까지.
+static func base_pair(stat: String, a: float, b: float) -> Array[String]:
+	var out: Array[String] = [base_text(stat, a), base_text(stat, b)]
+	if out[0] != out[1] or is_equal_approx(a, b) or not (out[0].ends_with("%") or out[0].right(1).is_valid_int()):
+		return out
+	for i in 2:
+		var cut := out[i].rfind("+")
+		var v: float = a if i == 0 else b
+		out[i] = out[i].left(cut) + ("+%.1f%%" % (v * 100.0) if out[i].ends_with("%") else "+%.1f" % v)
+	return out
+
+
 static func base_text(stat: String, v: float) -> String:
 	match stat:
 		"armor":
@@ -923,12 +935,12 @@ static func fuse_ilvl(items: Array) -> int:
 
 
 ## 합친 결과 등급 = 넣은 등급 + 1, 아이템 레벨 = 넣은 것 중 가장 높은 것. slot = "" 이면 넣은 것 중 하나의 부위.
-static func fuse(cfg: Dictionary, items: Array, slot: String, rng: Rng, my_cls: String, classes: Dictionary, uid: int) -> Dictionary:
+static func fuse(cfg: Dictionary, items: Array, slot: String, rng: Rng, my_cls: String, classes: Dictionary, uid: int, held := "") -> Dictionary:
 	var g := int((items[0] as Dictionary).get("grade", 1)) + 1
 	var ilvl := fuse_ilvl(items)
 	if slot == "":
 		slot = str((items[rng.range_i(0, items.size() - 1)] as Dictionary)["slot"])
-	return roll_item(cfg, ilvl, "boss", rng, my_cls, classes, uid, g, slot, g)
+	return roll_item(cfg, ilvl, "boss", rng, my_cls, classes, uid, g, slot, g, {}, held)
 
 
 # ------------------------------------------------------------------ 해독가 룬 해독대(g1.3.196 — 다시 새기기. 룬 옮기기는 12-23 장비 판 8에서 뺌)
@@ -1017,6 +1029,23 @@ static func reread_pick(cfg: Dictionary, it: Dictionary, k: int) -> bool:
 const SLOT_NAMES_KO := {"weapon": "무기", "offhand": "보조", "helm": "투구", "shoulder": "견갑", "armor": "상의", "gloves": "장갑", "pants": "하의",
 	"boots": "장화", "amulet": "목걸이", "belt": "허리띠", "ring": "반지"}
 const OFFHAND_NAMES := {"shield": "방패", "axe": "손도끼", "crossbow": "손석궁"}
+
+
+## 떨어질 무기 종류(12-24): 쓸 수 있는 무기(kits, wip 빼고) 가운데 하나. 지금 쥔 종류(held)가 gear.held_weapon 몫.
+static func roll_weapon_kind(cfg: Dictionary, classes: Dictionary, cls: String, held: String, rng: Rng) -> String:
+	var first := str((classes.get(cls, {}) as Dictionary).get("weapon", "greatsword"))
+	var kinds: Array[String] = []
+	var kits: Dictionary = (classes.get(cls, {}) as Dictionary).get("kits", {})
+	for kid: String in kits:
+		if kits[kid] is Dictionary and not bool((kits[kid] as Dictionary).get("wip", false)):
+			kinds.append(str((kits[kid] as Dictionary).get("kind", first)))
+	if kinds.size() < 2:
+		return first
+	if kinds.has(held):
+		if rng.roll() <= float(cfg.get("held_weapon", 0.7)):
+			return held
+		kinds.erase(held)
+	return kinds[rng.range_i(0, kinds.size() - 1)]
 
 
 ## 직업이 보조 칸에 쥘 수 있는 것(무기 kits.<무기>.offhand, 꺼 둔 무기 wip 빼고) — 없으면 보조는 떨어지지 않음.

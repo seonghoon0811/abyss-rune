@@ -24,7 +24,8 @@ const WORN := [
 	[Color(1.1, 0.86, 0.72), Color(0.86, 0.72, 0.6), Color(0.85, 0.68, 0.55)],
 	[Color(0.82, 0.95, 0.9), Color(0.92, 0.96, 1.0), Color(1.1, 1.08, 1.05)],
 ]
-const WORN_PART := {"levy_coat": 0, "levy_cloth": 0, "levy_plate": 1, "foe_wood": 2}
+const WORN_PART := {"levy_coat": 0, "levy_cloth": 0, "levy_plate": 1, "foe_wood": 2,
+	"ppl_tunic": 0, "ppl_robe": 0, "ppl_vest": 0, "ppl_iron": 1}
 const TAKEN := [
 	{"body": "npc_m4", "at": [0, 0], "tint": [0.74, 0.68, 0.56], "look": [0.93, 0.86, 0.8, 0.5, 0.4, 0.32]},
 	{"body": "npc_m", "at": [0, 0], "tint": [0.6, 0.56, 0.5], "look": [0.84, 0.76, 0.7, 0.3, 0.26, 0.24]},
@@ -66,6 +67,7 @@ func _ready() -> void:
 				var man := _man(r)
 				var walk := man[1]
 				cm.setup(false, man[0])
+				cm.other_face(_men.size())
 				cm.play(walk, 0.0, SPEED / maxf(0.1, GiantClips.gait_speed(walk)))
 				cm.anim.seek(0.0, true)   # 모두 같은 발부터
 				if r > 0:

@@ -141,6 +141,7 @@ func _slot(at: Vector3, fwd: Vector3, size: float, col: Color, sweep: float) -> 
 	var m := mi.material_override as ShaderMaterial
 	m.set_shader_parameter(&"tint", col)
 	m.set_shader_parameter(&"sweep", sweep)
+	m.set_shader_parameter(&"size", size)
 	m.set_shader_parameter(&"t", 0.0)
 	return m
 

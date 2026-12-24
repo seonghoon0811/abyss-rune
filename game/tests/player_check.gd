@@ -2,13 +2,14 @@ extends SceneTree
 ## 새로 시작한 사람의 손으로 「된다」고 한 것을 확인한다(성훈 님 12-24 「아직 안된거 전부 수정」):
 ## 직업 고르기에서 점등사를 눌러 새 캐릭터 → 짐 창에서 장비를 눌러 12칸 끼기 → 등불 창에서 룬 켜고 걸기 → 스킬 창에서 배워 칸에 끌어 끼우고 키로 쓰기
 ## → 보스 앞에 가만히 서서 맞고 비틀거림·넘어짐·일어남. 모든 누름은 진짜 마우스·키 이벤트(Input.parse_input_event)다. 레벨·떨어진 장비·주운 룬만 손으로 준다.
-##   ABYSS_SKIP_WARM=1 xvfb-run … godot --path game --rendering-driver opengl3 --fixed-fps 30 --resolution 1280x720 -s res://tests/player_check.gd -- --out=/tmp/pc [--class=1] [--only=gear,lantern,skills,hurt]
+##   ABYSS_SKIP_WARM=1 xvfb-run … godot --path game --rendering-driver opengl3 --fixed-fps 30 --resolution 1280x720 -s res://tests/player_check.gd -- --out=/tmp/pc [--class=1] [--only=gear,lantern,skills,hurt] [--weapon=hx]
 ## 줄마다 ✓ / ✗, 끝에 「확인 n · 안 됨 m」.
 
 var _out := "/tmp/pc"
 var _ci := 1            # 직업 패 차례(0 파수꾼 · 1 점등사 · 2 길잡이)
 var _only: PackedStringArray = []
 var _ids: PackedStringArray = []
+var _weapon := ""   ## 손에 쥐어 볼 새 무기(--weapon=hx)
 var _main: Node
 var _w: World
 var _hud: Hud
@@ -26,6 +27,8 @@ func _initialize() -> void:
 			_ci = int(a.substr(7))
 		elif a.begins_with("--ids="):   # 이 기술만(--only=skills --ids=sareoreum,haetgwi)
 			_ids = a.substr(6).split(",")
+		elif a.begins_with("--weapon="):
+			_weapon = a.substr(9)
 		elif a.begins_with("--only="):
 			_only = a.substr(7).split(",")
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -191,6 +194,8 @@ func _run() -> void:
 	_w.player.rebuild_skills()
 	if _do("gear"):
 		await _gear()
+	if _weapon != "":
+		await _hold(_weapon)
 	if _do("lantern"):
 		await _lantern()
 	if _do("skills"):
@@ -314,6 +319,33 @@ func _lan_btn(book: MenuBook, pg: LanternPage, act: String, arg: String) -> Vect
 
 
 # ---------------------------------------------------------------- 기술
+## 새 무기: 소지품에 들어온 것을 오른쪽 클릭으로 끼고, 창을 닫고 가만히 서서 바뀌기를 기다린다(--weapon=hx).
+func _hold(wid: String) -> void:
+	print("— 새 무기 ", wid)
+	var g := _w.player.growth
+	var win := _hud.window
+	for i in 600:
+		if g.flags.has("kit_" + wid):
+			break
+		await _f()
+	if not _check(g.flags.has("kit_" + wid), "레벨이 오르면 소지품에 들어온다"):
+		return
+	await _wait(6.0)   # 싸움 밖이 될 때까지
+	await _key(&"bag")
+	await _wait(0.4)
+	var at := Vector2(-1, -1)
+	for c: Array in win.get("_bag_cells"):
+		var i := int(c[1])
+		if i >= 0 and i < g.bag.size() and str((g.bag[i] as Dictionary).get("slot", "")) == "weapon" and _w.weapon_of(g.bag[i]) == wid:
+			at = _on(win, c[0])
+	await _shot("weapon_bag")
+	await _click(at, MOUSE_BUTTON_RIGHT)
+	await _key(&"bag")
+	await _wait(4.0)
+	_check(_w.data.weapon() == wid, "오른쪽 클릭으로 끼고 3초 서 있으면 손에 쥔다(지금 %s)" % _w.data.weapon())
+	await _shot("weapon_held")
+
+
 func _skills() -> void:
 	print("— 기술")
 	var pl := _w.player

@@ -354,6 +354,23 @@ def _seventh(k):
     k.f('s05_log', 'remains', 57.6, 40.6, '머리맡의 일지', '「막내가 어젯밤에 톱을 들고 나가 안 들어왔다. 며칠째 무슨 소리가 들린다며 잠을 못 자더니. 찾아도 혼내지 말 것.」')
 
 
+def _ducts(k):
+    """점등사 부탁 「반만 남은 설계」(q_c03). 고대 도관 셋을 찬 것부터 데우고 나서 글자를 뜬다. 눈으로 가린다: 서리 앉은 것 · 맨 관 · 속불이 비치는 것.
+    놓인 차례(왼쪽부터 미지근한 것, 김 나는 것, 서리 앉은 것)는 데우는 차례와 다르다. 부탁을 안 받은 사람에게는 글판과 그릇만 있는 곁방."""
+    k.rm('h16', '도관 데우는 방', 152, 51, 28, 26, 'hall', 1); k.link('u1116', 'h16', [(143, 65), (155, 65)], 5.0); k.o = (0, 0)
+    for x, st, hot, pan in ((159.0, 'mild', 'c03_hot2', 'duct_b'), (166.0, 'hot', 'c03_hot3', 'duct_c'), (173.0, 'cold', 'c03_hot1', 'duct_a')):
+        c = k.at(x, 53.4)
+        if st == 'hot': k.put('nm_w_duct_hot', c, 0, r=1.0, h=2.7)
+        else: k.put('nm_w_duct_' + st, c, 0, r=1.0, h=2.7, until=hot); k.put('nm_w_duct_hot', c, 0, after=hot)
+        k.lm.append(dict(id=pan, look='kiln', at=k.m(x, 54.02), r=0.5, h=0.6, solid=False, flag=hot, name='도관 불판'))
+    for x, id, n, v, fl in ((159.0, 'c03_b', '미지근한 도관', 'c03_mild', 'c03_hot2'), (166.0, 'c03_c', '김이 나는 도관', 'c03_warm', 'c03_hot3'), (173.0, 'c03_a', '서리 앉은 도관', 'c03_cold', 'c03_hot1')):
+        k.M.append(dict(id=id, type='interact', what='beacon', at=k.m(x, 55.6), yaw=45, name=n, vigil=v, flag=fl, after='c03_ask', block=0))
+    for x in (162.5, 169.5): k.dress(('rt_vein', x, 58.0, 90), ('conduit_frag', x, 53.0, 90))
+    k.pool(159.0, 56.0, 2.8, 0.8); k.pool(166.0, 56.0, 3.2, 1.0); k.pool(173.0, 56.0, 2.8, 0.7); k.pool(166.0, 68.0, 4.4, 0.9); k.pile('ledger', 'e', 179.2, 67); k.pile('press', 's', 160.0, 76.0)
+    k.f('c03_plate', 'stele', 157.4, 61.4, '도관 앞의 글판', '「식은 것부터 데운다. 데우는 동안은 읽지 않는다. 다 데웠으면 한 번만 읽는다.」', look='stele_ledger')
+    k.f('c03_read', 'stele', 172.6, 72.0, '불이 켜진 글판', '글자 셋이 켜졌다. 그 밑에 「값을 물릴 수 없는 등이니 만들지 말 것. 탑의 학파.」 더 밑에 다른 글씨로 「하나 만들어 봄. 손이 따뜻함.」', look='stele_ledger', flag='c03_got', after='c03_hot3')
+
+
 def _vault2(B):
     k = Vault(B, 32)
     k.rm('h0', '승강로 바닥', 0, 6, 24, 20, 'hall')
@@ -379,7 +396,7 @@ def _vault2(B):
     # 꺼진 회로실(쉼)
     k.rm('h12', '꺼진 회로실', 62, 54, 24, 22, 'hall'); k.link('u1112', 'h12', [(101, 65), (83, 65)], 5.0); k.rest(11.0, 10.0, '꺼진 회로실'); k.pile('pipe', 'n', 12, 0.8)
     k.f('x4', 'remains', 5.6, 6.6, '공방장의 인장 상자', '열쇠판에 찍힌 인장과 같은 무늬. 상자는 비었고, 안쪽에 손톱으로 「닫았다」고 긁혀 있다.')
-    _seventh(k)
+    _seventh(k); _ducts(k)
     # 12 파수 거상의 원판: 둥근 시험장
     k.o = (0, 0); k.disc('h13', (22, -66), 21.0, 'vault'); k.zones.append(dict(id='h13', name='파수 거상의 원판', areas=['h13'], packs=0)); k.link('u1213', 'h13', [(65, 65), (40, 66)], 5.4); k.gate(44.4, 66)
     for a in range(8): t = math.radians(a * 45 + 22.5); k.pil(22 + 18.2 * math.cos(t), 66 + 18.2 * math.sin(t), 1.0) if a not in (0, 7) else None

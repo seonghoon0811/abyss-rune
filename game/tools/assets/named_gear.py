@@ -457,4 +457,56 @@ def nm_w_tools(s):
     return _scrap('nm_w_tools', bm)
 
 
+def _duct(name, s, heat):
+    """고대 도관의 데우는 자리(높이 2.7m, 앞 = -y): 벽에서 내려온 합금관이 돌 홈통에 박히고, 앞에 불판이 달려 있다.
+    heat 0 = 서리와 고드름이 앉음, 1 = 맨 관, 2 = 창으로 속불이 비침. 멀리서도 셋이 갈리게 흰 덩어리·검은 관·붉은 창으로 나눈다."""
+    rng = random.Random(s); bm = bmesh.new()
+    A._box(bm, (0, .10, .22), (2.0, 1.1, .44), A.BK, 0, .03); A._box(bm, (0, .16, .52), (1.6, .86, .18), A.AL, 0, .02)
+    _tube(bm, [(.60, .50), (1.0, .46), (2.2, .46), (2.34, .52), (2.46, .52), (2.7, .40)], A.AL, 20, (0, .16))
+    for z in (.78, 1.22, 1.78, 2.12): _tube(bm, [(z - .05, .53), (z + .05, .53)], A.IR if z in (.78, 2.12) else A.AL, 20, (0, .16))
+    for q in (-1, 1):
+        _beam(bm, (q * .82, .30, .5), (q * .62, .34, 2.5), .16, .16, A.BK); _tube(bm, [(.60, .12), (1.7, .12), (1.78, .16)], A.AL, 12, (q * .62, -.06))
+        A.T._strip(bm, V(q * .84, .20, .7), V(q * .66, .24, 2.3), V(0, -1, 0), .04, A.GG)
+    A._box(bm, (0, -.33, 1.50), (.44, .10, .50), A.IR, 0, .012)                                   # 속을 보는 창
+    for k in range(4): A._box(bm, (0, -.392, 1.34 + k * .107), (.34, .012, .062), A.EM if heat == 2 else A.DK)
+    A._box(bm, (0, -.60, .30), (1.0, .56, .60), A.BK, 0, .025); _hoop(bm, .34, .43, .58, .72, A.AL, 18, (0, -.62)); _tube(bm, [(.58, .34), (.62, .34)], A.DK, 18, (0, -.62))   # 불판
+    if heat == 0:
+        for k in range(46):                                                                      # 관과 고리에 엉긴 서리
+            t = rng.uniform(-2.9, .1); z = rng.choice((.80, 1.24, 1.80, 2.14, 2.36, 1.0, 2.5)) + rng.uniform(-.06, .08); r = .50
+            A.K2._rock(bm, rng, V(math.cos(t) * r, .16 + math.sin(t) * r, z), V(rng.uniform(.07, .17), rng.uniform(.06, .12), rng.uniform(.05, .13)), A.WA)
+        for k in range(16):                                                                      # 고드름
+            t = rng.uniform(-2.8, -.3); z = rng.choice((1.18, 1.74, 2.08, 2.30)); L = rng.uniform(.14, .36)
+            _tube(bm, [(z - L, .002), (z, rng.uniform(.022, .045))], A.WA, 6, (math.cos(t) * .56, .16 + math.sin(t) * .56))
+        for k in range(14): A.K2._rock(bm, rng, V(rng.uniform(-1, 1), rng.uniform(-.5, -.3), .46), V(rng.uniform(.08, .2), .1, .05), A.WA)
+    return _scrap(name, bm)
+
+
+def nm_w_duct_cold(s): return _duct('nm_w_duct_cold', 41, 0)
+def nm_w_duct_mild(s): return _duct('nm_w_duct_mild', 41, 1)
+def nm_w_duct_hot(s): return _duct('nm_w_duct_hot', 41, 2)
+
+
+def nm_w_roomlamp(s):
+    """룬을 안 태우는 작은 등(높이 .62m): 네모난 밑판, 도관에 물린 받침, 글자 셋을 새긴 갓."""
+    bm = bmesh.new()
+    A._box(bm, (0, 0, .03), (.40, .40, .06), A.AL, 0, .008); A._box(bm, (0, 0, .08), (.30, .30, .05), A.IR, 0, .006)
+    for x in (-1, 1):
+        for y in (-1, 1): _beam(bm, (x * .13, y * .13, .09), (x * .11, y * .11, .46), .022, .022, A.IR)
+    A._box(bm, (0, 0, .27), (.17, .17, .30), A.EM, 0, .01)
+    A._box(bm, (0, 0, .48), (.32, .32, .035), A.AL, 0, .006); _tube(bm, [(.49, .12), (.56, .05), (.58, .05)], A.AL, 16)
+    for k in range(3): A._box(bm, (-.07 + .07 * k, -.152, .27), (.025, .012, .09 + .03 * (k % 2)), A.GG)
+    return _scrap('nm_w_roomlamp', bm)
+
+
+def nm_w_bedding(s):
+    """바닥에 깐 아이 잠자리(1.5 x .7m): 짚 자리, 구겨진 담요, 말아 놓은 베개. 머리 = +y."""
+    rng = random.Random(s); bm = bmesh.new()
+    A._box(bm, (0, 0, .025), (.74, 1.56, .05), A.PA, 0, .01)
+    nx, ny = 7, 11; g = [[bm.verts.new(V(-.36 + .72 * i / nx + rng.uniform(-.015, .015), -.80 + 1.12 * j / ny, .06 + .075 * math.sin(math.pi * i / nx) ** .7 + .022 * math.sin(i * 2.1 + j * 1.3) + rng.uniform(0, .018))) for i in range(nx + 1)] for j in range(ny + 1)]
+    for j in range(ny):
+        for i in range(nx): f = bm.faces.new((g[j][i], g[j][i + 1], g[j + 1][i + 1], g[j + 1][i])); f.material_index = A.CL; f.smooth = True
+    b = set(bm.verts); _tube(bm, [(-.27, .05), (-.24, .085), (.24, .085), (.27, .05)], A.CL, 14); _at(bm, b, _T(0, .60, .12) @ _rot('Y', 90))
+    return _scrap('nm_w_bedding', bm)
+
+
 MAKERS = [f for n, f in list(globals().items()) if n.startswith(("nm_c_", "nm_h_", "nm_w_"))]

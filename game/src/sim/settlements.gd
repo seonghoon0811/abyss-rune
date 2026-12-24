@@ -346,9 +346,14 @@ func start_vigil(id: String, at: Vector2) -> void:
 	var v: Dictionary = (cfg.get("vigils", {}) as Dictionary).get(id, {})
 	if v.is_empty() or not vigil.is_empty() or w.happened(str(v["flag"])):
 		return
+	for f: Variant in v.get("before", []):   # 차례가 있는 불(도관 셋, q_c03): 먼저 켤 것이 남았으면 꺼지고 지키던 것이 깬다
+		if not w.happened(str(f)):
+			w.events.push(&"vigil_failed", {"id": id, "title": str(v.get("wrong_title", "불이 꺼졌다")), "text": str(v.get("wrong", ""))})
+			_send(PACK_VIGIL + 3, at, v.get("wrong_mobs", []), float(v.get("ring", 11.0)), true)
+			return
 	_drop_pack(PACK_VIGIL)
 	vigil = {"id": id, "pos": at, "t": 0.0, "wave": 0, "away": 0.0, "time": float(v["time"]), "r": float(v["r"])}
-	w.events.push(&"vigil_started", {"id": id, "pos": at, "time": float(v["time"]), "text": str(v.get("start", ""))})
+	w.events.push(&"vigil_started", {"id": id, "pos": at, "time": float(v["time"]), "text": str(v.get("start", "")), "flag": str(v["flag"])})
 
 
 func on_down() -> void:
@@ -359,7 +364,7 @@ func _fail_vigil() -> void:
 	if vigil.is_empty():
 		return
 	var v: Dictionary = cfg["vigils"][vigil["id"]]
-	w.events.push(&"vigil_failed", {"id": str(vigil["id"]), "text": str(v.get("fail", ""))})
+	w.events.push(&"vigil_failed", {"id": str(vigil["id"]), "text": str(v.get("fail", "")), "flag": str(v["flag"])})
 	vigil = {}
 
 
@@ -383,6 +388,9 @@ func tick() -> void:
 		var at: Vector2 = vigil["pos"]
 		vigil = {}
 		w.events.push(&"vigil_done", {"id": id, "pos": at})
+		for it in w.inter.items:   # 다 살아난 불은 다시 붙일 것이 없다
+			if str(it.get("vigil", "")) == id:
+				w.inter.done[w.inter.key_of(it)] = true
 		w.set_flag(str(v["flag"]))
 
 

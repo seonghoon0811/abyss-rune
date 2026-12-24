@@ -817,7 +817,8 @@ RUNE_MATS = {   # 룬 결정이 끄는 몸(g1.3.409, rune_husks.py) — 감염�
 
 
 def build_rune(cache: str) -> None:
-    """룬 결정이 끄는 몸 열하나 g1.3.409(rune_husks.py): 바탕 몸은 이미 지은 야영지 사람(camp_*.glb), 질감도 있는 것을 같이 쓴다."""
+    """룬 결정이 끄는 몸 열하나 g1.3.409(rune_husks.py): 바탕 몸은 이미 지은 야영지 사람(camp_*.glb), 질감도 있는 것을 같이 쓴다.
+    g1.3.600부터 몸·얼굴·옷은 tools/assets/foes.py가 덮어쓴다(여기서 지은 glb를 옛 몸 폴더로 넘겨 든 것과 진 것만 가져간다)."""
     py = os.environ.get("BPY_PYTHON", "")
     if not py:
         raise SystemExit("BPY_PYTHON 없음: 몸 조립(Blender)이 필요하다")

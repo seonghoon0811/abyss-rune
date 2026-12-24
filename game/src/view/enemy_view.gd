@@ -220,6 +220,7 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 	_step = fposmod(float(e.id) * 0.618, 1.0)
 	var twisted := bool(cfg.get("twist", false))
 	model.setup(false, _body)
+	model.other_face(e.id if e.rank != "named" else hash(e.named_id))
 	model.scale = Vector3.ONE * scale_k
 	if model.has_move(_loco[0]):   # 무리가 한 박자로 숨 쉬지 않게
 		model.play_from(_loco[0], _step * model.move_of(_loco[0]).length, 1.0, 0.0)

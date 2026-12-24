@@ -180,9 +180,13 @@ func fire_fan(from: Vector2, dir: Vector2, p: Dictionary, src: String, key: Stri
 		tgt = st[0].id if not st.is_empty() else seek_target(w.player.skill_to, from)
 	elif bool(p.get("seek", false)):
 		var skip: Dictionary = w.mods.claimed if bool(p.get("seek_apart", false)) else {}
-		tgt = seek_target(w.player.skill_to, from, skip)   # 흩어진 자취: 저마다 다른 적
+		tgt = aimed_target(w.player.skill_to, from) if bool(p.get("aimed", false)) else seek_target(w.player.skill_to, from, skip)   # 흩어진 자취: 저마다 다른 적
 		if bool(p.get("seek_apart", false)) and tgt >= 0:
 			w.mods.claimed[tgt] = true
+	if bool(p.get("aimed", false)) and tgt >= 0:   # 한 적을 겨눈 큰 한 발(심장 파쇄탄·작살): 처음부터 그 적 쪽으로 — 빠른 탄은 휘어도 비껴가 버렸다
+		var te := w.enemy_by_id(tgt)
+		if te != null and te.pos.distance_to(from) > 0.3:
+			dir = (te.pos - from).normalized()
 	var spread_t: Array = []
 	if p.get("seek_spread") is Dictionary:   # 별찌: 둘레 적에게 나눠 쫓음(표식 적은 셋, 나머지 하나씩, 남으면 한 적에 최대 max)
 		spread_t = spread_targets(p["seek_spread"], n, from)
@@ -271,6 +275,23 @@ func seek_target(aim: Vector2, from: Vector2, skip := {}) -> int:
 		if best != null:
 			return best.id
 	return -1
+
+
+## 한 적을 겨눈 큰 한 발(심장 파쇄탄)이 고를 적: 쫓을 적을 고르되, 나무·벽에 가려 못 맞힐 적은 건너뛰고 커서에서 다음으로 가까운 적.
+## 모두 가렸으면 그대로 가장 가까운 적(벽에 꽂힘). 화면의 과녁도 이것을 따른다.
+func aimed_target(aim: Vector2, from: Vector2) -> int:
+	var skip := {}
+	var first := -1
+	for i in 12:
+		var id := seek_target(aim, from, skip)
+		if id < 0:
+			break
+		if first < 0:
+			first = id
+		if w.nav == null or w.nav.line_clear(from, w.enemy_by_id(id).pos):
+			return id
+		skip[id] = true
+	return first
 
 
 func _tick_projectiles(dt: float) -> void:
