@@ -21,6 +21,7 @@ const MARKS_TEX: Texture2D = preload("res://assets/ui/weapon_marks.png")        
 const MARKS := ["sns", "ga", "da", "hx", "hvx", "jav", "orb", "tome", "chain"]
 const PICS := {"gs": preload("res://assets/ui/weapon_pics/greatsword.png"), "bow": preload("res://assets/ui/weapon_pics/bow.png"),
 	"staff": preload("res://assets/ui/weapon_pics/lamp_staff.png"),
+	"sns": preload("res://assets/ui/weapon_pics/sns.png"), "ga": preload("res://assets/ui/weapon_pics/greataxe.png"), "da": preload("res://assets/ui/weapon_pics/dual_axe.png"),
 	"hx": preload("res://assets/ui/weapon_pics/dual_crossbow.png"), "hvx": preload("res://assets/ui/weapon_pics/heavy_crossbow.png")}                ## 게임 무기 모델을 찍은 그림(tools/ui/weapon_pics.gd)
 const EMBLEM_AT := {"berserker": 0, "hunter": 1, "mage": 2}
 ## 기술 미리 보기: 게임에서 찍은 320×180 장면 24칸(6×4)을 돌린다(tools/ui/skill_clips.py). 파일 = <직업>_<칸>.webp

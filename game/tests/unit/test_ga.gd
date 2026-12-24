@@ -5,7 +5,6 @@ extends TestCase
 ## 새 규칙: 불씨가 많을수록 찍는 자리가 넓어짐(kits.ga.ember_area) · 쓰러진 적이 두 쪽으로 갈라져 날아감(kill_split) ·
 ## 박자 맞춰 다시 누르기(beat) · 맞힌 만큼 커지는 다음 휘두름(grow_hit) · 깨지며 이어 무너지는 돌기둥(zone.posts) ·
 ## 긴 틈 장판과 떨어져 사라짐(zone.length · fall).
-## 연출 전: 도끼 모델·동작·이펙트·소리가 없어 대검 것을 빌린다 → wip로 받는 판에서 빠짐. 판정·수치만 잰다.
 
 const IDS := ["baramgaebi", "jangjak", "gorang", "seongkeum", "maetdol", "geuruteogi", "byeorang", "ure", "areumdeuri", "supgil",
 	"neodeol", "goljjagi"]
@@ -137,7 +136,7 @@ func test_ga_table() -> void:
 			"%s: 레벨 %d · 룬빛 %d · 대기 %.1f" % [id, row[1], row[2], row[3]])
 		check(absf(float(a.get("time", 0.0)) - float(row[4])) < 0.01, "%s: 시간 %.2f" % [id, row[4]])
 		near(_sum(a), float(row[5]), 0.011, "%s: 한 적이 다 맞는 합 = 시트" % id)
-		check(str(a.get("weapon", "")) == "ga" and bool(a.get("wip", false)), "%s: 양손도끼 · 연출 전(wip)" % id)
+		check(str(a.get("weapon", "")) == "ga" and not a.has("wip"), "%s: 양손도끼 · 켜짐" % id)
 		check(str(a.get("icon_new", "")) != "" and str(a.get("desc", "")) != "", "%s: 새 그림 이름 · 설명" % id)
 		check(ActorView.SKILL_CLIPS.has(StringName(id)), "%s: 동작 칸(빌림)" % id)
 		if str(row[6]) != "":
@@ -168,19 +167,20 @@ func test_ga_table() -> void:
 	check(float((kit.get("ember_area", {}) as Dictionary).get("k", 0.0)) > 0.0, "불씨만큼 넓어짐 칸")
 
 
-## 받는 판(wip 꺼짐): 양손도끼 무기·기술이 없다.
-func test_shipped_has_no_ga() -> void:
+## 받는 판(12-24에 켬): 처음은 대검, 양손도끼와 기술 열둘이 모두 들어 있고 바꿔 쥘 수 있다.
+func test_shipped_has_ga() -> void:
 	var was := GameData.wip_force
 	GameData.wip_force = false
 	var d := GameData.load_default()
 	GameData.wip_force = was
-	check(d.kits("berserker").has("gs") and not d.kits("berserker").has("ga"), "받는 판: 양손도끼 없음")
-	for id: String in IDS:
-		check(not (d.balance["classes"]["berserker"]["arts"] as Dictionary).has(id), "받는 판: %s 없음" % id)
 	d.class_id = "berserker"
+	check(d.kits("berserker").has("gs") and d.kits("berserker").has("ga"), "받는 판: 양손도끼 있음")
+	for id: String in IDS:
+		check((d.balance["classes"]["berserker"]["arts"] as Dictionary).has(id), "받는 판: %s 있음" % id)
+	eq(d.weapon(), "gs", "받는 판: 처음은 대검")
 	var w := World.new(d, 1, "test_open")
 	w.player.since_fight = 99.0
-	eq(w.request_weapon("ga"), "없는 무기", "받는 판: 양손도끼로 못 바꿈")
+	eq(w.request_weapon("ga"), "", "받는 판: 양손도끼로 바꿈")
 
 
 ## 열둘 모두 오류 없이 써서 앞의 허수아비를 맞힌다.
