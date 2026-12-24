@@ -18,6 +18,7 @@ var areas: Array[MapShape] = []
 var blocks: Array[MapShape] = []
 var landmarks: Array[Dictionary] = []
 var markers: Array[Dictionary] = []
+var floods: Array[Dictionary] = []   ## 땅을 덮은 것(물·소금·재·고랑) {kind, at, cell, deg, rows} — 칸마다 깊이 0~9. 발목 깊이라 걷는 데는 아무 영향이 없다(tools/maps/water.py)
 var crops: Array[Dictionary] = []    ## 곡식밭 {pts, deg, kind} — 화면이 이랑을 따라 곡식 포기를 세운다
 var rivers: Array[Dictionary] = []   ## 강 {id, pts, w, depth, water}. 화면(땅 파기·물)과 지도 그림이 쓴다
 var zones: Array[Dictionary] = []    ## {id, name, areas: PackedStringArray, faction?, gap?, packs?, hold?}
@@ -38,6 +39,8 @@ var gates: Array[Dictionary] = []
 var floors: Array[Dictionary] = []
 ## 종 규칙(묘소): {every, rooms: […]} — CryptBells가 읽는다. 없으면 빈 칸
 var bells: Dictionary = {}
+## 깊은 던전의 하나뿐인 규칙 {kind, …} — DeepLaws가 읽는다. 없으면 빈 칸
+var law: Dictionary = {}
 ## 교대 나팔(g1.3.213, 외성 보루): {every 나팔 사이 초, march 자리를 바꾸는 초, warn 미리 알리는 초, drop [x, y, r] 바닥이 없는 자리}. 비면 없음(Watch)
 var watch: Dictionary = {}
 var bounds: Rect2
@@ -99,6 +102,8 @@ static func parse(d: Dictionary) -> MapDef:
 		var cd := cr.duplicate()
 		cd["pts"] = ring
 		m.crops.append(cd)
+	for fl: Dictionary in d.get("floods", []):
+		m.floods.append(fl)
 	for gt: Dictionary in d.get("gates", []):
 		m.gates.append(gt)
 		if not gt.has("id") or not gt.has("at") or str(gt.get("open", "")) == "":
@@ -163,6 +168,8 @@ static func parse(d: Dictionary) -> MapDef:
 		m.floors.append(fl)
 	m.bells = d.get("bells", {})
 	m.errors.append_array(CryptBells.check(m.bells, m))
+	m.law = d.get("law", {})
+	m.errors.append_array(DeepLaws.check(m.law, m.id))
 	for bd: Dictionary in d.get("buildings", []):
 		blds[str(bd.get("id", ""))] = true
 		m.buildings.append(bd)
@@ -226,7 +233,7 @@ static func _passable(pr: Dictionary) -> bool:
 ## r을 안 준 소품도 무릎 위로 솟은 단단한 데는 막는다(g1.3.267): 화면엔 돌·집·결정이 있는데 몸이 뚫고 지나가던 것
 ## (걷기 점검 ghost_audit: 들판 2,400칸, 지하 3,200칸). 발자국 표의 칸 목록(s)이라 문·아치·지붕 밑은 그대로 지나간다.
 ## 뺀 것: 흩어진 잔해(화면에서 밟고 넘을 높이로 낮춤, MapView.HEAPS)·풀·천·늘어진 뿌리, 나타났다 사라지는 것.
-const SOLID_SKIP := ["rubble_a", "rubble_b", "ruin_beam", "dirt_heap", "field_dead", "hang_roots", "laundry_line", "garden_rows", "cave_pool", "mine_support", "crypt_candles", "lantern",
+const SOLID_SKIP := ["rubble_a", "rubble_b", "ruin_beam", "dirt_heap", "field_dead", "hang_roots", "laundry_line", "garden_rows", "cave_pool", "mine_support", "mine_rail", "crypt_candles", "lantern",
 	"camp_lodge", "archive_hut", "smithy"]   ## 셋은 벽 막힘이 지도에 따로 있는 들어가는 집(문이 좁아 칸으로 막으면 닫힘)
 
 
@@ -438,6 +445,25 @@ func _index_zones() -> void:
 					if not _zone_grid.has(k):
 						_zone_grid[k] = []
 					(_zone_grid[k] as Array).append([z, s])
+
+
+## 표식 id(먼저)나 사람 talk 키로 그 항목을 찾는다(없으면 빈 사전). 매 칸 물으므로 이름표를 한 번 만들어 쓴다(g1.3.423).
+## 자리(at)는 옮겨질 수 있어 항목째 돌려준다. 표식·소품 수가 달라지면 이름표를 다시 만든다.
+var _named := {}
+var _named_n := -1
+
+func named(id: String) -> Dictionary:
+	var n := markers.size() * 100000 + props.size()
+	if n != _named_n:
+		_named_n = n
+		_named = {}
+		for pr in props:
+			var talk := str(pr.get("talk", ""))
+			if str(pr.get("m", "")) == "npc" and not _named.has(talk):
+				_named[talk] = pr
+		for i in range(markers.size() - 1, -1, -1):   # 같은 id면 앞의 것, 사람과 같으면 표식이 이긴다
+			_named[str(markers[i].get("id", ""))] = markers[i]
+	return _named.get(id, {})
 
 
 func markers_of(type_name: String) -> Array[Dictionary]:

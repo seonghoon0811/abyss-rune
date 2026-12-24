@@ -249,6 +249,8 @@ func _shake(k: float) -> void:
 # ------------------------------------------------------------------ 사건
 
 func on_event(e: Dictionary) -> void:
+	if e.has("rune_drawn"):   # RuneFx가 번개·불덩이로 그렸다
+		return
 	match e["kind"]:
 		&"skill_strike":
 			_on_strike(e)

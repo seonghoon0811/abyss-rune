@@ -102,13 +102,13 @@ func _glyph(w: World, at: Vector2, kind := "frost") -> Dictionary:
 
 # ------------------------------------------------------------------ 표
 
-## 시트 02 무기_기술(열리는 레벨·룬빛·대기·시간·끊기) · 한 적이 다 맞는 합(문자 터짐 2.4 포함) · 갈래 · 빌린 동작의 타격 = 첫 판정.
+## 시트 02 무기_기술(열리는 레벨·룬빛·대기·시간·끊기) · 한 적이 다 맞는 합(문자 터짐 4.0 포함) · 갈래 · 빌린 동작의 타격 = 첫 판정.
 func test_staff_table() -> void:
 	var pool := _data().skill_pool("mage")
 	var paths: Dictionary = default_data().balance["growth"]["paths"]
 	var sc: Dictionary = ActorView.CLASS_CLIPS["mage"]["skills"]
-	for row: Array in [["byeorak", 1, 20, 6.0, 1.0, 0.71, "", 0, 6.0], ["bandi", 5, 18, 7.0, 0.95, 0.77, "", 0, 3.8],
-			["sareoreum", 7, 22, 6.0, 1.15, 0.93, "", 0, 7.0], ["geuneul", 10, 26, 8.0, 1.3, 1.1, "", 0, 8.3],
+	for row: Array in [["byeorak", 1, 20, 6.0, 1.0, 0.71, "", 0, 8.2], ["bandi", 5, 18, 7.0, 0.95, 0.77, "", 0, 3.8],
+			["sareoreum", 7, 22, 6.0, 1.15, 0.93, "", 0, 8.6], ["geuneul", 10, 26, 8.0, 1.3, 1.1, "", 0, 9.9],
 			["haetgwi", 13, 30, 10.0, 1.45, 1.17, "", 0, 7.6], ["jinggeomdari", 16, 28, 9.0, 1.35, 1.17, "", 0, 6.0],
 			["deungdae", 15, 30, 12.0, 1.4, 1.17, "staff.deungdaejigi", 1, 7.2], ["boreumdal", 45, 36, 16.0, 1.6, 1.34, "staff.deungdaejigi", 2, 9.0],
 			["ieumjul", 15, 30, 12.0, 1.4, 1.17, "staff.hoekjapi", 1, 7.2], ["siltarae", 45, 36, 16.0, 1.6, 1.34, "staff.hoekjapi", 2, 9.0]]:
@@ -327,7 +327,9 @@ func test_boreumdal_moon_pillars_and_fall() -> void:
 	check(_zones(w, "full_moon").size() == 1, "달이 뜸")
 	check(ClassFx.ZONE_HIDE.has("full_moon"), "화면만 한 달은 바닥 그림을 숨김(연출 전)")
 	evs.append_array(_run(w, _cmd(at, &"skill_q"), 1.0))
-	check(_subs(evs, "moon_pillar").size() == 1, "문자가 터진 자리에 달빛 기둥 (%d)" % _subs(evs, "moon_pillar").size())
+	w.combat._burst_glyph(w.combat.zones.filter(func(z: Dictionary) -> bool: return str(z["glyph"]) != "")[0])   # 하나를 읽으면 이어진 둘이 함께(class_device)
+	evs.append_array(_run(w, _cmd(at), 0.4))
+	check(_subs(evs, "moon_pillar").size() == 2, "문자가 터진 자리에 달빛 기둥 (%d)" % _subs(evs, "moon_pillar").size())
 	evs.append_array(_run(w, _cmd(at), 6.6))
 	check(_subs(evs, "moon_fall").size() == 1, "끝에 달이 내려앉음")
 	check(_zones(w, "full_moon").is_empty(), "달이 짐")

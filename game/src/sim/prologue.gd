@@ -31,6 +31,11 @@ static func finish(w: World) -> void:
 	w.events.push(&"prologue_done", {})
 
 
+## 수레를 되찾기 전에는 일행을 두고 야영지 쪽으로 넘어가지 않는다.
+static func holds_road(w: World) -> bool:
+	return active(w) and w.map.id == MAP and not w.data.prologue.is_empty() and not w.flags.has(PrologueTale.HELD)
+
+
 ## 다시 일어나는 자리: at까지 길에서 이미 지나온 것 가운데 가장 가까운 것(길은 서쪽에서 동쪽으로 간다). 프롤로그가 아니면 INF.
 static func revive_spot(w: World, at: Vector2) -> Vector2:
 	if not active(w) or w.map.id != MAP:
@@ -38,6 +43,8 @@ static func revive_spot(w: World, at: Vector2) -> Vector2:
 	var best := w.map.spawn
 	for mk in w.map.markers_of("spot"):
 		var p := MapDef.marker_pos(mk)
+		if str(mk["id"]) == "pro_cart" and not w.flags.has(PrologueTale.HELD):
+			continue   # 아직 병사들이 지키는 자리
 		if bool(mk.get("revive", false)) and p.x <= at.x and p.x > best.x:
 			best = p
 	return best

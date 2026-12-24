@@ -63,7 +63,8 @@ float cover_layer(vec2 xz, vec3 w, float amt, out vec3 col, out vec3 nrm) {
 	float v = texture(noise_rg, xz / 30.0 + vec2(0.37, 0.11)).r * 0.6 + texture(noise_rg, xz / 6.5 + vec2(0.71, 0.29)).g * 0.25
 		+ texture(noise_rg, xz / 2.1 + vec2(0.33, 0.67)).r * 0.15;   // 작은 맨땅 구멍(약 1~2m)도
 	float t = clamp((v - 0.3) / 0.4, 0.0, 1.0);
-	float a = max(amt, (w.g * moss_floor + w.b * gravel_floor) / wt) * min(wt, 1.0);
+	// 자갈은 풀밭처럼 다 덮지 않는다: 고른 자갈판(12-23) 대신 드러난 바위와 흙 사이에 모인다
+	float a = max(amt * (1.0 - 0.62 * w.b / wt), (w.g * moss_floor + w.b * gravel_floor) / wt) * min(wt, 1.0);
 	// 덮인 곳·맨땅 경계를 덮개 무늬 자체로 들쭉날쭉하게(풀잎·자갈 알이 경계 밖으로 삐져나옴 — 둥근 얼룩 판이 안 되게)
 	float detail = clamp(dot(col, vec3(0.2126, 0.7152, 0.0722)) / 0.2, 0.0, 1.0);
 	a += (detail - 0.5) * 0.45 * smoothstep(0.0, 0.2, a);

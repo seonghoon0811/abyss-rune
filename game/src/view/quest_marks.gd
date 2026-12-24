@@ -97,8 +97,9 @@ func _sprite() -> Sprite3D:
 
 ## lim > 0 = 둥근 작은 지도: 원 밖에 있는 메인 표시와 마칠 수 있는 부탁은 가장자리에 붙어 방향을 가리킨다.
 static func draw_on(ci: CanvasItem, w: World, to_screen: Callable, seen: Callable, c: Vector2, lim: float, k: float) -> void:
-	var goal := w.quests.target_pos()
-	for m in w.quests.marks():
+	var now := w.quests.shown()
+	var goal: Vector2 = now["goal"]
+	for m: Dictionary in now["marks"]:
 		var kind := str(m["kind"])
 		var main := bool(m["main"])
 		var at: Vector2 = m["pos"]
@@ -113,7 +114,7 @@ static func draw_on(ci: CanvasItem, w: World, to_screen: Callable, seen: Callabl
 				continue
 			sp = _rim(ci, sp, c, lim, size, FLAME if main else Color(0.8, 0.88, 1.0))
 		draw_glyph(ci, sp, size, int(COL[kind]) + (0 if main else 3))
-	for at in w.quests.favor_spots():   # 맡은 부탁의 할 일 자리: 작은 흰빛 점(메인의 잿불보다 약하게)
+	for at: Vector2 in now["favors"]:   # 맡은 부탁의 할 일 자리: 작은 흰빛 점(메인의 잿불보다 약하게)
 		var fp: Vector2 = to_screen.call(at)
 		if lim > 0.0 and fp.distance_to(c) > lim - 7.0:
 			continue

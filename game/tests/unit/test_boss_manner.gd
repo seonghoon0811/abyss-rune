@@ -112,7 +112,7 @@ func test_rift_mother_comes_from_the_quiet_side() -> void:
 
 func test_gait_speeds_match_clips() -> void:
 	var lib: AnimationLibrary = load("res://assets/characters/boss_moves.res")
-	for f: String in ["giant_clips", "morc_clips", "colossus_clips", "keeper_clips"]:
+	for f: String in ["giant_clips", "morc_clips", "colossus_clips", "keeper_clips", "gate_clips", "foe_clips", "weapon_clips", "rune_clips", "levy_clips"]:
 		var gaits: Dictionary = (load("res://tools/anim/%s.gd" % f) as GDScript).get_script_constant_map()["GAITS"]
 		for k: String in gaits:
 			var g: Dictionary = gaits[k]
@@ -266,6 +266,32 @@ func test_turns_back_when_far_and_takes_less() -> void:
 	check(hp - e.hp < 60.0, "등(석판)으로 받으면 덜 아프다")
 
 
+## 마지막 단계에는 문 앞을 막을 때도 그 단계의 기술만 쓴다: 앞 단계 기술이 끼어들어 새 공격을 못 보고 끝나던 결함.
+func test_last_phase_blocks_the_gate_with_its_own_moves() -> void:
+	var w := _world()
+	var e := _boss(w)
+	e.wake()
+	e.manner.rouse = 0.0
+	var own: Array = ["gk_break"]
+	for slot: Array in (e.seq["phases"] as Array)[2]["bar"]:
+		for c: Array in slot:
+			own.append(str(c[0]))
+	e.phase = 2
+	e.hp = e.hp_max * 0.3
+	var seen := {}
+	var last := -1
+	for i in int(40.0 / w.dt):
+		w.player.place(e.manner.post)
+		w.player.hp = 1e6
+		w.step(PlayerCmd.new())
+		if e.phase == 3 and e.state == Enemy.State.MOVE and e.move_n != last:
+			last = e.move_n
+			seen[str(e.move["id"])] = true
+	for id: String in seen:
+		check(own.has(id), "마지막 단계 기술만 나온다(%s)" % id)
+	check(seen.has("gk_roof"), "문에 손을 대면 지붕까지 뛰어 막아선다")
+
+
 func test_slab_drops_at_last_phase_and_body_stays() -> void:
 	var w := _world()
 	var e := _boss(w)
@@ -359,9 +385,10 @@ func test_drall_own_moves_and_guards_the_leaf() -> void:
 	var b := default_data().section("boss")
 	var lib := _lib("gatebearer")
 	for id: Variant in b["kits"]["gatebearer"]:
-		var clip := str(((b["moves"][str(id)] as Dictionary)["anim"] as Array)[0][1])
-		check(clip.begins_with("gt_") or clip.begins_with("gb_"), "%s: 빌린 동작이 아니다(%s)" % [id, clip])
-		check(lib.has_animation(clip) and absf(lib.get_animation(clip).length - float(b["moves"][str(id)]["time"])) < 0.05, "%s: 동작 길이가 기술 길이와 같다" % id)
+		var row: Array = ((b["moves"][str(id)] as Dictionary)["anim"] as Array)[0]
+		var clip := str(row[1])
+		check(clip.begins_with("gt_") or clip.begins_with("gb_") or clip.begins_with("dr_"), "%s: 빌린 동작이 아니다(%s)" % [id, clip])
+		check(lib.has_animation(clip) and absf(lib.get_animation(clip).length / float(row[2]) - float(b["moves"][str(id)]["time"])) < 0.05, "%s: 동작 길이가 기술 길이와 같다" % id)
 	World.spawn_default = true
 	var w := World.new(default_data(), 7, "bulwark_top")
 	World.spawn_default = false

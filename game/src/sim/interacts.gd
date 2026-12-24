@@ -14,7 +14,7 @@ extends RefCounted
 const HAND := ["cache", "remains", "stele", "altar", "door", "beacon", "herb", "bell", "horn"]   # bell 묘소의 종 · horn 교대 나팔: 몇 번이고 쓴다
 const BREAK := ["rubble", "cage"]
 ## 보상 표식 → 그릇 모양(곳·세력마다 다름, v2 7-1 15번)
-const CACHE_BY_FACTION := {"raiders": "raider_crate", "miners": "ore_cart", "vault": "rune_case", "rift": "crystal_pack"}
+const CACHE_BY_FACTION := {"raiders": "raider_crate", "levy": "raider_crate", "miners": "ore_cart", "vault": "rune_case", "rift": "crystal_pack"}
 const CACHE_BY_THEME := {"crypt": "coffin", "mine": "ore_cart", "vault": "rune_case", "rift": "crystal_pack"}
 const CACHE_NAMES := {
 	"raider_crate": "약탈 궤짝", "cart_pile": "부서진 수레 짐", "traveler_pack": "순례자의 짐 꾸러미", "coffin": "덮개가 밀린 석관",
@@ -337,6 +337,8 @@ func _finish(w: World, i: int) -> void:
 		w.open_door(str(it["id"]))
 		return
 	w.set_flag(str(it.get("flag", "")))
+	if what in RecordBook.KINDS and str(it["text"]) != "":
+		w.texts_read[key_of(it)] = true
 	var ev := {"id": str(it["id"]), "what": what, "look": str(it["look"]), "name": str(it["name"]), "pos": it["pos"],
 		"title": str(it["title"]), "text": str(it["text"]), "place": w.map.name}
 	var gain := float(rw.get("xp", 0.0))
@@ -485,6 +487,7 @@ func _break(w: World, it: Dictionary) -> void:
 	var rw: Dictionary = (cfg.get("reward", {}) as Dictionary).get(what, {})
 	_give_xp(w, float(rw.get("xp", 0.0)), ev)
 	w.events.push(&"interact_broken", ev)
+	w.set_flag(str(it.get("flag", "")))   # 부순 자리에 걸린 조건(무너진 셋째 갱도 어귀)
 
 
 ## 저장·되돌리기 없는 시험용: 바로 마친 것으로.

@@ -3,18 +3,21 @@ extends RefCounted
 ## 진짜 규칙(World)을 그대로 돌린다: 적의 공격 순번·겹침·벽·쫓아오며 겨눔이 다 들어 있다.
 ## 이 사람은 대시를 쓰지 않고, 예고가 뜬 지 react초가 지나야 알아채고, 걷기 speed로 가장 덜 위험한 쪽으로 간다. 위험이 없으면 가장 가까운 적 곁(1.6m)에 붙는다.
 
+const Hand := preload("res://tests/human_hand.gd")
 const DIRS := 16
 const HOLDS: Array[float] = [0.2, 0.4, 0.7, 1.1]
 const LOOK := 1.5      ## 내다보는 시간(초)
 const STEP := 0.075
 
 
+## human = 사람 손(tests/human_hand.gd)으로 피할 자리를 한 곳씩 눌러 걷는다. 끄면 몸을 마음대로 모는 이론값 = 「공격 자체에 피할 자리와 틈이 있나」만 본다.
 ## 돌려줌: {hits 맞은 수, by {무엇: 수}, struck 받은 공격 수(예고가 뜬 것), kinds}
-static func run(w: World, foes: Array[Enemy], secs: float, react: float, speed: float, stay := 1.6) -> Dictionary:
+static func run(w: World, foes: Array[Enemy], secs: float, react: float, speed: float, stay := 1.6, human := false) -> Dictionary:
 	var pl := w.player
 	pl.speed = speed
 	pl._speed_base = speed
 	var cmd := PlayerCmd.new()
+	var hand := Hand.new(foes.size() + 1)   # 사람 손: 마우스 하나, 한 번에 한 곳(tests/human_hand.gd)
 	var seen := {}          # 위협 → 처음 보인 때
 	var by := {}
 	var hits := 0
@@ -46,7 +49,11 @@ static func run(w: World, foes: Array[Enemy], secs: float, react: float, speed: 
 		cmd.move_held = go != Vector2.ZERO
 		cmd.move_pressed = false
 		cmd.cursor = pl.pos + go * 6.0
-		w.step(cmd)
+		if human:
+			cmd.cursor = pl.pos + go * maxf(speed * float(plan[1]), 1.0)   # 사람은 방향이 아니라 설 자리를 누른다
+			w.step(hand.act(w, cmd))
+		else:
+			w.step(cmd)
 		for ev: Dictionary in w.events.drain():
 			if ev["kind"] == &"player_hurt":
 				hits += 1
@@ -102,7 +109,7 @@ static func _hit(w: World, t: Dictionary, p: Vector2, at: float) -> bool:
 			if absf(float(t["left"]) + STEP * 0.5 - at) > STEP * 0.75:
 				return false
 			var e: Enemy = t["e"]
-			var body := e.pos + e.attack_dir * (e.lunge if float(t["left"]) > Enemy.LUNGE_T else 0.0)
+			var body := e.pos + e.attack_dir * e.lunge * clampf(float(t["left"]) / e.lunge_t, 0.0, 1.0)
 			var v := p - body
 			return v.length() - e.radius - pr <= e.reach + 0.3 and absf(angle_difference(e.attack_dir.angle(), v.angle())) <= deg_to_rad(e.arc) * 0.5 + 0.25
 		"a":

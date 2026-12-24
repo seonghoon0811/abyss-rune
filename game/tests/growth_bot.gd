@@ -7,6 +7,7 @@ extends SceneTree
 ## 결과: 레벨에 닿은 시각 · 분당 경험치 · 순위별 처치 시간(첫 피해 → 쓰러짐) · 일반 적 한 마리에 든 평타 타수 ·
 ##       사망 수 · 자동 칸(그릇 룬) 피해 비율. 20판 미만 비율은 참고 수준(운영 규칙).
 
+const Hand := preload("res://tests/human_hand.gd")
 var _minutes := 20.0
 var _seeds := 3
 var _open_all := false
@@ -72,7 +73,10 @@ func _run(data: GameData, seed_value: int) -> Dictionary:
 		pl.set_level(_start, 0.0)
 		pl.growth.flags["sera_gift"] = true
 		pl.rebuild_skills()
+		w.load_map(_map)   # 적 무리의 크기·순위는 들어설 때의 주인공 레벨을 따른다(g1.3.400: 이 줄이 없어 레벨 1의 작은 무리로 재고 있었음)
 		pl.refresh_stats(true)
+	var way := Vector2.INF   # 화면 안에서 다음에 누를 자리
+	var way_t := 0.0
 	var stuck_t := 0.0
 	var stuck_id := -1
 	var stuck_hp := 0.0
@@ -80,6 +84,7 @@ func _run(data: GameData, seed_value: int) -> Dictionary:
 	var start_xp := _xp_total(pl)
 	var foes0 := w.enemies.size()
 	var cmd := PlayerCmd.new()
+	var hand := Hand.new(seed_value)   # 사람 손: 마우스 하나, 한 번에 한 곳(tests/human_hand.gd)
 	var ticks := int(_minutes * 60.0 / w.dt)
 	var lv_at: Dictionary = {}
 	var first_hit: Dictionary = {}     # 적 id → [첫 피해 시각, 순위, 레벨, 평타 수]
@@ -153,12 +158,32 @@ func _run(data: GameData, seed_value: int) -> Dictionary:
 				cmd.attack_held = true
 				if not pl.attack_target == e.id:
 					cmd.attack_pressed = true
+				if pl.pos.distance_to(e.pos) > 10.0:   # 화면 밖 적은 누를 수 없다: 가는 길을 화면 안(8m쯤)에서 딸깍딸깍 눌러 간다
+					cmd.attack_held = false
+					cmd.attack_pressed = false
+					cmd.target_id = -1
+					cmd.move_held = true
+					cmd.move_pressed = true
+					if w.time >= way_t or pl.pos.distance_to(way) < 2.0:
+						way_t = w.time + 0.6
+						way = e.pos
+						var left := 8.0
+						var at := pl.pos
+						for q: Vector2 in w.nav.find_path(pl.pos, e.pos):
+							var seg := at.distance_to(q)
+							if seg >= left:
+								way = at.lerp(q, left / seg)
+								break
+							left -= seg
+							at = q
+							way = q
+					cmd.cursor = way
 				if pl.pos.distance_to(e.pos) < 6.0 and not _basic:
 					for k: StringName in Player.SKILL_KEYS:
 						if pl._skill_ready(k):
 							cmd.presses[k] = true
 							break
-		w.step(cmd)
+		w.step(hand.act(w, cmd))
 		if pl.alive:
 			low = minf(low, pl.hp / maxf(pl.hp_max, 1.0))
 		if pl.hp < hp_prev:

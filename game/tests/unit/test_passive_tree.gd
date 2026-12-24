@@ -39,6 +39,10 @@ func _dummy(w: World, at: Vector2, hp := 50000.0) -> Enemy:
 	return e
 
 
+func _nd(w: World, id: String) -> Dictionary:   # 값은 표에서 읽는다(밸런스를 바꿔도 규칙 시험은 그대로)
+	return w.tree.cfg["nodes"][id]
+
+
 func _kill(w: World, e: Enemy) -> void:
 	w.hit_enemy(e, 1.0e7, 0.0, Vector2.RIGHT, "combo", &"")
 
@@ -62,9 +66,9 @@ func test_table() -> void:
 		var p: Dictionary = nodes.get(str(n["pair"]), {})
 		check(not p.is_empty() and p["path"] == n["path"] and int(p["at"]) == int(n["at"]) and p["side"] != n["side"], id + " 짝")
 	var b1: Dictionary = nodes["str.burst1"]
-	eq([float(b1["r"]), float(b1["share"])], [3.0, 1.0], "터지는 적 3m·100%(10:20 고친 값)")
+	eq([float(b1["r"]), float(b1["share"])], [3.0, 0.4], "터지는 적 3m·40%(등불에서 켜는 값으로 줄임)")
 	var b3: Dictionary = nodes["str.burst3"]
-	eq([float(b3["r"]), float(b3["share"]), float(b3["chain_k"])], [4.0, 1.2, 0.5], "연쇄 폭발")
+	eq([float(b3["r"]), float(b3["share"]), float(b3["chain_k"])], [4.0, 0.6, 0.5], "연쇄 폭발")
 
 
 func test_points_and_picks() -> void:
@@ -191,8 +195,8 @@ func test_burst_hits_around() -> void:
 	_step(w, 0.05)
 	_kill(w, v)
 	var evs := _step(w, 0.2)
-	near(near.hp_max - near.hp, 400.0, 0.5, "3m 안 = 쓰러진 적 최대 생명의 100%")
-	near(boss.hp_max - boss.hp, 200.0, 0.5, "네임드·보스는 절반")
+	near(near.hp_max - near.hp, 400.0 * float(_nd(w, "str.burst1")["share"]), 0.5, "3m 안 = 쓰러진 적 최대 생명의 정한 몫")
+	near(boss.hp_max - boss.hp, 200.0 * float(_nd(w, "str.burst1")["share"]), 0.5, "네임드·보스는 절반")
 	near(far.hp, far.hp_max, 0.01, "3m 밖은 안 맞음")
 	eq(_of(evs, &"tree_burst").size(), 1, "터짐 사건 하나")
 	World.release_made()
@@ -232,10 +236,9 @@ func test_chain_burst() -> void:
 	var at := w.player.pos + Vector2(6, 0)
 	var row: Array[Enemy] = []
 	var hp := 300.0
-	for i in 6:   # 연쇄 몫 = 쓰러진 적 생명 × 1.2 × 0.5 → 다음 적은 그 아래여야 쓰러짐
+	for i in 6:   # 연쇄 몫 = 쓰러진 적 생명 × 0.6 × 0.5 → 다음 적은 그 아래여야 쓰러짐
 		row.append(_dummy(w, at + Vector2(3.0 * i, 0), hp))
-		if i >= 1:
-			hp *= 0.59
+		hp *= 0.59 if i == 0 else 0.29
 	var tough := _dummy(w, at + Vector2(3.0 * 6, 0))
 	_step(w, 0.05)
 	_kill(w, row[0])
@@ -245,7 +248,7 @@ func test_chain_burst() -> void:
 	var bs := _of(evs, &"tree_burst")
 	eq(bs.size(), 6, "쓰러진 적마다 하나씩")
 	check(not bool(bs[0]["chain"]) and bool(bs[1]["chain"]), "첫 터짐 뒤로는 연쇄")
-	near(tough.hp_max - tough.hp, row[5].hp_max * 1.2 * 0.5, 0.5, "연쇄로 터진 것 = 셋째 단 몫 × 0.5")
+	near(tough.hp_max - tough.hp, row[5].hp_max * float(_nd(w, "str.burst3")["share"]) * 0.5, 0.5, "연쇄로 터진 것 = 셋째 단 몫 × 0.5")
 	World.release_made()
 
 
@@ -283,7 +286,7 @@ func test_heavy_burst_capped() -> void:
 	_step(w, 0.05)
 	_kill(w, named)
 	_step(w, 0.2)
-	near(t.hp_max - t.hp, 600.0, 0.5, "네임드가 터지면 보통 적 셋의 생명까지만")
+	near(t.hp_max - t.hp, 600.0 * float(_nd(w, "str.burst1")["share"]), 0.5, "네임드가 터지면 보통 적 셋의 생명까지만")
 	World.release_made()
 
 
@@ -353,7 +356,7 @@ func test_burst_kills_feed_spree() -> void:
 
 # ------------------------------------------------------------------ 지능 가 다섯(g1.3.366)
 
-## 더 튀는 자동 룬(지능 4 가): 자동 룬 피해 +20%, 맞은 적 둘레 6m의 가까운 둘에게 같은 세기 — 같은 자동 룬은 auto_gap초에 한 번.
+## 더 튀는 자동 룬(지능 4 가): 자동 룬 피해 +20%, 맞은 적 둘레 6m의 가까운 둘에게 1.5배 — 같은 자동 룬은 auto_gap초에 한 번.
 func test_auto_jump() -> void:
 	var dealt := []
 	for tree: String in ["", "int=4:a"]:
@@ -375,7 +378,7 @@ func test_auto_jump() -> void:
 		else:
 			eq(jumps.size(), 2, "둘에게 튐")
 			check(a.hp < a.hp_max and b.hp < b.hp_max and far.hp == far.hp_max, "6m 안 가까운 둘만(8m는 안 맞음)")
-			near(a.hp_max - a.hp, e.hp_max - e.hp, 0.5, "같은 세기")
+			near(a.hp_max - a.hp, (e.hp_max - e.hp) * float(_nd(w, "int.auto_jump")["share"]), 0.5, "튀는 몫")
 			w._auto_hit(e, 1.0, 0.0, Vector2.RIGHT, &"wave")
 			var again := w.events.drain().filter(func(ev: Dictionary) -> bool: return str(ev.get("tree", "")) == "jump")
 			eq(again.size(), 0, "같은 자동 룬은 0.5초 안에 다시 안 튐")
@@ -502,7 +505,34 @@ func _dash_once(w: World) -> bool:
 	return ok
 
 
-## 튀는 치명타(민첩 4 가): 치명 +10%p, 치명타가 4m 안 가까운 둘에게 70%(튄 피해는 치명 없고 다시 안 튐). 28 가 = 5m 넷에게 100%(g1.3.372).
+## 튄 치명타가 쓰러뜨리면 거기서 또 둘에게(28 가 again). 안 쓰러뜨리면 이어지지 않고, 한 번에 relay_cap번까지.
+func test_arc_relay() -> void:
+	for weak: bool in [true, false]:
+		var w := _world()
+		_lv(w, 30, "agi=28:aaaa")
+		_step(w, 0.05)
+		var at := w.player.pos + Vector2(3, 0)
+		var e := _dummy(w, at)
+		var line: Array[Enemy] = []
+		for k in 30:   # 5m 안에는 앞의 몇 마리뿐인 긴 줄
+			line.append(_dummy(w, at + Vector2(1.2 * (k + 1), 0)))
+		_step(w, 0.05)
+		if weak:
+			for o: Enemy in line:
+				o.hp = 0.01
+		w.player.crit = 1.0
+		w.hit_enemy(e, 1.0, 0.0, Vector2.RIGHT, "skill", &"skill_q")
+		var evs: Array[Dictionary] = w.events.drain()
+		var n := _tree_hits(evs, "arc").size()
+		if weak:
+			check(n > 4, "쓰러뜨리면 이어짐(%d)" % n)
+			check(n <= 4 + 4 * int(w.tree.cfg["relay_cap"]), "끝이 있음(%d)" % n)
+			check(line[4].hp <= 0.0, "5m 밖까지 이어짐")
+		else:
+			eq(n, int(_nd(w, "agi.arc2")["n"]), "안 쓰러지면 처음 튄 수에서 멈춤")
+
+
+## 튀는 치명타(민첩 4 가): 치명 +10%p, 치명타가 4m 안 가까운 둘에게(튄 피해는 치명 없고 다시 안 튐). 28 가 = 5m 셋에게 더 세게.
 func test_arc_crit() -> void:
 	for tree: String in ["agi=4:a", "agi=28:aaaa", "agi=28:baba"]:
 		var w := _world()
@@ -520,13 +550,14 @@ func test_arc_crit() -> void:
 		w.hit_enemy(e, 1.0, 0.0, Vector2.RIGHT, "skill", &"skill_q")
 		var evs: Array[Dictionary] = w.events.drain()
 		var arcs := evs.filter(func(ev: Dictionary) -> bool: return ev.get("kind") == &"hit" and str(ev.get("tree", "")) == "arc")
-		var want := 2 if tree == "agi=4:a" else 4
+		var nd := _nd(w, "agi.arc1" if tree == "agi=4:a" else "agi.arc2")
+		var want := int(nd["n"])
 		eq(arcs.size(), want, "%s: %d에게 튐(튄 피해는 다시 안 튐)" % [tree, want])
 		check(far.hp == far.hp_max, "%s: 7m는 안 맞음" % tree)
 		check(ns[4].hp == ns[4].hp_max or tree != "agi=4:a", "4점: 가까운 둘만")
 		var main_dmg := e.hp_max - e.hp
 		if not arcs.is_empty():
-			var sh := 0.7 if tree == "agi=4:a" else 1.0
+			var sh := float(nd["share"])
 			near(float(arcs[0]["dmg"]), main_dmg * sh, main_dmg * 0.01, "%s: 치명타 피해의 %d%%" % [tree, roundi(sh * 100.0)])
 			check(not bool(arcs[0]["crit"]), "%s: 튄 피해는 치명 없음" % tree)
 		var w0 := _world()

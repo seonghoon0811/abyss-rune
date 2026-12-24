@@ -1,6 +1,7 @@
 """배경음 — 곳마다 다른 곡(끊김 없는 반복) + 짧은 알림 곡.
 
-악기: 실제 녹음 피아노·나일론 기타(Meta CC0, 음마다 녹음한 표본) + 합성 현·합창 결·저음 + 북(합성 쿵 + 녹음 타격).
+악기(g1.3.467부터 전부 실제 녹음): 피아노·나일론 기타(Meta CC0) + 현악 합주·콘트라베이스·호른·트롬본·튜바·목관·팀파니·큰북(VSCO 2 CE, CC0, orch.py)
++ 손북·태고·흔들개(Freesound CC0). 합성은 쓰지 않는다(성훈 님 12-23 「너무 인위적」).
 조성: 룬 동기(D–A–C–D)를 모든 곡이 나눠 가짐. 지상은 D 에올리안, 지하는 D 프리지안(E♭), 작은 심연은 음이 반음씩 어긋남.
 분위기 대조(바이블·아트 규칙): 잿빛 세계 = 낮고 성긴 소리, 빛 = 맑은 높은 음 몇 개. 영웅 행진·밝은 장조 없음.
 야영지는 유일하게 따뜻함(모닥불 곁 외줄 기타 — v2 팩 결정 「빛 단계마다 악기가 늘어남」의 1단계).
@@ -15,6 +16,7 @@ import numpy as np
 
 import dsp
 import kit
+import orch
 from bank import snd
 from dsp import SR, bp, env_exp, env_points, hp, lp, mix, noise, osc, sec, to_stereo
 
@@ -77,57 +79,89 @@ def guitar(midi: int, vel: float, dur: float, rng) -> np.ndarray:
 
 
 def strings(freqs, dur: float, rng, bright: float = 0.5, attack: float = 1.2, vib: float = 0.004) -> np.ndarray:
-    """합성 현(여러 겹 어긋난 톱니 + 활 잡음 + 느린 비브라토) — 깊은 잔향 속에서 쓴다."""
-    y = np.zeros(sec(dur), dtype=np.float32)
-    t = dsp.t_axis(dur)
+    """현악 합주 — 실제 녹음(VSCO 2 CE: 바이올린·비올라·첼로 합주, 콘트라베이스). g1.3.467 전에는 톱니파 합성이었다.
+    짧고 빠른 음(attack < 0.05, 0.6초 아래) = 스피카토, vib = 0이면 떨림(트레몰로) 합주."""
+    short = attack < 0.05 and dur < 0.6
+    kind = "S" if short else ("T" if vib == 0.0 and dur > 1.0 else "")
+    y = np.zeros(sec(dur + (0.3 if short else 0.8)), dtype=np.float32)
     for f in np.atleast_1d(freqs):
-        for v in range(5):
-            det = 1 + rng.normal(0, 0.0035)
-            fv = f * det * (1 + vib * np.sin(2 * np.pi * rng.uniform(4.5, 5.5) * t + rng.random() * 6))
-            y += osc(fv, dur, "saw", rng.random() * 6) * 0.12
-    bow = bp(noise(dur, rng, "pink"), 1500, 5000) * 0.015
-    y = lp(y, 500 + 2200 * bright) + bow
-    env = env_points(dur, [(0, 0), (min(attack, dur * 0.5), 1), (max(dur - 0.8, dur * 0.6), 0.85), (dur, 0)])
-    return (y * env).astype(np.float32)
+        inst = orch.string_inst(float(f), kind)
+        if not orch.has(inst):
+            inst = orch.string_inst(float(f), "")
+        x = orch.note(inst, float(f), dur, rng, vel=3 if bright > 0.55 else 2, attack=0.0 if short else min(attack, dur * 0.5),
+                      release=0.3 if short else 0.8)
+        n = min(len(y), len(x))
+        y[:n] += x[:n] * 0.5
+    y = lp(y, 2500 + 6000 * bright)
+    return y.astype(np.float32)
 
 
 def choir(freqs, dur: float, rng, vowel: str = "ah", attack: float = 1.5) -> np.ndarray:
-    """말 없는 합창 결('아·오'): 톱니 겹침을 모음 공명대로 거름."""
-    F = {"ah": [(730, 9, 4), (1090, 7, 5), (2440, 4, 6)], "oh": [(570, 9, 4), (840, 7, 5), (2410, 3, 6)],
-         "oo": [(300, 9, 4), (870, 5, 5), (2240, 2, 6)]}[vowel]
-    y = np.zeros(sec(dur), dtype=np.float32)
-    t = dsp.t_axis(dur)
+    """(옛 이름 유지) 말 없는 「합창 결」 자리 — 합성 대신 실제 녹음 호른(여리게) + 목관(클라리넷·바순·플루트)을 겹친 긴 화음.
+    ah = 호른 + 트롬본(어둡고 넓게), oh = 호른 + 클라리넷, oo = 플루트·클라리넷(가늘고 멀게)."""
+    y = np.zeros(sec(dur + 1.0), dtype=np.float32)
     for f in np.atleast_1d(freqs):
-        for v in range(6):
-            fv = f * (1 + rng.normal(0, 0.005)) * (1 + 0.006 * np.sin(2 * np.pi * rng.uniform(4, 6) * t + rng.random() * 6))
-            y += osc(fv, dur, "saw", rng.random() * 6) * 0.08
-    z = lp(y, 3500) * 0.2
-    for fc, g, q in F:
-        z += dsp.peak_eq(y, fc, g, q) * 0.0   # 아래에서 띠로 더함
-        z += bp(y, fc * 0.85, fc * 1.15) * (g / 9)
-    breath = bp(noise(dur, rng, "pink"), 2000, 7000) * 0.01
-    env = env_points(dur, [(0, 0), (min(attack, dur * 0.5), 1), (max(dur - 1.0, dur * 0.6), 0.9), (dur, 0)])
-    return ((z + breath) * env).astype(np.float32)
+        f = float(f)
+        if vowel == "oo":
+            layers = [("fl" if f > 260 else "cla", 0.45), ("cla" if f > 150 else "bsn", 0.3)]
+        elif vowel == "oh":
+            layers = [("hn", 0.4), ("cla" if f > 150 else "bsn", 0.35)]
+        else:
+            layers = [("hn", 0.45), ("tbn" if f < 400 else "hn", 0.3)]
+        for inst, g in layers:
+            if not orch.has(inst):
+                continue
+            x = orch.note(inst, f, dur, rng, vel=1, attack=min(attack, dur * 0.5), release=1.0)
+            n = min(len(y), len(x))
+            y[:n] += x[:n] * g
+    return lp(y, 5000).astype(np.float32)
 
 
 def bass(f: float, dur: float, rng, cut: float = 300) -> np.ndarray:
-    y = osc(f, dur, "saw") * 0.5 + osc(f / 2, dur) * 0.5
-    return lp(y, cut) * env_points(dur, [(0, 0), (0.3, 1), (dur - 0.5, 0.8), (dur, 0)])
+    """낮은 바탕음 — 실제 콘트라베이스(아주 낮으면 튜바를 여리게 겹침)."""
+    x = orch.note("cb", float(f) if f >= 41 else float(f) * 2, dur, rng, vel=2, attack=0.3, release=0.6)
+    if f < 70 and orch.has("tuba"):
+        t = orch.note("tuba", float(f) * (2 if f < 29 else 1), dur, rng, vel=1, attack=0.4, release=0.6) * 0.35
+        n = min(len(x), len(t))
+        x = x.copy()
+        x[:n] += t[:n]
+    return lp(x, max(cut * 3, 600))
 
 
 def drum(kind: str, rng) -> np.ndarray:
-    """북: boom(큰북) · tom · frame(손북) · metal(쇠 두드림) · shaker(마른 씨앗)."""
+    """북 — 전부 실제 녹음: boom(큰북·태고) · tom(팀파니) · frame(손북) · metal(모루·쇠 브레이크 드럼) · shaker(마른 씨앗 흔들개)."""
+    def fs(pre, semis=0.0, maxlen=3.0):
+        try:
+            x = kit.seg(pre, rng, -34, 0.05, maxlen)
+        except (KeyError, IndexError):
+            return None
+        return dsp.resample_pitch(x, semis) if semis else x
     if kind == "boom":
-        return mix((dsp.thump(1.4, 75, 30, 0.45) * 1.2, 0, 1.0), (bp(noise(0.3, rng, "pink"), 100, 800) * env_exp(0.3, 0.05), 0, 0.5))
+        x = fs("FStaiko_", rng.uniform(-3, -1), 2.0) if rng.random() < 0.5 else None
+        return x if x is not None else orch.hit("bd", rng, rng.uniform(-2, 0), 2.5) * 1.2
     if kind == "tom":
-        return mix((dsp.thump(0.7, 140, 70, 0.18), 0, 1.0), (bp(noise(0.2, rng, "pink"), 200, 1500) * env_exp(0.2, 0.03), 0, 0.5))
+        return orch.hit("timp", rng, rng.uniform(-1, 1), 1.5)
     if kind == "frame":
-        return mix((dsp.thump(0.5, 110, 80, 0.12) * 0.6, 0, 1.0), (bp(noise(0.3, rng, "pink"), 400, 4000) * env_exp(0.3, 0.04), 0, 0.8))
+        x = fs("FSframe_drum_", rng.uniform(-1, 1), 0.6)
+        return (x * 0.8) if x is not None else orch.hit("bd", rng, 5, 0.5) * 0.5
     if kind == "metal":
-        return dsp.resample_pitch(dsp.pick("impactMetal_heavy", rng), -7) * 0.6
+        return orch.hit("anvil" if rng.random() < 0.5 else "brake", rng, -5, 1.5) * 0.6
     if kind == "shaker":
-        return hp(noise(0.12, rng), 4000) * env_points(0.12, [(0, 0), (0.02, 1), (0.12, 0)]) * 0.3
+        x = fs("FSshaker_", 0, 0.3)
+        return (x * 0.5) if x is not None else hp(noise(0.12, rng), 4000) * 0.1
     raise ValueError(kind)
+
+
+def brass_snarl(rng, dur: float = 1.2, semis: float = 0.0) -> np.ndarray:
+    """적 쪽 금관(곡 안의 위협): 트롬본·튜바 실제 녹음이 반음 부딪는 화음으로 부풀었다 끊김(전엔 합성 으르렁)."""
+    f = dsp.mtof(50 + semis)
+    y = np.zeros(sec(dur + 0.5), np.float32)
+    for inst, ff, g in (("tbn", f, 0.5), ("tbn", f * 2 ** (1 / 12), 0.35), ("tuba", f / 2, 0.5)):
+        if orch.has(inst):
+            x = orch.note(inst, ff, dur, rng, vel=3, attack=dur * 0.6, release=0.15)
+            n = min(len(y), len(x))
+            y[:n] += x[:n] * g
+    return y
 
 
 class Track:
@@ -384,10 +418,138 @@ def m_boss(rng) -> np.ndarray:
             tr.add(bass(mtof(root - 12), 16 * beat, rng, 260), t0, 0.5)
             tr.add(choir([mtof(root + 12), mtof(root + 19)], 16 * beat, rng, "ah", 1.0), t0, 0.3)
         if b % 8 == 7:
-            tr.add(kit.tell_snarl(rng, 1.4, root - 38 - 2), t0 + 2 * beat, 0.5)   # 적 쪽 금관
+            tr.add(brass_snarl(rng, 1.4, root - 38 - 2), t0 + 2 * beat, 0.5)   # 적 쪽 금관
         if b % 8 == 4:
             tr.add(drum("metal", rng), t0, 0.3)
     return finish(tr, "hall", 0.3)
+
+
+def m_boss_named(rng) -> np.ndarray:
+    """네임드(우두머리) 싸움: 짧고 날 선 — 손북·톰 16분 + 낮은 현 스타카토 + 금관 예고. 합창 없음(보스보다 작게)."""
+    bpm, bars = 120, 24
+    beat = 60 / bpm
+    tr = Track(bars * 4 * beat)
+    riff = [0, 0, 3, 0, 1, 0, 5, 3]
+    for b in range(bars):
+        t0 = b * 4 * beat
+        root = [38, 41, 39, 36][(b // 4) % 4]
+        for k in range(16):
+            if k % 4 == 0:
+                tr.add(drum("tom", rng), humanize(t0 + k * beat / 4, rng, 0.004), 0.32)
+            elif rng.random() < 0.55:
+                tr.add(drum("frame", rng), humanize(t0 + k * beat / 4, rng, 0.004), 0.08 + 0.05 * (k % 2 == 0), rng.uniform(-0.3, 0.3))
+        for k, d in enumerate(riff):
+            f = mtof(root + d)
+            tr.add(strings([f, f * 2], beat * 0.3, rng, 0.5, 0.01, 0.0) * 1.5, t0 + k * beat / 2, 0.32, -0.25)
+        if b % 4 == 0:
+            tr.add(bass(mtof(root - 12), 16 * beat, rng, 220), t0, 0.45)
+        if b % 8 == 6:
+            tr.add(brass_snarl(rng, 1.0, root - 38), t0 + 2 * beat, 0.4)
+    return finish(tr, "hall", 0.25)
+
+
+def m_boss_great(rng) -> np.ndarray:
+    """막 끝 보스: 느리고 무거운 — 큰북 둘이 엇박으로 + 낮은 합창 + 현 옥타브 + 룬 동기를 금관처럼 크게(D 프리지안 장3도)."""
+    bpm, bars = 92, 32
+    beat = 60 / bpm
+    tr = Track(bars * 4 * beat)
+    prog = [38, 39, 38, 34, 38, 39, 41, 37]
+    for b in range(bars):
+        t0 = b * 4 * beat
+        root = prog[(b // 2) % 8]
+        for at, g in ((0, 0.6), (0.75, 0.3), (2.0, 0.5), (3.5, 0.3)):
+            tr.add(drum("boom", rng), humanize(t0 + at * beat, rng, 0.006), g)
+        for k in range(4):
+            tr.add(drum("tom", rng), humanize(t0 + (k + 0.5) * beat, rng, 0.006), 0.14, 0.4)
+        if b % 2 == 0:
+            tr.add(choir([mtof(root), mtof(root + 7), mtof(root + 12)], 8 * beat, rng, "ah", 0.8), t0, 0.42)
+            tr.add(strings([mtof(root + 12), mtof(root + 16), mtof(root + 24)], 8 * beat, rng, 0.55, 0.4), t0, 0.32)
+            tr.add(bass(mtof(root - 12), 8 * beat, rng, 200), t0, 0.55)
+        if b % 8 == 4:
+            for k, m in enumerate(RUNE):
+                tr.add(strings([mtof(m), mtof(m - 12)], beat * 1.4, rng, 0.8, 0.05), t0 + k * beat, 0.4, 0.15)
+        if b % 4 == 3:
+            tr.add(drum("metal", rng), t0 + 3 * beat, 0.35)
+    return finish(tr, "hall", 0.38)
+
+
+def m_boss_p2(rng) -> np.ndarray:
+    """보스 2단계(체력이 꺾인 뒤): 같은 프리지안 리프를 더 빠르고 빽빽하게 — 큰북 8분 + 현 떨림 + 높은 합창 + 쇠 두드림."""
+    bpm, bars = 148, 32
+    beat = 60 / bpm
+    tr = Track(bars * 4 * beat)
+    riff = [0, 1, 0, 3, 0, 1, 5, 3]
+    for b in range(bars):
+        t0 = b * 4 * beat
+        root = [38, 39, 41, 39][(b // 4) % 4]
+        for k in range(8):
+            tr.add(drum("boom" if k % 2 == 0 else "tom", rng), humanize(t0 + k * beat / 2, rng, 0.004), 0.38 if k % 4 == 0 else 0.2)
+        for k in range(16):
+            if rng.random() < 0.7:
+                tr.add(drum("frame", rng), humanize(t0 + k * beat / 4, rng, 0.004), 0.07, rng.uniform(-0.4, 0.4))
+        for k, d in enumerate(riff):
+            f = mtof(root + 12 + d)
+            tr.add(strings([f, f * 2], beat * 0.45, rng, 0.7, 0.01, 0.012) * 1.4, t0 + k * beat / 2, 0.36, -0.2)
+        if b % 4 == 0:
+            tr.add(bass(mtof(root - 12), 16 * beat, rng, 300), t0, 0.5)
+            tr.add(choir([mtof(root + 19), mtof(root + 24)], 16 * beat, rng, "ah", 0.6), t0, 0.3)
+        if b % 2 == 1:
+            tr.add(drum("metal", rng), t0 + 3.5 * beat, 0.22)
+        if b % 8 == 7:
+            tr.add(brass_snarl(rng, 1.4, root - 38), t0 + 2 * beat, 0.5)
+    return finish(tr, "hall", 0.28)
+
+
+def m_boss_rift(rng) -> np.ndarray:
+    """균열·대심연 쪽 보스: 결정 울림(유리 노래) + 속삭이는 합창 + 낮은 맥동 북 — 사람 쪽 악기는 줄이고 낯설게."""
+    bpm, bars = 110, 28
+    beat = 60 / bpm
+    tr = Track(bars * 4 * beat)
+    for b in range(bars):
+        t0 = b * 4 * beat
+        root = [38, 39, 44, 39][(b // 4) % 4]
+        for at in (0, 1.5, 2.5):
+            tr.add(drum("boom", rng), humanize(t0 + at * beat, rng, 0.006), 0.36 if at == 0 else 0.22)
+        for k in range(8):
+            if rng.random() < 0.6:
+                tr.add(drum("shaker", rng), humanize(t0 + k * beat / 2, rng, 0.006), 0.5, rng.uniform(-0.6, 0.6))
+        if b % 4 == 0:
+            tr.add(choir([mtof(root + 12), mtof(root + 18)], 16 * beat, rng, "oo", 2.0), t0, 0.32)
+            tr.add(bass(mtof(root - 12), 16 * beat, rng, 180), t0, 0.5)
+        if b % 2 == 0:
+            tr.add(kit.shard_tinkle(rng, 1.6, 6) * 0.5, t0 + rng.uniform(0, 2) * beat, 0.5, rng.uniform(-0.5, 0.5))
+        for k in range(4):
+            m = root + 24 + [0, 1, 6, 7][(b + k) % 4]
+            tr.add(piano(m, 0.22, beat * 1.5, rng), humanize(t0 + k * beat, rng), 0.3, 0.35)
+        if b % 8 == 7:
+            tr.add(brass_snarl(rng, 1.2, root - 38 + 1), t0 + 2 * beat, 0.45)
+    return finish(tr, "rift", 0.45)
+
+
+def m_fight(rng, deep: bool = False) -> np.ndarray:
+    """보통 싸움(무리에 붙었을 때만, 끝나면 꺼짐): 낮은 맥동 현 8분 + 톰 + 손북. 들판 = D 에올리안, 지하(deep) = 프리지안·더 어둡게."""
+    bpm, bars = 104 if not deep else 96, 24
+    beat = 60 / bpm
+    tr = Track(bars * 4 * beat)
+    prog = PROG_FIELD if not deep else PROG_DARK
+    for b in range(bars):
+        t0 = b * 4 * beat
+        root, ch = prog[(b // 2) % 4]
+        for k in range(8):
+            f = mtof(root + 12 + (ch[1] if k in (3, 7) else 0))
+            tr.add(strings([f], beat * 0.42, rng, 0.35, 0.02, 0.0) * 1.3, humanize(t0 + k * beat / 2, rng, 0.004), 0.26, -0.15)
+        for at, g in ((0, 0.3), (1.5, 0.18), (2.0, 0.25), (3.0, 0.18)):
+            tr.add(drum("tom", rng), humanize(t0 + at * beat, rng, 0.005), g)
+        for k in range(8):
+            if rng.random() < 0.5:
+                tr.add(drum("frame", rng), humanize(t0 + k * beat / 2, rng, 0.006), 0.07, 0.3)
+        if b % 2 == 0:
+            tr.add(bass(mtof(root - 12 * deep), 8 * beat, rng, 200), t0, 0.4)
+        if b % 4 == 3:
+            tr.add(drum("boom", rng), t0, 0.35)
+        if b % 8 == 6:
+            tr.add(strings([mtof(root + 24 + ch[2])], 6 * beat, rng, 0.3, 1.0), t0, 0.15, 0.3)
+    return finish(tr, "hall" if not deep else "crypt", 0.3 if not deep else 0.4)
 
 
 def m_abyss_edge(rng) -> np.ndarray:
@@ -414,7 +576,13 @@ TRACKS = {
     "foundry": (m_foundry, "가라앉은 룬 공방(고대 기관 7박)"),
     "rift_whisper": (lambda r: m_rift(r, False), "속삭이는 균열"),
     "rift_crystal": (lambda r: m_rift(r, True), "결정 균열"),
-    "boss": (m_boss, "보스·네임드 싸움"),
+    "boss": (m_boss, "보스 싸움(중간 보스·던전 보스)"),
+    "boss_named": (m_boss_named, "네임드(우두머리) 싸움 — 짧고 날 선"),
+    "boss_great": (m_boss_great, "막 끝 보스 — 느리고 무거운 큰북·합창"),
+    "boss_p2": (m_boss_p2, "보스 2단계 — 더 빠르고 빽빽하게"),
+    "boss_rift": (m_boss_rift, "균열 쪽 보스 — 결정 울림·속삭이는 합창"),
+    "fight": (lambda r: m_fight(r, False), "보통 싸움(들판, 무리에 붙었을 때만)"),
+    "fight_deep": (lambda r: m_fight(r, True), "보통 싸움(지하·던전)"),
 }
 
 for _k, (_fn, _d) in TRACKS.items():

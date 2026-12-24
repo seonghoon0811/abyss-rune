@@ -80,6 +80,14 @@ var _aura: MeshInstance3D     ## 정예·네임드·보스 발밑 오라(g1.3.25
 var _aura_off := false
 var _body := "ghoul"          ## 몸 모델(g1.3.61)
 var _human := false           ## 사람 걸음·서기 동작(약탈자·노예상)
+## 순찰하는 몸(징발군, g1.3.434): cfg drill = 순찰할 때 걸음 무리. 모두 한 박자(DRILL_BEAT)로 딛는다
+const DRILL_BEAT := 0.96
+var _drill := PackedStringArray()
+var _war := PackedStringArray()
+var _war_stride := Vector2.ONE
+var _own := ""                   ## 제 동작 이름의 앞머리
+var _cue := ""                   ## 지금 하는 한 번짜리 몸짓(나팔·줄 세우기·룬 넣기)
+var _cue_t := 0.0
 var _loco := PackedStringArray(["z_idle", "z_walk", "z_run"])   ## 서기·걷기·뛰기 동작 이름(cfg "loco"로 바꿈)
 var _stride := STRIDE_GHOUL   ## 걷기·뛰기 보폭(몸 배율 1, g1.3.219)
 var _stride_trot := 0.0       ## 속보 보폭(몸 배율 1, 없으면 0)
@@ -98,7 +106,6 @@ const PIVOT_AT := 1.1          ## 라디안/초. 이보다 빨리 돌면 발을 
 const PIVOT_HOLD := 0.22
 const PIVOT_TWO := 0.3         ## 도는 중심에서 발까지(m, 몸 배율 1)
 const PIVOT_FOUR := 0.55
-const BEAST_FAMILY := ["beast", "hound", "chain_hound", "beast_alpha", "crystal_predator"]
 var _rune := -1.0             ## 켜진 룬이 차오른 높이(음수 = 꺼짐)
 var _rune_power := 0.0
 var _air := 0.0               ## 보스 도약 높이(화면, 규칙 air를 부드럽게)
@@ -120,6 +127,10 @@ func _wrap(text: String) -> String:
 	return out + line
 
 
+const BARK_GAP := 0.5     ## 대사와 머리 사이의 빈 높이(m)
+const BARK_ASIDE := 0.75  ## 옆으로 비킬 때 몸 가운데에서 글까지(m, 몸 배율 1)
+
+
 ## 큰 적은 머리가 화면 위 끝에 닿아 대사가 잘렸다(g1.3.303 오르엔): 넘친 만큼 화면 아래로 내린다. 옆으로 넘치거나
 ## 작은 지도에 덮이면 그만큼 안쪽으로 당긴다(g1.3.312 묘역의 문지기). 돌려줌 = 내렸나.
 func _keep_bark_in(cam_basis: Basis) -> bool:
@@ -136,6 +147,10 @@ func _keep_bark_in(cam_basis: Basis) -> bool:
 	var over := maxf(view.y * BARK_TOP - at.y, 0.0)
 	_bark.global_position -= cam_basis.y * (over * per_px)
 	var half := _bark_w * 0.5 / per_px
+	# 이름 위 빈 곳보다 더 내려오면 글이 몸을 덮는다(g1.3.487): 그만큼 몸 옆으로 비켜난다
+	var aside := smoothstep(BARK_GAP * 0.5, BARK_GAP * 1.5, over * per_px) * (_bark_w * 0.5 + BARK_ASIDE * scale_k)
+	_bark.global_position -= cam_basis.x * aside
+	at.x -= aside / per_px
 	var right := view.x - (view.y * BARK_MAP if at.y + over < view.y * BARK_MAP_LOW else 12.0)
 	var side := clampf(at.x, 12.0 + half, maxf(right - half, 12.0 + half)) - at.x
 	_bark.global_position += cam_basis.x * (side * per_px)
@@ -145,6 +160,7 @@ func _keep_bark_in(cam_basis: Basis) -> bool:
 ## 상태 알림(무력화·문짝이 박혔다, g1.3.231)
 var _note_t := 0.0
 var _drop_gate := false       ## 셋째 단계: 팔의 문짝을 내려놓음
+var _trail: WeaponTrail       ## 쥔 무기가 지나간 자국(이름 있는 적)
 var _relic_back := 0.0        ## 지닌 물건이 돌아올 때까지(초)
 const AURA_SHADER: Shader = preload("res://src/view/shaders/rank_aura.gdshader")
 const NOISE_TEX: Texture2D = preload("res://assets/fx/trail_noise.png")
@@ -178,27 +194,45 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 	add_child(model)
 	# g1.3.61: 몸 모델·색·뒤틀림·무기를 적 자료(balance enemies)에서 — 같은 몸 틀 × 집단 × 룬 변형으로 종류를 넓힌다
 	# (세계관 v0.7 「룬 종류 무궁무진 → 크리처도 무궁무진」, 제작은 몸 틀 × 행동 역할 × 룬 변형)
-	_body = str(cfg.get("body", "beast" if e.kind == "beast" or e.kind == "rift_beast" else "ghoul"))
-	var beastly := BEAST_FAMILY.has(_body)
+	_body = str(cfg.get("body", "ghoul"))
+	var beastly := (_body == "beast" or CharacterModel.BEAST_VARIANTS.has(_body))
 	_beastly = beastly
 	_human = str(cfg.get("anim", "")) == "human"
 	# 서기·걷기·뛰기 동작(g1.3.178): 사람 몸 기본 = 칼 서기·걷기·조깅, 활 든 수비대 궁수 = 사냥꾼 활 서기·걷기·달리기(활을 붙든 상체)
 	var lc: Array = cfg.get("loco", ["sword_idle", "walk", "jog"] if _human else ["z_idle", "z_walk", "z_run"])
 	_loco = PackedStringArray([str(lc[0]), str(lc[1]), str(lc[2])])
 	_stride = stride_for(e.kind, cfg, _body)
+	# g1.3.405: gaits = 제 몸·제 무기로 짠 걸음 무리 이름(tools/anim/foe_clips.gd). 여럿이면 마리마다 다른 걸음
+	var own: Array = cfg.get("gaits", [])
+	if not own.is_empty():
+		var g := str(own[posmod(e.id, own.size())])
+		_loco = PackedStringArray([g + "_idle", g + "_walk", g + "_run"])
+		_stride = Vector2(GiantClips.gait_speed(_loco[1]), GiantClips.gait_speed(_loco[2])) * float(cfg.get("gait_k", 1.0))   # gait_k = 다리 길이가 다른 몸의 보폭 배율
+	_own = _loco[0].trim_suffix("_idle")
+	_war = _loco
+	_war_stride = _stride
+	if cfg.has("drill"):
+		var dg := str(cfg["drill"])
+		_drill = PackedStringArray([dg + "_idle", dg + "_walk", _war[2]])
 	_stride_trot = trot_stride_for(e.kind)
 	_fly = float(cfg.get("fly", 0.0))
 	_step = fposmod(float(e.id) * 0.618, 1.0)
 	var twisted := bool(cfg.get("twist", false))
 	model.setup(false, _body)
 	model.scale = Vector3.ONE * scale_k
-	if model.anim.has_animation(_loco[0]):   # 무리가 한 박자로 숨 쉬지 않게
-		model.play_from(_loco[0], _step * model.anim.get_animation(_loco[0]).length, 1.0, 0.0)
-	_trot = model.anim.has_animation("z_trot") and _stride_trot > 0.0
+	if model.has_move(_loco[0]):   # 무리가 한 박자로 숨 쉬지 않게
+		model.play_from(_loco[0], _step * model.move_of(_loco[0]).length, 1.0, 0.0)
+	_trot = model.has_move("z_trot") and _stride_trot > 0.0
+	if cfg.has("build"):
+		var bd: Dictionary = cfg["build"]
+		model.set_build(bd)
+		model.scale = Vector3(float(bd.get("wide", 1.0)), float(bd.get("tall", 1.0)), float(bd.get("wide", 1.0))) * scale_k
 	var tint: Array = cfg.get("tint", [])
 	if tint.size() == 3:
 		model.tint_body(Color(float(tint[0]), float(tint[1]), float(tint[2])))
-	if str(cfg.get("weapon", "")) == "blade":
+	if twisted and _body.begins_with("foe_rune_"):
+		model.twist_crystals()
+	if str(cfg.get("weapon", "")) == "blade" and str(cfg.get("held", "")) == "":
 		model.hold_blade(0.62 if e.kind == "raider" else 0.75)
 	# 종류마다 실루엣(g1.3.7): 거구 = 등에 솟은 룬 결정, 뛰어드는 자 = 마르고 길쭉하게(옆 폭 88%)
 	if beastly:
@@ -211,21 +245,43 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 	elif bool(cfg.get("crystals", e.kind in ["brute", "rift_brute", "shardling"])) or \
 			((e.rank == "named" or e.rank == "boss") and e.named_id == "" and not _human and _body == "ghoul"):
 		model.add_rune_crystals(twisted)
+	if _fly <= 0.0:
+		model.plant_feet()
+		if model.plant != null:
+			model.plant.heavy = e.grand()
 	if e.crew >= 0:
 		model.add_tool(0.55)
 	if str(cfg.get("relic", "")) != "":
 		model.add_relic(str(cfg["relic"]), cfg.get("relic_fit", []))   # 네임드마다 지닌 물건(g1.3.210)
+	if str(cfg.get("held", "")) != "":
+		model.add_held(str(cfg["held"]))
+		if model.held_pole != null:
+			_trail = WeaponTrail.new()
+			add_child(_trail)
+			_trail.setup(model.held_pole, model.held_reach)
+	if str(cfg.get("cap", "")) != "":
+		model.add_headgear(str(cfg["cap"]))
 	if _fly > 0.0:
 		_add_ground_shadow(float(cfg.get("radius", 0.4)) * 2.2)
 	if cfg.has("aura"):
 		_add_aura_ring(float((cfg["aura"] as Dictionary).get("r", 7.0)))
 	# g1.3.202 늘 켜진 옅은 윤곽: 밤 들판의 어두운 짐승 무리가 한 덩어리로, 작은 기계·까마귀가 땅에 묻혀 안 보였다(게임 안 캡처).
-	# cfg edge [r, g, b, 세기], 없으면 짐승 몸(보스 빼고)만 잿불빛 0.3
-	var ed: Array = cfg.get("edge", [0.8, 0.7, 0.58, 0.3] if beastly and e.rank != "boss" else [])
-	if ed.size() == 4:
-		model.set_edge(float(ed[3]), Color(float(ed[0]), float(ed[1]), float(ed[2])))
-	if e.kind in ["lunger", "crawler", "shardling"]:
+	# cfg edge [r, g, b, 세기, 위쪽 빛(없어도 됨)], 없으면 짐승 몸(보스 빼고)은 잿불빛 0.3,
+	# 이름 있는 적은 사람이든 짐승이든 윗빛까지(어두운 옷이 땅에 묻혀 몸짓이 안 읽혔다)
+	var edge_def: Array = []
+	if e.rank == "named":
+		edge_def = [0.82, 0.74, 0.62, 0.34, 0.05]
+		if _human:   # 쇠와 검은 가죽을 걸친 수비대·약탈단은 달빛에 더 묻힌다
+			edge_def = [0.78, 0.76, 0.72, 0.5, 0.13]
+	elif beastly and e.rank != "boss":
+		edge_def = [0.8, 0.7, 0.58, 0.3]
+	var ed: Array = cfg.get("edge", edge_def)
+	if ed.size() >= 4:
+		model.set_edge(float(ed[3]), Color(float(ed[0]), float(ed[1]), float(ed[2])), float(ed[4]) if ed.size() > 4 else 0.0)
+	if _body == "ghoul" and e.kind in ["lunger", "crawler", "shardling"]:
 		model.scale = Vector3(0.88, 1.0, 0.88) * scale_k
+		if not own.is_empty():
+			_stride *= 0.88   # 폭이 준 만큼 보폭도 줄어든다
 	# 등급 표식(g1.3.25, 아트 규칙 3-4-1 「보면 안다」): 정예 = 잿불빛 결정 왕관 + 몸 주위 오라,
 	# 네임드·보스 = 뒤틀린 룬(자주) 왕관 + 금빛 룬 눈금 고리. 실루엣 크기 → 빛 개수·색 → 표식 순서로 읽힘
 	var crown := not bool(cfg.get("no_crown", false))
@@ -243,11 +299,19 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 		am.set_shader_parameter(&"twist", 1.0)
 		am.set_shader_parameter(&"veins", 1.0 if e.rank == "boss" or e.tier == "mid" else 0.0)
 		am.set_shader_parameter(&"noise_tex", NOISE_TEX)
-		if e.tier != "minor":
+		if e.tier != "minor" and not (beastly and e.rank == "named"):   # 땅 위 짐승에게는 룬이 없다
 			_add_twist_fx(e.rank == "boss" or e.tier == "mid")
-	_death_anim = "death_a" if e.id % 2 == 0 else "death_b"
+	_death_anim = _own_clip("fall", "death_a" if e.id % 2 == 0 else "death_b")
+	if model.inert != null:
+		model.inert.flow = true
 	model.merge_parts(["Drall_Gate"])   # 문지기의 문은 내려놓으면 손에서 사라진다(drop_gate)
 	_build_bar()
+
+
+## 제 몸으로 짠 동작(걸음 무리 이름 + _hit·_reel·_fall·_rise, g1.3.409)이 있으면 그것, 없으면 모두가 같이 쓰는 동작.
+func _own_clip(what: String, common: String) -> String:
+	var own := _own + "_" + what
+	return own if model.has_move(own) else common
 
 
 ## dist: 플레이어까지 거리(멀면 그리지 않음). cam_basis: 체력 막대를 카메라 쪽으로 돌리는 데 쓴다.
@@ -260,6 +324,7 @@ func render(alpha: float, delta: float, dist: float, cam_basis: Basis) -> void:
 	var near := dist < SHOW_DIST
 	visible = near and not e.gone and (e.grand() or e.state != Enemy.State.DEAD or e.loose or _dead_t < PETRIFY_TIME + CRUMBLE_TIME + FREEZE_AT)
 	model.anim.active = visible
+	model.wake(visible)
 	if not visible:
 		_placed = false
 		return
@@ -271,11 +336,13 @@ func render(alpha: float, delta: float, dist: float, cam_basis: Basis) -> void:
 		_follow.snap(Vector3(p.x, 0.0, p.y))
 		rotation.y = -e.interp_facing(alpha)
 		model.inert.clear()
+		if model.plant != null:
+			model.plant.drop()
 	else:
 		var tau := 0.025 if e.state == Enemy.State.MOVE else SOFT_POS   # 보스 기술은 예고 장판과 자리가 맞아야 한다
 		_follow.step(Vector3(p.x, 0.0, p.y), tau, delta)
 		if e.state != Enemy.State.DEAD or e.loose:
-			rotation.y = lerp_angle(rotation.y, -e.interp_facing(alpha), 1.0 - exp(-delta / SOFT_YAW))
+			rotation.y = lerp_angle(rotation.y, -e.interp_facing(alpha), 1.0 - exp(-delta / _yaw_tau(e)))
 	position = _follow.pos + Vector3(0.0, _launch_y(e) + _air + _fly_y(e) + _rise_y(e), 0.0)
 	if _shadow != null:
 		_shadow.global_position = Vector3(_follow.pos.x, 0.04, _follow.pos.z)
@@ -285,6 +352,10 @@ func render(alpha: float, delta: float, dist: float, cam_basis: Basis) -> void:
 		# g1.3.200: 싸울 때만 — 쉬는 무리까지 푸른 고리를 둘러 방마다 푸른 원이 겹쳤다
 		_aura_ring.visible = not (e.state in [Enemy.State.DEAD, Enemy.State.IDLE, Enemy.State.RETURN])
 	_drive_anim(delta)
+	if model.plant != null:
+		model.plant.goal = _plant_goal(e)
+		_drive_lunge(e)
+		_drive_thuds()
 	if e.frozen_t > 0.0 and e.state != Enemy.State.DEAD:   # 얼음(룬 변화 서리, g1.3.202): 언 동안 몸이 그 자세로 굳음
 		model.hitstop(0.1)
 		model.anim.speed_scale = 0.0
@@ -319,7 +390,8 @@ func _render_rune(delta: float) -> void:
 		_rune_power = move_toward(_rune_power, 0.0, delta * 4.0)
 		if _rune_power <= 0.0:
 			_rune = -1.0
-	model.set_overlay(_flash, hover, _rune, _rune_power, e.height * float(_cfg.get("scale", 1.0)))
+	# 우두머리는 싸우는 내내 커서가 올라가 있고 계속 맞는다: 보통 적만큼 빛나면 몸빛이 다 날아가 아이보리 덩어리로 보였다(g1.3.474, 이름 있는 적은 554)
+	model.set_overlay(_flash, hover * (0.22 if e.grand() else 0.34 if e.rank == "named" else 1.0), _rune, _rune_power, e.height * float(_cfg.get("scale", 1.0)))
 
 
 ## 띄우기(대지 가르기·룬 해방, g1.3.53): 맞은 순간부터 포물선으로 떴다 떨어진다(규칙의 묶임 시간 안).
@@ -338,7 +410,9 @@ func on_hit(crit: bool, died: bool, dir := Vector2.ZERO) -> void:
 	if dir != Vector2.ZERO and not died:
 		model.flinch(dir, (0.25 if enemy.rank == "boss" else 0.45) * (1.6 if crit else 1.0))
 		_hit_big = crit
-	_flash = (1.0 if not crit else 1.3) * (0.32 if enemy.rank == "boss" else 1.0)   # 거인은 온몸이 하얗게 날아가 동작이 안 보였다(g1.3.241)
+	_flash = (1.0 if not crit else 1.3) * (0.13 if enemy.grand() else 0.32 if enemy.rank == "boss" else 0.42)   # 온몸이 하얗게 날아가 동작이 안 보였다(거인 g1.3.241 · 나머지 g1.3.478: 여러 번 맞는 기술 앞에서 무리가 통째로 흰 그림자였다)
+	if enemy.grand() and not died:   # 거인은 칼에 멈추지 않는다: 무게는 제가 칠 때 싣는다(BlowFx)
+		return
 	model.hitstop(0.09 if crit or died else 0.06)
 
 
@@ -390,16 +464,28 @@ func _drive_anim(delta: float) -> void:
 	if _beastly and enemy.state != Enemy.State.DEAD:
 		_tick_tell(delta)
 	var e := enemy
+	if _trail != null:
+		_trail.tick(delta, e.state == Enemy.State.MOVE)
 	var st := int(e.state)
 	var entered := st != _last_state
 	_last_state = st
 	if e.state != Enemy.State.GROGGY:
 		model.position.x = 0.0
+	if not _drill.is_empty():
+		_pick_stance()
 	model.foe_gait = 0.0
 	model.set_speed(0.0)
+	if model.lean != null:   # 겨누고 버티는 자세가 석상처럼 굳지 않게(g1.3.401)
+		var busy := e.state in [Enemy.State.WINDUP, Enemy.State.RECOVER, Enemy.State.MOVE]
+		model.lean.strain = move_toward(model.lean.strain, 1.0 if busy else 0.0, delta * 4.0)
+		model.lean.strain_t = world_time + float(e.id) * 0.37
+		if model.physique != null:
+			model.physique.strike = model.lean.strain
 	match e.state:
 		_ when e.duty == "cower" and e.state != Enemy.State.DEAD:   # 담이 우는 소리에 엎드린다(외성 보루)
 			model.play("crouch" if not _beastly else "b_pant", 0.2, 1.0)
+		Enemy.State.IDLE, Enemy.State.CHASE when _cue_t > 0.0:
+			_cue_t -= delta
 		Enemy.State.IDLE when e.crew >= 0:
 			_drive_crew(e, entered)
 		Enemy.State.IDLE, Enemy.State.CHASE, Enemy.State.RETURN when e.manner != null:
@@ -428,15 +514,21 @@ func _drive_anim(delta: float) -> void:
 			if entered:
 				var a: Array = _attack_anim()
 				var rest := float(a[2]) - float(a[1])
-				model.play(str(a[0]), 0.1, clampf(rest / maxf(e.recover, 0.1), 0.8, 2.4))
+				if a.size() > 3 and model.has_move(str(a[3])):   # 닿은 뒤가 다른 동작(활: 당김 → 놓음)
+					model.play_from(str(a[3]), 0.0, 1.0, 0.05)
+				else:
+					model.play(str(a[0]), 0.1, clampf(rest / maxf(e.recover, 0.1), 0.8, 2.4))
+			elif not model.anim.is_playing():   # 거두는 동작이 먼저 끝나면 마지막 자세로 굳지 않고 제 서기로
+				model.play(_loco[0], 0.25)
 		Enemy.State.RISE:
 			if entered:
-				if model.anim.has_animation("z_spawn"):
-					model.play_from("z_spawn", 0.0, clampf(model.anim.get_animation("z_spawn").length / maxf(e.rise_time, 0.2), 0.8, 3.0), 0.0)
+				var up := _own_clip("rise", "z_spawn")
+				if model.has_move(up):
+					model.play_from(up, 0.0, clampf(model.move_of(up).length / maxf(e.rise_time, 0.2), 0.8, 3.0), 0.0)
 				else:
 					model.play(_loco[0], 0.0)
 		Enemy.State.MOVE:
-			_drive_move(e)
+			_drive_move(e, delta)
 		Enemy.State.GROGGY:
 			if e.daze_why == "relay":   # 교대: 휘청이지 않고 문짝을 내리고 선다(g1.3.231)
 				if entered:
@@ -466,7 +558,7 @@ func _drive_anim(delta: float) -> void:
 				return
 			# 무력화(g1.3.110): 크게 휘청였다가 무릎 꿇고 버팀(로아 무력화) — 머리 위에 「무력화」
 			if entered:
-				model.restart("knockback" if not _beastly else "hit_chest", 0.06, 1.0)
+				model.restart(_own_clip("reel", "knockback") if not _beastly else "hit_chest", 0.06, 1.0)
 				_groggy_t = 0.0
 			_groggy_t += delta
 			if _groggy_t > 0.7:
@@ -477,11 +569,11 @@ func _drive_anim(delta: float) -> void:
 				_hit_n += 1
 				var hs := 1.4 + 0.1 * float((enemy.id + _hit_n * 2) % 4)
 				if e.swarm and e.hits_taken == 0:
-					model.restart("z_spawn", 0.0, 1.6)   # 재 떼가 바닥에서 몸을 일으킴(g1.3.211)
+					model.restart(_own_clip("rise", "z_spawn"), 0.0, 1.6)   # 재 떼가 바닥에서 몸을 일으킴(g1.3.211)
 				elif _hit_big and not _beastly:
-					model.restart("knockback", 0.06, 1.5)
+					model.restart(_own_clip("reel", "knockback"), 0.06, 1.5)
 				else:
-					model.restart("hit_head" if (enemy.id + _hit_n) % 2 == 0 and not _beastly else "hit_chest", 0.06, hs)
+					model.restart(_own_clip("hit", "hit_head" if (enemy.id + _hit_n) % 2 == 0 and not _beastly else "hit_chest"), 0.06, hs)
 				_hit_big = false
 				_fx.cancel_telegraph(e.id)
 		Enemy.State.DEAD:
@@ -514,14 +606,14 @@ func _drive_manner(e: Enemy) -> void:
 	var m := e.manner
 	var kit := m.loco(e)
 	if e.state == Enemy.State.IDLE:
-		model.play(kit + "_wait" if model.anim.has_animation(kit + "_wait") else kit + "_idle", 0.3)
+		model.play(kit + "_wait" if model.has_move(kit + "_wait") else kit + "_idle", 0.3)
 		_gest_n = m.gest_n
 		return
 	if m.gest_n != _gest_n:
 		_gest_n = m.gest_n
-		if model.anim.has_animation(m.gest):
+		if model.has_move(m.gest):
 			model.play_from(m.gest, 0.0, 1.0, 0.18)
-			_gest_t = model.anim.get_animation(m.gest).length
+			_gest_t = model.move_of(m.gest).length
 	_gest_t -= get_process_delta_time()
 	var v := e.speed_now
 	if _gest_t > 0.05 and (m.reeling() or v < 0.3):
@@ -538,13 +630,36 @@ func _drive_manner(e: Enemy) -> void:
 		nm = kit + "_back"
 	elif absf(a) > 0.85:
 		nm = kit + ("_side_r" if a > 0.0 else "_side_l")   # 게임 각은 시계 방향이 +(y가 아래)
-	elif v > 3.2:
-		nm = m.clip("run")
+	else:   # 걷는 동작을 너무 빨리 돌려야 하면 뛴다(전엔 초속 3.2m까지 걷기를 끌어 써서 발이 미끄러졌다)
+		var run := m.clip("run")
+		var r := v / scale_k
+		if absf(log(r / GiantClips.gait_speed(run))) < absf(log(r / GiantClips.gait_speed(nm))) - 0.15:
+			nm = run
 	model.play(nm, 0.22, clampf(v / (GiantClips.gait_speed(nm) * scale_k), 0.55, 1.8))
 
 
 ## 걸음 고르기(g1.3.219): 걸음마다 재생 빠르기 = v ÷ (그 걸음 보폭 × 몸 배율) — |ln 빠르기|가 가장 작은 걸음
 ## (= 동작 1배에 가장 가까워 디딘 발이 덜 미끄러지는 걸음)을 고른다. 나는 적은 보폭 대신 속도에 맞춘 날갯짓.
+## 한 번짜리 몸짓을 시작한다(foe_cue). 빈 이름 = 그만둔다.
+func cue(what: String, t: float) -> void:
+	_cue_t = 0.0
+	var nm := _own + "_" + what
+	if what == "" or not model.has_move(nm):
+		return
+	_cue = nm
+	_cue_t = t
+	model.play_from(nm, 0.0, model.anim.get_animation(nm).length / maxf(t, 0.1), 0.12)
+
+
+## 순찰 걸음과 싸움 걸음을 바꾼다.
+func _pick_stance() -> void:
+	var want := _drill if enemy.stance == "drill" else _war
+	if want == _loco:
+		return
+	_loco = want
+	_stride = _war_stride if want == _war else Vector2(GiantClips.gait_speed(want[1]), _war_stride.y)
+
+
 func _drive_loco(v: float) -> void:
 	if _fly > 0.0:
 		var f := clampf(v / maxf(enemy.run_speed, 0.5), 0.0, 1.0)
@@ -553,6 +668,14 @@ func _drive_loco(v: float) -> void:
 	model.foe_gait = CharacterModel.FOE_LEAN if scale_k < BIG_BODY else 1.3
 	model.set_speed(v)
 	var was := _gait > 0
+	if enemy.stance == "drill" and not _drill.is_empty() and v >= 0.15 and v < 2.6:   # 발을 맞춘다: 빠르기가 조금 달라도 박자는 하나
+		var fresh := model.current != _loco[1]
+		_gait = 1
+		_pivot_t = 0.0
+		model.play(_loco[1], 0.22, 1.0)
+		if fresh:
+			model.anim.seek(fposmod(world_time, DRILL_BEAT), true)
+		return
 	if v < 0.15:
 		_gait = 0
 		_drive_pivot(was)
@@ -580,8 +703,73 @@ func _drive_loco(v: float) -> void:
 			model.play_gait(_loco[2], 0.18, clampf(rr, RUN_RATE.x, RUN_RATE.y), _step, was)
 
 
-## 제자리에서 돌 때(g1.3.250): 선 채로 팽이처럼 돌지 않고 발을 옮겨 딛는다. 발이 그리는 호의 빠르기 = 도는 빠르기 × 발 사이 반폭.
+## 몸이 도는 박자(g1.3.403): 큰 몸은 두 발로 버틸 때 느리게, 발을 옮기는 동안 성큼 돈다. 기술 중에는 예고 장판과 어긋나지 않게 바로.
+func _yaw_tau(e: Enemy) -> float:
+	if e.manner == null or e.state != Enemy.State.CHASE or model.plant == null or model.plant.gait:
+		return SOFT_YAW
+	return SOFT_YAW if model.plant.stepping() else SOFT_YAW * (9.0 if model.plant.heavy else 4.0)
+
+
+## 기술의 내딛기에 발을 맞춘다(g1.3.403): 짧으면 그만큼 한 걸음, 길면 달음질. 전엔 두 발이 선 채 몸만 밀려 나갔다.
+var _lunge_at := -1.0
+
+
+func _drive_lunge(e: Enemy) -> void:
+	var lg := e.lunge_now(e.state_t / maxf(e.tempo, 0.01)) if e.state == Enemy.State.MOVE and e.air <= 0.0 else []
+	model.plant.run = Vector3.ZERO
+	var st := e.path_now(e.state_t / maxf(e.tempo, 0.01)) if e.state == Enemy.State.MOVE and e.air <= 0.0 else {}
+	if not st.is_empty():
+		_drive_path(e, st)
+		return
+	if lg.is_empty():
+		_lunge_at = -1.0
+		return
+	var way := Vector3(e.attack_dir.x, 0.0, e.attack_dir.y)
+	if float(lg[2]) >= Enemy.LUNGE_RUN:
+		model.plant.run = way * maxf(e.speed_now, 1.0)
+	elif _lunge_at != float(lg[0]):
+		_lunge_at = float(lg[0])
+		model.plant.stride(way * float(lg[2]), (float(lg[1]) - e.state_t / maxf(e.tempo, 0.01)) * e.tempo)
+
+
+## 기술 속 발놀림(Enemy.path_now): 한 걸음 길이(몸 배율만큼)면 한 발 크게, 더 길거나 빠르면 달음질.
+func _drive_path(e: Enemy, st: Dictionary) -> void:
+	var d: Vector2 = (st["to"] as Vector2) - (st["from"] as Vector2)
+	if d.length() < 0.15:
+		return
+	var way := Vector3(d.x, 0.0, d.y)
+	if d.length() >= Enemy.LUNGE_RUN * maxf(scale_k, 1.0) or (d.length() >= 2.0 and scale_k < 1.3):
+		model.plant.run = way.normalized() * maxf(e.speed_now, 1.0)
+	elif _lunge_at != float(st["a"]):
+		_lunge_at = float(st["a"])
+		model.plant.stride(way, (float(st["b"]) - e.state_t / maxf(e.tempo, 0.01)) * e.tempo)
+
+
+## 큰 보스가 발을 내려놓은 자리에 먼지(g1.3.404): 옷자락에 발이 가려도 딛는 것이 보이게.
+func _drive_thuds() -> void:
+	if model.plant.thuds.is_empty():
+		return
+	if _fx != null and _fx.impact != null and visible:
+		for at: Vector3 in model.plant.thuds:
+			_fx.impact.dust(Vector3(at.x, 0.05, at.z), 5, 0.35 * scale_k, 1.7, 0.75, 0.4)
+	model.plant.thuds.clear()
+
+
+## 디딘 발을 땅에 붙이는 때(g1.3.403, FootPlant): 제 발걸음이 있는 걷기·뛰기, 뜬 몸, 땅에서 솟거나 쓰러지는 몸은 뺀다.
+func _plant_goal(e: Enemy) -> float:
+	if e.state in [Enemy.State.DEAD, Enemy.State.RISE] or absf(position.y) > 0.05:
+		return 0.0
+	model.plant.gait = e.state in [Enemy.State.IDLE, Enemy.State.CHASE, Enemy.State.RETURN] and e.speed_now >= 0.15
+	if model.plant.gait and e.manner == null and e.rank == "normal" and absf(model.turn_rate()) < 0.6:   # 곧게 걷는 졸개는 동작의 발걸음이 이미 맞다(값을 아낀다)
+		return 0.0
+	return 1.0
+
+
+## 제자리에서 돌 때: 디딘 발을 붙이는 뼈 보정(FootPlant)이 한 발씩 옮겨 딛게 한다. 그것이 없는 몸은 제자리걸음으로(g1.3.250).
 func _drive_pivot(was: bool) -> void:
+	if model.plant != null:
+		model.play_gait(_loco[0], 0.25, 1.0, _step, false)
+		return
 	var w := absf(model.turn_rate())
 	_pivot_t = PIVOT_HOLD if w > PIVOT_AT else _pivot_t - get_process_delta_time()
 	if _pivot_t <= 0.0:
@@ -612,7 +800,7 @@ static func stride_for(kind: String, cfg: Dictionary, body: String) -> Vector2:
 		return Vector2(float(g[0]), float(g[1]))
 	if str(cfg.get("anim", "")) == "human":
 		return STRIDE_HUMAN
-	if BEAST_FAMILY.has(body):
+	if body == "beast" or CharacterModel.BEAST_VARIANTS.has(body):
 		return STRIDE_BEAST
 	return STRIDE_GHOUL
 
@@ -620,7 +808,24 @@ static func stride_for(kind: String, cfg: Dictionary, body: String) -> Vector2:
 ## 보스·네임드 기술 동작(g1.3.110): balance boss.moves.<기술>.anim(사람 몸)·anim_claw(감염자 몸) = [[시작, 동작, 빠르기, 처음 자리]].
 ## 처음 자리 -1 = 같은 동작을 이어서 빠르기만 바꿈 → '들어 올려 멈칫(0.08배) → 확 내려침' 같은 준비 버팀을 가져온 동작으로 만든다.
 ## 시간은 규칙 기술 시간 ÷ tempo(2단계는 빨라짐).
-func _drive_move(e: Enemy) -> void:
+var _sync_at := 0.0                    ## 기술 동작이 지금 있어야 할 자리(초). 멈춤이 없었다면 재생기가 와 있을 곳
+var _sync_sp := 0.0                    ## 그 동작의 제 빠르기
+
+const SYNC_LAG := 0.025                ## 이보다 늦으면 따라잡는다(초)
+const SYNC_GAIN := 7.0
+
+
+## 기술 동작을 판정 시계에 묶는다(g1.3.473). 맞을 때마다 몸이 0.06초씩 멈추고 그만큼 늦은 채로 갔더니, 연달아 맞는 보스는
+## 판정이 지나간 뒤에야 느릿느릿 팔을 휘둘렀다. 늦은 만큼 빨리 돌려 곧 제자리로 온다.
+func _keep_time(delta: float) -> void:
+	_sync_at += delta * _sync_sp
+	if _sync_sp <= 0.0 or not model.anim.is_playing():
+		return
+	var lag := _sync_at - model.anim.current_animation_position
+	model.set_anim_speed(_sync_sp * (1.0 + clampf((lag - SYNC_LAG) * SYNC_GAIN, 0.0, 1.6)))
+
+
+func _drive_move(e: Enemy, delta: float) -> void:
 	if e.move_n != _move_n:
 		_move_n = e.move_n
 		_anim_i = 0
@@ -630,15 +835,20 @@ func _drive_move(e: Enemy) -> void:
 		var a: Array = list[_anim_i]
 		var nm := str(a[1])
 		var sp := float(a[2]) / maxf(e.tempo, 0.01)
-		if not model.anim.has_animation(nm):
+		if not model.has_move(nm):
 			# 제 뼈대 몸(균열의 어미·결정 포식자 등)엔 사람·감염자 동작 이름이 없다 → 그 몸의 공격 동작으로(멈춰 선 채 기술이 나가지 않게)
 			nm = str(_attack_anim()[0])
+		_sync_sp = sp
 		if float(a[3]) < 0.0 and model.current == nm:
 			model.set_anim_speed(sp)
 		else:
+			_sync_at = maxf(float(a[3]), 0.0)
 			model.play_from(nm, maxf(float(a[3]), 0.0), sp, 0.08)
 			model.current = nm if _beastly else model.current
 		_anim_i += 1
+	_keep_time(delta)
+	if _anim_i >= list.size() and e.air <= 0.0 and not model.anim.is_playing():
+		model.play(_loco[0] if e.manner == null else e.manner.loco(e) + "_idle", 0.25)   # 동작이 기술보다 먼저 끝남 → 제 서기로
 	if _beastly and e.speed_now > 0.1 and STEP_ANIMS.has(model.current):   # 돌며 걷는 발은 실제 빠르기에 맞춘다
 		model.set_anim_speed(clampf(e.speed_now / (_stride[int(STEP_ANIMS[model.current])] * scale_k), 0.6, 2.2))
 
@@ -676,6 +886,9 @@ func _drive_death(entered: bool, delta: float) -> void:
 		_bar.visible = false
 		return
 	_dead_t += delta
+	if enemy.kept:   # 추출병이 일으킬 수 있는 몸: 굳지 않고 누워 있다
+		_dead_t = minf(_dead_t, FREEZE_AT - 0.01)
+		return
 	if enemy.grand():   # 문을 밀어 올린 채 돌로 굳는다 — 부서지지 않고 그 팔 밑으로 지나가게 남는다
 		if _dead_t >= 3.0 and not _petrified:
 			_petrified = true
@@ -832,7 +1045,7 @@ func signal_fires(n: int, t: float) -> void:
 	end.tween_callback(_fires.queue_free)
 
 
-## 단계가 바뀜: 드랄은 셋째 단계에서 문짝을 세워 두고 싸운다 → 팔의 문짝을 끈다(문짝 마디 = tools/assets/split_gate.py).
+## 단계가 바뀜: 드랄은 셋째 단계에서 문짝을 세워 두고 싸운다 → 팔의 문짝을 끈다(문짝 마디 = tools/assets/stone_giant.py).
 func on_phase(n: int) -> void:
 	var gate := model.find_child("Drall_Gate", true, false) as Node3D
 	if gate != null:
@@ -841,6 +1054,18 @@ func on_phase(n: int) -> void:
 			gate.visible = true
 	if enemy.grand() and n < 3 and model.relic != null:
 		model.relic.visible = true
+
+
+## 문짝이 손을 떠나(leave초 뒤) 돌아올(home초 뒤) 때까지 감춘다(TossFx leash).
+func hide_gate(leave: float, home: float) -> void:
+	var gate := model.find_child("Drall_Gate", true, false) as Node3D
+	if gate == null or _drop_gate:
+		return
+	var tw := create_tween()
+	tw.tween_interval(maxf(leave, 0.01))
+	tw.tween_callback(func() -> void: gate.visible = false)
+	tw.tween_interval(maxf(home - leave, 0.01))
+	tw.tween_callback(func() -> void: gate.visible = not _drop_gate)
 
 
 func _sync_gate() -> void:
@@ -1010,7 +1235,7 @@ func _add_twist_fx(boss: bool) -> void:
 
 ## 공격 동작 [이름, 타격 순간, 길이]: 적 자료 atk(g1.3.129 새 몸)가 있으면 그것, 없으면 종류별 표.
 func _attack_anim() -> Array:
-	if enemy.attack_anim.size() == 3:   # 이번에 고른 공격의 동작(g1.3.184)
+	if enemy.attack_anim.size() >= 3:   # 이번에 고른 공격의 동작(g1.3.184)
 		return enemy.attack_anim
 	if _cfg.has("atk"):
 		return _cfg["atk"]

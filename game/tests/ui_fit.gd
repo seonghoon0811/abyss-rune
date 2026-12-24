@@ -71,6 +71,8 @@ func _fill() -> void:
 	var uid := 900
 	for k: String in Gear.EQUIP_KEYS:
 		var slot := "ring" if k.begins_with("ring") else k
+		if slot == "offhand" and g.offhand_kind == "":
+			continue   # 양손 무기: 보조 칸 잠김
 		g.equip[k] = Gear.roll_item(cfg, 40, "named", _world.rng, pl.class_id, cls, uid, 3, slot, 3)
 		uid += 1
 	while g.bag.size() < g.bag_size():
@@ -85,12 +87,12 @@ func _fill() -> void:
 			it["locked"] = true
 		else:
 			it["lit"] = 1 + k
-	g.add_mats({"light": 99999, "cinder": 999, "dust": 9999, "carve_shard": 999})
+	g.add_mats({"light": 99999, "dust": 9999})
 	g._recount_gear()
 	pl.refresh_stats()
 	for m: String in ["dungeon_01"]:
 		for mk in _world.data.map(m).markers_of("record"):
-			_world.records_read[m + "/" + str(mk["id"])] = true
+			_world.texts_read[m + "/" + str(mk["id"])] = true
 
 
 func _scan(tag: String) -> void:

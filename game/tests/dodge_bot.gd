@@ -1,13 +1,14 @@
 extends SceneTree
 ## 여러 적이 함께 칠 때 걸어서 피해지나(대시 없이). 무리마다 seeds판 × secs초.
-##   godot --headless --path . -s res://tests/dodge_bot.gd -- --packs=husk*6,hound*5+beast_alpha [--lv=3] [--react=0.4] [--speed=6.2] [--secs=45] [--seeds=4]
+##   godot --headless --path . -s res://tests/dodge_bot.gd -- --packs=husk*6,hound*5+beast_alpha [--lv=3] [--react=0.4] [--speed=6.2] [--secs=45] [--seeds=4] [--human=1]
+## human=1: 마우스 하나로 한 곳씩 눌러 피한다(손 움직이는 시간이 따로 더해지니 --react=0.2로). 0 = 공격에 피할 자리와 틈이 있나만 보는 이론값.
 ## 이름표: 종류*수 를 +로 잇는다. named:<id> = 이름 있는 이, boss:<종류>@<지도> = 그 지도의 보스 기술 묶음.
 
 const RUN := preload("res://tests/dodge_run.gd")
 
 
 func _initialize() -> void:
-	var opt := {"packs": "husk*6", "lv": "3", "react": "0.4", "speed": "6.2", "secs": "45", "seeds": "4"}
+	var opt := {"packs": "husk*6", "lv": "3", "react": "0.4", "speed": "6.2", "secs": "45", "seeds": "4", "human": "0"}
 	for arg in OS.get_cmdline_user_args():
 		var kv := arg.trim_prefix("--").split("=", true, 1)
 		if kv.size() == 2:
@@ -17,7 +18,7 @@ func _initialize() -> void:
 		var struck := 0
 		var by := {}
 		for s in int(opt["seeds"]):
-			var r := one(pack, int(opt["lv"]), 100 + s, float(opt["secs"]), float(opt["react"]), float(opt["speed"]))
+			var r := one(pack, int(opt["lv"]), 100 + s, float(opt["secs"]), float(opt["react"]), float(opt["speed"]), str(opt["human"]) == "1")
 			hits += int(r["hits"])
 			struck += int(r["struck"])
 			for k: String in r["by"]:
@@ -27,7 +28,7 @@ func _initialize() -> void:
 	quit()
 
 
-static func one(pack: String, lv: int, seed_value: int, secs: float, react: float, speed: float) -> Dictionary:
+static func one(pack: String, lv: int, seed_value: int, secs: float, react: float, speed: float, human := false) -> Dictionary:
 	var w := World.new(GameData.load_default(), seed_value, "field_01")
 	w.spawn_enabled = false
 	w.auto_on = false
@@ -54,7 +55,12 @@ static func one(pack: String, lv: int, seed_value: int, secs: float, react: floa
 				var bb := w.data.section("boss")
 				e = w.add_enemy(kind.trim_prefix("boss:").get_slice("@", 0), at)
 				e.apply_rank("boss", w.data.section("spawn"), "시험")
-				e.set_moves(bb["moves"], bb["kits_by_map"].get(kind.get_slice("@", 1), bb["kits"].get(e.kind, [])), bb["boss_cfg"])
+				var bc: Dictionary = (bb["boss_cfg"] as Dictionary).duplicate()   # World.give_moves와 같게: 차례와 몸가짐까지
+				if bb["seqs"].has(e.kind):
+					bc["seq"] = bb["seqs"][e.kind]
+				if bb["manners"].has(e.kind):
+					bc["manner"] = bb["manners"][e.kind]
+				e.set_moves(bb["moves"], bb["kits_by_map"].get(kind.get_slice("@", 1), bb["kits"].get(e.kind, [])), bc)
 			else:
 				e = w.add_enemy(kind, at)
 			e.level = lv
@@ -65,7 +71,9 @@ static func one(pack: String, lv: int, seed_value: int, secs: float, react: floa
 			e.poise = true
 			e.leash = 1e6
 			e.aggro = 60.0
+			if e.post != "" and not foes.is_empty():   # 징발군은 한 조로(줄 · 나팔 · 되살리기까지)
+				w.join_pack(e, foes[0].pack)
 			foes.append(e)
 	for e in foes:
 		e.wake()
-	return RUN.run(w, foes, secs, react, speed)
+	return RUN.run(w, foes, secs, react, speed, 1.6, human)

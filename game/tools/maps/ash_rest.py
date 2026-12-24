@@ -15,6 +15,8 @@ import shapely
 import ash_kit as K
 import ash_far_west
 import ash_west as W
+import scenes
+import water
 import settle_maps
 from bulwark_maps import sq as _bw_at
 from ash_kit import LineString, Point, Polygon, box, unary_union
@@ -100,8 +102,10 @@ def shift(o, dx, dy, key=None):
         return [round(o[0] + dx, 2), round(o[1] + dy, 2)]
     if key == 'pts':
         return [[round(p[0] + dx, 2), round(p[1] + dy, 2)] for p in o]
-    if key == 'loop':
+    if key in ('loop', 'carry'):
         return [round(o[0] + dx, 2), round(o[1] + dy, 2), *o[2:]]
+    if key == 'rounds':
+        return [[r[0], round(r[1] + dx, 2), round(r[2] + dy, 2), r[3]] for r in o]
     return o
 
 
@@ -126,7 +130,7 @@ SIG = {
     'ore': [[('ore_pile', 0, 0, 0, .9, .9), ('mine_cart', 2.6, .8, 60, .9, 1.0)], [('mine_support', 0, 0, 30, .9, 2.4), ('ore_pile', 2.4, 1.2, 40, .9, .9)], [('rock_dark_a', 0, 0, 0, 1.2, 1.6), ('ore_pile', 2.6, .4, 0, .9, .9)]],
     'chain': [[('palisade', 0, 0, 0, 1.0, 2.0), ('nm_debts', 2.2, 1, 40, .6, 1.6)], [('cage', 0, 0, 20, 1.0, 2.0), ('crate', 2.2, .6, 20, .5, .9, w_(.9))], [('st_stakes', 0, 0, 0, .5, 1.0), ('fire_pit', 1.4, 2.6, 0, .8, .5, w_(1.4)), ('banner_pole', -2, .6, 0, .35, 3.3)]],
     'fort': [[('fort_wall_low', 0, 0, 0, 1.6, 1.4), ('rubble_b', 2.8, 1.2, 0, None, 0)], [('st_stakes', 0, 0, 0, .5, 1.0), ('ash_lying_a', 1.6, 1.4, 40, .5, .4), ('weapon_rack', -2.2, .4, 0, .6, 2.0)], [('fallen_bastion', 0, 0, 30, 3.0, 3.0)]],
-    'cliff': [[('strata_wall_a', 0, 0, 20, 1.6, 2.0)], [('rock_dark_b', 0, 0, 0, 1.2, 1.6), ('dead_tree_b', 2.8, 1.2, 0, .45, 6.0)]],
+    'cliff': [[('crag_a', 0, 0, 20, 1.8, 2.0)], [('rock_dark_b', 0, 0, 0, 1.2, 1.6), ('dead_tree_b', 2.8, 1.2, 0, .45, 6.0)]],
     'sunk': [[('sunken_house', 0, 0, 30, 2.6, 2.0)], [('ld_boat', 0, 0, 60, 1.2, 1.2), ('ld_nets', 2.8, 1, 0, 1.0, 1.9)], [('town_fence_b', 0, 0, 10, None, 0), ('barrel', 1.8, .8, 0, .45, 1.0, w_(.75))]],
     'tower': [[('st_oilstand', 0, 0, 0, .6, 1.4), ('st_lamptower_b', 2.4, .8, 20, 1.2, 1.4)], [('cairn', 0, 0, 0, .6, 1.5), ('st_stakes', 2, .6, 0, .5, 1.0)]],
     'salt': [[('boulder_big', 0, 0, 0, .9, 1.2, w_(2.0)), ('sacks', 2, .6, 0, .6, .8), ('sacks', 2.8, 1.4, 50, .6, .8)], [('ld_boat', 0, 0, 60, 1.2, 1.2), ('st_stakes', 2.6, .8, 20, .5, 1.0)]],
@@ -134,6 +138,7 @@ SIG = {
     'quarry': [[('nm_quarry', 0, 0, 0, 1.2, 1.2), ('nm_t_block', 2.6, .8, 30, .8, .9)], [('nm_t_stone', 0, 0, 0, .9, 1.0), ('scaffold', 2.8, 1, 0, 1.2, 3.0)]],
     'burnt': [[('ld_char', 0, 0, 0, .5, 2.0), ('ld_char_b', 2.4, 1, 50, .5, 2.0)], [('ruin_beam', 0, 0, 40, None, 0), ('ld_char', 1.8, 1.4, 0, .5, 2.0)]],
 }
+SIG['levy'] = [[('lv_spears', 0, 0, 0, .7, 2.0), ('lv_cases', 2.6, .4, 10, 1.0, 1.0)], [('lv_standard', 0, 0, 0, .35, 4.0), ('lv_shields', 0, 2.4, 0, 1.2, 1.4)]]
 B_, D_, C_, S_ = 'beasts', 'dead', 'raiders', 'strays'
 
 
@@ -263,7 +268,7 @@ def city(s, P):
     s.find('c_rub_wall', 'rubble', (900, -620), '금 간 성벽 잔해', yaw=10), s.find('c_hid_wall', 'cache', (900, -620), '잔해에 묻힌 수비대 궤짝', look='raider_crate', hidden_by='c_rub_wall', yaw=10)
     s.markers.append(K.B.find('c_rem_room', 'remains', (903.7, -616.3), '밖에서 잠긴 방', '밖에서 잠긴 방',
            '스무 명 남짓이 문 쪽에 몰려 굳어 있다. 빗장은 바깥에서 걸렸다. 문밖에 앉은 채 굳은 사람의 창 자루에 새긴 글. 「밖이 더 위험하다. 조용해지면 열어 주기로 했다.」', yaw=40, hidden_by='c_rub_wall', flag='item_bolt'))   # 꾸밈이 다시 섞이지 않게 표식만 더한다(자리는 interact_spots로 고름)
-    s.find('c_rem_market', 'remains', (1034, -282), '시장 저울', '시장 저울', '한쪽 접시에는 보리 한 줌, 다른 쪽에는 열쇠 꾸러미. 저울은 보리 쪽으로 기울어 있다.', look='signpost', yaw=30)
+    s.find('c_rem_market', 'remains', (1034, -282), '시장 저울', '시장 저울', '한쪽 접시에는 보리 한 줌, 다른 쪽에는 열쇠 꾸러미. 저울은 보리 쪽으로 기울어 있다.', look='scales', yaw=30)
     for k, st in (('king', 15), ('south', 15), ('alley_a', 14), ('alley_b', 15), ('alley_c', 15), ('alley_d', 15), ('wall', 18)):
         shells(s, k, st, start=100 if k == 'king' else 16, trades=('barrack',) if k in ('alley_c', 'alley_d') else ('town', 'craft'))
 
@@ -314,6 +319,9 @@ def east(s, P):
     s.road('slope', [(1524, -98), (1530, 10), (1550, 110), (1540, 220), (1604, 368)], 4.5)
     s.road('mid', [(1550, 110), (1644, 90)], 4.5)
     s.road('cliff', [(1650, -160), (1730, -140), (1810, -160), (1860, -90), (1768, -30)], 4.5)
+    P.zone(s, 'e_post', '징발군 길목 초소', [(1610, 34), (1664, 34), (1676, 92), (1622, 92)], 'levy', 'levy', [11, 13], 2, 'war', edge='ruin', cover='gravel', gap=24)
+    scenes.outpost(s, 'cave', 62), scenes.convoy(s, 'cave', ((190, 1), (330, -1)))
+    scenes.tally_yard(s, (1646, 63.6))
     P.zone(s, 'e_abbey', '꺼진 등불의 길', [(1700, -110), (1930, -110), (1930, 40), (1600, 60), (1470, -30), (1470, -130), (1600, -130)], 'abbey', D_, [10, 12], 10, 'pilgrim', edge='ruin')
     P.zone(s, 'e_crow', '까마귀 벼랑', (1470, -230, 1930, -80), 'crow', B_, [10, 13], 12, 'crow', edge='rocks', cover='gravel')
     P.zone(s, 'e_dig', '고대 유적 발굴지', (1730, 30, 1930, 390), 'dig', D_, [12, 14], 16, 'war', edge='ruin', cover='gravel')
@@ -329,6 +337,7 @@ def east(s, P):
                     ('e_lamp_dig2', (1780, 288), '발굴지 남쪽'), ('e_lamp_back', (1612, 350), '목책 뒷길'), ('e_lamp_slope', (1540, 120), '서쪽 비탈'), ('e_lamp_cliff', (1840, -120), '벼랑 끝')):
         s.lamp(i, c, n)
     pack(s, 'e_named_crow', (1760, -190), 'named', '네임드'), pack(s, 'e_named_cave', (1600, 190), 'named', '네임드'), pack(s, 'b9', (1890, 100), 'elite_chest', '정예 무리', look='cart_pile', cache_name='발굴꾼의 연장 궤'), pack(s, 'e_altar', (1500, 270), 'rune_altar', '룬 제단')
+    s.find('l_post_board', 'remains', (1646, 63.6), '호송 셈판', '호송 셈판', '판자에 분필로 적었다. 「서쪽 역참 일곱. 둘 뽑음. 둘 보냄. 셋 잃음.」 보낸 둘은 따로 적었다. 「하나는 키 크고 왼손 새끼손가락 짧음. 힘 좋음. 보루로.」', look='tally_board', yaw=30, flag='item_levy_board')
     s.find('e_rem_cave', 'remains', (1706, 214), '굴 앞의 아기 신', '굴 앞의 아기 신', '아기 신 한 짝을 돌 위에 올려 두었다. 굴 안에서 다른 한 짝이 나왔다. 발은 없다.', look='traveler_pack', yaw=20)
     s.find('e_stele_crow', 'stele', (1560, -80), '벼랑 이정 비석', '벼랑 이정 비석 탁본', '「동, 등불의 집. 하루를 걸어온 이에게 하룻밤을 준다.」 하룻밤이라는 글자를 누가 긁었다.', yaw=45)
 
@@ -346,6 +355,8 @@ def south(s, P):
     s.road('orel', [(1160, 420), (1240, 410), (1320, 440), (1310, 520), (1240, 500)], 4.5)
     s.road('west', [(1192, 466), (1150, 560), (1170, 660), (1230, 720), (1270, 800)], 4.5)
     s.road('east', [(1640, 500), (1760, 480), (1820, 580), (1790, 690), (1714, 724)], 4.5)
+    P.zone(s, 's_post', '징발군 보루 초소', [(1622, 616), (1672, 604), (1704, 664), (1652, 690)], 'levy', 'levy', [15, 17], 2, 'war', edge='ruin', cover='gravel', gap=24)
+    scenes.outpost(s, 'fort', 100), scenes.convoy(s, 'fort', ((22, -1), (168, 1), (222, -1))), scenes.convoy(s, 'back', ((60, 1), (170, -1), (262, 1)))
     P.zone(s, 's_ore', '버려진 광석장', [(1100, 350), (1350, 350), (1350, 560), (1100, 640)], 'ore', 'miners', [8, 10], 14, 'burnt', look='ash', edge='rocks', cover='gravel')
     P.zone(s, 's_stock', '사슬 약탈단 목책', [(1420, 460), (1600, 460), (1600, 600), (1420, 600)], 'chain', C_, [10, 12], 10, 'caravan', edge='bank', cover='gravel')
     P.zone(s, 's_road', '약탈단이 지키는 길목', (1340, 350, 1700, 470), 'chain', C_, [9, 11], 10, 'caravan', cover='gravel')
@@ -391,7 +402,7 @@ def south(s, P):
         s.lamp(i, c, n)
     pack(s, 's_named_ore', (1300, 390), 'named', '네임드'), pack(s, 's_named_fort', (1660, 830), 'named', '네임드'), pack(s, 's_elite_ridge', (1420, 680), 'elite_chest', '정예 무리', look='cart_pile', cache_name='불에 그슬린 함'), pack(s, 's_altar', (1140, 700), 'rune_altar', '룬 제단'), pack(s, 's_elite_cliff', (1760, 540), 'elite_chest', '정예 무리', look='traveler_pack', cache_name='벼랑 밑에 떨어진 짐')
     s.find('s_rem_ore', 'remains', (1176, 436), '도망친 광부', '도망친 광부', '발목에 끊어진 룬 사슬이 감겨 있다. 고리를 돌로 수없이 내리친 자국이 있다. 발목도 성하지 않다.', look='remains_kneel', yaw=60, flag='item_chain')
-    s.find('s_rem_fort', 'remains', (1700, 696), '보루 앞의 군기', '보루 앞의 군기', '깃대를 문 쪽으로 눕혀 놓았다. 천에는 「나팔이 울리면 길을 비킬 것」이라고 적혀 있다.', look='signpost', yaw=20)
+    s.find('s_rem_fort', 'remains', (1700, 696), '보루 앞의 군기', '보루 앞의 군기', '깃대를 문 쪽으로 눕혀 놓았다. 천에는 「나팔이 울리면 길을 비킬 것」이라고 적혀 있다.', look='fallen_flag', yaw=20)
 
 
 def sunken(s, P):
@@ -422,7 +433,7 @@ def sunken(s, P):
     s.props.append(K.B.prop('st_well', (933.4, 733.6), 0, r=1.6, h=2.4))
     s.markers.append(K.B.find('f_rem3', 'remains', (935.6, 735.4), '우물가에 굳은 여자', '우물가의 신발', '아이 신발 한 짝을 품에 안고 있다. 안쪽에 「니안」이라고 바느질되어 있다. 둘레의 흙이 손톱으로 파여 있다. 무너져 내린 땅을 맨손으로 파다가 굳은 것이다.', look='remains_kneel', yaw=45, flag='item_shoe'))
     s.find('f_rub2', 'rubble', (890, 800), '내려앉은 지붕 더미', yaw=20), s.find('f_hid2', 'remains', (890, 800), '지붕에 깔린 사람', '지붕에 깔린 사람', '팔 하나로 지붕을 받친 모양 그대로다. 그 밑에 빈 요람이 있다. 요람은 비어 있었다.', hidden_by='f_rub2', yaw=20)
-    s.find('l_rem_barn', 'remains', (960, 430), '타다 만 곳간 문', '타다 만 곳간 문', '문빗장이 바깥에 걸려 있다. 안쪽 문짝에는 도끼 자국. 도끼는 안에 없다.', look='signpost', yaw=30)
+    s.find('l_rem_barn', 'remains', (960, 430), '타다 만 곳간 문', '타다 만 곳간 문', '문빗장이 바깥에 걸려 있다. 안쪽 문짝에는 도끼 자국. 도끼는 안에 없다.', look='door_leaf', yaw=30)
 
 
 def southwest(s, P):
@@ -446,7 +457,7 @@ def southwest(s, P):
                     ('g_lamp_quarry', (70, 660), '돌 깎던 터'), ('g_lamp_river', (354, 540), '강둑'), ('g_lamp_far', (-180, 224), '서쪽 끝'), ('g_lamp_bank', (352, 362), '강둑 북쪽'), ('g_lamp_mid', (264, 446), '들 가운데'), ('g_lamp_s2', (-50, 594), '못 남쪽')):
         s.lamp(i, c, n)
     pack(s, 'g_named_salt', (-90, 520), 'named', '네임드'), pack(s, 'g_elite_quarry', (220, 670), 'elite_chest', '정예 무리', look='cart_pile', cache_name='석공의 연장 함'), pack(s, 'g_altar', (260, 370), 'rune_altar', '룬 제단'), pack(s, 'g_elite_tower', (-210, 400), 'elite_chest', '정예 무리', look='traveler_pack', cache_name='등탑지기의 짐')
-    s.find('g_rem_tower', 'remains', (-140, 332), '등탑지기의 사다리', '등탑지기의 사다리', '사다리를 안에서 걷어 올렸다. 탑 위에 기름통 둘. 하나는 비었고 하나는 뜯지 않았다.', look='signpost', yaw=30)
+    s.find('g_rem_tower', 'remains', (-140, 332), '등탑지기의 사다리', '등탑지기의 사다리', '사다리를 안에서 걷어 올렸다. 탑 위에 기름통 둘. 하나는 비었고 하나는 뜯지 않았다.', look='ladder', yaw=30)
     s.find('g_stele_field', 'stele', (46, 236), '묵은 들 이정 비석', '묵은 들 이정 비석 탁본', '「남, 나루까지 반나절. 해가 있을 때 닿을 것.」 해라는 글자에 누가 동그라미를 쳤다.', yaw=45)
     s.farmstead((120, 330), 4, 'c'), s.farmstead((240, 510), 184, 'b')
     r = s.rng
@@ -632,11 +643,16 @@ def sheet(b, P, lay):
         if not k.startswith('x_'):
             s.row('cairn', s.roads[k][0], 56, s.roads[k][1] / 2 + 1.4, 0, .6, 1.5, start=24), s.row('curb_stones', s.roads[k][0], 19, -(s.roads[k][1] / 2 + .3), 0, start=16, miss=.45)
 
+    if P.id != 'ash_10':
+        scenes.roadside(s, P.sig)
+
     table = {}
     for z in s.zones:
         i = z['id']
         ms = {it[0] for g in groups(P, i) for it in g if it[0] not in ('stump', 'crate', 'rubble_a', 'barrel', 'fallen_log')}
         table[i] = (tuple(ms), tuple(P.crop[i] or ()))
+
+    dress = scenes.Dresser(s)
 
     def add(i, c):
         cr = P.crop[i]
@@ -645,12 +661,15 @@ def sheet(b, P, lay):
                 k = r.choice(cr)
                 if s.patch(c, r.uniform(-9, 9), w, h, k, fence=r.choice((0, 0, 2)) if k in ('stubble', 'dead') else 0, soil=k != 'reed'):
                     return Polygon(s.crops[-1]['pts'])
-        if not groups(P, i) or not s.free(c, 1.8):
+        if not groups(P, i):
             return None
-        g = r.choice(groups(P, i))
-        if g[0][0] == 'fallen_bastion' and not s.free(c, 15):      # 쓰러진 성벽 덩이는 길이가 30m라 넓은 빈터에만
-            g = groups(P, i)[0]
-        s.puts(g, c, r.uniform(0, 360))
+        small = [g for g in groups(P, i) if g[0][0] != 'fallen_bastion' and not any(it[0] == 'fire_pit' for it in g)]
+        if P.id == 'ash_10':                     # 처음 걷는 길은 장면 자리가 하나하나 정해져 있다(ash_far_west)
+            if not s.free(c, 1.8):
+                return None
+            s.puts(r.choice(groups(P, i)), c, r.uniform(0, 360))
+        elif not dress.put(P.sig[i], c, small):
+            return None
         return Point(c)
     print(P.id, '이름이 보이는 자리(%):', W.signs(s, clip, table, add, marks=()))
     kinds = {i: 'war' if P.sig[i] in ('fort', 'barrack', 'keep', 'town', 'brazier', 'craft', 'stones', 'grave') else 'wood' if P.sig[i] in ('pine', 'hut', 'ford', 'sunk') else 'farm' for i in P.sig}
@@ -658,6 +677,7 @@ def sheet(b, P, lay):
     if P.id == 'ash_03':
         s.put('hay_rot', (272, -229), 40, 1.1, 1.8, force=True, w=2.7)   # 묵은 밭 끝 한 자리가 휑했다(볼거리까지 16.1m)
     m = s.build(P.spawn, P.about, clip, *P.camp)
+    water.flood(s, m, clip)
     if s.gates:
         m['gates'] = s.gates
     if GUESTS.get(P.id):
@@ -690,7 +710,16 @@ def _one(k):
         m = (ash_west if k == -2 else ash_mid).build(b)
         return m, m['id'], None
     P, lay = SHEETS[k]
-    return sheet(b, P, lay), P.id, LEVELS[P.id]
+    m = sheet(b, P, lay)
+    if P.id == 'ash_10':
+        ash_far_west.clear_view(m)
+        ash_far_west.road_foes(m)
+        water.trod(m, ash_far_west.MARCH, 8.4)
+    if P.id == 'ash_07':
+        scenes.stuck_convoy(scenes.Late(m), (1640, 516))
+    if P.id == 'ash_06':
+        water.trod(m, [(1637.0, 59.0), (1655.0, 67.6)], 7.5)   # 초소 마당: 끌려온 사람과 수레가 길에서 셈판 앞으로 드나든 자국
+    return m, P.id, LEVELS[P.id]
 
 
 def build(b):

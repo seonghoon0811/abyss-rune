@@ -87,3 +87,27 @@ func test_recall_keeps_dungeon_state() -> void:
 	check(w.player.pos.distance_to(at) < 1.5, "떠난 자리")
 	check(not w.enemies.has(victim), "쓰러뜨린 적은 그대로 없음")
 	eq(w.enemies.size(), n0 - 1, "남은 적 수 그대로(다시 생기지 않음)")
+
+
+## 화면이 불러오는 가림막을 먼저 띄울 때까지 이동이 기다린다(g1.3.399). 들판 장을 걸어 넘는 것은 기다리지 않는다.
+func test_travel_waits_for_cover() -> void:
+	var w := World.new(default_data(), 1, "ash_01")
+	w.spawn_enabled = false
+	w.enemies.clear()
+	w.hold_travel = true
+	w._pending_map = "dungeon_01"
+	_run(w, PlayerCmd.new(), 0.2)
+	check(w.travel_waiting() and w.map.id == "ash_01", "가림막이 뜰 때까지 넘어가지 않음")
+	w.go_through()
+	check(not w.travel_waiting() and w.map.id == "dungeon_01", "넘어감")
+	w.enemies.clear()
+	w.player.place(w.nav.nearest_walkable(w.map.spawn + Vector2(20, 0), 30.0))
+	w.events.drain()
+	w._recall_wait = true
+	check(w.travel_waiting(), "귀환도 기다림")
+	w.go_through()
+	check(w.map.id == "ash_01" and _has(w.events.drain(), &"recall_done"), "귀환 마침")
+	w._pending_map = "ash_02"
+	w._pending_arrive = w.player.pos
+	w._walked = true
+	check(not w.travel_waiting(), "걸어 넘는 장은 바로")

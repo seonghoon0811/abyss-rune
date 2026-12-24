@@ -9,6 +9,7 @@ extends SceneTree
 ##   무리 결과: k1 = 첫 타 뒤 1초 안에 쓰러진 수, t90 = 90%가 쓰러지기까지 초, bursts = 패시브 터짐 수.
 ## 진화·전직·공명 세트처럼 아직 게임에 없거나 고르기에 따라 갈리는 힘은 넣지 않는다.
 
+const Hand := preload("res://tests/human_hand.gd")
 const FIGHTS := {
 	"beast": [["beast", ""]], "husk": [["husk", ""]], "warden": [["warden", ""]],
 	"pack": [["husk", ""], ["husk", ""], ["husk", ""], ["husk", ""], ["husk", ""], ["husk", ""]],
@@ -31,6 +32,7 @@ var _only: PackedStringArray = []
 var _sets: PackedStringArray = []
 var _out := ""
 var _pack := 0
+static var lantern_text := ""   ## 등불(룬:단[:기술 칸],…) — 예 burst:2:skill_q,chain:1
 static var tree_text := ""   ## 패시브 나무(Growth.tree_set_text 꼴) — boss_bot도 dress로 함께 씀
 
 
@@ -49,6 +51,7 @@ func _initialize() -> void:
 			"set": _sets.append(v)
 			"out": _out = v
 			"tree": tree_text = v
+			"lantern": lantern_text = v
 			"pack": _pack = v.to_int()
 	var base := GameData.load_default()
 	var bal := base.balance.duplicate(true)
@@ -80,6 +83,10 @@ func _initialize() -> void:
 static func _set_path(bal: Dictionary, st: String) -> void:
 	var kv := st.split("=")
 	var path := kv[0].split(".")
+	for i in range(path.size() - 2, 0, -1):   # 큰 칸 id(agi.arc1)는 점까지 한 이름
+		if path[i - 1] == "nodes":
+			path[i] += "." + path[i + 1]
+			path.remove_at(i + 1)
 	var node: Variant = bal
 	for i in path.size() - 1:
 		node = node[path[i].to_int()] if node is Array else node[path[i]]
@@ -95,11 +102,11 @@ static func _step_of(tab: Array, lv: int) -> int:
 
 
 ## 그 레벨에 권하는 차림.
-func _dress(w: World, lv: int) -> void:
-	dress(w, lv, _gear)
+func _dress(w: World, lv: int, luck := 0) -> void:
+	dress(w, lv, _gear, 6, false, luck)
 
 
-static func dress(w: World, lv: int, gear := true, picks := 6, low := false) -> void:
+static func dress(w: World, lv: int, gear := true, picks := 6, low := false, luck := 0) -> void:   # luck = 판마다 다른 차림(0이면 옛 한 벌)
 	var pl := w.player
 	var g := pl.growth
 	pl.set_level(lv, 0.0)
@@ -115,7 +122,7 @@ static func dress(w: World, lv: int, gear := true, picks := 6, low := false) -> 
 	if gear:
 		var cfg: Dictionary = w.data.balance["gear"]
 		var cls: Dictionary = w.data.balance["classes"]
-		var rng := Rng.new(lv * 31 + 5)
+		var rng := Rng.new(lv * 31 + 5 + luck * 7919)
 		var grade := 1 if lv < 5 else (2 if lv < 20 else 3)
 		if low:   # 한 등급 아래(대충 끼운 사람). g1.3.319까지는 20레벨부터도 1등급을 입혀 두 등급 아래였다
 			grade = maxi(grade - 1, 1)
@@ -135,11 +142,21 @@ static func dress(w: World, lv: int, gear := true, picks := 6, low := false) -> 
 				continue
 			for n in (0 if low else _step_of(LIT, lv)):
 				var al := Gear.awaken_lines(best)
-				Gear.pour(cfg, best, int(al[0]) if not al.is_empty() else -1, "ember", rng, {})
+				Gear.pour(cfg, best, int(al[0]) if not al.is_empty() else -1, rng, {})
 			g.equip[key] = best
 		g._recount_gear()
 	if tree_text != "":
 		g.tree_set_text(tree_text)
+	if lantern_text != "":   # 빛 값은 따지지 않고 그대로 켠다(그 레벨에 되는 만큼인지는 부르는 쪽이 고름)
+		for part in lantern_text.split(","):
+			var p := part.split(":")
+			g.lantern.gain(p[0])
+			g.lantern.lit[p[0]] = p[1].to_int()
+			if p.size() > 2:
+				g.lantern.hang(p[0], str(g.skill_slots.get(p[2], "")))
+		g.tree_dirty()
+		pl.rebuild_skills()
+		pl.tree_changed()
 	pl.rebuild_skills()
 	pl.refresh_stats(true)
 
@@ -148,7 +165,7 @@ func _fight(bal: Dictionary, input: Dictionary, lv: int, id: String, seed_value:
 	var data := GameData.from_dicts(bal.duplicate(true), input)
 	data.class_id = _cls
 	var w := World.new(data, seed_value, "test_open")
-	_dress(w, lv)
+	_dress(w, lv, seed_value)
 	var pl := w.player
 	pl.rune = float(bal["player"].get("rune_start", 50.0))
 	var foes: Array[Enemy] = []
@@ -170,7 +187,7 @@ func _fight(bal: Dictionary, input: Dictionary, lv: int, id: String, seed_value:
 		e.apply_rank(str(m[1]), data.section("spawn"), "")
 		var g := pl.growth.cfg
 		var el := lv + _dlv
-		e.set_level(el, pow(float(g["enemy_hp_lv"]), float(el - 1)), pow(float(g["enemy_dmg_lv"]), float(el - 1)) * (Enemy.boss_early(el, data.section("spawn")) if e.rank == "boss" else 1.0))
+		e.set_level(el, pow(float(g["mob_hp_lv"] if e.rank == "normal" else g["enemy_hp_lv"]), float(el - 1)), pow(float(g["enemy_dmg_lv"]), float(el - 1)) * (Enemy.boss_early(el, data.section("spawn")) if e.rank == "boss" else 1.0))
 		if str(m[1]) != "":
 			w.give_moves(e)
 		foes.append(e)
@@ -180,6 +197,7 @@ func _fight(bal: Dictionary, input: Dictionary, lv: int, id: String, seed_value:
 	for e in foes:
 		hp_all += e.hp_max
 	var cmd := PlayerCmd.new()
+	var hand := Hand.new(seed_value)   # 사람 손: 마우스 하나, 한 번에 한 곳(tests/human_hand.gd)
 	var hurts: Array = []
 	var casts := 0
 	var skill_t := 0.0
@@ -209,7 +227,7 @@ func _fight(bal: Dictionary, input: Dictionary, lv: int, id: String, seed_value:
 					break
 		var hp0 := pl.hp + pl.ward
 		var was := pl.act
-		w.step(cmd)
+		w.step(hand.act(w, cmd))
 		if pl.pos.distance_to(ARENA_C) > ARENA_R:   # 보스 방 벽 — 뒤로 뛰는 기술만 쓰다 보스가 돌아가 버리는 일을 막음
 			pl.pos = ARENA_C + (pl.pos - ARENA_C).limit_length(ARENA_R)
 		if pl.act == Player.Act.SKILL:

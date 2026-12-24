@@ -10,6 +10,9 @@ const ZONE_NOTICE_K := 0.125   ## 알림 띠 윗변 = 화면 높이 × 이 값(9
 const NOTICE_TIME := 2.6
 
 var _horn_told := 0                   ## 교대 나팔을 몇 번 알렸나
+var edict_sign := EdictSign.new()        ## 공방의 규정판
+var _law_told: Dictionary = {}
+var _law_at := -99999
 var _bell_told := 0                   ## 묘소의 큰 종을 몇 번 알렸나
 var _version := ""
 var _banner_queue: Array = []   ## [글, 순위] — 떠 있는 띠가 끝나면 차례로(겹쳐 덮지 않음)
@@ -53,6 +56,7 @@ var _todo := Label.new()    ## 지금 할 일 한 줄(작은 지도 구역 이�
 var _todo_flash := 0.0
 var craft: CraftWindow      ## 두르간 잿불 화로(g1.3.195 — 빛 붓기·룬 모으기·부수기)
 
+signal book_requested(id: String)   ## 창 안에서 메뉴 읽는 창(맹세·등불)을 부름 → main이 멈추고 연다
 signal menu_requested       ## 메뉴 단추 → main이 일시 정지 메뉴를 연다
 var _world: World
 var _down := ColorRect.new()
@@ -227,6 +231,12 @@ func setup(version: String, _stage: String, world: World) -> void:
 	_zone.add_theme_constant_override("outline_size", 5)
 	_zone.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_zone)
+	edict_sign.anchor_left = 1.0
+	edict_sign.anchor_right = 1.0
+	edict_sign.offset_left = mm_cx - Minimap.SIZE.x * 0.5 - 220.0   # 작은 지도 왼쪽: 화면 위 제목·적 체력과 겹치지 않게
+	edict_sign.offset_right = edict_sign.offset_left + 220.0
+	edict_sign.offset_top = 30.0
+	add_child(edict_sign)
 	_rule(_zone_rule, 220.0)
 	_zone_rule.anchor_left = 1.0
 	_zone_rule.anchor_right = 1.0
@@ -364,6 +374,7 @@ func setup(version: String, _stage: String, world: World) -> void:
 	world_map.setup(world, minimap)
 	minimap.clicked.connect(world_map.toggle_full)
 	window = InfoWindow.new()
+	window.book_requested.connect(func(id: String) -> void: book_requested.emit(id))
 	add_child(window)
 	window.setup(world, bar)
 	talk = TalkWindow.new()
@@ -384,8 +395,23 @@ func setup(version: String, _stage: String, world: World) -> void:
 	add_child(class_select)
 	class_select.setup(world.data)
 	slots = CharacterSlots.new()
-	add_child(slots)
+	var over := CanvasLayer.new()   # 캐릭터 고르는 동안 나머지 창·막대를 통째로 숨길 수 있게 따로 얹는다(solo)
+	over.layer = layer + 1
+	add_child(over)
+	over.add_child(slots)
 	slots.setup(world.data)
+
+
+## 캐릭터 고르기만 보이기(on) / 나머지를 서서히 되돌리기.
+func solo(on: bool) -> void:
+	visible = not on
+	if on:
+		return
+	for c: Node in get_children():
+		if c is CanvasItem and (c as CanvasItem).self_modulate.a > 0.0 and (c as CanvasItem).modulate.a >= 1.0:
+			var ci := c as CanvasItem
+			ci.modulate.a = 0.0
+			create_tween().tween_property(ci, "modulate:a", 1.0, 0.9)
 
 
 ## 메뉴 단추·키: 캐릭터·가방·스킬 = 창(같은 것을 다시 누르면 닫힘), 지도 = 큰 지도, 메뉴 = 일시 정지 메뉴.
@@ -397,6 +423,23 @@ func _on_dock(kind: String) -> void:
 			world_map.toggle_full()
 		"menu":
 			menu_requested.emit()
+
+
+## 메뉴 룬 고리에서 고른 창. 아직 없는 창은 알림 한 줄(거짓으로 열린 척하지 않음).
+func open_from_menu(id: String) -> void:
+	match id:
+		"char_info":
+			window.open("char")
+		"gear":
+			window.open("bag")
+		"skill":
+			window.open("skills")
+		"worldmap":
+			world_map.toggle_full()
+		_:
+			for it: Array in GameMenu.RING:
+				if str(it[0]) == id:
+					show_banner("%s 창은 아직 만드는 중" % str(it[1]), 1)
 
 
 ## 장식 줄(구운 청동 줄 그림) 하나.
@@ -466,15 +509,22 @@ func on_events(list: Array[Dictionary]) -> void:
 				var src := {"sera_gift": "횃불지기 세라가 첫 룬을 건넨다", "first_hold": "되찾은 거점의 등불 곁에서 룬을 찾았다",
 					"first_named": "쓰러진 자의 몸에서 룬이 흩어지지 않고 남았다", "first_boss": "문지기의 몸에 박혀 있던 룬",
 					"vendor": "가면 쓴 행상인에게서 룬을 샀다"}
-				show_banner("새 그릇 룬 · %s" % str(e["name"]), 2)
+				show_banner("새 자동 룬 · %s" % str(e["name"]), 2)
 				_say("%s · %s" % [str(src.get(str(e["source"]), "룬을 얻었다")),
-					"그릇에 담겨 스스로 터진다" if bool(e["in_vessel"]) else "그릇 칸이 차 있다 · K 스킬 창에서 바꿔 담기"])
-			&"glyph_gained":   # g1.3.180 룬 글자(정해진 곳에서 확정)
+					"칸에 담겨 스스로 터진다" if bool(e["in_vessel"]) else "자동 룬 칸이 차 있다 · K 스킬 창에서 바꿔 담기"])
+			&"lantern_rune":   # 등불에 걸 룬(12-23, 정해진 곳에서 반드시)
+				show_banner("%s의 룬을 얻었다" % str(e["name"]), 2)
+				var got := {"sera": "횃불지기 세라가 첫 룬을 등불에 걸어 준다", "stele": "비석에 박혀 있던 룬이 떨어져 나왔다",
+					"altar": "제단의 룬이 등불로 옮겨 왔다", "named": "쓰러진 자의 몸에 박혀 있던 룬", "boss": "문지기의 몸에 박혀 있던 룬"}
+				_say("%s의 룬 · %s · 메뉴의 등불에서 빛을 부어 켠다" % [str(e["name"]), str(got.get(str(e["how"]), "등불로 옮겨 왔다"))])
+			&"glyph_gained" when str(e.get("form", "")) == "":   # 이 직업이 아직 쓸 수 없는 룬 기술은 알리지 않음(배울 것이 없는데 배우라고 뜨던 것)
+				pass
+			&"glyph_gained":   # g1.3.180 룬 기술(정해진 곳에서 확정)
 				var how := {"sera": "횃불지기 세라가 첫 글자를 새겨 준다", "stele": "비석에 새겨진 글자를 떴다",
 					"altar": "제단 돌에 남은 글자가 손에 옮아 붙었다", "named": "쓰러진 자가 지니고 있던 글자", "boss": "문지기가 지키던 글자"}
-				show_banner("새 룬 글자 · 「%s」" % str(e["name"]), 2)
+				show_banner("새 룬 기술 · 「%s」" % str(e["name"]), 2)
 				var form := str(e.get("form", ""))
-				_say("%s · 「%s」(%s)%s · K 스킬 창 룬 글자에서 배운다" % [str(how.get(str(e["how"]), "룬 글자를 얻었다")), str(e["name"]),
+				_say("%s · 「%s」(%s)%s · K 스킬 창 룬 기술에서 배운다" % [str(how.get(str(e["how"]), "룬 기술을 얻었다")), str(e["name"]),
 					str(e["gloss"]), (" — 이 손으로 쓰면 「%s」" % form) if form != "" else ""])
 			&"zone_entered":
 				if _about_t < 2.0:
@@ -516,6 +566,19 @@ func on_events(list: Array[Dictionary]) -> void:
 				show_banner(str(e["name"]), 1)
 			&"relay_lit":
 				_say("계단 앞 룬이 켜졌다 · 교대 시각이다")
+			&"law_edict":
+				edict_sign.flash()
+			&"law_knock":
+				_law_say("벽이 대답한다 · 곧 벽 속 광부들이 이 자리로 나온다")
+			&"law_beam_warn":
+				_law_say("규정을 어긴 자리에 빛이 떨어진다 · 적도 마찬가지다")
+			&"delayed_strike":
+				if str(e["sub"]) == "late_shadow":
+					_law_say("그림자가 늦게 따라 한다")
+			&"law_pour":
+				_law_say("결정이 가둔 소리가 쏟아졌다 · 금이 갔다" if not bool(e["broken"]) else "결정이 깨졌다")
+			&"law_red_warn":
+				_law_say("결정이 내 비명을 담았다 · 비켜야 한다")
 			&"bell_warn":
 				if str(e["room"]) != "" and _bell_told < 2:   # 처음 두 번만 말하고, 그 뒤엔 빛과 소리로 안다
 					_say("관의 새김이 켜졌다 · 곧 큰 종이 울린다")
@@ -551,6 +614,9 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"lamp_lit":
 				if not bool(e.get("quiet", false)):
 					show_banner("귀환 등불 · %s · 숨등이 커졌다" % str(e["name"]), 1)
+					var lan := _world.player.growth.lantern
+					if lan.on() and lan.lamps > 0 and lan.lamps % maxi(int(lan.cfg.get("lamps_per", 12)), 1) == 0 and lan.lamps <= int(lan.cfg.get("lamps_per", 12)) * int(lan.cfg.get("lamps_max", 10)):
+						_say("밝힌 등이 %d개 · 등불에 빛 하나가 더 모였다" % lan.lamps)
 			&"hit":
 				target.on_hit(int(e["id"]))
 			&"auto_afterimage":
@@ -721,11 +787,14 @@ func _on_level_up(e: Dictionary) -> void:
 		parts.append("%s 칸이 열렸다" % str(names.get(str(k), str(k))))
 	if int(e.get("pts", 0)) > 0:
 		parts.append("단련 점 %d · K 스킬 창에서 배우기" % int(e["pts"]))
+	var lan := g.lantern
+	if lan.on() and lan.light_from_level(g.level) > lan.light_from_level(g.level - int(e.get("ups", 1))):
+		parts.append("등불에 빛이 모였다" + (" · 메뉴의 등불에서 룬을 켤 수 있다" if not lan.owned.is_empty() else ""))
 	var gift_lv := int(g.cfg.get("rune_gift_lv", 3))
 	if int(e["level"]) >= gift_lv and not g.flags.has("sera_gift") and not _world.in_camp():
-		parts.append("그릇이 열렸다 · 야영지의 횃불지기 세라에게")
+		parts.append("자동 룬 칸이 열렸다 · 야영지의 횃불지기 세라에게")
 	if (e.get("opened", []) as Array).has("skill_e") and g.glyphs.is_empty() and not _world.in_camp():
-		parts.append("첫 룬 글자는 야영지의 세라에게")
+		parts.append("첫 룬 기술은 야영지의 세라에게")
 	if not parts.is_empty():
 		_say(" · ".join(parts))
 
@@ -804,6 +873,15 @@ func dismiss_notice() -> bool:
 		_about_x.visible = false
 		return true
 	return false
+
+
+## 던전의 규칙을 처음 겪을 때만 한 줄(같은 글은 한 번 접속에 두 번까지).
+func _law_say(text: String) -> void:
+	var n := int(_law_told.get(text, 0))
+	if n < 2 and (n == 0 or Time.get_ticks_msec() - _law_at > 20000):
+		_law_told[text] = n + 1
+		_law_at = Time.get_ticks_msec()
+		_say(text)
 
 
 ## 화면 위 설명 줄(지도 about과 같은 자리, 5초).
@@ -973,6 +1051,8 @@ func toggle_fps() -> void:
 
 ## 0.5초마다 평균 프레임 수와 그 사이 최저를 표시. 60 아래면 노랑, 40 아래면 빨강.
 func tick(delta: float) -> void:
+	if _world != null:
+		edict_sign.tick(delta, _world.laws, float(_world.data.section("laws")["edict"]["every"]))
 	_cast.queue_redraw()
 	minimap.tick()
 	bar.tick(delta)
@@ -1011,7 +1091,8 @@ func tick(delta: float) -> void:
 	_todo_flash = maxf(_todo_flash - delta * 0.35, 0.0)
 	_todo.visible = minimap.visible and todo != ""
 	_todo.modulate = Color(1, 1, 1).lerp(Color(1.5, 1.4, 1.2), _todo_flash)
-	speech.visible = not world_map.is_full() and not menu.visible and not class_select.visible and not slots.visible
+	# 12-23 3차: 큰 창(짐·캐릭터·스킬·대화·대장간)이 열리면 그 뒤로 반쯤 잘려 남던 말풍선을 숨김
+	speech.visible = not world_map.is_full() and not menu.visible and not class_select.visible and not slots.visible and not window.visible and not talk.visible and not craft.visible
 	speech.tick(delta)
 	if _zone_flash > 0.0:
 		_zone_flash = maxf(_zone_flash - delta * 0.5, 0.0)
@@ -1026,8 +1107,10 @@ func tick(delta: float) -> void:
 	# 지도를 편 동안 이름 띠·목표 글자가 지도 뒤로 비치지 않게(성훈 님 12-22 캡처)
 	_banner.visible = not world_map.visible
 	_banner_rule.visible = _banner.visible
-	_about.visible = _banner.visible
-	if world_map.visible:
+	# 12-23 3차: 옆 창(대화·짐·대장간)이 열리면 긴 설명 줄이 창 밑으로 잘려 지나감 → 설명 줄은 숨기고 제목 띠만
+	var side_open := window.visible or talk.visible or craft.visible
+	_about.visible = _banner.visible and not side_open
+	if world_map.visible or side_open:
 		_about_x.visible = false
 	elif _about_said and _about_t > 0.0:
 		_about_x.visible = true

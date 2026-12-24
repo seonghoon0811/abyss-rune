@@ -65,7 +65,7 @@ def cut(x: np.ndarray, a: float, b: float | None = None) -> np.ndarray:
 def _swoosh_src() -> tuple:
     """진짜 휘두름 녹음(Oculus Swoosh·Whoosh + Freesound CC0 swoosh): (소리, 가장 큰 곳 비율)."""
     out = []
-    for pre in ("SWSH_Swoosh", "WHSH_Whoosh", "FSswoosh_"):
+    for pre in ("SWSH_Swoosh", "WHSH_Whoosh", "FSswoosh_", "FSwhoosh_real_"):
         for nm in dsp.names(pre):
             x = dsp.trim(dsp._load(nm), -50)
             if len(x) < sec(0.1):
@@ -104,7 +104,7 @@ def whoosh(dur: float, rng, lo: float = 250, hi: float = 2200, peak: float = 0.4
     y = fade(y, 0.004, min(0.05, dur * 0.2))
     rs = np.sqrt(np.mean(syn ** 2)) + 1e-9
     ry = np.sqrt(np.mean(y ** 2)) + 1e-9
-    return (y * (rs / ry) * 0.85 + syn * 0.35).astype(np.float32)
+    return (y * (rs / ry) * 0.95 + syn * 0.12).astype(np.float32)   # g1.3.467: 합성 결 0.35 → 0.12
 
 
 def _whoosh_syn(dur: float, rng, lo: float, hi: float, peak: float, weight: float, q: float, ring: float) -> np.ndarray:
@@ -236,7 +236,7 @@ def fit_rec(x: np.ndarray, pk: float, dur: float, peak: float) -> np.ndarray:
     return fade(y, 0.003, min(0.06, dur * 0.25))
 
 
-def _blend(real: np.ndarray, syn: np.ndarray, k_real: float = 0.85, k_syn: float = 0.3) -> np.ndarray:
+def _blend(real: np.ndarray, syn: np.ndarray, k_real: float = 0.95, k_syn: float = 0.12) -> np.ndarray:
     rs = np.sqrt(np.mean(syn ** 2)) + 1e-9
     rr = np.sqrt(np.mean(real ** 2)) + 1e-9
     out = real * (rs / rr) * k_real + syn * k_syn
@@ -362,16 +362,26 @@ def glass_hum(dur: float, rng, freq: float = 293.66, beat: float = 0.7) -> np.nd
         t += len(c) - k
     real = real[:n]
     real *= np.sqrt(np.mean(syn ** 2)) / (np.sqrt(np.mean(real ** 2)) + 1e-9)
-    return (real * 0.9 + syn * 0.1).astype(np.float32)
+    return (real * 0.97 + syn * 0.03).astype(np.float32)   # g1.3.502: 합성 결 0.1 → 0.03
 
 
 def ancient_hum(dur: float, rng, root: float = 49.0, pulse: float = 0.5) -> np.ndarray:
-    """고대 룬 기관·도관의 맥동(혈관처럼 뛰는 낮은 윙)."""
+    """고대 룬 기관·도관의 맥동(혈관처럼 뛰는 낮은 윙) — g1.3.467부터 실제 콘트라베이스·첼로 떨림 + 문지른 큰북·징 녹음에
+    맥박 크기만 입힘(전엔 사인파 셋 + 톱니 윙이라 전자음)."""
+    import real
     p = 0.55 + 0.45 * np.clip(osc(pulse, dur), 0, 1) ** 3
+    try:
+        a = dsp.pad(real.bowed(root, dur, rng, ("cbT", "vcT", "cb")), sec(dur))[: sec(dur)]
+        r = real.rumble(dur, rng, -7)
+        r = r / (np.sqrt(np.mean(r ** 2)) + 1e-9) * (np.sqrt(np.mean(a ** 2)) + 1e-9) * 0.7
+        y = lp(a + r, 1500) * p
+        y = y / (np.sqrt(np.mean(y ** 2)) + 1e-9) * 0.35
+        air = bp(noise(dur, rng, "pink"), 2000, 6000) * 0.01
+        return (y + air).astype(np.float32)
+    except KeyError:
+        pass
     y = (osc(root, dur) * 0.7 + osc(root * 2.003, dur) * 0.35 + osc(root * 3.98, dur) * 0.12) * p
-    buzz = bp(osc(root * 2, dur, "saw"), 300, 1200) * 0.05 * p
-    air = bp(noise(dur, rng, "pink"), 2000, 6000) * 0.02
-    return (y + buzz + air).astype(np.float32)
+    return y.astype(np.float32)
 
 
 def tell_snarl(rng, dur: float = 0.6, pitch: float = 0.0) -> np.ndarray:
@@ -394,7 +404,7 @@ def tell_snarl(rng, dur: float = 0.6, pitch: float = 0.0) -> np.ndarray:
     if scr:
         sc, spk = scr[int(rng.integers(len(scr)))]
         real = real + hp(fit_rec(sc, spk, dur, 0.55), 1200) * 0.35 * (np.sqrt(np.mean(real ** 2)) / (np.sqrt(np.mean(sc ** 2)) + 1e-9))
-    out = _blend(real, syn, 0.85, 0.25)
+    out = _blend(real, syn, 0.95, 0.08)   # g1.3.467: 합성 금관 0.25 → 0.08
     return mix((out, 0, 1.0), (click * 0.6, dur * 0.55, 1.0))[: sec(dur)]
 
 

@@ -62,6 +62,12 @@ def seed_of(sid: str, i: int) -> int:
     return int(hashlib.md5(f"{sid}#{i}".encode()).hexdigest()[:8], 16)
 
 
+def _trim_end(x: np.ndarray, thr_db: float) -> np.ndarray:
+    a = np.abs(x) if x.ndim == 1 else np.abs(x).max(axis=1)
+    k = np.nonzero(a > a.max() * 10 ** (thr_db / 20))[0]
+    return x[: k[-1] + 1] if len(k) else x
+
+
 def render_one(s: Snd, i: int) -> str:
     rng = np.random.default_rng(seed_of(s.id, i))
     x = s.fn(rng, i)
@@ -71,7 +77,8 @@ def render_one(s: Snd, i: int) -> str:
     if s.norm:
         x = dsp.loud_norm(x, LOUD.get(s.cat, -18), -1.6)
     if not s.loop:
-        x = dsp.fade(dsp.trim(x, -60), 0.001, 0.03)
+        # 「timed」: 판정 박자에 맞춘 소리(보스 기술 등) — 앞의 조용한 데를 깎으면 박자가 어긋나므로 뒤만 깎는다
+        x = dsp.fade(dsp.trim(x, -60) if "timed" not in s.tags else _trim_end(x, -60), 0.001, 0.03)
     else:
         x = loop_seam(x)
     if s.rate != dsp.SR:

@@ -117,7 +117,7 @@ func _run() -> void:
 		await _shot(cm, "준비")
 	var n := 0
 	for s: Dictionary in _seq:
-		var a: Animation = cm.anim.get_animation(s["name"]) if cm.anim.has_animation(s["name"]) else null
+		var a: Animation = cm.anim.get_animation(s["name"]) if cm.has_move(s["name"]) else null
 		if str(s["name"]).begins_with("skill:"):   # 게임 안 기술 박자 그대로(ActorView 기술 표의 from·hit·warp, g1.3.398)
 			await _skill_shot(cm, str(s["name"]).substr(6))
 			n += 1
@@ -178,7 +178,7 @@ func _skill_shot(cm: CharacterModel, id: String) -> void:
 		var sk: Dictionary = ActorView.CLASS_CLIPS[cid].get("skills", {})
 		if sk.has(StringName(id)):
 			sc = sk[StringName(id)]
-	if sc.is_empty() or not cm.anim.has_animation(str(sc["anim"])):
+	if sc.is_empty() or not cm.has_move(str(sc["anim"])):
 		print(id, " 기술 없음")
 		return
 	var an := str(sc["anim"])

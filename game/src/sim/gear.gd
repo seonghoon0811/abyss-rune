@@ -11,11 +11,17 @@ extends RefCounted
 ##   speed 이동 % · cd 재사용 대기 −% · kill_hp 처치 때 생명 · rank(skill) 기술 랭크 +1.
 ## 규칙만 — 그리기·입력은 모른다. 난수는 World가 넘긴 Rng(같은 시드 = 같은 떨굼).
 
-const SLOTS := ["weapon", "helm", "armor", "gloves", "boots", "amulet", "ring"]
-## 장착 칸 8(반지 둘). 칸 이름 → 받는 부위
-const EQUIP_KEYS := ["weapon", "helm", "armor", "gloves", "boots", "amulet", "ring1", "ring2"]
+## 부위(12-23 성훈 님 장비 12칸: 무기·보조 + 투구·견갑·상의·장갑·하의·장화 + 목걸이·허리띠·반지 둘, 귀걸이 없음).
+## 보조(offhand) = 한손 무기 쪽 손(방패·손도끼·손석궁 — 무기 kits.<무기>.offhand). 양손 무기를 쥐면 낀 채로 잠김(능력치 안 셈).
+const SLOTS := ["weapon", "offhand", "helm", "shoulder", "armor", "gloves", "pants", "boots", "amulet", "belt", "ring"]
+## 장착 칸 12(반지 둘). 칸 이름 → 받는 부위
+const EQUIP_KEYS := ["weapon", "offhand", "helm", "shoulder", "armor", "gloves", "pants", "boots", "amulet", "belt", "ring1", "ring2"]
+## 룬 줄 세기(배) — 시트 04 장비_부위 O열 line_k(12칸이 되어 칸이 늘어난 만큼 새 칸의 줄을 약하게: 합이 옛 8칸과 비슷하게).
+## 값은 굴릴 때가 아니라 능력치를 셀 때·글로 보일 때 곱한다(stats_of·line_shown) — 다시 새기기·깨우기·빛 붓기가 모두 같은 원래 값을 다룸.
+const LINE_K := {"offhand": 0.36, "shoulder": 0.5, "pants": 0.5, "belt": 0.5}
+const LINE_K_SHIELD := 0.45
 const GRADE_NAMES := ["", "빈 것", "룬 스민", "각인된", "고대 유물", "왕국 세트"]
-const TIER_NAMES := ["", "I", "II", "III", "IV", "V"]   ## 노토 산스에 로마 숫자 글자(Ⅰ U+2160)가 없어 라틴 글자로
+const TIER_NAMES := ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]   ## 노토 산스에 로마 숫자 글자(Ⅰ U+2160)가 없어 라틴 글자로
 
 
 static func slot_of_key(key: String) -> String:
@@ -36,27 +42,66 @@ static func grade_color(grade: int) -> Color:
 	return Color(0.62, 0.6, 0.56)
 
 
-## 룬 줄의 단계(Ⅰ~Ⅴ): 아이템 레벨이 넘은 문턱 중 하나를 굴림(높은 것일수록 드묾).
-static func roll_tier(cfg: Dictionary, ilvl: int, rng: Rng) -> int:
-	var gates: Array = cfg.get("tier_lv", [1, 8, 18, 30, 45])
+## 이 아이템 레벨에서 열린 가장 높은 룬 줄 단계(tier_lv = 단계가 열리는 레벨들).
+static func top_tier(cfg: Dictionary, ilvl: int) -> int:
+	var gates: Array = cfg.get("tier_lv", [1])
 	var top := 1
 	for i in gates.size():
 		if ilvl >= int(gates[i]):
 			top = i + 1
-	# 가장 높은 열린 단계 50% · 하나 아래 30% · 그 아래 20%
-	var r := rng.roll()
-	var t := top if r < 0.5 else (top - 1 if r < 0.8 else top - 2)
-	return clampi(t, 1, 5)
+	return top
+
+
+## 룬 줄의 단계: 열린 단계 중 하나를 무게로 굴림. tier_w = 가장 높은 단계부터 아래로의 무게(높을수록 드묾),
+## 무게가 끝난 아래 단계는 안 나온다(깊은 곳에서 첫 단계가 나오지 않게).
+static func roll_tier(cfg: Dictionary, ilvl: int, rng: Rng) -> int:
+	var top := top_tier(cfg, ilvl)
+	var w: Array = cfg.get("tier_w", [1])
+	var tot := 0.0
+	for x: Variant in w:
+		tot += float(x)
+	var r := rng.roll() * tot
+	for i in w.size():
+		r -= float(w[i])
+		if r <= 0.0:
+			return maxi(top - i, 1)
+	return maxi(top - w.size() + 1, 1)
+
+
+## 이 줄이 오를 수 있는 끝 단계.
+static func max_tier(cfg: Dictionary, rid: String) -> int:
+	return (((cfg.get("lines", {}) as Dictionary).get(rid, {}) as Dictionary).get("tiers", [[1, 1]]) as Array).size()
+
+
+## 이 무기 종류(kind)에서 줄이 나올 무게: lines.w_by[kind]가 있으면 그것, 없으면 lines.w(없으면 100).
+static func line_w(cfg: Dictionary, rid: String, kind := "") -> float:
+	var ld: Dictionary = cfg["lines"][rid]
+	return float((ld.get("w_by", {}) as Dictionary).get(kind, ld.get("w", 100.0)))
+
+
+## 줄 하나 고르기: 줄마다 나올 무게(lines.w, 없으면 100)로.
+static func pick_line(cfg: Dictionary, pool: Array, rng: Rng, kind := "") -> String:
+	var tot := 0.0
+	for rid: Variant in pool:
+		tot += line_w(cfg, str(rid), kind)
+	var r := rng.roll() * tot
+	for rid: Variant in pool:
+		r -= line_w(cfg, str(rid), kind)
+		if r <= 0.0:
+			return str(rid)
+	return str(pool[pool.size() - 1])
 
 
 ## 이 칸에 붙을 수 있는 룬 줄(balance gear.lines 중 slots에 이 칸이 있는 것).
-static func line_pool(cfg: Dictionary, slot: String, ilvl: int) -> Array:
+static func line_pool(cfg: Dictionary, slot: String, ilvl: int, kind := "") -> Array:
 	var out: Array = []
 	var lines: Dictionary = cfg.get("lines", {})
 	for rid: String in lines:
 		if rid.begins_with("_"):
 			continue
 		var ld: Dictionary = lines[rid]
+		if ld.has("kinds") and not (ld["kinds"] as Array).has(kind):
+			continue   # 무기 전용 줄: 그 무기 종류에만 붙음
 		if (ld.get("slots", []) as Array).has(slot) and ilvl >= int(ld.get("min_lv", 1)):
 			out.append(rid)
 	return out
@@ -182,11 +227,16 @@ static func roll_item(cfg: Dictionary, ilvl: int, rank: String, rng: Rng, my_cls
 	if slot == "":
 		var sw: Dictionary = cfg.get("slot_w", {})
 		var tot := 0.0
+		var any_off := not offhand_kinds(classes, my_cls).is_empty()
 		for s: String in SLOTS:
+			if s == "offhand" and not any_off:
+				continue   # 보조를 쥘 무기가 없는 직업: 보조는 안 떨어짐
 			tot += float(sw.get(s, 1.0)) * float(slot_k.get(s, 1.0))
 		var r := rng.roll() * tot
 		slot = "ring"
 		for s: String in SLOTS:
+			if s == "offhand" and not any_off:
+				continue
 			r -= float(sw.get(s, 1.0)) * float(slot_k.get(s, 1.0))
 			if r <= 0.0:
 				slot = s
@@ -195,11 +245,18 @@ static func roll_item(cfg: Dictionary, ilvl: int, rank: String, rng: Rng, my_cls
 		var others: Array = classes.keys().filter(func(c: Variant) -> bool: return str(c) != my_cls and classes[c] is Dictionary)
 		if not others.is_empty():
 			cls = str(others[rng.range_i(0, others.size() - 1)])
+	if slot == "offhand" and offhand_kinds(classes, cls, true).is_empty():
+		slot = "weapon"   # 보조를 쥘 무기가 없는 직업(정한 부위로 굴릴 때): 무기로
 	var kind := slot
 	if slot == "weapon":
 		kind = str((classes.get(cls, {}) as Dictionary).get("weapon", "greatsword"))
+	elif slot == "offhand":
+		var ok := offhand_kinds(classes, cls)
+		if ok.is_empty():
+			ok = offhand_kinds(classes, cls, true)
+		kind = str(ok[rng.range_i(0, ok.size() - 1)])
 	var fam := roll_family(cfg, kind, rng)
-	var it := {"uid": uid, "slot": slot, "kind": kind, "cls": cls if slot == "weapon" else "", "grade": grade, "ilvl": ilvl,
+	var it := {"uid": uid, "slot": slot, "kind": kind, "cls": cls if slot in ["weapon", "offhand"] else "", "grade": grade, "ilvl": ilvl,
 		"base": roll_base(cfg, slot, ilvl, rng, kind, fam), "lines": []}
 	if fam != "":
 		it["fam"] = fam
@@ -217,11 +274,11 @@ static func roll_item(cfg: Dictionary, ilvl: int, rank: String, rng: Rng, my_cls
 			n = 3 + rng.range_i(0, 2 - 1)
 		4:
 			n = 3
-	var pool := line_pool(cfg, slot, ilvl)
+	var pool := line_pool(cfg, slot, ilvl, kind)
 	for i in n:
 		if pool.is_empty():
 			break
-		var rid := str(pool[rng.range_i(0, pool.size() - 1)])
+		var rid := pick_line(cfg, pool, rng, kind)
 		pool.erase(rid)
 		(it["lines"] as Array).append(roll_line(cfg, rid, ilvl, rng, skill_keys))
 	it["base_name"] = base_name(cfg, str(it["kind"]), ilvl, str(it.get("fam", "")))
@@ -299,11 +356,18 @@ static func make_unique(cfg: Dictionary, u: Dictionary, ilvl: int, rng: Rng, my_
 	var slot := str(u["slot"])
 	var ucls := unique_cls(cfg, str(u["id"]))
 	var cls := ucls if ucls != "" else my_cls
+	if slot == "offhand" and offhand_kinds(classes, cls, true).is_empty():
+		slot = "weapon"   # 보조를 쥘 무기가 없는 직업(정한 부위로 굴릴 때): 무기로
 	var kind := slot
 	if slot == "weapon":
 		kind = str((classes.get(cls, {}) as Dictionary).get("weapon", "greatsword"))
+	elif slot == "offhand":
+		var ok := offhand_kinds(classes, cls)
+		if ok.is_empty():
+			ok = offhand_kinds(classes, cls, true)
+		kind = str(ok[rng.range_i(0, ok.size() - 1)])
 	var fam := roll_family(cfg, kind, rng)
-	var it := {"uid": uid, "slot": slot, "kind": kind, "cls": cls if slot == "weapon" else "", "grade": 4, "ilvl": ilvl,
+	var it := {"uid": uid, "slot": slot, "kind": kind, "cls": cls if slot in ["weapon", "offhand"] else "", "grade": 4, "ilvl": ilvl,
 		"base": roll_base(cfg, slot, ilvl, rng, kind, fam), "lines": [], "unique": u.duplicate(true)}
 	if fam != "":
 		it["fam"] = fam
@@ -311,11 +375,17 @@ static func make_unique(cfg: Dictionary, u: Dictionary, ilvl: int, rng: Rng, my_
 	var taken := {}
 	for rid: Variant in (u.get("fixed", []) as Array):
 		if lines.has(str(rid)):
-			(it["lines"] as Array).append(roll_line(cfg, str(rid), ilvl, rng, []))
+			var fl := roll_line(cfg, str(rid), ilvl, rng, [])
+			if bool(u.get("fixed_top", false)):   # 두 이름의 반지(판 8): 고정 줄은 늘 가장 높은 단계의 가장 큰 값
+				var tiers: Array = (lines[str(rid)] as Dictionary).get("tiers", [[1, 1]])
+				var tt := mini(top_tier(cfg, ilvl), tiers.size())   # 이 레벨에서 열린 끝 단계
+				fl["tier"] = tt
+				fl["val"] = float((tiers[tt - 1] as Array)[1])
+			(it["lines"] as Array).append(fl)
 			taken[str(rid)] = true
-	var pool := line_pool(cfg, slot, ilvl).filter(func(r: Variant) -> bool: return not taken.has(str(r)))
+	var pool := line_pool(cfg, slot, ilvl, kind).filter(func(r: Variant) -> bool: return not taken.has(str(r)))
 	while (it["lines"] as Array).size() < 3 and not pool.is_empty():
-		var rid := str(pool[rng.range_i(0, pool.size() - 1)])
+		var rid := pick_line(cfg, pool, rng, kind)
 		pool.erase(rid)
 		(it["lines"] as Array).append(roll_line(cfg, rid, ilvl, rng, []))
 	it["base_name"] = base_name(cfg, kind, ilvl, fam)
@@ -334,12 +404,33 @@ static func make_name(cfg: Dictionary, it: Dictionary) -> String:
 ## 장비 하나가 주는 능력치 합(바탕 + 룬 줄). rank 줄은 따로(rank:skill_q).
 static func stats_of(it: Dictionary) -> Dictionary:
 	var out: Dictionary = (it.get("base", {}) as Dictionary).duplicate()
+	var k := line_k(it)
 	for l: Dictionary in it.get("lines", []):
 		var key := str(l["stat"])
 		if key == "rank":
 			key = "rank:" + str(l.get("skill", ""))
-		out[key] = float(out.get(key, 0.0)) + float(l["val"])
+			out[key] = float(out.get(key, 0.0)) + float(l["val"])
+			continue
+		out[key] = float(out.get(key, 0.0)) + float(l["val"]) * k
 	return out
+
+
+## 이 장비 룬 줄의 세기 배(LINE_K). 방패는 보조 중에서도 따로.
+static func line_k(it: Dictionary) -> float:
+	var sl := str(it.get("slot", ""))
+	if sl == "offhand" and str(it.get("kind", "")) == "shield":
+		return LINE_K_SHIELD
+	return float(LINE_K.get(sl, 1.0))
+
+
+## 보이는 줄(세기 배를 곱한 값) — 풍선·작업대 글에 씀.
+static func line_shown(it: Dictionary, l: Dictionary) -> Dictionary:
+	var k := line_k(it)
+	if k == 1.0 or str(l.get("stat", "")) == "rank":
+		return l
+	var c := l.duplicate()
+	c["val"] = float(l["val"]) * k
+	return c
 
 
 ## 빛 조각으로 부술 때 받는 수(등급별).
@@ -514,6 +605,34 @@ static func base_text(stat: String, v: float) -> String:
 			return "재사용 대기 −%.1f%%" % (v * 100.0)
 		"dash_cd":
 			return "회피 재사용 대기 −%d%%" % roundi(v * 100.0)
+		"area":
+			return "스킬 넓이 +%d%%" % roundi(v * 100.0)
+		"elite_dmg":
+			return "정예와 보스에게 주는 피해 +%d%%" % roundi(v * 100.0)
+		"burn_up":
+			return "불씨 하나를 태울 때마다 피해 +%.1f%%p" % (v * 100.0)
+		"payback":
+			return "막은 직후 기술 피해 +%d%%p" % roundi(v * 100.0)
+		"ember_wide":
+			return "불씨 하나마다 기술 넓이 +%.1f%%p" % (v * 100.0)
+		"wound_dmg":
+			return "상처를 터뜨리는 피해 +%d%%" % roundi(v * 100.0)
+		"mark_dmg":
+			return "표식이 붙은 적에게 주는 피해 +%d%%p" % roundi(v * 100.0)
+		"spread_dmg":
+			return "번진 표식의 적에게 주는 피해 +%d%%p" % roundi(v * 100.0)
+		"scatter":
+			return "표식이 옮아가는 거리 +%d%%" % roundi(v * 100.0)
+		"letter_dmg":
+			return "새긴 문자가 터지는 피해 +%d%%" % roundi(v * 100.0)
+		"recall_dmg":
+			return "창을 거둘 때 피해 +%d%%" % roundi(v * 100.0)
+		"orbit_dmg":
+			return "도는 구슬의 피해 +%d%%" % roundi(v * 100.0)
+		"reread_dmg":
+			return "되풀이해 읽은 문자의 피해 +%d%%" % roundi(v * 100.0)
+		"trace_dmg":
+			return "지나간 자취의 피해 +%d%%" % roundi(v * 100.0)
 	return "%s +%.2f" % [stat, v]
 
 
@@ -540,7 +659,7 @@ static func upgrade_cost(cfg: Dictionary, it: Dictionary, line_i: int) -> int:
 	if line_i < 0 or line_i >= lines.size():
 		return -1
 	var fc: Dictionary = cfg.get("forge", {})
-	if int(it.get("upgrades", 0)) >= int(fc.get("upgrade_max", 3)) or int(lines[line_i]["tier"]) >= 5:
+	if int(it.get("upgrades", 0)) >= int(fc.get("upgrade_max", 3)) or int(lines[line_i]["tier"]) >= max_tier(cfg, str(lines[line_i]["rune"])):
 		return -1
 	if str(lines[line_i]["stat"]) == "rank":
 		return -1
@@ -556,10 +675,10 @@ static func reroll_line(cfg: Dictionary, it: Dictionary, line_i: int, rng: Rng, 
 	var have := {}
 	for l: Dictionary in lines:
 		have[str(l["rune"])] = true
-	var pool: Array = line_pool(cfg, str(it["slot"]), int(it["ilvl"])).filter(func(r: Variant) -> bool: return not have.has(str(r)))
+	var pool: Array = line_pool(cfg, str(it["slot"]), int(it["ilvl"]), str(it.get("kind", ""))).filter(func(r: Variant) -> bool: return not have.has(str(r)))
 	if pool.is_empty():
 		pool = [str(lines[line_i]["rune"])]
-	lines[line_i] = roll_line(cfg, str(pool[rng.range_i(0, pool.size() - 1)]), int(it["ilvl"]), rng, skill_keys)
+	lines[line_i] = roll_line(cfg, pick_line(cfg, pool, rng, str(it.get("kind", ""))), int(it["ilvl"]), rng, skill_keys)
 	it["forged_line"] = line_i
 	it["name"] = make_name(cfg, it)
 	return true
@@ -585,12 +704,12 @@ static func upgrade_line(cfg: Dictionary, it: Dictionary, line_i: int, rng: Rng)
 # ------------------------------------------------------------------ 장비 손보기 2판(g1.3.195, 설계안 「장비 손보기·상점·창고 v1」 — 룬과 빛 두 축)
 # 강화 = 「빛 붓기」: 두르간의 잿불 화로에서 녹인 빛 조각을 장비 룬 홈에 부어 빛 단계(lit 0~15)를 올린다. 단마다 바탕 수치가 오르고,
 # +5·+10·+15에서 고른 룬 줄 하나가 「깨어나」 단계가 오른다. 처음 부을 때 빛 색(공명 계열 5)을 고르고, 같은 빛 색 장비를 여럿 끼면 공명.
-# 재료: 빛 축 = 빛 조각 light · 꺼지지 않는 불씨 cinder / 룬 축 = 룬 먼지 dust · 각인 파편 carve_shard. 장비는 어떤 일로도 깨지거나 단이 떨어지지 않음.
+# 재료(12-23 장비 판 8): 빛 조각 light · 룬 먼지 dust 둘뿐(각인 파편·불씨는 뺌, 옛 저장은 Growth가 룬 먼지로 돌려줌). 장비는 어떤 일로도 깨지거나 단이 떨어지지 않음.
 
-const MATS := ["light", "cinder", "dust", "carve_shard"]
-const MAT_NAMES := {"light": "빛 조각", "cinder": "꺼지지 않는 불씨", "dust": "룬 먼지", "carve_shard": "각인 파편"}
+const MATS := ["light", "dust"]
+const MAT_NAMES := {"light": "빛 조각", "dust": "룬 먼지"}
+## 옛 빛 색 이름(12-23 장비 판 8에서 빛 색·공명을 뺌 — 옛 저장의 룬석 id를 읽을 때만 씀).
 const HUES := ["ember", "blade", "frost", "storm", "shadow"]
-const HUE_NAMES := {"ember": "잿불", "blade": "칼날", "frost": "서리", "storm": "번개", "shadow": "그림자"}
 
 
 static func craft_cfg(cfg: Dictionary) -> Dictionary:
@@ -605,7 +724,9 @@ static func salvage_yield(cfg: Dictionary, it: Dictionary) -> Dictionary:
 	var spent: Dictionary = it.get("lit_spent", {})
 	var k := float((cc.get("pour", {}) as Dictionary).get("refund", 0.5))
 	for m: String in spent:
-		out[m] = int(out.get(m, 0)) + int(floorf(float(spent[m]) * k))
+		var mk := m if MATS.has(m) else "dust"   # 옛 저장의 불씨·각인 파편 몫은 룬 먼지로(판 8)
+		var n := int(floorf(float(spent[m]) * k)) * (1 if MATS.has(m) else int(V8_DUST.get(m, 1)))
+		out[mk] = int(out.get(mk, 0)) + n
 	return out
 
 
@@ -623,20 +744,23 @@ static func pour_awakens(cfg: Dictionary, it: Dictionary) -> int:
 	return 0
 
 
-## 다음 단(+n+1) 비용. {} = 더 못 부음. 빛 축(빛 조각·불씨)이 바탕, 깨우기 단엔 룬 축(룬 먼지·각인 파편)이 더 든다.
+## 다음 단(+n+1) 비용. {} = 더 못 부음. 빛 조각만(12-23 장비 판 8: 깨우기 단도 재료 없이 저절로).
 static func pour_cost(cfg: Dictionary, it: Dictionary) -> Dictionary:
 	var h: Dictionary = craft_cfg(cfg).get("pour", {})
 	var n := int(it.get("lit", 0)) + 1
 	if n > int(h.get("max", 15)):
 		return {}
-	var c := {"light": int(h.get("light", 15)) * n}
-	if n >= int(h.get("cinder_from", 11)):
-		c["cinder"] = int(h.get("cinder", 1))
-	var k := pour_awakens(cfg, it)
-	if k > 0:
-		c["dust"] = int(h.get("awaken_dust", 10)) * k
-		c["carve_shard"] = int(h.get("awaken_carve", 1)) * k
-	return c
+	return {"light": int(h.get("light", 12)) * n}
+
+
+## 깨우기 단에서 저절로 깨어날 줄: 가장 낮은 단계 줄(같으면 앞 줄). -1 = 없음.
+static func auto_awaken_line(it: Dictionary) -> int:
+	var best := -1
+	var lines: Array = it.get("lines", [])
+	for i: int in awaken_lines(it):
+		if best < 0 or int(lines[i]["tier"]) < int(lines[best]["tier"]):
+			best = i
+	return best
 
 
 ## 깨울 수 있는 줄(단계 Ⅴ 미만 · 기술 랭크 줄 아님).
@@ -644,7 +768,7 @@ static func awaken_lines(it: Dictionary) -> Array:
 	var out := []
 	var lines: Array = it.get("lines", [])
 	for i in lines.size():
-		if int(lines[i]["tier"]) < 5 and str(lines[i]["stat"]) != "rank":
+		if int(lines[i]["tier"]) < TIER_NAMES.size() - 1 and str(lines[i]["stat"]) != "rank":
 			out.append(i)
 	return out
 
@@ -659,11 +783,14 @@ static func lit_base(cfg: Dictionary, it: Dictionary, n: int) -> Dictionary:
 	return out
 
 
-## 빛 붓기 한 단(비용은 부르는 쪽이 이미 냄). hue = 처음 부을 때 빛 색(이미 있으면 무시). 깨우기 단이면 line_i 줄 단계 +1.
-static func pour(cfg: Dictionary, it: Dictionary, line_i: int, hue: String, rng: Rng, paid: Dictionary) -> bool:
+## 빛 붓기 한 단(비용은 부르는 쪽이 이미 냄). 깨우기 단(+5·+10·+15)이면 가장 낮은 단계 줄이 저절로 단계 +1(line_i < 0)
+## — line_i를 주면 그 줄(시험·옛 호출).
+static func pour(cfg: Dictionary, it: Dictionary, line_i: int, rng: Rng, paid: Dictionary) -> bool:
 	if pour_cost(cfg, it).is_empty():
 		return false
 	if pour_awakens(cfg, it) > 0 and not awaken_lines(it).is_empty():
+		if line_i < 0:
+			line_i = auto_awaken_line(it)
 		if not awaken_lines(it).has(line_i):
 			return false
 		var l: Dictionary = it["lines"][line_i]
@@ -676,8 +803,6 @@ static func pour(cfg: Dictionary, it: Dictionary, line_i: int, hue: String, rng:
 		l["val"] = maxf(roundf(v / step) * step, float(l["val"]))
 		l["tier"] = t
 		l["awake"] = int(l.get("awake", 0)) + 1
-	if not it.has("hue"):
-		it["hue"] = hue if HUES.has(hue) else "ember"
 	if not it.has("base0"):
 		it["base0"] = (it.get("base", {}) as Dictionary).duplicate()
 	var n := int(it.get("lit", 0)) + 1
@@ -688,44 +813,6 @@ static func pour(cfg: Dictionary, it: Dictionary, line_i: int, hue: String, rng:
 		sp[m] = int(sp.get(m, 0)) + int(paid[m])
 	it["lit_spent"] = sp
 	return true
-
-
-## 빛 색 바꾸기 값(이미 빛을 부은 장비만). {} = 못 바꿈.
-static func rehue_cost(cfg: Dictionary, it: Dictionary) -> Dictionary:
-	if not it.has("hue"):
-		return {}
-	var h: Dictionary = craft_cfg(cfg).get("pour", {})
-	return {"light": int(h.get("rehue_light", 10)) * maxi(int(it.get("lit", 0)), 1)}
-
-
-## 낀 장비의 빛 색 공명: {색: 그 빛 색 장비 수}.
-static func hue_counts(equip: Dictionary) -> Dictionary:
-	var out := {}
-	for k: String in equip:
-		var it: Dictionary = equip[k]
-		if it.has("hue"):
-			out[str(it["hue"])] = int(out.get(str(it["hue"]), 0)) + 1
-	return out
-
-
-## 공명 덤 능력치 {stat: 값}(balance craft.resonance: 색마다 stat과 [2개, 4개, 6개] 값 — 가장 높은 문턱 하나만).
-static func resonance_bonus(cfg: Dictionary, equip: Dictionary) -> Dictionary:
-	var rc: Dictionary = craft_cfg(cfg).get("resonance", {})
-	var need: Array = rc.get("need", [2, 4, 6])
-	var out := {}
-	var hc := hue_counts(equip)
-	for hue: String in hc:
-		var d: Dictionary = rc.get(hue, {})
-		if d.is_empty():
-			continue
-		var vals: Array = d.get("val", [])
-		var v := 0.0
-		for i in need.size():
-			if int(hc[hue]) >= int(need[i]) and i < vals.size():
-				v = float(vals[i])
-		if v > 0.0:
-			out[str(d["stat"])] = float(out.get(str(d["stat"]), 0.0)) + v
-	return out
 
 
 ## 합치기(룬 모으기): 같은 등급 n개(fuse.n)의 룬을 녹여 한 등급 위 하나. 비용 {} = 못 합침(등급이 다르거나 끝 등급).
@@ -743,10 +830,8 @@ static func fuse_cost(cfg: Dictionary, items: Array, pick_slot: bool) -> Diction
 	var c := {"dust": int(dt[mini(g - 1, dt.size() - 1)])}
 	if pick_slot:
 		c["light"] = int(f.get("slot_light", 40)) * g
-	if g + 1 >= 4:
-		if fuse_ilvl(items) < int(cfg.get("unique_lv", 15)):
-			return {}   # 유물은 이 레벨부터 — 낮은 각인된 셋으로 문턱을 넘지 못함
-		c["carve_shard"] = int(f.get("carve_to_relic", 5))
+	if g + 1 >= 4 and fuse_ilvl(items) < int(cfg.get("unique_lv", 15)):
+		return {}   # 유물은 이 레벨부터 — 낮은 각인된 셋으로 문턱을 넘지 못함
 	return c
 
 
@@ -767,11 +852,9 @@ static func fuse(cfg: Dictionary, items: Array, slot: String, rng: Rng, my_cls: 
 	return roll_item(cfg, ilvl, "boss", rng, my_cls, classes, uid, g, slot, g)
 
 
-# ------------------------------------------------------------------ 해독가 룬 해독대(g1.3.196 — 다시 새기기 · 룬 옮기기)
+# ------------------------------------------------------------------ 해독가 룬 해독대(g1.3.196 — 다시 새기기. 룬 옮기기는 12-23 장비 판 8에서 뺌)
 # 다시 새기기(디아블로4 마법부여 · LE 단조에서 실패 뺌): 룬 줄 하나를 다시 읽어 후보 셋 중 고르거나 그대로 둠. 장비마다 처음 고른 줄만(그 줄이 굳음),
 #   할 때마다 값이 reread.grow배. 깨어난 단계(빛 붓기)는 새 줄에도 그대로 남는다.
-# 룬 옮기기(디아블로4 각인 · POE2 정수와 달리 「뽑아 옮김」): 짐의 장비 A의 룬 줄 하나를 B의 줄 하나 자리에 옮겨 새김 — A는 부서져 사라짐.
-#   B 부위에 붙을 수 있는 룬이어야 하고, B에 같은 룬이 없어야 하며, 장비마다 옮겨 받은 줄은 하나(그 줄만 다시 옮겨 받을 수 있음).
 
 static func _gi(it: Dictionary) -> int:
 	return clampi(int(it.get("grade", 2)) - 2, 0, 2)
@@ -800,9 +883,6 @@ static func reread_cost(cfg: Dictionary, it: Dictionary, line_i: int) -> Diction
 	var rc: Dictionary = craft_cfg(cfg).get("reread", {})
 	var k := pow(float(rc.get("grow", 1.5)), float(it.get("rereads", 0)))
 	var out := {"dust": int(ceilf(float((rc.get("dust", [15, 30, 60]) as Array)[_gi(it)]) * k))}
-	var c := int(ceilf(float((rc.get("carve", [0, 1, 2]) as Array)[_gi(it)]) * k))
-	if c > 0:
-		out["carve_shard"] = c
 	return out
 
 
@@ -814,13 +894,13 @@ static func reread_roll(cfg: Dictionary, it: Dictionary, line_i: int, rng: Rng, 
 	var have := {}
 	for l: Dictionary in lines:
 		have[str(l["rune"])] = true
-	var pool: Array = line_pool(cfg, str(it["slot"]), int(it["ilvl"])).filter(func(r: Variant) -> bool: return not have.has(str(r)))
+	var pool: Array = line_pool(cfg, str(it["slot"]), int(it["ilvl"]), str(it.get("kind", ""))).filter(func(r: Variant) -> bool: return not have.has(str(r)))
 	var old: Dictionary = lines[line_i]
 	var offers: Array = []
 	for n in int((craft_cfg(cfg).get("reread", {}) as Dictionary).get("offers", 3)):
 		if pool.is_empty():
 			break
-		var rid := str(pool[rng.range_i(0, pool.size() - 1)])
+		var rid := pick_line(cfg, pool, rng, str(it.get("kind", "")))
 		pool.erase(rid)
 		var nl := line_at_tier(cfg, rid, int(old["tier"]), rng, skill_keys)
 		if old.has("awake"):
@@ -854,142 +934,92 @@ static func reread_pick(cfg: Dictionary, it: Dictionary, k: int) -> bool:
 	return true
 
 
-## 룬 옮기기 값과 까닭. 돌려줌 = {"cost": {...}} 또는 {"why": 못 하는 까닭}.
-static func move_check(cfg: Dictionary, src: Dictionary, si: int, dst: Dictionary, di: int) -> Dictionary:
-	if src.is_empty() or dst.is_empty():
-		return {"why": "룬을 뽑을 장비와 받을 장비를 고르세요"}
-	if src == dst:
-		return {"why": "같은 장비끼리는 옮길 수 없습니다"}
-	var sl: Array = src.get("lines", [])
-	var dl: Array = dst.get("lines", [])
-	if si < 0 or si >= sl.size():
-		return {"why": "뽑을 룬 줄을 고르세요"}
-	if di < 0 or di >= dl.size():
-		return {"why": "받을 자리(바꿀 룬 줄)를 고르세요" if not dl.is_empty() else "받을 장비에 룬 줄이 없습니다"}
-	var rid := str(sl[si]["rune"])
-	var ld: Dictionary = (cfg.get("lines", {}) as Dictionary).get(rid, {})
-	if not (ld.get("slots", []) as Array).has(str(dst["slot"])):
-		return {"why": "이 룬은 %s에 새길 수 없습니다" % str(SLOT_NAMES_KO.get(str(dst["slot"]), dst["slot"]))}
-	for j in dl.size():
-		if j != di and str(dl[j]["rune"]) == rid:
-			return {"why": "받을 장비에 같은 룬이 이미 있습니다"}
-	if dst.has("moved_line") and int(dst["moved_line"]) != di:
-		return {"why": "이 장비는 이미 다른 줄에 옮겨 받았습니다(장비마다 한 줄)"}
-	var mc: Dictionary = craft_cfg(cfg).get("move", {})
-	return {"cost": {"carve_shard": int((mc.get("carve", [3, 5, 8]) as Array)[_gi(src)]), "dust": int(mc.get("dust", 20))}}
+# ------------------------------------------------------------------ 장비 판 8 옛 저장 옮기기(12-23 성훈 님 「규칙도 줄이고 숫자도 새로」)
+## 뺀 것: 룬석·홈, 룬 옮기기, 빛 색과 공명, 봉인된 장비, 각인 파편, 꺼지지 않는 불씨, 룬 줄 열하나.
+## 재료는 행상인 값 비율로 룬 먼지가 된다(룬 먼지 5개 = 40 조각 → 각인 파편 180 = 22, 불씨 600 = 75), 룬석은 등급 × 10.
+const SLOT_NAMES_KO := {"weapon": "무기", "offhand": "보조", "helm": "투구", "shoulder": "견갑", "armor": "상의", "gloves": "장갑", "pants": "하의",
+	"boots": "장화", "amulet": "목걸이", "belt": "허리띠", "ring": "반지"}
+const OFFHAND_NAMES := {"shield": "방패", "axe": "손도끼", "crossbow": "손석궁"}
 
 
-## 룬 옮기기: src의 줄 si를 dst의 줄 di 자리에(단계·값·깨어남 그대로). src는 부르는 쪽(World)이 짐에서 뺀다.
-static func move_apply(cfg: Dictionary, src: Dictionary, si: int, dst: Dictionary, di: int) -> bool:
-	if not move_check(cfg, src, si, dst, di).has("cost"):
-		return false
-	(dst["lines"] as Array)[di] = ((src["lines"] as Array)[si] as Dictionary).duplicate(true)
-	dst["moved_line"] = di
-	if int(dst.get("reread_line", -1)) == di:
-		dst.erase("reread_offers")
-	dst["name"] = make_name(cfg, dst)
-	return true
+## 직업이 보조 칸에 쥘 수 있는 것(무기 kits.<무기>.offhand, 꺼 둔 무기 wip 빼고) — 없으면 보조는 떨어지지 않음.
+static func offhand_kinds(classes: Dictionary, cls: String, with_wip := false) -> Array:
+	var out: Array = []
+	var kits: Dictionary = (classes.get(cls, {}) as Dictionary).get("kits", {})
+	for kid: String in kits:
+		var k: Variant = kits[kid]
+		if k is Dictionary and str((k as Dictionary).get("offhand", "")) != "" and (with_wip or not bool((k as Dictionary).get("wip", false))):
+			if not out.has(str(k["offhand"])):
+				out.append(str(k["offhand"]))
+	return out
 
-const SLOT_NAMES_KO := {"weapon": "무기", "helm": "투구", "armor": "갑옷", "gloves": "장갑", "boots": "장화", "amulet": "목걸이", "ring": "반지"}
-
-
-# ------------------------------------------------------------------ 룬 홈 · 룬석(g1.3.197 — 해독가 룬 해독대 셋째 탭)
-# 룬 홈: 장비에 홈을 열어(각인 파편·불씨) 룬석을 박는다. 부위마다 홈 상한(balance gear.craft.sockets.max), 빈 것(등급 1)은 못 엶.
-# 룬석: 빛 색 다섯(잿불·칼날·서리·번개·그림자) × 등급 셋(조각난·온전한·빛나는). 무기 · 방어구 · 장신구에 박을 때 효과가 다름(디아블로4 보석 문법).
-# 박기는 공짜, 빼기는 빛 조각(룬석은 돌아옴), 같은 룬석 셋 = 한 등급 위. 룬석은 적이 떨굼(바로 주머니로 — Loot.on_kill).
-
-const STONE_GRADES := ["조각난", "온전한", "빛나는"]
+const V8_DUST := {"carve_shard": 22, "cinder": 75, "stone": 10}
+## 뺀 줄 → 같은 일을 하는 남은 줄(없으면 그 부위에 붙는 남은 줄 중 장비에 없는 첫 줄).
+const V8_LINE := {"weight": "blade", "warmth": "life", "flow": "well", "split": "eye", "brace": "rampart", "riposte": "blade",
+	"shed": "rampart", "glow": "draught", "gather": "draught", "hold": "draught", "stride": "wind"}
 
 
-static func stone_cfg(cfg: Dictionary) -> Dictionary:
-	return craft_cfg(cfg).get("stones", {})
-
-
-## "ember:2" → 그 룬석 이름(「온전한 잿불 룬석」).
-static func stone_name(id: String) -> String:
-	var hue := id.get_slice(":", 0)
-	var gr := clampi(int(id.get_slice(":", 1)), 1, 3)
-	return "%s %s 룬석" % [STONE_GRADES[gr - 1], HUE_NAMES.get(hue, hue)]
-
-
-static func stone_group(slot: String) -> String:
-	if slot == "weapon":
-		return "weapon"
-	return "jewel" if slot in ["amulet", "ring"] else "armor"
-
-
-## 룬석 하나를 그 부위에 박았을 때 효과 {stat: val}.
-static func stone_effect(cfg: Dictionary, id: String, slot: String) -> Dictionary:
-	var kind: Dictionary = (stone_cfg(cfg).get("kinds", {}) as Dictionary).get(id.get_slice(":", 0), {})
-	var e: Dictionary = kind.get(stone_group(slot), {})
-	if e.is_empty():
-		return {}
-	var vals: Array = e.get("val", [0, 0, 0])
-	return {str(e["stat"]): float(vals[clampi(int(id.get_slice(":", 1)), 1, vals.size()) - 1])}
-
-
-## 장비에 박힌 룬석 효과 합.
-static func socket_stats(cfg: Dictionary, it: Dictionary) -> Dictionary:
-	var out := {}
-	for s: Variant in it.get("sockets", []):
-		if str(s) == "":
+## 단계표가 바뀐 뒤(12-23, 다섯 → 열 단) 옛 줄의 단계 이름을 값에 맞춘다. 값은 그대로 둔다(가진 장비가 약해지지 않음).
+static func fit_tiers(cfg: Dictionary, lines: Array) -> void:
+	var lc: Dictionary = cfg.get("lines", {})
+	for l: Dictionary in lines:
+		var ld: Dictionary = lc.get(str(l.get("rune", "")), {})
+		if ld.is_empty() or str(l.get("stat", "")) == "rank":
 			continue
-		var e := stone_effect(cfg, str(s), str(it.get("slot", "")))
-		for k: String in e:
-			out[k] = float(out.get(k, 0.0)) + float(e[k])
-	return out
+		var tiers: Array = ld.get("tiers", [[1, 1]])
+		var t := clampi(int(l.get("tier", 1)), 1, tiers.size())
+		var v := float(l.get("val", 0.0))
+		if v >= float(tiers[t - 1][0]) - 0.0001 and v <= float(tiers[t - 1][1]) + 0.0001:
+			continue
+		t = 1
+		for i in tiers.size():
+			if v >= float(tiers[i][0]) - 0.0001:
+				t = i + 1
+		l["tier"] = t
 
 
-static func socket_max(cfg: Dictionary, it: Dictionary) -> int:
-	if int(it.get("grade", 1)) < 2:
-		return 0
-	return int((stone_cfg(cfg).get("max", {}) as Dictionary).get(str(it.get("slot", "")), 1))
-
-
-## 다음 홈 열기 값({} = 더 못 엶). k번째 홈은 값 × k.
-static func socket_open_cost(cfg: Dictionary, it: Dictionary) -> Dictionary:
-	var n := (it.get("sockets", []) as Array).size()
-	if n >= socket_max(cfg, it):
-		return {}
-	var oc: Dictionary = stone_cfg(cfg).get("open", {})
-	var out := {}
-	for m: String in oc:
-		out[m] = int(oc[m]) * (n + 1)
-	return out
-
-
-static func socket_open(cfg: Dictionary, it: Dictionary) -> bool:
-	if socket_open_cost(cfg, it).is_empty():
-		return false
-	if not it.has("sockets"):
-		it["sockets"] = []
-	(it["sockets"] as Array).append("")
-	return true
-
-
-static func stone_take_cost(cfg: Dictionary, id: String) -> Dictionary:
-	return {"light": int(stone_cfg(cfg).get("take_light", 20)) * clampi(int(id.get_slice(":", 1)), 1, 3)}
-
-
-## 룬석 모으기 값({} = 더 못 올림 — 빛나는이 끝).
-static func stone_fuse_cost(cfg: Dictionary, id: String) -> Dictionary:
-	var gr := int(id.get_slice(":", 1))
-	if gr >= STONE_GRADES.size():
-		return {}
-	return {"light": int(stone_cfg(cfg).get("fuse_light", 10)) * gr}
-
-
-## 적이 룬석을 떨굴 때: 빛 색은 고르게, 등급은 표(rank별 [조각난, 온전한, 빛나는] 무게).
-static func roll_stone(cfg: Dictionary, rank: String, rng: Rng) -> String:
-	var w: Array = (stone_cfg(cfg).get("grade_w", {}) as Dictionary).get(rank, [1, 0, 0])
-	var tot := 0.0
-	for v: Variant in w:
-		tot += float(v)
-	var r := rng.roll() * tot
-	var gr := 1
-	for i in w.size():
-		r -= float(w[i])
-		if r <= 0.0:
-			gr = i + 1
-			break
-	return "%s:%d" % [HUES[rng.range_i(0, HUES.size() - 1)], gr]
+## 장비 한 점을 판 8로 고친다(제자리). 돌려줌 = 돌려줄 룬 먼지 수(박혀 있던 룬석).
+static func migrate_v8(cfg: Dictionary, it: Dictionary) -> int:
+	var dust := 0
+	for sv: Variant in (it.get("sockets", []) as Array):
+		var sid := str(sv)
+		if sid != "" and sid.contains(":"):
+			dust += int(V8_DUST["stone"]) * maxi(int(sid.get_slice(":", 1)), 1)
+	for k: String in ["sockets", "hue", "moved_line"]:
+		it.erase(k)
+	var lines_cfg: Dictionary = cfg.get("lines", {})
+	var lines: Array = it.get("lines", [])
+	var changed := false
+	fit_tiers(cfg, lines)
+	for i in lines.size():
+		var l: Dictionary = lines[i]
+		var rid := str(l.get("rune", ""))
+		if rid == "" or lines_cfg.has(rid):
+			continue
+		var have := {}
+		for o: Dictionary in lines:
+			have[str(o.get("rune", ""))] = true
+		var to := str(V8_LINE.get(rid, ""))
+		var slot := str(it.get("slot", ""))
+		if to == "" or not lines_cfg.has(to) or have.has(to) or not ((lines_cfg[to] as Dictionary).get("slots", []) as Array).has(slot):
+			to = ""
+			for cand: String in lines_cfg:
+				if cand.begins_with("_") or have.has(cand) or str((lines_cfg[cand] as Dictionary).get("stat", "")) == "rank":
+					continue
+				if ((lines_cfg[cand] as Dictionary).get("slots", []) as Array).has(slot):
+					to = cand
+					break
+		if to == "":
+			continue
+		var ld: Dictionary = lines_cfg[to]
+		var tiers: Array = ld.get("tiers", [[1, 1]])
+		var t := clampi(int(l.get("tier", 1)), 1, tiers.size())
+		var rv: Array = tiers[t - 1]
+		var step := float(ld.get("step", 0.01))
+		lines[i] = {"rune": to, "stat": str(ld["stat"]), "tier": t, "val": roundf((float(rv[0]) + float(rv[1])) * 0.5 / step) * step}
+		if l.has("awake"):
+			lines[i]["awake"] = l["awake"]
+		changed = true
+	if changed:
+		it["name"] = make_name(cfg, it)
+	return dust

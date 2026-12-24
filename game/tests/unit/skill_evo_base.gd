@@ -67,6 +67,11 @@ func _of(evs: Array[Dictionary], kind: StringName) -> Array[Dictionary]:
 	return out
 
 
+## 「다른 기술」이 된 변화(def.form)가 세운 장판의 모습 이름들.
+func _forms(evs: Array[Dictionary]) -> Array:
+	return _of(evs, &"zone_add").map(func(e: Dictionary) -> String: return str(e.get("form", ""))).filter(func(f: String) -> bool: return f != "")
+
+
 func _stone(kind: String, val: float) -> Dictionary:
 	return {"id": "t_" + kind, "kind": "rune_mod", "mod": kind, "val": val, "lv": 40}
 
@@ -129,6 +134,11 @@ func _check_rows(sets: Array) -> Array:
 				var e: Dictionary = (a["evo"] as Dictionary).get(k, {})
 				check(e.has("name") and e.has("hit_k") and int(e.get("rank", 0)) == (3 if k.length() == 1 else 5),
 					"%s.%s %s: 이름·한 대 배·랭크" % [cid, id, k])
+				if (e.get("def", {}) as Dictionary).has("form"):   # 「다른 기술」이 된 변화: 판정이 통째로 달라 합으로 견줄 수 없음 → 세기는 evo_bot으로 재서 적음
+					check(float(e["hit_k"]) > 0.1 and float(e["hit_k"]) < 4.0 and ActorView.FORM_CLIPS.has(str((e["def"] as Dictionary)["form"])),
+						"%s.%s %s: 바뀐 기술의 한 대 배와 제 몸동작" % [cid, id, k])
+					n_evo += 1
+					continue
 				var want := float(e["mul"]) * float(e["sum0"]) / float(e["sum1"])
 				check(absf(float(e["hit_k"]) - want) < 0.002, "%s.%s %s: 한 대 배 = 시트 피해 × 원래 합 ÷ 새 합" % [cid, id, k])
 				n_evo += 1
@@ -476,5 +486,7 @@ func _check_sum0(sets: Array) -> void:
 			var now := _strike_sum(base, gb)
 			for k: String in KEYS:
 				var e: Dictionary = (base["evo"] as Dictionary).get(k, {})
+				if (e.get("def", {}) as Dictionary).has("form"):
+					continue
 				check(absf(float(e.get("sum0", -1.0)) - now) < 0.01,
 					"%s.%s %s: 저장된 원래 합 %.3f = 지금 기본 판정 합 %.3f (다르면 evo_import.py를 다시 돌릴 것)" % [cid, id, k, float(e.get("sum0", -1.0)), now])

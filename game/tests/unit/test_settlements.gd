@@ -66,11 +66,15 @@ func test_everyone_reachable() -> void:
 
 
 func test_gates_open_when_solved() -> void:
-	for row: Array in [["ash_03", "q_s22", Vector2(615.3, -504.0)], ["under_01", "q_s02", Vector2(-54.4, -4.1)]]:
+	for row: Array in [["ash_03", "q_s22"], ["under_01", "q_s02"]]:
 		var w := _world(row[0])
-		check(not w.nav.walkable(row[2]), "%s: 부탁 전엔 잔해가 막음" % row[1])
+		var at := Vector2.INF
+		for gt in w.map.gates:
+			if str(gt["open"]) == row[1]:
+				at = Vector2(float(gt["at"][0]), float(gt["at"][1]))
+		check(not w.nav.walkable(at), "%s: 부탁 전엔 잔해가 막음" % row[1])
 		w.set_flag(row[1])
-		check(w.nav.walkable(row[2]), "%s: 푼 뒤 길이 열림" % row[1])
+		check(w.nav.walkable(at), "%s: 푼 뒤 길이 열림" % row[1])
 
 
 func test_light_grows_and_keeps_out() -> void:
@@ -127,7 +131,7 @@ func test_quest_items_and_talk() -> void:
 ## 모든 조건 이름이 실제로 켜질 수 있나(오타로 영영 안 풀리는 일 막기).
 func test_every_condition_has_a_source() -> void:
 	var d := default_data()
-	var made := {"fading_gone": true}
+	var made := {"fading_gone": true, Prologue.DONE: true}   # 프롤로그는 이야기 규칙(Prologue.finish)이 켠다
 	for q: String in d.quests["quests"]:   # 이야기 퀘스트와 그 단계(Quests가 켠다)
 		made[q] = true
 		for i in (d.quests["quests"][q]["steps"] as Array).size():

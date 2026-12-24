@@ -87,9 +87,10 @@ func test_order_and_hugging() -> void:
 			n[0] = e.move_n
 			seen.append(str(e.move["id"])))
 	check(seen.size() >= 6, "붙어 서도 기술을 쓴다 %s" % [seen])
-	var bar := ["gate_shove", "gate_bar", "", "gate_rush"]
+	var bar: Array = e._bar()
 	for i in mini(seen.size(), 8):
-		check(bar[i % 4] == "" or seen[i] == bar[i % 4], "%d째 = %s" % [i + 1, seen[i]])
+		var may: Array = (bar[i % bar.size()] as Array).map(func(m: Array) -> String: return str(m[0]))
+		check(seen[i] in may, "%d째 = %s(차례 %s)" % [i + 1, seen[i], may])
 
 
 ## 아무리 세게 때려도 단계를 하나씩 거친다.

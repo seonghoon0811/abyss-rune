@@ -101,7 +101,7 @@ def late_village():
         P.append(prop('st_brickrow', (150.9 + 0.5 * i, -14.0 + 1.35 * i), -20, w=2.4, r=0.6, h=0.6))
     # 샘(베나)
     well = (135.4, -3.4)
-    P += [prop('st_well', well, 30, w=2.6, r=1.15, h=2.3), prop('barrel', (133.5, -2.4), 0, w=0.65, r=0.35, h=0.8)]
+    P += [*B.drawing('npc_f4', well, 180, tint=SLATE, lines=['두레박이 바닥을 긁어. 물이 또 줄었네.', '오늘만 열두 통째야. 손바닥이 다 까졌어.']), prop('barrel', (132.6, -5.0), 0, w=0.65, r=0.35, h=0.8)]
     # 살림: 빨래 · 텃밭 · 곳간 앞 자루
     P += [prop('laundry_line', (133.2, -10.2), 118, r=0.3, h=1.9), prop('garden_rows', (149.4, -21.0), 20, w=3.6), prop('garden_rows', (131.0, 4.6), 70, w=3.4),
           prop('sacks', (146.0, -1.2), 20, r=0.6, h=0.8), prop('sacks', (151.4, -1.0), 110, r=0.6, h=0.8), prop('crate', (145.2, 0.4), 30, w=0.9, r=0.45, h=0.5),
@@ -119,7 +119,7 @@ def late_village():
     P[-1]['who'] = 'kinan'
     # 이름 없는 마을 사람(말은 지나갈 때 한마디)
     P += [
-        npc('npc_f3', 'idle', (134.0, -11.6), (133.2, -10.2), tint=BONE, routine=['look_around'], phase=0.8, lines=['마른 재가 붙어서 두 번 빨아야 해.']),
+        B.rounds('npc_f3', [('l_scoop', (134.3, -9.7), (133.6, -9.35)), ('l_scoop', (133.4, -11.4), (132.7, -11.05))], tint=BONE, phase=0.8, lines=['마른 재가 붙어서 두 번 빨아야 해.']),
         npc('npc_m2', 'kneel_fix', (140.2, -2.35), (140.2, -3.4), tint=CLAY, phase=0.3, lines=['곳간에 기름이 여섯 통. 어제는 일곱이었는데.'],
             more={sol: ['화로가 살아나니 기름을 절반만 써도 돼.']}),
         npc('npc_f', 'idle', (141.5, -2.0), (140.2, -2.4), tint=SAGE, routine=['look_around'], phase=1.9, lines=['어제도 여섯이었어. 네가 잘못 셌지.']),
@@ -131,7 +131,8 @@ def late_village():
     ]
     # 풀린 뒤: 담 밖까지 밝아져 북쪽 길목과 밭에 사람이 나온다
     P += [
-        npc('npc_f4', 'kneel_fix', (149.0, -19.2), (149.4, -21.0), tint=BONE, after=sol, lines=['여기까지 밝아진 게 얼마 만이야. 뭐든 심어야지.']),
+        npc('npc_f4', 'idle', (149.0, -19.2), (149.4, -21.0), hold='rake', tint=BONE, after=sol, lines=['여기까지 밝아진 게 얼마 만이야. 뭐든 심어야지.']),
+        B.rounds('npc_f', [('l_water', (146.4, -20.4), (144.6, -18.8)), ('l_water', (146.7, -18.3), (144.9, -16.7)), ('l_plant', (146.6, -16.1), (144.6, -15.7))], hold='can', tint=OCHRE, after=sol, lines=['우물이 버티는 데까지만 준다.']),
         npc('npc_m2', 'look_around', (150.8, -24.0), (150, -34), tint=CLAY, routine=['idle'], after=sol, phase=0.6, lines=['고원 불이 여기서도 보여.']),
         # 꺼진 등불 수도원의 우리에서 구한 순례자(지상 던전 m_pilgrim_cage) → 빈집
         npc('npc_hood', 'idle', (139.4, -0.6), (142, -8), name='순례자 마렐', talk='marel', tint=[0.5, 0.48, 0.45], routine=['look_around'], after='monastery_01/m_pilgrim_cage'),
@@ -315,7 +316,7 @@ def survey_camp():
         npc('npc_dig', 'idle', (43.4, -92.6), (42.4, -94.2), name='유스트', talk='yust', tint=[0.8, 0.9, 1.1], routine=['look_around']),
         npc('npc_coat_m', 'look_around', (49.4, -87.6), (55, -82), tint=[0.46, 0.46, 0.5], routine=['idle'], phase=0.8, name='등탑령 호위', lines=['돌이 숨 쉬는 소리가 나. 나만 들었다고 하지 마.']),
         npc('npc_m', 'look_around', (41.0, -97.0), (36, -92), tint=[0.46, 0.46, 0.5], routine=['idle'], phase=1.6, name='등탑령 호위', lines=['저 문, 어제보다 따뜻해.']),
-        npc('npc_m4', 'kneel_fix', (42.2, -87.4), (41.4, -86.0), tint=CLAY, phase=0.2, name='짐꾼', lines=['측량 막대만 서른 개야. 허리가 남아나나.']),
+        *B.haul('npc_m4', (42.4, -87.0), (41.2, -87.4), (45.2, -90.6), (46.4, -90.6), tint=CLAY, phase=0.2, name='짐꾼', lines=['측량 막대만 서른 개야. 허리가 남아나나.']),
     ]
     for i, at in enumerate([(50.6, -93.6), (54.0, -95.2), (57.4, -96.0)]):
         P.append(prop('lantern', at, 0, w=0.36, glow=[0.6, 1.0, 5.5], after=sol))

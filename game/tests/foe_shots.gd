@@ -43,6 +43,7 @@ func _initialize() -> void:
 func _run() -> void:
 	_main = (load(MAIN_SCENE) as PackedScene).instantiate()
 	_main.set("auto_graphics", false)
+	_main.set("skip_warm", true)   # 소프트웨어 그리기에서 미리 그리기만 5분이 넘어 한 장도 못 찍음
 	root.add_child(_main)
 	while not bool(_main.get("playing")):
 		await process_frame

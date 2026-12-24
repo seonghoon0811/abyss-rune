@@ -1,0 +1,59 @@
+shader_type spatial;
+render_mode blend_mix, depth_draw_never, cull_disabled;
+// 고인 얕은 물(12-23): 강이 넘쳐 마을과 들을 덮은 물. 꼭짓점 색 r = 깊이(0 물가 ~ 1 물 가운데).
+// 물가는 젖은 진흙이 비치고, 안쪽은 거의 검다. 위에서 내려다보는 화면이라 물낯에 뜬 재와 물때로 물을 읽게 한다.
+// 주인공이 서 있으면 발에서 물결 고리가 퍼진다.
+
+uniform float energy = 1.0;
+uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+uniform vec3 sky = vec3(0.2, 0.235, 0.29);
+global uniform vec3 player_pos;
+
+varying vec3 wpos;
+
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+float hgt(vec2 p, float t) {
+	return texture(noise_tex, p * 0.11 + vec2(0.006, 0.004) * t).r * 0.55 + texture(noise_tex, p * 0.43 + vec2(-0.013, 0.017) * t).r * 0.45;
+}
+
+void fragment() {
+	float t = TIME;
+	vec2 p = wpos.xz;
+	float h = hgt(p, t);
+	float e = 0.09;
+	vec2 g = vec2(hgt(p + vec2(e, 0.0), t) - h, hgt(p + vec2(0.0, e), t) - h) / e * 0.16;
+	vec2 d = p - player_pos.xz;
+	float r = length(d);
+	float ring = 0.0;
+	for (int i = 0; i < 2; i++) {
+		float ph = fract(t * 0.55 + float(i) * 0.5);
+		float b = r - 0.25 - ph * 2.1;
+		ring += sin(b * 20.0) * exp(-abs(b) * 7.0) * (1.0 - ph);
+	}
+	g += (r > 0.01 ? d / r : vec2(0.0)) * ring * 0.3;
+	NORMAL = normalize(NORMAL - (VIEW_MATRIX * vec4(g.x, 0.0, g.y, 0.0)).xyz);
+	float edge = texture(noise_tex, p * 0.071).r * 0.6 + texture(noise_tex, p * 0.31).r * 0.4;
+	float deep = COLOR.r + (edge - 0.5) * 0.45;
+	float wet = smoothstep(0.02, 0.12, deep);                          // 젖은 진흙 띠
+	float water = smoothstep(0.12, 0.3, deep);                         // 물
+	float full = smoothstep(0.3, 0.85, deep);
+	// 물때: 바람에 밀려 줄지어 뜬 재와 썩은 잎. 천천히 흐른다
+	vec2 w = p + vec2(t * 0.03, t * 0.012);
+	float film = texture(noise_tex, vec2(w.x * 0.045 + w.y * 0.02, w.y * 0.13 - w.x * 0.03)).r;
+	float fleck = texture(noise_tex, w * 1.15).r;
+	float scum = smoothstep(0.52, 0.66, film) * smoothstep(0.42, 0.62, fleck) * water;
+	float lip = smoothstep(0.1, 0.17, deep) * (1.0 - smoothstep(0.19, 0.3, deep));     // 물가에 밀려 쌓인 거품 줄
+	vec3 col = mix(vec3(0.03, 0.026, 0.021), vec3(0.008, 0.012, 0.014), water);
+	col = mix(col, vec3(0.105, 0.11, 0.08) * (0.6 + 0.7 * fleck), scum * 0.75);
+	col = mix(col, vec3(0.2, 0.2, 0.19), lip * smoothstep(0.5, 0.66, fleck) * 0.6);
+	ALBEDO = col;
+	ROUGHNESS = mix(mix(0.42, 0.09, water), 0.85, scum);
+	SPECULAR = 0.6;
+	float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+	float crest = smoothstep(0.54, 0.68, h);
+	EMISSION = sky * (0.02 + 0.09 * crest + 0.3 * fr) * water * (1.0 - scum * 0.8) * energy;
+	ALPHA = wet * mix(0.5, mix(0.8, 0.95, full), water);
+}

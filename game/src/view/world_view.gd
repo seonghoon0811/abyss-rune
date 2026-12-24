@@ -31,9 +31,13 @@ var toss: TossFx                      ## 적이 던지고 굴리는 물건(g1.3.
 var skill_fx: SkillFx                  ## 스킬·자동 스킬 이펙트(g1.3.53)
 var breath_fx: BreathFx               ## 숨등: 날아와 담기는 빛·붓는 순간(g1.3.274)
 var _pour_seen := 0
+var law_view: DeepLawView             ## 깊은 던전 넷의 규칙 그림
 var vfx: VfxKit                       ## 타격 번쩍·불티 줄·잔상 띠·빛(g1.3.130)
 var class_fx: ClassFx                  ## 길잡이·점등사 화살·탄·바닥 빛·표식·등불막(g1.3.114)
 var glyph_fx: RuneGlyphFx              ## 룬 문자 쓰기·새겨짐·남음(g1.3.125, 기준서 v3)
+var form_fx: FormFx                    ## 「다른 기술」이 된 변화의 모습(회오리를 떼어 보냄·하늘 칼·화살비…)
+var staff_fx: StaffFx                  ## 점등사 기술의 모습(얼음 파도·어둠·태양의 창·등불·도약·탑)
+var rune_fx: RuneFx                    ## 룬과 엮은 기술 이펙트: 연쇄 번개·폭발 불덩이·타는 땅
 var mod_fx: ModFx                      ## 기술 진화·룬 변화 이펙트·적 상태(g1.3.202)
 var morc: MorcView                     ## 모르크 싸움의 물건(사슬 채찍·투구, g1.3.243)
 var keeper: KeeperView                 ## 오르엔 싸움의 물건(등불·등 틀·뜰의 등, g1.3.247)
@@ -52,6 +56,8 @@ var enemy_shots: EnemyShots            ## 적 투사체 그림(g1.3.129)
 var _shot_looks: Dictionary = {}       ## 적 종류 → 투사체 모양(bolt·orb·ray)
 var _pending_says: Dictionary = {}     ## 적 id → 그림이 생기기 전에 온 말(BossRules)
 var _pending_barks: Dictionary = {}    ## 적 id → 그림이 생기기 전에 온 대사 소식(g1.3.71)
+var hide_player := false               ## 캐릭터 고르는 동안: 규칙 쪽 주인공은 있지만 그리지 않는다(HearthStage)
+var extra_feet: Array[CharacterModel] = []   ## 발밑 그림자를 함께 드리울 몸(HearthStage의 인물)
 var hovered_id := -1                   ## 커서 아래 적(main이 명령에 넣는다)
 var hovered_use := -1                  ## 커서 아래 상호작용 항목(g1.3.126, main이 명령에 넣는다)
 var camera: Camera3D                   ## 체력 막대 방향·적 집기에 쓴다(main이 넘김)
@@ -109,6 +115,27 @@ func setup(w: World) -> void:
 	mod_fx = ModFx.new()
 	add_child(mod_fx)
 	mod_fx.setup(world, player_view, skill_fx, fx, vfx)
+	rune_fx = RuneFx.new()
+	add_child(rune_fx)
+	rune_fx.setup(world, player_view, skill_fx, vfx)
+	rune_fx.enemy_at = class_fx.enemy_at
+	rune_fx.enemy_model = func(id: int) -> CharacterModel:   # 몸에 붙는 불
+		var ev: EnemyView = _enemy_views.get(id)
+		return ev.model if ev != null else null
+	skill_fx.rune_fx = rune_fx
+	form_fx = FormFx.new()
+	add_child(form_fx)
+	form_fx.setup(world, player_view, rune_fx)
+	staff_fx = StaffFx.new()
+	add_child(staff_fx)
+	staff_fx.setup(world, player_view, rune_fx, form_fx)
+	class_fx.staff_fx = staff_fx
+	law_view = DeepLawView.new()
+	law_view.fx = fx
+	law_view.vfx = vfx
+	law_view.views = _enemy_views
+	law_view.clips = ActorView.COMBO_CLIPS
+	add_child(law_view)
 	boss_fx = BossFx.new()
 	boss_fx.combat = fx
 	boss_fx.impact = fx.impact
@@ -173,12 +200,19 @@ func rebuild_player() -> void:
 	class_fx.player_view = player_view
 	glyph_fx.player_view = player_view
 	mod_fx.player_view = player_view
+	rune_fx.player_view = player_view
+	form_fx.player_view = player_view
+	staff_fx.player_view = player_view
 	fx.tele.clear_all()
+	law_view.clear_all()
 	reach_fx.clear_all()
 	body_fx.clear()
 	skill_fx.clear_all()
 	class_fx.clear_all()
 	mod_fx.clear_all()
+	rune_fx.clear_all()
+	form_fx.clear_all()
+	staff_fx.clear_all()
 	breath_fx.actor = player_view
 	breath_fx.clear_all()
 	old.queue_free()
@@ -268,6 +302,11 @@ func look_ahead(minimap: Minimap) -> void:
 		ahead.start(world.data, nid2, mv2, minimap)
 
 
+## 지도를 막 넘어왔을 때: 이웃한 장 짓기를 기다리지 않고 바로 시작하게.
+func hurry_ahead() -> void:
+	_ahead_t = 0.0
+
+
 ## 이어진 장은 지금 장과 가장 가까운 것 몇 장만 남긴다.
 func _drop_far_sheets() -> void:
 	var sheets: Array[String] = []
@@ -321,6 +360,7 @@ func warmup(progress: Callable) -> void:
 	roots.append(fx)
 	roots.append(skill_fx)
 	roots.append(class_fx)
+	roots.append(rune_fx)
 	roots.append(vfx)
 	roots.append(glyph_fx)
 	var n := w.collect(roots)
@@ -351,7 +391,8 @@ func needs_rehearsal() -> bool:
 ## 그리지만, 싸울 때만 생기는 조합(몸 덧그리기·재로 굳음·불티·궤적·예고·날아가는 것)이 빠져 있어 첫 싸움마다 뚝뚝 끊겼다
 ## (tests/hitch.gd로 셈). → 연습용 규칙 세계를 하나 만들어 이 직업의 평타·기술·대시와 모든 적 종류를 불러오는 화면 뒤에서
 ## 실제로 한 번 싸우게 한다. 기술·적을 새로 더해도 따로 적어 둘 것이 없다. 진짜 세계(경험치·적·저장)는 건드리지 않는다.
-func rehearse(progress: Callable) -> void:
+## foes = 모든 적 종류와 쓰러짐까지(직업이 달라도 같으므로 한 번이면 된다).
+func rehearse(progress: Callable, foes := true) -> void:
 	_rehearsed[_rehearsal_key()] = true
 	var real := world
 	var spawn_was := World.spawn_default
@@ -365,7 +406,8 @@ func rehearse(progress: Callable) -> void:
 	rw.player.growth.set_open_all(true)
 	rw.player.refresh_stats(true)
 	_swap_world(rw)
-	_stage_enemies(rw)
+	if foes:
+		_stage_enemies(rw)
 	rw.events.drain()
 	var cmd := PlayerCmd.new()
 	var script: Array[StringName] = [&"", &"skill_q", &"skill_w", &"skill_e", &"skill_r", &"ult", &"dash"]
@@ -387,7 +429,8 @@ func rehearse(progress: Callable) -> void:
 				cmd.clear_presses()
 			on_events(rw.events.drain())
 			await get_tree().process_frame
-	await _rehearse_deaths()
+	if foes:
+		await _rehearse_deaths()
 	progress.call(1.0)
 	_swap_world(real)
 	_clear_enemy_views()
@@ -395,7 +438,11 @@ func rehearse(progress: Callable) -> void:
 	class_fx.clear_all()
 	glyph_fx.clear_all()
 	mod_fx.clear_all()
+	rune_fx.clear_all()
+	form_fx.clear_all()
+	staff_fx.clear_all()
 	breath_fx.clear_all()
+	law_view.clear_all()
 	enemy_shots.clear_all()
 	fx.clear_all()
 	_shake_req = 0.0
@@ -456,6 +503,9 @@ func _swap_world(w: World) -> void:
 	class_fx.world = w
 	glyph_fx.world = w
 	mod_fx.world = w
+	rune_fx.world = w
+	form_fx.world = w
+	staff_fx.world = w
 
 
 ## 연습 상대: 모든 적 종류 하나씩 + 정예·네임드·보스(기술 예고 모양까지). 주인공 앞 둘레에 세운다.
@@ -512,6 +562,10 @@ func apply_graphics() -> void:
 		vfx.quality = graphics.fx_quality()
 	if mod_fx != null:
 		mod_fx.quality = graphics.fx_quality()
+	if rune_fx != null:
+		rune_fx.quality = graphics.fx_quality()
+		form_fx.quality = graphics.fx_quality()
+		staff_fx.quality = graphics.fx_quality()
 	_light_check = 0.0
 
 
@@ -540,6 +594,14 @@ func lower_graphics() -> String:
 
 func on_events(list: Array[Dictionary]) -> void:
 	for e in list:
+		if form_fx.on_event(e):
+			e["form_drawn"] = true   # 기술이 통째로 바뀌었으니 바탕 기술의 모습은 그리지 않는다
+			e["rune_drawn"] = true
+		elif staff_fx.on_event(e):
+			e["form_drawn"] = true
+			e["rune_drawn"] = true
+		elif rune_fx.on_event(e):
+			e["rune_drawn"] = true   # 룬 모습으로 그렸으니 옛 고리·금빛 호는 그리지 않는다
 		class_fx.on_event(e)
 		arena.on_event(e)
 		if is_instance_valid(gatekeeper):
@@ -570,6 +632,9 @@ func on_events(list: Array[Dictionary]) -> void:
 				class_fx.clear_all()
 				glyph_fx.clear_all()
 				mod_fx.clear_all()
+				rune_fx.clear_all()
+				form_fx.clear_all()
+				staff_fx.clear_all()
 				loot_view.terrain_h = Callable(map_view.terrain, "height_at") if map_view != null and map_view.terrain != null else Callable()
 			&"recall_done", &"portal_used":
 				_on_recall_arrive()
@@ -629,6 +694,8 @@ func on_events(list: Array[Dictionary]) -> void:
 					lv.bark(Barks.loosed(int(e["id"])), Barks.color("raiders"), false)
 			&"rune_break":
 				_on_rune_break(e)
+			&"law_knock", &"law_burst", &"law_beam_warn", &"law_beam", &"law_shadow_kept", &"law_pour", &"law_red_warn", &"law_red":
+				_shake_req = maxf(_shake_req, law_view.on_event(e))
 			&"horde_wave":
 				_on_horde_wave(e)
 			&"enemy_rise":
@@ -662,10 +729,13 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"swing":
 				_on_swing(e)
 			&"skill_strike":
-				if not class_fx.active():
+				if not class_fx.active() and not e.has("form_drawn"):
 					skill_fx.on_skill_strike(e)
 			&"delayed_strike":
-				skill_fx.on_delayed_strike(e)
+				if str(e["sub"]) == "late_shadow":
+					law_view.on_event(e)
+				elif not e.has("rune_drawn"):
+					skill_fx.on_delayed_strike(e)
 			&"auto_afterimage":
 				if not e.has("ranged"):
 					skill_fx.on_afterimage(e, ActorView.COMBO_CLIPS[ActorView.COMBO_CLIPS.size() - 1])
@@ -681,8 +751,11 @@ func on_events(list: Array[Dictionary]) -> void:
 					continue
 				fx.telegraph_order(int(e["id"]), o, float(o["delay"]))
 				var by := world.enemy_by_id(int(e["id"]))
-				var gone := toss.launch(int(e["id"]), o, BodyFx.look(by)["col"] if by != null and by.grand() else Color(0.8, 0.76, 0.68, 0.6))
-				if gone > 0.0 and _enemy_views.has(int(e["id"])):
+				var gone := toss.launch(int(e["id"]), o, BodyFx.look(by)["col"] if by != null and by.grand() else _toss_tail(o))
+				if str((o.get("toss", {}) as Dictionary).get("how", "")) == "leash" and _enemy_views.has(int(e["id"])):
+					var span := TossFx.leash_span(o)
+					(_enemy_views[int(e["id"])] as EnemyView).hide_gate(span.x, span.y)
+				elif gone > 0.0 and _enemy_views.has(int(e["id"])):
 					(_enemy_views[int(e["id"])] as EnemyView).hide_relic(gone)
 				boss_fx.pre(o, float(o["delay"]))
 				body_fx.pre(_enemy_views.get(int(e["id"])), o, float(o["delay"]))
@@ -731,11 +804,27 @@ func on_events(list: Array[Dictionary]) -> void:
 					boss_fx.summon_at(Vector3(sp.x, 0.0, sp.y), se.kind)
 				else:
 					fx.shock(Vector3(sp.x, 0.1, sp.y), 1.6, 0.5, Color(0.9, 0.5, 0.3))
-			&"player_pulled":   # 사슬 갈고리에 끌려옴
-				var pf: Vector2 = e["from"]
-				var pt: Vector2 = e["to"]
-				fx.fissure(Vector3(pt.x, 0.05, pt.y), Vector3(pf.x, 0.05, pf.y), 0.25)
-				_shake_req = maxf(_shake_req, 0.2)
+			&"foe_cue":
+				var cv: EnemyView = _enemy_views.get(int(e["id"]))
+				if cv != null:
+					cv.cue(str(e["cue"]), float(e["t"]))
+			&"troop_horn":   # 조장이 나팔을 든다(g1.3.434): 끊을 수 있다는 것이 보여야 한다
+				var hv: EnemyView = _enemy_views.get(int(e["id"]))
+				if hv != null:
+					hv.note("지원을 부른다", Color(1.0, 0.84, 0.5))
+			&"troop_horn_cut":
+				var kv: EnemyView = _enemy_views.get(int(e["id"]))
+				if kv != null:
+					kv.note("나팔이 끊겼다", Color(1.0, 0.84, 0.5))
+			&"troop_called":
+				var tp: Vector2 = e["pos"]
+				fx.shock(Vector3(tp.x, 0.1, tp.y), 5.0, 0.7, Color(0.95, 0.82, 0.55))
+			&"troop_raised":
+				var rp: Vector2 = e["pos"]
+				fx.shock(Vector3(rp.x, 0.1, rp.y), 1.5, 0.5, Color(0.7, 0.85, 0.95))
+				vfx.sparks(Vector3(rp.x, 0.3, rp.y), Vector3.UP, Color(0.7, 0.85, 0.95), 10, 3.0, 50.0, 0.6, 0.35, 5.0)
+			&"player_snared":
+				toss.snare(player_view, world.player)
 			&"enemy_tele_cancel":
 				fx.cancel_telegraph(int(e["id"]))
 				toss.cancel(int(e["id"]))
@@ -872,16 +961,27 @@ func _on_hit(e: Dictionary) -> void:
 ## 직업·기술마다 타격 빛 색(아트 0-4: 붉은색은 적 공격 전용).
 func _hit_color(e: Dictionary) -> Color:
 	var k := str(e.get("skill", ""))
+	if rune_fx != null and k != "" and float(rune_fx.look(StringName(k))["bolt"]) > 0.0:   # 번개를 건 기술은 푸른 불꽃
+		return RuneFx.BOLT_L
 	match world.player.class_id:
 		"hunter":
 			return Color(1.0, 0.82, 0.45)
 		"mage":
+			match str((world.player.skills.get(StringName(k), {}) as Dictionary).get("id", "")):
+				"byeorak":
+					return RuneFx.BOLT_L
+				"sareoreum", "doenseori":
+					return StaffFx.ICE_L
+				"geuneul":
+					return Color(0.6, 0.5, 0.9)
+				"haetgwi", "bandi", "deungdae":
+					return StaffFx.SUN_L
 			return Color(0.6, 0.85, 1.0) if k == "skill_q" or k == "skill_r" else Color(1.0, 0.6, 0.25)
 	return Color(1.0, 0.55, 0.22)
 
 
 ## 고유 이펙트마다 화면 흔들림(가까울 때 최대).
-const BOSS_FX_SHAKE := {"bone": 0.25, "soul": 0.2, "bell": 0.35, "grave": 0.3, "chain": 0.1, "cart": 0.3,
+const BOSS_FX_SHAKE := {"net": 0.05, "bone": 0.25, "soul": 0.2, "bell": 0.35, "grave": 0.3, "chain": 0.1, "cart": 0.3,
 	"rock": 0.3, "blast": 0.45, "rune_beam": 0.2, "rune_cross": 0.3, "rune_burst": 0.42, "rune_ring": 0.28,
 	"void": 0.15, "tendril": 0.22, "gaze": 0.45, "void_burst": 0.4, "brood": 0.25, "void_slash": 0.15,
 	"crystal": 0.25, "shard": 0.12, "burrow": 0.45, "prison": 0.3, "shatter": 0.4}
@@ -900,7 +1000,7 @@ func _on_boss_strike(e: Dictionary) -> void:
 	if str(o.get("tell", "")) == "body":   # 이빨과 발: 땅이 갈라지지 않는다. 문 자리의 침·흙과 발톱 자국만
 		_beast_strike(o, bool(e["landed"]), near)
 		return
-	body_fx.strike(_enemy_views.get(int(e["id"])), o, near)
+	_shake_req = maxf(_shake_req, body_fx.strike(_enemy_views.get(int(e["id"])), o) * near)
 	if reach_fx.strike(int(e["id"]), o) or boss_fx.strike(o):   # 기술마다 고유 이펙트(g1.3.178)
 		if not bool(o.get("lingering", false)):
 			_shake_req = maxf(_shake_req, BOSS_FX_SHAKE.get(str(o.get("fx", "")), 0.2) * near)
@@ -1053,6 +1153,9 @@ func speaker_head(who: String) -> Vector3:
 		return player_view.position + Vector3(0, 2.05, 0)
 	if crew_view != null and crew_view.has(who):
 		return crew_view.head(who)
+	for g in world.tale.guards:   # 수레 지키는 병사
+		if who == g.kind and g.alive:
+			return Vector3(g.pos.x, g.height + 0.4, g.pos.y)
 	var at := map_view.speaker_head(who, player_view.position) if map_view != null else Vector3.INF
 	if at == Vector3.INF:   # 이름 있는 적이 멀리서 하는 말(대본 q_m03 목책 밖)
 		for en in world.enemies:
@@ -1113,6 +1216,8 @@ func render(alpha: float) -> void:
 	_dt = clampf(get_process_delta_time(), 0.0, 0.1)
 	player_view.recall_on = world.recall_t >= 0.0
 	player_view.render(alpha)
+	if hide_player:
+		player_view.visible = false
 	var te := Time.get_ticks_usec()
 	_render_enemies(alpha)
 	body_fx.tick(_dt, camera)
@@ -1123,14 +1228,19 @@ func render(alpha: float) -> void:
 	class_fx.render(alpha)
 	glyph_fx.render(alpha)
 	mod_fx.render(alpha)
+	rune_fx.render(_dt)
+	form_fx.render(_dt)
+	staff_fx.render(_dt)
 	HitchLog.add(&"이펙트", te)
 	te = Time.get_ticks_usec()
 	loot_view.hovered = hovered_loot
 	var ldt := get_process_delta_time()   # 화면 시간(옛 판은 1/60 고정이라 30fps면 떨어지는 데 두 배, 144fps면 절반이 걸렸다)
 	loot_view.tick(ldt if ldt > 0.0 else 1.0 / 60.0)
 	if map_view != null and not map_view.npcs.is_empty():
+		_tell_npcs()
 		map_view.tick_npcs(player_view.position)
 	crew_view.tick(_dt)
+	law_view.tick(_dt, world)
 	light_trail.tick(_dt)
 	if map_view != null:
 		map_view.marked = quest_marks.bright
@@ -1215,6 +1325,17 @@ var _cast_act := -1
 var _cast_t := 0.0
 
 
+## 마을 사람들에게 둘레의 싸움을 알린다: 깨어난 적의 자리와 주인공이 무기를 휘두르는지(NpcReact).
+func _tell_npcs() -> void:
+	var near := PackedVector2Array()
+	for e in world.enemies:
+		if e.state != Enemy.State.IDLE and e.state != Enemy.State.DEAD and e.state != Enemy.State.RETURN and e.pos.distance_squared_to(world.player.pos) < 24.0 * 24.0:
+			near.append(e.pos)
+	map_view.react.foes = near
+	map_view.react.swinging = world.player.act == Player.Act.ATTACK or world.player.act == Player.Act.SKILL
+
+
+
 func _cast_cue(pl: Player) -> void:
 	var act := int(pl.act)
 	var fresh := act == Player.Act.SKILL and (_cast_act != act or pl.act_t < _cast_t)
@@ -1257,6 +1378,8 @@ func _on_rune_break(e: Dictionary) -> void:
 
 ## 큰 무리의 다음 물결: 일어날 자리마다 금빛 금이 먼저 간다.
 func _on_horde_wave(e: Dictionary) -> void:
+	if not e.has("spots"):
+		return   # 지도에 서 있는 무리(Hordes)의 물결은 자리 없이 온다. 그 알림은 화면 글이 맡는다
 	for s: Vector2 in e["spots"]:
 		var at := Vector3(s.x, 0.05, s.y)
 		fx.shock(at, 1.1, float(e["warn"]), RUNE_GOLD)
@@ -1302,6 +1425,7 @@ func _render_enemies(alpha: float) -> void:
 	var here := Vector2(focus.x, focus.z)
 	var made := 0
 	var cam_basis := camera.global_basis if camera != null else Basis()
+	var sight: Array[Plane] = camera.get_frustum() if camera != null and camera.is_inside_tree() else ([] as Array[Plane])
 	for e: Enemy in world.enemies:
 		seen[e.id] = true
 		var v: EnemyView = _enemy_views.get(e.id)
@@ -1365,6 +1489,7 @@ func _render_enemies(alpha: float) -> void:
 			continue
 		v.hovered = e.id == hovered_id
 		v.render(alpha, delta, dist, cam_basis)
+		v.model.set_detail(v.visible and CharacterModel.in_sight(sight, v.position + Vector3(0.0, e.height * 0.5, 0.0), e.height * 0.5 + 2.5))
 	_fill_views = false
 	if _enemy_views.is_empty():
 		return
@@ -1379,10 +1504,12 @@ func _render_shadows() -> void:
 	var fwd := -_sky_light.global_basis.z
 	var flat := Vector2(fwd.x, fwd.z)
 	var moon := flat.normalized() * clampf(_sky_light.light_energy * 1.2, 0.0, 0.75) if flat.length_squared() > 1e-6 else Vector2.ZERO
-	_shadows.begin(moon, _lights, _dt)
+	_shadows.begin(moon, _lights + crew_view.fires(), _dt)
 	var pm := player_view.model
 	if player_view.visible:
 		_shadows.add(-1, pm.foot(), 0.0, world.player.radius * 1.35)
+	for cm in extra_feet:
+		_shadows.add(-cm.get_instance_id(), cm.foot(), 0.0, 0.42)
 	for v: EnemyView in _enemy_views.values():
 		if v.visible:
 			_shadows.add(v.enemy.id, v.model.foot(), 0.0, v.enemy.radius * (1.9 if v.enemy.rank == "boss" else 1.3), v.shadow_fade() * ENEMY_SHADOW, v.shadow_along())
@@ -1396,6 +1523,10 @@ func _render_shadows() -> void:
 			if an.is_visible_in_tree() and an.kind != "crow":
 				var f := Vector2(an.global_basis.z.x, an.global_basis.z.z).normalized() * 0.5   # 앞 = 몸의 +z(g1.3.285: 옆으로 깔려 발밑에 검은 얼룩으로 보였다)
 				_shadows.add(-an.get_instance_id(), an.global_position, an.global_position.y, 0.5, 1.0, f)
+	for cm: CharacterModel in (map_view.laid if map_view != null else []):
+		if cm.is_visible_in_tree():
+			CrewView.shade_lying(_shadows, cm)
+	crew_view.shade(_shadows)
 	_shadows.finish()
 
 
@@ -1424,6 +1555,11 @@ func _render_gone(e: Enemy) -> void:
 	vfx.sparks(at + Vector3(0, 0.1, 0), Vector3.UP, Color(0.42, 0.36, 0.3), 6, 3.2, 45.0, 0.4, 0.4, 9.0)
 	if fx.impact != null:
 		fx.impact.dust(at, 3, e.radius * 0.6, 1.2, 1.1, 0.6, Vector3.UP, 0.0)
+
+
+## 던진 것 뒤에 남는 띠의 빛: 불씨는 주황, 흙과 돌은 옅은 먼지(흰 띠는 던지는 몸 앞에 흰 고깔로 보였다).
+static func _toss_tail(o: Dictionary) -> Color:
+	return Color(1.0, 0.5, 0.2, 0.4) if (o.get("toss", {}) as Dictionary).has("glow") else Color(0.52, 0.46, 0.38, 0.26)
 
 
 func _on_boss_away(e: Dictionary) -> void:
@@ -1455,8 +1591,13 @@ func _warm_stage() -> Node3D:
 		var n3 := n as Node3D
 		n3.position = player_view.position + Vector3(1.5, 1.0, 1.5)
 	skill_fx.warm_nodes()
+	rune_fx.warm(player_view.position + Vector3(1.5, 0.5, 1.5))
 	for n in breath_fx.warm_nodes():
 		stage.add_child(n.duplicate())
+	for n in body_fx.blow.warm_nodes():   # 보스가 몸으로 치는 궤적·돌조각(g1.3.473)
+		var copy := n.duplicate() as Node3D
+		copy.visible = true
+		stage.add_child(copy)
 	for n in boss_fx.warm_nodes():   # 보스 기술 조각 재질(g1.3.178) — 무대와 같이 지워짐
 		n.reparent(stage, false)
 		(n as Node3D).position = player_view.position + Vector3(-1.5, 1.0, 1.5)
@@ -1666,7 +1807,8 @@ func _rebuild_map() -> void:
 			vol = Color(0.95, 0.7, 1.0)
 	_env.ambient_light_color = amb
 	_env.volumetric_fog_albedo = vol
-	Graphics.map_env(_env, dungeon)
+	Graphics.map_env(_env, dungeon, world.map.theme == "under")
+	graphics.apply(get_tree().root, _sky_light, _env)
 	# 높이 안개(g1.3.128 지하 필드, 웹만): 키 큰 지층 벽 윗단이 어둠 속으로 사라진다 — 위에서 내려다보는 카메라에 벽 윗면(평평한 흙)이
 	# 밝게 드러나 '책상 위 블록'처럼 읽혔다(첫 캡처). 음수 = 높이 오를수록 짙어짐. 다른 지도는 끈다
 	_env.fog_height = 3.0
@@ -1675,11 +1817,9 @@ func _rebuild_map() -> void:
 		_env.fog_height = -2.0
 		_env.fog_height_density = 0.07
 	if world.map.theme == "hold":   # 성채(g1.3.208): 등을 켜고 사는 곳이라 잿빛 막을 걷는다(첫 캡처에서 뜰과 성문이 뿌옇게 묻혔다)
-		_env.volumetric_fog_density = 0.005
 		_env.fog_density *= 0.4
 	_env.fog_density /= CameraRig.text_k   # 카메라가 멀어진 만큼 주인공 앞에 낀 안개가 두꺼워지지 않게(g1.3.365)
 	if world.map.theme == "under":
-		_env.volumetric_fog_density = 0.007   # 0.014는 화면 전체가 잿빛으로 뿌옜다(Forward+ 캡처) — 빛 기둥 둘레만 줄기가 서게
 		# 높이 안개는 웹(가벼운 그리기)만: 고급 그리기(Forward+)에선 높이 안개가 잿빛으로 칠해져 솟은 바위가 잿빛 판이 됐다
 		# (같은 자리 켬·끔 캡처 비교). 고급 그리기는 하늘빛을 끈 것만으로 벽 윗단이 어둠에 묻힌다
 		if not fp:
@@ -1691,6 +1831,7 @@ func _rebuild_map() -> void:
 		# 빛은 하늘 틈 빛 기둥(스폿)·불·자연 발광만
 		_sky_light.light_energy = 0.0
 		_sky_light.light_volumetric_fog_energy = 0.0
+	_body_light.light_energy = BODY_UNDER if dungeon or world.map.theme == "under" else BODY_FIELD
 	# 내 등불: 들판만 키운다. 지하는 예전 세기·범위(바탕색이 밝아진 만큼 이미 더 밝다 — 3배면 방 전체가 베이지로 떴다)
 	# g1.3.83: 등불이 허리(결정 높이 약 0.8m)로 내려와 가까운 바닥이 세게 밝아진다 → 세기는 낮추고, 들판 범위는 '내 둘레 작은 빛무리'로
 	_lantern.light_energy = 2.4 * Graphics.light_gain() * LANTERN_DUNGEON_K if dungeon else \
@@ -1711,8 +1852,9 @@ func _zone_light() -> void:
 	var want := map_view.camp_light_weight(Vector2(player_view.position.x, player_view.position.z))
 	var k := want if _zone_k < 0.0 else move_toward(_zone_k, want, 1.5 * _dt)
 	var moving := _blend_air(_zone_k < 0.0)
-	if not moving and absf(k - _zone_k) < 0.0005 and absf(_hall_k - _hall_lit) < 0.0005 and absf(_dusk - _dusk_lit) < 0.0005:
+	if not moving and absf(k - _zone_k) < 0.0005 and absf(_hall_k - _hall_lit) < 0.0005 and absf(_dusk - _dusk_lit) < 0.0005 and _gloom_lit == _gloom():
 		return
+	_gloom_lit = _gloom()
 	_dusk_lit = _dusk
 	_zone_k = k
 	_hall_lit = _hall_k
@@ -1726,7 +1868,16 @@ func _zone_light() -> void:
 	_env.ambient_light_energy *= lerpf(1.0, 1.7, _hall_k)   # 어둠 하한: 불에서 먼 방 구석도 벽과 물건이 읽히게
 	_env.ambient_light_energy *= lerpf(1.0, 0.55, _dusk)
 	_sky_light.light_energy *= lerpf(1.0, 0.45, _dusk)
+	_env.ambient_light_energy *= lerpf(1.0, 0.5, _gloom_lit)   # 화살비: 화살 떼가 하늘을 가린 동안
+	_sky_light.light_energy *= lerpf(1.0, 0.3, _gloom_lit)
 	_sky_light.light_energy *= lerpf(1.0, 0.7 if fp else 0.5, _hall_k)   # 지붕 밑(g1.3.178): 하늘빛은 그림자가 막고, 그림자 없는 웹은 세기로
+
+
+var _gloom_lit := 0.0
+
+
+func _gloom() -> float:
+	return rune_fx.gloom if rune_fx != null else 0.0
 
 
 ## 구역 공기(성훈 님 12-22 「이름과 맵배경이 너무 안 어울리는걸?」): 지도 구역의 air 이름마다 하늘빛·바탕빛 배율과 색, 안개 색.
@@ -1826,6 +1977,14 @@ const MOON_SHADOW_OPACITY := 0.8   ## g1.3.196: 0.6 → 0.8(몸·담 그림자�
 const MOON_SHADOW_BLUR := 2.5
 const SKY_FOG_FIELD := 1.0   ## g1.3.83: 들판 하늘빛이 볼륨 안개를 비추는 세기(0.15 → 1.0) — 시안 b01·b01_s101의 잿빛 공기
 const MOON_DUNGEON := 0.1
+## 몸 빛(성훈 님 12-23 「몬스터가 다 검정으로 진하게 블러 처리 되어있잖아」): 지하엔 하늘빛이 없고 들판은 어두워, 내 등불 밖의 적은
+## 받는 빛이 하나도 없는 새까만 덩어리였다. 땅과 벽은 그대로 어둡게 두고 적과 사람의 몸(ACTOR_LAYER)만 비추는 그림자 없는 빛.
+## 카메라 왼쪽 위에서 와 보이는 면의 색을 살리고 오른쪽은 그늘로 남긴다(정면에서 비추면 납작해진다).
+const BODY_ROT := Vector3(-38.0, 5.0, 0.0)
+const BODY_COLOR := Color(0.86, 0.88, 0.92)
+const BODY_UNDER := 1.8   ## 지하 들판·던전·균열
+const BODY_FIELD := 1.6   ## 지상(남은 하늘빛이 있어 덜)
+var _body_light: DirectionalLight3D
 const MOON_COLOR := Color(0.72, 0.78, 0.88)   ## 남은 하늘빛 = 흐린 잿빛(파란 달빛 아님, 아트 규칙 0-5·0-6) — g1.3.83
 const MOON_ROT := Vector3(-35.0, 315.0, 0.0)   # 카메라(지도 +x+z 쪽 45°)에서 보아 왼쪽 뒤 → 그림자가 오른쪽으로 길게 보인다
 const FIRE_WHITE := Color(1.0, 0.84, 0.66)
@@ -1981,6 +2140,16 @@ func _build_environment() -> void:
 	_sky_light.shadow_opacity = MOON_SHADOW_OPACITY
 	_sky_light.shadow_blur = MOON_SHADOW_BLUR
 	add_child(_sky_light)
+
+	_body_light = DirectionalLight3D.new()
+	_body_light.rotation_degrees = BODY_ROT
+	_body_light.light_color = BODY_COLOR
+	_body_light.light_cull_mask = CharacterModel.ACTOR_LAYER | CharacterModel.HERO_LAYER
+	_body_light.light_specular = 0.25
+	_body_light.light_volumetric_fog_energy = 0.0
+	_body_light.shadow_enabled = false
+	_body_light.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	add_child(_body_light)
 
 
 ## 화면 가장자리 어둠(덮개 한 장). HUD(층 1)보다 밑, 3D 화면보다 위.

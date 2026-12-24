@@ -47,9 +47,36 @@ func start(header: String) -> void:
 	f.store_line(header)
 
 
+## 본 일(main._process) 밖에서 흐른 시간도 셋으로 나눠 적는다(g1.3.475): 집 PC의 0.1~0.2초 멈춤이 어느 칸에도 안 잡혔다.
+## 「뒤처리」 = 본 일 뒤 ~ 그리기 전(다른 노드·동작 재생·미룬 일), 「그리기」 = 그리기 앞~뒤, 「사이」 = 그린 뒤 ~ 다음 본 일(물리·길 찾기·창 바꿔 끼우기).
+var _mark := 0
+var _wired := false
+
+
+func main_done() -> void:
+	if not _wired:
+		_wired = true
+		RenderingServer.frame_pre_draw.connect(_section.bind(&"뒤처리"))
+		RenderingServer.frame_post_draw.connect(_section.bind(&"그리기"))
+	_mark = Time.get_ticks_usec()
+
+
+func main_begin(at: int) -> void:
+	if _mark > 0:
+		parts[&"사이"] = int(parts.get(&"사이", 0)) + at - _mark
+	_mark = 0
+
+
+func _section(part: StringName) -> void:
+	if _mark > 0:
+		add(part, _mark)
+		_mark = Time.get_ticks_usec()
+
+
 ## 불러오는 화면처럼 길어도 되는 구간 뒤: 다음 프레임부터 다시 잰다.
 func skip() -> void:
 	_last = 0
+	_mark = 0
 	parts.clear()
 	counts.clear()
 

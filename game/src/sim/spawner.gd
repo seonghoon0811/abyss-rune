@@ -48,6 +48,8 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 	var f_gap := float(s.get("faction_gap", 30.0))
 	var alpha_lv := int(s.get("alpha_lv", 5))
 	var lv_max := int(s.get("pack_base", 4)) + maxi(plv - 1, 0) * int(s.get("pack_per_lv", 1))
+	if plv <= int(s.get("pack_low_lv", 0)):   # 처음 몇 레벨은 떼가 확 몰려오지 않게
+		lv_max = mini(lv_max, int(s.get("pack_low_max", 8)))
 	var gap := float(s.get("min_gap", 18.0))
 	var safe := float(s.get("safe_r", 12.0))
 	var spawn_clear := float(s.get("spawn_clear", 30.0))
@@ -170,7 +172,7 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 			g = maxf(g, calm_gap)
 		if _crowded(near_grid, p, g):
 			continue
-		if map.kind == "field" and _rival_near(out, group_of(str(z.get("faction", map.faction))), p, f_gap if map.watch.is_empty() else minf(f_gap, 14.0)):   # 보루는 약탈단과 수비대가 맞붙은 곳이라 먼저 놓인 쪽이 상대 방을 비우지 않게(g1.3.339)
+		if map.kind == "field" and _rival_near(out, group_of(str(z.get("faction", map.faction))), p, f_gap if map.watch.is_empty() else minf(f_gap, 14.0)):   # 보루는 징발군과 수비대가 맞붙은 곳이라 먼저 놓인 쪽이 상대 방을 비우지 않게(g1.3.339)
 			continue
 		count_by_zone[zi] = n + 1
 		# 들판은 구역마다 순서대로, 던전(구역 하나에 몇 무리뿐)은 지도 전체 순서로 돌려 큰 떼만 몰리지 않게.
@@ -192,11 +194,116 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 				mobs = _soften(mobs, lv_max, plv < alpha_lv)
 		var pk := _pack(nav, rng, p, mobs, "")
 		pk["near"] = (near or calm) and map.kind == "field"
+		pk["grow"] = not (map.kind == "field" and near) and not calm and not z.has("hold") and fac != "levy"   # 징발군은 조의 크기가 정해져 있다
 		pk["wander"] = float(plan.get("wander", 0.0))
 		pk["faction"] = fac
+		if fac == "levy":
+			pk["share"] = data.num("troops.share")
 		out.append(pk)
 		_bucket(near_grid, p)
+	return _gathered(out, map, s, nav, rng, lv_max)
+
+
+## 적이 강한 곳일수록 무리가 크다(g1.3.395). 크기 = spawn.pack_grow의 base + per_lv × 구역 레벨(from_lv부터, cap까지).
+## 먼저 같은 구역·같은 집단의 이웃 무리를 whole마리까지 모으고, 나머지는 보통 적을 더 세워 채운다. 더 세운 만큼 보통 적 한 마리의
+## 몫(share: 경험치·장비·빛)을 나누므로 들판 전체에서 얻는 것은 그대로다. 던전(g1.3.400)은 방마다 서너 마리뿐이라 방 옆 무리(near 안)만
+## 모으고, 무리 하나가 whole마리 몫까지 준다. 좁은 곳은 cap_by로 끝을 낮춘다. 주인공이 낮은 레벨로 들어오면 lv_max까지만 커진다.
+## 입구 둘레·야영지 둘레·거점·이야기 무리·보상 무리는 모으지 않는다(grow 표시가 없음).
+static func _gathered(packs: Array[Dictionary], map: MapDef, s: Dictionary, nav: NavGrid, rng: Rng, lv_max: int) -> Array[Dictionary]:
+	var cfg: Dictionary = s.get("pack_grow", {})
+	if cfg.is_empty():
+		return packs
+	var lvs: Dictionary = GameData.zone_levels().get(map.id, {})
+	var base := World.base_map_id(map.id)
+	var whole_map: Vector2i = GameData.map_levels().get(map.id, GameData.map_levels().get(base, Vector2i.ZERO))
+	if map.id != base:
+		whole_map.x = whole_map.y   # 아래층은 높은 쪽 레벨(World.map_lv_range)
+	var deep := map.kind != "field"
+	var cap := float(cfg["cap"])   # 좁은 곳은 끝을 낮춘다(cap_by: 지도 id의 앞머리 → 끝)
+	for head: String in cfg.get("cap_by", {}):
+		if map.id.begins_with(head):
+			cap = minf(cap, float(cfg["cap_by"][head]))
+	var reach := float(cfg["near"]) if lvs.is_empty() else INF   # 방으로 나뉜 곳은 옆 무리만 모은다(먼 방이 비지 않게)
+	var out: Array[Dictionary] = []
+	var used := {}
+	for i in packs.size():
+		if used.has(i):
+			continue
+		var pk := packs[i]
+		var zid := str(map.zone_at(pk["at"]).get("id", ""))
+		var band: Vector2i = lvs.get(zid, whole_map)
+		var lv := (band.x + band.y) * 0.5
+		if not bool(pk.get("grow", false)) or lv < float(cfg["from_lv"]):
+			out.append(pk)
+			continue
+		var want := mini(roundi(minf(float(cfg["base"]) + float(cfg["per_lv"]) * lv, cap)), lv_max)
+		var whole := mini(want, int(cfg["whole"]))
+		var specs: Array = _specs_of(pk)
+		while specs.size() < whole:
+			var j := _nearest_kin(packs, used, i, zid, map, reach)
+			var sum := specs.size() + ((packs[j]["mobs"] as Array).size() if j >= 0 else 0)
+			if j < 0 or sum > want or sum - whole > whole - specs.size():   # 보태면 더 벗어난다
+				break
+			used[j] = true
+			specs.append_array(_specs_of(packs[j]))
+		var plain := specs.filter(func(m: Array) -> bool: return str(m[1]) == "")
+		var extra := want - specs.size() if not plain.is_empty() else 0
+		for k in extra:
+			specs.append(plain[k % plain.size()])
+		if specs.size() > (pk["mobs"] as Array).size():
+			var big := _pack(nav, rng, pk["at"], specs, str(pk["label"]))
+			_spread(nav, big["mobs"], pk["at"])
+			big["near"] = false
+			big["wander"] = 0.0   # 떼가 함께 서성이면 길을 막고 서로 얽힌다
+			big["faction"] = pk["faction"]
+			# 던전은 방마다 서너 마리뿐이라, 다 모은 열 마리 몫(whole)까지는 그대로 준다(기획 셈의 무리 하나 = 10마리 몫)
+			var worth := maxi(plain.size(), whole - (specs.size() - extra - plain.size())) if deep else plain.size()
+			big["share"] = minf(float(worth) / float(plain.size() + maxi(extra, 0)), 1.0)
+			pk = big
+		out.append(pk)
 	return out
+
+
+## 좁은 방에 큰 무리를 세우면 벽에 막힌 자리들이 한 점으로 몰린다: 겹친 적을 가운데에서 바깥으로 돌아 나가며 빈 곳에 다시 세운다
+## (가운데에서 곧장 보이는 곳만, 벽 너머 방으로는 안 넘어간다). 빈 곳이 없으면 선 자리 그대로 둔다.
+static func _spread(nav: NavGrid, mobs: Array, c: Vector2) -> void:
+	var put: Array[Vector2] = []
+	for m: Dictionary in mobs:
+		var at: Vector2 = m["at"]
+		var k := 0
+		while k < 90 and not _roomy(put, at):
+			k += 1
+			var q := c + Vector2.from_angle(float(k) * 2.4) * (0.9 * sqrt(float(k)))   # 해바라기 씨 차례, 90번째가 8.5m
+			if nav.walkable(q) and nav.line_clear(c, q) and _roomy(put, q):
+				at = q
+		m["at"] = at
+		put.append(at)
+
+
+static func _roomy(put: Array[Vector2], p: Vector2) -> bool:
+	for q in put:
+		if p.distance_squared_to(q) < 1.0:
+			return false
+	return true
+
+
+static func _specs_of(pk: Dictionary) -> Array:
+	return (pk["mobs"] as Array).map(func(m: Dictionary) -> Array: return [m["kind"], m["rank"]])
+
+
+## i번 무리와 같은 구역·같은 집단이면서 아직 안 모은 가장 가까운 무리(없으면 -1). 앞 번호는 이미 제자리를 잡았다.
+static func _nearest_kin(packs: Array[Dictionary], used: Dictionary, i: int, zid: String, map: MapDef, reach: float) -> int:
+	var best := -1
+	var best_d := reach * reach
+	for j in range(i + 1, packs.size()):
+		var q := packs[j]
+		if used.has(j) or not bool(q.get("grow", false)) or q["faction"] != packs[i]["faction"]:
+			continue
+		var d := (q["at"] as Vector2).distance_squared_to(packs[i]["at"])
+		if d < best_d and str(map.zone_at(q["at"]).get("id", "")) == zid:
+			best = j
+			best_d = d
+	return best
 
 
 const NEAR_CELL := 16.0
@@ -411,9 +518,9 @@ static func _reward_faction(kind: String, fac: String) -> Array:
 		"abbey": {"elite_chest": [["lamp_husk", "elite"], ["husk", ""], ["husk", ""], ["lunger", ""]],
 			"named": [["brute", "named"], ["lamp_husk", ""], ["lamp_husk", ""], ["husk", ""], ["husk", ""]],
 			"rune_altar": [["husk_priest", ""], ["lamp_husk", ""], ["husk", ""], ["husk", ""]]},
-		"bw_raid": {"elite_chest": [["slaver", "elite"], ["raider", ""], ["raider", ""], ["xbow", ""], ["xbow", ""], ["thrall", ""]],
-			"named": [["slaver", "named"], ["raider", ""], ["raider", ""], ["xbow", ""]],
-			"rune_altar": [["thrall", ""], ["thrall", ""], ["thrall", ""], ["raider", ""], ["xbow", ""]]},
+		"levy": {"elite_chest": _squad(4, 2, 1, 1, true),
+			"named": [["levy_chief", "named"], ["levy_shield", ""], ["levy_shield", ""], ["levy_shield", ""], ["levy_shield", ""], ["levy_bow", ""], ["levy_bow", ""], ["levy_draw", ""]],
+			"rune_altar": _squad(4, 3, 0, 2)},
 		"garrison": {"elite_chest": [["faceless_shield", "elite"], ["garrison_husk", ""], ["garrison_husk", ""], ["garrison_husk", ""], ["garrison_archer", ""], ["garrison_archer", ""]],
 			"named": [["faceless_shield", "named"], ["garrison_husk", ""], ["garrison_husk", ""], ["garrison_archer", ""]],
 			"rune_altar": [["garrison_husk", ""], ["garrison_husk", ""], ["garrison_archer", ""]]},
@@ -486,19 +593,14 @@ static func _mix_faction(fac: String, n: int) -> Dictionary:
 				3: return {"mobs": [D, D, R], "wander": 9.0}
 				4: return {"mobs": [R, R, R, X]}
 				_: return {"mobs": [T, T, T, R, X], "wander": 6.0}
-		"bw_raid":
-			# 외성 보루의 약탈단(g1.3.336): 담을 뜯는 일꾼 떼와 지키는 칼잡이. 레벨 15~18이라 들판 약탈단보다 무리가 크다
-			var R := ["raider", ""]
-			var T := ["thrall", ""]
-			var X := ["xbow", ""]
-			var D := ["chain_hound", ""]
-			match n % 6:
-				0: return {"mobs": [R, T, T, T, T, T, T], "wander": 3.0}
-				1: return {"mobs": [R, R, R, X, X]}
-				2: return {"mobs": [["slaver", "elite"], T, T, T, R, R]}
-				3: return {"mobs": [D, D, D, R], "wander": 9.0}
-				4: return {"mobs": [X, X, X, R, R]}
-				_: return {"mobs": [T, T, T, T, R, X, D], "wander": 5.0}
+		"levy":
+			# 여섯째 징발군(g1.3.434): 어느 조나 방패가 앞줄, 조장이 하나. 짜임만 다르다 — 무리가 아니라 조로 읽히게
+			match n % 5:
+				0: return {"mobs": _squad(4, 3, 1, 1)}
+				1: return {"mobs": _squad(5, 2, 2, 0)}
+				2: return {"mobs": _squad(4, 2, 0, 1) + [["levy_clerk", ""]]}   # 뽑은 룬을 적는 조: 기록병이 옆 조로 달아난다
+				3: return {"mobs": _squad(3, 5, 0, 0)}
+				_: return {"mobs": _squad(5, 3, 1, 2)}
 		"garrison":
 			# 수비대(g1.3.336): 방패를 앞에, 장창과 활을 뒤에 둔 근무조. 나팔이 울리면 조째로 자리를 바꾼다
 			var H := ["garrison_husk", ""]
@@ -597,9 +699,9 @@ static func _pack(nav: NavGrid, rng: Rng, c: Vector2, mobs: Array, label: String
 		var at := c
 		if i > 0:
 			# 안쪽 고리 5자리, 다음 고리 8자리, 그 밖은 셋째 고리(큰 떼가 한 덩어리로 겹치지 않게)
-			var ring := 0 if i <= 5 else (1 if i <= 13 else 2)
-			var first: int = [1, 6, 14][ring]
-			var slots := mini(mobs.size() - first, [5, 8, 99][ring])
+			var ring := 0 if i <= 5 else (1 if i <= 13 else (2 if i <= 25 else 3))
+			var first: int = [1, 6, 14, 26][ring]
+			var slots := mini(mobs.size() - first, [5, 8, 12, 99][ring])
 			var k := i - first
 			var a := TAU * float(k) / float(maxi(slots, 1)) + rng.range_f(-0.4, 0.4) + float(ring) * 0.5
 			var dist := rng.range_f(1.6, 2.8) if ring == 0 else rng.range_f(3.2, 4.2) + 1.4 * float(ring - 1)
@@ -612,6 +714,15 @@ static func _pack(nav: NavGrid, rng: Rng, c: Vector2, mobs: Array, label: String
 
 
 ## 줄지어 선 무리(표식 stand = {cols 한 줄 사람 수, gap 간격, face 바라보는 쪽(도)}, g1.3.353). 건드리기 전에는 돌아보지 않는다.
+## 징발군 한 조: 조장 하나 + 방패 · 석궁 · 포획 · 추출.
+static func _squad(shields: int, bows: int, catchers: int, drawers: int, big := false) -> Array:
+	var out: Array = [["levy_chief", "elite" if big else ""]]
+	for pair: Array in [["levy_shield", shields], ["levy_bow", bows], ["levy_catch", catchers], ["levy_draw", drawers]]:
+		for i in int(pair[1]):
+			out.append([pair[0], ""])
+	return out
+
+
 static func _line_up(pk: Dictionary, nav: NavGrid, c: Vector2, st: Dictionary) -> void:
 	var cols := int(st["cols"])
 	var gap := float(st["gap"])

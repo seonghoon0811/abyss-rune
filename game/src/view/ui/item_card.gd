@@ -7,14 +7,19 @@ extends RefCounted
 
 const W := 300.0
 const PAD := 14.0
-const SLOT_NAMES := {"weapon": "무기", "helm": "투구", "armor": "갑옷", "gloves": "장갑", "boots": "장화", "amulet": "목걸이", "ring": "반지"}
-const STAT_NAMES := {"wdmg": "무기 피해", "dmg": "모든 피해", "atk": "평타 피해", "skill": "스킬 피해", "vessel": "그릇 룬 피해",
+const SLOT_NAMES := {"weapon": "무기", "offhand": "보조", "helm": "투구", "shoulder": "견갑", "armor": "상의", "gloves": "장갑", "pants": "하의", "boots": "장화", "amulet": "목걸이", "belt": "허리띠", "ring": "반지"}
+const STAT_NAMES := {"wdmg": "무기 피해", "dmg": "모든 피해", "atk": "평타 피해", "skill": "스킬 피해", "vessel": "자동 룬 피해",
 	"hp": "생명의 빛", "hp_pct": "생명의 빛", "guard": "받는 피해 줄임", "regen": "온기", "rune": "룬빛 최대", "rune_regen": "룬빛 회복",
 	"crit": "치명 확률", "crit_mul": "치명 피해", "speed": "이동", "cd": "재사용 대기 줄임", "kill_hp": "처치 때 생명",
 	"area": "스킬 넓이", "elite_dmg": "정예·보스 피해", "crowd_dmg": "무리 속 피해", "flask": "숨등 회복",
-	"after_hit_guard": "맞은 뒤 받는 피해 줄임", "dash_cd": "회피 재사용 대기 줄임", "after_dash_dmg": "회피 뒤 피해"}
+	"after_hit_guard": "맞은 뒤 받는 피해 줄임", "dash_cd": "회피 재사용 대기 줄임", "after_dash_dmg": "회피 뒤 피해",
+	"burn_up": "불씨 태운 피해", "payback": "막은 뒤 기술 피해", "ember_wide": "불씨 넓이", "wound_dmg": "상처 터짐 피해", "mark_dmg": "표식 적 피해",
+	"spread_dmg": "번진 표식 피해", "scatter": "표식 옮는 거리", "letter_dmg": "문자 터짐 피해", "letter_r": "문자 넓이", "ember_guard": "불씨 보호", "prey_rune": "사냥감 룬빛",
+	"recall_dmg": "창 거둠 피해", "orbit_dmg": "구슬 피해", "reread_dmg": "되읽은 문자 피해", "trace_dmg": "자취 피해"}
 const PCT := ["wdmg", "dmg", "atk", "skill", "vessel", "hp_pct", "guard", "rune_regen", "crit", "crit_mul", "speed", "cd",
-	"area", "elite_dmg", "crowd_dmg", "flask", "after_hit_guard", "dash_cd", "after_dash_dmg"]
+	"area", "elite_dmg", "crowd_dmg", "flask", "after_hit_guard", "dash_cd", "after_dash_dmg",
+	"burn_up", "payback", "ember_wide", "wound_dmg", "mark_dmg", "spread_dmg", "scatter", "letter_dmg", "letter_r", "ember_guard",
+	"recall_dmg", "orbit_dmg", "reread_dmg", "trace_dmg"]
 const UP := Color(0.55, 0.92, 0.5)
 const DOWN := Color(1.0, 0.45, 0.4)
 
@@ -51,8 +56,8 @@ static func rows(w: World, it: Dictionary, cmp: Variant = null, header := "", hi
 	for i in lines.size():
 		var l: Dictionary = lines[i]
 		var forged := int(it.get("forged_line", -1)) == i
-		out.append({"t": "◆ " + Gear.line_text(cfg, l, sk_names), "c": Color(0.78, 0.86, 1.0) if grade < 4 else Color(1.0, 0.84, 0.66),
-			"s": 14, "f": "sans_r", "r": ("새김 " if forged else "") + Gear.TIER_NAMES[clampi(int(l["tier"]), 1, 5)]})
+		out.append({"t": "◆ " + Gear.line_text(cfg, Gear.line_shown(it, l), sk_names), "c": Color(0.78, 0.86, 1.0) if grade < 4 else Color(1.0, 0.84, 0.66),
+			"s": 14, "f": "sans_r", "r": ("새김 " if forged else "") + Gear.TIER_NAMES[clampi(int(l["tier"]), 1, Gear.TIER_NAMES.size() - 1)]})
 	if it.has("unique"):
 		out.append({"gap": 4.0, "t": "✦ " + str(it["unique"].get("text", "")), "c": Gear.grade_color(4).lightened(0.25), "s": 14, "f": "sans_r"})
 		if str(it["unique"].get("lore", "")) != "":
@@ -146,16 +151,14 @@ static func draw(ci: CanvasItem, at: Vector2, rs: Array[Dictionary], grade: int)
 	var r := Rect2(at, Vector2(W, height(rs)))
 	UiProbe.box(ci, r, "장비 카드")
 	var col := Gear.grade_color(grade)
-	ci.draw_rect(r, Color(0.03, 0.03, 0.034, 0.97))
-	# 이름 띠: 위에서 등급 색이 옅게 번지다 사라짐(디아블로4 풍선 머리 색 띠 자리 — 여기선 빛만)
+	Pane.tip(ci, r)
+	# 이름 띠: 위에서 등급 색이 옅게 번지다 사라짐(디아블로4 풍선 머리 색 띠 자리 — 여기선 빛만, 테 안쪽에)
 	for k in 8:
-		ci.draw_rect(Rect2(r.position + Vector2(0, k * 6.0), Vector2(W, 6.0)), Color(col, 0.10 * (1.0 - float(k) / 8.0)))
-	ci.draw_rect(r, Color(UiKit.ALLOY, 0.5), false, 1.0)
-	ci.draw_line(r.position + Vector2(10, 0), r.position + Vector2(W - 10, 0), Color(col, 0.85), 1.5)
+		ci.draw_rect(Rect2(r.position + Vector2(5, 5 + k * 6.0), Vector2(W - 10.0, 6.0)), Color(col, 0.09 * (1.0 - float(k) / 8.0)))
 	var y := r.position.y + PAD
 	for row in rs:
 		if row.has("rule"):
-			ci.draw_line(Vector2(r.position.x + PAD, y + 5.0), Vector2(r.end.x - PAD, y + 5.0), Color(UiKit.ALLOY_DIM, 0.7), 1.0)
+			Pane.rule(ci, Vector2(r.position.x + PAD, y + 5.0), Vector2(r.end.x - PAD, y + 5.0), false)
 			y += 11.0
 			continue
 		y += float(row.get("gap", 0.0))

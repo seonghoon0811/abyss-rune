@@ -198,9 +198,9 @@ func test_grade_weights_by_depth() -> void:
 				n += 1
 		return n / 20000.0
 	var a: Array = [10, 20, 30, 45, 60, 80, 105].map(func(lv: int) -> float: return share.call(lv, "normal", 1))
-	check(a[0] == 0.0 and abs(a[1] - 0.01) < 0.004 and abs(a[3] - 0.021) < 0.005 and abs(a[5] - 0.052) < 0.007,
-		"유물 몫 레벨 10·20·30·45·60·80·105 = %s" % str(a))
-	check(a[1] < a[3] and a[3] < a[4] and a[4] < a[5] and a[5] < a[6], "깊을수록 유물이 잦음")
+	check(a[0] == 0.0 and a[2] == 0.0 and abs(a[3] - 0.023) < 0.005 and abs(a[4] - 0.039) < 0.006 and abs(a[5] - 0.064) < 0.007,
+		"유물 몫 레벨 10·20·30·45·60·80·105 = %s (판 8: 36 전엔 0)" % str(a))
+	check(a[3] < a[4] and a[4] < a[5] and a[5] < a[6], "깊을수록 유물이 잦음")
 	var base: Array = _cfg()["grade_w"]
 	var want := float(base[3]) / (float(base[1]) + float(base[2]) + float(base[3]))
 	var sealed: float = share.call(80, "elite", 2)

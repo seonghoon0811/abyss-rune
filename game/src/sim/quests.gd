@@ -23,6 +23,7 @@ var _lines: Array = []   ## 지금 장면의 말(조건에 맞는 것만)
 var _rest := 0.0          ## 한 퀘스트의 이야기가 끝나고 다음 퀘스트 이야기가 이어지기까지 쉬는 틈(초)
 var _last_quest := ""
 const QUEST_REST := 7.0
+const CLASS_SCENE := "class"    ## 퀘스트에 딸리지 않은, 직업마다 하나뿐인 장면(need에 class:직업)
 var _line_t: float = 0.0       ## 지금 줄이 끝날 때까지
 var _gap: float = 0.0
 var _map_t: float = 0.0        ## 이 지도에 들어선 뒤 지난 시간
@@ -111,19 +112,18 @@ func _find_way(from: String, to_map: String, maps: Array) -> Vector2:
 	return Vector2.INF
 
 
-## 표식 id 또는 사람 talk 키의 자리(지금 지도). 없으면 Vector2.INF.
+## 표식 id 또는 사람 talk 키의 자리(지금 지도). 없으면 Vector2.INF. 자리를 옮겨 다니는 상단·떠돌이는 지금 선 자리.
 func spot(id: String) -> Vector2:
-	return place_of(w.map, id)
+	var at := place_of(w.map, id)
+	var gid := str(w.map.named(id).get("group", ""))
+	return at if gid == "" or w.places.site_of(gid) < 0 else at + w.places.shift_of(gid)
 
 
 static func place_of(m: MapDef, id: String) -> Vector2:
-	for mk in m.markers:
-		if str(mk.get("id", "")) == id:
-			return MapDef.marker_pos(mk)
-	for pr in m.props:
-		if str(pr.get("m", "")) == "npc" and str(pr.get("talk", "")) == id:
-			return MapDef.marker_pos(pr) if not pr.has("talk_at") else Vector2(float(pr["talk_at"][0]), float(pr["talk_at"][1]))
-	return Vector2.INF
+	var it := m.named(id)
+	if it.is_empty():
+		return Vector2.INF
+	return MapDef.marker_pos(it) if not it.has("talk_at") else Vector2(float(it["talk_at"][0]), float(it["talk_at"][1]))
 
 
 ## 세라가 이야기 속에서 첫 룬을 건네기로 되어 있나(전령을 찾은 뒤 불가에서) — 그 전에 따로 주지 않는다(World._tick_growth).
@@ -160,6 +160,18 @@ func marks() -> Array[Dictionary]:
 			var k: Array = kinds[str(it["talk"])]
 			out.append({"who": str(it["talk"]), "pos": it["pos"], "kind": k[0], "main": k[1]})
 	return out
+
+
+## 지도에 그릴 것(표시·할 일 자리·부탁 자리)을 MARK_SEC마다만 다시 셈한다 — 작은 지도가 매 장 물어 매 장 1~3ms가 들었다(g1.3.423).
+const MARK_SEC := 0.2
+var _shown := {}
+var _shown_at := -1.0
+
+func shown() -> Dictionary:
+	if _shown.is_empty() or _shown["map"] != w.map.id or w.time < _shown_at or w.time - _shown_at >= MARK_SEC:
+		_shown_at = w.time
+		_shown = {"map": w.map.id, "goal": target_pos(), "marks": marks(), "favors": favor_spots()}
+	return _shown
 
 
 # ------------------------------------------------------------------ 부탁(메인과 나란히)
@@ -367,13 +379,18 @@ func _tick_scene() -> void:
 func _try_start() -> void:
 	for id: String in cfg["scenes"]:
 		var sc: Dictionary = cfg["scenes"][id]
-		if said.has(id) or str(sc["map"]) != w.map.id or not NpcTalk.need_ok(str(sc["need"]), w, ""):
+		if said.has(id) or str(sc["map"]) != w.map.id:
+			continue
+		# 거리부터 잰다(g1.3.423): 이 자리는 매 칸 도는데, 조건 읽기(need_ok)를 장면마다 다 하던 것이 한 칸의 절반이었다
+		var d := w.player.pos.distance_to(spot(str(sc["at"])))
+		if d > float(sc["r"]) and not (sc.has("drop") and d > float(sc["drop"])):
+			continue
+		if not NpcTalk.need_ok(str(sc["need"]), w, ""):
 			continue
 		if _rest > 0.0 and str(sc["quest"]) != _last_quest:
 			continue
 		if not (cfg["quests"] as Dictionary).has(str(sc["quest"])) and _absent(str(sc["at"])):
 			continue   # 부탁은 언제든 이어지므로 그 사람이 자리를 비웠을 수 있다
-		var d := w.player.pos.distance_to(spot(str(sc["at"])))
 		if d <= float(sc["r"]):
 			_begin(id)
 			return
@@ -627,7 +644,10 @@ static func check(cfg: Dictionary, data: GameData) -> PackedStringArray:
 	for sid: String in scenes:
 		var sc: Dictionary = scenes[sid]
 		var at := "quests.scenes.%s" % sid
-		if not quests.has(str(sc.get("quest", ""))) and not favors.has(str(sc.get("quest", ""))):
+		if str(sc.get("quest", "")) == CLASS_SCENE:
+			if not "class:" in str(sc.get("need", "")):
+				bad.append(at + ": 직업 장면에는 class: 조건 필요")
+		elif not quests.has(str(sc.get("quest", ""))) and not favors.has(str(sc.get("quest", ""))):
 			bad.append(at + ": 퀘스트 필요")
 		bad.append_array(NpcTalk._check_need(str(sc.get("need", "")), at))
 		if not _on_map(data, str(sc.get("map", "")), str(sc.get("at", ""))):

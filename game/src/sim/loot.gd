@@ -44,14 +44,8 @@ func on_kill(w: World, e: Enemy) -> void:
 			n = int(bd.get("n", 2)) + w.rng.range_i(1, maxi(int(bd.get("extra", 1)), 1))
 			min_g = int(bd.get("min_grade", 3))
 		_:
-			if w.rng.chance(float((c.get("drop", {}) as Dictionary).get(rank, 0.06))):
+			if w.rng.chance(float((c.get("drop", {}) as Dictionary).get(rank, 0.06)) * e.share):
 				n = 1
-	# 룬석(g1.3.197): 등급별 확률로 바로 주머니에(바닥에 떨어뜨리지 않음 — 빛 조각처럼)
-	var sc := Gear.stone_cfg(c)
-	if not sc.is_empty() and w.rng.chance(float((sc.get("drop", {}) as Dictionary).get(rank, 0.0))):
-		var sid := Gear.roll_stone(c, rank, w.rng)
-		w.player.growth.add_stone(sid, 1)
-		w.events.push(&"stone_gained", {"id": sid, "name": Gear.stone_name(sid), "pos": e.pos})
 	for i in n:
 		# 보스: 확정 몫(n)은 바닥 등급 이상, 덤은 아무 등급
 		var g := min_g if rank != "boss" or i < int((c.get("boss_drop", {}) as Dictionary).get("n", 2)) else 1
@@ -94,8 +88,14 @@ func chase_drop(w: World, e: Enemy) -> String:
 
 static func chase_key(w: World, e: Enemy) -> String:
 	if e.rank == "boss":
-		return "boss:" + (w.map.id if w.map != null else "")
+		return "boss:" + (floor_root(w.map.id) if w.map != null else "")
 	return "named:" + e.name
+
+
+## 층 번호(_f2)를 뗀 던전 이름. 보스는 맨 아래층에 있고 표는 던전 이름으로 적혀 있어, 안 떼면 보스 표가 하나도 안 맞는다.
+static func floor_root(id: String) -> String:
+	var i := id.rfind("_f")
+	return id.substr(0, i) if i > 0 and id.substr(i + 2).is_valid_int() else id
 
 
 ## 이 키(네임드·보스)가 내 직업에게 줄 수 있는 고유 룬 목록.

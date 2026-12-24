@@ -382,6 +382,19 @@ func resolve_target(target: Vector2, from: Vector2, snap: float) -> Vector2:
 	return from if walkable(from) else Vector2.INF
 
 
+## target 쪽으로 from에서 곧게 갈 수 있는 가장 먼 자리(막힌 것 바로 앞). 한 걸음도 못 가면 INF.
+func front_of(target: Vector2, from: Vector2) -> Vector2:
+	var d := target - from
+	var n := int(d.length() / cell)
+	var best := Vector2.INF
+	for i in range(1, n + 1):
+		var q := from + d * (float(i) / n)
+		if not line_clear(from, q):
+			break
+		best = q
+	return best
+
+
 # ------------------------------------------------------------------ 길 찾기
 
 ## a → b 길(a 제외, 마지막 = b). 못 가면 가장 가까이 가는 길(부분 길). 아예 없으면 빈 목록.
@@ -417,7 +430,7 @@ func find_path(a: Vector2, b: Vector2, need := INF) -> PackedVector2Array:
 			return out
 	var ids: Array[Vector2i] = []
 	var span := (ca - cb).abs()
-	if not big or maxi(span.x, span.y) < FAR_CELLS:
+	if not big or (maxi(span.x, span.y) < FAR_CELLS and _fits_window(ca, cb)):
 		ids = _window(ca, cb).get_id_path(ca, cb, true)
 	if big and (ids.is_empty() or ids[ids.size() - 1] != cb):
 		ids = _far_path(ca, cb, need)   # 멀거나 창 밖으로 돌아가는 길
@@ -610,6 +623,18 @@ const FAR_CELLS := WIN_CELLS - WIN_EDGE * 2   ## 창 하나에 두 끝이 넉넉
 const COARSE := 8           ## 묶음 한 변의 칸 수
 const LEG := 24             ## 토막 하나의 묶음 수(48m)
 var _coarse: AStarGrid2D
+
+
+## 성긴 줄기가 창 안에 드나. 담 너머 12m의 적처럼 곧은 거리는 짧아도 멀리 돌아가야 하면, 창 안을 통째로 뒤진 끝에 못 찾고
+## 한 번에 50~80ms가 걸렸다(g1.3.402, ash_02) → 그런 길은 처음부터 줄기를 따라 잇는다(_far_path).
+func _fits_window(ca: Vector2i, cb: Vector2i) -> bool:
+	var half := WIN_CELLS / 2 - COARSE
+	var mid := (ca + cb) / 2
+	for b: Vector2i in _coarse.get_id_path(ca / COARSE, cb / COARSE, true):
+		var off := (b * COARSE - mid).abs()
+		if maxi(off.x, off.y) > half:
+			return false
+	return true
 
 
 func _window(ca: Vector2i, cb: Vector2i) -> AStarGrid2D:

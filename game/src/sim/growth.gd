@@ -42,18 +42,17 @@ var weapon := ""
 var weapon_slots: Dictionary = {}   ## 무기 id → {skill_q, skill_w}
 var weapon_path: Dictionary = {}    ## 무기 id → 전직 갈래 id
 var art_weapon: Dictionary = {}     ## 몸·전직 기술 id → 무기 id(Player가 GameData.art_weapons로 넣음, 저장 안 함)
-var free_art := ""              ## 배운 채 시작하는 첫 몸 기술(= 기본 Q 칸, 시트 성장_해금 lv001.1 「첫 기술은 공짜로 배운 채 시작」) — 단련 점을 쓰지 않음
+var free_art := ""              ## 배운 채 시작하는 첫 무기 기술(= 기본 Q 칸, 시트 성장_해금 lv001.1 「첫 기술은 공짜로 배운 채 시작」) — 단련 점을 쓰지 않음
 var glyphs: Array = []          ## 가진 룬 글자 id(룬 문자 기준서 v3 — 글자 자료는 직업 스레드가 data/runes.json으로 만든다)
-var runes: Array = []           ## 가진 그릇 룬 id("직업.자동키", 예: berserker.afterimage)
-var vessel: Array = []          ## 그릇 칸(앞에서부터). 값 = 그릇 룬 id, "" = 빈 칸. 길이 = 지금 열린 칸 수
+var runes: Array = []           ## 가진 자동 룬 id("직업.자동키", 예: berserker.afterimage)
+var vessel: Array = []          ## 그릇 칸(앞에서부터). 값 = 자동 룬 id, "" = 빈 칸. 길이 = 지금 열린 칸 수
 var codex: Dictionary = {}      ## 룬 id → "known"(읽을 줄 앎) · "seen"(본 적만 있음 = 미확인)
 var shards := 0                 ## 빛 조각(쓰러진 몸의 룬이 흩어진 것 = 돈)
 var shop := {"gen": -1, "gear": [], "buyback": [], "bought": {}}   ## 행상인 진열(g1.3.198): gen = 진열한 restocks, gear = 파는 장비, buyback = 판 것(최근 12)
 var restocks := 0   ## 야영지 들판으로 돌아온 횟수(진열이 바뀜)
 var chase := {}     ## 노리는 전리품 불운 막이(g1.3.223): "boss:지도" · "named:이름" → 놓친 만큼 오른 확률
 var chase_got := {} ## 처음 잡아 확정 고유를 받은 보스 "boss:지도" → true
-var stones := {}   ## 룬석 주머니(g1.3.197): "빛색:등급" → 개수
-var mats := {"cinder": 0, "dust": 0, "carve_shard": 0}   ## 손보기 재료(g1.3.195): 꺼지지 않는 불씨(빛 축)·룬 먼지·각인 파편(룬 축) — 빛 조각은 shards
+var mats := {"dust": 0}   ## 손보기 재료: 룬 먼지(12-23 장비 판 8 — 불씨·각인 파편·룬석은 뺌, 옛 저장은 룬 먼지로) — 빛 조각은 shards
 var offered := 0                ## 야영지 룬 횃불에 바친 잿불(빛 조각) 누계
 var oaths: Array = []           ## 켠 맹세 id
 var bag: Array = []             ## 물건 칸. 물건 하나 = {id, kind, ...}(장비 구조는 3번 장비 작업)
@@ -61,6 +60,7 @@ var flags: Dictionary = {}      ## 한 번뿐인 일(첫 룬 선물·첫 거점�
 var perk_cap := 0.0   ## 끝낸 부탁이 남긴 숨등 담는 양 +비율(Settlements.refresh_perks가 조건에서 셈 — 저장하지 않음)
 var perk_bag := 0     ## 끝낸 부탁이 남긴 짐 칸
 var play_time := 0.0            ## 이 캐릭터로 논 시간(초)
+var offhand_kind := ""   ## 쥔 무기가 보조 칸에 쓰는 것(shield·axe·crossbow, "" = 양손 무기 — 낀 보조는 잠김). Player.set_growth가 채움
 var equip: Dictionary = {}      ## 장비 칸(Gear.EQUIP_KEYS) → 장비(Gear 장비 사전). 빈 칸은 키 없음
 var next_uid := 1               ## 다음 장비 번호(떨굼마다 +1, 저장됨)
 var gear_cfg: Dictionary = {}   ## balance gear(Player가 넣음)
@@ -69,11 +69,14 @@ var _lamp_sum: Dictionary = {}  ## 숨등 심지(칸 "lamp") 접사 합 — 다�
 ## 패시브 나무(12-23 성훈 님 「A 패시브 나무 하나」, balance passive · 규칙 PassiveTree): 무기 id → {pts: 길 → 점수, pick: "길.점" → "a"|"b"}.
 ## 점수는 무기 넷이 함께 쓰고(레벨 − 1), 찍은 모양은 무기마다 따로 기억했다가 무기를 바꾸면 따라 바뀐다(시트 03 패시브_규칙 per_weapon).
 var tree: Dictionary = {}
+var foes: Dictionary = {}       ## 도감(12-23 메뉴 룬 고리): 쓰러뜨린 적 key → {kind, name, rank, n}. 네임드·보스는 이름마다, 보통·정예는 종류마다
+var relics: Dictionary = {}     ## 도감: 손에 넣은 유물 id → {name, slot}
 var tree_cfg: Dictionary = {}   ## balance passive(Player가 넣음)
 var tree_alt: Dictionary = {}   ## 모양 저장 둘째 벌(레벨 save2_lv부터, 무기마다): 무기 → 지금 안 쓰는 모양 {pts, pick}
 var tree_slot: Dictionary = {}  ## 무기 → 지금 쓰는 벌(0 첫째 · 1 둘째, 창 글자)
 var _on: Dictionary = {}        ## 지금 켜진 큰 칸 id → 칸 정의(모양이 바뀔 때 다시 셈)
 var _on_w := "?"
+var lantern: Lantern = Lantern.new(self)   ## 등불: 모은 룬 · 켠 단 · 기술에 건 룬(12-23, balance lantern — Player가 cfg를 넣음)
 
 
 func _init(growth_cfg: Dictionary = {}, cid: String = "berserker") -> void:
@@ -221,7 +224,7 @@ func _grant_free_art() -> void:
 
 func rank(key: StringName, def: Dictionary = {}) -> int:
 	var id := skill_id(key, def)
-	if str(def.get("kind", "")) == "word":   # 낱말 = 두 글자 랭크의 낮은 쪽(따로 배우지 않음)
+	if str(def.get("kind", "")) == "word":   # 낱말 = 두 룬 기술 랭크의 낮은 쪽(따로 배우지 않음)
 		var pr: Array = def.get("pair", [])
 		if pr.size() == 2:
 			return mini(rank(StringName(pr[0])), rank(StringName(pr[1])))
@@ -286,11 +289,11 @@ func item_blocked(def: Dictionary) -> String:
 		return pb
 	var g := str(def.get("letter", def.get("glyph", "")))
 	if g != "" and not glyphs.has(g):
-		return "룬 글자를 찾아야 함"
+		return "룬 기술을 찾아야 함"
 	if str(def.get("kind", "")) == "word":
 		var pr: Array = def.get("pair", [])
 		if pr.size() == 2 and (rank(StringName(pr[0])) <= 0 or rank(StringName(pr[1])) <= 0):
-			return "두 글자를 먼저"
+			return "두 룬 기술을 먼저"
 	return ""
 
 
@@ -508,6 +511,12 @@ func _tree_recount() -> void:
 		var nd: Dictionary = nodes[id]
 		if tree_side(str(nd["path"]), int(nd["at"])) == str(nd["side"]):
 			_on[id] = nd
+	_on.merge(lantern.nodes_on(nodes), true)
+
+
+## 켜진 칸을 다음에 다시 세게(등불이 부름).
+func tree_dirty() -> void:
+	_on_w = "?"
 
 
 ## 길이 주는 1점 몫의 합(키: dmg 힘 · crit agi · dash_cd 민첩 둘째 · area 지능 · rune 지능 둘째 · hp 체력).
@@ -656,6 +665,7 @@ func mods_of(id: String) -> Array:
 	for i in mini(arr.size(), mod_slots()):
 		if arr[i] is Dictionary and not (arr[i] as Dictionary).is_empty():
 			out.append(arr[i])
+	out.append_array(lantern.stones(id))
 	return out
 
 
@@ -875,7 +885,25 @@ func bag_add(item: Dictionary) -> bool:
 	if bag.size() >= bag_size():
 		return false
 	bag.append(item)
+	note_relic(item)
 	return true
+
+
+## 도감: 쓰러뜨린 적 하나를 적는다(World._on_kill).
+func note_foe(kind: String, name: String, rank: String, nid := "") -> void:
+	var big := rank == "named" or rank == "boss"
+	var key := ("%s:%s" % [rank, name]) if big and name != "" else kind
+	var row: Dictionary = foes.get(key, {"kind": kind, "name": name if big else "", "rank": rank if big else "normal", "n": 0, "nid": nid})
+	row["n"] = int(row["n"]) + 1
+	foes[key] = row
+
+
+## 도감: 유물(고대 유물 등급)을 손에 넣으면 적는다.
+func note_relic(item: Dictionary) -> void:
+	var u: Dictionary = item.get("unique", {})
+	if u.is_empty() or relics.has(str(u.get("id", ""))):
+		return
+	relics[str(u.get("id", ""))] = {"name": str(u.get("name", "")), "slot": str(u.get("slot", ""))}
 
 
 ## 짐 정리(12-22 짐 창): 잠근 것 먼저 → 부위(무기 → … → 반지) → 등급 높은 것 → 아이템 레벨 높은 것. 빈칸 없이 앞으로 모음.
@@ -954,21 +982,22 @@ func lamp(stat: String) -> float:
 	return float(_lamp_sum.get(stat, 0.0))
 
 
+## 낀 보조가 지금 쥔 무기와 맞아 힘을 쓰나(쥔 무기 kits.<무기>.offhand와 같은 종류).
+func offhand_on() -> bool:
+	return equip.get("offhand") is Dictionary and offhand_kind != "" and str((equip["offhand"] as Dictionary).get("kind", "")) == offhand_kind
+
+
 func _recount_gear() -> void:
 	_gear_sum = {}
 	_lamp_sum = Gear.stats_of(equip["lamp"]) if equip.get("lamp") is Dictionary else {}
 	for k: String in equip:
 		if k == "lamp":
 			continue
+		if k == "offhand" and not offhand_on():
+			continue   # 양손 무기를 쥐면 낀 보조는 잠김(능력치 안 셈, 12-23 장비 12칸)
 		var st := Gear.stats_of(equip[k])
-		var ss := Gear.socket_stats(gear_cfg, equip[k])   # 박힌 룬석(g1.3.197)
-		for s: String in ss:
-			st[s] = float(st.get(s, 0.0)) + float(ss[s])
 		for s: String in st:
 			_gear_sum[s] = float(_gear_sum.get(s, 0.0)) + float(st[s])
-	var rb := Gear.resonance_bonus(gear_cfg, equip)   # 빛 색 공명(g1.3.195)
-	for s: String in rb:
-		_gear_sum[s] = float(_gear_sum.get(s, 0.0)) + float(rb[s])
 
 
 ## 낀 고대 유물 고유 룬 id 목록(효과 = World.uniq가 봄).
@@ -1004,7 +1033,9 @@ func gear_mods() -> Array:
 func can_equip(it: Dictionary) -> bool:
 	if it.is_empty() or not it.has("slot"):
 		return false
-	return str(it["slot"]) != "weapon" or str(it.get("cls", class_id)) == class_id
+	if str(it["slot"]) == "offhand" and (offhand_kind == "" or str(it.get("kind", "")) != offhand_kind):
+		return false   # 보조 칸: 지금 무기가 받는 보조(방패·한손 도끼·석궁)만 — 양손 무기면 잠김
+	return not (str(it["slot"]) in ["weapon", "offhand"]) or str(it.get("cls", class_id)) == class_id
 
 
 ## 이 장비가 들어갈 칸(반지 = 빈 쪽, 둘 다 차면 점수 낮은 쪽).
@@ -1083,18 +1114,6 @@ func salvage_mats(i: int) -> Dictionary:
 
 
 ## 재료 n개 수(light = 빛 조각).
-## 룬석 주머니에 넣기·꺼내기(n < 0). 돌려줌 = 됐나.
-func add_stone(id: String, n := 1) -> bool:
-	var have := int(stones.get(id, 0))
-	if have + n < 0:
-		return false
-	if have + n == 0:
-		stones.erase(id)
-	else:
-		stones[id] = have + n
-	return true
-
-
 func mat(m: String) -> int:
 	return shards if m == "light" else int(mats.get(m, 0))
 
@@ -1160,10 +1179,11 @@ func to_dict() -> Dictionary:
 		"runes": runes.duplicate(), "vessel": vessel.duplicate(), "codex": codex.duplicate(), "shards": shards,
 		"offered": offered, "oaths": oaths.duplicate(), "bag": bag.duplicate(true), "flags": flags.duplicate(),
 		"play_time": play_time, "evo": evo.duplicate(), "mods": mods.duplicate(true),
-		"equip": equip.duplicate(true), "next_uid": next_uid, "mats": mats.duplicate(), "stones": stones.duplicate(), "shop": shop.duplicate(true), "restocks": restocks,
+		"equip": equip.duplicate(true), "next_uid": next_uid, "mats": mats.duplicate(), "shop": shop.duplicate(true), "restocks": restocks,
 		"chase": chase.duplicate(), "chase_got": chase_got.keys(), "path": path,
 		"weapon": weapon, "weapon_slots": weapon_slots.duplicate(true), "weapon_path": weapon_path.duplicate(), "tree": tree.duplicate(true),
-		"tree_alt": tree_alt.duplicate(true), "tree_slot": tree_slot.duplicate()}
+		"tree_alt": tree_alt.duplicate(true), "tree_slot": tree_slot.duplicate(), "foes": foes.duplicate(true), "relics": relics.duplicate(true),
+		"lantern": lantern.to_dict()}
 
 
 func load_dict(d: Dictionary) -> void:
@@ -1186,6 +1206,8 @@ func load_dict(d: Dictionary) -> void:
 	shards = maxi(int(d.get("shards", 0)), 0)
 	offered = maxi(int(d.get("offered", 0)), 0)
 	oaths = (d.get("oaths", []) as Array).duplicate()
+	foes = (d.get("foes", {}) as Dictionary).duplicate(true)
+	relics = (d.get("relics", {}) as Dictionary).duplicate(true)
 	bag = (d.get("bag", []) as Array).duplicate(true)
 	flags = (d.get("flags", {}) as Dictionary).duplicate()
 	play_time = maxf(float(d.get("play_time", 0.0)), 0.0)
@@ -1206,10 +1228,13 @@ func load_dict(d: Dictionary) -> void:
 		if str(k) in Gear.EQUIP_KEYS and it is Dictionary and Gear.slot_of_key(str(k)) == str((it as Dictionary).get("slot", "")):
 			equip[str(k)] = (it as Dictionary).duplicate(true)
 	next_uid = maxi(int(d.get("next_uid", 1)), 1)
-	mats = {"cinder": 0, "dust": 0, "carve_shard": 0}
 	var md: Dictionary = d.get("mats", {})
-	for m: String in mats:
-		mats[m] = maxi(int(md.get(m, 0)), 0)
+	mats = {"dust": maxi(int(md.get("dust", 0)), 0)}
+	# 장비 판 8(12-23): 옛 각인 파편·불씨·룬석·박힌 룬석은 룬 먼지로 돌려줌, 뺀 룬 줄·빛 색·홈은 고침
+	var back := maxi(int(md.get("carve_shard", 0)), 0) * int(Gear.V8_DUST["carve_shard"]) + maxi(int(md.get("cinder", 0)), 0) * int(Gear.V8_DUST["cinder"])
+	var sd: Dictionary = d.get("stones", {})
+	for k: Variant in sd:
+		back += maxi(int(sd[k]), 0) * int(Gear.V8_DUST["stone"]) * maxi(int(str(k).get_slice(":", 1)), 1)
 	restocks = maxi(int(d.get("restocks", 0)), 0)
 	chase = (d.get("chase", {}) as Dictionary).duplicate()
 	chase_got = {}
@@ -1218,11 +1243,18 @@ func load_dict(d: Dictionary) -> void:
 	var shd: Dictionary = d.get("shop", {})
 	shop = {"gen": int(shd.get("gen", -1)), "gear": (shd.get("gear", []) as Array).duplicate(true), "buyback": (shd.get("buyback", []) as Array).duplicate(true),
 		"bought": (shd.get("bought", {}) as Dictionary).duplicate()}
-	stones = {}
-	var sd: Dictionary = d.get("stones", {})
-	for k: Variant in sd:
-		if str(k).get_slice(":", 0) in Gear.HUES and int(sd[k]) > 0:
-			stones[str(k)] = int(sd[k])
+	for k: String in equip:
+		back += Gear.migrate_v8(gear_cfg, equip[k])
+	for it: Variant in bag:
+		if it is Dictionary:
+			back += Gear.migrate_v8(gear_cfg, it)
+	for it: Variant in (shop["gear"] as Array):
+		if it is Dictionary:
+			Gear.migrate_v8(gear_cfg, it)
+	for b2: Variant in (shop["buyback"] as Array):
+		if b2 is Dictionary and (b2 as Dictionary).get("item") is Dictionary:
+			Gear.migrate_v8(gear_cfg, b2["item"])
+	mats["dust"] = int(mats["dust"]) + back
 	_recount_gear()
 	_fit_vessel()
 	tree = _load_shapes(d.get("tree", {}))
@@ -1233,6 +1265,7 @@ func load_dict(d: Dictionary) -> void:
 		for k: Variant in ts:
 			tree_slot[str(k)] = clampi(int(ts[k]), 0, 1)
 	_tree_fit()
+	lantern.load_dict(d.get("lantern", {}), glyphs)
 	while spent() > train_max() and not learned.is_empty():   # 손댄 저장 파일: 점보다 많이 쓴 것은 되돌림
 		learned.clear()
 	_grant_free_art()

@@ -136,8 +136,6 @@ func _run() -> void:
 	var nb := g.bag.size()
 	var sh := g.shards
 	var it_p := _row_pos(func(r: Dictionary) -> bool: return str(r["id"]).begins_with("gear:"))
-	if it_p.x < 0:
-		it_p = _row_pos(func(r: Dictionary) -> bool: return str(r["id"]).begins_with("sealed:"))
 	await _send(it_p, MOUSE_BUTTON_LEFT)
 	var buy_p := _row_pos(func(r: Dictionary) -> bool: return str(r["kind"]) == "buy")
 	_check(buy_p.x > 0, "물건을 누르면 「사기」 줄이 보임")
@@ -173,11 +171,7 @@ func _run() -> void:
 		g.next_uid += 1
 	_t.call("_rebuild")
 	await _frames(2)
-	it_p = _row_pos(func(r: Dictionary) -> bool: return str(r["id"]).begins_with("sealed:"))
-	if it_p.x < 0:
-		for k in 30:
-			await _send(Vector2(200, 300), MOUSE_BUTTON_WHEEL_DOWN)
-		it_p = _row_pos(func(r: Dictionary) -> bool: return str(r["id"]).begins_with("sealed:"))
+	it_p = _row_pos(func(r: Dictionary) -> bool: return str(r["id"]).begins_with("gear:"))   # 판 8: 봉인된 장비 없음 → 진열 장비로
 	await _send(it_p, MOUSE_BUTTON_LEFT)
 	var body := str(_t.get("_body"))
 	_check(body.contains("짐") and not body.contains("-"), "짐이 가득이면 까닭 = 짐 (말: %s)" % body.replace("\n", " / "))

@@ -80,15 +80,6 @@ static func buy(w: World, item_id: String) -> String:
 				if not g.shop.has("bought"):
 					g.shop["bought"] = {}
 				g.shop["bought"][m] = int((g.shop["bought"] as Dictionary).get(m, 0)) + 1
-			"sealed":
-				var cfg: Dictionary = w.data.balance.get("gear", {})
-				var sc: Dictionary = _vc(w).get("sealed", {})
-				var gr := Gear.roll_grade(cfg, w.player.level, "elite", w.rng, int(sc.get("min_grade", 2)), int(sc.get("max_grade", 4)))
-				var made := Gear.roll_item(cfg, w.player.level, "elite", w.rng, w.player.class_id, w.data.balance.get("classes", {}), g.next_uid, gr,
-					item_id.get_slice(":", 1), gr)
-				g.next_uid += 1
-				g.bag_add(made)
-				it["name"] = str(made["name"])
 			"rune":
 				var rid := item_id.substr(5)
 				g.give_rune(rid)
@@ -164,13 +155,6 @@ static func gear_stock(w: World) -> Array[Dictionary]:
 		var why := "이번 진열분은 다 팔림" if left == 0 else ("빛 조각이 %d 모자람" % (p - g.shards) if g.shards < p else "")
 		out.append({"id": "mat:" + m, "kind": "mat", "n": int(md.get("n", 1)), "name": "%s %d" % [Gear.MAT_NAMES.get(m, m), int(md.get("n", 1))],
 			"desc": "재료", "note": "남은 수 %d" % left if left >= 0 else "", "price": p, "left": left, "ok": why == "", "why": why})
-	var sc: Dictionary = _vc(w).get("sealed", {})
-	if not sc.is_empty():
-		var p := int(roundf(float(sc.get("price", 80)) * _lv_k(w, w.player.level)))
-		for s: String in Gear.SLOTS:
-			var why := "빛 조각이 %d 모자람" % (p - g.shards) if g.shards < p else ("짐이 가득 참" if g.bag.size() >= g.bag_size() else "")
-			out.append({"id": "sealed:" + s, "kind": "sealed", "name": "봉인된 %s" % Gear.SLOT_NAMES_KO.get(s, s),
-				"desc": "열어 봐야 등급을 앎", "note": "아이템 레벨 %d" % w.player.level, "price": p, "ok": why == "", "why": why})
 	return out
 
 

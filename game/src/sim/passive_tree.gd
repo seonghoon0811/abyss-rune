@@ -305,7 +305,9 @@ func on_auto_hit(e: Enemy, key: StringName, amount: float) -> void:
 			if nx == null:
 				break
 			skip[nx.id] = true
-			_deal(nx, amount * float(jp.get("share", 1.0)), e.pos, key, "jump")
+			var amt := amount * float(jp.get("share", 1.0))
+			if _deal(nx, amt, e.pos, key, "jump"):
+				_relay(nx, amt, 6.0, int(jp.get("again", 0)), skip, key, "jump", "auto")
 	var co := g.tree_node("int.auto_color")
 	if not co.is_empty() and w.time - skill_t <= float(co.get("t", 5.0)) \
 			and w.time - float(_color_at.get(key, -99.0)) >= gap - 1e-6:
@@ -636,7 +638,9 @@ func on_crit(e: Enemy, amount: float, src: String, key: StringName, died: bool) 
 				break
 			skip[nx.id] = true
 			pts.append(nx.pos)
-			_deal(nx, amount * float(an.get("share", 0.7)), e.pos, key, "arc", src)
+			var amt := amount * float(an.get("share", 0.7))
+			if _deal(nx, amt, e.pos, key, "arc", src):
+				_relay(nx, amt, r, int(an.get("again", 0)), skip, key, "arc", src)
 		if pts.size() > 1:
 			arcs += pts.size() - 1
 			w.events.push(&"tree_arc", {"pts": pts, "src": src})
@@ -665,6 +669,27 @@ func on_crit(e: Enemy, amount: float, src: String, key: StringName, died: bool) 
 
 
 ## 큰 칸이 주는 피해 하나(치명·배수 없이 그 세기 그대로). src = 셈에 넣을 자리(자동 룬이 만든 튐·물듦 = auto, 튀는 치명타 = 처음 친 것). 쓰러뜨렸으면 true.
+## 튄 것이 적을 쓰러뜨리면 그 자리에서 가까운 적 n에게 같은 세기로 또 튄다. 처음 쓰러진 적 하나마다 relay_cap번까지.
+func _relay(from: Enemy, amt: float, r: float, n: int, skip: Dictionary, key: StringName, how: String, src: String) -> void:
+	var left := int(cfg.get("relay_cap", 12))
+	var q: Array[Enemy] = [from]
+	while n > 0 and not q.is_empty() and left > 0:
+		var at: Enemy = q.pop_front()
+		var pts: Array = [at.pos]
+		for i in n:
+			var nx := w.near_enemy(at.pos, r, skip) if left > 0 else null
+			if nx == null:
+				break
+			left -= 1
+			skip[nx.id] = true
+			pts.append(nx.pos)
+			if _deal(nx, amt, at.pos, key, how, src):
+				q.append(nx)
+		if pts.size() > 1 and how == "arc":
+			arcs += pts.size() - 1
+			w.events.push(&"tree_arc", {"pts": pts, "src": src})
+
+
 func _deal(o: Enemy, amt: float, from: Vector2, key: StringName, how: String, src := "auto") -> bool:
 	var dir := (o.pos - from).normalized() if o.pos.distance_squared_to(from) > 0.01 else Vector2.RIGHT
 	var died := o.take_hit(amt, dir, 0.1, 0.0, 0.0, w.time)

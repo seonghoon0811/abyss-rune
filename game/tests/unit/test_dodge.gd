@@ -12,6 +12,7 @@ func _share(pack: String, cap: float, seeds: int = 2) -> void:
 		var r: Dictionary = BOT.one(pack, 3, 100 + s, 20.0, 0.4, 6.2)
 		hits += int(r["hits"])
 		struck += int(r["struck"])
+		World.release_made()   # 판마다 놓는다(보스 시험 하나가 서른 판이라 넓어진 지도에서 메모리 한도를 넘음)
 	check(struck > 5, "%s: 공격이 나옴(%d)" % [pack, struck])
 	check(float(hits) <= maxf(float(struck) * cap, 1.0), "%s: 걸어서 피해짐(%d번 가운데 %d번 맞음)" % [pack, struck, hits])
 
@@ -21,6 +22,10 @@ func test_shooters() -> void:
 	_share("raider*4+xbow*3", 0.06)
 
 
+func test_levy_squad() -> void:
+	_share("levy_chief+levy_shield*4+levy_bow*3+levy_catch+levy_draw", 0.08, 3)
+
+
 func test_beasts() -> void:
 	_share("hound*6", 0.06)
 	_share("beast*6", 0.06, 5)   # 두 판(32번)으로는 한 번 차이에 갈린다. 서른 판 재면 0.8%
@@ -28,4 +33,4 @@ func test_beasts() -> void:
 
 func test_bosses() -> void:
 	for b: String in ["gatekeeper@dungeon_01", "morc@dungeon_02", "colossus@dungeon_03", "rift_mother@rift_01", "crystal_predator@rift_02", "lampkeeper@monastery_01"]:
-		_share("boss:" + b, 0.10)
+		_share("boss:" + b, 0.10, 5)   # 두 판(15번)으로는 한 번 차이에 갈린다(결정 포식자 열 판: 고치기 전후 보스 공격에 26번·25번 맞음)
