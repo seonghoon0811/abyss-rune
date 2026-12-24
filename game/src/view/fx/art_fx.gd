@@ -535,12 +535,12 @@ func _on(z: Dictionary) -> Dictionary:
 			evo._dust(at, 4)
 			evo._rocks(at, 5, 3.0, GOLD, 0.3)
 		"frost":
-			var l := staff._letter(3, ICE)
-			rec["letter"] = l
-			var ln := l["n"] as Node3D
-			ln.position = at + Vector3(0, 0.02, 0)
-			var k := r * 0.62
-			ln.transform.basis = Basis(Vector3.UP, 0.78) * Basis.from_scale(Vector3(k, k * 0.4, k))
+			var turn := _rng.randf() * TAU   # 룬 꼴로 얼어붙는다: 휘어 드는 세 갈래를 따라 얼음이 돋는다
+			for arm in 3:
+				for j in 9 if quality > 0 else 4:
+					var f := (j + 0.5) / (9.0 if quality > 0 else 4.0)
+					var o := Vector3.RIGHT.rotated(Vector3.UP, turn + TAU * arm / 3.0 + 1.5 * f) * r * lerpf(0.2, 0.86, f)
+					rune.ice(at + o, r * _r(0.14, 0.2) * (1.25 - 0.7 * f), o.normalized() * 0.5 + _flat() * 0.25, 0.05 + 0.16 * f, time - _r(0.0, 0.5), false)
 			for i in 34 if quality > 0 else 12:
 				rune.ice(at + _flat() * r * sqrt(_r(0.08, 1.0)), _r(0.16, 0.42), _flat() * _r(0.2, 1.0), _r(0.05, 0.3), time - _r(0.0, 0.8), false)
 			rec["light"] = rune.light(at + Vector3(0, 1.0, 0), StaffFx.ICE_L, 3.4, r * 2.0, 99.0, 0.1)
@@ -593,10 +593,6 @@ func _tick(rec: Dictionary, z: Dictionary, dt: float) -> void:
 				if _rng.randf() < 0.3:
 					rune.fling(a, _flat() * _r(1.0, 3.0) + Vector3(0, _r(1.0, 4.0), 0), 0.035, _r(0.2, 0.4), Color(0.55, 0.75, 1.0, 2.0), 12.0, 1.0, 0.05)
 		"frost":
-			var m: ShaderMaterial = (rec["letter"] as Dictionary)["m"]
-			m.set_shader_parameter(&"clock", _now)
-			m.set_shader_parameter(&"grow", smoothstep(0.05, 0.3, t))
-			m.set_shader_parameter(&"heat", 0.22 + 0.7 * exp(-t * 3.5))
 			while float(rec["acc"]) > 0.05 * thin:   # 땅에 붙어 흐르는 냉기
 				rec["acc"] = float(rec["acc"]) - 0.05 * thin
 				var o := _flat() * r * sqrt(_rng.randf())
@@ -610,9 +606,6 @@ func _off(rec: Dictionary) -> void:
 	(rec["n"] as Node3D).queue_free()
 	staff._light_out(int(rec["light"]), 0.3)
 	rune._vol_end(int(rec["vol"]), 0.6)
-	if rec.has("letter"):
-		var l: Dictionary = rec["letter"]
-		staff._fades.append({"node": l["n"], "mats": [l["m"]], "t": 0.0, "life": 0.6, "rise": 0.0})
 
 
 # ------------------------------------------------------------------ 날아가는 것

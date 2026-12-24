@@ -51,7 +51,7 @@ vec3 heat(float t) {
 // 황혼: 겉은 어둑한 보라, 속은 잿불. 형광 보라 한 빛깔로 칠하지 않는다
 vec3 gloam(float t) {
 	vec3 c = mix(vec3(0.0), vec3(0.10, 0.02, 0.23), smoothstep(0.04, 0.24, t));
-	c = mix(c, vec3(0.5, 0.09, 0.52), smoothstep(0.2, 0.48, t));
+	c = mix(c, vec3(0.30, 0.065, 0.34), smoothstep(0.2, 0.48, t));
 	c = mix(c, vec3(1.9, 0.5, 0.34), smoothstep(0.46, 0.8, t));
 	return mix(c, vec3(4.2, 2.0, 0.9), smoothstep(0.82, 1.15, t));
 }
@@ -348,7 +348,7 @@ void fragment() {
 			// 연기 그늘: 위쪽이 비었으면 밝고 막혔으면 어둡다 + 속불이 안에서 비침
 			float up = flame ? 0.6 : 1.0 - field(p + vec3(0.0, 0.5 / v_half.y, 0.0)).x * 0.8;
 			bool snow = v_deep > 1.5;
-			vec3 smoke = (snow ? vec3(0.16, 0.21, 0.27) : earth ? vec3(0.05, 0.038, 0.026) : vec3(0.021, 0.017, 0.016)) * (0.25 + 1.5 * up);
+			vec3 smoke = (snow ? vec3(0.16, 0.21, 0.27) : earth ? vec3(0.05, 0.038, 0.026) : v_deep > 0.5 ? vec3(0.009, 0.007, 0.013) : vec3(0.021, 0.017, 0.016)) * (0.25 + 1.5 * up);
 			if (snow) e = e * (flame ? 1.0 : 0.3) + smoke * (flame ? 1.4 : 0.25) * (0.4 + 0.9 * f.y);   // 눈발은 스스로 타지 않고 둘레 빛을 되비친다
 			vec3 glow = flame ? e * (1.0 - exp(-f.x * 1.25 * dm)) : (e + smoke) * al;
 			col += tr * glow;

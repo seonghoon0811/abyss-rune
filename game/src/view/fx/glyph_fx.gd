@@ -128,7 +128,7 @@ func on_event(e: Dictionary) -> bool:
 			if str(e.get("style", "")) != "dark_orb":
 				return false
 			staff._dark_pillar(_v3(e["pos"]), float(e["r"]) * 0.85)
-			rune.volume(RuneFx.Vol.BURST, _v3(e["pos"]), _flat(), Vector3(1.3, 1.1, 1.3) * float(e["r"]), 0.8, 0.8, DEEP + 0.9)
+			rune.volume(RuneFx.Vol.SPREAD, _v3(e["pos"]), _flat(), Vector3(1.0, 0.45, 1.0) * float(e["r"]), 0.7, 0.8, DEEP + 0.5)
 			return true
 		&"delayed_strike":
 			return _late(e)
@@ -370,7 +370,7 @@ func _swallow(e: Dictionary) -> void:
 			var p := at + _flat() * _r(0.2, 1.6) + Vector3(0, 0.15, 0)
 			rune.fling(p, (_tip() - p) / life, _r(0.04, 0.08), life, Color(0.7, 0.45, 0.95, 1.2), 0.0, 0.0, 0.06)
 	rune._gloom_t = maxf(rune._gloom_t, 0.45)
-	rune.light(_tip(), DARK_L, 5.0 + 2.0 * from.size(), 7.0, 0.35)
+	rune.light(_tip(), DARK_L, 1.6 + 0.5 * from.size(), 6.0, 0.35)
 	rune._shake(0.2)
 
 
@@ -788,7 +788,7 @@ func _tick_shots(dt: float) -> void:
 					rec0["light"] = rune.light(at, RuneFx.BOLT_L, 9.0, 8.0, 99.0, 0.35)
 				"dark_orb":
 					rec0["vol"] = rune.volume(RuneFx.Vol.METEOR, at, Vector3.RIGHT, Vector3(1.5, 4.2, 1.5), 99.0, 0.85, DEEP + 1.0, 0.0, 0.0, true)
-					rec0["light"] = rune.light(at, DARK_L, 7.0, 8.0, 99.0, 0.2)
+					rec0["light"] = rune.light(at, DARK_L, 2.2, 7.0, 99.0, 0.2)
 				"ice_shard":
 					rec0["n"] = form._mesh(self, form._spike, form._ice_mat, 0.0)
 					rec0["roll"] = _rng.randf() * TAU

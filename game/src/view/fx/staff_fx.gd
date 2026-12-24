@@ -5,6 +5,7 @@ extends Node3D
 ## 뇌전 각인은 RuneFx.sky_bolt·번개 깔린 땅이 그린다. 규칙은 건드리지 않고 사건과 장판·줄기의 지금 상태만 읽는다.
 ## 기술마다 주인공이 다르다: 얼음은 땅에서 솟고, 어둠은 빛을 삼키고, 태양의 창은 곧게 뻗고, 등불은 흩어져 날고, 도약은 자리에서 자리로 튀고, 탑은 서서 돈다.
 
+const RAY: Shader = preload("res://src/view/shaders/fx_ray.gdshader")
 const DUSK: Shader = preload("res://src/view/shaders/fx_dusk.gdshader")
 const SHADE := Color(0.42, 0.3, 0.72)            ## 어둠의 테두리(보라 — 몸통은 검정)
 const SUN := Color(1.0, 0.66, 0.26)
@@ -297,7 +298,9 @@ func _dark_pillar(at: Vector3, r: float) -> void:
 	add_child(n)
 	n.position = at
 	var mats: Array = []
-	for k in 5:
+	if rune.solid():   # 땅속에서 솟는 황혼빛 불기둥
+		rune.volume(RuneFx.Vol.BURST, at, _flat(), Vector3(r * 0.9, r * 1.5, r * 0.9), 0.95, 0.8, 3.0 + 0.8)
+	for k in 0 if rune.solid() else 5:
 		var m := form._flame([1.5, -1.1, 0.9, 0.7, 1.2][k], [0.8, -0.6, 0.6, 0.5, 0.9][k], [2.6, 2.3, 2.0, 1.7, 2.9][k], [-0.3, -0.24, -0.14, -0.04, 0.12][k], [1.0, 1.0, 2.0, 2.0, 2.0][k], 0.1, 0.24)
 		m.set_shader_parameter(&"tint", Vector3(SHADE.r, SHADE.g, SHADE.b))
 		m.set_shader_parameter(&"ink", [1.0, 1.0, 1.0, 1.0, 0.75][k])
@@ -309,34 +312,36 @@ func _dark_pillar(at: Vector3, r: float) -> void:
 		mats.append(m)
 	_fades.append({"node": n, "mats": mats, "t": 0.0, "life": 1.05, "rise": 0.14})
 	rune.boom.vein(at, r * 1.05, SHADE, 0.12, 2.6, 1.1, 1.5)
-	rune.boom.shell(at, r * 0.7, SHADE, 0.42, 0.16, 0.75, 0.55, 1.4, 0.7, 0.9)
+	if not rune.solid():
+		rune.boom.shell(at, r * 0.7, SHADE, 0.42, 0.16, 0.75, 0.55, 1.4, 0.7, 0.9)
 	for i in int(16.0 if quality > 0 else 6.0):
 		var o := _flat()
 		rune.boom.chunk(at + o * r * _r(0.1, 0.5), o * _r(1.0, 4.5) + Vector3(0, _r(6.0, 13.0), 0), _r(0.1, 0.38), _r(1.5, 2.6), SHADE, 0.7)
 	for i in 5:   # 삼켰던 빛이 갈라진 틈으로 한꺼번에 새어 나온다
 		var o2 := _flat()
-		for j in 4:
-			rune.fling(at + o2 * r * 0.3 + Vector3(0, 0.3 + 0.12 * j, 0), (o2 + Vector3(0, _r(0.4, 1.0), 0)) * _r(13.0, 19.0), _r(0.04, 0.09), _r(0.2, 0.36), Color(0.75, 0.6, 1.0, 2.2), 6.0, 1.2, 0.12)
+		for j in 2:
+			rune.fling(at + o2 * r * 0.3 + Vector3(0, 0.3 + 0.12 * j, 0), (o2 + Vector3(0, _r(0.4, 1.0), 0)) * _r(13.0, 19.0), _r(0.04, 0.09), _r(0.2, 0.36), Color(1.0, 0.6, 0.34, 1.3), 6.0, 1.2, 0.07)
 	rune.burn_bodies(at, r, 0.9, SHADE)
-	rune.light(at + Vector3(0, 2.0, 0), Color(0.62, 0.45, 1.0), 9.0, r * 2.2 + 5.0, 0.5, 0.15)
+	rune.light(at + Vector3(0, 2.0, 0), Color(0.62, 0.45, 1.0), 3.0, r * 2.2 + 4.0, 0.5, 0.15)
 	rune.sfx._impact.dust(at, 8, r * 0.5, 4.0, 1.8, 0.5, Vector3.ZERO, 0.0)
 	rune._shake(0.45)
 
 
 # ------------------------------------------------------------------ 빛 줄기(태양의 창 · 탑의 빛)
 
-## 곧게 뻗는 빛: 심(희고 가늚) · 몸(금빛 가닥) · 겉(불꽃이 찢겨 뒤로 흐름).
+## 곧게 뻗는 빛: 하얗게 단 심 · 금빛 몸 · 뜯기는 불길 · 넓게 번진 볕. 실 가닥이 아니라 속이 찬 빛(fx_ray).
 func _make_ray(k := 1.0) -> Dictionary:
 	var n := Node3D.new()
 	add_child(n)
 	var mats: Array = []
 	var arr: Array = []
 	for i in 4:
-		var m := form._flame([0.3, -0.5, 0.45, 0.8][i], [0.3, -0.7, 0.9, 1.4][i], [3.2, 2.8, 2.3, 1.8][i], [-0.24, 0.0, 0.07, 0.16][i], [1.0, 1.0, 2.0, 3.0][i], 0.0, [0.1, 0.16, 0.3, 0.42][i])
-		m.set_shader_parameter(&"rag", [0.0, 0.25, 0.5, 0.6][i])
-		m.set_shader_parameter(&"tint", Vector3(1.0, [0.72, 0.62, 0.52, 0.44][i], [0.4, 0.26, 0.17, 0.11][i]))
-		m.set_shader_parameter(&"heat", [1.1, 0.6, 0.42, 0.22][i])
-		m.set_shader_parameter(&"tear", [0.9, 0.8, 0.66, 0.5][i])
+		var m := form._mat(RAY)
+		m.set_shader_parameter(&"seed", _rng.randf() * 9.0)
+		m.set_shader_parameter(&"flow", [9.0, 7.0, 6.0, 3.0][i])
+		m.set_shader_parameter(&"rag", [0.12, 0.4, 0.7, 0.5][i])
+		m.set_shader_parameter(&"tint", Vector3(1.0, [0.74, 0.56, 0.38, 0.4][i], [0.42, 0.2, 0.09, 0.12][i]))
+		m.set_shader_parameter(&"heat", [2.6, 1.1, 0.7, 0.14][i])
 		arr.append(form._mesh(n, _tube, m, 46.0 - i))
 		mats.append(m)
 	return {"node": n, "mats": mats, "arr": arr, "t": 0.0, "acc": 0.0, "acc2": 0.0, "k": k}
@@ -352,7 +357,7 @@ func _place_ray(ray: Dictionary, from: Vector3, to: Vector3, w: float) -> void:
 	var sx := up.cross(Vector3.UP).normalized()
 	(ray["node"] as Node3D).global_transform = Transform3D(Basis(sx, up, sx.cross(up)), from)
 	for i in 4:
-		var u: float = [0.1, 0.33, 0.66, 1.0][i] * w
+		var u: float = [0.24, 0.55, 0.95, 1.7][i] * w
 		(ray["arr"][i] as Node3D).scale = Vector3(u, len * [1.0, 0.98, 0.94, 0.86][i], u * 0.62)
 	for m: ShaderMaterial in ray["mats"]:
 		m.set_shader_parameter(&"clock", _now)
