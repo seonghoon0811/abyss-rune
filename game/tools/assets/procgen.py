@@ -340,7 +340,7 @@ def _slab(b: Builder, mat: str, outline: list, z0: float, z1: float, uv_of):
 
 ## 룬 = 검은 고대 돌 껍질 + 속에서 타는 핵(글자·마름모로 그리지 않는다 — work/rune-identity/룬이-하는-일.md).
 RUNE_STONE = {"color": (0.085, 0.08, 0.075), "metal": 0.0, "rough": 0.72}
-RUNE_EMBER = {"color": (0.55, 0.14, 0.03), "metal": 0.0, "rough": 0.6, "emit": (0.85, 0.20, 0.03), "emit_power": 0.8}   ## 식어 가는 자리
+RUNE_EMBER = {"color": (0.12, 0.03, 0.01), "metal": 0.0, "rough": 0.6, "emit": (0.85, 0.20, 0.03), "emit_power": 0.8}   ## 식어 가는 자리
 
 
 def rune_lump(b: Builder, c, r: float, sq=(1.0, 1.0, 1.0), seed: int = 3, open_dirs=((0, 0, 1), (0, 0, -1)), shards: int = 7) -> None:
@@ -540,7 +540,7 @@ def greatsword(path: str, images: dict[str, str] | None = None) -> int:
     b = Builder()
     b.material("blade", {"color": (0.36, 0.355, 0.35), "metal": 0.9, "rough": 1.0, "diff": "blade_diff", "arm": "blade_arm"})
     b.material("edge", {"color": (0.9, 0.9, 0.92), "metal": 1.0, "rough": 0.3})
-    b.material("rune", {"color": (0.42, 0.15, 0.04), "metal": 0.0, "rough": 0.5, "emit": (1.0, 0.32, 0.07), "emit_power": 1.15})
+    b.material("rune", {"color": (0.12, 0.04, 0.015), "metal": 0.0, "rough": 0.5, "emit": (1.0, 0.32, 0.07), "emit_power": 1.15})
     b.material("iron", {"color": (0.62, 0.6, 0.58), "metal": 0.85, "rough": 0.55, "diff": "iron_diff"})
     b.material("grip", {"color": (0.085, 0.058, 0.042), "metal": 0.0, "rough": 0.9})
     b.material("stone", RUNE_STONE)
@@ -576,7 +576,7 @@ def greatsword(path: str, images: dict[str, str] | None = None) -> int:
     # 가운데 굵은 홈 하나 + 양옆 가는 홈 둘. 한 줄로 이어 판 홈이라 폭이 고르지 않고 끝이 뾰족하다. 홈 둘레는 검게 그을고,
     # 그릇 가까이만 타며 칼끝으로 갈수록 식어 마지막은 빛 없는 홈으로 남는다(밝기가 고르면 네온 선으로 읽힌다).
     def cut(x_of, y0: float, y1: float, w0: float, heat: tuple, seed: int, n: int = 16):
-        """y0 → y1 홈(앞뒤). x_of = 그 높이의 가운데, heat = (탐이 끝나는 몫, 식은 빛이 끝나는 몫)."""
+        """y0 → y1 홈(앞뒤). x_of = 그 높이의 가운데, heat = (타는 데까지의 몫, 식은 빛이 끝나는 몫)."""
         jig = np.random.default_rng(seed).uniform(0.72, 1.12, (n + 1, 2))
         ys = np.linspace(y0, y1, n + 1)
         ws = [w0 * min(1.0, 5.0 * i / n) * (1 - 0.72 * i / n) * (0.0 if i in (0, n) else 1.0) for i in range(n + 1)]
@@ -586,6 +586,8 @@ def greatsword(path: str, images: dict[str, str] | None = None) -> int:
                 for i, (yy, w) in enumerate(zip(ys, ws)):
                     t, f = t_at(yy)
                     z = sz * (t - f + lift)
+                    if wide < 1.0:      # 빛은 식는 자리에서 뾰족하게 끝난다
+                        w *= max(0.0, 1.0 - (i / n / heat[1]) ** 3)
                     rows.append((np.array((x_of(yy) - w * wide * jig[i, 0], yy, z)), np.array((x_of(yy) + w * wide * jig[i, 1], yy, z))))
                 for i, ((l0, r0), (l1, r1)) in enumerate(zip(rows, rows[1:])):
                     k = (i + 0.5) / n
@@ -594,9 +596,9 @@ def greatsword(path: str, images: dict[str, str] | None = None) -> int:
                     mat = "stone" if wide == 1.0 else ("rune" if k < heat[0] else "ember")
                     for tri in ((l0, r0, r1), (l0, r1, l1)):
                         b.flat_tri(mat, *(tri if sz > 0 else tri[::-1]))
-    cut(lambda yy: 0.004 * math.sin((yy - 0.5) * 9.0), 0.47, 1.17, 0.021, (0.30, 0.72), 21)
+    cut(lambda yy: 0.004 * math.sin((yy - 0.5) * 9.0), 0.47, 1.17, 0.021, (0.19, 0.75), 21)
     for sx in (-1, 1):   # 굵은 홈에서 갈라져 바깥으로 휘는 가는 홈
-        cut(lambda yy, sx=sx: sx * (0.015 + 0.016 * min(1.0, (yy - 0.52) / 0.16)), 0.53 + 0.05 * (sx > 0), 0.88 + 0.07 * (sx > 0), 0.0085, (0.22, 0.66), 23 + sx)
+        cut(lambda yy, sx=sx: sx * (0.015 + 0.016 * min(1.0, (yy - 0.52) / 0.16)), 0.53 + 0.05 * (sx > 0), 0.88 + 0.07 * (sx > 0), 0.0085, (0.12, 0.625), 23 + sx)
 
     # ---- 리카소(반손 잡이): 납작한 팔각 가죽 감기 + 쇠 고리 둘
     def flat_oct(yy, hw, ht):
