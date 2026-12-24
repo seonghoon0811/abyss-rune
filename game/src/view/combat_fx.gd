@@ -24,7 +24,7 @@ const SMOKE_HOLD := 0.4   ## 칼 궤적 연기 꼬리가 빛 겹보다 더 남�
 const POOL_RING := 10   ## 스킬(대지 가르기 고리 줄·룬 폭발 겹고리)까지 넉넉히
 const POOL_SPARK := 8
 const POOL_ASH := 6
-const POOL_NUM := 24
+const POOL_NUM := 40
 const POOL_STREAK := 4
 
 var impact: GroundImpact   ## 흙먼지 연기 묶음(SkillFx가 넣어 줌) — 적이 재로 부서질 때(g1.3.60)
@@ -42,7 +42,6 @@ var _ash: Array[CPUParticles3D] = []
 var _embers: Array[CPUParticles3D] = []
 var _nums: Array[Label3D] = []
 var _num_t: Array[float] = []
-var _num_v: Array[Vector3] = []
 var _num_scale: Array[float] = []
 var tele := TelegraphFx.new()          ## 적 공격 예고·남는 장판(g1.3.215: 기술 재질마다 다른 땅)
 var _streak: Array[MeshInstance3D] = []
@@ -108,7 +107,11 @@ func _ready() -> void:
 		add_child(l)
 		_nums.append(l)
 		_num_t.append(-1.0)
-		_num_v.append(Vector3.ZERO)
+		_num_key.append("")
+		_num_sum.append(0.0)
+		_num_born.append(0.0)
+		_num_at.append(Vector3.ZERO)
+		_num_crit.append(false)
 		_num_scale.append(1.0)
 	add_child(tele)
 	var streak_mesh := QuadMesh.new()
@@ -268,34 +271,97 @@ func ash_burst(at: Vector3, height: float, scale_k: float) -> void:
 
 ## 피해 숫자. crit = 치명타(금빛·크게), to_player = 내가 맞은 피해(어두운 붉은 잿빛, 작게).
 ## auto = 자동 스킬 숫자(작고 옅은 금빛 — 평타·스킬 숫자를 가리지 않게).
+## who = 맞은 적 id: 같은 적이 아주 짧은 사이에 거듭 맞으면 새 숫자를 띄우지 않고 떠 있는 숫자에 더한다(g1.3.568).
+## 자리 = 다른 숫자와 겹치지 않는 가장 가까운 곳. 모든 숫자가 같은 만큼만 떠오른다.
+const NUM_MERGE := 0.25      ## 마지막 타격에서 이만큼 안에 또 맞으면 더함(초)
+const NUM_MERGE_MAX := 0.7   ## 처음 뜬 뒤 이만큼 지나면 새 숫자로(계속 도는 기술이 숫자 하나에 끝없이 쌓이지 않게)
+const NUM_RISE := 0.6        ## 떠오르는 높이(m)
+const SCREEN_X := Vector3(0.7071, 0.0, -0.7071)   ## 화면 오른쪽(카메라 yaw 45°)
+const SCREEN_Y := Vector3(-0.5, 0.7071, -0.5)     ## 화면 위(내려다보는 각 45°)
 var _num_side := 1.0
+var _num_key: Array[String] = []
+var _num_sum: Array[float] = []
+var _num_born: Array[float] = []      ## 처음 뜬 뒤 지난 시간
+var _num_crit: Array[bool] = []
+var _num_at: Array[Vector3] = []      ## 처음 자리
 
 
-func number(at: Vector3, value: float, crit: bool, to_player := false, auto := false) -> void:
+func number(at: Vector3, value: float, crit: bool, to_player := false, auto := false, who := -1) -> void:
 	if not Settings.show_number(crit, to_player):   # 설정 「피해 숫자」(g1.3.131)
 		return
-	var i := _take("num", POOL_NUM)
+	var key := "%d|%s|%s" % [who, to_player, auto] if who >= 0 or to_player else ""
+	var i := -1
+	if key != "":
+		for j in POOL_NUM:
+			if _num_t[j] >= 0.0 and _num_key[j] == key and _num_t[j] < NUM_MERGE and _num_born[j] < NUM_MERGE_MAX:
+				i = j
+				break
+	var fresh := i < 0
+	if fresh:
+		i = _take("num", POOL_NUM)
+		_num_sum[i] = 0.0
+		_num_born[i] = 0.0
+		_num_key[i] = key
+	_num_sum[i] += value
 	var l := _nums[i]
-	l.text = str(roundi(value))
+	l.text = str(roundi(_num_sum[i]))
+	var big := crit or (not fresh and _num_crit[i])   # 더해진 숫자에 치명타가 있었으면 금빛 그대로
+	_num_crit[i] = big
 	if to_player:
 		l.modulate = Color(0.78, 0.4, 0.36)
 		_num_scale[i] = 0.8
 	elif auto:
 		l.modulate = Color(0.95, 0.8, 0.52, 0.85)
-		_num_scale[i] = 1.0 if crit else 0.7
-	elif crit:
+		_num_scale[i] = 1.0 if big else 0.7
+	elif big:
 		l.modulate = Color(1.0, 0.76, 0.28)
 		_num_scale[i] = 1.45
 	else:
 		l.modulate = Color(0.94, 0.9, 0.82)
 		_num_scale[i] = 1.0
-	# 화면 왼쪽·오른쪽으로 번갈아(카메라 yaw 45° → 화면 가로 = 월드 (1, 0, -1)/√2), 위로는 조금만
-	_num_side = -_num_side
-	var side := Vector3(0.7071, 0.0, -0.7071) * _num_side
-	l.position = at + side * randf_range(0.45, 0.7) + Vector3(0, randf_range(-0.1, 0.1), 0)
-	l.visible = true
 	_num_t[i] = 0.0
-	_num_v[i] = side * randf_range(0.8, 1.3) + Vector3(0, 1.6, 0)
+	if fresh:
+		_num_at[i] = _num_spot(i, at)
+		l.position = _num_at[i]
+	l.visible = true
+
+
+## 숫자의 화면 크기(m): 글자 수와 배율로.
+func _num_size(i: int) -> Vector2:
+	var k := 0.0055 * CameraRig.text_k * _num_scale[i]
+	return Vector2(26.0 * _nums[i].text.length() + 14.0, 44.0) * k
+
+
+static func _on_screen(p: Vector3) -> Vector2:
+	return Vector2(p.dot(SCREEN_X), p.dot(SCREEN_Y))
+
+
+## 다른 숫자들과 겹치지 않는 자리. 옆으로 먼저(왼쪽·오른쪽 번갈아), 다음 위아래 줄. 빈 데가 없으면 가장 덜 겹치는 곳.
+func _num_spot(i: int, at: Vector3) -> Vector3:
+	_num_side = -_num_side
+	var size := _num_size(i)
+	var others: Array[Rect2] = []
+	for j in POOL_NUM:
+		if j == i or _num_t[j] < 0.0:
+			continue
+		var s := _num_size(j)
+		# 새 숫자가 뒤따라 떠오르는 동안 앞 숫자는 상대적으로 지금 자리에서 처음 자리까지 내려온다 → 그 사이를 통째로 비운다
+		others.append(Rect2(_on_screen(_num_at[j]) - s * 0.5, s).merge(Rect2(_on_screen(_nums[j].position) - s * 0.5, s)))
+	var best := at
+	var least := INF
+	for row: float in [0.0, 1.0, -1.0, 2.0, -2.0, 3.0, 4.0, 5.0]:
+		for col: float in [1.0, -1.0, 2.1, -2.1, 3.2, -3.2]:
+			var spot := at + SCREEN_X * col * _num_side * (0.25 + size.x * 0.5) + SCREEN_Y * row * size.y * 1.05
+			var mine := Rect2(_on_screen(spot) - size * 0.5, size)
+			var over := 0.0
+			for o in others:
+				over += mine.intersection(o).get_area()
+			if over <= 0.0:
+				return spot
+			if over < least:
+				least = over
+				best = spot
+	return best
 
 
 ## 적 공격 예고(보통 공격·자폭): owner = 적 id(맞거나 죽으면 cancel_telegraph), reach·arc = 공격 범위, life = 준비 시간.
@@ -370,8 +436,8 @@ func _process(delta: float) -> void:
 		_num_t[i] += delta
 		var t := _num_t[i]
 		var l := _nums[i]
-		l.position += _num_v[i] * delta
-		_num_v[i].y -= 4.5 * delta
+		_num_born[i] += delta
+		l.position = _num_at[i] + SCREEN_Y * NUM_RISE * (1.0 - exp(-5.0 * _num_born[i]))
 		var pop := 1.0 + 0.6 * (1.0 - smoothstep(0.0, 0.12, t))
 		l.scale = Vector3.ONE * _num_scale[i] * pop
 		l.modulate.a = 1.0 - smoothstep(0.55, 0.85, t)

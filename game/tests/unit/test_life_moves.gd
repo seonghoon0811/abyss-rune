@@ -171,6 +171,34 @@ func test_scared_and_back() -> void:
 	map.free()
 
 
+## 겁이 가시면 웅크린 자세에서 일어나는 동작부터 처음부터 한다(g1.3.564: 하던 단계를 버리고도 「시작한 것」으로 남아 일어서는 동작이 빠지고 장마다 오류가 났다).
+func test_fear_ends_with_a_fresh_step() -> void:
+	var map := _yard()
+	for i in 6:
+		map._npc({"m": "npc", "body": ["npc_m", "npc_f", "npc_elder"][i % 3], "at": [float(i) * 5.0, 0.0], "face": 40.0 * i, "anim": ["idle", "kneel_fix", "sit_ground"][i / 2]})
+	var seen := 0
+	for i in map.npcs.size():
+		var cm := map.npcs[i]
+		cm.visible = true
+		cm.anim.active = true
+		var at := Vector2(cm.position.x, cm.position.z)
+		var t := 0.0
+		for k in 600:
+			t += 1.0 / 30.0
+			map.react.foes = PackedVector2Array([at + Vector2(3.0, 0.5)]) if k < 120 else PackedVector2Array()
+			map.react.tick(i, at + Vector2(9, 9), t, 1.0 / 30.0)
+			cm.anim.advance(1.0 / 30.0)
+			var st: Dictionary = map.react._st.get(i, {})
+			if bool(st.get("over", false)):
+				var s: Array = st["steps"][0] if not (st["steps"] as Array).is_empty() else ["none"]
+				if s[0] == "clip":
+					seen += 1
+					check(cm.current == s[1], "%d번: 겁이 가신 뒤 %s를 튼다(지금 %s)" % [i, s[1], cm.current])
+				break
+	check(seen == 2, "서 있던 두 사람은 겁이 가신 뒤 동작부터 한다. 앉은 넷은 앉은 채 풀린다(%d)" % seen)
+	map.free()
+
+
 ## 상자를 들어 저쪽에 내려놓는다. 가는 길에 놀라면 상자를 안은 채 멈췄다가 잇는다. 상자는 갑자기 옮겨 다니지 않는다.
 func test_carry_a_box() -> void:
 	var map := _yard()

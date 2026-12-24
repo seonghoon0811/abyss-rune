@@ -284,6 +284,7 @@ func _spree(g: Growth) -> void:
 			w.events.push(&"tree_spree", {"pos": w.player.pos, "t": float(nd.get("t", 3.0))})
 		w.player.spree_t = float(nd.get("t", 3.0))   # 켜진 동안 또 채우면 시간만 다시
 		w.player.spree_k = float(nd.get("speed", 0.2))
+		w.player.spree_cd = float(nd.get("cd", 0.0))
 
 
 # ------------------------------------------------------------------ 자동 룬(지능 4 가 · 18 가)
@@ -347,7 +348,7 @@ func _tick_vit(dt: float) -> void:
 		for o in w.hash.query(p.pos, r + 1.2, 1.2):
 			var en := o as Enemy
 			if en != null and en.targetable() and en.pos.distance_to(p.pos) - en.radius <= r:
-				n += 1
+				n += int(ts.get("big", 1)) if en.rank == "named" or en.rank == "boss" else 1   # 큰 적은 혼자서 여럿 몫(보스 앞에서도 버팀이 듣게)
 		p.tree_near = n
 	if p.hit_taken_n != _hit_seen:
 		_hit_seen = p.hit_taken_n

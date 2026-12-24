@@ -40,8 +40,11 @@ func test_wip_arts_dropped() -> void:
 	check(ids.size() >= 18, "켠 판에 연출 전 기술 열여덟 이상(지금 %d)" % ids.size())
 	for id: String in ["hwatotbul", "deulbul", "hankal", "gareuma", "eoksu"]:
 		check(ids.has(id), "%s는 연출 전(wip)" % id)
-	# g1.3.556: 길잡이 전직 셋은 제 동작(405)·이펙트(PR 54)가 붙어 켬. 파수꾼 전직 넷은 이펙트가 몸을 가려 아직 wip
+	# g1.3.562: 길잡이 전직 셋은 제 동작(405)·이펙트(PR 54)가 붙어 켬. 파수꾼 전직 넷은 이펙트가 몸을 가려 아직 wip
 	for id: String in ["saetbyeol", "oejul", "yeoubi"]:
+		check(not ids.has(id), "%s는 켜짐(연출 붙음)" % id)
+	# g1.3.404: 점등사 열은 제 동작(399)·이펙트(이펙트 스레드 PR 54)가 붙어 켬
+	for id: String in ["byeorak", "bandi", "sareoreum", "geuneul", "haetgwi", "jinggeomdari", "deungdae", "boreumdal", "ieumjul", "siltarae"]:
 		check(not ids.has(id), "%s는 켜짐(연출 붙음)" % id)
 	var off := _shipped()
 	eq(_wip_ids(off).size(), 0, "꺼진 판엔 연출 전 기술 없음")
@@ -51,12 +54,12 @@ func test_wip_arts_dropped() -> void:
 			check(not pool.has(id), "%s 기술 묶음에 %s 없음" % [cid, id])
 
 
-## 점등사는 기술 열둘에 제 동작과 이펙트가 다 붙어(g1.3.508) 받는 판에서도 모두 나오고, 처음 칸이 시트대로다.
-func test_mage_all_on() -> void:
-	var off := _shipped()
-	eq(off.skill_pool("mage").size(), default_data().skill_pool("mage").size(), "점등사 기술 수 = 다 켠 판")
-	eq(str(off.loadout("mage")["skill_q"]), "byeorak", "Q = 뇌전 각인")
-	eq(int(off.skill_pool("mage")["doenseori"]["lv"]), 3, "서리 각인은 시트대로 레벨 3")
+## 지팡이(g1.3.404): 기술 열다섯이 모두 연출이 붙어 꺼진 판(성훈 님이 받는 판)도 시트대로 — Q 뇌전 각인(레벨 1), 서리 각인은 레벨 3.
+## 예전(317~403)엔 꺼진 판만 Q 서리 각인(레벨 1) · W 잿불 각인으로 시작했다(wip_off).
+func test_mage_start_like_sheet() -> void:
+	for d: GameData in [_shipped(), default_data()]:
+		eq(str(d.loadout("mage")["skill_q"]), "byeorak", "Q = 뇌전 각인")
+		eq(int(d.skill_pool("mage")["doenseori"]["lv"]), 3, "서리 각인은 시트대로 레벨 3")
 
 
 ## 꺼진 판: 세 직업 모두 처음 칸이 모두 있는 기술이고, 레벨 1 주인공이 Q를 쓸 수 있다.
@@ -88,7 +91,7 @@ func test_path_skills_absent() -> void:
 		var p: Dictionary = paths[pid]
 		var cid := str(p["cls"])
 		check(not off.skill_pool(cid).has(str(p["adv1"])), "%s 대표 기술 꺼짐" % pid)
-	# 점등사 전직(g1.3.404) · 길잡이 별잡이·빗발꾼(g1.3.556) 대표 기술은 연출이 붙어 켬
+	# g1.3.404: 점등사 전직 기술은 연출이 붙어 켬 · g1.3.562: 길잡이 별잡이·빗발꾼 대표 기술(샛별 저격·광휘의 비)도 켬
 	for pid: String in ["staff.deungdaejigi", "staff.hoekjapi", "bow.byeoljapi", "bow.bitbalkkun"]:
 		var p: Dictionary = paths[pid]
 		check(off.skill_pool(str(p["cls"])).has(str(p["adv1"])), "%s 대표 기술 켜짐" % pid)
