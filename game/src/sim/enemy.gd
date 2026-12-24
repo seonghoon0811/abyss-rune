@@ -121,6 +121,8 @@ var vials := 0                   ## 추출병의 남은 유리통
 var duty_pace := 0.0             ## 달려갈 때의 빠르기(0 = 행진 빠르기 watch.pace)
 var lain := 0.0                  ## 쓰러져 누운 시간(징발군)
 var kept := false                ## 추출병이 일으킬 수 있게 몸이 남아 있다(화면도 굳히지 않는다)
+var eased := false               ## 싸움을 그만뒀다(무리의 ease 조건 — 공방의 제7호): 제자리로 걸어 돌아가 서고, 서로 때리지 않는다
+var ended := false               ## 할 일이 끝나 멈췄다(무리의 end 조건): 선 채로 꺼져 있다
 var raised := false              ## 한 번 일으켜졌다(또 일으키지 않는다)
 var run_to: RefCounted = null    ## 기록병이 알리러 가는 조
 
@@ -491,6 +493,7 @@ func wake() -> void:
 ## 집에 닿고 REST_WAIT초 뒤부터 1초에 REST_RATE씩 되찾는다. 그 전에 다시 들어가면 이어서 싸운다.
 const REST_WAIT := 10.0
 const REST_RATE := 0.05
+const EASE_LOOK := 9.0   ## 싸움을 그만둔 이는 이 안에 선 사람 쪽으로 몸을 돌린다
 
 
 ## 쫓던 것을 그만두고 집으로(플레이어가 쓰러졌을 때 등).
@@ -503,6 +506,19 @@ func go_home() -> void:
 		hp = hp_max   # 쓰러졌다 다시 오거나 지도를 나갔다 오면 처음부터(물러섰을 때와 다름, REST_WAIT)
 	if state != State.DEAD and state != State.IDLE:
 		_enter(State.RETURN)
+
+
+## 싸움을 그만둔다(이야기가 까닭을 준 이). 하던 공격을 거두고 제자리로 걸어 돌아간다. here = 처음부터 그만둔 채로 서 있다.
+func ease(here := false) -> void:
+	if state == State.DEAD or eased:
+		return
+	eased = true
+	hp = hp_max
+	stagger = 0.0
+	go_home()
+	if here:
+		teleport(home)
+		_enter(State.IDLE)
 
 
 ## 순위(정예·네임드·보스) 배율. 정예는 종류 자체가 정예(거구 등)라 r이 비어 있어도 정예 배율을 받는다.
@@ -541,7 +557,7 @@ func apply_named(nid: String, foe: Dictionary, t: Dictionary) -> void:
 	poise = true
 	shot = {}
 	aggro = maxf(aggro, 13.0)
-	leash = maxf(leash, 30.0)
+	leash = float(foe.get("leash", maxf(leash, 30.0)))   # 자리를 못 비우는 이는 멀리 쫓지 않는다
 
 
 ## 처음 만나는 보스는 덜 아프게(g1.3.284): 레벨 boss_early_lv까지 boss_early배 → boss_early_until 레벨에 1배(고르게).
@@ -578,7 +594,7 @@ func grand() -> bool:
 
 
 func targetable() -> bool:
-	return state != State.DEAD and state != State.RETURN and duty != "leave" and duty != "fall" and not gone
+	return not eased and state != State.DEAD and state != State.RETURN and duty != "leave" and duty != "fall" and not gone
 
 
 func tick(dt: float, w: World) -> void:
@@ -637,7 +653,9 @@ func _tick(dt: float, w: World) -> void:
 				hp = minf(hp + hp_max * REST_RATE * dt, hp_max)
 			if rank == "boss" and phase > 1 and hp >= hp_max:
 				calm()   # 고유 규칙이 없는 보스는 단계가 남아, 다시 만나면 가득 찬 생명으로 마지막 단계부터 싸웠다(g1.3.311)
-			if w.kindle.calms(self, w):
+			if eased:
+				_turn(to_pl.angle() if dist < EASE_LOOK and not ended else home_facing, dt, 2.0)
+			elif w.kindle.calms(self, w):
 				pass
 			elif pl.alive and dist < aggro and not w.watch.holds_back(self) and not w.in_safe(pl.pos) and w.can_wake(pack) and not (dark_bound and w.lit_ground(pl.pos)) and _senses(dist, dt, w):
 				w.wake_pack(self)
@@ -706,7 +724,7 @@ func _tick(dt: float, w: World) -> void:
 				_enter(State.CHASE)
 		State.RETURN:
 			# 돌아가는 길에 곁을 지나가면 다시 쫓는다(g1.3.226 — 예전엔 집에 닿을 때까지 나를 못 본 척했다)
-			if pl.alive and state_t > 1.5 and dist < aggro * 0.7 and pos.distance_to(home) < leash * 0.7 and not w.in_safe(pl.pos) \
+			if not eased and pl.alive and state_t > 1.5 and dist < aggro * 0.7 and pos.distance_to(home) < leash * 0.7 and not w.in_safe(pl.pos) \
 					and not w.kindle.calms(self, w) and w.can_wake(pack) and _senses(dist, dt, w):
 				_enter(State.CHASE)
 			elif pos.distance_to(home) < 1.0:
@@ -715,7 +733,7 @@ func _tick(dt: float, w: World) -> void:
 				_wander_goal = Vector2.INF
 				_enter(State.IDLE)
 			else:
-				_go_toward(home, run_speed * 1.2, dt, w.nav)
+				_go_toward(home, walk_speed if eased else run_speed * 1.2, dt, w.nav)
 		State.DEAD:
 			dead_t += dt
 			if loose:

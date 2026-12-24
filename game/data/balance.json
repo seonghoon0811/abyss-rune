@@ -54149,6 +54149,167 @@
         },
         "cap": "listen",
         "held": "pick"
+      },
+      "vt_seven": {
+        "name": "공방의 파수병 제7호",
+        "kind": "warden",
+        "tier": "named",
+        "moves": [
+          "seven_line",
+          "seven_sweep",
+          "seven_stamp",
+          "seven_rule"
+        ],
+        "hp_k": 0.7,
+        "leash": 10,
+        "scale": 1.3,
+        "lines": {
+          "spot": "멈추십시오. 허가증을 보여 주십시오. 없는 분은 치우겠습니다.",
+          "half": "허가증이 없습니다. 앞서 오신 분들은 벽 쪽에 모아 두었습니다.",
+          "death": "공방장께서… 곧, 돌아오십니다…"
+        },
+        "manner": {
+          "turn": 3.4,
+          "walk_in": 4.5,
+          "gest_t": 1.2,
+          "reel": {
+            "at": 0.09,
+            "win": 1.6,
+            "cd": 6.0,
+            "t": 0.8,
+            "back": 1.2,
+            "gest": "gt_reel"
+          },
+          "clips": {
+            "run": "ns_run",
+            "fall": "gt_fall",
+            "kneel": "gt_kneel",
+            "end": "gt_end"
+          },
+          "phases": [
+            {
+              "loco": "ns",
+              "speed": 1.3,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "press",
+                  3
+                ],
+                [
+                  "circle",
+                  1
+                ],
+                [
+                  "stare",
+                  3
+                ]
+              ],
+              "gest": {
+                "stare": "ns_look"
+              }
+            }
+          ]
+        },
+        "gaits": [
+          "ns"
+        ],
+        "anims": {
+          "seven_line": [
+            [
+              0.0,
+              "ns_line",
+              1.0,
+              0.0
+            ],
+            [
+              1.17,
+              "ns_line",
+              1.0,
+              -1
+            ]
+          ],
+          "seven_sweep": [
+            [
+              0.0,
+              "ns_sweep",
+              1.0,
+              0.0
+            ],
+            [
+              0.97,
+              "ns_sweep",
+              1.0,
+              -1
+            ],
+            [
+              1.67,
+              "ns_sweep",
+              1.0,
+              -1
+            ]
+          ],
+          "seven_stamp": [
+            [
+              0.0,
+              "ns_stamp",
+              1.0,
+              0.0
+            ],
+            [
+              1.27,
+              "ns_stamp",
+              1.0,
+              -1
+            ],
+            [
+              1.97,
+              "ns_stamp",
+              1.0,
+              -1
+            ]
+          ],
+          "seven_rule": [
+            [
+              0.0,
+              "ns_rule",
+              1.0,
+              0.0
+            ],
+            [
+              1.22,
+              "ns_rule",
+              1.0,
+              -1
+            ],
+            [
+              2.02,
+              "ns_rule",
+              1.0,
+              -1
+            ],
+            [
+              2.82,
+              "ns_rule",
+              1.0,
+              -1
+            ]
+          ]
+        },
+        "build": {
+          "wide": 1.1,
+          "tall": 1.1,
+          "chest": 1.14,
+          "hunch": -10,
+          "chin": 4,
+          "shoulder": 0.05,
+          "skull": 0.9
+        },
+        "cap": "permit",
+        "held": "doorbar"
       }
     },
     "moves": {
@@ -67007,6 +67168,208 @@
           [
             0,
             "mr_hear",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "seven_line": {
+        "name": "물러나 주십시오",
+        "time": 2.2,
+        "range": [
+          0,
+          9
+        ],
+        "weight": 3,
+        "cd": 6,
+        "turn": 3.0,
+        "lunges": [
+          [
+            1.0,
+            1.2,
+            2.0
+          ]
+        ],
+        "strikes": [
+          {
+            "t": 1.15,
+            "lead": 0.85,
+            "shape": "line",
+            "length": 8,
+            "width": 2.6,
+            "dmg": 1.0,
+            "fx": "rush"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "ns_line",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "ns_line",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "seven_sweep": {
+        "name": "벽 쪽으로 치우기",
+        "time": 2.6,
+        "range": [
+          0,
+          4.5
+        ],
+        "weight": 3,
+        "cd": 5,
+        "turn": 3.0,
+        "strikes": [
+          {
+            "t": 0.95,
+            "lead": 0.85,
+            "shape": "cone",
+            "length": 4.6,
+            "angle": 120,
+            "dmg": 0.8,
+            "fx": "swipe"
+          },
+          {
+            "t": 1.65,
+            "lead": 0.6,
+            "shape": "cone",
+            "length": 4.6,
+            "angle": 120,
+            "dmg": 0.9,
+            "fx": "swipe"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "ns_sweep",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "ns_sweep",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "seven_stamp": {
+        "name": "반려",
+        "time": 2.9,
+        "range": [
+          0,
+          8
+        ],
+        "weight": 3,
+        "cd": 7,
+        "turn": 3.0,
+        "lunges": [
+          [
+            1.05,
+            1.25,
+            1.6
+          ]
+        ],
+        "strikes": [
+          {
+            "t": 1.25,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 2.2,
+            "dmg": 1.0,
+            "fx": "slam",
+            "at": 2.0
+          },
+          {
+            "t": 1.95,
+            "lead": 0.65,
+            "shape": "circle",
+            "r": 2.6,
+            "dmg": 1.1,
+            "fx": "slam",
+            "at": 2.2
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "ns_stamp",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "ns_stamp",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "seven_rule": {
+        "name": "규정 낭독",
+        "time": 3.6,
+        "range": [
+          0,
+          12
+        ],
+        "weight": 3,
+        "cd": 12,
+        "turn": 3.0,
+        "first_cd": 5.0,
+        "strikes": [
+          {
+            "t": 1.2,
+            "lead": 0.85,
+            "shape": "circle",
+            "r": 2.6,
+            "dmg": 0.8,
+            "fx": "slam"
+          },
+          {
+            "t": 2.0,
+            "lead": 0.8,
+            "shape": "ring",
+            "r0": 2.6,
+            "r": 5.2,
+            "dmg": 0.8,
+            "fx": "roar"
+          },
+          {
+            "t": 2.8,
+            "lead": 0.8,
+            "shape": "ring",
+            "r0": 5.2,
+            "r": 7.8,
+            "dmg": 0.9,
+            "fx": "roar"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "ns_rule",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "ns_rule",
             1.0,
             0
           ]

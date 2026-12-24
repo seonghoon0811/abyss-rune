@@ -322,6 +322,31 @@ def _vault1(B):
     return k.done('dungeon_03', '가라앉은 룬 공방', '지하', VAULT, 'vault', '공방의 파수 거상', spawn)
 
 
+def _seventh(k):
+    """3막 부탁 「제7호에게」(q_s05). 보스 문 앞 방에 제7호가 공방장 방의 문을 막고 서 있고, 그 안에 도장 찍힌 기록판이 있다.
+    기록판을 집으면(item_seal7) 싸우던 제7호가 무기를 내리고 제자리로 돌아가고, 말을 마치면(s05_seven) 선 채로 멈춘다. 쓰러뜨렸으면(s05_broke) 그 자리에 기록판만 놓고 온다."""
+    k.rm('h14', '공방장 방 앞', 46, 56.5, 15, 18, 'box'); k.o = (0, 0)
+    a, b = k.m(53.5, 62.5), k.m(57.5, 68.5)
+    k.rew('s05_post', 'named', 53.5, 62.5, '공방의 파수병 제7호', need='s05_ask&!s05_broke', flag='s05_broke', ease='item_seal7', end='s05_seven', mobs=[['warden', 'named', 'vt_seven']],
+          face=round(math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])), 1))
+    for x, y in ((48.6, 58.4), (58.6, 58.4)): k.pil(x, y, 0.8)
+    k.pool(53.5, 63.5, 4.4, 0.9); k.pool(50.0, 72.4, 3.0, 0.8); k.pool(58.6, 72.0, 2.6, 0.8)
+    # 벽 쪽으로 치워 둔 사람들: 남쪽 벽을 따라 누운 셋과 발치에 모아 둔 짐
+    for body, clip, x, y, turn, tint in (('npc_m2', 'death_a', 49.2, 72.6, 84, [.46, .42, .36]), ('npc_m', 'death_b', 51.6, 72.8, 92, [.36, .36, .38]), ('npc_f2', 'death_a', 54.0, 72.6, 88, [.30, .29, .28])):
+        c = k.at(x, y); t = math.radians(turn)
+        k.person(body, clip, c, (c[0] + math.cos(t), c[1] + math.sin(t)), tint=tint, look=[1.1, 1.1, 1.12, .28, .26, .24]); k.P[-1]['wild'] = True; k.P[-1].pop('r', None)
+    k.dress(('traveler_pack', 48.4, 70.2, 30), ('lantern', 49.8, 69.9, 0), ('traveler_pack', 56.4, 73.2, 160), ('sacks', 58.2, 73.2, 20, 0.6), ('crate', 59.9, 73.0, 12, 0.5), ('conduit_frag', 59.4, 59.6, 70))
+    k.f('s05_row', 'remains', 52.6, 70.4, '벽 쪽에 치워 둔 사람들', '셋이 벽을 따라 나란히 누웠다. 짐은 따로 모아 두었다. 맨 안쪽 사람은 옷이 삭아 손만 대도 부서진다. 이쪽 사람은 발굴꾼 차림이다.')
+    # 공방장 방
+    k.rm('h15', '공방장 방', 45.5, 31, 16, 17.5, 'hall'); k.link('u1415', 'h15', [(53.5, 59), (53.5, 46)], 4.2); k.o = (0, 0)
+    k.dress(('ab_desk', 53.5, 34.6, 0, 1.0), ('ab_shelf', 50.0, 32.0, 0, 0.9), ('ab_shelf', 57.0, 32.0, 0, 0.9), ('ab_bed', 59.4, 38.6, 90, 1.1), ('weapon_rack', 46.6, 38.4, 90, 0.7), ('weapon_rack', 46.6, 41.2, 90, 0.7),
+            ('st_sorter', 47.4, 44.6, 60, 1.0), ('conduit_frag', 59.0, 44.4, 20), ('crate', 60.0, 42.4, 8, 0.5), ('ledger_stone', 56.4, 36.0, 12))
+    k.pool(53.5, 36.6, 4.0, 0.95); k.pool(48.2, 40.0, 2.8, 0.8); k.pool(58.6, 40.4, 2.8, 0.8)
+    k.f('s05_seal', 'stele', 54.0, 36.4, '도장 찍힌 기록판', '「제7호에게는 금방 다녀온다고 했다. 혹시 내가 못 돌아오면 이 기록이 마지막 명령이다. 제7호의 근무를 끝낸다.」 공방장의 도장이 찍혀 있다.', look='stele_ledger', flag='item_seal7')
+    k.f('s05_tools', 'remains', 48.4, 39.8, '공방장의 연장 걸이', '바늘, 집게, 끌이 크기대로 걸려 있고 먼지가 손가락 마디만큼 쌓였다. 자리 하나가 비었다. 그 자리에는 먼지가 없다.')
+    k.f('s05_log', 'remains', 57.6, 40.6, '머리맡의 일지', '「막내가 어젯밤에 톱을 들고 나가 안 들어왔다. 며칠째 무슨 소리가 들린다며 잠을 못 자더니. 찾아도 혼내지 말 것.」')
+
+
 def _vault2(B):
     k = Vault(B, 32)
     k.rm('h0', '승강로 바닥', 0, 6, 24, 20, 'hall')
@@ -347,12 +372,13 @@ def _vault2(B):
     # 꺼진 회로실(쉼)
     k.rm('h12', '꺼진 회로실', 62, 54, 24, 22, 'hall'); k.link('u1112', 'h12', [(101, 65), (83, 65)], 5.0); k.rest(11.0, 10.0, '꺼진 회로실'); k.pile('pipe', 'n', 12, 0.8)
     k.f('x4', 'remains', 5.6, 6.6, '공방장의 인장 상자', '열쇠판에 찍힌 인장과 같은 무늬. 상자는 비었고, 안쪽에 손톱으로 「닫았다」고 긁혀 있다.')
+    _seventh(k)
     # 12 파수 거상의 원판: 둥근 시험장
     k.o = (0, 0); k.disc('h13', (22, -66), 21.0, 'vault'); k.zones.append(dict(id='h13', name='파수 거상의 원판', areas=['h13'], packs=0)); k.link('u1213', 'h13', [(65, 65), (40, 66)], 5.4); k.gate(44.4, 66)
     for a in range(8): t = math.radians(a * 45 + 22.5); k.pil(22 + 18.2 * math.cos(t), 66 + 18.2 * math.sin(t), 1.0) if a not in (0, 7) else None
     for a in range(0, 360, 45): k.put('rt_vein', (22 + 10 * math.cos(math.radians(a)), -66 + 10 * math.sin(math.radians(a))), a)
-    k.pool(22, 66, 6.0, 0.9); k.rew('boss', 'boss', 22, 66, '공방의 파수 거상'); k.lm.append(dict(id='boss_altar', look='altar', at=k.m(6.6, 66), r=2.0, h=2.0, name='꺼지지 않는 룬 핵'))
-    k.rec('rec_1', 10.0, 78.0, '공방장의 마지막 기록', '태양의 룬은 저절로 사라진 것이 아니다. 무언가가 그것을 아래로 끌어내렸다. 우리 도관이 그 길을 열어 주었는지도 모른다. 도관을 닫아라.')
+    k.pool(22, 66, 6.0, 0.9); k.rew('boss', 'boss', 22, 66, '공방의 파수 거상', flag='vt_giant'); k.lm.append(dict(id='boss_altar', look='altar', at=k.m(6.6, 66), r=2.0, h=2.0, name='꺼지지 않는 룬 핵'))
+    k.rec('rec_1', 10.0, 78.0, '공방장의 마지막 기록', '우리가 놓은 도관으로 평소의 백 배나 되는 빛이 흘렀다. 누가 큰 빛을 아래로 보내고 있다. 사람을 부를 시간이 없다. 내가 직접 내려가 도관을 잠근다.')
     return k.done('dungeon_03_f2', '가라앉은 룬 공방 — 하층', '지하', VAULT, 'vault', '공방의 파수 거상', spawn)
 
 

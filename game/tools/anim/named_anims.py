@@ -27,11 +27,12 @@ HIT = {
     "nd_plate": [1.05], "nd_slam": [1.1], "ng_spade": [1.0, 1.75], "ng_dig": [1.1, 1.6, 2.1], "nw_thrust": [1.05], "nw_spin": [1.2], "nt_log": [1.2],
     "nt_drag": [1.1, 1.45, 1.8], "nk_turn": [1.05, 1.85], "nk_roll": [1.1, 1.7, 2.3], "nk_press": [1.35], "nk_all": [1.3], "nk_bell": [1.3, 2.0, 2.7], "nf_seal": [1.2],
     "nf_guard": [1.3], "nf_edge": [1.0, 1.75], "nf_pages": [1.2], "nf_list": [1.2, 1.8, 2.8],
+    "ns_line": [1.15], "ns_sweep": [0.95, 1.65], "ns_stamp": [1.25, 1.95], "ns_rule": [1.2, 2.0, 2.8],   # 공방의 제7호
 }
 
-CLIPS = {"nr": "mr", "nh": "mr", "nb": "mr", "nd": "gt", "ng": "mr", "nw": "lk", "nt": "lk", "nk": "gt", "nf": "gt",
+CLIPS = {"ns": "gt", "nr": "mr", "nh": "mr", "nb": "mr", "nd": "gt", "ng": "mr", "nw": "lk", "nt": "lk", "nk": "gt", "nf": "gt",
          "g": "g", "gf": "g", "mr": "mr", "mf": "mr", "lk": "lk", "lf": "lk", "wd": "g", "wo": "mr"}
-RUNS = {"nr": "nr_run", "nh": "nh_run", "nb": "nb_run", "nd": "nd_run", "ng": "ng_run", "nw": "nw_run", "nt": "nt_run", "nk": "nk_run", "nf": "nf_run",
+RUNS = {"ns": "ns_run", "nr": "nr_run", "nh": "nh_run", "nb": "nb_run", "nd": "nd_run", "ng": "ng_run", "nw": "nw_run", "nt": "nt_run", "nk": "nk_run", "nf": "nf_run",
         "wd": "wd_run", "wo": "wo_run"}   # 맞고 쓰러지는 몸짓은 빌리고 달리기는 제 것
 
 # 걸음 묶음 · 빠르기 · 기술 사이에 하는 일. look/stare = 그 사람의 버릇.
@@ -63,9 +64,10 @@ MANNER = {
     "bw_torv": [("nt", 1.5, "press3 circle2 stare2", {"stare": "nt_look"})],   # 도끼를 어깨에 메고 옴
     "bw_harok": [("nk", 1.5, "press3 circle2 stare2", {"stare": "nk_look"})],   # 문짝을 두드려 점호를 셈
     "bw_deed": [("nf", 1.4, "press2 circle2 stare3", {"stare": "nf_look"})],   # 문서함을 가리고 섬
+    "vt_seven": [("ns", 1.3, "press3 circle1 stare3", {"stare": "ns_look"})],   # 문 앞을 비우지 않고 막아 서서 손을 내밂
 }
 
-OWN_GAIT = {"bw_rok", "bw_hana", "bw_berka", "bw_scrap", "bw_gnaw", "bw_well", "bw_torv", "bw_harok", "bw_deed"}   # 서기와 걸음도 제 것
+OWN_GAIT = {"bw_rok", "bw_hana", "bw_berka", "bw_scrap", "bw_gnaw", "bw_well", "bw_torv", "bw_harok", "bw_deed", "vt_seven"}   # 서기와 걸음도 제 것
 F4 = "gf_flail"
 
 
@@ -125,6 +127,7 @@ MOVES = {
     "bw_torv": own(bw_log="nt_log", torv_drag="nt_drag"),
     "bw_harok": own(harok_turn="nk_turn", bw_roll="nk_roll", harok_press="nk_press", harok_all="nk_all", bw_last_bell="nk_bell"),
     "bw_deed": own(deed_seal="nf_seal", deed_guard="nf_guard", halb_edge="nf_edge", deed_pages="nf_pages", deed_list="nf_list"),
+    "vt_seven": own(seven_line="ns_line", seven_sweep="ns_sweep", seven_stamp="ns_stamp", seven_rule="ns_rule"),
 }
 
 

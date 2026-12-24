@@ -606,6 +606,9 @@ func _drive_manner(e: Enemy) -> void:
 	var m := e.manner
 	var kit := m.loco(e)
 	if e.state == Enemy.State.IDLE:
+		if e.ended and model.has_move(kit + "_off"):
+			model.play(kit + "_off", 1.2)
+			return
 		model.play(kit + "_wait" if model.has_move(kit + "_wait") else kit + "_idle", 0.3)
 		_gest_n = m.gest_n
 		return

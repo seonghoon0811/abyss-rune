@@ -111,7 +111,9 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 		rp["faction"] = str(mk.get("faction", _fac_at(map, at)))
 		if mk.has("stand"):
 			_line_up(rp, nav, c, mk["stand"])
-		for k: String in ["need", "flag", "foe_name"]:   # foe_name = 이야기에서 정한 네임드 이름(g1.3.316) · g1.3.178: 조건이 켜져야 서는 무리 · 쓰러뜨리면 켜지는 조건
+		if mk.has("face"):   # 지키는 쪽을 보고 선다(공방의 제7호)
+			rp["mobs"][0]["facing"] = deg_to_rad(float(mk["face"]))
+		for k: String in ["need", "flag", "foe_name", "ease", "end"]:   # foe_name = 이야기에서 정한 네임드 이름(g1.3.316) · g1.3.178: 조건이 켜져야 서는 무리 · 쓰러뜨리면 켜지는 조건
 			if mk.has(k):
 				rp[k] = str(mk[k])
 		out.append(rp)
