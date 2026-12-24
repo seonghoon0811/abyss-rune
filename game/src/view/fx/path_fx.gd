@@ -96,6 +96,10 @@ func rift(pts: PackedVector3Array, half: float, run: float, life: float, tint :=
 			at_m.append(gone + l * f)
 			side.append((b - a).normalized().cross(Vector3.UP))
 		gone += l
+	var span := int(half * 1.5 / step)   # 너비보다 급하게 꺾이는 자리에서 판이 접혀 구겨진 종이처럼 보인다 → 넓을수록 옆 쪽을 고르게
+	if span >= 2:
+		for i in rows.size():
+			side[i] = (rows[mini(i + span, rows.size() - 1)] - rows[maxi(i - span, 0)]).normalized().cross(Vector3.UP)
 	var across := [-1.0, -0.62, -0.3, 0.0, 0.3, 0.62, 1.0]
 	for i in rows.size():
 		var u := at_m[i] / maxf(total, 0.01)

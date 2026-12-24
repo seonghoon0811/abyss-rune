@@ -65,6 +65,6 @@ void fragment() {
 	h *= mix(1.0, 0.1 + 0.72 * seam, COLOR.b);   // 굳은 겉은 어둡고 갈라진 금만 탄다
 	vec3 c = mix(vec3(0.5, 0.04, 0.004), vec3(1.9, 0.52, 0.06), smoothstep(0.12, 0.6, h));
 	c = mix(c, vec3(3.6, 1.9, 0.62), smoothstep(0.62, 1.05, h));
-	float edge = smoothstep(-0.16, 0.0, gone) * step(0.001, melt);
+	float edge = smoothstep(-0.05, 0.0, gone) * step(0.001, melt);
 	EMISSION = c * smoothstep(0.03, 0.25, h) * heat + vec3(2.2, 0.55, 0.07) * edge * (0.4 + f);
 }

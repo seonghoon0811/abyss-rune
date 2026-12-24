@@ -441,7 +441,7 @@ func sky_bolt(at: Vector3, r: float, k := 1.0) -> void:
 	burn_bodies(at, r, 0.8, VOLT)
 	if quality > 0:
 		boom.vein(at, r * 1.3, VOLT, 0.08, 2.6, 1.0, 1.7)
-		boom.shell(at, r * 0.8, VOLT, 0.26, 0.1, 0.9 * k, 0.7, 1.7, 0.6, 0.25)
+		boom.shell(at, minf(r * 0.45, 1.3), VOLT, 0.2, 0.07, 0.55 * k, 0.7, 1.7, 0.6, 0.25)   # 크게 부풀리면 번개가 아니라 푸른 공이 된다
 		for i in 9:
 			boom.chunk(at + _flat() * r * _r(0.1, 0.4), _flat() * _r(1.0, 4.0) + Vector3(0, _r(4.0, 8.5), 0), _r(0.07, 0.24), _r(1.3, 2.2), VOLT, 0.8)
 	bolt_node(at + Vector3(0, 0.35, 0), 1.5 * k)

@@ -6,6 +6,7 @@ extends Node3D
 const SKILLS := ["baramgaebi", "jangjak", "gorang", "seongkeum", "maetdol", "geuruteogi", "byeorang", "ure", "areumdeuri", "supgil", "neodeol", "goljjagi"]
 const ZONES := ["pillars", "rift"]
 const EMBER := Color(1.0, 0.46, 0.13)
+const CHASM := Color(0.36, 0.13, 0.17)   ## 벌어진 틈 바닥: 거의 검은 자줏빛, 밝은 데만 식는 숯
 const VIOLET := Color(0.44, 0.24, 0.62)
 
 var world: World
@@ -484,9 +485,9 @@ func _zone_on(z: Dictionary) -> Dictionary:
 	rec["len"] = len
 	rec["half"] = half
 	var side := d.cross(Vector3.UP)
-	path.rift(path._line(at, at + d * len, 0.7), half * 0.8, 0.22, float(z["time"]), VIOLET)
+	path.rift(path._line(at, at + d * len, 0.7), half * 0.8, 0.22, float(z["time"]), CHASM)
 	for s: float in [-1.0, 1.0]:
-		path.rift(path._line(at + d + side * s * half * 0.5, at + d * len * 0.95 + side * s * half * 0.7, 0.6), half * 0.22, 0.3, float(z["time"]), VIOLET, 0.08)
+		path.rift(path._line(at + d + side * s * half * 0.5, at + d * len * 0.95 + side * s * half * 0.7, 0.6), half * 0.22, 0.3, float(z["time"]), CHASM, 0.08)
 		var n := int(len / 1.0)
 		for i in n:   # 틈 가장자리로 밀려 일어선 땅
 			var f := (i + _r(0.2, 0.8)) / n
@@ -495,7 +496,7 @@ func _zone_on(z: Dictionary) -> Dictionary:
 	for i in 2:
 		var v := rune.volume(RuneFx.Vol.GROUND, at + d * len * (0.27 + 0.46 * i), d, Vector3(len * 0.27, 2.0, half * 0.75), 99.0, 0.7, 3.5, 0.0, 0.0, true)
 		rec["vols"].append(v)
-	rec["light"] = rune.light(at + d * len * 0.5 + Vector3(0, 1.2, 0), VIOLET, 4.5, len * 0.6 + 4.0, 99.0, 0.25)
+	rec["light"] = rune.light(at + d * len * 0.5 + Vector3(0, 1.2, 0), VIOLET, 2.2, len * 0.6 + 4.0, 99.0, 0.25)
 	return rec
 
 
