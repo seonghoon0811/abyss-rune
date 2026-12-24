@@ -98,11 +98,21 @@ func play(dt: float) -> bool:
 	if _step_t < 0.0:
 		_step_t = 0.0
 		_fresh = true
-		if kind in ["move", "drag"]:
+		if kind in ["move", "drag", "aim"]:
 			_spot = _w.player.pos + Vector2(float(s[1]), float(s[2]))
 			hand.point(_spot)
 	var over := false
-	if kind == "wait":
+	if kind == "equip":   # [칸, 기술 id] 스킬 창에서 끼우는 셈(기술 이어 찍기)
+		if not _w.player.equip_skill(StringName(str(s[1])), str(s[2])):
+			print("못 끼움 ", s)
+		_w.player.skill_cd[StringName(str(s[1]))] = 0.0   # 같은 칸에 여러 기술을 이어 찍을 때 앞 기술의 대기를 물려받지 않게
+		over = true
+	elif kind == "far":   # 마지막으로 누른 데서 지금 얼마나 먼가
+		print("누른 데서 %.1fm" % _spot.distance_to(_w.player.pos))
+		over = true
+	elif kind == "aim":   # 누르지 않고 커서만 옮긴다(기술을 겨눌 때)
+		over = hand.there()
+	elif kind == "wait":
 		_step_t += dt
 		over = _step_t >= float(s[1])
 	elif kind == "key":

@@ -76,6 +76,7 @@ var tree_alt: Dictionary = {}   ## 모양 저장 둘째 벌(레벨 save2_lv부�
 var tree_slot: Dictionary = {}  ## 무기 → 지금 쓰는 벌(0 첫째 · 1 둘째, 창 글자)
 var _on: Dictionary = {}        ## 지금 켜진 큰 칸 id → 칸 정의(모양이 바뀔 때 다시 셈)
 var _on_w := "?"
+var lantern: Lantern = Lantern.new(self)   ## 등불: 모은 룬 · 켠 단 · 기술에 건 룬(12-23, balance lantern — Player가 cfg를 넣음)
 
 
 func _init(growth_cfg: Dictionary = {}, cid: String = "berserker") -> void:
@@ -510,6 +511,12 @@ func _tree_recount() -> void:
 		var nd: Dictionary = nodes[id]
 		if tree_side(str(nd["path"]), int(nd["at"])) == str(nd["side"]):
 			_on[id] = nd
+	_on.merge(lantern.nodes_on(nodes), true)
+
+
+## 켜진 칸을 다음에 다시 세게(등불이 부름).
+func tree_dirty() -> void:
+	_on_w = "?"
 
 
 ## 길이 주는 1점 몫의 합(키: dmg 힘 · crit agi · dash_cd 민첩 둘째 · area 지능 · rune 지능 둘째 · hp 체력).
@@ -658,6 +665,7 @@ func mods_of(id: String) -> Array:
 	for i in mini(arr.size(), mod_slots()):
 		if arr[i] is Dictionary and not (arr[i] as Dictionary).is_empty():
 			out.append(arr[i])
+	out.append_array(lantern.stones(id))
 	return out
 
 
@@ -1174,7 +1182,8 @@ func to_dict() -> Dictionary:
 		"equip": equip.duplicate(true), "next_uid": next_uid, "mats": mats.duplicate(), "shop": shop.duplicate(true), "restocks": restocks,
 		"chase": chase.duplicate(), "chase_got": chase_got.keys(), "path": path,
 		"weapon": weapon, "weapon_slots": weapon_slots.duplicate(true), "weapon_path": weapon_path.duplicate(), "tree": tree.duplicate(true),
-		"tree_alt": tree_alt.duplicate(true), "tree_slot": tree_slot.duplicate(), "foes": foes.duplicate(true), "relics": relics.duplicate(true)}
+		"tree_alt": tree_alt.duplicate(true), "tree_slot": tree_slot.duplicate(), "foes": foes.duplicate(true), "relics": relics.duplicate(true),
+		"lantern": lantern.to_dict()}
 
 
 func load_dict(d: Dictionary) -> void:
@@ -1256,6 +1265,7 @@ func load_dict(d: Dictionary) -> void:
 		for k: Variant in ts:
 			tree_slot[str(k)] = clampi(int(ts[k]), 0, 1)
 	_tree_fit()
+	lantern.load_dict(d.get("lantern", {}), glyphs)
 	while spent() > train_max() and not learned.is_empty():   # 손댄 저장 파일: 점보다 많이 쓴 것은 되돌림
 		learned.clear()
 	_grant_free_art()

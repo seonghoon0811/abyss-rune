@@ -23,6 +23,7 @@ var _lines: Array = []   ## 지금 장면의 말(조건에 맞는 것만)
 var _rest := 0.0          ## 한 퀘스트의 이야기가 끝나고 다음 퀘스트 이야기가 이어지기까지 쉬는 틈(초)
 var _last_quest := ""
 const QUEST_REST := 7.0
+const CLASS_SCENE := "class"    ## 퀘스트에 딸리지 않은, 직업마다 하나뿐인 장면(need에 class:직업)
 var _line_t: float = 0.0       ## 지금 줄이 끝날 때까지
 var _gap: float = 0.0
 var _map_t: float = 0.0        ## 이 지도에 들어선 뒤 지난 시간
@@ -111,9 +112,11 @@ func _find_way(from: String, to_map: String, maps: Array) -> Vector2:
 	return Vector2.INF
 
 
-## 표식 id 또는 사람 talk 키의 자리(지금 지도). 없으면 Vector2.INF.
+## 표식 id 또는 사람 talk 키의 자리(지금 지도). 없으면 Vector2.INF. 자리를 옮겨 다니는 상단·떠돌이는 지금 선 자리.
 func spot(id: String) -> Vector2:
-	return place_of(w.map, id)
+	var at := place_of(w.map, id)
+	var gid := str(w.map.named(id).get("group", ""))
+	return at if gid == "" or w.places.site_of(gid) < 0 else at + w.places.shift_of(gid)
 
 
 static func place_of(m: MapDef, id: String) -> Vector2:
@@ -641,7 +644,10 @@ static func check(cfg: Dictionary, data: GameData) -> PackedStringArray:
 	for sid: String in scenes:
 		var sc: Dictionary = scenes[sid]
 		var at := "quests.scenes.%s" % sid
-		if not quests.has(str(sc.get("quest", ""))) and not favors.has(str(sc.get("quest", ""))):
+		if str(sc.get("quest", "")) == CLASS_SCENE:
+			if not "class:" in str(sc.get("need", "")):
+				bad.append(at + ": 직업 장면에는 class: 조건 필요")
+		elif not quests.has(str(sc.get("quest", ""))) and not favors.has(str(sc.get("quest", ""))):
 			bad.append(at + ": 퀘스트 필요")
 		bad.append_array(NpcTalk._check_need(str(sc.get("need", "")), at))
 		if not _on_map(data, str(sc.get("map", "")), str(sc.get("at", ""))):

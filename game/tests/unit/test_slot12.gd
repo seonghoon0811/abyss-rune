@@ -68,7 +68,7 @@ func test_new_slot_lines_scaled() -> void:
 	var w := _world()
 	for s: String in ["shoulder", "pants", "belt"]:
 		var it := _item(w, s, 40)
-		check(is_equal_approx(Gear.line_k(it), 0.8), "%s 줄 몫 0.8 (%.2f)" % [s, Gear.line_k(it)])
+		check(is_equal_approx(Gear.line_k(it), 0.5), "%s 줄 몫 0.5 (%.2f)" % [s, Gear.line_k(it)])
 	check(is_equal_approx(Gear.line_k(_item(w, "helm", 41)), 1.0), "투구 줄 몫 1")
 
 

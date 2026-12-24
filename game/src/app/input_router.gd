@@ -93,8 +93,10 @@ var lost_focus := false
 
 
 func _notification(what: int) -> void:
-	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_WM_MOUSE_EXIT]:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
 		release_all()
+	elif what == NOTIFICATION_WM_MOUSE_EXIT and not (_held.has(&"move") or _held.has(&"attack")):
+		release_all()   # 마우스 단추를 쥔 채 나간 것은 그대로 둔다(g1.3.544): 창 끝을 스칠 때마다 달리다 서서 다시 눌러야 했다. 쥔 동안은 창 밖에서 떼도 뗀 신호가 온다
 
 
 func release_all() -> void:

@@ -38,6 +38,7 @@ const ROAD_SHADER := preload("res://src/view/shaders/road.gdshader")
 const LAMP_LIGHT := Color(1.0, 0.74, 0.46)              ## 룬 등불 빛(안전한 원) — 흰빛이 아닌 따뜻한 등잔 빛
 const LANTERN_AT := Vector3(0.64, 1.9, 0.0)              ## 룬 등불 모델 속 등 자리(camp_kit.LANTERN_AT)
 ## 땅에 붙은 낮은 것: 그림자를 그려도 거의 안 보여서 그림자 그리기에서 뺀다(그림자 비용 약 10%).
+var laid: Array[CharacterModel] = []   ## 숨진 채 누운 사람(바닥 그림자는 WorldView가 넣는다)
 var npcs: Array[CharacterModel] = []   ## 야영지 사람들(tick_npcs가 거리로 켜고 끔)
 var _npc_on: Array[bool] = []      ## 보여도 되는 사람인가(거점 해방 뒤에 오는 사람은 처음엔 false, g1.3.70)
 var animals: Array[CampAnimal] = []   ## 야영지 짐승(g1.3.91, 지도 데이터 props m="animal") — 사람처럼 가까이만 움직임
@@ -3363,7 +3364,7 @@ func _build_props_all() -> void:
 			continue
 		if fixed and model in ROADSIDE:
 			# 길가 이야기 소품(g1.3.6): 묶음으로(같은 모델은 조각 칸마다 그리기 1번). 사당은 앞 촛불 밑 빛 웅덩이
-			_place_batch(model, at, -1.0, kit.aabb(model).size.y, yaw, -0.02)
+			_place_batch(model, at, -1.0, kit.aabb(model).size.y, yaw, -0.02 - float(pr.get("sink", 0.0)))
 			if model == "wayside_shrine":
 				var front := at + Vector2(sin(yaw), cos(yaw)) * 0.55
 				_pools.append(Vector4(front.x, front.y, 2.4, 0.85))
@@ -3383,6 +3384,7 @@ func _build_props_all() -> void:
 			n.position.y = terrain.height_at(at) if terrain else 0.0
 		else:
 			n.position.y += prop_ground(model, at, w, yaw)
+		n.position.y -= float(pr.get("sink", 0.0))   # 사람이 앉은 의자를 앉은 키에 맞춰 묻는다(build_maps.settle_npcs)
 		add_child(n)
 		if model in ["fire_pit", "lv_torch"]:   # 제 불빛에 떨어지는 제 그림자: 화덕 돌, 횃불 쇠바구니(땅에 바퀴 무늬가 찍혔다)
 			for c: Node in n.find_children("*", "GeometryInstance3D", true, false):
@@ -3480,13 +3482,18 @@ static func dress(pr: Dictionary, parent: Node3D) -> CharacterModel:
 		cm.wear_mask()
 	if "beads" in wear:
 		cm.wear_beads()
+	var who := str(pr.get("name", ""))
+	var seed_ := absi(int(float(pr["at"][0]) * 13.0) + int(float(pr["at"][1]) * 7.0))
+	if body in CharacterModel.CAMP_BODY:
+		if VillagerLook.NAMED.has(who) or pr.has("talk"):
+			cm.vary(absi(hash(who)), VillagerLook.NAMED.get(who, {"tall": 1.0}))
+		else:
+			cm.vary(seed_)
 	if pr.has("tint") or NPC_CLOTH.has(body):
 		var t: Array = pr.get("tint", NPC_CLOTH.get(body, [1.0, 1.0, 1.0]))
 		var dye := Color(float(t[0]), float(t[1]), float(t[2]))
 		if body in CharacterModel.CAMP_BODY:
-			cm.tint_outfit(dye, absi(int(float(pr["at"][0]) * 13.0) + int(float(pr["at"][1]) * 7.0)), pr.has("look"))
-			if body == "npc_elder" and not pr.has("look"):
-				cm.tint_look(Color.WHITE, Color(0.95, 0.92, 0.88), true)
+			cm.tint_outfit(dye, seed_)
 		else:
 			cm.tint_cloth(dye)
 	if pr.has("coat"):   # g1.3.87 방랑자 외투·행상인 덧옷 색(없으면 질감 그대로 — 기름 먹인 갈색 천)
@@ -3495,7 +3502,7 @@ static func dress(pr: Dictionary, parent: Node3D) -> CharacterModel:
 	var anim_name := str(pr.get("anim", "idle"))
 	# g1.3.86: 예전엔 앉은 사람의 그림자 그리기를 껐다(달그림자는 몸 밑에 숨는다고 봄) → 모닥불 곁에 앉은 사람이 불빛에
 	# 그림자를 안 드리웠다(성훈 님 12-20 「모닥불 쐬는 인간을 보면 그림자도 없음」). 다시 켠다.
-	if pr.has("look"):
+	if pr.has("look") and not VillagerLook.NAMED.has(who):
 		var lk: Array = pr["look"]   # [피부 r,g,b, 머리카락 r,g,b(, 1 = 흰 머리 g1.3.87)]
 		cm.tint_look(Color(float(lk[0]), float(lk[1]), float(lk[2])), Color(float(lk[3]), float(lk[4]), float(lk[5])),
 			lk.size() > 6 and float(lk[6]) > 0.5)
@@ -3507,15 +3514,35 @@ static func dress(pr: Dictionary, parent: Node3D) -> CharacterModel:
 	return cm
 
 
+const NEAR := 11.0   ## 이 안에 있는 사람끼리는 얼굴·머리 모양·바탕 동작이 겹치지 않게 고른다(m)
+
+
 func _npc(pr: Dictionary) -> void:
 	var cm := dress(pr, self)
 	var anim_name := str(pr.get("anim", "idle"))
+	if anim_name.begins_with("death"):   # 숨진 사람(광산의 셋): 쓰러진 끝 자세로 머물고, 둘레 사람의 반응·혼잣말에 끼지 않는다
+		cm.play(anim_name, 0.0, 30.0)
+		laid.append(cm)
+		_hold_props.append([cm, pr])
+		return
 	var child := str(pr.get("body", "npc_m")).begins_with("npc_child")
 	var routine := PackedStringArray([anim_name])
 	for a: Variant in pr.get("routine", []):
 		if cm.has_move(str(a)):
 			routine.append(str(a))
-	routine = LifeMoves.routine(pr, routine)
+	var here := Vector2(float(pr["at"][0]), float(pr["at"][1]))
+	var near := {}
+	var faces := {}
+	for k in npcs.size():
+		var o: Array = _npc_src[k]["at"]
+		if here.distance_squared_to(Vector2(float(o[0]), float(o[1]))) < NEAR * NEAR:
+			near[_npc_routine[k][0]] = true
+			var l := npcs[k].look
+			if not l.is_empty():
+				faces[l["face"]] = true
+				faces[str(l["face"]).left(1) + str(l["hair"])] = true
+	cm.look_apart(faces)
+	routine = LifeMoves.routine(pr, routine, near)
 	if cm.current != routine[0]:
 		cm.play(routine[0], 0.0)
 		cm.anim.seek(fmod(float(LifeMoves.seed_of(pr)) * 0.37, cm.move_of(routine[0]).length), true)
@@ -3585,7 +3612,7 @@ func talk_begin(talk: String, hero_at: Vector3) -> void:
 	if _say_who == i:
 		_say_t = minf(_say_t, 0.3)
 	var cm := npcs[i]
-	var a: String = {"kneel": "l_kn_talk", "ground": "l_sg_talk", "chair": "sit_talk", "crouch": "l_cower"}.get(LifeMoves.posture(cm.current), LifeMoves.TALK[i % 3])
+	var a: String = {"kneel": "l_kn_talk", "ground": LifeMoves.same_seat(cm.current, "talk"), "chair": "sit_talk", "crouch": "l_cower"}.get(LifeMoves.posture(cm.current), LifeMoves.TALK[i % 3])
 	_talk_clip = a
 	if cm.has_move(a):
 		cm.play(a, 0.4)

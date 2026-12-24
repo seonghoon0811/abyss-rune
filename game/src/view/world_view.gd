@@ -36,6 +36,7 @@ var vfx: VfxKit                       ## 타격 번쩍·불티 줄·잔상 띠·
 var class_fx: ClassFx                  ## 길잡이·점등사 화살·탄·바닥 빛·표식·등불막(g1.3.114)
 var glyph_fx: RuneGlyphFx              ## 룬 문자 쓰기·새겨짐·남음(g1.3.125, 기준서 v3)
 var form_fx: FormFx                    ## 「다른 기술」이 된 변화의 모습(회오리를 떼어 보냄·하늘 칼·화살비…)
+var staff_fx: StaffFx                  ## 점등사 기술의 모습(얼음 파도·어둠·태양의 창·등불·도약·탑)
 var rune_fx: RuneFx                    ## 룬과 엮은 기술 이펙트: 연쇄 번개·폭발 불덩이·타는 땅
 var mod_fx: ModFx                      ## 기술 진화·룬 변화 이펙트·적 상태(g1.3.202)
 var morc: MorcView                     ## 모르크 싸움의 물건(사슬 채찍·투구, g1.3.243)
@@ -118,10 +119,17 @@ func setup(w: World) -> void:
 	add_child(rune_fx)
 	rune_fx.setup(world, player_view, skill_fx, vfx)
 	rune_fx.enemy_at = class_fx.enemy_at
+	rune_fx.enemy_model = func(id: int) -> CharacterModel:   # 몸에 붙는 불
+		var ev: EnemyView = _enemy_views.get(id)
+		return ev.model if ev != null else null
 	skill_fx.rune_fx = rune_fx
 	form_fx = FormFx.new()
 	add_child(form_fx)
 	form_fx.setup(world, player_view, rune_fx)
+	staff_fx = StaffFx.new()
+	add_child(staff_fx)
+	staff_fx.setup(world, player_view, rune_fx, form_fx)
+	class_fx.staff_fx = staff_fx
 	law_view = DeepLawView.new()
 	law_view.fx = fx
 	law_view.vfx = vfx
@@ -194,6 +202,7 @@ func rebuild_player() -> void:
 	mod_fx.player_view = player_view
 	rune_fx.player_view = player_view
 	form_fx.player_view = player_view
+	staff_fx.player_view = player_view
 	fx.tele.clear_all()
 	law_view.clear_all()
 	reach_fx.clear_all()
@@ -203,6 +212,7 @@ func rebuild_player() -> void:
 	mod_fx.clear_all()
 	rune_fx.clear_all()
 	form_fx.clear_all()
+	staff_fx.clear_all()
 	breath_fx.actor = player_view
 	breath_fx.clear_all()
 	old.queue_free()
@@ -430,6 +440,7 @@ func rehearse(progress: Callable, foes := true) -> void:
 	mod_fx.clear_all()
 	rune_fx.clear_all()
 	form_fx.clear_all()
+	staff_fx.clear_all()
 	breath_fx.clear_all()
 	law_view.clear_all()
 	enemy_shots.clear_all()
@@ -494,6 +505,7 @@ func _swap_world(w: World) -> void:
 	mod_fx.world = w
 	rune_fx.world = w
 	form_fx.world = w
+	staff_fx.world = w
 
 
 ## 연습 상대: 모든 적 종류 하나씩 + 정예·네임드·보스(기술 예고 모양까지). 주인공 앞 둘레에 세운다.
@@ -553,6 +565,7 @@ func apply_graphics() -> void:
 	if rune_fx != null:
 		rune_fx.quality = graphics.fx_quality()
 		form_fx.quality = graphics.fx_quality()
+		staff_fx.quality = graphics.fx_quality()
 	_light_check = 0.0
 
 
@@ -583,6 +596,9 @@ func on_events(list: Array[Dictionary]) -> void:
 	for e in list:
 		if form_fx.on_event(e):
 			e["form_drawn"] = true   # 기술이 통째로 바뀌었으니 바탕 기술의 모습은 그리지 않는다
+			e["rune_drawn"] = true
+		elif staff_fx.on_event(e):
+			e["form_drawn"] = true
 			e["rune_drawn"] = true
 		elif rune_fx.on_event(e):
 			e["rune_drawn"] = true   # 룬 모습으로 그렸으니 옛 고리·금빛 호는 그리지 않는다
@@ -618,6 +634,7 @@ func on_events(list: Array[Dictionary]) -> void:
 				mod_fx.clear_all()
 				rune_fx.clear_all()
 				form_fx.clear_all()
+				staff_fx.clear_all()
 				loot_view.terrain_h = Callable(map_view.terrain, "height_at") if map_view != null and map_view.terrain != null else Callable()
 			&"recall_done", &"portal_used":
 				_on_recall_arrive()
@@ -734,7 +751,7 @@ func on_events(list: Array[Dictionary]) -> void:
 					continue
 				fx.telegraph_order(int(e["id"]), o, float(o["delay"]))
 				var by := world.enemy_by_id(int(e["id"]))
-				var gone := toss.launch(int(e["id"]), o, BodyFx.look(by)["col"] if by != null and by.grand() else Color(0.8, 0.76, 0.68, 0.6))
+				var gone := toss.launch(int(e["id"]), o, BodyFx.look(by)["col"] if by != null and by.grand() else _toss_tail(o))
 				if str((o.get("toss", {}) as Dictionary).get("how", "")) == "leash" and _enemy_views.has(int(e["id"])):
 					var span := TossFx.leash_span(o)
 					(_enemy_views[int(e["id"])] as EnemyView).hide_gate(span.x, span.y)
@@ -808,11 +825,6 @@ func on_events(list: Array[Dictionary]) -> void:
 				vfx.sparks(Vector3(rp.x, 0.3, rp.y), Vector3.UP, Color(0.7, 0.85, 0.95), 10, 3.0, 50.0, 0.6, 0.35, 5.0)
 			&"player_snared":
 				toss.snare(player_view, world.player)
-			&"player_pulled":   # 사슬 갈고리에 끌려옴
-				var pf: Vector2 = e["from"]
-				var pt: Vector2 = e["to"]
-				fx.fissure(Vector3(pt.x, 0.05, pt.y), Vector3(pf.x, 0.05, pf.y), 0.25)
-				_shake_req = maxf(_shake_req, 0.2)
 			&"enemy_tele_cancel":
 				fx.cancel_telegraph(int(e["id"]))
 				toss.cancel(int(e["id"]))
@@ -949,10 +961,21 @@ func _on_hit(e: Dictionary) -> void:
 ## 직업·기술마다 타격 빛 색(아트 0-4: 붉은색은 적 공격 전용).
 func _hit_color(e: Dictionary) -> Color:
 	var k := str(e.get("skill", ""))
+	if rune_fx != null and k != "" and float(rune_fx.look(StringName(k))["bolt"]) > 0.0:   # 번개를 건 기술은 푸른 불꽃
+		return RuneFx.BOLT_L
 	match world.player.class_id:
 		"hunter":
 			return Color(1.0, 0.82, 0.45)
 		"mage":
+			match str((world.player.skills.get(StringName(k), {}) as Dictionary).get("id", "")):
+				"byeorak":
+					return RuneFx.BOLT_L
+				"sareoreum", "doenseori":
+					return StaffFx.ICE_L
+				"geuneul":
+					return Color(0.6, 0.5, 0.9)
+				"haetgwi", "bandi", "deungdae":
+					return StaffFx.SUN_L
 			return Color(0.6, 0.85, 1.0) if k == "skill_q" or k == "skill_r" else Color(1.0, 0.6, 0.25)
 	return Color(1.0, 0.55, 0.22)
 
@@ -1207,6 +1230,7 @@ func render(alpha: float) -> void:
 	mod_fx.render(alpha)
 	rune_fx.render(_dt)
 	form_fx.render(_dt)
+	staff_fx.render(_dt)
 	HitchLog.add(&"이펙트", te)
 	te = Time.get_ticks_usec()
 	loot_view.hovered = hovered_loot
@@ -1499,6 +1523,9 @@ func _render_shadows() -> void:
 			if an.is_visible_in_tree() and an.kind != "crow":
 				var f := Vector2(an.global_basis.z.x, an.global_basis.z.z).normalized() * 0.5   # 앞 = 몸의 +z(g1.3.285: 옆으로 깔려 발밑에 검은 얼룩으로 보였다)
 				_shadows.add(-an.get_instance_id(), an.global_position, an.global_position.y, 0.5, 1.0, f)
+	for cm: CharacterModel in (map_view.laid if map_view != null else []):
+		if cm.is_visible_in_tree():
+			CrewView.shade_lying(_shadows, cm)
 	crew_view.shade(_shadows)
 	_shadows.finish()
 
@@ -1528,6 +1555,11 @@ func _render_gone(e: Enemy) -> void:
 	vfx.sparks(at + Vector3(0, 0.1, 0), Vector3.UP, Color(0.42, 0.36, 0.3), 6, 3.2, 45.0, 0.4, 0.4, 9.0)
 	if fx.impact != null:
 		fx.impact.dust(at, 3, e.radius * 0.6, 1.2, 1.1, 0.6, Vector3.UP, 0.0)
+
+
+## 던진 것 뒤에 남는 띠의 빛: 불씨는 주황, 흙과 돌은 옅은 먼지(흰 띠는 던지는 몸 앞에 흰 고깔로 보였다).
+static func _toss_tail(o: Dictionary) -> Color:
+	return Color(1.0, 0.5, 0.2, 0.4) if (o.get("toss", {}) as Dictionary).has("glow") else Color(0.52, 0.46, 0.38, 0.26)
 
 
 func _on_boss_away(e: Dictionary) -> void:

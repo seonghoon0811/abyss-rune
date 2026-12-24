@@ -40,7 +40,8 @@ var _k := 1.0
 var _wash: GradientTexture2D
 var _cards: Array = []        ## [Rect2(화면 좌표), 고름 번호] — 카드 줄(적 생김새·등불 룬 돌)
 var _mouse_body := Vector2(-1e6, -1e6)
-var _pick := 0                ## 등불: 고른 룬
+var _pick := 0                ## 고른 카드
+var _lantern := LanternPage.new()   ## 등불 창(그리기·누름)
 var _tex_cache := {}
 
 
@@ -61,6 +62,8 @@ func open(what: String) -> void:
 	tab = 0
 	_pick = 0
 	visible = true
+	if what == "lantern":
+		_lantern.open(_world)
 	if what == "record":   # 첫 갈래가 비었으면 글이 있는 갈래부터(빈 첫 화면이 고장처럼 보임 — 12-23)
 		for t in (TABS["record"] as Array).size():
 			var rs := _rows_of(what, t)
@@ -97,8 +100,6 @@ func _rows_of(what: String, t: int) -> Array[Dictionary]:
 			out = _quest_rows(t)
 		"oath":
 			out = _oath_rows()
-		"lantern":
-			out = _lantern_rows()
 		"depth":
 			out = _depth_rows()
 		"foes":
@@ -200,58 +201,6 @@ func _oath_rows() -> Array[Dictionary]:
 				"body": str(o.get("desc", "")) + "\n맹세는 잿불 야영지의 세라에게서 켜고 끈다.", "img_h": 300}
 	return [{"feature": fe, "grid": grid, "count_label": "켠 맹세", "count": "%d / %d" % [g.oaths.size(), g.oath_slots()],
 		"cw": 130, "ch": 168, "img": 110}] as Array[Dictionary]
-
-
-## 등불 = 룬 열두 개 × 세 단(12-23 17:51 성훈 님 확정 「룬 하나로 합치기」). 단마다 효과는 지금 게임의 패시브 큰 칸(balance passive.nodes)을
-## 그대로 쓰고, 켜졌는지는 Growth.tree_on. 룬 얻기·빛 붓기 규칙이 들어오면 켜짐 판정만 바꾼다.
-## g1.3.491: 아직 없는 규칙(룬 걸기·빛 붓기)을 되는 것처럼 적어 둔 글을 뺌(패시브 점을 쓰는 창도 없어 지금은 켤 수 없음). 규칙이 들어올 때 다시 쓴다.
-const LANTERN_RUNES := [
-	["폭발", ["str.burst1", "str.burst2", "str.burst3"]],
-	["휩쓸기", ["str.wide_last", "str.crowd", "int.variety"]],
-	["질풍", ["agi.after_dodge", "agi.kill_dodge", "str.spree"]],
-	["연쇄", ["agi.arc1", "agi.arc2", "agi.free_recast"]],
-	["버팀", ["vit.thick_skin", "vit.last_stand", "vit.cheat_death"]],
-	["사냥", ["str.broken", "str.big_game", "agi.far_crit"]],
-	["되받기", ["vit.push_back", "vit.steady", "vit.life_power"]],
-	["숨등", ["vit.lamp_heal", "vit.lamp_fire", "vit.lamp_power"]],
-	["메아리", ["str.aftershock", "str.echo_last", "int.third_twice"]],
-	["깨움", ["int.auto_jump", "int.auto_color", ""]],
-	["칼바람", ["agi.dodge_cut", "agi.dodge2", "agi.dodge_storm"]],
-	["룬빛", ["int.refill", "int.full_light", "int.empty_burst"]],
-]
-
-
-const LANTERN_ART := ["burst", "sweep", "gust", "chain", "endure", "hunt", "riposte", "lamp", "echo", "awaken", "bladewind", "runelight"]
-
-
-func _lantern_rows() -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	var g := _world.player.growth
-	var nodes: Dictionary = g.tree_cfg.get("nodes", {})
-	var lit_all := 0
-	var cards: Array = []
-	var detail: Array[Dictionary] = []
-	for ri in LANTERN_RUNES.size():
-		var rn: Array = LANTERN_RUNES[ri]
-		var lit := 0
-		var tiers: Array[Dictionary] = []
-		for i in 3:
-			var nid: String = rn[1][i]
-			var nd: Dictionary = nodes.get(nid, {})
-			var on := nid != "" and g.tree_on(nid)
-			lit += 1 if on else 0
-			tiers.append({"title": "%d단  %s" % [i + 1, str(nd.get("name", "미획득"))], "body": str(nd.get("text", "")),
-				"meta": "켜짐" if on else "", "dim": not on})
-		lit_all += lit
-		cards.append({"tex": "res://assets/ui/lantern_rune/%s_%s.png" % [LANTERN_ART[ri], "on" if lit > 0 else "off"],
-			"title": str(rn[0]), "pips": lit, "dim": lit == 0, "pick": ri})
-		if ri == _pick:
-			detail.append({"title": "%s의 룬" % rn[0], "meta": "%d / 3" % lit, "head": true})
-			detail.append_array(tiers)
-	out.append({"title": "켜진 빛", "meta": "%d / %d" % [lit_all, LANTERN_RUNES.size() * 3], "head": true,
-		"body": "룬을 켜는 방법은 아직 준비 중이다."})
-	out.append({"cards": cards, "cw": 124, "ch": 160, "img": 104, "side_w": 400, "side": detail})
-	return out
 
 
 func _depth_rows() -> Array[Dictionary]:
@@ -403,6 +352,8 @@ func _ring_item() -> Array:
 
 
 func _body_rect() -> Rect2:
+	if id == "lantern":   # 갈래가 하나뿐이라 왼쪽 띠 없이 넓게
+		return Rect2(Vector2(110, 116) * _k, Vector2(1382, 708) * _k)
 	return Rect2(Vector2(392, 112) * _k, Vector2(1092, 708) * _k)
 
 
@@ -439,14 +390,15 @@ func _draw() -> void:
 	var gw := f.get_string_size(str(GameMenu.GROUPS[int(it[3])][0]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * _k)).x
 	_text(f, o + Vector2(160, 80) * _k + Vector2(gw + 12 * _k, 0), str(it[1]), int(28 * _k), Pane.GOLD, true)
 	UiKit.draw_keycap(self, o + Vector2(1300, 70) * _k, "Esc", int(11 * _k), true)
-	_text(UiKit.body(), o + Vector2(1324, 76) * _k, "메뉴로  ·  휠로 넘기기", int(14 * _k), DIM)
+	_text(UiKit.body(), o + Vector2(1324, 76) * _k, "메뉴로" if id == "lantern" else "메뉴로  ·  휠로 넘기기", int(14 * _k), DIM)
 	# 왼쪽 갈래 띠(판에 파인 띠)
 	var side := Rect2(o + Vector2(92, 116) * _k, Vector2(266, 700) * _k)
-	draw_rect(side, Color(0, 0, 0, 0.22))
-	draw_line(Vector2(side.end.x, side.position.y), side.end, Color(0, 0, 0, 0.5), 1.0)
-	draw_line(Vector2(side.end.x + 1, side.position.y), side.end + Vector2(1, 0), Color(Pane.LINE, 0.3), 1.0)
+	if id != "lantern":
+		draw_rect(side, Color(0, 0, 0, 0.22))
+		draw_line(Vector2(side.end.x, side.position.y), side.end, Color(0, 0, 0, 0.5), 1.0)
+		draw_line(Vector2(side.end.x + 1, side.position.y), side.end + Vector2(1, 0), Color(Pane.LINE, 0.3), 1.0)
 	_tab_rects.clear()
-	var tabs: Array = TABS.get(id, [])
+	var tabs: Array = TABS.get(id, []) if id != "lantern" else []
 	for i in tabs.size():
 		var r := Rect2(o + Vector2(100, 126 + i * 48) * _k, Vector2(250, 42) * _k)
 		_tab_rects.append(r)
@@ -482,6 +434,10 @@ func _text(f: Font, at: Vector2, t: String, px: int, c: Color, shadow := false, 
 func _draw_body() -> void:
 	var gcol: Color = GameMenu.GROUPS[int(_ring_item()[3])][2]
 	_cards.clear()
+	if id == "lantern":
+		_lantern.draw(_body, _k)
+		_content_h = 0.0
+		return
 	var y := _draw_rows(_rows, 0.0, -_scroll, _body.size.x, gcol)
 	_content_h = y + _scroll + 20 * _k
 
@@ -843,6 +799,7 @@ func _gui_input(event: InputEvent) -> void:
 			_tab_hover = h
 			queue_redraw()
 		_mouse_body = p - _body.position
+		_lantern.mouse = _mouse_body
 		for c: Array in _cards:
 			if (c[0] as Rect2).has_point(_mouse_body) and int(c[1]) != _pick:
 				_pick = int(c[1])
@@ -858,6 +815,8 @@ func _gui_input(event: InputEvent) -> void:
 		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			scroll_by(80.0 * _k)
 		elif mb.button_index == MOUSE_BUTTON_LEFT:
+			if id == "lantern" and _lantern.click(mb.position - _body.position):
+				_body.queue_redraw()
 			for i in _tab_rects.size():
 				if _tab_rects[i].has_point(mb.position) and i != tab:
 					tab = i

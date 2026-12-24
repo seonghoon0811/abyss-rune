@@ -130,6 +130,23 @@ func test_hunter_fan_hits_crowd() -> void:
 	check(hit.size() >= 4, "갈래 화살 다섯 대가 앞 무리를 맞힘 (%d)" % hit.size())
 
 
+## 갈래바람 화살은 줄지어 선 적 둘을 꿰뚫고 셋째에 박힌다(넷째는 안 맞음).
+func test_hunter_fan_pierces_two() -> void:
+	var w := _world("hunter")
+	w.player.equip_skill(&"skill_q", "bitsal")
+	var p := w.player.pos
+	var row: Array[Enemy] = []
+	for i in 4:
+		row.append(_dummy(w, p + Vector2(5.0 + 2.0 * i, 0.0)))
+	var evs := _run(w, _cmd(p + Vector2(12, 0), &"skill_q"), 1.2)
+	var hit := {}
+	for e in evs:
+		if e["kind"] == &"hit" and e.get("skill", &"") == &"skill_q":
+			hit[int(e["id"])] = true
+	check(hit.has(row[0].id) and hit.has(row[1].id) and hit.has(row[2].id), "앞의 셋이 맞음 (%d)" % hit.size())
+	check(not hit.has(row[3].id), "넷째는 안 맞음")
+
+
 func test_flare_lights_dark_and_slows() -> void:
 	var w := _world("hunter")
 	w.player.equip_skill(&"skill_w", "hwae")   # g1.3.191부터 기본 W = 빗살
@@ -196,19 +213,23 @@ func test_blink() -> void:
 
 func test_glyph_read_by_other_skill() -> void:
 	var w := _world("mage")
+	w.player.rune = 200.0
+	w.player.rune_max = 200.0
 	var p := w.player.pos
 	var aim := p + Vector2(7, 0)
 	var d := _dummy(w, aim)
 	_run(w, _cmd(aim, &"skill_q"), 0.8)   # 서리 문자 새김
 	check(w.combat.zones.size() == 1, "문자 하나 남음")
-	var evs := _run(w, _cmd(aim, &"skill_w"), 0.8)   # 잿불 문자가 덮침 → 서리 문자 읽힘
-	check(_count(evs, &"glyph_read") == 1, "다른 기술이 덮친 문자가 읽혀 터짐")
+	_run(w, _cmd(aim, &"skill_w"), 0.8)   # 새기는 기술은 다른 문자를 읽지 않음(새기는 박자와 읽는 박자, class_device)
+	check(w.combat.zones.size() == 2, "문자 둘이 함께 남음")
+	var evs := _run(w, _cmd(aim, &"skill_r"), 1.0)   # 연쇄 점화가 덮침 → 둘이 이어 읽힘
+	check(_count(evs, &"glyph_read") == 2, "다른 기술이 덮친 문자가 읽혀 터짐")
 	var got := false
 	for e in evs:
 		if e["kind"] == &"hit" and e.get("src", "") == "glyph" and int(e["id"]) == d.id:
 			got = true
 	check(got, "문자 폭발이 적을 침")
-	check(w.combat.zones.size() == 1, "남은 건 잿불 문자 하나")
+	check(w.combat.zones.is_empty(), "읽힌 문자는 사라짐")
 
 
 func test_recital_reads_all_glyphs() -> void:
@@ -231,7 +252,8 @@ func test_glyph_cap() -> void:
 	for i in 4:
 		w.player.skill_cd[&"skill_q"] = 0.0
 		_run(w, _cmd(w.player.pos + Vector2(4, -9 + i * 6), &"skill_q"), 0.8)
-	check(w.combat.zones.size() == 3, "문자는 최대 셋 (%d)" % w.combat.zones.size())
+		check(w.combat.zones.size() <= 3, "문자는 최대 셋 (%d)" % w.combat.zones.size())
+	check(w.combat.zones.size() == 1, "넷째를 새기면 앞의 셋이 읽히고 새 문자만 남음 (%d)" % w.combat.zones.size())
 
 
 func test_ward_soaks_first() -> void:
@@ -278,6 +300,7 @@ func test_hunter_auto_runes() -> void:
 
 func test_mage_auto_runes() -> void:
 	var w := _world("mage", true)
+	w.data.section("auto")["spark"]["chance"] = 1.0   # 확률은 아래 시험에서 따로 봄
 	var p := w.player.pos
 	var a := _dummy(w, p + Vector2(2.2, 0), 30.0)
 	var b := _dummy(w, p + Vector2(5, 3))
@@ -292,6 +315,23 @@ func test_mage_auto_runes() -> void:
 	check(orbit >= 1, "등불 궤도가 곁의 적을 태움 (%d)" % orbit)
 	check(not a.targetable() and spark, "쓰러지면 잿불 자국이 튐")
 	check(b.hp < b.hp_max, "튄 불씨·책이 다른 적을 맞힘")
+
+
+## 불씨 튐은 「가끔」만 튄다: 튄 불씨에 쓰러진 적이 다시 튀므로, 늘 튀면 무리가 저절로 다 타 손으로 쏠 까닭이 없어진다.
+func test_mage_spark_is_sometimes() -> void:
+	var w := _world("mage", true)
+	w.data.section("auto")["spark"]["chance"] = 0.0
+	var p := w.player.pos
+	var a := _dummy(w, p + Vector2(2.2, 0), 30.0)
+	_dummy(w, p + Vector2(5, 3))
+	var spark := 0
+	for e in _run(w, PlayerCmd.new(), 3.0):
+		if e["kind"] == &"delayed_strike" and e["key"] == &"spark":
+			spark += 1
+	check(not a.targetable() and spark == 0, "확률이 0이면 쓰러져도 안 튐 (%d)" % spark)
+	var real := _world("mage", true)
+	var ch := float(real.data.section("auto")["spark"].get("chance", 1.0))
+	check(ch > 0.0 and ch < 1.0, "게임 값은 가끔 튐 (%.2f)" % ch)
 
 
 func test_projectile_stops_at_wall() -> void:
@@ -477,3 +517,15 @@ func test_seek_follows_mark() -> void:
 		if e["kind"] == &"hit" and int(e["id"]) == marked.id:
 			n += 1
 	check(n == 3, "열두 발 가운데 셋이 표식 적에게(한 적에 셋까지) (%d)" % n)
+
+
+## 얼려 깨기: 점등사가 때린 언 적은 피해를 더 받고, 얼지 않은 적과 다른 직업은 그대로.
+func test_frozen_takes_more() -> void:
+	for cls: String in ["mage", "hunter"]:
+		var w := _world(cls)
+		var d := _dummy(w, w.player.pos + Vector2(5, 0))
+		var plain := w.combat.dmg_k(d)
+		d.freeze(1.0)
+		var want := float(w.data.section("glyph").get("frozen_bonus", 0.0)) if cls == "mage" else 0.0
+		check(absf(w.combat.dmg_k(d) - plain - want) < 1e-4, "%s: 언 적 피해 +%.2f" % [cls, want])
+	check(float(default_data().balance["classes"]["mage"]["glyph"]["frozen_bonus"]) > 0.0, "점등사 칸이 있음")

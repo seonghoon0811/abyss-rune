@@ -10,6 +10,8 @@ const RUNE_SEAL_SHADER: Shader = preload("res://src/view/shaders/rune_seal.gdsha
 const GLOW_SHADER: Shader = preload("res://src/view/shaders/fx_glow.gdshader")
 const AMBER := Color(1.0, 0.56, 0.2)
 const GOLD := Color(1.0, 0.8, 0.42)
+const GUST_SHADER := preload("res://src/view/shaders/gust.gdshader")
+const GUST_LIFE := 0.5                      ## 이어 쫓기의 바람이 지나가고 다 흩어지기까지(초)
 const PALE := Color(1.0, 0.92, 0.72)       ## 화살 깃빛(흰 금)
 const FROST := Color(0.55, 0.82, 1.0)      ## 서리 문자
 const FROST_W := Color(0.88, 0.96, 1.0)
@@ -74,6 +76,7 @@ const ELEM_LOOK := {
 
 var world: World
 var player_view: ActorView
+var staff_fx: StaffFx                  ## 점등사 기술의 제 그림
 var sfx: SkillFx
 var fx: CombatFx
 var quality := 1
@@ -89,6 +92,7 @@ var _ward_mat: ShaderMaterial
 var _ward_hit := 0.0   ## 막이 방금 깎인 만큼 번쩍(1 → 0)
 var _ward_was := 0.0
 var _ward_broke := 0
+var _gusts: Array[Dictionary] = []   # 이어 쫓기의 바람 칼날 {node, mat, a, b, t, f, ids, n, r}
 var _lanterns: Array[Node3D] = []
 var vfx: VfxKit   ## 잔상 띠·번쩍·불티 줄(g1.3.130, WorldView가 넣음)
 var _lights: Array[OmniLight3D] = []
@@ -149,6 +153,11 @@ func clear_all() -> void:
 	for id: int in _held.keys():
 		(_held[id]["node"] as Node3D).queue_free()
 	_held.clear()
+	for g: Dictionary in _gusts:
+		(g["node"] as Node3D).queue_free()
+		for rid: int in g["ids"]:
+			vfx.ribbon_end(rid)
+	_gusts.clear()
 
 
 # ------------------------------------------------------------------ 매 프레임
@@ -168,6 +177,7 @@ func render(alpha: float) -> void:
 	_tick_blink()
 	_tick_arts(dt)
 	_tick_held(dt)
+	_tick_gusts(dt)
 	_glow.tick(dt)
 	_tick_lights(dt)
 
@@ -480,7 +490,7 @@ func _make_zone(z: Dictionary) -> Dictionary:
 	mi.position = Vector3(pos.x, 0.04 + 0.001 * float(int(z["id"]) % 20), pos.y)
 	var dsize := r * 2.0 * (1.0 if str(z["kind"]) != "rain" else 1.08)
 	mi.scale = Vector3(dsize, 1.0, dsize)
-	mi.visible = not ZONE_HIDE.has(str(z["kind"])) and not RuneFx.owns(z)   # 타는 땅은 RuneFx가 불꽃·잉걸 금으로 그림
+	mi.visible = not ZONE_HIDE.has(str(z["kind"])) and not RuneFx.owns(z) and not (staff_fx != null and staff_fx.owns(z))   # 타는 땅은 RuneFx가 불꽃·잉걸 금으로 그림
 	add_child(mi)
 	rec["decal"] = mi
 	rec["mat"] = m
@@ -642,7 +652,7 @@ func _free_zone(rec: Dictionary) -> void:
 
 func on_event(e: Dictionary) -> void:
 	var est := str(e.get("style", ""))
-	if est.begins_with("glyph") or est.begins_with("form_") or (not active() and not est in BLADE_STYLES):
+	if est.begins_with("glyph") or est.begins_with("form_") or (not active() and not est in BLADE_STYLES and e["kind"] != &"ember_flare"):   # 불씨 고리는 파수꾼 것
 		return
 	if est in BLADE_STYLES:
 		_blade_event(e, est)
@@ -731,6 +741,43 @@ func on_event(e: Dictionary) -> void:
 		&"mark_set":
 			var p: Vector2 = e["pos"]
 			_burst(Vector3(p.x, 1.6, p.y), GOLD, 8, 2.0, 0.3)
+		&"ember_flare":   # 불씨를 태움: 낮게 깔린 불길이 고리로 번져 나감(태운 수만큼 크고 두꺼움)
+			var p: Vector2 = e["pos"]
+			var r := float(e["r"])
+			var n := int(e["n"])
+			var at := Vector3(p.x, 0.0, p.y)
+			fx.shock(at + Vector3(0, 0.1, 0), r * 1.15, 0.38, EMBER)
+			for i in (18 + 10 * n if quality > 0 else 12 + 4 * n):
+				var d := Vector3.RIGHT.rotated(Vector3.UP, _rng.randf() * TAU)
+				var v := r / 0.34 * _rng.randf_range(0.55, 1.0)
+				_glow.emit(at + d * 0.6 + Vector3(0, _rng.randf_range(0.1, 0.5), 0), d * v + Vector3(0, _rng.randf_range(0.6, 2.4), 0),
+					_rng.randf_range(0.18, 0.4), 0.05, _rng.randf_range(0.3, 0.55), EMBER if i % 3 > 0 else GOLD, 1.5, 3.2, 0.0, _rng)
+			sfx._impact.dust(at, 4 + n, r * 0.7, 4.0, 1.0, 0.4, Vector3.ZERO, 0.3)
+			_flame_ring(at, r, n)
+			_flash(at + Vector3(0, 0.9, 0), EMBER, 2.0 + 0.8 * float(n), r + 4.0, 0.45, 0.03)
+			sfx.shake_req = maxf(sfx.shake_req, 0.05 * float(n))
+		&"chase_line":   # 이어 쫓기: 쓰러진 사냥감에서 다음 사냥감까지 땅을 쓸며 내닫는 바람 칼날 — 이어질수록 높고 진함
+			_gust(e["from"], e["to"], int(e["n"]))
+		&"glyph_link":   # 이어 읽기: 문자에서 문자로 빛줄이 차례로 그어짐. 셋이면 안쪽 땅이 한 번 밝아짐
+			var pts: Array = e["pts"]
+			var gap := float(e["gap"])
+			for j in pts.size() - 1:
+				var a: Vector2 = pts[j]
+				var b: Vector2 = pts[j + 1]
+				if vfx != null:
+					vfx.beam(Vector3(a.x, 0.25, a.y), Vector3(b.x, 0.25, b.y), Color(0.74, 0.6, 1.0, 1.0) * 2.0, 0.42, 0.3 + gap * float(j))
+					vfx.beam(Vector3(a.x, 0.3, a.y), Vector3(b.x, 0.3, b.y), Color(1.0, 0.95, 0.85, 1.0) * 2.6, 0.12, 0.24 + gap * float(j))
+				var m := mini(int(a.distance_to(b) / 0.25), 36)
+				for i in m:
+					var p := a.lerp(b, float(i) / float(maxi(m, 1)))
+					_glow.emit(Vector3(p.x, 0.2, p.y), Vector3(0, _rng.randf_range(1.5, 4.0), 0), 0.15, 0.03, _rng.randf_range(0.3, 0.55),
+						Color(0.8, 0.68, 1.0), 0.0, 1.5, gap * float(j) + 0.1 * float(i) / float(maxi(m, 1)), _rng)
+			if pts.size() >= 3:
+				var mid: Vector2 = (pts[0] + pts[1] + pts[2]) / 3.0
+				var rr := maxf(mid.distance_to(pts[0]), maxf(mid.distance_to(pts[1]), mid.distance_to(pts[2])))
+				fx.shock(Vector3(mid.x, 0.12, mid.y), rr, 0.45, Color(0.74, 0.6, 1.0))
+				_flash(Vector3(mid.x, 1.6, mid.y), Color(0.78, 0.66, 1.0), 2.6, rr + 4.0, 0.4, gap * 2.0)
+				sfx.shake_req = maxf(sfx.shake_req, 0.18)
 		&"mark_hop":   # 표식이 옮아감: 쓰러진 자리에서 다음 사냥감까지 빛 알갱이 줄
 			var a: Vector2 = e["from"]
 			var b: Vector2 = e["to"]
@@ -801,7 +848,103 @@ func on_event(e: Dictionary) -> void:
 					sfx.shake_req = maxf(sfx.shake_req, 0.1 if int(e["hits"]) > 0 else 0.0)
 
 
+## 이어 쫓기의 바람 칼날: 판정 폭(chase.width)만 한 낮은 바람이 a에서 b로 내닫고, 바람 줄기 하나와 흙먼지가 따라가다 찢어짐.
+func _gust(a: Vector2, b: Vector2, n: int) -> void:
+	var length := a.distance_to(b)
+	if length < 0.3:
+		return
+	var width := float(world.data.balance["classes"]["hunter"]["mark"]["chase"]["width"])
+	var high := 0.75 + 0.1 * float(n)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var nx := maxi(6, int(length / 0.4))
+	for i in nx + 1:
+		for j in 9:
+			var th := PI * float(j) / 8.0
+			st.set_uv(Vector2(float(i) / float(nx), float(j) / 8.0))
+			st.add_vertex(Vector3(cos(th) * width * 0.62, 0.12 + sin(th) * high, -length * float(i) / float(nx)))
+	for i in nx:
+		for j in 8:
+			var k := i * 9 + j
+			for q: int in [k, k + 1, k + 9, k + 1, k + 10, k + 9]:
+				st.add_index(q)
+	var mat := ShaderMaterial.new()
+	mat.shader = GUST_SHADER
+	mat.set_shader_parameter(&"tint", WIND)
+	mat.set_shader_parameter(&"len_m", length)
+	mat.set_shader_parameter(&"power", 0.4 + 0.2 * float(n))
+	mat.set_shader_parameter(&"seed", _rng.randf() * 20.0)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = Vector3(a.x, 0.0, a.y)
+	mi.rotation.y = atan2(a.x - b.x, a.y - b.y)
+	add_child(mi)
+	var ids: Array = []
+	if vfx != null:
+		ids.append(vfx.ribbon_begin(Color(WIND.r, WIND.g, WIND.b, 0.3), 0.3 + 0.05 * float(n), 0.22))
+	_gusts.append({"node": mi, "mat": mat, "a": Vector3(a.x, 0.55, a.y), "b": Vector3(b.x, 0.55, b.y), "t": 0.0, "f": 0.0, "ids": ids, "n": n, "r": width * 0.5})
+
+
+func _tick_gusts(dt: float) -> void:
+	for i in range(_gusts.size() - 1, -1, -1):
+		var g: Dictionary = _gusts[i]
+		g["t"] = float(g["t"]) + dt / GUST_LIFE
+		var t := float(g["t"])
+		(g["mat"] as ShaderMaterial).set_shader_parameter(&"t", minf(t, 1.0))
+		var va: Vector3 = g["a"]
+		var vb: Vector3 = g["b"]
+		var fwd := (vb - va).normalized()
+		var side := fwd.cross(Vector3.UP)
+		var f0 := float(g["f"])
+		var f1 := minf(t / 0.3, 1.0)
+		if f0 < 1.0:
+			var length := va.distance_to(vb)
+			var sub := maxi(2, int((f1 - f0) * length / 0.22))
+			for j in range(1, sub + 1):
+				var f := lerpf(f0, f1, float(j) / float(sub))
+				for k in (g["ids"] as Array).size():
+					var th := f * PI * 1.5
+					vfx.ribbon_add(int(g["ids"][k]), va.lerp(vb, f) + (side * cos(th) + Vector3.UP * sin(th) * 0.35) * float(g["r"]) * 0.7)
+			var c := va.lerp(vb, f1)
+			if sfx != null:
+				sfx._impact.dust(Vector3(c.x, 0.0, c.z), 3 if quality > 0 else 1, 0.7, 2.4, 0.9, 0.34, fwd * 0.8, 0.2)
+			g["f"] = f1
+			if f1 >= 1.0:   # 다음 사냥감에 부딪혀 양옆으로 갈라지는 바람
+				for id: int in g["ids"]:
+					vfx.ribbon_end(id)
+				if vfx != null:
+					vfx.sparks(vb, fwd + Vector3.UP * 0.3, Color(0.7, 0.9, 0.85), 5 + 2 * int(g["n"]), 8.0, 55.0)
+				for k in 8 + 3 * int(g["n"]):
+					var s := side * (1.0 if k % 2 == 0 else -1.0)
+					_glow.emit(vb, (s + fwd * _rng.randf_range(0.2, 1.0)).normalized() * _rng.randf_range(4.0, 8.0) + Vector3(0, _rng.randf_range(0.5, 2.5), 0),
+						0.12, 0.03, _rng.randf_range(0.2, 0.4), WIND, 0.5, 3.0, 0.0, _rng)
+		if t >= 1.0:
+			(g["node"] as Node3D).queue_free()
+			_gusts.remove_at(i)
+
+
 ## 직업 스킬 판정 순간의 큰 연출(바닥에 남는 것·화살은 따로 그린다 — 여기는 판정 자리의 충격만).
+## 번져 나가는 불길 고리(파수꾼이 불씨를 태울 때): 불꽃들이 몸에서 밖으로 달려 나가며 키가 자랐다가 끝에서 스러짐.
+func _flame_ring(at: Vector3, r: float, n: int) -> void:
+	var m := (10 + 2 * n) if quality > 0 else 8 + n
+	var off := _rng.randf() * TAU
+	for i in m:
+		var a := off + TAU * (float(i) + _rng.randf_range(-0.2, 0.2)) / float(m)
+		var d := Vector3(cos(a), 0.0, sin(a))
+		var f := FireFx.flame(at + d * 0.7, 0.5, 1.3 + 0.12 * float(n))
+		add_child(f)
+		f.scale = Vector3.ONE * 0.5
+		var far := at + d * r * _rng.randf_range(0.84, 0.98)
+		var tw := f.create_tween()
+		tw.set_parallel(true)
+		tw.tween_property(f, "position", far, 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(f, "scale", Vector3(1.25, 1.1, 1.25), 0.2)
+		tw.chain().tween_property(f, "scale", Vector3(1.0, 0.05, 1.0), _rng.randf_range(0.18, 0.32)).set_ease(Tween.EASE_IN)
+		tw.chain().tween_callback(f.queue_free)
+
+
 func _on_skill_strike(e: Dictionary) -> void:
 	if e.has("form_drawn"):
 		return
@@ -1186,7 +1329,7 @@ func _tick_lanterns(alpha: float, dt: float) -> void:
 			n.visible = false
 		return
 	var st := world.blades_state()
-	var on := world.auto_on and bool(st["active"]) and world.player.alive
+	var on := world.auto_on and bool(st["active"]) and world.player.alive and world.quests.scene == ""   # 이야기하는 동안엔 거둔다(SkillFx와 같음)
 	_lant_k = move_toward(_lant_k, 1.0 if on else 0.0, dt / 0.25)
 	var n := int(bl.get("count", 2))
 	while _lanterns.size() < n:
@@ -1473,9 +1616,16 @@ func _make_proj(style: String) -> Node3D:
 			shaft.rings = 1
 			var wood := _emit_mat(SHADOW, 1.0, 0.5) if shadow else _solid_mat(Color(0.16, 0.11, 0.07))
 			n.add_child(_part(shaft, wood, Transform3D(Basis(Vector3.FORWARD, PI * 0.5), Vector3(-0.2 * k, 0, 0))))
-			var head := PrismMesh.new()
-			head.size = Vector3(0.07 * k, 0.16 * k, 0.025 * k)
-			n.add_child(_part(head, _emit_mat(glow_c if shadow else GOLD, 2.6), Transform3D(Basis(Vector3.FORWARD, -PI * 0.5), Vector3(0.28 * k, 0, 0))))
+			# 촉(g1.3.555, 12-24 「갈래바람 촉 빛이 동그란 판이라 숟가락처럼 보임」): 예전 촉은 납작한 세모 판이 거꾸로(넓은 밑변이 앞) 서 있어
+			# 쿼터뷰 위에서는 선 하나로만 보였고, 그 둘레 촉 빛은 둥근 알이라 자루 끝의 둥근 판으로 읽혔다.
+			# → 네 모 뿔을 끝이 앞으로 가게 세우고(어느 쪽에서 봐도 마름모 끝), 촉 빛도 같은 뿔 꼴(_dart)로 앞이 뾰족하게.
+			var head := CylinderMesh.new()
+			head.top_radius = 0.0
+			head.bottom_radius = 0.042 * k
+			head.height = 0.18 * k
+			head.radial_segments = 4
+			head.rings = 1
+			n.add_child(_part(head, _emit_mat(glow_c if shadow else GOLD, 2.6), Transform3D(Basis(Vector3.BACK, -PI * 0.5), Vector3(0.27 * k, 0, 0))))
 			var fl := PrismMesh.new()
 			fl.size = Vector3(0.06 * k, 0.14 * k, 0.01)
 			# g1.3.217(성훈 님 12-22 「;;」 — 화살이 흰 막대·레이저처럼 보임): 몸 전체를 감싸던 0.9m 흰 겉빛을 빼고, 빛은 촉에만 모은다
@@ -1483,16 +1633,12 @@ func _make_proj(style: String) -> Node3D:
 			var fc := SHADOW if shadow else Color(1.0, 0.66, 0.3)
 			for sgn: float in [1.0, -1.0]:
 				n.add_child(_part(fl, _emit_mat(fc, 0.9, 0.85), Transform3D(Basis(Vector3.RIGHT, PI * 0.5 * sgn) * Basis(Vector3.FORWARD, PI * 0.5), Vector3(-0.55 * k, 0, 0))))
-			var halo := SphereMesh.new()   # 촉 빛: 쿼터뷰 거리에서 촉이 빛 점으로 읽히게(자루 길이만큼 늘이지 않음)
-			halo.radius = 0.07 * k
-			halo.height = 0.14 * k
+			# 촉 빛: 쿼터뷰 거리에서 촉이 빛으로 읽히게. 둥근 알 대신 앞이 길고 뒤가 짧은 마름모 연(_dart) — 위에서 보면 뾰족한 촉 꼴.
 			var big_arrow := s in ["arrow_hawk", "arrow_spear", "arrow_pierce", "arrow_whirl"]
-			if big_arrow:   # 굵은 빛 창·꿰는 화살은 몸 전체가 빛(기술 화살 — 평타와 구별)
-				halo.radius = 0.1 * k
-				halo.height = 0.2 * k
-				n.add_child(_part(halo, _emit_mat(glow_c, 1.0, 0.35), Transform3D(Basis().scaled(Vector3(4.5, 1.0, 1.0)), Vector3(-0.05, 0, 0))))
+			if big_arrow:   # 굵은 빛 창·꿰는 화살은 몸 전체가 빛(기술 화살 — 평타와 구별): 앞은 촉보다 조금 더 나간 뾰족 끝, 뒤로 길게 가늘어지는 창 꼴
+				_dart(n, Vector3(0.12 * k, 0, 0), 0.1 * k, 0.33 * k, 0.72 * k, _emit_mat(glow_c, 1.0, 0.35))
 			else:
-				n.add_child(_part(halo, _emit_mat(glow_c if shadow else GOLD, 1.6, 0.5), Transform3D(Basis().scaled(Vector3(2.2, 1.0, 1.0)), Vector3(0.24 * k, 0, 0))))
+				_dart(n, Vector3(0.17 * k, 0, 0), 0.07 * k, 0.24 * k, 0.12 * k, _emit_mat(glow_c if shadow else GOLD, 1.6, 0.5))
 			if s == "arrow_hawk" or s == "arrow_whirl" or s == "arrow_spear":   # 둘레를 실제로 비추는 빛(어둠 속에서 날아가는 길이 땅에 보이게)
 				if quality > 0:
 					var l := OmniLight3D.new()
@@ -1510,6 +1656,22 @@ func _make_proj(style: String) -> Node3D:
 					ring.ring_segments = 3
 					n.add_child(_part(ring, _emit_mat(WIND, 1.3, 0.35), Transform3D(Basis(Vector3.FORWARD, PI * 0.5), Vector3(-0.3 - 0.35 * j, 0, 0))))
 	return n
+
+
+## 화살 촉 빛(g1.3.555): at에서 가장 넓고(반지름 r) 앞(+X)으로 fwd m, 뒤로 back m 뻗어 끝이 뾰족한 네 모 뿔 둘(마름모 연).
+## 위아래는 0.55배로 눌러 쿼터뷰 위에서 넓은 면이 보이게. 두 뿔이 맞닿는 밑면은 빼서(더하기 빛이 겹쳐 금이 생김) 하나로 보이게.
+func _dart(n: Node3D, at: Vector3, r: float, fwd: float, back: float, mat: Material) -> void:
+	var flat := Basis.from_scale(Vector3(1.0, 0.55, 1.0))
+	for side: float in [1.0, -1.0]:
+		var cone := CylinderMesh.new()
+		cone.top_radius = 0.0
+		cone.bottom_radius = r
+		cone.height = fwd if side > 0.0 else back
+		cone.radial_segments = 4
+		cone.rings = 1
+		cone.cap_bottom = false
+		var turn := Basis(Vector3.BACK, -PI * 0.5 * side)   # 뿔 끝(+Y)을 앞(+X)·뒤(−X)로
+		n.add_child(_part(cone, mat, Transform3D(flat * turn, at + Vector3(side * cone.height * 0.5, 0, 0))))
 
 
 ## 회오리 화살이 감은 바람: 화살 둘레를 도는 바람 줄기 셋(나선 띠) + 바깥으로 흩어지는 바람 알갱이 + 땅을 쓸고 간 흙먼지.

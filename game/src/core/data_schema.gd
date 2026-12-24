@@ -52,7 +52,7 @@ const BALANCE: Dictionary = {
 		"crit_mul": "num:1..10",
 		"rune_max": "num:>0",
 		"rune_start": "num:>=0",
-		"hurt?": {"stagger": {"on": "bool", "ranks": "list:str", "frac": "num:0..1", "time": "num:0..3", "again": "num:0..60"},
+		"hurt?": {"stagger": {"on": "bool", "ranks": "list:str", "frac": "num:0..1", "frac_class?": "dict:num:0..1", "time": "num:0..3", "again": "num:0..60", "skill_armor?": "bool"},
 			"knock": {"on": "bool", "ranks": "list:str", "moves": "list:str", "fx": "list:str", "time": "num:0..5", "rise": "num:0..5",
 				"push": "num:0..10", "ward_saves?": "bool", "again": "num:0..60", "roll_after": "num:0..5", "rise_iframe": "num:0..3",
 				"rise_move?": "dict"}},   # g1.3.394 직업 id → [거리 m, 시작 초, 끝 초](일어나며 뒤로 옮겨 감)
@@ -175,6 +175,7 @@ const BALANCE: Dictionary = {
 		"rune_gain": "num:>=0",
 		"rune_extra": "num:>=0",
 		"rune_max": "num:>=0",
+		"run_shoot?": "dict",   # 달리며 쏘기(길잡이, ClassDevice)
 		"hits": [{
 			"name": "str",
 			"windup": "num:0..2",
@@ -219,7 +220,7 @@ const BALANCE: Dictionary = {
 		"_note": "str", "share": "num:0..1", "wary": "num:0..60", "march": "num:0.3..5", "patrol": "num:0..60", "halt": "num:0..30", "form": "num:0..5", "wheel": "num:0.1..6", "push": "num:0..6",
 		"keep": "num:0.5..10", "loose": "num:3..40", "chase": "num:0..10", "rush": "num:0.5..10", "join": "num:2..40", "horn": "num:0.3..10",
 		"horn_after": "num:0..60", "horn_break": "num:0..1", "horn_cd": "num:0..60", "call_r": "num:0..120", "break_at": "num:0..1", "fall_r": "num:0..120",
-		"draw": "num:0.2..10", "draw_r": "num:1..40", "draw_hp": "num:0.05..1", "keep_body": "num:0..60",
+		"draw": "num:0.2..10", "draw_r": "num:1..40", "draw_hp": "num:0.05..1", "keep_body": "num:0..60", "story_hp": "num:0.5..12", "story_hp_led": "num:0.5..12", "story_dmg": "num:0.5..6",
 	},
 	"watch": {               # 교대 나팔(외성 보루, Watch)
 		"march": "num:1..60",
@@ -326,6 +327,10 @@ const BALANCE: Dictionary = {
 		"paths": "dict:dict",
 		"nodes": "dict:dict",   # 큰 칸 마흔 — 칸 이름은 test_passive_tree.gd가 확인
 	},
+	"lantern?": {            # 등불 성장(12-23, 규칙 Lantern, 시트 03 등불_룬) — 룬 열둘의 칸은 test_lantern.gd가 확인
+		"on": "bool", "light_lv": ["int:1..100"], "light_every": "int:1..100", "lamps_per": "int:1..200", "lamps_max": "int:0..100",
+		"cost": ["int:0..50"], "nodes": "dict:dict", "runes": "dict:dict",
+	},
 	"dark": {
 		"fill_s": "num:0.1..600",
 		"drain_s": "num:0.1..600",
@@ -404,6 +409,7 @@ const MAP: Dictionary = {
 	"groups?": "list:dict",      # g1.3.201 자리를 옮기는 무리(상단·떠돌이) {id, sites}
 	"gates?": "list:dict",       # g1.3.201 부탁을 풀면 열리는 길 {id, at, r, open}
 	"bells?": "dict",            # g1.3.336 묘소의 종·관·깨어나는 차례(CryptBells)
+	"watch?": "dict",            # 외성 보루의 교대 나팔(Watch)
 	"law?": "dict",              # 깊은 던전의 하나뿐인 규칙(DeepLaws)
 	"doors?": "list:dict",       # g1.3.178 반대쪽에서 여는 문·조건 문
 }

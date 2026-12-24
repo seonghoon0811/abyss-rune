@@ -185,10 +185,69 @@ func _compose(parts: Array) -> Node3D:
 			hn.position = Vector3(float(p[1]), float(p[5]), float(p[2]))
 			n.add_child(hn)
 			continue
+		if model == "@board":
+			var bd := _board(float(p[3]), str(p[7]))
+			bd.position = Vector3(float(p[1]), float(p[5]), float(p[2]))
+			bd.rotation = Vector3(deg_to_rad(float(p[6])), deg_to_rad(float(p[4])), 0)
+			n.add_child(bd)
+			continue
 		var size := float(p[3])   # 높이(m). 음수면 너비(납작한 모델 — 높이로 맞추면 수십 m로 커짐, g1.3.179)
 		var piece := _mv._model_node(model, Vector2(float(p[1]), float(p[2])), maxf(-size, -1.0), size if size > 0.0 else -1.0,
 			deg_to_rad(float(p[4])), float(p[5]))
+		if p.size() > 6:
+			piece.rotation.x = deg_to_rad(float(p[6]))
 		n.add_child(piece)
+	return n
+
+
+## 글 적힌 판자(셈판·이정표·방): 말뚝 둘에 널빤지 넷을 어긋나게 박고 앞면(+z)에 분필 자국. high = 전체 높이(m), marks = tally | text | "".
+static func _board(high: float, marks: String) -> Node3D:
+	var n := Node3D.new()
+	var wood := StandardMaterial3D.new()
+	wood.albedo_texture = load("res://assets/textures/plank_diff.jpg")
+	wood.normal_enabled = true
+	wood.normal_texture = load("res://assets/textures/plank_nor.jpg")
+	wood.albedo_color = Color(0.62, 0.52, 0.42)
+	wood.roughness = 0.95
+	wood.uv1_triplanar = true
+	wood.uv1_scale = Vector3.ONE * 0.8
+	var chalk := StandardMaterial3D.new()
+	chalk.albedo_color = Color(0.86, 0.84, 0.78)
+	chalk.roughness = 1.0
+	var add := func(size: Vector3, at: Vector3, roll: float, mat: Material) -> void:
+		var bm := BoxMesh.new()
+		bm.size = size
+		bm.material = mat
+		var mi := MeshInstance3D.new()
+		mi.mesh = bm
+		mi.position = at
+		mi.rotation.z = roll
+		if mat == chalk:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.add_child(mi)
+	var wide := high * 0.78
+	for sx: float in [-1.0, 1.0]:
+		add.call(Vector3(0.09, high + 0.2, 0.08), Vector3(sx * wide * 0.38, high * 0.5 - 0.1, -0.05), sx * 0.03, wood)
+	var each := high * 0.15
+	for k in 4:   # 널빤지: 길이와 기울기가 저마다 조금씩 다르다
+		var long := wide * (1.0 - 0.05 * float((k * 3) % 4))
+		add.call(Vector3(long, each * 0.94, 0.035), Vector3(0.02 * float(k % 3 - 1), high * 0.42 + each * float(k), 0.012 * float(k % 2)), 0.018 * float((k * 2) % 3 - 1), wood)
+	if marks == "":
+		return n
+	for row in 3:
+		var y := high * 0.42 + each * (2.95 - float(row) * 1.0)
+		if marks == "tally":   # 다섯씩 묶은 금: 셋은 다 찼고 마지막 줄은 덜 찼다
+			for g in [3, 3, 1][row] as int:
+				var x0 := -wide * 0.38 + float(g) * wide * 0.27
+				for t in 4:
+					add.call(Vector3(0.022, each * 0.62, 0.008), Vector3(x0 + float(t) * 0.062, y, 0.036), 0.07 * float((t + row) % 3 - 1), chalk)
+				add.call(Vector3(0.022, 0.32, 0.008), Vector3(x0 + 0.093, y, 0.04), 1.15, chalk)
+		else:   # 글줄: 멀리서 줄로만 읽힌다
+			var x := -wide * 0.36
+			for t in 6:
+				var len := wide * (0.07 + 0.03 * float((t * 5 + row * 3) % 3))
+				add.call(Vector3(len, each * 0.16, 0.008), Vector3(x + len * 0.5, y, 0.036), 0.02 * float((t + row) % 3 - 1), chalk)
+				x += len + wide * 0.03
 	return n
 
 
@@ -244,7 +303,7 @@ func _apply_state(i: int, st: int) -> void:
 func _done_name(it: Dictionary) -> String:
 	match str(it["what"]):
 		"cache", "remains":
-			return ("읽은 " if str(it["look"]) == "signpost" else "뒤진 ") + str(it["name"])
+			return ("읽은 " if str(it["look"]) in ["signpost", "tally_board", "ledger"] else "뒤진 ") + str(it["name"])
 		"stele":
 			return str(it["name"]) + " · 탁본 완료"
 		"altar":

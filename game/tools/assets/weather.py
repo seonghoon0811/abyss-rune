@@ -125,6 +125,7 @@ def weather(o) -> None:
 
     uv_l = bm.loops.layers.uv.active or bm.loops.layers.uv.new("UVMap")
     col_l = bm.loops.layers.float_color.get("Col") or bm.loops.layers.float_color.new("Col")
+    wear_l = bm.faces.layers.float.get("wear")   # 닳은 모서리(named_kit, g1.3.489) → 꼭짓점 색 알파 0 = 닳음(relic.gdshader)
     bvh = BVHTree.FromBMesh(bm)
 
     for faces in islands.values():
@@ -188,7 +189,7 @@ def weather(o) -> None:
                         if loc is not None:
                             hit += 1
                     ao = 1.0 - AO_STRENGTH * (hit / len(dirs)) ** AO_CURVE
-                lp[col_l] = (tint.x * ao, tint.y * ao, tint.z * ao, 1.0)
+                lp[col_l] = (tint.x * ao, tint.y * ao, tint.z * ao, 1.0 - f[wear_l] if wear_l is not None else 1.0)
 
     bm.transform(o.matrix_world.inverted())
     bm.normal_update()

@@ -84,6 +84,9 @@ def stance(length: float, src: str = "bow_aim", t0: float = 0.15):
 LOW_L = np.array((0.13, 0.05, 0.27))    ## 낮은 준비: 활 손(골반 기준, m)
 LOW_UP = _u((-0.95, 0.15, 0.25))        ## 활 위 끝 — 몸 앞을 가로질러 오른쪽(조금 위·앞)
 LOW_FWD = _u((0.05, -0.55, 0.83))       ## 활 앞(과녁 쪽) — 아래팔을 따라 앞 아래(시위가 몸 쪽 위로)
+REST_UP = _u((-0.45, 0.75, 0.5))         ## 서기·걷기 활 위 끝(g1.3.402): 몸 앞 대각으로 48° 세움 — LOW_UP(9°)은 정면에서 엉덩이 앞 가로 막대처럼 보였음(코디 12-23)
+REST_FWD = _u((-0.1, -0.5, 0.85))        ## 그때 활 앞 — 왼 손목 54°(LOW_FWD면 58~60°)
+REST_L = np.array((0.16, 0.03, 0.3))     ## 그때 활 손(골반 기준)
 FREE_R = np.array((-0.21, 0.05, 0.06))  ## 시위를 놓고 쉬는 오른손(골반 기준)
 
 
@@ -110,7 +113,7 @@ def _rm(fwd, ax, lfwd, lax, lflat):
 
 
 def solve(hi, lo, raise_keys, draw, loose=None, kick=None, cant=None, pitch=None, yaw=None, free=None,
-          low_l=None, anchor=(0.07, -0.05, 0.09), pole_l=(0.7, -0.7, 0.0), pole_r="aim"):
+          low_l=None, anchor=(0.07, -0.05, 0.09), pole_l=(0.7, -0.7, 0.0), pole_r="aim", low_up=None, low_fwd=None):
     """두 몸(hi 겨눔·lo 준비)과 자세 곡선으로 한 동작을 짓는다.
     raise: 활 손 낮은 준비(0) ↔ 겨눔(1) — 몸통도 같이(가슴을 열었다 → 어깨 줄을 과녁으로).
     draw: 시위 손가락 쉬는 시위(0) ↔ 닻(1). loose: 놓은 뒤 손이 뒤·옆으로 튐(0~1). kick: 놓을 때 활 앞으로 기욺.
@@ -139,6 +142,8 @@ def solve(hi, lo, raise_keys, draw, loose=None, kick=None, cant=None, pitch=None
     bup = _u(bup + aim * (0.35 * kk)[:, None])
     anc = head + right * anchor[0] + up0 * anchor[1] + aim * anchor[2]
     ll = LOW_L if low_l is None else np.asarray(low_l, float)
+    lu = LOW_UP if low_up is None else _u(low_up)      # g1.3.402: 서기·걷기만 활을 세워 듦(low_up)
+    lf = LOW_FWD if low_fwd is None else _u(low_fwd)
     hand_l = np.zeros((T, 3))
     up_l = np.zeros((T, 3))
     fwd_l = np.zeros((T, 3))
@@ -153,8 +158,8 @@ def solve(hi, lo, raise_keys, draw, loose=None, kick=None, cant=None, pitch=None
         hi_pos = best[1] + aim[i] * (0.03 * kk[i])
         w = rs[i]
         hand_l[i] = (pel[i] + ll) * (1 - w) + hi_pos * w
-        up_l[i] = _u(LOW_UP * (1 - w) + bup[i] * w)
-        fwd_l[i] = _u(LOW_FWD * (1 - w) + aim[i] * w)
+        up_l[i] = _u(lu * (1 - w) + bup[i] * w)
+        fwd_l[i] = _u(lf * (1 - w) + aim[i] * w)
     c = M.reach(c, "l", [(t, tuple(hand_l[i]), 1.0) for i, t in enumerate(c.times)], pole=pole_l, keep_hand=False)
     c = orient_bow(c, [(t, tuple(up_l[i])) for i, t in enumerate(c.times)], [(t, tuple(fwd_l[i])) for i, t in enumerate(c.times)])
     G, P = M.fk(c)
