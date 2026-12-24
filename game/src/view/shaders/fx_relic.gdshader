@@ -45,15 +45,15 @@ void fragment() {
 	w /= w.x + w.y + w.z;
 	vec3 st = texture(rock, v_m.zy * 0.7).rgb * w.x + texture(rock, v_m.xz * 0.7).rgb * w.y + texture(rock, v_m.xy * 0.7).rgb * w.z;
 	float g = dot(st, vec3(0.333));
-	ALBEDO = mix(vec3(0.018, 0.017, 0.017) + 0.12 * vec3(g) * vec3(1.0, 0.93, 0.87), vec3(0.16, 0.15, 0.14), COLOR.a);
+	ALBEDO = mix(vec3(0.012, 0.011, 0.011) + 0.085 * vec3(g) * (0.45 + 1.1 * f) * vec3(1.0, 0.93, 0.87), vec3(0.16, 0.15, 0.14), COLOR.a);
 	METALLIC = COLOR.a * 0.8;
 	ROUGHNESS = mix(0.82 - 0.2 * g, 0.4, COLOR.a);
-	NORMAL = normalize(NORMAL * (FRONT_FACING ? 1.0 : -1.0) + (vec3(n, f, g) - 0.5) * 0.35);
+	NORMAL = normalize(NORMAL * (FRONT_FACING ? 1.0 : -1.0) + (vec3(n, f, g) - 0.5) * 0.7);
 	float on = smoothstep(COLOR.g - 0.22, COLOR.g, lit);
 	float h = COLOR.r * on;
 	// 핵은 굳은 껍질 사이로 비친다: 한 덩이의 흰 공이 되지 않게
-	float seam = smoothstep(0.2, 0.0, abs(textureLod(noise3, v_m * 0.75 + seed, 0.0).g - 0.5));
-	h *= mix(1.0, 0.45 + 0.65 * (1.0 - seam), COLOR.b);
+	float seam = smoothstep(0.2, 0.0, abs(textureLod(noise3, v_m * 2.2 + seed, 0.0).g - 0.5));
+	h *= mix(1.0, 0.1 + 0.72 * seam, COLOR.b);   // 굳은 겉은 어둡고 갈라진 금만 탄다
 	vec3 c = mix(vec3(0.5, 0.04, 0.004), vec3(1.9, 0.52, 0.06), smoothstep(0.12, 0.6, h));
 	c = mix(c, vec3(3.6, 1.9, 0.62), smoothstep(0.62, 1.05, h));
 	float edge = smoothstep(-0.16, 0.0, gone) * step(0.001, melt);

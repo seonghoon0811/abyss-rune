@@ -23,6 +23,7 @@ varying flat vec3 v_half;   // 상자 크기 m
 varying flat vec4 v_k;
 varying flat vec4 v_c;
 varying flat mat4 v_inv;
+varying flat float v_deep;   // 1 = 심연의 보랏빛 불
 
 void vertex() {
 	v_half = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz));
@@ -40,8 +41,6 @@ vec2 nz(vec3 m) {
 }
 
 // 흑체 띠: 식은 불은 검붉음, 뜨거운 속은 흰 노랑
-varying flat float v_deep;   // 1 = 심연의 보랏빛 불
-
 vec3 heat(float t) {
 	vec3 c = mix(vec3(0.0), vec3(0.55, 0.045, 0.004), smoothstep(0.04, 0.24, t));
 	c = mix(c, vec3(2.3, 0.5, 0.05), smoothstep(0.2, 0.48, t));

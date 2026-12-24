@@ -21,6 +21,35 @@ void vertex() {
 	VERTEX += NORMAL * UV2.y * (UV.x * wide * (0.75 + 1.3 * jag + 0.7 * jag2) + sway * 1.5 * smoothstep(0.0, 0.1, UV2.x) * smoothstep(1.0, 0.9, UV2.x));
 }
 
+vec2 cell(vec2 p) {
+	return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453);
+}
+
+// 굳은 껍질 판: x = 판 사이 금까지(0 = 금), y = 판마다 다른 값
+vec2 crust(vec2 p) {
+	vec2 g = floor(p);
+	vec2 f = p - g;
+	float d1 = 9.0;
+	float d2 = 9.0;
+	float who = 0.0;
+	for (int j = -1; j <= 1; j++) {
+		for (int i = -1; i <= 1; i++) {
+			vec2 o = vec2(float(i), float(j));
+			vec2 h = cell(g + o);
+			vec2 r = o + h - f;
+			float d = length(r);
+			if (d < d1) {
+				d2 = d1;
+				d1 = d;
+				who = h.x;
+			} else if (d < d2) {
+				d2 = d;
+			}
+		}
+	}
+	return vec2(d2 - d1, who);
+}
+
 void fragment() {
 	float m = UV.y;
 	float front = grow * 1.04 - UV2.x;
@@ -39,14 +68,17 @@ void fragment() {
 	float fine = textureLod(noise3, vec3(m * 2.9, x * UV2.y * 2.9, seed + 0.9), 0.0).r;
 	float lip = 0.66 + (r - 0.5) * 0.55 + (fine - 0.5) * 0.16;
 	float hole = smoothstep(lip + 0.025, lip - 0.025, a);
-	// 바닥: 굳은 껍질 조각 사이로만 녹은 불이 보인다(한 줄로 이어진 흰 빛 금지)
-	float plate = textureLod(noise3, vec3(m * 0.55 + clock * 0.03, x * UV2.y * 0.7, seed + clock * 0.05), 0.0).g;
-	float seam = 1.0 - smoothstep(0.0, 0.17, abs(plate - 0.5));
+	// 바닥: 깨져 떠 있는 검은 껍질 판 사이로만 녹은 불이 보인다(잡음 등고선은 물감 무늬로 보여서 쓰지 않는다)
+	vec2 at = vec2(m, x * UV2.y) / 0.3 + (vec2(n, r) - 0.5) * 1.5 + vec2(seed * 13.0, seed * 5.0);
+	vec2 cr = crust(at);
+	float seam = smoothstep(0.24 + 0.16 * (n - 0.4), 0.02, cr.x + (fine - 0.5) * 0.16);
+	seam = max(seam, step(0.86, cr.y) * 0.65);   // 드문드문 껍질이 가라앉은 자리
 	float pool = smoothstep(0.5, 0.05, bed + (n - 0.5) * 0.7);
-	float hot = pool * (0.16 + 0.95 * seam) * (0.55 + 0.75 * smoothstep(0.3, 0.7, n));
+	float hot = pool * (0.05 + 1.05 * seam) * (0.5 + 0.8 * smoothstep(0.3, 0.7, n));
 	vec3 deep = tint * tint * vec3(0.75, 0.4, 0.35);
 	vec3 c = deep * hot * 1.5 + tint * pow(hot, 2.0) * 1.5 + vec3(1.0, 0.8, 0.5) * pow(hot, 5.0) * max(heat - 0.75, 0.0) * 1.6;
 	c *= heat;
+	c += vec3(0.024, 0.02, 0.018) * (0.4 + 1.2 * cr.y) * (0.6 + 0.8 * fine) * pool * (1.0 - seam);   // 껍질 판의 돌빛
 	float wall = hole * (1.0 - pool * 0.8);
 	float steps = 0.35 + 0.65 * smoothstep(0.3, 0.7, textureLod(noise3, vec3(m * 0.9, bed * 0.9, seed + 0.2), 0.0).r);   // 층진 돌벽
 	c += (vec3(0.05, 0.042, 0.037) * r + deep * heat * 0.34 * smoothstep(0.95, 0.2, bed)) * steps * wall;
@@ -54,7 +86,7 @@ void fragment() {
 	float rim = (1.0 - hole) * smoothstep(1.0, 0.66, a + (n - 0.5) * 0.6);   // 들뜬 입술: 그을리고, 안쪽 모서리에 불빛이 걸린다
 	c += vec3(0.05, 0.04, 0.033) * rim * r + deep * heat * 0.5 * rim * smoothstep(lip + 0.14, lip, a) * smoothstep(0.35, 0.7, r);
 	float ends = smoothstep(0.0, 0.03, UV2.x) * smoothstep(1.0, 0.97, UV2.x);
-	float al = max(hole * 0.98, rim * 0.72) * ends * gain;
+	float al = max(hole * 0.98, rim * 0.6 * smoothstep(0.3, 0.62, r + fine * 0.35)) * ends * gain;
 	ALBEDO = fx_space(c * ends * gain);
 	ALPHA = clamp(al, 0.0, 0.98);
 #if CURRENT_RENDERER != RENDERER_COMPATIBILITY

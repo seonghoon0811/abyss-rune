@@ -106,6 +106,7 @@ func setup(w: World, pv: ActorView, skill_fx: SkillFx, kit: VfxKit) -> void:
 	boom.blaze_arc = _blaze_arc
 	kit.flame = _blaze_beam
 	skill_fx.fx.blade = _blaze_slash
+	skill_fx.fx.swing = _blaze_swing
 	relic = RelicFx.new()
 	add_child(relic)
 	var q := QuadMesh.new()
@@ -522,6 +523,16 @@ func _blaze_slash(at: Vector3, dir: Vector2, combo: int, reach: float, deg: floa
 	if c.r < c.b * 1.5:
 		return false
 	return _blaze_arc(at + Vector3(0, 0.9, 0), dir, reach, deg_to_rad(clampf(deg, 60.0, 330.0)) * (-1.0 if combo % 2 == 1 else 1.0), power * 0.6, 0.34, 0.0, 0.0)
+
+
+## 평타: 칼날의 잿불이 날을 따라 얇게 흩날린다. 기술보다 훨씬 여리게, 마지막 타만 조금 세게.
+func _blaze_swing(at: Vector3, dir: Vector2, combo: int, reach: float, deg: float) -> bool:
+	if not solid():
+		return false
+	var last := combo >= 2
+	volume(Vol.BLADE, at, Vector3(dir.x, 0, dir.y), Vector3(reach * 1.2, 1.7, reach * 1.2), 0.4 if last else 0.3, 0.62 if last else 0.42, 0.3,
+		deg_to_rad(clampf(deg, 60.0, 200.0)) * (-1.0 if combo % 2 == 1 else 1.0), reach * 0.9)
+	return true
 
 
 ## 칼이 그은 불. 눕힌 호는 고리 띠를 따라 머리가 달리고 꼬리가 밖으로 찢기고, 내려찍은 호는 앞으로 뿜는다.

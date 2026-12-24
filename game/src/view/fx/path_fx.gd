@@ -692,13 +692,13 @@ func _tick_prep(dt: float) -> void:
 	match _skill(pl.skill_key):
 		"hwatotbul":
 			if t > 0.25 and t < 0.95:
-				while _acc > 0.007:
-					_acc -= 0.007
+				while _acc > 0.016:
+					_acc -= 0.016
 					var o := _flat() * _r(1.6, 5.0)
 					var to := _blade(_rng.randf())
 					var life := _r(0.25, 0.4)
 					var from := foot + o + Vector3(0, 0.1, 0)
-					rune.fling(from, (to - from) / life, _r(0.03, 0.07), life, Color(1.0, 0.5, 0.14, 1.2 + 1.2 * t), 0.0, 0.0, 0.09, 0.0, 0.2, 0.2)
+					rune.fling(from, (to - from) / life, _r(0.04, 0.08), life, Color(1.0, 0.36, 0.08, 1.0 + 0.6 * t), 0.0, 0.0, 0.02, 0.0, 0.5, 0.3)
 				if fposmod(t, 0.08) < dt:
 					rune.light(_blade(0.6), RuneFx.FIRE_L, 2.0 + 7.0 * t, 6.0, 0.14)
 		"deulbul":

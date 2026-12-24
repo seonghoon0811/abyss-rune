@@ -40,6 +40,7 @@ var staff_fx: StaffFx                  ## 점등사 기술의 모습(얼음 파�
 var path_fx: PathFx                    ## 전직 기술의 모습(제단·겁화·양단·샛별·시위·볕비)
 var evo_fx: EvoFx                      ## 기술 변화 셋째 묶음의 모습(돌기둥·봉화·바람길·별자리…)
 var axe_fx: AxeFx                      ## 양손도끼 기술의 모습(쪼개지는 땅·솟는 바위·룬 도끼날)
+var twin_fx: TwinFx                    ## 쌍도끼 기술의 모습(어스름 그림자·벌어지는 상처)
 var shield_fx: ShieldFx                ## 검과 방패 기술의 모습(판·성문·성벽)
 var art_fx: ArtFx                      ## 바탕 기술의 모습(화살·봉화·덫·번개살·서리 각인·검풍)
 var rune_fx: RuneFx                    ## 룬과 엮은 기술 이펙트: 연쇄 번개·폭발 불덩이·타는 땅
@@ -154,6 +155,10 @@ func setup(w: World) -> void:
 	add_child(axe_fx)
 	axe_fx.setup(world, player_view, shield_fx)
 	class_fx.axe_fx = axe_fx
+	twin_fx = TwinFx.new()
+	add_child(twin_fx)
+	twin_fx.setup(world, player_view, shield_fx)
+	class_fx.twin_fx = twin_fx
 	law_view = DeepLawView.new()
 	law_view.fx = fx
 	law_view.vfx = vfx
@@ -236,6 +241,7 @@ func rebuild_player() -> void:
 	art_fx.player_view = player_view
 	shield_fx.player_view = player_view
 	axe_fx.player_view = player_view
+	twin_fx.player_view = player_view
 	fx.tele.clear_all()
 	law_view.clear_all()
 	reach_fx.clear_all()
@@ -249,6 +255,7 @@ func rebuild_player() -> void:
 	path_fx.clear_all()
 	evo_fx.clear_all()
 	art_fx.clear_all()
+	twin_fx.clear_all()
 	axe_fx.clear_all()
 	shield_fx.clear_all()
 	breath_fx.actor = player_view
@@ -482,6 +489,7 @@ func rehearse(progress: Callable, foes := true) -> void:
 	path_fx.clear_all()
 	evo_fx.clear_all()
 	art_fx.clear_all()
+	twin_fx.clear_all()
 	axe_fx.clear_all()
 	shield_fx.clear_all()
 	breath_fx.clear_all()
@@ -554,6 +562,7 @@ func _swap_world(w: World) -> void:
 	art_fx.world = w
 	shield_fx.world = w
 	axe_fx.world = w
+	twin_fx.world = w
 
 
 ## 연습 상대: 모든 적 종류 하나씩 + 정예·네임드·보스(기술 예고 모양까지). 주인공 앞 둘레에 세운다.
@@ -619,6 +628,7 @@ func apply_graphics() -> void:
 		art_fx.quality = graphics.fx_quality()
 		shield_fx.quality = graphics.fx_quality()
 		axe_fx.quality = graphics.fx_quality()
+		twin_fx.quality = graphics.fx_quality()
 	_light_check = 0.0
 
 
@@ -649,7 +659,7 @@ func on_events(list: Array[Dictionary]) -> void:
 	for e in list:
 		if e["kind"] == &"skill_strike":
 			rune_fx.sigil(e)
-		if shield_fx.on_event(e) or axe_fx.on_event(e):
+		if shield_fx.on_event(e) or axe_fx.on_event(e) or twin_fx.on_event(e):
 			e["form_drawn"] = true
 			e["rune_drawn"] = true
 		elif evo_fx.on_event(e):
@@ -707,6 +717,7 @@ func on_events(list: Array[Dictionary]) -> void:
 				path_fx.clear_all()
 				evo_fx.clear_all()
 				art_fx.clear_all()
+				twin_fx.clear_all()
 				axe_fx.clear_all()
 				shield_fx.clear_all()
 				loot_view.terrain_h = Callable(map_view.terrain, "height_at") if map_view != null and map_view.terrain != null else Callable()
@@ -1309,6 +1320,7 @@ func render(alpha: float) -> void:
 	evo_fx.render(_dt)
 	art_fx.render(_dt)
 	axe_fx.render(_dt)
+	twin_fx.render(_dt)
 	shield_fx.render(_dt)
 	HitchLog.add(&"이펙트", te)
 	te = Time.get_ticks_usec()
