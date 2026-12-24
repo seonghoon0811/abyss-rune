@@ -28,6 +28,11 @@ var _max_awake := 2
 var _awake_n := 0                    ## 깨어 있는 마리 수
 var _grow: Dictionary = {}           ## spawn.pack_grow
 var zone_id: String = ""
+var down_who: String = ""      ## 나를 쓰러뜨린 적 이름(쓰러짐 화면, 기획서 01 8장)
+var down_move: String = ""     ## 그 공격 이름(이름 없는 보통 공격은 "")
+var retry_spot := Vector2.INF  ## 보스에게 졌을 때 다시 일어날 보스 앞(없으면 INF)
+var _door_t: float = 0.0
+var _boss_door := Vector2.INF  ## 보스 자리(ARENA_R) 밖에 마지막으로 서 있던 곳
 var player: Player
 var enemies: Array[Enemy] = []
 ## 깨어 있는 적(g1.3.179): 가까이 있거나 무언가 하는 중인 적만 매 칸 계산한다. 멀리(ACTIVE_R 밖) 가만히 있는 적은 화면에도 안 보이므로
@@ -476,6 +481,7 @@ func step(cmd: PlayerCmd) -> void:
 	_check_portal()
 	thr.tick()
 	_check_zone()
+	_mark_boss_door()
 	_check_respawn()
 	places.tick()
 	tale.tick(cmd)
@@ -753,6 +759,7 @@ func load_map(map_id: String, arrive := Vector2.INF) -> void:
 	exit_want = ""
 	_exit_hint = ""
 	zone_id = ""
+	_boss_door = Vector2.INF
 	thr.on_map()
 	places.on_map()   # 상단·떠돌이 자리(항목 목록보다 먼저 정한다)
 	inter.load_map(self)
@@ -4277,7 +4284,7 @@ func _resolve_enemy_strike(e: Enemy) -> void:
 	if landed:
 		events.push(&"player_hurt", {"dmg": e.dmg, "from": e.pos, "hp": player.hp, "how": "melee", "id": e.id})
 		if player.act == Player.Act.DOWN:
-			events.push(&"player_down", {})
+			_fall(e)
 		_hit_react(e, "", e.pos)
 
 
@@ -4310,7 +4317,7 @@ func _tick_shots() -> void:
 			if player.take_hit(float(s["dmg"]), int(s.get("lv", -1)), p):   # 방패는 탄이 날아온 쪽을 봄
 				events.push(&"player_hurt", {"dmg": float(s["dmg"]), "from": p, "hp": player.hp, "how": "shot"})
 				if player.act == Player.Act.DOWN:
-					events.push(&"player_down", {})
+					_fall(enemy_by_id(int(s.get("from", -1))))
 				_hit_react(enemy_by_id(int(s.get("from", -1))), "", p)
 				end = "hit"
 		if end == "" and rules.stops_shot(nxt):
@@ -4335,7 +4342,7 @@ func _blast(e: Enemy) -> void:
 	if landed:
 		events.push(&"player_hurt", {"dmg": e.dmg, "from": e.pos, "hp": player.hp, "how": "blast"})
 		if player.act == Player.Act.DOWN:
-			events.push(&"player_down", {})
+			_fall(e, "자폭")
 		_hit_react(e, "", e.pos)
 	e.blow_up()
 	_on_kill(e, Vector2.ZERO)
@@ -4631,9 +4638,9 @@ func _hit_from(o: Dictionary, eid: int) -> Vector2:
 
 func _hurt_by_order(o: Dictionary, eid := -1) -> void:
 	events.push(&"player_hurt", {"dmg": float(o["dmg"]), "from": o["center"], "hp": player.hp, "how": "area", "id": int(o.get("id", eid))})
-	if player.act == Player.Act.DOWN:
-		events.push(&"player_down", {})
 	var e := enemy_by_id(eid)
+	if player.act == Player.Act.DOWN:
+		_fall(e, _move_name(str(o.get("move", ""))))
 	var lin := o.has("lingering")   # 남는 장판의 다시 맞음은 넘어뜨리지 않음
 	_hit_react(e, "" if lin else str(o.get("fx", "")), e.pos if e != null else o["center"], "" if lin else str(o.get("move", "")))
 
@@ -4647,7 +4654,51 @@ func _hit_react(e: Enemy, fx: String, from: Vector2, move := "") -> void:
 		events.push(&"player_react", {"how": k, "from": from, "t": player.held_t})
 
 
-## 쓰러지면 REVIVE_TIME 뒤 가장 가까운 귀환 지점에서 일어나고, 몹은 제자리로 돌아간다.
+## 보스·이름 있는 적의 공격 이름(보통 공격은 "").
+func _move_name(id: String) -> String:
+	for sec: String in ["named", "boss"]:
+		var m: Dictionary = data.section(sec)["moves"]
+		if m.has(id):
+			return str((m[id] as Dictionary).get("name", ""))
+	return ""
+
+
+## 쓰러진 순간: 누구의 무슨 공격이었나, 어디서 다시 일어나나.
+func _fall(e: Enemy, move := "") -> void:
+	down_who = e.name if e != null else ""
+	down_move = move
+	retry_spot = _boss_door if _boss_on() != null else Vector2.INF
+	events.push(&"player_down", {"who": down_who, "move": down_move, "retry": retry_spot != Vector2.INF})
+
+
+## 자리를 비워 두는 보스(보스·중간 보스)인가.
+func _holds_arena(e: Enemy) -> bool:
+	return e.rank == "boss" or (e.named_id != "" and str((data.section("named")["foes"].get(e.named_id, {}) as Dictionary).get("tier", "")) == "mid")
+
+
+## 지금 싸우고 있는 보스(내가 그 자리 둘레에 있을 때).
+func _boss_on() -> Enemy:
+	for e in active:
+		if e.rank in ["boss", "named"] and not e.state in [Enemy.State.IDLE, Enemy.State.RETURN, Enemy.State.DEAD] \
+				and _holds_arena(e) and e.home.distance_to(player.pos) <= ARENA_R * 1.5:
+			return e
+	return null
+
+
+## 보스 자리 밖에 있는 동안 선 곳을 0.25초마다 적어 둔다. 자리에 들어서면 멈추므로 마지막 값 = 보스 앞.
+func _mark_boss_door() -> void:
+	_door_t -= dt
+	if _door_t > 0.0 or player.act == Player.Act.DOWN:
+		return
+	_door_t = 0.25
+	for e in enemies:
+		if e.rank in ["boss", "named"] and e.state != Enemy.State.DEAD and e.home.distance_to(player.pos) <= ARENA_R and _holds_arena(e):
+			return
+	if nav.walkable(player.pos):
+		_boss_door = player.pos
+
+
+## 쓰러지면 REVIVE_TIME 뒤 가장 가까운 귀환 지점에서 일어나고, 몹은 제자리로 돌아간다. 보스와 싸우다 졌으면 그 보스 앞에서.
 func _check_down() -> void:
 	if player.act != Player.Act.DOWN or player.down_t < REVIVE_TIME or tale.held:
 		return
@@ -4660,6 +4711,9 @@ func _check_down() -> void:
 	if pro != Vector2.INF:
 		best = pro
 	var at := nav.nearest_walkable(best + Vector2(1.5, 1.5), 6.0)
+	if retry_spot != Vector2.INF and pro == Vector2.INF:
+		at = retry_spot
+	retry_spot = Vector2.INF
 	player.revive_at(at if at != Vector2.INF else best)
 	for e in enemies:
 		e.go_home()

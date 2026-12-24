@@ -61,6 +61,7 @@ signal menu_requested       ## 메뉴 단추 → main이 일시 정지 메뉴를
 var _world: World
 var _down := ColorRect.new()
 var _down_label := Label.new()
+var _down_why := Label.new()
 var _low := TextureRect.new()
 var _hurt := TextureRect.new()   ## 맞은 순간 가장자리 붉은 번쩍(g1.3.142)
 var _hurt_a := 0.0
@@ -367,6 +368,20 @@ func setup(version: String, _stage: String, world: World) -> void:
 	_down_label.add_theme_constant_override("outline_size", 6)
 	_down_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_down.add_child(_down_label)
+	# 무엇에 쓰러졌나: 적 이름 · 공격 이름(다음에 무엇을 피할지)
+	_down_why.set_anchors_preset(Control.PRESET_CENTER)
+	_down_why.offset_left = -500
+	_down_why.offset_right = 500
+	_down_why.offset_top = 34
+	_down_why.offset_bottom = 74
+	_down_why.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_down_why.add_theme_font_override("font", UiKit.body())
+	_down_why.add_theme_font_size_override("font_size", 24)
+	_down_why.add_theme_color_override("font_color", Color(0.86, 0.6, 0.48))
+	_down_why.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+	_down_why.add_theme_constant_override("outline_size", 6)
+	_down_why.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_down.add_child(_down_why)
 
 	speech = Speech.new()
 	add_child(speech)
@@ -1047,9 +1062,14 @@ func _tick_vitals(delta: float) -> void:
 		dark = 1.0 if _world.tale.black else 0.25
 	_down.color.a = move_toward(_down.color.a, dark, delta * 1.5)
 	_down_label.visible = down and not _world.tale.held
+	_down_why.visible = _down_label.visible
 	if down:
 		var left := maxf(World.REVIVE_TIME - pl.down_t, 0.0)
-		_down_label.text = "쓰러짐 · 귀환 등불 %d" % ceili(left)
+		_down_label.text = "쓰러짐 · %s %d" % ["보스 앞에서 재도전" if _world.retry_spot != Vector2.INF else "귀환 등불", ceili(left)]
+		var why := _world.down_who
+		if _world.down_move != "":
+			why = "%s · %s" % [why, _world.down_move] if why != "" else _world.down_move
+		_down_why.text = why
 	var k := pl.hp / maxf(pl.hp_max, 1.0)
 	var want := clampf((0.4 - k) / 0.4, 0.0, 1.0) * (0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.006))
 	if pl.hurt_flash < 0.25:
