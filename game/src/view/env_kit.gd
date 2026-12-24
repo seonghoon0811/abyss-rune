@@ -127,6 +127,9 @@ const MATS := {
 	"ember_ash_twist": {"shader": "ember_bed", "energy": 1.5, "params": {"bed": true, "fill_glow": 1.0, "hot_r": 0.34,
 		"cool": Color(0.3, 0.08, 0.28), "glow": Color(0.7, 0.34, 0.64), "hot": Color(0.95, 0.8, 0.95)}},
 	"bark_char": {"alb": 72, "uvtex": "bark", "tint": Color(0.47, 0.47, 0.48), "sat": 0.04, "normal": 1.2},   # 숯이 된 나무: 단색은 플라스틱으로 보였다(wild_kit)
+	"wood_moss": {"alb": 78, "tex": "tree_moss", "uv": 3.1, "tint": Color(0.33, 0.5, 0.27), "sat": 0.62, "grime": 0.0},   # 빛 결정 숲의 이끼(스스로 빛나지 않는다)
+	"leaf_wood": {"color": Color(0.135, 0.22, 0.125), "rough": 0.85},   # 숲의 잎과 고사리
+	"leaf_lumen": {"color": Color(0.17, 0.3, 0.24), "rough": 0.8, "emit": Color(0.24, 0.56, 0.46), "energy": 0.2},   # 새는 도관의 빛을 마신 어린 잎
 	"wood_torn": {"alb": 104, "uvtex": "rough_wood", "tint": Color(0.62, 0.55, 0.47), "sat": 0.45},   # 찢기거나 톱질한 뒤 오래 바랜 속살
 	"salt_lick": {"alb": 118, "tex": "cliff_rock", "uv": 0.5, "tint": Color(0.72, 0.62, 0.57), "sat": 0.3},   # 짐승이 핥던 소금 돌(때 묻은 분홍빛)
 	"den_dark": {"color": Color(0.045, 0.04, 0.036), "rough": 1.0, "dark_ok": true},   # 굴과 구덩이 속
