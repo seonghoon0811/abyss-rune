@@ -1880,7 +1880,10 @@ func _rebuild_map() -> void:
 		_sky_light.light_energy = 0.0
 		_sky_light.light_volumetric_fog_energy = 0.0
 		_env.ambient_light_energy *= UNDER_AMBIENT_K
-	_edge_light.visible = not dungeon and world.map.theme != "under"
+	# 지하 벽과 물건의 앞면(12-24): 바탕빛만으론 내 등불 밖이 화면의 45%까지 검정이었다. 바닥은 그대로 두고 선 것의 앞면만, 그곳 공기 빛깔로 살린다
+	var hall := dungeon or world.map.theme == "under"
+	_edge_light.light_color = vol if hall else EDGE_COLOR
+	_edge_light.light_energy = EDGE_HALL if hall else EDGE_FIELD
 	_body_light.light_energy = BODY_UNDER if dungeon or world.map.theme == "under" else BODY_FIELD
 	# 내 등불: 들판만 키운다. 지하는 예전 세기·범위(바탕색이 밝아진 만큼 이미 더 밝다 — 3배면 방 전체가 베이지로 떴다)
 	# g1.3.83: 등불이 허리(결정 높이 약 0.8m)로 내려와 가까운 바닥이 세게 밝아진다 → 세기는 낮추고, 들판 범위는 '내 둘레 작은 빛무리'로
@@ -2065,6 +2068,7 @@ const EDGE_ROT := Vector3(-7.0, 90.0, 0.0)
 const EDGE_COLOR := Color(0.95, 0.84, 0.75)
 const EDGE_FIELD := 0.95
 const EDGE_CAMP := 0.35
+const EDGE_HALL := 0.4   ## 지하(대성당 본당에서 잰 값): 검정 44% → 20%, 빛 밖 L* 4.7 → 10. 불빛 웅덩이는 그대로 선다
 var _edge_light: DirectionalLight3D
 const MOON_COLOR := Color(0.72, 0.78, 0.88)   ## 남은 하늘빛 = 흐린 잿빛(파란 달빛 아님, 아트 규칙 0-5·0-6) — g1.3.83
 const MOON_ROT := Vector3(-35.0, 315.0, 0.0)   # 카메라(지도 +x+z 쪽 45°)에서 보아 왼쪽 뒤 → 그림자가 오른쪽으로 길게 보인다
