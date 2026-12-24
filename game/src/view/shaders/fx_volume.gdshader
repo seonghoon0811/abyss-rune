@@ -50,10 +50,10 @@ vec3 heat(float t) {
 
 // 황혼: 겉은 어둑한 보라, 속은 잿불. 형광 보라 한 빛깔로 칠하지 않는다
 vec3 gloam(float t) {
-	vec3 c = mix(vec3(0.0), vec3(0.10, 0.02, 0.23), smoothstep(0.04, 0.24, t));
-	c = mix(c, vec3(0.30, 0.065, 0.34), smoothstep(0.2, 0.48, t));
-	c = mix(c, vec3(1.9, 0.5, 0.34), smoothstep(0.46, 0.8, t));
-	return mix(c, vec3(4.2, 2.0, 0.9), smoothstep(0.82, 1.15, t));
+	vec3 c = mix(vec3(0.0), vec3(0.022, 0.008, 0.052), smoothstep(0.04, 0.24, t));
+	c = mix(c, vec3(0.10, 0.02, 0.07), smoothstep(0.2, 0.46, t));
+	c = mix(c, vec3(1.3, 0.27, 0.03), smoothstep(0.42, 0.78, t));
+	return mix(c, vec3(2.7, 0.95, 0.14), smoothstep(0.82, 1.15, t));
 }
 
 // 빛을 머금은 흙먼지: 룬 없는 화살이 꽂힌 자리
@@ -163,7 +163,8 @@ vec2 field(vec3 p) {
 		float f = n.g * 0.58 + n2.g * 0.42;
 		float d = 1.0 - length(c2) / wide + (f - (lane ? 0.8 : 0.62)) * (lane ? 3.0 : 0.7 + 1.5 * u) - smoothstep(0.62, 1.0, u) * 0.75;
 		d = smoothstep(0.0, 0.2, d) * smoothstep(0.0, 1.2, front - dist) * smoothstep(0.0, 0.25, u * 3.0 - x * 4.0 + 0.24);
-		float t = d * (1.0 - (lane ? 0.1 : 0.62) * u) * (0.1 + 1.25 * smoothstep(0.38, 0.78, f)) + 0.35 * exp(-u * 9.0) * d;
+		if (lane) d *= smoothstep(0.0, 0.24, u);   // 상자 뒷면에서 반듯하게 잘려 보이지 않게
+		float t = d * (1.0 - (lane ? 0.1 : 0.62) * u) * (0.1 + 1.25 * smoothstep(0.38, 0.78, f)) + (lane ? 0.0 : 0.35 * exp(-u * 9.0) * d);
 		float smoke = smoothstep(0.55, 0.95, u) * smoothstep(0.45, 0.75, n.r) * smoothstep(-0.7, 0.2, 1.0 - length(c2) / wide) * (1.0 - smoothstep(0.93, 1.0, u)) * smoothstep(0.0, 1.0, front - dist);
 		return vec2(d * (0.8 - 0.4 * u) + smoke * 0.3 * v_c.g, t);
 	}
@@ -221,7 +222,8 @@ vec2 field(vec3 p) {
 		float rr = length(m.xz);
 		vec2 o = m.xz / max(rr, 0.01);
 		vec2 wob = nz(vec3(o.x * 0.55, age * 0.3, o.y * 0.55) + seed).rg;       // 방향마다 앞서고 뒤처진다
-		float front = age * v_c.b * (0.72 + 0.56 * wob.r);
+		float lim = v_half.x * (0.5 + 0.55 * smoothstep(0.2, 0.8, wob.r) - 0.1 * wob.g);   // 상자 끝에서 반듯한 원으로 잘리지 않게 방향마다 다른 데서 멎는다
+		float front = lim * (1.0 - exp(-age * v_c.b * (0.72 + 0.56 * wob.r) / lim));
 		float lag = front - rr + p.y * p.y * 0.4;
 		float h = (0.25 + 1.0 * smoothstep(0.3, 0.75, nz(vec3(o.x * 1.6, 0.4 + age * 0.5, o.y * 1.6) + seed.yzx).g)) * smoothstep(0.0, 0.12, age) * mix(1.0, 0.45, smoothstep(0.5, 2.6, lag));
 		vec2 n = nz(vec3(m.x * 0.4 - o.x * age * 2.0, m.y * 0.2 - age * 1.0, m.z * 0.4 - o.y * age * 2.0) + seed);
@@ -291,6 +293,7 @@ vec2 field(vec3 p) {
 	d = smoothstep(0.0, 0.16, d - eat * (1.15 - puff * 0.7));
 	float t = 0.98 - x * 2.0 + in_ * 0.35 - (puff - 0.45) * (1.3 + x * 2.0);   // 골 사이가 더 뜨겁다(터진 겉은 먼저 식는다)
 	t = clamp(t, 0.0, 1.25);
+	d *= 1.0 - smoothstep(0.72, 1.0, max(max(abs(p.x), abs(p.z)), p.y) + (puff - 0.5) * 0.4);   // 상자 벽에서 반듯하게 잘리지 않게
 	return vec2(d * (1.0 - smoothstep(0.75, 1.0, x)), t * d);
 }
 

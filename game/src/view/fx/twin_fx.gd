@@ -6,7 +6,8 @@ extends Node3D
 const SKILLS := ["mulre", "gawi", "nanjang", "ssonsal", "jebi", "bongsunga", "ttakttaguri", "talchum", "bukchum", "sinbaram", "saengchaegi", "noeul"]
 const ZONES := ["slash_line", "wing_vortex", "mask_dance", "drum", "trance"]
 const SHADE: Shader = preload("res://src/view/shaders/fx_shade.gdshader")
-const DUSK := Color(0.66, 0.24, 0.5)
+const DUSK := Color(0.8, 0.28, 0.06)     ## 땅에 남는 금: 식어 가는 노을
+const LIT := Color(0.85, 0.46, 0.3)       ## 둘레를 비추는 빛(보랏빛으로 비추면 온 땅이 형광으로 물든다)
 const EMBER := Color(1.0, 0.5, 0.2)
 const DEEP := 3.0          ## 연기 짙기에 더하면 보랏빛 불(fx_volume)
 const N_SHADE := 6
@@ -118,7 +119,7 @@ func _open_line(a: Vector3, b: Vector3, half := 0.36, k := 1.0) -> void:
 		sh._rocks(p, Vector3.ZERO, 1, 5.0, 0.13, 0.1)
 		if i % 2 == 0:
 			sh._dust(p, 1)
-	rune.light(a.lerp(b, 0.5) + Vector3(0, 1.0, 0), DUSK, 7.0 * k, len * 0.6 + 3.0, 0.3)
+	rune.light(a.lerp(b, 0.5) + Vector3(0, 1.0, 0), LIT, 4.2 * k, len * 0.6 + 3.0, 0.3)
 
 
 ## 몸에 난 상처가 피어난다: 벌어진 꽃잎 조각과 잿불로 식는 불티.
@@ -138,8 +139,8 @@ func _bloom(at: Vector3, n: int, out := Vector3.ZERO) -> void:
 			var x := o.cross(Vector3.UP)
 			return Transform3D(Basis(y * s, x * s, y.cross(x) * s), at + o * far * u + Vector3(0, up, 0)), 1.0, 0.03, 0.3)
 	for i in 6 + n if quality > 0 else 3:
-		rune.fling(at + Vector3(0, 1.0, 0), sh._flat() * _r(1.5, 5.0) + Vector3(0, _r(1.0, 4.5), 0), _r(0.04, 0.08), _r(0.3, 0.6), Color(0.85, 0.42, 0.75, 1.2), 7.0, 1.4, 0.05)
-	rune.light(at + Vector3(0, 1.1, 0), DUSK, 6.0 * k, 5.0, 0.3)
+		rune.fling(at + Vector3(0, 1.0, 0), sh._flat() * _r(1.5, 5.0) + Vector3(0, _r(1.0, 4.5), 0), _r(0.04, 0.08), _r(0.3, 0.6), Color(0.9, 0.42, 0.26, 1.0), 7.0, 1.4, 0.05)
+	rune.light(at + Vector3(0, 1.1, 0), LIT, 3.6 * k, 5.0, 0.3)
 
 
 func _dir_or(d: Vector3) -> Vector3:
@@ -254,7 +255,7 @@ func _strike(id: String, e: Dictionary) -> void:
 			_cut(at, o, r, (TAU * 0.8 if i < 5 else TAU * 0.95) * way, 1.0)
 			shade(at, o, 0.42, -o * 0.6)
 			sh._dust(at + o * r * 0.6, 1, o)
-			rune.light(at + Vector3(0, 1.1, 0), DUSK, 4.0, r + 2.0, 0.16)
+			rune.light(at + Vector3(0, 1.1, 0), LIT, 2.4, r + 2.0, 0.16)
 			if i >= 5:
 				for k in 5:
 					path.crack(at, PathFx._flat_at(TAU * k / 5.0 + _r(-0.3, 0.3)), r * 0.9, 0.12, 1.4, DUSK)
@@ -320,7 +321,7 @@ func _strike(id: String, e: Dictionary) -> void:
 			rune._shake(0.4)
 		"ttakttaguri":
 			if i < 10:
-				rune.fling(c + Vector3(0, 0.8 + 0.2 * i, 0), sh._flat() * _r(3.0, 6.0) + Vector3(0, 2.0, 0), 0.08, 0.35, Color(0.85, 0.42, 0.75, 1.2), 9.0, 1.0, 0.06)
+				rune.fling(c + Vector3(0, 0.8 + 0.2 * i, 0), sh._flat() * _r(3.0, 6.0) + Vector3(0, 2.0, 0), 0.08, 0.35, Color(0.9, 0.42, 0.26, 1.0), 9.0, 1.0, 0.06)
 				if i % 2 == 0:
 					rune.volume(RuneFx.Vol.JET, c + Vector3(0, 0.25 * i, 0), sh._flat(), Vector3(1.5, 1.3, 0.6), 0.24, 0.8, DEEP + 0.2)
 				if i % 3 == 0:
@@ -347,7 +348,7 @@ func _strike(id: String, e: Dictionary) -> void:
 				rune._wait(0.012 * k, path.rift.bind(PackedVector3Array([p3 - s3 * _r(1.0, 2.0), p3 + o3 * _r(-0.2, 0.2), p3 + s3 * _r(1.0, 2.0)]), _r(0.12, 0.26), 0.04, 2.4, DUSK))
 				if k % 3 == 0:
 					rune._wait(0.02 * k, rune.volume.bind(RuneFx.Vol.RIFT, p3, s3, Vector3(2.0, 2.1, 0.9), 0.5, 0.85, DEEP + 0.35))
-			rune.light(at + Vector3(0, 2.0, 0), DUSK, 11.0, r + 4.0, 0.45)
+			rune.light(at + Vector3(0, 2.0, 0), LIT, 6.6, r + 4.0, 0.45)
 			rune._shake(0.6)
 		"noeul":
 			if i == 0:
@@ -355,7 +356,7 @@ func _strike(id: String, e: Dictionary) -> void:
 					var o4 := d.rotated(Vector3.UP, (k - 2) * 0.5)
 					shade(at + o4 * _r(2.0, 5.0), o4, 0.7, o4 * 7.0)
 					path.rift(path._line(at + o4 * 1.5, at + o4 * r * _r(0.55, 0.8), 0.2), 0.12, 0.2, 2.2, DUSK)
-				rune.light(at + Vector3(0, 5.0, 0), Color(0.75, 0.3, 0.7), 12.0, r + 6.0, 0.6)
+				rune.light(at + Vector3(0, 5.0, 0), LIT, 7.2, r + 6.0, 0.6)
 				rune._shake(0.35)
 			else:   # 마지막 상처가 터지면 둘레가 환해진다
 				rune.volume(RuneFx.Vol.SPREAD, at, d, Vector3(r, 2.4, r), 0.8, 0.9, 0.7)
@@ -382,7 +383,7 @@ func _gust(at: Vector3, r: float, k := 1.0) -> void:
 		sh._rocks(at + o * r * 0.3, o, 2, 9.0 * k, 0.18, 0.1)
 		if i % 2 == 0:
 			path.crack(at + o * 0.6, o, r * 0.75, 0.13, 1.8, DUSK)
-	rune.light(at + Vector3(0, 1.6, 0), DUSK, 11.0 * k, r + 4.0, 0.4)
+	rune.light(at + Vector3(0, 1.6, 0), LIT, 6.6 * k, r + 4.0, 0.4)
 	rune._shake(0.5 * k)
 
 
@@ -412,7 +413,7 @@ func _ghost_cut(at: Vector3, rec: Dictionary) -> void:
 	shade(at + o * 1.2, -o, 1.5)
 	_cut(at + o * 1.0, -o, 2.2, 2.6 * (1.0 if _rng.randf() < 0.5 else -1.0), 0.9)
 	rec["n"] = int(rec.get("n", 0)) + 1
-	rune.light(at + Vector3(0, 1.0, 0), DUSK, 4.5, 4.5, 0.16)
+	rune.light(at + Vector3(0, 1.0, 0), LIT, 2.7, 4.5, 0.16)
 
 
 # ------------------------------------------------------------------ 기술을 쓰는 동안
@@ -453,11 +454,11 @@ func _zone_on(z: Dictionary) -> Dictionary:
 					var o := PathFx._flat_at(a)
 					return Transform3D(Basis(Vector3.UP, -a * 2.0) * Basis(Vector3.RIGHT, PI * 0.5) * Basis.from_scale(Vector3.ONE * 0.7), at + o * float(rec["r"]) * 0.62 + Vector3(0, 1.0 + 0.25 * sin(t * 9.0 + s), 0)), 1.3, 0.04))
 			rec["vol"] = rune.volume(RuneFx.Vol.RING, at, Vector3.RIGHT, Vector3(rec["r"] * 1.05, 1.8, rec["r"] * 1.05), 99.0, 0.75, DEEP + 0.5, 13.0, rec["r"] * 0.72, true)   # 날 뒤에 끌리는 불만(도끼가 보이게)
-			rec["light"] = rune.light(at + Vector3(0, 1.4, 0), DUSK, 7.0, 7.0, 99.0, 0.2)
+			rec["light"] = rune.light(at + Vector3(0, 1.4, 0), LIT, 4.2, 7.0, 99.0, 0.2)
 		"mask_dance":    # 어스름이 내린다
-			rec["light"] = rune.light(at + Vector3(0, 4.0, 0), Color(0.62, 0.3, 0.55), 3.5, 15.0, 99.0, 0.1)
+			rec["light"] = rune.light(at + Vector3(0, 4.0, 0), LIT, 2.1, 15.0, 99.0, 0.1)
 		"trance":
-			rec["light"] = rune.light(at + Vector3(0, 1.4, 0), DUSK, 4.0, 6.0, 99.0, 0.2)
+			rec["light"] = rune.light(at + Vector3(0, 1.4, 0), LIT, 2.4, 6.0, 99.0, 0.2)
 	return rec
 
 
@@ -468,7 +469,7 @@ func _tick_zone(rec: Dictionary, dt: float) -> void:
 	rec["acc"] = float(rec["acc"]) + dt
 	if str(rec["kind"]) == "trance" and float(rec["acc"]) > 0.16:
 		rec["acc"] = 0.0
-		rune.fling(foot + sh._flat() * 0.5 + Vector3(0, 0.3, 0), Vector3(_r(-0.5, 0.5), _r(1.5, 3.2), _r(-0.5, 0.5)), 0.05, 0.6, Color(0.8, 0.4, 0.8, 1.1), -1.0, 1.0, 0.06)
+		rune.fling(foot + sh._flat() * 0.5 + Vector3(0, 0.3, 0), Vector3(_r(-0.5, 0.5), _r(1.5, 3.2), _r(-0.5, 0.5)), 0.05, 0.6, Color(0.9, 0.42, 0.26, 1.0), -1.0, 1.0, 0.06)
 		if world.player.vel.length() > 3.0 and _rng.randf() < 0.6:
 			shade(foot, _v3(world.player.vel).normalized(), 0.35)
 

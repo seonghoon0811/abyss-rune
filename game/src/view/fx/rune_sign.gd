@@ -42,7 +42,7 @@ func strike(id: String, at: Vector3, from: Vector3, dir: Vector3, r: float) -> v
 		"gust":        # 바람이 앞질러 달려 나가며 땅의 흙을 훑는다
 			for k in 3:
 				var o := d.rotated(Vector3.UP, (k - 1) * 0.34)
-				rune._wait(0.04 * k, rune.volume.bind(RuneFx.Vol.BREATH, from + o * (r * 0.9 + 1.6), o, Vector3(r * 0.9 + 1.6, 1.7, 1.15), 0.8, 0.75, 0.8, 1.0))
+				rune._wait(0.04 * k, rune.volume.bind(RuneFx.Vol.BREATH, from + o * (r * 0.9 + 1.6), o, Vector3(r * 0.9 + 1.6, 1.7, 1.15), 0.8, 2.3, 0.8, 1.0))
 			for k in 12:
 				rune.fling(from + d * _r(0.5, 2.0) + side * _r(-1.6, 1.6) + Vector3(0, _r(0.1, 0.9), 0), d * _r(9.0, 16.0) + Vector3(0, _r(0.0, 2.0), 0), _r(0.05, 0.09), _r(0.3, 0.6), Color(0.62, 0.5, 0.36, 0.8), 5.0, 1.4, 0.03)
 		"endure":      # 때린 자리를 둘러 돌이 솟아 한참 버틴다

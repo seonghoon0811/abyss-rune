@@ -34,5 +34,5 @@ void fragment() {
 	float grain = ring_noise(ang + r * 2.0, 60.0, s + floor(r * rad * 6.0) * 3.0);
 	float clump = smoothstep(0.2, 0.85, mid * 0.6 + fine * 0.4);
 	float life = (1.0 - t) * (1.0 - t);
-	ALBEDO = add_space(color.rgb * wave * (0.1 + 0.55 * clump * grain) * life * 0.42);
+	ALBEDO = add_space(color.rgb * wave * (0.1 + 0.55 * clump * grain) * life * 0.28);
 }

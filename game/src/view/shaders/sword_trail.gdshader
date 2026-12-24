@@ -41,7 +41,7 @@ void fragment() {
 	float fire = smoothstep(0.0, 0.26, d);
 	float t = fire * (0.3 + 0.95 * smoothstep(0.02, 0.4, d)) * (1.0 - 0.45 * ga);   // 두꺼운 속일수록 뜨겁다(잡음 띠마다 색이 갈리지 않게)
 	vec3 deep = edge.rgb * vec3(0.75, 0.52, 0.35);   // 붉은빛은 적 예고의 색이라 주황에서 멈춘다
-	vec3 col = mix(deep * t * 1.6, edge.rgb * 1.5 * t, smoothstep(0.1, 0.75, t));
-	col = mix(col, core.rgb * 2.2, smoothstep(0.66, 1.05, t) * (1.0 - ga));
+	vec3 col = mix(deep * t * 1.6, edge.rgb * 1.05 * t, smoothstep(0.1, 0.75, t));
+	col = mix(col, core.rgb * 1.25, smoothstep(0.85, 1.25, t) * (1.0 - ga));
 	ALBEDO = fx_space(col * smoothstep(0.0, 0.25, body) * pow(1.0 - ga, 0.8) * COLOR.a * power);
 }
