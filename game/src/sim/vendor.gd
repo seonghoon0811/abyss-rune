@@ -42,7 +42,7 @@ static func stock(w: World) -> Array[Dictionary]:
 		var price := rune_price(w, owned_runes(w))
 		var why := ""
 		if g.shards < price:
-			why = "빛 조각이 %d 모자람" % (price - g.shards)
+			why = "빛 조각 %d 부족" % (price - g.shards)
 		var fits := g.vessel.has("")
 		var note := "그릇에 바로 담겨 스스로 터진다" if fits else "그릇 칸이 차 있다(다음 칸은 %s)" % _next_vessel_text(g)
 		out.append({"id": "rune:" + rid, "kind": "rune", "name": str(def.get("name", key)), "desc": str(def.get("desc", "")),
@@ -55,7 +55,7 @@ static func _next_vessel_text(g: Growth) -> String:
 	for lv: Variant in g.cfg.get("vessel", []):
 		if int(lv) > g.level:
 			return "Lv %d" % int(lv)
-	return "더 없음"
+	return "품절"
 
 
 ## 산다. 돌려주는 값 = "" 성공, 아니면 못 산 까닭.
@@ -67,7 +67,7 @@ static func buy(w: World, item_id: String) -> String:
 			return str(it["why"])
 		var g := w.player.growth
 		if not g.spend_shards(int(it["price"])):
-			return "빛 조각이 모자람"
+			return "빛 조각 부족"
 		match str(it["kind"]):
 			"gear":
 				var k := int(item_id.get_slice(":", 1))
@@ -141,7 +141,7 @@ static func gear_stock(w: World) -> Array[Dictionary]:
 	for k in gear.size():
 		var it: Dictionary = gear[k]
 		var p := gear_price(w, it)
-		var why := "빛 조각이 %d 모자람" % (p - g.shards) if g.shards < p else ("짐이 가득 참" if g.bag.size() >= g.bag_size() else "")
+		var why := "빛 조각 %d 부족" % (p - g.shards) if g.shards < p else ("소지품 칸 부족" if g.bag.size() >= g.bag_size() else "")
 		out.append({"id": "gear:%d" % k, "kind": "gear", "name": str(it["name"]), "item": it, "desc": "%s %s" % [Gear.GRADE_NAMES[int(it["grade"])], Gear.SLOT_NAMES_KO.get(str(it["slot"]), "")],
 			"note": "아이템 레벨 %d" % int(it["ilvl"]), "price": p, "ok": why == "", "why": why})
 	var mats: Dictionary = _vc(w).get("mats", {})
@@ -152,7 +152,7 @@ static func gear_stock(w: World) -> Array[Dictionary]:
 			continue
 		var p := int(md.get("price", 0))
 		var left := int(md.get("limit", -1)) - int(bought.get(m, 0)) if md.has("limit") else -1
-		var why := "이번 진열분은 다 팔림" if left == 0 else ("빛 조각이 %d 모자람" % (p - g.shards) if g.shards < p else "")
+		var why := "이번 진열분은 다 팔림" if left == 0 else ("빛 조각 %d 부족" % (p - g.shards) if g.shards < p else "")
 		out.append({"id": "mat:" + m, "kind": "mat", "n": int(md.get("n", 1)), "name": "%s %d" % [Gear.MAT_NAMES.get(m, m), int(md.get("n", 1))],
 			"desc": "재료", "note": "남은 수 %d" % left if left >= 0 else "", "price": p, "left": left, "ok": why == "", "why": why})
 	return out
@@ -182,12 +182,12 @@ static func buy_back(w: World, k: int) -> String:
 	var g := w.player.growth
 	var bb: Array = g.shop["buyback"]
 	if k < 0 or k >= bb.size():
-		return "되살 물건이 없음"
+		return "재구매할 물건 없음"
 	if g.bag.size() >= g.bag_size():
-		return "짐이 가득 참"
+		return "소지품 칸 부족"
 	var p := int(bb[k]["price"])
 	if not g.spend_shards(p):
-		return "빛 조각이 %d 모자람" % (p - g.shards)
+		return "빛 조각 %d 부족" % (p - g.shards)
 	var it: Dictionary = bb[k]["item"]
 	bb.remove_at(k)
 	g.bag_add(it)

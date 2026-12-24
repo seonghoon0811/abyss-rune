@@ -270,14 +270,16 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 	# 이름 있는 적은 사람이든 짐승이든 윗빛까지(어두운 옷이 땅에 묻혀 몸짓이 안 읽혔다)
 	var edge_def: Array = []
 	if e.rank == "named":
-		edge_def = [0.82, 0.74, 0.62, 0.34, 0.05]
+		edge_def = [0.82, 0.74, 0.62, 0.42, 0.1]
 		if _human:   # 쇠와 검은 가죽을 걸친 수비대·약탈단은 달빛에 더 묻힌다
-			edge_def = [0.78, 0.76, 0.72, 0.5, 0.13]
+			edge_def = [0.8, 0.78, 0.74, 0.62, 0.2]
 	elif beastly and e.rank != "boss":
 		edge_def = [0.8, 0.7, 0.58, 0.3]
 	var ed: Array = cfg.get("edge", edge_def)
 	if ed.size() >= 4:
 		model.set_edge(float(ed[3]), Color(float(ed[0]), float(ed[1]), float(ed[2])), float(ed[4]) if ed.size() > 4 else 0.0)
+	if e.rank == "named":
+		model.show_behind()
 	if _body == "ghoul" and e.kind in ["lunger", "crawler", "shardling"]:
 		model.scale = Vector3(0.88, 1.0, 0.88) * scale_k
 		if not own.is_empty():

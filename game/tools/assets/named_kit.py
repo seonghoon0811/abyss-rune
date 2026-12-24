@@ -606,4 +606,5 @@ MAKERS = [nm_millstone, nm_pot, nm_ledger, nm_climber, nm_crowpole, nm_graveston
           nm_scrap, nm_plates, nm_props, nm_scales, nm_planks, nm_bucket, nm_standard, nm_logs, nm_collars, nm_winder, nm_shackles, nm_horn, nm_tally]
 def makers() -> dict:
     import named_gear   # 머리에 쓴 것과 손에 든 것(g1.3.490)
-    return {f.__name__: (lambda f=f, i=i: f(900 + i)) for i, f in enumerate(MAKERS + named_gear.MAKERS)}
+    import named_gear_b   # 떠도는 사람 아홉(g1.3.556)
+    return {f.__name__: (lambda f=f, i=i: f(900 + i)) for i, f in enumerate(MAKERS + named_gear.MAKERS + named_gear_b.MAKERS)}

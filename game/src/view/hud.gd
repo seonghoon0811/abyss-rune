@@ -136,15 +136,15 @@ func _draw_cast() -> void:
 	var tw := f.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
 	_cast.draw_string_outline(f, Vector2(c.x - tw * 0.5, r.position.y - 14.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 5, Color(0, 0, 0, 0.85))
 	UiProbe.ds(_cast, f, Vector2(c.x - tw * 0.5, r.position.y - 14.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UiKit.GOLD)
-	var hw := UiKit.SANS_R.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-	_cast.draw_string_outline(UiKit.SANS_R, Vector2(c.x - hw * 0.5, r.end.y + 24.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 0.8))
-	UiProbe.ds(_cast, UiKit.SANS_R, Vector2(c.x - hw * 0.5, r.end.y + 24.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiKit.BONE_DIM)
+	var hw := UiKit.body().get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	_cast.draw_string_outline(UiKit.body(), Vector2(c.x - hw * 0.5, r.end.y + 24.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 0.8))
+	UiProbe.ds(_cast, UiKit.body(), Vector2(c.x - hw * 0.5, r.end.y + 24.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiKit.BONE_DIM)
 
 
 func setup(version: String, _stage: String, world: World) -> void:
 	_version = version
 	_fps.position = Vector2(12, 6)
-	_fps.add_theme_font_override("font", UiKit.SANS_R)
+	_fps.add_theme_font_override("font", UiKit.body())
 	_fps.add_theme_font_size_override("font_size", 13)
 	_fps.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	_fps.add_theme_constant_override("outline_size", 3)
@@ -265,7 +265,7 @@ func setup(version: String, _stage: String, world: World) -> void:
 	_warn.position = Vector2(12, 26)
 	_warn.size = Vector2(960, 40)
 	_warn.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_warn.add_theme_font_override("font", UiKit.SANS_R)
+	_warn.add_theme_font_override("font", UiKit.body())
 	_warn.add_theme_font_size_override("font_size", 13)
 	_warn.add_theme_color_override("font_color", Color(0.95, 0.66, 0.36, 0.9))
 	_warn.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
@@ -645,7 +645,7 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"recall_denied":
 				_say(str(e["why"]))
 			&"bag_full":   # 12-22 점검: 소리만 나고 글이 없어 왜 못 줍는지 몰랐음
-				_say("짐이 가득 찼다")
+				_say("소지품이 가득 찼습니다")
 			&"gear_denied":
 				_say(str(e.get("why", "낄 수 없다")))
 			&"stash_changed", &"vault_changed", &"bought":   # 금고 탭 줄의 칸 수·되사기 줄을 새로
@@ -698,7 +698,7 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"interact_none":
 				_say("곁에 살필 것이 없다")
 			&"settle_entered":
-				_say("등불 빛 안 · 숨등에 빛이 가득 찼다" + (" · 이곳 사람에게 귀환지로 부탁할 수 있다" if bool(e["first"]) and bool(e["home"]) else ""))
+				_say("등불 빛 안 · 숨등 충전 완료" + (" · 이곳 사람에게 귀환지로 부탁할 수 있다" if bool(e["first"]) and bool(e["home"]) else ""))
 			&"home_set":
 				_say("귀환지 · %s" % str(e["name"]))
 			&"mark_added":
@@ -743,7 +743,7 @@ func _on_interact_done(e: Dictionary) -> void:
 			_say("탁본을 떴다%s%s" % [(" · " + ", ".join(got)) if not got.is_empty() else "", extra])
 		"altar":
 			_say("룬 제단의 축복 · 무기 피해 +%d%% · %d초%s" % [roundi(float(e["buff"]) * 100.0), roundi(float(e["buff_time"])),
-				(" · 탁본 %d장이 공명함" % int(e["rubbings"])) if int(e.get("rubbings", 0)) > 0 else ""])
+				(" · 탁본 %d장 공명" % int(e["rubbings"])) if int(e.get("rubbings", 0)) > 0 else ""])
 		"herb":
 			_say("%s를 땄다" % str(e["name"]))
 		_:
@@ -769,7 +769,7 @@ func _on_place_solved(e: Dictionary) -> void:
 	if int(e.get("shards", 0)) > 0:
 		parts.append("빛 조각 %d" % int(e["shards"]))
 	if bool(e.get("flask", false)):
-		parts.append("숨등에 빛이 가득")
+		parts.append("숨등 충전 완료")
 	_say(" · ".join(parts))
 	var rec: Dictionary = (_world.data.settlements.get("records", {}) as Dictionary).get(str(e.get("record", "")), {})
 	if not rec.is_empty():
