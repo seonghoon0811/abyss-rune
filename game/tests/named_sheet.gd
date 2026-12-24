@@ -37,7 +37,7 @@ func _run() -> void:
 			var id := row.get_slice(":", 0)
 			var foe: Dictionary = (data.section("named")["foes"] as Dictionary).get(id, {"kind": id})
 			var kind: Dictionary = data.section("enemies")[str(foe["kind"])]
-			var body := str(kind.get("body", "ghoul"))
+			var body := str(foe.get("body", kind.get("body", "ghoul")))
 			var cells := row.get_slice(":", 1).split(",")
 			for i in cells.size():
 				var h := Node3D.new()
@@ -54,6 +54,9 @@ func _run() -> void:
 					m.hold_blade(0.7)
 				h.position = Vector3((i - (cells.size() - 1) * 0.5) * 14.0 / cells.size(), -r * 2.7, 0)
 				h.rotation_degrees.y = -55.0
+				if foe.has("cap"):
+					m.add_headgear(str(foe["cap"]))
+				m.has_move(cells[i].get_slice("@", 0))
 				m.anim.play(cells[i].get_slice("@", 0))
 				m.anim.seek(float(cells[i].get_slice("@", 1)), true)
 				m.anim.speed_scale = 0.0

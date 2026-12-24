@@ -16,7 +16,7 @@ uniform float grain = 0.0;                             // 1 = 모델 UV의 결�
 uniform float normal_depth = 1.0;
 uniform float metal = 0.0;
 uniform float rough = 0.85;
-uniform float fill = 0.42;                             // 어두운 굴에서 형태가 죽지 않게 하는 하늘빛
+uniform float fill = 0.62;                             // 어두운 굴에서 형태가 죽지 않게 하는 하늘빛
 
 varying vec3 opos;
 varying vec3 onrm;

@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.570",
+  "version": "g1.3.578",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -3397,7 +3397,7 @@
     "boss_early": 0.65,
     "boss_early_lv": 8,
     "boss_early_until": 20,
-    "elite_hp": 2,
+    "elite_hp": 1.0,
     "elite_dmg": 1.0,
     "act_boss_hp": 62,
     "camp_calm_r": 100,
@@ -20454,7 +20454,6 @@
         },
         "hwatotbul": {
           "lv": 15,
-          "wip": true,
           "path": "gs.hwatotjigi",
           "adv": 1,
           "name": "잿불 제단",
@@ -20843,7 +20842,6 @@
         },
         "deulbul": {
           "lv": 45,
-          "wip": true,
           "path": "gs.hwatotjigi",
           "adv": 2,
           "name": "겁화",
@@ -21060,7 +21058,6 @@
         },
         "hankal": {
           "lv": 15,
-          "wip": true,
           "path": "gs.gareumkkun",
           "adv": 1,
           "name": "일도양단",
@@ -21271,7 +21268,6 @@
         },
         "gareuma": {
           "lv": 45,
-          "wip": true,
           "path": "gs.gareumkkun",
           "adv": 2,
           "name": "천지 양단",
@@ -38416,7 +38412,6 @@
         },
         "eoksu": {
           "lv": 45,
-          "wip": true,
           "path": "bow.bitbalkkun",
           "adv": 2,
           "name": "멸망의 화살비",
@@ -56386,7 +56381,7 @@
         },
         "cap": "lintel",
         "held": "boom",
-        "scale": 1.36,
+        "scale": 1.46,
         "lines": {
           "spot": "허가증.",
           "half": "허가 없음. 내보낼 수 없음. 치움.",
@@ -56466,7 +56461,21 @@
               ]
             }
           ]
-        }
+        },
+        "heart": [
+          "endure",
+          "Head",
+          [
+            0.0,
+            2.0,
+            0.24
+          ],
+          [
+            30,
+            0
+          ],
+          0.27
+        ]
       },
       "debt_hard": {
         "manner": {
@@ -56627,7 +56636,7 @@
         },
         "cap": "goggle",
         "held": "billspike",
-        "scale": 1.4,
+        "scale": 1.52,
         "lines": {
           "spot": "네 이름도 여기 있네. 갚을 게 없으면 몸으로 갚아.",
           "half": "이자가 붙는 거 알지? 손가락부터 받는다!",
@@ -56707,7 +56716,21 @@
               ]
             }
           ]
-        }
+        },
+        "heart": [
+          "hunt",
+          "spine_03",
+          [
+            0.0,
+            1.44,
+            0.28
+          ],
+          [
+            45,
+            0
+          ],
+          0.26
+        ]
       },
       "coffin_man": {
         "manner": {
@@ -56835,7 +56858,7 @@
         },
         "cap": "shroud",
         "held": "lid",
-        "scale": 1.32,
+        "scale": 1.42,
         "lines": {
           "spot": "키가 딱 맞겠다. 들어가라.",
           "half": "비어 있으면 안 된다. 누구든 들어가야 해!",
@@ -56920,6 +56943,20 @@
           0.0,
           0.0,
           0.78
+        ],
+        "heart": [
+          "awaken",
+          "spine_03",
+          [
+            0.3,
+            1.62,
+            0.08
+          ],
+          [
+            70,
+            25
+          ],
+          0.25
         ]
       },
       "tower_ion": {
@@ -57058,7 +57095,7 @@
         },
         "cap": "quills",
         "held": "pen",
-        "scale": 1.4,
+        "scale": 1.52,
         "lines": {
           "spot": "탑에 오르는 자는 이름을 적는다. 나가는 칸은 없다.",
           "half": "적힌 이름은 다 죽었다. 너만 틀리게 둘 수 없다!",
@@ -57138,7 +57175,21 @@
               ]
             }
           ]
-        }
+        },
+        "heart": [
+          "runelight",
+          "spine_03",
+          [
+            0.0,
+            1.4,
+            0.3
+          ],
+          [
+            45,
+            0
+          ],
+          0.22
+        ]
       },
       "ash_har": {
         "manner": {
@@ -57296,7 +57347,7 @@
         },
         "cap": "ashbowl",
         "held": "ashrake",
-        "scale": 1.4,
+        "scale": 1.52,
         "lines": {
           "spot": "불씨가 여기 어디 있다. 네가 밟고 선 거 아니냐?",
           "half": "너도 타면 불씨가 된다. 가만있어!",
@@ -57382,6 +57433,20 @@
           0.0,
           0.0,
           0.7
+        ],
+        "heart": [
+          "lamp",
+          "spine_03",
+          [
+            0.0,
+            1.34,
+            0.32
+          ],
+          [
+            45,
+            0
+          ],
+          0.23
         ]
       },
       "last_miner": {
@@ -57509,7 +57574,7 @@
         },
         "cap": "threelamp",
         "held": "rail",
-        "scale": 1.4,
+        "scale": 1.52,
         "lines": {
           "spot": "교대냐? 아니면 못 나간다. 아무도 못 나가.",
           "half": "내가 나가면 이 굴이 무너져. 너부터 묻어 주마!",
@@ -57594,6 +57659,20 @@
           0.0,
           0.0,
           0.86
+        ],
+        "heart": [
+          "riposte",
+          "spine_03",
+          [
+            -0.34,
+            1.56,
+            0.02
+          ],
+          [
+            75,
+            -30
+          ],
+          0.25
         ]
       },
       "fort_roen": {
@@ -57746,7 +57825,7 @@
         },
         "cap": "lockface",
         "held": "knocker",
-        "scale": 1.4,
+        "scale": 1.52,
         "lines": {
           "spot": "문 열어. 나 로엔이다. 왜 안 여는 거야.",
           "half": "안에서 다 듣고 있잖아! 너희가 날 여기 버렸어!",
@@ -57831,6 +57910,20 @@
           0.0,
           0.0,
           0.86
+        ],
+        "heart": [
+          "echo",
+          "spine_03",
+          [
+            -0.16,
+            1.5,
+            0.26
+          ],
+          [
+            50,
+            -15
+          ],
+          0.25
         ]
       },
       "net_ferry": {
@@ -57972,7 +58065,7 @@
         },
         "cap": "net",
         "held": "oar",
-        "scale": 1.4,
+        "scale": 1.52,
         "lines": {
           "spot": "태워 줄게. 다들 아래에 있어. 한 자리 비었거든.",
           "half": "발버둥 치지 마라. 그럴수록 더 감긴다!",
@@ -58058,6 +58151,20 @@
           0.0,
           0.0,
           0.86
+        ],
+        "heart": [
+          "sweep",
+          "spine_03",
+          [
+            0.0,
+            1.44,
+            0.28
+          ],
+          [
+            45,
+            0
+          ],
+          0.27
         ]
       },
       "link_eater": {
@@ -58192,7 +58299,7 @@
         },
         "cap": "chainmaw",
         "held": "chainball",
-        "scale": 1.4,
+        "scale": 1.52,
         "lines": {
           "spot": "이거 삼키면 풀어 준댔어. 아직 남았어. 너도 먹어.",
           "half": "배가 찢어져… 네가 대신 삼켜!",
@@ -58278,7 +58385,183 @@
           0.0,
           0.0,
           0.86
+        ],
+        "heart": [
+          "chain",
+          "spine_02",
+          [
+            0.06,
+            1.24,
+            0.3
+          ],
+          [
+            55,
+            0
+          ],
+          0.27
         ]
+      },
+      "vt_seven": {
+        "name": "공방의 파수병 제7호",
+        "kind": "warden",
+        "tier": "named",
+        "moves": [
+          "seven_line",
+          "seven_sweep",
+          "seven_stamp",
+          "seven_rule"
+        ],
+        "hp_k": 0.7,
+        "leash": 10,
+        "scale": 1.3,
+        "lines": {
+          "spot": "멈추십시오. 허가증을 보여 주십시오. 없는 분은 치우겠습니다.",
+          "half": "허가증이 없습니다. 앞서 오신 분들은 벽 쪽에 모아 두었습니다.",
+          "death": "공방장께서… 곧, 돌아오십니다…"
+        },
+        "manner": {
+          "turn": 3.4,
+          "walk_in": 4.5,
+          "gest_t": 1.2,
+          "reel": {
+            "at": 0.09,
+            "win": 1.6,
+            "cd": 6.0,
+            "t": 0.8,
+            "back": 1.2,
+            "gest": "gt_reel"
+          },
+          "clips": {
+            "run": "ns_run",
+            "fall": "gt_fall",
+            "kneel": "gt_kneel",
+            "end": "gt_end"
+          },
+          "phases": [
+            {
+              "loco": "ns",
+              "speed": 1.3,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "press",
+                  3
+                ],
+                [
+                  "circle",
+                  1
+                ],
+                [
+                  "stare",
+                  3
+                ]
+              ],
+              "gest": {
+                "stare": "ns_look"
+              }
+            }
+          ]
+        },
+        "gaits": [
+          "ns"
+        ],
+        "anims": {
+          "seven_line": [
+            [
+              0.0,
+              "ns_line",
+              1.0,
+              0.0
+            ],
+            [
+              1.17,
+              "ns_line",
+              1.0,
+              -1
+            ]
+          ],
+          "seven_sweep": [
+            [
+              0.0,
+              "ns_sweep",
+              1.0,
+              0.0
+            ],
+            [
+              0.97,
+              "ns_sweep",
+              1.0,
+              -1
+            ],
+            [
+              1.67,
+              "ns_sweep",
+              1.0,
+              -1
+            ]
+          ],
+          "seven_stamp": [
+            [
+              0.0,
+              "ns_stamp",
+              1.0,
+              0.0
+            ],
+            [
+              1.27,
+              "ns_stamp",
+              1.0,
+              -1
+            ],
+            [
+              1.97,
+              "ns_stamp",
+              1.0,
+              -1
+            ]
+          ],
+          "seven_rule": [
+            [
+              0.0,
+              "ns_rule",
+              1.0,
+              0.0
+            ],
+            [
+              1.22,
+              "ns_rule",
+              1.0,
+              -1
+            ],
+            [
+              2.02,
+              "ns_rule",
+              1.0,
+              -1
+            ],
+            [
+              2.82,
+              "ns_rule",
+              1.0,
+              -1
+            ]
+          ]
+        },
+        "build": {
+          "wide": 1.1,
+          "tall": 1.1,
+          "chest": 1.14,
+          "hunch": -10,
+          "chin": 4,
+          "shoulder": 0.05,
+          "skull": 0.9
+        },
+        "cap": "permit",
+        "held": "doorbar",
+        "body": "foe_seven"
       }
     },
     "moves": {
@@ -73085,6 +73368,208 @@
             0
           ]
         ]
+      },
+      "seven_line": {
+        "name": "물러나 주십시오",
+        "time": 2.2,
+        "range": [
+          0,
+          9
+        ],
+        "weight": 3,
+        "cd": 6,
+        "turn": 3.0,
+        "lunges": [
+          [
+            1.0,
+            1.2,
+            2.0
+          ]
+        ],
+        "strikes": [
+          {
+            "t": 1.15,
+            "lead": 0.85,
+            "shape": "line",
+            "length": 8,
+            "width": 2.6,
+            "dmg": 1.0,
+            "fx": "rush"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "ns_line",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "ns_line",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "seven_sweep": {
+        "name": "벽 쪽으로 치우기",
+        "time": 2.6,
+        "range": [
+          0,
+          4.5
+        ],
+        "weight": 3,
+        "cd": 5,
+        "turn": 3.0,
+        "strikes": [
+          {
+            "t": 0.95,
+            "lead": 0.85,
+            "shape": "cone",
+            "length": 4.6,
+            "angle": 120,
+            "dmg": 0.8,
+            "fx": "swipe"
+          },
+          {
+            "t": 1.65,
+            "lead": 0.6,
+            "shape": "cone",
+            "length": 4.6,
+            "angle": 120,
+            "dmg": 0.9,
+            "fx": "swipe"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "ns_sweep",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "ns_sweep",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "seven_stamp": {
+        "name": "반려",
+        "time": 2.9,
+        "range": [
+          0,
+          8
+        ],
+        "weight": 3,
+        "cd": 7,
+        "turn": 3.0,
+        "lunges": [
+          [
+            1.05,
+            1.25,
+            1.6
+          ]
+        ],
+        "strikes": [
+          {
+            "t": 1.25,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 2.2,
+            "dmg": 1.0,
+            "fx": "slam",
+            "at": 2.0
+          },
+          {
+            "t": 1.95,
+            "lead": 0.65,
+            "shape": "circle",
+            "r": 2.6,
+            "dmg": 1.1,
+            "fx": "slam",
+            "at": 2.2
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "ns_stamp",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "ns_stamp",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "seven_rule": {
+        "name": "규정 낭독",
+        "time": 3.6,
+        "range": [
+          0,
+          12
+        ],
+        "weight": 3,
+        "cd": 12,
+        "turn": 3.0,
+        "first_cd": 5.0,
+        "strikes": [
+          {
+            "t": 1.2,
+            "lead": 0.85,
+            "shape": "circle",
+            "r": 2.6,
+            "dmg": 0.8,
+            "fx": "slam"
+          },
+          {
+            "t": 2.0,
+            "lead": 0.8,
+            "shape": "ring",
+            "r0": 2.6,
+            "r": 5.2,
+            "dmg": 0.8,
+            "fx": "roar"
+          },
+          {
+            "t": 2.8,
+            "lead": 0.8,
+            "shape": "ring",
+            "r0": 5.2,
+            "r": 7.8,
+            "dmg": 0.9,
+            "fx": "roar"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "ns_rule",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "ns_rule",
+            1.0,
+            0
+          ]
+        ]
       }
     },
     "posts": {
@@ -73873,7 +74358,7 @@
       "drill": {
         "name": "단련",
         "stat": "rank",
-        "text": "%s 랭크 +1(배운 기술만)",
+        "text": "%s 랭크 +1 (습득한 스킬)",
         "pct": false,
         "slots": [
           "amulet",
@@ -74042,7 +74527,7 @@
       "mow": {
         "name": "쓸기",
         "stat": "crowd_dmg",
-        "text": "다수 적 피해 +%s%% (둘레에 적 여섯 넘게)",
+        "text": "다수 적 피해 +%s%% (주변 적 7 이상)",
         "pct": true,
         "slots": [
           "weapon",
@@ -74230,7 +74715,7 @@
       "burnup": {
         "name": "태움",
         "stat": "burn_up",
-        "text": "불씨 하나를 태울 때마다 피해 +%s%%",
+        "text": "불씨 소모 피해 +%s%%",
         "pct": true,
         "slots": [
           "weapon"
@@ -74286,7 +74771,7 @@
       "payback": {
         "name": "되갚음",
         "stat": "payback",
-        "text": "막은 직후 쓰는 기술 피해 +%s%%",
+        "text": "방어 직후 스킬 피해 +%s%%",
         "pct": true,
         "slots": [
           "weapon"
@@ -74342,7 +74827,7 @@
       "cleft": {
         "name": "쪼갬",
         "stat": "ember_wide",
-        "text": "불씨 하나마다 기술 넓이 +%s%%",
+        "text": "불씨당 스킬 범위 +%s%%",
         "pct": true,
         "slots": [
           "weapon"
@@ -74398,7 +74883,7 @@
       "wound": {
         "name": "상처",
         "stat": "wound_dmg",
-        "text": "상처를 터뜨리는 피해 +%s%%",
+        "text": "상처 폭발 피해 +%s%%",
         "pct": true,
         "slots": [
           "weapon"
@@ -74454,7 +74939,7 @@
       "prey": {
         "name": "표식",
         "stat": "mark_dmg",
-        "text": "사냥감 표식이 붙은 적에게 주는 피해 +%s%%",
+        "text": "사냥감 표식 대상 피해 +%s%%",
         "pct": true,
         "slots": [
           "weapon"
@@ -74510,7 +74995,7 @@
       "spread": {
         "name": "번짐",
         "stat": "spread_dmg",
-        "text": "번진 표식이 붙은 적에게 주는 피해 +%s%%",
+        "text": "확산 표식 대상 피해 +%s%%",
         "pct": true,
         "slots": [
           "weapon"
@@ -74566,7 +75051,7 @@
       "scatter": {
         "name": "흩뿌림",
         "stat": "scatter",
-        "text": "쓰러진 적의 표식이 옮아가는 거리 +%s%%",
+        "text": "표식 전이 거리 +%s%%",
         "pct": true,
         "slots": [
           "weapon"
@@ -74622,7 +75107,7 @@
       "recall": {
         "name": "거둠",
         "stat": "recall_dmg",
-        "text": "박힌 창을 거둘 때 피해 +%s%%",
+        "text": "창 회수 피해 +%s%%",
         "pct": true,
         "slots": [
           "weapon"
@@ -74678,7 +75163,7 @@
       "letter": {
         "name": "글자",
         "stat": "letter_dmg",
-        "text": "새긴 문자가 터지는 피해 +%s%%",
+        "text": "문자 폭발 피해 +%s%%",
         "pct": true,
         "slots": [
           "weapon"
@@ -74734,7 +75219,7 @@
       "orbit": {
         "name": "맴돎",
         "stat": "orbit_dmg",
-        "text": "둘레를 도는 구슬의 피해 +%s%%",
+        "text": "궤도 구슬 피해 +%s%%",
         "pct": true,
         "slots": [
           "weapon"
@@ -74790,7 +75275,7 @@
       "reread": {
         "name": "되읽음",
         "stat": "reread_dmg",
-        "text": "책이 되풀이해 읽은 문자의 피해 +%s%%",
+        "text": "재낭독 문자 피해 +%s%%",
         "pct": true,
         "slots": [
           "weapon"
@@ -74846,7 +75331,7 @@
       "trace": {
         "name": "자취",
         "stat": "trace_dmg",
-        "text": "등불이 지나간 자취의 피해 +%s%%",
+        "text": "등불 자취 피해 +%s%%",
         "pct": true,
         "slots": [
           "weapon"
@@ -74902,7 +75387,7 @@
       "coal": {
         "name": "잉걸",
         "stat": "ember_guard",
-        "text": "불씨 하나마다 받는 피해 −%s%%",
+        "text": "불씨당 받는 피해 감소 +%s%%",
         "pct": true,
         "slots": [
           "weapon"
@@ -74967,7 +75452,7 @@
       "drive": {
         "name": "몰이",
         "stat": "prey_rune",
-        "text": "사냥감이 쓰러질 때 룬빛 +%s",
+        "text": "사냥감 처치 시 룬빛 +%s",
         "pct": false,
         "slots": [
           "weapon"
@@ -75032,7 +75517,7 @@
       "margin": {
         "name": "여백",
         "stat": "letter_r",
-        "text": "새긴 문자 넓이 +%s%%",
+        "text": "문자 범위 +%s%%",
         "pct": true,
         "slots": [
           "weapon"
