@@ -106,3 +106,42 @@ def trod(m, pts, wide):
     k = np.clip(np.round(d * 6), 0, 9).astype(int)
     a, b = pts[0], pts[-1]
     m.setdefault('floods', []).append(dict(kind='trod', at=[x0, y0], cell=cell, deg=round(float(np.degrees(np.arctan2(b[1] - a[1], b[0] - a[0]))), 2), line=[a[0], a[1]], rows=[''.join(map(str, r)) for r in k]))
+
+
+POOL, FINE = 'kp_shallow', 1.0                                        # 도면에 찍은 고인 물 자리 표시와 그 칸(m)
+
+
+def pools(m):
+    """방 안의 고인 물(12-24): 도면이 찍은 자리마다 울퉁불퉁한 물을 번지게 하고, 가까운 것은 하나로 잇는다. 판때기 모델을 깔면 까만 구멍으로 보였다."""
+    spots = [p['at'] for p in m['props'] if p['m'] == POOL]
+    if not spots:
+        return
+    import scenery
+    m['props'] = [p for p in m['props'] if p['m'] != POOL]
+    room = unary_union([scenery.shape(a) for a in m['areas']]).buffer(.6)
+    dry = unary_union([Point(k['at']).buffer({'exit': 5.0, 'rest': 6.5, 'spawn': 0}.get(k['type'], 1.8)) for k in m['markers']] + [Point(m['spawn']).buffer(5.0)]
+                      + [Point(p['at']).buffer(3.5) for p in m['props'] if p['m'] in DRY or p.get('fire') or p['m'] == 'npc'])
+    x0, y0 = [min(p[k] for p in spots) - 9 for k in (0, 1)]
+    nx, ny = [int((max(p[k] for p in spots) + 9 - v) / FINE) + 1 for k, v in ((0, x0), (1, y0))]
+    X, Y = np.meshgrid(x0 + np.arange(nx) * FINE, y0 + np.arange(ny) * FINE)
+    seed = sum(map(ord, m['id']))
+    wave = _noise(X.shape, seed, 2.4)
+    wave = (wave - wave.mean()) / wave.std()
+    near = np.min([np.hypot(X - x, Y - y) / (4.6 + 1.6 * ((i * 37) % 10) / 10) for i, (x, y) in enumerate(spots)], axis=0)
+    wet = (near + .22 * wave < 1) & shapely.contains_xy(room, X, Y) & ~shapely.contains_xy(dry, X, Y)
+    deep = np.clip(np.ceil(ndimage.distance_transform_edt(np.pad(wet, 1))[1:-1, 1:-1] * 2.4), 0, 9).astype(int)
+    m.setdefault('floods', []).append({'kind': 'water', 'at': [round(x0, 2), round(y0, 2)], 'cell': FINE, 'deg': 0, 'rows': [''.join(map(str, r)) for r in deep]})
+    print('  고인 물 %s: 자리 %d, 덮은 넓이 %d㎡' % (m['id'], len(spots), wet.sum() * FINE ** 2))
+
+
+if __name__ == '__main__':                                           # python3 tools/maps/water.py 지도…   지어 둔 지도의 고인 물만 다시
+    import json
+    import os
+    import sys
+    for i in sys.argv[1:]:
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'maps', i + '.json')
+        with open(path, encoding='utf-8') as f:
+            m = json.load(f)
+        pools(m)
+        with open(path, 'w', encoding='utf-8') as f:
+            json.dump(m, f, ensure_ascii=False, indent=1)

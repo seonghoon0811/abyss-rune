@@ -1168,16 +1168,16 @@ func _edge_band(p: Vector2, d: float, style: String, low: bool) -> void:
 ## 벼랑이 막는 지역의 가장자리: 화면 위쪽은 큰 벽 모델을 이어 세우고, 앞쪽과 옆은 낮은 것만 둔다.
 ## walls 벽(모델 앞 +z가 길을 본다)과 폭·간격 · back 벽 뒤에 솟은 것 · low 낮은 것 · side 옆쪽 중간 키 · rock 땅바닥 바위 곱색 · deep 갈라진 틈 바닥
 const WALL_KITS := {
-	"canyon": {"walls": ["cn_wall_a", "cn_wall_b", "cn_wall_a", "cn_wall_c"], "wide": [10.5, 13.5], "every": 8.2, "back": ["cn_stack"], "low": ["cn_rubble", "cn_rubble", "crag_a"], "side": ["cn_wall_c"],
+	"canyon": {"walls": ["cn_wall_a", "cn_wall_b", "cn_wall_a", "cn_wall_c"], "wide": [10.5, 13.5], "every": 8.2, "back": ["cn_stack"], "low": ["cn_rubble", "lw_c_scree", "lw_c_fins", "crag_a", "lw_c_thorn", "lw_c_cut"], "side": ["cn_wall_c"],
 		"ground": "canyon_outer", "rock": Color(0.86, 0.6, 0.47), "deep": "cn_vein"},
 	# 해마루: 집이 길을 막는다. lean = 땅이 주저앉은 쪽(대성당) — 거리의 집이 모두 그쪽으로 몇 도 기운다
-	"city": {"walls": ["hm_row_a", "hm_row_b", "hm_row_a", "hm_row_b", "hm_row_c"], "wide": [10.4, 11.8], "every": 9.6, "back": ["hm_block"], "low": ["hm_slab", "hm_shard", "hm_slab"], "side": ["hm_row_c", "hm_row_b"],
+	"city": {"walls": ["hm_row_a", "hm_row_b", "hm_row_a", "hm_row_b", "hm_row_c"], "wide": [10.4, 11.8], "every": 9.6, "back": ["hm_block"], "low": ["hm_slab", "lw_h_tiles", "lw_h_steps", "hm_shard", "lw_h_awning", "lw_h_drift"], "side": ["hm_row_c", "hm_row_b"],
 		"side_tall": [3.4, 5.2], "ground": "city_outer", "rock": Color(0.62, 0.61, 0.59), "lean": Vector2(3938.0, 1378.0), "lean_deg": 5.5},
 	# 잔광 도시: 천장에서 내려온 집이 길을 막는다. 밑동이 바닥에 닿을락 말락 하고 켜진 창만 어둠에 뜬다
-	"hang": {"walls": ["gl_row_a", "gl_row_b", "gl_row_a", "gl_row_c"], "wide": [10.0, 11.6], "every": 9.4, "back": ["gl_block"], "low": ["gl_low", "gl_low", "cave_rock_b"], "side": ["gl_row_c"],
+	"hang": {"walls": ["gl_row_a", "gl_row_b", "gl_row_a", "gl_row_c"], "wide": [10.0, 11.6], "every": 9.4, "back": ["gl_block"], "low": ["gl_low", "lw_g_beams", "lw_g_chimney", "cave_rock_b", "lw_g_balcony", "lw_g_drip"], "side": ["gl_row_c"],
 		"side_tall": [4.6, 6.4], "ground": "hang_outer", "rock": Color(0.42, 0.43, 0.46)},
 	# 룬 기관 홀: 멈춘 기관이 벽이다. 톱니 틀과 관과 부품 선반이 길을 따라 이어지고 그 너머로 굵은 기둥이 어둠 위로 오른다
-	"cog": {"walls": ["cg_row_a", "cg_row_b", "cg_row_c", "cg_row_b"], "wide": [10.0, 11.2], "every": 9.4, "back": ["cg_pylon"], "low": ["cg_low", "cg_low", "cg_parts"], "side": ["cg_row_c"],
+	"cog": {"walls": ["cg_row_a", "cg_row_b", "cg_row_c", "cg_row_b"], "wide": [10.0, 11.2], "every": 9.4, "back": ["cg_pylon"], "low": ["cg_low", "lw_m_rods", "lw_m_casing", "cg_parts", "lw_m_cable", "lw_m_slag"], "side": ["cg_row_c"],
 		"side_tall": [4.2, 6.0], "ground": "cog_outer", "rock": Color(0.44, 0.42, 0.4)},
 }
 const WOODS := ["wd_tree_a", "wd_tree_b", "wd_tree_c"]

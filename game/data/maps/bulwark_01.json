@@ -3006,6 +3006,16 @@
    "look": "tally_board",
    "flag": "item_levy_ledger",
    "after": "l04_ask"
+  },
+  {
+   "id": "lamp_last",
+   "type": "lamp",
+   "at": [
+    52.95,
+    26.87
+   ],
+   "r": 2.8,
+   "name": "아래 마당"
   }
  ],
  "zones": [
@@ -5737,6 +5747,18 @@
     -113.18
    ],
    "yaw": 45
+  },
+  {
+   "m": "rune_lamp",
+   "at": [
+    52.95,
+    26.87
+   ],
+   "yaw": 45,
+   "r": 0.45,
+   "h": 2.6,
+   "lit": false,
+   "id": "lamp_last"
   }
  ]
 }

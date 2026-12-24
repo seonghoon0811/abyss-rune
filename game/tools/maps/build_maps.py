@@ -31,7 +31,7 @@ import last_maps
 import hold_maps
 import grow
 import scenery
-import own_room, pave
+import last_lamp, low_mix, own_room, pave, water
 import spring_maps
 import debris
 import settle_maps
@@ -2095,7 +2095,10 @@ def main():
     for m in maps:
         if 'props' in m:
             settle_npcs(m['props'])
+            water.pools(m)
+            last_lamp.put(m, prop)
             own_room.put(m, prop)
+            low_mix.put(m)
             pave.put(m)
         with open(os.path.join(OUT, m['id'] + '.json'), 'w', encoding='utf-8') as f:
             json.dump(m, f, ensure_ascii=False, indent=1)

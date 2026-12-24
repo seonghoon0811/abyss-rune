@@ -35,16 +35,41 @@ OWN = {
     'hanui_hold': dict(h6='oa_drying', h7='oa_measurejar'),
     'dungeon_01': dict(c1='oc_bier', c2='oc_handbells', c3='oc_rollers', c4='oc_lootpit', c5=('oc_family', 3), c6='oc_offering', c7='oc_aqueduct', c8='oc_bellmold', c9='oc_crawlboard', c9s='oc_goingdown'),
     'dungeon_01_f2': dict(d0='oc_waiting', d11='oc_keywall', d12='oc_barricade', d13='oc_gateseat'),
-    'dungeon_02': dict(m3='oc_drowncart'),
-    'dungeon_02_f2': dict(n5='oc_fallcage', n6='oc_rockdrill'),
+    'dungeon_02': dict(m3='oc_drowncart', m8='os_sealprops', m9='os_counterweight'),
+    'dungeon_02_f2': dict(n0='os_basketfloor', n5='oc_fallcage', n6='oc_rockdrill'),
     'dungeon_03': dict(v5=('oc_ruleracks', 2)),
-    'dungeon_03_f2': dict(h10='oc_stamp', h12='oc_deadboard', h13='oc_cradle'),
+    'dungeon_03_f2': dict(h10='oc_stamp', h12='oc_deadboard', h13='oc_cradle', h14='os_apprentice'),
     'rift_01': dict(r1='or_lateshadow', r2='or_firstfire', r3=('or_plugs', 3), r4='or_threeways', r5='or_turnmarks', r7=('or_moored', 4), r8='or_drynotes'),
     'rift_01_f2': dict(s0='or_descent', s10='or_voicejars', s11='or_leanrow', s13='or_thread', s14=('or_gathering', 3), s15='or_lastlight', s16='or_heartshell'),
     'rift_02': dict(c1='or_echoplates', c2='or_tuning', c4='or_lampman', c5=('or_curtain', 2), c6=('or_wordsheets', 3), c8='or_clutch'),
     'rift_02_f2': dict(e0='or_impact', e11='or_bowls', e12='or_muffled', e13='or_captain', e15='or_grownladder', e16='or_scratchpost'),
+    'cathedral_01': dict(m1='om_foldstool', m9='om_props'),
+    'cathedral_02': dict(t3='om_landing', t4='om_ropewell'),
+    'cathedral_03': dict(c1='om_upsteps', c2='om_mirrorlamp', c3='om_footrests', c6='om_bier'),
+    'cathedral_04': dict(p1='om_kneel', p2='om_jack'),
+    'fort_01': dict(f1='ok_turnstile', f9='ok_shutterlamp', f10='ok_merlon', f12='ok_dutyboard', f13='ok_musterstone'),
+    'aqueduct_01': dict(w1='ok_floodmarks', w2='ok_stilts', w5='ok_floatgauge', w8='ok_mushsled', w10='ok_strainer', w12='ok_bentpipe', w13='ok_moltpipe'),
+    'shrine_01': dict(s1='ok_footbath', s2='ok_twolamps', s4='ok_kneestep', s5='ok_nightbell'),
+    'shrine_02': dict(h1='ok_snuffers', h7='ok_shadowwall', h10='ok_hushpost', h13='ok_solenseat'),
+    'foundry_01': dict(y1='ow_pallets', y2='ow_handtest', y12='ow_handrack'),
+    'cistern_01': dict(c1='ow_ropeice', c2='ow_plugkeys', c9='ow_frozenfall', c10='ow_slidesled', c13='ow_coldthrone'),
+    'tomb_01': dict(t2='ow_breadgrave', t3='ow_mushgrave', t4='ow_lidlift', t5='ow_shieldgrave', t9='ow_twinloom', t11='ow_songstone'),
+    'rift_03': dict(e1='oe_citygate', e2='oe_laundry', e3='oe_oven', e4='oe_fivewell', e5='oe_seventhseat'),
+    'rift_03_f2': dict(e7='oe_abbeywindow', e9='oe_wickbed', e10='oe_longshadow', e11='oe_lonedoor'),
+    'rift_03_f3': dict(e14='oe_shutters', e15='oe_threecairns', e15b='oe_turnback', e16='oe_throat'),
+    'rift_04': dict(o1='oh_footprints', o2='oh_wingdrift', o3='oh_gnawed', o5='oh_parting', o6='oh_lightningrod'),
+    'rift_04_f2': dict(o8='oh_spearcradle', o9='oh_queenegg', o10='oh_locked', o11='oh_echobowl', o12='oh_feast'),
+    'rift_04_f3': dict(o13='oh_combladder', o14='oh_fulgur'),
+    'spring_01': dict(v_mouth='os_climbwater', v_fork='os_splitstone', v_veil='os_rootloom', v_moss='os_nest', v_cross='os_waterbridge', v_blind='os_wishjars', v_way='os_waterwheel'),
+    # 넓은 땅의 구역은 여러 장에 걸친다: 장마다 한둘씩
+    'wood_01': dict(t_glow=('os_glowcomb', 2)), 'wood_03': dict(t_glow=('os_glowcomb', 2)),
+    'hama_03': dict(k_store='os_tithe', k_slope=('os_tiltprop', 2)), 'hama_04': dict(k_store='os_tithe', k_slope=('os_tiltprop', 2)), 'hama_06': dict(k_slope=('os_tiltprop', 2)),
+    'hama_07': dict(k_back=('os_backlane', 2)), 'hama_08': dict(k_back=('os_backlane', 2)), 'hama_09': dict(k_slope=('os_tiltprop', 2)),
+    'glim_01': dict(g_dark=('os_lampcrate', 2)), 'glim_02': dict(g_dark=('os_lampcrate', 2)), 'glim_04': dict(g_dark=('os_lampcrate', 2)),
+    'ash_06': dict(e_post='os_levychest'), 'ash_09': dict(g_salt=('os_saltrake', 2)), 'ash_11': dict(h_fire='os_bigfire', h_watch='os_fallenlens', h_house='os_rosterbed'),
+    'under_01': dict(u5='os_canary'),
 }
-LITTER = {'rubble_a', 'rubble_b', 'crate', 'barrel', 'sacks', 'dirt_heap', 'crypt_candles', 'ab_drift', 'curb_stones', 'log_bench', 'lantern', 'conduit_frag', 'traveler_pack', 'ore_pile', 'stump', 'grass_tuft', 'column_stub', 'broken_column',
+LITTER = {'kp_rail', 'ab_bed', 'gl_shoes', 'gl_low', 'cg_low', 'ec_husks', 'tb_coffin', 'tb_open', 'cave_rock_b', 'glow_shrooms', 'rubble_a', 'rubble_b', 'crate', 'barrel', 'sacks', 'dirt_heap', 'crypt_candles', 'ab_drift', 'curb_stones', 'log_bench', 'lantern', 'conduit_frag', 'traveler_pack', 'ore_pile', 'stump', 'grass_tuft', 'column_stub', 'broken_column',
           'twist_spike', 'twist_spike_b', 'crystal_cluster_a', 'crystal_cluster_b', 'rf_fin_a', 'rf_fin_b', 'rf_twist_wall', 'rc_crust', 'rc_columns', 'rc_blades', 'mono_hearth', 'mono_b', 'bw_cover_a', 'bw_shield', 'mine_support', 'ember_slab', 'st_ringseat', 'weapon_rack'}
 FRONT = 45                                      # 앞이 카메라를 보는 돌림(도)
 
@@ -64,6 +89,10 @@ def foot(model, c, yaw):
     a = math.radians(yaw)
     ca, sa = math.cos(a), math.sin(a)
     return Polygon([(c[0] + x * ca + z * sa, c[1] - x * sa + z * ca) for x, z in ((x0, z0), (x1, z0), (x1, z1), (x0, z1))])
+
+
+def litter(p):
+    return p['m'] in LITTER or p['m'].startswith('lw_')
 
 
 def put(m, prop):
@@ -90,7 +119,7 @@ def put(m, prop):
         if zid not in zones:
             continue
         zone = unary_union([areas[a] for a in zones[zid]['areas'] if a in areas])
-        if m['id'].startswith('ash_') :
+        if m['id'][:4] in ('ash_', 'wood', 'hama', 'glim'):
             zone = zone.buffer(-4)
         x0, y0, x1, y1 = zone.bounds
         mid, span = zone.representative_point() if not zone.contains(zone.centroid) else zone.centroid, math.sqrt(zone.area)
@@ -99,7 +128,7 @@ def put(m, prop):
         for clear, near_by in ((False, 1.0), (True, 1.0), (True, .55)):               # 들어서는 자리와 표식 둘레는 비운다(좁은 방에서는 덜)
             shut = unary_union([q.buffer(d * near_by) for q, d in marks] + [Point(m['spawn']).buffer(8.0 * near_by)])
             props = [(p, Point(p['at'])) for p in m['props'] if p['m'] != 'npc' and zone.buffer(5).contains(Point(p['at']))]
-            solid = unary_union([q.buffer(max(p.get('r', 0.0), p.get('w', 1.4) * .42, .5)) for p, q in props if not (clear and p['m'] in LITTER)])
+            solid = unary_union([q.buffer(max(p.get('r', 0.0), p.get('w', 1.4) * .42, .5)) for p, q in props if not (clear and litter(p))])
             free = walk.intersection(zone.buffer(.3)).difference(blocks).difference(solid).difference(keep).difference(shut)
             near = zone.buffer(9)
             lane = near.intersection(walk).difference(blocks).difference(solid).buffer(-scenery.GAP / 2 * .85)
@@ -120,7 +149,7 @@ def put(m, prop):
                 else:
                     continue
                 if clear:
-                    gone = {id(p) for p, q in props if p['m'] in LITTER and f.buffer(max(p.get('r', 0.0), .4)).contains(q)}
+                    gone = {id(p) for p, q in props if litter(p) and f.buffer(max(p.get('r', 0.0), .4)).contains(q)}
                     m['props'] = [p for p in m['props'] if id(p) not in gone]
                 m['props'].append(prop(model, c, (FRONT + turn) % 360))
                 put_at.append(c)
