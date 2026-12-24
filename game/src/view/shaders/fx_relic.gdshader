@@ -54,10 +54,17 @@ void fragment() {
 	w /= w.x + w.y + w.z;
 	vec3 st = texture(rock, v_m.zy * 0.7).rgb * w.x + texture(rock, v_m.xz * 0.7).rgb * w.y + texture(rock, v_m.xy * 0.7).rgb * w.z;
 	float g = dot(st, vec3(0.333));
-	ALBEDO = mix(vec3(0.012, 0.011, 0.011) + 0.085 * vec3(g) * (0.45 + 1.1 * f) * vec3(1.0, 0.93, 0.87), vec3(0.055, 0.045, 0.036) * (0.5 + f), COLOR.a);
+	ALBEDO = mix(vec3(0.010, 0.011, 0.013) + 0.2 * vec3(g * g) * (0.35 + 1.2 * f) * vec3(0.86, 0.94, 1.06), vec3(0.055, 0.045, 0.036) * (0.5 + f), COLOR.a);
 	METALLIC = COLOR.a * 0.45;
 	ROUGHNESS = mix(0.82 - 0.2 * g, 0.58, COLOR.a);
 	NORMAL = normalize(NORMAL * (FRONT_FACING ? 1.0 : -1.0) + (vec3(n, f, g) - 0.5) * 0.7);
+	// 바위 결만큼 겉을 울퉁불퉁하게(매끈하면 등불빛을 받아 황토색 찰흙으로 보인다)
+	vec3 px = dFdx(VERTEX);
+	vec3 py = dFdy(VERTEX);
+	vec3 r1 = cross(py, NORMAL);
+	vec3 r2 = cross(NORMAL, px);
+	float det = dot(px, r1);
+	NORMAL = normalize(abs(det) * NORMAL - sign(det) * 0.09 * (dFdx(g) * r1 + dFdy(g) * r2));
 	float on = smoothstep(COLOR.g - 0.22, COLOR.g, lit);
 	float h = COLOR.r * on;
 	// 핵은 굳은 껍질 사이로 비친다: 한 덩이의 흰 공이 되지 않게
@@ -67,4 +74,12 @@ void fragment() {
 	c = mix(c, vec3(3.6, 1.9, 0.62), smoothstep(0.62, 1.05, h));
 	float edge = smoothstep(-0.05, 0.0, gone) * step(0.001, melt);
 	EMISSION = c * smoothstep(0.03, 0.25, h) * heat + vec3(2.2, 0.55, 0.07) * edge * (0.4 + f);
+}
+
+// 바로 곁에서 터진 불빛에 돌이 허옇게 떠 황토색 찰흙으로 보이지 않게 센 빛은 눌러 받는다
+void light() {
+	vec3 e = LIGHT_COLOR * ATTENUATION / PI;
+	e /= 1.0 + 0.5 * max(e.r, max(e.g, e.b));
+	DIFFUSE_LIGHT += e * max(dot(NORMAL, LIGHT), 0.0);
+	SPECULAR_LIGHT += e * pow(max(dot(NORMAL, normalize(VIEW + LIGHT)), 0.0), mix(28.0, 10.0, ROUGHNESS)) * 0.02;
 }

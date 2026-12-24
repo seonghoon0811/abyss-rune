@@ -48,8 +48,6 @@ func setup(w: World, pv: ActorView, rf: RuneFx, ff: FormFx) -> void:
 	_rock = BoomFx.rock_mesh()
 	_wall = _wall_mesh()
 	_stone = form._rock_mat.duplicate()
-	_stone.albedo_color = Color(0.42, 0.38, 0.35)
-	_stone.uv1_world_triplanar = false
 	_stone.uv1_scale = Vector3.ONE * 0.8
 
 
@@ -618,7 +616,7 @@ func _tower_on(rec: Dictionary, z: Dictionary) -> void:
 	n.position = _v3(z["pos"])
 	for k in 5:
 		var a := TAU * k / 5.0 + 0.3
-		var mi := form._mesh(n, form._spike, _stone, 0.0)
+		var mi := form._mesh(n, form.crag(), _stone, 0.0)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		var o := Vector3(cos(a), 0, sin(a))
 		var h: float = [3.7, 2.9, 3.3, 2.5, 3.0][k]

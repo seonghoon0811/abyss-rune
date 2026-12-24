@@ -240,7 +240,7 @@ func _strike(id: String, e: Dictionary) -> void:
 					rune._wait(late, sh._rocks.bind(p, Vector3.ZERO, 5, 8.0, 0.24, 1.0))
 				for k in 2:
 					rune.volume(RuneFx.Vol.RIFT, a + go * len * (0.25 + 0.5 * k), go, Vector3(len * 0.28, 2.6, 1.3), 0.85, 0.9, 0.8)
-				path.rift(path._line(a, b, 0.3), 0.75, 0.08, 3.2, EMBER)
+				path.rift(path._line(a, b, 0.3), 0.7, 0.08, 3.2, Color(0.8, 0.32, 0.08))
 				rune.light(a.lerp(b, 0.5) + Vector3(0, 1.8, 0), EMBER, 11.0, len * 0.6 + 4.0, 0.55)
 				rune._shake(0.6)
 		"seongkeum":
