@@ -127,8 +127,8 @@ const MATS := {
 	"ember_ash_twist": {"shader": "ember_bed", "energy": 1.5, "params": {"bed": true, "fill_glow": 1.0, "hot_r": 0.34,
 		"cool": Color(0.3, 0.08, 0.28), "glow": Color(0.7, 0.34, 0.64), "hot": Color(0.95, 0.8, 0.95)}},
 	"bark_char": {"alb": 72, "uvtex": "bark", "tint": Color(0.47, 0.47, 0.48), "sat": 0.04, "normal": 1.2},   # 숯이 된 나무: 단색은 플라스틱으로 보였다(wild_kit)
-	"wood_moss": {"alb": 78, "tex": "tree_moss", "uv": 3.1, "tint": Color(0.33, 0.5, 0.27), "sat": 0.62, "grime": 0.0},   # 빛 결정 숲의 이끼(스스로 빛나지 않는다)
-	"leaf_wood": {"color": Color(0.135, 0.22, 0.125), "rough": 0.85},   # 숲의 잎과 고사리
+	"wood_moss": {"alb": 90, "tex": "tree_moss", "uv": 3.1, "tint": Color(0.25, 0.46, 0.19), "sat": 0.9, "grime": 0.0},   # 빛 결정 숲의 이끼(스스로 빛나지 않는다)
+	"leaf_wood": {"color": Color(0.21, 0.34, 0.18), "rough": 0.85},   # 숲의 잎과 고사리
 	"leaf_lumen": {"color": Color(0.17, 0.3, 0.24), "rough": 0.8, "emit": Color(0.24, 0.56, 0.46), "energy": 0.2},   # 새는 도관의 빛을 마신 어린 잎
 	"wood_torn": {"alb": 104, "uvtex": "rough_wood", "tint": Color(0.62, 0.55, 0.47), "sat": 0.45},   # 찢기거나 톱질한 뒤 오래 바랜 속살
 	"salt_lick": {"alb": 118, "tex": "cliff_rock", "uv": 0.5, "tint": Color(0.72, 0.62, 0.57), "sat": 0.3},   # 짐승이 핥던 소금 돌(때 묻은 분홍빛)
@@ -183,7 +183,9 @@ const MATS := {
 	"ring_stone": {"alb": 72, "uvtex": "ancient_stone", "tint": Color(0.5, 0.5, 0.52), "sat": 0.15, "grime": 0.6, "dust": 0.4},
 	"ring_groove": {"alb": 72, "uvtex": "ancient_stone", "tint": Color(0.5, 0.5, 0.5), "sat": 0.1, "grime": 0.0},
 	"rune_groove_glow": {"shader": "rune_carve", "glow": Color(1.0, 0.48, 0.15), "energy": 2.6},
-	"rune_groove_teal": {"shader": "rune_carve", "body": Color(0.1, 0.115, 0.115), "glow": Color(0.34, 0.78, 0.72), "energy": 1.3},
+	# 이름은 옛것(청록)이지만 룬의 빛은 흰 핵·금·잿불뿐이다(룬이-하는-일.md). 청록은 땅 밑 도관이 새는 빛(leak_teal)만 쓴다
+	"rune_groove_teal": {"shader": "rune_carve", "glow": Color(1.0, 0.66, 0.3), "energy": 1.1},
+	"leak_teal": {"shader": "rune_carve", "body": Color(0.1, 0.115, 0.115), "glow": Color(0.34, 0.78, 0.72), "energy": 1.3},
 	"menhir_rock": {"alb": 72, "uvtex": "env:rock_dark_a", "tint": Color(0.55, 0.55, 0.56), "sat": 0.15, "grime": 0.8},
 	"menhir_rock_b": {"alb": 72, "uvtex": "env:rock_dark_b", "tint": Color(0.55, 0.55, 0.56), "sat": 0.15, "grime": 0.8},
 	"menhir_groove": {"color": Color(0.2, 0.195, 0.19), "rough": 0.95},
@@ -206,7 +208,7 @@ const MODEL_SAT := {
 }
 
 ## 플레이어를 가릴 만큼 큰 모델 → 가림 처리 재질을 쓸 수 있다(배치할 때 occ = true).
-const TALL := ["wd_tree_a", "wd_tree_b", "wd_tree_c", "wd_walk", "wd_walk_cut", "wd_house", "wd_hut", "wd_weave", "wd_rootarch", "wd_rootwall", "wd_crystal", "wd_crystal_cloth", "wd_tablet", "wd_lampstub", "wd_trap", "wd_pen", "wd_bridle", "wd_sign",
+const TALL := ["eg_pylon", "eg_bar", "eg_queue", "wd_tree_a", "wd_tree_b", "wd_tree_c", "wd_walk", "wd_walk_cut", "wd_house", "wd_hut", "wd_weave", "wd_rootarch", "wd_rootwall", "wd_crystal", "wd_crystal_cloth", "wd_tablet", "wd_lampstub", "wd_trap", "wd_pen", "wd_bridle", "wd_sign",
 	"tr_wind", "tr_bolt", "tr_char", "tr_pollard", "bo_split", "bo_scale", "bo_worn", "dead_tree_a", "dead_tree_b", "dead_tree_c", "dead_pine_a", "dead_pine_b", "dead_pine_c", "boulder_big", "rock_dark_a", "rock_dark_b",
 	"rock_moss_set", "rock_dark_a_lo", "rock_dark_b_lo", "rock_grey_lo", "cave_rock_a", "cave_rock_b", "cave_rock_c", "crag_a", "crag_b", "crag_c", "mono_a", "mono_b", "mono_c", "mono_gate", "uv_house_a", "uv_house_b", "uv_house_c", "uv_shack", "uv_clod", "uv_street", "rf_fin_a", "rf_fin_b", "rf_ear", "rf_hung", "rf_twist_wall", "rf_well", "rc_blades", "rc_columns", "rc_geode", "rc_bell", "rc_eaten", "rc_shell", "wk_crush", "wk_refine", "wk_engrave", "wk_rig", "wk_rack", "fd_blind", "fd_fences", "fd_debt", "fd_firebreak", "fd_mirror", "fd_crushed", "fd_boardwalk", "fd_trough", "fd_mapboard", "fd_ropeford", "fd_jetty", "fd_waterlift", "fd_lookout", "fd_rangepost", "mk_crib", "mk_props", "mk_slabfall", "mk_dam", "mk_face", "mk_face_b", "mk_tally", "mk_board", "mk_chute", "mk_plate", "ps_stalls", "ps_mast", "ps_gate", "lv_tent", "lv_standard", "lv_wagon", "lv_frame",
 	"ruin_wall_tall", "ruin_wall_half", "ruin_wall_mid", "ruin_wall_window", "ruin_corner", "ruin_tower", "rune_stone",

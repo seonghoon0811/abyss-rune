@@ -117,7 +117,8 @@ def seams():
     return out
 
 
-R.LINKS += seams()
+if not any(ln[1] == 'wood_01' for ln in R.LINKS):          # 스크립트로 바로 돌리면 이 파일이 두 번 읽힌다
+    R.LINKS += seams()
 
 # ------------------------------------------------------------------ 물건
 T_ = lambda k, x, y, a=0: (f'wd_tree_{k}', x, y, a, .7, 9.0)
@@ -174,16 +175,16 @@ class Wood(K.Sheet):
 
     def islands(self, walk):
         """숲 바닥 안의 줄기: 넓은 데마다 외따로 선 나무. 길은 비우고, 나무 사이로 5m는 남긴다."""
-        ways = unary_union([LineString(p).buffer(w / 2 + 1.6) for p, w, _, _ in self.roads.values()])
-        deep = walk.buffer(-4.6).difference(ways)
+        ways = unary_union([LineString(p).buffer(w / 2 + 3.4) for p, w, _, _ in self.roads.values()])
+        deep = walk.buffer(-3.8).difference(ways)
         x0, y0, x1, y1 = walk.bounds
         n = 0
-        for _ in range(int(deep.area / 14)):
+        for _ in range(int(deep.area / 9)):
             c = (self.rng.uniform(x0, x1), self.rng.uniform(y0, y1))
             if not deep.contains(Point(c)) or any(t.contains(Point(c)) for t in self.taken) or any(math.dist(c, m['at']) < 11 for m in self.markers):
                 continue
             if self.put(self.rng.choice(('wd_tree_a', 'wd_tree_b', 'wd_tree_c')), c, 0, .8, 9.0):
-                self.taken.append(Point(c).buffer(8.5))
+                self.taken.append(Point(c).buffer(6.5))
                 n += 1
                 for k in range(3):
                     t = self.rng.uniform(0, math.tau)
@@ -307,15 +308,15 @@ def gate(s):
 def village(s):
     """푸른숨 마을: 이끼 마당을 둘러 엮은 집 일곱. 등을 켜지 않으므로 마당 가운데 이끼 방석과 결정 하나가 빛의 전부다."""
     c = C['t_blue']
-    s.glade((c[0] + 4, c[1] + 6), 38)
-    for x, y, a, big in ((-22, -14, 60, 1), (-8, -25, 35, 1), (12, -24, 10, 1), (28, -12, -20, 1), (-30, 6, 80, 1), (33, 10, -40, 0), (-20, 26, 60, 0)):
+    s.glade((c[0] + 2, c[1] + 3), 27)
+    for x, y, a, big in ((-13, -8, 60, 1), (-5, -16, 35, 1), (7, -15, 10, 1), (16, -7, -20, 1), (-19, 4, 80, 1), (20, 7, -40, 0), (-14, 17, 60, 0)):
         s.put('wd_weave', (c[0] + x, c[1] + y), a, 2.5, 3.0, force=True)
         s.taken.append(Point(c[0] + x, c[1] + y).buffer(4.6))
     s.puts([('wd_crystal', 0, -2, 20, .8, 1.9), ('wd_mossbed', 2.6, .4, 0, None, 0), ('wd_mossbed', -2.4, .8, 80, None, 0), ('wd_mossbed', .6, 2.6, 140, None, 0), ('log_bench', 4.4, 3.4, 40, None, 0), ('log_bench', -4.2, 3.6, 130, None, 0),
-            ('wd_mossrack', -12, -8, 50, 1.0, 1.6), ('wd_mossrack', 15, -6, 20, 1.0, 1.6), ('wd_mossrack', 18, 14, 60, 1.0, 1.6), ('barrel', -14, 12, 0, .45, 1.0, W(.75)), ('barrel', -13, 13, 0, .45, 1.0, W(.75)), ('sacks', 24, 2, 30, .6, .8)], c)
+            ('wd_mossrack', -8.5, -1.5, 50, 1.0, 1.6), ('wd_mossrack', 9, -5, 20, 1.0, 1.6), ('wd_mossrack', 10, 9, 60, 1.0, 1.6), ('barrel', -9.5, 8, 0, .45, 1.0, W(.75)), ('barrel', -8.6, 8.8, 0, .45, 1.0, W(.75)), ('sacks', 13, 1, 30, .6, .8), ('hide_rack', 1, 14, 30, .8, 1.8), ('traveler_pack', -11, 12, 0, .5, .6)], c)
     s.taken.append(Point(c).buffer(9))
     mark(s, 'glow_village', (c[0] + 4, c[1] + 6), '푸른숨 마을')
-    s.lamp('t_lamp_blue', (c[0] - 26, c[1] + 16), '푸른숨 마을 밖')
+    s.lamp('t_lamp_blue', (c[0] - 33, c[1] + 14), '푸른숨 마을 밖')
     s.quiet = [Point(c).buffer(74)]
     R.pack(s, 't_elite_blue', (760, -1140), 'elite_chest', '정예 무리', look='traveler_pack', cache_name='마을을 떠난 이의 짐')
 
@@ -397,7 +398,8 @@ def north(s):
         s.put('wd_rootarch', (c[0] + x, c[1] + y), a, None, 0, w=w)
     s.puts([('wd_rootwall', -21, -8, 80, 1.2, 1.5), ('wd_rootwall', 21, -10, 0, 1.2, 1.5), ('glow_shrooms', -6, -14, 0, None, 0), ('glow_shrooms', 7, -15, 0, None, 0), ('wd_mossbed', -9, -8, 0, None, 0), ('wd_mossbed', 10, -9, 60, None, 0), ('wd_fern_b', 15, -5, 0, None, 0), ('wd_fern_b', -16, -3, 90, None, 0)], c)
     s.taken.append(Point(c[0], c[1] - 14).buffer(12))
-    mark(s, 'spring_mouth', (c[0], c[1] - 9), '뿌리 굴 들머리')
+    s.landmarks.append(dict(id='spring_hole', look='sinkhole', at=[c[0], c[1] - 13.0], r=4.2, h=8.0, solid=False, name='뿌리 굴 — 뿌리 아래 샘굴로'))
+    R.exit_(s, 'spring_hole', 'spring_01', (c[0] + 2, c[1] - 7), '뿌리 굴 — 뿌리 아래 샘굴로', 'sinkhole', arrive=[-4.0, 2.0])
     s.lamp('t_lamp_spring', (c[0] + 16, c[1] + 12), '뿌리 굴 들머리')
     # 뿌리에 감긴 새김판
     t = (96, -2010)
@@ -468,6 +470,12 @@ def sheet(b, sid):
     rim = [K.lump((x, y), s.rng.uniform(11, 19), s.rng) for x, y in [(i, e) for e in (Y0, Y1) for i in range(X0, X1 + 20, 24)] + [(e, i) for e in (X0, X1) for i in range(Y0, Y1 + 20, 24)]]
     ways = unary_union([LineString(p).buffer(w / 2 + 2) for p, w, _, _ in s.roads.values()])
     clip = R.link(s, here.difference(unary_union(rim).difference(ways)))
+    seen = set()
+    for m in s.markers:                                  # 한 경계를 두 길이 넘으면 id가 겹친다 → 세로 자리까지 적는다
+        if m['type'] == 'walk':
+            if m['id'] in seen:
+                m['id'] += '_%d' % m['at'][1]
+            seen.add(m['id'])
     trails(s, B0)
     scenes = pockets(s, clip)
     roads = unary_union([LineString(p).buffer(w / 2) for p, w, _, _ in s.roads.values()])
@@ -480,7 +488,7 @@ def sheet(b, sid):
         s.puts(g, c, s.rng.uniform(-14, 14))
         s.taken.append(Point(c).buffer(2.5))
     R.fill_lamps(s, clip)
-    s.islands(unary_union(main).difference(Point(C['t_iben']).buffer(30)))
+    s.islands(unary_union(main).difference(unary_union([Point(C[z]).buffer(r) for z, r in OPEN.items()])))
     dress(s, unary_union(main))
     m = s.build(SPAWN[sid], ABOUT[sid], clip)
     for z in m['zones']:
@@ -495,6 +503,10 @@ def sheet(b, sid):
 
 # 길섶의 낮은 것: 구역마다 다른 비율(고사리 · 고사리 떼 · 이끼 방석 · 어린나무)
 SIDE = {'t_glow': (3, 2, 5, 4), 't_giant': (4, 6, 5, 1), 't_quiet': (0, 0, 1, 0), 't_ridge': (0, 0, 1, 0), 't_edge': (2, 1, 3, 6), 't_spring': (4, 4, 5, 2), 't_blue': (3, 3, 6, 1), 't_iben': (3, 1, 2, 1)}
+
+
+# 줄기를 세우지 않는 곳: 싸움 자리와 마을 마당
+OPEN = {'t_iben': 34, 't_blue': 32, 't_spring': 20, 't_hunt': 14, 't_quiet': 14, 't_edge': 16, 't_ridge': 60, 't_gate': 10}
 
 
 def dress(s, walk):
@@ -539,7 +551,11 @@ if __name__ == '__main__':
     for m in F.build(b, only):
         b.fit_rocks(m)
         json.dump(m, open(os.path.join(b.OUT, m['id'] + '.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-    maps = [json.load(open(os.path.join(b.OUT, i + '.json'), encoding='utf-8')) for i in [f'ash_{k:02d}' for k in range(1, 11)] + list(IDS) if os.path.exists(os.path.join(b.OUT, i + '.json'))]
+    import spring_maps
+    json.dump(spring_maps.build(b), open(os.path.join(b.OUT, 'spring_01.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    maps = [json.load(open(os.path.join(b.OUT, i + '.json'), encoding='utf-8')) for i in [f'ash_{k:02d}' for k in range(1, 12)] + list(IDS) + ['spring_01'] if os.path.exists(os.path.join(b.OUT, i + '.json'))]
+    field_index.join(maps)
+    json.dump(next(m for m in maps if m['id'] == 'spring_01'), open(os.path.join(b.OUT, 'spring_01.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     field_index.write(maps, os.path.join(b.OUT, '..', 'field.json'))
-    F.R.LEVELS.update({m['id']: {z['id']: ZONES[z['id']][8] for z in m['zones']} for m in maps if m['id'] in IDS})
+    R.LEVELS.update({m['id']: {z['id']: ZONES[z['id']][8] for z in m['zones']} for m in maps if m['id'] in IDS})
     F.R.write_levels(os.path.join(b.OUT, '..', 'world.json'))

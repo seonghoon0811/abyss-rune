@@ -23,6 +23,7 @@ LAND = {
     'ash_08': (('wild', 'reed', 'blown'), {'l_barn': ('burnt', 'gone', 'cut'), 'l_lake': ('town', 'reed', 'blown')}),
     'ash_09': (('wild', 'left', 'mix'), {'g_river': ('wild', 'reed', 'mix'), 'g_tower': ('keep', 'gone', 'mix')}),
     'ash_10': (('wild', 'left', 'cut'), {}),
+    'ash_11': (('keep', 'left', 'cut'), {'h_watch': ('wild', 'gone', 'mix')}),
 }
 
 # 다음으로 많던 다섯(모델은 tools/assets/wild_kit.py). 갈래 = (길 턱돌, 통나무, 마른 나무, 큰 바위, 흙더미)
@@ -45,6 +46,7 @@ WILD = {
     'ash_07': (('used', 'torn', 'waste', 'cliff', 'mix'), {'s_burn': ('used', 'cut', 'burnt', 'plain', 'ash'), 's_stock': ('robbed', 'cut', 'waste', 'plain', 'ash'), 's_cliff': ('used', 'torn', 'wind', 'cliff', 'beast'), 's_ore': ('rune', 'cut', 'waste', 'cliff', 'dig'), 's_fort': ('rune', 'cut', 'burnt', 'plain', 'ash')}),
     'ash_08': (('sunk', 'water', 'water', 'river', 'mix'), {'l_barn': ('used', 'cut', 'burnt', 'plain', 'ash')}),
     'ash_09': (('used', 'wood', 'wind', 'plain', 'beast'), {'g_river': ('sunk', 'water', 'water', 'river', 'mix'), 'g_field': ('used', 'cut', 'field', 'plain', 'mix'), 'g_quarry': ('robbed', 'cut', 'waste', 'cliff', 'dig')}),
+    'ash_11': (('rune', 'cut', 'waste', 'cliff', 'dig'), {}),
     'ash_10': (('rune', 'cut', 'field', 'plain', 'mix'), {'p_pass': ('rune', 'wood', 'wind', 'cliff', 'mix'), 'p_dark': ('rune', 'wood', 'waste', 'plain', 'dig')}),
 }
 KINDS = ((('curb_stones',), CURB), (('fallen_log',), LOG), ((A, B_, C), TREE), (('boulder_big',), ROCK), (('dirt_heap',), HEAP))

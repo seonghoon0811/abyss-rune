@@ -3179,7 +3179,7 @@ func _build_scatter() -> void:
 				if edge > 0.0 and r < 0.10 and _claim("wd_seed", p, 9.0):   # 뿌리 밑에 돋은 어린 결정: 제 둘레만 물들인다
 					_place_batch("wd_crystal", p, _vr.randf_range(0.7, 1.3), -1.0, _lean_yaw(), -0.05, false)
 					_pools.append(Vector4(p.x, p.y, 2.6, 100.75))
-				elif thick > 0.08 and r < 0.16 + thick * 0.8 and _claim("wd_low", p, 1.25):
+				elif thick > -0.12 and r < 0.34 + thick * 0.9 and _claim("wd_low", p, 1.05):
 					var k := _vr.randf()
 					var m := "wd_fern" if k < 0.4 else ("wd_fern_b" if k < 0.65 else "wd_mossbed")
 					_place_batch(m, p, _vr.randf_range(1.1, 2.1), -1.0, _vr.randf_range(0, TAU), -0.02, false)

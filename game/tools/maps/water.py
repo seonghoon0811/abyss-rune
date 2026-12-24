@@ -52,8 +52,9 @@ def _plots(poly, seed, deg):
 
 
 def flood(s, m, clip):
-    want = COVER.get(m['id'])
-    if not want:
+    want = COVER.get(m['id'], {})
+    streams = unary_union(getattr(s, 'streams', []))                  # 정해 둔 물길(굴): 얕아서 걸어 건넌다
+    if not want and streams.is_empty:
         return
     x0, y0, x1, y1 = [round(v / CELL) * CELL for v in clip.bounds]
     nx, ny = int((x1 - x0) / CELL) + 1, int((y1 - y0) / CELL) + 1
@@ -84,6 +85,8 @@ def flood(s, m, clip):
             if pools:
                 now |= here & inside(unary_union(pools))
         masks[kind] = masks.get(kind, np.zeros(X.shape, bool)) | now
+    if not streams.is_empty:
+        masks['water'] = masks.get('water', np.zeros(X.shape, bool)) | inside(streams)
     m['floods'] = []
     for kind, wet in masks.items():
         wet = ndimage.binary_opening(wet & ~keep[kind], iterations=1)     # 한 칸짜리 웅덩이는 버린다

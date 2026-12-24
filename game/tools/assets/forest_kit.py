@@ -14,7 +14,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from field_kit import (ALLOY, BARK, CLOTH, CUT, IRON, Piece, REED, ROPE, SOIL, STONE, Vector, WOOD, blades, heap, noise, pole, stone)  # noqa: E402
 
-MOSS, LEAF, LUMEN, LEAK, CRYSTAL, HIDE, ROCK, BRICK = "wood_moss", "leaf_wood", "leaf_lumen", "rune_groove_teal", "crystal_teal", "hide", "field_rock", "ash_brick"
+MOSS, LEAF, LUMEN, LEAK, CRYSTAL, HIDE, ROCK, BRICK = "wood_moss", "leaf_wood", "leaf_lumen", "leak_teal", "crystal_teal", "hide", "field_rock", "ash_brick"
 TORN, DARK, BOARD = "wood_torn", "den_dark", "parchment"
 
 
@@ -161,7 +161,7 @@ def wd_tree_a():
     for z, a in ((6.4, .4), (7.8, -1.2), (9.0, 1.9)):
         q = [mid(z), mid(z) + Vector((math.cos(a) * 1.3, math.sin(a) * 1.3, .9)), mid(z) + Vector((math.cos(a) * 2.8 + .5, math.sin(a) * 2.6, 1.3))]
         limb(p, q, .2, .06, n=6, moss=.7, seed=z)
-        leaves(p, q, 9, .5, LEAF, int(z * 10))
+        leaves(p, q, 30, .21, LEAF, int(z * 10))
     p.save("wd_tree_a", both=(LEAF,))
 
 
@@ -171,10 +171,10 @@ def wd_tree_b():
     mid, _ = bole(p, 10, .54, 22, (.4, -.6), fins=6)
     q = [mid(1.6), (1.1, .1, 3.0), (2.3, .3, 5.2), (3.6, .2, 7.6)]
     limb(p, q, .36, .16, n=9, moss=.75, seed=4)
-    leaves(p, q[2:], 8, .5, LEAF, 3)
+    leaves(p, q[2:], 26, .21, LEAF, 3)
     q = [mid(7), mid(7) + Vector((-.6, 1.2, 1)), mid(7) + Vector((-.2, 2.5, 1.5))]
     limb(p, q, .17, .05, n=5, seed=5)
-    leaves(p, q, 8, .5, LEAF, 4)
+    leaves(p, q, 26, .21, LEAF, 4)
     p.save("wd_tree_b", both=(LEAF,))
 
 
@@ -185,7 +185,7 @@ def wd_tree_c():
     for k in (0, 1):
         q = [mid(z) + Vector((math.cos(k * 3 + z * .75), math.sin(k * 3 + z * .75), 0)) * (rad(k * 3 + z * .75, z) + .04) for z in (.1, 1, 2, 3, 4, 5, 6, 7)]
         limb(p, q, .1, .05, n=5, seed=k)
-        leaves(p, q, 14, .34, LEAF, 30 + k)
+        leaves(p, q, 26, .17, LEAF, 30 + k)
     p.save("wd_tree_c", both=(LEAF,))
 
 
@@ -220,12 +220,19 @@ def wd_fern_b():
 
 
 def wd_mossbed():
-    """이끼 방석: 돌과 뿌리 위에 앉은 두툼한 덩이."""
+    """이끼 방석: 땅에 눌어붙은 낮은 덩이. 둥근 돌로 읽히지 않게 낮고 넓으며, 짧은 이끼 순이 결을 흐린다."""
     p, g = Piece(), random.Random(7)
-    for i, (x, y, r, h) in enumerate(((0, 0, .9, .34), (.85, .35, .6, .24), (-.7, .5, .55, .2), (.25, -.75, .5, .18))):
-        heap(p, (x, y, -.03), r, r * .85, h, MOSS, 60 + i, 0, 14, 5)
-    limb(p, [(-1.2, -.2, .0), (-.3, -.35, .2), (.8, -.1, .16), (1.5, .1, -.05)], .11, .05, n=6, seed=2)
-    p.save("wd_mossbed", both=(MOSS,))
+    beds = ((0, 0, 1.0, .17), (.95, .4, .7, .12), (-.8, .5, .65, .1), (.3, -.8, .6, .09))
+    for i, (x, y, r, h) in enumerate(beds):
+        heap(p, (x, y, -.04), r, r * .8, h, MOSS, 60 + i, 0, 14, 5)
+    for i in range(150):
+        x, y, r, h = beds[g.choice((0, 0, 0, 1, 1, 2, 2, 3))]
+        a, k = g.uniform(0, math.tau), math.sqrt(g.random()) * 1.05
+        at = Vector((x + math.cos(a) * r * k, y + math.sin(a) * r * .8 * k, h * max(0, 1 - k * k) - .05))
+        t, L = g.uniform(0, math.tau), g.uniform(.09, .2)
+        d, w = Vector((math.cos(t) * .5, math.sin(t) * .5, 1)) * L, Vector((-math.sin(t), math.cos(t), 0)) * L * .32
+        p.sheet(lambda u, v, at=at, d=d, w=w: at + d * v + w * (u - .5) * (1 - .8 * v), 1, 1, LEAF)
+    p.save("wd_mossbed", both=(LEAF,))
 
 
 def wd_fallen():
