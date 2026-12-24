@@ -381,7 +381,7 @@ func _begin(id: String) -> void:
 		"doechigi":   # 막는 0.4초: 단단한 방패가 앞에 선다
 			rune.light(at + d + Vector3(0, 1.1, 0), SUN_L, 5.0, 5.0, 0.4)   # 손의 방패가 막는다
 		"milmul":     # 문을 밀며 달린다
-			_hold("gate", Vector3(0, 0.0, 1.5), Vector3(1.0, 2.7, 1.0), 1.1)
+			_hold("gate", Vector3(0, -0.15, 2.3), Vector3(1.0, 2.2, 1.0), 1.1)
 		"moli":       # 판 여덟이 몸 둘레를 돈다
 			for k in 8:
 				var p := kit.add("real_shield", -1.0, func(t: float) -> Transform3D:
@@ -423,7 +423,7 @@ func _raise_layer() -> void:
 			var side := d.cross(Vector3.UP)
 			var bow := 0.16 * (k - 2) * (k - 2)
 			return PlateKit.face(player_view.position + d * (0.9 + row * 0.62 - bow) + side * x - Vector3(0, tall * (1.0 - smoothstep(0.02 * k, 0.12 + 0.02 * k, t)), 0),
-				d.rotated(Vector3.UP, -0.16 * (k - 2)), Vector3(0.9, tall, 0.8)), 0.8 + 0.15 * row, 0.05)
+				d.rotated(Vector3.UP, -0.16 * (k - 2)), Vector3(0.9 if (k + row) % 2 == 0 else -0.9, tall, 0.8)), 0.9 if k == 2 else 0.1, 0.05)   # 가운데 조각만 탄다
 		_held.append(p)
 	_dust(player_view.position + _v3(world.player.skill_dir) * 1.4, 4)
 	rune._shake(0.12)
@@ -460,7 +460,7 @@ func _tick_cast(dt: float) -> void:
 			if t < 0.52 and _acc > 0.03:   # 문이 땅을 긁으며 간다
 				_acc = 0.0
 				for s: float in [-1.0, 1.0]:
-					var p := foot + d * 1.7 + d.cross(Vector3.UP) * s * _r(1.6, 2.4)
+					var p := foot + d * 2.5 + d.cross(Vector3.UP) * s * _r(1.6, 2.4)
 					rune.fling(p + Vector3(0, 0.1, 0), -d * _r(2.0, 6.0) + d.cross(Vector3.UP) * s * _r(1.0, 4.0) + Vector3(0, _r(1.0, 4.0), 0), _r(0.04, 0.08), _r(0.2, 0.4), Color(1.0, 0.52, 0.18, 1.4), 10.0, 1.0, 0.06)
 					_dust(p, 1, -d)
 					rune.mark("scorch", p, 0.6, 1.8, Color(1.0, 0.46, 0.14), 1.2)
@@ -502,17 +502,24 @@ func _zone_on(z: Dictionary) -> Dictionary:
 					var tall := _r(3.2, 4.4) * (1.0 - 0.12 * absf((k + 0.5) / c * 2.0 - 1.0))
 					var late := 0.02 * absf(k - c * 0.5)
 					var wide := a.distance_to(b) / c / 1.5
+					var flip := 1.0 if k % 2 == 0 else -1.0
 					var lean := (Vector3.UP + (b - a).normalized() * _r(-0.05, 0.05) + out * _r(-0.02, 0.08)).normalized()
 					rec["props"].append(kit.add("slab", -1.0, func(t: float) -> Transform3D:
-						return PlateKit.face(p - Vector3(0, tall * (1.0 - smoothstep(late, late + 0.13, t)), 0), out, Vector3(wide, tall, 1.0), lean), 1.1, 0.03))
+						return PlateKit.face(p - Vector3(0, tall * (1.0 - smoothstep(late, late + 0.13, t)), 0), out, Vector3(wide * flip, tall, 1.0), lean), 0.1, 0.03))   # 조각마다 같은 홈이 타면 글자가 되풀이된 것처럼 읽힌다 → 돌은 어둡게
 					_dust(p, 2, out if k % 2 == 0 else -out, 1.3)
 					_rocks(p, out, 3, 4.0, 0.2)
+				var cam := get_viewport().get_camera_3d()   # 벽 한 면에 룬 하나가 크게 박혀 탄다(보이는 쪽)
+				var seen := -out if cam != null and out.dot(cam.global_basis.z) < 0.0 else out
+				var mid := a.lerp(b, 0.5) + seen * 0.45
+				rec["props"].append(kit.add("rune", -1.0, func(t: float) -> Transform3D:
+					return PlateKit.face(mid + Vector3(0, lerpf(-1.2, 1.9, smoothstep(0.03, 0.18, t)), 0), seen, Vector3.ONE * 1.25), 1.2, 0.05))
 			rec["light"] = rune.light(at + d * 0.8 + Vector3(0, 1.8, 0), SUN_L, 7.0, 9.0, 99.0, 0.1)
-		"shield_mark":   # 땅에 찍힌 방패 자국: 가라앉은 채 홈만 식어 간다
-			var s := Vector3(rec["r"] * 1.05, rec["r"] * 0.88, 2.0)
-			rec["props"].append(kit.add("shield", -1.0, func(_t: float) -> Transform3D:
-				return PlateKit.face(at - Vector3(0, 0.12, 0), Vector3.UP, s, -d), 0.9, 0.05))
-			rec["light"] = rune.light(at + Vector3(0, 1.4, 0), SUN_L, 5.0, rec["r"] * 1.6, 99.0, 0.15)
+		"shield_mark":   # 방패가 찍힌 자리: 룬 꼴로 눌린 땅의 홈만 타다가 식는다(커다란 판을 눕혀 두면 화면을 덮는 찰흙 판이 된다)
+			var rr: float = rec["r"]
+			rune.relic.press("endure", at, rr * 0.62, 2.6)
+			for k in 3:
+				path.rift(path._ring(at, rr * 0.86, atan2(d.z, d.x) + TAU * k / 3.0 + _r(-0.2, 0.2), 1.3, 0.1), 0.13, 0.1, 2.4, SUN, 0.03 * k)
+			rune.light(at + Vector3(0, 1.4, 0), SUN_L, 2.4, rr * 1.4, 0.9, 0.15)
 		"cage":
 			rec["pts"] = []
 			for k in 8:

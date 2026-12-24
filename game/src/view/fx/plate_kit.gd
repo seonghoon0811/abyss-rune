@@ -17,7 +17,7 @@ func _init() -> void:
 
 ## 이름난 꼴(assets/fx/rune, 짓는 곳 = tools/fx/slab_shapes.py). 앞 = +z, 위 = +y. 성벽·성문은 발이 y 0, 높이 1로 맞춰 쓴다.
 const KINDS := {"shield": ["shield", Vector3.ONE], "disc": ["riposte", Vector3(1, 1, 0.8)], "slab": ["wall", Vector3(1, 0.31, 1)], "gate": ["gate", Vector3(1, 0.3, 1)],
-	"blade": ["lance", Vector3.ONE], "axe": ["axe", Vector3.ONE]}
+	"blade": ["lance", Vector3.ONE], "axe": ["axe", Vector3.ONE], "rune": ["endure", Vector3(1, 1, 0.5)]}
 ## 손에 든 것과 같은 진짜 무기(던진 방패·도끼). [모델, 룬 판과 같은 크기로 맞추는 배, 가운데 자리] — 쓰는 방향도 룬 판과 같다.
 const GEAR: Shader = preload("res://src/view/shaders/fx_gear.gdshader")
 const GEARS := {"real_shield": ["sns_shield", 2.2, Vector3(0, -0.034, 0)], "real_axe": ["ga_axe", 1.08, Vector3(0, 0.295, 0)], "real_twin": ["da_axe", 2.8, Vector3(0, 0.2, 0)]}
