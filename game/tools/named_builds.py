@@ -49,7 +49,7 @@ BUILDS = {
     "bw_harok": dict(wide=1.16, tall=1.1, chest=1.28, hunch=-8, shoulder=0.08, skull=0.84),                             # 가슴을 내민 대장
     "bw_wind": dict(wide=0.9, tall=1.12, hunch=22, cock=20, skull=1.06),                                                # 태엽 풀린 인형처럼 꺾인 고개
     # 무너진 룬 광산
-    "mn_tol": dict(wide=1.08, tall=0.98, chest=1.2, hunch=30, side=-6, chin=8, shoulder=0.06, skull=0.96),                # 여러 해 벽을 찍어 등과 어깨만 굵어진 몸
+    "mn_tol": dict(wide=1.24, tall=0.96, chest=1.32, belly=0.98, hunch=24, side=-8, shoulder=0.1, skull=0.86),                # 여러 해 벽을 찍어 등과 어깨만 굵어진 몸
     # 가라앉은 룬 공방
     "vt_seven": dict(wide=1.1, tall=1.1, chest=1.14, hunch=-10, chin=4, shoulder=0.05, skull=0.9),                      # 팔백 년을 꼿꼿이 선 몸
 }
@@ -63,7 +63,7 @@ GEAR = {
     "bw_hana": ("plate", "crowbar"), "bw_berka": ("sawcrown", "sawblade"), "bw_oth": ("houndskull", ""), "bw_scrap": ("shieldhat", "boss"),
     "bw_gnaw": ("miner", "pick"), "bw_well": ("bucket", "drawhook"), "bw_seon": ("plume", ""), "bw_torv": ("furcap", "axe"),
     "bw_lian": ("arrows", ""), "bw_deed": ("deedbox", "stamp"), "bw_order": ("folded", ""), "bw_harok": ("crest", "maul"), "bw_wind": ("key", ""),
-    "mn_tol": ("listen", "pick"),
+    "mn_tol": ("crust", "greatpick"),
     "vt_seven": ("permit", "doorbar"),
 }
 

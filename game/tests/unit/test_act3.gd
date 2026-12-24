@@ -93,3 +93,42 @@ func test_not_there_before_the_favor() -> void:
 	check(_seven(w) == null, "부탁을 듣기 전에는 없다")
 	var names: Array = World.NAMED_BY_FACTION["vault"]
 	check(not names.has("공방의 파수병 제7호"), "제7호는 하나다")
+
+
+## 점등사 부탁 「반만 남은 설계」(q_c03): 도관 셋은 찬 것부터 데운다. 차례가 틀리면 식고 지키던 것이 깬다. 다 데워야 글판을 뜰 수 있다.
+func test_ducts_in_order() -> void:
+	World.release_made()
+	var w := World.new(default_data(), 1, "ash_01")
+	w.spawn_enabled = true
+	w.set_class("mage")
+	w.player.set_level(30, 0.0)
+	for sid: String in w.quests.cfg["scenes"]:
+		w.quests.said[sid] = true
+	for f: String in ["pro_woke", "q_m04", "q_m04b", "q_m05b"]:
+		w.set_flag(f)
+	w.load_map("dungeon_03_f2")
+	check(w.inter.items[w.inter.index_of("c03_a")]["away"], "부탁을 듣기 전에는 도관에 손댈 수 없다")
+	w.set_flag("c03_ask")
+	w.inter.refresh_people(w)
+	check(not w.inter.items[w.inter.index_of("c03_a")]["away"], "부탁을 들으면 손댈 수 있다")
+	for e: Enemy in w.enemies.duplicate():
+		e.hp = 0.0
+		e.drop_dead()
+	w.player.place(w.nav.nearest_walkable(w.quests.spot("c03_c") + Vector2(1.5, 1.5), 4.0))
+	w.events.drain()
+	w.inter.finish_for_test(w, "c03_c")
+	check(w.places.vigil.is_empty(), "덜 찬 것부터 붙이면 식는다")
+	check(w.enemies.any(func(e: Enemy) -> bool: return e.alive), "지키던 것이 깬다")
+	for st: Array in [["c03_a", "c03_hot1"], ["c03_b", "c03_hot2"], ["c03_c", "c03_hot3"]]:
+		check(w.inter.items[w.inter.index_of("c03_read")]["away"], "다 데우기 전에는 글판이 꺼져 있다")
+		w.player.place(w.nav.nearest_walkable(w.quests.spot(str(st[0])) + Vector2(1.5, 1.5), 4.0))
+		w.inter.finish_for_test(w, str(st[0]))
+		for i in int(24.0 / w.dt):
+			w.player.hp = 1.0e6
+			w.step(PlayerCmd.new())
+			w.events.drain()
+		check(w.flags.has(str(st[1])), "%s 데워짐" % st[0])
+		check(w.inter.is_done(w.inter.items[w.inter.index_of(str(st[0]))]), "데운 도관은 다시 붙일 것이 없다")
+	w.inter.refresh_people(w)
+	w.inter.finish_for_test(w, "c03_read")
+	check(w.flags.has("c03_got"), "글자를 뜬다")

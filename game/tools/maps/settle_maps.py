@@ -290,14 +290,20 @@ def sunken_folk():
         P.append(prop('lantern', at, 45, w=w, glow=[0.6, 1.0, 6.0], after=sol))
     P += [
         npc('npc_hood', 'idle', (-37.2, -8.2), (-28, -10), name='마로', talk='maro', tint=[0.5, 0.48, 0.45], routine=['look_around']),
-        npc('npc_child_f', 'idle', (-40.2, -10.8), (-35, -12), name='니안', talk='nian', tint=OCHRE, routine=['look_around']),
+        npc('npc_child_f', 'idle', (-45.0, -8.1), (-43.7, -9.7), name='니안', talk='nian', tint=OCHRE, routine=['look_around']),
         npc('npc_f3', 'kneel_fix', (-32.6, -16.4), (-31.4, -17.6), name='로웬', talk='rowen', tint=SAGE),
         npc('npc_f3', 'kneel_fix', (-34.6, -18.8), (-33.0, -18.8), name='약초꾼', talk='herbalist_home', tint=[0.56, 0.6, 0.46], after='settled:herbalist'),
-        npc('npc_m4', 'idle', (-45.2, -10.6), (-46.8, -9.4), tint=CLAY, routine=['look_around'], phase=0.9, lines=['위에서 물이 또 새. 그릇 좀 받쳐 놔.']),
+        npc('npc_m4', 'idle', (-47.0, -7.0), (-48.4, -6.0), tint=CLAY, routine=['look_around'], phase=0.9, lines=['위에서 물이 또 새. 그릇 좀 받쳐 놔.']),
         npc('npc_m2', 'look_around', (-28.4, -13.4), (-20, -9), tint=SLATE, routine=['idle'], phase=0.4, lines=['짐승은 이 등빛 안으로는 안 들어와. 밖에선 뛰어.']),
         npc('npc_f2', 'kneel_fix', (-41.6, -5.4), (-42, -6.5), tint=BONE, phase=1.3, lines=['통에 금이 갔네. 버섯즙은 새면 못 지워.']),
     ]
+    # 아이들이 자는 방(점등사 부탁 q_c03): 벽 밑 도관을 따라 깐 잠자리 셋. 부탁을 마치면 도관 옆에 작은 네모 등이 남는다
+    P += [prop('conduit_frag', (-47.2, -13.2), 45), prop('nm_w_bedding', (-45.8, -10.1), 42), prop('nm_w_bedding', (-44.9, -10.9), 48), prop('nm_w_bedding', (-44.0, -11.7), 45),
+          prop('nm_w_roomlamp', (-43.7, -9.7), 45, glow=[0.7, 1.8, 6.0, 'rune'], after='c03_lit'),
+          dict(npc('npc_coat_f', 'idle', (-42.0, -10.9), (-43.7, -9.7), name='에디나', talk='edina_room', tint=[0.95, 0.85, 0.7], coat=[1.2, 1.05, 0.8], after='c03_got', until='later:q_c03'), who='edina'),
+          dict(npc('npc_dig', 'idle', (-41.6, -12.8), (-43.7, -9.7), name='유스트', tint=[0.8, 0.9, 1.1], after='c03_got', until='later:q_c03'), who='yust')]
     M = [dict(id='sunken_folk', type='settle', at=[-37.5, -9.5], zone='u2', name='들밑 마을', flag=sol, r=11.0, r_lit=15.0, home=[-34.0, -8.0])]
+    M.append(dict(id='c03_room', type='interact', what='beacon', at=[-43.7, -9.7], yaw=45, name='등 놓을 자리', flag='c03_lit', after='c03_got', block=0))
     G = [dict(id='u2_cellar', at=[-54.4, -4.1], r=2.8, open=sol)]
     return P, M, G
 
@@ -312,8 +318,8 @@ def survey_camp():
         prop('camp_tent', (39.2, -89.6), 70, w=4.2, r=1.7, h=2.0), prop('crate', (40.2, -86.4), 15, w=0.95, r=0.45, h=0.5), prop('sacks', (41.4, -86.0), 60, r=0.6, h=0.8),
         prop('barrel', (47.8, -94.4), 0, w=0.65, r=0.35, h=0.8),
         prop('st_transit', (48.4, -91.5), 100, r=0.45, h=1.6, glow=[1.4, 0.8, 5.0, 'rune']), prop('st_stakes', (53.2, -92.6), 14, r=0.3, h=0.9),   # g1.3.207 문까지 줄을 띄워 잰다
-        npc('npc_coat_f', 'look_around', (47.2, -91.2), (59, -93), name='에디나', talk='edina', tint=[0.95, 0.85, 0.7], coat=[1.2, 1.05, 0.8], routine=['idle', 'talk']),
-        npc('npc_dig', 'idle', (43.4, -92.6), (42.4, -94.2), name='유스트', talk='yust', tint=[0.8, 0.9, 1.1], routine=['look_around']),
+        npc('npc_coat_f', 'look_around', (47.2, -91.2), (59, -93), name='에디나', talk='edina', tint=[0.95, 0.85, 0.7], coat=[1.2, 1.05, 0.8], routine=['idle', 'talk'], until='c03_got&!later:q_c03'),
+        npc('npc_dig', 'idle', (43.4, -92.6), (42.4, -94.2), name='유스트', talk='yust', tint=[0.8, 0.9, 1.1], routine=['look_around'], until='c03_got&!later:q_c03'),
         npc('npc_coat_m', 'look_around', (49.4, -87.6), (55, -82), tint=[0.46, 0.46, 0.5], routine=['idle'], phase=0.8, name='등탑령 호위', lines=['돌이 숨 쉬는 소리가 나. 나만 들었다고 하지 마.']),
         npc('npc_m', 'look_around', (41.0, -97.0), (36, -92), tint=[0.46, 0.46, 0.5], routine=['idle'], phase=1.6, name='등탑령 호위', lines=['저 문, 어제보다 따뜻해.']),
         *B.haul('npc_m4', (42.4, -87.0), (41.2, -87.4), (45.2, -90.6), (46.4, -90.6), tint=CLAY, phase=0.2, name='짐꾼', lines=['측량 막대만 서른 개야. 허리가 남아나나.']),
@@ -336,7 +342,7 @@ MURMUR = {
     'trapper': (['넷은 부수고 하나는 물고 갔다.'],), 'runaway': (['거기 누구야. 나 빈손이야.'],),
     'lost_guard': (['이 바위 아까도 봤는데.'],), 'rian_home': (['쿵, 쿵, 쉬고, 쿵.'],), 'runaway_home': (['여섯 줄째.'],),
     'maro': (['머리 조심하십쇼. 거기 들보.'],), 'nian': (['움직이면 엄마가 못 찾는댔어.'], 'q_s02', ['두 번 묶었어요. 봐요.']),
-    'rowen': (['셋째 줄이 또 시들었네.'],), 'herbalist_home': (['심술이는 물 주면 삐져.'],), 'edina': (['이백사십. 아니, 이백사십하나.'],),
+    'rowen': (['셋째 줄이 또 시들었네.'],), 'herbalist_home': (['심술이는 물 주면 삐져.'],), 'edina': (['이백사십. 아니, 이백사십하나.'],), 'edina_room': (['애들 발이 차네. 여기 둬야겠다.'],),
     'yust': (['저도 이백사십 나왔어요.'],), 'singer_rian': (['첫 등은 어머니가 들고.'],), 'herbalist': (['무릎아, 조금만 더.'],),
     'fading_one': (['달다. 물이 달았어.'],)}
 
