@@ -18,7 +18,8 @@ void vertex() {
 	float jag = textureLod(noise3, vec3(UV.y * 0.23, sign(UV.x) * 0.31 + seed, 0.2), 0.0).r - 0.5;
 	float jag2 = textureLod(noise3, vec3(UV.y * 0.9, sign(UV.x) * 0.17 + seed, 0.7), 0.0).g - 0.5;
 	float sway = textureLod(noise3, vec3(UV.y * 0.11, seed, 0.5), 0.0).g - 0.5;
-	VERTEX += NORMAL * UV2.y * (UV.x * wide * (0.75 + 1.3 * jag + 0.7 * jag2) + sway * 1.5 * smoothstep(0.0, 0.1, UV2.x) * smoothstep(1.0, 0.9, UV2.x));
+	float rough = min(1.0, 0.55 / max(UV2.y, 0.01));   // 넓은 틈일수록 들쭉날쭉함은 m로 묶는다(안 묶으면 판이 톱니로 접혀 구겨진 종이처럼 보인다)
+	VERTEX += NORMAL * UV2.y * (UV.x * wide * (0.75 + (1.3 * jag + 0.7 * jag2) * rough) + sway * rough * 1.5 * smoothstep(0.0, 0.1, UV2.x) * smoothstep(1.0, 0.9, UV2.x));
 }
 
 vec2 cell(vec2 p) {

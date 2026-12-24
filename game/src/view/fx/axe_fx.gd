@@ -6,7 +6,7 @@ extends Node3D
 const SKILLS := ["baramgaebi", "jangjak", "gorang", "seongkeum", "maetdol", "geuruteogi", "byeorang", "ure", "areumdeuri", "supgil", "neodeol", "goljjagi"]
 const ZONES := ["pillars", "rift"]
 const EMBER := Color(1.0, 0.46, 0.13)
-const CHASM := Color(0.36, 0.13, 0.17)   ## 벌어진 틈 바닥: 거의 검은 자줏빛, 밝은 데만 식는 숯
+const CHASM := Color(0.42, 0.12, 0.07)   ## 벌어진 틈 바닥: 거의 검고, 껍질 사이로만 깊은 잿불
 const VIOLET := Color(0.44, 0.24, 0.62)
 
 var world: World
