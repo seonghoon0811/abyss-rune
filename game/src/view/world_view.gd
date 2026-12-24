@@ -637,6 +637,8 @@ func lower_graphics() -> String:
 
 func on_events(list: Array[Dictionary]) -> void:
 	for e in list:
+		if e["kind"] == &"skill_strike":
+			rune_fx.sigil(e)
 		if shield_fx.on_event(e):
 			e["form_drawn"] = true
 			e["rune_drawn"] = true
