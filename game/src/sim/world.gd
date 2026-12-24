@@ -3905,6 +3905,7 @@ func _tick_enemies() -> void:
 		_check_bark(e)
 	_tick_enemy_pending()
 	_separate_enemies()
+	_give_room(dt)
 	# 죽은 몸은 3초 뒤 치운다
 	for i in range(active.size() - 1, -1, -1):
 		var e := active[i]
@@ -3990,6 +3991,31 @@ func _separate_enemies() -> void:
 				e.pos = keep
 			xs[i] = e.pos.x
 			ys[i] = e.pos.y
+
+
+## 이름 있는 적과 보스 곁은 비운다(g1.3.556): 졸개가 몸에 붙어 서면 위에서 볼 때 그 사람의 몸짓이 다 가려졌다.
+## 치고 있는 졸개는 그대로 두고, 걷거나 기다리는 졸개만 천천히 바깥으로 흘려보낸다.
+const ROOM := 1.5         ## 몸과 몸 사이에 비워 두는 거리(m)
+const ROOM_SPEED := 3.2   ## 가장 가까울 때 흘려보내는 빠르기(m/s)
+func _give_room(dt: float) -> void:
+	var heads: Array[Enemy] = []
+	for e in active:
+		if (e.rank == "named" or e.rank == "boss") and e.targetable() and e.state != Enemy.State.IDLE:
+			heads.append(e)
+	if heads.is_empty():
+		return
+	for o in active:
+		if o.rank != "normal" or o.state != Enemy.State.CHASE:
+			continue
+		for h in heads:
+			var d := o.pos - h.pos
+			var l := d.length()
+			var far := h.radius + o.radius + ROOM
+			if l >= far or l < 1e-3:
+				continue
+			var to := o.pos + d / l * minf(ROOM_SPEED * (far - l) / ROOM * dt, far - l)
+			if nav.walkable(to):
+				o.pos = to
 
 
 ## 무거운 몸(정예·네임드·보스, g1.3.34): 주인공이 몸으로 밀어도 꿈쩍하지 않고, 주인공이 막힌다.

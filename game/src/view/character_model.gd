@@ -142,6 +142,7 @@ const GIANT_BODIES := ["foe_lampkeeper", "foe_gatekeeper", "foe_morc", "foe_colo
 	"foe_garrison_husk", "foe_garrison_archer", "foe_faceless_shield", "foe_lamp_husk", "foe_berhan", "foe_sien"]
 const RIM_SHADER: Shader = preload("res://src/view/shaders/rim.gdshader")
 const BEHIND_SHADER: Shader = preload("res://src/view/shaders/behind.gdshader")
+const BEHIND_FOE_SHADER: Shader = preload("res://src/view/shaders/behind_foe.gdshader")
 ## g1.3.65: 몸에 박힌 룬 결정도 배경의 빛 결정과 같은 셰이더(어두운 유리 몸 + 모서리·안쪽 결만 빛남)로 —
 ## 통째로 빛나는 재질은 고급 그래픽에서 납작한 주황 꽃잎처럼 보였다(실사 몸 캡처)
 const RUNE_STONE_SHADER: Shader = preload("res://src/view/shaders/rune_husk.gdshader")
@@ -1355,6 +1356,15 @@ func set_edge(k: float, c: Color, top := 0.0) -> void:
 		_overlay.set_shader_parameter(&"edge_color", c)
 		_overlay.set_shader_parameter(&"edge_top", top)
 	set_overlay(0.0, 0.0)
+
+
+## 가려져도 자리가 보이게(이름 있는 적). set_edge로 덧그리기가 켜져 있어야 한다.
+func show_behind() -> void:
+	if _overlay != null and _overlay.next_pass == null:
+		var m := ShaderMaterial.new()
+		m.shader = BEHIND_FOE_SHADER
+		m.render_priority = 1   # 모든 조각의 표시가 먼저 그려진 뒤
+		_overlay.next_pass = m
 
 
 ## 몸에 붙은 불·전기(룬을 건 기술에 맞음). RuneFx가 매 프레임 줄여 넣고, set_overlay가 그린다.
