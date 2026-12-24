@@ -102,7 +102,7 @@ func test_zone_mix_is_followed() -> void:
 		var mixes: Dictionary = w.data.section("spawn")["mix"]
 		var count := {}
 		for e in w.enemies:
-			if e.rank != "" or w.map.spawn.distance_to(e.home) < 200.0:   # 야영지 둘레는 약한 짐승만(camp_calm)
+			if e.rank != "normal" or w.map.spawn.distance_to(e.home) < 200.0:   # 야영지 둘레는 약한 짐승만(camp_calm)
 				continue
 			var id := "%s.%s" % [map_id, w.map.zone_at(e.home).get("id", "")]
 			if mixes.has(id):

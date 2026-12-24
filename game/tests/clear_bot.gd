@@ -50,6 +50,7 @@ func _run(arg: Dictionary) -> Dictionary:
 	var foe := -1
 	var pick_t := 0.0
 	var near := INF
+	var road := INF
 	var stuck := 0.0
 	var walk := 0.0
 	var down := 0
@@ -66,22 +67,31 @@ func _run(arg: Dictionary) -> Dictionary:
 		var e: Enemy = w.enemy_by_id(foe) if foe >= 0 else null
 		if e == null or e.hp <= 0.0 or pick_t <= 0.0:
 			var was := foe
-			e = _next(w, pl, skip)
-			if e == null:
+			var near_by := _next(w, pl, skip)
+			if near_by == null:
 				break
+			# 노리던 적이 있으면 눈앞(12m)에 다른 적이 보일 때만 바꾼다. 거리만 보고 고르면 담 너머 둘 사이를 오가며 제자리에 섰다
+			if e == null or e.hp <= 0.0 or skip.has(foe) or (near_by.pos.distance_to(pl.pos) < 12.0 and w.nav.line_clear(pl.pos, near_by.pos)):
+				e = near_by
 			foe = e.id
 			pick_t = 0.5
 			if foe != was:
 				near = INF
+				road = INF
 				stuck = 0.0
 			path = w.nav.find_path(pl.pos, e.pos)
 		var d := pl.pos.distance_to(e.pos)
+		var left := w.nav.path_length(pl.pos, e.pos) if pick_t == 0.5 else INF   # 돌아가는 길도 가까워지는 것으로 친다
+		if left < road - 0.5:
+			road = left
+			stuck = 0.0
 		if d < near - 0.5 or d < reach + 4.0:
 			near = minf(near, d)
 			stuck = 0.0
 		stuck += w.dt
 		if stuck > 45.0:   # 45초 동안 가까워지지 못하면 못 가는 곳으로 적고 넘어간다
 			skip[foe] = e.pos
+			print("  못 감: 나 %s → 적 %s 길 %d마디 %s" % [pl.pos, e.pos, path.size(), path.slice(0, 3)])
 			foe = -1
 			continue
 		var danger := 99.0
