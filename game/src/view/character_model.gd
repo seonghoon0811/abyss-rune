@@ -504,12 +504,28 @@ static var _fur_mats: Dictionary = {}
 
 
 ## 새로 빚은 짐승의 살과 털(tools/assets/beast_kit.py): 색은 정점 색에 있고, 살은 주름 결을 얹는다. 다섯 종류가 같은 재질을 나눠 쓴다.
+## 고급 그리기(윈도우판)에서 살·천·돌 밝기에 곱하는 값(g1.3.558). 바탕색을 1.7배로 올린 것은 가벼운 그리기 화면에 맞춘 값이라,
+## 빛을 선형으로 더하는 고급 그리기에서는 천과 돌이 하얗게 타 몸의 결이 다 사라졌다. 눈으로 볼 때는 꼭 고급 그리기로(tests/named_line.gd --gfx=2).
+const FP_HIDE := 0.62
+const FP_STONE := 0.44
+
+
+static func _hide_k(stone := false) -> float:
+	if not Graphics.is_forward_plus():
+		return 1.0
+	return FP_STONE if stone else FP_HIDE
+
+
+static func _shade(c: Color, k: float) -> Color:
+	return Color(c.r * k, c.g * k, c.b * k, c.a)
+
+
 static func _hide_mat(nm: String) -> StandardMaterial3D:
 	if not _fur_mats.has(nm):
 		var m := StandardMaterial3D.new()
 		m.resource_name = nm
 		m.vertex_color_use_as_albedo = true
-		m.albedo_color = Color(1.75, 1.72, 1.68)   # 어두운 들판에서도 몸이 읽히게
+		m.albedo_color = _shade(Color(1.75, 1.72, 1.68), _hide_k())   # 어두운 들판에서도 몸이 읽히게
 		m.rim_enabled = true
 		m.rim = 0.55
 		m.rim_tint = 0.4
@@ -532,7 +548,7 @@ static func giant_mat(nm: String) -> StandardMaterial3D:
 		var m := StandardMaterial3D.new()
 		m.resource_name = nm
 		m.vertex_color_use_as_albedo = true
-		m.albedo_color = Color(1.9, 1.85, 1.75) if iron else Color(1.7, 1.7, 1.75)
+		m.albedo_color = _shade(Color(1.9, 1.85, 1.75) if iron else Color(1.7, 1.7, 1.75), _hide_k())
 		m.metallic = 0.75 if iron else 0.0
 		m.roughness = 0.42 if iron else 0.92
 		m.metallic_specular = 0.5 if iron else 0.2
@@ -545,7 +561,7 @@ static func giant_mat(nm: String) -> StandardMaterial3D:
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		if nm == "boss_stone":   # 다듬은 고대 돌: 면마다 다른 밝기는 정점 색, 결은 바위 결로 잘게
 			m.albedo_texture = load("res://assets/textures/cliff_rock_diff.jpg")
-			m.albedo_color = Color(2.5, 3.3, 4.5)
+			m.albedo_color = _shade(Color(2.5, 3.3, 4.5), _hide_k(true))
 			m.roughness = 0.78
 			m.metallic_specular = 0.35
 			m.rim_enabled = false
@@ -761,7 +777,7 @@ func _ghoul_glow(rags_tint := Color.WHITE) -> void:
 					m.albedo_color = DRALL_SIGNAL * 0.6
 					m.emission_enabled = true
 					m.emission = DRALL_SIGNAL
-					m.emission_energy_multiplier = 1.6
+					m.emission_energy_multiplier = 0.9
 				"foe_glow_gk":   # 문지기 룬 홈 — 녹회빛으로 희미하게 숨 쉼(보스 고유 색)
 					m.albedo_color = Color(0.5, 0.62, 0.54)
 					m.emission_enabled = true
@@ -1005,9 +1021,11 @@ const SHARDS := ["husk_rune", "ghoul_rune", "crystal_light", "foe_glow_gold"]
 static var _bare: Dictionary = {}   ## 원래 메시 → 결정을 뺀 메시
 
 
-func add_heart(def: Array) -> void:
-	for n: Node in _model.find_children("*", "MeshInstance3D", true, false):
-		_strip_shards(n as MeshInstance3D)
+## 보스는 몸에 돋은 빛이 저마다의 표시라 그대로 둔다(bare = false).
+func add_heart(def: Array, bare := true) -> void:
+	if bare:
+		for n: Node in _model.find_children("*", "MeshInstance3D", true, false):
+			_strip_shards(n as MeshInstance3D)
 	var bone := skeleton.find_bone(str(def[1]))
 	if bone < 0:
 		return
@@ -3170,16 +3188,19 @@ func _stop_step() -> bool:
 static var _tinted: Dictionary = {}
 
 
-func tint_body(c: Color) -> void:
-	if c == Color.WHITE:
+## lift = 이름 있는 적을 졸개보다 밝히는 배율. 고급 그리기에서 이미 밝은 살·천(_hide_mat·giant_mat)에는 곱하지 않는다(하얗게 탄다).
+func tint_body(tone: Color, lift := 1.0) -> void:
+	if tone == Color.WHITE and lift == 1.0:
 		return
+	var fp := Graphics.is_forward_plus()
 	for n: Node in _model.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		for i in mi.mesh.get_surface_count():
 			var m := mi.get_active_material(i) as StandardMaterial3D
 			if m == null:
 				continue
-			var key := "%d|%s" % [m.get_instance_id(), c.to_html()]
+			var c := tone if fp and m.vertex_color_use_as_albedo else _shade(tone, lift)
+			var key := "%d|%s" % [m.get_instance_id(), c]
 			if not _tinted.has(key):
 				var d := m.duplicate() as StandardMaterial3D
 				d.albedo_color = Color(m.albedo_color.r * c.r, m.albedo_color.g * c.g, m.albedo_color.b * c.b, m.albedo_color.a)

@@ -83,6 +83,20 @@ PACK = {"logs": 0.62, "planks": 0.7, "bucket": 0.72, "horn": 0.74, "scales": 0.7
         "millstone": 0.66, "crowpole": 0.8, "standard": 0.84, "yoke": 0.84, "candles": 0.84, "shackles": 0.74, "quarry": 0.84}
 
 
+# 몸에 박힌 룬 하나(g1.3.558): [룬, 자리, 크기]. 룬은 그 사람의 싸움을 따르고, 모델 = assets/runes(RuneHeart).
+# 자리 c 가슴 · l 왼 어깨 · r 오른 어깨 · b 배 · h 머리 위. 머리에 큰 것을 쓴 사람은 어깨로, 짐이 어깨를 덮는 사람은 가슴으로.
+SPOTS = {"c": ["spine_03", [0.0, 1.42, 0.29], [45, 0]], "l": ["spine_03", [0.27, 1.56, 0.08], [65, 25]], "r": ["spine_03", [-0.27, 1.56, 0.08], [65, -25]], "b": ["spine_02", [0.0, 1.20, 0.30], [55, 0]]}
+HEARTS = {
+    "abbey_dor": ["gust", "c", 0.24], "abbey_boos": ["lamp", "b", 0.24], "abbey_mion": ["echo", "c", 0.24], "abbey_kaz": ["hunt", "l", 0.24], "abbey_odan": ["awaken", "c", 0.24],
+    "abbey_ben": ["awaken", "c", 0.26], "abbey_hagen": ["bladewind", "c", 0.26], "abbey_yurie": ["chain", "c", 0.25], "abbey_ire": ["runelight", "c", 0.26], "abbey_morte": ["awaken", "c", 0.25],
+    "abbey_ember": ["lamp", "c", 0.34], "abbey_moog": ["endure", "c", 0.34], "abbey_26": ["echo", "b", 0.32],
+    "elda": ["lamp", "c", 0.24], "xbow_ned": ["hunt", "c", 0.24], "bren": ["chain", "c", 0.26], "wax_priest": ["lamp", "c", 0.26], "orban": ["runelight", "c", 0.26],
+    "bw_rok": ["riposte", "c", 0.24], "bw_hana": ["sweep", "c", 0.24], "bw_berka": ["bladewind", "c", 0.28], "bw_well": ["sweep", "c", 0.24], "bw_oth": ["hunt", "c", 0.24],
+    "bw_scrap": ["endure", "c", 0.26], "bw_deed": ["echo", "c", 0.30], "bw_seon": ["awaken", "c", 0.24], "bw_torv": ["lamp", "c", 0.24], "bw_lian": ["chain", "c", 0.24],
+    "bw_order": ["awaken", "c", 0.26], "bw_harok": ["endure", "c", 0.30], "bw_gnaw": ["gust", "c", 0.26], "bw_wind": ["gust", "c", 0.30],
+}
+
+
 def main():
     bal = json.loads(BAL.read_text())
     foes = bal["named"]["foes"]
@@ -96,6 +110,8 @@ def main():
         foes[k]["cap"] = cap
         if held:
             foes[k]["held"] = held
+    for k, (rune, at, size) in HEARTS.items():
+        foes[k]["heart"] = [rune, *SPOTS[at], size]
     for f in foes.values():
         if f["kind"] not in BIG:
             f["scale"] = SIZE[f["tier"]]

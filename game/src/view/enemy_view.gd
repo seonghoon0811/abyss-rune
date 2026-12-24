@@ -230,10 +230,7 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 		model.scale = Vector3(float(bd.get("wide", 1.0)), float(bd.get("tall", 1.0)), float(bd.get("wide", 1.0))) * scale_k
 	var tint: Array = cfg.get("tint", [])
 	var lift := NAMED_LIFT if e.rank == "named" and not beastly else 1.0
-	if tint.size() == 3:
-		model.tint_body(Color(float(tint[0]) * lift, float(tint[1]) * lift, float(tint[2]) * lift))
-	elif lift > 1.0:
-		model.tint_body(Color(lift, lift, lift))
+	model.tint_body(Color(float(tint[0]), float(tint[1]), float(tint[2])) if tint.size() == 3 else Color.WHITE, lift)
 	if twisted and _body.begins_with("foe_rune_"):
 		model.twist_crystals()
 	if str(cfg.get("weapon", "")) == "blade" and str(cfg.get("held", "")) == "":
@@ -266,7 +263,7 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 	if str(cfg.get("cap", "")) != "":
 		model.add_headgear(str(cfg["cap"]))
 	if cfg.has("heart"):
-		model.add_heart(cfg["heart"])
+		model.add_heart(cfg["heart"], e.rank == "named")
 	if _fly > 0.0:
 		_add_ground_shadow(float(cfg.get("radius", 0.4)) * 2.2)
 	if cfg.has("aura"):
