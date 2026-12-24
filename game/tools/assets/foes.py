@@ -497,9 +497,11 @@ def wrapped(T, kind, d):
     hw = np.zeros(len(T.bones)); hw[T.bones.index("Head")] = 1
     y1 = np.percentile(P[P[:, 2] > c[2]][:, 1], 98)
     back = max(c[1] + .080, min(y1, c[1] + .1))
-    q = p.lump(np.array([0, (c[1] - .02 + back) / 2, c[2] - .012]), (.074, (back - c[1] + .034) / 2, .100), hw, dye("soot") * .55, "ppl_tunic", .9)
-    q["U"] = .45 + q["U"] * .1
-    T.add(q | {"still": True})
+    q = p.lump(np.array([0, (c[1] - .02 + back) / 2, c[2] - .012]), (.146, back - c[1] + .034, .205), hw, dye("soot") * .55, "ppl_tunic", .9)
+    nape = p.lump(np.array([0, c[1] + .030, c[2] - .095]), (.125, .112, .150), hw, dye("soot") * .55, "ppl_tunic", .9)
+    for q in (q, nape):
+        q["U"] = .45 + q["U"] * .1
+        T.add(q | {"still": True})
 
 
 def blade(T, prof, thick=.0075, grip=.20, d="iron", shift=.05, wrap="hide_r"):
@@ -761,7 +763,7 @@ def levy_kit(T, plates=True, sides="lr", brim=.205, thigh=True, face=None, helme
         greave(T, s)
     if thigh:
         tassets(T)
-    neck_scarf(T, "levy_scarf", [q for q in T.parts if q["mat"] in ("ppl_tunic",)])
+    neck_scarf(T, face or "levy_scarf", [q for q in T.parts if q["mat"] in ("ppl_tunic",)])
     if face:
         mask(T, face)
     if helmet:

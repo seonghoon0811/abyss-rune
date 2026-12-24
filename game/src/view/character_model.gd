@@ -1159,7 +1159,7 @@ func add_headgear(what: String) -> void:
 	var h := skeleton.find_bone("Head")
 	if h < 0:
 		return
-	if _made_of in GEARED:
+	if _made_of in GEARED and not PeopleLook.FACES.has(_made_of):   # 새 몸이 쓴 천과 입 가리개는 그대로 둔다
 		GearTrim.cut(skeleton, _model, "Head", HEAD_AT, 0.165)
 	if _relic_kit == null:
 		_relic_kit = EnvKit.new()
@@ -1190,7 +1190,9 @@ func add_held(what: String) -> void:
 	skeleton.add_child(att)
 	var rest := skeleton.get_bone_global_rest(h)
 	var grip := rest.origin.lerp(skeleton.get_bone_global_rest(skeleton.find_bone("middle_01_r")).origin, 0.75)
-	if _made_of in GEARED:
+	if _made_of in OWN_BLADE:
+		GearTrim.cut(skeleton, _model, "hand_r", grip, 0.0, ["ppl_iron", "ppl_leather"])
+	elif _made_of in GEARED:
 		GearTrim.cut(skeleton, _model, "hand_r", grip, 0.09)
 	var pole := Node3D.new()
 	pole.transform = rest.affine_inverse() * Transform3D(Basis(Vector3.LEFT, Vector3.BACK, Vector3.UP), grip)

@@ -127,7 +127,7 @@ static func dress_foe(model: Node3D, body: String, face := 0) -> void:
 				mi.set_surface_override_material(i, null)
 			mi.mesh = _parts[who][0]
 			mi.skin = _parts[who][1]
-		mi.lod_bias = 0.6
+		mi.lod_bias = 0.35
 		for i in mi.mesh.get_surface_count():
 			var nm := mi.mesh.surface_get_material(i).resource_name
 			mi.set_surface_override_material(i, _mat(nm) if is_ours(nm) else tool_mats.get(nm))
