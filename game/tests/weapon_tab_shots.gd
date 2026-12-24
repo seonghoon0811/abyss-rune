@@ -4,6 +4,7 @@ extends SceneTree
 ##   xvfb-run -a -s "-screen 0 1600x900x24" godot --path game --rendering-driver opengl3 --resolution 1600x900 \
 ##     -s res://tests/weapon_tab_shots.gd -- --out=/tmp/weapon_tab
 var _out := "/tmp/weapon_tab"
+var _cls := "hunter"   ## --class=berserker: 파수꾼의 새 무기 셋
 var _main: Node
 var _n := 0
 
@@ -12,6 +13,8 @@ func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			_out = arg.substr(6)
+		elif arg.begins_with("--class="):
+			_cls = arg.get_slice("=", 1)
 	DirAccess.make_dir_recursive_absolute(_out)
 	GameData.wip_force = false
 	_run.call_deferred()
@@ -61,8 +64,8 @@ func _run() -> void:
 	var world: World = _main.get("world")
 	var hud: Hud = _main.get("hud")
 	var win := hud.window
-	if world.player.class_id != "hunter":
-		world.set_class("hunter")
+	if world.player.class_id != _cls:
+		world.set_class(_cls)
 	await _wait(10)
 	var g := world.player.growth
 	g.set_open_all(false)
@@ -71,7 +74,8 @@ func _run() -> void:
 	world.player.set_level(5, 0.0)
 	world.player.rebuild_skills()
 	var guard := 0
-	while not (g.flags.has("kit_hx") and g.flags.has("kit_hvx")) and guard < 600:
+	var gifts := (world.data.kits() as Dictionary).keys().filter(func(k: Variant) -> bool: return not str(k).begins_with("_") and str(k) != world.data.default_weapon())
+	while not gifts.all(func(k: Variant) -> bool: return g.flags.has("kit_" + str(k))) and guard < 900:
 		guard += 1
 		await process_frame
 	print("받음 ", g.flags.keys(), " 소지품 ", g.bag.map(func(it: Dictionary) -> String: return str(it["name"])))
