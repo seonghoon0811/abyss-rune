@@ -140,6 +140,10 @@ def smooth(A, W, names, P):
     return np.einsum("vb,bij,vj->vi", W, M, np.c_[P, np.ones(len(P))])
 
 
+# 요즘 장신구(진주 목걸이·귀걸이): 그림 자리로 찾아 뺀다
+JEWEL = {"Female_Adult_15": [("head", 0, 0, .105, .06)], "Female_Adult_02": [("head", .12, .66, .20, .78)]}
+
+
 class Avatar:
     """npz 하나. 뼈는 우리 이름으로 모으고, 삼각형마다 갈래(hand·feet·legs·sleeve·torso·head·hair·…)를 매긴다."""
     cache = {}
@@ -171,6 +175,36 @@ class Avatar:
         for i, m in enumerate(self.mats):
             if not m.endswith("_body") and m != "f204":
                 self.cls[self.M == i] = m.split("_")[-1]
+        for part, u0, v0, u1, v1 in JEWEL.get(name, []):
+            q = self.U[self.F].mean(1) * [1, -1] + [0, 1]
+            self.cls[(self.cls == part) & rng(q[:, 0], u0, u1) & rng(q[:, 1], v0, v1)] = "jewel"
+        if "Female" in name:
+            self.studs()
+
+    def studs(self):
+        """귀 언저리에 따로 뜬 작은 도형 = 귀걸이."""
+        k = weld(self.P)
+        for part in ("head", "opacity"):
+            t = np.where(self.cls == part)[0]
+            if not len(t):
+                continue
+            p = np.arange(k.max() + 1)
+
+            def find(a):
+                while p[a] != a:
+                    p[a] = p[p[a]]
+                    a = p[a]
+                return a
+            for a, b, c in k[self.F[t]]:
+                ra = find(a)
+                p[find(b)] = ra
+                p[find(c)] = ra
+            g = np.array([find(a) for a in k[self.F[t][:, 0]]])
+            for i in np.unique(g):
+                q = self.P[self.F[t[g == i]].ravel()] - self.J["Head"]
+                m, e = (q.min(0) + q.max(0)) / 2, q.max(0) - q.min(0)
+                if .045 < abs(m[0]) < .10 and -.03 < m[2] < .075 and -.05 < m[1] < .05 and e.max() < .07:
+                    self.cls[t[g == i]] = "jewel"
 
     def islands(self):
         """펼친 그림에서 이어진 조각 번호."""
@@ -259,6 +293,8 @@ def paint_mask(U, F, size, grow=5):
 
 # 지금 시대 옷으로 읽히는 자리(골지 깃·단추 단·소매 줄무늬)를 곁의 민무늬 천으로 덮는다: (u0, v0, u1, v1, 가져올 du, dv)
 PATCH = {
+    "tunic": [(.470, .505, .540, .745, -.072, 0), (.532, .590, .612, .712, -.137, 0), (.092, .680, .126, .790, .034, 0), (.884, .680, .908, .790, -.028, 0)],
+    "robe": [(.482, .520, .535, .735, -.055, .02), (.530, .580, .615, .700, -.13, .02)],
     "dress": [(.03, .500, .40, .548, 0, .052), (.60, .500, .97, .548, 0, .052), (.115, .42, .165, .60, .06, 0), (.835, .42, .885, .60, -.06, 0)],
     "hood": [(.484, .385, .522, .510, -.075, .01), (.340, .015, .372, .235, .034, 0), (.622, .015, .655, .235, -.034, 0)],
 }
@@ -317,6 +353,14 @@ def cloth_texture(av, name, tri, size, out):
     r = srgb(np.clip(g[..., None] * hue, 0, 1))
     r[~m] = srgb(MID)
     r = np.clip(plain(patched(r, name), m, name, .05), 0, 1)
+    if k > 1.3:                                                                # 때와 닳은 자리: 큰 얼룩·튄 흙 점·보풀 인 데
+        g_ = np.random.default_rng(len(name) * 7 + ord(name[0]))
+        cloud = lambda c: np.asarray(Image.fromarray(g_.normal(size=(c, c)).astype(np.float32)).resize((size, size), Image.BICUBIC))
+        big, mid_, small = cloud(9), cloud(26), cloud(110)
+        dirt = np.clip((big * .7 + mid_ * .5 - .45) / 1.3, 0, 1) * .22 + np.clip((small + mid_ * .5 - 1.9) / 1.2, 0, 1) * .08
+        rub = np.clip((cloud(14) * .7 + cloud(150) * .5 - 1.0) / .9, 0, 1) * .12
+        w_ = m[..., None] * 1.0
+        r = np.clip(r * (1 - dirt[..., None] * [.80, .95, 1.10] * w_) + rub[..., None] * w_ * .6, 0, 1)
     for u0, v0, u1, v1 in BAND.get(name, []):
         x0, y0, x1, y1 = (int(v * size) for v in (u0, v0, u1, v1))
         r[y0:y1, x0:x1] = .30 + .06 * (r[y0:y1, x0:x1] - r[y0:y1, x0:x1].mean())
@@ -562,33 +606,65 @@ def rims(p, where=None):
 
 
 ROWS = 8
+SAME = (0, 4, 5, 7)     # 물들이지 않은 천빛 단
 
 
-def trim(p, row, wide, dye=(1, 1, 1), lift=.0035, where=None, mat="ppl_trim", least=.12):
+def joined(lines, P, gap=.045):
+    """옷감이 살짝 벌어져 끊긴 가장자리 줄끼리 잇는다."""
+    lines = [[list(a), b, c] for a, b, c in lines]
+    i = 0
+    while i < len(lines):
+        for j in range(len(lines)):
+            a, b = lines[i], lines[j]
+            if i != j and not a[2] and not b[2] and np.linalg.norm(P[a[0][-1]] - P[b[0][0]]) < gap:
+                a[0] += b[0]
+                a[1] = np.r_[a[1], b[1]]
+                del lines[j]
+                i = -1
+                break
+        i += 1
+    return lines
+
+
+def trim(p, row, wide, dye=(1, 1, 1), lift=.0027, where=None, mat="ppl_trim", least=.12):
     """옷 끝을 따라 도는 단(두께 있음). row = 단 그림의 줄."""
     bv = tree(p)
     parts = []
-    for line, inn, closed in rims(p, where):
+    for line, inn, closed in joined(rims(p, where), p["P"]):
         P = p["P"][line]
+        if not closed and len(line) > 12 and np.linalg.norm(P[0] - P[-1]) < .035:      # 옷감이 벌어진 틈 하나로 끊긴 고리는 잇는다
+            closed = True
         if closed:
             P, inn, line = np.r_[P, P[:1]], np.r_[inn, inn[:1]], line + line[:1]
         s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
         if s[-1] < least:
             continue
-        n = max(4, int(s[-1] / .022))
+        n = max(4, int(s[-1] / (.012 if wide < .032 else .016)))
         t = np.linspace(0, s[-1], n + 1)
+        v = np.stack([np.interp(np.clip(s[:, None] + [-.012, 0, .012], 0, s[-1]), s, P[:, i]) for i in range(3)], -1)
+        v = (v[:, 1] - v[:, 0], v[:, 2] - v[:, 1])
+        bend = (v[0] * v[1]).sum(1) / (np.linalg.norm(v[0], axis=1) * np.linalg.norm(v[1], axis=1) + 1e-9)
+        for x in s[1:-1][bend[1:-1] < .75]:                                    # 뾰족한 모서리는 마디 하나를 그 자리에 맞춘다
+            t[1:-1][np.abs(t[1:-1] - x).argmin()] = x
         at = lambda a: np.stack([np.interp(t, s, a[:, i]) for i in range(a.shape[1])], 1)
         e, d = at(P), at(inn)
+        for _ in range(4):                                                    # 가위 자국의 톱니를 고르고(뾰족한 모서리는 남긴다)
+            q = (np.r_[e[-2:-1] if closed else e[:1], e[:-1]] + 2 * e + np.r_[e[1:], e[1:2] if closed else e[-1:]]) / 4
+            keep_ = np.r_[1.0, [((e[i] - e[i - 1]) @ (e[i + 1] - e[i])) / (np.linalg.norm(e[i] - e[i - 1]) * np.linalg.norm(e[i + 1] - e[i]) + 1e-9) for i in range(1, n)], 1.0]
+            e = np.where((keep_ < .35)[:, None], e, q)
+        e = e - d / (np.linalg.norm(d, axis=1, keepdims=True) + 1e-9) * .0018 * min(1, wide / .02)
+        raw = d / (np.linalg.norm(d, axis=1, keepdims=True) + 1e-9)
         for _ in range(3):                                                    # 안쪽 방향을 고르게
             q = np.r_[d[-2:-1] if closed else d[:1], d, d[1:2] if closed else d[-1:]]
             d = (q[:-2] + q[1:-1] * 2 + q[2:]) / 4
         d /= np.linalg.norm(d, axis=1, keepdims=True) + 1e-9
-        rows = [settle(p, bv, e + d * wide * f) for f in (0, .5, 1)]
+        d = d / np.clip((d * raw).sum(1, keepdims=True), .62, 1)               # 모서리에서도 너비가 줄지 않게(액자 모서리처럼)
+        rows = [settle(p, bv, e + d * wide * f) for f in (0, .33, .66, 1)]
         e0, n0, w0 = rows[0]
         S = [(e - n0 * .004, -d * .6 - n0 * .4, w0, 0), (e - d * .002 + n0 * lift, n0 - d * .5, w0, .06)]
-        for (c, nn, w), f in zip(rows[1:], (.5, 1)):
+        for (c, nn, w), f in zip(rows[1:], (.33, .66, 1)):
             S.append((c + nn * lift, nn, w, .06 + .9 * f))
-        c, nn, w = rows[2]
+        c, nn, w = rows[3]
         S.append((c + d * .001 - nn * .001, nn + d, w, 1))
         m = len(S)
         L = round(s[-1] / (wide * ROWS)) or s[-1] / (wide * ROWS)
@@ -718,12 +794,18 @@ def shade(parts, n=40, far=.35):
         skin = p["mat"].startswith(("head", "skin", "hair"))
         if p["mat"].startswith("hair"):
             a = .5 + .5 * a
-        dust = np.clip((.55 - p["P"][:, 2]) / .5, 0, 1)[:, None] ** 1.5 * .28        # 치맛자락·신에 앉은 길 먼지
         if not skin and not p["mat"].startswith("hair"):
-            q = p["P"]                                                         # 물이 고르지 않게 든 천: 한 뼘 크기의 얼룩
-            p["C"] = p["C"] * (1 + .10 * np.sin(q[:, 0] * 31 + 2.1 * np.sin(q[:, 2] * 17)) * np.sin(q[:, 2] * 23 + 1.7 * np.sin(q[:, 1] * 29)))[:, None]
-            p["C"] = p["C"] * (1 - dust) + np.array([.30, .24, .17]) * dust
-        p["C"] = p["C"] * ((.55 + .45 * a) if skin else (.22 + .78 * a ** 1.1))[k][:, None]
+            q, nz = p["P"], np.zeros(len(p["P"]))                             # 물이 고르지 않게 든 천 + 볕에 바랜 어깨 + 길에서 튄 흙
+            wob = lambda f, k0: np.sin(q[:, 0] * f + 2.1 * np.sin(q[:, 2] * f * .55 + k0)) * np.sin(q[:, 2] * f * .75 + 1.7 * np.sin(q[:, 1] * f * .95 + k0))
+            p["C"] = p["C"] * (1 + .13 * wob(31, 0) - .10 * np.clip(wob(13, 2), 0, 1))[:, None]
+            nz = p["N"][:, 2] / (np.linalg.norm(p["N"], axis=1) + 1e-9)
+            sun = np.clip((nz - .35) / .5, 0, 1)[:, None] * np.clip((q[:, 2] - 1.2) / .15, 0, 1)[:, None] * (.22 if p["mat"] not in ("ppl_leather", "ppl_trim") else .10)
+            y = (p["C"] @ [.2126, .7152, .0722])[:, None]
+            p["C"] = p["C"] * (1 - sun) + (y * [1.35, 1.27, 1.12]) * sun
+            line = .50 + .10 * wob(19, 1) + .05 * wob(47, 3)                   # 흙이 튄 높이는 들쭉날쭉하다
+            mud = np.clip((line - q[:, 2]) / .42, 0, 1)[:, None] ** 1.25 * .62
+            p["C"] = p["C"] * (1 - mud) + np.array([.185, .145, .105]) * mud
+        p["C"] = p["C"] * ((.78 + .22 * a) if p.get("bare") else (.55 + .45 * a) if skin else (.22 + .78 * a ** 1.1))[k][:, None]
 
 
 def belt(parts, z, bones, wide=.05, thick=.006, dye=(1, 1, 1), tilt=0.0, gap=.004, sag=0.0, row=6):
@@ -877,7 +959,8 @@ def relief(h, k):
 
 
 def trim_sheet(out, S=1024):
-    """옷 끝에 두르는 단 여덟 줄. 0 룬 자수 / 1 가죽 두 줄 바늘땀 / 2 꼰 끈 / 3 못 박은 쇠 / 4 마름모 직조 / 5 접은 단 / 6 허리띠 / 7 쇠테와 돌."""
+    """옷 끝에 두르는 단 여덟 줄. 0 겹 호 고랑 / 1 가죽 두 줄 바늘땀 / 2 꼰 끈 / 3 못 박은 쇠 / 4 비스듬한 고랑 / 5 접은 단 / 6 허리띠 / 7 긴 누빔 주름.
+    0·4·5·7은 물들이지 않은 천빛이라 옷과 같은 물을 들인다. 글자처럼 읽히는 무늬와 보석은 넣지 않는다."""
     from PIL import ImageDraw
     k = 2
     R = S // ROWS * k
@@ -901,55 +984,54 @@ def trim_sheet(out, S=1024):
     stitch = lambda y, n=5, w=.022: band(y - w, y + w, .012) * np.clip((np.abs(((xx * n) % 1) - .5) < .34) * 1.0, 0, 1)
     thread = np.sin((xx * 1.0 + yy * 1.6) * 2 * np.pi * 26) * .5 + .5
 
-    # 0 룬 자수: 꺾인 획을 이어 만든 띠(글자가 아니라 무늬)
-    G = [[(.1, .8), (.1, .2), (.5, .5), (.9, .2), (.9, .8)], [(.5, .15), (.5, .85), (.15, .5), (.85, .5)], [(.15, .2), (.85, .2), (.5, .5), (.85, .8), (.15, .8)],
-         [(.2, .85), (.2, .15), (.8, .85), (.8, .15)], [(.5, .15), (.85, .5), (.5, .85), (.15, .5), (.5, .15)], [(.15, .8), (.5, .2), (.85, .8)], [(.2, .2), (.8, .5), (.2, .8), (.8, .8)], [(.15, .3), (.5, .3), (.5, .7), (.85, .7)]]
-
-    def runes(d):
-        for i in range(8):
-            q = [((i + .12 + .76 * x) * R, (.22 + .56 * y) * R) for x, y in G[i]]
-            d.line(q, fill=255, width=int(R * .085), joint="curve")
-    g = draw(runes, 2.5)
-    g = np.maximum(g, band(.05, .12)); g = np.maximum(g, band(.88, .95))
-    add(mix((.035, .038, .05), (.50, .33, .13), g) * (.75 + .5 * (weave * (1 - g) + thread * g))[..., None], g * .8 + thread * .22 * g + weave * .08, .78 - .25 * g, 0.0)
+    # 0 파인 고랑: 휩쓸기 룬처럼 한 점을 안고 도는 겹 호. 글자가 아니라 같은 천을 눌러 누빈 골
+    def arcs(d):
+        for i in range(-1, 9):
+            up = i % 2
+            cx, cy = (i + .5) * R, (-.10 if up else 1.10) * R
+            for j, q in enumerate((.42, .60, .78, .95)):
+                a0, a1 = [(24, 150), (38, 158), (28, 140), (44, 132)][(j + i) % 4]
+                d.arc([cx - q * R, cy - q * R, cx + q * R, cy + q * R], a0 + (0 if up else 180), a1 + (0 if up else 180), fill=255, width=int(R * (.055 - .006 * j)))
+    furrow = lambda g, st, dark: np.repeat((.5 * (.84 + .30 * weave * (1 - g)) * (1 - dark * g) * (1 + .75 * st) * (1 - .30 * seam))[..., None], 3, 2)
+    seam = np.maximum(band(-.02, .05, .03), band(.95, 1.02, .03))              # 옷에 박힌 자리의 눌린 그늘
+    fell = np.maximum(stitch(.10, 8, .010), stitch(.90, 8, .010))              # 같은 빛 실로 뜬 바늘땀
+    g = draw(arcs, 3) * band(.16, .84, .04)
+    add(furrow(g, fell, .42), .5 * band(.02, .98, .05) - g * .55 + weave * .10 + fell * .16, .92, 0.0)
     # 1 가죽 두 줄 바늘땀
     st = np.maximum(stitch(.2), stitch(.8))
     n = noise(.25) * .6 + noise(.06) * .4
     b = band(.0, 1.0, .06)
-    add(mix((.105, .055, .030), (.42, .33, .2), st) * (.7 + .6 * n)[..., None], b * .6 + n * .25 + st * .35 - .2 * band(.14, .26, .05) - .2 * band(.74, .86, .05), .55 + .2 * n, 0.0)
+    add(mix((.085, .052, .034), (.26, .20, .13), st) * (.7 + .6 * n)[..., None], b * .6 + n * .25 + st * .35 - .2 * band(.14, .26, .05) - .2 * band(.74, .86, .05), .55 + .2 * n, 0.0)
     # 2 꼰 끈
     p = np.abs(np.sin((xx * 3 + yy * .9) * np.pi)) * band(.02, .5, .2) + np.abs(np.sin((xx * 3 - yy * .9) * np.pi)) * band(.5, .98, .2)
-    add(mix((.10, .075, .05), (.42, .33, .21), p) * (.8 + .4 * thread)[..., None], p + .1 * thread, .85, 0.0)
+    add(mix((.060, .048, .036), (.21, .17, .12), p) * (.8 + .4 * thread)[..., None], p + .1 * thread, .85, 0.0)
     # 3 못 박은 쇠
     cx, cy = ((xx % .5) - .25), yy - .5
     stud = np.clip(1 - (cx ** 2 + cy ** 2) / .022, 0, 1) ** .5
     n = noise(.12) * .6 + noise(.03) * .4
     ed = np.maximum(band(.0, .1, .03), band(.9, 1.0, .03))
     add(mix((.16, .15, .14), (.34, .31, .27), np.clip(stud + ed, 0, 1) * .8) * (.6 + .7 * n)[..., None], stud * 1.3 + ed * .5 + n * .1, .38 + .3 * n, .85)
-    # 4 마름모 직조
-    q = np.abs(((xx * 2) % 1) - .5) * 2 + np.abs(yy - .5) * 2
-    q = (np.abs(q - .55) < .13) * 1.0 + (q < .22) * 1.0
-    q = np.asarray(Image.fromarray((q * 255).clip(0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2))) / 255.0
-    q = np.maximum(q, np.maximum(band(.04, .1), band(.9, .96)))
-    add(mix((.17, .035, .028), (.44, .37, .26), q) * (.75 + .5 * weave)[..., None], q * .5 + weave * .25, .88, 0.0)
-    # 5 접은 단
-    st = stitch(.78, 7, .014)
-    add(np.full((R, W, 3), .5) * (.8 + .35 * weave * (1 - st) + .2 * st)[..., None], band(0, 1, .12) * .5 + weave * .12 + st * .2, .9, 0.0)
+    # 4 비스듬히 팬 고랑 네댓 줄씩(버팀 룬의 결)
+    def slant(d):
+        for i in range(-1, 9):
+            for j, (h0, h1) in enumerate(((.18, .80), (.26, .84), (.16, .70), (.30, .82))):
+                x = (i + .12 + .16 * j + .03 * ((i * 7 + j * 5) % 3)) * R
+                d.line([(x, h1 * R), (x + (h1 - h0) * R * .52, h0 * R)], fill=255, width=int(R * .050))
+    g = draw(slant, 3)
+    add(furrow(g, fell, .42), .5 * band(.02, .98, .05) - g * .55 + weave * .10 + fell * .16, .92, 0.0)
+    # 5 접은 단: 같은 천을 접어 넣고 성기게 뜬 바늘땀 한 줄
+    st, st_ = stitch(.76, 6, .020), band(.70, .82, .02)
+    add(furrow(.6 * np.clip(st_ - st, 0, 1), st, .45), band(.02, .98, .06) * .5 + weave * .12 + st * .22 - .22 * band(.74, .86, .03) * (1 - st), .92, 0.0)
     # 6 허리띠
     n = noise(.25) * .5 + noise(.05) * .5
     st = np.maximum(stitch(.13, 6, .016), stitch(.87, 6, .016))
     gr = np.maximum(band(.2, .25, .015), band(.75, .8, .015))
     wear = np.clip(np.abs(yy - .5) * 2 - .8, 0, 1) * 3
     add(mix((.075, .040, .024), (.30, .22, .13), np.clip(st + wear * n * .8, 0, 1)) * (.65 + .7 * n)[..., None] * (1 - .55 * gr)[..., None], band(0, 1, .06) * .6 + n * .18 + st * .25 - gr * .35, .5 + .22 * n, 0.0)
-    # 7 쇠테와 돌
-    cx = (xx % 1) - .5
-    q = np.abs(cx) * 1.1 + np.abs(yy - .5)
-    gem = np.clip((.26 - q) / .26, 0, 1)
-    rim = ((q >= .26) & (q < .36)) * 1.0
-    key = (np.abs(((xx * 4) % 1) - .5) < .2) * band(.12, .2, .02) + (np.abs(((xx * 4) % 1) - .5) < .2) * band(.8, .88, .02)
-    c = mix((.17, .15, .12), (.42, .34, .2), np.clip(rim + key, 0, 1)) * (.7 + .5 * noise(.1))[..., None]
-    c = np.where((gem > 0)[..., None], np.array([.035, .14, .20]) * (.5 + 1.6 * gem[..., None] ** 2), c)
-    add(c, np.where(gem > 0, .4 + np.minimum(gem, .55) * 1.6, rim * .9 + key * .5), np.where(gem > 0, .12, .4), np.where(gem > 0, 0, .85))
+    # 7 길게 눌러 박은 주름 세 줄(줄마다 끝이 다르다)
+    long_ = lambda y, x0, x1: band(y - .035, y + .035, .025) * np.clip(np.minimum((xx % 4) - x0, x1 - (xx % 4)) / .06, 0, 1)
+    g = np.maximum.reduce([long_(.28, .15, 3.7), long_(.50, .5, 2.4), long_(.50, 2.7, 3.9), long_(.72, .1, 3.2)])
+    add(furrow(g, fell, .38), .5 * band(.02, .98, .05) - g * .5 + weave * .10 + fell * .16, .92, 0.0)
     half = lambda a: np.asarray(Image.fromarray(a).resize((S, S), Image.LANCZOS))
     c = (srgb(np.clip(np.concatenate(col), 0, 1)) * 255).astype(np.uint8)
     Image.fromarray(half(c)).save(f"{out}/ppl_trim_diff.jpg", quality=92)
@@ -972,8 +1054,8 @@ def leather_sheet(out, S=512):
     c, _ = cKDTree(r.random((70, 2)), boxsize=1).query((q + np.c_[soft(9, .012).ravel(), soft(9, .012).ravel()]) % 1, k=2)
     crease = np.exp(-((c[:, 1] - c[:, 0]).reshape(S, S) * S / 2.4) ** 2)
     blot, fine = soft(38, 1), soft(3, 1)
-    h = g * .55 - crease * .7 + blot * .12 + fine * .08
-    v = MID * (1 + .13 * blot + .06 * fine) * (.80 + .22 * g) * (1 - .30 * crease)
+    h = g * .55 - crease * .38 + blot * .12 + fine * .08
+    v = MID * (1 + .13 * blot + .06 * fine) * (.80 + .22 * g) * (1 - .20 * crease)
     v = v + np.clip(blot - 1.0, 0, 2) * .10
     t = np.stack([v * 1.03, v, v * .95], -1)
     Image.fromarray((srgb(t.clip(0, 1)) * 255).astype(np.uint8)).save(f"{out}/ppl_leather_diff.jpg", quality=92)
@@ -986,8 +1068,17 @@ DYE = {"ash": "625f5a", "soot": "3b3936", "bone": "9f9684", "flax": "857862", "w
        "woad": "3b4a58", "slate": "464e55", "ochre": "85693f", "moss": "4d503b", "pine": "34423a", "plum": "463a41", "hide": "6b4a33", "hide_d": "3d2b20", "hide_r": "7d4a30", "ink": "272b35"}
 
 
+def faded(n):
+    """잿물과 볕에 빛이 빠진 물: 원래 물에서 색 기운을 덜어 흙빛 쪽으로 보낸다."""
+    c = hexc(DYE[n])
+    if n.startswith("hide"):
+        return c
+    y = c @ [.2126, .7152, .0722]
+    return (c * .58 + y * np.array([1.10, 1.0, .84]) * .42) * .92
+
+
 def dye(n):
-    return np.minimum(hexc(DYE[n]) / MID, 1) if isinstance(n, str) else np.ones(3) if n is None else np.asarray(n, float)
+    return np.minimum(faded(n) / MID, 1) if isinstance(n, str) else np.ones(3) if n is None else np.asarray(n, float)
 
 
 class Tailor:
@@ -1023,8 +1114,12 @@ class Tailor:
         self.parts += [p for p in ps if p is not None and len(p["F"])]
         return ps[0]
 
-    def hem(self, p, row, wide=.028, d=None, where=None, lift=.0035):
-        return self.add(trim(p, row, wide, dye(d), lift, where))
+    def hem(self, p, row, wide=.028, d=None, where=None, lift=.0027):
+        """덧단. 물을 따로 주지 않으면 그 옷과 같은 천을 한 물 짙게 들인 것(천에는 WORN이 한 번 더 곱해지니 여기서 맞춘다)."""
+        c = dye(d)
+        if row in SAME and d is None:
+            c = np.median(p["C"], 0) * (.62 if p["mat"].startswith("ppl_") else 1) * [.72, .69, .65]
+        return self.add(trim(p, row, wide, c, lift, where))
 
     def torso(self, P):
         return np.abs(P[:, 0]) < .30
@@ -1039,7 +1134,7 @@ class Tailor:
             p = limb_uv(grown(p, out), e, h) | {"mat": "ppl_leather"}
             p = dyed(p, dye(d))
             self.add(p)
-            self.hem(p, row, .022, lift=.003)
+            self.hem(p, row, .022, lift=.002)
 
     def belt(self, z, wide=.05, row=6, d=None, **k):
         b = belt(self.parts, z, self.bones, wide=wide, dye=dye(d), row=row, **k)
@@ -1124,15 +1219,92 @@ def neckline(T, p):
         return p
     p = finer(p, .03)
     u, v = p["U"][:, 0], p["U"][:, 1]
-    h = .062 * np.clip((.652 - v) / .10, 0, 1) ** .8
+    h = .062 * np.clip((.664 - v) / .11, 0, 1) ** .55
     f = np.maximum(np.abs(u - .5) - h, .478 - v)
     return clip(p, np.where(np.abs(p["P"][:, 0]) < .2, f, 1))
 
 
+def slit(T, top, deep=.085, wide=.030, row=5):
+    """남자 저고리 앞목: 목둘레를 조금 낮추고 앞을 짧게 터서 같은 천으로 덧단을 댄다."""
+    n = T.J["neck_01"]
+    p = finer(top, .03)
+    P = p["P"]
+    k = np.clip((P[:, 2] - (n[2] - .035 - deep)) / deep, 0, 1.6)
+    v = np.where((P[:, 1] < n[1]) & (P[:, 2] > n[2] - .04 - deep), np.abs(P[:, 0]) - wide * k ** .45, 1)
+    ring = (np.linalg.norm((P - n + [0, 0, .005]) / [.074, .084, 1e3], axis=1) - 1) * .07        # 목에서 손가락 하나만큼 뗀다
+    ring = np.where(P[:, 2] > n[2] - .05, ring, 1)
+    p = clip(p, np.where(np.abs(P[:, 0]) < .2, np.minimum(v, ring), 1))
+    collar_shirt(T, p, None)
+    T.hem(p, row, .020, where=lambda q: q[2] > n[2] - .05 - deep and abs(q[0]) < .125 and np.hypot(q[0], q[1] - n[1]) < .16)
+    return p
+
+
+def chest(T, f, sheet, zs, cy, g, fv):
+    """남자 목 아래: 목살에서 가슴까지 이어 만든 살."""
+    from mathutils import Vector
+    n = T.J["neck_01"]
+    e_ = max(n[2] - .022, T.skin_end + .004)                                   # 제 살이 남아 있는 데까지는 그대로 쓴다
+    zt = e_ + .010
+    skin = sheet(lambda j: zt, zs[0] - .022, 26, 0, f["mat"], np.ones(3), False)
+    for i, x in enumerate(skin["P"]):                                          # 윗끝은 목살에 붙이고 아래로 가며 가슴으로 옮긴다
+        t = g(np.clip((x[2] - e_ + .024) / .028, 0, 1))
+        if t > 0:
+            co, _, k, _ = fv.find_nearest(Vector(x))
+            tr = f["F"][k]
+            v = np.array(co) - x
+            skin["P"][i] = x + v * t * min(1, .014 / (np.linalg.norm(v) + 1e-9))
+            nn = f["N"][tr].mean(0)
+            skin["N"][i] = skin["N"][i] * (1 - t) + nn / np.linalg.norm(nn) * t
+    skin["bare"] = True
+    uv = []
+    for x in skin["P"]:                                                        # 살 그림은 목 아래쪽을 되비춰 이어 쓴다
+        q = x.copy()
+        lo = e_
+        if q[2] < lo:
+            q[2] = lo + min((lo - q[2]) * .22, .022)
+        co, _, i, _ = fv.find_nearest(Vector(q))
+        tr = f["F"][i]
+        b_ = np.linalg.lstsq(np.stack(list(f["P"][tr]), 1), np.array(co), rcond=None)[0].clip(0, 1)
+        uv.append((b_ / (b_.sum() + 1e-9)) @ f["U"][tr])
+    skin["U"] = np.array(uv)
+    T.face = clip(f, lambda P: P[:, 2] - e_ - .002 - .22 * (P[:, 1] - cy))
+
+
+def bosom(T, c):
+    """여자 목 아래: 같은 바탕에서 어깨까지 살이 있는 몸(Female_Adult_15)의 목·가슴을 얼굴에 잇고, 속저고리에 가릴 데는 덜어 낸다."""
+    from mathutils import Vector
+    n, f = T.J["neck_01"], T.face
+    a = T.av("Female_Adult_15")
+    p = corners(a, a.cls == "head", T.bones, T.J, mat=f["mat"])
+    p = clip(p, lambda P: np.minimum.reduce([n[2] + .012 - P[:, 2], P[:, 2] - n[2] + .22, .17 - np.abs(P[:, 0]),
+                                       np.where(P[:, 1] > n[1] - .01, .070 - np.hypot(P[:, 0], P[:, 1] - n[1] - .012), 1)]))
+    lum = np.asarray(T.skin_im.convert("RGB").resize((256, 256), Image.BOX)).astype(float)
+    at = lambda U: lum[np.clip(U[:, 1] * 256, 0, 255).astype(int), np.clip(U[:, 0] * 256, 0, 255).astype(int)]
+    ref = np.median(at(np.c_[np.linspace(.42, .58, 9), np.full(9, .70)]), 0)
+    p = {k: p[k][p["F"].ravel()] for k in KEYS} | {"F": np.arange(p["F"].size).reshape(-1, 3), "mat": p["mat"]}
+    tri = p["U"][p["F"]]
+    look = np.stack([np.abs(at((tri * np.array(w_)[None, :, None]).sum(1)) - ref).max(1) for w_ in ((1 / 3, 1 / 3, 1 / 3), (.8, .1, .1), (.1, .8, .1), (.1, .1, .8))]).max(0)
+    for t in np.where(look > 46)[0]:                                           # 그림에 살이 없는 자리는 가슴 살 그림을 빌린다
+        q = p["P"][p["F"][t]]
+        p["U"][p["F"][t]] = np.c_[.5 + np.clip(q[:, 0], -.12, .12) * .5, .70 + np.clip(n[2] - q[:, 2], 0, .08) * .3]
+    T.face = clip(f, lambda P: P[:, 2] - n[2] - .004)
+    bv = tree(f)
+    for i, x in enumerate(p["P"]):                                             # 윗끝은 제 목에 붙인다
+        t = np.clip((x[2] - n[2] + .030) / .034, 0, 1)
+        t = t * t * (3 - 2 * t)
+        if t > 0:
+            co, _, k, _ = bv.find_nearest(Vector(x))
+            v = np.array(co) - x
+            p["P"][i] = x + v * t * min(1, .022 / (np.linalg.norm(v) + 1e-9))
+            nn = f["N"][f["F"][k]].mean(0)
+            p["N"][i] = p["N"][i] * (1 - t) + nn / (np.linalg.norm(nn) + 1e-9) * t
+    if c is not None:
+        p = clip(p, lambda P: P[:, 2] - n[2] + np.where(P[:, 1] < n[1], .058 + .02 * np.exp(-(P[:, 0] / .05) ** 2), .03))
+    T.add(p | {"still": True, "bare": True})
+
+
 def collar_shirt(T, top, c="flax", row=5):
-    """깊게 파인 목을 속저고리로 메운다: 파인 가장자리 사이를 잇는 앞섶 + 목에 붙는 선 깃."""
-    if T.low_neck:
-        return
+    """깊게 파인 목을 메운다: 목에서 가슴까지는 살, 그 아래는 둥글게 파인 속저고리(c가 없으면 모두 살)."""
     n = T.J["neck_01"]
     P = top["P"]
     front = top | {"F": top["F"][(P[top["F"]][:, :, 1].mean(1) < n[1] - .005)]}
@@ -1162,38 +1334,227 @@ def collar_shirt(T, top, c="flax", row=5):
     w, y1, y2 = np.median(girth, axis=0) + [.007, -.007, .007]
     cy = (y1 + y2) / 2
     g = lambda t: t * t * (3 - 2 * t)
-    lv, m = [n[2] + v for v in (.018, .018, .013, .007, .001, -.005, -.011, -.018)], 40
-    lv += list(np.linspace(n[2] - .030, zs[0], 12))
-    V, N, U, F = [], [], [], []
-    for i, z in enumerate(lv):
+    def at(z, j, k=0.0):
+        """높이 z, 둘레 자리 j(0이 앞)의 겉 점."""
         t = g(np.clip((n[2] + .004 - z) / .040, 0, 1))
-        x0, y0 = rows[int(np.clip(round((z - zs[0]) / max(zs[-1] - zs[0], 1e-6) * 13), 0, 13))]
+        r_ = np.clip((z - zs[0]) / max(zs[-1] - zs[0], 1e-6) * 13, 0, 13)
+        i0 = int(r_); i1 = min(13, i0 + 1)
+        x0, y0 = np.array(rows[i0]) * (1 - r_ + i0) + np.array(rows[i1]) * (r_ - i0)
         wide, front = w * (1 - t) + max(x0 + .022, .055) * t, (cy - y1) * (1 - t) + (cy - y0 - .003) * t
-        for j in range(m):
-            h = 2 * np.pi * j / m
-            sx, c_ = np.sin(h), np.cos(h)                                      # 앞이 c_=1
-            y = cy - (front * abs(c_) ** (1 - .45 * t) if c_ > 0 else (y2 - cy) * c_)
-            k = -.0045 if i == 0 else 0                                       # 깃 끝을 안으로 접어 두께를 낸다
-            V.append([(wide + k) * sx, y - k * c_, z + .22 * (y - cy) * (1 - t)])
-            N.append([sx, -c_, .15 + (1.2 if i == 0 else 0)])
-            U.append([(j / m + .5) % 1, (row + .1 + .8 * i / (len(lv) - 1)) / ROWS])
-    for i in range(len(lv) - 1):
-        for j in range(m):
-            p, q = i * m + j, i * m + (j + 1) % m
-            if lv[i + 1] < n[2] - .02 and np.cos(2 * np.pi * (j + .5) / m) < .1:
-                continue
-            F += [[p, p + m, q + m], [p, q + m, q]]
-    V, N = np.array(V), np.array(N)
+        front -= max(0, zs[0] + .006 - z) * .7                                 # 파인 끝 아래로는 겉옷 뒤로 물러난다
+        h = 2 * np.pi * j / m
+        sx, c_ = np.sin(h), np.cos(h)
+        y = cy - (front * abs(c_) ** (1 - .45 * t) if c_ > 0 else (y2 - cy) * c_)
+        return np.array([(wide + k) * sx, y - k * c_, z + .22 * (y - cy) * (1 - t)])
+    m = 40
+    zz = np.arange(14) / 13.0                                                   # 파인 가장자리의 잔 굴곡은 고른 곡선으로
+    rows = np.stack([np.polyval(np.polyfit(zz, [r_[i] for r_ in rows], 2), zz) for i in (0, 1)], 1)
+    base, bv = merge([top, f], ""), tree(merge([top, f], ""))
+    fv = tree(f)
+
+    def sheet(zt, zb, steps, k, mat, col, lip):
+        """zt(j)에서 zb까지 드리운 한 장. lip이면 윗끝을 접어 두께를 낸다."""
+        V, N, U, F = [], [], [], []
+        ts = ([0.0] if lip else []) + list(np.linspace(0, 1, steps))
+        for i, t in enumerate(ts):
+            for j in range(m):
+                z = zt(j) * (1 - t) + min(zb, zt(j) - .004) * t
+                h = 2 * np.pi * j / m
+                V.append(at(z, j, -.0035 if lip and i == 0 else k))
+                N.append([np.sin(h), -np.cos(h), .15 + (1.2 if lip and i == 0 else 0)])
+                U.append([(j / m + .5) % 1 * 2, (row + .1 + .8 * i / (len(ts) - 1)) / ROWS])
+        for i in range(len(ts) - 1):
+            for j in range(m):
+                p, q = i * m + j, i * m + (j + 1) % m
+                if np.cos(2 * np.pi * (j + .5) / m) < .1 and max(V[p + m][2], V[q + m][2]) < n[2] - .02:
+                    continue
+                F += [[p, p + m, q + m], [p, q + m, q]]
+        V, N, F = np.array(V), np.array(N), np.array(F)
+        e = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])         # 부드러운 겉 방향은 실제 모양에서 잰다
+        e *= np.sign((e * (N[F[:, 0]] + N[F[:, 1]])).sum(1, keepdims=True))
+        s_ = np.zeros_like(V)
+        for i in range(3):
+            np.add.at(s_, F[:, i], e)
+        r_ = m if lip else 0
+        N[r_:] = (s_ / (np.linalg.norm(s_, axis=1, keepdims=True) + 1e-12))[r_:]
+        bad = np.linalg.norm(N, axis=1) < .5
+        N[bad] = [0, -1, 0]
+        T.add({"P": V, "N": N / np.linalg.norm(N, axis=1, keepdims=True).clip(1e-9), "U": np.array(U), "W": settle(base, bv, V)[2], "F": F,
+               "C": np.tile(col, (len(V), 1)), "K": np.zeros(len(V)), "mat": mat, "still": True})
+        return T.parts[-1]
+    from mathutils import Vector
+    if T.sex == "f":
+        if not T.low_neck:
+            bosom(T, c)
+    else:
+        chest(T, f, sheet, zs, cy, g, fv)
+    if c is not None:
+        scoop = lambda j: n[2] - .014 - (.075 if T.low_neck else .034) * max(0, np.cos(2 * np.pi * j / m)) ** 1.5
+        if zs[0] < n[2] - .075:
+            sheet(scoop, zs[0] - .020, 12, .0035, "ppl_trim", dye(c) * [.80, .77, .73], True)
+
+
+def headwear(T, h, kind, d, d2=None):
+    """머릿수건(wrap)·귀와 목덜미까지 드리운 머리쓰개(veil): 머리통을 밖에서 재어 그 위에 천을 얹는다."""
+    f = T.face
+    bv = tree(f)
+    from mathutils import Vector
+    o = T.J["Head"] + [0, .005, .085]
+    na, ne = 72, 18 if kind == "wrap" else 30
+    az = np.linspace(-np.pi, np.pi, na, endpoint=False)                        # 0 = 앞
+    # 아래 끝 높이: 이마 위 — 귀 위 — 뒤통수
+    front, side, back = np.cos(az).clip(0) ** 1.5, 1 - np.abs(np.cos(az)) ** 1.5, (-np.cos(az)).clip(0) ** 1.5
+    if kind == "wrap":
+        zb = .040 * front + .008 * side - .040 * back
+    else:                                                                     # 얼굴 옆(50~75도)에서 귀 앞으로 떨어진다
+        t = np.clip((np.degrees(np.abs(az)) - 52) / 26, 0, 1)
+        zb = .040 * (1 - t * t * (3 - 2 * t)) + (-.118 - .018 * np.cos(az * 2)) * t * t * (3 - 2 * t)
+    if kind == "wrap":
+        zb = zb + .006 * np.sin(az + .6)                                      # 사람이 두른 것이라 한쪽이 기운다
+    R = np.zeros((ne, na))
+    D = np.zeros((ne, na, 3))
+    for i in range(ne):
+        for j, a in enumerate(az):
+            e0 = np.arcsin(np.clip(zb[j] / .105, -.9, .9)) if kind == "wrap" else np.arctan2(zb[j], .098)
+            e = e0 + (np.pi / 2 - e0) * (i / (ne - 1))
+            d_ = np.array([np.sin(a) * np.cos(e), -np.cos(a) * np.cos(e), np.sin(e)])
+            q = bv.ray_cast(Vector(o + d_ * .3), Vector(-d_), .3)
+            R[i, j] = .3 - q[3] if q[0] is not None else .10
+            D[i, j] = d_
+    from scipy.ndimage import median_filter
+    R = median_filter(np.pad(R, ((0, 0), (9, 9)), "wrap"), (3, 9), mode="nearest")[:, 9:-9]
+    for _ in range(5):                                                        # 머리카락 결이 비치지 않게 고른다
+        m_ = (np.roll(R, 1, 1) + np.roll(R, -1, 1)) / 4 + R / 2
+        m_[1:-1] = m_[1:-1] * .5 + (m_[:-2] + m_[2:]) * .25
+        R = np.maximum(m_, R * .5 + m_ * .5)
+    R[-1] = R[-1].mean()
+    u = np.linspace(0, 1, ne)[:, None]
+    if kind != "wrap":                                                        # 목으로 오목해지지 않고 관자에서 곧게 늘어진다
+        hz = np.hypot(D[..., 0], D[..., 1])
+        for j in range(na):
+            for i in range(ne - 2, -1, -1):
+                if D[i, j, 2] < .15:
+                    R[i, j] = max(R[i, j], (R[i + 1, j] + .005) * hz[i + 1, j] * 1.002 / hz[i, j])
+    if kind == "wrap":
+        ph = az[None] * 1.0 + u * 5.2
+        fold = np.abs(np.sin(ph * 3.5 + .8 * np.sin(az[None] * 3 + 1) + 9 * u)) ** .6 * np.clip(1.2 - u, 0, 1)
+        T_ = .0065 + .0065 * fold
+    else:
+        dn = np.clip(-D[..., 2] * 1.6, 0, 1)                                    # 아래로 갈수록 세로 주름이 깊다
+        fold = .5 + .5 * np.sin(az[None] * 11 + 1.3 * np.sin(az[None] * 3))
+        T_ = .0085 + .010 * dn * fold + .002 * np.sin(az[None] * 5 + u * 6)
+    P = o + D * (R + T_)[..., None]
+    inn = o + D[0] * (R[0] - .004)[:, None]
+    V = np.concatenate([inn, P.reshape(-1, 3)])
+    rows_ = ne + 1
+    F = []
+    for i in range(rows_ - 1):
+        for j in range(na):
+            a, b = i * na + j, i * na + (j + 1) % na
+            F += [[a, b, b + na], [a, b + na, a + na]]
     F = np.array(F)
-    e = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])             # 부드러운 겉 방향은 실제 모양에서 잰다
-    e *= np.sign((e * (N[F[:, 0]] + N[F[:, 1]])).sum(1, keepdims=True))
-    s_ = np.zeros_like(V)
+    e = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
+    if (e * (V[F[:, 0]] - o)).sum() < 0:
+        F, e = F[:, ::-1], -e
+    N = np.zeros_like(V)
     for i in range(3):
-        np.add.at(s_, F[:, i], e)
-    N[m:] = (s_ / (np.linalg.norm(s_, axis=1, keepdims=True) + 1e-12))[m:]
-    W = settle(merge([top, f], ""), tree(merge([top, f], "")), V)[2]
-    T.add({"P": V, "N": N / np.linalg.norm(N, axis=1, keepdims=True).clip(1e-9), "U": np.array(U), "W": W, "F": np.array(F), "C": np.tile(dye(c), (len(V), 1)), "K": np.zeros(len(V)), "mat": "ppl_trim", "still": True})
-    T.face = clip(f, lambda P: P[:, 2] - n[2] - .006 - .22 * (P[:, 1] - cy))
+        np.add.at(N, F[:, i], e)
+    N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-12
+    N[-na:] = [0, 0, 1]
+    th = np.r_[np.abs(az), np.tile(np.abs(az), ne)]
+    U = np.c_[.40 + .20 * th / np.pi, .05 + .22 * np.r_[np.zeros(na), np.repeat(u[:, 0], na)]]
+    C = np.tile(dye(d), (len(V), 1))
+    C *= np.r_[np.full(na, .5), ((.45 + .55 * fold) if kind == "wrap" else (1 - .35 * dn * (1 - fold))).ravel()][:, None]
+    W = np.zeros((len(V), len(T.bones))); W[:, T.bones.index("Head")] = 1
+    T.add({"P": V, "N": N, "U": U, "W": W, "F": F, "C": C, "K": np.zeros(len(V)), "mat": "ppl_tunic", "still": True})
+    if d2:                                                                    # 이마를 두른 가죽 끈
+        bv2 = tree({"P": P.reshape(-1, 3), "F": F[F.min(1) >= na] - na})
+        Q, Nq = [], []
+        for a in az:
+            for k_, (dz, ou) in enumerate(((-.008, .0), (-.006, .004), (.006, .004), (.008, .0))):
+                c = np.array([0, o[1], o[2] + .052 + .004 * np.cos(a) - .010 * (-np.cos(a)) + dz])
+                v = np.array([np.sin(a), -np.cos(a), 0])
+                q = bv2.ray_cast(Vector(c + v * .3), Vector(-v), .3)
+                Q.append((np.array(q[0]) if q[0] is not None else c + v * .1) + v * ou); Nq.append(v + [0, 0, dz * 40])
+        Fq = [[i * 4 + k_, ((i + 1) % na) * 4 + k_, ((i + 1) % na) * 4 + k_ + 1] for i in range(na) for k_ in range(3)] + [[i * 4 + k_, ((i + 1) % na) * 4 + k_ + 1, i * 4 + k_ + 1] for i in range(na) for k_ in range(3)]
+        Nq = np.array(Nq)
+        T.add({"P": np.array(Q), "N": Nq / np.linalg.norm(Nq, axis=1, keepdims=True), "U": np.array([[i / 9, .1 + k_ * .04] for i in range(na) for k_ in range(4)]), "W": np.tile(W[0], (na * 4, 1)), "F": np.array(Fq),
+               "C": np.tile(dye(d2), (na * 4, 1)), "K": np.zeros(na * 4), "mat": "ppl_leather", "still": True})
+    if kind == "wrap":                                                        # 뒤통수에 묶은 매듭과 늘어진 두 끝
+        w1 = W[0]
+        k = o + np.array([.012, 0, 0]) + D[1][0] * (R[1][0] + .012)
+        q = lump(k, (.040, .026, .030), w1, dye(d) * .85, "ppl_tunic", .9)
+        q["U"] = .45 + q["U"] * .1
+        T.add(q | {"still": True})
+        for sx, ln in ((-.014, .085), (.016, .060)):
+            g_ = np.linspace(0, 1, 7)
+            c = k + np.stack([sx * (g_ * 1.6), .010 + .006 * np.sin(g_ * 5), -.008 - ln * g_], 1)
+            hw = .007 + .009 * g_
+            P2 = np.concatenate([c - np.c_[hw, 0 * hw, 0 * hw], c + [0, .004, 0], c + np.c_[hw, 0 * hw, 0 * hw]])
+            F2 = np.array([[x + y * 7, x + 1 + y * 7, x + 8 + y * 7] for x in range(6) for y in (0, 1)] + [[x + y * 7, x + 8 + y * 7, x + 7 + y * 7] for x in range(6) for y in (0, 1)])
+            n_ = np.repeat([[-.5, .8, 0], [0, 1, 0], [.5, .8, 0]], 7, 0)
+            T.add({"P": P2, "N": n_ / np.linalg.norm(n_, axis=1, keepdims=True), "U": np.c_[.45 + P2[:, 0], .1 + P2[:, 2] - k[2] + .1], "W": np.tile(w1, (21, 1)), "F": F2,
+                   "C": np.tile(dye(d) * .8, (21, 1)), "K": np.zeros(21), "mat": "ppl_tunic", "still": True})
+
+
+def mend(T, name):
+    """기운 자리: 겉에 드러난 천에 다른 천 조각을 덧대고 성기게 꿰맨다. 자리는 사람마다 다르다."""
+    from mathutils import Vector
+    r = np.random.default_rng(sum(ord(c) * 7 ** i for i, c in enumerate(name)))
+    cloth = [p for p in T.parts if p["mat"].startswith("ppl_") and p["mat"][4:] in CLOTH and p["mat"] not in ("ppl_boots", "ppl_gloves", "ppl_shoes_f", "ppl_tall_f", "ppl_wellies")]
+    al = merge([p | {"mat": ""} for p in T.parts])
+    own = np.concatenate([np.full(len(p["F"]), i) for i, p in enumerate(T.parts)])
+    bv = tree(al)
+    done = 0
+    for _ in range(40):
+        if done >= 1 + int(r.random() < .45):
+            break
+        a, z, h = np.radians(r.uniform(-75, 75) if r.random() < .7 else r.uniform(110, 250)), r.choice([r.uniform(.50, .88), r.uniform(1.12, 1.30)]), r.uniform(.028, .045)
+        d_ = np.array([np.sin(a), -np.cos(a), 0]); t_ = np.array([np.cos(a), np.sin(a), 0])
+        c = np.array([0, T.cy, z])
+        hits = [bv.ray_cast(Vector(c + t_ * h * 1.5 * x + [0, 0, h * 1.5 * y] + d_ * .6), Vector(-d_), .55) for x, y in ((0, 0), (1, 1), (1, -1), (-1, 1), (-1, -1))]
+        if any(q[0] is None for q in hits) or len({own[q[2]] for q in hits}) > 1:
+            continue
+        p = T.parts[own[hits[0][2]]]
+        if not any(p is q for q in cloth) or max(q[3] for q in hits) - min(q[3] for q in hits) > .035:
+            continue
+        o, tw = np.array(hits[0][0]), r.uniform(-.25, .25)
+        ax, up = t_ * np.cos(tw) + np.array([0, 0, 1]) * np.sin(tw), np.array([0, 0, 1]) * np.cos(tw) - t_ * np.sin(tw)
+        hx = h * r.uniform(.8, 1.35)
+        near = lambda P: np.linalg.norm(P - o, axis=1) < .16
+        t3 = near(p["P"])[p["F"]].any(1)
+        ids, inv = np.unique(p["F"][t3], return_inverse=True)
+        q = {k: p[k][ids] for k in KEYS} | {"F": inv.reshape(-1, 3), "mat": p["mat"], "K": np.zeros(len(ids))}
+        q = finer(q, .022)
+        q = clip(q, lambda P: np.where(np.linalg.norm(P - o, axis=1) < .15, np.minimum(hx - np.abs((P - o) @ ax), h - np.abs((P - o) @ up)), -1))
+        if len(q["F"]) < 6:
+            continue
+        q = grown(q, .0022)
+        q["C"] = q["C"] * r.choice([.62, .74, 1.22]) * (1 + r.uniform(-.08, .08, 3))
+        T.add(q)
+        th = np.clip(np.median(q["C"], 0) * .35, .02, 1)
+        P, F, N = [], [], []
+        qt = tree(q)
+        for sx, sy, lx, ly in ((1, 0, hx, h), (-1, 0, hx, h), (0, 1, h, hx), (0, -1, h, hx)):          # 가장자리를 넘겨 감친 실
+            u_, v_ = (ax * sx, up) if sx else (up * sy, ax)
+            for k in np.arange(-ly + .006, ly - .004, .012):
+                e0 = o + u_ * lx + v_ * (k + r.uniform(-.002, .002))
+                ends = []
+                for off in (-.006, .003):
+                    x = e0 + u_ * off + v_ * off * r.uniform(.2, .7)
+                    co = bv.ray_cast(Vector(x + d_ * .05), Vector(-d_), .1)
+                    ends.append(np.array(co[0]) + d_ * (.0042 if off < 0 else .0020) if co[0] is not None else None)
+                if any(x is None for x in ends):
+                    continue
+                i = len(P)
+                w_ = v_ * .0009
+                P += [ends[0] - w_, ends[0] + w_, ends[1] + w_, ends[1] - w_]
+                N += [d_] * 4
+                F += [[i, i + 1, i + 2], [i, i + 2, i + 3], [i + 2, i + 1, i], [i + 3, i + 2, i]]
+        if P:
+            P = np.array(P)
+            T.add({"P": P, "N": np.array(N, float), "U": np.full((len(P), 2), [.5, 5.3 / ROWS]), "W": settle(p, tree(p), P)[2], "F": np.array(F), "C": np.tile(th, (len(P), 1)), "K": np.zeros(len(P)), "mat": "ppl_trim", "flat": True})
+        done += 1
 
 
 def buckle(T, base, z, pouch=0, side=1):
@@ -1210,7 +1571,9 @@ def tunic_belt(T, c1, c3, row=5, sash=None, mantle=None, pouch=1, d=None):
     """무릎 위까지 내려오는 겉저고리와 허리띠."""
     T.add(slim(T.piece("breeches", c3))); boots(T, "hide_d")
     zb = 1.03
-    top = cinch(T, T.piece("tunic", c1), zb, T.piece("vest")); T.add(top)
+    top = cinch(T, T.piece("tunic", c1), zb, T.piece("vest"))
+    top = top if mantle else slit(T, top)
+    T.add(top)
     T.hem(top, row, .036, d, where=lambda q: q[2] < .75)
     T.hem(top, row, .030, d, where=lambda q: abs(q[0]) > .52)
     if sash:
@@ -1247,7 +1610,7 @@ def smith(T, c1, c2):
     T.add(T.piece("breeches", c2)); boots(T, "hide_d")
     zb = 1.03
     body = T.piece("vest")
-    shirt = cinch(T, T.piece("tunic", c1, low(.84)), zb, body); T.add(shirt)
+    shirt = slit(T, cinch(T, T.piece("tunic", c1, low(.84)), zb, body)); T.add(shirt)
     bib = clip(finer(shirt, .03), lambda P: np.minimum.reduce([.135 + .10 * np.clip(1.30 - P[:, 2], 0, .3) - np.abs(P[:, 0]), 1.40 - P[:, 2], P[:, 2] - zb + .01, T.cy + .02 - P[:, 1]]))
     lo = cinch(T, skirt(T, T.piece("robe"), None, (0, 78), zb + .012, .42, .02), zb, body, .018)
     for q in (over(grown(bib, .012), [shirt], .010), over(lo, [shirt], .012)):
@@ -1267,7 +1630,9 @@ def coat_long(T, c1, c2, c3, row=0, belt=True, hem=.34, mantle=None, d=None, pou
     zb = 1.03
     body = T.piece("vest")
     shirt = T.piece("tunic", c2, both(low(.80), lambda P: np.where(P[:, 2] < 1.0, .16 - np.abs(P[:, 0]), 1) * 1.0, lambda P: np.where((P[:, 2] < 1.0), T.cy + .0 - P[:, 1], 1)))
-    shirt = cinch(T, shirt, zb, body); T.add(shirt)
+    shirt = cinch(T, shirt, zb, body)
+    shirt = shirt if mantle else slit(T, shirt)
+    T.add(shirt)
     def f(P):
         front = np.where(P[:, 1] < T.cy, 1, 0)
         v = np.where(front, np.abs(P[:, 0]) - .024 - .11 * np.clip((P[:, 2] - 1.16) / .3, 0, 1), 1)
@@ -1290,7 +1655,7 @@ def vest_worker(T, c1, c2, c3, row=1, apron="hide"):
     T.add(T.piece("breeches", c3)); boots(T, "hide")
     zb = 1.02
     body = T.piece("vest")
-    shirt = cinch(T, T.piece("tunic", c2, low(.84)), zb, body); T.add(shirt)
+    shirt = slit(T, cinch(T, T.piece("tunic", c2, low(.84)), zb, body)); T.add(shirt)
     def f(P):
         v = np.where(P[:, 1] < T.cy, np.abs(P[:, 0]) - .010 - .30 * np.clip(P[:, 2] - 1.24, 0, 1), 1)
         return np.minimum.reduce([P[:, 2] - .93, .170 + .06 * np.clip(1.36 - P[:, 2], 0, .3) - np.abs(P[:, 0]), 1.505 - P[:, 2], v])
@@ -1309,7 +1674,9 @@ def robe_panel(T, c1, c2, row=0, mantle=None, d=None):
     """긴 옷에 앞뒤로 드리운 띠 자락과 어깨 덮개."""
     zb = 1.03
     body = T.piece("vest")
-    top = cinch(T, T.piece("tunic", c1, low(zb - .01)), zb, body); T.add(top)
+    top = cinch(T, T.piece("tunic", c1, low(zb - .01)), zb, body)
+    top = top if mantle else slit(T, top)
+    T.add(top)
     sk = cinch(T, T.piece("robe", c1, both(high(zb + .01), inside)), zb, body); T.add(sk); boots(T, strap=False, top=.26)
     for arc in ((0, 20), (160, 181)):
         p = over(cinch(T, skirt(T, T.piece("robe"), c2, arc, zb + .01, .24, .012), zb, body, .014), [sk], .010); T.add(p); T.hem(p, row, .034, d)
@@ -1327,7 +1694,12 @@ def cape(T, c, bases, z=1.20, wide=.30, row=0, gap=.020, d=None):
     q = clip(finer(bases[0], .035), lambda P: np.minimum.reduce([.215 - np.abs(P[:, 0]), P[:, 2] - z, n[2] - .035 - P[:, 2]]))      # 주름 사이로 속옷이 보이지 않게 같은 천을 한 겹 받친다
     q = dyed(grown(q, .012), dye(c)) | {"flat": True}
     p = over(p, [q], .010)
-    T.add(p); T.hem(p, row, .034, d); T.add(q); T.hem(q, row, .034, d, where=lambda v: v[2] < z + .03)
+    T.add(p); T.add(q); T.hem(q, row, .034, d, where=lambda v: v[2] < z + .004, lift=.0012)
+    front = lambda v: abs(v[0]) > .035 or v[2] > n[2] - .05 or abs(v[2] - z) < .004 or v[1] > T.cy      # 앞이 맞물리는 선에는 단이 없다
+    if any(v["mat"] == "ppl_hood" for v in T.parts):                          # 두건이 덮는 목 둘레에는 단을 대지 않는다
+        T.hem(p, row, .034, d, where=lambda v: v[2] < n[2] - .035 and front(v))
+    else:
+        T.hem(p, row, .034, d, where=front)
     return p
 
 
@@ -1336,7 +1708,7 @@ def gown_f(T, c1, c2, c3, row=0, over_=True, bodice="hide", mantle=None, d=None,
     zb = 1.06
     body = T.piece("dress")
     top = neckline(T, T.piece(top, c1, low(zb - .02))); T.add(top); collar_shirt(T, top)
-    T.hem(top, row, .024, d, where=lambda q: q[2] > 1.2 and abs(q[0]) < .13)
+    T.hem(top, row, .024, d, where=lambda q: q[2] > 1.12 and abs(q[0]) < .13)
     sk = cinch(T, T.piece("robe", c2, both(high(zb + .01), inside)), zb, body, .004); T.add(sk); T.add(T.piece("shoes_f", "hide_d"))
     if over_:
         p = over(cinch(T, skirt(T, T.piece("robe"), c3, (34, 181), zb + .01, .40, .010, flare=.02), zb, body, .012), [sk], .010); T.add(p); T.hem(p, row, .036, d)
@@ -1369,13 +1741,13 @@ def coat_f(T, c1, c2, c3, row=0, hem=.36, d=None, mantle=None):
     under = T.piece("dress", c2, lambda P: np.where((np.abs(T.ang(P)) > 26) & (np.abs(P[:, 0]) < .3), P[:, 2] - zb + .03, P[:, 2] - .90)); under = neckline(T, under)
     under = clip(under, lambda P: np.where((np.abs(T.ang(P)) > 100) & (np.abs(P[:, 0]) < .3), P[:, 2] - T.J["neck_01"][2] + .055, 1))      # 등은 겉옷이 덮으니 목 둘레만 남긴다
     T.add(under); collar_shirt(T, under)
-    T.hem(under, 1, .018, where=lambda q: q[2] > 1.2 and abs(q[0]) < .13 and q[1] < T.cy)
+    T.hem(under, 1, .018, where=lambda q: q[2] > 1.12 and abs(q[0]) < .13 and q[1] < T.cy)
     n = T.J["neck_01"]
 
     def f(P):
         v = np.where(P[:, 1] < T.cy + .02, np.abs(P[:, 0]) - .020 - .13 * np.clip((P[:, 2] - 1.14) / .3, 0, 1), 1)
         return np.where(np.abs(P[:, 0]) > .27, .1, np.minimum.reduce([P[:, 2] - zb + .01, n[2] - .025 - P[:, 2], v]))
-    top = over(grown(clip(finer(T.piece("blouse", c1), .035), f), .010), [under], .008); T.add(top); T.hem(top, row, .028, d)
+    top = over(grown(clip(finer(T.piece("blouse", c1), .035), f), .012), [under], .013); T.add(top); T.hem(top, row, .028, d)
     sk = over(cinch(T, skirt(T, T.piece("robe"), c1, (20, 181), zb + .01, hem, .008, flare=.03), zb, body, .014), [under, legs], .010); T.add(sk); T.hem(sk, row, .040, d)
     T.wrist(1, top, .42, .95)
     if mantle:
@@ -1389,70 +1761,77 @@ def kid(T, c1, c3, row, girl=False):
     zb = 1.04
     if girl:
         top = neckline(T, T.piece("dress", c1, low(zb - .02))); T.add(top); collar_shirt(T, top, "bone")
-        T.hem(top, row, .022, where=lambda q: q[2] > 1.2 and abs(q[0]) < .13)
+        T.hem(top, row, .022, where=lambda q: q[2] > 1.12 and abs(q[0]) < .13)
         sk = cinch(T, T.piece("robe", c3, both(high(zb + .01), low(.30), inside)), zb, T.piece("dress"), .004); T.add(sk); T.hem(sk, row, .040)
         boots(T, "hide")
     else:
         T.add(T.piece("breeches", c3)); boots(T, "hide")
-        top = cinch(T, T.piece("tunic", c1, low(.66)), zb, T.piece("vest")); T.add(top); T.hem(top, row, .040)
+        top = slit(T, cinch(T, T.piece("tunic", c1, low(.66)), zb, T.piece("vest"))); T.add(top); T.hem(top, row, .040)
     T.belt(zb, .045, row=2)
 
 
 # 이름 첫 글자 = 뼈대(m 남자, f 여자). 얼굴은 사람마다 하나뿐이고 옷도 저마다 다르다.
 PEOPLE = {
-    "m_ray": ("Male_Adult_06", lambda T: coat_long(T, "slate", "bone", "umber")),
+    "m_ray": ("Male_Adult_06", lambda T: coat_long(T, "slate", "flax", "umber", 5)),
     "m_dan": ("Male_Adult_02", lambda T: vest_worker(T, "madder", "bone", "soot")),
     "m_elm": ("Gardener_Male_01", lambda T: robe_panel(T, "ash", "ink", 0, "ink")),
-    "m_fin": ("Male_Adult_01", lambda T: coat_long(T, "umber", "flax", "soot", 4)),
+    "m_fin": ("Male_Adult_01", lambda T: coat_long(T, "umber", "flax", "soot", 5)),
     "m_noa": ("Male_Adult_08", lambda T: tunic_belt(T, "moss", "umber", 1, sash="walnut")),
-    "m_ryu": ("Male_Adult_09", lambda T: coat_long(T, "ink", "ash", "soot", 7, hem=.26, pouch=1)),
-    "m_sol": ("Male_Adult_04", lambda T: tunic_belt(T, "flax", "walnut", 4, mantle="madder")),
+    "m_ryu": ("Male_Adult_09", lambda T: coat_long(T, "ink", "ash", "soot", 4, hem=.26, pouch=1)),
+    "m_sol": ("Male_Adult_04", lambda T: tunic_belt(T, "flax", "walnut", 5, mantle="madder")),
     "m_ban": ("Male_Adult_10", lambda T: vest_worker(T, "rust", "flax", "umber", 2, None)),
     "m_gil": ("Male_Adult_11", lambda T: tunic_belt(T, "slate", "soot", 1, pouch=2)),
-    "m_dex": ("Male_Adult_12", lambda T: coat_long(T, "madder", "bone", "umber", 0, hem=.46)),
+    "m_dex": ("Male_Adult_12", lambda T: coat_long(T, "madder", "flax", "umber", 1, hem=.46)),
     "m_old": ("Male_Adult_13", lambda T: robe_panel(T, "moss", "walnut", 2, "walnut")),
     "m_han": ("Male_Adult_14", lambda T: vest_worker(T, "walnut", "ash", "soot", 1, "hide_r")),
     "m_leo": ("Male_Adult_16", lambda T: coat_long(T, "pine", "bone", "umber", 2, hem=.40)),
-    "m_kai": ("Male_Adult_20", lambda T: tunic_belt(T, "ash", "soot", 0, mantle="slate")),
+    "m_kai": ("Male_Adult_20", lambda T: tunic_belt(T, "ash", "soot", 5, mantle="slate")),
     "m_jun": ("Business_Male_02", lambda T: coat_long(T, "plum", "bone", "soot", 7)),
     "m_ace": ("Business_Male_01", lambda T: robe_panel(T, "bone", "woad", 0)),
     "m_roy": ("Business_Male_03", lambda T: coat_long(T, "hide_d", "slate", "soot", 3, hem=.52, pouch=1)),
-    "m_ted": ("Business_Male_05", lambda T: vest_worker(T, "ochre", "bone", "umber", 4, None)),
+    "m_ted": ("Business_Male_05", lambda T: vest_worker(T, "ochre", "flax", "umber", 5, None)),
     "m_ulf": ("Business_Male_07", lambda T: vest_worker(T, "soot", "rust", "umber")),
     "m_bor": ("Medical_Male_01", lambda T: smith(T, "ash", "soot")),
     "m_sid": ("Sports_Male_01", lambda T: hooded(T, "walnut", "flax", 2)),
-    "m_tom": ("Sports_Male_02", lambda T: hooded(T, "slate", "ash", 0, long=False)),
-    "m_rex": ("Sports_Male_03", lambda T: tunic_belt(T, "rust", "umber", 4, sash="ink")),
+    "m_tom": ("Sports_Male_02", lambda T: hooded(T, "slate", "ash", 5, long=False)),
+    "m_rex": ("Sports_Male_03", lambda T: tunic_belt(T, "rust", "umber", 1, sash="ink")),
     "m_gus": ("Male_Adult_03", lambda T: coat_long(T, "ash", "walnut", "umber", 1, hem=.30, mantle="umber")),
     "m_mas": ("Male_Adult_18", lambda T: hooded(T, "ink", "plum", 7)),
     "m_ivo": ("Sports_Male_04", lambda T: hooded(T, "umber", "ash", 1, long=False, c3="soot")),
     "m_abe": ("Business_Male_04", lambda T: hooded(T, "moss", "umber", 1)),
-    "m_ned": ("Business_Male_06", lambda T: hooded(T, "madder", "ash", 4, long=False)),
+    "m_ned": ("Business_Male_06", lambda T: hooded(T, "madder", "ash", 5, long=False)),
     "m_ott": ("Medical_Male_03", lambda T: tunic_belt(T, "umber", "soot", 2, sash="ash", pouch=2)),
     "m_kid1": ("Male_Child_01", lambda T: kid(T, "ochre", "umber", 1)),
-    "m_kid2": ("Male_Child_02", lambda T: kid(T, "slate", "soot", 4)),
-    "f_ann": ("Female_Adult_15", lambda T: gown_f(T, "bone", "slate", "woad")),
-    "f_mira": ("Female_Adult_01", lambda T: wrap_f(T, "flax", "umber", "madder")),
-    "f_lin": ("Female_Adult_05", lambda T: gown_f(T, "madder", "umber", "plum", 4)),
-    "f_sia": ("Female_Adult_07", lambda T: gown_f(T, "ash", "soot", "pine", 0, mantle="pine")),
-    "f_eve": ("Female_Adult_03", lambda T: wrap_f(T, "ash", "soot", "ink", 0)),
+    "m_kid2": ("Male_Child_02", lambda T: kid(T, "slate", "soot", 5)),
+    "f_ann": ("Female_Adult_15", lambda T: gown_f(T, "bone", "slate", "woad", 5)),
+    "f_mira": ("Female_Adult_01", lambda T: wrap_f(T, "flax", "umber", "madder", 5)),
+    "f_lin": ("Female_Adult_05", lambda T: gown_f(T, "madder", "umber", "plum", 5)),
+    "f_sia": ("Female_Adult_07", lambda T: gown_f(T, "ash", "soot", "pine", 5, mantle="pine")),
+    "f_eve": ("Female_Adult_03", lambda T: wrap_f(T, "ash", "soot", "ink", 1)),
     "f_una": ("Female_Adult_04", lambda T: coat_f(T, "rust", "bone", "umber", 1)),
     "f_rin": ("Female_Adult_08", lambda T: gown_f(T, "moss", "walnut", "flax", 2)),
     "f_hana": ("Female_Adult_09", lambda T: gown_f(T, "flax", "umber", "walnut", 1, mantle="rust")),
-    "f_joy": ("Female_Adult_11", lambda T: gown_f(T, "ochre", "madder", "umber", 4)),
-    "f_bel": ("Female_Adult_13", lambda T: coat_f(T, "woad", "bone", "soot", 0)),
+    "f_joy": ("Female_Adult_11", lambda T: gown_f(T, "ochre", "madder", "umber", 1)),
+    "f_bel": ("Female_Adult_13", lambda T: coat_f(T, "woad", "bone", "soot", 5)),
     "f_dia": ("Female_Adult_14", lambda T: coat_f(T, "pine", "flax", "umber", 2)),
-    "f_ivy": ("Female_Adult_17", lambda T: gown_f(T, "slate", "ash", "madder", 4, bodice="hide_d")),
+    "f_ivy": ("Female_Adult_17", lambda T: gown_f(T, "slate", "ash", "madder", 5, bodice="hide_d")),
     "f_lou": ("Female_Party_01", lambda T: wrap_f(T, "bone", "walnut", "moss", 2)),
-    "f_zoe": ("Female_Party_02", lambda T: gown_f(T, "rust", "ink", "ochre", 4)),
+    "f_zoe": ("Female_Party_02", lambda T: gown_f(T, "rust", "ink", "ochre", 5)),
     "f_sera": ("Female_Adult_02", lambda T: gown_f(T, "ink", "soot", "ash", 0, mantle="ash"), "grey"),
-    "f_nia": ("Business_Female_01", lambda T: coat_f(T, "madder", "ochre", "umber", 0)),
-    "f_mei": ("Sports_Female_02", lambda T: wrap_f(T, "walnut", "soot", "slate", 0)),
-    "f_yun": ("Business_Female_04", lambda T: coat_f(T, "ink", "ash", "soot", 7, hem=.28)),
+    "f_nia": ("Business_Female_01", lambda T: coat_f(T, "madder", "ochre", "umber", 5)),
+    "f_mei": ("Sports_Female_02", lambda T: wrap_f(T, "walnut", "soot", "slate", 5)),
+    "f_yun": ("Business_Female_04", lambda T: coat_f(T, "ink", "ash", "soot", 4, hem=.28)),
     "f_oma": ("Medical_Female_03", lambda T: gown_f(T, "umber", "ash", "moss", 1, mantle="moss"), "grey"),
     "f_kid1": ("Female_Child_01", lambda T: kid(T, "madder", "umber", 1, True)),
     "f_kid2": ("Female_Child_02", lambda T: kid(T, "moss", "walnut", 2, True), "scarf"),
 }
+
+
+RINGS = {"f_una": (.535, .765), "f_zoe": (.941, .630)}
+# 요즘 이발소 머리로 읽히는 사람은 천을 두르거나 모자를 눌러쓴다
+WORN_ON_HEAD = {"m_bor": ("wrap", "walnut"), "m_ace": ("veil", "ash"), "m_dex": ("wrap", "flax"), "m_ted": ("wrap", "umber"), "m_kid2": ("wrap", "rust"),
+                "m_elm": ("veil", "soot"), "m_gil": ("wrap", "ash"), "m_leo": ("wrap", "moss"), "m_noa": ("wrap", "madder"), "m_roy": ("wrap", "soot"),
+                "m_jun": ("wrap", "plum"), "m_kid1": ("wrap", "flax")}
 
 
 def warm(a, im):
@@ -1463,16 +1842,37 @@ def warm(a, im):
     return Image.fromarray((np.clip(v * ([.99, .98, 1.05] if a.name in ("Female_Adult_11", "Female_Child_02") else [.97, .95, 1.18]), 0, 1) * 255).astype(np.uint8))
 
 
-def mended(name, im):
+def bare(im):
+    """그림에 찍힌 귀걸이와 목걸이를 살로 덮는다."""
+    n = im.size[0]
+    soft = np.asarray(im.filter(ImageFilter.MedianFilter(33))).astype(float)
+    a = np.asarray(im).astype(float)
+    yy, xx = np.mgrid[0:n, 0:n] / n
+    m = np.zeros((n, n))
+    for u, v in ((.259, .386), (.742, .386)):
+        m = np.maximum(m, np.clip((.021 - np.hypot(xx - u, yy - v)) / .006, 0, 1))
+    skin = (soft[..., 0] - soft[..., 2] > 22)
+    line = (np.abs(a - soft).max(2) > 16) & skin & (yy > .55) & (yy < .80 - .7 * np.abs(xx - .5)) & (soft.mean(2) > 95)
+    line = np.asarray(Image.fromarray((line * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(2))) / 255.0
+    m = np.maximum(m * skin, line)[..., None]
+    return Image.fromarray((a * (1 - m) + soft * m).clip(0, 255).astype(np.uint8))
+
+
+def mended(name, im, hair=False):
     """얼굴 그림 손질: 속에 받쳐 입은 흰 티셔츠, 머리 가닥 사이로 드러나는 그늘진 이마."""
-    if name not in ("Male_Adult_18", "Female_Adult_13", "Female_Adult_11", "Female_Child_02"):
+    if name.startswith(("Female", "Business_Female", "Medical_Female", "Sports_Female")) and im.size[0] == im.size[1] and not hair:
+        im = bare(im)
+    if name not in ("Male_Adult_18", "Female_Adult_13", "Female_Adult_11", "Female_Child_02", "Female_Party_01", "Female_Child_01"):
         return im
     a = np.asarray(im).astype(float) / 255
     h, w = a.shape[:2]
     yy, xx = np.mgrid[0:h, 0:w] / h
     if name == "Female_Adult_11":                                               # 샛노란 머리끈 → 가죽 끈
-        m = np.clip((a[..., 1] - a[..., 2] - .28) / .10, 0, 1)[..., None]
-        a = a * (1 - m) + a.mean(2, keepdims=True) * [.62, .40, .26] * m
+        m = np.clip((a[..., 1] - a[..., 2] - .22) / .06, 0, 1)[..., None]
+        a = a * (1 - m) + a.mean(2, keepdims=True) * [.42, .30, .21] * m
+    elif name in ("Female_Party_01", "Female_Child_01"):                       # 청록 머리끈·분홍 머리끈 → 삼끈
+        m = (np.clip((a[..., 1] - a[..., 0] - .06) / .06, 0, 1) if name == "Female_Party_01" else np.clip((a[..., 2] - a[..., 1] + .10) / .04, 0, 1) * (((xx < .10) | (xx > .90)) & (yy < .27) | (xx > .5) & (yy > .82)))[..., None]
+        a = a * (1 - m) + (a @ [.3, .4, .3])[..., None] * [.70, .55, .40] * m
     elif name == "Female_Child_02":                                             # 진분홍 두건 → 흙빛 물
         m = np.clip((a[..., 2] - a[..., 1] - .012) / .03, 0, 1) * (yy < .80)[..., None]
         a = a * (1 - m) + (a @ [.4, .3, .3])[..., None] * [1.25, .92, .70] * m
@@ -1499,7 +1899,8 @@ def greyed(im, face):
         yy, xx = np.mgrid[0:h, 0:w] / h
         m = np.clip((np.where(yy < .22, .58, .36) - y) / .12, 0, 1) * np.clip((.42 - warm) / .1, 0, 1)
         m *= np.clip((np.hypot((xx - .5) / .27, (yy - .60) / .30) - 1) / .12, 0, 1)
-    g = np.clip(.30 + y * 1.55, 0, .86)[..., None] * np.array([1.0, .985, .96])
+    g = .24 + .46 * (1 - np.exp(-y * 2.6))
+    g = g[..., None] * np.array([1.0, .985, .96])
     a[..., :3] = a[..., :3] * (1 - m[..., None]) + g * m[..., None]
     r = Image.fromarray((a.clip(0, 1) * 255).astype(np.uint8))
     return r
@@ -1542,17 +1943,24 @@ def build(src, out, only):
             who, wear = PEOPLE[name][:2]
             grey = "grey" in PEOPLE[name]
             h = T.av(who)
-            T.parts, T.gloves = [], None
+            T.parts, T.gloves, T.sex = [], None, sex
+            T.skin_im = mended(h.name, warm(h, h.picture("head", "color").convert("RGB").resize((1024, 1024), Image.LANCZOS)))
             T.low_neck = h.P[h.F[h.cls == "head"].ravel()][:, 2].min() - h.J["Head"][2] < -.20
-            face = T.face = neck_tuck(corners(h, h.cls == "head", bones, Jc, mat="head_" + name), Jc)
+            face = corners(h, h.cls == "head", bones, Jc, mat="head_" + name)
+            z_ = [face["P"][l_][:, 2].max() for l_, _, _ in rims(face, lambda q: q[2] < Jc["neck_01"][2] + .06)]
+            T.skin_end = min(max(z_, default=-1), Jc["neck_01"][2] + .02)       # 살 그림이 끝나는 높이(그 아래로 늘인 데는 결이 줄줄이 늘어진다)
+            face = T.face = neck_tuck(face, Jc)
             if sex == "m" or not T.low_neck:
                 if "scarf" not in PEOPLE[name]:
                     face = T.face = clip(face, lambda P: P[:, 2] - Jc["neck_01"][2] + .065)
             T.scarf = "scarf" in PEOPLE[name]
             wear(T)
             face = T.face
+            if name in WORN_ON_HEAD:
+                headwear(T, h, *WORN_ON_HEAD[name])
             hands = T.av({"Gardener_Male_01": "Male_Adult_03"}.get(who, who))
             covered = any(p["mat"] == "ppl_hood" for p in T.parts)
+            mend(T, name)
             c0, c1 = Jc["neck_01"], Jc["Head"]
             if covered:                                                       # 두건 밑 머리통을 조금 줄여 천을 뚫지 않게
                 P = face["P"]
@@ -1586,7 +1994,7 @@ def build(src, out, only):
                     p = clip(p, np.where(p["P"][:, 0] * e_ > 0, (p["P"] - a_) @ x_ - .80, 1))
                 T.add(p)
             T.add(face)
-            if (h.cls == "opacity").any() and not covered:
+            if (h.cls == "opacity").any() and not covered and name not in WORN_ON_HEAD:
                 hair = corners(h, h.cls == "opacity", bones, Jc, mat="hair_" + name)
                 o = hair["P"] - (Jc["Head"] + [0, .02, .07])                       # 겹친 머리카락 판의 뒷면이 까맣게 지지 않게 빛을 머리 둥근 겉으로 받는다
                 o /= np.linalg.norm(o, axis=1, keepdims=True)
@@ -1597,12 +2005,14 @@ def build(src, out, only):
                 hair["F"][back] = hair["F"][back][:, ::-1]
                 T.add(hair)
                 im = h.picture("opacity", "color").convert("RGBA").resize((1024, 1024), Image.LANCZOS)
-                if h.name == "Female_Adult_11":
-                    al = im.getchannel("A")
-                    im = mended(h.name, im.convert("RGB")).convert("RGBA")
-                    im.putalpha(al)
+                al = np.asarray(im.getchannel("A")).copy()
+                if name in RINGS:                                              # 고리 귀걸이
+                    yy, xx = np.mgrid[0:1024, 0:1024] / 1024
+                    al[np.hypot(xx - RINGS[name][0], yy - RINGS[name][1]) < .046] = 0
+                im = mended(h.name, im.convert("RGB"), True).convert("RGBA")
+                im.putalpha(Image.fromarray(al))
                 (greyed(im, False) if grey else im).save(f"{out}/hair_{name}_diff.webp", quality=90, method=4)
-            im = mended(h.name, warm(h, h.picture("head", "color").convert("RGB").resize((1024, 1024), Image.LANCZOS)))
+            im = T.skin_im
             (greyed(im, True).convert("RGB") if grey else im).save(f"{out}/head_{name}_diff.jpg", quality=91)
             h.picture("head", "normal").convert("RGB").resize((1024, 1024), Image.LANCZOS).save(f"{out}/head_{name}_nor.jpg", quality=91)
             if not T.gloves:
