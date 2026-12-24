@@ -78,6 +78,7 @@ var world: World
 var player_view: ActorView
 var staff_fx: StaffFx                  ## 점등사 기술의 제 그림
 var art_fx: ArtFx
+var bolt_fx: BoltFx
 var sfx: SkillFx
 var fx: CombatFx
 var quality := 1
@@ -190,7 +191,7 @@ func _sync_projectiles(alpha: float, dt: float) -> void:
 		var id := int(pr["id"])
 		seen[id] = true
 		var style := str(pr["style"])
-		if style.begins_with("glyph") or style.begins_with("form_") or (art_fx != null and art_fx.takes(style)):
+		if style.begins_with("glyph") or style.begins_with("form_") or (art_fx != null and art_fx.takes(style)) or (bolt_fx != null and bolt_fx.takes(style)):
 			continue   # 날아가는 룬 문자는 RuneGlyphFx가 그린다(칼이 새긴 글자 그대로)
 		if not _proj.has(id):
 			var n := _make_proj(style)
@@ -413,7 +414,7 @@ func _trail(style: String, rec: Dictionary, at: Vector3, fwd: Vector3, _dt: floa
 func _sync_zones(dt: float) -> void:
 	var seen := {}
 	for z: Dictionary in world.combat.zones:
-		if str(z.get("form", "")) != "" or ArtFx.owns(z):   # FormFx·ArtFx가 그린다
+		if str(z.get("form", "")) != "" or ArtFx.owns(z) or (bolt_fx != null and bolt_fx.owns(z)):   # FormFx·ArtFx·BoltFx가 그린다
 			continue
 		var id := int(z["id"])
 		seen[id] = true

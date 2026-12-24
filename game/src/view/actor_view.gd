@@ -487,6 +487,14 @@ func _start_clip(c: Dictionary, blend := 0.06) -> void:
 	_clip_left = false
 
 
+## 기술이 남긴 것이 끝날 때 몸이 받아 주는 동작(손가락 튕기기·떨어지는 쇠뇌 받기). 서 있을 때만 — 움직이거나 다른 일을 하면 하지 않는다.
+func after_clip(anim: String) -> void:
+	var pl := entity as Player
+	if pl == null or pl.act != Player.Act.FREE or pl.cur_speed > 0.25 or pl.held_kind != "" or not model.has_move(anim):
+		return
+	_start_clip({"anim": anim, "from": 0.0, "hit": 1.0, "one_hand": true, "warp": [[9.0, 1.0]]}, 0.08)
+
+
 func _drive_player(pl: Player) -> void:
 	var act := int(pl.act)
 	var new_act := act != _last_act

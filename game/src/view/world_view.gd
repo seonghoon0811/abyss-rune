@@ -40,6 +40,7 @@ var staff_fx: StaffFx                  ## 점등사 기술의 모습(얼음 파�
 var path_fx: PathFx                    ## 전직 기술의 모습(제단·겁화·양단·샛별·시위·볕비)
 var evo_fx: EvoFx                      ## 기술 변화 셋째 묶음의 모습(돌기둥·봉화·바람길·별자리…)
 var art_fx: ArtFx                      ## 바탕 기술의 모습(화살·봉화·덫·번개살·서리 각인·검풍)
+var bolt_fx: BoltFx
 var rune_fx: RuneFx                    ## 룬과 엮은 기술 이펙트: 연쇄 번개·폭발 불덩이·타는 땅
 var mod_fx: ModFx                      ## 기술 진화·룬 변화 이펙트·적 상태(g1.3.202)
 var morc: MorcView                     ## 모르크 싸움의 물건(사슬 채찍·투구, g1.3.243)
@@ -143,6 +144,11 @@ func setup(w: World) -> void:
 	add_child(art_fx)
 	art_fx.setup(world, player_view, evo_fx, class_fx)
 	class_fx.art_fx = art_fx
+	bolt_fx = BoltFx.new()
+	add_child(bolt_fx)
+	bolt_fx.setup(world, player_view, evo_fx)
+	class_fx.bolt_fx = bolt_fx
+	art_fx.bolt_fx = bolt_fx
 	law_view = DeepLawView.new()
 	law_view.fx = fx
 	law_view.vfx = vfx
@@ -223,6 +229,7 @@ func rebuild_player() -> void:
 	path_fx.player_view = player_view
 	evo_fx.player_view = player_view
 	art_fx.player_view = player_view
+	bolt_fx.player_view = player_view
 	fx.tele.clear_all()
 	law_view.clear_all()
 	reach_fx.clear_all()
@@ -236,6 +243,7 @@ func rebuild_player() -> void:
 	path_fx.clear_all()
 	evo_fx.clear_all()
 	art_fx.clear_all()
+	bolt_fx.clear_all()
 	breath_fx.actor = player_view
 	breath_fx.clear_all()
 	old.queue_free()
@@ -467,6 +475,7 @@ func rehearse(progress: Callable, foes := true) -> void:
 	path_fx.clear_all()
 	evo_fx.clear_all()
 	art_fx.clear_all()
+	bolt_fx.clear_all()
 	breath_fx.clear_all()
 	law_view.clear_all()
 	enemy_shots.clear_all()
@@ -535,6 +544,7 @@ func _swap_world(w: World) -> void:
 	path_fx.world = w
 	evo_fx.world = w
 	art_fx.world = w
+	bolt_fx.world = w
 
 
 ## 연습 상대: 모든 적 종류 하나씩 + 정예·네임드·보스(기술 예고 모양까지). 주인공 앞 둘레에 세운다.
@@ -598,6 +608,7 @@ func apply_graphics() -> void:
 		path_fx.quality = graphics.fx_quality()
 		evo_fx.quality = graphics.fx_quality()
 		art_fx.quality = graphics.fx_quality()
+		bolt_fx.quality = graphics.fx_quality()
 	_light_check = 0.0
 
 
@@ -626,7 +637,11 @@ func lower_graphics() -> String:
 
 func on_events(list: Array[Dictionary]) -> void:
 	for e in list:
-		if evo_fx.on_event(e):
+		if bolt_fx.on_event(e):   # 쇠뇌를 든 길잡이의 것은 여기서 다 그린다
+			e["form_drawn"] = true
+			e["art_drawn"] = true
+			e["rune_drawn"] = true
+		elif evo_fx.on_event(e):
 			e["form_drawn"] = true
 			e["rune_drawn"] = true
 		elif form_fx.on_event(e):
@@ -681,6 +696,7 @@ func on_events(list: Array[Dictionary]) -> void:
 				path_fx.clear_all()
 				evo_fx.clear_all()
 				art_fx.clear_all()
+				bolt_fx.clear_all()
 				loot_view.terrain_h = Callable(map_view.terrain, "height_at") if map_view != null and map_view.terrain != null else Callable()
 			&"recall_done", &"portal_used":
 				_on_recall_arrive()
@@ -1280,6 +1296,7 @@ func render(alpha: float) -> void:
 	path_fx.render(_dt)
 	evo_fx.render(_dt)
 	art_fx.render(_dt)
+	bolt_fx.render(_dt)
 	HitchLog.add(&"이펙트", te)
 	te = Time.get_ticks_usec()
 	loot_view.hovered = hovered_loot
