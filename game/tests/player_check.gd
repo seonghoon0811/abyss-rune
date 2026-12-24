@@ -85,6 +85,7 @@ func _to(p: Vector2, held := 0) -> void:
 		Input.parse_input_event(e)
 		_cur = q
 		await _f()
+	Input.warp_mouse(_win(p))   # 가상 화면의 진짜 커서도 손 자리로(안 그러면 다음 창 크기 소식에 가운데로 튄다)
 
 
 func _btn(b: MouseButton, down: bool, twice := false) -> void:
@@ -186,7 +187,7 @@ func _run() -> void:
 		e.state = Enemy.State.DEAD
 		e.respawn = -1.0
 	_w.spawn_enabled = false
-	_w.player.set_level(40, 0.0)
+	_w.player.set_level(50, 0.0)
 	_w.player.rebuild_skills()
 	if _do("gear"):
 		await _gear()
@@ -348,12 +349,34 @@ func _one(win: InfoWindow, id: String, def: Dictionary, kind: String) -> void:
 	if row.x < 0.0:
 		_check(false, "%s: 스킬 창에 줄이 없다" % def.get("name", id))
 		return
+	var pth := str(def.get("path", ""))
+	if pth != "" and g.path != pth:   # 갈래 바꾸기(야영지에서 무료) + 대표 기술 먼저
+		g.reset_training()
+		pl.rebuild_skills()
+		var a1 := str((_w.data.section("growth")["paths"][pth] as Dictionary)["adv1"])
+		win.call("_scroll_to", a1)
+		win.queue_redraw()
+		await _wait(0.1)
+		await _click(_find(win, "_rows", a1), MOUSE_BUTTON_LEFT, true)   # 대표 기술 줄 → 「전직」 탭으로 넘어감
+		await _wait(0.2)
+		await _shot("path_" + pth.replace(".", "_"))
+		for k in 2:   # 한 번 = 고름, 한 번 더 = 전직
+			await _click(_btn_of(win, "path_pick", pth))
+			await _wait(0.2)
+		await _shot("path_%s_done" % pth.replace(".", "_"))
+		_check(g.path == pth, "「전직」 탭에서 두 번 눌러 전직(%s)" % str(g.path_def(pth).get("name", pth)))
+		win.book_tab = kind
+		win.call("_scroll_to", id)
+		win.queue_redraw()
+		await _wait(0.1)
+		row = _find(win, "_rows", id)
 	if g.rank(StringName(id), def) == 0:
-		if g.train_pts() < 1:
+		if g.train_pts() < 1 or g.item_blocked(def).contains("전직"):
 			g.learned.clear()   # 점이 모자라면 되돌리기로 침(야영지에서 하는 일)
 			pl.rebuild_skills()
 		await _click(row, MOUSE_BUTTON_LEFT, true)
 	if g.rank(StringName(id), def) == 0:
+		await _shot("nolearn_" + id)
 		_check(false, "%s: 두 번 눌러도 안 배워짐(%s)" % [def.get("name", id), g.item_blocked(def)])
 		return
 	var slot := "skill_w" if kind == "art" else "skill_e"
@@ -412,6 +435,14 @@ func _open_dir() -> Vector2:
 		if _w.nav.line_clear(pl.pos, pl.pos + d * 6.0) if _w.nav.has_method("line_clear") else true:
 			return d
 	return Vector2.RIGHT
+
+
+func _btn_of(win: InfoWindow, act: String, arg: String) -> Vector2:
+	for b: Array in win.get("_buttons"):
+		if str(b[1]) == act and str(b[2]) == arg:
+			return _on(win, b[0])
+	print("    단추 없음: ", act, " ", arg)
+	return Vector2(5, 5)
 
 
 func _find(win: InfoWindow, list: String, id: String) -> Vector2:

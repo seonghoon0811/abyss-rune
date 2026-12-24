@@ -610,29 +610,29 @@ static func base_text(stat: String, v: float) -> String:
 		"elite_dmg":
 			return "정예·보스 피해 +%d%%" % roundi(v * 100.0)
 		"burn_up":
-			return "불씨 하나를 태울 때마다 피해 +%.1f%%" % (v * 100.0)
+			return "불씨 소모 피해 +%.1f%%" % (v * 100.0)
 		"payback":
-			return "막은 직후 기술 피해 +%d%%" % roundi(v * 100.0)
+			return "방어 직후 스킬 피해 +%d%%" % roundi(v * 100.0)
 		"ember_wide":
-			return "불씨 하나마다 기술 넓이 +%.1f%%" % (v * 100.0)
+			return "불씨당 스킬 범위 +%.1f%%" % (v * 100.0)
 		"wound_dmg":
-			return "상처를 터뜨리는 피해 +%d%%" % roundi(v * 100.0)
+			return "상처 폭발 피해 +%d%%" % roundi(v * 100.0)
 		"mark_dmg":
-			return "표식이 붙은 적에게 주는 피해 +%d%%" % roundi(v * 100.0)
+			return "표식 대상 피해 +%d%%" % roundi(v * 100.0)
 		"spread_dmg":
-			return "번진 표식의 적에게 주는 피해 +%d%%" % roundi(v * 100.0)
+			return "확산 표식 대상 피해 +%d%%" % roundi(v * 100.0)
 		"scatter":
-			return "표식이 옮아가는 거리 +%d%%" % roundi(v * 100.0)
+			return "표식 전이 거리 +%d%%" % roundi(v * 100.0)
 		"letter_dmg":
-			return "새긴 문자가 터지는 피해 +%d%%" % roundi(v * 100.0)
+			return "문자 폭발 피해 +%d%%" % roundi(v * 100.0)
 		"recall_dmg":
-			return "창을 거둘 때 피해 +%d%%" % roundi(v * 100.0)
+			return "창 회수 피해 +%d%%" % roundi(v * 100.0)
 		"orbit_dmg":
-			return "도는 구슬의 피해 +%d%%" % roundi(v * 100.0)
+			return "궤도 구슬 피해 +%d%%" % roundi(v * 100.0)
 		"reread_dmg":
-			return "되풀이해 읽은 문자의 피해 +%d%%" % roundi(v * 100.0)
+			return "재낭독 문자 피해 +%d%%" % roundi(v * 100.0)
 		"trace_dmg":
-			return "지나간 자취의 피해 +%d%%" % roundi(v * 100.0)
+			return "자취 피해 +%d%%" % roundi(v * 100.0)
 	return "%s +%.2f" % [stat, v]
 
 
