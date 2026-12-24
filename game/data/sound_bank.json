@@ -1,7 +1,7 @@
 {
   "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
-  "count": 1273,
-  "files": 4956,
+  "count": 1281,
+  "files": 4972,
   "sounds": {
     "amb/bed/abbey": {
       "files": [
@@ -21507,6 +21507,126 @@
       "dist": 40,
       "cat": "boss",
       "desc": "조사대장 등불 던지기: 등피가 달그락 → 유리가 깨지고 기름에 불이 번짐, 두 번"
+    },
+    "boss/move_de_sweep": {
+      "files": [
+        "res://assets/audio/boss/move_de_sweep/0.ogg",
+        "res://assets/audio/boss/move_de_sweep/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "큰 사슴 뿔로 쓸어 넘기기: 콧김 → 뿔이 낮게 휘돌아 지나감, 되받아 또"
+    },
+    "boss/move_de_charge": {
+      "files": [
+        "res://assets/audio/boss/move_de_charge/0.ogg",
+        "res://assets/audio/boss/move_de_charge/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "큰 사슴 뿔 낮추고 치받기: 발굽으로 땅을 긁고 → 달려와 들이받음"
+    },
+    "boss/move_de_spill": {
+      "files": [
+        "res://assets/audio/boss/move_de_spill/0.ogg",
+        "res://assets/audio/boss/move_de_spill/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "큰 사슴 삼킨 빛 게워 내기: 배 속에서 결정이 구르고 → 게워 냄 → 땅에 떨어져 울리며 탐"
+    },
+    "boss/move_de_leap": {
+      "files": [
+        "res://assets/audio/boss/move_de_leap/0.ogg",
+        "res://assets/audio/boss/move_de_leap/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "큰 사슴 뛰어넘어 뒤 찍기: 발굽이 땅을 차고 → 머리 위로 바람 → 앞발굽 둘이 꽂힘"
+    },
+    "boss/move_bo_plow": {
+      "files": [
+        "res://assets/audio/boss/move_bo_plow/0.ogg",
+        "res://assets/audio/boss/move_bo_plow/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "멧돼지 땅 갈아엎으며 밀고 오기: 앞발로 세 번 긁음 → 흙을 가르며 돌진 → 흙덩이가 옆으로 쏟아짐"
+    },
+    "boss/move_bo_hook": {
+      "files": [
+        "res://assets/audio/boss/move_bo_hook/0.ogg",
+        "res://assets/audio/boss/move_bo_hook/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "멧돼지 엄니로 두 번 올려 치기: 짧은 꿀꿀거림마다 엄니가 위로 그음"
+    },
+    "boss/move_bo_clod": {
+      "files": [
+        "res://assets/audio/boss/move_bo_clod/0.ogg",
+        "res://assets/audio/boss/move_bo_clod/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "멧돼지 흙덩이 퍼 던지기: 코로 흙을 밀고 → 퍼 올림 → 넷이 털썩 떨어짐"
+    },
+    "boss/move_bo_slam": {
+      "files": [
+        "res://assets/audio/boss/move_bo_slam/0.ogg",
+        "res://assets/audio/boss/move_bo_slam/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "멧돼지 쟁기째 옆으로 처박기: 일어서며 쇠가 삐걱임 → 온몸이 쓰러져 쟁기가 땅을 찍음"
     }
   }
 }

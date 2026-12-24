@@ -360,6 +360,17 @@ func test_mulkko_zigzag() -> void:
 	eq(w.combat.zones.filter(func(z: Dictionary) -> bool: return str(z["kind"]) == "haste").size(), 3, "빠르기 바닥 셋")
 
 
+## 삼연 돌파: 겨눈 적이 바로 앞 어느 거리에 있든 맞는다.
+func test_mulkko_hits_what_it_aims_at() -> void:
+	for d: float in [2.0, 4.5, 7.0, 9.0]:
+		var w := _world()
+		_form(w, "mulkko")
+		var p0 := w.player.pos
+		var foe := _dummy(w, p0 + Vector2(d, 0))
+		_run(w, _cmd(p0 + Vector2(d, 0), &"skill_w"), 1.6)
+		check(foe.hp < foe.hp_max, "%.1fm 앞의 겨눈 적이 맞음" % d)
+
+
 ## 빛길 활강: 4초 동안 커서 쪽으로 빠르게 달리며 부딪힌 적을 띄우고, 끝에 방패를 앞으로 찬다.
 func test_bitgil_ride() -> void:
 	var w := _world()

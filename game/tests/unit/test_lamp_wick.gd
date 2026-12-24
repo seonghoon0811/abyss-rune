@@ -209,11 +209,11 @@ func test_weapon_traits() -> void:
 	var wd: Dictionary = (cl["mage"] as Dictionary)["ward"]
 	var gl: Dictionary = (cl["mage"] as Dictionary)["glyph"]
 	var want := {
-		["berserker", "gs"]: ["−%d%%" % roundi(float(em["guard"]) * 100), "+%d%%" % roundi(float(em["dmg"]) * 100), "%d초" % roundi(float(em["decay_wait"]))],
+		["berserker", "gs"]: ["받는 피해 %d%% 감소" % roundi(float(em["guard"]) * 100), "피해 %d%% 증가" % roundi(float(em["dmg"]) * 100), "%d초" % roundi(float(em["decay_wait"]))],
 		["berserker", "sns"]: ["%d초" % roundi(float((bk["sns"] as Dictionary)["after_block"]["window"])), "%.1f배" % float((bk["sns"] as Dictionary)["after_block"]["k"])],
-		["berserker", "ga"]: ["+%d%%" % roundi(float((bk["ga"] as Dictionary)["ember_area"]["k"]) * 100), "%.1f배" % float((bk["ga"] as Dictionary)["ember_area"]["max"])],
-		["berserker", "da"]: ["%d겹" % int((bk["da"] as Dictionary)["wounds"]["max"]), "%d초" % roundi(float((bk["da"] as Dictionary)["wounds"]["time"])),
-			"+%d%%" % roundi(float((bk["da"] as Dictionary)["ember_speed"]["k"]) * 100)],
+		["berserker", "ga"]: ["공격 범위 %d%% 증가" % roundi(float((bk["ga"] as Dictionary)["ember_area"]["k"]) * 100), "%.1f배" % float((bk["ga"] as Dictionary)["ember_area"]["max"])],
+		["berserker", "da"]: ["최대 %d중첩" % int((bk["da"] as Dictionary)["wounds"]["max"]), "%d초" % roundi(float((bk["da"] as Dictionary)["wounds"]["time"])),
+			"공격 속도 %d%% 증가" % roundi(float((bk["da"] as Dictionary)["ember_speed"]["k"]) * 100)],
 		["hunter", "bow"]: ["%d초" % roundi(float(mk["time"])), "+%d%%" % roundi(float(mk["bonus"]) * 100), "%dm" % roundi(float(mk["hop"])), "+%d" % int(mk["rune"])],
 		["hunter", "hx"]: ["%.2f초" % float((hk["hx"] as Dictionary)["mark_spread"]["run"]), "%dm" % roundi(float((hk["hx"] as Dictionary)["mark_spread"]["r"])),
 			"%d초" % roundi(float((hk["hx"] as Dictionary)["mark_spread"]["t"]))],
