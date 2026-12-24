@@ -65,6 +65,7 @@ var _petrified := false
 var _death_anim := "death_a"
 var _bar: Node3D
 var _bar_fill: MeshInstance3D
+const NAMED_LIFT := 1.4   ## 이름 있는 사람의 옷과 살은 졸개보다 밝다: 어두운 들판에서 몸이 바닥과 갈리게(g1.3.557)
 var _name: Label3D           ## 정예·네임드·보스만: 머리 위 이름(디아블로식 — 강한 적을 멀리서도 알아봄)
 var _bark: Label3D = null    ## 네임드·보스 대사(g1.3.71): 이름 위 한 줄, 3.4초 뒤 사라짐
 var _bark_t: float = 0.0
@@ -228,8 +229,11 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 		model.set_build(bd)
 		model.scale = Vector3(float(bd.get("wide", 1.0)), float(bd.get("tall", 1.0)), float(bd.get("wide", 1.0))) * scale_k
 	var tint: Array = cfg.get("tint", [])
+	var lift := NAMED_LIFT if e.rank == "named" and not beastly else 1.0
 	if tint.size() == 3:
-		model.tint_body(Color(float(tint[0]), float(tint[1]), float(tint[2])))
+		model.tint_body(Color(float(tint[0]) * lift, float(tint[1]) * lift, float(tint[2]) * lift))
+	elif lift > 1.0:
+		model.tint_body(Color(lift, lift, lift))
 	if twisted and _body.begins_with("foe_rune_"):
 		model.twist_crystals()
 	if str(cfg.get("weapon", "")) == "blade" and str(cfg.get("held", "")) == "":
@@ -261,6 +265,8 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 			_trail.setup(model.held_pole, model.held_reach)
 	if str(cfg.get("cap", "")) != "":
 		model.add_headgear(str(cfg["cap"]))
+	if cfg.has("heart"):
+		model.add_heart(cfg["heart"])
 	if _fly > 0.0:
 		_add_ground_shadow(float(cfg.get("radius", 0.4)) * 2.2)
 	if cfg.has("aura"):
@@ -270,9 +276,9 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 	# 이름 있는 적은 사람이든 짐승이든 윗빛까지(어두운 옷이 땅에 묻혀 몸짓이 안 읽혔다)
 	var edge_def: Array = []
 	if e.rank == "named":
-		edge_def = [0.82, 0.74, 0.62, 0.42, 0.1]
+		edge_def = [0.82, 0.74, 0.62, 0.26, 0.12]
 		if _human:   # 쇠와 검은 가죽을 걸친 수비대·약탈단은 달빛에 더 묻힌다
-			edge_def = [0.8, 0.78, 0.74, 0.62, 0.2]
+			edge_def = [0.8, 0.78, 0.74, 0.3, 0.2]   # 테를 세게 두르면 잔 조각마다 흰 점선이 되어(557) 겉면을 밝히고 테는 줄였다
 	elif beastly and e.rank != "boss":
 		edge_def = [0.8, 0.7, 0.58, 0.3]
 	var ed: Array = cfg.get("edge", edge_def)
@@ -900,6 +906,8 @@ func _drive_death(entered: bool, delta: float) -> void:
 		if _petrified:
 			model.crumble(0.0, 1.0 - smoothstep(3.0, 4.6, _dead_t))
 		return
+	if model.heart != null and _dead_t >= FREEZE_AT * 0.6:
+		model.heart.drop(self, global_position.y)
 	if not _petrified and _dead_t >= FREEZE_AT:
 		_petrified = true
 		model.anim.pause()
