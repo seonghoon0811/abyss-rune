@@ -47,6 +47,8 @@ static func items_of(map: MapDef) -> Array[Dictionary]:
 				"say": str(mk.get("say", "")), "group": str(mk.get("group", "")), "after": str(mk.get("after", "")),
 				"until": str(mk.get("until", "")), "vigil": str(mk.get("vigil", "")), "away": mk.has("after") or mk.has("group"),
 				"wide": float(mk.get("wide", 0.0))}   # 몸이 큰 것(거대 화로): 가장자리에서 손이 닿는다
+			if mk.has("block"):
+				it["block"] = float(mk["block"])   # 종류마다 정한 막힘(beacon = 거대 화로 크기) 대신 이만큼(도관 앞 불판·아이들 방의 등)
 			if mk.has("site"):
 				it["site"] = int(mk["site"])   # 옮겨 다니는 무리가 그 자리에 있을 때만 있는 것(제자리)
 			if it["what"] == "cache" and str(it["look"]) == "":
@@ -220,7 +222,7 @@ func _request(w: World, i: int) -> void:
 
 func _reach(w: World, it: Dictionary) -> float:
 	var cfg := w.data.section("interact")
-	return float(cfg.get("reach", 1.9)) + float(it.get("wide", 0.0)) + (float(cfg.get("block_r", {}).get(str(it["what"]), 0.0)) if cfg.has("block_r") else 0.0)
+	return float(cfg.get("reach", 1.9)) + float(it.get("wide", 0.0)) + float(it.get("block", cfg.get("block_r", {}).get(str(it["what"]), 0.0)))
 
 
 func _tick_approach(w: World, cmd: PlayerCmd, _cfg: Dictionary) -> PlayerCmd:
@@ -402,7 +404,7 @@ var _block_r: Dictionary = {}
 
 
 func _edge(it: Dictionary) -> float:
-	return float(_block_r.get(str(it["what"]), 0.0)) + float(it.get("wide", 0.0))
+	return float(it.get("block", _block_r.get(str(it["what"]), 0.0))) + float(it.get("wide", 0.0))
 
 
 func nearest(p: Vector2, r: float) -> int:
@@ -430,7 +432,7 @@ func post_tick(w: World) -> void:
 	var br: Dictionary = w.data.section("interact").get("block_r", {})
 	var p := w.player
 	for it in items:
-		var r := float(br.get(str(it["what"]), 0.0))
+		var r := float(it.get("block", br.get(str(it["what"]), 0.0)))
 		if r <= 0.0 or (str(it["what"]) in BREAK and is_done(it)) or not is_open_to_use(it) and str(it["hidden_by"]) != "":
 			continue
 		var d := p.pos - (it["pos"] as Vector2)
@@ -487,6 +489,7 @@ func _break(w: World, it: Dictionary) -> void:
 	var rw: Dictionary = (cfg.get("reward", {}) as Dictionary).get(what, {})
 	_give_xp(w, float(rw.get("xp", 0.0)), ev)
 	w.events.push(&"interact_broken", ev)
+	w.set_flag(str(it.get("flag", "")))   # 부순 자리에 걸린 조건(무너진 셋째 갱도 어귀)
 
 
 ## 저장·되돌리기 없는 시험용: 바로 마친 것으로.

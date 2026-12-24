@@ -136,6 +136,7 @@ const BALANCE: Dictionary = {
 		"paths?": "dict:dict",   # 전직 24갈래(g1.3.289, 시트 02 전직) — 규칙은 Growth.path_blocked
 		"path_trial?": "bool",
 		"wip_on?": "bool",   # 연출 전 기술(정의에 wip true)을 게임에 넣나 — 끄면 GameData가 뺀다(12-23)
+		"kit_gift_lv?": "int:>=1",   # 이 레벨부터 직업의 다른 무기를 하나씩 받음(12-24) — World._kit_gift
 		"swap_time?": "num:>=0",   # 무기 바꿔 쥐는 초(12-23, 기획서 03 2-2) — 규칙은 World.request_weapon
 	},
 	"gear?": {   # 장비(g1.3.186) — 칸 뜻은 balance.json gear._note, 규칙은 src/sim/gear.gd
@@ -147,6 +148,7 @@ const BALANCE: Dictionary = {
 		"grade_w_by?": "list:dict",   # 깊이마다 등급 무게 [{lv, w}] — lv 오름차순(시트 04 파밍_단계)
 		"unique_lv": "int:1..200",
 		"own_weapon": "num:0..1",
+		"held_weapon?": "num:0..1",   # 내 직업 무기 가운데 지금 쥔 종류의 몫(12-24)
 		"slot_w": "dict:num:>=0",
 		"slot_empty_k?": "num:1..10",   # 비어 있는 부위가 나올 무게 배
 		"tier_lv": "list:int:1..200",
@@ -168,6 +170,7 @@ const BALANCE: Dictionary = {
 		"vault?": {"tabs_start": "int:1..20", "tabs_max": "int:1..20", "tab_size": "int:1..500", "tab_price": "list:int:0..1000000"},
 		"craft?": {"_note?": "str", "salvage": "list:dict", "pour": {"max": "int:1..30", "base_k": "num:0..1", "light": "int:0..100000", "awaken": "list:int:1..30", "refund": "num:0..1"}, "fuse": {"n": "int:2..6", "max_grade": "int:2..5", "dust": "list:int:0..100000", "slot_light": "int:0..100000"}, "reread?": {"dust": "list:int:0..100000", "grow": "num:1..5", "offers": "int:1..6"}},
 		"score_w": "dict:num",
+		"opt10?": "dict",   # 장비 옵션 판 10(Gear.overlay·use_opt10, 원본 = 기획 options-v10/spec.py)
 	},
 	"combo": {
 		"chain_window": "num:0..3",

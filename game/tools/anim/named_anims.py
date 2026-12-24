@@ -37,12 +37,13 @@ HIT = {
     "qp_ask": [1.2, 2.0], "qp_bar": [1.1, 1.9], "qp_shut": [1.5], "qh_dust": [1.0, 1.8], "qh_debt": [1.15, 1.5, 1.85], "qh_spike": [0.85, 1.2, 1.55, 2.15], "qc_swing": [1.2, 2.05], "qc_drop": [1.3], "qc_fall": [1.5],
     "qi_write": [1.0, 1.55, 2.2], "qi_ink": [1.2], "qi_strike": [0.95, 1.85], "qa_rake": [1.0, 1.7], "qa_pour": [1.2, 1.4, 1.6, 1.8], "qa_stoke": [1.15, 1.5, 1.85], "qm_two": [1.15, 1.95], "qm_wheel": [0.95], "qm_golf": [1.65],
     "qr_thrust": [0.95, 1.45, 2.1], "qr_knock": [1.2, 1.8, 2.4], "qr_bar": [1.0, 1.7], "qo_row": [0.95, 1.6, 2.3], "qo_net": [1.25, 2.15], "qo_tide": [1.3], "qk_burst": [1.2, 2.1], "qk_ball": [1.1, 1.85], "qk_roll": [1.25],
+    "ns_line": [1.15], "ns_sweep": [0.95, 1.65], "ns_stamp": [1.25, 1.95], "ns_rule": [1.2, 2.0, 2.8],   # 공방의 제7호
 }
 
-CLIPS = {"qt": "mr", "qu": "lk", "qd": "g", "qs": "lk", "qp": "gt", "qh": "mr", "qc": "g", "qi": "lk", "qa": "lk", "qm": "mr", "qr": "gt", "qo": "lk", "qk": "g",
+CLIPS = {"ns": "gt", "qt": "mr", "qu": "lk", "qd": "g", "qs": "lk", "qp": "gt", "qh": "mr", "qc": "g", "qi": "lk", "qa": "lk", "qm": "mr", "qr": "gt", "qo": "lk", "qk": "g",
          "pd": "g", "pm": "mr", "pb": "mr", "px": "lk", "po": "lk", "nr": "mr", "nh": "mr", "nb": "mr", "nd": "gt", "ng": "mr", "nw": "lk", "nt": "lk", "nk": "gt", "nf": "gt",
          "g": "g", "gf": "g", "mr": "mr", "mf": "mr", "lk": "lk", "lf": "lk", "wd": "g", "wo": "mr"}
-RUNS = {"qt": "qt_run", "qu": "qu_run", "qd": "qd_run", "qs": "qs_run", "qp": "qp_run", "qh": "qh_run", "qc": "qc_run", "qi": "qi_run", "qa": "qa_run", "qm": "qm_run", "qr": "qr_run", "qo": "qo_run", "qk": "qk_run",
+RUNS = {"ns": "ns_run", "qt": "qt_run", "qu": "qu_run", "qd": "qd_run", "qs": "qs_run", "qp": "qp_run", "qh": "qh_run", "qc": "qc_run", "qi": "qi_run", "qa": "qa_run", "qm": "qm_run", "qr": "qr_run", "qo": "qo_run", "qk": "qk_run",
         "pd": "pd_run", "pm": "pm_run", "pb": "pb_run", "px": "px_run", "po": "po_run", "nr": "nr_run", "nh": "nh_run", "nb": "nb_run", "nd": "nd_run", "ng": "ng_run", "nw": "nw_run", "nt": "nt_run", "nk": "nk_run", "nf": "nf_run",
         "wd": "wd_run", "wo": "wo_run"}   # 맞고 쓰러지는 몸짓은 빌리고 달리기는 제 것
 
@@ -83,15 +84,16 @@ MANNER = {
     "last_miner": [("qm", 1.6, "press3 circle2 look2", {"look": "qm_look"})],   # 꺼진 등을 두드림
     "fort_roen": [("qr", 1.8, "press3 circle3 stare1", {"stare": "qr_look"})],   # 허공의 문을 두드림
     "net_ferry": [("qo", 1.6, "circle3 press2 look2", {"look": "qo_look"})],   # 물살을 타듯 흔들리며 돎
-    "mine_tol": [("qt", 1.6, "press3 circle1 stare3", {"stare": "qt_look"})],   # 벽 두드리는 소리를 들음
+    "mn_tol": [("qt", 1.6, "press3 circle1 stare3", {"stare": "qt_look"})],   # 벽 두드리는 소리를 들음
     "fuse_odd": [("qu", 1.7, "circle4 press2 back2 look1", {"look": "qu_look"})],   # 둘레를 돌다 심지에 귀를 댐
     "twice_dead": [("qd", 1.5, "press3 circle2 stare2", {"stare": "qd_look"})],   # 고개가 꺾였다 돌아옴
     "survey_chief": [("qs", 1.7, "circle3 press2 stare3", {"stare": "qs_look"}), ("qs", 2.0, "press3 circle3 stare1", {"stare": "qs_look"})],   # 가늠 고리로 자리를 잼
     "link_eater": [("qk", 1.5, "press3 circle2 stare2", {"stare": "qk_look"})],   # 사슬을 씹음
+    "vt_seven": [("ns", 1.3, "press3 circle1 stare3", {"stare": "ns_look"})],   # 문 앞을 비우지 않고 막아 서서 손을 내밂
 }
 
-OWN_GAIT = {"mine_tol", "fuse_odd", "twice_dead", "survey_chief", "wall_palm", "debt_hard", "coffin_man", "tower_ion", "ash_har", "last_miner", "fort_roen", "net_ferry", "link_eater",
-            "abbey_dor", "abbey_moog", "bren", "wax_priest", "orban", "bw_rok", "bw_hana", "bw_berka", "bw_scrap", "bw_gnaw", "bw_well", "bw_torv", "bw_harok", "bw_deed"}   # 서기와 걸음도 제 것
+OWN_GAIT = {"mn_tol", "fuse_odd", "twice_dead", "survey_chief", "wall_palm", "debt_hard", "coffin_man", "tower_ion", "ash_har", "last_miner", "fort_roen", "net_ferry", "link_eater",
+            "abbey_dor", "abbey_moog", "bren", "wax_priest", "orban", "bw_rok", "bw_hana", "bw_berka", "bw_scrap", "bw_gnaw", "bw_well", "bw_torv", "bw_harok", "bw_deed", "vt_seven"}   # 서기와 걸음도 제 것
 F4 = "gf_flail"
 
 
@@ -154,11 +156,12 @@ MOVES = {
     "last_miner": own(rail_two="qm_two", rail_golf="qm_golf", rail_wheel="qm_wheel"),
     "fort_roen": own(roen_thrust="qr_thrust", roen_bar="qr_bar", roen_knock="qr_knock"),
     "net_ferry": own(ferry_row="qo_row", ferry_net="qo_net", ferry_tide="qo_tide"),
-    "mine_tol": own(tol_pick="qt_pick", tol_dig="qt_dig", tol_shove="qt_shove", tol_hear="qt_hear"),
+    "mn_tol": own(tol_pick="qt_pick", tol_dig="qt_dig", tol_shove="qt_shove", tol_hear="qt_hear"),
     "fuse_odd": own(odd_fuse="qu_fuse", odd_pocket="qu_pocket", odd_wall="qu_wall", odd_ram="qu_ram"),
     "twice_dead": own(twice_ghost="qd_ghost", twice_slam="qd_slam", twice_split="qd_split", twice_rise="qd_rise"),
     "survey_chief": own(rope_ward="qs_rope", surv_turn="qs_turn", surv_line="qs_line", surv_call="qs_call", bells_six="qs_bells", surv_lamp="qs_lamp"),
     "link_eater": own(link_ball="qk_ball", link_roll="qk_roll", link_burst="qk_burst"),
+    "vt_seven": own(seven_line="ns_line", seven_sweep="ns_sweep", seven_stamp="ns_stamp", seven_rule="ns_rule"),
 }
 
 

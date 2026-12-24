@@ -305,7 +305,7 @@ func _done_name(it: Dictionary) -> String:
 		"cache", "remains":
 			return ("읽은 " if str(it["look"]) in ["signpost", "tally_board", "ledger"] else "뒤진 ") + str(it["name"])
 		"stele":
-			return str(it["name"]) + " · 탁본함"
+			return str(it["name"]) + " · 탁본 완료"
 		"altar":
 			return "축복받은 룬 제단"
 	return str(it["name"])

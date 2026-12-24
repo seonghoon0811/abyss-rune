@@ -23,6 +23,7 @@ var revives: Array[Dictionary] = []
 var rewind_pts: Dictionary = {}
 var _next: int = 1
 var _last_dash_n: int = 0
+var forms: GlyphForms                     ## 점등사 기술 변화의 규칙(12-24 — 자국·줄·빛칼·넘어지는 벽·글자 던지기)
 var staff: StaffArts                      ## 점등사 지팡이 기술 장치(g1.3.308 — 등불·빛 줄기·문자 건너뛰기·문장·글자 물결·탑·달)
 
 const HOMING_TURN := 7.0      ## 휘어 날아가는 화살·탄이 도는 빠르기(라디안/초)
@@ -31,12 +32,14 @@ const HOMING_TURN := 7.0      ## 휘어 날아가는 화살·탄이 도는 빠�
 func _init(world: World) -> void:
 	w = world
 	staff = StaffArts.new(world)
+	forms = GlyphForms.new(world)
 
 
 func clear() -> void:
 	projectiles.clear()
 	zones.clear()
 	staff.clear()
+	forms.clear()
 	mark_id = -1
 	mark_t = 0.0
 	marks2.clear()
@@ -80,6 +83,7 @@ func tick(dt: float) -> void:
 	_tick_projectiles(dt)
 	_tick_zones(dt)
 	staff.tick(dt)
+	forms.tick(dt)
 	# 등불 결계 안이면 등불막이 빨리 찬다
 	var wk := 1.0
 	for z: Dictionary in zones:
@@ -176,9 +180,13 @@ func fire_fan(from: Vector2, dir: Vector2, p: Dictionary, src: String, key: Stri
 		tgt = st[0].id if not st.is_empty() else seek_target(w.player.skill_to, from)
 	elif bool(p.get("seek", false)):
 		var skip: Dictionary = w.mods.claimed if bool(p.get("seek_apart", false)) else {}
-		tgt = seek_target(w.player.skill_to, from, skip)   # 흩어진 자취: 저마다 다른 적
+		tgt = aimed_target(w.player.skill_to, from) if bool(p.get("aimed", false)) else seek_target(w.player.skill_to, from, skip)   # 흩어진 자취: 저마다 다른 적
 		if bool(p.get("seek_apart", false)) and tgt >= 0:
 			w.mods.claimed[tgt] = true
+	if bool(p.get("aimed", false)) and tgt >= 0:   # 한 적을 겨눈 큰 한 발(심장 파쇄탄·작살): 처음부터 그 적 쪽으로 — 빠른 탄은 휘어도 비껴가 버렸다
+		var te := w.enemy_by_id(tgt)
+		if te != null and te.pos.distance_to(from) > 0.3:
+			dir = (te.pos - from).normalized()
 	var spread_t: Array = []
 	if p.get("seek_spread") is Dictionary:   # 별찌: 둘레 적에게 나눠 쫓음(표식 적은 셋, 나머지 하나씩, 남으면 한 적에 최대 max)
 		spread_t = spread_targets(p["seek_spread"], n, from)
@@ -186,6 +194,8 @@ func fire_fan(from: Vector2, dir: Vector2, p: Dictionary, src: String, key: Stri
 			var ea := w.enemy_by_id(a)
 			var eb := w.enemy_by_id(b)
 			return dir.angle_to(ea.pos - from) < dir.angle_to(eb.pos - from))
+	var volley := {}   # 나눠 쫓는 한 묶음이 함께 세는 것: 적 id → 꽂힌 별 수
+	var volley_max := maxi(int((p["seek_spread"] as Dictionary).get("max", 3)), int((p["seek_spread"] as Dictionary).get("mark", 3))) if p.has("seek_spread") else 0
 	var q := p
 	var styles: Array = p.get("styles", [])   # 쌍팽이·칼의 숲: 하나는 쇠, 나머지는 빛 칼(화면 모양만)
 	if n > 2 or not styles.is_empty() or p.has("seek_spread"):
@@ -198,7 +208,10 @@ func fire_fan(from: Vector2, dir: Vector2, p: Dictionary, src: String, key: Stri
 			q["style"] = str(styles[i % styles.size()])
 		if p.has("seek_spread"):   # 받을 적이 없는 별은 쫓지 않고 겨눈 쪽으로 흩어짐
 			q["seek"] = i < spread_t.size()
-		fire(from + dir * 0.5, dir.rotated(a + turn), q, src, key, int(spread_t[i]) if i < spread_t.size() else (-1 if p.has("seek_spread") else tgt))
+		var pr := fire(from + dir * 0.5, dir.rotated(a + turn), q, src, key, int(spread_t[i]) if i < spread_t.size() else (-1 if p.has("seek_spread") else tgt))
+		if volley_max > 0:   # 받을 적이 없어 곧게 나는 별도 앞의 적을 맞힌다 → 묶음이 함께 세어 한 적에 max발까지(g1.3.578: 적 하나에 일곱 발쯤 꽂혔다)
+			pr["volley"] = volley
+			pr["volley_max"] = volley_max
 
 
 ## 쫓을 적: 사냥감 표식 → 커서 9m 안 가장 가까운 적 → 몸 16m 안 가장 가까운 적. 없으면 -1(곧게 날아감).
@@ -262,6 +275,23 @@ func seek_target(aim: Vector2, from: Vector2, skip := {}) -> int:
 		if best != null:
 			return best.id
 	return -1
+
+
+## 한 적을 겨눈 큰 한 발(심장 파쇄탄)이 고를 적: 쫓을 적을 고르되, 나무·벽에 가려 못 맞힐 적은 건너뛰고 커서에서 다음으로 가까운 적.
+## 모두 가렸으면 그대로 가장 가까운 적(벽에 꽂힘). 화면의 과녁도 이것을 따른다.
+func aimed_target(aim: Vector2, from: Vector2) -> int:
+	var skip := {}
+	var first := -1
+	for i in 12:
+		var id := seek_target(aim, from, skip)
+		if id < 0:
+			break
+		if first < 0:
+			first = id
+		if w.nav == null or w.nav.line_clear(from, w.enemy_by_id(id).pos):
+			return id
+		skip[id] = true
+	return first
 
 
 func _tick_projectiles(dt: float) -> void:
@@ -667,6 +697,8 @@ func _sweep(pr: Dictionary, a: Vector2, b: Vector2) -> bool:
 		var e := c as Enemy
 		if e == null or not e.targetable() or hit.has(e.id):
 			continue
+		if pr.has("volley") and int((pr["volley"] as Dictionary).get(e.id, 0)) >= int(pr["volley_max"]):
+			continue   # 이 묶음에서 이미 맞을 만큼 맞음 → 지나간다
 		var q := Geometry2D.get_closest_point_to_segment(e.pos, a, b)
 		if e.pos.distance_to(q) - e.radius > width:
 			continue
@@ -678,6 +710,8 @@ func _sweep(pr: Dictionary, a: Vector2, b: Vector2) -> bool:
 	for h: Array in hits:
 		var e: Enemy = h[1]
 		hit[e.id] = true
+		if pr.has("volley"):
+			pr["volley"][e.id] = int((pr["volley"] as Dictionary).get(e.id, 0)) + 1
 		var dir: Vector2 = pr["dir"]
 		var kdir := dir
 		if bool(pr["side_knock"]):   # 회오리 화살: 길 밖으로 쳐냄(길 가운데 적은 오른쪽으로)
@@ -882,6 +916,11 @@ func my_fires(at: Vector2, reach: float, n: int) -> Array:
 
 
 func add_zone(p: Dictionary, at: Vector2, src: String, key: StringName, dir := Vector2.RIGHT) -> Dictionary:
+	if float(p.get("across", 0.0)) > 0.0:   # 가로로 선 벽(넘어지는 얼음벽): 겨눈 쪽을 막고 length m로 섬
+		dir = dir.rotated(PI * 0.5)
+		at -= dir * float(p["across"]) * 0.5
+		p = p.duplicate()
+		p["length"] = float(p["across"])
 	var z := {
 		"id": _next, "kind": str(p.get("kind", "fire")), "key": key, "src": src, "pos": at, "r": float(p.get("r", 3.0)),
 		"time": float(p.get("time", 4.0)), "left": float(p.get("time", 4.0)), "tick": float(p.get("tick", 0.0)), "tick_t": 0.0,
@@ -946,6 +985,7 @@ func add_zone(p: Dictionary, at: Vector2, src: String, key: StringName, dir := V
 		# 솟구침(한 적은 한 번 — 여명포)
 		"struck": p.get("struck", {}), "struck_n": 0, "struck_at": -99.0, "net": p.get("net", {}),
 		"bound": p.get("bound", {}), "bound_n": 0, "bound_at": -99.0, "melt": p.get("melt", {}), "melt_dirs": [], "melt_t": 0.0,
+		"mf": p.get("mf", {}), "mf_pts": [], "mf_t": 0.0, "mf_t2": 0.0,   # 점등사 기술 변화(GlyphForms)
 	}
 	if not (z["stars"] as Dictionary).is_empty():   # 별줄: 쓴 자리 둘레 r m에 n개(쏜 빛 살과 같은 방향 — 앞에서 반 칸씩 비낌)
 		var st: Dictionary = z["stars"]
@@ -1016,7 +1056,10 @@ func lift_glyph(z: Dictionary) -> void:
 func haste_at(p: Vector2) -> float:
 	var h := 0.0
 	for z: Dictionary in zones:
-		if float(z["haste"]) > 0.0 and p.distance_squared_to(z["pos"]) <= float(z["r"]) * float(z["r"]):
+		var on := z["pos"] as Vector2
+		if float(z["length"]) > 0.0:   # 긴 띠(바람길): 띠에서 가장 가까운 곳까지
+			on = Geometry2D.get_closest_point_to_segment(p, on, on + (z["dir"] as Vector2) * float(z["length"]))
+		if float(z["haste"]) > 0.0 and p.distance_squared_to(on) <= float(z["r"]) * float(z["r"]):
 			h = maxf(h, float(z["haste"]))
 	return h
 
@@ -1154,6 +1197,8 @@ func _tick_zones(dt: float) -> void:
 		var z: Dictionary = zones[j]
 		z["left"] = float(z["left"]) - dt
 		_move_zone(z, dt)
+		if not (z["mf"] as Dictionary).is_empty():
+			forms.tick_zone(z, dt)
 		if not (z["melt"] as Dictionary).is_empty():   # 여명포: 훑은 쪽을 적어 둠(끝에 솟구침)
 			z["melt_t"] = float(z["melt_t"]) - dt
 			if float(z["melt_t"]) <= TICK_EPS:
@@ -1273,6 +1318,8 @@ func _tick_zones(dt: float) -> void:
 				_end_proj(z)
 			if not (z["melt"] as Dictionary).is_empty():
 				_melt_end(z)
+			if not (z["mf"] as Dictionary).is_empty():
+				forms.ended(z)
 			if not (z["end_hit"] as Dictionary).is_empty():
 				_zone_end_hit(z)
 			zones.remove_at(j)
@@ -2389,8 +2436,14 @@ func net_spread(at: Array, mul: float, src: String, key: StringName, once: Dicti
 				break
 		if not inside:
 			continue
+		var share := float(nt.get("share", 0.35))
+		if bool(nt.get("real", false)):   # 적힌 몫 그대로: 그물 기술의 랭크·진화 배를 다시 곱하지 않음(때린 쪽 배로 바꿈)
+			for e: Enemy in w.enemies:
+				if e.targetable() and e.pos.distance_to(z["pos"]) <= float(z["r"]):
+					share *= w.out_k(e, src, key) / maxf(w.out_k(e, "skill", z["key"]), 0.01)
+					break
 		_netting = true
-		var q := {"shape": "circle", "radius": float(z["r"]), "mul": mul * float(nt.get("share", 0.35)), "knock": 0.1, "no_shatter": true}
+		var q := {"shape": "circle", "radius": float(z["r"]), "mul": mul * share, "knock": 0.1, "no_shatter": true}
 		var res := w.strike_area(q, z["pos"], Vector2.RIGHT, "skill", z["key"], once.duplicate(), false)
 		_netting = false
 		w.events.push(&"net_spread", {"id": z["id"], "pos": z["pos"], "r": z["r"], "hits": res["hits"], "skey": z["key"]})

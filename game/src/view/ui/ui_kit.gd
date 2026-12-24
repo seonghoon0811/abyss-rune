@@ -43,16 +43,68 @@ const GOLD := Color(0.98, 0.8, 0.46)
 const KEY_BG := Color(0.05, 0.045, 0.04, 0.94)
 const KEY_EDGE := Color(0.48, 0.38, 0.24)
 
-static var _serif: FontFile
 static var _key_box: StyleBoxFlat
 static var _panel_box: StyleBoxTexture
 
 
-## 제목 글꼴(구역 이름·적 이름·창 제목·기록 글) — 넥슨 워헤이븐 Bold. 한글 11,172자 다 있음, 없는 기호는 고딕으로 메운다.
+static var _serif: Font
+static var _body: Font
+static var _body_b: Font
+
+## 글자 단계(12-24 성훈 님 「글자 크기가 다 다르고 폰트도 이상」): 모든 창은 이 다섯 단계만 쓴다(1600×900 기준 px).
+## 참고작 잰 값 — LE 본문 15px·POE 16px(1080p) = 900p에서 12.5~13.3px. 읽힘이 먼저라 본문은 14.
+const T_TITLE := 20   ## 창 제목 — 제목체
+const T_HEAD := 16    ## 탭·구획 머리·이름 — 제목체
+const T_BODY := 14    ## 능력치·본문·설명 — 본문체
+const T_SMALL := 12   ## 칸 아래·보조·개수 — 본문체
+const T_NUM := 24     ## 큰 숫자 하나(공격력 등) — 제목체
+
+
+## 글꼴 파일: 프로젝트 안(res://)이면 load, 밖(비교 찍기용 절대 경로)이면 그 자리에서 읽음. "경로:굵기"면 가변 글꼴 굵기.
+static func _font_from(spec: String, fallback: Font) -> Font:
+	var path := spec
+	var wght := 0
+	var cut := spec.rfind(":")
+	if cut > 1 and spec.substr(cut + 1).is_valid_int():
+		path = spec.substr(0, cut)
+		wght = int(spec.substr(cut + 1))
+	var ff: FontFile
+	if path.begins_with("res://"):
+		ff = load(path) as FontFile
+	else:
+		ff = FontFile.new()
+		if ff.load_dynamic_font(path) != OK:
+			return fallback
+	if fallback != null and ff.fallbacks.is_empty():
+		ff.fallbacks = [fallback]
+	if wght <= 0:
+		return ff
+	var fv := FontVariation.new()
+	fv.base_font = ff
+	fv.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): wght}
+	return fv
+
+
+## 본문체(설명·능력치 이름) / 본문 굵은(값·숫자). 찍어서 견줄 땐 ABYSS_FONT_BODY·ABYSS_FONT_BODY_B로 바꿈.
+static func body() -> Font:
+	if _body == null:
+		var e := OS.get_environment("ABYSS_FONT_BODY")
+		_body = _font_from(e, SANS_R) if e != "" else SANS_R
+	return _body
+
+
+static func body_b() -> Font:
+	if _body_b == null:
+		var e := OS.get_environment("ABYSS_FONT_BODY_B")
+		_body_b = _font_from(e, SANS) if e != "" else SANS
+	return _body_b
+
+
+## 제목 글꼴(구역 이름·적 이름·창 제목·기록 글). 찍어서 견줄 땐 ABYSS_FONT_TITLE.
 static func serif() -> Font:
 	if _serif == null:
-		_serif = load(SERIF_PATH) as FontFile
-		_serif.fallbacks = [SANS]
+		var e := OS.get_environment("ABYSS_FONT_TITLE")
+		_serif = _font_from(e if e != "" else SERIF_PATH, SANS)
 	return _serif
 
 
@@ -177,12 +229,12 @@ static func draw_keycap(ci: CanvasItem, center: Vector2, text: String, size_px: 
 		if part != 2:
 			_draw_mouse(ci, center, text == "LMB", col)
 		return
-	var tw := SANS.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
+	var tw := body_b().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
 	var w := maxf(tw + 8.0, 16.0)
 	if part != 2:
 		_key_box.draw(ci.get_canvas_item(), Rect2(center - Vector2(w * 0.5, 8), Vector2(w, 16)))
 	if part != 1:
-		UiProbe.ds(ci, SANS, Vector2(center.x - tw * 0.5, center.y + size_px * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, col)
+		UiProbe.ds(ci, body_b(), Vector2(center.x - tw * 0.5, center.y + size_px * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, col)
 
 
 ## 쥐 모양(둥근 몸 + 가운데 줄 + 누르는 단추 채움). 몸 12×17.
@@ -317,8 +369,8 @@ static func draw_choice(ci: CanvasItem, r: Rect2, value: String, hover: bool) ->
 		var s: float = pair[1]
 		var c := ar.get_center()
 		ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-5 * s, -6), c + Vector2(5 * s, 0), c + Vector2(-5 * s, 6)]), col)
-	var tw := SANS.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-	UiProbe.ds(ci, SANS, Vector2(box.get_center().x - tw * 0.5, box.get_center().y + 5.5), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, BONE)
+	var tw := body_b().get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+	UiProbe.ds(ci, body_b(), Vector2(box.get_center().x - tw * 0.5, box.get_center().y + 5.5), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, BONE)
 	return [left, right]
 
 
@@ -329,9 +381,9 @@ static func draw_tip(ci: CanvasItem, at: Vector2, data: Dictionary, screen: Vect
 	var tags := str(data.get("tags", ""))
 	var lines: PackedStringArray = data.get("lines", PackedStringArray())
 	var w := serif().get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
-	w = maxf(w, SANS_R.get_string_size(tags, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x)
+	w = maxf(w, body().get_string_size(tags, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x)
 	for l in lines:
-		w = maxf(w, SANS_R.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x)
+		w = maxf(w, body().get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x)
 	w += 28.0
 	var h := 14.0 + 22.0 + (18.0 if tags != "" else 0.0) + lines.size() * 20.0 + 12.0
 	var p := at + Vector2(18, 18)
@@ -347,10 +399,10 @@ static func draw_tip(ci: CanvasItem, at: Vector2, data: Dictionary, screen: Vect
 	UiProbe.ds(ci, serif(), Vector2(r.position.x + 14, y), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, GOLD)
 	if tags != "":
 		y += 18.0
-		UiProbe.ds(ci, SANS_R, Vector2(r.position.x + 14, y), tags, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, BONE_DIM)
+		UiProbe.ds(ci, body(), Vector2(r.position.x + 14, y), tags, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, BONE_DIM)
 	for l in lines:
 		y += 20.0
-		UiProbe.ds(ci, SANS_R, Vector2(r.position.x + 14, y), l, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, BONE)
+		UiProbe.ds(ci, body(), Vector2(r.position.x + 14, y), l, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, BONE)
 	return r
 
 
@@ -364,8 +416,8 @@ static func draw_confirm(ci: CanvasItem, screen: Vector2, title: String, line: S
 	ci.draw_rect(Rect2(Vector2.ZERO, screen), Color(0, 0, 0, 0.45))
 	draw_panel(ci, r)
 	draw_title(ci, r.get_center().x, r.position.y + 50.0, title, 24)
-	var lw := SANS_R.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-	UiProbe.ds(ci, SANS_R, Vector2(r.get_center().x - lw * 0.5, r.position.y + 104.0), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, BONE)
+	var lw := body().get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+	UiProbe.ds(ci, body(), Vector2(r.get_center().x - lw * 0.5, r.position.y + 104.0), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, BONE)
 	var by := r.end.y - 62.0
 	var b_yes := Rect2(r.get_center().x - 180.0, by, 170.0, 38.0)
 	var b_no := Rect2(r.get_center().x + 10.0, by, 170.0, 38.0)

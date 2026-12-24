@@ -149,7 +149,6 @@ POSTS = {   # 사람 아홉은 tools/named_wanderers.py, 던전과 균열의 넷
     "ash_08": {"l_barn": "beast_cinder", "l_lake": "net_ferry"},
     "ash_09": {"g_salt": "beast_salt"},
     "under_01": {"u8": "link_eater"},
-    "dungeon_02": {"m8": "mine_tol"},
     "dungeon_02_f2": {"n3": "fuse_odd"},
     "rift_01_f2": {"s10": "twice_dead"},
     "rift_02_f2": {"e13": "survey_chief"},

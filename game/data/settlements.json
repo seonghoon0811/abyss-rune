@@ -177,6 +177,46 @@
    "title": "룬 두 개",
    "text": "그란이 외상을 갚았다",
    "runes": 2
+  },
+  "q_s04": {
+   "title": "다 아는 얼굴",
+   "text": "대장간 벽에 광부들의 이름을 새기기 시작했다",
+   "shards": 110,
+   "xp": 7750,
+   "gear": [
+    "weapon",
+    3
+   ]
+  },
+  "q_s05": {
+   "title": "제7호에게",
+   "text": "공방장 방 앞을 지키던 파수병이 근무를 마쳤다",
+   "shards": 130,
+   "xp": 11500,
+   "gear": [
+    "weapon",
+    3
+   ]
+  },
+  "q_s11a": {
+   "title": "추운 데",
+   "text": "두르간이 쇳조각을 샀다",
+   "shards": 115,
+   "xp": 8400,
+   "gear": [
+    "armor",
+    3
+   ]
+  },
+  "q_c03": {
+   "title": "반만 남은 설계",
+   "text": "들밑 마을 아이들 방에 작은 등이 남았다",
+   "shards": 120,
+   "xp": 9000,
+   "gear": [
+    "weapon",
+    3
+   ]
   }
  },
  "records": {
@@ -255,6 +295,105 @@
       "lunger"
      ]
     ]
+   ]
+  },
+  "c03_cold": {
+   "flag": "c03_hot1",
+   "time": 18,
+   "r": 13,
+   "ring": 8.5,
+   "start": "불판에 불을 붙였다 · 도관이 데워질 때까지 18초 동안 곁을 지킨다",
+   "fail": "불판에서 너무 멀어졌다 · 다시 불을 붙일 수 있다",
+   "waves": [
+    [
+     1.5,
+     [
+      "drone",
+      "drone",
+      "warden"
+     ]
+    ],
+    [
+     10,
+     [
+      "drone",
+      "drone",
+      "drone"
+     ]
+    ]
+   ]
+  },
+  "c03_mild": {
+   "flag": "c03_hot2",
+   "time": 18,
+   "r": 13,
+   "ring": 8.5,
+   "start": "불판에 불을 붙였다 · 도관이 데워질 때까지 18초 동안 곁을 지킨다",
+   "fail": "불판에서 너무 멀어졌다 · 다시 불을 붙일 수 있다",
+   "waves": [
+    [
+     1.5,
+     [
+      "resonator",
+      "resonator",
+      "warden"
+     ]
+    ],
+    [
+     10,
+     [
+      "warden",
+      "drone"
+     ]
+    ]
+   ],
+   "before": [
+    "c03_hot1"
+   ],
+   "wrong_title": "도관이 식어 버렸다",
+   "wrong": "더 찬 도관이 남아 있다 · 도관을 지키던 것이 깨어났다",
+   "wrong_mobs": [
+    "warden",
+    "drone",
+    "drone"
+   ]
+  },
+  "c03_warm": {
+   "flag": "c03_hot3",
+   "time": 22,
+   "r": 13,
+   "ring": 8.5,
+   "start": "불판에 불을 붙였다 · 도관이 데워질 때까지 22초 동안 곁을 지킨다",
+   "fail": "불판에서 너무 멀어졌다 · 다시 불을 붙일 수 있다",
+   "waves": [
+    [
+     1.5,
+     [
+      "warden",
+      "warden",
+      "drone"
+     ]
+    ],
+    [
+     12,
+     [
+      "warden",
+      "resonator",
+      "drone",
+      "drone"
+     ]
+    ]
+   ],
+   "before": [
+    "c03_hot1",
+    "c03_hot2"
+   ],
+   "wrong_title": "도관이 식어 버렸다",
+   "wrong": "더 찬 도관이 남아 있다 · 도관을 지키던 것이 깨어났다",
+   "wrong_mobs": [
+    "warden",
+    "drone",
+    "drone"
    ]
   }
  },

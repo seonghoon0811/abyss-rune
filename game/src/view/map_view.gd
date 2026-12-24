@@ -38,6 +38,7 @@ const ROAD_SHADER := preload("res://src/view/shaders/road.gdshader")
 const LAMP_LIGHT := Color(1.0, 0.74, 0.46)              ## 룬 등불 빛(안전한 원) — 흰빛이 아닌 따뜻한 등잔 빛
 const LANTERN_AT := Vector3(0.64, 1.9, 0.0)              ## 룬 등불 모델 속 등 자리(camp_kit.LANTERN_AT)
 ## 땅에 붙은 낮은 것: 그림자를 그려도 거의 안 보여서 그림자 그리기에서 뺀다(그림자 비용 약 10%).
+var laid: Array[CharacterModel] = []   ## 숨진 채 누운 사람(바닥 그림자는 WorldView가 넣는다)
 var npcs: Array[CharacterModel] = []   ## 야영지 사람들(tick_npcs가 거리로 켜고 끔)
 var _npc_on: Array[bool] = []      ## 보여도 되는 사람인가(거점 해방 뒤에 오는 사람은 처음엔 false, g1.3.70)
 var animals: Array[CampAnimal] = []   ## 야영지 짐승(g1.3.91, 지도 데이터 props m="animal") — 사람처럼 가까이만 움직임
@@ -3519,6 +3520,11 @@ const NEAR := 11.0   ## 이 안에 있는 사람끼리는 얼굴·머리 모양�
 func _npc(pr: Dictionary) -> void:
 	var cm := dress(pr, self)
 	var anim_name := str(pr.get("anim", "idle"))
+	if anim_name.begins_with("death"):   # 숨진 사람(광산의 셋): 쓰러진 끝 자세로 머물고, 둘레 사람의 반응·혼잣말에 끼지 않는다
+		cm.play(anim_name, 0.0, 30.0)
+		laid.append(cm)
+		_hold_props.append([cm, pr])
+		return
 	var child := str(pr.get("body", "npc_m")).begins_with("npc_child")
 	var routine := PackedStringArray([anim_name])
 	for a: Variant in pr.get("routine", []):
@@ -3817,9 +3823,10 @@ func _show_fire(n: Node3D, on: bool, size: float) -> void:
 
 
 ## 불 지키기: 붙인 불은 다 살아날 때까지 작다. 실패하면 꺼진다.
-func set_vigil(id: String, on: bool) -> void:
-	if _cond_fires.has(id):
-		_show_fire((_cond_fires[id] as Array)[0], on, 0.38)
+func set_vigil(id: String, on: bool, flag := "-") -> void:
+	for k: String in _cond_fires:   # 불 이름이 지키는 일의 이름과 같거나(거대 화로), 켜지는 조건이 같다(도관 셋)
+		if k == id or str((_cond_fires[k] as Array)[1]) == flag:
+			_show_fire((_cond_fires[k] as Array)[0], on, 0.38)
 
 
 ## 빛 웅덩이(g1.3.5): 모든 웅덩이를 판 하나(MultiMesh) — 그리기 호출 1번.
@@ -4803,6 +4810,13 @@ func _build_landmarks() -> void:
 				_light(root, Vector3(0, 3.0, 2.2), Color(1.0, 0.6, 0.3), 1.0, 9.0, true)
 			"camp_gate":
 				_build_camp(root, deg_to_rad(float(lm.get("yaw", 90.0))))
+			"kiln":   # 도관 앞 불판(q_c03): 조건이 켜져야 타는 낮은 불만. 판은 소품이 그린다
+				var pan := Node3D.new()
+				root.add_child(pan)
+				_cond_fires[str(lm["id"])] = [pan, str(lm["flag"])]
+				pan.add_child(_flame(Vector3(0, h + 0.1, 0), 0.30, 0.75, "rune", "campfire"))
+				pan.add_child(_embers(Vector3(0, h + 0.2, 0), 0.2, 8, 1.2, "rune"))
+				_light(pan, Vector3(0, h + 0.9, 0.4), FireFx.LIGHT["rune"], 1.6, 7.0, true)
 			"brazier":
 				var r2 := float(lm.get("r", 2.0))
 				root.add_child(_mesh(_cyl(r2 * 0.45, r2 * 0.6, h * 0.6), stone, Vector3(0, h * 0.3, 0)))

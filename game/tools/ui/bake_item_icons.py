@@ -53,7 +53,96 @@ def mats():
     M["blue"] = P("bluegl", (0.1, 0.2, 0.4), 0.0, 0.3, (0.45, 0.7, 1.0), 3.0)
     M["soot"] = P("soot", (0.045, 0.04, 0.036), 0.6, 0.58, bump=0.35, scale=18)
     M["paper"] = P("paper", (0.34, 0.3, 0.22), 0.0, 0.85, bump=0.2, scale=50)
+    # 12-24 4차: 장난감처럼 매끈하던 겉 → 모서리 닳음(밝게)·틈 때(어둡게)·잔 긁힘
+    for k, edge, grime, scr in (("steel", (0.62, 0.62, 0.6), 0.75, 0.5), ("steel_lt", (0.85, 0.85, 0.82), 0.6, 0.4),
+                                ("bronze", (0.85, 0.6, 0.32), 0.75, 0.4), ("silver", (0.95, 0.95, 0.95), 0.5, 0.3),
+                                ("soot", (0.4, 0.36, 0.32), 0.8, 0.5), ("black", (0.2, 0.2, 0.22), 0.6, 0.12),
+                                ("alloy", (1.0, 0.97, 0.9), 0.5, 0.25), ("leather", (0.36, 0.22, 0.12), 0.8, 0.6),
+                                ("leather_dk", (0.22, 0.14, 0.09), 0.8, 0.5), ("wood", (0.28, 0.18, 0.1), 0.75, 0.5),
+                                ("cloth", (0.26, 0.24, 0.2), 0.8, 0.0), ("cloth_dk", (0.16, 0.17, 0.18), 0.8, 0.0),
+                                ("bone", (0.7, 0.64, 0.52), 0.8, 0.3)):
+        if k in M:
+            wear(M[k], edge, grime, scr)
     return M
+
+
+def wear(m, edge_col, grime=0.7, scratch=0.4, radius=0.018):
+    """모서리 닳음(Bevel 노멀과 면 노멀 차) + 틈 때(AO) + 잔 긁힘(늘린 잡음 가는 줄). 바탕색 입력을 이 사슬로 바꿈."""
+    nt = m.node_tree
+    p = nt.nodes["Principled BSDF"]
+    L = nt.links
+    base = tuple(p.inputs["Base Color"].default_value)
+    old = p.inputs["Base Color"].links[0].from_socket if p.inputs["Base Color"].links else None
+    rgb = nt.nodes.new("ShaderNodeRGB")
+    rgb.outputs[0].default_value = base
+    src = old or rgb.outputs[0]
+    bev = nt.nodes.new("ShaderNodeBevel")
+    bev.inputs["Radius"].default_value = radius
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    dot = nt.nodes.new("ShaderNodeVectorMath")
+    dot.operation = "DOT_PRODUCT"
+    L.new(bev.outputs[0], dot.inputs[0])
+    L.new(geo.outputs["Normal"], dot.inputs[1])
+    em = nt.nodes.new("ShaderNodeMapRange")
+    em.inputs["From Min"].default_value = 0.995
+    em.inputs["From Max"].default_value = 0.9
+    L.new(dot.outputs["Value"], em.inputs["Value"])
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 26.0
+    nz.inputs["Detail"].default_value = 6.0
+    L.new(tc.outputs["Object"], nz.inputs["Vector"])
+    nm = nt.nodes.new("ShaderNodeMapRange")
+    nm.inputs["From Min"].default_value = 0.38
+    nm.inputs["From Max"].default_value = 0.62
+    L.new(nz.outputs["Fac"], nm.inputs["Value"])
+    mul = nt.nodes.new("ShaderNodeMath")
+    mul.operation = "MULTIPLY"
+    L.new(em.outputs["Result"], mul.inputs[0])
+    L.new(nm.outputs["Result"], mul.inputs[1])
+    mx = nt.nodes.new("ShaderNodeMix")
+    mx.data_type = "RGBA"
+    L.new(mul.outputs[0], mx.inputs[0])
+    L.new(src, mx.inputs[6])
+    mx.inputs[7].default_value = (*edge_col, 1)
+    out = mx.outputs[2]
+    if scratch > 0:   # 잔 긁힘: 한쪽으로 늘린 잡음의 가는 띠
+        mp = nt.nodes.new("ShaderNodeMapping")
+        mp.inputs["Scale"].default_value = (90.0, 3.0, 90.0)
+        mp.inputs["Rotation"].default_value = (0.3, 0.7, 0.5)
+        L.new(tc.outputs["Object"], mp.inputs["Vector"])
+        sn = nt.nodes.new("ShaderNodeTexNoise")
+        sn.inputs["Detail"].default_value = 2.0
+        L.new(mp.outputs[0], sn.inputs["Vector"])
+        sm = nt.nodes.new("ShaderNodeMapRange")
+        sm.inputs["From Min"].default_value = 0.66
+        sm.inputs["From Max"].default_value = 0.7
+        sm.inputs["To Max"].default_value = scratch
+        L.new(sn.outputs["Fac"], sm.inputs["Value"])
+        m2 = nt.nodes.new("ShaderNodeMix")
+        m2.data_type = "RGBA"
+        L.new(sm.outputs["Result"], m2.inputs[0])
+        L.new(out, m2.inputs[6])
+        m2.inputs[7].default_value = (*edge_col, 1)
+        out = m2.outputs[2]
+    ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
+    ao.inputs["Distance"].default_value = 0.12
+    L.new(out, ao.inputs["Color"])
+    inv = nt.nodes.new("ShaderNodeMath")
+    inv.operation = "SUBTRACT"
+    inv.inputs[0].default_value = 1.0
+    L.new(ao.outputs["AO"], inv.inputs[1])
+    gk = nt.nodes.new("ShaderNodeMath")
+    gk.operation = "MULTIPLY"
+    gk.inputs[1].default_value = grime
+    L.new(inv.outputs[0], gk.inputs[0])
+    m3 = nt.nodes.new("ShaderNodeMix")
+    m3.data_type = "RGBA"
+    L.new(gk.outputs[0], m3.inputs[0])
+    L.new(out, m3.inputs[6])
+    m3.inputs[7].default_value = (base[0] * 0.25, base[1] * 0.22, base[2] * 0.2, 1)
+    L.new(m3.outputs[2], p.inputs["Base Color"])
+    return m
 
 
 # ------------------------------------------------------------------ 도우미
@@ -72,6 +161,20 @@ def plate(pts, depth, mat, y=0.0, rx=90, bevel=0.02, sub=0):
         s = o.modifiers.new("s", "SUBSURF")
         s.levels = s.render_levels = sub
     return o
+
+
+def rivets(mat, pts, y, r=0.028):
+    """못 줄(12-24 4차): 판 가장자리 못 — 46px에서 「쇠판」으로 읽히는 잔 점."""
+    for x, z in pts:
+        prim("sphere", mat, (x, y, z), scale=(r, r * 0.7, r))
+
+
+def stitch(mat, a, b, n=6, w=0.012):
+    """바늘땀(끊긴 짧은 홈 n개)."""
+    for i in range(n):
+        t0 = (i + 0.15) / n
+        t1 = (i + 0.6) / n
+        groove(tuple(a[j] + (b[j] - a[j]) * t0 for j in range(3)), tuple(a[j] + (b[j] - a[j]) * t1 for j in range(3)), mat, w)
 
 
 def arc_pts(cx, cz, r, a0, a1, n=24):
@@ -100,13 +203,17 @@ def group_all(rot):
 # ------------------------------------------------------------------ 투구
 
 def helm_hood(M):
-    # 순례자 두건: 흘러내린 천 + 어두운 얼굴 틈 + 가죽 끈
-    prim("sphere", M["cloth"], (0, 0.08, 0.12), scale=(1.0, 1.1, 1.15), subsurf=1)
-    prim("cyl", M["cloth"], (0, 0.12, 0.62), (-35, 0, 0), (0.5, 0.5, 0.5), r1=0.5, r2=0.0, subsurf=1)
-    prim("cyl", M["cloth"], (0, 0.08, -0.45), scale=(1.25, 1.1, 0.55), r1=0.55, r2=0.42, subsurf=1)
-    prim("sphere", M["black"], (0, -0.24, 0.0), scale=(0.56, 0.4, 0.66), subsurf=1)
-    prim("torus", M["leather"], (0, 0.02, -0.18), (0, 0, 0), (1.05, 1.1, 1), R=0.5, r=0.035)
-    prim("cube", M["bronze"], (0, -0.52, -0.18), (0, 0, 45), (0.09, 0.03, 0.09), bevel=0.01)
+    # 순례자 두건(4차): 앞이 트인 천 두건(어두운 얼굴 틈이 보이게 앞으로 돌림) + 어깨로 퍼지는 자락 + 이마 가죽 띠 + 주름
+    shell(M["cloth"], 0.62, -35, 90, 28, 332, 0.07, (0, 0.04, 0.12), sx=0.92)   # 앞(경도 0)만 트인 두건
+    prim("sphere", M["cloth_dk"], (0, 0.1, 0.08), scale=(0.98, 0.98, 1.06))   # 안쪽 어둠
+    prim("cyl", M["cloth"], (0, 0.16, 0.74), (-40, 0, 0), (0.36, 0.36, 0.44), r1=0.5, r2=0.0, subsurf=1)   # 뒤로 늘어진 끝
+    prim("cyl", M["cloth"], (0, 0.08, -0.52), scale=(1.5, 1.25, 0.5), r1=0.62, r2=0.36, subsurf=1, seg=24)   # 어깨 자락
+    for a2 in (-50, -20, 20, 50):   # 자락 주름
+        r_ = math.radians(a2)
+        groove((0.5 * math.sin(r_), -0.46 * math.cos(r_), -0.32), (0.86 * math.sin(r_), -0.7 * math.cos(r_), -0.72), M["cloth_dk"], 0.025)
+    shell(M["leather"], 0.645, 26, 36, 30, 330, 0.03, (0, 0.04, 0.12), sx=0.92)   # 이마 띠
+    prim("cube", M["bronze"], (0.0, -0.36, 0.5), (0, 0, 45), (0.09, 0.03, 0.09), bevel=0.01)
+    prim("torus", M["leather_dk"], (0.36, -0.42, -0.2), (90, 0, 0), (1, 1, 1), R=0.06, r=0.02)   # 여밈 고리
 
 
 def helm_guard(M):
@@ -133,7 +240,7 @@ def _pauldron(M, mat, n, trim):
             prim("torus", trim, (0, -0.02 * i, z - 0.06), (90, 0, 0), (1.12 - i * 0.05, 0.42, 1), R=0.5, r=0.018)
 
 
-def _spaul(M, cap, lame, trim, n=3, haute=None, extra=None):
+def _spaul(M, cap, lame, trim, n=3, haute=None, extra=None, stud=None):
     """견갑(12-23 3차): 한 짝만 그리면 투구·그릇·벌집으로 읽혀서 → 좌우 한 쌍을 어깨선처럼 바깥으로 기울여 놓음.
     한 짝 = 납작한 갓 + 바깥 쪽으로 넓어지며 내려가는 띠 n(앞 반쪽만) + 테."""
     def one():
@@ -144,6 +251,10 @@ def _spaul(M, cap, lame, trim, n=3, haute=None, extra=None):
             c = (0.0, 0.0, -0.2 * (q + 1) + 0.12)
             shell(lame, rr, -4, 20, -105 + q * 6, 105 - q * 6, 0.05, c, sx=0.84 + q * 0.03)
             shell(trim, rr + 0.012, -4, -1, -105 + q * 6, 105 - q * 6, 0.03, c, sx=0.84 + q * 0.03)
+            if stud is not None:   # 띠마다 못 셋(4차)
+                for lo in (-55, 0, 55):
+                    la, lr = math.radians(8), math.radians(lo)
+                    prim("sphere", stud, ((0.84 + q * 0.03) * (rr + 0.03) * math.cos(la) * math.sin(lr), -(rr + 0.03) * math.cos(la) * math.cos(lr), c[2] + (rr + 0.03) * math.sin(la)), scale=(0.035, 0.03, 0.035))
         if extra is not None:
             extra()
     for sd in (-1, 1):
@@ -152,10 +263,12 @@ def _spaul(M, cap, lame, trim, n=3, haute=None, extra=None):
 
 def shoulder_wind(M):
     # 길손 견갑: 가죽 갓 + 누빈 천 띠 + 청동 징
-    def stud():
-        for x in (-0.3, 0.0, 0.3):
-            prim("sphere", M["bronze"], (x, -0.62, 0.12), scale=(0.06, 0.04, 0.06))
-    _spaul(M, M["leather"], M["cloth"], M["leather_dk"], 4, extra=stud)
+    def fur():   # 갓 위 털 뭉치 + 묶은 끈(4차)
+        for i in range(7):
+            a2 = math.radians(-70 + i * 23)
+            prim("sphere", M["cloth_dk"], (0.4 * math.sin(a2), -0.4 * math.cos(a2) * 0.6, 0.44 + 0.06 * math.cos(a2)), scale=(0.12, 0.1, 0.09), subsurf=1)
+        groove((-0.1, -0.56, 0.4), (0.12, -0.6, -0.3), M["leather"], 0.03)
+    _spaul(M, M["leather"], M["leather_dk"], M["leather"], 4, extra=fur, stud=M["bronze"])
 
 
 def _band(r0, r1, a0, a1, cz=0.0, n=20):
@@ -191,7 +304,7 @@ def shoulder_guard(M):
     def ridge():
         shell(M["steel_lt"], 0.46, 50, 90, -50, 50, 0.14, (0, 0.04, 0.12))
         prim("cyl", M["bronze"], (0, -0.5, 0.32), (60, 0, 0), (0.09, 0.09, 0.05))
-    _spaul(M, M["steel"], M["steel"], M["steel_lt"], 4, extra=ridge)
+    _spaul(M, M["steel"], M["steel"], M["steel_lt"], 4, extra=ridge, stud=M["steel_lt"])
 
 
 def shoulder_pipe(M):
@@ -209,21 +322,31 @@ def shoulder_pipe(M):
 # ------------------------------------------------------------------ 상의
 
 def armor_coat(M):
-    # 길손 외투: 둥근 몸통 + 갈라진 긴 자락(어두운 안감) + 가죽 어깨 갓 + 비스듬한 가슴 끈 + 접힌 깃
+    # 길손 외투(4차): 등 뒤로 넘긴 두건 + 거친 깃 + 갈라진 긴 자락(톱니로 해진 끝) + 덧댄 천 + 엇갈린 가슴 끈 + 허리 주머니
+    shell(M["cloth_dk"], 0.42, 10, 80, -200, 20, 0.06, (0, 0.18, 0.62))   # 넘긴 두건(뒤)
     prim("cyl", M["cloth"], (0, 0.02, 0.25), scale=(1.0, 0.6, 0.95), r1=0.5, r2=0.56, subsurf=1, seg=24)
     for sx in (-1, 1):
-        pts = [(sx * 0.02, -0.15), (sx * 0.5, -0.15), (sx * 0.66, -1.0), (sx * 0.1, -1.0)]
+        pts = [(sx * 0.02, -0.15), (sx * 0.5, -0.15), (sx * 0.66, -0.92), (sx * 0.56, -1.02), (sx * 0.46, -0.92),
+               (sx * 0.36, -1.04), (sx * 0.24, -0.94), (sx * 0.1, -1.02)]
         if sx < 0:
             pts = list(reversed(pts))
-        plate(pts, 0.32, M["cloth"], y=0.02, bevel=0.04)
-        prim("cube", M["leather_dk"], (sx * 0.38, -0.15, -0.98), (0, sx * -4, 0), (0.56, 0.06, 0.06), bevel=0.01)   # 자락 끝단
+        plate(pts, 0.32, M["cloth"], y=0.02, bevel=0.03)
         shell(M["leather"], 0.3, 0, 90, -180, 180, 0.05, (sx * 0.52, 0.02, 0.56))
         prim("torus", M["leather_dk"], (sx * 0.52, 0.02, 0.56), scale=(1, 1, 1), R=0.3, r=0.025)
+        stitch(M["leather_dk"], (sx * 0.12, -0.16, -0.3), (sx * 0.5, -0.16, -0.9), 6, 0.012)
     plate([(-0.06, 0.6), (0.06, 0.6), (0.06, -1.0), (-0.06, -1.0)], 0.34, M["cloth_dk"], y=0.0, bevel=0.01)   # 앞섶 틈
-    prim("torus", M["leather_dk"], (0, 0.02, 0.74), scale=(1.1, 0.75, 1.4), R=0.26, r=0.08)   # 접힌 깃
+    for i in range(9):   # 거친 털 깃
+        a2 = math.radians(200 + i * 17.5)
+        prim("sphere", M["leather_dk"], (0.34 * math.cos(a2), -0.12 + 0.05 * math.sin(a2), 0.74 + 0.12 * math.sin(a2) * 0.4),
+             scale=(0.12, 0.1, 0.1), subsurf=1)
+    plate([(0.18, 0.18), (0.4, 0.2), (0.38, -0.02), (0.17, -0.0)], 0.36, M["cloth_dk"], bevel=0.01)   # 덧댄 천
+    stitch(M["leather"], (0.18, -0.19, 0.19), (0.4, -0.19, 0.21), 4, 0.01)
     prim("cube", M["leather"], (0, -0.04, -0.12), scale=(1.1, 0.62, 0.13), bevel=0.02)   # 허리띠
     prim("cube", M["bronze"], (0, -0.36, -0.12), scale=(0.14, 0.04, 0.15), bevel=0.01)
-    groove((-0.42, -0.33, 0.6), (0.36, -0.33, -0.04), M["leather_dk"], 0.07)   # 가슴 끈
+    prim("cube", M["leather_dk"], (-0.34, -0.36, -0.28), scale=(0.22, 0.1, 0.24), bevel=0.04)   # 주머니
+    prim("cube", M["leather"], (-0.34, -0.42, -0.2), scale=(0.23, 0.03, 0.1), bevel=0.02)
+    groove((-0.42, -0.33, 0.6), (0.36, -0.33, -0.04), M["leather_dk"], 0.07)   # 가슴 끈(엇갈림)
+    groove((0.42, -0.33, 0.6), (-0.2, -0.33, 0.06), M["leather_dk"], 0.05)
     prim("cyl", M["bronze"], (-0.1, -0.38, 0.34), (90, 0, 0), (0.08, 0.08, 0.03))
 
 
@@ -244,20 +367,36 @@ def _cuirass(M, mat, trim, lame):
 
 
 def armor_plate(M):
+    # 성채 흉갑(4차): 가슴판 위 솟은 배판(V) + 목가리개 두 겹 + 가장자리 못 + 어깨 갓 아래 띠 + 허리띠 버클
     _cuirass(M, M["steel"], M["steel_lt"], M["steel"])
-    prim("cube", M["steel_lt"], (0, -0.23, 0.1), scale=(0.05, 0.04, 0.8), bevel=0.01)   # 가운데 등줄
-    for z in (0.3, -0.05):
-        groove((-0.36, -0.23, z), (0.36, -0.23, z - 0.04), M["steel_lt"], 0.02)
-    prim("cube", M["leather"], (0, -0.24, -0.36), scale=(0.9, 0.05, 0.1), bevel=0.01)
-    prim("cube", M["bronze"], (0, -0.27, -0.36), scale=(0.1, 0.03, 0.12), bevel=0.01)
+    plate([(-0.4, 0.12), (0.4, 0.12), (0.36, -0.3), (0.0, -0.4), (-0.36, -0.3)], 0.48, M["steel"], bevel=0.035)   # 배판
+    plate([(-0.4, 0.12), (0.4, 0.12), (0.39, 0.07), (-0.39, 0.07)], 0.5, M["steel_lt"], bevel=0.008)
+    prim("cube", M["steel_lt"], (0, -0.23, 0.38), scale=(0.05, 0.04, 0.4), bevel=0.01)   # 가운데 등줄(위)
+    for k in range(2):   # 목가리개 두 겹
+        prim("torus", M["steel"], (0, -0.08 - k * 0.03, 0.68 - k * 0.07), (80, 0, 0), (1.5 - k * 0.15, 1.0, 1), R=0.2, r=0.04)
+    rivets(M["steel_lt"], [(x, 0.6 - abs(x) * 0.25) for x in (-0.5, -0.3, 0.3, 0.5)] + [(-0.4, -0.05), (0.4, -0.05), (-0.36, 0.3), (0.36, 0.3)], -0.24)
+    rivets(M["bronze"], [(-0.3, 0.05), (0.3, 0.05), (0, -0.33)], -0.27, 0.03)
+    for sx in (-1, 1):   # 어깨 갓 아래 띠 둘
+        for q in range(2):
+            shell(M["steel"], 0.34 + q * 0.04, -24 - q * 16, 0 - q * 16, -180, 180, 0.04, (sx * 0.6, 0.0, 0.5 - q * 0.02))
+    prim("cube", M["leather"], (0, -0.24, -0.4), scale=(0.84, 0.05, 0.08), bevel=0.01)
+    prim("cube", M["bronze"], (0, -0.27, -0.4), scale=(0.1, 0.03, 0.1), bevel=0.01)
 
 
 def armor_pipe(M):
+    # 룬 공학 흉갑(4차): 선 합금 깃 + 가슴 가운데 큰 청록 심과 퍼지는 빛 홈 + 갈비처럼 겹친 합금 띠 + 배 마디
     _cuirass(M, M["black"], M["alloy"], M["alloy"])
-    groove((-0.34, -0.23, 0.45), (-0.1, -0.23, -0.3), M["teal"], 0.03)
-    groove((0.34, -0.23, 0.45), (0.1, -0.23, -0.3), M["teal"], 0.03)
-    prim("cyl", M["teal"], (0, -0.25, 0.22), (90, 0, 0), (0.2, 0.2, 0.05))
-    prim("torus", M["alloy"], (0, -0.25, 0.22), (90, 0, 0), (1, 1, 1), R=0.12, r=0.025)
+    plate([(-0.24, 0.78), (0.24, 0.78), (0.3, 0.6), (-0.3, 0.6)], 0.46, M["alloy"], bevel=0.02)   # 선 깃
+    for sx in (-1, 1):
+        for k in range(3):   # 갈비 띠
+            z = 0.32 - k * 0.16
+            plate([(sx * 0.16, z), (sx * 0.46, z + 0.05), (sx * 0.44, z - 0.04), (sx * 0.16, z - 0.07)][:: sx], 0.47, M["alloy"], bevel=0.01)
+        groove((sx * 0.16, -0.25, 0.22), (sx * 0.5, -0.25, 0.58), M["teal"], 0.022)
+    for k in range(3):   # 배 마디
+        plate([(-0.3, -0.02 - k * 0.12), (0.3, -0.02 - k * 0.12), (0.28, -0.11 - k * 0.12), (-0.28, -0.11 - k * 0.12)], 0.46, M["black"], bevel=0.015)
+    groove((0, -0.25, -0.02), (0, -0.25, -0.36), M["teal"], 0.022)
+    prim("cyl", M["teal"], (0, -0.25, 0.4), (90, 0, 0), (0.24, 0.24, 0.05), seg=6)
+    prim("torus", M["alloy"], (0, -0.26, 0.4), (90, 0, 0), (1, 1, 1), R=0.14, r=0.03)
 
 
 # ------------------------------------------------------------------ 장갑
@@ -322,24 +461,48 @@ def _legs(M, mat, knee=None, band=None):
 
 
 def pants_wrap(M):
-    _legs(M, M["cloth"], M["leather"], M["leather_dk"])
+    # 길손 바지(4차): 정강이 감은 천 끈 + 허벅지 덧댄 천 + 주름 + 새끼줄 허리띠와 늘어진 매듭
+    _legs(M, M["cloth"], None, M["leather_dk"])
     for sx in (-1, 1):
-        for z in (-0.55, -0.7):
-            groove((sx * 0.14, -0.22, z + 0.05), (sx * 0.5, -0.22, z - 0.03), M["leather_dk"], 0.03)
+        plate([(sx * 0.16, -0.12), (sx * 0.46, -0.12), (sx * 0.44, -0.36), (sx * 0.18, -0.36)][:: sx], 0.44, M["leather"], bevel=0.02)   # 무릎 덧댐
+        for z in (-0.5, -0.62, -0.74):
+            groove((sx * 0.14, -0.22, z + 0.05), (sx * 0.5, -0.22, z - 0.03), M["cloth_dk"], 0.03)
+        groove((sx * 0.22, -0.21, 0.5), (sx * 0.4, -0.21, 0.12), M["cloth_dk"], 0.018)   # 주름
+        groove((sx * 0.3, -0.21, 0.5), (sx * 0.46, -0.21, 0.24), M["cloth_dk"], 0.014)
+    plate([(-0.48, 0.38), (-0.26, 0.4), (-0.27, 0.12), (-0.5, 0.1)], 0.44, M["leather"], bevel=0.015)   # 덧댄 가죽
+    stitch(M["leather_dk"], (-0.47, -0.23, 0.36), (-0.28, -0.23, 0.38), 4, 0.01)
+    prim("torus", M["leather_dk"], (0.18, -0.26, 0.68), (90, 0, 0), (1, 1, 1), R=0.05, r=0.02)   # 매듭
+    groove((0.18, -0.26, 0.64), (0.24, -0.26, 0.3), M["leather_dk"], 0.022)
+    groove((0.18, -0.26, 0.64), (0.1, -0.26, 0.36), M["leather_dk"], 0.022)
 
 
 def pants_guard(M):
-    _legs(M, M["cloth_dk"], M["steel"], M["leather"])
-    for sx in (-1, 1):   # 허벅지 판 둘
+    # 성채 하의(4차): 허벅지 판 두 겹 + 날개 달린 무릎 갓 + 정강이 띠 + 허리띠 버클 + 못
+    _legs(M, M["cloth_dk"], None, M["leather"])
+    for sx in (-1, 1):
         for k in range(2):
-            z = 0.4 - k * 0.24
-            plate([(sx * 0.1, z), (sx * 0.52, z), (sx * 0.5, z - 0.22), (sx * 0.12, z - 0.22)][:: sx], 0.48, M["steel"], y=-0.01 * k, bevel=0.02)
+            z = 0.52 - k * 0.24
+            plate([(sx * 0.08, z), (sx * 0.54, z), (sx * 0.52, z - 0.24), (sx * 0.1, z - 0.24)][:: sx], 0.48 + k * 0.02, M["steel"], y=-0.01 * k, bevel=0.025)
+            rivets(M["steel_lt"], [(sx * 0.14, z - 0.05), (sx * 0.48, z - 0.05)], -0.26 - k * 0.01)
+        shell(M["steel"], 0.2, 20, 90, -100, 100, 0.04, (sx * 0.3, -0.1, -0.2), sx=1.1)   # 무릎 갓(납작)
+        plate([(sx * 0.3, -0.12), (sx * 0.56, -0.06), (sx * 0.52, -0.3)][:: sx], 0.5, M["steel_lt"], bevel=0.01)   # 날개
+        for z in (-0.5, -0.66, -0.82):   # 정강이 띠
+            plate([(sx * 0.14, z), (sx * 0.5, z), (sx * 0.49, z - 0.08), (sx * 0.15, z - 0.08)][:: sx], 0.46, M["steel"], bevel=0.01)
+    prim("cube", M["bronze"], (0, -0.25, 0.7), scale=(0.12, 0.03, 0.1), bevel=0.01)
 
 
 def pants_pipe(M):
-    _legs(M, M["black"], M["alloy"], M["alloy"])
+    # 룬 공학 하의(4차): 엉덩이 합금 판 + 무릎 원통 마디 + 정강이 마디 셋 + 청록 빛 줄
+    _legs(M, M["cloth_dk"], None, M["alloy"])   # 밑옷은 어두운 천(검은 합금 판은 빛을 받아 회색으로 날아감)
     for sx in (-1, 1):
-        groove((sx * 0.28, -0.22, 0.55), (sx * 0.3, -0.22, -0.8), M["teal"], 0.03)
+        plate([(sx * 0.1, 0.6), (sx * 0.56, 0.56), (sx * 0.5, 0.3), (sx * 0.12, 0.36)][:: sx], 0.46, M["alloy"], bevel=0.015)
+        prim("cyl", M["alloy"], (sx * 0.3, -0.2, -0.2), (0, 90, 0), (0.14, 0.14, 0.44), seg=16)
+        prim("cyl", M["teal"], (sx * 0.3, -0.33, -0.2), (90, 0, 0), (0.06, 0.06, 0.03))
+        for k in range(3):
+            z = -0.42 - k * 0.15
+            plate([(sx * 0.14, z), (sx * 0.5, z), (sx * 0.48, z - 0.1), (sx * 0.16, z - 0.1)][:: sx], 0.46, M["black"], bevel=0.012)
+        groove((sx * 0.4, -0.25, 0.28), (sx * 0.44, -0.25, -0.08), M["teal"], 0.026)
+        groove((sx * 0.3, -0.25, -0.36), (sx * 0.3, -0.25, -0.84), M["teal"], 0.022)
 
 
 # ------------------------------------------------------------------ 장화
@@ -361,14 +524,20 @@ def boots_wrap(M):
     for z in (-0.05, 0.15, 0.35, 0.55):   # 정강이 감은 끈(비스듬히)
         groove((-0.36, -0.26, z - 0.06), (0.12, -0.26, z + 0.06), M["leather_dk"], 0.035)
     groove((0.1, -0.24, -0.2), (0.5, -0.24, -0.34), M["leather_dk"], 0.03)
+    for i in range(6):   # 털 덧단(4차)
+        prim("sphere", M["cloth_dk"], (-0.34 + i * 0.095, -0.24, 0.86), scale=(0.08, 0.08, 0.09), subsurf=1)
+    plate([(0.36, -0.22), (0.56, -0.32), (0.62, -0.44), (0.38, -0.44)], 0.46, M["leather_dk"], bevel=0.02)   # 발끝 덧댐
+    stitch(M["leather"], (0.36, -0.25, -0.24), (0.58, -0.25, -0.36), 4, 0.01)
 
 
 def boots_march(M):
     _boot(M, M["leather_dk"], M["black"], M["steel"])
     plate([(-0.12, 0.66), (0.16, 0.66), (0.2, 0.05), (0.02, -0.02), (-0.14, 0.1)], 0.5, M["steel"], bevel=0.03)   # 정강이 판
     plate([(0.3, -0.18), (0.5, -0.27), (0.66, -0.4), (0.66, -0.5), (0.32, -0.5)], 0.5, M["steel"], bevel=0.03)   # 발끝 쇠
-    for z in (0.2, 0.45):
-        groove((-0.36, -0.27, z), (-0.12, -0.27, z), M["steel_lt"], 0.025)
+    for z in (0.2, 0.45):   # 버클 끈 둘(4차)
+        prim("cube", M["leather"], (-0.24, -0.25, z), scale=(0.26, 0.04, 0.07), bevel=0.01)
+        prim("cube", M["bronze"], (-0.3, -0.28, z), scale=(0.06, 0.03, 0.09), bevel=0.01)
+    rivets(M["steel_lt"], [(-0.08, 0.58), (0.14, 0.58), (0.0, 0.08), (0.4, -0.3), (0.58, -0.42)], -0.26)
 
 
 def boots_thrust(M):
@@ -376,6 +545,10 @@ def boots_thrust(M):
     groove((-0.02, -0.24, 0.62), (0.04, -0.24, -0.04), M["teal"], 0.024)
     groove((0.04, -0.24, -0.04), (0.5, -0.24, -0.34), M["teal"], 0.024)
     plate([(-0.38, -0.12), (-0.12, -0.12), (-0.12, -0.46), (-0.38, -0.46)], 0.5, M["alloy"], bevel=0.02)   # 뒤꿈치 쇠
+    for z in (0.3, 0.48):   # 발목 마디(4차)
+        plate([(-0.37, z), (0.12, z), (0.12, z - 0.07), (-0.37, z - 0.07)], 0.48, M["alloy"], bevel=0.01)
+    prim("cyl", M["alloy"], (-0.42, 0.0, -0.3), (0, 90, 0), (0.16, 0.16, 0.14), seg=12)   # 뒤꿈치 분사구
+    prim("cyl", M["teal"], (-0.5, 0.0, -0.3), (0, 90, 0), (0.1, 0.1, 0.03), seg=12)
 
 
 def _boots_turn(fn):
@@ -398,12 +571,15 @@ def amulet_bone(M):
 
 
 def amulet_glass(M):
-    pts = arc_pts(0, 0.25, 0.34, 200, 340, 20)
-    tube([(x, 0, z) for x, z in pts], 0.026, M["alloy"])
-    prim("sphere", M["glass"], (0, -0.04, -0.28), scale=(0.5, 0.5, 0.58))
-    for a in (0, 60, 120):
-        prim("torus", M["bronze"], (0, -0.04, -0.28), (90, a, 0), (0.52, 0.52, 0.52), R=0.5, r=0.05)
-    prim("cyl", M["bronze"], (0, -0.04, -0.02), scale=(0.16, 0.16, 0.1))
+    # 유리 목걸이(4차): 큰 공 대신 물방울 꼴 호박빛 결정 + 청동 발톱 틀 + 사슬
+    pts = arc_pts(0, 0.3, 0.32, 200, 340, 20)
+    tube([(x, 0, z) for x, z in pts], 0.022, M["alloy"])
+    prim("cyl", M["glass"], (0, -0.04, -0.05), scale=(0.34, 0.34, 0.26), r1=0.3, r2=0.5, seg=8)
+    prim("cyl", M["glass"], (0, -0.04, -0.4), (180, 0, 0), (0.34, 0.34, 0.44), r1=0.5, r2=0.0, seg=8)
+    for a2 in (0, 120, 240):   # 발톱 틀
+        x, y = 0.17 * math.cos(math.radians(a2 + 90)), 0.17 * math.sin(math.radians(a2 + 90))
+        tube([(0, -0.04, 0.12), (x * 1.1, y - 0.04, 0.0), (x * 0.9, y - 0.04, -0.2), (x * 0.3, y - 0.04, -0.4)], 0.025, M["bronze"])
+    prim("torus", M["bronze"], (0, -0.04, 0.12), (90, 0, 0), (1, 1, 1), R=0.06, r=0.02)
 
 
 def amulet_cell(M):
@@ -477,33 +653,60 @@ def hilt(M, z0, grip, guard_w, gmat, pmat, wrap):
 
 
 def gs_fort(M):
-    blade(M, [(-0.13, -0.3), (0.13, -0.3), (0.13, 0.95), (0, 1.15), (-0.13, 0.95)], M["steel"])
-    groove((0, -0.04, -0.25), (0, -0.04, 0.85), M["steel_lt"], 0.025)
-    hilt(M, -0.34, 0.38, 0.5, M["steel"], M["steel"], M["leather_dk"])
+    # 성채 대검(4차): 넓은 날 + 좁은 손잡이 쪽 날(리카소)과 걸쇠 + 아래로 꺾인 긴 막이 + 둥근 판 자루끝
+    blade(M, [(-0.09, -0.3), (0.09, -0.3), (0.09, -0.08), (0.16, -0.04), (0.16, 0.95), (0, 1.15), (-0.16, 0.95), (-0.16, -0.04), (-0.09, -0.08)], M["steel"])
+    for sx in (-1, 1):
+        plate([(sx * 0.09, -0.12), (sx * 0.2, -0.16), (sx * 0.16, -0.06)][:: sx], 0.06, M["steel_lt"], bevel=0.01)   # 걸쇠
+    groove((0, -0.04, -0.02), (0, -0.04, 0.85), M["steel_lt"], 0.03)
+    tube([(-0.52, 0, -0.46), (-0.4, 0, -0.35), (0.4, 0, -0.35), (0.52, 0, -0.46)], 0.045, M["steel"])
+    prim("cyl", M["leather_dk"], (0, 0, -0.6), scale=(0.08, 0.08, 0.42))
+    for z in (-0.46, -0.58, -0.7):
+        prim("torus", M["steel"], (0, 0, z), R=0.045, r=0.012)
+    prim("cyl", M["steel"], (0, 0, -0.86), (90, 0, 0), (0.24, 0.24, 0.08))
+    prim("cyl", M["steel_lt"], (0, -0.04, -0.86), (90, 0, 0), (0.12, 0.12, 0.04))
 
 
 def gs_ash(M):
-    pts = [(-0.12, -0.3), (0.14, -0.3), (0.16, 0.2), (0.1, 0.28), (0.15, 0.5), (0.09, 0.6), (0.12, 0.85), (0.0, 1.1), (-0.12, 0.9), (-0.14, 0.4), (-0.1, 0.3)]
+    # 잿더미 대검(4차): 한쪽에 깊은 톱니 + 부러져 비스듬한 끝 + 날 밑을 감은 천 + 틈마다 잿불
+    pts = [(-0.12, -0.3), (0.14, -0.3), (0.16, 0.05), (0.06, 0.12), (0.17, 0.3), (0.07, 0.38), (0.17, 0.56), (0.07, 0.64), (0.15, 0.82),
+           (0.1, 0.96), (-0.1, 1.04), (-0.14, 0.5), (-0.12, 0.0)]
     blade(M, pts, M["soot"])
-    for z in (0.0, 0.3, 0.62):
-        groove((0.05, -0.04, z), (0.1, -0.04, z + 0.12), M["ember"], 0.016)
+    for z in (0.09, 0.35, 0.61):
+        groove((0.02, -0.04, z), (0.08, -0.04, z + 0.02), M["ember"], 0.018)
+    groove((-0.04, -0.04, 0.6), (0.02, -0.04, 0.9), M["ember"], 0.012)   # 금
+    for i, z in enumerate((-0.24, -0.16, -0.08)):
+        prim("torus", M["cloth"], (0.01, 0, z), (0, 8 - i * 6, 0), (1.5, 0.7, 1), R=0.11, r=0.03)
     hilt(M, -0.34, 0.36, 0.44, M["soot"], M["soot"], M["leather"])
 
 
 def gs_rune(M):
-    blade(M, [(-0.1, -0.3), (0.1, -0.3), (0.1, 0.9), (0, 1.15), (-0.1, 0.9)], M["black"])
-    groove((0, -0.04, -0.2), (0, -0.04, 0.95), M["teal"], 0.022)
-    prim("cube", M["alloy"], (0, 0, -0.34), scale=(0.42, 0.12, 0.06), bevel=0.02)
-    prim("cyl", M["teal"], (0, -0.06, -0.34), (90, 0, 0), (0.1, 0.1, 0.03))
+    # 룬 대검(4차): 두 갈래로 갈라진 날 사이에 청록 심 + 각진 날개 막이 + 마름모 자루끝
+    for sx in (-1, 1):
+        blade(M, [(sx * 0.05, -0.28), (sx * 0.15, -0.28), (sx * 0.15, 0.9), (sx * 0.06, 1.0), (sx * 0.05, 0.92)][:: sx], M["black"])
+    plate([(-0.03, -0.25), (0.03, -0.25), (0.03, 0.9), (0.0, 1.16), (-0.03, 0.9)], 0.03, M["teal"], bevel=0.005)
+    plate([(-0.46, -0.28), (-0.16, -0.24), (0.0, -0.18), (0.16, -0.24), (0.46, -0.28), (0.3, -0.4), (0.0, -0.36), (-0.3, -0.4)], 0.1, M["alloy"], bevel=0.015)
+    prim("cyl", M["teal"], (0, -0.06, -0.31), (90, 0, 0), (0.1, 0.1, 0.03), seg=6)
     prim("cyl", M["black"], (0, 0, -0.6), scale=(0.08, 0.08, 0.44))
-    prim("cube", M["alloy"], (0, 0, -0.86), (0, 45, 0), (0.12, 0.12, 0.12), bevel=0.01)
+    for z in (-0.5, -0.7):
+        prim("torus", M["alloy"], (0, 0, z), R=0.045, r=0.012)
+    prim("cube", M["alloy"], (0, 0, -0.88), (0, 45, 0), (0.14, 0.12, 0.14), bevel=0.01)
 
 
 def gs_hearth(M):
-    pts = [(-0.15, -0.3), (0.15, -0.3), (0.17, 0.6), (0.06, 1.05), (-0.04, 1.1), (-0.15, 0.7)]
+    # 화덕 대검(4차): 불꽃처럼 물결진 날(양날 물결) + 위로 휜 막이 + 잿불 심 + 유리 자루끝
+    pts_r, pts_l = [], []
+    for i in range(13):
+        z = -0.3 + i * 0.105
+        w = 0.15 + 0.035 * math.sin(i * 1.6)
+        pts_r.append((w, z))
+        pts_l.append((-0.15 - 0.035 * math.sin(i * 1.6 + 1.6), z))
+    pts = pts_r + [(0.0, 1.2)] + list(reversed(pts_l))
     blade(M, pts, M["bronze"])
-    groove((0.0, -0.04, -0.2), (0.02, -0.04, 0.8), M["ember"], 0.02)
-    hilt(M, -0.34, 0.38, 0.56, M["bronze"], M["glass"], M["leather_dk"])
+    groove((0.0, -0.04, -0.2), (0.0, -0.04, 0.95), M["ember"], 0.024)
+    tube([(-0.46, 0, -0.22), (-0.36, 0, -0.33), (0.36, 0, -0.33), (0.46, 0, -0.22)], 0.04, M["bronze"])
+    prim("cyl", M["leather_dk"], (0, 0, -0.58), scale=(0.08, 0.08, 0.4))
+    prim("sphere", M["glass"], (0, 0, -0.84), scale=(0.16, 0.16, 0.16))
+    prim("torus", M["bronze"], (0, 0, -0.84), (90, 0, 0), (1, 1, 1), R=0.16, r=0.025)
 
 
 def sword_1h(M, mat, edge_mat, glow=None):
@@ -587,6 +790,13 @@ def axe_2h(fam):
                 o.rotation_euler = Euler((math.radians(90), 0, math.radians(180)))
                 o.location = Vector(o.location) + Vector((-0.04, 0, 0.62))
         prim("cube", M["alloy"] if fam == "rune" else M["steel"], (0, 0, 0.62), scale=(0.16, 0.16, 0.36), bevel=0.02)
+        if fam == "mine":   # 뒤쪽 곡괭이 날(4차)
+            plate([(-0.08, 0.68), (-0.08, 0.56), (-0.62, 0.48), (-0.7, 0.52)], 0.07, M["steel"], bevel=0.012)
+        if fam in ("siege", "rune"):   # 위 창끝
+            plate([(-0.06, 0.78), (0.06, 0.78), (0.03, 1.02), (0.0, 1.1), (-0.03, 1.02)], 0.06, head, bevel=0.01)
+        if fam == "rune":   # 도끼날 가운데 청록 둥근 심
+            prim("torus", M["alloy"], (0.36, -0.06, 0.62), (90, 0, 0), (1, 1, 1), R=0.12, r=0.03)
+            prim("cyl", M["teal"], (0.36, -0.06, 0.62), (90, 0, 0), (0.18, 0.18, 0.03), seg=16)
         for z in (-0.6, -0.8, -1.0):
             prim("torus", M["leather_dk"], (0, 0, z), scale=(1, 1, 1), R=0.05, r=0.018)
     return f
@@ -601,6 +811,13 @@ def axe_1h(M, fam, dx=0.0, rot=0.0):
              {"camp": "fan", "raider": "beard", "rune": "crescent", "off": "fan"}[fam], glow=M["teal"] if fam == "rune" else None, s=0.75)
     for o in set(bpy.context.scene.objects) - o1:
         o.location = Vector(o.location) + Vector((0.03, 0, 0.36))
+    if fam == "raider":   # 약탈꾼: 뒤 갈고리(4차)
+        plate([(-0.05, 0.42), (-0.05, 0.32), (-0.34, 0.2), (-0.4, 0.3), (-0.3, 0.3)], 0.06, M["soot"], bevel=0.01)
+    if fam == "rune":   # 룬: 위 뾰족 끝 + 손잡이 빛 고리
+        plate([(-0.05, 0.46), (0.05, 0.46), (0.0, 0.66)], 0.05, M["alloy"], bevel=0.008)
+        prim("torus", M["teal"], (0, 0, -0.3), R=0.06, r=0.016)
+    if fam == "camp":   # 야영 손도끼: 자루 끝 가죽 끈 고리
+        prim("torus", M["leather"], (0, 0, -0.68), (90, 0, 0), (1, 1, 1), R=0.08, r=0.02)
     for o in set(bpy.context.scene.objects) - objs0:
         o.location = Vector(o.location) + Vector((dx, 0, 0))
     piv = bpy.data.objects.new("a", None)
@@ -625,7 +842,18 @@ def xbow(M, fam, s=1.0, dx=0.0, rot=0.0):
     prim("cube", stock, (0, 0, -0.1 * s), scale=(0.14 * s, 0.12 * s, 1.2 * s), bevel=0.02)
     prim("cube", stock, (0, 0.02, -0.62 * s), (0, 0, 0), (0.2 * s, 0.14 * s, 0.34 * s), bevel=0.03)
     pts = arc_pts(0, 0.1 * s, 0.6 * s, 20, 160, 16)
-    tube([(x, 0, z + 0.25 * s) for x, z in pts], 0.035 * s, metal)
+    if fam == "hunt":   # 끝이 바깥으로 꺾인 활(4차)
+        pts = [(0.66 * s, 0.22 * s)] + pts + [(-0.66 * s, 0.22 * s)]
+    elif fam == "rune":   # 각진 마디 활
+        pts = [(0.6 * s, 0.1 * s), (0.42 * s, 0.42 * s), (0.0, 0.58 * s), (-0.42 * s, 0.42 * s), (-0.6 * s, 0.1 * s)]
+        for x, z in pts[1:-1]:
+            prim("sphere", M["teal"], (x, -0.02, z + 0.25 * s), scale=(0.06 * s, 0.06 * s, 0.06 * s))
+    tube([(x, 0, z + 0.25 * s) for x, z in pts], (0.05 if fam in ("siege", "rune") else 0.035) * s, metal)
+    if fam in ("wind", "hunt", "off"):   # 앞 발걸이 고리
+        prim("torus", metal, (0, 0, 0.8 * s), (90, 0, 0), (1, 1.4, 1), R=0.1 * s, r=0.02 * s)
+    if fam == "wind":
+        for x in (0.3, -0.3):
+            prim("torus", M["cloth"], (x * s, 0, 0.62 * s), (0, 0, 0), (1, 1, 1), R=0.05 * s, r=0.02 * s)
     l, r_ = pts[0], pts[-1]
     groove((l[0], -0.01, l[1] + 0.25 * s), (0, -0.01, 0.05 * s), M["cloth"], 0.008 * s)
     groove((r_[0], -0.01, r_[1] + 0.25 * s), (0, -0.01, 0.05 * s), M["cloth"], 0.008 * s)
@@ -634,8 +862,10 @@ def xbow(M, fam, s=1.0, dx=0.0, rot=0.0):
     if fam == "powder":
         prim("cyl", M["bronze"], (0, -0.12 * s, 0.1 * s), scale=(0.12 * s, 0.12 * s, 0.4 * s))
         prim("cyl", M["ember"], (0, -0.12 * s, 0.32 * s), scale=(0.08 * s, 0.08 * s, 0.04 * s))
-    if fam == "siege":
+    if fam == "siege":   # 감는 손잡이(4차)
         prim("cyl", metal, (0, 0, -0.32 * s), (0, 90, 0), (0.12 * s, 0.12 * s, 0.4 * s))
+        for sx in (-1, 1):
+            tube([(sx * 0.2 * s, 0, -0.32 * s), (sx * 0.26 * s, 0, -0.5 * s), (sx * 0.36 * s, 0, -0.5 * s)], 0.025 * s, metal)
     prim("cube", metal, (0, -0.07 * s, 0.32 * s), scale=(0.08 * s, 0.04 * s, 0.6 * s), bevel=0.01)
     piv = bpy.data.objects.new("x", None)
     R.link(piv)
@@ -665,19 +895,24 @@ def javelin(fam):
         prim("cyl", shaft, (0, 0, -0.2), scale=(0.06, 0.06, 1.9))
 
         def head():
-            if fam == "wind":
-                blade(M, [(-0.09, 0.0), (0.09, 0.0), (0.05, 0.32), (0.0, 0.45), (-0.05, 0.32)], M["steel"])
-            elif fam == "tide":
-                blade(M, [(-0.05, 0.0), (0.05, 0.0), (0.04, 0.4), (0.14, 0.28), (0.04, 0.5), (0, 0.55), (-0.04, 0.4)], M["steel"])
-            else:
-                blade(M, [(-0.08, 0.0), (0.08, 0.0), (0.03, 0.5), (0, 0.6), (-0.03, 0.5)], M["black"])
+            if fam == "wind":   # 버들잎 날(넓게, 4차)
+                blade(M, [(-0.04, 0.0), (0.04, 0.0), (0.12, 0.18), (0.08, 0.38), (0.0, 0.52), (-0.08, 0.38), (-0.12, 0.18)], M["steel"])
+            elif fam == "tide":   # 미늘 작살: 양쪽 갈고리
+                blade(M, [(-0.04, 0.0), (0.04, 0.0), (0.04, 0.26), (0.16, 0.16), (0.06, 0.38), (0.0, 0.56), (-0.06, 0.38), (-0.16, 0.16), (-0.04, 0.26)], M["steel"])
+            else:   # 룬 세 갈래 날
+                blade(M, [(-0.05, 0.0), (0.05, 0.0), (0.03, 0.5), (0, 0.62), (-0.03, 0.5)], M["black"])
+                for sx in (-1, 1):
+                    blade(M, [(sx * 0.04, 0.02), (sx * 0.16, 0.12), (sx * 0.14, 0.38), (sx * 0.08, 0.16)][:: sx], M["alloy"])
                 groove((0, -0.04, 0.05), (0, -0.04, 0.48), M["teal"], 0.016)
         gather(head, (0, 0, 0.72))
-        if fam == "wind":
-            for z in (-0.95, -1.05):
-                groove((0, 0, z), (0.12, 0, z - 0.12), M["cloth"], 0.02)
-        elif fam == "tide":
-            prim("torus", M["leather_dk"], (0, 0, -0.1), scale=(1, 1, 1), R=0.07, r=0.02)
+        if fam == "wind":   # 깃 셋(4차)
+            for a2 in (0, 120, 240):
+                o = plate([(0.0, 0.0), (0.12, 0.06), (0.1, 0.3), (0.0, 0.26)], 0.01, M["bone"], bevel=0.003)
+                o.location = Vector(o.location) + Vector((0, 0, -1.1))
+                o.rotation_euler = Euler((math.radians(90), 0, math.radians(a2)))
+        elif fam == "tide":   # 감긴 밧줄
+            for k in range(4):
+                prim("torus", M["cloth"], (0, 0, -0.85 - k * 0.05), scale=(1, 1, 1), R=0.11, r=0.025)
         else:
             for z in (-0.4, -0.7):
                 prim("torus", M["alloy"], (0, 0, z), R=0.06, r=0.015)
@@ -720,17 +955,22 @@ def orb(fam):
         core = {"lamp": P("orb_l", (0.45, 0.2, 0.06), 0.0, 0.12, (1.0, 0.5, 0.16), 0.55),
                 "tune": P("orb_t", (0.08, 0.16, 0.34), 0.0, 0.12, (0.4, 0.62, 1.0), 0.7),
                 "cell": P("orb_c", (0.05, 0.22, 0.2), 0.0, 0.12, (0.3, 0.95, 0.85), 0.6)}[fam]
-        prim("sphere", core, (0, 0, 0.1), scale=(0.72, 0.72, 0.72))
+        if fam != "cell":
+            prim("sphere", core, (0, 0, 0.1), scale=(0.72, 0.72, 0.72))
         ring = {"lamp": M["bronze"], "tune": M["silver"], "cell": M["alloy"]}[fam]
         if fam == "tune":
             for a in (0, 60, 120):
                 prim("torus", ring, (0, 0, 0.1), (a, 30, 0), (1, 1, 1), R=0.5, r=0.02)
-        elif fam == "cell":
-            prim("torus", ring, (0, 0, 0.1), (90, 0, 0), (1, 1, 1), R=0.46, r=0.05)
-            prim("torus", ring, (0, 0, 0.1), (0, 0, 0), (1, 1, 1), R=0.46, r=0.03)
-        else:
-            for a in (0, 90):
-                prim("torus", ring, (0, 0, 0.1), (90, 0, a), (1, 1, 1), R=0.4, r=0.03)
+        elif fam == "cell":   # 4차: 둥근 구슬 대신 각진 결정 + 합금 발톱 셋
+            prim("cyl", core, (0, 0, 0.4), scale=(0.6, 0.6, 0.5), r1=0.5, r2=0.0, seg=6)
+            prim("cyl", core, (0, 0, -0.1), (180, 0, 0), (0.6, 0.6, 0.5), r1=0.5, r2=0.0, seg=6)
+            for a in (30, 150, 270):
+                x, y = 0.34 * math.cos(math.radians(a)), 0.34 * math.sin(math.radians(a))
+                tube([(x * 0.6, y * 0.6, -0.36), (x, y, -0.1), (x * 0.9, y * 0.9, 0.3)], 0.04, ring)
+        else:   # 화로 구슬: 세로 청동 살 여섯 + 위 고리
+            for a in (0, 30, 60, 90, 120, 150):
+                prim("torus", ring, (0, 0, 0.1), (90, 0, a), (1, 1, 1), R=0.38, r=0.022)
+            prim("torus", ring, (0, 0, 0.5), (0, 0, 0), (1, 1, 1), R=0.1, r=0.03)
         prim("cyl", ring, (0, 0, -0.42), scale=(0.34, 0.34, 0.16), r1=0.5, r2=0.3)
         prim("cyl", M["black"], (0, 0, -0.56), scale=(0.44, 0.44, 0.08))
     return f
@@ -745,9 +985,13 @@ def tome(fam):
         for sx in (-1, 1):
             for sz in (-1, 1):
                 prim("cube", trim, (sx * 0.42, -0.17, sz * 0.52), (0, 0, 0), (0.12, 0.04, 0.12), bevel=0.01)
-        if fam == "seal":
-            prim("cyl", M["violet"], (0, -0.19, 0.0), (90, 0, 0), (0.3, 0.3, 0.03), seg=6)
-            groove((-0.3, -0.18, 0.0), (0.3, -0.18, 0.0), M["violet"], 0.015)
+        if fam == "seal":   # 4차: 가로지른 사슬 + 자물쇠
+            for i in range(9):
+                prim("torus", M["steel"], (-0.48 + i * 0.12, -0.2, -0.32), (0 if i % 2 else 90, 90, 0), (1, 1, 1), R=0.05, r=0.014)
+            prim("cube", M["steel"], (0.08, -0.24, -0.36), scale=(0.16, 0.06, 0.14), bevel=0.02)
+            prim("torus", M["steel"], (0.08, -0.24, -0.28), (90, 0, 0), (1, 1, 1), R=0.05, r=0.015)
+            prim("cyl", M["violet"], (0, -0.19, 0.12), (90, 0, 0), (0.3, 0.3, 0.03), seg=6)
+            groove((-0.3, -0.18, 0.12), (0.3, -0.18, 0.12), M["violet"], 0.015)
             prim("cube", M["alloy"], (0.46, -0.05, 0), scale=(0.08, 0.4, 0.18), bevel=0.01)
         elif fam == "read":
             prim("cyl", M["ember"], (0, -0.19, 0.08), (90, 0, 0), (0.22, 0.22, 0.03))
@@ -755,7 +999,10 @@ def tome(fam):
         else:
             for z in (-0.25, 0.0, 0.25):
                 groove((-0.3, -0.18, z), (0.3, -0.18, z), M["paper"], 0.02)
-            prim("cube", M["leather"], (0.5, -0.02, 0.1), scale=(0.1, 0.44, 0.12), bevel=0.01)
+            for z in (-0.36, 0.36):   # 4차: 두 띠 + 버클 + 끼운 깃펜
+                prim("cube", M["leather"], (0.06, -0.19, z), scale=(1.0, 0.03, 0.1), bevel=0.01)
+                prim("cube", M["steel"], (0.34, -0.21, z), scale=(0.08, 0.03, 0.13), bevel=0.01)
+            tube([(-0.2, -0.2, 0.5), (-0.36, -0.2, 0.9), (-0.42, -0.2, 1.0)], 0.03, M["bone"])
     return f
 
 
@@ -764,14 +1011,29 @@ def chain_lamp(fam):
         metal = {"lamp": M["bronze"], "ash": M["soot"], "fort": M["steel"]}[fam]
         for i in range(3):   # 사슬이 길면 등이 작아짐(46px)
             prim("torus", metal, (0, 0, 0.47 - i * 0.12), (90 if i % 2 else 0, 0, 90 if i % 2 else 0), (1, 1, 1), R=0.05, r=0.014)
-        prim("cyl", metal, (0, 0, 0.12), scale=(0.5, 0.5, 0.1), r1=0.3, r2=0.5)
-        prim("cyl", M["glass"] if fam != "ash" else M["ember"], (0, 0, -0.18), scale=(0.42, 0.42, 0.52))
-        for a in range(0, 360, 60):
-            x, y = 0.22 * math.cos(math.radians(a)), 0.22 * math.sin(math.radians(a))
-            prim("cube", metal, (x, y, -0.18), scale=(0.035, 0.035, 0.58))
-        prim("cyl", metal, (0, 0, -0.48), scale=(0.5, 0.5, 0.1), r1=0.5, r2=0.3)
-        if fam == "fort":
-            prim("cyl", M["steel"], (0, 0, -0.62), scale=(0.2, 0.2, 0.2), r1=0.5, r2=0.0)
+        if fam == "lamp":   # 4차: 둥근 유리 등 + 청동 살 + 갓
+            prim("cyl", metal, (0, 0, 0.14), scale=(0.44, 0.44, 0.12), r1=0.2, r2=0.5)
+            prim("sphere", M["glass"], (0, 0, -0.16), scale=(0.5, 0.5, 0.56))
+            for a in (0, 45, 90, 135):
+                prim("torus", metal, (0, 0, -0.16), (90, 0, a), (1, 1.12, 1), R=0.26, r=0.018)
+            prim("cyl", metal, (0, 0, -0.46), scale=(0.3, 0.3, 0.08), r1=0.5, r2=0.3)
+        elif fam == "ash":   # 열린 화로 바구니 + 잿불 덩이
+            prim("cyl", metal, (0, 0, -0.42), scale=(0.62, 0.62, 0.14), r1=0.3, r2=0.5)
+            for a in range(0, 360, 45):
+                x, y = 0.28 * math.cos(math.radians(a)), 0.28 * math.sin(math.radians(a))
+                tube([(x * 0.9, y * 0.9, -0.36), (x * 1.15, y * 1.15, -0.06), (x, y, 0.12)], 0.022, metal)
+            prim("torus", metal, (0, 0, 0.12), R=0.28, r=0.025)
+            for i, (x, z) in enumerate(((-0.1, -0.26), (0.08, -0.22), (0.0, -0.12), (0.14, -0.3), (-0.14, -0.16))):
+                prim("cube", M["ember"], (x, 0.0, z), (20 * i, 30 * i, 10), (0.14, 0.12, 0.1), bevel=0.02)
+        else:   # 성채 네모 등 + 뾰족 지붕 + 네 기둥
+            prim("cyl", metal, (0, 0, 0.18), (0, 0, 45), (0.62, 0.62, 0.22), r1=0.5, r2=0.06, seg=4)
+            prim("cube", M["glass"], (0, 0, -0.16), scale=(0.34, 0.34, 0.5))
+            for sx in (-1, 1):
+                for sy in (-1, 1):
+                    prim("cube", metal, (sx * 0.18, sy * 0.18, -0.16), scale=(0.05, 0.05, 0.56), bevel=0.01)
+            prim("cube", metal, (0, 0, -0.08), scale=(0.38, 0.38, 0.03))
+            prim("cube", metal, (0, 0, -0.44), scale=(0.44, 0.44, 0.08), bevel=0.01)
+            prim("cyl", M["steel"], (0, 0, -0.56), scale=(0.2, 0.2, 0.16), r1=0.5, r2=0.0)
     return f
 
 
@@ -784,12 +1046,31 @@ def bow_proc(fam):
         pts = arc_pts(-0.62, 0, r_, -62, 62, 28)
         if fam == "hunt":   # 되굽은 활: 끝이 바깥으로 꺾임
             pts = [(-0.3, -1.05), (-0.4, -0.9)] + arc_pts(-0.62, 0, 0.95, -58, 58, 24) + [(-0.4, 0.9), (-0.3, 1.05)]
+        elif fam == "glass":   # 4차: 각진 마디 활(곧은 토막 다섯 + 마디 고리)
+            pts = [(-0.2, -1.0), (0.1, -0.62), (0.3, -0.2), (0.3, 0.2), (0.1, 0.62), (-0.2, 1.0)]
+            for x, z in pts[1:-1]:
+                prim("sphere", M["alloy"], (x, 0, z), scale=(0.1, 0.1, 0.1))
+            for x, z, sz in ((-0.2, -1.0, -1), (-0.2, 1.0, 1)):
+                plate([(x - 0.02, z), (x + 0.12, z + sz * 0.04), (x + 0.02, z + sz * 0.2)] if sz > 0 else [(x - 0.02, z), (x + 0.02, z + sz * 0.2), (x + 0.12, z + sz * 0.04)], 0.04, M["alloy"], bevel=0.008)
+        elif fam == "trail":   # 4차: 긴 비대칭 활(손잡이가 아래쪽) + 뿔 끝
+            pts = [(-0.34 + 0.9 * (1 - ((t - 0.35) / 0.65) ** 2 if t > 0.35 else 1 - ((0.35 - t) / 0.35) ** 2) * 0.62, -1.12 + t * 2.3) for t in [i / 26 for i in range(27)]]
+            for i, (x, z) in enumerate((pts[0], pts[-1])):
+                sz = -1 if i == 0 else 1
+                tube([(x, 0, z), (x - 0.12, 0, z + sz * 0.06), (x - 0.18, 0, z - sz * 0.04)], 0.035, M["bone"])
         tube([(x, 0, z) for x, z in pts], 0.085, limb)   # 46px 칸에서도 보이게 굵게
         if fam == "glass":
             tube([(x - 0.02, -0.05, z) for x, z in pts[6:-6]], 0.02, M["teal"])
-        prim("cyl", M["leather_dk"], (pts[len(pts) // 2][0], 0, 0), scale=(0.2, 0.2, 0.34))
+        gi = len(pts) // 2 if fam != "trail" else int(len(pts) * 0.35)
+        prim("cyl", M["leather_dk"], (pts[gi][0], 0, pts[gi][1]), scale=(0.2, 0.2, 0.34))
         groove((pts[0][0], 0, pts[0][1]), (pts[-1][0], 0, pts[-1][1]), M["cloth"], 0.02)
-        if fam == "trail":
+        if fam == "trail":   # 4차: 시위 뒤로 엇갈린 화살 셋(긴 활과 갈리는 윤곽)
+            for k, (dz, ang) in enumerate(((0.0, 0), (0.06, 10), (-0.06, -10))):
+                a3 = math.radians(ang)
+                x0, z0 = -0.9, dz - 0.9 * math.sin(a3)
+                x1, z1 = 0.5, dz + 0.5 * math.sin(a3)
+                tube([(x0, 0.06, z0), (x1, 0.06, z1)], 0.016, M["wood"])
+                blade(M, [(x1, z1 - 0.04), (x1 + 0.14, z1), (x1, z1 + 0.04)], M["steel"], 0.02)
+                plate([(x0, z0), (x0 + 0.2, z0 + 0.02), (x0 + 0.18, z0 + 0.09), (x0 + 0.02, z0 + 0.07)], 0.01, M["bone"], y=0.06, bevel=0.003)
             for z in (0.5, -0.5):
                 prim("torus", M["bronze"], (pts[len(pts) // 2][0] + 0.12 * abs(z) * 2, 0, z), (90, 0, 0), (1, 1, 1), R=0.05, r=0.015)
         if fam == "wind":
@@ -818,7 +1099,7 @@ BELT_TURN = (-24, 0, -12)
 WEAPON_TILT = (0, -42, 0)
 
 LIST = {
-    "helm.hood": (helm_hood, ARMOR_TURN, 2.3), "helm.guard": (helm_guard, ARMOR_TURN, 2.3), "helm.watch": (helm_watch, ARMOR_TURN, 2.3),
+    "helm.hood": (helm_hood, (-6, 0, -14), 2.3), "helm.guard": (helm_guard, ARMOR_TURN, 2.3), "helm.watch": (helm_watch, ARMOR_TURN, 2.3),
     "shoulder.wind": (shoulder_wind, SHOULDER_TURN, 2.4), "shoulder.guard": (shoulder_guard, SHOULDER_TURN, 2.4), "shoulder.pipe": (shoulder_pipe, SHOULDER_TURN, 2.4),
     "armor.coat": (armor_coat, ARMOR_TURN, 2.5), "armor.plate": (armor_plate, ARMOR_TURN, 2.4), "armor.pipe": (armor_pipe, ARMOR_TURN, 2.3),
     "gloves.wrap": (gloves_wrap, ARMOR_TURN, 2.2), "gloves.iron": (gloves_iron, ARMOR_TURN, 2.2), "gloves.circuit": (gloves_circuit, ARMOR_TURN, 2.2),

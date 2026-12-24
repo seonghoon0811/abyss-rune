@@ -26,7 +26,7 @@ void fragment() {
 	}
 	float e = min(COLOR.r, min(COLOR.g, COLOR.b));
 	float edge = 1.0 - smoothstep(0.0, 0.035, e);
-	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.2);
+	float rim = pow(abs(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0)), 2.2);
 	float foot = 1.0 - smoothstep(0.0, 0.35, h);
 	ALBEDO = mix(vec3(0.03, 0.10, 0.17), vec3(0.42, 0.55, 0.62), clamp(milk + foot * 0.55 + crack * 0.35, 0.0, 1.0));
 	ROUGHNESS = mix(0.09, 0.6, clamp(milk + foot, 0.0, 1.0));

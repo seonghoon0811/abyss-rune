@@ -11,6 +11,7 @@ import random
 import numpy as np
 
 import glb
+import rune_parts
 
 
 class Builder:
@@ -65,6 +66,8 @@ class Builder:
             if spec.get("arm") in tex:
                 mat["pbrMetallicRoughness"]["metallicRoughnessTexture"] = {"index": tex[spec["arm"]]}
                 mat["occlusionTexture"] = {"index": tex[spec["arm"]]}
+            if spec.get("emit_tex") in tex:
+                mat["emissiveTexture"] = {"index": tex[spec["emit_tex"]]}
             if spec.get("nor") in tex:
                 mat["normalTexture"] = {"index": tex[spec["nor"]]}
             out.add("materials", mat)
@@ -294,10 +297,11 @@ def _cyl_sections(y0, y1, r0, r1, n=8, steps=1):
     return secs
 
 
-def _blade_section(y: float, hw: float, t: float, fuller: float, bevel: float = 0.62):
+def _blade_section(y: float, hw: float, t: float, fuller: float, bevel: float = 0.62, flat: float | None = None):
     """날 단면 14점(x = 폭, z = 두께): 양 끝 날 → 비스듬한 날 면 → 평평한 면 → 가운데 홈(풀러). 홈 깊이 0이면 평평."""
-    fw = hw * 0.34
-    top = [(hw, 0.0), (hw * bevel, t * 0.8), (fw, t), (fw * 0.55, t - fuller), (-fw * 0.55, t - fuller), (-fw, t),
+    fw = hw * 0.34 if flat is None else flat + 0.010
+    fl = fw * 0.55 if flat is None else flat      # flat = 홈 바닥의 반폭(룬 홈 판을 끼울 자리)
+    top = [(hw, 0.0), (hw * bevel, t * 0.8), (fw, t), (fl, t - fuller), (-fl, t - fuller), (-fw, t),
            (-hw * bevel, t * 0.8), (-hw, 0.0)]
     bot = [(x, -z) for x, z in reversed(top[1:-1])]
     return [np.array((x, y, z)) for x, z in top + bot]
@@ -336,6 +340,11 @@ def _slab(b: Builder, mat: str, outline: list, z0: float, z1: float, uv_of):
         for i in range(n):
             tri = (cen, ring[i], ring[(i + 1) % n]) if not flip else (cen, ring[(i + 1) % n], ring[i])
             b.flat_tri(mat, *tri, uvs=tuple(uv_of(p) for p in tri))
+
+
+## 룬 = 검은 고대 돌 껍질 + 속에서 타는 핵(글자·마름모로 그리지 않는다 — work/rune-identity/룬이-하는-일.md).
+RUNE_STONE = {"color": (0.085, 0.08, 0.075), "metal": 0.0, "rough": 0.72}
+RUNE_EMBER = {"color": (0.12, 0.03, 0.01), "metal": 0.0, "rough": 0.6, "emit": (0.85, 0.20, 0.03), "emit_power": 0.8}   ## 식어 가는 자리
 
 
 def blade_textures(diff_path: str, arm_path: str, w: int = 128, h: int = 1024, seed: int = 41) -> None:
@@ -438,6 +447,8 @@ def _loft_mats(b: Builder, mats: list, sections: list, uv_of, cap_start: bool = 
     for k in range(len(sections) - 1):
         s0, s1 = sections[k], sections[k + 1]
         for i in range(m):
+            if mats[i] is None:      # 비워 둔 면(다른 판이 덮음)
+                continue
             a, bb, c, d = s0[i], s0[(i + 1) % m], s1[(i + 1) % m], s1[i]
             for tri in ((a, bb, c), (a, c, d)):
                 if np.linalg.norm(np.cross(tri[1] - tri[0], tri[2] - tri[0])) < 1e-12:
@@ -448,7 +459,7 @@ def _loft_mats(b: Builder, mats: list, sections: list, uv_of, cap_start: bool = 
         cen = np.mean(np.asarray(s0), axis=0)
         for i in range(m):
             tri = (cen, s0[(i + 1) % m], s0[i])
-            b.flat_tri(mats[i], *tri, uvs=tuple(uv_of(p) for p in tri))
+            b.flat_tri(mats[i] or "blade", *tri, uvs=tuple(uv_of(p) for p in tri))
 
 
 # 룬 글자 획(칸 안 0~1 좌표, 선분 목록) — 직접 지은 각진 획(실제 문자 아님). 세로 기둥 + 가지·꺾쇠 조합.
@@ -469,19 +480,20 @@ def greatsword(path: str, images: dict[str, str] | None = None) -> int:
     """손잡이 가운데가 원점, 날은 +Y. 전체 약 1.97m(날 1.15m + 리카소 0.18m) — 두 손 대검(광전사의 룬 대검).
     g1.3.51 다시 지음(성훈 님 12-16 13:27 「대검 생김새 너무 별로」): 쿼터뷰에서 읽히는 실루엣·색 대비를 먼저.
     - 날: 검게 그을린 쇠 몸 + 갈아 세운 밝은 날(따로 재질) → 위에서 볼 때 밝은 테두리가 날 모양을 그림.
-      가운데 홈(풀러)에 **호박빛 룬 글자**가 날 2/3까지 새겨져 빛남(룬 새긴 대검 — 세계관의 '꺼진 룬'을 다시 깨운 칼).
+      가운데 홈(풀러)에 깊은 룬 홈 셋 — 그릇에서 나온 빛이 칼끝으로 갈수록 식는다(북유럽 룬 글자는 12-24에 뺌).
       끝은 각진 끌 모양(클립 포인트)으로 꺾어 일반 장검과 다른 무게감.
     - 리카소: 가죽 감은 반손 잡이 + 쇠 고리 두 개 + 큰 걸쇠(패링 돌기).
-    - 날밑: 두껍고 각진 막대가 끝에서 날 쪽으로 꺾여 넓어짐 + 가운데 큰 룬 함(팔각, 앞뒤 마름모 창에 룬 돌).
-    - 손잡이: 감은 가죽(비스듬한 골) + 쇠 덧띠, 폼멜 = 둥근 바퀴(앞뒤에 룬 돌).
+    - 날밑: 두껍고 각진 막대가 끝에서 날 쪽으로 꺾여 넓어짐 + 가운데 룬 그릇(쇠 고리와 집게가 문 룬 덩어리).
+    - 손잡이: 감은 가죽(비스듬한 골) + 쇠 덧띠, 폼멜 = 둥근 바퀴(앞뒤에 꺼진 돌).
     붉은색 없음(적 공격 전용)."""
     b = Builder()
     b.material("blade", {"color": (0.36, 0.355, 0.35), "metal": 0.9, "rough": 1.0, "diff": "blade_diff", "arm": "blade_arm"})
-    b.material("edge", {"color": (0.9, 0.9, 0.92), "metal": 1.0, "rough": 0.3})
-    b.material("rune", {"color": (1.0, 0.62, 0.25), "metal": 0.0, "rough": 0.4, "emit": (1.0, 0.46, 0.12),
-                        "emit_power": 1.25})
+    b.material("edge", {"color": (0.40, 0.40, 0.41), "metal": 0.9, "rough": 0.45})   # 밝은 쇠(0.9)는 윈도우판에서 등불 빛에 하얗게 탔다(12-24)
+    b.material("rune", rune_parts.rune_material("endure"))
+    b.material("rune_blade", rune_parts.rune_material("blade", 2.3) | {"metal": 1.0, "rough": 1.0, "arm": "rune_blade_arm"})
     b.material("iron", {"color": (0.62, 0.6, 0.58), "metal": 0.85, "rough": 0.55, "diff": "iron_diff"})
     b.material("grip", {"color": (0.085, 0.058, 0.042), "metal": 0.0, "rough": 0.9})
+    b.material("stone", RUNE_STONE)
 
     def uv_blade(p):
         return (float(0.5 + p[0] / 0.22), float((p[1] - 0.29) / 1.4))
@@ -492,7 +504,7 @@ def greatsword(path: str, images: dict[str, str] | None = None) -> int:
     # ---- 날 몸통: 단면표(y, 반폭, 반두께, 홈 깊이). 끝은 클립 포인트(앞날만 꺾여 들어감)
     table = [(0.47, 0.104, 0.021, 0.006), (0.73, 0.1, 0.02, 0.006), (1.0, 0.096, 0.018, 0.0055),
              (1.24, 0.09, 0.016, 0.004), (1.34, 0.084, 0.015, 0.0), (1.44, 0.07, 0.013, 0.0)]
-    secs = [_blade_section(y, hw, t, f, bevel=0.74) for y, hw, t, f in table]
+    secs = [_blade_section(y, hw, t, f, bevel=0.74, flat=rune_parts.BladeGroove.HALF * min(1.0, (1.62 - y) / 0.38)) for y, hw, t, f in table]
     # 끝: 마지막 단면 → 한 번 좁힌 어깨(날이 꺾이는 곳) → 끝점. 각진 끝이 무게감을 준다(둥근 장검 끝과 다르게).
     y_tip = 1.62
     last = secs[-1]
@@ -500,9 +512,11 @@ def greatsword(path: str, images: dict[str, str] | None = None) -> int:
     secs.append([np.array((0.0, y_tip, 0.0))] * len(last))
     face_mat = ["edge", "blade", "blade", "blade", "blade", "blade", "edge",
                 "edge", "blade", "blade", "blade", "blade", "blade", "edge"]
-    _loft_mats(b, face_mat, secs, uv_blade, cap_start=True)
+    holed = [None if i in (3, 10) else m for i, m in enumerate(face_mat)]      # 홈 판이 덮을 가운데 면은 비움
+    _loft_mats(b, holed, secs[:4], uv_blade, cap_start=True)
+    _loft_mats(b, face_mat, secs[3:], uv_blade, cap_start=False)
 
-    # ---- 홈 안 룬 글자(앞뒤): 홈 바닥 위로 0.8mm 띄운 얇은 획. 날밑 쪽부터 위로 9글자.
+    # ---- 날의 룬 홈(앞뒤): 실제로 파인 판. 빛은 바닥에만 있고 그릇에서 멀수록 식는다.
     def t_at(y):
         for (y0, _h0, t0, f0), (y1, _h1, t1, f1) in zip(table, table[1:]):
             if y0 <= y <= y1:
@@ -510,33 +524,9 @@ def greatsword(path: str, images: dict[str, str] | None = None) -> int:
                 return t0 + (t1 - t0) * u, f0 + (f1 - f0) * u
         return table[-1][2], table[-1][3]
 
-    gw, gh, gap, sw = 0.026, 0.05, 0.022, 0.0042
-    y = 0.53
-    gi = 0
-    while y + gh < 1.19:
-        strokes = _GLYPHS[(gi * 5 + 3) % len(_GLYPHS)]
-        for sz in (-1, 1):
-            for (u0, v0), (u1, v1) in strokes:
-                xa, ya = (u0 - 0.5) * gw, y + v0 * gh
-                xb, yb = (u1 - 0.5) * gw, y + v1 * gh
-                d = np.array((xb - xa, yb - ya))
-                ln = np.linalg.norm(d)
-                if ln < 1e-6:
-                    continue
-                nx, ny = -d[1] / ln * sw * 0.5, d[0] / ln * sw * 0.5
-                ext = d / ln * sw * 0.5
-                pts = [(xa - ext[0] + nx, ya - ext[1] + ny), (xb + ext[0] + nx, yb + ext[1] + ny),
-                       (xb + ext[0] - nx, yb + ext[1] - ny), (xa - ext[0] - nx, ya - ext[1] - ny)]
-                p3 = []
-                for px, py in pts:
-                    t, f = t_at(py)
-                    p3.append(np.array((px, py, sz * (t - f + 0.0008))))
-                if sz < 0:
-                    p3 = list(reversed(p3))
-                b.flat_tri("rune", p3[0], p3[2], p3[1])
-                b.flat_tri("rune", p3[0], p3[3], p3[2])
-        y += gh + gap
-        gi += 1
+    groove = rune_parts.BladeGroove()
+    groove.textures(os.path.join(os.path.dirname(path), images["blade_diff"]))
+    groove.build(b, "rune_blade", lambda yy: t_at(yy)[0] - t_at(yy)[1])
 
     # ---- 리카소(반손 잡이): 납작한 팔각 가죽 감기 + 쇠 고리 둘
     def flat_oct(yy, hw, ht):
@@ -574,34 +564,16 @@ def greatsword(path: str, images: dict[str, str] | None = None) -> int:
             band = list(reversed(band))
         _slab(b, "iron", band, 0.024, 0.03, uv_iron)
         _slab(b, "iron", band, -0.03, -0.024, uv_iron)
-    # 룬 함: 팔각 쇠 함 + 앞뒤 마름모 창 테두리 + 그 안의 룬 돌
-    R = 0.088
-    oct_pts = [(R * math.cos(math.pi / 8 + i * math.pi / 4), yc + 0.004 + R * 0.95 * math.sin(math.pi / 8 + i * math.pi / 4))
-               for i in range(8)]
-    _slab(b, "iron", oct_pts, -0.042, 0.042, uv_iron)
-    cy = yc + 0.004
-    for sz in (-1, 1):
-        outer = [(0.0, cy + 0.07), (0.05, cy), (0.0, cy - 0.07), (-0.05, cy)]
-        inner = [(0.0, cy + 0.052), (0.035, cy), (0.0, cy - 0.052), (-0.035, cy)]
-        for i in range(4):
-            q = [outer[i], outer[(i + 1) % 4], inner[(i + 1) % 4], inner[i]]
-            pts3 = [np.array((x, yy, sz * 0.049)) for x, yy in q]
-            if sz < 0:
-                pts3 = list(reversed(pts3))
-            b.flat_tri("iron", pts3[0], pts3[1], pts3[2], tuple(uv_iron(p) for p in pts3[:3]))
-            b.flat_tri("iron", pts3[0], pts3[2], pts3[3], tuple(uv_iron(p) for p in (pts3[0], pts3[2], pts3[3])))
-            for (x0, y0), (x1, y1) in ((outer[i], outer[(i + 1) % 4]), (inner[(i + 1) % 4], inner[i])):
-                w = [np.array((x0, y0, sz * 0.042)), np.array((x1, y1, sz * 0.042)), np.array((x1, y1, sz * 0.049)),
-                     np.array((x0, y0, sz * 0.049))]
-                if sz < 0:
-                    w = list(reversed(w))
-                b.flat_tri("iron", w[0], w[1], w[2], tuple(uv_iron(p) for p in w[:3]))
-                b.flat_tri("iron", w[0], w[2], w[3], tuple(uv_iron(p) for p in (w[0], w[2], w[3])))
-        rune = [np.array((x, yy, sz * 0.044)) for x, yy in inner]
-        cen = np.array((0.0, cy, sz * 0.05))
-        for i in range(4):
-            tri = (cen, rune[(i + 1) % 4], rune[i]) if sz > 0 else (cen, rune[i], rune[(i + 1) % 4])
-            b.flat_tri("rune", *tri)
+    # 룬 그릇: 날밑 한가운데를 차지하는 버팀 룬 덩어리(앞뒤) + 뒤에서 받치는 쇠판 + 옆에서 물고 있는 쇠 집게 넷
+    cy = yc + 0.080
+    back = [(-0.062, cy - 0.118), (0.062, cy - 0.118), (0.098, cy - 0.02), (0.090, cy + 0.075), (0.045, cy + 0.118), (-0.045, cy + 0.118),
+            (-0.090, cy + 0.075), (-0.098, cy - 0.02)]
+    _slab(b, "iron", back, -0.014, 0.014, uv_iron)
+    for sz in (1, -1):
+        rune_parts.lump(b, "rune", "endure", (0.0, cy, sz * 0.040), 0.122, rune_parts.turn("y", 0 if sz > 0 else 180), (1.0, 1.0, 0.85))
+    for sx, y0, tilt in ((1, 0.055, 0.02), (-1, 0.055, 0.02), (1, -0.062, -0.012), (-1, -0.062, -0.012)):
+        claw = [(sx * 0.074, cy + y0 + tilt - 0.006), (sx * 0.120, cy + y0 - 0.012), (sx * 0.126, cy + y0 + 0.006), (sx * 0.080, cy + y0 + tilt + 0.006)]
+        _slab(b, "iron", claw if sx > 0 else claw[::-1], -0.048, 0.048, uv_iron)
 
     # ---- 손잡이(두 손, 42cm): 가죽 + 비스듬한 감김 골 + 쇠 덧띠 + 날밑 아래 쇠 목
     _prism(b, "grip", _cyl_sections(-0.235, 0.19, 0.0195, 0.0215, n=8, steps=3), closed_tip=False)
@@ -621,8 +593,8 @@ def greatsword(path: str, images: dict[str, str] | None = None) -> int:
     for sz in (-1, 1):
         stone = [(0.025 * math.cos(2 * math.pi * i / 8 + math.pi / 8), yp + 0.025 * math.sin(2 * math.pi * i / 8 + math.pi / 8))
                  for i in range(8)]
-        _slab(b, "rune", stone, sz * 0.024, sz * 0.03, uv_iron) if sz > 0 else _slab(b, "rune", stone, -0.03, -0.024, uv_iron)
-    b.write(path, images)
+        _slab(b, "stone", stone, 0.024, 0.03, uv_iron) if sz > 0 else _slab(b, "stone", stone, -0.03, -0.024, uv_iron)
+    b.write(path, images | rune_parts.images("endure", "blade") | {"rune_blade_arm": "textures/rune_blade_arm.jpg"})
     return b.tris()
 
 

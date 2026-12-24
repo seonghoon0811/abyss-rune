@@ -321,6 +321,8 @@ func _go_back(i: int, st: Dictionary) -> void:
 		var moved: bool = (st["home"] as Vector2).distance_to(Vector2(view.npcs[i].position.x, view.npcs[i].position.z)) > 0.1 \
 			or absf(angle_difference(float(st["yaw"]), view.npcs[i].rotation.y)) > 0.1
 		steps.clear()
+		st["begun"] = false   # 하던 단계를 버렸으니 다음 단계는 처음부터(안 그러면 일어서는 동작이 안 나오고 장마다 오류가 났다)
+		st["t"] = 0.0
 		if now == base and not moved:
 			return
 		if UP.has(now):

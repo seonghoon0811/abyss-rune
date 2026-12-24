@@ -535,6 +535,10 @@ func _drive_anim(delta: float) -> void:
 		Enemy.State.MOVE:
 			_drive_move(e, delta)
 		Enemy.State.GROGGY:
+			if e.daze_why == "down":   # 쓰러지지 않는 이가 멈춰 섰다(공방의 제7호)
+				if entered:
+					model.play(e.manner.loco(e) + "_off", 0.2)
+				return
 			if e.daze_why == "relay":   # 교대: 휘청이지 않고 문짝을 내리고 선다(g1.3.231)
 				if entered:
 					model.play("crouch", 0.45, 0.6)
@@ -611,6 +615,9 @@ func _drive_manner(e: Enemy) -> void:
 	var m := e.manner
 	var kit := m.loco(e)
 	if e.state == Enemy.State.IDLE:
+		if e.ended and model.has_move(kit + "_off"):
+			model.play(kit + "_off", 1.2)
+			return
 		model.play(kit + "_wait" if model.has_move(kit + "_wait") else kit + "_idle", 0.3)
 		_gest_n = m.gest_n
 		return

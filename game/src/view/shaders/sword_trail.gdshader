@@ -18,23 +18,30 @@ uniform sampler2D noise_tex : hint_default_white, filter_linear_mipmap, repeat_e
 
 #include "res://src/view/shaders/add_space.gdshaderinc"
 
-// (12-23) 앞 끝을 칼 폭만큼 희게 칠하던 네모난 띠를 없앰 — 멈춘 장면에서 잘린 종이처럼 보였다.
-//   이제 띠는 칼끝에서만 진하고, 칼 바로 뒤는 비어 있다가 가는 가닥 여럿으로 드러났다 끊긴다.
+uniform sampler3D noise3 : filter_linear, repeat_enable;
+varying vec3 v_at;
+
+void vertex() {
+	v_at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+// (12-24) 나란한 줄무늬는 「무늬 넣은 띠」로 보였다 → 결을 띠가 아니라 땅에 붙은 잡음에서만 얻고(가로세로 고르게), 칼이 지난 자리에
+//   불길 덩이가 남아 뒤로 밀리며 뜯겨 꺼지게 한다. 띠의 네 가장자리는 어디도 곧게 드러나지 않는다.
 void fragment() {
 	float age = clamp(UV.x, 0.0, 1.0);
 	float v = clamp(UV.y, 0.0, 1.0);
 	float ga = clamp(age / glow_frac, 0.0, 1.0);
-	float n1 = texture(noise_tex, vec2(UV.x * 0.7 - TIME * 0.5, v * 3.1)).g;
-	float n2 = texture(noise_tex, vec2(UV.x * 1.3 + 0.37, v * 8.0 + 0.21)).g;
-	float br = texture(noise_tex, vec2(UV.x * 1.4 - TIME * 0.7, v * 0.9)).r;
-	float tipv = 0.985 - (br - 0.5) * 0.2 * ga;
-	float in_tip = smoothstep(tipv + 0.01, tipv - 0.03, v);
-	// 안쪽으로 갈수록 가닥이 성기고 짧다
-	float open = mix(0.86, 0.46, pow(abs(v), 2.2)) + ga * 0.42;
-	float strand = smoothstep(open, open + 0.1, n1 * 0.55 + n2 * 0.45 + 0.12 * v);
-	float lead = smoothstep(0.0, 0.035 + 0.1 * (1.0 - v), age);   // 칼 바로 뒤: 칼끝 쪽부터 드러남
-	float body = strand * in_tip * lead * pow(abs(1.0 - ga), 1.2) * smoothstep(0.1, 0.55, v);
-	float line = smoothstep(tipv - 0.035, tipv - 0.012, v) * in_tip * pow(abs(1.0 - ga), 2.6) * smoothstep(0.0, 0.02, age) * (0.45 + 0.55 * n2);
-	vec3 col = mix(edge.rgb, core.rgb, 0.35 * (1.0 - ga)) * body * 1.1 + mix(edge.rgb, core.rgb, 0.7) * line * 1.5;
-	ALBEDO = fx_space(col * COLOR.a * power);
+	vec3 p = v_at * 0.62 - vec3(0.0, TIME * 0.5, 0.0);
+	vec3 warp = vec3(textureLod(noise3, p * 0.6, 0.0).r, textureLod(noise3, p * 0.6 + 0.37, 0.0).g, textureLod(noise3, p * 0.6 + 0.71, 0.0).r) - 0.5;
+	vec3 q = p * vec3(1.35, 0.8, 1.35) + warp * 0.18;   // 크게 휘저으면 대리석 무늬가 된다
+	float n = textureLod(noise3, q, 0.0).r * 0.5 + textureLod(noise3, q * 2.1 + 0.3, 0.0).g * 0.32 + textureLod(noise3, q * 4.7 + 0.6, 0.0).r * 0.18;
+	// 칼끝 쪽이 가장 두껍고, 안쪽·오래된 쪽부터 먹힌다
+	float body = smoothstep(0.0, 0.5, v) * smoothstep(1.0, 0.82, v + warp.x * 0.3) * smoothstep(0.0, 0.1, age + warp.y * 0.05);
+	float d = n + 0.34 * body - 0.40 - 0.34 * pow(abs(ga), 0.75);
+	float fire = smoothstep(0.0, 0.26, d);
+	float t = fire * (0.3 + 0.95 * smoothstep(0.02, 0.4, d)) * (1.0 - 0.45 * ga);   // 두꺼운 속일수록 뜨겁다(잡음 띠마다 색이 갈리지 않게)
+	vec3 deep = edge.rgb * vec3(0.75, 0.52, 0.35);   // 붉은빛은 적 예고의 색이라 주황에서 멈춘다
+	vec3 col = mix(deep * t * 1.6, edge.rgb * 1.05 * t, smoothstep(0.1, 0.75, t));
+	col = mix(col, core.rgb * 1.25, smoothstep(0.85, 1.25, t) * (1.0 - ga));
+	ALBEDO = fx_space(col * smoothstep(0.0, 0.25, body) * pow(abs(1.0 - ga), 0.8) * COLOR.a * power);
 }

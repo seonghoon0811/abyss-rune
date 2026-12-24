@@ -50,9 +50,9 @@ void vertex() {
 
 void fragment() {
 	float facing = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
-	float f = pow(1.0 - facing, 2.2);
+	float f = pow(abs(1.0 - facing), 2.2);
 	// 거의 옆으로 선 면은 한 화소보다 얇아, 다 밝히면 판과 옷단 모서리에 하얀 점선이 생겼다(g1.3.562)
-	float fe = pow(1.0 - facing, 2.6) * smoothstep(0.03, 0.22, facing);
+	float fe = pow(abs(1.0 - facing), 2.6) * smoothstep(0.03, 0.22, facing);
 	vec3 c = flash_color.rgb * flash * (0.35 + 0.65 * f) + hover_color.rgb * hover * f * 0.9 + edge_color.rgb * (edge * fe + edge_top * smoothstep(0.1, 1.0, up));
 	if (rune >= 0.0) {
 		float h = (wy - base_y) / body_h;

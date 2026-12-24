@@ -38,8 +38,20 @@ func test_wip_arts_dropped() -> void:
 	var on := default_data()
 	var ids := _wip_ids(on)
 	check(ids.size() >= 18, "켠 판에 연출 전 기술 열여덟 이상(지금 %d)" % ids.size())
-	for id: String in ["hwatotbul", "deulbul", "hankal", "gareuma", "saetbyeol", "oejul", "yeoubi", "eoksu"]:
-		check(ids.has(id), "%s는 연출 전(wip)" % id)
+	var classes: Dictionary = on.balance["classes"]
+	for cid: String in ["berserker", "hunter", "mage"]:   # 꺼진 것은 새 무기(검과 방패·양손도끼·쌍도끼·쌍석궁·대쇠뇌 — 모델·동작 전) 기술뿐
+		for pool: String in GameData.POOLS:
+			var pd: Dictionary = (classes[cid] as Dictionary).get(pool, {})
+			for id: String in pd:
+				var def: Variant = pd[id]
+				if def is Dictionary and bool((def as Dictionary).get("wip", false)):
+					check((def as Dictionary).has("weapon") or str((def as Dictionary).get("path", "")).get_slice(".", 0) in ["sns", "ga", "da", "hx", "hvx"],
+						"%s %s: 꺼진 기술은 새 무기 것" % [cid, id])
+	# g1.3.556: 길잡이 전직 셋은 제 동작(405)·이펙트(PR 54)가 붙어 켬.
+	# g1.3.562: 파수꾼 전직 넷도 — 이펙트 스레드가 몸을 가리던 불 벽·용암 판을 고침(n8oeog 5e619874), Forward+ 게임 화면으로 확인.
+	# 빗발꾼 둘째 기술 멸망의 화살비(eoksu)는 제 동작 h_rain(388) + 이펙트(같은 커밋)가 붙어 같이 켬 → 지금 꺼진 것은 새 무기 기술뿐
+	for id: String in ["saetbyeol", "oejul", "yeoubi", "hwatotbul", "deulbul", "hankal", "gareuma", "eoksu"]:
+		check(not ids.has(id), "%s는 켜짐(연출 붙음)" % id)
 	var off := _shipped()
 	eq(_wip_ids(off).size(), 0, "꺼진 판엔 연출 전 기술 없음")
 	for cid: String in ["berserker", "hunter", "mage"]:
@@ -81,7 +93,11 @@ func test_shipped_loadouts_valid() -> void:
 func test_path_skills_absent() -> void:
 	var off := _shipped()
 	var paths: Dictionary = off.balance["growth"]["paths"]
-	for pid: String in ["gs.hwatotjigi", "bow.byeoljapi"]:
+	for pid: String in ["sns.seongbyeokjigi"]:   # 새 무기 갈래(모델·동작 전)
 		var p: Dictionary = paths[pid]
 		var cid := str(p["cls"])
 		check(not off.skill_pool(cid).has(str(p["adv1"])), "%s 대표 기술 꺼짐" % pid)
+	# 점등사 전직(g1.3.404) · 길잡이 별잡이·빗발꾼(g1.3.556) · 파수꾼 화톳지기·가름꾼(g1.3.562) 대표 기술은 연출이 붙어 켬
+	for pid: String in ["staff.deungdaejigi", "staff.hoekjapi", "bow.byeoljapi", "bow.bitbalkkun", "gs.hwatotjigi", "gs.gareumkkun"]:
+		var p: Dictionary = paths[pid]
+		check(off.skill_pool(str(p["cls"])).has(str(p["adv1"])), "%s 대표 기술 켜짐" % pid)

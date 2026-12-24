@@ -20,6 +20,7 @@ uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 #endif
 
 #include "res://src/view/shaders/add_space.gdshaderinc"
+#include "res://src/view/shaders/hero_gap.gdshaderinc"
 
 varying float v_x;
 varying vec3 v_k;
@@ -54,7 +55,7 @@ void fragment() {
 	float fr = min(pow(abs(v_x), 0.82) * n, n - 1.001);
 	float f0 = floor(fr);
 	vec3 s = mix(pick(f0, UV), pick(min(f0 + 1.0, n - 1.0), UV), fr - f0);
-	float t = s.r * s.r * v_k.y;
+	float t = s.r * s.r * v_k.y * (0.3 + 0.7 * smoothstep(0.0, 0.16, v_x));   // 막 생긴 때 하얀 공으로 보이지 않게
 	vec3 fire = mix(vec3(0.0), c_lo, smoothstep(0.02, 0.16, t));
 	fire = mix(fire, c_mid, smoothstep(0.14, 0.38, t));
 	fire = mix(fire, c_hi, smoothstep(0.36, 0.7, t));
@@ -68,6 +69,7 @@ void fragment() {
 #endif
 	fire *= COLOR.rgb * (1.0 - smoothstep(0.6, 0.95, v_x));
 	vec3 sm = smoke * (0.35 + 1.5 * s.b * s.b);
+	fade *= hero_gap(VERTEX, VIEW_MATRIX, 0.12);
 	ALBEDO = fx_space(sm * a + fire) * fade;
 	ALPHA = a * fade;
 #if CURRENT_RENDERER != RENDERER_COMPATIBILITY

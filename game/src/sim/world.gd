@@ -53,8 +53,8 @@ const NAMED_BY_FACTION := {
 	"beasts": ["잿빛 갈기", "밤을 우는 것", "들판 끝의 굶주림"],   # g1.3.129 밤짐승 우두머리(전엔 광부 이름이 붙었다)
 	"raiders": ["룬 낙인꾼 오르사", "약탈단 두목 가르크"],
 	"levy": ["셈이 빠른 조장 오드", "뽑는 조장 렌"],
-	"miners": ["갱도의 마지막 광부", "곡괭이를 놓지 못한 톨", "무너진 갱의 감독관"],
-	"vault": ["공방의 파수병 제7호", "꺼지지 않는 서기 이온", "룬 도관 관리인"],
+	"miners": ["갱도의 마지막 광부", "막장을 떠나지 못한 레그", "무너진 갱의 감독관"],
+	"vault": ["번호를 부르는 파수병", "꺼지지 않는 서기 이온", "룬 도관 관리인"],
 	"rift": ["뒤틀린 순례자 엘다", "결정에 먹힌 사냥꾼", "균열을 기는 어미"],
 }
 ## 밝힌 귀환 등불: "지도id/등불id" → true. 판 안에서 유지(지도를 바꿔 다시 와도 켜져 있음).
@@ -105,6 +105,8 @@ var _pending: Array[Dictionary] = []
 ## 무기 바꾸기(12-23): 바꿔 쥐는 중인 무기 id("" = 안 바꿈)·남은 초·시작할 때 생명(맞으면 끊김)
 var swap_to := ""
 var swap_t := 0.0
+var swap_uid := 0   ## 바꿔 쥐면서 무기 칸에 낄 장비(0 = 없음, -1 = 무기 칸을 비움)
+var _gift_t := 0.0
 var _swap_hp := 0.0
 ## 보스·네임드가 굳힌 공격(g1.3.110): 예고 장판이 떠 있는 동안 기다렸다가 판정. {id, left, o(모양·자리·피해)}
 var _enemy_pending: Array[Dictionary] = []
@@ -257,15 +259,16 @@ func _remake_player(old: Player) -> Player:
 
 ## 무기 바꾸기를 시작한다(12-23, 기획서 03 2-2): 싸움 밖(Player.is_calm)에서만, growth.swap_time초 동안 바꿔 쥐고
 ## 그동안 움직이거나 치거나 맞으면 끊긴다(원래 무기로 남음, 잃는 것 없음). 돌려줌 = 못 하는 까닭("" = 시작함).
-func request_weapon(wid: String) -> String:
+func request_weapon(wid: String, uid := 0) -> String:
 	if not data.kits().has(wid):
 		return "없는 무기"
 	if wid == data.weapon():
 		return "이미 쥔 무기"
 	if not player.is_calm():
-		return "싸움이 끝난 뒤에 바꿀 수 있음"
+		return "전투 중에는 무기를 바꿀 수 없습니다"
 	swap_to = wid
-	swap_t = float((data.balance.get("growth", {}) as Dictionary).get("swap_time", 3.0))
+	swap_uid = uid
+	swap_t = swap_time()
 	_swap_hp = player.hp
 	events.push(&"weapon_swap_start", {"weapon": wid, "time": swap_t})
 	return ""
@@ -282,7 +285,103 @@ func _tick_swap(moved: bool) -> void:
 	if swap_t <= 0.0:
 		var wid := swap_to
 		swap_to = ""
+		if swap_uid > 0:   # 무기 칸의 장비와 손에 쥔 무기는 늘 같은 것 — 그 장비가 소지품에서 사라졌으면 바꾸지 않는다
+			var i := bag_find(swap_uid)
+			if i < 0 or player.growth.equip_from_bag(i) == "":
+				events.push(&"weapon_swap_cut", {})
+				return
+		elif swap_uid < 0 and not player.growth.unequip("weapon"):
+			events.push(&"bag_full", {"pos": player.pos})
+			return
 		set_weapon(wid)
+
+
+func swap_time() -> float:
+	return float((data.balance.get("growth", {}) as Dictionary).get("swap_time", 3.0))
+
+
+## 소지품에서 이 번호의 장비 자리(-1 = 없음).
+func bag_find(uid: int) -> int:
+	for i in player.growth.bag.size():
+		if int((player.growth.bag[i] as Dictionary).get("uid", 0)) == uid:
+			return i
+	return -1
+
+
+## 지금 쥔 무기의 장비 종류(떨어지는 무기를 고를 때).
+func held_kind() -> String:
+	return str(data.kit().get("kind", data.class_info().get("weapon", "")))
+
+
+## 이 무기 장비를 끼면 쥐게 되는 무기 id("" = 무기가 아니거나 아직 게임에 없는 무기).
+func weapon_of(it: Dictionary) -> String:
+	if str(it.get("slot", "")) != "weapon" or str(it.get("cls", player.class_id)) != player.class_id:
+		return ""
+	var kind := str(it.get("kind", ""))
+	var ks := data.kits()
+	for wid: String in ks:
+		if str((ks[wid] as Dictionary).get("kind", "")) == kind:
+			return wid
+	return data.default_weapon() if kind == str(data.class_info().get("weapon", "")) else ""
+
+
+## 소지품 i의 장비를 낀다. 손에 쥔 무기 = 무기 칸에 낀 장비(12-24): 다른 종류의 무기를 끼면 바꿔 쥐기(3초)를 거쳐
+## 장비·무기·스킬이 한꺼번에 바뀐다. 돌려줌 = 못 끼는 까닭("" = 꼈거나 바꿔 쥐기 시작).
+func equip_gear(i: int, key := "") -> String:
+	var g := player.growth
+	if i < 0 or i >= g.bag.size():
+		return "낄 수 없습니다"
+	var it: Dictionary = g.bag[i]
+	if str(it.get("slot", "")) == "weapon" and g.can_equip(it) and (key == "" or key == "weapon"):
+		var wid := weapon_of(it)
+		if wid == "":
+			return "아직 쓸 수 없는 무기입니다"
+		if wid != data.weapon():
+			return request_weapon(wid, int(it.get("uid", 0)))
+	if g.equip_from_bag(i, key) == "":
+		return "낄 수 없습니다"
+	player.refresh_stats()
+	return ""
+
+
+## 칸 k의 장비를 뺀다. 무기 칸을 비우면 직업의 첫 무기(맨 장비)로 돌아간다 — 역시 바꿔 쥐기를 거친다. 돌려줌 = 못 빼는 까닭.
+func unequip_gear(k: String) -> String:
+	if k == "weapon" and data.weapon() != data.default_weapon():
+		if player.growth.bag.size() >= player.growth.bag_size():
+			return "소지품이 가득 찼습니다"
+		return request_weapon(data.default_weapon(), -1)
+	if not player.growth.unequip(k):
+		return "소지품이 가득 찼습니다"
+	player.refresh_stats()
+	return ""
+
+
+## 직업의 새 무기를 처음 만나는 길(12-24): growth.kit_gift_lv 레벨부터, 아직 받은 적 없는 무기를 하나씩 소지품에 넣어 준다.
+func _kit_gift() -> void:
+	var g := player.growth
+	var gl: Dictionary = data.balance.get("growth", {})
+	if g.open_all or not gl.has("kit_gift_lv") or g.level < int(gl["kit_gift_lv"]) or g.bag.size() >= g.bag_size():
+		return
+	var ks := data.kits()
+	for wid: String in ks:
+		if wid == data.default_weapon() or bool((ks[wid] as Dictionary).get("wip", false)) or g.flags.has("kit_" + wid):
+			continue
+		var kind := str((ks[wid] as Dictionary).get("kind", ""))
+		if wid == data.weapon() or (g.bag + g.equip.values()).any(func(x: Dictionary) -> bool: return str(x.get("kind", "")) == kind):
+			g.flags["kit_" + wid] = true   # 이미 주워 가졌으면 또 주지 않음
+			continue
+		var c := (data.balance.get("gear", {}) as Dictionary).duplicate()
+		if c.is_empty():
+			return
+		c["own_weapon"] = 1.0
+		c["held_weapon"] = 1.0
+		var it := Gear.roll_item(c, maxi(g.level, 1), "named", rng, player.class_id, data.balance.get("classes", {}), g.next_uid, 2, "weapon", 2,
+			{}, kind)
+		g.next_uid += 1
+		g.bag_add(it)
+		g.flags["kit_" + wid] = true
+		events.push(&"kit_gift", {"weapon": wid, "name": str((ks[wid] as Dictionary).get("name", wid))})
+		return
 
 
 ## 저장을 불러올 때: 칸·갈래는 저장 그대로 두고 무기만 쥐어 몸을 다시 만든다(없는 무기·꺼 둔 무기면 첫 무기).
@@ -332,6 +431,10 @@ func step(cmd: PlayerCmd) -> void:
 	cmd = inter.pre_tick(self, cmd)
 	_tick_recall(cmd)
 	_tick_swap(cmd.move_pressed or cmd.move_held or cmd.attack_pressed or cmd.attack_held or not cmd.presses.is_empty())
+	_gift_t -= dt
+	if _gift_t <= 0.0:
+		_gift_t = 4.0
+		_kit_gift()
 	player.tick(cmd if recall_t < 0.0 else PlayerCmd.new(), dt, self)
 	if player.act == Player.Act.SKILL and player.act_t <= player.act_dt + 1e-6:
 		_leap_big()
@@ -877,7 +980,25 @@ func set_flag(key: String) -> void:
 	_apply_gates()
 	_spawn_due()
 	_lure_away(key)
+	_ease_packs(key)
 	places.on_flag(key)
+
+
+## 무리의 ease·end = 조건: ease가 켜지면 싸우다가도 무기를 내리고 제자리로 돌아가 서고, end가 켜지면 선 채로 멈춘다(공방의 제7호, 부탁 q_s05).
+func _ease_packs(key: String) -> void:
+	for pi: int in _packs:
+		var pk: Dictionary = _pack_specs.get(pi, {})
+		if key in [str(pk.get("ease", "")), str(pk.get("end", ""))]:
+			for m: Enemy in _packs[pi]:
+				_ease_foe(m, pk, false)
+
+
+func _ease_foe(m: Enemy, pk: Dictionary, here: bool) -> void:
+	m.stands = pk.has("ease")
+	if flags.has(str(pk.get("ease", "-"))):
+		_drop_enemy_pending(m.id)   # 들고 있던 공격도 거둔다
+		m.ease(here)
+	m.ended = m.eased and flags.has(str(pk.get("end", "-")))
 
 
 ## 거점의 lure = {flag, n}: 그 조건이 켜지면 무리 n이 자리를 비운다(담 위에서 눈을 끌어 줌 — 대본 q_m03). 이름 있는 적의 무리는 남는다.
@@ -1302,6 +1423,7 @@ func _spawn_pack(pi: int, pk: Dictionary) -> void:
 		active.append(e)
 		_by_id[e.id] = e
 		members.append(e)
+		_ease_foe(e, pk, true)
 		if turns.covers(map.id, str(_pack_zone.get(pi, ""))):
 			turns.enlist(e)
 		if bool(pk.get("still", false)) and e.post == "":   # 징발군은 줄지어 서 있어도 다가오면 알아본다(g1.3.542)
@@ -1425,7 +1547,7 @@ func _twin(p: Dictionary, origin: Vector2, dir: Vector2, key: StringName, how: S
 	if tw.is_empty():
 		return
 	var q: Dictionary = p.duplicate(true)
-	_scale_mul(q, float(tw.get("k", 0.6)))
+	_scale_mul(q, float(tw.get("k", 0.6)) * player.growth.rune_dmg("echo"))
 	var pd := {"t": float(tw.get("gap", 0.25)), "origin": origin, "dir": dir, "src": "skill", "key": key, "kind": "twin", "quiet": true}
 	pd[how] = q
 	_pending.append(pd)
@@ -1805,7 +1927,7 @@ func out_k(e: Enemy, src: String, key: StringName) -> float:
 		k *= g.rank_k(key, sd) * float(sd.get("dmg_k", 1.0)) * mods.dmg_k(e, key) * (1.0 + g.gear("skill"))   # 진화·룬 변형 피해 배(ArtForge) · 처형 · 쌓임
 		k *= 1.0 + reso_k(skill_fam(key))   # 자동 룬 공명: 그 속성 돌을 낀 기술
 	elif src == "auto":
-		k *= g.vessel_k() * (1.0 + g.gear("vessel")) * (1.0 + reso_k(auto_fam(key)))
+		k *= g.vessel_k() * (1.0 + Gear.capped("vessel", g.gear("vessel"))) * (1.0 + reso_k(auto_fam(key)))
 	elif src == "combo":
 		k *= 1.0 + g.gear("atk")
 	# 장비 룬(g1.3.209 — 시트 04 장비_룬줄): 겨눔(정예·이름 있는 적·보스) · 쓸기(둘레 적 여섯 넘음) · 되받음(회피 뒤 2초)
@@ -1949,6 +2071,11 @@ func crowd_n() -> int:
 ## 받는 피해 배수(레벨 차).
 func in_k(e: Enemy) -> float:
 	return 1.0 + _diff(e) if e != null else 1.0
+
+
+func foe_lv(eid: int) -> int:
+	var e := enemy_by_id(eid)
+	return e.level if e != null else -1
 
 
 ## 적 하나를 쓰러뜨렸을 때(평타·스킬·자동 칸 공통): 처치 수 · 숨등에 담기는 빛 · 경험치(레벨이 오르면 level_up 사건).
@@ -2335,7 +2462,7 @@ func craft_fuse(bag_ids: Array, slot := "") -> String:
 	ids.reverse()
 	for i: Variant in ids:
 		g.bag.remove_at(int(i))
-	var it := Gear.fuse(cfg, items, slot, rng, player.class_id, data.balance.get("classes", {}), g.next_uid)
+	var it := Gear.fuse(cfg, items, slot, rng, player.class_id, data.balance.get("classes", {}), g.next_uid, held_kind())
 	g.next_uid += 1
 	g.bag_add(it)
 	events.push(&"crafted", {"what": "fuse", "name": str(it["name"]), "grade": int(it["grade"])})
@@ -2658,6 +2785,12 @@ func _resolve_skill_strike() -> void:
 		laws.echo_shot(self, pp, player.pos, pdir)
 		mods.on_fire(pp, player.pos, pdir, key)
 		_twin(pp, player.pos, pdir, key, "fan")
+		events.push(&"skill_strike", {"key": key, "i": i, "tick": player.skill_tick_n, "pos": player.pos, "dir": player.skill_dir,
+			"from": player.pos, "to": player.pos, "center": player.pos, "radius": 0.0, "shape": shp, "hits": 0, "kills": 0,
+			"reset": false, "aim": player.skill_to})
+		return
+	if GlyphForms.SHAPES.has(shp):   # 점등사 기술 변화(12-24): 꺾이는 빛·글자 던지기·삼킨 빛·떠 있는 것 끝내기
+		combat.forms.cast(p, key)
 		events.push(&"skill_strike", {"key": key, "i": i, "tick": player.skill_tick_n, "pos": player.pos, "dir": player.skill_dir,
 			"from": player.pos, "to": player.pos, "center": player.pos, "radius": 0.0, "shape": shp, "hits": 0, "kills": 0,
 			"reset": false, "aim": player.skill_to})
@@ -3900,7 +4033,10 @@ func _tick_enemies() -> void:
 			events.push(&"boss_phase", {"id": e.id, "phase": e.phase, "name": str(e._phase().get("name", ""))})
 		if e.groggy_new:
 			e.groggy_new = false
-			events.push(&"boss_groggy", {"id": e.id, "pos": e.pos, "time": e.hurt_t, "why": e.daze_why})
+			if e.daze_why == "down":
+				events.push(&"enemy_bark", {"id": e.id, "when": "death", "faction": e.faction, "name": e.name, "named": e.named_id})
+			else:
+				events.push(&"boss_groggy", {"id": e.id, "pos": e.pos, "time": e.hurt_t, "why": e.daze_why})
 			_drop_enemy_pending(e.id)
 		_check_bark(e)
 	_tick_enemy_pending()
@@ -4136,7 +4272,7 @@ func _resolve_enemy_strike(e: Enemy) -> void:
 	var d := player.pos - e.pos
 	var gap := d.length() - e.radius - player.radius
 	var ok := gap <= e.reach + 0.25 and absf(angle_difference(e.attack_dir.angle(), d.angle())) <= deg_to_rad(e.arc) * 0.5 + 0.2
-	var landed := ok and player.take_hit(e.dmg * in_k(e))
+	var landed := ok and player.take_hit(e.dmg * in_k(e), e.level, e.pos)
 	events.push(&"enemy_strike", {"id": e.id, "landed": landed})
 	if landed:
 		events.push(&"player_hurt", {"dmg": e.dmg, "from": e.pos, "hp": player.hp, "how": "melee", "id": e.id})
@@ -4152,7 +4288,7 @@ func _fire_shot(e: Enemy) -> void:
 	var at := e.pos + dir * (e.radius + 0.35)
 	var spd := float(sh.get("speed", 14.0))
 	shots.append({"id": _shot_id, "from": e.id, "kind": e.kind, "pos": at, "prev": at, "vel": dir * spd, "r": float(sh.get("r", 0.25)),
-		"dmg": e.dmg * in_k(e), "life": float(sh.get("life", 1.6)), "fly": e.fly})
+		"dmg": e.dmg * in_k(e), "lv": e.level, "life": float(sh.get("life", 1.6)), "fly": e.fly})
 	events.push(&"enemy_strike", {"id": e.id, "landed": false})
 	events.push(&"shot_fired", {"id": _shot_id, "from": e.id, "kind": e.kind, "pos": at, "dir": dir})
 
@@ -4171,7 +4307,7 @@ func _tick_shots() -> void:
 		if walled:
 			end = "wall"
 		if not walled and player.act != Player.Act.DOWN and Geometry2D.get_closest_point_to_segment(player.pos, p, nxt).distance_to(player.pos) <= r:
-			if player.take_hit(float(s["dmg"])):
+			if player.take_hit(float(s["dmg"]), int(s.get("lv", -1)), p):   # 방패는 탄이 날아온 쪽을 봄
 				events.push(&"player_hurt", {"dmg": float(s["dmg"]), "from": p, "hp": player.hp, "how": "shot"})
 				if player.act == Player.Act.DOWN:
 					events.push(&"player_down", {})
@@ -4193,7 +4329,7 @@ func _tick_shots() -> void:
 func _blast(e: Enemy) -> void:
 	var landed := false
 	if e.pos.distance_to(player.pos) <= e.blast_r + player.radius:
-		landed = player.take_hit(e.dmg * in_k(e))
+		landed = player.take_hit(e.dmg * in_k(e), e.level, e.pos)
 	events.push(&"enemy_strike", {"id": e.id, "landed": landed})
 	events.push(&"enemy_blast", {"id": e.id, "pos": e.pos, "r": e.blast_r, "kind": e.kind})
 	if landed:
@@ -4402,7 +4538,7 @@ func _tick_enemy_pending() -> void:
 		var d0 := float(w["at"])
 		w["at"] = d0 + float(o["speed"]) * dt
 		if not bool(w["hit"]) and wall_hits(o, d0, float(w["at"]), player.pos, player.radius) \
-				and player.take_hit(float(o["dmg"]) * in_k(enemy_by_id(int(w["id"])))):
+				and player.take_hit(float(o["dmg"]) * in_k(enemy_by_id(int(w["id"]))), foe_lv(int(w["id"])), _hit_from(o, int(w["id"]))):
 			w["hit"] = true
 			_hurt_by_order(o, int(w["id"]))
 		if float(w["at"]) >= float(o["length"]):
@@ -4459,7 +4595,8 @@ func _resolve_order(eid: int, o: Dictionary) -> void:
 		_enemy_walls.append({"id": eid, "o": o, "at": 0.0, "hit": false})
 		events.push(&"boss_strike", {"id": eid, "o": o, "landed": false})
 		return
-	var landed := order_hits(o, player.pos, player.radius) and player.take_hit(float(o["dmg"]) * in_k(enemy_by_id(eid)))
+	var dot_k := 1.0 - Gear.capped("dot_res", player.growth.gear("dot_res")) if o.has("lingering") else 1.0   # 지속 피해 감소(판 10): 남아서 태우는 자리만
+	var landed := order_hits(o, player.pos, player.radius) and player.take_hit(float(o["dmg"]) * in_k(enemy_by_id(eid)) * dot_k, foe_lv(eid), _hit_from(o, eid))
 	events.push(&"boss_strike", {"id": eid, "o": o, "landed": landed})
 	rules.on_strike(enemy_by_id(eid), o)
 	laws.foe_struck(self, enemy_by_id(eid), o)
@@ -4467,7 +4604,7 @@ func _resolve_order(eid: int, o: Dictionary) -> void:
 		player.snare(float(o["snare"]))
 		events.push(&"player_snared", {"time": float(o["snare"]), "pos": player.pos})
 	if landed and float(o.get("push", 0.0)) > 0.0 and player.alive:
-		player.push(o["dir"] as Vector2, float(o["push"]))
+		player.push(o["dir"] as Vector2, float(o["push"]) * player.tenacity_k())
 	# 남는 장판: tick초마다 같은 자리 다시 판정(예고 없이 짧게 깜박이며) — linger초 동안
 	var lg := float(o.get("linger", 0.0))
 	if o.has("lingering") and lg <= 0.0:
@@ -4484,6 +4621,12 @@ func _resolve_order(eid: int, o: Dictionary) -> void:
 			_enemy_order(e, nx)
 	if landed:
 		_hurt_by_order(o, eid)
+
+
+## 적 기술의 판정이 온 쪽: 친 적이 선 자리(적이 없으면 판정의 가운데).
+func _hit_from(o: Dictionary, eid: int) -> Vector2:
+	var e := enemy_by_id(eid)
+	return e.pos if e != null else o.get("center", Vector2.INF)
 
 
 func _hurt_by_order(o: Dictionary, eid := -1) -> void:

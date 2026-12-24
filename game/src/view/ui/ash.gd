@@ -8,6 +8,7 @@ extends RefCounted
 ## 글: 가장 작은 글 14, 본문 16, 어두운 바탕 위에서 밝게(TEXT·TEXT_DIM보다 어둡게 쓰지 않음 — 잠긴 것만 TEXT_OFF).
 ## 붉은색 = 되돌릴 수 없는 단추(꾹 누르기)에만.
 
+const CROSSBOWS := {"dual_crossbow": preload("res://assets/ui/weapon_pics/dual_crossbow.png"), "heavy_crossbow": preload("res://assets/ui/weapon_pics/heavy_crossbow.png")}
 const STONE_TEX: Texture2D = preload("res://assets/ui/ash_stone.png")
 const GLOW_TEX: Texture2D = preload("res://assets/ui/ash_glow.png")
 const VEIL_SHADER: Shader = preload("res://src/view/ui/ash_veil.gdshader")
@@ -112,7 +113,7 @@ static func diamond(ci: CanvasItem, c: Vector2, r: float, col: Color, outline :=
 
 ## 판화에 새긴 글: 아래 검은 그늘 + 글. align: 0 왼쪽 · 1 가운데 · 2 오른쪽(at.x가 그 기준).
 static func text(ci: CanvasItem, at: Vector2, s: String, size: int, col: Color, font: Font = null, align := 0, width := -1.0) -> float:
-	var f := font if font != null else UiKit.SANS_R
+	var f := font if font != null else UiKit.body()
 	var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	if width > 0.0:
 		w = minf(w, width)
@@ -162,7 +163,7 @@ static func rule(ci: CanvasItem, a: Vector2, b: Vector2, k := 0.6) -> void:
 
 ## 줄바꿈 글(본문). 돌려줌 = 줄 수.
 static func para(ci: CanvasItem, at: Vector2, s: String, width: float, size := BODY, col := TEXT_DIM, lh := 1.5, max_lines := 99) -> int:
-	var ls := UiKit.wrap_words(s, UiKit.SANS_R, size, width)
+	var ls := UiKit.wrap_words(s, UiKit.body(), size, width)
 	for i in mini(ls.size(), max_lines):
 		text(ci, at + Vector2(0, float(i) * size * lh), ls[i], size, col)
 	return mini(ls.size(), max_lines)
@@ -189,7 +190,7 @@ static func tab(ci: CanvasItem, at: Vector2, label: String, sub: String, on: boo
 static func action(ci: CanvasItem, at: Vector2, label: String, state := 0, col := EMBER, danger := false, hold_k := 0.0, sub := "", size := 30) -> Rect2:
 	var f := UiKit.serif()
 	var w := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	var sw := UiKit.SANS_R.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL).x if sub != "" else 0.0
+	var sw := UiKit.body().get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL).x if sub != "" else 0.0
 	var hit := Rect2(at + Vector2(-16, -size - 8.0), Vector2(maxf(w, sw) + 32.0, size + 24.0 + (22.0 if sub != "" else 0.0)))
 	if state == 2:
 		text(ci, at, label, size, TEXT_OFF, f)
@@ -209,7 +210,7 @@ static func action(ci: CanvasItem, at: Vector2, label: String, state := 0, col :
 
 ## 작은 글 단추(고르기·비우기): 글 + 올리면 밑줄 빛. on = 고른 것. 돌려줌 = 누를 자리.
 static func link(ci: CanvasItem, at: Vector2, label: String, on: bool, hover: bool, col := EMBER, size := BODY) -> Rect2:
-	var f := UiKit.SANS
+	var f := UiKit.body_b()
 	var w := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	if on:
 		glow(ci, at + Vector2(w * 0.5, -size * 0.35), Vector2(w * 0.5 + 14.0, size), col, 0.25)
@@ -341,6 +342,11 @@ static func item_key(it: Dictionary) -> String:
 
 ## 장비 하나를 그림(새 묶음 → 옛 그림 순). 그린 게 없으면 false.
 static func item_of(ci: CanvasItem, r: Rect2, it: Dictionary, mod := Color.WHITE) -> bool:
+	var held: Texture2D = CROSSBOWS.get(str(it.get("kind", "")))   # 쇠뇌 둘은 손에 쥔 그 모델의 그림(묶음 그림은 모델이 없던 때의 나무 쇠뇌)
+	if held != null:
+		var q := minf(r.size.x, r.size.y) * 0.8   # 이 그림은 여백이 거의 없어 칸 테를 넘지 않게
+		ci.draw_texture_rect(held, Rect2(r.get_center() - Vector2(q, q) * 0.5, Vector2(q, q)), false, mod)
+		return true
 	var key := item_key(it)
 	if key != "" and _items_tex != null:
 		var i := int(_items_idx[key])

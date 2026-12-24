@@ -1,7 +1,7 @@
-"""스킬 이펙트 그림 굽기(g1.3.53) — 바닥 균열·룬 원·먼지 뭉치.
+"""스킬 이펙트 그림 굽기(g1.3.53) — 바닥 균열·먼지 뭉치.
 
 바닥에 붙는 그림(데칼)은 채널마다 뜻이 다르다(셰이더 ground_glyph.gdshader가 읽는다):
-  R = 그을음·깨진 땅(어둡게 덮는 양), G = 갈라진 틈 속 빛(뜨거운 심), B = 룬 글자·선(룬 원만).
+  R = 그을음·깨진 땅(어둡게 덮는 양), G = 갈라진 틈 속 빛(뜨거운 심).
 갈라짐은 무작위 걸음(꺾이며 가늘어지는 선 + 가지)으로 그리고, 2배로 그려 줄여 계단을 없앤다.
 같은 시드 = 같은 그림(다시 구워도 그대로).
 
@@ -175,61 +175,6 @@ def crack_cone(size=512) -> None:
     save("crack_cone.png", r, g, np.zeros_like(r))
 
 
-def rune_circle(size=512) -> None:
-    """룬 원: 바깥 고리 두 겹 사이에 칼과 같은 룬 글자 16개, 안쪽 고리·눈금·가운데 마름모(룬 해방·룬 파열)."""
-    big = size * 2
-    img = Image.new("L", (big, big), 0)
-    d = ImageDraw.Draw(img)
-    c = big / 2
-    R = big / 2
-
-    def ring(rad: float, w: float) -> None:
-        d.ellipse([c - rad, c - rad, c + rad, c + rad], outline=255, width=max(1, int(w)))
-
-    ring(R * 0.96, R * 0.012)
-    ring(R * 0.80, R * 0.008)
-    ring(R * 0.52, R * 0.010)
-    ring(R * 0.47, R * 0.006)
-    n = 18
-    gw, gh = R * 0.085, R * 0.12
-    for k in range(n):
-        a = k / n * math.tau
-        mid = R * 0.88
-        strokes = GLYPHS[(k * 5 + 3) % len(GLYPHS)]
-        ca, sa = math.cos(a), math.sin(a)
-        for (u0, v0), (u1, v1) in strokes:
-            pts = []
-            for u, v in ((u0, v0), (u1, v1)):
-                lx = (u - 0.5) * gw           # 둘레 방향
-                ly = (v - 0.5) * gh           # 반지름 방향(바깥이 글자 위)
-                px = c + ca * (mid + ly) - sa * lx
-                py = c + sa * (mid + ly) + ca * lx
-                pts.append((px, py))
-            d.line(pts, fill=255, width=max(2, int(R * 0.013)))
-    for k in range(48):   # 안쪽 고리 눈금
-        a = k / 48 * math.tau
-        l0, l1 = R * 0.52, R * (0.6 if k % 4 == 0 else 0.56)
-        d.line([(c + math.cos(a) * l0, c + math.sin(a) * l0), (c + math.cos(a) * l1, c + math.sin(a) * l1)],
-               fill=255, width=max(1, int(R * 0.008)))
-    for k in range(8):   # 안쪽 팔각 별(두 겹 네모 — 룬 함 창의 마름모를 겹친 꼴)
-        a = k / 8 * math.tau + math.pi / 8
-        a2 = a + math.pi * 3 / 4
-        p0 = (c + math.cos(a) * R * 0.46, c + math.sin(a) * R * 0.46)
-        p1 = (c + math.cos(a2) * R * 0.46, c + math.sin(a2) * R * 0.46)
-        d.line([p0, p1], fill=255, width=max(1, int(R * 0.008)))
-    dm = R * 0.12
-    d.polygon([(c, c - dm), (c + dm * 0.7, c), (c, c + dm), (c - dm * 0.7, c)], outline=255, width=max(2, int(R * 0.012)))
-    lines = np.asarray(img.resize((size, size), Image.LANCZOS), np.float32) / 255.0
-    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
-    rr = np.hypot(xx - size / 2, yy - size / 2) / (size / 2)
-    halo = np.clip(ndi.gaussian_filter(lines, 4.0) * 2.6, 0, 1)
-    soot = np.clip(1.0 - rr, 0, 1) ** 0.8 * 0.3 * (rr < 0.98)
-    r = np.clip(np.maximum(soot, halo * 0.8), 0, 1)
-    g = np.clip(halo * 0.3, 0, 1)
-    b = np.clip(lines * 0.95, 0, 1)
-    save("rune_circle.png", r, g, b)
-
-
 def puff(size=128) -> None:
     """먼지·연기 뭉치 4장(2×2 묶음): 부드럽게 번지는 구름(가장자리가 칼같이 서지 않게) + 안쪽 결.
     g1.3.53 고침: 꽃잎처럼 튀어나온 가장자리(각도 sin 덩이) + 짙은 알파가 별 모양 도장처럼 보였다 →
@@ -263,5 +208,4 @@ if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     crack_radial()
     crack_cone()
-    rune_circle()
     puff()

@@ -156,13 +156,30 @@ def track(k, pts, bend=0.6, gaps=()):
             n += 1
 
 
+def _third(k):
+    """2막 「깊이 판 자리」(q_m05b)와 부탁 「다 아는 얼굴」(q_s04). 셋째 갱도 어귀는 이 굴 동쪽 벽: 돌을 깨면 한 사슬에 묶인 넷이 앉아 있고 안쪽에 셋이 누워 있다.
+    곡괭이를 놓지 못한 톨은 서쪽의 막힌 옆 갱도 앞에서 벽을 판다. 부탁을 들은 뒤에만 선다."""
+    k.f('m05b_third', 'rubble', 23.4, 16.6, '무너진 셋째 갱도 어귀', flag='m05b_third')
+    on = 'm05b_third&!q_m05b'
+    for body, anim, x, y, tint, say in (('npc_f', 'sit_ground', 24.6, 15.0, [.52, .48, .44], ['물 좀 더 있어요?']), ('npc_m2', 'sit_ground', 25.4, 16.2, [.47, .47, .46], ['걸을 수 있소. 천천히 가면.']),
+                                        ('npc_m4', 'sit_ground', 25.0, 17.6, [.5, .46, .42], ['등이 켜져 있다고요? 정말로요?']), ('npc_f3', 'tired', 23.8, 18.9, [.46, .48, .5], ['저분들도 데리고 올라가야 돼요.'])):
+        k.person(body, anim, k.at(x, y), k.at(18.0, 15.6), name='셋째 갱도의 광부', tint=tint, routine=['tired'] if anim != 'tired' else ['look_around'], after=on, lines=say,
+                 **(dict(talk='third_miner') if body == 'npc_f' else {}))
+        k.P[-1].pop('r', None)   # 숨어 있을 때도 길을 막지 않게
+    for body, clip, x, y, turn, tint in (('npc_m', 'death_a', 26.2, 18.4, 200, [.46, .44, .42]), ('npc_f2', 'death_b', 26.3, 19.9, 160, [.5, .47, .44]), ('npc_m2', 'death_a', 25.0, 21.0, 215, [.42, .42, .44])):   # 먼저 간 셋(움직이지 않음)
+        c = k.at(x, y); a = math.radians(turn)
+        k.person(body, clip, c, (c[0] + math.cos(a), c[1] + math.sin(a)), tint=tint, look=[1.2, 1.22, 1.25, .28, .25, .23], after='m05b_third'); k.P[-1]['wild'] = True; k.P[-1].pop('r', None)
+    k.put('nm_shackles', k.at(25.0, 18.4), 30, w=1.1)
+    k.rew('m05b_tol', 'named', 9.4, 9.0, '곡괭이를 놓지 못한 톨', need='s04_ask&!s04_tol', flag='s04_tol', mobs=[['miner', 'named', 'mn_tol'], ['miner', ''], ['miner', ''], ['miner', '']])
+
+
 def _mine1(B):
     k = Deep(B, 21)
     # 1 갱구와 도르래: 쉬는 자리
     k.rm('m1', '갱구와 도르래', 0, 20, 30, 24, 'dug')
     k.put('mine_entrance', k.at(8.5, 1.0), 0, r=2.6, h=3.0); k.exit('back', 'under_01', 8.5, 5.4, '광부 야영지로', r=1.6, look='mine', arrive=list(B.MINE_DEEP_BACK)); spawn = k.m(10.0, 10.6)
     k.pile('hoist', 'n', 20.0, 1.8); k.pile('cart', 'w', 1.8, 15.0); k.dress(('lantern', 13.0, 7.2, 0), ('rubble_a', 22, 19, 30), ('ore_pile', 25.6, 7.4, 60, 0.9))
-    k.rec('rec_0', 4.8, 9.6, '광부 조합 장부', '셋째 갱도의 룬 광맥이 숨을 쉰다는 보고. 감독관 모르크는 할당량을 두 배로 올렸다. 그 주에 갱도 둘이 무너졌다.')
+    k.rec('rec_0', 4.8, 9.6, '광부 조합 장부', '「셋째 갱도 밑에서 숨소리가 난다는 보고. 광맥이 진해졌다는 뜻이니 할당을 두 배로 올린다. 모르크.」 밑에 다른 글씨. 「다들 무서워하네. 며칠만 쉬게 해 주게. 단.」')
     # 2 첫 광맥 벽
     p = [(28, 32), (34, 30), (42, 29)]; k.rm('m2', '첫 광맥 벽', 40, 18, 32, 22, 'dug', 1); k.link('w12', 'm2', p); rails(k, p, 1)
     k.pile('vein', 'n', 9, 1.8); k.pile('vein', 'n', 20, 1.6); k.pile('vein', 's', 15, 20.0); k.dress(('mine_cart', 24, 12, 30, 0.8), ('rubble_a', 8, 14, 0))
@@ -182,7 +199,8 @@ def _mine1(B):
     # 6 금 셋 새긴 벽
     k.rm('m6', '금 셋 새긴 벽', 150, 78, 28, 24, 'dug', 1); k.link('w56', 'm6', [(162, 64), (163, 72), (163, 81)], 4.2)
     k.pile('vein', 'e', 26.0, 9); k.pile('vein', 'w', 2.0, 15); k.dress(('rift_crack', 14, 12, 30), ('rubble_a', 8, 18, 0), ('rubble_a', 20, 17, 70)); k.pool(14, 12, 3.6, 100.7)
-    k.f('x3', 'rubble', 5.4, 6.6, '막힌 옆 갱도'); k.f('x3h', 'remains', 5.4, 6.6, '갇힌 광부들', '셋이 서로 기대어 굳었다. 벽에 손톱으로 센 날이 열하루. 밖에서 아무도 파내러 오지 않았다.', hidden_by='x3')
+    k.f('x3', 'rubble', 5.4, 6.6, '막힌 옆 갱도'); k.f('x3h', 'remains', 5.4, 6.6, '갇힌 광부들', '셋이 서로 기대어 굳었다. 벽에 손톱으로 센 날이 열하루다. 맞은편 벽에는 바깥에서 파고 들어온 자국이 있다. 한 뼘만 더 팠으면 뚫렸다.', hidden_by='x3', flag='s04_three')
+    _third(k)
     # 7 울리는 빈 굴: 가장 넓은 굴
     k.rm('m7', '울리는 빈 굴', 94, 66, 44, 38, 'dug', 2, 14); k.link('w67', 'm7', [(152, 90), (144, 88), (135, 86)])
     k.pil(16, 14, 1.9); k.pil(29, 23, 2.1); k.pil(14, 28, 1.3)
@@ -238,7 +256,9 @@ def _mine2(B):
     k.rm('n6', '모르크의 채굴장', -6, 44, 40, 36, 'dug'); k.link('u56', 'n6', [(49, 63), (40, 62), (31, 62)], 5.0); k.gate(40.0, 18.0)
     k.pil(11, 9, 1.4); k.pil(29, 28, 1.4)
     k.pile('cart', 'n', 20, 2.0); k.pile('cage', 's', 17, 33.6); k.pile('vein', 'w', 2.2, 17); k.dress(('great_conduit', 28, 3.8, 0))
-    k.rew('boss', 'boss', 17.0, 18.0, '갱도의 감독관 모르크'); k.lm.append(dict(id='boss_altar', look='altar', at=k.m(7.4, 22.0), r=2.0, h=2.0, name='무너진 채굴 제단'))
+    k.rew('boss', 'boss', 17.0, 18.0, '갱도의 감독관 모르크', flag='m05b_mork'); k.lm.append(dict(id='boss_altar', look='altar', at=k.m(7.4, 22.0), r=2.0, h=2.0, name='무너진 채굴 제단'))
+    k.f('m05b_vein', 'stele', 6.4, 13.0, '휘어진 광맥', '광맥은 곧게 뻗는 법인데, 여기서는 굵은 줄도 가는 줄도 모두 아래로 휘어 있다. 휜 자리마다 결이 늘어나 있다. 무언가에 끌려간 자국이다.', 90, look='stele_ledger', flag='rub_vein')
+    k.f('s11_frost', 'remains', 14.0, 27.6, '서리 앉은 쇳조각', '바닥에 푸르스름한 쇳조각이 박혀 있다. 둘레에 서리가 앉았고, 손에 쥐어도 녹지 않는다.', 20, flag='item_frost')
     k.descent(9.4, 29.0, '결정 균열로 내려가는 틈', 'rift_02')
     k.rec('rec_1', 33.0, 8.0, '약탈단 감독의 쪽지', '노예 열둘을 새 갱도에 넣었다. 나온 건 넷. 광맥이 사람의 룬을 먹는다는 소문은 입 밖에 내지 마라. 목책에 노예는 아직 많다. 브렌.')
     return k.done('dungeon_02_f2', '무너진 룬 광산 — 깊은 갱도', '지하', MINE, 'miners', '갱도의 감독관 모르크', spawn)
@@ -302,6 +322,48 @@ def _vault1(B):
     return k.done('dungeon_03', '가라앉은 룬 공방', '지하', VAULT, 'vault', '공방의 파수 거상', spawn)
 
 
+def _seventh(k):
+    """3막 부탁 「제7호에게」(q_s05). 보스 문 앞 방에 제7호가 공방장 방의 문을 막고 서 있고, 그 안에 도장 찍힌 기록판이 있다.
+    기록판을 집으면(item_seal7) 싸우던 제7호가 무기를 내리고 제자리로 돌아가고, 말을 마치면(s05_seven) 선 채로 멈춘다. 쓰러지지는 않는다: 생명이 다하면 40초쯤 멈췄다가 다시 막아 선다. 그 틈에 방에 들어갈 수 있다."""
+    k.rm('h14', '공방장 방 앞', 46, 56.5, 15, 18, 'box'); k.o = (0, 0)
+    a, b = k.m(53.5, 62.5), k.m(57.5, 68.5)
+    k.rew('s05_post', 'named', 53.5, 62.5, '공방의 파수병 제7호', need='s05_ask', ease='item_seal7', end='s05_seven', mobs=[['warden', 'named', 'vt_seven']],
+          face=round(math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])), 1))
+    for x, y in ((48.6, 58.4), (58.6, 58.4)): k.pil(x, y, 0.8)
+    k.pool(53.5, 63.5, 4.4, 0.9); k.pool(50.0, 72.4, 3.0, 0.8); k.pool(58.6, 72.0, 2.6, 0.8)
+    # 벽 쪽으로 치워 둔 사람들: 남쪽 벽을 따라 누운 셋과 발치에 모아 둔 짐
+    for body, clip, x, y, turn, tint in (('npc_m2', 'death_a', 49.2, 72.6, 84, [.46, .42, .36]), ('npc_m', 'death_b', 51.6, 72.8, 92, [.36, .36, .38]), ('npc_f2', 'death_a', 54.0, 72.6, 88, [.30, .29, .28])):
+        c = k.at(x, y); t = math.radians(turn)
+        k.person(body, clip, c, (c[0] + math.cos(t), c[1] + math.sin(t)), tint=tint, look=[1.1, 1.1, 1.12, .28, .26, .24]); k.P[-1]['wild'] = True; k.P[-1].pop('r', None)
+    k.dress(('traveler_pack', 48.4, 70.2, 30), ('lantern', 49.8, 69.9, 0), ('traveler_pack', 56.4, 73.2, 160), ('sacks', 58.2, 73.2, 20, 0.6), ('crate', 59.9, 73.0, 12, 0.5), ('conduit_frag', 59.4, 59.6, 70))
+    k.f('s05_row', 'remains', 52.6, 70.4, '벽 쪽에 치워 둔 사람들', '셋이 벽을 따라 나란히 누웠다. 짐은 따로 모아 두었다. 맨 안쪽 사람은 옷이 삭아 손만 대도 부서진다. 이쪽 사람은 발굴꾼 차림이다.')
+    # 공방장 방
+    k.rm('h15', '공방장 방', 45.5, 31, 16, 17.5, 'hall'); k.link('u1415', 'h15', [(53.5, 59), (53.5, 46)], 4.2); k.o = (0, 0)
+    k.dress(('ab_desk', 53.5, 34.6, 0, 1.0), ('ab_shelf', 57.0, 32.0, 0, 0.9), ('ab_shelf', 46.6, 41.0, 90, 0.9), ('ab_bed', 59.4, 38.6, 90, 1.1), ('nm_w_tools', 49.8, 32.6, 0, 0.8),
+            ('st_sorter', 47.4, 44.6, 60, 1.0), ('conduit_frag', 59.0, 44.4, 20), ('crate', 60.0, 42.4, 8, 0.5), ('ledger_stone', 56.4, 36.0, 12))
+    k.pool(53.5, 36.0, 4.2, 0.95); k.pool(49.8, 34.4, 3.2, 0.95); k.pool(48.2, 41.0, 2.8, 0.8); k.pool(58.6, 40.4, 2.8, 0.8)
+    k.f('s05_seal', 'stele', 54.0, 36.4, '도장 찍힌 기록판', '「제7호에게는 금방 다녀온다고 했다. 혹시 내가 못 돌아오면 이 기록이 마지막 명령이다. 제7호의 근무를 끝낸다.」 공방장의 도장이 찍혀 있다.', look='stele_ledger', flag='item_seal7')
+    k.f('s05_tools', 'remains', 49.8, 34.4, '공방장의 연장 걸이', '집게와 끌, 바늘이 큰 것부터 걸려 있다. 먼지가 손가락 마디만큼 쌓였다. 넷째 자리가 비었는데 그 자리에만 먼지가 없다.')
+    k.f('s05_log', 'remains', 57.6, 40.6, '머리맡의 일지', '「막내가 어젯밤에 톱을 들고 나가 안 들어왔다. 며칠째 무슨 소리가 들린다며 잠을 못 자더니. 찾아도 혼내지 말 것.」')
+
+
+def _ducts(k):
+    """점등사 부탁 「반만 남은 설계」(q_c03). 고대 도관 셋을 찬 것부터 데우고 나서 글자를 뜬다. 눈으로 가린다: 서리 앉은 것 · 맨 관 · 속불이 비치는 것.
+    놓인 차례(왼쪽부터 미지근한 것, 김 나는 것, 서리 앉은 것)는 데우는 차례와 다르다. 부탁을 안 받은 사람에게는 글판과 그릇만 있는 곁방."""
+    k.rm('h16', '도관 데우는 방', 152, 51, 28, 26, 'hall', 1); k.link('u1116', 'h16', [(143, 65), (155, 65)], 5.0); k.o = (0, 0)
+    for x, st, hot, pan in ((159.0, 'mild', 'c03_hot2', 'duct_b'), (166.0, 'hot', 'c03_hot3', 'duct_c'), (173.0, 'cold', 'c03_hot1', 'duct_a')):
+        c = k.at(x, 53.4)
+        if st == 'hot': k.put('nm_w_duct_hot', c, 0, r=1.0, h=2.7)
+        else: k.put('nm_w_duct_' + st, c, 0, r=1.0, h=2.7, until=hot); k.put('nm_w_duct_hot', c, 0, after=hot)
+        k.lm.append(dict(id=pan, look='kiln', at=k.m(x, 54.02), r=0.5, h=0.6, solid=False, flag=hot, name='도관 불판'))
+    for x, id, n, v, fl in ((159.0, 'c03_b', '미지근한 도관', 'c03_mild', 'c03_hot2'), (166.0, 'c03_c', '김이 나는 도관', 'c03_warm', 'c03_hot3'), (173.0, 'c03_a', '서리 앉은 도관', 'c03_cold', 'c03_hot1')):
+        k.M.append(dict(id=id, type='interact', what='beacon', at=k.m(x, 55.6), yaw=45, name=n, vigil=v, flag=fl, after='c03_ask', block=0))
+    for x in (162.5, 169.5): k.dress(('rt_vein', x, 58.0, 90), ('conduit_frag', x, 53.0, 90))
+    k.pool(159.0, 56.0, 2.8, 0.8); k.pool(166.0, 56.0, 3.2, 1.0); k.pool(173.0, 56.0, 2.8, 0.7); k.pool(166.0, 68.0, 4.4, 0.9); k.pile('ledger', 'e', 179.2, 67); k.pile('press', 's', 160.0, 76.0)
+    k.f('c03_plate', 'stele', 157.4, 61.4, '도관 앞의 글판', '「식은 것부터 데운다. 데우는 동안은 읽지 않는다. 다 데웠으면 한 번만 읽는다.」', look='stele_ledger')
+    k.f('c03_read', 'stele', 172.6, 72.0, '불이 켜진 글판', '글자 셋이 켜졌다. 그 밑에 「값을 물릴 수 없는 등이니 만들지 말 것. 탑의 학파.」 더 밑에 다른 글씨로 「하나 만들어 봄. 손이 따뜻함.」', look='stele_ledger', flag='c03_got', after='c03_hot3')
+
+
 def _vault2(B):
     k = Vault(B, 32)
     k.rm('h0', '승강로 바닥', 0, 6, 24, 20, 'hall')
@@ -327,12 +389,13 @@ def _vault2(B):
     # 꺼진 회로실(쉼)
     k.rm('h12', '꺼진 회로실', 62, 54, 24, 22, 'hall'); k.link('u1112', 'h12', [(101, 65), (83, 65)], 5.0); k.rest(11.0, 10.0, '꺼진 회로실'); k.pile('pipe', 'n', 12, 0.8)
     k.f('x4', 'remains', 5.6, 6.6, '공방장의 인장 상자', '열쇠판에 찍힌 인장과 같은 무늬. 상자는 비었고, 안쪽에 손톱으로 「닫았다」고 긁혀 있다.')
+    _seventh(k); _ducts(k)
     # 12 파수 거상의 원판: 둥근 시험장
     k.o = (0, 0); k.disc('h13', (22, -66), 21.0, 'vault'); k.zones.append(dict(id='h13', name='파수 거상의 원판', areas=['h13'], packs=0)); k.link('u1213', 'h13', [(65, 65), (40, 66)], 5.4); k.gate(44.4, 66)
     for a in range(8): t = math.radians(a * 45 + 22.5); k.pil(22 + 18.2 * math.cos(t), 66 + 18.2 * math.sin(t), 1.0) if a not in (0, 7) else None
     for a in range(0, 360, 45): k.put('rt_vein', (22 + 10 * math.cos(math.radians(a)), -66 + 10 * math.sin(math.radians(a))), a)
-    k.pool(22, 66, 6.0, 0.9); k.rew('boss', 'boss', 22, 66, '공방의 파수 거상'); k.lm.append(dict(id='boss_altar', look='altar', at=k.m(6.6, 66), r=2.0, h=2.0, name='꺼지지 않는 룬 핵'))
-    k.rec('rec_1', 10.0, 78.0, '공방장의 마지막 기록', '태양의 룬은 저절로 사라진 것이 아니다. 무언가가 그것을 아래로 끌어내렸다. 우리 도관이 그 길을 열어 주었는지도 모른다. 도관을 닫아라.')
+    k.pool(22, 66, 6.0, 0.9); k.rew('boss', 'boss', 22, 66, '공방의 파수 거상', flag='vt_giant'); k.lm.append(dict(id='boss_altar', look='altar', at=k.m(6.6, 66), r=2.0, h=2.0, name='꺼지지 않는 룬 핵'))
+    k.rec('rec_1', 10.0, 78.0, '공방장의 마지막 기록', '우리가 놓은 도관으로 평소의 백 배나 되는 빛이 흘렀다. 누가 큰 빛을 아래로 보내고 있다. 사람을 부를 시간이 없다. 내가 직접 내려가 도관을 잠근다.')
     return k.done('dungeon_03_f2', '가라앉은 룬 공방 — 하층', '지하', VAULT, 'vault', '공방의 파수 거상', spawn)
 
 

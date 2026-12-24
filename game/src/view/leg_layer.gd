@@ -15,7 +15,7 @@ const PATH := "Armature/Skeleton3D:"
 const SIDES := ["l", "r"]
 const LEG := ["thigh", "calf", "foot", "ball"]
 ## 고리마다 왼발 앞볼이 땅에 막 닿는 위상(legs_dir.py contact_phase — 멈춤 동작 STOPS와 같은 값)
-const PHASE_L := {"h_run": 0.056, "l_run": 0.095, "b_run": 0.909, "lg_back": 0.778}
+const PHASE_L := {"h_run": 0.056, "l_run": 0.095, "b_run": 0.909, "lg_back": 0.778, "hx_run": 0.059, "hv_run": 0.059}
 const BACK := "lg_back"
 const BACK_IN := deg_to_rad(118.0)
 const BACK_OUT := deg_to_rad(100.0)

@@ -8,18 +8,20 @@ extends RefCounted
 const W := 300.0
 const PAD := 14.0
 const SLOT_NAMES := {"weapon": "무기", "offhand": "보조", "helm": "투구", "shoulder": "견갑", "armor": "상의", "gloves": "장갑", "pants": "하의", "boots": "장화", "amulet": "목걸이", "belt": "허리띠", "ring": "반지"}
-const STAT_NAMES := {"wdmg": "무기 피해", "dmg": "모든 피해", "atk": "평타 피해", "skill": "스킬 피해", "vessel": "자동 룬 피해",
-	"hp": "생명의 빛", "hp_pct": "생명의 빛", "guard": "받는 피해 줄임", "regen": "온기", "rune": "룬빛 최대", "rune_regen": "룬빛 회복",
-	"crit": "치명 확률", "crit_mul": "치명 피해", "speed": "이동", "cd": "재사용 대기 줄임", "kill_hp": "처치 때 생명",
-	"area": "스킬 넓이", "elite_dmg": "정예·보스 피해", "crowd_dmg": "무리 속 피해", "flask": "숨등 회복",
-	"after_hit_guard": "맞은 뒤 받는 피해 줄임", "dash_cd": "회피 재사용 대기 줄임", "after_dash_dmg": "회피 뒤 피해",
-	"burn_up": "불씨 태운 피해", "payback": "막은 뒤 기술 피해", "ember_wide": "불씨 넓이", "wound_dmg": "상처 터짐 피해", "mark_dmg": "표식 적 피해",
-	"spread_dmg": "번진 표식 피해", "scatter": "표식 옮는 거리", "letter_dmg": "문자 터짐 피해", "letter_r": "문자 넓이", "ember_guard": "불씨 보호", "prey_rune": "사냥감 룬빛",
-	"recall_dmg": "창 거둠 피해", "orbit_dmg": "구슬 피해", "reread_dmg": "되읽은 문자 피해", "trace_dmg": "자취 피해"}
-const PCT := ["wdmg", "dmg", "atk", "skill", "vessel", "hp_pct", "guard", "rune_regen", "crit", "crit_mul", "speed", "cd",
-	"area", "elite_dmg", "crowd_dmg", "flask", "after_hit_guard", "dash_cd", "after_dash_dmg",
+const STAT_NAMES := {"wdmg": "무기 공격력", "dmg": "피해 증가", "atk": "기본 공격 피해", "skill": "스킬 피해", "vessel": "자동 룬 피해",
+	"hp": "생명력", "hp_pct": "생명력", "guard": "받는 피해 감소", "regen": "생명력 회복", "rune": "최대 룬빛", "rune_regen": "룬빛 회복",
+	"crit": "치명타 확률", "crit_mul": "치명타 피해", "speed": "이동 속도", "cd": "재사용 대기시간 감소", "kill_hp": "처치 시 생명력",
+	"area": "스킬 범위", "elite_dmg": "정예·보스 피해", "crowd_dmg": "다수 적 피해", "flask": "숨등 회복량",
+	"after_hit_guard": "피격 후 받는 피해 감소", "dash_cd": "회피 재사용 대기시간 감소", "after_dash_dmg": "회피 후 피해",
+	"burn_up": "불씨 소모 피해", "payback": "방어 직후 스킬 피해", "ember_wide": "불씨당 스킬 범위", "wound_dmg": "상처 폭발 피해", "mark_dmg": "표식 대상 피해",
+	"spread_dmg": "확산 표식 대상 피해", "scatter": "표식 전이 거리", "letter_dmg": "문자 폭발 피해", "letter_r": "문자 범위", "ember_guard": "불씨당 받는 피해 감소", "prey_rune": "사냥감 처치 시 룬빛",
+	"recall_dmg": "창 회수 피해", "orbit_dmg": "궤도 구슬 피해", "reread_dmg": "재낭독 문자 피해", "trace_dmg": "자취 피해",
+	"armor": "방어력", "aspd": "공격 속도", "tenacity": "행동 불가 시간 감소", "dot_res": "지속 피해 감소", "rune_burst": "폭발의 룬 피해", "rune_chain": "연쇄의 룬 피해",
+	"rune_echo": "메아리의 룬 피해", "rune_bladewind": "칼바람의 룬 피해", "rune_lamp": "숨등의 룬 피해", "rune_runelight": "룬빛의 룬 피해"}
+const PCT := ["wdmg", "dmg", "atk", "skill", "vessel", "hp_pct", "guard", "rune_regen", "aspd", "crit", "crit_mul", "speed", "cd",
+	"area", "elite_dmg", "crowd_dmg", "flask", "after_hit_guard", "tenacity", "dot_res", "dash_cd", "after_dash_dmg",
 	"burn_up", "payback", "ember_wide", "wound_dmg", "mark_dmg", "spread_dmg", "scatter", "letter_dmg", "letter_r", "ember_guard",
-	"recall_dmg", "orbit_dmg", "reread_dmg", "trace_dmg"]
+	"recall_dmg", "orbit_dmg", "reread_dmg", "trace_dmg", "rune_burst", "rune_chain", "rune_echo", "rune_bladewind", "rune_lamp", "rune_runelight"]
 const UP := Color(0.55, 0.92, 0.5)
 const DOWN := Color(1.0, 0.45, 0.4)
 
@@ -45,8 +47,9 @@ static func rows(w: World, it: Dictionary, cmp: Variant = null, header := "", hi
 	if not fam.is_empty():   # 바탕 계열(g1.3.221): 누가 쓰던 것인지
 		out.append({"t": "%s 계열 · %s" % [str(fam.get("name", "")), str(fam.get("from", ""))], "c": Color(UiKit.BONE_DIM, 0.8), "s": 12, "f": "sans_r"})
 	out.append({"rule": true})
-	for k: String in (it.get("base", {}) as Dictionary):
-		out.append({"t": Gear.base_text(k, float(it["base"][k])), "c": UiKit.BONE, "s": 16, "f": "sans"})
+	var bs := Gear.base_of(it)
+	for k: String in bs:
+		out.append({"t": Gear.base_text(k, float(bs[k])), "c": UiKit.BONE, "s": 16, "f": "sans"})
 	var sk_names := {}
 	for k: StringName in w.player.skills:
 		sk_names[str(k)] = str(w.player.skills[k].get("name", str(k)))
@@ -67,7 +70,7 @@ static func rows(w: World, it: Dictionary, cmp: Variant = null, header := "", hi
 	if cmp != null:
 		var g := w.player.growth
 		if not g.can_equip(it):
-			out.append({"gap": 4.0, "t": "다른 직업의 무기 — 지금 직업으로는 낄 수 없다", "c": DOWN, "s": 13, "f": "sans_r"})
+			out.append({"gap": 4.0, "t": "장착 불가: 다른 직업 무기", "c": DOWN, "s": 13, "f": "sans_r"})
 		else:
 			var ch := changes(it, cmp as Dictionary, sk_names)
 			if not ch.is_empty():
@@ -102,7 +105,7 @@ static func changes(it: Dictionary, cmp: Dictionary, sk_names: Dictionary) -> Ar
 static func stat_text(k: String, d: float, sk_names: Dictionary) -> String:
 	var base_k := k.get_slice(":", 0)
 	if base_k == "rank":
-		return "%s 랭크 %+d" % [str(sk_names.get(k.get_slice(":", 1), k.get_slice(":", 1))), roundi(d)]
+		return "%s 레벨 %+d" % [str(sk_names.get(k.get_slice(":", 1), k.get_slice(":", 1))), roundi(d)]
 	var nm := str(STAT_NAMES.get(base_k, base_k))
 	if base_k == "hp_pct":
 		nm += "(%)"
@@ -124,15 +127,15 @@ static func _font(f: String) -> Font:
 		"serif":
 			return UiKit.serif()
 		"sans":
-			return UiKit.SANS
-	return UiKit.SANS_R
+			return UiKit.body_b()
+	return UiKit.body()
 
 
 ## 글이 카드 폭을 넘으면 어절로 나눈 줄들(오른쪽 글이 있으면 그만큼 좁게).
 static func _wrapped(r: Dictionary) -> PackedStringArray:
 	var width := W - PAD * 2.0
 	if r.has("r"):
-		width -= UiKit.SANS_R.get_string_size(str(r["r"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 10.0
+		width -= UiKit.body().get_string_size(str(r["r"]), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_SMALL).x + 10.0
 	return UiKit.wrap_words(str(r["t"]), _font(str(r["f"])), int(r["s"]), width)
 
 
@@ -169,8 +172,8 @@ static func draw(ci: CanvasItem, at: Vector2, rs: Array[Dictionary], grade: int)
 			UiProbe.ds(ci, _font(str(row["f"])), Vector2(r.position.x + PAD, y - 6.0), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, row["c"])
 			if i == 0 and row.has("r"):
 				var rt := str(row["r"])
-				var rw := UiKit.SANS_R.get_string_size(rt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-				UiProbe.ds(ci, UiKit.SANS_R, Vector2(r.end.x - PAD - rw, y - 6.0), rt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiKit.BONE_DIM)
+				var rw := UiKit.body().get_string_size(rt, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_SMALL).x
+				UiProbe.ds(ci, UiKit.body(), Vector2(r.end.x - PAD - rw, y - 6.0), rt, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_SMALL, UiKit.BONE_DIM)
 	return r
 
 

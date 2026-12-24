@@ -33,7 +33,7 @@ func open(w: World) -> void:
 
 
 func _text(at: Vector2, s: String, px: float, c: Color, f: Font = null, w := 0.0, align := 0) -> float:
-	var font: Font = f if f != null else UiKit.SANS_R
+	var font: Font = f if f != null else UiKit.body()
 	var size := int(px * _k)
 	var tw := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var x := at.x + (0.0 if align == 0 else ((w - tw) * 0.5 if align == 1 else w - tw))
@@ -43,7 +43,7 @@ func _text(at: Vector2, s: String, px: float, c: Color, f: Font = null, w := 0.0
 
 func _para(at: Vector2, s: String, px: float, c: Color, w: float) -> float:
 	var y := at.y
-	for line: String in UiKit.wrap_words(s, UiKit.SANS_R, int(px * _k), w):
+	for line: String in UiKit.wrap_words(s, UiKit.body(), int(px * _k), w):
 		_text(Vector2(at.x, y), line, px, c)
 		y += px * 1.5 * _k
 	return y
@@ -142,7 +142,7 @@ func _draw_pick(o: Vector2, w: float, lan: Lantern) -> void:
 			Ash.glow(_ci, c, Vector2(16, 16) * _k, EMBER, 0.7)
 		Ash.diamond(_ci, c, 6.0 * _k, EMBER.lerp(Color.WHITE, 0.3) if on else Color(DIM, 0.7), not on)
 		_text(Vector2(o.x + 26 * _k, y + 28 * _k), str(nd.get("name", "")), 18, Color(0.95, 0.93, 0.89) if on or s == step else DIM, UiKit.serif())
-		_text(Vector2(o.x, y + 27 * _k), "켜짐" if on else "빛 %d" % lan.cost(s + 1), 14, EMBER if on else DIM, UiKit.SANS, w, 2)
+		_text(Vector2(o.x, y + 27 * _k), "켜짐" if on else "빛 %d" % lan.cost(s + 1), 14, EMBER if on else DIM, UiKit.body_b(), w, 2)
 		y = _para(Vector2(o.x + 26 * _k, y + 52 * _k), str(nd.get("text", "")), 15, Color(0.93, 0.91, 0.86) if on or s == step else DIM, w - 30 * _k) - 10 * _k
 	y += 12 * _k
 	if got:
@@ -158,7 +158,7 @@ func _draw_pick(o: Vector2, w: float, lan: Lantern) -> void:
 		y += 12 * _k
 	Pane.rule(_ci, Vector2(o.x, y), Vector2(o.x + w, y), false)
 	_text(Vector2(o.x, y + 28 * _k), "기술에 걸기", 19, Color(0.95, 0.93, 0.89), UiKit.serif())
-	_text(Vector2(o.x, y + 27 * _k), "기술마다 %d칸" % g.mod_slots() if g.mod_slots() > 0 else "레벨 7에 열린다", 14, DIM, UiKit.SANS, w, 2)
+	_text(Vector2(o.x, y + 27 * _k), "기술마다 %d칸" % g.mod_slots() if g.mod_slots() > 0 else "레벨 7에 열린다", 14, DIM, UiKit.body_b(), w, 2)
 	y = _para(Vector2(o.x, y + 52 * _k), "걸면 " + str(rn.get("hang_text", "")), 15, DIM, w)
 	var cw := (w - 4 * 8 * _k) / 5.0
 	var i := 0
@@ -200,12 +200,12 @@ func _draw_skill(r: Rect2, key: String, sid: String, def: Dictionary, lan: Lante
 		var im := 44.0 * _k
 		_ci.draw_texture_rect_region(UiKit.ICONS, Rect2(r.position + Vector2((r.size.x - im) * 0.5, 11 * _k), Vector2(im, im)), UiKit.icon_region(ic),
 			Color.WHITE if can else Color(1, 1, 1, 0.35))
-	_text(r.position + Vector2(11 * _k, 23 * _k), str(SLOT_KEY[key]), 12, Pane.GOLD if can else DIM, UiKit.SANS)
+	_text(r.position + Vector2(11 * _k, 23 * _k), str(SLOT_KEY[key]), 12, Pane.GOLD if can else DIM, UiKit.body_b())
 	var n := lan.hung_on(sid)   # 이미 건 룬 이름
 	var names := "·".join(n.map(func(x: String) -> String: return str(lan.rune(x)["name"])))
-	_text(r.position + Vector2(0, 72 * _k), str(def.get("name", "")) if usable else "잠김", 12, Color(0.93, 0.91, 0.86) if can else DIM, UiKit.SANS_R, r.size.x, 1)
+	_text(r.position + Vector2(0, 72 * _k), str(def.get("name", "")) if usable else "잠김", 12, Color(0.93, 0.91, 0.86) if can else DIM, UiKit.body(), r.size.x, 1)
 	if usable:
-		_text(r.position + Vector2(0, 90 * _k), names if names != "" else "빈칸", 13, EMBER if names != "" else DIM, UiKit.SANS_R, r.size.x, 1)
+		_text(r.position + Vector2(0, 90 * _k), names if names != "" else "빈칸", 13, EMBER if names != "" else DIM, UiKit.body(), r.size.x, 1)
 	if can:
 		_btn.append([r, "hang", sid])
 

@@ -314,6 +314,24 @@ const FAVOR_SHOTS := [
 	["bulwark_01", "l04_meet", ["l04_ask", "l04_sien"], 3, [-2.6, 1.6], "39_pricemeet"],
 	["bulwark_01", "l04_gale", ["l04_ask", "l04_won", "item_levy_ledger", "item_rune_crate", "l04_pen_a", "l04_pen_b"], 3, [-1.4, 1.2], "40_pricegale"],
 	["ash_01", "l04_home", ["pro_woke", "q_l04", "later:q_l04"], 2, [-1.3, 0.9], "41_pricehome"],
+	# 2막 광산(q_m05b · q_s04 · q_s11a)
+	["ash_01", "m05b_ask", ["pro_woke", "z8", "z9", "q_m04b"], 2, [-1.5, 1.2], "43_mineask"],
+	["dungeon_02", "m05b_out", ["m05b_ask", "m05b_third"], 3, [-3.4, 0.6], "44_mineout"],
+	["dungeon_02_f2", "m05b_down", ["m05b_mork", "rub_vein"], 0, [1.8, 1.4], "45_minevein"],
+	["ash_01", "m05b_four", ["pro_woke", "z8", "z9", "q_m05b"], 0, [-1.5, 1.2], "46_minefour"],
+	["ash_01", "m05b_dan", ["item_bottle"], 3, [-1.5, 1.2], "47_minedan"],
+	["ash_01", "s04_tell", ["m05b_told", "s04_ask", "s04_tol", "s04_three"], 2, [-1.5, 1.2], "48_minetell"],
+	["ash_01", "s11_show", ["item_frost"], 3, [-1.5, 1.4], "49_minefrost"],
+	# 룬 공방의 제7호(q_s05)
+	["ash_01", "s05_ask", ["pro_woke", "z10", "q_m05b"], 0, [-1.5, 1.3], "51_sevenask"],
+	["dungeon_03_f2", "s05_seal", ["s05_ask"], -1, [1.4, 1.6], "53_sevenroom"],
+	["dungeon_03_f2", "s05_tools", [], -1, [1.4, 0.6], "54_seventools"],
+	["dungeon_03_f2", "s05_row", [], -1, [0.6, -1.6], "55_sevenrow"],
+	["ash_01", "s05_tell", ["s05_seven", "vt_giant"], 4, [-1.5, 1.3], "57_seventell"],
+	["dungeon_03_f2", "c03_plate", ["c03_ask"], -1, [2.6, -1.0], "61_ducts"],
+	["dungeon_03_f2", "c03_c", ["c03_hot1", "c03_hot2", "c03_hot3"], -1, [0.6, 1.6], "62_ductshot"],
+	["under_01", "c03_room", ["c03_got", "c03_lit"], 3, [2.2, -0.6], "63_room"],
+	["under_01", "c03_room", ["c03_got", "c03_lit"], -1, [2.6, 1.4], "64_beds"],
 	# 직업 장면(--class=berserker|hunter|mage와 함께)
 	["ash_01", "c1_ber", ["pro_woke", "w_lost_guard"], 2, [-1.5, 1.3], "29_classber"],
 	["ash_02", "c1_hun", ["pro_woke"], 2, [-1.5, 1.3], "30_classhun"],
@@ -364,7 +382,9 @@ func _run_favors() -> void:
 		await _shot(str(s[5]))
 		_close_note()
 	# 부탁을 들은 뒤에 서는 군대: 수레를 지키는 조 둘, 수도원 바깥뜰의 추출조
-	for g: Array in [["convoyguard", "34", "ash_07", ["l02_won", "cage_convoy_a", "cage_convoy_b", "q_l02"], ["q_l01", "l02_ask"], [["l02_front", Vector2(1.5, -7.0)], ["l02_rear", Vector2(0.5, -2.5)]]],
+	for g: Array in [["sevenpost", "52", "dungeon_03_f2", ["item_seal7", "s05_seven", "s05_broke"], ["s05_ask"], [["s05_post", Vector2(3.2, 2.6)], ["s05_post", Vector2(-3.0, 3.4)]]],
+			["minetol", "50", "dungeon_02", ["s04_tol"], ["s04_ask"], [["m05b_tol", Vector2(-3.4, 2.4)], ["m05b_tol", Vector2(3.0, 3.0)]]],
+			["convoyguard", "34", "ash_07", ["l02_won", "cage_convoy_a", "cage_convoy_b", "q_l02"], ["q_l01", "l02_ask"], [["l02_front", Vector2(1.5, -7.0)], ["l02_rear", Vector2(0.5, -2.5)]]],
 			["yardguard", "37", "monastery_01", ["l03_won", "cage_yard_a", "cage_yard_b", "item_levy_draw", "q_l03"], ["l03_ask"], [["l03_yard", Vector2(-3.0, 3.0)], ["l03_log", Vector2(0.6, 1.8)]]],
 			["priceguard", "42", "bulwark_01", ["l04_won", "l04_sien", "l04_pen_a", "l04_pen_b", "item_levy_ledger", "item_rune_crate", "q_l04", "later:q_l04"], ["l04_ask", "l04_meet"],
 				[["l04_sien", Vector2(-3.0, 3.0)], ["l04_berhan", Vector2(-4.0, -2.0)], ["l04_pen_a", Vector2(-1.5, 2.0)], ["l04_pen_b", Vector2(-1.5, 2.0)], ["l04_crate", Vector2(1.0, 2.0)], ["l04_ledger", Vector2(1.0, 2.0)]]]]:
@@ -380,7 +400,7 @@ func _run_favors() -> void:
 		w.auto_on = false
 		w.spawn_enabled = true
 		w.call("_spawn_enemies")
-		_keep(func(e: Enemy) -> bool: return bool((w._pack_specs.get(e.pack, {}) as Dictionary).get("still", false)))
+		_keep(func(e: Enemy) -> bool: return bool((w._pack_specs.get(e.pack, {}) as Dictionary).get("still", false)) or e.named_id in ["mn_tol", "vt_seven"])
 		view.map_view.apply_holds(w)
 		q.call("_stop_scene")
 		for m: Array in g[5]:

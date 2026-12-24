@@ -97,12 +97,18 @@ func test_dolgae_wide_and_grinds() -> void:
 	check(_hits_on(evs, side) >= 1, "옆 1.8m 적도 맞음(너비 4m)")
 	check(_of(evs, &"proj_hold").size() == 1 and _of(evs, &"proj_grind").size() >= 4, "끝에서 머물며 갈아 냄(%d번)" % _of(evs, &"proj_grind").size())
 	check(_hits_on(evs, end) >= 3, "겨눈 자리 회오리 곁 적이 여러 번 맞음(%d)" % _hits_on(evs, end))
-	# 되돌아 부는 바람(b2): 갈고 터진 뒤 되돌아옴
-	w = _world()
-	p = w.player.pos
-	_form(w, "dolgae", "b2")
-	evs = _run(w, _cmd(p + Vector2(10.0, 0.0), &"skill_w"), 3.5)
-	check(_of(evs, &"proj_turn").size() == 1 and _of(evs, &"proj_burst").size() == 1, "되돌아 부는 바람: 끝에서 터지고 되돌아옴")
+	# 바람길(b): 지나간 길에서 나는 빨라지고 적은 느려지며 베임 · 거센 바람길(b2): 걷힐 때 한 번 터짐
+	for k: String in ["b", "b2"]:
+		w = _world()
+		p = w.player.pos
+		var on := _dummy(w, p + Vector2(12.0, 0.5))
+		_form(w, "dolgae", k)
+		evs = _run(w, _cmd(p + Vector2(10.0, 0.0), &"skill_w"), 3.0)
+		check(on.slow_t > 0.0 and _hits_on(evs, on) >= 4, "%s: 길 위의 적이 느려지며 거듭 베임(%d)" % [k, _hits_on(evs, on)])
+		check(w.player.haste_k > 0.0, "%s: 길 위의 나는 빨라짐" % k)
+		evs = _run(w, _cmd(p + Vector2(10.0, 0.0)), 4.5)
+		var ends := _of(evs, &"delayed_strike").filter(func(e: Dictionary) -> bool: return e["sub"] == "wind_lane_end" or e.get("look", "") == "wind_lane_end").size()
+		check(ends == (1 if k == "b2" else 0), "%s: 걷힐 때 터짐 %d번" % [k, ends])
 	# 바람 칼날(칼날 룬, 맞힐 때 edge_wave): 맞은 적마다 칼바람 두 줄, 적마다 한 번
 	w = _world()
 	p = w.player.pos
@@ -132,7 +138,7 @@ func test_sonagi_grows() -> void:
 	check(_hits_on(evs, b) >= 1 and _hits_on(evs, a) >= 2, "창이 앞 적을 꿰고 뒤 적까지")
 
 
-## 바람 묶는 진: 문양 둘레 4m를 묶음 · 봉화 빛 안에 놓으면 기다리지 않고 터짐 · 하늘 매듭(b2) 띄운 뒤 꿰뚫음.
+## 바람 묶는 진: 문양 둘레 4m를 묶음 · 봉화 빛 안에 놓으면 기다리지 않고 터짐 · 사냥하는 덫 떼(b2) 저마다 찾아감.
 func test_deot_knot() -> void:
 	var w := _world()
 	var p := w.player.pos
@@ -151,15 +157,14 @@ func test_deot_knot() -> void:
 	_form(w, "deot")
 	evs = _run(w, _cmd(at, &"skill_w"), 1.2)
 	check(_of(evs, &"trap_snap").size() == 1, "봉화 빛 안의 문양은 적 없이도 바로 터짐")
-	# 하늘 매듭(b2)
+	# 사냥하는 덫 떼(b2)
 	w = _world()
 	p = w.player.pos
-	at = p + Vector2(7.0, 0.0)
-	_dummy(w, at + Vector2(1.0, 0.0))
+	for i in 4:
+		_dummy(w, p + Vector2(7.0, 0.0).rotated(deg_to_rad(-75.0 + 50.0 * i)))
 	_form(w, "deot", "b2")
-	evs = _run(w, _cmd(at, &"skill_w"), 2.2)
-	check(_of(evs, &"delayed_strike").filter(func(e: Dictionary) -> bool: return e["sub"] == "sky_knot").size() == 1,
-		"하늘 매듭: 띄운 뒤 빛 화살 하나가 꿰뚫음")
+	evs = _run(w, _cmd(p + Vector2(4.0, 0.0), &"skill_w"), 3.5)
+	check(_of(evs, &"trap_snap").size() == 4, "사냥하는 덫 떼: 매듭 넷이 저마다 적을 찾아가 터짐(%d)" % _of(evs, &"trap_snap").size())
 
 
 ## 연쇄 번개살: 일곱 번 뜀(여덟 적) · 지난 길에 번개 줄 · 표식 적에서는 두 갈래로.
@@ -189,32 +194,46 @@ func test_mulsujebi_chain() -> void:
 	check(_of(evs, &"proj_fire").filter(func(e: Dictionary) -> bool: return e["skey"] == &"skill_w").size() == 2, "표식 적에서 두 갈래로 뜀")
 
 
-## 하늘눈의 일격: 너비 3m · 끝까지 당긴 활(b)은 키를 누르고 있으면 더 당겨 세짐.
-func test_maenun_wide_and_charge() -> void:
+## 하늘눈의 일격: 너비 3m · 세 발의 심판(b)은 누를 때마다 한 발, 마지막은 굵음.
+func test_maenun_wide_and_three() -> void:
 	var w := _world()
 	var p := w.player.pos
 	var off := _dummy(w, p + Vector2(12.0, 1.3), 1.0e6)
 	_form(w, "maenun")
 	var evs := _run(w, _cmd(p + Vector2(10.0, 0.0), &"skill_w"), 1.8)
 	check(_hits_on(evs, off) == 1, "줄에서 1.3m 옆 적도 맞음(너비 3m)")
-	var dmg := []
-	for hold: bool in [false, true]:
-		w = _world()
-		p = w.player.pos
-		w.player.crit = 0.0
-		var d := _dummy(w, p + Vector2(8.0, 0.0), 1.0e6)
-		_form(w, "maenun", "b")
-		var c := _cmd(p + Vector2(10.0, 0.0), &"skill_w")
-		if hold:
-			c.holds[&"skill_w"] = true
-		_run(w, c, 3.0)
-		dmg.append(d.hp_max - d.hp)
-		if hold:
-			check(w.player.charge_t > 0.9, "누르고 있으면 1초 더 당김 (%.2f)" % w.player.charge_t)
-	check(float(dmg[1]) > float(dmg[0]) * 1.4, "끝까지 당기면 1.6배 (%.0f → %.0f)" % [dmg[0], dmg[1]])
+	w = _world()
+	p = w.player.pos
+	w.player.crit = 0.0
+	var line := _dummy(w, p + Vector2(20.0, 0.0), 1.0e6)
+	_form(w, "maenun", "b")
+	var r0 := w.player.rune
+	var got: Array[float] = []
+	var r1 := 0.0
+	for i in 3:
+		var h0 := line.hp
+		_run(w, _cmd(p + Vector2(10.0, 0.0), &"skill_w"), 1.3)
+		got.append(h0 - line.hp)
+		if i == 0:
+			r1 = w.player.rune
+	check(got.min() > 0.0 and w.player.cast_final == true, "세 번 눌러 세 발(%s)" % str(got))
+	check(r1 < r0 and absf(w.player.rune - r1) < 0.01, "룬빛은 첫 발에만")
+	check(got[2] > got[0] * 1.5, "마지막 발이 훨씬 셈")
 
 
-## 별의 추격자: 열두 별을 둘레 적에게 나눠 쫓음 — 표식 적 셋, 나머지 하나씩, 적이 적으면 한 적에 셋까지 · 별의 무덤(b2) 모두 한꺼번에 터짐.
+## 적이 하나뿐이면 별 셋만 꽂힌다(g1.3.578: 쫓지 않고 곧게 나는 별까지 맞아 일곱 발쯤 꽂혔다).
+func test_jachwi_one_foe_three_stars() -> void:
+	for far: float in [1.5, 3.0, 6.0, 10.0]:
+		var w := _world()
+		var p := w.player.pos
+		var d := _dummy(w, p + Vector2(far, 0.0))
+		_form(w, "jachwi")
+		_run(w, _cmd(p), 0.05)
+		var evs := _run(w, _cmd(d.pos, &"skill_w"), 3.0)
+		check(_hits_on(evs, d) == 3, "%.1fm 앞의 적 하나에 별 셋(%d)" % [far, _hits_on(evs, d)])
+
+
+## 별의 추격자: 열두 별을 둘레 적에게 나눠 쫓음 — 표식 적 셋, 나머지 하나씩, 적이 적으면 한 적에 셋까지 · 큰 별자리(b2) 별 열여섯, 쏘면 터짐.
 func test_jachwi_spread() -> void:
 	var w := _world()
 	var p := w.player.pos
@@ -255,12 +274,14 @@ func test_jachwi_spread() -> void:
 	w = _world()
 	p = w.player.pos
 	for i in 4:
-		_dummy(w, p + Vector2(4.0 + 3.0 * i, -3.0 + 2.0 * i))
+		_dummy(w, p + Vector2(4.0 + 1.5 * i, -3.0 + 2.0 * i))
 	_form(w, "jachwi", "b2")
-	evs = _run(w, _cmd(p + Vector2(10.0, 0.0), &"skill_w"), 3.0)
-	var pops := _of(evs, &"delayed_strike").filter(func(e: Dictionary) -> bool: return e["sub"] == "star_grave")
-	check(pops.size() >= 4, "별의 무덤: 꽂힌 별마다 터짐(%d)" % pops.size())
-	var same := true
-	for e: Dictionary in pops:
-		same = same and absi(int(e["_f"]) - int(pops[0]["_f"])) <= 1
-	check(same, "모두 한꺼번에")
+	evs = _run(w, _cmd(p + Vector2(10.0, 0.0), &"skill_w"), 1.2)
+	var sky := _of(evs, &"zone_add").filter(func(e: Dictionary) -> bool: return e.get("form", "") == "constellation")
+	check(sky.size() == 1, "큰 별자리: 별자리 하나가 섬")
+	var c := _cmd(p + Vector2(10.0, 0.0))
+	c.attack_held = true
+	for i in 6:   # 둘레 별을 돌아가며 쏨
+		c.cursor = p + Vector2(10.0, 0.0).rotated(TAU * i / 6.0)
+		evs.append_array(_run(w, c, 0.9))
+	check(_of(evs, &"star_pop").size() >= 1, "별을 쏘아 맞히면 터짐(%d)" % _of(evs, &"star_pop").size())

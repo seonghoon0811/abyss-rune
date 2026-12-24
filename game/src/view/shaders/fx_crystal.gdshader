@@ -24,7 +24,7 @@ void vertex() {
 	float cs = cos(l.y);
 	float sn = sin(l.y);
 	float u = clamp(t / max(l.z, 0.01), 0.0, 1.0);
-	float grow = t < 0.0 ? 0.0 : 1.0 - 1.70158 * pow(1.0 - u, 3.0) * 1.6 + 1.6 * pow(abs(u - 1.0), 2.0) * 1.1;   // 확 솟아 살짝 넘쳤다 앉는다
+	float grow = t < 0.0 ? 0.0 : 1.0 - 1.70158 * pow(abs(1.0 - u), 3.0) * 1.6 + 1.6 * pow(abs(u - 1.0), 2.0) * 1.1;   // 확 솟아 살짝 넘쳤다 앉는다
 	grow = max(grow, 0.0) * (t < k.y ? 1.0 : 0.0);
 	vec2 q = mat2(vec2(cs, sn), vec2(-sn, cs)) * VERTEX.xz;
 	vec2 nq = mat2(vec2(cs, sn), vec2(-sn, cs)) * NORMAL.xz;
@@ -56,7 +56,7 @@ void fragment() {
 		crack += a * (1.0 - float(i) * 0.14) * 0.42;
 		milk += smoothstep(0.55, 0.85, n.r) * 0.2;
 	}
-	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.2);
+	float rim = pow(abs(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0)), 2.2);
 	float foot = 1.0 - smoothstep(0.0, 0.35, v_h);
 	ALBEDO = mix(vec3(0.03, 0.10, 0.17), vec3(0.42, 0.55, 0.62), clamp(milk + foot * 0.55 + crack * 0.35, 0.0, 1.0));   // 밑동에는 성에
 	ROUGHNESS = mix(0.09, 0.6, clamp(milk + foot, 0.0, 1.0));
