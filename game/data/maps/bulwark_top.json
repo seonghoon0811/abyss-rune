@@ -1,0 +1,209 @@
+{
+ "_note": "외성 보루 옥탑. bulwark_maps.py로 만든 파일 — 직접 고치지 말고 스크립트를 고친다.",
+ "id": "bulwark_top",
+ "name": "무너진 외성 보루 · 옥탑",
+ "kind": "dungeon",
+ "spawn": [
+  11.03,
+  11.03
+ ],
+ "theme": "tower",
+ "dark": false,
+ "faction": "garrison",
+ "boss_name": "교대 없는 문지기 드랄",
+ "depth": "지상",
+ "about": "교대할 사람을 기다리다 여기 남은 보초가 있다. 계단 앞 룬에는 오래 불이 들어오지 않았다.",
+ "buildings": [
+  {
+   "id": "top",
+   "name": "옥탑",
+   "h": 1.0,
+   "style": "parapet",
+   "floor": "ancient",
+   "ash": 0.24
+  },
+  {
+   "id": "stair",
+   "name": "계단",
+   "h": 1.0,
+   "style": "parapet",
+   "floor": "slab",
+   "ash": 0.3
+  }
+ ],
+ "floors": [
+  {
+   "style": "altar",
+   "at": [
+    0.0,
+    0.0
+   ],
+   "r": 13.8,
+   "ash": 0.2
+  }
+ ],
+ "areas": [
+  {
+   "shape": "circle",
+   "c": [
+    0.0,
+    0.0
+   ],
+   "r": 14.0,
+   "look": "hall",
+   "id": "b_top",
+   "bld": "top",
+   "edge": "hall"
+  },
+  {
+   "shape": "path",
+   "pts": [
+    [
+     8.91,
+     8.91
+    ],
+    [
+     14.5,
+     14.5
+    ]
+   ],
+   "w": 5.0,
+   "look": "hall",
+   "id": "b_stair",
+   "bld": "stair",
+   "edge": "hall"
+  }
+ ],
+ "blocks": [],
+ "landmarks": [],
+ "markers": [
+  {
+   "id": "cover_in",
+   "type": "cover",
+   "at": [
+    -3.96,
+    -3.96
+   ],
+   "yaw": 135,
+   "l": 3.4,
+   "w": 1.0,
+   "hits": 2
+  },
+  {
+   "id": "cover_1",
+   "type": "cover",
+   "at": [
+    -9.57,
+    4.06
+   ],
+   "yaw": 67,
+   "l": 3.4,
+   "w": 1.0,
+   "hits": 2
+  },
+  {
+   "id": "cover_2",
+   "type": "cover",
+   "at": [
+    4.06,
+    -9.57
+   ],
+   "yaw": 23,
+   "l": 3.4,
+   "w": 1.0,
+   "hits": 2
+  },
+  {
+   "id": "relay",
+   "type": "relay",
+   "at": [
+    4.53,
+    4.53
+   ],
+   "r": 1.2
+  },
+  {
+   "id": "edge",
+   "type": "edge",
+   "at": [
+    0.0,
+    0.0
+   ],
+   "r0": 8.0,
+   "r": 14.0,
+   "keep": 34.0,
+   "keep_yaw": 45.0
+  },
+  {
+   "id": "mb_drall",
+   "type": "reward",
+   "at": [
+    0.0,
+    -3.0
+   ],
+   "reward": "boss",
+   "name": "교대 없는 문지기 드랄",
+   "flag": "bulwark_boss",
+   "look": "reliquary",
+   "cache_name": "보초의 궤"
+  },
+  {
+   "id": "back",
+   "type": "exit",
+   "at": [
+    13.58,
+    13.58
+   ],
+   "to": "bulwark_02",
+   "r": 1.5,
+   "arrive": [
+    -33.79,
+    -138.03
+   ],
+   "name": "담 위로",
+   "look": "slope"
+  }
+ ],
+ "zones": [
+  {
+   "id": "b1",
+   "name": "옥탑",
+   "areas": [
+    "b_top",
+    "b_stair"
+   ],
+   "packs": 0,
+   "gap": 12,
+   "safe": 6
+  }
+ ],
+ "props": [
+  {
+   "m": "ab_drift",
+   "at": [
+    -0.14,
+    6.36
+   ],
+   "yaw": 175,
+   "w": 2.4
+  },
+  {
+   "m": "ab_drift",
+   "at": [
+    2.69,
+    -5.23
+   ],
+   "yaw": 275,
+   "w": 2.2
+  },
+  {
+   "m": "ab_drift",
+   "at": [
+    13.86,
+    10.18
+   ],
+   "yaw": 15,
+   "w": 2.0
+  }
+ ]
+}

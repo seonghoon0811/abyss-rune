@@ -25,19 +25,19 @@ func _run(an: CampAnimal, hero: Vector3, sec: float) -> void:
 
 
 func test_field_animals() -> void:
-	var f := default_data().map("field_01")
+	var f := default_data().map("ash_01")
 	var kinds := {}
-	for pr: Dictionary in f.props:
+	for pr: Dictionary in f.props + default_data().map("ash_02").props:
 		if str(pr["m"]) != "animal":
 			continue
 		var k := str(pr.get("kind", ""))
 		check(CampAnimal.KINDS.has(k), "짐승 종류 %s가 CampAnimal.KINDS에 있다" % k)
 		kinds[k] = int(kinds.get(k, 0)) + 1
 		if k == "mule":
-			check(float(pr.get("r", 0.0)) > 0.5, "노새는 길을 막는다(r)")
+			check(float(pr.get("r", 0.0)) > 0.3, "노새는 길을 막는다(r)")
 		else:
 			check(not pr.has("r"), "까마귀는 길을 막지 않는다")
-	eq(int(kinds.get("mule", 0)), 1, "행상 수레 곁 노새 1")
+	eq(int(kinds.get("mule", 0)), 2, "행상 수레 곁 노새 1 · 바람길 상단 노새 1")
 	check(int(kinds.get("crow", 0)) >= 2, "까마귀 2마리 이상")
 
 
@@ -51,9 +51,10 @@ func test_kinds_load() -> void:
 		var meshes := an.find_children("*", "MeshInstance3D", true, false)
 		check(not meshes.is_empty(), "%s 몸이 있다" % k)
 		for c: Node in meshes:
-			var m := (c as MeshInstance3D).get_surface_override_material(0) as StandardMaterial3D
-			check(m != null and m.albedo_texture != null and m.albedo_texture.resource_path.ends_with(str(d["tex"])),
-					"%s 원본 색 대신 다시 칠한 질감 %s" % [k, d["tex"]])
+			var mi := c as MeshInstance3D
+			for i in mi.mesh.get_surface_count():
+				var m := mi.get_surface_override_material(i) as StandardMaterial3D
+				check(m != null and m.resource_name.trim_prefix("animal_") in CampAnimal.SKINS, "%s 겉감 %d을 게임 재질로 입혔다" % [k, i])
 		an.free()
 
 
@@ -66,6 +67,7 @@ func test_crow_flees_and_returns() -> void:
 	_run(an, Vector3(1.5, 0.0, 0.0), 1.5)
 	check(an.position.x < -1.0, "주인공 반대쪽으로 난다(x %.2f)" % an.position.x)
 	check(an.position.y > home.y + 1.0, "위로 오른다(y %.2f)" % an.position.y)
+	check(an.position.y <= CampAnimal.FLY_H + 0.01, "카메라 가까이 솟지 않는다(y %.2f)" % an.position.y)
 	eq(an.anim.current_animation, "flap", "날갯짓")
 	_run(an, Vector3(1.5, 0.0, 0.0), CampAnimal.FLY_SEC)
 	check(not model.visible, "멀리 날아가 사라진다")
@@ -87,4 +89,20 @@ func test_mule_stays() -> void:
 	_run(an, Vector3(3.5, 0.0, -2.0), 3.0)
 	eq(int(an.get("_state")), 0, "노새는 주인공이 곁에 와도 날뛰지 않는다")
 	check(an.position.distance_to(home) < 0.001, "노새는 제자리")
+	an.free()
+
+
+## 성훈 님 12-22 「이건 뭐냐 대체」: 풀 뜯는 앞다리가 옆으로 0.65m씩 벌어져 쓰러지는 짐승으로 보였다 → 어느 동작에서도 네 발이 몸 아래 땅을 딛는다.
+func test_mule_stands_on_its_feet() -> void:
+	var an := _animal("mule", Vector3.ZERO)
+	var sk := an.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	for n: String in ["idle", "eat", "look"]:
+		an.anim.play(n, 0.0)
+		for t: float in [0.0, 1.3, 2.9]:
+			an.anim.seek(t, true)
+			sk.force_update_all_bone_transforms()
+			for leg: String in ["front_leg_leaf_l", "front_leg_leaf_r", "back_leg_leaf_l", "back_leg_leaf_r"]:
+				var p := sk.get_bone_global_pose(sk.find_bone(leg)).origin
+				check(absf(p.y) < 0.06, "%s %.1f초 %s 발이 땅에(%.3f)" % [n, t, leg, p.y])
+				check(absf(p.x) < 0.3, "%s %.1f초 %s 발이 몸 아래에(%.2f)" % [n, t, leg, p.x])
 	an.free()

@@ -296,17 +296,44 @@ EDGE_MODELS = {
 }
 
 # 폐허·잔해·룬 유물(ruins_kit.py가 Blender로 직접 지음, 외부 자료 없음): 이름 → 삼각형 상한(넘으면 줄임).
-RUINS = {"ruin_wall_tall": 3800, "ruin_wall_half": 3200, "ruin_wall_mid": 1800, "ruin_wall_low": 1100, "ruin_wall_window": 3500,
+RUINS = {
+    # g1.3.202 거점 마을(settle_kit.py). 집·등탑·담·샘(st_house_* · st_lamptower* · st_ringgate · st_well · st_fence)은 가지 claude/town-era-style-wip의 town_kit.py로 지은 것을 구운 채로 가져옴
+    # 들판의 상징물(12-22 이름과 배경 맞추기, land_kit.py)
+    "ld_wheel": 3200, "ld_nets": 2400, "ld_boat": 2200, "ld_sheaves": 5200, "ld_scare": 1200, "ld_ladder": 2600, "ld_barricade": 3600, "ld_beacon": 2800, "ld_fruit_a": 4600, "ld_fruit_b": 4000, "ld_char": 420, "ld_char_b": 460,
+    "st_kiln": 7000, "st_brickrow": 900,
+    # g1.3.207 곳마다 다른 한가운데
+    "st_ringseat": 900, "st_oilstand": 5200, "st_maptable": 2200, "st_windbreak": 1900, "st_stove": 900, "st_longtable": 4200,
+    "st_sorter": 3600, "st_transit": 1700, "st_stakes": 500, "st_wares": 4200,
+    # 물 긷기·짐 싣기(12-23): 손수레·짐 받침·자루·마른풀 단·물동이·물통
+    "st_handcart": 1400, "st_pallet": 320, "load_sack": 320, "load_hay": 3400, "st_pail": 760, "st_trough": 520,
+    # g1.3.208 하늬재 망명 성채(hold_kit.py)
+    "hd_wall": 4200, "hd_bastion": 5200, "hd_gate": 11000, "hd_beacon": 22000, "hd_row_a": 9000, "hd_row_b": 6500,
+    "hd_seat": 5200, "hd_wallmap": 900, "hd_lampbed": 5200, "hd_copper": 3800, "hd_register": 3000, "hd_lamppost": 900, "hd_drill": 4000,
+    # g1.3.178 꺼진 등불 수도원(abbey_kit.py)
+    "ab_lamptower": 15000, "ab_pillar": 300, "ab_table": 1200, "ab_partition": 400, "ab_bed": 400, "ab_urns": 1000, "ab_urnrack": 3300, "ab_desk": 900, "ab_shelf": 1700, "ab_lectern": 300, "ab_beacon": 3000, "ab_hearth": 900, "ab_lamppost": 500, "ab_mill": 2000, "ab_slab": 700, "ab_niche": 400,
+    "ab_plinth_a": 2600, "ab_plinth_b": 2600, "ab_plinth_end": 1400, "ab_sunring": 1700, "ab_wickrack": 3000, "ab_reaper": 1300, "ab_conduit": 400, "ab_lampshelf": 2600, "ab_fallring": 1300, "ab_drift": 400,
+    "ab_sunmark": 500, "ab_cloth": 400, "ab_reliquary": 1300, "ab_rib": 900, "ab_ashvat": 900,
+    # g1.3.210 네임드가 지닌 물건(named_kit.py)
+    "nm_millstone": 9000, "nm_pot": 9000, "nm_ledger": 9000, "nm_climber": 9000, "nm_crowpole": 9000, "nm_gravestone": 9000, "nm_halo": 9000, "nm_wick": 9000, "nm_watchlamp": 9000, "nm_yoke": 9000, "nm_ember": 9000, "nm_quarry": 9000, "nm_urns26": 9000, "nm_t_mill": 9000, "nm_t_ring": 9000, "nm_t_stone": 9000, "nm_t_urn": 9000, "nm_t_block": 9000,
+    "nm_h_crowpole": 9000, "nm_h_ladle": 9000, "nm_h_shovel": 9000, "nm_h_lamppole": 9000, "nm_h_lamp": 9000,   # g1.3.405 손에 쥔 것
+    "nm_c_teller": 5000, "nm_c_plate": 5000, "nm_c_cage": 5000, "nm_c_sawcrown": 5000, "nm_c_shieldhat": 5000, "nm_c_miner": 5000, "nm_c_listen": 5000, "nm_c_stack": 5000, "nm_c_houndskull": 5000, "nm_c_bucket": 5000, "nm_c_plume": 5000, "nm_c_furcap": 5000, "nm_c_brazier": 5000, "nm_c_deedbox": 5000, "nm_c_folded": 5000, "nm_c_crest": 5000, "nm_c_arrows": 5000, "nm_c_key": 5000, "nm_c_millsack": 5000, "nm_c_potlid": 5000, "nm_c_nest": 5000, "nm_c_abacus": 5000, "nm_c_claymask": 5000, "nm_c_taper": 5000, "nm_c_widehat": 5000, "nm_c_chimney": 5000, "nm_c_halfcut": 5000, "nm_c_shardveil": 5000, "nm_c_braids": 5000, "nm_c_spyglass": 5000, "nm_h_weight": 5000, "nm_h_crowbar": 5000, "nm_h_hook": 5000, "nm_h_sawblade": 5000, "nm_h_boss": 5000, "nm_h_pick": 5000, "nm_h_drawhook": 5000, "nm_h_axe": 5000, "nm_h_firebasket": 5000, "nm_h_stamp": 5000, "nm_h_maul": 5000, "nm_h_flourpeel": 5000, "nm_h_chisel": 5000, "nm_h_censer": 5000,   # g1.3.490 이름 있는 적의 머리와 무기
+    # g1.3.231 드랄의 옥탑 · 들판 네임드 둘 · 촛농 사제
+    # g1.3.479 같은 몸을 쓰는 이름 있는 적 열하나의 등짐
+    "nm_scrap": 9000, "nm_plates": 9000, "nm_props": 9000, "nm_scales": 9000, "nm_planks": 9000, "nm_bucket": 9000, "nm_standard": 9000, "nm_logs": 9000, "nm_collars": 9000, "nm_winder": 9000, "nm_shackles": 9000, "nm_horn": 9000, "nm_tally": 9000,
+    "nm_glass": 9000, "nm_debts": 9000, "nm_candles": 9000, "bw_cover_a": 1400, "bw_cover_b": 1700, "bw_cover_c": 1500, "bw_relay": 900,
+    "ruin_wall_tall": 3800, "ruin_wall_half": 3200, "ruin_wall_mid": 1800, "ruin_wall_low": 1100, "ruin_wall_window": 3500,
          "ruin_corner": 2000, "ruin_tower": 16000, "rubble_a": 1400, "rubble_b": 1800, "ruin_beam": 400,
          "curb_stones": 600, "rune_stone": 1600, "conduit_frag": 1000, "rune_lamp": 1600,
          "statue_buried": 4000, "palisade": 1800, "camp_gate": 9400, "camp_tent": 3000,
+         "fallen_bastion": 30000,   # 무너진 나라의 등탑 보루(fallen_kit.py, g1.3.262) — giant_keep 자리
+         "anc_ring": 2400, "anc_pylon": 1200, "anc_conduit": 1400, "anc_rib": 1100,   # 들판 가장자리 고대 문명 잔해(fallen_kit.py)
          "giant_keep": 29000,   # 무너진 성(castle_kit.py, g1.3.95 시안 a05)
          "giant_tree_a": 19000, "giant_tree_b": 19000, "giant_tree_c": 19000,   # 이끼 낀 거목(tree_kit.py, g1.3.96 시안 a02)
          "ore_cliff": 32000,   # 광맥 절벽(cliff_kit.py, g1.3.97 시안 a08)
          # 지하 필드(under_kit.py, 12-21 지하 컨셉 기준서 v1)
          "strata_wall_a": 9000, "strata_wall_b": 10000, "strata_wall_c": 7000, "great_conduit": 3200,
          "scaffold": 2600, "hang_roots": 4200, "sunken_house": 4500,
-         "cave_pool": 5000, "big_shroom_a": 3000, "big_shroom_b": 2000,
+         "cave_pool": 5000,
          # 잿불 야영지(camp_kit.py, g1.2.0)
          "camp_hearth": 16000, "rune_menhir": 14000, "rune_menhir_b": 16500, "camp_lodge": 15200, "archive_hut": 12650, "smithy": 7000, "merchant_wagon": 2600,
          "camp_well": 2000, "fort_wall": 2700, "fort_wall_low": 1350, "weapon_rack": 500,
@@ -324,7 +351,7 @@ RUINS = {"ruin_wall_tall": 3800, "ruin_wall_half": 3200, "ruin_wall_mid": 1800, 
          "ash_lying_a": 1700, "ash_lying_b": 1700, "ash_kneel": 1700, "ash_crawl": 1700, "ash_huddle": 1700,
          # 고대 룬 공학 유적·빛나는 자연(runetech_kit.py, g1.3.59 판타지 배경 시범)
          "rt_shard": 3000, "rt_ring_gate": 2400, "rt_ring_inner": 1400, "rt_core": 600, "rt_vein": 1600,
-         "crystal_cluster_a": 400, "crystal_cluster_b": 300, "glow_shrooms": 1600,
+         "crystal_cluster_a": 400, "crystal_cluster_b": 300,
          # 세계 넓히기(world_kit.py, g1.3.61): 약탈자 감옥·광산·뒤틀린 땅·작은 심연 균열·봉인 금고·광맥
          "cage": 2400, "mine_support": 900, "mine_cart": 1800, "mine_entrance": 4200,
          "twist_spike": 900, "twist_spike_b": 1400, "rift_crack": 3600, "vault_door": 3200, "ore_vein": 1400,
@@ -332,8 +359,10 @@ RUINS = {"ruin_wall_tall": 3800, "ruin_wall_half": 3200, "ruin_wall_mid": 1800, 
          "camp_ring": 40000, "fort_wall_b": 2950, "fort_tower": 9900, "merchant_tent": 3400, "pilgrim_shrine": 1250,
          "ore_pile": 720, "laundry_line": 260, "garden_rows": 1250,
          # R1 잿빛 폐허 성읍·농가 가장자리(town_kit.py, g1.3.129 — 시안 a01·a07, 월드 설계 v2 8장)
-         "town_house_a": 11000, "town_house_b": 7300, "town_corner": 2700, "town_arch": 1600, "town_lamp": 450,
-         "town_lamp_b": 560, "town_well": 1650, "town_fence": 460, "field_dead": 4600, "hay_rot": 520, "ash_brazier": 600}
+         # g1.3.131: 집·등·우물·아치를 잿빛 황혼 시대 양식으로 다시 지음(목골조 = 중세 금지) + 합금판 울타리
+         "town_house_a": 5600, "town_house_b": 5700, "town_corner": 2600, "town_arch": 2600, "town_lamp": 1100,
+         "town_lamp_b": 1500, "town_well": 1200, "town_fence": 460, "town_fence_b": 620, "field_dead": 4600, "hay_rot": 520,
+         "ash_brazier": 600}
 
 # 바닥·벽 질감(1k): 게임 안 이름 → (저장소, 폴더)
 TEXTURES = {

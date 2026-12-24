@@ -1,0 +1,121 @@
+extends TestCase
+## 짐승은 짐승답게 싸운다(g1.3.232, 성훈 님 12-22 「땅을 쾅 찍는 패턴이나 부채꼴 모양의 이상한 공격을 해, 컨셉도 안 맞아」).
+
+const NIDS := ["beast_howler", "beast_mane", "beast_hunger", "beast_barq", "beast_ear", "beast_reed", "beast_cliff", "beast_den", "beast_cinder", "beast_salt"]
+
+
+func _world() -> World:
+	World.spawn_default = false
+	return World.new(default_data(), 5, "test_open")
+
+
+func _place(w: World, nid: String, at: Vector2) -> Enemy:
+	var nd := w.data.section("named")
+	var foe: Dictionary = nd["foes"][nid]
+	var e := w.add_enemy(str(foe["kind"]), at)
+	e.apply_named(nid, foe, nd["tiers"][str(foe["tier"])])
+	w.give_moves(e)
+	e.aggro = 99.0
+	e.leash = 999.0
+	return e
+
+
+## 짐승 네임드의 기술: 부채꼴·땅 찍기·고리 없음, 바닥 그림 대신 몸으로 알림, 동작은 짐승 묶음에 있는 것만.
+func test_beasts_use_body_attacks() -> void:
+	var nd := default_data().section("named")
+	var lib := CharacterModel._beast_library()
+	for nid: String in NIDS:
+		for mv: String in nd["foes"][nid]["moves"]:
+			var m: Dictionary = nd["moves"][mv]
+			for st: Dictionary in m["strikes"]:
+				check(str(st["shape"]) in ["circle", "line"], mv + ": 부채꼴·고리가 없다")
+				check(str(st.get("tell", "")) == "body" or st.has("toss"), mv + ": 몸으로 알리거나 던진 것이 떨어진다")
+				check(str(st["shape"]) != "circle" or float(st["r"]) <= 1.6, mv + ": 닿는 자리는 몸 크기만")
+			for a: Array in m["anim"]:
+				check(lib.has_animation(str(a[1])), "%s: 동작 %s가 있다" % [mv, a[1]])
+	var enemies := default_data().section("enemies")
+	for k: String in ["beast", "rift_beast", "hound", "chain_hound", "beast_alpha"]:
+		check((enemies[k]["attacks"] as Array).size() >= 2, k + ": 공격 둘 이상")
+		for a: Dictionary in enemies[k]["attacks"]:
+			check(lib.has_animation(str(a["anim"][0])), k + ": 공격 동작이 있다")
+
+
+## 들판에 서는 이름 있는 짐승은 제 기술을 쓴다(공용 세 번 베기·내려찍기·돌진이 아니라).
+func test_field_beasts_get_own_moves() -> void:
+	World.spawn_default = true
+	var w := World.new(default_data(), 7, "ash_01")
+	w.player.growth.level = 12
+	w._spawn_enemies()
+	World.spawn_default = false
+	var n := 0
+	for e in w.enemies:
+		if e.kind == "beast_alpha" and e.rank == "named":
+			n += 1
+			check(e.named_id.begins_with("beast_"), "%s: 제 이름표" % e.name)
+			for m: Dictionary in e.moves:
+				check(not str(m["id"]) in ["cleave3", "smash", "charge"], "%s: %s를 빌리지 않는다" % [e.name, m["id"]])
+	check(n >= 1, "들판에 이름 있는 짐승이 있다(%d)" % n)
+
+
+## 이름 있는 적은 세상에 한 자리씩만 선다(g1.3.481). 전에는 같은 엘다와 밤을 우는 것이 들판 여덟 곳에 되풀이됐다.
+func test_posts_are_unique() -> void:
+	var nd := default_data().section("named")
+	var seen := {}
+	for id: String in nd["posts"]:
+		var w := World.new(default_data(), 5, id)
+		var zones := {}
+		for z: Dictionary in w.map.zones:
+			zones[str(z["id"])] = true
+		for zone: String in nd["posts"][id]:
+			var nid := str(nd["posts"][id][zone])
+			check(zones.has(zone), "%s에 구역 %s가 있다" % [id, zone])
+			check((nd["foes"] as Dictionary).has(nid) and not seen.has(nid), "%s는 한 자리만" % nid)
+			seen[nid] = true
+
+
+## 오래 싸우면 가진 기술을 모두 쓰고, 가만히 선 주인공을 문다.
+func test_fights() -> void:
+	for nid: String in NIDS:
+		var w := _world()
+		w.player.hp_max = 1e6
+		w.player.hp = 1e6
+		var e := _place(w, nid, w.player.pos + Vector2(8, 0))
+		e.wake()
+		var used := {}
+		var hits := 0
+		var hidden := false
+		for i in 60 * 70:
+			if i == 60 * 30:
+				e.hp = e.hp_max * 0.4
+			w.step(PlayerCmd.new())
+			hidden = hidden or e.veil
+			for ev in w.events.drain():
+				if ev["kind"] == &"boss_move":
+					used[str(ev["move"])] = true
+				elif ev["kind"] == &"boss_strike" and bool(ev["landed"]):
+					hits += 1
+		eq(used.size(), e.moves.size(), "%s: 기술을 모두 쓴다 %s" % [nid, used.keys()])
+		check(hits >= 6, "%s: 가만히 서 있으면 물린다(%d)" % [nid, hits])
+		eq(hidden, nid == "beast_howler", nid + ": 어둠에 숨는 것은 밤을 우는 것뿐")
+
+
+## 어둠에 숨어 있어도 때리면 맞는다(무적 없음). 뜯어 먹는 동안 맞으면 못 먹는다.
+func test_no_untouchable_and_gorge() -> void:
+	var w := _world()
+	var e := _place(w, "beast_howler", w.player.pos + Vector2(4, 0))
+	e.wake()
+	e.call("_start_move", e.call("_move_def", "nh_dark"), w)
+	for i in 90:
+		w.step(PlayerCmd.new())
+	check(e.veil and e.targetable(), "숨은 동안에도 겨눌 수 있다")
+	var h := _place(w, "beast_hunger", w.player.pos + Vector2(-9, 0))
+	for beaten: bool in [false, true]:
+		h.hp = h.hp_max * 0.5
+		h.wake()
+		h.call("_start_move", h.call("_move_def", "fh_gorge"), w)
+		for i in 60 * 5:
+			if beaten and i % 40 == 0:
+				h.hits_taken += 1
+			h.set("_gap", 99.0)
+			w.step(PlayerCmd.new())
+		check((h.hp > h.hp_max * 0.52) != beaten, "뜯어 먹기: 맞으면 못 먹는다(%s, %.2f)" % [beaten, h.hp / h.hp_max])

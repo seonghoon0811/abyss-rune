@@ -6,6 +6,7 @@ render_mode blend_add, unshaded, cull_disabled, depth_draw_never, shadows_disabl
 
 uniform float t = 0.0;      // 0 → 1
 uniform vec4 color : source_color = vec4(1.0, 0.62, 0.3, 1.0);
+uniform float rad = 2.0;    // 반지름 m(g1.3.203): 큰 고리(빛 테·봉화 6m+)에서 고리 두께가 반지름 비율로 굵어져 '넓은 흰 띠'로 읽히던 것 → 두께 0.4m까지
 
 #include "res://src/view/shaders/hash.gdshaderinc"
 
@@ -14,7 +15,7 @@ void fragment() {
 	float r = length(c) * 2.0;
 	float ang = atan(c.y, c.x);
 	float front = mix(0.35, 1.0, 1.0 - (1.0 - t) * (1.0 - t));
-	float width = mix(0.05, 0.11, t);
+	float width = min(mix(0.05, 0.11, t), 0.4 / max(rad, 0.5));
 	float ring = smoothstep(width, 0.0, front - r) * step(r, front);   // 앞쪽이 날카롭고 안쪽으로 옅게 끌림
 	float jag = 0.55 + 0.45 * hash11(floor(ang * 22.0));
 	float life = (1.0 - t) * (1.0 - t);

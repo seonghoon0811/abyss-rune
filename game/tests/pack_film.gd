@@ -1,0 +1,141 @@
+extends SceneTree
+## 적 무리 하나와 싸우는 장면 찍기·렉 재기(g1.3.400). 무리 키우기를 켠 판과 끈 판을 같은 자리에서 견준다.
+##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path game --rendering-driver opengl3 --fixed-fps 30 --resolution 1280x720 \
+##     -s res://tests/pack_film.gd -- --map=rift_01 --lv=52 --secs=9 --out=/tmp/f [--grow=0] [--tree=str=40:aaaaa] [--gfx=0] [--who=raider,xbow] [--calm=1(맨손으로 서서 적만 본다)] [--skip=skill_q(안 쓸 칸)]
+##   --cost=1(--seed=1로 같은 배치): 그림 대신 잰다 — 홀수 장은 그리지 않고 한 장의 CPU 시간을, 짝수 장은 그리기 호출·삼각형을 센다(작은 해상도로 돌릴 것).
+## 주인공은 그 레벨의 장비를 입고(balance_arena와 같게) 쓰러지지 않는다. 적의 생명·공격은 게임 그대로.
+
+const Arena := preload("res://tests/balance_arena.gd")
+
+const Mouse := preload("res://tests/human_mouse.gd")
+const Habit := preload("res://tests/human_habit.gd")
+
+var _hand: Mouse      ## 진짜 마우스 하나(tests/TESTING.md)
+var _habit: Habit
+var _a := {"map": "rift_01", "lv": "52", "secs": "9", "out": "/tmp/pack_film", "grow": "1", "tree": "", "cost": "0", "gfx": "-1", "skip": "", "who": "", "calm": "0"}
+
+
+func _initialize() -> void:
+	for s in OS.get_cmdline_user_args():
+		var i := s.find("=")
+		if s.begins_with("--") and i > 0:
+			_a[s.substr(2, i - 2)] = s.substr(i + 1)
+	DirAccess.make_dir_recursive_absolute(str(_a["out"]))
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var m := (load("res://src/app/main.tscn") as PackedScene).instantiate()
+	m.set("auto_graphics", false)
+	m.set("skip_warm", true)
+	root.disable_3d = true
+	root.add_child(m)
+	while not bool(m.get("playing")):
+		await process_frame
+	var cmd := PlayerCmd.new()
+	var w: World = m.get("world")
+	for lb: String in ["_fps", "_warn"]:   # 왼쪽 위 개발 글자
+		((m.get("hud") as Hud).get(lb) as CanvasItem).modulate.a = 0.0
+	Arena.tree_text = str(_a["tree"])
+	if str(_a["calm"]) == "0":
+		Arena.dress(w, int(str(_a["lv"])))
+	w.load_map(str(_a["map"]))
+	var at := _biggest(w)   # 키운 판에서 고른 자리를 끈 판에서도 쓴다
+	if str(_a["grow"]) == "0":
+		(w.data.section("spawn")["pack_grow"] as Dictionary)["from_lv"] = 999
+		w.load_map(str(_a["map"]))
+	if int(str(_a["gfx"])) >= 0:
+		(m.get("view") as WorldView).graphics.set_level(int(str(_a["gfx"])))
+	var pl := w.player
+	pl.iframe_t = 99999.0
+	pl.place(_stand(w, at))
+	pl.face_to(at)
+	for i in 40:
+		await process_frame
+	while not bool(m.get("playing")):
+		await process_frame
+	root.disable_3d = false
+	_hand = Mouse.new(m, 3)
+	_habit = Habit.new(3, 1.7 if pl.class_id == "berserker" else 7.0)
+	print("시작 적 ", w.enemies.size(), " 자리 ", at, " 둘레 14m ", _around(w, at))
+	var cpu: Array[float] = []
+	var draws := 0
+	var tris := 0
+	var most := 0
+	var kills0 := w.kills
+	var frames := roundi(float(str(_a["secs"])) * 30.0)
+	for n in frames:
+		if str(_a["calm"]) == "0":
+			_play(w, cmd, at)
+		if str(_a["cost"]) == "0":
+			await process_frame
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_jpg(str(_a["out"]).path_join("%05d.jpg" % n), 0.9)
+			continue
+		RenderingServer.render_loop_enabled = n % 2 == 0
+		await process_frame
+		if n % 2 == 1:
+			var t0 := Time.get_ticks_usec()   # 신호에서 다음 신호까지 = 한 장(규칙·스크립트·동작·뼈, 그리기 빼고)
+			await process_frame
+			cpu.append(float(Time.get_ticks_usec() - t0) / 1000.0)
+		else:
+			await RenderingServer.frame_post_draw
+			draws = maxi(draws, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+			tris = maxi(tris, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+		most = maxi(most, _around(w, pl.pos))
+	RenderingServer.render_loop_enabled = true
+	cpu.sort()
+	if not cpu.is_empty():
+		print("잼 %s 키움 %s · 곁의 적 최대 %d · 잡음 %d · CPU 가운데 %.1f · 95%% %.1f ms · 그리기 최대 %d · 삼각형 최대 %dk" % [_a["map"], _a["grow"],
+			most, w.kills - kills0, cpu[cpu.size() / 2], cpu[int(cpu.size() * 0.95)], draws, tris / 1000])
+	print("끝 잡음 ", w.kills - kills0)
+	quit()
+
+
+func _around(w: World, p: Vector2) -> int:
+	return w.enemies.filter(func(e: Enemy) -> bool: return e.alive and e.pos.distance_to(p) < 14.0).size()
+
+
+func _biggest(w: World) -> Vector2:
+	var best := Vector2.ZERO
+	var n := -1
+	for pi: int in w._pack_specs:
+		var p: Array = w._packs[pi]
+		if str(_a["who"]) != "":   # 보고 싶은 종류가 가장 많은 무리
+			p = p.filter(func(e: Enemy) -> bool: return e.kind in str(_a["who"]).split(","))
+		if p.size() > n and not p.any(func(e: Enemy) -> bool: return e.rank == "boss" or e.rank == "named"):
+			n = p.size()
+			best = w._pack_specs[pi]["at"]
+	return best
+
+
+## 무리에서 9~11m 떨어진, 곧장 보이는 자리.
+func _stand(w: World, at: Vector2) -> Vector2:
+	for r: float in [11.0, 9.0, 7.0]:
+		for k in 24:
+			var q := at + Vector2.from_angle(TAU * k / 24.0 + 0.8) * r
+			if w.nav.walkable(q) and w.nav.line_clear(q, at):
+				return q
+	return at
+
+
+## 가장 가까운 적을 치고, 준비된 기술을 쓰고 싶어 한다. 실제로 누르는 것은 사람 손(마우스 하나, 한 곳씩)이 한다.
+func _play(w: World, cmd: PlayerCmd, at: Vector2) -> void:
+	cmd.clear_presses()
+	cmd.move_held = false
+	cmd.target_id = -1
+	var pl := w.player
+	var e: Enemy = null
+	for x in w.enemies:
+		if x.targetable() and x.pos.distance_to(at) < 40.0 and (e == null or x.pos.distance_squared_to(pl.pos) < e.pos.distance_squared_to(pl.pos)):
+			e = x
+	cmd.attack_held = e != null
+	if e != null:
+		cmd.cursor = e.pos
+		cmd.target_id = e.id
+		if pl.pos.distance_to(e.pos) < 5.5:
+			for k: StringName in Player.SKILL_KEYS:
+				if pl._skill_ready(k) and not str(k) in str(_a["skip"]).split(","):
+					cmd.presses[k] = true
+					break
+	_hand.drive(_habit.want(w, cmd, 1.0 / 30.0), 1.0 / 30.0)

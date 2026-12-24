@@ -39,6 +39,8 @@ VARY = {
     "tent_cloth": (0.86, 1.0, 0.04), "hide": (0.84, 1.0, 0.05), "roof_hide": (0.84, 1.0, 0.05),
     "banner_cloth": (0.86, 1.0, 0.03), "fur": (0.86, 1.0, 0.03), "tent_dirt": (0.88, 1.0, 0.03),
     "soil_tilled": (0.86, 1.0, 0.03), "alloy_worn": (0.86, 1.0, 0.0), "roof_alloy": (0.86, 1.0, 0.0),
+    # g1.3.131 시대 양식: 주운 판마다 바랜 정도가 다르고, 회벽은 칸마다 덧바른 때가 다르다
+    "ash_brick": (0.84, 1.0, 0.03), "lime_plaster": (0.88, 1.0, 0.02), "alloy_plate": (0.76, 1.0, 0.02), "ash_cloth": (0.86, 1.0, 0.03),
 }
 # 가림을 건너뛰는 재질(빛나는 것·숨기는 촛불 끝 — 빛이 어두워지면 안 됨)
 NO_AO = {"candle_flame", "rune_ember", "forge_coal", "rt_circuit", "rt_core", "rift_glow", "window_glow", "lamp_crystal",
@@ -123,6 +125,7 @@ def weather(o) -> None:
 
     uv_l = bm.loops.layers.uv.active or bm.loops.layers.uv.new("UVMap")
     col_l = bm.loops.layers.float_color.get("Col") or bm.loops.layers.float_color.new("Col")
+    wear_l = bm.faces.layers.float.get("wear")   # 닳은 모서리(named_kit, g1.3.489) → 꼭짓점 색 알파 0 = 닳음(relic.gdshader)
     bvh = BVHTree.FromBMesh(bm)
 
     for faces in islands.values():
@@ -186,7 +189,7 @@ def weather(o) -> None:
                         if loc is not None:
                             hit += 1
                     ao = 1.0 - AO_STRENGTH * (hit / len(dirs)) ** AO_CURVE
-                lp[col_l] = (tint.x * ao, tint.y * ao, tint.z * ao, 1.0)
+                lp[col_l] = (tint.x * ao, tint.y * ao, tint.z * ao, 1.0 - f[wear_l] if wear_l is not None else 1.0)
 
     bm.transform(o.matrix_world.inverted())
     bm.normal_update()

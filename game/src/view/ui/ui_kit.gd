@@ -7,12 +7,16 @@ extends RefCounted
 const FRAME: Texture2D = preload("res://assets/ui/hud_frame.png")
 const SLOT: Texture2D = preload("res://assets/ui/slot.png")
 const ICONS: Texture2D = preload("res://assets/ui/icons.png")
+const ICONS_MONO: Texture2D = preload("res://assets/ui/icons_mono.png")   ## 같은 그림의 밝기만(12-23 밤: 모든 스킬이 같은 주황 한 벌이라 구별 안 됨 → 기술마다 색을 입힘)
 const RING: Texture2D = preload("res://assets/ui/minimap_ring.png")
 const TARGET: Texture2D = preload("res://assets/ui/target_bar.png")
 const RULE: Texture2D = preload("res://assets/ui/rule.png")
 const PANEL: Texture2D = preload("res://assets/ui/panel.png")
 const MENU_ICONS: Texture2D = preload("res://assets/ui/menu_icons.png")   ## 메뉴 단추(캐릭터·가방·스킬·지도·메뉴), 바탕 없음
 const MENU_ORDER := ["char", "bag", "skills", "map", "menu"]
+const BREATH: Texture2D = preload("res://assets/ui/breath_tiles.png")   ## 숨등(tools/ui/bake_vessel.py tiles): 왼쪽 = 빛 없음, 오른쪽 = 가득
+const BREATH_TOP := 0.13   ## 그림 안에서 빛 심의 위·아래 끝(가득·바닥)
+const BREATH_BOTTOM := 0.87
 const SANS: Font = preload("res://assets/fonts/NotoSansKR-Bold.ttf")
 const SANS_R: Font = preload("res://assets/fonts/NotoSansKR-Regular.ttf")
 const SERIF_PATH := "res://assets/fonts/NEXON_Warhaven_Bold.ttf"   ## g1.3.125: 명조(Noto Serif KR)가 고전문학책 같다는 지적 → 게임용 다크 판타지 부리체
@@ -24,7 +28,12 @@ const ICON_ORDER := ["flask", "slash", "move", "skill_q", "skill_w", "skill_e", 
 	"auto_afterimage", "auto_blades", "auto_wave", "auto_burst",
 	"h_shot", "h_fan", "h_flare", "h_disengage", "h_pierce", "h_dawn_rain", "h_auto_wave", "h_auto_afterimage", "h_auto_chain",
 	"h_auto_dash_mark", "m_bolt", "m_frost_glyph", "m_ember_glyph", "m_lantern", "m_recital", "m_sunset", "m_blink", "m_auto_wave",
-	"m_auto_dash_mark", "m_auto_spark", "m_auto_blades"]   ## build_ui_art.ICONS 순서(g1.3.114 직업 그림 21칸 더함)
+	"m_auto_dash_mark", "m_auto_spark", "m_auto_blades",
+	"r_jat", "r_salbyeol", "r_matbaram", "r_sal", "r_chorong", "r_daenggim", "r_okmae", "r_sotdae", "r_geumeum", "r_neoul",
+	"r_meari", "r_um", "w_haeneomi", "w_gatbalgi", "w_sareum", "w_gaduri", "w_eoseureum", "w_mulmaru",
+	"b_neoseol", "b_chidaleum", "b_paengi", "b_kalbaram", "b_me", "b_dorikkae",
+	"h_sonagi", "h_deot", "h_dolgae", "h_mulsujebi", "h_maenun", "h_jachwi"]
+	## build_ui_art.ICONS 순서(g1.3.114 직업 그림 21칸, g1.3.179 룬 글자 12 · 낱말 6)
 const ICON_PX := 128.0
 
 const BONE := Color(0.9, 0.84, 0.72)
@@ -47,12 +56,85 @@ static func serif() -> Font:
 	return _serif
 
 
+## 숨등 그림: 빛이 찬 만큼(0~1) 아래에서부터 차오른다.
+## glow(0~1) = 숨등 모양 그대로 밝아짐(빛이 막 담김·부을 때가 됨) — 네모 테를 칸 위에 긋지 않는다(g1.3.276,
+## 깎인 칸 모서리와 안 맞는 얇은 네모 선이 AI 티가 났음). 빛이 찬 높이엔 숨등 안쪽 폭만큼의 밝은 빛 면을 얹어
+## 칼로 자른 듯한 일자 끝 대신 빛이 고인 수면으로 읽히게.
+static func draw_breath(ci: CanvasItem, r: Rect2, fill: float, tint := Color.WHITE, glow := 0.0) -> void:
+	ci.draw_texture_rect_region(BREATH, r, Rect2(0, 0, 256, 256), tint)
+	if fill <= 0.005:
+		return
+	var y := 0.0 if fill >= 0.995 else lerpf(BREATH_BOTTOM, BREATH_TOP, fill)
+	ci.draw_texture_rect_region(BREATH, Rect2(r.position.x, r.position.y + r.size.y * y, r.size.x, r.size.y * (1.0 - y)),
+		Rect2(256, 256 * y, 256, 256 * (1.0 - y)), tint)
+	if glow > 0.0:
+		var g := Color(tint.r * 1.7, tint.g * 1.6, tint.b * 1.4, clampf(glow, 0.0, 1.0) * 0.8)
+		ci.draw_texture_rect_region(BREATH, Rect2(r.position.x, r.position.y + r.size.y * y, r.size.x, r.size.y * (1.0 - y)),
+			Rect2(256, 256 * y, 256, 256 * (1.0 - y)), g)
+	if fill < 0.995:
+		# 수면: 찬 높이 위아래 얇은 띠를 가득 그림의 같은 자리로 밝게 — 숨등 안쪽 모양을 따라 휘고, 숨 쉬듯 조금 일렁임
+		var h := 0.035
+		var wob := 0.006 * sin(Time.get_ticks_msec() * 0.004)
+		var y0 := clampf(y - h * 0.6 + wob, 0.0, 1.0)
+		ci.draw_texture_rect_region(BREATH, Rect2(r.position.x, r.position.y + r.size.y * y0, r.size.x, r.size.y * h),
+			Rect2(256, 256 * y0, 256, 256 * h), Color(tint.r * 1.9, tint.g * 1.8, tint.b * 1.5, 0.75))
+
+
 ## 스킬 그림 한 칸(묶음 안 자리). 없는 종류면 빈 상자.
 static func icon_region(kind: String) -> Rect2:
 	var i := ICON_ORDER.find(kind)
 	if i < 0:
 		return Rect2()
 	return Rect2(float(i % 3) * ICON_PX, floorf(float(i) / 3.0) * ICON_PX, ICON_PX, ICON_PX)
+
+
+## 스킬 그림 색(12-23 밤): 그림은 같은 밝기판(ICONS_MONO)에 기술의 성질 색을 입힌다. 빨강은 적 공격·되돌릴 수 없는 단추 몫이라 안 씀.
+## 룬 기술 = 청록, 맺음 기술 = 보라, 자동 룬 = 옅은 금. 무기 기술은 하는 일(이름·설명 말)로 — 불 = 잿불 주황, 벼락 = 옅은 보라,
+## 땅·바위 = 청동, 빛·등 = 금, 그 밖(칼·바람) = 흰 쇠.
+const TINT_EMBER := Color(1.0, 0.64, 0.32)
+const TINT_STEEL := Color(0.84, 0.9, 0.98)
+const TINT_EARTH := Color(0.78, 0.82, 0.5)     ## 땅·바위(마른 풀빛 — 잿불 주황과 갈리게)
+const TINT_LIGHT := Color(1.0, 0.9, 0.56)
+const TINT_BOLT := Color(0.78, 0.72, 1.0)
+const TINT_RUNE := Color(0.46, 0.96, 0.86)
+const TINT_WORD := Color(0.8, 0.62, 1.0)
+const TINT_AUTO := Color(1.0, 0.84, 0.58)
+const TINT_WIND := Color(0.66, 0.95, 0.72)    ## 바람(옅은 풀빛)
+const TINT_FROST := Color(0.62, 0.84, 1.0)
+
+
+static func skill_tint(def: Dictionary, kind_hint := "") -> Color:
+	var k := kind_hint if kind_hint != "" else str(def.get("kind", ""))
+	match k:
+		"letter", "rune":
+			return TINT_RUNE
+		"word", "ult":
+			return TINT_WORD
+		"auto", "vessel":
+			return TINT_AUTO
+	# 12-23 3차: 설명까지 보면 잿불 직업의 기술이 거의 다 주황이 됨 → 이름에 든 성질만 보고, 없으면 이름마다 다른 색(빨강 X)
+	var t := str(def.get("name", ""))
+	var best := Color(0, 0, 0, 0)
+	var at := 1 << 30
+	for pair: Array in [[["불", "잿불", "화", "겁화", "제단", "봉화"], TINT_EMBER], [["벼락", "번개", "뇌전", "우레"], TINT_BOLT],
+			[["바위", "땅", "대지", "돌", "분쇄", "파쇄", "성문"], TINT_EARTH], [["빛", "등불", "샛별", "새벽", "태양", "광", "만월", "별"], TINT_LIGHT],
+			[["서리", "얼음", "빙결"], TINT_FROST], [["바람", "풍", "질풍", "폭풍"], TINT_WIND], [["암흑", "그림자", "유령"], TINT_WORD],
+			[["검", "날", "도", "단죄", "추"], TINT_STEEL]]:
+		for w: String in pair[0]:
+			var i := t.find(w)
+			if i >= 0 and i < at:   # 이름에 가장 먼저 나온 성질
+				at = i
+				best = pair[1]
+	if best.a > 0.0:
+		return best
+	var pal := [TINT_STEEL, TINT_EARTH, TINT_LIGHT, TINT_WIND, TINT_FROST, TINT_BOLT, TINT_EMBER]
+	return pal[absi(hash(t)) % pal.size()]
+
+
+## 스킬 그림 한 칸을 색 입혀 그림. dim 0~1 = 어둡게(못 씀·재사용 대기).
+static func draw_skill_icon(ci: CanvasItem, r: Rect2, key: String, tint: Color, dim := 1.0) -> void:
+	var c := Color(tint.r * dim, tint.g * dim, tint.b * dim, tint.a)
+	ci.draw_texture_rect_region(ICONS_MONO, r, icon_region(key), c)
 
 
 ## 메뉴 단추 그림 한 칸.
@@ -100,7 +182,7 @@ static func draw_keycap(ci: CanvasItem, center: Vector2, text: String, size_px: 
 	if part != 2:
 		_key_box.draw(ci.get_canvas_item(), Rect2(center - Vector2(w * 0.5, 8), Vector2(w, 16)))
 	if part != 1:
-		ci.draw_string(SANS, Vector2(center.x - tw * 0.5, center.y + size_px * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, col)
+		UiProbe.ds(ci, SANS, Vector2(center.x - tw * 0.5, center.y + size_px * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, col)
 
 
 ## 쥐 모양(둥근 몸 + 가운데 줄 + 누르는 단추 채움). 몸 12×17.
@@ -186,7 +268,7 @@ static func draw_title(ci: CanvasItem, center_x: float, baseline: float, text: S
 	var f := serif()
 	var tw := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
 	ci.draw_string_outline(f, Vector2(center_x - tw * 0.5, baseline), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, 6, Color(0, 0, 0, 0.85))
-	ci.draw_string(f, Vector2(center_x - tw * 0.5, baseline), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, col)
+	UiProbe.ds(ci, f, Vector2(center_x - tw * 0.5, baseline), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, col)
 	var rw := clampf(tw + 120.0, 200.0, float(RULE.get_width()) / ART_SCALE)
 	var rh := float(RULE.get_height()) / ART_SCALE
 	var y := baseline + size_px * 0.35
@@ -219,7 +301,7 @@ static func draw_row(ci: CanvasItem, r: Rect2, label: String, hover: bool, size_
 	ci.draw_colored_polygon(PackedVector2Array([Vector2(gx, cy - 4), Vector2(gx + 3, cy), Vector2(gx, cy + 4), Vector2(gx - 3, cy)]), gc)
 	ci.draw_line(r.position + Vector2(0, r.size.y), r.end, Color(ALLOY_DIM, 0.8), 1.0)
 	if label != "":
-		ci.draw_string(serif(), r.position + Vector2(24, r.size.y * 0.5 + size_px * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px,
+		UiProbe.ds(ci, serif(), r.position + Vector2(24, r.size.y * 0.5 + size_px * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px,
 			LIGHT if hover else BONE)
 
 
@@ -236,7 +318,7 @@ static func draw_choice(ci: CanvasItem, r: Rect2, value: String, hover: bool) ->
 		var c := ar.get_center()
 		ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-5 * s, -6), c + Vector2(5 * s, 0), c + Vector2(-5 * s, 6)]), col)
 	var tw := SANS.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-	ci.draw_string(SANS, Vector2(box.get_center().x - tw * 0.5, box.get_center().y + 5.5), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, BONE)
+	UiProbe.ds(ci, SANS, Vector2(box.get_center().x - tw * 0.5, box.get_center().y + 5.5), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, BONE)
 	return [left, right]
 
 
@@ -262,13 +344,13 @@ static func draw_tip(ci: CanvasItem, at: Vector2, data: Dictionary, screen: Vect
 	ci.draw_rect(r, Color(ALLOY, 0.55), false, 1.0)
 	ci.draw_line(r.position + Vector2(10, 0), r.position + Vector2(r.size.x - 10, 0), Color(LIGHT, 0.5), 1.0)
 	var y := r.position.y + 14.0 + 16.0
-	ci.draw_string(serif(), Vector2(r.position.x + 14, y), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, GOLD)
+	UiProbe.ds(ci, serif(), Vector2(r.position.x + 14, y), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, GOLD)
 	if tags != "":
 		y += 18.0
-		ci.draw_string(SANS_R, Vector2(r.position.x + 14, y), tags, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, BONE_DIM)
+		UiProbe.ds(ci, SANS_R, Vector2(r.position.x + 14, y), tags, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, BONE_DIM)
 	for l in lines:
 		y += 20.0
-		ci.draw_string(SANS_R, Vector2(r.position.x + 14, y), l, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, BONE)
+		UiProbe.ds(ci, SANS_R, Vector2(r.position.x + 14, y), l, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, BONE)
 	return r
 
 
@@ -283,7 +365,7 @@ static func draw_confirm(ci: CanvasItem, screen: Vector2, title: String, line: S
 	draw_panel(ci, r)
 	draw_title(ci, r.get_center().x, r.position.y + 50.0, title, 24)
 	var lw := SANS_R.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-	ci.draw_string(SANS_R, Vector2(r.get_center().x - lw * 0.5, r.position.y + 104.0), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, BONE)
+	UiProbe.ds(ci, SANS_R, Vector2(r.get_center().x - lw * 0.5, r.position.y + 104.0), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, BONE)
 	var by := r.end.y - 62.0
 	var b_yes := Rect2(r.get_center().x - 180.0, by, 170.0, 38.0)
 	var b_no := Rect2(r.get_center().x + 10.0, by, 170.0, 38.0)
@@ -298,7 +380,20 @@ static func draw_confirm(ci: CanvasItem, screen: Vector2, title: String, line: S
 		var t := yes if k == 0 else no
 		var key := "Enter" if k == 0 else "Esc"
 		var tw := serif().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
-		ci.draw_string(serif(), Vector2(b.get_center().x - tw * 0.5 - 18.0, b.get_center().y + 6.0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18,
+		UiProbe.ds(ci, serif(), Vector2(b.get_center().x - tw * 0.5 - 18.0, b.get_center().y + 6.0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18,
 			LIGHT if on else BONE)
 		draw_keycap(ci, Vector2(b.get_center().x + tw * 0.5 + 8.0, b.get_center().y), key, 10, on)
 	return [b_yes, b_no]
+
+
+## 등급이 오를수록 화려하게(12-23 3차): 각인 = 바닥에서 옅은 빛, 고대 유물 이상 = 칸 안 빛 번짐 + 네 귀 불씨. 그림 밑에 깐다.
+static func grade_aura(ci: CanvasItem, r: Rect2, grade: int) -> void:
+	if grade < 3:
+		return
+	var gc := Gear.grade_color(grade)
+	var k := 0.16 if grade == 3 else (0.3 if grade == 4 else 0.42)
+	Ash.glow(ci, r.get_center() + Vector2(0, r.size.y * 0.12), r.size * Vector2(0.55, 0.5), gc, k)
+	if grade >= 4:
+		for c: Vector2 in [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]:
+			var cc := c.lerp(r.get_center(), 0.12)
+			Ash.glow(ci, cc, Vector2(5, 5), gc.lerp(Color.WHITE, 0.4), 0.8)

@@ -66,7 +66,7 @@ func _run() -> void:
 	cam.current = true
 	var tiles: Array[Image] = []
 	for a in _anims:
-		if not m.anim.has_animation(a):
+		if not m.has_move(a):
 			print("없는 동작: ", a)
 			continue
 		var length := m.anim.get_animation(a).length

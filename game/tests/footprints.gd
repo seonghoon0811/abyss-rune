@@ -13,11 +13,19 @@ func _initialize() -> void:
 	World.spawn_default = false
 	var d := GameData.load_default()
 	var models := {}
-	for id: String in ["field_01", "dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02"]:
-		var w := World.new(d, 7, id)
-		for pr in w.map.props:
-			if float(pr.get("r", 0.0)) > 0.0:
-				models[str(pr["m"])] = true
+	for id: String in ["field_01", "ash_01", "ash_02", "ash_03", "ash_04", "ash_05", "ash_06", "ash_07", "ash_08", "ash_09", "ash_10", "under_01", "dungeon_01", "dungeon_01_f2", "dungeon_02", "dungeon_02_f2", "dungeon_03", "dungeon_03_f2", "rift_01", "rift_01_f2", "rift_02", "rift_02_f2", "monastery_01", "monastery_02", "monastery_03", "bulwark_01", "bulwark_02", "bulwark_03", "hanui_hold"]:
+		var flat := id.begins_with("ash_") or id == "field_01"   # 큰 들판은 걷는 격자까지 지을 까닭이 없다(3분 → 몇 초)
+		for pr: Dictionary in (d.map(id) if flat else World.new(d, 7, id).map).props:
+			models[str(pr["m"])] = true   # g1.3.267: r이 없는 소품도 — 단단한 칸(s)으로 막는다
+	for row: Array in DungeonGen.ROOM_KITS:   # 방 꾸밈 묶음(g1.3.190)은 씨앗마다 달라 표에서 직접
+		for item: Array in row[1]:
+			if float(item[3]) > 0.0:
+				models[str(item[0])] = true
+	for look: String in InteractLooks.LOOKS:   # 표식으로 서는 것(MapDef._solid_marks)
+		for part: Array in InteractLooks.LOOKS[look]:
+			models[str(part[0])] = true
+	models["crypt_entrance"] = true
+	models["crypt_stair"] = true
 	var kit := EnvKit.new()
 	var out := {"_note": "tests/footprints.gd가 굽는다. 모델 좌표(크기 1배) 바닥 모양: x·z 범위(m), y = 모델 높이, base = max(x폭, z폭)(지도 w로 크기를 줄 때 기준)."}
 	var names := models.keys()
@@ -45,11 +53,69 @@ func _initialize() -> void:
 			continue
 		out[model] = {"x": [snappedf(lo.x, 0.01), snappedf(hi.x, 0.01)], "z": [snappedf(lo.y, 0.01), snappedf(hi.y, 0.01)],
 			"y": snappedf(bb.size.y, 0.01), "base": snappedf(maxf(bb.size.x, bb.size.z), 0.01)}
+		out[model]["s"] = _solid(model, bb)
 		print("%-22s x %.2f~%.2f  z %.2f~%.2f  높이 %.2f" % [model, lo.x, hi.x, lo.y, hi.y, bb.size.y])
 	var f := FileAccess.open(OUT, FileAccess.WRITE)
 	f.store_string(JSON.stringify(out, "  ", true))
 	f.close()
 	quit(0)
+
+
+## 단단한 칸(g1.3.267): 무릎 위(0.55~1.9m)에 겉면이 있는 0.2m 칸을 네모로 묶은 목록 [x0, z0, x1, z1](모델 좌표).
+## 문·아치·지붕 밑은 비어 있으므로 그대로 지나가진다. 잎·천(투명 재질)은 뺀다.
+const S := 0.2
+func _solid(model: String, bb: AABB) -> Array:
+	var cells := {}
+	var kit := EnvKit.new()
+	var sc: PackedScene = kit.scene(model)
+	var node := sc.instantiate()
+	for n: Node in node.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		var t := _xf(mi, node)
+		for s in mi.mesh.get_surface_count():
+			var mat := mi.mesh.surface_get_material(s)
+			if mat is BaseMaterial3D and (mat as BaseMaterial3D).transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+				continue
+			var arr := mi.mesh.surface_get_arrays(s)
+			var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var ix: Variant = arr[Mesh.ARRAY_INDEX]
+			var ids: PackedInt32Array = ix if ix != null else PackedInt32Array(range(vs.size()))
+			for q in range(0, ids.size() - 2, 3):
+				var a := t * vs[ids[q]]
+				var ab := t * vs[ids[q + 1]] - a
+				var ac := t * vs[ids[q + 2]] - a
+				var k := clampi(ceili(maxf(ab.length(), ac.length()) / 0.15), 1, 60)
+				for u in k + 1:
+					for v in k + 1 - u:
+						var p := a + ab * (float(u) / k) + ac * (float(v) / k)
+						var up := p.y - maxf(bb.position.y, 0.0 if bb.position.y < -0.3 else bb.position.y)
+						if up > 0.55 and up < 1.9:
+							cells[Vector2i(floori(p.x / S), floori(p.z / S))] = true
+	node.free()
+	# 욕심 묶기: 왼쪽 위 칸부터 가로로 늘리고 세로로 늘린다
+	var keys := cells.keys()
+	keys.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y or (a.y == b.y and a.x < b.x))
+	var out := []
+	for c: Vector2i in keys:
+		if not cells.has(c):
+			continue
+		var w := 1
+		while cells.has(c + Vector2i(w, 0)):
+			w += 1
+		var h := 1
+		var ok := true
+		while ok:
+			for i in w:
+				if not cells.has(c + Vector2i(i, h)):
+					ok = false
+					break
+			if ok:
+				h += 1
+		for j in h:
+			for i in w:
+				cells.erase(c + Vector2i(i, j))
+		out.append([snappedf(c.x * S, 0.01), snappedf(c.y * S, 0.01), snappedf((c.x + w) * S, 0.01), snappedf((c.y + h) * S, 0.01)])
+	return out
 
 
 func _xf(n: Node3D, top: Node) -> Transform3D:

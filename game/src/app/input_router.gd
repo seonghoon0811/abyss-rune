@@ -86,6 +86,30 @@ func _unhandled_input(event: InputEvent) -> void:
 			_held[action] = true
 
 
+## g1.3.193(성훈 님 12-22 「아무것도 조작 안 했는데 지 맘대로 움직여」): 창이 초점을 잃거나(다른 창·캡처 도구)
+## 마우스가 창 밖으로 나가면 뗀 신호를 못 받아 계속 눌린 것으로 알 수 있다 → 쥔 것·모아 둔 누름을 모두 지우고
+## lost_focus를 세워 main이 이동 목표·쫓던 적도 지우게 한다. 초점이 없는 동안은 빈 명령만 낸다.
+var lost_focus := false
+
+
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
+		release_all()
+	elif what == NOTIFICATION_WM_MOUSE_EXIT and not (_held.has(&"move") or _held.has(&"attack")):
+		release_all()   # 마우스 단추를 쥔 채 나간 것은 그대로 둔다(g1.3.544): 창 끝을 스칠 때마다 달리다 서서 다시 눌러야 했다. 쥔 동안은 창 밖에서 떼도 뗀 신호가 온다
+
+
+func release_all() -> void:
+	for a: StringName in [&"move", &"attack", &"stand"] + PRESS_ACTIONS:
+		if InputMap.has_action(a):
+			Input.action_release(a)
+	_held.clear()
+	_pending.clear()
+	_pending_move = false
+	_pending_attack = false
+	lost_focus = true
+
+
 ## 이 동작을 게임 화면에서 누르기 시작해 아직 쥐고 있나(떼면 — 창 위에서 떼도 — 풀림).
 func _holding(action: StringName) -> bool:
 	if not Input.is_action_pressed(action):
@@ -99,6 +123,9 @@ func sample() -> PlayerCmd:
 	if override_cmd != null:
 		return override_cmd
 	var cmd := PlayerCmd.new()
+	if not get_window().has_focus():
+		cmd.cursor = _last_cursor
+		return cmd   # 초점 없음: 아무것도 쥐지 않은 명령(커서 자리만)
 	var ground: Variant = _rig.screen_to_ground(get_viewport().get_mouse_position())
 	if ground is Vector3:
 		var g: Vector3 = ground

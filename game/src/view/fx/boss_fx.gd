@@ -1,0 +1,772 @@
+class_name BossFx
+extends Node3D
+## 보스 기술마다 다른 이펙트(g1.3.144, 성훈 님 12-21 21:10 「보스가 쓰는 패턴에 따른 이펙트가 없어 — 영상으로 보면 붕쯔붕쯔」).
+## g1.3.141까지는 기술 22종이 모두 같은 연출 다섯(slam·ring·erupt·rush·swipe — 땅 충격 고리·먼지)을 나눠 썼다.
+## 이제 balance boss.moves.<기술>.strikes[].fx 이름마다 그 기술만의 모습이 있다:
+##   묘역  bone(뼈 창이 줄지어 솟음) · soul(망자의 넋 기둥 + 남는 넋불) · bell(종소리 넋 물결 두 겹) · grave(부르기 — 무덤 넋 기둥)
+##   광산  chain(사슬 갈고리가 날아갔다 감김) · cart(광차 — 쇳불꽃·먼지 줄) · rock(낙석 — 예고 동안 돌이 떨어짐) · blast(폭약 — 던진 심지 → 불 폭발 → 남는 불길)
+##   공방  rune_beam(룬 빛줄기) · rune_burst(룬 문양 원 + 빛기둥) · rune_ring(호박빛 고리 물결) · rune_cross(땅에 새긴 빛줄)
+##   속삭이는 균열  void(공허 웅덩이 — 검은 자줏빛 불) · tendril(촉수 가시) · gaze(심연의 눈길 — 자줏빛 기둥·고리) · brood(새끼 부르기) · void_slash
+##   결정 균열  crystal(결정 가시) · shard(결정 파편 줄) · burrow(파고든 자리 결정 고리) · prison(결정 감옥 벽) · shatter(감옥 깨짐)
+## 예고(enemy_tele) 때 미리 보이는 것: 낙석(떨어지는 돌), 폭약(던진 심지). 바닥이 변하는 모습은 TelegraphFx(g1.3.215).
+## 모양은 모두 이 노드가 그 자리에서 짓는다(메시 = 원뿔·원기둥·판, 재질은 종류마다 하나를 같이 씀). 불은 FireFx 묶음.
+
+const SIGIL_SHADER: Shader = preload("res://src/view/shaders/rune_sigil.gdshader")
+const CHUNKS: PackedScene = preload("res://assets/fx/slab_chunks.glb")   ## 깨진 돌 덩어리(tools/fx/build_slabs.py)
+const ROCK_ALB: Texture2D = preload("res://assets/textures/ground_trail_diff.jpg")
+
+const COL_SOUL := Color(0.62, 1.0, 0.8)
+const COL_RUNE := Color(1.0, 0.66, 0.24)
+const COL_VOID := Color(0.62, 0.3, 0.95)
+const COL_CRYSTAL := Color(0.45, 0.85, 1.0)
+const COL_FIRE := Color(1.0, 0.5, 0.15)
+
+var impact: GroundImpact        ## 먼지·패인 땅(CombatFx.impact)
+var combat: CombatFx            ## 충격 고리·불꽃·땅 갈라짐
+
+var _spike_mesh: Dictionary = {}     ## 종류 → 가시 메시(SpikeMesh)
+var _mats: Dictionary = {}           ## 종류 → 재질
+var _rock_meshes: Array[Mesh] = []
+var _quad: QuadMesh
+var _plane: PlaneMesh
+var _tube: CylinderMesh
+var _beam_tex: GradientTexture2D
+var _disc_tex: GradientTexture2D
+var _pillar_tex: Texture2D
+var _link_mesh: TorusMesh
+var _items: Array[Dictionary] = []   ## 살아 있는 조각: {node, kind, t, life, ...}
+var _rng := RandomNumberGenerator.new()
+
+
+func _ready() -> void:
+	_rng.seed = 7
+	_quad = QuadMesh.new()
+	_quad.size = Vector2(1, 1)
+	_plane = PlaneMesh.new()
+	_plane.size = Vector2(1, 1)
+	_tube = CylinderMesh.new()
+	_tube.top_radius = 1.0
+	_tube.bottom_radius = 1.0
+	_tube.height = 1.0
+	_tube.cap_top = false
+	_tube.cap_bottom = false
+	_tube.radial_segments = 20
+	_tube.rings = 1
+	_link_mesh = TorusMesh.new()
+	_link_mesh.inner_radius = 0.045
+	_link_mesh.outer_radius = 0.12
+	_link_mesh.rings = 8
+	_link_mesh.ring_segments = 6
+	_beam_tex = _grad_tex(false, [0.0, 0.42, 0.5, 0.58, 1.0], [0.0, 0.55, 1.0, 0.55, 0.0])
+	_disc_tex = _grad_tex(true, [0.0, 0.55, 0.85, 1.0], [0.9, 0.6, 0.25, 0.0])
+	_pillar_tex = _pillar_image()
+	for k: String in SpikeMesh.PROFILE:   # 뼈 창·결정 기둥·촉수(g1.3.215: 원뿔 → 제 모양)
+		_spike_mesh[k] = SpikeMesh.mesh(k)
+		_mats[k] = SpikeMesh.material(k)
+	var chunks := CHUNKS.instantiate()
+	for c: Node in chunks.find_children("*", "MeshInstance3D", true, false):
+		var cm := (c as MeshInstance3D).mesh
+		_rock_meshes.append(cm)
+	chunks.free()
+	var rock := StandardMaterial3D.new()
+	rock.albedo_texture = ROCK_ALB
+	rock.albedo_color = Color(0.55, 0.5, 0.46)
+	rock.roughness = 0.95
+	rock.uv1_scale = Vector3(0.6, 0.6, 0.6)
+	_mats["rock"] = rock
+	var iron := StandardMaterial3D.new()
+	iron.albedo_color = Color(0.2, 0.19, 0.18)
+	iron.metallic = 0.85
+	iron.roughness = 0.4
+	_mats["iron"] = iron
+	var stick := StandardMaterial3D.new()
+	stick.albedo_color = Color(0.55, 0.13, 0.08)
+	stick.roughness = 0.7
+	_mats["stick"] = stick
+
+
+## 셰이더 미리 그리기용 견본(조각 재질마다 하나 — 첫 기술 때 멈칫하지 않게). 보이게 만들어 돌려준다.
+func warm_nodes() -> Array[Node]:
+	var out: Array[Node] = []
+	for k: String in ["bone", "crystal", "tendril"]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = _spike_mesh[k]
+		mi.material_override = _mats[k]
+		add_child(mi)
+		out.append(mi)
+	for k: String in ["rock", "iron", "stick"]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = _quad
+		mi.material_override = _mats[k]
+		add_child(mi)
+		out.append(mi)
+	var g := _glow_node(_plane, _disc_tex, COL_RUNE)
+	add_child(g)
+	out.append(g)
+	var s := _sigil_node(COL_RUNE)
+	add_child(s)
+	out.append(s)
+	return out
+
+
+# ───────────────────────────── 들머리: 예고 때 · 판정 때 ─────────────────────────────
+
+## 예고가 뜰 때(enemy_tele): 판정까지 delay초. 미리 보여야 읽히는 기술만.
+func pre(o: Dictionary, delay: float) -> void:
+	if bool(o.get("lingering", false)) or o.has("sky") or o.has("under") or o.has("toss"):   # 날아가는 물건은 TossFx가, 닿는 길이 따로 있으면 ReachFx가 그린다
+		return
+	var c: Vector2 = o["center"]
+	var from: Vector2 = o.get("from", c)
+	match str(o.get("fx", "")):
+		"rock":
+			_falling_rock(Vector3(c.x, 0, c.y), float(o.get("r", 1.6)), delay)
+		"blast":
+			if str(o["shape"]) == "line":   # 깔아 둔 도화선(BodyFx)
+				return
+			_thrown_stick(Vector3(from.x, 1.6, from.y), Vector3(c.x, 0.05, c.y), delay, float(o.get("land", delay * 0.55)))
+		# 룬 빛줄기 겨냥선·넋·공허·결정 바닥 빛은 TelegraphFx의 재질 바닥이 대신함(g1.3.215)
+
+
+## 판정 순간(boss_strike). 모르는 이름이면 false(옛 연출이 맡음).
+func strike(o: Dictionary) -> bool:
+	var c: Vector2 = o["center"]
+	var at := Vector3(c.x, 0.0, c.y)
+	var d: Vector2 = o["dir"]
+	var fwd := Vector3(d.x, 0, d.y).normalized()
+	var length := float(o.get("length", 8.0))
+	var r := float(o.get("r", 2.0))
+	var again := bool(o.get("lingering", false))   # 남는 장판의 다음 틱
+	var from: Vector2 = o.get("from", c)
+	match str(o.get("fx", "")):
+		# ── 묘역 ──
+		"bone":
+			_spike_line("bone", at, fwd, length, 0.9, 1.3, 0.05)
+			_dust_line(at, fwd, length, 6)
+		"soul":
+			if again:
+				return true   # 바닥은 TelegraphFx의 남는 장판이 뛴다(g1.3.215)
+			_pillar(at, r * 0.55, 5.0, COL_SOUL, 0.55)
+			_disc(at + Vector3(0, 0.04, 0), r, COL_SOUL, 0.0, 0.45, false, 0.5)
+			_spike_ring("bone", at, r * 0.75, 7, 0.5, 0.8)
+			if impact != null:
+				impact.dust(at, 6, r * 0.5, 2.2, 1.2, 0.4, Vector3.UP, 0.2)
+		"bell":
+			combat.shock(at + Vector3(0, 0.12, 0), r, 0.55, COL_SOUL)
+			combat.shock(at + Vector3(0, 0.12, 0), r * 0.75, 0.45, Color(0.85, 1.0, 0.9), 0.1)
+			combat.shock(at + Vector3(0, 0.12, 0), r * 1.15, 0.7, Color(0.4, 0.75, 0.6), 0.22)
+			_pillar(at, 1.2, 7.0, COL_SOUL, 0.6)
+			_ring_dust(at, r * 0.8, 16)
+		"grave":
+			_pillar(at, 1.4, 6.0, COL_SOUL, 0.7)
+			_disc(at + Vector3(0, 0.04, 0), r * 1.2, COL_SOUL, 0.0, 0.9, false, 0.7)
+			_spike_ring("bone", at, r * 0.9, 9, 0.6, 1.0)
+		"chainlash":   # 문지기의 사슬이 바닥을 친다(사슬 자체는 GatekeeperView)
+			_sparks_line(at, fwd, length, COL_FIRE)
+			_dust_line(at + fwd * 1.5, fwd, length - 1.5, 9)
+			if impact != null:
+				impact.scuff(at + fwd * length * 0.55, d, length * 0.4)
+		"chainsweep":
+			for i in 5:
+				var a := deg_to_rad(lerpf(-0.45, 0.45, i / 4.0) * float(o.get("angle", 90.0)))
+				if impact != null:
+					impact.dust(at + fwd.rotated(Vector3.UP, a) * length * 0.82, 2, 0.5, 2.0, 1.2, 0.4, fwd.rotated(Vector3.UP, a + 1.4))
+		"crack":   # 석판이 찍은 자리에서 돌바닥이 갈라져 나간다
+			combat.fissure(at + Vector3(0, 0.05, 0), at + fwd * length + Vector3(0, 0.05, 0), 0.5)
+			_spike_line("rock" if _spike_mesh.has("rock") else "bone", at + fwd * 2.5, fwd, length - 2.5, 0.8, 0.7, 0.03)
+			_dust_line(at + fwd * 2.0, fwd, length - 2.0, 8)
+		# ── 광산 ──
+		"chain":
+			_chain(Vector3(from.x, 1.1, from.y), fwd, length)
+		"cart":
+			_sparks_line(at, fwd, length, COL_FIRE)
+			_dust_line(at, fwd, length, 9)
+			if impact != null:
+				impact.scuff(at + fwd * length * 0.5, d, length * 0.4)
+		"rock":
+			combat.spark(at + Vector3(0, 0.4, 0), Vector2.ZERO, false)
+			if impact != null:
+				impact.dust(at, 7, r * 0.6, 2.4, 1.5, 0.6, Vector3.UP, 0.0)
+		"blast":
+			if again or str(o["shape"]) == "line":   # 줄지어 터지는 것은 BodyFx
+				return true
+			combat.spark(at + Vector3(0, 0.5, 0), Vector2.ZERO, true)
+			combat.shock(at + Vector3(0, 0.1, 0), r * 1.1, 0.35, COL_FIRE)
+			_flash_light(at + Vector3(0, 1.0, 0), COL_FIRE, 6.0, 0.35)
+			if impact != null:
+				impact.dust(at, 8, r * 0.5, 3.4, 1.6, 0.6, Vector3.UP, 0.5)
+			var lg := float(o.get("linger", 0.0))
+			if lg > 0.0:
+				_fire(at, r * 0.55, 1.3, "ember", lg)
+		# ── 공방 ──
+		"rune_beam":
+			if str(o["shape"]) == "line":   # 줄기는 몸에서 나온다(BodyFx) — 여기는 바닥에 녹아 남은 자국
+				_beam(at + fwd + Vector3(0, 0.08, 0), at + fwd * length + Vector3(0, 0.08, 0), 0.9, COL_RUNE, 0.0, 0.9, true)
+				if combat != null:
+					combat.fissure(at, at + fwd * length, 0.3)
+			else:
+				var half := deg_to_rad(float(o.get("angle", 60.0))) * 0.5
+				for i in 5:
+					var way := fwd.rotated(Vector3.UP, lerpf(-half, half, float(i) / 4.0) * 0.85)
+					_beam(at + way * 2.0 + Vector3(0, 0.08, 0), at + way * length + Vector3(0, 0.08, 0), 0.8, COL_RUNE, 0.0, 0.55, true)
+		"rune_cross":
+			_beam(at + Vector3(0, 0.08, 0), at + fwd * length + Vector3(0, 0.08, 0), 0.9, COL_RUNE, 0.0, 0.7, true)
+			for i in 5:   # 새긴 금에서 빛이 솟는다(g1.3.373)
+				_pillar(at + fwd * length * (0.16 + 0.19 * float(i)), 0.42, 3.4 - 0.3 * float(i), COL_RUNE, 0.34 + 0.05 * float(i))
+			if combat != null:
+				combat.fissure(at, at + fwd * length, 0.45)
+			_dust_line(at, fwd, length, 5)
+		"rune_burst":
+			_sigil(at + Vector3(0, 0.06, 0), r * 2.3, COL_RUNE, 0.9)
+			_pillar(at, r * 0.45, 6.0, COL_RUNE, 0.5)
+			combat.shock(at + Vector3(0, 0.1, 0), r, 0.35, COL_RUNE)
+			_flash_light(at + Vector3(0, 1.2, 0), COL_RUNE, 7.0, 0.4)
+		"rune_ring":
+			combat.shock(at + Vector3(0, 0.1, 0), r, 0.45, COL_RUNE)
+			combat.shock(at + Vector3(0, 0.1, 0), r * 0.94, 0.4, Color(1.0, 0.9, 0.7), 0.05)
+			_ring_dust(at, r * 0.95, 18)
+		# ── 속삭이는 균열 ──
+		"void":
+			if again:
+				return true
+			var lgv := float(o.get("linger", 0.0))
+			_spike_ring("tendril", at, r * 0.55, 6, 0.6, 1.4)
+			if lgv > 0.0:
+				_fire(at, r * 0.5, 1.0, "abyss", lgv)
+		"tendril":
+			_spike_line("tendril", at, fwd, length, 1.1, 2.2, 0.035)
+		"gaze":
+			combat.shock(at + Vector3(0, 0.12, 0), r, 0.6, COL_VOID)
+			combat.shock(at + Vector3(0, 0.12, 0), r * 0.8, 0.5, Color(0.3, 0.1, 0.5), 0.12)
+			_pillar(at, 1.5, 8.0, COL_VOID, 0.8)
+			_sigil(at + Vector3(0, 0.06, 0), 5.0, COL_VOID, 1.0)
+		"void_burst":
+			_pillar(at, r * 0.5, 6.0, COL_VOID, 0.5)
+			_spike_ring("tendril", at, r * 0.8, 10, 0.9, 1.8)
+			combat.shock(at + Vector3(0, 0.1, 0), r * 1.2, 0.4, COL_VOID)
+		"brood":
+			_disc(at + Vector3(0, 0.04, 0), r * 1.1, Color(0.35, 0.12, 0.55), 0.0, 1.0, false, 0.8)
+			_spike_ring("tendril", at, r * 0.7, 8, 0.6, 1.2)
+			if impact != null:
+				impact.dust(at, 6, r * 0.5, 2.0, 1.2, 0.5, Vector3.UP, 0.0)
+		"void_slash":
+			combat.slash(at - fwd * 0.2, d, 2, length, float(o.get("angle", 120.0)), COL_VOID, 1.4, 0.5)
+			_spike_line("tendril", at, fwd, length * 0.8, 0.6, 1.0, 0.0)
+		# ── 결정 균열 ──
+		"crystal":
+			_spike_cluster("crystal", at, r, 1.4, 2.4)
+			_shards(at + Vector3(0, 0.6, 0), Vector3.UP, 0.8)
+		"shard":
+			_spike_line("crystal", at, fwd, length, 0.5, 0.9, 0.012)
+			_shards(at + fwd * 1.5 + Vector3(0, 0.8, 0), fwd, 0.6)
+		"burrow":
+			_spike_ring("crystal", at, r * 0.8, 10, 1.0, 1.9)
+			_spike_cluster("crystal", at, r * 0.4, 1.6, 2.6)
+			if impact != null:
+				impact.slam(at, d, r)
+				impact.dust(at, 10, r * 0.6, 3.0, 1.6, 0.6, Vector3.UP, 0.0)
+		"prison":
+			_spike_ring("crystal", at, r, 18, 1.6, 2.6, float(o.get("linger", 2.0)) + 1.0)
+		"shatter":
+			_shards(at + Vector3(0, 0.8, 0), Vector3.ZERO, 1.6)
+			_shards(at + Vector3(0, 0.4, 0), Vector3.ZERO, 1.0)
+			combat.shock(at + Vector3(0, 0.1, 0), r * 1.3, 0.4, COL_CRYSTAL)
+			_flash_light(at + Vector3(0, 1.0, 0), COL_CRYSTAL, 6.0, 0.35)
+			_fade_ring(at, 6.0)   # 감옥 벽이 깨지며 일찍 가라앉음
+		_:
+			return false
+	return true
+
+
+## 부르기로 졸개가 솟는 자리(enemy_summoned): 묘역은 넋 기둥, 균열은 자줏빛 웅덩이.
+func summon_at(p: Vector3, kind: String) -> void:
+	var col := COL_VOID if kind.begins_with("rift") else COL_SOUL
+	_pillar(p, 0.7, 3.5, col, 0.6)
+	_disc(p + Vector3(0, 0.04, 0), 1.3, col, 0.0, 0.8, false, 0.7)
+	if impact != null:
+		impact.dust(p, 5, 0.5, 2.0, 1.1, 0.45, Vector3.UP, 0.0)
+
+
+func _col(fx: String) -> Color:
+	match fx:
+		"soul", "bell", "grave":
+			return COL_SOUL
+		"void", "tendril", "gaze", "brood":
+			return COL_VOID
+		"crystal", "shard", "burrow", "prison":
+			return COL_CRYSTAL
+	return COL_RUNE
+
+
+# ───────────────────────────── 조각 만들기 ─────────────────────────────
+
+## 가시 하나: 땅 밑에서 솟았다(0.07초) 머물고(hold) 가라앉음. 기울기 tilt(라디안)·바깥 방향 lean.
+func _spike(kind: String, at: Vector3, r: float, h: float, delay: float, hold := 0.55, lean := Vector3.ZERO) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = _spike_mesh[kind]
+	mi.material_override = _mats[kind]
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if kind == "tendril" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	var tilt := Vector3(_rng.randf_range(-0.22, 0.22), 0, _rng.randf_range(-0.22, 0.22)) + lean
+	var b := Basis.from_euler(Vector3(tilt.z, _rng.randf_range(0.0, TAU), -tilt.x)) if kind != "tendril" else Basis.from_euler(Vector3(tilt.z, _rng.randf_range(0.0, TAU), -tilt.x))
+	mi.basis = b.scaled(Vector3(r, h, r))
+	mi.position = at + Vector3(0, -h * 0.6, 0)
+	mi.visible = false
+	add_child(mi)
+	_items.append({"node": mi, "kind": "spike", "t": -delay, "life": 0.07 + hold + 0.32, "hold": hold,
+		"base": at, "h": h, "wob": kind == "tendril"})
+
+
+func _spike_line(kind: String, at: Vector3, fwd: Vector3, length: float, r: float, h: float, step_t: float) -> void:
+	var thin := 0.42 if kind == "crystal" else 0.2
+	var n := clampi(int(length / (r * (1.25 if kind == "crystal" else 0.62))), 3, 22)
+	var side := Vector3(-fwd.z, 0, fwd.x)
+	for i in n:
+		var u := (float(i) + 0.5) / float(n)
+		var p := at + fwd * length * u + side * _rng.randf_range(-0.45, 0.45) * r
+		var k := lerpf(0.8, 1.15, _rng.randf())
+		_spike(kind, p, r * thin * k, h * k * lerpf(0.8, 1.15, u), step_t * float(i) * (1.0 if kind == "crystal" else 0.5), 0.45, fwd * 0.35)
+
+
+func _spike_ring(kind: String, at: Vector3, radius: float, n: int, r: float, h: float, hold := 0.5) -> void:
+	var off := _rng.randf() * TAU
+	for i in n:
+		var a := off + TAU * float(i) / float(n)
+		var d := Vector3(cos(a), 0, sin(a))
+		var k := lerpf(0.75, 1.2, _rng.randf())
+		_spike(kind, at + d * radius, r * (0.4 if kind == "crystal" else 0.2) * k, h * k, _rng.randf_range(0.0, 0.05), hold, d * 0.3)
+
+
+func _spike_cluster(kind: String, at: Vector3, radius: float, r: float, h: float) -> void:
+	_spike(kind, at, r * 0.3, h, 0.0, 0.6)
+	for i in 4:
+		var a := TAU * float(i) / 4.0 + _rng.randf_range(-0.4, 0.4)
+		var d := Vector3(cos(a), 0, sin(a))
+		_spike(kind, at + d * radius * _rng.randf_range(0.3, 0.6), r * 0.2, h * _rng.randf_range(0.45, 0.75), 0.04, 0.55, d * 0.5)
+
+
+## 덧그리기 빛 판·기둥 재질(색마다 새로 — 조각이 적어 괜찮다).
+func _glow_mat(tex: Texture2D, col: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.disable_receive_shadows = true
+	m.albedo_texture = tex
+	m.albedo_color = col
+	m.render_priority = 2
+	return m
+
+
+func _glow_node(mesh: Mesh, tex: Texture2D, col: Color) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = _glow_mat(tex, col)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+func _sigil_node(col: Color) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = _plane
+	var m := ShaderMaterial.new()
+	m.shader = SIGIL_SHADER
+	m.set_shader_parameter(&"billboard", false)
+	m.set_shader_parameter(&"halo_col", col)
+	m.set_shader_parameter(&"core_col", col.lerp(Color(1, 1, 1), 0.6))
+	m.render_priority = 2
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+## 땅에 깔린 빛 원판: 나타나기(fade_in)·머묾·사라짐. grow면 delay 동안 커지며 밝아짐(예고 보탬).
+func _disc(at: Vector3, radius: float, col: Color, delay: float, life: float, grow: bool, power := 0.5) -> void:
+	var mi := _glow_node(_plane, _disc_tex, col)
+	mi.position = at
+	mi.scale = Vector3(radius * 2.0, 1, radius * 2.0)
+	add_child(mi)
+	_items.append({"node": mi, "kind": "disc", "t": 0.0, "life": delay + life, "grow": grow, "delay": delay,
+		"power": power, "col": col, "size": radius * 2.0})
+
+
+## 빛기둥: 땅에서 솟아 위로 옅어짐.
+func _pillar(at: Vector3, radius: float, height: float, col: Color, life: float) -> void:
+	var mi := _glow_node(_quad, _pillar_tex, col)
+	(mi.material_override as StandardMaterial3D).billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	(mi.material_override as StandardMaterial3D).billboard_keep_scale = true
+	radius *= 2.6
+	mi.position = at + Vector3(0, height * 0.5, 0)
+	mi.scale = Vector3(radius, height, radius)
+	add_child(mi)
+	_items.append({"node": mi, "kind": "pillar", "t": 0.0, "life": life, "col": col, "r": radius, "h": height, "base": at})
+
+
+## 빛줄기: 눕힌 판 + 세운 판(위에서 보는 카메라에서 둘 다 읽히게). thin이면 겨냥선(예고)처럼 가늘게 깜박임.
+func _beam(a: Vector3, b: Vector3, width: float, col: Color, delay: float, life: float, flat_only: bool) -> void:
+	var mid := (a + b) * 0.5
+	var v := b - a
+	var len := v.length()
+	if len < 0.01:
+		return
+	var yaw := atan2(v.x, v.z)
+	for k in (1 if flat_only else 2):
+		var mi := _glow_node(_quad, _beam_tex, col)
+		mi.position = mid
+		var basis := Basis(Vector3.UP, yaw)
+		if k == 0:
+			basis = basis * Basis(Vector3.RIGHT, -PI * 0.5)   # 눕힘(판 앞 = 위)
+		mi.basis = basis
+		mi.scale = Vector3(width, (len if k == 0 else width * 1.4), (1.0 if k == 0 else len))
+		if k == 1:
+			mi.basis = Basis(Vector3.UP, yaw + PI * 0.5) * Basis.IDENTITY
+			mi.scale = Vector3(len, width * 1.4, 1.0)
+		add_child(mi)
+		_items.append({"node": mi, "kind": "beam", "t": 0.0, "life": delay + life, "delay": delay, "col": col,
+			"thin": delay > 0.0, "w": width, "flat": k == 0, "len": len})
+
+
+## 룬 문양 원(땅에 눕힘): 획이 빠르게 그려지고 번쩍 → 사라짐.
+func _sigil(at: Vector3, size: float, col: Color, life: float) -> void:
+	var mi := _sigil_node(col)
+	mi.position = at
+	mi.scale = Vector3(size, 1, size)
+	add_child(mi)
+	_items.append({"node": mi, "kind": "sigil", "t": 0.0, "life": life})
+
+
+## 낙석: 판정 0.45초 전부터 하늘에서 떨어져 판정 순간 땅에 닿음. 돌 2~3개.
+func _falling_rock(at: Vector3, r: float, delay: float) -> void:
+	var fall := minf(0.45, delay)
+	for i in 3:
+		var mi := MeshInstance3D.new()
+		mi.mesh = _rock_meshes[i % _rock_meshes.size()]   # g1.3.215: 네모 상자 → 깨진 돌 덩어리
+		mi.material_override = _mats["rock"]
+		var s := r * (0.42 if i == 0 else 0.24) * _rng.randf_range(0.8, 1.2)
+		var off := Vector3(_rng.randf_range(-0.5, 0.5), 0, _rng.randf_range(-0.5, 0.5)) * r * (0.0 if i == 0 else 1.0)
+		var fit := s / maxf(mi.mesh.get_aabb().get_longest_axis_size(), 0.01) * 1.25
+		mi.basis = Basis.from_euler(Vector3(_rng.randf() * TAU, _rng.randf() * TAU, _rng.randf() * TAU)).scaled(Vector3.ONE * fit)
+		mi.visible = false
+		add_child(mi)
+		var land := at + off + Vector3(0, s * 0.3, 0)
+		_items.append({"node": mi, "kind": "rock", "t": -(delay - fall) - 0.05 * float(i), "life": fall + 1.6, "fall": fall,
+			"land": land, "spin": Vector3(_rng.randf_range(-6, 6), _rng.randf_range(-6, 6), 0)})
+
+
+## 던진 폭약 심지: 보스 손에서 판정 자리로 포물선(land초에 닿음), 닿은 뒤 불티를 튀기며 기다림.
+func _thrown_stick(from: Vector3, to: Vector3, delay: float, land: float) -> void:
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.13
+	cm.bottom_radius = 0.13
+	cm.height = 0.75
+	cm.radial_segments = 8
+	mi.mesh = cm
+	mi.material_override = _mats["stick"]
+	mi.position = from
+	add_child(mi)
+	var fuse := CPUParticles3D.new()
+	fuse.amount = 18
+	fuse.lifetime = 0.35
+	fuse.direction = Vector3.UP
+	fuse.spread = 60.0
+	fuse.initial_velocity_min = 1.0
+	fuse.initial_velocity_max = 2.4
+	fuse.gravity = Vector3(0, -6, 0)
+	fuse.scale_amount_min = 0.03
+	fuse.scale_amount_max = 0.06
+	var qm := QuadMesh.new()
+	qm.size = Vector2(1, 1)
+	var pm := _glow_mat(_disc_tex, Color(1.0, 0.8, 0.4))
+	pm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	pm.billboard_keep_scale = true   # g1.3.215: 없으면 불티가 1m 노란 덩어리로 그려짐
+	qm.material = pm
+	fuse.mesh = qm
+	fuse.position = Vector3(0, 0.42, 0)
+	mi.add_child(fuse)
+	_items.append({"node": mi, "kind": "stick", "t": 0.0, "life": delay, "fly": maxf(land, 0.15),
+		"from": from, "to": to, "spin": _rng.randf_range(8.0, 14.0)})
+
+
+## 사슬 갈고리: 판정 순간 앞으로 0.12초 날아갔다 0.35초에 감김(고리 여러 개 + 끝 갈고리).
+func _chain(from: Vector3, fwd: Vector3, length: float) -> void:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = _link_mesh
+	var n := clampi(int(length / 0.2), 4, 64)
+	mm.instance_count = n
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = _mats["iron"]
+	add_child(mmi)
+	var hook := MeshInstance3D.new()
+	hook.mesh = _spike_mesh["bone"]
+	hook.material_override = _mats["iron"]
+	add_child(hook)
+	_items.append({"node": mmi, "kind": "chain", "t": 0.0, "life": 0.5, "from": from, "fwd": fwd, "len": length,
+		"n": n, "hook": hook})
+
+
+## 남는 불(FireFx 묶음): life초 뒤 사라짐.
+func _fire(at: Vector3, r: float, h: float, pal: String, life: float) -> void:
+	var f := FireFx.flame(at, r, h, pal, "bonfire")
+	add_child(f)
+	var l := OmniLight3D.new()
+	l.light_color = FireFx.LIGHT.get(pal, COL_FIRE)
+	l.light_energy = 1.6
+	l.omni_range = r * 4.0 + 2.0
+	l.position = Vector3(0, h * 0.6, 0)
+	l.shadow_enabled = false
+	f.add_child(l)
+	_items.append({"node": f, "kind": "fire", "t": 0.0, "life": life, "light": l})
+
+
+## 잠깐 번쩍이는 빛(폭발·룬 폭발).
+func _flash_light(at: Vector3, col: Color, rng: float, life: float) -> void:
+	var l := OmniLight3D.new()
+	l.light_color = col
+	l.light_energy = 4.0
+	l.omni_range = rng
+	l.shadow_enabled = false
+	l.position = at
+	add_child(l)
+	_items.append({"node": l, "kind": "light", "t": 0.0, "life": life, "e": 4.0})
+
+
+## 결정 파편: 빛나는 조각이 튐(dir = 0이면 사방).
+func _shards(at: Vector3, dir: Vector3, k: float) -> void:
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.explosiveness = 0.95
+	p.amount = int(24 * k)
+	p.lifetime = 0.7
+	p.position = at
+	p.direction = dir if dir.length_squared() > 0.0 else Vector3.UP
+	p.spread = 180.0 if dir.length_squared() == 0.0 else 35.0
+	p.initial_velocity_min = 4.0 * k
+	p.initial_velocity_max = 9.0 * k
+	p.gravity = Vector3(0, -14, 0)
+	p.scale_amount_min = 0.06
+	p.scale_amount_max = 0.16
+	p.mesh = _spike_mesh["crystal"]
+	p.material_override = _mats["crystal"]
+	p.angular_velocity_min = -360.0
+	p.angular_velocity_max = 360.0
+	add_child(p)
+	p.emitting = true
+	_items.append({"node": p, "kind": "particles", "t": 0.0, "life": 1.0})
+
+
+func _sparks_line(at: Vector3, fwd: Vector3, length: float, col: Color) -> void:
+	var n := clampi(int(length / 2.0), 2, 6)
+	for i in n:
+		combat.spark(at + fwd * length * (float(i) + 0.5) / float(n) + Vector3(0, 0.3, 0), Vector2(-fwd.x, -fwd.z), i == n - 1)
+
+
+func _dust_line(at: Vector3, fwd: Vector3, length: float, n: int) -> void:
+	if impact == null:
+		return
+	for i in n:
+		impact.dust(at + fwd * length * (float(i) + 0.5) / float(n), 1, 0.3, 1.6, 1.1, 0.45, fwd)
+
+
+func _ring_dust(at: Vector3, radius: float, n: int) -> void:
+	if impact == null:
+		return
+	for i in n:
+		var d := Vector3.RIGHT.rotated(Vector3.UP, TAU * float(i) / float(n))
+		impact.dust(at + d * radius, 1, 0.3, 2.2, 1.2, 0.45, d)
+
+
+## 감옥 벽처럼 오래 서 있는 가시를 일찍 가라앉힌다(at 둘레 radius 안).
+func _fade_ring(at: Vector3, radius: float) -> void:
+	for it in _items:
+		if str(it["kind"]) == "spike" and (it["base"] as Vector3).distance_to(at) <= radius:
+			var hold := float(it["hold"])
+			var t := float(it["t"])
+			if t < 0.07 + hold:
+				it["hold"] = maxf(t - 0.07, 0.0)
+				it["life"] = 0.07 + float(it["hold"]) + 0.2
+
+
+## 빛기둥 그림: 가로로 부드럽게 옅어지고(가운데 심), 위로 갈수록 가늘고 흐려짐. 결은 세로로 흐르는 줄.
+func _pillar_image() -> Texture2D:
+	var img := Image.create(64, 128, false, Image.FORMAT_RGBA8)
+	for y in 128:
+		var up := 1.0 - float(y) / 127.0
+		for x in 64:
+			var u := absf(float(x) - 31.5) / 31.5
+			var w := lerpf(0.95, 0.45, up)
+			var body := pow(maxf(1.0 - u / w, 0.0), 1.8)
+			var streak := 0.72 + 0.28 * sin(float(x) * 0.9 + sin(float(y) * 0.05) * 2.0) * sin(float(x) * 0.37 + 1.0)
+			img.set_pixel(x, y, Color(1, 1, 1, body * streak * pow(1.0 - up, 0.8) * smoothstep(0.0, 0.04, up)))
+	return ImageTexture.create_from_image(img)
+
+
+func _grad_tex(radial: bool, offs: Array, alphas: Array) -> GradientTexture2D:
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array(offs)
+	var cols := PackedColorArray()
+	for a: float in alphas:
+		cols.append(Color(1, 1, 1, a))
+	g.colors = cols
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.width = 128
+	t.height = 128
+	if radial:
+		t.fill = GradientTexture2D.FILL_RADIAL
+		t.fill_from = Vector2(0.5, 0.5)
+		t.fill_to = Vector2(1.0, 0.5)
+	else:
+		t.fill_from = Vector2(0.5, 0.0)
+		t.fill_to = Vector2(0.5, 1.0)
+	return t
+
+
+# ───────────────────────────── 움직이기 ─────────────────────────────
+
+func _process(delta: float) -> void:
+	var i := _items.size() - 1
+	while i >= 0:
+		var it: Dictionary = _items[i]
+		it["t"] = float(it["t"]) + delta
+		var t := float(it["t"])
+		var node: Node3D = it["node"]
+		if t >= float(it["life"]):
+			if it.has("hook"):
+				(it["hook"] as Node).queue_free()
+			node.queue_free()
+			_items.remove_at(i)
+			i -= 1
+			continue
+		if t >= 0.0:
+			_tick(it, node, t)
+		i -= 1
+
+
+func _tick(it: Dictionary, node: Node3D, t: float) -> void:
+	match str(it["kind"]):
+		"spike":
+			node.visible = true
+			var h := float(it["h"])
+			var hold := float(it["hold"])
+			var base: Vector3 = it["base"]
+			var y := 0.0
+			if t < 0.07:
+				var u := t / 0.07
+				y = lerpf(-h * 0.6, h * 0.05, 1.0 - (1.0 - u) * (1.0 - u))
+			elif t < 0.07 + hold:
+				y = h * 0.05 * (1.0 - clampf((t - 0.07) / 0.1, 0.0, 1.0))
+			else:
+				y = -h * 0.9 * clampf((t - 0.07 - hold) / 0.32, 0.0, 1.0)
+			node.position = base + Vector3(0, y, 0)
+			if bool(it["wob"]):
+				node.rotate_y(0.0)
+		"disc":
+			var mat := (node as MeshInstance3D).material_override as StandardMaterial3D
+			var col: Color = it["col"]
+			var delay := float(it["delay"])
+			var life := float(it["life"])
+			var a := 0.0
+			if bool(it["grow"]):
+				var u := clampf(t / maxf(delay, 0.01), 0.0, 1.0)
+				a = float(it["power"]) * u * (0.8 + 0.2 * sin(t * 18.0))
+				var s := float(it["size"]) * lerpf(0.4, 1.0, u)
+				node.scale = Vector3(s, 1, s)
+			else:
+				var fin := clampf(t / 0.08, 0.0, 1.0)
+				var fout := clampf((life - t) / 0.35, 0.0, 1.0)
+				a = float(it["power"]) * fin * fout * (0.85 + 0.15 * sin(t * 6.0))
+			mat.albedo_color = Color(col.r, col.g, col.b, a)
+		"pillar":
+			var mat2 := (node as MeshInstance3D).material_override as StandardMaterial3D
+			var col2: Color = it["col"]
+			var u2 := t / float(it["life"])
+			var rise := clampf(t / 0.08, 0.0, 1.0)
+			var h2 := float(it["h"]) * (0.3 + 0.7 * rise)
+			var r2 := float(it["r"]) * (1.0 + 0.35 * u2)
+			node.scale = Vector3(r2, h2, r2)
+			node.position = (it["base"] as Vector3) + Vector3(0, h2 * 0.5, 0)
+			mat2.albedo_color = Color(col2.r, col2.g, col2.b, 1.2 * (1.0 - u2) * (1.0 - u2))
+		"beam":
+			var mat3 := (node as MeshInstance3D).material_override as StandardMaterial3D
+			var col3: Color = it["col"]
+			var delay3 := float(it["delay"])
+			var a3 := 0.0
+			if bool(it["thin"]):
+				# 겨냥선: 예고 동안 가늘게 깜박이며 밝아짐 → 판정 순간 끝
+				var u3 := clampf(t / maxf(delay3, 0.01), 0.0, 1.0)
+				a3 = (0.25 + 0.55 * u3) * (0.75 + 0.25 * sin(t * 30.0))
+				if t > delay3:
+					a3 *= clampf(1.0 - (t - delay3) / 0.1, 0.0, 1.0)
+			else:
+				var fin3 := clampf(t / 0.04, 0.0, 1.0)
+				var fout3 := clampf((float(it["life"]) - t) / (float(it["life"]) - 0.06), 0.0, 1.0)
+				a3 = 1.6 * fin3 * fout3 * fout3
+				var w := float(it["w"]) * (1.0 + 0.6 * (1.0 - fout3))
+				if bool(it["flat"]):
+					node.scale = Vector3(w, float(it["len"]), 1.0)
+				else:
+					node.scale = Vector3(float(it["len"]), w * 1.4, 1.0)
+			mat3.albedo_color = Color(col3.r, col3.g, col3.b, a3)
+		"sigil":
+			var m4 := (node as MeshInstance3D).material_override as ShaderMaterial
+			var life4 := float(it["life"])
+			m4.set_shader_parameter(&"reveal", clampf(t / 0.18, 0.0, 1.0))
+			m4.set_shader_parameter(&"glow", 1.6 * (1.0 - t / life4) + 0.4)
+			m4.set_shader_parameter(&"fade", clampf((life4 - t) / 0.3, 0.0, 1.0))
+		"rock":
+			node.visible = true
+			var fall := float(it["fall"])
+			var land: Vector3 = it["land"]
+			if t < fall:
+				var u5 := t / fall
+				node.position = land + Vector3(0, 10.0 * (1.0 - u5 * u5), 0)
+				var sp: Vector3 = it["spin"]
+				node.rotate_x(sp.x * get_process_delta_time())
+				node.rotate_z(sp.y * get_process_delta_time())
+			else:
+				var sink := clampf((t - fall - 1.0) / 0.6, 0.0, 1.0)
+				node.position = land - Vector3(0, sink * 0.8, 0)
+		"stick":
+			var fly := float(it["fly"])
+			var from6: Vector3 = it["from"]
+			var to6: Vector3 = it["to"]
+			if t < fly:
+				var u6 := t / fly
+				node.position = from6.lerp(to6, u6) + Vector3(0, 3.0 * 4.0 * u6 * (1.0 - u6), 0)
+				node.rotate_x(float(it["spin"]) * get_process_delta_time())
+			else:
+				node.position = to6 + Vector3(0, 0.07, 0)
+				node.rotation = Vector3(PI * 0.5, node.rotation.y, 0)
+		"chain":
+			var mmi := node as MultiMeshInstance3D
+			var mm := mmi.multimesh
+			var from7: Vector3 = it["from"]
+			var fwd7: Vector3 = it["fwd"]
+			var len7 := float(it["len"])
+			var ext := 0.0
+			if t < 0.12:
+				ext = t / 0.12
+			else:
+				ext = clampf(1.0 - (t - 0.15) / 0.33, 0.0, 1.0)
+			var reach := len7 * ext
+			var n := int(it["n"])
+			var shown := clampi(int(float(n) * ext), 0, n)
+			mm.visible_instance_count = shown
+			var yaw := atan2(fwd7.x, fwd7.z)
+			for j in shown:
+				var p := from7 + fwd7 * reach * float(j) / maxf(float(n), 1.0) - Vector3(0, 0.6 * float(j) / float(n), 0)
+				var bj := Basis(Vector3.UP, yaw) * Basis(Vector3.FORWARD, PI * 0.5 * float(j % 2)) * Basis(Vector3.RIGHT, PI * 0.5)
+				mm.set_instance_transform(j, Transform3D(bj, p))
+			var hook := it["hook"] as MeshInstance3D
+			hook.visible = ext > 0.02
+			hook.basis = Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, PI * 0.5) * Basis.IDENTITY.scaled(Vector3(0.16, 0.45, 0.16))
+			hook.position = from7 + fwd7 * reach - Vector3(0, 0.6, 0)
+		"fire":
+			var lfe := float(it["life"])
+			var fo := clampf((lfe - t) / 0.4, 0.0, 1.0)
+			node.scale = Vector3.ONE * maxf(fo, 0.05)
+			(it["light"] as OmniLight3D).light_energy = 1.6 * fo
+		"light":
+			(node as OmniLight3D).light_energy = float(it["e"]) * (1.0 - t / float(it["life"]))

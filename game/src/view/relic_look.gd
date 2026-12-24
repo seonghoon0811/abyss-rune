@@ -1,0 +1,66 @@
+class_name RelicLook
+extends RefCounted
+## 이름 있는 적이 지고, 들고, 던지는 물건(assets/env/nm_*)의 재질(g1.3.489).
+## 건물 재질(EnvKit.MATS)을 그대로 쓰면 돌·합금·나무가 모두 같은 회색 얼룩이 되고 걸을 때 무늬가 미끄러져서 따로 둔다.
+
+const SHADER: Shader = preload("res://src/view/shaders/relic.gdshader")
+const NOISE: Texture2D = preload("res://assets/textures/noise_rg.png")
+
+## 재질 이름 → tex 질감 · hue 색 · alb 밝기(0~255) · stain 얼룩 색과 양 · worn 닳은 모서리 색 · uv 1m에 몇 장.
+const MATS := {
+	"abbey_stone": {"tex": "stone_block", "hue": Color(0.50, 0.46, 0.40), "alb": 104, "stain": Color(0.17, 0.15, 0.13), "amount": 0.28, "worn": Color(0.66, 0.62, 0.53), "uv": 1.3},
+	"rubble_stone": {"tex": "stone_floor", "hue": Color(0.47, 0.41, 0.35), "alb": 96, "stain": Color(0.12, 0.10, 0.08), "amount": 0.35, "worn": Color(0.60, 0.54, 0.46), "uv": 1.1},
+	"abbey_black": {"tex": "stone_block", "hue": Color(0.40, 0.40, 0.46), "alb": 46, "stain": Color(0.03, 0.03, 0.04), "amount": 0.2, "worn": Color(0.30, 0.31, 0.36), "uv": 1.3, "rough": 0.6},
+	"abbey_alloy": {"tex": "ancient_alloy", "hue": Color(0.62, 0.57, 0.45), "alb": 118, "stain": Color(0.12, 0.16, 0.14), "amount": 0.36, "worn": Color(0.86, 0.80, 0.64), "uv": 0.9, "metal": 0.45, "rough": 0.42},
+	"iron_dark": {"tex": "alloy_plate", "hue": Color(0.40, 0.41, 0.46), "alb": 66, "stain": Color(0.19, 0.115, 0.075), "amount": 0.32, "worn": Color(0.56, 0.57, 0.60), "uv": 1.2, "metal": 0.5, "rough": 0.45},
+	"scrap_rust": {"tex": "stone_floor", "hue": Color(0.44, 0.28, 0.20), "alb": 72, "stain": Color(0.09, 0.07, 0.07), "amount": 0.45, "worn": Color(0.60, 0.50, 0.42), "uv": 1.5, "metal": 0.25, "rough": 0.75},
+	"abbey_gold": {"tex": "ancient_alloy", "hue": Color(0.72, 0.48, 0.19), "alb": 122, "stain": Color(0.14, 0.09, 0.04), "amount": 0.32, "worn": Color(0.98, 0.78, 0.42), "uv": 1.2, "metal": 0.55, "rough": 0.36},
+	"ruin_wood": {"tex": "rough_wood", "hue": Color(0.46, 0.35, 0.24), "alb": 84, "stain": Color(0.09, 0.06, 0.04), "amount": 0.3, "worn": Color(0.66, 0.50, 0.33), "uv": 1.5, "grain": 1.0},
+	"abbey_cloth": {"tex": "canvas", "hue": Color(0.39, 0.37, 0.41), "alb": 72, "stain": Color(0.08, 0.07, 0.07), "amount": 0.4, "worn": Color(0.48, 0.47, 0.52), "uv": 2.2, "rough": 0.95},
+	"tent_cloth": {"tex": "canvas", "hue": Color(0.54, 0.40, 0.25), "alb": 98, "stain": Color(0.12, 0.08, 0.05), "amount": 0.35, "worn": Color(0.64, 0.52, 0.36), "uv": 2.2, "rough": 0.95},
+	"parchment": {"tex": "canvas", "hue": Color(0.70, 0.58, 0.39), "alb": 142, "stain": Color(0.24, 0.15, 0.08), "amount": 0.35, "worn": Color(0.40, 0.28, 0.17), "uv": 2.6, "rough": 0.95},
+	"urn_clay": {"tex": "stone_floor", "hue": Color(0.54, 0.37, 0.28), "alb": 92, "stain": Color(0.12, 0.09, 0.08), "amount": 0.35, "worn": Color(0.74, 0.52, 0.38), "uv": 1.4},
+	"ash_pile": {"tex": "stone_floor", "hue": Color(0.40, 0.37, 0.35), "alb": 70, "stain": Color(0.08, 0.07, 0.07), "amount": 0.3, "worn": Color(0.5, 0.46, 0.42), "uv": 1.8, "rough": 0.98},
+	"ash_white": {"tex": "stone_floor", "hue": Color(0.62, 0.56, 0.47), "alb": 134, "stain": Color(0.22, 0.17, 0.13), "amount": 0.3, "worn": Color(0.76, 0.70, 0.60), "uv": 1.6},
+}
+
+static var _mats: Dictionary = {}
+static var _dressed: Dictionary = {}
+
+
+## 모델의 메시들에 물건 재질을 입힌 사본. 표에 없는 재질(불꽃·결정·촛농)은 그대로 둔다.
+static func dress(kit: EnvKit, model: String) -> Array[Mesh]:
+	if _dressed.has(model):
+		return _dressed[model]
+	var out: Array[Mesh] = []
+	for m: Mesh in kit.meshes(model):
+		var d := m.duplicate() as ArrayMesh
+		for i in d.get_surface_count():
+			var mat_name := d.surface_get_name(i)   # 재질 자체는 EnvKit이 이미 바꿔 놓아 이름이 없다
+			if MATS.has(mat_name):
+				d.surface_set_material(i, material(mat_name))
+		out.append(d)
+	_dressed[model] = out
+	return out
+
+
+static func material(mat_name: String) -> ShaderMaterial:
+	if _mats.has(mat_name):
+		return _mats[mat_name]
+	var d: Dictionary = MATS[mat_name]
+	var m := ShaderMaterial.new()
+	m.shader = SHADER
+	var tex := str(d["tex"])
+	m.set_shader_parameter(&"albedo_tex", load("%s%s_diff.jpg" % [EnvKit.TEX, tex]))
+	m.set_shader_parameter(&"normal_tex", load("%s%s_nor.jpg" % [EnvKit.TEX, tex]))
+	m.set_shader_parameter(&"noise_tex", NOISE)
+	m.set_shader_parameter(&"base", EnvKit.albedo_tint(tex, d["hue"], float(d["alb"])))
+	m.set_shader_parameter(&"stain", d["stain"])
+	m.set_shader_parameter(&"stain_amount", float(d["amount"]))
+	m.set_shader_parameter(&"worn", d["worn"])
+	m.set_shader_parameter(&"uv_scale", float(d["uv"]))
+	m.set_shader_parameter(&"grain", float(d.get("grain", 0.0)))
+	m.set_shader_parameter(&"metal", float(d.get("metal", 0.0)))
+	m.set_shader_parameter(&"rough", float(d.get("rough", 0.85)))
+	_mats[mat_name] = m
+	return m
