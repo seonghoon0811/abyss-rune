@@ -96,11 +96,11 @@ func step_of(id: String) -> int:
 ## 켤 수 없는 까닭("" = 켤 수 있음).
 func why_not(id: String) -> String:
 	if not has(id):
-		return "아직 얻지 못한 룬"
+		return "미획득 룬"
 	if step_of(id) >= 3:
-		return "세 단을 모두 켰다"
+		return "최고 단계"
 	var need := cost(step_of(id) + 1) - left()
-	return "빛이 %d 모자라다" % need if need > 0 else ""
+	return "빛 %d 부족" % need if need > 0 else ""
 
 
 ## 다음 단을 켠다.
@@ -190,6 +190,23 @@ func stones(skill: String) -> Array:
 		for m: String in hv:
 			out.append({"id": "lantern_" + r, "kind": "rune_mod", "mod": m, "val": float((hv[m] as Array)[s - 1]) * (_growth().rune_dmg(r) if m in HANG_DMG else 1.0), "lv": _growth().level})
 	return out
+
+
+## 스킬에 장착했을 때의 효과 글: hang_text의 {값}을 지금 단(안 켰으면 1단) 수치로. {pop%} = 퍼센트 · {pop*2%} = 곱한 퍼센트 · {more} = 그대로.
+func hang_line(id: String) -> String:
+	var hv: Dictionary = rune(id).get("hang", {})
+	var s := clampi(step_of(id), 1, 3)
+	var out := str(rune(id).get("hang_text", ""))
+	for m: RegExMatch in _val_re().search_all(out):
+		var v := float((hv.get(m.get_string(1), [0, 0, 0]) as Array)[s - 1])
+		if m.get_string(2) != "":
+			v *= float(m.get_string(2))
+		out = out.replace(m.get_string(0), "%d%%" % roundi(v * 100.0) if m.get_string(3) != "" else str(roundi(v)))
+	return out
+
+
+static func _val_re() -> RegEx:
+	return RegEx.create_from_string("\\{([a-z]+)(?:\\*([0-9.]+))?(%?)\\}")
 
 
 # ------------------------------------------------------------------ 저장
