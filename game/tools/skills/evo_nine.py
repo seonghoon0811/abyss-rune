@@ -176,11 +176,11 @@ def add_sns(S, F, P):
     # ---- 불락의 성벽(앞 막기 1.2 + 쏘아 보냄 4.2, 막은 만큼 +20%)
     k = B + "doldam"
     ring = {"t": 0.8, "shape": "circle", "radius": 7.0, "mul": 4.2, "knock": 3.0, "stun": 0.5, "per_block": 0.2, "block_cap": 8}
-    S[k, "a"] = P(patch={"strikes.0.angle": 360, "strikes.1": ring})
+    S[k, "a"] = P(patch={"guard_arc": 360, "strikes.0.angle": 360, "strikes.1": ring})
     S[k, "b"] = P(real=1.3, patch={"strikes.1.per_block": 0.4}, note="막을 때 +40%(두 배 빠르기) — 세 번 막을 때 시트 1.3배")
     piece = {"t": 0.8, "shape": "line", "from": 0.5, "length": 12.6, "width": 4.0, "mul": 4.2, "knock": 3.0, "stun": 0.5,
              "per_block": 0.2, "block_cap": 8}
-    S[k, "a2"] = P(real=0.25, patch={"strikes.0.angle": 360, "strikes.1": dict(piece, turn=0)},
+    S[k, "a2"] = P(real=0.25, patch={"guard_arc": 360, "strikes.0.angle": 360, "strikes.1": dict(piece, turn=0)},
                    add=[dict(piece, turn=45 * j) for j in range(1, 8)], note="여덟 쪽(45°마다) — 한 적은 한 쪽")
     S[k, "b2"] = P(real=1.3, patch={"strikes.1.per_block": 0.4, "time": 1.8, "cancel": 1.7},
                    add=[{"t": t, "shape": "proj", "count": 2, "spread": 16, "speed": 24.0, "range": 12.0, "width": 1.4, "pierce": -1,

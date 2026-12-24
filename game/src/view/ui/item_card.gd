@@ -15,11 +15,13 @@ const STAT_NAMES := {"wdmg": "무기 공격력", "dmg": "피해 증가", "atk": 
 	"after_hit_guard": "피격 후 받는 피해 감소", "dash_cd": "회피 재사용 대기시간 감소", "after_dash_dmg": "회피 후 피해",
 	"burn_up": "불씨 소모 피해", "payback": "방어 직후 스킬 피해", "ember_wide": "불씨당 스킬 범위", "wound_dmg": "상처 폭발 피해", "mark_dmg": "표식 대상 피해",
 	"spread_dmg": "확산 표식 대상 피해", "scatter": "표식 전이 거리", "letter_dmg": "문자 폭발 피해", "letter_r": "문자 범위", "ember_guard": "불씨당 받는 피해 감소", "prey_rune": "사냥감 처치 시 룬빛",
-	"recall_dmg": "창 회수 피해", "orbit_dmg": "궤도 구슬 피해", "reread_dmg": "재낭독 문자 피해", "trace_dmg": "자취 피해"}
-const PCT := ["wdmg", "dmg", "atk", "skill", "vessel", "hp_pct", "guard", "rune_regen", "crit", "crit_mul", "speed", "cd",
-	"area", "elite_dmg", "crowd_dmg", "flask", "after_hit_guard", "dash_cd", "after_dash_dmg",
+	"recall_dmg": "창 회수 피해", "orbit_dmg": "궤도 구슬 피해", "reread_dmg": "재낭독 문자 피해", "trace_dmg": "자취 피해",
+	"armor": "방어력", "aspd": "공격 속도", "tenacity": "행동 불가 시간 감소", "dot_res": "지속 피해 감소", "rune_burst": "폭발의 룬 피해", "rune_chain": "연쇄의 룬 피해",
+	"rune_echo": "메아리의 룬 피해", "rune_bladewind": "칼바람의 룬 피해", "rune_lamp": "숨등의 룬 피해", "rune_runelight": "룬빛의 룬 피해"}
+const PCT := ["wdmg", "dmg", "atk", "skill", "vessel", "hp_pct", "guard", "rune_regen", "aspd", "crit", "crit_mul", "speed", "cd",
+	"area", "elite_dmg", "crowd_dmg", "flask", "after_hit_guard", "tenacity", "dot_res", "dash_cd", "after_dash_dmg",
 	"burn_up", "payback", "ember_wide", "wound_dmg", "mark_dmg", "spread_dmg", "scatter", "letter_dmg", "letter_r", "ember_guard",
-	"recall_dmg", "orbit_dmg", "reread_dmg", "trace_dmg"]
+	"recall_dmg", "orbit_dmg", "reread_dmg", "trace_dmg", "rune_burst", "rune_chain", "rune_echo", "rune_bladewind", "rune_lamp", "rune_runelight"]
 const UP := Color(0.55, 0.92, 0.5)
 const DOWN := Color(1.0, 0.45, 0.4)
 
@@ -45,8 +47,9 @@ static func rows(w: World, it: Dictionary, cmp: Variant = null, header := "", hi
 	if not fam.is_empty():   # 바탕 계열(g1.3.221): 누가 쓰던 것인지
 		out.append({"t": "%s 계열 · %s" % [str(fam.get("name", "")), str(fam.get("from", ""))], "c": Color(UiKit.BONE_DIM, 0.8), "s": 12, "f": "sans_r"})
 	out.append({"rule": true})
-	for k: String in (it.get("base", {}) as Dictionary):
-		out.append({"t": Gear.base_text(k, float(it["base"][k])), "c": UiKit.BONE, "s": 16, "f": "sans"})
+	var bs := Gear.base_of(it)
+	for k: String in bs:
+		out.append({"t": Gear.base_text(k, float(bs[k])), "c": UiKit.BONE, "s": 16, "f": "sans"})
 	var sk_names := {}
 	for k: StringName in w.player.skills:
 		sk_names[str(k)] = str(w.player.skills[k].get("name", str(k)))
@@ -102,7 +105,7 @@ static func changes(it: Dictionary, cmp: Dictionary, sk_names: Dictionary) -> Ar
 static func stat_text(k: String, d: float, sk_names: Dictionary) -> String:
 	var base_k := k.get_slice(":", 0)
 	if base_k == "rank":
-		return "%s 랭크 %+d" % [str(sk_names.get(k.get_slice(":", 1), k.get_slice(":", 1))), roundi(d)]
+		return "%s 레벨 %+d" % [str(sk_names.get(k.get_slice(":", 1), k.get_slice(":", 1))), roundi(d)]
 	var nm := str(STAT_NAMES.get(base_k, base_k))
 	if base_k == "hp_pct":
 		nm += "(%)"

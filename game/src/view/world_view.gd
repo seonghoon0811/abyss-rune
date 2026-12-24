@@ -1225,13 +1225,23 @@ func _on_swing(e: Dictionary) -> void:
 	var h: Dictionary = hits[clampi(combo, 0, hits.size() - 1)]
 	var at := player_view.position
 	# g1.3.60: 평타 바닥 초승달은 옅은 바람 결만(칼 궤적 4겹이 주인공 — 기준서 §3-6, 캡처에서 납작한 띠로 보였음)
-	fx.slash(at, e["dir"], combo, float(h["range"]) + world.player.radius, float(h["arc"]), Color(0, 0, 0, 0), 1.9, 0.2)
+	var kit := KitView.of(player_view.model.weapon_kind) if player_view.model != null else {}
+	if kit.is_empty():   # 새 무기는 날이 그린 자국만(대검 길이로 뜬 흰 초승달이 무기와 따로 놀았음, 12-24)
+		fx.slash(at, e["dir"], combo, float(h["range"]) + world.player.radius, float(h["arc"]), Color(0, 0, 0, 0), 1.9, 0.2)
 	if combo >= hits.size() - 1:
 		skill_fx.swing_kick(at, e["dir"], float(h["range"]) + world.player.radius, int(e["hits"]) > 0)   # g1.3.60: 납작한 고리 대신 긁힌 호 + 흙먼지
 		# g1.3.111: 마지막 타 = 두 손 뛰어 내려찍기 → 칼이 박힌 앞 땅이 갈라지고 충격이 퍼진다
+		if not kit.is_empty() and not bool(kit.get("slam", false)):   # 찌르기·가위 베기로 끝나는 무기는 땅을 가르지 않는다
+			_shake_req = maxf(_shake_req, 0.14 if int(e["hits"]) > 0 else 0.06)
+			return
 		var d: Vector2 = e["dir"]
 		var fwd := Vector3(d.x, 0, d.y)
-		fx.fissure(at + fwd * 0.7, at + fwd * (float(h["range"]) + 0.3), 0.55)
+		if kit.is_empty():
+			fx.fissure(at + fwd * 0.7, at + fwd * (float(h["range"]) + 0.3), 0.55)
+		else:   # 도끼날이 박힌 자리에서 꺾이고 갈라져 나간 금(곧은 빛줄 대신)
+			var bite := at + fwd * 1.5
+			for a: float in [-0.7, 0.05, 0.8]:
+				path_fx.crack(bite, fwd.rotated(Vector3.UP, a), float(h["range"]) * (0.55 if a == 0.05 else 0.38), 0.09, 0.9)
 		fx.shock(at + fwd * 1.4, 2.0, 0.35)
 		_shake_req = maxf(_shake_req, 0.2 if int(e["hits"]) > 0 else 0.12)
 

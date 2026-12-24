@@ -30,6 +30,7 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "asse
 ALLOY = ((0.27, 0.265, 0.27), 0.85, 0.46)     # 검게 삭은 고대 합금
 STONE = ((0.235, 0.215, 0.20), 0.0, 0.82)     # 룬이 든 검은 돌
 EDGE = ((0.78, 0.76, 0.72), 0.95, 0.26)       # 갈아 낸 날
+HAFT = ((0.335, 0.30, 0.26), 0.72, 0.40)     # 손때로 밝아진 자루 쇠 띠
 BRONZE = ((0.50, 0.37, 0.235), 0.9, 0.42)     # 오래된 청동 테
 
 
@@ -377,12 +378,23 @@ def shaft_tex(length, girth, ppm, seed, kind="wrap", bands=()):
         t = s - np.floor(s)
         fc.z += 0.0022 * np.sin(np.pi * np.clip(t, 0, 1)) ** 0.5
         fc.paint(np.ones_like(f.X), ((0.215, 0.155, 0.115), 0.0, 0.78))
-    else:
-        fc.z += 0.0
+    elif kind == "haft":
+        # 도끼 자루: 닳아 밝아진 쇠 띠를 비스듬히 감고, 띠 사이 골에 머리에서 흘러내린 불씨가 군데군데 남는다.
+        # (검은 쇠 한 가지로 두면 게임 거리에서 자루가 어두운 땅에 묻혀 도끼 머리만 떠 보였다)
+        k = girth * 1.0                              # 한 바퀴에 이만큼 올라감
+        s = f.Y / k + f.X / girth * 2                 # 두 줄 나사
+        d = np.abs(s - np.floor(s) - 0.5) * k * 0.8
+        fc.paint(np.ones_like(f.X), HAFT)
+        gv = 1 - step(d, 0.006, 0.0115)
+        fc.paint(gv, STONE)
+        fc.z += 0.0035 - 0.0075 * gv
+        up = np.clip((f.Y / length - 0.42) / 0.5, 0, 1)
+        fc.ember = (1 - step(d, 0.0015, 0.0075)) * np.clip(0.65 + 1.5 * noise(f.X.shape, 0.05 * ppm, seed + 5), 0, 1) * up * 0.9
     for at, w in bands:
         d = np.abs((length - f.Y) - at)
         b = 1 - step(d, w * 0.5 - 0.002, w * 0.5)
         fc.paint(b, BRONZE)
+        fc.ember *= 1 - b
         fc.z = fc.z * (1 - b) + 0.004 * b
         fc.groove(np.abs(d - w * 0.26), 0.003, 0.0014)
     return bake(fc, seed, fine=0.8)
@@ -773,11 +785,11 @@ def build_axe(name, box, ppm, spec, haft, grips, tex_w, butt, scale=1.0):
     im = bake(fc, spec["seed"] + 20, mm=0.0004)
     fc.z = z0
     m = Model(name)
-    y0, y1, r = haft
+    y0, y1, r, fat, swell = haft                      # 손 쪽 반지름 r → 높이 swell부터 머리 쪽 반지름 fat
     L = y1 - y0
     hp = 520
     girth = 0.13
-    metal = shaft_tex(min(L, 1.9), girth, hp, spec["seed"] + 30, "metal", bands=[(b, 0.03) for b in spec_bands(L)])
+    metal = shaft_tex(min(L, 1.9), girth, hp, spec["seed"] + 30, "haft", bands=[(b, 0.03) for b in spec_bands(L)])
     wrap = shaft_tex(0.5, girth, hp, spec["seed"] + 31, "wrap", bands=((0.012, 0.022), (0.488, 0.022)))
     H = max(f.h, metal[0].shape[0], wrap[0].shape[0] + 80) + 4
     H = 256 * math.ceil(H / 256)
@@ -790,7 +802,11 @@ def build_axe(name, box, ppm, spec, haft, grips, tex_w, butt, scale=1.0):
     n = 26
     ys = np.linspace(y0, y1, n)
     bend = lambda y: np.array((-0.018 * math.sin((y - y0) / L * math.pi), 0.0))
-    prof = [(y, r * (1.0 + 0.10 * math.cos((y - y0) / L * math.pi * 6)), r * 0.86 * (1.0 + 0.10 * math.cos((y - y0) / L * math.pi * 6))) for y in ys]
+    prof = []
+    for y in ys:
+        q = min(max((y - swell) / 0.09, 0.0), 1.0)
+        a = (r + (fat - r) * q * q * (3 - 2 * q)) * (1.0 + 0.07 * math.cos((y - y0) / L * math.pi * 6))
+        prof.append((y, a, a * 0.88))
     m.lathe(prof, r1, 10, path=bend)
     for a, b in grips:
         q = np.linspace(a, b, 7)
@@ -827,11 +843,11 @@ DA = dict(
 
 
 def build_ga():
-    build_axe("ga_axe", (-0.23, 0.43, 0.52, 1.33), 1080, GA, (-0.62, 1.12, 0.0165), [(-0.16, 0.14), (-0.50, -0.24)], 1024, 0.055)
+    build_axe("ga_axe", (-0.23, 0.43, 0.52, 1.33), 1080, GA, (-0.62, 1.12, 0.0165, 0.0265, 0.17), [(-0.16, 0.14), (-0.50, -0.24)], 1024, 0.055)
 
 
 def build_da():
-    build_axe("da_axe", (-0.155, 0.25, 0.175, 0.61), 1100, DA, (-0.13, 0.50, 0.0145), [(-0.085, 0.10)], 768, 0.034)
+    build_axe("da_axe", (-0.155, 0.25, 0.175, 0.61), 1100, DA, (-0.13, 0.50, 0.0145, 0.020, 0.12), [(-0.085, 0.10)], 768, 0.034)
 
 
 MODELS = {"sns_shield": build_shield, "sns_sword": build_sword, "ga_axe": build_ga, "da_axe": build_da}

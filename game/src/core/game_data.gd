@@ -51,6 +51,7 @@ static func load_default() -> GameData:
 	data.records = data._read_json(RECORDS_PATH)
 	data.prologue = data._read_json(PROLOGUE_PATH)
 	data._drop_wip()
+	Gear.overlay(data.balance.get("gear", {}) as Dictionary)
 	data._check()
 	if data.ok():
 		for map_id: String in data.balance["world"]["maps"]:
