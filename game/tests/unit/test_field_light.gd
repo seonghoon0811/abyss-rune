@@ -16,6 +16,9 @@ func test_light_levels() -> void:
 		check(WorldView.AMBIENT_FIELD * float(a[1]) <= WorldView.AMBIENT_CAMP * 2.0, "%s: 바탕빛이 야영지 안의 2배를 넘지 않는다" % air)
 		check((a[3] as Color).get_luminance() < 0.1, "%s: 먼 곳 안개가 땅보다 밝지 않다" % air)
 	check(WorldView.MOON_FIELD_GL <= WorldView.MOON_CAMP_GL * 1.3, "웹도 문밖이 갑자기 밝지 않다")
+	# 지평선 빛은 서 있는 것의 옆면만 드러낸다: 바닥에 보태는 몫이 하늘빛이 바닥에 주는 몫을 넘지 않는다
+	check(WorldView.EDGE_FIELD * sin(deg_to_rad(-WorldView.EDGE_ROT.x)) < WorldView.MOON_FIELD * sin(deg_to_rad(-WorldView.MOON_ROT.x)), "지평선 빛이 바닥을 하늘빛보다 밝히지 않는다")
+	check(WorldView.EDGE_CAMP < WorldView.EDGE_FIELD * 0.5, "야영지 안은 담이 지평선 빛을 가린다")
 	check(WorldView.AMBIENT_FIELD >= 0.05, "들판이 새까맣지 않다(적과 길이 읽히는 바닥)")
 	check(WorldView.VIGNETTE_CAMP < WorldView.VIGNETTE_DUNGEON, "야영지 가장자리 어둠이 지하보다 옅다")
 	check(MapView.MIST_CAMP_COLOR.get_luminance() < 0.05, "야영지 둘레 안개는 어둡다(바이블 3-1)")
