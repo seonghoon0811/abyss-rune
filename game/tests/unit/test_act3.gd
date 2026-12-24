@@ -1,0 +1,95 @@
+extends TestCase
+## 3막 부탁 「제7호에게」(q_s05): 진짜 지도에서 제7호가 막아 서고, 기록판을 집으면 무기를 내리고 돌아가고, 말을 마치면 멈춘다. 쓰러뜨렸을 때도 끝난다.
+
+
+func _run(w: World, sec: float) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var c := PlayerCmd.new()
+	for i in int(sec / w.dt):
+		w.step(c)
+		out.append_array(w.events.drain())
+	return out
+
+
+func _start(flags: Array) -> World:
+	World.release_made()
+	var w := World.new(default_data(), 1, "ash_01")
+	w.spawn_enabled = true
+	w.player.set_level(30, 0.0)
+	for f: String in ["pro_woke", "q_m01", "q_m02", "q_m02b", "q_m03", "q_m03b", "q_m04", "q_m04b", "q_m05b", "s05_ask"] + flags:
+		w.set_flag(f)
+	for sid: String in w.quests.cfg["scenes"]:
+		w.quests.said[sid] = not sid.begins_with("s05")
+		if not w.quests.said[sid]:
+			w.quests.said.erase(sid)
+	w.quests.said["s05_ask"] = true
+	w.load_map("dungeon_03_f2")
+	for e: Enemy in w.enemies.duplicate():   # 다른 무리는 치운다
+		if e.named_id != "vt_seven":
+			e.hp = 0.0
+			e.drop_dead()
+	return w
+
+
+func _seven(w: World) -> Enemy:
+	for e in w.enemies:
+		if e.named_id == "vt_seven" and e.alive:
+			return e
+	return null
+
+
+func test_record_ends_the_watch() -> void:
+	var w := _start([])
+	var e := _seven(w)
+	check(e != null, "부탁을 들으면 제7호가 서 있다")
+	if e == null:
+		return
+	var post := w.quests.spot("s05_post")
+	w.player.place(w.nav.nearest_walkable(post + Vector2(2.5, 2.5), 4.0))
+	w.player.hp = 1.0e6
+	_run(w, 3.0)
+	check(e.state != Enemy.State.IDLE and e.targetable(), "허가증이 없으면 싸운다")
+	w.hit_enemy(e, 30.0, 0.0, Vector2.RIGHT, "skill", &"q")
+	w.inter.finish_for_test(w, "s05_seal")
+	check(w.flags.has("item_seal7") and e.eased, "기록판을 집으면 싸움을 멈춘다")
+	check(not e.targetable() and e.hp == e.hp_max, "멈춘 뒤에는 서로 때리지 않는다")
+	var hp0 := w.player.hp
+	var evs := _run(w, 8.0)
+	check(e.alive and e.pos.distance_to(e.home) < 1.2, "제자리로 돌아간다")
+	check(w.player.hp >= hp0, "더 때리지 않는다")
+	evs.append_array(_run(w, 60.0))
+	check(evs.any(func(v: Dictionary) -> bool: return v["kind"] == &"quest_line" and str(v.get("who", "")) == "vt_seven"), "제7호가 말한다")
+	check(w.flags.has("s05_seven") and e.ended and e.alive, "말을 마치면 선 채로 멈춘다")
+	w.load_map("dungeon_03")
+	w.load_map("dungeon_03_f2")
+	e = _seven(w)
+	check(e != null and e.eased and e.ended, "다시 와도 멈춘 채로 서 있다")
+
+
+func test_stands_up_again() -> void:
+	var w := _start([])
+	var e := _seven(w)
+	if e == null:
+		check(false, "제7호가 없다")
+		return
+	w.player.place(w.nav.nearest_walkable(w.quests.spot("s05_post") + Vector2(2.5, 2.5), 4.0))
+	w.player.hp = 1.0e6
+	_run(w, 2.0)
+	w.hit_enemy(e, 1.0e9, 0.0, Vector2.RIGHT, "skill", &"q")
+	check(e.alive and e.state == Enemy.State.GROGGY and not e.targetable(), "생명이 다하면 멈춰 선다(쓰러지지 않는다)")
+	_run(w, 20.0)
+	check(e.state == Enemy.State.GROGGY, "문을 지날 동안은 서 있기만 한다")
+	_run(w, 25.0)
+	check(e.alive and e.targetable() and e.state != Enemy.State.GROGGY, "기록판을 안 가져오면 다시 막아 선다")
+	w.hit_enemy(e, 1.0e9, 0.0, Vector2.RIGHT, "skill", &"q")
+	w.inter.finish_for_test(w, "s05_seal")
+	_run(w, 6.0)
+	check(e.eased and e.state == Enemy.State.IDLE, "멈춰 있던 중에 집어도 제자리로 돌아간다")
+
+
+func test_not_there_before_the_favor() -> void:
+	World.release_made()
+	var w := World.new(default_data(), 1, "dungeon_03_f2")
+	check(_seven(w) == null, "부탁을 듣기 전에는 없다")
+	var names: Array = World.NAMED_BY_FACTION["vault"]
+	check(not names.has("공방의 파수병 제7호"), "제7호는 하나다")

@@ -11,8 +11,9 @@ var _limit := 900.0
 const BEFORE := {"q_l01": ["pro_woke", "q_m04"], "q_l02": ["pro_woke", "q_m04", "q_l01"], "q_l03": ["pro_woke", "q_m03b", "q_m04", "q_l01", "abbey_ember", "monastery_01/m_pilgrim_cage"],
 	"q_l04": ["pro_woke", "q_m03b", "q_m04", "q_l01", "q_l02"],
 	"q_m05b": ["pro_woke", "z8", "z9", "q_m01", "q_m02", "q_m02b", "q_m03", "q_m03b", "q_m04", "q_m04b"],
-	"q_s04": ["pro_woke", "z8", "z9", "q_m04", "q_m04b", "q_m05b", "item_bottle", "m05b_told", "m05b_third", "m05b_mork"]}
-const LEVEL := {"q_l01": 12, "q_l02": 14, "q_l03": 13, "q_l04": 17, "q_m05b": 22, "q_s04": 22}
+	"q_s04": ["pro_woke", "z8", "z9", "q_m04", "q_m04b", "q_m05b", "item_bottle", "m05b_told", "m05b_third", "m05b_mork"],
+	"q_s05": ["pro_woke", "z8", "z9", "z10", "q_m04", "q_m04b", "q_m05b"]}
+const LEVEL := {"q_l01": 12, "q_l02": 14, "q_l03": 13, "q_l04": 17, "q_m05b": 22, "q_s04": 22, "q_s05": 30}
 
 var _only: PackedStringArray = []
 var _cls: PackedStringArray = ["berserker", "hunter", "mage"]
