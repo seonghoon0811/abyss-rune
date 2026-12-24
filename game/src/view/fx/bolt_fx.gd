@@ -880,7 +880,7 @@ func _trap_on(rec: Dictionary, z: Dictionary) -> void:
 			pin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			pin.transform = Transform3D(Basis(Vector3(0, 0, 1), -PI * 0.5 + _r(-0.25, 0.25)).rotated(Vector3.UP, _rng.randf() * TAU) * Basis.from_scale(Vector3.ONE * 1.5), Vector3(0, 0.55, 0))
 			rec["pin"] = pin
-			rec["light"] = rune.light(at + Vector3(0, 0.7, 0), FIRE_L, 0.8, 2.4, 99.0, 0.6)
+			rec["light"] = rune.light(at + Vector3(0, 0.7, 0), FIRE_L, 0.4, 2.0, 99.0, 0.6)
 			evo._dust(at, 2)
 			evo._rocks(at, 2, 3.0, GOLD, 0.4)
 			var prev: Dictionary = {}

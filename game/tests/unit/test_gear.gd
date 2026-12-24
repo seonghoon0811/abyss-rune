@@ -57,9 +57,26 @@ func test_weapon_mostly_own_class() -> void:
 	for i in 600:
 		var it := Gear.roll_item(_cfg(), 10, "named", rng, "hunter", _classes(), i, 1, "weapon")
 		all += 1
-		if str(it["cls"]) == "hunter" and str(it["kind"]) == "bow":
+		if str(it["cls"]) == "hunter":
 			own += 1
 	check(abs(float(own) / float(all) - float(_cfg()["own_weapon"])) < 0.06, "내 직업 무기 약 80%% (%.2f)" % (float(own) / float(all)))
+
+
+## 쓸 수 있는 무기가 여럿이면 지금 쥔 종류가 주로(held_weapon) 떨어지고 나머지도 섞인다(12-24).
+func test_held_weapon_kind_mostly() -> void:
+	var rng := Rng.new(5)
+	var held := 0
+	var other := 0
+	for i in 600:
+		var it := Gear.roll_item(_cfg(), 10, "named", rng, "hunter", _classes(), i, 1, "weapon", 3, {}, "dual_crossbow")
+		if str(it["cls"]) != "hunter":
+			continue
+		if str(it["kind"]) == "dual_crossbow":
+			held += 1
+		else:
+			other += 1
+			eq(str(it["kind"]), "bow", "꺼 둔 무기는 안 떨어짐")
+	check(abs(float(held) / float(held + other) - float(_cfg()["held_weapon"])) < 0.06, "쥔 종류 약 70%% (%.2f)" % (float(held) / float(held + other)))
 
 
 func test_named_and_boss_drops() -> void:

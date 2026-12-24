@@ -136,6 +136,7 @@ const BALANCE: Dictionary = {
 		"paths?": "dict:dict",   # 전직 24갈래(g1.3.289, 시트 02 전직) — 규칙은 Growth.path_blocked
 		"path_trial?": "bool",
 		"wip_on?": "bool",   # 연출 전 기술(정의에 wip true)을 게임에 넣나 — 끄면 GameData가 뺀다(12-23)
+		"kit_gift_lv?": "int:>=1",   # 이 레벨부터 직업의 다른 무기를 하나씩 받음(12-24) — World._kit_gift
 		"swap_time?": "num:>=0",   # 무기 바꿔 쥐는 초(12-23, 기획서 03 2-2) — 규칙은 World.request_weapon
 	},
 	"gear?": {   # 장비(g1.3.186) — 칸 뜻은 balance.json gear._note, 규칙은 src/sim/gear.gd
@@ -147,6 +148,7 @@ const BALANCE: Dictionary = {
 		"grade_w_by?": "list:dict",   # 깊이마다 등급 무게 [{lv, w}] — lv 오름차순(시트 04 파밍_단계)
 		"unique_lv": "int:1..200",
 		"own_weapon": "num:0..1",
+		"held_weapon?": "num:0..1",   # 내 직업 무기 가운데 지금 쥔 종류의 몫(12-24)
 		"slot_w": "dict:num:>=0",
 		"slot_empty_k?": "num:1..10",   # 비어 있는 부위가 나올 무게 배
 		"tier_lv": "list:int:1..200",

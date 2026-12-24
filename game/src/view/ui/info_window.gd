@@ -22,7 +22,7 @@ const W_CHAR := 460.0     ## 캐릭터 창 너비(가운데 룬 원 자리)
 const W_SKILL := 820.0    ## 스킬 창 너비(g1.3.179: 왼쪽 전체 목록 + 오른쪽 자세히 + 아래 칸 줄)
 const PAD := 34.0
 ## 스킬 창(g1.3.179, 직업-기술-전체-목록-v1 6장): 탭 = 몸 기술 · 룬 글자 · 낱말 · 그릇 룬. 숨등·회피는 창에 없다(성훈 님 12-21 21:13).
-const BOOK_TABS := [["art", "무기 기술"], ["letter", "룬 기술"], ["word", "맺음 기술"], ["vessel", "자동 룬"], ["path", "전직"]]
+const BOOK_TABS := [["weapon", "무기"], ["art", "무기 기술"], ["letter", "룬 기술"], ["word", "맺음 기술"], ["vessel", "자동 룬"], ["path", "전직"]]
 ## 아래 칸 줄: [칸 키, 키 이름, 받는 갈래]
 const STRIP := [["skill_q", "Q", "art"], ["skill_w", "W", "art"], ["skill_e", "E", "letter"], ["skill_r", "R", "letter"], ["ult", "F", "word"]]
 const BOOK_ROW := 50.0
@@ -36,7 +36,7 @@ const EMBLEM_ORDER := ["greatsword", "bow", "staff"]   ## build_ui_art.CLASS_EMB
 ## 부위 실루엣 묶음 순서(build_ui_art.EQUIP_GLYPHS와 같게) — 4열, 한 칸 128px
 const GLYPH_ORDER := ["helm", "armor", "gloves", "boots", "amulet", "ring", "greatsword", "bow", "staff", "record", "rune", "bag"]
 ## 장비 칸 8(성장 설계 v2 6-1): 무기(= 룬 그릇) · 투구 · 갑옷 · 장갑 · 장화 · 목걸이 · 반지 2
-const WEAPON_GLYPH := {"greatsword": "greatsword", "bow": "bow", "staff": "staff"}
+const WEAPON_GLYPH := {"greatsword": "greatsword", "bow": "bow", "staff": "staff", "dual_crossbow": "dual_crossbow", "heavy_crossbow": "heavy_crossbow"}
 const BAG_TABS := [["gear", "장비"], ["rune", "룬"], ["record", "기록"]]
 const LINE := Color(0.36, 0.28, 0.18, 0.4)
 const PANE_BAG: Texture2D = preload("res://assets/ui/pane/bag.png")
@@ -312,6 +312,10 @@ func _press(action: String, arg: Variant) -> void:
 			elif g.rank(sk) < g.rank_max():
 				g.rank_up(sk, def)
 				pl.rebuild_skills()
+		"weapon_hold":   # arg = 소지품의 무기 번호(uid): 그 무기로 바꿔 쥐기(12-24)
+			var wi := world.bag_find(int(arg))
+			if wi >= 0:
+				_equip_try(wi)
 		"gear_equip":   # arg = 짐 번호(장비)
 			if stash_open:
 				world.stash_put(int(arg))
@@ -320,10 +324,7 @@ func _press(action: String, arg: Variant) -> void:
 				if ii >= 0 and ii < g.bag.size() and world.sell(ii) < 0:
 					world.events.push(&"gear_denied", {"why": "잠근 장비는 팔 수 없다" if bool((g.bag[ii] as Dictionary).get("locked", false)) else "팔 수 없다"})
 			elif int(arg) >= 0 and int(arg) < g.bag.size():
-				if g.equip_from_bag(int(arg)) != "":
-					pl.refresh_stats()
-				else:   # 12-22 점검: 못 끼면 말없이 아무 일도 안 일어나 고장처럼 보였음
-					world.events.push(&"gear_denied", {"why": _equip_why(g.bag[int(arg)])})
+				_equip_try(int(arg))
 		"unequip":
 			if g.unequip(str(arg)):
 				pl.refresh_stats()
@@ -955,6 +956,14 @@ func _bag_equip_cell(r: Rect2, key: String, glyph: String, label: String) -> voi
 
 
 ## 이 장비를 (key 칸에) 못 끼는 까닭 — 화면 알림 글.
+## 소지품 i를 낀다(무기 종류가 다르면 바꿔 쥐기 시작). 못 끼면 까닭을 알린다 — 말없이 안 되면 고장처럼 보임(12-22 점검).
+func _equip_try(i: int, key := "") -> void:
+	var it: Dictionary = world.player.growth.bag[i]
+	var why := world.equip_gear(i, key)
+	if why != "":
+		world.events.push(&"gear_denied", {"why": why if why != "낄 수 없습니다" else _equip_why(it, key)})
+
+
 func _equip_why(it: Dictionary, key := "") -> String:
 	var g := world.player.growth
 	if str(it.get("slot", "")) == "weapon" and str(it.get("cls", g.class_id)) != g.class_id:
@@ -1052,10 +1061,7 @@ func _bag_release(p: Vector2, ctrl: bool) -> void:
 	if dragged:
 		for e: Array in _bag_eq:   # 낀 칸에 놓으면 끼기
 			if (e[0] as Rect2).has_point(p):
-				if g.equip_from_bag(i, str(e[1])) != "":
-					world.player.refresh_stats()
-				else:
-					world.events.push(&"gear_denied", {"why": _equip_why(g.bag[i], str(e[1]))})
+				_equip_try(i, str(e[1]))
 				queue_redraw()
 				return
 		for c: Array in _bag_cells:
@@ -1458,6 +1464,8 @@ func _draw_book() -> void:
 	var det := Rect2(PAD + LIST_W + 10.0, top, W_SKILL - PAD * 2.0 - LIST_W - 4.0, bottom - top)
 	if book_tab == "vessel":
 		_draw_vessel_tab(_list_rect, det)
+	elif book_tab == "weapon":
+		_draw_weapon_tab(Rect2(_list_rect.position, Vector2(det.end.x - _list_rect.position.x, _list_rect.size.y)))
 	elif book_tab == "path":
 		_draw_path_tab(Rect2(_list_rect.position, Vector2(det.end.x - _list_rect.position.x, _list_rect.size.y)))
 	else:
@@ -1935,6 +1943,86 @@ func _draw_path_tab(r: Rect2) -> void:
 		_path_card(card, pid, pd, arts)
 	var note := "전직은 레벨 %d에 대표 기술을 배우는 순간 정해진다 · 야영지 룬 횃불에서 단련을 되돌리면 언제든 무료로 다시 고른다 · 무기마다 따로" % int((paths[0][1] as Dictionary).get("lv1", 15))
 	_text(Vector2(r.position.x + 4.0, r.end.y - 14.0), note, 12, UiKit.BONE_DIM)
+
+
+## 무기 탭(12-24, 성훈 님 「새 무기 다섯이 아직 꺼져 있다」): 이 직업의 무기 넷을 나란히 — 그림·특성·가진 장비·바꿔 쥐기.
+## 손에 쥔 무기 = 무기 칸에 낀 장비라, 단추는 소지품에서 그 종류 가운데 가장 좋은 것을 낀다(World.equip_gear, 3초).
+func _draw_weapon_tab(r: Rect2) -> void:
+	_bar_span = 0
+	var list := world.data.class_weapons(world.player.class_id)
+	var foot := 26.0
+	var gap := 10.0
+	var h := (r.size.y - foot - gap * float(list.size() - 1)) / maxf(float(list.size()), 1.0)
+	for i in list.size():
+		_weapon_row(Rect2(r.position.x, r.position.y + float(i) * (h + gap), r.size.x, minf(h, 112.0)), list[i])
+	_text(Vector2(r.position.x + 4.0, r.end.y - 8.0), "무기마다 무기 기술과 전직이 따로 있고, 룬 기술과 맺음 기술은 함께 쓴다", 13, UiKit.BONE_DIM)
+
+
+## 소지품에서 이 무기 종류 가운데 점수가 가장 높은 것({} = 없음).
+func _best_weapon(wid: String) -> Dictionary:
+	var g := world.player.growth
+	var best := {}
+	for it: Dictionary in g.bag:
+		if world.weapon_of(it) == wid and (best.is_empty() or Gear.score(g.gear_cfg, it) > Gear.score(g.gear_cfg, best)):
+			best = it
+	return best
+
+
+func _weapon_row(r: Rect2, w: Dictionary) -> void:
+	var g := world.player.growth
+	var id := str(w["id"])
+	var ready := bool(w["ready"])
+	var held := ready and id == world.data.weapon()
+	Pane.tip(self, r)
+	UiProbe.box(self, r, "무기")
+	if held:
+		draw_rect(r.grow(-3.0), Color(Pane.GOLD, 0.55), false, 2.0)
+	var a := 1.0 if ready else 0.45
+	var ic := Rect2(r.position + Vector2(12.0, (r.size.y - 84.0) * 0.5), Vector2(84.0, 84.0))
+	Pane.well(self, ic, 0)
+	if CharacterSlots.PICS.has(id):
+		draw_texture_rect(CharacterSlots.PICS[id], ic.grow(-5.0), false, Color(1, 1, 1, a))
+	else:
+		var m := CharacterSlots.MARKS.find(id)
+		if m >= 0:
+			draw_texture_rect_region(CharacterSlots.MARKS_TEX, ic.grow(-10.0), Rect2(m * 128, 0, 128, 128), Color(1, 1, 1, a))
+	var bw := 168.0
+	var x0 := ic.end.x + 16.0
+	var ww := r.end.x - bw - 34.0 - x0
+	var tr: Dictionary = w["trait"]
+	_text(Vector2(x0, r.position.y + 28.0), str(w["name"]), 20, Color(Pane.GOLD if held else Pane.CREAM, a), UiKit.serif())
+	var nw := UiKit.serif().get_string_size(str(w["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+	_text(Vector2(x0 + nw + 12.0, r.position.y + 27.0), str(tr.get("name", "")), 13, Color(UiKit.AMBER, 0.9 * a), UiKit.body_b())
+	var y := r.position.y + 50.0
+	for l in _clip_lines(str(tr.get("desc", "")), 13, ww, 3):
+		_text(Vector2(x0, y), l, 13, Color(UiKit.BONE, 0.85 * a))
+		y += 18.0
+	_hits.append([Rect2(ic.position, Vector2(r.end.x - bw - 20.0 - ic.position.x, ic.size.y)), str(w["name"]), PackedStringArray([str(tr.get("name", "")), str(tr.get("desc", ""))]), UiKit.GOLD, 0])
+	# 오른쪽: 가진 장비 + 단추
+	var br := Rect2(r.end.x - bw - 14.0, r.end.y - 44.0, bw, 30.0)
+	var tx := br.get_center().x
+	var it: Dictionary = g.equip.get("weapon", {}) if held else _best_weapon(id)
+	if not ready:
+		Pane.text(self, Vector2(tx, r.get_center().y + 5.0), "준비 중", 15, UiKit.BONE_DIM, UiKit.serif(), 1)
+		return
+	if not it.is_empty():
+		var nm := str(it.get("name", ""))
+		while nm.length() > 1 and UiKit.body_b().get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x > bw + 6.0:
+			nm = nm.substr(0, nm.length() - 2) + "…"
+		Pane.text(self, Vector2(tx, r.position.y + 28.0), nm, 13, Gear.grade_color(int(it.get("grade", 1))).lightened(0.2), UiKit.body_b(), 1)
+		Pane.text(self, Vector2(tx, r.position.y + 46.0), "아이템 레벨 %d" % int(it.get("ilvl", 1)), 12, UiKit.BONE_DIM, UiKit.body(), 1)
+	if held:
+		Pane.text(self, Vector2(tx, br.get_center().y + 5.0), "장착 중", 15, Pane.GOLD, UiKit.serif(), 1)
+	elif world.swap_to == id:
+		_button(br, "교체 중 · %.1f초" % maxf(world.swap_t, 0.0), "", null, false)
+		queue_redraw()
+	elif it.is_empty():
+		Pane.text(self, Vector2(tx, br.get_center().y - 6.0), "보유한 %s 없음" % str(w["name"]), 13, UiKit.BONE_DIM, UiKit.body(), 1)
+	elif not world.player.is_calm():
+		_button(br, "전투 중 교체 불가", "", null, false)
+		queue_redraw()
+	else:
+		_button(br, "무기 교체", "weapon_hold", int(it.get("uid", 0)))
 
 
 ## 글을 너비 w에 n줄까지. 넘치면 n줄 안에서 끝나는 문장까지만, 그런 문장이 없으면 마지막 줄 끝을 「…」로(다 읽기 = 풍선).

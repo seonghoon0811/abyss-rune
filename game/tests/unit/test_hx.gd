@@ -217,21 +217,71 @@ func test_hx_table() -> void:
 	eq(str(d.kits()["bow"]["kind"]), "bow", "첫 무기 = 장궁")
 
 
-## 받는 판(wip 꺼짐): 쌍석궁 무기·기술이 없다. 장궁은 그대로.
-func test_shipped_has_no_hx() -> void:
+func _shipped() -> GameData:
 	var was := GameData.wip_force
 	GameData.wip_force = false
 	var d := GameData.load_default()
 	GameData.wip_force = was
-	check(d.kits("hunter").has("bow") and not d.kits("hunter").has("hx"), "받는 판: 쌍석궁 없음")
-	for id: String in IDS:
-		check(not (d.balance["classes"]["hunter"]["arts"] as Dictionary).has(id), "받는 판: %s 없음" % id)
 	d.class_id = "hunter"
-	eq(d.weapon(), "bow", "받는 판: 장궁")
+	return d
+
+
+## 받는 판(12-24에 켬): 처음은 장궁, 쌍석궁과 기술 열둘이 모두 들어 있다.
+func test_shipped_has_hx() -> void:
+	var d := _shipped()
+	check(d.kits("hunter").has("bow") and d.kits("hunter").has("hx"), "받는 판: 쌍석궁 있음")
+	for id: String in IDS:
+		check((d.balance["classes"]["hunter"]["arts"] as Dictionary).has(id), "받는 판: %s 있음" % id)
+	eq(d.weapon(), "bow", "받는 판: 처음은 장궁")
 	check(d.skill_pool().has("dolgae"), "받는 판: 장궁 기술 그대로")
+
+
+## 레벨 5가 되면 쌍석궁을 한 번 받고, 끼면 3초 뒤 장비·무기·기술이 함께 바뀐다. 장궁을 다시 끼면 되돌아온다.
+func test_gift_and_gear_is_weapon() -> void:
+	var d := _shipped()
 	var w := World.new(d, 1, "test_open")
+	w.auto_on = false
 	w.player.since_fight = 99.0
-	eq(w.request_weapon("hx"), "없는 무기", "받는 판: 쌍석궁으로 못 바꿈")
+	var g := w.player.growth
+	g.set_open_all(false)
+	g.call("_grant_free_art")
+	_still(w, 5.0)
+	check(not g.flags.has("kit_hx"), "레벨 1엔 아직 안 줌")
+	w.player.set_level(5, 0.0)
+	_still(w, 13.0)
+	check(g.flags.has("kit_hx"), "레벨 5에 받음")
+	var at := g.bag.find_custom(func(it: Dictionary) -> bool: return str(it.get("kind", "")) == "dual_crossbow")
+	check(at >= 0, "소지품에 쌍석궁")
+	eq(g.bag.filter(func(it: Dictionary) -> bool: return str(it.get("kind", "")) == "dual_crossbow").size(), 1, "한 번만")
+	check(not g.flags.has("kit_hvx"), "아직 만드는 무기는 안 줌")
+	var bow := Gear.roll_item(d.balance["gear"], 5, "named", Rng.new(3), "hunter", d.balance["classes"], 9001, 2, "weapon", 2, {}, "bow")
+	bow["kind"] = "bow"
+	g.bag_add(bow)
+	eq(w.equip_gear(w.bag_find(9001)), "", "장궁은 바로 낌")
+	eq(int((g.equip["weapon"] as Dictionary)["uid"]), 9001, "무기 칸 = 장궁")
+	var uid := int((g.bag[g.bag.find_custom(func(it: Dictionary) -> bool: return str(it.get("kind", "")) == "dual_crossbow")] as Dictionary)["uid"])
+	w.player.since_fight = 0.0
+	check(w.equip_gear(w.bag_find(uid)) != "", "전투 중에는 못 바꿈")
+	w.player.since_fight = 99.0
+	eq(w.equip_gear(w.bag_find(uid)), "", "바꿔 쥐기 시작")
+	eq(str((g.equip["weapon"] as Dictionary)["kind"]), "bow", "바꾸는 동안은 장궁 그대로")
+	_still(w, 3.2)
+	g = w.player.growth
+	eq(w.data.weapon(), "hx", "쥔 무기 = 쌍석궁")
+	eq(str((g.equip["weapon"] as Dictionary)["kind"]), "dual_crossbow", "무기 칸 = 쌍석궁")
+	check(w.bag_find(9001) >= 0, "장궁은 소지품으로")
+	eq(str((w.player.skills.get(&"skill_q", {}) as Dictionary).get("id", "")), "buchaetsal", "Q = 쌍석궁 첫 기술")
+	check(g.rank(&"buchaetsal", d.skill_pool()["buchaetsal"]) > 0, "첫 기술은 배운 채")
+	eq(w.equip_gear(w.bag_find(9001)), "", "다시 장궁")
+	w.player.hp -= 1.0
+	_still(w, 0.2)
+	eq(w.data.weapon(), "hx", "맞으면 끊김")
+	eq(str((w.player.growth.equip["weapon"] as Dictionary)["kind"]), "dual_crossbow", "끊기면 장비도 그대로")
+
+
+func _still(w: World, secs: float) -> void:
+	for i in int(ceil(secs / w.dt)) + 2:
+		w.step(PlayerCmd.new())
 
 
 ## 쥐면: 몸이 쌍석궁(모양은 장궁을 빌림), 걸음 1.06배, 처음 칸 Q·W.
