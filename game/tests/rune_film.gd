@@ -94,6 +94,10 @@ func _film(stand: Vector2, ahead: Vector2, f: PackedStringArray) -> void:
 	_world.combat.projectiles.clear()
 	var pl := _world.player
 	var g := pl.growth
+	for k in 240:   # 앞 장면이 기술 도중에 끝났으면 다 끝날 때까지(쓰는 중엔 칸을 못 바꿔 뒤 장면이 모두 앞 기술로 찍혔다)
+		if pl.act != Player.Act.SKILL:
+			break
+		await process_frame
 	g.set_open_all(false)
 	pl.set_level(60, 0.0)
 	pl.place(stand)
