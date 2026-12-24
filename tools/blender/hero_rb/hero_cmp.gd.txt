@@ -1,0 +1,72 @@
+extends SceneTree
+## 주인공 생김새 비교 찍기(커밋 안 함): 야영지 시작 자리와 들판 한 곳에서, 게임 카메라 그대로와 조금 가깝게.
+##   xvfb-run -a -s "-screen 0 1600x900x24" godot --path game --rendering-driver vulkan --resolution 1600x900 -s res://tests/_hero_cmp.gd -- --out=/tmp/x --tag=now
+const MAIN_SCENE := "res://src/app/main.tscn"
+var _out := "/tmp/hero_cmp"
+var _tag := "now"
+var _rim := false
+var _main: Node
+
+func _initialize() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--out="): _out = arg.substr(6)
+		elif arg.begins_with("--tag="): _tag = arg.substr(6)
+		elif arg == "--rim": _rim = true
+	DirAccess.make_dir_recursive_absolute(_out)
+	World.auto_default = false
+	_run.call_deferred()
+
+func _shot(name: String, near: float) -> void:
+	var rig: CameraRig = _main.get("rig")
+	var base: Vector3 = rig.get("_offset")
+	rig.set("_offset", base * near)
+	RenderingServer.render_loop_enabled = false
+	for i in 30: await process_frame
+	(_main.get("view") as Node).set("_zone_k", -1.0)
+	RenderingServer.render_loop_enabled = true
+	for i in 6: await process_frame
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(_out.path_join("%s_%s_%s.png" % [_tag, name, str(near)]))
+	rig.set("_offset", base)
+
+func _run() -> void:
+	_main = (load(MAIN_SCENE) as PackedScene).instantiate()
+	_main.set("auto_graphics", false)
+	_main.set("skip_warm", true)
+	root.add_child(_main)
+	while not bool(_main.get("playing")): await process_frame
+	var view: Node = _main.get("view")
+	var world: World = _main.get("world")
+	print("지도 ", world.map.id, " 그리기 ", Graphics.LEVELS[view.graphics.level])
+	if _rim: _add_rim(view)
+	for i in 60: await process_frame
+	await _shot("camp", 1.0)
+	await _shot("camp", 0.75)
+	world.load_map("field_01")
+	var waited := 0
+	while (world.map.id != "field_01" or not bool(_main.get("playing"))) and waited < 900:
+		await process_frame
+		waited += 1
+	var p := Vector2(146, -96)
+	world.player.place(world.nav.nearest_walkable(p, 6.0) if not world.nav.walkable(p) else p)
+	await _shot("field", 1.0)
+	await _shot("field", 0.75)
+	quit()
+
+
+## 시험: 주인공 재질에 테두리빛(빛마다 계산돼 등불 쪽에서 비친다)
+func _add_rim(view: Node) -> void:
+	var model: Node = view.get("player_view").get("model")
+	var n := 0
+	for mi: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var m3 := mi as MeshInstance3D
+		for i in m3.get_surface_override_material_count():
+			var mat := m3.get_active_material(i) as BaseMaterial3D
+			if mat == null: continue
+			var nm := mat.resource_name
+			if nm.contains("eye") or nm.contains("glass") or nm.contains("crystal"): continue
+			mat.rim_enabled = true
+			mat.rim = 0.5 if (nm.contains("iron") or nm.contains("trim") or nm.contains("blade")) else 0.2
+			mat.rim_tint = 0.65
+			n += 1
+	print("rim ", n)
