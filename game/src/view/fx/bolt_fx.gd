@@ -1090,7 +1090,7 @@ func _tick_stars(rec: Dictionary, z: Dictionary, thin: float) -> void:
 		var fall := smoothstep(0.0, 1.0, clampf((0.5 - left + 0.03 * k) / 0.4, 0.0, 1.0))
 		s.visible = not gone
 		s.position = _v3(pts[k], (1.25 + 0.1 * sin(_now * 2.6 + k)) * smoothstep(0.0, 0.25, t - 0.015 * k) * (1.0 - fall) + 0.1)
-		s.scale = Vector3.ONE * 0.2 * (1.0 - 0.6 * fall) * (1.0 + 0.5 * lit)
+		s.scale = Vector3.ONE * 0.3 * (1.0 - 0.6 * fall) * (1.0 + 0.5 * lit)
 		s.rotation = Vector3(_now * 0.9 + k, _now * 1.3, 0)
 	while float(rec["acc"]) > 0.006 * thin:   # 줄을 따라 별빛이 흐른다
 		rec["acc"] = float(rec["acc"]) - 0.006 * thin
@@ -1099,8 +1099,8 @@ func _tick_stars(rec: Dictionary, z: Dictionary, thin: float) -> void:
 		var b := _v3(sg[1], 0.9)
 		var f := _rng.randf() * 0.7
 		var life := _r(0.2, 0.34)
-		rune.fling(a.lerp(b, f), (b - a) * 0.22 / life + Vector3(0, _r(-0.5, 0.5), 0), _r(0.05, 0.11), life, Color(1.0, _r(0.6, 0.82), _r(0.26, 0.5), 1.6), 0.0, 0.0, 0.1)
-	if float(rec["acc2"]) > lerpf(0.16, 0.02, lit) * thin:   # 이따금 줄 하나가 번개로 튄다
+		rune.fling(a.lerp(b, f), (b - a) * 0.22 / life + Vector3(0, _r(-0.5, 0.5), 0), _r(0.07, 0.15), life, Color(1.0, _r(0.6, 0.82), _r(0.26, 0.5), 1.6), 0.0, 0.0, 0.1)
+	if lit > 0.12 and float(rec["acc2"]) > 0.03 * thin:   # 별이 터지는 순간 줄이 번개로 튄다
 		rec["acc2"] = 0.0
 		var sg: Array = (rec["segs"] as Array)[_rng.randi() % (rec["segs"] as Array).size()]
 		rune._one_bolt(_v3(sg[0], 1.1), _v3(sg[1], 1.1), 0.3 + 0.2 * lit, 0.55, _r(1, 90), 0.0, _r(0.14, 0.24), 0.05, Color(1.0, 0.72, 0.36, 0.8 + 0.6 * lit))
