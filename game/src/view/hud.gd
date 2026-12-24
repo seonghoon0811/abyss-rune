@@ -716,7 +716,7 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"vigil_started":
 				_say(str(e["text"]))
 			&"vigil_failed":
-				show_banner("불이 꺼졌다", 1)
+				show_banner(str(e.get("title", "불이 꺼졌다")), 1)
 				_say(str(e["text"]))
 			&"place_solved":
 				_on_place_solved(e)

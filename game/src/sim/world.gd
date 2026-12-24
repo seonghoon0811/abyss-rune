@@ -893,6 +893,7 @@ func _ease_packs(key: String) -> void:
 func _ease_foe(m: Enemy, pk: Dictionary, here: bool) -> void:
 	m.stands = pk.has("ease")
 	if flags.has(str(pk.get("ease", "-"))):
+		_drop_enemy_pending(m.id)   # 들고 있던 공격도 거둔다
 		m.ease(here)
 	m.ended = m.eased and flags.has(str(pk.get("end", "-")))
 
