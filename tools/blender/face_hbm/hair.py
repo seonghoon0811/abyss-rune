@@ -10,7 +10,7 @@ me=h.data; M=h.matrix_world
 V=np.array([M@v.co for v in me.vertices]); F=[list(p.vertices) for p in me.polygons]
 bvh=BVHTree.FromPolygons([mathutils.Vector(v) for v in V],F)
 def hz(x,y):
-    z=np.interp(y,[-0.17,-0.13,-0.10,-0.075,-0.05,0.0,0.03,0.08],[0.845,0.84,0.81,0.775,0.76,0.75,0.70,0.665])
+    z=np.interp(y,[-0.17,-0.13,-0.10,-0.075,-0.05,0.0,0.03,0.08],[float(os.environ.get("HL","0.845")),float(os.environ.get("HL","0.845"))-0.005,0.81,0.775,0.76,0.75,0.70,0.665])
     z=z-0.006*np.clip(1-np.abs(x)/0.03,0,1)*(y<-0.11)   # 이마 가운데 살짝 내려온 M자
     z=np.where(y<-0.04,np.minimum(z,0.845-1.1*np.clip(np.abs(x)-0.045,0,None)),z)
     ear=(np.abs(x)>0.10)&(y>-0.06)&(y<0.0)
@@ -71,6 +71,25 @@ for P in strands:
         wav=np.sin(t*np.pi*2.2+ph)*WV*t
         Q=P+(up*o[0]+nv*o[1]*0.5)*clump+up*wav
         k=rng.uniform(0.82,1.0); n_=max(4,int(len(P)*k)); allc.append((Q[:n_],0.0001))
+if os.environ.get('CARDS'):
+    # 게임 방식: 굵은 다발 판(뿌리에서 넓고 끝으로 좁게) + 결 그림
+    import bmesh
+    CW_=float(os.environ.get('CARDW','0.014')); bm=bmesh.new(); uvl=bm.loops.layers.uv.new('UVMap')
+    for si,P in enumerate(strands):
+        T=np.gradient(P,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True)+1e-9
+        _,n0=surf(P[0]); B=np.cross(T,n0); B/=np.linalg.norm(B,axis=1,keepdims=True)+1e-9
+        t=np.linspace(0,1,len(P))[:,None]; w=CW_*rng.uniform(0.7,1.3)*(1-0.55*t)
+        u0=rng.integers(0,4)/4.0
+        Lv=[bm.verts.new(p-b*ww) for p,b,ww in zip(P,B,w[:,0])]; Rv=[bm.verts.new(p+b*ww) for p,b,ww in zip(P,B,w[:,0])]
+        for i in range(len(P)-1):
+            f=bm.faces.new((Lv[i],Rv[i],Rv[i+1],Lv[i+1]))
+            vv=[i/(len(P)-1),i/(len(P)-1),(i+1)/(len(P)-1),(i+1)/(len(P)-1)]; uu=[0,1,1,0]
+            for lp,uv_,vv_ in zip(f.loops,uu,vv): lp[uvl].uv=(uv_,vv_)
+    cm=bpy.data.meshes.new('HairCards_m1'); bm.to_mesh(cm); bm.free()
+    ob=bpy.data.objects.new('HairCards_m1',cm); bpy.context.scene.collection.objects.link(ob)
+    sc=np.clip((V[:,2]-hz(V[:,0],V[:,1]))/0.008,0,1).astype(np.float32)
+    at=me.attributes.get('scalp') or me.attributes.new('scalp','FLOAT','POINT'); at.data.foreach_set('value',sc)
+    print('CARDS',len(strands),len(cm.polygons)); bpy.ops.wm.save_as_mainfile(filepath=a[1]); sys.exit(0)
 cv=bpy.data.hair_curves.new('Hair_m1') if hasattr(bpy.data,'hair_curves') else None
 cv.add_curves([len(P) for P,_ in allc])
 pos=np.concatenate([P for P,_ in allc]); cv.attributes['position'].data.foreach_set('vector',pos.ravel().astype(np.float32))

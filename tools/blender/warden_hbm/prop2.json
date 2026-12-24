@@ -1,0 +1,2 @@
+{"len": {"pelvis": 1.0, "spine_01": 1.02, "spine_02": 1.02, "spine_03": 1.02, "spine_04": 1.0, "spine_05": 1.0, "neck_01": 1.0, "neck_02": 1.0, "clavicle_l": 1.05, "clavicle_r": 1.05, "upperarm_l": 1.04, "upperarm_r": 1.04, "lowerarm_l": 1.05, "lowerarm_r": 1.05, "thigh_l": 1.10, "thigh_r": 1.10, "calf_l": 1.10, "calf_r": 1.10},
+ "thick": {"upperarm_l": 0.96, "upperarm_r": 0.96, "lowerarm_l": 0.95, "lowerarm_r": 0.95, "thigh_l": 0.95, "thigh_r": 0.95, "calf_l": 0.94, "calf_r": 0.94, "spine_03": 1.03, "spine_04": 1.05, "spine_05": 1.04, "pelvis": 0.95}}
