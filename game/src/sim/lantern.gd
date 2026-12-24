@@ -95,11 +95,11 @@ func step_of(id: String) -> int:
 ## 켤 수 없는 까닭("" = 켤 수 있음).
 func why_not(id: String) -> String:
 	if not has(id):
-		return "아직 얻지 못한 룬"
+		return "미획득 룬"
 	if step_of(id) >= 3:
-		return "세 단을 모두 켰다"
+		return "최고 단계"
 	var need := cost(step_of(id) + 1) - left()
-	return "빛이 %d 모자라다" % need if need > 0 else ""
+	return "빛 %d 부족" % need if need > 0 else ""
 
 
 ## 다음 단을 켠다.

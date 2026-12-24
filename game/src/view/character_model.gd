@@ -232,8 +232,7 @@ var grip: GripIK
 var stance: StanceIK
 var rig: MotionRig          ## 대검 열쇠 자세 동작(g1.3.50) — 켜져 있으면 StanceIK 대신
 var blade_glow := 0.0       ## 대검 룬 빛 더함(0~1, 열쇠 glow — 화면 연출이 읽어 칼 룬 재질을 밝힌다)
-var _rune_mat: BaseMaterial3D            ## 이 칼의 룬 글자 재질(사본)
-var _rune_e0 := 1.0
+var _rune_mats := {}                     ## 이 무기의 룬 재질 사본들 → 원래 밝기
 var glow_req := 0.0          ## 칼 룬 빛 세기 요청(작가 동작 스킬 — 룬 해방 등, ActorView가 정함)
 var motion_name := ""       ## 지금 열쇠 자세 동작(없으면 "")
 var _rig_goal := 0.0
@@ -1696,9 +1695,10 @@ func _add_rim() -> void:
 	rim.shader = RIM_SHADER
 	# 활은 뺀다(g1.3.265): 활대는 2~4cm라 거의 모든 면이 화면과 비스듬해 통째로 테두리 빛을 받아 흰 줄이 되고,
 	# 게임 거리에서는 화소 사이로 끊겨 점선으로 보였다(성훈 님 12-22 「등에 흰 점선」). 활 곡선은 활대 결·청동 판으로 읽힌다.
-	var bow: Node = weapon if weapon != null and str(weapon.scene_file_path).ends_with("bow.glb") else null
+	# 지팡이도 뺀다(12-24): 자루가 가늘어 통째로 하얗게 뜨고, 룬 덩어리의 잔 모서리마다 흰 점이 찍혀 룬 속불이 묻혔다.
+	var thin: Node = weapon if weapon != null and (str(weapon.scene_file_path).ends_with("bow.glb") or str(weapon.scene_file_path).ends_with("lamp_staff.glb")) else null
 	for n: Node in find_children("*", "MeshInstance3D", true, false):
-		if not _is_line(n) and not (bow != null and bow.is_ancestor_of(n)):
+		if not _is_line(n) and not (thin != null and thin.is_ancestor_of(n)):
 			(n as MeshInstance3D).material_overlay = rim
 			n.set_meta(&"rim", true)
 	_rim = rim
@@ -2470,15 +2470,15 @@ func _attach_gear() -> void:
 
 ## 칼 룬 글자 재질을 이 칼만의 사본으로(룬 해방을 모을 때 이 칼만 달아오르게 — blade_glow).
 func _own_rune_mat() -> void:
+	_rune_mats.clear()
 	for c: Node in weapon.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
 		for i in mi.mesh.get_surface_count():
 			var m := mi.mesh.surface_get_material(i) as BaseMaterial3D
-			if m != null and m.resource_name == "rune":
-				_rune_mat = m.duplicate() as BaseMaterial3D
-				_rune_e0 = _rune_mat.emission_energy_multiplier
-				mi.set_surface_override_material(i, _rune_mat)
-				return
+			if m != null and m.resource_name.begins_with("rune"):   # 룬 덩어리("rune")와 날·활대의 홈("rune_blade")
+				var own := m.duplicate() as BaseMaterial3D
+				mi.set_surface_override_material(i, own)
+				_rune_mats[own] = own.emission_energy_multiplier
 
 
 func _attach_sword() -> void:
@@ -2643,7 +2643,7 @@ func _make_bow_string() -> void:
 	_bow_finger = skeleton.find_bone("middle_02_r")
 	# g1.3.217: 시위 = 화면 최소 굵기를 지키는 띠(thin_line) — 4mm 원기둥 + 빛 2.2배는 쿼터뷰에서 흰 점선이 되었다.
 	# 빛도 낮춰(흰빛 번짐 → 호박빛 실) 활대보다 튀지 않게.
-	var smat := _line_mat(Color(0.95, 0.62, 0.3), 1.15, 0.0045, 1.8)
+	var smat := _line_mat(Color(0.60, 0.46, 0.33), 0.55, 0.0035, 1.3)   # 12-24: 활에 박은 룬보다 시위가 더 밝던 것 → 마른 힘줄 빛깔
 	for i in 2:
 		var mi := MeshInstance3D.new()
 		mi.mesh = line_mesh()
@@ -2986,8 +2986,8 @@ func _tick_rig(delta: float) -> void:
 	else:
 		blade_glow = 0.0
 	blade_glow = maxf(blade_glow, glow_req)   # 작가 동작 스킬(g1.3.128)은 ActorView가 정한다
-	if _rune_mat != null:
-		_rune_mat.emission_energy_multiplier = _rune_e0 * (1.0 + 2.6 * blade_glow)
+	for m: BaseMaterial3D in _rune_mats:
+		m.emission_energy_multiplier = float(_rune_mats[m]) * (1.0 + 2.6 * blade_glow)
 	_model.rotation.y = PI * 0.5 + spin
 	_model.position.y = lift
 

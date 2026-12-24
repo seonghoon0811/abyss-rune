@@ -496,7 +496,7 @@ def to_obj(name, s, mat, g=None):
     v, f, _, _ = marching_cubes(s, 0.0); P = v / (N - 1) * 2 * L - L
     me = bpy.data.meshes.new(name)
     me.vertices.add(len(P)); me.vertices.foreach_set('co', P.astype(np.float32).ravel())
-    me.loops.add(len(f) * 3); me.loops.foreach_set('vertex_index', f[:, ::-1].astype(np.int32).ravel())
+    me.loops.add(len(f) * 3); me.loops.foreach_set('vertex_index', f.astype(np.int32).ravel())
     me.polygons.add(len(f)); me.polygons.foreach_set('loop_start', np.arange(0, len(f) * 3, 3, dtype=np.int32))
     me.update(); me.validate()
     d = core_dist(P)
@@ -566,6 +566,70 @@ sc.cycles.max_bounces = 5; sc.render.resolution_x = sc.render.resolution_y = RES
 sc.render.use_persistent_data = True
 sc.view_settings.view_transform = 'Khronos PBR Neutral'; sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGBA'
 VAL = {0: (0, 0, 0, 0, 0), 1: (3.2, 0, 0, 1.5, 9), 2: (4.5, 3.2, 0, 2.2, 14), 3: (5.5, 4.2, 3.4, 2.8, 20)}
+# ---------------------------------------------------------------- 무기에 박는 룬(BAKE=1): 그림과 같은 조각·재질을 낮은 삼각형 하나에 구움
+def bake_low(path, tris, size):
+    """path.npz(점·법선·UV·면, 게임 축 x·y위·z앞) + path_diff·_emit·_nor.png. 빛 그림 = 핵빛이 돌에 번진 것까지(바깥 빛은 끔)."""
+    hi = [o for o in sc.objects if o.type == 'MESH']
+    tot = sum(len(o.data.polygons) for o in hi); cop = []
+    for o in hi:
+        c = o.copy(); c.data = o.data.copy(); sc.collection.objects.link(c); cop.append(c)
+        md = c.modifiers.new('d', 'DECIMATE'); md.ratio = min(1.0, tris / tot)
+    bpy.ops.object.select_all(action='DESELECT')
+    for c in cop: c.select_set(True)
+    low = cop[0]; bpy.context.view_layer.objects.active = low
+    bpy.ops.object.convert(target='MESH'); bpy.ops.object.join(); low = bpy.context.view_layer.objects.active
+    low.data.materials.clear(); m = bpy.data.materials.new('low'); m.use_nodes = True; low.data.materials.append(m)
+    for p in low.data.polygons: p.material_index = 0
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.006); bpy.ops.object.mode_set(mode='OBJECT')
+    nt = m.node_tree
+    sc.cycles.samples = SAMP
+    rb = sc.render.bake; rb.use_selected_to_active = True; rb.cage_extrusion = 0.05; rb.max_ray_distance = 0.12; rb.margin = 6
+    for o in hi: o.select_set(True)
+    low.select_set(True); bpy.context.view_layer.objects.active = low
+
+    def bake(kind, cs, **k):
+        im = bpy.data.images.new(kind, size, size, float_buffer=True); im.colorspace_settings.name = cs
+        n = nt.nodes.new('ShaderNodeTexImage'); n.image = im; nt.nodes.active = n
+        bpy.ops.object.bake(type=kind, **k)
+        a = np.empty(size * size * 4, np.float32); im.pixels.foreach_get(a); return a.reshape(size, size, 4)[::-1, :, :3]
+    low.hide_render = False
+    nor = bake('NORMAL', 'Non-Color')
+    for o in sc.objects:
+        if o.type == 'LIGHT' and o.data.type == 'AREA': o.hide_render = True
+    w.node_tree.nodes['Background'].inputs[1].default_value = 0
+    glow = bake('COMBINED', 'Linear Rec.709')
+    for mt in bpy.data.materials:           # 바탕색을 그대로 굽기: 빛 대신 Base Color를 내보냄
+        if mt is m or not mt.use_nodes: continue
+        bs = next((n for n in mt.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+        if bs is None: continue
+        i = bs.inputs['Base Color']; e = mt.node_tree.nodes.new('ShaderNodeEmission')
+        if i.links: mt.node_tree.links.new(i.links[0].from_socket, e.inputs[0])
+        else: e.inputs[0].default_value = i.default_value
+        out = next(n for n in mt.node_tree.nodes if n.type == 'OUTPUT_MATERIAL'); mt.node_tree.links.new(e.outputs[0], out.inputs[0])
+    dif = bake('EMIT', 'Linear Rec.709'); ao = bake('AO', 'Non-Color')
+    from PIL import Image as PI
+    enc = lambda a: (np.clip(np.where(a <= .0031308, a * 12.92, 1.055 * np.clip(a, 1e-8, None) ** (1 / 2.4) - .055), 0, 1) * 255).astype(np.uint8)
+    glow = np.clip(glow, 0, None); pk = glow.max(-1, keepdims=True); glow = glow / np.maximum(pk, 1e-6) * (1 - np.exp(-pk * 0.55))      # 흰빛으로 날아가지 않게 누름
+    PI.fromarray(enc(dif * (0.35 + 0.65 * ao))).save(path + '_diff.png'); PI.fromarray(enc(glow)).save(path + '_emit.png')
+    PI.fromarray((np.clip(nor, 0, 1) * 255).astype(np.uint8)).save(path + '_nor.png')
+    me = low.data; me.calc_loop_triangles(); uv = me.uv_layers.active.data
+    P, NN, UV = [], [], []
+    for t in me.loop_triangles:
+        for li, vi in zip(t.loops, t.vertices):
+            c = me.vertices[vi].co; n = me.corner_normals[li].vector; P.append((c.x, c.z, -c.y)); NN.append((n.x, n.z, -n.y)); UV.append((uv[li].uv.x, 1 - uv[li].uv.y))
+    A = np.round(np.concatenate([P, NN, UV], 1), 5).astype(np.float32); u, inv = np.unique(A, axis=0, return_inverse=True)
+    np.savez_compressed(path + '.npz', v=u[:, :3], n=u[:, 3:6], uv=u[:, 6:], f=inv.reshape(-1, 3).astype(np.int32))
+    print('low', len(me.loop_triangles), '삼각형', len(u), '점', u[:, :3].min(0), u[:, :3].max(0))
+
+
+if kv.get('BAKE', '0') == '1':
+    c_, g2, g3, h, pe = VAL[3]
+    for k, v in (('core', c_), ('g2', g2), ('g3', g3), ('h', h)):
+        for nd in LITS.get(k, []): nd.outputs[0].default_value = v
+    for d, r in pts: d.energy = pe * (r / 0.25)
+    bake_low(OUT, int(kv.get('TRIS', 1800)), int(kv.get('TEX', 512))); sys.exit()
+
 for st in STAGES:
     c_, g2, g3, h, pe = VAL[st]
     for k, v in (('core', c_), ('g2', g2), ('g3', g3), ('h', h)):
