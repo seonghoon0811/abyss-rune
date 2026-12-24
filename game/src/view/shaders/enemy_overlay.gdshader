@@ -3,6 +3,7 @@
 // edge(g1.3.202): 어두운 땅에 묻히는 작은 몸·밤짐승의 늘 켜진 옅은 윤곽(종류마다 제 색, 주인공 테두리 0.5보다 약하게).
 shader_type spatial;
 render_mode blend_add, unshaded, cull_back, depth_draw_never, shadows_disabled, fog_disabled;
+stencil_mode write, compare_always, 2;   // 보이는 적 화소 표시: behind_foe가 제 몸 위에는 그리지 않게(g1.3.556)
 
 uniform float flash = 0.0;
 uniform float hover = 0.0;

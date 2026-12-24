@@ -136,16 +136,19 @@ FOES = {
     "beast_salt": beast("소금에 전 이마", "beast_salt", 1.3, "named", [[("st_butt", 1)], [("st_kick", 1), ("st_butt", 1)], [("st_wall", 1)], [("st_slam", 1)]], [1.0, 2.1],
                         [0.5, "st_wall", [[("st_butt", 1)], [("st_kick", 1)], [("st_slam", 1)], [("st_wall", 1)]]], eye=[1.0, 0.84, 0.66], edge=[0.95, 0.93, 0.88, 0.26, 0.03]),
     "beast_crow": beast("검은 깃 어미", "crow", 1.6, "named", [[("cr_plume", 1)], [("cr_drop", 1)], [("cr_flock", 1)], [("cr_wing", 1)]], [0.9, 1.9],
-                        [0.5, "cr_flock", [[("cr_drop", 1)], [("cr_plume", 1)], [("cr_wing", 1)]]], kind="carrion_crow", edge=[0.42, 0.54, 0.86, 0.42, 0.035]),
+                        [0.5, "cr_flock", [[("cr_drop", 1)], [("cr_plume", 1)], [("cr_wing", 1)]]], kind="carrion_crow", edge=[0.62, 0.62, 0.68, 0.4, 0.02]),
 }
 
-POSTS = {
-    "ash_01": {"w_hunt": "beast_barq"},
-    "ash_02": {"m_reed": "beast_reed", "m_hill": "beast_ear"},
-    "ash_05": {"b_out": "beast_crow"},
+POSTS = {   # 사람 아홉은 tools/named_wanderers.py
+    "ash_01": {"w_hunt": "beast_barq", "w_east": "beast_hunger"},
+    "ash_02": {"m_reed": "beast_reed", "m_hill": "beast_ear", "m_wall": "wall_palm", "m_cart": "debt_hard"},
+    "ash_04": {"c_town": "coffin_man", "c_keep": "tower_ion"},
+    "ash_05": {"b_out": "beast_crow", "b_braz": "ash_har"},
     "ash_06": {"e_crow": "beast_cliff", "e_cave": "beast_den"},
-    "ash_08": {"l_barn": "beast_cinder"},
+    "ash_07": {"s_ore": "last_miner", "s_fort": "fort_roen"},
+    "ash_08": {"l_barn": "beast_cinder", "l_lake": "net_ferry"},
     "ash_09": {"g_salt": "beast_salt"},
+    "under_01": {"u8": "link_eater"},
 }
 
 
@@ -158,6 +161,8 @@ def main():
     for f in n["foes"].values():   # 땅 위 짐승에게는 룬이 없다: 머리 위 룬 왕관을 뗀다
         if f.get("beast"):
             f["no_crown"] = True
+    n["foes"]["beast_hunger"]["edge"] = [0.86, 0.74, 0.62, 0.55, 0.12]
+    n["foes"]["beast_hunger"]["tier"] = "minor"   # 첫 들판에 서므로 떠돌이로(기술 셋)
     BAL.write_text(json.dumps(bal, ensure_ascii=False, indent=2) + "\n")
     print(len(FOES), "마리 ·", len(MOVES), "기술")
 
