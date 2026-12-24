@@ -357,7 +357,7 @@ func _layout() -> void:
 	for o: Array in order:
 		var id := int(o[1])
 		var a: Vector2 = o[2]
-		var tw := UiKit.SANS.get_string_size(str(_nodes[id]["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_FS).x
+		var tw := UiKit.body_b().get_string_size(str(_nodes[id]["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_FS).x
 		var sz := Vector2(tw, LABEL_FS) + LABEL_PAD * 2.0
 		var r := Rect2(Vector2(a.x - sz.x * 0.5, a.y - sz.y), sz)
 		for _k in 24:
@@ -387,7 +387,7 @@ func _draw_labels() -> void:
 		_labels.draw_rect(r, Color(col, 1.0 if hov else 0.7), false, 1.0)
 		if grade >= 4:
 			_labels.draw_rect(r.grow(2.0), Color(col, 0.3), false, 1.0)
-		_labels.draw_string(UiKit.SANS, r.position + Vector2(LABEL_PAD.x, LABEL_PAD.y + LABEL_FS - 1.0), str(n["name"]),
+		_labels.draw_string(UiKit.body_b(), r.position + Vector2(LABEL_PAD.x, LABEL_PAD.y + LABEL_FS - 1.0), str(n["name"]),
 			HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_FS, col.lightened(0.3) if hov else col)
 
 

@@ -426,20 +426,27 @@ def axes() -> dict:
 
 # ------------------------------------------------------------------ 굽기
 
-def write(clips: dict[str, Clip]) -> None:
+def write(clips: dict[str, Clip], out_path: str | None = None) -> None:
+    """out_path 없음 = hero_m.glb에 넣음(같은 이름은 바꿈). out_path = 이 동작들만 든 임시 glb(새 무기 — 12-24):
+    godot -s res://tools/anim/kit_moves.gd -- <out_path> res://assets/characters/moves_<무기>.res 로 동작 묶음에 옮긴다
+    (무기마다 따로 된 묶음이라 여러 스레드가 동시에 구워도 hero_m.glb를 같이 고치지 않음)."""
     g = base()
     out = glb.GlbOut()
     out.j = copy.deepcopy(g.j)
     out.blob = bytearray(g.bin)
-    out.j["animations"] = [a for a in out.j.get("animations", []) if a["name"] not in clips]
+    if out_path:
+        out.j["animations"] = []
+    else:
+        out.j["animations"] = [a for a in out.j.get("animations", []) if a["name"] not in clips]
     name_to_node = {n["name"]: i for i, n in enumerate(out.j["nodes"])}
     for name, c in clips.items():
         rot = {b: v.astype(np.float32) for b, v in c.rot.items()}
         pos = {b: v.astype(np.float32) for b, v in c.pos.items() if b in ("pelvis", "root")}
         n = _add_tracks(out, name_to_node, name, c.times, rot, pos)
         print(f"  {name}: {c.length:.2f}초 트랙 {n}")
-    out.write(HERO)
-    print("동작", len(out.j["animations"]), "개 →", os.path.normpath(HERO), f"{os.path.getsize(HERO) / 1e6:.1f} MB")
+    dst = out_path or HERO
+    out.write(dst)
+    print("동작", len(out.j["animations"]), "개 →", os.path.normpath(dst), f"{os.path.getsize(dst) / 1e6:.1f} MB")
 
 
 # ------------------------------------------------------------------ 고리(달리기) 다루기

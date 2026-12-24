@@ -142,6 +142,7 @@ const GIANT_BODIES := ["foe_lampkeeper", "foe_gatekeeper", "foe_morc", "foe_colo
 	"foe_garrison_husk", "foe_garrison_archer", "foe_faceless_shield", "foe_lamp_husk", "foe_berhan", "foe_sien"]
 const RIM_SHADER: Shader = preload("res://src/view/shaders/rim.gdshader")
 const BEHIND_SHADER: Shader = preload("res://src/view/shaders/behind.gdshader")
+const BEHIND_FOE_SHADER: Shader = preload("res://src/view/shaders/behind_foe.gdshader")
 ## g1.3.65: 몸에 박힌 룬 결정도 배경의 빛 결정과 같은 셰이더(어두운 유리 몸 + 모서리·안쪽 결만 빛남)로 —
 ## 통째로 빛나는 재질은 고급 그래픽에서 납작한 주황 꽃잎처럼 보였다(실사 몸 캡처)
 const RUNE_STONE_SHADER: Shader = preload("res://src/view/shaders/rune_husk.gdshader")
@@ -222,6 +223,7 @@ const CLOAK_COLLIDERS := [["thigh_l", 0.09, 0.42], ["thigh_r", 0.09, 0.42], ["ca
 var anim: AnimationPlayer
 var skeleton: Skeleton3D
 var weapon: Node3D
+var weapon_off: Node3D   ## 왼손(보조) 무기 — 새 무기 방패·도끼·석궁(KitView model.off), 없으면 null
 var weapon_kind := "greatsword"   ## greatsword · bow · lamp_staff (g1.3.114)
 var current := ""
 var grip: GripIK
@@ -359,7 +361,9 @@ func setup(with_sword: bool, body := "hero", kind := "greatsword") -> void:
 		drape.free()
 		drape = null
 	if with_sword:
-		if CLASS_WEAPONS.has(kind):
+		if KitView.ready(kind):
+			_attach_kit(kind)
+		elif CLASS_WEAPONS.has(kind):
 			_attach_class_weapon(kind)
 		else:
 			_attach_sword()
@@ -378,7 +382,7 @@ func setup(with_sword: bool, body := "hero", kind := "greatsword") -> void:
 	# g1.3.56: 몸은 '몸 층'(2번)에만 — 바닥 자국(Decal)이 어깨·머리 윗면에 묻어 하얗게 보였다(도약 내려찍기 시범 캡처)
 	for c: Node in find_children("*", "VisualInstance3D", true, false):
 		(c as VisualInstance3D).layers = ACTOR_LAYER
-	play(str(KIND_MOVES[kind]["idle"]) if with_sword and KIND_MOVES.has(kind) else "gs_idle" if with_sword else ("z_idle" if body == "ghoul" or body == "beast" or has_move("z_idle") else "idle"), 0.0)
+	play(str(loco_of(kind)["idle"]) if with_sword and not loco_of(kind).is_empty() else "gs_idle" if with_sword else ("z_idle" if body == "ghoul" or body == "beast" or has_move("z_idle") else "idle"), 0.0)
 
 
 static func _beast_library() -> AnimationLibrary:
@@ -656,6 +660,7 @@ static func _hero_library() -> AnimationLibrary:
 		for n in own.get_animation_list():
 			_shared_lib.add_animation(n, own.get_animation(n))
 		_add_life(_shared_lib)
+		_add_kits(_shared_lib)
 	return _shared_lib
 
 
@@ -673,9 +678,34 @@ static func _add_life(lib: AnimationLibrary) -> void:
 	src.free()
 
 
+## 새 무기 동작(KitView moves — 무기마다 따로 구운 묶음)을 사람 동작 묶음에 더한다. 되풀이 동작은 KitView loops.
+static func _add_kits(lib: AnimationLibrary) -> void:
+	for path: String in KitView.moves_files():
+		var kl := load(path) as AnimationLibrary
+		for n in kl.get_animation_list():
+			if lib.has_animation(n):
+				push_error("무기 동작 이름이 이미 있음: %s (%s)" % [n, path])
+				continue
+			lib.add_animation(n, kl.get_animation(n))
+	for n: String in KitView.gather("loops"):
+		if lib.has_animation(n):
+			lib.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+
+
 ## 이 동작이 1배로 돌 때 땅 빠르기(m/s). 걸음이 아니면 0.
 static func stride(anim_name: String) -> float:
+	var ks: Dictionary = KitView.gather("stride")
+	if ks.has(anim_name):
+		return float(ks[anim_name])
 	return float(STRIDE.get(anim_name, LifeTable.STRIDE.get(anim_name, 0.0)))
+
+
+## 무기 종류의 서기·걷기·뛰기 이름(새 무기 = KitView loco, 직업 무기 = KIND_MOVES). 대검은 {}(열쇠 자세 — locomote).
+static func loco_of(kind: String) -> Dictionary:
+	var kd := KitView.of(kind)
+	if kd.has("loco"):
+		return kd["loco"]
+	return KIND_MOVES.get(kind, {})
 
 
 ## 감염자 빛(룬 핏줄·눈·가슴 결정): 가져온 재질의 빛 세기를 맞춘다(가져온 재질은 모든 감염자가 같이 씀 → 한 번만).
@@ -1355,6 +1385,15 @@ func set_edge(k: float, c: Color, top := 0.0) -> void:
 		_overlay.set_shader_parameter(&"edge_color", c)
 		_overlay.set_shader_parameter(&"edge_top", top)
 	set_overlay(0.0, 0.0)
+
+
+## 가려져도 자리가 보이게(이름 있는 적). set_edge로 덧그리기가 켜져 있어야 한다.
+func show_behind() -> void:
+	if _overlay != null and _overlay.next_pass == null:
+		var m := ShaderMaterial.new()
+		m.shader = BEHIND_FOE_SHADER
+		m.render_priority = 1   # 모든 조각의 표시가 먼저 그려진 뒤
+		_overlay.next_pass = m
 
 
 ## 몸에 붙은 불·전기(룬을 건 기술에 맞음). RuneFx가 매 프레임 줄여 넣고, set_overlay가 그린다.
@@ -2442,6 +2481,26 @@ func _hand_frame(side: String) -> Array:
 	return [att, Basis(fwd, axis, flat), p_middle * 0.89 + palm * 0.023 - axis * 0.016]
 
 
+## 새 무기 쥐기(KitView model): 오른손 main · 왼손 off를 손 뼈에 붙임(대검 자세 IK·두 손 쥐기 없이 — 몸은 무기 동작이 움직임).
+func _attach_kit(kind: String) -> void:
+	var md: Dictionary = KitView.of(kind).get("model", {})
+	for slot: String in ["main", "off"]:
+		if not md.has(slot):
+			continue
+		var w: Dictionary = md[slot]
+		var fr := _hand_frame(str(w.get("side", "r" if slot == "main" else "l")))
+		var rot: Vector3 = w.get("rot", Vector3.ZERO)
+		var n := (load(str(w["scene"])) as PackedScene).instantiate() as Node3D
+		var b: Basis = fr[1] * Basis.from_euler(Vector3(deg_to_rad(rot.x), deg_to_rad(rot.y), deg_to_rad(rot.z)))
+		n.transform = Transform3D(b, fr[2] + (fr[1] as Basis) * (w.get("off", Vector3.ZERO) as Vector3))
+		(fr[0] as Node3D).add_child(n)
+		if slot == "main":
+			weapon = n
+			_own_rune_mat()
+		else:
+			weapon_off = n
+
+
 ## 직업 무기 쥐기(활·등불 지팡이): 손 뼈에 붙이고 끝. 룬 재질은 대검처럼 사본(blade_glow가 밝힘).
 func _attach_class_weapon(kind: String) -> void:
 	var w: Dictionary = CLASS_WEAPONS[kind]
@@ -3012,15 +3071,16 @@ func walk_legs(vel: Vector3, on: bool, delta: float) -> void:
 		legs.angle = atan2(loc.x, loc.z)
 	if legs.weight > 0.0:
 		var k := maxf(scale.x, 0.01)
-		legs.tick(delta, sp / k, float(STRIDE.get(run, 6.4)), float(STRIDE[LegLayer.BACK]))
+		legs.tick(delta, sp / k, stride(run) if stride(run) > 0.0 else 6.4, float(STRIDE[LegLayer.BACK]))
 	else:
 		legs.back_k = 0.0
 
 
 ## 걸으며 쏘기 다리가 앞으로 달릴 때 쓰는 고리 = 이 무기의 달리기.
 func _leg_cycle() -> String:
-	if KIND_MOVES.has(weapon_kind):
-		return str(KIND_MOVES[weapon_kind]["run"])
+	var mv := loco_of(weapon_kind)
+	if not mv.is_empty():
+		return str(mv["run"])
 	return "b_run"
 
 
@@ -3035,14 +3095,14 @@ func locomote(speed: float, armed: bool) -> void:
 		return
 	if speed >= 0.25:
 		_stopping = ""
-	if armed and KIND_MOVES.has(weapon_kind):
-		var mv: Dictionary = KIND_MOVES[weapon_kind]
+	var mv := loco_of(weapon_kind)
+	if armed and not mv.is_empty():
 		if speed < 0.25:
 			play(str(mv["idle"]), 0.2)
 		elif speed < 1.8:
-			play(str(mv["walk"]), 0.15, clampf(speed / STRIDE["walk"], 0.6, 1.8))
+			play(str(mv["walk"]), 0.15, clampf(speed / maxf(stride(str(mv["walk"])), 0.1), 0.6, 1.8))
 		else:
-			_run(str(mv["run"]), clampf(speed / STRIDE[str(mv["run"])], 0.6, 1.4))
+			_run(str(mv["run"]), clampf(speed / maxf(stride(str(mv["run"])), 0.1), 0.6, 1.4))
 		return
 	var guard := armed and rig != null
 	if speed < 0.25:
@@ -3081,12 +3141,14 @@ func _stop_step() -> bool:
 			return true
 		_stopping = ""
 		return false
-	if not STOPS.has(current) or not anim.is_playing() or Time.get_ticks_msec() - _run_since < int(STOP_MIN_RUN * 1000.0):
+	var stops: Dictionary = KitView.gather("stops")
+	stops.merge(STOPS)
+	if not stops.has(current) or not anim.is_playing() or Time.get_ticks_msec() - _run_since < int(STOP_MIN_RUN * 1000.0):
 		return false
 	var ph := anim.current_animation_position / maxf(anim.current_animation_length, 0.01)
 	var best := ""
 	var best_d := 9.0
-	for e: Array in STOPS[current]:
+	for e: Array in stops[current]:
 		var d := absf(wrapf(ph - float(e[0]), -0.5, 0.5))
 		if d < best_d and has_move(str(e[1])):
 			best_d = d

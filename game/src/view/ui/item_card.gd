@@ -8,11 +8,11 @@ extends RefCounted
 const W := 300.0
 const PAD := 14.0
 const SLOT_NAMES := {"weapon": "무기", "offhand": "보조", "helm": "투구", "shoulder": "견갑", "armor": "상의", "gloves": "장갑", "pants": "하의", "boots": "장화", "amulet": "목걸이", "belt": "허리띠", "ring": "반지"}
-const STAT_NAMES := {"wdmg": "무기 피해", "dmg": "모든 피해", "atk": "평타 피해", "skill": "스킬 피해", "vessel": "자동 룬 피해",
-	"hp": "생명의 빛", "hp_pct": "생명의 빛", "guard": "받는 피해 줄임", "regen": "온기", "rune": "룬빛 최대", "rune_regen": "룬빛 회복",
-	"crit": "치명 확률", "crit_mul": "치명 피해", "speed": "이동", "cd": "재사용 대기 줄임", "kill_hp": "처치 때 생명",
-	"area": "스킬 넓이", "elite_dmg": "정예·보스 피해", "crowd_dmg": "무리 속 피해", "flask": "숨등 회복",
-	"after_hit_guard": "맞은 뒤 받는 피해 줄임", "dash_cd": "회피 재사용 대기 줄임", "after_dash_dmg": "회피 뒤 피해",
+const STAT_NAMES := {"wdmg": "무기 공격력", "dmg": "피해 증가", "atk": "기본 공격 피해", "skill": "스킬 피해", "vessel": "자동 룬 피해",
+	"hp": "생명력", "hp_pct": "생명력", "guard": "받는 피해 감소", "regen": "생명력 회복", "rune": "최대 룬빛", "rune_regen": "룬빛 회복",
+	"crit": "치명타 확률", "crit_mul": "치명타 피해", "speed": "이동 속도", "cd": "재사용 대기시간 감소", "kill_hp": "처치 시 생명력",
+	"area": "스킬 범위", "elite_dmg": "정예·보스 피해", "crowd_dmg": "다수 적 피해", "flask": "숨등 회복량",
+	"after_hit_guard": "피격 후 받는 피해 감소", "dash_cd": "회피 재사용 대기시간 감소", "after_dash_dmg": "회피 후 피해",
 	"burn_up": "불씨 태운 피해", "payback": "막은 뒤 기술 피해", "ember_wide": "불씨 넓이", "wound_dmg": "상처 터짐 피해", "mark_dmg": "표식 적 피해",
 	"spread_dmg": "번진 표식 피해", "scatter": "표식 옮는 거리", "letter_dmg": "문자 터짐 피해", "letter_r": "문자 넓이", "ember_guard": "불씨 보호", "prey_rune": "사냥감 룬빛",
 	"recall_dmg": "창 거둠 피해", "orbit_dmg": "구슬 피해", "reread_dmg": "되읽은 문자 피해", "trace_dmg": "자취 피해"}
@@ -124,15 +124,15 @@ static func _font(f: String) -> Font:
 		"serif":
 			return UiKit.serif()
 		"sans":
-			return UiKit.SANS
-	return UiKit.SANS_R
+			return UiKit.body_b()
+	return UiKit.body()
 
 
 ## 글이 카드 폭을 넘으면 어절로 나눈 줄들(오른쪽 글이 있으면 그만큼 좁게).
 static func _wrapped(r: Dictionary) -> PackedStringArray:
 	var width := W - PAD * 2.0
 	if r.has("r"):
-		width -= UiKit.SANS_R.get_string_size(str(r["r"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 10.0
+		width -= UiKit.body().get_string_size(str(r["r"]), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_SMALL).x + 10.0
 	return UiKit.wrap_words(str(r["t"]), _font(str(r["f"])), int(r["s"]), width)
 
 
@@ -169,8 +169,8 @@ static func draw(ci: CanvasItem, at: Vector2, rs: Array[Dictionary], grade: int)
 			UiProbe.ds(ci, _font(str(row["f"])), Vector2(r.position.x + PAD, y - 6.0), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, row["c"])
 			if i == 0 and row.has("r"):
 				var rt := str(row["r"])
-				var rw := UiKit.SANS_R.get_string_size(rt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-				UiProbe.ds(ci, UiKit.SANS_R, Vector2(r.end.x - PAD - rw, y - 6.0), rt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiKit.BONE_DIM)
+				var rw := UiKit.body().get_string_size(rt, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_SMALL).x
+				UiProbe.ds(ci, UiKit.body(), Vector2(r.end.x - PAD - rw, y - 6.0), rt, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_SMALL, UiKit.BONE_DIM)
 	return r
 
 

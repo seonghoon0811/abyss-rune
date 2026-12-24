@@ -303,7 +303,7 @@ func test_crowd() -> void:
 	near(w.out_k(es[0], "combo", &""), base, 1e-4, "여섯은 아직")
 	es.append(_dummy(w, p + Vector2(0, 2.0)))
 	_step(w, 0.3)
-	near(w.out_k(es[0], "combo", &""), base + (1.0 - w._diff(es[0])) * 0.15, 1e-4, "여섯 넘게 = +15%를 한데 더함")
+	near(w.out_k(es[0], "combo", &""), base + (1.0 - w._diff(es[0])) * 0.3, 1e-4, "여섯 넘게 = +30%를 한데 더함")
 	World.release_made()
 
 
@@ -327,12 +327,16 @@ func test_spree() -> void:
 	_step(w, 0.05)
 	var at := w.player.pos + Vector2(10, 0)
 	var a0 := w.player.attack_speed()
-	for i in 9:
+	for i in 5:
 		_kill(w, _dummy(w, at + Vector2(0, 8.0 * i), 10.0))
-	eq(w.player.spree_t, 0.0, "아홉은 아직")
+	eq(w.player.spree_t, 0.0, "다섯은 아직")
 	_kill(w, _dummy(w, at + Vector2(30, 0), 10.0))
-	near(w.player.spree_t, 3.0, 1e-6, "1초 안에 열 = 3초")
-	near(w.player.attack_speed() - a0, 0.2, 1e-6, "공격 +20%")
+	near(w.player.spree_t, 3.0, 1e-6, "1초 안에 여섯 = 3초")
+	near(w.player.attack_speed() - a0, 0.35, 1e-6, "공격 +35%")
+	w.player.skill_cd[&"skill_q"] = 10.0
+	_step(w, 1.0)
+	near(10.0 - float(w.player.skill_cd[&"skill_q"]), 1.5, 0.05, "켜진 동안 쉬는 시간이 1.5배로 돎")
+	w.player.skill_cd[&"skill_q"] = 0.0
 	_step(w, 3.2)
 	eq(w.player.spree_t, 0.0, "3초 뒤 꺼짐")
 	World.release_made()
@@ -389,7 +393,7 @@ func test_auto_jump() -> void:
 	near(float(dealt[1]) / float(dealt[0]), 1.2 * (1.0 + 4 * 0.0), 0.01, "자동 룬 피해 +20%(지능 길 점은 피해 아님)")
 
 
-## 번갈아 쓰기(지능 9 가): 서로 다른 기술을 이어 쓰면 +10%씩(끝 30%), 같은 기술·5초 넘음 = 처음부터, 넓이 끝 60%에 함께.
+## 번갈아 쓰기(지능 9 가): 서로 다른 기술을 이어 쓰면 +20%씩(끝 60%), 같은 기술·5초 넘음 = 처음부터, 넓이 끝 60%에 함께.
 func test_variety() -> void:
 	var w := _world()
 	_lv(w, 12, "int=9:aa")
@@ -397,11 +401,11 @@ func test_variety() -> void:
 	p._tree_on_cast(&"skill_q", {"id": "a"}, false)
 	near(p.variety_area(), 0.0, 0.001, "첫 기술은 덤 없음")
 	p._tree_on_cast(&"skill_w", {"id": "b"}, false)
-	near(p.variety_area(), 0.1, 0.001, "다른 기술 +10%")
+	near(p.variety_area(), 0.2, 0.001, "다른 기술 +20%")
 	p._tree_on_cast(&"skill_q", {"id": "a"}, false)
 	p._tree_on_cast(&"skill_w", {"id": "b"}, false)
 	p._tree_on_cast(&"skill_q", {"id": "a"}, false)
-	near(p.variety_area(), 0.3, 0.001, "끝 30%")
+	near(p.variety_area(), 0.6 - p.tree_area(), 0.001, "끝 60%(지능 길 넓이와 더해)")
 	p._tree_on_cast(&"skill_q", {"id": "a"}, false)
 	near(p.variety_area(), 0.0, 0.001, "같은 기술 되풀이 = 처음부터")
 	p._tree_on_cast(&"skill_w", {"id": "b"}, false)
@@ -679,7 +683,7 @@ func test_vit_lamp_heal() -> void:
 	near(float(heal[1]) / float(heal[0]), 1.2, 0.001, "+20%")
 
 
-## 받는 피해 줄임: 둘러싸여도(9 나, 적 하나 2% 끝 16%) · 물러서지 않기(18 가, 절반 아래 15%) · 버티는 자세(28 나, 기술 중 10%) · 함께 60%까지.
+## 받는 피해 줄임: 둘러싸여도(9 나, 적 하나 3% 끝 24%, 보스는 다섯으로) · 물러서지 않기(18 가, 절반 아래 25%) · 버티는 자세(28 나, 기술 중 10%) · 함께 60%까지.
 func test_vit_guard() -> void:
 	var w := _world()
 	_lv(w, 30, "vit=28:bbab")
@@ -690,12 +694,19 @@ func test_vit_guard() -> void:
 	_step(w, 0.3)
 	eq(p.tree_near, 10, "4m 안 열")
 	p.hp = p.hp_max
-	near(p.tree_guard(), 0.16, 0.001, "둘러싸여도 끝 16%")
+	near(p.tree_guard(), 0.24, 0.001, "둘러싸여도 끝 24%")
 	p.hp = p.hp_max * 0.4
-	near(p.tree_guard(), 0.31, 0.001, "절반 아래면 +15%")
+	near(p.tree_guard(), 0.49, 0.001, "절반 아래면 +25%")
 	p.act = Player.Act.SKILL
-	near(p.tree_guard(), 0.41, 0.001, "기술 중이면 +10%")
+	near(p.tree_guard(), 0.59, 0.001, "기술 중이면 +10%")
 	p.act = Player.Act.FREE
+	for en: Enemy in w.enemies.duplicate():
+		en.pos = p.pos + Vector2(20, 0)
+	var boss := _dummy(w, p.pos + Vector2(2.5, 0))
+	boss.rank = "boss"
+	p.hp = p.hp_max
+	_step(w, 0.3)
+	near(p.tree_guard(), 0.15, 0.001, "보스 하나 = 다섯 몫")
 	p.growth._gear_sum["guard"] = 0.4
 	p.hp = p.hp_max * 0.4
 	var hp0 := p.hp
@@ -830,11 +841,11 @@ func test_broken_and_big_game() -> void:
 	near(w.tree.dmg_k(e) - k0, 0.25, 0.0001, "무력화 +25%")
 	e.state = Enemy.State.IDLE
 	e.rank = "elite"
-	near(w.tree.dmg_k(e) - k0, 0.12, 0.0001, "정예 +12%")
+	near(w.tree.dmg_k(e) - k0, 0.2, 0.0001, "정예 +20%")
 	World.release_made()
 
 
-## 땅울림(28 나): 룬빛 24 넘는 기술이 끝나면 0.1초 뒤 그 자리 3.5m가 한 적 합의 15%로 한 번 더(파수꾼 = 내 자리).
+## 땅울림(28 나): 룬빛 24 넘는 기술이 끝나면 0.1초 뒤 그 자리 3.5m가 한 적 합의 35%로 한 번 더(파수꾼 = 내 자리).
 func test_aftershock() -> void:
 	var w := _world()
 	_lv(w, 30, "str=28:bbbb")
@@ -862,11 +873,11 @@ func test_aftershock() -> void:
 				sk += float(ev["dmg"])
 	eq(_of(evs, &"tree_shock").size(), 1, "한 번 울림")
 	check(sk > 0.0, "기술이 맞힘")
-	near(shock, sk * 0.15, sk * 0.03, "그 기술 한 적 합의 15%")
+	near(shock, sk * 0.35, sk * 0.07, "그 기술 한 적 합의 35%")
 	World.release_made()
 
 
-## 되치는 마무리(40 나): 평타 마지막 타에 10초 안 마지막 기술(맺음 빼고)이 절반 세기로 다시 — 6초에 한 번.
+## 되치는 마무리(40 나): 평타 마지막 타에 10초 안 마지막 기술(맺음 빼고)이 절반 세기로 다시 — 3초에 한 번.
 func test_echo_last() -> void:
 	var w := _world()
 	_lv(w, 45, "str=40:bbbbb")
@@ -897,7 +908,7 @@ func test_echo_last() -> void:
 		if ev.get("kind") == &"hit" and int(ev["id"]) == e.id and str(ev.get("src", "")) == "skill":
 			echo += float(ev["dmg"])
 	near(echo, first * 0.5, first * 0.05, "절반 세기")
-	eq(_of(_last_swing(w), &"tree_echo").size(), 0, "6초 안엔 다시 안 함")
+	eq(_of(_last_swing(w), &"tree_echo").size(), 0, "3초 안엔 다시 안 함")
 	World.release_made()
 
 
@@ -921,7 +932,7 @@ func _tree_hits(evs: Array[Dictionary], how: String) -> Array[Dictionary]:
 	return out
 
 
-## 가벼운 발(4 나): 회피 뒤 2초 +20% — 이동 빠르기 끝 +40%에 함께.
+## 가벼운 발(4 나): 회피 뒤 2초 +30% — 이동 빠르기 끝 +40%에 함께.
 func test_after_dodge() -> void:
 	var w := _world()
 	_lv(w, 10, "agi=4:b")
@@ -929,7 +940,7 @@ func test_after_dodge() -> void:
 	var p := w.player
 	near(p.move_extra(), 0.0, 0.0001, "회피 전")
 	_dash_left(w)
-	near(p.move_extra(), 0.2, 0.0001, "회피 뒤 +20%")
+	near(p.move_extra(), 0.3, 0.0001, "회피 뒤 +30%")
 	p.haste_k = 0.3
 	near(p.move_extra(), 0.4, 0.0001, "바람길과 더해 끝 40%")
 	p.haste_k = 0.0
@@ -938,7 +949,7 @@ func test_after_dodge() -> void:
 	World.release_made()
 
 
-## 스치는 칼바람(9 나): 회피로 지나간 폭 2m 안 적마다 평타 한 대 × 1.5(한 번만), 길 밖은 안 맞음.
+## 스치는 칼바람(9 나): 회피로 지나간 폭 3m 안 적마다 평타 한 대 × 1.5(한 번만), 길 밖은 안 맞음.
 func test_dodge_cut() -> void:
 	var w := _world()
 	_lv(w, 10, "agi=9:bb")
@@ -993,13 +1004,13 @@ func test_far_crit() -> void:
 		var near_k := p.crit_k(a) - p.crit_mul
 		var far_k := p.crit_k(b) - p.crit_mul
 		if cid == "berserker":
-			eq([snappedf(near_k, 0.01), snappedf(far_k, 0.01)], [0.15, 0.0], "파수꾼: 가까운 적만")
+			eq([snappedf(near_k, 0.01), snappedf(far_k, 0.01)], [0.25, 0.0], "파수꾼: 가까운 적만")
 		else:
-			eq([snappedf(near_k, 0.01), snappedf(far_k, 0.01)], [0.0, 0.15], cid + ": 먼 적만")
+			eq([snappedf(near_k, 0.01), snappedf(far_k, 0.01)], [0.0, 0.25], cid + ": 먼 적만")
 		World.release_made()
 
 
-## 지나간 자리의 폭풍(40 나): 폭 3m 안 지나간 적마다 평타 한 바퀴(타마다), 3초에 한 번.
+## 지나간 자리의 폭풍(40 나): 폭 5m 안 지나간 적마다 평타 한 바퀴(타마다), 1.5초에 한 번.
 func test_dodge_storm() -> void:
 	var w := _world()
 	_lv(w, 45, "agi=40:bbbbb")
@@ -1026,7 +1037,7 @@ func test_dodge_storm() -> void:
 	e1.pos = p.pos + Vector2(-1.5, 0.9)
 	_step(w, 0.05)
 	var ev2 := _dash_left(w)
-	eq(_tree_hits(ev2, "dodge_storm").size(), 0, "3초 안엔 다시 안 함")
+	eq(_tree_hits(ev2, "dodge_storm").size(), 0, "1.5초 안엔 다시 안 함")
 	eq(_tree_hits(ev2, "dodge_cut").size(), 1, "(그 길 위에 적이 있었음 — 칼바람은 맞음)")
 	World.release_made()
 

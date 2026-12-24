@@ -198,8 +198,12 @@ func _make_player_view() -> void:
 	_add_lantern(socket if socket != null else player_view)
 
 
-## 규칙의 무기 이름(balance classes.*.weapon) → 그림 무기 종류.
-static func weapon_kind(w: String) -> String:
+## 규칙의 무기 이름(balance classes.*.weapon · kits.*.kind) → 그림 무기 종류.
+## 새 무기는 제 모델·동작이 생기면(KitView DATA) 그 종류를 그대로 — 그 전엔 직업 무기를 빌림(wip라 받는 판엔 안 나옴).
+## kit = false: 모닥불가 앉기처럼 새 무기 동작이 없는 장면(직업 무기로 앉힘).
+static func weapon_kind(w: String, kit := true) -> String:
+	if kit and KitView.ready(w):
+		return w
 	match w:
 		"bow", "dual_crossbow", "heavy_crossbow":   # 쌍석궁·대쇠뇌(12-23)는 모델 전이라 장궁을 빌려 그림(연출 전)
 			return "bow"
@@ -1008,7 +1012,7 @@ func _on_hit(e: Dictionary) -> void:
 		# 막힘(방패병·드랄 문짝): 쇠 불꽃만 크게 + 흰 충격 고리, 손맛 멈춤 없이 튕겨 나감(숫자는 작게 든 피해)
 		fx.spark(at - Vector3(dir.x, 0, dir.y) * 0.45, -dir, true)
 		fx.shock(at - Vector3(dir.x, 0, dir.y) * 0.45, 0.9, 0.18, Color(0.9, 0.9, 0.85))
-		fx.number(at + Vector3(0, h * 0.5 + 0.2, 0), float(e["dmg"]), false, false, true)
+		fx.number(at + Vector3(0, h * 0.5 + 0.2, 0), float(e["dmg"]), false, false, true, id)
 		if ev != null:
 			ev.bark("막음", Color(0.85, 0.85, 0.8), false)
 		return
@@ -1016,7 +1020,7 @@ func _on_hit(e: Dictionary) -> void:
 	# g1.3.130 타격 묶음(VfxKit): 네 갈래 번쩍 + 속도 방향 불티 줄 + 그 자리를 밝히는 빛 — 직업 빛 색으로
 	vfx.impact(at - Vector3(dir.x, 0, dir.y) * 0.2, Vector3(dir.x, 0, dir.y), _hit_color(e), big)
 	# g1.3.168(지적 13): 머리 위 이름·체력 막대·대사와 겹치지 않게 몸 가운데 높이에서 옆으로 튄다
-	fx.number(at + Vector3(0, h * 0.5 + 0.2, 0), float(e["dmg"]), crit, false, auto)
+	fx.number(at + Vector3(0, h * 0.5 + 0.2, 0), float(e["dmg"]), crit, false, auto, id)
 	if auto:
 		return   # 자동 스킬은 주인공 손을 멈추지 않는다(손맛 멈춤은 내 손으로 벤 것만)
 	if world.player.class_id != "berserker":
