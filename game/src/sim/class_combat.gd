@@ -179,6 +179,10 @@ func fire_fan(from: Vector2, dir: Vector2, p: Dictionary, src: String, key: Stri
 		tgt = seek_target(w.player.skill_to, from, skip)   # 흩어진 자취: 저마다 다른 적
 		if bool(p.get("seek_apart", false)) and tgt >= 0:
 			w.mods.claimed[tgt] = true
+	if bool(p.get("aimed", false)) and tgt >= 0:   # 한 적을 겨눈 큰 한 발(심장 파쇄탄·작살): 처음부터 그 적 쪽으로 — 빠른 탄은 휘어도 비껴가 버렸다
+		var te := w.enemy_by_id(tgt)
+		if te != null and te.pos.distance_to(from) > 0.3:
+			dir = (te.pos - from).normalized()
 	var spread_t: Array = []
 	if p.get("seek_spread") is Dictionary:   # 별찌: 둘레 적에게 나눠 쫓음(표식 적은 셋, 나머지 하나씩, 남으면 한 적에 최대 max)
 		spread_t = spread_targets(p["seek_spread"], n, from)

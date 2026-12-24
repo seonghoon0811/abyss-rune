@@ -36,6 +36,7 @@ var form: FormFx
 var staff: StaffFx
 var path: PathFx
 var evo: EvoFx
+var cannon: CannonFx              ## 대쇠뇌 기술 열둘
 var quality := 1
 var _rng := RandomNumberGenerator.new()
 var _now := 0.0
@@ -81,6 +82,9 @@ func setup(w: World, pv: ActorView, ef: EvoFx) -> void:
 		var b := n.find_child("bolt", true, false) as MeshInstance3D
 		_bolt_mesh.append([b.mesh, b.get_active_material(0)])
 		n.free()
+	cannon = CannonFx.new()
+	add_child(cannon)
+	cannon.setup(self)
 
 
 func _pool(mesh: Mesh, m: Material, n: int, shade: bool) -> MultiMesh:
@@ -164,11 +168,19 @@ func active() -> bool:
 
 
 func owns(z: Dictionary) -> bool:
-	return active() and str(z["kind"]) in ZONES and str(z.get("form", "")) == ""
+	return active() and (str(z["kind"]) in ZONES or cannon.owns(z)) and str(z.get("form", "")) == ""
+
+
+## 장판의 종류(사건의 kind 칸은 사건 이름으로 덮여 장판 종류를 못 읽는다).
+func _zone_kind(id: int) -> String:
+	for z: Dictionary in world.combat.zones:
+		if int(z["id"]) == id:
+			return str(z["kind"])
+	return str((_zones.get(id, {}) as Dictionary).get("kind", ""))
 
 
 func takes(style: String) -> bool:
-	return active() and SHOT.has(style)
+	return active() and (SHOT.has(style) or CannonFx.SHOT.has(style))
 
 
 ## 오른손 0 · 왼손 1 쇠뇌의 움직임(없으면 null).
@@ -230,6 +242,9 @@ func _spit(side: int, d: Vector3, k: float, c := DAWN) -> void:
 func on_event(e: Dictionary) -> bool:
 	if not active() or player_view == null or player_view.model == null:
 		return false
+	cannon.world = world
+	if cannon.on_event(e):
+		return true
 	var style := str(e.get("style", ""))
 	match e["kind"]:
 		&"proj_fire":
@@ -281,8 +296,9 @@ func on_event(e: Dictionary) -> bool:
 			_thorn_run(_v3(e["from"]), _v3(e["to"]))
 			return true
 		&"zone_tick":
-			if str(e["kind"]) != "spin_crossbows":
-				return str(e["kind"]) in ZONES
+			var zk := _zone_kind(int(e["id"]))
+			if zk != "spin_crossbows":
+				return zk in ZONES
 			_spin_shot(e)
 			return true
 		&"skill_strike":
@@ -474,6 +490,15 @@ func _melt(at: Vector3, r: float) -> void:   # 몸이 바람으로 풀리는 순
 func _ghost_drop(e: Dictionary) -> void:
 	var cap := 20 if quality > 1 else (10 if quality > 0 else 4)
 	var at := _v3(e["pos"])
+	if _zone_kind(int(e["id"])) == "wind_shadow":   # 가만히 서 있으면 잔상이 한자리에 겹쳐 하나로 보임 → 둘레를 돌며 하나씩 멈춰 선다(그림만)
+		for g: WindGhost in _ghost_zone.get(int(e["id"]), []):
+			if is_instance_valid(g) and Vector2(g.global_position.x - at.x, g.global_position.z - at.z).length() < 1.5:
+				var n := int(e["n"])
+				var q := (e["pos"] as Vector2) + Vector2.from_angle(2.39996 * n) * (2.4 + 0.2 * n)
+				if world.nav == null or world.nav.walkable(q):
+					_gale(at, _v3(q), 0.5)
+					at = _v3(q)
+				break
 	var m := player_view.model
 	if _ghosts.size() < cap:
 		var pl := world.player
@@ -481,8 +506,8 @@ func _ghost_drop(e: Dictionary) -> void:
 		var face := Vector2.from_angle(pl.facing)
 		var tf := player_view.global_transform
 		tf.origin = Vector3(at.x, tf.origin.y, at.z)
-		if str(e["kind"]) == "wind_shadow" and ne != null:
-			face = (ne.pos - (e["pos"] as Vector2)).normalized()
+		if _zone_kind(int(e["id"])) == "wind_shadow" and ne != null:
+			face = (ne.pos - Vector2(at.x, at.z)).normalized()
 			tf.basis = Basis(Vector3.UP, player_view.rotation.y - Vector2.from_angle(pl.facing).angle_to(face))
 		var g := WindGhost.take(m, tf, -_v3(face).normalized(), WIND)
 		add_child(g)
@@ -499,7 +524,7 @@ func _ghost_drop(e: Dictionary) -> void:
 
 ## 끝: 잔상이 한꺼번에 쏘고, 몸은 바람 줄로 풀려 주인에게 돌아간다.
 func _ghost_volley(e: Dictionary) -> void:
-	if str(e.get("kind", "")) == "wind_shadow" or str(e["to"]) == "cursor":
+	if _zone_kind(int(e["id"])) == "wind_shadow" or str(e["to"]) == "cursor":
 		player_view.after_clip("hx_snap")
 	var home := _v3(world.player.pos, 1.1)
 	for p: Vector2 in e["pts"]:
@@ -513,6 +538,10 @@ func _ghost_volley(e: Dictionary) -> void:
 	for g: WindGhost in _ghost_zone.get(int(e["id"]), []):
 		if is_instance_valid(g):
 			g.flash = 1.2
+			if str(e["to"]) == "cursor":   # 멈춰 선 잔상마다 겨눈 곳으로 한 줄기
+				var gp := g.global_position + Vector3(0, 1.2, 0)
+				var gd := (_v3(e["pos"], 1.0) - gp)
+				rune.fling(gp, gd / 0.12, 0.12, 0.12, Color(WIND, 1.5), 0.0, 0.0, 0.05)
 			g.leave(0.55)
 	rune._shake(0.25)
 
@@ -1166,15 +1195,17 @@ func render(dt: float) -> void:
 			_ghosts.erase(g)
 			g.queue_free()
 	_tick_brands(dt)
+	cannon.world = world
+	cannon.render(dt, world.combat != null and player_view != null and player_view.model != null and active())
 	if world.combat == null or player_view == null or player_view.model == null or not active():
-		if not _zones.is_empty() or not _shots.is_empty():
+		if not _zones.is_empty() or not _shots.is_empty() or cannon.busy():
 			clear_all()
 		return
 	_tick_shots()
 	var seen := {}
 	var thrown := false
 	for z: Dictionary in world.combat.zones:
-		if not owns(z):
+		if not owns(z) or cannon.owns(z):
 			continue
 		var id := int(z["id"])
 		seen[id] = true
@@ -1214,6 +1245,7 @@ func _tick_steam(dt: float) -> void:
 
 
 func clear_all() -> void:
+	cannon.clear_all()
 	for id: int in _zones.keys():
 		_off(_zones[id])
 	_zones.clear()

@@ -45218,7 +45218,7 @@
               "knock": 0.3,
               "seek": true,
               "turn_rate": 9.0,
-              "style": "heart_wedge",
+              "style": "heart_wedge", "aimed": true,
               "pulses": [
                 {
                   "delay": 0.35,
@@ -45472,7 +45472,7 @@
               "seek_strong": 6.0,
               "turn_rate": 9.0,
               "root": 3.0,
-              "style": "chain_harpoon",
+              "style": "chain_harpoon", "aimed": true,
               "bind": {
                 "kind": "chain_bind",
                 "r": 5.0,
@@ -45503,7 +45503,7 @@
               "seek_strong": 6.0,
               "turn_rate": 9.0,
               "root": 3.0,
-              "style": "chain_harpoon",
+              "style": "chain_harpoon", "aimed": true,
               "bind": {
                 "kind": "chain_bind",
                 "r": 5.0,
@@ -45534,7 +45534,7 @@
               "seek_strong": 6.0,
               "turn_rate": 9.0,
               "root": 3.0,
-              "style": "chain_harpoon",
+              "style": "chain_harpoon", "aimed": true,
               "bind": {
                 "kind": "chain_bind",
                 "r": 5.0,

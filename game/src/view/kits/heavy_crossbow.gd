@@ -6,7 +6,7 @@ const DATA := {
 	"model": {"main": {"scene": "res://assets/weapons/heavy_crossbow.glb", "side": "r"}},
 	"moves": "res://assets/characters/moves_heavy_crossbow.res",
 	"loco": {"idle": "hv_idle", "walk": "hv_walk", "run": "hv_run"},
-	"stops": {"hv_run": [[0.059, "hv_stop_l"], [0.5, "hv_stop_r"]]},
+	"stops": {"hv_run": [[0.059, "hv_stop_l"], [0.6, "hv_stop_r"]]},
 	"stride": {"hv_run": 6.56, "hv_walk": 1.03},
 	"loops": ["hv_idle", "hv_walk", "hv_run"],
 	"combo": [

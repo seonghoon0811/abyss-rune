@@ -105,7 +105,7 @@ var _pending: Array[Dictionary] = []
 ## 무기 바꾸기(12-23): 바꿔 쥐는 중인 무기 id("" = 안 바꿈)·남은 초·시작할 때 생명(맞으면 끊김)
 var swap_to := ""
 var swap_t := 0.0
-var swap_uid := 0   ## 바꿔 쥐면서 무기 칸에 낄 장비(0 = 없음)
+var swap_uid := 0   ## 바꿔 쥐면서 무기 칸에 낄 장비(0 = 없음, -1 = 무기 칸을 비움)
 var _gift_t := 0.0
 var _swap_hp := 0.0
 ## 보스·네임드가 굳힌 공격(g1.3.110): 예고 장판이 떠 있는 동안 기다렸다가 판정. {id, left, o(모양·자리·피해)}
@@ -290,6 +290,9 @@ func _tick_swap(moved: bool) -> void:
 			if i < 0 or player.growth.equip_from_bag(i) == "":
 				events.push(&"weapon_swap_cut", {})
 				return
+		elif swap_uid < 0 and not player.growth.unequip("weapon"):
+			events.push(&"bag_full", {"pos": player.pos})
+			return
 		set_weapon(wid)
 
 
@@ -341,6 +344,18 @@ func equip_gear(i: int, key := "") -> String:
 	return ""
 
 
+## 칸 k의 장비를 뺀다. 무기 칸을 비우면 직업의 첫 무기(맨 장비)로 돌아간다 — 역시 바꿔 쥐기를 거친다. 돌려줌 = 못 빼는 까닭.
+func unequip_gear(k: String) -> String:
+	if k == "weapon" and data.weapon() != data.default_weapon():
+		if player.growth.bag.size() >= player.growth.bag_size():
+			return "소지품이 가득 찼습니다"
+		return request_weapon(data.default_weapon(), -1)
+	if not player.growth.unequip(k):
+		return "소지품이 가득 찼습니다"
+	player.refresh_stats()
+	return ""
+
+
 ## 직업의 새 무기를 처음 만나는 길(12-24): growth.kit_gift_lv 레벨부터, 아직 받은 적 없는 무기를 하나씩 소지품에 넣어 준다.
 func _kit_gift() -> void:
 	var g := player.growth
@@ -351,13 +366,17 @@ func _kit_gift() -> void:
 	for wid: String in ks:
 		if wid == data.default_weapon() or bool((ks[wid] as Dictionary).get("wip", false)) or g.flags.has("kit_" + wid):
 			continue
+		var kind := str((ks[wid] as Dictionary).get("kind", ""))
+		if wid == data.weapon() or (g.bag + g.equip.values()).any(func(x: Dictionary) -> bool: return str(x.get("kind", "")) == kind):
+			g.flags["kit_" + wid] = true   # 이미 주워 가졌으면 또 주지 않음
+			continue
 		var c := (data.balance.get("gear", {}) as Dictionary).duplicate()
 		if c.is_empty():
 			return
 		c["own_weapon"] = 1.0
 		c["held_weapon"] = 1.0
 		var it := Gear.roll_item(c, maxi(g.level, 1), "named", rng, player.class_id, data.balance.get("classes", {}), g.next_uid, 2, "weapon", 2,
-			{}, str((ks[wid] as Dictionary).get("kind", "")))
+			{}, kind)
 		g.next_uid += 1
 		g.bag_add(it)
 		g.flags["kit_" + wid] = true

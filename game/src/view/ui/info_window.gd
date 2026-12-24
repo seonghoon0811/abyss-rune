@@ -316,6 +316,10 @@ func _press(action: String, arg: Variant) -> void:
 			var wi := world.bag_find(int(arg))
 			if wi >= 0:
 				_equip_try(wi)
+			elif int(arg) < 0:   # 첫 무기 장비가 없을 때: 무기 칸을 비워 첫 무기로
+				var ww := world.unequip_gear("weapon")
+				if ww != "":
+					world.events.push(&"gear_denied", {"why": ww})
 		"gear_equip":   # arg = 짐 번호(장비)
 			if stash_open:
 				world.stash_put(int(arg))
@@ -326,10 +330,9 @@ func _press(action: String, arg: Variant) -> void:
 			elif int(arg) >= 0 and int(arg) < g.bag.size():
 				_equip_try(int(arg))
 		"unequip":
-			if g.unequip(str(arg)):
-				pl.refresh_stats()
-			else:   # 짐이 가득 차 못 뺌 — 말없이 안 되면 고장처럼 보임
-				world.events.push(&"bag_full", {"pos": pl.pos})
+			var uw := world.unequip_gear(str(arg))
+			if uw != "":   # 못 뺀 까닭 — 말없이 안 되면 고장처럼 보임
+				world.events.push(&"gear_denied", {"why": uw})
 		"bag_filter":
 			bag_filter = str(arg)
 		"bag_sort":
@@ -955,7 +958,6 @@ func _bag_equip_cell(r: Rect2, key: String, glyph: String, label: String) -> voi
 	_hits.append([r, str(it["name"]), PackedStringArray(), Gear.grade_color(int(it["grade"])), true, it, null, "누르면 짐으로"])
 
 
-## 이 장비를 (key 칸에) 못 끼는 까닭 — 화면 알림 글.
 ## 소지품 i를 낀다(무기 종류가 다르면 바꿔 쥐기 시작). 못 끼면 까닭을 알린다 — 말없이 안 되면 고장처럼 보임(12-22 점검).
 func _equip_try(i: int, key := "") -> void:
 	var it: Dictionary = world.player.growth.bag[i]
@@ -964,6 +966,7 @@ func _equip_try(i: int, key := "") -> void:
 		world.events.push(&"gear_denied", {"why": why if why != "낄 수 없습니다" else _equip_why(it, key)})
 
 
+## 이 장비를 (key 칸에) 못 끼는 까닭 — 화면 알림 글.
 func _equip_why(it: Dictionary, key := "") -> String:
 	var g := world.player.growth
 	if str(it.get("slot", "")) == "weapon" and str(it.get("cls", g.class_id)) != g.class_id:
@@ -1994,7 +1997,7 @@ func _weapon_row(r: Rect2, w: Dictionary) -> void:
 	var nw := UiKit.serif().get_string_size(str(w["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
 	_text(Vector2(x0 + nw + 12.0, r.position.y + 27.0), str(tr.get("name", "")), 13, Color(UiKit.AMBER, 0.9 * a), UiKit.body_b())
 	var y := r.position.y + 50.0
-	for l in _clip_lines(str(tr.get("desc", "")), 13, ww, 3):
+	for l in _clip_lines(str(tr.get("desc", "")), 13, ww, 2 if r.size.y < 96.0 else 3):
 		_text(Vector2(x0, y), l, 13, Color(UiKit.BONE, 0.85 * a))
 		y += 18.0
 	_hits.append([Rect2(ic.position, Vector2(r.end.x - bw - 20.0 - ic.position.x, ic.size.y)), str(w["name"]), PackedStringArray([str(tr.get("name", "")), str(tr.get("desc", ""))]), UiKit.GOLD, 0])
@@ -2010,19 +2013,18 @@ func _weapon_row(r: Rect2, w: Dictionary) -> void:
 		while nm.length() > 1 and UiKit.body_b().get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x > bw + 6.0:
 			nm = nm.substr(0, nm.length() - 2) + "…"
 		Pane.text(self, Vector2(tx, r.position.y + 28.0), nm, 13, Gear.grade_color(int(it.get("grade", 1))).lightened(0.2), UiKit.body_b(), 1)
-		Pane.text(self, Vector2(tx, r.position.y + 46.0), "아이템 레벨 %d" % int(it.get("ilvl", 1)), 12, UiKit.BONE_DIM, UiKit.body(), 1)
 	if held:
-		Pane.text(self, Vector2(tx, br.get_center().y + 5.0), "장착 중", 15, Pane.GOLD, UiKit.serif(), 1)
+		Pane.text(self, Vector2(tx, br.get_center().y + 3.0 if not it.is_empty() else r.get_center().y + 5.0), "장착 중", 15, Pane.GOLD, UiKit.serif(), 1)
 	elif world.swap_to == id:
 		_button(br, "교체 중 · %.1f초" % maxf(world.swap_t, 0.0), "", null, false)
 		queue_redraw()
-	elif it.is_empty():
+	elif it.is_empty() and id != world.data.default_weapon():
 		Pane.text(self, Vector2(tx, br.get_center().y - 6.0), "보유한 %s 없음" % str(w["name"]), 13, UiKit.BONE_DIM, UiKit.body(), 1)
 	elif not world.player.is_calm():
 		_button(br, "전투 중 교체 불가", "", null, false)
 		queue_redraw()
 	else:
-		_button(br, "무기 교체", "weapon_hold", int(it.get("uid", 0)))
+		_button(br, "무기 교체", "weapon_hold", int(it.get("uid", -1)))
 
 
 ## 글을 너비 w에 n줄까지. 넘치면 n줄 안에서 끝나는 문장까지만, 그런 문장이 없으면 마지막 줄 끝을 「…」로(다 읽기 = 풍선).

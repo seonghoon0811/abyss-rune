@@ -169,7 +169,7 @@ func test_hx_table() -> void:
 			"%s: 레벨 %d · 룬빛 %d · 대기 %.1f" % [id, row[1], row[2], row[3]])
 		check(absf(float(a.get("time", 0.0)) - float(row[4])) < 0.01, "%s: 시간 %.2f" % [id, row[4]])
 		near(_sum(a), float(row[5]), 0.011, "%s: 한 적이 다 맞는 합 = 시트" % id)
-		check(str(a.get("weapon", "")) == "hx" and bool(a.get("wip", false)), "%s: 쌍석궁 · 연출 전(wip)" % id)
+		check(str(a.get("weapon", "")) == "hx" and not a.has("wip"), "%s: 쌍석궁 · 켜짐" % id)
 		check(str(a.get("icon_new", "")) != "" and str(a.get("desc", "")) != "", "%s: 새 그림 이름 · 설명" % id)
 		check(clips.has(StringName(id)), "%s: 동작 칸(장궁 것 빌림)" % id)
 		if str(row[6]) != "":
@@ -277,6 +277,10 @@ func test_gift_and_gear_is_weapon() -> void:
 	_still(w, 0.2)
 	eq(w.data.weapon(), "hx", "맞으면 끊김")
 	eq(str((w.player.growth.equip["weapon"] as Dictionary)["kind"]), "dual_crossbow", "끊기면 장비도 그대로")
+	eq(w.unequip_gear("weapon"), "", "무기 칸 비우기")
+	_still(w, 3.2)
+	eq(w.data.weapon(), "bow", "무기 칸이 비면 첫 무기")
+	check(not w.player.growth.equip.has("weapon") and w.bag_find(uid) >= 0, "쌍석궁은 소지품으로")
 
 
 func _still(w: World, secs: float) -> void:
@@ -284,11 +288,11 @@ func _still(w: World, secs: float) -> void:
 		w.step(PlayerCmd.new())
 
 
-## 쥐면: 몸이 쌍석궁(모양은 장궁을 빌림), 걸음 1.06배, 처음 칸 Q·W.
+## 쥐면: 몸이 쌍석궁, 걸음 1.06배, 처음 칸 Q·W.
 func test_hold_hx() -> void:
 	var w := _world()
 	eq(w.player.weapon, "dual_crossbow", "쥔 무기 모양")
-	eq(WorldView.weapon_kind(w.player.weapon), "bow", "그림은 장궁을 빌림(연출 전)")
+	eq(WorldView.weapon_kind(w.player.weapon), "dual_crossbow", "그림 = 쌍석궁(제 모델)")
 	near(w.player.speed, float(w.data.class_info()["player"]["speed"]) * 1.06, 0.01, "걸음 1.06배")
 	eq(str(w.player.skills[&"skill_q"]["id"]), "buchaetsal", "Q 쌍탄 폭주")
 
