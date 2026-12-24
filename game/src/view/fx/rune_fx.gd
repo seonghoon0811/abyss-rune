@@ -104,6 +104,8 @@ func setup(w: World, pv: ActorView, skill_fx: SkillFx, kit: VfxKit) -> void:
 	boom.build()
 	boom.blaze = _blaze
 	boom.blaze_arc = _blaze_arc
+	kit.flame = _blaze_beam
+	skill_fx.fx.blade = _blaze_slash
 	relic = RelicFx.new()
 	add_child(relic)
 	var q := QuadMesh.new()
@@ -501,6 +503,25 @@ func _blaze(at: Vector3, r: float, power: float, tall: float, life: float, to: V
 	var fire := clampf(0.62 + 0.3 * power, 0.7, 1.15)
 	_wait(delay, volume.bind(Vol.JET if jet else Vol.BURST, Vector3(at.x, maxf(at.y - r * 0.4, 0.0), at.z), to if jet else _flat(), half, clampf(life * 1.75, 0.5, 1.0), fire, 0.35 + smoke))
 	return true
+
+
+## 곧게 선 더운 빛 줄기(땅에서 솟거나 땅으로 내리꽂힘) → 땅에서 치솟는 불길. 막대로 그린 빛은 쓰지 않는다.
+func _blaze_beam(from: Vector3, to: Vector3, c: Color, width: float, life: float) -> bool:
+	var len := from.distance_to(to)
+	if not solid() or len < 0.8 or absf(to.y - from.y) < len * 0.6 or c.r < c.b * 1.1 or c.a < 0.3:
+		return false
+	var foot := from if from.y < to.y else to
+	if foot.y > 1.2:
+		return false
+	var tall := clampf(len * 0.5, 1.2, 4.6)
+	var r := clampf(width * 1.1 + tall * 0.26, 0.6, 2.4)
+	return _blaze(foot, r, clampf(c.a * 0.4, 0.4, 0.95), tall / r, life, Vector3.ZERO, 0.0, 0.5, 0.0)
+
+
+func _blaze_slash(at: Vector3, dir: Vector2, combo: int, reach: float, deg: float, c: Color, power: float) -> bool:
+	if c.r < c.b * 1.5:
+		return false
+	return _blaze_arc(at + Vector3(0, 0.9, 0), dir, reach, deg_to_rad(clampf(deg, 60.0, 330.0)) * (-1.0 if combo % 2 == 1 else 1.0), power * 0.6, 0.34, 0.0, 0.0)
 
 
 ## 칼이 그은 불. 눕힌 호는 고리 띠를 따라 머리가 달리고 꼬리가 밖으로 찢기고, 내려찍은 호는 앞으로 뿜는다.

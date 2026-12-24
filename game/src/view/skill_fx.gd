@@ -22,7 +22,7 @@ const WAVE_SHADER: Shader = preload("res://src/view/shaders/wave.gdshader")
 const WHIRL_SHADER: Shader = preload("res://src/view/shaders/whirl_wind.gdshader")
 const TEX_RADIAL: Texture2D = preload("res://assets/fx/crack_radial.png")
 const TEX_CONE: Texture2D = preload("res://assets/fx/crack_cone.png")
-const TEX_RUNE: Texture2D = preload("res://assets/fx/rune_circle.png")   ## 표식으로만 씀 — 룬 원은 RUNE_SEAL_SHADER가 그린다(g1.3.64)
+const TEX_RUNE: Texture2D = preload("res://assets/fx/rune_press.png")   ## 땅에 눌러 찍힌 룬 자국(4×3칸) — RUNE_SEAL_SHADER가 그린다
 const RUNE_SEAL_SHADER: Shader = preload("res://src/view/shaders/rune_seal.gdshader")
 const TEX_PUFF: Texture2D = preload("res://assets/fx/puff.png")
 const GREATSWORD: PackedScene = preload("res://assets/weapons/greatsword.glb")
@@ -1349,10 +1349,9 @@ func on_skill_strike(e: Dictionary) -> void:
 			_dust_ring(center, 8 + i * 2, r * 0.4, 3.0 + i, 0.6, 1.4 + 0.3 * i, 0.5)
 			if vfx != null:
 				vfx.sparks(center, Vector3.UP, Color(1.0, 0.58, 0.2), 10 + i * 4, 9.0 + 2.0 * i, 35.0, 0.55, 0.35, 10.0)
-				# 터진 틈에서 잿불이 솟구침(판정마다 더 높이 — 땅이 앞으로 차례로 터져 나가는 것이 보이게)
-				var top := center + Vector3(0, 1.8 + 0.7 * i, 0) - fwd * 0.2
-				vfx.beam(center + Vector3(0, 0.05, 0), top, Color(Color(1.0, 0.52, 0.16), 1.5), 0.32 + 0.08 * i, 0.22)
-				vfx.beam(center + Vector3(0, 0.05, 0), center + Vector3(0, 1.0 + 0.4 * i, 0), Color(DUST, 0.55), 0.9 + 0.2 * i, 0.4)
+				# 터진 틈에서 불이 치솟는다(판정마다 더 높고 넓게 — 땅이 앞으로 차례로 터져 나간다)
+				if rune_fx != null:
+					rune_fx.volume(RuneFx.Vol.RIFT if i < 2 else RuneFx.Vol.BURST, center, fwd, Vector3(r * 1.15, 1.7 + 0.9 * i, r * (0.75 + 0.15 * i)), 0.6 + 0.08 * i, 0.8, 0.8)
 				if i == 2:
 					vfx.star(center + Vector3(0, 0.8, 0), AMBER, 1.6, 0.12, 3.5)
 					vfx.light(center + Vector3(0, 0.6, 0), AMBER, 2.4, 6.0, 0.35)
@@ -1363,6 +1362,8 @@ func on_skill_strike(e: Dictionary) -> void:
 				var front := at + fwd * 1.2
 				fx.shock(front + Vector3(0, 0.08, 0), 2.2, 0.3, AMBER)
 				_impact.dust(front, 8, 0.4, 4.0, 1.2, 0.5, fwd, 0.25)
+				if rune_fx != null:   # 부딪힌 힘이 앞으로 뚫고 나간다
+					rune_fx.volume(RuneFx.Vol.JET, front + fwd * 1.3, fwd, Vector3(2.7, 2.1, 1.5), 0.5, 0.85, 0.7)
 				if vfx != null:
 					vfx.star(front + Vector3(0, 1.0, 0), AMBER, 1.6 if hit else 1.1, 0.12, 4.0)
 					vfx.sparks(front + Vector3(0, 0.9, 0), fwd, Color(1.0, 0.62, 0.24), 18 if hit else 8, 12.0, 90.0, 0.5, 0.28, 6.0)
@@ -1382,6 +1383,8 @@ func on_skill_strike(e: Dictionary) -> void:
 		&"paengi":   # 선회검 놓음: 칼은 ClassFx가 그린다 — 몸을 푼 자리에 흙먼지 고리 + 던진 쪽으로 쓸린 먼지
 			_dust_ring(at, 12, 0.5, 2.6, 0.5, 1.2, 0.45)
 			_impact.dust(at + fwd * 0.6, 3, 0.3, 3.0, 1.0, 0.4, fwd, 0.2)
+			if rune_fx != null:
+				rune_fx._blaze_arc(at + Vector3(0, 0.9, 0), dir, 2.6, 3.6, 0.8, 0.32, 0.0, 0.0)
 			shake_req = maxf(shake_req, 0.1)
 		&"kalbaram":   # 검풍 일섬: 칼바람이 떠날 때마다 휘두른 쪽으로 흙이 쓸림, 세 번째는 땅을 긁고 크게 흔들림
 			var i := int(e["i"])
@@ -1601,7 +1604,7 @@ func _decal(tex: Texture2D, at: Vector3, dir: Vector2, length: float, width: flo
 	mi.scale = _dec_base[i]
 	mi.material_override = _dec_seal[i] if tex == TEX_RUNE else _dec_glyph[i]
 	var m := mi.material_override as ShaderMaterial
-	m.set_shader_parameter(&"tex", tex)
+	m.set_shader_parameter(&"press" if tex == TEX_RUNE else &"tex", tex)
 	if tex == TEX_RUNE:
 		m.set_shader_parameter(&"seed", _rng.randf() * 10.0)
 	m.set_shader_parameter(&"hot", color)

@@ -37,7 +37,8 @@ void fragment() {
 	float n = textureLod(noise3, v_m * 0.42 + seed, 0.0).r;
 	float f = textureLod(noise3, v_m * 1.7 + seed, 0.0).g;
 	float gone = melt * 1.25 - 0.12 - (n * 0.7 + f * 0.3) * 0.95;
-	if (melt > 0.0 && gone > 0.0) {
+	gone += COLOR.b * smoothstep(0.02, 0.4, open) * 1.3;   // 껍질이 벌어지면 핵은 곧바로 타서 흩어진다(노란 공이 떠다니지 않게)
+	if ((melt > 0.0 || open > 0.02) && gone > 0.0) {
 		discard;
 	}
 	vec3 w = pow(abs(v_n), vec3(4.0));

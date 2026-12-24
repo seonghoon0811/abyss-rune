@@ -95,7 +95,13 @@ func _film(stand: Vector2, ahead: Vector2, f: PackedStringArray) -> void:
 	pl.hp_max = 99999.0
 	pl.hp = 99999.0
 	pl.facing = ahead.angle()
+	if pl.act == Player.Act.SKILL:   # 앞 기술이 아직 돌고 있으면 칸을 못 바꿔 앞 기술이 또 찍힌다
+		pl._end_skill()
+	pl.act = Player.Act.FREE
 	pl.skill_cd.clear()
+	if sid == "drop":
+		await _drop(stand, ahead, f)
+		return
 	g.learned[sid] = 5
 	g.evo.erase(sid)
 	if f.size() > 7 and f[7] != "":   # 여덟째 칸: 기술 변화(a·b·a2·b2)
@@ -156,6 +162,24 @@ func _film(stand: Vector2, ahead: Vector2, f: PackedStringArray) -> void:
 			root.get_texture().get_image().save_jpg(_out.path_join("%s_%03d.jpg" % [f[0], i]), 0.9)
 	print("%s: %d장 %.0f초" % [f[0], frames, float(Time.get_ticks_msec() - took) / 1000.0])
 	_hand.queue([])
+
+
+## 떨어진 장비(각인된·고대 유물)가 튀어 내려앉는 장면. 칸 = 이름|drop|-|…|초
+func _drop(stand: Vector2, ahead: Vector2, f: PackedStringArray) -> void:
+	for k in 5:
+		var at := stand + ahead * 3.2 + Vector2(-ahead.y, ahead.x) * (float(k) - 2.0) * 2.4
+		_world.loot.give_gear(_world, ["weapon", "helm", "weapon", "armor", "ring"][k], [3, 3, 4, 4, 2][k])
+		var d: Dictionary = _world.loot.drops[-1]
+		d["pos"] = at
+	var dt := 1.0 / FPS
+	for i in int(float(f[6]) * FPS):
+		_hand.play(dt)
+		root.disable_3d = not (_only.is_empty() or i in _only)
+		await process_frame
+		if _only.is_empty() or i in _only:
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_jpg(_out.path_join("%s_%03d.jpg" % [f[0], i]), 0.9)
+	_world.loot.clear()
 
 
 ## 둘레 clear m가 트이고 ahead 쪽이 곧게 트인 자리.

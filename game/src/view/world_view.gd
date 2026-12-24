@@ -39,6 +39,7 @@ var form_fx: FormFx                    ## 「다른 기술」이 된 변화의 �
 var staff_fx: StaffFx                  ## 점등사 기술의 모습(얼음 파도·어둠·태양의 창·등불·도약·탑)
 var path_fx: PathFx                    ## 전직 기술의 모습(제단·겁화·양단·샛별·시위·볕비)
 var evo_fx: EvoFx                      ## 기술 변화 셋째 묶음의 모습(돌기둥·봉화·바람길·별자리…)
+var axe_fx: AxeFx                      ## 양손도끼 기술의 모습(쪼개지는 땅·솟는 바위·룬 도끼날)
 var shield_fx: ShieldFx                ## 검과 방패 기술의 모습(판·성문·성벽)
 var art_fx: ArtFx                      ## 바탕 기술의 모습(화살·봉화·덫·번개살·서리 각인·검풍)
 var rune_fx: RuneFx                    ## 룬과 엮은 기술 이펙트: 연쇄 번개·폭발 불덩이·타는 땅
@@ -149,6 +150,10 @@ func setup(w: World) -> void:
 	shield_fx.setup(world, player_view, rune_fx, path_fx)
 	class_fx.shield_fx = shield_fx
 	art_fx.shield = shield_fx
+	axe_fx = AxeFx.new()
+	add_child(axe_fx)
+	axe_fx.setup(world, player_view, shield_fx)
+	class_fx.axe_fx = axe_fx
 	law_view = DeepLawView.new()
 	law_view.fx = fx
 	law_view.vfx = vfx
@@ -226,6 +231,7 @@ func rebuild_player() -> void:
 	evo_fx.player_view = player_view
 	art_fx.player_view = player_view
 	shield_fx.player_view = player_view
+	axe_fx.player_view = player_view
 	fx.tele.clear_all()
 	law_view.clear_all()
 	reach_fx.clear_all()
@@ -239,6 +245,7 @@ func rebuild_player() -> void:
 	path_fx.clear_all()
 	evo_fx.clear_all()
 	art_fx.clear_all()
+	axe_fx.clear_all()
 	shield_fx.clear_all()
 	breath_fx.actor = player_view
 	breath_fx.clear_all()
@@ -471,6 +478,7 @@ func rehearse(progress: Callable, foes := true) -> void:
 	path_fx.clear_all()
 	evo_fx.clear_all()
 	art_fx.clear_all()
+	axe_fx.clear_all()
 	shield_fx.clear_all()
 	breath_fx.clear_all()
 	law_view.clear_all()
@@ -541,6 +549,7 @@ func _swap_world(w: World) -> void:
 	evo_fx.world = w
 	art_fx.world = w
 	shield_fx.world = w
+	axe_fx.world = w
 
 
 ## 연습 상대: 모든 적 종류 하나씩 + 정예·네임드·보스(기술 예고 모양까지). 주인공 앞 둘레에 세운다.
@@ -605,6 +614,7 @@ func apply_graphics() -> void:
 		evo_fx.quality = graphics.fx_quality()
 		art_fx.quality = graphics.fx_quality()
 		shield_fx.quality = graphics.fx_quality()
+		axe_fx.quality = graphics.fx_quality()
 	_light_check = 0.0
 
 
@@ -635,7 +645,7 @@ func on_events(list: Array[Dictionary]) -> void:
 	for e in list:
 		if e["kind"] == &"skill_strike":
 			rune_fx.sigil(e)
-		if shield_fx.on_event(e):
+		if shield_fx.on_event(e) or axe_fx.on_event(e):
 			e["form_drawn"] = true
 			e["rune_drawn"] = true
 		elif evo_fx.on_event(e):
@@ -693,6 +703,7 @@ func on_events(list: Array[Dictionary]) -> void:
 				path_fx.clear_all()
 				evo_fx.clear_all()
 				art_fx.clear_all()
+				axe_fx.clear_all()
 				shield_fx.clear_all()
 				loot_view.terrain_h = Callable(map_view.terrain, "height_at") if map_view != null and map_view.terrain != null else Callable()
 			&"recall_done", &"portal_used":
@@ -1293,6 +1304,7 @@ func render(alpha: float) -> void:
 	path_fx.render(_dt)
 	evo_fx.render(_dt)
 	art_fx.render(_dt)
+	axe_fx.render(_dt)
 	shield_fx.render(_dt)
 	HitchLog.add(&"이펙트", te)
 	te = Time.get_ticks_usec()
@@ -2285,7 +2297,7 @@ var _portal_light: OmniLight3D
 var _portal_sigil: ShaderMaterial
 var _portal_seal: ShaderMaterial
 var _portal_t := 0.0             ## 문이 선 뒤 지난 시간(처음 1.2초는 문양이 그려지며 열린다)
-var _recall_disc: MeshInstance3D ## 귀환을 모으는 동안 발밑에 새겨지는 룬 원(rune_seal, reveal = 모은 양)
+var _recall_disc: MeshInstance3D ## 귀환을 모으는 동안 발밑에 새겨지는 숨등의 룬 자국(rune_seal, reveal = 모은 양)
 var _recall_sigil: MeshInstance3D
 var _recall_motes: CPUParticles3D
 var _recall_light: OmniLight3D
@@ -2397,6 +2409,8 @@ func _build_recall_fx() -> void:
 	_recall_disc.mesh = pm
 	var dm := ShaderMaterial.new()
 	dm.shader = SEAL_SHADER
+	dm.set_shader_parameter("press", SkillFx.TEX_RUNE)
+	dm.set_shader_parameter("cell", Vector2(3, 1))   # 귀환 = 숨등의 룬
 	dm.set_shader_parameter("seed", 0.37)
 	dm.set_shader_parameter("scorch", 0.55)
 	_recall_disc.material_override = dm
@@ -2505,6 +2519,8 @@ func _make_portal() -> Node3D:
 	seal.mesh = pm
 	_portal_seal = ShaderMaterial.new()
 	_portal_seal.shader = SEAL_SHADER
+	_portal_seal.set_shader_parameter("press", SkillFx.TEX_RUNE)
+	_portal_seal.set_shader_parameter("cell", Vector2(3, 1))
 	_portal_seal.set_shader_parameter("seed", 0.61)
 	_portal_seal.set_shader_parameter("scorch", 0.4)
 	_portal_seal.set_shader_parameter("heat", 0.45)

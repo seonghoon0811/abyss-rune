@@ -5,7 +5,7 @@
 // INSTANCE_CUSTOM: x = 종류(0 솟는 폭발 · 1 앞으로 뿜는 폭발 · 2 갈라진 땅에서 솟음 · 3 타는 땅 · 4 칼이 그은 불 ·
 //                  5 불회오리 · 6 뿜는 불줄기(원점에서 +x로) · 7 떠 있는 불덩이 · 8 먹구름 · 9 달리는 불의 벽(+x로) · 10 몸을 도는 불 셋(b = 도는 빠르기, a = 반지름)),
 //                  y = 나이(초), z = 진행 0~1(타는 땅·5~8은 사그라짐 0~1), w = 씨
-// COLOR: r = 불 밝기(0보다 작으면 불이 아니라 번개: 푸른빛, 부피 속에 실핏줄처럼 뻗는 전기 · 2보다 크면 불이 아니라 흙먼지: 2를 뺀 만큼 속에 빛이 돈다), g = 연기 짙기, b = 종류마다 다른 값(칼: 호 각 rad, 타는 땅: 띠 1), a = 칼: 바깥 반지름 m
+// COLOR: r = 불 밝기(0보다 작으면 불이 아니라 번개: 푸른빛, 부피 속에 실핏줄처럼 뻗는 전기 · 2보다 크면 불이 아니라 흙먼지: 2를 뺀 만큼 속에 빛이 돈다), g = 연기 짙기(3을 더하면 심연의 보랏빛 불), b = 종류마다 다른 값(칼: 호 각 rad, 타는 땅: 띠 1), a = 칼: 바깥 반지름 m
 shader_type spatial;
 render_mode blend_premul_alpha, unshaded, cull_front, depth_draw_never, depth_test_disabled, shadows_disabled, fog_disabled;
 
@@ -31,6 +31,8 @@ void vertex() {
 	v_pos = VERTEX;
 	v_k = INSTANCE_CUSTOM;
 	v_c = COLOR;
+	v_deep = step(2.9, v_c.g);
+	v_c.g -= 3.0 * v_deep;
 }
 
 vec2 nz(vec3 m) {
@@ -38,6 +40,8 @@ vec2 nz(vec3 m) {
 }
 
 // 흑체 띠: 식은 불은 검붉음, 뜨거운 속은 흰 노랑
+varying flat float v_deep;   // 1 = 심연의 보랏빛 불
+
 vec3 heat(float t) {
 	vec3 c = mix(vec3(0.0), vec3(0.55, 0.045, 0.004), smoothstep(0.04, 0.24, t));
 	c = mix(c, vec3(2.3, 0.5, 0.05), smoothstep(0.2, 0.48, t));
@@ -331,6 +335,7 @@ void fragment() {
 				continue;
 			}
 			vec3 e = earth ? dusk(f.y) * (v_c.r - 2.0) : heat(f.y) * v_c.r;
+			e = mix(e, vec3(e.r * 0.34 + e.b * 0.5, e.g * 0.32 + e.b * 0.3, e.r * 0.95), v_deep);
 			// 연기 그늘: 위쪽이 비었으면 밝고 막혔으면 어둡다 + 속불이 안에서 비침
 			float up = flame ? 0.6 : 1.0 - field(p + vec3(0.0, 0.5 / v_half.y, 0.0)).x * 0.8;
 			vec3 smoke = (earth ? vec3(0.05, 0.038, 0.026) : vec3(0.021, 0.017, 0.016)) * (0.25 + 1.5 * up);
