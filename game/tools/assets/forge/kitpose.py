@@ -7,6 +7,8 @@
   sw  ((x, y, z), (dx, dy, dz))     오른손: 쥔 자리(두 어깨 가운데에서 m) · 무기 축(자루 끝 → 날 끝 방향)
   of  같은 꼴 — 왼손 무기(쌍도끼)    lh s   왼손이 오른손 무기 자루의 s m 자리를 함께 쥠(양손도끼, 음수 = 자루 끝 쪽)
   sh  ((x, y, z), N, U)              왼팔 방패: 손 자리 · 앞면이 보는 쪽 · 위쪽. 아래팔이 방패와 한 몸이라 손목은 늘 곧다
+  ax·oax (x, y, z)   도끼날이 도는 축(오른손·왼손 무기). 날은 늘 축 × 무기 방향 쪽을 본다: (1,0,0) 내려찍기 · (0,1,0) 오른쪽→왼쪽 · (0,-1,0) 왼쪽→오른쪽 · (-1,0,0) 도끼 등
+  lw·lp                왼손이 자루를 쥔 몫 0~1 · 놓았을 때 왼 손목 자리
   yaw °                              온몸 돌림(회오리). 판·팔·발 자리도 같이 돌고, steps를 주면 디딘 발은 땅에 박힌다
 이음 = 단조 3차 곡선(PCHIP): 열쇠마다 멈춰 서지 않고 지나가며, 되돌아오는 자리에서만 멎는다 → 끊기는 로봇 느낌이 없음.
 몸이 먼저, 등이 다음, 무기가 마지막에 오도록 골반·등 곡선을 조금 앞당긴다(LEAD). 무기 곡선은 적은 시각 그대로(판정 순간).
@@ -417,6 +419,13 @@ def act(length, keys, base_pose=None, steps=None, disp=None, legs_from=None, loo
         d = dirs(kt, [x[1] for _, x in tr[k]], t)
         return mid + rot_y(p, yaw), rot_y(d, yaw)
 
+    def edge(k, d):
+        """도끼날이 볼 쪽 = 도는 축 × 무기 방향(너무 나란하면 아래)."""
+        if k not in tr:
+            return None
+        n = rot_y(dirs([a for a, _ in tr[k]], [x for _, x in tr[k]], t), yaw)
+        return u(np.cross(n, d)) * 2.2
+
     pole = rot_y(cur(tr, "pole", t), yaw) if "pole" in tr else None
     lpole = rot_y(cur(tr, "lpole", t), yaw) if "lpole" in tr else None
     if pole is None and np.abs(yaw).max() > 0:
@@ -425,7 +434,7 @@ def act(length, keys, base_pose=None, steps=None, disp=None, legs_from=None, loo
         lpole = rot_y(np.repeat([[0.75, -1.0, -0.25]], c.T, 0), yaw)
     if "sw" in tr:
         p, d = weapon("sw")
-        c = hold_weapon(c, "r", p, d, pole)
+        c = hold_weapon(c, "r", p, d, pole, edge("ax", d))
         if "lh" in tr:
             s = cur(tr, "lh", t)[:, 0]
             w = np.clip(cur(tr, "lw", t, 1.0)[:, 0], 0, 1) if "lw" in tr else np.ones(c.T)
@@ -443,7 +452,7 @@ def act(length, keys, base_pose=None, steps=None, disp=None, legs_from=None, loo
             c = two
     if "of" in tr:
         p, d = weapon("of")
-        c = hold_weapon(c, "l", p, d, lpole)
+        c = hold_weapon(c, "l", p, d, lpole, edge("oax", d))
     if "sh" in tr:
         kt = [a for a, _ in tr["sh"]]
         p = mid + rot_y(pchip(kt, [x[0] for _, x in tr["sh"]], t), yaw)
@@ -549,7 +558,7 @@ def gait_arms(run, keyf, k=60, look=0.0):
     return c, s, b
 
 
-def carry(run, sw=None, sh=None, of=None, lh=None, amp=1.0, sp=(0, 0, 0), damp=0.3, pole=None):
+def carry(run, sw=None, sh=None, of=None, lh=None, amp=1.0, sp=(0, 0, 0), damp=0.3, pole=None, ax=None, oax=None):
     """달리기·걷기에 무기 든 팔: 칸 = (자리, 방향…) 고정 + 걸음에 맞춘 흔들림. 다리와 반대 박자, 무기는 0.05초 늦게 따라온다."""
     c, s, b = gait_arms(run, None)
     T = c.T
@@ -570,14 +579,16 @@ def carry(run, sw=None, sh=None, of=None, lh=None, amp=1.0, sp=(0, 0, 0), damp=0
         y, z = v[:, 1] * np.cos(r) - v[:, 2] * np.sin(r), v[:, 1] * np.sin(r) + v[:, 2] * np.cos(r)
         return u(np.stack([v[:, 0], y, z], 1))
     if sw:
-        c = hold_weapon(c, "r", pos(sw[0], 1.0), dr(sw[1], 1.0), pole)
+        d = dr(sw[1], 1.0)
+        c = hold_weapon(c, "r", pos(sw[0], 1.0), d, pole, None if ax is None else u(np.cross(u(ax), d)) * 2.2)
         if lh is not None:
             f, a, z, gr = FRAME["r"]
             G, _ = M.fk(c)
             dd = M.qrot(G["hand_r"], np.repeat(a[None], T, 0))
             c = hold_weapon(c, "l", weapon_point(c, "r", (0, 0, 0)) + dd * lh, dd)
     if of:
-        c = hold_weapon(c, "l", pos(of[0], -1.0), dr(of[1], -1.0))
+        d = dr(of[1], -1.0)
+        c = hold_weapon(c, "l", pos(of[0], -1.0), d, None, None if oax is None else u(np.cross(u(oax), d)) * 2.2)
     if sh:
         c = hold_shield(c, pos(sh[0], -0.7), dr(sh[1], -0.4), np.repeat([u(sh[2])], T, 0))
     # 한 바퀴 고리: 첫 장 = 끝 장
@@ -588,7 +599,7 @@ def carry(run, sw=None, sh=None, of=None, lh=None, amp=1.0, sp=(0, 0, 0), damp=0
     return c
 
 
-def on_chest(clip, sw=None, sh=None, of=None, lh=None, w=None, side_out=0.0):
+def on_chest(clip, sw=None, sh=None, of=None, lh=None, w=None, side_out=0.0, reach=(1.0, 0.7)):
     """누운·넘어지는 몸에 무기 든 팔을 얹는다: 자리·방향을 가슴 틀(바로 선 서기의 가슴 = 모델 축)로 준다. 칸 = [(t, (자리, 방향…)), …]."""
     c = resample(clip)
     t = c.times
@@ -613,7 +624,7 @@ def on_chest(clip, sw=None, sh=None, of=None, lh=None, w=None, side_out=0.0):
     pole = M.qrot(q, np.repeat([[-0.75, -1.0, -0.25]], c.T, 0))
     lpole = M.qrot(q, np.repeat([[0.75, -1.0, -0.25]], c.T, 0))
     if sw:
-        p, d = lift(mid + tr(sw, 0), tr(sw, 1), 1.0)
+        p, d = lift(mid + tr(sw, 0), tr(sw, 1), reach[0])
         c = hold_weapon(c, "r", p, d, pole)
         if lh is not None:
             f, a, z, gr = FRAME["r"]
@@ -621,7 +632,7 @@ def on_chest(clip, sw=None, sh=None, of=None, lh=None, w=None, side_out=0.0):
             dd = M.qrot(G["hand_r"], np.repeat(a[None], c.T, 0))
             c = hold_weapon(c, "l", weapon_point(c, "r", (0, 0, 0)) + dd * lh, dd, lpole)
     if of:
-        p, d = lift(mid + tr(of, 0), tr(of, 1), 0.7)
+        p, d = lift(mid + tr(of, 0), tr(of, 1), reach[1])
         c = hold_weapon(c, "l", p, d, lpole)
     if sh:
         c = hold_shield(c, mid + tr(sh, 0), tr(sh, 1), tr(sh, 2))

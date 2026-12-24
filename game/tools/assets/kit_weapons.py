@@ -709,7 +709,7 @@ def axe_head(name, box, ppm, blade, socket, crack, core, cuts, arcs, notch, thic
     vein = np.clip(1 - np.abs(n3) / 0.26, 0, 1)
     fc.z = fc.z * (1 - well) + well * (thick * 1.25 - 0.012 + 0.012 * np.sqrt(np.clip(1 - (dist / cr) ** 2, 0, 1)) - 0.007 * vein)
     fc.paint(well, STONE)
-    fc.ember = np.maximum(fc.ember, well * np.clip(0.16 + 0.95 * vein, 0, 1))
+    fc.ember = np.maximum(fc.ember, well * np.clip(0.10 + 0.70 * vein, 0, 1))
     # 틈: 돌 뭉치와 날 사이 깊은 골, 바닥이 탐
     ck = f.line(smooth(crack, 8, closed=False)) + wob
     c2 = (1 - step(ck, 0.004, 0.009)) * step(sd, 0.004, 0.010)
