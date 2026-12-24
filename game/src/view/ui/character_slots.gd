@@ -121,8 +121,9 @@ func _show_people(new_ones: bool) -> void:
 				continue
 			_who.append(i)
 			var cid := str(m.get("class", data.class_ids()[0]))
-			var w := str((SaveStore.read(i).get("growth", {}) as Dictionary).get("weapon", ""))
-			list.append({"cid": cid, "kind": WorldView.weapon_kind(w if w != "" else data.default_weapon(cid))})
+			# 모닥불가 앉기·일어섬은 직업 무기 동작뿐(hearth.py) — 새 무기를 쥔 채 저장했어도 직업 무기로 앉힘
+			# (저장의 weapon은 무기 id라 "hx"가 대검으로 그려지던 것도 같이 바로잡음)
+			list.append({"cid": cid, "kind": WorldView.weapon_kind(str(data.class_info(cid).get("weapon", "")), false)})
 	_edit.visible = false
 	_edit.release_focus()
 	if stage != null:

@@ -256,6 +256,20 @@ static func form_clip(pl: Player, base: Dictionary) -> Dictionary:
 	return FORM_CLIPS.get(str((pl.skills.get(pl.skill_key, {}) as Dictionary).get("form", "")), base)
 
 
+## 쥔 새 무기의 동작 칸(KitView DATA: combo·dash·skills — 무기 파일마다 따로). 아직 비었거나 직업 무기면 {}.
+## 무기 파일에 없는 기술(직업 공통 룬 글자·낱말 등)은 직업 칸에서 찾는다(skills를 직업 것 위에 겹침).
+static func kit_clips(pl: Player) -> Dictionary:
+	var kd := KitView.of(pl.weapon)
+	if kd.is_empty() or not kd.has("combo"):
+		return {}
+	var base: Dictionary = CLASS_CLIPS.get(pl.class_id, {})
+	var sk: Dictionary = (base.get("skills", SKILL_CLIPS) as Dictionary).duplicate()
+	sk.merge(kd.get("skills", {}), true)
+	var out := kd.duplicate()
+	out["skills"] = sk
+	return out
+
+
 ## 이 직업의 평타 동작 목록(파수꾼 = COMBO_CLIPS).
 static func combo_clips(cid: String) -> Array:
 	return (CLASS_CLIPS[cid]["combo"] as Array) if CLASS_CLIPS.has(cid) else COMBO_CLIPS
@@ -459,8 +473,9 @@ func _drive_player(pl: Player) -> void:
 		_last_combo = pl.combo_i
 		_last_act_t = pl.act_t
 		return
-	if CLASS_CLIPS.has(pl.class_id):
-		_drive_class(pl, CLASS_CLIPS[pl.class_id], new_act)
+	var kd := kit_clips(pl)
+	if not kd.is_empty() or CLASS_CLIPS.has(pl.class_id):
+		_drive_class(pl, kd if not kd.is_empty() else CLASS_CLIPS[pl.class_id], new_act)
 		_last_act = act
 		_last_combo = pl.combo_i
 		_last_act_t = pl.act_t
@@ -588,6 +603,10 @@ func _body_override(pl: Player, act: int) -> bool:
 
 ## 직업 글자를 붙인 동작 이름(파수꾼 b · 길잡이 h · 점등사 m).
 func _cls_clip(pl: Player, head: String) -> String:
+	var hurt: Dictionary = KitView.of(pl.weapon).get("hurt", {})
+	var key := str({"x_stag_": "stagger", "x_knock_": "knock", "x_rise_": "rise"}.get(head, ""))
+	if hurt.has(key) and model.anim.has_animation(str(hurt[key])):
+		return str(hurt[key])   # 새 무기: 무기 쥔 채 맞음·넘어짐·일어남(KitView hurt)
 	return head + str({"hunter": "h", "mage": "m"}.get(pl.class_id, "b"))
 
 
@@ -608,6 +627,8 @@ func _drive_class(pl: Player, cc: Dictionary, new_act: bool) -> void:
 			model.set_speed(pl.cur_speed)
 		Player.Act.SKILL:
 			var sc: Dictionary = form_clip(pl, (cc["skills"] as Dictionary).get(pl.skill_id, {}))
+			if sc.is_empty():   # 파수꾼 룬 글자(새 무기를 쥐었을 때 — 직업 칸 밖)
+				sc = GLYPH_CLIPS.get(str((pl.skills.get(pl.skill_key, {}) as Dictionary).get("glyph", "")), {})
 			if (new_act or pl.act_t < _last_act_t) and not sc.is_empty():
 				_start_clip(sc, 0.06)
 			_tick_clip()

@@ -5,6 +5,22 @@
 
 ---
 
+## g1.3.560 — 2026-12-24 · 새 무기 그림 묶음 틀(무기마다 파일 하나) — 검과 방패·양손도끼·쌍도끼·쌍석궁·대쇠뇌 공통
+
+- 왜: 성훈 님 12-24 「아직 안된거 전부 수정」 — 새 무기 다섯을 모델·쥐기·평타·기술 동작·이펙트까지 하나씩 끝내 켜기로 함.
+  파수꾼 무기 셋(이 스레드)과 쇠뇌 둘(쇠뇌 스레드)이 동시에 만들므로 같은 표·같은 glb를 고치지 않게 틀부터.
+- 무엇:
+  - src/view/kits/kit_view.gd(KitView): 무기 종류(Player.weapon) → src/view/kits/<종류>.gd의 DATA. 칸 = model(main·off 손 틀 기준),
+    moves(무기 동작 묶음 .res), loco·stops, combo·dash·skills, hurt, loops, stride. 다섯 파일은 빈 DATA로 둠(비면 예전처럼 직업 무기를 빌림).
+  - CharacterModel: _add_kits(무기 동작 묶음을 주인공 동작 묶음에 더함, 이름 겹치면 오류) · _attach_kit(오른손 main + 왼손 off — weapon_off)
+    · loco_of · stride()가 무기 값까지 · 멈춤 동작 무기 것까지.
+  - ActorView.kit_clips: 쥔 무기의 평타·피하기·기술 칸(무기 파일에 없는 기술은 직업 칸), 맞음·넘어짐·일어남(hurt), 파수꾼 룬 글자는 GLYPH_CLIPS.
+  - WorldView.weapon_kind: 채운 무기는 제 종류 · kit=false면 직업 무기(모닥불가 앉기). 캐릭터 고르기 모닥불은 직업 무기로 앉힘
+    (저장의 무기 id "hx"가 대검으로 그려지던 것도 같이 바로잡음).
+  - 굽기: motion_forge.write(clips, out_path) → tools/anim/kit_moves.gd(임시 glb → assets/characters/moves_<종류>.res, 같은 이름만 바꿈).
+- 시험: tests/unit/test_kit_view.gd(3 · 25 확인) — 빈 묶음 = 빌림, 채운 묶음 = 무기 것, 무기 파일에 없는 기술은 직업 칸.
+  test_motions·test_character·test_wip 그대로 통과.
+
 ## g1.3.556 — 2026-12-24 · 길잡이 전직 기술 셋 켬(제 동작 + 이펙트) · 파수꾼 전직 넷은 이펙트가 몸을 가려 보류
 
 - 왜: 이펙트 스레드 12-24 알림 — 전직 일곱의 이펙트를 PR 54(n8oeog)에 올림, wip 떼기는 동작 스레드 몫.
