@@ -103,6 +103,9 @@ func play(dt: float) -> bool:
 			hand.point(_spot)
 	var over := false
 	if kind == "equip":   # [칸, 기술 id] 스킬 창에서 끼우는 셈(기술 이어 찍기)
+		if _w.player.act == Player.Act.SKILL:   # 앞 기술의 몸짓이 남아 있으면 끝날 때까지 기다렸다 끼운다(기술 중에는 못 바꿈)
+			_feed(hand.raw(_w, cmd, dt), dt)
+			return true
 		if not _w.player.equip_skill(StringName(str(s[1])), str(s[2])):
 			print("못 끼움 ", s)
 		_w.player.skill_cd[StringName(str(s[1]))] = 0.0   # 같은 칸에 여러 기술을 이어 찍을 때 앞 기술의 대기를 물려받지 않게

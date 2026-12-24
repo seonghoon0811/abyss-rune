@@ -111,3 +111,34 @@ func test_failure_is_told() -> void:
 	check(not SaveStore.write(0, _level(1)) and SaveStore.failed, "실패를 알림")
 	DirAccess.remove_absolute("user://test_save_block")
 	_done()
+
+
+## 캐릭터 고르기: 아무도 안 고르면 삭제가 없고, 눌려도 안 지워진다. 읽을 수 없는 칸은 비워도 파일이 남는다.
+func test_delete_needs_selection() -> void:
+	_setup()
+	SaveStore.write(0, _level(5))
+	_raw(SaveStore.path(1), "{깨짐")
+	var cs := CharacterSlots.new()
+	cs._metas = SaveStore.list()
+	cs._who = [0] as Array[int]
+	cs.fresh = false
+	cs.sel = -1
+	eq(cs._sel_slot(), -1, "고른 캐릭터 없음")
+	for k in 2:
+		cs._on_button("del:0")
+		cs._on_button("del:1")
+	check(SaveStore.exists(0) and SaveStore.exists(1), "안 고르고 누르면 아무것도 안 지워짐")
+	cs.sel = 0
+	for k in 2:
+		cs._on_button("del:1")
+	check(SaveStore.exists(1), "고른 캐릭터가 아닌 칸은 안 지워짐")
+	SaveStore.set_aside(1)
+	check(not SaveStore.exists(1), "비운 칸은 빈 칸")
+	var kept := 0
+	for f in DirAccess.get_files_at(SaveStore.dir):
+		if f.begins_with("slot_1.json.lost-"):
+			kept += 1
+			DirAccess.remove_absolute(SaveStore.dir + "/" + f)
+	eq(kept, 1, "읽을 수 없던 파일은 남음")
+	cs.free()
+	_done()
