@@ -38,7 +38,7 @@ def run(m,d,rt,spd,tempo,minlead,seed=0,start=0.0,dash=False):
             v=p-boss; L=np.hypot(*v); leap=p.copy() if L<=lp['max'] else boss+v/L*lp['max']
         if acts and t>=acts[0]['t']:
             a=acts.pop(0); v=p-boss; L=max(np.hypot(*v),1e-6)
-            boss=p+v/L*a['dist'] if a.get('to')=='behind' else p-v/L*a['dist']; q=p-boss; face=math.atan2(q[1],q[0])
+            boss=p+v/L*a.get('dist',2.0) if a.get('to')=='behind' else p-v/L*a.get('dist',2.0); q=p-boss; face=math.atan2(q[1],q[0])
         for lg in m.get('lunges',[]):
             if lg[0]<t<=lg[1]: boss=boss+np.array([math.cos(face),math.sin(face)])*lg[2]*DT/tempo/(lg[1]-lg[0])
         frozen=any(s['t']-lead[i]<=t<=s['t']+.1 for i,s in enumerate(st)) or leap is not None
