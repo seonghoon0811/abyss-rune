@@ -36,7 +36,8 @@ const EMBLEM_ORDER := ["greatsword", "bow", "staff"]   ## build_ui_art.CLASS_EMB
 ## 부위 실루엣 묶음 순서(build_ui_art.EQUIP_GLYPHS와 같게) — 4열, 한 칸 128px
 const GLYPH_ORDER := ["helm", "armor", "gloves", "boots", "amulet", "ring", "greatsword", "bow", "staff", "record", "rune", "bag"]
 ## 장비 칸 8(성장 설계 v2 6-1): 무기(= 룬 그릇) · 투구 · 갑옷 · 장갑 · 장화 · 목걸이 · 반지 2
-const WEAPON_GLYPH := {"greatsword": "greatsword", "bow": "bow", "staff": "staff", "dual_crossbow": "dual_crossbow", "heavy_crossbow": "heavy_crossbow"}
+const WEAPON_GLYPH := {"greatsword": "greatsword", "bow": "bow", "staff": "staff", "dual_crossbow": "dual_crossbow", "heavy_crossbow": "heavy_crossbow",
+	"sns": "sns", "greataxe": "greataxe", "dual_axe": "dual_axe"}
 const BAG_TABS := [["gear", "장비"], ["rune", "룬"], ["record", "기록"]]
 const LINE := Color(0.36, 0.28, 0.18, 0.4)
 const PANE_BAG: Texture2D = preload("res://assets/ui/pane/bag.png")
