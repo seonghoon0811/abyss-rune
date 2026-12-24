@@ -607,7 +607,7 @@ func _land(at: Vector3, r: float) -> void:
 	for k in 6:
 		var o := PathFx._flat_at(TAU * k / 6.0 + _r(-0.2, 0.2))
 		path.crack(at, o, r * _r(0.6, 1.0), 0.13, 2.2, EvoFx.GOLD_RIFT)
-	rune.boom.shell(at, r * 0.8, WIND, 0.3, 0.1, 0.5, 0.4, 1.7, 0.9, 0.6)
+	rune.boom.shell(at, r * 0.5, WIND, 0.3, 0.1, 0.5, 0.35, 1.7, 0.9, 0.6)
 	evo._dust(at, 9, Vector3.ZERO, 1.3)
 	evo._rocks(at, 7, 5.0, GOLD, 0.2)
 	for i in 10:   # 뒤늦게 떨어지는 탄피

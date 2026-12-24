@@ -9,8 +9,8 @@ const FIRE_L := RuneFx.FIRE_L
 const DAWN := BoltFx.DAWN
 const DAWN_L := BoltFx.DAWN_L
 const VOLT := Color(0.72, 0.62, 1.0)       ## 보랏빛 도는 흰 번개
-const GHOST := Color(0.36, 0.66, 1.0)
-const GATE := Color(0.42, 0.72, 1.0)       ## 신살의 창: 청백 문
+const GHOST := Color(0.28, 0.62, 1.0)      ## 빨강이 0.3을 넘으면 BoomFx.shell이 눈보라 연기로 그린다
+const GATE := Color(0.29, 0.66, 1.0)       ## 신살의 창: 청백 문
 const WISP: Shader = preload("res://src/view/shaders/fx_wisp.gdshader")
 const MOLTEN: Shader = preload("res://src/view/shaders/fx_molten.gdshader")
 const ZONES := ["iron_spike", "shock_net", "dawn_beam", "molten_trail", "molten_pool", "chain_bind"]
@@ -134,7 +134,7 @@ func _blow(d: Vector3, k: float, c := DAWN, smoke := true) -> void:
 	b._spit(0, d, 1.6 * k, c)
 	var at := b._muzzle(0)
 	var foot := _v3(world.player.pos)
-	rune.boom.shell(at + d * 0.5 * k - Vector3(0, 0.35, 0), 0.62 * sqrt(k), c, 0.2, 0.06, 1.1, 0.9, 1.6, 0.8, 0.3, d, 0.95)
+	rune.boom.shell(at + d * 0.5 * k - Vector3(0, 0.35, 0), 0.62 * sqrt(k), GATE if c.b > c.g and c.g > c.r else c, 0.2, 0.06, 1.1, 0.9, 1.6, 0.8, 0.3, d, 0.95)
 	for i in int(9.0 * k) if _hi() else 4:
 		rune.fling(at, d.rotated(Vector3.UP, _r(-0.6, 0.6)) * _r(6.0, 19.0) + Vector3(0, _r(-1.0, 4.0), 0), _r(0.03, 0.08), _r(0.12, 0.3), Color(c.r, c.g * 0.8, c.b * 0.6, 1.5), 9.0, 2.0, 0.07, 0.0, 0.0, 0.6)
 	if smoke:
@@ -418,7 +418,7 @@ func _hit(style: String, at: Vector3, d: Vector3) -> void:
 	match style:
 		"iron_spike", "god_spear":
 			var big := style == "god_spear"
-			var c := Color(0.6, 0.8, 1.0) if big else DAWN
+			var c := GATE if big else DAWN
 			rune.boom.shell(at - Vector3(0, 0.6, 0), 1.7 if big else 1.0, c, 0.26, 0.07, 1.1, 1.1, 1.7, 0.9, 0.2, d, 0.8)
 			for i in 12 if _hi() else 5:
 				rune.fling(at, (d + _flat() * 0.6 + Vector3(0, _r(-0.1, 0.8), 0)).normalized() * _r(8.0, 20.0), _r(0.04, 0.09), _r(0.15, 0.32), Color(c.r, c.g * 0.85, c.b * 0.8, 1.6), 9.0, 1.5, 0.07, 0.0, 0.0, 0.4)
@@ -569,7 +569,7 @@ func _shot_move(style: String, rec: Dictionary, at: Vector3, last: Vector3, x: V
 		evo._dust(p - side * 0.5, 1, -side, 1.0 * grow)
 		if style != "heart_wedge":
 			evo._rocks(p, 2, 4.0 * grow, Color(c.r, c.g, c.b), 0.4, x)
-			rune.boom.shell(p + Vector3(0, 0.5, 0), 0.7 * grow, Color(c.r, c.g, c.b), 0.2, 0.05, 0.5, 1.0, 2.0, 0.6, 0.3, x, 0.95)
+			rune.boom.shell(p + Vector3(0, 0.5, 0), 0.7 * grow, GATE if style == "god_spear" else Color(c.r, c.g, c.b), 0.2, 0.05, 0.5, 1.0, 2.0, 0.6, 0.3, x, 0.95)
 		if style == "god_spear":
 			var s := side * (1.0 if _rng.randf() < 0.5 else -1.0)
 			_zap(at - x * _r(0.0, 3.0), p + s * _r(1.0, 2.4) + Vector3(0, 0.1, 0), 0.4, _r(0.12, 0.24), 1.1)
