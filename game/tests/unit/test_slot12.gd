@@ -52,15 +52,39 @@ func test_offhand_locked_without_kit() -> void:
 
 func test_drops_cover_new_slots() -> void:
 	var w := _world()
+	var classes: Dictionary = w.data.balance["classes"]
 	var seen := {}
+	var kinds := {}
 	var rng := Rng.new(5)
 	for i in 600:
-		var it := Gear.roll_item(w.data.balance["gear"], 20, "named", rng, w.player.class_id, w.data.balance["classes"], 2000 + i)
+		var it := Gear.roll_item(w.data.balance["gear"], 20, "named", rng, w.player.class_id, classes, 2000 + i)
 		seen[str(it.get("slot", ""))] = int(seen.get(str(it.get("slot", "")), 0)) + 1
+		if str(it.get("slot", "")) == "offhand":
+			kinds[str(it["kind"])] = true
 	print("  떨굼 600개 부위별: %s" % str(seen))
 	for s: String in ["shoulder", "pants", "belt", "helm", "ring", "weapon"]:
 		check(int(seen.get(s, 0)) > 0, "%s 떨어짐" % s)
-	check(int(seen.get("offhand", 0)) == 0, "보조 칸 없는 직업엔 보조 장비 안 떨어짐")
+	check(kinds.has("shield") and kinds.has("axe") and kinds.size() == 2, "파수꾼 보조는 방패와 손도끼 둘 다 떨어짐(%s)" % str(kinds.keys()))
+	for i in 600:   # 점등사는 보조를 쥘 무기가 아직 없음
+		var it := Gear.roll_item(w.data.balance["gear"], 20, "named", rng, "mage", classes, 4000 + i, 0, "", 3)
+		if str(it["slot"]) == "offhand":
+			check(false, "보조 칸 없는 직업엔 보조 장비 안 떨어짐")
+			return
+	check(true, "보조 칸 없는 직업엔 보조 장비 안 떨어짐")
+
+
+## 떨어지는 보조마다 우리말 이름과 계열이 있음(12-24: 방패가 "shield"로 떨어지던 것).
+func test_offhand_has_names() -> void:
+	var w := _world()
+	var cfg: Dictionary = w.data.balance["gear"]
+	var classes: Dictionary = w.data.balance["classes"]
+	for cls: String in ["berserker", "hunter", "mage"]:
+		for kind: String in Gear.offhand_kinds(classes, cls):
+			check(not (cfg["families"] as Dictionary).get(kind, []).is_empty(), "%s 계열 있음" % kind)
+			for lv: int in [1, 20, 50, 80]:
+				for f: Dictionary in cfg["families"].get(kind, []):
+					var nm := Gear.base_name(cfg, kind, lv, str(f["id"]))
+					check(nm != "" and nm != kind, "%s %d레벨 이름(%s)" % [kind, lv, nm])
 
 
 func test_new_slot_lines_scaled() -> void:
