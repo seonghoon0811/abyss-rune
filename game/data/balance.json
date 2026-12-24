@@ -67783,7 +67783,7 @@
       "drill": {
         "name": "단련",
         "stat": "rank",
-        "text": "%s 랭크 +1(배운 기술만)",
+        "text": "%s 랭크 +1 (습득한 스킬)",
         "pct": false,
         "slots": [
           "amulet",
@@ -67952,7 +67952,7 @@
       "mow": {
         "name": "쓸기",
         "stat": "crowd_dmg",
-        "text": "다수 적 피해 +%s%% (둘레에 적 여섯 넘게)",
+        "text": "다수 적 피해 +%s%% (주변 적 7 이상)",
         "pct": true,
         "slots": [
           "weapon",
@@ -68140,7 +68140,7 @@
       "burnup": {
         "name": "태움",
         "stat": "burn_up",
-        "text": "불씨 하나를 태울 때마다 피해 +%s%%",
+        "text": "불씨 소모 피해 +%s%%",
         "pct": true,
         "slots": [
           "weapon"
@@ -68196,7 +68196,7 @@
       "payback": {
         "name": "되갚음",
         "stat": "payback",
-        "text": "막은 직후 쓰는 기술 피해 +%s%%",
+        "text": "방어 직후 스킬 피해 +%s%%",
         "pct": true,
         "slots": [
           "weapon"
@@ -68252,7 +68252,7 @@
       "cleft": {
         "name": "쪼갬",
         "stat": "ember_wide",
-        "text": "불씨 하나마다 기술 넓이 +%s%%",
+        "text": "불씨당 스킬 범위 +%s%%",
         "pct": true,
         "slots": [
           "weapon"
@@ -68308,7 +68308,7 @@
       "wound": {
         "name": "상처",
         "stat": "wound_dmg",
-        "text": "상처를 터뜨리는 피해 +%s%%",
+        "text": "상처 폭발 피해 +%s%%",
         "pct": true,
         "slots": [
           "weapon"
@@ -68364,7 +68364,7 @@
       "prey": {
         "name": "표식",
         "stat": "mark_dmg",
-        "text": "사냥감 표식이 붙은 적에게 주는 피해 +%s%%",
+        "text": "사냥감 표식 대상 피해 +%s%%",
         "pct": true,
         "slots": [
           "weapon"
@@ -68420,7 +68420,7 @@
       "spread": {
         "name": "번짐",
         "stat": "spread_dmg",
-        "text": "번진 표식이 붙은 적에게 주는 피해 +%s%%",
+        "text": "확산 표식 대상 피해 +%s%%",
         "pct": true,
         "slots": [
           "weapon"
@@ -68476,7 +68476,7 @@
       "scatter": {
         "name": "흩뿌림",
         "stat": "scatter",
-        "text": "쓰러진 적의 표식이 옮아가는 거리 +%s%%",
+        "text": "표식 전이 거리 +%s%%",
         "pct": true,
         "slots": [
           "weapon"
@@ -68532,7 +68532,7 @@
       "recall": {
         "name": "거둠",
         "stat": "recall_dmg",
-        "text": "박힌 창을 거둘 때 피해 +%s%%",
+        "text": "창 회수 피해 +%s%%",
         "pct": true,
         "slots": [
           "weapon"
@@ -68588,7 +68588,7 @@
       "letter": {
         "name": "글자",
         "stat": "letter_dmg",
-        "text": "새긴 문자가 터지는 피해 +%s%%",
+        "text": "문자 폭발 피해 +%s%%",
         "pct": true,
         "slots": [
           "weapon"
@@ -68644,7 +68644,7 @@
       "orbit": {
         "name": "맴돎",
         "stat": "orbit_dmg",
-        "text": "둘레를 도는 구슬의 피해 +%s%%",
+        "text": "궤도 구슬 피해 +%s%%",
         "pct": true,
         "slots": [
           "weapon"
@@ -68700,7 +68700,7 @@
       "reread": {
         "name": "되읽음",
         "stat": "reread_dmg",
-        "text": "책이 되풀이해 읽은 문자의 피해 +%s%%",
+        "text": "재낭독 문자 피해 +%s%%",
         "pct": true,
         "slots": [
           "weapon"
@@ -68756,7 +68756,7 @@
       "trace": {
         "name": "자취",
         "stat": "trace_dmg",
-        "text": "등불이 지나간 자취의 피해 +%s%%",
+        "text": "등불 자취 피해 +%s%%",
         "pct": true,
         "slots": [
           "weapon"
@@ -68812,7 +68812,7 @@
       "coal": {
         "name": "잉걸",
         "stat": "ember_guard",
-        "text": "불씨 하나마다 받는 피해 −%s%%",
+        "text": "불씨당 받는 피해 감소 +%s%%",
         "pct": true,
         "slots": [
           "weapon"
@@ -68877,7 +68877,7 @@
       "drive": {
         "name": "몰이",
         "stat": "prey_rune",
-        "text": "사냥감이 쓰러질 때 룬빛 +%s",
+        "text": "사냥감 처치 시 룬빛 +%s",
         "pct": false,
         "slots": [
           "weapon"
@@ -68942,7 +68942,7 @@
       "margin": {
         "name": "여백",
         "stat": "letter_r",
-        "text": "새긴 문자 넓이 +%s%%",
+        "text": "문자 범위 +%s%%",
         "pct": true,
         "slots": [
           "weapon"
