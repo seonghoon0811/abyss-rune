@@ -32,6 +32,7 @@ var _r1: Array[Quaternion] = []     ## 골반 기준 쉬는 회전
 var _r2: Array[Quaternion] = []
 var _l1 := PackedFloat32Array()
 var _l2 := PackedFloat32Array()
+var _cut := PackedFloat32Array()    ## 줄마다 남은 자락 길이(1 = 그대로)
 var _wl := PackedFloat32Array()     ## 왼다리 몫(1 = 왼쪽 줄)
 var _m := PackedFloat32Array()      ## 밀림 기억: 줄마다 [왼1, 오른1, 왼2, 오른2]
 var _sway := Vector3.ZERO
@@ -72,9 +73,29 @@ func setup(skel: Skeleton3D) -> bool:
 		_r1.append(ga.basis.get_rotation_quaternion())
 		_r2.append(gb.basis.get_rotation_quaternion())
 		_wl.append(smoothstep(-0.75, 0.75, o.x))
+		_cut.append(1.0)
 		i += 1
 	_m.resize(i * 4)
 	return true
+
+
+## 이름 있는 사람마다 다른 자락(g1.3.566, balance named.foes.*.build). 같은 옷을 여럿이 나눠 입으면 멀리서 다 같은 치마로 보였다.
+##  hem = 쪽마다 남은 길이 [앞, 왼, 뒤, 오른](1 = 그대로), flare = 바깥으로 벌어진 각(도, -면 몸에 붙음).
+func set_hem(hem: Array, flare: float) -> void:
+	for i in _b1.size():
+		var o := _out[i]
+		var front := maxf(o.z, 0.0)
+		var back := maxf(-o.z, 0.0)
+		var left := maxf(o.x, 0.0)
+		var right := maxf(-o.x, 0.0)
+		_cut[i] = (float(hem[0]) * front * front + float(hem[1]) * left * left + float(hem[2]) * back * back + float(hem[3]) * right * right) / maxf(o.length_squared(), 0.001)
+		_l1[i] *= _cut[i]
+		_l2[i] *= _cut[i]
+		var turn := Quaternion(Vector3.UP.cross(o).normalized(), -deg_to_rad(flare))   # 위아래 축에서 바깥 쪽으로
+		_d1[i] = turn * _d1[i]
+		_d2[i] = turn * _d2[i]
+		_r1[i] = turn * _r1[i]
+		_r2[i] = turn * _r2[i]
 
 
 ## 순간 이동 뒤에 흔들림을 지운다.
@@ -131,7 +152,7 @@ func _process_modification_with_delta(delta: float) -> void:
 		d1 = _over(root, d1, n, l1, p[4], p[5], smoothstep(0.0, 0.5, 1.0 - wl))
 		var q1 := Quaternion(yaw * _d1[i], d1) * yaw * _r1[i]
 		skel.set_bone_pose_rotation(_b1[i], gpq.inverse() * q1)
-		skel.set_bone_pose_scale(_b1[i], Vector3(1.0, bunch, 1.0))
+		skel.set_bone_pose_scale(_b1[i], Vector3(1.0, bunch * _cut[i], 1.0))
 		if _b2[i] < 0:
 			continue
 		var knee := root + d1 * l1

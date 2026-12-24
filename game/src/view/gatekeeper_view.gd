@@ -43,8 +43,8 @@ func setup(v: EnemyView, w: World, combat: CombatFx) -> void:
 		add_child(moss)
 	# 어두운 납골당에서 거인이 검은 덩어리로 묻혔다 → 머리 앞 위에서 비추는 식은 룬 빛 하나(그림자 없음)
 	_lamp = OmniLight3D.new()
-	_lamp.light_color = Color(0.9, 0.94, 0.95)
-	_lamp.light_energy = 8.0
+	_lamp.light_color = Color(0.70, 0.86, 0.80)   # 8.0에 흰빛이던 때는 PC판 화질에서 온몸이 허연 찰흙이 됐다(g1.3.566)
+	_lamp.light_energy = 2.6
 	_lamp.omni_range = 13.0
 	_lamp.omni_attenuation = 1.1
 	_lamp.shadow_enabled = false

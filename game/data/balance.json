@@ -13543,19 +13543,19 @@
             0.39,
             0.81,
             "in",
-            2.2
+            1.4
           ],
           [
             0.96,
             1.29,
             "in",
-            2.2
+            1.4
           ],
           [
             1.44,
             1.77,
             "in",
-            2.2
+            1.6
           ],
           [
             2.19,
@@ -13570,8 +13570,8 @@
             "lead": 0.85,
             "shape": "cone",
             "length": 4.8,
-            "angle": 130,
-            "ang": -10,
+            "angle": 100,
+            "ang": -24,
             "dmg": 0.6,
             "fx": "swipe"
           },
@@ -13580,8 +13580,8 @@
             "lead": 0.75,
             "shape": "cone",
             "length": 4.8,
-            "angle": 130,
-            "ang": 10,
+            "angle": 100,
+            "ang": 24,
             "dmg": 0.6,
             "fx": "swipe"
           },
@@ -13590,8 +13590,8 @@
             "lead": 0.9,
             "shape": "cone",
             "length": 4.8,
-            "angle": 130,
-            "ang": -10,
+            "angle": 100,
+            "ang": -24,
             "dmg": 0.6,
             "fx": "swipe"
           },
@@ -16339,13 +16339,11 @@
               [
                 [
                   "lf_flurry",
-                  3
-                ]
-              ],
-              [
+                  1
+                ],
                 [
                   "lf_dash",
-                  3
+                  1
                 ]
               ],
               [
@@ -16356,6 +16354,16 @@
                 [
                   "lk_hook",
                   2
+                ]
+              ],
+              [
+                [
+                  "lf_dash",
+                  1
+                ],
+                [
+                  "lf_flurry",
+                  1
                 ]
               ],
               [
@@ -48529,7 +48537,14 @@
           "hunch": 30,
           "chin": 22,
           "shoulder": -0.03,
-          "skull": 1.12
+          "skull": 1.12,
+          "hem": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "flare": -7
         },
         "cap": "abacus",
         "relic_fit": [
@@ -49381,7 +49396,14 @@
           "wide": 0.86,
           "tall": 1.06,
           "hunch": 16,
-          "side": -10
+          "side": -10,
+          "hem": [
+            0.62,
+            1.0,
+            1.0,
+            0.5
+          ],
+          "flare": 0
         },
         "cap": "braids",
         "heart": [
@@ -49555,7 +49577,14 @@
           "hunch": -6,
           "shoulder": 0.05,
           "chest": 1.08,
-          "skull": 0.9
+          "skull": 0.9,
+          "hem": [
+            0.4,
+            0.5,
+            1.0,
+            0.5
+          ],
+          "flare": 4
         },
         "cap": "spyglass",
         "heart": [
@@ -49730,7 +49759,14 @@
           "chest": 1.16,
           "hunch": 14,
           "shoulder": 0.04,
-          "skull": 0.92
+          "skull": 0.92,
+          "hem": [
+            0.45,
+            0.8,
+            0.9,
+            0.8
+          ],
+          "flare": 5
         },
         "cap": "claymask",
         "relic_fit": [
@@ -51232,7 +51268,14 @@
           "hunch": -10,
           "chin": 14,
           "side": 5,
-          "skull": 0.94
+          "skull": 0.94,
+          "hem": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "flare": 9
         },
         "cap": "taper",
         "held": "censer",
@@ -52113,7 +52156,14 @@
           "hunch": 18,
           "side": 12,
           "chin": 10,
-          "skull": 1.0
+          "skull": 1.0,
+          "hem": [
+            0.45,
+            0.95,
+            0.7,
+            0.4
+          ],
+          "flare": 0
         },
         "cap": "bucket",
         "held": "drawhook",
@@ -52464,7 +52514,14 @@
           "hunch": -4,
           "chin": 12,
           "shoulder": 0.04,
-          "skull": 0.92
+          "skull": 0.92,
+          "hem": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "flare": 7
         },
         "cap": "deedbox",
         "held": "stamp",
@@ -52649,7 +52706,14 @@
           "chin": -4,
           "shoulder": 0.03,
           "chest": 1.06,
-          "skull": 0.9
+          "skull": 0.9,
+          "hem": [
+            0.9,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "flare": -5
         },
         "cap": "plume",
         "relic_fit": [
@@ -52745,7 +52809,14 @@
           "belly": 1.12,
           "hunch": 30,
           "shoulder": 0.05,
-          "skull": 0.94
+          "skull": 0.94,
+          "hem": [
+            0.4,
+            0.45,
+            0.5,
+            0.45
+          ],
+          "flare": 12
         },
         "cap": "furcap",
         "held": "axe",
@@ -52973,7 +53044,14 @@
           "hunch": 12,
           "chin": 18,
           "side": 6,
-          "skull": 0.96
+          "skull": 0.96,
+          "hem": [
+            0.7,
+            0.4,
+            0.9,
+            1.0
+          ],
+          "flare": -3
         },
         "cap": "folded",
         "heart": [
@@ -53066,7 +53144,14 @@
           "chest": 1.28,
           "hunch": -8,
           "shoulder": 0.08,
-          "skull": 0.84
+          "skull": 0.84,
+          "hem": [
+            0.42,
+            0.55,
+            0.95,
+            0.55
+          ],
+          "flare": 12
         },
         "cap": "crest",
         "held": "maul",
@@ -53678,7 +53763,14 @@
           "hunch": -4,
           "side": -6,
           "shoulder": 0.05,
-          "skull": 0.9
+          "skull": 0.9,
+          "hem": [
+            0.35,
+            0.5,
+            1.0,
+            0.5
+          ],
+          "flare": 6
         },
         "cap": "brazier",
         "held": "firebasket",
@@ -55509,7 +55601,14 @@
           "hunch": 24,
           "side": 6,
           "chin": 16,
-          "skull": 1.06
+          "skull": 1.06,
+          "hem": [
+            0.5,
+            0.42,
+            1.0,
+            0.42
+          ],
+          "flare": 0
         },
         "cap": "quills",
         "held": "pen",
@@ -55761,7 +55860,14 @@
           "hunch": 14,
           "chin": 4,
           "shoulder": 0.01,
-          "skull": 0.98
+          "skull": 0.98,
+          "hem": [
+            0.55,
+            0.55,
+            0.6,
+            0.55
+          ],
+          "flare": 10
         },
         "cap": "ashbowl",
         "held": "ashrake",
@@ -56239,7 +56345,14 @@
           "chin": 10,
           "shoulder": 0.06,
           "shrug": 0.02,
-          "skull": 0.88
+          "skull": 0.88,
+          "hem": [
+            0.3,
+            0.38,
+            0.42,
+            0.38
+          ],
+          "flare": 4
         },
         "cap": "lockface",
         "held": "knocker",

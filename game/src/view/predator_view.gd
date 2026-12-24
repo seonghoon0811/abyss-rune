@@ -46,7 +46,7 @@ func setup(v: EnemyView, w: World, fx: Node3D, vfx: Node3D) -> void:
 		_goal.append(1.0 if w.rules.vein_up[i] else 0.0)
 	_lamp = OmniLight3D.new()
 	_lamp.light_color = Color(0.86, 0.93, 1.0)
-	_lamp.light_energy = 9.0
+	_lamp.light_energy = 4.4
 	_lamp.omni_range = 13.0
 	_lamp.shadow_enabled = false
 	add_child(_lamp)

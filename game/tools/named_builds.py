@@ -97,6 +97,16 @@ HEARTS = {
 }
 
 
+# 치마 자락(g1.3.566): 같은 옷을 나눠 입은 사람끼리 자락의 길이와 폭으로 갈린다. [앞, 왼, 뒤, 오른] 남은 길이와 벌어진 각.
+# 긴 옷은 앉아서 적거나 섬기는 이에게만 남기고, 짐을 지고 일하는 이는 걷어 올린다. 마지막 차례에 돌릴 것(named_wanderers가 build를 새로 쓴다).
+HEMS = {
+    "abbey_mion": ([1.0, 1.0, 1.0, 1.0], -7), "abbey_morte": ([0.45, 0.8, 0.9, 0.8], 5), "wax_priest": ([1.0, 1.0, 1.0, 1.0], 9), "tower_ion": ([0.5, 0.42, 1.0, 0.42], 0),
+    "abbey_yurie": ([0.62, 1.0, 1.0, 0.5], 0), "abbey_ire": ([0.4, 0.5, 1.0, 0.5], 4), "ash_har": ([0.55, 0.55, 0.6, 0.55], 10),
+    "bw_well": ([0.45, 0.95, 0.7, 0.4], 0), "bw_seon": ([0.9, 1.0, 1.0, 1.0], -5), "bw_torv": ([0.4, 0.45, 0.5, 0.45], 12), "orban": ([0.35, 0.5, 1.0, 0.5], 6),
+    "fort_roen": ([0.3, 0.38, 0.42, 0.38], 4), "bw_deed": ([1.0, 1.0, 1.0, 1.0], 7), "bw_order": ([0.7, 0.4, 0.9, 1.0], -3), "bw_harok": ([0.42, 0.55, 0.95, 0.55], 12),
+}
+
+
 def main():
     bal = json.loads(BAL.read_text())
     foes = bal["named"]["foes"]
@@ -106,14 +116,16 @@ def main():
         foes[k]["body"] = body
     for k in ("lv_berhan", "lv_sien"):
         foes[k].pop("build", None)
+    for k, (hem, flare) in HEMS.items():
+        foes[k]["build"] = foes[k]["build"] | {"hem": hem, "flare": flare}
     for k, (cap, held) in GEAR.items():
         foes[k]["cap"] = cap
         if held:
             foes[k]["held"] = held
     for k, (rune, at, size) in HEARTS.items():
         foes[k]["heart"] = [rune, *SPOTS[at], size]
-    for f in foes.values():
-        if f["kind"] not in BIG:
+    for k, f in foes.items():
+        if k in BUILDS and f["kind"] not in BIG:   # 뒤에 더한 사람(named_wanderers·named_deep)은 제 크기를 따로 갖는다
             f["scale"] = SIZE[f["tier"]]
         if f.get("relic") in PACK:   # 냄비(pot)는 두 사람이 달리 져서 balance에서 따로
             f["relic_fit"] = [0.0, 0.0, PACK[f["relic"]]]

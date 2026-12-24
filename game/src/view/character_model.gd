@@ -1104,6 +1104,8 @@ static func _shard_mat(m: Material) -> bool:
 
 ## 이름 있는 사람마다 다른 몸집(balance named.foes.*.build). 폭·키는 모델 크기로, 나머지는 뼈 보정으로.
 func set_build(build: Dictionary) -> void:
+	if drape != null and (build.has("hem") or build.has("flare")):
+		drape.set_hem(build.get("hem", [1.0, 1.0, 1.0, 1.0]), float(build.get("flare", 0.0)))
 	physique = Physique.new()
 	if not physique.setup(skeleton, build):
 		physique.free()

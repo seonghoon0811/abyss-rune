@@ -35,7 +35,7 @@ func setup(v: EnemyView) -> void:
 		_drop.append(-1.0)
 	_lamp = OmniLight3D.new()
 	_lamp.light_color = Color(1.0, 0.86, 0.64)
-	_lamp.light_energy = 9.0
+	_lamp.light_energy = 4.4
 	_lamp.omni_range = 14.0
 	_lamp.omni_attenuation = 1.0
 	_lamp.shadow_enabled = false
