@@ -28,6 +28,7 @@ const POOL_NUM := 40
 const POOL_STREAK := 4
 
 var blade: Callable
+var split: Callable   ## 땅에 가는 금(PathFx.split). 없으면 옛 빛줄
 var swing: Callable   ## 평타 한 번의 궤적(RuneFx._blaze_swing). 없으면 옛 그림판
 var impact: GroundImpact   ## 흙먼지 연기 묶음(SkillFx가 넣어 줌) — 적이 재로 부서질 때(g1.3.60)
 var _slash: Array[MeshInstance3D] = []
@@ -228,6 +229,9 @@ func fissure(from: Vector3, to: Vector3, width: float) -> void:
 	var d := to - from
 	var len := Vector2(d.x, d.z).length()
 	if len < 0.3:
+		return
+	if split.is_valid():
+		split.call(from, to, width)
 		return
 	var i := _take("streak", POOL_STREAK)
 	var mi := _streak[i]

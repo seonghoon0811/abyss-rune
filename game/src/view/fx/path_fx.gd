@@ -151,6 +151,13 @@ func crack(at: Vector3, o: Vector3, len: float, half: float, life: float, tint :
 		rift(PackedVector3Array([pts[j], q, q + (b * 0.4 + o).normalized() * len * _rng.randf_range(0.08, 0.16)]), half * (0.6 - 0.2 * k), 0.08, life, tint, 0.05, true)
 
 
+## 두 자리를 잇는 금(대검 마지막 타·불의 길): 곧은 빛줄 대신 꺾이며 갈라진 땅.
+func split(from: Vector3, to: Vector3, width: float) -> void:
+	var d := to - from
+	d.y = 0.0
+	crack(from, d.normalized(), d.length() / 0.72, width * 0.16, 0.9)
+
+
 func _ring(at: Vector3, r: float, from: float, ang: float, wob := 0.12) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	var n := maxi(5, int(absf(ang) * r / 0.9))

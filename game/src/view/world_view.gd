@@ -140,6 +140,7 @@ func setup(w: World) -> void:
 	path_fx = PathFx.new()
 	add_child(path_fx)
 	path_fx.setup(world, player_view, rune_fx, form_fx, staff_fx)
+	fx.split = path_fx.split
 	evo_fx = EvoFx.new()
 	add_child(evo_fx)
 	evo_fx.setup(world, player_view, rune_fx, form_fx, staff_fx, path_fx)
