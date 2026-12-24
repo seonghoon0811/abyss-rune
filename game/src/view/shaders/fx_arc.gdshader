@@ -54,12 +54,12 @@ void fragment() {
 	float n = n1 * 0.4 + n2 * 0.34 + n3 * 0.26;
 	float strand = pow(clamp(1.0 - abs(n2 * 0.6 + n3 * 0.4 - 0.5) * 2.2, 0.0, 1.0), 6.0);   // 결을 따라 흐르는 가는 실
 	// 안쪽일수록, 오래될수록 먼저 찢어진다
-	float eat = 0.2 + 0.4 * pow(1.0 - w, 1.2) + 0.6 * pow(x, 0.6) + (1.0 - ends) * 0.5;
+	float eat = 0.2 + 0.4 * pow(abs(1.0 - w), 1.2) + 0.6 * pow(abs(x), 0.6) + (1.0 - ends) * 0.5;
 	eat += 0.9 * (1.0 - smoothstep(0.0, 0.03, since - (1.0 - w) * 0.035));      // 칼끝은 뾰족하게 앞서 나간다
 	float left = smoothstep(eat - 0.01, eat + 0.05, n + 0.1);
 	float deepin = smoothstep(eat + 0.04, eat + 0.36, n + 0.1);
 	float head = exp(-since * 26.0);                                       // 칼끝 바로 뒤
-	float rim = exp(-pow((1.0 - w) / 0.045, 2.0)) * exp(-x * 11.0) * ends;       // 면도날 같은 바깥날
+	float rim = exp(-pow(abs((1.0 - w) / 0.045), 2.0)) * exp(-x * 11.0) * ends;       // 면도날 같은 바깥날
 	float hot = exp(-x * 4.0);
 	vec3 deep = v_c.rgb * v_c.rgb * vec3(0.85, 0.45, 0.4);
 	vec3 white = mix(v_c.rgb, vec3(1.0, 0.93, 0.8), 0.6);

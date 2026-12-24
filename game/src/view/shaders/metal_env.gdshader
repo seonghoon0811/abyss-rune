@@ -24,12 +24,12 @@ void fragment() {
 	float rough = clamp(roughness * mr.g, 0.04, 1.0);
 	float met = clamp(metallic * mr.b, 0.0, 1.0);
 	vec3 r = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
-	vec3 env = r.y >= 0.0 ? mix(sky_horizon, sky_top, pow(r.y, 0.6)) : mix(ground_horizon, ground_bottom, pow(-r.y, 0.6));
+	vec3 env = r.y >= 0.0 ? mix(sky_horizon, sky_top, pow(abs(r.y), 0.6)) : mix(ground_horizon, ground_bottom, pow(abs(-r.y), 0.6));
 	vec3 avg = (sky_top + sky_horizon + ground_horizon + ground_bottom) * 0.25;
 	env = mix(env, avg, rough * rough);
 	float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	vec3 f0 = mix(vec3(0.04), alb, met);
-	vec3 fres = f0 + (max(vec3(1.0 - rough), f0) - f0) * pow(1.0 - nv, 5.0);
+	vec3 fres = f0 + (max(vec3(1.0 - rough), f0) - f0) * pow(abs(1.0 - nv), 5.0);
 	ALBEDO = add_space(env * fres * strength);
 	ALPHA = 1.0;
 }

@@ -7,7 +7,7 @@ uniform vec4 tone : source_color = vec4(0.62, 0.60, 0.55, 1.0);
 
 void vertex() {   // behind_foe와 같은 깊이로
 	vec4 clip = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
-	vec4 nearer = PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0) + vec4(0.0, 0.0, 1.6, 0.0));
+	vec4 nearer = PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0) + vec4(0.0, 0.0, max(1.6, length(MODEL_MATRIX[1].xyz) * 1.3), 0.0));
 	clip.z = nearer.z / nearer.w * clip.w;
 	POSITION = clip;
 }

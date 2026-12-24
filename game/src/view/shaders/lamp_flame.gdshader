@@ -35,7 +35,7 @@ void fragment() {
 	float x = dot(q - middle, vec3(n.z, 0.0, -n.x)) / max(extent.x, extent.z);
 	float sway = (wave(y * 2.2 - TIME * 1.9) - 0.5) * 0.7 * y + (wave(y * 5.0 - TIME * 4.1) - 0.5) * 0.25 * y;
 	float up = clamp((y - 0.10) / (0.72 + 0.16 * wave(TIME * 3.3)), 0.0, 1.0);
-	float wide = 0.72 * sqrt(up) * pow(1.0 - up, 0.75) * 1.55;
+	float wide = 0.72 * sqrt(up) * pow(abs(1.0 - up), 0.75) * 1.55;
 	float d = abs(x + sway) / max(wide, 0.02);
 	float fire = (1.0 - smoothstep(0.55, 1.0, d)) * step(0.001, up) * step(up, 0.999);
 	float heart = (1.0 - smoothstep(0.10, 0.55, d)) * (1.0 - smoothstep(0.25, 0.75, up));

@@ -12,6 +12,7 @@ uniform float rim_strength = 0.5;
 #include "res://src/view/shaders/add_space.gdshaderinc"
 
 void fragment() {
-	float f = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), rim_power);
+	float facing = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
+	float f = pow(1.0 - facing, rim_power) * smoothstep(0.03, 0.22, facing);   // 거의 옆으로 선 얇은 면(칼날)은 하얀 점선이 된다(g1.3.562)
 	ALBEDO = add_space(rim_color.rgb * f * rim_strength);
 }

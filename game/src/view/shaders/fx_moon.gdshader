@@ -25,7 +25,7 @@ float pits(vec3 p, float k) {
 		vec3 r = fract(sin(vec3(dot(q, vec3(127.1, 311.7, 74.7)), dot(q, vec3(269.5, 183.3, 246.1)), dot(q, vec3(113.5, 271.9, 124.6)))) * 43758.5453);
 		float rad = 0.18 + 0.34 * r.x * r.y;
 		float d = length(p * k - q - r) / rad;
-		h += exp(-pow((d - 1.0) / 0.2, 2.0)) * 0.5 - smoothstep(1.0, 0.55, d) * 0.45;
+		h += exp(-pow(abs((d - 1.0) / 0.2), 2.0)) * 0.5 - smoothstep(1.0, 0.55, d) * 0.45;
 	}
 	return h;
 }

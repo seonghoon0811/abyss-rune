@@ -15,14 +15,14 @@ void vertex() {
 }
 
 float band(float y, float at, float a, float turn) {
-	float line = exp(-pow((y - at) * 34.0, 2.0));
+	float line = exp(-pow(abs((y - at) * 34.0), 2.0));
 	float seg = fract(a * 3.0 / TAU + turn);
 	return line * smoothstep(0.0, 0.06, seg) * (1.0 - smoothstep(0.25 + 0.55 * full, 0.33 + 0.55 * full, seg));
 }
 
 void fragment() {
 	float n = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
-	float rim = pow(1.0 - n, 3.0) * smoothstep(0.0, 0.22, n);   // 바깥 끝은 다시 풀려 가위로 오린 듯한 테가 없다
+	float rim = pow(abs(1.0 - n), 3.0) * smoothstep(0.0, 0.22, n);   // 바깥 끝은 다시 풀려 가위로 오린 듯한 테가 없다
 	float a = atan(op.z, op.x);
 	float b = band(op.y, 0.28, a, TIME * 0.09) + band(op.y, -0.42, a, 0.4 - TIME * 0.07);
 	float v = rim * (0.3 + 0.25 * full + 1.2 * hit) + b * (0.34 + 0.5 * hit) + 0.012;

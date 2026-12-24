@@ -60,7 +60,7 @@ void fragment() {
 	c = mix(c, tint * vec3(1.25, 0.95, 0.8), smoothstep(0.12, 0.46, t));
 	c = mix(c, tint * 1.2 + white * 0.7, smoothstep(0.48, 0.82, t));
 	c = mix(c, white * 2.6, smoothstep(0.85, 1.35, t));
-	c = mix(c, tint * tint * 0.03 + tint * pow(strand, 3.0) * 0.3 * (1.0 - h * 0.6), ink);
+	c = mix(c, tint * tint * 0.03 + tint * pow(abs(strand), 3.0) * 0.3 * (1.0 - h * 0.6), ink);
 	float web = strand * smoothstep(eat - 0.2, eat - 0.02, n) * 0.7;
 	float on = max(left, web);
 	ALBEDO = fx_space(c * on);

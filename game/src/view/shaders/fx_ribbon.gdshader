@@ -13,12 +13,12 @@ void fragment() {
 	float age = clamp(UV.x, 0.0, 1.0);
 	float v = abs(UV.y - 0.5) * 2.0;           // 가운데 0 → 가장자리 1
 	float w = mix(1.0, 0.25, age);             // 꼬리로 갈수록 가늘게
-	float core = exp(-pow(v / (0.16 * w), 2.0));
-	float edge = exp(-pow(v / (0.62 * w), 2.0));
+	float core = exp(-pow(abs(v / (0.16 * w)), 2.0));
+	float edge = exp(-pow(abs(v / (0.62 * w)), 2.0));
 	float n = texture(noise_tex, vec2(UV.x * 3.0 - TIME * 2.2, UV.y * 0.7)).g;
-	float life = pow(1.0 - age, 1.6);
+	float life = pow(abs(1.0 - age), 1.6);
 	float breakup = mix(1.0, smoothstep(0.25, 0.75, n), age);   // 꼬리는 결 따라 부서짐
 	vec3 tint = COLOR.rgb;
-	vec3 col = vec3(1.0, 0.97, 0.9) * core * core_k * pow(1.0 - age, 3.0) + tint * edge * edge_k * life * breakup;
+	vec3 col = vec3(1.0, 0.97, 0.9) * core * core_k * pow(abs(1.0 - age), 3.0) + tint * edge * edge_k * life * breakup;
 	ALBEDO = col * COLOR.a;
 }

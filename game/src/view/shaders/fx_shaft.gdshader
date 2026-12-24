@@ -57,7 +57,7 @@ void fragment() {
 	ROUGHNESS = head ? 0.35 : 0.8;
 	METALLIC = head ? 0.7 : 0.0;
 	float hot = v_t < 0.0 ? 1.0 : 0.16 + 0.84 * exp(-v_t * 3.2);
-	float run = pow(UV.x, 2.0) * (head ? 1.0 : 0.55);
+	float run = pow(abs(UV.x), 2.0) * (head ? 1.0 : 0.55);
 	float edge = smoothstep(0.16, 0.0, h - gone) * step(0.001, out_);   // 부서지는 가장자리가 마지막으로 빛난다
 	EMISSION = COLOR.rgb * COLOR.a * (run * hot * 1.6 + edge * 1.4);
 }

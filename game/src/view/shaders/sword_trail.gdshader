@@ -30,11 +30,11 @@ void fragment() {
 	float tipv = 0.985 - (br - 0.5) * 0.2 * ga;
 	float in_tip = smoothstep(tipv + 0.01, tipv - 0.03, v);
 	// 안쪽으로 갈수록 가닥이 성기고 짧다
-	float open = mix(0.86, 0.46, pow(v, 2.2)) + ga * 0.42;
+	float open = mix(0.86, 0.46, pow(abs(v), 2.2)) + ga * 0.42;
 	float strand = smoothstep(open, open + 0.1, n1 * 0.55 + n2 * 0.45 + 0.12 * v);
 	float lead = smoothstep(0.0, 0.035 + 0.1 * (1.0 - v), age);   // 칼 바로 뒤: 칼끝 쪽부터 드러남
-	float body = strand * in_tip * lead * pow(1.0 - ga, 1.2) * smoothstep(0.1, 0.55, v);
-	float line = smoothstep(tipv - 0.035, tipv - 0.012, v) * in_tip * pow(1.0 - ga, 2.6) * smoothstep(0.0, 0.02, age) * (0.45 + 0.55 * n2);
+	float body = strand * in_tip * lead * pow(abs(1.0 - ga), 1.2) * smoothstep(0.1, 0.55, v);
+	float line = smoothstep(tipv - 0.035, tipv - 0.012, v) * in_tip * pow(abs(1.0 - ga), 2.6) * smoothstep(0.0, 0.02, age) * (0.45 + 0.55 * n2);
 	vec3 col = mix(edge.rgb, core.rgb, 0.35 * (1.0 - ga)) * body * 1.1 + mix(edge.rgb, core.rgb, 0.7) * line * 1.5;
 	ALBEDO = fx_space(col * COLOR.a * power);
 }
