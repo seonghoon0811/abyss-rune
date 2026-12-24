@@ -107,7 +107,7 @@ func test_staff_table() -> void:
 	var pool := _data().skill_pool("mage")
 	var paths: Dictionary = default_data().balance["growth"]["paths"]
 	var sc: Dictionary = ActorView.CLASS_CLIPS["mage"]["skills"]
-	for row: Array in [["byeorak", 1, 20, 6.0, 1.0, 0.71, "", 0, 7.6], ["bandi", 5, 18, 7.0, 0.95, 0.77, "", 0, 3.8],
+	for row: Array in [["byeorak", 1, 20, 6.0, 1.0, 0.71, "", 0, 8.2], ["bandi", 5, 18, 7.0, 0.95, 0.77, "", 0, 3.8],
 			["sareoreum", 7, 22, 6.0, 1.15, 0.93, "", 0, 8.6], ["geuneul", 10, 26, 8.0, 1.3, 1.1, "", 0, 9.9],
 			["haetgwi", 13, 30, 10.0, 1.45, 1.17, "", 0, 7.6], ["jinggeomdari", 16, 28, 9.0, 1.35, 1.17, "", 0, 6.0],
 			["deungdae", 15, 30, 12.0, 1.4, 1.17, "staff.deungdaejigi", 1, 7.2], ["boreumdal", 45, 36, 16.0, 1.6, 1.34, "staff.deungdaejigi", 2, 9.0],

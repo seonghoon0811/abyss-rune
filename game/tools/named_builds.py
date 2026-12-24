@@ -48,9 +48,20 @@ BUILDS = {
     "bw_order": dict(wide=0.88, tall=1.08, hunch=12, chin=18, side=6, skull=0.96),
     "bw_harok": dict(wide=1.16, tall=1.1, chest=1.28, hunch=-8, shoulder=0.08, skull=0.84),                             # 가슴을 내민 대장
     "bw_wind": dict(wide=0.9, tall=1.12, hunch=22, cock=20, skull=1.06),                                                # 태엽 풀린 인형처럼 꺾인 고개
-    # 외성 보루의 징발군
-    "lv_berhan": dict(wide=1.12, tall=1.05, chest=1.2, hunch=-10, shoulder=0.05, skull=0.9),                            # 줄 앞에 곧게 선 수비장
-    "lv_sien": dict(wide=0.88, tall=1.08, hunch=22, side=5, chin=12, shoulder=-0.02, skull=1.02),                       # 유리통을 지고 들여다보느라 굽은 추출장
+    # 무너진 룬 광산
+    "mn_tol": dict(wide=1.08, tall=0.98, chest=1.2, hunch=30, side=-6, chin=8, shoulder=0.06, skull=0.96),                # 여러 해 벽을 찍어 등과 어깨만 굵어진 몸
+}
+
+# 머리에 쓴 것(cap = nm_c_*)과 손에 든 것(held = nm_h_*), tools/assets/named_gear.py(g1.3.490). held가 비면 그 몸의 무기 그대로
+GEAR = {
+    "abbey_dor": ("millsack", "flourpeel"), "abbey_boos": ("potlid", "ladle"), "abbey_mion": ("abacus", ""), "abbey_odan": ("nest", "crowpole"),
+    "abbey_ben": ("widehat", "shovel"), "abbey_yurie": ("braids", ""), "abbey_ire": ("spyglass", ""), "abbey_morte": ("claymask", ""),
+    "abbey_ember": ("chimney", ""), "abbey_moog": ("halfcut", "chisel"), "wax_priest": ("taper", "censer"), "elda": ("shardveil", ""),
+    "orban": ("brazier", "firebasket"), "xbow_ned": ("stack", ""), "bren": ("cage", "hook"), "bw_rok": ("teller", "weight"),
+    "bw_hana": ("plate", "crowbar"), "bw_berka": ("sawcrown", "sawblade"), "bw_oth": ("houndskull", ""), "bw_scrap": ("shieldhat", "boss"),
+    "bw_gnaw": ("miner", "pick"), "bw_well": ("bucket", "drawhook"), "bw_seon": ("plume", ""), "bw_torv": ("furcap", "axe"),
+    "bw_lian": ("arrows", ""), "bw_deed": ("deedbox", "stamp"), "bw_order": ("folded", ""), "bw_harok": ("crest", "maul"), "bw_wind": ("key", ""),
+    "mn_tol": ("listen", "pick"),
 }
 
 # 같은 몸 틀(옷·결정이 돋은 자리)이 한곳에 몰리지 않게 옮긴 사람
@@ -60,7 +71,19 @@ BODIES = {
     "abbey_hagen": "foe_rune_arm",
     "elda": "foe_rune_dart",
     "abbey_26": "foe_rune_host",
+    # 외성 보루의 징발군 우두머리 둘은 몸을 따로 지었다(tools/assets/levy_heads.py)
+    "lv_berhan": "foe_berhan",
+    "lv_sien": "foe_sien",
 }
+
+
+# 게임 거리에서 병사들 틈에 묻혀 보이지 않던 사람들(g1.3.545): 등급마다 병사보다 이만큼 크게 선다.
+# 처음부터 몸이 큰 종류(거구 brute, 태엽꾼 warden)와 짐승은 그대로.
+SIZE = {"minor": 1.4, "named": 1.48, "mid": 1.56}
+BIG = ("brute", "warden", "beast_alpha", "carrion_crow", "levy_chief", "levy_draw")
+# 위에서 내려다보면 등짐이 몸을 다 덮던 사람들: 등뼈를 가운데로 줄이는 배율
+PACK = {"logs": 0.62, "planks": 0.7, "bucket": 0.72, "horn": 0.74, "scales": 0.76, "scrap": 0.76, "plates": 0.86, "ledger": 0.76, "props": 0.8,
+        "millstone": 0.78, "crowpole": 0.8, "standard": 0.84, "yoke": 0.84, "candles": 0.84}
 
 
 def main():
@@ -70,6 +93,17 @@ def main():
         foes[k]["build"] = b
     for k, body in BODIES.items():
         foes[k]["body"] = body
+    for k in ("lv_berhan", "lv_sien"):
+        foes[k].pop("build", None)
+    for k, (cap, held) in GEAR.items():
+        foes[k]["cap"] = cap
+        if held:
+            foes[k]["held"] = held
+    for f in foes.values():
+        if f["kind"] not in BIG:
+            f["scale"] = SIZE[f["tier"]]
+        if f.get("relic") in PACK:   # 냄비(pot)는 두 사람이 달리 져서 balance에서 따로
+            f["relic_fit"] = [0.0, 0.0, PACK[f["relic"]]]
     BAL.write_text(json.dumps(bal, ensure_ascii=False, indent=2) + ("\n" if BAL.read_text().endswith("\n") else ""))
     print(len(BUILDS), "명")
 

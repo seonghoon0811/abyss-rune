@@ -18,7 +18,7 @@ const SLOTS := ["weapon", "offhand", "helm", "shoulder", "armor", "gloves", "pan
 const EQUIP_KEYS := ["weapon", "offhand", "helm", "shoulder", "armor", "gloves", "pants", "boots", "amulet", "belt", "ring1", "ring2"]
 ## 룬 줄 세기(배) — 시트 04 장비_부위 O열 line_k(12칸이 되어 칸이 늘어난 만큼 새 칸의 줄을 약하게: 합이 옛 8칸과 비슷하게).
 ## 값은 굴릴 때가 아니라 능력치를 셀 때·글로 보일 때 곱한다(stats_of·line_shown) — 다시 새기기·깨우기·빛 붓기가 모두 같은 원래 값을 다룸.
-const LINE_K := {"offhand": 0.36, "shoulder": 0.8, "pants": 0.8, "belt": 0.8}
+const LINE_K := {"offhand": 0.36, "shoulder": 0.5, "pants": 0.5, "belt": 0.5}
 const LINE_K_SHIELD := 0.45
 const GRADE_NAMES := ["", "빈 것", "룬 스민", "각인된", "고대 유물", "왕국 세트"]
 const TIER_NAMES := ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]   ## 노토 산스에 로마 숫자 글자(Ⅰ U+2160)가 없어 라틴 글자로

@@ -1616,9 +1616,16 @@ func _make_proj(style: String) -> Node3D:
 			shaft.rings = 1
 			var wood := _emit_mat(SHADOW, 1.0, 0.5) if shadow else _solid_mat(Color(0.16, 0.11, 0.07))
 			n.add_child(_part(shaft, wood, Transform3D(Basis(Vector3.FORWARD, PI * 0.5), Vector3(-0.2 * k, 0, 0))))
-			var head := PrismMesh.new()
-			head.size = Vector3(0.07 * k, 0.16 * k, 0.025 * k)
-			n.add_child(_part(head, _emit_mat(glow_c if shadow else GOLD, 2.6), Transform3D(Basis(Vector3.FORWARD, -PI * 0.5), Vector3(0.28 * k, 0, 0))))
+			# 촉(g1.3.555, 12-24 「갈래바람 촉 빛이 동그란 판이라 숟가락처럼 보임」): 예전 촉은 납작한 세모 판이 거꾸로(넓은 밑변이 앞) 서 있어
+			# 쿼터뷰 위에서는 선 하나로만 보였고, 그 둘레 촉 빛은 둥근 알이라 자루 끝의 둥근 판으로 읽혔다.
+			# → 네 모 뿔을 끝이 앞으로 가게 세우고(어느 쪽에서 봐도 마름모 끝), 촉 빛도 같은 뿔 꼴(_dart)로 앞이 뾰족하게.
+			var head := CylinderMesh.new()
+			head.top_radius = 0.0
+			head.bottom_radius = 0.042 * k
+			head.height = 0.18 * k
+			head.radial_segments = 4
+			head.rings = 1
+			n.add_child(_part(head, _emit_mat(glow_c if shadow else GOLD, 2.6), Transform3D(Basis(Vector3.BACK, -PI * 0.5), Vector3(0.27 * k, 0, 0))))
 			var fl := PrismMesh.new()
 			fl.size = Vector3(0.06 * k, 0.14 * k, 0.01)
 			# g1.3.217(성훈 님 12-22 「;;」 — 화살이 흰 막대·레이저처럼 보임): 몸 전체를 감싸던 0.9m 흰 겉빛을 빼고, 빛은 촉에만 모은다
@@ -1626,16 +1633,12 @@ func _make_proj(style: String) -> Node3D:
 			var fc := SHADOW if shadow else Color(1.0, 0.66, 0.3)
 			for sgn: float in [1.0, -1.0]:
 				n.add_child(_part(fl, _emit_mat(fc, 0.9, 0.85), Transform3D(Basis(Vector3.RIGHT, PI * 0.5 * sgn) * Basis(Vector3.FORWARD, PI * 0.5), Vector3(-0.55 * k, 0, 0))))
-			var halo := SphereMesh.new()   # 촉 빛: 쿼터뷰 거리에서 촉이 빛 점으로 읽히게(자루 길이만큼 늘이지 않음)
-			halo.radius = 0.07 * k
-			halo.height = 0.14 * k
+			# 촉 빛: 쿼터뷰 거리에서 촉이 빛으로 읽히게. 둥근 알 대신 앞이 길고 뒤가 짧은 마름모 연(_dart) — 위에서 보면 뾰족한 촉 꼴.
 			var big_arrow := s in ["arrow_hawk", "arrow_spear", "arrow_pierce", "arrow_whirl"]
-			if big_arrow:   # 굵은 빛 창·꿰는 화살은 몸 전체가 빛(기술 화살 — 평타와 구별)
-				halo.radius = 0.1 * k
-				halo.height = 0.2 * k
-				n.add_child(_part(halo, _emit_mat(glow_c, 1.0, 0.35), Transform3D(Basis().scaled(Vector3(4.5, 1.0, 1.0)), Vector3(-0.05, 0, 0))))
+			if big_arrow:   # 굵은 빛 창·꿰는 화살은 몸 전체가 빛(기술 화살 — 평타와 구별): 앞은 촉보다 조금 더 나간 뾰족 끝, 뒤로 길게 가늘어지는 창 꼴
+				_dart(n, Vector3(0.12 * k, 0, 0), 0.1 * k, 0.33 * k, 0.72 * k, _emit_mat(glow_c, 1.0, 0.35))
 			else:
-				n.add_child(_part(halo, _emit_mat(glow_c if shadow else GOLD, 1.6, 0.5), Transform3D(Basis().scaled(Vector3(2.2, 1.0, 1.0)), Vector3(0.24 * k, 0, 0))))
+				_dart(n, Vector3(0.17 * k, 0, 0), 0.07 * k, 0.24 * k, 0.12 * k, _emit_mat(glow_c if shadow else GOLD, 1.6, 0.5))
 			if s == "arrow_hawk" or s == "arrow_whirl" or s == "arrow_spear":   # 둘레를 실제로 비추는 빛(어둠 속에서 날아가는 길이 땅에 보이게)
 				if quality > 0:
 					var l := OmniLight3D.new()
@@ -1653,6 +1656,22 @@ func _make_proj(style: String) -> Node3D:
 					ring.ring_segments = 3
 					n.add_child(_part(ring, _emit_mat(WIND, 1.3, 0.35), Transform3D(Basis(Vector3.FORWARD, PI * 0.5), Vector3(-0.3 - 0.35 * j, 0, 0))))
 	return n
+
+
+## 화살 촉 빛(g1.3.555): at에서 가장 넓고(반지름 r) 앞(+X)으로 fwd m, 뒤로 back m 뻗어 끝이 뾰족한 네 모 뿔 둘(마름모 연).
+## 위아래는 0.55배로 눌러 쿼터뷰 위에서 넓은 면이 보이게. 두 뿔이 맞닿는 밑면은 빼서(더하기 빛이 겹쳐 금이 생김) 하나로 보이게.
+func _dart(n: Node3D, at: Vector3, r: float, fwd: float, back: float, mat: Material) -> void:
+	var flat := Basis.from_scale(Vector3(1.0, 0.55, 1.0))
+	for side: float in [1.0, -1.0]:
+		var cone := CylinderMesh.new()
+		cone.top_radius = 0.0
+		cone.bottom_radius = r
+		cone.height = fwd if side > 0.0 else back
+		cone.radial_segments = 4
+		cone.rings = 1
+		cone.cap_bottom = false
+		var turn := Basis(Vector3.BACK, -PI * 0.5 * side)   # 뿔 끝(+Y)을 앞(+X)·뒤(−X)로
+		n.add_child(_part(cone, mat, Transform3D(flat * turn, at + Vector3(side * cone.height * 0.5, 0, 0))))
 
 
 ## 회오리 화살이 감은 바람: 화살 둘레를 도는 바람 줄기 셋(나선 띠) + 바깥으로 흩어지는 바람 알갱이 + 땅을 쓸고 간 흙먼지.

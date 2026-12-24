@@ -69,6 +69,8 @@ func _build(cfg: Dictionary) -> CharacterModel:
 		m.add_relic(str(cfg["relic"]), cfg.get("relic_fit", []))
 	if str(cfg.get("held", "")) != "":
 		m.add_held(str(cfg["held"]))
+	if str(cfg.get("cap", "")) != "":
+		m.add_headgear(str(cfg["cap"]))
 	m.set_edge(1.0, EDGE)
 	return m
 
