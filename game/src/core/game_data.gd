@@ -85,6 +85,9 @@ func _drop_wip() -> void:
 			var d: Dictionary = cl.get(pool, {})
 			for id: String in d.keys():
 				if d[id] is Dictionary and bool((d[id] as Dictionary).get("wip", false)):
+					if (d[id] as Dictionary).has("path"):   # 전직 탭이 이름·그림을 「준비 중」으로 보여 줌(지운 기술의 id가 날것으로 보였음)
+						var soon_a: Dictionary = cl.get_or_add("arts_soon", {})
+						soon_a[id] = {"name": d[id].get("name", id), "icon": d[id].get("icon", ""), "icon_new": d[id].get("icon_new", ""), "soon": true}
 					d.erase(id)
 		var ks: Dictionary = cl.get("kits", {})
 		for wid: String in ks.keys():

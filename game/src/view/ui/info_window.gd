@@ -22,7 +22,7 @@ const W_CHAR := 460.0     ## 캐릭터 창 너비(가운데 룬 원 자리)
 const W_SKILL := 820.0    ## 스킬 창 너비(g1.3.179: 왼쪽 전체 목록 + 오른쪽 자세히 + 아래 칸 줄)
 const PAD := 34.0
 ## 스킬 창(g1.3.179, 직업-기술-전체-목록-v1 6장): 탭 = 몸 기술 · 룬 글자 · 낱말 · 그릇 룬. 숨등·회피는 창에 없다(성훈 님 12-21 21:13).
-const BOOK_TABS := [["art", "무기 기술"], ["letter", "룬 기술"], ["word", "맺음 기술"], ["vessel", "자동 룬"]]
+const BOOK_TABS := [["art", "무기 기술"], ["letter", "룬 기술"], ["word", "맺음 기술"], ["vessel", "자동 룬"], ["path", "전직"]]
 ## 아래 칸 줄: [칸 키, 키 이름, 받는 갈래]
 const STRIP := [["skill_q", "Q", "art"], ["skill_w", "W", "art"], ["skill_e", "E", "letter"], ["skill_r", "R", "letter"], ["ult", "F", "word"]]
 const BOOK_ROW := 50.0
@@ -61,6 +61,9 @@ var _hover_btn := -1
 var book_tab := "art"
 var book_top := "active"   ## 스킬 창 큰 탭(12-23 성훈 님 A안): active = 무기 기술·룬 기술·맺음 기술·자동 룬 / passive = 무기 특성·맹세·등불
 var _sel: Dictionary = {}       ## 탭 → 고른 기술 id(그릇 탭은 칸 번호)
+var _path_arm := ""             ## 전직 탭: 한 번 누른 갈래(g1.3.560 — 한 번 더 눌러야 전직, PATH_ARM_MS 안에)
+var _path_arm_ms := 0
+const PATH_ARM_MS := 4000
 var _scroll: Dictionary = {}    ## 탭 → 목록 맨 위 줄 번호
 var _list_rect := Rect2()
 var _rows: Array = []           ## 이번에 그린 목록 줄 [Rect2, id]
@@ -277,8 +280,21 @@ func _press(action: String, arg: Variant) -> void:
 	var g := pl.growth
 	match action:
 		"learn":   # arg = 기술 id(g1.3.179 — 칸이 아니라 목록의 기술)
+			if _to_path_tab(_pool().get(str(arg), {})):
+				return
 			g.learn(StringName(str(arg)), _pool().get(str(arg), {}))
 			pl.rebuild_skills()
+		"path_pick":   # arg = 갈래 id(g1.3.560): 한 번 = 고름(단추가 「한 번 더」로), 4초 안에 한 번 더 = 대표 기술을 배워 전직
+			var pid := str(arg)
+			if _path_arm == pid and Time.get_ticks_msec() - _path_arm_ms <= PATH_ARM_MS:
+				_path_arm = ""
+				var adv1 := str(g.path_def(pid).get("adv1", ""))
+				if g.learn(StringName(adv1), _pool().get(adv1, {})):
+					pl.rebuild_skills()
+					world.events.push(&"path_chosen", {"path": pid, "name": str(g.path_def(pid).get("name", pid)), "skill": adv1})
+			else:
+				_path_arm = pid
+				_path_arm_ms = Time.get_ticks_msec()
 		"rank":
 			g.rank_up(StringName(str(arg)), _pool().get(str(arg), {}))
 			pl.rebuild_skills()   # 랭크가 진화 문턱에 닿으면 진화가 켜짐(g1.3.194)
@@ -288,6 +304,8 @@ func _press(action: String, arg: Variant) -> void:
 			var sk := StringName(str(arg))
 			var def: Dictionary = _pool().get(str(arg), {})
 			if g.rank(sk) == 0:
+				if _to_path_tab(def):
+					return
 				if g.item_blocked(def) == "":
 					g.learn(sk, def)
 					pl.rebuild_skills()
@@ -1440,6 +1458,8 @@ func _draw_book() -> void:
 	var det := Rect2(PAD + LIST_W + 10.0, top, W_SKILL - PAD * 2.0 - LIST_W - 4.0, bottom - top)
 	if book_tab == "vessel":
 		_draw_vessel_tab(_list_rect, det)
+	elif book_tab == "path":
+		_draw_path_tab(Rect2(_list_rect.position, Vector2(det.end.x - _list_rect.position.x, _list_rect.size.y)))
 	else:
 		var items := _book_items(book_tab)
 		if not _sel.has(book_tab) and not items.is_empty():
@@ -1864,6 +1884,171 @@ func _draw_strip(sr: Rect2) -> void:
 
 
 ## 그릇 룬 탭: 왼쪽 = 그릇 칸(누르면 가진 룬 중 다음 것으로 바꿔 담음) · 오른쪽 = 담긴 룬 설명.
+## 전직 대표 기술을 목록에서 바로 배우려 하면(아직 전직 전) 말없이 갈래가 정해지지 않게 전직 탭으로 데려간다(g1.3.560).
+func _to_path_tab(def: Dictionary) -> bool:
+	var g := world.player.growth
+	if str(def.get("path", "")) == "" or g.path != "" or g.open_all:
+		return false
+	book_tab = "path"
+	_path_arm = ""
+	queue_redraw()
+	return true
+
+
+## 쥔 무기의 전직 갈래 [[id, 정의]…](balance growth.paths 차례).
+func _weapon_paths() -> Array:
+	var pl := world.player
+	var wid := world.data.weapon(pl.class_id)
+	var out: Array = []
+	var ps: Dictionary = (world.data.balance.get("growth", {}) as Dictionary).get("paths", {})
+	for pid: String in ps:
+		if ps[pid] is Dictionary and str(ps[pid].get("cls", "")) == pl.class_id and str(ps[pid].get("weapon", "")) == wid:
+			out.append([pid, ps[pid]])
+	return out
+
+
+## 전직 탭(g1.3.560, 성훈 님 12-24 「아직 안된거 전부 수정」 — 「전직은 열리지 않습니다」): 쥔 무기의 두 갈래를 나란히 —
+## 하는 일·키우는 것·레벨 15 대표 기술·레벨 45 둘째 기술 · 조건(레벨·단련 점·준비 중) · 「이 길로 전직」을 한 번 더 눌러 확정.
+## 전직 = 대표 기술을 배우는 순간(Growth.learn). 야영지 룬 횃불 되돌리기로 언제든 다시 고름. 무기마다 따로(World.set_weapon).
+func _draw_path_tab(r: Rect2) -> void:
+	_bar_span = 0
+	var pl := world.player
+	var g := pl.growth
+	var paths := _weapon_paths()
+	var w0 := str(world.data.class_info().get("weapon", ""))
+	var wname := str(world.data.kit(pl.class_id).get("name", GameData.WEAPON_NAMES.get(w0, w0)))
+	var head := "%s 전직 · %s" % [wname, ("「%s」" % str(g.path_def().get("name", g.path))) if g.path != "" else "아직 고르지 않음"]
+	_text(Vector2(r.position.x + 4.0, r.position.y + 18.0), head, 15, Pane.GOLD if g.path != "" else UiKit.BONE, UiKit.serif())
+	if paths.is_empty():
+		_text(Vector2(r.position.x + 4.0, r.position.y + 50.0), "이 무기에는 아직 전직 갈래가 없다.", 13, UiKit.BONE_DIM)
+		return
+	var foot := 40.0
+	var top := r.position.y + 30.0
+	var gap := 12.0
+	var cw := (r.size.x - gap * float(paths.size() - 1)) / float(paths.size())
+	var arts: Dictionary = (world.data.class_info().get("arts", {}) as Dictionary).duplicate()
+	arts.merge(world.data.class_info().get("arts_soon", {}))   # 연출 전이라 받는 판에서 빠진 갈래 기술 — 이름만
+	for i in paths.size():
+		var pid := str(paths[i][0])
+		var pd: Dictionary = paths[i][1]
+		var card := Rect2(Vector2(r.position.x + float(i) * (cw + gap), top), Vector2(cw, r.end.y - top - foot))
+		_path_card(card, pid, pd, arts)
+	var note := "전직은 레벨 %d에 대표 기술을 배우는 순간 정해진다 · 야영지 룬 횃불에서 단련을 되돌리면 언제든 무료로 다시 고른다 · 무기마다 따로" % int((paths[0][1] as Dictionary).get("lv1", 15))
+	_text(Vector2(r.position.x + 4.0, r.end.y - 14.0), note, 12, UiKit.BONE_DIM)
+
+
+## 글을 너비 w에 n줄까지. 넘치면 n줄 안에서 끝나는 문장까지만, 그런 문장이 없으면 마지막 줄 끝을 「…」로(다 읽기 = 풍선).
+func _clip_lines(text: String, fs: int, w: float, n: int) -> PackedStringArray:
+	var all := UiKit.wrap_words(text, UiKit.body(), fs, w)
+	if all.size() <= n:
+		return all
+	var sentences := text.split(". ")
+	var keep := ""
+	for i in sentences.size():
+		var cand := ". ".join(sentences.slice(0, i + 1))
+		if not cand.ends_with("."):
+			cand += "."
+		if UiKit.wrap_words(cand, UiKit.body(), fs, w).size() > n:
+			break
+		keep = cand
+	if keep != "":
+		return UiKit.wrap_words(keep, UiKit.body(), fs, w)
+	var out := all.slice(0, n)
+	var last := out[n - 1]
+	while last.length() > 1 and UiKit.body().get_string_size(last + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w:
+		last = last.substr(0, last.length() - 1)
+	out[n - 1] = last + "…"
+	return out
+
+
+func _path_card(card: Rect2, pid: String, pd: Dictionary, arts: Dictionary) -> void:
+	var pl := world.player
+	var g := pl.growth
+	var chosen := g.path == pid
+	var other := g.path != "" and not chosen
+	Pane.tip(self, card)
+	UiProbe.box(self, card, "전직 갈래")
+	if chosen:
+		draw_rect(card.grow(-3.0), Color(Pane.GOLD, 0.55), false, 2.0)
+	var dim := 0.5 if other else 1.0
+	var x0 := card.position.x + 16.0
+	var ww := card.size.x - 32.0
+	var y := card.position.y + 34.0
+	_text(Vector2(x0, y), str(pd.get("name", pid)), 22, Color(Pane.GOLD, dim), UiKit.serif())
+	if chosen:
+		_text_right(card.end.x - 16.0, y - 2.0, "전직함", 14, Pane.GOLD, UiKit.serif())
+	y += 24.0
+	for l in UiKit.wrap_words(str(pd.get("line", "")), UiKit.body(), 14, ww):
+		_text(Vector2(x0, y), l, 14, Color(UiKit.BONE, dim))
+		y += 19.0
+	var axes: Array = pd.get("axes", [])
+	if not axes.is_empty():
+		_text(Vector2(x0, y), "키우는 것 · " + " · ".join(PackedStringArray(axes.map(func(a: Variant) -> String: return str(a)))), 12, Color(UiKit.AMBER, 0.85 * dim), UiKit.body_b())
+		y += 14.0
+	Pane.rule(self, Vector2(x0, y), Vector2(card.end.x - 16.0, y), false)
+	y += 10.0
+	var btn_h := 30.0
+	# 대표 기술 = 그림 + 설명 두 줄, 둘째 기술 = 한 줄(이름·레벨). 줄에 마우스를 올리면 다 읽힌다(풍선).
+	for step: Array in [["adv1", "lv1", "대표 기술"], ["adv2", "lv2", "둘째 기술"]]:
+		var first := str(step[0]) == "adv1"
+		var sid := str(pd.get(str(step[0]), ""))
+		var def: Dictionary = _pool().get(sid, arts.get(sid, {}))
+		var lv := int(pd.get(str(step[1]), 15))
+		var known := g.rank(StringName(sid), def) > 0
+		var isz := 48.0 if first else 38.0
+		var ic := Rect2(Vector2(x0, y), Vector2(isz, isz))
+		Pane.well(self, ic, 0)
+		if not def.is_empty():
+			UiKit.draw_skill_icon(self, ic.grow(-4.0), _icon_of(def), UiKit.skill_tint(def), (1.0 if known else 0.55) * dim)
+		var tx := ic.end.x + 12.0
+		var soon := bool(def.get("soon", false))
+		var tag := "레벨 %d · %s%s" % [lv, str(step[2]), " · 배움" if known else (" · 준비 중" if soon else "")]
+		_text(Vector2(tx, y + (15.0 if first else 13.0)), tag, 12, Color(UiKit.AMBER if known else UiKit.BONE_DIM, dim), UiKit.body_b())
+		_text(Vector2(tx, y + (37.0 if first else 32.0)), str(def.get("name", sid)), 17 if first else 15, Color(Pane.CREAM, dim), UiKit.serif())
+		var desc := str(ActionBar.skill_tip(def, "skill").get("desc", "")) if not def.is_empty() and not soon else ""
+		if soon:
+			desc = "동작·이펙트를 만드는 중인 기술 — 다 붙으면 열린다"
+		var row := Rect2(Vector2(x0, y), Vector2(ww, isz))
+		y += isz + 4.0
+		if first:
+			var lines := _clip_lines(desc, 13, ww, 3)
+			for l in lines:
+				_text(Vector2(x0, y + 13.0), l, 13, Color(UiKit.BONE, 0.85 * dim))
+				y += 18.0
+			row.size.y = y - row.position.y
+			y += 8.0
+		if desc != "":
+			_hits.append([row, str(def.get("name", sid)), PackedStringArray([tag, desc]), UiKit.GOLD, 0])
+	# 아래: 고르기 단추 또는 지금 상태
+	var br := Rect2(Vector2(x0, card.end.y - btn_h - 16.0), Vector2(ww, btn_h))
+	var adv1 := str(pd.get("adv1", ""))
+	var lv1 := int(pd.get("lv1", 15))
+	var ready := _pool().has(adv1)
+	if chosen:
+		var adv2 := str(pd.get("adv2", ""))
+		var msg := "둘째 기술은 레벨 %d에 「무기 기술」 탭에서 배운다" % int(pd.get("lv2", 45))
+		if g.rank(StringName(adv2), _pool().get(adv2, {})) > 0:
+			msg = "두 기술을 모두 배웠다 · Q·W 칸에 끌어 끼운다"
+		elif g.level >= int(pd.get("lv2", 45)) and _pool().has(adv2):
+			msg = "둘째 기술을 배울 수 있다 · 「무기 기술」 탭"
+		_text(Vector2(x0, br.position.y + 20.0), msg, 13, Pane.CREAM)
+	elif other:
+		_text(Vector2(x0, br.position.y + 20.0), "다른 갈래로 전직함 · 바꾸려면 야영지 룬 횃불에서 되돌리기", 13, UiKit.BONE_DIM)
+	elif g.open_all:
+		_text(Vector2(x0, br.position.y + 20.0), "모두 열기(시험) — 고르지 않고 다 씀", 13, UiKit.BONE_DIM)
+	elif not ready:
+		_text(Vector2(x0, br.position.y + 20.0), "준비 중인 전직", 13, UiKit.BONE_DIM)
+	elif g.level < lv1:
+		_button(br, "레벨 %d에 고를 수 있다 · 지금 %d" % [lv1, g.level], "", null, false)
+	elif g.train_pts() <= 0:
+		_button(br, "단련 점이 있어야 전직한다", "", null, false)
+	else:
+		var armed := _path_arm == pid and Time.get_ticks_msec() - _path_arm_ms <= PATH_ARM_MS
+		_button(br, "한 번 더 누르면 「%s」로 전직" % str(pd.get("name", pid)) if armed else "이 길로 전직", "path_pick", pid)
+		if armed:
+			queue_redraw()   # 확정 시간이 지나면 단추 글이 돌아오게
+
+
 func _draw_vessel_tab(lr: Rect2, det: Rect2) -> void:
 	_bar_span = 0
 	var pl := world.player
