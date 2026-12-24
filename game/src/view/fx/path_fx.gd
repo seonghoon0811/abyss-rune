@@ -126,6 +126,7 @@ func rift(pts: PackedVector3Array, half: float, run: float, life: float, tint :=
 	m.set_shader_parameter(&"tint", Vector3(tint.r, tint.g, tint.b))
 	m.set_shader_parameter(&"grow", 0.0)
 	var mi := MeshInstance3D.new()
+	mi.layers = CharacterModel.ACTOR_LAYER   # 불·연기 상자에 땅 자국(Decal)이 찍히지 않게
 	mi.mesh = st.commit()
 	mi.material_override = m
 	mi.extra_cull_margin = half * 2.0
