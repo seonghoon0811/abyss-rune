@@ -290,6 +290,8 @@ func setup(with_sword: bool, body := "hero", kind := "greatsword") -> void:
 			_ghoul_glow(FOE_RAGS_TINT.get(body, Color.WHITE))
 		if GIANT_BODIES.has(body):
 			_tune_creature_mats()
+		if PeopleLook.FACES.has(body):
+			PeopleLook.dress_foe(_model, body)
 		if body == "foe_gatekeeper":
 			_add_slab()
 		elif body == "foe_morc":
@@ -1106,6 +1108,7 @@ func set_build(build: Dictionary) -> void:
 
 ## 무기나 투구 장식이 몸에 붙어 구워진 몸들(tools/assets/band_kit.py). 제 것을 들고 쓰면 붙어 있던 것을 잘라 낸다.
 const GEARED := ["raider_mh", "slaver_mh", "foe_xbow", "foe_garrison_husk", "foe_garrison_archer", "foe_faceless_shield"]
+const OWN_BLADE := ["raider_mh", "slaver_mh"]
 const HEAD_AT := Vector3(0.0, 1.71, 0.0)   ## 머리 한가운데(쉬는 자세, 뼈대 좌표)
 var headgear: Node3D
 var _made_of := ""   ## 어느 몸으로 지었는지(setup의 body)
@@ -3252,6 +3255,12 @@ func _stop_step() -> bool:
 static var _tinted: Dictionary = {}
 
 
+## 같은 몸의 다른 얼굴·옷(사람 적). 색을 입히거나 무기를 잘라 내기 전에 부른다.
+func other_face(k: int) -> void:
+	if PeopleLook.FACES.has(_made_of):
+		PeopleLook.dress_foe(_model, _made_of, k)
+
+
 ## lift = 이름 있는 적을 졸개보다 밝히는 배율. 고급 그리기용으로 따로 밝힌 살·천(hide_mat)에는 곱하지 않는다.
 func tint_body(tone: Color, lift := 1.0) -> void:
 	if tone == Color.WHITE and lift == 1.0:
@@ -3374,6 +3383,8 @@ static func _merge_mesh(groups: Dictionary) -> ArrayMesh:
 
 ## 사람 적(룬 약탈자·노예상, g1.3.61)의 한손 무기: 대검을 0.6배로 줄여 손에 쥔 칼(자세 IK·열쇠 동작 없이 손 뼈에만 붙음).
 func hold_blade(scale_k := 0.6) -> void:
+	if _made_of in OWN_BLADE:   # 몸에 제 칼이 붙어 구워졌다(tools/assets/foes.py)
+		return
 	var hand := skeleton.find_bone("hand_r")
 	if hand < 0:
 		return
