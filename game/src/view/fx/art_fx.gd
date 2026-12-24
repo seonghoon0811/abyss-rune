@@ -31,6 +31,7 @@ var form: FormFx
 var staff: StaffFx
 var path: PathFx
 var evo: EvoFx
+var shield: ShieldFx
 var olds: ClassFx            ## 활에서 떠나는 자리·솟는 높이 셈만 빌린다
 var quality := 1
 var _rng := RandomNumberGenerator.new()
@@ -654,7 +655,7 @@ func _tick_shots(dt: float) -> void:
 		s["seen"] = false
 	for pr: Dictionary in world.combat.projectiles:
 		var style := str(pr["style"])
-		if style == "spin_blade" and FormFx.form_of(world, pr.get("key", &"")) != "ricochet":
+		if style == "spin_blade" and not (shield != null and shield.takes(pr)) and FormFx.form_of(world, pr.get("key", &"")) != "ricochet":
 			_tick_spin(pr, dt)
 		if not takes(style):
 			continue
