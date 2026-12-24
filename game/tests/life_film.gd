@@ -13,6 +13,7 @@ var _out := "/tmp/life"
 var _at := Vector2.INF
 var _secs := 10.0
 var _near := 0.6
+var _gfx := 0       ## --gfx=2 그래픽 상(가장자리 다듬기 켬). --rendering-method forward_plus와 함께 켜면 윈도우판과 같은 그림(한 장에 몇 초)
 var _walk := false
 var _map := ""
 var _tale := false    ## --tale 프롤로그를 처음부터: 주인공이 갈 곳을 눌러 걷고 길동무가 따른다(--from= 이 초부터 찍음)
@@ -29,6 +30,7 @@ func _initialize() -> void:
 		var v := a.get_slice("=", 1)
 		match a.get_slice("=", 0):
 			"--out": _out = v
+			"--gfx": _gfx = int(v)
 			"--at": _at = Vector2(float(v.get_slice(",", 0)), float(v.get_slice(",", 1)))
 			"--secs": _secs = float(v)
 			"--map": _map = v
@@ -63,7 +65,7 @@ func _game() -> void:
 		await process_frame
 	var world: World = main.get("world")
 	var view: WorldView = main.get("view")
-	view.graphics.level = 0   # 저장하지 않음
+	view.graphics.level = _gfx   # 저장하지 않음
 	view.apply_graphics()
 	world.spawn_enabled = false
 	world.enemies.clear()
