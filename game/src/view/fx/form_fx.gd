@@ -69,7 +69,7 @@ func setup(w: World, pv: ActorView, rf: RuneFx) -> void:
 	_ice_mat.shader = ICE
 	_ice_mat.set_shader_parameter(&"noise3", RuneFx.NOISE3)
 	_rock_mat = StandardMaterial3D.new()
-	_rock_mat.albedo_color = Color(0.3, 0.36, 0.46)   # 갓 뜯긴 검은 바위(흙 질감을 쓰면 황토색 찰흙으로 보인다)
+	_rock_mat.albedo_color = Color(0.44, 0.5, 0.6)   # 갓 뜯긴 검은 바위(흙 질감을 쓰면 황토색 찰흙으로 보인다)
 	_rock_mat.albedo_texture = preload("res://assets/textures/cliff_rock_diff.jpg")
 	_rock_mat.normal_enabled = true
 	_rock_mat.normal_texture = preload("res://assets/textures/cliff_rock_nor.jpg")

@@ -39,6 +39,8 @@ func setup(w: World, pv: ActorView, rf: RuneFx, ff: FormFx, sf: StaffFx) -> void
 	form = ff
 	staff = sf
 	_rng.seed = 905
+	if rune.boom != null:
+		rune.boom.fissure = _fissure
 	_cord = CylinderMesh.new()
 	_cord.top_radius = 1.0
 	_cord.bottom_radius = 1.0
@@ -134,7 +136,7 @@ func rift(pts: PackedVector3Array, half: float, run: float, life: float, tint :=
 
 
 ## 한 점에서 바깥으로 갈라져 나간 금 하나: 꺾이고, 도중에 가지를 친다.
-func crack(at: Vector3, o: Vector3, len: float, half: float, life: float, tint := Color(1.0, 0.42, 0.1)) -> void:
+func crack(at: Vector3, o: Vector3, len: float, half: float, life: float, tint := Color(1.0, 0.42, 0.1), twigs := true) -> void:
 	# 실금이 사방으로 길게 뻗으면 거미줄로 보인다 → 짧고 넓게, 불은 뿌리 쪽 깊은 데만
 	len *= 0.72
 	half *= 1.55
@@ -150,11 +152,26 @@ func crack(at: Vector3, o: Vector3, len: float, half: float, life: float, tint :
 		p += h * len / n * _rng.randf_range(0.7, 1.3)
 		pts.append(p)
 	rift(pts, half, 0.1, life, tint, 0.0, true)
-	for k in 2:
+	for k in 2 if twigs else 0:
 		var j := 1 + k * 2
 		var b := h.rotated(Vector3.UP, _rng.randf_range(0.6, 1.0) * (1.0 if _rng.randf() < 0.5 else -1.0))
 		var q := pts[j] + b * len * _rng.randf_range(0.1, 0.17)
 		rift(PackedVector3Array([pts[j], q, q + (b * 0.4 + o).normalized() * len * _rng.randf_range(0.08, 0.16)]), half * (0.6 - 0.2 * k), 0.08, life, tint, 0.05, true)
+
+
+## 터진 자리 둘레로 갈라진 틈(BoomFx.vein 대신). 가벼운 그리기는 옛 그림을 쓰고, 이미 금이 가득하면 더 긋지 않는다.
+func _fissure(at: Vector3, r: float, c: Color, life: float, power: float, delay: float) -> bool:
+	if quality <= 0:
+		return false
+	if _rifts.size() > 80:
+		return true
+	var n := clampi(int(r * 0.6) + 2, 3, 5)
+	var a0 := _rng.randf() * TAU
+	var tint := Color(c.r, c.g, c.b) * clampf(power, 0.5, 1.0)
+	for i in n:
+		var o := _flat_at(a0 + TAU * (i + _r(-0.28, 0.28)) / n)
+		rune._wait(delay, crack.bind(Vector3(at.x, 0.0, at.z) + o * r * 0.08, o, r * _r(0.55, 1.15), clampf(0.05 + r * 0.025, 0.07, 0.2) * _r(0.8, 1.25), life, tint, i == 0))
+	return true
 
 
 ## 두 자리를 잇는 금(대검 마지막 타·불의 길): 곧은 빛줄 대신 꺾이며 갈라진 땅.
@@ -181,7 +198,7 @@ func stone(at: Vector3, tall: float, lean: Vector3, life: float, delay := 0.0) -
 	if tall > 1.4:   # 큰 바위는 곁에 작은 조각을 달고 솟는다
 		var o := _flat_at(_rng.randf() * TAU)
 		stone(at + o * tall * 0.3, tall * _r(0.35, 0.6), o * _r(0.25, 0.6), life * 0.9, delay + 0.02)
-	_stones.append({"n": mi, "at": at, "h": tall, "w": tall * _r(0.8, 1.15), "up": (Vector3.UP + lean).normalized(), "yaw": _rng.randf() * TAU, "t": -delay, "life": life})
+	_stones.append({"n": mi, "at": at, "h": tall, "w": tall * _r(0.8, 1.15) * (1.0 - 0.45 * smoothstep(1.8, 4.0, tall)), "up": (Vector3.UP + lean).normalized(), "yaw": _rng.randf() * TAU, "t": -delay, "life": life})
 
 
 func _blade(f: float) -> Vector3:   ## 칼날 위 한 자리(0 칼밑 ~ 1 칼끝)
