@@ -133,6 +133,7 @@ func setup(w: World, pv: ActorView, skill_fx: SkillFx, kit: VfxKit) -> void:
 		mm.mesh = FireFx.quad()
 		mm.instance_count = N_FLAME
 		var mi := MultiMeshInstance3D.new()
+		mi.layers = CharacterModel.ACTOR_LAYER   # 불·연기 상자에 땅 자국(Decal)이 찍히지 않게
 		mi.multimesh = mm
 		mi.material_override = FireFx.material("ember", "field", [0.62, 0.8][i])
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -186,6 +187,7 @@ func _batch(sh: Shader, mesh: Mesh, n: int) -> MultiMesh:
 	for i in n:
 		mm.set_instance_transform(i, _hidden())
 	var mi := MultiMeshInstance3D.new()
+	mi.layers = CharacterModel.ACTOR_LAYER
 	mi.multimesh = mm
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

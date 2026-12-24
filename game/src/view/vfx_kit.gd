@@ -47,6 +47,7 @@ func _ready() -> void:
 	rm.set_shader_parameter(&"noise_tex", NOISE)
 	for i in N_RIBBON:
 		var mi := MeshInstance3D.new()
+		mi.layers = CharacterModel.ACTOR_LAYER   # 불·연기 상자에 땅 자국(Decal)이 찍히지 않게
 		mi.mesh = ImmediateMesh.new()
 		mi.material_override = rm
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -66,6 +67,7 @@ func _ready() -> void:
 	cross.surface_set_material(0, sm)
 	for i in N_SPARK:
 		var p := CPUParticles3D.new()
+		p.layers = CharacterModel.ACTOR_LAYER
 		p.emitting = false
 		p.one_shot = true
 		p.explosiveness = 1.0
@@ -81,6 +83,7 @@ func _ready() -> void:
 	q.size = Vector2(1, 1)
 	for i in N_STAR:
 		var mi := MeshInstance3D.new()
+		mi.layers = CharacterModel.ACTOR_LAYER
 		mi.mesh = q
 		var m := ShaderMaterial.new()
 		m.shader = STAR_SHADER
