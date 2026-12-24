@@ -58,9 +58,9 @@ def one(name, kind, tier, tint, moves, gear, build, lines, bars, half, heart, **
 FOES = {
     "mn_tol": one("곡괭이를 놓지 못한 톨", "miner", "named", [0.8, 0.76, 0.7], ["tol_pick", "tol_dig", "tol_shove", "tol_hear"], ("wallslab", "crust", "greatpick"),
                     dict(wide=1.24, tall=0.96, chest=1.32, belly=0.98, hunch=24, side=-8, shoulder=0.1, skull=0.86),
-                    ("비켜. 이 벽 뒤에 사람이 있어. 두드리는 소리가 난다고.", "또 멎었잖아! 네가 떠들어서 안 들리잖아!", "들려… 이쪽이… 맞았어…"),
+                    ("비켜. 저 안에 사람 있어. 두드리잖아.", "아직 소리 나. 멈추지 마. 더 파!", "단은… 올라갔어? 그럼 됐다."),
                     [["tol_pick"], ["tol_shove"], ["tol_pick", "tol_dig"], ["tol_hear"]], ("tol_hear", [["tol_dig"], ["tol_pick"], ["tol_hear", "tol_shove"]]),
-                    ["echo", "spine_03", [-0.10, 1.42, 0.31], [45, -10], 0.27], scale=1.5, relic_fit=[0.0, 0.0, 0.8]),
+                    ["echo", "spine_03", [-0.10, 1.42, 0.31], [45, -10], 0.27], scale=1.5, relic_fit=[0.0, 0.0, 0.8], hp_k=0.62),
     "fuse_odd": one("심지 묻는 오드", "miner", "named", [0.6, 0.52, 0.45], ["odd_fuse", "odd_pocket", "odd_wall", "odd_ram"], ("kegs", "earhorn", "tamper"),
                     dict(wide=0.86, tall=1.12, chest=0.94, belly=0.84, hunch=30, side=10, cock=14, shoulder=0.0, skull=0.94),
                     ("쉿. 심지 타는 소리가 안 들려. 네가 밟았지?", "다 묻어 버리면 조용해져. 너도, 나도!", "이번 건… 탄다…"),
