@@ -6,7 +6,7 @@ extends Node3D
 const SKILLS := ["mulre", "gawi", "nanjang", "ssonsal", "jebi", "bongsunga", "ttakttaguri", "talchum", "bukchum", "sinbaram", "saengchaegi", "noeul"]
 const ZONES := ["slash_line", "wing_vortex", "mask_dance", "drum", "trance"]
 const SHADE: Shader = preload("res://src/view/shaders/fx_shade.gdshader")
-const DUSK := Color(0.56, 0.24, 0.92)
+const DUSK := Color(0.66, 0.24, 0.5)
 const EMBER := Color(1.0, 0.5, 0.2)
 const DEEP := 3.0          ## 연기 짙기에 더하면 보랏빛 불(fx_volume)
 const N_SHADE := 6
@@ -95,7 +95,7 @@ func shade(at: Vector3, d: Vector3, life := 0.55, go := Vector3.ZERO, phase := -
 
 ## 도끼 두 자루가 그은 자국: 황혼빛 불의 호 하나 + 땅에 벌어진 상처.
 func _cut(at: Vector3, d: Vector3, reach: float, ang: float, k := 1.0, ground := true) -> void:
-	rune.volume(RuneFx.Vol.BLADE, at, d, Vector3(reach * 1.3, 1.7, reach * 1.3), 0.38, 0.85 * k, DEEP + 0.35, ang, reach)
+	rune.volume(RuneFx.Vol.BLADE, at, d, Vector3(reach * 1.3, 1.7, reach * 1.3), 0.34, 0.75 * k, DEEP + 0.35, ang, reach)
 	if ground:
 		var o := d.rotated(Vector3.UP, _r(-0.5, 0.5))
 		var side := o.cross(Vector3.UP)
@@ -452,10 +452,10 @@ func _zone_on(z: Dictionary) -> Dictionary:
 					var a := t * 13.0 + s
 					var o := PathFx._flat_at(a)
 					return Transform3D(Basis(Vector3.UP, -a * 2.0) * Basis(Vector3.RIGHT, PI * 0.5) * Basis.from_scale(Vector3.ONE * 0.7), at + o * float(rec["r"]) * 0.62 + Vector3(0, 1.0 + 0.25 * sin(t * 9.0 + s), 0)), 1.3, 0.04))
-			rec["vol"] = rune.volume(RuneFx.Vol.TORNADO, at, Vector3.RIGHT, Vector3(rec["r"] * 0.95, 2.6, rec["r"] * 0.95), 99.0, 0.7, DEEP + 0.6, 0.0, 0.0, true)
+			rec["vol"] = rune.volume(RuneFx.Vol.RING, at, Vector3.RIGHT, Vector3(rec["r"] * 1.05, 1.8, rec["r"] * 1.05), 99.0, 0.75, DEEP + 0.5, 13.0, rec["r"] * 0.72, true)   # 날 뒤에 끌리는 불만(도끼가 보이게)
 			rec["light"] = rune.light(at + Vector3(0, 1.4, 0), DUSK, 7.0, 7.0, 99.0, 0.2)
 		"mask_dance":    # 어스름이 내린다
-			rec["light"] = rune.light(at + Vector3(0, 4.0, 0), Color(0.42, 0.2, 0.85), 5.0, 15.0, 99.0, 0.1)
+			rec["light"] = rune.light(at + Vector3(0, 4.0, 0), Color(0.62, 0.3, 0.55), 3.5, 15.0, 99.0, 0.1)
 		"trance":
 			rec["light"] = rune.light(at + Vector3(0, 1.4, 0), DUSK, 4.0, 6.0, 99.0, 0.2)
 	return rec

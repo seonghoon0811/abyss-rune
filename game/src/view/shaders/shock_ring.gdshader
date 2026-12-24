@@ -1,4 +1,4 @@
-// 땅 충격 고리(3타 휩쓸기·큰 적의 내려찍기): 납작한 원판(UV 가운데 0.5,0.5)에 빠르게 퍼지는 얇은 흙먼지·불씨 고리.
+// 땅 충격 고리(3타 휩쓸기·큰 적의 내려찍기): 납작한 원판(UV 가운데 0.5,0.5)에 빠르게 퍼지는 흙먼지·불빛의 물결.
 shader_type spatial;
 render_mode blend_add, unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
@@ -26,11 +26,13 @@ void fragment() {
 	float big = ring_noise(ang, 7.0, s);
 	float mid = ring_noise(ang, 19.0, s + 40.0);
 	float fine = ring_noise(ang, 90.0, s + 90.0);
-	float front = mix(0.3, 1.0, 1.0 - (1.0 - t) * (1.0 - t)) * (0.74 + 0.16 * big + 0.1 * fine);
-	float width = min(mix(0.16, 0.3, t), 0.9 / max(rad, 0.5));
-	float ring = smoothstep(width, 0.0, front - r) * smoothstep(0.012, -0.012, r - front);
-	float spokes = smoothstep(0.35, 0.95, fine * 0.6 + mid * 0.55);   // 바깥으로 튄 줄기
-	float gaps = smoothstep(0.32, 0.7, big * 0.6 + mid * 0.5);         // 끊긴 자리
+	// 선이 아니라 땅을 훑고 지나가는 빛·먼지의 물결: 앞머리는 들쭉날쭉하고 안쪽으로 길게 끌리며 결이 부서진다
+	float front = mix(0.25, 1.0, 1.0 - (1.0 - t) * (1.0 - t)) * (0.66 + 0.24 * big + 0.1 * mid);
+	float lag = front - r;
+	float width = min(mix(0.3, 0.6, t), 2.4 / max(rad, 0.5));
+	float wave = smoothstep(width, 0.0, lag) * smoothstep(-0.07, 0.06, lag);
+	float grain = ring_noise(ang + r * 2.0, 60.0, s + floor(r * rad * 6.0) * 3.0);
+	float clump = smoothstep(0.2, 0.85, mid * 0.6 + fine * 0.4);
 	float life = (1.0 - t) * (1.0 - t);
-	ALBEDO = add_space(color.rgb * ring * ring * (0.12 + spokes) * gaps * life * 0.85);
+	ALBEDO = add_space(color.rgb * wave * (0.1 + 0.55 * clump * grain) * life * 0.42);
 }

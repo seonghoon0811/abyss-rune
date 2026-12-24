@@ -98,7 +98,7 @@ func _tick_spin(pr: Dictionary, dt: float) -> void:
 	var at := _v3(pr["pos"])
 	if not _spins.has(id):
 		_spins[id] = {"n": null, "acc": 0.0, "acc2": 0.0, "at": at, "seen": true, "light": rune.light(at + Vector3(0, 1.4, 0), FIRE_L, 7.0, 7.0, 99.0, 0.2),
-			"vol": rune.volume(RuneFx.Vol.TORNADO, at, Vector3.RIGHT, Vector3(1.75, 1.35, 1.75), 1.0, 1.0, 0.75, 0.0, 0.0, true)}
+			"vol": rune.volume(RuneFx.Vol.RING, at, Vector3.RIGHT, Vector3(1.9, 1.7, 1.9), 1.0, 0.7, 0.5, 21.0, 1.4, true)}   # 칼이 보이게: 날 끝에서만 불이 끌린다
 	var rec: Dictionary = _spins[id]
 	rec["seen"] = true
 	var v := (at - (rec["at"] as Vector3)) / maxf(dt, 0.001)
@@ -655,7 +655,7 @@ func _tick_shots(dt: float) -> void:
 		s["seen"] = false
 	for pr: Dictionary in world.combat.projectiles:
 		var style := str(pr["style"])
-		if style == "spin_blade" and not (shield != null and shield.takes(pr)) and FormFx.form_of(world, pr.get("key", &"")) != "ricochet":
+		if style == "spin_blade" and not (shield != null and (shield.takes(pr) or AxeFx.SKILLS.has(shield._skill(pr.get("key", &""))))) and FormFx.form_of(world, pr.get("key", &"")) != "ricochet":
 			_tick_spin(pr, dt)
 		if not takes(style):
 			continue

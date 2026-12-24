@@ -3,6 +3,8 @@
 shader_type spatial;
 render_mode cull_disabled;
 
+#include "res://src/view/shaders/hero_gap.gdshaderinc"
+
 uniform sampler3D noise3 : filter_linear, repeat_enable;
 uniform sampler2D rock : source_color, filter_linear_mipmap, repeat_enable;
 uniform float lit : hint_range(0.0, 1.3) = 1.0;    // 켜진 데까지
@@ -34,6 +36,13 @@ void vertex() {
 }
 
 void fragment() {
+	// 주인공 앞(카메라 쪽)을 막아선 판은 몸 둘레만 성기게 뚫어 주인공이 보이게
+	if (VERTEX.z > (VIEW_MATRIX * vec4(player_pos, 1.0)).z + 0.2) {
+		float veil = fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))));
+		if (hero_gap(VERTEX, VIEW_MATRIX, 0.12) < veil) {
+			discard;
+		}
+	}
 	float n = textureLod(noise3, v_m * 0.42 + seed, 0.0).r;
 	float f = textureLod(noise3, v_m * 1.7 + seed, 0.0).g;
 	float gone = melt * 1.25 - 0.12 - (n * 0.7 + f * 0.3) * 0.95;

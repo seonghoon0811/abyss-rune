@@ -131,6 +131,10 @@ func rift(pts: PackedVector3Array, half: float, run: float, life: float, tint :=
 
 ## 한 점에서 바깥으로 갈라져 나간 금 하나: 꺾이고, 도중에 가지를 친다.
 func crack(at: Vector3, o: Vector3, len: float, half: float, life: float, tint := Color(1.0, 0.42, 0.1)) -> void:
+	# 실금이 사방으로 길게 뻗으면 거미줄로 보인다 → 짧고 넓게, 불은 뿌리 쪽 깊은 데만
+	len *= 0.72
+	half *= 1.55
+	tint = Color(tint.r * 0.72, tint.g * 0.66, tint.b * 0.72)
 	var pts := PackedVector3Array([at + o * 0.1])
 	var h := o
 	var p := pts[0]
@@ -319,8 +323,10 @@ func _wild_fires(e: Dictionary) -> void:
 func _iai(at: Vector3, d: Vector3) -> void:
 	var h := at + Vector3(0, 1.0, 0)
 	var dir := Vector2(d.x, d.z)
-	rune.boom.arc(h, dir, 6.2, 5.0, deg_to_rad(-156.0), STEEL, 0.05, 0.34, 1.0, 0.12, 0.1)
-	rune.boom.arc(h - Vector3(0, 0.12, 0), dir, 5.4, 2.6, deg_to_rad(-150.0), Color(0.6, 0.5, 0.42), 0.06, 0.24, 0.4, 0.5, 0.1, 0.01)
+	if rune.solid():   # 아직 불은 없다: 칼이 지나간 쪽으로 흙먼지가 호를 따라 찢겨 나간다(하얀 띠 금지)
+		rune.volume(RuneFx.Vol.BLADE, at, d, Vector3(7.6, 1.5, 7.6), 0.3, 2.1, 0.5, deg_to_rad(-156.0), 5.8)
+	else:
+		rune.boom.arc(h, dir, 6.2, 5.0, deg_to_rad(-156.0), STEEL, 0.05, 0.34, 1.0, 0.12, 0.1)
 	for i in 20 if quality > 0 else 8:   # 칼바람에 밀려난 흙과 재: 불은 아직 없다
 		var a := d.rotated(Vector3.UP, _r(-1.3, 1.3))
 		rune.fling(at + a * _r(2.0, 5.6) + Vector3(0, _r(0.4, 1.2), 0), a.cross(Vector3.UP) * _r(-9.0, -4.0) + a * _r(1.0, 5.0), _r(0.02, 0.05), _r(0.12, 0.3), Color(0.95, 0.88, 0.78, 1.5), 2.0, 2.0, 0.07)
@@ -356,11 +362,10 @@ func _sky_cut(at: Vector3, d: Vector3) -> void:
 	# 위에서 비스듬히 내려 그은 큰 불칼 하나: 앞으로 길게 뻗으며 땅에 닿는다
 	var dir := Vector2(d.x, d.z)
 	rune.boom.arc(at + Vector3(0, 1.5, 0), dir, 6.4, 1.6, deg_to_rad(105.0), FIRE, 0.05, 0.36, 1.35, 0.55, -2.6)
-	rune.boom.arc(at + Vector3(0, 1.6, 0), dir, 6.8, 5.2, deg_to_rad(100.0), STEEL, 0.04, 0.22, 1.0, 0.15, -2.7)
 	var side := d.cross(Vector3.UP)
-	for i in 30 if quality > 0 else 12:   # 칼금을 따라 달려 나가는 쇠빛 줄기들
+	for i in 16 if quality > 0 else 8:   # 칼금을 따라 달려 나가는 쇠빛 줄기들
 		var f := _r(0.0, 1.0)
-		rune.fling(at + d * (1.0 + 20.0 * f) + side * _r(-0.35, 0.35) + Vector3(0, _r(0.1, 1.8), 0), d * _r(26.0, 48.0), _r(0.03, 0.09), _r(0.12, 0.26), Color(0.98, 0.88, 0.74, 1.9), 0.0, 1.0, 0.1, f * 0.14)
+		rune.fling(at + d * (1.0 + 20.0 * f) + side * _r(-0.35, 0.35) + Vector3(0, _r(0.1, 1.8), 0), d * _r(26.0, 48.0), _r(0.03, 0.09), _r(0.12, 0.26), Color(1.0, 0.58, 0.24, 1.3), 0.0, 1.0, 0.07, f * 0.14)
 	for i in 6:
 		rune._wait(0.025 * i, rune.sfx._impact.dust.bind(at + d * (2.0 + 4.0 * i), 2, 0.4, 3.0, 1.4, 0.4, d, 0.3))
 	rune.light(at + d * 3.0 + Vector3(0, 1.6, 0), STEEL, 8.0, 11.0, 0.22)

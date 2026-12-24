@@ -252,7 +252,7 @@ func _strike(id: String, e: Dictionary) -> void:
 			var w := 2.6 if last else 1.5
 			kit.add("blade", 0.34 if last else 0.2, func(t: float) -> Transform3D:
 				var k := smoothstep(0.0, 0.05, t)
-				return Transform3D(Basis(o * len * lerpf(0.35, 1.0, k), Vector3.UP * w * 1.7, o.cross(Vector3.UP) * w * 1.7), at + o * 0.5 + Vector3(0, 1.15, 0)), 1.3, 0.02, 0.14 if not last else 0.24)
+				return Transform3D(Basis(o * len * lerpf(0.35, 1.0, k), Vector3.UP * w * 1.7, o.cross(Vector3.UP) * w * 1.7), at + o * 1.6 + Vector3(0, 1.15, 0)), 1.3, 0.02, 0.14 if not last else 0.24)
 			for k in 3 if not last else 6:
 				var f := (k + 0.7) / (3.0 if not last else 6.0)
 				rune.boom.shell(at + o * len * f, _r(0.35, 0.6) * w * 0.7, SUN, 0.24, 0.07, 0.35, 1.0, 1.9, 0.9, 0.2, o, 1.1, f * 0.03)

@@ -277,6 +277,9 @@ func clear_all() -> void:
 func slam(at: Vector3, dir: Vector2, radius: float) -> void:
 	var i := _next
 	_next = (_next + 1) % N_SLOT
+	for j in N_SLOT:   # 같은 자리를 거듭 치면 앞 자국은 곧 스러진다(겹치면 허연 원판이 됨)
+		if j != i and _age[j] >= 0.0 and _surf[j].position.distance_to(at) < (radius + _radius[j]) * 0.6:
+			_age[j] = maxf(_age[j], HOLD + GONE * 0.7)
 	var k := radius / 3.6                   # 그림은 R 3.6m 기준으로 구웠다
 	_age[i] = 0.0
 	_radius[i] = radius

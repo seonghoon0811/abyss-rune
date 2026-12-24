@@ -2662,6 +2662,12 @@ func _resolve_skill_strike() -> void:
 			"from": player.pos, "to": player.pos, "center": player.pos, "radius": 0.0, "shape": shp, "hits": 0, "kills": 0,
 			"reset": false, "aim": player.skill_to})
 		return
+	if GlyphForms.SHAPES.has(shp):   # 점등사 기술 변화(12-24): 꺾이는 빛·글자 던지기·삼킨 빛·떠 있는 것 끝내기
+		combat.forms.cast(p, key)
+		events.push(&"skill_strike", {"key": key, "i": i, "tick": player.skill_tick_n, "pos": player.pos, "dir": player.skill_dir,
+			"from": player.pos, "to": player.pos, "center": player.pos, "radius": 0.0, "shape": shp, "hits": 0, "kills": 0,
+			"reset": false, "aim": player.skill_to})
+		return
 	if StaffArts.SHAPES.has(shp):   # 지팡이(g1.3.308): 등불·빛 줄기·문자 건너뛰기·문장·글자 폭풍
 		combat.staff.cast(p, key)
 		events.push(&"skill_strike", {"key": key, "i": i, "tick": player.skill_tick_n, "pos": player.pos, "dir": player.skill_dir,

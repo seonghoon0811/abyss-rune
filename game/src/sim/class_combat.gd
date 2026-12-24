@@ -23,6 +23,7 @@ var revives: Array[Dictionary] = []
 var rewind_pts: Dictionary = {}
 var _next: int = 1
 var _last_dash_n: int = 0
+var forms: GlyphForms                     ## 점등사 기술 변화의 규칙(12-24 — 자국·줄·빛칼·넘어지는 벽·글자 던지기)
 var staff: StaffArts                      ## 점등사 지팡이 기술 장치(g1.3.308 — 등불·빛 줄기·문자 건너뛰기·문장·글자 물결·탑·달)
 
 const HOMING_TURN := 7.0      ## 휘어 날아가는 화살·탄이 도는 빠르기(라디안/초)
@@ -31,12 +32,14 @@ const HOMING_TURN := 7.0      ## 휘어 날아가는 화살·탄이 도는 빠�
 func _init(world: World) -> void:
 	w = world
 	staff = StaffArts.new(world)
+	forms = GlyphForms.new(world)
 
 
 func clear() -> void:
 	projectiles.clear()
 	zones.clear()
 	staff.clear()
+	forms.clear()
 	mark_id = -1
 	mark_t = 0.0
 	marks2.clear()
@@ -80,6 +83,7 @@ func tick(dt: float) -> void:
 	_tick_projectiles(dt)
 	_tick_zones(dt)
 	staff.tick(dt)
+	forms.tick(dt)
 	# 등불 결계 안이면 등불막이 빨리 찬다
 	var wk := 1.0
 	for z: Dictionary in zones:
@@ -882,6 +886,11 @@ func my_fires(at: Vector2, reach: float, n: int) -> Array:
 
 
 func add_zone(p: Dictionary, at: Vector2, src: String, key: StringName, dir := Vector2.RIGHT) -> Dictionary:
+	if float(p.get("across", 0.0)) > 0.0:   # 가로로 선 벽(넘어지는 얼음벽): 겨눈 쪽을 막고 length m로 섬
+		dir = dir.rotated(PI * 0.5)
+		at -= dir * float(p["across"]) * 0.5
+		p = p.duplicate()
+		p["length"] = float(p["across"])
 	var z := {
 		"id": _next, "kind": str(p.get("kind", "fire")), "key": key, "src": src, "pos": at, "r": float(p.get("r", 3.0)),
 		"time": float(p.get("time", 4.0)), "left": float(p.get("time", 4.0)), "tick": float(p.get("tick", 0.0)), "tick_t": 0.0,
@@ -946,6 +955,7 @@ func add_zone(p: Dictionary, at: Vector2, src: String, key: StringName, dir := V
 		# 솟구침(한 적은 한 번 — 여명포)
 		"struck": p.get("struck", {}), "struck_n": 0, "struck_at": -99.0, "net": p.get("net", {}),
 		"bound": p.get("bound", {}), "bound_n": 0, "bound_at": -99.0, "melt": p.get("melt", {}), "melt_dirs": [], "melt_t": 0.0,
+		"mf": p.get("mf", {}), "mf_pts": [], "mf_t": 0.0, "mf_t2": 0.0,   # 점등사 기술 변화(GlyphForms)
 	}
 	if not (z["stars"] as Dictionary).is_empty():   # 별줄: 쓴 자리 둘레 r m에 n개(쏜 빛 살과 같은 방향 — 앞에서 반 칸씩 비낌)
 		var st: Dictionary = z["stars"]
@@ -1157,6 +1167,8 @@ func _tick_zones(dt: float) -> void:
 		var z: Dictionary = zones[j]
 		z["left"] = float(z["left"]) - dt
 		_move_zone(z, dt)
+		if not (z["mf"] as Dictionary).is_empty():
+			forms.tick_zone(z, dt)
 		if not (z["melt"] as Dictionary).is_empty():   # 여명포: 훑은 쪽을 적어 둠(끝에 솟구침)
 			z["melt_t"] = float(z["melt_t"]) - dt
 			if float(z["melt_t"]) <= TICK_EPS:
@@ -1276,6 +1288,8 @@ func _tick_zones(dt: float) -> void:
 				_end_proj(z)
 			if not (z["melt"] as Dictionary).is_empty():
 				_melt_end(z)
+			if not (z["mf"] as Dictionary).is_empty():
+				forms.ended(z)
 			if not (z["end_hit"] as Dictionary).is_empty():
 				_zone_end_hit(z)
 			zones.remove_at(j)

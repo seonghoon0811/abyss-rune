@@ -193,7 +193,7 @@ func _sync_projectiles(alpha: float, dt: float) -> void:
 		var id := int(pr["id"])
 		seen[id] = true
 		var style := str(pr["style"])
-		if style.begins_with("glyph") or style.begins_with("form_") or (art_fx != null and art_fx.takes(style)) or (shield_fx != null and shield_fx.takes(pr)) or (axe_fx != null and axe_fx.takes(pr)):
+		if style.begins_with("glyph") or style.begins_with("form_") or GlyphFx.takes(style) or (art_fx != null and art_fx.takes(style)) or (shield_fx != null and shield_fx.takes(pr)) or (axe_fx != null and axe_fx.takes(pr)):
 			continue   # 날아가는 룬 문자는 RuneGlyphFx가 그린다(칼이 새긴 글자 그대로)
 		if not _proj.has(id):
 			var n := _make_proj(style)

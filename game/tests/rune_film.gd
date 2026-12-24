@@ -3,7 +3,7 @@ extends SceneTree
 ## 손은 tests/human_mouse.gd(진짜 마우스·키 이벤트) — 커서를 무리 위로 옮긴 뒤 W를 한 번 누른다.
 ##   VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a -s "-screen 0 1280x720x24" godot --path game --rendering-driver vulkan \
 ##     --fixed-fps 30 --resolution 1280x720 -s res://tests/rune_film.gd -- --class=mage --list=/tmp/l.txt --out=/tmp/rf < /dev/null
-## 목록 한 줄: 이름|기술 id|룬 돌(link:3,bolt:0.2·-)|적 수|적 생명|커서 거리(m)|찍는 초
+## 목록 한 줄: 이름|기술 id|룬 돌(link:3,bolt:0.2·-·@sweep = 등불의 룬을 건 채)|적 수|적 생명|커서 거리(m)|찍는 초
 ## --only=0.3,0.5 : 누른 뒤 그 초의 장만 저장(모양을 빨리 볼 때). --zoom=0.8, --no-mark(손 표시 끔), --gfx=0~3
 ## 결과: <out>/<이름>_NNN.jpg, 걸린 시간은 표준 출력
 
@@ -108,7 +108,11 @@ func _film(stand: Vector2, ahead: Vector2, f: PackedStringArray) -> void:
 		g.evo[sid] = f[7].substr(0, 1)
 		g.learned[sid] = 3 if f[7].length() == 1 else 5
 	var stones: Array = []
-	if f[2] != "-":
+	g.lantern.hung.clear()
+	if f[2].begins_with("@"):   # 등불에서 룬을 건 채로: @sweep
+		g.lantern.gain(f[2].substr(1))
+		g.lantern.hung[f[2].substr(1)] = sid
+	elif not f[2].begins_with("-"):
 		for s in f[2].split(","):
 			var m := s.get_slice(":", 0)
 			stones.append({"id": "film_" + m, "kind": "rune_mod", "mod": m, "val": float(s.get_slice(":", 1)), "lv": 30})
@@ -134,9 +138,25 @@ func _film(stand: Vector2, ahead: Vector2, f: PackedStringArray) -> void:
 		e.hp_max = float(f[4])
 		e.hp = e.hp_max
 		e.aggro = 0.0
+		if sid == "bongsunga":   # 상처가 있어야 나가는 기술
+			e.add_wound(3 + k, 12, 30.0)
 	_hand._spot = stand + ahead * reach + side * 0.1
 	_hand.hand.point(_hand._spot)
-	_hand.queue([["wait", 0.9], ["key", "skill_w"], ["wait", 99.0]])
+	if f[2].contains("glyph"):   # -glyph: 땅에 새겨 둔 글자 셋이 있어야 다 보이는 기술
+		for k in 3:
+			_world.combat.add_zone({"kind": "glyph", "glyph": ["bolt", "ember", "frost"][k], "r": 2.4, "time": 14.0},
+				stand + ahead * [3.0, 6.5, 4.5][k] + side * [-2.6, 1.2, 4.0][k], "skill", &"skill_e")
+	var steps: Array = [["wait", 0.9], ["key", "skill_w"]]
+	if f[2].contains("walk"):   # -walk: 쓴 뒤 걸어야 보이는 기술
+		var w1 := ahead * 5.0 + side * 3.0
+		var w2 := ahead * 1.0 - side * 6.0
+		steps.append_array([["wait", 0.3], ["drag", w1.x, w1.y, 1.2], ["drag", w2.x, w2.y, 1.4]])
+	if f[2].contains("again"):   # -again: 다시 눌러 끝내거나 이어 쓰는 기술
+		for k in 2:
+			var w3 := ahead * [6.0, 3.0][k] + side * [3.0, -5.0][k]
+			steps.append_array([["wait", 1.0], ["aim", w3.x, w3.y], ["key", "skill_w"]])
+	steps.append(["wait", 99.0])
+	_hand.queue(steps)
 	var dt := 1.0 / FPS
 	var i := -1
 	var idle := 0

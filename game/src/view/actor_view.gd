@@ -272,6 +272,21 @@ const FORM_CLIPS := {
 	"storm_seed": {"anim": "h_skip", "chain": "h_skip_c", "ready": 0.85, "from": 0.0, "hit": 0.3, "warp": [[0.3, 1.0], [9.0, 1.0]]},
 	"three_shots": {"anim": "h_pierce", "chain": "h_pierce_c", "ready": 1.22, "from": 0.0, "hit": 0.6, "warp": [[0.6, 1.5], [9.0, 1.0]]},
 	"constellation": {"anim": "h_seek", "chain": "h_seek_c", "ready": 1.15, "from": 0.0, "hit": 0.4, "warp": [[0.4, 0.889], [9.0, 1.0]]},
+	# 넷째 묶음(12-24, 점등사): 모두 있는 동작을 빌림
+	"thunder_steps": {"anim": "l_ward", "from": 0.0, "hit": 0.45, "warp": [[0.45, 2.25], [9.0, 1.0]]},
+	"thunder_spear": {"anim": "l_atk3", "from": 0.0, "hit": 0.4, "warp": [[0.4, 1.176], [9.0, 1.0]]},
+	"lantern_tide": {"anim": "l_flow", "from": 0.0, "hit": 0.3, "warp": [[0.3, 1.875], [9.0, 1.0]]},
+	"great_lantern": {"anim": "l_tower", "from": 0.0, "hit": 0.5, "warp": [[0.5, 1.25], [9.0, 1.0]]},
+	"great_lantern_pop": {"anim": "l_atk1", "from": 0.0, "hit": 0.2, "warp": [[0.2, 1.667], [9.0, 1.0]]},
+	"ice_wall": {"anim": "l_icewave", "from": 0.0, "hit": 0.35, "warp": [[0.35, 1.0], [9.0, 1.0]]},
+	"snow_cloak": {"anim": "l_sentence", "from": 0.0, "hit": 0.35, "warp": [[0.35, 1.4], [9.0, 1.0]]},
+	"snow_cloak_break": {"anim": "l_chant", "from": 0.0, "hit": 0.5, "warp": [[0.5, 4.167], [9.0, 1.0]]},
+	"moving_shade": {"anim": "l_dusk", "from": 0.0, "hit": 0.26, "warp": [[0.26, 1.0], [9.0, 1.0]]},
+	"swallowed_light": {"anim": "l_moon", "from": 0.0, "hit": 0.6, "warp": [[0.6, 1.2], [9.0, 1.0]]},
+	"bent_ray": {"anim": "l_atk1", "from": 0.0, "hit": 0.2, "warp": [[0.2, 0.667], [9.0, 1.0]]},
+	"light_blade": {"anim": "l_storm", "from": 0.0, "hit": 0.48, "warp": [[0.48, 1.6], [9.0, 1.0]]},
+	"glyph_swap": {"anim": "l_dash", "from": 0.0, "hit": 0.12, "warp": [[0.12, 1.0], [9.0, 1.0]]},
+	"glyph_hurl": {"anim": "l_hop", "from": 0.0, "hit": 0.27, "warp": [[0.27, 0.771], [9.0, 1.0]]},
 }
 
 

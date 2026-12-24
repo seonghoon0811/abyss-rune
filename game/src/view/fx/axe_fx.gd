@@ -80,8 +80,11 @@ func _churn(at: Vector3, r: float, from: float, ang: float, run: float, k := 1.0
 				sh._rocks(p, (go + o * 0.5).normalized(), 2, 5.5 * k, 0.2, 0.3))
 		if i % 3 == 0:
 			path.stone(p + o * 0.3, _r(0.5, 1.1) * k, (o * 0.7 + go * 0.6), _r(0.9, 1.6), run * f)
-	path.rift(path._ring(at, r * 0.93, from, ang * 0.55, 0.07), 0.2 * k, run, 1.8, EMBER)
-	path.rift(path._ring(at, r * 0.88, from + ang * 0.62, ang * 0.3, 0.08), 0.15 * k, run, 1.6, EMBER, run * 0.6)
+		if i % 2 == 0:   # 둘레를 따라 이은 고리가 아니라, 날이 물었다 놓은 자리마다 비스듬히 찢긴 틈
+			var b := p + go * _r(1.0, 1.9) + o * _r(0.3, 1.0)
+			path.rift(PackedVector3Array([p - go * 0.5 - o * 0.7, p + o * _r(-0.15, 0.15), b]), _r(0.16, 0.3) * k, 0.06, _r(1.4, 2.0), EMBER, run * f, true)
+	# 도끼날이 끌고 도는 흙먼지와 불
+	rune.volume(RuneFx.Vol.BLADE, at, PathFx._flat_at(from + ang * 0.5), Vector3(r * 1.25, 2.1, r * 1.25), maxf(run * 1.9, 0.42), 0.6 * k, 0.8, ang, r)
 
 
 ## 앞으로 내달리며 쪼개지는 땅: 가운데 골 + 양쪽에 들린 바위 + 골에서 치솟는 불.
@@ -167,7 +170,7 @@ func on_event(e: Dictionary) -> bool:
 				"rift_close", "zone_end_hit":
 					pass   # _zone_off가 틈이 닫히는 모습을 그린다
 				"arm_echo":
-					_sweep_axe(at, d, maxf(float(e["radius"]), 5.0), 1.5, -1.5, 0.16, 1.2)
+					_sweep_axe(at, d, maxf(float(e["radius"]), 5.0), -1.5, 1.5, 0.16, 1.2)
 					_churn(at, float(e["radius"]) * 0.8, atan2(d.z, d.x) - 1.3, 2.6, 0.14)
 				"kill_split":
 					sh._rocks(at, d, 4, 8.0, 0.2, 0.5)
@@ -191,7 +194,7 @@ func _strike(id: String, e: Dictionary) -> void:
 	match id:
 		"baramgaebi":   # 바퀴마다 긁힌 땅에서 바위가 떠올라 함께 돌고, 마지막에 쏟아진다
 			if i < 3:
-				_sweep_axe(at, d, r, 3.0, -3.0, 0.3, 0.8, 0.0, 1.0)
+				_sweep_axe(at, d, r, -3.0, 3.0, 0.3, 0.8, 0.0, 1.0)
 				_churn(at, r, turn + 3.0, -5.6, 0.3, 0.8 + 0.15 * i)
 				_lift(at, r * 0.82, 4 + i * 2)
 				rune.light(at + Vector3(0, 1.6, 0), EMBER, 6.0, r + 4.0, 0.3)
@@ -253,7 +256,7 @@ func _strike(id: String, e: Dictionary) -> void:
 				_let_go(0.05)
 				sh._shatter(at + d * 3.0, d, 20, 15.0)
 				sh._rocks(at + d * 2.5, d, 18, 13.0, 0.42, 0.3)
-				_sweep_axe(at, d, r * 0.8, 1.2, -1.2, 0.12, 1.4)
+				_sweep_axe(at, d, r * 0.8, -1.2, 1.2, 0.12, 1.4)
 				for k in 5:
 					var o := d.rotated(Vector3.UP, (k - 2) * 0.32)
 					path.crack(at + o * 2.0, o, r * 0.8, 0.2, 2.4, EMBER)
@@ -298,7 +301,7 @@ func _strike(id: String, e: Dictionary) -> void:
 					rune.light(at + Vector3(0, 1.0, 0), EMBER, 5.0, r + 2.0, 0.25)
 					rune._shake(0.3)
 		"areumdeuri":   # 거신의 팔: 바퀴마다 더 멀리 — 집채만 한 도끼날이 지나간다
-			var way := 1.0 if i % 2 == 0 else -1.0
+			var way := -1.0   # 늘 오른쪽에서 왼쪽으로(동작과 같은 쪽)
 			_sweep_axe(at, d, r, 2.6 * way, -2.4 * way, 0.26, 1.3 + 0.15 * i, 0.0, 1.3)
 			_churn(at, r, turn - 2.6 * way, 5.0 * way, 0.26, 1.0 + 0.2 * i)
 			for k in 2:
@@ -312,7 +315,7 @@ func _strike(id: String, e: Dictionary) -> void:
 				rune.volume(RuneFx.Vol.BURST, c, d, Vector3(r * 0.8, 3.4, r * 0.8), 0.75, 0.9, 1.0)
 				rune._shake(1.0)
 			else:
-				var w2 := 1.0 if i % 2 == 0 else -1.0
+				var w2 := -1.0 if i % 2 == 0 else 1.0   # 오른→왼, 왼→오 번갈아
 				_sweep_axe(at, d, r, 1.7 * w2, -1.7 * w2, 0.2, 1.1, 0.0, 1.2)
 				_churn(at, r * 0.85, turn - 1.5 * w2, 3.0 * w2, 0.18, 1.0)
 				sh._cracks(at, 2.4, 3, 0.14, 1.6)   # 내디딘 발

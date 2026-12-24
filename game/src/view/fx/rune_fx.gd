@@ -50,6 +50,7 @@ var world: World
 var player_view: ActorView
 var sfx: SkillFx
 var vfx: VfxKit
+var sign_fx: RuneSign                        ## 건 룬 아홉의 제 몸짓(WorldView가 넣음)
 var enemy_at := Callable()                   ## 적 번호 → 그려진 몸 자리
 var enemy_model: Callable              ## (id) → CharacterModel: 몸에 붙는 불
 var boom: BoomFx                       ## 터지는 순간의 뼈대(껍질·금·돌)
@@ -558,6 +559,12 @@ func rune_of(key: Variant) -> String:
 	return str(hung[0]) if not hung.is_empty() else str(RelicFx.BASE.get(id, ""))
 
 
+## 등불에서 이 기술에 걸어 둔 룬들(바탕 룬은 빼고).
+func hung_runes(key: Variant) -> Array:
+	var id := str((world.player.skills.get(StringName(str(key)), {}) as Dictionary).get("id", ""))
+	return world.player.growth.lantern.hung_on(id) if id != "" and sign_fx != null and world.player.growth != null else []
+
+
 ## 으뜸 타격(가장 센 것, 같으면 마지막)의 차례.
 func _top_hit(key: Variant) -> int:
 	var hits: Array = (world.player.skills.get(StringName(str(key)), {}) as Dictionary).get("strikes", [])
@@ -591,9 +598,9 @@ func _tick_sigil() -> void:
 	var size := clampf(r * 0.3, 0.8, 1.45)
 	var d := _v3(pl.skill_dir).normalized()
 	if quality > 0:
-		var rec := relic.show_rune(id, _v3(pl.pos) + d * 1.9, size, maxf(left, 0.0) + 0.05, 1.0, size + 0.75)
+		var rec := relic.show_rune(id, _v3(pl.pos) + d * (1.6 + size), size, maxf(left, 0.0) + 0.05, 1.0, size + 0.75)
 		if not rec.is_empty():
-			rec["follow"] = func() -> Vector3: return _v3(world.player.pos) + d * 1.9
+			rec["follow"] = func() -> Vector3: return _v3(world.player.pos) + d * (1.6 + size)
 			light(_v3(pl.pos) + d * 2.4 + Vector3(0, 0.5, 0), FIRE_L, 2.2, 4.0, maxf(left, 0.0) + 0.3, 0.12)
 
 
@@ -606,6 +613,8 @@ func sigil(e: Dictionary) -> void:
 		return
 	_sig[key] = _now
 	relic.press(id, _v3(e.get("center", e["pos"])), clampf(r * 0.42, 1.2, 2.8), 3.4)
+	for hung: String in hung_runes(key):   # 기술에 건 룬은 제 몸짓을 하나 더 남긴다
+		sign_fx.strike(hung, _v3(e.get("center", e["pos"])), _v3(world.player.pos), _v3(e["dir"]), r)
 
 
 func solid() -> bool:
@@ -629,6 +638,8 @@ func volume(kind: Vol, at: Vector3, dir: Vector3, half: Vector3, life: float, fi
 			slot = i
 	if slot < 0:
 		return -1
+	if kind == Vol.SPREAD and b <= 0.0:   # 퍼지는 빠르기를 안 주면 제때 끝까지 닿게
+		b = half.x / maxf(life * 0.7, 0.1)
 	var x := Vector3(dir.x, 0, dir.z).normalized() if Vector2(dir.x, dir.z).length() > 0.01 else Vector3.RIGHT
 	_vol.set_instance_transform(slot, Transform3D(Basis(x * half.x, Vector3.UP * half.y, x.cross(Vector3.UP) * half.z), Vector3(at.x, at.y - 0.03, at.z)))
 	_vol.set_instance_color(slot, Color(fire, smoke, b, a))
