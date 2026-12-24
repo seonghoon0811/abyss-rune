@@ -221,6 +221,18 @@ func test_maenun_wide_and_three() -> void:
 	check(got[2] > got[0] * 1.5, "마지막 발이 훨씬 셈")
 
 
+## 적이 하나뿐이면 별 셋만 꽂힌다(g1.3.578: 쫓지 않고 곧게 나는 별까지 맞아 일곱 발쯤 꽂혔다).
+func test_jachwi_one_foe_three_stars() -> void:
+	for far: float in [1.5, 3.0, 6.0, 10.0]:
+		var w := _world()
+		var p := w.player.pos
+		var d := _dummy(w, p + Vector2(far, 0.0))
+		_form(w, "jachwi")
+		_run(w, _cmd(p), 0.05)
+		var evs := _run(w, _cmd(d.pos, &"skill_w"), 3.0)
+		check(_hits_on(evs, d) == 3, "%.1fm 앞의 적 하나에 별 셋(%d)" % [far, _hits_on(evs, d)])
+
+
 ## 별의 추격자: 열두 별을 둘레 적에게 나눠 쫓음 — 표식 적 셋, 나머지 하나씩, 적이 적으면 한 적에 셋까지 · 큰 별자리(b2) 별 열여섯, 쏘면 터짐.
 func test_jachwi_spread() -> void:
 	var w := _world()
