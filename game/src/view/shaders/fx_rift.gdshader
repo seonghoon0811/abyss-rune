@@ -74,7 +74,7 @@ void fragment() {
 	vec2 cr = crust(at);
 	float seam = smoothstep(0.24 + 0.16 * (n - 0.4), 0.02, cr.x + (fine - 0.5) * 0.16);
 	seam = max(seam, step(0.86, cr.y) * 0.65);   // 드문드문 껍질이 가라앉은 자리
-	float slim = smoothstep(0.55, 0.18, UV2.y);   // 좁은 금에 껍질 판을 깔면 마디진 벌레처럼 보인다 → 검은 틈 밑바닥에 군데군데 숯불만
+	float slim = smoothstep(1.7, 1.15, UV2.y);   // 좁은 금에 껍질 판을 깔면 마디진 벌레처럼 보인다 → 검은 틈 밑바닥에 군데군데 숯불만
 	seam = mix(seam, smoothstep(0.42, 0.7, r * 0.6 + n * 0.4), slim);
 	float pool = smoothstep(0.5, 0.05, bed + (n - 0.5) * 0.7);
 	float hot = pool * (0.05 + 1.05 * seam) * (0.5 + 0.8 * smoothstep(0.3, 0.7, n));
@@ -87,11 +87,21 @@ void fragment() {
 	float wall = hole * (1.0 - pool * 0.8);
 	float steps = 0.35 + 0.65 * smoothstep(0.3, 0.7, textureLod(noise3, vec3(m * 0.9, bed * 0.9, seed + 0.2), 0.0).r);   // 층진 돌벽
 	c += (vec3(0.05, 0.042, 0.037) * r * mix(1.0, 0.2, slim) + deep * heat * mix(0.26, 0.02, slim) * smoothstep(0.95, 0.2, bed)) * steps * wall;
+	// 좁은 금은 땅보다 꺼져 보여야 한다: 먼 입술 밑이 가장 캄캄하고, 숯불은 아래쪽(눈에 가까운 입술 바로 뒤)에서만 보이다 입술에 뚝 잘린다.
+	// 위쪽 벽이 밝거나 가운데가 밝으면 볼록한 나무뿌리로 읽힌다.
+	float turn = clamp(lean * 2.2, -1.0, 1.0);
+	float q = x * turn / max(lip, 0.2);                                        // -1 = 먼 입술, +1 = 가까운 입술
+	float coal = smoothstep(0.5, 0.68, n * 0.55 + r * 0.45);                      // 숯불이 남은 데만
+	float bed_line = exp(-pow(abs(q - 0.55) / 0.3, 2.0)) * (0.35 + 0.9 * grit);
+	vec3 narrow = vec3(0.004, 0.0035, 0.003) + deep * heat * coal * smoothstep(-0.5, 0.6, q) * 0.18;
+	narrow += (deep * 1.2 + tint * bed_line * 1.3) * bed_line * coal * heat;
+	c = mix(c, narrow * hole, slim);
 	c += tint * exp(-front * 30.0) * step(grow, 0.99) * hole * 1.6;
 	float rim = (1.0 - hole) * smoothstep(1.0, 0.66, a + (n - 0.5) * 0.6);   // 들뜬 입술: 그을리고, 안쪽 모서리에 불빛이 걸린다
 	c += vec3(0.05, 0.04, 0.033) * rim * r * mix(1.0, 0.35, slim) + deep * heat * mix(0.4, 0.12, slim) * rim * smoothstep(lip + 0.14, lip, a) * smoothstep(0.35, 0.7, r);
+	c += vec3(0.06, 0.048, 0.037) * (0.3 + 1.2 * fine) * slim * abs(turn) * smoothstep(0.98, 1.06, q) * smoothstep(1.4, 1.12, q);   // 가까운 입술의 깨진 모서리만 빛을 받는다
 	float ends = smoothstep(0.0, 0.03, UV2.x) * smoothstep(1.0, 0.97, UV2.x);
-	float al = max(hole * 0.98, rim * 0.6 * smoothstep(0.3, 0.62, r + fine * 0.35)) * ends * gain;
+	float al = max(hole * 0.98, rim * mix(0.6, 0.3, slim) * smoothstep(0.3, 0.62, r + fine * 0.35)) * ends * gain;
 	ALBEDO = fx_space(c * ends * gain);
 	ALPHA = clamp(al, 0.0, 0.98);
 #if CURRENT_RENDERER != RENDERER_COMPATIBILITY

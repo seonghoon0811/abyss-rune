@@ -33,7 +33,7 @@ const BOSS_MOVES := "res://assets/characters/boss_moves.res"
 const HEARTH_MOVES := "res://assets/characters/hearth_moves.res"   ## 모닥불가에서 일어서는 동작(g1.3.400, tools/assets/forge/hearth.py)
 const LIFE_MOVES := "res://assets/characters/life_moves.glb"
 const BEAST_VARIANTS := ["night_beast", "hound", "chain_hound", "beast_alpha", "rift_beast", "crystal_predator",
-	"beast_barq", "beast_ear", "beast_reed", "beast_cliff", "beast_den", "beast_cinder", "beast_salt", "beast_deer", "beast_boar"]   # 뒤 아홉 = 이름 있는 짐승의 제 몸(g1.3.481·604)
+	"beast_barq", "beast_ear", "beast_reed", "beast_cliff", "beast_den", "beast_cinder", "beast_salt", "beast_deer", "beast_boar"]   # 뒤 아홉 = 이름 있는 짐승의 제 몸(g1.3.481·607)
 ## 새로 빚은 짐승(tools/assets/beast_kit.py)의 눈구멍 자리: 머리 뼈에서 [앞, 위, 옆] ÷ 몸길이(엉덩이~머리). 표에 없는 몸 = 옛 여우 머리
 const BEAST_EYES := {"night_beast": [0.112, 0.004, 0.043], "hound": [0.112, 0.004, 0.041], "chain_hound": [0.112, 0.004, 0.047],
 	"beast_alpha": [0.112, 0.004, 0.046], "rift_beast": [0.112, 0.004, 0.043], "crystal_predator": [0.114, 0.004, 0.047],
@@ -293,6 +293,8 @@ func setup(with_sword: bool, body := "hero", kind := "greatsword") -> void:
 			_ghoul_glow(FOE_RAGS_TINT.get(body, Color.WHITE))
 		if GIANT_BODIES.has(body):
 			_tune_creature_mats()
+		if PeopleLook.FACES.has(body):
+			PeopleLook.dress_foe(_model, body)
 		if body == "foe_gatekeeper":
 			_add_slab()
 		elif body == "foe_morc":
@@ -621,7 +623,7 @@ static func pale_crystal_material() -> ShaderMaterial:
 
 
 static var _eaten_mat: ShaderMaterial
-## 삼킨 빛(빛 먹은 큰 사슴, g1.3.604): 숲의 빛 결정을 뜯어 먹어 뿔과 등에 맺힌 옅은 금빛.
+## 삼킨 빛(빛 먹은 큰 사슴, g1.3.607): 숲의 빛 결정을 뜯어 먹어 뿔과 등에 맺힌 옅은 금빛.
 static func eaten_light_material() -> ShaderMaterial:
 	if _eaten_mat == null:
 		_eaten_mat = ShaderMaterial.new()
@@ -1164,6 +1166,7 @@ func set_build(build: Dictionary) -> void:
 
 ## 무기나 투구 장식이 몸에 붙어 구워진 몸들(tools/assets/band_kit.py). 제 것을 들고 쓰면 붙어 있던 것을 잘라 낸다.
 const GEARED := ["raider_mh", "slaver_mh", "foe_xbow", "foe_garrison_husk", "foe_garrison_archer", "foe_faceless_shield"]
+const OWN_BLADE := ["raider_mh", "slaver_mh"]
 const HEAD_AT := Vector3(0.0, 1.71, 0.0)   ## 머리 한가운데(쉬는 자세, 뼈대 좌표)
 var headgear: Node3D
 var _made_of := ""   ## 어느 몸으로 지었는지(setup의 body)
@@ -1174,7 +1177,7 @@ func add_headgear(what: String) -> void:
 	var h := skeleton.find_bone("Head")
 	if h < 0:
 		return
-	if _made_of in GEARED:
+	if _made_of in GEARED and not PeopleLook.FACES.has(_made_of):   # 새 몸이 쓴 천과 입 가리개는 그대로 둔다
 		GearTrim.cut(skeleton, _model, "Head", HEAD_AT, 0.165)
 	if _relic_kit == null:
 		_relic_kit = EnvKit.new()
@@ -1205,7 +1208,9 @@ func add_held(what: String) -> void:
 	skeleton.add_child(att)
 	var rest := skeleton.get_bone_global_rest(h)
 	var grip := rest.origin.lerp(skeleton.get_bone_global_rest(skeleton.find_bone("middle_01_r")).origin, 0.75)
-	if _made_of in GEARED:
+	if _made_of in OWN_BLADE:
+		GearTrim.cut(skeleton, _model, "hand_r", grip, 0.0, ["ppl_iron", "ppl_leather"])
+	elif _made_of in GEARED:
 		GearTrim.cut(skeleton, _model, "hand_r", grip, 0.09)
 	var pole := Node3D.new()
 	pole.transform = rest.affine_inverse() * Transform3D(Basis(Vector3.LEFT, Vector3.BACK, Vector3.UP), grip)
@@ -3340,6 +3345,12 @@ func _stop_step() -> bool:
 static var _tinted: Dictionary = {}
 
 
+## 같은 몸의 다른 얼굴·옷(사람 적). 색을 입히거나 무기를 잘라 내기 전에 부른다.
+func other_face(k: int) -> void:
+	if PeopleLook.FACES.has(_made_of):
+		PeopleLook.dress_foe(_model, _made_of, k)
+
+
 ## lift = 이름 있는 적을 졸개보다 밝히는 배율. 고급 그리기용으로 따로 밝힌 살·천(hide_mat)에는 곱하지 않는다.
 func tint_body(tone: Color, lift := 1.0) -> void:
 	if tone == Color.WHITE and lift == 1.0:
@@ -3462,6 +3473,8 @@ static func _merge_mesh(groups: Dictionary) -> ArrayMesh:
 
 ## 사람 적(룬 약탈자·노예상, g1.3.61)의 한손 무기: 대검을 0.6배로 줄여 손에 쥔 칼(자세 IK·열쇠 동작 없이 손 뼈에만 붙음).
 func hold_blade(scale_k := 0.6) -> void:
+	if _made_of in OWN_BLADE:   # 몸에 제 칼이 붙어 구워졌다(tools/assets/foes.py)
+		return
 	var hand := skeleton.find_bone("hand_r")
 	if hand < 0:
 		return

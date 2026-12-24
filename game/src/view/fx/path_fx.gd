@@ -142,9 +142,11 @@ func crack(at: Vector3, o: Vector3, len: float, half: float, life: float, tint :
 	var pts := PackedVector3Array([at + o * 0.1])
 	var h := o
 	var p := pts[0]
-	var n := 5
-	for i in n:
-		h = h.rotated(Vector3.UP, _rng.randf_range(-0.55, 0.55)).lerp(o, 0.35).normalized()
+	var n := clampi(int(len / 0.45), 5, 9)
+	var way := 1.0 if _rng.randf() < 0.5 else -1.0
+	for i in n:   # 돌이 깨지듯 이쪽저쪽 꺾인다(부드럽게 휘면 나무뿌리로 보인다)
+		h = o.rotated(Vector3.UP, way * _rng.randf_range(0.15, 0.8))
+		way = -way if _rng.randf() < 0.8 else way
 		p += h * len / n * _rng.randf_range(0.7, 1.3)
 		pts.append(p)
 	rift(pts, half, 0.1, life, tint, 0.0, true)
@@ -173,10 +175,13 @@ func _ring(at: Vector3, r: float, from: float, ang: float, wob := 0.12) -> Packe
 
 ## 땅에서 치솟아 life초 서 있다 도로 가라앉는 돌. lean = 기우는 쪽.
 func stone(at: Vector3, tall: float, lean: Vector3, life: float, delay := 0.0) -> void:
-	var mi := form._mesh(self, form._spike, form._rock_mat, 0.0)
+	var mi := form._mesh(self, form.crag(), form._rock_mat, 0.0)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	mi.visible = false
-	_stones.append({"n": mi, "at": at, "h": tall, "w": tall * _r(0.95, 1.35), "up": (Vector3.UP + lean).normalized(), "yaw": _rng.randf() * TAU, "t": -delay, "life": life})
+	if tall > 1.4:   # 큰 바위는 곁에 작은 조각을 달고 솟는다
+		var o := _flat_at(_rng.randf() * TAU)
+		stone(at + o * tall * 0.3, tall * _r(0.35, 0.6), o * _r(0.25, 0.6), life * 0.9, delay + 0.02)
+	_stones.append({"n": mi, "at": at, "h": tall, "w": tall * _r(0.8, 1.15), "up": (Vector3.UP + lean).normalized(), "yaw": _rng.randf() * TAU, "t": -delay, "life": life})
 
 
 func _blade(f: float) -> Vector3:   ## 칼날 위 한 자리(0 칼밑 ~ 1 칼끝)

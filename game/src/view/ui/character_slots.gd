@@ -21,6 +21,7 @@ const MARKS_TEX: Texture2D = preload("res://assets/ui/weapon_marks.png")        
 const MARKS := ["sns", "ga", "da", "hx", "hvx", "jav", "orb", "tome", "chain"]
 const PICS := {"gs": preload("res://assets/ui/weapon_pics/greatsword.png"), "bow": preload("res://assets/ui/weapon_pics/bow.png"),
 	"staff": preload("res://assets/ui/weapon_pics/lamp_staff.png"),
+	"sns": preload("res://assets/ui/weapon_pics/sns.png"), "ga": preload("res://assets/ui/weapon_pics/greataxe.png"), "da": preload("res://assets/ui/weapon_pics/dual_axe.png"),
 	"hx": preload("res://assets/ui/weapon_pics/dual_crossbow.png"), "hvx": preload("res://assets/ui/weapon_pics/heavy_crossbow.png")}                ## 게임 무기 모델을 찍은 그림(tools/ui/weapon_pics.gd)
 const EMBLEM_AT := {"berserker": 0, "hunter": 1, "mage": 2}
 ## 기술 미리 보기: 게임에서 찍은 320×180 장면 24칸(6×4)을 돌린다(tools/ui/skill_clips.py). 파일 = <직업>_<칸>.webp
@@ -196,6 +197,11 @@ func _count() -> int:
 	return _cids.size() if fresh else _who.size()
 
 
+## 고른 내 캐릭터의 저장 칸(없으면 -1).
+func _sel_slot() -> int:
+	return _who[sel] if not fresh and sel >= 0 and sel < _who.size() else -1
+
+
 func _any_saved() -> bool:
 	return _metas.any(func(m: Dictionary) -> bool: return not m.is_empty())
 
@@ -230,10 +236,20 @@ func _on_button(b: String) -> void:
 	match b.get_slice(":", 0):
 		"del":
 			var i := int(b.get_slice(":", 1))
+			if i != _sel_slot():   # 고른 캐릭터만 지운다
+				return
 			if _confirm != i:
 				_confirm = i
 				return
 			SaveStore.erase(i)
+			_metas = SaveStore.list()
+			_change(not _any_saved())
+		"clear":   # 읽을 수 없는 칸: 파일은 지우지 않고 다른 이름으로 남긴다
+			var i := int(b.get_slice(":", 1))
+			if _confirm != i:
+				_confirm = i
+				return
+			SaveStore.set_aside(i)
 			_metas = SaveStore.list()
 			_change(not _any_saved())
 		"new":
@@ -505,7 +521,7 @@ func _draw_saved(vs: Vector2, a: float) -> void:
 	if SaveStore.first_empty() >= 0:
 		_button(Rect2(vs.x - 48.0 - 210.0, y, 210.0, BTN_H), "new", "새 캐릭터", a)
 	var broken := _metas.find_custom(func(m: Dictionary) -> bool: return bool(m.get("broken", false)))
-	var slot := _who[sel] if sel >= 0 and sel < _who.size() else -1
+	var slot := _sel_slot()
 	if slot >= 0:
 		var m := _metas[slot]
 		var pt := int(m.get("play_time", 0.0))
@@ -514,8 +530,9 @@ func _draw_saved(vs: Vector2, a: float) -> void:
 		_put(Vector2(vs.x * 0.5, y - 21.0), "플레이 %d시간 %d분 · %d월 %d일 %02d:%02d 저장" % [pt / 3600, (pt / 60) % 60, dt["month"], dt["day"], dt["hour"], dt["minute"]], 16, Color(Ash.TEXT_DIM, a))
 		_go_button(Rect2(vs.x * 0.5 - 150.0, y - 3.0, 300.0, 57.5), "이어 하기", a)
 	elif broken >= 0:
-		slot = broken
 		_put(Vector2(vs.x * 0.5, y + 32.0), "%d번 캐릭터의 저장 파일을 읽을 수 없습니다" % (broken + 1), 17, Color(Ash.TEXT_DIM, a))
+		var again := _confirm == broken
+		_button(Rect2(48.0, y, 320.0 if again else 200.0, BTN_H), "clear:%d" % broken, "한 번 더 누르면 빈 칸으로" if again else "%d번 칸 비우기" % (broken + 1), a, again)
 	if slot >= 0:
 		var sure := _confirm == slot
 		_button(Rect2(48.0, y, 320.0 if sure else 170.0, BTN_H), "del:%d" % slot, "한 번 더 누르면 영구 삭제" if sure else "캐릭터 삭제", a, sure)

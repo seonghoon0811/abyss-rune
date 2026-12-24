@@ -452,7 +452,7 @@ func _on(z: Dictionary) -> Dictionary:
 				q.position = _v3(p) - at
 				var tall := _r(2.5, 3.2)
 				for k in 4:   # 기둥 하나 = 기댄 모난 돌 넷(한 덩이로 솟은 바위)
-					var s := _part(q, form._spike, form._rock_mat)
+					var s := _part(q, form.crag(), form._rock_mat)
 					var o := Vector3.ZERO if k == 0 else PathFx._flat_at(TAU * k / 3.0 + _r(-0.4, 0.4)) * _r(0.3, 0.5)
 					var t := tall * (1.0 if k == 0 else _r(0.4, 0.7))
 					s.position = o - Vector3(0, 0.15, 0)

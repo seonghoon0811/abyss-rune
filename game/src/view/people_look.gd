@@ -4,7 +4,7 @@ extends RefCounted
 ## 바탕 = Microsoft Rocketbox Avatar Library(MIT). 뼈대와 동작은 예전 몸(camp_*.glb) 것을 그대로 쓰고 살만 갈아 끼운다.
 
 const DIR := "res://assets/characters/people/"
-const PLAIN := ["ppl_trim", "ppl_leather", "ppl_boots", "ppl_gloves", "ppl_shoes_f", "ppl_tall_f", "ppl_wellies"]
+const PLAIN := ["ppl_trim", "ppl_leather", "ppl_iron", "ppl_boots", "ppl_gloves", "ppl_shoes_f", "ppl_tall_f", "ppl_wellies"]
 const WORN := Color(0.72, 0.69, 0.65)      ## 볕과 재에 바랜 옷감(갓 물들인 색이면 잿빛 땅 위에서 장난감처럼 떠 보인다)
 static var _parts := {}      ## 이름 → [Mesh, Skin]
 static var _mats := {}
@@ -60,6 +60,10 @@ static func _mat(n: String, dye := Color.WHITE) -> StandardMaterial3D:
 	elif n in ["ppl_boots", "ppl_gloves", "ppl_shoes_f", "ppl_tall_f", "ppl_wellies"] or n == "ppl_leather":
 		m.roughness = 0.58
 		m.metallic_specular = 0.45
+	elif n == "ppl_iron":
+		m.metallic_specular = 0.5
+		m.normal_scale = 1.3
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED      # 어깨 판·투구 전 안쪽
 	else:
 		if n != "ppl_trim":
 			m.albedo_color = WORN
@@ -89,3 +93,41 @@ static func wear(model: Node3D, skeleton: Skeleton3D, who: String, dye := Color.
 	mi.lod_bias = 0.6      # 게임 거리(23m)에서 열두 명 36만 → 27만 면. 더 줄이면 겹친 옷 사이로 속옷이 점처럼 비친다
 	for i in mi.mesh.get_surface_count():
 		mi.set_surface_override_material(i, _mat(mi.mesh.surface_get_material(i).resource_name, dye))
+
+
+## 사람 적(약탈단·징발군, tools/assets/foes.py): 몸마다 다른 얼굴. 첫 얼굴은 몸 glb에 있고 나머지는 살만 갈아 끼운다.
+const FACES := {
+	"raider_mh": ["e_raider_b", "e_raider_c", "e_raider_f"], "slaver_mh": ["e_slaver_b"], "foe_xbow": ["e_xbow_b"],
+	"foe_levy_shield": ["e_shield_b", "e_shield_c"], "foe_levy_bow": ["e_bow_b"], "foe_levy_catch": ["e_catch_b"],
+	"foe_levy_draw": [], "foe_levy_chief": ["e_chief_b"], "foe_levy_clerk": [],
+}
+
+
+static func is_ours(mat: String) -> bool:
+	return mat.begins_with("ppl_") or mat.begins_with("head_") or mat.begins_with("skin_") or mat.begins_with("hair_")
+
+
+## face번째 얼굴로 입힌다. 손에 든 것·등에 진 것의 재질은 몸 glb의 것을 이름으로 찾아 그대로 쓴다.
+static func dress_foe(model: Node3D, body: String, face := 0) -> void:
+	var list: Array = FACES[body]
+	var k := posmod(face, list.size() + 1)
+	for n: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.skin == null:
+			continue
+		var tool_mats := {}
+		for i in mi.mesh.get_surface_count():
+			var m := mi.get_active_material(i)
+			if m != null:
+				tool_mats[mi.mesh.surface_get_material(i).resource_name] = m
+		if k > 0:
+			var who := str(list[k - 1])
+			_load(who)
+			for i in mi.mesh.get_surface_count():
+				mi.set_surface_override_material(i, null)
+			mi.mesh = _parts[who][0]
+			mi.skin = _parts[who][1]
+		mi.lod_bias = 0.35
+		for i in mi.mesh.get_surface_count():
+			var nm := mi.mesh.surface_get_material(i).resource_name
+			mi.set_surface_override_material(i, _mat(nm) if is_ours(nm) else tool_mats.get(nm))

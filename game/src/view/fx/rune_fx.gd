@@ -162,6 +162,9 @@ func setup(w: World, pv: ActorView, skill_fx: SkillFx, kit: VfxKit) -> void:
 			d.upper_fade = 0.25
 			d.lower_fade = 0.25
 			add_child(d)
+			var held: Array = MARKS["scorch" if i % 2 == 0 else "bolt"]   # 싸움 도중 처음 물리면 데칼 그림판이 다시 짜이며 엉뚱한 자리가 비칠 수 있어 미리 물려 둔다
+			d.texture_albedo = held[0]
+			d.texture_emission = held[1]
 			_marks.append(d)
 			_mark_d.append({"t": -1.0})
 
