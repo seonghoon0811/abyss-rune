@@ -17,8 +17,8 @@ def is_sheet(m):
 
 
 def _step_off(m, at):
-    """출구에서 가장 가까운 등불 쪽으로 5m: 올라오자마자 문 위에 서지 않게."""
-    q = min((k['at'] for k in m['markers'] if k['type'] == 'lamp'), key=lambda p: math.dist(p, at))
+    """출구에서 가장 가까운 등불(던전은 빛 자리·쉼터) 쪽으로 5m: 올라오자마자 문 위에 서지 않게."""
+    q = min((k['at'] for k in m['markers'] if k['type'] in ('lamp', 'light', 'rest')), key=lambda p: math.dist(p, at))
     d = max(math.dist(q, at), 0.1)
     return [round(at[0] + (q[0] - at[0]) / d * 5, 1), round(at[1] + (q[1] - at[1]) / d * 5, 1)]
 
