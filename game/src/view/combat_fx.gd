@@ -57,6 +57,7 @@ var _next := {}                        ## 풀 이름 → 다음 차례
 func _ready() -> void:
 	for i in POOL_SLASH:
 		var mi := MeshInstance3D.new()
+		mi.layers = CharacterModel.ACTOR_LAYER   # 불·연기 상자에 땅 자국(Decal)이 찍히지 않게
 		var m := ShaderMaterial.new()
 		m.shader = SLASH_SHADER
 		m.set_shader_parameter(&"noise_tex", TRAIL_NOISE)
@@ -78,6 +79,7 @@ func _ready() -> void:
 	disc.size = Vector2(1, 1)
 	for i in POOL_RING:
 		var mi := MeshInstance3D.new()
+		mi.layers = CharacterModel.ACTOR_LAYER
 		mi.mesh = disc
 		var m := ShaderMaterial.new()
 		m.shader = RING_SHADER
@@ -121,6 +123,7 @@ func _ready() -> void:
 	streak_mesh.size = Vector2(1, 1)
 	for i in POOL_STREAK:
 		var mi := MeshInstance3D.new()
+		mi.layers = CharacterModel.ACTOR_LAYER
 		mi.mesh = streak_mesh
 		var m := StandardMaterial3D.new()
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -522,6 +525,7 @@ func _particle_material(blend_add: bool, tex: Texture2D) -> StandardMaterial3D:
 
 func _make_sparks() -> CPUParticles3D:
 	var p := CPUParticles3D.new()
+	p.layers = CharacterModel.ACTOR_LAYER
 	p.emitting = false
 	p.one_shot = true
 	p.explosiveness = 1.0
@@ -552,6 +556,7 @@ func _make_sparks() -> CPUParticles3D:
 ## 맞은 순간 번쩍(큰 빛 한 장, 0.1초).
 func _make_flare() -> CPUParticles3D:
 	var p := CPUParticles3D.new()
+	p.layers = CharacterModel.ACTOR_LAYER
 	p.emitting = false
 	p.one_shot = true
 	p.explosiveness = 1.0
@@ -580,6 +585,7 @@ func _make_flare() -> CPUParticles3D:
 
 func _make_ash() -> CPUParticles3D:
 	var p := CPUParticles3D.new()
+	p.layers = CharacterModel.ACTOR_LAYER
 	p.emitting = false
 	p.one_shot = true
 	p.explosiveness = 0.55
@@ -614,6 +620,7 @@ func _make_ash() -> CPUParticles3D:
 
 func _make_embers() -> CPUParticles3D:
 	var p := CPUParticles3D.new()
+	p.layers = CharacterModel.ACTOR_LAYER
 	p.emitting = false
 	p.one_shot = true
 	p.explosiveness = 0.4

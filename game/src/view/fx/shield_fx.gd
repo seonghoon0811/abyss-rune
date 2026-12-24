@@ -428,12 +428,13 @@ func _raise_layer() -> void:
 	for k in 5:
 		var x := (k - 2) * 1.35
 		var tall := _r(1.7, 2.2) + 0.25 * row
-		var p := kit.add("slab", -1.0, func(t: float) -> Transform3D:
+		var s := Vector3(0.9 if row % 2 == 0 else -0.9, tall, 0.8) if k == 2 else Vector3(1.85, tall * 1.05, 1.2)
+		var p := kit.add("slab" if k == 2 else "crag", -1.0, func(t: float) -> Transform3D:
 			var d := _v3(world.player.skill_dir).normalized()
 			var side := d.cross(Vector3.UP)
 			var bow := 0.16 * (k - 2) * (k - 2)
 			return PlateKit.face(player_view.position + d * (0.9 + row * 0.62 - bow) + side * x - Vector3(0, tall * (1.0 - smoothstep(0.02 * k, 0.12 + 0.02 * k, t)), 0),
-				d.rotated(Vector3.UP, -0.16 * (k - 2)), Vector3(0.9 if (k + row) % 2 == 0 else -0.9, tall, 0.8)), 0.9 if k == 2 else 0.1, 0.05)   # 가운데 조각만 탄다
+				d.rotated(Vector3.UP, -0.16 * (k - 2)), s), 0.9, 0.05)   # 룬은 가운데 조각에만
 		_held.append(p)
 	_dust(player_view.position + _v3(world.player.skill_dir) * 1.4, 4)
 	rune._shake(0.12)
@@ -528,8 +529,10 @@ func _zone_on(z: Dictionary) -> Dictionary:
 					var wide := a.distance_to(b) / c / 1.5
 					var flip := 1.0 if k % 2 == 0 else -1.0
 					var lean := (Vector3.UP + (b - a).normalized() * _r(-0.05, 0.05) + out * _r(-0.02, 0.08)).normalized()
-					rec["props"].append(kit.add("slab", -1.0, func(t: float) -> Transform3D:
-						return PlateKit.face(p - Vector3(0, tall * (1.0 - smoothstep(late, late + 0.13, t)), 0), out, Vector3(wide * flip, tall, 1.0), lean), 0.1, 0.03))   # 조각마다 같은 홈이 타면 글자가 되풀이된 것처럼 읽힌다 → 돌은 어둡게
+					var bare := k % 3 != 1   # 조각마다 같은 홈이 있으면 글자가 되풀이된 것처럼 읽힌다 → 셋에 둘은 맨바위
+					var s := Vector3(wide * 2.1, tall * 1.05, 1.5) if bare else Vector3(wide * flip, tall, 1.0)
+					rec["props"].append(kit.add("crag" if bare else "slab", -1.0, func(t: float) -> Transform3D:
+						return PlateKit.face(p - Vector3(0, tall * (1.0 - smoothstep(late, late + 0.13, t)), 0), out, s, lean), 0.1, 0.03))
 					_dust(p, 2, out if k % 2 == 0 else -out, 1.3)
 					_rocks(p, out, 3, 4.0, 0.2)
 				var cam := get_viewport().get_camera_3d()   # 벽 한 면에 룬 하나가 크게 박혀 탄다(보이는 쪽)

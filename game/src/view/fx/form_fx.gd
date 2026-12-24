@@ -88,6 +88,7 @@ func setup(w: World, pv: ActorView, rf: RuneFx) -> void:
 		_shafts.set_instance_transform(i, _hidden())
 		_shaft_d.append({"t": -1.0})
 	var mi := MultiMeshInstance3D.new()
+	mi.layers = CharacterModel.ACTOR_LAYER   # 불·연기 상자에 땅 자국(Decal)이 찍히지 않게
 	mi.multimesh = _shafts
 	mi.custom_aabb = AABB(Vector3(-4000, -50, -4000), Vector3(8000, 200, 8000))
 	add_child(mi)
@@ -326,6 +327,7 @@ func _flame(spin: float, twist: float, flow: float, thin: float, fine: float, sw
 
 func _mesh(parent: Node3D, mesh: Mesh, m: Material, order := 40.0) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
+	mi.layers = CharacterModel.ACTOR_LAYER
 	mi.mesh = mesh
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -549,6 +551,7 @@ func _ice_burst(at: Vector3, r: float, fwd: Vector3, i: int) -> void:
 		var out := _flat(a)
 		var far := 0.0 if j == 0 else r * _r(0.35, 0.72)
 		var m := MeshInstance3D.new()
+		m.layers = CharacterModel.ACTOR_LAYER
 		m.mesh = _spike
 		m.material_override = _ice_mat
 		add_child(m)
