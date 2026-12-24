@@ -85,7 +85,7 @@ var _fire_low := 1.0                 ## 다음에 붙일 땅불의 높이 배
 var _fires: Dictionary = {}                  ## 장판 id → 타는 땅
 var _fields: Dictionary = {}                 ## 장판 id → 번개 깔린 땅
 var _flame_free: Array = [[], []]
-var _spent := {"blast": [], "bolt": [], "volt": []}      ## 요즘 그린 때
+var _spent := {"line_bolt": [], "line_fire": [], "blast": [], "bolt": [], "volt": []}      ## 요즘 그린 때
 var _pairs: Dictionary = {}                  ## 방금 이은 두 자리(같은 곳을 겹쳐 긋지 않게)
 var _weapon_acc := 0.0
 var _hop := 0
@@ -510,7 +510,11 @@ func _blaze(at: Vector3, r: float, power: float, tall: float, life: float, to: V
 ## 곧게 선 더운 빛 줄기(땅에서 솟거나 땅으로 내리꽂힘) → 땅에서 치솟는 불길. 막대로 그린 빛은 쓰지 않는다.
 func _blaze_beam(from: Vector3, to: Vector3, c: Color, width: float, life: float) -> bool:
 	var len := from.distance_to(to)
-	if not solid() or len < 0.8 or absf(to.y - from.y) < len * 0.6 or c.r < c.b * 1.1 or c.a < 0.3:
+	if not solid() or len < 0.8:
+		return false
+	if absf(to.y - from.y) < len * 0.6:
+		return _blaze_line(from, to, c, width, life)
+	if c.r < c.b * 1.1 or c.a < 0.3:
 		return false
 	var foot := from if from.y < to.y else to
 	if foot.y > 1.2:
@@ -518,6 +522,27 @@ func _blaze_beam(from: Vector3, to: Vector3, c: Color, width: float, life: float
 	var tall := clampf(len * 0.5, 1.2, 4.6)
 	var r := clampf(width * 1.1 + tall * 0.26, 0.6, 2.4)
 	return _blaze(foot, r, clampf(c.a * 0.4, 0.4, 0.95), tall / r, life, Vector3.ZERO, 0.0, 0.5, 0.0)
+
+
+## 가로로 그은 빛 줄 → 막대 대신 재료가 지나간다: 푸른 것은 튀는 번개, 더운 것·보랏빛은 줄을 따라 뿜는 불과 흩날리는 불티.
+func _blaze_line(from: Vector3, to: Vector3, c: Color, width: float, life: float) -> bool:
+	var top := maxf(c.r, maxf(c.g, c.b))
+	if top < 0.05 or from.y > 2.6 or to.y > 2.6:
+		return false
+	var h := c.b / top - c.r / top
+	if h > 0.35:   # 번개
+		if _budget("line_bolt", 6):
+			bolt(from, to, clampf(width * 1.6, 0.22, 0.6), clampf(life, 0.14, 0.4), 3, 1, 0.9)
+		return true
+	var deep := c.b > c.g * 1.12
+	var d := to - from
+	var len := d.length()
+	if width >= 0.2 and _budget("line_fire", 3):
+		volume(Vol.JET, (from + d * 0.5) * Vector3(1, 0, 1) + Vector3(0, maxf(minf(from.y, to.y) - 0.7, 0.0), 0), d, Vector3(len * 0.55, clampf(0.8 + width * 1.6, 1.0, 2.0), clampf(width * 1.8, 0.45, 1.1)), clampf(life * 1.8, 0.35, 0.7), 0.75, 0.5 + (3.0 if deep else 0.0))
+	var n := clampi(int(len * 1.6), 3, 14)
+	for i in n:
+		fling(from + d * (i + _rng.randf()) / n, d / len * _r(1.0, 6.0) + _flat() * 1.2 + Vector3(0, _r(0.2, 2.4), 0), _r(0.03, 0.07), _r(0.18, 0.4), Color(0.7, 0.34, 0.62, 1.1) if deep else Color(1.0, 0.58, 0.24, 1.3), 5.0, 1.4, 0.05)
+	return true
 
 
 func _blaze_slash(at: Vector3, dir: Vector2, combo: int, reach: float, deg: float, c: Color, power: float) -> bool:

@@ -537,7 +537,7 @@ func _zone_on(z: Dictionary) -> Dictionary:
 		"great_lantern":
 			var n := _lamp(0.01)
 			rec["big"] = n
-			rec["light"] = rune.light(at + Vector3(0, 2.0, 0), SUN_L, 10.0, 12.0, 99.0, 0.14)
+			rec["light"] = rune.light(at + Vector3(0, 0.5, 0), SUN_L, 8.0, 12.0, 99.0, 0.14)   # 갓 밑에서: 갓 위가 하얗게 타지 않게
 			rec["vols"] = [rune.volume(RuneFx.Vol.GROUND, at, Vector3.RIGHT, Vector3(r, 1.0, r), 99.0, 0.6, 0.5, 0.0, 0.0, true)]
 			for i in 5:
 				(rec["lamps"] as Array).append({"n": _lamp(0.01), "s": 1.2, "ph": TAU * i / 5.0})
@@ -560,7 +560,7 @@ func _zone_on(z: Dictionary) -> Dictionary:
 			rec["node"] = nd
 			rec["mats"] = [m]
 			rec["vols"] = [rune.volume(RuneFx.Vol.GROUND, at, Vector3.RIGHT, Vector3(r * 1.05, 1.5, r * 1.05), 99.0, 0.42, DEEP + 1.6, 0.0, 0.0, true)]
-			rec["light"] = rune.light(at + Vector3(0, 1.0, 0), DARK_L, 3.0, r + 3.0, 99.0, 0.2)
+			rec["light"] = rune.light(at + Vector3(0, 1.0, 0), DARK_L, 1.0, r + 3.0, 99.0, 0.2)
 		"light_blade", "glyph_blade":
 			rec["ray"] = staff._make_ray()
 			rec["ang"] = (z["dir"] as Vector2).angle()
@@ -584,12 +584,12 @@ func _wall_on(rec: Dictionary, z: Dictionary) -> void:
 	for row in 2:
 		for i in n:
 			var f := (i + 0.5 + 0.5 * row) / n - 0.5
-			var h := lerpf(4.0, 2.5, absf(f) * 2.0) * _r(0.8, 1.12) * (1.0 if row == 0 else 0.72)
+			var h := lerpf(4.0, 2.5, absf(f) * 2.0) * (_r(0.95, 1.25) if i % 3 == 0 else _r(0.45, 0.9)) * (1.0 if row == 0 else 0.72)
 			var m := form._mesh(piv, form._spike, form._ice_mat, 0.0)
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			m.position = along * f * len + fwd * (0.28 * row - 0.1 + _r(-0.08, 0.08))
-			var up := (Vector3.UP + along * _r(-0.12, 0.12) + fwd * _r(-0.05, 0.12)).normalized()
-			(rec["parts"] as Array).append({"n": m, "h": h, "w": _r(2.6, 3.4), "up": up, "yaw": _rng.randf() * TAU, "late": absf(f) * 0.16 + 0.05 * row})
+			var up := (Vector3.UP + along * _r(-0.24, 0.24) + fwd * _r(-0.05, 0.2)).normalized()
+			(rec["parts"] as Array).append({"n": m, "h": h, "w": _r(2.2, 4.4), "up": up, "yaw": _rng.randf() * TAU, "late": absf(f) * 0.16 + 0.05 * row})
 	for i in n / 2:
 		var p := piv.position + along * _r(-0.5, 0.5) * len
 		_dust(p, 1, fwd)

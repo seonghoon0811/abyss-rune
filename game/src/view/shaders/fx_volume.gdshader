@@ -324,7 +324,7 @@ void fragment() {
 		if (f.x > 0.004) {
 			bool flame = v_k.x > 2.5 && (v_k.x < 7.5 || v_k.x > 8.5);
 			bool sky = v_k.x > 7.5 && v_k.x < 8.5;
-			float sig = f.x * (flame ? 1.7 : 5.5 * v_c.g);
+			float sig = f.x * (flame ? 1.7 : (v_deep > 1.5 ? 1.7 : 5.5) * v_c.g);   // 터진 눈가루는 솜뭉치가 아니라 뒤가 비치는 가루
 			float al = 1.0 - exp(-sig * dm);
 			if (v_c.r < 0.0 && !sky) {
 				f = spark(p * v_half, f, v_k.y, v_k.w);
@@ -349,7 +349,7 @@ void fragment() {
 			float up = flame ? 0.6 : 1.0 - field(p + vec3(0.0, 0.5 / v_half.y, 0.0)).x * 0.8;
 			bool snow = v_deep > 1.5;
 			vec3 smoke = (snow ? vec3(0.16, 0.21, 0.27) : earth ? vec3(0.05, 0.038, 0.026) : vec3(0.021, 0.017, 0.016)) * (0.25 + 1.5 * up);
-			if (snow) e += smoke * 1.4 * (0.4 + 0.9 * f.y);   // 눈발은 스스로 타지 않고 둘레 빛을 되비친다
+			if (snow) e = e * (flame ? 1.0 : 0.3) + smoke * (flame ? 1.4 : 0.25) * (0.4 + 0.9 * f.y);   // 눈발은 스스로 타지 않고 둘레 빛을 되비친다
 			vec3 glow = flame ? e * (1.0 - exp(-f.x * 1.25 * dm)) : (e + smoke) * al;
 			col += tr * glow;
 			tr *= flame && f.x < 5.0 ? 1.0 - al * (0.35 + 0.5 * (1.0 - clamp(f.y * 3.0, 0.0, 1.0))) : 1.0 - al;   // 굳은 껍질(5 넘음)은 뒤를 다 가린다

@@ -221,9 +221,17 @@ func on_event(e: Dictionary) -> bool:
 			match str(e.get("look", "")):
 				"late_cut" when _skill(e["key"]) == "hankal":
 					_iai_open(_v3(e["pos"]), _v3(e["dir"]).normalized())
+					var arc := PackedVector3Array()
+					for k in 3:
+						arc.append(_v3(e["pos"]) + _v3(e["dir"]).normalized().rotated(Vector3.UP, 0.85 - 0.85 * k) * 4.7)
+					_runes_in_fire(arc, e["key"], 1.0, 2.5, 0.05)
 					return true
 				"sky_rift":
 					_sky_rift(_v3(e["a"]), _v3(e["b"]))
+					var cut := PackedVector3Array()
+					for k in 4:
+						cut.append(_v3(e["a"]).lerp(_v3(e["b"]), 0.14 + 0.23 * k))
+					_runes_in_fire(cut, e["key"], 1.3, 3.3, 0.06)
 					return true
 				"fire_pillar":
 					if _skill(e["key"]) == "deulbul":
@@ -355,6 +363,21 @@ func _iai_open(at: Vector3, d: Vector3) -> void:
 
 
 # ------------------------------------------------------------------ 천지 양단: 칼금 한 줄이 끝까지 달리고 → 땅이 골짜기로 벌어져 불이 치솟는다
+
+## 치솟는 불에서 그 기술의 룬 돌이 차례로 떠올라 홈을 태우다 깨진다. 불이 잦아든 땅에는 룬 꼴 자국이 달궈진 채 남는다.
+func _runes_in_fire(pts: PackedVector3Array, key: Variant, size: float, rise: float, step: float) -> void:
+	var id := rune.rune_of(key)
+	if id == "" or quality < 1:
+		return
+	for i in pts.size():
+		var p := pts[i]
+		var hold := 0.42 + 0.04 * i
+		rune._wait(0.06 + step * i, func() -> void:
+			var rec := rune.relic.show_rune(id, p, size * _r(0.9, 1.1), hold, 0.8, rise, _r(-0.5, 0.5))
+			if not rec.is_empty():
+				rec["v"] = Vector3(0, 0.55, 0))
+		rune._wait(0.3 + step * i, rune.relic.press.bind(id, p, size * 1.35, 4.2))
+
 
 func _sky_cut(at: Vector3, d: Vector3) -> void:
 	var b := at + d * 24.0

@@ -153,7 +153,7 @@ func _film(stand: Vector2, ahead: Vector2, f: PackedStringArray) -> void:
 		steps.append_array([["wait", 0.3], ["drag", w1.x, w1.y, 1.2], ["drag", w2.x, w2.y, 1.4]])
 	if f[2].contains("again"):   # -again: 다시 눌러 끝내거나 이어 쓰는 기술
 		for k in 2:
-			var w3 := ahead * [6.0, 3.0][k] + side * [3.0, -5.0][k]
+			var w3: Vector2 = ahead * [6.0, 3.0][k] + side * [3.0, -5.0][k]
 			steps.append_array([["wait", 1.0], ["aim", w3.x, w3.y], ["key", "skill_w"]])
 	steps.append(["wait", 99.0])
 	_hand.queue(steps)
