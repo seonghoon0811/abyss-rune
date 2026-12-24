@@ -29,6 +29,9 @@ const NAMED_BY_MAP := {
 }
 
 
+const BIG_KINDS := ["beast_alpha", "brute", "slaver"]   ## 몸이 큰 종류: 무리에 하나씩만 낀다
+
+
 ## plv = 주인공 레벨(g1.3.203): 낮으면 들판 일반 무리에 우두머리가 없고 무리가 작다(레벨이 오를수록 커짐).
 static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: int = 99) -> Array[Dictionary]:
 	var s := data.section("spawn")
@@ -51,6 +54,8 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 	if plv <= int(s.get("pack_low_lv", 0)):   # 처음 몇 레벨은 떼가 확 몰려오지 않게
 		lv_max = mini(lv_max, int(s.get("pack_low_max", 8)))
 	var gap := float(s.get("min_gap", 18.0))
+	var mixes: Dictionary = s.get("mix", {})
+	var mix_seen := {}   # 구역 → 지금까지 세운 종류별 마리 수
 	var safe := float(s.get("safe_r", 12.0))
 	var spawn_clear := float(s.get("spawn_clear", 30.0))
 	var per_zone := int(s.get("per_zone", 4))
@@ -183,6 +188,9 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 			plan = _mix(zi, n) if map.kind == "field" else _mix(3, placed)
 		placed += 1
 		var mobs: Array = plan["mobs"]
+		var mix_id := "%s.%s" % [map.id, z.get("id", "")]
+		if mixes.has(mix_id) and not calm:
+			mobs = _remix(mobs, mixes[mix_id], mix_seen.get_or_add(mix_id, {}))
 		var near := _dist_to(first, p) < e_near
 		if calm:
 			mobs = _calm(mobs, calm_max, calm_kinds)
@@ -373,6 +381,50 @@ static func _soften(mobs: Array, n: int, strip: bool) -> Array:
 			rank = ""
 		out.append([kind, rank])
 	return out
+
+
+## 무리의 크기와 우두머리 자리는 그대로 두고 종류를 구역의 비율(spawn.mix)에 맞춘다. 가장 모자란 종류가 무리의 앞 절반을 채우고 다음으로 모자란
+## 종류가 나머지를 채워, 무리마다 주인이 다르고 구역 전체로는 비율이 맞는다. 우두머리 자리는 몸이 큰 종류가 먼저 갖는다.
+static func _remix(mobs: Array, mix: Dictionary, seen: Dictionary) -> Array:
+	var total := float(mobs.size())
+	for k: String in seen:
+		total += float(seen[k])
+	var plain := 0
+	for spec: Array in mobs:
+		plain += int(str(spec[1]) == "")
+	var out: Array = []
+	var lead := ""
+	var left := 0
+	for spec: Array in mobs:
+		var rank := str(spec[1])
+		var kind := ""
+		if rank == "":
+			if left <= 0:
+				lead = _lagging(mix, seen, total, lead)
+				left = 1 if BIG_KINDS.has(lead) else ceili(plain * 0.5)
+			kind = lead
+			left -= 1
+		else:
+			for k: String in mix:
+				if BIG_KINDS.has(k):
+					kind = k
+			if kind == "":
+				kind = _lagging(mix, seen, total, "")
+		seen[kind] = float(seen.get(kind, 0.0)) + 1.0
+		out.append([kind, rank])
+	return out
+
+
+## 비율보다 가장 모자란 종류. not_this = 방금 채운 종류(다른 종류가 있으면 이어서 고르지 않는다).
+static func _lagging(mix: Dictionary, seen: Dictionary, total: float, not_this: String) -> String:
+	var best := not_this
+	var far := -INF
+	for k: String in mix:
+		var lack := float(mix[k]) * total - float(seen.get(k, 0.0))
+		if lack > far and (k != not_this or mix.size() == 1):
+			far = lack
+			best = k
+	return best
 
 
 ## 야영지 둘레 무리(g1.3.218): 최대 n마리, 약한 짐승 종류(kinds)가 아니면 첫 종류로 바꾸고 순위를 뗀다.

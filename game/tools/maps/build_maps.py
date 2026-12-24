@@ -1510,7 +1510,7 @@ def under_01():
     ]
     Z += [
         dict(id='u1', name='꺼진 구멍 아래', areas=['u1_hole', 'u1_u2', 'u1_u5'], safe=7),
-        dict(id='u2', name='들밑 마을', faction='beasts', areas=['u2_village', 'u2_cellar', 'u2_cellar_p', 'u2_u3']),
+        dict(id='u2', name='들밑 마을', faction='dead', areas=['u2_village', 'u2_cellar', 'u2_cellar_p', 'u2_u3']),
         dict(id='u3', gap=14, name='뿌리 숲 굴', faction='beasts', areas=['u3_roots', 'u3_nook', 'u3_nook_p', 'u3_u4']),
         dict(id='u4', name='지하 샘', faction='', areas=['u4_spring', 'u5_u4', 'u4_u6']),
         dict(id='u5', name='광부 야영지', faction='miners', areas=['u5_camp', 'u5_deep']),
