@@ -639,8 +639,9 @@ func _draw_pour() -> void:
 	var nb := Gear.base_of({"base": Gear.lit_base(cfg, it, lit + 1)})   # 보이는 값끼리 견줌(생명력 % → 생명력 + 방어력)
 	var bs := Gear.base_of(it)
 	for k: String in bs:
-		var a := Gear.base_text(k, float(bs[k]))
-		var b := Gear.base_text(k, float(nb[k]))
+		var pair := Gear.base_pair(k, float(bs[k]), float(nb[k]))
+		var a := pair[0]
+		var b := pair[1]
 		var w := Ash.text(self, Vector2(x, y), a, Ash.BODY, Ash.TEXT)
 		Ash.text(self, Vector2(x + w + 8.0, y), "→  " + b.get_slice(" ", b.get_slice_count(" ") - 1), Ash.BODY, hc.lerp(Color.WHITE, 0.5), UiKit.body_b())
 		y += 24.0
