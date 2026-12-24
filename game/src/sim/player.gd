@@ -198,6 +198,7 @@ var _recast_base: Dictionary = {}   ## 칸 → 마지막 다시 쓰기 동안 �
 var haste_k: float = 0.0            ## 바람길 위 빨라짐(돌개 a2, World가 칸마다 채움)
 var spree_t: float = 0.0            ## 휩쓰는 기세(패시브 힘 28 가) 남은 초 — PassiveTree가 켬
 var spree_k: float = 0.0
+var spree_cd: float = 0.0
 var variety_n := 0                   ## 번갈아 쓰기(패시브 지능 9 가): 서로 다른 기술을 이어 쓴 수(같은 기술·t초 넘음 = 0)
 var variety_t: float = 0.0           ## 다음 기술까지 남은 이음 시간
 var _variety_last: StringName = &""
@@ -482,7 +483,7 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 		trance_t = maxf(trance_t - dt, 0.0)
 		cd_dt = dt * trance_cd
 	for k: StringName in skill_cd:
-		skill_cd[k] = maxf(float(skill_cd[k]) - cd_dt, 0.0)
+		skill_cd[k] = maxf(float(skill_cd[k]) - cd_dt * (1.0 + (spree_cd if spree_t > 0.0 else 0.0)), 0.0)   # 휩쓰는 기세: 켜진 동안 쉬는 시간도 빨리 돎
 	_tick_recast(dt)
 	buff_t = maxf(buff_t - dt, 0.0)
 	if act != Act.ATTACK:   # 평타를 휘두르는 동안 누른 기술은 휘두름이 끝날 때까지 기억(내려찍기 0.55초 앞쪽에서 누르면 기억이 먼저 끝나 사라졌다, g1.3.544)

@@ -21,7 +21,7 @@ const BTN_PATH := "res://assets/ui/pane/btn.png"   ## 단추(구운 돌 + 합금
 
 
 ## 단추: 도드라진 돌 판. on false = 못 누름(흐림), hover = 테가 밝아지고 판이 살짝 밝음. 글은 가운데.
-static func button(ci: CanvasItem, r: Rect2, label: String, on: bool, hover: bool, size := 13) -> void:
+static func button(ci: CanvasItem, r: Rect2, label: String, on: bool, hover: bool, size := UiKit.T_BODY) -> void:
 	if _btn_box == null:
 		_btn_box = StyleBoxTexture.new()
 		_btn_box.texture = load(BTN_PATH)
@@ -39,7 +39,7 @@ static func button(ci: CanvasItem, r: Rect2, label: String, on: bool, hover: boo
 		ci.draw_rect(r.grow(-5.0), Color(1.0, 0.9, 0.7, 0.08))
 		ci.draw_polyline(Ash.closed(Ash.chamfer(r.grow(-2.0), 5.0)), Color(HOVER, 0.7), 1.2, true)
 	Ash.text(ci, Vector2(r.get_center().x, r.get_center().y + float(size) * 0.38), label, size,
-		(GOLD if not hover else HOVER) if on else Color(DIM, 0.6), UiKit.SANS, 1)
+		(GOLD if not hover else HOVER) if on else Color(DIM, 0.6), UiKit.body_b(), 1)
 
 
 ## 크기가 바뀌는 창 판(대화·상점·금고): 구운 돌 + 합금 테(assets/ui/pane/talk.png 480×720), 테는 늘리지 않고 이어 붙임.
@@ -103,12 +103,12 @@ static func well(ci: CanvasItem, r: Rect2, state := 0, grade_col := Color(0, 0, 
 
 ## 글(아래 그늘 한 겹). align 0 왼 · 1 가운데 · 2 오른.
 static func text(ci: CanvasItem, at: Vector2, s: String, size: int, col: Color, font: Font = null, align := 0, width := -1.0) -> float:
-	return Ash.text(ci, at, s, size, col, font if font != null else UiKit.SANS_R, align, width)
+	return Ash.text(ci, at, s, size, col, font if font != null else UiKit.body(), align, width)
 
 
 ## 창 머리: 제목(부리체) + 오른쪽 닫기 X. 돌려줌 = 제목 끝 x.
 static func header(ci: CanvasItem, w: float, title: String, close_r: Rect2, close_hover: bool, y := 50.0) -> float:
-	var tw := Ash.text(ci, Vector2(62.0, y), title, 20, GOLD, UiKit.serif())
+	var tw := Ash.text(ci, Vector2(62.0, y), title, UiKit.T_TITLE, GOLD, UiKit.serif())
 	var xc := HOVER if close_hover else DIM
 	var c := close_r.get_center()
 	ci.draw_line(c + Vector2(-7, -7), c + Vector2(7, 7), xc, 2.0, true)
@@ -117,8 +117,8 @@ static func header(ci: CanvasItem, w: float, title: String, close_r: Rect2, clos
 
 
 ## 탭 글(작게): 고른 것 = 금빛 + 밑 마름모. 돌려줌 = 누를 자리.
-static func tab(ci: CanvasItem, at: Vector2, label: String, on: bool, hover: bool, size := 16) -> Rect2:
-	var f := UiKit.SANS
+static func tab(ci: CanvasItem, at: Vector2, label: String, on: bool, hover: bool, size := UiKit.T_HEAD) -> Rect2:
+	var f := UiKit.serif()
 	var w := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	Ash.text(ci, at, label, size, GOLD if on else (CREAM if hover else DIM), f)
 	if on:
@@ -135,11 +135,11 @@ static func rule(ci: CanvasItem, a: Vector2, b: Vector2, mark := true) -> void:
 
 
 ## 능력치 한 줄: 이름(왼) ... 값(오른). 올리면 줄이 밝아짐. 돌려줌 = 줄 자리.
-static func stat(ci: CanvasItem, x: float, y: float, w: float, label: String, val: String, mouse: Vector2, size := 14) -> Rect2:
+static func stat(ci: CanvasItem, x: float, y: float, w: float, label: String, val: String, mouse: Vector2, size := UiKit.T_BODY) -> Rect2:
 	var rr := Rect2(x - 4.0, y - size - 3.0, w + 8.0, size + 9.0)
 	var hov := rr.has_point(mouse)
 	if hov:
 		ci.draw_rect(rr, Color(1.0, 0.86, 0.6, 0.06))
 	Ash.text(ci, Vector2(x, y), label, size, CREAM if hov else DIM)
-	Ash.text(ci, Vector2(x + w, y), val, size, NUM, UiKit.SANS, 2)
+	Ash.text(ci, Vector2(x + w, y), val, size, NUM, UiKit.body_b(), 2)
 	return rr

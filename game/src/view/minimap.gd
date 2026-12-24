@@ -598,7 +598,7 @@ static func draw_enemy_dots(ci: CanvasItem, w: World, to_screen: Callable, clip_
 func _small_label(at: Vector2, text: String, col: Color) -> void:
 	if text == "":
 		return
-	var f := UiKit.SANS_R
+	var f := UiKit.body()
 	var tw := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
 	var c := SIZE * 0.5
 	if at.distance_to(c) + tw * 0.5 > RADIUS - 8.0:

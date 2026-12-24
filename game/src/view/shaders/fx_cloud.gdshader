@@ -19,8 +19,8 @@ void fragment() {
 	float d = length(q) * 2.0;
 	float a = smoothstep(0.12, 0.5, (1.0 - d) + (n - 0.5) * 0.9);
 	float top = clamp(0.5 - q.y + (n - 0.5) * 0.8, 0.0, 1.0);
-	vec3 c = mix(vec3(0.05, 0.058, 0.08), vec3(0.3, 0.34, 0.43), top * top);
-	c += vec3(0.5, 0.75, 1.3) * flash * smoothstep(0.75, 0.2, d + (n - 0.5));
+	vec3 c = mix(vec3(0.05, 0.058, 0.08), vec3(0.17, 0.19, 0.25), top * top);
+	c += vec3(0.22, 0.36, 0.7) * flash * smoothstep(0.75, 0.2, d + (n - 0.5));
 	ALBEDO = c;
-	ALPHA = a * 0.74 * gain;
+	ALPHA = a * 0.55 * gain;
 }

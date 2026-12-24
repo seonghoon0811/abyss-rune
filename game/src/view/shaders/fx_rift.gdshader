@@ -1,0 +1,63 @@
+// 갈라진 땅(전직 기술·룬 원 대신): 선으로 그은 빛이 아니라 들쭉날쭉 벌어진 틈 — 깨진 돌벽이 어둡게 내려가고 그 바닥에서 불이 탄다.
+// UV.x = 가로(-1 ~ 1, 틈의 입술은 0.62), UV.y = 따라간 길이(m), UV2.x = 전체 몫 0~1, UV2.y = 옆으로 벌리는 너비(m), NORMAL = 옆 쪽.
+shader_type spatial;
+render_mode blend_premul_alpha, unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+
+#include "res://src/view/shaders/add_space.gdshaderinc"
+
+uniform sampler3D noise3 : filter_linear, repeat_enable;
+uniform float clock = 0.0;
+uniform float grow : hint_range(0.0, 1.0) = 1.0;   // 길이를 따라 갈라진 몫
+uniform float wide = 1.0;                          // 벌어진 몫(닫히면 0)
+uniform float heat = 1.0;                          // 바닥 불의 세기
+uniform float gain = 1.0;
+uniform float seed = 0.0;
+uniform vec3 tint = vec3(1.0, 0.42, 0.1);
+
+void vertex() {
+	float jag = textureLod(noise3, vec3(UV.y * 0.23, sign(UV.x) * 0.31 + seed, 0.2), 0.0).r - 0.5;
+	float jag2 = textureLod(noise3, vec3(UV.y * 0.9, sign(UV.x) * 0.17 + seed, 0.7), 0.0).g - 0.5;
+	float sway = textureLod(noise3, vec3(UV.y * 0.11, seed, 0.5), 0.0).g - 0.5;
+	VERTEX += NORMAL * UV2.y * (UV.x * wide * (0.75 + 1.3 * jag + 0.7 * jag2) + sway * 1.5 * smoothstep(0.0, 0.1, UV2.x) * smoothstep(1.0, 0.9, UV2.x));
+}
+
+void fragment() {
+	float m = UV.y;
+	float front = grow * 1.04 - UV2.x;
+	if (front < 0.0) {
+		discard;
+	}
+	// 깊이: 눈길이 비스듬하니 먼 쪽 벽은 넓게 보이고 가까운 쪽 벽은 입술에 가린다
+	vec3 side = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	vec3 eye = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
+	float lean = dot(side, eye) / max(eye.y, 0.3) * (FRONT_FACING ? 1.0 : -1.0);
+	float x = UV.x;
+	float a = abs(x);
+	float bed = abs(x + clamp(lean, -1.2, 1.2) * 0.3);   // 바닥은 눈 쪽으로 밀려 보인다
+	float n = textureLod(noise3, vec3(m * 0.3, x * UV2.y * 0.3, seed), 0.0).r;
+	float r = textureLod(noise3, vec3(m * 1.1, x * UV2.y * 1.1, seed + 0.4), 0.0).g;
+	float fine = textureLod(noise3, vec3(m * 2.9, x * UV2.y * 2.9, seed + 0.9), 0.0).r;
+	float lip = 0.66 + (r - 0.5) * 0.55 + (fine - 0.5) * 0.16;
+	float hole = smoothstep(lip + 0.025, lip - 0.025, a);
+	// 바닥: 굳은 껍질 조각 사이로만 녹은 불이 보인다(한 줄로 이어진 흰 빛 금지)
+	float plate = textureLod(noise3, vec3(m * 0.55 + clock * 0.03, x * UV2.y * 0.7, seed + clock * 0.05), 0.0).g;
+	float seam = 1.0 - smoothstep(0.0, 0.17, abs(plate - 0.5));
+	float pool = smoothstep(0.5, 0.05, bed + (n - 0.5) * 0.7);
+	float hot = pool * (0.16 + 0.95 * seam) * (0.55 + 0.75 * smoothstep(0.3, 0.7, n));
+	vec3 deep = tint * tint * vec3(0.75, 0.4, 0.35);
+	vec3 c = deep * hot * 1.5 + tint * pow(hot, 2.0) * 1.5 + vec3(1.0, 0.8, 0.5) * pow(hot, 5.0) * max(heat - 0.75, 0.0) * 1.6;
+	c *= heat;
+	float wall = hole * (1.0 - pool * 0.8);
+	float steps = 0.35 + 0.65 * smoothstep(0.3, 0.7, textureLod(noise3, vec3(m * 0.9, bed * 0.9, seed + 0.2), 0.0).r);   // 층진 돌벽
+	c += (vec3(0.05, 0.042, 0.037) * r + deep * heat * 0.34 * smoothstep(0.95, 0.2, bed)) * steps * wall;
+	c += tint * exp(-front * 30.0) * step(grow, 0.99) * hole * 1.6;
+	float rim = (1.0 - hole) * smoothstep(1.0, 0.66, a + (n - 0.5) * 0.6);   // 들뜬 입술: 그을리고, 안쪽 모서리에 불빛이 걸린다
+	c += vec3(0.05, 0.04, 0.033) * rim * r + deep * heat * 0.5 * rim * smoothstep(lip + 0.14, lip, a) * smoothstep(0.35, 0.7, r);
+	float ends = smoothstep(0.0, 0.03, UV2.x) * smoothstep(1.0, 0.97, UV2.x);
+	float al = max(hole * 0.98, rim * 0.72) * ends * gain;
+	ALBEDO = fx_space(c * ends * gain);
+	ALPHA = clamp(al, 0.0, 0.98);
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	PREMUL_ALPHA_FACTOR = 1.0;
+#endif
+}

@@ -54,7 +54,7 @@ void fragment() {
 	float fr = min(pow(v_x, 0.82) * n, n - 1.001);
 	float f0 = floor(fr);
 	vec3 s = mix(pick(f0, UV), pick(min(f0 + 1.0, n - 1.0), UV), fr - f0);
-	float t = s.r * s.r * v_k.y;
+	float t = s.r * s.r * v_k.y * (0.3 + 0.7 * smoothstep(0.0, 0.16, v_x));   // 막 생긴 때 하얀 공으로 보이지 않게
 	vec3 fire = mix(vec3(0.0), c_lo, smoothstep(0.02, 0.16, t));
 	fire = mix(fire, c_mid, smoothstep(0.14, 0.38, t));
 	fire = mix(fire, c_hi, smoothstep(0.36, 0.7, t));

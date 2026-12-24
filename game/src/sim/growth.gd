@@ -289,7 +289,7 @@ func item_blocked(def: Dictionary) -> String:
 		return pb
 	var g := str(def.get("letter", def.get("glyph", "")))
 	if g != "" and not glyphs.has(g):
-		return "룬 기술을 찾아야 함"
+		return "필요: 룬 기술 획득"
 	if str(def.get("kind", "")) == "word":
 		var pr: Array = def.get("pair", [])
 		if pr.size() == 2 and (rank(StringName(pr[0])) <= 0 or rank(StringName(pr[1])) <= 0):
@@ -310,7 +310,7 @@ func path_blocked(def: Dictionary) -> String:
 	if int(def.get("adv", 1)) >= 2 and path != pid:
 		return "「%s」 대표 기술을 먼저" % pname
 	if bool(cfg.get("path_trial", false)) and path == "" and not flags.has("trial_" + str(pdef.get("weapon", ""))):
-		return "전직 시험 「%s」을 마쳐야 함" % str(pdef.get("trial", ""))
+		return "필요: 전직 시험 「%s」 완료" % str(pdef.get("trial", ""))
 	return ""
 
 
