@@ -37,11 +37,11 @@ void fragment() {
 	float th = pow(clamp(1.0 - abs(s1 * 0.8 + s2 * 0.2 - 0.5) * 2.3, 0.0, 1.0), 6.0);   // 가시 다발이 아니라 굵고 옅은 김
 	float reach = smoothstep(1.0, 0.5, r) * smoothstep(0.03, 0.3, r);
 	float thread = th * reach * pull * (0.35 + 1.1 * slow);
-	float lip = exp(-pow((r - edge + 0.05) / 0.05, 2.0)) * smoothstep(0.35, 0.7, det) * grow;
+	float lip = exp(-pow(abs(r - edge + 0.05) / 0.05, 2.0)) * smoothstep(0.35, 0.7, det) * grow;
 	// 빨려 드는 것은 보랏빛 네온이 아니라 둘레에서 뜯겨 온 빛이다: 바깥에선 등불빛, 안으로 들수록 식고 어두워져 사라진다
 	float far = smoothstep(0.3, 0.95, r);
 	vec3 stolen = mix(tint * tint * 0.35, vec3(1.0, 0.66, 0.36) * 0.75, far * far);
-	vec3 c = stolen * pow(thread, 1.6) * (0.25 + 0.75 * far) * 0.5 + tint * tint * lip * 0.05;
+	vec3 c = stolen * pow(max(thread, 0.0), 1.6) * (0.25 + 0.75 * far) * 0.5 + tint * tint * lip * 0.05;
 	c += tint * tint * 0.02 * det * in_k;
 	float a = in_k * (0.9 + 0.1 * slow) + thread * 0.05;
 	ALBEDO = fx_space(c * gain);

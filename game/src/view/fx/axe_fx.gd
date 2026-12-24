@@ -494,9 +494,9 @@ func _zone_on(z: Dictionary) -> Dictionary:
 			var w := sqrt(clampf(4.0 * f * (1.0 - f), 0.15, 1.0))
 			path.stone(at + d * len * f + side * s * half * (0.75 + 0.3 * w), _r(0.9, 2.3) * (0.6 + 0.5 * w), side * s * _r(0.35, 0.8), float(z["time"]) - _r(0.0, 0.5), 0.2 * f)
 	for i in 2:
-		var v := rune.volume(RuneFx.Vol.GROUND, at + d * len * (0.27 + 0.46 * i), d, Vector3(len * 0.27, 2.0, half * 0.75), 99.0, 0.7, 3.5, 0.0, 0.0, true)
+		var v := rune.volume(RuneFx.Vol.GROUND, at + d * len * (0.27 + 0.46 * i), d, Vector3(len * 0.27, 1.3, half * 0.6), 99.0, 0.42, 3.3, 0.0, 0.0, true)
 		rec["vols"].append(v)
-	rec["light"] = rune.light(at + d * len * 0.5 + Vector3(0, 1.2, 0), VIOLET, 2.2, len * 0.6 + 4.0, 99.0, 0.25)
+	rec["light"] = rune.light(at + d * len * 0.5 + Vector3(0, 1.2, 0), Color(0.8, 0.3, 0.12), 2.4, len * 0.6 + 4.0, 99.0, 0.25)
 	return rec
 
 

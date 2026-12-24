@@ -342,7 +342,7 @@ func _make_ray(k := 1.0) -> Dictionary:
 		m.set_shader_parameter(&"flow", [9.0, 7.0, 6.0, 3.0][i])
 		m.set_shader_parameter(&"rag", [0.5, 0.8, 1.0, 0.6][i])
 		m.set_shader_parameter(&"tint", Vector3(1.0, [0.74, 0.56, 0.38, 0.4][i], [0.42, 0.2, 0.09, 0.12][i]))
-		m.set_shader_parameter(&"heat", [1.35, 1.0, 0.8, 0.12][i])
+		m.set_shader_parameter(&"heat", [0.95, 0.85, 0.75, 0.12][i])
 		arr.append(form._mesh(n, _tube, m, 46.0 - i))
 		mats.append(m)
 	return {"node": n, "mats": mats, "arr": arr, "t": 0.0, "acc": 0.0, "acc2": 0.0, "k": k}

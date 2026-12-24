@@ -2,7 +2,7 @@ extends SceneTree
 ## 실제 싸움 찍기(성훈 님 12-23 「초안 말고 결과물을 가지고 오던지」): 맞서 싸우는 적 무리와 마우스 하나로 싸우며 기술을 차례로 쓴다.
 ## 적은 스스로 다가와 때리고, 쓰러지면 다음 무리가 온다. 기술은 --cast 차례대로 한 칸에 바꿔 끼워 쓴다(기술:변화, 변화는 a·b·a2·b2).
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path game --rendering-driver vulkan --audio-driver Dummy --fixed-fps 30 \
-##     --resolution 1280x720 -s res://tests/fight_film.gd -- --class=mage --cast=byeorak,bandi,ingeol:b --out=/tmp/ff [--secs=16] [--every=1] [--zoom=0.7] < /dev/null
+##     --resolution 1280x720 -s res://tests/fight_film.gd -- --class=mage --cast=byeorak,bandi,ingeol:b --out=/tmp/ff [--weapon=ga] [--secs=16] [--every=1] [--zoom=0.7] < /dev/null
 ## --every=10이면 열 장에 한 장만 그려 흐름을 빨리 본다.
 
 const MAIN_SCENE := "res://src/app/main.tscn"
@@ -20,6 +20,7 @@ var _every := 1
 var _zoom := 0.7
 var _gfx := 2   # 2 = 상(윈도우판 기본), 3 = 가장 낮은 단계
 var _hp_k := 14.0
+var _weapon := ""   ## 새 무기(sns·ga·da)
 var _cast: PackedStringArray = []
 var _world: World
 var _hand: Mouse
@@ -42,8 +43,10 @@ func _init() -> void:
 			_gfx = int(v)
 		elif arg.begins_with("--hp="):
 			_hp_k = float(v)
+		elif arg.begins_with("--weapon="):
+			_weapon = v
 		elif arg.begins_with("--cast="):
-			_cast = v.split(",")
+			_cast = v.split(",", false)
 	DirAccess.make_dir_recursive_absolute(_out)
 	_run.call_deferred()
 
@@ -63,6 +66,9 @@ func _run() -> void:
 	view.apply_graphics()
 	_hand = Mouse.new(main, 11)
 	_hand.mark.visible = false
+	if _weapon != "":
+		_world.player.since_fight = 99.0
+		_world.set_weapon(_weapon)
 	for e in _world.enemies:
 		e.state = Enemy.State.DEAD
 		e.respawn = -1.0
