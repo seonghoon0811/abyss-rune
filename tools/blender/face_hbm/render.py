@@ -17,7 +17,18 @@ def mat(name,col=None,img=None,rough=0.5,ss=0.0,coat=0.0):
     b.inputs['Subsurface Weight'].default_value=ss; b.inputs['Subsurface Scale'].default_value=0.004
     b.inputs['Coat Weight'].default_value=coat
     return M
-h.data.materials.clear(); h.data.materials.append(mat('skin',img=tex,rough=0.55,ss=0.25))
+h.data.materials.clear(); SK=mat('skin',img=tex,rough=0.55,ss=0.25); h.data.materials.append(SK)
+if 'scalp' in h.data.attributes:
+    nt=SK.node_tree; b=nt.nodes['Principled BSDF']; t=[n for n in nt.nodes if n.type=='TEX_IMAGE'][0]
+    at=nt.nodes.new('ShaderNodeAttribute'); at.attribute_name='scalp'
+    mx=nt.nodes.new('ShaderNodeMix'); mx.data_type='RGBA'; nt.links.new(at.outputs['Fac'],mx.inputs[0]); nt.links.new(t.outputs[0],mx.inputs[6]); mx.inputs[7].default_value=(0.05,0.04,0.035,1)
+    nt.links.new(mx.outputs[2],b.inputs['Base Color'])
+hair=bpy.data.objects.get('Hair_m1')
+if hair:
+    HM=bpy.data.materials.new('hair'); HM.use_nodes=True; nt=HM.node_tree; nt.nodes.remove(nt.nodes['Principled BSDF'])
+    hb=nt.nodes.new('ShaderNodeBsdfHairPrincipled'); hb.parametrization='MELANIN'
+    hb.inputs['Melanin'].default_value=float(os.environ.get('MEL','0.92')); hb.inputs['Roughness'].default_value=0.28; hb.inputs['Melanin Redness'].default_value=0.15; hb.inputs['Coat'].default_value=0.15; hb.inputs['Radial Roughness'].default_value=0.5
+    nt.links.new(hb.outputs[0],nt.nodes['Material Output'].inputs[0]); hair.data.materials.append(HM)
 for o in bpy.data.objects:
     if o.type!='MESH' or o==h: continue
     o.data.materials.clear()
@@ -45,7 +56,7 @@ sc.render.resolution_x=800; sc.render.resolution_y=900
 sc.view_settings.view_transform='Khronos PBR Neutral' if 'Khronos PBR Neutral' in [x.identifier for x in sc.view_settings.bl_rna.properties['view_transform'].enum_items] else 'Standard'
 w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(0.32,0.33,0.35,1); w.node_tree.nodes['Background'].inputs[1].default_value=0.5
 scl=[o for o in bpy.data.objects if 'sclera' in o.name]
-E=np.mean([np.mean([o.matrix_world@v.co for v in o.data.vertices],0) for o in scl],0); C=Vector((0,E[1]+0.03,E[2]-0.04))
+E=np.mean([np.mean([o.matrix_world@v.co for v in o.data.vertices],0) for o in scl],0); C=Vector((0,E[1]+0.03,E[2]-0.04+float(os.environ.get('CZO','0'))))
 def light(n,loc,e,s=0.5):
     L=bpy.data.lights.new(n,'AREA'); L.energy=e; L.size=s; o=bpy.data.objects.new(n,L); sc.collection.objects.link(o); o.location=C+Vector(loc)
     o.rotation_euler=(C-o.location).to_track_quat('-Z','Y').to_euler()
@@ -54,7 +65,8 @@ light('key',(-0.9,-1.2,0.9),32*K); light('fill',(1.0,-0.9,0.2),9*K,1.0); light('
 sc.render.film_transparent=True
 cam=bpy.data.cameras.new('c'); cam.lens=85; co=bpy.data.objects.new('c',cam); sc.collection.objects.link(co); sc.camera=co
 D=float(__import__('os').environ.get('DIST','0.85'))
-for nm,ang in (('front',0),('34',35),('side',88)):
+VIEWS=[v.split(':') for v in os.environ.get('VIEWS','front:0,34:35,side:88').split(',')]
+for nm,ang in [(a,float(b)) for a,b in VIEWS]:
     r=math.radians(ang); co.location=C+Vector((math.sin(r)*D,-math.cos(r)*D,0.01))
     co.rotation_euler=(C-co.location).to_track_quat('-Z','Y').to_euler()
     sc.render.filepath=f'{out}_{nm}.png'; bpy.ops.render.render(write_still=True)

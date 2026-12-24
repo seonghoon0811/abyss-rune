@@ -26,5 +26,22 @@ top=np.array([np.argmax(B[:,x]>0.3) if B[:,x].max()>0.3 else 0 for x in range(C.
 yt=np.where(top>0,np.minimum(top,yt),yt)
 fh=np.clip(((yt[None,:]-3)-yy)/10,0,1)[...,None]
 C=C*(1-fh)+sk*fh
+HC=float(os.environ.get('HICOMP','0'))
+if HC>0:   # 그림에 구운 밝은 띠(콧대·이마) 누르기
+    Y=C.mean(2); mean=cv2.GaussianBlur(Y,(0,0),40); over_=np.clip(Y-mean,0,None)
+    C=C*((Y-over_*HC)/(Y+1e-3))[...,None]
+if os.environ.get('CHROMA'):
+    lab=cv2.cvtColor(np.clip(C,0,255).astype(np.uint8),cv2.COLOR_BGR2LAB).astype(np.float32)
+    fm=np.zeros(C.shape[:2],np.uint8); OV=[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109]
+    cv2.fillPoly(fm,[L[OV].astype(np.int32)],1)
+    for eye in ([33,246,161,160,159,158,157,173,133,155,154,153,145,144,163,7],[263,466,388,387,386,385,384,398,362,382,381,380,374,373,390,249]):
+        cv2.fillPoly(fm,[L[eye].astype(np.int32)],0)
+    fm=fm>0; am=np.median(lab[...,1][fm]); bm=np.median(lab[...,2][fm])
+    w=np.clip((lab[...,0]-90)/40,0,1)*fm
+    lab[...,1]=np.maximum(lab[...,1],lab[...,1]*(1-w)+am*w); lab[...,2]=np.maximum(lab[...,2],lab[...,2]*(1-w)+bm*w)
+    tgt=float(os.environ.get('CHROMA'))   # 얼굴 가운데 밝기를 바탕 피부에 맞춤
+    lm_=np.median(lab[...,0][fm]); lab[...,0]=np.where(fm,lab[...,0]*(1+(tgt/lm_-1)*0.7),lab[...,0])
+    lab[...,0]=cv2.GaussianBlur(lab[...,0],(0,0),0.01)
+    C=cv2.cvtColor(np.clip(lab,0,255).astype(np.uint8),cv2.COLOR_LAB2BGR).astype(np.float32)
 O=C*(1-B[...,None])+P*B[...,None]
 cv2.imwrite(sys.argv[4],np.clip(O,0,255).astype(np.uint8)); print('hybrid ok')

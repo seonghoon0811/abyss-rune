@@ -24,6 +24,14 @@ for up,lo in (([46,53,52,65,55],[70,63,105,66,107]),([276,283,282,295,285],[300,
     if abs(D[0,0]-L[168,0]) > abs(D[-1,0]-L[168,0]): D=D[::-1]
     n=len(U); t=np.linspace(0,1,n)[:,None]
     mid=(U+D)/2; half=(U-D)/2
+    EXT=float(os.environ.get('BROWLEN','0')); FL=float(os.environ.get('BROWFLAT','0'))
+    if EXT>0:   # 꼬리 쪽으로 늘림
+        dv=mid[-1]-mid[-8]; dv=dv/np.linalg.norm(dv)
+        L0=np.linalg.norm(mid[-1]-mid[0]); s_=np.linspace(0,1,n)
+        mid=np.r_[mid[:-1],[mid[-1]+dv*L0*EXT*k for k in np.linspace(0,1,12)]]; half=np.r_[half[:-1],[half[-1]]*12]
+        U=mid+half; D=mid-half; n=len(mid); t=np.linspace(0,1,n)[:,None]
+    if FL>0:    # 곧게: 머리~꼬리 직선 쪽으로 당김
+        line=mid[0]+(mid[-1]-mid[0])*t; mid=mid*(1-FL)+line*FL
     w=float(os.environ.get('BROWW','1'))*np.clip(1.15-0.75*t**1.6,0,None)*np.clip(t*6+0.5,0,1)   # 꼬리 가늘게, 머리 둥글게
     mid=mid+np.c_[np.zeros(n),float(os.environ.get('BROWDY','-0.02'))*d*np.ones(n)]
     poly=np.r_[mid+half*w*1.1, (mid-half*w*0.9)[::-1]].astype(np.int32)
