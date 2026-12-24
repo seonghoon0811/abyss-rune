@@ -637,8 +637,9 @@ func _draw_pour() -> void:
 		return
 	y += 10.0
 	var nb := Gear.lit_base(cfg, it, lit + 1)
-	for k: String in (it.get("base", {}) as Dictionary):
-		var a := Gear.base_text(k, float(it["base"][k]))
+	var bs := Gear.base_of(it)
+	for k: String in bs:
+		var a := Gear.base_text(k, float(bs[k]))
 		var b := Gear.base_text(k, float(nb[k]))
 		var w := Ash.text(self, Vector2(x, y), a, Ash.BODY, Ash.TEXT)
 		Ash.text(self, Vector2(x + w + 8.0, y), "→  " + b.get_slice(" ", b.get_slice_count(" ") - 1), Ash.BODY, hc.lerp(Color.WHITE, 0.5), UiKit.body_b())
