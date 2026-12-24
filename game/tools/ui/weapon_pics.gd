@@ -8,7 +8,7 @@ func _run() -> void:
 		if a.begins_with("--only="):
 			only = a.substr(7)
 	for d: Array in [["greatsword", 2.0, 0.62, 0.8], ["bow", 1.75, 0.0, 0.38], ["lamp_staff", 1.95, -0.345, 0.32],
-			["crossbow", 0.0, 0.0, 0.36, "dual_crossbow", 2], ["heavy_crossbow", 0.0, 0.0, 0.38, "heavy_crossbow", 1]]:   # 쇠뇌 = [모델, -, -, 빛, 그림 이름, 자루 수]
+			["crossbow", 0.0, 0.0, 0.36, "dual_crossbow", 2], ["crossbow", 0.0, 0.0, 0.36, "crossbow", 1], ["heavy_crossbow", 0.0, 0.0, 0.38, "heavy_crossbow", 1]]:   # 쇠뇌 = [모델, -, -, 빛, 그림 이름, 자루 수]
 		var out := str(d[4]) if d.size() > 4 else str(d[0])
 		if only != "" and not only.split(",").has(out):
 			continue

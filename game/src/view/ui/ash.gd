@@ -10,7 +10,7 @@ extends RefCounted
 
 const HELD_PICS := {"sns": preload("res://assets/ui/weapon_pics/sns_sword.png"), "shield": preload("res://assets/ui/weapon_pics/shield.png"),
 	"greataxe": preload("res://assets/ui/weapon_pics/greataxe.png"), "dual_axe": preload("res://assets/ui/weapon_pics/dual_axe.png"), "axe": preload("res://assets/ui/weapon_pics/axe.png"),
-	"dual_crossbow": preload("res://assets/ui/weapon_pics/dual_crossbow.png"), "heavy_crossbow": preload("res://assets/ui/weapon_pics/heavy_crossbow.png")}
+	"crossbow": preload("res://assets/ui/weapon_pics/crossbow.png"), "dual_crossbow": preload("res://assets/ui/weapon_pics/dual_crossbow.png"), "heavy_crossbow": preload("res://assets/ui/weapon_pics/heavy_crossbow.png")}
 const STONE_TEX: Texture2D = preload("res://assets/ui/ash_stone.png")
 const GLOW_TEX: Texture2D = preload("res://assets/ui/ash_glow.png")
 const VEIL_SHADER: Shader = preload("res://src/view/ui/ash_veil.gdshader")
