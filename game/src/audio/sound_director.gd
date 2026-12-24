@@ -39,6 +39,12 @@ const PLACE_WORD := [["도관이 새는", "forest"], ["협곡", "heights"], ["�
 	["꺼진", "night_field"], ["밭", "meadow"], ["과수원", "meadow"], ["풀밭", "meadow"], ["들", "meadow"], ["해마루", "ruin_wall"], ["기운 ", "ruin_wall"], ["숙영지", "fort"], ["공물 창고", "fort"], ["배급소", "fort"], ["등 없는", "ruin_wall"], ["학교", "ruin_wall"], ["우물", "ruin_wall"], ["대성당", "ruin_wall"], ["성 뒷길", "ruin_wall"], ["공방 거리", "ruin_wall"], ["물가 집", "lake"], ["접힌 거리", "ruin_wall"], ["짐 마당", "ruin_wall"], ["성문 앞", "ruin_wall"], ["쉼터", "ruin_wall"]]
 const DARK_BED := {"night_field": true, "dark_wood": true, "burnt": true, "sunken": true, "raider": true, "quarry": true}
 ## 바탕 → 가끔 들리는 소리(amb/one/*, 무게). 주인공 둘레 10~30m 어딘가에서 몇 초마다 하나(g1.3.423)
+## 지하 던전은 바탕 소리를 나눠 쓰므로, 제 가끔 소리가 있는 곳은 지도 성격(theme)으로 먼저 찾는다
+const SPICE_THEME := {
+	"ember": [["creak", 2], ["pebble", 1], ["tick", 1]],
+	"echo": [["rumble", 2], ["pebble", 2], ["drip_cave", 1]],
+	"seal": [["creak", 1], ["pebble", 1], ["rumble", 1]],
+}
 const SPICE := {
 	"field": [["crow", 3], ["songbird", 1], ["insect", 1], ["rustle", 1], ["howl", 1], ["wings", 1]],
 	"meadow": [["songbird", 3], ["insect", 2], ["cricket", 2], ["crow", 1], ["rustle", 1]],
@@ -66,9 +72,6 @@ const SPICE := {
 	"dig": [["pebble", 3], ["rockfall_far", 1], ["pick", 2], ["crow", 1]],
 	"crypt": [["drip_cave", 3], ["rat", 2], ["chain", 1], ["stone", 2], ["whisper", 1], ["rumble", 1]],
 	"mine": [["drip_cave", 3], ["pebble", 3], ["pick", 1], ["rockfall_far", 1], ["rat", 1], ["creak", 1]],
-	"ember": [["creak", 2], ["pebble", 1], ["tick", 1]],
-	"echo": [["rumble", 2], ["pebble", 2], ["drip_cave", 1]],
-	"seal": [["creak", 1], ["pebble", 1], ["rumble", 1]],
 	"foundry": [["drip_cave", 2], ["steam", 2], ["tick", 2], ["rumble", 1], ["pebble", 1]],
 	"rift_whisper": [["whisper", 3], ["crystal", 1], ["rumble", 1], ["pebble", 1], ["drip_cave", 1]],
 	"rift_crystal": [["crystal", 3], ["whisper", 1], ["rumble", 1], ["pebble", 1], ["drip_cave", 1]],
@@ -600,6 +603,8 @@ func _tick_spice(delta: float, ear: Vector3) -> void:
 	if not _boss_ids.is_empty() or _bed_id == "":
 		return
 	var list: Array = SPICE.get(_bed_id.trim_prefix("amb/bed/"), [])
+	if world != null and world.map != null and SPICE_THEME.has(world.map.theme):
+		list = SPICE_THEME[world.map.theme]
 	if list.is_empty():
 		return
 	var total := 0.0

@@ -25,6 +25,10 @@ func test_maps_load_clean() -> void:
 	check(f.landmarks.size() >= 4, "필드 랜드마크 4개 이상(Q3 3-6)")
 	var exits: Array[Dictionary] = []
 	for sheet: String in GameData.field():
+		if not sheet.begins_with("ash_"):   # 숲·황무지·무너진 나라·대공동의 입구는 test_exits와 test_world_map_data가 본다
+			for mk in d.map(sheet).markers_of("exit"):
+				check(d.map(str(mk["to"])) != null, "%s 입구 %s → 지도 %s 있음" % [sheet, mk["id"], mk["to"]])
+			continue
 		exits.append_array(d.map(sheet).markers_of("exit"))
 	eq(exits.size(), 6, "큰 들판 아홉 장 → 수도원(g1.3.178) + 외성 보루(g1.3.336) + 지하 입구 4개(던전 묘소 + 지하 필드로 셋 — 꺼진 구멍·광산 갱구·발굴 갱, g1.3.163 6단계 v2 4-0)")
 	var sinks := 0

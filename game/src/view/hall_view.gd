@@ -164,6 +164,8 @@ func build_doors(mv: MapView, map: MapDef) -> void:
 	_mv = mv
 	for dr in map.doors:
 		_door(dr)
+	for fl in map.floors:   # 건물이 아닌 던전의 방바닥(tools/maps/pave.py)
+		_floor_disc(fl)
 
 
 func _link_near() -> void:

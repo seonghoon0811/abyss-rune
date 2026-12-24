@@ -231,10 +231,18 @@ func set_gate(id: String, shape: MapShape, closed: bool) -> void:
 			var i := y * w + x
 			if shape.sdf(center_of(Vector2i(x, y))) > -clearance and (walk[i] == 1 or _gated(i)):
 				cells.append(i)
-	_gates[id] = cells
 	for i in cells:
 		walk[i] = 0
 		_solid(i, true)
+	# 닫힌 것과 담 사이에 혼자 남은 칸은 같이 막는다(설 수는 있는데 나올 수 없는 칸)
+	for y in range(maxi(a.y - 1, 1), mini(b.y + 1, h - 2) + 1):
+		for x in range(maxi(a.x - 1, 1), mini(b.x + 1, w - 2) + 1):
+			var i := y * w + x
+			if walk[i] == 1 and walk[i - 1] == 0 and walk[i + 1] == 0 and walk[i - w] == 0 and walk[i + w] == 0:
+				cells.append(i)
+				walk[i] = 0
+				_solid(i, true)
+	_gates[id] = cells
 	_recoarse(shape)
 
 

@@ -199,7 +199,7 @@ func _step_halls() -> void:
 	if halls != null:
 		halls.build(self, map)
 		doors = halls
-	elif not map.doors.is_empty():
+	elif not map.doors.is_empty() or not map.floors.is_empty():
 		doors = HallView.new()
 		add_child(doors)
 		doors.build_doors(self, map)

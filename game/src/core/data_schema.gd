@@ -250,6 +250,7 @@ const BALANCE: Dictionary = {
 		"portal_off": "vec2",
 	},
 	"spawn": {
+		"mix?": "dict",          # 지도.구역 → 적 종류마다의 비율(12-24, Spawner)
 		"min_gap": "num:1..200",
 		"safe_r": "num:0..100",
 		"spawn_clear": "num:0..200",

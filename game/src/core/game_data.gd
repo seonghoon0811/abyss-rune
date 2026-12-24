@@ -134,6 +134,12 @@ static func map_levels() -> Dictionary:
 		var hi := parts[parts.size() - 1].strip_edges().to_int()
 		if lo >= 1 and hi >= lo:
 			_map_lv[m] = Vector2i(lo, hi)
+			# 한 던전이 여러 장이면(룬 대성당 넷, 교단 성소 둘) 첫 장은 범위를 다 쓰고, 뒤 장은 그만큼 높은 쪽에서 시작한다.
+			# 여기에 없으면 레벨 1로 섰다(12-24 대성당 종탑·하층, 성소 안채의 적이 모두 레벨 1이었다)
+			var sheets: Array = (n as Dictionary).get("sheets", [])
+			for i in range(1, sheets.size()):
+				if not _map_lv.has(str(sheets[i])) and not ((w as Dictionary).get("zones", {}) as Dictionary).has(str(sheets[i])):
+					_map_lv[str(sheets[i])] = Vector2i(lo + roundi(float(hi - lo) * i / (sheets.size() - 1) * 0.7), hi)
 	# 세계 지도 마디가 아직 없는 지도(짓는 중인 들판 장): 구역 레벨 표의 가장 낮은 값 ~ 높은 값
 	var zs: Dictionary = (w as Dictionary).get("zones", {})
 	for mid: String in zs:

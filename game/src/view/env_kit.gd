@@ -29,6 +29,7 @@ const MATS := {
 	"alloy_plate": {"alb": 148, "uvtex": "alloy_plate", "tint": Color(0.74, 0.735, 0.71), "sat": 0.14, "grime": 0.35},   # g1.3.261 밝힘(첫 판 116은 게임에서 어두운 양철로 읽힘 — 시대 양식 「흰빛 합금판」)
 	"ash_cloth": {"alb": 84, "tex": "canvas", "uv": 1.1, "tint": Color(0.46, 0.43, 0.4), "sat": 0.3},
 	# g1.3.262 고대 룬 공학 문명의 흰빛 합금(사람이 주운 판이 아닌 고대 몸 그대로 — 징·이음 없이 정밀한 가공 홈, era_tex.ancient_alloy, 한 장 2m)
+	"ancient_alloy_old": {"alb": 92, "uvtex": "ancient_alloy", "tint": Color(0.47, 0.455, 0.43), "sat": 0.16, "grime": 0.7},   # 땅속에서 천 년 그을린 같은 합금
 	"ancient_alloy": {"alb": 140, "uvtex": "ancient_alloy", "tint": Color(0.72, 0.725, 0.71), "sat": 0.1, "grime": 0.3},
 	# 고대 잔해에 아주 희미하게 남은 회로 빛(흰 금빛, 불빛 호박색과 다름) — 들판에서 「무엇이 아직 살아 있나」 하는 정도만
 	"anc_vein": {"shader": "rune_carve", "body": Color(0.13, 0.125, 0.12), "glow": Color(1.0, 0.82, 0.56), "energy": 1.1},   # 고대 석재의 물관(g1.3.562: 곧은 흰 선이 네온으로 보였다)
@@ -90,7 +91,7 @@ const MATS := {
 	"hm_cloth": {"alb": 92, "tex": "canvas", "uv": 0.9, "tint": Color(0.5, 0.42, 0.33), "sat": 0.35},
 	"hm_dust": {"alb": 112, "tex": "ground_dirt", "uv": 0.33, "tint": Color(0.55, 0.54, 0.52), "sat": 0.15, "grime": 0.0},
 	"hm_slate": {"color": Color(0.1, 0.105, 0.115), "rough": 0.85, "dark_ok": true},
-	"hm_bell": {"color": Color(0.55, 0.56, 0.58), "metal": 0.5, "rough": 0.4},
+	"hm_bell": {"alb": 116, "uvtex": "ancient_alloy", "tint": Color(0.57, 0.575, 0.585), "sat": 0.1, "grime": 0.6},   # 종이 민짜 회색 통으로 보였다(12-24 대성당 종탑)
 	"crown_plate": {"alb": 80, "uvtex": "ancient_alloy", "tint": Color(0.4, 0.41, 0.44), "sat": 0.15, "grime": 0.7},
 	# 사슬 황무지(canyon_kit): 층진 붉은 벼랑, 그 틈의 광맥, 녹슨 큰 사슬, 붉은 먼지, 마른 소금 판
 	"canyon_rock": {"alb": 100, "tex": "cliff_rock", "uv": 0.2, "tint": Color(0.62, 0.43, 0.34), "sat": 0.5, "fill": 0.1},
@@ -121,7 +122,7 @@ const MATS := {
 	"ash_white": {"alb": 150, "tex": "ground_dirt", "uv": 0.5, "tint": Color(0.7, 0.69, 0.68), "sat": 0.03, "grime": 0.0, "fill": 0.06},
 	"ash_drift": {"shader": "ash_drift", "body": Color(0.52, 0.51, 0.5)},
 	"abbey_cloth": {"alb": 104, "tex": "canvas", "uv": 0.9, "tint": Color(0.47, 0.46, 0.45), "sat": 0.12, "fill": 0.08},
-	"scrap_rust": {"color": Color(0.28, 0.185, 0.135), "metal": 0.35, "rough": 0.68},   # g1.3.479 이름 있는 적이 진 녹슨 쇠판·톱니·고리
+	"scrap_rust": {"alb": 74, "uvtex": "alloy_plate", "tint": Color(0.42, 0.29, 0.215), "sat": 0.45, "grime": 0.9},   # g1.3.479 이름 있는 적이 진 녹슨 쇠판·톱니
 	"abbey_gold": {"color": Color(0.34, 0.24, 0.12), "metal": 0.4, "rough": 0.5, "emit": Color(1.0, 0.56, 0.2), "energy": 0.32},
 	"ember_heart": {"color": Color(0.5, 0.26, 0.1), "emit": Color(1.0, 0.55, 0.2), "energy": 1.5},
 	"relay_glow": {"color": Color(0.6, 0.34, 0.13), "emit": Color(1.0, 0.56, 0.22), "energy": 1.0},   # g1.3.231 드랄 문짝의 보초 신호(CharacterModel.DRALL_SIGNAL)
@@ -129,7 +130,7 @@ const MATS := {
 	"rune_glyph": {"color": Color(0.22, 0.21, 0.2)},
 	"rune_crack": {"color": Color(0.16, 0.16, 0.16), "dark_ok": true},
 	"conduit_groove": {"shader": "rune_carve", "glow": Color(0.95, 0.42, 0.14), "energy": 0.8},   # g1.3.17: 꺼져 가는 룬 홈(희미한 호박빛 — 아트 규칙 "빛나는 혈관 같은 도관", 입구가 가까워짐을 예고). g1.3.33: 돌 수로 바닥의 끊긴 짧은 금, 빛 0.45→0.14(길 위 주황 띠처럼 튀었다)
-	"lamp_iron": {"color": Color(0.32, 0.32, 0.33), "metal": 0.5, "rough": 0.55},
+	"lamp_iron": {"alb": 78, "uvtex": "alloy_plate", "tint": Color(0.34, 0.34, 0.35), "sat": 0.12, "grime": 0.6},
 	"lamp_crystal": {"color": Color(0.36, 0.36, 0.38), "rough": 0.3},
 	"statue_stone": {"alb": 125, "tex": "stone_floor", "uv": 0.7, "tint": Color(0.6, 0.6, 0.58), "sat": 0.25},
 	"tent_cloth": {"alb": 105, "tex": "canvas", "uv": 0.9, "tint": Color(0.5, 0.38, 0.29), "sat": 0.6},   # 가죽 덧댄 천막(갈색)
@@ -198,7 +199,7 @@ const MATS := {
 	"candle_flame": {"color": Color(0.5, 0.4, 0.24), "emit": Color(1.0, 0.81, 0.48), "energy": 3.0, "hidden": true},
 	# 고대 룬 공학 유적·빛나는 자연(tools/assets/runetech_kit.py, g1.3.59 — 아트 규칙 0-7 「이음매 없는 검은 석재 + 흰빛 합금」, 0-6 자연 발광)
 	"rt_stone": {"alb": 85, "tex": "stone_floor", "uv": 0.16, "tint": Color(0.15, 0.15, 0.165), "sat": 0.05},
-	"rt_alloy": {"color": Color(0.5, 0.49, 0.46), "metal": 0.5, "rough": 0.42},   # g1.3.62: 0.7·금속 0.8 → 0.5·0.5(웹에선 흰 띠, 고급 그래픽에선 비출 것이 없어 새까맣던 합금)
+	"rt_alloy": {"alb": 96, "uvtex": "ancient_alloy", "tint": Color(0.5, 0.485, 0.46), "sat": 0.15, "grime": 0.6},   # 12-24: 민짜 금속색이라 불빛을 받으면 흰 띠, 못 받으면 검은 띠였다 → 결 있는 합금
 	# g1.3.62: 2.4 → 1.7(웹에서 하얗게 뜸). g1.3.85: 주황(잿불 색) → 흰빛 금(아트 규칙 0-7 「흰빛 합금·빛나는 혈관 같은 도관」 — 불과 구분)
 	"rt_circuit": {"shader": "rune_carve", "glow": Color(1.0, 0.48, 0.16), "energy": 1.5},
 	"rt_circuit_dead": {"color": Color(0.2, 0.19, 0.18), "rough": 0.7},
@@ -213,14 +214,14 @@ const MATS := {
 	"water_glow": {"shader": "water_still", "energy": 1.0, "dark_ok": true, "params": {"deep_glow": Vector3(0.03, 0.17, 0.16),
 		"sky": Vector3(0.08, 0.13, 0.14), "drip_every": 2.4, "drip_r": 1.6, "pool_r": 7.2}},         # 윗면 어둡고 빛 점, 아랫면 주름이 빛남(셰이더)
 	# 세계 넓히기(tools/assets/world_kit.py, g1.3.61): 약탈단 쇠·작은 심연(뒤틀린 룬 = 탁한 자주 #9a5a86, 아트 규칙 0-4)
-	"iron_dark": {"color": Color(0.28, 0.27, 0.28), "metal": 0.55, "rough": 0.55},
+	"iron_dark": {"alb": 74, "uvtex": "alloy_plate", "tint": Color(0.33, 0.32, 0.33), "sat": 0.12, "grime": 0.7},
 	"crystal_violet": {"shader": "rune_crystal", "energy": 0.9, "body": Color(0.06, 0.025, 0.06), "glow": Color(0.68, 0.38, 0.6)},   # g1.3.85: 분홍기 → 탁한 자주(#9a5a86 쪽)
 	"rift_void": {"color": Color(0.012, 0.006, 0.014), "flat": true, "dark_ok": true},   # 땅의 균열 속: 거의 검다
 	"rift_glow": {"color": Color(0.2, 0.08, 0.18), "emit": Color(0.64, 0.36, 0.56), "energy": 1.9},   # g1.3.85: 탁한 자주 쪽으로
 	"void_black": {"color": Color(0.0, 0.0, 0.0), "rough": 1.0, "dark_ok": true},
 	# 잿불 야영지 2판(tools/assets/camp_kit2.py, g1.3.77): 폐허에서 걷어 온 판돌 기와 · 지붕을 기운 고대 합금 판(집 안에 들면 옅게) · 쪽지·빨래 천
 	"roof_slate": {"alb": 78, "tex": "stone_floor", "uv": 0.7, "tint": Color(0.34, 0.33, 0.33), "sat": 0.2},
-	"roof_alloy": {"color": Color(0.38, 0.37, 0.35), "metal": 0.45, "rough": 0.6},   # 0.44는 고급 그래픽에서 지붕 위 흰 종이처럼 떴음(g1.3.77 캡처)
+	"roof_alloy": {"alb": 80, "uvtex": "alloy_plate", "tint": Color(0.39, 0.38, 0.36), "sat": 0.16, "grime": 0.8},   # 지붕을 기운 합금 판
 	"chalk_line": {"color": Color(0.55, 0.53, 0.49), "rough": 0.95},
 	"parchment": {"color": Color(0.62, 0.56, 0.45), "rough": 0.9},
 	# 고리 바닥 판: 바닥에선 새까만 판이 '판 위 그림'처럼 떠 보여(g1.3.77 첫 캡처) 돌 질감 있는 짙은 회색으로 · 바닥 룬 빛은 선돌 홈의 절반
@@ -241,7 +242,7 @@ const MATS := {
 	"menhir_groove": {"color": Color(0.2, 0.195, 0.19), "rough": 0.95},
 	"rune_floor_glow": {"shader": "rune_carve", "glow": Color(1.0, 0.5, 0.16), "energy": 0.8},
 	"leaf_ash": {"color": Color(0.3, 0.33, 0.27), "rough": 0.9},
-	"alloy_worn": {"color": Color(0.4, 0.39, 0.37), "metal": 0.45, "rough": 0.58},   # 담을 기운 닳은 합금 판(rt_alloy 판은 불빛을 받아 종이처럼 하얬음)
+	"alloy_worn": {"alb": 84, "uvtex": "alloy_plate", "tint": Color(0.41, 0.4, 0.38), "sat": 0.16, "grime": 0.8},   # 담을 기운 닳은 합금 판
 	"herb_dry": {"color": Color(0.42, 0.38, 0.26), "rough": 0.95},
 	# g1.3.129 성읍 집 위층 나무 뼈대 사이 흙벽(시안 a07 밝은 회벽 — 잿빛·그을음으로 눌러 바랜 흙빛)
 	"daub": {"alb": 112, "tex": "ground_dirt", "uv": 0.55, "tint": Color(0.7, 0.67, 0.62), "sat": 0.28, "grime": 0.0},

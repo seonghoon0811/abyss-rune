@@ -4,8 +4,8 @@
  "name": "빛 결정 숲",
  "kind": "field",
  "spawn": [
-  -750.0,
-  -1952.0
+  -759.0,
+  -1947.5
  ],
  "theme": "field",
  "dark": false,
