@@ -105,6 +105,8 @@ var _pending: Array[Dictionary] = []
 ## 무기 바꾸기(12-23): 바꿔 쥐는 중인 무기 id("" = 안 바꿈)·남은 초·시작할 때 생명(맞으면 끊김)
 var swap_to := ""
 var swap_t := 0.0
+var swap_uid := 0   ## 바꿔 쥐면서 무기 칸에 낄 장비(0 = 없음, -1 = 무기 칸을 비움)
+var _gift_t := 0.0
 var _swap_hp := 0.0
 ## 보스·네임드가 굳힌 공격(g1.3.110): 예고 장판이 떠 있는 동안 기다렸다가 판정. {id, left, o(모양·자리·피해)}
 var _enemy_pending: Array[Dictionary] = []
@@ -257,15 +259,16 @@ func _remake_player(old: Player) -> Player:
 
 ## 무기 바꾸기를 시작한다(12-23, 기획서 03 2-2): 싸움 밖(Player.is_calm)에서만, growth.swap_time초 동안 바꿔 쥐고
 ## 그동안 움직이거나 치거나 맞으면 끊긴다(원래 무기로 남음, 잃는 것 없음). 돌려줌 = 못 하는 까닭("" = 시작함).
-func request_weapon(wid: String) -> String:
+func request_weapon(wid: String, uid := 0) -> String:
 	if not data.kits().has(wid):
 		return "없는 무기"
 	if wid == data.weapon():
 		return "이미 쥔 무기"
 	if not player.is_calm():
-		return "싸움이 끝난 뒤에 바꿀 수 있음"
+		return "전투 중에는 무기를 바꿀 수 없습니다"
 	swap_to = wid
-	swap_t = float((data.balance.get("growth", {}) as Dictionary).get("swap_time", 3.0))
+	swap_uid = uid
+	swap_t = swap_time()
 	_swap_hp = player.hp
 	events.push(&"weapon_swap_start", {"weapon": wid, "time": swap_t})
 	return ""
@@ -282,7 +285,103 @@ func _tick_swap(moved: bool) -> void:
 	if swap_t <= 0.0:
 		var wid := swap_to
 		swap_to = ""
+		if swap_uid > 0:   # 무기 칸의 장비와 손에 쥔 무기는 늘 같은 것 — 그 장비가 소지품에서 사라졌으면 바꾸지 않는다
+			var i := bag_find(swap_uid)
+			if i < 0 or player.growth.equip_from_bag(i) == "":
+				events.push(&"weapon_swap_cut", {})
+				return
+		elif swap_uid < 0 and not player.growth.unequip("weapon"):
+			events.push(&"bag_full", {"pos": player.pos})
+			return
 		set_weapon(wid)
+
+
+func swap_time() -> float:
+	return float((data.balance.get("growth", {}) as Dictionary).get("swap_time", 3.0))
+
+
+## 소지품에서 이 번호의 장비 자리(-1 = 없음).
+func bag_find(uid: int) -> int:
+	for i in player.growth.bag.size():
+		if int((player.growth.bag[i] as Dictionary).get("uid", 0)) == uid:
+			return i
+	return -1
+
+
+## 지금 쥔 무기의 장비 종류(떨어지는 무기를 고를 때).
+func held_kind() -> String:
+	return str(data.kit().get("kind", data.class_info().get("weapon", "")))
+
+
+## 이 무기 장비를 끼면 쥐게 되는 무기 id("" = 무기가 아니거나 아직 게임에 없는 무기).
+func weapon_of(it: Dictionary) -> String:
+	if str(it.get("slot", "")) != "weapon" or str(it.get("cls", player.class_id)) != player.class_id:
+		return ""
+	var kind := str(it.get("kind", ""))
+	var ks := data.kits()
+	for wid: String in ks:
+		if str((ks[wid] as Dictionary).get("kind", "")) == kind:
+			return wid
+	return data.default_weapon() if kind == str(data.class_info().get("weapon", "")) else ""
+
+
+## 소지품 i의 장비를 낀다. 손에 쥔 무기 = 무기 칸에 낀 장비(12-24): 다른 종류의 무기를 끼면 바꿔 쥐기(3초)를 거쳐
+## 장비·무기·스킬이 한꺼번에 바뀐다. 돌려줌 = 못 끼는 까닭("" = 꼈거나 바꿔 쥐기 시작).
+func equip_gear(i: int, key := "") -> String:
+	var g := player.growth
+	if i < 0 or i >= g.bag.size():
+		return "낄 수 없습니다"
+	var it: Dictionary = g.bag[i]
+	if str(it.get("slot", "")) == "weapon" and g.can_equip(it) and (key == "" or key == "weapon"):
+		var wid := weapon_of(it)
+		if wid == "":
+			return "아직 쓸 수 없는 무기입니다"
+		if wid != data.weapon():
+			return request_weapon(wid, int(it.get("uid", 0)))
+	if g.equip_from_bag(i, key) == "":
+		return "낄 수 없습니다"
+	player.refresh_stats()
+	return ""
+
+
+## 칸 k의 장비를 뺀다. 무기 칸을 비우면 직업의 첫 무기(맨 장비)로 돌아간다 — 역시 바꿔 쥐기를 거친다. 돌려줌 = 못 빼는 까닭.
+func unequip_gear(k: String) -> String:
+	if k == "weapon" and data.weapon() != data.default_weapon():
+		if player.growth.bag.size() >= player.growth.bag_size():
+			return "소지품이 가득 찼습니다"
+		return request_weapon(data.default_weapon(), -1)
+	if not player.growth.unequip(k):
+		return "소지품이 가득 찼습니다"
+	player.refresh_stats()
+	return ""
+
+
+## 직업의 새 무기를 처음 만나는 길(12-24): growth.kit_gift_lv 레벨부터, 아직 받은 적 없는 무기를 하나씩 소지품에 넣어 준다.
+func _kit_gift() -> void:
+	var g := player.growth
+	var gl: Dictionary = data.balance.get("growth", {})
+	if g.open_all or not gl.has("kit_gift_lv") or g.level < int(gl["kit_gift_lv"]) or g.bag.size() >= g.bag_size():
+		return
+	var ks := data.kits()
+	for wid: String in ks:
+		if wid == data.default_weapon() or bool((ks[wid] as Dictionary).get("wip", false)) or g.flags.has("kit_" + wid):
+			continue
+		var kind := str((ks[wid] as Dictionary).get("kind", ""))
+		if wid == data.weapon() or (g.bag + g.equip.values()).any(func(x: Dictionary) -> bool: return str(x.get("kind", "")) == kind):
+			g.flags["kit_" + wid] = true   # 이미 주워 가졌으면 또 주지 않음
+			continue
+		var c := (data.balance.get("gear", {}) as Dictionary).duplicate()
+		if c.is_empty():
+			return
+		c["own_weapon"] = 1.0
+		c["held_weapon"] = 1.0
+		var it := Gear.roll_item(c, maxi(g.level, 1), "named", rng, player.class_id, data.balance.get("classes", {}), g.next_uid, 2, "weapon", 2,
+			{}, kind)
+		g.next_uid += 1
+		g.bag_add(it)
+		g.flags["kit_" + wid] = true
+		events.push(&"kit_gift", {"weapon": wid, "name": str((ks[wid] as Dictionary).get("name", wid))})
+		return
 
 
 ## 저장을 불러올 때: 칸·갈래는 저장 그대로 두고 무기만 쥐어 몸을 다시 만든다(없는 무기·꺼 둔 무기면 첫 무기).
@@ -332,6 +431,10 @@ func step(cmd: PlayerCmd) -> void:
 	cmd = inter.pre_tick(self, cmd)
 	_tick_recall(cmd)
 	_tick_swap(cmd.move_pressed or cmd.move_held or cmd.attack_pressed or cmd.attack_held or not cmd.presses.is_empty())
+	_gift_t -= dt
+	if _gift_t <= 0.0:
+		_gift_t = 4.0
+		_kit_gift()
 	player.tick(cmd if recall_t < 0.0 else PlayerCmd.new(), dt, self)
 	if player.act == Player.Act.SKILL and player.act_t <= player.act_dt + 1e-6:
 		_leap_big()
@@ -2359,7 +2462,7 @@ func craft_fuse(bag_ids: Array, slot := "") -> String:
 	ids.reverse()
 	for i: Variant in ids:
 		g.bag.remove_at(int(i))
-	var it := Gear.fuse(cfg, items, slot, rng, player.class_id, data.balance.get("classes", {}), g.next_uid)
+	var it := Gear.fuse(cfg, items, slot, rng, player.class_id, data.balance.get("classes", {}), g.next_uid, held_kind())
 	g.next_uid += 1
 	g.bag_add(it)
 	events.push(&"crafted", {"what": "fuse", "name": str(it["name"]), "grade": int(it["grade"])})

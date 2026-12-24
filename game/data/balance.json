@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.598",
+  "version": "g1.3.599",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -776,6 +776,7 @@
     "path_trial": false,
     "wip_on": false,
     "swap_time": 3,
+    "kit_gift_lv": 5,
     "_swap_note": "무기 바꾸기(12-23, 기획서 03 2-2): 직업마다 무기 넷(classes.<직업>.kits). 싸움 밖(player.calm_time 5초)에서만 swap_time초 동안 바꿔 쥐고, 움직이거나 치거나 맞으면 끊김. Q·W·전직 갈래·몸 기술 단련 점은 무기마다 따로(Growth.weapon_slots·weapon_path·art_weapon), E·R·F 글자는 함께. 기술 대기는 바꿔도 그대로 흐름. 새 무기 아홉은 연출 전이라 kits에 wip true로 넣고 꺼 둠.",
     "_wip_note": "연출 전 스위치(12-23): 기술 정의에 wip true = 전용 동작·이펙트·소리 없이 빌려 쓰는 새 기술(전직 열둘 · 지팡이 새 몸 기술 여섯). wip_on false면 게임 데이터에서 빼고 직업의 wip_off(처음 칸·열리는 레벨)를 씀 → 성훈 님이 받는 판에는 연출이 있는 기술만 나옴. 그래픽을 다시 시작해 연출을 붙이면 그 기술의 wip를 지우거나 wip_on을 켬. 시험·진화 봇·판정 그림·촬영은 GameData.wip_force로 켜고 돎, 게임은 --wip로 켬.",
     "_paths_note": "전직(g1.3.289, 시트 02 「전직」 24갈래): 레벨 15에 대표 기술(adv1)을 배우는 순간 그 갈래로 전직, 레벨 45에 둘째 기술(adv2). 바꾸기 = 야영지 단련 되돌리기(무료). path_trial = 전직 시험을 마쳐야 하나(시험 내용은 아직 없음 → false). 무기가 게임에 없는 갈래는 기술도 아직 없음.",
@@ -38740,7 +38741,6 @@
           "icon": "r_bitsal",
           "icon_new": "hx_buchaetsal",
           "weapon": "hx",
-          "wip": true,
           "cost": 17.0,
           "cd": 0.4,
           "time": 1.47,
@@ -39902,7 +39902,6 @@
           "icon": "r_bitsal",
           "icon_new": "hx_jaengeoleum",
           "weapon": "hx",
-          "wip": true,
           "cost": 11.0,
           "cd": 4.2,
           "time": 0.67,
@@ -40113,7 +40112,6 @@
           "icon": "r_hwae",
           "icon_new": "hx_bulttong",
           "weapon": "hx",
-          "wip": true,
           "cost": 14.0,
           "cd": 3.5,
           "time": 0.67,
@@ -40985,7 +40983,6 @@
           "icon": "r_dolgae",
           "icon_new": "hx_gongjungjebi",
           "weapon": "hx",
-          "wip": true,
           "cost": 13.0,
           "cd": 4.9,
           "time": 0.95,
@@ -41698,7 +41695,6 @@
           "icon": "r_deot",
           "icon_new": "hx_bamsongi",
           "weapon": "hx",
-          "wip": true,
           "cost": 15.0,
           "cd": 4.2,
           "time": 0.77,
@@ -42403,7 +42399,6 @@
           "icon": "r_sonagi",
           "icon_new": "hx_twibap",
           "weapon": "hx",
-          "wip": true,
           "cost": 18.0,
           "cd": 5.6,
           "time": 0.87,
@@ -42605,7 +42600,6 @@
           "icon": "r_maenun",
           "icon_new": "hx_jangdaebi",
           "weapon": "hx",
-          "wip": true,
           "cost": 21.0,
           "cd": 7.0,
           "time": 0.97,
@@ -42872,7 +42866,6 @@
           "icon": "r_jachwi",
           "icon_new": "hx_geomijul",
           "weapon": "hx",
-          "wip": true,
           "cost": 20.0,
           "cd": 6.3,
           "time": 0.9,
@@ -43267,7 +43260,6 @@
           "icon": "r_dolgae",
           "icon_new": "hx_juldaleum",
           "weapon": "hx",
-          "wip": true,
           "cost": 21.0,
           "cd": 8.4,
           "time": 0.93,
@@ -43485,7 +43477,6 @@
           "icon": "r_sonagi",
           "icon_new": "hx_baramkkot",
           "weapon": "hx",
-          "wip": true,
           "cost": 25.0,
           "cd": 11.2,
           "time": 1.07,
@@ -43710,7 +43701,6 @@
           "icon": "r_deot",
           "icon_new": "hx_olmu",
           "weapon": "hx",
-          "wip": true,
           "cost": 21.0,
           "cd": 8.4,
           "time": 0.93,
@@ -44689,7 +44679,6 @@
           "icon": "r_hwae",
           "icon_new": "hx_beoljip",
           "weapon": "hx",
-          "wip": true,
           "cost": 25.0,
           "cd": 11.2,
           "time": 1.07,
@@ -44756,13 +44745,13 @@
               }
             }
           ],
-          "desc": "땅에 석궁을 대고 쏘면 사냥터 전체에 뇌관 문양이 스물넷 켜진다. 5초 동안 적이 밟거나 내가 쏘는 대로 터지고, 하나가 터질 때마다 다음 문양이 커진다. 끝에 남은 문양이 바깥에서 안으로 조여 오며 모두 터진다",
+          "desc": "땅에 석궁을 대고 쏘면 사냥터 전체에 뇌관이 스물넷 박힌다. 5초 동안 적이 밟거나 내가 쏘는 대로 터지고, 하나가 터질 때마다 다음 뇌관이 커진다. 끝에 남은 뇌관이 바깥에서 안으로 조여 오며 모두 터진다",
           "evo": {
             "a": {
               "branch": "a",
               "rank": 3,
               "name": "넓은 사냥터",
-              "text": "문양이 서른여섯으로 늘어난다",
+              "text": "뇌관이 서른여섯으로 늘어난다",
               "mul": 0.9,
               "cd_mul": 1.0,
               "cost_add": 2.0,
@@ -44772,7 +44761,7 @@
               "lumen": 0.0,
               "mech": "split",
               "anim": "same",
-              "fx": "끝없이 켜지는 문양",
+              "fx": "끝없이 켜지는 뇌관",
               "hit_k": 0.9,
               "sum0": 6.121,
               "sum1": 6.121,
@@ -44795,7 +44784,7 @@
                   ]
                 ]
               },
-              "note": "문양 서른여섯(8·12·16)"
+              "note": "뇌관 서른여섯(8·12·16)"
             },
             "b": {
               "branch": "b",
@@ -44811,7 +44800,7 @@
               "lumen": 0.0,
               "mech": "repeat",
               "anim": "same",
-              "fx": "겹겹이 켜진 문양",
+              "fx": "겹겹이 켜진 뇌관",
               "hit_k": 0.842,
               "sum0": 6.121,
               "sum1": 7.273,
@@ -44837,13 +44826,13 @@
                 "strikes.1.r": 9.0,
                 "strikes.1.end_hit.radius": 9.0
               },
-              "note": "문양 스물일곱이 7.5m 안에 겹쳐(한 적 일곱), 무너짐 9m"
+              "note": "뇌관 스물일곱이 7.5m 안에 겹쳐(한 적 일곱), 무너짐 9m"
             },
             "a2": {
               "branch": "a",
               "rank": 5,
               "name": "되살아나는 덫",
-              "text": "터진 문양이 2초 뒤 다시 켜진다",
+              "text": "터진 뇌관이 2초 뒤 다시 켜진다",
               "mul": 1.28,
               "cd_mul": 1.0,
               "cost_add": 5.0,
@@ -44853,7 +44842,7 @@
               "lumen": 0.0,
               "mech": "linger",
               "anim": "same",
-              "fx": "꺼졌다 켜지는 문양 밭",
+              "fx": "꺼졌다 켜지는 뇌관 밭",
               "hit_k": 1.023,
               "sum0": 6.121,
               "sum1": 7.657,
@@ -44881,7 +44870,7 @@
                   "arm": 0.3
                 }
               },
-              "note": "a + 터진 문양이 2초 뒤 한 번 다시 켜짐(3초)"
+              "note": "a + 터진 뇌관이 2초 뒤 한 번 다시 켜짐(3초)"
             },
             "b2": {
               "branch": "b",
@@ -44970,7 +44959,7 @@
             },
             "bolt": {
               "name": "번개 사냥터",
-              "text": "문양끼리 번개로 이어진다",
+              "text": "뇌관끼리 번개로 이어진다",
               "when": "zone",
               "eff": "chain_bolt",
               "v": 0.3,
@@ -44979,7 +44968,7 @@
             },
             "shadow": {
               "name": "달아날 곳 없음",
-              "text": "문양 위의 적이 느려진다",
+              "text": "뇌관 위의 적이 느려진다",
               "when": "zone",
               "eff": "slow",
               "v": 0.3,
@@ -44995,7 +44984,6 @@
           "icon": "r_sonagi",
           "icon_new": "hvx_ubak",
           "weapon": "hvx",
-          "wip": true,
           "cost": 24.0,
           "cd": 0.4,
           "time": 2.93,
@@ -45053,7 +45041,6 @@
           "icon": "r_bitsal",
           "icon_new": "hvx_daemot",
           "weapon": "hvx",
-          "wip": true,
           "cost": 15.0,
           "cd": 6.0,
           "time": 1.33,
@@ -45103,7 +45090,6 @@
           "icon": "r_jachwi",
           "icon_new": "hvx_dokkaebibul",
           "weapon": "hvx",
-          "wip": true,
           "cost": 20.0,
           "cd": 5.0,
           "time": 1.33,
@@ -45143,7 +45129,6 @@
           "icon": "r_dolgae",
           "icon_new": "hvx_dwitgeoleum",
           "weapon": "hvx",
-          "wip": true,
           "cost": 18.0,
           "cd": 7.0,
           "time": 1.27,
@@ -45196,7 +45181,6 @@
           "icon": "r_deot",
           "icon_new": "hvx_geumul",
           "weapon": "hvx",
-          "wip": true,
           "cost": 22.0,
           "cd": 6.0,
           "time": 1.53,
@@ -45240,7 +45224,6 @@
           "icon": "r_sonagi",
           "icon_new": "hvx_hambaknun",
           "weapon": "hvx",
-          "wip": true,
           "cost": 26.0,
           "cd": 8.0,
           "time": 1.73,
@@ -45318,7 +45301,6 @@
           "icon": "r_maenun",
           "icon_new": "hvx_sswaegi",
           "weapon": "hvx",
-          "wip": true,
           "cost": 30.0,
           "cd": 10.0,
           "time": 1.93,
@@ -45338,7 +45320,7 @@
               "knock": 0.3,
               "seek": true,
               "turn_rate": 9.0,
-              "style": "heart_wedge",
+              "style": "heart_wedge", "aimed": true,
               "pulses": [
                 {
                   "delay": 0.35,
@@ -45380,7 +45362,6 @@
           "icon": "r_maenun",
           "icon_new": "hvx_sanulrim",
           "weapon": "hvx",
-          "wip": true,
           "cost": 28.0,
           "cd": 9.0,
           "time": 1.8,
@@ -45417,7 +45398,6 @@
           "icon": "r_hwae",
           "icon_new": "hvx_bulgama",
           "weapon": "hvx",
-          "wip": true,
           "cost": 30.0,
           "cd": 12.0,
           "time": 1.87,
@@ -45483,7 +45463,6 @@
           "icon": "r_hwae",
           "icon_new": "hvx_bulbada",
           "weapon": "hvx",
-          "wip": true,
           "cost": 36.0,
           "cd": 16.0,
           "time": 2.13,
@@ -45568,7 +45547,6 @@
           "icon": "r_deot",
           "icon_new": "hvx_jaksal",
           "weapon": "hvx",
-          "wip": true,
           "cost": 30.0,
           "cd": 12.0,
           "time": 1.87,
@@ -45592,7 +45570,7 @@
               "seek_strong": 6.0,
               "turn_rate": 9.0,
               "root": 3.0,
-              "style": "chain_harpoon",
+              "style": "chain_harpoon", "aimed": true,
               "bind": {
                 "kind": "chain_bind",
                 "r": 5.0,
@@ -45623,7 +45601,7 @@
               "seek_strong": 6.0,
               "turn_rate": 9.0,
               "root": 3.0,
-              "style": "chain_harpoon",
+              "style": "chain_harpoon", "aimed": true,
               "bind": {
                 "kind": "chain_bind",
                 "r": 5.0,
@@ -45654,7 +45632,7 @@
               "seek_strong": 6.0,
               "turn_rate": 9.0,
               "root": 3.0,
-              "style": "chain_harpoon",
+              "style": "chain_harpoon", "aimed": true,
               "bind": {
                 "kind": "chain_bind",
                 "r": 5.0,
@@ -45681,7 +45659,6 @@
           "icon": "r_maenun",
           "icon_new": "hvx_kkochi",
           "weapon": "hvx",
-          "wip": true,
           "cost": 36.0,
           "cd": 16.0,
           "time": 2.13,
@@ -45820,7 +45797,6 @@
         "hx": {
           "name": "쌍석궁",
           "kind": "dual_crossbow",
-          "wip": true,
           "speed_k": 1.06,
           "mark_spread": {
             "r": 5.0,
@@ -45913,7 +45889,6 @@
         "hvx": {
           "name": "대쇠뇌",
           "kind": "heavy_crossbow",
-          "wip": true,
           "speed_k": 0.94,
           "mark_burst": {
             "r": 5.0,
@@ -76402,6 +76377,7 @@
     ],
     "unique_lv": 15,
     "own_weapon": 0.8,
+    "held_weapon": 0.7,
     "slot_empty_k": 3,
     "slot_w": {
       "weapon": 2,

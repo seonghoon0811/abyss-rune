@@ -89,6 +89,9 @@ func _draw_cast() -> void:
 	var k := 0.0
 	if _world.recall_t >= 0.0:
 		k = clampf(_world.recall_t / maxf(_world.recall_time(), 0.01), 0.0, 1.0)
+	elif _world.swap_to != "":   # 무기 바꿔 쥐기(12-24)
+		title = "무기 교체 · %s" % str((_world.data.kits().get(_world.swap_to, {}) as Dictionary).get("name", ""))
+		k = 1.0 - clampf(_world.swap_t / maxf(_world.swap_time(), 0.01), 0.0, 1.0)
 	elif _world.inter.use_i >= 0:
 		# 탐험 상호작용 손 쓰기(g1.3.126): 같은 룬 홈 막대, 위에 하는 일 · 이름
 		var it: Dictionary = _world.inter.items[_world.inter.use_i]
@@ -505,6 +508,13 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"level_up":
 				show_banner("레벨 %d" % int(e["level"]), 3)
 				_on_level_up(e)
+			&"weapon_changed":
+				show_banner(str(e["name"]), 2)
+			&"weapon_swap_cut":
+				_say("무기 교체가 끊겼습니다")
+			&"kit_gift":   # 직업의 다른 무기를 처음 받음(12-24)
+				show_banner("새 무기 · %s" % str(e["name"]), 2)
+				_say("소지품에 「%s」 추가 · 장착하면 무기 스킬과 전직이 함께 바뀝니다" % str(e["name"]))
 			&"path_chosen":   # 스킬 창 전직 탭에서 고름(g1.3.560)
 				show_banner("전직 · %s" % str(e["name"]), 2)
 				var sd: Dictionary = _world.data.skill_pool(_world.player.class_id).get(str(e["skill"]), {})
