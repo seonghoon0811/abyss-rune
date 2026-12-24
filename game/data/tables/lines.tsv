@@ -972,3 +972,12 @@
 이름 있는 적	처음 마주쳤을 때	공방의 파수병 제7호			멈추십시오. 허가증을 보여 주십시오. 없는 분은 치우겠습니다.	named.vt_seven.spot
 이름 있는 적	반쯤 다쳤을 때	공방의 파수병 제7호			허가증이 없습니다. 앞서 오신 분들은 벽 쪽에 모아 두었습니다.	named.vt_seven.half
 이름 있는 적	쓰러질 때	공방의 파수병 제7호			공방장께서… 곧, 돌아오십니다…	named.vt_seven.death
+이름 있는 적	처음 마주쳤을 때	심지 묻는 오드			쉿. 심지 타는 소리가 안 들려. 네가 밟았지?	named.fuse_odd.spot
+이름 있는 적	반쯤 다쳤을 때	심지 묻는 오드			다 묻어 버리면 조용해져. 너도, 나도!	named.fuse_odd.half
+이름 있는 적	쓰러질 때	심지 묻는 오드			이번 건… 탄다…	named.fuse_odd.death
+이름 있는 적	처음 마주쳤을 때	두 번 죽은 거구			먼저 간 놈이 등에서 자꾸 운다. 네가 대신 메고 가라.	named.twice_dead.spot
+이름 있는 적	반쯤 다쳤을 때	두 번 죽은 거구			한 번 묻어도 안 돼. 두 번 묻어도 안 돼!	named.twice_dead.half
+이름 있는 적	쓰러질 때	두 번 죽은 거구			이번엔… 둘 다…	named.twice_dead.death
+이름 있는 적	처음 마주쳤을 때	조사대장			여섯이 들어가 여섯이 안 나왔다. 일곱째 자리는 네 거다.	named.survey_chief.spot
+이름 있는 적	반쯤 다쳤을 때	조사대장			다 어디 갔어! 방울 울리면 대답을 하라고!	named.survey_chief.half
+이름 있는 적	쓰러질 때	조사대장			대원… 전원… 철수…	named.survey_chief.death
