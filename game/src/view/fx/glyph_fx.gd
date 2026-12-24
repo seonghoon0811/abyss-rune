@@ -368,7 +368,7 @@ func _swallow(e: Dictionary) -> void:
 		for i in 12 if quality > 0 else 5:
 			var life := _r(0.18, 0.32)
 			var p := at + _flat() * _r(0.2, 1.6) + Vector3(0, 0.15, 0)
-			rune.fling(p, (_tip() - p) / life, _r(0.04, 0.08), life, Color(0.7, 0.45, 0.95, 1.2), 0.0, 0.0, 0.06)
+			rune.fling(p, (_tip() - p) / life, _r(0.04, 0.08), life, Color(0.55, 0.38, 0.7, 1.0), 0.0, 0.0, 0.06)
 	rune._gloom_t = maxf(rune._gloom_t, 0.45)
 	rune.light(_tip(), DARK_L, 1.6 + 0.5 * from.size(), 6.0, 0.35)
 	rune._shake(0.2)
@@ -408,7 +408,7 @@ func _ray_leg(a: Vector3, b: Vector3, w: float, first: bool) -> void:
 ## 땅에서 떼어 낸 글자 판: 돌에 새긴 글자가 흙을 흘리며 떠올랐다 날아가 꽂힌다.
 func _stone_fly(a: Vector3, to: Callable, fly: float, kind: String, s := 1.0, slam := true, wait := 0.0) -> void:
 	var c := {"frost": ICE_L, "ember": SUN, "shadow": SHADE}.get(kind, RuneFx.VOLT) as Color
-	var g := staff._letter(_rng.randi() % 8, c)
+	var g := staff._letter(_rng.randi() % 12, c)
 	var n := Node3D.new()
 	add_child(n)
 	(g["n"] as Node3D).reparent(n, false)
@@ -718,7 +718,7 @@ func _tick_zone(rec: Dictionary, z: Dictionary, dt: float) -> void:
 				var o4 := _flat()
 				var life := _r(0.3, 0.48)
 				var p := at + o4 * r * _r(1.0, 1.6) + Vector3(0, _r(0.3, 2.2), 0)
-				rune.fling(p, (at + go * life - p) / life, _r(0.03, 0.06), life, Color(1.0, 0.72, 0.42, 1.1) if _rng.randf() < 0.5 else Color(0.6, 0.36, 0.9, 1.2), 0.0, 0.0, 0.07)
+				rune.fling(p, (at + go * life - p) / life, _r(0.03, 0.06), life, Color(1.0, 0.72, 0.42, 1.1) if _rng.randf() < 0.5 else Color(0.5, 0.33, 0.66, 1.0), 0.0, 0.0, 0.07)
 			if fposmod(t, 0.2) < dt:
 				rune.burn_bodies(at, r, 0.35, SHADE)
 			if go.length() > 1.0 and fposmod(t, 0.22) < dt:
@@ -817,7 +817,7 @@ func _tick_shots(dt: float) -> void:
 				while float(rec["acc"]) > 0.02:
 					rec["acc"] = float(rec["acc"]) - 0.02
 					var o := _flat() + Vector3(0, _r(-0.6, 1.0), 0)
-					rune.fling(at + o * s * 1.5, -o * s * 5.0 + d * 12.0, _r(0.03, 0.07), 0.24, Color(1.0, 0.66, 0.36, 1.1) if _rng.randf() < 0.5 else Color(0.62, 0.36, 0.92, 1.2), 0.0, 0.0, 0.06)
+					rune.fling(at + o * s * 1.5, -o * s * 5.0 + d * 12.0, _r(0.03, 0.07), 0.24, Color(1.0, 0.66, 0.36, 1.1) if _rng.randf() < 0.5 else Color(0.5, 0.33, 0.66, 1.2), 0.0, 0.0, 0.06)
 				if fposmod(float(rec["t"]), 0.1) < dt:
 					rune.boom.vein(Vector3(at.x, 0, at.z), 1.4, SHADE, 0.08, 1.2, 0.6, 1.8)
 			"ice_shard":

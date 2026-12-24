@@ -6,7 +6,7 @@ extends Node3D
 const SKILLS := ["baramgaebi", "jangjak", "gorang", "seongkeum", "maetdol", "geuruteogi", "byeorang", "ure", "areumdeuri", "supgil", "neodeol", "goljjagi"]
 const ZONES := ["pillars", "rift"]
 const EMBER := Color(1.0, 0.46, 0.13)
-const VIOLET := Color(0.5, 0.26, 1.0)
+const VIOLET := Color(0.44, 0.24, 0.62)
 
 var world: World
 var player_view: ActorView
@@ -495,7 +495,7 @@ func _zone_on(z: Dictionary) -> Dictionary:
 	for i in 2:
 		var v := rune.volume(RuneFx.Vol.GROUND, at + d * len * (0.27 + 0.46 * i), d, Vector3(len * 0.27, 2.0, half * 0.75), 99.0, 0.7, 3.5, 0.0, 0.0, true)
 		rec["vols"].append(v)
-	rec["light"] = rune.light(at + d * len * 0.5 + Vector3(0, 1.2, 0), VIOLET, 11.0, len * 0.6 + 4.0, 99.0, 0.25)
+	rec["light"] = rune.light(at + d * len * 0.5 + Vector3(0, 1.2, 0), VIOLET, 4.5, len * 0.6 + 4.0, 99.0, 0.25)
 	return rec
 
 
@@ -504,7 +504,7 @@ func _rift_tick(rec: Dictionary) -> void:   ## 깊은 곳에서 돌이 끌려 �
 	var d: Vector3 = rec["dir"]
 	for k in 8 if quality > 0 else 3:
 		var p := at + d * float(rec["len"]) * _rng.randf() + d.cross(Vector3.UP) * _r(-1.0, 1.0) * float(rec["half"]) * 0.6
-		rune.fling(p, Vector3(_r(-0.6, 0.6), _r(3.0, 8.0), _r(-0.6, 0.6)), _r(0.04, 0.08), _r(0.5, 0.9), Color(0.62, 0.4, 1.0, 1.4), 2.0, 1.2, 0.07)
+		rune.fling(p, Vector3(_r(-0.6, 0.6), _r(3.0, 8.0), _r(-0.6, 0.6)), _r(0.04, 0.08), _r(0.5, 0.9), Color(0.9, 0.45, 0.28, 1.1), 2.0, 1.2, 0.07)
 	sh._dust(at + d * float(rec["len"]) * _rng.randf(), 2)
 	rune._shake(0.08)
 
@@ -547,7 +547,7 @@ func _zone_off(rec: Dictionary, quiet := false) -> void:
 		sh._dust(p, 1, side if i % 2 == 0 else -side, 1.6)
 	for i in 2:
 		rune.volume(RuneFx.Vol.RIFT, at + d * len * (0.27 + 0.46 * i), d, Vector3(len * 0.28, 4.0, 1.4), 0.7, 1.0, 3.7)
-	rune.light(at + d * len * 0.5 + Vector3(0, 2.0, 0), VIOLET, 16.0, len * 0.7 + 4.0, 0.5)
+	rune.light(at + d * len * 0.5 + Vector3(0, 2.0, 0), VIOLET, 6.0, len * 0.7 + 4.0, 0.5)
 	rune._shake(1.0)
 
 

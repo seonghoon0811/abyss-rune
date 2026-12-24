@@ -33,9 +33,9 @@ void fragment() {
 	float f = n.g * 0.6 + n2.g * 0.4;
 	// 뿌리는 가늘게 모이고 끝은 불길로 풀어진다
 	float ends = smoothstep(0.0, 0.05, v_p.y) * (1.0 - smoothstep(0.68, 1.0, v_p.y + (f - 0.5) * 0.5));
-	float body = smoothstep(0.0, 0.85, face * face - rag * (0.95 - 1.3 * f) - rag * 0.5 * smoothstep(0.4, 1.0, v_p.y));
+	float body = smoothstep(0.0, 0.85, face * face - rag * (0.95 - 1.3 * f) - (0.15 + 0.75 * rag) * smoothstep(0.3, 1.0, v_p.y));   // 끝으로 갈수록 좁아져 날처럼 모인다
 	float cut = smoothstep(0.0, 0.05, grow * 1.05 - v_p.y);
-	float k = body * ends * cut * (0.45 + 1.1 * smoothstep(0.35, 0.75, f));
+	float k = body * ends * cut * (0.12 + 1.5 * smoothstep(0.36, 0.72, f));
 	vec3 c = tint * mix(vec3(1.0, 0.55, 0.35), vec3(1.0), smoothstep(0.1, 0.7, k));   // 옅은 데가 먼저 식어 붉다
 	ALBEDO = fx_space(c * heat * k * gain);
 }

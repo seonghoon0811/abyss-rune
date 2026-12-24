@@ -77,7 +77,8 @@ void fragment() {
 	seam = mix(seam, smoothstep(0.42, 0.7, r * 0.6 + n * 0.4), slim);
 	float pool = smoothstep(0.5, 0.05, bed + (n - 0.5) * 0.7);
 	float hot = pool * (0.05 + 1.05 * seam) * (0.5 + 0.8 * smoothstep(0.3, 0.7, n));
-	hot = mix(hot, pow(pool, 2.2) * seam * 1.15 * smoothstep(0.35, 0.6, n), slim);   // 가운데가 고르게 밝으면 볼록한 관으로 보인다: 거의 검고, 드문드문 이글거린다
+	float grit = textureLod(noise3, vec3(m * 8.0, x * UV2.y * 8.0, seed + 0.6), 0.0).r * 0.6 + textureLod(noise3, vec3(m * 19.0, x * UV2.y * 19.0, seed), 0.0).g * 0.4;
+	hot = mix(hot, sqrt(pool) * smoothstep(0.47, 0.66, grit + (seam - 0.5) * 0.16) * smoothstep(0.3, 0.6, n) * 0.9, slim);   // 가운데가 고르게 밝으면 볼록한 관으로 보인다: 거의 검고, 드문드문 이글거린다
 	vec3 deep = tint * tint * vec3(0.75, 0.4, 0.35);
 	vec3 c = deep * hot * 1.5 + tint * pow(hot, 2.0) * 1.5 + vec3(1.0, 0.8, 0.5) * pow(hot, 5.0) * max(heat - 0.75, 0.0) * 1.6;
 	c *= heat;

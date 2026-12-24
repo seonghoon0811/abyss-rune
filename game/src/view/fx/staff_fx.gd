@@ -7,7 +7,7 @@ extends Node3D
 
 const RAY: Shader = preload("res://src/view/shaders/fx_ray.gdshader")
 const DUSK: Shader = preload("res://src/view/shaders/fx_dusk.gdshader")
-const SHADE := Color(0.42, 0.3, 0.72)            ## 어둠의 테두리(보라 — 몸통은 검정)
+const SHADE := Color(0.32, 0.22, 0.46)            ## 어둠의 테두리(보라 — 몸통은 검정)
 const SUN := Color(1.0, 0.66, 0.26)
 const SUN_L := Color(1.0, 0.76, 0.42)
 const ICE_L := Color(0.55, 0.8, 1.0)
@@ -121,6 +121,7 @@ static func _lamp_mesh() -> ArrayMesh:
 			for v: Vector3 in [p[j] - t, p[j + 1] - t, p[j + 1] + t, p[j] - t, p[j + 1] + t, p[j] + t]:
 				st.set_color(Color.BLACK)
 				st.add_vertex(v)
+	st.generate_normals()   # 없으면 갓이 빛을 엉뚱하게 받아 하얗게 뜬다
 	return st.commit()
 
 
@@ -287,7 +288,7 @@ func _tick_dusk(rec: Dictionary, z: Dictionary, dt: float) -> void:
 		var life := _r(0.32, 0.5)
 		var from := at + o * far + Vector3(0, _r(0.3, 2.6), 0)
 		var side := Vector3(-o.z, 0, o.x)
-		rune.fling(from, (at + side * r * 0.25 - from) / life, _r(0.02, 0.05), life, Color(1.0, 0.8, 0.5, 1.4) if _rng.randf() < 0.45 else Color(0.6, 0.42, 1.0, 1.5), 0.0, 0.0, 0.13)
+		rune.fling(from, (at + side * r * 0.25 - from) / life, _r(0.02, 0.05), life, Color(1.0, 0.8, 0.5, 1.4) if _rng.randf() < 0.45 else Color(0.5, 0.36, 0.7, 1.1), 0.0, 0.0, 0.13)
 	if fposmod(t, 0.2) < dt:   # 안에 든 적은 어둠에 눌린다
 		rune.burn_bodies(at, r, 0.35, SHADE)
 
@@ -299,7 +300,7 @@ func _dark_pillar(at: Vector3, r: float) -> void:
 	n.position = at
 	var mats: Array = []
 	if rune.solid():   # 땅속에서 솟는 황혼빛 불기둥
-		rune.volume(RuneFx.Vol.BURST, at, _flat(), Vector3(r * 0.9, r * 1.5, r * 0.9), 0.95, 0.8, 3.0 + 0.8)
+		rune.volume(RuneFx.Vol.BURST, at, _flat(), Vector3(r * 0.9, r * 1.5, r * 0.9), 1.05, 0.3, 3.0 + 1.7)
 	for k in 0 if rune.solid() else 5:
 		var m := form._flame([1.5, -1.1, 0.9, 0.7, 1.2][k], [0.8, -0.6, 0.6, 0.5, 0.9][k], [2.6, 2.3, 2.0, 1.7, 2.9][k], [-0.3, -0.24, -0.14, -0.04, 0.12][k], [1.0, 1.0, 2.0, 2.0, 2.0][k], 0.1, 0.24)
 		m.set_shader_parameter(&"tint", Vector3(SHADE.r, SHADE.g, SHADE.b))
@@ -339,9 +340,9 @@ func _make_ray(k := 1.0) -> Dictionary:
 		var m := form._mat(RAY)
 		m.set_shader_parameter(&"seed", _rng.randf() * 9.0)
 		m.set_shader_parameter(&"flow", [9.0, 7.0, 6.0, 3.0][i])
-		m.set_shader_parameter(&"rag", [0.12, 0.4, 0.7, 0.5][i])
+		m.set_shader_parameter(&"rag", [0.5, 0.8, 1.0, 0.6][i])
 		m.set_shader_parameter(&"tint", Vector3(1.0, [0.74, 0.56, 0.38, 0.4][i], [0.42, 0.2, 0.09, 0.12][i]))
-		m.set_shader_parameter(&"heat", [2.6, 1.1, 0.7, 0.14][i])
+		m.set_shader_parameter(&"heat", [1.35, 1.0, 0.8, 0.12][i])
 		arr.append(form._mesh(n, _tube, m, 46.0 - i))
 		mats.append(m)
 	return {"node": n, "mats": mats, "arr": arr, "t": 0.0, "acc": 0.0, "acc2": 0.0, "k": k}
@@ -357,7 +358,7 @@ func _place_ray(ray: Dictionary, from: Vector3, to: Vector3, w: float) -> void:
 	var sx := up.cross(Vector3.UP).normalized()
 	(ray["node"] as Node3D).global_transform = Transform3D(Basis(sx, up, sx.cross(up)), from)
 	for i in 4:
-		var u: float = [0.24, 0.55, 0.95, 1.7][i] * w
+		var u: float = [0.3, 0.7, 1.15, 1.8][i] * w
 		(ray["arr"][i] as Node3D).scale = Vector3(u, len * [1.0, 0.98, 0.94, 0.86][i], u * 0.62)
 	for m: ShaderMaterial in ray["mats"]:
 		m.set_shader_parameter(&"clock", _now)
@@ -580,7 +581,7 @@ func _hop(e: Dictionary) -> void:
 		"shadow":
 			rune.boom.shell(at, r * 0.75, SHADE, 0.36, 0.14, 0.9, 0.7, 1.5, 0.8, 0.9)
 			rune.boom.vein(at, r, SHADE, 0.1, 2.0, 0.9, 2.0)
-			rune.light(at + Vector3(0, 1.3, 0), Color(0.62, 0.45, 1.0), 7.0, r * 2.0 + 3.0, 0.4)
+			rune.light(at + Vector3(0, 1.3, 0), Color(0.62, 0.45, 1.0), 2.4, r * 2.0 + 3.0, 0.4)
 		_:
 			rune.sky_bolt(at, r * 0.55, 0.7)
 	for i in 8:
@@ -690,7 +691,9 @@ var _said: Dictionary = {}            ## 떠 있는 문장
 func _letter(i: int, c := Color(1.0, 0.42, 0.1)) -> Dictionary:
 	var m := form._mat(GlyphKit.SHADER)
 	m.set_shader_parameter(&"tint", Vector3(c.r, c.g, c.b))
+	m.set_shader_parameter(&"rock", GroundImpact.ROCK_ALB)
 	var mi := form._mesh(self, GlyphKit.mesh(i), m, 0.0)
+	mi.extra_cull_margin = 2.0   # 셰이더가 눕히므로 상자가 어긋난다
 	return {"n": mi, "m": m}
 
 
@@ -737,7 +740,7 @@ func _tick_sentence(dt: float) -> void:
 	var shift := c - _v3(world.player.pos)
 	var pts := world.combat.staff.sentence_points(sn)
 	var n := pts.size()
-	var per := 6 if quality > 0 else 3
+	var per := 4 if quality > 0 else 2
 	while _words.size() < n * (per + 1):
 		_words.append(_letter(_words.size() * 3 + int(_said["seed"])))
 	var spots: Array[Vector3] = []
@@ -980,7 +983,7 @@ func _great_hit(at: Vector3, r: float) -> void:
 	for l in _script:
 		_fades.append({"node": l["n"], "mats": [l["m"]], "t": 0.0, "life": 0.4, "rise": 0.0, "v": Vector3(0, 6.0, 0)})
 	_script.clear()
-	var g := _letter(_rng.randi() % 8)
+	var g := _letter(_rng.randi() % 12)
 	var nd := g["n"] as Node3D
 	nd.transform = Transform3D(Basis(Vector3.UP, 0.785) * Basis.from_scale(Vector3(r * 0.8, r * 0.7, r * 0.8)), at)
 	(g["m"] as ShaderMaterial).set_shader_parameter(&"heat", 2.0)

@@ -70,7 +70,7 @@ const ELEM_LOOK := {
 	"ember": [EMBER, GOLD, Color(1.0, 0.5, 0.2), 1.6],
 	"frost": [FROST, FROST_W, Color(0.6, 0.85, 1.0), 1.0],
 	"bolt": [Color(0.66, 0.6, 1.0), Color(0.9, 0.88, 1.0), Color(0.7, 0.65, 1.0), 1.2],
-	"shadow": [Color(0.5, 0.26, 0.85), Color(0.75, 0.6, 1.0), Color(0.55, 0.3, 0.9), 0.7],
+	"shadow": [Color(0.4, 0.26, 0.6), Color(0.62, 0.48, 0.78), Color(0.45, 0.3, 0.62), 0.5],
 	"blade": [Color(0.8, 0.88, 1.0), Color(1.0, 1.0, 1.0), Color(0.85, 0.9, 1.0), 0.6],
 }
 
