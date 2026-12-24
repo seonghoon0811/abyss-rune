@@ -24,6 +24,7 @@ var _rng := RandomNumberGenerator.new()
 var _now := 0.0
 var _rifts: Array[Dictionary] = []
 var _stones: Array[Dictionary] = []
+var _curtains: Array[Dictionary] = []   ## 멸망의 화살비: 물결과 함께 달리는 볕
 var _zones: Dictionary = {}
 var _acc := 0.0
 var _last_t := -1.0
@@ -176,6 +177,8 @@ func on_event(e: Dictionary) -> bool:
 	match e["kind"]:
 		&"skill_strike":
 			var id := _skill(e["key"])
+			if id == "eoksu" and int(e["i"]) == 0:
+				_volley_up(_v3(e["pos"]), _v3(e["dir"]).normalized())   # 화살 다발은 RuneFx가 쏘고, 여기서는 힘과 빛을 더한다
 			if not id in SKILLS:
 				return false
 			var at := _v3(e["pos"])
@@ -206,7 +209,11 @@ func on_event(e: Dictionary) -> bool:
 		&"ring_wave":
 			if str(e["look"]) == "fire_wall" or str(e["look"]) == "fire_wall_back":
 				return _skill(e.get("skey", &"")) == "deulbul"   # 벽은 _wild_fires가 한 번에 그린다
+		&"sky_wave":
+			_sun_curtain(e)
 		&"delayed_strike":
+			if str(e.get("sub", "")) in ["sky_pillar", "sky_fall"] and _skill(e["key"]) == "eoksu":
+				_pillar_down(_v3(e["center"]), float(e["radius"]), str(e["sub"]) == "sky_fall")
 			match str(e.get("look", "")):
 				"late_cut" when _skill(e["key"]) == "hankal":
 					_iai_open(_v3(e["pos"]), _v3(e["dir"]).normalized())
@@ -290,7 +297,9 @@ func _wild_fires(e: Dictionary) -> void:
 	var srcs: Array = e.get("srcs", [e["pos"]])
 	for s: Vector2 in srcs:
 		var at := _v3(s)
-		staff._fire_ring(at, float(e["radius"]), 14.0)
+		var full := float(e["radius"])
+		if rune.volume(RuneFx.Vol.SPREAD, at, Vector3.RIGHT, Vector3(full + 1.4, 1.7, full + 1.4), full / 14.0 + 0.75, 1.0, 0.8, 14.0) < 0:
+			staff._fire_ring(at, full, 14.0)   # 가벼운 그리기에서는 얇은 담
 		rune.boom.shell(at, 2.0, FIRE, 0.3, 0.1, 0.8, 0.6, 1.7, 0.9, 0.3)
 		rune.light(at + Vector3(0, 2.0, 0), RuneFx.FIRE_L, 12.0, float(e["radius"]) + 7.0, 0.8, 0.3)
 		for k in 7 if quality > 0 else 3:   # 벽이 지나간 들판: 군데군데 타다 식는 자리
@@ -380,11 +389,11 @@ func _sky_rift(a: Vector3, b: Vector3) -> void:
 				stone(a + d * len * f + side * s * (1.0 * w + _r(0.15, 0.45)), _r(0.8, 1.9) * (0.6 + 0.4 * w), side * s * _r(0.45, 0.9) + d * _r(-0.2, 0.2), _r(1.8, 3.4), f * 0.09)
 		if i % 2 == 0:
 			var p := a + d * (len * f + _r(-0.7, 0.7)) + side * _r(-0.4, 0.4)
-			rune.boom.shell(p, _r(0.8, 2.3), FIRE, _r(0.36, 0.56), 0.16, _r(0.7, 1.15), _r(1.5, 2.7), 1.4, 0.8, 0.5, side * _r(-1.0, 1.0), 0.4, f * 0.09 + _r(0.0, 0.07))
+			rune.boom.shell(p, _r(0.7, 1.8), FIRE, _r(0.36, 0.56), 0.16, _r(0.3, 0.55), _r(1.5, 2.7), 1.4, 0.8, 0.5, side * _r(-1.0, 1.0), 0.4, f * 0.09 + _r(0.0, 0.07))
 			for k in 2:
 				rune.boom.chunk(p, side * _r(-5.0, 5.0) + Vector3(0, _r(5.0, 11.0), 0), _r(0.1, 0.42), _r(1.6, 2.6), FIRE, 1.0, f * 0.09)
 	for f: float in [0.18, 0.5, 0.82]:
-		rune.light(a + d * len * f + Vector3(0, 1.8, 0), RuneFx.FIRE_L, 12.0, 11.0, 0.9, 0.2)
+		rune.light(a + d * len * f + Vector3(0, 1.8, 0), RuneFx.FIRE_L, 8.0, 11.0, 0.9, 0.2)
 		rune.burn_bodies(a + d * len * f, len * 0.2, 1.4)
 	rune._shake(0.9)
 
@@ -586,6 +595,95 @@ func _tick_rain(rec: Dictionary, z: Dictionary, dt: float) -> void:
 		rune.sfx._impact.dust(g, 1, 0.3, 2.4, 1.0, 0.35, Vector3.ZERO, 0.0)
 
 
+# ------------------------------------------------------------------ 멸망의 화살비: 버틴 발밑이 갈라지며 다발이 솟고 → 볕의 장막이 화살과 함께 훑고 → 기둥 화살이 땅을 쪼갠다
+
+func _volley_up(at: Vector3, d: Vector3) -> void:
+	for a: float in [0.5, 2.3, 3.9, 5.4]:
+		crack(at, _flat_at(a), _r(1.1, 1.9), 0.13, 1.6, SUN_L)
+	rune.boom.shell(at + d * 0.7 + Vector3(0, 1.5, 0), 0.8, Color(1.0, 0.7, 0.32), 0.26, 0.08, 0.8, 1.7, 2.0, 0.8, 0.0, Vector3.UP, 0.7)
+	for i in 16 if quality > 0 else 6:
+		var o := _flat()
+		rune.fling(at + o * _r(0.3, 0.8) + Vector3(0, 0.1, 0), o * _r(2.5, 6.0) + Vector3(0, _r(0.6, 3.0), 0), _r(0.03, 0.06), _r(0.25, 0.5), Color(0.9, 0.62, 0.34, 1.1), 9.0, 1.5, 0.05)
+	rune.light(at + Vector3(0, 2.4, 0), SUN_L, 12.0, 11.0, 0.45)
+	rune._shake(0.3)
+
+
+## 물결 앞머리와 함께 달리는 볕: 굵기가 다른 빛기둥 일곱이 비스듬히 서서 훑고, 닿은 땅이 튄다.
+func _sun_curtain(e: Dictionary) -> void:
+	var d := _v3(e["dir"]).normalized()
+	var side := Vector3(-d.z, 0, d.x)
+	var n := Node3D.new()
+	add_child(n)
+	n.visible = false
+	var up := (Vector3.UP + d * 0.42).normalized()
+	var half := float(e["half"])
+	var mats: Array = []
+	for i in 7 if quality > 0 else 3:
+		var cone := CylinderMesh.new()
+		cone.top_radius = _r(0.5, 1.1)
+		cone.bottom_radius = _r(1.3, 2.4)
+		cone.height = 15.0
+		cone.cap_top = false
+		cone.cap_bottom = false
+		var m := ShaderMaterial.new()
+		m.shader = BEAM
+		m.set_shader_parameter(&"tint", Color(1.0, 0.74, 0.38))
+		m.set_shader_parameter(&"noise3", RuneFx.NOISE3)
+		m.set_shader_parameter(&"seed", 0.41 * i)
+		m.set_shader_parameter(&"strength", 0.0)
+		var mi := form._mesh(n, cone, m, 50.0)
+		mi.basis = Basis(Quaternion(Vector3.UP, up))
+		mi.position = up * 7.4 + side * ((float(i) + _r(0.2, 0.8)) / 7.0 * 2.0 - 1.0) * half * 0.8 + d * _r(-1.6, 1.6)
+		mats.append(m)
+	_curtains.append({"n": n, "m": mats, "o": _v3(e["pos"]), "d": d, "side": side, "half": half, "a": float(e["from"]), "b": float(e["to"]),
+		"v": float(e["speed"]), "t": -float(e["delay"]), "acc": 0.0})
+
+
+func _tick_curtains(dt: float) -> void:
+	for i in range(_curtains.size() - 1, -1, -1):
+		var c := _curtains[i]
+		c["t"] = float(c["t"]) + dt
+		var t := float(c["t"])
+		var all := absf(float(c["a"]) - float(c["b"])) / float(c["v"])
+		if t > all + 0.3:
+			(c["n"] as Node3D).queue_free()
+			_curtains.remove_at(i)
+			continue
+		if t < -0.2:
+			continue
+		var at: Vector3 = (c["o"] as Vector3) + (c["d"] as Vector3) * lerpf(float(c["a"]), float(c["b"]), clampf(t / all, 0.0, 1.0))
+		(c["n"] as Node3D).visible = true
+		(c["n"] as Node3D).position = at
+		for m: ShaderMaterial in c["m"]:
+			m.set_shader_parameter(&"clock", _now)
+			m.set_shader_parameter(&"strength", 0.75 * smoothstep(-0.2, 0.1, t) * (1.0 - smoothstep(all, all + 0.3, t)))
+		c["acc"] = float(c["acc"]) + dt
+		if t < 0.0 or t > all or float(c["acc"]) < 0.07:
+			continue
+		c["acc"] = 0.0
+		for k in 3 if quality > 0 else 1:
+			var p := at + (c["side"] as Vector3) * _r(-0.65, 0.65) * float(c["half"])
+			if p.distance_to(_v3(world.player.pos)) > 13.0:
+				continue
+			rune.sfx._impact.dust(p, 2, 0.4, 3.0, 1.1, 0.4, -(c["d"] as Vector3), 0.0)
+			rune.mark("scorch", p, _r(0.8, 1.3), 2.2, Color(1.0, 0.56, 0.2), 1.6)
+			for q in 2:
+				rune.boom.chunk(p, -(c["d"] as Vector3) * _r(1.0, 4.0) + _flat() * 1.5 + Vector3(0, _r(2.5, 5.5), 0), _r(0.05, 0.14), _r(0.8, 1.3), FIRE, 0.25)
+
+
+func _pillar_down(at: Vector3, r: float, giant: bool) -> void:
+	var n := 9 if giant else 5
+	var a0 := _r(0.0, TAU)
+	rune._wait(0.06, func() -> void:
+		for k in n:
+			crack(at, _flat_at(a0 + TAU * k / n + _r(-0.3, 0.3)), r * _r(1.1, 2.0), 0.13 + 0.05 * r, 2.6 if giant else 1.9, Color(1.0, 0.64, 0.26))
+		rune.boom.shell(at, r * 0.95, Color(1.0, 0.66, 0.3), 0.42, 0.12, 0.75, 1.0, 1.9, 1.0, 0.35)
+		for k in (26 if giant else 9) if quality > 0 else 4:
+			rune.boom.chunk(at + _flat() * r * 0.3, _flat() * _r(2.0, 5.0) * sqrt(r) + Vector3(0, _r(4.0, 8.0), 0) * sqrt(r * 0.6), _r(0.08, 0.26) * (1.8 if giant else 1.0), _r(1.3, 2.1), FIRE, 0.5)
+		rune.burn_bodies(at, r, 0.9, SUN_L)
+		rune.light(at + Vector3(0, 2.0, 0), SUN_L, 16.0 if giant else 10.0, r * 2.2 + 6.0, 0.7 if giant else 0.45))
+
+
 func _sun_shaft(at: Vector3, r: float) -> void:
 	staff._ray(at + Vector3(-3.4, 15.0, -2.6), at - Vector3(0, 0.6, 0), r * 0.95, 0.7)
 	rune.boom.shell(at, r * 0.8, Color(1.0, 0.74, 0.38), 0.4, 0.14, 1.2, 0.8, 1.8, 1.0, 0.1)
@@ -672,6 +770,7 @@ func render(dt: float) -> void:
 	if world.combat == null:
 		return
 	_tick_prep(dt)
+	_tick_curtains(dt)
 	var seen := {}
 	for z: Dictionary in world.combat.zones:
 		if not owns(z):
@@ -749,7 +848,8 @@ func clear_all() -> void:
 	for id: int in _zones.keys():
 		_zone_off(_zones[id])
 	_zones.clear()
-	for f: Dictionary in _rifts + _stones:
+	for f: Dictionary in _rifts + _stones + _curtains:
 		(f["n"] as Node3D).queue_free()
 	_rifts.clear()
+	_curtains.clear()
 	_stones.clear()
