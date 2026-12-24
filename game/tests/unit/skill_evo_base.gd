@@ -162,7 +162,9 @@ func _cast_every_evo(sets: Array) -> void:
 				var row: Dictionary = sd["evo"][k]
 				check(absf(float(sd["dmg_k"]) - float(row["hit_k"])) < 1e-4 and sd["evo_name"] == row["name"],
 					"%s.%s %s %s: 입힌 정의" % [cid, id, k, row["name"]])
-				var evs := _run(w, _cmd(w.player.pos + Vector2(6.0, 0.0), &"skill_w"), _cast_t(sd))
+				var c := _cmd(w.player.pos + Vector2(6.0, 0.0), &"skill_w")
+				c.attack_held = (sd.get("strikes", []) as Array).any(func(st: Dictionary) -> bool: return st.has("struck"))   # 쏘아 맞혀야 터지는 봉화: 평타도 누름
+				var evs := _run(w, c, _cast_t(sd))
 				check(_skill_hits(evs) > 0, "%s.%s %s %s: 써서 맞힘(%d)" % [cid, id, k, row["name"], _skill_hits(evs)])
 				World.release_made()   # 판 하나에 ~23MB — 파일 끝까지 쥐고 있으면 메모리 한도를 넘음(g1.3.328)
 
