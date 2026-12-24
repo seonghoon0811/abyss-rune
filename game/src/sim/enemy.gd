@@ -565,7 +565,7 @@ func apply_named(nid: String, foe: Dictionary, t: Dictionary) -> void:
 	name = str(foe["name"])
 	hp_max = float(t["hp"]) * float(foe.get("hp_k", 1.0))
 	hp = hp_max
-	dmg = float(t["dmg"])
+	dmg = float(t["dmg"]) * float(foe.get("dmg_k", 1.0))
 	exp_value = int(t["exp"])
 	shard_k = float(t.get("shards", 1.0))
 	poise = true
