@@ -6,7 +6,7 @@ extends SceneTree
 ## 목록 한 줄: 이름|기술 id|룬 돌(link:3,bolt:0.2·-·@sweep = 등불의 룬을 건 채)|적 수|적 생명|커서 거리(m)|찍는 초
 ## --only=0.3,0.5 : 누른 뒤 그 초의 장만 저장(모양을 빨리 볼 때). --zoom=0.8, --no-mark(손 표시 끔), --gfx=0~3
 ## --weapon=hx : 그 직업의 다른 무기를 쥐고 찍음. 기술 id 자리에 「평타」 = 왼쪽 단추를 누르고 있음.
-## 아홉째 칸 = 쓴 뒤 할 일(세미콜론으로 이음): drag,x,y,초 · key,skill_w · wait,초 — 달리며 쓰는 기술(유령 보법·질주자)을 볼 때
+## 아홉째 칸 = 쓴 뒤 할 일(세미콜론으로 이음): drag,x,y,초 · attack,초(무리의 한 마리를 쏨) · key,skill_w · wait,초 — 달리며 쓰는 기술(유령 보법·질주자)을 볼 때
 ## 결과: <out>/<이름>_NNN.jpg, 걸린 시간은 표준 출력
 
 const MAIN_SCENE := "res://src/app/main.tscn"
@@ -169,10 +169,16 @@ func _film(stand: Vector2, ahead: Vector2, f: PackedStringArray) -> void:
 		for k in 2:
 			var w3: Vector2 = ahead * [6.0, 3.0][k] + side * [3.0, -5.0][k]
 			steps.append_array([["wait", 1.0], ["aim", w3.x, w3.y], ["key", "skill_w"]])
+	if hits:
+		steps = [["wait", 0.9], ["attack", _world.enemies[_world.enemies.size() - 1].id, 99.0]]
 	if f.size() > 8:
 		for st in f[8].split(";", false):
 			var c := st.split(",")
-			steps.append([c[0], float(c[1]), float(c[2]), float(c[3])] if c[0] == "drag" else [c[0], c[1] if c[0] == "key" else float(c[1])])
+			match c[0]:
+				"drag": steps.append([c[0], float(c[1]), float(c[2]), float(c[3])])
+				"attack": steps.append([c[0], _world.enemies[_world.enemies.size() - 1].id, float(c[1])])
+				"key": steps.append([c[0], c[1]])
+				_: steps.append([c[0], float(c[1])])
 	_hand.queue(steps + [["wait", 99.0]])
 	var dt := 1.0 / FPS
 	var i := -1

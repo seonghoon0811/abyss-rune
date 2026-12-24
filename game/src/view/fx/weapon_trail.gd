@@ -3,13 +3,15 @@ extends MeshInstance3D
 ## 이름 있는 적의 손에 쥔 무기가 지나간 자국(g1.3.545): 게임 거리에서는 몸이 작아 무엇을 휘둘렀는지 안 보였다.
 ## 자루 끝과 목 사이를 잇는 띠를 프레임마다 이어 붙인다. 빠르게 움직일 때만 짙어지고 LIFE 안에 사라진다. 판정과는 상관없다.
 
+const SHADER: Shader = preload("res://src/view/shaders/body_trail.gdshader")   ## 갈라진 가닥(g1.3.563: 한 빛깔로 채운 띠는 하얀 초승달 판으로 보였다)
+const NOISE: Texture2D = preload("res://assets/fx/trail_noise.png")
 const LIFE := 0.2            ## 자국이 남는 시간(초)
 const SLOW := 5.0            ## 끝이 이보다 느리면(m/초) 자국이 없다
 const FAST := 15.0           ## 이보다 빠르면 가장 짙다
 const NECK := 0.5            ## 띠의 안쪽 가장자리: 쥔 데서 끝까지의 몫
 const CUT := 0.22            ## 한 번에 이만큼 넘게 돌면(초당이 아니라 한 프레임, m) 사이를 메워 각지지 않게
 const FINE := 6
-const TINT := Color(0.95, 0.86, 0.7, 0.62)
+const TINT := Color(0.8, 0.46, 0.22, 0.75)
 
 var _pole: Node3D
 var _reach := 1.0
@@ -26,8 +28,8 @@ func setup(pole: Node3D, reach: float) -> void:
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if _mat == null:
 		_mat = ShaderMaterial.new()
-		_mat.shader = Shader.new()
-		_mat.shader.code = "shader_type spatial;\nrender_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;\nvoid fragment() {\n\tfloat rim = smoothstep(0.0, 0.85, UV.y);\n\tALBEDO = COLOR.rgb * (0.7 + 0.6 * smoothstep(0.8, 1.0, UV.y));\n\tALPHA = COLOR.a * rim * rim;\n}\n"
+		_mat.shader = SHADER
+		_mat.set_shader_parameter(&"noise_tex", NOISE)
 	material_override = _mat
 
 
@@ -74,10 +76,10 @@ func _draw() -> void:
 
 
 func _edge(tip: Vector3, neck: Vector3, k: float, age: float) -> void:
-	var left := 1.0 - clampf(age / LIFE, 0.0, 1.0)
-	_im.surface_set_color(Color(TINT, TINT.a * k * left))
-	_im.surface_set_uv(Vector2(left, 0.0))
+	var old := clampf(age / LIFE, 0.0, 1.0)
+	_im.surface_set_color(Color(TINT, TINT.a * k))
+	_im.surface_set_uv(Vector2(old, 0.0))
 	_im.surface_add_vertex(neck)
-	_im.surface_set_color(Color(TINT, TINT.a * k * left))
-	_im.surface_set_uv(Vector2(left, 1.0))
+	_im.surface_set_color(Color(TINT, TINT.a * k))
+	_im.surface_set_uv(Vector2(old, 1.0))
 	_im.surface_add_vertex(tip)

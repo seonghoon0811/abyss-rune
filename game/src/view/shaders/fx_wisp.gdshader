@@ -31,8 +31,8 @@ void fragment() {
 	vec2 s = p + (w * 0.55 + f * 0.22) * (0.12 + 1.1 * t);
 	float head = 1.0 - length((s - vec2(0.0, -0.42)) / vec2(0.40, 0.42));
 	float width = 0.36 * (1.0 - t) * (1.0 - t * 0.4);
-	float tail = (width - abs(s.x)) * 2.6 * step(-0.42, s.y);
-	float body = max(head, tail * (1.0 - smoothstep(0.75, 1.0, t)));
+	float tail = s.y > -0.42 ? (width - abs(s.x)) * 2.6 : -1.0;   // 0으로 두면 네모 판 가장자리에 점이 흩뿌려진다
+	float body = max(head, tail - smoothstep(0.75, 1.0, t));
 	float on = smoothstep(0.0, 0.20, body + f.r * 0.30);
 	// 얼굴: 화면 기준으로 바로 선다
 	vec2 g = q - (-up * 0.42) + w * 0.13;

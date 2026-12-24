@@ -641,6 +641,18 @@ static func line_text(cfg: Dictionary, l: Dictionary, skill_names: Dictionary = 
 	return fmt % shown
 
 
+## 오르기 전·후를 견줘 보이는 두 글. 정수로는 같아 보이는 작은 오름(방어력 +10 → +10)이면 둘 다 소수 한 자리까지.
+static func base_pair(stat: String, a: float, b: float) -> Array[String]:
+	var out: Array[String] = [base_text(stat, a), base_text(stat, b)]
+	if out[0] != out[1] or is_equal_approx(a, b) or not (out[0].ends_with("%") or out[0].right(1).is_valid_int()):
+		return out
+	for i in 2:
+		var cut := out[i].rfind("+")
+		var v: float = a if i == 0 else b
+		out[i] = out[i].left(cut) + ("+%.1f%%" % (v * 100.0) if out[i].ends_with("%") else "+%.1f" % v)
+	return out
+
+
 static func base_text(stat: String, v: float) -> String:
 	match stat:
 		"armor":

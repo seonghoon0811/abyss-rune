@@ -577,34 +577,8 @@ func _grenade_pop(at: Vector3, r: float, n: int) -> void:   # n 0·1·2 튄 차�
 	_pop(at, r, c, 0.85 + 0.22 * mini(n, 2))
 	if white:
 		rune.volume(RuneFx.Vol.BURST, at, Vector3.RIGHT, Vector3(r * 0.8, r * 0.95, r * 0.8), 0.6, 1.3, 0.8)
-		_brand(at, r * 0.3, 3, 2.2)
 	for k in 3 + n:
 		path.crack(at, _flat(), r * _r(0.4, 0.7), 0.1, 2.0, Color(1.0, 0.42, 0.1))
-
-
-## 그을린 자리에 남아 식는 룬 글자.
-func _brand(at: Vector3, k: float, i: int, life: float) -> void:
-	var l := staff._letter(i, Color(1.0, 0.42, 0.1))
-	var n := l["n"] as Node3D
-	n.position = at + Vector3(0, 0.02, 0)
-	n.transform.basis = Basis(Vector3.UP, 0.78 + _r(-0.3, 0.3)) * Basis.from_scale(Vector3(k, k * 0.35, k))
-	(l["m"] as ShaderMaterial).set_shader_parameter(&"grow", 1.0)
-	_brands.append({"n": n, "m": l["m"], "t": 0.0, "life": life})
-
-
-var _brands: Array[Dictionary] = []
-
-
-func _tick_brands(dt: float) -> void:
-	for b: Dictionary in _brands.duplicate():
-		b["t"] = float(b["t"]) + dt
-		var u := float(b["t"]) / float(b["life"])
-		(b["m"] as ShaderMaterial).set_shader_parameter(&"clock", _now)
-		(b["m"] as ShaderMaterial).set_shader_parameter(&"heat", 1.9 * exp(-u * 3.2))
-		(b["n"] as Node3D).position.y = 0.02 - 0.35 * smoothstep(0.72, 1.0, u)
-		if u >= 1.0:
-			(b["n"] as Node3D).queue_free()
-			_brands.erase(b)
 
 
 # ------------------------------------------------------------------ 역천 강하
@@ -633,7 +607,7 @@ func _land(at: Vector3, r: float) -> void:
 	for k in 6:
 		var o := PathFx._flat_at(TAU * k / 6.0 + _r(-0.2, 0.2))
 		path.crack(at, o, r * _r(0.6, 1.0), 0.13, 2.2, EvoFx.GOLD_RIFT)
-	rune.boom.shell(at, r * 0.8, WIND, 0.3, 0.1, 0.5, 0.4, 1.7, 0.9, 0.6)
+	rune.boom.shell(at, r * 0.5, WIND, 0.3, 0.1, 0.5, 0.35, 1.7, 0.9, 0.6)
 	evo._dust(at, 9, Vector3.ZERO, 1.3)
 	evo._rocks(at, 7, 5.0, GOLD, 0.2)
 	for i in 10:   # 뒤늦게 떨어지는 탄피
@@ -730,8 +704,6 @@ func _collapse_ring(at: Vector3, r: float, j: int) -> void:
 		rune.boom.chunk(p, -o * _r(4.0, 9.0) + Vector3(0, _r(3.0, 7.0), 0), _r(0.1, 0.32), 1.6, DAWN, 0.8)
 		if quality > 0:
 			rune.fling(p + Vector3(0, 0.3, 0), -o * _r(10.0, 20.0) + Vector3(0, _r(1.0, 4.0), 0), _r(0.04, 0.09), _r(0.2, 0.4), Color(1.0, 0.66, 0.34, 1.8), 6.0, 0.8, 0.1)
-	if j % 2 == 0:
-		path.rift(path._ring(at, r, _rng.randf() * TAU, TAU * 0.96), 0.3, 0.1, 3.0, EvoFx.GOLD_RIFT)
 
 
 # ------------------------------------------------------------------ 광란 탄환
@@ -896,12 +868,24 @@ func _trap_on(rec: Dictionary, z: Dictionary) -> void:
 			path.crack(at, _flat(), 0.8, 0.08, float(z["time"]), Color(0.5, 0.2, 0.9))
 			rec["light"] = rune.light(at + Vector3(0, 0.6, 0), Color(0.6, 0.36, 1.0), 1.6, 3.0, 99.0, 0.3)
 			evo._dust(at, 3)
-		"beoljip":   # 땅에 새겨지는 사냥 문양
-			var l := staff._letter(int(z["id"]) % 8, Color(1.0, 0.56, 0.2))
-			var ln := l["n"] as Node3D
-			ln.position = at + Vector3(0, 0.01, 0)
-			rec["letter"] = l
-			rec["yaw"] = 0.78 + _r(-0.25, 0.25)
+		"beoljip":   # 땅을 뚫고 들어간 뇌관: 돌이 벌어져 솟고 그 안에서 쇳물이 끓는다
+			var pit := cannon._slab(at, 0.1, 0.05)
+			rec["pit"] = pit
+			var rocks: Array = []
+			var yaw := _rng.randf() * TAU
+			for i in 5 if quality > 0 else 3:
+				var o := PathFx._flat_at(yaw + TAU * i / (5.0 if quality > 0 else 3.0) + _r(-0.35, 0.35))
+				var mi := form._mesh(n, form._spike, form._rock_mat, 0.0)
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+				mi.visible = false
+				rocks.append({"n": mi, "o": o, "h": _r(0.4, 0.95), "w": _r(0.5, 0.8), "up": Quaternion(Vector3.UP, (Vector3.UP + o * _r(0.5, 1.0)).normalized()), "yaw": _rng.randf() * TAU})
+			rec["rocks"] = rocks
+			var bm: Array = _bolt_mesh[1]
+			var peg := form._mesh(n, bm[0], bm[1], 0.0)
+			peg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			peg.transform = Transform3D(Basis(Vector3(0, 0, 1), -PI * 0.5 + _r(-0.3, 0.3)).rotated(Vector3.UP, _rng.randf() * TAU) * Basis.from_scale(Vector3.ONE * 1.6), Vector3(0, 0.5, 0))
+			peg.visible = false
+			rec["peg"] = peg
 			rec["wait"] = at.distance_to(_v3(world.player.pos)) * 0.018
 		_:   # 뇌관: 땅에 박힌 쇠 심지 — 앞 뇌관과 도화선으로 이어진다
 			var mm: Array = _bolt_mesh[1]
@@ -1019,19 +1003,33 @@ func _fly_grenade(rec: Dictionary, z: Dictionary, dt: float) -> void:
 func _tick_trap(rec: Dictionary, z: Dictionary, thin: float) -> void:
 	var t := float(rec["t"])
 	var at: Vector3 = rec["at"]
-	if rec.has("letter"):
-		var l: Dictionary = rec["letter"]
-		var m: ShaderMaterial = l["m"]
+	if rec.has("pit"):
 		var u := t - float(rec["wait"])
 		var left := float(z["left"])
-		m.set_shader_parameter(&"clock", _now)
-		m.set_shader_parameter(&"grow", smoothstep(0.0, 0.22, u))
-		m.set_shader_parameter(&"heat", 0.55 + 1.6 * exp(-maxf(u - 0.15, 0.0) * 4.0) + 1.4 * smoothstep(1.2, 0.0, left))
-		var k := float(z["r"]) * 0.62
-		(l["n"] as Node3D).transform.basis = Basis(Vector3.UP, float(rec["yaw"])) * Basis.from_scale(Vector3(k, k * 0.42, k))
-		if u > 0.0 and u < 0.3 and float(rec["acc"]) > 0.03 * thin:
+		var r := float(z["r"]) * 0.62   # 하나가 터질 때마다 다음 구덩이가 벌어진다
+		var up := smoothstep(0.0, 0.14, u) * (1.0 + 0.2 * exp(-pow((u - 0.14) / 0.06, 2.0)))
+		var swell := 1.0 + 0.3 * smoothstep(1.0, 0.0, left)   # 끝이 가까우면 속에서 밀려 올라온다
+		var pit: Dictionary = rec["pit"]
+		var pm: ShaderMaterial = pit["m"]
+		var pr := r * 1.15 * swell
+		(pit["n"] as Node3D).scale = Vector3(pr, 1.0, pr)
+		pm.set_shader_parameter(&"size", pr)
+		pm.set_shader_parameter(&"clock", _now * (1.0 + 1.5 * smoothstep(1.2, 0.0, left)))
+		pm.set_shader_parameter(&"grow", smoothstep(0.05, 0.3, u))
+		for k: Dictionary in rec["rocks"]:
+			var mi := k["n"] as Node3D
+			mi.visible = u > 0.0
+			var h := float(k["h"]) * swell * (0.6 + 0.4 * r)
+			mi.transform = Transform3D(Basis(k["up"] as Quaternion) * Basis(Vector3.UP, float(k["yaw"])) * Basis.from_scale(Vector3(float(k["w"]), h, float(k["w"])) * maxf(up, 0.01)), (k["o"] as Vector3) * r * 0.62)
+		(rec["peg"] as Node3D).visible = u > 0.0
+		if u > 0.0 and not rec.has("broke"):
+			rec["broke"] = true
+			evo._dust(at, 2)
+			if quality > 0:
+				evo._rocks(at, 2, 3.5, GOLD, 0.4)
+		if u > 0.0 and float(rec["acc"]) > (0.03 if u < 0.3 else 0.22) * thin:
 			rec["acc"] = 0.0
-			rune.fling(at + _flat() * k * _rng.randf(), Vector3(_r(-1, 1), _r(2.0, 5.0), _r(-1, 1)), _r(0.03, 0.06), _r(0.25, 0.5), Color(1.0, 0.6, 0.24, 1.8), 9.0, 1.0, 0.07)
+			rune.fling(at + _flat() * r * 0.5 * _rng.randf() + Vector3(0, 0.1, 0), Vector3(_r(-0.8, 0.8), _r(1.5, 4.0), _r(-0.8, 0.8)), _r(0.02, 0.05), _r(0.25, 0.5), Color(1.0, 0.55, 0.2, 1.5), 9.0, 1.0, 0.06)
 	elif rec.has("fuse") or rec.has("pin"):
 		if float(rec["acc"]) > 0.07 * thin:   # 심지 끝에서 튀는 불씨
 			rec["acc"] = 0.0
@@ -1169,10 +1167,9 @@ func _off(rec: Dictionary) -> void:
 		for s in 2:
 			if _rig(s) != null:
 				_rig(s).hold_open = false
-	if rec.has("letter"):
-		var l: Dictionary = rec["letter"]
-		(l["m"] as ShaderMaterial).set_shader_parameter(&"heat", 2.6)
-		staff._fades.append({"node": l["n"], "mats": [l["m"]], "t": 0.0, "life": _r(0.35, 0.55), "rise": 0.0, "v": Vector3(_r(-1, 1), _r(4.0, 6.5), _r(-1, 1)), "spin": _r(-2.5, 2.5)})
+	if rec.has("pit"):   # 터진 자리는 검게 굳는다
+		var pit: Dictionary = rec["pit"]
+		cannon._slabs.append({"n": pit["n"], "m": pit["m"], "t": 0.0})
 	if rec.has("thorns"):   # 싹은 큰 가시에 묻힌다
 		for i in int(rec["thorns"][1]):
 			_thorns.set_instance_custom_data(posmod(int(rec["thorns"][0]) + i, N_THORN), Color(-99.0, 0.0, 0.0, 0.0))
@@ -1194,7 +1191,6 @@ func render(dt: float) -> void:
 		if g.tick(dt, _now):
 			_ghosts.erase(g)
 			g.queue_free()
-	_tick_brands(dt)
 	rune.soot = world.combat == null or player_view == null or not active()
 	cannon.world = world
 	cannon.render(dt, world.combat != null and player_view != null and player_view.model != null and active())
@@ -1246,10 +1242,10 @@ func _tick_steam(dt: float) -> void:
 
 
 func clear_all() -> void:
-	cannon.clear_all()
 	for id: int in _zones.keys():
 		_off(_zones[id])
 	_zones.clear()
+	cannon.clear_all()   # 뇌관 구덩이도 여기서 걷힌다
 	for id: int in _shots.keys():
 		(_shots[id]["n"] as Node3D).queue_free()
 	_shots.clear()
@@ -1257,7 +1253,4 @@ func clear_all() -> void:
 		g.queue_free()
 	_ghosts.clear()
 	_ghost_zone.clear()
-	for b: Dictionary in _brands:
-		(b["n"] as Node3D).queue_free()
-	_brands.clear()
 	_star_t.clear()
