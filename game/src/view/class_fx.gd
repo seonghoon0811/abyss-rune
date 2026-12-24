@@ -77,6 +77,8 @@ const ELEM_LOOK := {
 var world: World
 var player_view: ActorView
 var staff_fx: StaffFx                  ## 점등사 기술의 제 그림
+var art_fx: ArtFx
+var shield_fx: ShieldFx
 var sfx: SkillFx
 var fx: CombatFx
 var quality := 1
@@ -189,7 +191,7 @@ func _sync_projectiles(alpha: float, dt: float) -> void:
 		var id := int(pr["id"])
 		seen[id] = true
 		var style := str(pr["style"])
-		if style.begins_with("glyph") or style.begins_with("form_"):
+		if style.begins_with("glyph") or style.begins_with("form_") or (art_fx != null and art_fx.takes(style)) or (shield_fx != null and shield_fx.takes(pr)):
 			continue   # 날아가는 룬 문자는 RuneGlyphFx가 그린다(칼이 새긴 글자 그대로)
 		if not _proj.has(id):
 			var n := _make_proj(style)
@@ -218,7 +220,7 @@ func _sync_projectiles(alpha: float, dt: float) -> void:
 			_whirl_wind(rec, at, Vector3(d.x, 0, d.y))
 		elif style == "arrow_hawk" and vfx != null:
 			if not rec.has("rib2"):
-				rec["rib2"] = vfx.ribbon_begin(Color(PALE.r, PALE.g, PALE.b, 0.7), 1.5, 0.28)
+				rec["rib2"] = vfx.ribbon_begin(Color(EMBER.r, EMBER.g, EMBER.b, 0.6), 1.3, 0.3)
 			vfx.ribbon_add(int(rec["rib2"]), at)
 		if style.begins_with("bolt") or style == "book":
 			node.rotate_object_local(Vector3.RIGHT, _clock * 9.0)
@@ -268,8 +270,10 @@ func _launch_off(pr: Dictionary) -> Vector3:
 func _ribbon_for(style: String) -> int:
 	if vfx == null or style.begins_with("crescent"):
 		return -1   # 칼바람 초승달은 셰이더 판 자체가 잔상(결이 뒤로 흐름)
-	if style == "spin_blade" or style == "sun_roll":   # 칼끝이 그리는 잿불 고리(돌며 나아가 나선 띠가 남음)
-		return vfx.ribbon_begin(Color(EMBER.r, EMBER.g, EMBER.b, 1.6 if style == "spin_blade" else 2.4), 0.42 if style == "spin_blade" else 1.2, 0.2 if style == "spin_blade" else 0.4)
+	if style == "spin_blade":
+		return -1   # 둘레의 불바람은 ArtFx가 그린다
+	if style == "sun_roll":   # 칼끝이 그리는 잿불 고리(돌며 나아가 나선 띠가 남음)
+		return vfx.ribbon_begin(Color(EMBER.r, EMBER.g, EMBER.b, 2.4), 1.2, 0.4)
 	if style == "spin_blade_light":   # 빛 칼: 금빛 띠
 		return vfx.ribbon_begin(Color(GOLD.r, GOLD.g, GOLD.b, 1.8), 0.36, 0.22)
 	if style == "fire_pillar":
@@ -301,10 +305,10 @@ func _ribbon_for(style: String) -> int:
 			c = Color(SKIP.r, SKIP.g, SKIP.b, 1.6)
 			w = 0.2
 			life = 0.4
-		"arrow_hawk", "arrow_spear":   # 매의 눈: 굵은 빛 창 — 흰 심이 타고(HDR) 오래 남음
-			c = Color(GOLD.r, GOLD.g, GOLD.b, 2.8)
-			w = 0.55
-			life = 0.55
+		"arrow_hawk", "arrow_spear":   # 매의 눈: 굵은 흰 막대가 아니라 가는 불줄기 — 둘레 줄기는 _art_fire가 뿌린다
+			c = Color(GOLD.r, GOLD.g, GOLD.b, 1.3)
+			w = 0.42
+			life = 0.34
 		"arrow_seek":   # 바람의 추적: 휜 길이 다 보이게 길게
 			c = Color(GOLD.r, GOLD.g, GOLD.b, 1.6)
 			w = 0.22
@@ -410,7 +414,7 @@ func _trail(style: String, rec: Dictionary, at: Vector3, fwd: Vector3, _dt: floa
 func _sync_zones(dt: float) -> void:
 	var seen := {}
 	for z: Dictionary in world.combat.zones:
-		if str(z.get("form", "")) != "":   # FormFx가 그린다
+		if str(z.get("form", "")) != "" or ArtFx.owns(z) or (shield_fx != null and shield_fx.owns(z)):   # FormFx·ArtFx가 그린다
 			continue
 		var id := int(z["id"])
 		seen[id] = true
@@ -490,7 +494,7 @@ func _make_zone(z: Dictionary) -> Dictionary:
 	mi.position = Vector3(pos.x, 0.04 + 0.001 * float(int(z["id"]) % 20), pos.y)
 	var dsize := r * 2.0 * (1.0 if str(z["kind"]) != "rain" else 1.08)
 	mi.scale = Vector3(dsize, 1.0, dsize)
-	mi.visible = not ZONE_HIDE.has(str(z["kind"])) and not RuneFx.owns(z) and not (staff_fx != null and staff_fx.owns(z))   # 타는 땅은 RuneFx가 불꽃·잉걸 금으로 그림
+	mi.visible = not ZONE_HIDE.has(str(z["kind"])) and not RuneFx.owns(z) and not PathFx.owns(z) and not EvoFx.owns(z) and not ArtFx.owns(z) and not (shield_fx != null and shield_fx.owns(z)) and not (staff_fx != null and staff_fx.owns(z))   # 타는 땅은 RuneFx가 불꽃·잉걸 금으로 그림
 	add_child(mi)
 	rec["decal"] = mi
 	rec["mat"] = m
@@ -652,6 +656,10 @@ func _free_zone(rec: Dictionary) -> void:
 
 func on_event(e: Dictionary) -> void:
 	var est := str(e.get("style", ""))
+	if e.has("art_drawn"):   # ArtFx가 그렸다 — 시위를 놓는 몸짓만 여기서
+		if e["kind"] == &"proj_fire" and active() and est.begins_with("arrow") and player_view != null and player_view.model != null:
+			player_view.model.bow_loose()
+		return
 	if est.begins_with("glyph") or est.begins_with("form_") or (not active() and not est in BLADE_STYLES and e["kind"] != &"ember_flare"):   # 불씨 고리는 파수꾼 것
 		return
 	if est in BLADE_STYLES:
@@ -820,7 +828,8 @@ func on_event(e: Dictionary) -> void:
 				var dd := Vector3.RIGHT.rotated(Vector3.UP, TAU * float(i) / 8.0)
 				_glow.emit(at + dd * 0.3, dd * 2.6 + Vector3(0, 2.5, 0), 0.1, 0.03, 0.35, SKIP, -9.0, 1.0, 0.0, _rng)
 		&"trap_snap":
-			_trap_snap(e)
+			if not e.has("form_drawn"):
+				_trap_snap(e)
 		&"skill_strike":
 			_on_skill_strike(e)
 		&"delayed_strike":
@@ -992,10 +1001,21 @@ func _art_fire(style: String, at: Vector3, fwd: Vector3) -> void:
 		return
 	var ground := Vector3(at.x, 0.06, at.z)
 	match style:
-		"arrow_hawk":   # 매의 눈: 앞 26m에 굵은 빛 창이 한꺼번에 그어지고, 발밑이 터지며 화면이 울림
-			vfx.beam(at + fwd * 0.6, at + fwd * 26.0, Color(GOLD, 2.6), 0.22, 0.2)
-			vfx.beam(at + fwd * 0.6, at + fwd * 26.0, Color(PALE, 0.4), 1.0, 0.3)
-			vfx.star(at + fwd * 0.6, GOLD, 3.2, 0.16, 5.0)
+		"arrow_hawk":   # 매의 눈: 화살이 지나간 자리를 따라 길이가 다른 불줄기들이 나란히 찢기고, 그 밑 땅이 갈려 불씨가 인다
+			var side := fwd.cross(Vector3.UP).normalized()
+			vfx.beam(at + fwd * 0.6, at + fwd * 26.0, Color(GOLD, 1.5), 0.12, 0.16)
+			for i in 9:
+				var a0 := _rng.randf_range(0.5, 14.0)
+				var off := side * _rng.randf_range(-0.45, 0.45) + Vector3(0, _rng.randf_range(-0.35, 0.35), 0)
+				vfx.beam(at + fwd * a0 + off, at + fwd * (a0 + _rng.randf_range(4.0, 11.0)) + off * 1.6,
+					Color(GOLD if i % 3 else EMBER, _rng.randf_range(0.5, 1.1)), _rng.randf_range(0.04, 0.09), _rng.randf_range(0.18, 0.4))
+			for i in (34 if quality > 0 else 14):
+				var g := ground + fwd * _rng.randf_range(1.0, 25.0) + side * _rng.randf_range(-0.3, 0.3)
+				_glow.emit(g, side * _rng.randf_range(-2.5, 2.5) + fwd * 3.0 + Vector3(0, _rng.randf_range(1.0, 4.5), 0), 0.09, 0.02,
+					_rng.randf_range(0.4, 0.9), EMBER, -7.0, 1.0, 0.0, _rng)
+			for i in 6:
+				sfx._impact.dust(Vector3(at.x, 0, at.z) + fwd * (2.0 + 4.0 * float(i)), 4, 0.5, 2.2, 1.1, 0.5, fwd, 0.3)
+			vfx.star(at + fwd * 0.6, GOLD, 1.5, 0.1, 3.0)
 			vfx.sparks(at, fwd, GOLD, 26, 22.0, 18.0, 1.0, 0.25, 1.0)
 			vfx.sparks(at, -fwd + Vector3(0, 0.5, 0), PALE, 14, 6.0, 70.0, 0.5, 0.35, 6.0)
 			vfx.light(at + fwd * 2.0, GOLD, 6.0, 14.0, 0.3)
@@ -1037,9 +1057,9 @@ func _art_hit(e: Dictionary) -> void:
 	match str(e["style"]):
 		"arrow_hawk":   # 꿰인 자리마다 번쩍 + 앞으로 터지는 빛 줄
 			if vfx != null:
-				vfx.star(at, GOLD, 2.4, 0.14, 5.0)
+				vfx.star(at, GOLD, 1.1, 0.1, 3.0)
 				vfx.sparks(at, fwd, GOLD, 16, 16.0, 30.0, 0.9, 0.25, 2.0)
-			_burst(at, PALE, 10, 4.0, 0.3)
+			_burst(at, EMBER, 10, 4.0, 0.4)
 			_flash(at, GOLD, 2.6, 6.0, 0.18, 0.05)
 		"arrow_whirl":   # 바람에 휘말려 옆으로 튐: 흙먼지 + 바람 알갱이
 			if sfx != null:
@@ -1145,13 +1165,14 @@ func _tick_arts(dt: float) -> void:
 				if _art_acc >= 0.05:
 					_art_acc = 0.0
 					var from := Vector3(tip.x, PROJ_Y, tip.z)
-					vfx.beam(from + fwd * 0.3, from + fwd * (6.0 + 20.0 * k), Color(GOLD, 0.35 + 1.1 * k), 0.06 + 0.08 * k, 0.08)
+					var sx := fwd.cross(Vector3.UP).normalized() * _rng.randf_range(-0.7, 0.7) * (1.2 - k)
+					var fa := _rng.randf_range(2.0, 7.0)   # 활 쪽으로 빨려 드는 짧은 바람 줄(긴 조준 막대 대신)
+					vfx.beam(from + fwd * fa + sx, from + fwd * 0.4 + sx * 0.2, Color(GOLD, 0.25 + 0.5 * k), 0.05, 0.14)
 				for i in (2 if quality > 0 else 1):
 					var off := Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-0.6, 1), _rng.randf_range(-1, 1)).normalized() * _rng.randf_range(0.8, 1.6)
 					_glow.emit(tip + off, -off * 3.2, 0.12 + 0.08 * k, 0.03, 0.3, GOLD, 0.0, 0.0, 0.0, _rng)
 				if _art_last < 0.75 and t >= 0.75:   # 만작: 촉에서 번쩍 + 매 눈 같은 빛 고리
 					vfx.star(tip, GOLD, 1.8, 0.16, 4.5)
-					fx.shock(Vector3(pl.pos.x, 0.06, pl.pos.y), 1.4, 0.3, GOLD)
 					_flash(tip, GOLD, 1.6, 4.0, 0.25, 0.0)
 		&"dolgae":
 			if t >= 0.05 and t < 0.42:
@@ -1219,30 +1240,35 @@ func _build_mark() -> void:
 	_mark = Node3D.new()
 	_mark.visible = false
 	add_child(_mark)
-	var m := _emit_mat(GOLD, 1.3)
-	var gem := PrismMesh.new()   # 거꾸로 선 금빛 마름모(머리 위)
-	gem.size = Vector3(0.16, 0.24, 0.16)
-	var a := MeshInstance3D.new()
-	a.mesh = gem
-	a.material_override = m
-	a.rotation.x = PI
-	a.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_mark.add_child(a)
-	var b := MeshInstance3D.new()
-	b.mesh = gem
-	b.material_override = m
-	b.position.y = 0.3
-	b.scale = Vector3(1, 0.6, 1)
-	b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_mark.add_child(b)
-	_mark_ring = MeshInstance3D.new()   # 발밑 사냥감 고리
-	var tor := TorusMesh.new()
-	tor.inner_radius = 0.9
-	tor.outer_radius = 1.0
-	tor.rings = 32
-	tor.ring_segments = 3
-	_mark_ring.mesh = tor
-	_mark_ring.material_override = _emit_mat(GOLD, 1.6, 0.55)
+	var m := StandardMaterial3D.new()   # 떠서 도는 달군 쇠 촉(납작한 노란 마름모 대신 빛을 받는 덩어리)
+	m.albedo_color = Color(0.62, 0.42, 0.2)
+	m.metallic = 0.85
+	m.roughness = 0.38
+	m.emission_enabled = true
+	m.emission = EMBER
+	m.emission_energy_multiplier = 0.45
+	for k in 2:
+		var gem := CylinderMesh.new()
+		gem.top_radius = 0.09
+		gem.bottom_radius = 0.0
+		gem.height = 0.34 if k == 0 else 0.13
+		gem.radial_segments = 4
+		gem.rings = 1
+		var a := MeshInstance3D.new()
+		a.mesh = gem
+		a.material_override = m
+		a.position.y = 0.0 if k == 0 else 0.235
+		a.rotation.x = 0.0 if k == 0 else PI
+		a.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_mark.add_child(a)
+	_mark_ring = MeshInstance3D.new()   # 발밑 사냥감 자국: 땅에 그을어 새긴 발톱 자국 넷(fx_huntmark)
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(2.7, 2.7)
+	_mark_ring.mesh = pm
+	var hm := ShaderMaterial.new()
+	hm.shader = preload("res://src/view/shaders/fx_huntmark.gdshader")
+	hm.set_shader_parameter(&"noise3", RuneFx.NOISE3)
+	_mark_ring.material_override = hm
 	_mark_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_mark_ring.visible = false
 	add_child(_mark_ring)
@@ -1277,7 +1303,6 @@ func _tick_mark(dt: float) -> void:
 	_mark_ring.position = Vector3(ep.x, 0.06, ep.z)
 	var s := (e.radius * 1.5 + 0.2) * (1.6 - 0.6 * g)   # 넓은 고리가 조여 들며 잡는다
 	_mark_ring.scale = Vector3(s, 0.2, s)
-	_mark_ring.rotation.y = -_clock
 
 
 func _build_ward() -> void:
@@ -1427,16 +1452,6 @@ func _make_proj(style: String) -> Node3D:
 			for mi: Node in sw.find_children("*", "GeometryInstance3D", true, false):
 				(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			spin.add_child(sw)
-			# 칼이 그리는 불 바퀴: 칼날을 따라 도는 잿불 호 둘(서로 마주 봄) — 빨리 날아가도 '도는 칼'로 읽히게
-			var wheel := SkillFx._arc_mesh(0.75, 1.35, 150.0)
-			var mats: Array = []
-			for k in 2:
-				var wm := _wave_mat()
-				mats.append(wm)
-				# 도는 쪽(+Y 돌림 = 칼끝이 −Z로 감)의 뒤(+Z 쪽 75°)에 호를 둬 칼끝이 불 꼬리를 끌고 도는 모양
-				var arc := _part(wheel, wm, Transform3D(Basis(Vector3.UP, PI * float(k) - deg_to_rad(75.0)), Vector3.ZERO))
-				spin.add_child(arc)
-			n.set_meta("mats", mats)
 			n.set_meta("spin", spin)
 			if quality > 0:
 				var l := OmniLight3D.new()
@@ -1735,7 +1750,7 @@ func _tick_blade_proj(pr: Dictionary, rec: Dictionary, node: Node3D, at: Vector3
 	if node.has_meta("spin"):
 		var spin := node.get_meta("spin") as Node3D
 		spin.rotation.y = _clock * SPIN_RATE
-		if vfx != null:
+		if vfx != null and str(pr["style"]) != "spin_blade":
 			var tip := spin.global_transform * Vector3((1.6 - SPIN_PIVOT) * SPIN_SCALE, 0, 0)
 			vfx.ribbon_add(int(rec["rib"]), tip)
 			if not rec.has("rib2"):

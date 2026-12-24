@@ -17,6 +17,7 @@ var _only: Array[int] = []
 var _zoom := 0.8
 var _gfx := 2
 var _mark := true
+var _weapon := ""   ## 새 무기(sns·ga·da)
 var _bare := false   ## 화면 글·막대 끔(이펙트만 볼 때)
 var _main: Node
 var _world: World
@@ -36,6 +37,8 @@ func _init() -> void:
 				_only.append(int(round(float(t) * FPS)))
 		elif arg.begins_with("--zoom="):
 			_zoom = float(v)
+		elif arg.begins_with("--weapon="):
+			_weapon = v
 		elif arg.begins_with("--gfx="):
 			_gfx = int(v)
 		elif arg == "--bare":
@@ -65,6 +68,9 @@ func _run() -> void:
 	if _bare:
 		(_main.get("hud") as Node).process_mode = Node.PROCESS_MODE_DISABLED
 		(_main.get("hud") as CanvasLayer).visible = false
+	if _weapon != "":
+		_world.player.since_fight = 99.0
+		_world.set_weapon(_weapon)
 	var ahead := Vector2(0.75, -1.0).normalized()
 	var stand := _open_spot(9.0, ahead)
 	for line in FileAccess.get_file_as_string(_list).split("\n", false):
@@ -130,8 +136,11 @@ func _film(stand: Vector2, ahead: Vector2, f: PackedStringArray) -> void:
 	while i < frames:
 		pl.rune = pl.rune_max
 		_hand.play(dt)
-		RenderingServer.render_loop_enabled = _only.is_empty() or (i + 1) in _only   # 안 쓰는 장은 그리지 않아 빨리 넘긴다
+		root.disable_3d = not (_only.is_empty() or (i + 1) in _only)   # 안 쓰는 장은 3D를 그리지 않아 빨리 넘긴다(render_loop_enabled만 끄면 여전히 그려졌다)
+		var t0 := Time.get_ticks_usec()
 		await process_frame
+		if OS.has_environment("FILM_T"):
+			print("장 %d %s %.2f초" % [i + 1, RenderingServer.render_loop_enabled, (Time.get_ticks_usec() - t0) / 1e6])
 		if i < 0 and pl.act != Player.Act.SKILL:
 			idle += 1
 			if idle > int(6.0 * FPS):

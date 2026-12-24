@@ -189,6 +189,10 @@ func _draw_ribbon(i: int) -> void:
 		w *= smoothstep(-0.02, 0.08, _now - float(pts[0][1]))
 	im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 	var n := pts.size()
+	var whole := 0.0
+	for k in range(1, n):
+		whole += (pts[k][0] as Vector3).distance_to(pts[k - 1][0])
+	var run := 0.0
 	for k in range(n - 1, -1, -1):   # 머리(마지막 점)부터
 		var p: Vector3 = pts[k][0]
 		var age := clampf((_now - float(pts[k][1])) / life, 0.0, 1.0)
@@ -196,10 +200,15 @@ func _draw_ribbon(i: int) -> void:
 		if tan.length_squared() < 1e-8:
 			tan = Vector3.RIGHT
 		var side := tan.cross(cam_pos - p).normalized() * w * 0.5
+		if k < n - 1:
+			run += p.distance_to(pts[k + 1][0])
+		var u2 := Vector2(run, run / maxf(whole, 0.01))
 		im.surface_set_color(c)
+		im.surface_set_uv2(u2)
 		im.surface_set_uv(Vector2(age, 0.0))
 		im.surface_add_vertex(p - side)
 		im.surface_set_color(c)
+		im.surface_set_uv2(u2)
 		im.surface_set_uv(Vector2(age, 1.0))
 		im.surface_add_vertex(p + side)
 	im.surface_end()
@@ -292,8 +301,13 @@ func ring_burst(at: Vector3, color: Color, n: int, speed: float) -> void:
 
 ## 타격 한 번(모든 직업 공통 묶음): 번쩍 + 불티 줄 + 빛. big = 치명타·마지막 타·큰 기술.
 func impact(at: Vector3, dir: Vector3, color: Color, big := false) -> void:
-	star(at, color, 1.9 if big else 1.15, 0.14 if big else 0.1, 5.0 if big else 3.6)
-	sparks(at, dir + Vector3(0, 0.35, 0), color, 22 if big else 12, 11.0 if big else 8.0, 60.0, 0.6 if big else 0.42, 0.3)
+	var busy := false   # 여러 번 치는 기술(화살비·장판): 같은 몸에 번쩍임을 겹치면 하얀 별이 붙어 있는 것처럼 보인다
+	for i in N_STAR:
+		if _star_t[i] >= 0.0 and _star[i].position.distance_squared_to(at) < 0.6:
+			busy = true
+	if not busy:
+		star(at, color, 1.5 if big else 1.0, 0.11 if big else 0.09, 3.6 if big else 3.0)
+	sparks(at, dir + Vector3(0, 0.35, 0), color, (22 if big else 12) if not busy else 6, 11.0 if big else 8.0, 60.0, 0.6 if big else 0.42, 0.3)
 	light(at + Vector3(0, 0.3, 0), color, 3.2 if big else 1.8, 5.0 if big else 3.5, 0.16 if big else 0.1)
 
 

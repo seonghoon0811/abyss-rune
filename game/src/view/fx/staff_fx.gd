@@ -91,10 +91,11 @@ static func _tube_mesh() -> ArrayMesh:
 			var b := j * 41 + i
 			for k: int in [b, b + 1, b + 41, b + 1, b + 42, b + 41]:
 				st.add_index(k)
+	st.generate_normals()
 	return st.commit()
 
 
-## 작은 등불: 여섯 모 유리 배 + 검은 쇠 갓과 밑받침(꼭짓점 색 = 쇠면 검정, 유리면 불빛).
+## 작은 등불: 여섯 모 유리 배 + 검은 쇠 갓과 밑받침(꼭짓점 색 = 쇠 검정, 유리 흰색 → fx_lamp).
 static func _lamp_mesh() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -108,8 +109,7 @@ static func _lamp_mesh() -> ArrayMesh:
 			var hot: float = minf(q[2], w[2])
 			for v: Array in [[a, q], [a, w], [b, w], [a, q], [b, w], [b, q]]:
 				var g: Array = v[1]
-				var y := clampf((float(g[0]) + 0.12) / 0.25, 0.0, 1.0)   # 심지가 있는 아래가 뜨겁고 위로 갈수록 붉다
-				st.set_color(Color(lerpf(2.6, 0.75, y), lerpf(1.0, 0.17, y), lerpf(0.2, 0.02, y)) if hot > 0.5 else Color(0.035, 0.028, 0.024))
+				st.set_color(Color.WHITE if hot > 0.5 else Color.BLACK)
 				st.add_vertex(Vector3(cos(v[0]) * float(g[1]), g[0], sin(v[0]) * float(g[1])))
 	for i in 6:   # 유리 사이 쇠 살
 		var a := TAU * i / 6.0
@@ -118,7 +118,7 @@ static func _lamp_mesh() -> ArrayMesh:
 		var p := [o * 0.108 + Vector3(0, -0.13, 0), o * 0.162 + Vector3(0, 0.02, 0), o * 0.1 + Vector3(0, 0.14, 0)]
 		for j in 2:
 			for v: Vector3 in [p[j] - t, p[j + 1] - t, p[j + 1] + t, p[j] - t, p[j + 1] + t, p[j] + t]:
-				st.set_color(Color(0.035, 0.028, 0.024))
+				st.set_color(Color.BLACK)
 				st.add_vertex(v)
 	return st.commit()
 
@@ -332,7 +332,8 @@ func _make_ray(k := 1.0) -> Dictionary:
 	var mats: Array = []
 	var arr: Array = []
 	for i in 4:
-		var m := form._flame([0.3, -0.5, 0.45, 0.8][i], [0.3, -0.7, 0.9, 1.4][i], [3.2, 2.8, 2.3, 1.8][i], [-0.24, 0.0, 0.07, 0.16][i], [1.0, 1.0, 2.0, 3.0][i], 0.0, 0.1)
+		var m := form._flame([0.3, -0.5, 0.45, 0.8][i], [0.3, -0.7, 0.9, 1.4][i], [3.2, 2.8, 2.3, 1.8][i], [-0.24, 0.0, 0.07, 0.16][i], [1.0, 1.0, 2.0, 3.0][i], 0.0, [0.1, 0.16, 0.3, 0.42][i])
+		m.set_shader_parameter(&"rag", [0.0, 0.25, 0.5, 0.6][i])
 		m.set_shader_parameter(&"tint", Vector3(1.0, [0.72, 0.62, 0.52, 0.44][i], [0.4, 0.26, 0.17, 0.11][i]))
 		m.set_shader_parameter(&"heat", [1.1, 0.6, 0.42, 0.22][i])
 		m.set_shader_parameter(&"tear", [0.9, 0.8, 0.66, 0.5][i])
@@ -503,18 +504,19 @@ func _lanterns(e: Dictionary) -> void:
 		rune.light(_v3(pts[int(f * (pts.size() - 1))], 1.3), SUN_L, 3.4, 5.5, float(e["delay"]) + 0.5, 0.15)
 
 
-var _lm: StandardMaterial3D
+var _lm: ShaderMaterial
 
 func _lamp_mat() -> Material:
 	if _lm == null:
-		_lm = StandardMaterial3D.new()
-		_lm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_lm.vertex_color_use_as_albedo = true
-		_lm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_lm = ShaderMaterial.new()
+		_lm.shader = preload("res://src/view/shaders/fx_lamp.gdshader")
+		_lm.set_shader_parameter(&"noise3", RuneFx.NOISE3)
 	return _lm
 
 
 func _tick_orbs(dt: float) -> void:
+	if _lm != null:
+		_lm.set_shader_parameter(&"clock", _now)
 	var i := 0
 	while i < _orbs.size():
 		var o := _orbs[i]

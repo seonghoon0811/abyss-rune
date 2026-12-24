@@ -9,8 +9,10 @@
 shader_type spatial;
 render_mode blend_premul_alpha, unshaded, cull_front, depth_draw_never, depth_test_disabled, shadows_disabled, fog_disabled;
 
+#include "res://src/view/shaders/hero_gap.gdshaderinc"
+
 uniform sampler3D noise3 : filter_linear, repeat_enable;
-uniform int steps = 26;
+uniform int steps = 28;
 #if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 #endif
@@ -83,13 +85,16 @@ vec2 field(vec3 p) {
 		float mask = (1.0 - smoothstep(0.7, 1.0, edge)) * lit;
 		mask *= 1.0 - smoothstep(0.0, 1.0, x * 1.7 - (1.0 - edge) * 0.7);
 		vec2 tall = nz(vec3(m.x * 0.21, age * 0.16, m.z * 0.21) + seed.yzx).rg;
-		float h = mask * (0.3 + 1.0 * smoothstep(0.35, 0.85, tall.g)) * (1.2 - 0.5 * edge);
+		float sink = mix(1.0, 0.52, smoothstep(0.7, 2.4, age));   // 확 치솟았다가 태울 것이 줄며 무릎 높이로 낮아진다(사람을 오래 가리지 않게)
+		float h = mask * (0.24 + 1.1 * smoothstep(0.35, 0.85, tall.g)) * (1.2 - 0.5 * edge) * sink;
 		vec2 n = nz(vec3(m.x * 0.56 + warp.x * 0.35, m.y * 0.15 - age * 0.8, m.z * 0.56 + warp.y * 0.35) + seed);
 		vec2 n2 = nz(vec3(m.x * 1.25, m.y * 0.38 - age * 1.5, m.z * 1.25) + seed.zxy);
-		float f = n.g * 0.68 + n2.g * 0.32;
+		float n3 = nz(vec3(m.x * 2.7, m.y * 0.9 - age * 2.6, m.z * 2.7) + seed.yxz).r;
+		float f = n.g * 0.6 + n2.g * 0.3 + n3 * 0.16 - 0.03;   // 셋째 결: 혀 끝이 가늘게 찢어진다
 		float d = f - 0.37 - 0.4 * p.y / max(h, 0.02);
-		d = smoothstep(0.0, 0.2, d) * smoothstep(0.06, 0.2, h);
-		float t = d * (0.24 + 0.72 * smoothstep(0.38, 0.8, f)) * (1.05 - 0.68 * clamp(p.y / max(h, 0.05), 0.0, 1.0));
+		d = smoothstep(0.0, 0.085, d) * smoothstep(0.06, 0.2, h);
+		float vein = pow(1.0 - abs(n2.r * 2.0 - 1.0), 3.0);   // 불 속의 밝은 결: 한 덩이로 노랗게 뭉치지 않고 가닥이 보인다
+		float t = d * (0.17 + 0.3 * smoothstep(0.42, 0.8, f) + 0.42 * vein) * (1.12 - 0.74 * clamp(p.y / max(h, 0.05), 0.0, 1.0));
 		float smoke = smoothstep(0.52, 0.8, n.r) * smoothstep(h * 0.7, h * 1.1 + 0.05, p.y) * (1.0 - smoothstep(0.6, 1.0, p.y)) * mask;
 		return vec2(d * 0.8 + smoke * 0.28 * v_c.g, t);
 	}
@@ -136,16 +141,18 @@ vec2 field(vec3 p) {
 		float u = p.x * 0.5 + 0.5;                                   // 0 = 끝에서 나옴 → 1 = 닿는 끝
 		float dist = u * v_half.x * 2.0;
 		float front = min(age * 14.0, v_half.x * 2.0);
-		vec2 c2 = vec2(m.y - v_half.y * (0.42 + 0.22 * u * u), m.z);
+		bool lane = v_c.b > 0.5;   // 바람길: 벌어지지 않고 땅을 훑으며 곧게 흐르는 먼지
+		vec2 c2 = vec2(m.y - v_half.y * (lane ? 0.22 : 0.42 + 0.22 * u * u), m.z);
 		vec2 w = nz(vec3(dist * 0.13 - age * 1.7, 0.2, 0.4) + seed) - 0.5;
 		c2 += w * u * v_half.z * 0.9;
-		float wide = v_half.z * (0.07 + 0.62 * u);
+		float wide = v_half.z * (lane ? 0.78 * smoothstep(0.0, 0.07, u) : 0.07 + 0.62 * u);
+		if (lane) c2.x *= 1.7;
 		vec2 n = nz(vec3(dist * 0.2 - age * 2.3, m.y * 0.42 - age * 0.25, m.z * 0.42) + seed);
 		vec2 n2 = nz(vec3(dist * 0.52 - age * 5.0, m.y * 1.0 - age * 0.5, m.z * 1.0) + seed.zxy);
 		float f = n.g * 0.58 + n2.g * 0.42;
-		float d = 1.0 - length(c2) / wide + (f - 0.62) * (0.7 + 1.5 * u) - smoothstep(0.62, 1.0, u) * 0.75;
+		float d = 1.0 - length(c2) / wide + (f - (lane ? 0.8 : 0.62)) * (lane ? 3.0 : 0.7 + 1.5 * u) - smoothstep(0.62, 1.0, u) * 0.75;
 		d = smoothstep(0.0, 0.2, d) * smoothstep(0.0, 1.2, front - dist) * smoothstep(0.0, 0.25, u * 3.0 - x * 4.0 + 0.24);
-		float t = d * (1.0 - 0.62 * u) * (0.1 + 1.25 * smoothstep(0.38, 0.78, f)) + 0.35 * exp(-u * 9.0) * d;
+		float t = d * (1.0 - (lane ? 0.1 : 0.62) * u) * (0.1 + 1.25 * smoothstep(0.38, 0.78, f)) + 0.35 * exp(-u * 9.0) * d;
 		float smoke = smoothstep(0.55, 0.95, u) * smoothstep(0.45, 0.75, n.r) * smoothstep(-0.7, 0.2, 1.0 - length(c2) / wide) * (1.0 - smoothstep(0.93, 1.0, u)) * smoothstep(0.0, 1.0, front - dist);
 		return vec2(d * (0.8 - 0.4 * u) + smoke * 0.3 * v_c.g, t);
 	}
@@ -180,7 +187,7 @@ vec2 field(vec3 p) {
 		float tick = floor(age * 16.0);
 		float on = step(0.72, fract(sin(tick * 12.98 + v_k.w * 40.0) * 437.5));
 		vec2 fl = vec2(sin(tick * 3.1 + v_k.w * 9.0), cos(tick * 5.3)) * 0.5;
-		float t = on * exp(-dot(p.xz - fl, p.xz - fl) * 9.0) * (0.4 + 0.9 * f);
+		float t = on * exp(-dot(p.xz - fl, p.xz - fl) * 13.0) * (0.12 + 0.5 * f);
 		return vec2(d, t * d);
 	}
 	if (kind == 9) {   // 불의 벽: 가운데가 앞선 활꼴로 달리고, 혀는 뒤로 눕는다
@@ -198,6 +205,23 @@ vec2 field(vec3 p) {
 		d = smoothstep(0.0, 0.26, d) * (1.0 - smoothstep(0.86, 1.0, abs(z)));
 		float smoke = smoothstep(0.5, 0.78, n.r) * smoothstep(0.35, 0.8, p.y) * (1.0 - smoothstep(0.85, 1.0, p.y)) * smoothstep(0.2, 1.4, lean) * (1.0 - smoothstep(0.8, 1.0, abs(z))) * (1.0 - x);
 		return vec2(d * 0.85 + smoke * 0.3 * v_c.g, d * (1.12 - 0.6 * p.y / max(h, 0.05)) * (0.2 + 1.05 * smoothstep(0.35, 0.8, f)));
+	}
+	if (kind == 11) {   // 퍼지는 불의 벽: 앞머리가 들쭉날쭉한 파도로 달려 나가고, 혀가 뒤로 눕고, 지나간 자리엔 낮은 불이 남는다
+		float rr = length(m.xz);
+		vec2 o = m.xz / max(rr, 0.01);
+		vec2 wob = nz(vec3(o.x * 0.55, age * 0.3, o.y * 0.55) + seed).rg;       // 방향마다 앞서고 뒤처진다
+		float front = age * v_c.b * (0.72 + 0.56 * wob.r);
+		float lag = front - rr + p.y * p.y * 0.4;
+		float h = (0.25 + 1.0 * smoothstep(0.3, 0.75, nz(vec3(o.x * 1.6, 0.4 + age * 0.5, o.y * 1.6) + seed.yzx).g)) * smoothstep(0.0, 0.12, age) * mix(1.0, 0.45, smoothstep(0.5, 2.6, lag));
+		vec2 n = nz(vec3(m.x * 0.4 - o.x * age * 2.0, m.y * 0.2 - age * 1.0, m.z * 0.4 - o.y * age * 2.0) + seed);
+		vec2 n2 = nz(vec3(m.x * 1.0 - o.x * age * 3.4, m.y * 0.5 - age * 2.1, m.z * 1.0 - o.y * age * 3.4) + seed.zxy);
+		float n3 = nz(vec3(m.x * 2.4, m.y * 1.0 - age * 2.6, m.z * 2.4) + seed.yxz).r;
+		float f = n.g * 0.5 + n2.g * 0.34 + n3 * 0.16;
+		float body = smoothstep(-0.1, 0.35, lag) * (1.0 - smoothstep(0.7, 3.4, lag));
+		float d = body * 0.8 + f - 0.74 - 0.5 * p.y / max(h, 0.05) - x * 0.7;
+		d = smoothstep(0.0, 0.2, d) * smoothstep(0.0, 0.25, body) * (1.0 - smoothstep(0.9, 1.0, rr / v_half.x));
+		float smoke = smoothstep(0.5, 0.78, n.r) * smoothstep(0.3, 0.7, p.y) * (1.0 - smoothstep(0.8, 1.0, p.y)) * body * (1.0 - x);
+		return vec2(d * 0.85 + smoke * 0.25 * v_c.g, d * (1.05 - 0.5 * p.y / max(h, 0.05) - 0.2 * smoothstep(0.0, 2.5, lag)) * (0.18 + 1.05 * smoothstep(0.38, 0.8, f)));
 	}
 	if (kind == 10) {   // 칼 셋이 도는 자리: 날마다 뒤로 끌리는 불꼬리
 		float rr = length(m.xz);
@@ -277,14 +301,14 @@ void fragment() {
 	if (t1 <= t0) discard;
 	float n = float(steps);
 	float len_m = (t1 - t0) * length(rd * v_half);
-	float jit = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
+	float jit = 0.25 + 0.5 * fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
 	vec3 col = vec3(0.0);
 	float tr = 1.0;
 	for (int i = 0; i < steps; i++) {
 		// 땅에 가까울수록 촘촘히(낮은 불이 점으로 부서지지 않게)
 		float u = (float(i) + jit) / n;
-		float dm = len_m * 2.0 * (1.0 - u) / n;
-		vec3 p = v_cam + rd * mix(t0, t1, 1.0 - (1.0 - u) * (1.0 - u));
+		float dm = len_m * 1.45 * pow(1.0 - u, 0.45) / n;
+		vec3 p = v_cam + rd * mix(t0, t1, 1.0 - pow(1.0 - u, 1.45));
 		vec2 f = field(p);
 		if (f.x > 0.004) {
 			bool flame = v_k.x > 2.5 && (v_k.x < 7.5 || v_k.x > 8.5);
@@ -316,6 +340,7 @@ void fragment() {
 			if (tr < 0.02) break;
 		}
 	}
-	ALBEDO = col;
-	ALPHA = 1.0 - tr;
+	float gap = v_c.r < 0.0 ? 1.0 : hero_gap(VERTEX, VIEW_MATRIX, 0.15);
+	ALBEDO = col * gap;
+	ALPHA = (1.0 - tr) * gap;
 }

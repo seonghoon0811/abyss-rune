@@ -75,6 +75,7 @@ var _marks: Array[Decal] = []
 var _mark_d: Array[Dictionary] = []
 var _later: Array[Dictionary] = []           ## 차례로 터질 것 {t, f}
 var _crawl: Array[Dictionary] = []           ## 몸을 타고 도는 번개 {id, pos, t, life, acc, h}
+var _fire_low := 1.0                 ## 다음에 붙일 땅불의 높이 배
 var _fires: Dictionary = {}                  ## 장판 id → 타는 땅
 var _fields: Dictionary = {}                 ## 장판 id → 번개 깔린 땅
 var _flame_free: Array = [[], []]
@@ -428,7 +429,7 @@ func _puff(at: Vector3, size: float, life: float, delay: float, heat := 1.0, smo
 	_blast.set_instance_custom_data(i, Color(float(_rng.randi() % 2), heat, smoke, 0))
 
 
-enum Vol { BURST, JET, RIFT, GROUND, BLADE, TORNADO, BREATH, METEOR, CLOUD, WALL, RING }   ## fx_volume.gdshader의 종류
+enum Vol { BURST, JET, RIFT, GROUND, BLADE, TORNADO, BREATH, METEOR, CLOUD, WALL, RING, SPREAD }   ## fx_volume.gdshader의 종류
 
 
 ## 속이 찬 불을 그릴 수 있나(고급 그리기 + 그래픽 중 이상).
@@ -464,7 +465,7 @@ func volume(kind: Vol, at: Vector3, dir: Vector3, half: Vector3, life: float, fi
 func _vol_push(i: int) -> void:
 	var d := _vol_d[i]
 	var x := float(d["t"]) / float(d["life"])
-	if int(d["kind"]) in [Vol.GROUND, Vol.TORNADO, Vol.BREATH, Vol.METEOR, Vol.CLOUD, Vol.WALL, Vol.RING]:   # 머무는 것: 끝 반 초에만 사그라진다
+	if int(d["kind"]) in [Vol.GROUND, Vol.TORNADO, Vol.BREATH, Vol.METEOR, Vol.CLOUD, Vol.WALL, Vol.RING, Vol.SPREAD]:   # 머무는 것: 끝 반 초에만 사그라진다
 		x = float(d["out"]) if bool(d["held"]) or d.has("end") else (float(d["t"]) - float(d["life"]) + 0.5) / 0.5
 	_vol.set_instance_custom_data(i, Color(float(d["kind"]), float(d["t"]), clampf(x, 0.0, 1.0), float(d["seed"])))
 
@@ -616,7 +617,8 @@ func _fire_on(id: int, at: Vector3, r: float, to: Vector3) -> void:
 	var rec := {"pos": at, "run": run, "r": r, "t": 0.0, "end": -1.0, "flames": [], "light": -1, "marks": [], "acc": 0.0, "roll": 0.0}
 	var n := clampi(int((PI * r * r + 2.0 * r * len) * 1.35), 9, 52 if quality > 0 else 14)
 	var mid := at + run * 0.5
-	var hv := Vector3(r * 1.12 + len * 0.5, clampf(1.5 + r * 0.42, 1.8, 3.2), r * 1.12)
+	var hv := Vector3(r * 1.12 + len * 0.5, clampf(1.5 + r * 0.42, 1.8, 3.2) * _fire_low, r * 1.12)
+	_fire_low = 1.0
 	rec["vol"] = volume(Vol.GROUND, mid, run, hv, 1.0, 0.8, 1.0, 1.0 if len > 0.5 else 0.0, 0.0, true)
 	if int(rec["vol"]) >= 0:
 		n = 0   # 속이 찬 불이 있으면 그림판 불꽃은 안 세운다
@@ -655,9 +657,11 @@ func _tick_fires(dt: float) -> void:
 		if e >= 0.0:
 			e += dt
 			f["end"] = e
-		if t < 1.0 or e >= 0.0:
+		if t < 3.2 or e >= 0.0:
+			var low := lerpf(1.0, 0.5, smoothstep(0.9, 3.0, t))   # 처음엔 치솟고, 땅에 태울 것이 줄며 낮아진다
 			for fl: Dictionary in f["flames"]:
 				var g := smoothstep(float(fl["born"]), float(fl["born"]) + 0.22, t) * (1.0 + 0.5 * exp(-pow((t - float(fl["born"]) - 0.2) / 0.12, 2.0)))
+				g *= low
 				if e >= 0.0:
 					g *= 1.0 - smoothstep((1.0 - float(fl["f"])) * 0.45, (1.0 - float(fl["f"])) * 0.45 + 0.4, e)
 				var fit: Vector2 = FireFx.FIT["field"]
@@ -762,9 +766,10 @@ func _wave_row(c: Vector3, d: Vector3, side: Vector3, half: float, key: StringNa
 	var last := Vector3.INF
 	for i in n:
 		var u := (float(i) + _rng.randf()) / float(n) * 2.0 - 1.0
-		var p := c + side * u * half + d * _r(-1.3, 1.3)
+		u += 0.09 * sin(u * 17.0 + j * 0.9)   # 고르게 줄 맞춘 살은 무늬로 보인다: 뭉친 데와 빈 데를 만든다
+		var p := c + side * u * half + d * _r(-1.6, 1.6)
 		var late := lead + _r(0.0, 0.07)
-		arrow_fall(p, v + _flat() * _r(0.0, 11.0), _r(1.0, 1.5), late, _r(1.5, 2.5), col, 2.2)
+		arrow_fall(p, v + _flat() * _r(0.0, 11.0), _r(0.75, 1.0) if i % 3 else _r(1.35, 1.8), late, _r(1.1, 2.6), col, 1.7)
 		if quality <= 0 or p.distance_to(_v3(world.player.pos)) > 14.0:
 			continue
 		for k in 2:   # 꽂힐 때 튀는 흙과 불티
@@ -855,6 +860,37 @@ func light(at: Vector3, c: Color, e: float, rng: float, life: float, flick := 0.
 	_lights[best].visible = true
 	_light_d[best] = {"t": 0.0, "life": life, "e": e, "flick": flick, "hold": life > 50.0, "n": _r(0, 50)}
 	return best
+
+
+## 기술을 쓰는 동안 주인공 몸을 비추는 불빛(어두운 곳에서 몸짓이 묻히지 않게): 무기 앞, 보는 쪽으로 비켜 둔다.
+var _body_l: OmniLight3D
+var _body_e := 0.0
+
+
+func _tick_body_light(dt: float) -> void:
+	if quality <= 0 or player_view == null or world.player == null:
+		return
+	var pl := world.player
+	var on := pl.act == Player.Act.SKILL and pl.alive
+	_body_e = lerpf(_body_e, 2.6 if on else 0.0, 1.0 - exp(-dt * (16.0 if on else 5.0)))
+	if _body_l == null:
+		_body_l = OmniLight3D.new()
+		_body_l.omni_range = 4.2
+		_body_l.omni_attenuation = 1.3
+		_body_l.shadow_enabled = false
+		_body_l.light_specular = 0.6
+		add_child(_body_l)
+	_body_l.visible = _body_e > 0.03
+	if not _body_l.visible:
+		return
+	var cam := get_viewport().get_camera_3d()
+	var to_cam := Vector3.ZERO
+	if cam != null:
+		to_cam = cam.global_transform.basis.z
+	to_cam.y = 0.0
+	_body_l.light_color = Color(1.0, 0.62, 0.3) if pl.class_id != "hunter" else Color(1.0, 0.8, 0.55)
+	_body_l.light_energy = _body_e * (0.88 + 0.12 * sin(_now * 31.0) * sin(_now * 17.0))
+	_body_l.position = player_view.position + _v3(pl.skill_dir) * 1.0 + to_cam.normalized() * 1.1 + Vector3(0, 1.5, 0)
 
 
 func _tick_lights(dt: float) -> void:
@@ -1282,10 +1318,11 @@ func _sync_zones(dt: float) -> void:
 			_rain_acc += dt * (70.0 if quality > 0 else 25.0)
 			while _rain_acc > 1.0:
 				_rain_acc -= 1.0
-				arrow_fall(_v3(z["pos"]) + _flat() * sqrt(_rng.randf()) * float(z["r"]), Vector3(_r(-5, 5), -44.0, -13.0), _r(1.1, 1.4), 0.26, _r(0.9, 1.6), _rain_color(z["key"]), 2.0)
+				arrow_fall(_v3(z["pos"]) + _flat() * sqrt(_rng.randf()) * float(z["r"]), Vector3(_r(-13, 13), -44.0, -10.0 + _r(-8, 8)), _r(1.1, 1.4), 0.26, _r(0.9, 1.6), _rain_color(z["key"]), 2.0)
 		if burns(z) or (glyph == "ember" and float(z["time"]) - float(z["left"]) < float(z.get("burn", 0.0))):
 			seen[id] = true
 			if not _fires.has(id):
+				_fire_low = 0.55 if str((world.player.skills.get(z["key"], {}) as Dictionary).get("id", "")) == "hwatotbul" else 1.0   # 잿불 제단: 안에 서서 싸우는 자리라 불을 낮게
 				_fire_on(id, _v3(z["pos"]), float(z["r"]), _v3((z["pos"] as Vector2) + (z["dir"] as Vector2) * float(z.get("length", 0.0))))
 		elif glyph == "ember":   # 다 타고 남은 문자: 잉걸 금만 은은하게(다른 기술로 터뜨릴 수 있는 동안)
 			seen[id] = true
@@ -1358,6 +1395,7 @@ func render(dt: float) -> void:
 	_tick_vols(dt)
 	_tick_burn(dt)
 	_tick_lights(dt)
+	_tick_body_light(dt)
 	_tick_marks(dt)
 
 
