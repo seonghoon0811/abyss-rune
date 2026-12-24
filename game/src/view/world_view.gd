@@ -68,6 +68,7 @@ var _warm_ghoul: EnemyView
 
 var quest_marks := QuestMarks.new()   ## 할 말이 있는 사람 머리 위 느낌표·물음표(g1.3.275)
 var crew_view := CrewView.new()   ## 프롤로그 길동무(g1.3.366)
+var moss_steps := MossSteps.new()    ## 빛 결정 숲: 밟은 이끼가 늦게 켜진다
 var light_trail := LightTrail.new()   ## 할 일 자리 쪽으로 흐르는 바닥 빛길(g1.3.275)
 
 
@@ -76,6 +77,9 @@ func setup(w: World) -> void:
 	add_child(crew_view)
 	add_child(quest_marks)
 	add_child(light_trail)
+	moss_steps.mossy = func(p: Vector2) -> bool: return map_view != null and map_view.look_at_point(p) == "wood"
+	moss_steps.ground_at = func(p: Vector2) -> float: return map_view.terrain.height_at(p) if map_view != null and map_view.terrain != null else 0.0
+	add_child(moss_steps)
 	world = w
 	CameraRig.tune(w.data.section("camera"))
 	_build_environment()
@@ -1245,6 +1249,8 @@ func render(alpha: float) -> void:
 	law_view.tick(_dt, world)
 	light_trail.tick(_dt)
 	if map_view != null:
+		moss_steps.tick(player_view.position, _dt)
+	if map_view != null:
 		map_view.marked = quest_marks.bright
 	if map_view != null:
 		map_view.tick_houses(player_view.position, _dt)
@@ -1893,6 +1899,12 @@ func _gloom() -> float:
 const AIRS := {
 	"": [1.0, 1.0, MOON_COLOR, FOG_FIELD],
 	"forest": [1.22, 1.23, Color(0.64, 0.84, 0.88), Color(0.022, 0.045, 0.045)],
+	# 빛 결정 숲: 잎 천장 아래 옅은 청록 새벽. 새는 데(woodglow)는 땅에서 푸른 김, 마을은 숨결처럼 부드럽게, 막사는 흙먼지, 결정뿐인 숲은 희부옇게
+	"wood": [1.12, 1.18, Color(0.62, 0.82, 0.84), Color(0.020, 0.044, 0.040)],
+	"woodglow": [1.10, 1.18, Color(0.56, 0.84, 0.86), Color(0.018, 0.056, 0.054)],
+	"woodblue": [1.14, 1.20, Color(0.64, 0.80, 0.90), Color(0.024, 0.048, 0.058)],
+	"wooddusk": [1.12, 1.16, Color(0.76, 0.82, 0.78), Color(0.044, 0.050, 0.038)],
+	"woodpale": [1.14, 1.20, Color(0.76, 0.86, 0.90), Color(0.050, 0.064, 0.068)],
 	"gold": [1.23, 1.20, Color(0.90, 0.87, 0.82), Color(0.090, 0.072, 0.043)],
 	"stubble": [1.14, 1.15, Color(0.88, 0.89, 0.90), Color(0.072, 0.067, 0.054)],
 	"mill": [1.14, 1.15, Color(0.80, 0.88, 0.90), Color(0.054, 0.065, 0.054)],

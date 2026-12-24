@@ -332,7 +332,7 @@ static func _crowded(grid: Dictionary, p: Vector2, g: float) -> bool:
 ## 적 집단의 편(g1.3.218): 짐승 · 망자 · 약탈단 … 빈 집단(옛 구역 순서 규칙) = 망자.
 static func group_of(fac: String) -> String:
 	match fac:
-		"beasts", "strays", "scavengers":
+		"beasts", "strays", "scavengers", "glade":
 			return "beasts"
 		"", "dead", "sunken", "post":
 			return "dead"
@@ -342,7 +342,7 @@ static func group_of(fac: String) -> String:
 ## 대사·이름을 고르는 집단 이름(들판 배치용으로 잘게 나눈 이름을 옛 이름으로).
 static func voice_of(fac: String) -> String:
 	match fac:
-		"strays", "scavengers":
+		"strays", "scavengers", "glade", "bridled":
 			return "beasts"
 		"dead", "sunken", "post":
 			return ""
@@ -518,6 +518,9 @@ static func _reward_faction(kind: String, fac: String) -> Array:
 		"abbey": {"elite_chest": [["lamp_husk", "elite"], ["husk", ""], ["husk", ""], ["lunger", ""]],
 			"named": [["brute", "named"], ["lamp_husk", ""], ["lamp_husk", ""], ["husk", ""], ["husk", ""]],
 			"rune_altar": [["husk_priest", ""], ["lamp_husk", ""], ["husk", ""], ["husk", ""]]},
+		"bridled": {"elite_chest": [["beast_alpha", "elite"], ["chain_hound", ""], ["chain_hound", ""], ["beast", ""], ["beast", ""]],
+			"named": [["beast_alpha", "named"], ["chain_hound", ""], ["chain_hound", ""], ["chain_hound", ""], ["beast", ""]],
+			"rune_altar": [["chain_hound", ""], ["chain_hound", ""], ["beast", ""], ["beast", ""]]},
 		"levy": {"elite_chest": _squad(4, 2, 1, 1, true),
 			"named": [["levy_chief", "named"], ["levy_shield", ""], ["levy_shield", ""], ["levy_shield", ""], ["levy_shield", ""], ["levy_bow", ""], ["levy_bow", ""], ["levy_draw", ""]],
 			"rune_altar": _squad(4, 3, 0, 2)},
@@ -581,6 +584,26 @@ static func _mix_faction(fac: String, n: int) -> Dictionary:
 				3: return {"mobs": [H, H], "wander": 9.0}
 				4: return {"mobs": [B, B, B, T, T]}
 				_: return {"mobs": [H, H, H, C, C]}
+		"glade":   # 빛 결정 숲: 새는 빛을 마신 짐승. 결정이 돋은 놈이 무리의 앞에 서고, 결정 망자는 짐승이 물어 온 것
+			var GH := ["hound", ""]
+			var GB := ["beast", ""]
+			var GR := ["rift_beast", ""]
+			var GS := ["shardling", ""]
+			match n % 6:
+				0: return {"mobs": [GR, GB, GB, GB]}
+				1: return {"mobs": [GH, GH, GH, GH, GR]}
+				2: return {"mobs": [GS, GS, GS], "wander": 7.0}
+				3: return {"mobs": [["beast_alpha", "elite"], GH, GH, GB]}
+				4: return {"mobs": [GR, GR, GS, GS]}
+				_: return {"mobs": [GB, GB, GB, GH, GH], "wander": 8.0}
+		"bridled":   # 이벤이 굴레를 씌운 짐승: 줄에 매여 줄지어 다닌다(서성이는 폭이 좁다)
+			var BC := ["chain_hound", ""]
+			var BB := ["beast", ""]
+			match n % 4:
+				0: return {"mobs": [BC, BC, BC, BC], "wander": 3.0}
+				1: return {"mobs": [["beast_alpha", "elite"], BC, BC, BB]}
+				2: return {"mobs": [BB, BB, BB, BC, BC], "wander": 2.5}
+				_: return {"mobs": [BC, BC, BB, BB, BB]}
 		"raiders":
 			var R := ["raider", ""]
 			var T := ["thrall", ""]

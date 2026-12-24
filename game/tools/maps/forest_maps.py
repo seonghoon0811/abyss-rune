@@ -151,12 +151,18 @@ SCENES = {
 }
 
 
+LEAN = ('wd_crystal', 'wd_sapling', 'wd_tree_a', 'wd_tree_b', 'wd_tree_c')      # 빛 쪽(북)으로 자란 것: 어디에 놓든 같은 쪽을 본다
+
+
 class Wood(K.Sheet):
     """막힌 숲에 길을 내는 장. ways(걷는 땅)를 모아 두었다가 나머지를 모두 막는다."""
 
     def __init__(self, id_, seed):
         super().__init__(id_, '빛 결정 숲', seed)
         self.open, self.lines = [], []        # 걷는 땅 조각 · 길 가운데 줄 [(LineString, 폭)]
+
+    def put(self, m, c, yaw=0, *a, **k):
+        return super().put(m, c, 90 + self.rng.uniform(-14, 14) if m in LEAN else yaw, *a, **k)
 
     def way(self, pts, w):
         ln = LineString(pts)
@@ -165,6 +171,24 @@ class Wood(K.Sheet):
 
     def glade(self, c, r):
         self.open.append(K.lump(c, r / .97, self.rng, 11))
+
+    def islands(self, walk):
+        """숲 바닥 안의 줄기: 넓은 데마다 외따로 선 나무. 길은 비우고, 나무 사이로 5m는 남긴다."""
+        ways = unary_union([LineString(p).buffer(w / 2 + 1.6) for p, w, _, _ in self.roads.values()])
+        deep = walk.buffer(-4.6).difference(ways)
+        x0, y0, x1, y1 = walk.bounds
+        n = 0
+        for _ in range(int(deep.area / 14)):
+            c = (self.rng.uniform(x0, x1), self.rng.uniform(y0, y1))
+            if not deep.contains(Point(c)) or any(t.contains(Point(c)) for t in self.taken) or any(math.dist(c, m['at']) < 11 for m in self.markers):
+                continue
+            if self.put(self.rng.choice(('wd_tree_a', 'wd_tree_b', 'wd_tree_c')), c, 0, .8, 9.0):
+                self.taken.append(Point(c).buffer(8.5))
+                n += 1
+                for k in range(3):
+                    t = self.rng.uniform(0, math.tau)
+                    self.put(('wd_fern', 'wd_mossbed', 'wd_fern_b')[k], (c[0] + math.cos(t) * 1.7, c[1] + math.sin(t) * 1.7), self.rng.uniform(0, 360))
+        print('  외딴 줄기', self.id, n)
 
 
 def zone_of(p):
@@ -456,6 +480,7 @@ def sheet(b, sid):
         s.puts(g, c, s.rng.uniform(-14, 14))
         s.taken.append(Point(c).buffer(2.5))
     R.fill_lamps(s, clip)
+    s.islands(unary_union(main).difference(Point(C['t_iben']).buffer(30)))
     dress(s, unary_union(main))
     m = s.build(SPAWN[sid], ABOUT[sid], clip)
     for z in m['zones']:

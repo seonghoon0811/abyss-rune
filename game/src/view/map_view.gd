@@ -12,7 +12,7 @@ extends Node3D
 ## look → 바닥 높이. 겹치는 바닥끼리 깜빡이지 않게 층을 나눈다.
 const LOOKS := {
 	"grass": 0.00, "farm": 0.004, "stone": 0.012, "ash": 0.002, "char": 0.005, "trail": 0.02, "road": 0.03, "crypt": 0.0,
-	"yard": 0.001, "glowmoss": 0.001, "dig": 0.003, "mine": 0.0, "vault": 0.0, "rift": 0.0,
+	"yard": 0.001, "glowmoss": 0.001, "dig": 0.003, "wood": 0.0005, "mine": 0.0, "vault": 0.0, "rift": 0.0,
 	"hall": 0.009, "cave": 0.0015, "cavegrass": 0.0, "ancient": 0.006,   # g1.3.126 지하 필드
 }
 const DIST_CELL := 2.0          ## 가장자리 거리장 칸 크기(m)
@@ -24,7 +24,7 @@ const TREES := ["dead_tree_a", "dead_tree_b", "dead_tree_c"]
 const PINES := ["dead_pine_a", "dead_pine_b", "dead_pine_c"]   ## 숲 가장자리를 빽빽하게 메우는 죽은 침엽수(g1.2.2)
 const ROCKS_BIG := ["rock_dark_a", "rock_dark_b", "boulder_big"]
 const CRAGS := ["crag_a", "crag_b", "crag_c"]   ## 땅에서 드러난 켜진 암반(12-23, heap_kit). 바위 턱은 이것으로 잇는다 — 낱돌을 세워 늘어놓으면 이빨처럼 보였다
-const STYLES := ["rocks", "forest", "ruin", "cliff", "camp", "town", "farm", "cave", "hall", "bank"]   # hall = 건물 벽(HallView, g1.3.178) · g1.3.131 cave = 지하 필드 지층 벽   ## 가장자리 꾸밈 방식(MapShape.edge), 번호 = 거리장 칸 값
+const STYLES := ["rocks", "forest", "ruin", "cliff", "camp", "town", "farm", "cave", "hall", "bank", "wood"]   # hall = 건물 벽(HallView, g1.3.178) · g1.3.131 cave = 지하 필드 지층 벽   ## 가장자리 꾸밈 방식(MapShape.edge), 번호 = 거리장 칸 값
 ## g1.3.129 R1 잿빛 폐허(월드 설계 v2 8장 · 시안 a01): 성읍(town) = 무너진 집·성문 터 고리·룬 등탑·우물,
 ## 농가(farm) = 말라 죽은 밭·부서진 울타리·짚더미·외딴 맨가지 나무. 숲(forest)은 북쪽 숲 어귀(R2 문)에만.
 ## g1.3.131: 집·등·우물·아치는 잿빛 황혼 시대 양식(둥근 돔 집·판 지붕 긴 농가 — 주운 고대 석판·합금판, 재 벽돌·석회 회벽).
@@ -83,7 +83,7 @@ const RUIN_WALLS := {
 	"ruin_wall_low": Vector2(5.0, 0.75), "ruin_wall_mid": Vector2(5.0, 0.75), "ruin_wall_half": Vector2(6.0, 0.75),
 	"ruin_wall_tall": Vector2(6.0, 1.0), "ruin_wall_window": Vector2(5.0, 0.75),
 }
-const NO_SHADOW := ["rg_stair", "rg_vault", "rg_floor", "rubble_a", "cb_rut", "cb_dug", "cb_sunk", "cb_alloy", "ht_pit", "ht_ash", "ht_den", "rb_brick", "rb_slab", "rb_shale", "rb_burnt", "rb_grave", "rubble_b", "curb_stones", "ruin_beam", "ruin_wall_low", "flagstones", "grass_tuft",
+const NO_SHADOW := ["wd_fern", "wd_fern_b", "wd_mossbed", "wd_paving", "rg_stair", "rg_vault", "rg_floor", "rubble_a", "cb_rut", "cb_dug", "cb_sunk", "cb_alloy", "ht_pit", "ht_ash", "ht_den", "rb_brick", "rb_slab", "rb_shale", "rb_burnt", "rb_grave", "rubble_b", "curb_stones", "ruin_beam", "ruin_wall_low", "flagstones", "grass_tuft",
 	"grass_short", "log_bench", "grave_mound", "crypt_candles", "dirt_heap", "grave_slab"]
 
 ## 밑이 평평해 낭떠러지 가장자리에 걸치면 한쪽이 뜨는 꾸밈(g1.3.119) — _place_batch가 걸치면 놓지 않는다.
@@ -228,7 +228,7 @@ func _step_marks() -> void:
 ## 높낮이 셈과 풀·곡식 뿌리기(큰 들판 약 20만 포기)는 바닥과 가장자리를 짓는 동안 옆 실에서 함께 한다(g1.3.356, 켜는 시간).
 ## 자리는 거들 화면(_side)에 따로 모았다가 _join_scatter에서 합친다. 옆 실은 셈만 한다 — 그리기 자원을 만들면
 ## 이쪽이 기다리는 동안 서로 멈출 수 있어(g1.3.342), 쓸 모델 크기는 미리 재고 빛 버섯 땅(노드를 만든다)은 이쪽에서 뿌린다.
-const SCATTER_MODELS := ["grass_tuft", "grass_short", "rubble_a", "ld_char", "ld_char_b"]
+const SCATTER_MODELS := ["grass_tuft", "grass_short", "rubble_a", "ld_char", "ld_char_b", "wd_mossbed", "wd_fern", "wd_fern_b", "wd_crystal"]
 var _side: MapView
 var _side_task := -1
 var _hills := Semaphore.new()
@@ -276,6 +276,7 @@ func _join_scatter() -> void:
 				mine[at] = slots[at]
 				_batches["%s|%d|%d|%d|%d" % [model, at.x, at.y, at.z >> 1, at.z & 1]] = slots[at]
 	_batch_n += _side._batch_n
+	_pools.append_array(_side._pools)
 	_side.free()
 	_side = null
 
@@ -370,6 +371,10 @@ func _build_inside() -> void:
 
 
 ## 점 p의 바닥 look(모양 밖이면 "").
+func look_at_point(p: Vector2) -> String:
+	return _look_at(p)
+
+
 func _look_at(p: Vector2) -> String:
 	var x := floori((p.x - _in_origin.x) / IN_CELL)
 	var y := floori((p.y - _in_origin.y) / IN_CELL)
@@ -958,7 +963,7 @@ func compute_terrain() -> void:
 			pits.append(Vector3(float(lm["at"][0]), float(lm["at"][1]), float(lm["r"])))
 	terrain = FieldTerrain.new()
 	terrain.compute(_dist, _src, _style, _dist_origin, _dist_w, _dist_h, STYLES.find("camp"),
-		PackedInt32Array([STYLES.find("forest"), STYLES.find("town"), STYLES.find("farm"), STYLES.find("bank")]), flat, TERRAIN_REACH, pits, STYLES.find("cave"), STYLES.find("hall"), map.rivers)
+		PackedInt32Array([STYLES.find("forest"), STYLES.find("town"), STYLES.find("farm"), STYLES.find("bank"), STYLES.find("wood")]), flat, TERRAIN_REACH, pits, STYLES.find("cave"), STYLES.find("hall"), map.rivers)
 
 
 func _build_edges() -> void:
@@ -1091,6 +1096,8 @@ func _edge_band(p: Vector2, d: float, style: String, low: bool) -> void:
 			elif r < 0.4:
 				_place_batch(ROCKS_LO[_vr.randi() % ROCKS_LO.size()], p, _vr.randf_range(1.0, 1.8),
 					_vr.randf_range(0.4, 0.9), _vr.randf_range(0, TAU), -0.1)
+		"wood":
+			_wood_band(p, d, low, r)
 		"town":
 			_town_band(p, d, low, r)
 		"farm":
@@ -1129,6 +1136,42 @@ func _edge_band(p: Vector2, d: float, style: String, low: bool) -> void:
 # 성훈 님 12-21 「너무 똑같은 오브젝트만 활용 — 특색에 맞게 레퍼런스로 종류를 더 다양하게」. 걷는 곳 곁 12m 안에 같은 바위 3종
 # 2,274개·죽은 나무 3종 523개·그루터기 324개였다(가장자리 48곳 중 17곳이 숲). 월드 설계 v2 8장 R1 목록 + 시안 a01(등 기둥·
 # 외딴 맨가지 나무·흙길·울타리 말뚝)로: 바위·그루터기는 드문 양념만. 집·등의 모양은 g1.3.131 시대 양식(tools/assets/town_kit.py).
+
+## 빛 결정 숲의 나무(forest_kit.py). 모두 모델 +x 쪽으로 기울어 있다 → 새는 도관 쪽(북)을 보게 세운다.
+const WOODS := ["wd_tree_a", "wd_tree_b", "wd_tree_c"]
+
+
+func _lean_yaw() -> float:
+	return PI * 0.5 + _vr.randf_range(-0.3, 0.3)
+
+
+## 숲길 가장자리: 줄기 사이를 메운 뿌리 담과 이끼. 카메라 쪽(low)은 고사리·이끼뿐이라 길이 가리지 않는다.
+func _wood_band(p: Vector2, d: float, low: bool, r: float) -> void:
+	var out := _out_dir(p)
+	var along := atan2(-out.x, -out.y)
+	if low:
+		if r < 0.3 and _claim("wd_root", p, 5.2):
+			_place_batch("wd_rootwall", p, _vr.randf_range(4.0, 5.4), _vr.randf_range(0.4, 0.7), along, -0.1, false)
+		elif r < 0.62 and _claim("wd_low", p, 1.7):
+			_place_batch(["wd_fern", "wd_fern_b", "wd_mossbed"][_vr.randi() % 3], p, _vr.randf_range(1.6, 2.8), -1.0, _vr.randf_range(0, TAU), 0.0, false)
+		return
+	if d > 0.9 and _claim("wd_tree", p, 3.4):
+		_place_batch(WOODS[_vr.randi() % 3], p, -1.0, _vr.randf_range(8.5, 12.5), _lean_yaw(), -0.1)
+	elif d < 1.8 and r < 0.6 and _claim("wd_root", p, 4.8):
+		_place_batch("wd_rootwall", p, _vr.randf_range(4.4, 6.0), _vr.randf_range(0.9, 1.7), along + _vr.randf_range(-0.15, 0.15), -0.1)
+	elif r < 0.8 and _claim("wd_low", p, 1.5):
+		_place_batch(["wd_fern", "wd_fern_b", "wd_mossbed", "wd_sapling"][_vr.randi() % 4], p, _vr.randf_range(1.5, 2.6), -1.0, _lean_yaw(), 0.0, false)
+
+
+## 숲 속(못 가는 땅): 줄기가 빽빽하고 밑은 이끼와 고사리. 카메라 쪽 11m는 키 큰 것을 세우지 않는다.
+func _wood_outer(p: Vector2, d: float, south: bool, r: float) -> void:
+	if not south and r < 0.62 and _claim("wd_tree", p, 3.7 if d < 9.0 else 4.6):
+		_place_batch(WOODS[_vr.randi() % 3], p, -1.0, _vr.randf_range(9.0, 14.0), _lean_yaw(), -0.1, d < 9.0)
+	elif r < 0.66 and _spaced("wd_fallen", p, 34.0):
+		_place_batch("wd_fallen", p, _vr.randf_range(7.0, 9.5), -1.0, _vr.randf_range(0, TAU), 0.0)
+	elif d < 12.0 and r < 0.94 and _claim("wd_low", p, 1.9):
+		_place_batch(["wd_fern_b", "wd_mossbed", "wd_fern"][_vr.randi() % 3], p, _vr.randf_range(1.9, 3.4), -1.0, _vr.randf_range(0, TAU), 0.0, false)
+
 
 ## 모델 +x를 지도 방향 v로 돌리는 yaw(Basis(UP, yaw) · +x → (cos, -sin)).
 func _yaw_x(v: Vector2) -> float:
@@ -1488,6 +1531,9 @@ func _outer_piece(p: Vector2, d: float, style: String) -> void:
 		_cave_piece(p, d, south)
 		return
 	var r := _vr.randf()
+	if style == "wood":
+		_wood_outer(p, d, south, r)
+		return
 	if style == "town" or style == "farm" or style == "bank":
 		_r1_outer(p, d, style, south, r)
 		return
@@ -1802,6 +1848,23 @@ func _seal_piece(p: Vector2, style: String, low: bool) -> void:
 			else:
 				_place_batch(ROCKS_LO[_vr.randi() % ROCKS_LO.size()], at, wid, _vr.randf_range(0.6, 0.95) if low else _vr.randf_range(0.9, 1.7),
 					_vr.randf_range(0, TAU), -0.1, not low)
+		"wood":
+			if r < 0.5:
+				# 길을 따라 누운 뿌리 담: 쓰러진 것 위로 이끼가 덮여 턱이 된다
+				var length := _vr.randf_range(3.2, 4.6)
+				_place_batch("wd_rootwall", p + out * 0.4, length, _vr.randf_range(0.5, 0.8) if low else _vr.randf_range(0.9, 1.5), atan2(-tan.y, tan.x) + _vr.randf_range(-0.15, 0.15), -0.1, not low)
+				if _batch_total() > before:
+					seal_count += 1
+					_cover_disc(p + out * 0.4, tan, length * 0.48, 0.5)
+				else:
+					_cover_disc(p, tan, 0.4, 0.4)
+				return
+			if r < 0.72 and not low:
+				_place_batch(WOODS[_vr.randi() % 3], p + out * 0.9, -1.0, _vr.randf_range(8.5, 11.5), _lean_yaw(), -0.1)
+				wid = 1.5
+			else:
+				_place_batch("wd_mossbed" if r < 0.86 else "wd_fern_b", at, _vr.randf_range(2.2, 3.0), -1.0, _vr.randf_range(0, TAU), 0.0, false)
+				wid = 1.8
 		"farm", "town", "bank":
 			# g1.3.129 잿빛 들판 성읍·농가: 같은 바위 대신 가장자리를 따라 부서진 울타리(시안 a01 말뚝) · 성읍은 낮은 담 토막
 			if (style == "town" and r < 0.5) or (style == "bank" and r < 0.72):
@@ -2107,7 +2170,7 @@ func _kind_of(model: String) -> int:
 	if _kinds.has(model):
 		return _kinds[model]
 	var k := 0
-	if model in TREES or model in PINES or model in WILD_TREES or model in WILD_LOGS or model in ["stump", "fallen_log"]:
+	if model in TREES or model in PINES or model in WILD_TREES or model in WILD_LOGS or model in WOODS or model in ["stump", "fallen_log"]:
 		k |= IS_TRUNK
 	if model in FLAT_BASE:
 		k |= IS_FLAT
@@ -3063,7 +3126,7 @@ func _build_roads() -> void:
 
 ## 땅 꾸밈(g1.2.0): 마른 풀 포기·작은 돌을 바닥 look별 밀도로 흩뿌린다(잡음으로 무리 지게). 묶음·그림자 없음.
 ## 풀은 걷는 곳 가장자리(벽·바위 밑)에 더 많다 — 발길이 안 닿는 곳. 야영지 마당·길 가운데는 거의 없다.
-const SCATTER := {"grass": 0.85, "farm": 0.45, "ash": 0.4, "stone": 0.25, "trail": 0.18, "road": 0.08, "yard": 0.12, "glowmoss": 0.7, "dig": 0.15}
+const SCATTER := {"grass": 0.85, "farm": 0.45, "ash": 0.4, "stone": 0.25, "trail": 0.18, "road": 0.08, "yard": 0.12, "glowmoss": 0.7, "dig": 0.15, "wood": 0.0}
 
 func _build_scatter() -> void:
 	if map.kind != "field" or not scatter:
@@ -3110,6 +3173,16 @@ func _build_scatter() -> void:
 					_pools.append(Vector4(p.x, p.y, 1.7, 100.65))
 				if _claim("glow_motes", p, 12.0):
 					add_child(_motes(Vector3(p.x, 1.2, p.y), 4.0, 10, RUNE_TEAL))
+				continue
+			if look == "wood":   # 마른 풀이 없는 숲: 길 가운데는 비우고 가장자리에만 이끼 방석
+				var thick := meadow.get_noise_2dv(p) + edge * 0.35   # 고사리밭과 이끼 방석이 덩이로 모인다
+				if edge > 0.0 and r < 0.10 and _claim("wd_seed", p, 9.0):   # 뿌리 밑에 돋은 어린 결정: 제 둘레만 물들인다
+					_place_batch("wd_crystal", p, _vr.randf_range(0.7, 1.3), -1.0, _lean_yaw(), -0.05, false)
+					_pools.append(Vector4(p.x, p.y, 2.6, 100.75))
+				elif thick > 0.08 and r < 0.16 + thick * 0.8 and _claim("wd_low", p, 1.25):
+					var k := _vr.randf()
+					var m := "wd_fern" if k < 0.4 else ("wd_fern_b" if k < 0.65 else "wd_mossbed")
+					_place_batch(m, p, _vr.randf_range(1.1, 2.1), -1.0, _vr.randf_range(0, TAU), -0.02, false)
 				continue
 			if look == "dig" and r < 0.05 and _claim("dig_scatter", p, 4.0):
 				_place_batch("rubble_a", p, 0.0, _vr.randf_range(0.3, 0.5), _vr.randf_range(0, TAU), -0.05, false)
@@ -3310,7 +3383,7 @@ const ROADSIDE := ["cart_wreck", "cairn", "traveler_pack", "wayside_shrine", "ba
 ## 들판의 흔한 것을 땅마다 가른 새 모델(wild_kit.py, tools/maps/debris.py가 놓음)
 const WILD_LOGS := ["lg_split", "lg_sawn", "lg_hollow", "lg_drift"]
 const WILD_TREES := ["tr_wind", "tr_bolt", "tr_char", "tr_pollard"]
-const FIELDSIDE := ["rg_stair", "rg_vault", "rg_floor", "cb_rut", "cb_dug", "cb_sunk", "cb_alloy", "lg_split", "lg_sawn", "lg_hollow", "lg_drift", "tr_wind", "tr_bolt", "tr_char", "tr_pollard", "bo_split", "bo_scale", "bo_worn", "ht_pit", "ht_ash", "ht_den",
+const FIELDSIDE := ["wd_fern", "wd_fern_b", "wd_mossbed", "wd_sapling", "wd_rootwall", "wd_paving", "rg_stair", "rg_vault", "rg_floor", "cb_rut", "cb_dug", "cb_sunk", "cb_alloy", "lg_split", "lg_sawn", "lg_hollow", "lg_drift", "tr_wind", "tr_bolt", "tr_char", "tr_pollard", "bo_split", "bo_scale", "bo_worn", "ht_pit", "ht_ash", "ht_den",
 	"fn_wattle", "fn_bare", "fn_mended", "sp_axed", "sp_uprooted", "field_dead", "garden_rows", "hay_rot", "stump", "fallen_log", "town_fence", "st_fence", "st_stakes", "boulder_big",
 	"dead_tree_a", "dead_tree_b", "dead_tree_c", "dead_pine_a", "dead_pine_b", "dead_pine_c"]
 const ASH := ["ash_lying_a", "ash_lying_b", "ash_kneel", "ash_crawl", "ash_huddle"]
@@ -4456,6 +4529,13 @@ func _prop_light(model: String, pr: Dictionary, at: Vector2, yaw: float) -> void
 		var big := model == "crystal_cluster_a"
 		_light(root, Vector3(0, 1.3 if big else 0.8, 0), RUNE_TEAL, 0.9 if big else 0.55, 6.5 if big else 4.5, false)
 		root.add_child(_motes(Vector3(0, 1.0, 0), 1.6 if big else 1.0, 8 if big else 5, RUNE_TEAL))
+	elif model in ["wd_crystal", "wd_crystal_cloth"]:
+		var bare := model == "wd_crystal"   # 천을 덮은 결정은 밑으로만 빛이 샌다
+		_light(root, Vector3(0, 1.3 if bare else 0.3, 0), RUNE_TEAL, 0.9 if bare else 0.35, 6.5 if bare else 3.0, false)
+		root.add_child(_motes(Vector3(0, 1.0, 0), 1.4, 6 if bare else 2, RUNE_TEAL))
+	elif model == "wd_leak":
+		_light(root, Vector3(0, 0.6, 0), RUNE_TEAL, 0.6, 5.5, false)   # 갈라진 땅 틈으로 도관의 빛이 샌다
+		root.add_child(_motes(Vector3(0, 0.6, 0), 1.8, 5, RUNE_TEAL))
 	elif model == "cave_pool":
 		# 지하 샘(g1.3.126, 시안 c04·g02): 물 밑 청록 빛 + 물 위 떠도는 빛 홀씨. 웅덩이(바닥 청록)는 지도 데이터 pool
 		_light(root, Vector3(0, 1.2, 0), RUNE_TEAL, 1.1, 13.0, false)
@@ -5102,7 +5182,7 @@ func _build_dark() -> void:
 		if _in_flat(p):
 			continue   # 성 담 안에는 밤짐승이 없다
 		var st := _style_at(p)
-		if not (st in ["forest", "camp"]) or _occludes(p, 14.0) or _near_light(p, 12.0):
+		if not (st in ["forest", "camp", "wood"]) or _occludes(p, 14.0) or _near_light(p, 12.0):
 			continue
 		var gy: float = terrain.height_at(p) if terrain else 0.0
 		if gy < -0.5:
