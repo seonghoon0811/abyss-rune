@@ -24,7 +24,7 @@ from procgen import RUNE_EMBER, Builder, _cyl_sections, _prism, _slab, _tube  # 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "weapons")
 
 WOOD = {"color": (0.2, 0.135, 0.085), "metal": 0.0, "rough": 0.75}
-BOW_WOOD = {"color": (0.42, 0.3, 0.19), "metal": 0.0, "rough": 0.6}   ## 활대는 밝은 물푸레 결(쿼터뷰에서 검은 옷에 묻히지 않게)
+BOW_WOOD = {"color": (0.21, 0.125, 0.065), "metal": 0.0, "rough": 0.82}   ## 활대는 밝은 물푸레 결(쿼터뷰에서 검은 옷에 묻히지 않게)
 HORN = {"color": (0.075, 0.06, 0.05), "metal": 0.0, "rough": 0.45}
 GRIP = {"color": (0.085, 0.058, 0.042), "metal": 0.0, "rough": 0.9}
 IRON = {"color": (0.36, 0.35, 0.33), "metal": 0.85, "rough": 0.5}
@@ -36,7 +36,7 @@ def _uv(p):
     return (float(p[0] * 4 + 0.5), float(p[1] * 2 + p[2] * 4))
 
 
-BRONZE = {"color": (0.30, 0.2, 0.11), "metal": 0.9, "rough": 0.34}   ## 옛 룬 공학 청동(검게 삭은 바탕 + 닳은 모서리 빛)
+BRONZE = {"color": (0.24, 0.155, 0.08), "metal": 0.9, "rough": 0.5}   ## 옛 룬 공학 청동(검게 삭은 바탕 + 닳은 모서리 빛)
 
 ## 시위를 거는 두 점(활 국소, m) — 게임이 시위를 손 따라 당겨 그린다(CharacterModel.BOW_NOCKS). bow()가 고치면 같이 고칠 것.
 ## g1.3.217(성훈 님 12-22 「활이 거의 안 보임」「등에 흰 점선」): 쿼터뷰 뒤·위에서는 활을 거의 옆날로 보아 활대 폭(Z)만 보였다
@@ -201,7 +201,7 @@ def lamp_staff(path: str) -> int:
     빛은 룬 덩어리(깨진 돌 껍질 속 타는 핵)에서만 나온다.
     아래 끝은 쇠 물미. 세라 지팡이(g1.3.87, 짚는 지팡이)와 달리 손에 쥐고 휘두르는 무기라 자루가 곧다."""
     b = Builder()
-    for k, v in (("wood", {"color": (0.105, 0.082, 0.064), "metal": 0.0, "rough": 0.88}), ("iron", IRON), ("rune", rune_parts.rune_material("lamp", 2.2)), ("grip", GRIP), ("claw", {"color": (0.075, 0.062, 0.052), "metal": 0.0, "rough": 0.92})):
+    for k, v in (("wood", {"color": (0.042, 0.029, 0.020), "metal": 0.0, "rough": 0.88}), ("iron", IRON), ("rune", rune_parts.rune_material("lamp", 2.2)), ("grip", GRIP), ("claw", {"color": (0.022, 0.018, 0.015), "metal": 0.0, "rough": 0.95})):
         b.material(k, v)
     y0, y1 = -1.20, 0.30
     for k in range(2):

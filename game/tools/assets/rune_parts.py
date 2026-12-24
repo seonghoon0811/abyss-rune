@@ -20,7 +20,8 @@ FIRE = ((0.0, (0.0, 0.0, 0.0)), (0.25, (0.20, 0.018, 0.002)), (0.5, (0.75, 0.13,
 
 
 def rune_material(rid: str, power: float = 2.4) -> dict:
-    return {"color": (1, 1, 1), "metal": 0.0, "rough": 0.72, "diff": f"rune_{rid}_diff", "nor": f"rune_{rid}_nor",
+    # 바탕을 낮추고 거칠게: 고급 그리기(윈도우판)에서 돌 껍질의 잔 모서리가 은빛으로 번들거려 속불이 묻혔다(12-24)
+    return {"color": (0.45, 0.43, 0.41), "metal": 0.0, "rough": 0.95, "diff": f"rune_{rid}_diff", "nor": f"rune_{rid}_nor",
             "emit": (1.0, 1.0, 1.0), "emit_tex": f"rune_{rid}_emit", "emit_power": power}
 
 

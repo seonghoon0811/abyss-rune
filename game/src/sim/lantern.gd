@@ -179,6 +179,23 @@ func stones(skill: String) -> Array:
 	return out
 
 
+## 스킬에 장착했을 때의 효과 글: hang_text의 {값}을 지금 단(안 켰으면 1단) 수치로. {pop%} = 퍼센트 · {pop*2%} = 곱한 퍼센트 · {more} = 그대로.
+func hang_line(id: String) -> String:
+	var hv: Dictionary = rune(id).get("hang", {})
+	var s := clampi(step_of(id), 1, 3)
+	var out := str(rune(id).get("hang_text", ""))
+	for m: RegExMatch in _val_re().search_all(out):
+		var v := float((hv.get(m.get_string(1), [0, 0, 0]) as Array)[s - 1])
+		if m.get_string(2) != "":
+			v *= float(m.get_string(2))
+		out = out.replace(m.get_string(0), "%d%%" % roundi(v * 100.0) if m.get_string(3) != "" else str(roundi(v)))
+	return out
+
+
+static func _val_re() -> RegEx:
+	return RegEx.create_from_string("\\{([a-z]+)(?:\\*([0-9.]+))?(%?)\\}")
+
+
 # ------------------------------------------------------------------ 저장
 
 func to_dict() -> Dictionary:

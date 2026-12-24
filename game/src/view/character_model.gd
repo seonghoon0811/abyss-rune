@@ -1524,7 +1524,7 @@ func unpetrify() -> void:
 ## 덧씌운 것을 걷은 뒤 돌아갈 덧그리기: 주인공은 외곽 테두리(없앤 채로 두면 한 대 맞은 뒤로 테두리 빛과 큰 보스 뒤 실루엣이
 ## 그 판 내내 꺼졌다, g1.3.399), 나머지는 없음.
 func _rim_of(c: Node) -> Material:
-	return _rim if c.has_meta(&"rim") else null
+	return c.get_meta(&"rim", null)
 
 
 ## 타격 멈춤: t초 동안 동작을 거의 멈춘다(맞히는 손맛). 규칙 세계는 멈추지 않는다.
@@ -1693,14 +1693,18 @@ func reset_cloak() -> void:
 func _add_rim() -> void:
 	var rim := ShaderMaterial.new()
 	rim.shader = RIM_SHADER
-	# 활은 뺀다(g1.3.265): 활대는 2~4cm라 거의 모든 면이 화면과 비스듬해 통째로 테두리 빛을 받아 흰 줄이 되고,
-	# 게임 거리에서는 화소 사이로 끊겨 점선으로 보였다(성훈 님 12-22 「등에 흰 점선」). 활 곡선은 활대 결·청동 판으로 읽힌다.
-	# 지팡이도 뺀다(12-24): 자루가 가늘어 통째로 하얗게 뜨고, 룬 덩어리의 잔 모서리마다 흰 점이 찍혀 룬 속불이 묻혔다.
-	var thin: Node = weapon if weapon != null and (str(weapon.scene_file_path).ends_with("bow.glb") or str(weapon.scene_file_path).ends_with("lamp_staff.glb")) else null
+	# 손에 든 무기에는 빛을 얹지 않는다(세기 0, 가림 표시만 남김). 칼날·활대·자루는 2~4cm라 거의 모든 면이 화면과 비스듬해
+	# 통째로 테두리 빛을 받고, 게임 거리에서는 화소 사이로 끊겨 흰 점선이 됐다(성훈 님 12-22 「등에 흰 점선」, 12-24 윈도우판 대검 날).
+	# 룬 덩어리도 잔 모서리마다 흰 점이 찍혀 속불이 묻혔다.
+	var mark := ShaderMaterial.new()
+	mark.shader = RIM_SHADER
+	mark.set_shader_parameter(&"rim_strength", 0.0)
 	for n: Node in find_children("*", "MeshInstance3D", true, false):
-		if not _is_line(n) and not (thin != null and thin.is_ancestor_of(n)):
-			(n as MeshInstance3D).material_overlay = rim
-			n.set_meta(&"rim", true)
+		if _is_line(n):
+			continue
+		var held := (weapon != null and weapon.is_ancestor_of(n)) or (weapon_off != null and weapon_off.is_ancestor_of(n))
+		(n as MeshInstance3D).material_overlay = mark if held else rim
+		n.set_meta(&"rim", mark if held else rim)
 	_rim = rim
 
 

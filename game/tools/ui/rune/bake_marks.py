@@ -1,5 +1,5 @@
 """등불 창의 작은 표시(단·빛 알)를 룬과 같은 방식으로 굽는다: 검은 돌에 판 홈의 높이로 그늘을 셈하고, 빛은 홈 바닥에서만 나온다.
-쓰는 법: python3 -I tools/ui/rune/bake_marks.py assets/ui/runes  → mark_seg_{0,1,2}.png(단: 꺼짐·켤 수 있음·켜짐) mark_pit_{0,2}.png(빛 한 알)"""
+쓰는 법: python3 -I tools/ui/rune/bake_marks.py assets/ui/runes  → mark_seg_{0,2}.png(단: 꺼짐·켜짐) mark_pit_{0,2}.png(빛 한 알)"""
 import sys
 import numpy as np
 from PIL import Image, ImageFilter
@@ -37,7 +37,7 @@ def bake(name, w, h, dist, depth_w, seed):
     base = np.stack([stone * .40, stone * .372, stone * .345], -1)
     floor = 1 - wall
     core = np.clip(1 - d / (depth_w * .62), 0, 1)
-    for st, p in {0: 0.0, 1: .34, 2: 1.0}.items():
+    for st, p in {0: 0.0, 2: 1.0}.items():
         fl = floor * (.72 + .5 * (noise(H, W, 14, np.random.default_rng(seed + 7)) - .3))
         heat = np.clip(fl * .75 + core * .6, 0, 1.3) * p
         fire = np.stack([np.clip(heat * 1.55, 0, 1.1), np.clip(heat ** 1.7 * .92, 0, 1), np.clip(heat ** 3.6 * .55, 0, 1)], -1)

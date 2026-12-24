@@ -488,7 +488,7 @@ def greatsword(path: str, images: dict[str, str] | None = None) -> int:
     붉은색 없음(적 공격 전용)."""
     b = Builder()
     b.material("blade", {"color": (0.36, 0.355, 0.35), "metal": 0.9, "rough": 1.0, "diff": "blade_diff", "arm": "blade_arm"})
-    b.material("edge", {"color": (0.9, 0.9, 0.92), "metal": 1.0, "rough": 0.3})
+    b.material("edge", {"color": (0.40, 0.40, 0.41), "metal": 0.9, "rough": 0.45})   # 밝은 쇠(0.9)는 윈도우판에서 등불 빛에 하얗게 탔다(12-24)
     b.material("rune", rune_parts.rune_material("endure"))
     b.material("rune_blade", rune_parts.rune_material("blade", 2.3) | {"metal": 1.0, "rough": 1.0, "arm": "rune_blade_arm"})
     b.material("iron", {"color": (0.62, 0.6, 0.58), "metal": 0.85, "rough": 0.55, "diff": "iron_diff"})
