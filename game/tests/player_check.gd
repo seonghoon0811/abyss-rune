@@ -9,6 +9,7 @@ var _out := "/tmp/pc"
 var _ci := 1            # 직업 패 차례(0 파수꾼 · 1 점등사 · 2 길잡이)
 var _only: PackedStringArray = []
 var _ids: PackedStringArray = []
+var _shooting := false
 var _weapon := ""   ## 손에 쥐어 볼 새 무기(--weapon=hx)
 var _main: Node
 var _w: World
@@ -51,7 +52,8 @@ func _check(c: bool, what: String) -> bool:
 
 ## 한 장. 안 찍는 장은 3D를 그리지 않는다(불러오기가 끝나면 게임이 다시 켜므로 장마다 끔).
 func _f() -> void:
-	root.disable_3d = true
+	if not _shooting:   # 키를 떼는 손(_key)이 기다리지 않고 따로 돌아, 찍는 중에 3D를 끄면 회색 화면이 찍혔다
+		root.disable_3d = true
 	if root.get_mouse_position().distance_to(_cur) > 2.0:   # 가상 화면의 진짜 커서가 끼어들어 가운데로 튄 것 → 손 자리로
 		var e := InputEventMouseMotion.new()
 		e.position = _win(_cur)
@@ -61,12 +63,14 @@ func _f() -> void:
 
 
 func _shot(name: String) -> void:
+	_shooting = true
 	root.disable_3d = false
 	for i in 3:
 		await process_frame
 	await RenderingServer.frame_post_draw
 	_n += 1
 	root.get_texture().get_image().save_jpg("%s/%02d_%s.jpg" % [_out, _n, name], 0.9)
+	_shooting = false
 	root.disable_3d = true   # 안 찍는 장은 3D를 그리지 않아 빨리 감(창·규칙은 그대로)
 
 

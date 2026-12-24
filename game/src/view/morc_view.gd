@@ -23,7 +23,7 @@ func setup(v: EnemyView, w: World, kit: EnvKit) -> void:
 	c.lash = _lash
 	_lamp = OmniLight3D.new()
 	_lamp.light_color = Color(1.0, 0.86, 0.66)
-	_lamp.light_energy = 10.0
+	_lamp.light_energy = 4.6
 	_lamp.omni_range = 12.0
 	_lamp.omni_attenuation = 1.1
 	_lamp.shadow_enabled = false
