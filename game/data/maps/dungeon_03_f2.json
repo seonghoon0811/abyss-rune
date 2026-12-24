@@ -728,8 +728,7 @@
     10.39
    ],
    "name": "공방의 파수병 제7호",
-   "need": "s05_ask&!s05_broke",
-   "flag": "s05_broke",
+   "need": "s05_ask",
    "ease": "item_seal7",
    "end": "s05_seven",
    "mobs": [

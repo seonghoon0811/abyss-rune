@@ -54309,7 +54309,8 @@
           "skull": 0.9
         },
         "cap": "permit",
-        "held": "doorbar"
+        "held": "doorbar",
+        "body": "foe_seven"
       }
     },
     "moves": {

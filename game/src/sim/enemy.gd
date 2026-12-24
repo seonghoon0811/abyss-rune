@@ -121,6 +121,7 @@ var vials := 0                   ## 추출병의 남은 유리통
 var duty_pace := 0.0             ## 달려갈 때의 빠르기(0 = 행진 빠르기 watch.pace)
 var lain := 0.0                  ## 쓰러져 누운 시간(징발군)
 var kept := false                ## 추출병이 일으킬 수 있게 몸이 남아 있다(화면도 굳히지 않는다)
+var stands := false              ## 쓰러지지 않는 이(무리에 ease가 걸림): 생명이 다하면 잠시 멈췄다가 다시 선다
 var eased := false               ## 싸움을 그만뒀다(무리의 ease 조건 — 공방의 제7호): 제자리로 걸어 돌아가 서고, 서로 때리지 않는다
 var ended := false               ## 할 일이 끝나 멈췄다(무리의 end 조건): 선 채로 꺼져 있다
 var raised := false              ## 한 번 일으켜졌다(또 일으키지 않는다)
@@ -353,6 +354,11 @@ func take_hit(amount: float, from_dir: Vector2, knock: float, stun := 0.0, launc
 		launch_t = now
 		launch_h = launch
 		stun = maxf(stun, 0.35 + launch * 0.4)
+	if hp <= 0.0 and stands:
+		hp = hp_max
+		stagger = 0.0
+		daze("down", DOWN_TIME)
+		return false
 	if hp <= 0.0:
 		hp = 0.0
 		air = 0.0
@@ -493,6 +499,7 @@ func wake() -> void:
 ## 집에 닿고 REST_WAIT초 뒤부터 1초에 REST_RATE씩 되찾는다. 그 전에 다시 들어가면 이어서 싸운다.
 const REST_WAIT := 10.0
 const REST_RATE := 0.05
+const DOWN_TIME := 40.0  ## 쓰러지지 않는 이가 멈춰 서 있는 시간(그동안 지키던 문을 지날 수 있다)
 const EASE_LOOK := 9.0   ## 싸움을 그만둔 이는 이 안에 선 사람 쪽으로 몸을 돌린다
 
 
@@ -513,6 +520,7 @@ func ease(here := false) -> void:
 	if state == State.DEAD or eased:
 		return
 	eased = true
+	daze_why = ""
 	hp = hp_max
 	stagger = 0.0
 	go_home()
@@ -594,7 +602,7 @@ func grand() -> bool:
 
 
 func targetable() -> bool:
-	return not eased and state != State.DEAD and state != State.RETURN and duty != "leave" and duty != "fall" and not gone
+	return not eased and daze_why != "down" and state != State.DEAD and state != State.RETURN and duty != "leave" and duty != "fall" and not gone
 
 
 func tick(dt: float, w: World) -> void:

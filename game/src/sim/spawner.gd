@@ -90,7 +90,7 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 			mobs = mk["mobs"]   # 표식이 무리를 직접 정함(g1.3.178)
 		if mobs.is_empty():
 			continue
-		var c := _near_free(nav, at + Vector2(0, 3.0), 6.0)
+		var c := _near_free(nav, at + (Vector2.ZERO if mk.has("face") else Vector2(0, 3.0)), 6.0)
 		if c == Vector2.INF:
 			continue
 		var ed := _dist_to(entries, c)

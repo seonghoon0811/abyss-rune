@@ -77,6 +77,7 @@ BODIES = {
     # 외성 보루의 징발군 우두머리 둘은 몸을 따로 지었다(tools/assets/levy_heads.py)
     "lv_berhan": "foe_berhan",
     "lv_sien": "foe_sien",
+    "vt_seven": "foe_seven",   # 칼날 없는 파수병(tools/assets/band_kit.py)
 }
 
 

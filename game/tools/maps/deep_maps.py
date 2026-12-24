@@ -324,10 +324,10 @@ def _vault1(B):
 
 def _seventh(k):
     """3막 부탁 「제7호에게」(q_s05). 보스 문 앞 방에 제7호가 공방장 방의 문을 막고 서 있고, 그 안에 도장 찍힌 기록판이 있다.
-    기록판을 집으면(item_seal7) 싸우던 제7호가 무기를 내리고 제자리로 돌아가고, 말을 마치면(s05_seven) 선 채로 멈춘다. 쓰러뜨렸으면(s05_broke) 그 자리에 기록판만 놓고 온다."""
+    기록판을 집으면(item_seal7) 싸우던 제7호가 무기를 내리고 제자리로 돌아가고, 말을 마치면(s05_seven) 선 채로 멈춘다. 쓰러지지는 않는다: 생명이 다하면 40초쯤 멈췄다가 다시 막아 선다. 그 틈에 방에 들어갈 수 있다."""
     k.rm('h14', '공방장 방 앞', 46, 56.5, 15, 18, 'box'); k.o = (0, 0)
     a, b = k.m(53.5, 62.5), k.m(57.5, 68.5)
-    k.rew('s05_post', 'named', 53.5, 62.5, '공방의 파수병 제7호', need='s05_ask&!s05_broke', flag='s05_broke', ease='item_seal7', end='s05_seven', mobs=[['warden', 'named', 'vt_seven']],
+    k.rew('s05_post', 'named', 53.5, 62.5, '공방의 파수병 제7호', need='s05_ask', ease='item_seal7', end='s05_seven', mobs=[['warden', 'named', 'vt_seven']],
           face=round(math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])), 1))
     for x, y in ((48.6, 58.4), (58.6, 58.4)): k.pil(x, y, 0.8)
     k.pool(53.5, 63.5, 4.4, 0.9); k.pool(50.0, 72.4, 3.0, 0.8); k.pool(58.6, 72.0, 2.6, 0.8)

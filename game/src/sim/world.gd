@@ -891,6 +891,7 @@ func _ease_packs(key: String) -> void:
 
 
 func _ease_foe(m: Enemy, pk: Dictionary, here: bool) -> void:
+	m.stands = pk.has("ease")
 	if flags.has(str(pk.get("ease", "-"))):
 		m.ease(here)
 	m.ended = m.eased and flags.has(str(pk.get("end", "-")))
@@ -3917,7 +3918,10 @@ func _tick_enemies() -> void:
 			events.push(&"boss_phase", {"id": e.id, "phase": e.phase, "name": str(e._phase().get("name", ""))})
 		if e.groggy_new:
 			e.groggy_new = false
-			events.push(&"boss_groggy", {"id": e.id, "pos": e.pos, "time": e.hurt_t, "why": e.daze_why})
+			if e.daze_why == "down":
+				events.push(&"enemy_bark", {"id": e.id, "when": "death", "faction": e.faction, "name": e.name, "named": e.named_id})
+			else:
+				events.push(&"boss_groggy", {"id": e.id, "pos": e.pos, "time": e.hurt_t, "why": e.daze_why})
 			_drop_enemy_pending(e.id)
 		_check_bark(e)
 	_tick_enemy_pending()
