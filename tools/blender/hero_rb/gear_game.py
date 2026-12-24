@@ -79,31 +79,44 @@ for sx in (1,-1):
     finish('Hero_Pauldron_'+('l' if sx>0 else 'r'),V,F,MI,[M_PL,M_TR],wf)
 # --- 긴 앞·뒤 천 자락(골반 띠에서 무릎 아래까지), 옆 가죽 자락 ---
 zt=1.02; zb=zt-0.52*(P['FL']/0.5)
-def tabard(name,side,xc,w0,w1,wfun):
-    rows=10; V=[];F=[];MI=[]; prev=None
+def tabard(name,side,xc,w0,w1,wfun,split=0.0,inner=None):
+    # split: 아래쪽 몇 할을 가운데로 갈라 두 갈래(혀)로 — 붉은 바지처럼 읽히지 않게. inner: 안쪽 가장자리 x를 고정(두 자락 사이 틈)
+    rows=10; NC=7; V=[];F=[];MI=[]; prev=None; xcs=[]
     for i in range(rows+1):
         t=i/rows; z=zt+(zb-zt)*t; w=w0+(w1-w0)*t
-        band=BV[(np.abs(BV[:,2]-z)<0.03)&(np.abs(BV[:,0]-xc)<w+0.03)]
-        if len(band)==0: band=BV[(np.abs(BV[:,2]-zt)<0.03)&(np.abs(BV[:,0]-xc)<w+0.03)]
+        c=xc if inner is None else (inner+w)*np.sign(xc)
+        xcs.append(c)
+        band=BV[(np.abs(BV[:,2]-z)<0.03)&(np.abs(BV[:,0]-c)<w+0.03)]
+        if len(band)==0: band=BV[(np.abs(BV[:,2]-zt)<0.03)&(np.abs(BV[:,0]-c)<w+0.03)]
         ys=band[:,1].min()-0.022 if side<0 else band[:,1].max()+0.022
         if prev is not None: ys=min(ys,prev) if side<0 else max(ys,prev)
         prev=ys
-        for xx in np.linspace(-w,w,5): V.append((xc+xx,ys+side*0.010*(xx/w)**2,z))
+        for k,xx in enumerate(np.linspace(-w,w,NC)):
+            zz=z
+            if split>0 and i==rows: zz=z+(zt-zb)*0.06*(1-abs(xx/w))  # 갈래 끝을 살짝 둥글게(가운데 짧게)
+            V.append((c+xx,ys+side*0.010*(xx/w)**2,zz))
+    gap=set()
+    if split>0: gap={NC//2-1,NC//2}
     for i in range(rows):
-        for j in range(4):
-            a=i*5+j; F.append((a,a+1,a+6,a+5)); MI.append(0)
+        lower=(i+1)/rows>1-split
+        for j in range(NC-1):
+            if lower and j in gap: continue
+            a=i*NC+j; F.append((a,a+1,a+NC+1,a+NC)); MI.append(0)
     hb=len(V)
     for dz in (0.03,-0.002):
-        for j in range(5): x,y,_=V[rows*5+j]; V.append((x,y+side*0.004,zb+dz))
-    for j in range(4): F.append((hb+j,hb+j+1,hb+j+6,hb+j+5)); MI.append(1)
+        for j in range(NC): x,y,_=V[rows*NC+j]; V.append((x,y+side*0.004,zb+dz))
+    for j in range(NC-1):
+        if split>0 and j in gap: continue
+        F.append((hb+j,hb+j+1,hb+j+NC+1,hb+j+NC)); MI.append(1)
     finish(name,V,F,MI,[M_TB,M_TR],wfun)
 def wl(X): t=np.clip((zt-X[:,2])/(zt-zb),0,1); return {'pelvis':1-0.55*t,'thigh_l':0.55*t}
 def wr(X): t=np.clip((zt-X[:,2])/(zt-zb),0,1); return {'pelvis':1-0.55*t,'thigh_r':0.55*t}
 def wb(X): t=np.clip((zt-X[:,2])/(zt-zb),0,1); return {'pelvis':1-0.4*t,'thigh_l':0.2*t,'thigh_r':0.2*t}
 TW=float(os.environ.get('TW','1.35'))  # 앞 자락 너비 배율(6판 = 1.0)
 xc_=0.055+0.045*(TW-1)*0.5
-tabard('Hero_Tabard_fl',-1,xc_,0.045*TW,0.055*TW,wl); tabard('Hero_Tabard_fr',-1,-xc_,0.045*TW,0.055*TW,wr)
-tabard('Hero_Tabard_b',1,0.0,0.12*min(TW,1.2),0.15*min(TW,1.2),wb)
+SPL=float(os.environ.get('SPLIT','0.45')); INN=float(os.environ.get('INNER','0.010'))
+tabard('Hero_Tabard_fl',-1,xc_,0.045*TW,0.055*TW,wl,SPL,INN); tabard('Hero_Tabard_fr',-1,-xc_,0.045*TW,0.055*TW,wr,SPL,INN)
+tabard('Hero_Tabard_b',1,0.0,0.12*min(TW,1.2),0.15*min(TW,1.2),wb,SPL*0.8)
 for sx in (1,-1):
     V=[];F=[];MI=[]; zs=0.98; ze=0.70
     for i in range(7):
