@@ -108,6 +108,9 @@ func _film(stand: Vector2, ahead: Vector2, f: PackedStringArray) -> void:
 			stones.append({"id": "film_" + m, "kind": "rune_mod", "mod": m, "val": float(s.get_slice(":", 1)), "lv": 30})
 	g.mods[sid] = stones
 	g.path = ""   # 앞 장면의 전직이 남아 다른 갈래 기술을 막지 않게
+	for k: StringName in pl.skills.keys():   # 다른 칸에 이미 든 기술이면 그 칸을 비운다(「못 끼움」)
+		if k != &"skill_w" and str((pl.skills[k] as Dictionary).get("id", "")) == sid:
+			pl.equip_skill(k, "")
 	pl.equip_skill(&"skill_w", sid)
 	pl.rebuild_skills()
 	g.path = str((pl.skills.get(&"skill_w", {}) as Dictionary).get("path", ""))   # 전직 기술은 그 갈래여야 쓴다

@@ -6,7 +6,7 @@ extends Node3D
 
 const SKILLS := ["hwimori", "dolpalmae", "doechigi", "milmul", "barammaki", "songgot", "dadeumi", "moli", "doldam", "bitjang", "bitgil", "mulkko"]
 const ZONES := ["wall", "shield_mark", "cage"]
-const SUN := Color(1.0, 0.64, 0.26)
+const SUN := Color(1.0, 0.56, 0.18)
 const SUN_L := Color(1.0, 0.74, 0.42)
 const FIRE := RuneFx.FIRE
 
@@ -73,14 +73,19 @@ func _rocks(at: Vector3, d: Vector3, n: int, v: float, size := 0.2, hot := 0.45)
 		rune.boom.chunk(at + _flat() * 0.4, d * _r(0.4, 1.0) * v + _flat() * v * 0.35 + Vector3(0, _r(2.5, 7.5), 0), _r(0.3, 1.0) * size, _r(1.2, 2.2), FIRE, hot)
 
 
-## 부채꼴 볕의 파도: 땅을 훑고 나가는 불길 몇 덩이 + 휩쓸린 먼지. 고른 띠가 아니라 가운데가 앞선다.
+## 부채꼴 불의 파도: 앞으로 뿜는 속 찬 불 둘셋 + 휩쓸린 먼지와 그을린 땅. 고른 띠가 아니라 가운데가 앞선다.
 func _fan(at: Vector3, d: Vector3, reach: float, deg: float, k := 1.0) -> void:
+	var jets := (3 if deg > 100.0 else 2) if quality > 0 else 0
+	for i in jets:
+		var u := (float(i) + 0.5) / jets * 2.0 - 1.0
+		var o := d.rotated(Vector3.UP, u * deg_to_rad(deg) * 0.42)
+		var far := reach * (1.0 - 0.18 * absf(u)) * _r(0.9, 1.0)
+		rune._wait(0.03 * absf(u), rune.volume.bind(RuneFx.Vol.JET, at + o * far * 0.5, o, Vector3(far * 0.55, 1.4 + reach * 0.12, far * 0.34), _r(0.45, 0.6), clampf(0.6 + 0.25 * k, 0.6, 1.0), 0.5))
 	var n := (7 if quality > 0 else 3) + int(reach > 6.0) * 3
 	for i in n:
 		var u := (float(i) + _r(0.2, 0.8)) / n * 2.0 - 1.0
 		var o := d.rotated(Vector3.UP, u * deg_to_rad(deg) * 0.5)
 		var far := reach * (0.9 - 0.25 * absf(u)) * _r(0.75, 1.0)
-		rune.boom.shell(at + o * far * 0.62, (0.55 + far * 0.13) * _r(0.8, 1.2), SUN, _r(0.26, 0.4), 0.14, 0.42 * k, _r(0.5, 0.95), 1.9, 0.9, 0.3, o, 1.0, 0.02 + 0.05 * absf(u))
 		_dust(at + o * far * 0.7, 1, o)
 		if i % 2 == 0:
 			rune.mark("scorch", at + o * far * 0.75, _r(0.6, 1.0), 1.8, Color(1.0, 0.5, 0.16), 1.1)
@@ -219,7 +224,7 @@ func _strike(id: String, e: Dictionary) -> void:
 			var a0 := 1.75
 			kit.add("blade", 0.3, func(t: float) -> Transform3D:
 				var o := d.rotated(Vector3.UP, lerpf(a0, -a0, smoothstep(0.0, 0.13, t)))
-				return Transform3D(Basis(o * r, o.cross(Vector3.DOWN) * r * 0.85, Vector3.UP * r * 0.8), at + Vector3(0, 1.1, 0)), 1.2, 0.02, 0.16, 0.0, 0.85)
+				return Transform3D(Basis(o * r, o.cross(Vector3.DOWN) * r * 0.34, Vector3.UP * r * 0.34), at + Vector3(0, 1.1, 0)), 1.2, 0.02, 0.16)
 			rune.boom.arc(at + Vector3(0, 1.05, 0), Vector2(d.x, d.z), r, r * 0.3, deg_to_rad(190.0), SUN, 0.13, 0.36, 0.8 if full else 0.5, 0.35, 0.08)
 			_fan(at, d, r, 170.0, 1.1 if full else 0.6)
 			if full:
@@ -251,7 +256,7 @@ func _strike(id: String, e: Dictionary) -> void:
 			var w := 2.6 if last else 1.5
 			kit.add("blade", 0.34 if last else 0.2, func(t: float) -> Transform3D:
 				var k := smoothstep(0.0, 0.05, t)
-				return Transform3D(Basis(o * len * lerpf(0.35, 1.0, k), Vector3.UP * w * 4.6, o.cross(Vector3.UP) * w * 5.0), at + o * 0.5 + Vector3(0, 1.15, 0)), 1.3, 0.02, 0.14 if not last else 0.24, 0.0, 0.8)
+				return Transform3D(Basis(o * len * lerpf(0.35, 1.0, k), Vector3.UP * w * 1.7, o.cross(Vector3.UP) * w * 1.7), at + o * 0.5 + Vector3(0, 1.15, 0)), 1.3, 0.02, 0.14 if not last else 0.24)
 			for k in 3 if not last else 6:
 				var f := (k + 0.7) / (3.0 if not last else 6.0)
 				rune.boom.shell(at + o * len * f, _r(0.35, 0.6) * w * 0.7, SUN, 0.24, 0.07, 0.35, 1.0, 1.9, 0.9, 0.2, o, 1.1, f * 0.03)
@@ -534,7 +539,7 @@ func _cage_tick(rec: Dictionary) -> void:
 		var o := (b - a).normalized()
 		var len := a.distance_to(b)
 		kit.add("blade", 0.26, func(t: float) -> Transform3D:
-			return Transform3D(Basis(o * 4.5, Vector3.UP * 4.0, o.cross(Vector3.UP) * 5.0), a + o * (len - 4.5) * smoothstep(0.0, 0.2, t) + Vector3(0, 1.0, 0)), 1.3, 0.02, 0.08, 0.05 * k, 0.8)
+			return Transform3D(Basis(o * 4.5, Vector3.UP * 1.6, o.cross(Vector3.UP) * 1.6), a + o * (len - 4.5) * smoothstep(0.0, 0.2, t) + Vector3(0, 1.0, 0)), 1.3, 0.02, 0.08, 0.05 * k)
 		for m in 4:
 			var p := a.lerp(b, (m + 0.6) / 4.6)
 			rune.mark("scorch", p, 0.6, 1.4, Color(1.0, 0.5, 0.16), 1.6)
