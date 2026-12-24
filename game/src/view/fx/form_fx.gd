@@ -43,6 +43,7 @@ var _shaft_i := 0
 var _funnel: ArrayMesh
 var _tail: ArrayMesh
 var _spike: ArrayMesh
+var _crags: Array[ArrayMesh] = []
 var _ice_mat: ShaderMaterial
 var _rock_mat: StandardMaterial3D
 var _wall: ArrayMesh
@@ -68,14 +69,14 @@ func setup(w: World, pv: ActorView, rf: RuneFx) -> void:
 	_ice_mat.shader = ICE
 	_ice_mat.set_shader_parameter(&"noise3", RuneFx.NOISE3)
 	_rock_mat = StandardMaterial3D.new()
-	_rock_mat.albedo_color = Color(0.52, 0.46, 0.42)   # 깨진 땅 결(땅과 같은 돌)
-	_rock_mat.albedo_texture = GroundImpact.ROCK_ALB
+	_rock_mat.albedo_color = Color(0.44, 0.5, 0.6)   # 갓 뜯긴 검은 바위(흙 질감을 쓰면 황토색 찰흙으로 보인다)
+	_rock_mat.albedo_texture = preload("res://assets/textures/cliff_rock_diff.jpg")
 	_rock_mat.normal_enabled = true
-	_rock_mat.normal_texture = GroundImpact.ROCK_NOR
-	_rock_mat.normal_scale = 1.6
+	_rock_mat.normal_texture = preload("res://assets/textures/cliff_rock_nor.jpg")
+	_rock_mat.normal_scale = 2.4
 	_rock_mat.uv1_triplanar = true
-	_rock_mat.uv1_world_triplanar = true
-	_rock_mat.uv1_scale = Vector3.ONE * 0.55
+	_rock_mat.metallic_specular = 0.2
+	_rock_mat.uv1_scale = Vector3.ONE * 0.9
 	_rock_mat.roughness = 0.95
 	_wall = _wall_mesh()
 	_ember = BoomFx.rock_mesh()
@@ -194,6 +195,48 @@ static func _arrow_mesh() -> ArrayMesh:
 	em.emission_energy_multiplier = 2.2
 	m.surface_set_material(2, em)
 	return m
+
+
+## 땅에서 뜯겨 솟은 바위(높이 1, 네 가지): 덩어리를 여러 면으로 쪼아 낸 모양이라 송곳·종이처럼 반듯하지 않다.
+func crag() -> ArrayMesh:
+	if _crags.is_empty():
+		for k in 4:
+			_crags.append(_crag_mesh(300 + k * 11))
+	return _crags[_rng.randi() % 4]
+
+
+static func _crag_mesh(from: int) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = from
+	var cuts: Array[Plane] = []
+	for i in 26:
+		var y := rng.randf_range(-0.6, 0.9)
+		var a := TAU * (i * 0.382 + rng.randf_range(-0.08, 0.08))
+		cuts.append(Plane(Vector3(cos(a) * sqrt(1.0 - y * y), y, sin(a) * sqrt(1.0 - y * y)), rng.randf_range(0.55, 0.95)))
+	cuts.append(Plane(Vector3(rng.randf_range(-0.6, 0.6), 1.0, rng.randf_range(-0.6, 0.6)).normalized(), 0.62))   # 부러진 꼭대기
+	var tilt := Vector3(rng.randf_range(-0.25, 0.25), 0.0, rng.randf_range(-0.25, 0.25))
+	var spot := func(i: int, j: int) -> Vector3:
+		var v := PI * j / 12.0
+		var u := TAU * (i % 18) / 18.0
+		var o := Vector3(sin(v) * cos(u), cos(v), sin(v) * sin(u))
+		var r := 1.2
+		for c: Plane in cuts:
+			var f := o.dot(c.normal)
+			if f > 0.05:
+				r = minf(r, c.d / f)
+		var p := o * r
+		var h := 0.42 + p.y * 0.85   # 아래는 땅에 묻힌다
+		var slim := lerpf(0.42, 0.34, clampf(h, 0.0, 1.0)) * (1.0 + 0.16 * sin(h * 19.0 + u * 3.0 + from) * sin(u * 5.0 + from))
+		return Vector3(p.x * slim, h, p.z * slim * 0.8) + tilt * maxf(h, 0.0) * 0.6
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	for j in 12:
+		for i in 18:
+			for q: Vector2i in [Vector2i(i, j), Vector2i(i, j + 1), Vector2i(i + 1, j), Vector2i(i + 1, j), Vector2i(i, j + 1), Vector2i(i + 1, j + 1)]:
+				st.add_vertex(spot.call(q.x, q.y))
+	st.generate_normals()
+	return st.commit()
 
 
 ## 얼음 송곳(높이 1): 모난 여섯 면 기둥이 비스듬히 뾰족해진다. 면마다 빛이 달리 튀게 면을 나눠 세움.
@@ -1068,7 +1111,7 @@ func _rock_ring(at: Vector3, r: float) -> void:
 		if world.nav != null and not world.nav.walkable(Vector2(p.x, p.z)):
 			continue
 		var h := _r(0.8, 1.5) + r * 0.05
-		var m := _mesh(self, _spike, _rock_mat, 0.0)
+		var m := _mesh(self, crag(), _rock_mat, 0.0)
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		_ice.append({"n": m, "at": p, "h": h, "w": h * _r(1.2, 1.7), "up": (Vector3.UP + o * _r(0.3, 0.7)).normalized(), "yaw": _rng.randf() * TAU, "t": -_r(0.0, 0.04), "life": _r(0.4, 0.6), "c": Color(0.5, 0.3, 0.16, 0.5)})
 		if j % 2 == 0:

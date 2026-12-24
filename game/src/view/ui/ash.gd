@@ -8,7 +8,9 @@ extends RefCounted
 ## 글: 가장 작은 글 14, 본문 16, 어두운 바탕 위에서 밝게(TEXT·TEXT_DIM보다 어둡게 쓰지 않음 — 잠긴 것만 TEXT_OFF).
 ## 붉은색 = 되돌릴 수 없는 단추(꾹 누르기)에만.
 
-const CROSSBOWS := {"dual_crossbow": preload("res://assets/ui/weapon_pics/dual_crossbow.png"), "heavy_crossbow": preload("res://assets/ui/weapon_pics/heavy_crossbow.png")}
+const HELD_PICS := {"sns": preload("res://assets/ui/weapon_pics/sns_sword.png"), "shield": preload("res://assets/ui/weapon_pics/shield.png"),
+	"greataxe": preload("res://assets/ui/weapon_pics/greataxe.png"), "dual_axe": preload("res://assets/ui/weapon_pics/dual_axe.png"), "axe": preload("res://assets/ui/weapon_pics/axe.png"),
+	"dual_crossbow": preload("res://assets/ui/weapon_pics/dual_crossbow.png"), "heavy_crossbow": preload("res://assets/ui/weapon_pics/heavy_crossbow.png")}
 const STONE_TEX: Texture2D = preload("res://assets/ui/ash_stone.png")
 const GLOW_TEX: Texture2D = preload("res://assets/ui/ash_glow.png")
 const VEIL_SHADER: Shader = preload("res://src/view/ui/ash_veil.gdshader")
@@ -342,7 +344,7 @@ static func item_key(it: Dictionary) -> String:
 
 ## 장비 하나를 그림(새 묶음 → 옛 그림 순). 그린 게 없으면 false.
 static func item_of(ci: CanvasItem, r: Rect2, it: Dictionary, mod := Color.WHITE) -> bool:
-	var held: Texture2D = CROSSBOWS.get(str(it.get("kind", "")))   # 쇠뇌 둘은 손에 쥔 그 모델의 그림(묶음 그림은 모델이 없던 때의 나무 쇠뇌)
+	var held: Texture2D = HELD_PICS.get(str(it.get("kind", "")))   # 새 무기는 손에 쥔 그 모델의 그림(묶음 그림은 모델이 없던 때의 것)
 	if held != null:
 		var q := minf(r.size.x, r.size.y) * 0.8   # 이 그림은 여백이 거의 없어 칸 테를 넘지 않게
 		ci.draw_texture_rect(held, Rect2(r.get_center() - Vector2(q, q) * 0.5, Vector2(q, q)), false, mod)

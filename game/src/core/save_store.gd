@@ -158,6 +158,16 @@ static func write_vault(vault: Vault) -> bool:
 	return _put(stash_path(), JSON.stringify(vault.to_dict(), "\t"))
 
 
+## 읽을 수 없는 칸을 비운다. 파일은 지우지 않고 .lost-<때>를 붙여 남긴다(되살릴 수 있게).
+static func set_aside(i: int) -> void:
+	finish()
+	var at := int(Time.get_unix_time_from_system())
+	for q: String in ["", ".tmp", ".bak"]:
+		if FileAccess.file_exists(path(i) + q):
+			DirAccess.rename_absolute(path(i) + q, "%s%s.lost-%d" % [path(i), q, at])
+	_bak_at.erase(path(i))
+
+
 static func erase(i: int) -> void:
 	finish()
 	for q: String in ["", ".tmp", ".bak", ".broken"]:

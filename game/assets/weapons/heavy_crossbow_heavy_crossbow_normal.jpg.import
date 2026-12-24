@@ -3,28 +3,29 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://nl8diaaynoas"
-path="res://.godot/imported/heavy_crossbow_heavy_crossbow_normal.jpg-5ab48b19598ae7f239efd7d34e5df388.ctex"
+path.s3tc="res://.godot/imported/heavy_crossbow_heavy_crossbow_normal.jpg-5ab48b19598ae7f239efd7d34e5df388.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "33488ad02a4c342804ac8712951be3f2"
+"md5": "d8f790c19bb1054190ad27ba0284878c"
 }
 
 [deps]
 
 source_file="res://assets/weapons/heavy_crossbow_heavy_crossbow_normal.jpg"
-dest_files=["res://.godot/imported/heavy_crossbow_heavy_crossbow_normal.jpg-5ab48b19598ae7f239efd7d34e5df388.ctex"]
+dest_files=["res://.godot/imported/heavy_crossbow_heavy_crossbow_normal.jpg-5ab48b19598ae7f239efd7d34e5df388.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
@@ -39,5 +40,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=1024
 detect_3d/compress_to=1

@@ -4,7 +4,6 @@ extends TestCase
 ## (성벽지기 불락의 성벽·봉쇄 성채, 선봉꾼 빛길 활강·삼연 돌파). 무기 바꾸기 틀(g1.3.322) 위에서 kits.sns로 쥔다.
 ## 새 규칙: 막기(guard)와 막은 직후 몸 기술이 불씨를 태워 1.5배 · 막지 못하면 짧아지는 칼(no_block) · 막은 만큼 두꺼워지는 성벽(per_block) ·
 ## 탄을 막고 내 공격에 쏟아지는 빛의 벽(zone.wall) · 다 튀고 돌아와 받는 방패(proj.catch) · 꺾어 달리기(zig).
-## 연출 전: 방패 모델·동작·이펙트·소리가 없어 대검 것을 빌린다 → wip로 받는 판에서 빠짐. 판정·수치만 잰다.
 
 const IDS := ["hwimori", "dolpalmae", "doechigi", "milmul", "barammaki", "songgot", "dadeumi", "moli", "doldam", "bitjang", "bitgil", "mulkko"]
 
@@ -132,7 +131,7 @@ func test_sns_table() -> void:
 			"%s: 레벨 %d · 룬빛 %d · 대기 %.1f" % [id, row[1], row[2], row[3]])
 		check(absf(float(a.get("time", 0.0)) - float(row[4])) < 0.01, "%s: 시간 %.2f" % [id, row[4]])
 		near(_sum(a), float(row[5]), 0.011, "%s: 한 적이 다 맞는 합 = 시트" % id)
-		check(str(a.get("weapon", "")) == "sns" and bool(a.get("wip", false)), "%s: 검과 방패 · 연출 전(wip)" % id)
+		check(str(a.get("weapon", "")) == "sns" and not a.has("wip"), "%s: 검과 방패 · 켜짐" % id)
 		check(str(a.get("icon_new", "")) != "" and str(a.get("desc", "")) != "", "%s: 새 그림 이름 · 설명" % id)
 		check(ActorView.SKILL_CLIPS.has(StringName(id)), "%s: 동작 칸(빌림)" % id)
 		if str(row[6]) != "":
@@ -158,19 +157,20 @@ func test_sns_table() -> void:
 	near(float(hits[0]["mul"]) + float(hits[1]["mul"]) + float(hits[2]["mul"]), 1.43 + 1.54 + 2.59, 0.001, "평타 배수 = 시트")
 
 
-## 받는 판(wip 꺼짐): 검과 방패 무기·기술이 없다.
-func test_shipped_has_no_sns() -> void:
+## 받는 판(12-24에 켬): 처음은 대검, 검과 방패와 기술 열둘이 모두 들어 있고 바꿔 쥘 수 있다.
+func test_shipped_has_sns() -> void:
 	var was := GameData.wip_force
 	GameData.wip_force = false
 	var d := GameData.load_default()
 	GameData.wip_force = was
-	check(d.kits("berserker").has("gs") and not d.kits("berserker").has("sns"), "받는 판: 대검만")
-	for id: String in IDS:
-		check(not (d.balance["classes"]["berserker"]["arts"] as Dictionary).has(id), "받는 판: %s 없음" % id)
 	d.class_id = "berserker"
+	check(d.kits("berserker").has("gs") and d.kits("berserker").has("sns"), "받는 판: 검과 방패 있음")
+	for id: String in IDS:
+		check((d.balance["classes"]["berserker"]["arts"] as Dictionary).has(id), "받는 판: %s 있음" % id)
+	eq(d.weapon(), "gs", "받는 판: 처음은 대검")
 	var w := World.new(d, 1, "test_open")
 	w.player.since_fight = 99.0
-	eq(w.request_weapon("sns"), "없는 무기", "받는 판: 검과 방패로 못 바꿈")
+	eq(w.request_weapon("sns"), "", "받는 판: 검과 방패로 바꿈")
 
 
 ## 열둘 모두 오류 없이 써서 앞의 허수아비를 맞힌다.
@@ -358,6 +358,17 @@ func test_mulkko_zigzag() -> void:
 	eq(zs.size(), 2, "지나며 한 번 · 터지며 한 번")
 	check(int(zs[1]["hits"]) >= 2, "터질 때 여럿(%d)" % int(zs[1]["hits"]))
 	eq(w.combat.zones.filter(func(z: Dictionary) -> bool: return str(z["kind"]) == "haste").size(), 3, "빠르기 바닥 셋")
+
+
+## 삼연 돌파: 겨눈 적이 바로 앞 어느 거리에 있든 맞는다.
+func test_mulkko_hits_what_it_aims_at() -> void:
+	for d: float in [2.0, 4.5, 7.0, 9.0]:
+		var w := _world()
+		_form(w, "mulkko")
+		var p0 := w.player.pos
+		var foe := _dummy(w, p0 + Vector2(d, 0))
+		_run(w, _cmd(p0 + Vector2(d, 0), &"skill_w"), 1.6)
+		check(foe.hp < foe.hp_max, "%.1fm 앞의 겨눈 적이 맞음" % d)
 
 
 ## 빛길 활강: 4초 동안 커서 쪽으로 빠르게 달리며 부딪힌 적을 띄우고, 끝에 방패를 앞으로 찬다.

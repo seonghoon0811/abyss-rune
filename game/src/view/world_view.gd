@@ -2031,7 +2031,8 @@ func _rebuild_map() -> void:
 	var hall := dungeon or world.map.theme == "under"
 	_edge_light.light_color = vol if hall else EDGE_COLOR
 	_edge_light.light_energy = EDGE_HALL if hall else EDGE_FIELD
-	_body_light.light_energy = BODY_UNDER if dungeon or world.map.theme == "under" else BODY_FIELD
+	_body_light.light_energy = BODY_UNDER if fp else BODY_UNDER_GL   # 지상은 아래 _zone_light가 야영지와 들판 사이를 섞는다
+	_body_light.light_color = BODY_COLOR_OUT if fp else BODY_COLOR
 	# 내 등불: 들판만 키운다. 지하는 예전 세기·범위(바탕색이 밝아진 만큼 이미 더 밝다 — 3배면 방 전체가 베이지로 떴다)
 	# g1.3.83: 등불이 허리(결정 높이 약 0.8m)로 내려와 가까운 바닥이 세게 밝아진다 → 세기는 낮추고, 들판 범위는 '내 둘레 작은 빛무리'로
 	_lantern.light_energy = 2.4 * Graphics.light_gain() * LANTERN_DUNGEON_K if dungeon else \
@@ -2065,6 +2066,8 @@ func _zone_light() -> void:
 	_env.ambient_light_energy = lerpf((AMBIENT_FIELD if fp else AMBIENT_FIELD_GL) * _air_amb, AMBIENT_CAMP if fp else AMBIENT_CAMP_GL, k)
 	_edge_light.light_energy = lerpf(EDGE_FIELD, EDGE_CAMP, k) * lerpf(1.0, 0.3, _hall_k) * lerpf(1.0, 0.45, _dusk) * lerpf(1.0, 0.3, _gloom_lit)
 	_sky_light.light_color = _air_col.lerp(MOON_COLOR, k)
+	_body_light.light_energy = lerpf(BODY_FIELD, BODY_CAMP, k) if fp else BODY_CAMP
+	_body_light.light_color = BODY_COLOR_OUT.lerp(BODY_COLOR, k) if fp else BODY_COLOR
 	_env.fog_light_color = _air_fog.lerp(FOG_FIELD if fp else FOG_GL_FIELD, k) * FOG_LIFT
 	if _vignette:
 		_vignette.set_shader_parameter("strength", lerpf(lerpf(VIGNETTE_FIELD, VIGNETTE_CAMP, k), VIGNETTE_HALL, _hall_k))
@@ -2205,8 +2208,13 @@ const MOON_DUNGEON := 0.1
 ## 카메라 왼쪽 위에서 와 보이는 면의 색을 살리고 오른쪽은 그늘로 남긴다(정면에서 비추면 납작해진다).
 const BODY_ROT := Vector3(-38.0, 5.0, 0.0)
 const BODY_COLOR := Color(0.86, 0.88, 0.92)
-const BODY_UNDER := 1.8   ## 지하 들판·던전·균열
-const BODY_FIELD := 1.9   ## 지상(남은 하늘빛이 있어 덜)
+const BODY_UNDER_GL := 1.8   ## 지하 들판·던전·균열
+const BODY_CAMP := 1.9       ## 야영지(와 가벼운 그리기의 지상)
+## 고급 그리기(Forward+)의 들판·지하(g1.3.608): 위 세기로는 갈색 멧돼지가 회색, 검은 까마귀가 하늘색, 들개가 흰 석고로 보였다.
+## 끄면 다시 새까만 덩어리라, 몸 제 색이 남으면서 땅보다 한 단계 밝은 값(네 단계 견줌)과 덜 찬 빛깔.
+const BODY_FIELD := 0.9
+const BODY_UNDER := 1.3
+const BODY_COLOR_OUT := Color(0.92, 0.89, 0.84)
 var _body_light: DirectionalLight3D
 ## 지평선 빛(12-24): 해가 떨어진 동쪽 지평선에 남은 옅은 빛. 하늘빛은 화면 왼쪽 뒤에서 와, 우리 쪽을 보는 담과 나무의 면은 받는 빛이 없어
 ## 새까만 그림자로 바닥에 묻혔다. 땅에 거의 눕혀(7도) 비추므로 바닥은 조금만 밝아지고 서 있는 것의 옆면만 드러난다. 그림자는 없다.

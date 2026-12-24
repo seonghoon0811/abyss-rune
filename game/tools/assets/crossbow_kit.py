@@ -4,7 +4,7 @@
   bpy 준비: uv venv -p 3.11 bv && uv pip install -p bv/bin/python bpy numpy pillow
 
 고대 룬 공학 물건을 주워 가죽을 감아 쓰는 무기다(시대 양식 기준서: 중세 나무 석궁 금지). 바랜 흰빛 합금 껍데기 + 검게 삭은 청동 속 뼈대,
-깊은 홈 속에서만 타는 룬(테두리 빛·빛나는 선 없음). 쥐는 자리가 원점, 살 나가는 쪽 +X, 위 +Y(블렌더에서는 +Z), 옆 Z.
+어두운 오목에 앉은 입체 룬(assets/runes, 글자·테두리 빛·빛나는 선 없음). 쥐는 자리가 원점, 살 나가는 쪽 +X, 위 +Y(블렌더에서는 +Z), 옆 Z.
 움직이는 조각은 따로 된 마디다: limb_p·limb_n(활대, 당기면 휨) · drum(룬 탄창, 한 발마다 한 칸) · bolt(걸린 살) · tip_p·tip_n(시위 거는 끝, 빈 마디)
 · nut(시위가 걸리는 자리) · muzzle(살이 떠나는 자리) · 큰 쇠뇌는 lever(지렛대) · spike(버팀쇠) · cell_0~3(한 발마다 켜지는 룬 칸)도.
 겉결은 사이클스로 한 장에 굽는다(색 · 가림/거칠기/쇠 · 요철 · 빛): 모서리는 닳아 밝고 패인 데는 때가 낀다.
@@ -24,12 +24,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "..", "assets", "weapons")
 SIZE = 1024
 
-# 글자 획(GlyphKit.FORMS 가운데 말려 든 바람 · 뜬 해 · 등진 두 달 · 물결 · 매단 등): [굵기, 점들…] 또는 [굵기, "arc", x, y, r, 시작, 끝]
-WIND = [[0.2, "arc", 0.0, 0.0, 0.8, 100.0, 340.0], [0.18, "arc", 0.1, -0.02, 0.42, 340.0, 130.0], [0.2, 0.34, 0.92, 0.3, 0.5]]
-SUN = [[0.19, "arc", 0.0, 0.36, 0.44, 40.0, 335.0], [0.2, -0.84, -0.26, 0.0, -0.32, 0.84, -0.24], [0.19, -0.34, -0.44, -0.4, -0.94], [0.19, 0.34, -0.44, 0.3, -0.9]]
-MOONS = [[0.2, "arc", -0.86, 0.0, 0.72, 62.0, -62.0], [0.2, "arc", 0.86, 0.0, 0.72, 118.0, 242.0], [0.18, -0.6, 0.02, 0.0, 0.05, 0.62, -0.02]]
-LAMP = [[0.2, -0.74, 0.74, 0.0, 0.8, 0.74, 0.7], [0.19, 0.0, 0.72, 0.06, 0.2, -0.06, -0.2], [0.19, "arc", 0.0, -0.5, 0.4, 100.0, 430.0]]
-
 MATS: dict[str, bpy.types.Material] = {}
 ## 이름: 바탕 색 둘(결 사이), 닳은 모서리 색, 거칠기 둘, 쇠, 모서리 닳음, 때, 결 크기
 LOOK = {
@@ -37,6 +31,8 @@ LOOK = {
     "bronze": ((0.155, 0.112, 0.07), (0.075, 0.066, 0.056), (0.62, 0.43, 0.22), (0.36, 0.62), 0.9, 1.0, 1.0, 34.0),
     "leather": ((0.115, 0.066, 0.040), (0.050, 0.030, 0.020), (0.25, 0.155, 0.095), (0.62, 0.85), 0.0, 0.7, 1.0, 70.0),
     "dark": ((0.046, 0.044, 0.044), (0.022, 0.022, 0.024), (0.22, 0.20, 0.175), (0.42, 0.66), 0.8, 0.8, 0.6, 40.0),
+    "stone": ((0.062, 0.057, 0.053), (0.034, 0.032, 0.031), (0.15, 0.14, 0.13), (0.78, 0.94), 0.0, 0.6, 0.5, 60.0),
+    "ring": ((0.30, 0.285, 0.26), (0.16, 0.15, 0.14), (0.55, 0.52, 0.47), (0.42, 0.6), 0.8, 0.8, 0.8, 60.0),
     "rune": ((0.35, 0.10, 0.02), (0.20, 0.05, 0.01), (0.35, 0.10, 0.02), (0.6, 0.8), 0.0, 0.0, 0.0, 60.0),
 }
 
@@ -139,44 +135,39 @@ def cut(o, cutter):
     bpy.data.objects.remove(cutter)
 
 
-def _stroke(s):
-    if s[1] == "arc":
-        return [(s[2] + math.cos(math.radians(a)) * s[4], s[3] + math.sin(math.radians(a)) * s[4]) for a in np.linspace(s[5], s[6], 16)]
-    p = [(s[i], s[i + 1]) for i in range(1, len(s), 2)]
-    if len(p) == 2:
-        return p
-    q = np.array(p)
-    t = np.linspace(0, len(p) - 1, 9)
-    return [(float(np.interp(v, range(len(p)), q[:, 0])), float(np.interp(v, range(len(p)), q[:, 1]))) for v in t]
-
-
-def glyph(o, form, at, size, right, up, depth=0.004, fat=1.0, m="rune"):
-    """겉면 자리 at에 글자를 새긴다(right·up = 글자의 오른쪽·위쪽 방향). 획 머리는 굵고 꼬리는 가늘다."""
+def rune(rid, at, size, right, up, faces=1500, flat=0.6, sink=0.0):
+    """겉면 자리 at에 게임의 룬 덩어리 하나(assets/runes, RuneHeart와 같은 모델)를 박는다. 글자를 새기지 않는다.
+    size = 긴 쪽 길이 m, right·up = 룬의 오른쪽·위쪽, flat = 두께 누름, sink = 겉면 아래로 묻는 깊이. 정점 색 R(빛 정보)은 stone 재질이 굽는다."""
+    was = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=os.path.join(HERE, "..", "..", "assets", "runes", rid + ".glb"))
+    got = [o for o in bpy.data.objects if o not in was]
+    ms = [o for o in got if o.type == "MESH"]
+    for o in ms:
+        o.data.transform(o.matrix_world)
+        o.parent, o.matrix_world = None, Matrix()
+        iron = [any(k in (m.name if m else "") for k in ("iron", "metal", "steel", "alloy")) for m in o.data.materials] or [False]
+        ix = [iron[q.material_index] for q in o.data.polygons]
+        o.data.materials.clear()
+        o.data.materials.append(mat("stone"))
+        o.data.materials.append(mat("ring"))
+        for q, i in zip(o.data.polygons, ix):
+            q.material_index = int(i)
+    for o in got:
+        if o.type != "MESH":
+            bpy.data.objects.remove(o)
+    o = join("rune", ms)
+    md = o.modifiers.new("d", "DECIMATE")
+    md.ratio = min(1.0, faces / sum(len(q.vertices) - 2 for q in o.data.polygons))
+    apply(o)
+    V = np.array([v.co for v in o.data.vertices])
+    lo, hi = V.min(0), V.max(0)
+    k = size / max(hi[0] - lo[0], hi[2] - lo[2])
     r, u = Vector(right).normalized(), Vector(up).normalized()
-    nrm = r.cross(u)
-    for s in form:
-        pts = _stroke(s)
-        bm = bmesh.new()
-        lo, hi = [], []
-        for i, (x, y) in enumerate(pts):
-            a, b = pts[max(i - 1, 0)], pts[min(i + 1, len(pts) - 1)]
-            d = Vector((b[0] - a[0], b[1] - a[1])).normalized()
-            w = s[0] * fat * (1.0 - 0.55 * i / (len(pts) - 1)) * 0.62
-            for sg in (-1, 1):
-                q = Vector(at) + (r * (x - d.y * sg * w) + u * (y + d.x * sg * w)) * size
-                q2 = Vector(at) + (r * (x - d.y * sg * w * 0.45) + u * (y + d.x * sg * w * 0.45)) * size
-                hi.append(bm.verts.new(q + nrm * 0.004))
-                lo.append(bm.verts.new(q2 - nrm * depth))
-        k = len(pts)
-        for i in range(k - 1):
-            a0, a1, b0, b1 = 2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 3
-            bm.faces.new((hi[a0], hi[a1], hi[b1], hi[b0]))
-            bm.faces.new((lo[a0], lo[b0], lo[b1], lo[a1]))
-            bm.faces.new((hi[a0], hi[b0], lo[b0], lo[a0]))
-            bm.faces.new((hi[a1], lo[a1], lo[b1], hi[b1]))
-        bm.faces.new((hi[0], lo[0], lo[1], hi[1]))
-        bm.faces.new((hi[-2], hi[-1], lo[-1], lo[-2]))
-        cut(o, obj("g", bm, m))
+    f = r.cross(u)                                                    # 블렌더로 들어온 룬: 오른쪽 +X · 위 +Z · 앞 -Y
+    mid = Vector(((lo[0] + hi[0]) / 2, hi[1], (lo[2] + hi[2]) / 2))
+    m = Matrix(((r.x, -f.x * flat, u.x), (r.y, -f.y * flat, u.y), (r.z, -f.z * flat, u.z))).to_4x4()
+    o.data.transform(Matrix.Translation(Vector(at) - f * sink) @ m @ Matrix.Scale(k, 4) @ Matrix.Translation(-mid))
+    return o
 
 
 def slot(o, a, b, w, depth, nrm, m="dark"):
@@ -189,6 +180,20 @@ def slot(o, a, b, w, depth, nrm, m="dark"):
     for f in ((0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)):
         bm.faces.new([v[i] for i in f])
     cut(o, obj("s", bm, m))
+
+
+def dish(o, at, r, depth, nrm, m="dark"):
+    """겉면에 판 둥근 받침 자리(룬이 앉는 어두운 오목)."""
+    q = Vector(nrm).normalized().to_track_quat("Z", "Y").to_matrix()
+    bm = bmesh.new()
+    rings = [[bm.verts.new(Vector(at) + q @ Vector((math.cos(a) * k, math.sin(a) * k, h))) for a in np.linspace(0, math.tau, 24, endpoint=False)]
+             for k, h in ((r, 0.004), (r, 0.0), (r * 0.82, -depth))]
+    for a, b in zip(rings, rings[1:]):
+        for i in range(24):
+            bm.faces.new((a[i], a[(i + 1) % 24], b[(i + 1) % 24], b[i]))
+    bm.faces.new(rings[0])
+    bm.faces.new(rings[-1])
+    cut(o, obj("d", bm, m))
 
 
 def join(name, parts, pivot=(0, 0, 0), parent=None):
@@ -261,9 +266,10 @@ def light():
         p = plate("shell", shell, 0.0075, "alloy", 0.0028, y=s * 0.027, taper=lambda x, z: 1.0)
         slot(p, (0.085, s * 0.0345, 0.05), (0.115, s * 0.0345, 0.125), 0.0016, 0.004, (0, s, 0))
         slot(p, (-0.07, s * 0.0345, 0.06), (-0.075, s * 0.0345, 0.125), 0.0016, 0.004, (0, s, 0))
-        slot(p, (0.13, s * 0.0345, 0.082), (0.31, s * 0.0345, 0.086), 0.0026, 0.0045, (0, s, 0), "rune")   # 살길 옆 도관
-        glyph(p, WIND, (0.005, s * 0.0345, 0.093), 0.021, (-s, 0, 0), (0, 0, 1), 0.0055, 1.1)
+        slot(p, (0.13, s * 0.0345, 0.082), (0.31, s * 0.0345, 0.086), 0.0026, 0.0045, (0, s, 0))   # 살길 옆 금
+        dish(p, (0.018, s * 0.0345, 0.092), 0.0235, 0.006, (0, s, 0))
         B.append(p)
+        B.append(rune("hunt", (0.018, s * 0.0345, 0.092), 0.047, (s, 0, 0), (0, 0, 1), sink=0.005))      # 사냥의 룬
         for x, z in ((-0.1, 0.095), (0.15, 0.099), (0.32, 0.081)):       # 대갈못
             B.append(lathe("rivet", [(0.0, 0.0062), (0.0025, 0.0058), (0.0045, 0.003)], "bronze", "y", (x, 0, z), 12) if s > 0 else
                      lathe("rivet", [(0.0, 0.0062), (-0.0025, 0.0058), (-0.0045, 0.003)], "bronze", "y", (x, 0, z), 12))
@@ -382,8 +388,9 @@ def heavy():
         slot(p, (0.09, y, 0.02), (0.05, y, 0.155), 0.0022, 0.005, (0, s, 0))
         slot(p, (-0.105, y, 0.05), (-0.12, y, 0.175), 0.0022, 0.005, (0, s, 0))
         slot(p, (0.34, y, 0.02), (0.30, y, 0.155), 0.0022, 0.005, (0, s, 0))
-        glyph(p, SUN, (-0.035, y, 0.111), 0.037, (-s, 0, 0), (0, 0, 1), 0.008, 1.1)
+        dish(p, (-0.022, y, 0.108), 0.041, 0.0075, (0, s, 0))
         B.append(p)
+        B.append(rune("burst", (-0.022, y, 0.108), 0.078, (s, 0, 0), (0, 0, 1), 2200, sink=0.007))      # 폭발의 룬
         q = plate("nose", ns, 0.0085, "alloy", 0.0034, y=s * 0.036)
         slot(q, (0.86, s * 0.0445, 0.06), (0.835, s * 0.0445, 0.14), 0.002, 0.005, (0, s, 0))
         B.append(q)
@@ -430,14 +437,14 @@ def heavy():
     D.append(lathe("cap", [(-0.112, 0.012), (-0.108, 0.026), (-0.09, 0.034), (0.09, 0.034), (0.108, 0.026), (0.112, 0.012)], "bronze", "x", c, 24))
     drum = join("drum", D, c, body)
 
-    # 룬 칸 넷: 포신 위를 덮은 판에 글자 하나씩(한 발마다 켜짐)
+    # 룬 칸 넷: 포신 위 어두운 받침마다 다른 룬 하나씩(한 발마다 켜짐)
     cells = []
-    for i, f in enumerate((WIND, MOONS, LAMP, SUN)):
-        x = 0.505 + 0.105 * i + (0.045 if i > 1 else 0.0)
+    for i, rid in enumerate(("gust", "chain", "hunt", "riposte")):
+        x = (0.488, 0.571, 0.794, 0.876)[i]          # 앞 둘은 활대 물림(0.60~) 뒤에, 뒤 둘은 그 앞에
         z = 0.158 if i < 2 else 0.146
-        p = plate("cell", [(x - 0.044, z - 0.02), (x + 0.044, z - 0.02), (x + 0.040, z + 0.006), (x - 0.040, z + 0.006)], 0.036, "dark", 0.003, taper=lambda a, b: 0.86 if b > z else 1.0)
-        glyph(p, f, (x, 0, z + 0.006), 0.026, (0, -1, 0), (1, 0, 0), 0.007, 1.25)
-        cells.append(join(f"cell_{i}", [p], (x, 0, z), body))
+        p = plate("cell", [(x - 0.040, z - 0.02), (x + 0.040, z - 0.02), (x + 0.037, z + 0.006), (x - 0.037, z + 0.006)], 0.036, "dark", 0.003, taper=lambda a, b: 0.86 if b > z else 1.0)
+        dish(p, (x, 0, z + 0.006), 0.031, 0.008, (0, 0, 1))
+        cells.append(join(f"cell_{i}", [p, rune(rid, (x, 0, z + 0.006), 0.068, (0, -1, 0), (1, 0, 0), sink=0.0075)], (x, 0, z), body))
     # 활대 두 겹(위 = 크고 뒤로, 아래 = 짧고 앞으로)
     limbs = []
     for s, nm in ((1, "limb_p"), (-1, "limb_n")):
@@ -579,6 +586,12 @@ def _nodes(m, name):
     if name == "rune":                                                # 속에서 타는 빛: 깊은 데가 뜨겁고 결이 얼룩짐
         heat = math_("MULTIPLY", rng(mid, 0.3, 0.7, 0.35, 1.0), rng(occ, 0.95, 0.35, 0.45, 1.0))
         glow = mix(heat, (0.10, 0.010, 0.001), (1.0, 0.30, 0.045))
+    if name in ("stone", "ring"):                                     # 룬 덩어리: 빛은 핵과 갈라진 홈에만(정점 색 R)
+        va = n("ShaderNodeVertexColor", layer_name="Color")
+        se = n("ShaderNodeSeparateColor")
+        L.new(va.outputs[0], se.inputs[0])
+        heat = se.outputs[0]
+        glow = mix(rng(heat, 0.05, 0.55), (0.0, 0.0, 0.0), mix(rng(heat, 0.45, 0.95), (0.75, 0.13, 0.012), (1.0, 0.50, 0.13)))
     # 요철: 갈린 결 + 잔 얽음 + 삭은 자리 패임
     h = math_("ADD", math_("MULTIPLY", grain, 0.35), math_("MULTIPLY", fine, 0.3))
     h = math_("SUBTRACT", h, math_("MULTIPLY", spot, 0.5))
@@ -710,6 +723,9 @@ def build(kind, shot=""):
     bpy.context.view_layer.update()
     tris = sum(len(p.vertices) - 2 for o in objs for p in o.data.polygons)
     bake(objs, name)
+    for o in objs:                                                    # 정점 색은 굽는 데만 쓴다(남기면 게임이 겉면 색에 곱한다)
+        for a in list(o.data.color_attributes):
+            o.data.color_attributes.remove(a)
     path = os.path.normpath(os.path.join(OUT, name + ".glb"))
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_yup=True, export_image_format="JPEG", export_image_quality=88, export_tangents=False, export_animations=False)
     print(name, "삼각형", tris, f"{os.path.getsize(path) / 1e6:.2f} MB")

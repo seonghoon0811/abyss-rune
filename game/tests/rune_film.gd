@@ -159,6 +159,8 @@ func _film(stand: Vector2, ahead: Vector2, f: PackedStringArray) -> void:
 			_world.combat.add_zone({"kind": "glyph", "glyph": ["bolt", "ember", "frost"][k], "r": 2.4, "time": 14.0},
 				stand + ahead * [3.0, 6.5, 4.5][k] + side * [-2.6, 1.2, 4.0][k], "skill", &"skill_e")
 	var steps: Array = [["wait", 0.9], ["key", "skill_w"]]
+	if hits:
+		steps = [["wait", 0.9], ["attack", _world.enemies[_world.enemies.size() - 1].id, 99.0]]
 	if f[2].contains("walk"):   # -walk: 쓴 뒤 걸어야 보이는 기술
 		var w1 := ahead * 5.0 + side * 3.0
 		var w2 := ahead * 1.0 - side * 6.0

@@ -414,7 +414,7 @@ func _stone_fly(a: Vector3, to: Callable, fly: float, kind: String, s := 1.0, sl
 	(g["n"] as Node3D).reparent(n, false)
 	(g["n"] as Node3D).scale = Vector3(0.85, 1.0, 0.85)
 	(g["n"] as Node3D).position.y = 0.16
-	var base := form._mesh(n, form._spike, staff._stone, 0.0)   # 글자를 물고 뜯겨 나온 땅덩이
+	var base := form._mesh(n, form.crag(), staff._stone, 0.0)   # 글자를 물고 뜯겨 나온 땅덩이
 	base.basis = Basis(Vector3.RIGHT, PI) * Basis.from_scale(Vector3(5.4, 1.0, 5.4))
 	base.position.y = 0.06
 	base.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
