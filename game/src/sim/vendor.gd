@@ -108,7 +108,7 @@ static func restock(w: World) -> void:
 	var gear: Array = []
 	for i in int(vc.get("gear_n", 4)):
 		var gr := Gear.roll_grade(cfg, w.player.level, "elite", w.rng, 2, 3)
-		gear.append(Gear.roll_item(cfg, w.player.level, "elite", w.rng, w.player.class_id, w.data.balance.get("classes", {}), g.next_uid, gr, "", gr))
+		gear.append(Gear.roll_item(cfg, w.player.level, "elite", w.rng, w.player.class_id, w.data.balance.get("classes", {}), g.next_uid, gr, "", gr, {}, w.held_kind()))
 		g.next_uid += 1
 	g.shop["gear"] = gear
 	g.shop["bought"] = {}

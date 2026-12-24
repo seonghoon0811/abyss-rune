@@ -1,7 +1,6 @@
 extends TestCase
-## 연출 전 스위치(12-23): 정의에 wip true인 기술(전직 열둘 · 지팡이 새 몸 기술 여섯)은 balance growth.wip_on이 꺼진 판에서 빠지고,
-## 직업의 wip_off(처음 칸 · 열리는 레벨)로 이전 판(317)처럼 시작한다. 성훈 님이 받는 판 = 꺼진 판.
-## 다른 시험은 GameData.wip_force(run_tests.gd가 켬)로 다 켠 데이터를 본다 — 여기서만 잠시 끈다.
+## 연출 전 스위치(12-23): 정의에 wip true인 기술·무기는 balance growth.wip_on이 꺼진 판(성훈 님이 받는 판)에서 빠진다.
+## 12-24: 새 무기 다섯까지 켜서 지금은 빠지는 것이 없다. 다른 시험은 GameData.wip_force(run_tests.gd가 켬)로 본다 — 여기서만 잠시 끈다.
 
 
 func _shipped() -> GameData:
@@ -33,31 +32,28 @@ func test_switch_off_in_balance() -> void:
 	eq(bool(d.balance["growth"].get("wip_on", true)), false, "growth.wip_on = false")
 
 
-## 꺼진 판: 연출 전 기술이 하나도 없고, 켠 판에는 열여덟 그대로.
-func test_wip_arts_dropped() -> void:
-	var on := default_data()
-	var ids := _wip_ids(on)
-	check(ids.size() >= 18, "켠 판에 연출 전 기술 열여덟 이상(지금 %d)" % ids.size())
-	var classes: Dictionary = on.balance["classes"]
-	for cid: String in ["berserker", "hunter", "mage"]:   # 꺼진 것은 새 무기(검과 방패·양손도끼·쌍도끼·쌍석궁·대쇠뇌 — 모델·동작 전) 기술뿐
-		for pool: String in GameData.POOLS:
-			var pd: Dictionary = (classes[cid] as Dictionary).get(pool, {})
-			for id: String in pd:
-				var def: Variant = pd[id]
-				if def is Dictionary and bool((def as Dictionary).get("wip", false)):
-					check((def as Dictionary).has("weapon") or str((def as Dictionary).get("path", "")).get_slice(".", 0) in ["sns", "ga", "da", "hx", "hvx"],
-						"%s %s: 꺼진 기술은 새 무기 것" % [cid, id])
-	# g1.3.556: 길잡이 전직 셋은 제 동작(405)·이펙트(PR 54)가 붙어 켬.
-	# g1.3.562: 파수꾼 전직 넷도 — 이펙트 스레드가 몸을 가리던 불 벽·용암 판을 고침(n8oeog 5e619874), Forward+ 게임 화면으로 확인.
-	# 빗발꾼 둘째 기술 멸망의 화살비(eoksu)는 제 동작 h_rain(388) + 이펙트(같은 커밋)가 붙어 같이 켬 → 지금 꺼진 것은 새 무기 기술뿐
-	for id: String in ["saetbyeol", "oejul", "yeoubi", "hwatotbul", "deulbul", "hankal", "gareuma", "eoksu"]:
-		check(not ids.has(id), "%s는 켜짐(연출 붙음)" % id)
+## 12-24: 새 무기 다섯까지 모두 켜져, 받는 판에서 빠지는 기술·무기가 없다(켠 판과 받는 판이 같음).
+func test_nothing_off() -> void:
+	eq(_wip_ids(default_data()), [], "연출 전 기술 없음")
 	var off := _shipped()
-	eq(_wip_ids(off).size(), 0, "꺼진 판엔 연출 전 기술 없음")
 	for cid: String in ["berserker", "hunter", "mage"]:
-		var pool := off.skill_pool(cid)
-		for id: String in ids:
-			check(not pool.has(id), "%s 기술 묶음에 %s 없음" % [cid, id])
+		eq(off.skill_pool(cid).size(), default_data().skill_pool(cid).size(), "%s 기술 수 = 켠 판" % cid)
+		eq(off.kits(cid).keys(), default_data().kits(cid).keys(), "%s 무기 = 켠 판" % cid)
+
+
+## 스위치 자체: wip을 단 기술과 무기는 받는 판에서 빠진다(다음에 새 기술을 넣을 때 씀).
+func test_wip_flag_drops() -> void:
+	var d := _shipped()
+	var b: Dictionary = d.balance["classes"]["berserker"]
+	(b["arts"]["hwimori"] as Dictionary)["wip"] = true
+	(b["kits"]["da"] as Dictionary)["wip"] = true
+	var was := GameData.wip_force
+	GameData.wip_force = false
+	d._drop_wip()
+	GameData.wip_force = was
+	check(not (b["arts"] as Dictionary).has("hwimori"), "wip 기술이 빠짐")
+	check(not (b["kits"] as Dictionary).has("da"), "wip 무기가 빠짐")
+	check((b["arts"] as Dictionary).has("dolpalmae") and (b["kits"] as Dictionary).has("sns"), "나머지는 그대로")
 
 
 ## 점등사는 기술 열둘에 제 동작과 이펙트가 다 붙어(g1.3.508) 받는 판에서도 모두 나오고, 처음 칸이 시트대로다.
@@ -89,15 +85,14 @@ func test_shipped_loadouts_valid() -> void:
 		check(pl.act == Player.Act.SKILL, "%s 레벨 1에서 Q를 씀" % cid)
 
 
-## 꺼진 판: 전직 갈래는 남아 있어도(성장 틀) 그 기술은 배울 수 없다 — 기술 묶음에 없으니 창에도 안 나옴.
-func test_path_skills_absent() -> void:
+## 받는 판: 게임에 있는 무기의 모든 전직 대표 기술이 켜져 있다.
+func test_path_skills_on() -> void:
 	var off := _shipped()
 	var paths: Dictionary = off.balance["growth"]["paths"]
-	for pid: String in ["sns.seongbyeokjigi"]:   # 새 무기 갈래(모델·동작 전)
+	for pid: String in paths:
+		if not paths[pid] is Dictionary or not (paths[pid] as Dictionary).has("adv1"):
+			continue
+		if pid.get_slice(".", 0) in ["jav", "orb", "tome", "chain"]:   # 시트에만 있는 무기(게임에 아직 없음)
+			continue
 		var p: Dictionary = paths[pid]
-		var cid := str(p["cls"])
-		check(not off.skill_pool(cid).has(str(p["adv1"])), "%s 대표 기술 꺼짐" % pid)
-	# 점등사 전직(g1.3.404) · 길잡이 별잡이·빗발꾼(g1.3.556) · 파수꾼 화톳지기·가름꾼(g1.3.562) 대표 기술은 연출이 붙어 켬
-	for pid: String in ["staff.deungdaejigi", "staff.hoekjapi", "bow.byeoljapi", "bow.bitbalkkun", "gs.hwatotjigi", "gs.gareumkkun"]:
-		var p: Dictionary = paths[pid]
-		check(off.skill_pool(str(p["cls"])).has(str(p["adv1"])), "%s 대표 기술 켜짐" % pid)
+		check((off.balance["classes"][str(p["cls"])]["arts"] as Dictionary).has(str(p["adv1"])), "%s 대표 기술 켜짐" % pid)

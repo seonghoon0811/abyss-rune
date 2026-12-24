@@ -2619,6 +2619,7 @@ func _attach_kit(kind: String) -> void:
 		var b: Basis = fr[1] * Basis.from_euler(Vector3(deg_to_rad(rot.x), deg_to_rad(rot.y), deg_to_rad(rot.z)))
 		n.transform = Transform3D(b, fr[2] + (fr[1] as Basis) * (w.get("off", Vector3.ZERO) as Vector3))
 		(fr[0] as Node3D).add_child(n)
+		CrossbowRig.attach(n, kind == "heavy_crossbow")   # 쇠뇌면 활대·시위·탄창이 움직인다
 		if slot == "main":
 			weapon = n
 			_own_rune_mat()

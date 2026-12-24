@@ -5,6 +5,8 @@ extends SceneTree
 ##     --fixed-fps 30 --resolution 1280x720 -s res://tests/rune_film.gd -- --class=mage --list=/tmp/l.txt --out=/tmp/rf < /dev/null
 ## 목록 한 줄: 이름|기술 id|룬 돌(link:3,bolt:0.2·-·@sweep = 등불의 룬을 건 채)|적 수|적 생명|커서 거리(m)|찍는 초
 ## --only=0.3,0.5 : 누른 뒤 그 초의 장만 저장(모양을 빨리 볼 때). --zoom=0.8, --no-mark(손 표시 끔), --gfx=0~3
+## --weapon=hx : 그 직업의 다른 무기를 쥐고 찍음. 기술 id 자리에 「평타」 = 왼쪽 단추를 누르고 있음.
+## 아홉째 칸 = 쓴 뒤 할 일(세미콜론으로 이음): drag,x,y,초 · key,skill_w · wait,초 — 달리며 쓰는 기술(유령 보법·질주자)을 볼 때
 ## 결과: <out>/<이름>_NNN.jpg, 걸린 시간은 표준 출력
 
 const MAIN_SCENE := "res://src/app/main.tscn"
@@ -17,7 +19,7 @@ var _only: Array[int] = []
 var _zoom := 0.8
 var _gfx := 2
 var _mark := true
-var _weapon := ""   ## 새 무기(sns·ga·da)
+var _weapon := ""   ## 새 무기(sns·ga·da·hx·hvx)
 var _bare := false   ## 화면 글·막대 끔(이펙트만 볼 때)
 var _main: Node
 var _world: World
@@ -58,6 +60,9 @@ func _run() -> void:
 		await process_frame
 	_world = _main.get("world")
 	_world.auto_on = false
+	if _weapon != "":
+		_world.set_weapon(_weapon)
+		await process_frame
 	(_main.get("rig") as CameraRig).zoom = _zoom
 	var view: WorldView = _main.get("view")
 	view.graphics.level = _gfx
@@ -89,6 +94,10 @@ func _film(stand: Vector2, ahead: Vector2, f: PackedStringArray) -> void:
 	_world.combat.projectiles.clear()
 	var pl := _world.player
 	var g := pl.growth
+	for k in 240:   # 앞 장면이 기술 도중에 끝났으면 다 끝날 때까지(쓰는 중엔 칸을 못 바꿔 뒤 장면이 모두 앞 기술로 찍혔다)
+		if pl.act != Player.Act.SKILL:
+			break
+		await process_frame
 	g.set_open_all(false)
 	pl.set_level(60, 0.0)
 	pl.place(stand)
@@ -102,7 +111,9 @@ func _film(stand: Vector2, ahead: Vector2, f: PackedStringArray) -> void:
 	if sid == "drop":
 		await _drop(stand, ahead, f)
 		return
-	g.learned[sid] = 5
+	var hits := sid == "평타"
+	if not hits:
+		g.learned[sid] = 5
 	g.evo.erase(sid)
 	if f.size() > 7 and f[7] != "":   # 여덟째 칸: 기술 변화(a·b·a2·b2)
 		g.evo[sid] = f[7].substr(0, 1)
@@ -118,13 +129,14 @@ func _film(stand: Vector2, ahead: Vector2, f: PackedStringArray) -> void:
 			stones.append({"id": "film_" + m, "kind": "rune_mod", "mod": m, "val": float(s.get_slice(":", 1)), "lv": 30})
 	g.mods[sid] = stones
 	g.path = ""   # 앞 장면의 전직이 남아 다른 갈래 기술을 막지 않게
-	for k: StringName in pl.skills.keys():   # 다른 칸에 이미 든 기술이면 그 칸을 비운다(「못 끼움」)
-		if k != &"skill_w" and str((pl.skills[k] as Dictionary).get("id", "")) == sid:
-			pl.equip_skill(k, "")
-	pl.equip_skill(&"skill_w", sid)
+	if not hits:
+		for k: StringName in pl.skills.keys():   # 다른 칸에 이미 든 기술이면 그 칸을 비운다(「못 끼움」)
+			if k != &"skill_w" and str((pl.skills[k] as Dictionary).get("id", "")) == sid:
+				pl.equip_skill(k, "")
+		pl.equip_skill(&"skill_w", sid)
 	pl.rebuild_skills()
 	g.path = str((pl.skills.get(&"skill_w", {}) as Dictionary).get("path", ""))   # 전직 기술은 그 갈래여야 쓴다
-	if str((pl.skills.get(&"skill_w", {}) as Dictionary).get("id", "")) != sid:
+	if not hits and str((pl.skills.get(&"skill_w", {}) as Dictionary).get("id", "")) != sid:
 		push_error("기술을 못 끼움: " + sid)
 	var reach := float(f[5])
 	var side := Vector2(-ahead.y, ahead.x)
@@ -147,6 +159,8 @@ func _film(stand: Vector2, ahead: Vector2, f: PackedStringArray) -> void:
 			_world.combat.add_zone({"kind": "glyph", "glyph": ["bolt", "ember", "frost"][k], "r": 2.4, "time": 14.0},
 				stand + ahead * [3.0, 6.5, 4.5][k] + side * [-2.6, 1.2, 4.0][k], "skill", &"skill_e")
 	var steps: Array = [["wait", 0.9], ["key", "skill_w"]]
+	if hits:
+		steps = [["wait", 0.9], ["attack", _world.enemies[_world.enemies.size() - 1].id, 99.0]]
 	if f[2].contains("walk"):   # -walk: 쓴 뒤 걸어야 보이는 기술
 		var w1 := ahead * 5.0 + side * 3.0
 		var w2 := ahead * 1.0 - side * 6.0
@@ -155,8 +169,11 @@ func _film(stand: Vector2, ahead: Vector2, f: PackedStringArray) -> void:
 		for k in 2:
 			var w3: Vector2 = ahead * [6.0, 3.0][k] + side * [3.0, -5.0][k]
 			steps.append_array([["wait", 1.0], ["aim", w3.x, w3.y], ["key", "skill_w"]])
-	steps.append(["wait", 99.0])
-	_hand.queue(steps)
+	if f.size() > 8:
+		for st in f[8].split(";", false):
+			var c := st.split(",")
+			steps.append([c[0], float(c[1]), float(c[2]), float(c[3])] if c[0] == "drag" else [c[0], c[1] if c[0] == "key" else float(c[1])])
+	_hand.queue(steps + [["wait", 99.0]])
 	var dt := 1.0 / FPS
 	var i := -1
 	var idle := 0
@@ -170,7 +187,7 @@ func _film(stand: Vector2, ahead: Vector2, f: PackedStringArray) -> void:
 		await process_frame
 		if OS.has_environment("FILM_T"):
 			print("장 %d %s %.2f초" % [i + 1, RenderingServer.render_loop_enabled, (Time.get_ticks_usec() - t0) / 1e6])
-		if i < 0 and pl.act != Player.Act.SKILL:
+		if i < 0 and pl.act != (Player.Act.ATTACK if hits else Player.Act.SKILL):
 			idle += 1
 			if idle > int(6.0 * FPS):
 				push_error("기술이 안 나감: " + sid)
