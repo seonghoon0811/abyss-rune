@@ -26,8 +26,9 @@ void fragment() {
 	float base = smoothstep(1.1, 0.0, lpos.y);
 	float pulse = 0.85 + 0.15 * sin(TIME * 1.1 + lpos.y * 2.5 + lpos.x);
 	ALBEDO = body.rgb;
-	ROUGHNESS = 0.1;
+	// 매끈한 거울 면(거칠기 0.1)이면 각진 조각의 한 면이 통째로 하얀 판이 된다 → 결대로 거칠게(g1.3.604)
+	ROUGHNESS = 0.36 + 0.24 * n;
 	METALLIC = 0.0;
-	SPECULAR = 0.75;
+	SPECULAR = 0.45;
 	EMISSION = glow.rgb * energy * (fres * 0.7 + veins * 0.3 + base * 0.18) * pulse;
 }

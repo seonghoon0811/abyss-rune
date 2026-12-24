@@ -109,6 +109,29 @@ MOVES = {
                     [[0, "z_idle", 0.8], [0.5, "hit_chest", 0.7], [1.3, "hit_chest", 0.8], [2.0, "z_idle"]], lunges=[[1.55, 1.75, 1.4]]),
     "cr_flock": move("떼 부르고 내리꽂기", 3.4, [0, 99], 1, 14, 7, [rush(2.5, 7.0, 1.6, 1.0, 0.95)],
                      [[0, "death_a", 1.0], [1.0, "z_run", 1.4], [2.1, "crow_dive", 0.8]], lunges=[[2.3, 2.75, 5.0]], acts=[{"t": 0.8, "do": "summon", "kind": "carrion_crow", "n": 2, "r": 6, "cap": 3}]),
+    # 빛 먹은 큰 사슴(604): 뿔로 넓게 쓸고, 삼킨 빛을 게워 땅을 태우고, 머리 위로 뛰어넘어 뒤를 찍는다
+    "de_sweep": move("뿔로 쓸어 넘기기", 2.9, [0, 3.6], 3, 4, 6, [bite(1.0, 1.9, 1.5, 0.9), bite(1.85, 1.9, 1.55, 1.0, aim="player")],
+                     [[0, "de_sweep"]], lunges=[[0.86, 1.0, 1.4], [1.7, 1.85, 1.7]]),
+    "de_charge": move("뿔 낮추고 치받기", 2.9, [0, 10], 3, 5, 7, [rush(1.52, 6.2, 1.5, 1.2, 0.9)],
+                      [[0, "de_lower"], [1.38, "b_run_low", 1.3], [1.86, "b_hop", 1.0, 0.3]], lunges=[[1.4, 1.82, 5.0]]),
+    "de_spill": move("삼킨 빛 게워 내기", 2.8, [0, 12], 3, 7, 4,
+                     [lob(1.6, 1.3, 0.8, "cp_shard", 0.8, on="player", glow=0.9, linger=2.2, tick=0.6)]
+                     + [lob(1.66 + 0.1 * i, 1.15, 0.6, "cp_shard", 0.7, at=a, ang=g, glow=0.9, linger=2.2, tick=0.6) for i, (a, g) in enumerate(((3.0, 34), (4.6, -26), (6.2, 16), (3.2, -52)))],
+                     [[0, "de_spill"]]),
+    "de_leap": move("뛰어넘어 뒤 찍기", 2.6, [2, 11], 3, 6, 8, [land(1.56, 1.6, 1.2, 0.86)],
+                    [[0, "b_crouch", 1.15], [0.92, "de_bound"]], leap={"lock": 0.72, "from": 1.1, "to": 1.54, "max": 10, "h": 3.4, "past": 0.8}),
+    # 밭을 뒤엎는 것(604): 땅을 갈며 밀고 오고, 엄니로 올려 치고, 흙덩이를 퍼 던지고, 쟁기 박힌 어깨로 넘어뜨린다
+    "bo_plow": move("땅 갈아엎으며 밀고 오기", 3.4, [0, 12], 3, 5, 5,
+                    [rush(1.7, 6.6, 1.9, 1.3, 1.0)] + [lob(2.05 + 0.1 * i, 1.1, 0.6, ROCK, 1.1, at=a, ang=g) for i, (a, g) in enumerate(((2.6, 62), (2.6, -62), (4.2, 40), (4.2, -40)))],
+                    [[0, "bo_paw"], [1.52, "b_run_low", 1.2], [2.1, "b_hop", 0.9, 0.3], [2.7, "b_pant"]], lunges=[[1.54, 2.04, 5.0]]),
+    "bo_hook": move("엄니로 두 번 올려 치기", 2.7, [0, 3.2], 3, 4, 5, [bite(0.95, 1.7, 1.3, 0.8), bite(1.6, 1.8, 1.4, 1.1, aim="player")],
+                    [[0, "bo_hook"]], lunges=[[0.82, 0.95, 1.2], [1.45, 1.6, 1.5]]),
+    "bo_clod": move("흙덩이 퍼 올려 던지기", 2.6, [2, 13], 3, 6, 5,
+                    [lob(1.95, 1.45, 0.9, ROCK, 1.7, 0.9, on="player")] + [lob(1.75 + 0.14 * i, 1.2, 0.6, ROCK, 1.2, at=3.2 + 1.7 * i, ang=g) for i, g in enumerate((14, -14, 14))],
+                    [[0, "bo_clod"]]),
+    "bo_slam": move("쟁기째 옆으로 처박기", 2.8, [0, 3.6], 2, 7, 4,
+                    [bite(1.35, 1.5, 1.6, 1.3, 0.9)] + [lob(1.8 + 0.1 * i, 1.15, 0.6, ROCK, 1.0, at=a, ang=g) for i, (a, g) in enumerate(((3.6, 0), (3.4, 55), (3.4, -55)))],
+                    [[0, "bo_slam"]], lunges=[[1.16, 1.34, 1.1]]),
 }
 
 
@@ -137,11 +160,16 @@ FOES = {
                         [0.5, "st_wall", [[("st_butt", 1)], [("st_kick", 1)], [("st_slam", 1)], [("st_wall", 1)]]], eye=[1.0, 0.84, 0.66], edge=[0.95, 0.93, 0.88, 0.26, 0.03]),
     "beast_crow": beast("검은 깃 어미", "crow", 1.6, "named", [[("cr_plume", 1)], [("cr_drop", 1)], [("cr_flock", 1)], [("cr_wing", 1)]], [0.9, 1.9],
                         [0.5, "cr_flock", [[("cr_drop", 1)], [("cr_plume", 1)], [("cr_wing", 1)]]], kind="carrion_crow", edge=[0.62, 0.62, 0.68, 0.4, 0.02]),
+    "beast_deer": beast("빛 먹은 큰 사슴", "beast_deer", 1.3, "named", [[("de_charge", 1)], [("de_sweep", 2), ("de_charge", 1)], [("de_spill", 1)], [("de_leap", 1)]], [1.0, 2.0],
+                        [0.5, "de_spill", [[("de_leap", 1)], [("de_sweep", 1)], [("de_spill", 1)], [("de_charge", 1)]]], eye=[1.0, 0.92, 0.66], edge=[0.92, 0.84, 0.64, 0.5, 0.08]),
+    "beast_boar": beast("밭을 뒤엎는 것", "beast_boar", 1.24, "named", [[("bo_plow", 1)], [("bo_hook", 2), ("bo_plow", 1)], [("bo_clod", 1)], [("bo_slam", 1)]], [1.1, 2.2],
+                        [0.45, "bo_plow", [[("bo_hook", 1)], [("bo_clod", 1), ("bo_slam", 1)], [("bo_plow", 1)], [("bo_slam", 1)]]], eye=[1.0, 0.56, 0.24], edge=[0.86, 0.72, 0.56, 0.6, 0.12]),
 }
 
 POSTS = {   # 사람 아홉은 tools/named_wanderers.py, 던전과 균열의 넷은 tools/named_deep.py
     "ash_01": {"w_hunt": "beast_barq", "w_east": "beast_hunger"},
-    "ash_02": {"m_reed": "beast_reed", "m_hill": "beast_ear", "m_wall": "wall_palm", "m_cart": "debt_hard"},
+    "ash_02": {"m_farm": "beast_boar", "m_reed": "beast_reed", "m_hill": "beast_ear", "m_wall": "wall_palm", "m_cart": "debt_hard"},
+    "ash_03": {"n_forest": "beast_deer"},   # 빛 결정 숲(부탁 q_s27)이 지어지면 그리로 옮긴다
     "ash_04": {"c_town": "coffin_man", "c_keep": "tower_ion"},
     "ash_05": {"b_out": "beast_crow", "b_braz": "ash_har"},
     "ash_06": {"e_crow": "beast_cliff", "e_cave": "beast_den"},
