@@ -58,10 +58,11 @@ def link(p, c, d, up, L, r, mat=RUST):
     """사슬 고리 하나(길쭉한 고리)."""
     c, d, up = Vector(c), Vector(d).normalized(), Vector(up).normalized()
     pts = []
-    for i in range(13):
-        a = math.tau * i / 12
+    k = 12 if L > .8 else 8 if L > .45 else 6                           # 작은 고리는 화면에서 몇 점뿐이라 면을 줄인다
+    for i in range(k + 1):
+        a = math.tau * i / k
         pts.append(c + d * (math.cos(a) * L * .5 + math.copysign(L * .12, math.cos(a)) * (abs(math.cos(a)) > .3)) + up * math.sin(a) * L * .34)
-    p.tube(pts, r, mat, n=6)
+    p.tube(pts, r, mat, n=6 if L > .8 else 4 if L > .45 else 3)
 
 
 def chain(p, pts, L, r, mat=RUST):
@@ -164,7 +165,7 @@ def cn_bridge():
     """줄 다리: 길이 12m, 바닥 4m 위. 사슬 넷에 널을 매달았고 가운데가 처졌다. 양 끝은 바위 턱에 박은 버팀목."""
     p, g = Piece(), random.Random(7)
     for y in (-.85, .85):
-        chain(p, sag((-6, y, 5.2), (6, y, 5.2), 1.0), .42, .05), chain(p, sag((-6, y, 4.1), (6, y, 4.1), .85), .42, .055)
+        chain(p, sag((-6, y, 5.2), (6, y, 5.2), 1.0), .5, .05), chain(p, sag((-6, y, 4.1), (6, y, 4.1), .85), .5, .055)
         for i in range(1, 9):
             x = -6 + i * 12 / 9
             q = math.sin(math.pi * i / 9)
@@ -328,14 +329,14 @@ def cn_hut():
     """버려진 광부 오두막: 벼랑 켜를 파낸 돌집에 널 지붕. 문을 바깥에서 사슬로 감아 놓았다."""
     p, g = Piece(), random.Random(16)
     for side in (-1, 1):
-        for i in range(4):
-            for z in range(4):
-                stone(p, (side * 2.2, -1.5 + i * 1.0, .3 + z * .55), (.7, 1.05, .58), i * 4 + z + (9 if side > 0 else 40), g.uniform(-5, 5), mat=ROCK)
-    for i in range(5):
-        for z in range(4):
-            if i == 2 and z < 3:
-                continue
-            stone(p, (-1.9 + i * .95, -1.9, .3 + z * .55), (1.0, .65, .58), 70 + i * 4 + z, g.uniform(-5, 5), mat=ROCK)
+        for i in range(3):
+            for z in range(3):
+                p.box((side * 2.2, -1.35 + i * 1.3 + .3 * (z % 2), .35 + z * .74), (.7 + g.uniform(-.08, .08), 1.28, .72), ROCK, (g.uniform(-.05, .05), g.uniform(-.05, .05), g.uniform(-.07, .07)), .1)
+    for i in range(4):
+        for z in range(3):
+            x = (-1.85, -.95, .95, 1.85)[i]
+            p.box((x, -1.9, .35 + z * .74), (.9 + .1 * (z % 2), .65, .72), ROCK, (g.uniform(-.05, .05), g.uniform(-.05, .05), g.uniform(-.07, .07)), .1)
+    p.box((0, -1.9, 2.28), (2.4, .7, .4), RING, (0, .03, 0), .06)
     crag(p, (0, 2.6, 0), (6.2, 2.4, 4.6), 160, 1)
     p.box((0, -1.95, 1.0), (.95, .1, 2.0), OLD, (0, 0, 0), .02)
     for z in (.6, 1.2):
@@ -415,7 +416,43 @@ def cn_dig():
     p.save("cn_dig")
 
 
-ALL = (cn_wall_a, cn_wall_b, cn_wall_c, cn_stack, cn_bigchain, cn_anchor, cn_bridge, cn_bridge_cut, cn_winch, cn_cage, cn_house, cn_gate, cn_stall, cn_prices, cn_scabbard, cn_hut, cn_pipe,
+def cn_rubble():
+    """떨어진 켜 조각: 납작한 붉은 바위 여섯이 겹쳤다."""
+    p, g = Piece(), random.Random(21)
+    for i in range(7):
+        a, r = g.uniform(0, math.tau), g.uniform(0, .95)
+        p.box((math.cos(a) * r, math.sin(a) * r, .14 + .1 * (i % 3)), (g.uniform(.5, 1.25), g.uniform(.4, .9), g.uniform(.16, .34)), ROCK, (g.uniform(-.3, .3), g.uniform(-.3, .3), g.uniform(0, 3)), .07)
+    p.save("cn_rubble")
+
+
+def cn_vein():
+    """틈 바닥에 드러난 광맥 한 줄: 갈라진 켜 사이로 주황이 보인다. 길이 6m."""
+    p, g = Piece(), random.Random(22)
+    pts = [(-3.0 + i * .75, .55 * math.sin(i * 1.9), .12 + .1 * math.sin(i * 2.3)) for i in range(9)]
+    p.tube(pts, .26, VEIN, n=6, taper=.8)
+    for i in (2, 4, 6):
+        q = Vector(pts[i])
+        p.tube([q, q + Vector((g.uniform(-.6, .6), g.choice((-1, 1)) * g.uniform(.7, 1.3), .05))], .13, VEIN, n=5, taper=.4)
+    for i in range(12):
+        x = -3.0 + i * .55
+        p.box((x, .55 * math.sin((x + 3) / .75 * 1.9) + g.choice((-1, 1)) * g.uniform(.5, .85), .16), (g.uniform(.6, 1.1), g.uniform(.4, .7), g.uniform(.25, .5)), ROCK, (g.uniform(-.35, .35), g.uniform(-.35, .35), g.uniform(0, 3)), .06)
+    p.save("cn_vein")
+
+
+def cn_deck():
+    """줄 다리 한 칸(길이 4m, 폭 6.4m, 발판 높이 0): 굵은 사슬 둘 위에 널을 걸고 양옆에 허리 높이 사슬을 맸다. +X로 이어 붙인다."""
+    p, g = Piece(), random.Random(23)
+    for i in range(9):
+        p.box((-1.78 + i * .445, g.uniform(-.08, .08), -.04), (.4, 6.4 + g.uniform(-.25, .25), .09), OLD if i % 4 == 1 else WOOD, (g.uniform(-.015, .015), g.uniform(-.02, .02), g.uniform(-.015, .015)), .012)
+    for y in (-2.5, 2.5):
+        chain(p, [(-2, y, -.24), (2, y, -.24)], .62, .085)
+    for y in (-3.3, 3.3):
+        p.box((-1.9, y, .42), (.17, .17, 1.3), WOOD, (0, g.uniform(-.05, .05), 0), .02)
+        chain(p, sag((-1.9, y, .98), (2.1, y, .98), .26, 5), .5, .055)
+    p.save("cn_deck", both=(WOOD,))
+
+
+ALL = (cn_rubble, cn_vein, cn_deck, cn_wall_a, cn_wall_b, cn_wall_c, cn_stack, cn_bigchain, cn_anchor, cn_bridge, cn_bridge_cut, cn_winch, cn_cage, cn_house, cn_gate, cn_stall, cn_prices, cn_scabbard, cn_hut, cn_pipe,
        cn_windpole, cn_salt, cn_dig)
 
 if __name__ == "__main__":

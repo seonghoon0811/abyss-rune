@@ -14,6 +14,7 @@ import abbey_maps
 import ash_mid
 import ash_rest
 import field_index
+import chain_maps
 import forest_maps
 import ash_west
 import field_between
@@ -2073,7 +2074,7 @@ def _move_named(maps):
 
 def main():
     settle_maps.B = field_between.B = sys.modules[__name__]
-    maps = [field_01(), under_01(), *crypt_maps.build(sys.modules[__name__]), *deep_maps.build(sys.modules[__name__]), test_open(), *ash_rest.build(sys.modules[__name__]), *forest_maps.build(sys.modules[__name__]), spring_maps.build(sys.modules[__name__])] + abbey_maps.build(sys.modules[__name__]) + bulwark_maps.build(sys.modules[__name__]) + hold_maps.build(sys.modules[__name__])
+    maps = [field_01(), under_01(), *crypt_maps.build(sys.modules[__name__]), *deep_maps.build(sys.modules[__name__]), test_open(), *ash_rest.build(sys.modules[__name__]), *forest_maps.LAND.build('forest_maps'), *chain_maps.LAND.build('chain_maps'), spring_maps.build(sys.modules[__name__])] + abbey_maps.build(sys.modules[__name__]) + bulwark_maps.build(sys.modules[__name__]) + hold_maps.build(sys.modules[__name__])
     for m in maps:
         grow.grow(m, maps)
     for m in maps:

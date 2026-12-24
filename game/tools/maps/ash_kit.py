@@ -396,7 +396,7 @@ class Sheet:
     def build(self, spawn, about, clip, extra_areas=(), extra_zone=None):
         road_all = unary_union([LineString(p).buffer(w / 2) for p, w, _, _ in self.roads.values()])
         river = unary_union([LineString(r['pts']).buffer(r['w'] / 2) for r in self.rivers])
-        cross = unary_union([LineString(p).buffer(w / 2) for k, (p, w, _, _) in self.roads.items() if k.startswith('x_')])
+        cross = unary_union([LineString(p).buffer(w / 2) for k, (p, w, look, _) in self.roads.items() if k.startswith('x_') and look != 'span'])
         solid = unary_union([river, unary_union(self.solid).difference(unary_union(self.cuts))])
         areas, zones, used = [], [], Polygon()
         if extra_zone:

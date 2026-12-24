@@ -12,6 +12,7 @@ from shapely.ops import unary_union
 import ash_kit as K
 import ash_rest as R
 import forest_maps as F
+import trail_land as T
 import water
 
 ID = 'spring_01'
@@ -72,7 +73,7 @@ def place(s):
     for k, (x, y) in enumerate(((-14, -14), (-3, -19), (10, -16), (19, -6), (-20, -3))):
         s.puts([('wd_mossbed', 0, 0, k * 70, None, 0, dict(w=4.4)), ('wd_mossbed', 1.2, .8, k * 40, None, 0, dict(w=3.0)), ('ht_den', -.4, -1.6, k * 60, None, 0), ('wd_fern_b', 2.4, -1.0, k * 90, None, 0)], (n[0] + x, n[1] + y))
     s.puts([CRY(-21, -15, 2.0), CRY(23, -12, 2.6), SHROOM(3, -25), ('traveler_pack', -9, -17, 30, .5, .6), ROOT(-4, -24, 40, 10)], n)
-    mark = F.mark
+    mark = T.mark
     mark(s, 'cub_moss', (n[0], n[1] - 4), '새끼 짐승의 이끼밭')
     # 엇갈리는 방: 가운데 고인 샘을 물길 셋이 스쳐 간다
     x = C['v_cross']
@@ -103,7 +104,7 @@ def place(s):
 
 def build(b):
     K.B = b
-    s = F.Wood(ID, 341)
+    s = T.Trail(F.LAND, ID)
     s.name = '뿌리 아래 샘굴'
     for k, (name, c, r, packs, gap, fac, lv) in ROOMS.items():
         s.zone(k, name, list(Point(c).buffer(r + 16).exterior.coords)[:-1], 'cavegrass', 'cave', '', packs=packs, gap=gap, faction=fac)
@@ -114,6 +115,7 @@ def build(b):
         s.way(K.smooth(pts), w)
     place(s)
     walk = unary_union(s.open).buffer(2).buffer(-2)
+    T.litter(s, walk, ('glow_shrooms', ('wd_mossbed', 2.4), 'wd_fern_b', ('wd_crystal', .9), ('wd_leak', 2.6), 'wd_paving', ('wd_mossbed', 1.6)))
     s.solid.append(everything.buffer(60).difference(walk))
     m = s.build((-4.0, 2.0), '거목 뿌리 밑으로 이어진 물의 굴. 물이 깊은 샘에서 들머리 쪽으로 거꾸로 오른다.', everything)
     m.update(theme='under', depth='지하', _note='tools/maps/spring_maps.py로 만든 파일')

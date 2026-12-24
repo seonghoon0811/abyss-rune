@@ -25,7 +25,7 @@ const BED_ZONE := {"z0": "camp", "z1": "ruin_wall", "z2": "farm", "z3": "ruin_wa
 const MUSIC_ZONE := {"z0": "camp", "z1": "field", "z2": "field", "z3": "field_dark", "z4": "field", "z5": "field", "z6": "field",
 	"z7": "field_dark", "z8": "field_dark", "z9": "field_dark", "z10": "field_dark"}
 ## 구역 이름에 든 낱말 → 바탕 소리(g1.3.423). 앞에서부터 먼저 맞는 것. BED_ZONE(옛 들판 id)이 있으면 그것이 먼저.
-const PLACE_WORD := [["뿌리 굴", "forest"], ["이끼", "forest"], ["거꾸로 비친 못", "lake"], ["이벤", "dark_wood"], ["능선", "heights"], ["도관이 새는", "forest"], ["야영지", "camp"], ["선발대", "fort"], ["화로", "brazier"], ["불탄", "burnt"], ["불 놓은", "burnt"],
+const PLACE_WORD := [["도관이 새는", "forest"], ["협곡", "heights"], ["줄마루", "heights"], ["광맥", "quarry"], ["도관", "ruin_wall"], ["사슬", "raider"], ["오두막", "quarry"], ["뿌리 굴", "forest"], ["이끼", "forest"], ["거꾸로 비친 못", "lake"], ["이벤", "dark_wood"], ["능선", "heights"], ["야영지", "camp"], ["선발대", "fort"], ["화로", "brazier"], ["불탄", "burnt"], ["불 놓은", "burnt"],
 	["소금", "salt"], ["가라앉은", "sunken"], ["습지", "lake"], ["갈대", "lake"], ["나루", "lake"], ["물 먹은", "lake"], ["저수", "lake"],
 	["여울", "river"], ["다리", "river"], ["강", "river"], ["물레방아", "river"], ["광석", "quarry"], ["돌 깎", "quarry"], ["구멍", "quarry"],
 	["굴", "quarry"], ["광산", "mine_mouth"], ["발굴", "dig"], ["벼랑", "heights"], ["고개", "heights"], ["고갯", "heights"], ["언덕", "heights"],

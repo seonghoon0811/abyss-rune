@@ -49,6 +49,12 @@ const MATS := {
 	"levy_cloth": {"alb": 78, "tex": "canvas", "uv": 0.8, "tint": Color(0.33, 0.325, 0.33), "sat": 0.2},
 	"levy_rune": {"alb": 92, "tex": "stone_block", "uv": 0.6, "tint": Color(0.5, 0.47, 0.43), "sat": 0.2},
 	"levy_dead_glass": {"color": Color(0.2, 0.19, 0.175), "rough": 0.42},
+	# 사슬 황무지(canyon_kit): 층진 붉은 벼랑, 그 틈의 광맥, 녹슨 큰 사슬, 붉은 먼지, 마른 소금 판
+	"canyon_rock": {"alb": 100, "tex": "cliff_rock", "uv": 0.2, "tint": Color(0.62, 0.43, 0.34), "sat": 0.5, "fill": 0.1},
+	"canyon_dust": {"alb": 104, "tex": "ground_dirt", "uv": 0.31, "tint": Color(0.62, 0.42, 0.31), "sat": 0.5, "grime": 0.0},
+	"canyon_vein": {"shader": "rune_carve", "body": Color(0.15, 0.07, 0.04), "glow": Color(1.0, 0.42, 0.11), "energy": 1.4, "params": {"alive": 0.5}},
+	"chain_rust": {"alb": 84, "tex": "cliff_rock", "uv": 0.9, "tint": Color(0.46, 0.33, 0.26), "sat": 0.45, "grime": 0.6},
+	"salt_red": {"alb": 128, "tex": "cliff_rock", "uv": 0.5, "tint": Color(0.68, 0.42, 0.37), "sat": 0.45},
 	"rift_rock": {"alb": 96, "tex": "cliff_rock", "uv": 0.36, "tint": Color(0.5, 0.44, 0.5), "sat": 0.3, "fill": 0.06},   # 작은 심연의 찢긴 켜(rift_kit)
 	"mono_stone": {"alb": 104, "tex": "cliff_rock", "uv": 0.34, "tint": Color(0.6, 0.55, 0.49), "sat": 0.34},   # 통돌 기둥·룬 문(mono_kit)
 	"mono_core": {"color": Color(0.26, 0.17, 0.1), "metal": 0.7, "rough": 0.55},
@@ -172,6 +178,7 @@ const MATS := {
 	# 잿불 야영지 2판(tools/assets/camp_kit2.py, g1.3.77): 폐허에서 걷어 온 판돌 기와 · 지붕을 기운 고대 합금 판(집 안에 들면 옅게) · 쪽지·빨래 천
 	"roof_slate": {"alb": 78, "tex": "stone_floor", "uv": 0.7, "tint": Color(0.34, 0.33, 0.33), "sat": 0.2},
 	"roof_alloy": {"color": Color(0.38, 0.37, 0.35), "metal": 0.45, "rough": 0.6},   # 0.44는 고급 그래픽에서 지붕 위 흰 종이처럼 떴음(g1.3.77 캡처)
+	"chalk_line": {"color": Color(0.55, 0.53, 0.49), "rough": 0.95},
 	"parchment": {"color": Color(0.62, 0.56, 0.45), "rough": 0.9},
 	# 고리 바닥 판: 바닥에선 새까만 판이 '판 위 그림'처럼 떠 보여(g1.3.77 첫 캡처) 돌 질감 있는 짙은 회색으로 · 바닥 룬 빛은 선돌 홈의 절반
 	"rt_floor": {"alb": 80, "tex": "stone_floor", "uv": 0.3, "tint": Color(0.3, 0.3, 0.32), "sat": 0.1, "grime": 0.0},
@@ -208,7 +215,8 @@ const MODEL_SAT := {
 }
 
 ## 플레이어를 가릴 만큼 큰 모델 → 가림 처리 재질을 쓸 수 있다(배치할 때 occ = true).
-const TALL := ["eg_pylon", "eg_bar", "eg_queue", "wd_tree_a", "wd_tree_b", "wd_tree_c", "wd_walk", "wd_walk_cut", "wd_house", "wd_hut", "wd_weave", "wd_rootarch", "wd_rootwall", "wd_crystal", "wd_crystal_cloth", "wd_tablet", "wd_lampstub", "wd_trap", "wd_pen", "wd_bridle", "wd_sign",
+const TALL := ["cn_wall_a", "cn_wall_b", "cn_wall_c", "cn_stack", "cn_anchor", "cn_bridge_cut", "cn_cage", "cn_house", "cn_gate", "cn_stall", "cn_prices", "cn_hut", "cn_pipe", "cn_windpole", "cn_winch",
+	"eg_pylon", "eg_bar", "eg_queue", "wd_tree_a", "wd_tree_b", "wd_tree_c", "wd_walk", "wd_walk_cut", "wd_house", "wd_hut", "wd_weave", "wd_rootarch", "wd_rootwall", "wd_crystal", "wd_crystal_cloth", "wd_tablet", "wd_lampstub", "wd_trap", "wd_pen", "wd_bridle", "wd_sign",
 	"tr_wind", "tr_bolt", "tr_char", "tr_pollard", "bo_split", "bo_scale", "bo_worn", "dead_tree_a", "dead_tree_b", "dead_tree_c", "dead_pine_a", "dead_pine_b", "dead_pine_c", "boulder_big", "rock_dark_a", "rock_dark_b",
 	"rock_moss_set", "rock_dark_a_lo", "rock_dark_b_lo", "rock_grey_lo", "cave_rock_a", "cave_rock_b", "cave_rock_c", "crag_a", "crag_b", "crag_c", "mono_a", "mono_b", "mono_c", "mono_gate", "uv_house_a", "uv_house_b", "uv_house_c", "uv_shack", "uv_clod", "uv_street", "rf_fin_a", "rf_fin_b", "rf_ear", "rf_hung", "rf_twist_wall", "rf_well", "rc_blades", "rc_columns", "rc_geode", "rc_bell", "rc_eaten", "rc_shell", "wk_crush", "wk_refine", "wk_engrave", "wk_rig", "wk_rack", "fd_blind", "fd_fences", "fd_debt", "fd_firebreak", "fd_mirror", "fd_crushed", "fd_boardwalk", "fd_trough", "fd_mapboard", "fd_ropeford", "fd_jetty", "fd_waterlift", "fd_lookout", "fd_rangepost", "mk_crib", "mk_props", "mk_slabfall", "mk_dam", "mk_face", "mk_face_b", "mk_tally", "mk_board", "mk_chute", "mk_plate", "ps_stalls", "ps_mast", "ps_gate", "lv_tent", "lv_standard", "lv_wagon", "lv_frame",
 	"ruin_wall_tall", "ruin_wall_half", "ruin_wall_mid", "ruin_wall_window", "ruin_corner", "ruin_tower", "rune_stone",
@@ -264,6 +272,11 @@ const GROUND := {
 	# 빛 결정 숲의 보통 땅: 같은 이끼지만 스스로 빛나지 않는다(빛에는 임자가 있다 — 결정·땅 금·밟은 자리)
 	"wood": {"alb": 122, "a": "ground_moss", "b": "ground_dirt", "sa": 3.6, "sb": 3.2, "ta": Color(0.50, 0.63, 0.52),
 		"tb": Color(0.52, 0.51, 0.45), "mix": 0.5, "macro": 0.34, "sat": 0.55, "cover": 0.75, "cover_rim": 0.2, "lock": 1.0, "wet": 0.4, "deep": 1.5},
+	# 사슬 황무지: 켜가 드러난 붉은 바위 바닥에 붉은 먼지가 쌓였다. 풀·이끼 없음
+	"canyon": {"alb": 118, "a": "cliff_rock", "b": "ground_dirt", "sa": 7.0, "sb": 3.0, "ta": Color(0.66, 0.49, 0.41),
+		"tb": Color(0.60, 0.42, 0.33), "mix": 0.55, "macro": 0.34, "sat": 0.55, "cover": 0.0, "lock": 1.1, "wet": 0.1, "deep": 1.7},
+	"canyon_outer": {"alb": 90, "a": "ground_dirt", "b": "cliff_rock", "sa": 3.2, "sb": 6.0, "ta": Color(0.46, 0.33, 0.27),
+		"tb": Color(0.42, 0.31, 0.26), "mix": 0.3, "macro": 0.3, "sat": 0.5},
 	"dig": {"alb": 120, "a": "ground_farm", "b": "cliff_rock", "sa": 2.8, "sb": 7.0, "ta": Color(0.56, 0.5, 0.42),
 		"tb": Color(0.5, 0.46, 0.4), "mix": 0.4, "macro": 0.3, "sat": 0.45, "cover": 0.45, "cover_rim": 0.3, "lock": 1.0, "wet": 0.25, "deep": 1.6},
 	"mine": {"alb": 96, "a": "cliff_rock", "b": "ground_trail", "sa": 6.5, "sb": 3.0, "ta": Color(0.6, 0.53, 0.46),

@@ -83,7 +83,16 @@
       "kind": "region",
       "name": "사슬 황무지",
       "lv": "23~28",
-      "ready": false,
+      "map": "chain_01",
+      "sheets": [
+        "chain_01",
+        "chain_02",
+        "chain_03",
+        "chain_04",
+        "chain_05",
+        "chain_06",
+        "chain_07"
+      ],
       "at": [
         430,
         505
@@ -92,8 +101,8 @@
       "about": "주황 광맥이 드러난 협곡. 사슬 약탈단의 성채가 있다. 절벽은 이 지역에만.",
       "gate": {
         "kind": "people",
-        "why": "협곡 어귀를 약탈단이 지키고, 협곡을 건너는 줄은 끊겨 있다.",
-        "how": "1막을 마치면 줄지기가 첫 줄을 다시 잇는다."
+        "why": "협곡 어귀를 약탈단이 지키고, 틈을 건너는 줄 셋 가운데 하나만 이어져 있다.",
+        "how": "레벨 14부터 들어설 수 있고, 23은 되어야 싸울 만하다."
       }
     },
     {
@@ -148,7 +157,6 @@
       "name": "뿌리 굴",
       "to": "spring",
       "parent": "r2",
-      "ready": false,
       "at": [
         470,
         85
@@ -345,7 +353,7 @@
       "kind": "dungeon",
       "name": "뿌리 아래 샘굴",
       "lv": "21~24",
-      "ready": false,
+      "map": "spring_01",
       "at": [
         320,
         90
@@ -1027,12 +1035,6 @@
   "zones": {
     "ash_01": {"z0": [1, 1], "z13": [1, 1], "w_ham": [1, 3], "w_north": [1, 3], "w_south": [1, 3], "w_mill": [3, 5], "w_orch": [3, 5], "w_hunt": [3, 5], "w_bridge": [4, 5], "w_war": [5, 6], "w_beacon": [5, 6], "w_burn": [5, 6], "w_post": [5, 6], "w_east": [6, 8]},
     "ash_02": {"z11": [5, 5], "m_light": [5, 5], "m_cross": [6, 7], "m_past": [6, 8], "m_farm": [6, 8], "m_pilg": [6, 8], "m_reed": [7, 9], "m_gate": [7, 9], "m_wall": [8, 10], "m_hill": [8, 10], "m_cart": [9, 11]},
-    "wood_01": {"t_gate": [19, 20], "t_glow": [19, 21], "t_blue": [20, 20], "t_hunt": [20, 22]},
-    "wood_02": {"t_gate": [19, 20], "t_blue": [20, 20], "t_hunt": [20, 22]},
-    "wood_03": {"t_glow": [19, 21], "t_giant": [20, 22], "t_spring": [21, 22], "t_ridge": [23, 24]},
-    "wood_04": {"t_glow": [19, 21], "t_blue": [20, 20], "t_giant": [20, 22], "t_hunt": [20, 22], "t_pond": [21, 22], "t_spring": [21, 22]},
-    "wood_05": {"t_giant": [20, 22], "t_spring": [21, 22], "t_iben": [22, 24], "t_ridge": [23, 24], "t_edge": [23, 24]},
-    "wood_06": {"t_pond": [21, 22], "t_spring": [21, 22], "t_iben": [22, 24], "t_quiet": [22, 23], "t_edge": [23, 24]},
     "ash_03": {"n_forest": [5, 7], "n_hunt": [6, 8], "n_ford": [5, 7], "n_wind": [6, 8], "n_field": [3, 5], "z12": [5, 5]},
     "ash_04": {"c_barr": [10, 12], "c_keep": [11, 13], "c_north": [11, 13], "c_town": [9, 12]},
     "ash_05": {"b_craft": [10, 12], "b_braz": [11, 13], "b_crypt": [13, 15], "b_out": [11, 13]},
@@ -1041,6 +1043,21 @@
     "ash_08": {"l_barn": [7, 9], "l_lake": [8, 11], "l_ferry": [6, 8], "l_low": [6, 8]},
     "ash_09": {"g_tower": [4, 6], "g_salt": [5, 7], "g_fold": [5, 7], "g_quarry": [6, 8], "g_field": [3, 5], "g_river": [5, 7]},
     "ash_10": {"p_pass": [1, 1], "p_inn": [1, 1], "p_dark": [1, 1], "p_cart": [1, 1], "p_hill": [1, 2], "p_gleam": [1, 1]},
+    "ash_11": {"h_fire": [26, 28], "h_gate": [27, 28], "h_watch": [24, 26], "h_house": [25, 27], "h_queue": [24, 26]},
+    "wood_01": {"t_gate": [19, 20], "t_glow": [19, 21], "t_blue": [20, 20], "t_hunt": [20, 22]},
+    "wood_02": {"t_gate": [19, 20], "t_blue": [20, 20], "t_hunt": [20, 22]},
+    "wood_03": {"t_glow": [19, 21], "t_giant": [20, 22], "t_spring": [21, 22], "t_ridge": [23, 24]},
+    "wood_04": {"t_glow": [19, 21], "t_blue": [20, 20], "t_giant": [20, 22], "t_hunt": [20, 22], "t_pond": [21, 22], "t_spring": [21, 22]},
+    "wood_05": {"t_giant": [20, 22], "t_spring": [21, 22], "t_iben": [22, 24], "t_ridge": [23, 24], "t_edge": [23, 24]},
+    "wood_06": {"t_pond": [21, 22], "t_spring": [21, 22], "t_iben": [22, 24], "t_quiet": [22, 23], "t_edge": [23, 24]},
+    "chain_01": {"w_mouth": [23, 24], "w_line": [23, 25], "w_vein": [23, 25], "w_pipe": [24, 26]},
+    "chain_02": {"w_mouth": [23, 24], "w_vein": [23, 25], "w_mine": [24, 26], "w_pipe": [24, 26], "w_hut": [25, 26]},
+    "chain_03": {"w_line": [23, 25], "w_vein": [23, 25], "w_pipe": [24, 26], "w_market": [25, 27], "w_tower": [25, 27], "w_red": [26, 27]},
+    "chain_04": {"w_vein": [23, 25], "w_pipe": [24, 26], "w_market": [25, 27], "w_keep": [26, 28], "w_hut": [25, 26], "w_red": [26, 27]},
+    "chain_05": {"w_market": [25, 27], "w_keep": [26, 28], "w_hut": [25, 26], "w_gate": [27, 28]},
+    "chain_06": {"w_market": [25, 27], "w_tower": [25, 27], "w_red": [26, 27]},
+    "chain_07": {"w_market": [25, 27], "w_keep": [26, 28], "w_red": [26, 27], "w_gate": [27, 28]},
+    "spring_01": {"v_mouth": [21, 21], "v_fork": [21, 22], "v_veil": [21, 22], "v_moss": [22, 23], "v_cross": [22, 23], "v_blind": [22, 23], "v_bone": [22, 23], "v_den": [23, 24], "v_carve": [24, 24], "v_way": [21, 23]},
     "field_01": {
       "z0": [
         1,

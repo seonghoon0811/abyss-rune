@@ -12,7 +12,7 @@ IDS = ('interact', 'lamp', 'reward', 'settle', 'exit')
 
 
 def is_sheet(m):
-    return m['id'].startswith(('ash_', 'wood_'))
+    return m['id'].startswith(('ash_', 'wood_', 'chain_'))
 
 
 def _step_off(m, at):

@@ -9,16 +9,13 @@
 싸울 만한 빈터가 사이사이 열린다. 물건은 길 위가 아니라 길에서 파인 자리(화면 위쪽)에 놓아 걸음을 막지 않는다.
 적: 빛을 마신 짐승(glade) · 이벤이 굴레를 씌운 짐승(bridled). 도관에 가까울수록 세다."""
 import math
-import random
 
-import shapely
-import shapely.ops
-from shapely.geometry import LineString, Point, Polygon, box
-from shapely.ops import unary_union
+from shapely.geometry import LineString, Point
 
-import ash_kit as K
 import ash_rest as R
+import trail_land as T
 import water
+from trail_land import mark
 
 IDS = ('wood_01', 'wood_02', 'wood_03', 'wood_04', 'wood_05', 'wood_06')
 MOUTH = (103.0, -692.0)          # 들판(ash_03)에서 넘어오는 자리
@@ -69,57 +66,6 @@ ABOUT = {
     'wood_06': '물이 뿌리를 타고 거꾸로 오르는 굴의 들머리. 북쪽 끝에서 땅 밑 도관이 샌다.'}
 
 
-def ids_in(sid):
-    """이 장에 드는 구역."""
-    b = box(*BOUNDS[sid])
-    return [k for k in ZONES if b.contains(Point(C[k]))]
-
-
-def cell(k):
-    """구역 땅: 다른 구역보다 이 구역 가운데에 가까운 곳(빈터가 넓은 구역일수록 조금 더 가진다)."""
-    p = box(-1100, -2900, 1000, -560)
-    for j in ZONES:
-        if j == k:
-            continue
-        a, b = C[k], C[j]
-        d = math.dist(a, b)
-        t = .5 + (ZONES[k][2] - ZONES[j][2]) / d * .9
-        ux, uy = (b[0] - a[0]) / d, (b[1] - a[1]) / d
-        m = (a[0] + ux * d * t, a[1] + uy * d * t)
-        q = [(m[0] - uy * 4000, m[1] + ux * 4000), (m[0] + uy * 4000, m[1] - ux * 4000)]
-        p = p.intersection(Polygon([q[0], q[1], (q[1][0] - ux * 4000, q[1][1] - uy * 4000), (q[0][0] - ux * 4000, q[0][1] - uy * 4000)]))
-    return p
-
-
-CELLS = {k: cell(k) for k in ZONES}
-PATHS = {k: (K.smooth(p), w) for k, (p, w) in WAYS.items()}
-
-
-def seams():
-    """큰길이 장의 경계를 넘는 자리 → ash_rest.LINKS와 같은 꼴."""
-    out = [('ash_03', 'wood_01', MOUTH, (0, -1), '빛 결정 숲', '잿빛 들판')]
-    ids = list(BOUNDS)
-    for i, a in enumerate(ids):
-        for b in ids[i + 1:]:
-            A, B = box(*BOUNDS[a]), box(*BOUNDS[b])
-            e = A.boundary.intersection(B.boundary)
-            for name, (pts, _) in PATHS.items():
-                hit = LineString(pts).intersection(e.buffer(.05))
-                if hit.is_empty:
-                    continue
-                q = hit.centroid
-                vert = abs(e.bounds[2] - e.bounds[0]) < 1
-                c = B.centroid
-                d = (1 if c.x > q.x else -1, 0) if vert else (0, 1 if c.y > q.y else -1)
-                za, zb = (next(ZONES[z][0] for z in s) for s in ([z for z in ('t_' + n for n in name.split('_')) if B.contains(Point(C[z]))] or ids_in(b),
-                                                              [z for z in ('t_' + n for n in name.split('_')) if A.contains(Point(C[z]))] or ids_in(a)))
-                out.append((a, b, (round(q.x, 1), round(q.y, 1)), d, za + ' 쪽', zb + ' 쪽'))
-    return out
-
-
-if not any(ln[1] == 'wood_01' for ln in R.LINKS):          # 스크립트로 바로 돌리면 이 파일이 두 번 읽힌다
-    R.LINKS += seams()
-
 # ------------------------------------------------------------------ 물건
 T_ = lambda k, x, y, a=0: (f'wd_tree_{k}', x, y, a, .7, 9.0)
 FERN = lambda x, y, a=0: ('wd_fern', x, y, a, None, 0)
@@ -152,124 +98,6 @@ SCENES = {
 }
 
 
-LEAN = ('wd_crystal', 'wd_sapling', 'wd_tree_a', 'wd_tree_b', 'wd_tree_c')      # 빛 쪽(북)으로 자란 것: 어디에 놓든 같은 쪽을 본다
-
-
-class Wood(K.Sheet):
-    """막힌 숲에 길을 내는 장. ways(걷는 땅)를 모아 두었다가 나머지를 모두 막는다."""
-
-    def __init__(self, id_, seed):
-        super().__init__(id_, '빛 결정 숲', seed)
-        self.open, self.lines = [], []        # 걷는 땅 조각 · 길 가운데 줄 [(LineString, 폭)]
-
-    def put(self, m, c, yaw=0, *a, **k):
-        return super().put(m, c, 90 + self.rng.uniform(-14, 14) if m in LEAN else yaw, *a, **k)
-
-    def way(self, pts, w):
-        ln = LineString(pts)
-        self.lines.append((ln, w))
-        self.open.append(ln.buffer(w / 2))
-
-    def glade(self, c, r):
-        self.open.append(K.lump(c, r / .97, self.rng, 11))
-
-    def islands(self, walk):
-        """숲 바닥 안의 줄기: 넓은 데마다 외따로 선 나무. 길은 비우고, 나무 사이로 5m는 남긴다."""
-        ways = unary_union([LineString(p).buffer(w / 2 + 3.4) for p, w, _, _ in self.roads.values()])
-        deep = walk.buffer(-3.8).difference(ways)
-        x0, y0, x1, y1 = walk.bounds
-        n = 0
-        for _ in range(int(deep.area / 9)):
-            c = (self.rng.uniform(x0, x1), self.rng.uniform(y0, y1))
-            if not deep.contains(Point(c)) or any(t.contains(Point(c)) for t in self.taken) or any(math.dist(c, m['at']) < 11 for m in self.markers):
-                continue
-            if self.put(self.rng.choice(('wd_tree_a', 'wd_tree_b', 'wd_tree_c')), c, 0, .8, 9.0):
-                self.taken.append(Point(c).buffer(6.5))
-                n += 1
-                for k in range(3):
-                    t = self.rng.uniform(0, math.tau)
-                    self.put(('wd_fern', 'wd_mossbed', 'wd_fern_b')[k], (c[0] + math.cos(t) * 1.7, c[1] + math.sin(t) * 1.7), self.rng.uniform(0, 360))
-        print('  외딴 줄기', self.id, n)
-
-
-def zone_of(p):
-    return next((k for k, q in CELLS.items() if q.contains(Point(p))), 't_gate')
-
-
-def trails(s, b):
-    """줄기 덩이 사이 길: 흔들린 격자의 점들을 이웃끼리 잇되 셋 가운데 하나는 끊어, 갈라졌다 다시 만나게 한다."""
-    r = s.rng
-    x0, y0, x1, y1 = b
-    G = 43.0
-    nx, ny = round((x1 - x0 - 44) / G), round((y1 - y0 - 44) / G)
-    gx, gy = (x1 - x0 - 44) / nx, (y1 - y0 - 44) / ny
-    N = {(i, j): (x0 + 22 + (i + .5) * gx + r.uniform(-11, 11), y0 + 22 + (j + .5) * gy + r.uniform(-11, 11)) for i in range(nx) for j in range(ny)}
-    for (i, j), p in N.items():
-        z = ZONES[zone_of(p)]
-        if r.random() < z[10]:
-            s.glade(p, r.uniform(9.5, 15.5))
-        for q in ((i + 1, j), (i, j + 1), (i + 1, j + 1) if (i + j) % 2 else (i - 1, j + 1)):
-            if q in N and r.random() < (.68 if q[0] == i or q[1] == j else .16):
-                a, c = p, N[q]
-                L = math.dist(a, c)
-                n = ((a[1] - c[1]) / L, (c[0] - a[0]) / L)
-                k = r.uniform(-7, 7)
-                m = ((a[0] + c[0]) / 2 + n[0] * k, (a[1] + c[1]) / 2 + n[1] * k)
-                s.way(K.smooth([a, m, c]), r.uniform(*z[9]))
-
-
-def pockets(s, clip):
-    """장면 자리: 길 옆(화면 위쪽)을 파고 그 안에 놓는다. 길은 그대로 비고, 물건은 줄기에 가리지 않는다."""
-    r = s.rng
-    out = []
-    busy = [Point(m['at']).buffer(9) for m in s.markers] + s.taken
-    lines = [(LineString(p), w) for p, w, _, _ in s.roads.values()] + s.lines
-    for z in ZONES:
-        ground = CELLS[z].intersection(clip).buffer(-6)
-        if ground.is_empty or z not in SCENES or ground.area < 3000:
-            continue
-        near = [(ln, w) for ln, w in lines if ln.intersects(ground)]
-        share = ground.area / CELLS[z].intersection(LAND).area
-        jobs = [(rad, g, k) for k, (rad, n, g) in enumerate(SCENES[z]) for _ in range(max(1, round(n * share)) if share > .12 else round(n * share))]
-        gap = math.sqrt(ground.area / max(1, len(jobs))) * .72
-        for k in range(3):                              # 같은 장면이 이어 나오지 않게 섞는다
-            r.shuffle(jobs)
-        put = []
-        for rad, g, kind in jobs:
-            for t in range(900):
-                ln, w = near[r.randrange(len(near))]
-                d = r.uniform(3, max(3.1, ln.length - 3))
-                a, b = ln.interpolate(d - 1), ln.interpolate(d + 1)
-                L = math.hypot(b.x - a.x, b.y - a.y) or 1
-                nx, ny = -(b.y - a.y) / L, (b.x - a.x) / L
-                if nx + ny > 0:                         # 화면 위쪽 = (-x, -y)
-                    nx, ny = -nx, -ny
-                if nx + ny > -.35:
-                    continue
-                q = ln.interpolate(d)
-                c = (q.x + nx * (w / 2 + rad * .72), q.y + ny * (w / 2 + rad * .72))
-                gg = gap * (1 - .5 * t / 900)
-                if not ground.contains(Point(c)) or any(math.dist(c, e) < (gg if kk != kind else gg * 1.7) for e, kk in put) or any(b_.intersects(Point(c).buffer(rad + 1)) for b_ in busy):
-                    continue
-                if any(l2.distance(Point(c)) < w2 / 2 + rad * .55 for l2, w2 in lines if l2 is not ln):
-                    continue                            # 다른 길을 막지 않는다
-                put.append((c, kind))
-                busy.append(Point(c).buffer(rad + 1))
-                s.open.append(K.lump(c, rad + .8, r, 9))
-                out.append((c, g))
-                break
-        print('  장면 %s %s: %d/%d' % (s.id, ZONES[z][0], len(put), len(jobs)))
-    return out
-
-
-LAND = unary_union([box(*b) for b in BOUNDS.values()])
-
-
-def mark(s, i, at, name, r=2.0, **kw):
-    """이야기 자리(스토리 스레드가 퀘스트에서 부르는 표식)."""
-    s.markers.append(dict(id=i, type='spot', at=[float(at[0]), float(at[1])], name=name, **kw))
-
-
 # ------------------------------------------------------------------ 장마다 손으로 놓는 자리
 def gate(s):
     s.lamp('t_lamp_mouth', (116, -738), '숲 어귀')
@@ -293,8 +121,8 @@ def gate(s):
     mark(s, 'herb_camp', herb, '약초꾼 자리')
     for k, c in enumerate(((-30, -905), (-196, -1098), (-262, -1206))):
         s.glade((c[0] + 2.5, c[1] + 2.5), 9)
-        near = min(WAYS, key=lambda w: LineString(PATHS[w][0]).distance(Point(c)))
-        q = LineString(PATHS[near][0])
+        near = min(WAYS, key=lambda w: LineString(LAND.paths[w][0]).distance(Point(c)))
+        q = LineString(LAND.paths[near][0])
         q = q.interpolate(q.project(Point(c)))
         s.way([(q.x, q.y), (c[0] + 3, c[1] + 3)], 7)
         s.put('wd_crystal', c, 20, .8, 1.9, force=True, w=3.0)
@@ -327,7 +155,7 @@ def giants(s):
         q = (c[0] + x, c[1] + y)
         s.landmarks.append(dict(id=f'giant_{i}', look='giant_tree', at=[round(q[0], 1), round(q[1], 1)], r=2.6, h=22, model=m, yaw=a, name='이끼 낀 거목'))
         s.glade((q[0] + 5, q[1] + 5), 19)
-        near = LineString(PATHS['glow_giant' if y > 0 else 'giant_ridge' if x < -100 else 'giant_spring'][0])
+        near = LineString(LAND.paths['glow_giant' if y > 0 else 'giant_ridge' if x < -100 else 'giant_spring'][0])
         p = near.interpolate(near.project(Point(q)))
         s.way([(p.x, p.y), (q[0] + 8, q[1] + 8)], 9)
         s.taken.append(Point(q).buffer(9.5))
@@ -343,10 +171,10 @@ def giants(s):
 
 def hunters(s):
     c = C['t_hunt']
-    for x, y, a in ((-13, -11, 45), (9, -15, 60)):
+    for x, y, a in ((-9, -6, 45), (5, -10, 60)):
         s.put('wd_walk', (c[0] + x, c[1] + y), a, .9, 9.0, force=True)
         s.taken.append(Point(c[0] + x, c[1] + y).buffer(3.4))
-    s.puts([('wd_walk_cut', -2, -13, 0, None, 0), ('fire_pit', 6, 2, 0, .8, .5, W(1.4)), ('log_bench', 8.6, 3.4, 30, None, 0), ('hide_rack', -14, 4, 80, .8, 1.8), ('camp_tent', 14, -4, 0, 2.0, 2.3), ('crate', 11, 4, 20, .5, .9, W(.9))], c)
+    s.puts([('wd_walk_cut', -2.4, -9, 0, None, 0), ('fire_pit', 6, 2, 0, .8, .5, W(1.4)), ('log_bench', 8.6, 3.4, 30, None, 0), ('hide_rack', -9, 2.6, 80, .8, 1.8), ('camp_tent', 11.6, -5.4, 0, 2.0, 2.3), ('crate', 9.6, -2.2, 20, .5, .9, W(.9))], c)
     s.taken.append(Point(c).buffer(9))
     mark(s, 'hunter_camp', c, '사냥꾼 야영 터')
     s.lamp('t_lamp_hunt', (c[0] + 14, c[1] + 12), '사냥꾼의 나무다리')
@@ -428,134 +256,26 @@ LAY = {'wood_01': gate, 'wood_02': village, 'wood_03': giants, 'wood_04': hunter
 water.COVER.update({'wood_04': {'t_pond': ('water', .16)}, 'wood_06': {'t_spring': ('water', .2)}})
 
 
-def join(s, walk, roads, clip):
-    """큰길에서 떨어진 길 토막을 가장 가까운 데로 잇는다(막다른 섬이 남지 않게)."""
-    for _ in range(60):
-        parts = K.polys(walk)
-        main = unary_union([p for p in parts if p.intersects(roads)])
-        lone = [p for p in parts if not p.intersects(roads) and p.area > 200]
-        if not lone:
-            return walk
-        p = min(lone, key=lambda q: q.distance(main))
-        a, c = shapely.ops.nearest_points(p, main)
-        d = max(.1, a.distance(c))
-        ux, uy = (c.x - a.x) / d * 6, (c.y - a.y) / d * 6
-        walk = unary_union([walk, LineString([(a.x - ux, a.y - uy), (c.x + ux, c.y + uy)]).buffer(s.rng.uniform(4.0, 5.0)).intersection(clip)])
-    return walk
-
-
-def sheet(b, sid):
-    K.B = b
-    s = Wood(sid, 300 + int(sid[-2:]))
-    s.quiet = []
-    B0 = BOUNDS[sid]
-    X0, Y0, X1, Y1 = B0
-    here = box(*B0)
-    for k, (pts, w) in PATHS.items():
-        for n, ln in enumerate(K.lines(LineString(pts).intersection(here.buffer(38, join_style=2)))):
-            if ln.length > 12:
-                s.road(f'{k}{n or ""}', list(ln.coords), w, 'trail', 'wood', soft=False)
-    s.taken += [Point(at).buffer(17) for a, b_, at, *_ in R.LINKS if sid in (a, b_)]
-    for z in ZONES:
-        name, c, rad, air, look, packs, gap, fac, lv, _, _ = ZONES[z]
-        part = CELLS[z].intersection(here)
-        if part.area < 400:
-            continue
-        n = max(1, round(packs * part.area / CELLS[z].intersection(LAND).area))
-        s.zone(z, name, list(part.exterior.coords)[:-1], look, 'rocks' if z == 't_ridge' else 'wood', 'gravel' if z in ('t_ridge', 't_quiet') else 'moss', air=air, gap=gap, packs=n, faction=fac)
-        if here.contains(Point(c)):
-            s.glade(c, rad)
-    s.zones[-1]['poly'] = here.buffer(40, join_style=2)
-    LAY[sid](s)
-    rim = [K.lump((x, y), s.rng.uniform(11, 19), s.rng) for x, y in [(i, e) for e in (Y0, Y1) for i in range(X0, X1 + 20, 24)] + [(e, i) for e in (X0, X1) for i in range(Y0, Y1 + 20, 24)]]
-    ways = unary_union([LineString(p).buffer(w / 2 + 2) for p, w, _, _ in s.roads.values()])
-    clip = R.link(s, here.difference(unary_union(rim).difference(ways)))
-    seen = set()
-    for m in s.markers:                                  # 한 경계를 두 길이 넘으면 id가 겹친다 → 세로 자리까지 적는다
-        if m['type'] == 'walk':
-            if m['id'] in seen:
-                m['id'] += '_%d' % m['at'][1]
-            seen.add(m['id'])
-    trails(s, B0)
-    scenes = pockets(s, clip)
-    roads = unary_union([LineString(p).buffer(w / 2) for p, w, _, _ in s.roads.values()])
-    pond = unary_union([LineString(q['pts']).buffer(q['w'] / 2) for q in s.rivers]) if s.rivers else Polygon()
-    walk = unary_union(s.open + [roads] + [Point(m['at']).buffer(8) for m in s.markers if m['type'] in ('reward', 'lamp')]).buffer(1.2).buffer(-1.2).intersection(clip)
-    walk = join(s, walk.difference(pond), roads, clip)
-    main = [p for p in K.polys(walk) if p.intersects(roads)]                                      # 그래도 닿지 않는 부스러기는 숲으로 돌린다
-    s.solid.append(clip.buffer(60).difference(unary_union(main)))
-    for c, g in scenes:
-        s.puts(g, c, s.rng.uniform(-14, 14))
-        s.taken.append(Point(c).buffer(2.5))
-    R.fill_lamps(s, clip)
-    s.islands(unary_union(main).difference(unary_union([Point(C[z]).buffer(r) for z, r in OPEN.items()])))
-    dress(s, unary_union(main))
-    m = s.build(SPAWN[sid], ABOUT[sid], clip)
-    for z in m['zones']:
-        z['kind'] = 'wood'
-    water.flood(s, m, clip)
-    lone = [p for p in m['markers'] if p['type'] in ('reward', 'spot', 'lamp') and not unary_union(main).buffer(1).contains(Point(p['at']))]
-    if lone:
-        raise RuntimeError(f'{sid}: 숲 속에 갇힌 표식 {[p["id"] for p in lone]}')
-    print(sid, '걷는 땅 %d%% · 물건 %d' % (100 * unary_union(main).area / here.area, len(m['props'])))
-    return m
-
-
 # 길섶의 낮은 것: 구역마다 다른 비율(고사리 · 고사리 떼 · 이끼 방석 · 어린나무)
 SIDE = {'t_glow': (3, 2, 5, 4), 't_giant': (4, 6, 5, 1), 't_quiet': (0, 0, 1, 0), 't_ridge': (0, 0, 1, 0), 't_edge': (2, 1, 3, 6), 't_spring': (4, 4, 5, 2), 't_blue': (3, 3, 6, 1), 't_iben': (3, 1, 2, 1)}
 
 
+# 빈 바닥에 흩어진 것(폭 m): 짓밟힌 막사는 짚과 줄, 능선은 자갈, 소리 없는 숲은 잔결정뿐
+LITTER = {'': ('wd_fern_b', 'wd_fern', ('wd_mossbed', 2.6), ('wd_mossbed', 1.8), 'wd_sapling', 'wd_paving'), 't_glow': (('wd_leak', 2.6), ('wd_mossbed', 2.4), 'wd_sapling', 'wd_fern', 'wd_paving'), 't_giant': ('wd_fern_b', 'wd_fern', ('wd_mossbed', 3.2), 'wd_fern_b'),
+          't_iben': (('hay_rot', 1.5), 'wd_paving', ('wd_mossbed', 1.6), 'ht_den', 'wd_fern', ('hay_rot', 1.1)), 't_quiet': (('wd_crystal', .9), ('wd_crystal', .6), 'wd_paving', ('wd_leak', 2.2)), 't_ridge': ('curb_stones', 'rubble_a', ('cairn', .7), 'wd_paving', ('hay_rot', 1.2)),
+          't_edge': (('wd_leak', 3.2), ('wd_crystal', .9), 'wd_sapling', ('wd_mossbed', 1.8), ('wd_leak', 2.2))}
+
 # 줄기를 세우지 않는 곳: 싸움 자리와 마을 마당
-OPEN = {'t_iben': 34, 't_blue': 32, 't_spring': 20, 't_hunt': 14, 't_quiet': 14, 't_edge': 16, 't_ridge': 60, 't_gate': 10}
+OPEN = {'t_iben': 34, 't_blue': 32, 't_spring': 20, 't_hunt': 14, 't_quiet': 14, 't_edge': 16, 't_ridge': 40, 't_gate': 10}
 
 
-def dress(s, walk):
-    r = s.rng
-    rim = walk.boundary
-    n = int(rim.length / 5.2)
-    ways = unary_union([LineString(p).buffer(w / 2 - 1.2) for p, w, _, _ in s.roads.values()])
-    for _ in range(n):
-        q = rim.interpolate(r.uniform(0, rim.length))
-        a = r.uniform(0, math.tau)
-        c = (q.x + math.cos(a) * r.uniform(.4, 1.7), q.y + math.sin(a) * r.uniform(.4, 1.7))
-        if not walk.contains(Point(c)) or ways.contains(Point(c)) or any(t.contains(Point(c)) for t in s.taken):
-            continue
-        k = SIDE.get(zone_of(c), (4, 3, 3, 1))
-        if r.random() * 11 > sum(k):
-            continue
-        s.put(r.choices(('wd_fern', 'wd_fern_b', 'wd_mossbed', 'wd_sapling'), k)[0], c, r.uniform(0, 360))
-
-
-def _one(sid):
-    import build_maps as b
-    return sheet(b, sid)
-
-
-def build(b, only=IDS):
-    import multiprocessing
-    with multiprocessing.Pool(min(3, len(only))) as pool:
-        out = pool.map(_one, only, chunksize=1)
-    R.LEVELS.update({m['id']: {z['id']: ZONES[z['id']][8] for z in m['zones']} for m in out})
-    return out
-
+LAND = T.Land('빛 결정 숲', 't_', IDS, ZONES, WAYS, BOUNDS, SPAWN, ABOUT, SCENES, LAY, 300, [('ash_03', 'wood_01', MOUTH, (0, -1), '빛 결정 숲', '잿빛 들판')], 'wood',
+              cover=lambda z: 'gravel' if z in ('t_ridge', 't_quiet') else 'moss', edge=lambda z: 'rocks' if z == 't_ridge' else None,
+              litter=LITTER, bare=('t_blue', 't_iben', 't_hunt'), low=('wd_fern', 'wd_fern_b', 'wd_mossbed', 'wd_sapling'), side=SIDE, open_=OPEN, lone=('wd_tree_a', 'wd_tree_b', 'wd_tree_c'), lone_low=('wd_fern', 'wd_mossbed', 'wd_fern_b'),
+              lean=('wd_crystal', 'wd_sapling', 'wd_tree_a', 'wd_tree_b', 'wd_tree_c'))      # lean = 빛 쪽(북)으로 자란 것: 어디에 놓든 같은 쪽을 본다
+LAND.join_links()
 
 if __name__ == '__main__':
     # 숲만 다시 짓기: python3 tools/maps/forest_maps.py [장…]  (끝엔 build_maps.py 전체를 돌릴 것)
-    import json
-    import os
-    import sys
-    import build_maps as b
-    import field_index
-    only = tuple(a for a in sys.argv[1:] if a in IDS) or IDS
-    import forest_maps as F
-    for m in F.build(b, only):
-        b.fit_rocks(m)
-        json.dump(m, open(os.path.join(b.OUT, m['id'] + '.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-    import spring_maps
-    json.dump(spring_maps.build(b), open(os.path.join(b.OUT, 'spring_01.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-    maps = [json.load(open(os.path.join(b.OUT, i + '.json'), encoding='utf-8')) for i in [f'ash_{k:02d}' for k in range(1, 12)] + list(IDS) + ['spring_01'] if os.path.exists(os.path.join(b.OUT, i + '.json'))]
-    field_index.join(maps)
-    json.dump(next(m for m in maps if m['id'] == 'spring_01'), open(os.path.join(b.OUT, 'spring_01.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-    field_index.write(maps, os.path.join(b.OUT, '..', 'field.json'))
-    R.LEVELS.update({m['id']: {z['id']: ZONES[z['id']][8] for z in m['zones']} for m in maps if m['id'] in IDS})
-    F.R.write_levels(os.path.join(b.OUT, '..', 'world.json'))
+    import remake
+    remake.land('forest_maps')
