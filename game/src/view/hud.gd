@@ -1031,6 +1031,13 @@ func warn_card(card: String) -> void:
 	get_tree().create_timer(25.0, true).timeout.connect(func() -> void: _warn.visible = false)
 
 
+## 저장이 안 됐을 때(디스크 가득 참·쓰기 막힘). 말없이 넘어가면 껐다 켠 뒤에야 안다.
+func warn_save() -> void:
+	_warn.text = "저장하지 못했습니다\n디스크 빈 공간과 폴더 쓰기 권한을 확인해 주세요"
+	_warn.visible = true
+	get_tree().create_timer(15.0, true).timeout.connect(func() -> void: _warn.visible = false)
+
+
 ## 쓰러짐 화면 + 낮은 체력 그늘.
 func _tick_vitals(delta: float) -> void:
 	var pl := _world.player
