@@ -782,7 +782,7 @@ const EVENT_SND := {
 	&"threshold_zone": ["ui/threshold_warn", 3.0, 0.0], &"threshold_exit": ["ui/threshold_clear", 3.0, 0.0],
 	&"rune_lit": ["ui/rune_lit", 0.1, 0.0], &"kindle_step": ["ui/kindle_step", 0.5, 0.0], &"kindle_banked": ["ui/kindle_bank", 0.5, 0.0],
 	&"prologue_done": ["music/sting_discover", 1.0, 0.0],
-	&"weapon_swap_start": ["hero/weapon_swap", 0.3, 0.0], &"weapon_changed": ["hero/weapon_ready", 0.3, 0.0],
+	&"weapon_swap_start": ["hero/weapon_swap", 0.3, 0.0], &"kit_gift": ["hero/weapon_ready", 0.3, 0.0], &"weapon_changed": ["hero/weapon_ready", 0.3, 0.0],
 	&"weapon_swap_cut": ["hero/weapon_swap_cut", 0.3, 0.0],
 	&"freeze": ["mod/freeze", 0.15, 0.0], &"frost_burst": ["mod/frost_burst", 0.15, 0.0], &"ice_ring": ["mod/ice_ring", 0.3, 0.0],
 	&"shatter": ["mod/shatter", 0.12, 0.0], &"melt_burst": ["mod/melt_burst", 0.2, 0.0], &"root_burst": ["mod/root_burst", 0.2, 0.0],

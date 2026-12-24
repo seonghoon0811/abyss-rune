@@ -153,3 +153,10 @@ func test_mats_saved() -> void:
 	g2.load_dict(w.player.growth.to_dict())
 	_eq(g2.mat("dust"), 7, "룬 먼지 저장")
 	_eq(g2.mats.keys(), ["dust"], "재료는 룬 먼지만(판 8)")
+
+
+## 빛 붓기 창: 정수로는 같아 보이는 작은 오름도 달라 보여야 한다(「방어력 +10 → +10」이던 것).
+func test_pour_shows_small_gain() -> void:
+	eq(Gear.base_pair("armor", 10.0, 10.4), ["방어력 +10.0", "방어력 +10.4"] as Array[String], "방어력 작은 오름")
+	eq(Gear.base_pair("speed", 0.02, 0.0208), ["이동 속도 +2.0%", "이동 속도 +2.1%"] as Array[String], "이동 속도 작은 오름")
+	eq(Gear.base_pair("armor", 10.0, 12.0), ["방어력 +10", "방어력 +12"] as Array[String], "큰 오름은 정수 그대로")

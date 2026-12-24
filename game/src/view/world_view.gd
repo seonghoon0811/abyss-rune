@@ -269,10 +269,10 @@ func rebuild_player() -> void:
 	path_fx.clear_all()
 	evo_fx.clear_all()
 	art_fx.clear_all()
+	bolt_fx.clear_all()
 	twin_fx.clear_all()
 	turn_fx.clear_all()
 	axe_fx.clear_all()
-	bolt_fx.clear_all()
 	shield_fx.clear_all()
 	breath_fx.actor = player_view
 	breath_fx.clear_all()
@@ -505,10 +505,10 @@ func rehearse(progress: Callable, foes := true) -> void:
 	path_fx.clear_all()
 	evo_fx.clear_all()
 	art_fx.clear_all()
+	bolt_fx.clear_all()
 	twin_fx.clear_all()
 	turn_fx.clear_all()
 	axe_fx.clear_all()
-	bolt_fx.clear_all()
 	shield_fx.clear_all()
 	breath_fx.clear_all()
 	law_view.clear_all()
@@ -743,10 +743,10 @@ func on_events(list: Array[Dictionary]) -> void:
 				path_fx.clear_all()
 				evo_fx.clear_all()
 				art_fx.clear_all()
+				bolt_fx.clear_all()
 				twin_fx.clear_all()
 				turn_fx.clear_all()
 				axe_fx.clear_all()
-				bolt_fx.clear_all()
 				shield_fx.clear_all()
 				loot_view.terrain_h = Callable(map_view.terrain, "height_at") if map_view != null and map_view.terrain != null else Callable()
 			&"recall_done", &"portal_used":
@@ -762,10 +762,10 @@ func on_events(list: Array[Dictionary]) -> void:
 				_sync_places()
 			&"vigil_started":
 				if map_view != null:
-					map_view.set_vigil(str(e["id"]), true)
+					map_view.set_vigil(str(e["id"]), true, str(e.get("flag", "-")))
 			&"vigil_failed":
 				if map_view != null:
-					map_view.set_vigil(str(e["id"]), false)
+					map_view.set_vigil(str(e["id"]), false, str(e.get("flag", "-")))
 			&"light_trail":
 				light_trail.flow(e["path"], float(e["time"]), map_view.terrain if map_view != null else null)
 			&"lamp_lit":
@@ -1373,10 +1373,10 @@ func render(alpha: float) -> void:
 	path_fx.render(_dt)
 	evo_fx.render(_dt)
 	art_fx.render(_dt)
+	bolt_fx.render(_dt)
 	axe_fx.render(_dt)
 	twin_fx.render(_dt)
 	turn_fx.render(_dt)
-	bolt_fx.render(_dt)
 	shield_fx.render(_dt)
 	HitchLog.add(&"이펙트", te)
 	te = Time.get_ticks_usec()

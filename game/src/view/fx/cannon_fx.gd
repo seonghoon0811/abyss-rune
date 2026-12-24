@@ -9,8 +9,8 @@ const FIRE_L := RuneFx.FIRE_L
 const DAWN := BoltFx.DAWN
 const DAWN_L := BoltFx.DAWN_L
 const VOLT := Color(0.72, 0.62, 1.0)       ## 보랏빛 도는 흰 번개
-const GHOST := Color(0.36, 0.66, 1.0)
-const GATE := Color(0.42, 0.72, 1.0)       ## 신살의 창: 청백 문
+const GHOST := Color(0.28, 0.62, 1.0)      ## 빨강이 0.3을 넘으면 BoomFx.shell이 눈보라 연기로 그린다
+const GATE := Color(0.29, 0.66, 1.0)       ## 신살의 창: 청백 문
 const WISP: Shader = preload("res://src/view/shaders/fx_wisp.gdshader")
 const MOLTEN: Shader = preload("res://src/view/shaders/fx_molten.gdshader")
 const ZONES := ["iron_spike", "shock_net", "dawn_beam", "molten_trail", "molten_pool", "chain_bind"]
@@ -134,7 +134,7 @@ func _blow(d: Vector3, k: float, c := DAWN, smoke := true) -> void:
 	b._spit(0, d, 1.6 * k, c)
 	var at := b._muzzle(0)
 	var foot := _v3(world.player.pos)
-	rune.boom.shell(at + d * 0.5 * k - Vector3(0, 0.35, 0), 0.62 * sqrt(k), c, 0.2, 0.06, 1.1, 0.9, 1.6, 0.8, 0.3, d, 0.95)
+	rune.boom.shell(at + d * 0.5 * k - Vector3(0, 0.35, 0), 0.62 * sqrt(k), GATE if c.b > c.g and c.g > c.r else c, 0.2, 0.06, 1.1, 0.9, 1.6, 0.8, 0.3, d, 0.95)
 	for i in int(9.0 * k) if _hi() else 4:
 		rune.fling(at, d.rotated(Vector3.UP, _r(-0.6, 0.6)) * _r(6.0, 19.0) + Vector3(0, _r(-1.0, 4.0), 0), _r(0.03, 0.08), _r(0.12, 0.3), Color(c.r, c.g * 0.8, c.b * 0.6, 1.5), 9.0, 2.0, 0.07, 0.0, 0.0, 0.6)
 	if smoke:
@@ -418,7 +418,7 @@ func _hit(style: String, at: Vector3, d: Vector3) -> void:
 	match style:
 		"iron_spike", "god_spear":
 			var big := style == "god_spear"
-			var c := Color(0.6, 0.8, 1.0) if big else DAWN
+			var c := GATE if big else DAWN
 			rune.boom.shell(at - Vector3(0, 0.6, 0), 1.7 if big else 1.0, c, 0.26, 0.07, 1.1, 1.1, 1.7, 0.9, 0.2, d, 0.8)
 			for i in 12 if _hi() else 5:
 				rune.fling(at, (d + _flat() * 0.6 + Vector3(0, _r(-0.1, 0.8), 0)).normalized() * _r(8.0, 20.0), _r(0.04, 0.09), _r(0.15, 0.32), Color(c.r, c.g * 0.85, c.b * 0.8, 1.6), 9.0, 1.5, 0.07, 0.0, 0.0, 0.4)
@@ -569,7 +569,7 @@ func _shot_move(style: String, rec: Dictionary, at: Vector3, last: Vector3, x: V
 		evo._dust(p - side * 0.5, 1, -side, 1.0 * grow)
 		if style != "heart_wedge":
 			evo._rocks(p, 2, 4.0 * grow, Color(c.r, c.g, c.b), 0.4, x)
-			rune.boom.shell(p + Vector3(0, 0.5, 0), 0.7 * grow, Color(c.r, c.g, c.b), 0.2, 0.05, 0.5, 1.0, 2.0, 0.6, 0.3, x, 0.95)
+			rune.boom.shell(p + Vector3(0, 0.5, 0), 0.7 * grow, GATE if style == "god_spear" else Color(c.r, c.g, c.b), 0.2, 0.05, 0.5, 1.0, 2.0, 0.6, 0.3, x, 0.95)
 		if style == "god_spear":
 			var s := side * (1.0 if _rng.randf() < 0.5 else -1.0)
 			_zap(at - x * _r(0.0, 3.0), p + s * _r(1.0, 2.4) + Vector3(0, 0.1, 0), 0.4, _r(0.12, 0.24), 1.1)
@@ -665,11 +665,6 @@ func _tick_net(rec: Dictionary, z: Dictionary) -> void:
 				n += 1
 				rune.wrap_body(en.id, _v3(en.pos), 0.3)
 		rune.ground_forks(c + _flat() * r * _r(0.1, 0.6), 1.3, 3)
-	for i in (rec["letters"] as Array).size():
-		var m: ShaderMaterial = rec["letters"][i]["m"]
-		m.set_shader_parameter(&"clock", _now)
-		m.set_shader_parameter(&"grow", smoothstep(0.1, 0.4, t - 0.03 * i))
-		m.set_shader_parameter(&"heat", 0.7 + 0.35 * sin(_now * 9.0 + i) + 1.6 * lit)
 
 
 # ------------------------------------------------------------------ 천공 폭격 · 떨어지는 것
@@ -857,10 +852,6 @@ func _tick_pool(rec: Dictionary, z: Dictionary) -> void:
 		return
 	var at: Vector3 = rec["at"]
 	var r := float(rec["r"])
-	var l: Dictionary = rec["l"]
-	(l["m"] as ShaderMaterial).set_shader_parameter(&"clock", _now)
-	(l["m"] as ShaderMaterial).set_shader_parameter(&"grow", smoothstep(0.2, 0.9, t))
-	(l["m"] as ShaderMaterial).set_shader_parameter(&"heat", 1.5 + 0.4 * sin(_now * 3.0))
 	if float(rec["acc"]) > (0.05 if _hi() else 0.15) and left > 0.5:   # 끓어 튀는 방울
 		rec["acc"] = 0.0
 		var p := at + _flat() * r * 0.8 * sqrt(_rng.randf()) + Vector3(0, 0.1, 0)
@@ -1120,15 +1111,12 @@ func _on(z: Dictionary) -> Dictionary:
 			rune._shake(0.3)
 		"shock_net":
 			var st: Array = []
-			var ls: Array = []
 			for i in 6:
 				var n := form._mesh(self, mm[0], mm[1], 0.0)
 				n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 				n.transform = Transform3D(Basis(Vector3(0, 0, 1), -PI * 0.5 + _r(-0.15, 0.15)) * Basis.from_scale(Vector3(4.0, 5.0, 5.0)), at + Vector3(0, 12.0, 0))
 				st.append(n)
-				var p := at + PathFx._flat_at(TAU * i / 6.0 + 0.8) * r * 0.45
-				ls.append(_letter(i, Color(0.6, 0.42, 1.0), Transform3D(Basis(Vector3.UP, 0.78 + _r(-0.2, 0.2)) * Basis.from_scale(Vector3(0.62, 0.2, 0.62)), p + Vector3(0, 0.01, 0))))
-			rec.merge({"stakes": st, "nodes": st, "letters": ls, "down": false, "lit": 0.6}, true)
+			rec.merge({"stakes": st, "nodes": st, "down": false, "lit": 0.6}, true)
 			rec["light"] = rune.light(at + Vector3(0, 2.0, 0), VOLT, 5.0, r * 1.8, 99.0, 0.45)
 		"dawn_beam":
 			var ray := staff._make_ray()
@@ -1149,7 +1137,6 @@ func _on(z: Dictionary) -> Dictionary:
 			var s := _slab(at, r * (1.12 if kind == "molten_pool" else 1.5), 0.05 if kind == "molten_trail" else 0.07)
 			rec.merge({"m": s["m"], "slab": s})
 			if kind == "molten_pool":
-				rec["l"] = _letter(5, Color(1.0, 0.55, 0.16), Transform3D(Basis(Vector3.UP, 0.78) * Basis.from_scale(Vector3(r * 0.5, 0.5, r * 0.5)), at + Vector3(0, -0.01, 0)))
 				rec["light"] = rune.light(at + Vector3(0, 1.4, 0), FIRE_L, 7.0, r * 1.8, 99.0, 0.25)
 		"chain_bind":
 			var pins: Array = []
@@ -1221,8 +1208,6 @@ func _off(rec: Dictionary) -> void:
 		"molten_trail", "molten_pool":   # 검게 굳으며 갈라진다
 			var s: Dictionary = rec["slab"]
 			_slabs.append({"n": s["n"], "m": s["m"], "t": 0.0})
-			if rec.has("l"):
-				_drop_letter(rec["l"], Vector3.ZERO, 0.8)
 		"chain_bind":
 			_bind_off(rec, rec.get("pos", rec["at"]))
 
