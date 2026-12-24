@@ -14,7 +14,7 @@ from field_kit import CLOTH, IRON, PALE, Piece, REED, ROPE, SOIL, STRAW, Vector,
 from glim_kit import chain  # noqa: E402
 
 TAU = math.tau
-KEEP, ALLOY, PLATE, RUST, DARK, GROOVE = "keep_block", "alloy_worn", "alloy_plate", "scrap_rust", "den_dark", "menhir_groove"
+KEEP, ALLOY, PLATE, RUST, DARK, GROOVE = "abbey_stone", "alloy_worn", "alloy_plate", "scrap_rust", "den_dark", "menhir_groove"
 
 
 def wheel(p, c, r, axis="x", mat=WOOD, spokes=8, th=.07):
