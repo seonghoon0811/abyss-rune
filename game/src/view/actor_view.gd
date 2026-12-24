@@ -705,9 +705,10 @@ func _kit_hands(pl: Player, cc: Dictionary) -> void:
 	if thrown.has(id):
 		_thrown = str(thrown[id])
 		var st: Array = (pl.skills.get(pl.skill_key, {}) as Dictionary).get("strikes", [])
-		if pl.act_t >= (float((st[0] as Dictionary).get("t", 0.3)) if not st.is_empty() else 0.3) and thrown_out:
+		var at := float((st[0] as Dictionary).get("t", 0.3)) if not st.is_empty() else 0.3
+		if pl.act_t >= at and (thrown_out or pl.act_t < at + 0.2):
 			gone = _thrown
-	elif thrown_out and pl.act == Player.Act.FREE:
+	elif thrown_out:   # 돌아올 때까지는 무엇을 하든 빈손
 		gone = _thrown
 	model.show_kit(gone != "main" and gone != "both", gone != "off" and gone != "both", ride)
 

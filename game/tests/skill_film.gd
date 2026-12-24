@@ -32,6 +32,7 @@ var _runs := false   ## 달리기 차례(멀리 눌러 달림 → 달리는 중 
 var _react := false
 var _taps := false   ## 바쁠 때 톡 누르기
 var _weapon := ""
+var _rest := 2.4
 var _every := 1
 var _combo := false
 var _cast: Array = []   ## [[칸, 기술 id], …] — 새 기술 동작을 사람 손으로 차례로 찍기
@@ -53,6 +54,8 @@ func _init() -> void:
 			_weapon = arg.get_slice("=", 1)
 		elif arg.begins_with("--every="):
 			_every = maxi(int(arg.get_slice("=", 1)), 1)
+		elif arg.begins_with("--rest="):   # 기술을 쓴 뒤 지켜보는 시간(초)
+			_rest = float(arg.substr(7))
 		elif arg == "--combo":
 			_combo = true
 		elif arg == "--solo":
@@ -144,7 +147,7 @@ func _run() -> void:
 				for d: Vector2 in [side * 5.0, -ahead * 5.0, ahead * 4.0 - side * 3.0]:
 					steps += [["key", str(c[0])], ["drag", d.x, d.y, 1.4], ["wait", 0.5]]
 			else:
-				steps += [["equip", str(c[0]), str(c[1])], _mv(ahead * 1.5 + sway), ["wait", 0.45], ["aim", (ahead * 4.0 - sway).x, (ahead * 4.0 - sway).y], ["key", str(c[0])], ["wait", 2.4]]
+				steps += [["equip", str(c[0]), str(c[1])], _mv(ahead * 1.5 + sway), ["wait", 0.45], ["aim", (ahead * 4.0 - sway).x, (ahead * 4.0 - sway).y], ["key", str(c[0])], ["wait", _rest]]
 			k += 1
 	elif _runs:
 		steps += [_mv(ahead * 7.0), ["wait", 0.55], _mv(side * 4.5 + ahead * 2.0), ["wait", 1.6], ["wait", 0.5],

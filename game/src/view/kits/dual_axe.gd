@@ -4,8 +4,8 @@ extends RefCounted
 const W1 := [[9.0, 1.0]]
 const DATA := {
 	"model": {
-		"main": {"scene": "res://assets/weapons/da_axe.glb", "side": "r", "rot": Vector3.ZERO, "off": Vector3.ZERO},
-		"off": {"scene": "res://assets/weapons/da_axe.glb", "side": "l", "rot": Vector3.ZERO, "off": Vector3.ZERO},
+		"main": {"scene": "res://assets/weapons/da_axe.glb", "side": "r", "edge": [Vector3(0.14, 0.22, 0), Vector3(0.235, 0.58, 0)], "rot": Vector3.ZERO, "off": Vector3.ZERO},
+		"off": {"scene": "res://assets/weapons/da_axe.glb", "side": "l", "edge": [Vector3(0.14, 0.22, 0), Vector3(0.235, 0.58, 0)], "rot": Vector3.ZERO, "off": Vector3.ZERO},
 	},
 	"moves": "res://assets/characters/moves_dual_axe.res",
 	"loco": {"idle": "da_idle", "walk": "da_walk", "run": "da_run"},
