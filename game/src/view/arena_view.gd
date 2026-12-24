@@ -5,7 +5,7 @@ extends Node3D
 ##  옥탑 바깥 고리 — 판석째 기울며 안개로 떨어지고, 남은 바닥에 부러진 단면이 드러난다
 ##  세워 둔 문짝 — 하늘에서가 아니라 드랄의 팔에서 땅으로 / 굳은 촛농 — 젖은 노란빛이 식어 뿌연 흰빛이 된다
 
-const SIGNAL := Color(0.74, 0.95, 0.36)   ## CharacterModel.DRALL_SIGNAL
+const SIGNAL := Color(1.0, 0.56, 0.22)   ## CharacterModel.DRALL_SIGNAL
 const CHUNKS := 26           ## 떨어지는 바닥 조각(한 바퀴)
 const FALL_T := 2.4
 const SINK := 9.0            ## 이만큼 내려가면 안개에 잠긴다

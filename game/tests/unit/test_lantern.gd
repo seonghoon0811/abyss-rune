@@ -134,3 +134,17 @@ func test_awaken_third_step() -> void:
 	pl.ult_n += 1
 	w.step(PlayerCmd.new())
 	check(w.auto_rush > 3.5, "맺음 기술 뒤 자동 룬이 몰아침")
+
+
+## 스킬 장착 효과 글의 {값}이 모두 수치로 바뀌고, 단이 오르면 그 단의 값이 나온다.
+func test_hang_line_shows_values() -> void:
+	var g := _world().player.growth
+	var lan := g.lantern
+	for id: String in lan.ids():
+		var line := lan.hang_line(id)
+		check(not line.contains("{") and not line.contains("}"), "%s: %s" % [id, line])
+		check(RegEx.create_from_string("[0-9]").search(line) != null, "%s 수치 있음" % id)
+	check(lan.hang_line("burst").contains("25%, 투사체는 50%"), lan.hang_line("burst"))
+	check(lan.hang_line("riposte").contains("60%, 투사체는 40%"), lan.hang_line("riposte"))
+	lan.lit["echo"] = 3
+	check(lan.hang_line("echo") == "투사체·베기 횟수 2 증가 (스킬 피해 30% 감소)", lan.hang_line("echo"))

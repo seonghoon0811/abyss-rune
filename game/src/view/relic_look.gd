@@ -21,6 +21,7 @@ const MATS := {
 	"parchment": {"tex": "canvas", "hue": Color(0.70, 0.58, 0.39), "alb": 142, "stain": Color(0.24, 0.15, 0.08), "amount": 0.35, "worn": Color(0.40, 0.28, 0.17), "uv": 2.6, "rough": 0.95},
 	"urn_clay": {"tex": "stone_floor", "hue": Color(0.54, 0.37, 0.28), "alb": 92, "stain": Color(0.12, 0.09, 0.08), "amount": 0.35, "worn": Color(0.74, 0.52, 0.38), "uv": 1.4},
 	"ash_pile": {"tex": "stone_floor", "hue": Color(0.40, 0.37, 0.35), "alb": 70, "stain": Color(0.08, 0.07, 0.07), "amount": 0.3, "worn": Color(0.5, 0.46, 0.42), "uv": 1.8, "rough": 0.98},
+	"wax": {"tex": "canvas", "hue": Color(0.70, 0.62, 0.48), "alb": 128, "stain": Color(0.34, 0.26, 0.17), "amount": 0.3, "worn": Color(0.86, 0.80, 0.66), "uv": 1.2, "rough": 0.55},
 	"ash_white": {"tex": "stone_floor", "hue": Color(0.62, 0.56, 0.47), "alb": 134, "stain": Color(0.22, 0.17, 0.13), "amount": 0.3, "worn": Color(0.76, 0.70, 0.60), "uv": 1.6},
 }
 
@@ -28,7 +29,7 @@ static var _mats: Dictionary = {}
 static var _dressed: Dictionary = {}
 
 
-## 모델의 메시들에 물건 재질을 입힌 사본. 표에 없는 재질(불꽃·결정·촛농)은 그대로 둔다.
+## 모델의 메시들에 물건 재질을 입힌 사본. 표에 없는 재질(불꽃·결정)은 그대로 둔다.
 static func dress(kit: EnvKit, model: String) -> Array[Mesh]:
 	if _dressed.has(model):
 		return _dressed[model]
@@ -39,9 +40,23 @@ static func dress(kit: EnvKit, model: String) -> Array[Mesh]:
 			var mat_name := d.surface_get_name(i)   # 재질 자체는 EnvKit이 이미 바꿔 놓아 이름이 없다
 			if MATS.has(mat_name):
 				d.surface_set_material(i, material(mat_name))
+			elif model == "nm_glass" and mat_name in ["lamp_crystal", "rune_faint"]:   # 등에 박힌 깨진 유리: 고른 주황 판이 아니라 모서리와 결만 빛나게
+				d.surface_set_material(i, _amber_glass())
 		out.append(d)
 	_dressed[model] = out
 	return out
+
+
+static func _amber_glass() -> ShaderMaterial:
+	if not _mats.has("amber_glass"):
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://src/view/shaders/rune_crystal.gdshader")
+		m.set_shader_parameter(&"body", Color(0.20, 0.085, 0.03))
+		m.set_shader_parameter(&"glow", Color(1.0, 0.52, 0.18))
+		m.set_shader_parameter(&"energy", 0.42)
+		m.set_shader_parameter(&"noise_tex", NOISE)
+		_mats["amber_glass"] = m
+	return _mats["amber_glass"]
 
 
 static func material(mat_name: String) -> ShaderMaterial:

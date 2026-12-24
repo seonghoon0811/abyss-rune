@@ -94,6 +94,7 @@ func _run() -> void:
 		WorldView.prewarm = false   # 소프트웨어 그리기에서 미리 그리기만 5분
 		view.graphics.level = _gfx
 		view.apply_graphics()
+		root.msaa_3d = Viewport.MSAA_4X   # 소프트웨어 그리기는 상 단계의 2배를 못 해 꺼 버린다 → 가장 가까운 4배
 		await view.warmup(func(_f: float) -> void: pass)
 	_world.auto_on = false
 	_clear_foes()
