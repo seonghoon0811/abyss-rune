@@ -623,10 +623,26 @@ func _tick_sigil() -> void:
 	var size := clampf(r * 0.3, 0.8, 1.45)
 	var d := _v3(pl.skill_dir).normalized()
 	if quality > 0:
-		var rec := relic.show_rune(id, _v3(pl.pos) + d * (1.6 + size), size, maxf(left, 0.0) + 0.05, 1.0, size + 0.75)
+		var rec := relic.show_rune(id, _clear_of_hero(d, size), size, maxf(left, 0.0) + 0.05, 1.0, size + 0.75)
 		if not rec.is_empty():
-			rec["follow"] = func() -> Vector3: return _v3(world.player.pos) + d * (1.6 + size)
+			rec["follow"] = _clear_of_hero.bind(d, size)
 			light(_v3(pl.pos) + d * 2.4 + Vector3(0, 0.5, 0), FIRE_L, 2.2, 4.0, maxf(left, 0.0) + 0.3, 0.12)
+
+
+## 화면에서 주인공 몸과 겹치지 않는 룬 자리(땅): 앞쪽으로 두되, 겹치면 더 멀리 민다(카메라 쪽을 볼 때·뛰어오를 때 몸을 가리던 것).
+func _clear_of_hero(d: Vector3, size: float) -> Vector3:
+	var at := _v3(world.player.pos)
+	var cam := get_viewport().get_camera_3d()
+	var far := 1.6 + size
+	if cam == null:
+		return at + d * far
+	var chest := player_view.position + Vector3(0, 1.0, 0)
+	for i in 8:
+		var o := at + d * far + Vector3(0, size + 0.75, 0) - chest
+		if Vector2(o.dot(cam.global_basis.x), o.dot(cam.global_basis.y)).length() > size + 0.9:
+			break
+		far += 0.4
+	return at + d * far
 
 
 ## 기술의 으뜸 타격이 닿은 땅에 룬 꼴로 눌린 자국이 남는다.
