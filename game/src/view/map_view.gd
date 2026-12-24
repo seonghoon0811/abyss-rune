@@ -10,6 +10,8 @@ extends Node3D
 ## 무작위 배치는 연출 난수(지도 id로 시드)만 쓴다 → 규칙 결과와 무관, 매번 같은 모양.
 
 ## look → 바닥 높이. 겹치는 바닥끼리 깜빡이지 않게 층을 나눈다.
+## 구역의 제 물건(own_*.py) 가운데 불이 살아 있는 것: [불 자리, 세기, 닿는 거리]
+const OWN_LIT := {"oa_drying": [Vector3(0, 0.75, 0.7), 0.8, 7.0], "oa_signalmast": [Vector3(0, 3.4, 0.3), 1.0, 11.0], "or_lastlight": [Vector3(0, 0.75, 0.15), 0.8, 7.5], "or_lampman": [Vector3(0.52, 1.35, 0.8), 0.8, 7.5]}
 const LOOKS := {
 	"grass": 0.00, "farm": 0.004, "stone": 0.012, "ash": 0.002, "char": 0.005, "trail": 0.02, "road": 0.03, "crypt": 0.0,
 	"yard": 0.001, "glowmoss": 0.001, "dig": 0.003, "wood": 0.0005, "canyon": 0.0005, "hama": 0.0005, "hamaway": 0.024, "glim": 0.0005, "glimway": 0.024, "cog": 0.0005, "cogfrost": 0.001, "cogway": 0.024, "foundry": 0.0, "cistern": 0.0, "tomb": 0.0, "ember": 0.0, "echo": 0.0, "seal": 0.0, "span": 0.0, "mine": 0.0, "vault": 0.0, "minster": 0.0, "fort": 0.0, "aqueduct": 0.0, "shrine": 0.0, "rift": 0.0,
@@ -4677,6 +4679,8 @@ func _prop_light(model: String, pr: Dictionary, at: Vector2, yaw: float) -> void
 		_light(root, Vector3(0, 2.6, 2.4), Color(1.0, 0.74, 0.42), 1.3, 13.0, true)
 	elif model == "em_swallow":
 		_light(root, Vector3(0, 1.9, 0.6), Color(1.0, 0.5, 0.22), 0.9, 9.0, true)
+	elif model in OWN_LIT:
+		_light(root, OWN_LIT[model][0], Color(1.0, 0.68, 0.36), OWN_LIT[model][1], OWN_LIT[model][2], true)
 	elif model == "sl_seal":
 		_light(root, Vector3(0, 1.6, 0), Color(1.0, 0.72, 0.42), 0.8, 11.0, true)
 	elif model == "fy_furnace":

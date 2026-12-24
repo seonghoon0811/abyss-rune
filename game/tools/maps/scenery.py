@@ -159,10 +159,10 @@ WIDE.update(kp_bunk=1.6, gl_wagon_empty=3.0, gl_boat=1.7, gl_low=1.5, gl_shoes=1
 # 기관 홀의 던전 셋(12-24 realm_kit): 공장은 버린 부품과 쇠팔, 저수조는 언 바닥과 뗏목, 묘역은 관
 RECIPES['works5'] = [[('cg_low', 0, 0, 0, 3.0)], [('cg_parts', 0, 0, 0, None)], [('cg_arm', 0, 0, 0, None), ('cg_low', 2.0, .8, 40, 2.2)], [('cg_low', 0, 0, 90, 2.4), ('crate', 1.8, .3, 20, .9)]]
 RECIPES['frozen'] = [[('cs_ice', 0, 0, 0, None)], [('cs_raft', 0, 0, 30, None)], [('cs_ice', 0, 0, 90, None), ('crate', .6, .3, 20, .9)], [('cg_low', 0, 0, 0, 2.6)]]
-RECIPES['graves'] = [[('tb_open', 0, 0, 0, None)], [('tb_coffin', 0, 0, 0, None)], [('rubble_b', 0, 0, 0, 2.4), ('tb_coffin', 2.6, .6, 12, None)]]
+RECIPES['coffins'] = [[('tb_open', 0, 0, 0, None)], [('tb_coffin', 0, 0, 0, None)], [('rubble_b', 0, 0, 0, 2.4), ('tb_coffin', 2.6, .6, 12, None)]]
 PLAN.update({'foundry_01': dict.fromkeys(('y1', 'y2', 'y3', 'y4', 'y6', 'y7', 'y8', 'y10', 'y11'), ('works5', 13)),
              'cistern_01': dict.fromkeys(('c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10', 'c11', 'c12'), ('frozen', 13)),
-             'tomb_01': dict(t1=('graves', 14), t4=('graves', 14), t7=('graves', 15), t10=('graves', 14))})
+             'tomb_01': dict(t1=('coffins', 14), t4=('coffins', 14), t7=('coffins', 15), t10=('coffins', 14))})
 
 # 7막의 땅(12-24 last_kit): 거리는 가판과 식탁, 굴은 껍질과 알집과 창
 RECIPES['evening'] = [[('em_bread', 0, 0, 0, None)], [('em_table', 0, 0, 0, None)], [('em_signs', 0, 0, 0, None), ('crate', 1.6, .3, 20, .9)], [('barrel', 0, 0, 0, .75), ('crate', 1.1, .3, 30, .9), ('sacks', -1.4, .4, 0, None)]]

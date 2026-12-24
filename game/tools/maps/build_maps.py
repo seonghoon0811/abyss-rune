@@ -31,6 +31,7 @@ import last_maps
 import hold_maps
 import grow
 import scenery
+import own_room
 import spring_maps
 import debris
 import settle_maps
@@ -2094,6 +2095,7 @@ def main():
     for m in maps:
         if 'props' in m:
             settle_npcs(m['props'])
+            own_room.put(m, prop)
         with open(os.path.join(OUT, m['id'] + '.json'), 'w', encoding='utf-8') as f:
             json.dump(m, f, ensure_ascii=False, indent=1)
         print('저장', m['id'])
