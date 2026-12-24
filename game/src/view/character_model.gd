@@ -2504,7 +2504,7 @@ func _own_rune_mat() -> void:
 			if m != null and m.resource_name.begins_with("rune"):   # 룬 덩어리("rune")와 날·활대의 홈("rune_blade")
 				var own := m.duplicate() as BaseMaterial3D
 				if Graphics.is_forward_plus():   # 고급 그리기에서는 불빛까지 받아 호박빛이 흰빛으로 탄다(g1.3.581)
-					own.albedo_color = _shade(own.albedo_color, 0.25)
+					own.albedo_color = Color(own.albedo_color.r * 0.25, own.albedo_color.g * 0.25, own.albedo_color.b * 0.25)
 					own.emission_energy_multiplier *= 0.6
 				mi.set_surface_override_material(i, own)
 				_rune_mats[own] = own.emission_energy_multiplier
