@@ -83,18 +83,22 @@ func test_row_on_path_skill_opens_path_tab() -> void:
 	win.free()
 
 
-## 기술이 아직 꺼진(동작·이펙트가 덜 붙은) 갈래는 고를 수 없다 — 파수꾼 대검 두 갈래.
+## 기술이 아직 꺼진(동작·이펙트가 덜 붙은) 갈래는 고를 수 없다 — 빗발꾼 둘째 기술(멸망의 화살비)처럼 준비 중인 기술은 배울 수 없고,
+## 대표 기술이 꺼진 갈래(새 무기)는 전직 단추가 없다. 파수꾼 대검 두 갈래는 g1.3.562부터 고를 수 있다.
 func test_not_ready_path_cannot_be_picked() -> void:
 	var w := _world("berserker")
 	var pl := w.player
 	var g := pl.growth
 	var win := _win(w)
 	pl.set_level(20, 0.0)
-	check(not w.data.skill_pool("berserker").has("hwatotbul"), "받는 판에 잿불 제단 없음(wip)")
-	win.call("_press", "path_pick", "gs.hwatotjigi")
-	win.call("_press", "path_pick", "gs.hwatotjigi")
-	eq(g.path, "", "준비 중 갈래는 전직 안 됨")
+	check(w.data.skill_pool("berserker").has("hwatotbul"), "받는 판에 잿불 제단 있음(562)")
 	eq(win.call("_weapon_paths").size(), 2, "대검 갈래 둘이 탭에 나옴")
+	win.call("_press", "path_pick", "gs.hwatotjigi")
+	win.call("_press", "path_pick", "gs.hwatotjigi")
+	eq(g.path, "gs.hwatotjigi", "대검 화톳지기로 손으로 전직")
+	check(g.rank(&"hwatotbul", w.data.skill_pool("berserker")["hwatotbul"]) > 0, "잿불 제단을 배움")
+	var paths: Dictionary = w.data.balance["growth"]["paths"]
+	check(not w.data.skill_pool("berserker").has(str(paths["sns.seongbyeokjigi"]["adv1"])), "새 무기 갈래 대표 기술은 아직 꺼짐")
 	win.free()
 
 
@@ -109,4 +113,5 @@ func test_paths_ready_per_weapon() -> void:
 	eq(ready.get("등대지기"), true, "등대지기 고를 수 있음")
 	eq(ready.get("별잡이"), true, "별잡이 고를 수 있음")
 	eq(ready.get("빗발꾼"), true, "빗발꾼 고를 수 있음")
-	eq(ready.get("화톳지기"), false, "화톳지기는 아직(이펙트 대기)")
+	eq(ready.get("화톳지기"), true, "화톳지기 고를 수 있음(562)")
+	eq(ready.get("가름꾼"), true, "가름꾼 고를 수 있음(562)")
