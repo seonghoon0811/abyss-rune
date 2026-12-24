@@ -44,6 +44,7 @@ var turn_fx: GlyphFx                   ## 점등사 기술의 바뀐 모습 열�
 var twin_fx: TwinFx                    ## 쌍도끼 기술의 모습(어스름 그림자·벌어지는 상처)
 var shield_fx: ShieldFx                ## 검과 방패 기술의 모습(판·성문·성벽)
 var art_fx: ArtFx                      ## 바탕 기술의 모습(화살·봉화·덫·번개살·서리 각인·검풍)
+var bolt_fx: BoltFx
 var rune_fx: RuneFx                    ## 룬과 엮은 기술 이펙트: 연쇄 번개·폭발 불덩이·타는 땅
 var mod_fx: ModFx                      ## 기술 진화·룬 변화 이펙트·적 상태(g1.3.202)
 var morc: MorcView                     ## 모르크 싸움의 물건(사슬 채찍·투구, g1.3.243)
@@ -148,6 +149,11 @@ func setup(w: World) -> void:
 	add_child(art_fx)
 	art_fx.setup(world, player_view, evo_fx, class_fx)
 	class_fx.art_fx = art_fx
+	bolt_fx = BoltFx.new()
+	add_child(bolt_fx)
+	bolt_fx.setup(world, player_view, evo_fx)
+	class_fx.bolt_fx = bolt_fx
+	art_fx.bolt_fx = bolt_fx
 	shield_fx = ShieldFx.new()
 	add_child(shield_fx)
 	shield_fx.setup(world, player_view, rune_fx, path_fx)
@@ -245,6 +251,7 @@ func rebuild_player() -> void:
 	path_fx.player_view = player_view
 	evo_fx.player_view = player_view
 	art_fx.player_view = player_view
+	bolt_fx.player_view = player_view
 	shield_fx.player_view = player_view
 	axe_fx.player_view = player_view
 	twin_fx.player_view = player_view
@@ -262,6 +269,7 @@ func rebuild_player() -> void:
 	path_fx.clear_all()
 	evo_fx.clear_all()
 	art_fx.clear_all()
+	bolt_fx.clear_all()
 	twin_fx.clear_all()
 	turn_fx.clear_all()
 	axe_fx.clear_all()
@@ -497,6 +505,7 @@ func rehearse(progress: Callable, foes := true) -> void:
 	path_fx.clear_all()
 	evo_fx.clear_all()
 	art_fx.clear_all()
+	bolt_fx.clear_all()
 	twin_fx.clear_all()
 	turn_fx.clear_all()
 	axe_fx.clear_all()
@@ -569,6 +578,7 @@ func _swap_world(w: World) -> void:
 	path_fx.world = w
 	evo_fx.world = w
 	art_fx.world = w
+	bolt_fx.world = w
 	shield_fx.world = w
 	axe_fx.world = w
 	twin_fx.world = w
@@ -636,6 +646,7 @@ func apply_graphics() -> void:
 		path_fx.quality = graphics.fx_quality()
 		evo_fx.quality = graphics.fx_quality()
 		art_fx.quality = graphics.fx_quality()
+		bolt_fx.quality = graphics.fx_quality()
 		shield_fx.quality = graphics.fx_quality()
 		axe_fx.quality = graphics.fx_quality()
 		twin_fx.quality = graphics.fx_quality()
@@ -670,7 +681,11 @@ func on_events(list: Array[Dictionary]) -> void:
 	for e in list:
 		if e["kind"] == &"skill_strike":
 			rune_fx.sigil(e)
-		if shield_fx.on_event(e) or axe_fx.on_event(e) or twin_fx.on_event(e) or turn_fx.on_event(e):
+		if bolt_fx.on_event(e):   # 쇠뇌를 든 길잡이의 것은 여기서 다 그린다
+			e["form_drawn"] = true
+			e["art_drawn"] = true
+			e["rune_drawn"] = true
+		elif shield_fx.on_event(e) or axe_fx.on_event(e) or twin_fx.on_event(e) or turn_fx.on_event(e):
 			e["form_drawn"] = true
 			e["rune_drawn"] = true
 		elif evo_fx.on_event(e):
@@ -728,6 +743,7 @@ func on_events(list: Array[Dictionary]) -> void:
 				path_fx.clear_all()
 				evo_fx.clear_all()
 				art_fx.clear_all()
+				bolt_fx.clear_all()
 				twin_fx.clear_all()
 				turn_fx.clear_all()
 				axe_fx.clear_all()
@@ -746,10 +762,10 @@ func on_events(list: Array[Dictionary]) -> void:
 				_sync_places()
 			&"vigil_started":
 				if map_view != null:
-					map_view.set_vigil(str(e["id"]), true)
+					map_view.set_vigil(str(e["id"]), true, str(e.get("flag", "-")))
 			&"vigil_failed":
 				if map_view != null:
-					map_view.set_vigil(str(e["id"]), false)
+					map_view.set_vigil(str(e["id"]), false, str(e.get("flag", "-")))
 			&"light_trail":
 				light_trail.flow(e["path"], float(e["time"]), map_view.terrain if map_view != null else null)
 			&"lamp_lit":
@@ -1357,6 +1373,7 @@ func render(alpha: float) -> void:
 	path_fx.render(_dt)
 	evo_fx.render(_dt)
 	art_fx.render(_dt)
+	bolt_fx.render(_dt)
 	axe_fx.render(_dt)
 	twin_fx.render(_dt)
 	turn_fx.render(_dt)

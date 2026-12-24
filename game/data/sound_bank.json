@@ -1,7 +1,7 @@
 {
   "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
-  "count": 1259,
-  "files": 5041,
+  "count": 1273,
+  "files": 5072,
   "sounds": {
     "amb/bed/abbey": {
       "files": [
@@ -21410,6 +21410,219 @@
       "dist": 40,
       "cat": "boss",
       "desc": "제7호 규정 낭독: 한 줄마다 바닥을 울리고 낮은 떨림이 퍼짐"
+    },
+    "boss/move_odd_fuse": {
+      "files": [
+        "res://assets/audio/boss/move_orban_pot/0.ogg",
+        "res://assets/audio/boss/move_orban_pot/1.ogg",
+        "res://assets/audio/boss/move_orban_pot/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 50,
+      "cat": "boss",
+      "desc": "(임시: move_orban_pot를 빌림) 오드 심지 길 깔기"
+    },
+    "boss/move_odd_pocket": {
+      "files": [
+        "res://assets/audio/boss/move_orban_pot/0.ogg",
+        "res://assets/audio/boss/move_orban_pot/1.ogg",
+        "res://assets/audio/boss/move_orban_pot/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 50,
+      "cat": "boss",
+      "desc": "(임시: move_orban_pot를 빌림) 오드 주머니째 던지기"
+    },
+    "boss/move_odd_wall": {
+      "files": [
+        "res://assets/audio/boss/move_quarry_fall/0.ogg",
+        "res://assets/audio/boss/move_quarry_fall/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 2,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "(임시: move_quarry_fall를 빌림) 오드 벽 무너뜨리기"
+    },
+    "boss/move_odd_ram": {
+      "files": [
+        "res://assets/audio/boss/move_well_thrust/0.ogg",
+        "res://assets/audio/boss/move_well_thrust/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "(임시: move_well_thrust를 빌림) 오드 다짐 막대로 찌르기"
+    },
+    "boss/move_twice_ghost": {
+      "files": [
+        "res://assets/audio/boss/move_charge_s/0.ogg",
+        "res://assets/audio/boss/move_charge_s/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0.0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "(임시: move_charge_s를 빌림) 두 번 죽은 거구 먼저 달리는 흐린 몸"
+    },
+    "boss/move_twice_slam": {
+      "files": [
+        "res://assets/audio/boss/move_smash_s/0.ogg",
+        "res://assets/audio/boss/move_smash_s/1.ogg",
+        "res://assets/audio/boss/move_smash_s/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0.0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "(임시: move_smash_s를 빌림) 두 번 죽은 거구 제 무덤에 말뚝 박기"
+    },
+    "boss/move_twice_split": {
+      "files": [
+        "res://assets/audio/boss/move_many_hands/0.ogg",
+        "res://assets/audio/boss/move_many_hands/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "(임시: move_many_hands를 빌림) 두 번 죽은 거구 갈라져 덮치기"
+    },
+    "boss/move_twice_rise": {
+      "files": [
+        "res://assets/audio/boss/move_grave_wake/0.ogg",
+        "res://assets/audio/boss/move_grave_wake/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "(임시: move_grave_wake를 빌림) 두 번 죽은 거구 죽은 척 일어나기"
+    },
+    "boss/move_rope_ward": {
+      "files": [
+        "res://assets/audio/boss/move_bren_chain/0.ogg",
+        "res://assets/audio/boss/move_bren_chain/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "(임시: move_bren_chain를 빌림) 조사대장 밧줄 치기"
+    },
+    "boss/move_surv_turn": {
+      "files": [
+        "res://assets/audio/boss/move_pole_sweep/0.ogg",
+        "res://assets/audio/boss/move_pole_sweep/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "(임시: move_pole_sweep를 빌림) 조사대장 측량대 돌리기"
+    },
+    "boss/move_surv_line": {
+      "files": [
+        "res://assets/audio/boss/move_wick_net/0.ogg",
+        "res://assets/audio/boss/move_wick_net/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "(임시: move_wick_net를 빌림) 조사대장 측량 줄 긋기"
+    },
+    "boss/move_surv_call": {
+      "files": [
+        "res://assets/audio/boss/move_name_call/0.ogg",
+        "res://assets/audio/boss/move_name_call/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 1,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "(임시: move_name_call를 빌림) 조사대장 대원 부르기"
+    },
+    "boss/move_bells_six": {
+      "files": [
+        "res://assets/audio/boss/move_bw_last_bell/0.ogg",
+        "res://assets/audio/boss/move_bw_last_bell/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "(임시: move_bw_last_bell를 빌림) 조사대장 방울 여섯"
+    },
+    "boss/move_surv_lamp": {
+      "files": [
+        "res://assets/audio/boss/move_ladle_splash/0.ogg",
+        "res://assets/audio/boss/move_ladle_splash/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "(임시: move_ladle_splash를 빌림) 조사대장 등불 던지기"
     }
   }
 }

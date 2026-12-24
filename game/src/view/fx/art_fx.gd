@@ -33,6 +33,7 @@ var path: PathFx
 var evo: EvoFx
 var shield: ShieldFx
 var olds: ClassFx            ## 활에서 떠나는 자리·솟는 높이 셈만 빌린다
+var bolt_fx: BoltFx           ## 쇠뇌를 들었으면 덫은 그쪽이 그린다
 var quality := 1
 var _rng := RandomNumberGenerator.new()
 var _now := 0.0
@@ -788,7 +789,7 @@ func render(dt: float) -> void:
 	_tick_binds(dt)
 	var seen := {}
 	for z: Dictionary in world.combat.zones:
-		if not owns(z):
+		if not owns(z) or (bolt_fx != null and bolt_fx.owns(z)):
 			continue
 		var id := int(z["id"])
 		seen[id] = true
