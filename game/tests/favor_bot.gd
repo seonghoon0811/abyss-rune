@@ -12,8 +12,8 @@ const BEFORE := {"q_l01": ["pro_woke", "q_m04"], "q_l02": ["pro_woke", "q_m04", 
 	"q_l04": ["pro_woke", "q_m03b", "q_m04", "q_l01", "q_l02"],
 	"q_m05b": ["pro_woke", "z8", "z9", "q_m01", "q_m02", "q_m02b", "q_m03", "q_m03b", "q_m04", "q_m04b"],
 	"q_s04": ["pro_woke", "z8", "z9", "q_m04", "q_m04b", "q_m05b", "item_bottle", "m05b_told", "m05b_third", "m05b_mork"],
-	"q_s05": ["pro_woke", "z8", "z9", "z10", "q_m04", "q_m04b", "q_m05b"]}
-const LEVEL := {"q_l01": 12, "q_l02": 14, "q_l03": 13, "q_l04": 17, "q_m05b": 22, "q_s04": 22, "q_s05": 30}
+	"q_s05": ["pro_woke", "z8", "z9", "z10", "q_m04", "q_m04b", "q_m05b"], "q_c03": ["pro_woke", "q_m04", "q_m04b", "q_s21", "c1_mag", "q_m05b"]}
+const LEVEL := {"q_l01": 12, "q_l02": 14, "q_l03": 13, "q_l04": 17, "q_m05b": 22, "q_s04": 22, "q_s05": 30, "q_c03": 30}
 
 var _only: PackedStringArray = []
 var _cls: PackedStringArray = ["berserker", "hunter", "mage"]
@@ -98,6 +98,9 @@ func _run(id: String, cls: String, sd: int) -> void:
 			for sid: String in scenes:
 				if str(scenes[sid]["quest"]) == str(o["flag"]):
 					w.quests.said[sid] = true
+	for sid: String in scenes:   # 직업 장면도 이미 들은 것
+		if str(scenes[sid].get("set", "-")) in BEFORE[id]:
+			w.quests.said[sid] = true
 	pl.growth.flags["sera_gift"] = true
 	Arena.dress(w, _lv if _lv > 0 else int(LEVEL[id]), true, 6, false, sd)
 	pl.refresh_stats(true)
@@ -144,6 +147,9 @@ func _run(id: String, cls: String, sd: int) -> void:
 				w.load_map(to_map)
 				held_t = 0.0
 				continue
+		if str(st.get("done", "")) == "flag:c03_hot3":   # 도관 셋: 글판을 읽고 찬 것부터(지도에는 글판만 표시된다)
+			st = st.duplicate()
+			st["target"] = "c03_plate" if not w.inter.done.has("dungeon_03_f2/c03_plate") else ("c03_a" if not w.flags.has("c03_hot1") else ("c03_b" if not w.flags.has("c03_hot2") else "c03_c"))
 		var goal := w.quests.spot(str(st["target"])) if to_map == w.map.id else FieldWalk.toward(w.map.id, pl.pos, to_map, Vector2.ZERO)
 		var cmd := PlayerCmd.new()
 		var foe := _foe(w, pl, str(st["target"]))
@@ -193,7 +199,7 @@ func _run(id: String, cls: String, sd: int) -> void:
 			if str(st.get("kind", "")) == "light" and pl.pos.distance_to(goal) < 2.0:
 				cmd.presses[&"interact"] = true
 			if ui >= 0 and pl.pos.distance_to(goal) < 3.0 and str(w.inter.items[ui]["what"]) != "npc":
-				if w.inter.use_i != ui and w.inter.want != ui:
+				if w.inter.use_i != ui and w.inter.want != ui and w.places.vigil.is_empty() and fmod(w.time, 1.0) < 0.3:   # 누른 채로 있으면 손은 한 번만 누른 것이 된다
 					cmd.cursor = goal
 					cmd.use_id = ui
 					cmd.presses[&"interact"] = true
@@ -201,6 +207,8 @@ func _run(id: String, cls: String, sd: int) -> void:
 				cmd.cursor = _next(w, pl, goal)
 				cmd.move_held = true
 				cmd.move_pressed = true
+		if w.talking != "" and foe == null:   # 부탁과 상관없는 말 창이 열렸으면 사람처럼 닫는다(열려 있으면 이야기가 안 이어진다)
+			w.end_talk("bot")
 		# 진짜 규칙
 		var map0 := w.map.id
 		w.step(hand.act(w, habit.want(w, cmd)))

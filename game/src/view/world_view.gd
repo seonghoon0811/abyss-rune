@@ -746,10 +746,10 @@ func on_events(list: Array[Dictionary]) -> void:
 				_sync_places()
 			&"vigil_started":
 				if map_view != null:
-					map_view.set_vigil(str(e["id"]), true)
+					map_view.set_vigil(str(e["id"]), true, str(e.get("flag", "-")))
 			&"vigil_failed":
 				if map_view != null:
-					map_view.set_vigil(str(e["id"]), false)
+					map_view.set_vigil(str(e["id"]), false, str(e.get("flag", "-")))
 			&"light_trail":
 				light_trail.flow(e["path"], float(e["time"]), map_view.terrain if map_view != null else null)
 			&"lamp_lit":

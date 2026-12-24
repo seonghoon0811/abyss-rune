@@ -3421,6 +3421,108 @@
     ]
    ]
   },
+  "c03_ask": {
+   "quest": "q_c03",
+   "map": "under_01",
+   "need": "class:mage&flag:c1_mag&flag:q_m05b&!flag:c03_ask",
+   "at": "edina",
+   "r": 5,
+   "fold": 14,
+   "set": "c03_ask",
+   "lines": [
+    [
+     "edina",
+     "학원 교실 벽에 설계가 하나 있었어요. 룬을 안 태우는 등이요. 벽째 떼어 왔는데 반쪽이에요."
+    ],
+    [
+     "hero",
+     "룬을 안 태우면 뭘로 켜요?"
+    ],
+    [
+     "edina",
+     "도관에 남은 온기로요. 방 하나밖에 못 밝혀요. 등탑령에서는 쓸모없다고 버렸고요."
+    ],
+    [
+     "hero",
+     "기숙사가 방 하나씩이잖아요."
+    ],
+    [
+     "edina",
+     "네. 그래서 저는 못 버리겠더라고요. 나머지 글자 셋이 룬 공방 맨 아래층 도관에 있어요. 그것만 떠다 주세요. 값은 제 돈으로 드릴게요."
+    ]
+   ]
+  },
+  "c03_cold": {
+   "quest": "q_c03",
+   "map": "dungeon_03_f2",
+   "need": "flag:c03_hot1&!flag:c03_hot2",
+   "at": "c03_a",
+   "r": 14,
+   "fold": 26,
+   "lines": [
+    [
+     "hero",
+     "하나 됐고. 그다음으로 찬 게 어느 쪽이지."
+    ]
+   ]
+  },
+  "c03_note": {
+   "quest": "q_c03",
+   "map": "dungeon_03_f2",
+   "need": "flag:c03_got&!flag:q_c03",
+   "at": "c03_read",
+   "r": 8,
+   "fold": 18,
+   "lines": [
+    [
+     "hero",
+     "만들지 말라는데 만들었네."
+    ],
+    [
+     "hero",
+     "밑에 쓴 사람은 마지막 획을 안 누르고 들었어. 버릇인가 보다."
+    ]
+   ]
+  },
+  "c03_room": {
+   "quest": "q_c03",
+   "map": "under_01",
+   "need": "flag:c03_lit&!flag:q_c03",
+   "at": "c03_room",
+   "r": 7,
+   "fold": 16,
+   "set": "q_c03",
+   "lines": [
+    [
+     "-",
+     "방랑자가 글자 셋을 차례로 짚고 한 번 읽는다. 네모난 등에 불빛이 고인다."
+    ],
+    [
+     "edina",
+     "켜졌어요. 진짜 켜졌어요. 룬은 하나도 안 썼는데."
+    ],
+    [
+     "nian",
+     "만져도 돼요?"
+    ],
+    [
+     "hero",
+     "돼. 안 뜨거워. 자다가 꺼지면 이 글자를 따라 그어. 이렇게."
+    ],
+    [
+     "yust",
+     "방 하나 밝히는 데 사흘을 쓰셨네요, 선생님."
+    ],
+    [
+     "edina",
+     "방 하나에 사흘이면 싸지. 유스트, 나 이거 마흔 개 만들 거야."
+    ],
+    [
+     "yust",
+     "그럼 밑판은 네모로 하세요. 둥근 건 굴러가요."
+    ]
+   ]
+  },
   "s11_show": {
    "quest": "q_s11a",
    "map": "ash_01",
@@ -3883,6 +3985,36 @@
    ],
    "last": "해독가에게 본 것 전하기",
    "map": "ash_01"
+  },
+  {
+   "flag": "q_c03",
+   "title": "반만 남은 설계",
+   "giver": "edina",
+   "end": "edina_room",
+   "need": "class:mage&flag:c1_mag&flag:q_m05b",
+   "open": "c03_ask",
+   "steps": [
+    {
+     "done": "flag:c03_hot3",
+     "text": "글 차례대로 도관 셋 데우기",
+     "map": "dungeon_03_f2",
+     "target": "c03_plate"
+    },
+    {
+     "done": "flag:c03_got",
+     "text": "켜진 글자 탁본 뜨기",
+     "map": "dungeon_03_f2",
+     "target": "c03_read"
+    },
+    {
+     "done": "flag:c03_lit",
+     "text": "아이들 방에 작은 등 놓기",
+     "map": "under_01",
+     "target": "c03_room"
+    }
+   ],
+   "last": "에디나와 이야기하기",
+   "map": "under_01"
   },
   {
    "flag": "q_s11a",

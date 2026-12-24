@@ -720,7 +720,7 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"vigil_started":
 				_say(str(e["text"]))
 			&"vigil_failed":
-				show_banner("불이 꺼졌다", 1)
+				show_banner(str(e.get("title", "불이 꺼졌다")), 1)
 				_say(str(e["text"]))
 			&"place_solved":
 				_on_place_solved(e)
@@ -746,6 +746,8 @@ func _on_interact_done(e: Dictionary) -> void:
 				(" · 탁본 %d장 공명" % int(e["rubbings"])) if int(e.get("rubbings", 0)) > 0 else ""])
 		"herb":
 			_say("%s를 땄다" % str(e["name"]))
+		"beacon":
+			_say("%s · 불이 켜졌다" % str(e["name"]))
 		_:
 			_say("%s%s" % [str(e["name"]), (" · " + ", ".join(got)) if not got.is_empty() else " · 빈손"])
 	if str(e.get("text", "")) != "":
