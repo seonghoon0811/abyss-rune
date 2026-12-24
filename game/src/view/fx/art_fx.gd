@@ -203,9 +203,9 @@ func _flare(at: Vector3, r: float, n: int) -> void:
 	var k := 0.6 + 0.08 * n
 	rune.boom.shell(at, r * 0.5, FIRE, 0.3, 0.12, 0.45 * k, 0.3, 2.2, 1.2, 0.3)
 	rune.mark("scorch", at, r * 0.95, 2.6, Color(1.0, 0.32, 0.06), 1.2 + 0.1 * n)
-	for i in (26 + 9 * n if quality > 0 else 12):
+	for i in (9 + 3 * n if quality > 0 else 6):
 		var o := _flat()
-		rune.fling(at + o * _r(0.4, 0.9) + Vector3(0, _r(0.08, 0.35), 0), o * r * _r(1.8, 3.6) + Vector3(0, _r(0.2, 2.4), 0), _r(0.06, 0.15) * k, _r(0.24, 0.5), Color(1.0, 0.5, 0.15, _r(1.1, 1.8)), 4.0, 2.4, 0.07, 0.0, 0.2, 0.6)
+		rune.fling(at + o * _r(1.1, r * 0.8) + Vector3(0, _r(0.08, 0.3), 0), o * r * _r(1.0, 2.6) + Vector3(0, _r(0.4, 2.6), 0), _r(0.05, 0.11) * k, _r(0.24, 0.6), Color(1.0, 0.42, 0.1, _r(0.8, 1.3)), 4.0, 2.4, 0.07, 0.0, 0.2, 0.6)
 	for i in 3 + n:
 		var o := _flat()
 		evo._dust(at + o * r * 0.5, 1, o, 1.0)
