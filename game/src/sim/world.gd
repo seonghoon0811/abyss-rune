@@ -1443,7 +1443,7 @@ func _twin(p: Dictionary, origin: Vector2, dir: Vector2, key: StringName, how: S
 	if tw.is_empty():
 		return
 	var q: Dictionary = p.duplicate(true)
-	_scale_mul(q, float(tw.get("k", 0.6)))
+	_scale_mul(q, float(tw.get("k", 0.6)) * player.growth.rune_dmg("echo"))
 	var pd := {"t": float(tw.get("gap", 0.25)), "origin": origin, "dir": dir, "src": "skill", "key": key, "kind": "twin", "quiet": true}
 	pd[how] = q
 	_pending.append(pd)
@@ -1823,7 +1823,7 @@ func out_k(e: Enemy, src: String, key: StringName) -> float:
 		k *= g.rank_k(key, sd) * float(sd.get("dmg_k", 1.0)) * mods.dmg_k(e, key) * (1.0 + g.gear("skill"))   # 진화·룬 변형 피해 배(ArtForge) · 처형 · 쌓임
 		k *= 1.0 + reso_k(skill_fam(key))   # 자동 룬 공명: 그 속성 돌을 낀 기술
 	elif src == "auto":
-		k *= g.vessel_k() * (1.0 + g.gear("vessel")) * (1.0 + reso_k(auto_fam(key)))
+		k *= g.vessel_k() * (1.0 + Gear.capped("vessel", g.gear("vessel"))) * (1.0 + reso_k(auto_fam(key)))
 	elif src == "combo":
 		k *= 1.0 + g.gear("atk")
 	# 장비 룬(g1.3.209 — 시트 04 장비_룬줄): 겨눔(정예·이름 있는 적·보스) · 쓸기(둘레 적 여섯 넘음) · 되받음(회피 뒤 2초)
@@ -1967,6 +1967,11 @@ func crowd_n() -> int:
 ## 받는 피해 배수(레벨 차).
 func in_k(e: Enemy) -> float:
 	return 1.0 + _diff(e) if e != null else 1.0
+
+
+func foe_lv(eid: int) -> int:
+	var e := enemy_by_id(eid)
+	return e.level if e != null else -1
 
 
 ## 적 하나를 쓰러뜨렸을 때(평타·스킬·자동 칸 공통): 처치 수 · 숨등에 담기는 빛 · 경험치(레벨이 오르면 level_up 사건).
@@ -4157,7 +4162,7 @@ func _resolve_enemy_strike(e: Enemy) -> void:
 	var d := player.pos - e.pos
 	var gap := d.length() - e.radius - player.radius
 	var ok := gap <= e.reach + 0.25 and absf(angle_difference(e.attack_dir.angle(), d.angle())) <= deg_to_rad(e.arc) * 0.5 + 0.2
-	var landed := ok and player.take_hit(e.dmg * in_k(e), e.pos)
+	var landed := ok and player.take_hit(e.dmg * in_k(e), e.level, e.pos)
 	events.push(&"enemy_strike", {"id": e.id, "landed": landed})
 	if landed:
 		events.push(&"player_hurt", {"dmg": e.dmg, "from": e.pos, "hp": player.hp, "how": "melee", "id": e.id})
@@ -4173,7 +4178,7 @@ func _fire_shot(e: Enemy) -> void:
 	var at := e.pos + dir * (e.radius + 0.35)
 	var spd := float(sh.get("speed", 14.0))
 	shots.append({"id": _shot_id, "from": e.id, "kind": e.kind, "pos": at, "prev": at, "vel": dir * spd, "r": float(sh.get("r", 0.25)),
-		"dmg": e.dmg * in_k(e), "life": float(sh.get("life", 1.6)), "fly": e.fly})
+		"dmg": e.dmg * in_k(e), "lv": e.level, "life": float(sh.get("life", 1.6)), "fly": e.fly})
 	events.push(&"enemy_strike", {"id": e.id, "landed": false})
 	events.push(&"shot_fired", {"id": _shot_id, "from": e.id, "kind": e.kind, "pos": at, "dir": dir})
 
@@ -4192,7 +4197,7 @@ func _tick_shots() -> void:
 		if walled:
 			end = "wall"
 		if not walled and player.act != Player.Act.DOWN and Geometry2D.get_closest_point_to_segment(player.pos, p, nxt).distance_to(player.pos) <= r:
-			if player.take_hit(float(s["dmg"]), p):   # 방패는 탄이 날아온 쪽을 봄
+			if player.take_hit(float(s["dmg"]), int(s.get("lv", -1)), p):   # 방패는 탄이 날아온 쪽을 봄
 				events.push(&"player_hurt", {"dmg": float(s["dmg"]), "from": p, "hp": player.hp, "how": "shot"})
 				if player.act == Player.Act.DOWN:
 					events.push(&"player_down", {})
@@ -4214,7 +4219,7 @@ func _tick_shots() -> void:
 func _blast(e: Enemy) -> void:
 	var landed := false
 	if e.pos.distance_to(player.pos) <= e.blast_r + player.radius:
-		landed = player.take_hit(e.dmg * in_k(e), e.pos)
+		landed = player.take_hit(e.dmg * in_k(e), e.level, e.pos)
 	events.push(&"enemy_strike", {"id": e.id, "landed": landed})
 	events.push(&"enemy_blast", {"id": e.id, "pos": e.pos, "r": e.blast_r, "kind": e.kind})
 	if landed:
@@ -4423,7 +4428,7 @@ func _tick_enemy_pending() -> void:
 		var d0 := float(w["at"])
 		w["at"] = d0 + float(o["speed"]) * dt
 		if not bool(w["hit"]) and wall_hits(o, d0, float(w["at"]), player.pos, player.radius) \
-				and player.take_hit(float(o["dmg"]) * in_k(enemy_by_id(int(w["id"]))), _hit_from(o, int(w["id"]))):
+				and player.take_hit(float(o["dmg"]) * in_k(enemy_by_id(int(w["id"]))), foe_lv(int(w["id"])), _hit_from(o, int(w["id"]))):
 			w["hit"] = true
 			_hurt_by_order(o, int(w["id"]))
 		if float(w["at"]) >= float(o["length"]):
@@ -4480,7 +4485,8 @@ func _resolve_order(eid: int, o: Dictionary) -> void:
 		_enemy_walls.append({"id": eid, "o": o, "at": 0.0, "hit": false})
 		events.push(&"boss_strike", {"id": eid, "o": o, "landed": false})
 		return
-	var landed := order_hits(o, player.pos, player.radius) and player.take_hit(float(o["dmg"]) * in_k(enemy_by_id(eid)), _hit_from(o, eid))
+	var dot_k := 1.0 - Gear.capped("dot_res", player.growth.gear("dot_res")) if o.has("lingering") else 1.0   # 지속 피해 감소(판 10): 남아서 태우는 자리만
+	var landed := order_hits(o, player.pos, player.radius) and player.take_hit(float(o["dmg"]) * in_k(enemy_by_id(eid)) * dot_k, foe_lv(eid), _hit_from(o, eid))
 	events.push(&"boss_strike", {"id": eid, "o": o, "landed": landed})
 	rules.on_strike(enemy_by_id(eid), o)
 	laws.foe_struck(self, enemy_by_id(eid), o)
@@ -4488,7 +4494,7 @@ func _resolve_order(eid: int, o: Dictionary) -> void:
 		player.snare(float(o["snare"]))
 		events.push(&"player_snared", {"time": float(o["snare"]), "pos": player.pos})
 	if landed and float(o.get("push", 0.0)) > 0.0 and player.alive:
-		player.push(o["dir"] as Vector2, float(o["push"]))
+		player.push(o["dir"] as Vector2, float(o["push"]) * player.tenacity_k())
 	# 남는 장판: tick초마다 같은 자리 다시 판정(예고 없이 짧게 깜박이며) — linger초 동안
 	var lg := float(o.get("linger", 0.0))
 	if o.has("lingering") and lg <= 0.0:

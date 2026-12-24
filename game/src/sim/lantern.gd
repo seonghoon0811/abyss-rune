@@ -18,6 +18,7 @@ var lamps := 0                  ## 밝힌 꺼진 등 수(World가 넣음)
 
 func _init(growth: Growth) -> void:
 	g = weakref(growth)
+	Gear.owned_runes = owned   # 같은 배열을 봄: 룬을 얻으면 바로 룬 피해 옵션이 나온다
 
 
 func _growth() -> Growth:
@@ -166,6 +167,18 @@ func hang(id: String, skill: String) -> bool:
 	return true
 
 
+## 건 룬이 주는 것 가운데 피해인 것(장비 「○○의 룬 피해」가 곱해짐). 나머지는 수·넓이·시간.
+const HANG_DMG := ["pop", "ember", "bolt", "blade"]
+
+
+## 건 룬마다 장비 룬 피해 배(장비가 바뀌면 기술을 다시 지을지 Player가 봄).
+func rune_gear() -> Array:
+	var out: Array = []
+	for r: String in hung:
+		out.append([r, _growth().rune_dmg(r)])
+	return out
+
+
 ## 걸린 룬이 이 기술에 입히는 변형({mod, val}). 켠 단이 높을수록 세다(안 켜도 1단 세기).
 func stones(skill: String) -> Array:
 	var out: Array = []
@@ -175,7 +188,7 @@ func stones(skill: String) -> Array:
 		var s := clampi(step_of(r), 1, 3)
 		var hv: Dictionary = rune(r).get("hang", {})
 		for m: String in hv:
-			out.append({"id": "lantern_" + r, "kind": "rune_mod", "mod": m, "val": float((hv[m] as Array)[s - 1]), "lv": _growth().level})
+			out.append({"id": "lantern_" + r, "kind": "rune_mod", "mod": m, "val": float((hv[m] as Array)[s - 1]) * (_growth().rune_dmg(r) if m in HANG_DMG else 1.0), "lv": _growth().level})
 	return out
 
 
@@ -187,7 +200,7 @@ func to_dict() -> Dictionary:
 
 ## glyphs = 저장에 있던 룬 기술 글자. 옛 저장은 같은 자리에서 이미 받은 글자를 보고 그 자리의 룬을 준다(비석·제단은 한 번뿐이라).
 func load_dict(d: Dictionary, glyphs: Array) -> void:
-	owned = []
+	owned.clear()
 	for r: Variant in d.get("owned", []):
 		if not rune(str(r)).is_empty() and not owned.has(str(r)):
 			owned.append(str(r))

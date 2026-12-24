@@ -70,6 +70,8 @@ var undying_id := ""
 var drink_n: int = 0            ## 마신 수(고유 「늦불 마을의 마지막 등심」)
 var skill_end_n: int = 0        ## 끝난 기술 수 · 마지막으로 끝난 기술 id(고유 「불씨 왕관」)
 var skill_end_id := ""
+var _kill_t: float = 0.0         ## 「처치 시 생명력 회복」을 1초씩 세는 시계
+var _kill_healed: float = 0.0    ## 이번 1초에 처치로 회복한 생명력
 var brace_t: float = 0.0        ## 장비 「버팀」: 맞은 뒤 받는 피해가 줄어드는 남은 시간(g1.3.209)
 var riposte_t: float = 0.0      ## 장비 「되받음」: 회피 뒤 주는 피해가 느는 남은 시간
 ## 숨등(g1.3.274, 옛 빛 플라스크): 생명의 빛을 담는 등. 개수가 아니라 이어진 빛 하나 — 값은 balance.json flask.
@@ -357,6 +359,7 @@ func _init(data: GameData) -> void:
 	boon = (f.get("boon", {}) as Dictionary).get(class_id, {})
 	flask_heal = float(f.get("heal", 0.4))
 	flask_time = float(f.get("time", 1.0))
+	Gear.use_opt10(data.balance.get("gear", {}) as Dictionary)
 	growth = Growth.new(data.balance.get("growth", {}) as Dictionary, class_id)
 	growth.gear_cfg = data.balance.get("gear", {})
 	growth.tree_cfg = data.balance.get("passive", {})
@@ -373,16 +376,25 @@ func _init(data: GameData) -> void:
 	refresh_stats(true)
 
 
+var _rune_gear: Array = []   ## 건 룬마다 장비 룬 피해 배(바뀌었는지 보는 데만)
+
+
 ## 레벨 능력치를 직업 기본 수치에 얹는다(생명의 빛 · 룬빛 최대 · 치명). full = 체력·룬빛 비율 대신 가득 채움.
 func refresh_stats(full: bool = false) -> void:
 	var hp_frac := hp / hp_max if hp_max > 0.0 else 1.0
 	hp_max = _hp_base * growth.life_k() * (1.0 + growth.oath("hp") + growth.gear("hp_pct") + growth.tree_stat("hp")) + growth.gear("hp")
 	rune_max = _rune_base + growth.rune_bonus() + growth.oath("rune") + growth.gear("rune") + growth.tree_stat("rune")
-	crit = _crit_base + growth.crit_bonus() + growth.oath("crit") + growth.gear("crit") + growth.tree_stat("crit") \
-		+ float(growth.tree_node("agi.arc1").get("crit", 0.0))
-	crit_mul = _crit_mul_base + growth.gear("crit_mul")
-	speed = _speed_base * (1.0 + growth.oath("speed") + growth.gear("speed"))
-	apply_gear()
+	crit = Gear.capped("crit", _crit_base + growth.crit_bonus() + growth.oath("crit") + growth.gear("crit") + growth.tree_stat("crit") \
+		+ float(growth.tree_node("agi.arc1").get("crit", 0.0)))
+	crit_mul = Gear.capped("crit_mul", _crit_mul_base + growth.gear("crit_mul"))
+	speed = _speed_base * (1.0 + Gear.capped("speed", growth.oath("speed") + growth.gear("speed")))
+	var rg := growth.lantern.rune_gear()
+	if rg != _rune_gear and not _skills_src.is_empty():   # 룬 피해 옵션이 바뀜: 건 룬의 피해가 기술 정의에 들어 있어 다시 짓는다
+		_rune_gear = rg
+		rebuild_skills()
+	else:
+		_rune_gear = rg
+		apply_gear()
 	refresh_light_cap()
 	ward_max = hp_max * _ward_frac
 	if full:
@@ -450,7 +462,7 @@ func face_to(p: Vector2) -> void:
 const SNARE_K := 0.4
 
 func snare(t: float) -> void:
-	snare_t = maxf(snare_t, t)
+	snare_t = maxf(snare_t, t * tenacity_k())
 
 
 func stop() -> void:
@@ -501,6 +513,10 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 	stagger_safe_t = maxf(stagger_safe_t - dt, 0.0)
 	run_age = 0.0 if vel.length_squared() > 1.0 else run_age + dt   # 앞 장면에 달렸나(석궁 표식 번짐·줄달음)
 	brace_t = maxf(brace_t - dt, 0.0)
+	_kill_t += dt
+	if _kill_t >= 1.0:
+		_kill_t = 0.0
+		_kill_healed = 0.0
 	undying_t = maxf(undying_t - dt, 0.0)
 	undying_cd = maxf(undying_cd - dt, 0.0)
 	riposte_t = maxf(riposte_t - dt, 0.0)
@@ -1117,7 +1133,7 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 		var uc := growth.tree_node("int.ult_cd")
 		if not uc.is_empty():
 			cut += clampf(float(uc.get("cd", 0.2)), 0.0, maxf(float(growth.tree_cfg.get("cd_cap", 0.4)) - cut, 0.0))
-	var cd_full := float(def.get("cd", 1.0)) * maxf(1.0 - cut, 0.3)
+	var cd_full := float(def.get("cd", 1.0)) * maxf(1.0 - Gear.capped("cd", cut), 0.3)
 	cast_recast = again
 	cast_final = false
 	if again:
@@ -1261,12 +1277,17 @@ func _leap_from_here(def: Dictionary, cmd: PlayerCmd) -> void:
 
 ## 평타 빠르기 배(쌍도끼: 쥔 불씨 하나마다 +ember_speed.k).
 func attack_speed() -> float:
-	var k := 1.0 + (drum_k if drum_t > 0.0 else 0.0)
+	var k := 1.0 + gear_aspd() + (drum_k if drum_t > 0.0 else 0.0)
 	if not _ember_speed.is_empty():
 		k += float(_ember_speed.get("k", 0.04)) * float(embers)
 	if spree_t > 0.0:   # 휩쓰는 기세(힘 28 가): 공격 빠르기 끝 +speed_cap에 함께 셈
-		k = minf(k + spree_k, maxf(k, 1.0 + float(growth.tree_cfg.get("speed_cap", 0.5))))
-	return k
+		k = minf(k + spree_k, maxf(k, 1.0 + gear_aspd() + float(growth.tree_cfg.get("speed_cap", 0.5))))
+	return 1.0 + Gear.capped("aspd_all", k - 1.0)
+
+
+## 장비 공격 속도(판 10): 기본 공격과 스킬 동작이 함께 빨라진다. 상한 caps.aspd, 잠깐 켜지는 것까지 더하면 caps.aspd_all.
+func gear_aspd() -> float:
+	return Gear.capped("aspd", growth.gear("aspd"))
 
 
 ## 가진 불씨만큼 길어진 칼끝(평타·기술 넓이 배). 양손도끼는 제 배(ember_area)를 따로 씀.
@@ -1307,7 +1328,7 @@ func skill_speed() -> float:
 	if act != Act.SKILL or not skills.has(skill_key):
 		return 1.0
 	var sd: Dictionary = skills[skill_key]
-	return float(sd.get("speed", 1.0)) + (float(sd.get("still_speed", 0.0)) if cast_still else 0.0)
+	return float(sd.get("speed", 1.0)) + (float(sd.get("still_speed", 0.0)) if cast_still else 0.0) + gear_aspd()
 
 
 ## 화면이 이펙트를 고를 이름: 기술이 「다른 기술」로 바뀌었으면(진화 def.form) 그 이름, 아니면 끼운 기술 id.
@@ -1542,7 +1563,7 @@ func hp_regen_per_sec() -> float:
 
 
 func rune_regen_per_sec() -> float:
-	return (rune_regen + rune_regen_bonus) * (1.0 + growth.gear("rune_regen"))
+	return (rune_regen + rune_regen_bonus) * (1.0 + Gear.capped("rune_regen", growth.gear("rune_regen")))
 
 
 ## 싸움 밖(회복 배수 적용 중)인가.
@@ -1550,15 +1571,29 @@ func is_calm() -> bool:
 	return since_fight >= calm_time
 
 
-## 맞음. from = 공격이 온 자리(방패 막기가 앞·뒤를 가림). 돌려주는 것: 실제로 맞았나(무적·쓰러짐이면 false).
-func take_hit(amount: float, from := Vector2.INF) -> bool:
+## 방어력이 막는 몫(판 10): 방어력 ÷ (방어력 + c0 + c1 × 적 레벨), 상한 caps.armor. 적 레벨을 모르면 내 레벨로 셈.
+func armor_cut(foe_lv := -1) -> float:
+	var a := growth.gear("armor")
+	if a <= 0.0 or Gear.opt10.is_empty():
+		return 0.0
+	var c: Array = Gear.opt10.get("armor_c", [100.0, 6.0])
+	return Gear.capped("armor", a / (a + float(c[0]) + float(c[1]) * float(foe_lv if foe_lv > 0 else level)))
+
+
+## 행동 불가 시간 감소(판 10): 휘청거림·넘어짐·속박 시간과 밀려나는 거리에 곱하는 배.
+func tenacity_k() -> float:
+	return 1.0 - Gear.capped("tenacity", growth.gear("tenacity"))
+
+
+## 맞음. foe_lv = 친 적의 레벨(방어력 셈), from = 공격이 온 자리(방패 막기가 앞·뒤를 가림). 돌려주는 것: 실제로 맞았나(무적·쓰러짐이면 false).
+func take_hit(amount: float, foe_lv := -1, from := Vector2.INF) -> bool:
 	if act == Act.DOWN or iframe_t > 0.0:
 		return false
 	if _still_t < STILL_T:   # 초반에 받는 피해 줄임은 싸우거나 움직이는 동안만 — 손 놓고 서 있으면 제값(성훈 님 12-22 15:37)
 		amount *= growth.early_hurt_k()
-	var g0 := growth.oath("guard") + growth.gear("guard") + (growth.gear("after_hit_guard") if brace_t > 0.0 else 0.0)
+	var g0 := Gear.capped("guard", growth.oath("guard") + growth.gear("guard") + (growth.gear("after_hit_guard") if brace_t > 0.0 else 0.0))
 	var tg := clampf(tree_guard(), 0.0, maxf(float(growth.tree_cfg.get("guard_cap", 0.6)) - g0, 0.0))   # 패시브 나무 몫은 함께 60%까지
-	amount *= maxf(1.0 - g0 - tg, 0.1)   # 수호의 맹세 · 장비 성벽 · 버팀 룬 · 나무(둘러싸여도·물러서지 않기·버티는 자세)
+	amount *= maxf((1.0 - g0 - tg) * (1.0 - armor_cut(foe_lv)), 1.0 - Gear.capped("hurt_all", 0.9))   # 수호의 맹세 · 장비 성벽 · 버팀 룬 · 나무(둘러싸여도·물러서지 않기·버티는 자세)
 	if growth.gear("after_hit_guard") > 0.0:
 		brace_t = AFTER_T
 	if boon_t > 0.0:
@@ -1616,16 +1651,16 @@ func hurt_react(rank: String, fx: String, from: Vector2, move := "") -> String:
 	if bool(kn.get("on", false)) and rank in (kn.get("ranks", []) as Array) and move in (kn.get("moves", []) as Array) and fx in (kn.get("fx", []) as Array) \
 			and held_kind != "knock" and held_kind != "rise" and knock_safe_t <= 0.0 \
 			and (last_hit > 0.0 or not bool(kn.get("ward_saves", false))):   # 보호막이 다 막아 낸 한 방에는 안 넘어짐
-		_hold("knock", float(kn.get("time", 1.2)), from)
+		_hold("knock", float(kn.get("time", 1.2)) * tenacity_k(), from)
 		knock_safe_t = float(kn.get("time", 1.2)) + float(kn.get("again", 10.0))
 		knock_n += 1
 		var d := pos - from
-		push(d.normalized() if d.length_squared() > 1e-4 else Vector2.from_angle(facing + PI), float(kn.get("push", 1.2)))
+		push(d.normalized() if d.length_squared() > 1e-4 else Vector2.from_angle(facing + PI), float(kn.get("push", 1.2)) * tenacity_k())
 		return "knock"
 	var st: Dictionary = _hurt_cfg.get("stagger", {})
 	if bool(st.get("on", false)) and rank in (st.get("ranks", []) as Array) and last_hit >= hp_max * float((st.get("frac_class", {}) as Dictionary).get(class_id, st.get("frac", 0.15))) \
 			and held_kind == "" and stagger_safe_t <= 0.0 and not (bool(st.get("skill_armor", false)) and act == Act.SKILL):   # 기술을 쓰는 동안은 비틀지 않음(g1.3.401)
-		_hold("stagger", float(st.get("time", 0.4)), from)
+		_hold("stagger", float(st.get("time", 0.4)) * tenacity_k(), from)
 		stagger_safe_t = float(st.get("again", 2.0))
 		stagger_n += 1
 		return "stagger"
@@ -1726,6 +1761,9 @@ func move_extra() -> float:
 		var ad := growth.tree_node("agi.after_dodge")
 		if not ad.is_empty():
 			x = minf(x + float(ad.get("speed", 0.2)), maxf(x, float(growth.tree_cfg.get("move_cap", 0.4))))
+	var top: Dictionary = Gear.opt10.get("caps", {})   # 잠깐 켜지는 것까지 더한 이동 속도의 끝(판 10)
+	if top.has("speed_all") and speed > 0.0:
+		x = minf(x, maxf(_speed_base * (1.0 + float(top["speed_all"])) / speed - 1.0, 0.0))
 	return x
 
 
@@ -1738,7 +1776,7 @@ func crit_k(e: Enemy) -> float:
 	if dr.size() < 2:
 		return crit_mul
 	var d := pos.distance_to(e.pos) - e.radius
-	return crit_mul + (float(fc.get("crit_mul", 0.15)) if d >= float(dr[0]) and d <= float(dr[1]) else 0.0)
+	return Gear.capped("crit_mul", crit_mul + (float(fc.get("crit_mul", 0.15)) if d >= float(dr[0]) and d <= float(dr[1]) else 0.0))
 
 
 ## 넓은 마무리(힘 4 나): 평타 마지막 타 넓이 배 — 장비 넓힘·지능 길과 더해 area_cap(60%)까지만.
@@ -1808,7 +1846,7 @@ func pour() -> bool:
 	var used := minf(light, maxf(light_sip + growth.lamp("sip"), 5.0))
 	light -= used
 	var share := used / light_sip
-	var heal := hp_max * flask_heal * share * (1.0 + growth.gear("flask") + float(growth.tree_node("vit.lamp_heal").get("heal", 0.0)))   # 장비 「머금음」 · 밝은 숨등(체력 4 나)
+	var heal := hp_max * flask_heal * share * (1.0 + Gear.capped("flask", growth.gear("flask")) + float(growth.tree_node("vit.lamp_heal").get("heal", 0.0)))   # 장비 「머금음」 · 밝은 숨등(체력 4 나)
 	if growth.lamp("pour_hurt") > 0.0:
 		heal *= 1.0 + float(lc.get("pour_hurt_heal", 0.2))
 		pour_hurt_t = flask_time
@@ -1868,7 +1906,12 @@ func refresh_light_cap() -> void:
 ## share = 큰 무리에 더 세운 적의 몫(Enemy.share).
 func on_kill(rank := "", share := 1.0) -> float:
 	if growth.gear("kill_hp") > 0.0 and act != Act.DOWN:
-		hp = minf(hp + growth.gear("kill_hp") * share, hp_max)   # 장비 「불씨 먹기」 룬 줄
+		var heal := growth.gear("kill_hp") * share
+		var top := float((Gear.opt10.get("caps", {}) as Dictionary).get("kill_hp_s", 0.0)) * hp_max
+		if top > 0.0:   # 1초에 최대 생명력의 kill_hp_s까지만(판 10): 무리를 쓸 때 안 죽는 몸이 되지 않게
+			heal = clampf(heal, 0.0, maxf(top - _kill_healed, 0.0))
+			_kill_healed += heal
+		hp = minf(hp + heal, hp_max)   # 장비 「처치 시 생명력 회복」
 	var g: Dictionary = _light_cfg.get("gain", {})
 	return add_light(float(g.get(rank, g.get("normal", 0.0))) * maxf(1.0 + growth.lamp("gain_k"), 0.0) * share)   # 심지 「처치 때 담김」
 

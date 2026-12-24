@@ -221,7 +221,7 @@ func test_block_only_from_front() -> void:
 			cmd.holds[&"skill_w"] = true
 			_run(w, cmd, 0.1)
 			var hp0 := w.player.hp
-			w.player.take_hit(100.0, w.player.pos + Vector2.from_angle(w.player.facing + deg_to_rad(deg)) * 3.0)
+			w.player.take_hit(100.0, -1, w.player.pos + Vector2.from_angle(w.player.facing + deg_to_rad(deg)) * 3.0)
 			var front := absf(deg) <= 90.0
 			eq(w.player.guard_hits, 1 if front else 0, "%s %d° 막음 %s" % [id, int(deg), front])
 			if front:
@@ -234,7 +234,7 @@ func test_block_only_from_front() -> void:
 		var c2 := _cmd(w2.player.pos + Vector2(6, 0), &"skill_w")
 		c2.holds[&"skill_w"] = true
 		_run(w2, c2, 0.1)
-		w2.player.take_hit(100.0, w2.player.pos + Vector2.from_angle(w2.player.facing + PI) * 3.0)
+		w2.player.take_hit(100.0, -1, w2.player.pos + Vector2.from_angle(w2.player.facing + PI) * 3.0)
 		eq(w2.player.guard_hits, 1, "성벽 진화 %s는 뒤에서 온 것도 막음" % br)
 
 
