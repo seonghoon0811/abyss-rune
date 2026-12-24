@@ -9,6 +9,7 @@ const DATA := {
 	"moves": "res://assets/characters/moves_greataxe.res",
 	"loco": {"idle": "ga_idle", "walk": "ga_walk", "run": "ga_run"},
 	"stops": {"ga_run": [[0.045, "ga_stop_l"], [0.59, "ga_stop_r"]]},
+	"slam": true,
 	"combo": [
 		{"anim": "ga_c1", "from": 0.0, "hit": 0.35, "one_hand": true, "warp": W1, "until": 0.90},
 		{"anim": "ga_c2", "from": 0.0, "hit": 0.34, "one_hand": true, "warp": W1, "until": 0.88},
