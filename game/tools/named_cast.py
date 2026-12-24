@@ -139,7 +139,7 @@ FOES = {
                         [0.5, "cr_flock", [[("cr_drop", 1)], [("cr_plume", 1)], [("cr_wing", 1)]]], kind="carrion_crow", edge=[0.62, 0.62, 0.68, 0.4, 0.02]),
 }
 
-POSTS = {   # 사람 아홉은 tools/named_wanderers.py
+POSTS = {   # 사람 아홉은 tools/named_wanderers.py, 던전과 균열의 넷은 tools/named_deep.py
     "ash_01": {"w_hunt": "beast_barq", "w_east": "beast_hunger"},
     "ash_02": {"m_reed": "beast_reed", "m_hill": "beast_ear", "m_wall": "wall_palm", "m_cart": "debt_hard"},
     "ash_04": {"c_town": "coffin_man", "c_keep": "tower_ion"},
@@ -149,6 +149,10 @@ POSTS = {   # 사람 아홉은 tools/named_wanderers.py
     "ash_08": {"l_barn": "beast_cinder", "l_lake": "net_ferry"},
     "ash_09": {"g_salt": "beast_salt"},
     "under_01": {"u8": "link_eater"},
+    "dungeon_02": {"m8": "mine_tol"},
+    "dungeon_02_f2": {"n3": "fuse_odd"},
+    "rift_01_f2": {"s10": "twice_dead"},
+    "rift_02_f2": {"e13": "survey_chief"},
 }
 
 
