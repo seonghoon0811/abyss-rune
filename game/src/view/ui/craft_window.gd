@@ -636,9 +636,10 @@ func _draw_pour() -> void:
 		Ash.glow_text(self, Vector2(x, y + 30.0), "최대 강화", 22, hc)
 		return
 	y += 10.0
-	var nb := Gear.lit_base(cfg, it, lit + 1)
-	for k: String in (it.get("base", {}) as Dictionary):
-		var a := Gear.base_text(k, float(it["base"][k]))
+	var nb := Gear.base_of({"base": Gear.lit_base(cfg, it, lit + 1)})   # 보이는 값끼리 견줌(생명력 % → 생명력 + 방어력)
+	var bs := Gear.base_of(it)
+	for k: String in bs:
+		var a := Gear.base_text(k, float(bs[k]))
 		var b := Gear.base_text(k, float(nb[k]))
 		var w := Ash.text(self, Vector2(x, y), a, Ash.BODY, Ash.TEXT)
 		Ash.text(self, Vector2(x + w + 8.0, y), "→  " + b.get_slice(" ", b.get_slice_count(" ") - 1), Ash.BODY, hc.lerp(Color.WHITE, 0.5), UiKit.body_b())

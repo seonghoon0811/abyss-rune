@@ -38,6 +38,6 @@ void fragment() {
 	ALBEDO = mix(ALBEDO, vec3(0.34, 0.36, 0.38), foam * 0.5);
 	ROUGHNESS = mix(0.12, 0.5, bank);
 	SPECULAR = 0.6;
-	float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+	float fr = pow(abs(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0)), 3.0);
 	EMISSION = sky * (0.03 + 0.17 * crest + 0.35 * fr) * (1.0 - bank * 0.7) * energy;
 }

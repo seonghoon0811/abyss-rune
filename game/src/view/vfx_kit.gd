@@ -18,6 +18,7 @@ const N_STAR := 12
 const N_LIGHT := 6
 
 var camera: Camera3D
+var flame: Callable   ## (from, to, 색, 너비, 초) → 대신 그렸으면 true
 var quality := 1   ## 0 = 가벼운 그래픽(불티 절반·빛 없음)
 
 var _rib: Array[MeshInstance3D] = []
@@ -275,7 +276,10 @@ func light(at: Vector3, color: Color, energy: float, rng: float, life: float) ->
 
 ## 빛 줄기 하나(from → to, 한꺼번에 나타나 life초에 사라짐): 하늘에서 내리꽂는 빛·솟는 기둥·관통선.
 ## color.a = 세기(2~3이면 심이 하얗게 탄다). 띠 하나를 쓰고 곧 닫는다.
+## 땅에서 곧게 선 더운 빛 줄기는 그린 막대로 보인다 → flame이 있으면 속이 찬 불길로 바꿔 그린다(RuneFx._blaze_beam).
 func beam(from: Vector3, to: Vector3, color: Color, width: float, life: float) -> void:
+	if flame.is_valid() and bool(flame.call(from, to, color, width, life)):
+		return
 	var id := ribbon_begin(color, width, life)
 	var n := maxi(2, int(from.distance_to(to) / 0.8))
 	for k in n + 1:

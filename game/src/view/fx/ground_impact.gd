@@ -11,6 +11,7 @@ extends Node3D
 ##   틈이 0.2초에 걸쳐 열리고(열·돌판·먼지가 앞쪽으로 차례로), 골 양옆 판이 골 쪽으로 들리고, 끝에서 큰 바위가 솟는다.
 ## 돌 조각·불씨·순간 불빛·화면 흔들림은 SkillFx가 함께 낸다. 색은 주인공 쪽 잿불·호박·금빛(#d8344c는 적 전용이라 안 씀).
 
+const DIRT := Color(0.5, 0.42, 0.34)   ## 패인 땅의 빛깔: 구운 그림은 허연 석회처럼 떠 보여 흙빛으로 눌러 준다
 const ALBEDO: Texture2D = preload("res://assets/fx/crater_albedo.png")
 const NORMAL: Texture2D = preload("res://assets/fx/crater_normal.png")
 const ORM: Texture2D = preload("res://assets/fx/crater_orm.png")
@@ -277,6 +278,9 @@ func clear_all() -> void:
 func slam(at: Vector3, dir: Vector2, radius: float) -> void:
 	var i := _next
 	_next = (_next + 1) % N_SLOT
+	for j in N_SLOT:   # 같은 자리를 거듭 치면 앞 자국은 곧 스러진다(겹치면 허연 원판이 됨)
+		if j != i and _age[j] >= 0.0 and _surf[j].position.distance_to(at) < (radius + _radius[j]) * 0.6:
+			_age[j] = maxf(_age[j], HOLD + GONE * 0.7)
 	var k := radius / 3.6                   # 그림은 R 3.6m 기준으로 구웠다
 	_age[i] = 0.0
 	_radius[i] = radius
@@ -288,7 +292,7 @@ func slam(at: Vector3, dir: Vector2, radius: float) -> void:
 	surf.scale = Vector3(k, 1.0, k) * 0.9
 	surf.visible = true
 	if surf is Decal:
-		(surf as Decal).modulate = Color(1, 1, 1, 1)
+		(surf as Decal).modulate = Color(DIRT, 1)
 	else:
 		surf.position.y = 0.1   # 돌길(포장 돌)보다 위 — 비스듬히 내려다봐서 10cm 뜬 차이는 안 보인다
 		((surf as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter(&"fade", 1.0)
@@ -335,7 +339,7 @@ func rip(at: Vector3, dir: Vector2, length: float, half: float) -> void:
 	surf.position = _rip_center(i, 0.15)
 	surf.visible = true
 	if surf is Decal:
-		(surf as Decal).modulate = Color(1, 1, 1, 1)
+		(surf as Decal).modulate = Color(DIRT, 1)
 	else:
 		surf.position.y = 0.1
 		((surf as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter(&"fade", 1.0)
@@ -376,7 +380,7 @@ func scuff(at: Vector3, dir: Vector2, reach: float) -> void:
 	surf.position = _origin[i]
 	surf.visible = true
 	if surf is Decal:
-		(surf as Decal).modulate = Color(1, 1, 1, 0)
+		(surf as Decal).modulate = Color(DIRT, 0)
 	else:
 		surf.position.y = 0.08
 		((surf as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter(&"fade", 0.0)
@@ -401,7 +405,7 @@ func tick(dt: float) -> void:
 		if _kind[i] == 2:   # 긁힌 호: 0.06초에 나타나 SCUFF_HOLD 뒤 흐려짐
 			var f2 := smoothstep(0.0, 0.06, a) * (1.0 - clampf((a - SCUFF_HOLD) / GONE, 0.0, 1.0))
 			if surf is Decal:
-				(surf as Decal).modulate = Color(1, 1, 1, f2)
+				(surf as Decal).modulate = Color(DIRT, f2)
 			else:
 				((surf as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter(&"fade", f2)
 			if a > SCUFF_HOLD + GONE:
@@ -417,7 +421,7 @@ func tick(dt: float) -> void:
 			surf.position = _rip_center(i, open) + Vector3(0, surf.position.y - _origin[i].y, 0)
 		var fade := 1.0 - clampf((a - HOLD) / GONE, 0.0, 1.0)
 		if surf is Decal:
-			(surf as Decal).modulate = Color(1, 1, 1, fade)
+			(surf as Decal).modulate = Color(DIRT, fade)
 		else:
 			((surf as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter(&"fade", fade)
 		var hmat := _heat[i].material_override as ShaderMaterial
@@ -611,7 +615,7 @@ func _emit_smoke(at: Vector3, radius: float) -> void:
 		var sp := radius * _rng.randf_range(2.0, 2.8)
 		_puff(at + d * radius * 0.22 + Vector3(0, 0.35, 0), d * sp + Vector3(0, _rng.randf_range(0.2, 0.9), 0),
 			_rng.randf_range(1.0, 1.4), _rng.randf_range(2.2, 3.0) * radius / 3.6, _rng.randf_range(1.2, 1.8), 3.0, 0.1,
-			_rng.randf_range(1.0, 1.4), 0.0, _rng.randf_range(0.5, 0.7))
+			_rng.randf_range(1.0, 1.4), 0.0, _rng.randf_range(0.22, 0.34))
 	# 가운데 달아오른 연기 기둥(아래 불빛을 받음)
 	var back := Vector3(-0.7, 0, -0.7)    # 화면 위쪽(카메라 반대) — 가운데 선 주인공을 연기가 덮지 않게
 	for j in int(3 * q):

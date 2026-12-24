@@ -199,7 +199,6 @@ func _strike(f: String, e: Dictionary) -> void:
 	match f:
 		"blink":   # 나타나며 굵은 가로 베기 하나
 			rune.boom.arc(h, dir, 4.4, 1.5, deg_to_rad(-210.0), FIRE, 0.06, 0.36, 1.25, 0.6, 0.12)
-			rune.boom.arc(h + Vector3(0, 0.1, 0), dir, 4.7, 3.7, deg_to_rad(-200.0), Color(0.95, 0.86, 0.74), 0.05, 0.22, 0.9, 0.15, 0.12)
 			rune.burn_bodies(_v3(e["center"]), float(e["radius"]), 1.0)
 			_rocks(at + d, 5, 4.0, FIRE, 0.7, d)
 			rune.light(h, FIRE_L, 8.0, 8.0, 0.3)
@@ -329,8 +328,11 @@ func _late(e: Dictionary) -> bool:
 func _wind_cut(at: Vector3, dir: Vector2, reach: float, ang: float, k: float) -> void:
 	var h := at + Vector3(0, 0.9, 0)
 	var a := deg_to_rad(ang)
-	rune.boom.arc(h, dir, reach, reach * 0.66, -a, WIND, 0.12, 0.34, 0.3 * k, 0.3, 0.05)
-	rune.boom.arc(h + Vector3(0, 0.25, 0), dir, reach * 0.8, reach * 0.6, -a * 0.85, WIND, 0.14, 0.28, 0.16 * k, 0.2, 0.05, 0.03)
+	if rune.solid():
+		rune.volume(RuneFx.Vol.BLADE, Vector3(h.x, 0.0, h.z), Vector3(dir.x, 0, dir.y), Vector3(reach * 1.3, 1.7, reach * 1.3), 0.4, 2.3 + 0.2 * k, 0.4, -a, reach)
+	else:
+		rune.boom.arc(h, dir, reach, reach * 0.66, -a, WIND, 0.12, 0.34, 0.3 * k, 0.3, 0.05)
+		rune.boom.arc(h + Vector3(0, 0.25, 0), dir, reach * 0.8, reach * 0.6, -a * 0.85, WIND, 0.14, 0.28, 0.16 * k, 0.2, 0.05, 0.03)
 	var d := _v3(dir).normalized()
 	for i in int(26.0 * k) if quality > 0 else 8:
 		var o := d.rotated(Vector3.UP, _r(-0.5, 0.5) * a)

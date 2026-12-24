@@ -24,7 +24,7 @@ float wisp(vec3 p, float t) {
 
 void fragment() {
 	float n = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
-	float soft = pow(1.0 - n, 1.6) * smoothstep(0.0, 0.5, n);   // 가장자리 쪽만, 바깥 끝은 넓게 풀림
+	float soft = pow(abs(1.0 - n), 1.6) * smoothstep(0.0, 0.5, n);   // 가장자리 쪽만, 바깥 끝은 넓게 풀림
 	float mask = sin(op.x * 2.3 + TIME * 0.7) * sin(op.y * 2.9 - TIME * 0.5) * sin(op.z * 2.6 + TIME * 0.4 + 1.0);
 	float w = wisp(op, TIME) * smoothstep(0.12 - 0.25 * hit, 0.55, mask + 0.35 * full);
 	float v = w * soft * (0.9 + 2.4 * hit) + soft * (0.05 + 0.5 * hit);

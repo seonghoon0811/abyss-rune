@@ -16,8 +16,8 @@ const FROST := Color(0.55, 0.82, 1.0)
 const FROST_W := Color(0.88, 0.96, 1.0)
 const BOLT := Color(0.66, 0.6, 1.0)
 const BOLT_W := Color(0.9, 0.88, 1.0)
-const SHADOW := Color(0.42, 0.2, 0.7)
-const SHADOW_L := Color(0.72, 0.52, 1.0)
+const SHADOW := Color(0.2, 0.11, 0.24)
+const SHADOW_L := Color(0.55, 0.32, 0.4)
 const BLADE := Color(0.86, 0.92, 1.0)
 const WIND := Color(0.62, 0.86, 0.8)
 const SKIP := Color(0.72, 0.9, 1.0)
@@ -1413,53 +1413,63 @@ func _tick_status(dt: float) -> void:
 			_hex.erase(id)
 
 
+## 얼어붙은 몸: 발치에서 자란 깎인 얼음이 몸을 물고 있다.
 func _make_ice(e: Enemy) -> Node3D:
+	return _body_shards(e, 7, _frozen_mat(), 0.95, 0.3)
+
+
+## 약해진 몸: 어둠을 머금은 검은 가시 넷이 발밑에서 안쪽으로 휘어 몸을 옥죈다(빛나는 고리는 쓰지 않는다).
+func _make_hex(e: Enemy) -> Node3D:
+	return _body_shards(e, 4, _thorn_mat(), 0.62, 0.55)
+
+
+static var _shard_m: ArrayMesh
+static var _froz: ShaderMaterial
+static var _thorn: StandardMaterial3D
+
+
+static func _frozen_mat() -> Material:
+	if _froz == null:
+		_froz = ShaderMaterial.new()
+		_froz.shader = FormFx.ICE
+		_froz.set_shader_parameter(&"noise3", RuneFx.NOISE3)
+	return _froz
+
+
+static func _thorn_mat() -> Material:
+	if _thorn == null:
+		_thorn = StandardMaterial3D.new()
+		_thorn.albedo_color = Color(0.05, 0.035, 0.07)
+		_thorn.roughness = 0.42
+		_thorn.normal_enabled = true
+		_thorn.normal_texture = GroundImpact.ROCK_NOR
+		_thorn.uv1_triplanar = true
+		_thorn.rim_enabled = true
+		_thorn.rim = 0.7
+		_thorn.emission_enabled = true
+		_thorn.emission = Color(0.16, 0.05, 0.26)
+		_thorn.emission_energy_multiplier = 0.5
+	return _thorn
+
+
+func _body_shards(e: Enemy, count: int, m: Material, tall: float, lean: float) -> Node3D:
+	if _shard_m == null:
+		_shard_m = FormFx._spike_mesh()
 	var n := Node3D.new()
 	add_child(n)
 	var h := maxf(e.height, 1.0)
 	var rr := maxf(e.radius, 0.35)
-	for k in 7:
-		var d := Vector3.RIGHT.rotated(Vector3.UP, TAU * float(k) / 7.0 + _rng.randf() * 0.4)
+	for k in count:
+		var d := Vector3.RIGHT.rotated(Vector3.UP, TAU * (k + 0.5) / count + _rng.randf_range(-0.25, 0.25))
 		var s := MeshInstance3D.new()
-		s.mesh = _ice_shard(h * _rng.randf_range(0.55, 0.95), rr * _rng.randf_range(0.7, 1.1))
-		s.material_override = _ice_mat(0.42)
-		s.position = d * rr * 0.75 + Vector3(0, h * 0.35, 0)
-		s.rotation = Vector3(d.z * 0.35, _rng.randf() * TAU, -d.x * 0.35)
-		s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		s.mesh = _shard_m
+		s.material_override = m
+		var len := h * tall * _rng.randf_range(0.6, 1.0)
+		var wide := maxf(rr * 1.5, 0.6) * _rng.randf_range(0.8, 1.15)
+		var up := (Vector3.UP - d * lean * _rng.randf_range(0.6, 1.2)).normalized()
+		s.basis = Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, _rng.randf() * TAU) * Basis.from_scale(Vector3(wide, len, wide))
+		s.position = d * rr * 1.05
 		n.add_child(s)
-	vfx.star(_v3(e.pos, h * 0.6), FROST_W, 2.0, 0.14, 4.5)
-	return n
-
-
-func _make_hex(e: Enemy) -> Node3D:
-	var ring := TorusMesh.new()
-	ring.inner_radius = maxf(e.radius, 0.35) + 0.25
-	ring.outer_radius = ring.inner_radius + 0.08
-	ring.rings = 24
-	ring.ring_segments = 3
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.albedo_color = Color(SHADOW_L.r * 1.8, SHADOW_L.g * 1.8, SHADOW_L.b * 1.8, 0.7)
-	var n := Node3D.new()
-	add_child(n)
-	var mi := MeshInstance3D.new()
-	mi.mesh = ring
-	mi.material_override = m
-	mi.scale = Vector3(1, 0.2, 1)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	n.add_child(mi)
-	for k in 3:   # 고리에 걸린 그림자 문자 셋(작은 마름모)
-		var gm := PrismMesh.new()
-		gm.size = Vector3(0.14, 0.24, 0.02)
-		var g := MeshInstance3D.new()
-		g.mesh = gm
-		g.material_override = m
-		var a := TAU * float(k) / 3.0
-		g.position = Vector3(cos(a), 0.25, sin(a)) * (ring.inner_radius + 0.04)
-		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		n.add_child(g)
 	return n
 
 

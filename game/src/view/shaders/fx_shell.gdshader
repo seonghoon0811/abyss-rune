@@ -22,7 +22,7 @@ varying flat vec4 v_u;
 
 float swell(float x) {
 	x = clamp(x, 0.0, 1.0);
-	return 1.0 - pow(1.0 - x, 3.2);
+	return 1.0 - pow(abs(1.0 - x), 3.2);
 }
 
 void vertex() {
@@ -38,7 +38,7 @@ void vertex() {
 	float r = v_a.x * (0.16 + 0.84 * swell(age / v_l.z) + 0.1 * age / v_l.y);
 	// 고른 공이 아니라 군데군데 앞서 나가고, 그 위에 혀처럼 뾰족하게 솟는다
 	vec2 lump = textureLod(noise3, d * 0.23 + v_k.y, 0.0).rg - 0.5;
-	float tongue = pow(max(textureLod(noise3, d * vec3(0.5, 0.22, 0.5) + v_k.y * 1.7 - vec3(0.0, age * 0.5, 0.0), 0.0).r - 0.42, 0.0) * 2.0, 1.4);
+	float tongue = pow(abs(max(textureLod(noise3, d * vec3(0.5, 0.22, 0.5) + v_k.y * 1.7 - vec3(0.0, age * 0.5, 0.0), 0.0).r - 0.42, 0.0) * 2.0), 1.4);
 	v_t = tongue;
 	r *= 1.0 + 0.4 * lump.x + tongue * 0.38 * smoothstep(0.0, 0.5, age / v_l.y);
 	vec3 p = d * r;
@@ -71,7 +71,7 @@ void fragment() {
 	float th = 1.0 - abs(a1.g * 0.55 + a2.g * 0.3 + a3.g * 0.15 - 0.5) * 2.0;     // 실: 0.5를 지나는 자리
 	th = pow(clamp(th, 0.0, 1.0), 9.0);
 	float edge = smoothstep(0.62, 0.98, v_f);                                   // 옆에서 보이는 둘레는 먼저 찢어진다(비눗방울 테가 안 생기게)
-	float eat = mix(0.2, 0.78, pow(x, 0.4)) + edge * 0.3 * smoothstep(0.02, 0.2, x) - v_t * 0.12;
+	float eat = mix(0.2, 0.78, pow(abs(x), 0.4)) + edge * 0.3 * smoothstep(0.02, 0.2, x) - v_t * 0.12;
 	float left = smoothstep(eat - 0.015, eat + 0.045, body);
 	float deepin = smoothstep(eat + 0.03, eat + 0.26, body);                    // 덩이 속 깊이: 속일수록 뜨겁다
 	float web = th * smoothstep(0.85, 0.3, x) * smoothstep(eat - 0.22, eat - 0.04, body);
@@ -79,7 +79,7 @@ void fragment() {
 	float hot = exp(-x * 5.0);
 	vec3 deep = v_c.rgb * v_c.rgb * vec3(0.8, 0.42, 0.35);
 	vec3 white = mix(v_c.rgb, vec3(1.0, 0.92, 0.75), 0.55);
-	float t = deepin * (0.5 + 0.75 * hot) + web * (0.2 + 0.35 * hot) + (a4 - 0.5) * 0.55 * deepin + pow(hot, 3.0) * 0.55;   // 온도 하나로 빛깔을 정한다
+	float t = deepin * (0.5 + 0.75 * hot) + web * (0.2 + 0.35 * hot) + (a4 - 0.5) * 0.55 * deepin + pow(abs(hot), 3.0) * 0.55;   // 온도 하나로 빛깔을 정한다
 	vec3 c = deep * smoothstep(0.0, 0.3, t + 0.14) * 0.8;
 	c = mix(c, v_c.rgb * vec3(1.25, 0.95, 0.8), smoothstep(0.22, 0.55, t));
 	c = mix(c, v_c.rgb * 1.2 + white * 0.9, smoothstep(0.55, 0.95, t));

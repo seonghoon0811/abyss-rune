@@ -19,7 +19,7 @@ uniform sampler2D noise_tex : hint_default_black, repeat_enable, filter_linear_m
 void fragment() {
 	float u = UV.x;
 	float v = UV.y;
-	float ends = pow(sin(3.14159 * u), 0.7);
+	float ends = pow(abs(sin(3.14159 * u)), 0.7);
 	// 결: 호 방향으로 늘인 잡음이 안쪽(뒤)으로 흐른다 — 두 겹(굵은 결 + 가는 결)
 	vec2 q = vec2(u * 1.6 + seed, v * 0.35 + TIME * 1.9);
 	float n1 = texture(noise_tex, q).r;
