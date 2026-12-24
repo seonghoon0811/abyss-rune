@@ -186,6 +186,8 @@ func fire_fan(from: Vector2, dir: Vector2, p: Dictionary, src: String, key: Stri
 			var ea := w.enemy_by_id(a)
 			var eb := w.enemy_by_id(b)
 			return dir.angle_to(ea.pos - from) < dir.angle_to(eb.pos - from))
+	var volley := {}   # 나눠 쫓는 한 묶음이 함께 세는 것: 적 id → 꽂힌 별 수
+	var volley_max := maxi(int((p["seek_spread"] as Dictionary).get("max", 3)), int((p["seek_spread"] as Dictionary).get("mark", 3))) if p.has("seek_spread") else 0
 	var q := p
 	var styles: Array = p.get("styles", [])   # 쌍팽이·칼의 숲: 하나는 쇠, 나머지는 빛 칼(화면 모양만)
 	if n > 2 or not styles.is_empty() or p.has("seek_spread"):
@@ -198,7 +200,10 @@ func fire_fan(from: Vector2, dir: Vector2, p: Dictionary, src: String, key: Stri
 			q["style"] = str(styles[i % styles.size()])
 		if p.has("seek_spread"):   # 받을 적이 없는 별은 쫓지 않고 겨눈 쪽으로 흩어짐
 			q["seek"] = i < spread_t.size()
-		fire(from + dir * 0.5, dir.rotated(a + turn), q, src, key, int(spread_t[i]) if i < spread_t.size() else (-1 if p.has("seek_spread") else tgt))
+		var pr := fire(from + dir * 0.5, dir.rotated(a + turn), q, src, key, int(spread_t[i]) if i < spread_t.size() else (-1 if p.has("seek_spread") else tgt))
+		if volley_max > 0:   # 받을 적이 없어 곧게 나는 별도 앞의 적을 맞힌다 → 묶음이 함께 세어 한 적에 max발까지(g1.3.578: 적 하나에 일곱 발쯤 꽂혔다)
+			pr["volley"] = volley
+			pr["volley_max"] = volley_max
 
 
 ## 쫓을 적: 사냥감 표식 → 커서 9m 안 가장 가까운 적 → 몸 16m 안 가장 가까운 적. 없으면 -1(곧게 날아감).
@@ -667,6 +672,8 @@ func _sweep(pr: Dictionary, a: Vector2, b: Vector2) -> bool:
 		var e := c as Enemy
 		if e == null or not e.targetable() or hit.has(e.id):
 			continue
+		if pr.has("volley") and int((pr["volley"] as Dictionary).get(e.id, 0)) >= int(pr["volley_max"]):
+			continue   # 이 묶음에서 이미 맞을 만큼 맞음 → 지나간다
 		var q := Geometry2D.get_closest_point_to_segment(e.pos, a, b)
 		if e.pos.distance_to(q) - e.radius > width:
 			continue
@@ -678,6 +685,8 @@ func _sweep(pr: Dictionary, a: Vector2, b: Vector2) -> bool:
 	for h: Array in hits:
 		var e: Enemy = h[1]
 		hit[e.id] = true
+		if pr.has("volley"):
+			pr["volley"][e.id] = int((pr["volley"] as Dictionary).get(e.id, 0)) + 1
 		var dir: Vector2 = pr["dir"]
 		var kdir := dir
 		if bool(pr["side_knock"]):   # 회오리 화살: 길 밖으로 쳐냄(길 가운데 적은 오른쪽으로)

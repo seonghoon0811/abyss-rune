@@ -336,8 +336,8 @@ def priest(b: G.Body) -> None:
 
 # ==================================================================== 잠식된 파수병
 
-def sentinel(b: G.Body) -> None:
-    """거상을 만든 공방의 파수 기계. 사람 키에 어깨가 넓고 허리가 가늘다. 얼굴 없는 투구에 세로 빛 한 줄, 오른팔에 긴 칼날."""
+def sentinel(b: G.Body, bare: bool = False) -> None:
+    """거상을 만든 공방의 파수 기계. 사람 키에 어깨가 넓고 허리가 가늘다. 얼굴 없는 투구에 세로 빛 한 줄, 오른팔에 긴 칼날(bare = 칼날 없음)."""
     st, iron, gold = Masonry(b), Masonry(b), Masonry(b)
     al = A((0.105, 0.095, 0.080))
 
@@ -389,10 +389,26 @@ def sentinel(b: G.Body) -> None:
         gold.block(ca, [(q(0.092, -0.022, 0.40), 0.004, 0.003), (q(0.092, 0.006, 0.20), 0.004, 0.003)], X, Y, bevel=0)
         st.block(ft, [(q(0.092, 0.145, 0.035), 0.048, 0.035), (q(0.092, 0.01, 0.045), 0.060, 0.045), (q(0.092, -0.09, 0.032), 0.056, 0.032)], X, Z, 0.35, 0.005)
         st.block(f"ball_{s}", [(q(0.092, -0.085, 0.032), 0.056, 0.032), (q(0.092, -0.180, 0.018), 0.028, 0.018)], X, Z, 0.35, 0.004)
+    if bare:
+        _seventh(st, iron, gold, al)
+        return
     # 오른팔 바깥에 붙어 손끝 너머로 뻗은 칼날
     iron.block("lowerarm_r", [((-0.500, 0.070, 1.540), 0.030, 0.020), ((-0.700, 0.070, 1.535), 0.034, 0.018)], Y, Z, 0.35, 0.004, al * 1.4)
     iron.block("lowerarm_r", [((-0.640, 0.070, 1.550), 0.050, 0.012), ((-1.020, 0.055, 1.548), 0.056, 0.009), ((-1.270, 0.020, 1.546), 0.006, 0.003)], Y, Z, 0.25, 0.004, A((0.36, 0.35, 0.32)), 0)
     gold.block("lowerarm_r", [((-0.700, 0.068, 1.550), 0.007, 0.0135), ((-1.060, 0.050, 1.548), 0.004, 0.0105)], Y, Z, bevel=0)
+    st.done("Stone", "boss_stone")
+    iron.done("Joint", ALLOY)
+    gold.done("Light", GOLD)
+
+
+def _seventh(st, iron, gold, al) -> None:
+    """공방의 제7호: 사람을 막아 세우던 기계라 칼날이 없다. 두 어깨에 문짝 같은 돌판을 세우고 가슴에 도장 자리가 있다."""
+    for s, x in (("l", 1), ("r", -1)):
+        st.block(f"clavicle_{s}", [((x * 0.345, 0.07, 1.36), 0.105, 0.020), ((x * 0.360, 0.07, 1.52), 0.135, 0.026), ((x * 0.345, 0.07, 1.72), 0.115, 0.018)], Y, X, 0.2, 0.007, panel=0.007)
+        gold.block(f"clavicle_{s}", [((x * 0.387, 0.07, 1.42), 0.006, 0.004), ((x * 0.390, 0.07, 1.62), 0.006, 0.004)], Y, X, bevel=0)
+        iron.block(f"lowerarm_{s}", [((x * 0.500, 0.055, 1.52), 0.052, 0.012), ((x * 0.660, 0.055, 1.52), 0.060, 0.014)], Y, Z, 0.3, 0.004, al * 1.4)
+    iron.block("spine_03", [((0, -0.128, 1.44), 0.062, 0.062), ((0, -0.150, 1.44), 0.056, 0.056)], X, Z, 0.58, 0.004, al * 1.6)
+    gold.block("spine_03", [((0, -0.150, 1.44), 0.036, 0.036), ((0, -0.156, 1.44), 0.034, 0.034)], X, Z, 0.58, 0)
     st.done("Stone", "boss_stone")
     iron.done("Joint", ALLOY)
     gold.done("Light", GOLD)
@@ -637,7 +653,7 @@ def lamp_husk(b: G.Body) -> None:
     li.done("Flame", "foe_lamp_cold")
 
 
-BODIES = {"raider": (raider, "raider_mh"), "slaver": (slaver, "slaver_mh"), "xbow": (xbow, "foe_xbow"), "priest": (priest, "foe_priest"), "sentinel": (sentinel, "foe_sentinel"),
+BODIES = {"raider": (raider, "raider_mh"), "slaver": (slaver, "slaver_mh"), "xbow": (xbow, "foe_xbow"), "priest": (priest, "foe_priest"), "sentinel": (sentinel, "foe_sentinel"), "seven": (lambda b: sentinel(b, True), "foe_seven"),
           "garrison": (garrison, "foe_garrison_husk"), "archer": (archer, "foe_garrison_archer"), "faceless": (faceless, "foe_faceless_shield"), "lamp_husk": (lamp_husk, "foe_lamp_husk")}
 
 

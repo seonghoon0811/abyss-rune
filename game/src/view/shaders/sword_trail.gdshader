@@ -33,12 +33,13 @@ void fragment() {
 	float ga = clamp(age / glow_frac, 0.0, 1.0);
 	float bend = textureLod(noise3, v_at * 0.4, 0.0).r - 0.5;
 	float bend2 = textureLod(noise3, v_at * 1.1 + 0.3, 0.0).g - 0.5;
-	vec3 q = vec3(age * 0.45, v * 0.9 + bend * 0.75 + bend2 * 0.22, 0.3 + TIME * 0.05);
+	vec3 q = vec3(age * 0.45, v * 0.9 + bend * 0.16 + bend2 * 0.06, 0.3 + TIME * 0.05);
 	float n1 = textureLod(noise3, q, 0.0).r;
 	float n2 = textureLod(noise3, q * vec3(2.2, 2.7, 1.0) + 0.3, 0.0).r;
 	float n3 = textureLod(noise3, q * vec3(4.0, 6.3, 1.0) + 0.6, 0.0).g;
 	float n = n1 * 0.42 + n2 * 0.34 + n3 * 0.24;
-	float strand = pow(clamp(1.0 - abs(n2 * 0.6 + n3 * 0.4 - 0.5) * 2.2, 0.0, 1.0), 6.0);
+	float n4 = textureLod(noise3, q * vec3(7.0, 17.0, 1.0) + 0.1, 0.0).r;
+	float strand = smoothstep(0.42, 0.78, n3 * 0.55 + n4 * 0.45);   // 잡음의 가운데값을 따라 그으면 등고선·대리석 무늬가 된다 → 짙은 자리만 밝게
 	float eat = 0.3 + 0.32 * pow(1.0 - v, 1.3) + 0.42 * pow(ga, 0.7) + 0.3 * smoothstep(0.88 + bend * 0.2, 1.0, v);
 	float left = smoothstep(eat - 0.02, eat + 0.1, n + 0.08);
 	float hot = exp(-ga * 5.0);
