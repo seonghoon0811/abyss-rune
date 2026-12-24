@@ -147,7 +147,7 @@ func _run(id: String, cls: String, sd: int) -> void:
 				w.load_map(to_map)
 				held_t = 0.0
 				continue
-		if str(st["done"]) == "flag:c03_hot3":   # 도관 셋: 글판을 읽고 찬 것부터(지도에는 글판만 표시된다)
+		if str(st.get("done", "")) == "flag:c03_hot3":   # 도관 셋: 글판을 읽고 찬 것부터(지도에는 글판만 표시된다)
 			st = st.duplicate()
 			st["target"] = "c03_plate" if not w.inter.done.has("dungeon_03_f2/c03_plate") else ("c03_a" if not w.flags.has("c03_hot1") else ("c03_b" if not w.flags.has("c03_hot2") else "c03_c"))
 		var goal := w.quests.spot(str(st["target"])) if to_map == w.map.id else FieldWalk.toward(w.map.id, pl.pos, to_map, Vector2.ZERO)
@@ -207,6 +207,8 @@ func _run(id: String, cls: String, sd: int) -> void:
 				cmd.cursor = _next(w, pl, goal)
 				cmd.move_held = true
 				cmd.move_pressed = true
+		if w.talking != "" and foe == null:   # 부탁과 상관없는 말 창이 열렸으면 사람처럼 닫는다(열려 있으면 이야기가 안 이어진다)
+			w.end_talk("bot")
 		# 진짜 규칙
 		var map0 := w.map.id
 		w.step(hand.act(w, habit.want(w, cmd)))

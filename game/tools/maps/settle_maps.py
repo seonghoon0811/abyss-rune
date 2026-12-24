@@ -290,7 +290,7 @@ def sunken_folk():
         P.append(prop('lantern', at, 45, w=w, glow=[0.6, 1.0, 6.0], after=sol))
     P += [
         npc('npc_hood', 'idle', (-37.2, -8.2), (-28, -10), name='마로', talk='maro', tint=[0.5, 0.48, 0.45], routine=['look_around']),
-        npc('npc_child_f', 'idle', (-40.2, -10.8), (-35, -12), name='니안', talk='nian', tint=OCHRE, routine=['look_around']),
+        npc('npc_child_f', 'idle', (-44.8, -9.5), (-40, -9.5), name='니안', talk='nian', tint=OCHRE, routine=['look_around']),
         npc('npc_f3', 'kneel_fix', (-32.6, -16.4), (-31.4, -17.6), name='로웬', talk='rowen', tint=SAGE),
         npc('npc_f3', 'kneel_fix', (-34.6, -18.8), (-33.0, -18.8), name='약초꾼', talk='herbalist_home', tint=[0.56, 0.6, 0.46], after='settled:herbalist'),
         npc('npc_m4', 'idle', (-45.2, -10.6), (-46.8, -9.4), tint=CLAY, routine=['look_around'], phase=0.9, lines=['위에서 물이 또 새. 그릇 좀 받쳐 놔.']),
