@@ -111,6 +111,7 @@ const NPC_BODIES := {
 	"foe_berhan": preload("res://assets/characters/foe_berhan.glb"), "foe_sien": preload("res://assets/characters/foe_sien.glb"),
 	# 고대 룬 기계(살 없는 몸, tools/assets/machine_foes.py): 파수병·파수 거상 — 사람 동작 그대로
 	"foe_sentinel": preload("res://assets/characters/foe_sentinel.glb"),
+	"foe_seven": preload("res://assets/characters/foe_seven.glb"),
 	"foe_colossus": preload("res://assets/characters/foe_colossus.glb"),
 }
 const CHILD_SIZE := 0.67                 ## 아이 키 비율(어른 1.0 → 약 1.2m)
@@ -138,11 +139,12 @@ const KIND_MOVES := {
 }
 ## 살·천·쇠를 새로 빚은 사람 뼈대 보스(g1.3.474, tools/assets/giant_body.py): 색은 정점 색에 있다
 const GIANT_BODIES := ["foe_lampkeeper", "foe_gatekeeper", "foe_morc", "foe_colossus", "foe_gatebearer",
-	"raider_mh", "slaver_mh", "foe_xbow", "foe_priest", "foe_sentinel",
+	"raider_mh", "slaver_mh", "foe_xbow", "foe_priest", "foe_sentinel", "foe_seven",
 	"foe_garrison_husk", "foe_garrison_archer", "foe_faceless_shield", "foe_lamp_husk", "foe_berhan", "foe_sien"]
 const RIM_SHADER: Shader = preload("res://src/view/shaders/rim.gdshader")
 const BEHIND_SHADER: Shader = preload("res://src/view/shaders/behind.gdshader")
 const BEHIND_FOE_SHADER: Shader = preload("res://src/view/shaders/behind_foe.gdshader")
+const BEHIND_MARK_SHADER: Shader = preload("res://src/view/shaders/behind_mark.gdshader")
 ## g1.3.65: 몸에 박힌 룬 결정도 배경의 빛 결정과 같은 셰이더(어두운 유리 몸 + 모서리·안쪽 결만 빛남)로 —
 ## 통째로 빛나는 재질은 고급 그래픽에서 납작한 주황 꽃잎처럼 보였다(실사 몸 캡처)
 const RUNE_STONE_SHADER: Shader = preload("res://src/view/shaders/rune_husk.gdshader")
@@ -1028,6 +1030,59 @@ func add_relic(what: String, fit: Array = []) -> void:
 		att.add_child(mi)
 
 
+## 몸에 박힌 큰 룬 하나(g1.3.557, RuneHeart). def = [룬, 뼈, 자리(쉬는 자세 뼈대 좌표: 위 +Y 앞 +Z 왼쪽 +X), [위로 젖힘, 왼쪽으로 돌림](도), 크기(m)].
+## 이 룬이 힘의 자리이므로 몸 여기저기 흩어진 작은 결정은 걷어 낸다.
+var heart: RuneHeart
+const SHARDS := ["husk_rune", "ghoul_rune", "crystal_light", "foe_glow_gold"]
+static var _bare: Dictionary = {}   ## 원래 메시 → 결정을 뺀 메시
+
+
+func add_heart(def: Array) -> void:
+	for n: Node in _model.find_children("*", "MeshInstance3D", true, false):
+		_strip_shards(n as MeshInstance3D)
+	var bone := skeleton.find_bone(str(def[1]))
+	if bone < 0:
+		return
+	var att := BoneAttachment3D.new()
+	att.bone_name = str(def[1])
+	skeleton.add_child(att)
+	heart = RuneHeart.new()
+	heart.setup(str(def[0]), float(def[4]))
+	var at: Array = def[2]
+	var tilt: Array = def[3]
+	var face := Basis(Vector3.UP, deg_to_rad(float(tilt[1]))) * Basis(Vector3.RIGHT, -deg_to_rad(float(tilt[0])))
+	heart.transform = skeleton.get_bone_global_rest(bone).affine_inverse() * Transform3D(face, Vector3(float(at[0]), float(at[1]), float(at[2])))
+	att.add_child(heart)
+
+
+func _strip_shards(mi: MeshInstance3D) -> void:
+	var src := mi.mesh as ArrayMesh
+	if src == null:
+		return
+	var mats: Array[Material] = []
+	var cut: Array[int] = []
+	for i in src.get_surface_count():
+		if src.surface_get_name(i) in SHARDS or _shard_mat(mi.get_active_material(i)):
+			cut.append(i)
+		else:
+			mats.append(mi.get_active_material(i))
+	if cut.is_empty() or mats.is_empty():
+		return
+	if not _bare.has(src):
+		var d := src.duplicate() as ArrayMesh
+		cut.reverse()
+		for i in cut:
+			d.surface_remove(i)
+		_bare[src] = d
+	mi.mesh = _bare[src]
+	for i in mats.size():
+		mi.set_surface_override_material(i, mats[i])
+
+
+static func _shard_mat(m: Material) -> bool:
+	return m != null and (m == rune_stone(false) or m == rune_stone(true) or m == crystal_material(false) or m.resource_name in SHARDS)
+
+
 ## 이름 있는 사람마다 다른 몸집(balance named.foes.*.build). 폭·키는 모델 크기로, 나머지는 뼈 보정으로.
 func set_build(build: Dictionary) -> void:
 	physique = Physique.new()
@@ -1392,10 +1447,14 @@ func set_edge(k: float, c: Color, top := 0.0) -> void:
 ## 가려져도 자리가 보이게(이름 있는 적). set_edge로 덧그리기가 켜져 있어야 한다.
 func show_behind() -> void:
 	if _overlay != null and _overlay.next_pass == null:
-		var m := ShaderMaterial.new()
-		m.shader = BEHIND_FOE_SHADER
-		m.render_priority = 1   # 모든 조각의 표시가 먼저 그려진 뒤
-		_overlay.next_pass = m
+		var mark := ShaderMaterial.new()
+		mark.shader = BEHIND_MARK_SHADER
+		mark.render_priority = 1   # 보이는 몸의 표시가 모두 그려진 뒤
+		var line := ShaderMaterial.new()
+		line.shader = BEHIND_FOE_SHADER
+		line.render_priority = 2   # 가려진 몸 안쪽이 모두 적힌 뒤
+		mark.next_pass = line
+		_overlay.next_pass = mark
 
 
 ## 몸에 붙은 불·전기(룬을 건 기술에 맞음). RuneFx가 매 프레임 줄여 넣고, set_overlay가 그린다.

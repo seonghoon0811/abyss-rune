@@ -5,7 +5,7 @@ render_mode cull_disabled;
 
 uniform vec4 stone : source_color = vec4(0.09, 0.082, 0.078, 1.0);
 uniform vec4 glow : source_color = vec4(1.0, 0.62, 0.27, 1.0);
-uniform float energy = 1.6;
+uniform float energy = 1.1;   // 이름 있는 적의 큰 룬이 화면에서 가장 밝은 룬이 되게(g1.3.557, 1.6에서 내림)
 uniform sampler2D noise_tex : hint_default_black, repeat_enable, filter_linear_mipmap;
 
 void fragment() {
