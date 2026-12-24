@@ -52,7 +52,7 @@ void fragment() {
 	ALBEDO = col;
 	ROUGHNESS = mix(mix(0.42, 0.09, water), 0.85, scum);
 	SPECULAR = 0.6;
-	float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+	float fr = pow(abs(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0)), 3.0);
 	float crest = smoothstep(0.54, 0.68, h);
 	EMISSION = sky * (0.02 + 0.09 * crest + 0.3 * fr) * water * (1.0 - scum * 0.8) * energy;
 	ALPHA = wet * mix(0.5, mix(0.8, 0.95, full), water);

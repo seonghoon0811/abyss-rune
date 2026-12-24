@@ -33,9 +33,9 @@ void fragment() {
 	float n = texture(noise_tex, vec2(UV.x * 0.5 - t * 0.5, UV.y * 5.0)).g;   // 휘두른 쪽으로 길게 늘어난 결
 	float edge = mix(UV.y, 1.0 - abs(UV.y * 2.0 - 1.0) * 0.55, line);   // 부채꼴은 바깥이, 줄은 가운데가 칼날
 	float torn = smoothstep(age * 1.05, age * 1.05 + 0.3, n * 0.65 + edge * 0.5);
-	float rim = mix(exp(-pow((1.0 - UV.y) / 0.055, 2.0)), exp(-pow((UV.y * 2.0 - 1.0) / 0.16, 2.0)), line);
-	float front = exp(-pow(max(behind, 0.0) / 0.16, 2.0)) * (1.0 - smoothstep(1.0, 1.5, head));
-	float body = pow(edge, 2.2) * torn * pow(1.0 - age, 1.4);
+	float rim = mix(exp(-pow(abs((1.0 - UV.y) / 0.055), 2.0)), exp(-pow(abs((UV.y * 2.0 - 1.0) / 0.16), 2.0)), line);
+	float front = exp(-pow(abs(max(behind, 0.0) / 0.16), 2.0)) * (1.0 - smoothstep(1.0, 1.5, head));
+	float body = pow(abs(edge), 2.2) * torn * pow(abs(1.0 - age), 1.4);
 	float ends = mix(1.0, smoothstep(0.0, 0.28, UV.x) * (1.0 - smoothstep(0.8, 1.0, UV.x)), step(span, 6.0) + line * (1.0 - step(span, 6.0)));
-	ALBEDO = (tint * (body * (0.25 + 1.1 * n * n) * 0.8 + rim * torn * (1.0 - age) * 1.5) + vec3(1.0, 0.97, 0.92) * (front * pow(edge, 5.0) * (0.3 + 1.2 * n) * 0.9 + rim * pow(1.0 - age, 4.0) * 1.6)) * on * ends;
+	ALBEDO = (tint * (body * (0.25 + 1.1 * n * n) * 0.8 + rim * torn * (1.0 - age) * 1.5) + vec3(1.0, 0.97, 0.92) * (front * pow(abs(edge), 5.0) * (0.3 + 1.2 * n) * 0.9 + rim * pow(abs(1.0 - age), 4.0) * 1.6)) * on * ends;
 }

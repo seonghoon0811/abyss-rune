@@ -81,7 +81,7 @@ void fragment() {
 	float grit = textureLod(noise3, vec3(m * 8.0, x * UV2.y * 8.0, seed + 0.6), 0.0).r * 0.6 + textureLod(noise3, vec3(m * 19.0, x * UV2.y * 19.0, seed), 0.0).g * 0.4;
 	hot = mix(hot, sqrt(pool) * smoothstep(0.47, 0.66, grit + (seam - 0.5) * 0.16) * smoothstep(0.3, 0.6, n) * 0.9, slim);   // 가운데가 고르게 밝으면 볼록한 관으로 보인다: 거의 검고, 드문드문 이글거린다
 	vec3 deep = tint * tint * vec3(0.75, 0.4, 0.35);
-	vec3 c = deep * hot * 1.5 + tint * pow(hot, 2.0) * 1.5 + vec3(1.0, 0.8, 0.5) * pow(hot, 5.0) * max(heat - 0.75, 0.0) * 1.6;
+	vec3 c = deep * hot * 1.5 + tint * pow(abs(hot), 2.0) * 1.5 + vec3(1.0, 0.8, 0.5) * pow(abs(hot), 5.0) * max(heat - 0.75, 0.0) * 1.6;
 	c *= heat;
 	c += vec3(0.024, 0.02, 0.018) * (0.4 + 1.2 * cr.y) * (0.6 + 0.8 * fine) * pool * (1.0 - seam) * (1.0 - 0.9 * slim);   // 껍질 판의 돌빛
 	float wall = hole * (1.0 - pool * 0.8);

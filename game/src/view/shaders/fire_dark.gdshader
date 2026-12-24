@@ -11,7 +11,7 @@ void fragment() {
 	float fade = soft_fade(SCREEN_UV, VERTEX, INV_PROJECTION_MATRIX);
 	// 몸통은 금방 짙어지는 검은 그림자, 가장자리에서 안으로 스러지는 자줏빛, 속 깊은 곳에 가끔 실금
 	float body = smoothstep(0.015, 0.16, t) * 0.94;
-	float rim = smoothstep(0.004, 0.03, t) * pow(1.0 - smoothstep(0.02, 0.18, t), 2.5);   // 가장자리에서 안으로 스러지는 빛
+	float rim = smoothstep(0.004, 0.03, t) * pow(abs(1.0 - smoothstep(0.02, 0.18, t)), 2.5);   // 가장자리에서 안으로 스러지는 빛
 	float vein = smoothstep(0.7, 1.0, t) * 0.55;
 	vec3 glow = c_mid * rim * 1.8 + c_hi * vein;
 	vec3 dark = c_lo * 0.05 * body;

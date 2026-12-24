@@ -721,6 +721,39 @@ const FOE_RAGS_TINT := {"foe_gatekeeper": Color(1.1, 1.14, 1.14),
 const LAMP_COLD := Color(0.5, 0.74, 1.0)
 ## 교대 없는 문지기 드랄의 회로 빛: 가슴에 박힌 룬이 문짝까지 흘려 보내는 잿불빛. 예전 노란 연두는 이 세상의 룬 빛이 아니라 뺐다(g1.3.560)
 const DRALL_SIGNAL := Color(1.0, 0.56, 0.22)
+const GROOVE_SHADER: Shader = preload("res://src/view/shaders/rune_groove.gdshader")
+const FLAME_SHADER: Shader = preload("res://src/view/shaders/lamp_flame.gdshader")
+static var _grooves: Dictionary = {}
+
+
+## 홈 속에서 타는 룬의 빛(g1.3.561). 둘째 UV에 면의 크기를 담아 구운 메시(tools/assets/stone_giant.py)에만 쓴다.
+static func groove_mat(nm: String) -> ShaderMaterial:
+	if not _grooves.has(nm):
+		var m := ShaderMaterial.new()
+		m.resource_name = nm
+		m.shader = GROOVE_SHADER
+		if nm == "foe_glow_gold":   # 돌 거상: 드랄보다 누런 불
+			m.set_shader_parameter(&"hot", Color(1.0, 0.68, 0.26))
+			m.set_shader_parameter(&"warm", Color(0.60, 0.20, 0.04))
+		_grooves[nm] = m
+	return _grooves[nm]
+
+
+static func grooved(mesh: Mesh, surface: int) -> bool:
+	return mesh is ArrayMesh and ((mesh as ArrayMesh).surface_get_format(surface) & Mesh.ARRAY_FORMAT_TEX_UV2) != 0
+
+
+## 등피 속의 식은 불(g1.3.561). 불꽃이 설 자리를 그 겉면의 크기로 잡는다.
+static func flame_mat(mesh: Mesh, surface: int) -> ShaderMaterial:
+	var pts: PackedVector3Array = mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+	var box := AABB(pts[0], Vector3.ZERO)
+	for p in pts:
+		box = box.expand(p)
+	var m := ShaderMaterial.new()
+	m.shader = FLAME_SHADER
+	m.set_shader_parameter(&"middle", box.get_center())
+	m.set_shader_parameter(&"extent", box.size * 0.5)
+	return m
 
 
 func _ghoul_glow(rags_tint := Color.WHITE) -> void:
@@ -728,7 +761,12 @@ func _ghoul_glow(rags_tint := Color.WHITE) -> void:
 		var mi := c as MeshInstance3D
 		for i in mi.mesh.get_surface_count():
 			var m := mi.mesh.surface_get_material(i) as StandardMaterial3D
-			if m == null or m.has_meta("tuned"):
+			if m == null:
+				continue
+			if m.resource_name in ["foe_glow_gold", "foe_glow_drall"] and grooved(mi.mesh, i):
+				mi.mesh.surface_set_material(i, groove_mat(m.resource_name))
+				continue
+			if m.has_meta("tuned"):
 				continue
 			m.set_meta("tuned", true)
 			match m.resource_name:
@@ -1164,7 +1202,7 @@ func add_held(what: String) -> void:
 		var lamp := HangingLamp.new()
 		lamp.position = LAMP_HOOK
 		pole.add_child(lamp)
-		lamp.setup(RelicLook.dress(_relic_kit, "nm_h_lamp"), _relic_kit.named("lamp_crystal"), LAMP_COLD)
+		lamp.setup(RelicLook.dress(_relic_kit, "nm_h_lamp"), _relic_kit.named("lamp_crystal"))
 
 
 const LAMP_HOOK := Vector3(0.0, 0.98, 0.36)   ## 등불 장대 틀에서 등불이 걸리는 점
@@ -1251,7 +1289,6 @@ const GK_FINISH := {
 	"gk_wood:sooty": [Color(0.085, 0.065, 0.052), 0.0, 0.85], "gk_stone:sooty": [Color(0.42, 0.44, 0.5), 0.0, 0.8],
 	"gk_stone:tomb": [Color(0.36, 0.44, 0.50), 0.0, 0.9], "gk_iron:tomb": [Color(0.16, 0.155, 0.15), 0.7, 0.5], "gk_metal:tomb": [Color(0.2, 0.17, 0.12), 0.75, 0.5],
 	"gk_stone:mine": [Color(0.15, 0.13, 0.12), 0.75, 0.42], "gk_iron:mine": [Color(0.15, 0.13, 0.12), 0.75, 0.42], "gk_metal:mine": [Color(0.34, 0.23, 0.12), 0.8, 0.38], "gk_wood:mine": [Color(0.13, 0.085, 0.055), 0.0, 0.8],
-	"gk_cold:sooty": [Color(0.1, 0.2, 0.42), 0.0, 0.5],
 }
 
 
@@ -1260,7 +1297,8 @@ static func gk_model(path: String, finish := "") -> Node3D:
 	for c: Node in s.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
 		for i in mi.mesh.get_surface_count():
-			mi.set_surface_override_material(i, _gk_mat(mi.mesh.surface_get_material(i).resource_name, finish))
+			var nm := mi.mesh.surface_get_material(i).resource_name
+			mi.set_surface_override_material(i, flame_mat(mi.mesh, i) if nm == "gk_cold" and finish == "sooty" else _gk_mat(nm, finish))
 	return s
 
 
@@ -1279,9 +1317,6 @@ static func _gk_mat(nm: String, finish := "") -> Material:
 				f.albedo_texture = load("res://assets/textures/cliff_rock_diff.jpg")
 				f.normal_texture = load("res://assets/textures/cliff_rock_nor.jpg")
 				f.uv1_scale = Vector3.ONE * 0.55
-			if nm == "gk_cold":   # 세게 켜면 푸른 불이 하얀 박하빛으로 날아간다
-				f.emission = Color(0.2, 0.47, 1.0)
-				f.emission_energy_multiplier = 1.7
 			_gk_mats[key] = f
 		return _gk_mats[key]
 	if nm == "gk_pale":
