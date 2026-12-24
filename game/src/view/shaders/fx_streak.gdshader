@@ -10,7 +10,7 @@ void fragment() {
 	float x = abs(UV.x - 0.5) * 2.0;
 	float y = UV.y;
 	float body = smoothstep(0.0, 0.7, y) * smoothstep(1.0, 0.85, y);
-	float m = exp(-pow(x / 0.35, 2.0)) * body;
+	float m = exp(-pow(abs(x / 0.35), 2.0)) * body;
 	vec3 hot = mix(COLOR.rgb, vec3(1.0, 0.96, 0.88), smoothstep(0.6, 0.95, y) * 0.7);
 	ALBEDO = hot * m * COLOR.a * energy;
 }

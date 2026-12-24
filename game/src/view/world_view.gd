@@ -1961,6 +1961,7 @@ func _rebuild_map() -> void:
 		# 빛은 하늘 틈 빛 기둥(스폿)·불·자연 발광만
 		_sky_light.light_energy = 0.0
 		_sky_light.light_volumetric_fog_energy = 0.0
+	_edge_light.visible = not dungeon and world.map.theme != "under"
 	_body_light.light_energy = BODY_UNDER if dungeon or world.map.theme == "under" else BODY_FIELD
 	# 내 등불: 들판만 키운다. 지하는 예전 세기·범위(바탕색이 밝아진 만큼 이미 더 밝다 — 3배면 방 전체가 베이지로 떴다)
 	# g1.3.83: 등불이 허리(결정 높이 약 0.8m)로 내려와 가까운 바닥이 세게 밝아진다 → 세기는 낮추고, 들판 범위는 '내 둘레 작은 빛무리'로
@@ -1991,8 +1992,9 @@ func _zone_light() -> void:
 	var fp := Graphics.is_forward_plus()
 	_sky_light.light_energy = lerpf((MOON_FIELD if fp else MOON_FIELD_GL) * _air_sky, MOON_CAMP if fp else MOON_CAMP_GL, k)
 	_env.ambient_light_energy = lerpf((AMBIENT_FIELD if fp else AMBIENT_FIELD_GL) * _air_amb, AMBIENT_CAMP if fp else AMBIENT_CAMP_GL, k)
+	_edge_light.light_energy = lerpf(EDGE_FIELD, EDGE_CAMP, k) * lerpf(1.0, 0.3, _hall_k) * lerpf(1.0, 0.45, _dusk) * lerpf(1.0, 0.3, _gloom_lit)
 	_sky_light.light_color = _air_col.lerp(MOON_COLOR, k)
-	_env.fog_light_color = _air_fog.lerp(FOG_FIELD if fp else FOG_GL_FIELD, k)
+	_env.fog_light_color = _air_fog.lerp(FOG_FIELD if fp else FOG_GL_FIELD, k) * FOG_LIFT
 	if _vignette:
 		_vignette.set_shader_parameter("strength", lerpf(lerpf(VIGNETTE_FIELD, VIGNETTE_CAMP, k), VIGNETTE_HALL, _hall_k))
 	_env.ambient_light_energy *= lerpf(1.0, 1.7, _hall_k)   # 어둠 하한: 불에서 먼 방 구석도 벽과 물건이 읽히게
@@ -2090,8 +2092,9 @@ const MOON_FIELD := 0.24      ## g1.3.92: 0.24 → 0.6 — 흐린 잿빛 황혼(
 const MOON_FIELD_GL := 0.16  ## 웹(가벼운 그리기): 그림자가 흐려지지 않고 볼륨 안개도 없어 같은 세기면 바닥이 더 밝다 → 고급 그리기 0.6의 약 0.6배(g1.3.92, 0.14 → 0.35)
 const FOG_GL_FIELD := Color(0.05, 0.054, 0.062)   ## g1.3.92: 웹도 같은 잿빛 거리 안개(0.07 → 0.16, 짙기 0.02 — 볼륨 안개 대신)
 const FOG_FIELD := Color(0.05, 0.054, 0.062)   ## g1.3.92: 들판 거리 안개 = 잿빛(예전 0.03 검정 — 먼 곳이 어두워졌다). 시안은 먼 곳이 옅어진다
-const FOG_FIELD_DENSITY := 0.016
-const VIGNETTE_FIELD := 0.42     ## g1.3.92 화면 가장자리 어둠 세기(지상)
+const FOG_FIELD_DENSITY := 0.012   ## 12-24: 0.016에 어두운 안개색이면 먼 바닥에 검은 막이 끼었다 → 옅게, 안개색은 FOG_LIFT만큼 밝게(먼 곳이 희미하게 뜬다)
+const FOG_LIFT := 1.5
+const VIGNETTE_FIELD := 0.12     ## 화면 가장자리 어둠 세기(지상). 12-24: 0.42 → 0.12 — 등불 밖 바닥과 적이 화면 끝까지 읽히게(하늘빛은 그대로)
 const VIGNETTE_DUNGEON := 0.68  ## 지하·작은 심연(시안 b03 — 어둠 속 횃불 웅덩이)은 그대로
 ## 야영지 빛 구역(_zone_light): 담 안은 시안 b01 s202(L* 24)·바이블 3-1 「어둠 속 빛의 원」 — 83~91 값 그대로(캡처 L* 23, 빛 밖 69%로
 ## 시안·아트 규칙 0-6 안이었다 — 들판과 같이 밝히면 L* 33으로 불빛 원이 묻혔다). 가장자리 어둠만 0.68 → 0.5(화면 네 귀가 검정).
@@ -2113,8 +2116,16 @@ const MOON_DUNGEON := 0.1
 const BODY_ROT := Vector3(-38.0, 5.0, 0.0)
 const BODY_COLOR := Color(0.86, 0.88, 0.92)
 const BODY_UNDER := 1.8   ## 지하 들판·던전·균열
-const BODY_FIELD := 1.6   ## 지상(남은 하늘빛이 있어 덜)
+const BODY_FIELD := 1.9   ## 지상(남은 하늘빛이 있어 덜)
 var _body_light: DirectionalLight3D
+## 지평선 빛(12-24): 해가 떨어진 동쪽 지평선에 남은 옅은 빛. 하늘빛은 화면 왼쪽 뒤에서 와, 우리 쪽을 보는 담과 나무의 면은 받는 빛이 없어
+## 새까만 그림자로 바닥에 묻혔다. 땅에 거의 눕혀(7도) 비추므로 바닥은 조금만 밝아지고 서 있는 것의 옆면만 드러난다. 그림자는 없다.
+## 야영지 안과 지붕 밑에서는 줄고(담이 가린다) 지하에서는 꺼진다.
+const EDGE_ROT := Vector3(-7.0, 90.0, 0.0)
+const EDGE_COLOR := Color(0.95, 0.84, 0.75)
+const EDGE_FIELD := 0.95
+const EDGE_CAMP := 0.35
+var _edge_light: DirectionalLight3D
 const MOON_COLOR := Color(0.72, 0.78, 0.88)   ## 남은 하늘빛 = 흐린 잿빛(파란 달빛 아님, 아트 규칙 0-5·0-6) — g1.3.83
 const MOON_ROT := Vector3(-35.0, 315.0, 0.0)   # 카메라(지도 +x+z 쪽 45°)에서 보아 왼쪽 뒤 → 그림자가 오른쪽으로 길게 보인다
 const FIRE_WHITE := Color(1.0, 0.84, 0.66)
@@ -2280,6 +2291,15 @@ func _build_environment() -> void:
 	_body_light.shadow_enabled = false
 	_body_light.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	add_child(_body_light)
+
+	_edge_light = DirectionalLight3D.new()
+	_edge_light.rotation_degrees = EDGE_ROT
+	_edge_light.light_color = EDGE_COLOR
+	_edge_light.light_specular = 0.3
+	_edge_light.light_volumetric_fog_energy = 0.0
+	_edge_light.shadow_enabled = false
+	_edge_light.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	add_child(_edge_light)
 
 
 ## 화면 가장자리 어둠(덮개 한 장). HUD(층 1)보다 밑, 3D 화면보다 위.

@@ -104,7 +104,7 @@ vec2 field(vec3 p) {
 		float f = n.g * 0.6 + n2.g * 0.3 + n3 * 0.16 - 0.03;   // 셋째 결: 혀 끝이 가늘게 찢어진다
 		float d = f - 0.37 - 0.4 * p.y / max(h, 0.02);
 		d = smoothstep(0.0, 0.085, d) * smoothstep(0.06, 0.2, h);
-		float vein = pow(1.0 - abs(n2.r * 2.0 - 1.0), 3.0);   // 불 속의 밝은 결: 한 덩이로 노랗게 뭉치지 않고 가닥이 보인다
+		float vein = pow(abs(1.0 - abs(n2.r * 2.0 - 1.0)), 3.0);   // 불 속의 밝은 결: 한 덩이로 노랗게 뭉치지 않고 가닥이 보인다
 		float t = d * (0.17 + 0.3 * smoothstep(0.42, 0.8, f) + 0.42 * vein) * (1.12 - 0.74 * clamp(p.y / max(h, 0.05), 0.0, 1.0));
 		float smoke = smoothstep(0.52, 0.8, n.r) * smoothstep(h * 0.7, h * 1.1 + 0.05, p.y) * (1.0 - smoothstep(0.6, 1.0, p.y)) * mask;
 		return vec2(d * 0.8 + smoke * 0.28 * v_c.g, t);
@@ -321,8 +321,8 @@ void fragment() {
 	for (int i = 0; i < steps; i++) {
 		// 땅에 가까울수록 촘촘히(낮은 불이 점으로 부서지지 않게)
 		float u = (float(i) + jit) / n;
-		float dm = len_m * 1.45 * pow(1.0 - u, 0.45) / n;
-		vec3 p = v_cam + rd * mix(t0, t1, 1.0 - pow(1.0 - u, 1.45));
+		float dm = len_m * 1.45 * pow(abs(1.0 - u), 0.45) / n;
+		vec3 p = v_cam + rd * mix(t0, t1, 1.0 - pow(abs(1.0 - u), 1.45));
 		vec2 f = field(p);
 		if (f.x > 0.004) {
 			bool flame = v_k.x > 2.5 && (v_k.x < 7.5 || v_k.x > 8.5);

@@ -37,11 +37,11 @@ void fragment() {
 	float n = textureLod(noise3, q, 0.0).r * 0.5 + textureLod(noise3, q * 2.1 + 0.3, 0.0).g * 0.32 + textureLod(noise3, q * 4.7 + 0.6, 0.0).r * 0.18;
 	// 칼끝 쪽이 가장 두껍고, 안쪽·오래된 쪽부터 먹힌다
 	float body = smoothstep(0.0, 0.5, v) * smoothstep(1.0, 0.82, v + warp.x * 0.3) * smoothstep(0.0, 0.1, age + warp.y * 0.05);
-	float d = n + 0.34 * body - 0.40 - 0.34 * pow(max(ga, 0.0), 0.75);
+	float d = n + 0.34 * body - 0.40 - 0.34 * pow(abs(ga), 0.75);
 	float fire = smoothstep(0.0, 0.26, d);
 	float t = fire * (0.3 + 0.95 * smoothstep(0.02, 0.4, d)) * (1.0 - 0.45 * ga);   // 두꺼운 속일수록 뜨겁다(잡음 띠마다 색이 갈리지 않게)
 	vec3 deep = edge.rgb * vec3(0.75, 0.52, 0.35);   // 붉은빛은 적 예고의 색이라 주황에서 멈춘다
 	vec3 col = mix(deep * t * 1.6, edge.rgb * 1.05 * t, smoothstep(0.1, 0.75, t));
 	col = mix(col, core.rgb * 1.25, smoothstep(0.85, 1.25, t) * (1.0 - ga));
-	ALBEDO = fx_space(col * smoothstep(0.0, 0.25, body) * pow(max(1.0 - ga, 0.0), 0.8) * COLOR.a * power);
+	ALBEDO = fx_space(col * smoothstep(0.0, 0.25, body) * pow(abs(1.0 - ga), 0.8) * COLOR.a * power);
 }
