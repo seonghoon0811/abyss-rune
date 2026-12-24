@@ -4,7 +4,7 @@ extends RefCounted
 const W1 := [[9.0, 1.0]]
 const DATA := {
 	"model": {
-		"main": {"scene": "res://assets/weapons/sns_sword.glb", "side": "r", "rot": Vector3.ZERO, "off": Vector3.ZERO},
+		"main": {"scene": "res://assets/weapons/sns_sword.glb", "side": "r", "edge": [Vector3(0, 0.3, 0), Vector3(0, 1.035, 0)], "rot": Vector3.ZERO, "off": Vector3.ZERO},
 		"off": {"scene": "res://assets/weapons/sns_shield.glb", "side": "l", "rot": Vector3(0, 180, 0), "off": Vector3(-0.066, 0.0, -0.03)},
 	},
 	"moves": "res://assets/characters/moves_sns.res",

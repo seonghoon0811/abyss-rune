@@ -89,7 +89,7 @@ ANIM = {m: v["anim"][0][1] for m, v in MOVES.items()}
 def man(name, kind, tint, moves, relic, cap, held, build, lines, **k):
     a, b, c = moves
     bar = lambda *rows: [[[m, w] for m, w in r] for r in rows]
-    return {"name": name, "relic": relic, "kind": kind, "tier": "minor", "moves": list(moves), "tint": tint, "build": build, "cap": cap, "held": held, "scale": 1.4,
+    return {"name": name, "relic": relic, "kind": kind, "tier": "minor", "moves": list(moves), "tint": tint, "build": build, "cap": cap, "held": held, "scale": 1.52,
             "lines": dict(zip(("spot", "half", "death"), lines)),
             "seq": {"gap": [1.0, 1.9], "phases": [{"at": 1.0, "name": "", "bar": bar([(a, 1)], [(b, 1)], [(a, 1), (b, 1)], [(c, 1)])},
                                                   {"at": 0.5, "name": "", "open": c, "gap": [0.8, 1.5], "bar": bar([(b, 1)], [(a, 1)], [(c, 1), (b, 1)])}]}, **k}
@@ -97,11 +97,11 @@ def man(name, kind, tint, moves, relic, cap, held, build, lines, **k):
 
 FOES = {
     "wall_palm": man("석축을 지키는 것", "warden", [0.86, 0.84, 0.78], ("palm_ask", "palm_bar", "palm_shut"), "permits", "lintel", "boom", dict(wide=1.06, tall=1.1, chest=1.1, hunch=-10, shoulder=0.06, skull=0.96),
-                     ("허가증.", "허가 없음. 내보낼 수 없음. 치움.", "다음 사람."), scale=1.36),
+                     ("허가증.", "허가 없음. 내보낼 수 없음. 치움.", "다음 사람."), scale=1.46),
     "debt_hard": man("외상꾼 하드", "raider", [0.92, 0.82, 0.62], ("hard_dust", "hard_spike", "hard_debt"), "sandsack", "goggle", "billspike", dict(wide=0.88, tall=0.98, hunch=22, side=8, cock=10, shoulder=-0.01, skull=1.02),
                      ("네 이름도 여기 있네. 갚을 게 없으면 몸으로 갚아.", "이자가 붙는 거 알지? 손가락부터 받는다!", "아직… 받을 게 남았는데…")),
     "coffin_man": man("관 끄는 자", "brute", [0.74, 0.76, 0.74], ("coffin_swing", "coffin_drop", "coffin_fall"), "coffin", "shroud", "lid", dict(wide=1.08, tall=1.04, chest=1.2, belly=1.06, hunch=28, side=-8, shoulder=0.06, skull=0.9),
-                      ("키가 딱 맞겠다. 들어가라.", "비어 있으면 안 된다. 누구든 들어가야 해!", "그래… 내 자리였나."), scale=1.32, relic_fit=[0.0, 0.0, 0.78]),
+                      ("키가 딱 맞겠다. 들어가라.", "비어 있으면 안 된다. 누구든 들어가야 해!", "그래… 내 자리였나."), scale=1.42, relic_fit=[0.0, 0.0, 0.78]),
     "tower_ion": man("탑의 서기 이온", "husk_priest", [0.78, 0.82, 0.92], ("ion_write", "ion_strike", "ion_ink"), "scrolls", "quills", "pen", dict(wide=0.82, tall=1.12, hunch=24, side=6, chin=16, skull=1.06),
                      ("탑에 오르는 자는 이름을 적는다. 나가는 칸은 없다.", "적힌 이름은 다 죽었다. 너만 틀리게 둘 수 없다!", "마지막 줄은… 내 이름으로…")),
     "ash_har": man("재를 뒤집어쓴 순례자 하르", "ash_husk", [0.8, 0.77, 0.74], ("har_rake", "har_stoke", "har_pour"), "ashurn", "ashbowl", "ashrake", dict(wide=0.9, tall=1.04, belly=0.84, chest=0.96, hunch=14, chin=4, shoulder=0.01, skull=0.98),
@@ -117,12 +117,26 @@ FOES = {
 }
 
 
+# 몸에 박힌 룬 하나: [룬, 뼈, 자리(쉬는 자세 뼈대 좌표 — 위 +Y, 앞 +Z, 왼쪽 +X), [위로 젖힘, 왼쪽으로 돌림], 크기]. 룬은 그 사람의 싸움을 따른다(assets/runes).
+HEARTS = {
+    "wall_palm": ["endure", "Head", [0.0, 2.0, 0.24], [30, 0], 0.27],       # 길을 막고 버틴다
+    "debt_hard": ["hunt", "spine_03", [0.0, 1.44, 0.28], [45, 0], 0.26],       # 빚진 사람을 쫓는다
+    "coffin_man": ["awaken", "spine_03", [0.30, 1.62, 0.08], [70, 25], 0.25],      # 관 속에서 깨어난 것
+    "tower_ion": ["runelight", "spine_03", [0.0, 1.40, 0.30], [45, 0], 0.22],      # 글로 룬빛을 적는다
+    "ash_har": ["lamp", "spine_03", [0.0, 1.34, 0.32], [45, 0], 0.23],       # 꺼진 불씨를 되살리려 한다
+    "last_miner": ["riposte", "spine_03", [-0.34, 1.56, 0.02], [75, -30], 0.25],      # 돌더미를 받아친다
+    "fort_roen": ["echo", "spine_03", [-0.16, 1.50, 0.26], [50, -15], 0.25],     # 두드린 소리가 되돌아온다
+    "net_ferry": ["sweep", "spine_03", [0.0, 1.44, 0.28], [45, 0], 0.27],      # 물살로 쓸어 간다
+    "link_eater": ["chain", "spine_02", [0.06, 1.24, 0.30], [55, 0], 0.27],     # 삼킨 사슬이 배 속에서 탄다
+}
+
+
 def main():
     bal = json.loads(BAL.read_text())
     n = bal["named"]
     n["moves"].update(MOVES)
     for k, f in FOES.items():   # 몸가짐·걸음·동작 표는 anim/named_anims.py가 넣은 것을 지킨다
-        n["foes"][k] = {**{q: v for q, v in n["foes"].get(k, {}).items() if q in ("manner", "gaits", "anims")}, **f}
+        n["foes"][k] = {**{q: v for q, v in n["foes"].get(k, {}).items() if q in ("manner", "gaits", "anims")}, **f, "heart": HEARTS[k]}
     BAL.write_text(json.dumps(bal, ensure_ascii=False, indent=2) + "\n")
     print(len(FOES), "명 ·", len(MOVES), "기술")
 

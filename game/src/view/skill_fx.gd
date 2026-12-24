@@ -30,8 +30,6 @@ const GREATSWORD: PackedScene = preload("res://assets/weapons/greatsword.glb")
 const AMBER := Color(1.0, 0.56, 0.2)
 const GOLD := Color(1.0, 0.78, 0.38)
 const DUST := Color(0.46, 0.41, 0.35)
-const BLADE_LO := 0.55      ## 칼(무기 노드) +Y 위 칼밑 높이(m) — 날이 시작하는 곳
-const BLADE_HI := 1.6       ## 칼끝 높이(m)
 const N_DEBRIS := 96
 const N_PUFF := 120
 const N_GLOW := 140
@@ -66,6 +64,7 @@ var quality := 1               ## 그래픽 단계(0 하 = 불빛 없음·조각
 var shake_req := 0.0
 
 var _trail: Trail
+var _off_trail: Trail                        ## 왼손 날의 궤적(쌍도끼)
 var _blade_trails: Array[Trail] = []
 var _blades: Array[Node3D] = []
 var _blade_mat: ShaderMaterial
@@ -365,6 +364,7 @@ func setup(w: World, pv: ActorView, combat_fx: CombatFx) -> void:
 	fx = combat_fx
 	_rng.seed = 7
 	_trail = Trail.new(self, TRAIL_SHADER)
+	_off_trail = Trail.new(self, TRAIL_SHADER)
 	_impact = GroundImpact.new()
 	add_child(_impact)
 	fx.impact = _impact   # 적이 재로 부서질 때 흙먼지(g1.3.60 적 이펙트 시범)도 같은 연기 묶음을 쓴다
@@ -596,6 +596,7 @@ func take_shake() -> float:
 ## 지도가 바뀜: 남은 연출을 모두 걷는다.
 func clear_all() -> void:
 	_trail.clear()
+	_off_trail.clear()
 	_ghost_trail.clear()
 	_dash_trail.clear()
 	for i in N_DASH_GHOST:
@@ -655,37 +656,41 @@ func render(alpha: float) -> void:
 
 
 func _blade_points(m: CharacterModel) -> Array[Vector3]:
-	var t := m.weapon.global_transform
-	return [t * Vector3(0, BLADE_LO, 0), t * Vector3(0, BLADE_HI, 0)]
+	return m.blade_points()
 
 
 func _tick_player_trail(pl: Player, now: float, dt: float) -> void:
 	var m := player_view.model
 	if m == null or m.weapon == null:
 		return
-	if not m.weapon.visible:   # 선회검을 던져 빈손(g1.3.181): 칼 궤적을 새로 긋지 않음
-		_trail.build(now)
+	_tick_blade(pl, now, dt, _trail, m.weapon, m.blade_points())
+	if m.has_off_blade():
+		_tick_blade(pl, now, dt, _off_trail, m.weapon_off, m.blade_points(true))
+
+
+func _tick_blade(pl: Player, now: float, dt: float, tr: Trail, w: Node3D, pts: Array[Vector3]) -> void:
+	if not w.visible:   # 던져서 빈손(g1.3.181): 궤적을 새로 긋지 않음
+		tr.build(now)
 		return
-	var pts := _blade_points(m)
 	var swinging := pl.act == Player.Act.ATTACK or pl.act == Player.Act.SKILL
 	var k := 0.0
-	if swinging and _trail.tip.size() > 0:
-		var sp := pts[1].distance_to(_trail.tip[_trail.tip.size() - 1]) / maxf(dt, 0.001)
+	if swinging and tr.tip.size() > 0:
+		var sp := pts[1].distance_to(tr.tip[tr.tip.size() - 1]) / maxf(dt, 0.001)
 		k = clampf((sp - 3.0) / 9.0, 0.0, 1.0)
 	var ult := pl.act == Player.Act.SKILL and pl.skill_key == &"ult"
 	# g1.3.58 칼 궤적 4겹: 띠 수명을 연기 꼬리까지 늘리고 앞 glow_frac만 빛나게(빛 0.13·0.2초는 옛 판과 같음)
 	var skill := pl.act == Player.Act.SKILL
-	_trail.life = 0.42 if skill else 0.3
-	_trail.mat.set_shader_parameter(&"glow_frac", (0.2 if skill else 0.13) / _trail.life)
-	_trail.mat.set_shader_parameter(&"edge", GOLD if ult else AMBER)
-	_trail.mat.set_shader_parameter(&"power", 1.25 if skill else 1.0)
+	tr.life = 0.42 if skill else 0.3
+	tr.mat.set_shader_parameter(&"glow_frac", (0.2 if skill else 0.13) / tr.life)
+	tr.mat.set_shader_parameter(&"edge", GOLD if ult else AMBER)
+	tr.mat.set_shader_parameter(&"power", 1.25 if skill else 1.0)
 	if rune_fx != null and skill and rune_fx.burns_blade(pl.skill_key):
 		k *= 0.25   # 불의 호가 궤적이다 — 흰 테 띠가 겹치면 그림처럼 보인다
-	_trail.push(pts[0], pts[1], now, k)
-	_trail.build(now)
+	tr.push(pts[0], pts[1], now, k)
+	tr.build(now)
 	# 불티(L7): 칼끝이 빠르게 지날 때 칼날을 따라 떨어져 나감
-	if k > 0.55 and _trail.tip.size() > 1:
-		var vel := (pts[1] - _trail.tip[_trail.tip.size() - 2]) / maxf(dt, 0.001)
+	if k > 0.55 and tr.tip.size() > 1:
+		var vel := (pts[1] - tr.tip[tr.tip.size() - 2]) / maxf(dt, 0.001)
 		var n := 2 if skill else 1
 		for i in n:
 			if _rng.randf() > 36.0 * dt:

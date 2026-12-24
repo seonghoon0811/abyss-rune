@@ -6,6 +6,7 @@ extends RefCounted
 ##
 ## DATA 칸(모두 골라 씀 — 없는 칸은 직업 것):
 ##   model  = {"main": 무기 칸, "off": 무기 칸} — 무기 칸 = {"scene", "side" "r"·"l", "rot" 손 틀 기준 회전(도), "off" 손 틀 기준 밀기(m)}
+##            · "edge" [날 안쪽, 날 끝](무기 기준 m — 휘두른 자국·불티·룬 불이 붙는 자리)
 ##            (CharacterModel.CLASS_WEAPONS 꼴, 손 틀 = CharacterModel._hand_frame: X 손가락 방향 · Y 주먹 구멍 새끼→검지 · Z 그 둘의 곱)
 ##   moves  = 이 무기 동작만 든 묶음(.res AnimationLibrary) — 굽기 = motion_forge.write(clips, out=임시.glb) →
 ##            godot -s res://tools/anim/kit_moves.gd -- 임시.glb assets/characters/moves_<무기>.res. CharacterModel이 주인공 동작 묶음에 더함

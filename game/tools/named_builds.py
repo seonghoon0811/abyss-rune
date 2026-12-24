@@ -50,6 +50,8 @@ BUILDS = {
     "bw_wind": dict(wide=0.9, tall=1.12, hunch=22, cock=20, skull=1.06),                                                # 태엽 풀린 인형처럼 꺾인 고개
     # 무너진 룬 광산
     "mn_tol": dict(wide=1.08, tall=0.98, chest=1.2, hunch=30, side=-6, chin=8, shoulder=0.06, skull=0.96),                # 여러 해 벽을 찍어 등과 어깨만 굵어진 몸
+    # 가라앉은 룬 공방
+    "vt_seven": dict(wide=1.1, tall=1.1, chest=1.14, hunch=-10, chin=4, shoulder=0.05, skull=0.9),                      # 팔백 년을 꼿꼿이 선 몸
 }
 
 # 머리에 쓴 것(cap = nm_c_*)과 손에 든 것(held = nm_h_*), tools/assets/named_gear.py(g1.3.490). held가 비면 그 몸의 무기 그대로
@@ -62,6 +64,7 @@ GEAR = {
     "bw_gnaw": ("miner", "pick"), "bw_well": ("bucket", "drawhook"), "bw_seon": ("plume", ""), "bw_torv": ("furcap", "axe"),
     "bw_lian": ("arrows", ""), "bw_deed": ("deedbox", "stamp"), "bw_order": ("folded", ""), "bw_harok": ("crest", "maul"), "bw_wind": ("key", ""),
     "mn_tol": ("listen", "pick"),
+    "vt_seven": ("permit", "doorbar"),
 }
 
 # 같은 몸 틀(옷·결정이 돋은 자리)이 한곳에 몰리지 않게 옮긴 사람
@@ -74,6 +77,7 @@ BODIES = {
     # 외성 보루의 징발군 우두머리 둘은 몸을 따로 지었다(tools/assets/levy_heads.py)
     "lv_berhan": "foe_berhan",
     "lv_sien": "foe_sien",
+    "vt_seven": "foe_seven",   # 칼날 없는 파수병(tools/assets/band_kit.py)
 }
 
 
