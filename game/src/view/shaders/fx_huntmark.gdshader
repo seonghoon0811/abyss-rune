@@ -16,7 +16,7 @@ void fragment() {
 	p += (n.rg - 0.5) * 0.1;
 	float r = length(p);
 	float f = fract((atan(p.y, p.x) / 6.28318 + 0.5) * 4.0) / 0.74;
-	float w = f < 1.0 ? 0.075 * sin(3.14159 * pow(f, 0.6)) : -0.05;
+	float w = f < 1.0 ? 0.075 * sin(3.14159 * pow(abs(f), 0.6)) : -0.05;
 	float d = abs(r - (0.86 - 0.24 * f * f)) - w;
 	float burn = smoothstep(0.012, -0.03, d + (m.g - 0.5) * 0.16);
 	float vein = smoothstep(0.075, 0.0, abs(m.r - 0.5)) + smoothstep(0.62, 0.8, n.b);

@@ -10,19 +10,14 @@ var _bob := Vector3.INF    ## 무게 가운데(세계)
 var _vel := Vector3.ZERO
 
 
-## hot = 불 결정 재질: 이 겉만 식은 푸른 불(glow)로 바꾼다.
-func setup(meshes: Array[Mesh], hot: Material, glow: Color) -> void:
+## hot = 불 결정 재질: 이 겉만 등피 속의 식은 푸른 불로 바꾼다.
+func setup(meshes: Array[Mesh], hot: Material) -> void:
 	for m in meshes:
 		var mi := MeshInstance3D.new()
 		mi.mesh = m
 		for i in m.get_surface_count():
 			if m.surface_get_material(i) == hot:
-				var cold := StandardMaterial3D.new()
-				cold.albedo_color = glow * 0.55
-				cold.emission_enabled = true
-				cold.emission = glow
-				cold.emission_energy_multiplier = 1.3
-				mi.set_surface_override_material(i, cold)
+				mi.set_surface_override_material(i, CharacterModel.flame_mat(m, i))
 		add_child(mi)
 
 

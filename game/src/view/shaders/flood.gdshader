@@ -47,13 +47,13 @@ void fragment() {
 	float scum = smoothstep(0.52, 0.66, film) * smoothstep(0.42, 0.62, fleck) * water;
 	float lip = smoothstep(0.1, 0.17, deep) * (1.0 - smoothstep(0.19, 0.3, deep));     // 물가에 밀려 쌓인 거품 줄
 	vec3 col = mix(vec3(0.03, 0.026, 0.021), vec3(0.008, 0.012, 0.014), water);
-	col = mix(col, vec3(0.105, 0.11, 0.08) * (0.6 + 0.7 * fleck), scum * 0.75);
+	col = mix(col, vec3(0.16, 0.165, 0.13) * (0.6 + 0.7 * fleck), scum * 0.75);
 	col = mix(col, vec3(0.2, 0.2, 0.19), lip * smoothstep(0.5, 0.66, fleck) * 0.6);
 	ALBEDO = col;
 	ROUGHNESS = mix(mix(0.42, 0.09, water), 0.85, scum);
 	SPECULAR = 0.6;
-	float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+	float fr = pow(abs(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0)), 3.0);
 	float crest = smoothstep(0.54, 0.68, h);
-	EMISSION = sky * (0.02 + 0.09 * crest + 0.3 * fr) * water * (1.0 - scum * 0.8) * energy;
+	EMISSION = sky * (0.055 + 0.11 * crest + 0.3 * fr) * water * (1.0 - scum * 0.8) * energy;
 	ALPHA = wet * mix(0.5, mix(0.8, 0.95, full), water);
 }

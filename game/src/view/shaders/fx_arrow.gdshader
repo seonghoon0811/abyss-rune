@@ -12,5 +12,5 @@ void fragment() {
 	ALBEDO = head ? vec3(0.12, 0.11, 0.1) : (fletch ? vec3(0.42, 0.38, 0.3) : vec3(0.2, 0.14, 0.09));
 	METALLIC = head ? 0.8 : 0.0;
 	ROUGHNESS = head ? 0.35 : 0.8;
-	EMISSION = glow * hot * (head ? 2.4 : pow(UV.x, 3.0) * 0.8);
+	EMISSION = glow * hot * (head ? 2.4 : pow(abs(UV.x), 3.0) * 0.8);
 }

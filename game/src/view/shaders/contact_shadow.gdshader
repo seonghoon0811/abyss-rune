@@ -31,7 +31,7 @@ void fragment() {
 	ALBEDO = vec3(0.0);
 	float keep = (1.0 - contact) * (1.0 - lie);
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
-	keep = pow(keep, 1.0 / 2.2);   // 호환 그리기는 화면 밝기로 바뀐 뒤 덮는다 → 같은 어둡기로 보이게
+	keep = pow(abs(keep), 1.0 / 2.2);   // 호환 그리기는 화면 밝기로 바뀐 뒤 덮는다 → 같은 어둡기로 보이게
 #endif
 	ALPHA = 1.0 - keep;
 }
