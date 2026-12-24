@@ -136,15 +136,15 @@ func _draw_cast() -> void:
 	var tw := f.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
 	_cast.draw_string_outline(f, Vector2(c.x - tw * 0.5, r.position.y - 14.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 5, Color(0, 0, 0, 0.85))
 	UiProbe.ds(_cast, f, Vector2(c.x - tw * 0.5, r.position.y - 14.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UiKit.GOLD)
-	var hw := UiKit.SANS_R.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-	_cast.draw_string_outline(UiKit.SANS_R, Vector2(c.x - hw * 0.5, r.end.y + 24.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 0.8))
-	UiProbe.ds(_cast, UiKit.SANS_R, Vector2(c.x - hw * 0.5, r.end.y + 24.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiKit.BONE_DIM)
+	var hw := UiKit.body().get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	_cast.draw_string_outline(UiKit.body(), Vector2(c.x - hw * 0.5, r.end.y + 24.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 0.8))
+	UiProbe.ds(_cast, UiKit.body(), Vector2(c.x - hw * 0.5, r.end.y + 24.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiKit.BONE_DIM)
 
 
 func setup(version: String, _stage: String, world: World) -> void:
 	_version = version
 	_fps.position = Vector2(12, 6)
-	_fps.add_theme_font_override("font", UiKit.SANS_R)
+	_fps.add_theme_font_override("font", UiKit.body())
 	_fps.add_theme_font_size_override("font_size", 13)
 	_fps.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	_fps.add_theme_constant_override("outline_size", 3)
@@ -265,7 +265,7 @@ func setup(version: String, _stage: String, world: World) -> void:
 	_warn.position = Vector2(12, 26)
 	_warn.size = Vector2(960, 40)
 	_warn.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_warn.add_theme_font_override("font", UiKit.SANS_R)
+	_warn.add_theme_font_override("font", UiKit.body())
 	_warn.add_theme_font_size_override("font_size", 13)
 	_warn.add_theme_color_override("font_color", Color(0.95, 0.66, 0.36, 0.9))
 	_warn.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
@@ -505,6 +505,10 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"level_up":
 				show_banner("레벨 %d" % int(e["level"]), 3)
 				_on_level_up(e)
+			&"path_chosen":   # 스킬 창 전직 탭에서 고름(g1.3.560)
+				show_banner("전직 · %s" % str(e["name"]), 2)
+				var sd: Dictionary = _world.data.skill_pool(_world.player.class_id).get(str(e["skill"]), {})
+				_say("대표 기술 「%s」을 배웠다 · 「무기 기술」 탭에서 Q·W 칸에 끌어 끼운다" % str(sd.get("name", e["skill"])))
 			&"rune_gained":
 				var src := {"sera_gift": "횃불지기 세라가 첫 룬을 건넨다", "first_hold": "되찾은 거점의 등불 곁에서 룬을 찾았다",
 					"first_named": "쓰러진 자의 몸에서 룬이 흩어지지 않고 남았다", "first_boss": "문지기의 몸에 박혀 있던 룬",
@@ -641,7 +645,7 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"recall_denied":
 				_say(str(e["why"]))
 			&"bag_full":   # 12-22 점검: 소리만 나고 글이 없어 왜 못 줍는지 몰랐음
-				_say("짐이 가득 찼다")
+				_say("소지품이 가득 찼습니다")
 			&"gear_denied":
 				_say(str(e.get("why", "낄 수 없다")))
 			&"stash_changed", &"vault_changed", &"bought":   # 금고 탭 줄의 칸 수·되사기 줄을 새로
@@ -694,7 +698,7 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"interact_none":
 				_say("곁에 살필 것이 없다")
 			&"settle_entered":
-				_say("등불 빛 안 · 숨등에 빛이 가득 찼다" + (" · 이곳 사람에게 귀환지로 부탁할 수 있다" if bool(e["first"]) and bool(e["home"]) else ""))
+				_say("등불 빛 안 · 숨등 충전 완료" + (" · 이곳 사람에게 귀환지로 부탁할 수 있다" if bool(e["first"]) and bool(e["home"]) else ""))
 			&"home_set":
 				_say("귀환지 · %s" % str(e["name"]))
 			&"mark_added":
@@ -739,7 +743,7 @@ func _on_interact_done(e: Dictionary) -> void:
 			_say("탁본을 떴다%s%s" % [(" · " + ", ".join(got)) if not got.is_empty() else "", extra])
 		"altar":
 			_say("룬 제단의 축복 · 무기 피해 +%d%% · %d초%s" % [roundi(float(e["buff"]) * 100.0), roundi(float(e["buff_time"])),
-				(" · 탁본 %d장이 공명함" % int(e["rubbings"])) if int(e.get("rubbings", 0)) > 0 else ""])
+				(" · 탁본 %d장 공명" % int(e["rubbings"])) if int(e.get("rubbings", 0)) > 0 else ""])
 		"herb":
 			_say("%s를 땄다" % str(e["name"]))
 		_:
@@ -765,7 +769,7 @@ func _on_place_solved(e: Dictionary) -> void:
 	if int(e.get("shards", 0)) > 0:
 		parts.append("빛 조각 %d" % int(e["shards"]))
 	if bool(e.get("flask", false)):
-		parts.append("숨등에 빛이 가득")
+		parts.append("숨등 충전 완료")
 	_say(" · ".join(parts))
 	var rec: Dictionary = (_world.data.settlements.get("records", {}) as Dictionary).get(str(e.get("record", "")), {})
 	if not rec.is_empty():
@@ -790,6 +794,14 @@ func _on_level_up(e: Dictionary) -> void:
 	var lan := g.lantern
 	if lan.on() and lan.light_from_level(g.level) > lan.light_from_level(g.level - int(e.get("ups", 1))):
 		parts.append("등불에 빛이 모였다" + (" · 메뉴의 등불에서 룬을 켤 수 있다" if not lan.owned.is_empty() else ""))
+	# 전직(g1.3.560): 쥔 무기의 갈래 대표 기술이 열리는 레벨을 막 넘었고 아직 전직 전이면 알림
+	if g.path == "":
+		var pool := _world.data.skill_pool(_world.player.class_id)
+		for pd: Dictionary in _world.data.weapon_paths(_world.player.class_id, _world.data.weapon(_world.player.class_id)):
+			var lv1 := int(pd.get("lv1", 15))
+			if int(e["level"]) >= lv1 and int(e["level"]) - int(e.get("ups", 1)) < lv1 and pool.has(str(pd.get("adv1", ""))):
+				parts.append("전직할 수 있다 · K 스킬 창 「전직」에서 두 갈래 가운데 하나")
+				break
 	var gift_lv := int(g.cfg.get("rune_gift_lv", 3))
 	if int(e["level"]) >= gift_lv and not g.flags.has("sera_gift") and not _world.in_camp():
 		parts.append("자동 룬 칸이 열렸다 · 야영지의 횃불지기 세라에게")

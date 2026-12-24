@@ -49,8 +49,8 @@ float hash(vec3 q) {
 void fragment() {
 	float out_ = smoothstep(v_life.x - 0.55, v_life.x, v_t);
 	float h = hash(v_m * 26.0 + v_life.y);
-	float gone = out_ * 1.5 - (1.0 - UV.x) * 0.5;   // 촉부터 부서짐
-	if (h < gone) discard;
+	float burn = out_ * 1.2 - (1.0 - UV.x) + (h - 0.5) * 0.12;   // 촉부터 깃까지 불길이 타 올라가며 사라진다(점으로 흩어지지 않게)
+	if (burn > 0.0 && out_ > 0.0) discard;
 	bool head = UV.y > 0.5 && UV.y < 1.5;
 	bool fletch = UV.y > 1.5;
 	ALBEDO = head ? vec3(0.09, 0.085, 0.08) : (fletch ? vec3(0.3, 0.27, 0.22) : vec3(0.16, 0.11, 0.07));
@@ -58,6 +58,6 @@ void fragment() {
 	METALLIC = head ? 0.7 : 0.0;
 	float hot = v_t < 0.0 ? 1.0 : 0.16 + 0.84 * exp(-v_t * 3.2);
 	float run = pow(UV.x, 2.0) * (head ? 1.0 : 0.55);
-	float edge = smoothstep(0.16, 0.0, h - gone) * step(0.001, out_);   // 부서지는 가장자리가 마지막으로 빛난다
+	float edge = smoothstep(-0.14, 0.0, burn) * step(0.001, out_);   // 타 들어가는 가장자리가 마지막으로 빛난다
 	EMISSION = COLOR.rgb * COLOR.a * (run * hot * 1.6 + edge * 1.4);
 }

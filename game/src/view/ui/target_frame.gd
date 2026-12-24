@@ -114,18 +114,18 @@ func _draw() -> void:
 	var tw := f.get_string_size(e.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	# 레벨(g1.3.240): 이름 오른쪽, 나와의 차이를 색으로
 	var lt := "Lv %d" % e.level
-	var lw := UiKit.SANS.get_string_size(lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+	var lw := UiKit.body_b().get_string_size(lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 	var col := UiKit.GOLD if big else (Color(0.92, 0.72, 0.44) if e.rank == "elite" else BONE)
 	var np := Vector2(size.x * 0.5 - (tw + 10.0 + lw) * 0.5, y - 3)
 	var lp := np + Vector2(tw + 10.0, -1)
-	draw_string_outline(UiKit.SANS, lp, lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 5, Color(0, 0, 0, 0.9))
-	draw_string(UiKit.SANS, lp, lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, gap_color(e.level - world.player.level))
+	draw_string_outline(UiKit.body_b(), lp, lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 5, Color(0, 0, 0, 0.9))
+	draw_string(UiKit.body_b(), lp, lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, gap_color(e.level - world.player.level))
 	draw_string_outline(f, np, e.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0, 0, 0, 0.9))
 	UiProbe.ds(self, f, np, e.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 	var tag := str(TIER_TAG.get(e.tier, RANK_TAG.get(e.rank, "")))
 	if tag != "":
 		var ts := 12
-		var gw := UiKit.SANS.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, ts).x
+		var gw := UiKit.body_b().get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, ts).x
 		var gp := Vector2(size.x * 0.5 - gw * 0.5, y + fh + (19 if e.stagger_max > 0.0 else 13))
-		draw_string_outline(UiKit.SANS, gp, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, ts, 4, Color(0, 0, 0, 0.9))
-		UiProbe.ds(self, UiKit.SANS, gp, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, ts, Color(col, 0.85))
+		draw_string_outline(UiKit.body_b(), gp, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, ts, 4, Color(0, 0, 0, 0.9))
+		UiProbe.ds(self, UiKit.body_b(), gp, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, ts, Color(col, 0.85))

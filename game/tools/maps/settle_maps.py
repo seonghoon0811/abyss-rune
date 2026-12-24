@@ -298,12 +298,12 @@ def sunken_folk():
         npc('npc_f2', 'kneel_fix', (-41.6, -5.4), (-42, -6.5), tint=BONE, phase=1.3, lines=['통에 금이 갔네. 버섯즙은 새면 못 지워.']),
     ]
     # 아이들이 자는 방(점등사 부탁 q_c03): 벽 밑 도관을 따라 깐 잠자리 셋. 부탁을 마치면 도관 옆에 작은 네모 등이 남는다
-    P += [prop('conduit_frag', (-41.2, -14.0), 100), prop('nm_w_bedding', (-42.6, -12.6), 20), prop('nm_w_bedding', (-41.5, -12.2), 12), prop('nm_w_bedding', (-43.6, -13.2), 28),
-          prop('nm_w_roomlamp', (-41.9, -13.6), 45, glow=[0.5, 1.5, 6.0, 'rune'], after='c03_lit'),
-          dict(npc('npc_coat_f', 'idle', (-40.2, -12.4), (-41.9, -13.6), name='에디나', talk='edina_room', tint=[0.95, 0.85, 0.7], coat=[1.2, 1.05, 0.8], after='c03_got', until='later:q_c03'), who='edina'),
-          dict(npc('npc_dig', 'idle', (-39.6, -13.4), (-41.9, -13.6), name='유스트', tint=[0.8, 0.9, 1.1], after='c03_got', until='later:q_c03'), who='yust')]
+    P += [prop('conduit_frag', (-46.2, -13.4), 45), prop('nm_w_bedding', (-45.4, -11.5), 42), prop('nm_w_bedding', (-44.5, -12.3), 48), prop('nm_w_bedding', (-43.6, -13.1), 45),
+          prop('nm_w_roomlamp', (-43.4, -11.0), 45, glow=[0.7, 1.8, 6.0, 'rune'], after='c03_lit'),
+          dict(npc('npc_coat_f', 'idle', (-42.2, -9.6), (-43.4, -11.0), name='에디나', talk='edina_room', tint=[0.95, 0.85, 0.7], coat=[1.2, 1.05, 0.8], after='c03_got', until='later:q_c03'), who='edina'),
+          dict(npc('npc_dig', 'idle', (-41.2, -12.8), (-43.4, -11.0), name='유스트', tint=[0.8, 0.9, 1.1], after='c03_got', until='later:q_c03'), who='yust')]
     M = [dict(id='sunken_folk', type='settle', at=[-37.5, -9.5], zone='u2', name='들밑 마을', flag=sol, r=11.0, r_lit=15.0, home=[-34.0, -8.0])]
-    M.append(dict(id='c03_room', type='interact', what='beacon', at=[-41.9, -13.6], yaw=45, name='등 놓을 자리', flag='c03_lit', after='c03_got', block=0))
+    M.append(dict(id='c03_room', type='interact', what='beacon', at=[-43.4, -11.0], yaw=45, name='등 놓을 자리', flag='c03_lit', after='c03_got', block=0))
     G = [dict(id='u2_cellar', at=[-54.4, -4.1], r=2.8, open=sol)]
     return P, M, G
 

@@ -350,7 +350,8 @@ func on_event(e: Dictionary) -> void:
 			_drop_attach(int(e["id"]))
 			_bounce.erase(int(e["id"]))
 		&"trap_snap":
-			_on_trap_snap(e)
+			if not e.has("form_drawn"):
+				_on_trap_snap(e)
 		&"trap_chain":   # 이어 터지는 덫: 빛 줄을 따라 다음 덫으로 불이 달림
 			var a := _v3(e["from"], 0.25)
 			var b := _v3(e["to"], 0.25)

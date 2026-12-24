@@ -330,7 +330,7 @@ const FAVOR_SHOTS := [
 	["ash_01", "s05_tell", ["s05_seven", "vt_giant"], 4, [-1.5, 1.3], "57_seventell"],
 	["dungeon_03_f2", "c03_plate", ["c03_ask"], -1, [2.6, -1.0], "61_ducts"],
 	["dungeon_03_f2", "c03_c", ["c03_hot1", "c03_hot2", "c03_hot3"], -1, [0.6, 1.6], "62_ductshot"],
-	["under_01", "c03_room", ["c03_got", "c03_lit"], 3, [1.6, 1.8], "63_room"],
+	["under_01", "c03_room", ["c03_got", "c03_lit"], 3, [2.2, -0.6], "63_room"],
 	# 직업 장면(--class=berserker|hunter|mage와 함께)
 	["ash_01", "c1_ber", ["pro_woke", "w_lost_guard"], 2, [-1.5, 1.3], "29_classber"],
 	["ash_02", "c1_hun", ["pro_woke"], 2, [-1.5, 1.3], "30_classhun"],

@@ -87,7 +87,7 @@ SIZE = {"minor": 1.4, "named": 1.48, "mid": 1.56}
 BIG = ("brute", "warden", "beast_alpha", "carrion_crow", "levy_chief", "levy_draw")
 # 위에서 내려다보면 등짐이 몸을 다 덮던 사람들: 등뼈를 가운데로 줄이는 배율
 PACK = {"logs": 0.62, "planks": 0.7, "bucket": 0.72, "horn": 0.74, "scales": 0.76, "scrap": 0.76, "plates": 0.86, "ledger": 0.76, "props": 0.8,
-        "millstone": 0.78, "crowpole": 0.8, "standard": 0.84, "yoke": 0.84, "candles": 0.84}
+        "millstone": 0.66, "crowpole": 0.8, "standard": 0.84, "yoke": 0.84, "candles": 0.84, "shackles": 0.74, "quarry": 0.84}
 
 
 def main():

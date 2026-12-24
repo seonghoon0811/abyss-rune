@@ -37,6 +37,9 @@ var class_fx: ClassFx                  ## 길잡이·점등사 화살·탄·바�
 var glyph_fx: RuneGlyphFx              ## 룬 문자 쓰기·새겨짐·남음(g1.3.125, 기준서 v3)
 var form_fx: FormFx                    ## 「다른 기술」이 된 변화의 모습(회오리를 떼어 보냄·하늘 칼·화살비…)
 var staff_fx: StaffFx                  ## 점등사 기술의 모습(얼음 파도·어둠·태양의 창·등불·도약·탑)
+var path_fx: PathFx                    ## 전직 기술의 모습(제단·겁화·양단·샛별·시위·볕비)
+var evo_fx: EvoFx                      ## 기술 변화 셋째 묶음의 모습(돌기둥·봉화·바람길·별자리…)
+var art_fx: ArtFx                      ## 바탕 기술의 모습(화살·봉화·덫·번개살·서리 각인·검풍)
 var rune_fx: RuneFx                    ## 룬과 엮은 기술 이펙트: 연쇄 번개·폭발 불덩이·타는 땅
 var mod_fx: ModFx                      ## 기술 진화·룬 변화 이펙트·적 상태(g1.3.202)
 var morc: MorcView                     ## 모르크 싸움의 물건(사슬 채찍·투구, g1.3.243)
@@ -130,6 +133,16 @@ func setup(w: World) -> void:
 	add_child(staff_fx)
 	staff_fx.setup(world, player_view, rune_fx, form_fx)
 	class_fx.staff_fx = staff_fx
+	path_fx = PathFx.new()
+	add_child(path_fx)
+	path_fx.setup(world, player_view, rune_fx, form_fx, staff_fx)
+	evo_fx = EvoFx.new()
+	add_child(evo_fx)
+	evo_fx.setup(world, player_view, rune_fx, form_fx, staff_fx, path_fx)
+	art_fx = ArtFx.new()
+	add_child(art_fx)
+	art_fx.setup(world, player_view, evo_fx, class_fx)
+	class_fx.art_fx = art_fx
 	law_view = DeepLawView.new()
 	law_view.fx = fx
 	law_view.vfx = vfx
@@ -174,8 +187,12 @@ func _make_player_view() -> void:
 	_add_lantern(socket if socket != null else player_view)
 
 
-## 규칙의 무기 이름(balance classes.*.weapon) → 그림 무기 종류.
-static func weapon_kind(w: String) -> String:
+## 규칙의 무기 이름(balance classes.*.weapon · kits.*.kind) → 그림 무기 종류.
+## 새 무기는 제 모델·동작이 생기면(KitView DATA) 그 종류를 그대로 — 그 전엔 직업 무기를 빌림(wip라 받는 판엔 안 나옴).
+## kit = false: 모닥불가 앉기처럼 새 무기 동작이 없는 장면(직업 무기로 앉힘).
+static func weapon_kind(w: String, kit := true) -> String:
+	if kit and KitView.ready(w):
+		return w
 	match w:
 		"bow", "dual_crossbow", "heavy_crossbow":   # 쌍석궁·대쇠뇌(12-23)는 모델 전이라 장궁을 빌려 그림(연출 전)
 			return "bow"
@@ -203,6 +220,9 @@ func rebuild_player() -> void:
 	rune_fx.player_view = player_view
 	form_fx.player_view = player_view
 	staff_fx.player_view = player_view
+	path_fx.player_view = player_view
+	evo_fx.player_view = player_view
+	art_fx.player_view = player_view
 	fx.tele.clear_all()
 	law_view.clear_all()
 	reach_fx.clear_all()
@@ -213,6 +233,9 @@ func rebuild_player() -> void:
 	rune_fx.clear_all()
 	form_fx.clear_all()
 	staff_fx.clear_all()
+	path_fx.clear_all()
+	evo_fx.clear_all()
+	art_fx.clear_all()
 	breath_fx.actor = player_view
 	breath_fx.clear_all()
 	old.queue_free()
@@ -441,6 +464,9 @@ func rehearse(progress: Callable, foes := true) -> void:
 	rune_fx.clear_all()
 	form_fx.clear_all()
 	staff_fx.clear_all()
+	path_fx.clear_all()
+	evo_fx.clear_all()
+	art_fx.clear_all()
 	breath_fx.clear_all()
 	law_view.clear_all()
 	enemy_shots.clear_all()
@@ -506,6 +532,9 @@ func _swap_world(w: World) -> void:
 	rune_fx.world = w
 	form_fx.world = w
 	staff_fx.world = w
+	path_fx.world = w
+	evo_fx.world = w
+	art_fx.world = w
 
 
 ## 연습 상대: 모든 적 종류 하나씩 + 정예·네임드·보스(기술 예고 모양까지). 주인공 앞 둘레에 세운다.
@@ -566,6 +595,9 @@ func apply_graphics() -> void:
 		rune_fx.quality = graphics.fx_quality()
 		form_fx.quality = graphics.fx_quality()
 		staff_fx.quality = graphics.fx_quality()
+		path_fx.quality = graphics.fx_quality()
+		evo_fx.quality = graphics.fx_quality()
+		art_fx.quality = graphics.fx_quality()
 	_light_check = 0.0
 
 
@@ -594,14 +626,25 @@ func lower_graphics() -> String:
 
 func on_events(list: Array[Dictionary]) -> void:
 	for e in list:
-		if form_fx.on_event(e):
+		if evo_fx.on_event(e):
+			e["form_drawn"] = true
+			e["rune_drawn"] = true
+		elif form_fx.on_event(e):
 			e["form_drawn"] = true   # 기술이 통째로 바뀌었으니 바탕 기술의 모습은 그리지 않는다
+			e["rune_drawn"] = true
+		elif path_fx.on_event(e):
+			e["form_drawn"] = true
 			e["rune_drawn"] = true
 		elif staff_fx.on_event(e):
 			e["form_drawn"] = true
 			e["rune_drawn"] = true
 		elif rune_fx.on_event(e):
 			e["rune_drawn"] = true   # 룬 모습으로 그렸으니 옛 고리·금빛 호는 그리지 않는다
+		elif art_fx.on_event(e):
+			e["art_drawn"] = true
+			e["rune_drawn"] = true
+		if e["kind"] == &"skill_strike" and e.has("rune_drawn") and not e.has("form_drawn") and not e.has("art_drawn") and art_fx.on_event(e):
+			e["art_drawn"] = true   # 룬이 얹힌 때에도 바탕의 칼빛은 새 그림으로
 		class_fx.on_event(e)
 		arena.on_event(e)
 		if is_instance_valid(gatekeeper):
@@ -635,6 +678,9 @@ func on_events(list: Array[Dictionary]) -> void:
 				rune_fx.clear_all()
 				form_fx.clear_all()
 				staff_fx.clear_all()
+				path_fx.clear_all()
+				evo_fx.clear_all()
+				art_fx.clear_all()
 				loot_view.terrain_h = Callable(map_view.terrain, "height_at") if map_view != null and map_view.terrain != null else Callable()
 			&"recall_done", &"portal_used":
 				_on_recall_arrive()
@@ -729,7 +775,7 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"swing":
 				_on_swing(e)
 			&"skill_strike":
-				if not class_fx.active() and not e.has("form_drawn"):
+				if not class_fx.active() and not e.has("form_drawn") and not e.has("art_drawn"):
 					skill_fx.on_skill_strike(e)
 			&"delayed_strike":
 				if str(e["sub"]) == "late_shadow":
@@ -938,7 +984,7 @@ func _on_hit(e: Dictionary) -> void:
 		# 막힘(방패병·드랄 문짝): 쇠 불꽃만 크게 + 흰 충격 고리, 손맛 멈춤 없이 튕겨 나감(숫자는 작게 든 피해)
 		fx.spark(at - Vector3(dir.x, 0, dir.y) * 0.45, -dir, true)
 		fx.shock(at - Vector3(dir.x, 0, dir.y) * 0.45, 0.9, 0.18, Color(0.9, 0.9, 0.85))
-		fx.number(at + Vector3(0, h * 0.5 + 0.2, 0), float(e["dmg"]), false, false, true)
+		fx.number(at + Vector3(0, h * 0.5 + 0.2, 0), float(e["dmg"]), false, false, true, id)
 		if ev != null:
 			ev.bark("막음", Color(0.85, 0.85, 0.8), false)
 		return
@@ -946,7 +992,7 @@ func _on_hit(e: Dictionary) -> void:
 	# g1.3.130 타격 묶음(VfxKit): 네 갈래 번쩍 + 속도 방향 불티 줄 + 그 자리를 밝히는 빛 — 직업 빛 색으로
 	vfx.impact(at - Vector3(dir.x, 0, dir.y) * 0.2, Vector3(dir.x, 0, dir.y), _hit_color(e), big)
 	# g1.3.168(지적 13): 머리 위 이름·체력 막대·대사와 겹치지 않게 몸 가운데 높이에서 옆으로 튄다
-	fx.number(at + Vector3(0, h * 0.5 + 0.2, 0), float(e["dmg"]), crit, false, auto)
+	fx.number(at + Vector3(0, h * 0.5 + 0.2, 0), float(e["dmg"]), crit, false, auto, id)
 	if auto:
 		return   # 자동 스킬은 주인공 손을 멈추지 않는다(손맛 멈춤은 내 손으로 벤 것만)
 	if world.player.class_id != "berserker":
@@ -1231,6 +1277,9 @@ func render(alpha: float) -> void:
 	rune_fx.render(_dt)
 	form_fx.render(_dt)
 	staff_fx.render(_dt)
+	path_fx.render(_dt)
+	evo_fx.render(_dt)
+	art_fx.render(_dt)
 	HitchLog.add(&"이펙트", te)
 	te = Time.get_ticks_usec()
 	loot_view.hovered = hovered_loot

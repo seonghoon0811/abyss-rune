@@ -249,11 +249,48 @@ const FORM_CLIPS := {
 	"cloud": {"anim": "h_sky", "chain": "h_sky_c", "ready": 1.1, "from": 0.0, "hit": 0.34, "warp": [[9.0, 1.0]]},
 	"comet": {"anim": "l_sunset", "from": 0.0, "hit": 1.15, "warp": [[1.15, 1.6], [9.0, 1.0]]},
 	"orb": {"anim": "l_atk3", "from": 0.0, "hit": 0.4, "one_hand": true, "warp": [[9.0, 1.0]]},
+	# 셋째 묶음(12-23 밤): 모두 있는 동작을 빌림 — 전용 동작은 동작 스레드가 만드는 중
+	"gather": {"anim": "b_ram", "from": 0.35, "hit": 0.95, "one_hand": false, "warp": [[0.95, 1.429], [9.0, 1.0]], "until": 1.45, "glow": 1.0},
+	"blink": {"anim": "b_exec", "from": 0.2, "hit": 0.48, "one_hand": true, "warp": [[0.48, 1.167], [9.0, 1.0]], "until": 1.0},
+	"pillars": {"anim": "b_shatter", "from": 0.0, "hit": 0.36, "one_hand": false, "warp": [[0.36, 0.9], [9.0, 1.0]], "until": 1.0},
+	"zigzag": {"anim": "b_charge", "from": 0.0, "hit": 0.45, "one_hand": false, "warp": [[0.45, 0.776], [9.0, 1.0]], "until": 0.95},
+	"ricochet": {"anim": "b_throw", "from": 0.0, "hit": 0.3, "one_hand": true, "warp": [[0.3, 1.0], [9.0, 1.0]], "until": 1.0},
+	"wind_edge": {"anim": "b_gale", "from": 0.0, "hit": 0.25, "one_hand": false, "warp": [[0.25, 0.833], [9.0, 1.0]], "until": 0.8},
+	"late_cut": {"anim": "b_charge", "from": 0.0, "hit": 0.45, "one_hand": false, "warp": [[0.45, 1.607], [9.0, 1.0]], "until": 0.95},
+	"leap_far": {"anim": "b_leap_slam", "from": 0.3, "hit": 1.32, "one_hand": false, "warp": [[1.32, 1.214], [9.0, 1.0]], "until": 1.75, "glow": 1.0},
+	"scatter": {"anim": "b_flurry", "from": 0.0, "hit": 0.15, "one_hand": false, "warp": [[0.15, 0.75], [9.0, 1.0]], "until": 1.27},
+	"three_beat": {"anim": "b_atk1", "from": 0.08, "hit": 0.42, "one_hand": true, "warp": [[0.42, 1.545], [9.0, 1.0]], "until": 0.8},
+	"three_beat_end": {"anim": "b_leap_slam", "from": 0.3, "hit": 1.32, "one_hand": false, "warp": [[1.32, 2.267], [9.0, 1.0]], "until": 1.75, "glow": 1.0},
+	"wind_lane": {"anim": "h_twist", "chain": "h_twist_c", "ready": 1.1, "from": 0.0, "hit": 0.42, "warp": [[0.42, 1.0], [9.0, 1.0]]},
+	"backstep": {"anim": "h_leap", "chain": "h_leap_c", "ready": 0.72, "from": 0.0, "hit": 0.22, "warp": [[0.22, 2.2], [9.0, 1.0]]},
+	"returning": {"anim": "h_fan", "chain": "h_fan_c", "ready": 1.0, "from": 0.0, "hit": 0.26, "warp": [[0.26, 1.0], [9.0, 1.0]]},
+	"run_shot": {"anim": "h_rapid", "chain": "h_rapid_c", "ready": 1.45, "from": 0.0, "hit": 0.2, "warp": [[0.2, 1.0], [9.0, 1.0]]},
+	"carried_fire": {"anim": "h_dawn", "chain": "h_dawn_c", "ready": 1.08, "from": 0.0, "hit": 0.5, "warp": [[0.5, 2.0], [9.0, 1.0]]},
+	"powder_beacon": {"anim": "h_trap", "chain": "h_trap_c", "ready": 0.85, "from": 0.0, "hit": 0.3, "warp": [[0.3, 0.882], [9.0, 1.0]]},
+	"share_net": {"anim": "h_sky", "chain": "h_sky_c", "ready": 1.1, "from": 0.0, "hit": 0.34, "warp": [[0.34, 1.133], [9.0, 1.0]]},
+	"hunting_trap": {"anim": "h_trap", "chain": "h_trap_c", "ready": 0.85, "from": 0.0, "hit": 0.3, "warp": [[0.3, 1.0], [9.0, 1.0]]},
+	"storm_seed": {"anim": "h_skip", "chain": "h_skip_c", "ready": 0.85, "from": 0.0, "hit": 0.3, "warp": [[0.3, 1.0], [9.0, 1.0]]},
+	"three_shots": {"anim": "h_pierce", "chain": "h_pierce_c", "ready": 1.22, "from": 0.0, "hit": 0.6, "warp": [[0.6, 1.5], [9.0, 1.0]]},
+	"constellation": {"anim": "h_seek", "chain": "h_seek_c", "ready": 1.15, "from": 0.0, "hit": 0.4, "warp": [[0.4, 0.889], [9.0, 1.0]]},
 }
 
 
 static func form_clip(pl: Player, base: Dictionary) -> Dictionary:
 	return FORM_CLIPS.get(str((pl.skills.get(pl.skill_key, {}) as Dictionary).get("form", "")), base)
+
+
+## 쥔 새 무기의 동작 칸(KitView DATA: combo·dash·skills — 무기 파일마다 따로). 아직 비었거나 직업 무기면 {}.
+## 무기 파일에 없는 기술(직업 공통 룬 글자·낱말 등)은 직업 칸에서 찾는다(skills를 직업 것 위에 겹침).
+static func kit_clips(pl: Player) -> Dictionary:
+	var kd := KitView.of(pl.weapon)
+	if kd.is_empty() or not kd.has("combo"):
+		return {}
+	var base: Dictionary = CLASS_CLIPS.get(pl.class_id, {})
+	var sk: Dictionary = (base.get("skills", SKILL_CLIPS) as Dictionary).duplicate()
+	sk.merge(kd.get("skills", {}), true)
+	var out := kd.duplicate()
+	out["skills"] = sk
+	return out
 
 
 ## 이 직업의 평타 동작 목록(파수꾼 = COMBO_CLIPS).
@@ -459,8 +496,9 @@ func _drive_player(pl: Player) -> void:
 		_last_combo = pl.combo_i
 		_last_act_t = pl.act_t
 		return
-	if CLASS_CLIPS.has(pl.class_id):
-		_drive_class(pl, CLASS_CLIPS[pl.class_id], new_act)
+	var kd := kit_clips(pl)
+	if not kd.is_empty() or CLASS_CLIPS.has(pl.class_id):
+		_drive_class(pl, kd if not kd.is_empty() else CLASS_CLIPS[pl.class_id], new_act)
 		_last_act = act
 		_last_combo = pl.combo_i
 		_last_act_t = pl.act_t
@@ -588,6 +626,10 @@ func _body_override(pl: Player, act: int) -> bool:
 
 ## 직업 글자를 붙인 동작 이름(파수꾼 b · 길잡이 h · 점등사 m).
 func _cls_clip(pl: Player, head: String) -> String:
+	var hurt: Dictionary = KitView.of(pl.weapon).get("hurt", {})
+	var key := str({"x_stag_": "stagger", "x_knock_": "knock", "x_rise_": "rise"}.get(head, ""))
+	if hurt.has(key) and model.anim.has_animation(str(hurt[key])):
+		return str(hurt[key])   # 새 무기: 무기 쥔 채 맞음·넘어짐·일어남(KitView hurt)
 	return head + str({"hunter": "h", "mage": "m"}.get(pl.class_id, "b"))
 
 
@@ -608,6 +650,8 @@ func _drive_class(pl: Player, cc: Dictionary, new_act: bool) -> void:
 			model.set_speed(pl.cur_speed)
 		Player.Act.SKILL:
 			var sc: Dictionary = form_clip(pl, (cc["skills"] as Dictionary).get(pl.skill_id, {}))
+			if sc.is_empty():   # 파수꾼 룬 글자(새 무기를 쥐었을 때 — 직업 칸 밖)
+				sc = GLYPH_CLIPS.get(str((pl.skills.get(pl.skill_key, {}) as Dictionary).get("glyph", "")), {})
 			if (new_act or pl.act_t < _last_act_t) and not sc.is_empty():
 				_start_clip(sc, 0.06)
 			_tick_clip()

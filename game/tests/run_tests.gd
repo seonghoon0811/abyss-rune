@@ -23,10 +23,13 @@ func _run() -> void:
 	World.track_made = true
 	World.auto_default = false    # 자동 스킬은 test_auto_skills가 켜서 본다(다른 전투 시험의 피해 계산이 섞이지 않게)
 	var only := ""
+	var fn := ""   # 그 이름으로 시작하는 시험 함수만(실패한 것만 다시 돌릴 때)
 	var verbose := false
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--only="):
 			only = arg.substr(7)
+		elif arg.begins_with("--fn="):
+			fn = arg.substr(5)
 		elif arg == "--verbose":
 			verbose = true
 
@@ -50,7 +53,7 @@ func _run() -> void:
 		var suite: TestCase = script.new()
 		for method in script.get_script_method_list():
 			var name: String = method["name"]
-			if not name.begins_with("test_"):
+			if not name.begins_with("test_") or (fn != "" and not name.begins_with(fn)):
 				continue
 			total_tests += 1
 			suite.begin("%s.%s" % [path.get_file().get_basename(), name])

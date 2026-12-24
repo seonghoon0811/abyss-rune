@@ -900,7 +900,8 @@
    "name": "미지근한 도관",
    "vigil": "c03_mild",
    "flag": "c03_hot2",
-   "after": "c03_ask"
+   "after": "c03_ask",
+   "block": 0
   },
   {
    "id": "c03_c",
@@ -914,7 +915,8 @@
    "name": "김이 나는 도관",
    "vigil": "c03_warm",
    "flag": "c03_hot3",
-   "after": "c03_ask"
+   "after": "c03_ask",
+   "block": 0
   },
   {
    "id": "c03_a",
@@ -928,7 +930,8 @@
    "name": "서리 앉은 도관",
    "vigil": "c03_cold",
    "flag": "c03_hot1",
-   "after": "c03_ask"
+   "after": "c03_ask",
+   "block": 0
   },
   {
    "id": "c03_plate",
