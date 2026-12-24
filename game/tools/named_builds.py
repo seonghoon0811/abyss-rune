@@ -50,6 +50,8 @@ BUILDS = {
     "bw_wind": dict(wide=0.9, tall=1.12, hunch=22, cock=20, skull=1.06),                                                # 태엽 풀린 인형처럼 꺾인 고개
     # 무너진 룬 광산
     "mn_tol": dict(wide=1.08, tall=0.98, chest=1.2, hunch=30, side=-6, chin=8, shoulder=0.06, skull=0.96),                # 여러 해 벽을 찍어 등과 어깨만 굵어진 몸
+    # 가라앉은 룬 공방
+    "vt_seven": dict(wide=1.1, tall=1.1, chest=1.14, hunch=-10, chin=4, shoulder=0.05, skull=0.9),                      # 팔백 년을 꼿꼿이 선 몸
 }
 
 # 머리에 쓴 것(cap = nm_c_*)과 손에 든 것(held = nm_h_*), tools/assets/named_gear.py(g1.3.490). held가 비면 그 몸의 무기 그대로
@@ -62,6 +64,7 @@ GEAR = {
     "bw_gnaw": ("miner", "pick"), "bw_well": ("bucket", "drawhook"), "bw_seon": ("plume", ""), "bw_torv": ("furcap", "axe"),
     "bw_lian": ("arrows", ""), "bw_deed": ("deedbox", "stamp"), "bw_order": ("folded", ""), "bw_harok": ("crest", "maul"), "bw_wind": ("key", ""),
     "mn_tol": ("listen", "pick"),
+    "vt_seven": ("permit", "doorbar"),
 }
 
 # 같은 몸 틀(옷·결정이 돋은 자리)이 한곳에 몰리지 않게 옮긴 사람
@@ -74,6 +77,7 @@ BODIES = {
     # 외성 보루의 징발군 우두머리 둘은 몸을 따로 지었다(tools/assets/levy_heads.py)
     "lv_berhan": "foe_berhan",
     "lv_sien": "foe_sien",
+    "vt_seven": "foe_seven",   # 칼날 없는 파수병(tools/assets/band_kit.py)
 }
 
 
@@ -83,7 +87,21 @@ SIZE = {"minor": 1.4, "named": 1.48, "mid": 1.56}
 BIG = ("brute", "warden", "beast_alpha", "carrion_crow", "levy_chief", "levy_draw")
 # 위에서 내려다보면 등짐이 몸을 다 덮던 사람들: 등뼈를 가운데로 줄이는 배율
 PACK = {"logs": 0.62, "planks": 0.7, "bucket": 0.72, "horn": 0.74, "scales": 0.76, "scrap": 0.76, "plates": 0.86, "ledger": 0.76, "props": 0.8,
-        "millstone": 0.78, "crowpole": 0.8, "standard": 0.84, "yoke": 0.84, "candles": 0.84}
+        "millstone": 0.66, "crowpole": 0.8, "standard": 0.84, "yoke": 0.84, "candles": 0.84, "shackles": 0.74, "quarry": 0.84}
+
+
+# 몸에 박힌 룬 하나(g1.3.558): [룬, 자리, 크기]. 룬은 그 사람의 싸움을 따르고, 모델 = assets/runes(RuneHeart).
+# 자리 c 가슴 · l 왼 어깨 · r 오른 어깨 · b 배 · h 머리 위. 머리에 큰 것을 쓴 사람은 어깨로, 짐이 어깨를 덮는 사람은 가슴으로.
+SPOTS = {"c": ["spine_03", [0.0, 1.42, 0.29], [45, 0]], "l": ["spine_03", [0.27, 1.56, 0.08], [65, 25]], "r": ["spine_03", [-0.27, 1.56, 0.08], [65, -25]], "b": ["spine_02", [0.0, 1.20, 0.30], [55, 0]]}
+HEARTS = {
+    "abbey_dor": ["gust", "c", 0.24], "abbey_boos": ["lamp", "b", 0.24], "abbey_mion": ["echo", "c", 0.24], "abbey_kaz": ["hunt", "l", 0.24], "abbey_odan": ["awaken", "c", 0.24],
+    "abbey_ben": ["awaken", "c", 0.26], "abbey_hagen": ["bladewind", "c", 0.26], "abbey_yurie": ["chain", "c", 0.25], "abbey_ire": ["runelight", "c", 0.26], "abbey_morte": ["awaken", "c", 0.25],
+    "abbey_ember": ["lamp", "c", 0.34], "abbey_moog": ["endure", "c", 0.34], "abbey_26": ["echo", "b", 0.32],
+    "elda": ["lamp", "c", 0.24], "xbow_ned": ["hunt", "c", 0.24], "bren": ["chain", "c", 0.26], "wax_priest": ["lamp", "c", 0.26], "orban": ["runelight", "c", 0.26],
+    "bw_rok": ["riposte", "c", 0.24], "bw_hana": ["sweep", "c", 0.24], "bw_berka": ["bladewind", "c", 0.28], "bw_well": ["sweep", "c", 0.24], "bw_oth": ["hunt", "c", 0.24],
+    "bw_scrap": ["endure", "c", 0.26], "bw_deed": ["echo", "c", 0.30], "bw_seon": ["awaken", "c", 0.24], "bw_torv": ["lamp", "c", 0.24], "bw_lian": ["chain", "c", 0.24],
+    "bw_order": ["awaken", "c", 0.26], "bw_harok": ["endure", "c", 0.30], "bw_gnaw": ["gust", "c", 0.26], "bw_wind": ["gust", "c", 0.30],
+}
 
 
 def main():
@@ -99,6 +117,8 @@ def main():
         foes[k]["cap"] = cap
         if held:
             foes[k]["held"] = held
+    for k, (rune, at, size) in HEARTS.items():
+        foes[k]["heart"] = [rune, *SPOTS[at], size]
     for f in foes.values():
         if f["kind"] not in BIG:
             f["scale"] = SIZE[f["tier"]]

@@ -55,28 +55,17 @@ def band_motif(M, a, b, z, step):
     L = math.hypot(bx - ax, by - ay)
     ux, uy = (bx - ax) / L, (by - ay) / L
     nx, ny = -uy, ux
-    FK.conduit(M | {"ember_lo": M["ember"]}, a, b, z, 0.012)
-    n = max(1, int(L / step))
-    for i in range(n + 1):
-        t = i / n
-        px, py = ax + (bx - ax) * t, ay + (by - ay) * t
-        R.prim("cube", M["alloy"], loc=(px, py, z + 0.02), rot=(0, 0, 45 + math.degrees(math.atan2(uy, ux))), scale=(0.07, 0.07, 0.04), bevel=0.01)
-        if i < n:   # 사이 룬 조각: 짧은 홈 두 개가 엇갈림
-            mx, my = px + ux * step * 0.5, py + uy * step * 0.5
-            for s in (-1, 1):
-                c0 = (mx - ux * 0.06 + nx * 0.035 * s, my - uy * 0.06 + ny * 0.035 * s)
-                c1 = (mx + ux * 0.06 - nx * 0.035 * s, my + uy * 0.06 - ny * 0.035 * s)
-                R.groove_line((c0[0], c0[1], z + 0.004), (c1[0], c1[1], z + 0.004), M["groove"], 0.016, 0)
+    FK.conduit(M | {"ember_lo": M["ember"]}, a, b, z, 0.014)
+    # 12-24 코디 「모서리마다 같은 마름모와 점 되풀이」 → 합금 마름모·엇갈린 홈 조각을 뺌. 새긴 홈 한 줄만(홈 바닥 잿불).
+    return
 
 
 def corner(M, x, y, sx, sy, z):
-    """모서리 받침: 계단진 합금 판 둘 + 가운데 결정."""
-    box(M, "alloy_dk", x, y, 0.36, 0.36, z, z + 0.05, 0.012, 45)
-    box(M, "alloy", x, y, 0.25, 0.25, z + 0.05, z + 0.1, 0.012, 45)
-    box(M, "stone_dk", x, y, 0.14, 0.14, z + 0.1, z + 0.12, 0.006, 45)
-    R.prim("cube", M["crystal"], loc=(x, y, z + 0.125), rot=(0, 0, 45), scale=(0.07, 0.07, 0.02))
-    for k in (-1, 1):
-        R.groove_line((x - 0.18, y + k * 0.0, z + 0.1), (x + 0.18, y, z + 0.1), M["groove"], 0.0, 0) if False else None
+    """모서리 받침(12-24): 깎은 검은 돌 덩이 + 가운데 둥글게 판 룬 자리(빈 홈 — 룬 그림은 룬 특색 스레드가 넘김). 결정·마름모 없음."""
+    box(M, "alloy_dk", x, y, 0.34, 0.34, z, z + 0.05, 0.02)
+    box(M, "stone_dk", x, y, 0.28, 0.28, z + 0.05, z + 0.12, 0.03)
+    R.prim("cyl", M["groove"], loc=(x, y, z + 0.121), scale=(0.085, 0.085, 0.004), seg=32)
+    R.groove_line((x - sx * 0.05, y - sy * 0.13, z + 0.122), (x - sx * 0.05, y + sy * 0.13, z + 0.122), M["groove"], 0.0, 0) if False else None
 
 
 def panel(M, w_px, h_px, head_px=0):
@@ -111,10 +100,9 @@ def panel(M, w_px, h_px, head_px=0):
         box(M, "stone_dk", 0, (hh - 0.27 + hy) / 2, w - 0.54, hh - 0.27 - hy, 0.06, 0.09, 0.004)
         box(M, "alloy", 0, hy, w - 0.36, 0.06, 0.06, 0.17, 0.012)
         box(M, "alloy_dk", 0, hy - 0.05, w - 0.54, 0.025, 0.06, 0.12, 0.006)
-        h6 = R.prim("cyl", M["alloy"], loc=(0, hy, 0.18), scale=(0.34, 0.34, 0.07), seg=6)
-        h6.rotation_euler[2] = math.radians(30)
-        R.prim("cyl", M["stone_dk"], loc=(0, hy, 0.23), scale=(0.24, 0.24, 0.03), seg=6).rotation_euler[2] = math.radians(30)
-        R.prim("cube", M["crystal"], loc=(0, hy, 0.25), rot=(0, 0, 45), scale=(0.1, 0.1, 0.02))
+        R.prim("cyl", M["alloy_dk"], loc=(0, hy, 0.18), scale=(0.3, 0.3, 0.07), seg=48)
+        R.prim("cyl", M["stone_dk"], loc=(0, hy, 0.23), scale=(0.24, 0.24, 0.03), seg=48)
+        R.prim("cyl", M["groove"], loc=(0, hy, 0.261), scale=(0.15, 0.15, 0.004), seg=48)   # 룬 자리(빈 홈)
         for s in (-1, 1):
             FK.conduit(M | {"ember_lo": M["ember"]}, (s * 0.4, hy + 0.0), (s * (hw - 0.6), hy), 0.18, 0.012)
 

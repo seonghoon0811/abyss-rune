@@ -809,6 +809,9 @@ const EVENT_SND := {
 	&"sentence_end": ["mod/sentence_end", 0.4, 0.0], &"lanterns_up": ["mod/lanterns_up", 0.5, 0.0], &"beam_on": ["mod/beam_on", 0.3, 0.0],
 	&"beam_off": ["mod/beam_off", 0.3, 0.0], &"tower_sweep": ["mod/tower_sweep", 0.5, 0.0], &"catch_shots": ["mod/catch", 0.12, 0.0],
 	&"unique_proc": ["mod/unique", 0.4, 0.0],
+	# 점등사 기술 변화(12-24, GlyphForms) — 있는 소리를 나눠 씀
+	&"form_step": ["mod/glyph", 0.12, -3.0], &"form_chain": ["mod/link", 0.4, 0.0], &"form_ray": ["mod/beam_on", 0.2, 0.0],
+	&"form_hurl": ["mod/letters_write", 0.3, 0.0], &"form_swallow": ["mod/sentence_grow", 0.3, 0.0], &"form_tri": ["mod/glyph_array", 0.4, 0.0],
 	&"tree_burst": ["mod/tree_burst", 0.3, 0.0], &"tree_shock": ["mod/tree_shock", 0.3, 0.0], &"tree_arc": ["mod/tree_shock", 0.3, 0.0],
 	&"tree_fire": ["mod/tree_fire", 0.5, 0.0], &"tree_color": ["mod/tree_burst", 0.3, 0.0], &"tree_push": ["mod/tree_push", 0.4, 0.0],
 	&"tree_empty": ["mod/tree_burst", 0.4, -2.0], &"tree_feast": ["mod/tree_heal", 0.6, 0.0], &"tree_spree": ["mod/tree_tick", 0.6, 0.0],

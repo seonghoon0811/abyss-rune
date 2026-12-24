@@ -13,8 +13,6 @@ const TAIL := 0.06         ## 판정 뒤 조금 더(칼이 끝까지 지나감)
 const HOT := Color(1.0, 0.8, 0.48)
 const EMBER := Color(1.0, 0.45, 0.12)
 const LO_K := 0.72         ## 칼날 위 획 띠 아래 끝(칼밑 0 ~ 칼끝 1)
-const BLADE_LO := 0.55
-const BLADE_HI := 1.6
 
 var world: World
 var player_view: ActorView
@@ -137,9 +135,9 @@ func _record(t: float) -> void:
 	var m := player_view.model
 	if m == null or m.weapon == null:
 		return
-	var tr := m.weapon.global_transform
-	var lo := tr * Vector3(0, lerpf(BLADE_LO, BLADE_HI, LO_K), 0)
-	var hi := tr * Vector3(0, BLADE_HI + 0.08, 0)
+	var e := m.blade_points()
+	var lo := e[0].lerp(e[1], LO_K)
+	var hi := e[0].lerp(e[1], 1.08)
 	for s in _strokes:
 		if t >= float(s["t0"]) and t <= float(s["t1"]):
 			var pts: Array = s["pts"]

@@ -1,7 +1,7 @@
 {
   "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
-  "count": 1228,
-  "files": 4977,
+  "count": 1259,
+  "files": 5041,
   "sounds": {
     "amb/bed/abbey": {
       "files": [
@@ -20943,6 +20943,473 @@
       "dist": 40,
       "cat": "boss",
       "desc": "톨 귀 대고 파기: 손바닥으로 돌을 짚고 조용히 듣다가 → 발소리가 난 자리를 세 번 찍음"
+    },
+    "boss/move_palm_ask": {
+      "files": [
+        "res://assets/audio/boss/move_deed_guard/0.ogg",
+        "res://assets/audio/boss/move_deed_guard/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "(임시: move_deed_guard를 빌림) 석축을 지키는 것 허가증을 내라는 손"
+    },
+    "boss/move_palm_bar": {
+      "files": [
+        "res://assets/audio/boss/move_bw_plate_slam/0.ogg",
+        "res://assets/audio/boss/move_bw_plate_slam/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "(임시: move_bw_plate_slam를 빌림) 석축을 지키는 것 차단봉 내리기"
+    },
+    "boss/move_palm_shut": {
+      "files": [
+        "res://assets/audio/boss/move_harok_press/0.ogg",
+        "res://assets/audio/boss/move_harok_press/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "(임시: move_harok_press를 빌림) 석축을 지키는 것 문 앞 막기"
+    },
+    "boss/move_hard_dust": {
+      "files": [
+        "res://assets/audio/boss/move_gnaw_spade/0.ogg",
+        "res://assets/audio/boss/move_gnaw_spade/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "(임시: move_gnaw_spade를 빌림) 외상꾼 하드 모래 한 줌"
+    },
+    "boss/move_hard_debt": {
+      "files": [
+        "res://assets/audio/boss/move_deed_pages/0.ogg",
+        "res://assets/audio/boss/move_deed_pages/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "(임시: move_deed_pages를 빌림) 외상꾼 하드 외상 쪽지 뿌리기"
+    },
+    "boss/move_hard_spike": {
+      "files": [
+        "res://assets/audio/boss/move_bw_salute/0.ogg",
+        "res://assets/audio/boss/move_bw_salute/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "(임시: move_bw_salute를 빌림) 외상꾼 하드 연달아 찌르기"
+    },
+    "boss/move_coffin_swing": {
+      "files": [
+        "res://assets/audio/boss/move_harok_turn/0.ogg",
+        "res://assets/audio/boss/move_harok_turn/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "(임시: move_harok_turn를 빌림) 관 끄는 자 관 뚜껑 휘두르기"
+    },
+    "boss/move_coffin_drop": {
+      "files": [
+        "res://assets/audio/boss/move_bw_log/0.ogg",
+        "res://assets/audio/boss/move_bw_log/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "(임시: move_bw_log를 빌림) 관 끄는 자 관 뚜껑 덮기"
+    },
+    "boss/move_coffin_fall": {
+      "files": [
+        "res://assets/audio/boss/move_mill_drop/0.ogg",
+        "res://assets/audio/boss/move_mill_drop/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 1,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "(임시: move_mill_drop를 빌림) 관 끄는 자 등으로 깔아뭉개기"
+    },
+    "boss/move_ion_write": {
+      "files": [
+        "res://assets/audio/boss/move_deed_list/0.ogg",
+        "res://assets/audio/boss/move_deed_list/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "(임시: move_deed_list를 빌림) 탑의 서기 이온 이름 적기"
+    },
+    "boss/move_ion_ink": {
+      "files": [
+        "res://assets/audio/boss/move_ash_pool/0.ogg",
+        "res://assets/audio/boss/move_ash_pool/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "(임시: move_ash_pool를 빌림) 탑의 서기 이온 먹물 털기"
+    },
+    "boss/move_ion_strike": {
+      "files": [
+        "res://assets/audio/boss/move_deed_seal/0.ogg",
+        "res://assets/audio/boss/move_deed_seal/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "(임시: move_deed_seal를 빌림) 탑의 서기 이온 이름 지우기"
+    },
+    "boss/move_har_rake": {
+      "files": [
+        "res://assets/audio/boss/move_orban_rake/0.ogg",
+        "res://assets/audio/boss/move_orban_rake/1.ogg",
+        "res://assets/audio/boss/move_orban_rake/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 50,
+      "cat": "boss",
+      "desc": "(임시: move_orban_rake를 빌림) 재를 뒤집어쓴 순례자 하르 재 긁어 오기"
+    },
+    "boss/move_har_pour": {
+      "files": [
+        "res://assets/audio/boss/move_orban_pot/0.ogg",
+        "res://assets/audio/boss/move_orban_pot/1.ogg",
+        "res://assets/audio/boss/move_orban_pot/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 50,
+      "cat": "boss",
+      "desc": "(임시: move_orban_pot를 빌림) 재를 뒤집어쓴 순례자 하르 재 항아리 붓기"
+    },
+    "boss/move_har_stoke": {
+      "files": [
+        "res://assets/audio/boss/move_wax_line/0.ogg",
+        "res://assets/audio/boss/move_wax_line/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "(임시: move_wax_line를 빌림) 재를 뒤집어쓴 순례자 하르 묻힌 불 들추기"
+    },
+    "boss/move_rail_two": {
+      "files": [
+        "res://assets/audio/boss/move_bw_chop/0.ogg",
+        "res://assets/audio/boss/move_bw_chop/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "(임시: move_bw_chop를 빌림) 갱도의 마지막 광부 철길 메"
+    },
+    "boss/move_rail_wheel": {
+      "files": [
+        "res://assets/audio/boss/move_mill_roll/0.ogg",
+        "res://assets/audio/boss/move_mill_roll/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "(임시: move_mill_roll를 빌림) 갱도의 마지막 광부 광차 바퀴 굴리기"
+    },
+    "boss/move_rail_golf": {
+      "files": [
+        "res://assets/audio/boss/move_boulder/0.ogg",
+        "res://assets/audio/boss/move_boulder/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 1,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "(임시: move_boulder를 빌림) 갱도의 마지막 광부 돌더미 쳐 날리기"
+    },
+    "boss/move_roen_thrust": {
+      "files": [
+        "res://assets/audio/boss/move_bw_salute/0.ogg",
+        "res://assets/audio/boss/move_bw_salute/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "(임시: move_bw_salute를 빌림) 갑옷에 먹힌 로엔 세 번 찌르기"
+    },
+    "boss/move_roen_knock": {
+      "files": [
+        "res://assets/audio/boss/move_bw_last_bell/0.ogg",
+        "res://assets/audio/boss/move_bw_last_bell/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "(임시: move_bw_last_bell를 빌림) 갑옷에 먹힌 로엔 문 두드리기"
+    },
+    "boss/move_roen_bar": {
+      "files": [
+        "res://assets/audio/boss/move_harok_turn/0.ogg",
+        "res://assets/audio/boss/move_harok_turn/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "(임시: move_harok_turn를 빌림) 갑옷에 먹힌 로엔 빗장 휘두르기"
+    },
+    "boss/move_ferry_row": {
+      "files": [
+        "res://assets/audio/boss/move_torv_drag/0.ogg",
+        "res://assets/audio/boss/move_torv_drag/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "(임시: move_torv_drag를 빌림) 그물에 걸린 사공 노 젓기"
+    },
+    "boss/move_ferry_net": {
+      "files": [
+        "res://assets/audio/boss/move_bw_haul/0.ogg",
+        "res://assets/audio/boss/move_bw_haul/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "(임시: move_bw_haul를 빌림) 그물에 걸린 사공 그물 던지기"
+    },
+    "boss/move_ferry_tide": {
+      "files": [
+        "res://assets/audio/boss/move_ash_wave/0.ogg",
+        "res://assets/audio/boss/move_ash_wave/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 1,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 44,
+      "cat": "boss",
+      "desc": "(임시: move_ash_wave를 빌림) 그물에 걸린 사공 물살 밀기"
+    },
+    "boss/move_link_burst": {
+      "files": [
+        "res://assets/audio/boss/move_bren_chain/0.ogg",
+        "res://assets/audio/boss/move_bren_chain/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "(임시: move_bren_chain를 빌림) 사슬을 먹은 자 삼킨 사슬 토하기"
+    },
+    "boss/move_link_ball": {
+      "files": [
+        "res://assets/audio/boss/move_bw_haul/0.ogg",
+        "res://assets/audio/boss/move_bw_haul/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "(임시: move_bw_haul를 빌림) 사슬을 먹은 자 쇳덩이 메치기"
+    },
+    "boss/move_link_roll": {
+      "files": [
+        "res://assets/audio/boss/move_bw_plate/0.ogg",
+        "res://assets/audio/boss/move_bw_plate/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "(임시: move_bw_plate를 빌림) 사슬을 먹은 자 사슬 감고 들이받기"
+    },
+    "boss/move_seven_line": {
+      "files": [
+        "res://assets/audio/boss/move_seven_line/0.ogg",
+        "res://assets/audio/boss/move_seven_line/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "제7호 물러나 주십시오: 빗장을 고쳐 쥠 → 무거운 두 걸음 → 빗장째 밀침"
+    },
+    "boss/move_seven_sweep": {
+      "files": [
+        "res://assets/audio/boss/move_seven_sweep/0.ogg",
+        "res://assets/audio/boss/move_seven_sweep/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "제7호 벽 쪽으로 치우기: 긴 쇠가 낮게 쓸고, 되돌려 한 번 더"
+    },
+    "boss/move_seven_stamp": {
+      "files": [
+        "res://assets/audio/boss/move_seven_stamp/0.ogg",
+        "res://assets/audio/boss/move_seven_stamp/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "제7호 반려: 빗장 끝 쇠를 바닥에 도장처럼 두 번 찍음"
+    },
+    "boss/move_seven_rule": {
+      "files": [
+        "res://assets/audio/boss/move_seven_rule/0.ogg",
+        "res://assets/audio/boss/move_seven_rule/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "제7호 규정 낭독: 한 줄마다 바닥을 울리고 낮은 떨림이 퍼짐"
     }
   }
 }

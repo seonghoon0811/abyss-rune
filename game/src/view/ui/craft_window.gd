@@ -443,7 +443,7 @@ func _cell(r: Rect2, it: Dictionary, mark := 0, empty_glyph := "") -> void:
 	var lit := int(it.get("lit", 0))
 	if lit > 0:
 		var t := "+%d" % lit
-		UiProbe.ds(self, UiKit.SANS, r.position + Vector2(r.size.x - 4.0 - UiKit.SANS.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x, 14), t,
+		UiProbe.ds(self, UiKit.body_b(), r.position + Vector2(r.size.x - 4.0 - UiKit.body_b().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x, 14), t,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Ash.EMBER.lightened(0.4))
 	if mark == 3:   # 룬을 뽑을 장비(사라짐)
 		draw_polyline(Ash.closed(Ash.chamfer(r.grow(2.0), 8.0)), Ash.DANGER, 2.0, true)
@@ -476,7 +476,7 @@ func _draw_bag() -> void:
 		var m: String = Gear.MATS[k]
 		var cx := x0 + float(k) * mw + mw * 0.5
 		Ash.mat(self, Vector2(cx, y + 16.0), 52.0, m)
-		Ash.text(self, Vector2(cx, y + 54.0), str(g.mat(m)), Ash.BODY, Ash.TEXT, UiKit.SANS, 1)
+		Ash.text(self, Vector2(cx, y + 54.0), str(g.mat(m)), Ash.BODY, Ash.TEXT, UiKit.body_b(), 1)
 		Ash.text(self, Vector2(cx, y + 74.0), str(Gear.MAT_NAMES[m]), Ash.SMALL, Ash.TEXT_DIM, null, 1)
 	y += 112.0
 	Ash.heading(self, Vector2(x0, y), w, "낀 장비")
@@ -549,10 +549,10 @@ func _cost_row(at: Vector2, cost: Dictionary) -> void:
 			continue
 		var enough := g.mat(m) >= int(cost[m])
 		Ash.mat(self, Vector2(x + 18.0, at.y - 4.0), 46.0, m)
-		var w := Ash.text(self, Vector2(x + 40.0, at.y - 2.0), str(int(cost[m])), 18, Ash.TEXT if enough else Ash.TEXT_OFF, UiKit.SANS)
+		var w := Ash.text(self, Vector2(x + 40.0, at.y - 2.0), str(int(cost[m])), 18, Ash.TEXT if enough else Ash.TEXT_OFF, UiKit.body_b())
 		w = maxf(w, Ash.text(self, Vector2(x + 40.0, at.y + 18.0), "/ %d" % g.mat(m), Ash.SMALL, Ash.TEXT_DIM))
 		if not enough:
-			Ash.text(self, Vector2(x + 40.0, at.y + 38.0), "부족", Ash.SMALL, Ash.DANGER.lerp(Color.WHITE, 0.3), UiKit.SANS)
+			Ash.text(self, Vector2(x + 40.0, at.y + 38.0), "부족", Ash.SMALL, Ash.DANGER.lerp(Color.WHITE, 0.3), UiKit.body_b())
 		x += 52.0 + w
 
 
@@ -581,7 +581,7 @@ func _line_row(at: Vector2, w: float, it: Dictionary, i: int, state: int, kind: 
 		tt = note + " · " + tt
 	var tw := UiKit.serif().get_string_size(tt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 	var tc := Ash.TEXT_OFF if state == 2 else (c.lerp(Color.WHITE, 0.6) if state in [1, 3] else (Color.WHITE if hov else Ash.TEXT))
-	var ls := UiKit.wrap_words(_line_text(it, i), UiKit.SANS_R, Ash.BODY, w - tw - 34.0)
+	var ls := UiKit.wrap_words(_line_text(it, i), UiKit.body(), Ash.BODY, w - tw - 34.0)
 	for k in mini(ls.size(), 2):
 		Ash.text(self, at + Vector2(22, float(k) * 21.0), ls[k], Ash.BODY, tc)
 	Ash.text(self, Vector2(at.x + w, at.y), tt, 15, c.lerp(Color.WHITE, 0.3) if state in [1, 3] else Ash.TEXT_DIM, UiKit.serif(), 2)
@@ -636,12 +636,13 @@ func _draw_pour() -> void:
 		Ash.glow_text(self, Vector2(x, y + 30.0), "최대 강화", 22, hc)
 		return
 	y += 10.0
-	var nb := Gear.lit_base(cfg, it, lit + 1)
-	for k: String in (it.get("base", {}) as Dictionary):
-		var a := Gear.base_text(k, float(it["base"][k]))
+	var nb := Gear.base_of({"base": Gear.lit_base(cfg, it, lit + 1)})   # 보이는 값끼리 견줌(생명력 % → 생명력 + 방어력)
+	var bs := Gear.base_of(it)
+	for k: String in bs:
+		var a := Gear.base_text(k, float(bs[k]))
 		var b := Gear.base_text(k, float(nb[k]))
 		var w := Ash.text(self, Vector2(x, y), a, Ash.BODY, Ash.TEXT)
-		Ash.text(self, Vector2(x + w + 8.0, y), "→  " + b.get_slice(" ", b.get_slice_count(" ") - 1), Ash.BODY, hc.lerp(Color.WHITE, 0.5), UiKit.SANS)
+		Ash.text(self, Vector2(x + w + 8.0, y), "→  " + b.get_slice(" ", b.get_slice_count(" ") - 1), Ash.BODY, hc.lerp(Color.WHITE, 0.5), UiKit.body_b())
 		y += 24.0
 	_cost_row(Vector2(x, 650), cost)
 	var ok := world.player.growth.has_mats(cost)
@@ -692,7 +693,7 @@ func _draw_fuse() -> void:
 		if s == "offhand" and world.player.growth.offhand_kind == "":
 			continue   # 양손 무기: 보조 칸 잠김 — 고를 수 없게
 		var lab := "넣은 것 중 하나" if s == "" else str(ItemCard.SLOT_NAMES.get(s, s))
-		var lw := UiKit.SANS.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, Ash.BODY).x
+		var lw := UiKit.body_b().get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, Ash.BODY).x
 		if sx + lw > x + COL_W:
 			sx = x
 			y += 32.0
@@ -761,7 +762,7 @@ func _draw_salvage() -> void:
 		var cnt := int(total.get(m, 0))
 		var p := RING + Vector2(-180.0 + 120.0 * k, 8)
 		Ash.mat(self, p + Vector2(0, -12), 62.0, m, Color.WHITE if cnt > 0 else Color(0.5, 0.5, 0.5, 0.7))
-		Ash.text(self, p + Vector2(0, 30), "+%d" % cnt, 18, _mat_col(m).lerp(Color.WHITE, 0.45) if cnt > 0 else Ash.TEXT_OFF, UiKit.SANS, 1)
+		Ash.text(self, p + Vector2(0, 30), "+%d" % cnt, 18, _mat_col(m).lerp(Color.WHITE, 0.45) if cnt > 0 else Ash.TEXT_OFF, UiKit.body_b(), 1)
 	# 오른쪽
 	var x := COL_X
 	var y := 236.0
@@ -805,7 +806,7 @@ func _draw_reread() -> void:
 	Ash.heading(self, Vector2(x, y), COL_W, "룬 줄" + (" — 다시 새길 줄을 고르세요" if locked < 0 and not pending else ""), 14)
 	y += 30.0
 	if locked >= 0:
-		Ash.text(self, Vector2(x, y), "%d번째 줄만 다시 새길 수 있음 · %d번 새김" % [locked + 1, int(it.get("rereads", 0))], Ash.SMALL, Ash.TEXT_DIM)
+		Ash.text(self, Vector2(x, y), "다시 새기기 가능: %d번째 줄 · 새긴 횟수 %d" % [locked + 1, int(it.get("rereads", 0))], Ash.SMALL, Ash.TEXT_DIM)
 		y += 30.0
 	else:
 		y += 8.0
@@ -828,14 +829,14 @@ func _draw_reread() -> void:
 			var keep := k == 0
 			var l: Dictionary = (it["lines"] as Array)[locked] if keep else offers[k - 1]
 			var label := ("그대로 두기: " if keep else "") + Gear.line_text(cfg, Gear.line_shown(it, l), sk)
-			var ls := UiKit.wrap_words(label, UiKit.SANS, Ash.BODY, COL_W - 24.0)
+			var ls := UiKit.wrap_words(label, UiKit.body_b(), Ash.BODY, COL_W - 24.0)
 			var hr := Rect2(Vector2(x - 10, y - 24), Vector2(COL_W + 20, 14.0 + 22.0 * ls.size()))
 			var hov := hr.has_point(_mouse)
 			if hov:
 				Ash.glow(self, hr.get_center(), hr.size * 0.6, Ash.TEAL, 0.25)
 			Ash.diamond(self, Vector2(x + 6, y - 6), 5.0, Ash.TEAL if not keep else Ash.ETCH, keep)
 			for li in ls.size():
-				Ash.text(self, Vector2(x + 22, y + 22.0 * li), ls[li], Ash.BODY, Color.WHITE if hov else (Ash.TEXT if not keep else Ash.TEXT_DIM), UiKit.SANS)
+				Ash.text(self, Vector2(x + 22, y + 22.0 * li), ls[li], Ash.BODY, Color.WHITE if hov else (Ash.TEXT if not keep else Ash.TEXT_DIM), UiKit.body_b())
 			_hits.append([hr, "offer", str(k - 1)])
 			y += 22.0 * ls.size() + 16.0
 		return

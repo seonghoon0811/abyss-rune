@@ -56,7 +56,7 @@ void fragment() {
 	float beat = 0.8 + 0.2 * sin(clock * 1.7 + f * 20.0);
 	float t = (gap * 0.75 + pool * 0.8 + thin * 0.3) * beat * (1.0 - 0.75 * edge_in) + front_hot * (0.4 + 0.6 * med.r);
 	if (band < 0.5) {   // 공(운석): 겉이 벌겋게 달고 테두리가 가장 뜨겁다
-		float rim = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 2.0);
+		float rim = pow(abs(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0)), 2.0);
 		t = gap * 0.7 + thin * 0.3 + rim * 0.9;
 	}
 	if (band > 0.5) t = t * 0.72 - 0.06 * (1.0 - front_hot);

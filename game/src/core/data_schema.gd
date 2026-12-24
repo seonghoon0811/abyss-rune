@@ -168,6 +168,7 @@ const BALANCE: Dictionary = {
 		"vault?": {"tabs_start": "int:1..20", "tabs_max": "int:1..20", "tab_size": "int:1..500", "tab_price": "list:int:0..1000000"},
 		"craft?": {"_note?": "str", "salvage": "list:dict", "pour": {"max": "int:1..30", "base_k": "num:0..1", "light": "int:0..100000", "awaken": "list:int:1..30", "refund": "num:0..1"}, "fuse": {"n": "int:2..6", "max_grade": "int:2..5", "dust": "list:int:0..100000", "slot_light": "int:0..100000"}, "reread?": {"dust": "list:int:0..100000", "grow": "num:1..5", "offers": "int:1..6"}},
 		"score_w": "dict:num",
+		"opt10?": "dict",   # 장비 옵션 판 10(Gear.overlay·use_opt10, 원본 = 기획 options-v10/spec.py)
 	},
 	"combo": {
 		"chain_window": "num:0..3",

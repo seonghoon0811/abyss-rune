@@ -33,7 +33,7 @@ void fragment() {
 	}
 	float core = exp(-r * r * 150.0) * (1.0 - smoothstep(0.0, 0.5, t));
 	float halo = exp(-r * r * 9.0) * 0.12;
-	float life = pow(1.0 - t, 1.4);
-	vec3 col = vec3(1.0, 0.95, 0.85) * core * 1.3 + mix(tint.rgb, vec3(1.0, 0.95, 0.85), 0.4) * needles * 1.5 + tint.rgb * halo;
+	float life = pow(abs(1.0 - t), 1.4);
+	vec3 col = mix(tint.rgb, vec3(1.0, 0.95, 0.85), 0.5) * core * 0.4 + mix(tint.rgb, vec3(1.0, 0.95, 0.85), 0.15) * needles * 1.4 + tint.rgb * halo;
 	ALBEDO = col * energy * life;
 }

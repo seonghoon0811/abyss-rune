@@ -11,6 +11,9 @@ extends SceneTree
 ## --taps(g1.3.548): 바쁠 때 톡 누른 이동 보기. 적을 치는 도중 · 기술 도중 · 회피 도중 다른 곳을 한 번 톡 누르고, 1.6초 뒤 누른 데서 얼마나 먼지 적는다.
 ## --walkcast(g1.3.403, --cast와 함께): 쓰자마자 옆 → 뒤 → 비스듬히 앞을 눌러 쥔 채 걸으며 씀(걸으며 쓰는 기술 walk_k의 다리 보기).
 
+## --weapon=ga: 그 무기를 쥐고 찍음(--cast의 기술은 쥔 무기 것이어야 끼워짐). --every=3: 석 장에 한 장만 그림(규칙·동작은 그대로 돎, 소프트웨어 그리기가 느릴 때).
+## --combo: 적을 눌러 쥔 채 평타 두 바퀴 → 옆으로 달림 → 대시.
+
 const MAIN_SCENE := "res://src/app/main.tscn"
 const Mouse := preload("res://tests/human_mouse.gd")
 
@@ -28,6 +31,10 @@ var _turns := false  ## 제자리 돌기 차례(옆·뒤 적을 눌러 치기, �
 var _runs := false   ## 달리기 차례(멀리 눌러 달림 → 달리는 중 옆을 눌러 꺾음 → 서기 → 뒤로 달려 나감 → 또 꺾음 → 짧게) — 달리기·꺾기·멈춤·출발을 볼 때
 var _react := false
 var _taps := false   ## 바쁠 때 톡 누르기
+var _weapon := ""
+var _rest := 2.4
+var _every := 1
+var _combo := false
 var _cast: Array = []   ## [[칸, 기술 id], …] — 새 기술 동작을 사람 손으로 차례로 찍기
 var _walkcast := false   ## --cast와 함께(g1.3.403): 쓰자마자 옆 → 뒤 → 비스듬히 앞을 눌러 쥔 채 걸으며 씀(걸으며 쓰는 기술의 다리 보기, 재사용 대기는 풂)
 
@@ -42,6 +49,15 @@ func _init() -> void:
 			_crop = int(arg.get_slice("=", 1))
 		elif arg.begins_with("--zoom="):
 			_zoom = float(arg.get_slice("=", 1))
+		elif arg.begins_with("--weapon="):
+			GameData.wip_force = true
+			_weapon = arg.get_slice("=", 1)
+		elif arg.begins_with("--every="):
+			_every = maxi(int(arg.get_slice("=", 1)), 1)
+		elif arg.begins_with("--rest="):   # 기술을 쓴 뒤 지켜보는 시간(초)
+			_rest = float(arg.substr(7))
+		elif arg == "--combo":
+			_combo = true
 		elif arg == "--solo":
 			_solo = true
 		elif arg == "--turns":
@@ -75,11 +91,15 @@ func _run() -> void:
 		_rig.set("zoom", _zoom)
 	if _gfx >= 0:
 		var view: WorldView = _main.get("view")
+		WorldView.prewarm = false   # 소프트웨어 그리기에서 미리 그리기만 5분
 		view.graphics.level = _gfx
 		view.apply_graphics()
+		root.msaa_3d = Viewport.MSAA_4X   # 소프트웨어 그리기는 상 단계의 2배를 못 해 꺼 버린다 → 가장 가까운 4배
 		await view.warmup(func(_f: float) -> void: pass)
 	_world.auto_on = false
 	_clear_foes()
+	if _weapon != "":
+		_world.set_weapon(_weapon)
 	var pl := _world.player
 	pl.set_level(30, 0.0)
 	var ahead := Vector2(1.0, 0.35).normalized()
@@ -114,6 +134,10 @@ func _run() -> void:
 		for key: String in ["", "ult", "dash"]:
 			steps += [["key", key] if key != "" else ["attack", mark.id, 0.0], _mv(side * 4.0 - ahead * 1.0), ["wait", 1.7], ["far"], _mv(-side * 4.0 + ahead * 1.0), ["wait", 0.9]]
 		m.gap = Vector2(0.05, 0.12)
+	elif _combo:
+		_pack(stand + ahead * 3.0, ahead, side, 1)
+		var mark: Enemy = _world.enemies.back()
+		steps += [["attack", mark.id, 4.4], ["wait", 1.0], _mv(side * 5.0), ["wait", 0.6], ["key", "dash"], ["wait", 1.0]]
 	elif not _cast.is_empty():
 		_pack(stand + ahead * 6.0, ahead, side, 5)
 		var k := 0
@@ -124,7 +148,7 @@ func _run() -> void:
 				for d: Vector2 in [side * 5.0, -ahead * 5.0, ahead * 4.0 - side * 3.0]:
 					steps += [["key", str(c[0])], ["drag", d.x, d.y, 1.4], ["wait", 0.5]]
 			else:
-				steps += [["equip", str(c[0]), str(c[1])], _mv(ahead * 1.5 + sway), ["wait", 0.45], ["aim", (ahead * 4.0 - sway).x, (ahead * 4.0 - sway).y], ["key", str(c[0])], ["wait", 2.4]]
+				steps += [["equip", str(c[0]), str(c[1])], _mv(ahead * 1.5 + sway), ["wait", 0.45], ["aim", (ahead * 4.0 - sway).x, (ahead * 4.0 - sway).y], ["key", str(c[0])], ["wait", _rest]]
 			k += 1
 	elif _runs:
 		steps += [_mv(ahead * 7.0), ["wait", 0.55], _mv(side * 4.5 + ahead * 2.0), ["wait", 1.6], ["wait", 0.5],
@@ -211,6 +235,13 @@ func _clear_foes() -> void:
 
 
 func _shot() -> void:
+	if _every > 1:
+		RenderingServer.render_loop_enabled = _n % _every == 0
+		if _n % _every != 0:
+			await process_frame
+			_log_feet()
+			_n += 1
+			return
 	await process_frame
 	await RenderingServer.frame_post_draw
 	var img := root.get_texture().get_image()

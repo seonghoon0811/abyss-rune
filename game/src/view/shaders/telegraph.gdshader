@@ -204,14 +204,14 @@ void fragment() {
 		rough = mode == 4 ? 0.42 : 0.7;
 		if (mode == 3) {
 			dark = 0.62 + 0.18 * s2.a;
-			glow = pow(strand, 2.4) * 1.5 + 0.04 * s2.g;
-			heart = pow(strand, 5.0) * 0.45 + surge * pow(strand, 2.0) * 0.4;
+			glow = pow(abs(strand), 2.4) * 1.5 + 0.04 * s2.g;
+			heart = pow(abs(strand), 5.0) * 0.45 + surge * pow(abs(strand), 2.0) * 0.4;
 		} else {
 			float hole = smoothstep(0.0, 0.7, d);
 			dark = 0.80 + 0.16 * hole;
 			base = mix(soil, vec3(0.004, 0.002, 0.008), hole);
-			glow = pow(strand, 2.0) * mix(1.1, 0.55, hole);
-			heart = pow(strand, 5.0) * 0.30 + surge * pow(strand, 2.0) * 0.35;
+			glow = pow(abs(strand), 2.0) * mix(1.1, 0.55, hole);
+			heart = pow(abs(strand), 5.0) * 0.30 + surge * pow(abs(strand), 2.0) * 0.35;
 		}
 	} else if (mode == 5) {
 		// 타들어 가는 땅: 숯이 된 바닥 + 살아 있는 잔금 불씨. 둘레 심지가 타들어 간 만큼이 남은 시간

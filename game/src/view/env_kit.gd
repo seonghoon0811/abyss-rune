@@ -124,7 +124,7 @@ const MATS := {
 	"scrap_rust": {"color": Color(0.28, 0.185, 0.135), "metal": 0.35, "rough": 0.68},   # g1.3.479 이름 있는 적이 진 녹슨 쇠판·톱니·고리
 	"abbey_gold": {"color": Color(0.34, 0.24, 0.12), "metal": 0.4, "rough": 0.5, "emit": Color(1.0, 0.56, 0.2), "energy": 0.32},
 	"ember_heart": {"color": Color(0.5, 0.26, 0.1), "emit": Color(1.0, 0.55, 0.2), "energy": 1.5},
-	"relay_glow": {"color": Color(0.44, 0.57, 0.22), "emit": Color(0.74, 0.95, 0.36), "energy": 1.4},   # g1.3.231 드랄 문짝의 보초 신호(CharacterModel.DRALL_SIGNAL)
+	"relay_glow": {"color": Color(0.6, 0.34, 0.13), "emit": Color(1.0, 0.56, 0.22), "energy": 1.0},   # g1.3.231 드랄 문짝의 보초 신호(CharacterModel.DRALL_SIGNAL)
 	"rune_slab": {"alb": 115, "tex": "stone_floor", "uv": 0.5, "tint": Color(0.62, 0.6, 0.57), "sat": 0.3, "grime": 0.0},
 	"rune_glyph": {"color": Color(0.22, 0.21, 0.2)},
 	"rune_crack": {"color": Color(0.16, 0.16, 0.16), "dark_ok": true},
@@ -943,13 +943,16 @@ func scene(model: String) -> PackedScene:
 			first = false
 			for i in mi.mesh.get_surface_count():
 				var src := mi.mesh.surface_get_material(i)
+				if src != null and src.resource_name == "relay_glow" and CharacterModel.grooved(mi.mesh, i):   # 드랄의 문짝에 판 홈
+					mi.mesh.surface_set_material(i, CharacterModel.groove_mat("relay_glow"))
+					continue
 				if src != null and MATS.has(src.resource_name):
 					var own := named(src.resource_name)  # 폐허 조각: 이름 → 게임 재질
 					if src != own:   # 이미 이 재질이면 그대로: 화면에 서 있는 모델의 메시를 다른 실에서 건드리지 않는다(share_from)
 						mi.mesh.surface_set_material(i, own)
 					continue
 				if src != null and src.resource_name.begins_with("boss_"):   # 보스가 내려놓는 물건은 보스 몸과 같은 재질(드랄의 문짝, g1.3.477)
-					mi.mesh.surface_set_material(i, CharacterModel.giant_mat(src.resource_name))
+					mi.mesh.surface_set_material(i, CharacterModel.hide_mat(src.resource_name))
 					continue
 				var mat := src as StandardMaterial3D
 				if mat == null or mat.has_meta("tinted"):

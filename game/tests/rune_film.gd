@@ -3,7 +3,7 @@ extends SceneTree
 ## 손은 tests/human_mouse.gd(진짜 마우스·키 이벤트) — 커서를 무리 위로 옮긴 뒤 W를 한 번 누른다.
 ##   VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a -s "-screen 0 1280x720x24" godot --path game --rendering-driver vulkan \
 ##     --fixed-fps 30 --resolution 1280x720 -s res://tests/rune_film.gd -- --class=mage --list=/tmp/l.txt --out=/tmp/rf < /dev/null
-## 목록 한 줄: 이름|기술 id|룬 돌(link:3,bolt:0.2·-)|적 수|적 생명|커서 거리(m)|찍는 초
+## 목록 한 줄: 이름|기술 id|룬 돌(link:3,bolt:0.2·-·@sweep = 등불의 룬을 건 채)|적 수|적 생명|커서 거리(m)|찍는 초
 ## --only=0.3,0.5 : 누른 뒤 그 초의 장만 저장(모양을 빨리 볼 때). --zoom=0.8, --no-mark(손 표시 끔), --gfx=0~3
 ## 결과: <out>/<이름>_NNN.jpg, 걸린 시간은 표준 출력
 
@@ -17,6 +17,7 @@ var _only: Array[int] = []
 var _zoom := 0.8
 var _gfx := 2
 var _mark := true
+var _weapon := ""   ## 새 무기(sns·ga·da)
 var _bare := false   ## 화면 글·막대 끔(이펙트만 볼 때)
 var _main: Node
 var _world: World
@@ -36,6 +37,8 @@ func _init() -> void:
 				_only.append(int(round(float(t) * FPS)))
 		elif arg.begins_with("--zoom="):
 			_zoom = float(v)
+		elif arg.begins_with("--weapon="):
+			_weapon = v
 		elif arg.begins_with("--gfx="):
 			_gfx = int(v)
 		elif arg == "--bare":
@@ -65,6 +68,9 @@ func _run() -> void:
 	if _bare:
 		(_main.get("hud") as Node).process_mode = Node.PROCESS_MODE_DISABLED
 		(_main.get("hud") as CanvasLayer).visible = false
+	if _weapon != "":
+		_world.player.since_fight = 99.0
+		_world.set_weapon(_weapon)
 	var ahead := Vector2(0.75, -1.0).normalized()
 	var stand := _open_spot(9.0, ahead)
 	for line in FileAccess.get_file_as_string(_list).split("\n", false):
@@ -89,19 +95,32 @@ func _film(stand: Vector2, ahead: Vector2, f: PackedStringArray) -> void:
 	pl.hp_max = 99999.0
 	pl.hp = 99999.0
 	pl.facing = ahead.angle()
+	if pl.act == Player.Act.SKILL:   # 앞 기술이 아직 돌고 있으면 칸을 못 바꿔 앞 기술이 또 찍힌다
+		pl._end_skill()
+	pl.act = Player.Act.FREE
 	pl.skill_cd.clear()
+	if sid == "drop":
+		await _drop(stand, ahead, f)
+		return
 	g.learned[sid] = 5
 	g.evo.erase(sid)
 	if f.size() > 7 and f[7] != "":   # 여덟째 칸: 기술 변화(a·b·a2·b2)
 		g.evo[sid] = f[7].substr(0, 1)
 		g.learned[sid] = 3 if f[7].length() == 1 else 5
 	var stones: Array = []
-	if f[2] != "-":
+	g.lantern.hung.clear()
+	if f[2].begins_with("@"):   # 등불에서 룬을 건 채로: @sweep
+		g.lantern.gain(f[2].substr(1))
+		g.lantern.hung[f[2].substr(1)] = sid
+	elif not f[2].begins_with("-"):
 		for s in f[2].split(","):
 			var m := s.get_slice(":", 0)
 			stones.append({"id": "film_" + m, "kind": "rune_mod", "mod": m, "val": float(s.get_slice(":", 1)), "lv": 30})
 	g.mods[sid] = stones
 	g.path = ""   # 앞 장면의 전직이 남아 다른 갈래 기술을 막지 않게
+	for k: StringName in pl.skills.keys():   # 다른 칸에 이미 든 기술이면 그 칸을 비운다(「못 끼움」)
+		if k != &"skill_w" and str((pl.skills[k] as Dictionary).get("id", "")) == sid:
+			pl.equip_skill(k, "")
 	pl.equip_skill(&"skill_w", sid)
 	pl.rebuild_skills()
 	g.path = str((pl.skills.get(&"skill_w", {}) as Dictionary).get("path", ""))   # 전직 기술은 그 갈래여야 쓴다
@@ -119,9 +138,25 @@ func _film(stand: Vector2, ahead: Vector2, f: PackedStringArray) -> void:
 		e.hp_max = float(f[4])
 		e.hp = e.hp_max
 		e.aggro = 0.0
+		if sid == "bongsunga":   # 상처가 있어야 나가는 기술
+			e.add_wound(3 + k, 12, 30.0)
 	_hand._spot = stand + ahead * reach + side * 0.1
 	_hand.hand.point(_hand._spot)
-	_hand.queue([["wait", 0.9], ["key", "skill_w"], ["wait", 99.0]])
+	if f[2].contains("glyph"):   # -glyph: 땅에 새겨 둔 글자 셋이 있어야 다 보이는 기술
+		for k in 3:
+			_world.combat.add_zone({"kind": "glyph", "glyph": ["bolt", "ember", "frost"][k], "r": 2.4, "time": 14.0},
+				stand + ahead * [3.0, 6.5, 4.5][k] + side * [-2.6, 1.2, 4.0][k], "skill", &"skill_e")
+	var steps: Array = [["wait", 0.9], ["key", "skill_w"]]
+	if f[2].contains("walk"):   # -walk: 쓴 뒤 걸어야 보이는 기술
+		var w1 := ahead * 5.0 + side * 3.0
+		var w2 := ahead * 1.0 - side * 6.0
+		steps.append_array([["wait", 0.3], ["drag", w1.x, w1.y, 1.2], ["drag", w2.x, w2.y, 1.4]])
+	if f[2].contains("again"):   # -again: 다시 눌러 끝내거나 이어 쓰는 기술
+		for k in 2:
+			var w3: Vector2 = ahead * [6.0, 3.0][k] + side * [3.0, -5.0][k]
+			steps.append_array([["wait", 1.0], ["aim", w3.x, w3.y], ["key", "skill_w"]])
+	steps.append(["wait", 99.0])
+	_hand.queue(steps)
 	var dt := 1.0 / FPS
 	var i := -1
 	var idle := 0
@@ -130,8 +165,11 @@ func _film(stand: Vector2, ahead: Vector2, f: PackedStringArray) -> void:
 	while i < frames:
 		pl.rune = pl.rune_max
 		_hand.play(dt)
-		RenderingServer.render_loop_enabled = _only.is_empty() or (i + 1) in _only   # 안 쓰는 장은 그리지 않아 빨리 넘긴다
+		root.disable_3d = not (_only.is_empty() or (i + 1) in _only)   # 안 쓰는 장은 3D를 그리지 않아 빨리 넘긴다(render_loop_enabled만 끄면 여전히 그려졌다)
+		var t0 := Time.get_ticks_usec()
 		await process_frame
+		if OS.has_environment("FILM_T"):
+			print("장 %d %s %.2f초" % [i + 1, RenderingServer.render_loop_enabled, (Time.get_ticks_usec() - t0) / 1e6])
 		if i < 0 and pl.act != Player.Act.SKILL:
 			idle += 1
 			if idle > int(6.0 * FPS):
@@ -144,6 +182,24 @@ func _film(stand: Vector2, ahead: Vector2, f: PackedStringArray) -> void:
 			root.get_texture().get_image().save_jpg(_out.path_join("%s_%03d.jpg" % [f[0], i]), 0.9)
 	print("%s: %d장 %.0f초" % [f[0], frames, float(Time.get_ticks_msec() - took) / 1000.0])
 	_hand.queue([])
+
+
+## 떨어진 장비(각인된·고대 유물)가 튀어 내려앉는 장면. 칸 = 이름|drop|-|…|초
+func _drop(stand: Vector2, ahead: Vector2, f: PackedStringArray) -> void:
+	for k in 5:
+		var at := stand + ahead * 3.2 + Vector2(-ahead.y, ahead.x) * (float(k) - 2.0) * 2.4
+		_world.loot.give_gear(_world, ["weapon", "helm", "weapon", "armor", "ring"][k], [3, 3, 4, 4, 2][k])
+		var d: Dictionary = _world.loot.drops[-1]
+		d["pos"] = at
+	var dt := 1.0 / FPS
+	for i in int(float(f[6]) * FPS):
+		_hand.play(dt)
+		root.disable_3d = not (_only.is_empty() or i in _only)
+		await process_frame
+		if _only.is_empty() or i in _only:
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_jpg(_out.path_join("%s_%03d.jpg" % [f[0], i]), 0.9)
+	_world.loot.clear()
 
 
 ## 둘레 clear m가 트이고 ahead 쪽이 곧게 트인 자리.

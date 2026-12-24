@@ -289,7 +289,7 @@ func item_blocked(def: Dictionary) -> String:
 		return pb
 	var g := str(def.get("letter", def.get("glyph", "")))
 	if g != "" and not glyphs.has(g):
-		return "룬 기술을 찾아야 함"
+		return "필요: 룬 기술 획득"
 	if str(def.get("kind", "")) == "word":
 		var pr: Array = def.get("pair", [])
 		if pr.size() == 2 and (rank(StringName(pr[0])) <= 0 or rank(StringName(pr[1])) <= 0):
@@ -310,7 +310,7 @@ func path_blocked(def: Dictionary) -> String:
 	if int(def.get("adv", 1)) >= 2 and path != pid:
 		return "「%s」 대표 기술을 먼저" % pname
 	if bool(cfg.get("path_trial", false)) and path == "" and not flags.has("trial_" + str(pdef.get("weapon", ""))):
-		return "전직 시험 「%s」을 마쳐야 함" % str(pdef.get("trial", ""))
+		return "필요: 전직 시험 「%s」 완료" % str(pdef.get("trial", ""))
 	return ""
 
 
@@ -985,6 +985,11 @@ func lamp(stat: String) -> float:
 ## 낀 보조가 지금 쥔 무기와 맞아 힘을 쓰나(쥔 무기 kits.<무기>.offhand와 같은 종류).
 func offhand_on() -> bool:
 	return equip.get("offhand") is Dictionary and offhand_kind != "" and str((equip["offhand"] as Dictionary).get("kind", "")) == offhand_kind
+
+
+## 등불 룬 하나의 피해 배(장비 「폭발의 룬 피해」 …). id = 등불 룬 id.
+func rune_dmg(id: String) -> float:
+	return 1.0 + Gear.capped("rune_" + id, gear("rune_" + id))
 
 
 func _recount_gear() -> void:

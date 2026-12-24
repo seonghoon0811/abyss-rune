@@ -18,6 +18,7 @@ var lamps := 0                  ## 밝힌 꺼진 등 수(World가 넣음)
 
 func _init(growth: Growth) -> void:
 	g = weakref(growth)
+	Gear.owned_runes = owned   # 같은 배열을 봄: 룬을 얻으면 바로 룬 피해 옵션이 나온다
 
 
 func _growth() -> Growth:
@@ -95,11 +96,11 @@ func step_of(id: String) -> int:
 ## 켤 수 없는 까닭("" = 켤 수 있음).
 func why_not(id: String) -> String:
 	if not has(id):
-		return "아직 얻지 못한 룬"
+		return "미획득 룬"
 	if step_of(id) >= 3:
-		return "세 단을 모두 켰다"
+		return "최고 단계"
 	var need := cost(step_of(id) + 1) - left()
-	return "빛이 %d 모자라다" % need if need > 0 else ""
+	return "빛 %d 부족" % need if need > 0 else ""
 
 
 ## 다음 단을 켠다.
@@ -166,6 +167,18 @@ func hang(id: String, skill: String) -> bool:
 	return true
 
 
+## 건 룬이 주는 것 가운데 피해인 것(장비 「○○의 룬 피해」가 곱해짐). 나머지는 수·넓이·시간.
+const HANG_DMG := ["pop", "ember", "bolt", "blade"]
+
+
+## 건 룬마다 장비 룬 피해 배(장비가 바뀌면 기술을 다시 지을지 Player가 봄).
+func rune_gear() -> Array:
+	var out: Array = []
+	for r: String in hung:
+		out.append([r, _growth().rune_dmg(r)])
+	return out
+
+
 ## 걸린 룬이 이 기술에 입히는 변형({mod, val}). 켠 단이 높을수록 세다(안 켜도 1단 세기).
 func stones(skill: String) -> Array:
 	var out: Array = []
@@ -175,8 +188,25 @@ func stones(skill: String) -> Array:
 		var s := clampi(step_of(r), 1, 3)
 		var hv: Dictionary = rune(r).get("hang", {})
 		for m: String in hv:
-			out.append({"id": "lantern_" + r, "kind": "rune_mod", "mod": m, "val": float((hv[m] as Array)[s - 1]), "lv": _growth().level})
+			out.append({"id": "lantern_" + r, "kind": "rune_mod", "mod": m, "val": float((hv[m] as Array)[s - 1]) * (_growth().rune_dmg(r) if m in HANG_DMG else 1.0), "lv": _growth().level})
 	return out
+
+
+## 스킬에 장착했을 때의 효과 글: hang_text의 {값}을 지금 단(안 켰으면 1단) 수치로. {pop%} = 퍼센트 · {pop*2%} = 곱한 퍼센트 · {more} = 그대로.
+func hang_line(id: String) -> String:
+	var hv: Dictionary = rune(id).get("hang", {})
+	var s := clampi(step_of(id), 1, 3)
+	var out := str(rune(id).get("hang_text", ""))
+	for m: RegExMatch in _val_re().search_all(out):
+		var v := float((hv.get(m.get_string(1), [0, 0, 0]) as Array)[s - 1])
+		if m.get_string(2) != "":
+			v *= float(m.get_string(2))
+		out = out.replace(m.get_string(0), "%d%%" % roundi(v * 100.0) if m.get_string(3) != "" else str(roundi(v)))
+	return out
+
+
+static func _val_re() -> RegEx:
+	return RegEx.create_from_string("\\{([a-z]+)(?:\\*([0-9.]+))?(%?)\\}")
 
 
 # ------------------------------------------------------------------ 저장
@@ -187,7 +217,7 @@ func to_dict() -> Dictionary:
 
 ## glyphs = 저장에 있던 룬 기술 글자. 옛 저장은 같은 자리에서 이미 받은 글자를 보고 그 자리의 룬을 준다(비석·제단은 한 번뿐이라).
 func load_dict(d: Dictionary, glyphs: Array) -> void:
-	owned = []
+	owned.clear()
 	for r: Variant in d.get("owned", []):
 		if not rune(str(r)).is_empty() and not owned.has(str(r)):
 			owned.append(str(r))

@@ -6,6 +6,7 @@ shader_type spatial;
 render_mode blend_premul_alpha, unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled, skip_vertex_transform;
 
 #include "res://src/view/shaders/add_space.gdshaderinc"
+#include "res://src/view/shaders/hero_gap.gdshaderinc"
 
 uniform sampler3D noise3 : filter_linear, repeat_enable;
 uniform float clock = 0.0;
@@ -27,7 +28,7 @@ void vertex() {
 	float since = max(age - UV.x * v_l.y, 0.0);
 	float w = UV.y;
 	float lump = textureLod(noise3, vec3(UV.x * abs(v_k.y) * 0.6, w * 0.35, v_k.z), 0.0).r - 0.5;
-	float r = mix(v_x.y, v_x.x, w) + since * (1.6 * w + lump * 1.3);          // 벤 뒤 바깥으로 조금 밀려 나간다
+	float r = mix(v_x.y, v_x.x, w) + lump * 0.5 * w + since * (1.6 * w + lump * 1.3);          // 벤 뒤 바깥으로 조금 밀려 나간다
 	float y = v_x.z * sin(w * 3.14159) * (0.7 + 1.2 * (lump + 0.5)) + since * (0.5 + lump * 1.6) * (1.0 - w * 0.6);
 	y += v_u.x * cos(a - v_u.z) * r / max(v_x.x, 0.1);
 	vec3 p = MODEL_MATRIX[3].xyz + vec3(cos(a) * r, y, sin(a) * r) * on;
@@ -44,35 +45,39 @@ void fragment() {
 	float w = UV.y;
 	float x = clamp(since / v_l.z, 0.0, 1.0);
 	float ends = smoothstep(0.0, 0.07, UV.x) * smoothstep(1.0, 0.95, UV.x);
-	vec3 q = vec3(len * 0.026, w * 0.95 * v_u.w, v_k.z);
-	float bend = textureLod(noise3, vec3(len * 0.09, w * 0.3, v_k.z + 0.4 + since * 0.3), 0.0).r - 0.5;
-	q.y += bend * (0.12 + 0.5 * x);
-	q.x -= since * 0.25;
+	float ym = w * (v_x.x - v_x.y);                  // m
+	// 칼이 간 쪽으로 누운 불길: 큰 덩이 → 혀 → 잔결 차례로 잘게. 휘는 폭은 작게 두어야 대리석 무늬로 말리지 않는다
+	vec2 warp = textureLod(noise3, vec3(len * 0.17 - since * 0.6, ym * 0.2, v_k.z + since * 0.3), 0.0).rg - 0.5;
+	vec3 q = vec3(len * 0.07 - since * 0.6, ym * 0.3 * v_u.w, v_k.z + since * 0.6);
+	q.xy += warp * vec2(0.05, 0.1);
 	float n1 = textureLod(noise3, q, 0.0).r;
-	float n2 = textureLod(noise3, q * vec3(2.6, 2.7, 1.0) + 0.3, 0.0).r;
-	float n3 = textureLod(noise3, q * vec3(6.0, 6.3, 1.0) + 0.6, 0.0).g;
-	float n = n1 * 0.4 + n2 * 0.34 + n3 * 0.26;
-	float strand = pow(clamp(1.0 - abs(n2 * 0.6 + n3 * 0.4 - 0.5) * 2.2, 0.0, 1.0), 6.0);   // 결을 따라 흐르는 가는 실
+	float n2 = textureLod(noise3, q * vec3(3.1, 2.7, 1.4) + 0.3, 0.0).r;
+	float n3 = textureLod(noise3, q * vec3(7.5, 7.0, 1.8) + 0.6, 0.0).g;
+	float n4 = textureLod(noise3, q * vec3(17.0, 19.0, 2.4) + 0.1, 0.0).r;
+	float n = n1 * 0.32 + n2 * 0.3 + n3 * 0.22 + n4 * 0.16;
 	// 안쪽일수록, 오래될수록 먼저 찢어진다
-	float eat = 0.2 + 0.4 * pow(1.0 - w, 1.2) + 0.6 * pow(x, 0.6) + (1.0 - ends) * 0.5;
+	float eat = 0.12 + 0.4 * pow(abs(1.0 - w), 1.2) + 0.6 * pow(abs(x), 0.6) + (1.0 - ends) * 0.5 + 0.3 * smoothstep(0.82 + warp.y * 0.5, 1.02, w);   // 바깥도 반듯한 테가 아니라 들쭉날쭉
 	eat += 0.9 * (1.0 - smoothstep(0.0, 0.03, since - (1.0 - w) * 0.035));      // 칼끝은 뾰족하게 앞서 나간다
 	float left = smoothstep(eat - 0.01, eat + 0.05, n + 0.1);
-	float deepin = smoothstep(eat + 0.04, eat + 0.36, n + 0.1);
-	float head = exp(-since * 26.0);                                       // 칼끝 바로 뒤
-	float rim = exp(-pow((1.0 - w) / 0.045, 2.0)) * exp(-x * 11.0) * ends;       // 면도날 같은 바깥날
+	float deepin = smoothstep(eat + 0.02, eat + 0.42, n + 0.1);
 	float hot = exp(-x * 4.0);
-	vec3 deep = v_c.rgb * v_c.rgb * vec3(0.85, 0.45, 0.4);
+	float sat = 1.0 - min(v_c.r, min(v_c.g, v_c.b)) / max(max(v_c.r, max(v_c.g, v_c.b)), 0.01);
+	float fire = smoothstep(0.15, 0.5, sat);
+	vec3 deep = v_c.rgb * v_c.rgb * mix(vec3(0.5), vec3(0.85, 0.45, 0.4), smoothstep(0.25, 0.7, sat));   // 쇠빛·바람은 분홍으로 식지 않게
 	vec3 white = mix(v_c.rgb, vec3(1.0, 0.93, 0.8), 0.6);
-	float t = deepin * (0.2 + 0.5 * hot) * (0.5 + n3) + strand * (0.16 + 0.5 * hot) + head * 0.6 * smoothstep(0.55, 1.0, w);
-	vec3 c = deep * (0.25 + 0.9 * n2);
-	c = mix(c, v_c.rgb * vec3(1.3, 1.0, 0.85), smoothstep(0.1, 0.5, t));
-	c = mix(c, v_c.rgb + white * 0.9, smoothstep(0.5, 0.9, t));
-	c = mix(c, white * 3.2, smoothstep(0.9, 1.6, t));
-	c = c * left + white * rim * 3.6;
+	float edge = exp(-since * 22.0) * smoothstep(0.35, 0.95, w);              // 칼끝 바로 뒤만 하얗게 탄다
+	float t = deepin * (0.35 + 0.75 * hot) * (0.45 + 0.75 * n3 + 0.5 * n4) + edge * 0.7;
+	vec3 c = deep * (0.35 + 1.1 * n4);
+	c = mix(c, v_c.rgb * vec3(1.3, 1.0, 0.85), smoothstep(0.12, 0.42, t));
+	c = mix(c, v_c.rgb + white * 0.9, smoothstep(0.42, 0.8, t));
+	c = mix(c, white * 3.0, smoothstep(0.8, 1.35, t));
+	left *= mix(0.45, 1.0, smoothstep(0.0, 0.4, deepin));                    // 가장자리는 얇게 비친다
+	c *= left * mix(0.1, 1.0, fire);
 	float end = 1.0 - smoothstep(0.8, 1.0, x);
+	end *= hero_gap(VERTEX, VIEW_MATRIX, 0.2);
 	c *= v_c.a * end;
 	ALBEDO = fx_space(c);
-	ALPHA = clamp(left * (0.12 + 0.45 * hot) + rim * 0.4, 0.0, 0.9) * end;
+	ALPHA = clamp(left * (0.1 + 0.4 * hot), 0.0, 0.85) * end * mix(0.1, 1.0, fire);   // 쇠빛·바람은 덮는 면이 아니라 비치는 빛
 #if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 	PREMUL_ALPHA_FACTOR = 1.0;
 #endif

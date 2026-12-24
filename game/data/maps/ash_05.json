@@ -22764,6 +22764,16 @@
    "flag": "elda_down"
   },
   {
+   "id": "b_named_crow",
+   "type": "reward",
+   "reward": "named",
+   "at": [
+    1612.0,
+    -308.0
+   ],
+   "name": "네임드"
+  },
+  {
    "id": "b_named_howl",
    "type": "reward",
    "reward": "named",

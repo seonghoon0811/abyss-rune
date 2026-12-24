@@ -18,7 +18,7 @@ void vertex() {
 
 void fragment() {
 	float ndv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	float fres = pow(1.0 - ndv, 3.0);
+	float fres = pow(abs(1.0 - ndv), 3.0);
 	// 안쪽 결: 보는 방향으로 조금 밀린 잡음(깊이가 있어 보이게) — 천천히 흐름
 	vec2 uv = lpos.xz * 0.7 + vec2(lpos.y * 0.45, lpos.y * 0.2) + VIEW.xy * 0.06;
 	float n = texture(noise_tex, uv + vec2(TIME * 0.006, 0.0)).g;

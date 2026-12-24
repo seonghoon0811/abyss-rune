@@ -16,7 +16,7 @@ uniform float grain = 0.0;                             // 1 = 모델 UV의 결�
 uniform float normal_depth = 1.0;
 uniform float metal = 0.0;
 uniform float rough = 0.85;
-uniform float fill = 0.42;                             // 어두운 굴에서 형태가 죽지 않게 하는 하늘빛
+uniform float fill = 0.62;                             // 어두운 굴에서 형태가 죽지 않게 하는 하늘빛
 
 varying vec3 opos;
 varying vec3 onrm;
@@ -60,6 +60,9 @@ void fragment() {
 	float s = smoothstep(0.62 - 0.45 * stain_amount, 0.80 - 0.30 * stain_amount, big * 0.65 + fine * 0.35 + (1.0 - ao) * 0.45);
 	col = mix(col, stain * (0.55 + 0.9 * fine), s * step(0.001, stain_amount));
 	float edge = (1.0 - COLOR.a) * smoothstep(0.46, 0.66, small.g * 0.6 + big * 0.4);   // 군데군데만 닳는다(고르면 흰 테두리 선으로 읽힌다)
+	// 깎인 모서리는 1cm 남짓이라 게임 거리에서는 화소보다 가늘다 → 군데군데만 찍혀 흰 점선이 됐다(g1.3.558). 화소가 모서리보다 굵으면 지운다
+	float px = -VERTEX.z * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
+	edge *= 1.0 - smoothstep(0.004, 0.011, px);
 	col = mix(col, worn * (0.45 + 0.6 * fine), edge * 0.7);
 	col = col * COLOR.rgb * mix(0.62, 1.0, ao);
 	NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(on, 0.0)).xyz);

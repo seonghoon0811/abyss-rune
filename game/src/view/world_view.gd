@@ -38,6 +38,13 @@ var class_fx: ClassFx                  ## 길잡이·점등사 화살·탄·바�
 var glyph_fx: RuneGlyphFx              ## 룬 문자 쓰기·새겨짐·남음(g1.3.125, 기준서 v3)
 var form_fx: FormFx                    ## 「다른 기술」이 된 변화의 모습(회오리를 떼어 보냄·하늘 칼·화살비…)
 var staff_fx: StaffFx                  ## 점등사 기술의 모습(얼음 파도·어둠·태양의 창·등불·도약·탑)
+var path_fx: PathFx                    ## 전직 기술의 모습(제단·겁화·양단·샛별·시위·볕비)
+var evo_fx: EvoFx                      ## 기술 변화 셋째 묶음의 모습(돌기둥·봉화·바람길·별자리…)
+var axe_fx: AxeFx                      ## 양손도끼 기술의 모습(쪼개지는 땅·솟는 바위·룬 도끼날)
+var turn_fx: GlyphFx                   ## 점등사 기술의 바뀐 모습 열두 갈래
+var twin_fx: TwinFx                    ## 쌍도끼 기술의 모습(어스름 그림자·벌어지는 상처)
+var shield_fx: ShieldFx                ## 검과 방패 기술의 모습(판·성문·성벽)
+var art_fx: ArtFx                      ## 바탕 기술의 모습(화살·봉화·덫·번개살·서리 각인·검풍)
 var rune_fx: RuneFx                    ## 룬과 엮은 기술 이펙트: 연쇄 번개·폭발 불덩이·타는 땅
 var mod_fx: ModFx                      ## 기술 진화·룬 변화 이펙트·적 상태(g1.3.202)
 var morc: MorcView                     ## 모르크 싸움의 물건(사슬 채찍·투구, g1.3.243)
@@ -135,6 +142,34 @@ func setup(w: World) -> void:
 	add_child(staff_fx)
 	staff_fx.setup(world, player_view, rune_fx, form_fx)
 	class_fx.staff_fx = staff_fx
+	path_fx = PathFx.new()
+	add_child(path_fx)
+	path_fx.setup(world, player_view, rune_fx, form_fx, staff_fx)
+	fx.split = path_fx.split
+	evo_fx = EvoFx.new()
+	add_child(evo_fx)
+	evo_fx.setup(world, player_view, rune_fx, form_fx, staff_fx, path_fx)
+	art_fx = ArtFx.new()
+	add_child(art_fx)
+	art_fx.setup(world, player_view, evo_fx, class_fx)
+	class_fx.art_fx = art_fx
+	shield_fx = ShieldFx.new()
+	add_child(shield_fx)
+	shield_fx.setup(world, player_view, rune_fx, path_fx)
+	rune_fx.sign_fx = RuneSign.new(shield_fx)
+	class_fx.shield_fx = shield_fx
+	art_fx.shield = shield_fx
+	axe_fx = AxeFx.new()
+	add_child(axe_fx)
+	axe_fx.setup(world, player_view, shield_fx)
+	class_fx.axe_fx = axe_fx
+	twin_fx = TwinFx.new()
+	add_child(twin_fx)
+	twin_fx.setup(world, player_view, shield_fx)
+	class_fx.twin_fx = twin_fx
+	turn_fx = GlyphFx.new()
+	add_child(turn_fx)
+	turn_fx.setup(world, player_view, shield_fx, staff_fx)
 	law_view = DeepLawView.new()
 	law_view.fx = fx
 	law_view.vfx = vfx
@@ -179,8 +214,12 @@ func _make_player_view() -> void:
 	_add_lantern(socket if socket != null else player_view)
 
 
-## 규칙의 무기 이름(balance classes.*.weapon) → 그림 무기 종류.
-static func weapon_kind(w: String) -> String:
+## 규칙의 무기 이름(balance classes.*.weapon · kits.*.kind) → 그림 무기 종류.
+## 새 무기는 제 모델·동작이 생기면(KitView DATA) 그 종류를 그대로 — 그 전엔 직업 무기를 빌림(wip라 받는 판엔 안 나옴).
+## kit = false: 모닥불가 앉기처럼 새 무기 동작이 없는 장면(직업 무기로 앉힘).
+static func weapon_kind(w: String, kit := true) -> String:
+	if kit and KitView.ready(w):
+		return w
 	match w:
 		"bow", "dual_crossbow", "heavy_crossbow":   # 쌍석궁·대쇠뇌(12-23)는 모델 전이라 장궁을 빌려 그림(연출 전)
 			return "bow"
@@ -209,6 +248,13 @@ func rebuild_player() -> void:
 	rune_fx.player_view = player_view
 	form_fx.player_view = player_view
 	staff_fx.player_view = player_view
+	path_fx.player_view = player_view
+	evo_fx.player_view = player_view
+	art_fx.player_view = player_view
+	shield_fx.player_view = player_view
+	axe_fx.player_view = player_view
+	twin_fx.player_view = player_view
+	turn_fx.player_view = player_view
 	fx.tele.clear_all()
 	law_view.clear_all()
 	reach_fx.clear_all()
@@ -219,6 +265,13 @@ func rebuild_player() -> void:
 	rune_fx.clear_all()
 	form_fx.clear_all()
 	staff_fx.clear_all()
+	path_fx.clear_all()
+	evo_fx.clear_all()
+	art_fx.clear_all()
+	twin_fx.clear_all()
+	turn_fx.clear_all()
+	axe_fx.clear_all()
+	shield_fx.clear_all()
 	breath_fx.actor = player_view
 	breath_fx.clear_all()
 	old.queue_free()
@@ -447,6 +500,13 @@ func rehearse(progress: Callable, foes := true) -> void:
 	rune_fx.clear_all()
 	form_fx.clear_all()
 	staff_fx.clear_all()
+	path_fx.clear_all()
+	evo_fx.clear_all()
+	art_fx.clear_all()
+	twin_fx.clear_all()
+	turn_fx.clear_all()
+	axe_fx.clear_all()
+	shield_fx.clear_all()
 	breath_fx.clear_all()
 	law_view.clear_all()
 	enemy_shots.clear_all()
@@ -512,6 +572,13 @@ func _swap_world(w: World) -> void:
 	rune_fx.world = w
 	form_fx.world = w
 	staff_fx.world = w
+	path_fx.world = w
+	evo_fx.world = w
+	art_fx.world = w
+	shield_fx.world = w
+	axe_fx.world = w
+	twin_fx.world = w
+	turn_fx.world = w
 
 
 ## 연습 상대: 모든 적 종류 하나씩 + 정예·네임드·보스(기술 예고 모양까지). 주인공 앞 둘레에 세운다.
@@ -572,6 +639,13 @@ func apply_graphics() -> void:
 		rune_fx.quality = graphics.fx_quality()
 		form_fx.quality = graphics.fx_quality()
 		staff_fx.quality = graphics.fx_quality()
+		path_fx.quality = graphics.fx_quality()
+		evo_fx.quality = graphics.fx_quality()
+		art_fx.quality = graphics.fx_quality()
+		shield_fx.quality = graphics.fx_quality()
+		axe_fx.quality = graphics.fx_quality()
+		twin_fx.quality = graphics.fx_quality()
+		turn_fx.quality = graphics.fx_quality()
 	_light_check = 0.0
 
 
@@ -600,14 +674,30 @@ func lower_graphics() -> String:
 
 func on_events(list: Array[Dictionary]) -> void:
 	for e in list:
-		if form_fx.on_event(e):
+		if e["kind"] == &"skill_strike":
+			rune_fx.sigil(e)
+		if shield_fx.on_event(e) or axe_fx.on_event(e) or twin_fx.on_event(e) or turn_fx.on_event(e):
+			e["form_drawn"] = true
+			e["rune_drawn"] = true
+		elif evo_fx.on_event(e):
+			e["form_drawn"] = true
+			e["rune_drawn"] = true
+		elif form_fx.on_event(e):
 			e["form_drawn"] = true   # 기술이 통째로 바뀌었으니 바탕 기술의 모습은 그리지 않는다
+			e["rune_drawn"] = true
+		elif path_fx.on_event(e):
+			e["form_drawn"] = true
 			e["rune_drawn"] = true
 		elif staff_fx.on_event(e):
 			e["form_drawn"] = true
 			e["rune_drawn"] = true
 		elif rune_fx.on_event(e):
 			e["rune_drawn"] = true   # 룬 모습으로 그렸으니 옛 고리·금빛 호는 그리지 않는다
+		elif art_fx.on_event(e):
+			e["art_drawn"] = true
+			e["rune_drawn"] = true
+		if e["kind"] == &"skill_strike" and e.has("rune_drawn") and not e.has("form_drawn") and not e.has("art_drawn") and art_fx.on_event(e):
+			e["art_drawn"] = true   # 룬이 얹힌 때에도 바탕의 칼빛은 새 그림으로
 		class_fx.on_event(e)
 		arena.on_event(e)
 		if is_instance_valid(gatekeeper):
@@ -641,6 +731,13 @@ func on_events(list: Array[Dictionary]) -> void:
 				rune_fx.clear_all()
 				form_fx.clear_all()
 				staff_fx.clear_all()
+				path_fx.clear_all()
+				evo_fx.clear_all()
+				art_fx.clear_all()
+				twin_fx.clear_all()
+				turn_fx.clear_all()
+				axe_fx.clear_all()
+				shield_fx.clear_all()
 				loot_view.terrain_h = Callable(map_view.terrain, "height_at") if map_view != null and map_view.terrain != null else Callable()
 			&"recall_done", &"portal_used":
 				_on_recall_arrive()
@@ -735,7 +832,7 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"swing":
 				_on_swing(e)
 			&"skill_strike":
-				if not class_fx.active() and not e.has("form_drawn"):
+				if not class_fx.active() and not e.has("form_drawn") and not e.has("art_drawn"):
 					skill_fx.on_skill_strike(e)
 			&"delayed_strike":
 				if str(e["sub"]) == "late_shadow":
@@ -944,7 +1041,7 @@ func _on_hit(e: Dictionary) -> void:
 		# 막힘(방패병·드랄 문짝): 쇠 불꽃만 크게 + 흰 충격 고리, 손맛 멈춤 없이 튕겨 나감(숫자는 작게 든 피해)
 		fx.spark(at - Vector3(dir.x, 0, dir.y) * 0.45, -dir, true)
 		fx.shock(at - Vector3(dir.x, 0, dir.y) * 0.45, 0.9, 0.18, Color(0.9, 0.9, 0.85))
-		fx.number(at + Vector3(0, h * 0.5 + 0.2, 0), float(e["dmg"]), false, false, true)
+		fx.number(at + Vector3(0, h * 0.5 + 0.2, 0), float(e["dmg"]), false, false, true, id)
 		if ev != null:
 			ev.bark("막음", Color(0.85, 0.85, 0.8), false)
 		return
@@ -952,7 +1049,7 @@ func _on_hit(e: Dictionary) -> void:
 	# g1.3.130 타격 묶음(VfxKit): 네 갈래 번쩍 + 속도 방향 불티 줄 + 그 자리를 밝히는 빛 — 직업 빛 색으로
 	vfx.impact(at - Vector3(dir.x, 0, dir.y) * 0.2, Vector3(dir.x, 0, dir.y), _hit_color(e), big)
 	# g1.3.168(지적 13): 머리 위 이름·체력 막대·대사와 겹치지 않게 몸 가운데 높이에서 옆으로 튄다
-	fx.number(at + Vector3(0, h * 0.5 + 0.2, 0), float(e["dmg"]), crit, false, auto)
+	fx.number(at + Vector3(0, h * 0.5 + 0.2, 0), float(e["dmg"]), crit, false, auto, id)
 	if auto:
 		return   # 자동 스킬은 주인공 손을 멈추지 않는다(손맛 멈춤은 내 손으로 벤 것만)
 	if world.player.class_id != "berserker":
@@ -1134,13 +1231,23 @@ func _on_swing(e: Dictionary) -> void:
 	var h: Dictionary = hits[clampi(combo, 0, hits.size() - 1)]
 	var at := player_view.position
 	# g1.3.60: 평타 바닥 초승달은 옅은 바람 결만(칼 궤적 4겹이 주인공 — 기준서 §3-6, 캡처에서 납작한 띠로 보였음)
-	fx.slash(at, e["dir"], combo, float(h["range"]) + world.player.radius, float(h["arc"]), Color(0, 0, 0, 0), 1.9, 0.2)
+	var kit := KitView.of(player_view.model.weapon_kind) if player_view.model != null else {}
+	if kit.is_empty():   # 새 무기는 날이 그린 자국만(대검 길이로 뜬 흰 초승달이 무기와 따로 놀았음, 12-24)
+		fx.slash(at, e["dir"], combo, float(h["range"]) + world.player.radius, float(h["arc"]), Color(0, 0, 0, 0), 1.9, 0.2)
 	if combo >= hits.size() - 1:
 		skill_fx.swing_kick(at, e["dir"], float(h["range"]) + world.player.radius, int(e["hits"]) > 0)   # g1.3.60: 납작한 고리 대신 긁힌 호 + 흙먼지
 		# g1.3.111: 마지막 타 = 두 손 뛰어 내려찍기 → 칼이 박힌 앞 땅이 갈라지고 충격이 퍼진다
+		if not kit.is_empty() and not bool(kit.get("slam", false)):   # 찌르기·가위 베기로 끝나는 무기는 땅을 가르지 않는다
+			_shake_req = maxf(_shake_req, 0.14 if int(e["hits"]) > 0 else 0.06)
+			return
 		var d: Vector2 = e["dir"]
 		var fwd := Vector3(d.x, 0, d.y)
-		fx.fissure(at + fwd * 0.7, at + fwd * (float(h["range"]) + 0.3), 0.55)
+		if kit.is_empty():
+			fx.fissure(at + fwd * 0.7, at + fwd * (float(h["range"]) + 0.3), 0.55)
+		else:   # 도끼날이 박힌 자리에서 꺾이고 갈라져 나간 금(곧은 빛줄 대신)
+			var bite := at + fwd * 1.5
+			for a: float in [-0.7, 0.05, 0.8]:
+				path_fx.crack(bite, fwd.rotated(Vector3.UP, a), float(h["range"]) * (0.55 if a == 0.05 else 0.38), 0.09, 0.9)
 		fx.shock(at + fwd * 1.4, 2.0, 0.35)
 		_shake_req = maxf(_shake_req, 0.2 if int(e["hits"]) > 0 else 0.12)
 
@@ -1214,6 +1321,21 @@ func pick_enemy(screen_pos: Vector2) -> int:
 var _dt := 1.0 / 60.0
 
 
+## 던진 무기(방패·도끼)가 아직 날아다니나 — 그동안 손의 무기를 숨긴다(새 무기 KitView thrown).
+func _weapon_flying() -> bool:
+	var map: Dictionary = KitView.of(world.player.weapon).get("thrown", {})
+	if map.is_empty():
+		return false
+	for pr: Dictionary in world.combat.projectiles:
+		if str(pr["src"]) == "skill" and str(pr["style"]) == "spin_blade" and float(pr.get("age", 0.0)) < 1.6 \
+				and map.has(str((world.player.skills.get(pr["key"], {}) as Dictionary).get("id", ""))):
+			return true
+	for z: Dictionary in world.combat.zones:   # 쌍익 투척: 만난 두 도끼가 앞에서 돌다 손으로 돌아올 때까지
+		if str(z["kind"]) == "wing_vortex" and map.has(str((world.player.skills.get(z["key"], {}) as Dictionary).get("id", ""))):
+			return true
+	return false
+
+
 func render(alpha: float) -> void:
 	breath_fx.actor = player_view
 	if world.player.pour_n > _pour_seen:
@@ -1221,6 +1343,7 @@ func render(alpha: float) -> void:
 	_pour_seen = world.player.pour_n
 	_dt = clampf(get_process_delta_time(), 0.0, 0.1)
 	player_view.recall_on = world.recall_t >= 0.0
+	player_view.thrown_out = _weapon_flying()
 	player_view.render(alpha)
 	if hide_player:
 		player_view.visible = false
@@ -1237,6 +1360,13 @@ func render(alpha: float) -> void:
 	rune_fx.render(_dt)
 	form_fx.render(_dt)
 	staff_fx.render(_dt)
+	path_fx.render(_dt)
+	evo_fx.render(_dt)
+	art_fx.render(_dt)
+	axe_fx.render(_dt)
+	twin_fx.render(_dt)
+	turn_fx.render(_dt)
+	shield_fx.render(_dt)
 	HitchLog.add(&"이펙트", te)
 	te = Time.get_ticks_usec()
 	loot_view.hovered = hovered_loot
@@ -2328,7 +2458,7 @@ var _portal_light: OmniLight3D
 var _portal_sigil: ShaderMaterial
 var _portal_seal: ShaderMaterial
 var _portal_t := 0.0             ## 문이 선 뒤 지난 시간(처음 1.2초는 문양이 그려지며 열린다)
-var _recall_disc: MeshInstance3D ## 귀환을 모으는 동안 발밑에 새겨지는 룬 원(rune_seal, reveal = 모은 양)
+var _recall_disc: MeshInstance3D ## 귀환을 모으는 동안 발밑에 새겨지는 숨등의 룬 자국(rune_seal, reveal = 모은 양)
 var _recall_sigil: MeshInstance3D
 var _recall_motes: CPUParticles3D
 var _recall_light: OmniLight3D
@@ -2440,6 +2570,8 @@ func _build_recall_fx() -> void:
 	_recall_disc.mesh = pm
 	var dm := ShaderMaterial.new()
 	dm.shader = SEAL_SHADER
+	dm.set_shader_parameter("press", SkillFx.TEX_RUNE)
+	dm.set_shader_parameter("cell", Vector2(3, 1))   # 귀환 = 숨등의 룬
 	dm.set_shader_parameter("seed", 0.37)
 	dm.set_shader_parameter("scorch", 0.55)
 	_recall_disc.material_override = dm
@@ -2548,6 +2680,8 @@ func _make_portal() -> Node3D:
 	seal.mesh = pm
 	_portal_seal = ShaderMaterial.new()
 	_portal_seal.shader = SEAL_SHADER
+	_portal_seal.set_shader_parameter("press", SkillFx.TEX_RUNE)
+	_portal_seal.set_shader_parameter("cell", Vector2(3, 1))
 	_portal_seal.set_shader_parameter("seed", 0.61)
 	_portal_seal.set_shader_parameter("scorch", 0.4)
 	_portal_seal.set_shader_parameter("heat", 0.45)

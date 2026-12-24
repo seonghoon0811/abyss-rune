@@ -46,7 +46,7 @@ void fragment() {
 	g += (dist > 0.001 ? d / dist : vec2(0.0)) * ring * 0.35;
 	vec3 nv = (VIEW_MATRIX * vec4(g.x, 0.0, g.y, 0.0)).xyz;
 	NORMAL = normalize(NORMAL - nv);
-	float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
+	float fr = pow(abs(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0)), 4.0);
 	ALBEDO = vec3(0.012, 0.014, 0.017);
 	ROUGHNESS = 0.05;
 	METALLIC = 0.0;

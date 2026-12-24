@@ -11,7 +11,7 @@ uniform float fade = 1.0;
 void fragment() {
 	vec4 a = texture(albedo_tex, UV);
 	vec3 orm = texture(orm_tex, UV).rgb;
-	ALBEDO = a.rgb;
+	ALBEDO = a.rgb * vec3(0.5, 0.42, 0.34);
 	NORMAL_MAP = texture(normal_tex, UV).rgb;
 	NORMAL_MAP_DEPTH = 1.0;
 	AO = orm.r;

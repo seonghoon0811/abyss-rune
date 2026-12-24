@@ -350,6 +350,8 @@ func _hop_step(hp: Dictionary) -> void:
 		var d := (z["pos"] as Vector2).distance_to(pl.pos)
 		if d > float(p.get("reach", 12.0)):
 			continue
+		if p.has("near") and (z["pos"] as Vector2).distance_to(aim) > float(p["near"]):   # 자리 바꾸기: 커서 곁의 글자만(방금 떠난 자리로 되돌아가지 않게)
+			continue
 		var s := (z["pos"] as Vector2).distance_to(aim) + d * 0.5
 		if s < bs:
 			bs = s
@@ -384,6 +386,9 @@ func _hop_step(hp: Dictionary) -> void:
 
 func _hop_end(hp: Dictionary) -> void:
 	var p: Dictionary = hp["p"]
+	if bool(p.get("no_end", false)):   # 글자와 자리 바꾸기: 큰 진 없이, 떠난 자리에 글자를 남김
+		w.combat.forms.hop_done(p, hp)
+		return
 	var ed: Dictionary = p.get("end", {})
 	var pts: Array = hp["visited"]
 	pts = pts.duplicate()

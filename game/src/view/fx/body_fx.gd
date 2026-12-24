@@ -23,7 +23,7 @@ const LOOK := {
 	"rift_mother": {"col": Color(0.66, 0.36, 1.0), "core": ["head", 0.35, 0.05], "limbs": [["arm_l", "claw_l", 0.35], ["arm_r", "claw_r", 0.35]]},
 	"crystal_predator": {"col": Color(0.45, 0.82, 1.0), "core": ["mouth", 0.1, 0.0], "limbs": PAWS},
 	"lampkeeper": {"col": Color(0.52, 0.76, 1.0), "core": ["lantern", 0.0, 0.0], "limbs": ARMS},
-	"gatebearer": {"col": Color(0.74, 0.95, 0.36), "core": ["spine_03", 0.3, 0.05],
+	"gatebearer": {"col": Color(1.0, 0.56, 0.22), "core": ["spine_03", 0.3, 0.05],
 		"limbs": [["lowerarm_l", "hand_l", 0.3, Vector3(-0.27, 0.5, 0.36)], ["lowerarm_r", "hand_r", 0.3, Vector3(0.0, 0.0, 1.05)]]},
 }
 const PLAIN := {"col": Color(0.86, 0.84, 0.78), "core": ["", 0.0, 1.2], "limbs": ARMS}

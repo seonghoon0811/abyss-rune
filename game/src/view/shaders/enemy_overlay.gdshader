@@ -3,6 +3,7 @@
 // edge(g1.3.202): 어두운 땅에 묻히는 작은 몸·밤짐승의 늘 켜진 옅은 윤곽(종류마다 제 색, 주인공 테두리 0.5보다 약하게).
 shader_type spatial;
 render_mode blend_add, unshaded, cull_back, depth_draw_never, shadows_disabled, fog_disabled;
+stencil_mode write, compare_always, 2;   // 보이는 적 화소 표시: behind_foe가 제 몸 위에는 그리지 않게(g1.3.556)
 
 uniform float flash = 0.0;
 uniform float hover = 0.0;
@@ -48,8 +49,10 @@ void vertex() {
 }
 
 void fragment() {
-	float f = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 2.2);
-	float fe = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 2.6);
+	float facing = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
+	float f = pow(abs(1.0 - facing), 2.2);
+	// 거의 옆으로 선 면은 한 화소보다 얇아, 다 밝히면 판과 옷단 모서리에 하얀 점선이 생겼다(g1.3.562)
+	float fe = pow(abs(1.0 - facing), 2.6) * smoothstep(0.03, 0.22, facing);
 	vec3 c = flash_color.rgb * flash * (0.35 + 0.65 * f) + hover_color.rgb * hover * f * 0.9 + edge_color.rgb * (edge * fe + edge_top * smoothstep(0.1, 1.0, up));
 	if (rune >= 0.0) {
 		float h = (wy - base_y) / body_h;

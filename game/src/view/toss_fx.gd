@@ -31,7 +31,7 @@ static var _embers: Dictionary = {}
 
 func setup(kit: EnvKit) -> void:
 	_kit = kit
-	for m: String in ["nm_t_mill", "nm_t_ring", "nm_t_stone", "nm_t_urn", "nm_t_block", "rock_dark_b", "gk_shard", "mr_keg", "co_slug", "rm_egg", "bw_leaf", "cp_shard", "lk_lantern", "mine_cart", VIAL]:
+	for m: String in ["nm_t_mill", "nm_t_ring", "nm_t_stone", "nm_t_urn", "nm_t_block", "nm_t_bill", "nm_t_wheel", "rock_dark_b", "gk_shard", "mr_keg", "co_slug", "rm_egg", "bw_leaf", "cp_shard", "lk_lantern", "mine_cart", VIAL]:
 		_meshes(m)   # 싸움 도중에 불러와 끊기지 않게
 
 
@@ -221,7 +221,7 @@ static func _sheen() -> StandardMaterial3D:
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		mat.albedo_color = Color(0.74, 0.95, 0.36, 0.09)   # 어두운 방에서 윤곽만 뜨게(짙으면 문짝이 납작한 잿빛 판이 됐다)
+		mat.albedo_color = Color(1.0, 0.56, 0.22, 0.02 if Graphics.is_forward_plus() else 0.06)   # 어두운 방에서 윤곽만 뜨게. 고급 그리기는 빛을 더한 뒤 밝기를 옮겨 0.09면 납작한 주황 판이 됐다(g1.3.562)
 		_embers[-1.0] = mat
 	return _embers[-1.0]
 

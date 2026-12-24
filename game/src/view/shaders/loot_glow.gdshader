@@ -22,7 +22,7 @@ void fragment() {
 	float a;
 	if (mode == 1) {
 		float e = 1.0 - abs(UV.x * 2.0 - 1.0);
-		a = pow(e, 2.2) * pow(UV.y, 1.6);
+		a = pow(abs(e), 2.2) * pow(abs(UV.y), 1.6);
 	} else {
 		float d = length(UV * 2.0 - 1.0);
 		a = pow(clamp(1.0 - d, 0.0, 1.0), 1.8);
