@@ -181,7 +181,7 @@ func stone(at: Vector3, tall: float, lean: Vector3, life: float, delay := 0.0) -
 	if tall > 1.4:   # 큰 바위는 곁에 작은 조각을 달고 솟는다
 		var o := _flat_at(_rng.randf() * TAU)
 		stone(at + o * tall * 0.3, tall * _r(0.35, 0.6), o * _r(0.25, 0.6), life * 0.9, delay + 0.02)
-	_stones.append({"n": mi, "at": at, "h": tall, "w": tall * _r(0.8, 1.15), "up": (Vector3.UP + lean).normalized(), "yaw": _rng.randf() * TAU, "t": -delay, "life": life})
+	_stones.append({"n": mi, "at": at, "h": tall, "w": tall * _r(0.8, 1.15) * (1.0 - 0.45 * smoothstep(1.8, 4.0, tall)), "up": (Vector3.UP + lean).normalized(), "yaw": _rng.randf() * TAU, "t": -delay, "life": life})
 
 
 func _blade(f: float) -> Vector3:   ## 칼날 위 한 자리(0 칼밑 ~ 1 칼끝)
