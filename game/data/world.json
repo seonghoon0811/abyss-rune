@@ -1019,6 +1019,12 @@
   "zones": {
     "ash_01": {"z0": [1, 1], "z13": [1, 1], "w_ham": [1, 3], "w_north": [1, 3], "w_south": [1, 3], "w_mill": [3, 5], "w_orch": [3, 5], "w_hunt": [3, 5], "w_bridge": [4, 5], "w_war": [5, 6], "w_beacon": [5, 6], "w_burn": [5, 6], "w_post": [5, 6], "w_east": [6, 8]},
     "ash_02": {"z11": [5, 5], "m_light": [5, 5], "m_cross": [6, 7], "m_past": [6, 8], "m_farm": [6, 8], "m_pilg": [6, 8], "m_reed": [7, 9], "m_gate": [7, 9], "m_wall": [8, 10], "m_hill": [8, 10], "m_cart": [9, 11]},
+    "wood_01": {"t_gate": [19, 20], "t_glow": [19, 21], "t_blue": [20, 20], "t_hunt": [20, 22]},
+    "wood_02": {"t_gate": [19, 20], "t_blue": [20, 20], "t_hunt": [20, 22]},
+    "wood_03": {"t_glow": [19, 21], "t_giant": [20, 22], "t_spring": [21, 22], "t_ridge": [23, 24]},
+    "wood_04": {"t_glow": [19, 21], "t_blue": [20, 20], "t_giant": [20, 22], "t_hunt": [20, 22], "t_pond": [21, 22], "t_spring": [21, 22]},
+    "wood_05": {"t_giant": [20, 22], "t_spring": [21, 22], "t_iben": [22, 24], "t_ridge": [23, 24], "t_edge": [23, 24]},
+    "wood_06": {"t_pond": [21, 22], "t_spring": [21, 22], "t_iben": [22, 24], "t_quiet": [22, 23], "t_edge": [23, 24]},
     "ash_03": {"n_forest": [5, 7], "n_hunt": [6, 8], "n_ford": [5, 7], "n_wind": [6, 8], "n_field": [3, 5], "z12": [5, 5]},
     "ash_04": {"c_barr": [10, 12], "c_keep": [11, 13], "c_north": [11, 13], "c_town": [9, 12]},
     "ash_05": {"b_craft": [10, 12], "b_braz": [11, 13], "b_crypt": [13, 15], "b_out": [11, 13]},
