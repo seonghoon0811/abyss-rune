@@ -8,6 +8,7 @@ R={'vit':'/tmp/cand/vit','reom':'/tmp/cand/reom'}[kind]
 V=np.load(R+'/morphs/L1/Default.npy').astype(np.float64)
 for k,w in mor.items():
     z=np.load(f'{R}/morphs/L2/{k}.npz'); V[z['idx']]+=z['delta']*w
+np.save(out+'_V.npy',V)
 if kind=='vit':
     F=[list(dict.fromkeys(f.tolist())) for f in np.load(R+'/faces.npy')]
     me=bpy.data.meshes.new('h'); me.from_pydata(V.tolist(),[],[f for f in F if len(f)>=3]); o=bpy.data.objects.new('h',me); bpy.context.scene.collection.objects.link(o); sub=1
@@ -31,7 +32,8 @@ sc.display.shading.single_color=(0.72,0.66,0.6); sc.display.shading.show_cavity=
 sc.render.resolution_x=600; sc.render.resolution_y=700; sc.render.film_transparent=False; sc.view_settings.view_transform='Standard'
 w=bpy.data.worlds.new('w'); sc.world=w; w.color=(0.47,0.48,0.5)
 cam=bpy.data.cameras.new('c'); cam.lens=85; cam.sensor_fit='VERTICAL'; cam.sensor_height=24; co=bpy.data.objects.new('c',cam); sc.collection.objects.link(co); sc.camera=co
-for nm,ang in (('front',0),('34',35)):
+import os
+for nm,ang in ((('front',0),) if os.environ.get('FRONTONLY') else (('front',0),('34',35))):
     D=1.05; t=math.radians(ang)
     co.location=c+Vector((math.sin(t)*D, fy*math.cos(t)*D, 0.0))
     d=c-co.location; co.rotation_euler=d.to_track_quat('-Z','Y').to_euler()
