@@ -298,3 +298,29 @@ func test_everyone_has_own_build() -> void:
 		check(m.physique != null and m.lean != null and m.physique.get_index() > m.lean.get_index(), id + ": 몸집 보정이 켜진다")
 		check(not (foe["build"] as Dictionary).has("hem") or m.drape != null, id + ": 자락을 고친 이의 몸에는 드리운 천이 있다")
 		m.free()
+
+
+## 맞고 있는 이름 있는 적은 자리에서 멀어졌다고 돌아서서 생명을 되찾지 않는다. 손을 놓으면 돌아간다(g1.3.636).
+func test_named_do_not_reset_while_struck() -> void:
+	var data := GameData.load_default()
+	var nd: Dictionary = data.section("named")
+	var foe: Dictionary = nd["foes"]["vt_seven"]
+	var w := World.new(data, 3, "test_open")
+	var e := w.add_enemy(str(foe["kind"]), w.player.pos + Vector2(6, 0))
+	e.apply_named("vt_seven", foe, nd["tiers"][str(foe["tier"])])
+	w.player.hp_max = 1e6
+	w.player.hp = 1e6
+	e.home = e.pos + Vector2(e.leash * 1.4, 0)
+	e.wake()
+	e.hp = e.hp_max * 0.5
+	var left := false
+	for i in int(4.0 / w.dt):
+		if i % 60 == 0:
+			e.take_hit(1.0, Vector2.RIGHT, 0.0)
+		w.step(PlayerCmd.new())
+		left = left or e.state == Enemy.State.RETURN
+	check(not left and e.hp <= e.hp_max * 0.5, "맞는 동안은 자리를 벗어나도 싸운다(생명 %.0f%%)" % (100.0 * e.hp / e.hp_max))
+	for i in int(12.0 / w.dt):
+		w.step(PlayerCmd.new())
+		left = left or e.state == Enemy.State.RETURN
+	check(left, "손을 놓으면 제자리로 돌아간다")
