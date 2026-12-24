@@ -55,6 +55,8 @@ func _run() -> void:
 		return
 	if _a.has("gfx"):
 		(m.get("view") as WorldView).graphics.set_level(int(str(_a["gfx"])))
+		(m.get("view") as WorldView).apply_graphics()
+		root.msaa_3d = Viewport.MSAA_4X   # 소프트웨어 그리기는 상 단계의 2배를 못 해 꺼 버린다 → 가장 가까운 4배
 	w.player.iframe_t = 99999.0
 	var out := (e.pos - e.manner.post).normalized() if e.manner != null and e.manner.post != Vector2.INF else Vector2.RIGHT
 	w.player.place(e.pos + out * 9.5)
