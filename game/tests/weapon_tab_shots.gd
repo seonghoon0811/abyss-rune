@@ -71,7 +71,7 @@ func _run() -> void:
 	world.player.set_level(5, 0.0)
 	world.player.rebuild_skills()
 	var guard := 0
-	while not g.flags.has("kit_hx") and guard < 400:
+	while not (g.flags.has("kit_hx") and g.flags.has("kit_hvx")) and guard < 600:
 		guard += 1
 		await process_frame
 	print("받음 ", g.flags.keys(), " 소지품 ", g.bag.map(func(it: Dictionary) -> String: return str(it["name"])))

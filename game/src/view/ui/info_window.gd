@@ -1987,7 +1987,7 @@ func _draw_weapon_tab(r: Rect2) -> void:
 	var h := (r.size.y - foot - gap * float(list.size() - 1)) / maxf(float(list.size()), 1.0)
 	for i in list.size():
 		_weapon_row(Rect2(r.position.x, r.position.y + float(i) * (h + gap), r.size.x, minf(h, 112.0)), list[i])
-	_text(Vector2(r.position.x + 4.0, r.end.y - 8.0), "무기마다 무기 기술과 전직이 따로 있고, 룬 기술과 맺음 기술은 함께 쓴다", 13, UiKit.BONE_DIM)
+	_text(Vector2(r.position.x + 4.0, r.end.y - 8.0), "무기 스킬·전직: 무기별 구성 · 룬 스킬·궁극기: 모든 무기 공용", 13, UiKit.BONE_DIM)
 
 
 ## 소지품에서 이 무기 종류 가운데 점수가 가장 높은 것({} = 없음).
