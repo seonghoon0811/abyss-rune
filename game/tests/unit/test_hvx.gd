@@ -149,9 +149,9 @@ func test_hvx_table() -> void:
 			"%s: 레벨 %d · 룬빛 %d · 대기 %.1f" % [id, row[1], row[2], row[3]])
 		check(absf(float(a.get("time", 0.0)) - float(row[4])) < 0.01, "%s: 시간 %.2f" % [id, row[4]])
 		near(_sum(a), float(row[5]), 0.011, "%s: 한 적이 다 맞는 합 = 시트" % id)
-		check(str(a.get("weapon", "")) == "hvx" and bool(a.get("wip", false)), "%s: 대쇠뇌 · 연출 전(wip)" % id)
+		check(str(a.get("weapon", "")) == "hvx" and not a.has("wip"), "%s: 대쇠뇌 · 켜짐" % id)
 		check(str(a.get("icon_new", "")) != "" and str(a.get("desc", "")) != "", "%s: 새 그림 이름 · 설명" % id)
-		check(clips.has(StringName(id)), "%s: 동작 칸(장궁 것 빌림)" % id)
+		check(clips.has(StringName(id)), "%s: 동작 칸" % id)
 		if str(row[6]) != "":
 			var pid := str(row[6]).get_slice("/", 0)
 			var n := int(str(row[6]).get_slice("/", 1))
@@ -195,26 +195,24 @@ func test_hvx_table() -> void:
 	eq(int((kit.get("mark_burst", {}) as Dictionary).get("max", 0)), 3, "표식 적이 터지면 셋에게")
 
 
-## 받는 판(wip 꺼짐): 대쇠뇌 무기·기술이 없다.
-func test_shipped_has_no_hvx() -> void:
+## 받는 판(wip 꺼짐)에도 대쇠뇌가 있고, 첫 무기는 그대로 장궁.
+func test_shipped_has_hvx() -> void:
 	var was := GameData.wip_force
 	GameData.wip_force = false
 	var d := GameData.load_default()
 	GameData.wip_force = was
-	check(d.kits("hunter").has("bow") and not d.kits("hunter").has("hvx"), "받는 판: 대쇠뇌 없음")
+	check(d.kits("hunter").has("hvx"), "받는 판: 대쇠뇌 있음")
 	for id: String in IDS:
-		check(not (d.balance["classes"]["hunter"]["arts"] as Dictionary).has(id), "받는 판: %s 없음" % id)
+		check((d.balance["classes"]["hunter"]["arts"] as Dictionary).has(id), "받는 판: %s 있음" % id)
 	d.class_id = "hunter"
-	var w := World.new(d, 1, "test_open")
-	w.player.since_fight = 99.0
-	eq(w.request_weapon("hvx"), "없는 무기", "받는 판: 대쇠뇌로 못 바꿈")
+	eq(World.new(d, 1, "test_open").player.weapon, "bow", "받는 판: 첫 무기는 장궁")
 
 
-## 쥐면: 몸이 대쇠뇌(모양은 장궁을 빌림), 걸음 0.94배, 처음 칸 Q 섬멸 산탄.
+## 쥐면: 몸이 대쇠뇌, 걸음 0.94배, 처음 칸 Q 섬멸 산탄.
 func test_hold_hvx() -> void:
 	var w := _world()
 	eq(w.player.weapon, "heavy_crossbow", "쥔 무기 모양")
-	eq(WorldView.weapon_kind(w.player.weapon), "bow", "그림은 장궁을 빌림(연출 전)")
+	eq(WorldView.weapon_kind(w.player.weapon), "heavy_crossbow", "그림도 대쇠뇌")
 	near(w.player.speed, float(w.data.class_info()["player"]["speed"]) * 0.94, 0.01, "걸음 0.94배")
 	eq(str(w.player.skills[&"skill_q"]["id"]), "ubak", "Q 섬멸 산탄")
 	eq(w.data.weapon_trait("hunter", "hvx").get("name", ""), "터지는 표식", "무기 특성 글")

@@ -253,7 +253,7 @@ func test_gift_and_gear_is_weapon() -> void:
 	var at := g.bag.find_custom(func(it: Dictionary) -> bool: return str(it.get("kind", "")) == "dual_crossbow")
 	check(at >= 0, "소지품에 쌍석궁")
 	eq(g.bag.filter(func(it: Dictionary) -> bool: return str(it.get("kind", "")) == "dual_crossbow").size(), 1, "한 번만")
-	check(not g.flags.has("kit_hvx"), "아직 만드는 무기는 안 줌")
+	check(g.flags.has("kit_hvx"), "대쇠뇌도 같이 받음")
 	var bow := Gear.roll_item(d.balance["gear"], 5, "named", Rng.new(3), "hunter", d.balance["classes"], 9001, 2, "weapon", 2, {}, "bow")
 	bow["kind"] = "bow"
 	g.bag_add(bow)

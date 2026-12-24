@@ -514,7 +514,7 @@ func on_events(list: Array[Dictionary]) -> void:
 				_say("무기 교체가 끊겼습니다")
 			&"kit_gift":   # 직업의 다른 무기를 처음 받음(12-24)
 				show_banner("새 무기 · %s" % str(e["name"]), 2)
-				_say("소지품에 「%s」 추가 · 장착하면 무기 기술과 전직이 함께 바뀝니다" % str(e["name"]))
+				_say("소지품에 「%s」 추가 · 장착하면 무기 스킬과 전직이 함께 바뀝니다" % str(e["name"]))
 			&"path_chosen":   # 스킬 창 전직 탭에서 고름(g1.3.560)
 				show_banner("전직 · %s" % str(e["name"]), 2)
 				var sd: Dictionary = _world.data.skill_pool(_world.player.class_id).get(str(e["skill"]), {})

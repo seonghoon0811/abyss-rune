@@ -9,6 +9,8 @@
 shader_type spatial;
 render_mode blend_premul_alpha, unshaded, cull_front, depth_draw_never, depth_test_disabled, shadows_disabled, fog_disabled;
 
+#include "res://src/view/shaders/hero_gap.gdshaderinc"
+
 uniform sampler3D noise3 : filter_linear, repeat_enable;
 uniform int steps = 28;
 #if CURRENT_RENDERER != RENDERER_COMPATIBILITY
@@ -204,6 +206,23 @@ vec2 field(vec3 p) {
 		float smoke = smoothstep(0.5, 0.78, n.r) * smoothstep(0.35, 0.8, p.y) * (1.0 - smoothstep(0.85, 1.0, p.y)) * smoothstep(0.2, 1.4, lean) * (1.0 - smoothstep(0.8, 1.0, abs(z))) * (1.0 - x);
 		return vec2(d * 0.85 + smoke * 0.3 * v_c.g, d * (1.12 - 0.6 * p.y / max(h, 0.05)) * (0.2 + 1.05 * smoothstep(0.35, 0.8, f)));
 	}
+	if (kind == 11) {   // 퍼지는 불의 벽: 앞머리가 들쭉날쭉한 파도로 달려 나가고, 혀가 뒤로 눕고, 지나간 자리엔 낮은 불이 남는다
+		float rr = length(m.xz);
+		vec2 o = m.xz / max(rr, 0.01);
+		vec2 wob = nz(vec3(o.x * 0.55, age * 0.3, o.y * 0.55) + seed).rg;       // 방향마다 앞서고 뒤처진다
+		float front = age * v_c.b * (0.72 + 0.56 * wob.r);
+		float lag = front - rr + p.y * p.y * 0.4;
+		float h = (0.25 + 1.0 * smoothstep(0.3, 0.75, nz(vec3(o.x * 1.6, 0.4 + age * 0.5, o.y * 1.6) + seed.yzx).g)) * smoothstep(0.0, 0.12, age) * mix(1.0, 0.45, smoothstep(0.5, 2.6, lag));
+		vec2 n = nz(vec3(m.x * 0.4 - o.x * age * 2.0, m.y * 0.2 - age * 1.0, m.z * 0.4 - o.y * age * 2.0) + seed);
+		vec2 n2 = nz(vec3(m.x * 1.0 - o.x * age * 3.4, m.y * 0.5 - age * 2.1, m.z * 1.0 - o.y * age * 3.4) + seed.zxy);
+		float n3 = nz(vec3(m.x * 2.4, m.y * 1.0 - age * 2.6, m.z * 2.4) + seed.yxz).r;
+		float f = n.g * 0.5 + n2.g * 0.34 + n3 * 0.16;
+		float body = smoothstep(-0.1, 0.35, lag) * (1.0 - smoothstep(0.7, 3.4, lag));
+		float d = body * 0.8 + f - 0.74 - 0.5 * p.y / max(h, 0.05) - x * 0.7;
+		d = smoothstep(0.0, 0.2, d) * smoothstep(0.0, 0.25, body) * (1.0 - smoothstep(0.9, 1.0, rr / v_half.x));
+		float smoke = smoothstep(0.5, 0.78, n.r) * smoothstep(0.3, 0.7, p.y) * (1.0 - smoothstep(0.8, 1.0, p.y)) * body * (1.0 - x);
+		return vec2(d * 0.85 + smoke * 0.25 * v_c.g, d * (1.05 - 0.5 * p.y / max(h, 0.05) - 0.2 * smoothstep(0.0, 2.5, lag)) * (0.18 + 1.05 * smoothstep(0.38, 0.8, f)));
+	}
 	if (kind == 10) {   // 칼 셋이 도는 자리: 날마다 뒤로 끌리는 불꼬리
 		float rr = length(m.xz);
 		float back = mod(age * v_c.b - atan(m.z, m.x), 2.0943951);   // 날에서 뒤로 rad
@@ -321,6 +340,7 @@ void fragment() {
 			if (tr < 0.02) break;
 		}
 	}
-	ALBEDO = col;
-	ALPHA = 1.0 - tr;
+	float gap = v_c.r < 0.0 ? 1.0 : hero_gap(VERTEX, VIEW_MATRIX, 0.15);
+	ALBEDO = col * gap;
+	ALPHA = (1.0 - tr) * gap;
 }

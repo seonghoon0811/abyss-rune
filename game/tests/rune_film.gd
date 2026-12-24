@@ -19,7 +19,7 @@ var _only: Array[int] = []
 var _zoom := 0.8
 var _gfx := 2
 var _mark := true
-var _weapon := ""
+var _weapon := ""   ## 새 무기(sns·ga·da·hx·hvx)
 var _bare := false   ## 화면 글·막대 끔(이펙트만 볼 때)
 var _main: Node
 var _world: World
@@ -39,10 +39,10 @@ func _init() -> void:
 				_only.append(int(round(float(t) * FPS)))
 		elif arg.begins_with("--zoom="):
 			_zoom = float(v)
-		elif arg.begins_with("--gfx="):
-			_gfx = int(v)
 		elif arg.begins_with("--weapon="):
 			_weapon = v
+		elif arg.begins_with("--gfx="):
+			_gfx = int(v)
 		elif arg == "--bare":
 			_bare = true
 		elif arg == "--no-mark":
@@ -73,6 +73,9 @@ func _run() -> void:
 	if _bare:
 		(_main.get("hud") as Node).process_mode = Node.PROCESS_MODE_DISABLED
 		(_main.get("hud") as CanvasLayer).visible = false
+	if _weapon != "":
+		_world.player.since_fight = 99.0
+		_world.set_weapon(_weapon)
 	var ahead := Vector2(0.75, -1.0).normalized()
 	var stand := _open_spot(9.0, ahead)
 	for line in FileAccess.get_file_as_string(_list).split("\n", false):
@@ -113,6 +116,9 @@ func _film(stand: Vector2, ahead: Vector2, f: PackedStringArray) -> void:
 	g.mods[sid] = stones
 	g.path = ""   # 앞 장면의 전직이 남아 다른 갈래 기술을 막지 않게
 	if not hits:
+		for k: StringName in pl.skills.keys():   # 다른 칸에 이미 든 기술이면 그 칸을 비운다(「못 끼움」)
+			if k != &"skill_w" and str((pl.skills[k] as Dictionary).get("id", "")) == sid:
+				pl.equip_skill(k, "")
 		pl.equip_skill(&"skill_w", sid)
 	pl.rebuild_skills()
 	g.path = str((pl.skills.get(&"skill_w", {}) as Dictionary).get("path", ""))   # 전직 기술은 그 갈래여야 쓴다

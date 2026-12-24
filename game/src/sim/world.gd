@@ -54,7 +54,7 @@ const NAMED_BY_FACTION := {
 	"raiders": ["룬 낙인꾼 오르사", "약탈단 두목 가르크"],
 	"levy": ["셈이 빠른 조장 오드", "뽑는 조장 렌"],
 	"miners": ["갱도의 마지막 광부", "막장을 떠나지 못한 레그", "무너진 갱의 감독관"],
-	"vault": ["공방의 파수병 제7호", "꺼지지 않는 서기 이온", "룬 도관 관리인"],
+	"vault": ["번호를 부르는 파수병", "꺼지지 않는 서기 이온", "룬 도관 관리인"],
 	"rift": ["뒤틀린 순례자 엘다", "결정에 먹힌 사냥꾼", "균열을 기는 어미"],
 }
 ## 밝힌 귀환 등불: "지도id/등불id" → true. 판 안에서 유지(지도를 바꿔 다시 와도 켜져 있음).
@@ -980,7 +980,24 @@ func set_flag(key: String) -> void:
 	_apply_gates()
 	_spawn_due()
 	_lure_away(key)
+	_ease_packs(key)
 	places.on_flag(key)
+
+
+## 무리의 ease·end = 조건: ease가 켜지면 싸우다가도 무기를 내리고 제자리로 돌아가 서고, end가 켜지면 선 채로 멈춘다(공방의 제7호, 부탁 q_s05).
+func _ease_packs(key: String) -> void:
+	for pi: int in _packs:
+		var pk: Dictionary = _pack_specs.get(pi, {})
+		if key in [str(pk.get("ease", "")), str(pk.get("end", ""))]:
+			for m: Enemy in _packs[pi]:
+				_ease_foe(m, pk, false)
+
+
+func _ease_foe(m: Enemy, pk: Dictionary, here: bool) -> void:
+	m.stands = pk.has("ease")
+	if flags.has(str(pk.get("ease", "-"))):
+		m.ease(here)
+	m.ended = m.eased and flags.has(str(pk.get("end", "-")))
 
 
 ## 거점의 lure = {flag, n}: 그 조건이 켜지면 무리 n이 자리를 비운다(담 위에서 눈을 끌어 줌 — 대본 q_m03). 이름 있는 적의 무리는 남는다.
@@ -1405,6 +1422,7 @@ func _spawn_pack(pi: int, pk: Dictionary) -> void:
 		active.append(e)
 		_by_id[e.id] = e
 		members.append(e)
+		_ease_foe(e, pk, true)
 		if turns.covers(map.id, str(_pack_zone.get(pi, ""))):
 			turns.enlist(e)
 		if bool(pk.get("still", false)) and e.post == "":   # 징발군은 줄지어 서 있어도 다가오면 알아본다(g1.3.542)
@@ -4003,7 +4021,10 @@ func _tick_enemies() -> void:
 			events.push(&"boss_phase", {"id": e.id, "phase": e.phase, "name": str(e._phase().get("name", ""))})
 		if e.groggy_new:
 			e.groggy_new = false
-			events.push(&"boss_groggy", {"id": e.id, "pos": e.pos, "time": e.hurt_t, "why": e.daze_why})
+			if e.daze_why == "down":
+				events.push(&"enemy_bark", {"id": e.id, "when": "death", "faction": e.faction, "name": e.name, "named": e.named_id})
+			else:
+				events.push(&"boss_groggy", {"id": e.id, "pos": e.pos, "time": e.hurt_t, "why": e.daze_why})
 			_drop_enemy_pending(e.id)
 		_check_bark(e)
 	_tick_enemy_pending()
