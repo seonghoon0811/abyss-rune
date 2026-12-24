@@ -531,7 +531,9 @@ func ease(here := false) -> void:
 
 ## 순위(정예·네임드·보스) 배율. 정예는 종류 자체가 정예(거구 등)라 r이 비어 있어도 정예 배율을 받는다.
 func apply_rank(r: String, s: Dictionary, label: String) -> void:
-	if r == "":
+	if r == "" or r == "elite":   # 무리 표가 "elite"라고 적은 것도 같다(g1.3.557: 그때는 배율이 빠졌다)
+		if r == "elite":
+			rank = r
 		if rank == "elite":   # 정예는 종류가 정하지만 배율은 순위 표에서(시트 10 rank.정예, g1.3.221)
 			hp_max *= float(s.get("elite_hp", 1.0))
 			dmg *= float(s.get("elite_dmg", 1.0))

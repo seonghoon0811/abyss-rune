@@ -20,6 +20,7 @@ uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 #endif
 
 #include "res://src/view/shaders/add_space.gdshaderinc"
+#include "res://src/view/shaders/hero_gap.gdshaderinc"
 
 varying float v_x;
 varying vec3 v_k;
@@ -68,6 +69,7 @@ void fragment() {
 #endif
 	fire *= COLOR.rgb * (1.0 - smoothstep(0.6, 0.95, v_x));
 	vec3 sm = smoke * (0.35 + 1.5 * s.b * s.b);
+	fade *= hero_gap(VERTEX, VIEW_MATRIX, 0.12);
 	ALBEDO = fx_space(sm * a + fire) * fade;
 	ALPHA = a * fade;
 #if CURRENT_RENDERER != RENDERER_COMPATIBILITY

@@ -199,7 +199,7 @@ func _run(id: String, cls: String, sd: int) -> void:
 			if str(st.get("kind", "")) == "light" and pl.pos.distance_to(goal) < 2.0:
 				cmd.presses[&"interact"] = true
 			if ui >= 0 and pl.pos.distance_to(goal) < 3.0 and str(w.inter.items[ui]["what"]) != "npc":
-				if w.inter.use_i != ui and w.inter.want != ui and w.places.vigil.is_empty():
+				if w.inter.use_i != ui and w.inter.want != ui and w.places.vigil.is_empty() and fmod(w.time, 1.0) < 0.3:   # 누른 채로 있으면 손은 한 번만 누른 것이 된다
 					cmd.cursor = goal
 					cmd.use_id = ui
 					cmd.presses[&"interact"] = true

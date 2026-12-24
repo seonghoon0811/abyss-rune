@@ -38,13 +38,19 @@ func test_wip_arts_dropped() -> void:
 	var on := default_data()
 	var ids := _wip_ids(on)
 	check(ids.size() >= 18, "켠 판에 연출 전 기술 열여덟 이상(지금 %d)" % ids.size())
-	for id: String in ["hwatotbul", "deulbul", "hankal", "gareuma", "eoksu"]:
-		check(ids.has(id), "%s는 연출 전(wip)" % id)
-	# g1.3.562: 길잡이 전직 셋은 제 동작(405)·이펙트(PR 54)가 붙어 켬. 파수꾼 전직 넷은 이펙트가 몸을 가려 아직 wip
-	for id: String in ["saetbyeol", "oejul", "yeoubi"]:
-		check(not ids.has(id), "%s는 켜짐(연출 붙음)" % id)
-	# g1.3.404: 점등사 열은 제 동작(399)·이펙트(이펙트 스레드 PR 54)가 붙어 켬
-	for id: String in ["byeorak", "bandi", "sareoreum", "geuneul", "haetgwi", "jinggeomdari", "deungdae", "boreumdal", "ieumjul", "siltarae"]:
+	var classes: Dictionary = on.balance["classes"]
+	for cid: String in ["berserker", "hunter", "mage"]:   # 꺼진 것은 새 무기(검과 방패·양손도끼·쌍도끼·쌍석궁·대쇠뇌 — 모델·동작 전) 기술뿐
+		for pool: String in GameData.POOLS:
+			var pd: Dictionary = (classes[cid] as Dictionary).get(pool, {})
+			for id: String in pd:
+				var def: Variant = pd[id]
+				if def is Dictionary and bool((def as Dictionary).get("wip", false)):
+					check((def as Dictionary).has("weapon") or str((def as Dictionary).get("path", "")).get_slice(".", 0) in ["sns", "ga", "da", "hx", "hvx"],
+						"%s %s: 꺼진 기술은 새 무기 것" % [cid, id])
+	# g1.3.556: 길잡이 전직 셋은 제 동작(405)·이펙트(PR 54)가 붙어 켬.
+	# g1.3.562: 파수꾼 전직 넷도 — 이펙트 스레드가 몸을 가리던 불 벽·용암 판을 고침(n8oeog 5e619874), Forward+ 게임 화면으로 확인.
+	# 빗발꾼 둘째 기술 멸망의 화살비(eoksu)는 제 동작 h_rain(388) + 이펙트(같은 커밋)가 붙어 같이 켬 → 지금 꺼진 것은 새 무기 기술뿐
+	for id: String in ["saetbyeol", "oejul", "yeoubi", "hwatotbul", "deulbul", "hankal", "gareuma", "eoksu"]:
 		check(not ids.has(id), "%s는 켜짐(연출 붙음)" % id)
 	var off := _shipped()
 	eq(_wip_ids(off).size(), 0, "꺼진 판엔 연출 전 기술 없음")
@@ -54,12 +60,12 @@ func test_wip_arts_dropped() -> void:
 			check(not pool.has(id), "%s 기술 묶음에 %s 없음" % [cid, id])
 
 
-## 지팡이(g1.3.404): 기술 열다섯이 모두 연출이 붙어 꺼진 판(성훈 님이 받는 판)도 시트대로 — Q 뇌전 각인(레벨 1), 서리 각인은 레벨 3.
-## 예전(317~403)엔 꺼진 판만 Q 서리 각인(레벨 1) · W 잿불 각인으로 시작했다(wip_off).
-func test_mage_start_like_sheet() -> void:
-	for d: GameData in [_shipped(), default_data()]:
-		eq(str(d.loadout("mage")["skill_q"]), "byeorak", "Q = 뇌전 각인")
-		eq(int(d.skill_pool("mage")["doenseori"]["lv"]), 3, "서리 각인은 시트대로 레벨 3")
+## 점등사는 기술 열둘에 제 동작과 이펙트가 다 붙어(g1.3.508) 받는 판에서도 모두 나오고, 처음 칸이 시트대로다.
+func test_mage_all_on() -> void:
+	var off := _shipped()
+	eq(off.skill_pool("mage").size(), default_data().skill_pool("mage").size(), "점등사 기술 수 = 다 켠 판")
+	eq(str(off.loadout("mage")["skill_q"]), "byeorak", "Q = 뇌전 각인")
+	eq(int(off.skill_pool("mage")["doenseori"]["lv"]), 3, "서리 각인은 시트대로 레벨 3")
 
 
 ## 꺼진 판: 세 직업 모두 처음 칸이 모두 있는 기술이고, 레벨 1 주인공이 Q를 쓸 수 있다.
@@ -87,11 +93,11 @@ func test_shipped_loadouts_valid() -> void:
 func test_path_skills_absent() -> void:
 	var off := _shipped()
 	var paths: Dictionary = off.balance["growth"]["paths"]
-	for pid: String in ["gs.hwatotjigi"]:
+	for pid: String in ["sns.seongbyeokjigi"]:   # 새 무기 갈래(모델·동작 전)
 		var p: Dictionary = paths[pid]
 		var cid := str(p["cls"])
 		check(not off.skill_pool(cid).has(str(p["adv1"])), "%s 대표 기술 꺼짐" % pid)
-	# g1.3.404: 점등사 전직 기술은 연출이 붙어 켬 · g1.3.562: 길잡이 별잡이·빗발꾼 대표 기술(샛별 저격·광휘의 비)도 켬
-	for pid: String in ["staff.deungdaejigi", "staff.hoekjapi", "bow.byeoljapi", "bow.bitbalkkun"]:
+	# 점등사 전직(g1.3.404) · 길잡이 별잡이·빗발꾼(g1.3.556) · 파수꾼 화톳지기·가름꾼(g1.3.562) 대표 기술은 연출이 붙어 켬
+	for pid: String in ["staff.deungdaejigi", "staff.hoekjapi", "bow.byeoljapi", "bow.bitbalkkun", "gs.hwatotjigi", "gs.gareumkkun"]:
 		var p: Dictionary = paths[pid]
 		check(off.skill_pool(str(p["cls"])).has(str(p["adv1"])), "%s 대표 기술 켜짐" % pid)

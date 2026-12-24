@@ -237,7 +237,7 @@ func _explode(it: Dictionary) -> void:
 		_chain_at.append(now)
 	var sp := burst_spec(tier)
 	var r: float = sp[0]
-	var amt := float(it["hp"]) * float(sp[1])
+	var amt := float(it["hp"]) * float(sp[1]) * _g().rune_dmg("burst")
 	if bool(it["chain"]):
 		var b3: Dictionary = (cfg.get("nodes", {}) as Dictionary).get("str.burst3", {})
 		amt *= float(b3.get("chain_k", 0.5))
@@ -605,7 +605,7 @@ func on_combo_last() -> void:
 	if not w.player.skills.has(_echo_key):
 		return
 	_echo_ready = w.time + float(el.get("cd", 6.0))
-	w.echo_skill(_echo_key, float(el.get("k", 0.5)))
+	w.echo_skill(_echo_key, float(el.get("k", 0.5)) * _g().rune_dmg("echo"))
 
 
 ## 숨등을 부었다(Player.tick): 타오르는 숨등(체력 18 나) — 내 둘레 r m가 t초 탐(1초에 mul배, 다시 부으면 시간만 다시). 색 = 자동 룬 공명.
@@ -691,8 +691,14 @@ func _relay(from: Enemy, amt: float, r: float, n: int, skip: Dictionary, key: St
 			w.events.push(&"tree_arc", {"pts": pts, "src": src})
 
 
+## 효과 이름 → 등불 룬(장비 「○○의 룬 피해」가 곱해지는 자리).
+const HOW_RUNE := {"fire": "lamp", "empty": "runelight", "arc": "chain", "shock": "echo", "dodge_cut": "bladewind", "dodge_storm": "bladewind"}
+
+
 func _deal(o: Enemy, amt: float, from: Vector2, key: StringName, how: String, src := "auto") -> bool:
 	var dir := (o.pos - from).normalized() if o.pos.distance_squared_to(from) > 0.01 else Vector2.RIGHT
+	if HOW_RUNE.has(how):
+		amt *= _g().rune_dmg(HOW_RUNE[how])
 	var died := o.take_hit(amt, dir, 0.1, 0.0, 0.0, w.time)
 	w.wake_pack(o)
 	w.dmg_by[src] = float(w.dmg_by.get(src, 0.0)) + o.last_dmg
