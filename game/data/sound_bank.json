@@ -1,7 +1,7 @@
 {
   "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
   "count": 1269,
-  "files": 4969,
+  "files": 4948,
   "sounds": {
     "amb/bed/abbey": {
       "files": [
@@ -20135,450 +20135,363 @@
     },
     "boss/move_bq_pack": {
       "files": [
-        "res://assets/audio/enemy/hound/vo_spot/0.ogg",
-        "res://assets/audio/enemy/hound/vo_spot/1.ogg",
-        "res://assets/audio/enemy/hound/vo_spot/2.ogg",
-        "res://assets/audio/enemy/hound/vo_spot/3.ogg"
+        "res://assets/audio/boss/move_bq_pack/0.ogg",
+        "res://assets/audio/boss/move_bq_pack/1.ogg"
       ],
-      "bus": "Voice",
+      "bus": "SFX",
       "vol": 0,
       "pitch": 0.03,
       "max": 1,
       "pos": true,
       "loop": false,
-      "dist": 30,
+      "dist": 40,
       "cat": "boss",
-      "desc": "(임시: enemy/hound/vo_spot 소리를 빌림, 제 소리 만들 것)"
+      "desc": "바르크 무리 부르고 함께 물기: 긴 울음 → 멀리서 받는 울음 → 여럿이 달려와 물어뜯음"
     },
     "boss/move_bq_rush": {
       "files": [
-        "res://assets/audio/enemy/hound/vo_attack/0.ogg",
-        "res://assets/audio/enemy/hound/vo_attack/1.ogg",
-        "res://assets/audio/enemy/hound/vo_attack/2.ogg",
-        "res://assets/audio/enemy/hound/vo_attack/3.ogg",
-        "res://assets/audio/enemy/hound/vo_attack/4.ogg"
+        "res://assets/audio/boss/move_bq_rush/0.ogg",
+        "res://assets/audio/boss/move_bq_rush/1.ogg"
       ],
-      "bus": "Voice",
+      "bus": "SFX",
       "vol": 0,
       "pitch": 0.03,
       "max": 1,
       "pos": true,
       "loop": false,
-      "dist": 30,
+      "dist": 40,
       "cat": "boss",
-      "desc": "(임시: enemy/hound/vo_attack 소리를 빌림, 제 소리 만들 것)"
+      "desc": "바르크 송곳니 세우고 덮치기: 낮은 으르렁 → 달리는 발 → 한 번 묾"
     },
     "boss/move_bq_weave": {
       "files": [
-        "res://assets/audio/enemy/hound/vo_attack/0.ogg",
-        "res://assets/audio/enemy/hound/vo_attack/1.ogg",
-        "res://assets/audio/enemy/hound/vo_attack/2.ogg",
-        "res://assets/audio/enemy/hound/vo_attack/3.ogg",
-        "res://assets/audio/enemy/hound/vo_attack/4.ogg"
+        "res://assets/audio/boss/move_bq_weave/0.ogg",
+        "res://assets/audio/boss/move_bq_weave/1.ogg"
       ],
-      "bus": "Voice",
+      "bus": "SFX",
       "vol": 0,
       "pitch": 0.03,
       "max": 1,
       "pos": true,
       "loop": false,
-      "dist": 30,
+      "dist": 40,
       "cat": "boss",
-      "desc": "(임시: enemy/hound/vo_attack 소리를 빌림, 제 소리 만들 것)"
+      "desc": "바르크 이쪽저쪽 물기: 옆으로 튀는 발마다 짧게 묾"
     },
     "boss/move_cn_graze": {
       "files": [
-        "res://assets/audio/enemy/beast/vo_attack/0.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/1.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/2.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/3.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/4.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/5.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/6.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/7.ogg"
+        "res://assets/audio/boss/move_cn_graze/0.ogg",
+        "res://assets/audio/boss/move_cn_graze/1.ogg"
       ],
-      "bus": "Voice",
+      "bus": "SFX",
       "vol": 0,
       "pitch": 0.03,
       "max": 1,
       "pos": true,
       "loop": false,
-      "dist": 30,
+      "dist": 40,
       "cat": "boss",
-      "desc": "(임시: enemy/beast/vo_attack 소리를 빌림, 제 소리 만들 것)"
+      "desc": "잿불 짐승 불붙은 채 스치기: 털에 불이 붙고 → 달리며 불길이 지나감"
     },
     "boss/move_cn_shed": {
       "files": [
-        "res://assets/audio/enemy/beast/vo_attack/0.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/1.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/2.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/3.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/4.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/5.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/6.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/7.ogg"
+        "res://assets/audio/boss/move_cn_shed/0.ogg",
+        "res://assets/audio/boss/move_cn_shed/1.ogg"
       ],
-      "bus": "Voice",
+      "bus": "SFX",
       "vol": 0,
       "pitch": 0.03,
       "max": 1,
       "pos": true,
       "loop": false,
-      "dist": 30,
+      "dist": 40,
       "cat": "boss",
-      "desc": "(임시: enemy/beast/vo_attack 소리를 빌림, 제 소리 만들 것)"
+      "desc": "잿불 짐승 불씨 털기: 몸을 부르르 떨고 → 불씨가 후드득 떨어져 탐"
     },
     "boss/move_cn_spit": {
       "files": [
-        "res://assets/audio/enemy/beast/vo_attack/0.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/1.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/2.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/3.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/4.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/5.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/6.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/7.ogg"
+        "res://assets/audio/boss/move_cn_spit/0.ogg",
+        "res://assets/audio/boss/move_cn_spit/1.ogg"
       ],
-      "bus": "Voice",
+      "bus": "SFX",
       "vol": 0,
       "pitch": 0.03,
       "max": 1,
       "pos": true,
       "loop": false,
-      "dist": 30,
+      "dist": 40,
       "cat": "boss",
-      "desc": "(임시: enemy/beast/vo_attack 소리를 빌림, 제 소리 만들 것)"
+      "desc": "잿불 짐승 머금은 재 뱉기: 목에서 끓다가 → 뱉음 → 재가 퍽 터짐"
     },
     "boss/move_cr_drop": {
       "files": [
-        "res://assets/audio/enemy/carrion_crow/vo_attack/0.ogg",
-        "res://assets/audio/enemy/carrion_crow/vo_attack/1.ogg",
-        "res://assets/audio/enemy/carrion_crow/vo_attack/2.ogg",
-        "res://assets/audio/enemy/carrion_crow/vo_attack/3.ogg",
-        "res://assets/audio/enemy/carrion_crow/vo_attack/4.ogg"
+        "res://assets/audio/boss/move_cr_drop/0.ogg",
+        "res://assets/audio/boss/move_cr_drop/1.ogg"
       ],
-      "bus": "Voice",
+      "bus": "SFX",
       "vol": 0,
       "pitch": 0.03,
       "max": 1,
       "pos": true,
       "loop": false,
-      "dist": 30,
+      "dist": 40,
       "cat": "boss",
-      "desc": "(임시: enemy/carrion_crow/vo_attack 소리를 빌림, 제 소리 만들 것)"
+      "desc": "까마귀 그림자 위로 떨어지기: 날갯짓이 높이 멀어짐 → 고요 → 내리꽂힘"
     },
     "boss/move_cr_flock": {
       "files": [
-        "res://assets/audio/enemy/carrion_crow/vo_spot/0.ogg",
-        "res://assets/audio/enemy/carrion_crow/vo_spot/1.ogg",
-        "res://assets/audio/enemy/carrion_crow/vo_spot/2.ogg",
-        "res://assets/audio/enemy/carrion_crow/vo_spot/3.ogg"
+        "res://assets/audio/boss/move_cr_flock/0.ogg",
+        "res://assets/audio/boss/move_cr_flock/1.ogg"
       ],
-      "bus": "Voice",
+      "bus": "SFX",
       "vol": 0,
       "pitch": 0.03,
       "max": 1,
       "pos": true,
       "loop": false,
-      "dist": 30,
+      "dist": 40,
       "cat": "boss",
-      "desc": "(임시: enemy/carrion_crow/vo_spot 소리를 빌림, 제 소리 만들 것)"
+      "desc": "까마귀 떼 부르고 내리꽂기: 우는 소리에 여럿이 받음 → 날개가 한꺼번에 지나감"
     },
     "boss/move_cr_plume": {
       "files": [
-        "res://assets/audio/enemy/carrion_crow/vo_attack/0.ogg",
-        "res://assets/audio/enemy/carrion_crow/vo_attack/1.ogg",
-        "res://assets/audio/enemy/carrion_crow/vo_attack/2.ogg",
-        "res://assets/audio/enemy/carrion_crow/vo_attack/3.ogg",
-        "res://assets/audio/enemy/carrion_crow/vo_attack/4.ogg"
+        "res://assets/audio/boss/move_cr_plume/0.ogg",
+        "res://assets/audio/boss/move_cr_plume/1.ogg"
       ],
-      "bus": "Voice",
+      "bus": "SFX",
       "vol": 0,
       "pitch": 0.03,
       "max": 1,
       "pos": true,
       "loop": false,
-      "dist": 30,
+      "dist": 40,
       "cat": "boss",
-      "desc": "(임시: enemy/carrion_crow/vo_attack 소리를 빌림, 제 소리 만들 것)"
+      "desc": "까마귀 깃 날리기: 날개를 접었다 떨침 → 깃 다섯이 땅에 박힘"
     },
     "boss/move_cv_hops": {
       "files": [
-        "res://assets/audio/enemy/beast/vo_attack/0.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/1.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/2.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/3.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/4.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/5.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/6.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/7.ogg"
+        "res://assets/audio/boss/move_cv_hops/0.ogg",
+        "res://assets/audio/boss/move_cv_hops/1.ogg"
       ],
-      "bus": "Voice",
+      "bus": "SFX",
       "vol": 0,
       "pitch": 0.03,
       "max": 1,
       "pos": true,
       "loop": false,
-      "dist": 30,
+      "dist": 40,
       "cat": "boss",
-      "desc": "(임시: enemy/beast/vo_attack 소리를 빌림, 제 소리 만들 것)"
+      "desc": "벼랑 짐승 세 번 이어 튀기: 바위를 차는 발굽 → 떨어지며 들이받음, 셋"
     },
     "boss/move_cv_horn": {
       "files": [
-        "res://assets/audio/enemy/beast/vo_attack/0.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/1.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/2.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/3.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/4.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/5.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/6.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/7.ogg"
+        "res://assets/audio/boss/move_cv_horn/0.ogg",
+        "res://assets/audio/boss/move_cv_horn/1.ogg"
       ],
-      "bus": "Voice",
+      "bus": "SFX",
       "vol": 0,
       "pitch": 0.03,
       "max": 1,
       "pos": true,
       "loop": false,
-      "dist": 30,
+      "dist": 40,
       "cat": "boss",
-      "desc": "(임시: enemy/beast/vo_attack 소리를 빌림, 제 소리 만들 것)"
+      "desc": "벼랑 짐승 서서 뿔 내리찍기: 뒷발로 섬 → 뿔이 돌에 박힘"
     },
     "boss/move_cv_leap": {
       "files": [
-        "res://assets/audio/enemy/beast/vo_attack/0.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/1.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/2.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/3.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/4.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/5.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/6.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/7.ogg"
+        "res://assets/audio/boss/move_cv_leap/0.ogg",
+        "res://assets/audio/boss/move_cv_leap/1.ogg"
       ],
-      "bus": "Voice",
+      "bus": "SFX",
       "vol": 0,
       "pitch": 0.03,
       "max": 1,
       "pos": true,
       "loop": false,
-      "dist": 30,
+      "dist": 40,
       "cat": "boss",
-      "desc": "(임시: enemy/beast/vo_attack 소리를 빌림, 제 소리 만들 것)"
+      "desc": "벼랑 짐승 뛰어내리듯: 발굽이 땅을 차고 → 뜬 사이 바람 → 네 발로 떨어짐"
     },
     "boss/move_dn_drive": {
       "files": [
-        "res://assets/audio/enemy/beast_alpha/vo_spot/0.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_spot/1.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_spot/2.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_spot/3.ogg"
+        "res://assets/audio/boss/move_dn_drive/0.ogg",
+        "res://assets/audio/boss/move_dn_drive/1.ogg"
       ],
-      "bus": "Voice",
+      "bus": "SFX",
       "vol": 0,
       "pitch": 0.03,
       "max": 1,
       "pos": true,
       "loop": false,
-      "dist": 30,
+      "dist": 40,
       "cat": "boss",
-      "desc": "(임시: enemy/beast_alpha/vo_spot 소리를 빌림, 제 소리 만들 것)"
+      "desc": "굴의 어미 바닥 치고 몰아내기: 앞발로 바닥을 두 번 침 → 온몸으로 밀고 옴"
     },
     "boss/move_dn_maul": {
       "files": [
-        "res://assets/audio/enemy/beast_alpha/vo_attack/0.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/1.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/2.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/3.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/4.ogg"
+        "res://assets/audio/boss/move_dn_maul/0.ogg",
+        "res://assets/audio/boss/move_dn_maul/1.ogg"
       ],
-      "bus": "Voice",
+      "bus": "SFX",
       "vol": 0,
       "pitch": 0.03,
       "max": 1,
       "pos": true,
       "loop": false,
-      "dist": 30,
+      "dist": 40,
       "cat": "boss",
-      "desc": "(임시: enemy/beast_alpha/vo_attack 소리를 빌림, 제 소리 만들 것)"
+      "desc": "굴의 어미 서서 후려치기: 일어서는 숨 → 앞발 셋이 좌우로 떨어짐"
     },
     "boss/move_dn_press": {
       "files": [
-        "res://assets/audio/enemy/beast_alpha/vo_attack/0.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/1.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/2.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/3.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/4.ogg"
+        "res://assets/audio/boss/move_dn_press/0.ogg",
+        "res://assets/audio/boss/move_dn_press/1.ogg"
       ],
-      "bus": "Voice",
+      "bus": "SFX",
       "vol": 0,
       "pitch": 0.03,
       "max": 1,
       "pos": true,
       "loop": false,
-      "dist": 30,
+      "dist": 40,
       "cat": "boss",
-      "desc": "(임시: enemy/beast_alpha/vo_attack 소리를 빌림, 제 소리 만들 것)"
+      "desc": "굴의 어미 온몸으로 누르기: 몸이 기울며 끌리는 소리 → 깔아뭉갬"
     },
     "boss/move_er_dig": {
       "files": [
-        "res://assets/audio/enemy/chain_hound/vo_attack/0.ogg",
-        "res://assets/audio/enemy/chain_hound/vo_attack/1.ogg",
-        "res://assets/audio/enemy/chain_hound/vo_attack/2.ogg",
-        "res://assets/audio/enemy/chain_hound/vo_attack/3.ogg",
-        "res://assets/audio/enemy/chain_hound/vo_attack/4.ogg"
+        "res://assets/audio/boss/move_er_dig/0.ogg",
+        "res://assets/audio/boss/move_er_dig/1.ogg"
       ],
-      "bus": "Voice",
+      "bus": "SFX",
       "vol": 0,
       "pitch": 0.03,
       "max": 1,
       "pos": true,
       "loop": false,
-      "dist": 30,
+      "dist": 40,
       "cat": "boss",
-      "desc": "(임시: enemy/chain_hound/vo_attack 소리를 빌림, 제 소리 만들 것)"
+      "desc": "귀 큰 짐승 파헤쳐 뿌리기: 흙을 빠르게 긁다가 → 흙덩이가 흩어짐"
     },
     "boss/move_er_heel": {
       "files": [
-        "res://assets/audio/enemy/chain_hound/vo_attack/0.ogg",
-        "res://assets/audio/enemy/chain_hound/vo_attack/1.ogg",
-        "res://assets/audio/enemy/chain_hound/vo_attack/2.ogg",
-        "res://assets/audio/enemy/chain_hound/vo_attack/3.ogg",
-        "res://assets/audio/enemy/chain_hound/vo_attack/4.ogg"
+        "res://assets/audio/boss/move_er_heel/0.ogg",
+        "res://assets/audio/boss/move_er_heel/1.ogg"
       ],
-      "bus": "Voice",
+      "bus": "SFX",
       "vol": 0,
       "pitch": 0.03,
       "max": 1,
       "pos": true,
       "loop": false,
-      "dist": 30,
+      "dist": 40,
       "cat": "boss",
-      "desc": "(임시: enemy/chain_hound/vo_attack 소리를 빌림, 제 소리 만들 것)"
+      "desc": "귀 큰 짐승 뒤꿈치 물고 빠지기: 숨죽인 발 → 짧게 묾 → 달아나는 발"
     },
     "boss/move_er_twice": {
       "files": [
-        "res://assets/audio/enemy/chain_hound/vo_attack/0.ogg",
-        "res://assets/audio/enemy/chain_hound/vo_attack/1.ogg",
-        "res://assets/audio/enemy/chain_hound/vo_attack/2.ogg",
-        "res://assets/audio/enemy/chain_hound/vo_attack/3.ogg",
-        "res://assets/audio/enemy/chain_hound/vo_attack/4.ogg"
+        "res://assets/audio/boss/move_er_twice/0.ogg",
+        "res://assets/audio/boss/move_er_twice/1.ogg"
       ],
-      "bus": "Voice",
+      "bus": "SFX",
       "vol": 0,
       "pitch": 0.03,
       "max": 1,
       "pos": true,
       "loop": false,
-      "dist": 30,
+      "dist": 40,
       "cat": "boss",
-      "desc": "(임시: enemy/chain_hound/vo_attack 소리를 빌림, 제 소리 만들 것)"
+      "desc": "귀 큰 짐승 돌다가 두 번 스치기: 둘레를 도는 발 → 스치고 지나감, 두 번"
     },
     "boss/move_rd_jaw": {
       "files": [
-        "res://assets/audio/enemy/beast_alpha/vo_attack/0.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/1.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/2.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/3.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/4.ogg"
+        "res://assets/audio/boss/move_rd_jaw/0.ogg",
+        "res://assets/audio/boss/move_rd_jaw/1.ogg"
       ],
-      "bus": "Voice",
+      "bus": "SFX",
       "vol": 0,
       "pitch": 0.03,
       "max": 1,
       "pos": true,
       "loop": false,
-      "dist": 30,
+      "dist": 40,
       "cat": "boss",
-      "desc": "(임시: enemy/beast_alpha/vo_attack 소리를 빌림, 제 소리 만들 것)"
+      "desc": "갈대밭 긴 턱으로 훑기: 물을 가르며 → 턱이 덜컥 닫힘, 두 번"
     },
     "boss/move_rd_mud": {
       "files": [
-        "res://assets/audio/enemy/beast_alpha/vo_attack/0.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/1.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/2.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/3.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/4.ogg"
+        "res://assets/audio/boss/move_rd_mud/0.ogg",
+        "res://assets/audio/boss/move_rd_mud/1.ogg"
       ],
-      "bus": "Voice",
+      "bus": "SFX",
       "vol": 0,
       "pitch": 0.03,
       "max": 1,
       "pos": true,
       "loop": false,
-      "dist": 30,
+      "dist": 40,
       "cat": "boss",
-      "desc": "(임시: enemy/beast_alpha/vo_attack 소리를 빌림, 제 소리 만들 것)"
+      "desc": "갈대밭 진흙 후려 뿌리기: 꼬리로 진흙을 침 → 철퍽 떨어짐, 두 번"
     },
     "boss/move_rd_roll": {
       "files": [
-        "res://assets/audio/enemy/beast_alpha/vo_attack/0.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/1.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/2.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/3.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/4.ogg"
+        "res://assets/audio/boss/move_rd_roll/0.ogg",
+        "res://assets/audio/boss/move_rd_roll/1.ogg"
       ],
-      "bus": "Voice",
+      "bus": "SFX",
       "vol": 0,
       "pitch": 0.03,
       "max": 1,
       "pos": true,
       "loop": false,
-      "dist": 30,
+      "dist": 40,
       "cat": "boss",
-      "desc": "(임시: enemy/beast_alpha/vo_attack 소리를 빌림, 제 소리 만들 것)"
+      "desc": "갈대밭 엎드렸다 구르며 파고들기: 배를 끌다가 → 굴러 들이받음"
     },
     "boss/move_st_butt": {
       "files": [
-        "res://assets/audio/enemy/beast_alpha/vo_attack/0.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/1.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/2.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/3.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/4.ogg"
+        "res://assets/audio/boss/move_st_butt/0.ogg",
+        "res://assets/audio/boss/move_st_butt/1.ogg"
       ],
-      "bus": "Voice",
+      "bus": "SFX",
       "vol": 0,
       "pitch": 0.03,
       "max": 1,
       "pos": true,
       "loop": false,
-      "dist": 30,
+      "dist": 40,
       "cat": "boss",
-      "desc": "(임시: enemy/beast_alpha/vo_attack 소리를 빌림, 제 소리 만들 것)"
+      "desc": "소금 짐승 이마로 받아 올리기: 콧김 → 짧게 달려 받아 올림"
     },
     "boss/move_st_kick": {
       "files": [
-        "res://assets/audio/enemy/beast_alpha/vo_attack/0.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/1.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/2.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/3.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/4.ogg"
+        "res://assets/audio/boss/move_st_kick/0.ogg",
+        "res://assets/audio/boss/move_st_kick/1.ogg"
       ],
-      "bus": "Voice",
+      "bus": "SFX",
       "vol": 0,
       "pitch": 0.03,
       "max": 1,
       "pos": true,
       "loop": false,
-      "dist": 30,
+      "dist": 40,
       "cat": "boss",
-      "desc": "(임시: enemy/beast_alpha/vo_attack 소리를 빌림, 제 소리 만들 것)"
+      "desc": "소금 짐승 돌아서 뒷발로 차기: 몸을 돌리는 발 → 두 뒷발이 한꺼번에"
     },
     "boss/move_st_wall": {
       "files": [
-        "res://assets/audio/enemy/beast_alpha/vo_attack/0.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/1.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/2.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/3.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/4.ogg"
+        "res://assets/audio/boss/move_st_wall/0.ogg",
+        "res://assets/audio/boss/move_st_wall/1.ogg"
       ],
-      "bus": "Voice",
+      "bus": "SFX",
       "vol": 0,
       "pitch": 0.03,
       "max": 1,
       "pos": true,
       "loop": false,
-      "dist": 30,
+      "dist": 40,
       "cat": "boss",
-      "desc": "(임시: enemy/beast_alpha/vo_attack 소리를 빌림, 제 소리 만들 것)"
+      "desc": "소금 짐승 들이받고 또 받기: 발을 구르고 달려 받음, 물러섰다 또"
     },
     "device/auto_rush": {
       "files": [
@@ -20652,117 +20565,93 @@
     },
     "boss/move_rd_whip": {
       "files": [
-        "res://assets/audio/enemy/beast_alpha/vo_attack/0.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/1.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/2.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/3.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/4.ogg"
+        "res://assets/audio/boss/move_rd_whip/0.ogg",
+        "res://assets/audio/boss/move_rd_whip/1.ogg"
       ],
-      "bus": "Voice",
+      "bus": "SFX",
       "vol": 0,
       "pitch": 0.03,
       "max": 1,
       "pos": true,
       "loop": false,
-      "dist": 30,
+      "dist": 40,
       "cat": "boss",
-      "desc": "(임시: enemy/beast_alpha/vo_attack 소리를 빌림, 제 소리 만들 것)"
+      "desc": "갈대밭 긴 꼬리로 둘레 쓸기: 꼬리가 채찍처럼 한 바퀴"
     },
     "boss/move_cv_stamp": {
       "files": [
-        "res://assets/audio/enemy/beast/vo_attack/0.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/1.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/2.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/3.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/4.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/5.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/6.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/7.ogg"
+        "res://assets/audio/boss/move_cv_stamp/0.ogg",
+        "res://assets/audio/boss/move_cv_stamp/1.ogg"
       ],
-      "bus": "Voice",
+      "bus": "SFX",
       "vol": 0,
       "pitch": 0.03,
       "max": 1,
       "pos": true,
       "loop": false,
-      "dist": 30,
+      "dist": 40,
       "cat": "boss",
-      "desc": "(임시: enemy/beast/vo_attack 소리를 빌림, 제 소리 만들 것)"
+      "desc": "벼랑 짐승 발굽으로 바위 깨기: 바위가 쩍 갈라지고 → 조각이 셋 떨어짐"
     },
     "boss/move_dn_hurl": {
       "files": [
-        "res://assets/audio/enemy/beast_alpha/vo_attack/0.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/1.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/2.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/3.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/4.ogg"
+        "res://assets/audio/boss/move_dn_hurl/0.ogg",
+        "res://assets/audio/boss/move_dn_hurl/1.ogg"
       ],
-      "bus": "Voice",
+      "bus": "SFX",
       "vol": 0,
       "pitch": 0.03,
       "max": 1,
       "pos": true,
       "loop": false,
-      "dist": 30,
+      "dist": 40,
       "cat": "boss",
-      "desc": "(임시: enemy/beast_alpha/vo_attack 소리를 빌림, 제 소리 만들 것)"
+      "desc": "굴의 어미 돌을 끌어안아 던지기: 돌을 뜯어 올림 → 던지는 숨 → 부서짐"
     },
     "boss/move_cn_sweep": {
       "files": [
-        "res://assets/audio/enemy/beast/vo_attack/0.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/1.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/2.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/3.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/4.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/5.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/6.ogg",
-        "res://assets/audio/enemy/beast/vo_attack/7.ogg"
+        "res://assets/audio/boss/move_cn_sweep/0.ogg",
+        "res://assets/audio/boss/move_cn_sweep/1.ogg"
       ],
-      "bus": "Voice",
+      "bus": "SFX",
       "vol": 0,
       "pitch": 0.03,
       "max": 1,
       "pos": true,
       "loop": false,
-      "dist": 30,
+      "dist": 40,
       "cat": "boss",
-      "desc": "(임시: enemy/beast/vo_attack 소리를 빌림, 제 소리 만들 것)"
+      "desc": "잿불 짐승 불씨 뿜으며 훑기: 길게 내뿜는 숨을 따라 불씨가 넷"
     },
     "boss/move_st_slam": {
       "files": [
-        "res://assets/audio/enemy/beast_alpha/vo_attack/0.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/1.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/2.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/3.ogg",
-        "res://assets/audio/enemy/beast_alpha/vo_attack/4.ogg"
+        "res://assets/audio/boss/move_st_slam/0.ogg",
+        "res://assets/audio/boss/move_st_slam/1.ogg"
       ],
-      "bus": "Voice",
+      "bus": "SFX",
       "vol": 0,
       "pitch": 0.03,
       "max": 1,
       "pos": true,
       "loop": false,
-      "dist": 30,
+      "dist": 40,
       "cat": "boss",
-      "desc": "(임시: enemy/beast_alpha/vo_attack 소리를 빌림, 제 소리 만들 것)"
+      "desc": "소금 짐승 이마로 바닥 가르기: 이마가 바닥을 찍고 → 금이 앞으로 달려 나감"
     },
     "boss/move_cr_wing": {
       "files": [
-        "res://assets/audio/enemy/carrion_crow/vo_attack/0.ogg",
-        "res://assets/audio/enemy/carrion_crow/vo_attack/1.ogg",
-        "res://assets/audio/enemy/carrion_crow/vo_attack/2.ogg",
-        "res://assets/audio/enemy/carrion_crow/vo_attack/3.ogg",
-        "res://assets/audio/enemy/carrion_crow/vo_attack/4.ogg"
+        "res://assets/audio/boss/move_cr_wing/0.ogg",
+        "res://assets/audio/boss/move_cr_wing/1.ogg"
       ],
-      "bus": "Voice",
+      "bus": "SFX",
       "vol": 0,
       "pitch": 0.03,
       "max": 1,
       "pos": true,
       "loop": false,
-      "dist": 30,
+      "dist": 40,
       "cat": "boss",
-      "desc": "(임시: enemy/carrion_crow/vo_attack 소리를 빌림, 제 소리 만들 것)"
+      "desc": "까마귀 두 날개로 몰아치기: 큰 날개가 바람을 두 번 침"
     },
     "boss/move_bh_drill": {
       "files": [
@@ -20886,8 +20775,8 @@
     },
     "boss/move_palm_ask": {
       "files": [
-        "res://assets/audio/boss/move_deed_guard/0.ogg",
-        "res://assets/audio/boss/move_deed_guard/1.ogg"
+        "res://assets/audio/boss/move_palm_ask/0.ogg",
+        "res://assets/audio/boss/move_palm_ask/1.ogg"
       ],
       "bus": "SFX",
       "vol": 0,
@@ -20897,12 +20786,12 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_deed_guard를 빌림) 석축을 지키는 것 허가증을 내라는 손"
+      "desc": "손바닥 문지기 허가증을 내라는 손: 낮은 물음 → 손이 뻗어 나감 → 바닥을 침"
     },
     "boss/move_palm_bar": {
       "files": [
-        "res://assets/audio/boss/move_bw_plate_slam/0.ogg",
-        "res://assets/audio/boss/move_bw_plate_slam/1.ogg"
+        "res://assets/audio/boss/move_palm_bar/0.ogg",
+        "res://assets/audio/boss/move_palm_bar/1.ogg"
       ],
       "bus": "SFX",
       "vol": 0,
@@ -20912,12 +20801,12 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_bw_plate_slam를 빌림) 석축을 지키는 것 차단봉 내리기"
+      "desc": "손바닥 문지기 차단봉 내리기: 사슬이 풀리며 봉이 떨어짐 → 옆으로 쓸어 냄"
     },
     "boss/move_palm_shut": {
       "files": [
-        "res://assets/audio/boss/move_harok_press/0.ogg",
-        "res://assets/audio/boss/move_harok_press/1.ogg"
+        "res://assets/audio/boss/move_palm_shut/0.ogg",
+        "res://assets/audio/boss/move_palm_shut/1.ogg"
       ],
       "bus": "SFX",
       "vol": 0,
@@ -20927,12 +20816,12 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_harok_press를 빌림) 석축을 지키는 것 문 앞 막기"
+      "desc": "손바닥 문지기 문 앞 막기: 무거운 발 둘 → 두 손바닥이 땅을 덮음"
     },
     "boss/move_hard_dust": {
       "files": [
-        "res://assets/audio/boss/move_gnaw_spade/0.ogg",
-        "res://assets/audio/boss/move_gnaw_spade/1.ogg"
+        "res://assets/audio/boss/move_hard_dust/0.ogg",
+        "res://assets/audio/boss/move_hard_dust/1.ogg"
       ],
       "bus": "SFX",
       "vol": 0,
@@ -20942,12 +20831,12 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_gnaw_spade를 빌림) 외상꾼 하드 모래 한 줌"
+      "desc": "하드 모래 한 줌: 모래를 움켜 뿌림 → 그 틈에 찌름"
     },
     "boss/move_hard_debt": {
       "files": [
-        "res://assets/audio/boss/move_deed_pages/0.ogg",
-        "res://assets/audio/boss/move_deed_pages/1.ogg"
+        "res://assets/audio/boss/move_hard_debt/0.ogg",
+        "res://assets/audio/boss/move_hard_debt/1.ogg"
       ],
       "bus": "SFX",
       "vol": 0,
@@ -20957,12 +20846,12 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_deed_pages를 빌림) 외상꾼 하드 외상 쪽지 뿌리기"
+      "desc": "하드 외상 쪽지 뿌리기: 쪽지 묶음을 훑어 넘김 → 한 장씩 날아가 터짐"
     },
     "boss/move_hard_spike": {
       "files": [
-        "res://assets/audio/boss/move_bw_salute/0.ogg",
-        "res://assets/audio/boss/move_bw_salute/1.ogg"
+        "res://assets/audio/boss/move_hard_spike/0.ogg",
+        "res://assets/audio/boss/move_hard_spike/1.ogg"
       ],
       "bus": "SFX",
       "vol": 0,
@@ -20972,12 +20861,12 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_bw_salute를 빌림) 외상꾼 하드 연달아 찌르기"
+      "desc": "하드 연달아 찌르기: 짧은 숨마다 하나, 마지막은 길게"
     },
     "boss/move_coffin_swing": {
       "files": [
-        "res://assets/audio/boss/move_harok_turn/0.ogg",
-        "res://assets/audio/boss/move_harok_turn/1.ogg"
+        "res://assets/audio/boss/move_coffin_swing/0.ogg",
+        "res://assets/audio/boss/move_coffin_swing/1.ogg"
       ],
       "bus": "SFX",
       "vol": 0,
@@ -20987,12 +20876,12 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_harok_turn를 빌림) 관 끄는 자 관 뚜껑 휘두르기"
+      "desc": "관 메는 이 뚜껑 휘두르기: 두꺼운 널이 바람을 밀며 두 번"
     },
     "boss/move_coffin_drop": {
       "files": [
-        "res://assets/audio/boss/move_bw_log/0.ogg",
-        "res://assets/audio/boss/move_bw_log/1.ogg"
+        "res://assets/audio/boss/move_coffin_drop/0.ogg",
+        "res://assets/audio/boss/move_coffin_drop/1.ogg"
       ],
       "bus": "SFX",
       "vol": 0,
@@ -21002,27 +20891,27 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_bw_log를 빌림) 관 끄는 자 관 뚜껑 덮기"
+      "desc": "관 메는 이 뚜껑 덮기: 뚜껑이 삐걱 열림 → 쾅 덮임"
     },
     "boss/move_coffin_fall": {
       "files": [
-        "res://assets/audio/boss/move_mill_drop/0.ogg",
-        "res://assets/audio/boss/move_mill_drop/1.ogg"
+        "res://assets/audio/boss/move_coffin_fall/0.ogg",
+        "res://assets/audio/boss/move_coffin_fall/1.ogg"
       ],
       "bus": "SFX",
-      "vol": 1,
+      "vol": 0,
       "pitch": 0.03,
       "max": 1,
       "pos": true,
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_mill_drop를 빌림) 관 끄는 자 등으로 깔아뭉개기"
+      "desc": "관 메는 이 등으로 깔아뭉개기: 비틀거리는 발 → 관째 넘어감"
     },
     "boss/move_ion_write": {
       "files": [
-        "res://assets/audio/boss/move_deed_list/0.ogg",
-        "res://assets/audio/boss/move_deed_list/1.ogg"
+        "res://assets/audio/boss/move_ion_write/0.ogg",
+        "res://assets/audio/boss/move_ion_write/1.ogg"
       ],
       "bus": "SFX",
       "vol": 0,
@@ -21032,12 +20921,12 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_deed_list를 빌림) 탑의 서기 이온 이름 적기"
+      "desc": "이온 이름 적기: 펜촉이 돌을 긁어 세 줄을 그음"
     },
     "boss/move_ion_ink": {
       "files": [
-        "res://assets/audio/boss/move_ash_pool/0.ogg",
-        "res://assets/audio/boss/move_ash_pool/1.ogg"
+        "res://assets/audio/boss/move_ion_ink/0.ogg",
+        "res://assets/audio/boss/move_ion_ink/1.ogg"
       ],
       "bus": "SFX",
       "vol": 0,
@@ -21047,12 +20936,12 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_ash_pool를 빌림) 탑의 서기 이온 먹물 털기"
+      "desc": "이온 먹물 털기: 젖은 붓을 떨침 → 먹이 넷 떨어져 지글거림"
     },
     "boss/move_ion_strike": {
       "files": [
-        "res://assets/audio/boss/move_deed_seal/0.ogg",
-        "res://assets/audio/boss/move_deed_seal/1.ogg"
+        "res://assets/audio/boss/move_ion_strike/0.ogg",
+        "res://assets/audio/boss/move_ion_strike/1.ogg"
       ],
       "bus": "SFX",
       "vol": 0,
@@ -21062,13 +20951,12 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_deed_seal를 빌림) 탑의 서기 이온 이름 지우기"
+      "desc": "이온 이름 지우기: 길게 그어 지움 → 책을 덮어 내려침"
     },
     "boss/move_har_rake": {
       "files": [
-        "res://assets/audio/boss/move_orban_rake/0.ogg",
-        "res://assets/audio/boss/move_orban_rake/1.ogg",
-        "res://assets/audio/boss/move_orban_rake/2.ogg"
+        "res://assets/audio/boss/move_har_rake/0.ogg",
+        "res://assets/audio/boss/move_har_rake/1.ogg"
       ],
       "bus": "SFX",
       "vol": 0,
@@ -21076,15 +20964,14 @@
       "max": 1,
       "pos": true,
       "loop": false,
-      "dist": 50,
+      "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_orban_rake를 빌림) 재를 뒤집어쓴 순례자 하르 재 긁어 오기"
+      "desc": "하르 재 긁어 오기: 갈퀴가 돌바닥을 긁음 → 긁힌 줄에서 재가 터짐"
     },
     "boss/move_har_pour": {
       "files": [
-        "res://assets/audio/boss/move_orban_pot/0.ogg",
-        "res://assets/audio/boss/move_orban_pot/1.ogg",
-        "res://assets/audio/boss/move_orban_pot/2.ogg"
+        "res://assets/audio/boss/move_har_pour/0.ogg",
+        "res://assets/audio/boss/move_har_pour/1.ogg"
       ],
       "bus": "SFX",
       "vol": 0,
@@ -21092,14 +20979,14 @@
       "max": 1,
       "pos": true,
       "loop": false,
-      "dist": 50,
+      "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_orban_pot를 빌림) 재를 뒤집어쓴 순례자 하르 재 항아리 붓기"
+      "desc": "하르 재 항아리 붓기: 항아리가 기울며 재가 흘러내림 → 덩이 넷이 떨어짐"
     },
     "boss/move_har_stoke": {
       "files": [
-        "res://assets/audio/boss/move_wax_line/0.ogg",
-        "res://assets/audio/boss/move_wax_line/1.ogg"
+        "res://assets/audio/boss/move_har_stoke/0.ogg",
+        "res://assets/audio/boss/move_har_stoke/1.ogg"
       ],
       "bus": "SFX",
       "vol": 0,
@@ -21109,12 +20996,12 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_wax_line를 빌림) 재를 뒤집어쓴 순례자 하르 묻힌 불 들추기"
+      "desc": "하르 묻힌 불 들추기: 부지깽이로 쑤심 → 묻힌 불이 차례로 솟음"
     },
     "boss/move_rail_two": {
       "files": [
-        "res://assets/audio/boss/move_bw_chop/0.ogg",
-        "res://assets/audio/boss/move_bw_chop/1.ogg"
+        "res://assets/audio/boss/move_rail_two/0.ogg",
+        "res://assets/audio/boss/move_rail_two/1.ogg"
       ],
       "bus": "SFX",
       "vol": 0,
@@ -21124,12 +21011,12 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_bw_chop를 빌림) 갱도의 마지막 광부 철길 메"
+      "desc": "철길 메: 쇠메가 레일을 때려 길게 욺 → 옆으로 쓸어 침"
     },
     "boss/move_rail_wheel": {
       "files": [
-        "res://assets/audio/boss/move_mill_roll/0.ogg",
-        "res://assets/audio/boss/move_mill_roll/1.ogg"
+        "res://assets/audio/boss/move_rail_wheel/0.ogg",
+        "res://assets/audio/boss/move_rail_wheel/1.ogg"
       ],
       "bus": "SFX",
       "vol": 0,
@@ -21139,27 +21026,27 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_mill_roll를 빌림) 갱도의 마지막 광부 광차 바퀴 굴리기"
+      "desc": "광차 바퀴 굴리기: 바퀴를 굴려 보냄 → 덜컹덜컹 튀며 멀어짐"
     },
     "boss/move_rail_golf": {
       "files": [
-        "res://assets/audio/boss/move_boulder/0.ogg",
-        "res://assets/audio/boss/move_boulder/1.ogg"
+        "res://assets/audio/boss/move_rail_golf/0.ogg",
+        "res://assets/audio/boss/move_rail_golf/1.ogg"
       ],
       "bus": "SFX",
-      "vol": 1,
+      "vol": 0,
       "pitch": 0.03,
       "max": 1,
       "pos": true,
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_boulder를 빌림) 갱도의 마지막 광부 돌더미 쳐 날리기"
+      "desc": "돌더미 쳐 날리기: 메를 뒤로 크게 뺐다 침 → 돌 셋이 떨어짐"
     },
     "boss/move_roen_thrust": {
       "files": [
-        "res://assets/audio/boss/move_bw_salute/0.ogg",
-        "res://assets/audio/boss/move_bw_salute/1.ogg"
+        "res://assets/audio/boss/move_roen_thrust/0.ogg",
+        "res://assets/audio/boss/move_roen_thrust/1.ogg"
       ],
       "bus": "SFX",
       "vol": 0,
@@ -21169,12 +21056,12 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_bw_salute를 빌림) 갑옷에 먹힌 로엔 세 번 찌르기"
+      "desc": "로엔 세 번 찌르기: 갑옷이 삐걱이며 한 발마다 창끝이 나감"
     },
     "boss/move_roen_knock": {
       "files": [
-        "res://assets/audio/boss/move_bw_last_bell/0.ogg",
-        "res://assets/audio/boss/move_bw_last_bell/1.ogg"
+        "res://assets/audio/boss/move_roen_knock/0.ogg",
+        "res://assets/audio/boss/move_roen_knock/1.ogg"
       ],
       "bus": "SFX",
       "vol": 0,
@@ -21184,12 +21071,12 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_bw_last_bell를 빌림) 갑옷에 먹힌 로엔 문 두드리기"
+      "desc": "로엔 문 두드리기: 갑옷 주먹으로 바닥을 세 번 → 울림이 고리로 번짐"
     },
     "boss/move_roen_bar": {
       "files": [
-        "res://assets/audio/boss/move_harok_turn/0.ogg",
-        "res://assets/audio/boss/move_harok_turn/1.ogg"
+        "res://assets/audio/boss/move_roen_bar/0.ogg",
+        "res://assets/audio/boss/move_roen_bar/1.ogg"
       ],
       "bus": "SFX",
       "vol": 0,
@@ -21199,12 +21086,12 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_harok_turn를 빌림) 갑옷에 먹힌 로엔 빗장 휘두르기"
+      "desc": "로엔 빗장 휘두르기: 긴 쇠빗장이 낮게 두 번 쓸고 감"
     },
     "boss/move_ferry_row": {
       "files": [
-        "res://assets/audio/boss/move_torv_drag/0.ogg",
-        "res://assets/audio/boss/move_torv_drag/1.ogg"
+        "res://assets/audio/boss/move_ferry_row/0.ogg",
+        "res://assets/audio/boss/move_ferry_row/1.ogg"
       ],
       "bus": "SFX",
       "vol": 0,
@@ -21214,12 +21101,12 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_torv_drag를 빌림) 그물에 걸린 사공 노 젓기"
+      "desc": "나루지기 노 젓기: 노가 물을 뜨듯 세 번 크게 돎"
     },
     "boss/move_ferry_net": {
       "files": [
-        "res://assets/audio/boss/move_bw_haul/0.ogg",
-        "res://assets/audio/boss/move_bw_haul/1.ogg"
+        "res://assets/audio/boss/move_ferry_net/0.ogg",
+        "res://assets/audio/boss/move_ferry_net/1.ogg"
       ],
       "bus": "SFX",
       "vol": 0,
@@ -21229,27 +21116,27 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_bw_haul를 빌림) 그물에 걸린 사공 그물 던지기"
+      "desc": "나루지기 그물 던지기: 젖은 그물이 펼쳐짐 → 추가 떨어짐 → 잡아끎"
     },
     "boss/move_ferry_tide": {
       "files": [
-        "res://assets/audio/boss/move_ash_wave/0.ogg",
-        "res://assets/audio/boss/move_ash_wave/1.ogg"
+        "res://assets/audio/boss/move_ferry_tide/0.ogg",
+        "res://assets/audio/boss/move_ferry_tide/1.ogg"
       ],
       "bus": "SFX",
-      "vol": 1,
+      "vol": 0,
       "pitch": 0.03,
       "max": 1,
       "pos": true,
       "loop": false,
-      "dist": 44,
+      "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_ash_wave를 빌림) 그물에 걸린 사공 물살 밀기"
+      "desc": "나루지기 물살 밀기: 노를 깊이 박음 → 물이 밀려와 부딪힘"
     },
     "boss/move_link_burst": {
       "files": [
-        "res://assets/audio/boss/move_bren_chain/0.ogg",
-        "res://assets/audio/boss/move_bren_chain/1.ogg"
+        "res://assets/audio/boss/move_link_burst/0.ogg",
+        "res://assets/audio/boss/move_link_burst/1.ogg"
       ],
       "bus": "SFX",
       "vol": 0,
@@ -21259,12 +21146,12 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_bren_chain를 빌림) 사슬을 먹은 자 삼킨 사슬 토하기"
+      "desc": "사슬 먹는 자 토하기: 목에서 사슬이 끓음 → 네 갈래로 터져 나옴, 두 번"
     },
     "boss/move_link_ball": {
       "files": [
-        "res://assets/audio/boss/move_bw_haul/0.ogg",
-        "res://assets/audio/boss/move_bw_haul/1.ogg"
+        "res://assets/audio/boss/move_link_ball/0.ogg",
+        "res://assets/audio/boss/move_link_ball/1.ogg"
       ],
       "bus": "SFX",
       "vol": 0,
@@ -21274,12 +21161,12 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_bw_haul를 빌림) 사슬을 먹은 자 쇳덩이 메치기"
+      "desc": "사슬 먹는 자 쇳덩이 메치기: 사슬이 팽팽해짐 → 쇳덩이가 땅을 침, 두 번"
     },
     "boss/move_link_roll": {
       "files": [
-        "res://assets/audio/boss/move_bw_plate/0.ogg",
-        "res://assets/audio/boss/move_bw_plate/1.ogg"
+        "res://assets/audio/boss/move_link_roll/0.ogg",
+        "res://assets/audio/boss/move_link_roll/1.ogg"
       ],
       "bus": "SFX",
       "vol": 0,
@@ -21289,12 +21176,12 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_bw_plate를 빌림) 사슬을 먹은 자 사슬 감고 들이받기"
+      "desc": "사슬 먹는 자 감고 들이받기: 사슬을 몸에 감음 → 쇠를 끌며 들이받음"
     },
     "boss/move_tol_pick": {
       "files": [
-        "res://assets/audio/boss/move_bw_chop/0.ogg",
-        "res://assets/audio/boss/move_bw_chop/1.ogg"
+        "res://assets/audio/boss/move_tol_pick/0.ogg",
+        "res://assets/audio/boss/move_tol_pick/1.ogg"
       ],
       "bus": "SFX",
       "vol": 0,
@@ -21304,12 +21191,12 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_bw_chop를 빌림) 톨 박자 맞춰 찍기"
+      "desc": "톨 박자 맞춰 찍기: 같은 박자로 두 번 찍고, 셋째는 깊이 박혀 돌이 갈라짐"
     },
     "boss/move_tol_dig": {
       "files": [
-        "res://assets/audio/boss/move_chisel3/0.ogg",
-        "res://assets/audio/boss/move_chisel3/1.ogg"
+        "res://assets/audio/boss/move_tol_dig/0.ogg",
+        "res://assets/audio/boss/move_tol_dig/1.ogg"
       ],
       "bus": "SFX",
       "vol": 0,
@@ -21319,12 +21206,12 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_chisel3를 빌림) 톨 옆으로 파 들어가기"
+      "desc": "톨 옆으로 파 들어가기: 곡괭이가 옆벽을 길게 긁음 → 파낸 자리를 찍음"
     },
     "boss/move_tol_shove": {
       "files": [
-        "res://assets/audio/boss/move_bw_plate/0.ogg",
-        "res://assets/audio/boss/move_bw_plate/1.ogg"
+        "res://assets/audio/boss/move_tol_shove/0.ogg",
+        "res://assets/audio/boss/move_tol_shove/1.ogg"
       ],
       "bus": "SFX",
       "vol": 0,
@@ -21334,28 +21221,27 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_bw_plate를 빌림) 톨 비키라고 떠밀기"
+      "desc": "톨 떠밀기: 비키라는 고함 → 등에 진 돌판째 밀쳐 냄"
     },
     "boss/move_tol_hear": {
       "files": [
-        "res://assets/audio/boss/move_quarry_fall/0.ogg",
-        "res://assets/audio/boss/move_quarry_fall/1.ogg"
+        "res://assets/audio/boss/move_tol_hear/0.ogg",
+        "res://assets/audio/boss/move_tol_hear/1.ogg"
       ],
       "bus": "SFX",
-      "vol": 2,
+      "vol": 0,
       "pitch": 0.03,
       "max": 1,
       "pos": true,
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_quarry_fall를 빌림) 톨 벽 너머 듣기"
+      "desc": "톨 벽 너머 듣기: 돌을 똑똑 두드림 → 고요 → 받는 두드림마다 천장이 떨어짐"
     },
     "boss/move_odd_fuse": {
       "files": [
-        "res://assets/audio/boss/move_orban_pot/0.ogg",
-        "res://assets/audio/boss/move_orban_pot/1.ogg",
-        "res://assets/audio/boss/move_orban_pot/2.ogg"
+        "res://assets/audio/boss/move_odd_fuse/0.ogg",
+        "res://assets/audio/boss/move_odd_fuse/1.ogg"
       ],
       "bus": "SFX",
       "vol": 0,
@@ -21363,15 +21249,14 @@
       "max": 1,
       "pos": true,
       "loop": false,
-      "dist": 50,
+      "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_orban_pot를 빌림) 오드 심지 길 깔기"
+      "desc": "오드 심지 길 깔기: 막대로 줄을 긋고 심지에 불이 붙음 → 터짐이 꺾어 가며 멀어짐"
     },
     "boss/move_odd_pocket": {
       "files": [
-        "res://assets/audio/boss/move_orban_pot/0.ogg",
-        "res://assets/audio/boss/move_orban_pot/1.ogg",
-        "res://assets/audio/boss/move_orban_pot/2.ogg"
+        "res://assets/audio/boss/move_odd_pocket/0.ogg",
+        "res://assets/audio/boss/move_odd_pocket/1.ogg"
       ],
       "bus": "SFX",
       "vol": 0,
@@ -21379,29 +21264,29 @@
       "max": 1,
       "pos": true,
       "loop": false,
-      "dist": 50,
+      "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_orban_pot를 빌림) 오드 주머니째 던지기"
+      "desc": "오드 주머니째 던지기: 심지가 치직 타는 주머니를 던짐 → 크게 터지고 조각이 또 터짐"
     },
     "boss/move_odd_wall": {
       "files": [
-        "res://assets/audio/boss/move_quarry_fall/0.ogg",
-        "res://assets/audio/boss/move_quarry_fall/1.ogg"
+        "res://assets/audio/boss/move_odd_wall/0.ogg",
+        "res://assets/audio/boss/move_odd_wall/1.ogg"
       ],
       "bus": "SFX",
-      "vol": 2,
+      "vol": 0,
       "pitch": 0.03,
       "max": 1,
       "pos": true,
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_quarry_fall를 빌림) 오드 벽 무너뜨리기"
+      "desc": "오드 벽 무너뜨리기: 막대를 금에 박고 매달림 → 돌이 우지끈 → 벽이 쏟아짐"
     },
     "boss/move_odd_ram": {
       "files": [
-        "res://assets/audio/boss/move_well_thrust/0.ogg",
-        "res://assets/audio/boss/move_well_thrust/1.ogg"
+        "res://assets/audio/boss/move_odd_ram/0.ogg",
+        "res://assets/audio/boss/move_odd_ram/1.ogg"
       ],
       "bus": "SFX",
       "vol": 0,
@@ -21411,43 +21296,42 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_well_thrust를 빌림) 오드 다짐 막대로 찌르기"
+      "desc": "오드 다짐 막대로 찌르기: 구멍을 다지듯 짧게 둘 → 깊게 하나"
     },
     "boss/move_twice_ghost": {
       "files": [
-        "res://assets/audio/boss/move_charge_s/0.ogg",
-        "res://assets/audio/boss/move_charge_s/1.ogg"
+        "res://assets/audio/boss/move_twice_ghost/0.ogg",
+        "res://assets/audio/boss/move_twice_ghost/1.ogg"
       ],
       "bus": "SFX",
-      "vol": 0.0,
+      "vol": 0,
       "pitch": 0.03,
       "max": 1,
       "pos": true,
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_charge_s를 빌림) 두 번 죽은 거구 먼저 달리는 흐린 몸"
+      "desc": "거구 먼저 달리는 흐린 몸: 멀리서 울리는 발과 부딪힘 → 같은 소리가 크게 다시"
     },
     "boss/move_twice_slam": {
       "files": [
-        "res://assets/audio/boss/move_smash_s/0.ogg",
-        "res://assets/audio/boss/move_smash_s/1.ogg",
-        "res://assets/audio/boss/move_smash_s/2.ogg"
+        "res://assets/audio/boss/move_twice_slam/0.ogg",
+        "res://assets/audio/boss/move_twice_slam/1.ogg"
       ],
       "bus": "SFX",
-      "vol": 0.0,
+      "vol": 0,
       "pitch": 0.03,
       "max": 1,
       "pos": true,
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_smash_s를 빌림) 두 번 죽은 거구 제 무덤에 말뚝 박기"
+      "desc": "거구 제 무덤에 말뚝 박기: 말뚝이 땅에 박힘 → 메아리처럼 하나 더"
     },
     "boss/move_twice_split": {
       "files": [
-        "res://assets/audio/boss/move_many_hands/0.ogg",
-        "res://assets/audio/boss/move_many_hands/1.ogg"
+        "res://assets/audio/boss/move_twice_split/0.ogg",
+        "res://assets/audio/boss/move_twice_split/1.ogg"
       ],
       "bus": "SFX",
       "vol": 0,
@@ -21457,12 +21341,12 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_many_hands를 빌림) 두 번 죽은 거구 갈라져 덮치기"
+      "desc": "거구 갈라져 덮치기: 뼈가 갈라지는 소리 → 흐린 몸 둘이 지나감 → 진짜가 크게 휘두름"
     },
     "boss/move_twice_rise": {
       "files": [
-        "res://assets/audio/boss/move_grave_wake/0.ogg",
-        "res://assets/audio/boss/move_grave_wake/1.ogg"
+        "res://assets/audio/boss/move_twice_rise/0.ogg",
+        "res://assets/audio/boss/move_twice_rise/1.ogg"
       ],
       "bus": "SFX",
       "vol": 0,
@@ -21472,12 +21356,12 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_grave_wake를 빌림) 두 번 죽은 거구 죽은 척 일어나기"
+      "desc": "거구 죽은 척 일어나기: 무너지는 소리 → 고요 → 뼈가 맞춰지며 솟아오름"
     },
     "boss/move_rope_ward": {
       "files": [
-        "res://assets/audio/boss/move_bren_chain/0.ogg",
-        "res://assets/audio/boss/move_bren_chain/1.ogg"
+        "res://assets/audio/boss/move_rope_ward/0.ogg",
+        "res://assets/audio/boss/move_rope_ward/1.ogg"
       ],
       "bus": "SFX",
       "vol": 0,
@@ -21487,12 +21371,12 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_bren_chain를 빌림) 조사대장 밧줄 치기"
+      "desc": "조사대장 밧줄 치기: 밧줄이 풀려 두 줄로 바닥을 때림 → 가운데 한 줄"
     },
     "boss/move_surv_turn": {
       "files": [
-        "res://assets/audio/boss/move_pole_sweep/0.ogg",
-        "res://assets/audio/boss/move_pole_sweep/1.ogg"
+        "res://assets/audio/boss/move_surv_turn/0.ogg",
+        "res://assets/audio/boss/move_surv_turn/1.ogg"
       ],
       "bus": "SFX",
       "vol": 0,
@@ -21502,12 +21386,12 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_pole_sweep를 빌림) 조사대장 측량대 돌리기"
+      "desc": "조사대장 측량대 돌리기: 긴 놋쇠 대가 두 번 돌며 방울이 흔들림"
     },
     "boss/move_surv_line": {
       "files": [
-        "res://assets/audio/boss/move_wick_net/0.ogg",
-        "res://assets/audio/boss/move_wick_net/1.ogg"
+        "res://assets/audio/boss/move_surv_line/0.ogg",
+        "res://assets/audio/boss/move_surv_line/1.ogg"
       ],
       "bus": "SFX",
       "vol": 0,
@@ -21517,27 +21401,27 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_wick_net를 빌림) 조사대장 측량 줄 긋기"
+      "desc": "조사대장 측량 줄 긋기: 줄자가 촤르륵 풀림 → 팽팽해진 줄을 따라 바닥이 갈라짐"
     },
     "boss/move_surv_call": {
       "files": [
-        "res://assets/audio/boss/move_name_call/0.ogg",
-        "res://assets/audio/boss/move_name_call/1.ogg"
+        "res://assets/audio/boss/move_surv_call/0.ogg",
+        "res://assets/audio/boss/move_surv_call/1.ogg"
       ],
       "bus": "SFX",
-      "vol": 1,
+      "vol": 0,
       "pitch": 0.03,
       "max": 1,
       "pos": true,
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_name_call를 빌림) 조사대장 대원 부르기"
+      "desc": "조사대장 대원 부르기: 방울을 셋 흔들고 부름 → 결정이 돋으며 대답함"
     },
     "boss/move_bells_six": {
       "files": [
-        "res://assets/audio/boss/move_bw_last_bell/0.ogg",
-        "res://assets/audio/boss/move_bw_last_bell/1.ogg"
+        "res://assets/audio/boss/move_bells_six/0.ogg",
+        "res://assets/audio/boss/move_bells_six/1.ogg"
       ],
       "bus": "SFX",
       "vol": 0,
@@ -21547,12 +21431,12 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_bw_last_bell를 빌림) 조사대장 방울 여섯"
+      "desc": "조사대장 방울 여섯: 방울이 하나씩 울릴 때마다 한 자리가 터짐 → 여섯이 함께 울림"
     },
     "boss/move_surv_lamp": {
       "files": [
-        "res://assets/audio/boss/move_ladle_splash/0.ogg",
-        "res://assets/audio/boss/move_ladle_splash/1.ogg"
+        "res://assets/audio/boss/move_surv_lamp/0.ogg",
+        "res://assets/audio/boss/move_surv_lamp/1.ogg"
       ],
       "bus": "SFX",
       "vol": 0,
@@ -21562,7 +21446,7 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "(임시: move_ladle_splash를 빌림) 조사대장 등불 던지기"
+      "desc": "조사대장 등불 던지기: 등피가 달그락 → 유리가 깨지고 기름에 불이 번짐, 두 번"
     }
   }
 }

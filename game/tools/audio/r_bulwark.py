@@ -14,6 +14,9 @@ import sys
 
 import numpy as np
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # -I로 돌려도 옆 파일을 찾게
+from r_named import N  # noqa: E402
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SR = 48000
 BANK = os.path.join(ROOT, "data", "sound_bank.json")
@@ -124,6 +127,8 @@ R = {
     "sn_drain": ("시엔 바닥에서 빨아들이기: 낮은 울림이 차오름 → 둘레가 조이고 한가운데가 터짐", [(.1, LD + "idle", .5, -2), (.3, "tell/rune_hold", .8, -5)], {"ring": [(0, "tell/rune_hold", .8, -2), (.02, "hit/blade_crystal", .5, -5)], "*": [(-.3, "tell/rune_hold", .6, 2), (0, HEAVY, .9, -4), (.03, "hit/blade_crystal", .7, -2), (.05, GROUND, .8, -3)]}),
 }
 
+R.update(N)   # 들판 짐승과 이름 있는 적(r_named.py)
+
 
 def load(path: str, semis: float) -> np.ndarray:
     rate = int(SR * 2 ** (-semis / 12.0))   # 음높이를 바꾸면 길이도 함께 바뀐다(녹음기를 빨리 돌리듯)
@@ -137,7 +142,7 @@ def main() -> None:
     bal = json.load(open(os.environ.get("BAL_JSON") or os.path.join(ROOT, "data", "balance.json"), encoding="utf-8"))
     moves = dict(bal.get("boss", {}).get("moves", {}))
     moves.update(bal["named"]["moves"])
-    only = sys.argv[1] if len(sys.argv) > 1 and __name__ == "__main__" else ""   # 하나만 더할 때: r_bulwark.py orban_
+    only = tuple(sys.argv[1].split(",")) if len(sys.argv) > 1 and __name__ == "__main__" else ("",)   # 하나만 더할 때: r_bulwark.py orban_,tol_
     for mv, (desc, head, each) in R.items():
         if not mv.startswith(only):
             continue
