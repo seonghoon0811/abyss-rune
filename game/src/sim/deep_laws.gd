@@ -259,7 +259,7 @@ func _burn(w: World, b: Dictionary) -> void:
 
 func _hurt(w: World, from: Vector2) -> void:
 	var amount := w.player.hp_max * float(_cfg["me"])
-	if w.player.take_hit(amount):
+	if w.player.take_hit(amount, from):
 		w._hurt_by_order({"dmg": amount, "center": from})
 
 

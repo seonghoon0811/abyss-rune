@@ -1290,6 +1290,17 @@ func guarding() -> bool:
 	return def.has("guard") and act_t < float(def["guard"])
 
 
+## 이 공격을 막는가: 버티는 중이고, 방패 막기(기술의 guard_arc 도)면 공격이 그 앞쪽 각 안에서 와야 한다(기획 앞 180°).
+## from = 공격이 온 자리. INF면 온 쪽이 없는 피해, 내 몸과 겹친 자리(머리 위로 떨어짐)면 방패로 받은 것으로 친다.
+func blocks(from: Vector2) -> bool:
+	if not guarding():
+		return false
+	var arc := float((skills[skill_key] as Dictionary).get("guard_arc", 360.0))
+	if arc >= 360.0 or from == Vector2.INF or from.distance_to(pos) < 0.05:
+		return true
+	return absf(angle_difference(facing, (from - pos).angle())) <= deg_to_rad(arc) * 0.5 + 1e-4
+
+
 ## 판정 목록(balance skills.*.strikes): [{t, shape, …}] — 판정마다 모양·배수·밀침이 다르다.
 ## 지금 쓰는 스킬의 빠르기(ArtForge speed — 룬 변형 빨라짐·진화). 스킬 밖이면 1.
 func skill_speed() -> float:
@@ -1539,8 +1550,8 @@ func is_calm() -> bool:
 	return since_fight >= calm_time
 
 
-## 맞음. 돌려주는 것: 실제로 맞았나(무적·쓰러짐이면 false).
-func take_hit(amount: float) -> bool:
+## 맞음. from = 공격이 온 자리(방패 막기가 앞·뒤를 가림). 돌려주는 것: 실제로 맞았나(무적·쓰러짐이면 false).
+func take_hit(amount: float, from := Vector2.INF) -> bool:
 	if act == Act.DOWN or iframe_t > 0.0:
 		return false
 	if _still_t < STILL_T:   # 초반에 받는 피해 줄임은 싸우거나 움직이는 동안만 — 손 놓고 서 있으면 제값(성훈 님 12-22 15:37)
@@ -1555,7 +1566,7 @@ func take_hit(amount: float) -> bool:
 	amount *= device_hurt
 	if pour_hurt_t > 0.0:   # 유물 심지: 붓는 동안 더 아픔(대신 더 나음)
 		amount *= 1.0 + growth.lamp("pour_hurt")
-	if guarding():   # 잿빛 방벽(파수꾼 E): 받는 피해를 줄이고, 버티는 만큼 불씨가 가득 찬다(받아치기 세짐)
+	if blocks(from):   # 잿빛 방벽(파수꾼 E): 받는 피해를 줄이고, 버티는 만큼 불씨가 가득 찬다(받아치기 세짐)
 		amount *= 1.0 - float(skills[skill_key].get("guard_reduce", 0.7))
 		guard_hits += 1
 		block_t = 0.0

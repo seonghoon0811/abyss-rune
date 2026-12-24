@@ -4157,7 +4157,7 @@ func _resolve_enemy_strike(e: Enemy) -> void:
 	var d := player.pos - e.pos
 	var gap := d.length() - e.radius - player.radius
 	var ok := gap <= e.reach + 0.25 and absf(angle_difference(e.attack_dir.angle(), d.angle())) <= deg_to_rad(e.arc) * 0.5 + 0.2
-	var landed := ok and player.take_hit(e.dmg * in_k(e))
+	var landed := ok and player.take_hit(e.dmg * in_k(e), e.pos)
 	events.push(&"enemy_strike", {"id": e.id, "landed": landed})
 	if landed:
 		events.push(&"player_hurt", {"dmg": e.dmg, "from": e.pos, "hp": player.hp, "how": "melee", "id": e.id})
@@ -4192,7 +4192,7 @@ func _tick_shots() -> void:
 		if walled:
 			end = "wall"
 		if not walled and player.act != Player.Act.DOWN and Geometry2D.get_closest_point_to_segment(player.pos, p, nxt).distance_to(player.pos) <= r:
-			if player.take_hit(float(s["dmg"])):
+			if player.take_hit(float(s["dmg"]), p):   # 방패는 탄이 날아온 쪽을 봄
 				events.push(&"player_hurt", {"dmg": float(s["dmg"]), "from": p, "hp": player.hp, "how": "shot"})
 				if player.act == Player.Act.DOWN:
 					events.push(&"player_down", {})
@@ -4214,7 +4214,7 @@ func _tick_shots() -> void:
 func _blast(e: Enemy) -> void:
 	var landed := false
 	if e.pos.distance_to(player.pos) <= e.blast_r + player.radius:
-		landed = player.take_hit(e.dmg * in_k(e))
+		landed = player.take_hit(e.dmg * in_k(e), e.pos)
 	events.push(&"enemy_strike", {"id": e.id, "landed": landed})
 	events.push(&"enemy_blast", {"id": e.id, "pos": e.pos, "r": e.blast_r, "kind": e.kind})
 	if landed:
@@ -4423,7 +4423,7 @@ func _tick_enemy_pending() -> void:
 		var d0 := float(w["at"])
 		w["at"] = d0 + float(o["speed"]) * dt
 		if not bool(w["hit"]) and wall_hits(o, d0, float(w["at"]), player.pos, player.radius) \
-				and player.take_hit(float(o["dmg"]) * in_k(enemy_by_id(int(w["id"])))):
+				and player.take_hit(float(o["dmg"]) * in_k(enemy_by_id(int(w["id"]))), _hit_from(o, int(w["id"]))):
 			w["hit"] = true
 			_hurt_by_order(o, int(w["id"]))
 		if float(w["at"]) >= float(o["length"]):
@@ -4480,7 +4480,7 @@ func _resolve_order(eid: int, o: Dictionary) -> void:
 		_enemy_walls.append({"id": eid, "o": o, "at": 0.0, "hit": false})
 		events.push(&"boss_strike", {"id": eid, "o": o, "landed": false})
 		return
-	var landed := order_hits(o, player.pos, player.radius) and player.take_hit(float(o["dmg"]) * in_k(enemy_by_id(eid)))
+	var landed := order_hits(o, player.pos, player.radius) and player.take_hit(float(o["dmg"]) * in_k(enemy_by_id(eid)), _hit_from(o, eid))
 	events.push(&"boss_strike", {"id": eid, "o": o, "landed": landed})
 	rules.on_strike(enemy_by_id(eid), o)
 	laws.foe_struck(self, enemy_by_id(eid), o)
@@ -4505,6 +4505,12 @@ func _resolve_order(eid: int, o: Dictionary) -> void:
 			_enemy_order(e, nx)
 	if landed:
 		_hurt_by_order(o, eid)
+
+
+## 적 기술의 판정이 온 쪽: 친 적이 선 자리(적이 없으면 판정의 가운데).
+func _hit_from(o: Dictionary, eid: int) -> Vector2:
+	var e := enemy_by_id(eid)
+	return e.pos if e != null else o.get("center", Vector2.INF)
 
 
 func _hurt_by_order(o: Dictionary, eid := -1) -> void:
