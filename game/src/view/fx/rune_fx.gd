@@ -1392,6 +1392,10 @@ func _tick_weapon(dt: float) -> void:
 	var lk := look(pl.skill_key)
 	var a := w.global_transform * Vector3(0, 0.5, 0)
 	var b := w.global_transform * Vector3(0, 1.7, 0)
+	if KitView.ready(player_view.model.weapon_kind):   # 새 무기는 제 날 길이로(쌍도끼는 두 날을 번갈아)
+		var e := player_view.model.blade_points(player_view.model.has_off_blade() and _rng.randf() < 0.5)
+		a = e[0]
+		b = e[1]
 	if player_view.model.weapon_kind == "bow":
 		a = player_view.model.bow_launch_point()
 		b = player_view.model.bow_tip()

@@ -225,6 +225,7 @@ var skeleton: Skeleton3D
 var weapon: Node3D
 var weapon_off: Node3D   ## 왼손(보조) 무기 — 새 무기 방패·도끼·석궁(KitView model.off), 없으면 null
 var _off_ride: Node3D      ## 보조 무기를 발밑에 깐 사본(방패 타기 — KitView ride)
+const BLADE_EDGE := [Vector3(0, 0.55, 0), Vector3(0, 1.6, 0)]   ## 대검의 날 안쪽·끝(무기 기준 m)
 var weapon_kind := "greatsword"   ## greatsword · bow · lamp_staff (g1.3.114)
 var current := ""
 var grip: GripIK
@@ -2500,6 +2501,18 @@ func _attach_kit(kind: String) -> void:
 			_own_rune_mat()
 		else:
 			weapon_off = n
+
+
+## 쥔 무기의 날 [안쪽, 끝](세상 자리): 휘두른 자국과 불티가 무기 길이에 맞게 붙는다. 새 무기는 KitView edge, 나머지는 대검 길이.
+func blade_points(off := false) -> Array[Vector3]:
+	var n := weapon_off if off else weapon
+	var e: Array = (KitView.of(weapon_kind).get("model", {}) as Dictionary).get("off" if off else "main", {}).get("edge", BLADE_EDGE)
+	return [n.global_transform * (e[0] as Vector3), n.global_transform * (e[1] as Vector3)]
+
+
+## 왼손에도 날이 있는 무기인지(쌍도끼 — 방패는 아님).
+func has_off_blade() -> bool:
+	return weapon_off != null and (KitView.of(weapon_kind).get("model", {}) as Dictionary).get("off", {}).has("edge")
 
 
 ## 손의 무기를 숨기고 보임(던진 방패·도끼 — KitView thrown). ride가 있으면 보조 무기를 손 대신 몸 틀 그 자리(발밑)에 깐다.
