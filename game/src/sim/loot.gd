@@ -124,7 +124,7 @@ func _spawn(w: World, ilvl: int, rank: String, at: Vector2, min_grade: int) -> v
 	var c := cfg(w)
 	var g := w.player.growth
 	var it := Gear.roll_item(c, ilvl, rank, w.rng, w.player.class_id, w.data.balance.get("classes", {}), g.next_uid, min_grade, "", 4,
-		g.empty_slot_k(drops.map(func(d: Dictionary) -> Dictionary: return d["item"])))
+		g.empty_slot_k(drops.map(func(d: Dictionary) -> Dictionary: return d["item"])), w.held_kind())
 	g.next_uid += 1
 	if int(it["grade"]) <= 1:
 		var n := Gear.salvage_value(c, it)
@@ -145,9 +145,10 @@ func give_gear(w: World, slot: String, grade: int) -> void:
 	if c.is_empty():
 		return
 	c["own_weapon"] = 1.0
+	c["held_weapon"] = 1.0   # 부탁 보상 = 지금 쥔 종류
 	var g := w.player.growth
 	var it := Gear.roll_item(c, maxi(w.player.level, 1), "named", w.rng, w.player.class_id, w.data.balance.get("classes", {}),
-		g.next_uid, grade, slot, grade)
+		g.next_uid, grade, slot, grade, {}, w.held_kind())
 	g.next_uid += 1
 	drop_item(w, it, w.player.pos)
 
