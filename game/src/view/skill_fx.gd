@@ -173,6 +173,7 @@ class Trail:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(mi)
 		if shader == TRAIL_SHADER:
+			mat.set_shader_parameter(&"noise3", RuneFx.NOISE3)
 			mat.set_shader_parameter(&"noise_tex", TRAIL_NOISE)
 			mat.render_priority = 1
 			smoke_mat = ShaderMaterial.new()
