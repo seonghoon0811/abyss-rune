@@ -32,7 +32,7 @@ var stage: HearthStage       ## 캐릭터 고르는 불가(고르는 동안만)
 var _save_t := 0.0
 const AUTOSAVE_SEC := 60.0
 ## 이 소식이 오면 바로 저장(레벨 · 지도 옮김 · 귀환 · 등불 · 거점 · 룬 · 기록 = 저장 지점)
-const SAVE_EVENTS := [&"level_up", &"map_loaded", &"recall_done", &"lamp_lit", &"hold_freed", &"rune_gained", &"glyph_gained", &"lantern_rune", &"lantern_lit", &"lantern_dim", &"lantern_hang", &"record_read", &"class_changed", &"flag_set", &"quest_paid", &"quest_step", &"home_set", &"loot_pick", &"forged", &"stash_changed", &"bought", &"embers_offered", &"oath_set", &"crafted", &"vault_changed"]
+const SAVE_EVENTS := [&"level_up", &"map_loaded", &"recall_done", &"lamp_lit", &"hold_freed", &"rune_gained", &"glyph_gained", &"lantern_rune", &"lantern_lit", &"lantern_dim", &"lantern_hang", &"record_read", &"class_changed", &"flag_set", &"quest_paid", &"quest_step", &"home_set", &"loot_pick", &"forged", &"stash_changed", &"bought", &"embers_offered", &"oath_set", &"crafted", &"vault_changed", &"sold", &"kit_gift", &"weapon_changed"]
 var hitch := HitchLog.new()   ## 끊김 기록(g1.3.178)
 var hand_log := HandLog.new()   ## 누름 기록(g1.3.398, 이 PC 파일로만)
 var _changing_gfx := false   ## 그래픽 단계 바꾸는 중(겹쳐 누르기 막음)
@@ -338,8 +338,7 @@ func _save() -> void:
 		return
 	_save_t = 0.0
 	var t0 := Time.get_ticks_usec()
-	SaveStore.write_later(slot, SaveStore.pack(world, str(data.balance["version"]), _created_at, _place_name()))
-	SaveStore.write_vault(world.vault)
+	SaveStore.write_later(slot, SaveStore.pack(world, str(data.balance["version"]), _created_at, _place_name()), world.vault)
 	HitchLog.add(&"저장", t0)
 
 
@@ -524,6 +523,9 @@ func _process(delta: float) -> void:
 			if SAVE_EVENTS.has(e["kind"]):
 				_save()
 				break
+	if SaveStore.failed:
+		SaveStore.failed = false
+		hud.warn_save()
 	_save_t += delta
 	if _save_t >= AUTOSAVE_SEC:
 		_save()

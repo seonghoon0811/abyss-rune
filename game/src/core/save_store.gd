@@ -2,7 +2,9 @@ class_name SaveStore
 extends RefCounted
 ## 캐릭터 슬롯 저장(5단계 성장 v2 9-13 「레벨·단련·룬·도감·장비 저장」 · 옛 웹판 v0.10.59 로비 = 슬롯 4).
 ## 슬롯 하나 = user://saves/slot_N.json 하나. 윈도우판은 %APPDATA%/Godot/app_userdata/심연의 룬/saves,
-## 웹판은 브라우저 저장소(IndexedDB). 쓰는 동안 꺼져도 깨지지 않게 임시 파일에 쓴 뒤 이름을 바꾼다.
+## 웹판은 브라우저 저장소(IndexedDB).
+## 쓰는 동안 꺼져도 캐릭터가 남는다(g1.3.600): 새 글을 .tmp에 끝까지 쓰고 확인한 뒤 옛 파일 위로 이름을 바꾼다(옛 파일을 먼저 지우지 않음).
+## 그 전에 읽히는 옛 파일을 .bak으로 떠 둔다(BAK_MS마다). 읽을 때는 본 파일 → .tmp → .bak 가운데 처음으로 읽히는 것.
 ##
 ## 파일 모양: {"v": 1, "game": 판 번호, "meta": {name, class, level, place, play_time, saved_at, created_at},
 ##             "growth": Growth.to_dict(), "world": World.save_state()}
@@ -13,14 +15,22 @@ const VERSION := 1
 
 static var dir := DIR   ## 시험은 다른 폴더를 쓴다
 static var _task := -1    ## 뒤에서 쓰는 중인 저장(WorkerThreadPool)
+static var failed := false   ## 마지막 쓰기가 안 됐다(디스크 가득 참·쓰기 막힘) — main이 보고 화면에 알린 뒤 끈다
+const BAK_MS := 60000   ## 여벌을 새로 뜨는 사이(처음 쓸 때는 늘 뜸)
+static var _bak_at := {}   ## 파일 → 마지막으로 여벌을 뜬 때
 
 
 ## 뒤에서 쓰기(g1.3.178): 노는 중 저장이 디스크·백신 검사를 기다리며 화면을 멈추지 않게. 글로 바꾸기까지는 여기서(세계가 바뀌기 전),
 ## 파일 쓰기만 다른 스레드에서. 읽기·지우기·끄기는 finish()로 끝난 것을 보고 한다.
-static func write_later(i: int, d: Dictionary) -> void:
+## 금고(vault)를 같이 주면 캐릭터와 잇달아 쓴다 — 맡기거나 찾은 직후 꺼져 물건이 양쪽에서 빠지는 틈을 줄임.
+static func write_later(i: int, d: Dictionary, vault: Vault = null) -> void:
 	finish()
 	var text := JSON.stringify(d, "\t")
-	_task = WorkerThreadPool.add_task(func() -> void: _write_text(i, text))
+	var stash := JSON.stringify(vault.to_dict(), "\t") if vault != null else ""
+	_task = WorkerThreadPool.add_task(func() -> void:
+		_write_text(i, text)
+		if stash != "":
+			_put(stash_path(), stash))
 
 
 static func finish() -> void:
@@ -35,17 +45,33 @@ static func path(i: int) -> String:
 
 static func exists(i: int) -> bool:
 	finish()
-	return FileAccess.file_exists(path(i))
+	return FileAccess.file_exists(path(i)) or not _best(path(i)).is_empty()
+
+
+## 본 파일 → 쓰다 만 새 파일 → 여벌 가운데 처음으로 읽히는 것({} = 읽히는 것이 없음).
+static func _best(p: String) -> Dictionary:
+	for q: String in [p, p + ".tmp", p + ".bak"]:
+		var d := _parse(q)
+		if not d.is_empty():
+			return d
+	return {}
+
+
+static func _parse(p: String) -> Dictionary:
+	if not FileAccess.file_exists(p):
+		return {}
+	var j := JSON.new()   # parse_string은 깨진 글마다 오류를 찍는다
+	if j.parse(FileAccess.get_file_as_string(p)) != OK or not j.data is Dictionary:
+		return {}
+	return j.data
 
 
 ## 슬롯 i 전체(없거나 깨졌으면 {}).
 static func read(i: int) -> Dictionary:
 	if not exists(i):
 		return {}
-	var v: Variant = JSON.parse_string(FileAccess.get_file_as_string(path(i)))
-	if not v is Dictionary or int((v as Dictionary).get("v", 0)) < 1:
-		return {}
-	return v
+	var v := _best(path(i))
+	return v if int(v.get("v", 0)) >= 1 else {}
 
 
 ## 슬롯 목록 화면용: 슬롯마다 meta({} = 빈 슬롯, {"broken": true} = 읽을 수 없는 파일).
@@ -76,20 +102,44 @@ static func write(i: int, d: Dictionary) -> bool:
 static func _write_text(i: int, text: String) -> bool:
 	if i < 0 or i >= SLOTS:
 		return false
+	return _put(path(i), text)
+
+
+static func _put(p: String, text: String) -> bool:
+	var ok := _put_safe(p, text)
+	if not ok:
+		failed = true
+	return ok
+
+
+static func _put_safe(p: String, text: String) -> bool:
 	DirAccess.make_dir_recursive_absolute(dir)
-	var tmp := path(i) + ".tmp"
+	var tmp := p + ".tmp"
+	if FileAccess.file_exists(p):
+		var now := Time.get_ticks_msec()
+		if not _bak_at.has(p) or now - int(_bak_at[p]) >= BAK_MS:
+			# 읽히는 옛 파일만 여벌로. 깨진 파일은 덮어쓰기 전에 따로 남긴다(되살릴 수 있게)
+			var keep := p + (".bak" if not _parse(p).is_empty() else ".broken")
+			if DirAccess.copy_absolute(p, keep) == OK:
+				_bak_at[p] = now
+	elif not _parse(tmp).is_empty():   # 옛 판이 이름을 바꾸다 꺼져 .tmp만 남은 것: 덮어쓰기 전에 여벌로
+		DirAccess.copy_absolute(tmp, p + ".bak")
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
 		push_warning("저장 실패: %s (%d)" % [tmp, FileAccess.get_open_error()])
 		return false
 	f.store_string(text)
+	f.flush()
+	var err := f.get_error()
 	f.close()
-	var da := DirAccess.open(dir)
-	if da == null:
+	if err != OK or FileAccess.get_file_as_bytes(tmp).size() != text.to_utf8_buffer().size():   # 디스크가 차서 덜 써짐
+		push_warning("저장 실패: %s 덜 써짐 (%d)" % [tmp, err])
+		DirAccess.remove_absolute(tmp)
 		return false
-	if da.file_exists(path(i).get_file()):
-		da.remove(path(i).get_file())
-	return da.rename(tmp.get_file(), path(i).get_file()) == OK
+	err = DirAccess.rename_absolute(tmp, p)   # 옛 파일을 한 번에 갈아 끼움
+	if err != OK:
+		push_warning("저장 실패: %s 이름 바꾸기 (%d)" % [p, err])
+	return err == OK
 
 
 ## 보관함(두르간 「맡기기」, g1.3.186): 캐릭터 모두가 함께 쓰는 짐 — 디아블로4·POE2처럼 계정 단위. dir/stash.json 하나.
@@ -99,46 +149,21 @@ static func stash_path() -> String:
 
 ## 룬 금고(g1.3.199): 탭 있는 창고. 옛 한 판 보관함 파일도 읽어 옮김(Vault.from_dict).
 static func read_vault(cfg: Dictionary) -> Vault:
-	var v: Variant = null
-	if FileAccess.file_exists(stash_path()):
-		v = JSON.parse_string(FileAccess.get_file_as_string(stash_path()))
-	return Vault.from_dict(v, cfg)
+	finish()
+	return Vault.from_dict(_best(stash_path()), cfg)
 
 
 static func write_vault(vault: Vault) -> bool:
-	DirAccess.make_dir_recursive_absolute(dir)
-	var f := FileAccess.open(stash_path(), FileAccess.WRITE)
-	if f == null:
-		return false
-	f.store_string(JSON.stringify(vault.to_dict(), "\t"))
-	f.close()
-	return true
-
-
-static func read_stash() -> Array:
-	if not FileAccess.file_exists(stash_path()):
-		return []
-	var v: Variant = JSON.parse_string(FileAccess.get_file_as_string(stash_path()))
-	if v is Dictionary and (v as Dictionary).get("items", null) is Array:
-		return ((v as Dictionary)["items"] as Array).duplicate(true)
-	return []
-
-
-static func write_stash(items: Array) -> bool:
-	DirAccess.make_dir_recursive_absolute(dir)
-	var f := FileAccess.open(stash_path(), FileAccess.WRITE)
-	if f == null:
-		return false
-	f.store_string(JSON.stringify({"v": 1, "items": items}, "\t"))
-	f.close()
-	return true
+	finish()
+	return _put(stash_path(), JSON.stringify(vault.to_dict(), "\t"))
 
 
 static func erase(i: int) -> void:
 	finish()
-	var da := DirAccess.open(dir)
-	if da != null and da.file_exists(path(i).get_file()):
-		da.remove(path(i).get_file())
+	for q: String in ["", ".tmp", ".bak", ".broken"]:
+		if FileAccess.file_exists(path(i) + q):
+			DirAccess.remove_absolute(path(i) + q)
+	_bak_at.erase(path(i))
 
 
 ## 지금 세계를 저장 묶음으로(장소 이름은 화면에 보이는 구역 이름).

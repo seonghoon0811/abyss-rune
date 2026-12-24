@@ -2132,7 +2132,7 @@ def import_notes(out):
         if not os.path.exists(f + ".import"):
             nor = f.endswith("_nor.jpg")
             open(f + ".import", "w").write('[remap]\n\nimporter="texture"\ntype="CompressedTexture2D"\n\n[deps]\n\n[params]\n\n'
-                                           'compress/mode=2\ncompress/high_quality=false\ncompress/normal_map=%d\nmipmaps/generate=true\nmipmaps/limit=-1\nprocess/fix_alpha_border=true\nprocess/size_limit=%d\ndetect_3d/compress_to=0\n' % (1 if nor else 2, (256 if nor else 512) if os.path.basename(f)[:5] in ("head_", "hair_", "skin_") else 0))      # 머리는 화면에서 100픽셀이 안 된다
+                                           'compress/mode=2\ncompress/high_quality=false\ncompress/normal_map=%d\nmipmaps/generate=true\nmipmaps/limit=-1\nprocess/fix_alpha_border=true\nprocess/size_limit=%d\ndetect_3d/compress_to=0\n' % (1 if nor else 2, (256 if nor and "skin_" in f else 512) if os.path.basename(f)[:5] in ("head_", "hair_", "skin_") else 0))      # 머리는 화면에서 100픽셀이 안 된다
 
 
 if __name__ == "__main__":
