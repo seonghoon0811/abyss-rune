@@ -8,6 +8,7 @@ extends SceneTree
 var _out := "/tmp/pc"
 var _ci := 1            # 직업 패 차례(0 파수꾼 · 1 점등사 · 2 길잡이)
 var _only: PackedStringArray = []
+var _ids: PackedStringArray = []
 var _main: Node
 var _w: World
 var _hud: Hud
@@ -23,6 +24,8 @@ func _initialize() -> void:
 			_out = a.substr(6)
 		elif a.begins_with("--pick="):
 			_ci = int(a.substr(7))
+		elif a.begins_with("--ids="):   # 이 기술만(--only=skills --ids=sareoreum,haetgwi)
+			_ids = a.substr(6).split(",")
 		elif a.begins_with("--only="):
 			_only = a.substr(7).split(",")
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -46,6 +49,11 @@ func _check(c: bool, what: String) -> bool:
 ## 한 장. 안 찍는 장은 3D를 그리지 않는다(불러오기가 끝나면 게임이 다시 켜므로 장마다 끔).
 func _f() -> void:
 	root.disable_3d = true
+	if root.get_mouse_position().distance_to(_cur) > 2.0:   # 가상 화면의 진짜 커서가 끼어들어 가운데로 튄 것 → 손 자리로
+		var e := InputEventMouseMotion.new()
+		e.position = _win(_cur)
+		e.global_position = e.position
+		Input.parse_input_event(e)
 	await process_frame
 
 
@@ -319,7 +327,7 @@ func _skills() -> void:
 	for kind: String in ["art", "letter"]:
 		for id: String in pool:
 			var def: Dictionary = pool[id]
-			if str(def.get("kind", "")) != kind:
+			if str(def.get("kind", "")) != kind or not (_ids.is_empty() or id in _ids):
 				continue
 			await _one(win, id, def, kind)
 	await _shot("skills_done")
@@ -387,6 +395,7 @@ func _one(win: InfoWindow, id: String, def: Dictionary, kind: String) -> void:
 		h.respawn = -1.0
 	_check(acted, "%s: 배워 끼우고 %s로 나간다 · 다섯에게 피해 %d" % [def.get("name", id), "W" if kind == "art" else "E", roundi(hurt)])
 	if hurt <= 0.0:
+		print("    나간 쪽 ", pl.skill_dir, " · 적이 있는 쪽 ", ahead, " · 마우스 ", root.get_mouse_position(), " · 손 ", _cur)
 		print("    (피해 없음 — 설치·버티기 기술인지 볼 것)")
 		await _shot("nohit_" + id)
 	await _wait(0.4)
@@ -415,18 +424,21 @@ func _find(win: InfoWindow, list: String, id: String) -> Vector2:
 # ---------------------------------------------------------------- 보스에게 맞기
 func _hurt() -> void:
 	print("— 보스에게 맞기")
-	_w._pending_map = "dungeon_01_f2"
-	for i in 4000:
+	_w.spawn_enabled = true   # 앞 단계에서 꺼 둔 것
+	_w.load_map("dungeon_01_f2")
+	for i in 50:
 		await _f()
-		if _w.map.id == "dungeon_01_f2" and bool(_main.get("playing")):
-			break
+	while not bool(_main.get("playing")):
+		await _f()
 	await _wait(0.5)
 	var pl := _w.player
-	pl.set_level(12, 0.0)
+	pl.set_level(25, 0.0)   # 한 방에 쓰러지지 않게
 	var boss: Enemy = null
 	for e in _w.enemies:
 		if e.rank == "boss":
 			boss = e
+	if boss == null:
+		print("    지도 ", _w.map.id, " 적 ", _w.enemies.map(func(e: Enemy) -> String: return "%s/%s" % [e.kind, e.rank]))
 	if not _check(boss != null, "보스가 있다"):
 		return
 	pl.place(_w.nav.nearest_walkable(boss.pos + Vector2(3, 3), 5.0))
@@ -437,7 +449,8 @@ func _hurt() -> void:
 		await _f()
 		if pl.hp < last - 1.0:
 			hits += 1
-		if pl.hp < pl.hp_max * 0.5:
+			print("    %.1f초 맞음 %d · 하는 짓 %s · 보스 %s %s · 거리 %.1f" % [i / 30.0, roundi(last - pl.hp), pl.held_kind, Enemy.State.keys()[boss.state], boss.move.get("id", ""), boss.pos.distance_to(pl.pos)])
+		if pl.act != Player.Act.DOWN and pl.hp < pl.hp_max * 0.9:
 			pl.hp = pl.hp_max
 		last = pl.hp
 		if pl.held_kind != "" and not seen.has(pl.held_kind):
