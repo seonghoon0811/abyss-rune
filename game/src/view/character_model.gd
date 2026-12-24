@@ -64,19 +64,19 @@ const NPC_BODIES := {
 	"npc_m2": CAMP_M,
 	"npc_m3": CAMP_M,
 	"npc_m4": CAMP_M,
-	"npc_hood": preload("res://assets/characters/camp_m_hood.glb"),
+	"npc_hood": CAMP_M,
 	"npc_f": CAMP_F,
 	"npc_f2": CAMP_F,
 	"npc_f3": CAMP_F,
 	"npc_f4": CAMP_F,
 	# g1.3.87(컨셉 대조표 6줄 — 예전엔 모두 타이츠 '쫄쫄이' 몸): 방랑자 긴 외투(시안 i04b·i05b) · 두건 + 외투(발굴꾼) ·
 	# 가죽 앞치마(대장장이) · 깊은 두건·긴 옷(가면 행상인, 시안 j03) · 늙은 여자·긴 옷(횃불지기 세라, 시안 j01)
-	"npc_coat_m": preload("res://assets/characters/camp_m_coat.glb"),
-	"npc_coat_f": preload("res://assets/characters/camp_f_coat.glb"),
-	"npc_dig": preload("res://assets/characters/camp_m_hood_coat.glb"),
-	"npc_smith": preload("res://assets/characters/camp_smith.glb"),
-	"npc_merchant": preload("res://assets/characters/camp_merchant.glb"),
-	"npc_elder": preload("res://assets/characters/camp_elder.glb"),
+	"npc_coat_m": CAMP_M,
+	"npc_coat_f": CAMP_F,
+	"npc_dig": CAMP_M,
+	"npc_smith": CAMP_M,
+	"npc_merchant": CAMP_M,
+	"npc_elder": CAMP_F,
 	# 아이(g1.3.202): 몸 원본은 어른과 같고 키를 줄이면서 머리·손은 덜 줄인다(CHILD_BONES) — 어른을 통째로 줄이면 난쟁이로 보인다
 	"npc_child_f": CAMP_F,
 	"npc_child_m": CAMP_M,
@@ -1977,7 +1977,6 @@ func vary(seed_: int, want := {}) -> void:
 	look = VillagerLook.pick(body_name, seed_, want)
 	look_seed = seed_
 	free_look = want.is_empty()
-	look["hooded"] = body_name == "npc_merchant"
 	VillagerLook.wear(_model, skeleton, look)
 
 
@@ -1996,12 +1995,13 @@ func look_apart(used: Dictionary) -> void:
 		if same == 0:
 			break
 	if best != look:
-		best["hooded"] = look["hooded"]
 		look = best
 		VillagerLook.wear(_model, skeleton, look)
 
 
 func tint_outfit(c: Color, seed_: int) -> void:
+	if not look.is_empty():      # 새 마을 사람은 옷 색까지 한 벌로 지어져 있다(tools/assets/people.py)
+		return
 	var dye := dye_of(c)
 	var wrap := WRAPS[seed_ % WRAPS.size()]
 	var other := WRAPS[(seed_ / 7 + 3) % WRAPS.size()]
@@ -2028,6 +2028,8 @@ func tint_outfit(c: Color, seed_: int) -> void:
 
 ## 외투 색(g1.3.87): 방랑자 긴 외투·행상인 덧옷(camp_coat)만 이 사람 것으로 복사해 색을 곱한다(안 옷·목도리는 tint_cloth).
 func tint_coat(c: Color) -> void:
+	if not look.is_empty():
+		return
 	for n: Node in _model.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		for i in mi.mesh.get_surface_count():
@@ -2041,12 +2043,7 @@ func tint_coat(c: Color) -> void:
 
 ## 사람마다 피부·머리카락 색을 조금씩(g1.3.40, 「NPC가 다 똑같이 생겼어」): 얼굴 원본이 남녀 하나씩이라 색·머리 모양으로 가른다.
 func tint_look(skin: Color, hair: Color, grey := false) -> void:
-	if not look.is_empty():      # 마을 사람(12-24): 지도에 적힌 옛 값은 갈색 질감에 곱하던 색 → 살빛·머리 색으로 옮긴다
-		if body_name != "npc_merchant" and hair != Color.WHITE:
-			look["skin"] = Color(skin.r, skin.g, skin.b) * 1.06
-			if not free_look:
-				look["tone"] = Color(hair.r, hair.g, hair.b) * (Color(0.84, 0.84, 0.84) if grey else Color(0.46, 0.37, 0.3))
-			VillagerLook.wear(_model, skeleton, look)
+	if not look.is_empty():      # 새 마을 사람은 살빛·머리 색이 사람마다 정해져 있다
 		return
 	for n: Node in _model.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
