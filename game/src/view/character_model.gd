@@ -33,12 +33,13 @@ const BOSS_MOVES := "res://assets/characters/boss_moves.res"
 const HEARTH_MOVES := "res://assets/characters/hearth_moves.res"   ## 모닥불가에서 일어서는 동작(g1.3.400, tools/assets/forge/hearth.py)
 const LIFE_MOVES := "res://assets/characters/life_moves.glb"
 const BEAST_VARIANTS := ["night_beast", "hound", "chain_hound", "beast_alpha", "rift_beast", "crystal_predator",
-	"beast_barq", "beast_ear", "beast_reed", "beast_cliff", "beast_den", "beast_cinder", "beast_salt"]   # 뒤 일곱 = 이름 있는 짐승의 제 몸(g1.3.481)
+	"beast_barq", "beast_ear", "beast_reed", "beast_cliff", "beast_den", "beast_cinder", "beast_salt", "beast_deer", "beast_boar"]   # 뒤 아홉 = 이름 있는 짐승의 제 몸(g1.3.481·604)
 ## 새로 빚은 짐승(tools/assets/beast_kit.py)의 눈구멍 자리: 머리 뼈에서 [앞, 위, 옆] ÷ 몸길이(엉덩이~머리). 표에 없는 몸 = 옛 여우 머리
 const BEAST_EYES := {"night_beast": [0.112, 0.004, 0.043], "hound": [0.112, 0.004, 0.041], "chain_hound": [0.112, 0.004, 0.047],
 	"beast_alpha": [0.112, 0.004, 0.046], "rift_beast": [0.112, 0.004, 0.043], "crystal_predator": [0.114, 0.004, 0.047],
 	"beast_barq": [0.112, 0.004, 0.046], "beast_ear": [0.112, 0.004, 0.042], "beast_reed": [0.112, 0.004, 0.05], "beast_cliff": [0.112, 0.004, 0.048],
-	"beast_den": [0.112, 0.004, 0.052], "beast_cinder": [0.112, 0.004, 0.043], "beast_salt": [0.112, 0.004, 0.05]}
+	"beast_den": [0.112, 0.004, 0.052], "beast_cinder": [0.112, 0.004, 0.043], "beast_salt": [0.112, 0.004, 0.05],
+	"beast_deer": [0.01, 0.276, 0.043], "beast_boar": [0.053, -0.114, 0.05]}
 ## 새 몸 틀(g1.3.129): 몸·뼈대·동작이 glb 하나에 든 몸 — ⑥ 고대 기계(파수병·룬 핵 드론·공명 기계·파수 거상),
 ## ⑦ 결정·그림자 덩어리(공명체·균열의 어미). tools/assets/creature_kit.py가 Blender로 짓고 동작까지 굽는다.
 ## 동작 이름은 감염자와 같은 이름(z_idle·z_walk·z_run·hit_chest·death_a·death_b) + 몸마다 공격(atk_*)·기술(skill_*).
@@ -486,6 +487,8 @@ func _tune_creature_mats() -> void:
 				mi.set_surface_override_material(i, crystal_material(false, 0.5))
 			elif nm.begins_with("crystal_pale"):
 				mi.set_surface_override_material(i, pale_crystal_material())
+			elif nm.begins_with("crystal_eaten"):
+				mi.set_surface_override_material(i, eaten_light_material())
 			elif nm.begins_with("fox_material") or nm.begins_with("beast_fur"):
 				if _beast_mat == null:
 					_beast_look_mat()
@@ -615,6 +618,19 @@ static func pale_crystal_material() -> ShaderMaterial:
 		_pale_mat.set_shader_parameter(&"glow", Color(0.62, 0.8, 0.95))
 		_pale_mat.set_shader_parameter(&"energy", 1.5)
 	return _pale_mat
+
+
+static var _eaten_mat: ShaderMaterial
+## 삼킨 빛(빛 먹은 큰 사슴, g1.3.604): 숲의 빛 결정을 뜯어 먹어 뿔과 등에 맺힌 옅은 금빛.
+static func eaten_light_material() -> ShaderMaterial:
+	if _eaten_mat == null:
+		_eaten_mat = ShaderMaterial.new()
+		_eaten_mat.shader = CRYSTAL_SHADER
+		_eaten_mat.set_shader_parameter(&"noise_tex", CRYSTAL_NOISE)
+		_eaten_mat.set_shader_parameter(&"body", Color(0.17, 0.14, 0.085))
+		_eaten_mat.set_shader_parameter(&"glow", Color(1.0, 0.88, 0.58))
+		_eaten_mat.set_shader_parameter(&"energy", 2.2)
+	return _eaten_mat
 
 
 static func _beast_look_mat() -> void:
