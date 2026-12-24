@@ -143,8 +143,8 @@ if not os.path.exists(TP):
 m=bpy.data.materials.new('hair_m1'); m.use_nodes=True; nt=m.node_tree; b=nt.nodes['Principled BSDF']
 it=nt.nodes.new('ShaderNodeTexImage'); it.image=bpy.data.images.load(TP)
 nt.links.new(it.outputs['Color'],b.inputs['Base Color']); nt.links.new(it.outputs['Alpha'],b.inputs['Alpha'])
-b.inputs['Roughness'].default_value=0.5
-if 'Specular IOR Level' in b.inputs: b.inputs['Specular IOR Level'].default_value=0.25
+b.inputs['Roughness'].default_value=0.58
+if 'Specular IOR Level' in b.inputs: b.inputs['Specular IOR Level'].default_value=0.15
 if 'Coat Weight' in b.inputs: pass
 if hasattr(m,'surface_render_method'): m.surface_render_method='DITHERED'
 m.use_backface_culling=False

@@ -100,8 +100,10 @@ def tabard(name,side,xc,w0,w1,wfun):
 def wl(X): t=np.clip((zt-X[:,2])/(zt-zb),0,1); return {'pelvis':1-0.55*t,'thigh_l':0.55*t}
 def wr(X): t=np.clip((zt-X[:,2])/(zt-zb),0,1); return {'pelvis':1-0.55*t,'thigh_r':0.55*t}
 def wb(X): t=np.clip((zt-X[:,2])/(zt-zb),0,1); return {'pelvis':1-0.4*t,'thigh_l':0.2*t,'thigh_r':0.2*t}
-tabard('Hero_Tabard_fl',-1,0.055,0.045,0.055,wl); tabard('Hero_Tabard_fr',-1,-0.055,0.045,0.055,wr)
-tabard('Hero_Tabard_b',1,0.0,0.12,0.15,wb)
+TW=float(os.environ.get('TW','1.35'))  # 앞 자락 너비 배율(6판 = 1.0)
+xc_=0.055+0.045*(TW-1)*0.5
+tabard('Hero_Tabard_fl',-1,xc_,0.045*TW,0.055*TW,wl); tabard('Hero_Tabard_fr',-1,-xc_,0.045*TW,0.055*TW,wr)
+tabard('Hero_Tabard_b',1,0.0,0.12*min(TW,1.2),0.15*min(TW,1.2),wb)
 for sx in (1,-1):
     V=[];F=[];MI=[]; zs=0.98; ze=0.70
     for i in range(7):
