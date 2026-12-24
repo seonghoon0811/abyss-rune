@@ -1269,6 +1269,18 @@ func pick_enemy(screen_pos: Vector2) -> int:
 var _dt := 1.0 / 60.0
 
 
+## 던진 무기(방패·도끼)가 아직 날아다니나 — 그동안 손의 무기를 숨긴다(새 무기 KitView thrown).
+func _weapon_flying() -> bool:
+	var map: Dictionary = KitView.of(world.player.weapon).get("thrown", {})
+	if map.is_empty():
+		return false
+	for pr: Dictionary in world.combat.projectiles:
+		if str(pr["src"]) == "skill" and str(pr["style"]) == "spin_blade" and float(pr.get("age", 0.0)) < 1.6 \
+				and map.has(str((world.player.skills.get(pr["key"], {}) as Dictionary).get("id", ""))):
+			return true
+	return false
+
+
 func render(alpha: float) -> void:
 	breath_fx.actor = player_view
 	if world.player.pour_n > _pour_seen:
@@ -1276,6 +1288,7 @@ func render(alpha: float) -> void:
 	_pour_seen = world.player.pour_n
 	_dt = clampf(get_process_delta_time(), 0.0, 0.1)
 	player_view.recall_on = world.recall_t >= 0.0
+	player_view.thrown_out = _weapon_flying()
 	player_view.render(alpha)
 	if hide_player:
 		player_view.visible = false

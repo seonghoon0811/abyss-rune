@@ -223,6 +223,7 @@ var anim: AnimationPlayer
 var skeleton: Skeleton3D
 var weapon: Node3D
 var weapon_off: Node3D   ## 왼손(보조) 무기 — 새 무기 방패·도끼·석궁(KitView model.off), 없으면 null
+var _off_ride: Node3D      ## 보조 무기를 발밑에 깐 사본(방패 타기 — KitView ride)
 var weapon_kind := "greatsword"   ## greatsword · bow · lamp_staff (g1.3.114)
 var current := ""
 var grip: GripIK
@@ -2489,6 +2490,26 @@ func _attach_kit(kind: String) -> void:
 			_own_rune_mat()
 		else:
 			weapon_off = n
+
+
+## 손의 무기를 숨기고 보임(던진 방패·도끼 — KitView thrown). ride가 있으면 보조 무기를 손 대신 몸 틀 그 자리(발밑)에 깐다.
+func show_kit(main_on: bool, off_on: bool, ride: Dictionary = {}) -> void:
+	if weapon != null:
+		weapon.visible = main_on
+	if weapon_off == null:
+		return
+	weapon_off.visible = off_on and ride.is_empty()
+	if ride.is_empty():
+		if _off_ride != null:
+			_off_ride.visible = false
+		return
+	if _off_ride == null:
+		_off_ride = weapon_off.duplicate() as Node3D
+		skeleton.add_child(_off_ride)
+	_off_ride.visible = true
+	var r: Vector3 = ride.get("rot", Vector3.ZERO)
+	var b := Basis.from_euler(Vector3(deg_to_rad(r.x), deg_to_rad(r.y), deg_to_rad(r.z)))
+	_off_ride.transform = Transform3D(b, ride.get("pos", Vector3.ZERO))
 
 
 ## 직업 무기 쥐기(활·등불 지팡이): 손 뼈에 붙이고 끝. 룬 재질은 대검처럼 사본(blade_glow가 밝힘).

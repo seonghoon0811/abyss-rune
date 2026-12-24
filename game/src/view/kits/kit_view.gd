@@ -12,6 +12,8 @@ extends RefCounted
 ##   loco   = {"idle", "walk", "run"} 서기·걷기·뛰기, stops = {뛰기 이름: [[위상, 멈춤 동작], …]}(CharacterModel.STOPS 꼴)
 ##   combo  = [평타 세 칸], dash = 피하기 한 칸, skills = {기술 id: 한 칸} — 칸 = ActorView.CLASS_CLIPS 꼴(anim·from·hit·warp·until·loop…)
 ##   hurt   = {"stagger", "knock", "rise"} 맞아 비틀·넘어짐·일어남(쓰러짐도 knock)
+##   thrown = {기술 id: "main"·"off"·"both"} 던지는 무기(날아다니는 동안 손에서 숨김), ride = {기술 id: {"from", "pos", "rot"}} 발밑에 까는 보조 무기
+##            기술 칸에 hold = [a, b](def.charge로 멈춘 동안 되풀이) · end = 칸(def.spin_end에 들면 이어 틂)도 씀
 ##   loops  = 되풀이 동작 이름, stride = {걷기·뛰기 이름: 1배로 틀 때 땅 빠르기 m/s}(test_character가 다시 잼)
 const FILES := {
 	"sns": preload("res://src/view/kits/sns.gd"),

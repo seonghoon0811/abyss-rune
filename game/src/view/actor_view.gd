@@ -306,6 +306,7 @@ var _last_combo := -1
 var _last_act_t := 0.0
 var _dash_from := Vector3.ZERO
 var recall_on := false          ## 귀환 모으는 중(WorldView가 매 칸 넣음) — 무릎 꿇고 빈손을 머리 위 귀환 문자로(g1.3.152)
+var thrown_out := false         ## 던진 무기가 날아다니는 중(WorldView가 매 칸 넣음)
 var _getup_t := 0.0             ## 쓰러졌다 일어나는 동작 남은 시간(움직이면 바로 끊김)
 const GETUP_CLIP := "x_getup"
 var _held_clip := ""            ## 맞아 묶인 동안 튼 동작(g1.3.390) — 풀린 뒤 서 있으면 끝까지
@@ -400,6 +401,9 @@ func render(alpha: float) -> void:
 
 
 var _clip: Dictionary = {}   ## 지금 틀고 있는 평타 동작(COMBO_CLIPS 한 칸)
+var _thrown := ""             ## 마지막에 던진 쪽(main·off·both)
+var _last_charge := 0.0
+var _charged := false
 var _clip_left := false      ## 기술 동작이 먼저 끝나 걷기·달리기로 넘어갔나(이 기술이 끝날 때까지)
 
 
@@ -640,7 +644,62 @@ func _death_clip(pl: Player) -> String:
 
 
 ## 길잡이·점등사 몸: 작가 동작만(대검 열쇠 자세 없음). 행동이 끝나도 동작은 hit 뒤 마무리까지(until) 서 있으면 둔다.
+## 새 무기 기술의 두 갈림(12-24): hold = [a, b] 규칙이 기를 모으며 멈춰 있는 동안(def.charge) 그 구간을 되풀이,
+## end = 도는·타는 기술이 끝맺음(def.spin_end)에 들면 이어 트는 칸.
+func _kit_phase(pl: Player) -> void:
+	if _clip.is_empty() or model.current != str(_clip["anim"]):
+		return
+	var def: Dictionary = pl.skills.get(pl.skill_key, {})
+	if _clip.has("end") and def.get("spin_end") is Dictionary and pl.act_t >= float(def.get("time", 2.0)):
+		_start_clip(_clip["end"], 0.06)
+		return
+	if _clip.has("hold") and pl.charge_t > _last_charge and pl.charge_t > 0.0:
+		var h: Array = _clip["hold"]
+		if model.anim.current_animation_position >= float(h[1]):
+			model.soften(0.08)
+			model.anim.seek(float(h[0]), true)
+		_charged = true
+	elif _charged:   # 놓음: 남은 버팀은 건너뛰고 바로 내치기로(판정 때가 맞게)
+		_charged = false
+		model.soften(0.08)
+		model.anim.seek(clip_pos_at(_clip, pl.act_t), true)
+	_last_charge = pl.charge_t
+
+
+## 규칙 시각(초)에 맞는 동작 시각 — 빠르기(warp)를 거꾸로.
+static func clip_pos_at(c: Dictionary, act_t: float) -> float:
+	var t := float(c.get("from", 0.0))
+	var left := act_t
+	for seg: Array in c["warp"]:
+		var need := (float(seg[0]) - t) / float(seg[1])
+		if need >= left:
+			return t + left * float(seg[1])
+		left -= maxf(need, 0.0)
+		t = maxf(t, float(seg[0]))
+	return t
+
+
+## 던진 무기는 손에서 사라지고(KitView thrown = {기술: "main"·"off"·"both"}), 발밑에 까는 방패(ride)는 그 기술 동안만.
+func _kit_hands(pl: Player, cc: Dictionary) -> void:
+	var id := str(pl.skill_id) if pl.act == Player.Act.SKILL else ""
+	var ride: Dictionary = (cc.get("ride", {}) as Dictionary).get(id, {})
+	if not ride.is_empty() and (pl.act_t < float(ride.get("from", 0.1)) or (pl.skills.get(pl.skill_key, {}) as Dictionary).get("spin_end") is Dictionary and pl.spin_end_done):
+		ride = {}
+	var gone := ""
+	var thrown: Dictionary = cc.get("thrown", {})
+	if thrown.has(id):
+		_thrown = str(thrown[id])
+		var st: Array = (pl.skills.get(pl.skill_key, {}) as Dictionary).get("strikes", [])
+		if pl.act_t >= (float((st[0] as Dictionary).get("t", 0.3)) if not st.is_empty() else 0.3) and thrown_out:
+			gone = _thrown
+	elif thrown_out and pl.act == Player.Act.FREE:
+		gone = _thrown
+	model.show_kit(gone != "main" and gone != "both", gone != "off" and gone != "both", ride)
+
+
 func _drive_class(pl: Player, cc: Dictionary, new_act: bool) -> void:
+	if cc.has("model"):
+		_kit_hands(pl, cc)
 	match pl.act:
 		Player.Act.ATTACK:
 			if new_act or pl.combo_i != _last_combo or pl.act_t < _last_act_t:
@@ -655,6 +714,7 @@ func _drive_class(pl: Player, cc: Dictionary, new_act: bool) -> void:
 			if (new_act or pl.act_t < _last_act_t) and not sc.is_empty():
 				_start_clip(sc, 0.06)
 			_tick_clip()
+			_kit_phase(pl)
 			if _clip_left or _clip_done_moving(pl):
 				_clip_left = true
 				model.locomote(pl.cur_speed, armed)
