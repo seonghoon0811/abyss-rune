@@ -12541,7 +12541,7 @@
   {
    "id": "u2",
    "name": "들밑 마을",
-   "faction": "beasts",
+   "faction": "dead",
    "areas": [
     "u2_village",
     "u2_cellar",

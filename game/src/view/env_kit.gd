@@ -56,7 +56,7 @@ const MATS := {
 	"gl_signal": {"color": Color(0.3, 0.42, 0.16), "emit": Color(0.6, 0.95, 0.3), "energy": 1.6},
 	"kp_water": {"color": Color(0.24, 0.36, 0.4), "metal": 0.3, "rough": 0.08},
 	"kp_pool": {"color": Color(0.075, 0.095, 0.1), "metal": 0.35, "rough": 0.07, "dark_ok": true},
-	"kp_hood": {"alb": 70, "tex": "canvas", "uv": 0.8, "tint": Color(0.3, 0.285, 0.31), "sat": 0.2},
+	"kp_hood": {"alb": 76, "tex": "canvas", "uv": 0.8, "tint": Color(0.3, 0.285, 0.31), "sat": 0.2},
 	# 룬 기관 홀(cog_kit)과 그 던전 셋(realm_kit): 검은 통돌 · 닳은 놋쇠 · 그을은 쇠 · 서리와 얼음 · 묘역의 흙빛 돌
 	"cg_stone": {"alb": 88, "uvtex": "ancient_stone", "tint": Color(0.37, 0.365, 0.365), "sat": 0.14, "grime": 0.7, "dust": 0.25},
 	"cg_brass": {"alb": 98, "uvtex": "ancient_alloy", "tint": Color(0.52, 0.41, 0.26), "sat": 0.42, "grime": 0.75},
@@ -84,7 +84,7 @@ const MATS := {
 	"ms_dull": {"alb": 100, "uvtex": "ancient_stone", "tint": Color(0.46, 0.475, 0.505), "sat": 0.1, "grime": 0.55, "dust": 0.4},
 	"ms_plate": {"alb": 112, "uvtex": "ancient_alloy", "tint": Color(0.55, 0.57, 0.61), "sat": 0.08, "grime": 0.45},
 	# 무너진 나라의 터(heama_kit): 이음매 없는 흰 석재, 그늘진 석재, 깨진 유리, 접은 차양, 왕관의 합금판, 은빛 종
-	"hm_white": {"alb": 138, "uvtex": "ancient_stone", "tint": Color(0.66, 0.655, 0.635), "sat": 0.12, "grime": 0.5, "dust": 0.3},
+	"hm_white": {"alb": 128, "uvtex": "ancient_stone", "tint": Color(0.66, 0.655, 0.635), "sat": 0.12, "grime": 0.5, "dust": 0.3},
 	"hm_shade": {"alb": 108, "uvtex": "ancient_stone", "tint": Color(0.52, 0.52, 0.53), "sat": 0.12, "grime": 0.6, "dust": 0.35},
 	"hm_glass": {"color": Color(0.52, 0.6, 0.64), "metal": 0.35, "rough": 0.12},
 	"hm_cloth": {"alb": 92, "tex": "canvas", "uv": 0.9, "tint": Color(0.5, 0.42, 0.33), "sat": 0.35},
