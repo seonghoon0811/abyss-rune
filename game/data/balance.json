@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.555",
+  "version": "g1.3.559",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -49358,7 +49358,7 @@
           "mill_drop"
         ],
         "relic": "millstone",
-        "scale": 1.22,
+        "scale": 1.4,
         "tint": [
           0.86,
           0.8,
@@ -49488,7 +49488,12 @@
           "skull": 0.94
         },
         "cap": "millsack",
-        "held": "flourpeel"
+        "held": "flourpeel",
+        "relic_fit": [
+          0.0,
+          0.0,
+          0.78
+        ]
       },
       "abbey_boos": {
         "held": "ladle",
@@ -49505,7 +49510,7 @@
           "pot_spin"
         ],
         "relic": "pot",
-        "scale": 1.18,
+        "scale": 1.4,
         "tint": [
           0.8,
           0.72,
@@ -49633,7 +49638,12 @@
           "side": 6,
           "skull": 1.0
         },
-        "cap": "potlid"
+        "cap": "potlid",
+        "relic_fit": [
+          0.0,
+          0.0,
+          0.8
+        ]
       },
       "abbey_mion": {
         "gaits": [
@@ -49648,7 +49658,7 @@
           "step_back"
         ],
         "relic": "ledger",
-        "scale": 1.12,
+        "scale": 1.4,
         "lines": {
           "spot": "하나, 둘. 어, 하나가 남네. 남는 건 태워야지.",
           "half": "왜 자꾸 셈이 틀려! 네가 죽어야 맞는다고!",
@@ -49776,7 +49786,12 @@
           "shoulder": -0.03,
           "skull": 1.12
         },
-        "cap": "abacus"
+        "cap": "abacus",
+        "relic_fit": [
+          0.0,
+          0.0,
+          0.76
+        ]
       },
       "abbey_kaz": {
         "name": "담을 넘던 카즈",
@@ -49788,7 +49803,7 @@
           "hook_rake"
         ],
         "relic": "climber",
-        "scale": 1.12,
+        "scale": 1.4,
         "tint": [
           0.78,
           0.78,
@@ -49929,7 +49944,7 @@
           "feather_rain"
         ],
         "relic": "crowpole",
-        "scale": 1.16,
+        "scale": 1.4,
         "tint": [
           0.62,
           0.62,
@@ -50058,7 +50073,12 @@
           "shrug": 0.03,
           "skull": 0.92
         },
-        "cap": "nest"
+        "cap": "nest",
+        "relic_fit": [
+          0.0,
+          0.0,
+          0.8
+        ]
       },
       "abbey_ben": {
         "held": "shovel",
@@ -50408,7 +50428,7 @@
           "wick_burn"
         ],
         "relic": "wick",
-        "scale": 1.3,
+        "scale": 1.48,
         "lines": {
           "spot": "심지가 다 떨어졌는데, 네 힘줄이면 길게 꼬겠다.",
           "half": "풀리지 마! 자꾸 풀리면 네 목에 감아 버린다!",
@@ -50561,7 +50581,7 @@
           "nm_swing2"
         ],
         "relic": "watchlamp",
-        "scale": 1.34,
+        "scale": 1.48,
         "tint": [
           0.8,
           0.86,
@@ -50721,7 +50741,7 @@
           "nm_swing2"
         ],
         "relic": "yoke",
-        "scale": 1.32,
+        "scale": 1.48,
         "tint": [
           1.0,
           0.98,
@@ -50869,7 +50889,12 @@
           "shoulder": 0.04,
           "skull": 0.92
         },
-        "cap": "claymask"
+        "cap": "claymask",
+        "relic_fit": [
+          0.0,
+          0.0,
+          0.84
+        ]
       },
       "abbey_ember": {
         "name": "불씨를 삼킨 자",
@@ -51827,7 +51852,7 @@
           ]
         },
         "relic": "debts",
-        "scale": 1.18,
+        "scale": 1.48,
         "lines": {
           "spot": "돈 안 가져왔지? 그럼 손가락 놓고 가. 하나에 열흘씩 미뤄 줄게.",
           "half": "네 목만 가져가면 내 빚이 끝나. 그러니까 좀 가만히 있어!",
@@ -51949,7 +51974,7 @@
             }
           ]
         },
-        "scale": 1.2,
+        "scale": 1.4,
         "tint": [
           0.95,
           0.78,
@@ -52122,7 +52147,7 @@
           ]
         },
         "relic": "candles",
-        "scale": 1.2,
+        "scale": 1.48,
         "lines": {
           "spot": "초가 다섯 자루 모자라는데 마침 잘 오셨습니다. 한 사람 녹이면 딱 그만큼 나옵니다.",
           "half": "움직이지 마십시오. 산 채로 굳어야 오래 탄단 말입니다.",
@@ -52225,7 +52250,12 @@
           "skull": 0.94
         },
         "cap": "taper",
-        "held": "censer"
+        "held": "censer",
+        "relic_fit": [
+          0.0,
+          0.0,
+          0.84
+        ]
       },
       "beast_howler": {
         "name": "밤을 우는 것",
@@ -52580,7 +52610,7 @@
           "bw_chop",
           "bw_weight"
         ],
-        "scale": 1.16,
+        "scale": 1.4,
         "lines": {
           "spot": "칼은 금 두 개. 너는 산 채로 넘기면 셋, 죽으면 하나야.",
           "half": "값 떨어지게 자꾸 움직이네. 됐어, 그냥 하나 받고 만다!",
@@ -52599,14 +52629,14 @@
             "gest": "mr_reel"
           },
           "clips": {
-            "run": "mr_run",
+            "run": "nr_run",
             "fall": "mr_fall",
             "kneel": "mr_kneel",
             "end": "mr_end"
           },
           "phases": [
             {
-              "loco": "mr",
+              "loco": "nr",
               "speed": 1.8,
               "time": [
                 0.7,
@@ -52627,7 +52657,7 @@
                 ]
               ],
               "gest": {
-                "look": "mr_bark"
+                "look": "nr_look"
               }
             }
           ]
@@ -52647,7 +52677,51 @@
           "skull": 0.96
         },
         "cap": "teller",
-        "held": "weight"
+        "held": "weight",
+        "gaits": [
+          "nr"
+        ],
+        "anims": {
+          "bw_chop": [
+            [
+              0.0,
+              "nr_chop",
+              1.0,
+              0.0
+            ],
+            [
+              0.97,
+              "nr_chop",
+              1.0,
+              -1
+            ],
+            [
+              1.57,
+              "nr_chop",
+              1.0,
+              -1
+            ]
+          ],
+          "bw_weight": [
+            [
+              0.0,
+              "nr_toss",
+              1.0,
+              0.0
+            ],
+            [
+              1.22,
+              "nr_toss",
+              1.0,
+              -1
+            ]
+          ]
+        },
+        "relic_fit": [
+          0.0,
+          0.0,
+          0.76
+        ]
       },
       "bw_hana": {
         "name": "담을 뜯는 하나",
@@ -52658,7 +52732,7 @@
           "bw_yank",
           "bw_pry"
         ],
-        "scale": 1.16,
+        "scale": 1.4,
         "lines": {
           "spot": "이 판에 손댄 놈이 셋이야. 셋 다 저 밑으로 던져 버렸고.",
           "half": "이거 뺏기면 우리가 굶어. 그러니까 네가 죽어!",
@@ -52677,14 +52751,14 @@
             "gest": "mr_reel"
           },
           "clips": {
-            "run": "mr_run",
+            "run": "nh_run",
             "fall": "mr_fall",
             "kneel": "mr_kneel",
             "end": "mr_end"
           },
           "phases": [
             {
-              "loco": "mr",
+              "loco": "nh",
               "speed": 1.8,
               "time": [
                 0.7,
@@ -52705,7 +52779,7 @@
                 ]
               ],
               "gest": {
-                "look": "mr_bark"
+                "look": "nh_look"
               }
             }
           ]
@@ -52725,7 +52799,63 @@
           "skull": 0.94
         },
         "cap": "plate",
-        "held": "crowbar"
+        "held": "crowbar",
+        "gaits": [
+          "nh"
+        ],
+        "anims": {
+          "bw_yank": [
+            [
+              0.0,
+              "nh_yank",
+              1.0,
+              0.0
+            ],
+            [
+              1.07,
+              "nh_yank",
+              1.0,
+              -1
+            ],
+            [
+              1.82,
+              "nh_yank",
+              1.0,
+              -1
+            ]
+          ],
+          "bw_pry": [
+            [
+              0.0,
+              "nh_pry",
+              1.0,
+              0.0
+            ],
+            [
+              1.12,
+              "nh_pry",
+              1.0,
+              -1
+            ],
+            [
+              1.42,
+              "nh_pry",
+              1.0,
+              -1
+            ],
+            [
+              1.72,
+              "nh_pry",
+              1.0,
+              -1
+            ]
+          ]
+        },
+        "relic_fit": [
+          0.0,
+          0.0,
+          0.7
+        ]
       },
       "bw_berka": {
         "name": "고철 우두머리 베르카",
@@ -52736,7 +52866,7 @@
           "bw_scrap_rain",
           "smash_s"
         ],
-        "scale": 1.12,
+        "scale": 1.48,
         "lines": {
           "spot": "마침 일손이 모자랐는데. 두 다리만 분질러서 끌고 와!",
           "half": "에이, 못 쓰겠다. 그냥 죽여! 다 붙어!",
@@ -52755,15 +52885,15 @@
             "gest": "mr_reel"
           },
           "clips": {
-            "run": "mr_run",
+            "run": "nb_run",
             "fall": "mr_fall",
             "kneel": "mr_kneel",
             "end": "mr_end"
           },
           "phases": [
             {
-              "loco": "mr",
-              "speed": 1.7,
+              "loco": "nb",
+              "speed": 1.6,
               "time": [
                 0.7,
                 1.3
@@ -52775,7 +52905,7 @@
                 ],
                 [
                   "circle",
-                  3
+                  2
                 ],
                 [
                   "look",
@@ -52783,7 +52913,7 @@
                 ]
               ],
               "gest": {
-                "look": "mr_bark"
+                "look": "nb_look"
               }
             }
           ]
@@ -52799,7 +52929,77 @@
           "skull": 0.86
         },
         "cap": "sawcrown",
-        "held": "sawblade"
+        "held": "sawblade",
+        "gaits": [
+          "nb"
+        ],
+        "anims": {
+          "bw_haul": [
+            [
+              0.0,
+              "nb_haul",
+              1.0,
+              0.0
+            ],
+            [
+              1.12,
+              "nb_haul",
+              1.0,
+              -1
+            ],
+            [
+              1.97,
+              "nb_haul",
+              1.0,
+              -1
+            ]
+          ],
+          "bw_scrap_rain": [
+            [
+              0.0,
+              "nb_rain",
+              1.0,
+              0.0
+            ],
+            [
+              1.22,
+              "nb_rain",
+              1.0,
+              -1
+            ],
+            [
+              1.62,
+              "nb_rain",
+              1.0,
+              -1
+            ],
+            [
+              2.02,
+              "nb_rain",
+              1.0,
+              -1
+            ]
+          ],
+          "smash_s": [
+            [
+              0.0,
+              "nb_smash",
+              1.0,
+              0.0
+            ],
+            [
+              1.12,
+              "nb_smash",
+              1.0,
+              -1
+            ]
+          ]
+        },
+        "relic_fit": [
+          0.0,
+          0.0,
+          0.76
+        ]
       },
       "bw_well": {
         "name": "우물가 초병",
@@ -52810,7 +53010,7 @@
           "well_thrust",
           "well_bucket"
         ],
-        "scale": 1.16,
+        "scale": 1.4,
         "lines": {
           "spot": "물은 못 주오. 한 통 줄 때마다 안에서 한 사람씩 죽었소. 돌아가시오.",
           "half": "달라는 놈은 다 우물에 처넣었소. 당신도 들어가시오!",
@@ -52829,15 +53029,15 @@
             "gest": "lk_reel"
           },
           "clips": {
-            "run": "lk_run",
+            "run": "nw_run",
             "fall": "lk_fall",
             "kneel": "lk_kneel",
             "end": "lk_end"
           },
           "phases": [
             {
-              "loco": "lk",
-              "speed": 1.6,
+              "loco": "nw",
+              "speed": 1.5,
               "time": [
                 0.7,
                 1.3
@@ -52857,7 +53057,7 @@
                 ]
               ],
               "gest": {
-                "stare": "lk_look"
+                "stare": "nw_look"
               }
             }
           ]
@@ -52871,7 +53071,45 @@
           "skull": 1.0
         },
         "cap": "bucket",
-        "held": "drawhook"
+        "held": "drawhook",
+        "gaits": [
+          "nw"
+        ],
+        "anims": {
+          "well_thrust": [
+            [
+              0.0,
+              "nw_thrust",
+              1.0,
+              0.0
+            ],
+            [
+              1.07,
+              "nw_thrust",
+              1.0,
+              -1
+            ]
+          ],
+          "well_bucket": [
+            [
+              0.0,
+              "nw_spin",
+              1.0,
+              0.0
+            ],
+            [
+              1.22,
+              "nw_spin",
+              1.0,
+              -1
+            ]
+          ]
+        },
+        "relic_fit": [
+          0.0,
+          0.0,
+          0.72
+        ]
       },
       "bw_oth": {
         "name": "개 이름을 부르는 오스",
@@ -52883,7 +53121,7 @@
           "bw_dogs",
           "oth_heel"
         ],
-        "scale": 1.16,
+        "scale": 1.48,
         "lines": {
           "spot": "콩아, 밥 왔다. 목부터 물어!",
           "half": "콩이 어디 갔어! 네가 죽였지! 찢어 죽일 거야!",
@@ -52954,7 +53192,7 @@
           "bw_plate",
           "bw_plate_slam"
         ],
-        "scale": 1.1,
+        "scale": 1.4,
         "lines": {
           "spot": "열두 장을 껴입었거든. 네 칼이 먼저 부러지고, 그다음엔 네 목이 부러질 거다.",
           "half": "한 장 벗겼겠다? 네 가죽으로 때워 줄게!",
@@ -52973,14 +53211,14 @@
             "gest": "gt_reel"
           },
           "clips": {
-            "run": "gt_run",
+            "run": "nd_run",
             "fall": "gt_fall",
             "kneel": "gt_kneel",
             "end": "gt_end"
           },
           "phases": [
             {
-              "loco": "gt",
+              "loco": "nd",
               "speed": 1.4,
               "time": [
                 0.7,
@@ -52989,7 +53227,7 @@
               "acts": [
                 [
                   "press",
-                  3
+                  4
                 ],
                 [
                   "circle",
@@ -52997,11 +53235,11 @@
                 ],
                 [
                   "stare",
-                  2
+                  1
                 ]
               ],
               "gest": {
-                "stare": "gt_look"
+                "stare": "nd_look"
               }
             }
           ]
@@ -53022,7 +53260,45 @@
           "skull": 0.9
         },
         "cap": "shieldhat",
-        "held": "boss"
+        "held": "boss",
+        "gaits": [
+          "nd"
+        ],
+        "anims": {
+          "bw_plate": [
+            [
+              0.0,
+              "nd_plate",
+              1.0,
+              0.0
+            ],
+            [
+              1.07,
+              "nd_plate",
+              1.0,
+              -1
+            ]
+          ],
+          "bw_plate_slam": [
+            [
+              0.0,
+              "nd_slam",
+              1.0,
+              0.0
+            ],
+            [
+              1.12,
+              "nd_slam",
+              1.0,
+              -1
+            ]
+          ]
+        },
+        "relic_fit": [
+          0.0,
+          0.0,
+          0.86
+        ]
       },
       "bw_deed": {
         "name": "문서 지키는 파수장",
@@ -53040,7 +53316,7 @@
           "arc": 100,
           "k": 0.5
         },
-        "scale": 1.24,
+        "scale": 1.56,
         "lines": {
           "spot": "이름 대. 명부에 없으면 여기서 벤다.",
           "half": "없는 이름이잖아. 없는 사람이니까 죽여도 적을 게 없지.",
@@ -53059,14 +53335,14 @@
             "gest": "gt_reel"
           },
           "clips": {
-            "run": "gt_run",
+            "run": "nf_run",
             "fall": "gt_fall",
             "kneel": "gt_kneel",
             "end": "gt_end"
           },
           "phases": [
             {
-              "loco": "gt",
+              "loco": "nf",
               "speed": 1.4,
               "time": [
                 0.7,
@@ -53075,7 +53351,7 @@
               "acts": [
                 [
                   "press",
-                  3
+                  2
                 ],
                 [
                   "circle",
@@ -53083,11 +53359,11 @@
                 ],
                 [
                   "stare",
-                  2
+                  3
                 ]
               ],
               "gest": {
-                "stare": "gt_look"
+                "stare": "nf_look"
               }
             }
           ]
@@ -53104,7 +53380,105 @@
           "skull": 0.92
         },
         "cap": "deedbox",
-        "held": "stamp"
+        "held": "stamp",
+        "gaits": [
+          "nf"
+        ],
+        "anims": {
+          "deed_seal": [
+            [
+              0.0,
+              "nf_seal",
+              1.0,
+              0.0
+            ],
+            [
+              1.22,
+              "nf_seal",
+              1.0,
+              -1
+            ]
+          ],
+          "deed_guard": [
+            [
+              0.0,
+              "nf_guard",
+              1.0,
+              0.0
+            ],
+            [
+              1.32,
+              "nf_guard",
+              1.0,
+              -1
+            ]
+          ],
+          "halb_edge": [
+            [
+              0.0,
+              "nf_edge",
+              1.0,
+              0.0
+            ],
+            [
+              1.02,
+              "nf_edge",
+              1.0,
+              -1
+            ],
+            [
+              1.77,
+              "nf_edge",
+              1.0,
+              -1
+            ]
+          ],
+          "deed_pages": [
+            [
+              0.0,
+              "nf_pages",
+              1.0,
+              0.0
+            ],
+            [
+              1.22,
+              "nf_pages",
+              1.0,
+              -1
+            ]
+          ],
+          "deed_list": [
+            [
+              0.0,
+              "nf_list",
+              1.0,
+              0.0
+            ],
+            [
+              1.22,
+              "nf_list",
+              1.0,
+              -1
+            ],
+            [
+              1.82,
+              "nf_list",
+              1.0,
+              -1
+            ],
+            [
+              2.82,
+              "nf_list",
+              1.0,
+              -1
+            ]
+          ]
+        },
+        "relic_fit": [
+          0.0,
+          0.0,
+          0.76
+        ]
       },
       "bw_seon": {
         "name": "빈자리에 경례하는 세온",
@@ -53115,7 +53489,7 @@
           "bw_salute",
           "seon_front"
         ],
-        "scale": 1.16,
+        "scale": 1.4,
         "lines": {
           "spot": "경례도 안 해? 그럼 적이네.",
           "half": "똑바로 서! 못 서겠으면 세워 놓고 찔러 주마!",
@@ -53176,7 +53550,12 @@
           "chest": 1.06,
           "skull": 0.9
         },
-        "cap": "plume"
+        "cap": "plume",
+        "relic_fit": [
+          0.0,
+          0.0,
+          0.84
+        ]
       },
       "bw_torv": {
         "name": "젖은 장작을 지키는 토르",
@@ -53187,7 +53566,7 @@
           "bw_log",
           "torv_drag"
         ],
-        "scale": 1.16,
+        "scale": 1.4,
         "lines": {
           "spot": "장작에 손대면 죽는다! 이거 지키다가 넷이 얼어 죽었어.",
           "half": "이게 끝까지 안 마르면, 네 기름이라도 짜서 붙일 거야!",
@@ -53206,15 +53585,15 @@
             "gest": "lk_reel"
           },
           "clips": {
-            "run": "lk_run",
+            "run": "nt_run",
             "fall": "lk_fall",
             "kneel": "lk_kneel",
             "end": "lk_end"
           },
           "phases": [
             {
-              "loco": "lk",
-              "speed": 1.6,
+              "loco": "nt",
+              "speed": 1.5,
               "time": [
                 0.7,
                 1.3
@@ -53234,7 +53613,7 @@
                 ]
               ],
               "gest": {
-                "stare": "lk_look"
+                "stare": "nt_look"
               }
             }
           ]
@@ -53254,7 +53633,57 @@
           "skull": 0.94
         },
         "cap": "furcap",
-        "held": "axe"
+        "held": "axe",
+        "gaits": [
+          "nt"
+        ],
+        "anims": {
+          "bw_log": [
+            [
+              0.0,
+              "nt_log",
+              1.0,
+              0.0
+            ],
+            [
+              1.22,
+              "nt_log",
+              1.0,
+              -1
+            ]
+          ],
+          "torv_drag": [
+            [
+              0.0,
+              "nt_drag",
+              1.0,
+              0.0
+            ],
+            [
+              1.12,
+              "nt_drag",
+              1.0,
+              -1
+            ],
+            [
+              1.47,
+              "nt_drag",
+              1.0,
+              -1
+            ],
+            [
+              1.82,
+              "nt_drag",
+              1.0,
+              -1
+            ]
+          ]
+        },
+        "relic_fit": [
+          0.0,
+          0.0,
+          0.62
+        ]
       },
       "bw_lian": {
         "name": "화살을 세는 리안",
@@ -53266,7 +53695,7 @@
           "bw_nock",
           "lian_gap"
         ],
-        "scale": 1.16,
+        "scale": 1.48,
         "lines": {
           "spot": "서른둘 쏴서 서른둘 다 죽었어. 네가 서른셋이야.",
           "half": "움직이지 마. 배에 맞으면 오래 아파.",
@@ -53342,7 +53771,7 @@
           "arc": 100,
           "k": 0.5
         },
-        "scale": 1.16,
+        "scale": 1.48,
         "lines": {
           "spot": "마지막 명령이다. 들어오는 놈은 다 죽이랬어.",
           "half": "누가 문 열었어! 연 놈도 같이 베어 버려!",
@@ -53422,7 +53851,7 @@
           "arc": 100,
           "k": 0.5
         },
-        "scale": 1.3,
+        "scale": 1.56,
         "lines": {
           "spot": "교대 전에 올라오면 탈영병이다. 탈영병은 목을 친다!",
           "half": "당직들 다 큰 홀로 모여! 저놈 목을 문에 걸어!",
@@ -53441,15 +53870,15 @@
             "gest": "gt_reel"
           },
           "clips": {
-            "run": "gt_run",
+            "run": "nk_run",
             "fall": "gt_fall",
             "kneel": "gt_kneel",
             "end": "gt_end"
           },
           "phases": [
             {
-              "loco": "gt",
-              "speed": 1.4,
+              "loco": "nk",
+              "speed": 1.5,
               "time": [
                 0.7,
                 1.3
@@ -53469,7 +53898,7 @@
                 ]
               ],
               "gest": {
-                "stare": "gt_look"
+                "stare": "nk_look"
               }
             }
           ]
@@ -53483,7 +53912,117 @@
           "skull": 0.84
         },
         "cap": "crest",
-        "held": "maul"
+        "held": "maul",
+        "gaits": [
+          "nk"
+        ],
+        "anims": {
+          "harok_turn": [
+            [
+              0.0,
+              "nk_turn",
+              1.0,
+              0.0
+            ],
+            [
+              1.07,
+              "nk_turn",
+              1.0,
+              -1
+            ],
+            [
+              1.87,
+              "nk_turn",
+              1.0,
+              -1
+            ]
+          ],
+          "bw_roll": [
+            [
+              0.0,
+              "nk_roll",
+              1.0,
+              0.0
+            ],
+            [
+              1.12,
+              "nk_roll",
+              1.0,
+              -1
+            ],
+            [
+              1.72,
+              "nk_roll",
+              1.0,
+              -1
+            ],
+            [
+              2.32,
+              "nk_roll",
+              1.0,
+              -1
+            ]
+          ],
+          "harok_press": [
+            [
+              0.0,
+              "nk_press",
+              1.0,
+              0.0
+            ],
+            [
+              1.37,
+              "nk_press",
+              1.0,
+              -1
+            ]
+          ],
+          "harok_all": [
+            [
+              0.0,
+              "nk_all",
+              1.0,
+              0.0
+            ],
+            [
+              1.32,
+              "nk_all",
+              1.0,
+              -1
+            ]
+          ],
+          "bw_last_bell": [
+            [
+              0.0,
+              "nk_bell",
+              1.0,
+              0.0
+            ],
+            [
+              1.32,
+              "nk_bell",
+              1.0,
+              -1
+            ],
+            [
+              2.02,
+              "nk_bell",
+              1.0,
+              -1
+            ],
+            [
+              2.72,
+              "nk_bell",
+              1.0,
+              -1
+            ]
+          ]
+        },
+        "relic_fit": [
+          0.0,
+          0.0,
+          0.74
+        ]
       },
       "bw_gnaw": {
         "name": "벽을 파먹는 구스",
@@ -53494,7 +54033,7 @@
           "gnaw_spade",
           "bw_dig_out"
         ],
-        "scale": 1.08,
+        "scale": 1.4,
         "lines": {
           "spot": "여긴 내 굴이야. 들어온 놈은 묻어 버리고 그 위를 또 파.",
           "half": "무너뜨릴 거야! 너도 여기서 숨 막혀 죽어!",
@@ -53513,14 +54052,14 @@
             "gest": "mr_reel"
           },
           "clips": {
-            "run": "mr_run",
+            "run": "ng_run",
             "fall": "mr_fall",
             "kneel": "mr_kneel",
             "end": "mr_end"
           },
           "phases": [
             {
-              "loco": "mr",
+              "loco": "ng",
               "speed": 1.7,
               "time": [
                 0.7,
@@ -53537,11 +54076,11 @@
                 ],
                 [
                   "look",
-                  1
+                  2
                 ]
               ],
               "gest": {
-                "look": "mr_bark"
+                "look": "ng_look"
               }
             }
           ]
@@ -53560,7 +54099,63 @@
           "skull": 1.1
         },
         "cap": "miner",
-        "held": "pick"
+        "held": "pick",
+        "gaits": [
+          "ng"
+        ],
+        "anims": {
+          "gnaw_spade": [
+            [
+              0.0,
+              "ng_spade",
+              1.0,
+              0.0
+            ],
+            [
+              1.02,
+              "ng_spade",
+              1.0,
+              -1
+            ],
+            [
+              1.77,
+              "ng_spade",
+              1.0,
+              -1
+            ]
+          ],
+          "bw_dig_out": [
+            [
+              0.0,
+              "ng_dig",
+              1.0,
+              0.0
+            ],
+            [
+              1.12,
+              "ng_dig",
+              1.0,
+              -1
+            ],
+            [
+              1.62,
+              "ng_dig",
+              1.0,
+              -1
+            ],
+            [
+              2.12,
+              "ng_dig",
+              1.0,
+              -1
+            ]
+          ]
+        },
+        "relic_fit": [
+          0.0,
+          0.0,
+          0.8
+        ]
       },
       "bw_wind": {
         "name": "태엽을 감는 이",
@@ -53721,7 +54316,7 @@
             }
           ]
         },
-        "scale": 1.34,
+        "scale": 1.48,
         "relic": "pot",
         "lines": {
           "spot": "거기 서! 등 없는 놈은 다 쏜다! 사람이면 등을 들어!",
@@ -54871,10 +55466,11 @@
         "moves": [
           "tol_pick",
           "tol_dig",
-          "tol_shove"
+          "tol_shove",
+          "tol_hear"
         ],
         "hp_k": 0.62,
-        "scale": 1.12,
+        "scale": 1.48,
         "lines": {
           "spot": "비켜. 저 안에 사람 있어. 두드리잖아.",
           "half": "아직 소리 나. 멈추지 마. 더 파!",
@@ -54938,7 +55534,7 @@
           "shoulder": 0.06,
           "skull": 0.96
         },
-        "cap": "",
+        "cap": "listen",
         "held": "pick"
       }
     },
@@ -61428,6 +62024,14 @@
             1.35,
             0.35
           ]
+        ],
+        "path": [
+          [
+            1.12,
+            1.5,
+            "in",
+            1.2
+          ]
         ]
       },
       "bw_weight": {
@@ -61483,6 +62087,14 @@
             "heavy_b",
             1.3,
             -1
+          ]
+        ],
+        "path": [
+          [
+            0.55,
+            1.1,
+            "out",
+            1.6
           ]
         ]
       },
@@ -61628,6 +62240,14 @@
             1.1,
             0.3
           ]
+        ],
+        "path": [
+          [
+            1.25,
+            1.85,
+            "in",
+            2.0
+          ]
         ]
       },
       "bw_scrap_rain": {
@@ -61729,6 +62349,14 @@
             "mr_swing",
             1.0,
             0.2
+          ]
+        ],
+        "path": [
+          [
+            0.9,
+            1.5,
+            "left",
+            2.0
           ]
         ]
       },
@@ -62008,6 +62636,14 @@
             1.0,
             0
           ]
+        ],
+        "path": [
+          [
+            0.5,
+            0.95,
+            "in",
+            1.4
+          ]
         ]
       },
       "deed_seal": {
@@ -62046,6 +62682,14 @@
             1.0,
             0
           ]
+        ],
+        "path": [
+          [
+            0.45,
+            0.9,
+            "in",
+            1.4
+          ]
         ]
       },
       "deed_guard": {
@@ -62083,6 +62727,14 @@
             "gt_shove",
             0.8,
             0
+          ]
+        ],
+        "path": [
+          [
+            1.1,
+            1.3,
+            "in",
+            0.8
           ]
         ]
       },
@@ -62163,6 +62815,14 @@
             0.9,
             0
           ]
+        ],
+        "path": [
+          [
+            0.4,
+            0.95,
+            "out",
+            1.6
+          ]
         ]
       },
       "deed_list": {
@@ -62231,6 +62891,14 @@
             "gt_knock",
             0.8,
             0
+          ]
+        ],
+        "path": [
+          [
+            1.9,
+            2.5,
+            "in",
+            1.8
           ]
         ]
       },
@@ -62334,6 +63002,14 @@
             "lk_swing",
             0.9,
             0
+          ]
+        ],
+        "path": [
+          [
+            0.6,
+            1.1,
+            "out",
+            1.4
           ]
         ]
       },
@@ -62620,6 +63296,14 @@
             1.0,
             0
           ]
+        ],
+        "path": [
+          [
+            1.12,
+            1.6,
+            "in",
+            1.4
+          ]
         ]
       },
       "bw_call_up": {
@@ -62736,6 +63420,14 @@
             "gt_shove",
             1.0,
             0.2
+          ]
+        ],
+        "path": [
+          [
+            1.2,
+            1.6,
+            "in",
+            1.2
           ]
         ]
       },
@@ -63110,6 +63802,14 @@
             1.2,
             0.2
           ]
+        ],
+        "path": [
+          [
+            1.2,
+            1.7,
+            "in",
+            1.6
+          ]
         ]
       },
       "gnaw_spade": {
@@ -63170,6 +63870,14 @@
             "mr_swing",
             1.05,
             0.2
+          ]
+        ],
+        "path": [
+          [
+            1.15,
+            1.6,
+            "right",
+            1.6
           ]
         ]
       },
@@ -63618,6 +64326,14 @@
             "gt_shove",
             1.05,
             0.1
+          ]
+        ],
+        "path": [
+          [
+            1.2,
+            1.7,
+            "in",
+            1.4
           ]
         ]
       },
@@ -67603,6 +68319,81 @@
           [
             0,
             "mr_swing",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "tol_hear": {
+        "name": "바닥에 귀 대고 파기",
+        "time": 4.0,
+        "range": [
+          0,
+          12
+        ],
+        "weight": 3,
+        "cd": 14,
+        "turn": 1.5,
+        "first_cd": 6.0,
+        "strikes": [
+          {
+            "t": 1.9,
+            "lead": 0.85,
+            "shape": "circle",
+            "r": 1.8,
+            "dmg": 0.7,
+            "fx": "erupt",
+            "on": "player",
+            "toss": {
+              "mesh": "nm_t_block",
+              "how": "rise",
+              "size": 0.8,
+              "hold": 0.5
+            }
+          },
+          {
+            "t": 2.5,
+            "lead": 0.85,
+            "shape": "circle",
+            "r": 1.8,
+            "dmg": 0.7,
+            "fx": "erupt",
+            "on": "player",
+            "toss": {
+              "mesh": "nm_t_block",
+              "how": "rise",
+              "size": 0.8,
+              "hold": 0.5
+            }
+          },
+          {
+            "t": 3.1,
+            "lead": 0.85,
+            "shape": "circle",
+            "r": 2.6,
+            "dmg": 1.0,
+            "fx": "erupt",
+            "on": "player",
+            "toss": {
+              "mesh": "nm_t_block",
+              "how": "rise",
+              "size": 1.2,
+              "hold": 0.5
+            }
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "mr_hear",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "mr_hear",
             1.0,
             0
           ]

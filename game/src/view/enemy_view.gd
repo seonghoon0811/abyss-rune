@@ -160,6 +160,7 @@ func _keep_bark_in(cam_basis: Basis) -> bool:
 ## 상태 알림(무력화·문짝이 박혔다, g1.3.231)
 var _note_t := 0.0
 var _drop_gate := false       ## 셋째 단계: 팔의 문짝을 내려놓음
+var _trail: WeaponTrail       ## 쥔 무기가 지나간 자국(이름 있는 적)
 var _relic_back := 0.0        ## 지닌 물건이 돌아올 때까지(초)
 const AURA_SHADER: Shader = preload("res://src/view/shaders/rank_aura.gdshader")
 const NOISE_TEX: Texture2D = preload("res://assets/fx/trail_noise.png")
@@ -254,6 +255,10 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 		model.add_relic(str(cfg["relic"]), cfg.get("relic_fit", []))   # 네임드마다 지닌 물건(g1.3.210)
 	if str(cfg.get("held", "")) != "":
 		model.add_held(str(cfg["held"]))
+		if model.held_pole != null:
+			_trail = WeaponTrail.new()
+			add_child(_trail)
+			_trail.setup(model.held_pole, model.held_reach)
 	if str(cfg.get("cap", "")) != "":
 		model.add_headgear(str(cfg["cap"]))
 	if _fly > 0.0:
@@ -385,8 +390,8 @@ func _render_rune(delta: float) -> void:
 		_rune_power = move_toward(_rune_power, 0.0, delta * 4.0)
 		if _rune_power <= 0.0:
 			_rune = -1.0
-	# 우두머리는 싸우는 내내 커서가 올라가 있고 계속 맞는다: 보통 적만큼 빛나면 몸빛이 다 날아가 아이보리 덩어리로 보였다(g1.3.474)
-	model.set_overlay(_flash, hover * (0.22 if e.grand() else 1.0), _rune, _rune_power, e.height * float(_cfg.get("scale", 1.0)))
+	# 우두머리는 싸우는 내내 커서가 올라가 있고 계속 맞는다: 보통 적만큼 빛나면 몸빛이 다 날아가 아이보리 덩어리로 보였다(g1.3.474, 이름 있는 적은 554)
+	model.set_overlay(_flash, hover * (0.22 if e.grand() else 0.34 if e.rank == "named" else 1.0), _rune, _rune_power, e.height * float(_cfg.get("scale", 1.0)))
 
 
 ## 띄우기(대지 가르기·룬 해방, g1.3.53): 맞은 순간부터 포물선으로 떴다 떨어진다(규칙의 묶임 시간 안).
@@ -459,6 +464,8 @@ func _drive_anim(delta: float) -> void:
 	if _beastly and enemy.state != Enemy.State.DEAD:
 		_tick_tell(delta)
 	var e := enemy
+	if _trail != null:
+		_trail.tick(delta, e.state == Enemy.State.MOVE)
 	var st := int(e.state)
 	var entered := st != _last_state
 	_last_state = st
