@@ -904,3 +904,30 @@
 이름 있는 적	처음 마주쳤을 때	곡괭이를 놓지 못한 톨			비켜. 저 안에 사람 있어. 두드리잖아.	named.mn_tol.spot
 이름 있는 적	반쯤 다쳤을 때	곡괭이를 놓지 못한 톨			아직 소리 나. 멈추지 마. 더 파!	named.mn_tol.half
 이름 있는 적	쓰러질 때	곡괭이를 놓지 못한 톨			단은… 올라갔어? 그럼 됐다.	named.mn_tol.death
+이름 있는 적	처음 마주쳤을 때	석축을 지키는 것			허가증.	named.wall_palm.spot
+이름 있는 적	반쯤 다쳤을 때	석축을 지키는 것			허가 없음. 내보낼 수 없음. 치움.	named.wall_palm.half
+이름 있는 적	쓰러질 때	석축을 지키는 것			다음 사람.	named.wall_palm.death
+이름 있는 적	처음 마주쳤을 때	외상꾼 하드			네 이름도 여기 있네. 갚을 게 없으면 몸으로 갚아.	named.debt_hard.spot
+이름 있는 적	반쯤 다쳤을 때	외상꾼 하드			이자가 붙는 거 알지? 손가락부터 받는다!	named.debt_hard.half
+이름 있는 적	쓰러질 때	외상꾼 하드			아직… 받을 게 남았는데…	named.debt_hard.death
+이름 있는 적	처음 마주쳤을 때	관 끄는 자			키가 딱 맞겠다. 들어가라.	named.coffin_man.spot
+이름 있는 적	반쯤 다쳤을 때	관 끄는 자			비어 있으면 안 된다. 누구든 들어가야 해!	named.coffin_man.half
+이름 있는 적	쓰러질 때	관 끄는 자			그래… 내 자리였나.	named.coffin_man.death
+이름 있는 적	처음 마주쳤을 때	탑의 서기 이온			탑에 오르는 자는 이름을 적는다. 나가는 칸은 없다.	named.tower_ion.spot
+이름 있는 적	반쯤 다쳤을 때	탑의 서기 이온			적힌 이름은 다 죽었다. 너만 틀리게 둘 수 없다!	named.tower_ion.half
+이름 있는 적	쓰러질 때	탑의 서기 이온			마지막 줄은… 내 이름으로…	named.tower_ion.death
+이름 있는 적	처음 마주쳤을 때	재를 뒤집어쓴 순례자 하르			불씨가 여기 어디 있다. 네가 밟고 선 거 아니냐?	named.ash_har.spot
+이름 있는 적	반쯤 다쳤을 때	재를 뒤집어쓴 순례자 하르			너도 타면 불씨가 된다. 가만있어!	named.ash_har.half
+이름 있는 적	쓰러질 때	재를 뒤집어쓴 순례자 하르			식었구나. 다… 식었어.	named.ash_har.death
+이름 있는 적	처음 마주쳤을 때	갱도의 마지막 광부			교대냐? 아니면 못 나간다. 아무도 못 나가.	named.last_miner.spot
+이름 있는 적	반쯤 다쳤을 때	갱도의 마지막 광부			내가 나가면 이 굴이 무너져. 너부터 묻어 주마!	named.last_miner.half
+이름 있는 적	쓰러질 때	갱도의 마지막 광부			교대… 왔으면… 불 좀 켜…	named.last_miner.death
+이름 있는 적	처음 마주쳤을 때	갑옷에 먹힌 로엔			문 열어. 나 로엔이다. 왜 안 여는 거야.	named.fort_roen.spot
+이름 있는 적	반쯤 다쳤을 때	갑옷에 먹힌 로엔			안에서 다 듣고 있잖아! 너희가 날 여기 버렸어!	named.fort_roen.half
+이름 있는 적	쓰러질 때	갑옷에 먹힌 로엔			이제… 안 두드려도 되나.	named.fort_roen.death
+이름 있는 적	처음 마주쳤을 때	그물에 걸린 사공			태워 줄게. 다들 아래에 있어. 한 자리 비었거든.	named.net_ferry.spot
+이름 있는 적	반쯤 다쳤을 때	그물에 걸린 사공			발버둥 치지 마라. 그럴수록 더 감긴다!	named.net_ferry.half
+이름 있는 적	쓰러질 때	그물에 걸린 사공			배가… 뜬다…	named.net_ferry.death
+이름 있는 적	처음 마주쳤을 때	사슬을 먹은 자			이거 삼키면 풀어 준댔어. 아직 남았어. 너도 먹어.	named.link_eater.spot
+이름 있는 적	반쯤 다쳤을 때	사슬을 먹은 자			배가 찢어져… 네가 대신 삼켜!	named.link_eater.half
+이름 있는 적	쓰러질 때	사슬을 먹은 자			이제… 안 묶였다…	named.link_eater.death
