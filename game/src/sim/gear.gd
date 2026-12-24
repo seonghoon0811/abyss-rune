@@ -576,51 +576,51 @@ static func line_text(cfg: Dictionary, l: Dictionary, skill_names: Dictionary = 
 static func base_text(stat: String, v: float) -> String:
 	match stat:
 		"wdmg":
-			return "무기 피해 +%d%%" % roundi(v * 100.0)
+			return "무기 공격력 +%d%%" % roundi(v * 100.0)
 		"hp_pct":
-			return "생명의 빛 +%d%%" % roundi(v * 100.0)
+			return "생명력 +%d%%" % roundi(v * 100.0)
 		"guard":
-			return "받는 피해 −%.1f%%" % (v * 100.0)
+			return "받는 피해 감소 +%.1f%%" % (v * 100.0)
 		"speed":
-			return "이동 +%d%%" % roundi(v * 100.0)
+			return "이동 속도 +%d%%" % roundi(v * 100.0)
 		"crit":
-			return "치명 확률 +%.1f%%" % (v * 100.0)
+			return "치명타 확률 +%.1f%%" % (v * 100.0)
 		"crit_mul":
-			return "치명 피해 +%d%%" % roundi(v * 100.0)
+			return "치명타 피해 +%d%%" % roundi(v * 100.0)
 		"skill":
-			return "기술 피해 +%d%%" % roundi(v * 100.0)
+			return "스킬 피해 +%d%%" % roundi(v * 100.0)
 		"atk":
-			return "평타 피해 +%d%%" % roundi(v * 100.0)
+			return "기본 공격 피해 +%d%%" % roundi(v * 100.0)
 		"rune":
-			return "룬빛 최대 +%d" % roundi(v)
+			return "최대 룬빛 +%d" % roundi(v)
 		"rune_regen":
 			return "룬빛 회복 +%d%%" % roundi(v * 100.0)
 		"regen":
-			return "초당 생명 +%.1f" % v
+			return "생명력 회복 +%.1f/초" % v
 		"hp":
-			return "생명 +%d" % roundi(v)
+			return "생명력 +%d" % roundi(v)
 		"kill_hp":
-			return "처치 때 생명 +%.1f" % v
+			return "처치 시 생명력 +%.1f" % v
 		"cd":
-			return "재사용 대기 −%.1f%%" % (v * 100.0)
+			return "재사용 대기시간 감소 +%.1f%%" % (v * 100.0)
 		"dash_cd":
-			return "회피 재사용 대기 −%d%%" % roundi(v * 100.0)
+			return "회피 재사용 대기시간 감소 +%d%%" % roundi(v * 100.0)
 		"area":
-			return "스킬 넓이 +%d%%" % roundi(v * 100.0)
+			return "스킬 범위 +%d%%" % roundi(v * 100.0)
 		"elite_dmg":
-			return "정예와 보스에게 주는 피해 +%d%%" % roundi(v * 100.0)
+			return "정예·보스 피해 +%d%%" % roundi(v * 100.0)
 		"burn_up":
-			return "불씨 하나를 태울 때마다 피해 +%.1f%%p" % (v * 100.0)
+			return "불씨 하나를 태울 때마다 피해 +%.1f%%" % (v * 100.0)
 		"payback":
-			return "막은 직후 기술 피해 +%d%%p" % roundi(v * 100.0)
+			return "막은 직후 기술 피해 +%d%%" % roundi(v * 100.0)
 		"ember_wide":
-			return "불씨 하나마다 기술 넓이 +%.1f%%p" % (v * 100.0)
+			return "불씨 하나마다 기술 넓이 +%.1f%%" % (v * 100.0)
 		"wound_dmg":
 			return "상처를 터뜨리는 피해 +%d%%" % roundi(v * 100.0)
 		"mark_dmg":
-			return "표식이 붙은 적에게 주는 피해 +%d%%p" % roundi(v * 100.0)
+			return "표식이 붙은 적에게 주는 피해 +%d%%" % roundi(v * 100.0)
 		"spread_dmg":
-			return "번진 표식의 적에게 주는 피해 +%d%%p" % roundi(v * 100.0)
+			return "번진 표식의 적에게 주는 피해 +%d%%" % roundi(v * 100.0)
 		"scatter":
 			return "표식이 옮아가는 거리 +%d%%" % roundi(v * 100.0)
 		"letter_dmg":

@@ -947,7 +947,7 @@ func _region_label(n: Dictionary, sc: float) -> void:
 	_center_text(top + Vector2(0, px * 0.05), name, px, col)
 	var sub := ("Lv " + str(n["lv"])) if n.has("lv") else ""
 	if not ready:
-		sub += ("  ·  " if sub != "" else "") + ("이야기 뒤의 땅" if _band(n) == "deep" else "아직 길이 없음")
+		sub += ("  ·  " if sub != "" else "") + ("이야기 뒤의 땅" if _band(n) == "deep" else "길 없음")
 	elif not seen:
 		sub += ("  ·  " if sub != "" else "") + "가 보지 않은 곳"
 	# 이름 띠 밑에 제 바탕을 깔아 지역 경계선이 글자를 가로지르지 않게
@@ -1257,7 +1257,7 @@ func _draw_info(by_id: Dictionary) -> void:
 		UiProbe.ds(self, FONT_R, Vector2(x, y + 6), "적 레벨 %s   (나 %d)" % [str(n["lv"]), world.player.level], HORIZONTAL_ALIGNMENT_LEFT, w, 15, _lv_col(n))
 		y += 24
 	# 상태 칩
-	var chip := "지금 여기" if here else ("가 본 곳" if seen else ("가 보지 않은 곳" if ready else ("이야기 뒤의 땅 · 추후" if _band(n) == "deep" else ("되돌아올 곳 · 추후" if _band(n) == "back" else "아직 길이 없음 · 짓는 중"))))
+	var chip := "지금 여기" if here else ("가 본 곳" if seen else ("가 보지 않은 곳" if ready else ("이야기 뒤의 땅 · 추후" if _band(n) == "deep" else ("되돌아올 곳 · 추후" if _band(n) == "back" else "길 없음 · 공사 중"))))
 	var cc := GOLD if here else (Color(0.85, 0.8, 0.65) if seen else (Color(0.7, 0.66, 0.58) if ready else Color(0.58, 0.54, 0.5)))
 	var cw := FONT_R.get_string_size(chip, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 20.0
 	draw_rect(Rect2(x, y, cw, 22), Color(cc, 0.12))
@@ -1477,7 +1477,7 @@ func _draw_tip(by_id: Dictionary) -> void:
 	var name := str(n["name"]) if str(n.get("kind", "")) != "seal" else "???"
 	var ready := _is_ready(n)
 	var st := "지금 여기" if _has_map(n, world.map.id) and str(n.get("kind", "")) != "camp" \
-		else ("가 본 곳" if _visited(n) else ("가 보지 않은 곳" if ready else "아직 길이 없음"))
+		else ("가 본 곳" if _visited(n) else ("가 보지 않은 곳" if ready else "길 없음"))
 	var sub := str(KIND_NAME.get(str(n.get("kind", "")), "")) + ("  ·  Lv " + str(n["lv"]) if n.has("lv") else "") + "  ·  " + st
 	var f := UiKit.serif()
 	var w := maxf(f.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x, FONT_R.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x) + 24.0

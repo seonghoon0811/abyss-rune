@@ -197,7 +197,7 @@ func _oath_rows() -> Array[Dictionary]:
 		var tex := "res://assets/ui/oath_rune/%s_%s.png" % [ids[i], "on" if on else "off"]
 		grid.append({"pick": i, "tex": tex, "title": str(o.get("name", ids[i])).trim_suffix("의 맹세"), "dim": not on})
 		if i == p:
-			fe = {"tex": tex, "title": str(o.get("name", ids[i])), "sub": "켜 둔 맹세" if on else "꺼져 있음",
+			fe = {"tex": tex, "title": str(o.get("name", ids[i])), "sub": "켜 둔 맹세" if on else "꺼짐",
 				"body": str(o.get("desc", "")) + "\n맹세는 잿불 야영지의 세라에게서 켜고 끈다.", "img_h": 300}
 	return [{"feature": fe, "grid": grid, "count_label": "켠 맹세", "count": "%d / %d" % [g.oaths.size(), g.oath_slots()],
 		"cw": 130, "ch": 168, "img": 110}] as Array[Dictionary]
@@ -221,7 +221,7 @@ func _depth_rows() -> Array[Dictionary]:
 					seen.append(str(n["name"]) + ("  Lv " + str(n["lv"]) if n.has("lv") else ""))
 					break
 		if bool(ly.get("locked", false)) or seen.is_empty():
-			out.append({"title": str(ly["name"]) if not bool(ly.get("locked", false)) else "대심연", "meta": "아직 닿지 않음", "head": true, "dim": true})
+			out.append({"title": str(ly["name"]) if not bool(ly.get("locked", false)) else "대심연", "meta": "미발견", "head": true, "dim": true})
 			continue
 		out.append({"title": str(ly["name"]), "meta": "%d / %d" % [seen.size(), total], "head": true})
 		for s: String in seen:
@@ -390,7 +390,7 @@ func _draw() -> void:
 	var gw := f.get_string_size(str(GameMenu.GROUPS[int(it[3])][0]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * _k)).x
 	_text(f, o + Vector2(160, 80) * _k + Vector2(gw + 12 * _k, 0), str(it[1]), int(28 * _k), Pane.GOLD, true)
 	UiKit.draw_keycap(self, o + Vector2(1300, 70) * _k, "Esc", int(11 * _k), true)
-	_text(UiKit.SANS_R, o + Vector2(1324, 76) * _k, "메뉴로" if id == "lantern" else "메뉴로  ·  휠로 넘기기", int(14 * _k), DIM)
+	_text(UiKit.body(), o + Vector2(1324, 76) * _k, "메뉴로" if id == "lantern" else "메뉴로  ·  휠로 넘기기", int(14 * _k), DIM)
 	# 왼쪽 갈래 띠(판에 파인 띠)
 	var side := Rect2(o + Vector2(92, 116) * _k, Vector2(266, 700) * _k)
 	if id != "lantern":
@@ -466,8 +466,8 @@ func _draw_rows(rows: Array, x: float, y: float, w: float, gcol: Color) -> float
 		_text(f, Vector2(x, y), str(r.get("title", "")), tp, (DIM if dim else (TITLE if not head else Color(gcol.lerp(TITLE, 0.55)))), true, _body)
 		var meta := str(r.get("meta", ""))
 		if meta != "":
-			var mw := UiKit.SANS.get_string_size(meta, HORIZONTAL_ALIGNMENT_LEFT, -1, int(15 * _k)).x
-			_text(UiKit.SANS, Vector2(x + w - mw - 4 * _k, y - 2 * _k), meta, int(15 * _k), META, false, _body)
+			var mw := UiKit.body_b().get_string_size(meta, HORIZONTAL_ALIGNMENT_LEFT, -1, int(15 * _k)).x
+			_text(UiKit.body_b(), Vector2(x + w - mw - 4 * _k, y - 2 * _k), meta, int(15 * _k), META, false, _body)
 		var body := str(r.get("body", ""))
 		if body != "":
 			y += 10 * _k
@@ -475,9 +475,9 @@ func _draw_rows(rows: Array, x: float, y: float, w: float, gcol: Color) -> float
 				if para == "":
 					y += 10 * _k
 					continue
-				for line: String in UiKit.wrap_words(para, UiKit.SANS_R, int(16 * _k), w - 40 * _k):
+				for line: String in UiKit.wrap_words(para, UiKit.body(), int(16 * _k), w - 40 * _k):
 					y += 25 * _k
-					_text(UiKit.SANS_R, Vector2(x + 2 * _k, y), line, int(16 * _k), DIM if dim else BODY, false, _body)
+					_text(UiKit.body(), Vector2(x + 2 * _k, y), line, int(16 * _k), DIM if dim else BODY, false, _body)
 		y += (22 if head else 18) * _k
 		if head:
 			Pane.rule(_body, Vector2(x, y - 10 * _k), Vector2(x + w, y - 10 * _k), false)
@@ -504,12 +504,12 @@ func _draw_quest_page(x: float, y: float, w: float, gcol: Color) -> float:
 		var h := 34 * k + 30 * k + 36 * k + (26 * k if who != "" else 0.0) + 24 * k + float(steps.size()) * 40 * k + 30 * k + 56 * k + 20 * k
 		card.size.y = h
 		Pane.tip(_body, card)
-		_text(UiKit.SANS, Vector2(x + 30 * k, cy), "이야기  %d / %d" % [order.find(q.cur) + 1, order.size()], int(15 * k), gcol.lerp(TITLE, 0.35), false, _body)
+		_text(UiKit.body_b(), Vector2(x + 30 * k, cy), "이야기  %d / %d" % [order.find(q.cur) + 1, order.size()], int(15 * k), gcol.lerp(TITLE, 0.35), false, _body)
 		cy += 36 * k
 		_text(f, Vector2(x + 30 * k, cy), str(cq.get("title", "")), int(30 * k), TITLE, true, _body)
 		cy += 32 * k
 		if who != "":
-			_text(UiKit.SANS_R, Vector2(x + 30 * k, cy), "알릴 사람 · " + who, int(15 * k), DIM, false, _body)
+			_text(UiKit.body(), Vector2(x + 30 * k, cy), "알릴 사람 · " + who, int(15 * k), DIM, false, _body)
 			cy += 26 * k
 		Pane.rule(_body, Vector2(x + 30 * k, cy), Vector2(card.end.x - 30 * k, cy), false)
 		cy += 34 * k
@@ -527,11 +527,11 @@ func _draw_quest_page(x: float, y: float, w: float, gcol: Color) -> float:
 			else:
 				dpts.append(dpts[0])
 				_body.draw_polyline(dpts, Color(DIM, 0.6), 1.5, true)
-			_text(UiKit.SANS if now else UiKit.SANS_R, Vector2(x + 60 * k, cy), str(st.get("text", "")), int((19 if now else 17) * k), TITLE if now else Color(DIM, 0.75 if done else 0.9), false, _body)
+			_text(UiKit.body_b() if now else UiKit.body(), Vector2(x + 60 * k, cy), str(st.get("text", "")), int((19 if now else 17) * k), TITLE if now else Color(DIM, 0.75 if done else 0.9), false, _body)
 			var tag := "끝냄" if done else ("지금" if now else "")
 			if tag != "":
-				var tw := UiKit.SANS.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * k)).x
-				_text(UiKit.SANS, Vector2(card.end.x - 30 * k - tw, cy - 1 * k), tag, int(14 * k), META if now else DIM, false, _body)
+				var tw := UiKit.body_b().get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * k)).x
+				_text(UiKit.body_b(), Vector2(card.end.x - 30 * k - tw, cy - 1 * k), tag, int(14 * k), META if now else DIM, false, _body)
 			cy += 40 * k
 		cy += 6 * k
 		Pane.rule(_body, Vector2(x + 30 * k, cy), Vector2(card.end.x - 30 * k, cy), false)
@@ -540,10 +540,10 @@ func _draw_quest_page(x: float, y: float, w: float, gcol: Color) -> float:
 		var px := x + 100 * k
 		if int(cq.get("shards", 0)) > 0:
 			Ash.mat(_body, Vector2(px + 16 * k, cy - 7 * k), 40 * k, "light")
-			_text(UiKit.SANS, Vector2(px + 38 * k, cy), "빛 조각 %d" % int(cq["shards"]), int(17 * k), TITLE, false, _body)
+			_text(UiKit.body_b(), Vector2(px + 38 * k, cy), "빛 조각 %d" % int(cq["shards"]), int(17 * k), TITLE, false, _body)
 			px += 170 * k
 		if int(cq.get("xp", 0)) > 0:
-			_text(UiKit.SANS, Vector2(px, cy), "경험치 %d" % int(cq["xp"]), int(17 * k), TITLE, false, _body)
+			_text(UiKit.body_b(), Vector2(px, cy), "경험치 %d" % int(cq["xp"]), int(17 * k), TITLE, false, _body)
 	else:
 		card.size.y = 120 * k
 		Pane.tip(_body, card)
@@ -552,46 +552,46 @@ func _draw_quest_page(x: float, y: float, w: float, gcol: Color) -> float:
 	# 왼쪽 아래: 맡은 부탁(짧게) — 자세한 건 「부탁」 탭
 	var favs := q.favor_list()
 	_text(f, Vector2(x + 4 * k, ly), "맡은 부탁", int(20 * k), gcol.lerp(TITLE, 0.55), true, _body)
-	_text(UiKit.SANS, Vector2(x + lw - 40 * k, ly), "%d" % favs.size(), int(15 * k), META, false, _body)
+	_text(UiKit.body_b(), Vector2(x + lw - 40 * k, ly), "%d" % favs.size(), int(15 * k), META, false, _body)
 	ly += 12 * k
 	Pane.rule(_body, Vector2(x, ly), Vector2(x + lw, ly), false)
 	ly += 34 * k
 	if favs.is_empty():
-		_text(UiKit.SANS_R, Vector2(x + 4 * k, ly), "아직 맡은 부탁이 없다 · 마을 사람 머리 위 표시를 찾아 말을 걸면 생긴다", int(16 * k), DIM, false, _body)
+		_text(UiKit.body(), Vector2(x + 4 * k, ly), "아직 맡은 부탁이 없다 · 마을 사람 머리 위 표시를 찾아 말을 걸면 생긴다", int(16 * k), DIM, false, _body)
 		ly += 30 * k
 	for fv: Dictionary in favs.slice(0, 4):
-		_text(UiKit.SANS, Vector2(x + 4 * k, ly), str(fv["title"]), int(17 * k), TITLE, false, _body)
+		_text(UiKit.body_b(), Vector2(x + 4 * k, ly), str(fv["title"]), int(17 * k), TITLE, false, _body)
 		var tt := "돌아가 알리기" if bool(fv["ready"]) else str(fv["text"])
-		var tw2 := UiKit.SANS_R.get_string_size(tt, HORIZONTAL_ALIGNMENT_LEFT, -1, int(15 * k)).x
-		_text(UiKit.SANS_R, Vector2(x + lw - tw2, ly), tt, int(15 * k), META if bool(fv["ready"]) else DIM, false, _body)
+		var tw2 := UiKit.body().get_string_size(tt, HORIZONTAL_ALIGNMENT_LEFT, -1, int(15 * k)).x
+		_text(UiKit.body(), Vector2(x + lw - tw2, ly), tt, int(15 * k), META if bool(fv["ready"]) else DIM, false, _body)
 		ly += 32 * k
 	# 왼쪽 맨 아래(12-23 3차 — 아래가 비어 있었음): 최근에 알게 된 것 = 새로 읽은 글 셋(자세한 건 「기록」)
 	var news := RecordBook.newest(_world)
 	ly += 34 * k
 	_text(f, Vector2(x + 4 * k, ly), "최근에 알게 된 것", int(20 * k), gcol.lerp(TITLE, 0.55), true, _body)
-	_text(UiKit.SANS, Vector2(x + lw - 40 * k, ly), "%d" % news.size(), int(15 * k), META, false, _body)
+	_text(UiKit.body_b(), Vector2(x + lw - 40 * k, ly), "%d" % news.size(), int(15 * k), META, false, _body)
 	ly += 12 * k
 	Pane.rule(_body, Vector2(x, ly), Vector2(x + lw, ly), false)
 	ly += 34 * k
 	if news.is_empty():
-		_text(UiKit.SANS_R, Vector2(x + 4 * k, ly), "비석 탁본·주검의 쪽지 같은 글을 읽으면 여기 남는다", int(16 * k), DIM, false, _body)
+		_text(UiKit.body(), Vector2(x + 4 * k, ly), "비석 탁본·주검의 쪽지 같은 글을 읽으면 여기 남는다", int(16 * k), DIM, false, _body)
 		ly += 30 * k
 	for t: Dictionary in news.slice(0, 3):
 		var ttl := str(t.get("title", ""))
-		_text(UiKit.SANS, Vector2(x + 4 * k, ly), ttl, int(17 * k), TITLE, false, _body)
+		_text(UiKit.body_b(), Vector2(x + 4 * k, ly), ttl, int(17 * k), TITLE, false, _body)
 		var pl := str(t.get("place", ""))
 		if pl != "":
-			var pw := UiKit.SANS_R.get_string_size(pl, HORIZONTAL_ALIGNMENT_LEFT, -1, int(15 * k)).x
-			_text(UiKit.SANS_R, Vector2(x + lw - pw, ly), pl, int(15 * k), DIM, false, _body)
-		var ex := UiKit.wrap_words(str(t.get("text", "")).replace("\n", " "), UiKit.SANS_R, int(15 * k), lw - 30 * k)
+			var pw := UiKit.body().get_string_size(pl, HORIZONTAL_ALIGNMENT_LEFT, -1, int(15 * k)).x
+			_text(UiKit.body(), Vector2(x + lw - pw, ly), pl, int(15 * k), DIM, false, _body)
+		var ex := UiKit.wrap_words(str(t.get("text", "")).replace("\n", " "), UiKit.body(), int(15 * k), lw - 30 * k)
 		if ex.size() > 0:
-			_text(UiKit.SANS_R, Vector2(x + 4 * k, ly + 24 * k), ex[0] + ("…" if ex.size() > 1 else ""), int(15 * k), Color(DIM, 0.85), false, _body)
+			_text(UiKit.body(), Vector2(x + 4 * k, ly + 24 * k), ex[0] + ("…" if ex.size() > 1 else ""), int(15 * k), Color(DIM, 0.85), false, _body)
 		ly += 58 * k
 	# ---- 오른쪽: 이야기 줄기(세로 길)
 	var rx := x + lw + 60 * k
 	var ry := y0 + 30 * k
 	_text(f, Vector2(rx, ry), "이야기 줄기", int(22 * k), gcol.lerp(TITLE, 0.55), true, _body)
-	_text(UiKit.SANS, Vector2(x + w - 50 * k, ry), "%d / %d" % [q.done.size(), order.size()], int(15 * k), META, false, _body)
+	_text(UiKit.body_b(), Vector2(x + w - 50 * k, ry), "%d / %d" % [q.done.size(), order.size()], int(15 * k), META, false, _body)
 	ry += 14 * k
 	Pane.rule(_body, Vector2(rx, ry), Vector2(x + w, ry), false)
 	ry += 40 * k
@@ -622,9 +622,9 @@ func _draw_quest_page(x: float, y: float, w: float, gcol: Color) -> float:
 		if now2:
 			_body.draw_circle(c, rr + 5 * k, Color(gcol, 0.25))
 		_body.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -rr), c + Vector2(rr, 0), c + Vector2(0, rr), c + Vector2(-rr, 0)]), gcol.lerp(Color.WHITE, 0.3) if now2 else Color(DIM, 0.7))
-		_text(f if now2 else UiKit.SANS_R, Vector2(lx + 26 * k, ry), str(qs[id2].get("title", "")), int((20 if now2 else 17) * k), TITLE if now2 else Color(DIM, 0.85), false, _body)
+		_text(f if now2 else UiKit.body(), Vector2(lx + 26 * k, ry), str(qs[id2].get("title", "")), int((20 if now2 else 17) * k), TITLE if now2 else Color(DIM, 0.85), false, _body)
 		if now2:
-			_text(UiKit.SANS_R, Vector2(lx + 26 * k, ry + 24 * k), q.todo(), int(15 * k), META, false, _body)
+			_text(UiKit.body(), Vector2(lx + 26 * k, ry + 24 * k), q.todo(), int(15 * k), META, false, _body)
 			ry += 22 * k
 		ry += 46 * k
 	if hidden > 0:   # 아직 모르는 일: 이름 없이 작은 마디들 + 수 한 줄
@@ -632,18 +632,18 @@ func _draw_quest_page(x: float, y: float, w: float, gcol: Color) -> float:
 			var c2 := Vector2(lx, ry - 6 * k + float(h2) * 18 * k)
 			var pts := PackedVector2Array([c2 + Vector2(0, -4 * k), c2 + Vector2(4 * k, 0), c2 + Vector2(0, 4 * k), c2 + Vector2(-4 * k, 0), c2 + Vector2(0, -4 * k)])
 			_body.draw_polyline(pts, Color(DIM, 0.4), 1.2, true)
-		_text(UiKit.SANS_R, Vector2(lx + 26 * k, ry), "아직 모르는 이야기 %d" % hidden, int(16 * k), Color(DIM, 0.7), false, _body)
+		_text(UiKit.body(), Vector2(lx + 26 * k, ry), "아직 모르는 이야기 %d" % hidden, int(16 * k), Color(DIM, 0.7), false, _body)
 		ry += float(mini(hidden, 6)) * 18 * k + 10 * k
 	# 오른쪽 아래(12-23 3차 — 줄기 밑이 비어 있었음): 이야기에 얽힌 사람 = 만난 사람(누구에게 무엇을 알려야 하는지 찾기 쉽게)
 	var ppl := RecordBook.people(_world)
 	ry += 40 * k
 	_text(f, Vector2(rx, ry), "만난 사람", int(20 * k), gcol.lerp(TITLE, 0.55), true, _body)
-	_text(UiKit.SANS, Vector2(x + w - 50 * k, ry), "%d" % ppl.size(), int(15 * k), META, false, _body)
+	_text(UiKit.body_b(), Vector2(x + w - 50 * k, ry), "%d" % ppl.size(), int(15 * k), META, false, _body)
 	ry += 12 * k
 	Pane.rule(_body, Vector2(rx, ry), Vector2(x + w, ry), false)
 	ry += 34 * k
 	if ppl.is_empty():
-		_text(UiKit.SANS_R, Vector2(rx + 4 * k, ry), "아직 말을 나눈 사람이 없다", int(16 * k), DIM, false, _body)
+		_text(UiKit.body(), Vector2(rx + 4 * k, ry), "아직 말을 나눈 사람이 없다", int(16 * k), DIM, false, _body)
 		ry += 30 * k
 	var cur_who := ""
 	if q.cur != "" and qs.has(q.cur):
@@ -654,11 +654,11 @@ func _draw_quest_page(x: float, y: float, w: float, gcol: Color) -> float:
 		if mine:   # 지금 이야기를 알릴 사람 = 잿불 마름모
 			var dc2 := Vector2(rx + 8 * k, ry - 6 * k)
 			_body.draw_colored_polygon(PackedVector2Array([dc2 + Vector2(0, -5 * k), dc2 + Vector2(5 * k, 0), dc2 + Vector2(0, 5 * k), dc2 + Vector2(-5 * k, 0)]), gcol.lerp(Color.WHITE, 0.3))
-		_text(UiKit.SANS if mine else UiKit.SANS_R, Vector2(rx + 24 * k, ry), str(pp["name"]), int(17 * k), TITLE if mine else BODY, false, _body)
+		_text(UiKit.body_b() if mine else UiKit.body(), Vector2(rx + 24 * k, ry), str(pp["name"]), int(17 * k), TITLE if mine else BODY, false, _body)
 		var ttl2 := str(pp["title"])
 		if ttl2 != "":
-			var tw3 := UiKit.SANS_R.get_string_size(ttl2, HORIZONTAL_ALIGNMENT_LEFT, -1, int(15 * k)).x
-			_text(UiKit.SANS_R, Vector2(x + w - tw3, ry), ttl2, int(15 * k), DIM, false, _body)
+			var tw3 := UiKit.body().get_string_size(ttl2, HORIZONTAL_ALIGNMENT_LEFT, -1, int(15 * k)).x
+			_text(UiKit.body(), Vector2(x + w - tw3, ry), ttl2, int(15 * k), DIM, false, _body)
 		ry += 32 * k
 	return maxf(ly, ry) + 10 * k
 
@@ -687,14 +687,14 @@ func _draw_feature(r: Dictionary, x: float, y: float, w: float, gcol: Color) -> 
 	_text(f, Vector2(x, ty), str(fe.get("title", "")), int(25 * _k), Pane.GOLD, true, _body)
 	if str(fe.get("sub", "")) != "":
 		ty += 26 * _k
-		_text(UiKit.SANS, Vector2(x, ty), str(fe["sub"]), int(15 * _k), gcol.lerp(TITLE, 0.45), false, _body)
+		_text(UiKit.body_b(), Vector2(x, ty), str(fe["sub"]), int(15 * _k), gcol.lerp(TITLE, 0.45), false, _body)
 	for para: String in str(fe.get("body", "")).split("\n"):
 		if para == "":
 			continue
 		ty += 8 * _k
-		for line: String in UiKit.wrap_words(para, UiKit.SANS_R, int(16 * _k), fw - 30 * _k):
+		for line: String in UiKit.wrap_words(para, UiKit.body(), int(16 * _k), fw - 30 * _k):
 			ty += 25 * _k
-			_text(UiKit.SANS_R, Vector2(x, ty), line, int(16 * _k), BODY, false, _body)
+			_text(UiKit.body(), Vector2(x, ty), line, int(16 * _k), BODY, false, _body)
 	# 오른쪽 모음판(넘김)
 	var gx := x + fw + 10 * _k
 	var gw := w - fw - 10 * _k
@@ -702,8 +702,8 @@ func _draw_feature(r: Dictionary, x: float, y: float, w: float, gcol: Color) -> 
 	if str(r.get("count", "")) != "":
 		yy += 30 * _k
 		_text(f, Vector2(gx, yy), str(r.get("count_label", "")), int(19 * _k), Pane.GOLD, true, _body)
-		var cw2 := UiKit.SANS.get_string_size(str(r["count"]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(15 * _k)).x
-		_text(UiKit.SANS, Vector2(gx + gw - cw2, yy), str(r["count"]), int(15 * _k), META, false, _body)
+		var cw2 := UiKit.body_b().get_string_size(str(r["count"]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(15 * _k)).x
+		_text(UiKit.body_b(), Vector2(gx + gw - cw2, yy), str(r["count"]), int(15 * _k), META, false, _body)
 		Pane.rule(_body, Vector2(gx, yy + 9 * _k), Vector2(gx + gw, yy + 9 * _k), false)
 		yy += 6 * _k
 	var cr: Dictionary = {"cards": r["grid"], "cw": r.get("cw", 118), "ch": r.get("ch", 150), "img": r.get("img", 100)}
@@ -774,8 +774,8 @@ func _draw_cards_at(r: Dictionary, x0b: float, y0: float, w: float, gcol: Color)
 					_body.draw_polyline(poly, Color(DIM, 0.8), 1.4, true)
 		elif str(c.get("sub", "")) != "":
 			var sp := int(13 * _k)
-			var sw := UiKit.SANS_R.get_string_size(str(c["sub"]), HORIZONTAL_ALIGNMENT_LEFT, -1, sp).x
-			_text(UiKit.SANS_R, Vector2(pos.x + (cw - sw) * 0.5, ty + 20 * _k), str(c["sub"]), sp, META, false, _body)
+			var sw := UiKit.body().get_string_size(str(c["sub"]), HORIZONTAL_ALIGNMENT_LEFT, -1, sp).x
+			_text(UiKit.body(), Vector2(pos.x + (cw - sw) * 0.5, ty + 20 * _k), str(c["sub"]), sp, META, false, _body)
 		if c.has("pick"):
 			_cards.append([cr, int(c["pick"])])
 	var rows := int(ceil(float(cards.size()) / cols))

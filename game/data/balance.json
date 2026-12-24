@@ -55497,7 +55497,7 @@
             {
               "loco": "mr",
               "gest": {
-               "stare": "mr_tap"
+                "stare": "mr_tap"
               },
               "speed": 1.5,
               "time": [
@@ -68591,7 +68591,7 @@
       "blade": {
         "name": "날",
         "stat": "dmg",
-        "text": "모든 피해 +%s%%",
+        "text": "피해 증가 +%s%%",
         "pct": true,
         "slots": [
           "weapon",
@@ -68781,7 +68781,7 @@
       "life": {
         "name": "생명",
         "stat": "hp",
-        "text": "생명의 빛 +%s",
+        "text": "생명력 +%s",
         "pct": false,
         "slots": [
           "helm",
@@ -68841,7 +68841,7 @@
       "rampart": {
         "name": "성벽",
         "stat": "guard",
-        "text": "받는 피해 −%s%%",
+        "text": "받는 피해 감소 +%s%%",
         "pct": true,
         "slots": [
           "helm",
@@ -68901,7 +68901,7 @@
       "well": {
         "name": "룬샘",
         "stat": "rune",
-        "text": "룬빛 최대 +%s",
+        "text": "최대 룬빛 +%s",
         "pct": false,
         "slots": [
           "amulet",
@@ -68955,7 +68955,7 @@
       "eye": {
         "name": "치명",
         "stat": "crit",
-        "text": "치명 확률 +%s%%",
+        "text": "치명타 확률 +%s%%",
         "pct": true,
         "slots": [
           "amulet",
@@ -69009,7 +69009,7 @@
       "wind": {
         "name": "바람",
         "stat": "speed",
-        "text": "이동 +%s%%",
+        "text": "이동 속도 +%s%%",
         "pct": true,
         "slots": [
           "boots"
@@ -69062,7 +69062,7 @@
       "haste": {
         "name": "서두름",
         "stat": "cd",
-        "text": "스킬 재사용 대기 −%s%%",
+        "text": "재사용 대기시간 감소 +%s%%",
         "pct": true,
         "slots": [
           "amulet",
@@ -69116,7 +69116,7 @@
       "ember": {
         "name": "불씨 먹기",
         "stat": "kill_hp",
-        "text": "처치 때 생명의 빛 +%s",
+        "text": "처치 시 생명력 +%s",
         "pct": false,
         "slots": [
           "helm",
@@ -69209,7 +69209,7 @@
       "reach": {
         "name": "넓힘",
         "stat": "area",
-        "text": "스킬 넓이 +%s%%",
+        "text": "스킬 범위 +%s%%",
         "pct": true,
         "slots": [
           "weapon",
@@ -69277,7 +69277,7 @@
       "hunt": {
         "name": "겨눔",
         "stat": "elite_dmg",
-        "text": "정예와 이름 있는 적과 보스에게 주는 피해 +%s%%",
+        "text": "정예·보스 피해 +%s%%",
         "pct": true,
         "slots": [
           "weapon",
@@ -69345,7 +69345,7 @@
       "mow": {
         "name": "쓸기",
         "stat": "crowd_dmg",
-        "text": "둘레에 적이 여섯 넘으면 피해 +%s%%",
+        "text": "다수 적 피해 +%s%% (둘레에 적 여섯 넘게)",
         "pct": true,
         "slots": [
           "weapon",
@@ -69413,7 +69413,7 @@
       "draught": {
         "name": "머금음",
         "stat": "flask",
-        "text": "숨등 회복 +%s%%",
+        "text": "숨등 회복량 +%s%%",
         "pct": true,
         "slots": [
           "helm",
@@ -69473,7 +69473,7 @@
       "lightfoot": {
         "name": "가벼움",
         "stat": "dash_cd",
-        "text": "회피 재사용 대기 −%s%%",
+        "text": "회피 재사용 대기시간 감소 +%s%%",
         "pct": true,
         "slots": [
           "helm",
@@ -69533,7 +69533,7 @@
       "burnup": {
         "name": "태움",
         "stat": "burn_up",
-        "text": "불씨 하나를 태울 때마다 피해 +%s%%p",
+        "text": "불씨 하나를 태울 때마다 피해 +%s%%",
         "pct": true,
         "slots": [
           "weapon"
@@ -69589,7 +69589,7 @@
       "payback": {
         "name": "되갚음",
         "stat": "payback",
-        "text": "막은 직후 쓰는 기술 피해 +%s%%p",
+        "text": "막은 직후 쓰는 기술 피해 +%s%%",
         "pct": true,
         "slots": [
           "weapon"
@@ -69645,7 +69645,7 @@
       "cleft": {
         "name": "쪼갬",
         "stat": "ember_wide",
-        "text": "불씨 하나마다 기술 넓이 +%s%%p",
+        "text": "불씨 하나마다 기술 넓이 +%s%%",
         "pct": true,
         "slots": [
           "weapon"
@@ -69757,7 +69757,7 @@
       "prey": {
         "name": "표식",
         "stat": "mark_dmg",
-        "text": "사냥감 표식이 붙은 적에게 주는 피해 +%s%%p",
+        "text": "사냥감 표식이 붙은 적에게 주는 피해 +%s%%",
         "pct": true,
         "slots": [
           "weapon"
@@ -69813,7 +69813,7 @@
       "spread": {
         "name": "번짐",
         "stat": "spread_dmg",
-        "text": "번진 표식이 붙은 적에게 주는 피해 +%s%%p",
+        "text": "번진 표식이 붙은 적에게 주는 피해 +%s%%",
         "pct": true,
         "slots": [
           "weapon"
@@ -70205,7 +70205,7 @@
       "coal": {
         "name": "잉걸",
         "stat": "ember_guard",
-        "text": "불씨 하나마다 받는 피해 −%s%%p",
+        "text": "불씨 하나마다 받는 피해 −%s%%",
         "pct": true,
         "slots": [
           "weapon"
