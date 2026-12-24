@@ -28,7 +28,7 @@ const FALLS := [0.5, 0.7, 0.9, 1.1, 1.3, 1.55]             ## 떨어지는 때
 const DOOM_SHOT := 0.4
 const DOOM_HIT := 1.4
 const GATES := [[0.42, 3.2, 1.25], [0.66, 6.6, 1.6], [0.9, 10.4, 2.0]]   ## 문마다 [열리는 때, 거리, 크기]
-const N_LINK := 420
+const N_LINK := 760
 
 var b: BoltFx
 var world: World
@@ -636,18 +636,27 @@ func _tick_net(rec: Dictionary, z: Dictionary) -> void:
 			path.crack(p, (c - p).normalized(), _r(1.4, 2.4), 0.11, float(z["left"]), Color(0.5, 0.3, 1.0))
 			rune.bolt_node(p + Vector3(0, 1.2, 0), 0.8)
 		rune._shake(0.3)
-	if float(rec["acc"]) > (0.07 if _hi() else 0.16):   # 말뚝 사이에 걸린 번개 그물: 바깥 여섯 변 + 가로지르는 줄
+	# 말뚝 사이에 걸린 검은 쇠사슬 그물(바깥 여섯 + 가운데로 모이는 여섯) — 번개는 사슬 위를 토막으로 달린다
+	var hub := c + Vector3(0, 0.5 + 0.12 * lit, 0)
+	var shiver := 0.05 * sin(_now * 41.0) * (0.4 + lit)
+	var ropes: Array = []
+	for i in 6:
+		var p := _stake_at(c, r, i) + Vector3(0, 1.25, 0)
+		ropes.append([p, _stake_at(c, r, i + 1) + Vector3(0, 1.25, 0), 0.75])
+		ropes.append([p, hub, 0.3])
+	for i in ropes.size():
+		_chain(ropes[i][0], ropes[i][1], 0.4, float(ropes[i][2]) + shiver * (1.0 if i % 2 == 0 else -1.0))
+	if float(rec["acc"]) > (0.06 if _hi() else 0.14):
 		rec["acc"] = 0.0
-		for i in 6:
-			var p := _stake_at(c, r, i) + Vector3(0, 1.2, 0)
-			var q := _stake_at(c, r, i + 1) + Vector3(0, 1.2, 0)
-			var mid := p.lerp(q, _r(0.35, 0.65)) - Vector3(0, _r(0.3, 0.8), 0) + (c - p).normalized() * _r(0.2, 1.0)   # 늘어져 출렁이는 줄(곧은 테두리가 아니게)
-			if _rng.randf() < 0.75:
-				_zap(p, mid, 0.14 + 0.2 * lit, _r(0.07, 0.16), 0.6 + 0.6 * lit, 1.6)
-				_zap(mid, q, 0.14 + 0.2 * lit, _r(0.07, 0.16), 0.6 + 0.6 * lit, 1.6)
-			if _hi() and _rng.randf() < 0.65:
-				var o := _stake_at(c, r, i + 2 + _rng.randi() % 2)
-				_zap(Vector3(p.x, 0.25, p.z), Vector3(o.x, 0.25, o.z), 0.15 + 0.2 * lit, _r(0.07, 0.16), 0.6 + 0.6 * lit, 1.5)
+		for i in 3 + int(4.0 * lit):
+			var ro: Array = ropes[_rng.randi() % ropes.size()]
+			var f0 := _r(0.0, 0.8)
+			var f1 := minf(f0 + _r(0.12, 0.24), 1.0)
+			var sag := float(ro[2]) * 4.0
+			var u: Vector3 = (ro[0] as Vector3).lerp(ro[1], f0) - Vector3(0, sag * f0 * (1.0 - f0), 0)
+			var v: Vector3 = (ro[0] as Vector3).lerp(ro[1], f1) - Vector3(0, sag * f1 * (1.0 - f1), 0)
+			_zap(u, v, 0.34 + 0.25 * lit, _r(0.08, 0.16), 0.75 + 0.5 * lit, 0.7)
+			rune.fling(v, Vector3(_r(-1.5, 1.5), _r(0.5, 2.5), _r(-1.5, 1.5)), 0.035, _r(0.15, 0.3), Color(VOLT, 1.3), 9.0, 0.5, 0.05)
 	if float(rec["acc2"]) > 0.16:   # 걸린 적의 몸을 번개가 탄다
 		rec["acc2"] = 0.0
 		var n := 0
@@ -711,7 +720,7 @@ func _fall_off() -> void:
 
 func _tick_mark() -> void:   # 겨누는 1초: 적의 몸에 룬 과녁이 좁혀진다
 	var pl := world.player
-	var e := world.enemy_by_id(world.combat.seek_target(pl.skill_to, pl.pos))   # 규칙이 쫓을 바로 그 적
+	var e := world.enemy_by_id(world.combat.aimed_target(pl.skill_to, pl.pos))   # 규칙이 쫓을 바로 그 적
 	if e == null:
 		_mark_off()
 		return

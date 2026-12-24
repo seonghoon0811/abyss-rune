@@ -75,7 +75,7 @@ func test_held_weapon_kind_mostly() -> void:
 			held += 1
 		else:
 			other += 1
-			eq(str(it["kind"]), "bow", "꺼 둔 무기는 안 떨어짐")
+			check(str(it["kind"]) in ["bow", "heavy_crossbow"], "나머지는 길잡이의 다른 켜진 무기")
 	check(abs(float(held) / float(held + other) - float(_cfg()["held_weapon"])) < 0.06, "쥔 종류 약 70%% (%.2f)" % (float(held) / float(held + other)))
 
 

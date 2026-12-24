@@ -389,6 +389,21 @@ func test_sswaegi_heartbeats() -> void:
 	eq(_subs(evs, "heart_burst").size(), 1, "안에서 터짐 하나")
 
 
+## 겨눈 적이 나무·벽 뒤면 커서에서 다음으로 가까운, 줄이 트인 적을 겨눈다(12-24 화면 확인: 과녁은 뜨는데 앞 나무에 꽂혀 한 번도 안 맞았음).
+func test_sswaegi_skips_hidden() -> void:
+	var w := _world()
+	var p0 := w.player.pos
+	var hidden := _dummy(w, p0 + Vector2(8, 0))
+	var clear := _dummy(w, p0 + Vector2(7, 3))
+	w.step(_cmd(hidden.pos))
+	eq(w.combat.aimed_target(hidden.pos, p0), hidden.id, "트였으면 커서의 적")
+	check(w.nav != null, "지도 격자 있음")
+	if w.nav != null:
+		var c := w.nav.cell_of(p0 + Vector2(4, 0))
+		w.nav.walk[c.y * w.nav.w + c.x] = 0
+		eq(w.combat.aimed_target(hidden.pos, p0), clear.id, "가렸으면 옆의 트인 적")
+
+
 ## 여명포: 박은 자리에서 1.8초 줄기(0.1초마다, 열여덟) — 커서 쪽으로 초당 40° 돈다(45° 옆 적까지 닿음). 끝나는 순간 지나간 줄들이 솟구침(한 적은 한 번).
 func test_sanulrim_sweep_and_melt() -> void:
 	var w := _world()
