@@ -18,7 +18,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import procgen  # noqa: E402
-from procgen import Builder, _cyl_sections, _prism, _slab, _tube  # noqa: E402
+from procgen import RUNE_EMBER, RUNE_STONE, Builder, _cyl_sections, _prism, _slab, _tube, rune_lump  # noqa: E402
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "weapons")
 
@@ -28,7 +28,7 @@ HORN = {"color": (0.075, 0.06, 0.05), "metal": 0.0, "rough": 0.45}
 GRIP = {"color": (0.085, 0.058, 0.042), "metal": 0.0, "rough": 0.9}
 IRON = {"color": (0.36, 0.35, 0.33), "metal": 0.85, "rough": 0.5}
 GLASS = {"color": (0.55, 0.42, 0.26), "metal": 0.0, "rough": 0.12}
-RUNE = {"color": (1.0, 0.7, 0.35), "metal": 0.0, "rough": 0.4, "emit": (1.0, 0.56, 0.2), "emit_power": 2.2}
+RUNE = {"color": (0.42, 0.16, 0.05), "metal": 0.0, "rough": 0.5, "emit": (1.0, 0.34, 0.08), "emit_power": 1.4}
 STRING = {"color": (1.0, 0.86, 0.6), "metal": 0.0, "rough": 0.8, "emit": (1.0, 0.8, 0.5), "emit_power": 0.9}   ## 빛 시위(룬 실)
 
 
@@ -37,7 +37,7 @@ def _uv(p):
 
 
 BRONZE = {"color": (0.30, 0.2, 0.11), "metal": 0.9, "rough": 0.34}   ## 옛 룬 공학 청동(검게 삭은 바탕 + 닳은 모서리 빛)
-LIMB_GLOW = {"color": (1.0, 0.72, 0.38), "metal": 0.0, "rough": 0.4, "emit": (1.0, 0.6, 0.24), "emit_power": 1.2}   ## 2.2는 화면에서 흰빛으로 타 점선이 됨(g1.3.265)
+LIMB_GLOW = {"color": (0.40, 0.14, 0.04), "metal": 0.0, "rough": 0.4, "emit": (1.0, 0.27, 0.05), "emit_power": 0.8}   ## 2.2는 화면에서 흰빛으로 타 점선이 됨(g1.3.265)
 
 ## 시위를 거는 두 점(활 국소, m) — 게임이 시위를 손 따라 당겨 그린다(CharacterModel.BOW_NOCKS). bow()가 고치면 같이 고칠 것.
 ## g1.3.217(성훈 님 12-22 「활이 거의 안 보임」「등에 흰 점선」): 쿼터뷰 뒤·위에서는 활을 거의 옆날로 보아 활대 폭(Z)만 보였다
@@ -103,14 +103,14 @@ def _sweep(b: Builder, mat: str, centers: list, half_t: list, half_w: list, offs
 
 def bow(path: str) -> int:
     """룬 장궁(1.52m, g1.3.188 — 성훈 님 「활 모델이 볼품없음」): 옛 룬 공학 청동 몸통 + 겹친 활대.
-    - 몸통(줌통 위아래 0.46m): 검게 삭은 청동을 깎아 낸 모양, 가운데 감은 가죽 손잡이, 손잡이 위 양옆에 호박빛 룬 그릇(유리 렌즈 + 청동 테).
+    - 몸통(줌통 위아래 0.46m): 검게 삭은 청동을 깎아 낸 모양, 가운데 감은 가죽 손잡이, 손잡이 위에 룬 그릇(청동 고리가 문 룬 덩어리).
     - 활대: 밝은 물푸레 결 심 + 시위 쪽 검은 뿔 배 + 과녁 쪽 청동 마디 판 넷 + 등 한가운데 빛나는 룬 홈(쿼터뷰·어둠에서 활 모양이 읽히게).
     - 끝: 과녁 쪽으로 되굽고, 청동 덮개에서 작은 칼깃이 뻗음.
     - 몸통에서 과녁 쪽으로 청동 날개 둘(줌통 위·아래) — 실루엣.
     시위는 모델에 없다 — 게임이 BOW_NOCKS 두 점 사이를 빛 실로 그리고, 당길 때 손을 따라 V로 꺾는다(CharacterModel)."""
     b = Builder()
     for k, v in (("wood", BOW_WOOD), ("horn", HORN), ("grip", GRIP), ("bronze", BRONZE), ("glass", GLASS),
-                 ("rune", RUNE), ("glow", LIMB_GLOW)):
+                 ("rune", RUNE), ("glow", LIMB_GLOW), ("stone", RUNE_STONE), ("ember", RUNE_EMBER)):
         b.material(k, v)
     nocks = []
     for sy in (1, -1):
@@ -134,11 +134,13 @@ def bow(path: str) -> int:
             pt = [LIMB_T0 * (1 - t) + LIMB_T1 * t for t in tt]
             pw = [LIMB_W0 * (1 - t) + LIMB_W1 * t for t in tt]
             _sweep(b, "bronze", pc, [x * 0.42 for x in pt], [x * 1.08 for x in pw], offset=[x * 0.78 for x in pt], n=8)
-        tg = np.linspace(0.0, 0.93, 22)
-        gc = [_limb_path(t, sy) for t in tg]
-        gt = [LIMB_T0 * (1 - t) + LIMB_T1 * t for t in tg]
-        gw = [(LIMB_W0 * (1 - t) + LIMB_W1 * t) * 0.34 for t in tg]
-        _sweep(b, "glow", gc, [0.0022] * len(tg), gw, offset=[x * 1.22 for x in gt], n=6)
+        # 등의 룬 홈: 그릇에서 멀수록 가늘고 식어 활대 가운데를 지나 꺼진다(끝까지 고르게 밝으면 네온 선으로 읽힘)
+        for mat, t0, t1, w0, w1 in (("glow", 0.02, 0.24, 0.24, 0.17), ("ember", 0.24, 0.62, 0.17, 0.05)):
+            tg = np.linspace(t0, t1, 8)
+            gt = [LIMB_T0 * (1 - t) + LIMB_T1 * t for t in tg]
+            gw = [(LIMB_W0 * (1 - t) + LIMB_W1 * t) * (w0 + (w1 - w0) * i / 7) * (0.8 + 0.2 * (i % 2)) for i, t in enumerate(tg)]
+            _sweep(b, "horn", [_limb_path(t, sy) for t in tg], [0.0020] * 8, [w * 1.9 for w in gw], offset=[x * 1.20 for x in gt], n=6)
+            _sweep(b, mat, [_limb_path(t, sy) for t in tg], [0.0022] * 8, gw, offset=[x * 1.24 for x in gt], n=6)
         # (옆면 룬 실은 뺌 — g1.3.265: 4mm 빛 실은 게임 거리에서 0.3화소라 화소 사이로 끊겨 활을 따라 흰 점선 두 줄이 되었다.
         #  성훈 님 12-22 「등에 흰 점선」의 마지막 원인. 활 곡선은 밝은 활대 결과 청동 판으로 읽힌다.)
         # 끝 덮개 + 칼깃(과녁 쪽 위로 뻗는 납작한 날)
@@ -180,22 +182,14 @@ def bow(path: str) -> int:
         _sweep(b, "bronze", [np.array((0.0, y, 0.0)) for y in yy], [0.029] * 3, [0.0235] * 3, n=12)
     # 화살 받침(손잡이 위 과녁 쪽 작은 턱)
     _slab(b, "horn", [(0.02, 0.075), (0.044, 0.08), (0.044, 0.09), (0.02, 0.097)], -0.007, 0.007, _uv)
-    # 룬 그릇: 손잡이 위(y 0.15) 몸통 양옆에 청동 테 + 호박빛 렌즈(사냥감 표식의 빛)
-    cy, cx = 0.15, 0.012
+    # 룬 그릇: 손잡이 위(y 0.155) 몸통을 뚫고 양옆으로 나온 룬 덩어리 하나 + 물고 있는 청동 고리(화살 받침 y 0.097은 안 가림)
+    cy, cx = 0.158, 0.014
     for zz in (1, -1):
-        ring = [(cx + 0.027 * math.cos(math.pi / 8 + i * math.pi / 4), cy + 0.034 * math.sin(math.pi / 8 + i * math.pi / 4))
-                for i in range(8)]
-        inner = [(cx + (x - cx) * 0.7, cy + (y - cy) * 0.7) for x, y in ring]
-        core = [(cx + 0.008 * math.cos(i * math.pi / 3), cy + 0.016 * math.sin(i * math.pi / 3)) for i in range(6)]
-        z0 = 0.026
-        if zz > 0:
-            _slab(b, "bronze", ring, z0 - 0.004, z0 + 0.003, _uv)
-            _slab(b, "glass", inner, z0 + 0.003, z0 + 0.006, _uv)
-            _slab(b, "rune", core, z0 + 0.006, z0 + 0.0075, _uv)
-        else:
-            _slab(b, "bronze", ring, -z0 - 0.003, -z0 + 0.004, _uv)
-            _slab(b, "glass", inner, -z0 - 0.006, -z0 - 0.003, _uv)
-            _slab(b, "rune", core, -z0 - 0.0075, -z0 - 0.006, _uv)
+        for i in range(8):
+            a0, a1 = math.pi / 8 + i * math.pi / 4, math.pi / 8 + (i + 1) * math.pi / 4
+            q = [(cx + f * k * math.cos(a), cy + f * 1.12 * k * math.sin(a)) for f, a, k in ((1, a0, 0.034), (1, a0, 0.047), (1, a1, 0.047), (1, a1, 0.034))]
+            _slab(b, "bronze", q, 0.018 if zz > 0 else -0.036, 0.036 if zz > 0 else -0.018, _uv)
+    rune_lump(b, (cx, cy, 0.0), 0.036, (1.0, 1.12, 1.45), seed=5, shards=6)
     b.write(path)
     print("시위 두 점", [tuple(round(float(v), 4) for v in p) for p in nocks])
     return b.tris()
@@ -206,10 +200,10 @@ def lamp_staff(path: str) -> int:
     쥐는 자리(원점) = 위에서 0.57m(g1.3.386, 성훈 님 12-23 17:58 「지팡이는 너무 아래를 잡고 있고 너무 위로 높이 솟아 있어」,
     검은사막 위자드·위치처럼 가슴 높이를 쥐면 등롱이 머리 높이, 물미가 땅에 닿게). 예전 = 아래에서 0.62m(위로 1.30m 솟아
     서 있을 때 등롱 끝이 2.55m — 머리 위 0.8m).
-    등롱 = 쇠 고리 위아래 + 세로 살 여섯 + 그 안의 호박 룬 불씨(흰빛 핵) + 살에 매단 작은 문자 판 셋(새긴 문자 — 최대 3).
+    등롱 = 쇠 고리 위아래 + 세로 살 여섯 + 그 안의 룬 덩어리(깨진 돌 껍질 속 타는 핵) + 살에 매단 작은 문자 판 셋(새긴 문자 — 최대 3).
     아래 끝은 쇠 물미. 세라 지팡이(g1.3.87, 짚는 지팡이)와 달리 손에 쥐고 휘두르는 무기라 자루가 곧다."""
     b = Builder()
-    for k, v in (("wood", WOOD), ("iron", IRON), ("glass", GLASS), ("rune", RUNE), ("grip", GRIP)):
+    for k, v in (("wood", WOOD), ("iron", IRON), ("glass", GLASS), ("rune", RUNE), ("grip", GRIP), ("stone", RUNE_STONE), ("ember", RUNE_EMBER)):
         b.material(k, v)
     y0, y1 = -1.20, 0.30
     for k in range(2):
@@ -239,20 +233,16 @@ def lamp_staff(path: str) -> int:
                np.array((0.0, ly + 0.17, 0.0)) + d * 0.015]
         procgen._tube(b, "wood" if i % 2 else "iron", pts, [0.012, 0.011, 0.009, 0.008, 0.006], 5, 0.0, cap=True)
     # 등롱: 위아래 쇠 고리 + 세로 살 여섯
-    for yy, r in ((ly - 0.075, 0.05), (ly + 0.075, 0.043)):
+    for yy, r in ((ly - 0.078, 0.060), (ly + 0.078, 0.052)):
         ring = [np.array((math.cos(2 * math.pi * i / 16) * r, yy, math.sin(2 * math.pi * i / 16) * r)) for i in range(17)]
         procgen._tube(b, "iron", ring, [0.0055] * 17, 4, 0.0, cap=False)
     for i in range(6):
         a = 2 * math.pi * i / 6
         d = np.array((math.cos(a), 0.0, math.sin(a)))
-        procgen._tube(b, "iron", [np.array((0, ly - 0.075, 0)) + d * 0.05, np.array((0, ly, 0)) + d * 0.052,
-                                  np.array((0, ly + 0.075, 0)) + d * 0.043], [0.004] * 3, 4, 0.0, cap=False)
-    # 유리 몸 + 룬 불씨(팔면 돌)
-    _prism(b, "glass", _cyl_sections(ly - 0.07, ly + 0.07, 0.042, 0.036, n=8), closed_tip=False)
-    for s in (1, -1):
-        sec = [np.array((math.cos(2 * math.pi * i / 6) * 0.024, ly, math.sin(2 * math.pi * i / 6) * 0.024)) for i in range(6)]
-        tip = [np.array((0.0, ly + s * 0.05, 0.0))] * 6
-        _prism(b, "rune", [sec, tip] if s > 0 else [tip, sec], closed_tip=True)
+        procgen._tube(b, "iron", [np.array((0, ly - 0.078, 0)) + d * 0.060, np.array((0, ly, 0)) + d * 0.064,
+                                  np.array((0, ly + 0.078, 0)) + d * 0.052], [0.004] * 3, 4, 0.0, cap=False)
+    # 새장 속 룬 덩어리(숨등처럼 세로로 길고 옆 넷이 트여 핵이 보임)
+    rune_lump(b, (0.0, ly, 0.0), 0.047, (1.0, 1.5, 1.0), seed=8, shards=6, open_dirs=((1, 0.1, 0.4), (-1, 0.1, -0.3), (0.3, 0, -1), (-0.3, 0, 1)))
     # 매단 문자 판 셋(쇠 테 + 룬 획 하나씩)
     for i in range(3):
         a = 2 * math.pi * (i / 3 + 0.08)
@@ -269,8 +259,8 @@ def lamp_staff(path: str) -> int:
             b.flat_tri("iron", q[0], q[2], q[3])
         g = [c + d * 0.0035 + side * 0.004 + np.array((0, 0.016, 0)), c + d * 0.0035 - side * 0.004 + np.array((0, 0.016, 0)),
              c + d * 0.0035 - side * 0.004 - np.array((0, 0.016, 0)), c + d * 0.0035 + side * 0.004 - np.array((0, 0.016, 0))]
-        b.flat_tri("rune", g[0], g[1], g[2])
-        b.flat_tri("rune", g[0], g[2], g[3])
+        b.flat_tri("ember", g[0], g[1], g[2])
+        b.flat_tri("ember", g[0], g[2], g[3])
         procgen._tube(b, "iron", [np.array((0, ly - 0.075, 0)) + d * 0.05, c + np.array((0, 0.022, 0))], [0.002, 0.002], 3,
                       0.0, cap=False)
     b.write(path)
