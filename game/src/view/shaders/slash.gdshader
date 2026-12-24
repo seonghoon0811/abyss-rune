@@ -41,14 +41,14 @@ void fragment() {
 	if (d < -0.03) {
 		discard;
 	}
-	float th = 0.42 * pow(k, 0.7) * smoothstep(0.0, 0.05, behind + 0.01) + 0.02; // 초승달 두께
+	float th = 0.42 * pow(abs(k), 0.7) * smoothstep(0.0, 0.05, behind + 0.01) + 0.02; // 초승달 두께
 	float ib = clamp(d / th, 0.0, 1.0);
-	float rim = exp(-pow(d / 0.011, 2.0)) * pow(k, 0.6);                         // 얇은 흰 핵
-	float bodyc = pow(1.0 - ib, 2.4) * step(d, th) * smoothstep(-0.02, 0.0, d);
+	float rim = exp(-pow(abs(d / 0.011), 2.0)) * pow(abs(k), 0.6);                         // 얇은 흰 핵
+	float bodyc = pow(abs(1.0 - ib), 2.4) * step(d, th) * smoothstep(-0.02, 0.0, d);
 	float streak = 0.3 + 0.7 * smoothstep(0.35, 0.85, n1);
 	float erode = smoothstep(ga * 0.85, ga * 0.85 + 0.2, n2 * 0.6 + n1 * 0.4 + k * 0.25);
-	float body_m = bodyc * streak * erode * pow(k, 1.3) * body * 2.4;
-	float echo = (exp(-pow((ib - 0.42) / 0.035, 2.0)) * 0.55 + exp(-pow((ib - 0.75) / 0.03, 2.0)) * 0.3) * step(d, th) * pow(k, 1.8) * smoothstep(0.3, 0.7, n1);
+	float body_m = bodyc * streak * erode * pow(abs(k), 1.3) * body * 2.4;
+	float echo = (exp(-pow(abs((ib - 0.42) / 0.035), 2.0)) * 0.55 + exp(-pow(abs((ib - 0.75) / 0.03), 2.0)) * 0.3) * step(d, th) * pow(abs(k), 1.8) * smoothstep(0.3, 0.7, n1);
 	float front = exp(-behind * behind / 0.0012) * smoothstep(0.35, 0.95, v) * smoothstep(outer + 0.02, outer - 0.02, v);
 	vec3 white = vec3(1.0, 0.97, 0.9);
 	vec3 col = white * (rim * 4.5 + front * 3.0) + edge.rgb * (body_m * 1.3 + echo * 1.2) + mix(edge.rgb, white, 0.5) * rim * 0.8;

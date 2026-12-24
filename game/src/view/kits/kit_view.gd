@@ -6,12 +6,16 @@ extends RefCounted
 ##
 ## DATA 칸(모두 골라 씀 — 없는 칸은 직업 것):
 ##   model  = {"main": 무기 칸, "off": 무기 칸} — 무기 칸 = {"scene", "side" "r"·"l", "rot" 손 틀 기준 회전(도), "off" 손 틀 기준 밀기(m)}
+##            · "edge" [날 안쪽, 날 끝](무기 기준 m — 휘두른 자국·불티·룬 불이 붙는 자리)
 ##            (CharacterModel.CLASS_WEAPONS 꼴, 손 틀 = CharacterModel._hand_frame: X 손가락 방향 · Y 주먹 구멍 새끼→검지 · Z 그 둘의 곱)
 ##   moves  = 이 무기 동작만 든 묶음(.res AnimationLibrary) — 굽기 = motion_forge.write(clips, out=임시.glb) →
 ##            godot -s res://tools/anim/kit_moves.gd -- 임시.glb assets/characters/moves_<무기>.res. CharacterModel이 주인공 동작 묶음에 더함
 ##   loco   = {"idle", "walk", "run"} 서기·걷기·뛰기, stops = {뛰기 이름: [[위상, 멈춤 동작], …]}(CharacterModel.STOPS 꼴)
 ##   combo  = [평타 세 칸], dash = 피하기 한 칸, skills = {기술 id: 한 칸} — 칸 = ActorView.CLASS_CLIPS 꼴(anim·from·hit·warp·until·loop…)
+##   slam   = true면 평타 마지막 타가 땅을 내려찍음(땅 갈라짐·충격 고리)
 ##   hurt   = {"stagger", "knock", "rise"} 맞아 비틀·넘어짐·일어남(쓰러짐도 knock)
+##   thrown = {기술 id: "main"·"off"·"both"} 던지는 무기(날아다니는 동안 손에서 숨김), ride = {기술 id: {"from", "pos", "rot"}} 발밑에 까는 보조 무기
+##            기술 칸에 hold = [a, b](def.charge로 멈춘 동안 되풀이) · end = 칸(def.spin_end에 들면 이어 틂)도 씀
 ##   loops  = 되풀이 동작 이름, stride = {걷기·뛰기 이름: 1배로 틀 때 땅 빠르기 m/s}(test_character가 다시 잼)
 const FILES := {
 	"sns": preload("res://src/view/kits/sns.gd"),

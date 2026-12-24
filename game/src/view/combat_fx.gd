@@ -27,6 +27,9 @@ const POOL_ASH := 6
 const POOL_NUM := 40
 const POOL_STREAK := 4
 
+var blade: Callable
+var split: Callable   ## 땅에 가는 금(PathFx.split). 없으면 옛 빛줄
+var swing: Callable   ## 평타 한 번의 궤적(RuneFx._blaze_swing). 없으면 옛 그림판
 var impact: GroundImpact   ## 흙먼지 연기 묶음(SkillFx가 넣어 줌) — 적이 재로 부서질 때(g1.3.60)
 var _slash: Array[MeshInstance3D] = []
 var _slash_t: Array[float] = []
@@ -174,7 +177,12 @@ func clear_all() -> void:
 
 ## 칼 궤적: at = 주인공 발밑, dir = 휘두르는 쪽(땅 평면), combo = 타 번호, reach = 판정 거리(m), arc = 판정 각도(도).
 ## tint를 주면(알파 > 0) 그 색으로(룬 해방·잔영 베기의 금빛).
+## 기술의 더운 호는 blade가 있으면 칼이 그은 속 찬 불로 바꿔 그린다(RuneFx._blaze_slash).
 func slash(at: Vector3, dir: Vector2, combo: int, reach: float, arc: float, tint := Color(0, 0, 0, 0), tint_power := 1.9, body := 0.34) -> void:
+	if tint.a > 0.0 and blade.is_valid() and bool(blade.call(at, dir, combo, reach, arc, tint, tint_power)):
+		return
+	if tint.a <= 0.0 and swing.is_valid() and bool(swing.call(at, dir, combo, reach, arc)):
+		return
 	var st: Array = SLASH_STYLE[clampi(combo, 0, SLASH_STYLE.size() - 1)]
 	var i := _take("slash", POOL_SLASH)
 	var mi := _slash[i]
@@ -221,6 +229,9 @@ func fissure(from: Vector3, to: Vector3, width: float) -> void:
 	var d := to - from
 	var len := Vector2(d.x, d.z).length()
 	if len < 0.3:
+		return
+	if split.is_valid():
+		split.call(from, to, width)
 		return
 	var i := _take("streak", POOL_STREAK)
 	var mi := _streak[i]

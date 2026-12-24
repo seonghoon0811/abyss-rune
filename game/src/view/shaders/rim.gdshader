@@ -14,6 +14,6 @@ uniform float rim_strength = 0.5;
 void fragment() {
 	float d = dot(normalize(NORMAL), normalize(VIEW));
 	// 옷 솔기·칼라처럼 화소보다 가는 턱은 면이 거의 옆을 보아 끝까지 밝아져 흰 점선이 됐다(12-24) → 맨 끝에서는 다시 줄인다.
-	float f = pow(1.0 - clamp(d, 0.0, 1.0), rim_power) * smoothstep(-0.05, 0.30, d);
+	float f = pow(abs(1.0 - clamp(d, 0.0, 1.0)), rim_power) * smoothstep(-0.05, 0.30, d);
 	ALBEDO = add_space(rim_color.rgb * f * rim_strength);
 }

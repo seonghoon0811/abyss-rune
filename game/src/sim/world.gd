@@ -2686,6 +2686,12 @@ func _resolve_skill_strike() -> void:
 			"from": player.pos, "to": player.pos, "center": player.pos, "radius": 0.0, "shape": shp, "hits": 0, "kills": 0,
 			"reset": false, "aim": player.skill_to})
 		return
+	if GlyphForms.SHAPES.has(shp):   # 점등사 기술 변화(12-24): 꺾이는 빛·글자 던지기·삼킨 빛·떠 있는 것 끝내기
+		combat.forms.cast(p, key)
+		events.push(&"skill_strike", {"key": key, "i": i, "tick": player.skill_tick_n, "pos": player.pos, "dir": player.skill_dir,
+			"from": player.pos, "to": player.pos, "center": player.pos, "radius": 0.0, "shape": shp, "hits": 0, "kills": 0,
+			"reset": false, "aim": player.skill_to})
+		return
 	if StaffArts.SHAPES.has(shp):   # 지팡이(g1.3.308): 등불·빛 줄기·문자 건너뛰기·문장·글자 폭풍
 		combat.staff.cast(p, key)
 		events.push(&"skill_strike", {"key": key, "i": i, "tick": player.skill_tick_n, "pos": player.pos, "dir": player.skill_dir,
@@ -4163,7 +4169,7 @@ func _resolve_enemy_strike(e: Enemy) -> void:
 	var d := player.pos - e.pos
 	var gap := d.length() - e.radius - player.radius
 	var ok := gap <= e.reach + 0.25 and absf(angle_difference(e.attack_dir.angle(), d.angle())) <= deg_to_rad(e.arc) * 0.5 + 0.2
-	var landed := ok and player.take_hit(e.dmg * in_k(e), e.level)
+	var landed := ok and player.take_hit(e.dmg * in_k(e), e.level, e.pos)
 	events.push(&"enemy_strike", {"id": e.id, "landed": landed})
 	if landed:
 		events.push(&"player_hurt", {"dmg": e.dmg, "from": e.pos, "hp": player.hp, "how": "melee", "id": e.id})
@@ -4198,7 +4204,7 @@ func _tick_shots() -> void:
 		if walled:
 			end = "wall"
 		if not walled and player.act != Player.Act.DOWN and Geometry2D.get_closest_point_to_segment(player.pos, p, nxt).distance_to(player.pos) <= r:
-			if player.take_hit(float(s["dmg"]), int(s.get("lv", -1))):
+			if player.take_hit(float(s["dmg"]), int(s.get("lv", -1)), p):   # 방패는 탄이 날아온 쪽을 봄
 				events.push(&"player_hurt", {"dmg": float(s["dmg"]), "from": p, "hp": player.hp, "how": "shot"})
 				if player.act == Player.Act.DOWN:
 					events.push(&"player_down", {})
@@ -4220,7 +4226,7 @@ func _tick_shots() -> void:
 func _blast(e: Enemy) -> void:
 	var landed := false
 	if e.pos.distance_to(player.pos) <= e.blast_r + player.radius:
-		landed = player.take_hit(e.dmg * in_k(e), e.level)
+		landed = player.take_hit(e.dmg * in_k(e), e.level, e.pos)
 	events.push(&"enemy_strike", {"id": e.id, "landed": landed})
 	events.push(&"enemy_blast", {"id": e.id, "pos": e.pos, "r": e.blast_r, "kind": e.kind})
 	if landed:
@@ -4429,7 +4435,7 @@ func _tick_enemy_pending() -> void:
 		var d0 := float(w["at"])
 		w["at"] = d0 + float(o["speed"]) * dt
 		if not bool(w["hit"]) and wall_hits(o, d0, float(w["at"]), player.pos, player.radius) \
-				and player.take_hit(float(o["dmg"]) * in_k(enemy_by_id(int(w["id"]))), foe_lv(int(w["id"]))):
+				and player.take_hit(float(o["dmg"]) * in_k(enemy_by_id(int(w["id"]))), foe_lv(int(w["id"])), _hit_from(o, int(w["id"]))):
 			w["hit"] = true
 			_hurt_by_order(o, int(w["id"]))
 		if float(w["at"]) >= float(o["length"]):
@@ -4487,7 +4493,7 @@ func _resolve_order(eid: int, o: Dictionary) -> void:
 		events.push(&"boss_strike", {"id": eid, "o": o, "landed": false})
 		return
 	var dot_k := 1.0 - Gear.capped("dot_res", player.growth.gear("dot_res")) if o.has("lingering") else 1.0   # 지속 피해 감소(판 10): 남아서 태우는 자리만
-	var landed := order_hits(o, player.pos, player.radius) and player.take_hit(float(o["dmg"]) * in_k(enemy_by_id(eid)) * dot_k, foe_lv(eid))
+	var landed := order_hits(o, player.pos, player.radius) and player.take_hit(float(o["dmg"]) * in_k(enemy_by_id(eid)) * dot_k, foe_lv(eid), _hit_from(o, eid))
 	events.push(&"boss_strike", {"id": eid, "o": o, "landed": landed})
 	rules.on_strike(enemy_by_id(eid), o)
 	laws.foe_struck(self, enemy_by_id(eid), o)
@@ -4512,6 +4518,12 @@ func _resolve_order(eid: int, o: Dictionary) -> void:
 			_enemy_order(e, nx)
 	if landed:
 		_hurt_by_order(o, eid)
+
+
+## 적 기술의 판정이 온 쪽: 친 적이 선 자리(적이 없으면 판정의 가운데).
+func _hit_from(o: Dictionary, eid: int) -> Vector2:
+	var e := enemy_by_id(eid)
+	return e.pos if e != null else o.get("center", Vector2.INF)
 
 
 func _hurt_by_order(o: Dictionary, eid := -1) -> void:

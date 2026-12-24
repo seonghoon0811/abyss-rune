@@ -80,7 +80,7 @@ void fragment() {
 		nrm = mix(nrm, vec3(0.5, 0.5, 1.0), sm * 0.8);
 	}
 	// 바퀴 자국: 닳아 매끈하고 조금 어두운 두 줄
-	float rut = exp(-pow((across - rut_off) / 0.24, 2.0));
+	float rut = exp(-pow(abs((across - rut_off) / 0.24), 2.0));
 	col *= 1.0 - rut * 0.16;
 	nrm = mix(nrm, vec3(0.5, 0.5, 1.0), rut * 0.45);
 	// 가장자리·구멍 둘레: 흙이 덮여 어둡고 평평해진다

@@ -211,6 +211,49 @@ func test_doechigi_block_and_short_blade() -> void:
 	check(_dmg_to(evs2, far2) > 0.0, "막음: 6m 적도 7m 칼에 맞음")
 
 
+## 방패 막기는 앞쪽 180°에서 온 공격만: 앞·바로 옆은 막고, 뒤·비스듬한 뒤는 그대로 맞는다. 둘러싼 성벽(진화 a)은 뒤도 막는다.
+func test_block_only_from_front() -> void:
+	for id: String in ["doechigi", "doldam"]:
+		for deg: float in [0.0, 60.0, 89.0, 100.0, 135.0, 180.0, -89.0, -100.0]:
+			var w := _world()
+			_form(w, id)
+			var cmd := _cmd(w.player.pos + Vector2(6, 0), &"skill_w")
+			cmd.holds[&"skill_w"] = true
+			_run(w, cmd, 0.1)
+			var hp0 := w.player.hp
+			w.player.take_hit(100.0, -1, w.player.pos + Vector2.from_angle(w.player.facing + deg_to_rad(deg)) * 3.0)
+			var front := absf(deg) <= 90.0
+			eq(w.player.guard_hits, 1 if front else 0, "%s %d° 막음 %s" % [id, int(deg), front])
+			if front:
+				check(hp0 - w.player.hp <= 15.01, "%s %d° 피해 줄어듦(%.1f)" % [id, int(deg), hp0 - w.player.hp])
+			else:
+				check(hp0 - w.player.hp > 50.0, "%s %d° 그대로 맞음(%.1f)" % [id, int(deg), hp0 - w.player.hp])
+	for br: String in ["a", "a2"]:
+		var w2 := _world()
+		_evo(w2, "doldam", br)
+		var c2 := _cmd(w2.player.pos + Vector2(6, 0), &"skill_w")
+		c2.holds[&"skill_w"] = true
+		_run(w2, c2, 0.1)
+		w2.player.take_hit(100.0, -1, w2.player.pos + Vector2.from_angle(w2.player.facing + PI) * 3.0)
+		eq(w2.player.guard_hits, 1, "성벽 진화 %s는 뒤에서 온 것도 막음" % br)
+
+
+## 실제 적으로: 뒤에 선 적의 공격은 맞고, 앞에 선 적의 공격은 막는다.
+func test_block_real_foe_front_and_back() -> void:
+	for side: float in [1.0, -1.0]:
+		var w := _world()
+		_form(w, "doechigi")
+		var e := _dummy(w, w.player.pos + Vector2(1.3 * side, 0))
+		e.dmg = 40.0
+		var cmd := _cmd(w.player.pos + Vector2(6, 0), &"skill_w")
+		_run(w, cmd, 0.1)
+		check(w.player.guarding(), "방패를 세움")
+		e.attack_dir = (w.player.pos - e.pos).normalized()
+		e.reach = 3.0
+		w._resolve_enemy_strike(e)
+		eq(w.player.guard_hits, 1 if side > 0.0 else 0, "%s에 선 적" % ("앞" if side > 0.0 else "뒤"))
+
+
 ## 막은 직후 2초 안에 쓰는 몸 기술은 불씨를 다 태워 1.5배, 지나면 보통.
 func test_after_block_burns_embers() -> void:
 	var w := _world()

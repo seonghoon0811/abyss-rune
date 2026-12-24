@@ -25,7 +25,7 @@ float pits(vec3 p, float k) {
 		vec3 r = fract(sin(vec3(dot(q, vec3(127.1, 311.7, 74.7)), dot(q, vec3(269.5, 183.3, 246.1)), dot(q, vec3(113.5, 271.9, 124.6)))) * 43758.5453);
 		float rad = 0.18 + 0.34 * r.x * r.y;
 		float d = length(p * k - q - r) / rad;
-		h += exp(-pow((d - 1.0) / 0.2, 2.0)) * 0.5 - smoothstep(1.0, 0.55, d) * 0.45;
+		h += exp(-pow(abs((d - 1.0) / 0.2), 2.0)) * 0.5 - smoothstep(1.0, 0.55, d) * 0.45;
 	}
 	return h;
 }
@@ -48,7 +48,7 @@ void fragment() {
 	float sea = smoothstep(0.44, 0.62, textureLod(noise3, v_o * 0.36 + 0.2, 0.0).r);
 	vec3 c = mix(vec3(0.95, 0.96, 1.0), vec3(0.34, 0.4, 0.54), sea * 0.95) * tint * (0.72 + 0.4 * h);
 	vec3 col = c * lit * 0.8 + tint * tint * 0.03;
-	float rim = pow(1.0 - clamp(dot(normalize(NORMAL), v), 0.0, 1.0), 3.0);
+	float rim = pow(abs(1.0 - clamp(dot(normalize(NORMAL), v), 0.0, 1.0)), 3.0);
 	col += tint * rim * (0.05 + 0.2 * lit);
 	float w = textureLod(noise3, v_o * 0.5 + 0.7, 0.0).g * 0.65 + textureLod(noise3, v_o * 1.7, 0.0).r * 0.35;
 	col *= 0.55 + 0.75 * textureLod(noise3, v_o * 2.6, 0.0).r;

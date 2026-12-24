@@ -50,6 +50,7 @@ var world: World
 var player_view: ActorView
 var sfx: SkillFx
 var vfx: VfxKit
+var sign_fx: RuneSign                        ## 건 룬 아홉의 제 몸짓(WorldView가 넣음)
 var enemy_at := Callable()                   ## 적 번호 → 그려진 몸 자리
 var enemy_model: Callable              ## (id) → CharacterModel: 몸에 붙는 불
 var boom: BoomFx                       ## 터지는 순간의 뼈대(껍질·금·돌)
@@ -84,7 +85,7 @@ var _fire_low := 1.0                 ## 다음에 붙일 땅불의 높이 배
 var _fires: Dictionary = {}                  ## 장판 id → 타는 땅
 var _fields: Dictionary = {}                 ## 장판 id → 번개 깔린 땅
 var _flame_free: Array = [[], []]
-var _spent := {"blast": [], "bolt": [], "volt": []}      ## 요즘 그린 때
+var _spent := {"line_bolt": [], "line_fire": [], "blast": [], "bolt": [], "volt": []}      ## 요즘 그린 때
 var _pairs: Dictionary = {}                  ## 방금 이은 두 자리(같은 곳을 겹쳐 긋지 않게)
 var _weapon_acc := 0.0
 var _hop := 0
@@ -104,6 +105,9 @@ func setup(w: World, pv: ActorView, skill_fx: SkillFx, kit: VfxKit) -> void:
 	boom.build()
 	boom.blaze = _blaze
 	boom.blaze_arc = _blaze_arc
+	kit.flame = _blaze_beam
+	skill_fx.fx.blade = _blaze_slash
+	skill_fx.fx.swing = _blaze_swing
 	relic = RelicFx.new()
 	add_child(relic)
 	var q := QuadMesh.new()
@@ -437,7 +441,7 @@ func sky_bolt(at: Vector3, r: float, k := 1.0) -> void:
 	burn_bodies(at, r, 0.8, VOLT)
 	if quality > 0:
 		boom.vein(at, r * 1.3, VOLT, 0.08, 2.6, 1.0, 1.7)
-		boom.shell(at, r * 0.8, VOLT, 0.26, 0.1, 0.9 * k, 0.7, 1.7, 0.6, 0.25)
+		boom.shell(at, minf(r * 0.45, 1.3), VOLT, 0.2, 0.07, 0.55 * k, 0.7, 1.7, 0.6, 0.25)   # 크게 부풀리면 번개가 아니라 푸른 공이 된다
 		for i in 9:
 			boom.chunk(at + _flat() * r * _r(0.1, 0.4), _flat() * _r(1.0, 4.0) + Vector3(0, _r(4.0, 8.5), 0), _r(0.07, 0.24), _r(1.3, 2.2), VOLT, 0.8)
 	bolt_node(at + Vector3(0, 0.35, 0), 1.5 * k)
@@ -503,6 +507,60 @@ func _blaze(at: Vector3, r: float, power: float, tall: float, life: float, to: V
 	return true
 
 
+## 곧게 선 더운 빛 줄기(땅에서 솟거나 땅으로 내리꽂힘) → 땅에서 치솟는 불길. 막대로 그린 빛은 쓰지 않는다.
+func _blaze_beam(from: Vector3, to: Vector3, c: Color, width: float, life: float) -> bool:
+	var len := from.distance_to(to)
+	if not solid() or len < 0.8:
+		return false
+	if absf(to.y - from.y) < len * 0.6:
+		return _blaze_line(from, to, c, width, life)
+	if c.r < c.b * 1.1 or c.a < 0.3:
+		return false
+	var foot := from if from.y < to.y else to
+	if foot.y > 1.2:
+		return false
+	var tall := clampf(len * 0.5, 1.2, 4.6)
+	var r := clampf(width * 1.1 + tall * 0.26, 0.6, 2.4)
+	return _blaze(foot, r, clampf(c.a * 0.4, 0.4, 0.95), tall / r, life, Vector3.ZERO, 0.0, 0.5, 0.0)
+
+
+## 가로로 그은 빛 줄 → 막대 대신 재료가 지나간다: 푸른 것은 튀는 번개, 더운 것·보랏빛은 줄을 따라 뿜는 불과 흩날리는 불티.
+func _blaze_line(from: Vector3, to: Vector3, c: Color, width: float, life: float) -> bool:
+	var top := maxf(c.r, maxf(c.g, c.b))
+	if top < 0.05 or from.y > 2.6 or to.y > 2.6:
+		return false
+	var h := c.b / top - c.r / top
+	if h > 0.35:   # 번개
+		if _budget("line_bolt", 6):
+			bolt(from, to, clampf(width * 1.6, 0.22, 0.6), clampf(life, 0.14, 0.4), 3, 1, 0.9)
+		return true
+	var deep := c.b > c.g * 1.12
+	var d := to - from
+	var len := d.length()
+	if width >= 0.2 and _budget("line_fire", 3):
+		volume(Vol.JET, (from + d * 0.5) * Vector3(1, 0, 1) + Vector3(0, maxf(minf(from.y, to.y) - 0.7, 0.0), 0), d, Vector3(len * 0.55, clampf(0.8 + width * 1.6, 1.0, 2.0), clampf(width * 1.8, 0.45, 1.1)), clampf(life * 1.8, 0.35, 0.7), 0.75, 0.5 + (3.0 if deep else 0.0))
+	var n := clampi(int(len * 1.6), 3, 14)
+	for i in n:
+		fling(from + d * (i + _rng.randf()) / n, d / len * _r(1.0, 6.0) + _flat() * 1.2 + Vector3(0, _r(0.2, 2.4), 0), _r(0.03, 0.07), _r(0.18, 0.4), Color(0.7, 0.34, 0.62, 1.1) if deep else Color(1.0, 0.58, 0.24, 1.3), 5.0, 1.4, 0.05)
+	return true
+
+
+func _blaze_slash(at: Vector3, dir: Vector2, combo: int, reach: float, deg: float, c: Color, power: float) -> bool:
+	if c.r < c.b * 1.5:
+		return false
+	return _blaze_arc(at + Vector3(0, 0.9, 0), dir, reach, deg_to_rad(clampf(deg, 60.0, 330.0)) * (-1.0 if combo % 2 == 1 else 1.0), power * 0.6, 0.34, 0.0, 0.0)
+
+
+## 평타: 칼날의 잿불이 날을 따라 얇게 흩날린다. 기술보다 훨씬 여리게, 마지막 타만 조금 세게.
+func _blaze_swing(at: Vector3, dir: Vector2, combo: int, reach: float, deg: float) -> bool:
+	if not solid():
+		return false
+	var last := combo >= 2
+	volume(Vol.BLADE, at, Vector3(dir.x, 0, dir.y), Vector3(reach * 1.2, 1.7, reach * 1.2), 0.4 if last else 0.3, 0.62 if last else 0.42, 0.3,
+		deg_to_rad(clampf(deg, 60.0, 200.0)) * (-1.0 if combo % 2 == 1 else 1.0), reach * 0.9)
+	return true
+
+
 ## 칼이 그은 불. 눕힌 호는 고리 띠를 따라 머리가 달리고 꼬리가 밖으로 찢기고, 내려찍은 호는 앞으로 뿜는다.
 func _blaze_arc(at: Vector3, dir: Vector2, reach: float, ang: float, power: float, life: float, tilt: float, delay: float) -> bool:
 	if not solid():
@@ -524,6 +582,12 @@ func rune_of(key: Variant) -> String:
 	var id := str((world.player.skills.get(StringName(str(key)), {}) as Dictionary).get("id", ""))
 	var hung: Array = world.player.growth.lantern.hung_on(id) if id != "" and world.player.growth != null else []
 	return str(hung[0]) if not hung.is_empty() else str(RelicFx.BASE.get(id, ""))
+
+
+## 등불에서 이 기술에 걸어 둔 룬들(바탕 룬은 빼고).
+func hung_runes(key: Variant) -> Array:
+	var id := str((world.player.skills.get(StringName(str(key)), {}) as Dictionary).get("id", ""))
+	return world.player.growth.lantern.hung_on(id) if id != "" and sign_fx != null and world.player.growth != null else []
 
 
 ## 으뜸 타격(가장 센 것, 같으면 마지막)의 차례.
@@ -559,10 +623,26 @@ func _tick_sigil() -> void:
 	var size := clampf(r * 0.3, 0.8, 1.45)
 	var d := _v3(pl.skill_dir).normalized()
 	if quality > 0:
-		var rec := relic.show_rune(id, _v3(pl.pos) + d * 1.9, size, maxf(left, 0.0) + 0.05, 1.0, size + 0.75)
+		var rec := relic.show_rune(id, _clear_of_hero(d, size), size, maxf(left, 0.0) + 0.05, 1.0, size + 0.75)
 		if not rec.is_empty():
-			rec["follow"] = func() -> Vector3: return _v3(world.player.pos) + d * 1.9
+			rec["follow"] = _clear_of_hero.bind(d, size)
 			light(_v3(pl.pos) + d * 2.4 + Vector3(0, 0.5, 0), FIRE_L, 2.2, 4.0, maxf(left, 0.0) + 0.3, 0.12)
+
+
+## 화면에서 주인공 몸과 겹치지 않는 룬 자리(땅): 앞쪽으로 두되, 겹치면 더 멀리 민다(카메라 쪽을 볼 때·뛰어오를 때 몸을 가리던 것).
+func _clear_of_hero(d: Vector3, size: float) -> Vector3:
+	var at := _v3(world.player.pos)
+	var cam := get_viewport().get_camera_3d()
+	var far := 1.6 + size
+	if cam == null:
+		return at + d * far
+	var chest := player_view.position + Vector3(0, 1.0, 0)
+	for i in 8:
+		var o := at + d * far + Vector3(0, size + 0.75, 0) - chest
+		if Vector2(o.dot(cam.global_basis.x), o.dot(cam.global_basis.y)).length() > size + 0.9:
+			break
+		far += 0.4
+	return at + d * far
 
 
 ## 기술의 으뜸 타격이 닿은 땅에 룬 꼴로 눌린 자국이 남는다.
@@ -574,6 +654,8 @@ func sigil(e: Dictionary) -> void:
 		return
 	_sig[key] = _now
 	relic.press(id, _v3(e.get("center", e["pos"])), clampf(r * 0.42, 1.2, 2.8), 3.4)
+	for hung: String in hung_runes(key):   # 기술에 건 룬은 제 몸짓을 하나 더 남긴다
+		sign_fx.strike(hung, _v3(e.get("center", e["pos"])), _v3(world.player.pos), _v3(e["dir"]), r)
 
 
 func solid() -> bool:
@@ -597,6 +679,8 @@ func volume(kind: Vol, at: Vector3, dir: Vector3, half: Vector3, life: float, fi
 			slot = i
 	if slot < 0:
 		return -1
+	if kind == Vol.SPREAD and b <= 0.0:   # 퍼지는 빠르기를 안 주면 제때 끝까지 닿게
+		b = half.x / maxf(life * 0.7, 0.1)
 	var x := Vector3(dir.x, 0, dir.z).normalized() if Vector2(dir.x, dir.z).length() > 0.01 else Vector3.RIGHT
 	_vol.set_instance_transform(slot, Transform3D(Basis(x * half.x, Vector3.UP * half.y, x.cross(Vector3.UP) * half.z), Vector3(at.x, at.y - 0.03, at.z)))
 	_vol.set_instance_color(slot, Color(fire, smoke, b, a))
@@ -1392,6 +1476,10 @@ func _tick_weapon(dt: float) -> void:
 	var lk := look(pl.skill_key)
 	var a := w.global_transform * Vector3(0, 0.5, 0)
 	var b := w.global_transform * Vector3(0, 1.7, 0)
+	if KitView.ready(player_view.model.weapon_kind):   # 새 무기는 제 날 길이로(쌍도끼는 두 날을 번갈아)
+		var e := player_view.model.blade_points(player_view.model.has_off_blade() and _rng.randf() < 0.5)
+		a = e[0]
+		b = e[1]
 	if player_view.model.weapon_kind == "bow":
 		a = player_view.model.bow_launch_point()
 		b = player_view.model.bow_tip()

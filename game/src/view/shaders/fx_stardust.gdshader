@@ -38,7 +38,7 @@ void fragment() {
 		vec2 id = floor(cell);
 		float r = h21(id + vec2(v_id * 71.0, fk * 13.0));
 		vec2 c = fract(cell) - 0.5 - (vec2(h21(id + 3.1), h21(id + 7.7)) - 0.5) * 0.5;
-		sum += step(0.86, r) * smoothstep(0.34, 0.0, length(c)) * (0.5 + 1.8 * pow(h21(id + 9.2), 4.0));
+		sum += step(0.86, r) * smoothstep(0.34, 0.0, length(c)) * (0.5 + 1.8 * pow(abs(h21(id + 9.2)), 4.0));
 	}
 	float veil = textureLod(noise3, vec3(v_m * 0.2 - clock * 0.4, UV.x * 0.3, v_id), 0.0).g;
 	float face = abs(dot(normalize(NORMAL), normalize(VIEW)));

@@ -66,7 +66,7 @@ void fragment() {
 		ROUGHNESS = UV.y > 4.5 ? 0.38 : 0.85;
 	}
 	float hot = v_t < 0.0 ? 1.0 : 0.16 + 0.84 * exp(-v_t * 3.2);
-	float run = pow(UV.x, 2.0) * (head ? 0.85 : 0.26);
+	float run = pow(abs(UV.x), 2.0) * (head ? 0.85 : 0.26);
 	float edge = smoothstep(-0.14, 0.0, burn) * step(0.001, out_);   // 타 들어가는 가장자리가 마지막으로 빛난다
 	if (stone) {   // 돌창은 홈 바닥만 탄다: 촉 쪽이 희고 위로 갈수록 식은 불빛
 		run = groove ? 0.12 + 0.75 * UV.x * UV.x : 0.0;

@@ -226,6 +226,8 @@ var anim: AnimationPlayer
 var skeleton: Skeleton3D
 var weapon: Node3D
 var weapon_off: Node3D   ## 왼손(보조) 무기 — 새 무기 방패·도끼·석궁(KitView model.off), 없으면 null
+var _off_ride: Node3D      ## 보조 무기를 발밑에 깐 사본(방패 타기 — KitView ride)
+const BLADE_EDGE := [Vector3(0, 0.55, 0), Vector3(0, 1.6, 0)]   ## 대검의 날 안쪽·끝(무기 기준 m)
 var weapon_kind := "greatsword"   ## greatsword · bow · lamp_staff (g1.3.114)
 var current := ""
 var grip: GripIK
@@ -719,6 +721,39 @@ const FOE_RAGS_TINT := {"foe_gatekeeper": Color(1.1, 1.14, 1.14),
 const LAMP_COLD := Color(0.5, 0.74, 1.0)
 ## 교대 없는 문지기 드랄의 회로 빛: 가슴에 박힌 룬이 문짝까지 흘려 보내는 잿불빛. 예전 노란 연두는 이 세상의 룬 빛이 아니라 뺐다(g1.3.560)
 const DRALL_SIGNAL := Color(1.0, 0.56, 0.22)
+const GROOVE_SHADER: Shader = preload("res://src/view/shaders/rune_groove.gdshader")
+const FLAME_SHADER: Shader = preload("res://src/view/shaders/lamp_flame.gdshader")
+static var _grooves: Dictionary = {}
+
+
+## 홈 속에서 타는 룬의 빛(g1.3.561). 둘째 UV에 면의 크기를 담아 구운 메시(tools/assets/stone_giant.py)에만 쓴다.
+static func groove_mat(nm: String) -> ShaderMaterial:
+	if not _grooves.has(nm):
+		var m := ShaderMaterial.new()
+		m.resource_name = nm
+		m.shader = GROOVE_SHADER
+		if nm == "foe_glow_gold":   # 돌 거상: 드랄보다 누런 불
+			m.set_shader_parameter(&"hot", Color(1.0, 0.68, 0.26))
+			m.set_shader_parameter(&"warm", Color(0.60, 0.20, 0.04))
+		_grooves[nm] = m
+	return _grooves[nm]
+
+
+static func grooved(mesh: Mesh, surface: int) -> bool:
+	return mesh is ArrayMesh and ((mesh as ArrayMesh).surface_get_format(surface) & Mesh.ARRAY_FORMAT_TEX_UV2) != 0
+
+
+## 등피 속의 식은 불(g1.3.561). 불꽃이 설 자리를 그 겉면의 크기로 잡는다.
+static func flame_mat(mesh: Mesh, surface: int) -> ShaderMaterial:
+	var pts: PackedVector3Array = mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+	var box := AABB(pts[0], Vector3.ZERO)
+	for p in pts:
+		box = box.expand(p)
+	var m := ShaderMaterial.new()
+	m.shader = FLAME_SHADER
+	m.set_shader_parameter(&"middle", box.get_center())
+	m.set_shader_parameter(&"extent", box.size * 0.5)
+	return m
 
 
 func _ghoul_glow(rags_tint := Color.WHITE) -> void:
@@ -726,7 +761,12 @@ func _ghoul_glow(rags_tint := Color.WHITE) -> void:
 		var mi := c as MeshInstance3D
 		for i in mi.mesh.get_surface_count():
 			var m := mi.mesh.surface_get_material(i) as StandardMaterial3D
-			if m == null or m.has_meta("tuned"):
+			if m == null:
+				continue
+			if m.resource_name in ["foe_glow_gold", "foe_glow_drall"] and grooved(mi.mesh, i):
+				mi.mesh.surface_set_material(i, groove_mat(m.resource_name))
+				continue
+			if m.has_meta("tuned"):
 				continue
 			m.set_meta("tuned", true)
 			match m.resource_name:
@@ -1162,7 +1202,7 @@ func add_held(what: String) -> void:
 		var lamp := HangingLamp.new()
 		lamp.position = LAMP_HOOK
 		pole.add_child(lamp)
-		lamp.setup(RelicLook.dress(_relic_kit, "nm_h_lamp"), _relic_kit.named("lamp_crystal"), LAMP_COLD)
+		lamp.setup(RelicLook.dress(_relic_kit, "nm_h_lamp"), _relic_kit.named("lamp_crystal"))
 
 
 const LAMP_HOOK := Vector3(0.0, 0.98, 0.36)   ## 등불 장대 틀에서 등불이 걸리는 점
@@ -1249,7 +1289,6 @@ const GK_FINISH := {
 	"gk_wood:sooty": [Color(0.085, 0.065, 0.052), 0.0, 0.85], "gk_stone:sooty": [Color(0.42, 0.44, 0.5), 0.0, 0.8],
 	"gk_stone:tomb": [Color(0.36, 0.44, 0.50), 0.0, 0.9], "gk_iron:tomb": [Color(0.16, 0.155, 0.15), 0.7, 0.5], "gk_metal:tomb": [Color(0.2, 0.17, 0.12), 0.75, 0.5],
 	"gk_stone:mine": [Color(0.15, 0.13, 0.12), 0.75, 0.42], "gk_iron:mine": [Color(0.15, 0.13, 0.12), 0.75, 0.42], "gk_metal:mine": [Color(0.34, 0.23, 0.12), 0.8, 0.38], "gk_wood:mine": [Color(0.13, 0.085, 0.055), 0.0, 0.8],
-	"gk_cold:sooty": [Color(0.1, 0.2, 0.42), 0.0, 0.5],
 }
 
 
@@ -1258,7 +1297,8 @@ static func gk_model(path: String, finish := "") -> Node3D:
 	for c: Node in s.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
 		for i in mi.mesh.get_surface_count():
-			mi.set_surface_override_material(i, _gk_mat(mi.mesh.surface_get_material(i).resource_name, finish))
+			var nm := mi.mesh.surface_get_material(i).resource_name
+			mi.set_surface_override_material(i, flame_mat(mi.mesh, i) if nm == "gk_cold" and finish == "sooty" else _gk_mat(nm, finish))
 	return s
 
 
@@ -1277,9 +1317,6 @@ static func _gk_mat(nm: String, finish := "") -> Material:
 				f.albedo_texture = load("res://assets/textures/cliff_rock_diff.jpg")
 				f.normal_texture = load("res://assets/textures/cliff_rock_nor.jpg")
 				f.uv1_scale = Vector3.ONE * 0.55
-			if nm == "gk_cold":   # 세게 켜면 푸른 불이 하얀 박하빛으로 날아간다
-				f.emission = Color(0.2, 0.47, 1.0)
-				f.emission_energy_multiplier = 1.7
 			_gk_mats[key] = f
 		return _gk_mats[key]
 	if nm == "gk_pale":
@@ -1549,7 +1586,7 @@ func unpetrify() -> void:
 ## 덧씌운 것을 걷은 뒤 돌아갈 덧그리기: 주인공은 외곽 테두리(없앤 채로 두면 한 대 맞은 뒤로 테두리 빛과 큰 보스 뒤 실루엣이
 ## 그 판 내내 꺼졌다, g1.3.399), 나머지는 없음.
 func _rim_of(c: Node) -> Material:
-	return c.get_meta(&"rim", null)
+	return c.get_meta(&"rim") if c.has_meta(&"rim") else null   # 기본값 null은 메타가 없을 때마다 오류를 찍는다
 
 
 ## 타격 멈춤: t초 동안 동작을 거의 멈춘다(맞히는 손맛). 규칙 세계는 멈추지 않는다.
@@ -2587,6 +2624,38 @@ func _attach_kit(kind: String) -> void:
 			_own_rune_mat()
 		else:
 			weapon_off = n
+
+
+## 쥔 무기의 날 [안쪽, 끝](세상 자리): 휘두른 자국과 불티가 무기 길이에 맞게 붙는다. 새 무기는 KitView edge, 나머지는 대검 길이.
+func blade_points(off := false) -> Array[Vector3]:
+	var n := weapon_off if off else weapon
+	var e: Array = (KitView.of(weapon_kind).get("model", {}) as Dictionary).get("off" if off else "main", {}).get("edge", BLADE_EDGE)
+	return [n.global_transform * (e[0] as Vector3), n.global_transform * (e[1] as Vector3)]
+
+
+## 왼손에도 날이 있는 무기인지(쌍도끼 — 방패는 아님).
+func has_off_blade() -> bool:
+	return weapon_off != null and (KitView.of(weapon_kind).get("model", {}) as Dictionary).get("off", {}).has("edge")
+
+
+## 손의 무기를 숨기고 보임(던진 방패·도끼 — KitView thrown). ride가 있으면 보조 무기를 손 대신 몸 틀 그 자리(발밑)에 깐다.
+func show_kit(main_on: bool, off_on: bool, ride: Dictionary = {}) -> void:
+	if weapon != null:
+		weapon.visible = main_on
+	if weapon_off == null:
+		return
+	weapon_off.visible = off_on and ride.is_empty()
+	if ride.is_empty():
+		if _off_ride != null:
+			_off_ride.visible = false
+		return
+	if _off_ride == null:
+		_off_ride = weapon_off.duplicate() as Node3D
+		skeleton.add_child(_off_ride)
+	_off_ride.visible = true
+	var r: Vector3 = ride.get("rot", Vector3.ZERO)
+	var b := Basis.from_euler(Vector3(deg_to_rad(r.x), deg_to_rad(r.y), deg_to_rad(r.z)))
+	_off_ride.transform = Transform3D(b, ride.get("pos", Vector3.ZERO))
 
 
 ## 직업 무기 쥐기(활·등불 지팡이): 손 뼈에 붙이고 끝. 룬 재질은 대검처럼 사본(blade_glow가 밝힘).

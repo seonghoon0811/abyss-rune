@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://7houafsbjghp"
-path="res://.godot/imported/rune_circle.png-e1dda148bda80d341e34643fbe22af25.ctex"
+uid="uid://cshunm0bc83xb"
+path="res://.godot/imported/ga_axe_diff.jpg-ffc9bbfec0b4e2a757cda11c6efba7aa.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/fx/rune_circle.png"
-dest_files=["res://.godot/imported/rune_circle.png-e1dda148bda80d341e34643fbe22af25.ctex"]
+source_file="res://assets/weapons/textures/ga_axe_diff.jpg"
+dest_files=["res://.godot/imported/ga_axe_diff.jpg-ffc9bbfec0b4e2a757cda11c6efba7aa.ctex"]
 
 [params]
 

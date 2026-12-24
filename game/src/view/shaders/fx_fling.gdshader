@@ -40,14 +40,14 @@ void vertex() {
 	NORMAL = vec3(0.0, 0.0, 1.0);
 	v_x = x;
 	COLOR.rgb = mix(COLOR.rgb, COLOR.rgb * vec3(0.7, 0.62, 0.5), INSTANCE_CUSTOM.y * max(x, VERTEX.x * 0.8));
-	COLOR.a *= pow(1.0 - x, 0.8);
+	COLOR.a *= pow(abs(1.0 - x), 0.8);
 }
 
 void fragment() {
 	float v = abs(UV.y - 0.5) * 2.0;
-	float body = exp(-pow(v / 0.42, 2.0));
+	float body = exp(-pow(abs(v / 0.42), 2.0));
 	float along = max(1.0 - UV.x, 0.0);   // 띠 끝에서 1을 살짝 넘으면 pow가 NaN → 빛 번짐이 흰 공으로 퍼뜨린다
-	float core = exp(-pow(v / 0.18, 2.0)) * pow(along, 3.0);
-	float tail = pow(along, 1.6) * smoothstep(0.0, 0.06, UV.x + 0.03);
+	float core = exp(-pow(abs(v / 0.18), 2.0)) * pow(abs(along), 3.0);
+	float tail = pow(abs(along), 1.6) * smoothstep(0.0, 0.06, UV.x + 0.03);
 	ALBEDO = fx_space((COLOR.rgb * body * 1.4 + mix(vec3(1.0), COLOR.rgb, 0.4) * core * 1.3 * (1.0 - v_x)) * tail * COLOR.a);
 }

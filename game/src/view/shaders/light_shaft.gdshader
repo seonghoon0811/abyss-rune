@@ -16,7 +16,7 @@ void vertex() {
 
 void fragment() {
 	float face = abs(dot(normalize(NORMAL), normalize(VIEW)));
-	float rim = pow(face, 1.6);
+	float rim = pow(abs(face), 1.6);
 	float v = UV.y;                       // 0 = 위 · 1 = 아래
 	float vert = smoothstep(0.0, 0.35, v) * (1.0 - smoothstep(0.9, 1.0, v));
 	vec2 nuv = vec2(UV.x * 3.0, v * 1.4 - TIME * 0.025);

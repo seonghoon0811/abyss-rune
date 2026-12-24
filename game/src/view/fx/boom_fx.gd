@@ -98,7 +98,9 @@ func vein(at: Vector3, r: float, c: Color, run := 0.18, life := 4.0, power := 1.
 ## 불의 껍질. tall = 높이 몫(1 = 반구), grain = 결 굵기(클수록 잘게), to = 쏠리는 쪽(수평), lean = 쏠림.
 func shell(at: Vector3, r: float, c: Color, life := 0.5, swell := 0.22, power := 1.0, tall := 0.8, grain := 1.0, rim := 1.0, smoke := 0.4,
 		to := Vector3.ZERO, lean := 0.0, delay := 0.0) -> void:
-	if r >= 0.5 and c.r > c.b * 1.7 and blaze.is_valid() and bool(blaze.call(at, r, power, tall, life, to, lean, smoke, delay)):
+	# 속이 찬 것으로 그릴 빛깔: 불 · 황혼 불(+3) · 눈보라(+6). 번개 푸름만 껍질로 남는다
+	var hue := 0.0 if c.r > c.b * 1.7 else (3.0 if c.r > c.g else (6.0 if c.r > 0.3 else -1.0))
+	if r >= 0.5 and hue >= 0.0 and blaze.is_valid() and bool(blaze.call(at, r, power, tall, life, to, lean, smoke + hue, delay)):
 		return
 	_put(1, Vector3(r, tall, rng.randf() * TAU), Vector3(clock + delay, life, swell), Vector3(grain, rng.randf() * 9.0 + 1.0, lean), at,
 		Color(c.r, c.g, c.b, power), Color(to.x, to.z, rim, smoke))

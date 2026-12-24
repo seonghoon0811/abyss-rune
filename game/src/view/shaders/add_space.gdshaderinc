@@ -11,7 +11,7 @@ vec3 add_space(vec3 c) {
 	if (m <= 0.0) {
 		return vec3(0.0);
 	}
-	float lin = m <= 1.0 ? pow(m, 2.2) : 1.0 + (m - 1.0) * 2.2;
+	float lin = m <= 1.0 ? pow(abs(m), 2.2) : 1.0 + (m - 1.0) * 2.2;
 	return c * (lin / m);
 #endif
 }
@@ -23,7 +23,7 @@ vec3 fx_space(vec3 c) {
 	if (m <= 0.0) {
 		return vec3(0.0);
 	}
-	float s = m <= 1.0 ? pow(m, 1.0 / 2.2) : 1.0 + (m - 1.0) / 2.2;
+	float s = m <= 1.0 ? pow(abs(m), 1.0 / 2.2) : 1.0 + (m - 1.0) / 2.2;
 	return c * (s / m);
 #else
 	return c;
@@ -40,7 +40,7 @@ vec3 add_space_lit(vec3 c) {
 	if (m <= 0.0) {
 		return vec3(0.0);
 	}
-	float lin = m <= 1.0 ? pow(m, 1.3) : 1.0 + (m - 1.0) * 1.3;
+	float lin = m <= 1.0 ? pow(abs(m), 1.3) : 1.0 + (m - 1.0) * 1.3;
 	return c * (lin / m);
 #endif
 }

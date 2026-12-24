@@ -206,10 +206,6 @@ func _strike(id: String, e: Dictionary) -> void:
 	match id:
 		"hwimori":   # 방패로 밀고 칼로 베기: 판이 앞으로 튀어나가고 볕의 파도가 뒤따른다
 			var big := i % 4 == 3
-			var s := 1.7 if big else 1.05
-			var tilt := [0.35, -0.35, 0.2, 0.0][i % 4] as float
-			kit.add("shield", 0.34, func(t: float) -> Transform3D:
-				return PlateKit.face(at + d * (0.9 + (2.6 if big else 1.6) * (1.0 - exp(-t * 14.0))) + Vector3(0, 1.0 * s, 0), d, Vector3.ONE * s, (Vector3.UP + side * tilt).normalized()), 1.3, 0.03, 0.2)
 			_fan(at + d * 0.8, d, r, 120.0 if not big else 150.0, 0.8 if not big else 1.3)
 			rune.boom.arc(at + Vector3(0, 1.0, 0), Vector2(d.x, d.z), r * 0.72, r * 0.35, deg_to_rad(130.0 if i % 2 == 0 else -130.0), SUN, 0.07, 0.24, 0.6, 0.3, 0.15 if i % 2 == 0 else -0.15, 0.03)
 			if big:
@@ -256,7 +252,7 @@ func _strike(id: String, e: Dictionary) -> void:
 			var w := 2.6 if last else 1.5
 			kit.add("blade", 0.34 if last else 0.2, func(t: float) -> Transform3D:
 				var k := smoothstep(0.0, 0.05, t)
-				return Transform3D(Basis(o * len * lerpf(0.35, 1.0, k), Vector3.UP * w * 1.7, o.cross(Vector3.UP) * w * 1.7), at + o * 0.5 + Vector3(0, 1.15, 0)), 1.3, 0.02, 0.14 if not last else 0.24)
+				return Transform3D(Basis(o * len * lerpf(0.35, 1.0, k), Vector3.UP * w * 1.7, o.cross(Vector3.UP) * w * 1.7), at + o * 1.6 + Vector3(0, 1.15, 0)), 1.3, 0.02, 0.14 if not last else 0.24)
 			for k in 3 if not last else 6:
 				var f := (k + 0.7) / (3.0 if not last else 6.0)
 				rune.boom.shell(at + o * len * f, _r(0.35, 0.6) * w * 0.7, SUN, 0.24, 0.07, 0.35, 1.0, 1.9, 0.9, 0.2, o, 1.1, f * 0.03)
@@ -287,7 +283,7 @@ func _strike(id: String, e: Dictionary) -> void:
 				for k in 8:   # 판 여덟이 같은 쪽으로 함께 벤다
 					var f2 := (k + 0.5) / 8.0
 					var hh := 0.7 + 0.18 * (k % 3)
-					kit.add("shield", 0.24, func(t: float) -> Transform3D:
+					kit.add("real_shield", 0.24, func(t: float) -> Transform3D:
 						var a := lerpf(-1.3, 1.3, f2) - dirn * lerpf(0.9, -0.5, smoothstep(0.0, 0.14, t))
 						var q := o3.rotated(Vector3.UP, a)
 						return PlateKit.face(at + q * lerpf(2.2, 4.9, smoothstep(0.0, 0.16, t)) + Vector3(0, hh + 0.2, 0), q, Vector3.ONE * 0.62, (Vector3.UP + q.cross(Vector3.UP) * dirn * 0.9).normalized()), 1.2, 0.02, 0.1)
@@ -296,7 +292,7 @@ func _strike(id: String, e: Dictionary) -> void:
 				rune.light(at + o3 * 3.0 + Vector3(0, 1.2, 0), SUN_L, 5.0, 7.0, 0.18)
 				rune._shake(0.12)
 			else:   # 모두 모여 큰 방패로 닫히며 터진다
-				kit.add("shield", 0.42, func(t: float) -> Transform3D:
+				kit.add("real_shield", 0.42, func(t: float) -> Transform3D:
 					return PlateKit.face(at + d * 0.9 + Vector3(0, 1.7, 0), d, Vector3.ONE * lerpf(2.3, 1.7, smoothstep(0.0, 0.08, t))), 1.5, 0.03, 0.26)
 				_burst(at, r * 0.8, 1.1)
 				_cracks(at, r, 8, 0.2, 2.4)
@@ -383,12 +379,12 @@ func _begin(id: String) -> void:
 	var d := _v3(pl.skill_dir).normalized()
 	match id:
 		"doechigi":   # 막는 0.4초: 단단한 방패가 앞에 선다
-			_hold("shield", Vector3(0, 1.05, 0.85), Vector3.ONE * 1.15, 0.9)
+			rune.light(at + d + Vector3(0, 1.1, 0), SUN_L, 5.0, 5.0, 0.4)   # 손의 방패가 막는다
 		"milmul":     # 문을 밀며 달린다
 			_hold("gate", Vector3(0, 0.0, 1.5), Vector3(1.0, 2.7, 1.0), 1.1)
 		"moli":       # 판 여덟이 몸 둘레를 돈다
 			for k in 8:
-				var p := kit.add("shield", -1.0, func(t: float) -> Transform3D:
+				var p := kit.add("real_shield", -1.0, func(t: float) -> Transform3D:
 					var o := PathFx._flat_at(TAU * k / 8.0 + t * 7.0)
 					return PlateKit.face(player_view.position + o * 1.9 + Vector3(0, 1.0 + 0.12 * sin(t * 6.0 + k), 0), o, Vector3.ONE * 0.5), 0.8, 0.12)
 				_held.append(p)
@@ -400,7 +396,7 @@ func _begin(id: String) -> void:
 			var hit := float(_strike_def(pl.skill_key, 0).get("t", 0.66))
 			var rr := float(_strike_def(pl.skill_key, 0).get("radius", 6.0))
 			var s := Vector3(rr * 1.12, rr * 0.92, 5.0)
-			kit.add("shield", 0.62, func(t: float) -> Transform3D:
+			kit.add("real_shield", 0.62, func(t: float) -> Transform3D:
 				var u := clampf(t / 0.36, 0.0, 1.0)
 				var h := lerpf(11.0, 0.2, pow(u, 2.6))
 				return PlateKit.face(goal + Vector3(0, h, 0), (Vector3.DOWN + d * 0.5 * (1.0 - u)).normalized(), s, d), 1.3, 0.14, 0.24, hit - 0.36)
@@ -413,7 +409,7 @@ func _begin(id: String) -> void:
 				var c := at + d * float(st.get("at", 0.0)) + side * float(st.get("side", 0.0))
 				_gate_fall(c, (c - at).normalized(), float(st["t"]))
 		"bitgil":
-			_hold("shield", Vector3(0, 0.16, 0.05), Vector3(1.05, 1.0, 0.8), 1.4, -PI * 0.5 + 0.12)
+			_dust(at, 4)   # 발밑 방패는 ActorView가 진짜 방패를 옮겨 그린다(KitView ride)
 
 
 func _raise_layer() -> void:
@@ -589,7 +585,7 @@ func _tick_shots(dt: float) -> void:
 		var at := _v3(pr["pos"], 1.0)
 		if not _shots.has(id):
 			var rec0 := {"at": at, "acc": 0.0, "s": clampf(float(pr.get("width", 1.4)) * 0.62, 0.6, 1.6)}
-			rec0["p"] = kit.add("disc", -1.0, func(t: float) -> Transform3D:
+			rec0["p"] = kit.add("real_shield", -1.0, func(t: float) -> Transform3D:
 				return Transform3D(Basis(Vector3.RIGHT, 0.22) * Basis(Vector3.UP, t * 24.0) * Basis(Vector3.RIGHT, PI * 0.5) * Basis.from_scale(Vector3.ONE * float(rec0["s"])), rec0["at"]), 1.5, 0.03)
 			rec0["light"] = rune.light(at, SUN_L, 6.0, 7.0, 99.0, 0.15)
 			_shots[id] = rec0
