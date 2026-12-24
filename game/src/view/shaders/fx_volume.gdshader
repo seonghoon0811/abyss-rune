@@ -5,7 +5,7 @@
 // INSTANCE_CUSTOM: x = 종류(0 솟는 폭발 · 1 앞으로 뿜는 폭발 · 2 갈라진 땅에서 솟음 · 3 타는 땅 · 4 칼이 그은 불 ·
 //                  5 불회오리 · 6 뿜는 불줄기(원점에서 +x로) · 7 떠 있는 불덩이 · 8 먹구름 · 9 달리는 불의 벽(+x로) · 10 몸을 도는 불 셋(b = 도는 빠르기, a = 반지름)),
 //                  y = 나이(초), z = 진행 0~1(타는 땅·5~8은 사그라짐 0~1), w = 씨
-// COLOR: r = 불 밝기(0보다 작으면 불이 아니라 번개: 푸른빛, 부피 속에 실핏줄처럼 뻗는 전기 · 2보다 크면 불이 아니라 흙먼지: 2를 뺀 만큼 속에 빛이 돈다), g = 연기 짙기, b = 종류마다 다른 값(칼: 호 각 rad, 타는 땅: 띠 1), a = 칼: 바깥 반지름 m
+// COLOR: r = 불 밝기(0보다 작으면 불이 아니라 번개: 푸른빛, 부피 속에 실핏줄처럼 뻗는 전기 · 2보다 크면 불이 아니라 흙먼지: 2를 뺀 만큼 속에 빛이 돈다), g = 연기 짙기(3을 더하면 심연의 보랏빛 불, 6을 더하면 눈보라), b = 종류마다 다른 값(칼: 호 각 rad, 타는 땅: 띠 1), a = 칼: 바깥 반지름 m
 shader_type spatial;
 render_mode blend_premul_alpha, unshaded, cull_front, depth_draw_never, depth_test_disabled, shadows_disabled, fog_disabled;
 
@@ -23,6 +23,7 @@ varying flat vec3 v_half;   // 상자 크기 m
 varying flat vec4 v_k;
 varying flat vec4 v_c;
 varying flat mat4 v_inv;
+varying flat float v_deep;   // 1 = 심연의 보랏빛 불 · 2 = 눈보라
 
 void vertex() {
 	v_half = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz));
@@ -31,6 +32,8 @@ void vertex() {
 	v_pos = VERTEX;
 	v_k = INSTANCE_CUSTOM;
 	v_c = COLOR;
+	v_deep = step(2.9, v_c.g) + step(5.9, v_c.g);
+	v_c.g -= 3.0 * v_deep;
 }
 
 vec2 nz(vec3 m) {
@@ -43,6 +46,14 @@ vec3 heat(float t) {
 	c = mix(c, vec3(2.3, 0.5, 0.05), smoothstep(0.2, 0.48, t));
 	c = mix(c, vec3(3.6, 1.35, 0.2), smoothstep(0.45, 0.78, t));
 	return mix(c, vec3(6.5, 4.2, 1.8), smoothstep(0.8, 1.15, t));
+}
+
+// 황혼: 겉은 어둑한 보라, 속은 잿불. 형광 보라 한 빛깔로 칠하지 않는다
+vec3 gloam(float t) {
+	vec3 c = mix(vec3(0.0), vec3(0.022, 0.008, 0.052), smoothstep(0.04, 0.24, t));
+	c = mix(c, vec3(0.10, 0.02, 0.07), smoothstep(0.2, 0.46, t));
+	c = mix(c, vec3(1.3, 0.27, 0.03), smoothstep(0.42, 0.78, t));
+	return mix(c, vec3(2.7, 0.95, 0.14), smoothstep(0.82, 1.15, t));
 }
 
 // 빛을 머금은 흙먼지: 룬 없는 화살이 꽂힌 자리
@@ -93,7 +104,7 @@ vec2 field(vec3 p) {
 		float f = n.g * 0.6 + n2.g * 0.3 + n3 * 0.16 - 0.03;   // 셋째 결: 혀 끝이 가늘게 찢어진다
 		float d = f - 0.37 - 0.4 * p.y / max(h, 0.02);
 		d = smoothstep(0.0, 0.085, d) * smoothstep(0.06, 0.2, h);
-		float vein = pow(1.0 - abs(n2.r * 2.0 - 1.0), 3.0);   // 불 속의 밝은 결: 한 덩이로 노랗게 뭉치지 않고 가닥이 보인다
+		float vein = pow(abs(1.0 - abs(n2.r * 2.0 - 1.0)), 3.0);   // 불 속의 밝은 결: 한 덩이로 노랗게 뭉치지 않고 가닥이 보인다
 		float t = d * (0.17 + 0.3 * smoothstep(0.42, 0.8, f) + 0.42 * vein) * (1.12 - 0.74 * clamp(p.y / max(h, 0.05), 0.0, 1.0));
 		float smoke = smoothstep(0.52, 0.8, n.r) * smoothstep(h * 0.7, h * 1.1 + 0.05, p.y) * (1.0 - smoothstep(0.6, 1.0, p.y)) * mask;
 		return vec2(d * 0.8 + smoke * 0.28 * v_c.g, t);
@@ -152,7 +163,8 @@ vec2 field(vec3 p) {
 		float f = n.g * 0.58 + n2.g * 0.42;
 		float d = 1.0 - length(c2) / wide + (f - (lane ? 0.8 : 0.62)) * (lane ? 3.0 : 0.7 + 1.5 * u) - smoothstep(0.62, 1.0, u) * 0.75;
 		d = smoothstep(0.0, 0.2, d) * smoothstep(0.0, 1.2, front - dist) * smoothstep(0.0, 0.25, u * 3.0 - x * 4.0 + 0.24);
-		float t = d * (1.0 - (lane ? 0.1 : 0.62) * u) * (0.1 + 1.25 * smoothstep(0.38, 0.78, f)) + 0.35 * exp(-u * 9.0) * d;
+		if (lane) d *= smoothstep(0.0, 0.24, u);   // 상자 뒷면에서 반듯하게 잘려 보이지 않게
+		float t = d * (1.0 - (lane ? 0.1 : 0.62) * u) * (0.1 + 1.25 * smoothstep(0.38, 0.78, f)) + (lane ? 0.0 : 0.35 * exp(-u * 9.0) * d);
 		float smoke = smoothstep(0.55, 0.95, u) * smoothstep(0.45, 0.75, n.r) * smoothstep(-0.7, 0.2, 1.0 - length(c2) / wide) * (1.0 - smoothstep(0.93, 1.0, u)) * smoothstep(0.0, 1.0, front - dist);
 		return vec2(d * (0.8 - 0.4 * u) + smoke * 0.3 * v_c.g, t);
 	}
@@ -210,7 +222,8 @@ vec2 field(vec3 p) {
 		float rr = length(m.xz);
 		vec2 o = m.xz / max(rr, 0.01);
 		vec2 wob = nz(vec3(o.x * 0.55, age * 0.3, o.y * 0.55) + seed).rg;       // 방향마다 앞서고 뒤처진다
-		float front = age * v_c.b * (0.72 + 0.56 * wob.r);
+		float lim = v_half.x * (0.5 + 0.55 * smoothstep(0.2, 0.8, wob.r) - 0.1 * wob.g);   // 상자 끝에서 반듯한 원으로 잘리지 않게 방향마다 다른 데서 멎는다
+		float front = lim * (1.0 - exp(-age * v_c.b * (0.72 + 0.56 * wob.r) / lim));
 		float lag = front - rr + p.y * p.y * 0.4;
 		float h = (0.25 + 1.0 * smoothstep(0.3, 0.75, nz(vec3(o.x * 1.6, 0.4 + age * 0.5, o.y * 1.6) + seed.yzx).g)) * smoothstep(0.0, 0.12, age) * mix(1.0, 0.45, smoothstep(0.5, 2.6, lag));
 		vec2 n = nz(vec3(m.x * 0.4 - o.x * age * 2.0, m.y * 0.2 - age * 1.0, m.z * 0.4 - o.y * age * 2.0) + seed);
@@ -280,6 +293,7 @@ vec2 field(vec3 p) {
 	d = smoothstep(0.0, 0.16, d - eat * (1.15 - puff * 0.7));
 	float t = 0.98 - x * 2.0 + in_ * 0.35 - (puff - 0.45) * (1.3 + x * 2.0);   // 골 사이가 더 뜨겁다(터진 겉은 먼저 식는다)
 	t = clamp(t, 0.0, 1.25);
+	d *= 1.0 - smoothstep(0.72, 1.0, max(max(abs(p.x), abs(p.z)), p.y) + (puff - 0.5) * 0.4);   // 상자 벽에서 반듯하게 잘리지 않게
 	return vec2(d * (1.0 - smoothstep(0.75, 1.0, x)), t * d);
 }
 
@@ -307,13 +321,13 @@ void fragment() {
 	for (int i = 0; i < steps; i++) {
 		// 땅에 가까울수록 촘촘히(낮은 불이 점으로 부서지지 않게)
 		float u = (float(i) + jit) / n;
-		float dm = len_m * 1.45 * pow(1.0 - u, 0.45) / n;
-		vec3 p = v_cam + rd * mix(t0, t1, 1.0 - pow(1.0 - u, 1.45));
+		float dm = len_m * 1.45 * pow(abs(1.0 - u), 0.45) / n;
+		vec3 p = v_cam + rd * mix(t0, t1, 1.0 - pow(abs(1.0 - u), 1.45));
 		vec2 f = field(p);
 		if (f.x > 0.004) {
 			bool flame = v_k.x > 2.5 && (v_k.x < 7.5 || v_k.x > 8.5);
 			bool sky = v_k.x > 7.5 && v_k.x < 8.5;
-			float sig = f.x * (flame ? 1.7 : 5.5 * v_c.g);
+			float sig = f.x * (flame ? 1.7 : (v_deep > 1.5 ? 1.7 : 5.5) * v_c.g);   // 터진 눈가루는 솜뭉치가 아니라 뒤가 비치는 가루
 			float al = 1.0 - exp(-sig * dm);
 			if (v_c.r < 0.0 && !sky) {
 				f = spark(p * v_half, f, v_k.y, v_k.w);
@@ -331,9 +345,14 @@ void fragment() {
 				continue;
 			}
 			vec3 e = earth ? dusk(f.y) * (v_c.r - 2.0) : heat(f.y) * v_c.r;
+			if (v_deep > 0.5) {
+				e = v_deep > 1.5 ? vec3(0.10, 0.2, 0.34) * smoothstep(0.1, 0.9, f.y) * v_c.r : gloam(f.y) * v_c.r;
+			}
 			// 연기 그늘: 위쪽이 비었으면 밝고 막혔으면 어둡다 + 속불이 안에서 비침
 			float up = flame ? 0.6 : 1.0 - field(p + vec3(0.0, 0.5 / v_half.y, 0.0)).x * 0.8;
-			vec3 smoke = (earth ? vec3(0.05, 0.038, 0.026) : vec3(0.021, 0.017, 0.016)) * (0.25 + 1.5 * up);
+			bool snow = v_deep > 1.5;
+			vec3 smoke = (snow ? vec3(0.16, 0.21, 0.27) : earth ? vec3(0.05, 0.038, 0.026) : v_deep > 0.5 ? vec3(0.009, 0.007, 0.013) : vec3(0.021, 0.017, 0.016)) * (0.25 + 1.5 * up);
+			if (snow) e = e * (flame ? 1.0 : 0.3) + smoke * (flame ? 1.4 : 0.25) * (0.4 + 0.9 * f.y);   // 눈발은 스스로 타지 않고 둘레 빛을 되비친다
 			vec3 glow = flame ? e * (1.0 - exp(-f.x * 1.25 * dm)) : (e + smoke) * al;
 			col += tr * glow;
 			tr *= flame && f.x < 5.0 ? 1.0 - al * (0.35 + 0.5 * (1.0 - clamp(f.y * 3.0, 0.0, 1.0))) : 1.0 - al;   // 굳은 껍질(5 넘음)은 뒤를 다 가린다

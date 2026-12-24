@@ -13,8 +13,8 @@ void vertex() {
 	vec2 n = (PROJECTION_MATRIX * vec4(MODELVIEW_NORMAL_MATRIX * NORMAL, 0.0)).xy;
 	n = length(n) > 0.0001 ? normalize(n) : vec2(0.0);
 	clip.xy += n * width / vec2(960.0 * VIEWPORT_SIZE.x / VIEWPORT_SIZE.y / 1.7778, 540.0) * clip.w;
-	// 가림은 앞에 1.6m 넘게 선 것만 친다: 제 발밑 바닥과 제 몸에 걸려 테두리에 점선이 생기지 않게
-	vec4 nearer = PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0) + vec4(0.0, 0.0, 1.6, 0.0));
+	// 가림은 앞에 1.6m(큰 몸은 그 키만큼) 넘게 선 것만 친다: 제 발밑 바닥과 제 몸에 걸려 테두리에 점선이 생기지 않게
+	vec4 nearer = PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0) + vec4(0.0, 0.0, max(1.6, length(MODEL_MATRIX[1].xyz) * 1.3), 0.0));
 	clip.z = nearer.z / nearer.w * clip.w;
 	POSITION = clip;
 }

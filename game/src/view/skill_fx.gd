@@ -22,7 +22,7 @@ const WAVE_SHADER: Shader = preload("res://src/view/shaders/wave.gdshader")
 const WHIRL_SHADER: Shader = preload("res://src/view/shaders/whirl_wind.gdshader")
 const TEX_RADIAL: Texture2D = preload("res://assets/fx/crack_radial.png")
 const TEX_CONE: Texture2D = preload("res://assets/fx/crack_cone.png")
-const TEX_RUNE: Texture2D = preload("res://assets/fx/rune_circle.png")   ## 표식으로만 씀 — 룬 원은 RUNE_SEAL_SHADER가 그린다(g1.3.64)
+const TEX_RUNE: Texture2D = preload("res://assets/fx/rune_press.png")   ## 땅에 눌러 찍힌 룬 자국(4×3칸) — RUNE_SEAL_SHADER가 그린다
 const RUNE_SEAL_SHADER: Shader = preload("res://src/view/shaders/rune_seal.gdshader")
 const TEX_PUFF: Texture2D = preload("res://assets/fx/puff.png")
 const GREATSWORD: PackedScene = preload("res://assets/weapons/greatsword.glb")
@@ -30,8 +30,6 @@ const GREATSWORD: PackedScene = preload("res://assets/weapons/greatsword.glb")
 const AMBER := Color(1.0, 0.56, 0.2)
 const GOLD := Color(1.0, 0.78, 0.38)
 const DUST := Color(0.46, 0.41, 0.35)
-const BLADE_LO := 0.55      ## 칼(무기 노드) +Y 위 칼밑 높이(m) — 날이 시작하는 곳
-const BLADE_HI := 1.6       ## 칼끝 높이(m)
 const N_DEBRIS := 96
 const N_PUFF := 120
 const N_GLOW := 140
@@ -66,6 +64,7 @@ var quality := 1               ## 그래픽 단계(0 하 = 불빛 없음·조각
 var shake_req := 0.0
 
 var _trail: Trail
+var _off_trail: Trail                        ## 왼손 날의 궤적(쌍도끼)
 var _blade_trails: Array[Trail] = []
 var _blades: Array[Node3D] = []
 var _blade_mat: ShaderMaterial
@@ -365,6 +364,7 @@ func setup(w: World, pv: ActorView, combat_fx: CombatFx) -> void:
 	fx = combat_fx
 	_rng.seed = 7
 	_trail = Trail.new(self, TRAIL_SHADER)
+	_off_trail = Trail.new(self, TRAIL_SHADER)
 	_impact = GroundImpact.new()
 	add_child(_impact)
 	fx.impact = _impact   # 적이 재로 부서질 때 흙먼지(g1.3.60 적 이펙트 시범)도 같은 연기 묶음을 쓴다
@@ -596,6 +596,7 @@ func take_shake() -> float:
 ## 지도가 바뀜: 남은 연출을 모두 걷는다.
 func clear_all() -> void:
 	_trail.clear()
+	_off_trail.clear()
 	_ghost_trail.clear()
 	_dash_trail.clear()
 	for i in N_DASH_GHOST:
@@ -655,37 +656,41 @@ func render(alpha: float) -> void:
 
 
 func _blade_points(m: CharacterModel) -> Array[Vector3]:
-	var t := m.weapon.global_transform
-	return [t * Vector3(0, BLADE_LO, 0), t * Vector3(0, BLADE_HI, 0)]
+	return m.blade_points()
 
 
 func _tick_player_trail(pl: Player, now: float, dt: float) -> void:
 	var m := player_view.model
 	if m == null or m.weapon == null:
 		return
-	if not m.weapon.visible:   # 선회검을 던져 빈손(g1.3.181): 칼 궤적을 새로 긋지 않음
-		_trail.build(now)
+	_tick_blade(pl, now, dt, _trail, m.weapon, m.blade_points())
+	if m.has_off_blade():
+		_tick_blade(pl, now, dt, _off_trail, m.weapon_off, m.blade_points(true))
+
+
+func _tick_blade(pl: Player, now: float, dt: float, tr: Trail, w: Node3D, pts: Array[Vector3]) -> void:
+	if not w.visible:   # 던져서 빈손(g1.3.181): 궤적을 새로 긋지 않음
+		tr.build(now)
 		return
-	var pts := _blade_points(m)
 	var swinging := pl.act == Player.Act.ATTACK or pl.act == Player.Act.SKILL
 	var k := 0.0
-	if swinging and _trail.tip.size() > 0:
-		var sp := pts[1].distance_to(_trail.tip[_trail.tip.size() - 1]) / maxf(dt, 0.001)
+	if swinging and tr.tip.size() > 0:
+		var sp := pts[1].distance_to(tr.tip[tr.tip.size() - 1]) / maxf(dt, 0.001)
 		k = clampf((sp - 3.0) / 9.0, 0.0, 1.0)
 	var ult := pl.act == Player.Act.SKILL and pl.skill_key == &"ult"
 	# g1.3.58 칼 궤적 4겹: 띠 수명을 연기 꼬리까지 늘리고 앞 glow_frac만 빛나게(빛 0.13·0.2초는 옛 판과 같음)
 	var skill := pl.act == Player.Act.SKILL
-	_trail.life = 0.42 if skill else 0.3
-	_trail.mat.set_shader_parameter(&"glow_frac", (0.2 if skill else 0.13) / _trail.life)
-	_trail.mat.set_shader_parameter(&"edge", GOLD if ult else AMBER)
-	_trail.mat.set_shader_parameter(&"power", 1.25 if skill else 1.0)
+	tr.life = 0.42 if skill else 0.3
+	tr.mat.set_shader_parameter(&"glow_frac", (0.2 if skill else 0.13) / tr.life)
+	tr.mat.set_shader_parameter(&"edge", GOLD if ult else AMBER)
+	tr.mat.set_shader_parameter(&"power", 1.25 if skill else 1.0)
 	if rune_fx != null and skill and rune_fx.burns_blade(pl.skill_key):
 		k *= 0.25   # 불의 호가 궤적이다 — 흰 테 띠가 겹치면 그림처럼 보인다
-	_trail.push(pts[0], pts[1], now, k)
-	_trail.build(now)
+	tr.push(pts[0], pts[1], now, k)
+	tr.build(now)
 	# 불티(L7): 칼끝이 빠르게 지날 때 칼날을 따라 떨어져 나감
-	if k > 0.55 and _trail.tip.size() > 1:
-		var vel := (pts[1] - _trail.tip[_trail.tip.size() - 2]) / maxf(dt, 0.001)
+	if k > 0.55 and tr.tip.size() > 1:
+		var vel := (pts[1] - tr.tip[tr.tip.size() - 2]) / maxf(dt, 0.001)
 		var n := 2 if skill else 1
 		for i in n:
 			if _rng.randf() > 36.0 * dt:
@@ -747,6 +752,11 @@ func swing_kick(at: Vector3, dir: Vector2, reach: float, hit: bool) -> void:
 
 
 ## 스킬 판정 전 순간 연출(CUES) + 이어지는 연출(돌진 먼지, 가르기 끌기 불티, 룬 해방 모으기 불씨).
+## 불꼬리를 띠 대신 속 찬 불로 그릴 수 있나.
+func _fire_tail() -> bool:
+	return rune_fx != null and rune_fx.solid()
+
+
 func _tick_cues(pl: Player, dt: float) -> void:
 	if pl.act != Player.Act.SKILL or (pl.skills.get(pl.skill_key, {}) as Dictionary).has("glyph"):   # 룬 문자는 RuneGlyphFx
 		_cue_key = &""
@@ -798,14 +808,17 @@ func _tick_cues(pl: Player, dt: float) -> void:
 			else:
 				_guard_seen = 0
 		&"chidaleum":   # 성문 돌파: 내달리는 몸을 따라 잿불 꼬리 + 발밑에서 뒤로 튀는 흙(0.4m마다), 부딪힐 때(0.45) 끊김
-			if t < 0.47 and _comet[0] >= 0:
+			if t < 0.47 and (_comet[0] >= 0 or _fire_tail()):
 				var body := feet + Vector3(0, 1.0, 0) + fwd * 0.3
-				vfx.ribbon_add(_comet[0], body)
-				vfx.ribbon_add(_comet[1], body)
+				if _comet[0] >= 0:
+					vfx.ribbon_add(_comet[0], body)
+					vfx.ribbon_add(_comet[1], body)
 				_dust_acc += pl.cur_speed * dt
 				if _dust_acc > 0.45:
 					_dust_acc = 0.0
 					_impact.dust(feet - fwd * 0.3, 2, 0.25, 2.4, 0.9, 0.4, -fwd, 0.2)
+					if _fire_tail():   # 지나온 땅에서 뒤늦게 솟는 불
+						rune_fx.volume(RuneFx.Vol.RIFT, feet - fwd * 0.5, fwd, Vector3(0.75, 1.1, 0.5), 0.42, 0.75, 0.5)
 					_glow.emit(feet + Vector3(0, 0.3, 0), -fwd * _rng.randf_range(2.0, 4.0) + Vector3(0, _rng.randf_range(0.5, 1.5), 0),
 						0.1, 0.03, 0.3, Color(1.0, 0.55, 0.18), -6.0, 1.0, 0.0, _rng)
 			elif t >= 0.47:
@@ -830,11 +843,14 @@ func _tick_cues(pl: Player, dt: float) -> void:
 					_dust_acc = 0.0
 					_impact.dust(feet + fwd * 0.4, 2, 0.3, 1.6, 0.8, 0.32, fwd, 0.15)
 		&"salbyeol":   # 낙성「살별」: 뛰어오른 몸(칼 손잡이 쪽)을 따라 살별 꼬리가 그려진다 — 내려찍는 순간 끊김
-			if _comet[0] >= 0 and player_view.model != null and player_view.model.weapon != null:
+			if (_comet[0] >= 0 or (_fire_tail() and t > 0.12 and t < 0.54)) and player_view.model != null and player_view.model.weapon != null:
 				var bp := _blade_points(player_view.model)
 				var at := bp[0].lerp(bp[1], 0.3)
-				vfx.ribbon_add(_comet[0], at)
-				vfx.ribbon_add(_comet[1], at)
+				if _comet[0] >= 0:
+					vfx.ribbon_add(_comet[0], at)
+					vfx.ribbon_add(_comet[1], at)
+				elif _spark_acc < 0.001:   # 띠 대신, 지나간 자리마다 타다 식는 불덩이
+					rune_fx.volume(RuneFx.Vol.BURST, at - Vector3(0, 0.4, 0), fwd, Vector3(0.6, 0.9, 0.6), 0.34, 0.85, 0.45)
 				_spark_acc += dt
 				while _spark_acc > 0.03:
 					_spark_acc -= 0.03
@@ -910,8 +926,10 @@ func _cue(name: String, pl: Player) -> void:
 			_debris_burst(feet - fwd * 0.3, 5, -fwd, 70.0, 2.0, 4.5, 1.5, 3.0, 0.04, 0.08, 0.0)
 			if vfx != null:
 				_comet_end()
-				_comet[0] = vfx.ribbon_begin(Color(AMBER, 1.2), 1.1, 0.3)
-				_comet[1] = vfx.ribbon_begin(Color(GOLD, 2.0), 0.26, 0.2)
+				if not _fire_tail():
+					_comet[0] = vfx.ribbon_begin(Color(AMBER, 1.2), 1.1, 0.3)
+				if not _fire_tail():
+					_comet[1] = vfx.ribbon_begin(Color(GOLD, 2.0), 0.26, 0.2)
 				vfx.star(feet + Vector3(0, 0.9, 0) - fwd * 0.3, AMBER, 1.0, 0.1, 3.0)
 			_dust_acc = 0.0
 			shake_req = maxf(shake_req, 0.08)
@@ -955,8 +973,10 @@ func _cue(name: String, pl: Player) -> void:
 			_dust_ring(feet, 12, 0.4, 3.5, 0.5, 1.5, 0.55)
 			if vfx != null:   # 낙성「살별」(g1.3.154): 뛰어오르는 몸 뒤로 살별 꼬리(넓은 잿불 + 흰 심)
 				_comet_end()
-				_comet[0] = vfx.ribbon_begin(Color(AMBER, 1.1), 0.9, 0.32)
-				_comet[1] = vfx.ribbon_begin(Color(GOLD, 2.2), 0.22, 0.22)
+				if not _fire_tail():
+					_comet[0] = vfx.ribbon_begin(Color(AMBER, 1.1), 0.9, 0.32)
+				if not _fire_tail():
+					_comet[1] = vfx.ribbon_begin(Color(GOLD, 2.2), 0.22, 0.22)
 				vfx.star(feet + Vector3(0, 0.4, 0), AMBER, 1.0, 0.1, 3.0)
 			_debris_burst(feet, 5, Vector3.ZERO, 0.0, 1.5, 3.0, 2.5, 4.0, 0.05, 0.1, 0.0)
 			shake_req = maxf(shake_req, 0.06)
@@ -1349,10 +1369,9 @@ func on_skill_strike(e: Dictionary) -> void:
 			_dust_ring(center, 8 + i * 2, r * 0.4, 3.0 + i, 0.6, 1.4 + 0.3 * i, 0.5)
 			if vfx != null:
 				vfx.sparks(center, Vector3.UP, Color(1.0, 0.58, 0.2), 10 + i * 4, 9.0 + 2.0 * i, 35.0, 0.55, 0.35, 10.0)
-				# 터진 틈에서 잿불이 솟구침(판정마다 더 높이 — 땅이 앞으로 차례로 터져 나가는 것이 보이게)
-				var top := center + Vector3(0, 1.8 + 0.7 * i, 0) - fwd * 0.2
-				vfx.beam(center + Vector3(0, 0.05, 0), top, Color(Color(1.0, 0.52, 0.16), 1.5), 0.32 + 0.08 * i, 0.22)
-				vfx.beam(center + Vector3(0, 0.05, 0), center + Vector3(0, 1.0 + 0.4 * i, 0), Color(DUST, 0.55), 0.9 + 0.2 * i, 0.4)
+				# 터진 틈에서 불이 치솟는다(판정마다 더 높고 넓게 — 땅이 앞으로 차례로 터져 나간다)
+				if rune_fx != null:
+					rune_fx.volume(RuneFx.Vol.RIFT if i < 2 else RuneFx.Vol.BURST, center, fwd, Vector3(r * 1.15, 1.7 + 0.9 * i, r * (0.75 + 0.15 * i)), 0.6 + 0.08 * i, 0.8, 0.8)
 				if i == 2:
 					vfx.star(center + Vector3(0, 0.8, 0), AMBER, 1.6, 0.12, 3.5)
 					vfx.light(center + Vector3(0, 0.6, 0), AMBER, 2.4, 6.0, 0.35)
@@ -1363,6 +1382,8 @@ func on_skill_strike(e: Dictionary) -> void:
 				var front := at + fwd * 1.2
 				fx.shock(front + Vector3(0, 0.08, 0), 2.2, 0.3, AMBER)
 				_impact.dust(front, 8, 0.4, 4.0, 1.2, 0.5, fwd, 0.25)
+				if rune_fx != null:   # 부딪힌 힘이 앞으로 뚫고 나간다
+					rune_fx.volume(RuneFx.Vol.JET, front + fwd * 1.3, fwd, Vector3(2.7, 2.1, 1.5), 0.5, 0.85, 0.7)
 				if vfx != null:
 					vfx.star(front + Vector3(0, 1.0, 0), AMBER, 1.6 if hit else 1.1, 0.12, 4.0)
 					vfx.sparks(front + Vector3(0, 0.9, 0), fwd, Color(1.0, 0.62, 0.24), 18 if hit else 8, 12.0, 90.0, 0.5, 0.28, 6.0)
@@ -1382,6 +1403,8 @@ func on_skill_strike(e: Dictionary) -> void:
 		&"paengi":   # 선회검 놓음: 칼은 ClassFx가 그린다 — 몸을 푼 자리에 흙먼지 고리 + 던진 쪽으로 쓸린 먼지
 			_dust_ring(at, 12, 0.5, 2.6, 0.5, 1.2, 0.45)
 			_impact.dust(at + fwd * 0.6, 3, 0.3, 3.0, 1.0, 0.4, fwd, 0.2)
+			if rune_fx != null:
+				rune_fx._blaze_arc(at + Vector3(0, 0.9, 0), dir, 2.6, 3.6, 0.8, 0.32, 0.0, 0.0)
 			shake_req = maxf(shake_req, 0.1)
 		&"kalbaram":   # 검풍 일섬: 칼바람이 떠날 때마다 휘두른 쪽으로 흙이 쓸림, 세 번째는 땅을 긁고 크게 흔들림
 			var i := int(e["i"])
@@ -1601,7 +1624,7 @@ func _decal(tex: Texture2D, at: Vector3, dir: Vector2, length: float, width: flo
 	mi.scale = _dec_base[i]
 	mi.material_override = _dec_seal[i] if tex == TEX_RUNE else _dec_glyph[i]
 	var m := mi.material_override as ShaderMaterial
-	m.set_shader_parameter(&"tex", tex)
+	m.set_shader_parameter(&"press" if tex == TEX_RUNE else &"tex", tex)
 	if tex == TEX_RUNE:
 		m.set_shader_parameter(&"seed", _rng.randf() * 10.0)
 	m.set_shader_parameter(&"hot", color)

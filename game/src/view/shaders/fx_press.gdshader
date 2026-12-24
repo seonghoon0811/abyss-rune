@@ -32,7 +32,10 @@ void fragment() {
 	// 눌린 자리: 높이의 반대로 기운 벽(볼록이 아니라 오목)
 	NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(vec3(hx, 0.0, hy) * 2.6, 0.0)).xyz);
 	float on = smoothstep(p.g - 0.25, p.g, lit);
-	float h = p.r * on * (0.55 + 0.75 * n) * heat;
+	// 핵이 박혔던 구덩이: 통째로 빛나면 노른자처럼 보인다 → 식은 딱지로 덮고 갈라진 틈에서만 불이 샌다
+	float pit = smoothstep(0.35, 0.75, textureLod(press, (clamp(uv, 0.06, 0.94) + cell) / vec2(4.0, 3.0), 4.0).r);
+	float split = smoothstep(0.10, 0.0, abs(n - 0.5)) + smoothstep(0.62, 0.8, f) * 0.35;
+	float h = p.r * mix(1.0, clamp(split, 0.0, 1.0) * 0.8, pit) * on * (0.55 + 0.75 * n) * heat;
 	vec3 c = mix(vec3(0.45, 0.035, 0.004), vec3(1.7, 0.45, 0.05), smoothstep(0.15, 0.6, h));
 	c = mix(c, vec3(3.0, 1.6, 0.55), smoothstep(0.75, 1.2, h));
 	EMISSION = c * smoothstep(0.05, 0.3, h) * gain;

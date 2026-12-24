@@ -907,7 +907,8 @@ def build_class_emblems(icon_dir):
 
 
 def build_rune_circle():
-    """캐릭터 창 가운데 직업 문장 둘레의 새긴 룬 원(처음엔 3D 몸 발밑 — g1.3.135에 몸을 빼고 정면으로 그림)(R02 고리 문법: 겹 고리 + 룬 홈 12 — 홈 속에만 잿불 빛). 위에서 비스듬히 본 모양은 게임이 납작하게 그린다."""
+    """캐릭터 창 가운데 직업 문장 둘레의 새김: 닫힌 원·글자 없이, 룬 돌에 판 것과 같은 초승달 홈이 치우쳐 감긴다.
+    굵은 홈은 한쪽 끝이 뭉툭하고 다른 끝은 끌로 뺀 듯 가늘다."""
     n = 256
     W = n * S
     x, y = grid(W, W)
@@ -915,17 +916,16 @@ def build_rune_circle():
     y /= S
     c = n / 2
     r = np.hypot(x - c, y - c)
-    ang = np.arctan2(y - c, x - c)
-    ring = np.maximum(np.clip(1 - np.abs(r - 118) / 1.6, 0, 1), np.clip(1 - np.abs(r - 104) / 1.0, 0, 1))
-    ring = np.maximum(ring, np.clip(1 - np.abs(r - 70) / 0.9, 0, 1) * 0.8)
-    glyph = np.zeros_like(x)
-    for k in range(12):
-        a0 = k / 12 * 2 * math.pi - math.pi / 2
-        gx, gy = c + math.cos(a0) * 87, c + math.sin(a0) * 87
-        # 글자는 고리 접선 방향으로 서 있지 않아도 됨(판화 장식) — 글자 크기 14
-        glyph = np.maximum(glyph, rune_groove(x, y, gx, gy, 14, k, 1.1))
-    ticks = np.clip(1 - np.abs(np.sin(ang * 36)) * 12, 0, 1) * (np.abs(r - 111) < 4)
-    m = np.clip(np.maximum(np.maximum(ring, glyph), ticks * 0.7), 0, 1)
+    m = np.zeros_like(x)
+    # (가운데가 비켜난 방향, 비켜난 거리, 반지름, 시작 각, 길이, 굵기)
+    for lean, off, rad, a0, span, wide in ((0.4, 7, 106, -0.5, 2.3, 6.0), (2.6, 8, 104, 1.95, 1.9, 5.2), (4.6, 6, 107, 4.0, 1.75, 5.6),
+                                           (0.4, 5, 93, 0.1, 1.5, 2.2), (2.6, 9, 89, 2.2, 2.0, 2.6), (4.6, 7, 92, 4.5, 1.4, 2.0),
+                                           (1.5, 3, 79, 0.9, 1.2, 3.4), (3.9, 4, 78, 3.2, 1.5, 3.0), (5.6, 4, 80, 5.3, 0.9, 2.6)):
+        cx, cy = c + math.cos(lean) * off, c + math.sin(lean) * off
+        d = np.hypot(x - cx, y - cy)
+        u = ((np.arctan2(y - cy, x - cx) - a0) % (2 * math.pi)) / span
+        w = np.where(u < 1, np.clip(np.minimum(u / 0.08, 1), 0, 1) ** 0.5 * np.clip(1 - u, 0, 1) ** 0.6 * wide * 0.5, 0)
+        m = np.maximum(m, np.clip((w - np.abs(d - rad)) / 0.8 + 0.5, 0, 1) * (w > 0.15))
     # 홈 속 빛: 안쪽일수록 조금 밝게, 고르지 않게 꺼져 가는(fbm) 잿불
     flick = 0.55 + 0.6 * fbm(x.shape, 14 * S, 3, 91)
     glow = blur(m, 2.0 * S) * 0.7 + blur(m, 6 * S) * 0.35

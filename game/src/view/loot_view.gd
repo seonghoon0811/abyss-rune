@@ -4,13 +4,13 @@ extends Node3D
 ## 겹치는 글자 이름표를 버림). 참고작 자리만 따름:
 ##  - 떨어짐: 쓰러진 자리에서 0.45초 포물선으로 튀어 내려앉음(디아블로4·POE2).
 ##  - 바닥: 무기는 실제 무기 모델이 누움(직업 무기 glb), 그 밖의 부위는 바닥 모델이 아직 없어 등급 색 빛만 고인다(그래픽 판 몫).
-##  - 빛줄기: 각인된(금빛)·고대 유물(잿불 주황)만 — 가는 세로 빛(디아블로4는 전설 이상만 빛기둥). 룬 스민은 바닥 빛뿐.
+##  - 땅에 박혀 타는 룬: 각인된·고대 유물 곁에만 — 빛기둥 대신 룬 돌 하나가 흙에 박혀 홈 속에서 탄다. 룬 스민은 바닥 빛뿐.
 ##  - 이름표: 화면 위 2D 상자(검은 바탕 + 등급 색 1px 테 + 등급 색 이름). 서로 겹치면 위로 쌓는다(POE2·라스트 에포크 이름표 쌓기).
 ##    커서를 올리면 테·바탕이 밝아지고, 왼쪽 누름 = 다가가 줍기(main이 loot_id로 넘김), G = 가까운 것.
 ## 규칙은 Loot(world.loot.drops) — 여기서는 id로 맞춰 짓고 지운다.
 ## g1.3.224 떨어질 때·주울 때 빛(우리 세계 = 빛이 귀한 어둠 — 좋은 것일수록 둘레를 밝힌다):
 ##  - 날아오름: 각인된 이상은 포물선 따라 등급 색 불티 꼬리.
-##  - 내려앉음: 룬 스민 = 작은 반짝임 · 각인된 = 금빛 번쩍 + 고리 · 고대 유물 = 「봉인이 풀림」 하늘로 솟는 빛 + 룬 고리 둘 + 큰 번쩍.
+##  - 내려앉음: 룬 스민 = 작은 반짝임 · 각인된 = 금빛 번쩍 + 고리 · 고대 유물 = 룬 돌이 땅을 치며 박히고 불티와 큰 번쩍.
 ##  - 바닥: 각인된 이상은 작은 등불처럼 둘레를 밝힘(빛 수 상한 LIGHT_MAX — 1060 예산), 고대 유물은 숨 쉬듯 밝아졌다 어두워지고 1.6초마다 작은 반짝임.
 ##  - 주움: 물건이 빛줄기가 되어 몸으로 빨려 들고, 몸에서 작은 번쩍(고대 유물은 고리).
 
@@ -21,7 +21,7 @@ const LABEL_FAR := 34.0       ## 이보다 먼 것은 이름표를 그리지 않
 const SHADER: Shader = preload("res://src/view/shaders/loot_glow.gdshader")
 const WEAPON_SCENES := {"greatsword": "res://assets/weapons/greatsword.glb", "bow": "res://assets/weapons/bow.glb",
 	"staff": "res://assets/weapons/lamp_staff.glb", "lamp_staff": "res://assets/weapons/lamp_staff.glb"}
-const BEAM_H := [0.0, 0.0, 0.0, 2.4, 3.8, 3.8]   ## 등급별 빛줄기 높이(m, 0 = 없음)
+const STONE_R := [0.0, 0.0, 0.0, 0.42, 0.62, 0.62]   ## 등급별 땅에 박히는 룬의 반지름(m, 0 = 없음)
 
 const LIGHT_MAX := 6           ## 바닥 장비 빛(OmniLight) 수 상한 — 가까운 좋은 것부터
 const LIGHT := [0.0, 0.0, 0.0, 0.9, 2.2, 2.6]      ## 등급별 빛 세기(0 = 없음)
@@ -31,14 +31,13 @@ var world: World
 var vfx: VfxKit
 var _sparks: Array[Dictionary] = []   ## 주운 물건이 몸으로 날아가는 빛 {from, t, grade}
 var terrain_h: Callable = Callable()   ## 땅 높이(지도 그림이 넘김, 없으면 0)
-var _nodes: Dictionary = {}   ## id → {root, beam, glow, t, from, to, grade, name}
+var _nodes: Dictionary = {}   ## id → {root, stone, glow, t, from, to, grade, name}
 var hovered := -1
 var _time := 0.0
 var _layer: CanvasLayer
 var _labels: Control
 var _rects: Dictionary = {}   ## id → 이번 칸 이름표 자리(화면)
 var _anchors: Dictionary = {} ## id → 물건 자리(화면)
-static var _beam_tex: ImageTexture   ## 빛줄기 그림(아래 밝고 위로·옆으로 사라짐) — 한 번만 그림
 
 
 func setup(w: World) -> void:
@@ -73,26 +72,30 @@ func _glow_mat(grade: int, mode: int, strength: float) -> ShaderMaterial:
 	return m
 
 
-## 빛줄기 재질: 카메라를 향해 Y축으로만 도는 판(StandardMaterial 고정 Y 빌보드) + 더하기 섞기.
-func _beam_mat(grade: int) -> StandardMaterial3D:
-	if _beam_tex == null:
-		var img := Image.create(16, 64, false, Image.FORMAT_RGBA8)
-		for y in 64:
-			var v := pow(float(y) / 63.0, 1.6)   # 아래(y 큼)가 밝음
-			for x in 16:
-				var e := 1.0 - absf((float(x) + 0.5) / 8.0 - 1.0)
-				img.set_pixel(x, y, Color(1, 1, 1, pow(e, 2.2) * v))
-		_beam_tex = ImageTexture.create_from_image(img)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-	m.albedo_texture = _beam_tex
-	m.albedo_color = Gear.grade_color(grade)
-	return m
+## 땅에 박혀 타는 룬 조각: 각인된 것은 룬 하나가 비스듬히 박혀 홈 속만 타고, 고대 유물은 더 크고 불길이 핥아 오른다.
+## 룬 모양은 물건 이름마다 정해져 있어 같은 물건은 늘 같은 룬이 박힌다.
+func _rune_stone(grade: int, item_name: String) -> Node3D:
+	var id: String = RelicFx.IDS[absi(hash(item_name)) % RelicFx.IDS.size()]
+	var size: float = STONE_R[clampi(grade, 0, 5)]
+	var m := ShaderMaterial.new()
+	m.shader = RelicFx.RELIC
+	m.set_shader_parameter(&"noise3", BoomFx.NOISE3)
+	m.set_shader_parameter(&"rock", GroundImpact.ROCK_ALB)
+	m.set_shader_parameter(&"seed", float(absi(hash(item_name)) % 50) * 0.1)
+	m.set_shader_parameter(&"lit", 0.0)
+	var top := Node3D.new()
+	var n := MeshInstance3D.new()
+	n.name = "rune"
+	n.mesh = load("res://assets/fx/rune/%s.res" % id)
+	n.material_override = m
+	# 위에서 비스듬히 떨어져 박힌 꼴: 아래 셋에 하나는 흙 속
+	n.transform = Transform3D((Basis(Vector3.UP, 0.75) * Basis(Vector3.RIGHT, -0.5) * Basis(Vector3.BACK, 0.28)).scaled(Vector3.ONE * size), Vector3(0.5, size * 0.5, 0.32))
+	top.add_child(n)
+	if grade >= 4:
+		top.add_child(FireFx.flame(Vector3(0.42, 0.02, 0.24), 0.2, 0.75))
+	else:
+		top.add_child(FireFx.flame(Vector3(0.44, 0.02, 0.26), 0.1, 0.34, "ember", "campfire"))
+	return top
 
 
 ## 무기 모델을 바닥에 눕힌다: 가장 긴 축을 가로로, 바닥에 닿게, 길이 약 1m.
@@ -159,22 +162,15 @@ func _make(d: Dictionary, from: Vector2) -> void:
 		var wm := _weapon_mesh(str(it.get("kind", "")))
 		if wm != null:
 			root.add_child(wm)
-	# 각인된·고대 유물: 가는 빛줄기
-	var beam: MeshInstance3D = null
-	var bh: float = BEAM_H[clampi(grade, 0, 5)]
-	if bh > 0.0:
-		beam = MeshInstance3D.new()
-		var bq := QuadMesh.new()
-		bq.size = Vector2(0.22 if grade < 4 else 0.32, bh)
-		beam.mesh = bq
-		beam.material_override = _beam_mat(grade)
-		beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		beam.position.y = bh * 0.5
-		root.add_child(beam)
+	# 각인된·고대 유물: 곁에 박혀 타는 룬
+	var stone: Node3D = null
+	if float(STONE_R[clampi(grade, 0, 5)]) > 0.0:
+		stone = _rune_stone(grade, str(it["name"]))
+		root.add_child(stone)
 	var lamp: OmniLight3D = null
 	if float(LIGHT[clampi(grade, 0, 5)]) > 0.0:
 		lamp = OmniLight3D.new()
-		lamp.light_color = Gear.grade_color(grade)
+		lamp.light_color = Gear.grade_color(grade).lerp(Color(1.0, 0.5, 0.18), 0.6)   # 타는 룬의 빛
 		lamp.omni_range = float(LIGHT_R[clampi(grade, 0, 5)])
 		lamp.omni_attenuation = 1.4
 		lamp.light_energy = 0.0
@@ -184,8 +180,8 @@ func _make(d: Dictionary, from: Vector2) -> void:
 	var name_s := str(it["name"])
 	if grade >= 4:
 		name_s = "✦ " + name_s
-	_nodes[int(d["id"])] = {"root": root, "beam": beam, "glow": glow, "t": 0.0, "from": from, "to": to, "grade": grade,
-		"name": name_s, "lamp": lamp, "landed": false, "acc": 0.0, "lit_t": 0.0}
+	_nodes[int(d["id"])] = {"root": root, "stone": stone, "glow": glow, "t": 0.0, "from": from, "to": to, "grade": grade,
+		"name": name_s, "lamp": lamp, "landed": false, "acc": 0.0, "age": 0.0, "lit_t": 0.0}
 	_place(int(d["id"]))
 
 
@@ -197,8 +193,8 @@ func _place(id: int) -> void:
 	var p := from.lerp(to, t)
 	var y := _h(p) + sin(t * PI) * 1.6
 	(n["root"] as Node3D).position = Vector3(p.x, y, p.y)
-	if n["beam"] != null:
-		(n["beam"] as MeshInstance3D).visible = t >= 1.0
+	if n["stone"] != null:
+		(n["stone"] as Node3D).visible = t >= 1.0
 	var grade := int(n["grade"])
 	if vfx != null and t < 1.0 and grade >= 4 and int(t * 10.0) != int(n.get("trail_k", -1)):   # 고대 유물: 날아오르는 동안 잔빛
 		n["trail_k"] = int(t * 10.0)
@@ -220,10 +216,9 @@ func _land(at: Vector3, grade: int) -> void:
 			vfx.star(at + Vector3(0, 0.4, 0), c, 1.0, 0.16, 3.0)
 			vfx.ring_burst(at + Vector3(0, 0.05, 0), c, 14, 3.0)
 			vfx.light(at + Vector3(0, 0.8, 0), c, 2.5, 5.0, 0.4)
-		4, 5:   # 봉인이 풀림: 하늘로 솟는 빛 + 고리 둘 + 큰 번쩍 + 둘레를 밝히는 빛
-			vfx.beam(at + Vector3(0, 0.05, 0), at + Vector3(0, 14.0, 0), Color(c, 2.4), 0.55, 0.7)
-			vfx.beam(at + Vector3(0, 0.05, 0), at + Vector3(0, 8.0, 0), Color(Color(1.0, 0.85, 0.55), 1.4), 0.16, 0.9)
-			vfx.star(at + Vector3(0, 0.6, 0), c, 2.2, 0.2, 5.0)
+		4, 5:   # 룬 돌이 땅을 치며 박힘: 치솟는 불티 + 튀는 돌 불꽃 + 둘레를 밝히는 빛
+			vfx.star(at + Vector3(0, 0.4, 0), c, 1.6, 0.16, 4.0)
+			vfx.sparks(at + Vector3(0.5, 0.3, 0.32), Vector3.UP, c, 26, 7.0, 38.0, 0.35, 0.7, 11.0)
 			vfx.ring_burst(at + Vector3(0, 0.05, 0), c, 30, 5.0)
 			vfx.ring_burst(at + Vector3(0, 0.05, 0), Color(1.0, 0.85, 0.55), 16, 2.2)
 			vfx.light(at + Vector3(0, 1.2, 0), c, 7.0, 10.0, 0.9)
@@ -267,10 +262,12 @@ func tick(dt: float) -> void:
 		if float(n["t"]) < RISE:
 			n["t"] = float(n["t"]) + dt
 			_place(id)
-		if n["beam"] != null:
-			var m := (n["beam"] as MeshInstance3D).material_override as StandardMaterial3D
-			var k := 0.8 + 0.2 * sin(_time * 2.2 + float(id)) + (0.35 if id == hovered else 0.0)
-			m.albedo_color = Color(Gear.grade_color(int(n["grade"])), clampf(k, 0.0, 1.0))
+		if n["stone"] != null and bool(n["landed"]):   # 박힌 순간 가장 뜨겁고, 뒤로는 숨 쉬듯 탄다
+			n["age"] = float(n["age"]) + dt
+			var age := float(n["age"])
+			var m := ((n["stone"] as Node3D).get_child(0) as MeshInstance3D).material_override as ShaderMaterial
+			m.set_shader_parameter(&"lit", minf(age / 0.35, 1.05))
+			m.set_shader_parameter(&"heat", 0.62 + 0.16 * sin(_time * 1.9 + float(id)) + 1.6 * exp(-age * 3.0) + (0.4 if id == hovered else 0.0))
 		if int(n["grade"]) >= 4 and vfx != null and bool(n["landed"]):   # 고대 유물: 1.6초마다 숨 쉬듯 작은 반짝임
 			n["acc"] = float(n["acc"]) + dt
 			if float(n["acc"]) > 1.6:

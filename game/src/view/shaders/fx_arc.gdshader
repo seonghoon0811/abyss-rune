@@ -56,7 +56,7 @@ void fragment() {
 	float n4 = textureLod(noise3, q * vec3(17.0, 19.0, 2.4) + 0.1, 0.0).r;
 	float n = n1 * 0.32 + n2 * 0.3 + n3 * 0.22 + n4 * 0.16;
 	// 안쪽일수록, 오래될수록 먼저 찢어진다
-	float eat = 0.12 + 0.4 * pow(1.0 - w, 1.2) + 0.6 * pow(x, 0.6) + (1.0 - ends) * 0.5 + 0.3 * smoothstep(0.82 + warp.y * 0.5, 1.02, w);   // 바깥도 반듯한 테가 아니라 들쭉날쭉
+	float eat = 0.12 + 0.4 * pow(abs(1.0 - w), 1.2) + 0.6 * pow(abs(x), 0.6) + (1.0 - ends) * 0.5 + 0.3 * smoothstep(0.82 + warp.y * 0.5, 1.02, w);   // 바깥도 반듯한 테가 아니라 들쭉날쭉
 	eat += 0.9 * (1.0 - smoothstep(0.0, 0.03, since - (1.0 - w) * 0.035));      // 칼끝은 뾰족하게 앞서 나간다
 	float left = smoothstep(eat - 0.01, eat + 0.05, n + 0.1);
 	float deepin = smoothstep(eat + 0.02, eat + 0.42, n + 0.1);

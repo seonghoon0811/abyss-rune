@@ -91,6 +91,32 @@ class Masonry:
         if self.b.arm:
             H._skin(o, self.b.arm, self.w)
         F._box_uv(o, 1.1)
+        if mat in GROOVES:
+            _groove_uv(o)
+
+
+GROOVES = ("foe_glow_gold", "foe_glow_drall", "relay_glow")   # 셰이더 rune_groove가 홈의 깊이를 셈하는 면
+
+
+def _groove_uv(o) -> None:
+    """면마다 UV = 면 안의 자리(0~1), 둘째 UV = (반폭, 반높이) m. 여덟모 끝면은 둥근 홈이라 (1 + 반지름, 0)."""
+    me = o.data
+    second = me.uv_layers.new(name="groove").data
+    first = me.uv_layers[0].data
+    for q in me.polygons:
+        pts = [me.vertices[i].co for i in q.vertices]
+        mid = sum(pts, Vector()) / len(pts)
+        edges = [pts[(i + 1) % len(pts)] - pts[i] for i in range(len(pts))]
+        u = max(edges, key=lambda e: e.length).normalized()
+        v = q.normal.cross(u).normalized()
+        at = [((c - mid).dot(u), (c - mid).dot(v)) for c in pts]
+        hu, hv = (max(max(abs(a[k]) for a in at), 1e-5) for k in (0, 1))
+        disc = len(pts) == 8 and max(hu, hv) < 1.4 * min(hu, hv)
+        if disc:
+            hu = hv = max(c.length for c in (x - mid for x in pts))
+        for li, a in zip(q.loop_indices, at):
+            first[li].uv = (a[0] / hu * 0.5 + 0.5, a[1] / hv * 0.5 + 0.5)
+            second[li].uv = (1.0 + hu, 0.0) if disc else (hu, hv)
 
 
 X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))

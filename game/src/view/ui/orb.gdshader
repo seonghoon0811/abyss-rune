@@ -63,7 +63,7 @@ void fragment() {
 	float mist = noise(q) * 0.6 + noise(q * 2.7 - vec2(t * 0.12, 0.0)) * 0.4;
 	vec3 col = deep.rgb * (0.12 + 1.0 * halo * (0.5 + 0.7 * mist));
 	col += core.rgb * column * (0.45 + 0.4 * mist);
-	col += core.rgb * pow(column, 8.0) * 0.35;
+	col += core.rgb * pow(abs(column), 8.0) * 0.35;
 	// 불티: 위로 오르는 작은 점들
 	vec2 g = vec2(c.x * 7.0, c.y * 7.0 + t * 1.6);
 	vec2 gi = floor(g);
@@ -73,7 +73,7 @@ void fragment() {
 	float spark = smoothstep(0.12, 0.0, length(gf - off)) * step(0.72, h) * (0.5 + 0.5 * sin(t * 3.0 + h * 40.0));
 	col += core.rgb * spark * 0.9;
 	// 윗면 빛 안개 띠
-	float surface = exp(-pow((c.y - level) / 0.07, 2.0)) * step(0.001, fill) * step(fill, 0.999);
+	float surface = exp(-pow(abs((c.y - level) / 0.07), 2.0)) * step(0.001, fill) * step(fill, 0.999);
 	col += core.rgb * surface * 0.55;
 	col *= flick;
 	// 룬빛: 가운데 R02 — 찬 만큼 밝고, 비어도 꺼진 룬(잿빛 돌)으로 보임

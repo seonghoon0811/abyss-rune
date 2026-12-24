@@ -126,7 +126,7 @@ func test_staff_table() -> void:
 		check(sc.has(StringName(id)), "%s: 동작 칸(빌림)" % id)
 		var evo: Dictionary = a.get("evo", {})
 		check(evo.size() == 4 and (a.get("fam", {}) as Dictionary).size() == 5, "%s: 진화 넷 · 룬 변화 다섯" % id)
-		if evo.has("a"):
+		if evo.has("a") and (evo["a"] as Dictionary).has("sum0"):   # 「다른 기술」이 된 변화(def.form)엔 원래 판정 합이 없음(12-24)
 			check(absf(float(evo["a"]["sum0"]) - float(row[8])) < 0.01, "%s: 한 적이 다 맞는 합 %.2f = 시트 %.1f" % [id, float(evo["a"]["sum0"]), row[8]])
 	var tw: Dictionary = (pool["deungdae"]["strikes"] as Array)[1]
 	check(absf(float(tw.get("ward_k", 0.0)) - 2.0) < 1e-4, "꺼지지 않는 등 ward_k 2 그대로(밸런스 스레드 12-22)")
@@ -403,59 +403,12 @@ func test_siltarae_letters_find_enemies() -> void:
 
 # ------------------------------------------------------------------ 진화
 
+## 첫 무기 여섯 기술의 변화는 「다른 기술」이 되어(12-24) test_glyph_forms.gd로 옮김 — 여기는 전직 기술 넷.
 func test_staff_evolutions() -> void:
-	# 벼락 a: 번개가 열넷까지
-	var w := _world()
-	_form(w, "byeorak", "a")
-	var aim := w.player.pos + Vector2(8.0, 0.0)
-	for k in 16:
-		_dummy(w, aim + Vector2.RIGHT.rotated(TAU * k / 16.0) * (2.0 + 0.3 * k))
-	var evs := _run(w, _cmd(aim, &"skill_w"), 0.6)
-	var jo := _of(evs, &"glyph_jolt")
-	check(not jo.is_empty() and (jo[0]["ids"] as Array).size() == 14, "뻗는 각인: 열넷")
-	# 벼락 a2: 4초 동안 0.5초마다
-	w = _world()
-	_form(w, "byeorak", "a2")
-	aim = w.player.pos + Vector2(8.0, 0.0)
-	_dummy(w, aim + Vector2(2.0, 0.0))
-	evs = _run(w, _cmd(aim, &"skill_w"), 5.0)
-	var nj := _of(evs, &"glyph_jolt").size()
-	check(nj >= 8 and nj <= 10, "벼락의 정원: 새길 때 + 0.5초마다 4초 (%d)" % nj)
-	# 반디 b: 셋이 있어도 한 적에게 모두
-	w = _world()
-	_form(w, "bandi", "b")
-	var p := w.player.pos
-	var es: Array[Enemy] = [_dummy(w, p + Vector2(10.0, 2.0)), _dummy(w, p + Vector2(10.0, -2.0)), _dummy(w, p + Vector2(12.0, 0.0))]
-	evs = _run(w, _cmd(p + Vector2(10.0, 0.0), &"skill_w"), 3.0)
-	var most := 0
-	for e in es:
-		most = maxi(most, _hits(evs, e).size())
-	check(most >= 24, "한 등: 한 적에게 모임 (%d)" % most)
-	# 반디 b2: 하나로 모여 날아가 터짐
-	w = _world()
-	_form(w, "bandi", "b2")
-	p = w.player.pos
-	var e1 := _dummy(w, p + Vector2(12.0, 0.0))
-	evs = _run(w, _cmd(p + Vector2(12.0, 0.0), &"skill_w"), 2.0)
-	check(_of(evs, &"lanterns_up").size() == 1 and bool(_of(evs, &"lanterns_up")[0]["merge"]), "등불의 새벽: 하나로 모임")
-	check(_hits(evs, e1).size() >= 1, "등불의 새벽: 맞음")
-	# 햇귀 a: 줄기 셋이어도 한 틱에 한 번
-	w = _world()
-	_form(w, "haetgwi", "a")
-	p = w.player.pos
-	e1 = _dummy(w, p + Vector2(10.0, 0.0))
-	evs = _run(w, _cmd(p + Vector2(10.0, 0.0), &"skill_w"), 2.6)
-	check(_hits(evs, e1).size() == 7, "쪼갠 태양: 한 틱에 한 번 (%d)" % _hits(evs, e1).size())
-	# 징검다리 a·b
-	for row: Array in [["a", 6], ["b", 1]]:
-		w = _world()
-		_form(w, "jinggeomdari", str(row[0]))
-		evs = _run(w, _cmd(w.player.pos + Vector2(12.0, 0.0), &"skill_w"), 2.0)
-		check(_of(evs, &"glyph_hop").size() == int(row[1]), "징검다리 %s: %d번 건너뜀 (%d)" % [row[0], row[1], _of(evs, &"glyph_hop").size()])
 	# 태양탑 b2: 끝에 쓰러짐 · a2 빛 고리
-	w = _world()
+	var w := _world()
 	_form(w, "deungdae", "b2")
-	evs = _run(w, _cmd(w.player.pos + Vector2(6.0, 0.0), &"skill_w"), 9.2)
+	var evs := _run(w, _cmd(w.player.pos + Vector2(6.0, 0.0), &"skill_w"), 9.2)
 	check(_subs(evs, "tower_fall").size() == 1, "무너지는 탑")
 	# 만월 a2: 1초마다 저절로 기둥 · b2 조각
 	w = _world()
@@ -483,14 +436,3 @@ func test_staff_evolutions() -> void:
 	_form(w, "siltarae", "b2")
 	evs = _run(w, _cmd(w.player.pos + Vector2(6.0, 0.0), &"skill_w"), 2.8)
 	check(_subs(evs, "sky_letter").size() == 1 and _subs(evs, "letter_burst").is_empty(), "하나의 글자: 글자 대신 하늘 글자 하나")
-	# 얼음골 a2 얼어붙은 자리 · 그믐 b2 손
-	w = _world()
-	_form(w, "sareoreum", "a2")
-	_run(w, _cmd(w.player.pos + Vector2(10.0, 0.0), &"skill_w"), 1.0)
-	check(_zones(w, "frost_field").size() == 1, "얼음 바다: 얼어붙은 자리")
-	w = _world()
-	_form(w, "geuneul", "b2")
-	aim = w.player.pos + Vector2(8.0, 0.0)
-	_dummy(w, aim)
-	evs = _run(w, _cmd(aim, &"skill_w"), 2.8)
-	check(_subs(evs, "dark_hand").size() == 1, "빛을 삼킨 손")

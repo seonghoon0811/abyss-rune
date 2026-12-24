@@ -20,10 +20,10 @@ void fragment() {
 	// 쉴 때는 그을린 어두운 줄이고, 빛 덩이가 띄엄띄엄 줄을 타고 달린다. 튕기면 줄 전체가 달아오른다.
 	float lane = floor(dot(v_at, normalize(cross(along, vec3(0.0, 1.0, 0.0)))) * 0.6);
 	float run = fract(s * 0.085 - clock * 0.75 + fract(sin(lane * 12.9) * 43758.5));
-	float pulse = pow(run, 14.0) * smoothstep(1.0, 0.93, run) * 3.0 + 0.12 * smoothstep(0.5, 0.75, flow) + 1.5 * pluck * (0.35 + flow);
-	float groove = pow(1.0 - ridge, 1.6);
+	float pulse = pow(abs(run), 14.0) * smoothstep(1.0, 0.93, run) * 3.0 + 0.12 * smoothstep(0.5, 0.75, flow) + 1.5 * pluck * (0.35 + flow);
+	float groove = pow(abs(1.0 - ridge), 1.6);
 	ALBEDO = mix(vec3(0.1, 0.06, 0.03), vec3(0.62, 0.42, 0.2), ridge);
 	METALLIC = 0.6;
 	ROUGHNESS = 0.38;
-	EMISSION = vec3(1.0, 0.6, 0.22) * groove * (0.06 + 2.4 * pulse) + vec3(1.0, 0.82, 0.5) * pow(pulse * 0.5, 2.0) * (0.25 + ridge) * 1.2;
+	EMISSION = vec3(1.0, 0.6, 0.22) * groove * (0.06 + 2.4 * pulse) + vec3(1.0, 0.82, 0.5) * pow(abs(pulse * 0.5), 2.0) * (0.25 + ridge) * 1.2;
 }

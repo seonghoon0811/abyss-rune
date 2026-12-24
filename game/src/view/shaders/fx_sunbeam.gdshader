@@ -24,5 +24,5 @@ void fragment() {
 	float dust = textureLod(noise3, vec3(x * 0.5, UV.y * 2.2 - clock * 0.1, seed), 0.0).b;
 	float vert = smoothstep(0.15, 2.6, high) * (1.0 - smoothstep(4.0, 11.0, high));
 	float near = smoothstep(12.0, 20.0, -VERTEX.z);
-	ALBEDO = fx_space(tint * strength * pow(face, 2.6) * vert * near * (0.12 + 1.5 * rays) * (0.6 + 0.8 * dust));
+	ALBEDO = fx_space(tint * strength * pow(abs(face), 2.6) * vert * near * (0.12 + 1.5 * rays) * (0.6 + 0.8 * dust));
 }
