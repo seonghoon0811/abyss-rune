@@ -166,6 +166,15 @@ func on_event(e: Dictionary) -> bool:
 		&"trap_snap":
 			_snap(e)
 			return true
+		&"ember_flare":
+			_flare(_v3(e["pos"]), float(e["r"]), int(e["n"]))
+			return true
+		&"chase_line":
+			_chase(_v3(e["from"]), _v3(e["to"]), int(e["n"]))
+			return true
+		&"glyph_link":
+			_link(e["pts"], float(e["gap"]))
+			return true
 		&"glyph_read":
 			if str(e["glyph"]) != "frost":
 				return false
@@ -184,6 +193,65 @@ func on_event(e: Dictionary) -> bool:
 					_flurry(e)
 					return true
 	return false
+
+
+# ------------------------------------------------------------------ 직업 장치(불씨 태우기 · 이어 쫓기 · 이어 읽기)
+
+## 불씨를 태움: 몸에서 터져 나온 낮은 불이 땅을 핥으며 번지고, 지나간 자리가 그을린다. 태운 수만큼 두껍고 빠르다.
+func _flare(at: Vector3, r: float, n: int) -> void:
+	n = mini(n, 5)
+	var k := 0.6 + 0.08 * n
+	rune.boom.shell(at, r * 0.5, FIRE, 0.3, 0.12, 0.45 * k, 0.3, 2.2, 1.2, 0.3)
+	rune.mark("scorch", at, r * 0.95, 2.6, Color(1.0, 0.32, 0.06), 1.2 + 0.1 * n)
+	for i in (26 + 9 * n if quality > 0 else 12):
+		var o := _flat()
+		rune.fling(at + o * _r(0.4, 0.9) + Vector3(0, _r(0.08, 0.35), 0), o * r * _r(1.8, 3.6) + Vector3(0, _r(0.2, 2.4), 0), _r(0.06, 0.15) * k, _r(0.24, 0.5), Color(1.0, 0.5, 0.15, _r(1.1, 1.8)), 4.0, 2.4, 0.07, 0.0, 0.2, 0.6)
+	for i in 3 + n:
+		var o := _flat()
+		evo._dust(at + o * r * 0.5, 1, o, 1.0)
+	rune.light(at + Vector3(0, 0.8, 0), FIRE_L, 4.0 + 1.6 * n, r + 4.0, 0.42)
+	rune._shake(0.05 * n)
+
+
+## 이어 쫓기: 쓰러진 사냥감에서 다음 사냥감까지 낮은 돌풍이 흙과 검불을 끌고 내닫는다.
+func _chase(a: Vector3, b: Vector3, n: int) -> void:
+	var len := a.distance_to(b)
+	if len < 0.3:
+		return
+	var d := (b - a) / len
+	var side := d.cross(Vector3.UP)
+	rune.volume(RuneFx.Vol.BREATH, (a + b) * 0.5, d, Vector3(len * 0.5 + 0.5, 0.9 + 0.1 * n, 1.1 + 0.1 * n), 0.5, 2.22, 1.0, 1.0)
+	for i in mini(int(len / 0.7) + 1, 16) if quality > 0 else 4:
+		var f := (i + _rng.randf()) * 0.7 / len
+		var p := a.lerp(b, minf(f, 1.0))
+		evo._dust(p, 1, d + side * _r(-0.8, 0.8), 0.9)
+		if _rng.randf() < 0.4:
+			evo._rocks(p, 1, 3.4, GOLD, 0.1, d)
+		rune.fling(p + side * _r(-0.6, 0.6) + Vector3(0, _r(0.1, 0.9), 0), d * _r(9.0, 18.0) + side * _r(-1.5, 1.5), _r(0.03, 0.07), _r(0.16, 0.34), Color(WIND, 0.8 + 0.1 * n), 1.0, 1.4, 0.07, f * 0.08, 0.15)
+	rune.light(b + Vector3(0, 1.0, 0), FIRE_L, 3.0 + 0.6 * n, 5.0, 0.25)
+
+
+## 이어 읽기: 문자에서 문자로 땅이 갈라져 불이 달린다. 셋이면 안쪽 땅이 통째로 들썩인다.
+func _link(pts: Array, gap: float) -> void:
+	for j in pts.size() - 1:
+		var a := _v3(pts[j])
+		var b := _v3(pts[j + 1])
+		var len := maxf(a.distance_to(b), 0.3)
+		path.rift(path._line(a, b, 0.3), 0.17, maxf(gap, 0.08), 1.5, EvoFx.GOLD_RIFT, gap * j)
+		var m := mini(int(len / 0.45) + 1, 24) if quality > 0 else 4
+		for i in m:
+			var f := float(i) / m
+			rune.fling(a.lerp(b, f) + _flat() * 0.15 + Vector3(0, 0.1, 0), _flat() * _r(0.4, 2.0) + Vector3(0, _r(2.0, 6.5), 0), _r(0.03, 0.08), _r(0.25, 0.55), Color(1.0, 0.62, 0.26, 1.7), 11.0, 1.0, 0.07, gap * (j + f), 0.0, 0.5)
+		rune.burn_bodies((a + b) * 0.5, len * 0.5, 0.5, GOLD)
+		rune.light((a + b) * 0.5 + Vector3(0, 0.9, 0), GOLD, 5.0, len * 0.6 + 3.0, 0.4 + gap * j)
+	if pts.size() >= 3:
+		var mid := (_v3(pts[0]) + _v3(pts[1]) + _v3(pts[2])) / 3.0
+		var rr := minf(maxf(maxf(mid.distance_to(_v3(pts[0])), mid.distance_to(_v3(pts[1]))), mid.distance_to(_v3(pts[2]))), 5.0)
+		rune.boom.shell(mid, rr * 0.7, Color(1.0, 0.74, 0.4), 0.42, 0.12, 0.9, 0.7, 1.7, 0.9, 0.3, Vector3.ZERO, 0.0, gap * 3.0)
+		for i in 9 if quality > 0 else 3:
+			var o := _flat()
+			rune.boom.chunk(mid + o * rr * _r(0.1, 0.8), o * _r(0.5, 2.5) + Vector3(0, _r(3.0, 7.0), 0), _r(0.08, 0.26), _r(1.2, 2.0), GOLD, 0.8, gap * 3.0)
+		rune._shake(0.22)
 
 
 # ------------------------------------------------------------------ 놓는 순간

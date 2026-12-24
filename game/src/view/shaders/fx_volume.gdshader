@@ -9,6 +9,8 @@
 shader_type spatial;
 render_mode blend_premul_alpha, unshaded, cull_front, depth_draw_never, depth_test_disabled, shadows_disabled, fog_disabled;
 
+#include "res://src/view/shaders/hero_gap.gdshaderinc"
+
 uniform sampler3D noise3 : filter_linear, repeat_enable;
 uniform int steps = 28;
 #if CURRENT_RENDERER != RENDERER_COMPATIBILITY
@@ -321,6 +323,7 @@ void fragment() {
 			if (tr < 0.02) break;
 		}
 	}
-	ALBEDO = col;
-	ALPHA = 1.0 - tr;
+	float gap = v_c.r < 0.0 ? 1.0 : hero_gap(VERTEX, VIEW_MATRIX, 0.15);
+	ALBEDO = col * gap;
+	ALPHA = (1.0 - tr) * gap;
 }

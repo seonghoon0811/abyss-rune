@@ -278,7 +278,7 @@ func _wild_slam(at: Vector3, d: Vector3, r: float) -> void:
 	for k in 4:
 		var o := d.rotated(Vector3.UP, (float(k) - 1.5) * 0.5 + _r(-0.1, 0.1))
 		rift(PackedVector3Array([p - d * 0.5, p + o * r * 0.5 + _flat() * 0.3, p + o * r * _r(0.9, 1.3)]), 0.24, 0.08, 1.6)
-	rune.boom.shell(p, r * 0.6, FIRE, 0.34, 0.12, 1.1, 0.9, 1.3, 0.9, 0.3, d, 0.6)
+	rune.boom.shell(p + d * 1.0, r * 0.5, FIRE, 0.32, 0.12, 1.0, 0.8, 1.5, 0.9, 0.3, d, 0.9)
 	for i in 10 if quality > 0 else 4:
 		rune.boom.chunk(p, (d + _flat() * 0.7) * _r(2.0, 6.0) + Vector3(0, _r(3.0, 7.0), 0), _r(0.07, 0.26), 1.7, FIRE, 0.8)
 	rune.burn_bodies(at, r, 0.8)
@@ -291,7 +291,7 @@ func _wild_fires(e: Dictionary) -> void:
 	for s: Vector2 in srcs:
 		var at := _v3(s)
 		staff._fire_ring(at, float(e["radius"]), 14.0)
-		rune.boom.shell(at, 2.2, FIRE, 0.42, 0.16, 1.2, 1.3, 1.2, 0.8, 0.3)
+		rune.boom.shell(at, 2.0, FIRE, 0.3, 0.1, 0.8, 0.6, 1.7, 0.9, 0.3)
 		rune.light(at + Vector3(0, 2.0, 0), RuneFx.FIRE_L, 12.0, float(e["radius"]) + 7.0, 0.8, 0.3)
 		for k in 7 if quality > 0 else 3:   # 벽이 지나간 들판: 군데군데 타다 식는 자리
 			var o := _flat() * float(e["radius"]) * _r(0.3, 0.9)
@@ -322,19 +322,19 @@ func _iai_open(at: Vector3, d: Vector3) -> void:
 	var h := at + Vector3(0, 0.95, 0)
 	var a0 := atan2(d.z, d.x)
 	rift(_ring(at, 4.6, a0 - 1.25, 2.5, 0.04), 0.55, 0.07, 3.0)   # 호를 따라 땅이 벌어진다
-	rune.boom.arc(h, Vector2(d.x, d.z), 6.5, 3.4, deg_to_rad(156.0), FIRE, 0.07, 0.42, 1.3, 0.4, 0.1)
-	for i in 14:   # 벌어진 틈에서 불의 장막이 칼이 지나간 차례로 솟는다
-		var f := (float(i) + 0.5) / 14.0
+	rune.boom.arc(h, Vector2(d.x, d.z), 6.5, 3.4, deg_to_rad(156.0), FIRE, 0.07, 0.42, 0.7, 0.4, 0.1)
+	for i in 11:   # 벌어진 틈에서 불의 장막이 칼이 지나간 차례로 솟는다
+		var f := (float(i) + 0.5) / 11.0
 		var o := d.rotated(Vector3.UP, lerpf(1.25, -1.25, f) + _r(-0.07, 0.07))
 		var p := at + o * _r(4.3, 4.9)
-		rune.boom.shell(p, _r(0.7, 1.7), FIRE, _r(0.34, 0.54), 0.16, _r(0.55, 0.9), _r(1.5, 2.6), 1.3, 0.8, 0.45, o, 0.5, f * 0.11 + _r(0.0, 0.05))
+		rune.boom.shell(p, _r(0.6, 1.35), FIRE, _r(0.34, 0.54), 0.16, _r(0.28, 0.5), _r(1.5, 2.6), 1.3, 0.8, 0.45, o, 0.5, f * 0.11 + _r(0.0, 0.05))
 		if i % 2 == 1:
 			continue
 		stone(p + o * 0.4, _r(0.6, 1.2), o * _r(0.5, 0.9), _r(0.8, 1.4), 0.01 * i)
 		for k in 2:
 			rune.boom.chunk(p, o * _r(2.0, 7.0) + Vector3(0, _r(3.0, 8.0), 0), _r(0.07, 0.3), _r(1.4, 2.2), FIRE, 0.9)
 	rune.burn_bodies(at + d * 3.0, 4.5, 1.3)
-	rune.light(at + d * 3.4 + Vector3(0, 1.8, 0), RuneFx.FIRE_L, 14.0, 12.0, 0.5, 0.15)
+	rune.light(at + d * 3.4 + Vector3(0, 1.8, 0), RuneFx.FIRE_L, 9.0, 12.0, 0.5, 0.15)
 	rune._shake(0.6)
 
 
