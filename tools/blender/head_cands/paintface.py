@@ -29,7 +29,7 @@ if stage=='stage1':
     sc.render.filepath=out+'_ortho.png'; bpy.ops.render.render(write_still=True); print('S1 OK'); sys.exit()
 # --- stage3 ---
 m=bpy.data.materials.new('skin'); m.use_nodes=True; nt=m.node_tree; b=nt.nodes['Principled BSDF']
-tx=nt.nodes.new('ShaderNodeTexImage'); tx.image=bpy.data.images.load(out+'_tex.png'); tx.extension='EXTEND'
+tx=nt.nodes.new('ShaderNodeTexImage'); tx.image=bpy.data.images.load(os.environ.get('TEX',out+'_tex.png')); tx.extension='EXTEND'
 nt.links.new(tx.outputs['Color'],b.inputs['Base Color'])
 b.inputs['Roughness'].default_value=0.5
 if 'Subsurface Weight' in b.inputs: b.inputs['Subsurface Weight'].default_value=0.15; b.inputs['Subsurface Radius'].default_value=(0.01,0.004,0.002)
@@ -42,9 +42,16 @@ c=Vector((0.0,float(nose[1])+0.085,float(nose[2])+0.015))
 def light(name,loc,energy,size):
     L=bpy.data.lights.new(name,'AREA'); L.energy=energy; L.size=size; lo=bpy.data.objects.new(name,L); sc.collection.objects.link(lo); lo.location=c+Vector(loc)
     lo.rotation_euler=(c-lo.location).to_track_quat('-Z','Y').to_euler()
-light('key',(-0.9,-1.2,0.7),45,0.9); light('fill',(1.0,-1.0,0.1),14,1.2); light('rim',(0.6,0.9,0.5),40,0.6)
+GAME=os.environ.get('GAME')
+if GAME:
+    w.node_tree.nodes['Background'].inputs['Color'].default_value=(0.10,0.12,0.16,1); w.node_tree.nodes['Background'].inputs['Strength'].default_value=0.5
+    L=bpy.data.lights.new('lan','POINT'); L.energy=60; L.color=(1.0,0.72,0.45); L.shadow_soft_size=0.05; lo=bpy.data.objects.new('lan',L); sc.collection.objects.link(lo); lo.location=c+Vector((-0.45,-0.55,0.45))
+    light('moon',(0.8,0.4,1.2),10,1.0)
+else:
+    light('key',(-0.9,-1.2,0.7),45,0.9); light('fill',(1.0,-1.0,0.1),14,1.2); light('rim',(0.6,0.9,0.5),40,0.6)
 cam.lens=85; cam.sensor_fit='VERTICAL'; cam.sensor_height=24
-for nm,ang in (('front',0),('34',35)):
-    t=math.radians(ang); co.location=c+Vector((math.sin(t)*1.05,-math.cos(t)*1.05,0)); co.rotation_euler=(c-co.location).to_track_quat('-Z','Y').to_euler()
+VIEWS=(('game',15,30),) if GAME else (('front',0,0),('34',35,0))
+for nm,ang,el in VIEWS:
+    t=math.radians(ang); e=math.radians(el); co.location=c+Vector((math.sin(t)*math.cos(e)*1.05,-math.cos(t)*math.cos(e)*1.05,math.sin(e)*1.05)); co.rotation_euler=(c-co.location).to_track_quat('-Z','Y').to_euler()
     sc.render.filepath=f'{out}_{nm}.png'; bpy.ops.render.render(write_still=True)
 print('S3 OK')
