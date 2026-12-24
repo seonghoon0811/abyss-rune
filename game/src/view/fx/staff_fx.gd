@@ -775,12 +775,12 @@ func _tick_sentence(dt: float) -> void:
 		m.set_shader_parameter(&"heat", (1.0 if big else 0.8) + 1.6 * last)
 		m.set_shader_parameter(&"grow", clampf((t - 0.02 * f) / 0.3, 0.0, 1.0))
 	_said["acc"] = float(_said["acc"]) + dt
-	while float(_said["acc"]) > (0.0022 if quality > 0 else 0.02):   # 글자가 지나간 자리에 남는 금빛 가닥
-		_said["acc"] = float(_said["acc"]) - (0.0022 if quality > 0 else 0.02)
+	while float(_said["acc"]) > (0.007 if quality > 0 else 0.025):   # 글자가 지나간 자리에 남는 금빛 가닥
+		_said["acc"] = float(_said["acc"]) - (0.007 if quality > 0 else 0.025)
 		var g := _words[_rng.randi() % (n * (per + 1))]["n"] as Node3D
 		var o := g.position - c
 		var tang := Vector3(-o.z, 0, o.x) * float(sn["w"])
-		rune.fling(g.position + Vector3(0, _r(-0.35, 0.35), 0), tang * _r(0.35, 0.85) + Vector3(0, _r(-0.6, 0.8), 0), _r(0.02, 0.07), _r(0.2, 0.5), Color(1.0, 0.6, 0.24, 1.8), 0.0, 1.5, 0.2, 0.0, 0.05, 0.6)
+		rune.fling(g.position + Vector3(0, _r(-0.35, 0.35), 0), tang * _r(0.35, 0.85) + Vector3(0, _r(-0.6, 0.8), 0), _r(0.02, 0.05), _r(0.2, 0.5), Color(1.0, 0.4, 0.1, 1.2), 0.0, 1.2, 0.08, 0.0, 0.05, 0.6)
 	if int(_said["l"]) >= 0:
 		rune._lights[int(_said["l"])].position = c + Vector3(0, 2.2, 0)
 	if fposmod(t, 0.22) < dt:
@@ -899,8 +899,10 @@ func _wave_step(at: Vector3, r: float, kind: String, gap: float) -> void:
 	rune._shake(0.1)
 
 
-## 둥글게 달려 나가는 불의 담: 세 겹의 혀가 뒤로 누우며 바깥으로 커진다.
+## 둥글게 달려 나가는 불의 담: 속이 찬 불이 들쭉날쭉한 파도로 번진다. 가벼운 그리기에서만 세 겹의 얇은 담.
 func _fire_ring(at: Vector3, r: float, spd: float) -> void:
+	if rune.volume(RuneFx.Vol.SPREAD, at, Vector3.RIGHT, Vector3(r + 1.4, 1.7, r + 1.4), r / spd + 0.75, 1.0, 0.8, spd) >= 0:
+		return
 	var n := Node3D.new()
 	add_child(n)
 	n.position = at

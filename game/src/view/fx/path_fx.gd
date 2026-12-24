@@ -310,8 +310,7 @@ func _wild_fires(e: Dictionary) -> void:
 	for s: Vector2 in srcs:
 		var at := _v3(s)
 		var full := float(e["radius"])
-		if rune.volume(RuneFx.Vol.SPREAD, at, Vector3.RIGHT, Vector3(full + 1.4, 1.7, full + 1.4), full / 14.0 + 0.75, 1.0, 0.8, 14.0) < 0:
-			staff._fire_ring(at, full, 14.0)   # 가벼운 그리기에서는 얇은 담
+		staff._fire_ring(at, full, 14.0)
 		rune.boom.shell(at, 2.0, FIRE, 0.3, 0.1, 0.8, 0.6, 1.7, 0.9, 0.3)
 		rune.light(at + Vector3(0, 2.0, 0), RuneFx.FIRE_L, 12.0, float(e["radius"]) + 7.0, 0.8, 0.3)
 		for k in 7 if quality > 0 else 3:   # 벽이 지나간 들판: 군데군데 타다 식는 자리
