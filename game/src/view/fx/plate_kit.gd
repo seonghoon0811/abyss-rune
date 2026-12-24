@@ -3,6 +3,7 @@ extends Node3D
 ## 룬 판: 두께와 깊은 홈이 있는 쇠돌 판(방패·성문·성벽·빛칼·거신의 도끼날)을 만들고, 나타나 움직이다 부서지게 한다.
 ## 판 하나 = 메시 하나 + 셰이더 하나(fx_relic). 움직임은 t(초)를 받아 자리를 돌려주는 함수로 넘긴다.
 
+const CRAG_ROCK: Texture2D = preload("res://assets/textures/cliff_rock_diff.jpg")
 const PLATE: Shader = preload("res://src/view/shaders/fx_relic.gdshader")
 
 static var _made: Dictionary = {}
@@ -57,6 +58,7 @@ func add(kind: String, life: float, move: Callable, heat := 1.0, up := 0.08, out
 	m.set_shader_parameter(&"seed", _rng.randf() * 5.0)
 	m.set_shader_parameter(&"heat", heat)
 	m.set_shader_parameter(&"melt", 1.0)
+	m.set_shader_parameter(&"pale", {"crag": 3.0, "slab": 2.0}.get(kind, 1.0))
 	var n := MeshInstance3D.new()
 	var fit := Transform3D.IDENTITY
 	if real:
@@ -69,8 +71,12 @@ func add(kind: String, life: float, move: Callable, heat := 1.0, up := 0.08, out
 		var k := float(GEARS[kind][1])
 		fit = Transform3D(Basis.from_scale(Vector3.ONE * k), -(GEARS[kind][2] as Vector3) * k)
 	else:
-		n.mesh = mesh(kind)
-		fit = Transform3D(Basis.from_scale(KINDS[kind][1]), Vector3.ZERO)
+		if kind == "crag":   # 룬이 없는 맨바위(뜯겨 일어선 땅덩이)
+			n.mesh = FormFx.crag_at(_rng.randi())
+			m.set_shader_parameter(&"rock", CRAG_ROCK)
+		else:
+			n.mesh = mesh(kind)
+			fit = Transform3D(Basis.from_scale(KINDS[kind][1]), Vector3.ZERO)
 	n.material_override = m
 	n.visible = false
 	add_child(n)

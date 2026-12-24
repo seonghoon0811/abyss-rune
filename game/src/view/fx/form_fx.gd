@@ -43,7 +43,7 @@ var _shaft_i := 0
 var _funnel: ArrayMesh
 var _tail: ArrayMesh
 var _spike: ArrayMesh
-var _crags: Array[ArrayMesh] = []
+static var _crags: Array[ArrayMesh] = []
 var _ice_mat: ShaderMaterial
 var _rock_mat: StandardMaterial3D
 var _wall: ArrayMesh
@@ -69,7 +69,7 @@ func setup(w: World, pv: ActorView, rf: RuneFx) -> void:
 	_ice_mat.shader = ICE
 	_ice_mat.set_shader_parameter(&"noise3", RuneFx.NOISE3)
 	_rock_mat = StandardMaterial3D.new()
-	_rock_mat.albedo_color = Color(0.3, 0.36, 0.46)   # 갓 뜯긴 검은 바위(흙 질감을 쓰면 황토색 찰흙으로 보인다)
+	_rock_mat.albedo_color = Color(0.44, 0.5, 0.6)   # 갓 뜯긴 검은 바위(흙 질감을 쓰면 황토색 찰흙으로 보인다)
 	_rock_mat.albedo_texture = preload("res://assets/textures/cliff_rock_diff.jpg")
 	_rock_mat.normal_enabled = true
 	_rock_mat.normal_texture = preload("res://assets/textures/cliff_rock_nor.jpg")
@@ -199,10 +199,14 @@ static func _arrow_mesh() -> ArrayMesh:
 
 ## 땅에서 뜯겨 솟은 바위(높이 1, 네 가지): 덩어리를 여러 면으로 쪼아 낸 모양이라 송곳·종이처럼 반듯하지 않다.
 func crag() -> ArrayMesh:
+	return crag_at(_rng.randi())
+
+
+static func crag_at(i: int) -> ArrayMesh:
 	if _crags.is_empty():
 		for k in 4:
 			_crags.append(_crag_mesh(300 + k * 11))
-	return _crags[_rng.randi() % 4]
+	return _crags[i % 4]
 
 
 static func _crag_mesh(from: int) -> ArrayMesh:
@@ -234,6 +238,7 @@ static func _crag_mesh(from: int) -> ArrayMesh:
 	for j in 12:
 		for i in 18:
 			for q: Vector2i in [Vector2i(i, j), Vector2i(i, j + 1), Vector2i(i + 1, j), Vector2i(i + 1, j), Vector2i(i, j + 1), Vector2i(i + 1, j + 1)]:
+				st.set_color(Color(0, 0.5, 0, 0))   # 룬 판 셰이더에서 홈·쇠 없는 맨돌
 				st.add_vertex(spot.call(q.x, q.y))
 	st.generate_normals()
 	return st.commit()

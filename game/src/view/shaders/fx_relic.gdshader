@@ -12,6 +12,7 @@ uniform float open = 0.0;                          // 조각이 밀려난 거리
 uniform float melt : hint_range(0.0, 1.0) = 0.0;   // 1 = 다 부서져 사라짐
 uniform float heat = 1.0;
 uniform float seed = 0.0;
+uniform float pale = 1.0;                          // 돌결이 드러나는 밝기(큰 돌덩이는 높여야 검게 뭉개지지 않는다)
 
 varying vec3 v_m;
 varying vec3 v_n;
@@ -54,7 +55,7 @@ void fragment() {
 	w /= w.x + w.y + w.z;
 	vec3 st = texture(rock, v_m.zy * 0.7).rgb * w.x + texture(rock, v_m.xz * 0.7).rgb * w.y + texture(rock, v_m.xy * 0.7).rgb * w.z;
 	float g = dot(st, vec3(0.333));
-	ALBEDO = mix(vec3(0.010, 0.011, 0.013) + 0.2 * vec3(g * g) * (0.35 + 1.2 * f) * vec3(0.86, 0.94, 1.06), vec3(0.055, 0.045, 0.036) * (0.5 + f), COLOR.a);
+	ALBEDO = mix(vec3(0.010, 0.011, 0.013) + 0.2 * pale * vec3(g * g) * (0.35 + 1.2 * f) * vec3(0.86, 0.94, 1.06), vec3(0.055, 0.045, 0.036) * (0.5 + f), COLOR.a);
 	METALLIC = COLOR.a * 0.45;
 	ROUGHNESS = mix(0.82 - 0.2 * g, 0.58, COLOR.a);
 	NORMAL = normalize(NORMAL * (FRONT_FACING ? 1.0 : -1.0) + (vec3(n, f, g) - 0.5) * 0.7);

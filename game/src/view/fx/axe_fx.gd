@@ -258,9 +258,9 @@ func _strike(id: String, e: Dictionary) -> void:
 				sh._shatter(at + d * 3.0, d, 20, 15.0)
 				sh._rocks(at + d * 2.5, d, 18, 13.0, 0.42, 0.3)
 				_sweep_axe(at, d, r * 0.8, -1.2, 1.2, 0.12, 1.4)
+				path.shatter(at + d * 1.2, r, 5, 0.18, 2.4, EMBER, atan2(d.z, d.x) - 0.8, 1.6)
 				for k in 5:
 					var o := d.rotated(Vector3.UP, (k - 2) * 0.32)
-					path.crack(at + o * 2.0, o, r * 0.8, 0.2, 2.4, EMBER)
 					sh._dust(at + o * r * 0.7, 2, o, 1.6)
 				rune.volume(RuneFx.Vol.JET, at + d * r * 0.55, d, Vector3(r * 0.55, 2.4, r * 0.45), 0.5, 0.55, 1.0)
 				rune.light(at + d * 3.0 + Vector3(0, 1.5, 0), EMBER, 10.0, r + 3.0, 0.4)
@@ -282,22 +282,22 @@ func _strike(id: String, e: Dictionary) -> void:
 			match str(st.get("look", "")):
 				"sky_bolt":
 					rune.sky_bolt(at + d * 0.6, r * 0.6, 1.3)
-					rune.ground_forks(at, r, 11)
+					rune.ground_forks(at, r * 0.8, 6)
 					for k in 7:   # 번개가 땅을 타고 멀리까지
 						var o := PathFx._flat_at(TAU * k / 7.0 + _r(-0.3, 0.3))
 						rune._wait(0.03 + 0.012 * k, rune.bolt_node.bind(at + o * r * _r(0.55, 0.9) + Vector3(0, 0.3, 0), 1.2))
 					for k in _orbit.size():   # 떠 있던 바위가 한꺼번에 깨진다
 						sh._rocks(_orbit[k]["at"], Vector3.ZERO, 3, 7.0, 0.2, 0.2)
 					_orbit_clear(0.05)
-					_slam(at, r * 0.5, 1.1)
+					_slam(at, r * 0.45, 1.1)
 					rune._shake(1.0)
 				"rock_rise":
-					sh._cracks(at, r, 8, 0.16, 2.0)
+					sh._cracks(at, r * 0.85, 6, 0.16, 1.1)
 					_lift(at, r * 0.6, 11)
 					sh._dust(at, 8, Vector3.ZERO, 1.5)
 					rune._shake(0.45)
 				_:
-					sh._cracks(at, r, 6, 0.13, 1.8)
+					sh._cracks(at, r * 0.55, 5, 0.13, 0.9)
 					sh._dust(at, 6, Vector3.ZERO, 1.2)
 					rune.light(at + Vector3(0, 1.0, 0), EMBER, 5.0, r + 2.0, 0.25)
 					rune._shake(0.3)
@@ -343,7 +343,7 @@ func _lift(at: Vector3, r: float, n: int) -> void:
 		var rec := {"a": TAU * k / n + _r(-0.3, 0.3), "r": r * _r(0.75, 1.1), "h": _r(0.8, 2.2), "s": _r(0.16, 0.42), "t": 0.0, "at": at}
 		var ax := Vector3(_r(-1, 1), _r(-1, 1), _r(-1, 1)).normalized()
 		var turn := _r(1.5, 5.0)
-		rec["p"] = sh.kit.add("slab", -1.0, func(t: float) -> Transform3D:
+		rec["p"] = sh.kit.add("slab" if k % 3 == 0 else "crag", -1.0, func(t: float) -> Transform3D:
 			return Transform3D(Basis(ax, turn * t).scaled(Vector3(1.0, 1.4, 1.1) * float(rec["s"])), rec["at"]), 0.55, 0.06)
 		_orbit.append(rec)
 	while _orbit.size() > 26:
@@ -385,15 +385,15 @@ func _heave(at: Vector3, d: Vector3, r: float) -> void:
 			var u := (k + 0.5) / (4 + row) * 2.0 - 1.0
 			var o := d.rotated(Vector3.UP, -u * 0.72)
 			var foot := at + o * (r * (0.42 + 0.34 * row) + _r(-0.3, 0.3))
-			var tall := _r(1.7, 2.5) + 0.7 * row
-			var wide := _r(0.85, 1.15)
+			var tall := _r(1.3, 1.9) + 0.5 * row
+			var wide := _r(1.5, 2.3)
 			var lean := _r(0.75, 1.05)
 			var late := 0.05 * row + 0.02 * absf(u)
-			_held.append(sh.kit.add("slab", -1.0, func(t: float) -> Transform3D:
+			_held.append(sh.kit.add("crag", -1.0, func(t: float) -> Transform3D:
 				var k2 := 1.0 - pow(1.0 - clampf((t - late) / 0.2, 0.0, 1.0), 3.0)
 				var a := lerpf(1.5, lean * 0.45, k2)   # 누워 있던 땅이 나를 등지고 일어선다
 				var up := (Vector3.UP * cos(a) + o * sin(a)).normalized()
-				return PlateKit.face(foot + Vector3(0, -0.5 + 0.7 * k2 + 0.06 * sin(t * 9.0 + k), 0), -o, Vector3(wide, tall, 2.2), up), 0.7, 0.02))
+				return PlateKit.face(foot + Vector3(0, -0.5 + 0.7 * k2 + 0.06 * sin(t * 9.0 + k), 0), -o, Vector3(wide, tall, 1.3), up), 0.7, 0.02))
 			sh._rocks(foot, Vector3.ZERO, 3, 6.0, 0.26, 0.3)
 			sh._dust(foot, 2, o, 1.5)
 	path.rift(path._ring(at, r * 0.36, atan2(d.z, d.x) - 0.85, 1.7, 0.08), 0.4, 0.06, 2.6, EMBER)
@@ -473,8 +473,10 @@ func _zone_on(z: Dictionary) -> Dictionary:
 			var yaw := _r(0.0, TAU)
 			var lean := (Vector3.UP + sh._flat() * _r(0.04, 0.16)).normalized()
 			var late := 0.03 * float((rec["props"] as Array).size())
-			rec["props"].append(sh.kit.add("slab", -1.0, func(t: float) -> Transform3D:
-				return PlateKit.face(p - Vector3(0, tall * (1.0 - smoothstep(late, late + 0.14, t)) + 0.1, 0), PathFx._flat_at(yaw), Vector3(0.72, tall, 2.6), lean), 0.9, 0.02))
+			var bare := (rec["props"] as Array).size() % 3 != 0   # 룬이 박힌 기둥은 셋에 하나(모두 같은 홈이 타면 찍어 낸 무늬로 보인다)
+			var s := Vector3(tall * 0.5, tall * 1.1, tall * 0.55) if bare else Vector3(0.72 if _rng.randf() < 0.5 else -0.72, tall, 2.6)
+			rec["props"].append(sh.kit.add("crag" if bare else "slab", -1.0, func(t: float) -> Transform3D:
+				return PlateKit.face(p - Vector3(0, tall * (1.0 - smoothstep(late, late + 0.14, t)) + 0.1, 0), PathFx._flat_at(yaw), s, lean), 0.9, 0.02))
 			for k in 4:
 				var o := PathFx._flat_at(TAU * k / 4.0 + yaw)
 				path.stone(p + o * 0.8, _r(0.5, 1.0), o * 0.7, 5.6, late)

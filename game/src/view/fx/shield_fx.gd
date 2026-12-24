@@ -116,8 +116,7 @@ func _burst(at: Vector3, r: float, k := 1.0, to := Vector3.ZERO) -> void:
 
 func _cracks(at: Vector3, r: float, n: int, half := 0.18, life := 2.2, d := Vector3.ZERO, wide := TAU) -> void:
 	var a0 := atan2(d.z, d.x) - wide * 0.5 if d != Vector3.ZERO else _r(0.0, TAU)
-	for i in n:
-		path.crack(at, PathFx._flat_at(a0 + wide * (i + 0.5) / n + _r(-0.2, 0.2)), r * _r(0.45, 1.15), half * _r(0.7, 1.2), life, SUN)
+	path.shatter(at, r, clampi(n - 1, 3, 7) if quality > 0 else 3, half, life, SUN, a0, wide)
 
 
 ## 몸 앞에 드는 방패 판: 기술이 끝날 때까지 주인공을 따라다닌다.

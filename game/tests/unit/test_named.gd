@@ -93,6 +93,8 @@ func test_named_use_their_moves() -> void:
 		var w := _world("test_open")
 		var e := _place(w, nid, w.player.pos + Vector2(5, 0))
 		e.wake()
+		w.player.hp_max = 1e6   # 맨몸 레벨 1이라 중간 보스의 연타 한 번에 쓰러지면 싸움이 끊긴다(g1.3.638)
+		w.player.hp = 1e6
 		var used := {}
 		for half in 2:
 			for i in 60 * 45:
