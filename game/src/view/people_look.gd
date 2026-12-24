@@ -5,7 +5,7 @@ extends RefCounted
 
 const DIR := "res://assets/characters/people/"
 const PLAIN := ["ppl_trim", "ppl_leather", "ppl_boots", "ppl_gloves", "ppl_shoes_f", "ppl_tall_f", "ppl_wellies"]
-const WORN := Color(0.8, 0.77, 0.74)      ## 볕과 재에 바랜 옷감(갓 물들인 색이면 잿빛 땅 위에서 장난감처럼 떠 보인다)
+const WORN := Color(0.72, 0.69, 0.65)      ## 볕과 재에 바랜 옷감(갓 물들인 색이면 잿빛 땅 위에서 장난감처럼 떠 보인다)
 static var _parts := {}      ## 이름 → [Mesh, Skin]
 static var _mats := {}
 
@@ -63,6 +63,7 @@ static func _mat(n: String, dye := Color.WHITE) -> StandardMaterial3D:
 	else:
 		if n != "ppl_trim":
 			m.albedo_color = WORN
+			m.normal_scale = 1.7
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED      # 치맛자락·소매 안쪽
 	_mats[n] = m
 	return m

@@ -265,6 +265,7 @@ def cloth_texture(av, name, tri, size, out):
     y = a @ [.2126, .7152, .0722]
     mean = np.exp(np.log(y[m] + 1e-4).mean())
     k = min(1.0, .75 + .25 * mean / .05) if mean < .05 else 1.0
+    k *= 1.55 if name not in ("boots", "gloves", "shoes_f", "tall_f", "wellies") else 1.0      # 23m 거리에서도 주름이 읽히게 골을 깊게
     g = MID * np.clip(y / mean, 0, None) ** k
     g = np.where(g > .62, .62 + (1 - np.exp(-(g - .62) * 2.6)) / 2.6, g)      # 밝은 곳이 하얗게 날지 않게
     tint = a / (y[..., None] + 1e-4)
@@ -1403,9 +1404,9 @@ def greyed(im, face):
     m = np.ones_like(y)
     if face:
         warm = a[..., 0] - a[..., 2]
-        m = np.clip((.36 - y) / .12, 0, 1) * np.clip((.42 - warm) / .1, 0, 1)
         h, w = y.shape
         yy, xx = np.mgrid[0:h, 0:w] / h
+        m = np.clip((np.where(yy < .22, .58, .36) - y) / .12, 0, 1) * np.clip((.42 - warm) / .1, 0, 1)
         m *= np.clip((np.hypot((xx - .5) / .27, (yy - .60) / .30) - 1) / .12, 0, 1)
     g = np.clip(.30 + y * 1.55, 0, .86)[..., None] * np.array([1.0, .985, .96])
     a[..., :3] = a[..., :3] * (1 - m[..., None]) + g * m[..., None]
