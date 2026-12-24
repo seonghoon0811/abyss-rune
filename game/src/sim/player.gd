@@ -1464,7 +1464,8 @@ func _tick_zig(zg: Dictionary) -> void:
 		zig_pts.append(pos)
 	var k := clampi(int(floorf((maxf(a, t0) - t0) / seg)), 0, n - 1)
 	var half := deg_to_rad(float(zg.get("turn", 50.0))) * 0.5
-	var ddir := skill_dir.rotated(half if k % 2 == 0 else -half)
+	# 첫 마디는 겨눈 쪽으로 곧게: 처음부터 꺾으면 바로 앞 3~11m에 있는, 겨눈 적을 비껴 지나갔다. 그 뒤 좌우로 꺾어 겨눈 줄로 돌아온다.
+	var ddir := skill_dir if k == 0 else skill_dir.rotated(half if k % 2 == 1 else -half)
 	var span := minf(act_t, t0 + seg * float(k + 1)) - maxf(a, t0 + seg * float(k))
 	var spd := float(zg.get("len", 9.0)) / seg
 	_slide(ddir * spd * maxf(span, 0.0))

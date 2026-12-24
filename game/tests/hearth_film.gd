@@ -41,7 +41,7 @@ func _initialize() -> void:
 func _run() -> void:
 	_main = (load("res://src/app/main.tscn") as PackedScene).instantiate()
 	_main.set("skip_warm", not "--warm" in OS.get_cmdline_user_args())
-	if _part == "saved":
+	if _part != "new":
 		_fake_saves()
 	root.add_child(_main)
 	while _main.get("view") == null or (_main.get("view") as WorldView).graphics == null:
@@ -54,6 +54,8 @@ func _run() -> void:
 	_ok(hud.slots.visible and not hud.visible, "고르는 동안 다른 창·막대는 안 보임")
 	if _part == "saved":
 		await _saved(hud)
+	elif _part == "broken":
+		await _broken(hud)
 	else:
 		await _new(hud)
 	for i in SaveStore.SLOTS:
@@ -163,6 +165,20 @@ func _saved(hud: Hud) -> void:
 
 
 ## 저장 셋을 만들어 둔다(직업마다 하나).
+## 둘째 칸을 읽을 수 없을 때: 안 고르면 「캐릭터 삭제」가 없고, 칸 비우기는 두 번 눌러야 하며 파일을 남긴다.
+func _broken(hud: Hud) -> void:
+	await _wait(1.5)
+	var keys := func() -> Array: return (hud.slots.get("_buttons") as Array).map(func(b: Array) -> String: return str(b[1]))
+	_ok(not (keys.call() as Array).any(func(k: String) -> bool: return k.begins_with("del:")), "안 고르면 캐릭터 삭제가 없음")
+	await _shot("b1_안고름")
+	await _glide(hud.slots.stage.screen_rect(0).get_center(), 0.4)
+	await _wait(0.3)
+	_click()
+	await _wait(0.5)
+	_ok("del:0" in keys.call(), "고르면 그 캐릭터의 삭제")
+	await _shot("b2_고름")
+
+
 func _fake_saves() -> void:
 	var d := GameData.load_default()
 	var names := ["첫째", "둘째", "셋째"]
@@ -174,6 +190,11 @@ func _fake_saves() -> void:
 		w.player.set_level(4 + i * 9, 0.0)
 		SaveStore.write(i, SaveStore.pack(w, "시험", 0, w.map.name))
 	d.class_id = str(d.class_ids()[0])
+	if _part == "broken":
+		for q: String in ["", ".bak"]:
+			var f := FileAccess.open(SaveStore.path(1) + q, FileAccess.WRITE)
+			f.store_string("{깨짐")
+			f.close()
 
 
 func _press(key: String) -> void:

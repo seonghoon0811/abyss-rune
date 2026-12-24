@@ -22,6 +22,7 @@ var _mat: Array[ShaderMaterial] = []
 var _next := [0, 0, 0, 0]
 ## 속이 찬 불로 대신 그려 주는 함수(RuneFx._blaze). 그렸으면 true — 껍질은 가벼운 그리기에서만 쓴다(큰 껍질이 겹치면 무늬 입힌 판으로 보인다, 12-24).
 var blaze := Callable()
+var fissure := Callable()     ## 달아오른 금도 진짜로 꺼진 틈으로(PathFx._fissure). 납작한 그물 그림은 주황 나무뿌리로 보인다
 var blaze_arc := Callable()   ## 칼 궤적의 불도 같은 까닭으로 속이 찬 불(RuneFx._blaze_arc)
 
 
@@ -90,6 +91,8 @@ func _put(p: int, x: Vector3, y: Vector3, z: Vector3, at: Vector3, c: Color, u: 
 
 ## 땅의 금. run = 끝까지 뻗는 초, life = 남아 있는 초, cool = 식는 빠르기.
 func vein(at: Vector3, r: float, c: Color, run := 0.18, life := 4.0, power := 1.0, cool := 0.8, delay := 0.0) -> void:
+	if fissure.is_valid() and bool(fissure.call(at, r, c, life, power, delay)):
+		return
 	var a := rng.randf() * TAU
 	_put(0, Vector3(cos(a), 0, sin(a)) * r, Vector3(clock + delay, run, life), Vector3(rng.randi_range(0, 3), power, 0), Vector3(at.x, 0.05, at.z),
 		Color(c.r, c.g, c.b, cool), Color(0, 0, 0, 0))
