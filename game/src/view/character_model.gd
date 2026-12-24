@@ -2494,6 +2494,9 @@ func _own_rune_mat() -> void:
 			var m := mi.mesh.surface_get_material(i) as BaseMaterial3D
 			if m != null and m.resource_name == "rune":
 				_rune_mat = m.duplicate() as BaseMaterial3D
+				if Graphics.is_forward_plus():   # 고급 그리기에서는 불빛까지 받아 호박빛이 흰빛으로 탄다
+					_rune_mat.albedo_color = _shade(_rune_mat.albedo_color, 0.25)
+					_rune_mat.emission_energy_multiplier *= 0.6
 				_rune_e0 = _rune_mat.emission_energy_multiplier
 				mi.set_surface_override_material(i, _rune_mat)
 				return

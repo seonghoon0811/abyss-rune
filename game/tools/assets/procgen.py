@@ -502,7 +502,8 @@ def greatsword(path: str, images: dict[str, str] | None = None) -> int:
                 "edge", "blade", "blade", "blade", "blade", "blade", "edge"]
     _loft_mats(b, face_mat, secs, uv_blade, cap_start=True)
 
-    # ---- 홈 안 룬 글자(앞뒤): 홈 바닥 위로 0.8mm 띄운 얇은 획. 날밑 쪽부터 위로 9글자.
+    # ---- 룬 글자(앞뒤): 날 면 위로 0.8mm 띄운 획. 날밑 쪽부터 위로 다섯 글자.
+    # 획이 4mm면 게임 거리(한 화소 1.3cm)에서 군데군데만 찍혀 흰 점선이 됐다(g1.3.581) → 한 화소보다 굵게
     def t_at(y):
         for (y0, _h0, t0, f0), (y1, _h1, t1, f1) in zip(table, table[1:]):
             if y0 <= y <= y1:
@@ -510,7 +511,7 @@ def greatsword(path: str, images: dict[str, str] | None = None) -> int:
                 return t0 + (t1 - t0) * u, f0 + (f1 - f0) * u
         return table[-1][2], table[-1][3]
 
-    gw, gh, gap, sw = 0.026, 0.05, 0.022, 0.0042
+    gw, gh, gap, sw = 0.062, 0.1, 0.034, 0.015
     y = 0.53
     gi = 0
     while y + gh < 1.19:
@@ -529,8 +530,8 @@ def greatsword(path: str, images: dict[str, str] | None = None) -> int:
                        (xb + ext[0] - nx, yb + ext[1] - ny), (xa - ext[0] - nx, ya - ext[1] - ny)]
                 p3 = []
                 for px, py in pts:
-                    t, f = t_at(py)
-                    p3.append(np.array((px, py, sz * (t - f + 0.0008))))
+                    t, _f = t_at(py)
+                    p3.append(np.array((px, py, sz * (t + 0.0008))))
                 if sz < 0:
                     p3 = list(reversed(p3))
                 b.flat_tri("rune", p3[0], p3[2], p3[1])
