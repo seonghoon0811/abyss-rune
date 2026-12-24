@@ -95,4 +95,4 @@ func test_path_skills_on() -> void:
 		if pid.get_slice(".", 0) in ["jav", "orb", "tome", "chain"]:   # 시트에만 있는 무기(게임에 아직 없음)
 			continue
 		var p: Dictionary = paths[pid]
-		check(off.skill_pool(str(p["cls"])).has(str(p["adv1"])), "%s 대표 기술 켜짐" % pid)
+		check((off.balance["classes"][str(p["cls"])]["arts"] as Dictionary).has(str(p["adv1"])), "%s 대표 기술 켜짐" % pid)
