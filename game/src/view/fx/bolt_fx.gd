@@ -1195,6 +1195,7 @@ func render(dt: float) -> void:
 			_ghosts.erase(g)
 			g.queue_free()
 	_tick_brands(dt)
+	rune.soot = world.combat == null or player_view == null or not active()
 	cannon.world = world
 	cannon.render(dt, world.combat != null and player_view != null and player_view.model != null and active())
 	if world.combat == null or player_view == null or player_view.model == null or not active():
