@@ -239,6 +239,7 @@ const MATS := {
 	"leak_teal": {"shader": "rune_carve", "body": Color(0.1, 0.115, 0.115), "glow": Color(0.34, 0.78, 0.72), "energy": 1.3},
 	"menhir_rock": {"alb": 72, "uvtex": "env:rock_dark_a", "tint": Color(0.55, 0.55, 0.56), "sat": 0.15, "grime": 0.8},
 	"menhir_rock_b": {"alb": 72, "uvtex": "env:rock_dark_b", "tint": Color(0.55, 0.55, 0.56), "sat": 0.15, "grime": 0.8},
+	"crystal_dead": {"color": Color(0.24, 0.26, 0.3), "rough": 0.38},   # 빛이 꺼진 결정(등알·새김)
 	"menhir_groove": {"color": Color(0.2, 0.195, 0.19), "rough": 0.95},
 	"rune_floor_glow": {"shader": "rune_carve", "glow": Color(1.0, 0.5, 0.16), "energy": 0.8},
 	"leaf_ash": {"color": Color(0.3, 0.33, 0.27), "rough": 0.9},
