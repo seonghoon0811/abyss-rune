@@ -111,17 +111,18 @@
       "kind": "region",
       "name": "무너진 나라의 터",
       "lv": "27~34",
-      "ready": false,
+      "map": "hama_01",
+      "sheets": ["hama_01", "hama_02", "hama_03", "hama_04", "hama_05", "hama_06", "hama_07", "hama_08", "hama_09", "hama_10"],
       "at": [
         820,
         300
       ],
       "r": 80,
-      "about": "R1보다 크고 오래된 성채 도시의 폐허. 가운데 솔렌의 룬 대성당 첨탑이 어디서나 보인다.",
+      "about": "등탑 스물이 꺼져 구만 명이 떠난 도시 해마루. 집들이 모두 룬 대성당 쪽으로 기울어 있다.",
       "gate": {
         "kind": "people",
         "why": "동쪽 관문의 큰 화톳불이 꺼져 있다. 불빛 없이 큰길로 나선 사람은 돌아오지 않았다.",
-        "how": "숲과 황무지의 일을 마치고 관문의 불을 다시 피운다."
+        "how": "숲과 황무지의 일을 마치고 관문의 불을 다시 피운다. 레벨 27은 되어야 싸울 만하다."
       }
     },
     {
@@ -460,6 +461,19 @@
         "why": "아래로 가는 큰길이 무너져 수로의 폭포에 잠겼다.",
         "how": "잔광 도시의 밤을 넘기면 사람들이 길을 다시 놓는다."
       }
+    },
+    {
+      "id": "hanui_hold",
+      "layer": "surface",
+      "kind": "camp",
+      "name": "하늬재 망명 성채",
+      "map": "hanui_hold",
+      "parent": "r4",
+      "at": [
+        740,
+        372
+      ],
+      "about": "하늬재 백성 삼백열두 명이 무너진 나라의 옛 성채 안쪽만 고쳐 산다."
     },
     {
       "id": "embertown",
@@ -1035,15 +1049,12 @@
   "zones": {
     "ash_01": {"z0": [1, 1], "z13": [1, 1], "w_ham": [1, 3], "w_north": [1, 3], "w_south": [1, 3], "w_mill": [3, 5], "w_orch": [3, 5], "w_hunt": [3, 5], "w_bridge": [4, 5], "w_war": [5, 6], "w_beacon": [5, 6], "w_burn": [5, 6], "w_post": [5, 6], "w_east": [6, 8]},
     "ash_02": {"z11": [5, 5], "m_light": [5, 5], "m_cross": [6, 7], "m_past": [6, 8], "m_farm": [6, 8], "m_pilg": [6, 8], "m_reed": [7, 9], "m_gate": [7, 9], "m_wall": [8, 10], "m_hill": [8, 10], "m_cart": [9, 11]},
-    "ash_03": {"n_forest": [5, 7], "n_hunt": [6, 8], "n_ford": [5, 7], "n_wind": [6, 8], "n_field": [3, 5], "z12": [5, 5]},
-    "ash_04": {"c_barr": [10, 12], "c_keep": [11, 13], "c_north": [11, 13], "c_town": [9, 12]},
-    "ash_05": {"b_craft": [10, 12], "b_braz": [11, 13], "b_crypt": [13, 15], "b_out": [11, 13]},
-    "ash_06": {"e_post": [11, 13], "e_abbey": [10, 12], "e_crow": [10, 13], "e_dig": [12, 14], "e_cave": [11, 13]},
-    "ash_07": {"s_post": [15, 17], "s_ore": [8, 10], "s_stock": [10, 12], "s_road": [9, 11], "s_fort": [15, 18], "s_cliff": [12, 14], "s_hole": [8, 10], "s_burn": [9, 12]},
-    "ash_08": {"l_barn": [7, 9], "l_lake": [8, 11], "l_ferry": [6, 8], "l_low": [6, 8]},
-    "ash_09": {"g_tower": [4, 6], "g_salt": [5, 7], "g_fold": [5, 7], "g_quarry": [6, 8], "g_field": [3, 5], "g_river": [5, 7]},
-    "ash_10": {"p_pass": [1, 1], "p_inn": [1, 1], "p_dark": [1, 1], "p_cart": [1, 1], "p_hill": [1, 2], "p_gleam": [1, 1]},
-    "ash_11": {"h_fire": [26, 28], "h_gate": [27, 28], "h_watch": [24, 26], "h_house": [25, 27], "h_queue": [24, 26]},
+    "glim_01": {"g_lift": [34, 35], "g_dark": [34, 36], "g_town": [35, 35], "g_shrine": [38, 41]},
+    "glim_02": {"g_dark": [34, 36], "g_town": [35, 35], "g_road": [36, 38], "g_mush": [35, 37]},
+    "glim_03": {"g_town": [35, 35], "g_road": [36, 38], "g_fort": [36, 38], "g_fallen": [38, 40]},
+    "glim_04": {"g_dark": [34, 36], "g_shrine": [38, 41], "g_mush": [35, 37]},
+    "glim_05": {"g_dark": [34, 36], "g_town": [35, 35], "g_mush": [35, 37], "g_aque": [37, 39]},
+    "glim_06": {"g_fort": [36, 38], "g_aque": [37, 39], "g_fallen": [38, 40]},
     "wood_01": {"t_gate": [19, 20], "t_glow": [19, 21], "t_blue": [20, 20], "t_hunt": [20, 22]},
     "wood_02": {"t_gate": [19, 20], "t_blue": [20, 20], "t_hunt": [20, 22]},
     "wood_03": {"t_glow": [19, 21], "t_giant": [20, 22], "t_spring": [21, 22], "t_ridge": [23, 24]},
@@ -1057,6 +1068,25 @@
     "chain_05": {"w_market": [25, 27], "w_keep": [26, 28], "w_hut": [25, 26], "w_gate": [27, 28]},
     "chain_06": {"w_market": [25, 27], "w_tower": [25, 27], "w_red": [26, 27]},
     "chain_07": {"w_market": [25, 27], "w_keep": [26, 28], "w_red": [26, 27], "w_gate": [27, 28]},
+    "hama_01": {"k_gate": [27, 28], "k_rest": [27, 28]},
+    "hama_02": {"k_rest": [27, 28], "k_tw1": [29, 31], "k_ration": [30, 31], "k_camp": [31, 33], "k_school": [28, 30]},
+    "hama_03": {"k_ration": [30, 31], "k_camp": [31, 33], "k_store": [31, 33], "k_slope": [31, 32], "k_spire": [32, 34]},
+    "hama_04": {"k_store": [31, 33], "k_tw3": [32, 33], "k_slope": [31, 32], "k_dig": [29, 31]},
+    "hama_05": {"k_tw1": [29, 31], "k_school": [28, 30], "k_well": [28, 29], "k_street": [27, 29]},
+    "hama_06": {"k_camp": [31, 33], "k_slope": [31, 32], "k_school": [28, 30], "k_spire": [32, 34], "k_street": [27, 29], "k_glass": [29, 31], "k_dig": [29, 31], "k_fold": [32, 33]},
+    "hama_07": {"k_well": [28, 29], "k_street": [27, 29], "k_hanui": [27, 28], "k_back": [28, 29]},
+    "hama_08": {"k_street": [27, 29], "k_back": [28, 29], "k_glass": [29, 31], "k_shore": [29, 30], "k_fold": [32, 33], "k_leave": [29, 31]},
+    "hama_09": {"k_slope": [31, 32], "k_dig": [29, 31], "k_fold": [32, 33], "k_tw2": [30, 32]},
+    "hama_10": {"k_fold": [32, 33], "k_tw2": [30, 32], "k_leave": [29, 31]},
+    "ash_03": {"n_forest": [5, 7], "n_hunt": [6, 8], "n_ford": [5, 7], "n_wind": [6, 8], "n_field": [3, 5], "z12": [5, 5]},
+    "ash_04": {"c_barr": [10, 12], "c_keep": [11, 13], "c_north": [11, 13], "c_town": [9, 12]},
+    "ash_05": {"b_craft": [10, 12], "b_braz": [11, 13], "b_crypt": [13, 15], "b_out": [11, 13]},
+    "ash_06": {"e_post": [11, 13], "e_abbey": [10, 12], "e_crow": [10, 13], "e_dig": [12, 14], "e_cave": [11, 13]},
+    "ash_07": {"s_post": [15, 17], "s_ore": [8, 10], "s_stock": [10, 12], "s_road": [9, 11], "s_fort": [15, 18], "s_cliff": [12, 14], "s_hole": [8, 10], "s_burn": [9, 12]},
+    "ash_08": {"l_barn": [7, 9], "l_lake": [8, 11], "l_ferry": [6, 8], "l_low": [6, 8]},
+    "ash_09": {"g_tower": [4, 6], "g_salt": [5, 7], "g_fold": [5, 7], "g_quarry": [6, 8], "g_field": [3, 5], "g_river": [5, 7]},
+    "ash_10": {"p_pass": [1, 1], "p_inn": [1, 1], "p_dark": [1, 1], "p_cart": [1, 1], "p_hill": [1, 2], "p_gleam": [1, 1]},
+    "ash_11": {"h_fire": [26, 28], "h_gate": [27, 28], "h_watch": [24, 26], "h_house": [25, 27], "h_queue": [24, 26]},
     "spring_01": {"v_mouth": [21, 21], "v_fork": [21, 22], "v_veil": [21, 22], "v_moss": [22, 23], "v_cross": [22, 23], "v_blind": [22, 23], "v_bone": [22, 23], "v_den": [23, 24], "v_carve": [24, 24], "v_way": [21, 23]},
     "field_01": {
       "z0": [

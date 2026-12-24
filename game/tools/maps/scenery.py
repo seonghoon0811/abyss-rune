@@ -134,6 +134,29 @@ PLAN = {
 }
 
 
+# 룬 대성당(12-24 minster_kit): 본당은 치운 의자와 군대의 짐, 종탑은 줄과 종, 납골당은 매달린 계단과 앉은 관, 기단은 접힌 판만
+RECIPES['pews'] = [[('ms_bench', 0, 0, 0, None), ('ms_bench', .4, 1.5, 6, None), ('ms_bench', -.2, 3.0, 355, None)], [('hm_crowntent', 0, 0, 0, None), ('crate', 3.6, .8, 20, .9)], [('ms_bench', 0, 0, 70, None), ('ms_bench', 1.4, .5, 82, None), ('sacks', -1.6, .8, 0, None)],
+                   [('ms_slump', 0, 0, 0, None), ('rubble_b', 3.0, 1.2, 0, None)], [('hm_standard', 0, 0, 0, None), ('lv_cases', 2.0, .6, 0, None)], [('ash_kneel', 0, 0, 180, None), ('ms_bench', 0, 1.8, 0, None)]]
+RECIPES['ropes'] = [[('ms_smallbell', 0, 0, 0, None)], [('ms_slump', 0, 0, 0, None)], [('ms_bench', 0, 0, 20, None), ('traveler_pack', 1.6, 1.0, 40, None)], [('ms_textwall', 0, 0, 0, None)]]
+RECIPES['ration'] = [[('ms_store', 0, 0, 0, None), ('sacks', 3.2, .8, 0, None)], [('ms_bench', 0, 0, 0, None), ('barrel', 2.9, .2, 0, None)], [('sacks', -1.0, 0, 0, None), ('sacks', .6, .3, 60, None), ('crate', 2.0, 0, 15, .9)]]
+RECIPES['sitting'] = [[('ms_tomb', 0, 0, 0, None)], [('ms_hung', 0, 0, 0, None)], [('ms_tomb', -1.6, 0, 6, None), ('ms_tomb', 1.6, .2, 354, None)], [('ms_slump', 0, 0, 0, None)], [('ms_textwall', 0, 0, 0, None)]]
+RECIPES['folded'] = [[('ms_slump', 0, 0, 0, None)], [('ms_rib', -1.6, 0, 0, None), ('ms_rib', 1.6, .2, 180, None)], [('ms_hung', 0, 0, 0, None)], [('ms_textwall', 0, 0, 12, None), ('rubble_b', 3.0, 1.0, 0, None)]]
+PLAN.update({'cathedral_01': dict(m1=('pews', 13), m2=('pews', 15), m3=('ropes', 13), m4=('folded', 13), m5=('ropes', 13), m6=('ration', 12), m7=('folded', 14), m8=('pews', 14), m9=('folded', 13)),
+             'cathedral_02': dict(t1=('ropes', 12), t2=('ropes', 11), t3=('ropes', 11), t4=('folded', 11)),
+             'cathedral_03': dict(c1=('folded', 12), c2=('sitting', 13), c3=('sitting', 14), c4=('folded', 12), c5=('folded', 13), c6=('sitting', 12)),
+             'cathedral_04': dict(p1=('folded', 12), p2=('folded', 14), p4=('folded', 14))})
+WIDE.update(ms_bench=1.8, ms_slump=2.2, ms_textwall=2.1, ms_store=2.3, ms_tomb=1.3, ms_hung=2.1, ms_rib=1.1, ms_smallbell=1.8, hm_crowntent=2.7, hm_standard=.9)
+
+# 묻힌 외곽 도시의 던전 셋(12-24 keep_kit): 요새는 침상과 짐, 수로는 관과 물, 성소는 신과 끈 등
+RECIPES['post'] = [[('kp_bunk', 0, 0, 0, None)], [('weapon_rack', 0, 0, 0, None), ('crate', 1.8, .4, 20, .9)], [('crate', 0, 0, 10, .9), ('crate', 1.1, .3, 40, .9), ('barrel', -1.2, .2, 0, .75)], [('gl_wagon_empty', 0, 0, 8, None)]]
+RECIPES['flow'] = [[('kp_shallow', 0, 0, 0, None)], [('gl_boat', 0, 0, 30, None)], [('barrel', 0, 0, 0, .75), ('barrel', 1.0, .3, 0, .75), ('sacks', -1.3, .4, 0, None)], [('gl_low', 0, 0, 0, 2.8), ('glow_shrooms', 2.0, .8, 0, None)]]
+RECIPES['vow'] = [[('gl_shoes', 0, 0, 0, None)], [('gl_snuffed', 0, 0, 0, None)], [('ash_kneel', 0, 0, 180, None), ('ash_huddle', 1.4, .4, 190, None), ('gl_shoes', .4, 1.8, 0, None)], [('kp_pallet', 0, 0, 0, None)]]
+PLAN.update({'fort_01': dict(f1=('post', 13), f3=('post', 14), f4=('post', 13), f7=('post', 14), f8=('post', 13), f9=('post', 13), f10=('post', 13), f12=('post', 13)),
+             'aqueduct_01': dict.fromkeys(('w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7', 'w8', 'w10', 'w11', 'w12'), ('flow', 13)),
+             'shrine_01': dict.fromkeys(('s1', 's2', 's3', 's4', 's5', 's6'), ('vow', 12)), 'shrine_02': dict.fromkeys(('h1', 'h7', 'h8', 'h9', 'h10', 'h11', 'h12'), ('vow', 13))})
+WIDE.update(kp_bunk=1.6, gl_wagon_empty=3.0, gl_boat=1.7, gl_low=1.5, gl_shoes=1.9, gl_snuffed=1.8, kp_pallet=2.2, kp_shallow=3.0)
+
+
 def shape(s):
     if s['shape'] == 'circle':
         d = Point(s['c']).buffer(s['r'])
@@ -157,6 +180,10 @@ def _parts(g):
 # 바닥 화로(그림 R03, 디아블로4 「빛으로 길을 넌지시 알린다」): 지도 → (화로 사이 m, 두지 않는 구역). 스스로 빛나는 버섯 숲과 샘에는 두지 않는다
 FIRES = {'under_01': (44, ('u11', 'u4', 'u2')), 'dungeon_01': (24, ()), 'dungeon_01_f2': (24, ('d13',)), 'dungeon_02': (32, ()), 'dungeon_02_f2': (30, ('n4', 'n6')),
          'dungeon_03': (52, ()), 'dungeon_03_f2': (48, ('h13',)), 'rift_01': (36, ()), 'rift_01_f2': (30, ('s16',)), 'rift_02': (34, ()), 'rift_02_f2': (34, ('e16',))}
+
+
+FIRES.update({'fort_01': (48, ('f13',)), 'aqueduct_01': (54, ('w13',))})      # 성소에는 교단이 켜 둔 등뿐이다
+FIRES.update({'cathedral_01': (44, ()), 'cathedral_02': (36, ('t5',)), 'cathedral_03': (40, ()), 'cathedral_04': (40, ('p3',))})
 
 
 def light_up(m, prop):

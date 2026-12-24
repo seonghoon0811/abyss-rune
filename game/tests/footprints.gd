@@ -13,8 +13,8 @@ func _initialize() -> void:
 	World.spawn_default = false
 	var d := GameData.load_default()
 	var models := {}
-	for id: String in ["field_01", "ash_01", "ash_02", "ash_03", "ash_04", "ash_05", "ash_06", "ash_07", "ash_08", "ash_09", "ash_10", "ash_11", "wood_01", "wood_02", "wood_03", "wood_04", "wood_05", "wood_06", "spring_01", "chain_01", "chain_02", "chain_03", "chain_04", "chain_05", "chain_06", "chain_07", "under_01", "dungeon_01", "dungeon_01_f2", "dungeon_02", "dungeon_02_f2", "dungeon_03", "dungeon_03_f2", "rift_01", "rift_01_f2", "rift_02", "rift_02_f2", "monastery_01", "monastery_02", "monastery_03", "bulwark_01", "bulwark_02", "bulwark_03", "hanui_hold"]:
-		var flat := id.begins_with("ash_") or id.begins_with("wood_") or id.begins_with("chain_") or id == "field_01"   # 큰 들판은 걷는 격자까지 지을 까닭이 없다(3분 → 몇 초)
+	for id: String in ["field_01", "ash_01", "ash_02", "ash_03", "ash_04", "ash_05", "ash_06", "ash_07", "ash_08", "ash_09", "ash_10", "ash_11", "hama_01", "hama_02", "hama_03", "hama_04", "hama_05", "hama_06", "hama_07", "hama_08", "hama_09", "hama_10", "wood_01", "wood_02", "wood_03", "wood_04", "wood_05", "wood_06", "spring_01", "chain_01", "chain_02", "chain_03", "chain_04", "chain_05", "chain_06", "chain_07", "under_01", "dungeon_01", "dungeon_01_f2", "dungeon_02", "dungeon_02_f2", "dungeon_03", "dungeon_03_f2", "rift_01", "rift_01_f2", "rift_02", "rift_02_f2", "monastery_01", "monastery_02", "monastery_03", "bulwark_01", "bulwark_02", "bulwark_03", "hanui_hold", "cathedral_01", "cathedral_02", "cathedral_03", "cathedral_04", "glim_01", "glim_02", "glim_03", "glim_04", "glim_05", "glim_06", "fort_01", "aqueduct_01", "shrine_01", "shrine_02"]:
+		var flat := id.begins_with("ash_") or id.begins_with("wood_") or id.begins_with("chain_") or id.begins_with("hama_") or id.begins_with("glim_") or id == "field_01"   # 큰 들판은 걷는 격자까지 지을 까닭이 없다(3분 → 몇 초)
 		for pr: Dictionary in (d.map(id) if flat else World.new(d, 7, id).map).props:
 			models[str(pr["m"])] = true   # g1.3.267: r이 없는 소품도 — 단단한 칸(s)으로 막는다
 	for row: Array in DungeonGen.ROOM_KITS:   # 방 꾸밈 묶음(g1.3.190)은 씨앗마다 달라 표에서 직접

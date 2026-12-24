@@ -40,6 +40,7 @@ SIDE = {'n': (0, 1, 0), 's': (0, -1, 180), 'w': (1, 0, 90), 'e': (-1, 0, 270)}
 
 class Deep(Crypt):
     LOOK, POOL = 'mine', 0.8
+    GLOW = True                                                  # 벽가 무더기 앞 바닥을 옅게 밝힌다(빛의 임자가 뚜렷한 곳은 끈다)
 
     def __init__(self, B, seed):
         super().__init__(B); self.rnd = random.Random(seed); self.frames, self.n_light = {}, 0; self.law = {}
@@ -84,7 +85,7 @@ class Deep(Crypt):
         if self.LOOK == 'rift':                                  # 까닭 없는 자줏빛 동그라미가 바닥에 떠 보였다 → 결정이 박힌 자리 밑에만, 작게
             if kind == 'spikes': self.pool(x + tx * 2.4 + ix * 1.1, y + ty * 2.4 + iy * 1.1, 1.9, self.POOL * .6)
             elif kind in ('crystal', 'nest'): self.pool(x + tx * 1.9 + ix * 1.2, y + ty * 1.9 + iy * 1.2, 2.2, 100.4)
-        elif self.LOOK != 'mine' or kind in ('vein', 'camp'): self.pool(x + ix * 2.2, y + iy * 2.2, 3.4, self.POOL)   # 광산은 광맥과 모닥불 둘레만(임자 없는 빛 금지)
+        elif self.GLOW and self.LOOK != 'mine' or kind in ('vein', 'camp'): self.pool(x + ix * 2.2, y + iy * 2.2, 3.4, self.POOL)   # 광산은 광맥과 모닥불 둘레만(임자 없는 빛 금지)
         if kind == 'vein':                                       # 두드리면 대답하는 광맥 벽(DeepLaws knock)
             a, b = self.m(x, y), self.m(x + ix, y + iy); self.law.setdefault('walls', []).append(dict(at=a, to=[round(b[0] - a[0], 3), round(b[1] - a[1], 3)]))
 

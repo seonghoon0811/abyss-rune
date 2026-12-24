@@ -25,11 +25,13 @@ class Land:
     open   구역 → 외딴 큰 것(줄기·바위 기둥)을 세우지 않는 반지름"""
 
     def __init__(self, name, pre, ids, zones, ways, bounds, spawn, about, scenes, lay, seed, links, style, cover=lambda z: 'moss', edge=lambda z: None, low=(), side=None, side0=(4, 3, 3, 1), open_=None,
-                 lone=(), lone_low=(), lone_r=.8, lean=(), road='trail', litter=None, bare=()):
+                 lone=(), lone_low=(), lone_r=.8, lean=(), road='trail', litter=None, bare=(), grain=(11, 7, .68, .16), theme=''):
         self.name, self.pre, self.ids, self.zones, self.ways, self.bounds, self.spawn, self.about = name, pre, ids, zones, ways, bounds, spawn, about
         self.scenes, self.lay, self.seed, self.links, self.style, self.cover, self.edge = scenes, lay, seed, links, style, cover, edge
         self.low, self.side, self.side0, self.open, self.lone, self.lone_low, self.lone_r, self.lean, self.road = low, side or {}, side0, open_ or {}, lone, lone_low, lone_r, lean, road
         self.litter = litter or {}                    # 구역(없으면 '') → 빈 바닥에 흩어진 낮은 것(밟고 지나간다)
+        self.grain = grain                            # 샛길의 결: 갈림점 흔들림 · 길 휨 · 곧은 이음이 남을 비율 · 빗긴 이음의 비율(도시는 곧은 격자)
+        self.theme = theme                            # 'under' = 땅속(하늘이 없고 벽이 천장까지 선다)
         self.bare = bare                              # 가운데를 손으로 놓았거나 싸움터로 비워 둔 구역
         self.C = {k: v[1] for k, v in zones.items()}
         self.land = unary_union([box(*b) for b in bounds.values()])
@@ -82,7 +84,7 @@ class Land:
         return out
 
     def join_links(self):
-        if not any(ln[1] == self.ids[0] for ln in R.LINKS):          # 스크립트로 바로 돌리면 지역 파일이 두 번 읽힌다
+        if not any(ln[0] in self.ids and ln[1] in self.ids for ln in R.LINKS):          # 스크립트로 바로 돌리면 지역 파일이 두 번 읽힌다
             R.LINKS += self.seams()
 
     def build(self, module, only=None):
@@ -147,19 +149,20 @@ def trails(s, b):
     r = s.rng
     x0, y0, x1, y1 = b
     G = 43.0
+    shake, bend, keep, slant = s.land.grain
     nx, ny = round((x1 - x0 - 44) / G), round((y1 - y0 - 44) / G)
     gx, gy = (x1 - x0 - 44) / nx, (y1 - y0 - 44) / ny
-    N = {(i, j): (x0 + 22 + (i + .5) * gx + r.uniform(-11, 11), y0 + 22 + (j + .5) * gy + r.uniform(-11, 11)) for i in range(nx) for j in range(ny)}
+    N = {(i, j): (x0 + 22 + (i + .5) * gx + r.uniform(-shake, shake), y0 + 22 + (j + .5) * gy + r.uniform(-shake, shake)) for i in range(nx) for j in range(ny)}
     for (i, j), p in N.items():
         z = s.land.zones[s.land.zone_of(p)]
         if r.random() < z[10]:
             s.glade(p, r.uniform(9.5, 15.5))
         for q in ((i + 1, j), (i, j + 1), (i + 1, j + 1) if (i + j) % 2 else (i - 1, j + 1)):
-            if q in N and r.random() < (.68 if q[0] == i or q[1] == j else .16):
+            if q in N and r.random() < (keep if q[0] == i or q[1] == j else slant):
                 a, c = p, N[q]
                 L = math.dist(a, c)
                 n = ((a[1] - c[1]) / L, (c[0] - a[0]) / L)
-                k = r.uniform(-7, 7)
+                k = r.uniform(-bend, bend)
                 m = ((a[0] + c[0]) / 2 + n[0] * k, (a[1] + c[1]) / 2 + n[1] * k)
                 s.way(K.smooth([a, m, c]), r.uniform(*z[9]))
 
@@ -233,7 +236,7 @@ def join(s, walk, roads, clip):
 def sheet(b, L, sid):
     K.B = b
     s = Trail(L, sid)
-    s.quiet = []
+    s.quiet, s.gates = [], []
     B0 = L.bounds[sid]
     X0, Y0, X1, Y1 = B0
     here = box(*B0)
@@ -285,6 +288,10 @@ def sheet(b, L, sid):
     m = s.build(L.spawn[sid], L.about[sid], clip)
     for z in m['zones']:
         z['kind'] = L.style
+    if s.gates:
+        m['gates'] = s.gates                         # 이야기가 열어 줄 때까지 길을 막는 것
+    if L.theme:
+        m.update(theme=L.theme, depth='지하')
     water.flood(s, m, clip)
     lone = [p for p in m['markers'] if p['type'] in ('reward', 'spot', 'lamp') and not unary_union(main).buffer(1).contains(Point(p['at']))]
     if lone:

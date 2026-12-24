@@ -17,7 +17,7 @@ const POOL_2D := 20
 const MAX_EMITTERS := 14
 
 ## 바닥 재질(주인공 발소리): 지도 성격·구역 → r_hero 바닥 이름
-const SURFACE_THEME := {"crypt": "stone", "mine": "gravel", "vault": "ancient", "rift": "crystal", "abbey": "stone", "under": "stone"}
+const SURFACE_THEME := {"crypt": "stone", "mine": "gravel", "vault": "ancient", "rift": "crystal", "abbey": "stone", "minster": "stone", "fort": "stone", "aqueduct": "stone", "shrine": "stone", "under": "stone"}
 const SURFACE_ZONE := {"z0": "stone", "z2": "grass", "z5": "grass", "z6": "grass", "z7": "gravel", "z9": "gravel", "z10": "stone"}
 ## 구역 → 바탕 소리 · 배경음
 const BED_ZONE := {"z0": "camp", "z1": "ruin_wall", "z2": "farm", "z3": "ruin_wall", "z4": "brazier", "z5": "field", "z6": "forest",
@@ -36,7 +36,7 @@ const PLACE_WORD := [["도관이 새는", "forest"], ["협곡", "heights"], ["�
 	["부엌", "town"], ["식당", "town"], ["장원", "farm"], ["농가", "farm"], ["곳간", "farm"], ["봉화", "ruin_wall"], ["성벽", "ruin_wall"],
 	["무너진 성", "ruin_wall"], ["담", "ruin_wall"], ["등탑", "ruin_wall"], ["회랑", "abbey"], ["홀", "abbey"], ["각인실", "abbey"],
 	["납골", "night_field"], ["무덤", "night_field"], ["묘지", "night_field"], ["비석", "night_field"], ["등불", "night_field"],
-	["꺼진", "night_field"], ["밭", "meadow"], ["과수원", "meadow"], ["풀밭", "meadow"], ["들", "meadow"]]
+	["꺼진", "night_field"], ["밭", "meadow"], ["과수원", "meadow"], ["풀밭", "meadow"], ["들", "meadow"], ["해마루", "ruin_wall"], ["기운 ", "ruin_wall"], ["숙영지", "fort"], ["공물 창고", "fort"], ["배급소", "fort"], ["등 없는", "ruin_wall"], ["학교", "ruin_wall"], ["우물", "ruin_wall"], ["대성당", "ruin_wall"], ["성 뒷길", "ruin_wall"], ["공방 거리", "ruin_wall"], ["물가 집", "lake"], ["접힌 거리", "ruin_wall"], ["짐 마당", "ruin_wall"], ["성문 앞", "ruin_wall"], ["쉼터", "ruin_wall"]]
 const DARK_BED := {"night_field": true, "dark_wood": true, "burnt": true, "sunken": true, "raider": true, "quarry": true}
 ## 바탕 → 가끔 들리는 소리(amb/one/*, 무게). 주인공 둘레 10~30m 어딘가에서 몇 초마다 하나(g1.3.423)
 const SPICE := {
@@ -74,7 +74,7 @@ const SPICE := {
 }
 ## 지도 성격 → 엔진 잔향(SFX·Voice 버스): [방 크기, 젖음]
 const REVERB := {"field": [0.35, 0.06], "camp": [0.4, 0.09], "crypt": [0.75, 0.24], "mine": [0.6, 0.2], "vault": [0.9, 0.26],
-	"rift": [0.95, 0.3], "abbey": [0.85, 0.22], "under": [0.65, 0.2], "abyss": [0.98, 0.3]}
+	"rift": [0.95, 0.3], "abbey": [0.85, 0.22], "minster": [0.92, 0.26], "fort": [0.7, 0.2], "aqueduct": [0.88, 0.28], "shrine": [0.6, 0.16], "under": [0.65, 0.2], "abyss": [0.98, 0.3]}
 ## 적 몸 재질(맞는 소리)·처치 결
 const MATERIAL := {"husk": "husk", "beast": "flesh", "lunger": "husk", "brute": "stone", "dummy": "wood", "raider": "flesh",
 	"slaver": "metal", "thrall": "flesh", "miner": "husk", "crawler": "husk", "warden": "metal", "rift_beast": "crystal",
@@ -545,8 +545,8 @@ func _place() -> Array:
 	var m := world.map
 	if m.kind == "dungeon":
 		var th := m.theme
-		var bed: String = {"crypt": "crypt", "mine": "mine", "vault": "foundry", "abbey": "abbey", "under": "under", "tower": "tower_in"}.get(th, "")
-		var mus: String = {"crypt": "crypt", "mine": "mine", "vault": "foundry", "abbey": "crypt", "under": "mine", "tower": "crypt"}.get(th, "")
+		var bed: String = {"crypt": "crypt", "mine": "mine", "vault": "foundry", "abbey": "abbey", "minster": "abbey", "fort": "foundry", "aqueduct": "under", "shrine": "crypt", "under": "under", "tower": "tower_in"}.get(th, "")
+		var mus: String = {"crypt": "crypt", "mine": "mine", "vault": "foundry", "abbey": "crypt", "minster": "crypt", "fort": "foundry", "aqueduct": "mine", "shrine": "crypt", "under": "mine", "tower": "crypt"}.get(th, "")
 		if th == "rift":
 			bed = "rift_crystal" if m.id.ends_with("02") else "rift_whisper"
 			mus = bed

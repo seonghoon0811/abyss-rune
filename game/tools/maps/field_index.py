@@ -6,13 +6,13 @@ import json
 import math
 
 # 다른 지도에서 올라오는 출구 id → (들판 장, 짝이 되는 들판 출구 id)
-PAIRS = {('spring_01', 'back'): ('wood_06', 'spring_hole'), ('under_01', 'up_hole'): ('ash_07', 'sink_village'), ('under_01', 'up_mine'): ('ash_07', 'mine'), ('under_01', 'up_dig'): ('ash_06', 'sink_dig'),
+PAIRS = {('fort_01', 'back'): ('glim_03', 'fort_in'), ('aqueduct_01', 'back'): ('glim_06', 'aqueduct_in'), ('shrine_01', 'back'): ('glim_04', 'shrine_in'), ('cathedral_04', 'lift_down'): ('glim_01', 'lift_up'), ('cathedral_01', 'back'): ('hama_06', 'minster_in'), ('hanui_hold', 'back'): ('hama_07', 'hanui'), ('spring_01', 'back'): ('wood_06', 'spring_hole'), ('under_01', 'up_hole'): ('ash_07', 'sink_village'), ('under_01', 'up_mine'): ('ash_07', 'mine'), ('under_01', 'up_dig'): ('ash_06', 'sink_dig'),
          ('monastery_01', 'back'): ('ash_06', 'abbey'), ('dungeon_01', 'back'): ('ash_05', 'entrance'), ('bulwark_01', 'back'): ('ash_07', 'bulwark')}
 IDS = ('interact', 'lamp', 'reward', 'settle', 'exit')
 
 
 def is_sheet(m):
-    return m['id'].startswith(('ash_', 'wood_', 'chain_'))
+    return m['id'].startswith(('ash_', 'wood_', 'chain_', 'hama_', 'glim_'))
 
 
 def _step_off(m, at):
@@ -30,7 +30,7 @@ def join(maps):
         return to, _step_off(by[to], next(k['at'] for k in by[to]['markers'] if k['id'] == pair))
     for m in maps:
         for k in m.get('markers', []):
-            if k['type'] == 'exit' and (k.get('to') == 'field_01' or m['id'] == 'spring_01'):
+            if k['type'] == 'exit' and (k.get('to') == 'field_01' or (m['id'], k['id']) in PAIRS):
                 k['to'], k['arrive'] = land(m['id'], k['id'])
         b = m.get('generate', {}).get('back', {})
         if b.get('to') == 'field_01':

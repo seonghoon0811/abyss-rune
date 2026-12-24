@@ -49,6 +49,30 @@ const MATS := {
 	"levy_cloth": {"alb": 78, "tex": "canvas", "uv": 0.8, "tint": Color(0.33, 0.325, 0.33), "sat": 0.2},
 	"levy_rune": {"alb": 92, "tex": "stone_block", "uv": 0.6, "tint": Color(0.5, 0.47, 0.43), "sat": 0.2},
 	"levy_dead_glass": {"color": Color(0.2, 0.19, 0.175), "rough": 0.42},
+	# 잔광 도시(glim_kit): 그을린 청회 회벽 · 숯 앉은 밑동 · 켜진 창 · 신호 등 · 버섯 살과 갓
+	"gl_wall": {"alb": 104, "uvtex": "ancient_stone", "tint": Color(0.44, 0.48, 0.54), "sat": 0.22, "grime": 0.75, "dust": 0.2},
+	"gl_soot": {"alb": 78, "uvtex": "ancient_stone", "tint": Color(0.32, 0.335, 0.37), "sat": 0.18, "grime": 0.8, "dust": 0.2},
+	"gl_window": {"shader": "window_glow", "energy": 1.9},
+	"gl_signal": {"color": Color(0.3, 0.42, 0.16), "emit": Color(0.6, 0.95, 0.3), "energy": 1.6},
+	"kp_water": {"color": Color(0.24, 0.36, 0.4), "metal": 0.3, "rough": 0.08},
+	"kp_pool": {"color": Color(0.075, 0.095, 0.1), "metal": 0.35, "rough": 0.07, "dark_ok": true},
+	"kp_hood": {"alb": 70, "tex": "canvas", "uv": 0.8, "tint": Color(0.3, 0.285, 0.31), "sat": 0.2},
+	"gl_stem": {"color": Color(0.42, 0.38, 0.32), "rough": 0.8},
+	"gl_cap": {"color": Color(0.32, 0.22, 0.165), "rough": 0.6},
+	"gl_capglow": {"color": Color(0.36, 0.46, 0.4), "emit": Color(0.4, 0.75, 0.6), "energy": 0.6},
+	# 룬 대성당(minster_kit): 이음매 없는 은빛 돌 · 눌려 흐려진 돌 · 얇은 은판
+	"ms_silver": {"alb": 132, "uvtex": "ancient_stone", "tint": Color(0.6, 0.62, 0.65), "sat": 0.1, "grime": 0.45, "dust": 0.3},
+	"ms_dull": {"alb": 100, "uvtex": "ancient_stone", "tint": Color(0.46, 0.475, 0.505), "sat": 0.1, "grime": 0.55, "dust": 0.4},
+	"ms_plate": {"alb": 112, "uvtex": "ancient_alloy", "tint": Color(0.55, 0.57, 0.61), "sat": 0.08, "grime": 0.45},
+	# 무너진 나라의 터(heama_kit): 이음매 없는 흰 석재, 그늘진 석재, 깨진 유리, 접은 차양, 왕관의 합금판, 은빛 종
+	"hm_white": {"alb": 138, "uvtex": "ancient_stone", "tint": Color(0.66, 0.655, 0.635), "sat": 0.12, "grime": 0.5, "dust": 0.3},
+	"hm_shade": {"alb": 108, "uvtex": "ancient_stone", "tint": Color(0.52, 0.52, 0.53), "sat": 0.12, "grime": 0.6, "dust": 0.35},
+	"hm_glass": {"color": Color(0.52, 0.6, 0.64), "metal": 0.35, "rough": 0.12},
+	"hm_cloth": {"alb": 92, "tex": "canvas", "uv": 0.9, "tint": Color(0.5, 0.42, 0.33), "sat": 0.35},
+	"hm_dust": {"alb": 112, "tex": "ground_dirt", "uv": 0.33, "tint": Color(0.55, 0.54, 0.52), "sat": 0.15, "grime": 0.0},
+	"hm_slate": {"color": Color(0.1, 0.105, 0.115), "rough": 0.85, "dark_ok": true},
+	"hm_bell": {"color": Color(0.55, 0.56, 0.58), "metal": 0.5, "rough": 0.4},
+	"crown_plate": {"alb": 80, "uvtex": "ancient_alloy", "tint": Color(0.4, 0.41, 0.44), "sat": 0.15, "grime": 0.7},
 	# 사슬 황무지(canyon_kit): 층진 붉은 벼랑, 그 틈의 광맥, 녹슨 큰 사슬, 붉은 먼지, 마른 소금 판
 	"canyon_rock": {"alb": 100, "tex": "cliff_rock", "uv": 0.2, "tint": Color(0.62, 0.43, 0.34), "sat": 0.5, "fill": 0.1},
 	"canyon_dust": {"alb": 104, "tex": "ground_dirt", "uv": 0.31, "tint": Color(0.62, 0.42, 0.31), "sat": 0.5, "grime": 0.0},
@@ -114,8 +138,8 @@ const MATS := {
 	"sheet_trod": {"shader": "ground_sheet", "energy": 1.0, "dark_ok": true, "params": {"kind": 3}},
 	"river": {"shader": "river_flow", "energy": 1.0, "dark_ok": true},
 	"flag_stone": {"alb": 112, "tex": "stone_road", "uv": 0.22, "tint": Color(0.5, 0.49, 0.47), "sat": 0.3, "grime": 0.0},
-	"grass_dry": {"color": Color(0.27, 0.285, 0.29)},   # g1.3.98 땅 덮개 마른 풀(시안 a01 누런 황토)과 같은 빛깔
-	"grass_dead": {"color": Color(0.25, 0.26, 0.265)},
+	"grass_dry": {"color": Color(0.385, 0.395, 0.385)},   # g1.3.98 땅 덮개 마른 풀(시안 a01 누런 황토)과 같은 빛깔
+	"grass_dead": {"color": Color(0.36, 0.365, 0.36)},
 	# 빛나는 재질(빛은 내지 않고 스스로 밝기만 — 불빛 수를 늘리지 않는다)
 	"rune_ember": {"color": Color(0.35, 0.16, 0.05), "emit": Color(1.0, 0.52, 0.18), "energy": 2.6},
 	# 대장간 화덕 숯(g1.3.99 숯불 셰이더): 화덕 가운데 = 모델 좌표 (-1.15, -0.95)(camp_kit2.make_smithy fx·fy), 풀무 바람으로 더 뜨거움
@@ -215,7 +239,10 @@ const MODEL_SAT := {
 }
 
 ## 플레이어를 가릴 만큼 큰 모델 → 가림 처리 재질을 쓸 수 있다(배치할 때 occ = true).
-const TALL := ["cn_wall_a", "cn_wall_b", "cn_wall_c", "cn_stack", "cn_anchor", "cn_bridge_cut", "cn_cage", "cn_house", "cn_gate", "cn_stall", "cn_prices", "cn_hut", "cn_pipe", "cn_windpole", "cn_winch",
+const TALL := ["kp_bay", "kp_bunk", "kp_mirror", "kp_lever", "kp_sample", "kp_pipes", "kp_valve", "kp_upfall", "kp_drape", "kp_wicks", "kp_cell", "kp_chart", "kp_tower", "kp_post", "kp_riser", "kp_stub", "kp_pots", "gl_row_a", "gl_row_b", "gl_row_c", "gl_block", "gl_biglamp", "gl_streetlamp", "gl_wellgrate", "gl_ladder", "gl_stall", "gl_conduits", "gl_sluice", "gl_fortgate", "gl_signal", "gl_names", "gl_hut", "gl_fallen",
+	"ms_rib", "ms_fold_gate", "ms_pillar", "ms_window", "ms_textwall", "ms_bellrope", "ms_bigbell", "ms_smallbell", "ms_store", "ms_hung", "ms_names", "ms_tomb", "ms_lampstore", "ms_deadrune", "ms_lift", "ms_slump",
+	"hm_row_a", "hm_row_b", "hm_row_c", "hm_block", "hm_lamp", "hm_gate", "hm_tower", "hm_tower_lean", "hm_minster", "hm_bell", "hm_school", "hm_kiln", "hm_panes", "hm_crowntent", "hm_standard", "hm_ration", "hm_well", "hm_hoist", "hm_shelter", "hm_oarhouse",
+	"cn_wall_a", "cn_wall_b", "cn_wall_c", "cn_stack", "cn_anchor", "cn_bridge_cut", "cn_cage", "cn_house", "cn_gate", "cn_stall", "cn_prices", "cn_hut", "cn_pipe", "cn_windpole", "cn_winch",
 	"eg_pylon", "eg_bar", "eg_queue", "wd_tree_a", "wd_tree_b", "wd_tree_c", "wd_walk", "wd_walk_cut", "wd_house", "wd_hut", "wd_weave", "wd_rootarch", "wd_rootwall", "wd_crystal", "wd_crystal_cloth", "wd_tablet", "wd_lampstub", "wd_trap", "wd_pen", "wd_bridle", "wd_sign",
 	"tr_wind", "tr_bolt", "tr_char", "tr_pollard", "bo_split", "bo_scale", "bo_worn", "dead_tree_a", "dead_tree_b", "dead_tree_c", "dead_pine_a", "dead_pine_b", "dead_pine_c", "boulder_big", "rock_dark_a", "rock_dark_b",
 	"rock_moss_set", "rock_dark_a_lo", "rock_dark_b_lo", "rock_grey_lo", "cave_rock_a", "cave_rock_b", "cave_rock_c", "crag_a", "crag_b", "crag_c", "mono_a", "mono_b", "mono_c", "mono_gate", "uv_house_a", "uv_house_b", "uv_house_c", "uv_shack", "uv_clod", "uv_street", "rf_fin_a", "rf_fin_b", "rf_ear", "rf_hung", "rf_twist_wall", "rf_well", "rc_blades", "rc_columns", "rc_geode", "rc_bell", "rc_eaten", "rc_shell", "wk_crush", "wk_refine", "wk_engrave", "wk_rig", "wk_rack", "fd_blind", "fd_fences", "fd_debt", "fd_firebreak", "fd_mirror", "fd_crushed", "fd_boardwalk", "fd_trough", "fd_mapboard", "fd_ropeford", "fd_jetty", "fd_waterlift", "fd_lookout", "fd_rangepost", "mk_crib", "mk_props", "mk_slabfall", "mk_dam", "mk_face", "mk_face_b", "mk_tally", "mk_board", "mk_chute", "mk_plate", "ps_stalls", "ps_mast", "ps_gate", "lv_tent", "lv_standard", "lv_wagon", "lv_frame",
@@ -242,16 +269,16 @@ const TALL := ["cn_wall_a", "cn_wall_b", "cn_wall_c", "cn_stack", "cn_anchor", "
 ## 바닥 모양(look) → 질감 A, 질감 B(섞기), 크기(m), 색 보정, 섞는 양.
 ## 채도(sat)는 잿빛 세계 규칙에 맞춰 낮춘다(g1.1.4): 풀은 마른 회녹, 흙은 회갈, 돌은 회색.
 const GROUND := {
-	"grass": {"alb": 105, "a": "ground_dirt", "b": "cliff_rock", "sa": 3.2, "sb": 7.0, "ta": Color(0.533, 0.526, 0.504),
+	"grass": {"alb": 118, "a": "ground_dirt", "b": "cliff_rock", "sa": 3.2, "sb": 7.0, "ta": Color(0.533, 0.526, 0.504),
 		"tb": Color(0.432, 0.446, 0.403), "mix": 0.3, "macro": 0.3, "sat": 0.38, "cover": 0.9, "lock": 1.0, "wet": 0.25, "deep": 1.5},
-	"farm": {"alb": 95, "a": "ground_farm", "b": "ground_dirt", "sa": 2.6, "sb": 3.2, "ta": Color(0.504, 0.49, 0.475),
+	"farm": {"alb": 112, "a": "ground_farm", "b": "ground_dirt", "sa": 2.6, "sb": 3.2, "ta": Color(0.504, 0.49, 0.475),
 		"tb": Color(0.533, 0.518, 0.504), "mix": 0.3, "macro": 0.2, "sat": 0.3, "cover": 0.4, "cover_rim": 0.3, "lock": 1.0, "wet": 0.35, "deep": 1.6, "crumb": 0.9},
 	"stone": {"alb": 115, "a": "stone_floor", "b": "ground_dirt", "sa": 3.4, "sb": 3.2, "ta": Color(0.518, 0.518, 0.533),
 		"tb": Color(0.533, 0.518, 0.504), "mix": 0.4, "macro": 0.22, "sat": 0.45, "cover": 0.18, "cover_rim": 0.5, "lock": 1.0, "wet": 0.35, "deep": 1.5},
 	# 재 덮인 땅(12-24 다시): 절벽 바위 질감을 섞어 밭이 밝은 암반처럼 보였다 → 재와 잔돌이 앉은 어두운 흙
-	"ash": {"alb": 88, "a": "ground_dirt", "b": "ground_trail", "sa": 3.0, "sb": 4.3, "ta": Color(0.4, 0.388, 0.386),
+	"ash": {"alb": 112, "a": "ground_dirt", "b": "ground_trail", "sa": 3.0, "sb": 4.3, "ta": Color(0.4, 0.388, 0.386),
 		"tb": Color(0.43, 0.42, 0.416), "mix": 0.42, "macro": 0.34, "sat": 0.2, "cover": 0.45, "cover_rim": 0.3, "lock": 1.0, "wet": 0.3, "deep": 1.5, "crumb": 0.7},
-	"char": {"alb": 62, "a": "ground_dirt", "b": "ground_trail", "sa": 2.6, "sb": 3.4, "ta": Color(0.21, 0.2, 0.195),
+	"char": {"alb": 88, "a": "ground_dirt", "b": "ground_trail", "sa": 2.6, "sb": 3.4, "ta": Color(0.21, 0.2, 0.195),
 		"tb": Color(0.33, 0.315, 0.305), "mix": 0.42, "macro": 0.5, "sat": 0.12, "cover": 0.0, "crumb": 1.5},   # 불 놓은 밭: 검게 탄 흙에 재가 얼룩진다
 	"trail": {"alb": 115, "a": "ground_trail", "b": "ground_dirt", "sa": 3.0, "sb": 3.2, "ta": Color(0.49, 0.468, 0.446),
 		"tb": Color(0.533, 0.518, 0.504), "mix": 0.3, "macro": 0.2, "sat": 0.4, "cover": 0.04, "cover_rim": 0.75, "lock": 1.0, "wet": 0.4, "deep": 1.6},
@@ -277,6 +304,20 @@ const GROUND := {
 		"tb": Color(0.60, 0.42, 0.33), "mix": 0.55, "macro": 0.34, "sat": 0.55, "cover": 0.0, "lock": 1.1, "wet": 0.1, "deep": 1.7},
 	"canyon_outer": {"alb": 90, "a": "ground_dirt", "b": "cliff_rock", "sa": 3.2, "sb": 6.0, "ta": Color(0.46, 0.33, 0.27),
 		"tb": Color(0.42, 0.31, 0.26), "mix": 0.3, "macro": 0.3, "sat": 0.5},
+	# 무너진 나라의 터: 매끈한 흰 바닥이 먼지에 덮였다. 큰길은 넓은 판돌
+	"hama": {"alb": 116, "a": "stone_block", "b": "ground_dirt", "sa": 5.2, "sb": 3.2, "ta": Color(0.58, 0.575, 0.56),
+		"tb": Color(0.5, 0.485, 0.465), "mix": 0.5, "macro": 0.3, "sat": 0.25, "cover": 0.0, "lock": 1.0, "wet": 0.2, "deep": 1.4, "crumb": 0.8},
+	"hamaway": {"alb": 128, "a": "stone_floor", "b": "ground_dirt", "sa": 4.6, "sb": 3.2, "ta": Color(0.62, 0.615, 0.6),
+		"tb": Color(0.52, 0.505, 0.485), "mix": 0.3, "macro": 0.24, "sat": 0.25, "cover": 0.0, "lock": 1.0, "wet": 0.2, "deep": 1.4},
+	"city_outer": {"alb": 98, "a": "ground_dirt", "b": "stone_block", "sa": 3.2, "sb": 5.0, "ta": Color(0.5, 0.49, 0.475),
+		"tb": Color(0.52, 0.515, 0.5), "mix": 0.4, "macro": 0.3, "sat": 0.25},
+	# 잔광 도시: 위에서 떨어진 것이 다져진 청회 바닥. 큰길은 사람 발에 닦인 판돌
+	"glim": {"alb": 96, "a": "stone_floor", "b": "ground_dirt", "sa": 4.0, "sb": 3.0, "ta": Color(0.42, 0.45, 0.5),
+		"tb": Color(0.34, 0.345, 0.36), "mix": 0.5, "macro": 0.36, "sat": 0.24, "cover": 0.0, "lock": 1.1, "wet": 0.4, "deep": 1.6, "crumb": 0.8},
+	"glimway": {"alb": 108, "a": "stone_block", "b": "ground_dirt", "sa": 4.2, "sb": 3.0, "ta": Color(0.48, 0.5, 0.54),
+		"tb": Color(0.37, 0.37, 0.38), "mix": 0.3, "macro": 0.28, "sat": 0.24, "cover": 0.0, "lock": 1.0, "wet": 0.35, "deep": 1.4},
+	"hang_outer": {"alb": 72, "a": "ground_dirt", "b": "stone_block", "sa": 3.2, "sb": 5.0, "ta": Color(0.27, 0.28, 0.3),
+		"tb": Color(0.25, 0.26, 0.28), "mix": 0.35, "macro": 0.3, "sat": 0.2},
 	"dig": {"alb": 120, "a": "ground_farm", "b": "cliff_rock", "sa": 2.8, "sb": 7.0, "ta": Color(0.56, 0.5, 0.42),
 		"tb": Color(0.5, 0.46, 0.4), "mix": 0.4, "macro": 0.3, "sat": 0.45, "cover": 0.45, "cover_rim": 0.3, "lock": 1.0, "wet": 0.25, "deep": 1.6},
 	"mine": {"alb": 96, "a": "cliff_rock", "b": "ground_trail", "sa": 6.5, "sb": 3.0, "ta": Color(0.6, 0.53, 0.46),
@@ -285,6 +326,16 @@ const GROUND := {
 	# 큰 판 테두리·상감은 floor_runes.gdshader가 그린다
 	"vault": {"alb": 90, "a": "stone_block", "b": "stone_block", "sa": 3.2, "sb": 5.0, "ta": Color(0.33, 0.33, 0.36),
 		"tb": Color(0.3, 0.3, 0.33), "mix": 0.3, "macro": 0.15, "sat": 0.2},
+	# 룬 대성당: 은빛 통돌 바닥. 재가 앉은 자리가 얼룩진다
+	"minster": {"alb": 104, "a": "stone_block", "b": "stone_floor", "sa": 3.4, "sb": 5.4, "ta": Color(0.47, 0.485, 0.515),
+		"tb": Color(0.4, 0.405, 0.42), "mix": 0.34, "macro": 0.3, "sat": 0.16, "wet": 0.3, "deep": 1.2},
+	# 외곽 요새: 바퀴에 닳은 쇳빛 판 · 잠긴 수로: 물때 앉은 젖은 돌 · 교단 성소: 그을음과 발길에 검게 닳은 돌
+	"fort": {"alb": 90, "a": "stone_floor", "b": "ground_dirt", "sa": 4.4, "sb": 3.0, "ta": Color(0.42, 0.43, 0.46),
+		"tb": Color(0.35, 0.345, 0.35), "mix": 0.36, "macro": 0.3, "sat": 0.16, "wet": 0.15, "deep": 1.4},
+	"aqueduct": {"alb": 84, "a": "stone_floor", "b": "ground_moss", "sa": 3.6, "sb": 3.2, "ta": Color(0.37, 0.41, 0.41),
+		"tb": Color(0.3, 0.345, 0.33), "mix": 0.4, "macro": 0.36, "sat": 0.28, "wet": 0.9, "deep": 1.6},
+	"shrine": {"alb": 80, "a": "stone_block", "b": "ground_dirt", "sa": 3.0, "sb": 3.2, "ta": Color(0.37, 0.355, 0.36),
+		"tb": Color(0.3, 0.285, 0.28), "mix": 0.4, "macro": 0.34, "sat": 0.2, "wet": 0.1, "deep": 1.5},
 	"hall": {"alb": 92, "a": "stone_floor", "b": "stone_floor", "sa": 3.6, "sb": 5.2, "ta": Color(0.44, 0.43, 0.42),
 		"tb": Color(0.4, 0.385, 0.37), "mix": 0.18, "macro": 0.24, "sat": 0.3},   # g1.3.178 수도원 안 판석
 	"rift": {"alb": 86, "a": "cliff_rock", "b": "ground_dirt", "sa": 6.5, "sb": 3.0, "ta": Color(0.46, 0.38, 0.48),
@@ -343,8 +394,8 @@ func hall_floor(style: String, center: Vector2, ash: float, disc := 0.0) -> Shad
 ## (흙길은 가운데 맨흙·길섶은 풀), 걷는 곳 밖 평평한 땅은 COVER_TERRAIN.
 const COVER := {
 	# g1.3.264: 노랑 색조(0.62, 0.57, 0.2)·채도 1.0이 호박빛 등불 밑에서 주황 융단이 됨(12-22 성훈 님 스샷) → 잿빛 누른 풀(시안 a01 C 9~14)
-	"grass": {"tex": "cover_grass", "alb": 78.0, "hue": Color(0.52, 0.5, 0.42), "s": 2.2, "sat": 0.42},
-	"moss": {"tex": "tree_moss", "alb": 70.0, "hue": Color(0.40, 0.44, 0.44), "s": 1.5, "sat": 0.12, "floor": 0.5},
+	"grass": {"tex": "cover_grass", "alb": 112.0, "hue": Color(0.52, 0.5, 0.42), "s": 2.2, "sat": 0.42},
+	"moss": {"tex": "tree_moss", "alb": 100.0, "hue": Color(0.40, 0.44, 0.44), "s": 1.5, "sat": 0.12, "floor": 0.5},
 	"gravel": {"tex": "cover_gravel", "alb": 96.0, "hue": Color(0.5, 0.49, 0.47), "s": 2.9, "sat": 0.4, "floor": 0.2},
 }
 const COVER_TERRAIN := 0.9
