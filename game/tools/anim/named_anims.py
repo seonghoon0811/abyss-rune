@@ -22,10 +22,17 @@ HIT = {
     # 손에 쥔 것마다 짠 공격(tools/anim/weapon_clips.gd): 닿는 때가 기술의 판정 때와 같아 제 빠르기로 튼다
     "wc_sweep": [1.0], "wc_call": [1.1], "wc_rain": [0.95, 1.4, 1.85, 2.3], "wk_swing2": [0.8, 1.35], "wk_splash": [1.0], "wk_spin": [0.95, 1.45, 1.95],
     "ws_lash3": [0.85, 1.25, 1.78], "ws_row": [0.95, 1.59, 2.3], "ws_toss": [1.1, 1.75], "ws_wake": [1.1],
+    # 외성 보루의 아홉 사람(tools/anim/own_clips.gd)
+    "nr_chop": [0.95, 1.55], "nr_toss": [1.2], "nh_yank": [1.05, 1.8], "nh_pry": [1.1, 1.4, 1.7], "nb_haul": [1.1, 1.95], "nb_rain": [1.2, 1.6, 2.0], "nb_smash": [1.1],
+    "nd_plate": [1.05], "nd_slam": [1.1], "ng_spade": [1.0, 1.75], "ng_dig": [1.1, 1.6, 2.1], "nw_thrust": [1.05], "nw_spin": [1.2], "nt_log": [1.2],
+    "nt_drag": [1.1, 1.45, 1.8], "nk_turn": [1.05, 1.85], "nk_roll": [1.1, 1.7, 2.3], "nk_press": [1.35], "nk_all": [1.3], "nk_bell": [1.3, 2.0, 2.7], "nf_seal": [1.2],
+    "nf_guard": [1.3], "nf_edge": [1.0, 1.75], "nf_pages": [1.2], "nf_list": [1.2, 1.8, 2.8],
 }
 
-CLIPS = {"g": "g", "gf": "g", "mr": "mr", "mf": "mr", "lk": "lk", "lf": "lk", "wd": "g", "wo": "mr"}
-RUNS = {"wd": "wd_run", "wo": "wo_run"}   # 맞고 쓰러지는 몸짓은 빌리고 달리기는 제 것
+CLIPS = {"nr": "mr", "nh": "mr", "nb": "mr", "nd": "gt", "ng": "mr", "nw": "lk", "nt": "lk", "nk": "gt", "nf": "gt",
+         "g": "g", "gf": "g", "mr": "mr", "mf": "mr", "lk": "lk", "lf": "lk", "wd": "g", "wo": "mr"}
+RUNS = {"nr": "nr_run", "nh": "nh_run", "nb": "nb_run", "nd": "nd_run", "ng": "ng_run", "nw": "nw_run", "nt": "nt_run", "nk": "nk_run", "nf": "nf_run",
+        "wd": "wd_run", "wo": "wo_run"}   # 맞고 쓰러지는 몸짓은 빌리고 달리기는 제 것
 
 # 걸음 묶음 · 빠르기 · 기술 사이에 하는 일. look/stare = 그 사람의 버릇.
 MANNER = {
@@ -47,9 +54,26 @@ MANNER = {
     "wax_priest": [("lk", 1.4, "back2 circle2 stare3", {"stare": "lk_cup"})],                 # 촛불을 손으로 가림
     "orban": [("lk", 1.6, "circle3 press2 stare3", {"stare": "lk_look"}), ("lf", 2.0, "press3 circle3 look2", {"look": "lf_look"})],   # 제가 올린 불빛을 올려다보며 셈
     "xbow_ned": [("mr", 2.0, "back4 circle3 look1", {"look": "mr_bark"})],                    # 거리를 벌리며 빚을 부름
+    "bw_rok": [("nr", 1.8, "press3 circle3 look1", {"look": "nr_look"})],   # 추를 들어 값을 매김
+    "bw_hana": [("nh", 1.8, "press3 circle3 look1", {"look": "nh_look"})],   # 지렛대를 어깨에 걸치고 옴
+    "bw_berka": [("nb", 1.6, "press3 circle2 look1", {"look": "nb_look"})],   # 톱날을 바닥에 끌며 옴
+    "bw_scrap": [("nd", 1.4, "press4 circle2 stare1", {"stare": "nd_look"})],   # 방패 갓 밑으로 숙이고 밀고 들어옴
+    "bw_gnaw": [("ng", 1.7, "press3 circle3 look2", {"look": "ng_look"})],   # 쪼그린 채 종종걸음
+    "bw_well": [("nw", 1.5, "press3 circle2 stare2", {"stare": "nw_look"})],   # 장대를 세우고 꼿꼿이 걸음
+    "bw_torv": [("nt", 1.5, "press3 circle2 stare2", {"stare": "nt_look"})],   # 도끼를 어깨에 메고 옴
+    "bw_harok": [("nk", 1.5, "press3 circle2 stare2", {"stare": "nk_look"})],   # 문짝을 두드려 점호를 셈
+    "bw_deed": [("nf", 1.4, "press2 circle2 stare3", {"stare": "nf_look"})],   # 문서함을 가리고 섬
 }
 
+OWN_GAIT = {"bw_rok", "bw_hana", "bw_berka", "bw_scrap", "bw_gnaw", "bw_well", "bw_torv", "bw_harok", "bw_deed"}   # 서기와 걸음도 제 것
 F4 = "gf_flail"
+
+
+def own(**clips):
+    """기술마다 제 동작 하나: 닿는 때가 판정 때와 같아 제 빠르기로 끝까지 튼다."""
+    return {m: [(c, i, t) for i, t in enumerate(HIT[c])] for m, c in clips.items()}
+
+
 MOVES = {
     "abbey_dor": {"nm_swing2": [("g_sweep", 0, .8), ("g_sweep", 1, 1.35)], "mill_roll": [("gf_push", 0, .95), ("gf_push", 0, 2.1)],
                   "mill_drop": [("g_slab", 0, 1.0), ("g_slab", 1, 1.55)]},
@@ -92,6 +116,15 @@ MOVES = {
               "orban_three": [("lk_call", 0, 1.4)], "orban_two": [("lk_plant", 0, .95), ("g_stomp", 0, 3.6)]},
     "bren": {"bren_chain": [("mr_whirl", 0, 1.2)], "lash3": [("mr_chain", 0, .85), ("mr_swing", 1, 1.25), ("mr_swing", 2, 1.78)], "smash_s": [("mr_pick", 0, 1.1)]},
     "wax_priest": {"wax_line": [("lk_pour", 0, 1.2)], "wax_candle": [("lk_spark", 0, 1.3), ("lk_spark", 1, 1.8), ("lk_spark", 2, 2.3)]},
+    "bw_rok": own(bw_chop="nr_chop", bw_weight="nr_toss"),
+    "bw_hana": own(bw_yank="nh_yank", bw_pry="nh_pry"),
+    "bw_berka": own(bw_haul="nb_haul", bw_scrap_rain="nb_rain", smash_s="nb_smash"),
+    "bw_scrap": own(bw_plate="nd_plate", bw_plate_slam="nd_slam"),
+    "bw_gnaw": own(gnaw_spade="ng_spade", bw_dig_out="ng_dig"),
+    "bw_well": own(well_thrust="nw_thrust", well_bucket="nw_spin"),
+    "bw_torv": own(bw_log="nt_log", torv_drag="nt_drag"),
+    "bw_harok": own(harok_turn="nk_turn", bw_roll="nk_roll", harok_press="nk_press", harok_all="nk_all", bw_last_bell="nk_bell"),
+    "bw_deed": own(deed_seal="nf_seal", deed_guard="nf_guard", halb_edge="nf_edge", deed_pages="nf_pages", deed_list="nf_list"),
 }
 
 
@@ -127,6 +160,8 @@ def main():
     foes = bal["named"]["foes"]
     for foe in MANNER:
         foes[foe]["manner"] = manner(foe)
+        if foe in OWN_GAIT:
+            foes[foe]["gaits"] = [MANNER[foe][0][0]]
         if foe in MOVES:
             foes[foe]["anims"] = {m: fit(s) for m, s in MOVES[foe].items()}
     BAL.write_text(json.dumps(bal, ensure_ascii=False, indent=2) + "\n")
