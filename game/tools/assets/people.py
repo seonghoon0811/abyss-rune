@@ -772,6 +772,8 @@ def shade(parts, n=40, far=.35):
     d = r.normal(size=(n, 3)); d /= np.linalg.norm(d, axis=1, keepdims=True)
     d = [Vector(x) for x in d]
     for p in parts:
+        if p.get("tool"):                                                     # 옛 몸에서 옮겨 온 연장·무기는 제 색 그대로
+            continue
         k = weld(p["P"])
         _, first = np.unique(k, return_index=True)
         a = np.ones(k.max() + 1)
@@ -933,7 +935,8 @@ class Glb:
                                          "JOINTS_0": self.acc(np.where(q > 0, top, 0).astype("u1"), "VEC4", 5121, 34962),
                                          "WEIGHTS_0": self.acc(q.astype("u1"), "VEC4", 5121, 34962, norm=True)},
                           "indices": self.acc(F.astype("<u2" if len(P) < 65535 else "<u4").reshape(-1), "SCALAR", 5123 if len(P) < 65535 else 5125, 34963), "material": self.mats[mat]})
-        ibm = np.stack([binds[b].T for b in bones]).astype("<f4").reshape(-1, 16)
+        bones = bones + [b for b in self.at if b not in bones] if getattr(self, "whole", False) else bones      # 온 뼈대(치마 뼈까지)를 남겨야 옛 동작이 제 뼈를 찾는다
+        ibm = np.stack([(binds[b] if b in binds else np.linalg.inv(self.sk["world"][b])).T for b in bones]).astype("<f4").reshape(-1, 16)
         self.g["skins"].append({"joints": [self.at[b] for b in bones], "inverseBindMatrices": self.acc(ibm, "MAT4", 5126)})
         self.g["meshes"].append({"name": name, "primitives": prims})
         self.g["nodes"].append({"name": name, "mesh": len(self.g["meshes"]) - 1, "skin": len(self.g["skins"]) - 1})
@@ -1041,6 +1044,30 @@ def trim_sheet(out, S=1024):
     Image.fromarray(half((o * 255).clip(0, 255).astype(np.uint8))).save(f"{out}/ppl_trim_orm.jpg", quality=92)
 
 
+def unseen(parts, deep=.05):
+    """갑옷과 겉옷에 완전히 덮여 어느 쪽에서도 보이지 않는 천 조각을 덜어 낸다."""
+    from mathutils import Vector
+    al = merge([q | {"mat": ""} for q in parts if not q["mat"].startswith("hair")])
+    bv = tree(al)
+    out = []
+    for q in parts:
+        if q.get("tool") or q["mat"].startswith("hair"):
+            out.append(q)
+            continue
+        T3, n = q["P"][q["F"]], q["N"][q["F"]].mean(1)
+        n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9
+        spots = np.concatenate([T3.mean(1)[:, None], T3 * .9 + T3.mean(1)[:, None] * .1], 1)
+        keep = np.ones(len(T3), bool)
+        for i in range(len(T3)):
+            a = np.cross(n[i], [.3, .5, .8]); a /= np.linalg.norm(a) + 1e-9
+            b = np.cross(n[i], a)
+            rays = [n[i]] + [n[i] * .45 + (a * np.cos(t) + b * np.sin(t)) * .89 for t in np.arange(6) * np.pi / 3]
+            keep[i] = any(bv.ray_cast(Vector(s + n[i] * .0012), Vector(r), deep if j == 0 else deep * 1.8)[0] is None for s in spots[i] for j, r in enumerate(rays))
+        if keep.any():
+            out.append(q | {"F": q["F"][keep]})
+    return out
+
+
 def leather_sheet(out, S=512):
     """가죽: 자잘한 모공 알갱이 + 구김 + 닳은 자리(이어 붙는 그림)."""
     from scipy.spatial import cKDTree
@@ -1060,6 +1087,60 @@ def leather_sheet(out, S=512):
     t = np.stack([v * 1.03, v, v * .95], -1)
     Image.fromarray((srgb(t.clip(0, 1)) * 255).astype(np.uint8)).save(f"{out}/ppl_leather_diff.jpg", quality=92)
     Image.fromarray(relief(h, 1.5)).save(f"{out}/ppl_leather_nor.jpg", quality=92)
+
+
+def iron_sheet(out, S=512):
+    """두드려 편 묵은 쇠: 넓은 망치 자국 + 긁힌 줄 + 패인 데 앉은 녹(이어 붙는 그림)."""
+    from scipy.spatial import cKDTree
+    from scipy.ndimage import gaussian_filter
+    r = np.random.default_rng(23)
+    y, x = np.mgrid[0:S, 0:S]
+    q = np.c_[x.ravel(), y.ravel()] / S
+    soft = lambda a, k=1.0: (lambda v: (v - v.mean()) / v.std())(gaussian_filter(r.random((S, S)), a, mode="wrap")) * k
+    d, _ = cKDTree(r.random((420, 2)), boxsize=1).query((q + np.c_[soft(8, .006).ravel(), soft(8, .006).ravel()]) % 1, k=2)
+    dent = np.clip((d[:, 1] - d[:, 0]).reshape(S, S) * 26, 0, 1) ** .6                       # 망치가 닿은 자리마다 얕게 오목하다
+    big, mid, fine = soft(46), soft(11), soft(1.2)
+    scr = np.zeros((S, S))
+    for _ in range(150):                                                                     # 긁힌 줄
+        a, l, x0, y0 = r.normal(.5, .5), r.uniform(12, 90), *r.uniform(0, S, 2)
+        t = np.arange(0, l, .5)
+        scr[(y0 + np.sin(a) * t).astype(int) % S, (x0 + np.cos(a) * t).astype(int) % S] = r.uniform(.3, 1)
+    scr = gaussian_filter(scr, .7, mode="wrap") * 1.6
+    rust = np.clip(big * .16 + mid * .22 + fine * .10 + (1 - dent) * .75 - .52, 0, .55)                  # 망치 자국 사이 패인 데에만 앉는다
+    h = dent * .30 + mid * .10 + fine * .035 - scr * .16 - rust * .10
+    v = MID * (.95 + .055 * mid + .05 * fine) * (.84 + .20 * dent) + scr * .16
+    c = np.stack([v, v * .985, v * .955], -1)
+    k = np.clip(rust * 1.25, 0, 1)[..., None]
+    ru = MID * np.array([.62, .44, .33]) * (.75 + .16 * fine + .12 * mid)[..., None]
+    c = c * (1 - k) + ru * k
+    Image.fromarray((srgb(c.clip(0, 1)) * 255).astype(np.uint8)).save(f"{out}/ppl_iron_diff.jpg", quality=92)
+    Image.fromarray(relief(h, 1.6)).save(f"{out}/ppl_iron_nor.jpg", quality=92)
+    ro = (.40 + .07 * mid + .04 * fine - scr * .06) * (1 - k[..., 0]) + .66 * k[..., 0]
+    me = .78 * (1 - .4 * k[..., 0])
+    Image.fromarray((np.stack([np.ones((S, S)), ro, me], -1).clip(0, 1) * 255).astype(np.uint8)).save(f"{out}/ppl_iron_orm.jpg", quality=92)
+
+
+def fur_sheet(out, S=512):
+    """털 다발: 한 줄에 네 다발, 끝이 갈라지고 뿌리가 어둡다(투명 그림)."""
+    from PIL import ImageDraw
+    r = np.random.default_rng(31)
+    A, V = Image.new("L", (S, S), 0), Image.new("L", (S, S), 90)
+    da, dv = ImageDraw.Draw(A), ImageDraw.Draw(V)
+    for i in range(1500):
+        k = i % 4
+        x0 = (k + .5 + r.normal(0, .17)) * S / 4
+        ln, bend = r.uniform(.55, .98) * S * (1 - .5 * abs(x0 / (S / 4) - k - .5)), r.normal(0, 16) + ((x0 / (S / 4)) - k - .5) * 34
+        t = np.linspace(0, 1, 12)
+        q = np.c_[x0 + bend * t ** 1.8 + 3 * np.sin(t * 5 + i), t * ln]
+        q[:, 0] = np.clip(q[:, 0], k * S / 4 + 2, (k + 1) * S / 4 - 3)
+        g = int(np.clip(r.normal(135, 42), 40, 245))
+        for a, b, tt in zip(q, q[1:], t):
+            w = 4 if tt < .5 else 3 if tt < .8 else 2
+            da.line([tuple(a), tuple(b)], fill=255, width=w); dv.line([tuple(a), tuple(b)], fill=int(g * (.42 + .75 * tt)), width=w)
+    v = np.asarray(V, float) / 255
+    im = Image.fromarray((np.stack([v, v * .95, v * .88], -1) * 255).astype(np.uint8)).convert("RGBA")
+    im.putalpha(A)
+    im.save(f"{out}/hair_fur_diff.webp", quality=90, method=4)
 
 
 ## ───────── 옷 짓는 손 ─────────
@@ -1911,7 +1992,8 @@ def sheets(src, out):
     os.makedirs(out, exist_ok=True)
     trim_sheet(out)
     leather_sheet(out)
-    used = set()
+    iron_sheet(out)
+    fur_sheet(out)
     sk = {x: skeleton(f"{CHARS}/camp_{x}.glb") for x in "mf"}
     for what, (who, pick, kind) in CLOTH.items():
         bones = [n for n in sk["m"]["names"] if n != "root" and not n.startswith("skirt") and "leaf" not in n]
@@ -1919,6 +2001,115 @@ def sheets(src, out):
         c, uv = a.P[a.F], a.U[a.F].mean(1)
         tri = pick(a.cls, c[:, :, 2].mean(1), c[:, :, 2].max(1), uv[:, 0], uv[:, 1]) & (a.cls != "head")
         cloth_texture(a, what, tri, 1024 if kind == "wool" and not what.startswith("trews") else 512, out)
+
+
+def bind(sk, bones, Jc):
+    """기준 A자세에서 지은 옷을 우리 뼈대에 묶는 행렬: (뼈별 옮김, 뼈별 묶음)."""
+    Jo = {n: np.linalg.inv(Z2Y) @ sk["world"][n][:3, 3] for n in bones}
+    C = carry(Jc, Jo, Jo["Head"][2] / Jc["Head"][2])
+    binds = {}
+    for b in bones:
+        m = np.eye(4)
+        m[:3, :3] = Z2Y @ C[b][:, :3] @ Z2Y.T
+        m[:3, 3] = Z2Y @ C[b][:, 3]
+        binds[b] = np.linalg.inv(sk["world"][b]) @ m
+    return C, binds
+
+
+def one(T, sk, binds, out, name, spec, sex, finish=None, path=None, borrow=None):
+    """한 사람: 얼굴을 놓고 옷을 입혀 glb와 얼굴 그림을 쓴다. finish(T) = 옷을 다 입은 뒤 덧입힐 것."""
+    bones, Jc = T.bones, T.J
+    who, wear = spec[:2]
+    grey = "grey" in spec
+    h = T.av(who)
+    T.parts, T.gloves, T.sex, T.bald = [], None, sex, False
+    T.skin_im = mended(h.name, warm(h, h.picture("head", "color").convert("RGB").resize((1024, 1024), Image.LANCZOS)))
+    T.low_neck = h.P[h.F[h.cls == "head"].ravel()][:, 2].min() - h.J["Head"][2] < -.20
+    face = corners(h, h.cls == "head", bones, Jc, mat="head_" + name)
+    z_ = [face["P"][l_][:, 2].max() for l_, _, _ in rims(face, lambda q: q[2] < Jc["neck_01"][2] + .06)]
+    T.skin_end = min(max(z_, default=-1), Jc["neck_01"][2] + .02)       # 살 그림이 끝나는 높이(그 아래로 늘인 데는 결이 줄줄이 늘어진다)
+    face = T.face = neck_tuck(face, Jc)
+    if sex == "m" or not T.low_neck:
+        if "scarf" not in spec:
+            face = T.face = clip(face, lambda P: P[:, 2] - Jc["neck_01"][2] + .065)
+    T.scarf = "scarf" in spec
+    wear(T)
+    face = T.face
+    if name in WORN_ON_HEAD:
+        headwear(T, h, *WORN_ON_HEAD[name])
+    if finish:                                                                # 얼굴까지 놓인 뒤에 덧입는 것(갑옷·입 가리개)
+        finish(T)
+    hands = T.av({"Gardener_Male_01": "Male_Adult_03"}.get(who, who))
+    covered = any(p["mat"] == "ppl_hood" for p in T.parts)
+    mend(T, name)
+    c0, c1 = Jc["neck_01"], Jc["Head"]
+    if covered:                                                       # 두건 밑 머리통을 조금 줄여 천을 뚫지 않게
+        P = face["P"]
+        t = np.clip(np.maximum((P[:, 1] - c1[1] + .01) / .03, (P[:, 2] - c1[2] - .150) / .025), 0, 1)[:, None] * np.clip((P[:, 2:] - c1[2]) / .03, 0, 1)
+        o = c1 + [0, .01, .07]
+        P[:] = o + (P - o) * (1 - .13 * t)
+    if h.name == "Female_Adult_13":                                    # 앞머리 가닥을 뚫고 나오던 이마 위쪽을 들인다
+        P = face["P"]
+        o = c1 + [0, .01, .07]
+        P[:] = o + (P - o) * (1 - .06 * np.clip((P[:, 2:] - c1[2] - .125) / .025, 0, 1))
+    if "scarf" in spec:
+        q = over(face, [p for p in T.parts if p["mat"] == "ppl_dress"], .012)
+        face["P"] = np.where(face["P"][:, 2:] < c1[2] - .03, q["P"], face["P"])
+    for i, p in enumerate([] if "scarf" in spec else T.parts):  # 깃이 목살에 파묻히지 않게
+        if p["mat"] in ("ppl_leather",) or p.get("still"):
+            continue
+        d = np.linalg.norm((p["P"] - c0) * [1, 1, .8], axis=1)
+        if covered:
+            d = np.where(p["P"][:, 2] > c0[2] - .03, 0, d)
+        if (d < .17).any():
+            q = over(p, [face], .008 if p["mat"] != "ppl_trim" else .012)
+            w = np.clip((.18 - d) / .03, 0, 1)[:, None]
+            p["P"] = p["P"] * (1 - w) + q["P"] * w
+    if T.gloves:
+        T.add(T.piece("gloves", T.gloves))
+    else:
+        p = corners(hands, hands.cls == "hand", bones, Jc, mat="skin_" + hands.name)
+        for s_, e_ in (("l", 1), ("r", -1)):
+            a_, b_ = Jc["lowerarm_" + s_], Jc["hand_" + s_]
+            x_ = (b_ - a_) / ((b_ - a_) @ (b_ - a_))
+            p = clip(p, np.where(p["P"][:, 0] * e_ > 0, (p["P"] - a_) @ x_ - .80, 1))
+        T.add(p)
+    T.add(face)
+    if (h.cls == "opacity").any() and not covered and name not in WORN_ON_HEAD and not T.bald:
+        hair = corners(h, h.cls == "opacity", bones, Jc, mat="hair_" + name)
+        o = hair["P"] - (Jc["Head"] + [0, .02, .07])                       # 겹친 머리카락 판의 뒷면이 까맣게 지지 않게 빛을 머리 둥근 겉으로 받는다
+        o /= np.linalg.norm(o, axis=1, keepdims=True)
+        n = hair["N"] * np.sign((hair["N"] * o).sum(1, keepdims=True) + 1e-6)
+        hair["N"] = n * .45 + o * .55
+        t = hair["P"][hair["F"]]
+        back = (np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]) * o[hair["F"][:, 0]]).sum(1) < 0
+        hair["F"][back] = hair["F"][back][:, ::-1]
+        T.add(hair)
+        im = h.picture("opacity", "color").convert("RGBA").resize((1024, 1024), Image.LANCZOS)
+        al = np.asarray(im.getchannel("A")).copy()
+        if name in RINGS:                                              # 고리 귀걸이
+            yy, xx = np.mgrid[0:1024, 0:1024] / 1024
+            al[np.hypot(xx - RINGS[name][0], yy - RINGS[name][1]) < .046] = 0
+        im = mended(h.name, im.convert("RGB"), True).convert("RGBA")
+        im.putalpha(Image.fromarray(al))
+        (greyed(im, False) if grey else im).save(f"{out}/hair_{name}_diff.webp", quality=90, method=4)
+    im = T.skin_im
+    (greyed(im, True).convert("RGB") if grey else im).save(f"{out}/head_{name}_diff.jpg", quality=91)
+    h.picture("head", "normal").convert("RGB").resize((1024, 1024), Image.LANCZOS).save(f"{out}/head_{name}_nor.jpg", quality=91)
+    if not T.gloves:
+        for w in ("color", "normal"):
+            im = hands.picture("body", w).convert("RGB").resize((512, 512), Image.LANCZOS)
+            (warm(hands, im) if w == "color" else im).save(f"{out}/skin_{hands.name}_{'diff' if w == 'color' else 'nor'}.jpg", quality=91)
+    shade(T.parts)
+    if borrow is not None or path:
+        T.parts = unseen(T.parts)
+    glb = Glb(sk)
+    glb.whole = path is not None
+    glb.person(name, T.parts, bones, binds)
+    if borrow:
+        borrow(glb.g)
+    glb.save(path or f"{out}/{name}.glb")
+    print(name, sum(len(p["F"]) for p in T.parts), "면", len({p["mat"] for p in T.parts}), "재질", flush=True)
 
 
 def build(src, out, only):
@@ -1930,100 +2121,9 @@ def build(src, out, only):
         bones = [n for n in sk["names"] if n != "root" and not n.startswith("skirt") and "leaf" not in n]
         Avatar.cache.clear()
         T = Tailor(src, out, bones, canon, set(CLOTH))
-        Jc = T.J
-        Jo = {n: np.linalg.inv(Z2Y) @ sk["world"][n][:3, 3] for n in bones}
-        C = carry(Jc, Jo, Jo["Head"][2] / Jc["Head"][2])
-        binds = {}
-        for b in bones:
-            m = np.eye(4)
-            m[:3, :3] = Z2Y @ C[b][:, :3] @ Z2Y.T
-            m[:3, 3] = Z2Y @ C[b][:, 3]
-            binds[b] = np.linalg.inv(sk["world"][b]) @ m
+        _, binds = bind(sk, bones, T.J)
         for name in [n for n in PEOPLE if n[0] == sex and n in only]:
-            who, wear = PEOPLE[name][:2]
-            grey = "grey" in PEOPLE[name]
-            h = T.av(who)
-            T.parts, T.gloves, T.sex = [], None, sex
-            T.skin_im = mended(h.name, warm(h, h.picture("head", "color").convert("RGB").resize((1024, 1024), Image.LANCZOS)))
-            T.low_neck = h.P[h.F[h.cls == "head"].ravel()][:, 2].min() - h.J["Head"][2] < -.20
-            face = corners(h, h.cls == "head", bones, Jc, mat="head_" + name)
-            z_ = [face["P"][l_][:, 2].max() for l_, _, _ in rims(face, lambda q: q[2] < Jc["neck_01"][2] + .06)]
-            T.skin_end = min(max(z_, default=-1), Jc["neck_01"][2] + .02)       # 살 그림이 끝나는 높이(그 아래로 늘인 데는 결이 줄줄이 늘어진다)
-            face = T.face = neck_tuck(face, Jc)
-            if sex == "m" or not T.low_neck:
-                if "scarf" not in PEOPLE[name]:
-                    face = T.face = clip(face, lambda P: P[:, 2] - Jc["neck_01"][2] + .065)
-            T.scarf = "scarf" in PEOPLE[name]
-            wear(T)
-            face = T.face
-            if name in WORN_ON_HEAD:
-                headwear(T, h, *WORN_ON_HEAD[name])
-            hands = T.av({"Gardener_Male_01": "Male_Adult_03"}.get(who, who))
-            covered = any(p["mat"] == "ppl_hood" for p in T.parts)
-            mend(T, name)
-            c0, c1 = Jc["neck_01"], Jc["Head"]
-            if covered:                                                       # 두건 밑 머리통을 조금 줄여 천을 뚫지 않게
-                P = face["P"]
-                t = np.clip(np.maximum((P[:, 1] - c1[1] + .01) / .03, (P[:, 2] - c1[2] - .150) / .025), 0, 1)[:, None] * np.clip((P[:, 2:] - c1[2]) / .03, 0, 1)
-                o = c1 + [0, .01, .07]
-                P[:] = o + (P - o) * (1 - .13 * t)
-            if h.name == "Female_Adult_13":                                    # 앞머리 가닥을 뚫고 나오던 이마 위쪽을 들인다
-                P = face["P"]
-                o = c1 + [0, .01, .07]
-                P[:] = o + (P - o) * (1 - .06 * np.clip((P[:, 2:] - c1[2] - .125) / .025, 0, 1))
-            if "scarf" in PEOPLE[name]:
-                q = over(face, [p for p in T.parts if p["mat"] == "ppl_dress"], .012)
-                face["P"] = np.where(face["P"][:, 2:] < c1[2] - .03, q["P"], face["P"])
-            for i, p in enumerate([] if "scarf" in PEOPLE[name] else T.parts):  # 깃이 목살에 파묻히지 않게
-                if p["mat"] in ("ppl_leather",) or p.get("still"):
-                    continue
-                d = np.linalg.norm((p["P"] - c0) * [1, 1, .8], axis=1)
-                if covered:
-                    d = np.where(p["P"][:, 2] > c0[2] - .03, 0, d)
-                if (d < .17).any():
-                    q = over(p, [face], .008 if p["mat"] != "ppl_trim" else .012)
-                    w = np.clip((.18 - d) / .03, 0, 1)[:, None]
-                    p["P"] = p["P"] * (1 - w) + q["P"] * w
-            if T.gloves:
-                T.add(T.piece("gloves", T.gloves))
-            else:
-                p = corners(hands, hands.cls == "hand", bones, Jc, mat="skin_" + hands.name)
-                for s_, e_ in (("l", 1), ("r", -1)):
-                    a_, b_ = Jc["lowerarm_" + s_], Jc["hand_" + s_]
-                    x_ = (b_ - a_) / ((b_ - a_) @ (b_ - a_))
-                    p = clip(p, np.where(p["P"][:, 0] * e_ > 0, (p["P"] - a_) @ x_ - .80, 1))
-                T.add(p)
-            T.add(face)
-            if (h.cls == "opacity").any() and not covered and name not in WORN_ON_HEAD:
-                hair = corners(h, h.cls == "opacity", bones, Jc, mat="hair_" + name)
-                o = hair["P"] - (Jc["Head"] + [0, .02, .07])                       # 겹친 머리카락 판의 뒷면이 까맣게 지지 않게 빛을 머리 둥근 겉으로 받는다
-                o /= np.linalg.norm(o, axis=1, keepdims=True)
-                n = hair["N"] * np.sign((hair["N"] * o).sum(1, keepdims=True) + 1e-6)
-                hair["N"] = n * .45 + o * .55
-                t = hair["P"][hair["F"]]
-                back = (np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]) * o[hair["F"][:, 0]]).sum(1) < 0
-                hair["F"][back] = hair["F"][back][:, ::-1]
-                T.add(hair)
-                im = h.picture("opacity", "color").convert("RGBA").resize((1024, 1024), Image.LANCZOS)
-                al = np.asarray(im.getchannel("A")).copy()
-                if name in RINGS:                                              # 고리 귀걸이
-                    yy, xx = np.mgrid[0:1024, 0:1024] / 1024
-                    al[np.hypot(xx - RINGS[name][0], yy - RINGS[name][1]) < .046] = 0
-                im = mended(h.name, im.convert("RGB"), True).convert("RGBA")
-                im.putalpha(Image.fromarray(al))
-                (greyed(im, False) if grey else im).save(f"{out}/hair_{name}_diff.webp", quality=90, method=4)
-            im = T.skin_im
-            (greyed(im, True).convert("RGB") if grey else im).save(f"{out}/head_{name}_diff.jpg", quality=91)
-            h.picture("head", "normal").convert("RGB").resize((1024, 1024), Image.LANCZOS).save(f"{out}/head_{name}_nor.jpg", quality=91)
-            if not T.gloves:
-                for w in ("color", "normal"):
-                    im = hands.picture("body", w).convert("RGB").resize((512, 512), Image.LANCZOS)
-                    (warm(hands, im) if w == "color" else im).save(f"{out}/skin_{hands.name}_{'diff' if w == 'color' else 'nor'}.jpg", quality=91)
-            shade(T.parts)
-            glb = Glb(sk)
-            glb.person(name, T.parts, bones, binds)
-            glb.save(f"{out}/{name}.glb")
-            print(name, sum(len(p["F"]) for p in T.parts), "면", len({p["mat"] for p in T.parts}), "재질", flush=True)
+            one(T, sk, binds, out, name, PEOPLE[name], sex)
 
 
 def import_notes(out):
@@ -2032,7 +2132,7 @@ def import_notes(out):
         if not os.path.exists(f + ".import"):
             nor = f.endswith("_nor.jpg")
             open(f + ".import", "w").write('[remap]\n\nimporter="texture"\ntype="CompressedTexture2D"\n\n[deps]\n\n[params]\n\n'
-                                           'compress/mode=2\ncompress/high_quality=false\ncompress/normal_map=%d\nmipmaps/generate=true\nmipmaps/limit=-1\nprocess/fix_alpha_border=true\ndetect_3d/compress_to=0\n' % (1 if nor else 2))
+                                           'compress/mode=2\ncompress/high_quality=false\ncompress/normal_map=%d\nmipmaps/generate=true\nmipmaps/limit=-1\nprocess/fix_alpha_border=true\nprocess/size_limit=%d\ndetect_3d/compress_to=0\n' % (1 if nor else 2, (256 if nor and "skin_" in f else 512) if os.path.basename(f)[:5] in ("head_", "hair_", "skin_") else 0))      # 머리는 화면에서 100픽셀이 안 된다
 
 
 if __name__ == "__main__":
