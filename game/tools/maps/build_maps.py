@@ -25,6 +25,9 @@ import heama_maps
 import glim_maps
 import minster_maps
 import outer_maps
+import cog_maps
+import realm_maps
+import last_maps
 import hold_maps
 import grow
 import scenery
@@ -2078,7 +2081,7 @@ def _move_named(maps):
 
 def main():
     settle_maps.B = field_between.B = sys.modules[__name__]
-    maps = [field_01(), under_01(), *crypt_maps.build(sys.modules[__name__]), *deep_maps.build(sys.modules[__name__]), *minster_maps.build(sys.modules[__name__]), *outer_maps.build(sys.modules[__name__]), test_open(), *ash_rest.build(sys.modules[__name__]), *forest_maps.LAND.build('forest_maps'), *chain_maps.LAND.build('chain_maps'), *heama_maps.LAND.build('heama_maps'), *glim_maps.LAND.build('glim_maps'), spring_maps.build(sys.modules[__name__])] + abbey_maps.build(sys.modules[__name__]) + bulwark_maps.build(sys.modules[__name__]) + hold_maps.build(sys.modules[__name__])
+    maps = [field_01(), under_01(), *crypt_maps.build(sys.modules[__name__]), *deep_maps.build(sys.modules[__name__]), *minster_maps.build(sys.modules[__name__]), *outer_maps.build(sys.modules[__name__]), *realm_maps.build(sys.modules[__name__]), *last_maps.build(sys.modules[__name__]), test_open(), *ash_rest.build(sys.modules[__name__]), *forest_maps.LAND.build('forest_maps'), *chain_maps.LAND.build('chain_maps'), *heama_maps.LAND.build('heama_maps'), *glim_maps.LAND.build('glim_maps'), *cog_maps.LAND.build('cog_maps'), spring_maps.build(sys.modules[__name__])] + abbey_maps.build(sys.modules[__name__]) + bulwark_maps.build(sys.modules[__name__]) + hold_maps.build(sys.modules[__name__])
     for m in maps:
         grow.grow(m, maps)
     for m in maps:

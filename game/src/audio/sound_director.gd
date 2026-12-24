@@ -17,7 +17,7 @@ const POOL_2D := 20
 const MAX_EMITTERS := 14
 
 ## 바닥 재질(주인공 발소리): 지도 성격·구역 → r_hero 바닥 이름
-const SURFACE_THEME := {"crypt": "stone", "mine": "gravel", "vault": "ancient", "rift": "crystal", "abbey": "stone", "minster": "stone", "fort": "stone", "aqueduct": "stone", "shrine": "stone", "under": "stone"}
+const SURFACE_THEME := {"crypt": "stone", "mine": "gravel", "vault": "ancient", "rift": "crystal", "abbey": "stone", "minster": "stone", "fort": "stone", "aqueduct": "stone", "shrine": "stone", "foundry": "ancient", "cistern": "crystal", "tomb": "stone", "ember": "stone", "echo": "crystal", "seal": "ancient", "under": "stone"}
 const SURFACE_ZONE := {"z0": "stone", "z2": "grass", "z5": "grass", "z6": "grass", "z7": "gravel", "z9": "gravel", "z10": "stone"}
 ## 구역 → 바탕 소리 · 배경음
 const BED_ZONE := {"z0": "camp", "z1": "ruin_wall", "z2": "farm", "z3": "ruin_wall", "z4": "brazier", "z5": "field", "z6": "forest",
@@ -66,6 +66,9 @@ const SPICE := {
 	"dig": [["pebble", 3], ["rockfall_far", 1], ["pick", 2], ["crow", 1]],
 	"crypt": [["drip_cave", 3], ["rat", 2], ["chain", 1], ["stone", 2], ["whisper", 1], ["rumble", 1]],
 	"mine": [["drip_cave", 3], ["pebble", 3], ["pick", 1], ["rockfall_far", 1], ["rat", 1], ["creak", 1]],
+	"ember": [["creak", 2], ["pebble", 1], ["tick", 1]],
+	"echo": [["rumble", 2], ["pebble", 2], ["drip_cave", 1]],
+	"seal": [["creak", 1], ["pebble", 1], ["rumble", 1]],
 	"foundry": [["drip_cave", 2], ["steam", 2], ["tick", 2], ["rumble", 1], ["pebble", 1]],
 	"rift_whisper": [["whisper", 3], ["crystal", 1], ["rumble", 1], ["pebble", 1], ["drip_cave", 1]],
 	"rift_crystal": [["crystal", 3], ["whisper", 1], ["rumble", 1], ["pebble", 1], ["drip_cave", 1]],
@@ -74,7 +77,7 @@ const SPICE := {
 }
 ## 지도 성격 → 엔진 잔향(SFX·Voice 버스): [방 크기, 젖음]
 const REVERB := {"field": [0.35, 0.06], "camp": [0.4, 0.09], "crypt": [0.75, 0.24], "mine": [0.6, 0.2], "vault": [0.9, 0.26],
-	"rift": [0.95, 0.3], "abbey": [0.85, 0.22], "minster": [0.92, 0.26], "fort": [0.7, 0.2], "aqueduct": [0.88, 0.28], "shrine": [0.6, 0.16], "under": [0.65, 0.2], "abyss": [0.98, 0.3]}
+	"rift": [0.95, 0.3], "abbey": [0.85, 0.22], "minster": [0.92, 0.26], "fort": [0.7, 0.2], "aqueduct": [0.88, 0.28], "shrine": [0.6, 0.16], "foundry": [0.9, 0.26], "cistern": [0.92, 0.3], "tomb": [0.78, 0.22], "ember": [0.6, 0.16], "echo": [0.98, 0.34], "seal": [0.95, 0.3], "under": [0.65, 0.2], "abyss": [0.98, 0.3]}
 ## 적 몸 재질(맞는 소리)·처치 결
 const MATERIAL := {"husk": "husk", "beast": "flesh", "lunger": "husk", "brute": "stone", "dummy": "wood", "raider": "flesh",
 	"slaver": "metal", "thrall": "flesh", "miner": "husk", "crawler": "husk", "warden": "metal", "rift_beast": "crystal",
@@ -545,8 +548,8 @@ func _place() -> Array:
 	var m := world.map
 	if m.kind == "dungeon":
 		var th := m.theme
-		var bed: String = {"crypt": "crypt", "mine": "mine", "vault": "foundry", "abbey": "abbey", "minster": "abbey", "fort": "foundry", "aqueduct": "under", "shrine": "crypt", "under": "under", "tower": "tower_in"}.get(th, "")
-		var mus: String = {"crypt": "crypt", "mine": "mine", "vault": "foundry", "abbey": "crypt", "minster": "crypt", "fort": "foundry", "aqueduct": "mine", "shrine": "crypt", "under": "mine", "tower": "crypt"}.get(th, "")
+		var bed: String = {"crypt": "crypt", "mine": "mine", "vault": "foundry", "abbey": "abbey", "minster": "abbey", "fort": "foundry", "aqueduct": "under", "shrine": "crypt", "foundry": "foundry", "cistern": "under", "tomb": "crypt", "ember": "crypt", "echo": "mine", "seal": "crypt", "under": "under", "tower": "tower_in"}.get(th, "")
+		var mus: String = {"crypt": "crypt", "mine": "mine", "vault": "foundry", "abbey": "crypt", "minster": "crypt", "fort": "foundry", "aqueduct": "mine", "shrine": "crypt", "foundry": "foundry", "cistern": "mine", "tomb": "crypt", "ember": "crypt", "echo": "mine", "seal": "crypt", "under": "mine", "tower": "crypt"}.get(th, "")
 		if th == "rift":
 			bed = "rift_crystal" if m.id.ends_with("02") else "rift_whisper"
 			mus = bed

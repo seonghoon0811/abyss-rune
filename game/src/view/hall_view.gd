@@ -158,6 +158,13 @@ func build_roofs(mv: MapView, map: MapDef) -> void:
 	halls.clear()   # 자리마다 가림을 재지 않는다
 
 
+## 건물이 없는 던전의 문만 짓는다(도면 던전의 빗장 문·잠긴 문).
+func build_doors(mv: MapView, map: MapDef) -> void:
+	_mv = mv
+	for dr in map.doors:
+		_door(dr)
+
+
 func _link_near() -> void:
 	for hl in halls:
 		for o in halls:

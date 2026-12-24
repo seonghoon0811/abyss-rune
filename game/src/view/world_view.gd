@@ -645,8 +645,8 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"recall_done", &"portal_used":
 				_on_recall_arrive()
 			&"door_opened":
-				if map_view.halls != null:
-					map_view.halls.open_door(str(e["id"]), true)
+				if map_view.doors != null:
+					map_view.doors.open_door(str(e["id"]), true)
 			&"flag_set":
 				if map_view.halls != null:
 					map_view.halls.sync_fires(world, true)   # 큰 등불(g1.3.178)
@@ -1755,8 +1755,8 @@ func _rebuild_map() -> void:
 		if world.is_lamp_lit(str(mk["id"])):
 			map_view.light_lamp(str(mk["id"]), false)
 	_hall_k = 0.0
-	if map_view.halls != null:
-		map_view.halls.sync_doors(world)   # 이미 연 문(g1.3.178)
+	if map_view.doors != null:
+		map_view.doors.sync_doors(world)   # 이미 연 문(g1.3.178)
 	map_view.apply_holds(world)   # 되찾은 거점(g1.3.70)
 	map_view.sync_towers(world)
 	if map_view.inter_view != null:
@@ -1818,6 +1818,30 @@ func _rebuild_map() -> void:
 			_env.fog_light_color = Color(0.02, 0.015, 0.014)
 			amb = Color(0.54, 0.49, 0.5)
 			vol = Color(1.0, 0.86, 0.76)
+		"ember":   # 잿불 삼킨 균열: 등불 빛이 밴 재
+			_env.fog_light_color = Color(0.03, 0.02, 0.016)
+			amb = Color(0.56, 0.49, 0.45)
+			vol = Color(1.0, 0.86, 0.74)
+		"echo":   # 울리는 균열: 갉힌 룬 가루
+			_env.fog_light_color = Color(0.024, 0.018, 0.026)
+			amb = Color(0.54, 0.49, 0.55)
+			vol = Color(0.96, 0.88, 1.0)
+		"seal":   # 봉인된 하강로: 가라앉은 재
+			_env.fog_light_color = Color(0.02, 0.021, 0.025)
+			amb = Color(0.54, 0.55, 0.59)
+			vol = Color(0.95, 0.96, 1.0)
+		"foundry":   # 거상 공장: 식은 쇳물과 그을음
+			_env.fog_light_color = Color(0.026, 0.018, 0.012)
+			amb = Color(0.58, 0.52, 0.47)
+			vol = Color(1.0, 0.86, 0.72)
+		"cistern":   # 얼음 갇힌 저수조: 얼음이 되비추는 찬 김
+			_env.fog_light_color = Color(0.02, 0.028, 0.034)
+			amb = Color(0.5, 0.57, 0.63)
+			vol = Color(0.82, 0.95, 1.0)
+		"tomb":   # 왕실 묘역: 마른 흙먼지
+			_env.fog_light_color = Color(0.024, 0.02, 0.016)
+			amb = Color(0.57, 0.53, 0.48)
+			vol = Color(1.0, 0.92, 0.8)
 		"under":
 			# 젖은 흙·이끼 냄새 나는 서늘한 어둠(시안 c01·g01): 바탕빛은 흙 회갈, 볼륨 안개는 하늘 틈 빛줄기가 서게 조금 짙게
 			_env.fog_light_color = Color(0.018, 0.02, 0.02)

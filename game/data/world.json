@@ -411,7 +411,8 @@
       "kind": "dungeon",
       "name": "솔렌의 룬 대성당",
       "lv": "32~35",
-      "ready": false,
+      "map": "cathedral_01",
+      "sheets": ["cathedral_01", "cathedral_02", "cathedral_03", "cathedral_04"],
       "at": [
         880,
         90
@@ -430,7 +431,8 @@
       "kind": "hub",
       "name": "대공동 1 · 묻힌 외곽 도시",
       "lv": "34~42",
-      "ready": false,
+      "map": "glim_01",
+      "sheets": ["glim_01", "glim_02", "glim_03", "glim_04", "glim_05", "glim_06"],
       "at": [
         560,
         270
@@ -449,7 +451,8 @@
       "kind": "hub",
       "name": "대공동 2 · 고대 룬 기관 홀",
       "lv": "42~50",
-      "ready": false,
+      "map": "cog_01",
+      "sheets": ["cog_01", "cog_02", "cog_03", "cog_04", "cog_05", "cog_06"],
       "at": [
         560,
         480
@@ -494,7 +497,7 @@
       "kind": "dungeon",
       "name": "외곽 요새",
       "parent": "cavern1",
-      "ready": false,
+      "map": "fort_01",
       "lv": "36~39",
       "at": [
         420,
@@ -512,7 +515,7 @@
       "kind": "dungeon",
       "name": "잠긴 수로",
       "parent": "cavern1",
-      "ready": false,
+      "map": "aqueduct_01",
       "lv": "38~41",
       "at": [
         690,
@@ -530,7 +533,8 @@
       "kind": "dungeon",
       "name": "꺼진 빛 교단 성소",
       "parent": "cavern1",
-      "ready": false,
+      "map": "shrine_01",
+      "sheets": ["shrine_01", "shrine_02"],
       "lv": "40~43",
       "at": [
         440,
@@ -560,7 +564,7 @@
       "kind": "dungeon",
       "name": "거상 공장",
       "parent": "cavern2",
-      "ready": false,
+      "map": "foundry_01",
       "lv": "44~47",
       "at": [
         420,
@@ -578,7 +582,7 @@
       "kind": "dungeon",
       "name": "얼음 갇힌 저수조",
       "parent": "cavern2",
-      "ready": false,
+      "map": "cistern_01",
       "lv": "46~49",
       "at": [
         700,
@@ -596,7 +600,7 @@
       "kind": "dungeon",
       "name": "무너진 왕실 묘역",
       "parent": "cavern2",
-      "ready": false,
+      "map": "tomb_01",
       "lv": "48~51",
       "at": [
         560,
@@ -652,7 +656,7 @@
       "kind": "rift",
       "name": "잿불 삼킨 균열",
       "lv": "59~65",
-      "ready": false,
+      "map": "rift_03",
       "at": [
         630,
         300
@@ -671,7 +675,7 @@
       "kind": "rift",
       "name": "울리는 균열",
       "lv": "64~70",
-      "ready": false,
+      "map": "rift_04",
       "at": [
         860,
         300
@@ -689,7 +693,7 @@
       "layer": "rift",
       "kind": "seal",
       "name": "봉인된 하강로",
-      "ready": false,
+      "map": "seal_01",
       "at": [
         500,
         515
@@ -1049,12 +1053,12 @@
   "zones": {
     "ash_01": {"z0": [1, 1], "z13": [1, 1], "w_ham": [1, 3], "w_north": [1, 3], "w_south": [1, 3], "w_mill": [3, 5], "w_orch": [3, 5], "w_hunt": [3, 5], "w_bridge": [4, 5], "w_war": [5, 6], "w_beacon": [5, 6], "w_burn": [5, 6], "w_post": [5, 6], "w_east": [6, 8]},
     "ash_02": {"z11": [5, 5], "m_light": [5, 5], "m_cross": [6, 7], "m_past": [6, 8], "m_farm": [6, 8], "m_pilg": [6, 8], "m_reed": [7, 9], "m_gate": [7, 9], "m_wall": [8, 10], "m_hill": [8, 10], "m_cart": [9, 11]},
-    "glim_01": {"g_lift": [34, 35], "g_dark": [34, 36], "g_town": [35, 35], "g_shrine": [38, 41]},
-    "glim_02": {"g_dark": [34, 36], "g_town": [35, 35], "g_road": [36, 38], "g_mush": [35, 37]},
-    "glim_03": {"g_town": [35, 35], "g_road": [36, 38], "g_fort": [36, 38], "g_fallen": [38, 40]},
-    "glim_04": {"g_dark": [34, 36], "g_shrine": [38, 41], "g_mush": [35, 37]},
-    "glim_05": {"g_dark": [34, 36], "g_town": [35, 35], "g_mush": [35, 37], "g_aque": [37, 39]},
-    "glim_06": {"g_fort": [36, 38], "g_aque": [37, 39], "g_fallen": [38, 40]},
+    "cog_01": {"j_camp": [42, 42], "j_line": [42, 44], "j_lift": [43, 45]},
+    "cog_02": {"j_line": [42, 44], "j_foundry": [43, 45], "j_quiet": [45, 47]},
+    "cog_03": {"j_foundry": [43, 45], "j_chain": [44, 46], "j_quiet": [45, 47]},
+    "cog_04": {"j_lift": [43, 45], "j_cold": [45, 47]},
+    "cog_05": {"j_line": [42, 44], "j_lift": [43, 45], "j_cold": [45, 47], "j_quiet": [45, 47]},
+    "cog_06": {"j_chain": [44, 46], "j_quiet": [45, 47], "j_tomb": [47, 49]},
     "wood_01": {"t_gate": [19, 20], "t_glow": [19, 21], "t_blue": [20, 20], "t_hunt": [20, 22]},
     "wood_02": {"t_gate": [19, 20], "t_blue": [20, 20], "t_hunt": [20, 22]},
     "wood_03": {"t_glow": [19, 21], "t_giant": [20, 22], "t_spring": [21, 22], "t_ridge": [23, 24]},
@@ -1078,6 +1082,12 @@
     "hama_08": {"k_street": [27, 29], "k_back": [28, 29], "k_glass": [29, 31], "k_shore": [29, 30], "k_fold": [32, 33], "k_leave": [29, 31]},
     "hama_09": {"k_slope": [31, 32], "k_dig": [29, 31], "k_fold": [32, 33], "k_tw2": [30, 32]},
     "hama_10": {"k_fold": [32, 33], "k_tw2": [30, 32], "k_leave": [29, 31]},
+    "glim_01": {"g_lift": [34, 35], "g_dark": [34, 36], "g_town": [35, 35], "g_shrine": [38, 41]},
+    "glim_02": {"g_dark": [34, 36], "g_town": [35, 35], "g_road": [36, 38], "g_mush": [35, 37]},
+    "glim_03": {"g_town": [35, 35], "g_road": [36, 38], "g_fort": [36, 38], "g_fallen": [38, 40]},
+    "glim_04": {"g_dark": [34, 36], "g_shrine": [38, 41], "g_mush": [35, 37]},
+    "glim_05": {"g_dark": [34, 36], "g_town": [35, 35], "g_mush": [35, 37], "g_aque": [37, 39]},
+    "glim_06": {"g_fort": [36, 38], "g_aque": [37, 39], "g_fallen": [38, 40]},
     "ash_03": {"n_forest": [5, 7], "n_hunt": [6, 8], "n_ford": [5, 7], "n_wind": [6, 8], "n_field": [3, 5], "z12": [5, 5]},
     "ash_04": {"c_barr": [10, 12], "c_keep": [11, 13], "c_north": [11, 13], "c_town": [9, 12]},
     "ash_05": {"b_craft": [10, 12], "b_braz": [11, 13], "b_crypt": [13, 15], "b_out": [11, 13]},

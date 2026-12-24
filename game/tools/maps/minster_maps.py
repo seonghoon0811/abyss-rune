@@ -51,6 +51,9 @@ class Minster(Deep):
 
     def spot(self, id, x, y, name, **kw): self.mark(id, 'spot', self.at(x, y), name=name, **kw)
 
+    def bolt(self, id, x, y, deg, w, name, say, frm):               # 안쪽(frm)에서만 여는 문: 끝까지 간 뒤 들머리로 돌아오는 지름길. deg 0 = 옆으로 지나감 · 90 = 위아래
+        self.door(id, self.at(x, y), deg, w, 'back', name, say, frm=self.at(*frm))
+
     def finish(self, id, n, name, spawn, faction, **kw):
         d = self.done(id, name, '지하' if n > 2 else '지상', ABOUT[n], faction, '', spawn, **kw)
         d['_note'] = 'build_maps.py(minster_maps.py)로 만든 파일'; d.pop('law', None)

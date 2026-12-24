@@ -9,7 +9,7 @@ import sys
 import build_maps as b
 import field_index
 
-LANDS = ('forest_maps', 'chain_maps', 'heama_maps', 'glim_maps')      # 틀(trail_land)로 짓는 지역 파일
+LANDS = ('forest_maps', 'chain_maps', 'heama_maps', 'glim_maps', 'cog_maps')      # 틀(trail_land)로 짓는 지역 파일
 
 
 def path(i):

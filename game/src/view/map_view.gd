@@ -12,7 +12,7 @@ extends Node3D
 ## look → 바닥 높이. 겹치는 바닥끼리 깜빡이지 않게 층을 나눈다.
 const LOOKS := {
 	"grass": 0.00, "farm": 0.004, "stone": 0.012, "ash": 0.002, "char": 0.005, "trail": 0.02, "road": 0.03, "crypt": 0.0,
-	"yard": 0.001, "glowmoss": 0.001, "dig": 0.003, "wood": 0.0005, "canyon": 0.0005, "hama": 0.0005, "hamaway": 0.024, "glim": 0.0005, "glimway": 0.024, "span": 0.0, "mine": 0.0, "vault": 0.0, "minster": 0.0, "fort": 0.0, "aqueduct": 0.0, "shrine": 0.0, "rift": 0.0,
+	"yard": 0.001, "glowmoss": 0.001, "dig": 0.003, "wood": 0.0005, "canyon": 0.0005, "hama": 0.0005, "hamaway": 0.024, "glim": 0.0005, "glimway": 0.024, "cog": 0.0005, "cogfrost": 0.001, "cogway": 0.024, "foundry": 0.0, "cistern": 0.0, "tomb": 0.0, "ember": 0.0, "echo": 0.0, "seal": 0.0, "span": 0.0, "mine": 0.0, "vault": 0.0, "minster": 0.0, "fort": 0.0, "aqueduct": 0.0, "shrine": 0.0, "rift": 0.0,
 	"hall": 0.009, "cave": 0.0015, "cavegrass": 0.0, "ancient": 0.006,   # g1.3.126 지하 필드
 }
 const DIST_CELL := 2.0          ## 가장자리 거리장 칸 크기(m)
@@ -24,7 +24,7 @@ const TREES := ["dead_tree_a", "dead_tree_b", "dead_tree_c"]
 const PINES := ["dead_pine_a", "dead_pine_b", "dead_pine_c"]   ## 숲 가장자리를 빽빽하게 메우는 죽은 침엽수(g1.2.2)
 const ROCKS_BIG := ["rock_dark_a", "rock_dark_b", "boulder_big"]
 const CRAGS := ["crag_a", "crag_b", "crag_c"]   ## 땅에서 드러난 켜진 암반(12-23, heap_kit). 바위 턱은 이것으로 잇는다 — 낱돌을 세워 늘어놓으면 이빨처럼 보였다
-const STYLES := ["rocks", "forest", "ruin", "cliff", "camp", "town", "farm", "cave", "hall", "bank", "wood", "canyon", "city", "hang"]   # hall = 건물 벽(HallView, g1.3.178) · g1.3.131 cave = 지하 필드 지층 벽   ## 가장자리 꾸밈 방식(MapShape.edge), 번호 = 거리장 칸 값
+const STYLES := ["rocks", "forest", "ruin", "cliff", "camp", "town", "farm", "cave", "hall", "bank", "wood", "canyon", "city", "hang", "cog"]   # hall = 건물 벽(HallView, g1.3.178) · g1.3.131 cave = 지하 필드 지층 벽   ## 가장자리 꾸밈 방식(MapShape.edge), 번호 = 거리장 칸 값
 ## g1.3.129 R1 잿빛 폐허(월드 설계 v2 8장 · 시안 a01): 성읍(town) = 무너진 집·성문 터 고리·룬 등탑·우물,
 ## 농가(farm) = 말라 죽은 밭·부서진 울타리·짚더미·외딴 맨가지 나무. 숲(forest)은 북쪽 숲 어귀(R2 문)에만.
 ## g1.3.131: 집·등·우물·아치는 잿빛 황혼 시대 양식(둥근 돔 집·판 지붕 긴 농가 — 주운 고대 석판·합금판, 재 벽돌·석회 회벽).
@@ -104,6 +104,7 @@ var nav: NavGrid
 var kit := EnvKit.new()
 var below: MapDef                    ## 등탑 위에서 내려다보이는 아래 지도(g1.3.178) — 짓기 전에 WorldView가 넣는다
 var halls: HallView                  ## 안팎이 한 지도인 건물(g1.3.178) — 없으면 null
+var doors: HallView                  ## 문을 그리는 것: 건물이 있으면 halls, 없으면 문만 지은 것 — 문도 없으면 null
 var crypt_view: CryptView            ## 묘소의 관·종(g1.3.336)
 var inter_view: InteractView          ## 탐험 상호작용 그림(g1.3.126)
 var cam_dir := Vector2(0, 1)   ## 땅 위에서 본 '카메라 쪽' 방향(지도 좌표, y = 남쪽). 카메라 yaw로 정한다
@@ -158,6 +159,7 @@ func build_steps(m: MapDef, grid: NavGrid) -> Array[Callable]:
 	_houses.clear()
 	_marks.clear()
 	halls = null
+	doors = null
 	if not m.buildings.is_empty():
 		halls = HallView.new()
 		halls.prepare(m)
@@ -194,6 +196,11 @@ func _step_paving() -> void:
 func _step_halls() -> void:
 	if halls != null:
 		halls.build(self, map)
+		doors = halls
+	elif not map.doors.is_empty():
+		doors = HallView.new()
+		add_child(doors)
+		doors.build_doors(self, map)
 
 
 func _step_roads() -> void:
@@ -1114,7 +1121,7 @@ func _edge_band(p: Vector2, d: float, style: String, low: bool) -> void:
 					_vr.randf_range(0.4, 0.9), _vr.randf_range(0, TAU), -0.1)
 		"wood":
 			_wood_band(p, d, low, r)
-		"canyon", "city", "hang":
+		"canyon", "city", "hang", "cog":
 			_wall_kit_band(p, style, low, r)
 		"town":
 			_town_band(p, d, low, r)
@@ -1167,6 +1174,9 @@ const WALL_KITS := {
 	# 잔광 도시: 천장에서 내려온 집이 길을 막는다. 밑동이 바닥에 닿을락 말락 하고 켜진 창만 어둠에 뜬다
 	"hang": {"walls": ["gl_row_a", "gl_row_b", "gl_row_a", "gl_row_c"], "wide": [10.0, 11.6], "every": 9.4, "back": ["gl_block"], "low": ["gl_low", "gl_low", "cave_rock_b"], "side": ["gl_row_c"],
 		"side_tall": [4.6, 6.4], "ground": "hang_outer", "rock": Color(0.42, 0.43, 0.46)},
+	# 룬 기관 홀: 멈춘 기관이 벽이다. 톱니 틀과 관과 부품 선반이 길을 따라 이어지고 그 너머로 굵은 기둥이 어둠 위로 오른다
+	"cog": {"walls": ["cg_row_a", "cg_row_b", "cg_row_c", "cg_row_b"], "wide": [10.0, 11.2], "every": 9.4, "back": ["cg_pylon"], "low": ["cg_low", "cg_low", "cg_parts"], "side": ["cg_row_c"],
+		"side_tall": [4.2, 6.0], "ground": "cog_outer", "rock": Color(0.44, 0.42, 0.4)},
 }
 const WOODS := ["wd_tree_a", "wd_tree_b", "wd_tree_c"]
 
@@ -2312,6 +2322,19 @@ const HALLS := {
 		"edge": [[0.46, "kp_pipes", 0.72, 0.85, 0.5], [0.12, "kp_valve", 0.8, 0.95, 0.4], [0.1, "glow_shrooms", 0.8, 1.2, -0.3]]},
 	"shrine": {"wall": [Color(0.38, 0.37, 0.4), 70.0, 0.14, Vector2(2.8, 1.4), 0.02, 0.06], "back": Color(0.2, 0.195, 0.21), "pillar": "kp_stub", "low": "rubble_b", "fire": "",
 		"edge": [[0.55, "kp_drape", 0.74, 0.88, 0.4], [0.12, "kp_wicks", 0.7, 0.85, 0.35]]},
+	"foundry": {"wall": [Color(0.5, 0.46, 0.42), 80.0, 0.24, Vector2(4.0, 2.0), 0.02, 0.05], "back": Color(0.24, 0.225, 0.21), "pillar": "fy_pillar", "low": "cg_low", "fire": "ember",
+		"edge": [[0.5, "fy_bay", 0.68, 0.78, 0.5], [0.14, "cg_arm", 0.9, 1.1, -0.6]]},
+	"cistern": {"wall": [Color(0.5, 0.56, 0.6), 92.0, 0.2, Vector2(3.0, 1.5), 0.02, 0.06], "back": Color(0.26, 0.29, 0.31), "pillar": "cs_pillar", "low": "cave_rock_b", "fire": "rune",
+		"edge": [[0.62, "cs_bay", 0.72, 0.84, 0.5]]},
+	"tomb": {"wall": [Color(0.52, 0.47, 0.41), 84.0, 0.26, Vector2(2.6, 1.3), 0.018, 0.05], "back": Color(0.25, 0.23, 0.2), "pillar": "tb_pillar", "low": "rubble_b", "fire": "ember",
+		"edge": [[0.66, "tb_bay", 0.7, 0.8, 0.45]]},
+	# 7막: 재로 된 거리(집 앞면이 이어진다) · 룬을 갉아 판 굴(벌집 벽) · 봉인을 만든 이들의 큰 돌판
+	"ember": {"wall": [Color(0.44, 0.4, 0.38), 82.0, 0.14, Vector2(2.8, 1.4), 0.012, 0.03], "back": Color(0.22, 0.2, 0.195), "pillar": "em_pillar", "low": "rubble_b", "fire": "ember",
+		"edge": [[0.8, "em_bay", 0.82, 0.95, 0.45]]},
+	"echo": {"wall": [Color(0.42, 0.37, 0.41), 80.0, 0.2, Vector2(3.0, 1.6), 0.02, 0.06], "back": Color(0.21, 0.18, 0.205), "pillar": "ec_pillar", "low": "cave_rock_b", "fire": "rune",
+		"edge": [[0.6, "ec_bay", 0.75, 0.95, 0.4]]},
+	"seal": {"wall": [Color(0.45, 0.46, 0.49), 88.0, 0.14, Vector2(4.0, 2.2), 0.012, 0.03], "back": Color(0.24, 0.245, 0.26), "pillar": "ec_pillar", "low": "rubble_b", "fire": "ember",
+		"edge": [[0.72, "sl_bay", 0.72, 0.82, 0.45]]},
 }
 
 
@@ -2335,7 +2358,7 @@ func _build_dungeon_shell() -> void:
 			rough = 0.75
 		"vault":
 			mat = kit.block_wall("stone_block", Color(0.5, 0.5, 0.55), 62.0, 0.25, Vector2(2.7, 1.42), 0.012, 0.03)   # 틈이 거의 안 보이게 맞춘 큰 판돌
-		"minster", "fort", "aqueduct", "shrine":
+		"minster", "fort", "aqueduct", "shrine", "foundry", "cistern", "tomb", "ember", "echo", "seal":
 			var w: Array = HALLS[map.theme]["wall"]
 			mat = kit.block_wall("stone_block", w[0], w[1], w[2], w[3], w[4], w[5])
 			back = kit.wall("rock", HALLS[map.theme]["back"])
@@ -2545,7 +2568,7 @@ func _build_crypt_edges() -> void:
 ## 라스트 에포크의 '구역마다 하나의 성격' → 지하 하나에 재질·빛 색 하나.
 func _build_theme_dressing() -> void:
 	match map.theme:
-		"mine", "vault", "minster", "fort", "aqueduct", "shrine", "rift":
+		"mine", "vault", "minster", "fort", "aqueduct", "shrine", "foundry", "cistern", "tomb", "ember", "echo", "seal", "rift":
 			pass
 		_:
 			_build_crypt_edges()
@@ -2578,7 +2601,7 @@ func _build_theme_dressing() -> void:
 				_mine_edge(p, n_out, inward, face_yaw, along, roll)
 			"vault":
 				_vault_edge(p, n_out, inward, face_yaw, along, roll)
-			"minster", "fort", "aqueduct", "shrine":
+			"minster", "fort", "aqueduct", "shrine", "foundry", "cistern", "tomb", "ember", "echo", "seal":
 				_hall_edge(p, n_out, face_yaw, roll)
 			"rift":
 				_rift_edge(p, n_out, inward, face_yaw, along, roll)
@@ -2847,7 +2870,7 @@ func _theme_block(b: MapShape, kind: String) -> bool:
 					_place_batch("crystal_cluster_a", b.center, b.r * 1.8, -1.0, _vr.randf_range(0, TAU), -0.05)
 					_pools.append(Vector4(b.center.x, b.center.y, b.r + 1.8, 101.0))
 			return true
-		"minster", "fort", "aqueduct", "shrine":
+		"minster", "fort", "aqueduct", "shrine", "foundry", "cistern", "tomb", "ember", "echo", "seal":
 			if kind == "pillar":
 				_place_sunk(HALLS[map.theme]["pillar"], b.center, b.r / 1.15, _vr.randf_range(0, TAU))
 			return true
@@ -3231,7 +3254,7 @@ func _build_roads() -> void:
 
 ## 땅 꾸밈(g1.2.0): 마른 풀 포기·작은 돌을 바닥 look별 밀도로 흩뿌린다(잡음으로 무리 지게). 묶음·그림자 없음.
 ## 풀은 걷는 곳 가장자리(벽·바위 밑)에 더 많다 — 발길이 안 닿는 곳. 야영지 마당·길 가운데는 거의 없다.
-const SCATTER := {"grass": 0.85, "farm": 0.45, "ash": 0.4, "stone": 0.25, "trail": 0.18, "road": 0.08, "yard": 0.12, "glowmoss": 0.7, "dig": 0.15, "wood": 0.0, "canyon": 0.0, "hama": 0.0, "hamaway": 0.0, "glim": 0.0, "glimway": 0.0, "span": 0.0}
+const SCATTER := {"grass": 0.85, "farm": 0.45, "ash": 0.4, "stone": 0.25, "trail": 0.18, "road": 0.08, "yard": 0.12, "glowmoss": 0.7, "dig": 0.15, "wood": 0.0, "canyon": 0.0, "hama": 0.0, "hamaway": 0.0, "glim": 0.0, "glimway": 0.0, "cog": 0.0, "cogway": 0.0, "cogfrost": 0.0, "span": 0.0}
 
 func _build_scatter() -> void:
 	if map.kind != "field" or not scatter:
@@ -4646,6 +4669,18 @@ func _prop_light(model: String, pr: Dictionary, at: Vector2, yaw: float) -> void
 		_light(root, Vector3(0, 1.75, 0), Color(1.0, 0.66, 0.34), 1.5, 11.0, true)
 	elif model == "kp_basin":
 		_light(root, Vector3(0, 0.9, 0), Color(1.0, 0.45, 0.2), 0.7, 6.0, true)
+	elif model in ["cg_tent", "tb_king"]:
+		_light(root, Vector3(0.8, 0.8, 0.9), Color(1.0, 0.7, 0.36), 0.7, 6.5, true)   # 바닥에 내려놓은 등 하나
+	elif model in ["em_house", "em_fire"]:
+		_light(root, Vector3(0.95, 2.1, 1.0) if model == "em_house" else Vector3(0, 0.9, 0.3), Color(1.0, 0.68, 0.36), 1.0, 9.0, true)   # 문 위에 켜진 등
+	elif model == "em_window":
+		_light(root, Vector3(0, 2.6, 2.4), Color(1.0, 0.74, 0.42), 1.3, 13.0, true)
+	elif model == "em_swallow":
+		_light(root, Vector3(0, 1.9, 0.6), Color(1.0, 0.5, 0.22), 0.9, 9.0, true)
+	elif model == "sl_seal":
+		_light(root, Vector3(0, 1.6, 0), Color(1.0, 0.72, 0.42), 0.8, 11.0, true)
+	elif model == "fy_furnace":
+		_light(root, Vector3(0, 1.0, 3.2), Color(1.0, 0.46, 0.18), 1.0, 8.0, true)
 	elif model == "gl_conduits":
 		_light(root, Vector3(1.0, 2.8, 0.9), RUNE_GOLD, 0.8, 7.0, false)
 	elif model == "gl_signal":

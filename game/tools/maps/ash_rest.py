@@ -189,8 +189,8 @@ def pack(s, i, at, kind, name, **kw):
     s.markers.append(dict(id=i, type='reward', reward=kind, at=[float(at[0]), float(at[1])], name=name, **kw))
 
 
-def exit_(s, i, to, at, name, look=None, arrive=None, r=2.0):
-    m = dict(id=i, type='exit', to=to, at=[float(at[0]), float(at[1])], r=r, name=name)
+def exit_(s, i, to, at, name, look=None, arrive=None, r=2.0, **kw):
+    m = dict(id=i, type='exit', to=to, at=[float(at[0]), float(at[1])], r=r, name=name, **kw)
     if arrive:
         m['arrive'] = arrive
     if look:
@@ -369,6 +369,9 @@ def south(s, P):
     P.zone(s, 's_cliff', '깎인 벼랑길', (1600, 400, 1930, 610), 'cliff', B_, [12, 14], 12, 'crow', edge='rocks', cover='gravel')
     P.zone(s, 's_hole', '꺼진 구멍', (1100, 690, 1470, 890), 'cliff', D_, [8, 10], 12, 'river', edge='rocks', cover='moss')
     P.zone(s, 's_burn', '불탄 산등성이', (1100, 350, 1700, 890), 'burnt', B_, [9, 12], 22, 'burnt', crop=('char',), cover='gravel')
+    # 서쪽 골짜기 움막(q_c01 돌려보낸 편지): 성채를 나온 병사가 혼자 산다. 사람과 편지는 이야기 쪽이 놓는다
+    s.puts([('fw_hut', 0, 0, 45, 2.5, 2.6), ('firewood', 3.8, 1.6, 20, .8, .8), ('hide_rack', -4.2, 2.6, 70, .8, 1.8), ('traveler_pack', 2.6, 4.2, 30, .5, .6)], (1134, 612))
+    s.markers.append(dict(id='valley_hut', type='spot', at=[1137.4, 615.4], name='골짜기 움막')), s.taken.append(Point(1135, 613).buffer(7))
     # 목책: 여덟 모 말뚝 담. 북서·남동 문은 상단길, 남쪽 담 밑이 헐겁다
     x, y = 1534.0, 526.0
     ring = [(x - 46, y - 22), (x - 26, y - 40), (x + 28, y - 40), (x + 50, y - 20), (x + 50, y + 24), (x + 30, y + 42), (x - 28, y + 42), (x - 46, y + 24), (x - 46, y - 22)]

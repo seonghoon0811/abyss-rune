@@ -156,6 +156,22 @@ PLAN.update({'fort_01': dict(f1=('post', 13), f3=('post', 14), f4=('post', 13), 
              'shrine_01': dict.fromkeys(('s1', 's2', 's3', 's4', 's5', 's6'), ('vow', 12)), 'shrine_02': dict.fromkeys(('h1', 'h7', 'h8', 'h9', 'h10', 'h11', 'h12'), ('vow', 13))})
 WIDE.update(kp_bunk=1.6, gl_wagon_empty=3.0, gl_boat=1.7, gl_low=1.5, gl_shoes=1.9, gl_snuffed=1.8, kp_pallet=2.2, kp_shallow=3.0)
 
+# 기관 홀의 던전 셋(12-24 realm_kit): 공장은 버린 부품과 쇠팔, 저수조는 언 바닥과 뗏목, 묘역은 관
+RECIPES['works5'] = [[('cg_low', 0, 0, 0, 3.0)], [('cg_parts', 0, 0, 0, None)], [('cg_arm', 0, 0, 0, None), ('cg_low', 2.0, .8, 40, 2.2)], [('cg_low', 0, 0, 90, 2.4), ('crate', 1.8, .3, 20, .9)]]
+RECIPES['frozen'] = [[('cs_ice', 0, 0, 0, None)], [('cs_raft', 0, 0, 30, None)], [('cs_ice', 0, 0, 90, None), ('crate', .6, .3, 20, .9)], [('cg_low', 0, 0, 0, 2.6)]]
+RECIPES['graves'] = [[('tb_open', 0, 0, 0, None)], [('tb_coffin', 0, 0, 0, None)], [('rubble_b', 0, 0, 0, 2.4), ('tb_coffin', 2.6, .6, 12, None)]]
+PLAN.update({'foundry_01': dict.fromkeys(('y1', 'y2', 'y3', 'y4', 'y6', 'y7', 'y8', 'y10', 'y11'), ('works5', 13)),
+             'cistern_01': dict.fromkeys(('c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10', 'c11', 'c12'), ('frozen', 13)),
+             'tomb_01': dict(t1=('graves', 14), t4=('graves', 14), t7=('graves', 15), t10=('graves', 14))})
+
+# 7막의 땅(12-24 last_kit): 거리는 가판과 식탁, 굴은 껍질과 알집과 창
+RECIPES['evening'] = [[('em_bread', 0, 0, 0, None)], [('em_table', 0, 0, 0, None)], [('em_signs', 0, 0, 0, None), ('crate', 1.6, .3, 20, .9)], [('barrel', 0, 0, 0, .75), ('crate', 1.1, .3, 30, .9), ('sacks', -1.4, .4, 0, None)]]
+RECIPES['gnawed'] = [[('ec_husks', 0, 0, 0, None)], [('ec_eggs', 0, 0, 0, None), ('ec_husks', 2.2, .9, 60, None)], [('ec_spears', 0, 0, 0, None)], [('ec_husks', 0, 0, 120, None), ('cave_rock_b', 2.0, .4, 40, 1.8)]]
+PLAN.update({'rift_03': dict.fromkeys(('e1', 'e2', 'e3', 'e4', 'e5'), ('evening', 14)), 'rift_03_f2': dict.fromkeys(('e6', 'e7', 'e8', 'e9', 'e10'), ('evening', 14)), 'rift_03_f3': dict.fromkeys(('e14', 'e15', 'e15b'), ('evening', 14)),
+             'rift_04': dict.fromkeys(('o1', 'o2', 'o3', 'o4', 'o5', 'o6'), ('gnawed', 13)), 'rift_04_f2': dict.fromkeys(('o7', 'o8', 'o10', 'o11', 'o12'), ('gnawed', 13)), 'rift_04_f3': dict.fromkeys(('o13', 'o14', 'o15'), ('gnawed', 14))})
+WIDE.update(em_bread=1.6, em_table=1.6, em_signs=1.3, ec_husks=2.0, ec_eggs=1.6, ec_spears=1.9)
+WIDE.update(cg_low=1.6, cg_parts=2.0, cg_arm=1.2, cs_ice=2.9, cs_raft=2.1, tb_open=1.7, tb_coffin=1.4)
+
 
 def shape(s):
     if s['shape'] == 'circle':

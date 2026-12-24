@@ -57,6 +57,25 @@ const MATS := {
 	"kp_water": {"color": Color(0.24, 0.36, 0.4), "metal": 0.3, "rough": 0.08},
 	"kp_pool": {"color": Color(0.075, 0.095, 0.1), "metal": 0.35, "rough": 0.07, "dark_ok": true},
 	"kp_hood": {"alb": 70, "tex": "canvas", "uv": 0.8, "tint": Color(0.3, 0.285, 0.31), "sat": 0.2},
+	# 룬 기관 홀(cog_kit)과 그 던전 셋(realm_kit): 검은 통돌 · 닳은 놋쇠 · 그을은 쇠 · 서리와 얼음 · 묘역의 흙빛 돌
+	"cg_stone": {"alb": 88, "uvtex": "ancient_stone", "tint": Color(0.37, 0.365, 0.365), "sat": 0.14, "grime": 0.7, "dust": 0.25},
+	"cg_brass": {"alb": 98, "uvtex": "ancient_alloy", "tint": Color(0.52, 0.41, 0.26), "sat": 0.42, "grime": 0.75},
+	"cg_soot": {"alb": 80, "uvtex": "ancient_alloy", "tint": Color(0.34, 0.33, 0.32), "sat": 0.14, "grime": 0.8},
+	"cg_frost": {"color": Color(0.62, 0.68, 0.71), "rough": 0.7},
+	"cs_ice": {"color": Color(0.4, 0.5, 0.55), "metal": 0.1, "rough": 0.16},
+	"cs_deep": {"color": Color(0.16, 0.235, 0.27), "metal": 0.2, "rough": 0.06},
+	"cs_clear": {"color": Color(0.44, 0.56, 0.62, 0.34), "metal": 0.1, "rough": 0.08, "clear": true},
+	"cs_man": {"color": Color(0.17, 0.165, 0.165), "rough": 0.7, "dark_ok": true},
+	# 7막의 땅 셋(last_kit): 재로 빚은 집 · 갉힌 껍데기 · 봉인의 돌과 못
+	"em_wall": {"alb": 92, "uvtex": "ancient_stone", "tint": Color(0.46, 0.415, 0.39), "sat": 0.16, "grime": 0.8, "dust": 0.45},
+	"em_burnt": {"alb": 74, "uvtex": "ancient_stone", "tint": Color(0.3, 0.275, 0.265), "sat": 0.12, "grime": 0.7, "dust": 0.3},
+	"em_skin": {"color": Color(0.52, 0.42, 0.36), "rough": 0.75},
+	"ec_shell": {"color": Color(0.31, 0.22, 0.16), "rough": 0.42},
+	"ec_wing": {"color": Color(0.5, 0.43, 0.33), "rough": 0.5},
+	"sl_stone": {"alb": 92, "uvtex": "ancient_stone", "tint": Color(0.42, 0.43, 0.46), "sat": 0.16, "grime": 0.7, "dust": 0.3},
+	"sl_nail": {"alb": 104, "uvtex": "ancient_alloy", "tint": Color(0.5, 0.48, 0.45), "sat": 0.2, "grime": 0.6},
+	"tb_stone": {"alb": 96, "uvtex": "ancient_stone", "tint": Color(0.47, 0.43, 0.375), "sat": 0.22, "grime": 0.7, "dust": 0.35},
+	"tb_lid": {"alb": 116, "uvtex": "ancient_stone", "tint": Color(0.56, 0.52, 0.46), "sat": 0.2, "grime": 0.5, "dust": 0.45},
 	"gl_stem": {"color": Color(0.42, 0.38, 0.32), "rough": 0.8},
 	"gl_cap": {"color": Color(0.32, 0.22, 0.165), "rough": 0.6},
 	"gl_capglow": {"color": Color(0.36, 0.46, 0.4), "emit": Color(0.4, 0.75, 0.6), "energy": 0.6},
@@ -239,7 +258,9 @@ const MODEL_SAT := {
 }
 
 ## 플레이어를 가릴 만큼 큰 모델 → 가림 처리 재질을 쓸 수 있다(배치할 때 occ = true).
-const TALL := ["kp_bay", "kp_bunk", "kp_mirror", "kp_lever", "kp_sample", "kp_pipes", "kp_valve", "kp_upfall", "kp_drape", "kp_wicks", "kp_cell", "kp_chart", "kp_tower", "kp_post", "kp_riser", "kp_stub", "kp_pots", "gl_row_a", "gl_row_b", "gl_row_c", "gl_block", "gl_biglamp", "gl_streetlamp", "gl_wellgrate", "gl_ladder", "gl_stall", "gl_conduits", "gl_sluice", "gl_fortgate", "gl_signal", "gl_names", "gl_hut", "gl_fallen",
+const TALL := ["fw_post", "fw_hut", "em_bay", "em_pillar", "em_house", "em_nodoor", "em_upside", "em_bread", "em_window", "em_signs", "ec_bay", "ec_pillar", "ec_spears", "ec_mural", "ec_name", "ec_hive", "sl_chain", "sl_cut", "sl_nail", "sl_bay",
+	"cg_row_a", "cg_row_b", "cg_row_c", "cg_back", "cg_arm", "cg_pylon", "cg_frame", "cg_horn", "cg_gate", "cg_reason", "cg_tent", "cg_tally", "cg_finger", "fy_bay", "fy_pillar", "fy_hand", "fy_palm", "fy_furnace", "fy_hung", "fy_mold", "fy_shoulder", "fy_board", "cs_bay", "cs_pillar", "cs_growth", "cs_hand", "cs_plates", "cs_well", "tb_bay", "tb_pillar", "tb_door", "tb_seats", "tb_oaths", "tb_patch",
+	"kp_bay", "kp_bunk", "kp_mirror", "kp_lever", "kp_sample", "kp_pipes", "kp_valve", "kp_upfall", "kp_drape", "kp_wicks", "kp_cell", "kp_chart", "kp_tower", "kp_post", "kp_riser", "kp_stub", "kp_pots", "gl_row_a", "gl_row_b", "gl_row_c", "gl_block", "gl_biglamp", "gl_streetlamp", "gl_wellgrate", "gl_ladder", "gl_stall", "gl_conduits", "gl_sluice", "gl_fortgate", "gl_signal", "gl_names", "gl_hut", "gl_fallen",
 	"ms_rib", "ms_fold_gate", "ms_pillar", "ms_window", "ms_textwall", "ms_bellrope", "ms_bigbell", "ms_smallbell", "ms_store", "ms_hung", "ms_names", "ms_tomb", "ms_lampstore", "ms_deadrune", "ms_lift", "ms_slump",
 	"hm_row_a", "hm_row_b", "hm_row_c", "hm_block", "hm_lamp", "hm_gate", "hm_tower", "hm_tower_lean", "hm_minster", "hm_bell", "hm_school", "hm_kiln", "hm_panes", "hm_crowntent", "hm_standard", "hm_ration", "hm_well", "hm_hoist", "hm_shelter", "hm_oarhouse",
 	"cn_wall_a", "cn_wall_b", "cn_wall_c", "cn_stack", "cn_anchor", "cn_bridge_cut", "cn_cage", "cn_house", "cn_gate", "cn_stall", "cn_prices", "cn_hut", "cn_pipe", "cn_windpole", "cn_winch",
@@ -318,6 +339,28 @@ const GROUND := {
 		"tb": Color(0.37, 0.37, 0.38), "mix": 0.3, "macro": 0.28, "sat": 0.24, "cover": 0.0, "lock": 1.0, "wet": 0.35, "deep": 1.4},
 	"hang_outer": {"alb": 72, "a": "ground_dirt", "b": "stone_block", "sa": 3.2, "sb": 5.0, "ta": Color(0.27, 0.28, 0.3),
 		"tb": Color(0.25, 0.26, 0.28), "mix": 0.35, "macro": 0.3, "sat": 0.2},
+	# 룬 기관 홀: 기름과 쇳가루가 다져진 통돌 바닥. 띠가 다니던 큰길은 닳아 매끈하고, 남쪽은 얼어 희다
+	"cog": {"alb": 94, "a": "stone_block", "b": "ground_dirt", "sa": 5.0, "sb": 3.0, "ta": Color(0.43, 0.41, 0.385),
+		"tb": Color(0.35, 0.325, 0.3), "mix": 0.4, "macro": 0.34, "sat": 0.24, "cover": 0.0, "lock": 1.1, "wet": 0.25, "deep": 1.5, "crumb": 0.6},
+	"cogway": {"alb": 108, "a": "stone_block", "b": "ground_dirt", "sa": 5.0, "sb": 3.0, "ta": Color(0.5, 0.475, 0.44),
+		"tb": Color(0.38, 0.36, 0.335), "mix": 0.24, "macro": 0.26, "sat": 0.26, "cover": 0.0, "lock": 1.0, "wet": 0.2, "deep": 1.3},
+	"cogfrost": {"alb": 128, "a": "stone_floor", "b": "ground_dirt", "sa": 4.0, "sb": 3.2, "ta": Color(0.55, 0.585, 0.61),
+		"tb": Color(0.4, 0.41, 0.42), "mix": 0.42, "macro": 0.42, "sat": 0.2, "cover": 0.0, "lock": 1.1, "wet": 0.55, "deep": 1.3},
+	"cog_outer": {"alb": 72, "a": "ground_dirt", "b": "stone_block", "sa": 3.2, "sb": 5.0, "ta": Color(0.28, 0.265, 0.25),
+		"tb": Color(0.26, 0.25, 0.24), "mix": 0.35, "macro": 0.3, "sat": 0.2},
+	# 7막: 재 덮인 거리 포석 · 갉힌 룬 바위 · 봉인의 돌판
+	"ember": {"alb": 88, "a": "stone_floor", "b": "ground_dirt", "sa": 3.4, "sb": 3.0, "ta": Color(0.42, 0.385, 0.365),
+		"tb": Color(0.35, 0.32, 0.305), "mix": 0.45, "macro": 0.32, "sat": 0.2, "cover": 0.0, "lock": 1.1, "wet": 0.05, "deep": 1.4},
+	"echo": {"alb": 90, "a": "cliff_rock", "b": "ground_dirt", "sa": 6.0, "sb": 3.0, "ta": Color(0.44, 0.385, 0.4),
+		"tb": Color(0.36, 0.31, 0.3), "mix": 0.4, "macro": 0.36, "sat": 0.26, "cover": 0.0, "lock": 1.1, "wet": 0.3, "deep": 1.6},
+	"seal": {"alb": 100, "a": "stone_block", "b": "ground_dirt", "sa": 6.0, "sb": 3.2, "ta": Color(0.46, 0.465, 0.485),
+		"tb": Color(0.36, 0.355, 0.355), "mix": 0.36, "macro": 0.34, "sat": 0.18, "cover": 0.0, "lock": 1.0, "wet": 0.1, "deep": 1.5},
+	"foundry": {"alb": 92, "a": "stone_block", "b": "ground_dirt", "sa": 4.6, "sb": 3.0, "ta": Color(0.42, 0.395, 0.365),
+		"tb": Color(0.33, 0.3, 0.275), "mix": 0.4, "macro": 0.34, "sat": 0.26, "cover": 0.0, "lock": 1.1, "wet": 0.15, "deep": 1.5},
+	"cistern": {"alb": 120, "a": "stone_floor", "b": "ground_dirt", "sa": 3.8, "sb": 3.2, "ta": Color(0.5, 0.545, 0.575),
+		"tb": Color(0.37, 0.39, 0.405), "mix": 0.42, "macro": 0.4, "sat": 0.2, "cover": 0.0, "lock": 1.1, "wet": 0.6, "deep": 1.4},
+	"tomb": {"alb": 100, "a": "stone_floor", "b": "ground_dirt", "sa": 3.6, "sb": 3.2, "ta": Color(0.48, 0.44, 0.385),
+		"tb": Color(0.39, 0.355, 0.31), "mix": 0.42, "macro": 0.32, "sat": 0.28, "cover": 0.0, "lock": 1.1, "wet": 0.05, "deep": 1.5},
 	"dig": {"alb": 120, "a": "ground_farm", "b": "cliff_rock", "sa": 2.8, "sb": 7.0, "ta": Color(0.56, 0.5, 0.42),
 		"tb": Color(0.5, 0.46, 0.4), "mix": 0.4, "macro": 0.3, "sat": 0.45, "cover": 0.45, "cover_rim": 0.3, "lock": 1.0, "wet": 0.25, "deep": 1.6},
 	"mine": {"alb": 96, "a": "cliff_rock", "b": "ground_trail", "sa": 6.5, "sb": 3.0, "ta": Color(0.6, 0.53, 0.46),
@@ -734,6 +777,8 @@ func named(mat_name: String) -> Material:
 		if bool(d.get("flat", false)):   # 빛을 받지 않는 어둠: 바로 위 불빛에 매끈한 판이 잿빛으로 떴다
 			sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 			sm.disable_fog = true
+		if bool(d.get("clear", false)):   # 속이 비치는 얼음(color의 a = 짙기)
+			sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		if bool(d.get("hidden", false)):
 			sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			sm.albedo_color = Color(0, 0, 0, 0)

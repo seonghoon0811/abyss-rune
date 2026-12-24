@@ -235,6 +235,9 @@ def waters(s):
     s.puts([('gl_fallen', -13, -13, 45, 2.8, 3.0), ('gl_fallen', 0, -18, 20, 2.8, 3.0), ('gl_fallen', -19, 0, 75, 2.8, 3.0), LOW(12, -14, 30, 4.2)], q)
     s.taken.append(Point(q[0] - 10, q[1] - 10).buffer(12))
     mark(s, 'fallen_street', q, '내려앉은 외곽 거리', r=14.0)
+    u = (1862, 736)                                      # 아래로 가던 큰길: 폭포에 잠겨 있다가 잔광의 밤 뒤 사람들이 다시 놓는다
+    s.road('deep_way', [q, (1780, 752), u], 9.0, s.land.road, s.land.style, soft=False)
+    R.exit_(s, 'road_down', 'cog_01', u, '큰길 아래로 — 고대 룬 기관 홀', 'slope', arrive=[u[0] - 9, u[1] + 2], r=2.4, need='q_m10c', say='길이 무너져 물에 잠겨 있다', hint='잔광 도시의 밤을 넘기면 사람들이 길을 다시 놓는다')
     s.lamp('g_lamp_fallen', (q[0] + 14, q[1] + 13), '내려앉은 외곽 거리')
     s.find('g_stele_fallen', 'stele', (q[0] + 6, q[1] - 11), '옆으로 누운 문패', '옆으로 누운 문패 탁본', '고개를 꺾어야 읽힌다. 「일곱째 사슬 넷째 집. 흔들리면 먼저 아이를 내릴 것.」', yaw=45, look='stele_ledger')
     R.pack(s, 'g_elite_aque', (1360, 780), 'elite_chest', '정예 무리', look='traveler_pack', cache_name='물 파수의 연장 가방')

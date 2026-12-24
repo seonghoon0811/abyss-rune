@@ -122,6 +122,15 @@ def town(s):
     for x, side in ((-452, 1), (-424, -1), (-398, 1), (-352, -1), (-330, 1), (-318, -1)):
         d = min(range(int(L.length)), key=lambda k: abs(L.interpolate(k).x - x))
         put('town_lamp', K.B.along(road, d, side * 5.2), 0 if side > 0 else 180, .35, 3.4, force=True)
+    # 옛길 기둥: 야영지에서 세어 열셋째부터 열아홉째까지 일곱. 등은 떼어 가고 못만 남았다(q_c02 열아홉째 기둥). 부탁이 시작될 때 표식을 쓴다
+    for k in range(7):
+        d0 = min(range(int(L.length)), key=lambda j: abs(L.interpolate(j).x - (-352 - k * 30)))
+        for dd in (0, 4, -4, 8, -8, 12, -12):
+            c = K.B.along(road, d0 + dd, (4.7 if k % 2 else -4.7))
+            if s.free(c, .7, road=False):
+                break
+        put('fw_post', c, 0, .5, 3.2, force=True)
+        s.markers.append(dict(id='west_post_%d' % (13 + k), type='spot', at=[round(c[0], 1), round(c[1], 1)], name='옛길 기둥'))
     # 빼앗긴 수레: 징발군이 세워 두고 지키는 자리(수레·묶인 사람·횃불은 화면 쪽 PrologueTale·AmbushView). 짐은 꺼내 한쪽에 줄지어 놓았다
     puts([('crate', 6.6, -4.6, 20, .5, .9, W_(.9)), ('crate', 7.7, -4.2, 20, .5, .9, W_(.9)), ('crate', 8.8, -3.8, 20, .5, .9, W_(.9)), ('sacks', 9.4, .6, 30, .6, .8), ('barrel', 7.4, 7.0, 0, .45, 1.0, W_(.75))], CART)
     s.find('p_rem_cart', 'remains', (-305.6, 13.6), '징발군의 셈판', '징발군의 셈판',
