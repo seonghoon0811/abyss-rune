@@ -562,7 +562,7 @@ func _tick_wheels(dt: float) -> void:
 		if not _wheels.has(id):
 			var rec0 := {"at": at, "acc": 0.0, "s": s, "go": _v3(pr["dir"]).normalized(), "blades": []}
 			for k in 3:   # 도끼날 셋이 맞물려 한 바퀴를 이룬다. 땅을 물고 앞으로 구른다
-				rec0["blades"].append(sh.kit.add("axe", -1.0, func(t: float) -> Transform3D:
+				rec0["blades"].append(sh.kit.add("real_axe", -1.0, func(t: float) -> Transform3D:
 					var go: Vector3 = rec0["go"]
 					var a := t * 17.0 + TAU * k / 3.0
 					var out := go * sin(a) + Vector3.UP * cos(a)

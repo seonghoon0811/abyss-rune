@@ -747,6 +747,11 @@ func swing_kick(at: Vector3, dir: Vector2, reach: float, hit: bool) -> void:
 
 
 ## 스킬 판정 전 순간 연출(CUES) + 이어지는 연출(돌진 먼지, 가르기 끌기 불티, 룬 해방 모으기 불씨).
+## 불꼬리를 띠 대신 속 찬 불로 그릴 수 있나.
+func _fire_tail() -> bool:
+	return rune_fx != null and rune_fx.solid()
+
+
 func _tick_cues(pl: Player, dt: float) -> void:
 	if pl.act != Player.Act.SKILL or (pl.skills.get(pl.skill_key, {}) as Dictionary).has("glyph"):   # 룬 문자는 RuneGlyphFx
 		_cue_key = &""
@@ -798,14 +803,17 @@ func _tick_cues(pl: Player, dt: float) -> void:
 			else:
 				_guard_seen = 0
 		&"chidaleum":   # 성문 돌파: 내달리는 몸을 따라 잿불 꼬리 + 발밑에서 뒤로 튀는 흙(0.4m마다), 부딪힐 때(0.45) 끊김
-			if t < 0.47 and _comet[0] >= 0:
+			if t < 0.47 and (_comet[0] >= 0 or _fire_tail()):
 				var body := feet + Vector3(0, 1.0, 0) + fwd * 0.3
-				vfx.ribbon_add(_comet[0], body)
-				vfx.ribbon_add(_comet[1], body)
+				if _comet[0] >= 0:
+					vfx.ribbon_add(_comet[0], body)
+					vfx.ribbon_add(_comet[1], body)
 				_dust_acc += pl.cur_speed * dt
 				if _dust_acc > 0.45:
 					_dust_acc = 0.0
 					_impact.dust(feet - fwd * 0.3, 2, 0.25, 2.4, 0.9, 0.4, -fwd, 0.2)
+					if _fire_tail():   # 지나온 땅에서 뒤늦게 솟는 불
+						rune_fx.volume(RuneFx.Vol.RIFT, feet - fwd * 0.5, fwd, Vector3(0.75, 1.1, 0.5), 0.42, 0.75, 0.5)
 					_glow.emit(feet + Vector3(0, 0.3, 0), -fwd * _rng.randf_range(2.0, 4.0) + Vector3(0, _rng.randf_range(0.5, 1.5), 0),
 						0.1, 0.03, 0.3, Color(1.0, 0.55, 0.18), -6.0, 1.0, 0.0, _rng)
 			elif t >= 0.47:
@@ -830,11 +838,14 @@ func _tick_cues(pl: Player, dt: float) -> void:
 					_dust_acc = 0.0
 					_impact.dust(feet + fwd * 0.4, 2, 0.3, 1.6, 0.8, 0.32, fwd, 0.15)
 		&"salbyeol":   # 낙성「살별」: 뛰어오른 몸(칼 손잡이 쪽)을 따라 살별 꼬리가 그려진다 — 내려찍는 순간 끊김
-			if _comet[0] >= 0 and player_view.model != null and player_view.model.weapon != null:
+			if (_comet[0] >= 0 or (_fire_tail() and t > 0.12 and t < 0.54)) and player_view.model != null and player_view.model.weapon != null:
 				var bp := _blade_points(player_view.model)
 				var at := bp[0].lerp(bp[1], 0.3)
-				vfx.ribbon_add(_comet[0], at)
-				vfx.ribbon_add(_comet[1], at)
+				if _comet[0] >= 0:
+					vfx.ribbon_add(_comet[0], at)
+					vfx.ribbon_add(_comet[1], at)
+				elif _spark_acc < 0.001:   # 띠 대신, 지나간 자리마다 타다 식는 불덩이
+					rune_fx.volume(RuneFx.Vol.BURST, at - Vector3(0, 0.4, 0), fwd, Vector3(0.6, 0.9, 0.6), 0.34, 0.85, 0.45)
 				_spark_acc += dt
 				while _spark_acc > 0.03:
 					_spark_acc -= 0.03
@@ -910,8 +921,10 @@ func _cue(name: String, pl: Player) -> void:
 			_debris_burst(feet - fwd * 0.3, 5, -fwd, 70.0, 2.0, 4.5, 1.5, 3.0, 0.04, 0.08, 0.0)
 			if vfx != null:
 				_comet_end()
-				_comet[0] = vfx.ribbon_begin(Color(AMBER, 1.2), 1.1, 0.3)
-				_comet[1] = vfx.ribbon_begin(Color(GOLD, 2.0), 0.26, 0.2)
+				if not _fire_tail():
+					_comet[0] = vfx.ribbon_begin(Color(AMBER, 1.2), 1.1, 0.3)
+				if not _fire_tail():
+					_comet[1] = vfx.ribbon_begin(Color(GOLD, 2.0), 0.26, 0.2)
 				vfx.star(feet + Vector3(0, 0.9, 0) - fwd * 0.3, AMBER, 1.0, 0.1, 3.0)
 			_dust_acc = 0.0
 			shake_req = maxf(shake_req, 0.08)
@@ -955,8 +968,10 @@ func _cue(name: String, pl: Player) -> void:
 			_dust_ring(feet, 12, 0.4, 3.5, 0.5, 1.5, 0.55)
 			if vfx != null:   # 낙성「살별」(g1.3.154): 뛰어오르는 몸 뒤로 살별 꼬리(넓은 잿불 + 흰 심)
 				_comet_end()
-				_comet[0] = vfx.ribbon_begin(Color(AMBER, 1.1), 0.9, 0.32)
-				_comet[1] = vfx.ribbon_begin(Color(GOLD, 2.2), 0.22, 0.22)
+				if not _fire_tail():
+					_comet[0] = vfx.ribbon_begin(Color(AMBER, 1.1), 0.9, 0.32)
+				if not _fire_tail():
+					_comet[1] = vfx.ribbon_begin(Color(GOLD, 2.2), 0.22, 0.22)
 				vfx.star(feet + Vector3(0, 0.4, 0), AMBER, 1.0, 0.1, 3.0)
 			_debris_burst(feet, 5, Vector3.ZERO, 0.0, 1.5, 3.0, 2.5, 4.0, 0.05, 0.1, 0.0)
 			shake_req = maxf(shake_req, 0.06)

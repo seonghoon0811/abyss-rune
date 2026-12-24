@@ -148,7 +148,7 @@ func _dir_or(d: Vector3) -> Vector3:
 
 ## 날아가는 도끼 한 자루(자루 끝을 축으로 돈다).
 func _axe(life: float, where: Callable, s := 0.55, spin := 26.0, heat := 1.2) -> void:
-	sh.kit.add("axe", life, func(t: float) -> Transform3D:
+	sh.kit.add("real_twin", life, func(t: float) -> Transform3D:
 		return Transform3D(Basis(Vector3.UP, spin * t) * Basis(Vector3.RIGHT, PI * 0.5) * Basis.from_scale(Vector3.ONE * s), where.call(t)), heat, 0.03, 0.08)
 
 
@@ -267,7 +267,7 @@ func _strike(id: String, e: Dictionary) -> void:
 			else:   # 엇갈린 두 날이 맞물린 채 날아간다
 				var len := float(st.get("length", 9.0))
 				for s: float in [-1.0, 1.0]:
-					sh.kit.add("axe", 0.34, func(t: float) -> Transform3D:
+					sh.kit.add("real_twin", 0.34, func(t: float) -> Transform3D:
 						var u := 1.0 - pow(1.0 - clampf(t / 0.26, 0.0, 1.0), 2.0)
 						var up := (Vector3.UP + side * s * 0.95).normalized()
 						return Transform3D(Basis(d * 1.5, up * 1.5, d.cross(up) * 1.5), at + d * (1.6 + len * u) + Vector3(0, 1.15, 0)), 1.4, 0.03, 0.12)
@@ -448,7 +448,7 @@ func _zone_on(z: Dictionary) -> Dictionary:
 	match rec["kind"]:
 		"wing_vortex":   # 두 도끼가 서로를 감싸고 돈다
 			for s: float in [0.0, PI]:
-				rec["props"].append(sh.kit.add("axe", -1.0, func(t: float) -> Transform3D:
+				rec["props"].append(sh.kit.add("real_twin", -1.0, func(t: float) -> Transform3D:
 					var a := t * 13.0 + s
 					var o := PathFx._flat_at(a)
 					return Transform3D(Basis(Vector3.UP, -a * 2.0) * Basis(Vector3.RIGHT, PI * 0.5) * Basis.from_scale(Vector3.ONE * 0.7), at + o * float(rec["r"]) * 0.62 + Vector3(0, 1.0 + 0.25 * sin(t * 9.0 + s), 0)), 1.3, 0.04))
