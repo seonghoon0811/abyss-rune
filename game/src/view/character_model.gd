@@ -64,19 +64,19 @@ const NPC_BODIES := {
 	"npc_m2": CAMP_M,
 	"npc_m3": CAMP_M,
 	"npc_m4": CAMP_M,
-	"npc_hood": preload("res://assets/characters/camp_m_hood.glb"),
+	"npc_hood": CAMP_M,
 	"npc_f": CAMP_F,
 	"npc_f2": CAMP_F,
 	"npc_f3": CAMP_F,
 	"npc_f4": CAMP_F,
 	# g1.3.87(컨셉 대조표 6줄 — 예전엔 모두 타이츠 '쫄쫄이' 몸): 방랑자 긴 외투(시안 i04b·i05b) · 두건 + 외투(발굴꾼) ·
 	# 가죽 앞치마(대장장이) · 깊은 두건·긴 옷(가면 행상인, 시안 j03) · 늙은 여자·긴 옷(횃불지기 세라, 시안 j01)
-	"npc_coat_m": preload("res://assets/characters/camp_m_coat.glb"),
-	"npc_coat_f": preload("res://assets/characters/camp_f_coat.glb"),
-	"npc_dig": preload("res://assets/characters/camp_m_hood_coat.glb"),
-	"npc_smith": preload("res://assets/characters/camp_smith.glb"),
-	"npc_merchant": preload("res://assets/characters/camp_merchant.glb"),
-	"npc_elder": preload("res://assets/characters/camp_elder.glb"),
+	"npc_coat_m": CAMP_M,
+	"npc_coat_f": CAMP_F,
+	"npc_dig": CAMP_M,
+	"npc_smith": CAMP_M,
+	"npc_merchant": CAMP_M,
+	"npc_elder": CAMP_F,
 	# 아이(g1.3.202): 몸 원본은 어른과 같고 키를 줄이면서 머리·손은 덜 줄인다(CHILD_BONES) — 어른을 통째로 줄이면 난쟁이로 보인다
 	"npc_child_f": CAMP_F,
 	"npc_child_m": CAMP_M,
@@ -234,8 +234,7 @@ var grip: GripIK
 var stance: StanceIK
 var rig: MotionRig          ## 대검 열쇠 자세 동작(g1.3.50) — 켜져 있으면 StanceIK 대신
 var blade_glow := 0.0       ## 대검 룬 빛 더함(0~1, 열쇠 glow — 화면 연출이 읽어 칼 룬 재질을 밝힌다)
-var _rune_mat: BaseMaterial3D            ## 이 칼의 룬 글자 재질(사본)
-var _rune_e0 := 1.0
+var _rune_mats := {}                     ## 이 무기의 룬 재질 사본들 → 원래 밝기
 var glow_req := 0.0          ## 칼 룬 빛 세기 요청(작가 동작 스킬 — 룬 해방 등, ActorView가 정함)
 var motion_name := ""       ## 지금 열쇠 자세 동작(없으면 "")
 var _rig_goal := 0.0
@@ -494,9 +493,9 @@ func _tune_creature_mats() -> void:
 			elif nm.begins_with("fur_"):
 				mi.set_surface_override_material(i, _variant_fur(nm))
 			elif nm in ["beast_hide", "beast_tuft", "beast_chitin", "boss_skin"]:
-				mi.set_surface_override_material(i, _hide_mat(nm))
+				mi.set_surface_override_material(i, hide_mat(nm))
 			elif nm in ["boss_cloth", "boss_iron", "boss_stone"]:
-				mi.set_surface_override_material(i, giant_mat(nm))
+				mi.set_surface_override_material(i, hide_mat(nm))
 			elif PART_MATS.has(nm):
 				mi.set_surface_override_material(i, _part_mat(nm))
 			elif nm == "glow_twist":   # 균열 몸 안쪽 빛·알주머니(탁한 자주 — 균열의 어미 고유 색)
@@ -510,72 +509,52 @@ static var _fur_mats: Dictionary = {}
 
 
 ## 새로 빚은 짐승의 살과 털(tools/assets/beast_kit.py): 색은 정점 색에 있고, 살은 주름 결을 얹는다. 다섯 종류가 같은 재질을 나눠 쓴다.
-## 고급 그리기(윈도우판)에서 살·천·돌 밝기에 곱하는 값(g1.3.558). 바탕색을 1.7배로 올린 것은 가벼운 그리기 화면에 맞춘 값이라,
-## 빛을 선형으로 더하는 고급 그리기에서는 천과 돌이 하얗게 타 몸의 결이 다 사라졌다. 눈으로 볼 때는 꼭 고급 그리기로(tests/named_line.gd --gfx=2).
-const FP_HIDE := 0.62
-const FP_STONE := 0.44
+## 새로 빚은 몸(tools/assets/beast_kit.py·giant_body.py·band_kit.py)의 재질(g1.3.560 foe_hide). 색은 정점 색에 있고 종류는 표로 가른다.
+## tone = 밝기 배율. 가벼운 그리기는 빛을 화면 색에서 더해 어두우므로 GL_TONE을 더 곱한다. 눈으로 볼 때는 꼭 고급 그리기로(tests/named_line.gd --gfx=2).
+const HIDE_SHADER: Shader = preload("res://src/view/shaders/foe_hide.gdshader")
+const GL_TONE := 1.7
+const HIDE_LOOKS := {
+	"beast_hide": {"tone": 0.95, "nor": "hide", "depth": 0.9, "rough": 0.72, "spec": 0.35, "rim": 0.5, "keep": 0.75, "stain": 0.4},
+	"beast_chitin": {"tone": 0.95, "nor": "hide", "depth": 0.45, "rough": 0.46, "spec": 0.5, "rim": 0.5, "keep": 0.8, "stain": 0.35},   # 굳은 껍질: 젖은 듯 윤이 난다
+	"beast_tuft": {"tone": 0.8, "nor": "", "rough": 0.95, "spec": 0.15, "rim": 0.5, "keep": 0.7, "stain": 0.4},
+	"boss_skin": {"tone": 0.82, "nor": "hide", "depth": 0.3, "rough": 0.62, "spec": 0.15, "rim": 0.4, "keep": 0.70, "stain": 0.40},
+	"boss_cloth": {"tone": 0.86, "nor": "coat", "depth": 0.9, "rough": 0.94, "spec": 0.15, "rim": 0.3, "keep": 0.62, "stain": 0.60},
+	"boss_iron": {"tone": 0.85, "nor": "iron", "depth": 0.7, "rough": 0.46, "spec": 0.5, "rim": 0.0, "metal": 0.7, "keep": 0.60, "stain": 0.55, "rust": true},
+	"boss_stone": {"tone": 1.00, "nor": "rock", "depth": 1.1, "rough": 0.82, "spec": 0.3, "rim": 0.0, "keep": 0.60, "stain": 0.50, "cracks": 1.0},   # 다듬은 고대 돌
+}
+const HIDE_NOR := {"coat": "res://assets/characters/textures/camp_coat_nor.jpg", "iron": "res://assets/characters/textures/hero_mh_iron_nor.jpg",
+	"rock": "res://assets/textures/cliff_rock_nor.jpg"}
+static var _hide_mats: Dictionary = {}
 
 
-static func _hide_k(stone := false) -> float:
-	if not Graphics.is_forward_plus():
-		return 1.0
-	return FP_STONE if stone else FP_HIDE
-
-
-static func _shade(c: Color, k: float) -> Color:
-	return Color(c.r * k, c.g * k, c.b * k, c.a)
-
-
-static func _hide_mat(nm: String) -> StandardMaterial3D:
-	if not _fur_mats.has(nm):
-		var m := StandardMaterial3D.new()
+static func hide_mat(nm: String) -> ShaderMaterial:
+	if not _hide_mats.has(nm):
+		var d: Dictionary = HIDE_LOOKS[nm]
+		var m := ShaderMaterial.new()
 		m.resource_name = nm
-		m.vertex_color_use_as_albedo = true
-		m.albedo_color = _shade(Color(1.75, 1.72, 1.68), _hide_k())   # 어두운 들판에서도 몸이 읽히게
-		m.rim_enabled = true
-		m.rim = 0.55
-		m.rim_tint = 0.4
-		m.roughness = {"beast_hide": 0.72, "beast_chitin": 0.46, "boss_skin": 0.62}.get(nm, 0.95)   # chitin = 굳은 껍질(균열의 어미): 젖은 듯 윤이 난다
-		m.metallic_specular = {"beast_hide": 0.35, "beast_chitin": 0.5}.get(nm, 0.15)
-		if nm != "beast_tuft":
-			m.normal_enabled = true
-			m.normal_texture = load(BEAST_DIR + "hide_nor.png")
-			m.normal_scale = {"beast_hide": 0.9, "beast_chitin": 0.45, "boss_skin": 0.3}[nm]
-		else:
-			m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		_fur_mats[nm] = m
-	return _fur_mats[nm]
-
-
-## 사람 뼈대 보스의 천과 쇠(tools/assets/giant_body.py). 색은 정점 색.
-static func giant_mat(nm: String) -> StandardMaterial3D:
-	if not _fur_mats.has(nm):
-		var iron := nm == "boss_iron"
-		var m := StandardMaterial3D.new()
-		m.resource_name = nm
-		m.vertex_color_use_as_albedo = true
-		m.albedo_color = _shade(Color(1.9, 1.85, 1.75) if iron else Color(1.7, 1.7, 1.75), _hide_k())
-		m.metallic = 0.75 if iron else 0.0
-		m.roughness = 0.42 if iron else 0.92
-		m.metallic_specular = 0.5 if iron else 0.2
-		m.rim_enabled = not iron
-		m.rim = 0.35
-		m.rim_tint = 0.6
-		m.normal_enabled = true
-		m.normal_texture = load("res://assets/characters/textures/%s_nor.jpg" % ("hero_mh_iron" if iron else "camp_coat"))
-		m.normal_scale = 0.6 if iron else 0.9
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		if nm == "boss_stone":   # 다듬은 고대 돌: 면마다 다른 밝기는 정점 색, 결은 바위 결로 잘게
-			m.albedo_texture = load("res://assets/textures/cliff_rock_diff.jpg")
-			m.albedo_color = _shade(Color(2.5, 3.3, 4.5), _hide_k(true))
-			m.roughness = 0.78
-			m.metallic_specular = 0.35
-			m.rim_enabled = false
-			m.normal_texture = load("res://assets/textures/cliff_rock_nor.jpg")
-			m.normal_scale = 1.1
-			m.cull_mode = BaseMaterial3D.CULL_BACK
-		_fur_mats[nm] = m
-	return _fur_mats[nm]
+		m.shader = HIDE_SHADER
+		var k := float(d["tone"]) * (1.0 if Graphics.is_forward_plus() else GL_TONE)
+		var tone := Vector4(k * 1.04, k, k * 0.86, 1.0) if nm == "boss_cloth" or nm == "boss_skin" else Vector4(k, k, k, 1.0)   # 천과 살의 푸른 기를 덜어 흙빛 땅에 맞춘다
+		if nm == "boss_stone":   # 바위 사진이 누렇고 어두워 그만큼 들어 올린다
+			tone = Vector4(k * 1.15, k * 1.4, k * 1.75, 1.0)
+			m.set_shader_parameter(&"albedo_tex", load("res://assets/textures/cliff_rock_diff.jpg"))
+		m.set_shader_parameter(&"tone", tone)
+		var nor := str(d["nor"])
+		if nor != "":
+			m.set_shader_parameter(&"normal_tex", load(BEAST_DIR + "hide_nor.png") if nor == "hide" else load(str(HIDE_NOR[nor])))
+			m.set_shader_parameter(&"normal_depth", float(d["depth"]))
+		m.set_shader_parameter(&"noise_tex", RelicLook.NOISE)
+		m.set_shader_parameter(&"rough", float(d["rough"]))
+		m.set_shader_parameter(&"spec", float(d["spec"]))
+		m.set_shader_parameter(&"metal", float(d.get("metal", 0.0)))
+		m.set_shader_parameter(&"rim_light", float(d["rim"]))
+		m.set_shader_parameter(&"keep_color", float(d["keep"]))
+		m.set_shader_parameter(&"stain_amount", float(d["stain"]))
+		m.set_shader_parameter(&"cracks", float(d.get("cracks", 0.0)))
+		if bool(d.get("rust", false)):
+			m.set_shader_parameter(&"stain", Color(0.27, 0.16, 0.10))
+		_hide_mats[nm] = m
+	return _hide_mats[nm]
 
 
 static func _variant_fur(nm: String) -> StandardMaterial3D:
@@ -740,8 +719,8 @@ const FOE_RAGS_TINT := {"foe_gatekeeper": Color(1.1, 1.14, 1.14),
 	"foe_faceless_shield": Color(0.42, 0.45, 0.51), "foe_gatebearer": Color(0.36, 0.39, 0.45)}
 ## 꺼진 등불 수도원의 식은 푸른 불(오르엔 고유 색 — 다른 보스 녹회·호박·흰 금·탁한 자주·흰 청빛 결정과 겹치지 않게 불꽃 푸른빛)
 const LAMP_COLD := Color(0.5, 0.74, 1.0)
-## 교대 없는 문지기 드랄 고유 색: 보초 신호 연둣빛(다른 보스 색 — 녹회·호박·흰 금·탁한 자주·흰 청빛·식은 푸른 불 — 과 겹치지 않는 노란 연두)
-const DRALL_SIGNAL := Color(0.74, 0.95, 0.36)
+## 교대 없는 문지기 드랄의 회로 빛: 가슴에 박힌 룬이 문짝까지 흘려 보내는 잿불빛. 예전 노란 연두는 이 세상의 룬 빛이 아니라 뺐다(g1.3.560)
+const DRALL_SIGNAL := Color(1.0, 0.56, 0.22)
 
 
 func _ghoul_glow(rags_tint := Color.WHITE) -> void:
@@ -804,7 +783,7 @@ func _ghoul_glow(rags_tint := Color.WHITE) -> void:
 					m.emission_enabled = true
 					m.emission = Color(1.0, 0.8, 0.45)
 					m.emission_energy_multiplier = 1.1
-				"foe_glow_drall":   # 드랄 성문·볏의 회로 — 보초 신호 연둣빛
+				"foe_glow_drall":   # 드랄 성문·볏의 회로
 					m.albedo_texture = null
 					m.albedo_color = DRALL_SIGNAL * 0.6
 					m.emission_enabled = true
@@ -1049,6 +1028,11 @@ func add_relic(what: String, fit: Array = []) -> void:
 ## 몸에 박힌 큰 룬 하나(g1.3.557, RuneHeart). def = [룬, 뼈, 자리(쉬는 자세 뼈대 좌표: 위 +Y 앞 +Z 왼쪽 +X), [위로 젖힘, 왼쪽으로 돌림](도), 크기(m)].
 ## 이 룬이 힘의 자리이므로 몸 여기저기 흩어진 작은 결정은 걷어 낸다.
 var heart: RuneHeart
+const WOUND_SHADER: Shader = preload("res://src/view/shaders/rune_wound.gdshader")
+var _socket: Node3D              ## 룬이 박힌 자리(룬이 떨어져 나가도 남는다)
+var _wound: ShaderMaterial
+var _wound_size := 1.0
+var _overlay_rune: ShaderMaterial   ## 박힌 룬과 둘레 조각의 덧그리기: 몸과 같되 그을음과 금(_wound)을 덮지 않는다
 const SHARDS := ["husk_rune", "ghoul_rune", "crystal_light", "foe_glow_gold"]
 static var _bare: Dictionary = {}   ## 원래 메시 → 결정을 뺀 메시
 
@@ -1064,13 +1048,23 @@ func add_heart(def: Array, bare := true) -> void:
 	var att := BoneAttachment3D.new()
 	att.bone_name = str(def[1])
 	skeleton.add_child(att)
+	var size := float(def[4])
 	heart = RuneHeart.new()
-	heart.setup(str(def[0]), float(def[4]))
+	heart.setup(str(def[0]), size)
 	var at: Array = def[2]
 	var tilt: Array = def[3]
 	var face := Basis(Vector3.UP, deg_to_rad(float(tilt[1]))) * Basis(Vector3.RIGHT, -deg_to_rad(float(tilt[0])))
-	heart.transform = skeleton.get_bone_global_rest(bone).affine_inverse() * Transform3D(face, Vector3(float(at[0]), float(at[1]), float(at[2])))
-	att.add_child(heart)
+	# 룬은 얹힌 공이 아니라 속에서 뚫고 나온 것: 조금 묻고, 둘레에 뒤집힌 조각을 두르고, 겉면을 그을려 금을 낸다(rune_wound)
+	_socket = Node3D.new()
+	_socket.transform = skeleton.get_bone_global_rest(bone).affine_inverse() * Transform3D(face, Vector3(float(at[0]), float(at[1]), float(at[2])) - face.z * size * 0.28)
+	att.add_child(_socket)
+	_socket.add_child(heart)
+	_socket.add_child(RuneHeart.splinters(size))
+	_wound = ShaderMaterial.new()
+	_wound.shader = WOUND_SHADER
+	_wound_size = size
+	_overlay_rune = ShaderMaterial.new()
+	_overlay_rune.shader = OVERLAY_SHADER
 
 
 func _strip_shards(mi: MeshInstance3D) -> void:
@@ -1464,7 +1458,7 @@ func set_edge(k: float, c: Color, top := 0.0) -> void:
 
 ## 가려져도 자리가 보이게(이름 있는 적). set_edge로 덧그리기가 켜져 있어야 한다.
 func show_behind() -> void:
-	if _overlay != null and _overlay.next_pass == null:
+	if _overlay != null and (_overlay.next_pass == null or _overlay.next_pass == _wound):
 		var mark := ShaderMaterial.new()
 		mark.shader = BEHIND_MARK_SHADER
 		mark.render_priority = 1   # 보이는 몸의 표시가 모두 그려진 뒤
@@ -1472,7 +1466,11 @@ func show_behind() -> void:
 		line.shader = BEHIND_FOE_SHADER
 		line.render_priority = 2   # 가려진 몸 안쪽이 모두 적힌 뒤
 		mark.next_pass = line
-		_overlay.next_pass = mark
+		if _wound != null:
+			_wound.next_pass = mark
+			_overlay_rune.next_pass = mark
+		else:
+			_overlay.next_pass = mark
 
 
 ## 몸에 붙은 불·전기(룬을 건 기술에 맞음). RuneFx가 매 프레임 줄여 넣고, set_overlay가 그린다.
@@ -1482,15 +1480,23 @@ var burn_color := Color(1.0, 0.5, 0.13)
 
 ## rune = 켜진 룬이 차오른 높이 0~1(음수면 꺼짐), rune_power = 그 빛의 세기, body_h = 몸 높이(m).
 func set_overlay(flash_amount: float, hover_amount: float, rune := -1.0, rune_power := 1.0, body_h := 1.8) -> void:
-	var on := flash_amount > 0.001 or hover_amount > 0.001 or rune >= 0.0 or overlay_edge > 0.001 or burn > 0.001
+	var on := flash_amount > 0.001 or hover_amount > 0.001 or rune >= 0.0 or overlay_edge > 0.001 or burn > 0.001 or _wound != null
 	if on and _overlay == null:
 		_overlay = ShaderMaterial.new()
 		_overlay.shader = OVERLAY_SHADER
+	if _wound != null and _socket.is_inside_tree():
+		if _overlay.next_pass == null:
+			_overlay.next_pass = _wound
+		_wound.set_shader_parameter(&"wound", Projection((_socket.global_transform * Transform3D(Basis.from_scale(Vector3.ONE * _wound_size), Vector3.ZERO)).affine_inverse()))
+		_wound.set_shader_parameter(&"power", heart.lit())
 	if on != _overlay_on:
 		_overlay_on = on
 		for c: Node in _model.find_children("*", "MeshInstance3D", true, false):
 			if not _is_line(c):
-				(c as MeshInstance3D).material_overlay = _overlay if on else _rim_of(c)
+				(c as MeshInstance3D).material_overlay = (_overlay_rune if c.has_meta(&"rune") else _overlay) if on else _rim_of(c)
+	if _overlay_rune != null:
+		_overlay_rune.set_shader_parameter(&"flash", flash_amount)
+		_overlay_rune.set_shader_parameter(&"hover", hover_amount)
 	if on:
 		_overlay.set_shader_parameter(&"flash", flash_amount)
 		_overlay.set_shader_parameter(&"hover", hover_amount)
@@ -1545,7 +1551,7 @@ func unpetrify() -> void:
 ## 덧씌운 것을 걷은 뒤 돌아갈 덧그리기: 주인공은 외곽 테두리(없앤 채로 두면 한 대 맞은 뒤로 테두리 빛과 큰 보스 뒤 실루엣이
 ## 그 판 내내 꺼졌다, g1.3.399), 나머지는 없음.
 func _rim_of(c: Node) -> Material:
-	return _rim if c.has_meta(&"rim") else null
+	return c.get_meta(&"rim", null)
 
 
 ## 타격 멈춤: t초 동안 동작을 거의 멈춘다(맞히는 손맛). 규칙 세계는 멈추지 않는다.
@@ -1714,13 +1720,18 @@ func reset_cloak() -> void:
 func _add_rim() -> void:
 	var rim := ShaderMaterial.new()
 	rim.shader = RIM_SHADER
-	# 활은 뺀다(g1.3.265): 활대는 2~4cm라 거의 모든 면이 화면과 비스듬해 통째로 테두리 빛을 받아 흰 줄이 되고,
-	# 게임 거리에서는 화소 사이로 끊겨 점선으로 보였다(성훈 님 12-22 「등에 흰 점선」). 활 곡선은 활대 결·청동 판으로 읽힌다.
-	var bow: Node = weapon if weapon != null and str(weapon.scene_file_path).ends_with("bow.glb") else null
+	# 손에 든 무기에는 빛을 얹지 않는다(세기 0, 가림 표시만 남김). 칼날·활대·자루는 2~4cm라 거의 모든 면이 화면과 비스듬해
+	# 통째로 테두리 빛을 받고, 게임 거리에서는 화소 사이로 끊겨 흰 점선이 됐다(성훈 님 12-22 「등에 흰 점선」, 12-24 윈도우판 대검 날).
+	# 룬 덩어리도 잔 모서리마다 흰 점이 찍혀 속불이 묻혔다.
+	var mark := ShaderMaterial.new()
+	mark.shader = RIM_SHADER
+	mark.set_shader_parameter(&"rim_strength", 0.0)
 	for n: Node in find_children("*", "MeshInstance3D", true, false):
-		if not _is_line(n) and not (bow != null and bow.is_ancestor_of(n)):
-			(n as MeshInstance3D).material_overlay = rim
-			n.set_meta(&"rim", true)
+		if _is_line(n):
+			continue
+		var held := (weapon != null and weapon.is_ancestor_of(n)) or (weapon_off != null and weapon_off.is_ancestor_of(n))
+		(n as MeshInstance3D).material_overlay = mark if held else rim
+		n.set_meta(&"rim", mark if held else rim)
 	_rim = rim
 
 
@@ -2056,7 +2067,6 @@ func vary(seed_: int, want := {}) -> void:
 	look = VillagerLook.pick(body_name, seed_, want)
 	look_seed = seed_
 	free_look = want.is_empty()
-	look["hooded"] = body_name == "npc_merchant"
 	VillagerLook.wear(_model, skeleton, look)
 
 
@@ -2075,12 +2085,13 @@ func look_apart(used: Dictionary) -> void:
 		if same == 0:
 			break
 	if best != look:
-		best["hooded"] = look["hooded"]
 		look = best
 		VillagerLook.wear(_model, skeleton, look)
 
 
 func tint_outfit(c: Color, seed_: int) -> void:
+	if not look.is_empty():      # 새 마을 사람은 옷 색까지 한 벌로 지어져 있다(tools/assets/people.py)
+		return
 	var dye := dye_of(c)
 	var wrap := WRAPS[seed_ % WRAPS.size()]
 	var other := WRAPS[(seed_ / 7 + 3) % WRAPS.size()]
@@ -2107,6 +2118,8 @@ func tint_outfit(c: Color, seed_: int) -> void:
 
 ## 외투 색(g1.3.87): 방랑자 긴 외투·행상인 덧옷(camp_coat)만 이 사람 것으로 복사해 색을 곱한다(안 옷·목도리는 tint_cloth).
 func tint_coat(c: Color) -> void:
+	if not look.is_empty():
+		return
 	for n: Node in _model.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		for i in mi.mesh.get_surface_count():
@@ -2120,12 +2133,7 @@ func tint_coat(c: Color) -> void:
 
 ## 사람마다 피부·머리카락 색을 조금씩(g1.3.40, 「NPC가 다 똑같이 생겼어」): 얼굴 원본이 남녀 하나씩이라 색·머리 모양으로 가른다.
 func tint_look(skin: Color, hair: Color, grey := false) -> void:
-	if not look.is_empty():      # 마을 사람(12-24): 지도에 적힌 옛 값은 갈색 질감에 곱하던 색 → 살빛·머리 색으로 옮긴다
-		if body_name != "npc_merchant" and hair != Color.WHITE:
-			look["skin"] = Color(skin.r, skin.g, skin.b) * 1.06
-			if not free_look:
-				look["tone"] = Color(hair.r, hair.g, hair.b) * (Color(0.84, 0.84, 0.84) if grey else Color(0.46, 0.37, 0.3))
-			VillagerLook.wear(_model, skeleton, look)
+	if not look.is_empty():      # 새 마을 사람은 살빛·머리 색이 사람마다 정해져 있다
 		return
 	for n: Node in _model.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
@@ -2490,18 +2498,18 @@ func _attach_gear() -> void:
 
 ## 칼 룬 글자 재질을 이 칼만의 사본으로(룬 해방을 모을 때 이 칼만 달아오르게 — blade_glow).
 func _own_rune_mat() -> void:
+	_rune_mats.clear()
 	for c: Node in weapon.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
 		for i in mi.mesh.get_surface_count():
 			var m := mi.mesh.surface_get_material(i) as BaseMaterial3D
-			if m != null and m.resource_name == "rune":
-				_rune_mat = m.duplicate() as BaseMaterial3D
-				if Graphics.is_forward_plus():   # 고급 그리기에서는 불빛까지 받아 호박빛이 흰빛으로 탄다
-					_rune_mat.albedo_color = _shade(_rune_mat.albedo_color, 0.25)
-					_rune_mat.emission_energy_multiplier *= 0.6
-				_rune_e0 = _rune_mat.emission_energy_multiplier
-				mi.set_surface_override_material(i, _rune_mat)
-				return
+			if m != null and m.resource_name.begins_with("rune"):   # 룬 덩어리("rune")와 날·활대의 홈("rune_blade")
+				var own := m.duplicate() as BaseMaterial3D
+				if Graphics.is_forward_plus():   # 고급 그리기에서는 불빛까지 받아 호박빛이 흰빛으로 탄다(g1.3.581)
+					own.albedo_color = Color(own.albedo_color.r * 0.25, own.albedo_color.g * 0.25, own.albedo_color.b * 0.25)
+					own.emission_energy_multiplier *= 0.6
+				mi.set_surface_override_material(i, own)
+				_rune_mats[own] = own.emission_energy_multiplier
 
 
 func _attach_sword() -> void:
@@ -2698,7 +2706,7 @@ func _make_bow_string() -> void:
 	_bow_finger = skeleton.find_bone("middle_02_r")
 	# g1.3.217: 시위 = 화면 최소 굵기를 지키는 띠(thin_line) — 4mm 원기둥 + 빛 2.2배는 쿼터뷰에서 흰 점선이 되었다.
 	# 빛도 낮춰(흰빛 번짐 → 호박빛 실) 활대보다 튀지 않게.
-	var smat := _line_mat(Color(0.95, 0.62, 0.3), 1.15, 0.0045, 1.8)
+	var smat := _line_mat(Color(0.60, 0.46, 0.33), 0.55, 0.0035, 1.3)   # 12-24: 활에 박은 룬보다 시위가 더 밝던 것 → 마른 힘줄 빛깔
 	for i in 2:
 		var mi := MeshInstance3D.new()
 		mi.mesh = line_mesh()
@@ -3041,8 +3049,8 @@ func _tick_rig(delta: float) -> void:
 	else:
 		blade_glow = 0.0
 	blade_glow = maxf(blade_glow, glow_req)   # 작가 동작 스킬(g1.3.128)은 ActorView가 정한다
-	if _rune_mat != null:
-		_rune_mat.emission_energy_multiplier = _rune_e0 * (1.0 + 2.6 * blade_glow)
+	for m: BaseMaterial3D in _rune_mats:
+		m.emission_energy_multiplier = float(_rune_mats[m]) * (1.0 + 2.6 * blade_glow)
 	_model.rotation.y = PI * 0.5 + spin
 	_model.position.y = lift
 
@@ -3278,18 +3286,27 @@ func _stop_step() -> bool:
 static var _tinted: Dictionary = {}
 
 
-## lift = 이름 있는 적을 졸개보다 밝히는 배율. 고급 그리기에서 이미 밝은 살·천(_hide_mat·giant_mat)에는 곱하지 않는다(하얗게 탄다).
+## lift = 이름 있는 적을 졸개보다 밝히는 배율. 고급 그리기용으로 따로 밝힌 살·천(hide_mat)에는 곱하지 않는다.
 func tint_body(tone: Color, lift := 1.0) -> void:
 	if tone == Color.WHITE and lift == 1.0:
 		return
-	var fp := Graphics.is_forward_plus()
 	for n: Node in _model.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		for i in mi.mesh.get_surface_count():
+			var hide := mi.get_active_material(i) as ShaderMaterial
+			if hide != null and hide.shader == HIDE_SHADER:
+				var hk := "%d|%s" % [hide.get_instance_id(), tone]
+				if not _tinted.has(hk):
+					var h := hide.duplicate() as ShaderMaterial
+					var t: Vector4 = hide.get_shader_parameter(&"tone")
+					h.set_shader_parameter(&"tone", Vector4(t.x * tone.r, t.y * tone.g, t.z * tone.b, 1.0))
+					_tinted[hk] = h
+				mi.set_surface_override_material(i, _tinted[hk])
+				continue
 			var m := mi.get_active_material(i) as StandardMaterial3D
 			if m == null:
 				continue
-			var c := tone if fp and m.vertex_color_use_as_albedo else _shade(tone, lift)
+			var c := Color(tone.r * lift, tone.g * lift, tone.b * lift, tone.a)
 			var key := "%d|%s" % [m.get_instance_id(), c]
 			if not _tinted.has(key):
 				var d := m.duplicate() as StandardMaterial3D

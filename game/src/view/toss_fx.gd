@@ -221,7 +221,7 @@ static func _sheen() -> StandardMaterial3D:
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		mat.albedo_color = Color(0.74, 0.95, 0.36, 0.09)   # 어두운 방에서 윤곽만 뜨게(짙으면 문짝이 납작한 잿빛 판이 됐다)
+		mat.albedo_color = Color(1.0, 0.56, 0.22, 0.09)   # 어두운 방에서 윤곽만 뜨게(짙으면 문짝이 납작한 잿빛 판이 됐다)
 		_embers[-1.0] = mat
 	return _embers[-1.0]
 
