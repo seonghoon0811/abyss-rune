@@ -1,7 +1,7 @@
 extends SceneTree
 ## 주인공 손에 든 무기를 윈도우판과 같은 그리기(Forward+)로 몇 장만 찍는다(그래픽카드 없는 클라우드에서도 1~2분).
 ##   VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a -s "-screen 0 1600x900x24" godot --path game --rendering-method forward_plus \
-##     --rendering-driver vulkan --fixed-fps 30 --resolution 1600x900 -s res://tests/hero_weapon_shots.gd -- --class=berserker --out=/tmp/hw [--gfx=2] [--looks=,norim,noenv]
+##     --rendering-driver vulkan --fixed-fps 30 --resolution 1600x900 -s res://tests/hero_weapon_shots.gd -- --class=berserker --out=/tmp/hw [--gfx=2] [--turn=0] [--fov=12 --up=0.35(무기 원점에서 볼 자리, 가까이만 찍음)] [--looks=,norim,noenv]
 ## 나오는 것: 바라보는 쪽 둘 × (게임 거리 g_*.png · 가까이 n_*.png). 화면을 그리는 것은 찍는 순간뿐이다(root.disable_3d).
 
 const TURNS := [0.0, 180.0]
@@ -41,12 +41,19 @@ func _run() -> void:
 	var down := Vector2(cam.z.x, cam.z.z).normalized()
 	var pl := w.player
 	var looks := str(_a.get("looks", "")).split(",")
-	for t: float in TURNS:
+	for t: float in ([float(str(_a["turn"]))] if _a.has("turn") else TURNS):
 		pl.facing = down.rotated(deg_to_rad(t)).angle()
-		for near: bool in [false, true]:
+		for near: bool in ([true] if _a.has("fov") else [false, true]):
 			rig.set("zoom", float(str(_a["near"])) if near else 1.0)
 			for i in 40:
 				await process_frame
+			if _a.has("fov"):   # 망원으로 당겨 무기만 또렷하게(게임 카메라는 매 프레임 제자리로 돌아가므로 따로 둔다)
+				var lens := view.camera.duplicate(0) as Camera3D
+				view.add_child(lens)
+				lens.global_transform = view.camera.global_transform
+				lens.look_at(view.player_view.model.weapon.to_global(Vector3(0.0, float(str(_a.get("up", 0.35))), 0.0)))
+				lens.fov = float(str(_a["fov"]))
+				lens.make_current()
 			root.disable_3d = false
 			root.msaa_3d = Viewport.MSAA_4X   # 소프트웨어 그리기는 2배를 조용히 끈다
 			for v: String in looks:
