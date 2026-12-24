@@ -165,8 +165,8 @@ func _draw() -> void:
 		draw_circle(Vector2(vs.x * 0.5, vs.y * 1.05), r, Color(1.0, 0.55, 0.2, 0.018))
 	UiKit.draw_title(self, vs.x * 0.5, _card_rect(0).position.y - 64.0, "누구의 빛으로 걷는가", 34, UiKit.GOLD)
 	var sub := "손 기술은 레벨로, 자동 룬은 탐험으로 얻는다"
-	var sw := UiKit.SANS_R.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-	UiProbe.ds(self, UiKit.SANS_R, Vector2(vs.x * 0.5 - sw * 0.5, minf(_card_rect(0).end.y + 34.0, vs.y - 12.0)), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UiKit.BONE_DIM)
+	var sw := UiKit.body().get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+	UiProbe.ds(self, UiKit.body(), Vector2(vs.x * 0.5 - sw * 0.5, minf(_card_rect(0).end.y + 34.0, vs.y - 12.0)), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UiKit.BONE_DIM)
 	_skill_hot.clear()
 	for i in _ids.size():
 		_draw_card(i)
@@ -219,11 +219,11 @@ func _draw_card(i: int) -> void:
 	# g1.3.177: 한 줄 소개(동사)·한마디는 카드 폭 안에서 줄을 나눈다 — 문장이 길어지자(g1.3.155) 옆 카드까지 넘쳤다
 	var tw := r.size.x - 44.0 * k
 	y = _center_wrap(cx, y, str(info.get("verb", "")), int(18 * k), AMBER, UiKit.serif(), tw, 23.0 * k) + 7.0 * k
-	y = _center_wrap(cx, y, "「%s」" % str(info.get("quote", "")), int(15 * k), UiKit.BONE, UiKit.SANS_R, tw, 20.0 * k) - 2.0 * k
+	y = _center_wrap(cx, y, "「%s」" % str(info.get("quote", "")), int(15 * k), UiKit.BONE, UiKit.body(), tw, 20.0 * k) - 2.0 * k
 	draw_line(Vector2(r.position.x + 30.0 * k, y), Vector2(r.end.x - 30.0 * k, y), Color(0.5, 0.38, 0.22, 0.7), 1.0)
 	y += 26.0 * k
-	for line in UiKit.wrap_words(str(info.get("card", "")), UiKit.SANS_R, int(14 * k), r.size.x - 56.0 * k):
-		UiProbe.ds(self, UiKit.SANS_R, Vector2(r.position.x + 28.0 * k, y), line, HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * k), UiKit.BONE)
+	for line in UiKit.wrap_words(str(info.get("card", "")), UiKit.body(), int(14 * k), r.size.x - 56.0 * k):
+		UiProbe.ds(self, UiKit.body(), Vector2(r.position.x + 28.0 * k, y), line, HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * k), UiKit.BONE)
 		y += 21.0 * k
 	y += 8.0 * k
 	_row(r, y, k, "무기", "%s · 자동 룬 자리: %s" % [WEAPON_NAME.get(str(info.get("weapon", "")), "-"), str(info.get("vessel", ""))])
@@ -235,12 +235,12 @@ func _draw_card(i: int) -> void:
 		var hot := _hover_skill == Vector2i(i, j)
 		if hot:
 			draw_rect(row, Color(1.0, 0.62, 0.25, 0.16))
-		UiProbe.ds(self, UiKit.SANS, Vector2(r.position.x + 34.0 * k, y), str(KEY_LABEL[j]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * k), AMBER)
-		UiProbe.ds(self, UiKit.SANS_R, Vector2(r.position.x + 62.0 * k, y), _skill_name(cid, str(SKILL_KEYS[j])), HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * k), UiKit.GOLD if hot else UiKit.BONE)
+		UiProbe.ds(self, UiKit.body_b(), Vector2(r.position.x + 34.0 * k, y), str(KEY_LABEL[j]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * k), AMBER)
+		UiProbe.ds(self, UiKit.body(), Vector2(r.position.x + 62.0 * k, y), _skill_name(cid, str(SKILL_KEYS[j])), HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * k), UiKit.GOLD if hot else UiKit.BONE)
 		var rn := _skill_rune(cid, str(SKILL_KEYS[j]))
 		if false and rn != "":   # 룬 낱말 이름 폐기(12-23) — 기술 이름만
-			var nw := UiKit.SANS_R.get_string_size(_skill_name(cid, str(SKILL_KEYS[j])), HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * k)).x
-			UiProbe.ds(self, UiKit.SANS_R, Vector2(r.position.x + 70.0 * k + nw, y), "「%s」" % rn, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * k), UiKit.BONE_DIM)
+			var nw := UiKit.body().get_string_size(_skill_name(cid, str(SKILL_KEYS[j])), HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * k)).x
+			UiProbe.ds(self, UiKit.body(), Vector2(r.position.x + 70.0 * k + nw, y), "「%s」" % rn, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * k), UiKit.BONE_DIM)
 		y += 21.0 * k
 	y += 6.0 * k
 	var autos := PackedStringArray()
@@ -249,8 +249,8 @@ func _draw_card(i: int) -> void:
 	for key: String in au.keys():
 		if au[key] is Dictionary and (au[key] as Dictionary).has("name"):
 			autos.append(str(au[key]["name"]))
-	for line in UiKit.wrap_words("자동 룬 · " + " · ".join(autos), UiKit.SANS_R, int(12 * k), r.size.x - 60.0 * k):
-		UiProbe.ds(self, UiKit.SANS_R, Vector2(r.position.x + 34.0 * k, y), line, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * k), UiKit.BONE_DIM)
+	for line in UiKit.wrap_words("자동 룬 · " + " · ".join(autos), UiKit.body(), int(12 * k), r.size.x - 60.0 * k):
+		UiProbe.ds(self, UiKit.body(), Vector2(r.position.x + 34.0 * k, y), line, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * k), UiKit.BONE_DIM)
 		y += 17.0 * k
 	# 스킬 그림 여섯(좌클릭 평타 + Q W E R F)
 	var n := SKILL_KEYS.size()
@@ -265,16 +265,16 @@ func _draw_card(i: int) -> void:
 		draw_texture_rect_region(UiKit.ICONS, ir, UiKit.icon_region(_icon(cid, str(SKILL_KEYS[j]))))
 		draw_rect(ir.grow(2.0), AMBER if _hover_skill == Vector2i(i, j) else UiKit.KEY_EDGE, false, 1.0 if _hover_skill != Vector2i(i, j) else 2.0)
 		var kl := str(KEY_LABEL[j])
-		var kw := UiKit.SANS.get_string_size(kl, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * k)).x
-		UiProbe.ds(self, UiKit.SANS, Vector2(ir.get_center().x - kw * 0.5, ir.end.y + 16.0 * k), kl, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * k), UiKit.BONE_DIM)
+		var kw := UiKit.body_b().get_string_size(kl, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * k)).x
+		UiProbe.ds(self, UiKit.body_b(), Vector2(ir.get_center().x - kw * 0.5, ir.end.y + 16.0 * k), kl, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * k), UiKit.BONE_DIM)
 		x += s + gap
 	var tag := "지금 직업" if cur else ("%d" % (i + 1))
 	_center(cx, r.end.y - 14.0 * k, tag, int(13 * k), AMBER if cur else UiKit.BONE_DIM)
 
 
 func _row(r: Rect2, y: float, k: float, head: String, val: String) -> void:
-	UiProbe.ds(self, UiKit.SANS, Vector2(r.position.x + 28.0 * k, y), head, HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * k), UiKit.BONE_DIM)
-	UiProbe.ds(self, UiKit.SANS_R, Vector2(r.position.x + 66.0 * k, y), val, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 90.0 * k, int(13 * k), UiKit.BONE)
+	UiProbe.ds(self, UiKit.body_b(), Vector2(r.position.x + 28.0 * k, y), head, HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * k), UiKit.BONE_DIM)
+	UiProbe.ds(self, UiKit.body(), Vector2(r.position.x + 66.0 * k, y), val, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 90.0 * k, int(13 * k), UiKit.BONE)
 
 
 ## 가운데 맞춤 + 폭 넘으면 줄 나눔(한 줄에 안 들어가면 문장 끝(. )에서 먼저 나눠 「아직 서 / 있다」처럼 끊기지 않게).
@@ -291,7 +291,7 @@ func _center_wrap(cx: float, y: float, t: String, px: int, c: Color, font: Font,
 
 
 func _center(cx: float, y: float, t: String, px: int, c: Color, font: Font = null) -> void:
-	var f := font if font != null else UiKit.SANS_R
+	var f := font if font != null else UiKit.body()
 	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	UiProbe.ds(self, f, Vector2(cx - w * 0.5, y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, c)
 

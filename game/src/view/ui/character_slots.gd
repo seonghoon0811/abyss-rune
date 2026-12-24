@@ -426,7 +426,7 @@ func _draw_panel(cid: String, a: float) -> void:
 		draw_texture_rect_region(UiKit.ICONS, c.grow(-6.0), UiKit.icon_region(ClassSelect.icon_of(data, cid, slot)), Color(1, 1, 1, a))
 		if a > 0.6:
 			UiKit.draw_keycap(self, c.position + Vector2(c.size.x * 0.5, c.size.y + 2.0), "LMB" if slot == "slash" else str(ClassSelect.KEY_LABEL[i]), 12)
-		var ls := UiKit.wrap_words(str(tinfo.get("name", "")), UiKit.SANS_R, 14, 80.0)
+		var ls := UiKit.wrap_words(str(tinfo.get("name", "")), UiKit.body(), 14, 80.0)
 		for j in mini(ls.size(), 2):
 			_put(Vector2(c.get_center().x, c.end.y + 29.0 + 17.0 * j), ls[j], 14, Color(Ash.TEXT if on else Ash.TEXT_DIM, a))
 		if on:
@@ -526,7 +526,7 @@ func _button(r: Rect2, key: String, label: String, a: float, danger := false) ->
 
 
 func _put(at: Vector2, t: String, px: int, c: Color, font: Font = null) -> void:
-	var f := font if font != null else UiKit.SANS_R
+	var f := font if font != null else UiKit.body()
 	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	draw_string_outline(f, Vector2(at.x - w * 0.5, at.y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 6, Color(0, 0, 0, 0.7 * c.a))
 	UiProbe.ds(self, f, Vector2(at.x - w * 0.5, at.y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, c)

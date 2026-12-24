@@ -510,7 +510,7 @@ func _draw_ring() -> void:
 	draw_line(c + Vector2(10, 22) * k, c + Vector2(130, 22) * k, lc, 1.0)
 	var d := 4.0 * k
 	draw_colored_polygon(PackedVector2Array([c + Vector2(0, 22 * k - d), c + Vector2(d, 22 * k), c + Vector2(0, 22 * k + d), c + Vector2(-d, 22 * k)]), Color(0.9, 0.74, 0.48))
-	UiProbe.ds(self, UiKit.SANS_R, c + Vector2(-200, 56) * k, str(pick[4]), HORIZONTAL_ALIGNMENT_CENTER, 400.0 * k, int(16 * k), Color(0.85, 0.8, 0.72))
+	UiProbe.ds(self, UiKit.body(), c + Vector2(-200, 56) * k, str(pick[4]), HORIZONTAL_ALIGNMENT_CENTER, 400.0 * k, int(16 * k), Color(0.85, 0.8, 0.72))
 
 
 ## 아래 줄(글만, 마름모로 나눔). 되돌릴 수 없는 일은 붉은 점.
@@ -580,7 +580,7 @@ func _draw_settings(pr: Rect2) -> void:
 	# 아직 없는 설정은 칸을 만들지 않고 한 줄로만(기준서 10장 — 작동 안 하는 칸 금지)
 	if _tab == "screen" or _tab == "combat":
 		var note := "어둠 강도 · 스킬 효과 투명도 · 깜빡임 줄이기 · UI 크기 — 기능이 생기면 추가"
-		UiProbe.ds(self, UiKit.SANS_R, Vector2(pr.position.x + 34, pr.end.y - 30), note, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(UiKit.BONE_DIM, 0.8))
+		UiProbe.ds(self, UiKit.body(), Vector2(pr.position.x + 34, pr.end.y - 30), note, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(UiKit.BONE_DIM, 0.8))
 
 
 func _draw_bind_rows(pr: Rect2, y0: float) -> void:
@@ -596,8 +596,8 @@ func _draw_bind_rows(pr: Rect2, y0: float) -> void:
 		var kx := r.end.x - 44.0
 		if waiting:
 			var s := "키를 누르세요 · Esc 그만"
-			var sw := UiKit.SANS_R.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-			UiProbe.ds(self, UiKit.SANS_R, Vector2(r.end.x - sw - 10, r.get_center().y + 4), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiKit.LIGHT)
+			var sw := UiKit.body().get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+			UiProbe.ds(self, UiKit.body(), Vector2(r.end.x - sw - 10, r.get_center().y + 4), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiKit.LIGHT)
 		else:
 			UiKit.draw_keycap(self, Vector2(kx, r.get_center().y), key_label(_binding_of(action)), 12, true)
 			if Settings.keys.has(action):
@@ -622,7 +622,7 @@ func _draw_keys(pr: Rect2) -> void:
 		UiProbe.ds(self, UiKit.serif(), Vector2(x + 84, yy + 6), _action_name(action, str(BIND_ROWS[i][1])), HORIZONTAL_ALIGNMENT_LEFT, col_w - 90, 17,
 			UiKit.BONE)
 	var tail := "Esc 메뉴 · 휠 확대·축소 · Shift 제자리 · 키 바꾸기 = 설정 › 키"
-	UiProbe.ds(self, UiKit.SANS_R, Vector2(pr.position.x + 36, pr.end.y - 30), tail, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiKit.BONE_DIM)
+	UiProbe.ds(self, UiKit.body(), Vector2(pr.position.x + 36, pr.end.y - 30), tail, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiKit.BONE_DIM)
 
 
 ## 화면 전체를 덮는다(부모가 CanvasLayer라 앵커만으로는 크기가 늦게 맞는 경우가 있어 직접 맞춘다).
