@@ -38,8 +38,11 @@ func test_wip_arts_dropped() -> void:
 	var on := default_data()
 	var ids := _wip_ids(on)
 	check(ids.size() >= 18, "켠 판에 연출 전 기술 열여덟 이상(지금 %d)" % ids.size())
-	for id: String in ["hwatotbul", "deulbul", "hankal", "gareuma", "saetbyeol", "oejul", "yeoubi", "eoksu"]:
+	for id: String in ["hwatotbul", "deulbul", "hankal", "gareuma", "eoksu"]:
 		check(ids.has(id), "%s는 연출 전(wip)" % id)
+	# g1.3.556: 길잡이 전직 셋은 제 동작(405)·이펙트(PR 54)가 붙어 켬. 파수꾼 전직 넷은 이펙트가 몸을 가려 아직 wip
+	for id: String in ["saetbyeol", "oejul", "yeoubi"]:
+		check(not ids.has(id), "%s는 켜짐(연출 붙음)" % id)
 	# g1.3.404: 점등사 열은 제 동작(399)·이펙트(이펙트 스레드 PR 54)가 붙어 켬
 	for id: String in ["byeorak", "bandi", "sareoreum", "geuneul", "haetgwi", "jinggeomdari", "deungdae", "boreumdal", "ieumjul", "siltarae"]:
 		check(not ids.has(id), "%s는 켜짐(연출 붙음)" % id)
@@ -84,10 +87,11 @@ func test_shipped_loadouts_valid() -> void:
 func test_path_skills_absent() -> void:
 	var off := _shipped()
 	var paths: Dictionary = off.balance["growth"]["paths"]
-	for pid: String in ["gs.hwatotjigi", "bow.byeoljapi"]:
+	for pid: String in ["gs.hwatotjigi"]:
 		var p: Dictionary = paths[pid]
 		var cid := str(p["cls"])
 		check(not off.skill_pool(cid).has(str(p["adv1"])), "%s 대표 기술 꺼짐" % pid)
-	for pid: String in ["staff.deungdaejigi", "staff.hoekjapi"]:   # g1.3.404: 점등사 전직 기술은 연출이 붙어 켬
+	# g1.3.404: 점등사 전직 기술은 연출이 붙어 켬 · g1.3.556: 길잡이 별잡이·빗발꾼 대표 기술(샛별 저격·광휘의 비)도 켬
+	for pid: String in ["staff.deungdaejigi", "staff.hoekjapi", "bow.byeoljapi", "bow.bitbalkkun"]:
 		var p: Dictionary = paths[pid]
 		check(off.skill_pool(str(p["cls"])).has(str(p["adv1"])), "%s 대표 기술 켜짐" % pid)
