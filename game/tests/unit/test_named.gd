@@ -296,4 +296,5 @@ func test_everyone_has_own_build() -> void:
 		m.setup(false, str(cfg.get("body", "ghoul")))
 		m.set_build(foe.get("build", {}))
 		check(m.physique != null and m.lean != null and m.physique.get_index() > m.lean.get_index(), id + ": 몸집 보정이 켜진다")
+		check(not (foe["build"] as Dictionary).has("hem") or m.drape != null, id + ": 자락을 고친 이의 몸에는 드리운 천이 있다")
 		m.free()

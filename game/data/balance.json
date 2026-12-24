@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.622",
+  "version": "g1.3.624",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -13610,19 +13610,19 @@
             0.39,
             0.81,
             "in",
-            2.2
+            1.4
           ],
           [
             0.96,
             1.29,
             "in",
-            2.2
+            1.4
           ],
           [
             1.44,
             1.77,
             "in",
-            2.2
+            1.6
           ],
           [
             2.19,
@@ -13637,8 +13637,8 @@
             "lead": 0.85,
             "shape": "cone",
             "length": 4.8,
-            "angle": 130,
-            "ang": -10,
+            "angle": 100,
+            "ang": -24,
             "dmg": 0.6,
             "fx": "swipe"
           },
@@ -13647,8 +13647,8 @@
             "lead": 0.75,
             "shape": "cone",
             "length": 4.8,
-            "angle": 130,
-            "ang": 10,
+            "angle": 100,
+            "ang": 24,
             "dmg": 0.6,
             "fx": "swipe"
           },
@@ -13657,8 +13657,8 @@
             "lead": 0.9,
             "shape": "cone",
             "length": 4.8,
-            "angle": 130,
-            "ang": -10,
+            "angle": 100,
+            "ang": -24,
             "dmg": 0.6,
             "fx": "swipe"
           },
@@ -16406,13 +16406,11 @@
               [
                 [
                   "lf_flurry",
-                  3
-                ]
-              ],
-              [
+                  1
+                ],
                 [
                   "lf_dash",
-                  3
+                  1
                 ]
               ],
               [
@@ -16423,6 +16421,16 @@
                 [
                   "lk_hook",
                   2
+                ]
+              ],
+              [
+                [
+                  "lf_dash",
+                  1
+                ],
+                [
+                  "lf_flurry",
+                  1
                 ]
               ],
               [
@@ -45386,7 +45394,8 @@
               "knock": 0.3,
               "seek": true,
               "turn_rate": 9.0,
-              "style": "heart_wedge", "aimed": true,
+              "style": "heart_wedge",
+              "aimed": true,
               "pulses": [
                 {
                   "delay": 0.35,
@@ -45636,7 +45645,8 @@
               "seek_strong": 6.0,
               "turn_rate": 9.0,
               "root": 3.0,
-              "style": "chain_harpoon", "aimed": true,
+              "style": "chain_harpoon",
+              "aimed": true,
               "bind": {
                 "kind": "chain_bind",
                 "r": 5.0,
@@ -45667,7 +45677,8 @@
               "seek_strong": 6.0,
               "turn_rate": 9.0,
               "root": 3.0,
-              "style": "chain_harpoon", "aimed": true,
+              "style": "chain_harpoon",
+              "aimed": true,
               "bind": {
                 "kind": "chain_bind",
                 "r": 5.0,
@@ -45698,7 +45709,8 @@
               "seek_strong": 6.0,
               "turn_rate": 9.0,
               "root": 3.0,
-              "style": "chain_harpoon", "aimed": true,
+              "style": "chain_harpoon",
+              "aimed": true,
               "bind": {
                 "kind": "chain_bind",
                 "r": 5.0,
@@ -50629,7 +50641,14 @@
           "hunch": 30,
           "chin": 22,
           "shoulder": -0.03,
-          "skull": 1.12
+          "skull": 1.12,
+          "hem": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "flare": -7
         },
         "cap": "abacus",
         "relic_fit": [
@@ -51481,7 +51500,14 @@
           "wide": 0.86,
           "tall": 1.06,
           "hunch": 16,
-          "side": -10
+          "side": -10,
+          "hem": [
+            0.62,
+            1.0,
+            1.0,
+            0.5
+          ],
+          "flare": 0
         },
         "cap": "braids",
         "heart": [
@@ -51655,7 +51681,14 @@
           "hunch": -6,
           "shoulder": 0.05,
           "chest": 1.08,
-          "skull": 0.9
+          "skull": 0.9,
+          "hem": [
+            0.4,
+            0.5,
+            1.0,
+            0.5
+          ],
+          "flare": 4
         },
         "cap": "spyglass",
         "heart": [
@@ -51830,7 +51863,14 @@
           "chest": 1.16,
           "hunch": 14,
           "shoulder": 0.04,
-          "skull": 0.92
+          "skull": 0.92,
+          "hem": [
+            0.45,
+            0.8,
+            0.9,
+            0.8
+          ],
+          "flare": 5
         },
         "cap": "claymask",
         "relic_fit": [
@@ -53332,7 +53372,14 @@
           "hunch": -10,
           "chin": 14,
           "side": 5,
-          "skull": 0.94
+          "skull": 0.94,
+          "hem": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "flare": 9
         },
         "cap": "taper",
         "held": "censer",
@@ -54213,7 +54260,14 @@
           "hunch": 18,
           "side": 12,
           "chin": 10,
-          "skull": 1.0
+          "skull": 1.0,
+          "hem": [
+            0.45,
+            0.95,
+            0.7,
+            0.4
+          ],
+          "flare": 0
         },
         "cap": "bucket",
         "held": "drawhook",
@@ -54564,7 +54618,14 @@
           "hunch": -4,
           "chin": 12,
           "shoulder": 0.04,
-          "skull": 0.92
+          "skull": 0.92,
+          "hem": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "flare": 7
         },
         "cap": "deedbox",
         "held": "stamp",
@@ -54749,7 +54810,14 @@
           "chin": -4,
           "shoulder": 0.03,
           "chest": 1.06,
-          "skull": 0.9
+          "skull": 0.9,
+          "hem": [
+            0.9,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "flare": -5
         },
         "cap": "plume",
         "relic_fit": [
@@ -54845,7 +54913,14 @@
           "belly": 1.12,
           "hunch": 30,
           "shoulder": 0.05,
-          "skull": 0.94
+          "skull": 0.94,
+          "hem": [
+            0.4,
+            0.45,
+            0.5,
+            0.45
+          ],
+          "flare": 12
         },
         "cap": "furcap",
         "held": "axe",
@@ -55073,7 +55148,14 @@
           "hunch": 12,
           "chin": 18,
           "side": 6,
-          "skull": 0.96
+          "skull": 0.96,
+          "hem": [
+            0.7,
+            0.4,
+            0.9,
+            1.0
+          ],
+          "flare": -3
         },
         "cap": "folded",
         "heart": [
@@ -55166,7 +55248,14 @@
           "chest": 1.28,
           "hunch": -8,
           "shoulder": 0.08,
-          "skull": 0.84
+          "skull": 0.84,
+          "hem": [
+            0.42,
+            0.55,
+            0.95,
+            0.55
+          ],
+          "flare": 12
         },
         "cap": "crest",
         "held": "maul",
@@ -55778,7 +55867,14 @@
           "hunch": -4,
           "side": -6,
           "shoulder": 0.05,
-          "skull": 0.9
+          "skull": 0.9,
+          "hem": [
+            0.35,
+            0.5,
+            1.0,
+            0.5
+          ],
+          "flare": 6
         },
         "cap": "brazier",
         "held": "firebasket",
@@ -57888,7 +57984,14 @@
           "hunch": 24,
           "side": 6,
           "chin": 16,
-          "skull": 1.06
+          "skull": 1.06,
+          "hem": [
+            0.5,
+            0.42,
+            1.0,
+            0.42
+          ],
+          "flare": 0
         },
         "cap": "quills",
         "held": "pen",
@@ -58140,7 +58243,14 @@
           "hunch": 14,
           "chin": 4,
           "shoulder": 0.01,
-          "skull": 0.98
+          "skull": 0.98,
+          "hem": [
+            0.55,
+            0.55,
+            0.6,
+            0.55
+          ],
+          "flare": 10
         },
         "cap": "ashbowl",
         "held": "ashrake",
@@ -58618,7 +58728,14 @@
           "chin": 10,
           "shoulder": 0.06,
           "shrug": 0.02,
-          "skull": 0.88
+          "skull": 0.88,
+          "hem": [
+            0.3,
+            0.38,
+            0.42,
+            0.38
+          ],
+          "flare": 4
         },
         "cap": "lockface",
         "held": "knocker",
