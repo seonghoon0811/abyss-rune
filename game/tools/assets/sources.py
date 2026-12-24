@@ -314,10 +314,13 @@ RUINS = {
     "ab_plinth_a": 2600, "ab_plinth_b": 2600, "ab_plinth_end": 1400, "ab_sunring": 1700, "ab_wickrack": 3000, "ab_reaper": 1300, "ab_conduit": 400, "ab_lampshelf": 2600, "ab_fallring": 1300, "ab_drift": 400,
     "ab_sunmark": 500, "ab_cloth": 400, "ab_reliquary": 1300, "ab_rib": 900, "ab_ashvat": 900,
     # g1.3.210 네임드가 지닌 물건(named_kit.py)
-    "nm_millstone": 900, "nm_pot": 900, "nm_ledger": 1100, "nm_climber": 1000, "nm_crowpole": 900, "nm_gravestone": 1100, "nm_halo": 1500, "nm_wick": 1300, "nm_watchlamp": 1000, "nm_yoke": 1200, "nm_ember": 1400, "nm_quarry": 1300, "nm_urns26": 3400, "nm_t_mill": 700, "nm_t_ring": 1100, "nm_t_stone": 300, "nm_t_urn": 300, "nm_t_block": 400,
-    "nm_h_crowpole": 500, "nm_h_ladle": 400, "nm_h_shovel": 400, "nm_h_lamppole": 500, "nm_h_lamp": 500,   # g1.3.405 손에 쥔 것
+    "nm_millstone": 9000, "nm_pot": 9000, "nm_ledger": 9000, "nm_climber": 9000, "nm_crowpole": 9000, "nm_gravestone": 9000, "nm_halo": 9000, "nm_wick": 9000, "nm_watchlamp": 9000, "nm_yoke": 9000, "nm_ember": 9000, "nm_quarry": 9000, "nm_urns26": 9000, "nm_t_mill": 9000, "nm_t_ring": 9000, "nm_t_stone": 9000, "nm_t_urn": 9000, "nm_t_block": 9000,
+    "nm_h_crowpole": 9000, "nm_h_ladle": 9000, "nm_h_shovel": 9000, "nm_h_lamppole": 9000, "nm_h_lamp": 9000,   # g1.3.405 손에 쥔 것
+    "nm_c_teller": 5000, "nm_c_plate": 5000, "nm_c_cage": 5000, "nm_c_sawcrown": 5000, "nm_c_shieldhat": 5000, "nm_c_miner": 5000, "nm_c_stack": 5000, "nm_c_houndskull": 5000, "nm_c_bucket": 5000, "nm_c_plume": 5000, "nm_c_furcap": 5000, "nm_c_brazier": 5000, "nm_c_deedbox": 5000, "nm_c_folded": 5000, "nm_c_crest": 5000, "nm_c_arrows": 5000, "nm_c_key": 5000, "nm_c_millsack": 5000, "nm_c_potlid": 5000, "nm_c_nest": 5000, "nm_c_abacus": 5000, "nm_c_claymask": 5000, "nm_c_taper": 5000, "nm_c_widehat": 5000, "nm_c_chimney": 5000, "nm_c_halfcut": 5000, "nm_c_shardveil": 5000, "nm_c_braids": 5000, "nm_c_spyglass": 5000, "nm_h_weight": 5000, "nm_h_crowbar": 5000, "nm_h_hook": 5000, "nm_h_sawblade": 5000, "nm_h_boss": 5000, "nm_h_pick": 5000, "nm_h_drawhook": 5000, "nm_h_axe": 5000, "nm_h_firebasket": 5000, "nm_h_stamp": 5000, "nm_h_maul": 5000, "nm_h_flourpeel": 5000, "nm_h_chisel": 5000, "nm_h_censer": 5000,   # g1.3.490 이름 있는 적의 머리와 무기
     # g1.3.231 드랄의 옥탑 · 들판 네임드 둘 · 촛농 사제
-    "nm_glass": 700, "nm_debts": 1500, "nm_candles": 2600, "bw_cover_a": 1400, "bw_cover_b": 1700, "bw_cover_c": 1500, "bw_relay": 900,
+    # g1.3.479 같은 몸을 쓰는 이름 있는 적 열하나의 등짐
+    "nm_scrap": 9000, "nm_plates": 9000, "nm_props": 9000, "nm_scales": 9000, "nm_planks": 9000, "nm_bucket": 9000, "nm_standard": 9000, "nm_logs": 9000, "nm_collars": 9000, "nm_winder": 9000, "nm_shackles": 9000, "nm_horn": 9000, "nm_tally": 9000,
+    "nm_glass": 9000, "nm_debts": 9000, "nm_candles": 9000, "bw_cover_a": 1400, "bw_cover_b": 1700, "bw_cover_c": 1500, "bw_relay": 900,
     "ruin_wall_tall": 3800, "ruin_wall_half": 3200, "ruin_wall_mid": 1800, "ruin_wall_low": 1100, "ruin_wall_window": 3500,
          "ruin_corner": 2000, "ruin_tower": 16000, "rubble_a": 1400, "rubble_b": 1800, "ruin_beam": 400,
          "curb_stones": 600, "rune_stone": 1600, "conduit_frag": 1000, "rune_lamp": 1600,

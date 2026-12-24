@@ -42877,7 +42877,7 @@
    "name": "지도판 위의 명령서",
    "title": "지도판 위의 명령서",
    "text": "「봉화가 꺼져도 자리를 지킨다. 교대는 온다.」 서명 밑에 날마다 그은 금이 마흔한 개. 마지막 금들은 손톱으로 그었다.",
-   "look": "signpost"
+   "look": "ledger"
   },
   {
    "id": "w_rem_stable",
@@ -43441,7 +43441,7 @@
    "name": "무덤 밭의 삽",
    "title": "무덤 밭의 삽",
    "text": "무덤이 열다섯. 넷째 줄은 파다 말았다. 삽자루에 묶은 천에 「나머지는 같이 묻어 줘」라고 적혀 있다.",
-   "look": "signpost"
+   "look": "shovel"
   },
   {
    "id": "w_altar_beacon",
@@ -46832,7 +46832,8 @@
     106.4,
     8.6
    ],
-   "yaw": 244.5
+   "yaw": 244.5,
+   "sink": 0.08
   },
   {
    "m": "firewood",
@@ -46875,8 +46876,8 @@
   {
    "m": "npc",
    "at": [
-    106.67,
-    8.04
+    106.94,
+    8.17
    ],
    "body": "npc_coat_f",
    "anim": "sit_idle",
@@ -65995,7 +65996,8 @@
    ],
    "yaw": 264.3,
    "r": 0.45,
-   "h": 0.5
+   "h": 0.5,
+   "sink": 0.12
   },
   {
    "m": "st_ringseat",
@@ -66005,7 +66007,8 @@
    ],
    "yaw": 171.4,
    "r": 0.45,
-   "h": 0.5
+   "h": 0.5,
+   "sink": 0.12
   },
   {
    "m": "rune_lamp",
@@ -66440,8 +66443,8 @@
   {
    "m": "npc",
    "at": [
-    -22.59,
-    -4.2
+    -22.19,
+    -4.16
    ],
    "body": "npc_f3",
    "anim": "sit_talk",
@@ -66475,8 +66478,8 @@
   {
    "m": "npc",
    "at": [
-    -20.3,
-    -5.98
+    -20.36,
+    -5.58
    ],
    "body": "npc_hood",
    "anim": "sit_idle",
@@ -66772,12 +66775,12 @@
   {
    "m": "npc",
    "at": [
-    -19.3,
-    -24.6
+    -21.4,
+    -23.2
    ],
    "body": "npc_m2",
    "anim": "fold_arms",
-   "face": -127.6,
+   "face": -142.1,
    "r": 0.4,
    "h": 1.8,
    "phase": 0.5,
@@ -67695,7 +67698,7 @@
    ],
    "body": "npc_coat_m",
    "anim": "idle",
-   "face": -117.4,
+   "face": 134.0,
    "phase": 0.0,
    "routine": [
     "fold_arms",
@@ -67732,12 +67735,12 @@
   {
    "m": "npc",
    "at": [
-    -11.6,
-    -4.6
+    -12.8,
+    -3.6
    ],
    "body": "npc_m2",
    "anim": "idle",
-   "face": -61.9,
+   "face": 52.6,
    "phase": 0.7,
    "routine": [
     "look_around",
@@ -67840,6 +67843,146 @@
     0.34
    ],
    "talk": "yura"
+  },
+  {
+   "m": "npc",
+   "at": [
+    -14.2,
+    -2.6
+   ],
+   "body": "npc_m",
+   "anim": "sit_ground",
+   "face": 14.5,
+   "phase": 0.4,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.5,
+    0.52,
+    0.56
+   ],
+   "name": "게일",
+   "after": "pro_woke&later:q_l04",
+   "lines": [
+    "페일. 페일이지, 그래.",
+    "이 불은 안 꺼지네."
+   ],
+   "talk": "gale"
+  },
+  {
+   "m": "fire_pit",
+   "at": [
+    -11.5,
+    -1.9
+   ],
+   "yaw": 0,
+   "w": 1.2,
+   "r": 0.6,
+   "h": 0.4,
+   "fire": true
+  },
+  {
+   "m": "npc",
+   "at": [
+    -15.4,
+    -4.5
+   ],
+   "body": "npc_f",
+   "anim": "sit_ground",
+   "face": -83.0,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.52,
+    0.48,
+    0.44
+   ],
+   "name": "셋째 갱도의 광부",
+   "after": "q_m05b",
+   "lines": [
+    "밝은 데는 아직 눈이 시려요."
+   ],
+   "talk": "third_miner",
+   "wild": true
+  },
+  {
+   "m": "npc",
+   "at": [
+    -14.0,
+    -5.0
+   ],
+   "body": "npc_m2",
+   "anim": "sit_ground",
+   "face": -95.7,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.47,
+    0.47,
+    0.46
+   ],
+   "name": "셋째 갱도의 광부",
+   "after": "q_m05b",
+   "lines": [
+    "물맛이 이렇게 좋은 줄 몰랐소."
+   ],
+   "wild": true
+  },
+  {
+   "m": "npc",
+   "at": [
+    -16.0,
+    -6.1
+   ],
+   "body": "npc_m4",
+   "anim": "sit_ground",
+   "face": -74.1,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.5,
+    0.46,
+    0.42
+   ],
+   "name": "셋째 갱도의 광부",
+   "after": "q_m05b",
+   "lines": [
+    "자다가도 숨소리가 들려서 깨요."
+   ],
+   "wild": true
+  },
+  {
+   "m": "npc",
+   "at": [
+    -13.9,
+    -6.8
+   ],
+   "body": "npc_f3",
+   "anim": "tired",
+   "face": 150.3,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "look_around"
+   ],
+   "tint": [
+    0.46,
+    0.48,
+    0.5
+   ],
+   "name": "셋째 갱도의 광부",
+   "after": "q_m05b",
+   "lines": [
+    "루벤, 이드, 사라요. 다 적으셨죠?"
+   ],
+   "wild": true
   },
   {
    "m": "npc",

@@ -187,7 +187,7 @@ func test_tosses_have_models_and_paths() -> void:
 				continue
 			n += 1
 			var ts: Dictionary = st["toss"]
-			check(str(ts["mesh"]) == "feather" or ResourceLoader.exists("res://assets/env/%s.glb" % ts["mesh"]), id + ": 던지는 모델이 있다")
+			check(str(ts["mesh"]) in [TossFx.FEATHER, TossFx.VIAL] or ResourceLoader.exists("res://assets/env/%s.glb" % ts["mesh"]), id + ": 던지는 모델이 있다")
 			check(str(ts["how"]) in ["arc", "drop", "rise", "roll", "slide"], id + ": 아는 움직임")
 			if ts.has("path"):
 				check((ts["path"] as Array).size() == (moves[id]["strikes"] as Array).size(), id + ": 판정마다 지나는 자리")
@@ -256,3 +256,44 @@ func test_arenas_are_clear() -> void:
 				var plain: bool = (pk["mobs"] as Array).all(func(m: Dictionary) -> bool: return not str(m.get("rank", "")) in ["boss", "named"])
 				check(not plain or Vector2(a.x, a.y).distance_to(pk["at"]) >= a.z, "%s: 보스 자리 %.0fm 안에 보통 무리 없음" % [id, a.z])
 	check(seen >= 4, "본 자리 %d" % seen)
+
+
+## 이름 있는 사람은 저마다 몸집이 다르고(g1.3.487), 뼈 보정이 실제로 켜진다(뼈 이름이 어긋나면 조용히 꺼졌었다).
+## 그 이름만 쓰는 몸이 있다(다른 이름도, 어떤 적 종류도 같은 몸을 쓰지 않는다)
+func own_body(id: String, d: GameData) -> bool:
+	var foes: Dictionary = d.section("named")["foes"]
+	var body := str((foes[id] as Dictionary).get("body", ""))
+	if body == "":
+		return false
+	for other: String in foes:
+		if other != id and str((foes[other] as Dictionary).get("body", "")) == body:
+			return false
+	for kind: String in d.section("enemies"):
+		var c: Variant = d.section("enemies")[kind]
+		if c is Dictionary and str((c as Dictionary).get("body", "")) == body:
+			return false
+	return true
+
+
+func test_everyone_has_own_build() -> void:
+	var d := default_data()
+	var foes: Dictionary = d.section("named")["foes"]
+	var seen := {}
+	for id: String in foes:
+		var foe: Dictionary = foes[id]
+		if bool(foe.get("beast", false)):
+			continue
+		if own_body(id, d):   # 몸을 따로 지은 이(베르한·시엔): 몸집은 그 몸에 이미 있다
+			continue
+		check(foe.has("build"), id + ": 몸집이 있다")
+		var key := str(foe.get("build", {}))
+		check(not seen.has(key), "%s: 몸집이 %s와 다르다" % [id, seen.get(key, "")])
+		seen[key] = id
+		var cfg: Dictionary = (d.section("enemies")[str(foe["kind"])] as Dictionary).duplicate(true)
+		cfg.merge(foe, true)
+		var m := CharacterModel.new()
+		(Engine.get_main_loop() as SceneTree).root.add_child(m)
+		m.setup(false, str(cfg.get("body", "ghoul")))
+		m.set_build(foe.get("build", {}))
+		check(m.physique != null and m.lean != null and m.physique.get_index() > m.lean.get_index(), id + ": 몸집 보정이 켜진다")
+		m.free()

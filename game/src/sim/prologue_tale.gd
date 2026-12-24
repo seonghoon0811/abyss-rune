@@ -217,8 +217,13 @@ func _fold() -> void:
 	while _i < _steps.size():
 		var s: Dictionary = _steps[_i]
 		_i += 1
-		if s.has("do"):
+		if s.has("do") and _mine(s):
 			_do(s, true)
+
+
+## need가 붙은 걸음은 조건이 맞을 때만(직업마다 다른 말 = class:직업).
+func _mine(s: Dictionary) -> bool:
+	return NpcTalk.need_ok(str(s.get("need", "")), w, "")
 
 
 func _finish_beat() -> void:
@@ -257,6 +262,9 @@ func _run() -> void:
 		return
 	while _i < _steps.size():
 		var s: Dictionary = _steps[_i]
+		if not _mine(s):
+			_i += 1
+			continue
 		if s.has("quiet"):
 			if not w.quests.quiet():
 				return
@@ -691,4 +699,5 @@ static func check(c: Dictionary) -> PackedStringArray:
 				bad.append("prologue: 모르는 사람이거나 너무 긴 말 '%s'" % s["say"][1])
 			if s.has("who") and not (c["cast"] as Dictionary).has(s["who"]):
 				bad.append("prologue: 없는 사람 '%s'" % s["who"])
+			bad.append_array(NpcTalk._check_need(str(s.get("need", "")), "prologue"))
 	return bad

@@ -156,13 +156,30 @@ def track(k, pts, bend=0.6, gaps=()):
             n += 1
 
 
+def _third(k):
+    """2막 「깊이 판 자리」(q_m05b)와 부탁 「다 아는 얼굴」(q_s04). 셋째 갱도 어귀는 이 굴 동쪽 벽: 돌을 깨면 한 사슬에 묶인 넷이 앉아 있고 안쪽에 셋이 누워 있다.
+    곡괭이를 놓지 못한 톨은 서쪽의 막힌 옆 갱도 앞에서 벽을 판다. 부탁을 들은 뒤에만 선다."""
+    k.f('m05b_third', 'rubble', 23.4, 16.6, '무너진 셋째 갱도 어귀', flag='m05b_third')
+    on = 'm05b_third&!q_m05b'
+    for body, anim, x, y, tint, say in (('npc_f', 'sit_ground', 24.6, 15.0, [.52, .48, .44], ['물 좀 더 있어요?']), ('npc_m2', 'sit_ground', 25.4, 16.2, [.47, .47, .46], ['걸을 수 있소. 천천히 가면.']),
+                                        ('npc_m4', 'sit_ground', 25.0, 17.6, [.5, .46, .42], ['등이 켜져 있다고요? 정말로요?']), ('npc_f3', 'tired', 23.8, 18.9, [.46, .48, .5], ['저분들도 데리고 올라가야 돼요.'])):
+        k.person(body, anim, k.at(x, y), k.at(18.0, 15.6), name='셋째 갱도의 광부', tint=tint, routine=['tired'] if anim != 'tired' else ['look_around'], after=on, lines=say,
+                 **(dict(talk='third_miner') if body == 'npc_f' else {}))
+        k.P[-1].pop('r', None)   # 숨어 있을 때도 길을 막지 않게
+    for body, clip, x, y, turn, tint in (('npc_m', 'death_a', 26.2, 18.4, 200, [.46, .44, .42]), ('npc_f2', 'death_b', 26.3, 19.9, 160, [.5, .47, .44]), ('npc_m2', 'death_a', 25.0, 21.0, 215, [.42, .42, .44])):   # 먼저 간 셋(움직이지 않음)
+        c = k.at(x, y); a = math.radians(turn)
+        k.person(body, clip, c, (c[0] + math.cos(a), c[1] + math.sin(a)), tint=tint, look=[1.2, 1.22, 1.25, .28, .25, .23], after='m05b_third'); k.P[-1]['wild'] = True; k.P[-1].pop('r', None)
+    k.put('nm_shackles', k.at(25.0, 18.4), 30, w=1.1)
+    k.rew('m05b_tol', 'named', 9.4, 9.0, '곡괭이를 놓지 못한 톨', need='s04_ask&!s04_tol', flag='s04_tol', mobs=[['miner', 'named', 'mn_tol'], ['miner', ''], ['miner', ''], ['miner', '']])
+
+
 def _mine1(B):
     k = Deep(B, 21)
     # 1 갱구와 도르래: 쉬는 자리
     k.rm('m1', '갱구와 도르래', 0, 20, 30, 24, 'dug')
     k.put('mine_entrance', k.at(8.5, 1.0), 0, r=2.6, h=3.0); k.exit('back', 'under_01', 8.5, 5.4, '광부 야영지로', r=1.6, look='mine', arrive=list(B.MINE_DEEP_BACK)); spawn = k.m(10.0, 10.6)
     k.pile('hoist', 'n', 20.0, 1.8); k.pile('cart', 'w', 1.8, 15.0); k.dress(('lantern', 13.0, 7.2, 0), ('rubble_a', 22, 19, 30), ('ore_pile', 25.6, 7.4, 60, 0.9))
-    k.rec('rec_0', 4.8, 9.6, '광부 조합 장부', '셋째 갱도의 룬 광맥이 숨을 쉰다는 보고. 감독관 모르크는 할당량을 두 배로 올렸다. 그 주에 갱도 둘이 무너졌다.')
+    k.rec('rec_0', 4.8, 9.6, '광부 조합 장부', '「셋째 갱도 밑에서 숨소리가 난다는 보고. 광맥이 진해졌다는 뜻이니 할당을 두 배로 올린다. 모르크.」 밑에 다른 글씨. 「다들 무서워하네. 며칠만 쉬게 해 주게. 단.」')
     # 2 첫 광맥 벽
     p = [(28, 32), (34, 30), (42, 29)]; k.rm('m2', '첫 광맥 벽', 40, 18, 32, 22, 'dug', 1); k.link('w12', 'm2', p); rails(k, p, 1)
     k.pile('vein', 'n', 9, 1.8); k.pile('vein', 'n', 20, 1.6); k.pile('vein', 's', 15, 20.0); k.dress(('mine_cart', 24, 12, 30, 0.8), ('rubble_a', 8, 14, 0))
@@ -182,7 +199,8 @@ def _mine1(B):
     # 6 금 셋 새긴 벽
     k.rm('m6', '금 셋 새긴 벽', 150, 78, 28, 24, 'dug', 1); k.link('w56', 'm6', [(162, 64), (163, 72), (163, 81)], 4.2)
     k.pile('vein', 'e', 26.0, 9); k.pile('vein', 'w', 2.0, 15); k.dress(('rift_crack', 14, 12, 30), ('rubble_a', 8, 18, 0), ('rubble_a', 20, 17, 70)); k.pool(14, 12, 3.6, 100.7)
-    k.f('x3', 'rubble', 5.4, 6.6, '막힌 옆 갱도'); k.f('x3h', 'remains', 5.4, 6.6, '갇힌 광부들', '셋이 서로 기대어 굳었다. 벽에 손톱으로 센 날이 열하루. 밖에서 아무도 파내러 오지 않았다.', hidden_by='x3')
+    k.f('x3', 'rubble', 5.4, 6.6, '막힌 옆 갱도'); k.f('x3h', 'remains', 5.4, 6.6, '갇힌 광부들', '셋이 서로 기대어 굳었다. 벽에 손톱으로 센 날이 열하루다. 맞은편 벽에는 바깥에서 파고 들어온 자국이 있다. 한 뼘만 더 팠으면 뚫렸다.', hidden_by='x3', flag='s04_three')
+    _third(k)
     # 7 울리는 빈 굴: 가장 넓은 굴
     k.rm('m7', '울리는 빈 굴', 94, 66, 44, 38, 'dug', 2, 14); k.link('w67', 'm7', [(152, 90), (144, 88), (135, 86)])
     k.pil(16, 14, 1.9); k.pil(29, 23, 2.1); k.pil(14, 28, 1.3)
@@ -238,7 +256,9 @@ def _mine2(B):
     k.rm('n6', '모르크의 채굴장', -6, 44, 40, 36, 'dug'); k.link('u56', 'n6', [(49, 63), (40, 62), (31, 62)], 5.0); k.gate(40.0, 18.0)
     k.pil(11, 9, 1.4); k.pil(29, 28, 1.4)
     k.pile('cart', 'n', 20, 2.0); k.pile('cage', 's', 17, 33.6); k.pile('vein', 'w', 2.2, 17); k.dress(('great_conduit', 28, 3.8, 0))
-    k.rew('boss', 'boss', 17.0, 18.0, '갱도의 감독관 모르크'); k.lm.append(dict(id='boss_altar', look='altar', at=k.m(7.4, 22.0), r=2.0, h=2.0, name='무너진 채굴 제단'))
+    k.rew('boss', 'boss', 17.0, 18.0, '갱도의 감독관 모르크', flag='m05b_mork'); k.lm.append(dict(id='boss_altar', look='altar', at=k.m(7.4, 22.0), r=2.0, h=2.0, name='무너진 채굴 제단'))
+    k.f('m05b_vein', 'stele', 6.4, 13.0, '휘어진 광맥', '광맥은 곧게 뻗는 법인데, 여기서는 굵은 줄도 가는 줄도 모두 아래로 휘어 있다. 휜 자리마다 결이 늘어나 있다. 무언가에 끌려간 자국이다.', 90, look='stele_ledger', flag='rub_vein')
+    k.f('s11_frost', 'remains', 14.0, 27.6, '서리 앉은 쇳조각', '바닥에 푸르스름한 쇳조각이 박혀 있다. 둘레에 서리가 앉았고, 손에 쥐어도 녹지 않는다.', 20, flag='item_frost')
     k.descent(9.4, 29.0, '결정 균열로 내려가는 틈', 'rift_02')
     k.rec('rec_1', 33.0, 8.0, '약탈단 감독의 쪽지', '노예 열둘을 새 갱도에 넣었다. 나온 건 넷. 광맥이 사람의 룬을 먹는다는 소문은 입 밖에 내지 마라. 목책에 노예는 아직 많다. 브렌.')
     return k.done('dungeon_02_f2', '무너진 룬 광산 — 깊은 갱도', '지하', MINE, 'miners', '갱도의 감독관 모르크', spawn)

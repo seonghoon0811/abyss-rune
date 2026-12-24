@@ -82,10 +82,10 @@ const SKILL_CLIPS := {
 	&"me": {"anim": "b_ram", "from": 0.0, "hit": 0.95, "one_hand": false, "warp": [[9.0, 1.0]], "until": 1.45, "glow": 1.0},  # 들어 버티며 불씨 모음 → 쇠메처럼
 	&"dorikkae": {"anim": "b_flurry", "from": 0.0, "hit": 0.15, "one_hand": false, "warp": [[9.0, 1.0]], "until": 1.27},   # 좌우 넷 → 한 바퀴
 	# g1.3.289 대검 전직 기술 넷 — 그래픽 멈춤(12-23)이라 있는 동작을 빌려 씀(연출 전). 시트 02 기술_동작의 자세로 다시 굽기 남음.
-	&"hwatotbul": {"anim": "b_ram", "from": 0.0, "hit": 0.95, "one_hand": false, "warp": [[9.0, 1.0]], "until": 1.4, "glow": 1.0},   # 빌림: 파성추(들어 올려 박음)
-	&"deulbul": {"anim": "gs_swing", "from": 0.0, "hit": 0.55, "one_hand": false, "warp": [[9.0, 1.0]], "until": 1.6},             # 빌림: 두 손 휩쓸기
-	&"hankal": {"anim": "b_exec", "from": 0.0, "hit": 0.48, "one_hand": true, "warp": [[9.0, 1.0]], "until": 1.4},                 # 빌림: 단죄(감았다 휩쓸기)
-	&"gareuma": {"anim": "b_shatter", "from": 0.0, "hit": 0.36, "one_hand": false, "warp": [[0.36, 0.58], [9.0, 1.0]], "until": 1.6},   # 빌림: 대지 분쇄(박고 끌어 올림)
+	&"hwatotbul": {"anim": "b_altar", "from": 0.0, "hit": 0.95, "one_hand": false, "warp": [[9.0, 1.0]], "until": 1.4, "glow": 1.0},   # 칼을 거꾸로 들어 버티다 무릎 꿇으며 땅에 박음(g1.3.406)
+	&"deulbul": {"anim": "b_wildfire", "from": 0.0, "hit": 0.55, "one_hand": false, "warp": [[9.0, 1.0]], "until": 1.6},             # 머리 뒤로 젖혀 들었다 내리찍고 칼끝을 땅에 끌며 내달림 → 긁어 올림(g1.3.406)
+	&"hankal": {"anim": "b_iai", "from": 0.0, "hit": 0.48, "one_hand": false, "warp": [[9.0, 1.0]], "until": 1.4},                 # 칼을 허리 뒤로 감추고 웅크렸다 한 걸음에 지나치며 수평 한 번 → 멎음 → 털기(g1.3.406)
+	&"gareuma": {"anim": "b_rift", "from": 0.0, "hit": 0.62, "one_hand": false, "warp": [[9.0, 1.0]], "until": 1.6},   # 높이 들어 버티다 왼발 내디디며 오른 위→왼 아래로 비스듬히 한 번 → 틈 터질 때 들림(g1.3.406)
 	# 12-23 검과 방패(새 무기, 연출 전 — 받는 판엔 wip로 빠짐): 방패 모델·동작이 없어 대검 동작을 빌림. 시트 02 기술_동작 자세로 굽기 남음.
 	&"hwimori": {"anim": "b_flurry", "from": 0.0, "hit": 0.15, "one_hand": true, "warp": [[0.15, 0.682], [9.0, 1.0]], "until": 1.76},
 	&"dolpalmae": {"anim": "b_throw", "from": 0.0, "hit": 0.30, "one_hand": true, "warp": [[9.0, 1.0]], "until": 0.8},
@@ -170,9 +170,9 @@ const CLASS_CLIPS := {
 			&"maenun": {"anim": "h_hawk", "chain": "h_hawk_c", "ready": 1.62, "from": 0.0, "hit": 1.0, "warp": [[9.0, 1.0]]},      # 무릎 꿇고 거궁 → 만작 → 숨 멈춤 → 발시(g1.3.398)
 			&"jachwi": {"anim": "h_seek", "chain": "h_seek_c", "ready": 1.15, "from": 0.0, "hit": 0.4, "warp": [[9.0, 1.0]]},      # 숙였다 발끝으로 서며 온몸 젖혀 하늘로 한 발(g1.3.398)
 			# g1.3.297 활 전직 넷 — 동작은 빌려 씀(연출 전). hit = 첫 판정 시간(시트 기술_동작 타격 구간 안)
-			&"saetbyeol": {"anim": "h_pierce", "chain": "h_pierce_c", "ready": 1.22, "from": 0.0, "hit": 0.6, "warp": [[9.0, 1.0]]},   # 빌림: 무릎 꿇으며 길게 당김
-			&"oejul": {"anim": "h_sky", "chain": "h_sky_c", "ready": 1.26, "from": 0.0, "hit": 0.34, "warp": [[0.34, 0.68], [9.0, 1.0]]},   # 빌림: 하늘로 신호 화살(0.5초로 늦춤)
-			&"yeoubi": {"anim": "h_seek", "chain": "h_seek_c", "ready": 1.15, "from": 0.0, "hit": 0.4, "warp": [[9.0, 1.0]]},      # 빌림: 하늘로 세 발
+			&"saetbyeol": {"anim": "h_star", "chain": "h_star_c", "ready": 1.2, "from": 0.0, "hit": 0.6, "warp": [[9.0, 1.0]]},   # 꿇어앉아 활 끝을 땅에 박고 온몸으로 당김 → 반동에 활 끝이 튀고 몸이 밀림(g1.3.405)
+			&"oejul": {"anim": "h_strings", "chain": "h_strings_c", "ready": 1.42, "from": 0.0, "hit": 0.5, "warp": [[9.0, 1.0]]},   # 하늘로 흩어 쏘고 → 시위 손으로 하늘의 줄을 움켜쥐어 옆으로 크게 끌어내림(g1.3.405)
+			&"yeoubi": {"anim": "h_sunrain", "chain": "h_sunrain_c", "ready": 1.15, "from": 0.0, "hit": 0.4, "warp": [[9.0, 1.0]]},      # 가슴 펴고 하늘 높이 0.12초마다 세 발(왼·가운데·오른), 걸을 땐 다리 층(g1.3.405)
 			&"eoksu": {"anim": "h_rain", "chain": "h_rain_c", "ready": 1.4, "from": 0.0, "hit": 0.5, "warp": [[9.0, 1.0]]},      # 낮게 버티고 활을 눕혀 하늘로 다발 한 번 → 젖혀 올려다봄(g1.3.388)
 			# 12-23 쌍석궁(hx) 기술 열둘 — 장궁 동작을 빌림(연출 전, wip). 맞는 순간을 첫 판정 시간에 맞춘 빠르기(scripts/hx.py가 셈)
 			&"buchaetsal": {"anim": "h_rapid", "chain": "h_rapid_c", "ready": 1.45, "from": 0.0, "hit": 0.2, "warp": [[0.2, 2.000], [9.0, 1.0]]},
@@ -449,6 +449,19 @@ func _clip_done_moving(pl: Player) -> bool:
 	return not model.anim.is_playing() or model.anim.current_animation_position >= model.anim.current_animation_length - 0.02
 
 
+## 걸으며 쓰는 기술·달리며 쏘기(g1.3.403): 규칙이 기술·쏘기 도중에 몸을 옮기는 동안 다리만 가는 쪽으로 달린다(CharacterModel.walk_legs —
+## 윗몸은 기술 동작 그대로 겨눔). 예전엔 기술 동작의 선 다리째 미끄러져 갔다(소나기 갈래 「걸으면서 쏨」 등 walk_k 기술).
+## 평타는 길잡이만(달리며 쏘기 combo.run_shoot) — 다른 직업 평타는 디딤 동작(step_anim)이 제 발로 몸을 옮긴다.
+func _drive_legs(pl: Player) -> void:
+	var on := false
+	if pl.cur_speed > 0.3 and pl.held_kind == "":
+		if pl.act == Player.Act.SKILL:
+			on = (pl.skills.get(pl.skill_key, {}) as Dictionary).has("walk_k")
+		elif pl.act == Player.Act.ATTACK:
+			on = pl.class_id == "hunter"
+	model.walk_legs(Vector3(pl.vel.x, 0.0, pl.vel.y), on, get_process_delta_time())
+
+
 ## 직업 동작 하나를 처음부터(평타·스킬·구르기 공용).
 func _start_clip(c: Dictionary, blend := 0.06) -> void:
 	if c.has("chain") and _in_ready():
@@ -463,6 +476,7 @@ func _start_clip(c: Dictionary, blend := 0.06) -> void:
 func _drive_player(pl: Player) -> void:
 	var act := int(pl.act)
 	var new_act := act != _last_act
+	_drive_legs(pl)
 	if _body_override(pl, act):
 		_last_act = act
 		_last_combo = pl.combo_i

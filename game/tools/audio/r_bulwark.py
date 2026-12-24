@@ -24,6 +24,8 @@ GROUND, RUB, HEAVY = "tell/ground", "interact/rubble_hit", "interact/rubble_brea
 CHAIN, PAPER, HORN = "boss/move_chain_hook", "camp/oath_on", "world/watch_horn"
 VH, VS, VR, VW = "enemy/garrison_husk/vo_", "enemy/faceless_shield/vo_", "enemy/raider/vo_", "enemy/warden/vo_"
 
+LC, LD = "enemy/levy_chief/vo_", "enemy/levy_draw/vo_"
+
 _STEP = "enemy/warden/step"
 _RUSH = [(-.45, _STEP, .8, -2), (-.25, _STEP, .9, -2), (0, SHIELD, 1, -6), (.01, METAL, .8, -8), (.03, GROUND, .7, -2)]
 _SLAM = [(-.15, SWING, .7, -8), (0, HEAVY, .9, -4), (.02, GROUND, 1, -4)]
@@ -111,6 +113,18 @@ R = {
     "bar_hop": ("드랄 빗장 짚고 뛰기: 빗장을 짚고 뛰어 찍음 → 빗장이 울림", [(.3, VS + "attack", .5, -3), (.7, METAL, .5, -9)], DRAL_BAR),
     "bar_whirl": ("드랄 「평생 지킨 쪽」: 빗장을 크게 돌려 쓸고 내려찍음", [(.3, VS + "spot", .6, -4), (.9, SWING, .6, -6)], DRAL_BAR),
     "bw_spring": ("튀어 나간 태엽: 쇠줄이 핑 튀어 네 갈래로, 두 번", [(.3, METAL, .5, 5), (.6, METAL, .5, 6)], [(-.05, "loot/drop_metal", .9, 4), (0, SWING, .7, 5), (.03, METAL, .6, 3)]),
+    # g1.3.540: 징발군 수비장 베르한(bh_)과 추출장 시엔(sn_)
+    "bh_drill": ("베르한 훈련장 세 번째 칼: 기합 → 칼 둘이 좌우로, 셋째는 길게 찌름", [(.3, LC + "attack", .5, -2), (.1, "enemy/move_armor", .5, -2)], {"swipe": [(-.22, SWING, .8, -2), (0, METAL, .7, -4)], "*": [(-.2, SWING, 1, 1), (0, METAL, .9, -5), (.02, GROUND, .5, -1)]}),
+    "bh_step": ("베르한 한 걸음에 찌르기: 갑옷이 앞으로 쏠림 → 무거운 발 → 칼끝", [(.3, "enemy/move_armor", .6, -2), (.85, _STEP, .9, -1)], [(-.2, LC + "attack", .6, -2), (-.16, SWING, .9, 0), (0, METAL, .9, -5)]),
+    "bh_volley": ("베르한 뒷줄, 쏴: 짧은 구령 → 시위 여럿 → 화살이 차례로 땅에 박힘", [(.15, LC + "spot", .8, -2), (.7, XBOW, .8, -1), (.8, BOW, .6, 0), (.92, XBOW, .7, 1)], [(-.12, "proj/arrow_fly", .4, 0), (0, "hit/arrow_stone", .9, -2)]),
+    "bh_horn": ("베르한 예비 조 부르기: 낮은 나팔 → 방패 든 병사 둘이 달려 나옴", [(.3, HORN, 1, -2), (1.6, SHIELD, .7, 0), (1.8, SHIELD, .7, 2), (1.95, _STEP, .6, 0)], [(0, GROUND, .6, -3)]),
+    "bh_ranks": ("베르한 줄 맞춰 밀기: 구령 → 방패 줄이 땅을 울리며 두 번 지나감 → 칼", [(.2, LC + "spot", .8, -2), (1.7, LC + "spot", .6, -1)], {"rush": _RUSH, "*": [(-.22, SWING, .9, -2), (0, METAL, .9, -5)]}),
+    "sn_needle": ("시엔 바늘 두 번: 유리 대롱이 맑게 부딪히고 짧게 두 번 찌름", [(.2, "hit/blade_crystal", .3, 7)], [(-.15, SWING, .6, 6), (0, FLESH, .7, 4), (.02, "hit/blade_crystal", .4, 6)]),
+    "sn_glass": ("시엔 유리통 던지기: 마개 따는 소리 → 유리통 셋이 차례로 깨짐", [(.1, "enemy/troop_draw", .6, 1), (.45, LD + "attack", .4, 0)], [(-.3, SWING, .4, 5), (0, "hit/blade_crystal", 1, 1), (.03, "hit/blade_crystal", .6, 6)]),
+    "tol_pick": ("톨 벽 찍고 비틀기: 곡괭이가 돌에 박히고 → 비틀어 뽑은 돌이 터짐", [(.3, RUB, .5, -2)], {"slam": [(-.22, SWING, .8, -4), (0, STONE, 1, -3), (.02, RUB, .7, 0)], "*": [(-.3, RUB, .5, -4), (0, HEAVY, .9, -1), (.03, GROUND, .5, 0)]}),
+    "tol_dig": ("톨 옆으로 파 들어가기: 벽을 셋 찍을 때마다 금이 뻗어 나감", [(.35, RUB, .5, -3)], [(-.22, SWING, .6, -3), (0, STONE, .9, -4), (.04, HEAVY, .6, 1)]),
+    "tol_shove": ("톨 떠밀기: 곡괭이 자루를 가로로 쥐고 온몸으로 밂", [(.3, "hero/step_gravel_run", .6, -3)], [(-.25, SWING, .8, -5), (0, WOOD, 1, -4), (.02, FLESH, .7, -3)]),
+    "sn_drain": ("시엔 바닥에서 빨아들이기: 낮은 울림이 차오름 → 둘레가 조이고 한가운데가 터짐", [(.1, LD + "idle", .5, -2), (.3, "tell/rune_hold", .8, -5)], {"ring": [(0, "tell/rune_hold", .8, -2), (.02, "hit/blade_crystal", .5, -5)], "*": [(-.3, "tell/rune_hold", .6, 2), (0, HEAVY, .9, -4), (.03, "hit/blade_crystal", .7, -2), (.05, GROUND, .8, -3)]}),
 }
 
 

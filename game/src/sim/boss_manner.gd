@@ -57,6 +57,11 @@ func _ph(e: Enemy) -> Dictionary:
 	return a[mini(e.phase, a.size()) - 1]
 
 
+## 문에 손을 대려는 상대를 막으러 갈 때 쓰는 기술들. 단계에 따로 적혀 있으면(phases[].rush) 그 단계에서는 그것만 쓴다.
+func _rush(e: Enemy) -> Array:
+	return _ph(e).get("rush", cfg.get("rush", []))
+
+
 ## 걸음·서기 동작 묶음 이름(단계마다 몸가짐이 다르다).
 func loco(e: Enemy) -> String:
 	return str(_ph(e).get("loco", ""))
@@ -145,7 +150,7 @@ func tick(e: Enemy, dt: float, w: World, dist: float, to_pl: Vector2, gap: float
 		var pd := pl.distance_to(post)
 		var near := float(cfg.get("near", 0.0))
 		if pd < near:
-			for id: String in cfg.get("rush", []):   # 문에 손을 대려 한다: 무엇을 하던 막으러 온다
+			for id: String in _rush(e):   # 문에 손을 대려 한다: 무엇을 하던 막으러 온다
 				var m := e._move_def(id)
 				if m.is_empty() or float(e.move_cd.get(id, 0.0)) > 0.0:
 					continue

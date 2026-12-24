@@ -187,11 +187,11 @@ func test_vessel_gates_auto_runes() -> void:
 		var got := _kinds(w.events.drain(), &"rune_gained")
 		check(not got.is_empty(), "야영지에서 세라의 첫 룬")
 	else:
-		w._give_class_rune("sera_gift")   # 시험 지도에 야영지가 없으면 같은 길을 바로 부른다
+		w.give_class_rune("sera_gift")   # 시험 지도에 야영지가 없으면 같은 길을 바로 부른다
 	var first := Growth.rune_id("berserker", "afterimage")
 	check(g.runes.has(first) and g.vessel[0] == first, "첫 룬 = 직업 auto 칸 첫 번째(잔영 룬), 빈 칸에 바로 담김")
 	check(w.auto_ready("afterimage") and not w.auto_ready("blades"), "담긴 룬만 터진다")
-	w._give_class_rune("first_named")
+	w.give_class_rune("first_named")
 	check(g.runes.size() == 2 and g.vessel.size() == 1, "두 번째 룬은 칸이 없어 가방(가진 룬)에만")
 	check(g.set_vessel(0, g.runes[1]) and w.auto_ready("blades") and not w.auto_ready("afterimage"), "그릇 룬을 바꿔 담는다")
 
@@ -199,7 +199,7 @@ func test_vessel_gates_auto_runes() -> void:
 func test_enemy_level_scales_hp_dmg_xp_and_diff() -> void:
 	var w := _world()
 	var r := w.map_lv_range("dungeon_02")
-	check(r == Vector2i(24, 28), "무너진 룬 광산 = world.json 24~28 (%s)" % r)
+	check(r == Vector2i(21, 25), "무너진 룬 광산 = world.json 21~25 (%s)" % r)
 	var e := w.add_enemy("husk", w.player.pos + Vector2(5, 0))
 	var hp1 := e.hp_max
 	var dmg1 := e.dmg

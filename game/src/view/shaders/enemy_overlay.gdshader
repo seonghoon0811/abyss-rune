@@ -7,6 +7,8 @@ render_mode blend_add, unshaded, cull_back, depth_draw_never, shadows_disabled, 
 uniform float flash = 0.0;
 uniform float hover = 0.0;
 uniform float edge = 0.0;
+// 어두운 바닥에 선 큰 보스(482): 위를 보는 면에 얹는 옅은 빛. 카메라가 위에서 내려다보므로 몸이 바닥에서 떨어져 보인다.
+uniform float edge_top = 0.0;
 uniform vec4 edge_color : source_color = vec4(0.78, 0.7, 0.6, 1.0);
 // 켜진 룬(g1.3.217, 기획서 17): 칠 차례가 온 적은 발에서 머리로 빛이 차오른다. rune = 차오른 높이 0~1(다 차면 친다), 음수면 꺼짐.
 // 붉은색은 공격이 닿는 자리에만 쓰므로 여기는 등불의 흰 금빛.
@@ -32,6 +34,7 @@ float bn(vec3 x) {
 	return mix(mix(mix(bh(i), bh(i + vec3(1, 0, 0)), f.x), mix(bh(i + vec3(0, 1, 0)), bh(i + vec3(1, 1, 0)), f.x), f.y),
 		mix(mix(bh(i + vec3(0, 0, 1)), bh(i + vec3(1, 0, 1)), f.x), mix(bh(i + vec3(0, 1, 1)), bh(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
+varying float up;
 
 #include "res://src/view/shaders/add_space.gdshaderinc"
 uniform vec4 flash_color : source_color = vec4(1.0, 0.86, 0.68, 1.0);
@@ -41,19 +44,20 @@ uniform vec4 hover_color : source_color = vec4(0.85, 0.82, 0.78, 1.0);
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wy = wp.y;
+	up = normalize(mat3(MODEL_MATRIX) * NORMAL).y;
 }
 
 void fragment() {
 	float f = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 2.2);
 	float fe = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 2.6);
-	vec3 c = flash_color.rgb * flash * (0.35 + 0.65 * f) + hover_color.rgb * hover * f * 0.9 + edge_color.rgb * edge * fe;
+	vec3 c = flash_color.rgb * flash * (0.35 + 0.65 * f) + hover_color.rgb * hover * f * 0.9 + edge_color.rgb * (edge * fe + edge_top * smoothstep(0.1, 1.0, up));
 	if (rune >= 0.0) {
 		float h = (wy - base_y) / body_h;
 		float below = 1.0 - smoothstep(rune - 0.04, rune + 0.04, h);
-		float d = (h - rune) * 9.0;
+		float d = (h - rune) * 15.0;
 		float line = exp(-d * d);
 		float full = smoothstep(0.75, 1.0, rune);
-		c += rune_color.rgb * rune_power * (line * 0.8 + below * (0.1 + (0.55 + 0.5 * full) * f));
+		c += rune_color.rgb * rune_power * (line * 0.6 + below * (0.03 + (0.14 + 0.16 * full) * f));   // 온몸이 노란 그림자가 되지 않게 가는 띠와 테두리만(g1.3.478·480)
 	}
 	vec3 add = add_space(c);
 	if (burn > 0.001) {

@@ -8,6 +8,8 @@ extends SceneTree
 ## 파수꾼: 무리 쪽을 한 번 눌러 걷다 Q 회오리(그 자리로 돌며 나아감) → 옆을 한 번 눌러 걸어 나옴 → 앞을 눌러 R 살별
 ## 길잡이: 무리 쪽을 한 번 눌러 E 역풍(쏘며 뒤로 뜀) → 옆을 한 번 눌러 걸음 → Q 돌개 → W 빛살
 ## --cast=skill_q:bandi,skill_w:deungdae(g1.3.393): 칸마다 기술을 끼우고, 무리 쪽을 한 번 눌러 걷다 그 키 → 옆을 한 번 눌러 걸음 → 다음 칸.
+## --taps(g1.3.548): 바쁠 때 톡 누른 이동 보기. 적을 치는 도중 · 기술 도중 · 회피 도중 다른 곳을 한 번 톡 누르고, 1.6초 뒤 누른 데서 얼마나 먼지 적는다.
+## --walkcast(g1.3.403, --cast와 함께): 쓰자마자 옆 → 뒤 → 비스듬히 앞을 눌러 쥔 채 걸으며 씀(걸으며 쓰는 기술 walk_k의 다리 보기).
 
 const MAIN_SCENE := "res://src/app/main.tscn"
 const Mouse := preload("res://tests/human_mouse.gd")
@@ -25,7 +27,9 @@ var _solo := false   ## 적 없이(맞는 불꽃·숫자에 몸이 가리지 않
 var _turns := false  ## 제자리 돌기 차례(옆·뒤 적을 눌러 치기, 서 있다 뒤쪽 누르기) — 몸이 굳은 채 도는지 볼 때
 var _runs := false   ## 달리기 차례(멀리 눌러 달림 → 달리는 중 옆을 눌러 꺾음 → 서기 → 뒤로 달려 나감 → 또 꺾음 → 짧게) — 달리기·꺾기·멈춤·출발을 볼 때
 var _react := false
+var _taps := false   ## 바쁠 때 톡 누르기
 var _cast: Array = []   ## [[칸, 기술 id], …] — 새 기술 동작을 사람 손으로 차례로 찍기
+var _walkcast := false   ## --cast와 함께(g1.3.403): 쓰자마자 옆 → 뒤 → 비스듬히 앞을 눌러 쥔 채 걸으며 씀(걸으며 쓰는 기술의 다리 보기, 재사용 대기는 풂)
 
 
 func _init() -> void:
@@ -46,6 +50,10 @@ func _init() -> void:
 			_runs = true
 		elif arg == "--react":
 			_react = true
+		elif arg == "--taps":
+			_taps = true
+		elif arg == "--walkcast":
+			_walkcast = true
 		elif arg.begins_with("--cast="):
 			GameData.wip_force = true   # 연출 전(wip) 기술도 끼워 찍는다 — 새 동작을 붙이는 중인 기술
 			for pair: String in arg.substr(7).split(","):
@@ -98,12 +106,25 @@ func _run() -> void:
 		foe.hp = 1.0e7
 		steps += [_mv(ahead * 6.0), ["wait", 1.2], _mv(side * 3.0 + ahead * 1.0), ["wait", 3.2],
 			_mv(-ahead * 4.0), ["key", "dash"], ["wait", 2.4]]
+	elif _taps:
+		var mark := _world.add_enemy("husk", stand + ahead * 2.4)
+		mark.aggro = 0.0
+		mark.hp_max = 1.0e7
+		mark.hp = 1.0e7
+		for key: String in ["", "ult", "dash"]:
+			steps += [["key", key] if key != "" else ["attack", mark.id, 0.0], _mv(side * 4.0 - ahead * 1.0), ["wait", 1.7], ["far"], _mv(-side * 4.0 + ahead * 1.0), ["wait", 0.9]]
+		m.gap = Vector2(0.05, 0.12)
 	elif not _cast.is_empty():
 		_pack(stand + ahead * 6.0, ahead, side, 5)
 		var k := 0
 		for c: Array in _cast:   # 칸마다 쓰기 바로 앞에 끼움(같은 칸에 여러 기술을 차례로 — g1.3.398)
 			var sway := side * (1.5 if k % 2 == 0 else -1.5)
-			steps += [["equip", str(c[0]), str(c[1])], _mv(ahead * 1.5 + sway), ["wait", 0.45], ["key", str(c[0])], ["wait", 2.4]]
+			if _walkcast:   # 쓰고 곧 한 곳을 눌러 쥔 채 걸음: 옆 → 뒤 → 비스듬히 앞
+				steps += [["equip", str(c[0]), str(c[1])], _mv(ahead * 1.0), ["wait", 0.45]]
+				for d: Vector2 in [side * 5.0, -ahead * 5.0, ahead * 4.0 - side * 3.0]:
+					steps += [["key", str(c[0])], ["drag", d.x, d.y, 1.4], ["wait", 0.5]]
+			else:
+				steps += [["equip", str(c[0]), str(c[1])], _mv(ahead * 1.5 + sway), ["wait", 0.45], ["aim", (ahead * 4.0 - sway).x, (ahead * 4.0 - sway).y], ["key", str(c[0])], ["wait", 2.4]]
 			k += 1
 	elif _runs:
 		steps += [_mv(ahead * 7.0), ["wait", 0.55], _mv(side * 4.5 + ahead * 2.0), ["wait", 1.6], ["wait", 0.5],
@@ -141,6 +162,9 @@ func _run() -> void:
 	var fr := 0
 	while m.play(dt):
 		pl.rune = pl.rune_max   # 룬빛 모자람으로 기술이 안 나가지 않게(찍기만)
+		if _walkcast:
+			for sk: StringName in pl.skill_cd.keys():   # 같은 기술을 쪽마다 다시 쓰게(찍기만) — clear()는 칸 키까지 지워 기술 칸(ActionBar)이 멈추고
+				pl.skill_cd[sk] = 0.0                    # 그 장면 세계가 안 돌아 기술이 한 번도 안 나갔다(g1.3.403 찍기, 405에서 찾음)
 		if foe != null:   # 맞기 규칙 보기: 정해진 때에 친 것으로(적 AI를 기다리지 않음)
 			fr += 1
 			var hit_at := pl.pos + Vector2.from_angle(pl.facing) * 2.0

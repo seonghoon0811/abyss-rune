@@ -32,6 +32,7 @@ var _only: PackedStringArray = []
 var _sets: PackedStringArray = []
 var _out := ""
 var _pack := 0
+static var lantern_text := ""   ## 등불(룬:단[:기술 칸],…) — 예 burst:2:skill_q,chain:1
 static var tree_text := ""   ## 패시브 나무(Growth.tree_set_text 꼴) — boss_bot도 dress로 함께 씀
 
 
@@ -50,6 +51,7 @@ func _initialize() -> void:
 			"set": _sets.append(v)
 			"out": _out = v
 			"tree": tree_text = v
+			"lantern": lantern_text = v
 			"pack": _pack = v.to_int()
 	var base := GameData.load_default()
 	var bal := base.balance.duplicate(true)
@@ -81,6 +83,10 @@ func _initialize() -> void:
 static func _set_path(bal: Dictionary, st: String) -> void:
 	var kv := st.split("=")
 	var path := kv[0].split(".")
+	for i in range(path.size() - 2, 0, -1):   # 큰 칸 id(agi.arc1)는 점까지 한 이름
+		if path[i - 1] == "nodes":
+			path[i] += "." + path[i + 1]
+			path.remove_at(i + 1)
 	var node: Variant = bal
 	for i in path.size() - 1:
 		node = node[path[i].to_int()] if node is Array else node[path[i]]
@@ -141,6 +147,16 @@ static func dress(w: World, lv: int, gear := true, picks := 6, low := false, luc
 		g._recount_gear()
 	if tree_text != "":
 		g.tree_set_text(tree_text)
+	if lantern_text != "":   # 빛 값은 따지지 않고 그대로 켠다(그 레벨에 되는 만큼인지는 부르는 쪽이 고름)
+		for part in lantern_text.split(","):
+			var p := part.split(":")
+			g.lantern.gain(p[0])
+			g.lantern.lit[p[0]] = p[1].to_int()
+			if p.size() > 2:
+				g.lantern.hang(p[0], str(g.skill_slots.get(p[2], "")))
+		g.tree_dirty()
+		pl.rebuild_skills()
+		pl.tree_changed()
 	pl.rebuild_skills()
 	pl.refresh_stats(true)
 

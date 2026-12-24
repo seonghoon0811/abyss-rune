@@ -5022,7 +5022,8 @@
       ]
      ]
     }
-   ]
+   ],
+   "hold": "l03_ask&!l03_won"
   },
   {
    "id": "h_tents",
@@ -5154,6 +5155,104 @@
    "yaw": 45.0,
    "name": "재로 짠 우리",
    "text": "갇혀 있던 순례자가 벽을 짚고 일어선다"
+  },
+  {
+   "id": "cage_yard_a",
+   "type": "interact",
+   "what": "cage",
+   "at": [
+    58.83,
+    36.77
+   ],
+   "yaw": 125,
+   "name": "순례자 우리",
+   "text": "문이 열렸다. 순례자가 짐부터 찾아 들었다",
+   "after": "l03_ask"
+  },
+  {
+   "id": "cage_yard_b",
+   "type": "interact",
+   "what": "cage",
+   "at": [
+    64.21,
+    43.27
+   ],
+   "yaw": 145,
+   "name": "순례자 우리",
+   "text": "문이 열렸다. 순례자가 짐부터 찾아 들었다",
+   "after": "l03_ask"
+  },
+  {
+   "id": "l03_log",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    50.35,
+    41.01
+   ],
+   "yaw": 65,
+   "name": "추출병의 장부",
+   "title": "추출병의 장부",
+   "text": "「순례자 둘 뽑음. 반만 뽑으면 큰 등이 하루 반. 끝까지 뽑으면 사흘. 수도원 방식도 셈은 같음. 배울 것 없음.」 다음 줄. 「내일 남은 둘. 끝까지.」",
+   "look": "tally_board",
+   "flag": "item_levy_draw",
+   "after": "l03_ask"
+  },
+  {
+   "id": "l03_yard",
+   "type": "reward",
+   "at": [
+    57.28,
+    45.96
+   ],
+   "reward": "levy",
+   "name": "",
+   "faction": "levy",
+   "need": "l03_ask&!l03_won",
+   "flag": "l03_won",
+   "stand": {
+    "cols": 4,
+    "gap": 1.7,
+    "face": 45
+   },
+   "mobs": [
+    [
+     "levy_shield",
+     ""
+    ],
+    [
+     "levy_shield",
+     ""
+    ],
+    [
+     "levy_shield",
+     ""
+    ],
+    [
+     "levy_chief",
+     ""
+    ],
+    [
+     "levy_bow",
+     ""
+    ],
+    [
+     "levy_bow",
+     ""
+    ],
+    [
+     "levy_draw",
+     ""
+    ],
+    [
+     "levy_draw",
+     ""
+    ],
+    [
+     "levy_clerk",
+     ""
+    ]
+   ]
   },
   {
    "id": "m_inn_rem",
@@ -5367,9 +5466,9 @@
     "m_court",
     "m_gate_s"
    ],
-   "packs": 2,
+   "packs": 1,
    "gap": 16,
-   "faction": "abbey"
+   "faction": "levy"
   },
   {
    "id": "m2",
@@ -5558,7 +5657,7 @@
    ],
    "packs": 1,
    "gap": 16,
-   "faction": "abbey"
+   "faction": "levy"
   },
   {
    "id": "m18",
@@ -8642,6 +8741,249 @@
      ],
      "gone": true
     }
+   ]
+  },
+  {
+   "m": "lv_frame",
+   "at": [
+    53.17,
+    34.22
+   ],
+   "yaw": 245,
+   "r": 1.1,
+   "h": 2.4,
+   "after": "l03_ask"
+  },
+  {
+   "m": "lv_frame",
+   "at": [
+    49.78,
+    35.92
+   ],
+   "yaw": 215,
+   "r": 1.1,
+   "h": 2.4,
+   "after": "l03_ask"
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    54.87,
+    37.9
+   ],
+   "yaw": 45.0,
+   "r": 0.4,
+   "h": 1.7
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    62.93,
+    38.33
+   ],
+   "yaw": 45.0,
+   "r": 0.4,
+   "h": 1.7
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    62.08,
+    49.64
+   ],
+   "yaw": 45.0,
+   "r": 0.4,
+   "h": 1.7
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    63.22,
+    46.81
+   ],
+   "yaw": 45.0,
+   "r": 0.4,
+   "h": 1.7
+  },
+  {
+   "m": "barrel",
+   "at": [
+    55.44,
+    33.38
+   ],
+   "yaw": 45.0,
+   "r": 0.4,
+   "h": 0.9
+  },
+  {
+   "m": "sacks",
+   "at": [
+    62.08,
+    46.24
+   ],
+   "yaw": 65,
+   "r": 0.7,
+   "h": 0.9
+  },
+  {
+   "m": "traveler_pack",
+   "at": [
+    58.41,
+    39.74
+   ],
+   "yaw": 105
+  },
+  {
+   "m": "traveler_pack",
+   "at": [
+    60.25,
+    43.56
+   ],
+   "yaw": 245
+  },
+  {
+   "m": "npc",
+   "at": [
+    58.55,
+    36.91
+   ],
+   "body": "npc_f3",
+   "anim": "sit_ground",
+   "face": 115.2,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.52,
+    0.5,
+    0.46
+   ],
+   "name": "우리에 갇힌 순례자",
+   "after": "l03_ask&!cage_yard_a",
+   "lines": [
+    "둘이 먼저 저 틀에 앉았어요."
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    64.13,
+    43.06
+   ],
+   "body": "npc_m4",
+   "anim": "sit_ground",
+   "face": 145.6,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.52,
+    0.5,
+    0.46
+   ],
+   "name": "우리에 갇힌 순례자",
+   "after": "l03_ask&!cage_yard_b",
+   "lines": [
+    "불씨만 얻고 가려고 했소."
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    52.33,
+    37.34
+   ],
+   "body": "npc_m2",
+   "anim": "sit_ground",
+   "face": 90.0,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.46,
+    0.47,
+    0.5
+   ],
+   "name": "룬을 뽑힌 순례자",
+   "after": "l03_ask&!later:q_l03"
+  },
+  {
+   "m": "npc",
+   "at": [
+    50.49,
+    38.33
+   ],
+   "body": "npc_f",
+   "anim": "sit_ground",
+   "face": 82.9,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.46,
+    0.47,
+    0.5
+   ],
+   "name": "룬을 뽑힌 순례자",
+   "after": "l03_ask&!later:q_l03"
+  },
+  {
+   "m": "npc",
+   "at": [
+    54.87,
+    40.16
+   ],
+   "body": "npc_m4",
+   "anim": "idle",
+   "face": 77.9,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "look_around"
+   ],
+   "tint": [
+    0.52,
+    0.5,
+    0.46
+   ],
+   "name": "늙은 순례자",
+   "after": "cage_yard_a&cage_yard_b&!later:q_l03",
+   "talk": "yard_free"
+  },
+  {
+   "m": "npc",
+   "at": [
+    57.35,
+    40.52
+   ],
+   "body": "npc_f3",
+   "anim": "crouch",
+   "face": -36.3,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.52,
+    0.5,
+    0.46
+   ],
+   "name": "짐을 챙기는 순례자",
+   "after": "cage_yard_a&cage_yard_b&!later:q_l03",
+   "lines": [
+    "저분들은 제가 부축할게요."
    ]
   },
   {

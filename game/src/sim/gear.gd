@@ -11,9 +11,15 @@ extends RefCounted
 ##   speed 이동 % · cd 재사용 대기 −% · kill_hp 처치 때 생명 · rank(skill) 기술 랭크 +1.
 ## 규칙만 — 그리기·입력은 모른다. 난수는 World가 넘긴 Rng(같은 시드 = 같은 떨굼).
 
-const SLOTS := ["weapon", "helm", "armor", "gloves", "boots", "amulet", "ring"]
-## 장착 칸 8(반지 둘). 칸 이름 → 받는 부위
-const EQUIP_KEYS := ["weapon", "helm", "armor", "gloves", "boots", "amulet", "ring1", "ring2"]
+## 부위(12-23 성훈 님 장비 12칸: 무기·보조 + 투구·견갑·상의·장갑·하의·장화 + 목걸이·허리띠·반지 둘, 귀걸이 없음).
+## 보조(offhand) = 한손 무기 쪽 손(방패·손도끼·손석궁 — 무기 kits.<무기>.offhand). 양손 무기를 쥐면 낀 채로 잠김(능력치 안 셈).
+const SLOTS := ["weapon", "offhand", "helm", "shoulder", "armor", "gloves", "pants", "boots", "amulet", "belt", "ring"]
+## 장착 칸 12(반지 둘). 칸 이름 → 받는 부위
+const EQUIP_KEYS := ["weapon", "offhand", "helm", "shoulder", "armor", "gloves", "pants", "boots", "amulet", "belt", "ring1", "ring2"]
+## 룬 줄 세기(배) — 시트 04 장비_부위 O열 line_k(12칸이 되어 칸이 늘어난 만큼 새 칸의 줄을 약하게: 합이 옛 8칸과 비슷하게).
+## 값은 굴릴 때가 아니라 능력치를 셀 때·글로 보일 때 곱한다(stats_of·line_shown) — 다시 새기기·깨우기·빛 붓기가 모두 같은 원래 값을 다룸.
+const LINE_K := {"offhand": 0.36, "shoulder": 0.5, "pants": 0.5, "belt": 0.5}
+const LINE_K_SHIELD := 0.45
 const GRADE_NAMES := ["", "빈 것", "룬 스민", "각인된", "고대 유물", "왕국 세트"]
 const TIER_NAMES := ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]   ## 노토 산스에 로마 숫자 글자(Ⅰ U+2160)가 없어 라틴 글자로
 
@@ -221,11 +227,16 @@ static func roll_item(cfg: Dictionary, ilvl: int, rank: String, rng: Rng, my_cls
 	if slot == "":
 		var sw: Dictionary = cfg.get("slot_w", {})
 		var tot := 0.0
+		var any_off := not offhand_kinds(classes, my_cls).is_empty()
 		for s: String in SLOTS:
+			if s == "offhand" and not any_off:
+				continue   # 보조를 쥘 무기가 없는 직업: 보조는 안 떨어짐
 			tot += float(sw.get(s, 1.0)) * float(slot_k.get(s, 1.0))
 		var r := rng.roll() * tot
 		slot = "ring"
 		for s: String in SLOTS:
+			if s == "offhand" and not any_off:
+				continue
 			r -= float(sw.get(s, 1.0)) * float(slot_k.get(s, 1.0))
 			if r <= 0.0:
 				slot = s
@@ -234,11 +245,18 @@ static func roll_item(cfg: Dictionary, ilvl: int, rank: String, rng: Rng, my_cls
 		var others: Array = classes.keys().filter(func(c: Variant) -> bool: return str(c) != my_cls and classes[c] is Dictionary)
 		if not others.is_empty():
 			cls = str(others[rng.range_i(0, others.size() - 1)])
+	if slot == "offhand" and offhand_kinds(classes, cls, true).is_empty():
+		slot = "weapon"   # 보조를 쥘 무기가 없는 직업(정한 부위로 굴릴 때): 무기로
 	var kind := slot
 	if slot == "weapon":
 		kind = str((classes.get(cls, {}) as Dictionary).get("weapon", "greatsword"))
+	elif slot == "offhand":
+		var ok := offhand_kinds(classes, cls)
+		if ok.is_empty():
+			ok = offhand_kinds(classes, cls, true)
+		kind = str(ok[rng.range_i(0, ok.size() - 1)])
 	var fam := roll_family(cfg, kind, rng)
-	var it := {"uid": uid, "slot": slot, "kind": kind, "cls": cls if slot == "weapon" else "", "grade": grade, "ilvl": ilvl,
+	var it := {"uid": uid, "slot": slot, "kind": kind, "cls": cls if slot in ["weapon", "offhand"] else "", "grade": grade, "ilvl": ilvl,
 		"base": roll_base(cfg, slot, ilvl, rng, kind, fam), "lines": []}
 	if fam != "":
 		it["fam"] = fam
@@ -338,11 +356,18 @@ static func make_unique(cfg: Dictionary, u: Dictionary, ilvl: int, rng: Rng, my_
 	var slot := str(u["slot"])
 	var ucls := unique_cls(cfg, str(u["id"]))
 	var cls := ucls if ucls != "" else my_cls
+	if slot == "offhand" and offhand_kinds(classes, cls, true).is_empty():
+		slot = "weapon"   # 보조를 쥘 무기가 없는 직업(정한 부위로 굴릴 때): 무기로
 	var kind := slot
 	if slot == "weapon":
 		kind = str((classes.get(cls, {}) as Dictionary).get("weapon", "greatsword"))
+	elif slot == "offhand":
+		var ok := offhand_kinds(classes, cls)
+		if ok.is_empty():
+			ok = offhand_kinds(classes, cls, true)
+		kind = str(ok[rng.range_i(0, ok.size() - 1)])
 	var fam := roll_family(cfg, kind, rng)
-	var it := {"uid": uid, "slot": slot, "kind": kind, "cls": cls if slot == "weapon" else "", "grade": 4, "ilvl": ilvl,
+	var it := {"uid": uid, "slot": slot, "kind": kind, "cls": cls if slot in ["weapon", "offhand"] else "", "grade": 4, "ilvl": ilvl,
 		"base": roll_base(cfg, slot, ilvl, rng, kind, fam), "lines": [], "unique": u.duplicate(true)}
 	if fam != "":
 		it["fam"] = fam
@@ -379,12 +404,33 @@ static func make_name(cfg: Dictionary, it: Dictionary) -> String:
 ## 장비 하나가 주는 능력치 합(바탕 + 룬 줄). rank 줄은 따로(rank:skill_q).
 static func stats_of(it: Dictionary) -> Dictionary:
 	var out: Dictionary = (it.get("base", {}) as Dictionary).duplicate()
+	var k := line_k(it)
 	for l: Dictionary in it.get("lines", []):
 		var key := str(l["stat"])
 		if key == "rank":
 			key = "rank:" + str(l.get("skill", ""))
-		out[key] = float(out.get(key, 0.0)) + float(l["val"])
+			out[key] = float(out.get(key, 0.0)) + float(l["val"])
+			continue
+		out[key] = float(out.get(key, 0.0)) + float(l["val"]) * k
 	return out
+
+
+## 이 장비 룬 줄의 세기 배(LINE_K). 방패는 보조 중에서도 따로.
+static func line_k(it: Dictionary) -> float:
+	var sl := str(it.get("slot", ""))
+	if sl == "offhand" and str(it.get("kind", "")) == "shield":
+		return LINE_K_SHIELD
+	return float(LINE_K.get(sl, 1.0))
+
+
+## 보이는 줄(세기 배를 곱한 값) — 풍선·작업대 글에 씀.
+static func line_shown(it: Dictionary, l: Dictionary) -> Dictionary:
+	var k := line_k(it)
+	if k == 1.0 or str(l.get("stat", "")) == "rank":
+		return l
+	var c := l.duplicate()
+	c["val"] = float(l["val"]) * k
+	return c
 
 
 ## 빛 조각으로 부술 때 받는 수(등급별).
@@ -891,7 +937,21 @@ static func reread_pick(cfg: Dictionary, it: Dictionary, k: int) -> bool:
 # ------------------------------------------------------------------ 장비 판 8 옛 저장 옮기기(12-23 성훈 님 「규칙도 줄이고 숫자도 새로」)
 ## 뺀 것: 룬석·홈, 룬 옮기기, 빛 색과 공명, 봉인된 장비, 각인 파편, 꺼지지 않는 불씨, 룬 줄 열하나.
 ## 재료는 행상인 값 비율로 룬 먼지가 된다(룬 먼지 5개 = 40 조각 → 각인 파편 180 = 22, 불씨 600 = 75), 룬석은 등급 × 10.
-const SLOT_NAMES_KO := {"weapon": "무기", "helm": "투구", "armor": "갑옷", "gloves": "장갑", "boots": "장화", "amulet": "목걸이", "ring": "반지"}
+const SLOT_NAMES_KO := {"weapon": "무기", "offhand": "보조", "helm": "투구", "shoulder": "견갑", "armor": "상의", "gloves": "장갑", "pants": "하의",
+	"boots": "장화", "amulet": "목걸이", "belt": "허리띠", "ring": "반지"}
+const OFFHAND_NAMES := {"shield": "방패", "axe": "손도끼", "crossbow": "손석궁"}
+
+
+## 직업이 보조 칸에 쥘 수 있는 것(무기 kits.<무기>.offhand, 꺼 둔 무기 wip 빼고) — 없으면 보조는 떨어지지 않음.
+static func offhand_kinds(classes: Dictionary, cls: String, with_wip := false) -> Array:
+	var out: Array = []
+	var kits: Dictionary = (classes.get(cls, {}) as Dictionary).get("kits", {})
+	for kid: String in kits:
+		var k: Variant = kits[kid]
+		if k is Dictionary and str((k as Dictionary).get("offhand", "")) != "" and (with_wip or not bool((k as Dictionary).get("wip", false))):
+			if not out.has(str(k["offhand"])):
+				out.append(str(k["offhand"]))
+	return out
 
 const V8_DUST := {"carve_shard": 22, "cinder": 75, "stone": 10}
 ## 뺀 줄 → 같은 일을 하는 남은 줄(없으면 그 부위에 붙는 남은 줄 중 장비에 없는 첫 줄).

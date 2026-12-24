@@ -60,6 +60,7 @@ var flags: Dictionary = {}      ## 한 번뿐인 일(첫 룬 선물·첫 거점�
 var perk_cap := 0.0   ## 끝낸 부탁이 남긴 숨등 담는 양 +비율(Settlements.refresh_perks가 조건에서 셈 — 저장하지 않음)
 var perk_bag := 0     ## 끝낸 부탁이 남긴 짐 칸
 var play_time := 0.0            ## 이 캐릭터로 논 시간(초)
+var offhand_kind := ""   ## 쥔 무기가 보조 칸에 쓰는 것(shield·axe·crossbow, "" = 양손 무기 — 낀 보조는 잠김). Player.set_growth가 채움
 var equip: Dictionary = {}      ## 장비 칸(Gear.EQUIP_KEYS) → 장비(Gear 장비 사전). 빈 칸은 키 없음
 var next_uid := 1               ## 다음 장비 번호(떨굼마다 +1, 저장됨)
 var gear_cfg: Dictionary = {}   ## balance gear(Player가 넣음)
@@ -75,6 +76,7 @@ var tree_alt: Dictionary = {}   ## 모양 저장 둘째 벌(레벨 save2_lv부�
 var tree_slot: Dictionary = {}  ## 무기 → 지금 쓰는 벌(0 첫째 · 1 둘째, 창 글자)
 var _on: Dictionary = {}        ## 지금 켜진 큰 칸 id → 칸 정의(모양이 바뀔 때 다시 셈)
 var _on_w := "?"
+var lantern: Lantern = Lantern.new(self)   ## 등불: 모은 룬 · 켠 단 · 기술에 건 룬(12-23, balance lantern — Player가 cfg를 넣음)
 
 
 func _init(growth_cfg: Dictionary = {}, cid: String = "berserker") -> void:
@@ -509,6 +511,12 @@ func _tree_recount() -> void:
 		var nd: Dictionary = nodes[id]
 		if tree_side(str(nd["path"]), int(nd["at"])) == str(nd["side"]):
 			_on[id] = nd
+	_on.merge(lantern.nodes_on(nodes), true)
+
+
+## 켜진 칸을 다음에 다시 세게(등불이 부름).
+func tree_dirty() -> void:
+	_on_w = "?"
 
 
 ## 길이 주는 1점 몫의 합(키: dmg 힘 · crit agi · dash_cd 민첩 둘째 · area 지능 · rune 지능 둘째 · hp 체력).
@@ -657,6 +665,7 @@ func mods_of(id: String) -> Array:
 	for i in mini(arr.size(), mod_slots()):
 		if arr[i] is Dictionary and not (arr[i] as Dictionary).is_empty():
 			out.append(arr[i])
+	out.append_array(lantern.stones(id))
 	return out
 
 
@@ -973,12 +982,19 @@ func lamp(stat: String) -> float:
 	return float(_lamp_sum.get(stat, 0.0))
 
 
+## 낀 보조가 지금 쥔 무기와 맞아 힘을 쓰나(쥔 무기 kits.<무기>.offhand와 같은 종류).
+func offhand_on() -> bool:
+	return equip.get("offhand") is Dictionary and offhand_kind != "" and str((equip["offhand"] as Dictionary).get("kind", "")) == offhand_kind
+
+
 func _recount_gear() -> void:
 	_gear_sum = {}
 	_lamp_sum = Gear.stats_of(equip["lamp"]) if equip.get("lamp") is Dictionary else {}
 	for k: String in equip:
 		if k == "lamp":
 			continue
+		if k == "offhand" and not offhand_on():
+			continue   # 양손 무기를 쥐면 낀 보조는 잠김(능력치 안 셈, 12-23 장비 12칸)
 		var st := Gear.stats_of(equip[k])
 		for s: String in st:
 			_gear_sum[s] = float(_gear_sum.get(s, 0.0)) + float(st[s])
@@ -1017,7 +1033,9 @@ func gear_mods() -> Array:
 func can_equip(it: Dictionary) -> bool:
 	if it.is_empty() or not it.has("slot"):
 		return false
-	return str(it["slot"]) != "weapon" or str(it.get("cls", class_id)) == class_id
+	if str(it["slot"]) == "offhand" and (offhand_kind == "" or str(it.get("kind", "")) != offhand_kind):
+		return false   # 보조 칸: 지금 무기가 받는 보조(방패·한손 도끼·석궁)만 — 양손 무기면 잠김
+	return not (str(it["slot"]) in ["weapon", "offhand"]) or str(it.get("cls", class_id)) == class_id
 
 
 ## 이 장비가 들어갈 칸(반지 = 빈 쪽, 둘 다 차면 점수 낮은 쪽).
@@ -1164,7 +1182,8 @@ func to_dict() -> Dictionary:
 		"equip": equip.duplicate(true), "next_uid": next_uid, "mats": mats.duplicate(), "shop": shop.duplicate(true), "restocks": restocks,
 		"chase": chase.duplicate(), "chase_got": chase_got.keys(), "path": path,
 		"weapon": weapon, "weapon_slots": weapon_slots.duplicate(true), "weapon_path": weapon_path.duplicate(), "tree": tree.duplicate(true),
-		"tree_alt": tree_alt.duplicate(true), "tree_slot": tree_slot.duplicate(), "foes": foes.duplicate(true), "relics": relics.duplicate(true)}
+		"tree_alt": tree_alt.duplicate(true), "tree_slot": tree_slot.duplicate(), "foes": foes.duplicate(true), "relics": relics.duplicate(true),
+		"lantern": lantern.to_dict()}
 
 
 func load_dict(d: Dictionary) -> void:
@@ -1246,6 +1265,7 @@ func load_dict(d: Dictionary) -> void:
 		for k: Variant in ts:
 			tree_slot[str(k)] = clampi(int(ts[k]), 0, 1)
 	_tree_fit()
+	lantern.load_dict(d.get("lantern", {}), glyphs)
 	while spent() > train_max() and not learned.is_empty():   # 손댄 저장 파일: 점보다 많이 쓴 것은 되돌림
 		learned.clear()
 	_grant_free_art()

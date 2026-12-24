@@ -72,7 +72,7 @@ const STRIDE := {
 	"l_walk_big": 0.65,
 	"l_walk_drunk": 0.71,
 	"l_run_f": 3.20,
-	"l_dash_b": 6.36,
+	"l_dash_b": 6.40,
 	"l_dash_f": 5.67,
 	"l_back": 0.71,
 	"l_back_fear": 0.62,

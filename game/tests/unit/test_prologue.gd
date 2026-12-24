@@ -61,7 +61,9 @@ func test_dead_and_beasts_keep_apart_and_far_from_fire() -> void:
 	for e in w.enemies:
 		(dead if e.faction == "" else beasts).append(e.pos)
 	eq(dead.size(), 35, "망자 서른다섯")
-	eq(beasts.size(), 6, "밤짐승 여섯")
+	eq(beasts.size(), 13, "밤짐승 열셋(등이 꺼진 길 여섯, 수레를 끌고 가는 길 일곱)")
+	for p in beasts:
+		check(p.distance_to(Vector2(-70, -4)) > 50.0, "야영지 서쪽 문 앞은 비었다(%s)" % p)
 	for p in dead:
 		check(p.distance_to(Vector2(-14, -12)) > 225.0, "망자는 야영지 불에서 225m 밖(%s)" % p)
 		check(p.distance_to(w.map.spawn) > 45.0, "시작 자리 곁에는 적이 없다")
@@ -190,6 +192,31 @@ func test_five_set_out_and_eight_come_back() -> void:
 	check(far < 22.0, "앞서 달려가도 수레가 순간이동할 만큼 처지지 않는다(%.0fm)" % far)
 	check(w.tale.tossed, "등을 받아 들었다")
 	w.release_made()
+
+
+## 직업마다 다른 말: 제 직업의 말만 나오고, 뼈대의 말과 일은 셋이 같다.
+func test_each_class_notices_its_own() -> void:
+	for cid: String in NpcTalk.CLASSES:
+		var w := _begin()
+		w.set_class(cid)
+		var heard: Array[String] = []
+		for at: Vector2 in [Vector2(-500, -60), Vector2(-420, -36)]:
+			w.player.place(w.nav.nearest_walkable(at, 6.0))
+			for i in int(70.0 / w.dt):
+				w.step(PlayerCmd.new())
+				for e: Dictionary in w.events.drain():
+					if e["kind"] == &"quest_line":
+						heard.append(str(e["text"]))
+				if w.flags.has("pro:inn" if at.x < -480.0 else "pro:dark"):
+					break
+		var all := "\n".join(heard)
+		check(w.flags.has("pro:inn") and w.flags.has("pro:dark"), "%s: 두 장면이 끝난다" % cid)
+		check(all.contains("왼발을 세게") == (cid == "berserker"), "%s: 발소리는 파수꾼만" % cid)
+		check(all.contains("바퀴 자국이 더 깊은데요") == (cid == "hunter"), "%s: 바퀴 자국은 길잡이만" % cid)
+		check(all.contains("룬만 빼 갔네요") == (cid == "mage"), "%s: 빈 등은 점등사만" % cid)
+		check(all.contains("저건 군대야") == (cid != "berserker"), "%s: 그란의 말은 파수꾼이 대신한다" % cid)
+		check(all.contains("작년에 망한 성채") and w.tale.lit, "%s: 홀렌의 말과 등 켜기는 셋이 같다" % cid)
+		w.release_made()
 
 
 ## 지나가는 군대: 길 어디에서 멈춰 서도 화면 안을 가로지르고, 벽이나 집을 뚫지 않는다.
