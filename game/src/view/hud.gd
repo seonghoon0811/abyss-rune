@@ -505,6 +505,10 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"level_up":
 				show_banner("레벨 %d" % int(e["level"]), 3)
 				_on_level_up(e)
+			&"path_chosen":   # 스킬 창 전직 탭에서 고름(g1.3.560)
+				show_banner("전직 · %s" % str(e["name"]), 2)
+				var sd: Dictionary = _world.data.skill_pool(_world.player.class_id).get(str(e["skill"]), {})
+				_say("대표 기술 「%s」을 배웠다 · 「무기 기술」 탭에서 Q·W 칸에 끌어 끼운다" % str(sd.get("name", e["skill"])))
 			&"rune_gained":
 				var src := {"sera_gift": "횃불지기 세라가 첫 룬을 건넨다", "first_hold": "되찾은 거점의 등불 곁에서 룬을 찾았다",
 					"first_named": "쓰러진 자의 몸에서 룬이 흩어지지 않고 남았다", "first_boss": "문지기의 몸에 박혀 있던 룬",
@@ -790,6 +794,14 @@ func _on_level_up(e: Dictionary) -> void:
 	var lan := g.lantern
 	if lan.on() and lan.light_from_level(g.level) > lan.light_from_level(g.level - int(e.get("ups", 1))):
 		parts.append("등불에 빛이 모였다" + (" · 메뉴의 등불에서 룬을 켤 수 있다" if not lan.owned.is_empty() else ""))
+	# 전직(g1.3.560): 쥔 무기의 갈래 대표 기술이 열리는 레벨을 막 넘었고 아직 전직 전이면 알림
+	if g.path == "":
+		var pool := _world.data.skill_pool(_world.player.class_id)
+		for pd: Dictionary in _world.data.weapon_paths(_world.player.class_id, _world.data.weapon(_world.player.class_id)):
+			var lv1 := int(pd.get("lv1", 15))
+			if int(e["level"]) >= lv1 and int(e["level"]) - int(e.get("ups", 1)) < lv1 and pool.has(str(pd.get("adv1", ""))):
+				parts.append("전직할 수 있다 · K 스킬 창 「전직」에서 두 갈래 가운데 하나")
+				break
 	var gift_lv := int(g.cfg.get("rune_gift_lv", 3))
 	if int(e["level"]) >= gift_lv and not g.flags.has("sera_gift") and not _world.in_camp():
 		parts.append("자동 룬 칸이 열렸다 · 야영지의 횃불지기 세라에게")
