@@ -28,8 +28,51 @@ func setup(rune: String, size: float) -> void:
 		mi.set_surface_override_material(i, m)
 		_mats.append(m)
 	mi.scale = Vector3.ONE * size
+	mi.set_meta(&"rune", true)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+
+
+## 룬의 빛이 남은 몫(1 켜짐 → 0 꺼짐)
+func lit() -> float:
+	return 1.0 - smoothstep(0.1, 1.1, _fall)
+
+
+static var _ring: ArrayMesh
+
+
+## 룬이 뚫고 나오며 뒤집힌 겉면 조각: 룬 둘레에 비스듬히 선 뾰족한 판 여덟. 안쪽 밑동만 룬 빛을 받는다(정점 색 R).
+static func splinters(size: float) -> MeshInstance3D:
+	if _ring == null:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 7
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in 8:
+			var a := TAU * (float(i) + rng.randf_range(-0.3, 0.3)) / 8.0
+			var out := Vector3(cos(a), sin(a), 0.0)
+			var side := Vector3(-sin(a), cos(a), 0.0)
+			var foot := out * rng.randf_range(0.86, 1.0) - Vector3.BACK * 0.25
+			var tip := out * rng.randf_range(1.0, 1.3) + Vector3.BACK * rng.randf_range(0.1, 0.45) + side * rng.randf_range(-0.2, 0.2)
+			var half := side * rng.randf_range(0.2, 0.42)
+			var back := foot + out * rng.randf_range(0.22, 0.36)
+			for f: Array in [[foot - half, foot + half, tip], [foot + half, back, tip], [back, foot - half, tip]]:
+				st.set_normal(((f[2] as Vector3) - (f[0] as Vector3)).cross((f[1] as Vector3) - (f[0] as Vector3)).normalized())
+				for v: Vector3 in f:
+					st.set_color(Color(0.08 if v != tip and v != back and f[1] != back and f[0] != back else 0.0, 0.0, 0.0))
+					st.add_vertex(v)
+		_ring = st.commit()
+	var mi := MeshInstance3D.new()
+	mi.mesh = _ring
+	var m := ShaderMaterial.new()
+	m.shader = SHADER
+	m.set_shader_parameter(&"base", Color(0.21, 0.185, 0.165))
+	m.set_shader_parameter(&"rough", 0.9)
+	mi.material_override = m
+	mi.scale = Vector3.ONE * size
+	mi.set_meta(&"rune", true)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
 
 
 func _ready() -> void:   # setup에서 끄면 나무에 들 때 엔진이 다시 켠다
