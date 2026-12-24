@@ -136,7 +136,7 @@ func rift(pts: PackedVector3Array, half: float, run: float, life: float, tint :=
 
 
 ## 한 점에서 바깥으로 갈라져 나간 금 하나: 꺾이고, 도중에 가지를 친다.
-func crack(at: Vector3, o: Vector3, len: float, half: float, life: float, tint := Color(1.0, 0.42, 0.1), twigs := true) -> void:
+func crack(at: Vector3, o: Vector3, len: float, half: float, life: float, tint := Color(1.0, 0.42, 0.1)) -> void:
 	# 실금이 사방으로 길게 뻗으면 거미줄로 보인다 → 짧고 넓게, 불은 뿌리 쪽 깊은 데만
 	len *= 0.72
 	half *= 1.55
@@ -152,25 +152,53 @@ func crack(at: Vector3, o: Vector3, len: float, half: float, life: float, tint :
 		p += h * len / n * _rng.randf_range(0.7, 1.3)
 		pts.append(p)
 	rift(pts, half, 0.1, life, tint, 0.0, true)
-	for k in 2 if twigs else 0:
+	for k in 2:
 		var j := 1 + k * 2
 		var b := h.rotated(Vector3.UP, _rng.randf_range(0.6, 1.0) * (1.0 if _rng.randf() < 0.5 else -1.0))
 		var q := pts[j] + b * len * _rng.randf_range(0.1, 0.17)
 		rift(PackedVector3Array([pts[j], q, q + (b * 0.4 + o).normalized() * len * _rng.randf_range(0.08, 0.16)]), half * (0.6 - 0.2 * k), 0.08, life, tint, 0.05, true)
 
 
-## 터진 자리 둘레로 갈라진 틈(BoomFx.vein 대신). 가벼운 그리기는 옛 그림을 쓰고, 이미 금이 가득하면 더 긋지 않는다.
-func _fissure(at: Vector3, r: float, c: Color, life: float, power: float, delay: float) -> bool:
-	if quality <= 0:
-		return false
-	if _rifts.size() > 80:
-		return true
-	var n := clampi(int(r * 0.6) + 2, 3, 5)
-	var a0 := _rng.randf() * TAU
-	var tint := Color(c.r, c.g, c.b) * clampf(power, 0.5, 1.0)
+## 깨져 주저앉은 땅: 한 점에서 뻗는 가지만 있으면 거미 다리·나무뿌리로 보인다 → 가운데를 비운 갈래들을 옆 금이 이어 땅이 판으로 쪼개진다.
+func shatter(at: Vector3, r: float, n: int, half: float, life: float, tint: Color, a0 := 0.0, wide := TAU, delay := 0.0) -> void:
+	var g := Vector3(at.x, 0.0, at.z)
+	var full := wide > TAU - 0.01
+	var mids := PackedVector3Array()
+	var outs := PackedVector3Array()
 	for i in n:
-		var o := _flat_at(a0 + TAU * (i + _r(-0.28, 0.28)) / n)
-		rune._wait(delay, crack.bind(Vector3(at.x, 0.0, at.z) + o * r * 0.08, o, r * _r(0.55, 1.15), clampf(0.05 + r * 0.025, 0.07, 0.2) * _r(0.8, 1.25), life, tint, i == 0))
+		var a := a0 + wide * (i + 0.5 + _r(-0.3, 0.3)) / n
+		var m := g + _flat_at(a) * r * _r(0.32, 0.55)
+		mids.append(m)
+		outs.append(g + _flat_at(a + _r(-0.3, 0.3)) * r * _r(0.75, 1.15))
+	for i in n:
+		var w := half * _r(0.8, 1.3)
+		if i % 2 == 0:   # 가운데까지 닿는 갈래는 절반만
+			rift(_jag(g + _flat() * r * 0.12, mids[i], 0.22), w, 0.05, life, tint, delay)
+		rift(_jag(mids[i], outs[i], 0.22), w, 0.09, life, tint, delay + 0.03, true)
+		if i < n - 1 or full:   # 갈래와 갈래를 잇는 금
+			if _rng.randf() < 0.8:
+				rift(_jag(mids[i], mids[(i + 1) % n], 0.3), w * 0.7, 0.08, life, tint, delay + 0.05)
+
+
+func _jag(a: Vector3, b: Vector3, k: float) -> PackedVector3Array:
+	var out := PackedVector3Array([a])
+	var side := (b - a).cross(Vector3.UP).normalized()
+	var len := a.distance_to(b)
+	var n := clampi(int(len / 0.6), 2, 6)
+	for i in range(1, n):
+		out.append(a.lerp(b, (i + _r(-0.25, 0.25)) / n) + side * _r(-k, k) * minf(len / n, 0.9))
+	out.append(b)
+	return out
+
+
+## 터진 자리의 갈라진 틈(BoomFx.vein 대신). 이미 금이 가득하면 더 긋지 않는다.
+func _fissure(at: Vector3, r: float, c: Color, life: float, power: float, delay: float) -> bool:
+	if _rifts.size() > (70 if quality > 0 else 24):
+		return true
+	if c.b > c.r:   # 번개 금은 금세 식는다(푸른 줄이 남으면 네온 선으로 보인다)
+		life = minf(life, 1.1)
+	shatter(at, r, 3 if quality <= 0 else clampi(int(r * 0.6) + 2, 3, 5), clampf(0.05 + r * 0.025, 0.07, 0.2), life,
+		Color(c.r, c.g, c.b) * clampf(power, 0.5, 1.0) * 0.8, _r(0.0, TAU), TAU, delay)
 	return true
 
 
@@ -871,8 +899,21 @@ func render(dt: float) -> void:
 		var g := smoothstep(0.0, 0.1, t) * (1.0 + 0.16 * exp(-pow((t - 0.11) / 0.05, 2.0)))
 		var sink := smoothstep(life - 0.7, life, t)
 		var h := float(s["h"])
+		if h > 1.1:   # 화면에서 주인공 앞을 막아선 바위는 가라앉아 비켜 준다
+			s["duck"] = move_toward(float(s.get("duck", 0.0)), 1.0 if _hides_hero(s["at"], h, float(s["w"])) else 0.0, dt * 5.0)
+			sink = maxf(sink, sqrt(0.72 * float(s["duck"])))
 		var b := Basis(Quaternion(Vector3.UP, s["up"])) * Basis(Vector3.UP, float(s["yaw"]))
 		n.global_transform = Transform3D(b * Basis.from_scale(Vector3(float(s["w"]), h, float(s["w"])) * maxf(g, 0.01)), (s["at"] as Vector3) - (s["up"] as Vector3) * h * 1.05 * sink * sink)
+
+
+func _hides_hero(at: Vector3, h: float, w: float) -> bool:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or player_view == null:
+		return false
+	var fwd := -cam.global_basis.z * Vector3(1, 0, 1)
+	var to := (player_view.global_position - at) * Vector3(1, 0, 1)
+	var deep := to.dot(fwd.normalized())
+	return deep > -0.4 and deep < h * 1.1 and absf(to.dot(cam.global_basis.x)) < w * 0.45 + 0.5
 
 
 func _zone_off(rec: Dictionary) -> void:
