@@ -22,5 +22,5 @@ void fragment() {
 	ROUGHNESS = 0.9;
 	float edge = smoothstep(0.09, 0.0, left) * step(0.01, gone);
 	float coal = smoothstep(0.56, 0.78, textureLod(noise3, v_w * 1.3 + seed + 0.4, 0.0).g) * (1.0 - gone);   // 몸속에 남은 숯불(실핏줄 무늬는 형광 선으로 보였다)
-	EMISSION = mix(vec3(0.3, 0.06, 0.12), vec3(2.6, 0.8, 0.3), edge) * edge * 1.5 + vec3(0.34, 0.07, 0.02) * coal;
+	EMISSION = mix(vec3(0.3, 0.06, 0.12), vec3(2.6, 0.8, 0.3), edge) * edge * 1.5 + vec3(0.18, 0.05, 0.015) * coal;
 }
