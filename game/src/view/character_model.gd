@@ -1586,7 +1586,7 @@ func unpetrify() -> void:
 ## 덧씌운 것을 걷은 뒤 돌아갈 덧그리기: 주인공은 외곽 테두리(없앤 채로 두면 한 대 맞은 뒤로 테두리 빛과 큰 보스 뒤 실루엣이
 ## 그 판 내내 꺼졌다, g1.3.399), 나머지는 없음.
 func _rim_of(c: Node) -> Material:
-	return c.get_meta(&"rim", null)
+	return c.get_meta(&"rim") if c.has_meta(&"rim") else null   # 기본값 null은 메타가 없을 때마다 오류를 찍는다
 
 
 ## 타격 멈춤: t초 동안 동작을 거의 멈춘다(맞히는 손맛). 규칙 세계는 멈추지 않는다.
