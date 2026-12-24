@@ -1278,6 +1278,9 @@ func _weapon_flying() -> bool:
 		if str(pr["src"]) == "skill" and str(pr["style"]) == "spin_blade" and float(pr.get("age", 0.0)) < 1.6 \
 				and map.has(str((world.player.skills.get(pr["key"], {}) as Dictionary).get("id", ""))):
 			return true
+	for z: Dictionary in world.combat.zones:   # 쌍익 투척: 만난 두 도끼가 앞에서 돌다 손으로 돌아올 때까지
+		if str(z["kind"]) == "wing_vortex" and map.has(str((world.player.skills.get(z["key"], {}) as Dictionary).get("id", ""))):
+			return true
 	return false
 
 
