@@ -6,8 +6,17 @@ P=dict(PS=float(os.environ.get('PS','1.0')), FL=float(os.environ.get('FL','0.50'
 def mat(name,col,metal,rough):
     m=bpy.data.materials.get(name) or bpy.data.materials.new(name); m.use_nodes=True; b=m.node_tree.nodes['Principled BSDF']
     b.inputs['Base Color'].default_value=(*col,1); b.inputs['Metallic'].default_value=metal; b.inputs['Roughness'].default_value=rough; return m
-M_PL=bpy.data.materials.get('hero_iron') or mat('hero_pauldron',(0.10,0.098,0.095),0.85,0.45); M_TR=mat('hero_trim',(0.42,0.33,0.21),0.9,0.38)
-M_TB=bpy.data.materials.get('hero_cloak') or mat('hero_tabard',(0.20,0.055,0.035),0.0,0.85); M_LF=bpy.data.materials.get('hero_leather') or mat('hero_flapleather',(0.09,0.06,0.045),0.0,0.7)
+M_PL=mat('hero_pauldron_steel',(0.50,0.50,0.53),0.9,0.32); M_TR=mat('hero_trim',(0.42,0.33,0.21),0.9,0.38)
+def tinted(src,name,col):
+    sm=bpy.data.materials.get(src)
+    if sm is None: return mat(name,col,0.0,0.85)
+    m=sm.copy(); m.name=name; nt=m.node_tree; b=nt.nodes.get('Principled BSDF')
+    lk=[l for l in nt.links if l.to_socket==b.inputs['Base Color']]
+    if lk:
+        fs=lk[0].from_socket; mx=nt.nodes.new('ShaderNodeMix'); mx.data_type='RGBA'; mx.blend_type='MULTIPLY'; mx.inputs['Factor'].default_value=1.0
+        nt.links.new(fs,mx.inputs[6]); mx.inputs[7].default_value=(*col,1); nt.links.new(mx.outputs[2],b.inputs['Base Color'])
+    return m
+M_TB=tinted('hero_cloak','hero_tabard_red',(0.85,0.22,0.16)); M_LF=bpy.data.materials.get('hero_leather') or mat('hero_flapleather',(0.09,0.06,0.045),0.0,0.7)
 # 어깨 위 망토 깃(hero_cowl)은 목둘레만 남김 → 어깨받이가 그 자리에 앉음
 CX=float(os.environ.get('CX','0.16'))
 if 'hero_cowl' in [m.name for m in body.data.materials]:
@@ -120,4 +129,12 @@ for m in bpy.data.materials:
             if 'Specular IOR Level' in b.inputs:
                 for l in list(b.inputs['Specular IOR Level'].links): m.node_tree.links.remove(l)
                 b.inputs['Specular IOR Level'].default_value=0.3
+# DARKEN: 몸 옷을 어둡게 해 밝은 쇠 어깨받이·붉은 자락과 밝고 어두운 면을 크게 나눔(바닥 회갈색과도 갈림)
+for nm_,k_ in (('hero_tunic',0.45),('hero_trousers',0.5),('hero_cowl',0.6),('hero_cloak',0.6)):
+    m_=bpy.data.materials.get(nm_)
+    if not m_: continue
+    nt=m_.node_tree; b=nt.nodes.get('Principled BSDF'); lk=[l for l in nt.links if l.to_socket==b.inputs['Base Color']]
+    if lk:
+        fs=lk[0].from_socket; mx=nt.nodes.new('ShaderNodeMix'); mx.data_type='RGBA'; mx.blend_type='MULTIPLY'; mx.inputs['Factor'].default_value=1.0
+        nt.links.new(fs,mx.inputs[6]); mx.inputs[7].default_value=(k_,k_,k_*1.02,1); nt.links.new(mx.outputs[2],b.inputs['Base Color'])
 print('GEAR OK',[o.name for o in objs])

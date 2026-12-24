@@ -21,6 +21,8 @@ def light(nm_,loc,e,s=0.5):
     L=bpy.data.lights.new(nm_,'AREA'); L.energy=e; L.size=s; o=bpy.data.objects.new(nm_,L); sc.collection.objects.link(o); o.location=C+Vector(loc); o.rotation_euler=(C-o.location).to_track_quat('-Z','Y').to_euler()
 light('key',(-0.9,-1.2*1,0.9),70); light('fill',(1.0,-0.9,0.2),22,1.0); light('rim',(0.6,1.0,0.8),70,0.4)
 cam=bpy.data.cameras.new('c'); cam.lens=85; co=bpy.data.objects.new('c',cam); sc.collection.objects.link(co); sc.camera=co
+import json
+json.dump(dict(C=list(C),D=0.95,lens=85,sensor=36,rx=600,ry=700),open(out+'_cam.json','w'))  # CAMJSON
 for nm_,ang in (('front',0),('34',35)):
     r=math.radians(ang); co.location=C+Vector((math.sin(r)*0.95,-math.cos(r)*0.95,0.0)); co.rotation_euler=(C-co.location).to_track_quat('-Z','Y').to_euler()
     sc.render.filepath=f'{out}_{nm_}.png'; bpy.ops.render.render(write_still=True)

@@ -13,7 +13,7 @@ def tex(key):
                 mean=(im[...,:3]*al).sum((0,1))/max(al.sum(),1)
                 im[...,:3]=im[...,:3]*al+mean*(1-al); fp='/tmp/rb/_op_'+os.path.basename(t)[:-4]+'.png'; PI.fromarray(im.clip(0,255).astype(np.uint8)).save(fp); return bpy.data.images.load(fp)
             return bpy.data.images.load(t)
-for m in [m for o in (globals().get('new') or bpy.data.objects) if o.type=='MESH' for m in o.data.materials]:
+for m in [m for o in (globals().get('new') or bpy.data.objects) if o.type=='MESH' for m in o.data.materials if m.name!='hair_m1']:
     nm=m.name.lower(); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear()
     o=nt.nodes.new('ShaderNodeOutputMaterial'); b=nt.nodes.new('ShaderNodeBsdfPrincipled'); nt.links.new(b.outputs[0],o.inputs[0])
     part='opacity' if 'opacity' in nm or 'hair' in nm or 'lash' in nm else ('head' if 'head' in nm else 'body')

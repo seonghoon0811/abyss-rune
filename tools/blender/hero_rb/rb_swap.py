@@ -51,6 +51,19 @@ for v in nm.vertices:
     if t>0: gH.add([v.index],t,'REPLACE')
     if t<1: gN.add([v.index],1-t,'REPLACE')
 ho.parent=arm; md=ho.modifiers.new('Armature','ARMATURE'); md.object=arm
+hair=bpy.data.objects.get('HairM1')
+if hair:
+    hmw=hair.matrix_world.copy(); hair.matrix_world=__import__('mathutils').Matrix.Identity(4)
+    for v in hair.data.vertices: v.co=Vector(((np.array(hmw@v.co)-rmid)*s+gmid).tolist())
+    g=hair.vertex_groups.new(name='Head'); g.add(list(range(len(hair.data.vertices))),1.0,'REPLACE')
+    hair.parent=arm; hm_=hair.modifiers.new('Armature','ARMATURE'); hm_.object=arm
+    hair.name='Hero_HairM1'
+    # 게임(glTF): 알파 자르기(MASK)로 내보내게 알파를 0.45 문턱으로
+    for m in hair.data.materials:
+        nt=m.node_tree; b=nt.nodes['Principled BSDF']; lk=[l for l in nt.links if l.to_socket==b.inputs['Alpha']]
+        if lk:
+            fs=lk[0].from_socket; mt=nt.nodes.new('ShaderNodeMath'); mt.operation='ROUND'
+            nt.links.new(fs,mt.inputs[0]); nt.links.new(mt.outputs[0],b.inputs['Alpha'])
 HV=np.array([v.co for v in nm.vertices]); print('RB head z',HV[:,2].min().round(3),HV[:,2].max().round(3))
 # --- 게임 머리 지움: 눈·머리카락 재질, 목 가운데 위 살갗 ---
 zc=zN+(zH-zN)*float(os.environ.get('CUT','0.55'))
