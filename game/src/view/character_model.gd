@@ -517,11 +517,11 @@ static var _fur_mats: Dictionary = {}
 const HIDE_SHADER: Shader = preload("res://src/view/shaders/foe_hide.gdshader")
 const GL_TONE := 1.7
 const HIDE_LOOKS := {
-	"beast_hide": {"tone": 0.95, "nor": "hide", "depth": 0.9, "rough": 0.72, "spec": 0.35, "rim": 0.5, "keep": 0.75, "stain": 0.4},
-	"beast_chitin": {"tone": 0.95, "nor": "hide", "depth": 0.45, "rough": 0.46, "spec": 0.5, "rim": 0.5, "keep": 0.8, "stain": 0.35},   # 굳은 껍질: 젖은 듯 윤이 난다
-	"beast_tuft": {"tone": 0.8, "nor": "", "rough": 0.95, "spec": 0.15, "rim": 0.5, "keep": 0.7, "stain": 0.4},
-	"boss_skin": {"tone": 0.82, "nor": "hide", "depth": 0.3, "rough": 0.62, "spec": 0.15, "rim": 0.4, "keep": 0.70, "stain": 0.40},
-	"boss_cloth": {"tone": 0.86, "nor": "coat", "depth": 0.9, "rough": 0.94, "spec": 0.15, "rim": 0.3, "keep": 0.62, "stain": 0.60},
+	"beast_hide": {"tone": 0.95, "nor": "hide", "depth": 0.9, "rough": 0.72, "spec": 0.35, "rim": 0.1, "keep": 0.75, "stain": 0.4},
+	"beast_chitin": {"tone": 0.95, "nor": "hide", "depth": 0.45, "rough": 0.46, "spec": 0.5, "rim": 0.15, "keep": 0.8, "stain": 0.35},   # 굳은 껍질: 젖은 듯 윤이 난다
+	"beast_tuft": {"tone": 0.8, "nor": "", "rough": 0.95, "spec": 0.15, "rim": 0.08, "keep": 0.7, "stain": 0.4},
+	"boss_skin": {"tone": 0.82, "nor": "hide", "depth": 0.3, "rough": 0.62, "spec": 0.15, "rim": 0.12, "keep": 0.70, "stain": 0.40},
+	"boss_cloth": {"tone": 0.86, "nor": "coat", "depth": 0.9, "rough": 0.94, "spec": 0.15, "rim": 0.08, "keep": 0.62, "stain": 0.60},
 	"boss_iron": {"tone": 0.85, "nor": "iron", "depth": 0.7, "rough": 0.46, "spec": 0.5, "rim": 0.0, "metal": 0.7, "keep": 0.60, "stain": 0.55, "rust": true},
 	"boss_stone": {"tone": 1.00, "nor": "rock", "depth": 1.1, "rough": 0.82, "spec": 0.3, "rim": 0.0, "keep": 0.60, "stain": 0.50, "cracks": 1.0},   # 다듬은 고대 돌
 }
