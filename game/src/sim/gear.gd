@@ -20,6 +20,51 @@ const EQUIP_KEYS := ["weapon", "offhand", "helm", "shoulder", "armor", "gloves",
 ## 값은 굴릴 때가 아니라 능력치를 셀 때·글로 보일 때 곱한다(stats_of·line_shown) — 다시 새기기·깨우기·빛 붓기가 모두 같은 원래 값을 다룸.
 const LINE_K := {"offhand": 0.36, "shoulder": 0.5, "pants": 0.5, "belt": 0.5}
 const LINE_K_SHIELD := 0.45
+
+## 장비 옵션 판 10(balance gear.opt10, 12-24): 켜져 있으면 새 옵션·방어력·부위 배수를 쓴다. Growth가 만들어질 때 넣는다.
+## off면 {} — 옛 규칙 그대로(새 옵션은 안 나오고, 이미 가진 장비의 줄은 그대로 남는다).
+static var opt10 := {}
+## 지금 주인공이 얻은 등불 룬 id. 룬 피해 옵션은 얻은 룬만 나온다(못 쓰는 옵션이 붙지 않게).
+static var owned_runes: Array = []
+
+
+## 켜져 있으면 판 10의 옵션 줄·점수 무게·바탕 값을 gear 칸에 덮는다(GameData가 읽을 때 한 번). 옛 값은 balance에 그대로 남아
+## opt10.on을 false로 바꾸면 옛 규칙으로 돌아간다. 줄 id가 같아 옛 저장의 장비도 그대로 읽힌다.
+static func overlay(cfg: Dictionary) -> void:
+	use_opt10(cfg)
+	var o := opt10
+	if o.is_empty():
+		return
+	(cfg["lines"] as Dictionary).merge(o.get("lines", {}) as Dictionary, true)
+	(cfg["score_w"] as Dictionary).merge(o.get("score_w", {}) as Dictionary, true)
+	var base: Dictionary = o.get("base", {})
+	for slot: String in base:
+		for f: Dictionary in (cfg.get("families", {}) as Dictionary).get(slot, []):
+			if (base[slot] as Dictionary).has(str(f.get("id", ""))):
+				f["stats"] = base[slot][str(f["id"])]
+
+
+static func use_opt10(cfg: Dictionary) -> void:
+	var o: Dictionary = cfg.get("opt10", {})
+	opt10 = o if bool(o.get("on", false)) else {}
+
+
+## 장비·등불·맹세를 더한 값의 상한(balance gear.opt10.caps). 꺼져 있거나 없으면 v 그대로.
+static func capped(stat: String, v: float) -> float:
+	var c: Dictionary = opt10.get("caps", {})
+	return minf(v, float(c[stat])) if c.has(stat) else v
+
+
+## 보이는 바탕 수치: 갑옷 바탕의 생명력 %를 생명력과 방어력으로 나눈다. 저장된 값(it.base)은 안 건드려
+## 옛 저장·빛 붓기와 그대로 맞고, 스위치를 끄면 옛 값으로 돌아간다.
+static func base_of(it: Dictionary) -> Dictionary:
+	var out: Dictionary = (it.get("base", {}) as Dictionary).duplicate()
+	if opt10.is_empty() or not out.has("hp_pct"):
+		return out
+	var raw := float(out["hp_pct"])
+	out["hp_pct"] = raw * float(opt10.get("hp_k", 1.0))
+	out["armor"] = float(out.get("armor", 0.0)) + raw * float(opt10.get("armor_k", 0.0))
+	return out
 const GRADE_NAMES := ["", "빈 것", "룬 스민", "각인된", "고대 유물", "왕국 세트"]
 const TIER_NAMES := ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]   ## 노토 산스에 로마 숫자 글자(Ⅰ U+2160)가 없어 라틴 글자로
 
@@ -79,14 +124,30 @@ static func line_w(cfg: Dictionary, rid: String, kind := "") -> float:
 	return float((ld.get("w_by", {}) as Dictionary).get(kind, ld.get("w", 100.0)))
 
 
+## 이미 붙은 옵션(have = 줄 id들)과 같은 옵션·같은 묶음(룬 · 조건부 · 무기 · 직업)을 뺀 후보. 한 장비에 묶음마다 하나씩만 붙는다(판 10).
+static func pool_left(cfg: Dictionary, pool: Array, have: Array) -> Array:
+	var lines: Dictionary = cfg["lines"]
+	var taken := {}
+	for rid: Variant in have:
+		var b := str((lines.get(rid, {}) as Dictionary).get("bundle", ""))
+		if b != "" and not opt10.is_empty():
+			taken[b] = true
+	return pool.filter(func(x: Variant) -> bool: return not have.has(x) and not taken.has(str((lines[x] as Dictionary).get("bundle", ""))))
+
+
 ## 줄 하나 고르기: 줄마다 나올 무게(lines.w, 없으면 100)로.
 static func pick_line(cfg: Dictionary, pool: Array, rng: Rng, kind := "") -> String:
 	var tot := 0.0
-	for rid: Variant in pool:
-		tot += line_w(cfg, str(rid), kind)
+	var ws: Array[float] = []
+	var lines: Dictionary = cfg["lines"]
+	var n_rune := pool.filter(func(x: Variant) -> bool: return (lines[x] as Dictionary).has("rune")).size()
+	for rid: Variant in pool:   # 룬 피해 옵션은 얻은 룬이 몇이든 한 옵션 몫만 나온다
+		ws.append(line_w(cfg, str(rid), kind) / (float(n_rune) if (lines[rid] as Dictionary).has("rune") else 1.0))
+		tot += ws[-1]
 	var r := rng.roll() * tot
-	for rid: Variant in pool:
-		r -= line_w(cfg, str(rid), kind)
+	for i in pool.size():
+		var rid: Variant = pool[i]
+		r -= ws[i]
 		if r <= 0.0:
 			return str(rid)
 	return str(pool[pool.size() - 1])
@@ -102,7 +163,11 @@ static func line_pool(cfg: Dictionary, slot: String, ilvl: int, kind := "") -> A
 		var ld: Dictionary = lines[rid]
 		if ld.has("kinds") and not (ld["kinds"] as Array).has(kind):
 			continue   # 무기 전용 줄: 그 무기 종류에만 붙음
-		if (ld.get("slots", []) as Array).has(slot) and ilvl >= int(ld.get("min_lv", 1)):
+		if bool(ld.get("v10", false)) and opt10.is_empty():
+			continue
+		if ld.has("rune") and not owned_runes.has(str(ld["rune"])):
+			continue   # 룬 피해 옵션: 얻은 룬만
+		if (ld.get("slots", []) as Array).has("shield" if slot == "offhand" and kind == "shield" else slot) and ilvl >= int(ld.get("min_lv", 1)):
 			out.append(rid)
 	return out
 
@@ -279,7 +344,7 @@ static func roll_item(cfg: Dictionary, ilvl: int, rank: String, rng: Rng, my_cls
 		if pool.is_empty():
 			break
 		var rid := pick_line(cfg, pool, rng, kind)
-		pool.erase(rid)
+		pool = pool_left(cfg, pool, [rid])
 		(it["lines"] as Array).append(roll_line(cfg, rid, ilvl, rng, skill_keys))
 	it["base_name"] = base_name(cfg, str(it["kind"]), ilvl, str(it.get("fam", "")))
 	if int(it["grade"]) == 3:
@@ -383,10 +448,10 @@ static func make_unique(cfg: Dictionary, u: Dictionary, ilvl: int, rng: Rng, my_
 				fl["val"] = float((tiers[tt - 1] as Array)[1])
 			(it["lines"] as Array).append(fl)
 			taken[str(rid)] = true
-	var pool := line_pool(cfg, slot, ilvl, kind).filter(func(r: Variant) -> bool: return not taken.has(str(r)))
+	var pool := pool_left(cfg, line_pool(cfg, slot, ilvl, kind), taken.keys())
 	while (it["lines"] as Array).size() < 3 and not pool.is_empty():
 		var rid := pick_line(cfg, pool, rng, kind)
-		pool.erase(rid)
+		pool = pool_left(cfg, pool, [rid])
 		(it["lines"] as Array).append(roll_line(cfg, rid, ilvl, rng, []))
 	it["base_name"] = base_name(cfg, kind, ilvl, fam)
 	it["name"] = str(u["name"])
@@ -403,21 +468,24 @@ static func make_name(cfg: Dictionary, it: Dictionary) -> String:
 
 ## 장비 하나가 주는 능력치 합(바탕 + 룬 줄). rank 줄은 따로(rank:skill_q).
 static func stats_of(it: Dictionary) -> Dictionary:
-	var out: Dictionary = (it.get("base", {}) as Dictionary).duplicate()
-	var k := line_k(it)
+	var out := base_of(it)
 	for l: Dictionary in it.get("lines", []):
 		var key := str(l["stat"])
 		if key == "rank":
 			key = "rank:" + str(l.get("skill", ""))
 			out[key] = float(out.get(key, 0.0)) + float(l["val"])
 			continue
-		out[key] = float(out.get(key, 0.0)) + float(l["val"]) * k
+		out[key] = float(out.get(key, 0.0)) + float(l["val"]) * line_k(it, key)
 	return out
 
 
 ## 이 장비 룬 줄의 세기 배(LINE_K). 방패는 보조 중에서도 따로.
-static func line_k(it: Dictionary) -> float:
+static func line_k(it: Dictionary, stat := "") -> float:
 	var sl := str(it.get("slot", ""))
+	var by: Dictionary = (opt10.get("slot_k", {}) as Dictionary).get(stat, {})   # 옵션마다 정한 부위 배수(판 10)
+	var sk := "shield" if sl == "offhand" and str(it.get("kind", "")) == "shield" else sl
+	if by.has(sk):
+		return float(by[sk])
 	if sl == "offhand" and str(it.get("kind", "")) == "shield":
 		return LINE_K_SHIELD
 	return float(LINE_K.get(sl, 1.0))
@@ -425,7 +493,7 @@ static func line_k(it: Dictionary) -> float:
 
 ## 보이는 줄(세기 배를 곱한 값) — 풍선·작업대 글에 씀.
 static func line_shown(it: Dictionary, l: Dictionary) -> Dictionary:
-	var k := line_k(it)
+	var k := line_k(it, str(l.get("stat", "")))
 	if k == 1.0 or str(l.get("stat", "")) == "rank":
 		return l
 	var c := l.duplicate()
@@ -575,6 +643,10 @@ static func line_text(cfg: Dictionary, l: Dictionary, skill_names: Dictionary = 
 
 static func base_text(stat: String, v: float) -> String:
 	match stat:
+		"armor":
+			return "방어력 +%d" % roundi(v)
+		"flask":
+			return "숨등 회복량 +%d%%" % roundi(v * 100.0)
 		"wdmg":
 			return "무기 공격력 +%d%%" % roundi(v * 100.0)
 		"hp_pct":
@@ -594,7 +666,7 @@ static func base_text(stat: String, v: float) -> String:
 		"rune":
 			return "최대 룬빛 +%d" % roundi(v)
 		"rune_regen":
-			return "룬빛 회복 +%d%%" % roundi(v * 100.0)
+			return "룬빛 회복 속도 +%d%%" % roundi(v * 100.0)
 		"regen":
 			return "생명력 회복 +%.1f/초" % v
 		"hp":
@@ -672,16 +744,23 @@ static func reroll_line(cfg: Dictionary, it: Dictionary, line_i: int, rng: Rng, 
 	if reroll_cost(cfg, it, line_i) < 0:
 		return false
 	var lines: Array = it["lines"]
-	var have := {}
-	for l: Dictionary in lines:
-		have[str(l["rune"])] = true
-	var pool: Array = line_pool(cfg, str(it["slot"]), int(it["ilvl"]), str(it.get("kind", ""))).filter(func(r: Variant) -> bool: return not have.has(str(r)))
+	var pool := pool_left(cfg, line_pool(cfg, str(it["slot"]), int(it["ilvl"]), str(it.get("kind", ""))), _others(lines, line_i))
+	pool.erase(str(lines[line_i]["rune"]))
 	if pool.is_empty():
 		pool = [str(lines[line_i]["rune"])]
 	lines[line_i] = roll_line(cfg, pick_line(cfg, pool, rng, str(it.get("kind", ""))), int(it["ilvl"]), rng, skill_keys)
 	it["forged_line"] = line_i
 	it["name"] = make_name(cfg, it)
 	return true
+
+
+## line_i 줄을 뺀 나머지 줄의 id.
+static func _others(lines: Array, line_i: int) -> Array:
+	var out: Array = []
+	for i in lines.size():
+		if i != line_i:
+			out.append(str(lines[i]["rune"]))
+	return out
 
 
 ## 단계 올리기: 단계 +1, 값은 새 단계 범위에서 굴리되 지금보다 낮아지지 않음.
@@ -891,10 +970,8 @@ static func reread_roll(cfg: Dictionary, it: Dictionary, line_i: int, rng: Rng, 
 	if reread_cost(cfg, it, line_i).is_empty():
 		return false
 	var lines: Array = it["lines"]
-	var have := {}
-	for l: Dictionary in lines:
-		have[str(l["rune"])] = true
-	var pool: Array = line_pool(cfg, str(it["slot"]), int(it["ilvl"]), str(it.get("kind", ""))).filter(func(r: Variant) -> bool: return not have.has(str(r)))
+	var pool := pool_left(cfg, line_pool(cfg, str(it["slot"]), int(it["ilvl"]), str(it.get("kind", ""))), _others(lines, line_i))
+	pool.erase(str(lines[line_i]["rune"]))
 	var old: Dictionary = lines[line_i]
 	var offers: Array = []
 	for n in int((craft_cfg(cfg).get("reread", {}) as Dictionary).get("offers", 3)):

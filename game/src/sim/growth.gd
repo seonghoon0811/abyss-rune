@@ -987,6 +987,11 @@ func offhand_on() -> bool:
 	return equip.get("offhand") is Dictionary and offhand_kind != "" and str((equip["offhand"] as Dictionary).get("kind", "")) == offhand_kind
 
 
+## 등불 룬 하나의 피해 배(장비 「폭발의 룬 피해」 …). id = 등불 룬 id.
+func rune_dmg(id: String) -> float:
+	return 1.0 + Gear.capped("rune_" + id, gear("rune_" + id))
+
+
 func _recount_gear() -> void:
 	_gear_sum = {}
 	_lamp_sum = Gear.stats_of(equip["lamp"]) if equip.get("lamp") is Dictionary else {}
