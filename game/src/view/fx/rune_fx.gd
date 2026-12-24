@@ -429,7 +429,7 @@ func _puff(at: Vector3, size: float, life: float, delay: float, heat := 1.0, smo
 	_blast.set_instance_custom_data(i, Color(float(_rng.randi() % 2), heat, smoke, 0))
 
 
-enum Vol { BURST, JET, RIFT, GROUND, BLADE, TORNADO, BREATH, METEOR, CLOUD, WALL, RING }   ## fx_volume.gdshader의 종류
+enum Vol { BURST, JET, RIFT, GROUND, BLADE, TORNADO, BREATH, METEOR, CLOUD, WALL, RING, SPREAD }   ## fx_volume.gdshader의 종류
 
 
 ## 속이 찬 불을 그릴 수 있나(고급 그리기 + 그래픽 중 이상).
@@ -465,7 +465,7 @@ func volume(kind: Vol, at: Vector3, dir: Vector3, half: Vector3, life: float, fi
 func _vol_push(i: int) -> void:
 	var d := _vol_d[i]
 	var x := float(d["t"]) / float(d["life"])
-	if int(d["kind"]) in [Vol.GROUND, Vol.TORNADO, Vol.BREATH, Vol.METEOR, Vol.CLOUD, Vol.WALL, Vol.RING]:   # 머무는 것: 끝 반 초에만 사그라진다
+	if int(d["kind"]) in [Vol.GROUND, Vol.TORNADO, Vol.BREATH, Vol.METEOR, Vol.CLOUD, Vol.WALL, Vol.RING, Vol.SPREAD]:   # 머무는 것: 끝 반 초에만 사그라진다
 		x = float(d["out"]) if bool(d["held"]) or d.has("end") else (float(d["t"]) - float(d["life"]) + 0.5) / 0.5
 	_vol.set_instance_custom_data(i, Color(float(d["kind"]), float(d["t"]), clampf(x, 0.0, 1.0), float(d["seed"])))
 
@@ -766,9 +766,10 @@ func _wave_row(c: Vector3, d: Vector3, side: Vector3, half: float, key: StringNa
 	var last := Vector3.INF
 	for i in n:
 		var u := (float(i) + _rng.randf()) / float(n) * 2.0 - 1.0
-		var p := c + side * u * half + d * _r(-1.3, 1.3)
+		u += 0.09 * sin(u * 17.0 + j * 0.9)   # 고르게 줄 맞춘 살은 무늬로 보인다: 뭉친 데와 빈 데를 만든다
+		var p := c + side * u * half + d * _r(-1.6, 1.6)
 		var late := lead + _r(0.0, 0.07)
-		arrow_fall(p, v + _flat() * _r(0.0, 11.0), _r(1.0, 1.5), late, _r(1.5, 2.5), col, 2.2)
+		arrow_fall(p, v + _flat() * _r(0.0, 11.0), _r(0.75, 1.0) if i % 3 else _r(1.35, 1.8), late, _r(1.1, 2.6), col, 1.7)
 		if quality <= 0 or p.distance_to(_v3(world.player.pos)) > 14.0:
 			continue
 		for k in 2:   # 꽂힐 때 튀는 흙과 불티

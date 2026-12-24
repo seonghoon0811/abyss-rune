@@ -17,6 +17,7 @@ var _only: Array[int] = []
 var _zoom := 0.8
 var _gfx := 2
 var _mark := true
+var _weapon := ""   ## 새 무기(sns·ga·da)
 var _bare := false   ## 화면 글·막대 끔(이펙트만 볼 때)
 var _main: Node
 var _world: World
@@ -36,6 +37,8 @@ func _init() -> void:
 				_only.append(int(round(float(t) * FPS)))
 		elif arg.begins_with("--zoom="):
 			_zoom = float(v)
+		elif arg.begins_with("--weapon="):
+			_weapon = v
 		elif arg.begins_with("--gfx="):
 			_gfx = int(v)
 		elif arg == "--bare":
@@ -65,6 +68,9 @@ func _run() -> void:
 	if _bare:
 		(_main.get("hud") as Node).process_mode = Node.PROCESS_MODE_DISABLED
 		(_main.get("hud") as CanvasLayer).visible = false
+	if _weapon != "":
+		_world.player.since_fight = 99.0
+		_world.set_weapon(_weapon)
 	var ahead := Vector2(0.75, -1.0).normalized()
 	var stand := _open_spot(9.0, ahead)
 	for line in FileAccess.get_file_as_string(_list).split("\n", false):
