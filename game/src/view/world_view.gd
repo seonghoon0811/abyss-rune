@@ -61,6 +61,7 @@ var mender: IceLordView               ## 얼음 군주 싸움의 바닥(얼음�
 var gulper: LampEaterView              ## 등불을 삼키는 자 싸움의 물건(큰 등 셋과 게운 등, g1.3.672)
 var plinth: RingKeeperView             ## 기단의 수호자 싸움의 물건(고리 셋·바닥 여섯 칸, g1.3.661)
 var _roe: RoeView = null
+var _ice_floor: IceFloorView = null     ## 서리 등이 얼린 고리와 얼음 낚는 자의 구멍(FoeRules, g1.3.695)
 var _bales: BalesView = null            ## 깨다 만 거상 둘레의 등짐 셋(FoeRules, g1.3.694)
 var _grave: Node3D                     ## 할베르가 지키는 무덤(FoeRules, g1.3.691)
 var colossus: ColossusView             ## 거상 싸움의 물건(다음 할 일 판, g1.3.244)
@@ -1023,6 +1024,9 @@ func on_events(list: Array[Dictionary]) -> void:
 							var hv: EnemyView = _enemy_views.get(int(e["id"]))
 							if hv != null:
 								hv.note("짐을 피해 비틀거림", BalesView.WARM)
+			&"rime_set", &"rime_gone", &"foe_slipped", &"hole_open", &"hole_shut", &"hole_bite":
+				if is_instance_valid(_ice_floor):
+					_ice_event(e)
 			&"foe_stuck":   # 기름칠하는 기계가 담에 박혔다
 				var kp: Vector2 = e["pos"]
 				var kd: Vector2 = e["dir"]
@@ -1971,6 +1975,30 @@ func _warm_stage() -> Node3D:
 	return stage
 
 
+## 얼음 갇힌 저수조의 규칙이 바닥에 남기는 것.
+func _ice_event(e: Dictionary) -> void:
+	var say := ""
+	match e["kind"]:
+		&"rime_set":
+			_ice_floor.freeze(e["pos"], float(e["r0"]), float(e["r"]))
+		&"rime_gone":
+			_ice_floor.thaw()
+		&"hole_open":
+			_ice_floor.dig(int(e["n"]), e["pos"])
+		&"hole_shut":
+			_ice_floor.shut(int(e["n"]))
+		&"foe_slipped":
+			_ice_floor.crash(e["pos"])
+			say = "제 얼음에 미끄러짐"
+		&"hole_bite":
+			_ice_floor.bite(e["pos"])
+			say = "헛입질"
+	if say != "":
+		var v: EnemyView = _enemy_views.get(int(e["id"]))
+		if v != null:
+			v.note(say, IceFloorView.COLD)
+
+
 ## 이름 있는 적의 규칙이 몸과 땅에 두는 것: 깃대 그림자, 빈 옆자리, 물알 넷, 지키는 무덤.
 func _named_props(e: Enemy, v: EnemyView) -> void:
 	var rule: Dictionary = (world.data.section("named").get("rules", {}) as Dictionary).get(e.named_id, {})
@@ -1986,6 +2014,12 @@ func _named_props(e: Enemy, v: EnemyView) -> void:
 		_roe = RoeView.new()
 		v.add_child(_roe)
 		_roe.setup(v, vfx, fx)
+	if rule.has("rime") or rule.has("holes"):
+		if is_instance_valid(_ice_floor):
+			_ice_floor.queue_free()
+		_ice_floor = IceFloorView.new()
+		add_child(_ice_floor)
+		_ice_floor.setup(vfx, fx)
 	if rule.has("bales"):
 		if is_instance_valid(_bales):
 			_bales.queue_free()

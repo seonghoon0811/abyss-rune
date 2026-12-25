@@ -611,4 +611,5 @@ def makers() -> dict:
     import named_gear_d   # 새 땅의 이름 있는 적(g1.3.690)
     import named_gear_e   # 무너진 나라의 터(g1.3.691)
     import named_gear_f   # 대공동 외곽(g1.3.692)
-    return {f.__name__: (lambda f=f, i=i: f(900 + i)) for i, f in enumerate(MAKERS + named_gear.MAKERS + named_gear_b.MAKERS + named_gear_c.MAKERS + named_gear_d.MAKERS + named_gear_e.MAKERS + named_gear_f.MAKERS)}
+    import named_gear_g   # 얼음 갇힌 저수조(g1.3.695)
+    return {f.__name__: (lambda f=f, i=i: f(900 + i)) for i, f in enumerate(MAKERS + named_gear.MAKERS + named_gear_b.MAKERS + named_gear_c.MAKERS + named_gear_d.MAKERS + named_gear_e.MAKERS + named_gear_f.MAKERS + named_gear_g.MAKERS)}

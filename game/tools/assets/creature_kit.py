@@ -26,6 +26,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ghoul_assemble as G  # noqa: E402
 import carry_body  # noqa: E402
 import carry_clips  # noqa: E402
+import cis_body  # noqa: E402
+import cis_clips  # noqa: E402
 import cog_body  # noqa: E402
 import cog_clips  # noqa: E402
 import eater_body  # noqa: E402
@@ -589,7 +591,16 @@ def build_grease_unit(out: str) -> None:
     _export(arm, os.path.join(out, "grease_unit.glb"))
 
 
-BUILD = {"half_giant": build_half_giant, "grease_unit": build_grease_unit, "drone": build_drone, "resonator": build_resonator, "resonant": build_resonant, "rift_mother": build_rift_mother, "aque_eater": build_aque_eater, "lamp_eater": build_lamp_eater, "colossus_41": build_colossus_41, "rust_mother": build_rust_mother, "puff_lamp": build_puff_lamp}
+def build_frost_lamp(out: str) -> None:
+    """서리 등(이름 있는 적): 거꾸로 선 언 등이 굳은 사슬 하나로 뛴다. 키 약 2.3m."""
+    _reset()
+    arm = _armature("frost_lamp", cis_body.bones())
+    cis_body.build_frost(arm)
+    cis_clips.build(arm, _action)
+    _export(arm, os.path.join(out, "frost_lamp.glb"))
+
+
+BUILD = {"frost_lamp": build_frost_lamp, "half_giant": build_half_giant, "grease_unit": build_grease_unit, "drone": build_drone, "resonator": build_resonator, "resonant": build_resonant, "rift_mother": build_rift_mother, "aque_eater": build_aque_eater, "lamp_eater": build_lamp_eater, "colossus_41": build_colossus_41, "rust_mother": build_rust_mother, "puff_lamp": build_puff_lamp}
 
 
 def main() -> None:

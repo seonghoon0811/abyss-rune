@@ -3990,5 +3990,133 @@
    "dur": 7.01733,
    "url": "https://cdn.freesound.org/previews/636/636150_13907202-hq.ogg"
   }
+ ],
+ "cis_drill": [
+  {
+   "id": 162405,
+   "user": "qubodup",
+   "title": "Ice Drill",
+   "dur": 20.3458,
+   "url": "https://cdn.freesound.org/previews/162/162405_71257-hq.ogg"
+  },
+  {
+   "id": 613570,
+   "user": "toban",
+   "title": "Drilling hole in frozen lake",
+   "dur": 20.4556,
+   "url": "https://cdn.freesound.org/previews/613/613570_3016740-hq.ogg"
+  }
+ ],
+ "cis_ice": [
+  {
+   "id": 380493,
+   "user": "Euphrosyyn",
+   "title": "SFX_Destruction_Ice_x04.wav",
+   "dur": 13.6696,
+   "url": "https://cdn.freesound.org/previews/380/380493_5051822-hq.ogg"
+  },
+  {
+   "id": 422621,
+   "user": "Aurelon",
+   "title": "Breaking ice",
+   "dur": 3.41333,
+   "url": "https://cdn.freesound.org/previews/422/422621_8455865-hq.ogg"
+  }
+ ],
+ "cis_glass": [
+  {
+   "id": 723915,
+   "user": "cognito perceptu",
+   "title": "clinking ice cubes in glass",
+   "dur": 15.647,
+   "url": "https://cdn.freesound.org/previews/723/723915_57789-hq.ogg"
+  },
+  {
+   "id": 72621,
+   "user": "j1987",
+   "title": "light_chimes.wav",
+   "dur": 8.14161,
+   "url": "https://cdn.freesound.org/previews/72/72621_367313-hq.ogg"
+  },
+  {
+   "id": 562196,
+   "user": "gristi",
+   "title": "snd_fragment_retrieve.wav",
+   "dur": 1.7015,
+   "url": "https://cdn.freesound.org/previews/562/562196_12618935-hq.ogg"
+  }
+ ],
+ "cis_chain": [
+  {
+   "id": 387240,
+   "user": "nettimato",
+   "title": "chain",
+   "dur": 19.4298,
+   "url": "https://cdn.freesound.org/previews/387/387240_1815993-hq.ogg"
+  },
+  {
+   "id": 235534,
+   "user": "simosco",
+   "title": "chains rattling.wav",
+   "dur": 21.5,
+   "url": "https://cdn.freesound.org/previews/235/235534_4258636-hq.ogg"
+  }
+ ],
+ "cis_reel": [
+  {
+   "id": 118973,
+   "user": "esperri",
+   "title": "FishingRod Winding.aif",
+   "dur": 9.14246,
+   "url": "https://cdn.freesound.org/previews/118/118973_1990695-hq.ogg"
+  },
+  {
+   "id": 507078,
+   "user": "paulprit",
+   "title": "Angel Fly Fish Reel Slow Wind_1.wav",
+   "dur": 6.89635,
+   "url": "https://cdn.freesound.org/previews/507/507078_8682843-hq.ogg"
+  }
+ ],
+ "cis_splash": [
+  {
+   "id": 321490,
+   "user": "dslrguide",
+   "title": "Tiny Splash",
+   "dur": 1.625,
+   "url": "https://cdn.freesound.org/previews/321/321490_5485024-hq.ogg"
+  },
+  {
+   "id": 583348,
+   "user": "Fission9",
+   "title": "Rock Splash",
+   "dur": 3.26078,
+   "url": "https://cdn.freesound.org/previews/583/583348_9395330-hq.ogg"
+  }
+ ],
+ "cis_bub": [
+  {
+   "id": 539823,
+   "user": "ristooooo1",
+   "title": "Bubbles 001.wav",
+   "dur": 4.80004,
+   "url": "https://cdn.freesound.org/previews/539/539823_6205597-hq.ogg"
+  }
+ ],
+ "vo_angler": [
+  {
+   "id": 275808,
+   "user": "GotSka81",
+   "title": "Hmmmm! (Male)",
+   "dur": 1.22234,
+   "url": "https://cdn.freesound.org/previews/275/275808_180534-hq.ogg"
+  },
+  {
+   "id": 131652,
+   "user": "ecfike",
+   "title": "Grumpy Old Man 3.wav",
+   "dur": 8.31633,
+   "url": "https://cdn.freesound.org/previews/131/131652_2337290-hq.ogg"
+  }
  ]
 }

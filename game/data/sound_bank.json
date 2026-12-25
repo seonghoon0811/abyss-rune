@@ -1,7 +1,7 @@
 {
   "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
-  "count": 1604,
-  "files": 5978,
+  "count": 1630,
+  "files": 6073,
   "sounds": {
     "amb/bed/abbey": {
       "files": [
@@ -26832,6 +26832,439 @@
       "dist": 40,
       "cat": "boss",
       "desc": "기름칠하는 기계 기름 끼얹고 불씨 긁기: 통이 출렁이며 기름을 셋 끼얹음 → 바닥을 긁어 불씨 → 차례로 불붙음"
+    },
+    "enemy/frost_lamp/vo_idle": {
+      "files": [
+        "res://assets/audio/enemy/frost_lamp/vo_idle/0.ogg",
+        "res://assets/audio/enemy/frost_lamp/vo_idle/1.ogg",
+        "res://assets/audio/enemy/frost_lamp/vo_idle/2.ogg",
+        "res://assets/audio/enemy/frost_lamp/vo_idle/3.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -6,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "서리 등 — 고드름이 서로 부딪침"
+    },
+    "enemy/frost_lamp/vo_spot": {
+      "files": [
+        "res://assets/audio/enemy/frost_lamp/vo_spot/0.ogg",
+        "res://assets/audio/enemy/frost_lamp/vo_spot/1.ogg",
+        "res://assets/audio/enemy/frost_lamp/vo_spot/2.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "서리 등 — 언 불빛이 켜지며 돌아봄"
+    },
+    "enemy/frost_lamp/vo_attack": {
+      "files": [
+        "res://assets/audio/enemy/frost_lamp/vo_attack/0.ogg",
+        "res://assets/audio/enemy/frost_lamp/vo_attack/1.ogg",
+        "res://assets/audio/enemy/frost_lamp/vo_attack/2.ogg",
+        "res://assets/audio/enemy/frost_lamp/vo_attack/3.ogg",
+        "res://assets/audio/enemy/frost_lamp/vo_attack/4.ogg",
+        "res://assets/audio/enemy/frost_lamp/vo_attack/5.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "서리 등 — 고드름이 떨림"
+    },
+    "enemy/frost_lamp/vo_hurt": {
+      "files": [
+        "res://assets/audio/enemy/frost_lamp/vo_hurt/0.ogg",
+        "res://assets/audio/enemy/frost_lamp/vo_hurt/1.ogg",
+        "res://assets/audio/enemy/frost_lamp/vo_hurt/2.ogg",
+        "res://assets/audio/enemy/frost_lamp/vo_hurt/3.ogg",
+        "res://assets/audio/enemy/frost_lamp/vo_hurt/4.ogg",
+        "res://assets/audio/enemy/frost_lamp/vo_hurt/5.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -3,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "서리 등 — 얼음이 튀어 나감"
+    },
+    "enemy/frost_lamp/vo_death": {
+      "files": [
+        "res://assets/audio/enemy/frost_lamp/vo_death/0.ogg",
+        "res://assets/audio/enemy/frost_lamp/vo_death/1.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "서리 등 — 넘어져 유리가 깨지고 불빛이 꺼짐"
+    },
+    "enemy/frost_lamp/attack": {
+      "files": [
+        "res://assets/audio/enemy/frost_lamp/attack/0.ogg",
+        "res://assets/audio/enemy/frost_lamp/attack/1.ogg",
+        "res://assets/audio/enemy/frost_lamp/attack/2.ogg",
+        "res://assets/audio/enemy/frost_lamp/attack/3.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0.0,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 30.0,
+      "cat": "enemy_act",
+      "desc": "서리 등 — 언 몸으로 들이받음"
+    },
+    "enemy/frost_lamp/step": {
+      "files": [
+        "res://assets/audio/enemy/frost_lamp/step/0.ogg",
+        "res://assets/audio/enemy/frost_lamp/step/1.ogg",
+        "res://assets/audio/enemy/frost_lamp/step/2.ogg",
+        "res://assets/audio/enemy/frost_lamp/step/3.ogg",
+        "res://assets/audio/enemy/frost_lamp/step/4.ogg",
+        "res://assets/audio/enemy/frost_lamp/step/5.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 2,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 26,
+      "cat": "foot",
+      "desc": "서리 등 — 사슬 다리로 통 뜀"
+    },
+    "boss/cis_chain": {
+      "files": [
+        "res://assets/audio/boss/cis_chain/0.ogg",
+        "res://assets/audio/boss/cis_chain/1.ogg",
+        "res://assets/audio/boss/cis_chain/2.ogg",
+        "res://assets/audio/boss/cis_chain/3.ogg",
+        "res://assets/audio/boss/cis_chain/4.ogg",
+        "res://assets/audio/boss/cis_chain/5.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "언 사슬이 당겨졌다 풀림"
+    },
+    "boss/cis_glass": {
+      "files": [
+        "res://assets/audio/boss/cis_glass/0.ogg",
+        "res://assets/audio/boss/cis_glass/1.ogg",
+        "res://assets/audio/boss/cis_glass/2.ogg",
+        "res://assets/audio/boss/cis_glass/3.ogg",
+        "res://assets/audio/boss/cis_glass/4.ogg",
+        "res://assets/audio/boss/cis_glass/5.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "고드름과 유리가 부딪침"
+    },
+    "boss/cis_crack": {
+      "files": [
+        "res://assets/audio/boss/cis_crack/0.ogg",
+        "res://assets/audio/boss/cis_crack/1.ogg",
+        "res://assets/audio/boss/cis_crack/2.ogg",
+        "res://assets/audio/boss/cis_crack/3.ogg",
+        "res://assets/audio/boss/cis_crack/4.ogg",
+        "res://assets/audio/boss/cis_crack/5.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "얼음이 갈라짐"
+    },
+    "boss/cis_drill": {
+      "files": [
+        "res://assets/audio/boss/cis_drill/0.ogg",
+        "res://assets/audio/boss/cis_drill/1.ogg",
+        "res://assets/audio/boss/cis_drill/2.ogg",
+        "res://assets/audio/boss/cis_drill/3.ogg",
+        "res://assets/audio/boss/cis_drill/4.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "송곳이 얼음을 갊"
+    },
+    "boss/cis_reel": {
+      "files": [
+        "res://assets/audio/boss/cis_reel/0.ogg",
+        "res://assets/audio/boss/cis_reel/1.ogg",
+        "res://assets/audio/boss/cis_reel/2.ogg",
+        "res://assets/audio/boss/cis_reel/3.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "얼레가 감김"
+    },
+    "boss/cis_water": {
+      "files": [
+        "res://assets/audio/boss/cis_water/0.ogg",
+        "res://assets/audio/boss/cis_water/1.ogg",
+        "res://assets/audio/boss/cis_water/2.ogg",
+        "res://assets/audio/boss/cis_water/3.ogg",
+        "res://assets/audio/boss/cis_water/4.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "구멍에서 물이 튐"
+    },
+    "boss/cis_mutter": {
+      "files": [
+        "res://assets/audio/boss/cis_mutter/0.ogg",
+        "res://assets/audio/boss/cis_mutter/1.ogg",
+        "res://assets/audio/boss/cis_mutter/2.ogg",
+        "res://assets/audio/boss/cis_mutter/3.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "얼음 낚는 자가 소리를 죽여 웅얼거림"
+    },
+    "boss/rule_rime_set": {
+      "files": [
+        "res://assets/audio/boss/rule_rime_set/0.ogg",
+        "res://assets/audio/boss/rule_rime_set/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "바닥에 언 고리가 남음"
+    },
+    "boss/rule_foe_slipped": {
+      "files": [
+        "res://assets/audio/boss/rule_foe_slipped/0.ogg",
+        "res://assets/audio/boss/rule_foe_slipped/1.ogg",
+        "res://assets/audio/boss/rule_foe_slipped/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "서리 등이 제 얼음에 미끄러져 넘어짐"
+    },
+    "boss/rule_hole_open": {
+      "files": [
+        "res://assets/audio/boss/rule_hole_open/0.ogg",
+        "res://assets/audio/boss/rule_hole_open/1.ogg",
+        "res://assets/audio/boss/rule_hole_open/2.ogg",
+        "res://assets/audio/boss/rule_hole_open/3.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "구멍에 물이 차오름"
+    },
+    "boss/rule_hole_bite": {
+      "files": [
+        "res://assets/audio/boss/rule_hole_bite/0.ogg",
+        "res://assets/audio/boss/rule_hole_bite/1.ogg",
+        "res://assets/audio/boss/rule_hole_bite/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "입질인 줄 알고 소리치며 얼레를 감음"
+    },
+    "boss/move_frost_hop": {
+      "files": [
+        "res://assets/audio/boss/move_frost_hop/0.ogg",
+        "res://assets/audio/boss/move_frost_hop/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "서리 등 얼음 디딤 세 번: 사슬 다리를 움츠림 → 튀어 올라 찧음 → 세 번 이어서"
+    },
+    "boss/move_frost_ring": {
+      "files": [
+        "res://assets/audio/boss/move_frost_ring/0.ogg",
+        "res://assets/audio/boss/move_frost_ring/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "서리 등 서리 테두리: 몸을 한 바퀴 돌림 → 둘레가 고리로 얼어붙음"
+    },
+    "boss/move_frost_beam": {
+      "files": [
+        "res://assets/audio/boss/move_frost_beam/0.ogg",
+        "res://assets/audio/boss/move_frost_beam/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "서리 등 언 불빛 쏘기: 등의 문이 열림 → 언 빛줄기가 오른쪽부터 셋"
+    },
+    "boss/move_hole_line": {
+      "files": [
+        "res://assets/audio/boss/move_hole_line/0.ogg",
+        "res://assets/audio/boss/move_hole_line/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "얼음 낚는 자 얼음 구멍 잇기: 송곳을 바닥에 댐 → 앞으로 가며 구멍 넷을 뚫음"
+    },
+    "boss/move_hole_hook": {
+      "files": [
+        "res://assets/audio/boss/move_hole_hook/0.ogg",
+        "res://assets/audio/boss/move_hole_hook/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "얼음 낚는 자 낚싯바늘 던지기: 줄을 돌림 → 바늘이 날아감 → 얼레를 감아 훑어 옴"
+    },
+    "boss/move_hole_wait": {
+      "files": [
+        "res://assets/audio/boss/move_hole_wait/0.ogg",
+        "res://assets/audio/boss/move_hole_wait/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "얼음 낚는 자 입질 기다리기: 숨죽여 귀를 댐 → 물 밑이 끓음 → 둘레의 얼음이 솟구침"
+    },
+    "boss/move_angler_slab": {
+      "files": [
+        "res://assets/audio/boss/move_angler_slab/0.ogg",
+        "res://assets/audio/boss/move_angler_slab/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "얼음 낚는 자 얼음장 뒤집기: 송곳을 얼음 밑에 끼움 → 얼음장을 젖혀 올림 → 앞으로 넘김"
+    },
+    "boss/move_angler_lamp": {
+      "files": [
+        "res://assets/audio/boss/move_angler_lamp/0.ogg",
+        "res://assets/audio/boss/move_angler_lamp/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "얼음 낚는 자 가라앉은 등 던지기: 등을 벗겨 듦 → 던짐 → 얼음에 떨어져 잠깐 뒤 터짐"
     }
   }
 }

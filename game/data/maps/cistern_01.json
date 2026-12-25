@@ -1972,6 +1972,23 @@
    "name": "언 물기둥 숲"
   },
   {
+   "id": "n_cis_frost",
+   "type": "reward",
+   "reward": "named",
+   "at": [
+    79.9,
+    -211.43
+   ],
+   "name": "서리 등",
+   "mobs": [
+    [
+     "frost_lamp",
+     "named",
+     "cis_frost"
+    ]
+   ]
+  },
+  {
    "id": "drain_slide",
    "type": "spot",
    "at": [
@@ -2021,7 +2038,14 @@
     -36.06,
     31.82
    ],
-   "name": "물을 뒤집어쓴 단지기"
+   "name": "얼음 낚는 자",
+   "mobs": [
+    [
+     "raider",
+     "named",
+     "cis_angler"
+    ]
+   ]
   },
   {
    "id": "plug_9",

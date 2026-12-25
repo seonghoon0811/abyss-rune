@@ -3,8 +3,9 @@ extends SceneTree
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path game --rendering-driver opengl3 --fixed-fps 30 --resolution 1280x720 \
 ##     -s res://tests/boss_film.gd -- --map=dungeon_01_f2 --out=/tmp/gk --secs=90 [--from=0 --hp=0.02] [--only=gk_sweep,gk_chain]
 ##  hp = 1초에 깎는 보스 생명 비율(각본 싸움 길이를 줄인다). only = 그 기술만 차례로 걸어 봄. every = 몇 장면마다 한 장(1 = 모두).
+##  rest = 기술 사이에 쉬는 초(0 = 되는 대로). 주인공의 불길이 작은 적을 통째로 덮을 때 6쯤 준다.
 
-var _a := {"map": "dungeon_01_f2", "out": "/tmp/boss", "secs": "60", "hp": "0.012", "only": "", "every": "1", "quiet": "1", "phase": "1", "stand": "0", "from": "1", "named": "", "flags": "", "seed": "3"}
+var _a := {"map": "dungeon_01_f2", "out": "/tmp/boss", "secs": "60", "hp": "0.012", "only": "", "every": "1", "quiet": "1", "phase": "1", "stand": "0", "from": "1", "named": "", "flags": "", "seed": "3", "rest": "0"}
 const Mouse := preload("res://tests/human_mouse.gd")
 const Habit := preload("res://tests/human_habit.gd")
 
@@ -12,6 +13,7 @@ var _cmd := PlayerCmd.new()       # 하고 싶은 것
 var _habit: Habit                 # 치다가 옆으로 딸깍딸깍 자리를 옮기는 버릇
 var _hand: Mouse                  # 사람 손: 진짜 마우스 하나로 한 곳씩(g1.3.398, 성훈 님 12-23)
 var _n := 0
+var _skill_t := -99.0             # 마지막으로 기술을 쓴 때
 var _cost_t := 0
 var _router: InputRouter
 var w: World
@@ -49,7 +51,7 @@ func _run() -> void:
 	for x in w.enemies:
 		if (x.named_id == str(_a["named"])) if str(_a["named"]) != "" else x.rank == "boss":   # --named=이름 있는 적의 id
 			e = x
-	if _a.has("tour"):   # 기술만 보이게: 돌아볼 적 말고는 세우지 않는다(병사와 불길에 가려 동작이 안 보였다)
+	if _a.has("tour") or _a.has("alone"):   # --alone=1: 근처 무리에 가리지 않게 혼자 세운다. 기술만 보이게: 돌아볼 적 말고는 세우지 않는다(병사와 불길에 가려 동작이 안 보였다)
 		var kept: Array[Enemy] = [e]
 		w.enemies = kept
 	if e == null:
@@ -217,8 +219,9 @@ func _want(t: float, side: float) -> void:
 		_cmd.attack_held = true
 		_cmd.target_id = e.id
 		for k: StringName in Player.SKILL_KEYS:
-			if not _a.has("tour") and w.player._skill_ready(k):
+			if not _a.has("tour") and t - _skill_t >= float(_a["rest"]) and w.player._skill_ready(k):
 				_cmd.presses[k] = true
+				_skill_t = t
 				break
 
 

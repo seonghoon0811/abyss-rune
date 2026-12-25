@@ -33,6 +33,8 @@ KINDS = {
                    "scale": 1.55, "body": "half_giant", "crystals": False, "atk": ["hz_palm", 1.4, 3.2], "stride": [0.87, 2.04], "wisp": "14120e"},
     "grease_unit": {"name": "기름칠하는 기계", "role": "이름 있는 적(고대 룬 기관 홀)", "radius": 0.8, "height": 2.4, "hp": 310, "speed": 1.5, "run": 4.2, "aggro": 14, "leash": 32, "reach": 2.6, "arc": 100, "windup": 0.8, "recover": 1.0, "cd": 2.2, "dmg": 16, "exp": 45,
                     "scale": 1.15, "body": "grease_unit", "crystals": False, "atk": ["gz_arc", 1.2, 2.9], "stride": [1.5, 4.2], "wisp": "0d0c0a"},
+    "frost_lamp": {"name": "서리 등", "role": "이름 있는 적(얼음 갇힌 저수조)", "radius": 0.6, "height": 2.6, "hp": 300, "speed": 1.4, "run": 3.9, "aggro": 14, "leash": 30, "reach": 2.2, "arc": 100, "windup": 0.8, "recover": 1.0, "cd": 2.2, "dmg": 16, "exp": 45,
+                   "scale": 1.2, "body": "frost_lamp", "crystals": False, "atk": ["fz_ring", 1.3, 2.5], "stride": [1.4, 3.9], "wisp": "0b1014"},
 }
 
 MOVES = {
@@ -91,6 +93,16 @@ MOVES = {
     "grease_slip": move("미끄러져 들이받기", "gz_slip", 2.6, (3, 13), 3, 7, 3.0, [line(1.3, 11.0, 2.1, 1.1, 1.0, "rush")], lunges=[(1.28, 1.54, 5.0), (1.54, 1.8, 5.0)]),
     "grease_spark": move("기름 끼얹고 불씨 긁기", "gz_spark", 2.6, (0, 14), 3, 9, 4.0, [spot(1.05 + 0.25 * i, 2.5, 0.8, 0.6, "blast", at=4.6, side=q, fuse=0.85, linger=1.6, tick=0.5, toss=arc(OIL, 0.8, 0.85, lift=1.6, flat=4.4)) for i, q in enumerate((-4.2, 0.0, 4.2))]
                          + [line(1.7, 6.6, 1.1, 0.7, 0.8, "rush")]),
+    # 서리 등: 제가 얼린 바닥에는 저도 미끄러진다(FoeRules rime)
+    "frost_hop": move("얼음 디딤 세 번", "fz_hop", 3.3, (0, 12), 3, 6, 7.0, [spot(t, 1.9, 0.75, 0.75, "ice", at=4.0) for t in (1.1, 1.85, 2.6)], lunges=[(0.72, 1.08, 4.0), (1.47, 1.83, 4.0), (2.22, 2.58, 4.0)]),
+    "frost_ring": move("서리 테두리", "fz_ring", 2.5, (0, 9), 3, 9, 2.0, [ring(1.3, 2.8, 5.0, 0.9, 1.0) | {"fx": "ice", "slow": 0.2}]),
+    "frost_beam": move("언 불빛 쏘기", "fz_beam", 2.9, (0, 13), 3, 8, 2.0, [line(t, 11.0, 1.4, 0.7, 0.8, "rune_beam", ang=a, same=i > 0) for i, (t, a) in enumerate(((1.3, 32), (1.7, 0), (2.1, -32)))], [(0.1, 0.45, "out", 1.0)]),
+    # 얼음 낚는 자: 뚫은 구멍 곁에서 기술을 쓰면 입질로 안다(FoeRules holes)
+    "hole_line": move("얼음 구멍 잇기", "iz_holes", 3.0, (0, 12), 3, 7, 3.0, [spot(round(1.1 + 0.35 * i, 2), 1.5, 0.7, 0.85, "erupt", at=2.0 + 2.3 * i) for i in range(4)]),
+    "hole_hook": move("낚싯바늘 던지기", "iz_hook", 2.9, (0, 13), 3, 7, 3.0, [line(1.2, 11.0, 1.2, 0.8, 0.9, "rush", slow=0.2, toss=arc("nm_t_icehook", 1.0, how="leash", far=10.5, back=0.8)), line(2.0, 11.0, 1.9, 0.7, 0.75, "swipe", same=True)], [(0.1, 0.4, "left", 1.0)]),
+    "hole_wait": move("입질 기다리기", "iz_wait", 3.3, (0, 99), 2, 14, 1.0, [spot(2.3, 4.6, 1.2, 1.4, "erupt")]),
+    "angler_slab": move("얼음장 뒤집기", "iz_slab", 2.9, (0, 7), 3, 8, 3.0, [fan(1.3, 5.0, 100, 1.0, 0.95, "ice"), line(2.0, 8.0, 3.2, 1.0, 0.8, "slam")], [(0.05, 0.35, "in", 1.1), (1.5, 2.0, "in", 2.0)]),
+    "angler_lamp": move("가라앉은 등 던지기", "iz_lamp", 2.2, (0, 14), 3, 8, 4.0, [spot(1.55, 2.6, 0.9, 0.75, "blast", on="player", fuse=0.8, toss=arc("nm_t_drownlamp", 1.0, 0.8, lift=2.2))], [(1.2, 1.7, "out", 1.4)]),
     # 깨다 만 거상: 두 손이 발이다. 오른쪽(다듬은 쪽)에서는 룬이, 왼쪽(자연석)에서는 돌이 나온다. safe = 등짐 곁(FoeRules bales)
     "half_palm": move("한 손으로 막기", "hz_palm", 3.2, (0, 10), 3, 7, 3.0, [spot(1.4, 3.0, 1.2, 1.1, at=3.6) | SAFE, ring(2.2, 3.0, 5.8, 0.8, 0.8) | {"at": 3.6} | SAFE], [(0.35, 1.2, "in", 1.4)]),
     "half_rake": move("폈다가 쥐기", "hz_rake", 3.4, (0, 10), 3, 9, 2.0, [line(1.3, 9.0, 1.25, 0.7, 1.0, "crack", ang=a) | SAFE for a in (-56, -28, 0, 28, 56)] + [spot(2.3, 2.7, 1.2, 0.95, at=3.4) | SAFE], [(0.3, 1.1, "out", 0.9), (1.8, 2.25, "in", 1.3)]),
@@ -149,6 +161,13 @@ FOES = {
                         {"at": 0.5, "name": "", "open": "rust_brood", "gap": [0.8, 1.6], "bar": bar([("rust_wave", 1)], [("rust_dive", 1)], [("rust_tongue", 1), ("rust_wave", 1)], [("rust_brood", 1)])}]}},
     "glow_puff": {"name": "부푼 포자등", "kind": "puff_lamp", "tier": "minor", "beast": True, "moves": ["glow_swell", "glow_drift", "glow_blink"], "no_crown": True, "scale": 1.2, "lines": {}, "edge": [0.90, 0.80, 0.52, 0.22, 0.05]},
     "cog_grease": {"name": "기름칠하는 기계", "kind": "grease_unit", "tier": "minor", "beast": True, "moves": ["grease_arc", "grease_slip", "grease_spark"], "no_crown": True, "scale": 1.15, "lines": {}, "edge": [0.95, 0.62, 0.20, 0.30, 0.10]},
+    "cis_frost": {"name": "서리 등", "kind": "frost_lamp", "tier": "minor", "beast": True, "moves": ["frost_hop", "frost_ring", "frost_beam"], "no_crown": True, "scale": 1.2, "lines": {}, "edge": [0.70, 0.88, 1.0, 0.60, 0.25]},
+    "cis_angler": {"name": "얼음 낚는 자", "relic": "lampcatch", "kind": "raider", "tier": "named", "moves": ["hole_line", "hole_hook", "hole_wait", "angler_slab", "angler_lamp"], "tint": [0.86, 0.92, 0.98],
+                   "build": dict(wide=1.06, tall=1.0, hunch=12), "cap": "frosthood", "held": "auger", "hp_k": 1.1, "scale": 1.46, "relic_fit": [0.0, 0.0, 0.94],
+                   "lines": {"spot": "쉿. 발소리 죽여. 밑에서 듣는다.", "half": "물었다! 이번엔 진짜라고!", "death": "…제일 큰 놈이, 아직 밑에…"},
+                   "seq": {"gap": [1.0, 1.8], "phases": [
+                       {"at": 1.0, "name": "", "bar": bar([("hole_line", 1)], [("hole_hook", 1), ("angler_lamp", 1)], [("angler_slab", 1)], [("hole_wait", 1), ("hole_hook", 1)])},
+                       {"at": 0.5, "name": "", "open": "hole_wait", "gap": [0.9, 1.5], "bar": bar([("hole_line", 1)], [("angler_lamp", 1), ("angler_slab", 1)], [("hole_hook", 1), ("hole_line", 1)], [("hole_wait", 1)])}]}},
     "cog_half": {"name": "깨다 만 거상", "kind": "half_giant", "tier": "mid", "beast": True, "hp_k": 1.25, "moves": ["half_palm", "half_rake", "half_sweep", "half_haul", "half_core", "half_sway", "half_elbow", "half_rise"], "no_crown": True, "scale": 1.55, "lines": {}, "edge": [1.0, 0.90, 0.64, 0.40, 0.18],
                  "seq": {"gap": [1.1, 2.0], "phases": [
                      {"at": 1.0, "name": "", "bar": bar([("half_haul", 1)], [("half_palm", 1), ("half_rake", 1)], [("half_sweep", 1)], [("half_core", 1), ("half_palm", 1)])},
@@ -165,6 +184,8 @@ HEARTS = {
     "rust_mother": ["gust", "body", [0.0, 1.06, -0.42], [-35, 180], 0.26],
     "glow_puff": ["lamp", "cap", [0.0, 1.62, 0.36], [30, 0], 0.18],
     "cog_grease": ["gust", "body", [0.0, 1.20, -0.30], [-35, 180], 0.18],
+    "cis_frost": ["lamp", "body", [0.0, 1.90, 0.40], [20, 0], 0.17],
+    "cis_angler": ["echo", "spine_03", [0.0, 1.38, 0.30], [45, 0], 0.22],
     "cog_half": ["awaken", "chest", [-0.30, 1.72, 0.44], [10, 0], 0.22],
     "hama_halb": ["endure", "spine_03", [0.0, 1.42, 0.30], [45, 0], 0.26],
 }
@@ -182,6 +203,10 @@ RULES = {
     "rust_mother": {"roe": {"share": 0.045, "flinch": 1.3}},
     # 등짐: 처음 선 자리 둘레 r에 셋(도). 곁(near) 안에 선 이는 치지 못한다 — 손을 비키다 reel초 비틀거리고, 그 짐은 터진다. again = 다음 짐이 지켜 주기까지
     "cog_half": {"bales": {"r": 7.0, "deg": [100, 220, 340], "near": 2.0, "reel": 2.6, "again": 14.0}},
+    # 서리 테두리가 남은 life초 안에 그 위로 뛰어내리면 미끄러진다
+    "cis_frost": {"rime": {"from": "frost_ring", "on": "frost_hop", "life": 12.0, "t": 2.3}},
+    # 뚫은 구멍 near 안에서 기술을 쓰면 입질로 안다: t초 등을 보이고 줄을 당긴다. again = 다음 헛입질까지
+    "cis_angler": {"holes": {"move": "hole_line", "near": 2.2, "life": 20.0, "t": 2.4, "again": 9.0}},
     # 미끄러지다 담에 막히면 박힌다
     "cog_grease": {"stuck": {"move": "grease_slip", "t": 2.3}},
     # 무덤: 처음 선 자리에서 옮긴 곳, near 안에 서면 only 하나만 쓴다(phase 단계까지). 단계가 넘어가면 방패가 깨진다

@@ -13,6 +13,8 @@ extends RefCounted
 ##  녹물 어미(rust_mother, roe): 물알 넷 — 물알이 붙은 쪽에서 때린 피해가 share만큼 쌓이면 그 물알이 터진다(왼앞·오른앞·왼뒤·오른뒤).
 ##    기술의 roe 칸이 붙은 판정은 그 물알이 남아 있을 때만 나온다. 녹물 속에 들어갔다 나오면 넷이 다시 찬다.
 ##  깨다 만 거상(cog_half, bales): 작은 것은 밟지 않도록 깎였다 — 둘레의 등짐 셋 곁은 손이 비켜 간다. 그 때문에 못 치면 비틀거리고 짐 하나가 넘어진다.
+##  서리 등(cis_frost, rime): 제가 얼린 테두리가 남은 동안 그 위로 뛰어내리면 미끄러져 넘어간다.
+##  얼음 낚는 자(cis_angler, holes): 뚫어 둔 구멍 곁에서 기술을 쓰면 입질로 알고 돌아서서 줄을 당긴다. 구멍 하나에 한 번.
 ##  기름칠하는 기계(cog_grease, stuck): 미끄러져 들이받다 담에 막히면 박혀서 스스로 못 나온다.
 ##  방패 든 맹세꾼 할베르(hama_halb, grave): 무덤을 등지지 않는다 — 방패를 든 동안 사람이 무덤 near 안에 서 있으면 only 하나만 쓴다.
 ##    단계가 넘어가면 방패가 깨지고(broken초 틈) 무덤도 지켜 주지 않는다. 쓰러지면 방패가 무덤에 기대어 선다.
@@ -42,6 +44,10 @@ var _beside_cd := 0.0
 var roe: Array[bool] = []            ## 녹물 어미의 물알마다 남아 있는가
 var _roe_hurt: Array[float] = []
 var _roe_hp := 0.0
+var rime := {}                       ## 서리 등이 얼린 테두리 {pos, r0, r, t}
+var holes: Array[Dictionary] = []    ## 얼음 낚는 자가 뚫은 구멍 {id, pos, t}
+var _hole_n := 0
+var _skilled := false                ## 지난 틱에 주인공이 기술을 쓰고 있었나
 var bales: Array[Vector2] = []       ## 깨다 만 거상이 밟지 않으려는 등짐(아직 터지지 않은 것)
 var spared: Array[Vector2] = []      ## 지금 그의 손이 비켜 가는 자리. World가 예고와 판정에서 비운다
 
@@ -55,6 +61,10 @@ func load_map(w: World) -> void:
 func _forget() -> void:   # 싸움이 끝나거나 물러났다
 	if foe != null and foe.alive and lines > 0:
 		_w.events.push(&"debt_line", {"id": foe.id, "n": 0, "how": "reset", "pos": foe.pos})
+	if not rime.is_empty():
+		_w.events.push(&"rime_gone", {"id": foe.id if foe != null else -1})
+	while not holes.is_empty():
+		_close_hole(holes.size() - 1)
 	foe = null
 	cfg = {}
 	called = null
@@ -76,6 +86,8 @@ func _forget() -> void:   # 싸움이 끝나거나 물러났다
 	roe.clear()
 	bales.clear()
 	spared.clear()
+	rime.clear()
+	_skilled = false
 
 
 func tick(dt: float) -> void:
@@ -95,6 +107,12 @@ func tick(dt: float) -> void:
 		_tick_beside(cfg["beside"], dt)
 	if cfg.has("roe"):
 		_tick_roe(cfg["roe"])
+	if cfg.has("rime") and not rime.is_empty():
+		rime["t"] = float(rime["t"]) - dt
+		if float(rime["t"]) <= 0.0:
+			_melt()
+	if cfg.has("holes"):
+		_tick_holes(cfg["holes"], dt)
 	if cfg.has("bales") and _again > 0.0:
 		_again -= dt
 		if _again <= 0.0:
@@ -164,6 +182,53 @@ func _spare(e: Enemy, o: Dictionary) -> void:
 	spared.clear()
 	_again = float(c["again"])
 	e.daze("spare", float(c["reel"]))
+
+
+func _melt() -> void:
+	rime.clear()
+	_w.events.push(&"rime_gone", {"id": foe.id})
+
+
+## 서리 등의 판정: 테두리를 얼리면 자리를 적어 두고, 뛰어내린 자리가 그 위면 미끄러진다.
+func _slip(e: Enemy, o: Dictionary) -> void:
+	var c: Dictionary = cfg["rime"]
+	var id := str(o.get("move", ""))
+	if id == str(c["from"]):
+		rime = {"pos": o["center"], "r0": float(o["r0"]), "r": float(o["r"]), "t": float(c["life"])}
+		_w.events.push(&"rime_set", {"id": e.id, "pos": rime["pos"], "r0": rime["r0"], "r": rime["r"]})
+	elif id == str(c["on"]) and not rime.is_empty() and e.state == Enemy.State.MOVE:
+		var d := e.pos.distance_to(rime["pos"])
+		if d >= float(rime["r0"]) - e.radius * 0.5 and d <= float(rime["r"]) + e.radius * 0.5:
+			_w.events.push(&"foe_slipped", {"id": e.id, "pos": e.pos})
+			_melt()
+			e.daze("slip", float(c["t"]))
+
+
+func _tick_holes(c: Dictionary, dt: float) -> void:
+	_again = maxf(_again - dt, 0.0)
+	for i in range(holes.size() - 1, -1, -1):
+		holes[i]["t"] = float(holes[i]["t"]) - dt
+		if float(holes[i]["t"]) <= 0.0:
+			_close_hole(i)
+	var p := _w.player
+	var now := p.act == Player.Act.SKILL
+	var began := now and not _skilled
+	_skilled = now
+	if not began or _again > 0.0 or foe.state in [Enemy.State.GROGGY, Enemy.State.DEAD]:
+		return
+	for i in holes.size():
+		var at: Vector2 = holes[i]["pos"]
+		if minf(p.pos.distance_to(at), p.skill_spot.distance_to(at)) <= float(c["near"]):
+			_again = float(c["again"])
+			_w.events.push(&"hole_bite", {"id": foe.id, "pos": at})
+			_close_hole(i)
+			foe.daze("bite", float(c["t"]))
+			return
+
+
+func _close_hole(i: int) -> void:
+	_w.events.push(&"hole_shut", {"n": holes[i]["id"]})
+	holes.remove_at(i)
 
 
 ## 내닫다 담에 막혔다(Enemy._tick_move). 참 = 박혔다.
@@ -347,6 +412,12 @@ func _write(n: int, how: String) -> void:
 func struck(e: Enemy, o: Dictionary, landed: bool) -> void:
 	if e != null and e == foe and o.has("safe") and not landed and e.state == Enemy.State.MOVE:
 		_spare(e, o)
+	if e != null and e == foe and cfg.has("rime") and not o.has("lingering"):
+		_slip(e, o)
+	if e != null and e == foe and cfg.has("holes") and str(o.get("move", "")) == str(cfg["holes"]["move"]):
+		_hole_n += 1
+		holes.append({"id": _hole_n, "pos": o["center"], "t": float(cfg["holes"]["life"])})
+		_w.events.push(&"hole_open", {"id": e.id, "n": _hole_n, "pos": o["center"]})
 	if not landed or e == null or e != foe or not cfg.has("debt") or o.has("lingering"):
 		return
 	_lap_hit = true

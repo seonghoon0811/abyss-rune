@@ -90,7 +90,7 @@ const MATERIAL := {"husk": "husk", "beast": "flesh", "lunger": "husk", "brute": 
 	"resonator": "metal", "resonant": "crystal", "rift_mother": "crystal", "lamp_husk": "husk", "lampkeeper": "husk",
 	"levy_shield": "metal", "levy_bow": "flesh", "levy_catch": "flesh", "levy_draw": "flesh", "levy_chief": "metal", "levy_clerk": "flesh",
 	"crown_shield": "wood", "crown_spear": "metal", "crown_bow": "flesh",
-	"rust_mother": "flesh", "puff_lamp": "husk", "half_giant": "stone", "grease_unit": "metal",
+	"rust_mother": "flesh", "puff_lamp": "husk", "half_giant": "stone", "grease_unit": "metal", "frost_lamp": "crystal",
 	"garrison_husk": "metal", "garrison_archer": "husk", "faceless_shield": "metal", "gatebearer": "metal"}
 ## 제 소리를 아직 굽지 않은 종류 → 빌려 쓸 목소리
 const VOICE_AS := {}   # g1.3.463: 징발군 여섯도 제 목소리(tools/audio/r_levy.py)
@@ -112,10 +112,10 @@ const FOE_BODY := {"husk": "husk", "lunger": "husk", "miner": "husk", "crawler":
 	"brute": "big", "gatekeeper": "big",
 	"shardling": "crystal", "rift_brute": "crystal", "crystal_predator": "crystal", "resonant": "crystal", "rift_mother": "crystal",
 	"colossus": "machine", "drone": "machine", "resonator": "machine", "carrion_crow": "fly",
-	"cathedral_guardian": "machine", "fort_lord": "armor", "aque_eater": "big", "shrine_priest": "armor", "lamp_eater": "big", "colossus_41": "machine", "ice_lord": "big", "bargon": "heavy", "rust_mother": "big", "puff_lamp": "flesh", "half_giant": "machine", "grease_unit": "machine"}
+	"cathedral_guardian": "machine", "fort_lord": "armor", "aque_eater": "big", "shrine_priest": "armor", "lamp_eater": "big", "colossus_41": "machine", "ice_lord": "big", "bargon": "heavy", "rust_mother": "big", "puff_lamp": "flesh", "half_giant": "machine", "grease_unit": "machine", "frost_lamp": "machine"}
 ## 적이 걷는 동안 가끔 나는 몸 소리 enemy/move_<결>(갑옷 짤랑·사슬 끌림·뼈 달그락·결정·서보·옷자락·끄는 몸).
 const FOE_MOVE := {"husk": "bone", "miner": "bone", "ash_husk": "bone", "ash_runner": "bone", "garrison_archer": "bone",
-	"lunger": "drag", "crawler": "drag", "rust_mother": "drag", "half_giant": "drag", "grease_unit": "drag", "puff_lamp": "robe", "husk_priest": "robe", "lamp_husk": "robe", "lampkeeper": "robe",
+	"lunger": "drag", "crawler": "drag", "rust_mother": "drag", "half_giant": "drag", "grease_unit": "drag", "frost_lamp": "chain", "puff_lamp": "robe", "husk_priest": "robe", "lamp_husk": "robe", "lampkeeper": "robe",
 	"slaver": "chain", "thrall": "chain", "chain_hound": "chain",
 	"warden": "armor", "garrison_husk": "armor", "faceless_shield": "armor", "gatebearer": "armor", "raider": "armor",
 	"levy_shield": "armor", "levy_chief": "armor", "levy_catch": "chain", "levy_draw": "robe", "levy_clerk": "robe",
@@ -792,7 +792,7 @@ func vo(what: String, cls: String = "") -> String:
 const EVENT_SND := {
 	# 이름 있는 적의 규칙(FoeRules, r_chain.py): 부른 이름 · 빚 장부
 	&"hound_called": ["boss/rule_hound", 0.5, 0.0], &"hound_lost": ["boss/rule_hound_lost", 0.5, 0.0], &"debt_line": ["boss/rule_debt", 0.15, 0.0],
-	&"off_broken": ["boss/rule_door_break", 0.5, 0.0], &"shield_laid": ["boss/rule_door_laid", 0.5, 0.0], &"row_joined": ["boss/rule_row_joined", 0.5, 0.0], &"roe_burst": ["boss/rule_roe_pop", 0.15, 0.0], &"roe_full": ["boss/rule_roe_full", 0.5, 0.0], &"bale_spared": ["boss/rule_bale_spared", 0.5, 0.0], &"bales_lit": ["boss/rule_bales_lit", 0.5, 0.0], &"foe_stuck": ["boss/rule_foe_stuck", 0.5, 0.0],
+	&"off_broken": ["boss/rule_door_break", 0.5, 0.0], &"shield_laid": ["boss/rule_door_laid", 0.5, 0.0], &"row_joined": ["boss/rule_row_joined", 0.5, 0.0], &"roe_burst": ["boss/rule_roe_pop", 0.15, 0.0], &"roe_full": ["boss/rule_roe_full", 0.5, 0.0], &"bale_spared": ["boss/rule_bale_spared", 0.5, 0.0], &"bales_lit": ["boss/rule_bales_lit", 0.5, 0.0], &"foe_stuck": ["boss/rule_foe_stuck", 0.5, 0.0], &"rime_set": ["boss/rule_rime_set", 0.5, 0.0], &"foe_slipped": ["boss/rule_foe_slipped", 0.5, 0.0], &"hole_open": ["boss/rule_hole_open", 0.08, 0.0], &"hole_bite": ["boss/rule_hole_bite", 0.5, 0.0],
 	&"quest_step": ["ui/quest_step", 0.5, 0.0], &"quest_done": ["ui/quest_done", 0.5, 0.0], &"quest_paid": ["ui/quest_paid", 0.5, 0.0],
 	&"quest_line": ["ui/quest_line", 1.5, 0.0], &"glyph_gained": ["ui/glyph_gained", 0.5, 0.0], &"lantern_rune": ["ui/glyph_gained", 0.5, 0.0],
 	&"threshold_zone": ["ui/threshold_warn", 3.0, 0.0], &"threshold_exit": ["ui/threshold_clear", 3.0, 0.0],

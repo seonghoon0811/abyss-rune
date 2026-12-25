@@ -85,7 +85,7 @@ func test_new_kinds_have_bodies_that_load() -> void:
 	var cfg := default_data().section("enemies")
 	for k: String in ["hound", "chain_hound", "beast_alpha", "crystal_predator", "carrion_crow", "husk_priest", "xbow", "gatekeeper",
 			"morc", "warden", "colossus", "drone", "resonator", "resonant", "rift_mother", "lamp_husk", "lampkeeper",
-			"garrison_husk", "garrison_archer", "faceless_shield", "gatebearer", "cathedral_guardian", "fort_lord", "aque_eater", "shrine_priest", "lamp_eater", "colossus_41", "rust_mother", "puff_lamp", "half_giant", "grease_unit", "ice_lord", "bargon"]:
+			"garrison_husk", "garrison_archer", "faceless_shield", "gatebearer", "cathedral_guardian", "fort_lord", "aque_eater", "shrine_priest", "lamp_eater", "colossus_41", "rust_mother", "puff_lamp", "half_giant", "grease_unit", "frost_lamp", "ice_lord", "bargon"]:
 		check(cfg.has(k), "적 자료에 %s" % k)
 		var body := str((cfg.get(k, {}) as Dictionary).get("body", ""))
 		var path := ""

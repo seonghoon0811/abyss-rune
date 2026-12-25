@@ -45,21 +45,22 @@ HIT = {
     "qg_leash": [1.05, 1.95], "qg_three": [0.9, 1.45, 2.15], "qg_slam": [1.2, 2.0], "qg_loose": [1.25],
     "qx_whip": [0.95, 1.75], "qx_price": [1.1, 1.7, 2.3], "qx_snare": [1.15], "qx_fence": [1.5], "qx_ledger": [1.3, 2.2, 3.1], "qx_tag": [1.1, 1.95],
     "pk_throw": [1.35], "pk_lamp": [1.1, 1.95], "pk_stagger": [1.15, 2.0], "ln_step": [1.1, 1.8, 2.5], "ln_edge": [0.95, 1.65], "ln_cut": [0.9, 1.4, 2.1], "ln_brace": [1.15, 2.1], "ln_call": [1.3, 2.2], "hz_palm": [1.4, 2.2], "hz_rake": [1.3, 2.3], "hz_sweep": [1.45], "hz_haul": [1.3, 2.3], "hz_core": [1.5, 1.75, 2.0, 2.25, 2.5], "hz_sway": [1.3, 2.3], "hz_elbow": [1.2, 1.95], "hz_rise": [2.0, 2.7],
+    "fz_hop": [1.1, 1.85, 2.6], "fz_ring": [1.3], "fz_beam": [1.3, 1.7, 2.1], "iz_holes": [1.1, 1.45, 1.8, 2.15], "iz_hook": [1.2, 2.0], "iz_wait": [2.3], "iz_slab": [1.3, 2.0], "iz_lamp": [1.55],
     "gz_arc": [1.2, 2.1], "gz_slip": [1.3], "gz_spark": [1.7], "rz_wave": [0.9, 1.5, 2.1], "rz_tongue": [0.85, 1.6], "rz_brood": [1.1, 1.8, 2.5, 3.2], "rz_dive": [2.0], "pz_swell": [1.2], "pz_drift": [1.15], "pz_blink": [1.75],   # glim_clips.gd
     "qf_plant": [1.0, 1.95], "qf_sweep": [1.2, 2.0], "qf_call": [1.2, 1.75, 2.3, 3.0], "qf_march": [1.05, 1.85, 2.75],   # hama_clips.gd
     "qe_wall": [1.2], "qe_edge": [0.95, 1.6], "qe_plant": [1.3], "qe_bar": [1.05, 1.9], "qn_oath": [1.35, 2.25, 3.1], "qn_rush": [0.85, 1.3, 2.05], "qn_shards": [1.15, 1.5, 1.85], "qn_cross": [1.1, 1.7],
     "ns_line": [1.15], "ns_sweep": [0.95, 1.65], "ns_stamp": [1.25, 1.95], "ns_rule": [1.2, 2.0, 2.8],   # 공방의 제7호
 }
 
-CLIPS = {"hz": "hz", "gz": "gz", "rz": "rz", "pz": "pz", "qg": "mr", "pk": "mr", "ln": "mr", "qf": "mr", "qe": "mr", "qn": "mr", "qx": "mr", "ns": "gt", "qt": "mr", "qu": "lk", "qd": "g", "qs": "lk", "qp": "gt", "qh": "mr", "qc": "g", "qi": "lk", "qa": "lk", "qm": "mr", "qr": "gt", "qo": "lk", "qk": "g",
+CLIPS = {"fz": "fz", "iz": "mr", "hz": "hz", "gz": "gz", "rz": "rz", "pz": "pz", "qg": "mr", "pk": "mr", "ln": "mr", "qf": "mr", "qe": "mr", "qn": "mr", "qx": "mr", "ns": "gt", "qt": "mr", "qu": "lk", "qd": "g", "qs": "lk", "qp": "gt", "qh": "mr", "qc": "g", "qi": "lk", "qa": "lk", "qm": "mr", "qr": "gt", "qo": "lk", "qk": "g",
          "pd": "g", "pm": "mr", "pb": "mr", "px": "lk", "po": "lk", "nr": "mr", "nh": "mr", "nb": "mr", "nd": "gt", "ng": "mr", "nw": "lk", "nt": "lk", "nk": "gt", "nf": "gt",
          "g": "g", "gf": "g", "mr": "mr", "mf": "mr", "lk": "lk", "lf": "lk", "wd": "g", "wo": "mr"}
-RUNS = {"hz": "hz_run", "gz": "gz_run", "rz": "rz_run", "pz": "pz_run", "qg": "qg_run", "pk": "pk_run", "ln": "ln_run", "qf": "qf_run", "qe": "qe_run", "qn": "qn_run", "qx": "qx_run", "ns": "ns_run", "qt": "qt_run", "qu": "qu_run", "qd": "qd_run", "qs": "qs_run", "qp": "qp_run", "qh": "qh_run", "qc": "qc_run", "qi": "qi_run", "qa": "qa_run", "qm": "qm_run", "qr": "qr_run", "qo": "qo_run", "qk": "qk_run",
+RUNS = {"fz": "fz_run", "iz": "iz_run", "hz": "hz_run", "gz": "gz_run", "rz": "rz_run", "pz": "pz_run", "qg": "qg_run", "pk": "pk_run", "ln": "ln_run", "qf": "qf_run", "qe": "qe_run", "qn": "qn_run", "qx": "qx_run", "ns": "ns_run", "qt": "qt_run", "qu": "qu_run", "qd": "qd_run", "qs": "qs_run", "qp": "qp_run", "qh": "qh_run", "qc": "qc_run", "qi": "qi_run", "qa": "qa_run", "qm": "qm_run", "qr": "qr_run", "qo": "qo_run", "qk": "qk_run",
         "pd": "pd_run", "pm": "pm_run", "pb": "pb_run", "px": "px_run", "po": "po_run", "nr": "nr_run", "nh": "nh_run", "nb": "nb_run", "nd": "nd_run", "ng": "ng_run", "nw": "nw_run", "nt": "nt_run", "nk": "nk_run", "nf": "nf_run",
         "wd": "wd_run", "wo": "wo_run"}   # 맞고 쓰러지는 몸짓은 빌리고 달리기는 제 것
 
 # 걸음 묶음 · 빠르기 · 기술 사이에 하는 일. look/stare = 그 사람의 버릇.
-EXTRA = {"hama_halb": {"break": "qe_break"}, "glim_row": {"beside": "ln_row"}, "rust_mother": {"pop": "rz_pop"}, "cog_half": {"spare": "hz_spare"}, "cog_grease": {"stuck": "gz_stuck"}}   # 규칙이 만드는 틈의 몸짓(FoeRules → Enemy.daze)
+EXTRA = {"hama_halb": {"break": "qe_break"}, "glim_row": {"beside": "ln_row"}, "rust_mother": {"pop": "rz_pop"}, "cog_half": {"spare": "hz_spare"}, "cog_grease": {"stuck": "gz_stuck"}, "cis_frost": {"slip": "fz_slip"}, "cis_angler": {"bite": "iz_bite"}}   # 규칙이 만드는 틈의 몸짓(FoeRules → Enemy.daze)
 MANNER = {
     "abbey_dor": [("pd", 1.4, "press3 circle2 stare2", {"stare": "pd_look"})],                  # 맷돌이 무거워 느리게 밀고 들어옴
     "abbey_boos": [("wo", 1.5, "press3 circle2 look2", {"look": "mr_bark"})],                 # 줄을 서라고 부름
@@ -103,6 +104,8 @@ MANNER = {
     "link_eater": [("qk", 1.5, "press3 circle2 stare2", {"stare": "qk_look"})],   # 사슬을 씹음
     "chain_gas": [("qg", 2.0, "circle4 look2 back1 press1", {"look": "qg_look"})],   # 개들 틈에서 돌며 장대로 짚어 부름
     "glim_pack": [("pk", 1.3, "press2 stare3 circle2", {"stare": "pk_look"})],   # 짐에 눌려 비척이다 등을 들어 길을 찾음
+    "cis_frost": [("fz", 1.7, "circle4 press3 stare1", {"stare": "fz_look"})],   # 통통 뛰며 둘레를 돈다
+    "cis_angler": [("iz", 1.4, "press3 stare3 circle2", {"stare": "iz_look"})],   # 송곳을 짚고 다가서다 바닥에 귀를 댄다
     "cog_half": [("hz", 1.1, "press4 circle2 stare2", {"stare": "hz_look"})],   # 두 손으로 짚고 제 몸을 끌어 다가온다
     "cog_grease": [("gz", 1.7, "circle4 press3 stare1", {"stare": "gz_look"})],   # 얼음 지치듯 둘레를 미끄러진다
     "rust_mother": [("rz", 1.5, "press3 circle3 stare2", {"stare": "rz_look"})],   # 배를 끌며 돌다 몸을 떨어 물알을 흔듦
@@ -114,7 +117,7 @@ MANNER = {
     "vt_seven": [("ns", 1.3, "press3 circle1 stare3", {"stare": "ns_look"})],   # 문 앞을 비우지 않고 막아 서서 손을 내밂
 }
 
-OWN_GAIT = {"cog_half", "cog_grease", "rust_mother", "glow_puff", "glim_pack", "glim_row", "hama_flagless", "hama_halb", "chain_gas", "chain_gard", "mn_tol", "fuse_odd", "twice_dead", "survey_chief", "wall_palm", "debt_hard", "coffin_man", "tower_ion", "ash_har", "last_miner", "fort_roen", "net_ferry", "link_eater",
+OWN_GAIT = {"cis_frost", "cis_angler", "cog_half", "cog_grease", "rust_mother", "glow_puff", "glim_pack", "glim_row", "hama_flagless", "hama_halb", "chain_gas", "chain_gard", "mn_tol", "fuse_odd", "twice_dead", "survey_chief", "wall_palm", "debt_hard", "coffin_man", "tower_ion", "ash_har", "last_miner", "fort_roen", "net_ferry", "link_eater",
             "abbey_dor", "abbey_moog", "bren", "wax_priest", "orban", "bw_rok", "bw_hana", "bw_berka", "bw_scrap", "bw_gnaw", "bw_well", "bw_torv", "bw_harok", "bw_deed", "vt_seven"}   # 서기와 걸음도 제 것
 F4 = "gf_flail"
 
@@ -187,6 +190,8 @@ MOVES = {
     "link_eater": own(link_ball="qk_ball", link_roll="qk_roll", link_burst="qk_burst"),
     "chain_gas": own(gas_leash="qg_leash", gas_three="qg_three", gas_slam="qg_slam", gas_hounds="qg_loose"),
     "glim_pack": own(pack_throw="pk_throw", pack_lamp="pk_lamp", pack_stagger="pk_stagger"),
+    "cis_frost": own(frost_hop="fz_hop", frost_ring="fz_ring", frost_beam="fz_beam"),
+    "cis_angler": own(hole_line="iz_holes", hole_hook="iz_hook", hole_wait="iz_wait", angler_slab="iz_slab", angler_lamp="iz_lamp"),
     "cog_half": own(half_palm="hz_palm", half_rake="hz_rake", half_sweep="hz_sweep", half_haul="hz_haul", half_core="hz_core", half_sway="hz_sway", half_elbow="hz_elbow", half_rise="hz_rise"),
     "cog_grease": own(grease_arc="gz_arc", grease_slip="gz_slip", grease_spark="gz_spark"),
     "rust_mother": own(rust_wave="rz_wave", rust_tongue="rz_tongue", rust_brood="rz_brood", rust_dive="rz_dive"),

@@ -310,3 +310,68 @@ func test_grease_unit_wedges_in_a_wall() -> void:
 	check(w.foe_rules.try_wedge(e), "미끄러지다 박힌다")
 	eq(e.daze_why, "stuck", "박힌 몸짓")
 	eq(_of(w.events.drain(), &"foe_stuck").size(), 1, "한 번 알린다")
+
+
+## 서리 등은 제가 얼린 고리 위로 뛰어내리면 미끄러진다. 고리 밖이면 멀쩡하고, 한 번 미끄러지면 고리도 깨진다.
+func test_frost_lamp_slips_on_its_own_ice() -> void:
+	for on_ring: bool in [true, false]:
+		var w := _world()
+		var e := _named(w, "cis_frost", w.player.pos + Vector2(9.0, 0.0))
+		_run(w, 0.1)
+		e.state = Enemy.State.MOVE
+		var ring := {"shape": "ring", "center": e.pos, "r0": 2.8, "r": 5.0, "dir": Vector2.RIGHT, "dmg": 0.0, "fx": "ice", "move": "frost_ring"}
+		w.foe_rules.struck(e, ring, false)
+		check(not w.foe_rules.rime.is_empty(), "고리가 남는다")
+		w.foe_rules.struck(e, ring.merged({"move": "frost_beam", "shape": "line"}, true), false)
+		eq(e.state, Enemy.State.MOVE, "뛰지 않았으면 안 미끄러진다")
+		e.pos += Vector2(3.8 if on_ring else 7.0, 0.0)
+		w.foe_rules.struck(e, {"shape": "circle", "center": e.pos, "r": 1.9, "dir": Vector2.RIGHT, "dmg": 0.0, "fx": "ice", "move": "frost_hop"}, false)
+		eq(e.state == Enemy.State.GROGGY, on_ring, "고리 위에서만 미끄러진다")
+		eq(w.foe_rules.rime.is_empty(), on_ring, "미끄러지면 고리가 깨진다")
+		if on_ring:
+			eq(e.daze_why, "slip", "제 미끄러짐")
+
+
+## 서리 고리는 life초 뒤에 녹는다.
+func test_rime_melts() -> void:
+	var w := _world()
+	var e := _named(w, "cis_frost", w.player.pos + Vector2(9.0, 0.0))
+	_run(w, 0.1)
+	w.foe_rules.struck(e, {"shape": "ring", "center": e.pos, "r0": 2.8, "r": 5.0, "move": "frost_ring"}, false)
+	w.foe_rules.rime["t"] = 0.05
+	eq(_of(_run(w, 0.2), &"rime_gone").size(), 1, "녹는다")
+	check(w.foe_rules.rime.is_empty(), "남지 않는다")
+
+
+## 얼음 낚는 자는 구멍 곁에서 쓴 기술을 입질로 안다. 구멍 하나에 한 번이고, 멀리서 쓰면 모른다.
+func test_angler_takes_a_skill_for_a_bite() -> void:
+	for near: bool in [true, false]:
+		var w := _world()
+		var e := _named(w, "cis_angler", w.player.pos + Vector2(6.0, 0.0))
+		_run(w, 0.1)
+		e.state = Enemy.State.MOVE
+		w.foe_rules.struck(e, {"shape": "circle", "center": w.player.pos + Vector2(1.0 if near else 9.0, 0.0), "r": 1.5, "move": "hole_line"}, false)
+		eq(w.foe_rules.holes.size(), 1, "구멍이 남는다")
+		w.player.act = Player.Act.SKILL
+		w.player.skill_spot = w.player.pos
+		w.foe_rules.tick(1.0 / 60.0)
+		eq(e.state == Enemy.State.GROGGY, near, "곁에서 쓴 기술만 입질로 안다")
+		eq(w.foe_rules.holes.size(), 0 if near else 1, "속은 구멍은 닫힌다")
+		if near:
+			eq(e.daze_why, "bite", "제 헛입질")
+
+
+## 구멍은 life초 뒤에 얼고, 기술을 쓰던 채로 구멍이 뚫리면 입질이 아니다.
+func test_holes_freeze_over() -> void:
+	var w := _world()
+	var e := _named(w, "cis_angler", w.player.pos + Vector2(6.0, 0.0))
+	_run(w, 0.1)
+	w.player.act = Player.Act.SKILL
+	w.player.skill_spot = w.player.pos
+	w.foe_rules.tick(1.0 / 60.0)
+	w.foe_rules.struck(e, {"shape": "circle", "center": w.player.pos, "r": 1.5, "move": "hole_line"}, false)
+	w.foe_rules.tick(1.0 / 60.0)
+	check(e.state != Enemy.State.GROGGY, "이미 쓰던 기술은 입질이 아니다")
+	w.foe_rules.holes[0]["t"] = 0.01
+	w.foe_rules.tick(0.05)
+	check(w.foe_rules.holes.is_empty(), "다시 언다")

@@ -272,10 +272,8 @@ def grease_bones() -> list:
     return out
 
 
-def build_grease(arm) -> None:
-    b = _Bare(arm, 45)
-    ir, br, li, ft = S.Masonry(b), S.Masonry(b), S.Masonry(b), S.Masonry(b)
-
+def shapes(b):
+    """쇠와 유리를 짓는 네 모양: 통, 돌려 깎은 것, 막대, 테."""
     def drum(kit, bone, c, axis, r, h, col, bevel=0.006, waist=0.93):
         """열여섯모 통: 팔각 둘을 어긋나게 겹친다."""
         c, n = Vector(c), Vector(axis).normalized()
@@ -311,7 +309,14 @@ def build_grease(arm) -> None:
         pts = [c + (u * math.cos(a) + v * math.sin(a)) * r for a in (math.radians(arc[0] + (arc[1] - arc[0]) * k / n) for k in range(n + 1))]
         for p, q in zip(pts, pts[1:]):
             kit.block(bone, [(p, w, th), (q, w, th)], ax, (q - p).cross(ax), 0.25, 0, col)
+    return drum, lathe, rod, hoop
 
+
+def build_grease(arm) -> None:
+    b = _Bare(arm, 45)
+    ir, br, li, ft = S.Masonry(b), S.Masonry(b), S.Masonry(b), S.Masonry(b)
+
+    drum, lathe, rod, hoop = shapes(b)
     # 기름통: 누운 통. 칠한 철판 스무 조각, 놋쇠 테 셋, 앞뒤 마개
     n, r = 20, 0.36
     for k in range(n):
