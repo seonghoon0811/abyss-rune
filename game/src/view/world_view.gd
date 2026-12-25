@@ -158,6 +158,7 @@ func setup(w: World) -> void:
 	add_child(shield_fx)
 	shield_fx.setup(world, player_view, rune_fx, path_fx)
 	rune_fx.sign_fx = RuneSign.new(shield_fx)
+	rune_fx.lantern_fx = LanternFx.new(shield_fx)
 	class_fx.shield_fx = shield_fx
 	art_fx.shield = shield_fx
 	axe_fx = AxeFx.new()
@@ -174,6 +175,7 @@ func setup(w: World) -> void:
 	law_view = DeepLawView.new()
 	law_view.fx = fx
 	law_view.vfx = vfx
+	law_view.rune_fx = rune_fx
 	law_view.views = _enemy_views
 	law_view.clips = ActorView.COMBO_CLIPS
 	add_child(law_view)
@@ -1352,6 +1354,7 @@ func render(alpha: float) -> void:
 		breath_fx.pour(world.player.pour_amount)
 	_pour_seen = world.player.pour_n
 	_dt = clampf(get_process_delta_time(), 0.0, 0.1)
+	_place_self_light()
 	player_view.recall_on = world.recall_t >= 0.0
 	player_view.thrown_out = _weapon_flying()
 	player_view.render(alpha)
@@ -2157,7 +2160,8 @@ const FIRE_WHITE := Color(1.0, 0.84, 0.66)
 const FIRE_DESAT := 0.2   ## g1.3.83: 0.55 → 0.2 — 불빛이 흰 베이지 조명이 아니라 잿불 주황(아트 규칙 5장 #e8843a)으로 색을 준다
 const FIRE_FP_GAIN := 1.25    ## 고급 그리기 따뜻한 불빛 세기 배율(Graphics.light_gain 1.9 위에) — 3.0은 볼륨 안개가 불빛을 받아 화면이 뿌옇게 떴다
 const ENEMY_SHADOW := 0.75     ## 몬스터 발밑 그림자 진하기(주인공 1) — 무리가 겹치면 곱해져 새까매지지 않게
-const LANTERN_SELF := 0.9      ## 등불이 제 몸을 비추는 세기
+const LANTERN_SELF := 4.0      ## 제 몸을 비추는 세기: 바닥보다 한 단계 밝게
+const LANTERN_SELF_COLOR := Color(0.94, 0.97, 1.0)   ## 등불빛을 받는 바닥과 빛깔이 갈리게 흰빛으로: 옷과 살의 제 색이 남는다
 const LANTERN_FP_GAIN := 0.6  ## g1.3.196: 0.45 → 0.3(발밑이 가장 밝아 그림자를 지우고 둥근 조명처럼 보였다). 고급 그리기 들판 내 등불 세기 배율(g1.3.81의 3.0 = 세기 9.1·17m → 행상 자리처럼 이유 없이 밝은 원, g1.3.83)
 const LANTERN_GL_GAIN := 0.7  ## 가벼운 그리기(웹) 들판 내 등불 세기 배율
 const LANTERN_FIELD_RANGE := 12.0   ## 들판 내 등불 범위(시안 p05 「빛 반경 — 바닥 원」: 내 둘레 작은 원)
@@ -2363,15 +2367,25 @@ func _add_lantern(parent: Node3D) -> void:
 	var me := OmniLight3D.new()
 	_lantern_self = me
 	me.light_cull_mask = CharacterModel.HERO_LAYER
-	me.light_color = LANTERN_COLOR
+	me.light_color = LANTERN_SELF_COLOR
 	me.light_energy = LANTERN_SELF
-	me.omni_range = 2.6
-	me.omni_attenuation = 0.8
+	me.omni_range = 5.0
+	me.omni_attenuation = 0.6
 	me.shadow_enabled = false
-	me.light_specular = 0.3
+	me.light_specular = 0.25
 	me.light_volumetric_fog_energy = 0.0
-	me.position = Vector3(0.55, 0.75, -0.75)
+	me.top_level = true
 	player_view.add_child(me)
+
+
+## 제 몸을 비추는 빛을 늘 카메라 쪽 어깨 위에 둔다. 허리 앞에 두면 카메라가 보는 머리·어깨·등이 어둠으로 남아 돌바닥에 묻혔다.
+## 빛을 하나 더 달지 않고 옮긴 까닭: 가벼운 그리기는 물건 하나가 받는 빛 수에 끝이 있어, 바닥이 받던 지도 불빛이 밀려 꺼졌다.
+func _place_self_light() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or _lantern_self == null:
+		return
+	var back := cam.global_basis.z
+	_lantern_self.global_position = player_view.global_position + Vector3(back.x, 0.0, back.z).normalized() * 1.6 + Vector3(0.0, 2.8, 0.0)
 
 
 func _build_target_marker() -> void:
