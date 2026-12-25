@@ -7,6 +7,7 @@ HIT = 동작마다 몸이 닿는 순간(초, boss.moves의 판정과 같음).
 MOVES = 사람마다 {기술: [(동작, 닿는 순간 번호, 판정 초)…]}.
 """
 import json
+import re
 from pathlib import Path
 
 BAL = Path(__file__).resolve().parents[2] / "data" / "balance.json"
@@ -288,6 +289,7 @@ def main():
             foes[foe]["gaits"] = [MANNER[foe][0][0]]
         if foe in MOVES:
             foes[foe]["anims"] = {m: fit(s) for m, s in MOVES[foe].items()}
+    dazed = set(re.findall(r'"(lf_\w+)"', Path(__file__).with_name("last_clips.gd").read_text()))   # 저마다의 멍해짐(g1.3.785)
     hurt = 0
     for foe, f in foes.items():
         ph = f.get("manner", {}).get("phases", []) if isinstance(f, dict) else []
@@ -296,6 +298,8 @@ def main():
             hurt += 1
         if foe in LATE:
             f["manner"]["clips"].update(LATE[foe])
+        if f"lf_{foe}" in dazed:
+            f["manner"]["clips"] |= {"fall": f"lf_{foe}", "kneel": f"ln_{foe}"}
     print(hurt, "명은 절반 아래에서 걸음이 바뀐다")
     BAL.write_text(json.dumps(bal, ensure_ascii=False, indent=2) + "\n")
     print(len(MANNER), "명 몸가짐 ·", sum(len(v) for v in MOVES.values()), "기술 동작")

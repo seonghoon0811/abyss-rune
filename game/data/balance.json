@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.784",
+  "version": "g1.3.785",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -65990,8 +65990,8 @@
           },
           "clips": {
             "run": "pd_run",
-            "fall": "g_fall",
-            "kneel": "g_kneel",
+            "fall": "lf_abbey_dor",
+            "kneel": "ln_abbey_dor",
             "end": "g_end"
           },
           "phases": [
@@ -66248,8 +66248,8 @@
           },
           "clips": {
             "run": "wo_run",
-            "fall": "mr_fall",
-            "kneel": "mr_kneel",
+            "fall": "lf_abbey_boos",
+            "kneel": "ln_abbey_boos",
             "end": "mr_end"
           },
           "phases": [
@@ -66501,8 +66501,8 @@
           },
           "clips": {
             "run": "lk_run",
-            "fall": "lk_fall",
-            "kneel": "lk_kneel",
+            "fall": "lf_abbey_mion",
+            "kneel": "ln_abbey_mion",
             "end": "lk_end"
           },
           "phases": [
@@ -66772,8 +66772,8 @@
           },
           "clips": {
             "run": "g_run",
-            "fall": "g_fall",
-            "kneel": "g_kneel",
+            "fall": "lf_abbey_kaz",
+            "kneel": "ln_abbey_kaz",
             "end": "g_end"
           },
           "phases": [
@@ -67027,8 +67027,8 @@
           },
           "clips": {
             "run": "lk_run",
-            "fall": "lk_fall",
-            "kneel": "lk_kneel",
+            "fall": "lf_abbey_odan",
+            "kneel": "ln_abbey_odan",
             "end": "lk_end"
           },
           "phases": [
@@ -67293,8 +67293,8 @@
           },
           "clips": {
             "run": "wd_run",
-            "fall": "g_fall",
-            "kneel": "g_kneel",
+            "fall": "lf_abbey_ben",
+            "kneel": "ln_abbey_ben",
             "end": "g_end"
           },
           "phases": [
@@ -67585,8 +67585,8 @@
           },
           "clips": {
             "run": "g_run",
-            "fall": "g_fall",
-            "kneel": "g_kneel",
+            "fall": "lf_abbey_hagen",
+            "kneel": "ln_abbey_hagen",
             "end": "g_end"
           },
           "phases": [
@@ -67870,8 +67870,8 @@
           },
           "clips": {
             "run": "lk_run",
-            "fall": "lk_fall",
-            "kneel": "lk_kneel",
+            "fall": "lf_abbey_yurie",
+            "kneel": "ln_abbey_yurie",
             "end": "lk_end"
           },
           "phases": [
@@ -68163,8 +68163,8 @@
           },
           "clips": {
             "run": "lk_run",
-            "fall": "lk_fall",
-            "kneel": "lk_kneel",
+            "fall": "lf_abbey_ire",
+            "kneel": "ln_abbey_ire",
             "end": "lk_end"
           },
           "phases": [
@@ -68458,8 +68458,8 @@
           },
           "clips": {
             "run": "lk_run",
-            "fall": "lk_fall",
-            "kneel": "lk_kneel",
+            "fall": "lf_abbey_morte",
+            "kneel": "ln_abbey_morte",
             "end": "lk_end"
           },
           "phases": [
@@ -68762,8 +68762,8 @@
           },
           "clips": {
             "run": "g_run",
-            "fall": "g_fall",
-            "kneel": "g_kneel",
+            "fall": "lf_abbey_ember",
+            "kneel": "ln_abbey_ember",
             "end": "g_end"
           },
           "phases": [
@@ -69111,8 +69111,8 @@
           },
           "clips": {
             "run": "pm_run",
-            "fall": "mr_fall",
-            "kneel": "mr_kneel",
+            "fall": "lf_abbey_moog",
+            "kneel": "ln_abbey_moog",
             "end": "mr_end"
           },
           "phases": [
@@ -69470,8 +69470,8 @@
           },
           "clips": {
             "run": "g_run",
-            "fall": "g_fall",
-            "kneel": "g_kneel",
+            "fall": "lf_abbey_26",
+            "kneel": "ln_abbey_26",
             "end": "g_end"
           },
           "phases": [
@@ -69857,8 +69857,8 @@
           },
           "clips": {
             "run": "mr_run",
-            "fall": "mr_fall",
-            "kneel": "mr_kneel",
+            "fall": "lf_elda",
+            "kneel": "ln_elda",
             "end": "mr_end"
           },
           "phases": [
@@ -70025,8 +70025,8 @@
           },
           "clips": {
             "run": "mr_run",
-            "fall": "mr_fall",
-            "kneel": "mr_kneel",
+            "fall": "lf_xbow_ned",
+            "kneel": "ln_xbow_ned",
             "end": "mr_end"
           },
           "phases": [
@@ -70191,8 +70191,8 @@
           },
           "clips": {
             "run": "pb_run",
-            "fall": "mr_fall",
-            "kneel": "mr_kneel",
+            "fall": "lf_bren",
+            "kneel": "ln_bren",
             "end": "mr_end"
           },
           "phases": [
@@ -70392,8 +70392,8 @@
           },
           "clips": {
             "run": "px_run",
-            "fall": "lk_fall",
-            "kneel": "lk_kneel",
+            "fall": "lf_wax_priest",
+            "kneel": "ln_wax_priest",
             "end": "lk_end"
           },
           "phases": [
@@ -70895,8 +70895,8 @@
           },
           "clips": {
             "run": "nr_run",
-            "fall": "mr_fall",
-            "kneel": "mr_kneel",
+            "fall": "lf_bw_rok",
+            "kneel": "ln_bw_rok",
             "end": "mr_end"
           },
           "phases": [
@@ -71150,8 +71150,8 @@
           },
           "clips": {
             "run": "nh_run",
-            "fall": "mr_fall",
-            "kneel": "mr_kneel",
+            "fall": "lf_bw_hana",
+            "kneel": "ln_bw_hana",
             "end": "mr_end"
           },
           "phases": [
@@ -71413,8 +71413,8 @@
           },
           "clips": {
             "run": "nb_run",
-            "fall": "mr_fall",
-            "kneel": "mr_kneel",
+            "fall": "lf_bw_berka",
+            "kneel": "ln_bw_berka",
             "end": "mr_end"
           },
           "phases": [
@@ -71706,8 +71706,8 @@
           },
           "clips": {
             "run": "nw_run",
-            "fall": "lk_fall",
-            "kneel": "lk_kneel",
+            "fall": "lf_bw_well",
+            "kneel": "ln_bw_well",
             "end": "lk_end"
           },
           "phases": [
@@ -71945,8 +71945,8 @@
           },
           "clips": {
             "run": "mr_run",
-            "fall": "mr_fall",
-            "kneel": "mr_kneel",
+            "fall": "lf_bw_oth",
+            "kneel": "ln_bw_oth",
             "end": "mr_end"
           },
           "phases": [
@@ -72145,8 +72145,8 @@
           },
           "clips": {
             "run": "nd_run",
-            "fall": "gt_fall",
-            "kneel": "gt_kneel",
+            "fall": "lf_bw_scrap",
+            "kneel": "ln_bw_scrap",
             "end": "gt_end"
           },
           "phases": [
@@ -72393,8 +72393,8 @@
           },
           "clips": {
             "run": "nf_run",
-            "fall": "gt_fall",
-            "kneel": "gt_kneel",
+            "fall": "lf_bw_deed",
+            "kneel": "ln_bw_deed",
             "end": "gt_end"
           },
           "phases": [
@@ -72738,8 +72738,8 @@
           },
           "clips": {
             "run": "lk_run",
-            "fall": "lk_fall",
-            "kneel": "lk_kneel",
+            "fall": "lf_bw_seon",
+            "kneel": "ln_bw_seon",
             "end": "lk_end"
           },
           "phases": [
@@ -72927,8 +72927,8 @@
           },
           "clips": {
             "run": "nt_run",
-            "fall": "lk_fall",
-            "kneel": "lk_kneel",
+            "fall": "lf_bw_torv",
+            "kneel": "ln_bw_torv",
             "end": "lk_end"
           },
           "phases": [
@@ -73186,8 +73186,8 @@
           },
           "clips": {
             "run": "mr_run",
-            "fall": "mr_fall",
-            "kneel": "mr_kneel",
+            "fall": "lf_bw_lian",
+            "kneel": "ln_bw_lian",
             "end": "mr_end"
           },
           "phases": [
@@ -73395,8 +73395,8 @@
           },
           "clips": {
             "run": "gt_run",
-            "fall": "gt_fall",
-            "kneel": "gt_kneel",
+            "fall": "lf_bw_order",
+            "kneel": "ln_bw_order",
             "end": "gt_end"
           },
           "phases": [
@@ -73607,8 +73607,8 @@
           },
           "clips": {
             "run": "nk_run",
-            "fall": "gt_fall",
-            "kneel": "gt_kneel",
+            "fall": "lf_bw_harok",
+            "kneel": "ln_bw_harok",
             "end": "gt_end"
           },
           "phases": [
@@ -73961,8 +73961,8 @@
           },
           "clips": {
             "run": "ng_run",
-            "fall": "mr_fall",
-            "kneel": "mr_kneel",
+            "fall": "lf_bw_gnaw",
+            "kneel": "ln_bw_gnaw",
             "end": "mr_end"
           },
           "phases": [
@@ -74229,8 +74229,8 @@
           },
           "clips": {
             "run": "mr_run",
-            "fall": "mr_fall",
-            "kneel": "mr_kneel",
+            "fall": "lf_bw_wind",
+            "kneel": "ln_bw_wind",
             "end": "mr_end",
             "wound": "nz_wound"
           },
@@ -74520,8 +74520,8 @@
           },
           "clips": {
             "run": "po_run",
-            "fall": "lk_fall",
-            "kneel": "lk_kneel",
+            "fall": "lf_orban",
+            "kneel": "ln_orban",
             "end": "lk_end"
           },
           "phases": [
@@ -75916,8 +75916,8 @@
           },
           "clips": {
             "run": "qt_run",
-            "fall": "mr_fall",
-            "kneel": "mr_kneel",
+            "fall": "lf_mn_tol",
+            "kneel": "ln_mn_tol",
             "end": "mr_end",
             "hush": "qt_hush"
           },
@@ -76221,8 +76221,8 @@
           },
           "clips": {
             "run": "qp_run",
-            "fall": "gt_fall",
-            "kneel": "gt_kneel",
+            "fall": "lf_wall_palm",
+            "kneel": "ln_wall_palm",
             "end": "gt_end"
           },
           "phases": [
@@ -76472,8 +76472,8 @@
           },
           "clips": {
             "run": "qh_run",
-            "fall": "mr_fall",
-            "kneel": "mr_kneel",
+            "fall": "lf_debt_hard",
+            "kneel": "ln_debt_hard",
             "end": "mr_end"
           },
           "phases": [
@@ -76756,8 +76756,8 @@
           },
           "clips": {
             "run": "qc_run",
-            "fall": "g_fall",
-            "kneel": "g_kneel",
+            "fall": "lf_coffin_man",
+            "kneel": "ln_coffin_man",
             "end": "g_end"
           },
           "phases": [
@@ -77008,8 +77008,8 @@
           },
           "clips": {
             "run": "qi_run",
-            "fall": "lk_fall",
-            "kneel": "lk_kneel",
+            "fall": "lf_tower_ion",
+            "kneel": "ln_tower_ion",
             "end": "lk_end"
           },
           "phases": [
@@ -77272,8 +77272,8 @@
           },
           "clips": {
             "run": "qa_run",
-            "fall": "lk_fall",
-            "kneel": "lk_kneel",
+            "fall": "lf_ash_har",
+            "kneel": "ln_ash_har",
             "end": "lk_end"
           },
           "phases": [
@@ -77562,8 +77562,8 @@
           },
           "clips": {
             "run": "qm_run",
-            "fall": "mr_fall",
-            "kneel": "mr_kneel",
+            "fall": "lf_last_miner",
+            "kneel": "ln_last_miner",
             "end": "mr_end"
           },
           "phases": [
@@ -77813,8 +77813,8 @@
           },
           "clips": {
             "run": "qr_run",
-            "fall": "gt_fall",
-            "kneel": "gt_kneel",
+            "fall": "lf_fort_roen",
+            "kneel": "ln_fort_roen",
             "end": "gt_end"
           },
           "phases": [
@@ -78096,8 +78096,8 @@
           },
           "clips": {
             "run": "qo_run",
-            "fall": "lk_fall",
-            "kneel": "lk_kneel",
+            "fall": "lf_net_ferry",
+            "kneel": "ln_net_ferry",
             "end": "lk_end"
           },
           "phases": [
@@ -78362,8 +78362,8 @@
           },
           "clips": {
             "run": "qk_run",
-            "fall": "g_fall",
-            "kneel": "g_kneel",
+            "fall": "lf_link_eater",
+            "kneel": "ln_link_eater",
             "end": "g_end"
           },
           "phases": [
@@ -78639,8 +78639,8 @@
           },
           "clips": {
             "run": "ns_run",
-            "fall": "gt_fall",
-            "kneel": "gt_kneel",
+            "fall": "lf_vt_seven",
+            "kneel": "ln_vt_seven",
             "end": "gt_end"
           },
           "phases": [
@@ -78910,8 +78910,8 @@
           },
           "clips": {
             "run": "qu_run",
-            "fall": "lk_fall",
-            "kneel": "lk_kneel",
+            "fall": "lf_fuse_odd",
+            "kneel": "ln_fuse_odd",
             "end": "lk_end"
           },
           "phases": [
@@ -79193,8 +79193,8 @@
           },
           "clips": {
             "run": "qd_run",
-            "fall": "g_fall",
-            "kneel": "g_kneel",
+            "fall": "lf_twice_dead",
+            "kneel": "ln_twice_dead",
             "end": "g_end"
           },
           "phases": [
@@ -79462,8 +79462,8 @@
           },
           "clips": {
             "run": "qs_run",
-            "fall": "lk_fall",
-            "kneel": "lk_kneel",
+            "fall": "lf_survey_chief",
+            "kneel": "ln_survey_chief",
             "end": "lk_end"
           },
           "phases": [
@@ -80017,8 +80017,8 @@
           },
           "clips": {
             "run": "qg_run",
-            "fall": "mr_fall",
-            "kneel": "mr_kneel",
+            "fall": "lf_chain_gas",
+            "kneel": "ln_chain_gas",
             "end": "mr_end"
           },
           "phases": [
@@ -80317,8 +80317,8 @@
           },
           "clips": {
             "run": "qx_run",
-            "fall": "mr_fall",
-            "kneel": "mr_kneel",
+            "fall": "lf_chain_tally",
+            "kneel": "ln_chain_tally",
             "end": "mr_end"
           },
           "phases": [
@@ -80678,8 +80678,8 @@
           },
           "clips": {
             "run": "qf_run",
-            "fall": "mr_fall",
-            "kneel": "mr_kneel",
+            "fall": "lf_hama_flagless",
+            "kneel": "ln_hama_flagless",
             "end": "mr_end"
           },
           "phases": [
@@ -80983,8 +80983,8 @@
           },
           "clips": {
             "run": "qe_run",
-            "fall": "mr_fall",
-            "kneel": "mr_kneel",
+            "fall": "lf_hama_halb",
+            "kneel": "ln_hama_halb",
             "end": "mr_end",
             "break": "qe_break"
           },
@@ -81383,8 +81383,8 @@
           },
           "clips": {
             "run": "pk_run",
-            "fall": "mr_fall",
-            "kneel": "mr_kneel",
+            "fall": "lf_glim_pack",
+            "kneel": "ln_glim_pack",
             "end": "mr_end"
           },
           "phases": [
@@ -81627,8 +81627,8 @@
           },
           "clips": {
             "run": "ln_run",
-            "fall": "mr_fall",
-            "kneel": "mr_kneel",
+            "fall": "lf_glim_row",
+            "kneel": "ln_glim_row",
             "end": "mr_end",
             "beside": "ln_row"
           },
@@ -83327,8 +83327,8 @@
           },
           "clips": {
             "run": "iz_run",
-            "fall": "mr_fall",
-            "kneel": "mr_kneel",
+            "fall": "lf_cis_angler",
+            "kneel": "ln_cis_angler",
             "end": "mr_end",
             "bite": "iz_bite"
           },
@@ -85210,8 +85210,8 @@
           },
           "clips": {
             "run": "vw_run",
-            "fall": "g_fall",
-            "kneel": "g_kneel",
+            "fall": "lf_post_lift",
+            "kneel": "ln_post_lift",
             "end": "g_end",
             "rope": "vw_rope"
           },
@@ -85588,8 +85588,8 @@
           },
           "clips": {
             "run": "oq_run",
-            "fall": "lk_fall",
-            "kneel": "lk_kneel",
+            "fall": "lf_post_oil",
+            "kneel": "ln_post_oil",
             "end": "lk_end"
           },
           "phases": [
@@ -85987,8 +85987,8 @@
           },
           "clips": {
             "run": "cq_run",
-            "fall": "gt_fall",
-            "kneel": "gt_kneel",
+            "fall": "lf_post_order",
+            "kneel": "ln_post_order",
             "end": "gt_end",
             "wait": "cq_wait"
           },
@@ -86370,8 +86370,8 @@
           },
           "clips": {
             "run": "oz_run",
-            "fall": "lk_fall",
-            "kneel": "lk_kneel",
+            "fall": "lf_hold_shade",
+            "kneel": "ln_hold_shade",
             "end": "lk_end"
           },
           "phases": [
@@ -86745,8 +86745,8 @@
           },
           "clips": {
             "run": "ov_run",
-            "fall": "mr_fall",
-            "kneel": "mr_kneel",
+            "fall": "lf_hold_hunter",
+            "kneel": "ln_hold_hunter",
             "end": "mr_end"
           },
           "phases": [
@@ -87112,8 +87112,8 @@
           },
           "clips": {
             "run": "oj_run",
-            "fall": "lk_fall",
-            "kneel": "lk_kneel",
+            "fall": "lf_hold_queen",
+            "kneel": "ln_hold_queen",
             "end": "lk_end"
           },
           "phases": [
@@ -87586,8 +87586,8 @@
           },
           "clips": {
             "run": "ol_run",
-            "fall": "gt_fall",
-            "kneel": "gt_kneel",
+            "fall": "lf_hold_number",
+            "kneel": "ln_hold_number",
             "end": "gt_end"
           },
           "phases": [
@@ -87962,8 +87962,8 @@
           },
           "clips": {
             "run": "oi_run",
-            "fall": "g_fall",
-            "kneel": "g_kneel",
+            "fall": "lf_hold_prop",
+            "kneel": "ln_hold_prop",
             "end": "g_end"
           },
           "phases": [

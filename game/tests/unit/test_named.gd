@@ -397,6 +397,7 @@ func test_everyone_dies_their_own_way() -> void:
 	var poses: Dictionary = (preload("res://tools/anim/last_clips.gd") as GDScript).get_script_constant_map()["POSES"]
 	var foes: Dictionary = default_data().section("named")["foes"]
 	var seen := {}
+	var used := {}
 	for id: String in foes:
 		var body := str((foes[id] as Dictionary).get("body", (default_data().section("enemies")[(foes[id] as Dictionary)["kind"]] as Dictionary).get("body", "ghoul")))
 		if body == "beast" or CharacterModel.BEAST_VARIANTS.has(body) or id in OWN_FRAME:
@@ -409,5 +410,10 @@ func test_everyone_dies_their_own_way() -> void:
 		check(not seen.has(mark), "%s: %s와 같은 몸짓이 아니다" % [id, seen.get(mark, "")])
 		seen[mark] = id
 		var last := float((keys[-1] as Dictionary)["t"])
+		# 멍해지는 몸짓도 남의 것이 아니다(g1.3.785)
+		var clips: Dictionary = ((foes[id] as Dictionary)["manner"] as Dictionary)["clips"]
+		for k: String in ["fall", "kneel"]:
+			check(not used.has(clips[k]), "%s: %s 몸짓 %s은 %s의 것" % [id, k, clips[k], used.get(clips[k], "")])
+			used[clips[k]] = id
 		check(last + EnemyView.PETRIFY_TIME + EnemyView.CRUMBLE_TIME <= Enemy.LAST_TIME, "%s: 부서질 때까지 몸이 남는다" % id)
 	check(seen.size() >= 60, "예순 넘게 본다(%d)" % seen.size())
