@@ -1284,7 +1284,7 @@ func _on_boss_strike(e: Dictionary) -> void:
 					if impact != null:
 						impact.dust(p, 1, 0.3, 1.9, 1.3, 0.5, Vector3.UP, 0.3)
 			_shake_req = maxf(_shake_req, 0.28 * near)
-		"rush":
+		"rush", "thrust":
 			if impact != null:
 				var fwd := Vector3(dir.x, 0, dir.y)
 				for i in 8:

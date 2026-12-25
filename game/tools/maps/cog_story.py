@@ -209,20 +209,20 @@ def camp_night(m):
         s.put(m_, (x, y), yaw, force=True, after='m14_kinan&!later:q_m14')
     # 북문: 문 안쪽에 사람들이 모여 있다
     on = 'm14_haron&!q_m14'
-    d = _person(s, 'npc_coat_f', 'death_a', (-4.6, -14.0), (-4.6, -10), block=False, name='문지기', after=on, tint=[.52, .56, .6], coat=[.85, .8, .74], look=[.9, .84, .78, 1.0, 1.0, 1.0], size=1.01); _wild(d)
-    for body, anim, at, name, talk, kw in (('npc_elder', 'l_kn_rest', (-6.2, -12.6), '세라', 'sera_gate', {}), ('npc_f4', 'fold_arms', (-7.4, -15.4), '이서', 'reader_gate', {}), ('npc_m4', 'tired', (-2.4, -11.6), '두르간', 'durgan_gate', {})):
+    d = _person(s, 'npc_coat_f', 'death_a', (-6.9, -13.6), (-6.9, -10), block=False, name='문지기', after=on, tint=[.52, .56, .6], coat=[.85, .8, .74], look=[.9, .84, .78, 1.0, 1.0, 1.0], size=1.01); _wild(d)
+    for body, anim, at, name, talk, kw in (('npc_elder', 'l_kn_rest', (-6.6, -11.7), '세라', 'sera_gate', {}), ('npc_f4', 'fold_arms', (-7.4, -15.4), '이서', 'reader_gate', {}), ('npc_m4', 'tired', (-4.4, -12.3), '두르간', 'durgan_gate', {})):
         for p in s.props:   # 야영지에 서 있는 그 사람의 몸과 옷을 그대로 쓴다
             if p.get('talk') == talk.split('_')[0] and p['m'] == 'npc' and 'after' not in p:
                 src = {k: v for k, v in p.items() if k in ('body', 'tint', 'coat', 'look', 'size', 'wear', 'dressed', 'h', 'hold')}
                 break
         else:
             raise SystemExit('야영지에 없는 사람 ' + talk)
-        d = _person(s, src['body'], anim, at, (-4.6, -14.0), block=False, name=name, after=on, talk=talk); d.update(src); _wild(d)
+        d = _person(s, src['body'], anim, at, (-6.9, -13.6), block=False, name=name, after=on, talk=talk); d.update(src); _wild(d)
     src = next({k: v for k, v in p.items() if k in ('body', 'tint', 'coat', 'look', 'size', 'wear', 'dressed', 'h')} for p in s.props if p.get('talk') == 'freed_one')
-    d = _person(s, src['body'], 'idle', gate, (-4.6, -14.0), block=False, name='보리', after='m14_haron&!q_m14', talk='bori_gate'); d.update(src); _wild(d)
+    d = _person(s, src['body'], 'idle', (-4.4, -17.2), (-6.9, -13.6), block=False, name='보리', after='m14_haron&!q_m14', talk='bori_gate'); d.update(src); _wild(d)
     d = _person(s, src['body'], 'idle', gate, (-4, -30), block=False, name='보리', routine=['look_around'], after='q_m14', talk='bori_gate'); d.update(src); _wild(d)
     for i, (x, y) in enumerate(((-9.4, -13.0), (-8.6, -10.6), (-3.0, -9.4), (.8, -11.6), (-5.6, -9.4))):
-        d = _person(s, BODY[(i * 3 + 1) % 10], ('tired', 'fold_arms', 'idle')[i % 3], (x, y), (-4.6, -14.0), block=False, name='야영지 사람', tint=WORN[i % 6], phase=round(i * .4, 2), after=on); _wild(d)
+        d = _person(s, BODY[(i * 3 + 1) % 10], ('tired', 'fold_arms', 'idle')[i % 3], (x, y), (-6.9, -13.6), block=False, name='야영지 사람', tint=WORN[i % 6], phase=round(i * .4, 2), after=on); _wild(d)
     # 남은 사람: 아린
     d = _person(s, 'npc_f2', 'l_sg_gloom', (3.4, -15.6), (-1, -30), block=False, name='아린', after='q_m14', talk='arin_camp', tint=WORN[1]); _wild(d)
     # 대장간 바깥의 키 큰 아이

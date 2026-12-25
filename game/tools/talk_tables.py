@@ -13,7 +13,8 @@ DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data')
 CLASS = {'berserker': '파수꾼', 'hunter': '길잡이', 'mage': '점등사'}
 FREED = {'z8': '들판에 잡혀 있던 사람들을', 'z9': '광석을 캐던 사람을', 'z10': '발굴터에 갇힌 사람을'}
 NTH = {'spot': '처음 마주쳤을 때', 'three': '싸우는 중', 'half': '반쯤 다쳤을 때', 'phase2': '둘째 단계', 'phase3': '셋째 단계',
-       'fix': '등을 다시 켤 때', 'whistle': '부하를 부를 때', 'ward': '붙잡힌 사람을 풀어 주었을 때', 'death': '쓰러질 때'}
+       'fix': '등을 다시 켤 때', 'whistle': '부하를 부를 때', 'ward': '붙잡힌 사람을 풀어 주었을 때', 'death': '쓰러질 때', 'recount': '셈이 틀렸을 때',
+       **{'n%d' % i: '셀 때 %d' % i for i in range(1, 10)}}
 
 
 def load(*p):

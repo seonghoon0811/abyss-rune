@@ -1,5 +1,5 @@
 extends TestCase
-## 화면 가운데 구역 이름 띠(g1.3.742): 경계를 넘었다 바로 돌아오면 옆 구역 이름이 뒤늦게 뜨면 안 된다.
+## 화면 가운데 구역 이름 띠(g1.3.749): 경계를 넘었다 바로 돌아오면 옆 구역 이름이 뒤늦게 뜨면 안 된다.
 
 
 func test_going_back_drops_the_other_name() -> void:
