@@ -79,7 +79,7 @@ SPEC = {
     # 굴에서 나온 어미: 곰처럼 둥글고 넓은 몸, 짧은 주둥이, 꼬리 없음
     "beast_den": {"ribs": (1.62, 1.34), "hump": 1.35, "tuck": -0.1, "neck": 1.72, "leg": 1.62, "haunch": 1.5, "snout": (0.78, 1.62), "jaw": 0.05, "ear": 0.07,
                   "tail": (0.8, 1.1), "gaunt": 0.0, "hide": ((0.033, 0.024, 0.018), (0.058, 0.042, 0.031), (0.085, 0.062, 0.047), (0.125, 0.098, 0.077)),
-                  "fur": ((0.018, 0.013, 0.010), (0.085, 0.060, 0.043)), "tufts": (1900, 0.105), "mane": 0.0, "claw": 1.35, "tris": 6200},
+                  "fur": ((0.016, 0.011, 0.008), (0.175, 0.125, 0.084)), "tufts": (1900, 0.215), "mane": 0.2, "droop": True, "claw": 1.35, "tris": 5200},
     # 재를 핥는 것: 털이 다 탄 검은 몸, 갈라진 살 밑으로 아직 붉은 불
     "beast_cinder": {"ribs": (0.94, 0.98), "hump": 0.75, "tuck": 0.14, "neck": 0.92, "leg": 0.92, "haunch": 0.84, "snout": (1.0, 0.95), "jaw": 0.09, "ear": 0.06,
                      "tail": (1.7, 0.7), "gaunt": 0.9, "hide": ((0.028, 0.026, 0.026), (0.052, 0.048, 0.046), (0.09, 0.08, 0.075), (0.16, 0.15, 0.145)),
@@ -734,6 +734,38 @@ def wear_beast_salt(s: dict, f: Flesh, arm) -> None:
         lumps(f"Salt_{bn}_{y}", bn, [((rng.uniform(-0.12, 0.12), y + rng.uniform(-0.08, 0.08), z - 0.03 - rng.uniform(0, 0.05)), r * rng.uniform(0.55, 1.0)) for _ in range(6)])
 
 
+def wear_beast_den(s: dict, f: Flesh, arm) -> None:
+    """무너진 굴을 등에 진 채 나왔다: 어깨 혹에 박힌 돌판과 끊긴 나무뿌리(g1.3.826)."""
+    rng = random.Random(59)
+    bm = bmesh.new()
+    for x, y, h, r, lean in ((-0.13, -0.62, 0.30, 0.15, -0.5), (0.10, -0.48, 0.38, 0.17, 0.35), (-0.04, -0.30, 0.27, 0.15, -0.15), (0.17, -0.20, 0.21, 0.12, 0.7), (-0.18, -0.12, 0.18, 0.11, -0.8), (0.02, 0.04, 0.17, 0.11, 0.2)):
+        c = Vector((x, y, _top(f, y) - 0.05 - abs(x) * 0.35))
+        m = Matrix.Translation(c) @ Matrix.Rotation(lean, 4, "Y") @ Matrix.Rotation(rng.uniform(-0.5, -0.1), 4, "X") @ Matrix.Rotation(rng.uniform(-0.6, 0.6), 4, "Z")
+        ring = []
+        for z, k in ((-0.25, 1.0), (0.55, 0.86), (1.0, 0.42)):   # 위로 갈수록 떨어져 나간 판
+            row = []
+            for i in range(6):
+                a = math.tau * i / 6 + rng.uniform(-0.2, 0.2)
+                row.append(bm.verts.new(m @ Vector((math.cos(a) * r * k * rng.uniform(0.75, 1.1), math.sin(a) * r * 0.36 * k, h * (z + rng.uniform(-0.1, 0.1))))))
+            ring.append(row)
+        for lo, hi in zip(ring, ring[1:]):
+            for i in range(6):
+                bm.faces.new((lo[i], lo[(i + 1) % 6], hi[(i + 1) % 6], hi[i]))
+        bm.faces.new(ring[-1])
+    V._skinned("Den_Slabs", bm, ["beast_tuft"], arm, "spine_3")
+    o = bpy.data.objects["Den_Slabs"]
+    top = [v.co.z for v in o.data.vertices]
+    _paint(o, np.array([[0.150 * k, 0.142 * k, 0.130 * k] for k in (0.45 + 0.9 * (z - min(top)) / (max(top) - min(top)) for z in top)]))
+    bm = bmesh.new()
+    for side, y, ln in ((-1, -0.66, 0.42), (1, -0.56, 0.5), (-1, -0.36, 0.55), (1, -0.24, 0.44), (-1, -0.02, 0.40), (1, 0.08, 0.36)):   # 돌틈에서 옆구리로 늘어진 뿌리
+        z = _top(f, y)
+        pts = [Vector((side * (0.06 + 0.30 * t ** 0.8 + rng.uniform(-0.02, 0.02)), y + 0.16 * t + rng.uniform(-0.04, 0.04), z + 0.05 - ln * t * t * 1.25)) for t in (0.0, 0.22, 0.45, 0.7, 1.0)]
+        _horn(bm, pts, 0.024, 5)
+    V._skinned("Den_Roots", bm, ["beast_tuft"], arm, "spine_3")
+    o = bpy.data.objects["Den_Roots"]
+    _paint(o, np.array([[0.20, 0.155, 0.105]] * len(o.data.vertices)))
+
+
 def wear_beast_deer(s: dict, f: Flesh, arm) -> None:
     """사람 키만 한 뿔: 굵은 줄기 둘이 옆으로 벌어졌다 안으로 굽고, 갈래마다 먹은 빛이 결정으로 맺혔다. 목 앞 털과 등에도 빛 조각."""
     rng = random.Random(47)
@@ -1006,7 +1038,7 @@ def wear_beast_stag(s: dict, f: Flesh, arm) -> None:
         _moss(f"Stag_Moss_{bn}", bn, f, arm, [(rng.uniform(-0.05, 0.05), y, 0.15, 34)], 0.08, rng)
 
 
-WEAR = {"beast_deer": wear_beast_deer, "beast_boar": wear_beast_boar, "beast_stag": wear_beast_stag, "beast_bridle": wear_beast_bridle, "beast_root": wear_beast_root, "beast_cub": wear_beast_cub, "beast_barq": wear_beast_barq, "beast_reed": wear_beast_reed, "beast_cliff": wear_beast_cliff, "beast_cinder": wear_beast_cinder, "beast_salt": wear_beast_salt, "crystal_predator": wear_crystal_predator, "chain_hound": wear_chain_hound, "beast_alpha": wear_beast_alpha, "rift_beast": wear_rift_beast}
+WEAR = {"beast_den": wear_beast_den, "beast_deer": wear_beast_deer, "beast_boar": wear_beast_boar, "beast_stag": wear_beast_stag, "beast_bridle": wear_beast_bridle, "beast_root": wear_beast_root, "beast_cub": wear_beast_cub, "beast_barq": wear_beast_barq, "beast_reed": wear_beast_reed, "beast_cliff": wear_beast_cliff, "beast_cinder": wear_beast_cinder, "beast_salt": wear_beast_salt, "crystal_predator": wear_crystal_predator, "chain_hound": wear_chain_hound, "beast_alpha": wear_beast_alpha, "rift_beast": wear_rift_beast}
 
 
 def build(src: str, out_dir: str, name: str) -> None:
