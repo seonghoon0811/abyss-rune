@@ -24,6 +24,7 @@ const LOOK := {
 	"fort_lord": {"col": Color(0.62, 1.0, 0.80), "core": ["Head", 0.16, 0.05], "limbs": [["lowerarm_r", "hand_r", 0.3, Vector3(0.0, 0.0, 1.5)]]},
 	"aque_eater": {"col": CharacterModel.GULP, "core": ["jaw", 0.35, 0.05], "limbs": [["fore_l", "hand_l", 0.3], ["fore_r", "hand_r", 0.3], ["tail_6", "tail_7", 0.4]]},
 	"shrine_priest": {"col": Color(0.42, 0.38, 0.80), "core": ["spine_03", 0.3, 0.05], "limbs": [["lowerarm_r", "hand_r", 0.3, Vector3(0.0, 0.0, 1.5)]]},
+	"lamp_eater": {"col": CharacterModel.WICK, "core": ["jaw", 0.35, 0.0], "limbs": [["fore_l", "hand_l", 0.4], ["fore_r", "hand_r", 0.4], ["neck_4", "jaw", 0.8]]},
 	"rift_mother": {"col": Color(0.66, 0.36, 1.0), "core": ["head", 0.35, 0.05], "limbs": [["arm_l", "claw_l", 0.35], ["arm_r", "claw_r", 0.35]]},
 	"crystal_predator": {"col": Color(0.45, 0.82, 1.0), "core": ["mouth", 0.1, 0.0], "limbs": PAWS},
 	"lampkeeper": {"col": Color(0.52, 0.76, 1.0), "core": ["lantern", 0.0, 0.0], "limbs": ARMS},

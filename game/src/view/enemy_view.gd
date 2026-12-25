@@ -1235,7 +1235,7 @@ func _add_twist_fx(boss: bool) -> void:
 	sc.add_point(Vector2(1.0, 1.4))
 	_wisps.scale_amount_curve = sc
 	var wg := Gradient.new()
-	var wc := Color(0.09, 0.055, 0.085)
+	var wc := Color(str(_cfg.get("wisp", "170e16")))   # wisp = 이 적의 연기 빛깔(없으면 검자주)
 	wg.set_color(0, Color(wc.r, wc.g, wc.b, 0.0))
 	wg.set_color(1, Color(wc.r, wc.g, wc.b, 0.0))
 	wg.add_point(0.2, Color(wc.r, wc.g, wc.b, 0.42))

@@ -4,7 +4,7 @@ extends TestCase
 
 const MAP := "dungeon_01_f2"
 const OWN := {"monastery_01": "lampkeeper", "dungeon_01": "gatekeeper", "dungeon_02": "morc", "dungeon_03": "colossus", "rift_01": "rift_mother", "rift_02": "crystal_predator",
-	"cathedral_04": "cathedral_guardian", "fort_01": "fort_lord", "aqueduct_01": "aque_eater", "shrine_02": "shrine_priest"}   ## 전용 동작을 다 갖춘 보스
+	"cathedral_04": "cathedral_guardian", "fort_01": "fort_lord", "aqueduct_01": "aque_eater", "shrine_02": "shrine_priest", "glim_02": "lamp_eater"}   ## 전용 동작을 다 갖춘 보스
 
 
 func _world() -> World:
@@ -587,3 +587,56 @@ func test_priest_shade_follows_the_lamps() -> void:
 	check(r.swallowed and not r.altar_on.has(true) and not r.all_dark(), "마지막 등을 삼키면 남김없이 꺼지고 제 가슴이 등이 된다")
 	tick.call(90)
 	check(r.in_shade(e.pos - Vector2.from_angle(e.facing) * 3.0) and not r.in_shade(e.pos + Vector2.from_angle(e.facing) * 3.0), "그 뒤로 그림자는 그의 등 뒤에 눕는다")
+
+
+## 등불을 삼키는 자: 켜면 삼키러 오고, 삼키면 목이 비쳐 더 아프게 맞고, 셋째에 사레가 들린다.
+func test_lamp_eater_is_lured_by_lit_lamps() -> void:
+	var w := World.new(default_data(), 7, "field_01")
+	w.spawn_enabled = false
+	w.auto_on = false
+	var p := w.player
+	p.place(Vector2(88, -72))
+	p.hp_max = 1e6
+	p.hp = 1e6
+	var bb := w.data.section("boss")
+	var e := w.add_enemy("lamp_eater", Vector2(88, -76))
+	e.apply_rank("boss", w.data.section("spawn"), "시험")
+	var bc: Dictionary = (bb["boss_cfg"] as Dictionary).duplicate()
+	bc["seq"] = bb["seqs"][e.kind]
+	bc["manner"] = bb["manners"][e.kind]
+	e.set_moves(bb["moves"], bb["kits_by_map"]["glim_02"], bc)
+	e.wake()
+	e.manner.rouse = 0.0
+	w.step(PlayerCmd.new())
+	w.step(PlayerCmd.new())
+	var r := w.rules
+	r.post_crew(e)
+	var c: Dictionary = r.cfg["bait"]
+	eq(r.altar.size(), int(c["lamps"]), "광장의 큰 등이 선다")
+	check(not r.altar_on.has(true) and r.lure(e).is_empty(), "처음에는 모두 꺼져 있어 꾈 수 없다")
+	for n in int(c["full"]):
+		var i := n % r.altar.size()
+		r.altar_wait[i] = 0.0
+		p.place(r.altar[i])
+		for k in 60:
+			r._tick_bait(c, 1.0 / 30.0)
+		check(r.altar_on[i], "곁에 머물면 켜진다")
+		var m := r.lure(e)
+		eq(str(m.get("id", "")), str(c["move"]), "켜진 등이 있으면 삼키러 간다")
+		e.pos = r.altar[i] + Vector2(1.0, 0.0)
+		e.move = m
+		e.state = Enemy.State.MOVE
+		e.move_n += 1
+		e.manner.post = r.altar[i]
+		e.state_t = (float(m["douse"]) + 0.1) * e.tempo
+		r._tick_bait(c, 1.0 / 30.0)
+		check(not r.altar_on[i] and r.altar_wait[i] > 0.0, "삼켜진 등은 꺼지고 한동안 못 켠다")
+	r._tick_bait(c, 1.0 / 30.0)
+	check(e.shell_k > 1.0, "목이 비치는 동안 더 아프게 맞는다")
+	eq(r.fed, 0, "셋을 삼키면 사레가 들려 처음부터 다시 센다")
+	check(e.state != Enemy.State.MOVE, "사레가 들리면 하던 기술이 끊긴다")
+	var dash := e._move_def("lg_dash")
+	check(float(r.shape_move(e, dash)["strikes"][1]["lead"]) > float(dash["strikes"][1]["lead"]), "비치는 동안 내닫는 예고가 먼저 뜬다")
+	for k in int(float(c["show"]) * 30.0) + 5:
+		r._tick_bait(c, 1.0 / 30.0)
+	near(e.shell_k, 1.0, 0.001, "빛이 다 내려가면 제 몸으로 돌아온다")

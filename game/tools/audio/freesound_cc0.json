@@ -3230,5 +3230,153 @@
    "dur": 3.48299,
    "url": "https://cdn.freesound.org/previews/656/656818_14438211-hq.ogg"
   }
+ ],
+ "vo_gulper": [
+  {
+   "id": 693564,
+   "user": "schots",
+   "title": "Dromedaries mooing",
+   "dur": 29.2179,
+   "url": "https://cdn.freesound.org/previews/693/693564_954919-hq.ogg"
+  },
+  {
+   "id": 385912,
+   "user": "Pól",
+   "title": "S035_Camels_Mono.wav",
+   "dur": 14.75,
+   "url": "https://cdn.freesound.org/previews/385/385912_7097737-hq.ogg"
+  },
+  {
+   "id": 740195,
+   "user": "el_boss",
+   "title": "Goose Hiss",
+   "dur": 3.16063,
+   "url": "https://cdn.freesound.org/previews/740/740195_9129912-hq.ogg"
+  },
+  {
+   "id": 581156,
+   "user": "ChunaawChika09",
+   "title": "Goose Hissing At Me.aiff",
+   "dur": 17.9142,
+   "url": "https://cdn.freesound.org/previews/581/581156_13080218-hq.ogg"
+  },
+  {
+   "id": 834209,
+   "user": "Aenimamusica",
+   "title": "Heron",
+   "dur": 77.3936,
+   "url": "https://cdn.freesound.org/previews/834/834209_15616019-hq.ogg"
+  },
+  {
+   "id": 263615,
+   "user": "EELLC",
+   "title": "Sand Hill Cranes.wav",
+   "dur": 32.184,
+   "url": "https://cdn.freesound.org/previews/263/263615_4935365-hq.ogg"
+  }
+ ],
+ "gulper_beak": [
+  {
+   "id": 705861,
+   "user": "Breviceps",
+   "title": "Storks bill-clapping",
+   "dur": 8.18751,
+   "url": "https://cdn.freesound.org/previews/705/705861_9159316-hq.ogg"
+  },
+  {
+   "id": 367051,
+   "user": "TheBuilder15",
+   "title": "Sticks Clapping",
+   "dur": 3.08961,
+   "url": "https://cdn.freesound.org/previews/367/367051_6090639-hq.ogg"
+  },
+  {
+   "id": 218460,
+   "user": "thomasjaunism",
+   "title": "Wood block hit",
+   "dur": 0.284286,
+   "url": "https://cdn.freesound.org/previews/218/218460_3344538-hq.ogg"
+  },
+  {
+   "id": 218461,
+   "user": "thomasjaunism",
+   "title": "wood block",
+   "dur": 0.475215,
+   "url": "https://cdn.freesound.org/previews/218/218461_3344538-hq.ogg"
+  }
+ ],
+ "gulper_throat": [
+  {
+   "id": 368711,
+   "user": "Mikes-MultiMedia",
+   "title": "heavy_swallow.wav",
+   "dur": 1.12517,
+   "url": "https://cdn.freesound.org/previews/368/368711_5632532-hq.ogg"
+  },
+  {
+   "id": 151234,
+   "user": "OwlStorm",
+   "title": "Gulp (1)",
+   "dur": 0.539184,
+   "url": "https://cdn.freesound.org/previews/151/151234_140737-hq.ogg"
+  },
+  {
+   "id": 531755,
+   "user": "magnuswaker",
+   "title": "Gulp - Hard Swallow",
+   "dur": 0.557927,
+   "url": "https://cdn.freesound.org/previews/531/531755_11537497-hq.ogg"
+  },
+  {
+   "id": 133977,
+   "user": "EchoCinematics",
+   "title": "Gulp.mp3",
+   "dur": 1.63372,
+   "url": "https://cdn.freesound.org/previews/133/133977_823769-hq.ogg"
+  },
+  {
+   "id": 87565,
+   "user": "SGAK",
+   "title": "gulps.wav",
+   "dur": 9.30133,
+   "url": "https://cdn.freesound.org/previews/87/87565_371166-hq.ogg"
+  },
+  {
+   "id": 471079,
+   "user": "Sheyvan",
+   "title": "Gulping Liquid",
+   "dur": 9.0,
+   "url": "https://cdn.freesound.org/previews/471/471079_3248005-hq.ogg"
+  }
+ ],
+ "gulper_lantern": [
+  {
+   "id": 411530,
+   "user": "happy_boozer",
+   "title": "Lantern swinging.wav",
+   "dur": 7.722,
+   "url": "https://cdn.freesound.org/previews/411/411530_7117788-hq.ogg"
+  },
+  {
+   "id": 637099,
+   "user": "jamesdrake89",
+   "title": "Lantern Drop On Wood",
+   "dur": 1.64,
+   "url": "https://cdn.freesound.org/previews/637/637099_4980667-hq.ogg"
+  },
+  {
+   "id": 516739,
+   "user": "ImAFoley",
+   "title": "Oil Lantern Rattle",
+   "dur": 17.7692,
+   "url": "https://cdn.freesound.org/previews/516/516739_7117640-hq.ogg"
+  },
+  {
+   "id": 768294,
+   "user": "Chuksums",
+   "title": "metal_cage_rattle",
+   "dur": 8.87467,
+   "url": "https://cdn.freesound.org/previews/768/768294_16240532-hq.ogg"
+  }
  ]
 }

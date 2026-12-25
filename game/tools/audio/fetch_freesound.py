@@ -143,6 +143,11 @@ QUERIES: dict[str, tuple[list[str], int, float, float]] = {
     "priest_steam": (["steam valve release", "steam hiss pipe"], 5, 0.6, 30),
     "priest_iron": (["wrench metal pipe hit", "metal pipe clank"], 6, 0.2, 20),
     "priest_snuff": (["candle blow out", "extinguish flame sizzle"], 5, 0.2, 15),
+    # g1.3.672 등불을 삼키는 자: 목 긴 새와 낙타의 쉰 울음, 부리 부딪침, 꿀꺽 넘기는 목, 찌그러지는 등롱(r_lamp.py)
+    "vo_gulper": (["camel growl", "goose hiss", "heron", "crane bird call"], 6, 0.4, 80),
+    "gulper_beak": (["stork", "wood clap", "wood block hit"], 4, 0.1, 20),
+    "gulper_throat": (["swallow gulp throat", "gulping drink"], 6, 0.2, 15),
+    "gulper_lantern": (["lantern", "metal lantern", "metal cage rattle"], 4, 0.2, 20),
 }
 
 

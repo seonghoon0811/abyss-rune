@@ -22,6 +22,9 @@ extends RefCounted
 ##  얼굴 없는 영주(fort_lord): 셈이 틀리면(cfg.loads) — 안마당에 덮개 씌운 짐 아홉이 둘러 있다. 그는 공격이 떨어질 때마다 하나씩 세고
 ##    여덟을 세면 다음은 반드시 「아홉」(땅이 짐이 놓인 쪽으로 갈라진다)이다. 짐을 치거나 몸으로 밀면 셈이 멎고, 그 짐을 노려보다 하나부터
 ##    다시 센다. 민 짐 쪽으로는 땅이 갈라지지 않지만, 둘째 단계에서 그 덮개가 열려 빛을 쏟는다.
+##  등불을 삼키는 자(lamp_eater): 등으로 꾀기(cfg.bait) — 큰 등 셋이 꺼진 채 서 있다. 곁에 time초 머물면 켜지고, 그는 켜진 등을 보면
+##    하던 차례를 제치고 그리로 가 통째로 삼킨다(lg_gulp). 삼키면 show초 동안 목이 비쳐 더 아프게 맞고(hurt배), 줄로 내닫는 공격의 예고가
+##    lead초 먼저 뜬다. full개째에 사레가 들려 daze초 주저앉고, 먹힌 등은 again초 뒤에야 다시 켤 수 있다.
 ##  교단 사제장(shrine_priest): 등 하나에 그림자 하나(cfg.shade) — 성소의 등 넷. 그의 그림자는 가장 가까운 켜진 등의 반대쪽으로 눕고,
 ##    그의 공격은 그림자 위에서만 제 세기다(빛 쪽 hit_lit배). 빛 쪽에서 치면 hurt_lit배, 그림자 위에서 치면 hurt_dark배. 꺼진 등은 곁에
 ##    time초 머물면 켜진다. 다 꺼지면 온 바닥이 그림자다. 마지막 단계에는 등을 삼켜 제 가슴이 등이 된다: 그림자는 늘 그의 등 뒤.
@@ -93,6 +96,9 @@ var _light_i := -1                   ## 켜는 중인 등과 그동안 머문 �
 var _light_t := 0.0
 var _doused := -1
 const ALTARS := 4
+var altar_wait: Array[float] = []    ## 다시 켤 수 있을 때까지 남은 초(삼켜진 등)
+var fed := 0                         ## 사레들리기까지 삼킨 등
+var glow_t := 0.0                    ## 삼킨 등이 비치는 남은 초
 var _w: World
 var _said_phase := 1
 var _done := false
@@ -163,6 +169,8 @@ func _reset() -> void:
 	pipe_i = -1
 	gulped = 0
 	swallowed = false
+	fed = 0
+	glow_t = 0.0
 	_light_i = -1
 	_doused = -1
 	_glare = Vector2.INF
@@ -189,7 +197,9 @@ func post_crew(e: Enemy) -> void:
 	if rules.has("pipes"):
 		_set_pipes(e, rules["pipes"])
 	if rules.has("shade"):
-		_set_altar(e, rules["shade"])
+		_set_altar(e, rules["shade"], ALTARS, true)
+	if rules.has("bait"):
+		_set_altar(e, rules["bait"], int(rules["bait"]["lamps"]), false)
 	if c.is_empty():
 		return
 	var vr := float(c["vein_r"])
@@ -627,19 +637,21 @@ func _leak(m: Dictionary) -> Dictionary:
 
 # ------------------------------------------------------------------ 등 하나에 그림자 하나
 
-func _set_altar(e: Enemy, c: Dictionary) -> void:
+func _set_altar(e: Enemy, c: Dictionary, n: int, lit: bool) -> void:
 	hub = e.home
 	altar.clear()
 	altar_on.clear()
-	for i in ALTARS:
-		var d := Vector2.from_angle(TAU * (i + 0.5) / ALTARS)
+	altar_wait.clear()
+	for i in n:
+		var d := Vector2.from_angle(TAU * (i + 0.5) / n)
 		var at := hub + d * float(c["at"])
 		for back in 8:
 			if _w.nav.walkable(at) and _w.nav.walkable(at + d * 1.2):
 				break
 			at -= d * 0.8
 		altar.append(at)
-		altar_on.append(true)
+		altar_on.append(lit)
+		altar_wait.append(0.0)
 		_w.nav.set_gate("altar_%d" % i, MapShape.make_circle(at, float(c["r"]), "altar", 2.4), true)
 	shade_a = e.facing + PI
 	_w.events.push(&"altar_set", {"id": e.id})
@@ -680,14 +692,15 @@ func blow_k(e: Enemy) -> float:
 
 ## 끌 등으로 간다. 돌려줌 = 지금 시작할 기술(빈 사전 = 걸어가는 중).
 func go_douse(e: Enemy, m: Dictionary) -> Dictionary:
-	if not cfg.has("shade"):
+	if altar.is_empty():
 		return m
+	var c: Dictionary = cfg.get("shade", cfg.get("bait", {}))
 	var i := altar.find(e.manner.post)
 	if i < 0 or not altar_on[i]:
 		i = altar_near(e.pos, true)
 	if i < 0 or swallowed:
 		return e._move_def(str(m["else"]))
-	if e.manner.post == altar[i] and e.pos.distance_to(altar[i]) < float(cfg["shade"]["reach"]) + 1.0:
+	if e.manner.post == altar[i] and e.pos.distance_to(altar[i]) < float(c["reach"]) + 1.0:
 		return m
 	e.manner.post = altar[i]
 	e.manner.open(m)
@@ -727,18 +740,80 @@ func _relight_altar(c: Dictionary, dt: float) -> void:
 	var by := -1
 	if not swallowed and _w.player.alive:
 		var i := altar_near(_w.player.pos, false)
-		if i >= 0 and _w.player.pos.distance_to(altar[i]) < float(c["guard"]):
+		if i >= 0 and altar_wait[i] <= 0.0 and _w.player.pos.distance_to(altar[i]) < float(c["guard"]):
 			by = i
 	if by != _light_i:
 		_light_i = by
 		_light_t = 0.0
-		_w.events.push(&"altar_warm", {"i": by, "time": float(c["time"])})
+		_w.events.push(&"altar_warm", {"i": by, "pos": altar[by], "time": float(c["time"])})
 	if by < 0:
 		return
 	_light_t += dt
 	if _light_t >= float(c["time"]):
 		_light_i = -1
 		_set_lamp_of(by, true, "relight")
+
+
+## 켜진 등이 있으면 차례를 제치고 그리로 간다(Enemy._pick_seq). 빈 사전 = 켜진 등이 없다.
+func lure(e: Enemy) -> Dictionary:
+	if e != boss or not cfg.has("bait") or not altar_on.has(true):
+		return {}
+	return e._move_def(str(cfg["bait"]["move"]))
+
+
+func _tick_bait(c: Dictionary, dt: float) -> void:
+	for i in altar_wait.size():
+		altar_wait[i] = maxf(altar_wait[i] - dt, 0.0)
+	_relight_altar(c, dt)
+	glow_t = maxf(glow_t - dt, 0.0)
+	boss.shell_k = float(c["hurt"]) if glow_t > 0.0 else 1.0
+	var m := boss.move
+	if boss.state != Enemy.State.MOVE or not m.has("douse") or _doused == boss.move_n or boss.state_t < float(m["douse"]) * boss.tempo:
+		return
+	_doused = boss.move_n
+	var i := altar.find(boss.manner.post)
+	boss.manner.post = Vector2.INF
+	if i < 0 or not altar_on[i]:
+		return
+	_set_lamp_of(i, false, "gulp")
+	altar_wait[i] = float(c["again"])
+	glow_t = float(c["show"])
+	fed += 1
+	_w.events.push(&"bait_fed", {"id": boss.id, "pos": boss.pos, "n": fed})
+	if fed >= int(c["full"]):
+		fed = 0
+		boss.daze("choke", float(c["daze"]))
+		_w.events.push(&"bait_choke", {"id": boss.id, "pos": boss.pos})
+
+
+## 목이 비치는 동안에는 줄로 내닫는 공격의 예고가 먼저 뜬다.
+func _seen_through(m: Dictionary) -> Dictionary:
+	if glow_t <= 0.0:
+		return m
+	var out := m.duplicate(true)
+	for st: Dictionary in out["strikes"]:
+		if str(st["shape"]) == "line":
+			st["lead"] = minf(float(st["lead"]) + float(cfg["bait"]["lead"]), float(st["t"]))
+	return out
+
+
+## 등 뱉기: 삼킨 등 셋을 사람 둘레에 던져 놓고, 떨어진 차례대로 터진다(먼저 터진 자리가 살 길).
+func _cages(e: Enemy, m: Dictionary) -> Dictionary:
+	var c: Dictionary = m["cages"]
+	var out := m.duplicate(true)
+	var a0 := (_w.player.pos - e.pos).angle()
+	var spots: Array[Vector2] = []
+	for i in 3:
+		var at := _w.nav.nearest_walkable(_w.player.pos + Vector2.from_angle(a0 + TAU * (i + 0.5) / 3.0) * float(c["off"]), 4.0)
+		if at != Vector2.INF:
+			spots.append(at)
+	for i in spots.size():
+		var t := float(c["t0"]) + float(c["each"]) * i
+		(out["strikes"] as Array).append({"t": t, "lead": float(c["lead0"]), "shape": "circle", "r": float(c["r0"]), "hub": spots[i], "dmg": float(c["dmg0"]), "fx": "slam", "tag": "cage", "toss": c["toss"]})
+		(out["strikes"] as Array).append({"t": float(c["t1"]) + float(c["gap"]) * i, "lead": float(c["lead1"]), "shape": "circle", "r": float(c["r1"]), "hub": spots[i], "dmg": float(c["dmg1"]), "fx": "blast"})
+	(out["strikes"] as Array).sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["t"]) < float(b["t"]))
+	_w.events.push(&"cages_set", {"id": e.id, "spots": spots, "t0": float(c["t0"]) * e.tempo, "each": float(c["each"]) * e.tempo, "t1": float(c["t1"]) * e.tempo, "gap": float(c["gap"]) * e.tempo})
+	return out
 
 
 ## 관을 박다: 지금 사람이 선 자리를 둘러 관 셋이 꽂히고, 뒤이어 관마다 십자로 그늘이 샌다.
@@ -950,6 +1025,8 @@ func tick(dt: float) -> void:
 		_tick_pipes(cfg["pipes"])
 	if cfg.has("shade"):
 		_tick_shade(cfg["shade"], dt)
+	if cfg.has("bait"):
+		_tick_bait(cfg["bait"], dt)
 
 
 ## 목소리: 사람을 가운데 두고 n쪽에서 부르고, 남은 한쪽을 quiet로 정한다. 솟을 수 있는 바닥이 있는 방향만 고른다.
@@ -1059,6 +1136,10 @@ func shape_move(e: Enemy, m: Dictionary) -> Dictionary:
 		return _gulped(e, m)
 	if m.has("stakes"):
 		return _stakes(e, m)
+	if m.has("cages"):
+		return _cages(e, m)
+	if cfg.has("bait") and e == boss:
+		return _seen_through(m)
 	if m.has("spill"):   # 거둔 빛만큼만 쏟는다(적어도 한 겹)
 		var c := m.duplicate(true)
 		var n := clampi(light, 1, (c["strikes"] as Array).size())

@@ -54,6 +54,7 @@ var rift: RiftView                     ## 균열의 어미 싸움의 물건(목�
 var lord: FortLordView                 ## 얼굴 없는 영주 싸움의 물건(짐 아홉·던지는 창, g1.3.669)
 var eater: EaterView                   ## 수로의 포식자 싸움의 물건(빛 도관 다섯, g1.3.670)
 var priest: PriestView                 ## 교단 사제장 싸움의 물건(성소의 등 넷과 그림자, g1.3.671)
+var gulper: LampEaterView              ## 등불을 삼키는 자 싸움의 물건(큰 등 셋과 게운 등, g1.3.672)
 var plinth: RingKeeperView             ## 기단의 수호자 싸움의 물건(고리 셋·바닥 여섯 칸, g1.3.661)
 var colossus: ColossusView             ## 거상 싸움의 물건(다음 할 일 판, g1.3.244)
 var gatekeeper: GatekeeperView         ## 묘역의 문지기 싸움의 물건(사슬·묘문·문, g1.3.241)
@@ -727,6 +728,8 @@ func on_events(list: Array[Dictionary]) -> void:
 			eater.on_event(e)
 		if is_instance_valid(priest):
 			priest.on_event(e)
+		if is_instance_valid(gulper):
+			gulper.on_event(e)
 		if is_instance_valid(rift):
 			rift.on_event(e)
 		if is_instance_valid(predator):
@@ -1670,6 +1673,12 @@ func _render_enemies(alpha: float) -> void:
 				priest = PriestView.new()
 				add_child(priest)
 				priest.setup(v, world, vfx)
+			elif e.kind == "lamp_eater" and e.rank == "boss":
+				if is_instance_valid(gulper):
+					gulper.queue_free()
+				gulper = LampEaterView.new()
+				add_child(gulper)
+				gulper.setup(v, world, vfx)
 			elif e.kind == "colossus" and e.rank == "boss":
 				if is_instance_valid(colossus):
 					colossus.queue_free()

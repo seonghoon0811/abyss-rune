@@ -146,6 +146,8 @@ func _show_moves(only: PackedStringArray, out: Vector2) -> void:
 			e.manner.post = w.rules.pipes[i]
 			w.player.place(e.pos + out.orthogonal() * 4.0)
 		if e._move_def(id).has("douse") and not e._move_def(id).has("all"):   # 교단 사제장: 켜진 등 앞에 세워 둔다
+			if w.rules.cfg.has("bait"):   # 등불을 삼키는 자: 등 하나를 켜 둔다
+				w.rules._set_lamp_of(0, true, "guard")
 			var i := w.rules.altar_on.find(true)
 			if i >= 0:
 				out = (w.rules.hub - w.rules.altar[i]).normalized()

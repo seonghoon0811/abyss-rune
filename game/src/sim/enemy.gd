@@ -1400,6 +1400,9 @@ func _seq_gap(big: int) -> float:
 ## (호출한 쪽이 다가감), 그래도 없으면 다음 칸으로 넘어간다 — 멀리 도망만 다녀도 기술은 온다.
 func _pick_seq(w: World, dist: float, dt: float) -> Dictionary:
 	var bar := _bar()
+	var lured := w.rules.lure(self)
+	if not lured.is_empty():
+		return lured
 	if bool(seq.get("plan", false)):
 		return _pick_plan(w, dist, dt)
 	var cands: Array = []

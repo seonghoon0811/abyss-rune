@@ -1,7 +1,7 @@
 {
   "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
-  "count": 1387,
-  "files": 5315,
+  "count": 1433,
+  "files": 5442,
   "sounds": {
     "amb/bed/abbey": {
       "files": [
@@ -23348,6 +23348,731 @@
       "dist": 40,
       "cat": "boss",
       "desc": "교단 사제장 마지막 등을 삼키다: 등을 가슴에 안음 → 유리 통이 차오름 → 터지는 울림"
+    },
+    "enemy/lamp_eater/vo_idle": {
+      "files": [
+        "res://assets/audio/enemy/lamp_eater/vo_idle/0.ogg",
+        "res://assets/audio/enemy/lamp_eater/vo_idle/1.ogg",
+        "res://assets/audio/enemy/lamp_eater/vo_idle/2.ogg",
+        "res://assets/audio/enemy/lamp_eater/vo_idle/3.ogg",
+        "res://assets/audio/enemy/lamp_eater/vo_idle/4.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -6,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "등불을 삼키는 자 — 목을 긁는 숨과 부리 부딪침"
+    },
+    "enemy/lamp_eater/vo_spot": {
+      "files": [
+        "res://assets/audio/enemy/lamp_eater/vo_spot/0.ogg",
+        "res://assets/audio/enemy/lamp_eater/vo_spot/1.ogg",
+        "res://assets/audio/enemy/lamp_eater/vo_spot/2.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "등불을 삼키는 자 — 부리를 부딪다 목을 세워 욺"
+    },
+    "enemy/lamp_eater/vo_attack": {
+      "files": [
+        "res://assets/audio/enemy/lamp_eater/vo_attack/0.ogg",
+        "res://assets/audio/enemy/lamp_eater/vo_attack/1.ogg",
+        "res://assets/audio/enemy/lamp_eater/vo_attack/2.ogg",
+        "res://assets/audio/enemy/lamp_eater/vo_attack/3.ogg",
+        "res://assets/audio/enemy/lamp_eater/vo_attack/4.ogg",
+        "res://assets/audio/enemy/lamp_eater/vo_attack/5.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "등불을 삼키는 자 — 짧고 쉰 울음"
+    },
+    "enemy/lamp_eater/vo_hurt": {
+      "files": [
+        "res://assets/audio/enemy/lamp_eater/vo_hurt/0.ogg",
+        "res://assets/audio/enemy/lamp_eater/vo_hurt/1.ogg",
+        "res://assets/audio/enemy/lamp_eater/vo_hurt/2.ogg",
+        "res://assets/audio/enemy/lamp_eater/vo_hurt/3.ogg",
+        "res://assets/audio/enemy/lamp_eater/vo_hurt/4.ogg",
+        "res://assets/audio/enemy/lamp_eater/vo_hurt/5.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -3,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "등불을 삼키는 자 — 울음이 끊기며 부리가 부딪침"
+    },
+    "enemy/lamp_eater/vo_death": {
+      "files": [
+        "res://assets/audio/enemy/lamp_eater/vo_death/0.ogg",
+        "res://assets/audio/enemy/lamp_eater/vo_death/1.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "등불을 삼키는 자 — 삼킨 등을 하나씩 게우며 주저앉음"
+    },
+    "enemy/lamp_eater/attack": {
+      "files": [
+        "res://assets/audio/enemy/lamp_eater/attack/0.ogg",
+        "res://assets/audio/enemy/lamp_eater/attack/1.ogg",
+        "res://assets/audio/enemy/lamp_eater/attack/2.ogg",
+        "res://assets/audio/enemy/lamp_eater/attack/3.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0.0,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 30.0,
+      "cat": "enemy_act",
+      "desc": "등불을 삼키는 자 — 목을 휘둘러 부리를 부딪침"
+    },
+    "enemy/lamp_eater/step": {
+      "files": [
+        "res://assets/audio/enemy/lamp_eater/step/0.ogg",
+        "res://assets/audio/enemy/lamp_eater/step/1.ogg",
+        "res://assets/audio/enemy/lamp_eater/step/2.ogg",
+        "res://assets/audio/enemy/lamp_eater/step/3.ogg",
+        "res://assets/audio/enemy/lamp_eater/step/4.ogg",
+        "res://assets/audio/enemy/lamp_eater/step/5.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 2,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 26,
+      "cat": "foot",
+      "desc": "등불을 삼키는 자 — 갈고리 발이 돌을 딛음"
+    },
+    "boss/gulper_beak": {
+      "files": [
+        "res://assets/audio/boss/gulper_beak/0.ogg",
+        "res://assets/audio/boss/gulper_beak/1.ogg",
+        "res://assets/audio/boss/gulper_beak/2.ogg",
+        "res://assets/audio/boss/gulper_beak/3.ogg",
+        "res://assets/audio/boss/gulper_beak/4.ogg",
+        "res://assets/audio/boss/gulper_beak/5.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "등불을 삼키는 자 — 부리 부딪침"
+    },
+    "boss/gulper_throat": {
+      "files": [
+        "res://assets/audio/boss/gulper_throat/0.ogg",
+        "res://assets/audio/boss/gulper_throat/1.ogg",
+        "res://assets/audio/boss/gulper_throat/2.ogg",
+        "res://assets/audio/boss/gulper_throat/3.ogg",
+        "res://assets/audio/boss/gulper_throat/4.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "등불을 삼키는 자 — 꿀꺽 넘기는 목"
+    },
+    "boss/gulper_lantern": {
+      "files": [
+        "res://assets/audio/boss/gulper_lantern/0.ogg",
+        "res://assets/audio/boss/gulper_lantern/1.ogg",
+        "res://assets/audio/boss/gulper_lantern/2.ogg",
+        "res://assets/audio/boss/gulper_lantern/3.ogg",
+        "res://assets/audio/boss/gulper_lantern/4.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "등불을 삼키는 자 — 찌그러지는 등롱"
+    },
+    "boss/gulper_swallow": {
+      "files": [
+        "res://assets/audio/boss/gulper_swallow/0.ogg",
+        "res://assets/audio/boss/gulper_swallow/1.ogg",
+        "res://assets/audio/boss/gulper_swallow/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "등불을 삼키는 자 — 큰 등을 통째로 삼킴"
+    },
+    "boss/gulper_choke": {
+      "files": [
+        "res://assets/audio/boss/gulper_choke/0.ogg",
+        "res://assets/audio/boss/gulper_choke/1.ogg",
+        "res://assets/audio/boss/gulper_choke/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "등불을 삼키는 자 — 삼킨 등에 사레들림"
+    },
+    "boss/move_lg_peck": {
+      "files": [
+        "res://assets/audio/boss/move_lg_peck/0.ogg",
+        "res://assets/audio/boss/move_lg_peck/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "등불을 삼키는 자 부리로 쪼기: 부리를 딱 부딪침 → 앞을 쪼고, 돌아 다시 쪼고, 내리찍음"
+    },
+    "boss/move_lg_scythe": {
+      "files": [
+        "res://assets/audio/boss/move_lg_scythe/0.ogg",
+        "res://assets/audio/boss/move_lg_scythe/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "등불을 삼키는 자 갈고리 낫질: 앞발을 들어 → 옆으로 두 번 걷고 → 두 발로 찍음"
+    },
+    "boss/move_lg_breath": {
+      "files": [
+        "res://assets/audio/boss/move_lg_breath/0.ogg",
+        "res://assets/audio/boss/move_lg_breath/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "등불을 삼키는 자 불덩이 숨: 목주머니가 부풂 → 가까이부터 멀리로 셋 터짐 → 돌려서 다시 셋"
+    },
+    "boss/move_lg_dash": {
+      "files": [
+        "res://assets/audio/boss/move_lg_dash/0.ogg",
+        "res://assets/audio/boss/move_lg_dash/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "등불을 삼키는 자 세 번 내닫기: 땅을 긁음 → 세 번 내달림"
+    },
+    "boss/move_lg_spill": {
+      "files": [
+        "res://assets/audio/boss/move_lg_spill/0.ogg",
+        "res://assets/audio/boss/move_lg_spill/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "등불을 삼키는 자 등기름 뿌리기: 꿀럭 게움 → 넷을 흩뿌림 → 떨어진 자리가 탐"
+    },
+    "boss/move_lg_wick": {
+      "files": [
+        "res://assets/audio/boss/move_lg_wick/0.ogg",
+        "res://assets/audio/boss/move_lg_wick/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "등불을 삼키는 자 심지 긋기: 부리 끝에 불이 맺힘 → 옆에서부터 다섯 줄 → 사이로 넷"
+    },
+    "boss/move_lg_leap": {
+      "files": [
+        "res://assets/audio/boss/move_lg_leap/0.ogg",
+        "res://assets/audio/boss/move_lg_leap/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "등불을 삼키는 자 뛰어 덮치기: 웅크림 → 날개가 바람을 침 → 내려앉으며 땅이 울림"
+    },
+    "boss/move_lg_sweep": {
+      "files": [
+        "res://assets/audio/boss/move_lg_sweep/0.ogg",
+        "res://assets/audio/boss/move_lg_sweep/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "등불을 삼키는 자 목 휘두르기: 목을 뒤로 감음 → 크게 한 바퀴 → 가슴으로 내려앉음"
+    },
+    "boss/move_lg_flare": {
+      "files": [
+        "res://assets/audio/boss/move_lg_flare/0.ogg",
+        "res://assets/audio/boss/move_lg_flare/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "등불을 삼키는 자 목에서 터지는 불: 삼킨 빛이 차오름 → 여섯 줄로 터짐 → 어긋나 또 여섯"
+    },
+    "boss/move_lg_cages": {
+      "files": [
+        "res://assets/audio/boss/move_lg_cages/0.ogg",
+        "res://assets/audio/boss/move_lg_cages/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "등불을 삼키는 자 등 뱉기: 목이 울컥거림 → 삼킨 등 셋이 쇠 소리로 떨어짐 → 차례로 터짐"
+    },
+    "boss/move_lg_black": {
+      "files": [
+        "res://assets/audio/boss/move_lg_black/0.ogg",
+        "res://assets/audio/boss/move_lg_black/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "등불을 삼키는 자 불 꺼진 사냥: 제 불을 삼킴 → 어둠 속에서 부리가 세 번 울림 → 세 번 덮침"
+    },
+    "boss/move_lg_gulp": {
+      "files": [
+        "res://assets/audio/boss/move_lg_gulp/0.ogg",
+        "res://assets/audio/boss/move_lg_gulp/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "등불을 삼키는 자 등 삼키기: 목을 길게 뻗음 → 등롱을 덮어 묾"
+    },
+    "boss/move_hana_push": {
+      "files": [
+        "res://assets/audio/boss/move_hana_push/0.ogg",
+        "res://assets/audio/boss/move_hana_push/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "하나 담판 밀기: 널판이 바닥을 긁으며 달려옴 → 앞으로 쾅 넘어감"
+    },
+    "boss/move_torv_ember": {
+      "files": [
+        "res://assets/audio/boss/move_torv_ember/0.ogg",
+        "res://assets/audio/boss/move_torv_ember/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "토르 불씨 밟아 흩뜨리기: 불씨를 긁어모음 → 쿵 밟음 → 튄 불씨가 지직 떨어짐"
+    },
+    "boss/move_rok_scale": {
+      "files": [
+        "res://assets/audio/boss/move_rok_scale/0.ogg",
+        "res://assets/audio/boss/move_rok_scale/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "로크 저울 접시 기울이기: 사슬이 딸랑 기움 → 가벼운 추 → 무거운 추"
+    },
+    "boss/move_berka_cart": {
+      "files": [
+        "res://assets/audio/boss/move_berka_cart/0.ogg",
+        "res://assets/audio/boss/move_berka_cart/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "베르카 고철 수레 엎기: 손잡이를 잡고 끙 → 바퀴가 덜컹이며 구름 → 고철이 쏟아짐"
+    },
+    "boss/move_scrap_hunch": {
+      "files": [
+        "res://assets/audio/boss/move_scrap_hunch/0.ogg",
+        "res://assets/audio/boss/move_scrap_hunch/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "도막 웅크렸다 벌리기: 방패가 철컥 오므라듦 → 쇠판이 떨리다 → 한꺼번에 벌어짐"
+    },
+    "boss/move_harok_butt": {
+      "files": [
+        "res://assets/audio/boss/move_harok_butt/0.ogg",
+        "res://assets/audio/boss/move_harok_butt/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "하록 자루로 치고 나팔 불기: 자루 끝이 돌을 찍음 → 숨을 들이켬 → 나팔이 앞으로 터짐"
+    },
+    "boss/move_gnaw_spit": {
+      "files": [
+        "res://assets/audio/boss/move_gnaw_spit/0.ogg",
+        "res://assets/audio/boss/move_gnaw_spit/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "구스 돌 뱉기: 돌을 우득우득 씹음 → 퉤 뱉어 돌이 튐"
+    },
+    "boss/move_deed_shelf": {
+      "files": [
+        "res://assets/audio/boss/move_deed_shelf/0.ogg",
+        "res://assets/audio/boss/move_deed_shelf/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "파수장 문서장 넘어뜨리기: 장이 돌바닥에서 삐걱 기움 → 종이와 널이 한꺼번에 무너짐"
+    },
+    "boss/move_lian_pull": {
+      "files": [
+        "res://assets/audio/boss/move_lian_pull/0.ogg",
+        "res://assets/audio/boss/move_lian_pull/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "리안 화살 되뽑기: 깃이 떨리는 소리 → 먼 것부터 하나씩 뽑혀 날아옴"
+    },
+    "boss/move_wind_hand": {
+      "files": [
+        "res://assets/audio/boss/move_wind_hand/0.ogg",
+        "res://assets/audio/boss/move_wind_hand/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "태엽 초침 다섯 칸: 태엽이 한 칸씩 걸리며 빛줄기가 나감"
+    },
+    "boss/move_wind_gear": {
+      "files": [
+        "res://assets/audio/boss/move_wind_gear/0.ogg",
+        "res://assets/audio/boss/move_wind_gear/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "태엽 톱니 굴리기: 톱니를 떼어 냄 → 이가 바닥을 긁으며 굴러감 → 벽을 치고 돌아옴"
+    },
+    "boss/move_wind_dial": {
+      "files": [
+        "res://assets/audio/boss/move_wind_dial/0.ogg",
+        "res://assets/audio/boss/move_wind_dial/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "태엽 풀린 시계판: 끝까지 감김 → 끊어짐 → 한 칸 돌 때마다 더 빨라짐 → 풀려 멎음"
+    },
+    "boss/move_oth_whistle": {
+      "files": [
+        "res://assets/audio/boss/move_oth_whistle/0.ogg",
+        "res://assets/audio/boss/move_oth_whistle/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "오스 개 셋 부르기: 길게 부는 휘파람 → 세 쪽에서 으르렁 → 한꺼번에 달려 지나감"
+    },
+    "boss/move_order_unfold": {
+      "files": [
+        "res://assets/audio/boss/move_order_unfold/0.ogg",
+        "res://assets/audio/boss/move_order_unfold/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "부관 접은 명령 되펴기: 종이가 펴지는 소리마다 문짝이 앞으로, 옆으로, 발밑으로"
+    },
+    "boss/move_sn_cans": {
+      "files": [
+        "res://assets/audio/boss/move_sn_cans/0.ogg",
+        "res://assets/audio/boss/move_sn_cans/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "시엔 빈 유리통 굴리기: 통을 발로 참 → 유리와 쇠가 데굴데굴 멀어짐"
+    },
+    "boss/move_bh_scabbard": {
+      "files": [
+        "res://assets/audio/boss/move_bh_scabbard/0.ogg",
+        "res://assets/audio/boss/move_bh_scabbard/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "베르한 재고 물러서며 베기: 자루 끝을 내지름 → 뒤로 빠지는 발 → 길게 벰"
+    },
+    "boss/move_ned_interest": {
+      "files": [
+        "res://assets/audio/boss/move_ned_interest/0.ogg",
+        "res://assets/audio/boss/move_ned_interest/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "네드 이자 붙여 쏘기: 시위 하나 → 셈하는 목소리와 되감는 소리 → 굵은 시위"
+    },
+    "boss/guard_panel": {
+      "files": [
+        "res://assets/audio/boss/guard_panel/0.ogg",
+        "res://assets/audio/boss/guard_panel/1.ogg",
+        "res://assets/audio/boss/guard_panel/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "대성당의 수호자: 맞는 바닥 판을 딛음"
+    },
+    "boss/guard_ring": {
+      "files": [
+        "res://assets/audio/boss/guard_ring/0.ogg",
+        "res://assets/audio/boss/guard_ring/1.ogg",
+        "res://assets/audio/boss/guard_ring/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "대성당의 수호자: 도는 고리가 떨어짐"
+    },
+    "boss/lord_open": {
+      "files": [
+        "res://assets/audio/boss/lord_open/0.ogg",
+        "res://assets/audio/boss/lord_open/1.ogg",
+        "res://assets/audio/boss/lord_open/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "요새의 영주: 짐이 풀려 쏟아짐"
+    },
+    "boss/lamp_warm": {
+      "files": [
+        "res://assets/audio/boss/lamp_warm/0.ogg",
+        "res://assets/audio/boss/lamp_warm/1.ogg",
+        "res://assets/audio/boss/lamp_warm/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "꺼진 등의 심지에 불이 붙음"
+    },
+    "boss/eater_choke": {
+      "files": [
+        "res://assets/audio/boss/eater_choke/0.ogg",
+        "res://assets/audio/boss/eater_choke/1.ogg",
+        "res://assets/audio/boss/eater_choke/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "수로의 포식자: 도관 빛에 사레들림"
     }
   }
 }
