@@ -17570,6 +17570,31 @@
    "name": "룬 제단"
   },
   {
+   "id": "n_chain_gard",
+   "type": "reward",
+   "reward": "named",
+   "at": [
+    2746.0,
+    1992.0
+   ],
+   "name": "사슬 왕 가르드",
+   "mobs": [
+    [
+     "slaver",
+     "named",
+     "chain_gard"
+    ],
+    [
+     "thrall",
+     ""
+    ],
+    [
+     "thrall",
+     ""
+    ]
+   ]
+  },
+  {
    "id": "walk_chain_02_2415",
    "type": "walk",
    "to": "chain_02",

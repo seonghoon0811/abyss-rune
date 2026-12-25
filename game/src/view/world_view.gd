@@ -976,6 +976,28 @@ func on_events(list: Array[Dictionary]) -> void:
 				reach_fx.cancel(int(e["id"]))
 				body_fx.cancel(int(e["id"]))
 				shades.cancel(int(e["id"]))
+			&"hound_named", &"hound_called":   # 부른 이름(FoeRules): 부르는 글자와 목줄이 같은 빛깔
+				var dog: EnemyView = _enemy_views.get(int(e["id"]))
+				var tag: Array = (world.data.section("named")["rules"]["chain_gas"]["names"]["list"] as Array)[int(e["n"])]
+				var tc := Color(float(tag[1][0]), float(tag[1][1]), float(tag[1][2]))
+				if dog != null:
+					for o: EnemyView in _enemy_views.values():
+						if e["kind"] == &"hound_called" and o != dog and world.foe_rules.name_of(o.enemy) >= 0:
+							var oc: Array = (world.data.section("named")["rules"]["chain_gas"]["names"]["list"] as Array)[world.foe_rules.name_of(o.enemy)][1]
+							FoeRuleView.collar(o, Color(float(oc[0]), float(oc[1]), float(oc[2])))
+					FoeRuleView.collar(dog, tc, e["kind"] == &"hound_called")
+					if e["kind"] == &"hound_called":
+						dog.note(str(tag[0]), tc)
+				var by: EnemyView = _enemy_views.get(int(e.get("by", -1)))
+				if by != null:
+					by.bark(str(e["text"]), tc, false)
+			&"debt_line":
+				var gv: EnemyView = _enemy_views.get(int(e["id"]))
+				if gv != null:
+					FoeRuleView.debt(gv, int(e["n"]))
+					var say: String = {"full": "빚 다섯 줄", "torn": "장부 한 줄 찢음", "clear": "빚 두 줄 지움"}.get(str(e["how"]), "")
+					if say != "":
+						gv.note(say, FoeRuleView.OWED)
 			&"foe_signal":
 				var sg: EnemyView = _enemy_views.get(int(e["id"]))
 				if sg != null:

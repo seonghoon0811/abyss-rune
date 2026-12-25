@@ -153,6 +153,7 @@ var cd_t: float = 0.0
 var knock_v := Vector2.ZERO
 var last_hit_dir := Vector2.ZERO
 var hits_taken: int = 0
+var laps := 0                  ## 차례표를 몇 바퀴 돌았나
 var struck_t: float = 0.0   ## 마지막으로 맞은 뒤 아직 물러서지 않는 시간(초)
 var speed_now: float = 0.0      ## 화면이 걷기·뛰기 동작을 고르는 데 쓰는 지금 속도
 var attack_dir := Vector2.RIGHT
@@ -582,6 +583,7 @@ func apply_named(nid: String, foe: Dictionary, t: Dictionary) -> void:
 	named_id = nid
 	tier = str(foe.get("tier", "named"))
 	name = str(foe["name"])
+	loose = loose or bool(foe.get("flees", false))   # 죽지 않고 등을 보이며 달아난다(사슬 왕 가르드)
 	hp_max = float(t["hp"]) * float(foe.get("hp_k", 1.0))
 	hp = hp_max
 	dmg = float(t["dmg"]) * float(foe.get("dmg_k", 1.0))
@@ -988,7 +990,7 @@ func _chase(dist: float, to_pl: Vector2, dt: float, w: World) -> void:
 		if turns and _wait_turn(dist, to_pl, near_d, true, dt, w):
 			return
 		# 순번을 따르는 몸이 멀리서 뛰어드는 공격도 순번을 받아야 한다(곁에 온 뒤의 차례는 _wait_turn이 이미 받음)
-		var may := cd_t <= 0.0 and (not swarm or turn)
+		var may := cd_t <= 0.0 and (not swarm or turn) and w.foe_rules.may(self)
 		if may and turns and dist > near_d + RuneTurns.NEAR:
 			may = (_has_attack(dist) or _has_lob(dist)) and w.turns.ask(self, w)
 		if may and _has_lob(dist):
@@ -1011,7 +1013,7 @@ func _chase(dist: float, to_pl: Vector2, dt: float, w: World) -> void:
 	var clear := shot.is_empty() or w.nav.line_clear(pos, w.player.pos)
 	if turns and _wait_turn(dist, to_pl, r, clear, dt, w):
 		return
-	var ready := dist <= r + REACH_SLACK and cd_t <= 0.0 and clear
+	var ready := dist <= r + REACH_SLACK and cd_t <= 0.0 and clear and w.foe_rules.may(self)
 	turn_want = ready
 	if ready and (not swarm or turn):
 		attack_dir = to_pl.normalized()
@@ -1405,7 +1407,7 @@ func _seq_gap(big: int) -> float:
 ## (호출한 쪽이 다가감), 그래도 없으면 다음 칸으로 넘어간다 — 멀리 도망만 다녀도 기술은 온다.
 func _pick_seq(w: World, dist: float, dt: float) -> Dictionary:
 	var bar := _bar()
-	var lured := w.rules.lure(self)
+	var lured := w.rules.lure(self) if rank == "boss" else w.foe_rules.lure(self)
 	if not lured.is_empty():
 		return lured
 	if bool(seq.get("plan", false)):
@@ -1428,7 +1430,7 @@ func _pick_seq(w: World, dist: float, dt: float) -> Dictionary:
 		_slot_wait += dt
 		if _slot_wait >= (0.15 if close else SEQ_WAIT):   # 붙어 있는 상대에게 못 쓰는 칸은 기다리지 않고 넘긴다(g1.3.469)
 			_slot_wait = 0.0
-			_slot = (_slot + 1) % bar.size()
+			_step_slot(bar.size())
 		return {}
 	var x := w.rng.range_f(0.0, total)
 	for c: Array in cands:
@@ -1452,6 +1454,7 @@ func pass_slot() -> void:
 func _step_slot(n: int) -> void:
 	_slot = (_slot + 1) % n
 	if _slot == 0:
+		laps += 1
 		plan.clear()
 
 
@@ -1529,7 +1532,7 @@ func _start_move(m: Dictionary, w: World) -> void:
 		if m.is_empty():
 			return
 	_face_move = {}
-	move = w.rules.shape_move(self, m)
+	move = w.foe_rules.shape_move(self, w.rules.shape_move(self, m))
 	_last_move = str(m["id"])
 	_shown[_last_move] = true
 	_slot_wait = 0.0

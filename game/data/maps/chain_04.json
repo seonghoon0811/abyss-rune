@@ -15451,6 +15451,39 @@
    "name": "룬 제단"
   },
   {
+   "id": "n_chain_gas",
+   "type": "reward",
+   "reward": "named",
+   "at": [
+    2224.0,
+    1870.0
+   ],
+   "name": "사냥개 다루는 가스",
+   "mobs": [
+    [
+     "raider",
+     "named",
+     "chain_gas"
+    ],
+    [
+     "chain_hound",
+     ""
+    ],
+    [
+     "chain_hound",
+     ""
+    ],
+    [
+     "chain_hound",
+     ""
+    ],
+    [
+     "chain_hound",
+     ""
+    ]
+   ]
+  },
+  {
    "id": "walk_chain_02_1931",
    "type": "walk",
    "to": "chain_02",

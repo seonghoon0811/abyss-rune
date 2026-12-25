@@ -88,8 +88,27 @@ func test_abbey_has_all_named() -> void:
 
 
 ## 싸우게 두면 저마다 기술을 섞어 쓰고, 중간 보스는 반 꺾이면 2단계 기술을 쓴다.
+## 모두를 넷으로 나눠 따로 돌린다(한 번에 돌리면 5분을 넘는다).
 func test_named_use_their_moves() -> void:
-	for nid: String in default_data().section("named")["foes"]:
+	_use_moves(0)
+
+
+func test_named_use_their_moves_b() -> void:
+	_use_moves(1)
+
+
+func test_named_use_their_moves_c() -> void:
+	_use_moves(2)
+
+
+func test_named_use_their_moves_d() -> void:
+	_use_moves(3)
+
+
+func _use_moves(part: int) -> void:
+	var ids: Array = (default_data().section("named")["foes"] as Dictionary).keys()
+	for n in range(part, ids.size(), 4):
+		var nid: String = ids[n]
 		var w := _world("test_open")
 		var e := _place(w, nid, w.player.pos + Vector2(5, 0))
 		e.wake()

@@ -36,7 +36,7 @@ static var _embers: Dictionary = {}
 
 func setup(kit: EnvKit) -> void:
 	_kit = kit
-	for m: String in ["nm_t_mill", "nm_t_ring", "nm_t_stone", "nm_t_urn", "nm_t_block", "nm_t_bill", "nm_t_wheel", "rock_dark_b", "gk_shard", "mr_keg", "co_slug", "rm_egg", "ae_glob", "sp_blot", "le_cage", "bw_leaf", "ab_shelf", "cp_shard", "lk_lantern", "mine_cart", VIAL, ARROW]:
+	for m: String in ["nm_t_mill", "nm_t_ring", "nm_t_stone", "nm_t_urn", "nm_t_block", "nm_t_bill", "nm_t_wheel", "nm_t_tag", "nm_t_chainfence", "rock_dark_b", "gk_shard", "mr_keg", "co_slug", "rm_egg", "ae_glob", "sp_blot", "le_cage", "bw_leaf", "ab_shelf", "cp_shard", "lk_lantern", "mine_cart", VIAL, ARROW]:
 		_meshes(m)   # 싸움 도중에 불러와 끊기지 않게
 
 
@@ -63,6 +63,9 @@ func launch(eid: int, o: Dictionary, tail := Color(0.8, 0.76, 0.68, 0.6)) -> flo
 	var it := {"id": eid, "node": node, "how": how, "t": 0.0, "hit": delay, "size": size, "yaw": -dir.angle(),
 		"from": Vector3(from.x, float(ts.get("lift", 1.7)), from.y) + Vector3(dir.x, 0.0, dir.y) * float(ts.get("out", 0.0)), "to": Vector3(c.x, float(ts.get("y", 0.25)) * size, c.y), "end": delay + float(ts.get("hold", 0.9)),
 		"axis": Vector3(sin(c.x * 7.1 + c.y), 0.35, cos(c.y * 5.3)).normalized()}
+	for k: String in ["upright", "straight"]:
+		if ts.has(k):
+			it[k] = true
 	if how == "leash":
 		it["dir"] = Vector3(dir.x, 0.0, dir.y)
 		it["far"] = float(ts["far"])
@@ -197,7 +200,7 @@ func _place(it: Dictionary) -> void:
 			var u := clampf((t - hit * 0.45) / maxf(hit * 0.55, 0.01), 0.0, 1.0)
 			n.visible = u > 0.0
 			n.position = to + Vector3.UP * 11.0 * (1.0 - u * u)
-			n.basis = Basis(it["axis"] as Vector3, u * 3.0).scaled(Vector3.ONE * size)
+			n.basis = Basis(it["axis"] as Vector3, 0.0 if it.has("upright") else u * 3.0).scaled(Vector3.ONE * size)   # upright = 꼬챙이째 곧게 내리꽂힌다
 			if left < 0.3:
 				n.position.y = to.y - (0.3 - left) * 2.4 * size
 		"pluck":
@@ -218,6 +221,9 @@ func _place(it: Dictionary) -> void:
 			var u := clampf((t - hit + 0.12) / 0.16, 0.0, 1.0) * clampf(left / 0.35, 0.0, 1.0)
 			n.visible = u > 0.0
 			n.position = Vector3(to.x, (u - 1.0) * 1.3 * size, to.z)
+			if it.has("straight"):   # 판정 줄을 따라 곧게 솟는 것(사슬 담)
+				n.basis = Basis(Vector3.UP, float(it["yaw"])).scaled(Vector3.ONE * size)
+				return
 			var ax: Vector3 = it["axis"]
 			n.basis = (Basis(Vector3.UP, float(it["yaw"]) + PI * 0.5 + ax.x * 0.3) * Basis(Vector3.RIGHT, ax.z * 0.16)).scaled(Vector3.ONE * size)
 		_:

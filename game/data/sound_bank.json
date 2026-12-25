@@ -1,7 +1,7 @@
 {
   "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
-  "count": 1512,
-  "files": 5701,
+  "count": 1525,
+  "files": 5730,
   "sounds": {
     "amb/bed/abbey": {
       "files": [
@@ -25359,6 +25359,204 @@
       "dist": 40,
       "cat": "boss",
       "desc": "바르곤 마지막 이름: 칼을 꽂고 무릎 꿇음 → 제 이름을 부름 → 여섯 관 쪽으로 땅이 갈라짐 → 바깥부터 무너짐"
+    },
+    "boss/rule_hound": {
+      "files": [
+        "res://assets/audio/boss/rule_hound/0.ogg",
+        "res://assets/audio/boss/rule_hound/1.ogg",
+        "res://assets/audio/boss/rule_hound/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "부른 이름: 쇠고리가 맑게 울림 → 불린 개가 받아 짖음"
+    },
+    "boss/rule_hound_lost": {
+      "files": [
+        "res://assets/audio/boss/rule_hound_lost/0.ogg",
+        "res://assets/audio/boss/rule_hound_lost/1.ogg",
+        "res://assets/audio/boss/rule_hound_lost/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "부른 개를 잃음: 목줄이 팽 끊겨 돌바닥에 떨어짐"
+    },
+    "boss/rule_debt": {
+      "files": [
+        "res://assets/audio/boss/rule_debt/0.ogg",
+        "res://assets/audio/boss/rule_debt/1.ogg",
+        "res://assets/audio/boss/rule_debt/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "빚 한 줄: 쇠붓이 책장을 긁음 → 값표가 걸림"
+    },
+    "boss/move_gas_leash": {
+      "files": [
+        "res://assets/audio/boss/move_gas_leash/0.ogg",
+        "res://assets/audio/boss/move_gas_leash/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "가스 목줄 휘감기: 고리를 뒤로 뺌 → 사슬이 차르르 목을 노림 → 장대가 머리 위로 크게 돎"
+    },
+    "boss/move_gas_three": {
+      "files": [
+        "res://assets/audio/boss/move_gas_three/0.ogg",
+        "res://assets/audio/boss/move_gas_three/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "가스 세 번 휘두르기: 오른쪽 왼쪽 빠르게 둘 → 숨을 모아 곧게 내려침"
+    },
+    "boss/move_gas_slam": {
+      "files": [
+        "res://assets/audio/boss/move_gas_slam/0.ogg",
+        "res://assets/audio/boss/move_gas_slam/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "가스 사슬 내리박기: 뛰어오름 → 고리가 땅에 박힘 → 박힌 것을 당겨 뽑아 끌어옴"
+    },
+    "boss/move_gas_hounds": {
+      "files": [
+        "res://assets/audio/boss/move_gas_hounds/0.ogg",
+        "res://assets/audio/boss/move_gas_hounds/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "가스 개 풀기: 걸이에서 고리를 끄름 → 장대로 땅을 침 → 개들이 짖으며 달려 나옴"
+    },
+    "boss/move_gard_whip": {
+      "files": [
+        "res://assets/audio/boss/move_gard_whip/0.ogg",
+        "res://assets/audio/boss/move_gard_whip/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "가르드 사슬 채찍 양쪽: 왼쪽에서 크게 휩쓸고 → 되감아 오른쪽에서, 망토 사슬이 뒤따라 쏟아짐"
+    },
+    "boss/move_gard_price": {
+      "files": [
+        "res://assets/audio/boss/move_gard_price/0.ogg",
+        "res://assets/audio/boss/move_gard_price/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "가르드 값 매기기: 책장을 짚음 → 손을 내릴 때마다 쇠 값표가 위에서 꽂힘"
+    },
+    "boss/move_gard_snare": {
+      "files": [
+        "res://assets/audio/boss/move_gard_snare/0.ogg",
+        "res://assets/audio/boss/move_gard_snare/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "가르드 묶는 사슬: 망토에서 사슬을 뜯음 → 머리 위로 돌림 → 곧게 풀려 땅을 침"
+    },
+    "boss/move_gard_tag": {
+      "files": [
+        "res://assets/audio/boss/move_gard_tag/0.ogg",
+        "res://assets/audio/boss/move_gard_tag/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "가르드 값표 박기: 철퇴로 큰 값표를 땅에 때려 박음 → 쇠판이 울다 터짐"
+    },
+    "boss/move_gard_fence": {
+      "files": [
+        "res://assets/audio/boss/move_gard_fence/0.ogg",
+        "res://assets/audio/boss/move_gard_fence/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "가르드 사슬 담 세우기: 철퇴를 치켜듦 → 땅에 박음 → 사슬이 네 갈래로 솟아 팽팽해짐"
+    },
+    "boss/move_gard_ledger": {
+      "files": [
+        "res://assets/audio/boss/move_gard_ledger/0.ogg",
+        "res://assets/audio/boss/move_gard_ledger/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "가르드 장부 넘기기: 책장이 크게 넘어갈 때마다 밖, 안 → 책을 덮으며 밖"
     }
   }
 }

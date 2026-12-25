@@ -41,13 +41,16 @@ HIT = {
     "nw_spill": [1.1], "nh_push": [1.2, 2.0], "nt_ember": [1.1], "nr_scale": [1.15, 2.05], "nb_cart": [1.35, 2.2], "nd_hunch": [2.1], "nk_butt": [1.05, 1.9], "ng_spit": [1.15], "nf_shelf": [1.4, 2.4],
     "ne_turn": [1.6], "nu_unfold": [1.2, 2.0, 2.9], "nz_hand": [1.1, 1.4, 1.7, 2.0, 2.3], "nz_gear": [1.2, 1.9, 2.8], "nz_dial": [1.4, 2.15, 2.8, 3.35], "nl_pull": [1.1, 1.45, 1.8, 2.15],
     "ho_whistle": [1.6], "sx_cans": [1.1, 1.5, 1.9], "bk_scab": [0.95, 1.8], "xn_twice": [1.05, 2.1],
+    # 새 땅의 이름 있는 적(tools/anim/land_clips.gd)
+    "qg_leash": [1.05, 1.95], "qg_three": [0.9, 1.45, 2.15], "qg_slam": [1.2, 2.0], "qg_loose": [1.25],
+    "qx_whip": [0.95, 1.75], "qx_price": [1.1, 1.7, 2.3], "qx_snare": [1.15], "qx_fence": [1.5], "qx_ledger": [1.3, 2.2, 3.1], "qx_tag": [1.1, 1.95],
     "ns_line": [1.15], "ns_sweep": [0.95, 1.65], "ns_stamp": [1.25, 1.95], "ns_rule": [1.2, 2.0, 2.8],   # 공방의 제7호
 }
 
-CLIPS = {"ns": "gt", "qt": "mr", "qu": "lk", "qd": "g", "qs": "lk", "qp": "gt", "qh": "mr", "qc": "g", "qi": "lk", "qa": "lk", "qm": "mr", "qr": "gt", "qo": "lk", "qk": "g",
+CLIPS = {"qg": "mr", "qx": "mr", "ns": "gt", "qt": "mr", "qu": "lk", "qd": "g", "qs": "lk", "qp": "gt", "qh": "mr", "qc": "g", "qi": "lk", "qa": "lk", "qm": "mr", "qr": "gt", "qo": "lk", "qk": "g",
          "pd": "g", "pm": "mr", "pb": "mr", "px": "lk", "po": "lk", "nr": "mr", "nh": "mr", "nb": "mr", "nd": "gt", "ng": "mr", "nw": "lk", "nt": "lk", "nk": "gt", "nf": "gt",
          "g": "g", "gf": "g", "mr": "mr", "mf": "mr", "lk": "lk", "lf": "lk", "wd": "g", "wo": "mr"}
-RUNS = {"ns": "ns_run", "qt": "qt_run", "qu": "qu_run", "qd": "qd_run", "qs": "qs_run", "qp": "qp_run", "qh": "qh_run", "qc": "qc_run", "qi": "qi_run", "qa": "qa_run", "qm": "qm_run", "qr": "qr_run", "qo": "qo_run", "qk": "qk_run",
+RUNS = {"qg": "qg_run", "qx": "qx_run", "ns": "ns_run", "qt": "qt_run", "qu": "qu_run", "qd": "qd_run", "qs": "qs_run", "qp": "qp_run", "qh": "qh_run", "qc": "qc_run", "qi": "qi_run", "qa": "qa_run", "qm": "qm_run", "qr": "qr_run", "qo": "qo_run", "qk": "qk_run",
         "pd": "pd_run", "pm": "pm_run", "pb": "pb_run", "px": "px_run", "po": "po_run", "nr": "nr_run", "nh": "nh_run", "nb": "nb_run", "nd": "nd_run", "ng": "ng_run", "nw": "nw_run", "nt": "nt_run", "nk": "nk_run", "nf": "nf_run",
         "wd": "wd_run", "wo": "wo_run"}   # 맞고 쓰러지는 몸짓은 빌리고 달리기는 제 것
 
@@ -93,10 +96,12 @@ MANNER = {
     "twice_dead": [("qd", 1.5, "press3 circle2 stare2", {"stare": "qd_look"})],   # 고개가 꺾였다 돌아옴
     "survey_chief": [("qs", 1.7, "circle3 press2 stare3", {"stare": "qs_look"}), ("qs", 2.0, "press3 circle3 stare1", {"stare": "qs_look"})],   # 가늠 고리로 자리를 잼
     "link_eater": [("qk", 1.5, "press3 circle2 stare2", {"stare": "qk_look"})],   # 사슬을 씹음
+    "chain_gas": [("qg", 2.0, "circle4 look2 back1 press1", {"look": "qg_look"})],   # 개들 틈에서 돌며 장대로 짚어 부름
+    "chain_gard": [("qx", 1.5, "press2 stare3 circle2", {"stare": "qx_look"}), ("qx", 2.0, "press3 circle2 stare1", {"stare": "qx_look"})],   # 훑어보고 값을 적음
     "vt_seven": [("ns", 1.3, "press3 circle1 stare3", {"stare": "ns_look"})],   # 문 앞을 비우지 않고 막아 서서 손을 내밂
 }
 
-OWN_GAIT = {"mn_tol", "fuse_odd", "twice_dead", "survey_chief", "wall_palm", "debt_hard", "coffin_man", "tower_ion", "ash_har", "last_miner", "fort_roen", "net_ferry", "link_eater",
+OWN_GAIT = {"chain_gas", "chain_gard", "mn_tol", "fuse_odd", "twice_dead", "survey_chief", "wall_palm", "debt_hard", "coffin_man", "tower_ion", "ash_har", "last_miner", "fort_roen", "net_ferry", "link_eater",
             "abbey_dor", "abbey_moog", "bren", "wax_priest", "orban", "bw_rok", "bw_hana", "bw_berka", "bw_scrap", "bw_gnaw", "bw_well", "bw_torv", "bw_harok", "bw_deed", "vt_seven"}   # 서기와 걸음도 제 것
 F4 = "gf_flail"
 
@@ -167,6 +172,8 @@ MOVES = {
     "bw_seon": own(seon_turn="ne_turn"), "bw_lian": own(lian_pull="nl_pull"), "bw_oth": own(oth_whistle="ho_whistle"), "bw_order": own(order_unfold="nu_unfold"),
     "bw_wind": own(wind_hand="nz_hand", wind_gear="nz_gear", wind_dial="nz_dial"), "lv_sien": own(sn_cans="sx_cans"), "lv_berhan": own(bh_scabbard="bk_scab"), "xbow_ned": own(ned_interest="xn_twice"),
     "link_eater": own(link_ball="qk_ball", link_roll="qk_roll", link_burst="qk_burst"),
+    "chain_gas": own(gas_leash="qg_leash", gas_three="qg_three", gas_slam="qg_slam", gas_hounds="qg_loose"),
+    "chain_gard": own(gard_whip="qx_whip", gard_price="qx_price", gard_snare="qx_snare", gard_tag="qx_tag", gard_fence="qx_fence", gard_ledger="qx_ledger"),
     "vt_seven": own(seven_line="ns_line", seven_sweep="ns_sweep", seven_stamp="ns_stamp", seven_rule="ns_rule"),
 }
 

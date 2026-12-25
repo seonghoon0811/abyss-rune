@@ -116,7 +116,7 @@ func tier(lv: int) -> Dictionary:
 
 ## 지금 켜져도 되나. 된다고 하면 바로 켜진 수에 넣는다(같은 칸에 둘이 넘치지 않게).
 func ask(e: Enemy, w: World) -> bool:
-	if not on_screen(e.pos, w.player.pos):
+	if not on_screen(e.pos, w.player.pos) or not w.foe_rules.may(e):
 		return false
 	_asking.append(e)
 	var c := tier(w.player.level)

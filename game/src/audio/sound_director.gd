@@ -789,6 +789,8 @@ func vo(what: String, cls: String = "") -> String:
 ## 표로 처리하는 소식(g1.3.429): 소식 → [소리 이름, 같은 소식 최소 간격(초), 크기 dB]. 자리는 소식의 pos·at·to·from·pts[0]·path[0] 순으로 찾고,
 ## 없으면 화면 소리. 퀘스트·무기 바꾸기·룬 변형·패시브 발동·던전 규칙·망루 등 소리가 없던 소식들(tools/audio/r_events.py).
 const EVENT_SND := {
+	# 이름 있는 적의 규칙(FoeRules, r_chain.py): 부른 이름 · 빚 장부
+	&"hound_called": ["boss/rule_hound", 0.5, 0.0], &"hound_lost": ["boss/rule_hound_lost", 0.5, 0.0], &"debt_line": ["boss/rule_debt", 0.15, 0.0],
 	&"quest_step": ["ui/quest_step", 0.5, 0.0], &"quest_done": ["ui/quest_done", 0.5, 0.0], &"quest_paid": ["ui/quest_paid", 0.5, 0.0],
 	&"quest_line": ["ui/quest_line", 1.5, 0.0], &"glyph_gained": ["ui/glyph_gained", 0.5, 0.0], &"lantern_rune": ["ui/glyph_gained", 0.5, 0.0],
 	&"threshold_zone": ["ui/threshold_warn", 3.0, 0.0], &"threshold_exit": ["ui/threshold_clear", 3.0, 0.0],

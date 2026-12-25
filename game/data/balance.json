@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.681",
+  "version": "g1.3.690",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -70939,6 +70939,638 @@
             }
           ]
         }
+      },
+      "chain_gas": {
+        "manner": {
+          "turn": 3.4,
+          "walk_in": 4.5,
+          "gest_t": 1.2,
+          "reel": {
+            "at": 0.09,
+            "win": 1.6,
+            "cd": 6.0,
+            "t": 0.8,
+            "back": 1.2,
+            "gest": "mr_reel"
+          },
+          "clips": {
+            "run": "qg_run",
+            "fall": "mr_fall",
+            "kneel": "mr_kneel",
+            "end": "mr_end"
+          },
+          "phases": [
+            {
+              "loco": "qg",
+              "speed": 2.0,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "circle",
+                  4
+                ],
+                [
+                  "look",
+                  2
+                ],
+                [
+                  "back",
+                  1
+                ],
+                [
+                  "press",
+                  1
+                ]
+              ],
+              "gest": {
+                "look": "qg_look"
+              }
+            }
+          ]
+        },
+        "gaits": [
+          "qg"
+        ],
+        "anims": {
+          "gas_leash": [
+            [
+              0.0,
+              "qg_leash",
+              1.0,
+              0.0
+            ],
+            [
+              1.07,
+              "qg_leash",
+              1.0,
+              -1
+            ],
+            [
+              1.97,
+              "qg_leash",
+              1.0,
+              -1
+            ]
+          ],
+          "gas_three": [
+            [
+              0.0,
+              "qg_three",
+              1.0,
+              0.0
+            ],
+            [
+              0.92,
+              "qg_three",
+              1.0,
+              -1
+            ],
+            [
+              1.47,
+              "qg_three",
+              1.0,
+              -1
+            ],
+            [
+              2.17,
+              "qg_three",
+              1.0,
+              -1
+            ]
+          ],
+          "gas_slam": [
+            [
+              0.0,
+              "qg_slam",
+              1.0,
+              0.0
+            ],
+            [
+              1.22,
+              "qg_slam",
+              1.0,
+              -1
+            ],
+            [
+              2.02,
+              "qg_slam",
+              1.0,
+              -1
+            ]
+          ],
+          "gas_hounds": [
+            [
+              0.0,
+              "qg_loose",
+              1.0,
+              0.0
+            ],
+            [
+              1.27,
+              "qg_loose",
+              1.0,
+              -1
+            ]
+          ]
+        },
+        "name": "사냥개 다루는 가스",
+        "relic": "leashes",
+        "kind": "raider",
+        "tier": "named",
+        "moves": [
+          "gas_leash",
+          "gas_three",
+          "gas_slam",
+          "gas_hounds"
+        ],
+        "tint": [
+          0.92,
+          0.84,
+          0.74
+        ],
+        "build": {
+          "wide": 1.0,
+          "tall": 1.06,
+          "hunch": 14,
+          "skull": 0.96,
+          "shoulder": 0.03
+        },
+        "cap": "muzzle",
+        "held": "catchpole",
+        "scale": 1.48,
+        "relic_fit": [
+          0.0,
+          0.0,
+          0.82
+        ],
+        "lines": {
+          "spot": "사흘을 굶겼다. 뼈까지 남기지 마라.",
+          "half": "이 멍청한 것들아, 목을 물라고! 목을!",
+          "death": "안 돼… 나다, 나라고… 물지 마…"
+        },
+        "seq": {
+          "gap": [
+            1.1,
+            2.0
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "gas_leash",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "gas_three",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "gas_slam",
+                    1
+                  ],
+                  [
+                    "gas_leash",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "gas_hounds",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "",
+              "open": "gas_hounds",
+              "gap": [
+                0.9,
+                1.6
+              ],
+              "bar": [
+                [
+                  [
+                    "gas_three",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "gas_leash",
+                    1
+                  ],
+                  [
+                    "gas_slam",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "gas_slam",
+                    1
+                  ],
+                  [
+                    "gas_three",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "gas_hounds",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        },
+        "heart": [
+          "hunt",
+          "spine_03",
+          [
+            0.0,
+            1.4,
+            0.3
+          ],
+          [
+            45,
+            0
+          ],
+          0.24
+        ]
+      },
+      "chain_gard": {
+        "manner": {
+          "turn": 3.4,
+          "walk_in": 4.5,
+          "gest_t": 1.2,
+          "reel": {
+            "at": 0.09,
+            "win": 1.6,
+            "cd": 6.0,
+            "t": 0.8,
+            "back": 1.2,
+            "gest": "mr_reel"
+          },
+          "clips": {
+            "run": "qx_run",
+            "fall": "mr_fall",
+            "kneel": "mr_kneel",
+            "end": "mr_end"
+          },
+          "phases": [
+            {
+              "loco": "qx",
+              "speed": 1.5,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "press",
+                  2
+                ],
+                [
+                  "stare",
+                  3
+                ],
+                [
+                  "circle",
+                  2
+                ]
+              ],
+              "gest": {
+                "stare": "qx_look"
+              }
+            },
+            {
+              "loco": "qx",
+              "speed": 2.0,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "press",
+                  3
+                ],
+                [
+                  "circle",
+                  2
+                ],
+                [
+                  "stare",
+                  1
+                ]
+              ],
+              "gest": {
+                "stare": "qx_look"
+              }
+            }
+          ]
+        },
+        "gaits": [
+          "qx"
+        ],
+        "anims": {
+          "gard_whip": [
+            [
+              0.0,
+              "qx_whip",
+              1.0,
+              0.0
+            ],
+            [
+              0.97,
+              "qx_whip",
+              1.0,
+              -1
+            ],
+            [
+              1.77,
+              "qx_whip",
+              1.0,
+              -1
+            ]
+          ],
+          "gard_price": [
+            [
+              0.0,
+              "qx_price",
+              1.0,
+              0.0
+            ],
+            [
+              1.12,
+              "qx_price",
+              1.0,
+              -1
+            ],
+            [
+              1.72,
+              "qx_price",
+              1.0,
+              -1
+            ],
+            [
+              2.32,
+              "qx_price",
+              1.0,
+              -1
+            ]
+          ],
+          "gard_snare": [
+            [
+              0.0,
+              "qx_snare",
+              1.0,
+              0.0
+            ],
+            [
+              1.17,
+              "qx_snare",
+              1.0,
+              -1
+            ]
+          ],
+          "gard_tag": [
+            [
+              0.0,
+              "qx_tag",
+              1.0,
+              0.0
+            ],
+            [
+              1.12,
+              "qx_tag",
+              1.0,
+              -1
+            ],
+            [
+              1.97,
+              "qx_tag",
+              1.0,
+              -1
+            ]
+          ],
+          "gard_fence": [
+            [
+              0.0,
+              "qx_fence",
+              1.0,
+              0.0
+            ],
+            [
+              1.52,
+              "qx_fence",
+              1.0,
+              -1
+            ]
+          ],
+          "gard_ledger": [
+            [
+              0.0,
+              "qx_ledger",
+              1.0,
+              0.0
+            ],
+            [
+              1.32,
+              "qx_ledger",
+              1.0,
+              -1
+            ],
+            [
+              2.22,
+              "qx_ledger",
+              1.0,
+              -1
+            ],
+            [
+              3.12,
+              "qx_ledger",
+              1.0,
+              -1
+            ]
+          ]
+        },
+        "name": "사슬 왕 가르드",
+        "relic": "chaincape",
+        "kind": "slaver",
+        "tier": "mid",
+        "moves": [
+          "gard_whip",
+          "gard_price",
+          "gard_snare",
+          "gard_tag",
+          "gard_fence",
+          "gard_ledger"
+        ],
+        "tint": [
+          0.86,
+          0.8,
+          0.78
+        ],
+        "build": {
+          "wide": 1.14,
+          "tall": 1.06,
+          "chest": 1.22,
+          "hunch": -6,
+          "shoulder": 0.06
+        },
+        "cap": "tagcrown",
+        "held": "padlock",
+        "scale": 1.56,
+        "relic_fit": [
+          0.0,
+          0.0,
+          0.92
+        ],
+        "keeper": true,
+        "flees": true,
+        "hp_k": 1.25,
+        "lines": {
+          "spot": "팔 하나에 룬 둘, 등은 넷. 너는 뼈 값만 쳐 주마.",
+          "half": "내 물건에 흠을 내? 네 가죽으로 갚아라!",
+          "death": "잠깐, 잠깐! 값을 불러, 얼마든 줄 테니!"
+        },
+        "seq": {
+          "gap": [
+            1.1,
+            2.0
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "gard_whip",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "gard_price",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "gard_tag",
+                    1
+                  ],
+                  [
+                    "gard_snare",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "gard_whip",
+                    1
+                  ],
+                  [
+                    "gard_snare",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "gard_tag",
+                    1
+                  ],
+                  [
+                    "gard_price",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "",
+              "open": "gard_fence",
+              "gap": [
+                0.9,
+                1.6
+              ],
+              "bar": [
+                [
+                  [
+                    "gard_whip",
+                    1
+                  ],
+                  [
+                    "gard_tag",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "gard_ledger",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "gard_snare",
+                    1
+                  ],
+                  [
+                    "gard_price",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "gard_tag",
+                    1
+                  ],
+                  [
+                    "gard_whip",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "gard_fence",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        },
+        "heart": [
+          "chain",
+          "spine_03",
+          [
+            0.0,
+            1.46,
+            0.32
+          ],
+          [
+            45,
+            0
+          ],
+          0.3
+        ]
       }
     },
     "moves": {
@@ -89950,6 +90582,698 @@
             0
           ]
         ]
+      },
+      "gas_leash": {
+        "name": "목줄 휘감기",
+        "time": 2.7,
+        "range": [
+          2,
+          9
+        ],
+        "weight": 3,
+        "cd": 6,
+        "turn": 3.0,
+        "strikes": [
+          {
+            "t": 1.05,
+            "lead": 0.8,
+            "shape": "line",
+            "length": 6.5,
+            "width": 1.3,
+            "dmg": 0.8,
+            "fx": "chainlash"
+          },
+          {
+            "t": 1.95,
+            "lead": 0.85,
+            "shape": "ring",
+            "r0": 2.0,
+            "r": 5.2,
+            "dmg": 0.9,
+            "fx": "ring"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "qg_leash",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "qg_leash",
+            1.0,
+            0
+          ]
+        ],
+        "path": [
+          [
+            0.1,
+            0.8,
+            "in",
+            1.2
+          ]
+        ]
+      },
+      "gas_three": {
+        "name": "세 번 휘두르기",
+        "time": 3.0,
+        "range": [
+          0,
+          5
+        ],
+        "weight": 3,
+        "cd": 5,
+        "turn": 4.0,
+        "strikes": [
+          {
+            "t": 0.9,
+            "lead": 0.8,
+            "shape": "cone",
+            "length": 3.8,
+            "angle": 110,
+            "dmg": 0.7,
+            "fx": "swipe",
+            "ang": -25
+          },
+          {
+            "t": 1.45,
+            "lead": 0.8,
+            "shape": "cone",
+            "length": 3.8,
+            "angle": 110,
+            "dmg": 0.7,
+            "fx": "swipe",
+            "ang": 25
+          },
+          {
+            "t": 2.15,
+            "lead": 0.85,
+            "shape": "line",
+            "length": 4.8,
+            "width": 1.7,
+            "dmg": 1.0,
+            "fx": "slam"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "qg_three",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "qg_three",
+            1.0,
+            0
+          ]
+        ],
+        "path": [
+          [
+            0.1,
+            0.65,
+            "in",
+            1.0
+          ],
+          [
+            1.05,
+            1.35,
+            "in",
+            0.8
+          ],
+          [
+            1.6,
+            2.05,
+            "in",
+            1.0
+          ]
+        ]
+      },
+      "gas_slam": {
+        "name": "사슬 내리박기",
+        "time": 2.8,
+        "range": [
+          0,
+          7
+        ],
+        "weight": 3,
+        "cd": 7,
+        "turn": 3.0,
+        "strikes": [
+          {
+            "t": 1.2,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 1.9,
+            "dmg": 1.0,
+            "fx": "slam",
+            "at": 2.6
+          },
+          {
+            "t": 2.0,
+            "lead": 0.8,
+            "shape": "line",
+            "length": 4.6,
+            "width": 1.5,
+            "dmg": 0.8,
+            "fx": "chainlash",
+            "same": true
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "qg_slam",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "qg_slam",
+            1.0,
+            0
+          ]
+        ],
+        "path": [
+          [
+            0.1,
+            0.75,
+            "in",
+            1.6
+          ],
+          [
+            1.6,
+            1.95,
+            "out",
+            1.0
+          ]
+        ]
+      },
+      "gas_hounds": {
+        "name": "개 풀기",
+        "time": 2.4,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 2,
+        "cd": 16,
+        "turn": 3.0,
+        "strikes": [
+          {
+            "t": 1.25,
+            "lead": 0.85,
+            "shape": "circle",
+            "r": 2.0,
+            "dmg": 0.6,
+            "fx": "slam"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "qg_loose",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "qg_loose",
+            1.0,
+            0
+          ]
+        ],
+        "path": [
+          [
+            0.1,
+            0.7,
+            "out",
+            1.6
+          ]
+        ],
+        "acts": [
+          {
+            "t": 0.3,
+            "do": "say",
+            "when": "whistle"
+          },
+          {
+            "t": 1.2,
+            "do": "summon",
+            "kind": "chain_hound",
+            "n": 2,
+            "r": 4,
+            "cap": 3
+          }
+        ]
+      },
+      "gard_whip": {
+        "name": "사슬 채찍 양쪽",
+        "time": 2.8,
+        "range": [
+          0,
+          6
+        ],
+        "weight": 3,
+        "cd": 5,
+        "turn": 3.0,
+        "strikes": [
+          {
+            "t": 0.95,
+            "lead": 0.8,
+            "shape": "cone",
+            "length": 5.6,
+            "angle": 120,
+            "dmg": 0.8,
+            "fx": "chainlash",
+            "ang": -35
+          },
+          {
+            "t": 1.75,
+            "lead": 0.8,
+            "shape": "cone",
+            "length": 5.6,
+            "angle": 120,
+            "dmg": 0.9,
+            "fx": "chainlash",
+            "ang": 35
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "qx_whip",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "qx_whip",
+            1.0,
+            0
+          ]
+        ],
+        "path": [
+          [
+            0.1,
+            0.7,
+            "in",
+            1.0
+          ],
+          [
+            1.2,
+            1.6,
+            "in",
+            0.9
+          ]
+        ]
+      },
+      "gard_price": {
+        "name": "값 매기기",
+        "time": 3.1,
+        "range": [
+          0,
+          14
+        ],
+        "weight": 3,
+        "cd": 8,
+        "turn": 3.0,
+        "strikes": [
+          {
+            "t": 1.1,
+            "lead": 0.85,
+            "shape": "circle",
+            "r": 1.6,
+            "dmg": 0.6,
+            "fx": "slam",
+            "on": "player",
+            "toss": {
+              "mesh": "nm_t_tag",
+              "how": "drop",
+              "size": 0.8,
+              "hold": 0.5,
+              "y": 0.0,
+              "upright": true
+            }
+          },
+          {
+            "t": 1.7,
+            "lead": 0.85,
+            "shape": "circle",
+            "r": 1.6,
+            "dmg": 0.6,
+            "fx": "slam",
+            "on": "player",
+            "toss": {
+              "mesh": "nm_t_tag",
+              "how": "drop",
+              "size": 1.0,
+              "hold": 0.5,
+              "y": 0.0,
+              "upright": true
+            }
+          },
+          {
+            "t": 2.3,
+            "lead": 0.85,
+            "shape": "circle",
+            "r": 2.3,
+            "dmg": 0.9,
+            "fx": "slam",
+            "on": "player",
+            "toss": {
+              "mesh": "nm_t_tag",
+              "how": "drop",
+              "size": 1.2000000000000002,
+              "hold": 0.5,
+              "y": 0.0,
+              "upright": true
+            }
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "qx_price",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "qx_price",
+            1.0,
+            0
+          ]
+        ],
+        "path": [
+          [
+            1.3,
+            1.65,
+            "left",
+            0.7
+          ],
+          [
+            1.85,
+            2.2,
+            "right",
+            0.7
+          ]
+        ]
+      },
+      "gard_snare": {
+        "name": "묶는 사슬",
+        "time": 2.4,
+        "range": [
+          0,
+          11
+        ],
+        "weight": 3,
+        "cd": 8,
+        "turn": 3.0,
+        "strikes": [
+          {
+            "t": 1.15,
+            "lead": 0.85,
+            "shape": "line",
+            "length": 10.5,
+            "width": 1.2,
+            "dmg": 0.6,
+            "fx": "chainlash",
+            "slow": 0.25,
+            "linger": 2.0,
+            "tick": 0.5
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "qx_snare",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "qx_snare",
+            1.0,
+            0
+          ]
+        ],
+        "path": [
+          [
+            0.1,
+            0.8,
+            "out",
+            0.8
+          ]
+        ]
+      },
+      "gard_tag": {
+        "name": "값표 박기",
+        "time": 2.6,
+        "range": [
+          0,
+          6
+        ],
+        "weight": 2,
+        "cd": 7,
+        "turn": 3.0,
+        "strikes": [
+          {
+            "t": 1.1,
+            "lead": 0.85,
+            "shape": "circle",
+            "r": 1.9,
+            "dmg": 0.8,
+            "fx": "slam",
+            "at": 2.4,
+            "toss": {
+              "mesh": "nm_t_tag",
+              "how": "rise",
+              "size": 1.5,
+              "hold": 0.95,
+              "straight": true
+            }
+          },
+          {
+            "t": 1.95,
+            "lead": 0.85,
+            "shape": "circle",
+            "r": 3.0,
+            "dmg": 1.1,
+            "fx": "erupt",
+            "at": 2.4,
+            "same": true
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "qx_tag",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "qx_tag",
+            1.0,
+            0
+          ]
+        ],
+        "path": [
+          [
+            0.1,
+            0.75,
+            "in",
+            1.4
+          ],
+          [
+            1.35,
+            1.8,
+            "out",
+            1.4
+          ]
+        ]
+      },
+      "gard_fence": {
+        "name": "사슬 담 세우기",
+        "time": 3.0,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 2,
+        "cd": 14,
+        "turn": 2.0,
+        "strikes": [
+          {
+            "t": 1.5,
+            "lead": 1.1,
+            "shape": "line",
+            "length": 7.0,
+            "width": 0.9,
+            "dmg": 0.7,
+            "fx": "chainlash",
+            "ang": 45,
+            "linger": 4.5,
+            "tick": 0.75,
+            "toss": {
+              "mesh": "nm_t_chainfence",
+              "how": "rise",
+              "size": 1.0,
+              "hold": 5.0,
+              "straight": true
+            }
+          },
+          {
+            "t": 1.5,
+            "lead": 1.1,
+            "shape": "line",
+            "length": 7.0,
+            "width": 0.9,
+            "dmg": 0.7,
+            "fx": "chainlash",
+            "ang": 135,
+            "linger": 4.5,
+            "tick": 0.75,
+            "toss": {
+              "mesh": "nm_t_chainfence",
+              "how": "rise",
+              "size": 1.0,
+              "hold": 5.0,
+              "straight": true
+            }
+          },
+          {
+            "t": 1.5,
+            "lead": 1.1,
+            "shape": "line",
+            "length": 7.0,
+            "width": 0.9,
+            "dmg": 0.7,
+            "fx": "chainlash",
+            "ang": 225,
+            "linger": 4.5,
+            "tick": 0.75,
+            "toss": {
+              "mesh": "nm_t_chainfence",
+              "how": "rise",
+              "size": 1.0,
+              "hold": 5.0,
+              "straight": true
+            }
+          },
+          {
+            "t": 1.5,
+            "lead": 1.1,
+            "shape": "line",
+            "length": 7.0,
+            "width": 0.9,
+            "dmg": 0.7,
+            "fx": "chainlash",
+            "ang": 315,
+            "linger": 4.5,
+            "tick": 0.75,
+            "toss": {
+              "mesh": "nm_t_chainfence",
+              "how": "rise",
+              "size": 1.0,
+              "hold": 5.0,
+              "straight": true
+            }
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "qx_fence",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "qx_fence",
+            1.0,
+            0
+          ]
+        ],
+        "phase": 2
+      },
+      "gard_ledger": {
+        "name": "장부 넘기기",
+        "time": 4.0,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 3,
+        "cd": 16,
+        "turn": 2.0,
+        "strikes": [
+          {
+            "t": 1.3,
+            "lead": 0.95,
+            "shape": "ring",
+            "r0": 4.0,
+            "r": 9.5,
+            "dmg": 0.9,
+            "fx": "ring"
+          },
+          {
+            "t": 2.2,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 4.4,
+            "dmg": 0.9,
+            "fx": "slam"
+          },
+          {
+            "t": 3.1,
+            "lead": 0.9,
+            "shape": "ring",
+            "r0": 4.0,
+            "r": 9.5,
+            "dmg": 1.0,
+            "fx": "ring"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "qx_ledger",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "qx_ledger",
+            1.0,
+            0
+          ]
+        ],
+        "phase": 2
       }
     },
     "posts": {
@@ -90001,6 +91325,80 @@
       },
       "rift_02_f2": {
         "e13": "survey_chief"
+      }
+    },
+    "rules": {
+      "chain_gas": {
+        "names": {
+          "kind": "chain_hound",
+          "r": 26.0,
+          "first": 1.5,
+          "every": 1.6,
+          "hold": 3.4,
+          "stun": 5.0,
+          "cry": ", 물어!",
+          "list": [
+            [
+              "누렁이",
+              [
+                1.0,
+                0.72,
+                0.2
+              ]
+            ],
+            [
+              "흰코",
+              [
+                0.95,
+                0.95,
+                0.9
+              ]
+            ],
+            [
+              "쑥대",
+              [
+                0.3,
+                0.85,
+                0.7
+              ]
+            ],
+            [
+              "보라",
+              [
+                0.7,
+                0.5,
+                1.0
+              ]
+            ],
+            [
+              "이끼",
+              [
+                0.45,
+                0.8,
+                0.3
+              ]
+            ],
+            [
+              "달무리",
+              [
+                0.45,
+                0.62,
+                1.0
+              ]
+            ]
+          ]
+        }
+      },
+      "chain_gard": {
+        "debt": {
+          "move": "gard_ledger",
+          "full": 5,
+          "off": 2,
+          "max": 3,
+          "again": 15.0,
+          "tear": 4,
+          "slow": 0.2
+        }
       }
     }
   },

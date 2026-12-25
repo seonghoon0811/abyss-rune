@@ -117,6 +117,8 @@ func _run(bal: Dictionary, input: Dictionary, seed_value: int) -> Dictionary:
 		w.give_moves(e)
 	e.hp_max *= _slow
 	e.hp = e.hp_max
+	if named:   # 시험 평지의 출구를 밟으면 지도가 다시 열려 적과 떨어진다(600초 멈춤)
+		w.map.markers.clear()
 	var ring := (pl.pos + e.pos) * 0.5
 	pl.set_level(lv, 0.0)
 	g.flags["sera_gift"] = true
@@ -234,6 +236,10 @@ func _run(bal: Dictionary, input: Dictionary, seed_value: int) -> Dictionary:
 				&"boss_phase":
 					(out["phases"] as Array).append(snappedf(w.time - ph_t, 0.1))
 					ph_t = w.time
+				&"debt_line":   # 가르드의 빚 장부: 어떻게 바뀌었나마다 몇 번, 가장 많이 적힌 줄
+					var debt: Dictionary = out.get_or_add("debt", {"top": 0})
+					debt[ev["how"]] = int(debt.get(ev["how"], 0)) + 1
+					debt["top"] = maxi(int(debt["top"]), int(ev["n"]))
 				&"relay_lit":
 					lit = true
 				&"relay_bell":

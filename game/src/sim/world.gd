@@ -77,6 +77,7 @@ var flags: Dictionary = {}
 var _due: Array[Dictionary] = []      ## 조건(need)을 기다리는 무리 — 조건이 켜지면 그 자리에 선다
 var _locked_hint_t := -99.0
 var rules := BossRules.new()           ## 그 싸움에만 있는 규칙(기획서 18)
+var foe_rules := FoeRules.new()        ## 이름 있는 적의 것
 var hordes := Hordes.new()            ## 몰려오는 떼(g1.3.211)
 var laws := DeepLaws.new()           ## 깊은 던전 넷의 하나뿐인 규칙
 var bells := CryptBells.new()         ## 묘소의 종(g1.3.336)
@@ -190,6 +191,7 @@ static func release_made() -> void:
 			old.quests = null
 			old.tale = null
 			old.rules = null
+			old.foe_rules = null
 			old.uniq = null
 			old.device = null
 			old.thr.drop()   # g1.3.340: 레벨 문턱도 세계를 쥐고 있어 하나도 안 풀렸다(전체 시험이 자동 검사 기계를 메모리로 껐다)
@@ -490,6 +492,7 @@ func step(cmd: PlayerCmd) -> void:
 	bells.tick(self)
 	laws.tick(self)
 	rules.tick(dt)
+	foe_rules.tick(dt)
 	tick += 1
 	time = float(tick) * dt
 	if _pending_map != "" and not travel_waiting():
@@ -755,6 +758,7 @@ func load_map(map_id: String, arrive := Vector2.INF) -> void:
 	_pending_restore = false
 	_stash.erase(map.id)
 	rules.load_map(self)
+	foe_rules.load_map(self)
 	_exit_cool = 1.0
 	exit_want = ""
 	_exit_hint = ""
@@ -4622,6 +4626,7 @@ func _resolve_order(eid: int, o: Dictionary) -> void:
 	var landed := order_hits(o, player.pos, player.radius) and player.take_hit(float(o["dmg"]) * in_k(enemy_by_id(eid)) * dot_k * rules.blow_k(enemy_by_id(eid)), foe_lv(eid), _hit_from(o, eid))
 	events.push(&"boss_strike", {"id": eid, "o": o, "landed": landed})
 	rules.on_strike(enemy_by_id(eid), o)
+	foe_rules.struck(enemy_by_id(eid), o, landed)
 	laws.foe_struck(self, enemy_by_id(eid), o)
 	if landed and float(o.get("snare", 0.0)) > 0.0:
 		player.snare(float(o["snare"]))

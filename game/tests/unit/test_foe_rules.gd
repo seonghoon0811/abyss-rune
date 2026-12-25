@@ -1,0 +1,137 @@
+extends TestCase
+## 이름 있는 적의 그 싸움에만 있는 규칙(FoeRules, g1.3.690): 가스의 부른 이름, 가르드의 빚 장부.
+
+
+func _world() -> World:
+	World.spawn_default = false
+	var w := World.new(default_data(), 7, "bulwark_top")
+	w.player.hp_max = 1e7
+	w.player.hp = 1e7
+	return w
+
+
+func _named(w: World, nid: String, at: Vector2) -> Enemy:
+	var nd := w.data.section("named")
+	var foe: Dictionary = nd["foes"][nid]
+	var e := w.add_enemy(str(foe["kind"]), at)
+	e.apply_named(nid, foe, nd["tiers"][str(foe["tier"])])
+	w.give_moves(e)
+	e.hp_max = 1e7
+	e.hp = 1e7
+	e.wake()
+	return e
+
+
+func _run(w: World, sec: float, each := Callable()) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for i in roundi(sec / w.dt):
+		w.step(PlayerCmd.new())
+		if each.is_valid():
+			each.call()
+		out.append_array(w.events.drain())
+	return out
+
+
+func _of(evs: Array[Dictionary], kind: StringName) -> Array[Dictionary]:
+	return evs.filter(func(ev: Dictionary) -> bool: return ev["kind"] == kind)
+
+
+func _gas_pack(w: World) -> Array:
+	var at := w.player.pos
+	var gas := _named(w, "chain_gas", at + Vector2(6.0, 0.0))
+	var dogs: Array[Enemy] = []
+	for i in 4:
+		var d := w.add_enemy("chain_hound", at + Vector2(5.0, -3.0 + 2.0 * i))
+		d.hp_max = 1e6
+		d.hp = 1e6
+		d.wake()
+		dogs.append(d)
+	return [gas, dogs]
+
+
+## 이름이 불린 개만 문다. 다른 개의 이름은 차례로 다 불린다.
+func test_only_called_hound_bites() -> void:
+	var w := _world()
+	var dogs: Array = _gas_pack(w)[1]
+	var bad := [0]
+	var began := {}
+	var evs := _run(w, 30.0, func() -> void:
+		for d: Enemy in dogs:
+			var on := d.state in [Enemy.State.WINDUP, Enemy.State.MOVE]
+			if on and not began.has(d.id):
+				began[d.id] = true
+				if d != w.foe_rules.called:
+					bad[0] += 1
+			elif not on:
+				began.erase(d.id))
+	var calls := _of(evs, &"hound_called")
+	var who := {}
+	for c in calls:
+		who[int(c["n"])] = true
+		check(str(c["text"]).ends_with(", 물어!"), "이름을 부른다: %s" % c["text"])
+	var tags := {}
+	for d in _of(evs, &"hound_named"):
+		tags[int(d["n"])] = true
+	eq(tags.size(), _of(evs, &"hound_named").size(), "개마다 다른 이름과 목줄 빛깔")
+	check(calls.size() >= 4, "30초에 부른 이름 %d" % calls.size())
+	check(who.size() >= 4, "차례로 다 불린다: %d" % who.size())
+	eq(bad[0], 0, "부르지 않은 개는 물지 않는다")
+
+
+## 불린 개를 그사이 쓰러뜨리면 가스가 말을 잃는다.
+func test_lost_hound_silences() -> void:
+	var w := _world()
+	_gas_pack(w)
+	while w.foe_rules.called == null and w.time < 10.0:
+		_run(w, 0.05)
+	check(w.foe_rules.called != null, "이름을 부른다")
+	w.foe_rules.called.hp = 0.0
+	w.foe_rules.called.alive = false
+	eq(_of(_run(w, 0.1), &"hound_lost").size(), 1, "불린 개를 잃음")
+	var stun := float(w.data.section("named")["rules"]["chain_gas"]["names"]["stun"])
+	eq(_of(_run(w, stun - 0.3), &"hound_called").size(), 0, "말을 잃은 동안은 부르지 않는다")
+	eq(_of(_run(w, 6.0), &"hound_called").is_empty(), false, "다시 남은 개를 부른다")
+
+
+## 가만히 맞고 있으면 빚 다섯 줄이 차고 장부 넘기기가 차례를 제치고 온다. 다 받아 내면 새 장을 편다.
+func test_debt_fills_and_is_read() -> void:
+	var w := _world()
+	_named(w, "chain_gard", w.player.pos + Vector2(3.0, 0.0))
+	var evs := _run(w, 60.0)
+	var hows := {}
+	var top := 0
+	for d in _of(evs, &"debt_line"):
+		hows[d["how"]] = int(hows.get(d["how"], 0)) + 1
+		top = maxi(top, int(d["n"]))
+	eq(top, 5, "다섯 줄까지 적힌다")
+	check(int(hows.get("full", 0)) >= 1 and int(hows.get("read", 0)) >= 1, "차면 장부를 넘기고 새 장: %s" % str(hows))
+	check(w.foe_rules.reads <= int(w.data.section("named")["rules"]["chain_gard"]["debt"]["max"]), "한 싸움에 정해진 번까지만")
+
+
+## 한 바퀴를 안 맞고 넘기면 두 줄이 지워진다.
+func test_debt_clears_when_dodged() -> void:
+	var w := _world()
+	var e := _named(w, "chain_gard", w.player.pos + Vector2(3.0, 0.0))
+	_run(w, 0.5)
+	w.foe_rules._write(3, "add")
+	w.foe_rules._lap_hit = false
+	e.laps += 1
+	var evs := _run(w, 0.1)
+	eq(w.foe_rules.lines, 1, "셋에서 두 줄이 지워져 하나")
+	eq(str(_of(evs, &"debt_line").back()["how"]), "clear", "지움")
+
+
+## 장부를 넘기는 동안 치면 한 줄이 찢긴다.
+func test_ledger_tears() -> void:
+	var w := _world()
+	var e := _named(w, "chain_gard", w.player.pos + Vector2(3.0, 0.0))
+	_run(w, 0.5)
+	w.foe_rules._write(5, "full")
+	var seen := [false]
+	var evs := _run(w, 25.0, func() -> void:
+		if e.state == Enemy.State.MOVE and str(e.move.get("id", "")) == "gard_ledger" and not seen[0]:
+			seen[0] = true
+			w.step(PlayerCmd.new())
+			e.hits_taken += 4)
+	check(seen[0], "빚이 차면 장부를 넘긴다")
+	check(_of(evs, &"debt_line").any(func(d: Dictionary) -> bool: return d["how"] == "torn"), "넷을 치면 한 줄이 찢긴다")

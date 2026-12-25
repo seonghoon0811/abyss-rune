@@ -198,6 +198,7 @@ def market(s):
     R.pack(s, 'w_elite_market', (2240, 2080), 'elite_chest', '정예 무리', look='cart_pile', cache_name='팔리지 않은 짐')
     R.pack(s, 'w_elite_market2', (2240, 1560), 'elite_chest', '정예 무리', look='traveler_pack', cache_name='틈가에 떨어진 짐')
     R.pack(s, 'w_altar_market', (2010, 2040), 'rune_altar', '룬 제단')
+    R.pack(s, 'n_chain_gas', (2224, 1870), 'named', '사냥개 다루는 가스', mobs=[['raider', 'named', 'chain_gas']] + [['chain_hound', '']] * 4)   # 장터에서 성채로 가는 길목(g1.3.690)
 
 
 HALL, CELLS, BREATH = (2746, 1996), (2512, 2092), (2706, 1880)
@@ -251,6 +252,7 @@ def keep(s):
     R.pack(s, 'w_elite_keep', (2800, 2130), 'elite_chest', '정예 무리', look='cart_pile', cache_name='성채의 세금 짐')
     R.pack(s, 'w_elite_hut', (2800, 1560), 'elite_chest', '정예 무리', look='traveler_pack', cache_name='광부의 허리 주머니')
     R.pack(s, 'w_altar_keep', (2420, 1850), 'rune_altar', '룬 제단')
+    R.pack(s, 'n_chain_gard', (HALL[0], HALL[1] - 4), 'named', '사슬 왕 가르드', mobs=[['slaver', 'named', 'chain_gard'], ['thrall', ''], ['thrall', '']])
 
 
 def pass_(s):

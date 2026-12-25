@@ -402,7 +402,7 @@ func test_weapon_hits_and_hurt_kinds() -> void:
 
 ## 소리가 없던 소식들(g1.3.429): 표의 소리가 다 있고, 게임이 내는 소식 가운데 표에도 match에도 없는 것이 남지 않는다
 ## (일부러 소리를 안 내는 소식은 SILENT_OK에 이유와 함께).
-const SILENT_OK := ["floor_set", "ice_set", "graves_set", "grave_push", "grave_lids", "enemies_spawned", "enemy_say", "enemy_windup", "exit_near", "flag_set", "places_changed", "loot_gone",
+const SILENT_OK := ["hound_named", "floor_set", "ice_set", "graves_set", "grave_push", "grave_lids", "enemies_spawned", "enemy_say", "enemy_windup", "exit_near", "flag_set", "places_changed", "loot_gone",
 	"quest_line_end", "arena_reset", "horde_end", "beam_tick", "foe_cue", "form_tether",
 	"panel_start", "loads_set", "load_nine", "altar_set", "stakes_set", "pipes_set", "cages_set"]   # beam_tick = 빛줄기 켜진 동안 매 칸(켜짐·꺼짐 소리가 따로), form_tether = 번개 고삐 줄이 매 틱, *_set·panel_start·load_nine = 보스 물건을 차리는 소식(소리는 그 기술의 소리에 있음), foe_cue = 몸짓만(소리는 troop_horn·troop_draw·troop_form이 냄)
 
