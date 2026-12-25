@@ -22,7 +22,7 @@ const N_BIT := 160           ## 돋는 조각(종류마다)
 const N_MOTE := 160
 const LIFT := 0.05
 
-enum Mode { EARTH, SWEEP, GOUGE, SOUL, VOID, CHAR, SHADOW, RUNE, CRYSTAL, WET, COMB, WAX, INK, MILL, ASH, SLAB, NET }
+enum Mode { EARTH, SWEEP, GOUGE, SOUL, VOID, CHAR, SHADOW, RUNE, CRYSTAL, WET, COMB, WAX, INK, MILL, ASH, SLAB, NET, CHAIN, PLATE, OIL, SHARD, PLUME, SHADE, PLANK }
 
 ## 재질: [무늬, 틈 속 빛, 밝은 심, 어두운 바탕, 돋는 조각, 떠오르는 티끌 수/m²]
 ## 색은 적의 것만: 주인공 잿불 주황(#e8843a)·룬 금(#f2c66d)과 떨어뜨린다 — 땅은 핏빛 붉은 열, 룬은 흰 금.
@@ -49,6 +49,13 @@ const MATTER := {
 	"ash": [Mode.ASH, Color(1.0, 0.30, 0.10), Color(1.0, 0.82, 0.56), Color(0.24, 0.23, 0.22), "", 1.6],
 	"slab": [Mode.SLAB, Color(1.0, 0.25, 0.13), Color(1.0, 0.82, 0.64), Color(0.15, 0.15, 0.14), "chunk", 0.0],
 	"net": [Mode.NET, Color(1.0, 0.26, 0.14), Color(1.0, 0.84, 0.68), Color(0.12, 0.13, 0.13), "", 0.0],
+	"link": [Mode.CHAIN, Color(1.0, 0.28, 0.13), Color(1.0, 0.84, 0.64), Color(0.16, 0.14, 0.13), "", 0.0],
+	"plate": [Mode.PLATE, Color(1.0, 0.29, 0.12), Color(1.0, 0.84, 0.62), Color(0.13, 0.13, 0.13), "", 0.0],
+	"oil": [Mode.OIL, Color(1.0, 0.32, 0.10), Color(1.0, 0.84, 0.56), Color(0.02, 0.018, 0.015), "", 0.0],
+	"glass": [Mode.SHARD, Color(1.0, 0.27, 0.16), Color(1.0, 0.90, 0.80), Color(0.14, 0.13, 0.12), "", 0.0],
+	"plume": [Mode.PLUME, Color(1.0, 0.25, 0.14), Color(1.0, 0.84, 0.70), Color(0.13, 0.12, 0.12), "", 0.0],
+	"shade": [Mode.SHADE, Color(1.0, 0.24, 0.16), Color(1.0, 0.80, 0.72), Color(0.04, 0.035, 0.045), "", 0.0],
+	"plank": [Mode.PLANK, Color(1.0, 0.27, 0.12), Color(1.0, 0.82, 0.62), Color(0.14, 0.10, 0.07), "", 0.0],
 	"water": [Mode.WET, Color(1.0, 0.27, 0.15), Color(1.0, 0.84, 0.70), Color(0.12, 0.11, 0.10), "", 0.0],
 }
 
@@ -138,7 +145,7 @@ func order(owner: int, o: Dictionary, life: float) -> void:
 		return
 	var shape := str(o.get("shape", "circle"))
 	var matter := matter_of(str(o.get("fx", "")))
-	if matter == "earth" and o.has("ground"):
+	if o.has("ground") and (matter == "earth" or (matter == "water" and str(o["ground"]) == "oil")):
 		matter = str(o["ground"])
 	if o.has("slow"):   # 발이 무거운 자리는 물로, 얼음 기술이면 서리로 보인다
 		matter = "frost" if matter.begins_with("ice") else "water"

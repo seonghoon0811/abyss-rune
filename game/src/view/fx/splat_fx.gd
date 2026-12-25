@@ -15,8 +15,16 @@ const KINDS := {
 	"ash": [["flake", Color(0.24, 0.23, 0.22), 1.0, 20, 0.05, 0.13, 3.6, 2.4, 1.4]],
 	"slab": [["slab", Color(0.27, 0.26, 0.245), 0.9, 12, 0.18, 0.42, 6.5, 19.0, 0.9]],
 	"net": [["rope", Color(0.40, 0.31, 0.19), 0.9, 12, 0.18, 0.40, 5.5, 14.0, 0.9], ["drop", Color(0.16, 0.20, 0.21), 0.06, 16, 0.04, 0.09, 5.5, 14.0, 0.7]],
+	"link": [["link", Color(0.15, 0.14, 0.14), 0.4, 12, 0.14, 0.26, 6.0, 18.0, 0.9]],
+	"plate": [["sheet", Color(0.17, 0.16, 0.16), 0.4, 8, 0.24, 0.46, 6.0, 15.0, 1.0], ["block", Color(0.19, 0.085, 0.035), 0.9, 10, 0.05, 0.11, 6.5, 18.0, 0.8]],
+	"oil": [["drop", Color(0.010, 0.008, 0.006), 0.05, 24, 0.06, 0.17, 5.5, 14.0, 0.85]],
+	"glass": [["shard", Color(0.34, 0.42, 0.39), 0.05, 20, 0.08, 0.24, 6.5, 15.0, 0.95]],
+	"plume": [["feather", Color(0.055, 0.060, 0.080), 0.5, 20, 0.20, 0.38, 4.2, 1.8, 1.8]],
+	"shade": [["drop", Color(0.004, 0.003, 0.006), 1.0, 18, 0.08, 0.22, 4.0, -1.5, 0.9]],
+	"plank": [["plank", Color(0.23, 0.15, 0.085), 0.8, 12, 0.20, 0.55, 6.0, 17.0, 0.95]],
 }
-const DUST := {"mill": [9, 1.5, 0.62, 0.25], "ash": [10, 1.7, 0.60, 0.05], "slab": [5, 1.2, 0.42, 0.0], "wax": [2, 0.9, 0.22, 0.2], "comb": [2, 0.8, 0.2, 0.1], "ink": [2, 0.8, 0.22, 0.0], "net": [2, 0.8, 0.25, 0.1]}
+const DUST := {"mill": [9, 1.5, 0.62, 0.25], "ash": [10, 1.7, 0.60, 0.05], "slab": [5, 1.2, 0.42, 0.0], "wax": [2, 0.9, 0.22, 0.2], "comb": [2, 0.8, 0.2, 0.1], "ink": [2, 0.8, 0.22, 0.0], "net": [2, 0.8, 0.25, 0.1],
+	"link": [4, 1.0, 0.35, 0.1], "plate": [4, 1.0, 0.35, 0.1], "oil": [2, 0.8, 0.2, 0.0], "glass": [2, 0.8, 0.2, 0.2], "plume": [3, 1.0, 0.25, 0.1], "shade": [5, 1.4, 0.5, 0.0], "plank": [4, 1.0, 0.35, 0.1]}
 
 var _sets := {}     ## 종류 → [[겹마다 CPUParticles3D]…]
 var _next := {}
@@ -47,7 +55,7 @@ func _make(d: Array) -> CPUParticles3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = d[1]
 	m.roughness = float(d[2])
-	if str(d[0]) == "sheet" or str(d[0]) == "flake":
+	if str(d[0]) in ["sheet", "flake", "feather"]:
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	p.material_override = m
 	p.emitting = false
@@ -95,6 +103,27 @@ static func _mesh(kind: String) -> Mesh:
 			var b := BoxMesh.new()
 			b.size = Vector3(1.0, 0.34, 0.66) if kind == "slab" else Vector3(1.0, 0.7, 0.8)
 			return b
+		"feather":
+			var fe := QuadMesh.new()
+			fe.size = Vector2(0.24, 1.0)
+			fe.orientation = PlaneMesh.FACE_Y
+			return fe
+		"shard":
+			var sh := PrismMesh.new()
+			sh.size = Vector3(0.6, 1.0, 0.05)
+			sh.left_to_right = 0.25
+			return sh
+		"plank":
+			var pl := BoxMesh.new()
+			pl.size = Vector3(0.18, 0.09, 1.0)
+			return pl
+		"link":
+			var t := TorusMesh.new()
+			t.inner_radius = 0.28
+			t.outer_radius = 0.5
+			t.rings = 8
+			t.ring_segments = 5
+			return t
 		"rope":
 			var c := CapsuleMesh.new()
 			c.radius = 0.09
