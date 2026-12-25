@@ -876,7 +876,7 @@ func on_events(list: Array[Dictionary]) -> void:
 				if o.has("shade"):
 					var sb := world.enemy_by_id(int(e["id"]))
 					if sb != null:
-						shades.raise(sb, _body_cfg(sb), o, float(o["delay"]))
+						shades.raise(sb, _shade_cfg(sb, o["shade"]), o, float(o["delay"]))
 			&"enemy_blink":   # 보스 순간이동(g1.3.129): 떠난 자리·나타난 자리에 검은 충격
 				var bf: Vector2 = e["from"]
 				var bt: Vector2 = e["to"]
@@ -1360,6 +1360,7 @@ func render(alpha: float) -> void:
 	var te := Time.get_ticks_usec()
 	_render_enemies(alpha)
 	body_fx.tick(_dt, camera)
+	toss.wade(world.player, player_view.position, _dt, fx)
 	enemy_shots.render(world, alpha, _shot_looks)
 	HitchLog.add(&"적", te)
 	te = Time.get_ticks_usec()
@@ -1678,6 +1679,10 @@ func _render_shadows() -> void:
 
 
 ## 이 적의 몸 자료: 종류 칸 위에 이름 있는 적의 제 칸을 얹는다.
+func _shade_cfg(e: Enemy, shade: Dictionary) -> Dictionary:
+	return (world.data.section("enemies") as Dictionary)[shade["as"]] if shade.has("as") else _body_cfg(e)
+
+
 func _body_cfg(e: Enemy) -> Dictionary:
 	var c: Dictionary = (world.data.section("enemies") as Dictionary).get(e.kind, {})
 	if e.named_id != "":

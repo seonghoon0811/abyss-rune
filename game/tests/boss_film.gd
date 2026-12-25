@@ -75,28 +75,17 @@ func _run() -> void:
 			var d: Dictionary = tries[id]
 			d["id"] = id
 			e.moves.append(d)
+	if _a.has("tour"):   # --tour=적:기술+기술,적:기술: 한 지도의 이름 있는 적을 돌아가며 기술을 하나씩 걸어 본다
+		for stop: String in str(_a["tour"]).split(",", false):
+			for x in w.enemies:
+				if x.named_id == stop.get_slice(":", 0):
+					e = x
+			await _show_moves(stop.get_slice(":", 1).split("+", false), Vector2.from_angle(e.facing))
+		quit()
+		return
 	var only: PackedStringArray = str(_a["only"]).split(",", false)
 	if not only.is_empty():
-		e.wake()
-		if e.manner != null:
-			e.manner.rouse = 0.0
-		e.phase = int(_a["phase"])
-		for id in only:
-			if not w.nav.walkable(e.pos + out * 9.0):   # 방 안쪽을 보게 돌린다(예전엔 바닥 밖 허공에 세웠다)
-				out = (e.home - e.pos).normalized() if e.home.distance_to(e.pos) > 1.0 else -out
-			w.player.place(w.nav.nearest_walkable(e.pos + out * 4.2, 6.0))
-			e.facing = out.angle()
-			e.state = Enemy.State.CHASE
-			e._start_move(e._move_def(id), w)
-			print("%s = %d장부터" % [id, _n])
-			var tm := 0.0
-			while e.state == Enemy.State.MOVE:
-				tm += 1.0 / 30.0
-				if _a.has("walk"):   # --walk=1: 기술을 하나씩 걸되 주인공은 걸어서 피하고 틈에 때린다
-					_play(1.0 + tm, 1.0)
-				await _frame()
-			for i in 6:
-				await _frame()
+		await _show_moves(only, out)
 		quit()
 		return
 	var t := 0.0
@@ -121,6 +110,30 @@ func _run() -> void:
 	print("손: %d초에 마우스 %d번 · 키 %d번" % [roundi(_hand.hand.secs), _hand.hand.clicks, _hand.hand.keys])
 	FileAccess.open(str(_a["out"]).path_join("hand.csv"), FileAccess.WRITE).store_string("\n".join(_hand.log_rows))
 	quit()
+
+
+## 기술을 차례로 걸어 본다. out = 적에게서 본 주인공 쪽.
+func _show_moves(only: PackedStringArray, out: Vector2) -> void:
+	e.wake()
+	if e.manner != null:
+		e.manner.rouse = 0.0
+	e.phase = int(_a["phase"])
+	for id in only:
+		if not w.nav.walkable(e.pos + out * 9.0):   # 방 안쪽을 보게 돌린다(예전엔 바닥 밖 허공에 세웠다)
+			out = (e.home - e.pos).normalized() if e.home.distance_to(e.pos) > 1.0 else -out
+		w.player.place(w.nav.nearest_walkable(e.pos + out * 4.2, 6.0))
+		e.facing = out.angle()
+		e.state = Enemy.State.CHASE
+		e._start_move(e._move_def(id), w)
+		print("%s = %d장부터" % [id, _n])
+		var tm := 0.0
+		while e.state == Enemy.State.MOVE:
+			tm += 1.0 / 30.0
+			if _a.has("walk"):   # --walk=1: 기술을 하나씩 걸되 주인공은 걸어서 피하고 틈에 때린다
+				_play(1.0 + tm, 1.0)
+			await _frame()
+		for i in 6:
+			await _frame()
 
 
 ## 주인공: 예고 안이면 가까운 바깥으로 걷고, 아니면 곁에서 때리거나 둘레를 돈다.

@@ -460,9 +460,22 @@ func face_to(p: Vector2) -> void:
 
 
 const SNARE_K := 0.4
+var mire_t: float = 0.0             ## 젖은 자리·이끼를 밟아 발이 무거운 남은 시간(g1.3.642): 걸음이 mire_k만큼 느리다
+var mire_k: float = 0.0
 
 func snare(t: float) -> void:
 	snare_t = maxf(snare_t, t * tenacity_k())
+
+
+## 발이 무거워진다: k = 느려지는 몫, t초. 자리를 벗어나면 곧 풀린다.
+func mire(k: float, t: float) -> void:
+	mire_k = maxf(mire_k if mire_t > 0.0 else 0.0, clampf(k, 0.0, 0.6))
+	mire_t = maxf(mire_t, t * tenacity_k())
+
+
+## 그물과 젖은 자리가 걸음에 거는 배수.
+func _drag_k() -> float:
+	return (SNARE_K if snare_t > 0.0 else 1.0) * (1.0 - mire_k if mire_t > 0.0 else 1.0)
 
 
 func stop() -> void:
@@ -477,6 +490,7 @@ func stop() -> void:
 func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 	_repath_cd -= dt
 	snare_t = maxf(snare_t - dt, 0.0)
+	mire_t = maxf(mire_t - dt, 0.0)
 	cursor = cmd.cursor
 	if shove.length_squared() > 0.04:   # 떠밀림(보스 떠밀기, g1.3.241): 미끄러지며 잦아든다
 		_slide(shove * dt)
@@ -789,7 +803,7 @@ func _tick_attack(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 		var rd := (cmd.cursor - pos).normalized()
 		# 뒤로 가며 쏠 때(겨눈 쪽과 118° 넘게 벌어짐)는 뒷걸음이라 느리다 — 빠르면 발이 헛도는 것처럼 보임
 		var rk := float(_run_shoot.get("k", 0.8)) if rd.dot(swing_dir) > -0.47 else float(_run_shoot.get("back_k", 0.6))
-		cur_speed = speed * (1.0 + move_extra()) * rk * (SNARE_K if snare_t > 0.0 else 1.0)
+		cur_speed = speed * (1.0 + move_extra()) * rk * _drag_k()
 		vel = rd * cur_speed
 		_slide(vel * dt)
 	else:
@@ -2088,7 +2102,7 @@ func _move(dt: float) -> void:
 		return
 	# 속도 크기는 시간 상수 accel_tau로 붙고(프레임 수와 무관), 방향은 바로 다음 점 쪽(디아블로·로아식 반응).
 	var k := 1.0 - exp(-dt / accel_tau) if accel_tau > 0.0 else 1.0
-	cur_speed = lerpf(cur_speed, speed * (1.0 + move_extra()) * (SNARE_K if snare_t > 0.0 else 1.0), k)
+	cur_speed = lerpf(cur_speed, speed * (1.0 + move_extra()) * _drag_k(), k)
 	var budget := cur_speed * dt
 	var start := pos
 	# 한 칸 안에서 여러 꺾임점을 지나도 속도를 잃지 않게 남은 거리만큼 이어서 간다.

@@ -1,7 +1,7 @@
 {
   "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
-  "count": 1281,
-  "files": 4972,
+  "count": 1283,
+  "files": 4976,
   "sounds": {
     "amb/bed/abbey": {
       "files": [
@@ -21627,6 +21627,36 @@
       "dist": 40,
       "cat": "boss",
       "desc": "멧돼지 쟁기째 옆으로 처박기: 일어서며 쇠가 삐걱임 → 온몸이 쓰러져 쟁기가 땅을 찍음"
+    },
+    "boss/move_well_spill": {
+      "files": [
+        "res://assets/audio/boss/move_well_spill/0.ogg",
+        "res://assets/audio/boss/move_well_spill/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "우물가 초병 두레박 물 끼얹기: 물이 출렁이는 통을 뒤로 뺌 → 쏴아 끼얹음 → 바닥에 고임"
+    },
+    "boss/move_seon_turn": {
+      "files": [
+        "res://assets/audio/boss/move_seon_turn/0.ogg",
+        "res://assets/audio/boss/move_seon_turn/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "세온 뒤로 돌기: 가슴을 침 → 발뒤축을 붙여 돎 → 남은 반 바퀴에 창이 크게 욺"
     }
   }
 }

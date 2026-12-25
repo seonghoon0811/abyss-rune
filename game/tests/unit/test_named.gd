@@ -189,8 +189,8 @@ func test_tosses_have_models_and_paths() -> void:
 				continue
 			n += 1
 			var ts: Dictionary = st["toss"]
-			check(str(ts["mesh"]) in [TossFx.FEATHER, TossFx.VIAL, TossFx.NET] or ResourceLoader.exists("res://assets/env/%s.glb" % ts["mesh"]), id + ": 던지는 모델이 있다")
-			check(str(ts["how"]) in ["arc", "drop", "rise", "roll", "slide", "net"], id + ": 아는 움직임")
+			check(str(ts["mesh"]) in [TossFx.FEATHER, TossFx.VIAL, TossFx.NET, TossFx.ARROW] or ResourceLoader.exists("res://assets/env/%s.glb" % ts["mesh"]), id + ": 던지는 모델이 있다")
+			check(str(ts["how"]) in ["arc", "drop", "rise", "roll", "slide", "net", "topple", "cart", "pluck"], id + ": 아는 움직임")
 			if ts.has("path"):
 				check((ts["path"] as Array).size() == (moves[id]["strikes"] as Array).size(), id + ": 판정마다 지나는 자리")
 	check(n >= 40, "물건이 나오는 판정 %d" % n)
@@ -339,3 +339,25 @@ func test_named_do_not_reset_while_struck() -> void:
 		w.step(PlayerCmd.new())
 		left = left or e.state == Enemy.State.RETURN
 	check(left, "손을 놓으면 제자리로 돌아간다")
+
+
+## 젖은 자리(slow)는 밟고 있는 동안만 발을 무겁게 하고, 웅크린 몸(brace)은 그동안 앞만 막는다(g1.3.642).
+func test_named_slow_and_brace() -> void:
+	var d := default_data()
+	var w := World.new(d, 5, "test_open")
+	w.player.mire(0.25, 0.5)
+	check(is_equal_approx(w.player._drag_k(), 0.75), "젖은 자리에서 걸음 %.2f배" % w.player._drag_k())
+	for i in int(0.8 / w.dt):
+		w.step(PlayerCmd.new())
+	check(is_equal_approx(w.player._drag_k(), 1.0), "벗어나면 풀린다")
+	var foe: Dictionary = d.section("named")["foes"]["bw_scrap"]
+	var e := w.add_enemy(str(foe["kind"]), w.player.pos + Vector2(3, 0))
+	e.apply_named("bw_scrap", foe, d.section("named")["tiers"][str(foe["tier"])])
+	w.give_moves(e)
+	var front := Vector2.from_angle(e.facing + PI)   # 앞에서 친 것 = 보는 쪽에서 날아온 것
+	check(not e.blocks(front), "평소에는 앞도 열려 있다")
+	e._start_move(e._move_def("scrap_hunch"), w)
+	e.state_t = 1.0 * e.tempo
+	check(e.blocks(front) and not e.blocks(-front), "웅크린 동안 앞은 막고 뒤는 열려 있다")
+	e.state_t = 2.05 * e.tempo
+	check(not e.blocks(front), "벌어지기 직전에는 다시 열린다")

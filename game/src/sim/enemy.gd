@@ -334,7 +334,8 @@ func take_hit(amount: float, from_dir: Vector2, knock: float, stun := 0.0, launc
 	if duty == "feud":
 		duty = ""   # 나를 친 사람부터 본다
 	if blocks(from_dir):
-		amount *= float(guard.get("k", 0.2))
+		var br := _braced()
+		amount *= float(br[3]) if not br.is_empty() else float(guard.get("k", 0.2))
 		knock = 0.0
 		stun = 0.0
 		launch = 0.0
@@ -432,9 +433,22 @@ func calm() -> void:
 		manner.reset()
 
 
+## 기술 도중 앞을 막는가(brace: [시작, 끝, 막는 각, 받는 몫], g1.3.642): 방패 속에 웅크린 동안. 옆과 뒤는 그대로 들어간다.
+func _braced() -> Array:
+	if state != State.MOVE or not move.has("brace"):
+		return []
+	var br: Array = move["brace"]
+	return br if state_t >= float(br[0]) * tempo and state_t < float(br[1]) * tempo else []
+
+
 ## 앞에서 오는 타격을 막는가(from_dir = 맞은 쪽에서 나에게로). 빈틈·움찔·무력화·죽음 중엔 못 막음.
 func blocks(from_dir: Vector2) -> bool:
-	if guard.is_empty() or stowed or _laid_open() or from_dir.length_squared() < 1e-6:
+	if from_dir.length_squared() < 1e-6:
+		return false
+	var br := _braced()
+	if not br.is_empty():
+		return absf(angle_difference(facing, (-from_dir).angle())) <= deg_to_rad(float(br[2])) * 0.5
+	if guard.is_empty() or stowed or _laid_open():
 		return false
 	if state == State.RECOVER or state == State.HURT or state == State.GROGGY or state == State.DEAD:
 		return false
@@ -1907,6 +1921,8 @@ func _order(st: Dictionary, pl: Player, rng: Rng = null) -> Dictionary:
 		"tag": str(st.get("tag", "")), "harden": float(st.get("harden", 0.0))}
 	if st.has("snare"):
 		o["snare"] = st["snare"]   # 그물: 맞으면 이만큼 걸음이 무겁다(대시로 벗는다)
+	if st.has("slow"):
+		o["slow"] = float(st["slow"])   # 젖은 자리·이끼: 밟고 있는 동안 걸음이 이 몫만큼 무겁다(g1.3.642)
 	if st.has("toss"):
 		o["toss"] = st["toss"]   # 날아가는 물건(화면만, TossFx)
 	for k: String in ["sky", "under", "tell"]:   # 닿는 길(화면만, ReachFx): 하늘에서 · 땅속으로 · 몸짓으로만

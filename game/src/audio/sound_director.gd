@@ -1878,6 +1878,8 @@ func _tick_player(delta: float) -> void:
 			var surf := str(_place()[3])
 			var run := d / maxf(delta, 0.001) > 4.0
 			play("hero/step_%s_%s" % [surf, "run" if run else "walk"], p3 + Vector3(0, 0.1, 0), 0.0)
+			if pl.mire_t > 0.0:   # 젖은 자리에 발이 빠진다(g1.3.654)
+				play("amb/one/water_plop", p3 + Vector3(0, 0.1, 0), -5.0)
 			if run and _rng.randf() < 0.12:
 				play("hero/gear_rattle", p3 + Vector3(0, 1.0, 0), -4.0)
 	_last_pos = p3

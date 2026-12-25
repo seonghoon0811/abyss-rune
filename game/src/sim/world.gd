@@ -4627,6 +4627,8 @@ func _resolve_order(eid: int, o: Dictionary) -> void:
 	if landed and float(o.get("snare", 0.0)) > 0.0:
 		player.snare(float(o["snare"]))
 		events.push(&"player_snared", {"time": float(o["snare"]), "pos": player.pos})
+	if landed and o.has("slow"):
+		player.mire(float(o["slow"]), maxf(float(o.get("tick", 0.5)), 0.5) + 0.2)   # 다음 판정까지 이어지고, 벗어나면 곧 풀린다
 	if landed and float(o.get("push", 0.0)) > 0.0 and player.alive:
 		player.push(o["dir"] as Vector2, float(o["push"]) * player.tenacity_k())
 	# 남는 장판: tick초마다 같은 자리 다시 판정(예고 없이 짧게 깜박이며) — linger초 동안
