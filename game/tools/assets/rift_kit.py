@@ -404,27 +404,49 @@ def crack():
 
 
 def shell():
-    p = Piece()
-    for i in range(8):
-        y = -1.9 + i * .54
-        h = 1.9 * math.sin(math.pi * (.16 + .7 * i / 7)) + .15
-        w = h * .85
-        for s in (-1, 1):
-            if (i, s) in ((5, 1), (7, -1)):
-                continue
-            prev = None
-            for j in range(6):
-                a = math.radians(4 + 84 * j / 5)
-                c = Vector((s * w * math.cos(a), y - .06 * j, h * math.sin(a)))
-                if prev:
-                    d = c - prev
-                    q = p._m(TEAL if i % 2 else ROCK)
-                    m = T((c + prev) / 2) @ d.to_track_quat("Z", "Y").to_matrix().to_4x4()
-                    v = [p.bm.verts.new(m @ Vector((sx * .055, sy * (.29 - .022 * j), sz * d.length * .56))) for sx, sy, sz in ((-1, -1, -1), (-1, 1, -1), (1, 1, -1), (1, -1, -1), (-1, -1, 1), (-1, 1, 1), (1, 1, 1), (1, -1, 1))]
-                    for f in ((0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)):
-                        p.bm.faces.new([v[n] for n in f]).material_index = q
-                prev = c
-        shard(p, (0, y - .3, h - .1), .55, .13, 30, 0, flat=.4, seed=i, mat=ROCK if i % 2 else TEAL)
+    """벗고 간 허물: 등을 따라 갈라져 벌어진 껍질. 갈비는 가늘고 끝이 부러졌고, 등에는 켜가 뒤로 겹쳐 눕고, 결정은 갈라진 등골에만 돋았다.
+    (12-26: 넓은 갈비를 결정과 돌로 번갈아 칠했더니 줄무늬 공으로 보여 다시 지음.)"""
+    p, rng = Piece(), random.Random(12)
+    n = 11
+    line = []
+    for i in range(n):
+        t = i / (n - 1)
+        line.append((-2.05 + 4.2 * t, .22 + 1.55 * math.sin(math.pi * (.12 + .8 * t)) ** 1.2, .1 * math.sin(t * 5)))      # 등골: 앞이 높고 꼬리로 낮아진다
+    for s in (-1, 1):                                                   # 갈라진 등골 두 가닥
+        p.tube([(x + s * (.13 + .1 * math.sin(math.pi * i / (n - 1))), y, h) for i, (y, h, x) in enumerate(line)], .085, ROCK, n=6, taper=.6)
+        for i, (y, h, x) in enumerate(line):
+            w = h * rng.uniform(.82, .95) + .12
+            stop = rng.choice((1, 1, 1, .72, .5))                       # 어떤 갈비는 중간에서 부러졌다
+            pts = []
+            for j in range(7):
+                q = math.radians(82 - 80 * j / 6 * stop)
+                pts.append((x + s * (.12 + w * math.cos(q)), y - .22 * j / 6 + rng.uniform(-.03, .03), max(.02, h * math.sin(q))))
+            p.tube(pts, .06, ROCK, n=5, taper=.35)
+            for j in range(3):                                          # 등 켜: 뒤로 겹쳐 눕고 옆으로 갈수록 작다
+                if rng.random() < .1:
+                    continue
+                q = math.radians(74 - 25 * j - rng.uniform(0, 6))
+                c = Vector((x + s * (.12 + w * math.cos(q)), y - .12, h * math.sin(q) + .02))
+                out = Vector((s * math.cos(q) * h, 0, math.sin(q) * w)).normalized()
+                side = Vector((s * math.sin(q), 0, -math.cos(q)))
+                ln, wd = rng.uniform(.62, .84) * (1 - .1 * j), .42 * (1 - .12 * j) * (.5 + .5 * min(1, h))
+                k = p._m(ROCK)
+                rim = [(-.62, -.1), (-.8, .4), (-.36, .92), (.1, 1.08), (.5, .84), (.8, .34), (.6, -.1)]
+                top, low = [], []
+                for u, v in rim:
+                    e = c + side * u * wd + Vector((0, 1, 0)) * v * ln + out * (.03 + .15 * v)
+                    top.append(p.bm.verts.new(e + out * .03)), low.append(p.bm.verts.new(e - out * .03))
+                hi = p.bm.verts.new(c + Vector((0, ln * .4, 0)) + out * .16)
+                for a in range(7):
+                    b = (a + 1) % 7
+                    p.bm.faces.new((top[a], top[b], hi) if s < 0 else (top[b], top[a], hi)).material_index = k
+                    p.bm.faces.new((low[a], low[b], top[b], top[a]) if s < 0 else (low[b], low[a], top[a], top[b])).material_index = k
+                p.bm.faces.new(low[::-1] if s < 0 else low).material_index = k
+    for i, (y, h, x) in enumerate(line[1:-1]):
+        shard(p, (x + rng.uniform(-.08, .08), y, h - .12), rng.uniform(.26, .55), .075, rng.uniform(12, 34), rng.uniform(-30, 30), flat=.7, seed=i, mat=TEAL)
+    for i in range(12):                                                 # 떨어진 켜 조각
+        q = rng.uniform(0, math.tau)
+        rock(p, T((math.cos(q) * rng.uniform(1.2, 1.9), math.sin(q) * 1.9, .04)) @ R(rng.uniform(0, 180)), (rng.uniform(.12, .28), .12, .04), 220 + i, step=.3, cuts=4)
     p.save("rc_shell")
 
 

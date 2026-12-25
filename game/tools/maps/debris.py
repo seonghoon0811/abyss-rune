@@ -52,6 +52,24 @@ WILD = {
 KINDS = ((('curb_stones',), CURB), (('fallen_log',), LOG), ((A, B_, C), TREE), (('boulder_big',), ROCK), (('dirt_heap',), HEAP))
 SIZE = {'dirt_heap': 6.2, 'ht_pit': 3.95, 'ht_ash': 4.4, 'ht_den': 4.1}       # w를 옮길 때의 비(흙더미는 새것이 옹골차다)
 
+# 밭마다 다른 밭담과 길표(모델은 tools/assets/hedge_kit.py, 12-26). 여기 적힌 구역은 울타리 여섯 가운데 다섯, 돌탑은 모두 제 것으로 바꾼다.
+# 한 모델은 두세 구역까지만 쓴다: 더 퍼지면 다시 흔한 것이 된다
+HEDGE = {
+    'ash_01': {'w_north': ('fh_bank', 'ca_clear'), 'w_south': ('fh_rope', 'ca_clear'), 'w_east': ('fh_thorn', 'ca_stake'), 'w_mill': (None, 'ca_pipe')},
+    'ash_02': {'m_farm': ('fh_plates', 'ca_pipe')},
+    'ash_03': {'n_field': ('fh_drystone', 'ca_clear'), 'n_wind': (None, 'ca_slate')},
+    'ash_07': {'s_burn': ('fh_char', 'ca_slate')},
+    'ash_08': {'l_barn': ('fh_char', 'ca_pipe'), 'l_low': ('fh_drown', 'ca_stake')},
+    'ash_09': {'g_field': ('fh_roots', 'ca_clear')},
+    'ash_10': {'p_gleam': ('fh_rope', 'ca_stake'), 'p_hill': (None, 'ca_slate'), 'p_dark': (None, 'ca_stake')},
+    'ash_11': {'h_watch': (None, 'ca_slate')},
+}
+ASIDE = {                                   # 밭담을 바꾸어도 흔한 것이 절반을 넘던 구역: 셋에 둘을 그 땅의 갈래로
+    ('ash_02', 'm_cart'): {'dirt_heap': 'ht_pit', 'rb_shale': 'rb_slab'}, ('ash_06', 'e_cave'): {'stump': 'sp_uprooted', 'rubble_a': 'rb_slab', 'dead_tree_a': 'tr_bolt'},
+    ('ash_07', 's_ore'): {'rb_shale': 'rb_slab', 'cairn': 'ca_slate'}, ('ash_08', 'l_barn'): {'boulder_big': 'bo_split', 'sp_axed': 'sp_uprooted'},
+    ('ash_09', 'g_field'): {'boulder_big': 'bo_worn', 'dirt_heap': 'ht_den'}}
+FENCES = ('town_fence', 'town_fence_b', 'fn_bare', 'fn_mended', 'fn_wattle')
+
 
 def _shape(a):
     if a['shape'] == 'circle':
@@ -108,3 +126,44 @@ def vary(m):
             p['m'] = k
             n += 1
     print(f'  흔한 물건 {m["id"]}: {n}개를 땅에 맞춰 바꿈')
+
+
+def hedge(m):
+    """밭담과 길표를 그 밭의 것으로. 이미 바꾼 것은 그대로 두므로 다시 돌려도 된다."""
+    own = {z['id']: HEDGE.get(m['id'], {}).get(z['id'], (None, None)) + (ASIDE.get((m['id'], z['id']), {}),) for z in m['zones']}
+    areas = {a['id']: a for a in m['areas']}
+    zones = [(own[z['id']], [_shape(areas[i]).buffer(3) for i in z.get('areas', []) if i in areas]) for z in m['zones'] if any(own[z['id']])]
+    n = 0
+    for p in m['props']:
+        if any(k in p for k in ('group', 'after', 'until')):
+            continue
+        at = Point(p['at'][:2])
+        fence, stack, aside = next((kinds for kinds, polys in zones if any(q.contains(at) for q in polys)), (None, None, {}))
+        turn = int(abs(p['at'][0]) * 13 + abs(p['at'][1]) * 29) // 3
+        if p['m'] in FENCES:
+            k = fence if turn % 6 else None
+        else:
+            k = stack if stack and p['m'] == 'cairn' else aside.get(p['m']) if turn % 3 else None
+        if k is None:
+            continue
+        if 'w' in p and k in SIZE:
+            p['w'] = round(p['w'] * SIZE[k] / SIZE['dirt_heap'], 2)
+        elif 'w' in p and k in ('sp_uprooted', 'tr_bolt'):
+            p['w'] = round(p['w'] * (1.55 if k == 'tr_bolt' else 2.67 / (1.98 if p['m'] == 'sp_axed' else 1.59)), 2)
+        p['m'] = k
+        n += 1
+    print(f'  밭담·길표 {m["id"]}: {n}개를 그 밭의 것으로')
+
+
+if __name__ == '__main__':                  # 다 지은 지도에 밭담·길표만 다시 맞춘다: python3 tools/maps/debris.py [지도…]
+    import json
+    import os
+    import sys
+    MAPS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'maps')
+    for name in sys.argv[1:] or sorted({*HEDGE, *(land for land, _ in ASIDE)}):
+        path = os.path.join(MAPS, name + '.json')
+        with open(path, encoding='utf-8') as fh:
+            land = json.load(fh)
+        hedge(land)
+        with open(path, 'w', encoding='utf-8') as fh:
+            json.dump(land, fh, ensure_ascii=False, indent=1)
