@@ -35,7 +35,6 @@ uniform vec3 hot : source_color = vec3(1.0, 0.3, 0.14);     // 틈 속 빛
 uniform vec3 core : source_color = vec3(1.0, 0.86, 0.66);   // 가장 밝은 심
 uniform vec3 soil : source_color = vec3(0.05, 0.04, 0.035); // 안쪽 어두운 바탕
 uniform sampler2D ground_tex : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D rune_tex : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D flow_tex : hint_default_black, filter_linear_mipmap, repeat_enable;
 uniform sampler2D crystal_tex : hint_default_black, filter_linear_mipmap_anisotropic, repeat_enable;
 
@@ -239,25 +238,41 @@ void fragment() {
 		lead = 0.0;
 		glow = crack * 0.55 * surge;
 	} else if (mode == 7) {
-		// 새겨지는 룬: 매끈하게 깎인 홈이 도관처럼 이어 켜진다(흔들림 없는 기계의 선)
-		vec4 a = texture(rune_tex, uv);
-		float ln = a.r * 0.15;
-		float gl = a.g * 0.10;
-		float bx = texture(rune_tex, uv + vec2(e * TILE, 0.0)).r * 0.15;
-		float bz = texture(rune_tex, uv + vec2(0.0, e * TILE)).r * 0.15;
-		slope = vec2(bx - ln, bz - ln) / e * smoothstep(0.07, 0.02, ln) * 0.9;
-		float on = smoothstep(0.0, 0.08, front - a.b * 0.18);
-		float groove = smoothstep(0.034, 0.020, ln);
-		float wire = smoothstep(0.017, 0.006, ln);
-		float letter = smoothstep(0.024, 0.008, gl);
-		groove = max(groove, smoothstep(0.045, 0.026, gl));
-		slope += (vec2(texture(rune_tex, uv + vec2(e * TILE, 0.0)).g, texture(rune_tex, uv + vec2(0.0, e * TILE)).g) * 0.10 - gl) / e * smoothstep(0.08, 0.02, gl) * 0.9;
-		float pulse = 0.55 + 0.45 * sin((g * 9.0 - TIME * 5.0) + a.b * 6.0);
-		dark = 0.58 + groove * 0.35;
-		base = mix(soil * (0.75 + 0.7 * a.a), vec3(0.008), groove);
-		rough = 0.45;
-		glow = on * (wire * (0.75 + 0.5 * pulse) + letter * (0.55 + 0.45 * pulse) + smoothstep(0.09, 0.0, gl) * 0.14 + smoothstep(0.08, 0.0, ln) * 0.16);
-		heart = on * (wire * (0.35 + 0.65 * surge) + letter * 0.35);
+		// 새겨지는 룬: 자리 전체가 룬 하나다(g1.3.639). 나온 곳을 두고 한쪽으로 치우쳐 겹친 홈이 끊기며 이어지고, 안쪽부터 차례로 켜진다.
+		// 전에는 4m 그림을 되풀이해 깔아 넓은 자리가 물고기 비늘처럼 보였고, 정작 보스와 주인공이 묻혔다
+		float wide = shape == 3 ? half_w * 1.6 : reach;
+		float lane_w = clamp(wide * 0.10, 0.40, 1.3);
+		float s_at;      // 홈이 겹쳐 나가는 쪽(m)
+		float turn;      // 홈을 따라 도는 쪽(바퀴 또는 m)
+		if (shape == 3) {
+			s_at = lp.x + lp.y * lp.y * 0.45 / max(half_w, 0.3) + lp.y * 0.25 * sin(seed);
+			turn = lp.y / max(half_w * 2.0, 0.6) + 0.5;
+		} else {
+			float r = length(lp);
+			s_at = r * (1.0 + 0.10 * cos(ang * 2.0 + seed) + 0.05 * cos(ang * 3.0 - seed * 2.0)) - inner;
+			turn = ang / 6.2831853 + 0.5;
+		}
+		float lane = floor(s_at / lane_w);
+		float hs = fract(sin(lane * 12.99 + seed * 3.1) * 43.7);
+		float parts = shape == 3 ? 1.0 : max(1.0, floor((lane + 0.5) * lane_w * 6.2831853 / (lane_w * 3.6)));
+		float seg = fract(turn * parts + hs);
+		float cut_id = fract(sin((floor(turn * parts + hs) + lane * 7.0) * 78.2 + seed) * 91.7);
+		float thick = mix(0.35, 1.0, step(0.5, fract(lane * 0.5))) * clamp(lane_w * 0.085, 0.034, 0.10);
+		float taper = pow(clamp(seg / 0.10, 0.0, 1.0), 0.5) * pow(clamp((0.80 - seg) / 0.80, 0.0, 1.0), 0.55);
+		thick *= taper * step(0.14, cut_id);
+		float ln = abs(s_at - (lane + 0.5) * lane_w) - thick;       // 홈 가장자리까지(안쪽이 -)
+		float aa = max(length(vec2(dFdx(lp.x), dFdy(lp.y))), 0.004);
+		float has = step(0.004, thick);
+		float groove = smoothstep(aa, -aa, ln) * has;
+		float lip = smoothstep(0.07, 0.0, abs(ln)) * has;
+		slope = (shape == 3 ? vec2(1.0, 0.0) : lp / max(length(lp), 0.05)) * sign(s_at - (lane + 0.5) * lane_w) * lip * 0.7;
+		float on = smoothstep(0.0, 0.08, front - hs * 0.10);
+		float pulse = 0.6 + 0.4 * sin(g * 9.0 - TIME * 5.0 + hs * 6.0);
+		dark = 0.50 + groove * 0.42;
+		base = mix(soil * (0.75 + 0.7 * fl.b), vec3(0.008), groove);
+		rough = 0.5;
+		glow = on * (groove * (0.8 + 0.5 * pulse) + lip * 0.16);
+		heart = on * groove * (0.25 + 0.75 * surge);
 	} else {
 		// 돋는 결정: 서리처럼 각진 면이 번지고 모서리가 빛난다
 		vec4 a = texture(crystal_tex, uv);

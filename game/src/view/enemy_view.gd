@@ -419,6 +419,8 @@ func on_hit(crit: bool, died: bool, dir := Vector2.ZERO) -> void:
 	_flash = (1.0 if not crit else 1.3) * (0.13 if enemy.grand() else 0.32 if enemy.rank == "boss" else 0.42)   # 온몸이 하얗게 날아가 동작이 안 보였다(거인 g1.3.241 · 나머지 g1.3.478: 여러 번 맞는 기술 앞에서 무리가 통째로 흰 그림자였다)
 	if enemy.grand() and not died:   # 거인은 칼에 멈추지 않는다: 무게는 제가 칠 때 싣는다(BlowFx)
 		return
+	if enemy.manner != null and enemy.state == Enemy.State.MOVE and not died:   # 이름 있는 적의 기술은 연달아 맞아도 판정과 함께 간다(g1.3.639)
+		return
 	model.hitstop(0.09 if crit or died else 0.06)
 
 
@@ -1019,6 +1021,11 @@ func bark(text: String, col: Color, whisper: bool) -> void:
 ## 떠 있는 대사의 아래 끝(없으면 INF). 머리 위에 다른 것을 띄우는 보스가 겹치지 않게 본다(거상의 다음 할 일).
 func bark_foot() -> Vector3:
 	return _bark.global_position if _bark != null and _bark.visible else Vector3.INF
+
+
+## 떠 있는 대사의 너비와 높이(m, 없으면 0).
+func bark_size() -> Vector2:
+	return Vector2(_bark_w, _bark_h) if _bark != null and _bark.visible else Vector2.ZERO
 
 
 ## 상태 알림(무력화 · 문짝이 박혔다): 대사와 다른 줄 — 막대 밑에 짧게 떠올랐다 사라진다(g1.3.231, 말과 겹쳐 지우던 것).

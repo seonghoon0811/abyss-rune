@@ -149,8 +149,8 @@ func _motes(col: Color, k: float) -> CPUParticles3D:
 	p.gravity = Vector3.ZERO
 	p.radial_accel_min = -6.4 * k
 	p.radial_accel_max = -5.0 * k
-	p.scale_amount_min = 0.05 * k
-	p.scale_amount_max = 0.1 * k
+	p.scale_amount_min = 0.025 * k   # 큰 몸에서는 두 배 크기가 노란 공처럼 떠 보였다(g1.3.639)
+	p.scale_amount_max = 0.05 * k
 	var q := QuadMesh.new()
 	q.size = Vector2.ONE
 	q.material = boss._glow_mat(boss._disc_tex, Color(col.r * 1.5, col.g * 1.5, col.b * 1.5))

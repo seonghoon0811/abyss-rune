@@ -205,9 +205,10 @@ func strike(o: Dictionary) -> bool:
 					combat.fissure(at, at + fwd * length, 0.3)
 			else:
 				var half := deg_to_rad(float(o.get("angle", 60.0))) * 0.5
+				# 홈에서 빛이 솟는다(g1.3.639). 굵은 빛 띠 다섯을 부채꼴에 깔던 것은 넷이 겹치면 바닥이 통째로 누렇게 덮였다
 				for i in 5:
-					var way := fwd.rotated(Vector3.UP, lerpf(-half, half, float(i) / 4.0) * 0.85)
-					_beam(at + way * 2.0 + Vector3(0, 0.08, 0), at + way * length + Vector3(0, 0.08, 0), 0.8, COL_RUNE, 0.0, 0.55, true)
+					var way := fwd.rotated(Vector3.UP, half * [-0.55, 0.5, -0.1, -0.7, 0.68][i])
+					_pillar(at + way * length * (0.3 + 0.14 * float(i)), 0.34, 2.6, COL_RUNE, 0.3 + 0.04 * float(i))
 		"rune_cross":
 			_beam(at + Vector3(0, 0.08, 0), at + fwd * length + Vector3(0, 0.08, 0), 0.9, COL_RUNE, 0.0, 0.7, true)
 			for i in 5:   # 새긴 금에서 빛이 솟는다(g1.3.373)

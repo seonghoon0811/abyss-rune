@@ -9,7 +9,7 @@ extends Node3D
 
 const SHADER: Shader = preload("res://src/view/shaders/telegraph.gdshader")
 const TEX := {
-	&"ground_tex": preload("res://assets/fx/tele_ground.png"), &"rune_tex": preload("res://assets/fx/tele_rune.png"),
+	&"ground_tex": preload("res://assets/fx/tele_ground.png"),
 	&"flow_tex": preload("res://assets/fx/tele_flow.png"), &"crystal_tex": preload("res://assets/fx/tele_crystal.png"),
 }
 const CHUNKS: PackedScene = preload("res://assets/fx/slab_chunks.glb")
