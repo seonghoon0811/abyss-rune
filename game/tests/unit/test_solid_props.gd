@@ -12,3 +12,18 @@ func test_field_props_stay_solid() -> void:
 		var all: int = soft.call(fresh)
 		var kept: int = soft.call(w.map)
 		check(kept >= all * float(floor_of[id]), "%s 꾸밈 막힘 %d 가운데 %d 남음" % [id, all, kept])
+
+
+## 지도에 적힌 물건의 모델이 모두 있는지: 하나라도 없으면 그 뒤에 적힌 물건이 통째로 안 그려진다(g1.3.746: 잠긴 수로의 768개).
+func test_every_prop_has_its_model() -> void:
+	const BARE := ["npc", "animal", "blocker", "light_pool", "ab_none"]   # 모델 없이 다루는 것(MapView._build_props_all)
+	for f in DirAccess.get_files_at("res://data/maps"):
+		if not f.ends_with(".json"):
+			continue
+		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/maps/" + f))
+		var gone := {}
+		for p: Dictionary in d["props"]:
+			var m := str(p["m"])
+			if m not in BARE and not ResourceLoader.exists("res://assets/env/%s.glb" % m):
+				gone[m] = true
+		check(gone.is_empty(), "%s 없는 모델 %s" % [f, gone.keys()])

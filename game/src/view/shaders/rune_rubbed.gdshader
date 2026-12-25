@@ -31,7 +31,7 @@ void fragment() {
 	vec2 p = at.xz * vec2(1.0, 0.8) + at.y * vec2(0.71, 1.13);
 	float deep = 1.0 - smoothstep(0.42, 0.78, COLOR.r);
 	float slow = blot(p * 3.1 + TIME * 0.05);
-	float t = clamp(deep * 0.72 + 0.3 * slow, 0.0, 1.0);
+	float t = clamp(deep * 0.84 + 0.22 * slow, 0.0, 1.0);
 	float skin = blot(p * 6.5 + 3.7) * 0.7 + blot(p * 17.0) * 0.3;            // 15cm쯤 되는 껍질 덩어리
 	float crust = smoothstep(0.62, 0.7, skin);
 	float seam = smoothstep(0.54, 0.64, skin) * (1.0 - crust);                 // 껍질 가장자리는 덜 달았다
@@ -39,5 +39,5 @@ void fragment() {
 	ALBEDO = mix(vec3(0.05, 0.03, 0.02), vec3(0.075, 0.062, 0.055), crust);
 	ROUGHNESS = mix(0.6, 0.92, crust);
 	SPECULAR = 0.3;
-	EMISSION = fire(t) * mix(0.3 + 0.7 * t, 0.04, crust) * energy;
+	EMISSION = fire(t) * mix(0.22 + 1.05 * t, 0.04, crust) * energy;
 }
