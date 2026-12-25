@@ -96,6 +96,7 @@ func _pool(mesh: Mesh, m: Material, n: int, shade: bool) -> MultiMesh:
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
 	mi.material_override = m
+	mi.layers = CharacterModel.ACTOR_LAYER   # 땅 자국(Decal)이 날아가는 것에 찍히지 않게
 	mi.custom_aabb = AABB(Vector3(-2000, -5, -2000), Vector3(4000, 60, 4000))
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shade else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
@@ -1191,7 +1192,6 @@ func render(dt: float) -> void:
 		if g.tick(dt, _now):
 			_ghosts.erase(g)
 			g.queue_free()
-	rune.soot = world.combat == null or player_view == null or not active()
 	cannon.world = world
 	cannon.render(dt, world.combat != null and player_view != null and player_view.model != null and active())
 	if world.combat == null or player_view == null or player_view.model == null or not active():

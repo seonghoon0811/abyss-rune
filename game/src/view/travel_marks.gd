@@ -132,8 +132,24 @@ func tick(focus: Vector3, delta: float) -> void:
 			var a := sin(ph * PI)
 			chev[k].transparency = 1.0 - a * 0.9
 		var near := clampf((NEAR - d) / 4.0, 0.0, 1.0)
+		if near > 0.0 and _under_bark(lab):   # 적의 대사가 덮는 동안은 비킴: 두 글이 겹쳐 둘 다 못 읽었다
+			near = 0.0
+		near = move_toward(lab.modulate.a, near, delta * 5.0)
 		lab.modulate.a = near
 		lab.outline_modulate.a = near * 0.85
+
+
+## 길 이름이 지금 떠 있는 적의 대사와 화면에서 겹치나.
+func _under_bark(lab: Label3D) -> bool:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or cam.is_position_behind(lab.global_position):
+		return false
+	var at := cam.unproject_position(lab.global_position)
+	for foe in get_tree().get_nodes_in_group(&"barking"):
+		var box: Rect2 = (foe as EnemyView).bark_rect()
+		if box.has_area() and box.grow_individual(90.0, 44.0, 90.0, 44.0).has_point(at):
+			return true
+	return false
 
 
 ## 갈매기 하나(dir -1 = ∨ 아래로 · 1 = ∧ 위로): 굵은 두 팔, 가운데가 밝고 끝이 흐린 꼭짓점 색
