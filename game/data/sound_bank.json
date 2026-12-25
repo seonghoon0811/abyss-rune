@@ -1,7 +1,7 @@
 {
   "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
-  "count": 1866,
-  "files": 6831,
+  "count": 1878,
+  "files": 6855,
   "sounds": {
     "amb/bed/abbey": {
       "files": [
@@ -31091,6 +31091,186 @@
       "dist": 60,
       "cat": "impact",
       "desc": "구르던 장작이 젖은 땅에서 꺼지며 김이 솟음"
+    },
+    "boss/move_mill_grind": {
+      "files": [
+        "res://assets/audio/boss/move_mill_grind/0.ogg",
+        "res://assets/audio/boss/move_mill_grind/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "도르 맷돌 돌려 빻기: 돌을 쿵 내려놓음 → 밀대가 삐걱 물림 → 돌이 드르륵 돌 때마다 골이 갈림"
+    },
+    "boss/move_pot_tip": {
+      "files": [
+        "res://assets/audio/boss/move_pot_tip/0.ogg",
+        "res://assets/audio/boss/move_pot_tip/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "부스 진 솥 기울이기: 솥 귀가 덜걱임 → 재가 왈칵 쏟아져 앞으로 번지며 지짐"
+    },
+    "boss/move_mion_rule": {
+      "files": [
+        "res://assets/audio/boss/move_mion_rule/0.ogg",
+        "res://assets/audio/boss/move_mion_rule/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "미온 장부 칸 긋기: 중얼거림 → 셈판 모서리가 돌바닥을 길게 긁음 → 셈이 틀려 다시 긋는다"
+    },
+    "boss/move_kaz_over": {
+      "files": [
+        "res://assets/audio/boss/move_kaz_over/0.ogg",
+        "res://assets/audio/boss/move_kaz_over/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "카즈 사람 넘기: 손끝이 땅을 긁음 → 머리 위로 옷자락이 스침 → 뒤에 떨어져 갈고리로 긁음"
+    },
+    "boss/move_odan_feed": {
+      "files": [
+        "res://assets/audio/boss/move_odan_feed/0.ogg",
+        "res://assets/audio/boss/move_odan_feed/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "오단 모이 뿌리기: 주머니에서 낟알을 움켬 → 촤르르 흩어짐 → 까마귀가 하나씩 가로질러 쪼고 지나감"
+    },
+    "boss/move_elda_choke": {
+      "files": [
+        "res://assets/audio/boss/move_elda_choke/0.ogg",
+        "res://assets/audio/boss/move_elda_choke/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "엘다 삼키다 토하기: 유리와 재를 긁어모음 → 꿀꺽 → 목이 막혀 세 번 쏟음"
+    },
+    "boss/move_rok_whirl": {
+      "files": [
+        "res://assets/audio/boss/move_rok_whirl/0.ogg",
+        "res://assets/audio/boss/move_rok_whirl/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "로크 저울추 휘돌리기: 사슬이 풀려 머리 위에서 욺 → 바깥을 훑고 → 발밑을 찍고 → 다시 훑음"
+    },
+    "boss/move_hana_rows": {
+      "files": [
+        "res://assets/audio/boss/move_hana_rows/0.ogg",
+        "res://assets/audio/boss/move_hana_rows/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "하나 담 두 줄 떠 넘기기: 지렛대가 돌 밑에 물림 → 돌이 한 줄 우르르 솟음 → 더 깊이 떠서 한 줄 더"
+    },
+    "boss/move_well_draw": {
+      "files": [
+        "res://assets/audio/boss/move_well_draw/0.ogg",
+        "res://assets/audio/boss/move_well_draw/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "우물가 초병 땅속 물 길어 올리기: 장대가 땅속 깊이 박힘 → 줄이 팽팽 → 발밑에서 물이 솟구침"
+    },
+    "boss/move_scrap_shed": {
+      "files": [
+        "res://assets/audio/boss/move_scrap_shed/0.ogg",
+        "res://assets/audio/boss/move_scrap_shed/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "도막 두른 방패 털어 내기: 방패들이 떨며 덜그럭 → 와르르 튕겨 나가 꽂힘 → 가벼워진 몸으로 내려찍음"
+    },
+    "boss/move_seon_parade": {
+      "files": [
+        "res://assets/audio/boss/move_seon_parade/0.ogg",
+        "res://assets/audio/boss/move_seon_parade/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "세온 빈자리의 열병: 가슴을 침 → 받아 주는 이 없는 구령 → 줄 맞춘 발들이 지나감 → 저 혼자 달려 찌름"
+    },
+    "boss/move_torv_split": {
+      "files": [
+        "res://assets/audio/boss/move_torv_split/0.ogg",
+        "res://assets/audio/boss/move_torv_split/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "토르 장작 쪼개기: 토막을 턱 세움 → 도끼가 떨어져 쩍 갈라짐 → 두 쪽이 데굴데굴"
     }
   }
 }
