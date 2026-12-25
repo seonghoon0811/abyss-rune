@@ -178,6 +178,7 @@ func setup(w: World) -> void:
 	late_fx = LateFx.new()
 	add_child(late_fx)
 	late_fx.setup(world, player_view, axe_fx, twin_fx)
+	skill_fx.late_fx = late_fx
 	turn_fx = GlyphFx.new()
 	add_child(turn_fx)
 	turn_fx.setup(world, player_view, shield_fx, staff_fx)

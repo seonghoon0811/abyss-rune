@@ -48,6 +48,9 @@ void fragment() {
 	float f = textureLod(noise3, v_m * 1.7 + seed, 0.0).g;
 	float gone = melt * 1.25 - 0.12 - (n * 0.7 + f * 0.3) * 0.95;
 	gone += COLOR.b * smoothstep(0.02, 0.4, open) * 1.3;   // 껍질이 벌어지면 핵은 곧바로 타서 흩어진다(노란 공이 떠다니지 않게)
+	// 사슬 룬의 고리처럼 통째로 떨어져 나온 조각은 타이어로 보인다 → 벌어지자마자 굵은 토막으로 끊어진다
+	float hunk = smoothstep(0.36, 0.64, textureLod(noise3, v_m * 0.95 + seed * 1.7, 0.0).b);
+	gone = max(gone, smoothstep(0.0, 0.5, open) * 1.05 - hunk - 0.12);
 	if ((melt > 0.0 || open > 0.02) && gone > 0.0) {
 		discard;
 	}

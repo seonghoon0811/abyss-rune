@@ -93,9 +93,14 @@ func press(id: String, at: Vector3, size: float, life := 3.2, yaw := INF) -> voi
 	var k := IDS.find(id)
 	if k < 0:
 		return
+	for o in _p:   # 겹친 자리에 남아 있던 자국은 곧 식는다(잇달아 쓰면 홈끼리 엉겨 노란 그물이 된다)
+		if float(o["t"]) >= 0.0 and Vector2(at.x, at.z).distance_to(o.get("spot", Vector2.INF)) < size + float(o.get("size", 0.0)):
+			o["t"] = maxf(float(o["t"]), float(o["life"]) * 0.8)
 	var d := _free_one(_p)
 	var n: MeshInstance3D = d["n"]
 	var m: ShaderMaterial = d["m"]
+	d["spot"] = Vector2(at.x, at.z)
+	d["size"] = size
 	n.transform = Transform3D(Basis(Vector3.UP, _rng.randf_range(-0.4, 0.4) if yaw == INF else yaw).scaled(Vector3(size * 2.2, 1, size * 2.2)), Vector3(at.x, 0.06, at.z))
 	m.set_shader_parameter(&"cell", Vector2(k % 4, k / 4))
 	m.set_shader_parameter(&"seed", _rng.randf() * 5.0)
@@ -151,7 +156,7 @@ func tick(dt: float) -> void:
 			continue
 		var m: ShaderMaterial = d["m"]
 		m.set_shader_parameter(&"lit", clampf(t / 0.16, 0.0, 1.0) * 1.05)
-		m.set_shader_parameter(&"heat", 0.22 + 1.1 * exp(-t * 2.2 / maxf(life * 0.45, 0.2)))
+		m.set_shader_parameter(&"heat", 0.2 + 0.72 * exp(-t * 2.2 / maxf(life * 0.45, 0.2)))
 		m.set_shader_parameter(&"cool", smoothstep(life * 0.2, life * 0.7, t))
 		m.set_shader_parameter(&"gain", smoothstep(0.0, 0.05, t) * (1.0 - smoothstep(life * 0.72, life, t)))
 
