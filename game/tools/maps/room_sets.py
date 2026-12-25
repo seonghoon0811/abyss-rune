@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from shapely.geometry import Point  # noqa: E402
 from shapely.ops import nearest_points, unary_union  # noqa: E402
 
+import room_heaps  # noqa: E402
 import scenery  # noqa: E402
 from first_sight import FLAME, HUNG, LITTER, WIDE  # noqa: E402
 from last_room import _ground  # noqa: E402
@@ -20,6 +21,7 @@ from scenery import berth, shape, turn  # noqa: E402
 
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data')
 REACH = 26                  # 적은 자리에서 이만큼까지 찾는다(1.1m 칸). 담을 따라 휜 방은 테두리 가운데가 방 밖이다
+HEAP_REACH = 3              # 무더기의 물건은 제 무더기를 떠나지 않는다. 3.3m 안에 못 놓으면 뺀다
 
 # 지도 → 구역 → [(물건, 가로, 세로, 돌리기 또는 'w'[, 불])]
 SETS = {
@@ -74,8 +76,18 @@ SETS = {
         'i5': [('cg_parts', .4, .4, 20), ('lw_m_casing', -.5, .3, 0), ('lw_m_rods', .1, .6, 0), ('great_conduit', 0, -.8, 'w'), ('kp_valve', .6, -.2, 'w'), ('kp_valve', -.6, -.2, 'w'), ('lw_m_feed', -.2, .5, 0), ('lw_m_plates', .55, .1, 0)],
     },
     'monastery_01': {
+        # 무너진 담길: 담을 넘다 두고 간 짐과 들어 올리던 돌
+        'm2': [('st_brickrow', -.3, .1, 10), ('nm_h_shovel', .2, .3, 30), ('st_pail', -.1, .4, 0), ('lw_g_planks', .35, -.1, 40), ('rb_slab', 0, -.3, 0)],
+        # 곳간과 부엌: 설거지하다 만 통과 매달아 말리던 채반
+        'm5': [('lw_f_jars', -.4, .2, 0), ('lw_a_dishes', .1, .1, 0), ('st_pail', .3, .3, 0), ('lw_f_creel', -.2, -.4, 'w'), ('kp_pots', .4, -.4, 'w'), ('lw_f_burst', -.1, .5, 20), ('lw_a_stool', .25, .05, 40)],
+        # 식당: 상마다 엎힌 걸상과 그릇. 먹다 말고 일어섰다
+        'm6': [('lw_a_stool', -.3, .1, 0), ('lw_a_stool', .1, .25, 70), ('lw_a_stool', .35, -.05, 130), ('lw_a_dishes', -.1, -.1, 0), ('lw_a_dishes', .25, .4, 60), ('lw_a_dishes', -.4, .4, 20), ('lw_f_jars', .5, .2, 0), ('st_pail', -.55, -.1, 0)],
+        # 등불 언덕: 등을 닦고 심지를 갈던 자리
+        'm18': [('ab_wickrack', -.3, -.2, 0), ('kp_wicks', .1, .1, 0), ('lw_a_stool', -.15, 0, 40), ('st_pail', .2, .3, 0), ('nm_w_tools', -.4, .3, 0), ('kp_wicks', .45, -.1, 30), ('st_oilstand', -.05, .5, 0), ('lw_b_wickbox', .35, .4, 0)],
+        # 원장의 집: 태우려고 꺼내 놓은 장부
+        'm19': [('ledger_stone', .1, .2, 0), ('ab_urns', -.4, .1, 0), ('lw_a_stool', 0, 0, 30), ('lw_a_dishes', .35, .3, 0), ('st_pail', -.2, .4, 0), ('nm_w_bedding', -.3, -.2, 20)],
         'm13': [('ab_urns', -.2, .2, 0), ('ab_urns', .2, -.1, 0), ('ab_niche', 0, -.6, 'w'), ('sarcophagus', .2, .3, 90), ('crypt_candles', -.1, -.2, 0)],
-        'm15': [('sacks', -.4, -.2, 0), ('barrel', .3, -.4, 'w'), ('hay_rot', .4, .3, 0), ('ab_table', 0, 0, 0), ('crate', -.2, .4, 0)],
+        'm15': [('sacks', -.4, -.2, 0), ('barrel', .3, -.4, 'w'), ('hay_rot', .4, .3, 0), ('ab_table', 0, 0, 0), ('crate', -.2, .4, 0), ('lw_f_jars', .15, .25, 0), ('lw_f_jars', -.35, .15, 60), ('lw_f_burst', -.15, -.3, 0), ('lw_f_creel', .5, 0, 0), ('st_pail', .05, .5, 0), ('lw_a_stool', .2, -.15, 0)],
         # 계단밭: 갈다 만 이랑
         'm16': [('garden_rows', -.1, -.4, 0), ('garden_rows', .1, 0, 0), ('st_handcart', -.2, .3, 20), ('sacks', .3, .3, 0), ('field_dead', 0, .5, 0), ('st_trough', .2, -.6, 0)],
     },
@@ -83,13 +95,13 @@ SETS = {
         't1': [('ab_wickrack', -.3, -.4, 'w'), ('barrel', .4, 0, 'w'), ('crypt_candles', .1, .3, 0), ('sacks', -.3, .3, 0)],
         # 바깥 난간: 등을 지키던 사람의 자리
         't2': [('ab_wickrack', -.6, -.3, 'w'), ('ash_kneel', .4, -.5, 0), ('crate', -.7, .1, 'w'), ('ab_lamppost', 0, -.8, 0), ('ab_lamppost', .7, -.1, 0), ('barrel', .7, .2, 'w'), ('ab_drift', -.4, .5, 0), ('sacks', .3, .7, 'w')],
-        't3': [('ruin_beam', -.1, 0, 0), ('rb_brick', .2, 0, 0), ('ab_drift', -.3, .1, 0), ('ab_lamppost', .4, -.2, 0), ('rubble_b', -.5, 0, 0)],
+        't3': [('ruin_beam', -.1, 0, 0), ('rb_brick', .2, 0, 0), ('lw_g_planks', -.3, .1, 30), ('ab_lamppost', .4, -.2, 0), ('rubble_b', -.5, 0, 0), ('nm_w_tools', .1, .3, 0), ('lw_m_cable', -.1, -.3, 0)],
     },
     'monastery_03': {
-        's1': [('ab_urns', .2, .1, 'w'), ('ab_shelf', 0, -.4, 'w'), ('sacks', -.3, .2, 'w'), ('ab_drift', .1, .4, 0)],
+        's1': [('lw_f_jars', .3, .3, 0), ('st_pail', -.1, .2, 0), ('nm_h_shovel', .1, -.1, 40), ('ab_urns', .2, .1, 'w'), ('ab_shelf', 0, -.4, 'w'), ('sacks', -.3, .2, 'w'), ('ab_drift', .1, .4, 0)],
         # 재 빚는 방: 체와 물, 말리는 상
         's3': [('ab_table', .1, .1, 0), ('ab_urnrack', 0, -.5, 'w'), ('ab_urns', -.3, .3, 'w'), ('kp_basin', .3, .4, 0), ('sacks', -.2, -.2, 'w'), ('ab_drift', .2, -.2, 0)],
-        's4': [('sacks', -.2, .1, 'w'), ('barrel', .2, -.2, 'w'), ('crate', 0, .3, 0), ('ab_urns', .3, .3, 'w'), ('hay_rot', -.4, -.1, 'w'), ('ab_drift', .1, 0, 0)],
+        's4': [('sacks', -.2, .1, 'w'), ('barrel', .2, -.2, 'w'), ('crate', 0, .3, 0), ('ab_urns', .3, .3, 'w'), ('hay_rot', -.4, -.1, 'w'), ('lw_f_jars', .1, 0, 0), ('lw_f_burst', -.1, .2, 40), ('lw_f_jars', .35, .05, 80), ('lw_f_creel', -.3, .4, 0)],
         's5': [('ab_lectern', 0, 0, 0), ('crypt_candles', .2, .1, 0), ('ab_drift', -.1, .4, 0)],
         's6': [('ab_urns', .2, .2, 'w'), ('rubble_b', -.3, .1, 'w'), ('ab_drift', .4, 0, 0), ('ab_niche', 0, -.5, 'w'), ('barrel', -.4, -.1, 'w')],
     },
@@ -97,8 +109,36 @@ SETS = {
         # 첫 짐이 지나는 길·방패 닦는 회랑
         'f2': [('lv_cases', -.4, -.2, 'w'), ('sacks', .1, -.1, 'w'), ('lw_b_wickbox', .4, .1, 0), ('gl_wagon_empty', -.2, .2, 0), ('lv_shields', .3, -.3, 'w'), ('lw_b_drum', -.1, .1, 0)],
         # 부엌: 식지 않은 화덕과 긴 상, 삼백 명 몫의 솥
-        'f5': [('kp_pots', -.3, -.4, 'w'), ('kp_pots', .3, -.5, 'w'), ('st_stove', 0, -.5, 'w', 1), ('st_longtable', .1, .1, 0), ('sacks', -.5, 0, 'w'), ('barrel', .5, -.2, 'w'), ('lw_a_dishes', -.15, .2, 0), ('st_pail', .25, -.15, 0), ('kp_basin', -.3, .3, 0), ('lw_a_stool', .1, .3, 30)],
+        'f5': [('kp_pots', -.3, -.4, 'w'), ('kp_pots', .3, -.5, 'w'), ('st_stove', 0, -.5, 'w', 1), ('st_longtable', .1, .1, 0), ('sacks', -.5, 0, 'w'), ('barrel', .5, -.2, 'w'), ('lw_a_dishes', -.15, .2, 0), ('st_pail', .25, -.15, 0), ('kp_basin', -.3, .3, 0), ('lw_a_stool', .1, .3, 30), ('lw_a_stool', .35, .1, 0), ('lw_f_jars', -.45, .2, 0), ('lw_f_burst', .45, .3, 0), ('lw_f_creel', -.1, .45, 0), ('lw_a_dishes', .3, .4, 50)],
         'f6': [('lv_shields', -.4, -.1, 'w'), ('lv_shields', .1, .1, 'w'), ('kp_basin', 0, 0, 0), ('lw_b_shields', .2, .1, 0), ('lw_b_shields', -.2, -.1, 40), ('kp_wicks', .4, .2, 'w'), ('lv_spears', -.6, -.2, 0), ('crate', .5, .4, 0), ('st_pail', .05, .05, 0)],
+    },
+    'hanui_hold': {
+        # 성채로 오르는 길: 오르다 쉬는 자리
+        'h0': [('st_handcart', -.3, .1, 20), ('lw_f_creel', .1, .3, 0), ('lw_h_bollards', .4, -.1, 0), ('st_pail', -.1, .4, 0)],
+        # 곳간: 됫박으로 나누는 곡식과 물단지
+        'h7': [('lw_f_jars', -.3, .3, 0), ('lw_f_creel', .3, .3, 0), ('lw_f_jars', .1, -.3, 60), ('st_pail', .4, 0, 0)],
+    },
+    'dungeon_01': {
+        'c9s': [('grave_mound', -.3, .2, 0), ('ab_urns', .3, -.2, 'w'), ('lw_t_shroud', -.1, -.3, 20), ('ledger_stone', .2, .3, 0), ('rb_brick', -.45, -.1, 0), ('gl_shoes', .05, .1, 0)],
+    },
+    'dungeon_01_f2': {
+        # 문지기의 둥근 방: 지키다 앉은 자리 둘레로 못 들인 이들의 것
+        'd13': [('gl_shoes', -.4, .3, 0), ('ab_urns', .45, -.3, 0), ('ledger_stone', -.5, -.2, 20), ('ab_urns', -.35, -.5, 0), ('lw_t_shroud', .5, .3, 30), ('rb_brick', .3, .5, 0), ('ledger_stone', .15, -.6, 60)],
+    },
+    'dungeon_02': {
+        # 쉼터 칸: 밥 먹고 눕던 자리
+        'm5': [('nm_w_bedding', -.3, .3, 0), ('nm_w_bedding', -.1, .45, 10), ('mr_helm', .1, .2, 0), ('mr_pick', .3, .3, 40), ('lw_a_dishes', 0, -.2, 0), ('lw_f_creel', -.4, .1, 0), ('st_pail', .4, -.1, 0)],
+        # 갱구: 드나들며 갈아 쥐던 연장
+        'm1': [('mr_pick', -.2, .1, 0), ('mr_helm', -.1, .25, 40), ('lw_m_cable', .3, .2, 0), ('nm_h_shovel', .1, .4, 20), ('mr_keg', -.4, .3, 0), ('mk_plate', .4, -.1, 0)],
+    },
+    'dungeon_02_f2': {
+        'n2': [('nm_w_bedding', -.2, .2, 0), ('mr_helm', .1, .1, 0), ('mr_pick', .3, .3, 0), ('lw_a_dishes', -.05, .4, 0), ('mk_tally', .3, -.4, 'w'), ('st_pail', -.35, .05, 0)],
+    },
+    'dungeon_03_f2': {
+        # 꺼진 회로실: 덮개를 열고 들여다보던 자리
+        'h12': [('lw_m_plates', -.2, .1, 0), ('nm_w_tools', 0, .25, 0), ('lw_m_cable', .3, .1, 0), ('lw_m_rods', -.4, .3, 40), ('lw_a_stool', .1, .05, 0), ('lw_m_feed', .2, .4, 10), ('lw_m_casing', .45, -.1, 0)],
+        # 공방장 방 앞: 만나 주기를 기다리던 이들
+        'h14': [('lw_a_stool', -.2, .1, 0), ('lw_a_stool', .1, .3, 60), ('lw_a_dishes', -.05, .3, 0), ('nm_w_bedding', .35, .2, 0), ('lw_f_creel', .2, -.1, 0), ('nm_w_tools', -.4, .2, 0)],
     },
     # 균열·대성당·묘역·저수조에서 넓이에 견줘 가장 성기던 곳(12-25에 셈)
     'rift_04_f2': {
@@ -159,9 +199,16 @@ HEAPS = {
 }
 
 
+TILT = (0.0, .35, -.3, .6, -.55)       # 무더기를 조금씩 돌려 앉힌다(라디안). 크게 돌리면 화면에서 뒷모습이 보인다
+
+
+def maps():
+    return sorted(set(SETS) | {i for i, _ in room_heaps.ROOMS})
+
+
 def put(m, prop):
-    plan = SETS.get(m['id'])
-    if not plan:
+    plan = SETS.get(m['id'], {})
+    if m['id'] not in maps():
         return
     with open(os.path.join(DATA, 'footprints.json'), encoding='utf-8') as f:
         feet = json.load(f)
@@ -177,8 +224,9 @@ def put(m, prop):
     keep = [Point(k['at']).buffer(min(berth(k), 5.0)) for k in m['markers'] if k.get('at')] + [Point(q['at']).buffer(1.6) for q in m['props'] if q['m'] == 'npc'] + [Point(m['spawn']).buffer(5.0)]
     n, miss, gone = 0, [], set()
     for z in m['zones']:
-        scene = plan.get(z['id'])
-        if not scene:
+        scene = plan.get(z['id'], ())
+        heaps = room_heaps.ROOMS.get((m['id'], z['id']))
+        if not scene and not heaps:
             continue
         room = unary_union([shapes[i] for i in z['areas'] if i in shapes])
         ring = [((x - y) * .7071, (x + y) * .7071) for q in getattr(room, 'geoms', [room]) for x, y in q.exterior.coords]
@@ -194,12 +242,15 @@ def put(m, prop):
         for i, (fx, fy) in enumerate(at):                                   # 무더기마다 돌려서 같은 모양이 되풀이되지 않게
             c, s = math.cos(i * 1.9), math.sin(i * 1.9)
             spread += [(model, mid[0] + fx * half[0] + dx * c - dy * s, mid[1] + fy * half[1] + dx * s + dy * c, (deg + i * 109) % 360, ()) for model, dx, dy, deg in heap[i % 2:] + heap[:i % 2]]
+        for i, (px, py) in enumerate(room_heaps.spots(room, solid + keep) if heaps else ()):      # 넓은 방의 무더기: 가장 빈 자리부터 돌아가며
+            hx, hy, c, s, tilt = (px - py) * .7071, (px + py) * .7071, math.cos(TILT[i % 5]), math.sin(TILT[i % 5]), math.degrees(TILT[i % 5])
+            spread += [(model, hx + dx * c - dy * s, hy + dx * s + dy * c, deg - tilt, None) for model, dx, dy, deg in heaps[i % len(heaps)]]
         for model, sx, sy, deg, lit in spread:
             if model not in feet and model not in ('kp_pallet',):
                 raise RuntimeError('방 살림에 없는 모델 ' + model)
-            spots = []
-            for i in range(-REACH, REACH + 1):
-                for j in range(-REACH, REACH + 1):
+            spots, reach = [], REACH if lit is not None else HEAP_REACH
+            for i in range(-reach, reach + 1):
+                for j in range(-reach, reach + 1):
                     q = turn(sx + i * 1.1, sy + j * 1.1, 0)
                     d = math.hypot(i, j) * 1.1
                     if inner.contains(Point(q)):
@@ -234,7 +285,7 @@ def put(m, prop):
 
 def main():
     from build_maps import prop
-    for i in sys.argv[1:] or sorted(SETS):
+    for i in sys.argv[1:] or maps():
         path = os.path.join(DATA, 'maps', i + '.json')
         with open(path, encoding='utf-8') as f:
             m = json.load(f)
