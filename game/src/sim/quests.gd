@@ -242,7 +242,7 @@ func _opener(id: String) -> String:
 				continue
 			var sc: Dictionary = cfg["scenes"].get(k, {})
 			if str(sc.get("map", "")) == w.map.id and NpcTalk.need_ok(str(sc["need"]), w, ""):
-				return str(sc["at"])   # 이야기를 들어야 손댈 수 있는 것(줄, 솥)은 말할 사람 쪽(g1.3.802)
+				return str(sc["at"])   # 이야기를 들어야 손댈 수 있는 것(줄, 솥)은 말할 사람 쪽(g1.3.807)
 			if not w.map.named(k).is_empty():
 				next = k
 				break
