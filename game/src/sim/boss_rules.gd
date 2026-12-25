@@ -1189,6 +1189,8 @@ func _set_seal(e: Enemy, c: Dictionary) -> void:
 
 
 func _tick_seal(c: Dictionary, dt: float) -> void:
+	if hub == Vector2.INF:   # 자리 잡기(post_crew)를 거치지 않고 선 어미: 끝없이 먼 봉인으로 날아가 사라지지 않게 제 집을 봉인으로 삼는다
+		_set_seal(boss, c)
 	var pl := _w.player
 	if drop != Vector2.INF and pl.alive and pl.pos.distance_to(drop) < float(c["take"]):
 		_w.events.push(&"seal_light", {"pos": drop, "got": pl.add_light(pl.light_sip * float(c["light"]))})
