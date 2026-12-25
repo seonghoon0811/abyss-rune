@@ -1,6 +1,7 @@
 extends SceneTree
 ## 구운 동작 묶음(.res)에서 값이 그대로인 열쇠를 걷어 낸다: 내내 같은 값인 줄은 열쇠 하나로, 앞뒤와 같은 가운데 열쇠는 뺀다.
 ## 굽는 도구가 뼈마다 장마다 열쇠를 찍어, 움직이지 않는 뼈가 묶음의 3/4이었다(boss_moves.res 472만 가운데 363만). 움직임은 똑같다.
+## 그다음 앞뒤 열쇠를 이은 곧은 줄에서 거의 안 벗어나는 열쇠도 뺀다(thin: 회전 0.023°, 위치 0.3mm — 받기 파일 크기).
 ##   godot --headless --path game -s res://tools/anim/trim_keys.gd [-- 파일 …]   (파일을 안 주면 아래 묶음 모두, 굽는 도구는 저장 앞에 trim()을 부른다)
 
 const FILES: Array[String] = ["res://assets/characters/boss_moves.res", "res://assets/characters/beast/beast_moves.res",
@@ -15,7 +16,7 @@ func _initialize() -> void:
 		files.assign(OS.get_cmdline_user_args())
 	for f: String in files:
 		var lib := ResourceLoader.load(f) as AnimationLibrary
-		var cut := trim(lib)
+		var cut := trim(lib) + thin(lib)
 		print(f, " 뺀 열쇠 ", cut, " · 저장 ", error_string(ResourceSaver.save(lib, f, ResourceSaver.FLAG_COMPRESS)))
 	quit()
 
@@ -51,3 +52,53 @@ static func trim(lib: AnimationLibrary) -> int:
 			for i: int in keep:
 				an.track_insert_key(t, times[i], vals[i])
 	return cut
+
+
+const THIN_ROT := 0.0004     ## 라디안(0.023°)
+const THIN_POS := 0.0003     ## m
+const THIN_SCALE := 0.001
+const THIN_SPAN := 24        ## 한 번에 건너뛰는 열쇠 수의 끝
+
+## 두 열쇠를 곧게 이었을 때 사이 열쇠가 모두 위의 어긋남 안이면 사이를 뺀다.
+static func thin(lib: AnimationLibrary) -> int:
+	var cut := 0
+	for nm: StringName in lib.get_animation_list():
+		var an := lib.get_animation(nm)
+		for t in an.get_track_count():
+			var kind := an.track_get_type(t)
+			var n := an.track_get_key_count(t)
+			if n < 3 or not kind in [Animation.TYPE_POSITION_3D, Animation.TYPE_ROTATION_3D, Animation.TYPE_SCALE_3D]:
+				continue
+			if an.track_is_compressed(t) or an.track_get_interpolation_type(t) != Animation.INTERPOLATION_LINEAR:
+				continue
+			var times: Array[float] = []
+			var vals: Array = []
+			for i in n:
+				times.append(an.track_get_key_time(t, i))
+				vals.append(an.track_get_key_value(t, i))
+			var keep: Array[int] = [0]
+			while keep[-1] < n - 1:
+				var s := keep[-1]
+				var e := s + 1
+				while e + 1 < n and e - s < THIN_SPAN and _straight(kind, times, vals, s, e + 1):
+					e += 1
+				keep.append(e)
+			if keep.size() == n:
+				continue
+			cut += n - keep.size()
+			for i in range(n - 1, -1, -1):
+				an.track_remove_key(t, i)
+			for i: int in keep:
+				an.track_insert_key(t, times[i], vals[i])
+	return cut
+
+
+static func _straight(kind: int, times: Array[float], vals: Array, s: int, e: int) -> bool:
+	for m in range(s + 1, e):
+		var f := (times[m] - times[s]) / (times[e] - times[s])
+		if kind == Animation.TYPE_ROTATION_3D:
+			if absf((vals[s] as Quaternion).slerp(vals[e], f).dot(vals[m])) < cos(THIN_ROT * 0.5):
+				return false
+		elif (vals[s] as Vector3).lerp(vals[e], f).distance_to(vals[m]) > (THIN_POS if kind == Animation.TYPE_POSITION_3D else THIN_SCALE):
+			return false
+	return true
