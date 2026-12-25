@@ -435,6 +435,51 @@ func test_grounds_are_drawn() -> void:
 	check(e.ground == "comb", "여왕벌은 벌집")
 
 
+## 보스가 찍은 땅은 그 보스의 것으로 변하고, 갈라진 셰이더 셋이 무늬 번호를 빠짐없이 나눠 맡는다(g1.3.793).
+func test_boss_grounds_are_drawn() -> void:
+	var kinds: Dictionary = default_data().section("enemies")
+	var who := {}
+	for k: String in (default_data().section("boss")["seqs"] as Dictionary):
+		if k.begins_with("_") or not kinds.has(k) or k == "ice_lord":   # 얼음 군주는 기술마다 얼음(fx)이 적혀 있다
+			continue
+		var g := str((kinds[k] as Dictionary).get("ground", ""))
+		check(TelegraphFx.MATTER.has(g) and SplatFx.KINDS.has(g) and SplatFx.DUST.has(g), "%s: %s" % [k, g])
+		check(not who.has(g), "%s의 땅 %s은 %s의 것이 아니다" % [k, g, who.get(g, "")])
+		who[g] = k
+	check(who.size() >= 18, "%d명" % who.size())
+	var w := World.new(default_data(), 5, "test_open")
+	check(w.add_enemy("bargon", Vector2(30, 30)).ground == "tomb", "바르곤은 관뚜껑")
+	var fx := TelegraphFx.new()
+	fx._ready()
+	for g: String in TelegraphFx.MATTER:
+		fx.order(1, {"shape": "circle", "center": Vector2.ZERO, "dir": Vector2.RIGHT, "r": 2.0, "fx": "slam", "ground": g}, 0.8)
+		var m: ShaderMaterial = fx._slots[(fx._next + fx._slots.size() - 1) % fx._slots.size()]["mat"]
+		var mode := int(TelegraphFx.MATTER[g][0])
+		var sh := m.shader.code
+		check(int(m.get_shader_parameter(&"mode")) == mode, "%s 무늬 %d" % [g, mode])
+		check(sh.contains("mode == %d)" % mode) or mode in [TelegraphFx.Mode.CRYSTAL, TelegraphFx.Mode.PLANK, TelegraphFx.Mode.BOOT], "%s: 그 셰이더에 무늬 %d이 있다" % [g, mode])
+	fx.free()
+
+
+## 보스의 휘두르기·내달리기는 무엇으로 긋는지가 적혀 있다(g1.3.794): 발톱·날·사슬·밧줄·무거운 것.
+func test_boss_swings_leave_their_mark() -> void:
+	var boss: Dictionary = default_data().section("boss")
+	var n := 0
+	for k: String in (boss["seqs"] as Dictionary):
+		if k.begins_with("_"):
+			continue
+		for id: String in (boss["moves"] as Dictionary):
+			if not JSON.stringify(boss["seqs"][k]).contains('"%s"' % id):
+				continue
+			var mv: Dictionary = boss["moves"][id]
+			for st: Dictionary in mv.get("strikes", []):
+				if not TelegraphFx.matter_of(str(st.get("fx", "slam"))) in ["sweep", "gouge"] or str(st.get("tell", "")) == "body":
+					continue
+				n += 1
+				check(TelegraphFx.MARKS.has(str(mv.get("mark", ""))), "%s의 %s: 자국 「%s」" % [k, id, mv.get("mark", "")])
+	check(n >= 80, "%d번" % n)
+
+
 ## 걸음과 휘청임을 남과 나눠 쓰는 이름 있는 적이 없다(g1.3.787).
 func test_nobody_borrows_a_walk() -> void:
 	var foes: Dictionary = default_data().section("named")["foes"]

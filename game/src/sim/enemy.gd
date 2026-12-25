@@ -321,6 +321,7 @@ func setup(kind_name: String, cfg: Dictionary, at: Vector2) -> void:
 	aura = cfg.get("aura", {}) as Dictionary
 	_boss_kind = bool(cfg.get("boss_body", false))
 	act_boss = bool(cfg.get("act_boss", false))
+	ground = str(cfg.get("ground", ""))   # 보스가 때린 땅(g1.3.793)
 	guard = cfg.get("guard", {}) as Dictionary
 	swarm = bool(cfg.get("swarm", false))
 	shard_k = 0.0 if swarm else 1.0
@@ -1977,6 +1978,8 @@ func _order(st: Dictionary, pl: Player, rng: Rng = null) -> Dictionary:
 		"tag": str(st.get("tag", "")), "harden": float(st.get("harden", 0.0))}
 	if ground != "" and str(st.get("fx", "slam")) != "roar":   # 울음은 땅을 때리지 않는다
 		o["ground"] = ground
+	if move.has("mark"):
+		o["mark"] = str(move["mark"])   # 무엇이 긋고 갔나(화면만, TelegraphFx.MARKS, g1.3.794)
 	if st.has("snare"):
 		o["snare"] = st["snare"]   # 그물: 맞으면 이만큼 걸음이 무겁다(대시로 벗는다)
 	if st.has("slow"):

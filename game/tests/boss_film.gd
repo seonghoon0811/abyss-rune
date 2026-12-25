@@ -203,7 +203,14 @@ func _last(out: Vector2) -> void:
 	e.facing = out.angle()
 	for i in 20:
 		await _frame()
-	e.take_hit(1e9, Vector2.RIGHT, 0.0)
+	for i in 4:   # 단계가 남은 이는 한 대에 다음 단계로만 넘어간다
+		if e.hp > e.hp_max * 0.2:
+			e.take_hit(1e9, Vector2.RIGHT, 0.0)
+			for k in 30:
+				await _frame()
+	e.hp = 1.0
+	w.hit_enemy(e, 1.0, 0.0, (e.pos - w.player.pos).normalized(), "combo", &"")
+	print("쓰러짐 %s" % (not e.alive))
 	_cmd = PlayerCmd.new()
 	while e.alive and e.dead_t < Enemy.LAST_TIME:
 		await _frame()
