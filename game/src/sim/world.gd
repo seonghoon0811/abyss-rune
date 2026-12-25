@@ -1193,6 +1193,10 @@ func in_light(p: Vector2) -> bool:
 		for mk in map.markers_of(kind):
 			if p.distance_squared_to(MapDef.marker_pos(mk)) <= lr * lr:
 				return true
+	var br := data.num("dark.boss_r")
+	for e in active:   # 보스와 싸우는 동안 그 싸움터: 피할 수 없는 피해가 싸움에 얹히지 않는다(g1.3.763, 잿불을 삼킨 것과 군체의 어미 둘레 33m 안에 빛이 없었다)
+		if e.rank == "boss" and not e.state in [Enemy.State.DEAD, Enemy.State.IDLE, Enemy.State.RETURN] and p.distance_squared_to(e.home) <= br * br:
+			return true
 	return false
 
 
@@ -4724,7 +4728,7 @@ func _hit_from(o: Dictionary, eid: int) -> Vector2:
 
 
 func _hurt_by_order(o: Dictionary, eid := -1) -> void:
-	events.push(&"player_hurt", {"dmg": float(o["dmg"]), "from": o["center"], "hp": player.hp, "how": "area", "id": int(o.get("id", eid))})
+	events.push(&"player_hurt", {"dmg": float(o["dmg"]), "from": o["center"], "hp": player.hp, "how": "ground" if o.has("lingering") else "area", "id": int(o.get("id", eid)), "move": str(o.get("move", ""))})
 	var e := enemy_by_id(eid)
 	if player.act == Player.Act.DOWN:
 		_fall(e, _move_name(str(o.get("move", ""))))

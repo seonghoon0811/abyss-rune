@@ -275,3 +275,24 @@ func test_story_bosses_bring_their_own_things() -> void:
 		w.step(PlayerCmd.new())
 		check(w.inter.items.any(func(it: Dictionary) -> bool: return str(it["grade"]) == "boss" and not bool(it.get("away", false))), id + ": 쓰러뜨리면 그릇이 보인다")
 	World.spawn_default = false
+
+
+## 작은 심연의 보스와 싸우는 동안 그 싸움터에는 어둠이 스미지 않는다: 피할 길 없는 피해가 싸움에 얹히면 안 된다(g1.3.763).
+func test_no_dark_damage_in_a_boss_fight() -> void:
+	for lair: Array in [["ember_eater", "rift_03_f3"], ["swarm_mother", "rift_04_f3"]]:
+		var w := _world(str(lair[1]))
+		var at := Vector2.INF
+		for mk in w.map.markers_of("reward"):
+			if str(mk.get("reward", "")) == "boss":
+				at = MapDef.marker_pos(mk)
+		check(at != Vector2.INF and w.map.dark, "%s: 어두운 싸움터" % lair[1])
+		var p := at + Vector2(9.0, 0.0)
+		check(not w.in_light(p), "%s: 보스가 없으면 어둠 속" % lair[1])
+		var e := w.add_enemy(str(lair[0]), at)
+		e.apply_rank("boss", w.data.section("spawn"), "")
+		check(not w.in_light(p), "%s: 깨기 전에도 어둠 속" % lair[1])
+		e.wake()
+		w.step(PlayerCmd.new())
+		check(w.in_light(p), "%s: 싸우는 동안 스미지 않는다" % lair[1])
+		check(not w.in_light(at + Vector2(45.0, 0.0)) or w.map.markers_of("light").any(func(l: Dictionary) -> bool:
+			return MapDef.marker_pos(l).distance_to(at + Vector2(45.0, 0.0)) < 9.0), "%s: 싸움터 밖은 그대로" % lair[1])

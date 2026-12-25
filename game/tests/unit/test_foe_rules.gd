@@ -2,9 +2,9 @@ extends TestCase
 ## 이름 있는 적의 그 싸움에만 있는 규칙(FoeRules, g1.3.690): 가스의 부른 이름, 보른의 빚 장부 …
 
 
-func _world() -> World:
+func _world(map := "bulwark_top") -> World:
 	World.spawn_default = false
-	var w := World.new(default_data(), 7, "bulwark_top")
+	var w := World.new(default_data(), 7, map)
 	w.player.hp_max = 1e7
 	w.player.hp = 1e7
 	return w
@@ -298,6 +298,36 @@ func test_bales_rest_between() -> void:
 	eq(w.foe_rules.spared.size(), 2, "남은 둘만")
 
 
+## 열린 문턱을 밟으면 오슬란이 걸어와 빗장을 지르고 등을 보인다. 닫힌 문은 길을 막고, 둘째 단계의 빗장은 열린 문에서만 뻗는다.
+func test_king_shuts_the_open_door() -> void:
+	var w := _world("cathedral_02")
+	w.player.pos = Vector2(-48.0, -68.0)
+	var e := _named(w, "oslan", Vector2(-44.17, -68.06))   # 지도에 선 자리
+	_run(w, 0.1)
+	eq(w.foe_rules.doors.count(true), 4, "문 넷이 열려 있다")
+	var gates := w.data.section("named")["moves"]["oslan_gates"] as Dictionary
+	eq((w.foe_rules.shape_move(e, gates.merged({"id": "oslan_gates"}))["strikes"] as Array).size(), 9, "열린 문 넷과 제 앞 한 줄, 어긋난 넷")
+	var door := FoeRules.door_at(e, w.foe_rules.cfg, 0)
+	var seen := [0.0]
+	var evs := _run(w, 16.0, func() -> void:
+		if w.foe_rules.doors[0]:
+			w.player.pos = door
+		if e.state == Enemy.State.GROGGY and e.daze_why == "shut":
+			seen[0] += w.dt
+			check(absf(angle_difference(e.facing, (door - e.pos).angle())) < 0.2, "문을 보고 있다"))
+	eq(_of(evs, &"king_door_go").size(), 1, "한 번 부른다")
+	eq(_of(evs, &"king_door_shut").size(), 1, "한 번 닫는다")
+	near(float(seen[0]), float(w.foe_rules.cfg["doors"]["shut"]), 0.15, "빗장을 지르는 동안")
+	eq(w.foe_rules.doors.count(true), 3, "셋이 남는다")
+	check(not w.nav.walkable(door), "닫힌 문은 막는다")
+	check(w.nav.walkable(w.player.pos), "문턱에 섰던 이는 밀려난다")
+	eq((w.foe_rules.shape_move(e, gates.merged({"id": "oslan_gates"}))["strikes"] as Array).size(), 8, "닫힌 문에서는 안 뻗는다")
+	e.hp = 0.0
+	e.alive = false
+	_run(w, 0.1)
+	check(w.nav.walkable(door), "그가 쓰러지면 길이 트인다")
+
+
 ## 기름칠하는 기계는 미끄러지다 벽에 막히면 박힌다. 다른 기술로는 안 박힌다.
 func test_grease_unit_wedges_in_a_wall() -> void:
 	var w := _world()
@@ -409,3 +439,24 @@ func test_order_engine_waits_for_orders() -> void:
 	check(waits.size() >= 1, "45초에 기다린 횟수 %d (기술 %d)" % [waits.size(), used[0]])
 	check(not at.is_empty() and at[0] == 5, "다섯을 마치고 처음 멈춘다: %s" % [at])
 	eq(str(waits[0]["text"]), "다음 명령 대기.", "말한다")
+
+
+## 피리 부는 이벤은 피리를 세 번 불면 숨을 고르고(물러서기는 세지 않는다), 태엽을 감는 이는 기술 여섯이면 굳는다.
+func test_breath_and_spring_run_out() -> void:
+	for who: Array in [["even", "breath"], ["bw_wind", "wound"]]:
+		var w := _world()
+		var rule: Dictionary = w.data.section("named")["rules"][who[0]]["wait"]
+		var only: Array = rule.get("only", [])
+		var e := _named(w, str(who[0]), w.player.pos + Vector2(5.0, 0.0))
+		var used := [0]
+		var last := [Enemy.State.IDLE, ""]
+		var at: Array[int] = []
+		_run(w, 60.0, func() -> void:
+			if e.state != Enemy.State.MOVE and last[0] == Enemy.State.MOVE and (only.is_empty() or last[1] in only):
+				used[0] += 1
+			if e.state == Enemy.State.GROGGY and last[0] != Enemy.State.GROGGY and e.daze_why == str(who[1]):
+				at.append(used[0])
+			last[0] = e.state
+			last[1] = str(e.move.get("id", "")))
+		check(not at.is_empty() and at[0] == int(rule["every"]), "%s: %d번 뒤 처음 멈춘다 %s (센 기술 %d)" % [who[0], int(rule["every"]), at, used[0]])
+		check((e.manner.cfg.get("clips", {}) as Dictionary).has(str(who[1])) if e.manner != null else false, str(who[0]) + ": 그 틈의 몸짓이 있다")

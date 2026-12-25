@@ -378,5 +378,46 @@ def nm_basestone(s):
     return _scrap('nm_basestone', bm)
 
 
+
+# ------------------------------------------------------------------ 잿빛 왕 오슬란의 문 넷(FoeRules doors, 놓기 = src/view/doors_view.gd)
+def nm_t_kingframe(s):
+    """돌 문틀: 닳은 문설주 둘과 무거운 인방, 밟혀 가운데가 꺼진 문턱. 설주에는 지나간 사람을 센 금, 인방에는 문지기의 룬 홈."""
+    bm = bmesh.new(); rng = random.Random(s)
+    for q in (-1, 1):
+        for k, z in enumerate((.28, .84, 1.40, 1.96)):
+            A._box(bm, (q * 1.20, rng.uniform(-.015, .015), z), (.36 + rng.uniform(-.02, .02), .44, .55), A.ST, q * rng.uniform(-.02, .02), .035)
+        A._box(bm, (q * 1.20, 0, .07), (.50, .58, .16), A.ST, 0, .03)
+        for k in range(9): A._box(bm, (q * 1.20 + rng.uniform(-.10, .10), -.224, .55 + .13 * k), (.10 if k % 4 else .17, .012, .016), A.DK, 0)
+        A._box(bm, (q * 1.00, 0, 1.55), (.06, .12, .10), RU, 0, .010); A._box(bm, (q * 1.00, 0, .62), (.06, .12, .10), RU, 0, .010)
+        _put(bm, _T(q * 1.02, -.20, 1.16), lambda: (A._box(bm, (0, 0, 0), (.10, .16, .05), A.IR, 0, .010), A._box(bm, (0, -.075, .05), (.10, .025, .10), A.IR, 0, .006)))
+    A._box(bm, (0, 0, 2.38), (2.90, .50, .34), A.ST, 0, .045); A._box(bm, (-.52, .02, 2.62), (1.30, .44, .16), A.ST, .03, .04); A._box(bm, (.72, -.01, 2.60), (.80, .40, .12), A.ST, -.05, .04)
+    for x in (-.80, -.42, .0, .42, .80):
+        A._box(bm, (x, -.254, 2.38), (.055, .012, .20), A.DK, 0); A._box(bm, (x + (.07 if x > 0 else -.07), -.254, 2.42), (.12, .012, .035), A.DK, 0); A._box(bm, (x, -.259, 2.36), (.018, .010, .13), A.GG, 0)
+    for k in range(5): x = -.84 + .42 * k; A._box(bm, (x, 0, .035 - .012 * (2 - abs(k - 2))), (.41, .56, .08), A.ST, 0, .018)
+    for k in range(6): A._box(bm, (rng.choice((-1, 1)) * rng.uniform(1.35, 1.65), rng.uniform(-.35, .35), .05), (rng.uniform(.10, .22), rng.uniform(.08, .18), .10), A.RS, rng.uniform(0, 3), .014)
+    return _scrap('nm_t_kingframe', bm)
+
+
+def nm_t_kingleaf(s):
+    """문짝 하나: 세로 널 다섯에 쇠띠 셋, 손때 묻은 고리. 돌쩌귀가 원점이고 널은 +X로 뻗는다."""
+    bm = bmesh.new(); rng = random.Random(s)
+    for k in range(5): A._box(bm, (.115 + .197 * k, rng.uniform(-.006, .006), 1.12 + rng.uniform(-.02, .01)), (.186, .062, 2.10), A.WD, 0, .010)
+    for z in (.42, 1.16, 1.88):
+        for q in (-1, 1): A._box(bm, (.50, q * .040, z), (.98, .018, .085), RU, 0, .006)
+        for k in range(5): _put(bm, _T(.115 + .197 * k, -.052, z), lambda: A._box(bm, (0, 0, 0), (.034, .018, .034), A.IR, .8, .006))
+    _put(bm, _T(.84, -.075, 1.02) @ _rot('X', 90), lambda: _hoop(bm, .060, .082, -.012, .012, A.IR, 12)); A._box(bm, (.84, -.050, 1.10), (.07, .02, .07), A.IR, 0, .008)
+    for k in range(4): A._box(bm, (rng.uniform(.2, .9), -.036, rng.uniform(.25, .7)), (.012, .010, rng.uniform(.10, .30)), A.DK, 0)
+    return _scrap('nm_t_kingleaf', bm)
+
+
+def nm_t_kingbar(s):
+    """문에 지르는 빗장: 가운데가 닳은 참나무 들보, 양 끝 쇠 마구리."""
+    bm = bmesh.new()
+    A._box(bm, (0, 0, 0), (2.36, .10, .15), A.WD, 0, .018)
+    for q in (-1, 1): A._box(bm, (q * 1.12, 0, 0), (.13, .118, .168), RU, 0, .010); A._box(bm, (q * .55, 0, 0), (.06, .112, .160), A.IR, 0, .006)
+    return _scrap('nm_t_kingbar', bm)
+
+
 MAKERS = [nm_c_slithood, nm_h_shadehook, nm_cracklamps, nm_t_shade, nm_c_crysbrow, nm_h_crysbow, nm_hawkstand, nm_t_hawk, nm_t_crystrap, nm_t_crysarrow, nm_c_queenjaw, nm_h_queensting, nm_queenwings, nm_t_hivecell,
-          nm_c_numface, nm_h_rollrod, nm_o_rollbook, nm_numrack, nm_t_numplate, nm_c_pitcap, nm_h_pitprop, nm_basestone]
+          nm_c_numface, nm_h_rollrod, nm_o_rollbook, nm_numrack, nm_t_numplate, nm_c_pitcap, nm_h_pitprop, nm_basestone,
+          nm_t_kingframe, nm_t_kingleaf, nm_t_kingbar]

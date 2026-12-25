@@ -166,6 +166,9 @@ QUERIES: dict[str, tuple[list[str], int, float, float]] = {
     "tomb_bones": (["bones"], 3, 10.0, 20),
     "tomb_chain": (["chain drag heavy"], 1, 30.0, 20),
     "tomb_bell": (["church bell low"], 1, 20.0, 20),
+    # g1.3.765 잿빛 왕 오슬란의 문: 무거운 나무 문짝이 닫히고 빗장이 걸쇠에 떨어진다(r_king.py)
+    "king_leaf": (["church door", "wooden door slam", "barn door"], 5, 0.8, 14),
+    "king_bar": (["wood plank drop", "log drop", "deadbolt"], 5, 0.3, 8),
     "vo_bargon": (["zombie groan old", "low whisper"], 2, 23.0, 20),
 }
 

@@ -344,7 +344,7 @@ const BALANCE: Dictionary = {
 		"hurt_every": "num:0.1..60",
 		"hurt_frac": "num:0..1",
 		"floor_frac": "num:0..1",
-		"lamp_r": "num:0..100",
+		"lamp_r": "num:0..100", "boss_r": "num:0..100",   # 보스와 싸우는 동안 그 둘레는 밝다(g1.3.763)
 	},
 	"threshold": {           # 레벨 문턱(g1.3.240, Threshold)
 		"warn": "num:1..100",

@@ -1,0 +1,76 @@
+"""잿빛 왕 오슬란의 문 넷(g1.3.765, FoeRules doors)의 소리: 무거운 문짝이 맞물리고(0.6초) 빗장이 걸쇠에 떨어진다(1.3초).
+재료 = 그만 쓰는 Freesound CC0 녹음(king_leaf·king_bar, 목록 = fetch_freesound.py).
+
+  python3 tools/audio/r_king.py     # game/ 에서
+"""
+from __future__ import annotations
+
+import os
+import sys
+
+GROUND = "tell/ground"
+
+
+def main() -> None:
+    import glob as files
+    import json
+
+    import numpy as np
+
+    from r_bulwark import BANK, ROOT, SR, load
+    from r_crown import SRC, cuts, ease, save
+
+    bank = json.load(open(BANK, encoding="utf-8"))
+    snd = bank["sounds"]
+
+    def shape(x: np.ndarray, lo: float, hi: float) -> np.ndarray:
+        n = len(x)
+        f = np.fft.rfftfreq(n, 1 / SR)
+        out = np.fft.irfft(np.fft.rfft(x) / np.sqrt(1 + (lo / np.maximum(f, 1)) ** 4) / np.sqrt(1 + (f / hi) ** 4), n).astype(np.float32)
+        return out / max(float(np.abs(out).max()), 1e-4) * .8
+
+    def take(sid: str, i: int, semi: float) -> np.ndarray:
+        src = snd[sid]["files"]
+        x = load(os.path.join(ROOT, src[i % len(src)].replace("res://", "")), semi).copy()
+        return x / max(float(np.abs(x).max()), 1e-4)
+
+    def mix(sec: float, rows: list) -> np.ndarray:
+        out = np.zeros(int(sec * SR), np.float32)
+        for at, x, g in rows:
+            a = int(at * SR)
+            x = x[: max(len(out) - a, 0)]
+            out[a:a + len(x)] += x.astype(np.float32) * g
+        f = int(.12 * SR)
+        out[-f:] *= np.linspace(1, 0, f, dtype=np.float32)
+        return out / max(float(np.abs(out).max()), 1e-4) * .8
+
+    def pool(group: str, semi: float, sec: float) -> list:
+        """소리 난 토막들. 끊김 없이 이어지는 녹음은 sec초씩 고르게 자른다."""
+        got = []
+        for p in sorted(files.glob(f"{SRC}/{group}/*.ogg")):
+            for c in cuts(p, semi)[:6]:
+                n = int(sec * SR)
+                got += [c[a:a + n].copy() for a in range(0, max(len(c) - n, 0) + 1, n)][:5] if len(c) > n else [c]
+        assert got, group
+        return got
+
+    leaf, bar = pool("king_leaf", -5.0, 1.2), pool("king_bar", -5.0, .9)
+    print("문짝", len(leaf), "빗장", len(bar))
+    pick = lambda pile, i, sec, soft=.25: ease(pile[i % len(pile)], sec, soft)
+    make = {
+        "boss/rule_king_shut": (3, lambda i: mix(2.4, [(.55, shape(pick(leaf, i, 1.2, .4), 45, 3600), 1.0), (.58, take(GROUND, i, -6), .5), (1.28, shape(pick(bar, i, .9, .3), 50, 4200), .95), (1.30, take(GROUND, i + 1, -3), .4)]), "문짝이 맞물리고 빗장이 걸쇠에 떨어짐"),
+        "boss/rule_king_open": (2, lambda i: mix(2.6, [(1.55, shape(pick(bar, i + 1, .9, .3), 50, 3600), .9), (1.75, shape(pick(leaf, i + 2, .8, .5), 40, 1800), .5)]), "왕이 쓰러지고 빗장이 빠짐"),
+    }
+    for sid, (n, fn, desc) in make.items():
+        base = dict(snd["boss/slab_drop"])
+        base.update(files=[save("assets/audio/%s/%d.ogg" % (sid, i), fn(i)) for i in range(n)], desc=desc)
+        snd[sid] = base
+    bank["count"] = len(snd)
+    bank["files"] = sum(len(s["files"]) for s in snd.values())
+    json.dump(bank, open(BANK, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+    print("구움", len(make), "가지")
+
+
+if __name__ == "__main__":
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    main()

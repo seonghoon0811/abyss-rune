@@ -74,7 +74,7 @@ RUNS = {"oz": "oz_run", "ov": "ov_run", "oj": "oj_run", "ol": "ol_run", "oi": "o
         "wd": "wd_run", "wo": "wo_run"}   # 맞고 쓰러지는 몸짓은 빌리고 달리기는 제 것
 
 # 걸음 묶음 · 빠르기 · 기술 사이에 하는 일. look/stare = 그 사람의 버릇.
-EXTRA = {"oslan": {"kneel": "os_bow"}, "post_lift": {"rope": "vw_rope"}, "post_order": {"wait": "cq_wait"}, "hama_halb": {"break": "qe_break"}, "glim_row": {"beside": "ln_row"}, "rust_mother": {"pop": "rz_pop"}, "cog_half": {"spare": "hz_spare"}, "cog_grease": {"stuck": "gz_stuck"}, "cis_frost": {"slip": "fz_slip"}, "cis_angler": {"bite": "iz_bite"}}   # 규칙이 만드는 틈의 몸짓(FoeRules → Enemy.daze)
+EXTRA = {"even": {"breath": "ie_breath"}, "oslan": {"kneel": "os_bow", "shut": "os_shut"}, "post_lift": {"rope": "vw_rope"}, "post_order": {"wait": "cq_wait"}, "hama_halb": {"break": "qe_break"}, "glim_row": {"beside": "ln_row"}, "rust_mother": {"pop": "rz_pop"}, "cog_half": {"spare": "hz_spare"}, "cog_grease": {"stuck": "gz_stuck"}, "cis_frost": {"slip": "fz_slip"}, "cis_angler": {"bite": "iz_bite"}}   # 규칙이 만드는 틈의 몸짓(FoeRules → Enemy.daze)
 MANNER = {
     "abbey_dor": [("pd", 1.4, "press3 circle2 stare2", {"stare": "pd_look"})],                  # 맷돌이 무거워 느리게 밀고 들어옴
     "abbey_boos": [("wo", 1.5, "press3 circle2 look2", {"look": "mr_bark"})],                 # 줄을 서라고 부름
@@ -180,12 +180,12 @@ MOVES = {
     "abbey_ember": {"lash3": [(F4, 0, .85), (F4, 1, 1.25), (F4, 2, 1.78)], "smash_s": [("mf_rage", 0, 1.1)],
                     "ember_breath": [("cl_vent", 0, 1.0), ("cl_vent", 1, 1.9), ("cl_vent", 2, 2.6)], "ember_steps": [("mr_ram", 0, .95)],
                     "ember_rain": [("cl_over", 0, 1.0), ("cl_over", 1, 1.8), ("cl_over", 2, 2.6)],
-                    "ember_core": [("cl_vent", 0, 1.0), ("cl_vent", 1, 2.0), ("cl_vent", 2, 2.9)], "roar": [("cl_over", 0, 1.05)]},
-    "abbey_moog": own(chisel3="pm_chisel3", boulder="pm_boulder", grain_split="pm_split", stone_ring="pm_ring", quarry_fall="pm_fall", lash3="pm_lash3", roar="pm_roar"),
+                    "ember_core": [("cl_vent", 0, 1.0), ("cl_vent", 1, 2.0), ("cl_vent", 2, 2.9)]},
+    "abbey_moog": own(chisel3="pm_chisel3", boulder="pm_boulder", grain_split="pm_split", stone_ring="pm_ring", quarry_fall="pm_fall", lash3="pm_lash3"),
     "abbey_26": {"nm_swing2": [(F4, 0, .8), (F4, 1, 1.35)], "many_hands": [("gf_push", 0, 1.05), ("gf_push", 0, 1.6)],
                  "chorus": [("g_stomp", 0, 1.0), ("g_stomp", 0, 1.8), ("g_stomp", 0, 2.7)], "name_call": [("lk_call", 0, 1.2)],
                  "hush": [("lk_plant", 0, 1.3), ("lk_plant", 1, 2.4)], "last_name": [("g_hammer", 0, 1.2), ("g_hammer", 1, 2.0), ("g_slab", 0, 3.0)],
-                 "roar": [("lk_call", 0, 1.05)], "nm_two": [("lk_call", 0, 1.1), ("g_leap", 0, 3.6)]},
+                 "nm_two": [("lk_call", 0, 1.1), ("g_leap", 0, 3.6)]},
     "elda": {"elda_glass": [("mr_whirl", 0, 1.1)], "elda_stumble": [(F4, 0, 1.0), (F4, 1, 1.75), ("mf_rage", 2, 2.5)]},
     "orban": own(orban_pot="po_pot", orban_rake="po_rake", orban_three="po_three", orban_two="po_two"),
     "bren": own(bren_chain="pb_chain", lash3="pb_lash3", smash_s="pb_smash", bren_whistle="pb_whistle"),
@@ -269,6 +269,16 @@ def manner(foe):
             "clips": {k: RUNS.get(own, c + "_run") if k == "run" else f"{c}_{k}" for k in ("run", "fall", "kneel", "end")} | EXTRA.get(foe, {}), "phases": ph}
 
 
+# 여기 MANNER에 없는 이의 규칙이 만드는 틈의 몸짓(EXTRA와 같다)
+LATE = {"bw_wind": {"wound": "nz_wound"}}
+
+
+def pressed(p):
+    """체력 절반 아래의 몸가짐: 쳐다보고 뜸 들이던 것이 줄고, 다가오던 이는 더 바짝, 물러나던 이는 더 바삐 움직인다."""
+    acts = [[a, n + 2 if a in ("press", "back") else max(n - 1, 1) if a in ("stare", "look") else n] for a, n in p["acts"]]
+    return {**p, "speed": round(p["speed"] * 1.22, 2), "time": [0.5, 1.0], "acts": acts}
+
+
 def main():
     bal = json.loads(BAL.read_text())
     foes = bal["named"]["foes"]
@@ -278,6 +288,15 @@ def main():
             foes[foe]["gaits"] = [MANNER[foe][0][0]]
         if foe in MOVES:
             foes[foe]["anims"] = {m: fit(s) for m, s in MOVES[foe].items()}
+    hurt = 0
+    for foe, f in foes.items():
+        ph = f.get("manner", {}).get("phases", []) if isinstance(f, dict) else []
+        if len(f.get("seq", {}).get("phases", [])) >= 2 and len(ph) == 1:
+            ph.append(pressed(ph[0]))
+            hurt += 1
+        if foe in LATE:
+            f["manner"]["clips"].update(LATE[foe])
+    print(hurt, "명은 절반 아래에서 걸음이 바뀐다")
     BAL.write_text(json.dumps(bal, ensure_ascii=False, indent=2) + "\n")
     print(len(MANNER), "명 몸가짐 ·", sum(len(v) for v in MOVES.values()), "기술 동작")
 

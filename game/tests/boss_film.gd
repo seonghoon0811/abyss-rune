@@ -140,6 +140,9 @@ func _show_moves(only: PackedStringArray, out: Vector2) -> void:
 		e.manner.rouse = 0.0
 	e.phase = int(_a["phase"])
 	for id in only:
+		if id.begins_with("door_"):   # 오슬란의 문 넷: 그 문턱을 밟고 그가 와서 빗장을 지를 때까지(--only=door_0)
+			await _step_on_door(int(id.trim_prefix("door_")))
+			continue
 		w.rules.tally = BossRules.LOADS - 1 if e._move_def(id).has("nine") else 0   # 얼굴 없는 영주: 세는 수에 따라 기술이 바뀌지 않게
 		if e._move_def(id).has("hub"):
 			e.pos = w.rules.hub
@@ -184,6 +187,23 @@ func _show_moves(only: PackedStringArray, out: Vector2) -> void:
 			await _frame()
 		for i in 6:
 			await _frame()
+
+
+func _step_on_door(i: int) -> void:
+	print("door_%d = %d장부터" % [i, _n])
+	await _frame()
+	w.foe_rules._again = 0.0
+	var at := FoeRules.door_at(e, w.foe_rules.cfg, i)
+	for k in 360:
+		_cmd = PlayerCmd.new()
+		if w.foe_rules.doors[i]:
+			_go(at)
+		elif e.state == Enemy.State.GROGGY:
+			_want(2.0, 1.0)
+		else:
+			break
+		_hand.drive(_cmd, 1.0 / 30.0)
+		await _frame()
 
 
 ## 주인공: 예고 안이면 가까운 바깥으로 걷고, 아니면 곁에서 때리거나 둘레를 돈다.
