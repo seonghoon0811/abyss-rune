@@ -2,7 +2,7 @@
 """들판에서 땅에 묻히는 적의 겉을 얼마나 밝힐지(lift_out) 정한다(g1.3.823).
 
   python3 tools/foe_lift.py        # game 폴더에서. 되풀이해 돌려도 같다. named_steps.py 뒤
-잰 값 = tools/foe_lift.csv: tests/named_line.gd --measure=1 --map=ash_01 --at=708,30 --gfx=2(Forward+)로 적 149가지를 들판에 세워
+잰 값 = docs/tables/foe_lift.csv: tests/named_line.gd --measure=1 --map=ash_01 --at=708,30 --gfx=2(Forward+)로 적 149가지를 들판에 세워
 몸과 땅의 밝기를 잼. 들판 땅은 0.22 안팎인데 적 마흔 남짓이 0.20~0.25라 몸짓이 보이지 않았다.
 지하는 땅이 더 어두워(0.13) 그대로 두고, 지상에서만 곱한다(EnemyView.setup).
 """
@@ -24,7 +24,7 @@ def main() -> None:
     bal = json.loads(BAL.read_text())
     foes, kinds = bal["named"]["foes"], bal["enemies"]
     done = 0
-    with open(ROOT / "tools/foe_lift.csv", newline="") as f:
+    with open(ROOT.parent / "docs/tables/foe_lift.csv", newline="") as f:
         for name, now, twice, _ground in list(csv.reader(f))[1:]:
             own = foes if name in foes else kinds
             most = MOST["plain" if own is kinds else "beast" if name.startswith("beast_") else "person"]

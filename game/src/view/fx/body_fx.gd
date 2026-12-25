@@ -271,8 +271,9 @@ func strike(v: EnemyView, o: Dictionary) -> float:
 	var shape := str(o["shape"])
 	if what in GROW and shape == "circle":
 		boss._pillar(at, r * 0.5, 4.6, col, 0.42)
-	if o.has("ground") and TelegraphFx.matter_of(what) == "earth":   # 흰 별 대신 제 것이 튄다: 여왕벌은 밀랍과 꿀, 촛농 사제는 촛농
-		var kind := str(o["ground"])
+	if TelegraphFx.matter_of(what) == "earth" and (o.has("ground") or (what in BLOW and shape != "line")):
+		# 흰 별 대신 제 것이 튄다: 여왕벌은 밀랍과 꿀, 촛농 사제는 촛농. 제 땅이 없는 적은 던진 것의 조각과 흙(g1.3.824 — 자리마다 흰 별과 빛이 터져 화면이 하얘졌다)
+		var kind := str(o.get("ground", SplatFx.of_mesh(str((o.get("toss", {}) as Dictionary).get("mesh", "")))))
 		if shape == "line" or shape == "cone":
 			var ln := float(o.get("length", 5.0))
 			for i in 3:
@@ -284,7 +285,8 @@ func strike(v: EnemyView, o: Dictionary) -> float:
 				splat.burst(kind, at + a * mid, 1.2, fx.impact, a * 0.6)
 		else:
 			splat.burst(kind, at, r, fx.impact)
-		vfx.light(at + Vector3(0, 1.0, 0), Color(1.0, 0.72, 0.46), 2.2, 3.0 + r * 1.3, 0.26)
+		if o.has("ground"):
+			vfx.light(at + Vector3(0, 1.0, 0), Color(1.0, 0.72, 0.46), 2.2, 3.0 + r * 1.3, 0.26)
 		return clampf(0.16 + 0.05 * r, 0.16, 0.4)
 	if what in BLOW and shape != "line":
 		var big := clampf(r / 3.0, 0.8, 1.8)

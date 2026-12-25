@@ -1335,9 +1335,13 @@ func _on_boss_strike(e: Dictionary) -> void:
 					impact.dust(at + d * lerpf(r0, r1, 0.6), 1, 0.3, 2.5, 1.4, 0.5, d)
 			_shake_req = maxf(_shake_req, 0.3 * near)
 		"erupt":
-			fx.spark(at + Vector3(0, 0.3, 0), Vector2.ZERO, true)
-			if impact != null:
-				impact.dust(at, 6, 0.6, 2.6, 1.3, 0.55, Vector3.UP, 0.4)
+			var thrown: Dictionary = o.get("toss", {})
+			if bool(o.get("lingering", false)):
+				if impact != null:
+					impact.dust(at, 2, 0.5, 1.6, 0.9, 0.3, Vector3.UP, 0.2)
+				return
+			if float(thrown.get("glow", 0.0)) > 0.0:   # 조각과 흙은 BodyFx가 이미 튀겼다. 달궈진 돌: 불티가 낮게 흩어진다
+				vfx.sparks(at + Vector3(0, 0.15, 0), Vector3.UP, Color(0.9, 0.34, 0.12), 12, 3.4, 60.0, 0.35, 0.5, 9.0)
 			_shake_req = maxf(_shake_req, 0.2 * near)
 		"splash":   # 끼얹은 물: 물줄기가 자리 위로 부채처럼 뿌려지고 뿌연 물안개가 남는다
 			var wet := Color(0.62, 0.74, 0.80)
