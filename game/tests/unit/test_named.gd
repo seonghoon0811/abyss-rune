@@ -374,3 +374,16 @@ func test_named_slow_and_brace() -> void:
 	check(e.blocks(front) and not e.blocks(-front), "웅크린 동안 앞은 막고 뒤는 열려 있다")
 	e.state_t = 2.05 * e.tempo
 	check(not e.blocks(front), "벌어지기 직전에는 다시 열린다")
+
+
+## 막 끝 보스에는 막 끝 표시가 있다(체력 배와 무거운 곡이 여기서 갈린다). 새 보스 넷에 빠져 있었다(패치 0047).
+func test_act_end_bosses_marked() -> void:
+	var en := default_data().section("enemies")
+	for k: String in ["lampkeeper", "gatebearer", "morc", "cathedral_guardian", "lamp_eater", "bargon", "crystal_predator", "kinan_rope"]:
+		check(bool((en[k] as Dictionary).get("act_boss", false)), "%s에 막 끝 표시" % k)
+
+
+## 봉인된 하강로에 레벨이 적혀 있다. 없으면 구역 레벨이 1로 나온다(패치 0047).
+func test_seal_has_level() -> void:
+	var w := World.new(default_data(), 5, "test_open")
+	check(w.map_lv_range("seal_01").x >= 60, "봉인된 하강로 레벨 %d" % w.map_lv_range("seal_01").x)
