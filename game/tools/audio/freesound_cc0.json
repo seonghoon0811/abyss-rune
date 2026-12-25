@@ -4484,5 +4484,321 @@
    "dur": 10.6115,
    "url": "https://cdn.freesound.org/previews/495/495687_8923841-hq.ogg"
   }
+ ],
+ "ward_cloth": [
+  {
+   "id": 391945,
+   "user": "ssierra1202",
+   "title": "cloth flap",
+   "dur": 0.747347,
+   "url": "https://cdn.freesound.org/previews/391/391945_6450069-hq.ogg"
+  },
+  {
+   "id": 844390,
+   "user": "Maraboop",
+   "title": "Cloth flaps",
+   "dur": 6.49298,
+   "url": "https://cdn.freesound.org/previews/844/844390_12265799-hq.ogg"
+  },
+  {
+   "id": 701647,
+   "user": "IENBA",
+   "title": "Fabric Flapping",
+   "dur": 13.75,
+   "url": "https://cdn.freesound.org/previews/701/701647_9616576-hq.ogg"
+  }
+ ],
+ "ward_scrape": [
+  {
+   "id": 321480,
+   "user": "dslrguide",
+   "title": "Metal Scrape",
+   "dur": 1.4125,
+   "url": "https://cdn.freesound.org/previews/321/321480_5485024-hq.ogg"
+  }
+ ],
+ "ward_pole": [
+  {
+   "id": 57918,
+   "user": "denalwa",
+   "title": "metal pole.wav",
+   "dur": 1.13624,
+   "url": "https://cdn.freesound.org/previews/57/57918_723384-hq.ogg"
+  },
+  {
+   "id": 188206,
+   "user": "SpliceSound",
+   "title": "Metal pole, dropping, set down, metal ring.wav",
+   "dur": 34.0119,
+   "url": "https://cdn.freesound.org/previews/188/188206_1480854-hq.ogg"
+  },
+  {
+   "id": 435210,
+   "user": "sefu2010",
+   "title": "Sword Thud.wav",
+   "dur": 8.25471,
+   "url": "https://cdn.freesound.org/previews/435/435210_3667022-hq.ogg"
+  }
+ ],
+ "ward_shutter": [
+  {
+   "id": 617980,
+   "user": "uniuniversal",
+   "title": "RollerShutter_IT.wav",
+   "dur": 20.6,
+   "url": "https://cdn.freesound.org/previews/617/617980_13601611-hq.ogg"
+  },
+  {
+   "id": 524695,
+   "user": "bruno.auzet",
+   "title": "metal shutter.wav",
+   "dur": 17.3,
+   "url": "https://cdn.freesound.org/previews/524/524695_11519060-hq.ogg"
+  }
+ ],
+ "ward_lock": [
+  {
+   "id": 814881,
+   "user": "AudioPapkin",
+   "title": "Closing large metal door-003",
+   "dur": 6.32651,
+   "url": "https://cdn.freesound.org/previews/814/814881_8698658-hq.ogg"
+  },
+  {
+   "id": 184843,
+   "user": "franzzle",
+   "title": "vault.aiff",
+   "dur": 2.30687,
+   "url": "https://cdn.freesound.org/previews/184/184843_1823770-hq.ogg"
+  },
+  {
+   "id": 805645,
+   "user": "giddster",
+   "title": "Bomb shelter door locking mechanism 3",
+   "dur": 9.56601,
+   "url": "https://cdn.freesound.org/previews/805/805645_1738686-hq.ogg"
+  },
+  {
+   "id": 818290,
+   "user": "microman502",
+   "title": "Door Lock On, Off",
+   "dur": 4.39692,
+   "url": "https://cdn.freesound.org/previews/818/818290_13610145-hq.ogg"
+  }
+ ],
+ "vo_warden": [
+  {
+   "id": 735879,
+   "user": "suonisordi",
+   "title": "CGC-corrugated pipe",
+   "dur": 12.9327,
+   "url": "https://cdn.freesound.org/previews/735/735879_1480880-hq.ogg"
+  },
+  {
+   "id": 737367,
+   "user": "suonisordi",
+   "title": "CGC-Rocco+Nail-corrugated pipe",
+   "dur": 9.625,
+   "url": "https://cdn.freesound.org/previews/737/737367_1480880-hq.ogg"
+  },
+  {
+   "id": 737352,
+   "user": "suonisordi",
+   "title": "CGC-Andrei+Gian Karl-big corrugated pipe",
+   "dur": 18.0,
+   "url": "https://cdn.freesound.org/previews/737/737352_1480880-hq.ogg"
+  },
+  {
+   "id": 481787,
+   "user": "Crinkem",
+   "title": "Metallic groan long.wav",
+   "dur": 1.64576,
+   "url": "https://cdn.freesound.org/previews/481/481787_3544425-hq.ogg"
+  },
+  {
+   "id": 481788,
+   "user": "Crinkem",
+   "title": "Metalic groan.wav",
+   "dur": 0.905488,
+   "url": "https://cdn.freesound.org/previews/481/481788_3544425-hq.ogg"
+  },
+  {
+   "id": 396618,
+   "user": "dbspin",
+   "title": "hollow tube in a large space.wav",
+   "dur": 22.3998,
+   "url": "https://cdn.freesound.org/previews/396/396618_255403-hq.ogg"
+  }
+ ],
+ "vo_kinan": [
+  {
+   "id": 569568,
+   "user": "ValentinPetiteau",
+   "title": "Sigh - man - voice - breath in nose - breath out mouth.wav",
+   "dur": 7.6858,
+   "url": "https://cdn.freesound.org/previews/569/569568_10443988-hq.ogg"
+  },
+  {
+   "id": 402146,
+   "user": "Mickael_Leroi",
+   "title": "phew-sit-on-couch.wav",
+   "dur": 12.2858,
+   "url": "https://cdn.freesound.org/previews/402/402146_6623543-hq.ogg"
+  },
+  {
+   "id": 443496,
+   "user": "Topschool",
+   "title": "sigh2.wav",
+   "dur": 4.898,
+   "url": "https://cdn.freesound.org/previews/443/443496_6590186-hq.ogg"
+  },
+  {
+   "id": 434830,
+   "user": "florianreichelt",
+   "title": "Exhaling very close and intense",
+   "dur": 11.149,
+   "url": "https://cdn.freesound.org/previews/434/434830_6253486-hq.ogg"
+  },
+  {
+   "id": 680135,
+   "user": "DeqstersLab",
+   "title": "Grunting effort pushing something.wav",
+   "dur": 3.74655,
+   "url": "https://cdn.freesound.org/previews/680/680135_189858-hq.ogg"
+  },
+  {
+   "id": 714591,
+   "user": "Potapooo",
+   "title": "A_Character_Effort09",
+   "dur": 1.10065,
+   "url": "https://cdn.freesound.org/previews/714/714591_14973167-hq.ogg"
+  }
+ ],
+ "kinan_palm": [
+  {
+   "id": 787456,
+   "user": "nottooloud_1",
+   "title": "hand_on_table",
+   "dur": 0.680625,
+   "url": "https://cdn.freesound.org/previews/787/787456_15709975-hq.ogg"
+  },
+  {
+   "id": 399183,
+   "user": "janbezouska",
+   "title": "Major punch",
+   "dur": 1.41808,
+   "url": "https://cdn.freesound.org/previews/399/399183_3287894-hq.ogg"
+  }
+ ],
+ "kinan_rope": [
+  {
+   "id": 145786,
+   "user": "bahaish",
+   "title": "Rope Cracking",
+   "dur": 29.7676,
+   "url": "https://cdn.freesound.org/previews/145/145786_789864-hq.ogg"
+  },
+  {
+   "id": 547862,
+   "user": "gear_clinkz",
+   "title": "Rope under tension.WAV",
+   "dur": 58.7408,
+   "url": "https://cdn.freesound.org/previews/547/547862_932556-hq.ogg"
+  },
+  {
+   "id": 708114,
+   "user": "Rinaldobowles56",
+   "title": "rope twist,old rope being twisted in hands, tightaning rope.recorded on  H6Zoom XY capsule",
+   "dur": 11.5,
+   "url": "https://cdn.freesound.org/previews/708/708114_14713648-hq.ogg"
+  },
+  {
+   "id": 391946,
+   "user": "ssierra1202",
+   "title": "ropes",
+   "dur": 3.2219,
+   "url": "https://cdn.freesound.org/previews/391/391946_6450069-hq.ogg"
+  },
+  {
+   "id": 596513,
+   "user": "EugeneEverett",
+   "title": "Rope Tightening.wav",
+   "dur": 24.5,
+   "url": "https://cdn.freesound.org/previews/596/596513_10974703-hq.ogg"
+  },
+  {
+   "id": 624487,
+   "user": "ValentinPetiteau",
+   "title": "Rope - leash - small - stretched - tighten - woosh - metalic rattle.wav",
+   "dur": 9.80966,
+   "url": "https://cdn.freesound.org/previews/624/624487_10443988-hq.ogg"
+  }
+ ],
+ "kinan_string": [
+  {
+   "id": 556574,
+   "user": "soundscatter",
+   "title": "Bowed and plucked setar",
+   "dur": 43.8115,
+   "url": "https://cdn.freesound.org/previews/556/556574_11005738-hq.ogg"
+  },
+  {
+   "id": 191346,
+   "user": "malupeeters",
+   "title": "Viola Des plucked 2.aif",
+   "dur": 4.9312,
+   "url": "https://cdn.freesound.org/previews/191/191346_1142268-hq.ogg"
+  },
+  {
+   "id": 571169,
+   "user": "PLukx",
+   "title": "Concrete Cello_13_Plucks.wav",
+   "dur": 41.3372,
+   "url": "https://cdn.freesound.org/previews/571/571169_1944550-hq.ogg"
+  },
+  {
+   "id": 355041,
+   "user": "dsebeste",
+   "title": "Plucking an Elastic Band",
+   "dur": 28.6047,
+   "url": "https://cdn.freesound.org/previews/355/355041_3907739-hq.ogg"
+  }
+ ],
+ "kinan_whip": [
+  {
+   "id": 118068,
+   "user": "G.Lamont",
+   "title": "Whip Cracks.WAV",
+   "dur": 25.5,
+   "url": "https://cdn.freesound.org/previews/118/118068_2110106-hq.ogg"
+  },
+  {
+   "id": 394099,
+   "user": "deleted_user_6479820",
+   "title": "Whip Crack Swish",
+   "dur": 1.89098,
+   "url": "https://cdn.freesound.org/previews/394/394099_6479820-hq.ogg"
+  },
+  {
+   "id": 72191,
+   "user": "snowflakes",
+   "title": "whip03.wav",
+   "dur": 0.419637,
+   "url": "https://cdn.freesound.org/previews/72/72191_1070711-hq.ogg"
+  },
+  {
+   "id": 72190,
+   "user": "snowflakes",
+   "title": "whip02.wav",
+   "dur": 0.669637,
+   "url": "https://cdn.freesound.org/previews/72/72190_1070711-hq.ogg"
+  },
+  {
+   "id": 72189,
+   "user": "snowflakes",
+   "title": "whip01.wav",
+   "dur": 0.781247,
+   "url": "https://cdn.freesound.org/previews/72/72189_1070711-hq.ogg"
+  }
  ]
 }

@@ -45,7 +45,7 @@ import grow
 import scenery
 from shapely.geometry import Point
 from shapely.ops import nearest_points, unary_union
-import first_sight, last_lamp, low_mix, own_room, pave, stele_mix, tree_mix, water
+import first_sight, last_lamp, last_room, low_mix, own_room, pave, room_sets, stele_mix, tree_mix, water
 import spring_maps
 import debris
 import settle_maps
@@ -2169,6 +2169,8 @@ def main():
             own_room.put(m, prop)
             low_mix.put(m)
             first_sight.put(m, prop, maps)
+            last_room.put(m, prop)
+            room_sets.put(m, prop)
             stele_mix.put(m)
             tree_mix.put(m)
             pave.put(m)

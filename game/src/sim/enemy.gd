@@ -1975,7 +1975,7 @@ func _order(st: Dictionary, pl: Player, rng: Rng = null) -> Dictionary:
 	for k: String in ["sky", "under", "tell"]:   # 닿는 길(화면만, ReachFx): 하늘에서 · 땅속으로 · 몸짓으로만
 		if st.has(k):
 			o[k] = st[k]
-	for k: String in ["shade", "safe"]:   # 분신이 대신 내닫는 줄(화면만, ShadeView) · 켜진 등 곁은 안전(World._enemy_order)
+	for k: String in ["shade", "safe", "stick"]:   # 분신이 대신 내닫는 줄(화면만, ShadeView) · 켜진 등 곁은 안전(World._enemy_order) · 폭약 막대를 던짐(화면만, BossFx)
 		if st.has(k):
 			o[k] = st[k]
 	if st.has("fuse"):   # 박힌 뒤 늦게 터짐: 판정이 fuse초 더 늦다

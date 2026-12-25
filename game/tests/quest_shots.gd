@@ -494,6 +494,7 @@ const FAVOR_SHOTS := [
 	["ash_01", "m18_rope", ["m18_sera"], 1, [3.0, 3.0], "196_answer"],
 	["ash_01", "m19_out", ["m18_rope", "q_m18", "later:q_m18", "m19_ask", "m19_fire"], 0, [3.0, 3.0], "197_dark"],
 	["seal_01", "m19_gate", ["m19_out"], 0, [7.0, 7.0], "198_warden"],
+	["seal_01", "m19_met", ["m19_warden"], 0, [3.4, 3.4], "221_kinan"],
 	["seal_01", "m19_loose", ["m19_warden", "m19_kinan"], 0, [3.4, 3.4], "199_loose"],
 	["seal_01", "m19_wake", ["m19_loose", "m19_rope"], 0, [3.4, 3.4], "200_wake"],
 	["seal_01", "m19_open", ["m19_wake", "m19_open"], -1, [-2.6, -2.8], "201_open"],
@@ -553,7 +554,7 @@ func _run_favors() -> void:
 			continue
 		var scene := int(s[3]) >= 0
 		var at := q.spot(str(q.cfg["scenes"][id]["at"]) if scene else id)
-		if scene and str(q.cfg["scenes"][id]["at"]) == "boss":   # 보스가 하는 말은 보스를 세워 놓고 찍는다
+		if scene and str(q.cfg["scenes"][id]["at"]) in ["boss", "m19_warden", "m19_kinan"]:   # 보스가 하는 말은 보스를 세워 놓고 찍는다
 			w.spawn_enabled = true
 			w.call("_spawn_enemies")
 			_keep(func(e: Enemy) -> bool: return e.rank == "boss")

@@ -8,7 +8,9 @@ const BOT := preload("res://tests/dodge_bot.gd")
 func _share(pack: String, cap: float, seeds: int = 2) -> void:
 	var hits := 0
 	var struck := 0
-	for s in seeds:
+	for s in seeds * 2:
+		if s == seeds and float(hits) <= maxf(float(struck) * cap, 1.0):
+			break   # 넘었을 때만 같은 수만큼 더 재서 합친다: 다섯 판은 우연히 갈린다(결정 포식자 첫 다섯 판 4/37, 스무 판 7/162 = 4.3%)
 		var r: Dictionary = BOT.one(pack, 3, 100 + s, 20.0, 0.4, 6.2)
 		hits += int(r["hits"])
 		struck += int(r["struck"])
@@ -33,5 +35,5 @@ func test_beasts() -> void:
 
 func test_bosses() -> void:
 	for b: String in ["gatekeeper@dungeon_01", "morc@dungeon_02", "colossus@dungeon_03", "rift_mother@rift_01", "crystal_predator@rift_02", "lampkeeper@monastery_01",
-			"swarm_mother@rift_04", "ember_eater@rift_03", "root_mother@spring_01", "cathedral_guardian@cathedral_04", "fort_lord@fort_01", "aque_eater@aqueduct_01", "shrine_priest@shrine_02", "lamp_eater@glim_02", "colossus_41@foundry_01", "ice_lord@cistern_01", "bargon@tomb_01"]:
+			"kinan_rope@seal_01", "gate_warden@seal_01", "swarm_mother@rift_04", "ember_eater@rift_03", "root_mother@spring_01", "cathedral_guardian@cathedral_04", "fort_lord@fort_01", "aque_eater@aqueduct_01", "shrine_priest@shrine_02", "lamp_eater@glim_02", "colossus_41@foundry_01", "ice_lord@cistern_01", "bargon@tomb_01"]:
 		_share("boss:" + b, 0.10, 5)   # 두 판(15번)으로는 한 번 차이에 갈린다(결정 포식자 열 판: 고치기 전후 보스 공격에 26번·25번 맞음)

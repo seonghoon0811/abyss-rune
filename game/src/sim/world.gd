@@ -4435,7 +4435,7 @@ func give_moves(e: Enemy) -> void:
 	var kits: Dictionary = b.get("kits", {})
 	var key := e.kind if kits.has(e.kind) else "default"
 	var by_map: Dictionary = b.get("kits_by_map", {})
-	if e.rank == "boss" and map != null and by_map.has(base_map_id(map.id)):
+	if e.rank == "boss" and map != null and not kits.has(e.kind) and by_map.has(base_map_id(map.id)):
 		kits = by_map   # 지도마다 그 보스만의 기술 묶음(g1.3.129) — 층 지도는 첫 층 id로(g1.3.181)
 		key = base_map_id(map.id)
 	var names: Array = (kits.get(key, []) as Array) if e.rank == "boss" else (b.get("named_kit", []) as Array)

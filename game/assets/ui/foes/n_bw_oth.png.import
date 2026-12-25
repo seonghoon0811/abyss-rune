@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/n_bw_oth.png-a475f4e7a074302ce1b3d72b888af3d4
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.92
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

@@ -27,6 +27,8 @@ const LOOK := {
 	"bargon": {"col": Color(0.72, 1.0, 0.74), "core": ["Head", 0.15, -0.04], "limbs": [["lowerarm_r", "hand_r", 0.24], ["lowerarm_l", "hand_l", 0.24]]},
 	"ice_lord": {"col": Color(0.62, 0.86, 1.0), "core": ["Head", 0.16, -0.06], "limbs": [["lowerarm_l", "hand_l", 0.28], ["lowerarm_r", "hand_r", 0.28]]},
 	"colossus_41": {"col": CharacterModel.CORE, "core": ["chest", 0.7, 0.5], "limbs": [["fore_l", "hand_l", 0.9], ["fore_r", "hand_r", 0.9]]},
+	"kinan_rope": {"col": Color(1.0, 0.80, 0.46), "core": ["spine_03", 0.20, 0.0], "limbs": [["lowerarm_l", "hand_l", 0.16], ["lowerarm_r", "hand_r", 0.16]]},
+	"gate_warden": {"col": Color(1.0, 0.84, 0.52), "core": ["names", 0.35, 0.0], "limbs": [["fore_l", "hand_l", 0.28], ["fore_r", "hand_r", 0.28]]},
 	"swarm_mother": {"col": Color(0.86, 0.80, 0.52), "core": ["abd_2", 0.5, 0.0], "limbs": [["ub_l", "uc_l", 0.6], ["ub_r", "uc_r", 0.6], ["abd_3", "abd_4", 0.6]]},
 	"ember_eater": {"col": Color(1.0, 0.52, 0.18), "core": ["hearth", 0.4, 0.0], "limbs": [["fb_l", "fc_l", 0.4], ["fb_r", "fc_r", 0.4], ["tail_1", "tail_2", 0.6]]},
 	"lamp_eater": {"col": CharacterModel.WICK, "core": ["jaw", 0.35, 0.0], "limbs": [["fore_l", "hand_l", 0.4], ["fore_r", "hand_r", 0.4], ["neck_4", "jaw", 0.8]]},

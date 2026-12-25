@@ -28,6 +28,7 @@ const BOSS_BY_MAP := {
 	"rift_01": [["rift_mother", "boss"]],   # 새끼는 싸우다 낳는다(g1.3.245)
 	"rift_02": [["crystal_predator", "boss"]],
 	"rift_04": [["swarm_mother", "boss"]],   # 봉인의 빛을 빠는 군체의 어미(g1.3.706)
+	"seal_01": [["gate_warden", "boss"]],   # 빌린 창을 꼭 제자리에 돌려놓는 문지기(g1.3.748)
 	"rift_03": [["ember_eater", "boss"]],   # 마을 수십 개의 저녁 불빛을 삼킨 것(g1.3.705)
 	"spring_01": [["root_mother", "boss"]],   # 새끼 셋은 적이 아니라 싸움의 규칙이다(BossRules cfg.brood)
 }

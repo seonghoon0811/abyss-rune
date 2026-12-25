@@ -129,7 +129,7 @@ def refine():
         p.tube(pts, .08, RIB, 6)
     f = pot(.8)
     c = [sum(f(i / n, .62)[k] for i in range(n)) / n for k in range(3)]
-    p.tube([(c[0], c[1], c[2]), (c[0], c[1] - math.sin(-tilt) * .05, c[2] + .05)], .9, EMBER, 14)      # 식지 않은 속
+    p.tube([(c[0], c[1], c[2]), (c[0], c[1] - math.sin(-tilt) * .05, c[2] + .05)], .9, "fy_melt", 14)      # 식지 않은 속
     for s in (-1, 1):
         stone(p, T((s * .62, -2.1, .3)), (.2, 1.5, .34), 360 + s, rough=.04, cuts=3)
     p.box((0, -2.1, .2), (1.0, 3.0, .14), CORE)
