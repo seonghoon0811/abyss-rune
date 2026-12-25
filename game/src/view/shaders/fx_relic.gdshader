@@ -71,6 +71,7 @@ void fragment() {
 	// 핵은 굳은 껍질 사이로 비친다: 한 덩이의 흰 공이 되지 않게
 	float seam = smoothstep(0.2, 0.0, abs(textureLod(noise3, v_m * 2.2 + seed, 0.0).g - 0.5));
 	h *= mix(1.0, 0.1 + 0.72 * seam, COLOR.b);   // 굳은 겉은 어둡고 갈라진 금만 탄다
+	h *= mix(1.0, 0.85 * smoothstep(0.5, 0.66, f), smoothstep(0.02, 0.2, open));   // 벌어진 조각은 안쪽 벽이 통째로 주황 고리·원판이 되지 않게 딱지 사이로만 탄다
 	vec3 c = mix(vec3(0.5, 0.04, 0.004), vec3(1.9, 0.52, 0.06), smoothstep(0.12, 0.6, h));
 	c = mix(c, vec3(3.6, 1.9, 0.62), smoothstep(0.62, 1.05, h));
 	float edge = smoothstep(-0.05, 0.0, gone) * step(0.001, melt);

@@ -100,6 +100,7 @@ const BALANCE: Dictionary = {
 		"enemy_xp_lv": "num:0..1",
 		"kill_xp_k": "num:>0",
 		"named_xp": "num:>=0",
+		"elite_xp": "num:>=0",
 		"boss_xp": "num:>=0",
 		"enemy_hp_lv": "num:1..1.5",
 		"mob_hp_lv": "num:1..1.5",

@@ -162,10 +162,25 @@ func crack(at: Vector3, o: Vector3, len: float, half: float, life: float, tint :
 		rift(PackedVector3Array([pts[j], q, q + (b * 0.4 + o).normalized() * len * _rng.randf_range(0.08, 0.16)]), half * (0.6 - 0.2 * k), 0.08, life, tint, 0.05, true)
 
 
+var _broken: Array[Dictionary] = []   ## 방금 깨진 자리 {at, r, t}
+
+
 ## 깨져 주저앉은 땅: 한 점에서 뻗는 가지만 있으면 거미 다리·나무뿌리로 보인다 → 가운데를 비운 갈래들을 옆 금이 이어 땅이 판으로 쪼개진다.
 func shatter(at: Vector3, r: float, n: int, half: float, life: float, tint: Color, a0 := 0.0, wide := TAU, delay := 0.0) -> void:
 	var g := Vector3(at.x, 0.0, at.z)
 	var full := wide > TAU - 0.01
+	var near := 0
+	for k in range(_broken.size() - 1, -1, -1):
+		if _now - float(_broken[k]["t"]) > 1.6:
+			_broken.remove_at(k)
+		elif g.distance_to(_broken[k]["at"]) < maxf(r, float(_broken[k]["r"])) * 0.7:
+			near += 1
+	_broken.append({"at": g, "r": r, "t": _now})
+	if near > 0:   # 방금 깨진 땅을 또 깨면 금이 겹쳐 그물이 된다 → 이미 있는 금 밖으로 두어 갈래만 더 뻗는다
+		for i in mini(2, n) if near < 3 else 0:
+			var o := _flat_at(a0 + wide * _rng.randf())
+			rift(_jag(g + o * r * _r(0.6, 0.75), g + o.rotated(Vector3.UP, _r(-0.3, 0.3)) * r * _r(1.05, 1.3), 0.22), half * _r(0.9, 1.3), 0.08, life, tint, delay, true)
+		return
 	var mids := PackedVector3Array()
 	var outs := PackedVector3Array()
 	for i in n:
@@ -179,7 +194,7 @@ func shatter(at: Vector3, r: float, n: int, half: float, life: float, tint: Colo
 			rift(_jag(g + _flat() * r * 0.12, mids[i], 0.22), w, 0.05, life, tint, delay)
 		rift(_jag(mids[i], outs[i], 0.22), w, 0.09, life, tint, delay + 0.03, true)
 		if i < n - 1 or full:   # 갈래와 갈래를 잇는 금
-			if _rng.randf() < 0.8:
+			if i % 2 == 0 and n > 3 and _rng.randf() < 0.8:   # 이웃을 다 이으면 세모·그물이 된다 → 하나 걸러만
 				rift(_jag(mids[i], mids[(i + 1) % n], 0.3), w * 0.7, 0.08, life, tint, delay + 0.05)
 
 
@@ -200,8 +215,8 @@ func _fissure(at: Vector3, r: float, c: Color, life: float, power: float, delay:
 		return true
 	if c.b > c.r:   # 번개 금은 금세 식는다(푸른 줄이 남으면 네온 선으로 보인다)
 		life = minf(life, 1.1)
-	shatter(at, r, 3 if quality <= 0 else clampi(int(r * 0.6) + 2, 3, 5), clampf(0.05 + r * 0.025, 0.07, 0.2), life,
-		Color(c.r, c.g, c.b) * clampf(power, 0.5, 1.0) * 0.8, _r(0.0, TAU), TAU, delay)
+	shatter(at, r, 3 if quality <= 0 else clampi(int(r * 0.6) + 2, 3, 5), clampf(0.05 + r * 0.025, 0.07, 0.2) * (1.0 if c.b <= c.r else 0.55), life,
+		Color(c.r, c.g, c.b) * clampf(power, 0.5, 1.0) * (0.8 if c.b <= c.r else 0.2), _r(0.0, TAU), TAU, delay)
 	return true
 
 

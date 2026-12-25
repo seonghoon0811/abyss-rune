@@ -417,7 +417,7 @@ func _trail(style: String, rec: Dictionary, at: Vector3, fwd: Vector3, _dt: floa
 func _sync_zones(dt: float) -> void:
 	var seen := {}
 	for z: Dictionary in world.combat.zones:
-		if str(z.get("form", "")) != "" or ArtFx.owns(z) or (bolt_fx != null and bolt_fx.owns(z)) or (shield_fx != null and shield_fx.owns(z)) or (axe_fx != null and axe_fx.owns(z)) or (twin_fx != null and twin_fx.owns(z)):   # FormFx·ArtFx가 그린다
+		if str(z.get("form", "")) != "" or RuneFx.loose(z) or LateFx.owns(z) or ArtFx.owns(z) or (bolt_fx != null and bolt_fx.owns(z)) or (shield_fx != null and shield_fx.owns(z)) or (axe_fx != null and axe_fx.owns(z)) or (twin_fx != null and twin_fx.owns(z)):   # FormFx·ArtFx가 그린다
 			continue
 		var id := int(z["id"])
 		seen[id] = true
