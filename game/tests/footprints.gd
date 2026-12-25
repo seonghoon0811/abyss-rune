@@ -61,6 +61,29 @@ func _initialize() -> void:
 	quit(0)
 
 
+## 겉면에 빙 둘러싸인 속(바깥에서 걸어 들어갈 틈이 없는 칸)도 단단한 칸으로 채운다. 안 보이는 속 면은 모델에서 빠져 있다(slim_models.py).
+func _fill(cells: Dictionary) -> void:
+	if cells.is_empty():
+		return
+	var box := Rect2i(cells.keys()[0], Vector2i.ONE)
+	for c: Vector2i in cells:
+		box = box.expand(c).expand(c + Vector2i.ONE)
+	box = box.grow(1)
+	var out := {box.position: true}
+	var todo: Array[Vector2i] = [box.position]
+	while not todo.is_empty():
+		var c: Vector2i = todo.pop_back()
+		for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var n := c + d
+			if box.has_point(n) and not out.has(n) and not cells.has(n):
+				out[n] = true
+				todo.append(n)
+	for y in range(box.position.y, box.end.y):
+		for x in range(box.position.x, box.end.x):
+			if not out.has(Vector2i(x, y)):
+				cells[Vector2i(x, y)] = true
+
+
 ## 단단한 칸(g1.3.267): 무릎 위(0.55~1.9m)에 겉면이 있는 0.2m 칸을 네모로 묶은 목록 [x0, z0, x1, z1](모델 좌표).
 ## 문·아치·지붕 밑은 비어 있으므로 그대로 지나가진다. 잎·천(투명 재질)은 뺀다.
 const S := 0.2
@@ -92,6 +115,7 @@ func _solid(model: String, bb: AABB) -> Array:
 						if up > 0.55 and up < 1.9:
 							cells[Vector2i(floori(p.x / S), floori(p.z / S))] = true
 	node.free()
+	_fill(cells)
 	# 욕심 묶기: 왼쪽 위 칸부터 가로로 늘리고 세로로 늘린다
 	var keys := cells.keys()
 	keys.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y or (a.y == b.y and a.x < b.x))

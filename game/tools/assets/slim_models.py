@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """배경 모델의 받기 크기를 줄인다(받기 파일 한도 500MiB). 모양은 그대로다.
 
-1. 다른 면에 파묻혀 어디서도 안 보이는 면을 뺀다(벽돌 뒤쪽, 기둥 속). 면마다 점 열 개에서 앞쪽으로 빛줄기를 쏘아
-   하나도 밖으로 못 나가면 안 보이는 면이다. 게임 재질은 뒷면을 안 그리므로 앞쪽만 본다. 비치는 재질은 가리는 것으로 치지 않는다. 땅에 닿는 바닥 면도 빠진다.
+1. 다른 면에 파묻혀 어디서도 안 보이는 면을 뺀다(벽돌 뒤쪽, 기둥 속). 면마다 점 열 개에서 앞뒤로 빛줄기를 쏘아
+   하나도 밖으로 못 나가면 안 보이는 면이다. 뒤집힌 면이 섞인 옛 모델이 있어 앞쪽만 보면 안 된다(고대 탑 반쪽이 사라졌다). 비치는 재질은 가리는 것으로 치지 않는다. 땅에 닿는 바닥 면도 빠진다.
 2. 정점 값을 눈에 안 띄는 눈금(자리 4mm, 작은 것은 크기의 1/400 · 무늬 자리 1/1000)에 맞춘다 → 같은 값이 많아져 잘 눌린다.
 3. 한 지도에 몇 번 안 서는 모델(FEW 이하)은 그림자용 모양을 따로 두지 않는다. 자주 되풀이되는 것은 그리는 값이 커지니 그대로 둔다.
 
@@ -64,10 +64,13 @@ def seen(points, faces, solid):
     floor, ways = points[:, 1].min(), rays()
     out = np.zeros(len(faces), bool)
     for i in np.nonzero(size > 1e-9)[0]:
-        mine = [Vector(d) for d in ways[(ways @ normal[i]) > 0.05]]
-        for spot in SPOTS @ tri[i]:
-            at = Vector(spot + normal[i] * 0.002)
-            out[i] = any((d.y >= 0 or at.y - floor + d.y * 3 > 0) and tree.ray_cast(at, d)[0] is None for d in mine)
+        for n in (normal[i], -normal[i]):
+            mine = [Vector(d) for d in ways[(ways @ n) > 0.05]]
+            for spot in SPOTS @ tri[i]:
+                at = Vector(spot + n * 0.002)
+                out[i] = any((d.y >= 0 or at.y - floor + d.y * 3 > 0) and tree.ray_cast(at, d)[0] is None for d in mine)
+                if out[i]:
+                    break
             if out[i]:
                 break
     return out
