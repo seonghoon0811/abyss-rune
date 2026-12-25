@@ -131,6 +131,23 @@ FOURTH |= {
 }
 
 
+# 여럿이 함께 쓰던 기술을 그 사람만의 것으로 바꾼다(g1.3.805~). 기술: (쓰는 사람, 버리는 기술, 자료)
+SWAP = {
+    # 하겐: 머리에 쓴 고리등이 무기다. 두 팔은 뒤로 빼고 고리로 후린다
+    "ring_head": ("abbey_hagen", "lash3", move("고리로 후리기", "hg_head", 3.0, (0, 3.6), 3, 4, 6.0,
+        [fan(0.9, 3.1, 95, 0.65, 0.8, "swipe"), fan(1.5, 3.1, 95, 0.65, 0.8, "swipe"), spot(2.25, 1.8, 1.1, 0.85, at=1.9)], lunges=[(0.78, 0.92, 0.4), (1.38, 1.52, 0.4), (2.08, 2.25, 0.7)])),
+    "ring_ram": ("abbey_hagen", "charge_s", move("자리로 몰기", "hg_ram", 1.9, (3.0, 7.0), 2, 9, 7.0, [line(0.82, 5.5, 1.6, 1.2, 0.75, "rush")], lunges=[(0.62, 0.92, 4.5)])),
+    # 불씨를 삼킨 자: 제 배를 긁어 불똥을 뿌리고, 삼킨 것을 게운다
+    "ember_tear": ("abbey_ember", "lash3", move("배를 쥐어뜯기", "em_tear", 2.8, (0, 3.6), 3, 4, 6.0,
+        [fan(0.9, 3.3, 100, 0.6, 0.8, "swipe", ang=-14), fan(1.4, 3.3, 100, 0.6, 0.8, "swipe", ang=14), fan(2.05, 4.0, 110, 1.0, 0.9, "erupt")], lunges=[(0.76, 0.9, 0.4), (1.26, 1.4, 0.4)])),
+    "ember_retch": ("abbey_ember", "smash_s", move("바닥에 게우기", "em_retch", 2.9, (0, 6), 2, 7, 2.5,
+        [spot(round(1.15 + 0.3 * i, 2), round(1.3 + 0.25 * i, 2), 0.8, 0.9, "erupt", at=round(1.7 + 1.8 * i, 1), linger=2.0, tick=0.5) for i in range(3)])),
+    # 우리 스물여섯: 등에 진 유골함이 쏠리는 대로 끌려 돈다
+    "many_sway": ("abbey_26", "nm_swing2", move("유골함에 끌려 돌기", "mh_sway", 2.6, (0, 3.4), 3, 3.5, 6.0,
+        [fan(0.95, 3.2, 120, 0.7, 0.8, "swipe", ang=-10), fan(1.65, 3.6, 120, 0.9, 0.85, "swipe", ang=10)], lunges=[(0.8, 0.95, 0.5), (1.5, 1.65, 0.7)])),
+}
+
+
 def main() -> None:
     bal = json.loads(BAL.read_text())
     named = bal["named"]
@@ -138,6 +155,13 @@ def main() -> None:
         named["moves"][key] = m
         own = named["foes"][foe]["moves"]
         if key not in own:
+            own.append(key)
+    for key, (foe, old, m) in SWAP.items():
+        named["moves"][key] = m
+        own = named["foes"][foe]["moves"]
+        if old in own:
+            own[own.index(old)] = key
+        elif key not in own:
             own.append(key)
     for ph in named["foes"]["beast_hunger"]["seq"]["phases"]:   # 이 짐승의 단계는 named_cast 앞의 것이라 칸만 더한다
         if [["fh_bone", 1]] not in ph["bar"]:

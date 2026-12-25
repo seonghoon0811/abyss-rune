@@ -23,13 +23,13 @@ ORDER = {
     "abbey_kaz": (["pounce hook_rake", "hook_rake", "kaz_over hook_rake"], ["hook_rake kaz_over", "pounce_on hook_rake", "kaz_over hook_rake", "pounce hook_rake"], "pounce_on"),
     "abbey_odan": (["pole_sweep", "feather_rain pole_sweep", "odan_feed pole_sweep", "crow_call"], ["odan_feed pole_sweep", "pole_sweep", "feather_rain odan_feed", "crow_call"], "crow_call"),
     "abbey_ben": (["lash3", "grave_row", "stone_toss lash3", "grave_wake"], ["grave_row", "stone_toss lash3", "grave_row lash3", "grave_wake"], "grave_wake"),
-    "abbey_hagen": (["lash3", "ring_throw lash3", "charge_s ring_dance", "ring_dance"], ["ring_throw charge_s", "lash3", "ring_throw lash3", "ring_dance"], "ring_dance"),
+    "abbey_hagen": (["ring_head", "ring_throw ring_head", "ring_ram ring_dance", "ring_dance"], ["ring_throw ring_ram", "ring_head", "ring_throw ring_head", "ring_dance"], "ring_dance"),
     "abbey_yurie": (["wick_net wick_knot", "wick_knot", "wick_pull wick_knot", "wick_burn"], ["wick_burn wick_knot", "wick_pull wick_net", "wick_knot", "wick_burn"], "wick_burn"),
     "abbey_ire": (["nm_swing2", "beam_sweep", "light_step nm_swing2", "lamp_flash"], ["beam_sweep nm_swing2", "lamp_flash light_step", "nm_swing2 light_step", "beam_sweep"], "beam_sweep"),
     "abbey_morte": (["nm_swing2 ash_pool", "ash_wall nm_swing2", "ash_pool", "ash_mold"], ["ash_pool", "nm_swing2 ash_wall", "ash_wall ash_pool", "ash_mold"], "ash_mold"),
-    "abbey_ember": (["lash3", "ember_breath", "smash_s", "ember_steps lash3", "ember_breath smash_s"], ["ember_rain", "lash3 smash_s", "ember_breath", "ember_steps lash3", "ember_core"], "ember_core"),
+    "abbey_ember": (["ember_tear", "ember_breath", "ember_retch", "ember_steps ember_tear", "ember_breath ember_retch"], ["ember_rain", "ember_tear ember_retch", "ember_breath", "ember_steps ember_tear", "ember_core"], "ember_core"),
     "abbey_moog": (["chisel3", "grain_split chisel3", "boulder lash3", "lash3 grain_split"], ["stone_ring", "chisel3 lash3", "grain_split boulder", "lash3", "quarry_fall"], "quarry_fall"),
-    "abbey_26": (["nm_swing2", "many_hands", "chorus", "nm_swing2 many_hands", "name_call"], ["hush", "nm_two many_hands", "chorus nm_swing2", "many_hands", "last_name"], "last_name"),
+    "abbey_26": (["many_sway", "many_hands", "chorus", "many_sway many_hands", "name_call"], ["hush", "nm_two many_hands", "chorus many_sway", "many_hands", "last_name"], "last_name"),
     "elda": (["elda_beg", "elda_glass", "elda_stumble", "elda_beg elda_choke"], ["elda_choke elda_stumble", "elda_beg elda_glass", "elda_stumble", "elda_choke"], "elda_choke"),   # 굶주림이 앞선 뒤로는 바닥의 유리까지 삼킨다
     # 보루
     "bw_rok": (["bw_chop", "rok_scale", "bw_weight bw_chop", "rok_whirl"], ["rok_scale bw_chop", "bw_chop rok_whirl", "bw_chop bw_weight", "rok_whirl"], "rok_whirl"),
