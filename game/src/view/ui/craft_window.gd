@@ -712,6 +712,11 @@ func _draw_fuse() -> void:
 		Ash.para(self, Vector2(x, y), why, COL_W, Ash.BODY, Ash.TEXT)
 	if ready:
 		_cost_row(Vector2(x, 650), cost)
+		var back := 0
+		for it: Dictionary in items:
+			back += int(Gear.poured_back(cfg, it).get("light", 0))
+		if back > 0:
+			Ash.text(self, Vector2(x, 606), "강화에 쓴 빛 조각 %d개 반환" % back, Ash.BODY, Ash.TEXT)
 	if not _fuse.is_empty():
 		var probe := Rect2(Vector2(x + 172, 790), Vector2(130, 30))
 		_hits.append([Ash.link(self, Vector2(x + 180, 846), "고른 것 비우기", false, probe.has_point(_mouse)), "fclear", ""])

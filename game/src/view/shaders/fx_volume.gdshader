@@ -95,6 +95,9 @@ vec2 field(vec3 p) {
 		float lit = smoothstep(0.0, 0.10, spread * 1.15 - stroke) * smoothstep(0.0, 0.2, age * 4.5 - edge);
 		float mask = (1.0 - smoothstep(0.7, 1.0, edge)) * lit;
 		mask *= 1.0 - smoothstep(0.0, 1.0, x * 1.7 - (1.0 - edge) * 0.7);
+		// 넓은 불밭: 고르게 덮으면 사람도 땅도 안 보이는 융단이 된다 → 군데군데만 타고 가장자리가 더 탄다
+		float gap = nz(vec3(m.x * 0.085, 0.3 + age * 0.03, m.z * 0.085) + seed.zxy).g + 0.16 * edge;
+		mask *= mix(1.0, smoothstep(0.5, 0.64, gap), smoothstep(3.6, 5.6, min(v_half.x, v_half.z)));
 		vec2 tall = nz(vec3(m.x * 0.21, age * 0.16, m.z * 0.21) + seed.yzx).rg;
 		float sink = mix(1.0, 0.52, smoothstep(0.7, 2.4, age));   // 확 치솟았다가 태울 것이 줄며 무릎 높이로 낮아진다(사람을 오래 가리지 않게)
 		float h = mask * (0.24 + 1.1 * smoothstep(0.35, 0.85, tall.g)) * (1.2 - 0.5 * edge) * sink;
@@ -349,11 +352,12 @@ void fragment() {
 				e = v_deep > 1.5 ? vec3(0.10, 0.2, 0.34) * smoothstep(0.1, 0.9, f.y) * v_c.r : gloam(f.y) * v_c.r;
 			}
 			// 연기 그늘: 위쪽이 비었으면 밝고 막혔으면 어둡다 + 속불이 안에서 비침
-			float up = flame ? 0.6 : 1.0 - field(p + vec3(0.0, 0.5 / v_half.y, 0.0)).x * 0.8;
+			float up = flame && !earth ? 0.6 : 1.0 - field(p + vec3(0.0, 0.5 / v_half.y, 0.0)).x * 0.8;
 			bool snow = v_deep > 1.5;
 			vec3 smoke = (snow ? vec3(0.16, 0.21, 0.27) : earth ? vec3(0.05, 0.038, 0.026) : v_deep > 0.5 ? vec3(0.009, 0.007, 0.013) : vec3(0.021, 0.017, 0.016)) * (0.25 + 1.5 * up);
 			if (snow) e = e * (flame ? 1.0 : 0.3) + smoke * (flame ? 1.4 : 0.25) * (0.4 + 0.9 * f.y);   // 눈발은 스스로 타지 않고 둘레 빛을 되비친다
-			vec3 glow = flame ? e * (1.0 - exp(-f.x * 1.25 * dm)) : (e + smoke) * al;
+			vec3 glow = flame && earth ? e * (1.0 - exp(-f.x * 1.25 * dm)) + smoke * vec3(1.0, 0.82, 0.62) * (0.12 + 0.55 * f.y) * al :   // 흙은 스스로 타지 않아도 결이 보인다
+				flame ? e * (1.0 - exp(-f.x * 1.25 * dm)) : (e + smoke) * al;
 			col += tr * glow;
 			tr *= flame && f.x < 5.0 ? 1.0 - al * (0.35 + 0.5 * (1.0 - clamp(f.y * 3.0, 0.0, 1.0))) : 1.0 - al;   // 굳은 껍질(5 넘음)은 뒤를 다 가린다
 			if (tr < 0.02) break;

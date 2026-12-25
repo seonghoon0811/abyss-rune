@@ -15,6 +15,7 @@ fi
 
 cd "$ROOT"
 echo "== 1 가져오기"
+GODOT="$G" bash tools/plain_resources.sh
 timeout 600 "$G" --headless --import >/dev/null 2>&1 || true
 # 가져오기 중 스크립트 오류가 있으면 아래 시험에서 잡힌다.
 

@@ -2690,6 +2690,15 @@ func _own_rune_mat() -> void:
 					own.emission_energy_multiplier *= 0.6
 				mi.set_surface_override_material(i, own)
 				_rune_mats[own] = own.emission_energy_multiplier
+			elif m != null and m.resource_name == "edge" and m.roughness < 0.65 and Graphics.is_forward_plus():
+				# 갈아 세운 날(0.9 밝기의 매끈한 쇠)은 윈도우판에서 빛을 정면으로 되비춰, 오른쪽 아래를 볼 때 칼이 흰 줄 하나로 보였다.
+				# 덜 밝고 거칠게 바꾸고 하늘 반사 덧칠도 뺀다. 이미 거칠게 지은 날은 건드리지 않는다.
+				var steel := m.duplicate() as BaseMaterial3D
+				steel.albedo_color = Color(0.27, 0.27, 0.28)
+				steel.metallic = 0.4
+				steel.roughness = 0.72
+				steel.next_pass = null
+				mi.set_surface_override_material(i, steel)
 
 
 func _attach_sword() -> void:

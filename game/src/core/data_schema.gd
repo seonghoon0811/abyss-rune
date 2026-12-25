@@ -100,12 +100,13 @@ const BALANCE: Dictionary = {
 		"enemy_xp_lv": "num:0..1",
 		"kill_xp_k": "num:>0",
 		"named_xp": "num:>=0",
+		"elite_xp": "num:>=0",
 		"boss_xp": "num:>=0",
 		"enemy_hp_lv": "num:1..1.5",
 		"mob_hp_lv": "num:1..1.5",
 		"enemy_dmg_lv": "num:1..1.5",
 		"early_hurt?": "num:0.05..1",
-		"early_named?": "num:0.05..1",
+		"early_elite?": "num:>0", "early_named?": "num:0.05..1",
 		"early_hurt_from?": "int:1..100",
 		"early_hurt_until?": "int:2..100",
 		"named_lv": "int:0..10",
@@ -168,7 +169,7 @@ const BALANCE: Dictionary = {
 		"uniques_drop?": {"named": "num:0..1", "boss": "num:0..1", "pity_step": "dict:num:0..1", "pity_max": "dict:num:0..1",
 			"boss_first": "bool", "own_cls": "num:0..1"},
 		"vault?": {"tabs_start": "int:1..20", "tabs_max": "int:1..20", "tab_size": "int:1..500", "tab_price": "list:int:0..1000000"},
-		"craft?": {"_note?": "str", "salvage": "list:dict", "pour": {"max": "int:1..30", "base_k": "num:0..1", "light": "int:0..100000", "awaken": "list:int:1..30", "refund": "num:0..1"}, "fuse": {"n": "int:2..6", "max_grade": "int:2..5", "dust": "list:int:0..100000", "slot_light": "int:0..100000"}, "reread?": {"dust": "list:int:0..100000", "grow": "num:1..5", "offers": "int:1..6"}},
+		"craft?": {"_note?": "str", "salvage": "list:dict", "pour": {"max": "int:1..30", "base_k": "num:0..1", "light": "int:0..100000", "awaken": "list:int:1..30", "refund": "num:0..1"}, "fuse": {"n": "int:2..6", "max_grade": "int:2..5", "dust": "list:int:0..100000", "slot_light": "int:0..100000"}, "reread?": {"dust": "list:int:0..100000", "grow": "num:1..5", "grow_max?": "int:0..99", "offers": "int:1..6"}},
 		"score_w": "dict:num",
 		"opt10?": "dict",   # 장비 옵션 판 10(Gear.overlay·use_opt10, 원본 = 기획 options-v10/spec.py)
 	},
@@ -250,6 +251,7 @@ const BALANCE: Dictionary = {
 		"portal_off": "vec2",
 	},
 	"spawn": {
+		"mix?": "dict",          # 지도.구역 → 적 종류마다의 비율(12-24, Spawner)
 		"min_gap": "num:1..200",
 		"safe_r": "num:0..100",
 		"spawn_clear": "num:0..200",
@@ -272,6 +274,7 @@ const BALANCE: Dictionary = {
 			"work_aggro": "num:0.5..30",
 			"chime": "num:0..10",
 		},
+		"elite_base_hp?": "num:>=0", "elite_base_dmg?": "num:>=0", "elite_base_exp?": "int:>=0",   # 작은 몸을 정예로 세울 때의 바탕 값
 		"elite_hp?": "num:>0",
 		"elite_dmg?": "num:>0",
 		"entrance_clear": "num:0..200",
@@ -289,6 +292,7 @@ const BALANCE: Dictionary = {
 		"near_grown": "num:0..200",
 		"camp_calm_r": "num:0..400",
 		"camp_calm_max": "num:1..20",
+		"named_clear": "num:0..200",
 		"camp_calm_gap": "num:0..200",
 		"camp_calm_kinds": "list:str",
 		"named_hp": "num:>0",

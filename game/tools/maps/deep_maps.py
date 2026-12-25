@@ -13,12 +13,12 @@ from crypt_maps import Crypt, rng
 # 벽에 붙이는 무더기: (모델, 벽을 따라, 벽에서 안쪽으로, 더할 각도, 막힘 반지름)
 PILES = {
     # 광산
-    'cart': [('mine_cart', -1.6, 1.0, 80, 0.8), ('ore_pile', 0.8, 0.7, 10, 0.9), ('mine_cart', 2.6, 1.5, 30, 0.8)],
+    'cart': [('mk_skip', -1.8, 1.5, 0, 0), ('ore_pile', 0.8, 0.7, 10, 0.9), ('mine_cart', 2.8, 1.5, 30, 0.8)],
     'vein': [('ore_vein', -1.4, 0.3, 0, 0), ('ore_vein', 1.5, 0.5, 40, 0), ('crystal_cluster_b', 0.2, 0.7, 20, 0.6), ('ore_pile', 3.0, 0.9, 0, 0.9)],
     'camp': [('log_bench', -1.6, 1.9, 20, 0.6), ('log_bench', 1.4, 2.1, -30, 0.6), ('fire_pit', 0.0, 3.0, 0, 0.7), ('sacks', -2.8, 0.7, 10, 0.6), ('barrel', 2.6, 0.6, 0, 0.4)],
-    'powder': [('mr_keg', -1.2, 1.4, 0, 0), ('barrel', -2.0, 0.6, 0, 0.4), ('barrel', -1.1, 0.5, 40, 0.4), ('barrel', -0.2, 0.6, 80, 0.4), ('crate', 1.0, 0.7, 10, 0.5), ('crate', 1.9, 0.6, 60, 0.5), ('sacks', 3.0, 0.9, 0, 0.6)],
+    'powder': [('mk_kegrack', -1.2, 1.0, 0, 0), ('mr_keg', -2.9, 1.9, 0, 0), ('crate', 1.0, 0.7, 10, 0.5), ('crate', 1.9, 0.6, 60, 0.5), ('sacks', 3.0, 0.9, 0, 0.6)],
     'cage': [('cage', -1.6, 1.1, 0, 1.0), ('cage', 1.2, 1.2, 12, 1.0), ('weapon_rack', 3.6, 0.6, 0, 0.7)],
-    'hoist': [('scaffold', 0.0, 1.2, 0, 1.6), ('crate', -3.0, 0.8, 20, 0.5), ('sacks', 3.0, 0.8, 0, 0.6)],
+    'hoist': [('mk_winch', 0.0, 1.7, 0, 0), ('crate', -3.0, 0.8, 20, 0.5), ('sacks', 3.0, 0.8, 0, 0.6)],
     'desk': [('st_maptable', 0.0, 1.0, 0, 1.0), ('ledger_stone', 2.4, 1.2, 0, 0), ('crate', -2.0, 0.6, 15, 0.5), ('banner_pole', 3.4, 0.5, 0, 0.3)],
     # 공방
     'bins': [('ore_pile', -2.4, 0.8, 0, 0.9), ('crate', -0.6, 0.7, 0, 0.5), ('crate', 0.4, 0.7, 5, 0.5), ('ore_pile', 2.2, 0.9, 20, 0.9)],
@@ -29,17 +29,18 @@ PILES = {
     'shards': [('rt_shard', 0.0, 0.4, 0, 1.6)],
     # 균열
     'fire': [('fire_pit', 0.0, 2.6, 0, 0.7), ('log_bench', -1.6, 1.8, 30, 0.6), ('traveler_pack', 1.8, 1.4, 0, 0.6), ('sacks', -2.6, 0.7, 0, 0.6)],
-    'spikes': [('twist_spike', -1.5, 0.7, 0, 0.6), ('twist_spike_b', 0.4, 0.6, 40, 0), ('twist_spike', 2.0, 0.9, 80, 0.6), ('twist_spike_b', 3.0, 1.3, 10, 0)],
+    'spikes': [('rf_fin_a', -1.2, 1.0, 0, 1.6), ('twist_spike', 2.4, 0.9, 80, 0.6), ('twist_spike_b', 3.4, 1.3, 10, 0)],
     'roots': [('hang_roots', -1.6, 0.4, 0, 0), ('hang_roots', 2.0, 0.5, 80, 0), ('glow_shrooms', 0.2, 1.2, 0, 0)],
     'old': [('broken_column', -1.6, 1.0, 20, 0.6), ('rubble_b', 1.2, 0.5, 0, 0), ('conduit_frag', 3.4, 1.4, 60, 0)],
-    'crystal': [('crystal_cluster_a', -1.6, 0.8, 0, 0.9), ('crystal_cluster_b', 0.4, 0.6, 50, 0.6), ('crystal_cluster_a', 2.2, 1.0, 110, 0.9)],
-    'nest': [('crystal_cluster_b', -2.0, 0.7, 0, 0.6), ('dirt_heap', 0.4, 1.0, 0, 0), ('crystal_cluster_b', 2.6, 0.9, 60, 0.6)],
+    'crystal': [('rc_columns', -1.4, 1.2, 0, 1.4), ('rc_blades', 1.9, 1.0, 0, 1.3), ('rc_crust', 0.4, 2.6, 0, 0)],
+    'nest': [('rc_scale', 0.0, 1.6, 0, 1.9), ('crystal_cluster_b', 3.2, 0.8, 60, 0.6)],
 }
 SIDE = {'n': (0, 1, 0), 's': (0, -1, 180), 'w': (1, 0, 90), 'e': (-1, 0, 270)}
 
 
 class Deep(Crypt):
     LOOK, POOL = 'mine', 0.8
+    GLOW = True                                                  # 벽가 무더기 앞 바닥을 옅게 밝힌다(빛의 임자가 뚜렷한 곳은 끈다)
 
     def __init__(self, B, seed):
         super().__init__(B); self.rnd = random.Random(seed); self.frames, self.n_light = {}, 0; self.law = {}
@@ -81,7 +82,10 @@ class Deep(Crypt):
         for m, al, inn, d, r in PILES[kind]:
             p = (x + tx * al + ix * inn, y + ty * al + iy * inn)
             self.dress((m, p[0], p[1], deg + d, r))
-        self.pool(x + ix * 2.2, y + iy * 2.2, 3.4, self.POOL)
+        if self.LOOK == 'rift':                                  # 까닭 없는 자줏빛 동그라미가 바닥에 떠 보였다 → 결정이 박힌 자리 밑에만, 작게
+            if kind == 'spikes': self.pool(x + tx * 2.4 + ix * 1.1, y + ty * 2.4 + iy * 1.1, 1.9, self.POOL * .6)
+            elif kind in ('crystal', 'nest'): self.pool(x + tx * 1.9 + ix * 1.2, y + ty * 1.9 + iy * 1.2, 2.2, 100.4)
+        elif self.GLOW and self.LOOK != 'mine' or kind in ('vein', 'camp'): self.pool(x + ix * 2.2, y + iy * 2.2, 3.4, self.POOL)   # 광산은 광맥과 모닥불 둘레만(임자 없는 빛 금지)
         if kind == 'vein':                                       # 두드리면 대답하는 광맥 벽(DeepLaws knock)
             a, b = self.m(x, y), self.m(x + ix, y + iy); self.law.setdefault('walls', []).append(dict(at=a, to=[round(b[0] - a[0], 3), round(b[1] - a[1], 3)]))
 
@@ -126,7 +130,7 @@ class Deep(Crypt):
                          faction=faction, boss_name=boss, spawn=spawn, areas=self.A, blocks=self.X, landmarks=self.lm, markers=self.M, zones=self.zones, law=self.laws(), props=self.P, doors=self.D), **kw)
 
 
-class Vault(Deep): LOOK, POOL = 'vault', 100.75
+class Vault(Deep): LOOK, POOL = 'vault', 0.7
 class Rift(Deep): LOOK, POOL = 'rift', -0.8
 
 
@@ -198,7 +202,7 @@ def _mine1(B):
     k.lampat('lamp_mid', 6.6, 6.4, '쉼터 칸'); k.pile('camp', 'n', 12, 1.8); k.f('x2', 'stele', 16.4, 10.0, '갱도 표석', '「셋째 갱도. 광맥이 숨 쉼. 들어가지 말 것.」 그 위로 감독관 인장을 눌러 지운 자국.', look='stele_ledger')
     # 6 금 셋 새긴 벽
     k.rm('m6', '금 셋 새긴 벽', 150, 78, 28, 24, 'dug', 1); k.link('w56', 'm6', [(162, 64), (163, 72), (163, 81)], 4.2)
-    k.pile('vein', 'e', 26.0, 9); k.pile('vein', 'w', 2.0, 15); k.dress(('rift_crack', 14, 12, 30), ('rubble_a', 8, 18, 0), ('rubble_a', 20, 17, 70)); k.pool(14, 12, 3.6, 100.7)
+    k.pile('vein', 'e', 26.0, 9); k.pile('vein', 'w', 2.0, 15); k.dress(('rift_crack', 14, 12, 30), ('rubble_a', 8, 18, 0), ('rubble_a', 20, 17, 70))
     k.f('x3', 'rubble', 5.4, 6.6, '막힌 옆 갱도'); k.f('x3h', 'remains', 5.4, 6.6, '갇힌 광부들', '셋이 서로 기대어 굳었다. 벽에 손톱으로 센 날이 열하루다. 맞은편 벽에는 바깥에서 파고 들어온 자국이 있다. 한 뼘만 더 팠으면 뚫렸다.', hidden_by='x3', flag='s04_three')
     _third(k)
     # 7 울리는 빈 굴: 가장 넓은 굴
@@ -231,7 +235,7 @@ def _mine2(B):
     k.pile('hoist', 'e', 20.4, 7.4); k.rec('rec_0', 5.0, 14.0, '수직갱 벽의 긁힌 글', '바구니 줄이 끊긴 날, 아래에서 자줏빛이 올라왔다. 우리는 바구니를 다시 내리지 않았다.')
     # 9 버팀목 숲
     k.rm('n1', '버팀목 숲', 34, 2, 48, 32, 'dug', 2); k.link('u01', 'n1', [(19, 18), (28, 18), (37, 18)])
-    for i, (x, y) in enumerate([(9, 9), (17, 8), (25, 9), (33, 8), (40, 11), (13, 16), (21, 17), (30, 16), (38, 19), (11, 24), (20, 25), (29, 24)]): k.dress(('mine_support', x, y, (i * 47) % 60 - 30, 0.4))
+    for i, (x, y) in enumerate([(9, 9), (17, 8), (25, 9), (33, 8), (40, 11), (13, 16), (21, 17), (30, 16), (38, 19), (11, 24), (20, 25), (29, 24)]): k.dress((('mk_crib', 'mk_props', 'mine_support')[i % 3], x, y, (i * 47) % 40 - 20, 0 if i % 3 < 2 else 0.4))
     k.dress(('ruin_beam', 16, 20, 40), ('ruin_beam', 34, 13, 100), ('rubble_b', 25, 21, 0)); k.pile('vein', 'n', 21, 2.0); k.pile('cart', 's', 34, 29.4)
     k.f('x0', 'rubble', 6.0, 13.0, '무너진 버팀목'); k.f('x0h', 'cache', 6.0, 13.0, '버팀목 밑에 깔린 광차', hidden_by='x0')
     # 쉼: 숯으로 덧쓴 말뚝
@@ -288,34 +292,37 @@ def _vault1(B):
     k.pile('ledger', 'n', 23, 0.8); k.pile('pipe', 'w', 1.0, 22); k.f('x0', 'remains', 25.0, 25.6, '굳은 손님의 번호표', '쥐고 있는 쇠 번호표. 「9번」. 지금 부르는 번호는 8번이다.')
     # 3 접수대 복도
     k.rm('v3', '접수대 복도', 94, 14, 50, 14, 'box', 1); k.link('w23', 'v3', [(80, 21), (97, 21)], 5.0)
-    for x in (8, 18, 32, 42): k.dress(('st_sorter', x, 1.6, 0, 1.2)); k.pool(x, 3.6, 2.6, 100.75)
-    k.dress(('ab_shelf', 13, 0.6, 0, 0.9), ('ab_shelf', 37, 0.6, 0, 0.9), ('ledger_stone', 25, 9.6, 90), ('conduit_frag', 45, 10.6, 20)); k.f('x1', 'stele', 25.0, 1.4, '접수대 규정판', '「서류는 한 번에 한 장. 되돌려 보낸 신청은 새 번호를 받을 것.」', look='stele_ledger')
+    for x in (9, 41): k.dress(('wk_counter', x, 2.6, 0)); k.pool(x, 5.0, 3.0, 0.8)
+    for x in (18.4, 31.6): k.dress(('wk_rack', x, 1.2, 0)); k.pool(x, 3.4, 2.6, 0.7)
+    k.dress(('ledger_stone', 25, 9.6, 90), ('conduit_frag', 45, 10.6, 20)); k.f('x1', 'stele', 25.0, 1.4, '접수대 규정판', '「서류는 한 번에 한 장. 되돌려 보낸 신청은 새 번호를 받을 것.」', look='stele_ledger')
     # 4 첫 작업장
     k.rm('v4', '첫 작업장', 156, 4, 42, 36, 'cross', 2); k.link('w34', 'v4', [(142, 21), (159, 21)], 5.0)
-    k.pile('frame', 'n', 21, 0.9); k.pile('press', 'w', 1.0, 18.6); k.pile('press', 'e', 41, 18.6); k.dress(('rt_vein', 21, 18, 0), ('rt_vein', 21, 24, 90), ('rt_core', 21, 12, 0, 0.9)); k.pool(21, 13.6, 4, 0.9)
-    for x, y in ((12.4, 14.6), (12.4, 21.6), (29.6, 14.6), (29.6, 21.6)): k.dress(('st_sorter', x, y, 90, 1.2), ('crate', x + 1.4, y + 2.2, 15, 0.5)); k.pool(x, y, 3.2, 0.8)
+    k.pile('frame', 'n', 21, 0.9)
+    # 명판의 네 공정이 왼쪽에서 오른쪽으로: 분쇄, 정제, 각인, 조립. 뒷벽을 따라 홈통이 잇는다
+    k.dress(('wk_crush', 4.6, 15.4, 0), ('wk_line', 9.8, 14.4, 0), ('wk_refine', 15.4, 15.6, 0), ('wk_engrave', 27.4, 15.4, 0), ('wk_line', 32.2, 14.4, 0), ('wk_rig', 37.4, 15.4, 0), ('wk_rack', 15.4, 1.6, 0), ('wk_rack', 26.8, 1.6, 0), ('ore_pile', 2.2, 18.4, 20, 0.9), ('crate', 31.0, 16.6, 15, 0.5), ('crate', 31.9, 16.4, 60, 0.5))
+    k.dress(('rt_vein', 21, 18, 0), ('rt_vein', 21, 24, 90), ('rt_core', 21, 12, 0, 0.9)); k.pool(21, 13.6, 4, 0.9)
+    for x in (4.4, 15.4, 27.4, 37.4): k.pool(x, 16.4, 3.4, 0.8)
     k.pool(21, 28, 4.0, 0.8)
     k.f('x2', 'remains', 27.4, 27.0, '공방 견습공', '각인 바늘을 쥔 손이 바닥 도관 홈에 박혀 있다. 홈은 반쯤만 막혔다.')
     k.f('x3', 'stele', 14.8, 6.0, '공정 명판', '「분쇄, 정제, 각인, 조립. 태양 룬 없이 가동하지 말 것.」 명판의 룬은 아직 미세하게 따뜻하다.', look='stele_ledger')
     # 5 규정 보관실(곁길): 벽에 규정판 서른
     k.rm('v5', '규정 보관실', 166, -30, 24, 22, 'hall'); k.link('w45', 'v5', [(177, 7), (177, -11)], 4.4)
     k.lampat('lamp_mid', 7.0, 12.0, '규정 보관실')
-    for x in (4.4, 8.8, 13.2, 17.6): k.dress(('ab_shelf', x, 0.7, 0, 1.0)); k.pool(x, 2.4, 1.8, 100.75)
-    k.rew('b0', 'rune_altar', 15.6, 9.0, '룬 제단')
+    for x in (7.6, 16.4): k.dress(('wk_rack', x, 1.3, 0)); k.pool(x, 3.4, 2.4, 0.7)
     # 6 식은 빛 도관실
     k.rm('v6', '식은 빛 도관실', 158, 52, 38, 34, 'hall', 2); k.link('w46', 'v6', [(177, 37), (177, 55)], 5.0)
-    for y in (9, 17, 25): k.dress(('great_conduit', 11, y, 0), ('great_conduit', 27, y, 180)); k.box(k.at(11, y), 10.4, 1.8, 0, 1.4); k.box(k.at(27, y), 10.4, 1.8, 0, 1.4)
-    k.dress(('conduit_frag', 19, 13, 40), ('conduit_frag', 19.6, 29, 80)); k.pool(19, 21, 4.0, 100.75)
+    for y in (8, 26): k.dress(('great_conduit', 11, y, 0), ('great_conduit', 27, y, 180)); k.box(k.at(11, y), 10.4, 1.8, 0, 1.4); k.box(k.at(27, y), 10.4, 1.8, 0, 1.4)
+    k.dress(('wk_refine', 9.6, 16.4, 0), ('wk_line', 25.0, 16.8, 0), ('wk_line', 31.0, 16.8, 0), ('conduit_frag', 19.6, 29, 80)); k.pool(19, 21, 4.0, 0.8); k.rew('b0', 'rune_altar', 19.0, 25.0, '룬 제단')
     k.f('x4', 'rubble', 33.6, 5.2, '무너진 도관 덮개'); k.f('x4h', 'cache', 33.6, 5.2, '덮개 밑 룬 공구함', hidden_by='x4')
     # 7 시험장 관람석: 긴 회랑. 아래 시험장으로 내려가는 승강로
     k.rm('v7', '시험장 관람석', 88, 58, 56, 20, 'box', 2); k.link('w67', 'v7', [(160, 69), (141, 69)], 5.0)
     for x in range(8, 52, 5): k.dress(('st_ringseat', x, 5.0, 0, 0.7), ('st_ringseat', x + 1.2, 8.2, 0, 0.7))
     for x in (7, 21, 35, 49): k.pool(x, 13.4, 4.2, 0.8)
-    k.pile('pipe', 'n', 14, 0.8); k.pile('pipe', 'n', 40, 0.8); k.f('x5', 'remains', 28.0, 4.0, '설계실 서기의 자리', '도면 한 장. 거대한 원통이 땅 밑 깊이 꽂혀 있고, 맨 아래에 태양 문양이 있다. 그 문양을 아래로 당기는 화살표가 그려져 있다.')
+    k.dress(('wk_rig', 28.0, 14.6, 0)); k.pile('pipe', 'n', 14, 0.8); k.pile('pipe', 'n', 40, 0.8); k.f('x5', 'remains', 28.0, 4.0, '설계실 서기의 자리', '도면 한 장. 거대한 원통이 땅 밑 깊이 꽂혀 있고, 맨 아래에 태양 문양이 있다. 그 문양을 아래로 당기는 화살표가 그려져 있다.')
     # 승강로
     k.rm('v8', '하층 승강로', 50, 56, 26, 24, 'hall'); k.link('w78', 'v8', [(91, 68), (73, 68)], 5.0)
     k.put('vault_door', k.at(12.0, 0.4), 0, r=2.6, h=4.0); k.exit('next_floor', 'dungeon_03_f2', 12.0, 4.6, '하층으로 내려가는 승강로', r=1.6, back=(13.4, 9.8)); cols(k, (5, 21), (15,), 1.0)
-    k.rew('guardian', 'named', 13.0, 14.0, '하층 승강로 파수병')
+    k.go('v7'); k.rew('guardian', 'named', 9.0, 10.0, '하층 승강로 파수병'); k.go('v8')        # 계단 32m 안에는 무리가 서지 않는다(spawner entrance_clear) → 승강로로 가는 길목
     # 곁길: 감독관이 문을 닫으러 가던 길. 승강로에서 대기실로 이어지는 지름길
     k.link('w82', 'v8', [(63, 59), (62, 48), (60, 35)], 4.2); k.door('sc_lift', (61.6, -46.0), 90, 4.2, 'back', '감독 회랑의 빗장을 풀었다', '안쪽에서 빗장을 질러 놓았다', frm=(62.0, -51.0))
     k.o = (0, 0); k.f('x6', 'rubble', 63.0, 53.4, '내려앉은 감독 회랑'); k.f('x6h', 'remains', 63.0, 53.4, '회랑에 깔린 감독관', '손에 든 열쇠판에 공방장의 인장. 그는 문을 닫으러 가던 길이었다.', hidden_by='x6')
@@ -370,21 +377,21 @@ def _vault2(B):
     k.put('vault_door', k.at(8.0, 0.4), 0, r=2.6, h=4.0); k.exit('back', 'dungeon_03', 8.0, 4.6, '위층으로', r=1.6, look='vault'); spawn = k.m(9.6, 9.8)
     k.pile('pipe', 'e', 23.0, 12); k.rec('rec_0', 5.0, 14.6, '냉각실 기록판', '핵 온도가 내려가지 않는다. 태양 룬이 없는데도 핵은 무언가를 먹고 있다. 아래에서 올라오는 무언가를.')
     # 8 부서진 제3호(곁길)
-    k.rm('h8', '부서진 제3호', 40, -30, 30, 28, 'hall', 1); k.dress(('rt_ring_gate', 15, 5.6, 0, 2.2), ('statue_buried', 15, 13, 20, 1.2), ('conduit_frag', 20, 16, 50), ('conduit_frag', 9.4, 18, 0)); k.pool(15, 12, 4.4, 0.9); k.pile('press', 'w', 1.0, 14)
+    k.rm('h8', '부서진 제3호', 40, -30, 30, 28, 'hall', 1); k.dress(('rt_ring_gate', 15, 5.6, 0, 2.2), ('wk_rig', 15, 12.4, 0), ('conduit_frag', 20, 16, 50), ('conduit_frag', 9.4, 18, 0)); k.pool(15, 12, 4.4, 0.9); k.dress(('wk_rack', 6.4, 8.0, 0))
     k.rew('b0', 'named', 15.0, 18.0, '제3호를 고치는 파수병'); k.f('x0', 'stele', 23.6, 7.0, '파수병 정비 기록판', '「제7호. 명령 갱신 없음. 대기 유지.」 갱신 날짜 칸은 수백 해째 비어 있다.', look='stele_ledger')
     # 9 분류하는 띠 바닥: 긴 홀, 나란한 띠 셋
     k.rm('h9', '분류하는 띠 바닥', 36, 6, 58, 22, 'box', 2); k.link('u09', 'h9', [(22, 17), (39, 17)], 5.0); k.link('u98', 'h8', [(55, 9), (55, -5)], 4.4)
     for y in (5.4, 11, 16.6):
         for x in range(6, 56, 8): k.dress(('rt_vein', x, y, 0))
-    k.dress(('st_sorter', 14, 1.6, 0, 1.2), ('st_sorter', 30, 1.6, 0, 1.2), ('st_sorter', 46, 1.6, 0, 1.2), ('crate', 22, 1.4, 0, 0.5), ('crate', 38, 1.4, 20, 0.5), ('ore_pile', 52, 19.6, 0, 0.9)); k.pool(29, 11, 4.6, 100.75); k.pool(12, 11, 3.6, 100.75); k.pool(46, 11, 3.6, 100.75)
+    k.dress(('wk_crush', 10, 2.2, 0), ('wk_rack', 30, 1.2, 0), ('wk_rig', 47, 2.6, 0), ('crate', 22, 1.4, 0, 0.5), ('crate', 38, 1.4, 20, 0.5), ('ore_pile', 52, 19.6, 0, 0.9)); k.pool(29, 11, 4.6, 100.75); k.pool(12, 11, 3.6, 100.75); k.pool(46, 11, 3.6, 100.75)
     k.f('x1', 'remains', 33.0, 19.6, '쓰러진 공방 기술자', '손에 쥔 조율 공구가 아직 미세하게 떨린다. 도관 하나가 그의 손에서 멈췄다.', 180)
     # 10 허가 도장실
     k.rm('h10', '허가 도장실', 108, 4, 26, 26, 'hall'); k.link('u910', 'h10', [(92, 17), (111, 17)], 5.0)
-    k.lampat('lamp_mid', 6.6, 7.0, '허가 도장실'); k.put('rt_ring_inner', k.at(14.6, 8.4), 0, r=1.4, h=2.8); k.pool(14.6, 10.6, 3.6, 0.9); k.pile('ledger', 'e', 25.2, 12)
+    k.lampat('lamp_mid', 6.6, 7.0, '허가 도장실'); k.dress(('wk_counter', 16.0, 7.4, 0)); k.pool(14.6, 10.6, 3.6, 0.9); k.pile('ledger', 'e', 25.2, 12)
     k.f('x2', 'stele', 18.6, 3.6, '하층 공정 명판', '「제3 공정, 태양 룬 조율. 조율이 끝나기 전에 핵을 열지 말 것.」 명판 아래 핵 냉각실 문은 열려 있다.', look='stele_ledger')
     # 11 공정 끝 방: 십자 큰 홀
     k.rm('h11', '공정 끝 방', 98, 44, 48, 42, 'cross', 3); k.link('u1011', 'h11', [(121, 28), (121, 47)], 5.0)
-    cols(k, (18, 30), (15, 27), 1.2); k.pile('frame', 'w', 1.0, 21); k.pile('frame', 'e', 47, 21); k.pile('shards', 's', 24, 40.6); k.dress(('rt_core', 24, 21, 0, 0.9)); k.pool(24, 21, 5, 0.9)
+    cols(k, (18, 30), (15, 27), 1.2); k.pile('frame', 'w', 1.0, 21); k.pile('frame', 'e', 47, 21); k.dress(('wk_engrave', 24.0, 5.0, 0), ('wk_crush', 6.0, 15.6, 0), ('wk_refine', 41.6, 15.8, 0)); k.pile('shards', 's', 24, 40.6); k.dress(('rt_core', 24, 21, 0, 0.9)); k.pool(24, 21, 5, 0.9)
     k.rew('b1', 'elite_chest', 24, 33, '정예 무리'); k.f('x3', 'rubble', 33.0, 5.0, '무너진 도관 덮개'); k.f('x3h', 'cache', 33.0, 5.0, '도관 속 룬 공구함', hidden_by='x3')
     # 꺼진 회로실(쉼)
     k.rm('h12', '꺼진 회로실', 62, 54, 24, 22, 'hall'); k.link('u1112', 'h12', [(101, 65), (83, 65)], 5.0); k.rest(11.0, 10.0, '꺼진 회로실'); k.pile('pipe', 'n', 12, 0.8)
@@ -432,7 +439,7 @@ def _whisper1(B):
     # 6 내려앉은 다리
     k.rm('r6', '내려앉은 다리', 104, 62, 70, 15, 'box', 2); k.link('w46', 'r6', [(182, 50), (176, 62), (169, 69)], 4.6); k.link('w56', 'r6', [(188, 80), (178, 74), (169, 70)], 4.2)
     for x in (10, 24, 38, 52, 64): k.dress(('broken_column', x, 1.4, x * 7, 0.7), ('broken_column', x + 4, 13.6, x * 5, 0.7))
-    k.dress(('rubble_b', 30, 8.4, 40), ('rubble_b', 48, 6.4, 100), ('rift_crack', 41, 8, 80)); k.light(18, 5); k.light(36, 10); k.light(55, 5); k.pool(41, 8, 3.6, -1.0)
+    k.dress(('rubble_b', 30, 8.4, 40), ('rubble_b', 48, 6.4, 100), ('rift_crack', 41, 8, 80)); k.light(18, 5); k.light(36, 10); k.light(55, 5); k.pool(41, 8, 2.2, -0.6)
     k.f('x2', 'stele', 6.4, 5.0, '뒤틀린 경계석', '연합의 봉인 문양 위로 자줏빛 결정이 자라 문양을 비틀었다. 읽을 수 있는 건 「너머」 한 낱말뿐이다.')
     # 7 떠 있는 땅 넷: 다리로 이은 섬
     k.zones.append(dict(id='r7', name='떠 있는 땅 넷', areas=[], packs=3, gap=13))
@@ -444,7 +451,7 @@ def _whisper1(B):
     # 8 조사대의 야영 → 아래로
     k.rm('r8', '조사대의 야영', 100, 92, 34, 28, 'torn'); k.link('w78', 'r8', [(86, 104), (104, 106)], 4.6); k.pile('fire', 'n', 12, 3.4); k.light(20.6, 11.0)
     k.f('x4', 'remains', 7.4, 14.4, '조사대 기록관', '귀를 막은 천 조각과 붓. 마지막 장은 글자가 아니라 같은 룬 하나를 끝없이 그린 것이다.')
-    k.rew('guardian', 'named', 24.0, 17.6, '균열을 지키는 그림자'); k.lm.append(dict(id='down_crack', look='rift_crack', at=k.m(27.0, 11.6), r=2.2, h=0.4, solid=False, sealed=False, name='더 깊은 틈'))
+    k.go('r72'); k.rew('guardian', 'named', 24.0, 14.0, '균열을 지키는 그림자'); k.go('r8'); k.lm.append(dict(id='down_crack', look='rift_crack', at=k.m(27.0, 11.6), r=2.2, h=0.4, solid=False, sealed=False, name='더 깊은 틈'))
     k.exit('next_floor', 'rift_01_f2', 27.0, 11.6, '더 깊은 틈', r=1.8, look='descent', back=(22.0, 16.0))
     return k.done('rift_01', '속삭이는 균열', '작은 심연', WHISPER, 'rift', '균열의 어미', spawn)
 
@@ -464,7 +471,7 @@ def _whisper2(B):
     k.rm('s11', '그림자 먼저 가는 길', 102, 16, 64, 19, 'torn', 2); k.link('u911', 's11', [(85, 26), (108, 26)], 5.0); k.light(14, 8.6); k.light(33, 10.6); k.light(50, 8.4)
     k.pile('roots', 'n', 24, 2.6); k.pile('spikes', 'n', 42, 2.6); frozen(k, (10, 28, 46), 13.4, 14.4, 270)
     # 12 이름 없는 우물
-    k.rm('s12', '이름 없는 우물', 176, 6, 42, 38, 'torn', 2); k.link('u1112', 's12', [(161, 26), (182, 25)], 5.0); k.dress(('camp_well', 21, 18, 0, 1.6)); k.pool(21, 18, 4.4, -1.1)
+    k.rm('s12', '이름 없는 우물', 176, 6, 42, 38, 'torn', 2); k.link('u1112', 's12', [(161, 26), (182, 25)], 5.0); k.dress(('rf_well', 21, 18, 0, 1.6))
     k.pile('spikes', 'n', 14, 4.0); k.pile('old', 'e', 37, 21); k.light(12, 14); k.light(30.6, 25); k.f('x1', 'rubble', 32.0, 9.4, '결정 무더기'); k.f('x1h', 'cache', 32.0, 9.4, '결정 밑에 묻힌 조사대 짐', hidden_by='x1')
     # 13 되짚는 회랑: 첫 회랑과 같은 꼴, 굳은 이가 모두 뒤를 본다
     k.rm('s13', '되짚는 회랑', 124, 58, 78, 18, 'torn', 2); k.link('u1213', 's13', [(196, 39), (197, 50), (190, 66)], 4.8); frozen(k, range(10, 72, 6), 5.6, 13.0, 90); k.light(20, 8.6); k.light(40, 9.4); k.light(60, 8.4)
@@ -517,7 +524,7 @@ def _crystal1(B):
     # 7 거울 결정의 방 → 더 깊은 틈
     k.rm('c7', '더 깊은 결정 틈', 14, -14, 38, 34, 'lean'); k.link('w67', 'c7', [(67, 4), (47, 3)], 4.6); k.pile('nest', 'n', 18, 2.8); k.pile('crystal', 'w', 3.2, 18); k.light(21, 10); k.light(28, 24)
     k.f('x3', 'remains', 30.6, 11.6, '둥지 곁의 사냥꾼', '활은 부러졌고 화살통은 결정 알로 가득하다. 그는 사냥하러 온 게 아니라 무언가를 훔치러 왔다.')
-    k.rew('guardian', 'named', 20.0, 18.0, '둥지 지키미 무리'); k.lm.append(dict(id='down_crack', look='rift_crack', at=k.m(12.0, 24.0), r=2.2, h=0.4, solid=False, sealed=False, name='더 깊은 결정 틈')); k.exit('next_floor', 'rift_02_f2', 12.0, 24.0, '더 깊은 결정 틈', r=1.8, look='descent', back=(17.0, 25.6))
+    k.go('c6'); k.rew('guardian', 'named', 9.0, 10.0, '둥지 지키미 무리'); k.go('c7'); k.lm.append(dict(id='down_crack', look='rift_crack', at=k.m(12.0, 24.0), r=2.2, h=0.4, solid=False, sealed=False, name='더 깊은 결정 틈')); k.exit('next_floor', 'rift_02_f2', 12.0, 24.0, '더 깊은 결정 틈', r=1.8, look='descent', back=(17.0, 25.6))
     # 숨은 곁방
     k.rm('c8', '결정 알 둥지', 102, 24, 28, 24, 'lean', 1); k.link('w38', 'c8', [(110, 76), (114, 60), (116, 44)], 4.2); k.pile('nest', 'n', 13, 2.0); k.pile('nest', 'e', 25.6, 13); k.light(10, 10); k.rew('b1', 'rune_altar', 15.6, 13.0, '룬 제단')
     k.f('x4', 'remains', 7.0, 15.4, '식은 결정 틈의 야영 자리', '재가 된 모닥불, 그 곁에 누운 자리 둘. 하나는 비어 있다.')
@@ -531,7 +538,7 @@ def _crystal2(B):
     k.rm('e8', '칼날이 자라는 땅', 36, -14, 60, 46, 'lean', 3, 14); k.link('v08', 'e8', [(22, 12), (43, 11)], 4.8)
     for r0, x in ((12, 16), (24, 30), (13, 44)):
         for i in range(4): k.put('twist_spike', k.at(x + i * 1.9 - 3, r0 + (i % 2) * 1.2), 20 * i, r=0.8, h=2.2, w=2.2)
-        k.pool(x, r0 + 2.6, 3.4, -0.9)
+        k.pool(x, r0 + .8, 2.8, -0.6)
     k.light(22, 20); k.light(37, 14); k.light(40, 32); k.light(14, 26)
     # 9 비늘의 둥지(쉼, 곁길)
     k.rm('e9', '비늘의 둥지', 50, 44, 34, 30, 'lean'); k.link('v89', 'e9', [(66, 28), (66, 49)], 4.4); k.pile('nest', 'n', 22, 3.0); k.pile('nest', 'w', 3.0, 15); k.light(20, 13); k.lampat('lamp_mid', 11.0, 17.0, '비늘의 둥지')

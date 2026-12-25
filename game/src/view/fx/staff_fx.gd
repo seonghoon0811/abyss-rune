@@ -640,6 +640,10 @@ func _tower_on(rec: Dictionary, z: Dictionary) -> void:
 	var fl := form._mesh(n, form._tail, fm, 42.0)
 	fl.scale = Vector3(0.62, 1.7, 0.62)
 	fl.position.y = 3.05
+	if rune.solid():   # 꼭대기의 해: 실타래 같은 불 껍질 대신 껍질 틈으로 속불이 새는 덩어리
+		sun.visible = false
+		fl.visible = false
+		rec["vol"] = rune.volume(RuneFx.Vol.METEOR, _v3(z["pos"], 2.7), Vector3.RIGHT, Vector3(1.05, 2.9, 1.05), 1.0, 1.0, 0.5, 0.0, 0.0, true)
 	rec.merge({"node": n, "mats": [cm, fm], "sun": sun, "rays": [], "light": rune.light(_v3(z["pos"], 3.6), SUN_L, 5.0, float(z["r"]) + 5.0, 99.0, 0.12)})
 	var sw: Dictionary = (z.get("staff", {}) as Dictionary).get("sweep", {})
 	for i in maxi(int(sw.get("n", 1)), 1) if not sw.is_empty() else 0:
@@ -653,6 +657,7 @@ func _tick_tower(rec: Dictionary, z: Dictionary, dt: float) -> void:
 	var sink := clampf(float(z["left"]) / 0.4, 0.0, 1.0)
 	var at := _v3(z["pos"])
 	n.position = at + Vector3(0, -3.9 * (1.0 - up * sink), 0)
+	rune.vol_move(int(rec.get("vol", -1)), n.position + Vector3(0, 2.7, 0))
 	var top := at + Vector3(0, 3.5, 0)
 	var sw: Dictionary = (z.get("staff", {}) as Dictionary).get("sweep", {})
 	var rays: Array = rec["rays"]
@@ -1129,6 +1134,7 @@ func render(dt: float) -> void:
 			for ray: Dictionary in rc.get("rays", []):
 				_fades.append({"node": ray["node"], "mats": ray["mats"], "t": 0.0, "life": 0.2, "rise": 0.0})
 			_light_out(int(rc.get("light", -1)), 0.3)
+			rune._vol_end(int(rc.get("vol", -1)), 0.3)
 			_zones.erase(id)
 	_tick_beam(dt)
 	_tick_charge(dt)

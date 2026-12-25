@@ -13,6 +13,7 @@ import shapely
 import ash_kit as K
 import settle_maps
 from ash_kit import LineString, Point, Polygon, box, turn, unary_union
+import zone_own
 
 X0, Y0, X1, Y1 = -76, -222, 760, 190
 POST = (612.0, -118.0)
@@ -220,6 +221,8 @@ def hunters(s):
     s.puts([('st_house_stub', 0, -5, 0, 2.8, 2.4), ('hide_rack', 6, -3, 200, .8, 1.8), ('hide_rack', -6.4, -2, 160, .8, 1.8), ('fire_pit', 1.5, 3, 0, .8, .5, dict(w=1.4)),
             ('log_bench', -.8, 5, 20, None, 0), ('st_stakes', 9, 3, 100, .5, 1.0), ('firewood', -4.4, 1.5, 70, .8, .8)], c)
     s.taken.append(Point(c).buffer(9))
+    s.markers.append(dict(id='w_named_hunt', type='reward', reward='named', at=[376.0, -186.0], name='네임드'))
+    zone_own.place(s, s.clip, only='w_hunt')                             # 나무를 채우기 앞서 다락 자리를 낸다
     for _ in range(2200):
         p = (r.uniform(302, 422), r.uniform(-218, -82))
         d = min(LineString(s.roads[k][0]).distance(Point(p)) for k in ('hamlet',))
@@ -231,7 +234,6 @@ def hunters(s):
                 s.taken[-1] = Point(p).buffer(1.35)
             else:
                 s.put(r.choice(['stump', 'fallen_log', 'boulder_big']), p, r.uniform(0, 360), .8, .9)
-    s.markers.append(dict(id='w_named_hunt', type='reward', reward='named', at=[376.0, -186.0], name='네임드'))
     s.find('w_rem_hunt', 'remains', (322.6, -153.6), '움막 앞의 덫줄', '움막 앞의 덫줄',
            '덫 열셋을 꿰어 놓은 줄. 열두 개는 닫혔는데 비어 있다. 「놈은 덫을 볼 줄 안다. 큰 놈이 먼저 밟아 보고 무리를 부른다.」', look='traveler_pack', yaw=45)
 
@@ -466,7 +468,7 @@ SIGNS = {
     'w_north': (('ld_sheaves', 'hay_rot', 'st_house'), ('stubble', 'dead')),
     'w_south': (('hay_rot', 'st_house'), ('dead', 'stubble')),
     'w_ham': (('st_house', 'garden_rows', 'st_well', 'laundry_line', 'st_longtable', 'st_kiln'), ('stubble',)),
-    'w_mill': (('ld_wheel', 'great_conduit', 'conduit_frag', 'ab_mill', 'nm_millstone', 'ld_sheaves'), ()),
+    'w_mill': (('ld_wheel', 'fd_flume', 'great_conduit', 'conduit_frag', 'ab_mill', 'nm_millstone', 'ld_sheaves'), ()),
     'w_hunt': (('dead_pine', 'hide_rack', 'st_house'), ()),
     'w_orch': (('ld_fruit', 'ld_ladder'), ()),
     'w_bridge': (('ld_boat', 'ld_nets', 'st_ringgate'), ()),
@@ -513,8 +515,11 @@ def signs(s, clip, table=SIGNS, adder=None, marks=('w_post', 'w_bridge', 'w_beac
                         s.put('conduit_frag', T(1, -h / 2 - 1), r.uniform(0, 360), 1.3, .8)
                     return B_(s.crops[-1]['pts'])
             return None
-        if z == 'w_mill':                         # 물을 끌던 도관 토막이 줄지어 눕고 곁에 맷돌
-            for i in (-1, 0, 1):
+        if z == 'w_mill':                         # 물을 끌던 나무 물길(셋에 둘)이나 옛 도관 토막 한 줄, 곁에 맷돌
+            old = r.random() < .34
+            if not old:
+                ok = bool(s.put('fd_flume', T(0, r.uniform(-.4, .4)), -d + r.uniform(-8, 8), 2.4, 1.4))
+            for i in (-1, 0, 1) if old else ():
                 ok |= bool(s.put('conduit_frag', T(i * 3.6, r.uniform(-.4, .4)), -d + 90 + r.uniform(-8, 8), 1.2, .8))
             ok |= bool(r.random() < .25 and s.put('ab_mill', T(2, 3.4), r.uniform(0, 360), 1.2, 1.2))
             return LineString([T(-5, 0), T(5, 0)]) if ok else None
@@ -639,6 +644,7 @@ def build(b, map_id='ash_01'):
     clip = box(X0, Y0, X1, Y1).difference(unary_union(rim).difference(unary_union([LineString(p).buffer(w / 2 + 3) for p, w, _, _ in s.roads.values()])))
     import ash_rest      # 이음매 표(LINKS): 다음 장과 겹치는 길 끝(넘는 순간 땅이 이어져 보이게)과 넘어가는 선
     clip = ash_rest.link(s, clip)
+    s.clip = clip
     camp_land(s)
     s.taken.append(LineString(river).buffer(15))
     bridge(s), post(s), riverside(s)
@@ -646,6 +652,7 @@ def build(b, map_id='ash_01'):
     watch(s), hamlet(s), mill(s), orchard(s), north_south(s), war(s), hunters(s)
     fields(s)
     # 밭도 길도 아닌 곳의 둔덕: 열린 곳이 한 화면의 두 배를 넘지 않게
+    zone_own.place(s, clip, skip='w_hunt')
     busy = unary_union([LineString(p).buffer(w / 2 + 6) for p, w, _, _ in s.roads.values()] + [t.buffer(4) for t in s.taken] + s.solid + [p for p, _, _ in s.plots])
     for y in range(Y0 + 16, Y1, 30):
         for x in range(X0 + 16, X1, 34):

@@ -18,6 +18,7 @@ const UP_MIN := 2.5
 const UP_MAX := 7.0
 const DOWN_MIN := 0.6
 const DOWN_MAX := 2.2
+const TERRACE := 0.45      ## 한 단 낮은 평지의 깊이(m)
 const PIT_DEPTH := 46.0    ## 대심연 구덩이 바닥 깊이(m)
 const PIT_RING := 4.2      ## 구덩이 고리 층 너비(m) — 벼랑 + 턱
 const PIT_STEP := 9.0      ## 고리 층 하나가 꺼지는 높이(m)
@@ -35,6 +36,8 @@ const ENC_REACH := 24.0
 const JAG := 0.85          ## 가파른 면 꼭짓점을 옆으로 흔드는 폭(m)
 const ENC_K := 0.25        ## 안쪽 둔덕 높이 배율(솟음 최대 12 × 0.25 = 3m, 한 층)
 
+var terraces := PackedInt32Array()   ## 카메라 쪽을 비탈 대신 한 단 낮은 평지로 두는 가장자리 번호(g1.3.664, 집터·너럭바위가 놓일 땅). compute 전에 적는다
+
 var origin := Vector2.ZERO
 var w := 0
 var h := 0
@@ -45,7 +48,7 @@ var cover := PackedColorArray()   ## 칸마다 땅 덮개 무게(g1.3.98, MapVie
 
 ## dist·src·style = MapView 거리장(칸 가운데 값). flat = 높낮이를 주지 않을 둥근 자리(Vector3 x,z = 가운데, z = 반지름).
 func compute(dist: PackedFloat32Array, src: PackedInt32Array, style: PackedByteArray, o: Vector2, gw: int, gh: int,
-		camp_code: int, low_codes: PackedInt32Array, flat: Array[Vector3], reach: float, pits: Array[Vector3] = [], cave_code := -1, hall_code := -1, rivers: Array[Dictionary] = []) -> void:
+		camp_code: int, low_codes: PackedInt32Array, flat: Array[Vector3], reach: float, pits: Array[Vector3] = [], wall_codes := PackedInt32Array(), hall_code := -1, rivers: Array[Dictionary] = []) -> void:
 	origin = o
 	w = gw
 	h = gh
@@ -76,8 +79,8 @@ func compute(dist: PackedFloat32Array, src: PackedInt32Array, style: PackedByteA
 				ks[i] = 0.06
 			elif low_codes.has(style[i]):   # 숲·성읍·농가(g1.3.129): 낮은 언덕 — 집·밭이 설 땅
 				ks[i] = FOREST_K
-			elif style[i] == cave_code:
-				# g1.3.126 지하 필드: 먼 쪽은 동굴 벽(층 절벽이 높이 솟음), 카메라 쪽은 낮게 꺼짐(벽이 주인공을 가리지 않게)
+			elif wall_codes.has(style[i]):
+				# g1.3.126 지하 필드 · 사슬 황무지 벼랑: 먼 쪽은 동굴 벽(층 절벽이 높이 솟음), 카메라 쪽은 낮게 꺼짐(벽이 주인공을 가리지 않게)
 				ks[i] = CAVE_K
 				downs[i] = minf(1.0, downs[i] * 1.15)
 			downs[i] *= 1.0 - enc[i]
@@ -100,11 +103,14 @@ func compute(dist: PackedFloat32Array, src: PackedInt32Array, style: PackedByteA
 			var up_h := lerpf(UP_MIN, UP_MAX, n) * k * smoothstep(START, START + RISE_LEN, d)
 			up_h += (n2 - 0.5) * 1.6 * k * smoothstep(START, START + 3.0, d)
 			var dn_h := lerpf(DOWN_MIN, DOWN_MAX, n) * (k if k < 1.0 else 1.0) * smoothstep(START + 0.3, START + 0.3 + DROP_LEN, d)
+			var terrace := terraces.has(style[i])
+			if terrace:
+				dn_h = TERRACE * smoothstep(START + 0.3, START + 2.6, d)
 			hgt[i] = lerpf(_ledges(maxf(up_h, 0.0)), -dn_h, down)   # 꺼진 땅은 층 없이 완만하게(벼랑 아님)
-			if style[i] == cave_code and cave_code >= 0:
+			if wall_codes.has(style[i]):
 				# 지하 필드: 카메라 쪽도 걷는 곳에서 10m 넘게 떨어지면 다시 바위 덩어리로 솟는다 — 구역 사이 빈 땅이 낮은 회색 판으로
 				# 드러났다(Forward+ 캡처). 10m 밖이라 카메라 시선(그 자리 높이 약 15m)을 가리지 않는다
-				hgt[i] = lerpf(hgt[i], _ledges(lerpf(UP_MIN, UP_MAX, n) * CAVE_K), smoothstep(10.0, 18.0, d))
+				hgt[i] = lerpf(hgt[i], _ledges(lerpf(UP_MIN, UP_MAX, n) * CAVE_K), smoothstep(16.0, 24.0, d) if terrace else smoothstep(10.0, 18.0, d))
 	# 평지 띠·둥근 자리(탑·화로·심연 전망)는 다시 0으로(흐림이 걷는 곳으로 번지지 않게)
 	for y in h:
 		for x in w:
@@ -138,6 +144,8 @@ func _carve_river(rv: Dictionary, dist: PackedFloat32Array) -> void:
 	var pts: PackedVector2Array = rv["pts"]
 	var half := float(rv.get("w", 20.0)) * 0.5
 	var depth := float(rv.get("depth", 4.0))
+	var bank_w := float(rv.get("bank", RIVER_BANK))
+	var spans: Array = rv.get("spans", [])   # 매단 다리 [x1, y1, x2, y2, 폭]: 다리 밑도 틈이다(다리 발판은 지도 물건)
 	var reach := half + RIVER_FLAT
 	for k in pts.size() - 1:
 		var a := pts[k]
@@ -160,7 +168,12 @@ func _carve_river(rv: Dictionary, dist: PackedFloat32Array) -> void:
 			if into > 0.0:
 				var p := _pos(x, y)
 				var bank := into + (_fbm(p / 6.0 + Vector2(3.1, 8.7)) - 0.5) * 3.0   # 강가 선이 자로 그은 듯하지 않게
-				hgt[i] -= depth * smoothstep(0.0, RIVER_BANK, bank) * smoothstep(1.2, 3.0, dist[i])
+				var firm := smoothstep(1.2, 3.0, dist[i])
+				for sp: Array in spans:
+					var on := Geometry2D.get_closest_point_to_segment(p, Vector2(sp[0], sp[1]), Vector2(sp[2], sp[3]))
+					if p.distance_to(on) < float(sp[4]) * 0.5 + 3.0:
+						firm = maxf(firm, smoothstep(0.0, 3.0, into))
+				hgt[i] -= depth * smoothstep(0.0, bank_w, bank) * firm
 
 
 ## 이 자리가 강가에서 안쪽으로 몇 m인가(강 밖은 음수).

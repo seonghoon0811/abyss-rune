@@ -13,8 +13,8 @@ func _initialize() -> void:
 	World.spawn_default = false
 	var d := GameData.load_default()
 	var models := {}
-	for id: String in ["field_01", "ash_01", "ash_02", "ash_03", "ash_04", "ash_05", "ash_06", "ash_07", "ash_08", "ash_09", "ash_10", "under_01", "dungeon_01", "dungeon_01_f2", "dungeon_02", "dungeon_02_f2", "dungeon_03", "dungeon_03_f2", "rift_01", "rift_01_f2", "rift_02", "rift_02_f2", "monastery_01", "monastery_02", "monastery_03", "bulwark_01", "bulwark_02", "bulwark_03", "hanui_hold"]:
-		var flat := id.begins_with("ash_") or id == "field_01"   # 큰 들판은 걷는 격자까지 지을 까닭이 없다(3분 → 몇 초)
+	for id: String in ["field_01", "ash_01", "ash_02", "ash_03", "ash_04", "ash_05", "ash_06", "ash_07", "ash_08", "ash_09", "ash_10", "ash_11", "hama_01", "hama_02", "hama_03", "hama_04", "hama_05", "hama_06", "hama_07", "hama_08", "hama_09", "hama_10", "wood_01", "wood_02", "wood_03", "wood_04", "wood_05", "wood_06", "spring_01", "chain_01", "chain_02", "chain_03", "chain_04", "chain_05", "chain_06", "chain_07", "under_01", "dungeon_01", "dungeon_01_f2", "dungeon_02", "dungeon_02_f2", "dungeon_03", "dungeon_03_f2", "rift_01", "rift_01_f2", "rift_02", "rift_02_f2", "monastery_01", "monastery_02", "monastery_03", "bulwark_01", "bulwark_02", "bulwark_03", "bulwark_top", "hanui_hold", "cathedral_01", "cathedral_02", "cathedral_03", "cathedral_04", "glim_01", "glim_02", "glim_03", "glim_04", "glim_05", "glim_06", "fort_01", "aqueduct_01", "shrine_01", "shrine_02", "cog_01", "cog_02", "cog_03", "cog_04", "cog_05", "cog_06", "foundry_01", "cistern_01", "tomb_01", "rift_03", "rift_03_f2", "rift_03_f3", "rift_04", "rift_04_f2", "rift_04_f3", "seal_01"]:
+		var flat := id.begins_with("ash_") or id.begins_with("wood_") or id.begins_with("chain_") or id.begins_with("hama_") or id.begins_with("glim_") or id.begins_with("cog_") or id == "field_01"   # 큰 들판은 걷는 격자까지 지을 까닭이 없다(3분 → 몇 초)
 		for pr: Dictionary in (d.map(id) if flat else World.new(d, 7, id).map).props:
 			models[str(pr["m"])] = true   # g1.3.267: r이 없는 소품도 — 단단한 칸(s)으로 막는다
 	for row: Array in DungeonGen.ROOM_KITS:   # 방 꾸밈 묶음(g1.3.190)은 씨앗마다 달라 표에서 직접
@@ -61,6 +61,29 @@ func _initialize() -> void:
 	quit(0)
 
 
+## 겉면에 빙 둘러싸인 속(바깥에서 걸어 들어갈 틈이 없는 칸)도 단단한 칸으로 채운다. 안 보이는 속 면은 모델에서 빠져 있다(slim_models.py).
+func _fill(cells: Dictionary) -> void:
+	if cells.is_empty():
+		return
+	var box := Rect2i(cells.keys()[0], Vector2i.ONE)
+	for c: Vector2i in cells:
+		box = box.expand(c).expand(c + Vector2i.ONE)
+	box = box.grow(1)
+	var out := {box.position: true}
+	var todo: Array[Vector2i] = [box.position]
+	while not todo.is_empty():
+		var c: Vector2i = todo.pop_back()
+		for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var n := c + d
+			if box.has_point(n) and not out.has(n) and not cells.has(n):
+				out[n] = true
+				todo.append(n)
+	for y in range(box.position.y, box.end.y):
+		for x in range(box.position.x, box.end.x):
+			if not out.has(Vector2i(x, y)):
+				cells[Vector2i(x, y)] = true
+
+
 ## 단단한 칸(g1.3.267): 무릎 위(0.55~1.9m)에 겉면이 있는 0.2m 칸을 네모로 묶은 목록 [x0, z0, x1, z1](모델 좌표).
 ## 문·아치·지붕 밑은 비어 있으므로 그대로 지나가진다. 잎·천(투명 재질)은 뺀다.
 const S := 0.2
@@ -92,6 +115,7 @@ func _solid(model: String, bb: AABB) -> Array:
 						if up > 0.55 and up < 1.9:
 							cells[Vector2i(floori(p.x / S), floori(p.z / S))] = true
 	node.free()
+	_fill(cells)
 	# 욕심 묶기: 왼쪽 위 칸부터 가로로 늘리고 세로로 늘린다
 	var keys := cells.keys()
 	keys.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y or (a.y == b.y and a.x < b.x))

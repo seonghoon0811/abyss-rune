@@ -84,6 +84,7 @@ func _bake(m: MapDef) -> void:
 # ------------------------------------------------------------------ 미리 구운 격자
 # 큰 들판 한 장은 굽는 데만 5~15초라, 지도 도구를 돌린 뒤 tests/bake_nav.gd로 구워 둔 파일을 읽는다.
 # 파일에는 지도 모양의 지문이 들어 있어 지도가 바뀌었는데 안 구웠으면 쓰지 않고 그 자리에서 굽는다(느릴 뿐 틀리지 않는다).
+# 두 격자(raw 위, walk 아래)를 회색 그림 한 장으로 붙여 무손실 WebP로 둔다: 그냥 압축한 것의 1/4 크기이고 값은 한 칸도 안 바뀐다.
 
 const BAKED_DIR := "res://data/nav/"
 const BAKED_AREA := 90000.0   ## 이보다 넓은(㎡, 상자) 지도만 미리 굽는다
@@ -110,22 +111,27 @@ func shape_print() -> int:
 func _load_baked(m: MapDef) -> bool:
 	if m.bounds.get_area() < BAKED_AREA or not FileAccess.file_exists(baked_path(m)):
 		return false
-	var f := FileAccess.open_compressed(baked_path(m), FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
+	var f := FileAccess.open(baked_path(m), FileAccess.READ)
 	if f == null or f.get_64() != _print:
 		return false
-	islands = f.get_32()
-	raw = f.get_buffer(w * h)
-	walk = f.get_buffer(w * h)
-	return raw.size() == w * h and walk.size() == w * h
+	var found := f.get_32()
+	var im := Image.new()
+	if im.load_webp_from_buffer(f.get_buffer(f.get_length() - f.get_position())) != OK or im.get_size() != Vector2i(w, h * 2):
+		return false
+	im.convert(Image.FORMAT_L8)
+	var px := im.get_data()
+	raw = px.slice(0, w * h)
+	walk = px.slice(w * h)
+	islands = found
+	return true
 
 
 func save_baked(m: MapDef) -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(BAKED_DIR))
-	var f := FileAccess.open_compressed(baked_path(m), FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
+	var f := FileAccess.open(baked_path(m), FileAccess.WRITE)
 	f.store_64(_print)
 	f.store_32(islands)
-	f.store_buffer(raw)
-	f.store_buffer(walk)
+	f.store_buffer(Image.create_from_data(w, h * 2, false, Image.FORMAT_L8, raw + walk).save_webp_to_buffer(false))
 	f.close()
 
 
@@ -231,10 +237,18 @@ func set_gate(id: String, shape: MapShape, closed: bool) -> void:
 			var i := y * w + x
 			if shape.sdf(center_of(Vector2i(x, y))) > -clearance and (walk[i] == 1 or _gated(i)):
 				cells.append(i)
-	_gates[id] = cells
 	for i in cells:
 		walk[i] = 0
 		_solid(i, true)
+	# 닫힌 것과 담 사이에 혼자 남은 칸은 같이 막는다(설 수는 있는데 나올 수 없는 칸)
+	for y in range(maxi(a.y - 1, 1), mini(b.y + 1, h - 2) + 1):
+		for x in range(maxi(a.x - 1, 1), mini(b.x + 1, w - 2) + 1):
+			var i := y * w + x
+			if walk[i] == 1 and walk[i - 1] == 0 and walk[i + 1] == 0 and walk[i - w] == 0 and walk[i + w] == 0:
+				cells.append(i)
+				walk[i] = 0
+				_solid(i, true)
+	_gates[id] = cells
 	_recoarse(shape)
 
 

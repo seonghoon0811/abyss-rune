@@ -318,8 +318,7 @@ func _great_pop(at: Vector3, r: float) -> void:
 	for i in 14 if quality > 0 else 6:
 		var o := _flat()
 		rune.boom.chunk(at + Vector3(0, 1.4, 0) + o * 0.5, o * _r(3.0, 9.0) + Vector3(0, _r(2.0, 9.0), 0), _r(0.12, 0.4), _r(1.4, 2.2), SUN, 1.0)
-	for i in 5:
-		path.crack(at, PathFx._flat_at(TAU * i / 5.0 + _r(-0.3, 0.3)), r * 0.8, 0.16, 2.6)
+	path.shatter(at, r * 0.85, 5, 0.15, 2.6, Color(1.0, 0.42, 0.1), _r(0.0, TAU))
 	rune.burn_bodies(at, r, 1.2, SUN)
 	rune.light(at + Vector3(0, 2.0, 0), SUN_L, 14.0, r * 2.0 + 5.0, 0.6)
 	rune._shake(0.55)
@@ -415,8 +414,8 @@ func _stone_fly(a: Vector3, to: Callable, fly: float, kind: String, s := 1.0, sl
 	(g["n"] as Node3D).scale = Vector3(0.85, 1.0, 0.85)
 	(g["n"] as Node3D).position.y = 0.16
 	var base := form._mesh(n, form.crag(), staff._stone, 0.0)   # 글자를 물고 뜯겨 나온 땅덩이
-	base.basis = Basis(Vector3.RIGHT, PI) * Basis.from_scale(Vector3(5.4, 1.0, 5.4))
-	base.position.y = 0.06
+	base.basis = Basis(Vector3.RIGHT, PI) * Basis.from_scale(Vector3(3.3, 1.5, 3.3))   # 넓은 판이면 글자 없는 돌쟁반이 날아다닌다
+	base.position.y = 0.02
 	base.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	n.position = a
 	n.scale = Vector3.ONE * s
@@ -482,8 +481,7 @@ func _drop_hit(at: Vector3, r: float) -> void:
 			staff._dark_pillar(at, r * 0.7)
 		_:
 			rune.sky_bolt(at, r * 0.75, 1.0)
-	for i in 5:
-		path.crack(at, PathFx._flat_at(TAU * i / 5.0 + _r(-0.4, 0.4)), r * 0.85, 0.15, 2.0)
+	path.shatter(at, r * 0.85, 4, 0.14, 2.0, Color(1.0, 0.42, 0.1), _r(0.0, TAU))
 	for i in 7 if quality > 0 else 3:   # 꽂히며 부서진 판 조각
 		var o := _flat()
 		rune.boom.chunk(at + o * 0.4, o * _r(2.0, 6.0) + Vector3(0, _r(3.0, 8.0), 0), _r(0.12, 0.34), 1.8, SUN, 0.3)
@@ -524,8 +522,7 @@ func _zone_on(z: Dictionary) -> Dictionary:
 				return _spear_tf(at - lean * (2.35 + push), lean, 1.55), 1.1, 0.02)
 			rec["light"] = rune.light(at + Vector3(0, 1.5, 0), RuneFx.BOLT_L, 5.0, 7.0, 99.0, 0.45)
 			rune.sky_bolt(at, r * 0.6, 0.8)
-			for i in 4:
-				path.crack(at, PathFx._flat_at(TAU * i / 4.0 + _r(-0.4, 0.4)), r * 0.7, 0.12, float(z["time"]), RuneFx.VOLT)
+			path.shatter(at, r * 0.7, 4, 0.11, float(z["time"]), RuneFx.VOLT, _r(0.0, TAU))
 			for i in 4:
 				rune.boom.chunk(at, _flat() * _r(1.0, 4.0) + Vector3(0, _r(3.0, 6.0), 0), _r(0.08, 0.2), 1.5, RuneFx.VOLT, 0.3)
 		"lantern_tide":

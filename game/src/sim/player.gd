@@ -200,10 +200,6 @@ var _recast_base: Dictionary = {}   ## 칸 → 마지막 다시 쓰기 동안 �
 var haste_k: float = 0.0            ## 바람길 위 빨라짐(돌개 a2, World가 칸마다 채움)
 var spree_t: float = 0.0            ## 휩쓰는 기세(패시브 힘 28 가) 남은 초 — PassiveTree가 켬
 var spree_k: float = 0.0
-var spree_cd: float = 0.0
-var variety_n := 0                   ## 번갈아 쓰기(패시브 지능 9 가): 서로 다른 기술을 이어 쓴 수(같은 기술·t초 넘음 = 0)
-var variety_t: float = 0.0           ## 다음 기술까지 남은 이음 시간
-var _variety_last: StringName = &""
 var twin_count := 0                  ## 세 번째는 두 번(지능 40 가): 맺음 기술을 뺀 기술 쓴 수
 var twin_now := false                ## 이번 기술이 두 번 나가는가(World가 판정마다 늦은 한 번을 더 검)
 var refill_n := 0                    ## 채우는 손(지능 4 나): 룬빛을 배로 채울 남은 평타 수
@@ -509,7 +505,7 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 		trance_t = maxf(trance_t - dt, 0.0)
 		cd_dt = dt * trance_cd
 	for k: StringName in skill_cd:
-		skill_cd[k] = maxf(float(skill_cd[k]) - cd_dt * (1.0 + (spree_cd if spree_t > 0.0 else 0.0)), 0.0)   # 휩쓰는 기세: 켜진 동안 쉬는 시간도 빨리 돎
+		skill_cd[k] = maxf(float(skill_cd[k]) - cd_dt, 0.0)
 	_tick_recast(dt)
 	buff_t = maxf(buff_t - dt, 0.0)
 	if act != Act.ATTACK:   # 평타를 휘두르는 동안 누른 기술은 휘두름이 끝날 때까지 기억(내려찍기 0.55초 앞쪽에서 누르면 기억이 먼저 끝나 사라졌다, g1.3.544)
@@ -566,7 +562,6 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 	boon_t = maxf(boon_t - dt, 0.0)
 	pour_wait = maxf(pour_wait - dt, 0.0)
 	pour_hurt_t = maxf(pour_hurt_t - dt, 0.0)
-	variety_t = maxf(variety_t - dt, 0.0)
 	light = minf(light + maxf(float(_light_cfg.get("trickle", 0.0)) + growth.lamp("trickle"), 0.0) * dt, light_cap)
 	if cmd.pressed(&"flask"):
 		if pour() and w != null:
@@ -1078,33 +1073,15 @@ func recast_ready(k: StringName) -> bool:
 	return int(recast_n.get(k, 0)) > 0 and float(recast_t.get(k, 0.0)) > 0.0
 
 
-## 패시브 나무가 기술을 쓸 때 하는 일(지능 9 가 번갈아 쓰기 · 40 가 세 번째는 두 번). 다시 쓰기(again)는 같은 기술의 이음이라 안 셈.
+## 패시브 나무가 기술을 쓸 때 하는 일(지능 40 가 세 번째는 두 번). 다시 쓰기(again)는 같은 기술의 이음이라 안 셈.
 func _tree_on_cast(k: StringName, def: Dictionary, again: bool) -> void:
 	twin_now = false
 	if again:
 		return
-	var vr := growth.tree_node("int.variety")
-	if not vr.is_empty():
-		var sid := StringName(str(def.get("id", k)))
-		variety_n = variety_n + 1 if variety_t > 0.0 and sid != _variety_last else 0   # 같은 기술 되풀이·t초 넘음 = 처음부터
-		_variety_last = sid
-		variety_t = float(vr.get("t", 5.0))
-	else:
-		variety_n = 0
 	var tw := growth.tree_node("int.third_twice")
 	if not tw.is_empty() and k != &"ult":   # 맺음 기술은 빼고, 둘째(늦은 한 번)는 셈에 안 듦
 		twin_count += 1
 		twin_now = twin_count % maxi(int(tw.get("nth", 3)), 1) == 0
-
-
-## 번갈아 쓰기의 넓이 몫(이번 기술): step × 이어 쓴 수(끝 max), 장비 「넓힘」·지능 길과 더해 area_cap까지만.
-func variety_area() -> float:
-	var vr := growth.tree_node("int.variety")
-	if vr.is_empty() or variety_n <= 0:
-		return 0.0
-	var vb := minf(float(vr.get("step", 0.1)) * float(variety_n), float(vr.get("max", 0.3)))
-	var base := growth.gear("area") + tree_area()
-	return clampf(vb, 0.0, maxf(float(growth.tree_cfg.get("area_cap", 0.6)) - base, 0.0))
 
 
 ## 기억해 둔 스킬 입력을 쓴다. 룬빛이 모자라면 skill_fail로 알리고 입력을 버린다. 재사용 대기 중이면 입력을 잠깐 기억해 둔다.
@@ -1200,10 +1177,6 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 		area_k = clampf(1.0 + (float(_ember_area.get("k", 0.06)) + growth.gear("ember_wide")) * float(embers), 1.0, maxf(cap, 1.0))
 	else:
 		area_k *= ember_reach()
-	var vba := variety_area()
-	if vba > 0.0:   # 번갈아 쓰기: 정의에 이미 든 넓이(장비·지능 길) 위에 더함 — (1 + 그것 + 이것) / (1 + 그것)
-		var base_a := growth.gear("area") + tree_area()
-		area_k *= (1.0 + base_a + vba) / (1.0 + base_a)
 	if bool(def.get("burn", false)) and embers > 0:   # 무거운 기술: 불씨를 다 태워 이 기술 피해를 키움
 		burned = embers
 		burn_n += 1
@@ -1792,15 +1765,6 @@ func crit_k(e: Enemy) -> float:
 		return crit_mul
 	var d := pos.distance_to(e.pos) - e.radius
 	return Gear.capped("crit_mul", crit_mul + (float(fc.get("crit_mul", 0.15)) if d >= float(dr[0]) and d <= float(dr[1]) else 0.0))
-
-
-## 넓은 마무리(힘 4 나): 평타 마지막 타 넓이 배 — 장비 넓힘·지능 길과 더해 area_cap(60%)까지만.
-func combo_wide_k() -> float:
-	var wl := growth.tree_node("str.wide_last")
-	if wl.is_empty():
-		return 1.0
-	var base := growth.gear("area") + tree_area()
-	return 1.0 + clampf(float(wl.get("wide", 0.4)), 0.0, maxf(float(growth.tree_cfg.get("area_cap", 0.6)) - base, 0.0))
 
 
 ## 몸이 곧 힘(체력 28 가): 장비·맹세·나무로 늘어난 최대 생명(레벨 몫 뺌) 1배마다 피해 +per, 끝 max.

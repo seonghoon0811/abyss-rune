@@ -19,6 +19,7 @@ var _travel: TravelMarks          ## 다른 지도로 가는 곳 표시(g1.3.132
 var graphics := Graphics.new()
 var _lights: Array[OmniLight3D] = []   ## 지도 불빛(등불 제외)
 var _lantern: OmniLight3D
+var _lantern_top: OmniLight3D   ## 지하: 키 큰 물건의 윗면을 비추는 옅은 빛
 var _lantern_self: OmniLight3D   ## 등불이 주인공 제 몸을 비추는 빛(g1.3.196)
 var _shadows: ContactShadows     ## 발밑 그림자(주인공·몬스터·사람·짐승)
 var _lantern_base := 0.0   ## 지도 빛 범위(불씨가 있으면 그만큼 넓어짐 — 파수꾼 불씨 = 빛 반경, g1.3.115)
@@ -83,6 +84,7 @@ var _warm_ghoul: EnemyView
 
 var quest_marks := QuestMarks.new()   ## 할 말이 있는 사람 머리 위 느낌표·물음표(g1.3.275)
 var crew_view := CrewView.new()   ## 프롤로그 길동무(g1.3.366)
+var moss_steps := MossSteps.new()    ## 빛 결정 숲: 밟은 이끼가 늦게 켜진다
 var light_trail := LightTrail.new()   ## 할 일 자리 쪽으로 흐르는 바닥 빛길(g1.3.275)
 
 
@@ -91,6 +93,9 @@ func setup(w: World) -> void:
 	add_child(crew_view)
 	add_child(quest_marks)
 	add_child(light_trail)
+	moss_steps.mossy = func(p: Vector2) -> bool: return map_view != null and map_view.look_at_point(p) == "wood"
+	moss_steps.ground_at = func(p: Vector2) -> float: return map_view.terrain.height_at(p) if map_view != null and map_view.terrain != null else 0.0
+	add_child(moss_steps)
 	world = w
 	CameraRig.tune(w.data.section("camera"))
 	_build_environment()
@@ -166,6 +171,7 @@ func setup(w: World) -> void:
 	add_child(shield_fx)
 	shield_fx.setup(world, player_view, rune_fx, path_fx)
 	rune_fx.sign_fx = RuneSign.new(shield_fx)
+	rune_fx.lantern_fx = LanternFx.new(shield_fx)
 	class_fx.shield_fx = shield_fx
 	art_fx.shield = shield_fx
 	axe_fx = AxeFx.new()
@@ -182,6 +188,7 @@ func setup(w: World) -> void:
 	law_view = DeepLawView.new()
 	law_view.fx = fx
 	law_view.vfx = vfx
+	law_view.rune_fx = rune_fx
 	law_view.views = _enemy_views
 	law_view.clips = ActorView.COMBO_CLIPS
 	add_child(law_view)
@@ -244,6 +251,7 @@ func rebuild_player() -> void:
 		_lantern.queue_free()
 		_lantern = null
 		_lantern_self.queue_free()
+		_lantern_top.queue_free()
 		_lantern_self = null
 	_make_player_view()
 	player_view.fx = fx
@@ -776,8 +784,8 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"recall_done", &"portal_used":
 				_on_recall_arrive()
 			&"door_opened":
-				if map_view.halls != null:
-					map_view.halls.open_door(str(e["id"]), true)
+				if map_view.doors != null:
+					map_view.doors.open_door(str(e["id"]), true)
 			&"flag_set":
 				if map_view.halls != null:
 					map_view.halls.sync_fires(world, true)   # 큰 등불(g1.3.178)
@@ -1419,6 +1427,7 @@ func render(alpha: float) -> void:
 		breath_fx.pour(world.player.pour_amount)
 	_pour_seen = world.player.pour_n
 	_dt = clampf(get_process_delta_time(), 0.0, 0.1)
+	_place_self_light()
 	player_view.recall_on = world.recall_t >= 0.0
 	player_view.thrown_out = _weapon_flying()
 	player_view.render(alpha)
@@ -1457,6 +1466,8 @@ func render(alpha: float) -> void:
 	crew_view.tick(_dt)
 	law_view.tick(_dt, world)
 	light_trail.tick(_dt)
+	if map_view != null:
+		moss_steps.tick(player_view.position, _dt)
 	if map_view != null:
 		map_view.marked = quest_marks.bright
 	if map_view != null:
@@ -2014,8 +2025,8 @@ func _rebuild_map() -> void:
 		if world.is_lamp_lit(str(mk["id"])):
 			map_view.light_lamp(str(mk["id"]), false)
 	_hall_k = 0.0
-	if map_view.halls != null:
-		map_view.halls.sync_doors(world)   # 이미 연 문(g1.3.178)
+	if map_view.doors != null:
+		map_view.doors.sync_doors(world)   # 이미 연 문(g1.3.178)
 	map_view.apply_holds(world)   # 되찾은 거점(g1.3.70)
 	map_view.sync_towers(world)
 	if map_view.inter_view != null:
@@ -2061,6 +2072,46 @@ func _rebuild_map() -> void:
 			_env.fog_light_color = Color(0.01, 0.022, 0.026)
 			amb = Color(0.44, 0.54, 0.58)
 			vol = Color(0.75, 0.95, 1.0)
+		"minster":   # 룬 대성당: 은빛 돌이 식은 등빛을 되비추는 서늘한 공기
+			_env.fog_light_color = Color(0.02, 0.022, 0.028)
+			amb = Color(0.52, 0.55, 0.62)
+			vol = Color(0.86, 0.92, 1.0)
+		"fort":   # 외곽 요새: 쇳가루 섞인 마른 공기
+			_env.fog_light_color = Color(0.022, 0.022, 0.024)
+			amb = Color(0.54, 0.54, 0.56)
+			vol = Color(0.96, 0.92, 0.86)
+		"aqueduct":   # 잠긴 수로: 찬 물김
+			_env.fog_light_color = Color(0.012, 0.024, 0.026)
+			amb = Color(0.46, 0.56, 0.57)
+			vol = Color(0.76, 0.94, 0.96)
+		"shrine":   # 교단 성소: 심지 탄 그을음
+			_env.fog_light_color = Color(0.02, 0.015, 0.014)
+			amb = Color(0.54, 0.49, 0.5)
+			vol = Color(1.0, 0.86, 0.76)
+		"ember":   # 잿불 삼킨 균열: 등불 빛이 밴 재
+			_env.fog_light_color = Color(0.03, 0.02, 0.016)
+			amb = Color(0.56, 0.49, 0.45)
+			vol = Color(1.0, 0.86, 0.74)
+		"echo":   # 울리는 균열: 갉힌 룬 가루
+			_env.fog_light_color = Color(0.024, 0.018, 0.026)
+			amb = Color(0.54, 0.49, 0.55)
+			vol = Color(0.96, 0.88, 1.0)
+		"seal":   # 봉인된 하강로: 가라앉은 재
+			_env.fog_light_color = Color(0.02, 0.021, 0.025)
+			amb = Color(0.54, 0.55, 0.59)
+			vol = Color(0.95, 0.96, 1.0)
+		"foundry":   # 거상 공장: 식은 쇳물과 그을음
+			_env.fog_light_color = Color(0.026, 0.018, 0.012)
+			amb = Color(0.58, 0.52, 0.47)
+			vol = Color(1.0, 0.86, 0.72)
+		"cistern":   # 얼음 갇힌 저수조: 얼음이 되비추는 찬 김
+			_env.fog_light_color = Color(0.02, 0.028, 0.034)
+			amb = Color(0.5, 0.57, 0.63)
+			vol = Color(0.82, 0.95, 1.0)
+		"tomb":   # 왕실 묘역: 마른 흙먼지
+			_env.fog_light_color = Color(0.024, 0.02, 0.016)
+			amb = Color(0.57, 0.53, 0.48)
+			vol = Color(1.0, 0.92, 0.8)
 		"under":
 			# 젖은 흙·이끼 냄새 나는 서늘한 어둠(시안 c01·g01): 바탕빛은 흙 회갈, 볼륨 안개는 하늘 틈 빛줄기가 서게 조금 짙게
 			_env.fog_light_color = Color(0.018, 0.02, 0.02)
@@ -2098,7 +2149,11 @@ func _rebuild_map() -> void:
 		# 빛은 하늘 틈 빛 기둥(스폿)·불·자연 발광만
 		_sky_light.light_energy = 0.0
 		_sky_light.light_volumetric_fog_energy = 0.0
-	_edge_light.visible = not dungeon and world.map.theme != "under"
+		_env.ambient_light_energy *= UNDER_AMBIENT_K
+	# 지하 벽과 물건의 앞면(12-24): 바탕빛만으론 내 등불 밖이 화면의 45%까지 검정이었다. 바닥은 그대로 두고 선 것의 앞면만, 그곳 공기 빛깔로 살린다
+	var hall := dungeon or world.map.theme == "under"
+	_edge_light.light_color = vol if hall else EDGE_COLOR
+	_edge_light.light_energy = EDGE_HALL if hall else EDGE_FIELD
 	_body_light.light_energy = BODY_UNDER if fp else BODY_UNDER_GL   # 지상은 아래 _zone_light가 야영지와 들판 사이를 섞는다
 	_body_light.light_color = BODY_COLOR_OUT if fp else BODY_COLOR
 	# 내 등불: 들판만 키운다. 지하는 예전 세기·범위(바탕색이 밝아진 만큼 이미 더 밝다 — 3배면 방 전체가 베이지로 떴다)
@@ -2107,6 +2162,8 @@ func _rebuild_map() -> void:
 		1.6 * Graphics.light_gain() * (LANTERN_FP_GAIN if fp else LANTERN_GL_GAIN)
 	_lantern.omni_range = LANTERN_RANGE if dungeon else LANTERN_FIELD_RANGE
 	_lantern_base = _lantern.omni_range
+	_lantern_top.visible = dungeon or world.map.theme == "under"
+	_lantern_top.light_energy = LANTERN_TOP
 	if _vignette:
 		_vignette.set_shader_parameter("strength", VIGNETTE_DUNGEON if dungeon else VIGNETTE_FIELD)
 	_zone_k = -1.0
@@ -2160,6 +2217,23 @@ func _gloom() -> float:
 const AIRS := {
 	"": [1.0, 1.0, MOON_COLOR, FOG_FIELD],
 	"forest": [1.22, 1.23, Color(0.64, 0.84, 0.88), Color(0.022, 0.045, 0.045)],
+	# 빛 결정 숲: 잎 천장 아래 옅은 청록 새벽. 새는 데(woodglow)는 땅에서 푸른 김, 마을은 숨결처럼 부드럽게, 막사는 흙먼지, 결정뿐인 숲은 희부옇게
+	"wood": [1.22, 1.23, Color(0.62, 0.82, 0.84), Color(0.020, 0.044, 0.040)],
+	"woodglow": [1.22, 1.23, Color(0.56, 0.84, 0.86), Color(0.018, 0.056, 0.054)],
+	"woodblue": [1.22, 1.23, Color(0.64, 0.80, 0.90), Color(0.024, 0.048, 0.058)],
+	"wooddusk": [1.22, 1.22, Color(0.76, 0.82, 0.78), Color(0.044, 0.050, 0.038)],
+	"woodpale": [1.22, 1.23, Color(0.76, 0.86, 0.90), Color(0.050, 0.064, 0.068)],
+	# 사슬 황무지: 떠다니는 붉은 먼지. 광맥 곁은 김이 주황으로 물들고, 고개는 먼지가 씻겨 차갑고, 소금 못은 희뿌옇다
+	"chain": [1.20, 1.20, Color(0.90, 0.80, 0.76), Color(0.074, 0.046, 0.034)],
+	"chainvein": [1.20, 1.20, Color(0.90, 0.77, 0.70), Color(0.092, 0.050, 0.028)],
+	"chainwind": [1.18, 1.18, Color(0.78, 0.80, 0.90), Color(0.060, 0.050, 0.052)],
+	"chainsalt": [1.20, 1.20, Color(0.92, 0.82, 0.82), Color(0.090, 0.062, 0.058)],
+	# 무너진 나라의 터: 흰 돌이 하늘빛을 되비춰 식은 흰빛. 사람이 숨어 사는 데는 조금 누렇고, 대성당 가까이는 은빛
+	"hama": [1.20, 1.20, Color(0.80, 0.83, 0.90), Color(0.066, 0.070, 0.078)],
+	"hamawarm": [1.18, 1.20, Color(0.90, 0.86, 0.80), Color(0.078, 0.068, 0.054)],
+	"hamadusk": [1.18, 1.18, Color(0.84, 0.82, 0.88), Color(0.068, 0.062, 0.064)],
+	"hamacold": [1.20, 1.20, Color(0.74, 0.84, 0.92), Color(0.054, 0.070, 0.084)],
+	"hamabell": [1.20, 1.20, Color(0.82, 0.84, 0.94), Color(0.074, 0.076, 0.090)],
 	"gold": [1.23, 1.20, Color(0.90, 0.87, 0.82), Color(0.090, 0.072, 0.043)],
 	"stubble": [1.14, 1.15, Color(0.88, 0.89, 0.90), Color(0.072, 0.067, 0.054)],
 	"mill": [1.14, 1.15, Color(0.80, 0.88, 0.90), Color(0.054, 0.065, 0.054)],
@@ -2223,6 +2297,8 @@ func _blend_air(now: bool) -> bool:
 const CAMP_LIGHT_RANGE := 0.12   ## 야영지 빛 단계 하나에 룬 횃불 불빛 반경 +12%(g1.3.176)
 ## g1.3.362: 해가 없는 땅 — 하늘에 남은 것은 재 구름 너머 식은 빛 한 겹뿐이고, 환한 곳은 등불·불·룬 둘레와 내 숨등 둘레다.
 ## 92의 황혼(달 0.6·바탕빛 0.14)을 야영지 안과 거의 같은 세기로 내렸다(가장 낮은 단계 들판 L* 31 → 15, 거의 검정 3%). 적·길은 숨등이 넓어져 읽힌다.
+const UNDER_AMBIENT_K := 2.1   ## 지하 들판의 바탕빛 배율: 볼륨 안개를 걷자(g1.3.485) 불에서 먼 집과 바위가 새까만 덩어리로 남았다
+const LANTERN_TOP := 0.55
 const AMBIENT_FIELD := 0.065
 const AMBIENT_FIELD_GL := 0.08   ## g1.3.92: 0.08 → 0.14(웹 캡처 L* 11 → 25, 고급 그리기와 같은 자리 ±1)
 const AMBIENT_DUNGEON := 0.15     ## g1.3.83: 0.25 → 0.15 — 방 전체가 고르게 떠 시안 b03(어둠 속 횃불 웅덩이, L* 중앙 6.5)보다 훨씬 밝았다(지하 입구 L* 27)
@@ -2270,6 +2346,7 @@ const EDGE_ROT := Vector3(-7.0, 90.0, 0.0)
 const EDGE_COLOR := Color(0.95, 0.84, 0.75)
 const EDGE_FIELD := 0.95
 const EDGE_CAMP := 0.35
+const EDGE_HALL := 0.4   ## 지하(대성당 본당에서 잰 값): 검정 44% → 20%, 빛 밖 L* 4.7 → 10. 불빛 웅덩이는 그대로 선다
 var _edge_light: DirectionalLight3D
 const MOON_COLOR := Color(0.72, 0.78, 0.88)   ## 남은 하늘빛 = 흐린 잿빛(파란 달빛 아님, 아트 규칙 0-5·0-6) — g1.3.83
 const MOON_ROT := Vector3(-35.0, 315.0, 0.0)   # 카메라(지도 +x+z 쪽 45°)에서 보아 왼쪽 뒤 → 그림자가 오른쪽으로 길게 보인다
@@ -2277,7 +2354,8 @@ const FIRE_WHITE := Color(1.0, 0.84, 0.66)
 const FIRE_DESAT := 0.2   ## g1.3.83: 0.55 → 0.2 — 불빛이 흰 베이지 조명이 아니라 잿불 주황(아트 규칙 5장 #e8843a)으로 색을 준다
 const FIRE_FP_GAIN := 1.25    ## 고급 그리기 따뜻한 불빛 세기 배율(Graphics.light_gain 1.9 위에) — 3.0은 볼륨 안개가 불빛을 받아 화면이 뿌옇게 떴다
 const ENEMY_SHADOW := 0.75     ## 몬스터 발밑 그림자 진하기(주인공 1) — 무리가 겹치면 곱해져 새까매지지 않게
-const LANTERN_SELF := 0.9      ## 등불이 제 몸을 비추는 세기
+const LANTERN_SELF := 4.0      ## 제 몸을 비추는 세기: 바닥보다 한 단계 밝게
+const LANTERN_SELF_COLOR := Color(0.94, 0.97, 1.0)   ## 등불빛을 받는 바닥과 빛깔이 갈리게 흰빛으로: 옷과 살의 제 색이 남는다
 const LANTERN_FP_GAIN := 0.6  ## g1.3.196: 0.45 → 0.3(발밑이 가장 밝아 그림자를 지우고 둥근 조명처럼 보였다). 고급 그리기 들판 내 등불 세기 배율(g1.3.81의 3.0 = 세기 9.1·17m → 행상 자리처럼 이유 없이 밝은 원, g1.3.83)
 const LANTERN_GL_GAIN := 0.7  ## 가벼운 그리기(웹) 들판 내 등불 세기 배율
 const LANTERN_FIELD_RANGE := 12.0   ## 들판 내 등불 범위(시안 p05 「빛 반경 — 바닥 원」: 내 둘레 작은 원)
@@ -2479,19 +2557,41 @@ func _add_lantern(parent: Node3D) -> void:
 	l.shadow_enabled = false
 	l.light_volumetric_fog_energy = Graphics.LANTERN_FOG_ENERGY
 	parent.add_child(l)
+	# 지하에서만: 등불이 허리 높이라 키보다 큰 바위·지붕의 윗면이 늘 새까맸다. 머리 위에서 옅게 되비치는 빛(반짝임·안개 없음)
+	_lantern_top = OmniLight3D.new()
+	_lantern_top.light_cull_mask = l.light_cull_mask
+	_lantern_top.light_color = LANTERN_COLOR
+	_lantern_top.omni_range = 11.0
+	_lantern_top.omni_attenuation = 0.7
+	_lantern_top.shadow_enabled = false
+	_lantern_top.light_specular = 0.0
+	_lantern_top.light_volumetric_fog_energy = 0.0
+	_lantern_top.position = Vector3(0.0, 5.6, 0.0)
+	_lantern_top.visible = false
+	player_view.add_child(_lantern_top)
 	# 땅만 환하고 몸은 새까매 '까닭 없는 동그란 빛'으로 읽혔다(성훈 님 12-22) → 같은 색 약한 빛을 등불 쪽 한 걸음 앞에 두어 제 몸도 등불을 받는다
 	var me := OmniLight3D.new()
 	_lantern_self = me
 	me.light_cull_mask = CharacterModel.HERO_LAYER
-	me.light_color = LANTERN_COLOR
+	me.light_color = LANTERN_SELF_COLOR
 	me.light_energy = LANTERN_SELF
-	me.omni_range = 2.6
-	me.omni_attenuation = 0.8
+	me.omni_range = 5.0
+	me.omni_attenuation = 0.6
 	me.shadow_enabled = false
-	me.light_specular = 0.3
+	me.light_specular = 0.25
 	me.light_volumetric_fog_energy = 0.0
-	me.position = Vector3(0.55, 0.75, -0.75)
+	me.top_level = true
 	player_view.add_child(me)
+
+
+## 제 몸을 비추는 빛을 늘 카메라 쪽 어깨 위에 둔다. 허리 앞에 두면 카메라가 보는 머리·어깨·등이 어둠으로 남아 돌바닥에 묻혔다.
+## 빛을 하나 더 달지 않고 옮긴 까닭: 가벼운 그리기는 물건 하나가 받는 빛 수에 끝이 있어, 바닥이 받던 지도 불빛이 밀려 꺼졌다.
+func _place_self_light() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or _lantern_self == null:
+		return
+	var back := cam.global_basis.z
+	_lantern_self.global_position = player_view.global_position + Vector3(back.x, 0.0, back.z).normalized() * 1.6 + Vector3(0.0, 2.8, 0.0)
 
 
 func _build_target_marker() -> void:

@@ -172,6 +172,7 @@ def hanui_camp():
         # 북쪽 샛길을 막은 잔해 → 카엘이 치운다
         prop('rubble_b', (30.3, -99.0), 8, w=4.8, until=sol), prop('ruin_beam', (30.8, -98.2), 25, w=3.4, until=sol), prop('rubble_a', (29.0, -100.0), 70, w=2.4, until=sol),
         prop('lantern', (32.8, -99.4), 0, w=0.34, glow=[0.5, 0.9, 5.5], after=sol),
+        prop('fd_mapboard', (29.2, -83.2), 200, r=0.9, h=1.6),       # 재어 온 땅을 적는 판: 이 야영에만 있다
     ]
     P += [
         npc('npc_coat_m', 'idle', (32.8, -88.5), table, name='카엘', talk='kael', tint=[0.7, 0.8, 1.0], coat=[0.6, 0.78, 1.1], routine=['look_around', 'talk']),

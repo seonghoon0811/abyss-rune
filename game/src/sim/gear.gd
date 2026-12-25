@@ -812,12 +812,22 @@ static func salvage_yield(cfg: Dictionary, it: Dictionary) -> Dictionary:
 	var cc := craft_cfg(cfg)
 	var tab: Array = cc.get("salvage", [{"light": salvage_value(cfg, it)}])
 	var out: Dictionary = (tab[clampi(int(it.get("grade", 1)) - 1, 0, tab.size() - 1)] as Dictionary).duplicate()
+	var back := poured_back(cfg, it)
+	for m: String in back:
+		out[m] = int(out.get(m, 0)) + int(back[m])
+	return out
+
+
+## 빛을 부은 장비가 사라질 때 돌려받는 몫(부은 빛 × pour.refund). 부수기와 룬 모으기가 같은 규칙을 쓴다.
+static func poured_back(cfg: Dictionary, it: Dictionary) -> Dictionary:
+	var out := {}
 	var spent: Dictionary = it.get("lit_spent", {})
-	var k := float((cc.get("pour", {}) as Dictionary).get("refund", 0.5))
+	var k := float((craft_cfg(cfg).get("pour", {}) as Dictionary).get("refund", 0.5))
 	for m: String in spent:
 		var mk := m if MATS.has(m) else "dust"   # 옛 저장의 불씨·각인 파편 몫은 룬 먼지로(판 8)
 		var n := int(floorf(float(spent[m]) * k)) * (1 if MATS.has(m) else int(V8_DUST.get(m, 1)))
-		out[mk] = int(out.get(mk, 0)) + n
+		if n > 0:
+			out[mk] = int(out.get(mk, 0)) + n
 	return out
 
 
@@ -972,7 +982,7 @@ static func reread_cost(cfg: Dictionary, it: Dictionary, line_i: int) -> Diction
 	if it.has("reread_line") and int(it["reread_line"]) != line_i:
 		return {}
 	var rc: Dictionary = craft_cfg(cfg).get("reread", {})
-	var k := pow(float(rc.get("grow", 1.5)), float(it.get("rereads", 0)))
+	var k := pow(float(rc.get("grow", 1.5)), minf(float(it.get("rereads", 0)), float(rc.get("grow_max", 99))))
 	var out := {"dust": int(ceilf(float((rc.get("dust", [15, 30, 60]) as Array)[_gi(it)]) * k))}
 	return out
 

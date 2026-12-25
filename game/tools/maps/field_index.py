@@ -6,18 +6,19 @@ import json
 import math
 
 # 다른 지도에서 올라오는 출구 id → (들판 장, 짝이 되는 들판 출구 id)
-PAIRS = {('under_01', 'up_hole'): ('ash_07', 'sink_village'), ('under_01', 'up_mine'): ('ash_07', 'mine'), ('under_01', 'up_dig'): ('ash_06', 'sink_dig'),
+PAIRS = {('cog_01', 'road_up'): ('glim_06', 'road_down'), ('foundry_01', 'back'): ('cog_03', 'foundry_in'), ('cistern_01', 'back'): ('cog_05', 'cistern_in'), ('tomb_01', 'back'): ('cog_06', 'tomb_in'), ('rift_03', 'back'): ('foundry_01', 'ember_down'), ('rift_04', 'back'): ('aqueduct_01', 'echo_down'),
+         ('fort_01', 'back'): ('glim_03', 'fort_in'), ('aqueduct_01', 'back'): ('glim_06', 'aqueduct_in'), ('shrine_01', 'back'): ('glim_04', 'shrine_in'), ('cathedral_04', 'lift_down'): ('glim_01', 'lift_up'), ('cathedral_01', 'back'): ('hama_06', 'minster_in'), ('hanui_hold', 'back'): ('hama_07', 'hanui'), ('spring_01', 'back'): ('wood_06', 'spring_hole'), ('under_01', 'up_hole'): ('ash_07', 'sink_village'), ('under_01', 'up_mine'): ('ash_07', 'mine'), ('under_01', 'up_dig'): ('ash_06', 'sink_dig'),
          ('monastery_01', 'back'): ('ash_06', 'abbey'), ('dungeon_01', 'back'): ('ash_05', 'entrance'), ('bulwark_01', 'back'): ('ash_07', 'bulwark')}
 IDS = ('interact', 'lamp', 'reward', 'settle', 'exit')
 
 
 def is_sheet(m):
-    return m['id'].startswith('ash_')
+    return m['id'].startswith(('ash_', 'wood_', 'chain_', 'hama_', 'glim_', 'cog_'))
 
 
 def _step_off(m, at):
-    """출구에서 가장 가까운 등불 쪽으로 5m: 올라오자마자 문 위에 서지 않게."""
-    q = min((k['at'] for k in m['markers'] if k['type'] == 'lamp'), key=lambda p: math.dist(p, at))
+    """출구에서 가장 가까운 등불(던전은 빛 자리·쉼터) 쪽으로 5m: 올라오자마자 문 위에 서지 않게."""
+    q = min((k['at'] for k in m['markers'] if k['type'] in ('lamp', 'light', 'rest')), key=lambda p: math.dist(p, at))
     d = max(math.dist(q, at), 0.1)
     return [round(at[0] + (q[0] - at[0]) / d * 5, 1), round(at[1] + (q[1] - at[1]) / d * 5, 1)]
 
@@ -30,7 +31,7 @@ def join(maps):
         return to, _step_off(by[to], next(k['at'] for k in by[to]['markers'] if k['id'] == pair))
     for m in maps:
         for k in m.get('markers', []):
-            if k['type'] == 'exit' and k.get('to') == 'field_01':
+            if k['type'] == 'exit' and (k.get('to') == 'field_01' or (m['id'], k['id']) in PAIRS):
                 k['to'], k['arrive'] = land(m['id'], k['id'])
         b = m.get('generate', {}).get('back', {})
         if b.get('to') == 'field_01':

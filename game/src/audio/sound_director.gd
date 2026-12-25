@@ -17,7 +17,7 @@ const POOL_2D := 20
 const MAX_EMITTERS := 14
 
 ## 바닥 재질(주인공 발소리): 지도 성격·구역 → r_hero 바닥 이름
-const SURFACE_THEME := {"crypt": "stone", "mine": "gravel", "vault": "ancient", "rift": "crystal", "abbey": "stone", "under": "stone"}
+const SURFACE_THEME := {"crypt": "stone", "mine": "gravel", "vault": "ancient", "rift": "crystal", "abbey": "stone", "minster": "stone", "fort": "stone", "aqueduct": "stone", "shrine": "stone", "foundry": "ancient", "cistern": "crystal", "tomb": "stone", "ember": "stone", "echo": "crystal", "seal": "ancient", "under": "stone"}
 const SURFACE_ZONE := {"z0": "stone", "z2": "grass", "z5": "grass", "z6": "grass", "z7": "gravel", "z9": "gravel", "z10": "stone"}
 ## 구역 → 바탕 소리 · 배경음
 const BED_ZONE := {"z0": "camp", "z1": "ruin_wall", "z2": "farm", "z3": "ruin_wall", "z4": "brazier", "z5": "field", "z6": "forest",
@@ -25,7 +25,7 @@ const BED_ZONE := {"z0": "camp", "z1": "ruin_wall", "z2": "farm", "z3": "ruin_wa
 const MUSIC_ZONE := {"z0": "camp", "z1": "field", "z2": "field", "z3": "field_dark", "z4": "field", "z5": "field", "z6": "field",
 	"z7": "field_dark", "z8": "field_dark", "z9": "field_dark", "z10": "field_dark"}
 ## 구역 이름에 든 낱말 → 바탕 소리(g1.3.423). 앞에서부터 먼저 맞는 것. BED_ZONE(옛 들판 id)이 있으면 그것이 먼저.
-const PLACE_WORD := [["야영지", "camp"], ["선발대", "fort"], ["화로", "brazier"], ["불탄", "burnt"], ["불 놓은", "burnt"],
+const PLACE_WORD := [["도관이 새는", "forest"], ["협곡", "heights"], ["줄마루", "heights"], ["광맥", "quarry"], ["도관", "ruin_wall"], ["사슬", "raider"], ["오두막", "quarry"], ["뿌리 굴", "forest"], ["이끼", "forest"], ["거꾸로 비친 못", "lake"], ["이벤", "dark_wood"], ["능선", "heights"], ["야영지", "camp"], ["선발대", "fort"], ["화로", "brazier"], ["불탄", "burnt"], ["불 놓은", "burnt"],
 	["소금", "salt"], ["가라앉은", "sunken"], ["습지", "lake"], ["갈대", "lake"], ["나루", "lake"], ["물 먹은", "lake"], ["저수", "lake"],
 	["여울", "river"], ["다리", "river"], ["강", "river"], ["물레방아", "river"], ["광석", "quarry"], ["돌 깎", "quarry"], ["구멍", "quarry"],
 	["굴", "quarry"], ["광산", "mine_mouth"], ["발굴", "dig"], ["벼랑", "heights"], ["고개", "heights"], ["고갯", "heights"], ["언덕", "heights"],
@@ -36,9 +36,15 @@ const PLACE_WORD := [["야영지", "camp"], ["선발대", "fort"], ["화로", "b
 	["부엌", "town"], ["식당", "town"], ["장원", "farm"], ["농가", "farm"], ["곳간", "farm"], ["봉화", "ruin_wall"], ["성벽", "ruin_wall"],
 	["무너진 성", "ruin_wall"], ["담", "ruin_wall"], ["등탑", "ruin_wall"], ["회랑", "abbey"], ["홀", "abbey"], ["각인실", "abbey"],
 	["납골", "night_field"], ["무덤", "night_field"], ["묘지", "night_field"], ["비석", "night_field"], ["등불", "night_field"],
-	["꺼진", "night_field"], ["밭", "meadow"], ["과수원", "meadow"], ["풀밭", "meadow"], ["들", "meadow"]]
+	["꺼진", "night_field"], ["밭", "meadow"], ["과수원", "meadow"], ["풀밭", "meadow"], ["들", "meadow"], ["해마루", "ruin_wall"], ["기운 ", "ruin_wall"], ["숙영지", "fort"], ["공물 창고", "fort"], ["배급소", "fort"], ["등 없는", "ruin_wall"], ["학교", "ruin_wall"], ["우물", "ruin_wall"], ["대성당", "ruin_wall"], ["성 뒷길", "ruin_wall"], ["공방 거리", "ruin_wall"], ["물가 집", "lake"], ["접힌 거리", "ruin_wall"], ["짐 마당", "ruin_wall"], ["성문 앞", "ruin_wall"], ["쉼터", "ruin_wall"]]
 const DARK_BED := {"night_field": true, "dark_wood": true, "burnt": true, "sunken": true, "raider": true, "quarry": true}
 ## 바탕 → 가끔 들리는 소리(amb/one/*, 무게). 주인공 둘레 10~30m 어딘가에서 몇 초마다 하나(g1.3.423)
+## 지하 던전은 바탕 소리를 나눠 쓰므로, 제 가끔 소리가 있는 곳은 지도 성격(theme)으로 먼저 찾는다
+const SPICE_THEME := {
+	"ember": [["creak", 2], ["pebble", 1], ["tick", 1]],
+	"echo": [["rumble", 2], ["pebble", 2], ["drip_cave", 1]],
+	"seal": [["creak", 1], ["pebble", 1], ["rumble", 1]],
+}
 const SPICE := {
 	"field": [["crow", 3], ["songbird", 1], ["insect", 1], ["rustle", 1], ["howl", 1], ["wings", 1]],
 	"meadow": [["songbird", 3], ["insect", 2], ["cricket", 2], ["crow", 1], ["rustle", 1]],
@@ -74,7 +80,7 @@ const SPICE := {
 }
 ## 지도 성격 → 엔진 잔향(SFX·Voice 버스): [방 크기, 젖음]
 const REVERB := {"field": [0.35, 0.06], "camp": [0.4, 0.09], "crypt": [0.75, 0.24], "mine": [0.6, 0.2], "vault": [0.9, 0.26],
-	"rift": [0.95, 0.3], "abbey": [0.85, 0.22], "under": [0.65, 0.2], "abyss": [0.98, 0.3]}
+	"rift": [0.95, 0.3], "abbey": [0.85, 0.22], "minster": [0.92, 0.26], "fort": [0.7, 0.2], "aqueduct": [0.88, 0.28], "shrine": [0.6, 0.16], "foundry": [0.9, 0.26], "cistern": [0.92, 0.3], "tomb": [0.78, 0.22], "ember": [0.6, 0.16], "echo": [0.98, 0.34], "seal": [0.95, 0.3], "under": [0.65, 0.2], "abyss": [0.98, 0.3]}
 ## 적 몸 재질(맞는 소리)·처치 결
 const MATERIAL := {"husk": "husk", "beast": "flesh", "lunger": "husk", "brute": "stone", "dummy": "wood", "raider": "flesh",
 	"slaver": "metal", "thrall": "flesh", "miner": "husk", "crawler": "husk", "warden": "metal", "rift_beast": "crystal",
@@ -549,8 +555,8 @@ func _place() -> Array:
 	var m := world.map
 	if m.kind == "dungeon":
 		var th := m.theme
-		var bed: String = {"crypt": "crypt", "mine": "mine", "vault": "foundry", "abbey": "abbey", "under": "under", "tower": "tower_in"}.get(th, "")
-		var mus: String = {"crypt": "crypt", "mine": "mine", "vault": "foundry", "abbey": "crypt", "under": "mine", "tower": "crypt"}.get(th, "")
+		var bed: String = {"crypt": "crypt", "mine": "mine", "vault": "foundry", "abbey": "abbey", "minster": "abbey", "fort": "foundry", "aqueduct": "under", "shrine": "crypt", "foundry": "foundry", "cistern": "under", "tomb": "crypt", "ember": "crypt", "echo": "mine", "seal": "crypt", "under": "under", "tower": "tower_in"}.get(th, "")
+		var mus: String = {"crypt": "crypt", "mine": "mine", "vault": "foundry", "abbey": "crypt", "minster": "crypt", "fort": "foundry", "aqueduct": "mine", "shrine": "crypt", "foundry": "foundry", "cistern": "mine", "tomb": "crypt", "ember": "crypt", "echo": "mine", "seal": "crypt", "under": "mine", "tower": "crypt"}.get(th, "")
 		if th == "rift":
 			bed = "rift_crystal" if m.id.ends_with("02") else "rift_whisper"
 			mus = bed
@@ -601,6 +607,8 @@ func _tick_spice(delta: float, ear: Vector3) -> void:
 	if not _boss_ids.is_empty() or _bed_id == "":
 		return
 	var list: Array = SPICE.get(_bed_id.trim_prefix("amb/bed/"), [])
+	if world != null and world.map != null and SPICE_THEME.has(world.map.theme):
+		list = SPICE_THEME[world.map.theme]
 	if list.is_empty():
 		return
 	var total := 0.0
@@ -823,6 +831,7 @@ const EVENT_SND := {
 	&"tree_cheat": ["mod/tree_tick", 0.6, 0.0], &"tree_free": ["mod/tree_tick", 0.6, 0.0], &"tree_twin": ["mod/tree_tick", 0.6, 0.0],
 	&"tree_echo": ["mod/tree_tick", 0.6, 0.0], &"tree_linger": ["mod/tree_tick", 0.6, 0.0], &"tree_dodge_cut": ["mod/tree_cut", 0.4, 0.0],
 	&"tree_dodge_storm": ["mod/tree_push", 0.4, 0.0],
+	&"tree_wave": ["skill/berserker/neoseol_rock", 0.3, -3.0], &"tree_gale": ["mod/wind_stage", 0.5, 0.0], &"tree_gale_end": ["mod/tree_push", 0.5, -8.0],
 	&"bell_warn": ["world/bell_warn", 2.0, 0.0], &"bell_bow": ["world/bell_bow", 3.0, 0.0], &"coffin_open": ["world/coffin_open", 0.4, 0.0],
 	&"crypt_quiet": ["world/crypt_quiet", 3.0, 0.0], &"law_beam_warn": ["world/law_warn", 0.6, 0.0], &"law_red_warn": ["world/law_warn", 0.6, 0.0],
 	&"law_edict_soon": ["world/law_edict", 2.0, 0.0], &"law_shadow_kept": ["world/law_shadow", 1.0, 0.0],

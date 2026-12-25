@@ -41,6 +41,8 @@ func setup(w: World, pv: ActorView, rf: RuneFx, ff: FormFx, sf: StaffFx) -> void
 	_rng.seed = 905
 	if rune.boom != null:
 		rune.boom.fissure = _fissure
+	if rune.sfx != null:
+		rune.sfx._impact.fissure = _fissure
 	_cord = CylinderMesh.new()
 	_cord.top_radius = 1.0
 	_cord.bottom_radius = 1.0
@@ -288,6 +290,12 @@ func on_event(e: Dictionary) -> bool:
 						arc.append(_v3(e["pos"]) + _v3(e["dir"]).normalized().rotated(Vector3.UP, 0.85 - 0.85 * k) * 4.7)
 					_runes_in_fire(arc, e["key"], 1.0, 2.5, 0.05)
 					return true
+				"late_cut_far":
+					_iai_far(_v3(e["pos"]), _v3(e["dir"]).normalized(), float(e["radius"]))
+					return true
+				"late_cut_three":
+					_iai_three(_v3(e["pos"]), _v3(e["dir"]).normalized())
+					return true
 				"sky_rift":
 					_sky_rift(_v3(e["a"]), _v3(e["b"]))
 					var cut := PackedVector3Array()
@@ -421,6 +429,47 @@ func _iai_open(at: Vector3, d: Vector3) -> void:
 	rune.burn_bodies(at + d * 3.0, 4.5, 1.3)
 	rune.light(at + d * 3.4 + Vector3(0, 1.8, 0), RuneFx.FIRE_L, 9.0, 12.0, 0.5, 0.15)
 	rune._shake(0.6)
+
+
+## 두 번째 침묵: 갈라진 적마다 칼금이 하나씩 더 뻗어 뒤의 적까지 땅째 벌어진다.
+func _iai_far(at: Vector3, d: Vector3, reach: float) -> void:
+	var from: Array[Vector3] = []
+	for en in world.enemies:
+		var to := _v3(en.pos) - at
+		if en.targetable() and from.size() < 4 and to.length() > 2.0 and to.length() < reach and to.normalized().dot(d) > 0.8:
+			from.append(_v3(en.pos))
+	if from.is_empty():
+		from.append(at + d * 5.0)
+	for i in from.size():
+		var a := from[i] - d * 0.8
+		var go := (d * 3.0 + (from[i] - at).normalized()).normalized()
+		_cut_open(a, go, _r(4.2, 5.6), 0.32, 0.05 * i)
+	rune.light(at + d * reach * 0.6 + Vector3(0, 1.8, 0), RuneFx.FIRE_L, 9.0, 12.0, 0.5, 0.15)
+	rune._shake(0.5)
+
+
+## 멈춘 세상: 멎은 사이에 그은 세 칼이 한꺼번에 벌어진다 — 엇갈린 골짜기 셋.
+func _iai_three(at: Vector3, d: Vector3) -> void:
+	var mid := at + d * 3.4
+	for i in 3:
+		var go := d.cross(Vector3.UP).rotated(Vector3.UP, [0.55, -0.5, 0.04][i])
+		_cut_open(mid + d * [-0.9, 0.2, 1.5][i] - go * 4.4, go, 8.8, 0.46, 0.07 * i)
+	rune.burn_bodies(mid, 5.0, 1.4)
+	rune.light(mid + Vector3(0, 2.0, 0), RuneFx.FIRE_L, 13.0, 14.0, 0.6, 0.15)
+	rune._shake(0.9)
+
+
+## 칼금 하나가 벌어짐: 금이 달리고, 불의 담이 솟고, 가장자리 땅이 들린다.
+func _cut_open(a: Vector3, go: Vector3, len: float, half: float, delay: float) -> void:
+	var side := go.cross(Vector3.UP)
+	rift(_line(a, a + go * len, 0.22), half, 0.08, 3.0, Color(1.0, 0.42, 0.1), delay)
+	rune._wait(delay + 0.03, rune.volume.bind(RuneFx.Vol.RIFT, a + go * len * 0.5, go, Vector3(len * 0.52, 1.5 + half * 3.0, 0.7 + half), _r(0.6, 0.8), 1.0, 0.7))
+	for i in 5 if quality > 0 else 2:
+		var p := a + go * len * _r(0.1, 0.9)
+		var s := -1.0 if i % 2 == 0 else 1.0
+		stone(p + side * s * (half + 0.2), _r(0.5, 1.0), side * s * _r(0.5, 0.9), _r(1.0, 1.8), delay + 0.02 * i)
+		rune.boom.chunk(p, side * s * _r(1.5, 5.0) + Vector3(0, _r(3.0, 8.0), 0), _r(0.08, 0.28), _r(1.3, 2.0), RuneFx.FIRE, 0.9, delay)
+	rune.sfx._impact.dust(a + go * len * 0.5, 3, len * 0.3, 2.6, 1.4, 0.35, go, 0.3)
 
 
 # ------------------------------------------------------------------ 천지 양단: 칼금 한 줄이 끝까지 달리고 → 땅이 골짜기로 벌어져 불이 치솟는다
@@ -744,8 +793,7 @@ func _pillar_down(at: Vector3, r: float, giant: bool) -> void:
 	var n := 9 if giant else 5
 	var a0 := _r(0.0, TAU)
 	rune._wait(0.06, func() -> void:
-		for k in n:
-			crack(at, _flat_at(a0 + TAU * k / n + _r(-0.3, 0.3)), r * _r(1.1, 2.0), 0.13 + 0.05 * r, 2.6 if giant else 1.9, Color(1.0, 0.64, 0.26))
+		shatter(at, r * 1.45, n, 0.1 + 0.03 * r, 2.6 if giant else 1.9, Color(1.0, 0.64, 0.26), a0)
 		rune.boom.shell(at, r * 0.95, Color(1.0, 0.66, 0.3), 0.42, 0.12, 0.75, 1.0, 1.9, 1.0, 0.35)
 		for k in (26 if giant else 9) if quality > 0 else 4:
 			rune.boom.chunk(at + _flat() * r * 0.3, _flat() * _r(2.0, 5.0) * sqrt(r) + Vector3(0, _r(4.0, 8.0), 0) * sqrt(r * 0.6), _r(0.08, 0.26) * (1.8 if giant else 1.0), _r(1.3, 2.1), FIRE, 0.5)

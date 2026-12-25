@@ -279,6 +279,9 @@ func test_place_beds_and_spice() -> void:
 		check(sd.has_sound("amb/bed/" + bed), "가끔 목록의 바탕 " + bed)
 		for it: Array in SoundDirector.SPICE[bed]:
 			check(sd.has_sound("amb/one/" + str(it[0])), "가끔 소리 amb/one/" + str(it[0]))
+	for th: String in SoundDirector.SPICE_THEME:
+		for it: Array in SoundDirector.SPICE_THEME[th]:
+			check(sd.has_sound("amb/one/" + str(it[0])), "가끔 소리 amb/one/" + str(it[0]))
 	check(SoundDirector.place_bed("갈대 습지") == "lake", "갈대 습지 → 호숫가")
 	check(SoundDirector.place_bed("소금 마른 못") == "salt", "소금 못 → 소금 벌판")
 	check(SoundDirector.place_bed("사냥꾼 솔숲") == "dark_wood", "솔숲 → 어두운 숲")

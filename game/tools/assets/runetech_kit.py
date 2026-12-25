@@ -10,7 +10,7 @@
 - rt_shard: 땅속 거대 구조물의 모서리가 비스듬히 뚫고 나온 검은 돌 기둥(보이는 높이 약 8m). 깎은 팔각 단면, 위는 깨끗하게 쪼개짐,
   합금 띠 3줄 + 모서리 합금 테, 앞·옆면에 회로처럼 새긴 룬 홈(금빛, 일부는 꺼짐). 밑동은 흙더미·깨진 돌.
 - rt_ring_gate: 반쯤 묻힌 룬 고리 문(지름 7.6m) — 검은 돌 마디 14개(하나는 빠져 땅에 떨어짐), 합금 테, 앞면 회로 홈, 두 받침돌.
-- rt_ring_inner: 고리 문 안쪽에서 도는 합금 고리(게임이 천천히 돌린다) — 룬 문법(태양핵 + 줄기 + 가지 + 잿불 꺾임) 글자 8개가 금빛.
+- rt_ring_inner(고리 문 안쪽에서 도는 고리)는 seal_ring.py로 옮김.
 - rt_core: 떠 있는 룬 핵(게임이 띄워 돌린다) — 빛나는 팔면체 결정 + 합금 고리 세 겹.
 - rt_vein: 땅에 반쯤 묻혀 구불구불 기어가는 도관(돌 껍질 + 마디 합금 고리 + 등줄기 금빛 홈).
 - crystal_cluster_a / _b: 바위를 뚫고 돋은 청록 룬 결정 무리(육각 기둥 + 뾰족 끝).
@@ -280,29 +280,6 @@ def _glyph(bm, at: Matrix, s: float, rng: random.Random, mat: int) -> None:
     _strip(bm, p(0.2, 0.95), p(0.3, 0.86), nn, 0.05 * s, mat, 0.01)
 
 
-def make_ring_inner(seed: int):
-    """고리 문 안쪽 합금 고리(가운데 원점, 축 Y) — 게임이 Y축으로 돌린다."""
-    rng = random.Random(seed)
-    bm = bmesh.new()
-    R0, R1, DEP, N = 2.2, 2.75, 0.36, 24
-    for k in range(N):
-        a0 = k / N * math.tau
-        a1 = (k + 1) / N * math.tau
-        _annulus_seg(bm, R0, R1, a0, a1, -DEP / 2, DEP / 2, AL, 1)
-    for k in range(8):
-        a = k / 8 * math.tau + 0.2
-        c = Vector((math.cos(a) * (R0 + R1) / 2, -DEP / 2, math.sin(a) * (R0 + R1) / 2))
-        # 면 바깥 = -Y, 글자 세로 = 바깥 반지름 방향
-        up = Vector((math.cos(a), 0, math.sin(a)))
-        nz = Vector((0, -1, 0))
-        x = up.cross(nz)
-        at = Matrix.Translation(c) @ Matrix((x, up, nz)).transposed().to_4x4()
-        _glyph(bm, at, 0.36, rng, CI)
-    o = _obj("rt_ring_inner", bm)
-    R._cube_uv(o, 0.5)
-    return o
-
-
 def make_core(seed: int):
     """떠 있는 룬 핵(가운데 원점) — 빛나는 팔면체 + 합금 고리 세 겹."""
     bm = bmesh.new()
@@ -417,7 +394,6 @@ def makers(ruins_kit) -> dict:
     return {
         "rt_shard": lambda: make_shard(81),
         "rt_ring_gate": lambda: make_ring_gate(82),
-        "rt_ring_inner": lambda: make_ring_inner(83),
         "rt_core": lambda: make_core(84),
         "rt_vein": lambda: make_vein(85),
         "crystal_cluster_a": lambda: make_crystals("crystal_cluster_a", 86, 9, 1.0),

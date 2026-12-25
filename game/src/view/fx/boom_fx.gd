@@ -104,6 +104,8 @@ func shell(at: Vector3, r: float, c: Color, life := 0.5, swell := 0.22, power :=
 		to := Vector3.ZERO, lean := 0.0, delay := 0.0) -> void:
 	# 속이 찬 것으로 그릴 빛깔: 불 · 황혼 불(+3) · 눈보라(+6). 번개 푸름만 껍질로 남는다
 	var hue := 0.0 if c.r > c.b * 1.7 else (3.0 if c.r > c.g else (6.0 if c.r > 0.3 else -1.0))
+	if maxf(c.r, maxf(c.g, c.b)) - minf(c.r, minf(c.g, c.b)) < 0.12:   # 빛깔이 거의 없는 바람: 눈구름이 아니라 땅에서 말려 오른 흙먼지
+		hue = 9.0
 	if r >= 0.5 and hue >= 0.0 and blaze.is_valid() and bool(blaze.call(at, r, power, tall, life, to, lean, smoke + hue, delay)):
 		return
 	_put(1, Vector3(r, tall, rng.randf() * TAU), Vector3(clock + delay, life, swell), Vector3(grain, rng.randf() * 9.0 + 1.0, lean), at,

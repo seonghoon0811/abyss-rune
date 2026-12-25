@@ -165,7 +165,7 @@ def _upper(B):
     k.room('c8', '종 만드는 이의 굴', 54, 34, 26, 22, 5); k.link('l78', 'c8', [(90, 49), (78, 46)], 4.2)
     k.dress(('st_kiln', 5.4, 3.6, 0, 1.6, dict(h=2.4)), ('crate', 17.0, 3.0, 20, 0.5, dict(w=0.9)), ('firewood', 2.6, 8.8, 90), ('ab_table', 19.6, 3.6, 0, 1.2, dict(h=0.9)), ('dirt_heap', 3.4, 18.4, 30)); k.candles((8.6, 5.4), (22.6, 5.6))
     for n, (x, y, r, h) in enumerate(((11.6, 3.4, 0.9, 1.5), (21.4, 18.0, 0.7, 1.15), (8.4, 2.6, 0.5, 0.8))): k.lm.append(dict(id='cast%d' % n, look='bell_cast', at=k.m(x, y), r=r, h=h, yaw=n * 50))
-    k.M.append(dict(id='b1', type='reward', reward='rune_altar', at=k.m(4.8, 13.0), name='룬 제단', mobs=[['husk_priest', ''], ['husk', ''], ['husk', '']]))
+    k.M.append(dict(id='b1', type='reward', reward='rune_altar', at=k.m(4.8, 13.0), name='룬 제단', mobs=[['husk_priest', 'named', 'wax_priest'], ['husk', ''], ['husk', '']]))
     k.bells('c8', '종 만드는 이의 굴', ['c8'], [('bell_c8a', 9, 10), ('bell_c8b', 14.4, 15.4), ('bell_c8c', 18.6, 9.4)], k.lying(rng(6.2, 20, 9), [19.6]) + k.lying(rng(12, 23.6, 7), [7.2]) + k.upright(rng(7.4, 19, 6), 0.1) + k.lying(rng(3.4, 8, 3), [16.0]) + k.lying(rng(18, 23.4, 4), [13.4]) + k.lying(rng(6, 12.4, 4), [13.2]),
             [k.wave('near', 'husk', 12, 18, 14, p=(22, 11), r=4.5), k.wave('near', 'husk_priest', 5, 6, 6, p=(13, 11), r=4.5)], dict(kinds=['husk'], n=20, row=6), auto=[7, 9, 12])
     # 9 천장이 낮은 갱: 앞을 뚫는 동안 뒤가 열린다

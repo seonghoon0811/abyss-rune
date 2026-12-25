@@ -205,23 +205,6 @@ def make_fruit(name, seed, leaves):
     return C._finish(name, bm, ["ruin_wood", "hide", "banner_cloth", "ring_stone"], 0.7)
 
 
-def make_char(name, seed, embers):
-    """불탄 그루 한 포기(폭 0.7m): 검게 탄 대가 꺾이고 눕고, 밑동의 재 속에 아직 붉은 데가 한 점."""
-    rng = random.Random(seed); bm = bmesh.new()
-    BK, RD = range(2)
-    for k in range(13):
-        a, rr = rng.uniform(0, math.tau), rng.uniform(0.02, 0.24)
-        f = V((math.cos(a) * rr, math.sin(a) * rr, 0))
-        m = f + V((math.cos(a) * rng.uniform(0.0, 0.1), math.sin(a) * rng.uniform(0.0, 0.1), rng.uniform(0.14, 0.4)))
-        _bar(bm, f, m, 0.03, BK)
-        if rng.random() < 0.6: _bar(bm, m, m + V((rng.uniform(-0.2, 0.2), rng.uniform(-0.2, 0.2), rng.uniform(-0.16, 0.02))), 0.022, BK)
-    for x, y, r, h in ((0.02, 0.0, 0.17, 0.05),): _tube(bm, [(0, r), (h * 0.6, r * 0.7), (h, r * 0.2)], BK, 7, (x, y))
-    for _ in range(embers):
-        a = rng.uniform(0, math.tau)
-        _box(bm, (math.cos(a) * 0.17, math.sin(a) * 0.17, 0.05), (rng.uniform(0.04, 0.09), 0.025, 0.02), RD, a)
-    return C._finish(name, bm, ["char_stalk", "cinder"], 0.7)
-
-
 def make_barricade(seed):
     """길을 막은 방책(5.4m): 뜯어 온 문짝과 밥상을 말뚝에 기대고, 수레바퀴·자루로 틈을 메웠다. 앞에는 깎은 말뚝."""
     rng = random.Random(seed); bm = bmesh.new()
@@ -280,9 +263,9 @@ def make_beacon(seed):
 def makers(ruins_kit, camp_kit, camp_kit2) -> dict:
     global R, C, K2
     R, C, K2 = ruins_kit, camp_kit, camp_kit2
-    for name in ("ruin_wood", "alloy_plate", "ring_stone", "iron_dark", "tent_rope", "hide", "banner_cloth", "window_glow", "ash_pile", "char_stalk", "cinder"):
+    for name in ("ruin_wood", "alloy_plate", "ring_stone", "iron_dark", "tent_rope", "hide", "banner_cloth", "window_glow", "ash_pile"):
         if name not in R.M:
             R.M[name] = R._flat_mat(name, (0.45, 0.42, 0.38, 1), 0.0, 0.9)
     return {"ld_wheel": lambda: make_wheel(901), "ld_nets": lambda: make_nets(902), "ld_boat": lambda: make_boat(903), "ld_sheaves": lambda: make_sheaves(904),
             "ld_scare": lambda: make_scare(905), "ld_ladder": lambda: make_ladder(906), "ld_barricade": lambda: make_barricade(907), "ld_beacon": lambda: make_beacon(908),
-            "ld_char": lambda: make_char("ld_char", 931, 0), "ld_char_b": lambda: make_char("ld_char_b", 937, 4), "ld_fruit_a": lambda: make_fruit("ld_fruit_a", 911, 620), "ld_fruit_b": lambda: make_fruit("ld_fruit_b", 924, 380)}
+            "ld_fruit_a": lambda: make_fruit("ld_fruit_a", 911, 620), "ld_fruit_b": lambda: make_fruit("ld_fruit_b", 924, 380)}

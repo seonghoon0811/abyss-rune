@@ -1459,12 +1459,11 @@ func _resolve_player_strike() -> void:
 	var last := player.strike == player.combo_hits.size() - 1
 	if last and tree != null:
 		tree.on_combo_last()   # 되치는 마무리(힘 40 나)
-	var wk := player.combo_wide_k() if last else 1.0   # 넓은 마무리(힘 4 나)
 	if h.has("proj"):
-		_fire_combo(h, wk)
+		_fire_combo(h)
 		return
-	var rng_m := float(h["range"]) * wk * player.ember_reach()
-	var half := deg_to_rad(float(h["arc"])) * 0.5 * wk
+	var rng_m := float(h["range"]) * player.ember_reach()
+	var half := deg_to_rad(float(h["arc"])) * 0.5
 	var knock := float(h.get("knock", 0.0))
 	var hit_n := 0
 	var killed := 0
@@ -1517,13 +1516,9 @@ func _resolve_player_strike() -> void:
 
 
 ## 활·지팡이 평타(g1.3.113): 부채꼴 대신 화살·룬 탄을 쏜다. 룬빛은 맞힌 순간(ClassCombat). 마지막 타면 메아리 화살 룬.
-func _fire_combo(h: Dictionary, wk := 1.0) -> void:
+func _fire_combo(h: Dictionary) -> void:
 	var p: Dictionary = (h["proj"] as Dictionary).duplicate()
 	p["mul"] = float(h["mul"])
-	if wk > 1.0:   # 넓은 마무리: 꿰뚫는 줄의 굵기와 터짐 · 솟는 빛의 반지름
-		p["width"] = float(p.get("width", 0.6)) * wk
-		if p.has("explode_r"):
-			p["explode_r"] = float(p["explode_r"]) * wk
 	p["knock"] = float(h.get("knock", 0.0))
 	var from := player.pos + player.swing_dir * 0.5
 	var shot := combat.fire(from, player.swing_dir, p, "combo", &"combo")
@@ -1568,7 +1563,7 @@ func combo_amt(e: Enemy, mul: float) -> float:
 	return player.base_dmg * mul * player.dmg_mul() * combat.dmg_k(e) * out_k(e, "combo", &"")
 
 
-## 큰 칸이 배 mul로 주는 피해(다 쏟아붓기) — 치명 없이, 기술·평타·자동 룬 몫 없는 일반 배수만.
+## 큰 칸이 배 mul로 주는 피해(넘쳐흐르는 룬빛) — 치명 없이, 기술·평타·자동 룬 몫 없는 일반 배수만.
 func tree_amt(e: Enemy, mul: float) -> float:
 	return player.base_dmg * mul * player.dmg_mul() * combat.dmg_k(e) * out_k(e, "tree", &"")
 
@@ -1911,6 +1906,8 @@ func level_enemy(e: Enemy, far: float) -> void:
 	var hp_k := pow(hp_lv, float(lv - 1))
 	if e.rank == "named":   # 첫 네임드는 짧게(1레벨 early_named배 → early_hurt_until 레벨에 1배, g1.3.221)
 		hp_k *= lerpf(float(g.get("early_named", 1.0)), 1.0, clampf(float(lv - 1) / maxf(float(g.get("early_hurt_until", 1)) - 1.0, 1.0), 0.0, 1.0))
+	elif e.rank == "elite":   # 초반 정예도 짧게(1레벨 early_elite배 → early_hurt_until 레벨에 1배)
+		hp_k *= lerpf(float(g.get("early_elite", 1.0)), 1.0, clampf(float(lv - 1) / maxf(float(g.get("early_hurt_until", 1)) - 1.0, 1.0), 0.0, 1.0))
 	var dmg_k := pow(float(g.get("enemy_dmg_lv", 1.065)), float(lv - 1))
 	if e.rank == "boss":
 		dmg_k *= Enemy.boss_early(lv, data.section("spawn"))
@@ -2469,6 +2466,8 @@ func craft_fuse(bag_ids: Array, slot := "") -> String:
 	ids.reverse()
 	for i: Variant in ids:
 		g.bag.remove_at(int(i))
+	for used: Dictionary in items:
+		g.add_mats(Gear.poured_back(cfg, used))   # 부수기와 같이 부은 빛의 절반을 돌려받음
 	var it := Gear.fuse(cfg, items, slot, rng, player.class_id, data.balance.get("classes", {}), g.next_uid, held_kind())
 	g.next_uid += 1
 	g.bag_add(it)

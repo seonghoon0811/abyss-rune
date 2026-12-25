@@ -37,6 +37,10 @@ const NAMED_BY_MAP := {
 }
 
 
+const LEAD_SHARE := 0.4   ## 무리의 주인 종류가 차지하는 가장 작은 몫(구역의 비율이 더 크면 그 비율)
+const BIG_KINDS := ["beast_alpha", "brute", "slaver"]   ## 몸이 큰 종류: 무리에 하나씩만 낀다
+
+
 ## plv = 주인공 레벨(g1.3.203): 낮으면 들판 일반 무리에 우두머리가 없고 무리가 작다(레벨이 오를수록 커짐).
 static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: int = 99) -> Array[Dictionary]:
 	var s := data.section("spawn")
@@ -59,6 +63,8 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 	if plv <= int(s.get("pack_low_lv", 0)):   # 처음 몇 레벨은 떼가 확 몰려오지 않게
 		lv_max = mini(lv_max, int(s.get("pack_low_max", 8)))
 	var gap := float(s.get("min_gap", 18.0))
+	var mixes: Dictionary = s.get("mix", {})
+	var mix_seen := {}   # 구역 → 지금까지 세운 종류별 마리 수
 	var safe := float(s.get("safe_r", 12.0))
 	var spawn_clear := float(s.get("spawn_clear", 30.0))
 	var per_zone := int(s.get("per_zone", 4))
@@ -148,6 +154,11 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 	for at in entries:
 		avoid.append(at)
 		avoid_r.append(e_clear)
+	if calm_r > 0.0:   # 첫 들판: 이름 있는 적과 싸울 때 곁의 무리가 끼어들지 않게(새 캐릭터가 첫 초소에서 봉화지기와 활잡이 무리를 한꺼번에 맞던 것)
+		for mk in map.markers_of("reward"):
+			if str(mk.get("reward", "")) == "named":
+				avoid.append(MapDef.marker_pos(mk))
+				avoid_r.append(float(s.get("named_clear", 24.0)))
 	var count_by_zone: Dictionary = {}
 	var placed := 0
 	# 큰 들판은 후보가 4만 곳이라 싼 거르개부터(g1.3.290): 구역 번호는 찾아 둔 표로, 이미 놓은 무리는 16m 칸으로 묶어 둘레만 본다. 결과는 같다.
@@ -193,6 +204,9 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 			plan = _mix(zi, n) if map.kind == "field" else _mix(3, placed)
 		placed += 1
 		var mobs: Array = plan["mobs"]
+		var mix_id := "%s.%s" % [map.id, z.get("id", "")]
+		if mixes.has(mix_id) and not calm:
+			mobs = _remix(mobs, mixes[mix_id], mix_seen.get_or_add(mix_id, {}))
 		var near := _dist_to(first, p) < e_near
 		if calm:
 			mobs = _calm(mobs, calm_max, calm_kinds)
@@ -342,7 +356,7 @@ static func _crowded(grid: Dictionary, p: Vector2, g: float) -> bool:
 ## 적 집단의 편(g1.3.218): 짐승 · 망자 · 약탈단 … 빈 집단(옛 구역 순서 규칙) = 망자.
 static func group_of(fac: String) -> String:
 	match fac:
-		"beasts", "strays", "scavengers":
+		"beasts", "strays", "scavengers", "glade":
 			return "beasts"
 		"", "dead", "sunken", "post":
 			return "dead"
@@ -352,7 +366,7 @@ static func group_of(fac: String) -> String:
 ## 대사·이름을 고르는 집단 이름(들판 배치용으로 잘게 나눈 이름을 옛 이름으로).
 static func voice_of(fac: String) -> String:
 	match fac:
-		"strays", "scavengers":
+		"strays", "scavengers", "glade", "bridled":
 			return "beasts"
 		"dead", "sunken", "post":
 			return ""
@@ -383,6 +397,50 @@ static func _soften(mobs: Array, n: int, strip: bool) -> Array:
 			rank = ""
 		out.append([kind, rank])
 	return out
+
+
+## 무리의 크기와 우두머리 자리는 그대로 두고 종류를 구역의 비율(spawn.mix)에 맞춘다. 가장 모자란 종류가 무리의 앞자리를 제 비율만큼 채우고 다음으로 모자란
+## 종류가 나머지를 채워, 무리마다 주인이 다르고 구역 전체로는 비율이 맞는다. 우두머리 자리는 몸이 큰 종류가 먼저 갖는다.
+static func _remix(mobs: Array, mix: Dictionary, seen: Dictionary) -> Array:
+	var total := float(mobs.size())
+	for k: String in seen:
+		total += float(seen[k])
+	var plain := 0
+	for spec: Array in mobs:
+		plain += int(str(spec[1]) == "")
+	var out: Array = []
+	var lead := ""
+	var left := 0
+	for spec: Array in mobs:
+		var rank := str(spec[1])
+		var kind := ""
+		if rank == "":
+			if left <= 0:
+				lead = _lagging(mix, seen, total, lead)
+				left = 1 if BIG_KINDS.has(lead) else maxi(1, roundi(plain * maxf(LEAD_SHARE, float(mix[lead]))))
+			kind = lead
+			left -= 1
+		else:
+			for k: String in mix:
+				if BIG_KINDS.has(k):
+					kind = k
+			if kind == "":
+				kind = _lagging(mix, seen, total, "")
+		seen[kind] = float(seen.get(kind, 0.0)) + 1.0
+		out.append([kind, rank])
+	return out
+
+
+## 비율보다 가장 모자란 종류. not_this = 방금 채운 종류(다른 종류가 있으면 이어서 고르지 않는다).
+static func _lagging(mix: Dictionary, seen: Dictionary, total: float, not_this: String) -> String:
+	var best := not_this
+	var far := -INF
+	for k: String in mix:
+		var lack := float(mix[k]) * total - float(seen.get(k, 0.0))
+		if lack > far and (k != not_this or mix.size() == 1):
+			far = lack
+			best = k
+	return best
 
 
 ## 야영지 둘레 무리(g1.3.218): 최대 n마리, 약한 짐승 종류(kinds)가 아니면 첫 종류로 바꾸고 순위를 뗀다.
@@ -528,6 +586,9 @@ static func _reward_faction(kind: String, fac: String) -> Array:
 		"abbey": {"elite_chest": [["lamp_husk", "elite"], ["husk", ""], ["husk", ""], ["lunger", ""]],
 			"named": [["brute", "named"], ["lamp_husk", ""], ["lamp_husk", ""], ["husk", ""], ["husk", ""]],
 			"rune_altar": [["husk_priest", ""], ["lamp_husk", ""], ["husk", ""], ["husk", ""]]},
+		"bridled": {"elite_chest": [["beast_alpha", "elite"], ["chain_hound", ""], ["chain_hound", ""], ["beast", ""], ["beast", ""]],
+			"named": [["beast_alpha", "named"], ["chain_hound", ""], ["chain_hound", ""], ["chain_hound", ""], ["beast", ""]],
+			"rune_altar": [["chain_hound", ""], ["chain_hound", ""], ["beast", ""], ["beast", ""]]},
 		"levy": {"elite_chest": _squad(4, 2, 1, 1, true),
 			"named": [["levy_chief", "named"], ["levy_shield", ""], ["levy_shield", ""], ["levy_shield", ""], ["levy_shield", ""], ["levy_bow", ""], ["levy_bow", ""], ["levy_draw", ""]],
 			"rune_altar": _squad(4, 3, 0, 2)},
@@ -594,6 +655,26 @@ static func _mix_faction(fac: String, n: int) -> Dictionary:
 				3: return {"mobs": [H, H], "wander": 9.0}
 				4: return {"mobs": [B, B, B, T, T]}
 				_: return {"mobs": [H, H, H, C, C]}
+		"glade":   # 빛 결정 숲: 새는 빛을 마신 짐승. 결정이 돋은 놈이 무리의 앞에 서고, 결정 망자는 짐승이 물어 온 것
+			var GH := ["hound", ""]
+			var GB := ["beast", ""]
+			var GR := ["rift_beast", ""]
+			var GS := ["shardling", ""]
+			match n % 6:
+				0: return {"mobs": [GR, GB, GB, GB]}
+				1: return {"mobs": [GH, GH, GH, GH, GR]}
+				2: return {"mobs": [GS, GS, GS], "wander": 7.0}
+				3: return {"mobs": [["beast_alpha", "elite"], GH, GH, GB]}
+				4: return {"mobs": [GR, GR, GS, GS]}
+				_: return {"mobs": [GB, GB, GB, GH, GH], "wander": 8.0}
+		"bridled":   # 이벤이 굴레를 씌운 짐승: 줄에 매여 줄지어 다닌다(서성이는 폭이 좁다)
+			var BC := ["chain_hound", ""]
+			var BB := ["beast", ""]
+			match n % 4:
+				0: return {"mobs": [BC, BC, BC, BC], "wander": 3.0}
+				1: return {"mobs": [["beast_alpha", "elite"], BC, BC, BB]}
+				2: return {"mobs": [BB, BB, BB, BC, BC], "wander": 2.5}
+				_: return {"mobs": [BC, BC, BB, BB, BB]}
 		"raiders":
 			var R := ["raider", ""]
 			var T := ["thrall", ""]
