@@ -1466,6 +1466,179 @@
    ],
    "r": 2.8,
    "name": "마지막 등의 방"
+  },
+  {
+   "id": "m10b_h1",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    112.0,
+    -24.0
+   ],
+   "name": "등을 가둔 자들",
+   "faction": "abbey",
+   "need": "m10b_bel&!m10b_h1",
+   "flag": "m10b_h1",
+   "mobs": [
+    [
+     "husk_priest",
+     "elite"
+    ],
+    [
+     "lamp_husk",
+     "elite"
+    ],
+    [
+     "lamp_husk",
+     ""
+    ],
+    [
+     "lamp_husk",
+     ""
+    ],
+    [
+     "lamp_husk",
+     ""
+    ],
+    [
+     "lunger",
+     ""
+    ],
+    [
+     "lunger",
+     ""
+    ],
+    [
+     "husk_priest",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "m10b_w1",
+   "type": "interact",
+   "what": "beacon",
+   "at": [
+    121.60000000000001,
+    -14.200000000000001
+   ],
+   "yaw": 45,
+   "name": "칸에 가둔 등",
+   "flag": "m10b_w1",
+   "after": "m10b_h1",
+   "block": 0,
+   "wide": 0.8
+  },
+  {
+   "id": "m10b_h2",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    156.0,
+    -118.0
+   ],
+   "name": "등을 가둔 자들",
+   "faction": "abbey",
+   "need": "m10b_bel&!m10b_h2",
+   "flag": "m10b_h2",
+   "mobs": [
+    [
+     "husk_priest",
+     "elite"
+    ],
+    [
+     "lamp_husk",
+     "elite"
+    ],
+    [
+     "lamp_husk",
+     ""
+    ],
+    [
+     "lamp_husk",
+     ""
+    ],
+    [
+     "lamp_husk",
+     ""
+    ],
+    [
+     "lunger",
+     ""
+    ],
+    [
+     "lunger",
+     ""
+    ],
+    [
+     "husk_priest",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "m10b_w2",
+   "type": "interact",
+   "what": "beacon",
+   "at": [
+    164.6,
+    -124.39999999999999
+   ],
+   "yaw": 45,
+   "name": "열주 사이의 꺼진 등",
+   "flag": "m10b_w2",
+   "after": "m10b_h2",
+   "block": 0,
+   "wide": 0.8
+  },
+  {
+   "id": "m10b_down",
+   "type": "reward",
+   "reward": "named",
+   "at": [
+    164.8,
+    -303.4
+   ],
+   "name": "교단 사제장",
+   "faction": "abbey",
+   "need": "m10b_priest&!m10b_down",
+   "flag": "m10b_down",
+   "mobs": [
+    [
+     "husk_priest",
+     "elite"
+    ],
+    [
+     "husk_priest",
+     "elite"
+    ],
+    [
+     "rift_beast",
+     "elite"
+    ],
+    [
+     "lamp_husk",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "m10b_chart",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    152.6,
+    -320.8
+   ],
+   "yaw": 45,
+   "name": "교단의 도관도",
+   "text": "빛이 아래에서 위로 올라온다. 맨 아래에 해가 그려져 있다. 구석에 작은 글씨. 「짐승이 등불을 먹기만 하고 돌려주지 않는다. 신도들에게 뭐라고 말해야 하나.」",
+   "look": "none",
+   "verb": "도관도 읽기",
+   "flag": "m10b_chart",
+   "after": "m10b_down",
+   "block": 0,
+   "wide": 1.0
   }
  ],
  "zones": [
@@ -4049,6 +4222,132 @@
    "at": [
     156.86,
     -311.25
+   ],
+   "yaw": 45
+  },
+  {
+   "m": "ash_brazier",
+   "at": [
+    120.4,
+    -15.4
+   ],
+   "yaw": 0,
+   "until": "m10b_w1",
+   "r": 0.8,
+   "h": 1.0
+  },
+  {
+   "m": "ash_brazier",
+   "at": [
+    120.4,
+    -15.4
+   ],
+   "yaw": 0,
+   "after": "m10b_w1",
+   "blaze": [
+    1.0,
+    0.9,
+    1.4
+   ],
+   "glow": [
+    2.0,
+    6.0,
+    22.0,
+    "ember"
+   ],
+   "r": 0.8,
+   "h": 1.0
+  },
+  {
+   "m": "ash_brazier",
+   "at": [
+    163.4,
+    -125.6
+   ],
+   "yaw": 0,
+   "until": "m10b_w2",
+   "r": 0.8,
+   "h": 1.0
+  },
+  {
+   "m": "ash_brazier",
+   "at": [
+    163.4,
+    -125.6
+   ],
+   "yaw": 0,
+   "after": "m10b_w2",
+   "blaze": [
+    1.0,
+    0.9,
+    1.4
+   ],
+   "glow": [
+    2.0,
+    6.0,
+    22.0,
+    "ember"
+   ],
+   "r": 0.8,
+   "h": 1.0
+  },
+  {
+   "m": "kp_pipes",
+   "at": [
+    159.4,
+    -308.6
+   ],
+   "yaw": 45,
+   "r": 1.0,
+   "h": 2.0
+  },
+  {
+   "m": "npc",
+   "at": [
+    161.0,
+    -306.6
+   ],
+   "body": "npc_m4",
+   "anim": "idle",
+   "face": -128.7,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.58,
+    0.6,
+    0.58
+   ],
+   "name": "사제장",
+   "after": "m10b_bel&!m10b_priest",
+   "talk": "priest_pipe",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    161.0,
+    -306.6
+   ],
+   "body": "npc_m4",
+   "anim": "l_kn_rest",
+   "face": 42.6,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.58,
+    0.6,
+    0.58
+   ],
+   "name": "사제장",
+   "after": "m10b_down&!m10b_chart",
+   "talk": "priest_down",
+   "wild": 1
+  },
+  {
+   "m": "kp_chart",
+   "at": [
+    150.6,
+    -323.0
    ],
    "yaw": 45
   }

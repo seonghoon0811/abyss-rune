@@ -33,25 +33,34 @@ func _person_item(w: World, who: String) -> Dictionary:
 const CAMP := ["sera", "durgan", "masked", "reader", "gatekeeper", "freed_one", "freed_miner", "freed_digger"]
 
 
+## 모든 지도에서 말 걸 수 있는 사람: {id: [{name, stays(이야기가 끝나도 그 자리에 있나), map}]}. 지도가 많아 세계를 짓지 않고 자료만 읽는다.
+func _people() -> Dictionary:
+	var out := {}
+	for file: String in DirAccess.get_files_at("res://data/maps"):
+		if not file.ends_with(".json"):
+			continue
+		var js: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/maps/" + file))
+		for pr: Dictionary in js.get("props", []):
+			if str(pr.get("m", "")) == "npc" and pr.has("talk"):
+				var who := str(pr["talk"])
+				if not out.has(who):
+					out[who] = []
+				(out[who] as Array).append({"name": str(pr.get("name", "")), "map": file, "stays": not pr.has("until") and not "!" in str(pr.get("after", ""))})
+	return out
+
+
 func test_only_named_people_with_talk() -> void:
 	var w := _world()
-	var talk := {}
-	for it in w.inter.items:
-		if it["what"] == "npc":
-			talk[it["talk"]] = it
-	for id: String in ["under_01", "ash_02", "ash_03", "ash_06", "ash_07", "hanui_hold", "monastery_01", "bulwark_01", "dungeon_02"]:
-		for it in World.new(default_data(), 3, id).inter.items:
-			if it["what"] == "npc":
-				talk[it["talk"]] = it
+	var talk := _people()
 	for who: String in CAMP:
 		check(talk.has(who), "야영지 사람 %s" % who)
 	for who: String in talk:
 		check(not w.data.person(who).is_empty(), "%s: npcs.json에 있음" % who)
-		check(str(talk[who]["name"]) == str(w.data.person(who)["name"]), "%s: 지도 이름 = 데이터 이름" % who)
-	# 지도 데이터의 talk 키가 npcs.json에 다 있나 · npcs.json 사람이 지도에 다 있나
+		for at: Dictionary in talk[who]:
+			check(str(at["name"]) == str(w.data.person(who).get("name", "")), "%s: 지도(%s) 이름 「%s」 = 데이터 이름" % [who, at["map"], at["name"]])
 	for it in w.inter.items:
 		if it["what"] == "vault":
-			talk["vault"] = it   # 룬 금고 상자(사람이 아닌 시설 — 말 걸기 창을 보관함 모드로 씀)
+			talk["vault"] = []   # 룬 금고 상자(사람이 아닌 시설 — 말 걸기 창을 보관함 모드로 씀)
 	for who: Variant in w.data.npcs:
 		check(talk.has(str(who)), "npcs.json %s가 지도에 있음" % who)
 	var unnamed := 0
@@ -147,9 +156,11 @@ func test_npc_data_valid() -> void:
 	var bad := NpcTalk.check({"x": {"name": "a", "greet": [{"need": "first", "text": "t"}], "topics": [{"id": "a", "title": "b", "text": "c", "need": "moon:1"}], "services": ["fly"]}})
 	check(bad.size() == 3, "잘못된 데이터 셋 다 잡음(마지막 인사 조건·모르는 조건·모르는 시설): %s" % str(bad))
 	var total := 0
+	var at := _people()
 	for who: Variant in d.npcs:
 		total += (d.npcs[who]["topics"] as Array).size()
-		# 야영지 사람은 셋 이상, 길에서 만나는 사람(g1.3.201~)은 하나 이상
+		# 야영지 사람은 셋 이상, 늘 그 자리에 있는 사람은 하나 이상. 이야기 한 토막 동안만 서 있는 사람은 인사만 있어도 된다(할 말은 장면에서 함)
+		var stays := (at.get(str(who), []) as Array).any(func(a: Dictionary) -> bool: return bool(a["stays"]))
 		if who != "vault":   # 금고 상자는 화제 없음
-			check((d.npcs[who]["topics"] as Array).size() >= (3 if who in CAMP else 1), "%s 화제 수" % who)
+			check((d.npcs[who]["topics"] as Array).size() >= (3 if who in CAMP else (1 if stays else 0)), "%s 화제 수" % who)
 	check(total >= 35, "화제 %d개" % total)

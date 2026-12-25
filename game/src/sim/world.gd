@@ -819,6 +819,8 @@ func exit_spots() -> Array[Dictionary]:
 
 ## 조건이 걸린 출구가 열렸나. 문 너머에 이미 가 본 저장은 늘 연다(g1.3.316 고대 문).
 func exit_open(mk: Dictionary) -> bool:
+	if str(mk.get("bar", "")) != "" and happened(str(mk["bar"])):   # 안에서 빗장을 질렀다(이미 들어가 본 문도 닫힌다)
+		return false
 	var need := str(mk.get("need", ""))
 	return need == "" or flags.has(need) or visited.has(str(mk.get("to", "")))
 
@@ -826,6 +828,8 @@ func exit_open(mk: Dictionary) -> bool:
 ## 닫힌 출구를 눌렀을 때 한 줄: 까닭(say) + 다음 할 일. 그 문의 퀘스트를 하는 중이면 지금 할 일, 아직이면 hint.
 func exit_shut_text(mk: Dictionary) -> String:
 	var out := str(mk.get("say", "아직 갈 수 없습니다"))
+	if str(mk.get("bar", "")) != "" and happened(str(mk["bar"])):
+		return out + (" · 할 일: " + quests.todo() if quests.scene == "" else "")
 	if quests.cur != str(mk["need"]):
 		return out + (" · " + str(mk["hint"]) if mk.has("hint") else "")
 	return out + (" · 할 일: " + quests.todo() if quests.scene == "" else "")
@@ -841,6 +845,17 @@ func exit_keeper(at: Vector2) -> Enemy:
 		if e.home.distance_to(at) < float(e.manner.cfg.get("bars", 0.0)):   # 제 방에서 더 깊이 가는 길(g1.3.243): 싸우다 문을 눌러 나가 버리던 것
 			return e
 	return null
+
+
+## 잠긴 출구 앞에 손댈 것(안에서 닫힌 문의 자물쇠 등)이 있으면 G는 그것부터다. 출구가 G를 가로채면 문을 열 길이 없어진다.
+func _hand_before_door(id: String) -> bool:
+	for mk in map.markers_of("exit"):
+		if str(mk.get("id", "")) == id:
+			if exit_open(mk):
+				return false
+			var i := inter.nearest(player.pos, float(data.section("interact").get("key_r", 3.5)))
+			return i >= 0 and str(inter.items[i]["what"]) != "npc"
+	return false
 
 
 func _exit_input(cmd: PlayerCmd) -> PlayerCmd:
@@ -861,7 +876,7 @@ func _exit_input(cmd: PlayerCmd) -> PlayerCmd:
 		_exit_hint = near
 		if near != "":
 			events.push(&"exit_near", {"id": near, "name": near_name})
-	if cmd.pressed(&"interact") and near != "":
+	if cmd.pressed(&"interact") and near != "" and not _hand_before_door(near):
 		exit_want = near
 		var c := cmd.copy()
 		c.presses.erase(&"interact")   # G로 고른 출구는 이 칸 _check_exits·_check_portal에서 바로 넘어감
@@ -1062,6 +1077,8 @@ func _spawn_due() -> void:
 			_pack_specs[d["pi"]] = pk
 			_pack_zone[d["pi"]] = str(map.zone_at(pk["at"]).get("id", ""))
 			_spawn_pack(d["pi"], pk)
+			if pk.has("rush") and not (_packs[d["pi"]] as Array).is_empty():
+				wake_pack(_packs[d["pi"]][0])
 		else:
 			left.append(d)
 	if left.size() < _due.size():
@@ -1401,6 +1418,7 @@ func _spawn_pack(pi: int, pk: Dictionary) -> void:
 			e.apply_named(nid, foe, nd["tiers"][str(foe["tier"])])
 		else:
 			e.apply_rank(rk, data.section("spawn"), map.boss_name if rk == "boss" else nm)
+		e.least_lv = int(pk.get("lv", 0))
 		level_enemy(e, _lv_far)
 		if bool(pk.get("near", false)):
 			# g1.3.203 입구 가까운 첫 무리: 한두 대에 쓰러지게(썰어 버리는 맛 — 성훈 님 12-22 「나오자마자 바로 죽음」)
@@ -1420,7 +1438,7 @@ func _spawn_pack(pi: int, pk: Dictionary) -> void:
 			e.share = float(pk.get("share", 1.0))
 		e.pack = pi
 		e.faction = fac
-		e.dark_bound = map.kind == "field" and str(pk.get("faction", map.faction)) in ["dead", "sunken", "post"]
+		e.dark_bound = map.kind == "field" and str(pk.get("faction", map.faction)) in ["dead", "sunken", "post"] and not bool(pk.get("rush", false))   # 불빛을 보고 몰려온 이야기의 무리는 빛 앞에서 물러서지 않는다
 		e.facing = float(m.get("facing", 0.0))
 		e.home_facing = e.facing
 		_stand_guard(e)
@@ -1898,6 +1916,7 @@ func level_enemy(e: Enemy, far: float) -> void:
 		lv += int(g.get("named_lv", 1))
 	elif e.rank == "boss":
 		lv = r.y + int(g.get("boss_lv", 2))
+	lv = maxi(lv, e.least_lv)   # 이야기가 낮은 땅에 다시 부른 적(지도 표식·불 지키기의 lv): 그 막의 레벨로 선다
 	if e.named_id != "":   # 이야기가 정한 적은 그 이야기의 레벨보다 낮아지지 않는다(g1.3.292)
 		lv = maxi(lv, int((data.section("named")["foes"][e.named_id] as Dictionary).get("lv", 0)))
 	var hp_lv := float(g.get("enemy_hp_lv", 1.09))
@@ -4378,6 +4397,8 @@ func give_moves(e: Enemy) -> void:
 			tc["seq"] = foe["seq"]
 		if foe.has("guard"):   # 이름 있는 방패병은 앞이 덜 단단하다: 기술이 여럿이라 뒤로 돌 틈이 짧다(g1.3.336)
 			e.guard = foe["guard"]
+		if foe.has("wards"):
+			_count_wards(e, foe["wards"])
 		if foe.has("manner"):   # 기술 사이의 몸가짐(g1.3.302)
 			tc["manner"] = foe["manner"]
 		for id: String in foe.get("anims", {}):   # 같은 기술이라도 저마다 제 몸과 든 것으로 친다(tools/anim/named_anims.py)
@@ -4403,6 +4424,26 @@ func give_moves(e: Enemy) -> void:
 	if e.rank == "boss" and (b.get("manners", {}) as Dictionary).has(e.kind):
 		cfg["manner"] = (b["manners"] as Dictionary)[e.kind]
 	e.set_moves(b.get("moves", {}), names, cfg)
+
+
+## 묶인 사람을 앞세우는 적(foes wards): 아직 부수지 않은 말뚝(표식 post)을 센다. 말뚝을 부술 때마다 다시 부른다.
+func _count_wards(e: Enemy, cfg: Dictionary) -> void:
+	e.ward_k = float(cfg["k"])
+	e.ward_n = 0
+	for id: String in cfg["posts"]:
+		var i := inter.index_of(id)
+		if i >= 0 and not inter.is_done(inter.items[i]):
+			e.ward_n += 1
+
+
+func recount_wards() -> void:
+	for e in enemies:
+		if e.ward_k > 0.0 and e.named_id != "":
+			var was := e.ward_n
+			_count_wards(e, data.section("named")["foes"][e.named_id]["wards"])
+			if e.ward_n < was and (e.barked & 1) != 0 and (e.barked & 8) == 0 and e.hp > 0.0:   # 첫 사람을 놓쳤을 때 한 번
+				e.barked |= 8
+				events.push(&"enemy_bark", {"id": e.id, "when": "ward", "faction": e.faction, "name": e.name, "named": e.named_id})
 
 
 ## 지키는 자리가 있는 보스(BossManner.post)는 방 가운데가 아니라 그 앞에 등을 보이고 서 있다.

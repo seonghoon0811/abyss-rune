@@ -17958,7 +17958,11 @@
     1414.6
    ],
    "r": 2.0,
-   "name": "룬 대성당"
+   "name": "룬 대성당",
+   "need": "q_m05f",
+   "say": "문 안쪽에서 빗장이 걸려 있다",
+   "hint": "미라의 부탁을 마치면 들어가는 길을 알 수 있다",
+   "bar": "m06_out&!m06_key"
   },
   {
    "id": "cathedral_door",
@@ -18369,6 +18373,43 @@
    ],
    "r": 2.8,
    "name": "룬 대성당 광장"
+  },
+  {
+   "id": "m06_help",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    3920.4,
+    1424.5
+   ],
+   "yaw": 45,
+   "name": "계단에 넘어진 여자",
+   "text": "부축해 계단 아래로 내려놓았다. 등 뒤에서 문 닫히는 소리가 났다",
+   "look": "none",
+   "verb": "부축하기",
+   "flag": "m06_help",
+   "after": "m06_out",
+   "block": 0,
+   "sound": "world/stone_door"
+  },
+  {
+   "id": "m06_key",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    3917.8,
+    1417.8
+   ],
+   "yaw": 45,
+   "name": "안에서 닫힌 문",
+   "text": "여섯 번째 열쇠가 맞았다. 빗장이 풀리고 문이 안쪽으로 밀렸다",
+   "look": "none",
+   "verb": "열쇠로 열기",
+   "flag": "m06_key",
+   "after": "m06_shut",
+   "block": 0,
+   "wide": 0.6,
+   "sound": "world/gate_open"
   }
  ],
  "zones": [
@@ -52144,6 +52185,626 @@
     1185.59
    ],
    "yaw": 17
+  },
+  {
+   "m": "npc",
+   "at": [
+    3924.6,
+    1421.2
+   ],
+   "body": "npc_f",
+   "anim": "idle",
+   "face": -154.1,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.86,
+    0.8,
+    0.72
+   ],
+   "name": "미라",
+   "after": "q_m05f&!m06_ask",
+   "wear": "beads",
+   "talk": "mira_front",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    3922.6,
+    1424.2
+   ],
+   "body": "npc_coat_m",
+   "anim": "idle",
+   "face": -56.3,
+   "h": 1.8,
+   "phase": 0.0,
+   "size": 0.96,
+   "name": "어린 병사",
+   "after": "q_m05f&!m06_ask",
+   "talk": "hari_front",
+   "dressed": "e_hari",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    3924.6,
+    1421.2
+   ],
+   "body": "npc_f",
+   "anim": "look_around",
+   "face": -154.1,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.86,
+    0.8,
+    0.72
+   ],
+   "name": "미라",
+   "after": "m06_ask&!m06_out",
+   "wear": "beads",
+   "talk": "mira_front",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    3917.4,
+    1421.0
+   ],
+   "body": "npc_coat_m",
+   "anim": "idle",
+   "face": 32.0,
+   "h": 1.8,
+   "phase": 0.0,
+   "size": 0.96,
+   "name": "어린 병사",
+   "after": "m06_ask&!m06_bell",
+   "talk": "hari_front",
+   "dressed": "e_hari",
+   "wild": 1
+  },
+  {
+   "m": "crypt_candles",
+   "at": [
+    3922.0,
+    1419.2
+   ],
+   "yaw": 20
+  },
+  {
+   "m": "crypt_candles",
+   "at": [
+    3919.6,
+    1423.4
+   ],
+   "yaw": 80
+  },
+  {
+   "m": "lantern",
+   "at": [
+    3927.4,
+    1422.4
+   ],
+   "yaw": 0,
+   "glow": [
+    1.0,
+    2.6,
+    9.0,
+    "ember"
+   ]
+  },
+  {
+   "m": "hm_packs",
+   "at": [
+    3928.8,
+    1424.0
+   ],
+   "yaw": 40
+  },
+  {
+   "m": "traveler_pack",
+   "at": [
+    3926.6,
+    1425.2
+   ],
+   "yaw": 110
+  },
+  {
+   "m": "sacks",
+   "at": [
+    3930.6,
+    1420.6
+   ],
+   "yaw": 15
+  },
+  {
+   "m": "nm_pot",
+   "at": [
+    3928.4,
+    1421.0
+   ],
+   "yaw": 0
+  },
+  {
+   "m": "hm_shard",
+   "at": [
+    3916.4,
+    1425.8
+   ],
+   "yaw": 70
+  },
+  {
+   "m": "hm_slab",
+   "at": [
+    3924.4,
+    1428.4
+   ],
+   "yaw": 25
+  },
+  {
+   "m": "nm_halters",
+   "at": [
+    3932.4,
+    1424.8
+   ],
+   "yaw": 60
+  },
+  {
+   "m": "lantern",
+   "at": [
+    3918.0,
+    1428.0
+   ],
+   "yaw": 0,
+   "glow": [
+    1.0,
+    1.8,
+    7.0,
+    "ember"
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    3928.0,
+    1423.6
+   ],
+   "body": "npc_elder",
+   "anim": "l_sg_rest",
+   "face": -152.9,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.46,
+    0.47,
+    0.49
+   ],
+   "name": "문이 열리길 기다리는 순례자",
+   "after": "q_m05f&!m06_out",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    3929.6,
+    1422.4
+   ],
+   "body": "npc_f3",
+   "anim": "l_sg_cold",
+   "face": -162.2,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.52,
+    0.5,
+    0.46
+   ],
+   "name": "문이 열리길 기다리는 순례자",
+   "after": "q_m05f&!m06_out",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    3920.8,
+    1420.4
+   ],
+   "body": "npc_m3",
+   "anim": "kneel_fix",
+   "face": -142.1,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "문이 열리길 기다리는 순례자",
+   "after": "q_m05f&!m06_out",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    3927.0,
+    1420.0
+   ],
+   "body": "npc_m4",
+   "anim": "l_sg_idle",
+   "face": 33.7,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.5,
+    0.47,
+    0.43
+   ],
+   "name": "대성당에서 나온 사람",
+   "after": "m06_out&!later:q_m06"
+  },
+  {
+   "m": "npc",
+   "at": [
+    3929.4,
+    1421.6
+   ],
+   "body": "npc_hood",
+   "anim": "l_sg_rest",
+   "face": -166.0,
+   "h": 1.8,
+   "phase": 0.31,
+   "tint": [
+    0.46,
+    0.47,
+    0.49
+   ],
+   "name": "대성당에서 나온 사람",
+   "after": "m06_out&!later:q_m06"
+  },
+  {
+   "m": "npc",
+   "at": [
+    3931.2,
+    1418.4
+   ],
+   "body": "npc_f4",
+   "anim": "tired",
+   "face": 177.2,
+   "h": 1.8,
+   "phase": 0.62,
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "대성당에서 나온 사람",
+   "after": "m06_out&!later:q_m06"
+  },
+  {
+   "m": "npc",
+   "at": [
+    3928.4,
+    1424.4
+   ],
+   "body": "npc_child_m",
+   "anim": "l_sg_cold",
+   "face": 33.7,
+   "h": 1.8,
+   "phase": 0.9299999999999999,
+   "tint": [
+    0.44,
+    0.43,
+    0.42
+   ],
+   "name": "대성당에서 나온 사람",
+   "after": "m06_out&!later:q_m06"
+  },
+  {
+   "m": "npc",
+   "at": [
+    3931.8,
+    1423.6
+   ],
+   "body": "npc_m",
+   "anim": "look_around",
+   "face": -160.2,
+   "h": 1.8,
+   "phase": 1.24,
+   "tint": [
+    0.52,
+    0.5,
+    0.46
+   ],
+   "name": "대성당에서 나온 사람",
+   "after": "m06_out&!later:q_m06"
+  },
+  {
+   "m": "npc",
+   "at": [
+    3925.4,
+    1428.8
+   ],
+   "body": "npc_m2",
+   "anim": "l_sg_idle",
+   "face": -123.1,
+   "h": 1.8,
+   "phase": 1.55,
+   "tint": [
+    0.48,
+    0.44,
+    0.4
+   ],
+   "name": "대성당에서 나온 사람",
+   "after": "m06_out&!later:q_m06"
+  },
+  {
+   "m": "npc",
+   "at": [
+    3922.0,
+    1430.6
+   ],
+   "body": "npc_f2",
+   "anim": "crouch",
+   "face": 33.7,
+   "h": 1.8,
+   "phase": 1.8599999999999999,
+   "tint": [
+    0.5,
+    0.47,
+    0.43
+   ],
+   "name": "대성당에서 나온 사람",
+   "after": "m06_out&!later:q_m06"
+  },
+  {
+   "m": "npc",
+   "at": [
+    3927.6,
+    1430.8
+   ],
+   "body": "npc_f3",
+   "anim": "tired",
+   "face": -126.1,
+   "h": 1.8,
+   "phase": 2.17,
+   "tint": [
+    0.46,
+    0.47,
+    0.49
+   ],
+   "name": "대성당에서 나온 사람",
+   "after": "m06_out&!later:q_m06"
+  },
+  {
+   "m": "npc",
+   "at": [
+    3920.0,
+    1432.6
+   ],
+   "body": "npc_f3",
+   "anim": "l_sg_rest",
+   "face": -94.2,
+   "h": 1.8,
+   "phase": 2.48,
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "대성당에서 나온 사람",
+   "after": "m06_out&!later:q_m06"
+  },
+  {
+   "m": "npc",
+   "at": [
+    3932.8,
+    1427.6
+   ],
+   "body": "npc_m3",
+   "anim": "l_sg_gloom",
+   "face": 33.7,
+   "h": 1.8,
+   "phase": 2.79,
+   "tint": [
+    0.44,
+    0.43,
+    0.42
+   ],
+   "name": "대성당에서 나온 사람",
+   "after": "m06_out&!later:q_m06"
+  },
+  {
+   "m": "npc",
+   "at": [
+    3930.0,
+    1427.4
+   ],
+   "body": "npc_m4",
+   "anim": "crouch",
+   "face": -142.6,
+   "h": 1.8,
+   "phase": 3.1,
+   "tint": [
+    0.52,
+    0.5,
+    0.46
+   ],
+   "name": "대성당에서 나온 사람",
+   "after": "m06_out&!later:q_m06"
+  },
+  {
+   "m": "npc",
+   "at": [
+    3923.6,
+    1433.6
+   ],
+   "body": "npc_child_m",
+   "anim": "l_sg_idle",
+   "face": -107.5,
+   "h": 1.8,
+   "phase": 3.41,
+   "tint": [
+    0.48,
+    0.44,
+    0.4
+   ],
+   "name": "대성당에서 나온 사람",
+   "after": "m06_out&!later:q_m06"
+  },
+  {
+   "m": "npc",
+   "at": [
+    3934.6,
+    1421.4
+   ],
+   "body": "npc_f4",
+   "anim": "l_sg_rest",
+   "face": 33.7,
+   "h": 1.8,
+   "phase": 3.7199999999999998,
+   "tint": [
+    0.5,
+    0.47,
+    0.43
+   ],
+   "name": "대성당에서 나온 사람",
+   "after": "m06_out&!later:q_m06"
+  },
+  {
+   "m": "npc",
+   "at": [
+    3917.6,
+    1430.4
+   ],
+   "body": "npc_f",
+   "anim": "look_around",
+   "face": -83.0,
+   "h": 1.8,
+   "phase": 4.03,
+   "tint": [
+    0.46,
+    0.47,
+    0.49
+   ],
+   "name": "대성당에서 나온 사람",
+   "after": "m06_out&!later:q_m06"
+  },
+  {
+   "m": "npc",
+   "at": [
+    3935.0,
+    1431.0
+   ],
+   "body": "npc_m",
+   "anim": "tired",
+   "face": -143.1,
+   "h": 1.8,
+   "phase": 4.34,
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "대성당에서 나온 사람",
+   "after": "m06_out&!later:q_m06"
+  },
+  {
+   "m": "npc",
+   "at": [
+    3925.8,
+    1435.0
+   ],
+   "body": "npc_m2",
+   "anim": "l_sg_cold",
+   "face": 33.7,
+   "h": 1.8,
+   "phase": 4.65,
+   "tint": [
+    0.44,
+    0.43,
+    0.42
+   ],
+   "name": "대성당에서 나온 사람",
+   "after": "m06_out&!later:q_m06"
+  },
+  {
+   "m": "npc",
+   "at": [
+    3923.4,
+    1421.8
+   ],
+   "body": "npc_f",
+   "anim": "idle",
+   "face": -140.7,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.86,
+    0.8,
+    0.72
+   ],
+   "name": "미라",
+   "after": "m06_out&!m06_key",
+   "wear": "beads",
+   "talk": "mira_out",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    3925.4,
+    1423.2
+   ],
+   "body": "npc_elder",
+   "anim": "idle",
+   "face": -141.5,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.66,
+    0.62,
+    0.56
+   ],
+   "name": "늙은 순례자",
+   "after": "m06_out&!m06_key",
+   "talk": "elder_out",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    3920.2,
+    1425.2
+   ],
+   "body": "npc_f2",
+   "anim": "l_sg_rest",
+   "face": 38.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.44,
+    0.43,
+    0.42
+   ],
+   "name": "넘어진 여자",
+   "after": "m06_out&!later:q_m06",
+   "talk": "fallen_out",
+   "walks": [
+    {
+     "on": "m06_help",
+     "path": [
+      [
+       3922.4,
+       1428.0
+      ]
+     ],
+     "face": -110.7,
+     "anim": "tired"
+    }
+   ]
   }
  ],
  "rivers": [],

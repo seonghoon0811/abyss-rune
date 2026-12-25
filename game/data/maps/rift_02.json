@@ -2014,6 +2014,108 @@
    "name": "식은 결정 틈의 야영 자리",
    "title": "식은 결정 틈의 야영 자리",
    "text": "재가 된 모닥불, 그 곁에 누운 자리 둘. 하나는 비어 있다."
+  },
+  {
+   "id": "m16a_lamp",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    277.6,
+    -88.0
+   ],
+   "yaw": 45,
+   "name": "등을 든 채 결정이 된 사람",
+   "text": "결정이 온몸을 덮었는데 등을 든 손 쪽만 자라지 않았다. 빛이 닿은 자리는 결정이 물러서며 길을 낸다",
+   "look": "none",
+   "verb": "살펴보기",
+   "flag": "m16a_lamp",
+   "after": "m16a_ask",
+   "block": 0,
+   "wide": 1.2
+  },
+  {
+   "id": "m16a_g1",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    262.0,
+    -112.0
+   ],
+   "name": "결정 길을 막은 짐승",
+   "faction": "rift",
+   "need": "m16a_lamp&!m16a_g1",
+   "flag": "m16a_g1",
+   "mobs": [
+    [
+     "rift_brute",
+     "elite"
+    ],
+    [
+     "rift_beast",
+     "elite"
+    ],
+    [
+     "rift_beast",
+     ""
+    ],
+    [
+     "rift_beast",
+     ""
+    ],
+    [
+     "shardling",
+     ""
+    ],
+    [
+     "shardling",
+     ""
+    ],
+    [
+     "shardling",
+     ""
+    ],
+    [
+     "shardling",
+     ""
+    ],
+    [
+     "shardling",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "m16a_b1",
+   "type": "interact",
+   "what": "beacon",
+   "at": [
+    237.4,
+    -126.8
+   ],
+   "yaw": 45,
+   "name": "첫째 결정 벽",
+   "flag": "m16a_b1",
+   "after": "m16a_lamp",
+   "block": 0,
+   "wide": 1.1,
+   "verb": "등 비추기"
+  },
+  {
+   "id": "m16a_b2",
+   "type": "interact",
+   "what": "beacon",
+   "at": [
+    144.4,
+    -122.8
+   ],
+   "yaw": 45,
+   "name": "둘째 결정 벽",
+   "flag": "m16a_b2",
+   "after": "m16a_lamp",
+   "block": 0,
+   "wide": 1.1,
+   "verb": "등 비추기",
+   "vigil": "crystal_way"
   }
  ],
  "zones": [
@@ -6122,6 +6224,94 @@
     -86.2
    ],
    "yaw": 45
+  },
+  {
+   "m": "rc_columns",
+   "at": [
+    233.0,
+    -130.4
+   ],
+   "yaw": 0,
+   "until": "m16a_b1"
+  },
+  {
+   "m": "rc_crust",
+   "at": [
+    236.0,
+    -131.2
+   ],
+   "yaw": 40,
+   "until": "m16a_b1"
+  },
+  {
+   "m": "rc_blades",
+   "at": [
+    238.8,
+    -130.0
+   ],
+   "yaw": 80,
+   "until": "m16a_b1"
+  },
+  {
+   "m": "rune_lamp",
+   "at": [
+    236.4,
+    -128.4
+   ],
+   "yaw": 45,
+   "after": "m16a_b1",
+   "glow": [
+    2.4,
+    5.0,
+    22.0,
+    "rune"
+   ],
+   "r": 0.4,
+   "h": 1.6
+  },
+  {
+   "m": "rc_columns",
+   "at": [
+    140.0,
+    -126.4
+   ],
+   "yaw": 0,
+   "until": "m16a_b2"
+  },
+  {
+   "m": "rc_crust",
+   "at": [
+    143.0,
+    -127.2
+   ],
+   "yaw": 40,
+   "until": "m16a_b2"
+  },
+  {
+   "m": "rc_blades",
+   "at": [
+    145.8,
+    -126.0
+   ],
+   "yaw": 80,
+   "until": "m16a_b2"
+  },
+  {
+   "m": "rune_lamp",
+   "at": [
+    143.4,
+    -124.4
+   ],
+   "yaw": 45,
+   "after": "m16a_b2",
+   "glow": [
+    2.4,
+    5.0,
+    22.0,
+    "rune"
+   ],
+   "r": 0.4,
+   "h": 1.6
   }
  ],
  "doors": []

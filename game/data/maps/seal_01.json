@@ -2770,6 +2770,276 @@
    ],
    "r": 2.8,
    "name": "봉인 앞 화로"
+  },
+  {
+   "id": "m17_cut",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    22.4,
+    -115.0
+   ],
+   "yaw": 45,
+   "name": "반듯하게 잘린 사슬",
+   "text": "「울음소리가 들려서 톱을 댔다. 잠깐 쉬게 해 주려고 했다. 한 줄쯤은 괜찮을 줄 알았다. 막내.」 그 밑으로 하루에 한 줄씩 그은 금이 벽을 돌아 이어진다",
+   "look": "none",
+   "verb": "고리에 새긴 글 읽기",
+   "flag": "m17_cut",
+   "after": "m17_swarm",
+   "block": 0,
+   "wide": 1.6
+  },
+  {
+   "id": "m17_gate",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    4.6,
+    -103.9
+   ],
+   "yaw": 45,
+   "name": "봉인의 틈",
+   "text": "틈으로 금빛이 샌다. 손을 대니 따뜻하다. 안쪽에서 아주 큰 것이 숨을 들이쉬고, 한참 만에 내쉰다",
+   "look": "none",
+   "verb": "손 대 보기",
+   "flag": "m17_gate",
+   "after": "m17_sleep",
+   "block": 0,
+   "wide": 1.6
+  },
+  {
+   "id": "m19_warden",
+   "type": "reward",
+   "reward": "named",
+   "at": [
+    7.0,
+    -100.4
+   ],
+   "name": "마지막 수문장",
+   "faction": "garrison",
+   "need": "m19_out&!m19_warden",
+   "flag": "m19_warden",
+   "mobs": [
+    [
+     "faceless_shield",
+     "elite"
+    ],
+    [
+     "faceless_shield",
+     "elite"
+    ],
+    [
+     "garrison_archer",
+     "elite"
+    ],
+    [
+     "garrison_archer",
+     "elite"
+    ],
+    [
+     "garrison_husk",
+     "elite"
+    ],
+    [
+     "garrison_husk",
+     "elite"
+    ]
+   ]
+  },
+  {
+   "id": "m19_kinan",
+   "type": "reward",
+   "reward": "named",
+   "at": [
+    66.0,
+    -36.0
+   ],
+   "name": "줄을 쥔 키난",
+   "faction": "rift",
+   "need": "m19_warden&!m19_kinan",
+   "flag": "m19_kinan",
+   "mobs": [
+    [
+     "rift_brute",
+     "elite"
+    ],
+    [
+     "rift_brute",
+     "elite"
+    ],
+    [
+     "rift_beast",
+     "elite"
+    ],
+    [
+     "rift_beast",
+     "elite"
+    ],
+    [
+     "shardling",
+     "elite"
+    ],
+    [
+     "shardling",
+     "elite"
+    ],
+    [
+     "shardling",
+     "elite"
+    ]
+   ]
+  },
+  {
+   "id": "m19_rope",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    67.0,
+    -35.2
+   ],
+   "yaw": 45,
+   "name": "한 손목에 모인 줄",
+   "text": "오백예순아홉 사람의 줄이 헐거워졌다. 감긴 데를 하나씩 풀자 금빛이 손목마다 빠져나간다. 비탈 여기저기서 기침 소리가 난다",
+   "look": "none",
+   "verb": "줄 풀기",
+   "flag": "m19_rope",
+   "after": "m19_loose",
+   "block": 0,
+   "wide": 1.4,
+   "sound": "world/rune_window"
+  },
+  {
+   "id": "m19_open",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    3.8,
+    -102.9
+   ],
+   "yaw": 45,
+   "name": "봉인의 왼쪽 빗장",
+   "text": "빗장을 밀자 문이 소리 없이 열린다. 한 번도 멎지 않던 숨소리가 멎었다. 문 너머 벽마다 도시가 박혀 있고, 아주 먼 아래에 불빛이 층층이 모여 있다",
+   "look": "none",
+   "verb": "빗장 밀기",
+   "flag": "m19_open",
+   "after": "m19_wake",
+   "block": 0,
+   "wide": 1.6,
+   "sound": "world/rune_window"
+  },
+  {
+   "id": "s20_n1",
+   "type": "interact",
+   "what": "stele",
+   "at": [
+    8.1,
+    -117.8
+   ],
+   "yaw": 45,
+   "name": "겹친 성벽 표시의 못",
+   "title": "겹친 성벽 표시의 못",
+   "text": "못 머리에 겹친 성벽이 새겨져 있다. 둘레에 손으로 누른 자국이 여럿 겹쳤다",
+   "look": "none",
+   "verb": "표시 뜨기",
+   "flag": "s20_n1",
+   "after": "s20_ask",
+   "block": 0,
+   "wide": 1.2
+  },
+  {
+   "id": "s20_n2",
+   "type": "interact",
+   "what": "stele",
+   "at": [
+    -1.1,
+    -121.6
+   ],
+   "yaw": 45,
+   "name": "갈라진 길 표시의 못",
+   "title": "갈라진 길 표시의 못",
+   "text": "못 머리에 갈라진 길이 새겨져 있다. 둘레에 손으로 누른 자국이 여럿 겹쳤다",
+   "look": "none",
+   "verb": "표시 뜨기",
+   "flag": "s20_n2",
+   "after": "s20_ask",
+   "block": 0,
+   "wide": 1.2
+  },
+  {
+   "id": "s20_n3",
+   "type": "interact",
+   "what": "stele",
+   "at": [
+    -10.3,
+    -117.8
+   ],
+   "yaw": 45,
+   "name": "등탑 표시의 못",
+   "title": "등탑 표시의 못",
+   "text": "못 머리에 등탑이 새겨져 있다. 둘레에 손으로 누른 자국이 여럿 겹쳤다",
+   "look": "none",
+   "verb": "표시 뜨기",
+   "flag": "s20_n3",
+   "after": "s20_ask",
+   "block": 0,
+   "wide": 1.2
+  },
+  {
+   "id": "s20_n4",
+   "type": "interact",
+   "what": "stele",
+   "at": [
+    -14.1,
+    -108.6
+   ],
+   "yaw": 45,
+   "name": "엎어 놓은 왕관 표시의 못",
+   "title": "엎어 놓은 왕관 표시의 못",
+   "text": "못 머리에 엎어 놓은 왕관이 새겨져 있다. 둘레에 손으로 누른 자국이 여럿 겹쳤다",
+   "look": "none",
+   "verb": "표시 뜨기",
+   "flag": "s20_n4",
+   "after": "s20_ask",
+   "block": 0,
+   "wide": 1.2
+  },
+  {
+   "id": "s20_n5",
+   "type": "interact",
+   "what": "stele",
+   "at": [
+    -10.3,
+    -99.4
+   ],
+   "yaw": 45,
+   "name": "물결 표시의 못",
+   "title": "물결 표시의 못",
+   "text": "못 머리에 물결 무늬이 새겨져 있다. 둘레에 손으로 누른 자국이 여럿 겹쳤다",
+   "look": "none",
+   "verb": "표시 뜨기",
+   "flag": "s20_n5",
+   "after": "s20_ask",
+   "block": 0,
+   "wide": 1.2
+  },
+  {
+   "id": "s20_n6",
+   "type": "interact",
+   "what": "stele",
+   "at": [
+    11.9,
+    -108.6
+   ],
+   "yaw": 45,
+   "name": "이삭 표시의 못",
+   "title": "이삭 표시의 못",
+   "text": "못 머리에 이삭이 새겨져 있다. 둘레에 손으로 누른 자국이 여럿 겹쳤다",
+   "look": "none",
+   "verb": "표시 뜨기",
+   "flag": "s20_n6",
+   "after": "s20_ask",
+   "block": 0,
+   "wide": 1.2
   }
  ],
  "zones": [
@@ -2847,7 +3117,8 @@
     42.57,
     -29.84
    ],
-   "yaw": 45
+   "yaw": 45,
+   "until": "m19_rope"
   },
   {
    "m": "sl_sleep",
@@ -2855,7 +3126,8 @@
     73.11,
     -60.39
    ],
-   "yaw": 45
+   "yaw": 45,
+   "until": "m19_rope"
   },
   {
    "m": "sl_sleep",
@@ -2959,7 +3231,8 @@
     48.65,
     -23.76
    ],
-   "yaw": 45
+   "yaw": 45,
+   "until": "m19_rope"
   },
   {
    "m": "sl_sleep",
@@ -2967,7 +3240,8 @@
     79.2,
     -54.31
    ],
-   "yaw": 45
+   "yaw": 45,
+   "until": "m19_rope"
   },
   {
    "m": "sl_sleep",
@@ -3071,7 +3345,8 @@
     54.73,
     -17.68
    ],
-   "yaw": 45
+   "yaw": 45,
+   "until": "m19_rope"
   },
   {
    "m": "sl_sleep",
@@ -3079,7 +3354,8 @@
     85.28,
     -48.22
    ],
-   "yaw": 45
+   "yaw": 45,
+   "until": "m19_rope"
   },
   {
    "m": "sl_sleep",
@@ -3183,7 +3459,8 @@
     60.81,
     -11.6
    ],
-   "yaw": 45
+   "yaw": 45,
+   "until": "m19_rope"
   },
   {
    "m": "sl_sleep",
@@ -3191,7 +3468,8 @@
     91.36,
     -42.14
    ],
-   "yaw": 45
+   "yaw": 45,
+   "until": "m19_rope"
   },
   {
    "m": "sl_sleep",
@@ -3711,6 +3989,842 @@
    "h": 2.6,
    "lit": false,
    "id": "lamp_rest"
+  },
+  {
+   "m": "npc",
+   "at": [
+    72.0,
+    -42.0
+   ],
+   "body": "npc_child_m",
+   "anim": "death_b",
+   "face": -135.0,
+   "h": 1.8,
+   "phase": 0.0,
+   "size": 1.45,
+   "tint": [
+    0.62,
+    0.52,
+    0.36
+   ],
+   "name": "타무",
+   "until": "m19_rope",
+   "talk": "tamu_sleep",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    72.0,
+    -42.0
+   ],
+   "body": "npc_child_m",
+   "anim": "idle",
+   "face": 135.0,
+   "h": 1.8,
+   "phase": 0.0,
+   "size": 1.45,
+   "tint": [
+    0.62,
+    0.52,
+    0.36
+   ],
+   "name": "타무",
+   "after": "m19_rope&!later:q_m19",
+   "talk": "tamu_up",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    74.6,
+    -40.4
+   ],
+   "body": "npc_m4",
+   "anim": "death_a",
+   "face": -135.0,
+   "h": 1.8,
+   "phase": 0.4,
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "노르",
+   "until": "m19_rope",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    74.6,
+    -40.4
+   ],
+   "body": "npc_m4",
+   "anim": "tired",
+   "face": 152.9,
+   "h": 1.8,
+   "phase": 0.4,
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "노르",
+   "after": "m19_rope&!later:q_m19",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    69.8,
+    -39.6
+   ],
+   "body": "npc_elder",
+   "anim": "death_b",
+   "face": -135.0,
+   "h": 1.8,
+   "phase": 0.8,
+   "size": 0.92,
+   "tint": [
+    0.46,
+    0.52,
+    0.66
+   ],
+   "name": "베나",
+   "until": "m19_rope",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    69.8,
+    -39.6
+   ],
+   "body": "npc_elder",
+   "anim": "look_around",
+   "face": 136.5,
+   "h": 1.8,
+   "phase": 0.8,
+   "size": 0.92,
+   "tint": [
+    0.46,
+    0.52,
+    0.66
+   ],
+   "name": "베나",
+   "after": "m19_rope&!later:q_m19",
+   "talk": "bena_wake",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    73.0,
+    -37.6
+   ],
+   "body": "npc_m2",
+   "anim": "death_a",
+   "face": -135.0,
+   "h": 1.8,
+   "phase": 1.2,
+   "tint": [
+    0.52,
+    0.5,
+    0.46
+   ],
+   "name": "마렐",
+   "until": "m19_rope",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    73.0,
+    -37.6
+   ],
+   "body": "npc_m2",
+   "anim": "l_sg_cold",
+   "face": 167.1,
+   "h": 1.8,
+   "phase": 1.2,
+   "tint": [
+    0.52,
+    0.5,
+    0.46
+   ],
+   "name": "마렐",
+   "after": "m19_rope&!later:q_m19",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    76.6,
+    -43.8
+   ],
+   "body": "npc_f",
+   "anim": "death_b",
+   "face": -135.0,
+   "h": 1.8,
+   "phase": 1.6,
+   "tint": [
+    0.46,
+    0.47,
+    0.49
+   ],
+   "name": "늦불 사람",
+   "until": "m19_rope",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    76.6,
+    -43.8
+   ],
+   "body": "npc_f",
+   "anim": "l_sg_rest",
+   "face": 143.7,
+   "h": 1.8,
+   "phase": 1.6,
+   "tint": [
+    0.46,
+    0.47,
+    0.49
+   ],
+   "name": "늦불 사람",
+   "after": "m19_rope&!later:q_m19",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    70.6,
+    -45.0
+   ],
+   "body": "npc_f4",
+   "anim": "death_a",
+   "face": -135.0,
+   "h": 1.8,
+   "phase": 2.0,
+   "tint": [
+    0.48,
+    0.44,
+    0.4
+   ],
+   "name": "푸른숨 사람",
+   "until": "m19_rope",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    70.6,
+    -45.0
+   ],
+   "body": "npc_f4",
+   "anim": "tired",
+   "face": 117.1,
+   "h": 1.8,
+   "phase": 2.0,
+   "tint": [
+    0.48,
+    0.44,
+    0.4
+   ],
+   "name": "푸른숨 사람",
+   "after": "m19_rope&!later:q_m19",
+   "wild": 1
+  },
+  {
+   "m": "traveler_pack",
+   "at": [
+    68.6,
+    -41.0
+   ],
+   "yaw": 40
+  },
+  {
+   "m": "gl_shoes",
+   "at": [
+    71.2,
+    -42.9
+   ],
+   "yaw": 45
+  },
+  {
+   "m": "ec_spears",
+   "at": [
+    -14.3,
+    -106.3
+   ],
+   "yaw": 0
+  },
+  {
+   "m": "ec_spears",
+   "at": [
+    -12.5,
+    -106.3
+   ],
+   "yaw": 20
+  },
+  {
+   "m": "ec_spears",
+   "at": [
+    -10.7,
+    -106.3
+   ],
+   "yaw": 40
+  },
+  {
+   "m": "ec_spears",
+   "at": [
+    -14.3,
+    -104.3
+   ],
+   "yaw": 60
+  },
+  {
+   "m": "ec_spears",
+   "at": [
+    -12.5,
+    -104.3
+   ],
+   "yaw": 80
+  },
+  {
+   "m": "ec_spears",
+   "at": [
+    -10.7,
+    -104.3
+   ],
+   "yaw": 100
+  },
+  {
+   "m": "ec_spears",
+   "at": [
+    -14.3,
+    -102.3
+   ],
+   "yaw": 120
+  },
+  {
+   "m": "ec_spears",
+   "at": [
+    -12.5,
+    -102.3
+   ],
+   "yaw": 140
+  },
+  {
+   "m": "ec_spears",
+   "at": [
+    -10.7,
+    -102.3
+   ],
+   "yaw": 160
+  },
+  {
+   "m": "npc",
+   "at": [
+    66.0,
+    -36.0
+   ],
+   "body": "npc_hood",
+   "anim": "l_sg_gloom",
+   "face": -45.0,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.46,
+    0.44,
+    0.42
+   ],
+   "name": "키난",
+   "after": "m19_kinan&!later:q_m19",
+   "talk": "kinan_down",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    41.07,
+    -30.74
+   ],
+   "body": "npc_f2",
+   "anim": "l_sg_cold",
+   "face": -11.9,
+   "h": 1.8,
+   "phase": 0.9,
+   "tint": [
+    0.5,
+    0.47,
+    0.43
+   ],
+   "name": "깨어난 사람",
+   "after": "m19_rope&!later:q_m19",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    42.57,
+    -29.84
+   ],
+   "body": "npc_f3",
+   "anim": "l_sg_rest",
+   "face": -14.7,
+   "h": 1.8,
+   "phase": 1.2,
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "깨어난 사람",
+   "after": "m19_rope&!later:q_m19",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    44.07,
+    -28.94
+   ],
+   "body": "npc_m4",
+   "anim": "l_sg_gloom",
+   "face": -17.8,
+   "h": 1.8,
+   "phase": 1.5,
+   "tint": [
+    0.52,
+    0.5,
+    0.46
+   ],
+   "name": "깨어난 사람",
+   "after": "m19_rope&!later:q_m19",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    71.61,
+    -61.29
+   ],
+   "body": "npc_f",
+   "anim": "idle",
+   "face": 102.5,
+   "h": 1.8,
+   "phase": 1.8,
+   "tint": [
+    0.44,
+    0.43,
+    0.42
+   ],
+   "name": "깨어난 사람",
+   "after": "m19_rope&!later:q_m19",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    73.11,
+    -60.39
+   ],
+   "body": "npc_m2",
+   "anim": "look_around",
+   "face": 106.3,
+   "h": 1.8,
+   "phase": 2.1,
+   "tint": [
+    0.48,
+    0.44,
+    0.4
+   ],
+   "name": "깨어난 사람",
+   "after": "m19_rope&!later:q_m19",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    74.61,
+    -59.49
+   ],
+   "body": "npc_f3",
+   "anim": "tired",
+   "face": 110.1,
+   "h": 1.8,
+   "phase": 2.4,
+   "tint": [
+    0.46,
+    0.47,
+    0.49
+   ],
+   "name": "깨어난 사람",
+   "after": "m19_rope&!later:q_m19",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    47.15,
+    -24.66
+   ],
+   "body": "npc_m4",
+   "anim": "l_sg_cold",
+   "face": -31.0,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.5,
+    0.47,
+    0.43
+   ],
+   "name": "깨어난 사람",
+   "after": "m19_rope&!later:q_m19",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    48.65,
+    -23.76
+   ],
+   "body": "npc_f4",
+   "anim": "l_sg_rest",
+   "face": -35.2,
+   "h": 1.8,
+   "phase": 0.3,
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "깨어난 사람",
+   "after": "m19_rope&!later:q_m19",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    50.15,
+    -22.86
+   ],
+   "body": "npc_m",
+   "anim": "l_sg_gloom",
+   "face": -39.7,
+   "h": 1.8,
+   "phase": 0.6,
+   "tint": [
+    0.52,
+    0.5,
+    0.46
+   ],
+   "name": "깨어난 사람",
+   "after": "m19_rope&!later:q_m19",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    77.7,
+    -55.21
+   ],
+   "body": "npc_f3",
+   "anim": "idle",
+   "face": 121.3,
+   "h": 1.8,
+   "phase": 0.9,
+   "tint": [
+    0.44,
+    0.43,
+    0.42
+   ],
+   "name": "깨어난 사람",
+   "after": "m19_rope&!later:q_m19",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    79.2,
+    -54.31
+   ],
+   "body": "npc_m3",
+   "anim": "look_around",
+   "face": 125.8,
+   "h": 1.8,
+   "phase": 1.2,
+   "tint": [
+    0.48,
+    0.44,
+    0.4
+   ],
+   "name": "깨어난 사람",
+   "after": "m19_rope&!later:q_m19",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    80.7,
+    -53.41
+   ],
+   "body": "npc_hood",
+   "anim": "tired",
+   "face": 130.2,
+   "h": 1.8,
+   "phase": 1.5,
+   "tint": [
+    0.46,
+    0.47,
+    0.49
+   ],
+   "name": "깨어난 사람",
+   "after": "m19_rope&!later:q_m19",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    53.23,
+    -18.58
+   ],
+   "body": "npc_m",
+   "anim": "l_sg_cold",
+   "face": -53.8,
+   "h": 1.8,
+   "phase": 1.8,
+   "tint": [
+    0.5,
+    0.47,
+    0.43
+   ],
+   "name": "깨어난 사람",
+   "after": "m19_rope&!later:q_m19",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    54.73,
+    -17.68
+   ],
+   "body": "npc_f2",
+   "anim": "l_sg_rest",
+   "face": -58.4,
+   "h": 1.8,
+   "phase": 2.1,
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "깨어난 사람",
+   "after": "m19_rope&!later:q_m19",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    56.23,
+    -16.78
+   ],
+   "body": "npc_f3",
+   "anim": "l_sg_gloom",
+   "face": -63.1,
+   "h": 1.8,
+   "phase": 2.4,
+   "tint": [
+    0.52,
+    0.5,
+    0.46
+   ],
+   "name": "깨어난 사람",
+   "after": "m19_rope&!later:q_m19",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    83.78,
+    -49.12
+   ],
+   "body": "npc_hood",
+   "anim": "idle",
+   "face": 143.6,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.44,
+    0.43,
+    0.42
+   ],
+   "name": "깨어난 사람",
+   "after": "m19_rope&!later:q_m19",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    85.28,
+    -48.22
+   ],
+   "body": "npc_f",
+   "anim": "look_around",
+   "face": 147.6,
+   "h": 1.8,
+   "phase": 0.3,
+   "tint": [
+    0.48,
+    0.44,
+    0.4
+   ],
+   "name": "깨어난 사람",
+   "after": "m19_rope&!later:q_m19",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    86.78,
+    -47.32
+   ],
+   "body": "npc_m2",
+   "anim": "tired",
+   "face": 151.4,
+   "h": 1.8,
+   "phase": 0.6,
+   "tint": [
+    0.46,
+    0.47,
+    0.49
+   ],
+   "name": "깨어난 사람",
+   "after": "m19_rope&!later:q_m19",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    59.31,
+    -12.5
+   ],
+   "body": "npc_f3",
+   "anim": "l_sg_cold",
+   "face": -74.1,
+   "h": 1.8,
+   "phase": 0.9,
+   "tint": [
+    0.5,
+    0.47,
+    0.43
+   ],
+   "name": "깨어난 사람",
+   "after": "m19_rope&!later:q_m19",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    60.81,
+    -11.6
+   ],
+   "body": "npc_m4",
+   "anim": "l_sg_rest",
+   "face": -78.0,
+   "h": 1.8,
+   "phase": 1.2,
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "깨어난 사람",
+   "after": "m19_rope&!later:q_m19",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    62.31,
+    -10.7
+   ],
+   "body": "npc_f4",
+   "anim": "l_sg_gloom",
+   "face": -81.7,
+   "h": 1.8,
+   "phase": 1.5,
+   "tint": [
+    0.52,
+    0.5,
+    0.46
+   ],
+   "name": "깨어난 사람",
+   "after": "m19_rope&!later:q_m19",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    89.86,
+    -43.04
+   ],
+   "body": "npc_m2",
+   "anim": "idle",
+   "face": 163.6,
+   "h": 1.8,
+   "phase": 1.8,
+   "tint": [
+    0.44,
+    0.43,
+    0.42
+   ],
+   "name": "깨어난 사람",
+   "after": "m19_rope&!later:q_m19",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    91.36,
+    -42.14
+   ],
+   "body": "npc_f3",
+   "anim": "look_around",
+   "face": 166.4,
+   "h": 1.8,
+   "phase": 2.1,
+   "tint": [
+    0.48,
+    0.44,
+    0.4
+   ],
+   "name": "깨어난 사람",
+   "after": "m19_rope&!later:q_m19",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    92.86,
+    -41.24
+   ],
+   "body": "npc_m3",
+   "anim": "tired",
+   "face": 169.0,
+   "h": 1.8,
+   "phase": 2.4,
+   "tint": [
+    0.46,
+    0.47,
+    0.49
+   ],
+   "name": "깨어난 사람",
+   "after": "m19_rope&!later:q_m19",
+   "wild": 1
   }
  ],
  "doors": [],

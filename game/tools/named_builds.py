@@ -49,6 +49,12 @@ BUILDS = {
     "bw_harok": dict(wide=1.16, tall=1.1, chest=1.28, hunch=-8, shoulder=0.08, skull=0.84),                             # 가슴을 내민 대장
     "bw_wind": dict(wide=0.9, tall=1.12, hunch=22, cock=20, skull=1.06),                                                # 태엽 풀린 인형처럼 꺾인 고개
     # 무너진 룬 광산
+    # 빛 결정 숲
+    # 사슬 황무지
+    "gard": dict(wide=1.2, tall=1.06, chest=1.3, belly=1.16, hunch=2, shoulder=0.08, shrug=0.02, skull=0.88),              # 배를 내밀고 버티고 선 두꺼운 몸
+    "oslan": dict(wide=1.12, tall=1.08, chest=1.16, belly=1.04, hunch=0, shoulder=0.05, shrug=0.01, skull=0.94),                 # 서른 해 문 앞에 곧게 선 몸
+    "madin": dict(wide=0.94, tall=1.04, chest=1.06, belly=0.94, hunch=24, side=4, chin=-6, shoulder=0.04, skull=0.94),      # 물자루에 눌려 굽은 마른 몸
+    "even": dict(wide=0.9, tall=1.08, chest=1.04, belly=0.9, hunch=14, side=5, chin=6, shoulder=0.03, skull=0.94),       # 숲에서 여러 해 산 마른 몸, 피리 쪽으로 기움
     # 가라앉은 룬 공방
     "vt_seven": dict(wide=1.1, tall=1.1, chest=1.14, hunch=-10, chin=4, shoulder=0.05, skull=0.9),                      # 팔백 년을 꼿꼿이 선 몸
 }
@@ -63,6 +69,10 @@ GEAR = {
     "bw_gnaw": ("miner", "pick"), "bw_well": ("bucket", "drawhook"), "bw_seon": ("plume", ""), "bw_torv": ("furcap", "axe"),
     "bw_lian": ("arrows", ""), "bw_deed": ("deedbox", "stamp"), "bw_order": ("folded", ""), "bw_harok": ("crest", "maul"), "bw_wind": ("key", ""),
     "vt_seven": ("permit", "doorbar"),
+    "even": ("wolfhood", "bonepipe"),
+    "oslan": ("knockercrown", "gatebeam"),
+    "madin": ("wethood", "rakehook"),
+    "gard": ("goldjaw", "brandpole"),
 }
 
 # 같은 몸 틀(옷·결정이 돋은 자리)이 한곳에 몰리지 않게 옮긴 사람
@@ -84,7 +94,7 @@ BODIES = {
 SIZE = {"minor": 1.4, "named": 1.48, "mid": 1.56}
 BIG = ("brute", "warden", "beast_alpha", "carrion_crow", "levy_chief", "levy_draw")
 # 위에서 내려다보면 등짐이 몸을 다 덮던 사람들: 등뼈를 가운데로 줄이는 배율
-PACK = {"logs": 0.62, "planks": 0.7, "bucket": 0.72, "horn": 0.74, "scales": 0.76, "scrap": 0.76, "plates": 0.86, "ledger": 0.76, "props": 0.8,
+PACK = {"chaindrum": 0.9, "gatekeys": 1.0, "waterskins": 0.86, "logs": 0.62, "planks": 0.7, "bucket": 0.72, "horn": 0.74, "scales": 0.76, "scrap": 0.76, "plates": 0.86, "ledger": 0.76, "props": 0.8,
         "millstone": 0.66, "crowpole": 0.8, "standard": 0.84, "yoke": 0.84, "candles": 0.84, "shackles": 0.74, "quarry": 0.84}
 
 
@@ -99,6 +109,10 @@ HEARTS = {
     "bw_rok": ["riposte", "c", 0.24], "bw_hana": ["sweep", "c", 0.24], "bw_berka": ["bladewind", "c", 0.28], "bw_well": ["sweep", "c", 0.24], "bw_oth": ["hunt", "c", 0.24],
     "bw_scrap": ["endure", "c", 0.26], "bw_deed": ["echo", "c", 0.30], "bw_seon": ["awaken", "c", 0.24], "bw_torv": ["lamp", "c", 0.24], "bw_lian": ["chain", "c", 0.24],
     "bw_order": ["awaken", "c", 0.26], "bw_harok": ["endure", "c", 0.30], "bw_gnaw": ["gust", "c", 0.26], "bw_wind": ["gust", "c", 0.30],
+    "even": ["chain", "c", 0.2],
+    "oslan": ["endure", "c", 0.28],
+    "madin": ["sweep", "c", 0.24],
+    "gard": ["chain", "c", 0.28],
 }
 
 
@@ -131,7 +145,7 @@ def main():
         foes[k]["heart"] = [rune, *SPOTS[at], size]
     for k, f in foes.items():
         if k in BUILDS and f["kind"] not in BIG:   # 뒤에 더한 사람(named_wanderers·named_deep)은 제 크기를 따로 갖는다
-            f["scale"] = SIZE[f["tier"]]
+            f["scale"] = SIZE[f["tier"]] if k != "oslan" else 1.66   # 막 끝의 왕
         if f.get("relic") in PACK:   # 냄비(pot)는 두 사람이 달리 져서 balance에서 따로
             f["relic_fit"] = [0.0, 0.0, PACK[f["relic"]]]
     BAL.write_text(json.dumps(bal, ensure_ascii=False, indent=2) + ("\n" if BAL.read_text().endswith("\n") else ""))

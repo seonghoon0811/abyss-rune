@@ -12,10 +12,15 @@ extends RefCounted
 ##    어미는 목소리가 나지 않은 쪽에서 솟는다.
 ##  결정 포식자(crystal_predator): 씹어 먹은 껍질(cfg.eat) — 방에 선 결정 기둥을 먹으면 껍질이 한 겹 늘어 덜 아프고,
 ##    돌진이 기둥에 부딪히면 기둥이 깨지며 껍질이 벗겨지고 휘청인다.
+##  뿌리의 어미 짐승(root_mother): 새끼가 우는 자리(cfg.brood) — 뿌리 기둥 넷과 그 뒤에 숨은 새끼 셋. 새끼 가까이 가면 그 새끼가 울고, 어미는
+##    하던 차례를 접고 그리로 달려든다. 사이에 선 기둥을 받으면 주저앉는다. 기둥은 두 번 받으면 부러진다. 새끼는 맞지도 다치지도 않는다.
 ##  오르엔(lampkeeper): 등지기의 순번(cfg.rounds) — 뜰의 등(소품 snuff)을 문 쪽부터 시계 방향으로 하나씩 끄러 다닌다. 끌 때마다 거둔 빛이
 ##    등 틀에 쌓여 「거둔 빛 쏟기」의 겹이 는다. 켜진 등(과 셋째 단계에 내려놓은 틀) 곁에서는 더 아프게 맞는다. 끈 등 곁에 서 있으면 다시 켜지고,
 ##    그러면 그는 순번이 어긋난 것을 못 견뎌 그 등부터 다시 끄러 돌아간다.
 ##  빚 받는 네드(ned): 부른 액수의 끝자리만큼 화살이 온다. 촛농 사제(wax): 촛농이 굳으면 밟아도 되고 적의 탄을 막는다.
+##  기단의 수호자(cathedral_guardian): 벽화의 차례(cfg.plinth) — 바닥은 여섯 칸이고 칸은 정해진 쪽으로 차례로 터진다. 막 터진 칸으로
+##    need번 잇달아 따라 들어가면(다음 칸이 터질 때 그 앞 칸에 서 있으면) 고리 하나가 어긋나 내려앉고 수호자가 무릎을 꿇는다.
+##    여러 칸 기술과 겹겹이 꺼지는 기술은 늘 싸움 자리의 한가운데(표식 plinth_arena, 없으면 제자리)를 축으로 한다.
 ##    세운 문짝 — 셋째 단계에서 문짝을 바닥에 세운다(판정 tag plant). 앞이 열리는 대신, 평생 지킨 문짝 쪽으로는 빗장을 휘두르지 않는다
 ##    (판정 away = "leaf"). 여태 칼을 막던 것이 이제 피할 자리가 된다.
 ## 지도에 표식이 없으면 그 부분은 조용히 쉰다(같은 보스를 다른 곳에 세워도 싸움은 된다).
@@ -40,6 +45,10 @@ var veins: Array[Vector2] = []       ## 광맥 기둥 자리(모르크)
 var _echo_i := 0
 const VEINS := 6                     ## 방 안에 세울 수 있는 기둥 수
 var vein_up: Array[bool] = []        ## 아직 서 있나(결정 포식자가 먹거나 들이받으면 false)
+var vein_left: Array[int] = []       ## 몇 번 더 받으면 부러지나(어미의 뿌리 기둥)
+var cubs: Array[Vector2] = []        ## 새끼가 웅크린 자리
+var cry := -1                        ## 지금 우는 새끼(-1 = 없음). 어미가 달려들기 시작하면 그친다
+var _cry_cd := 0.0
 var _jam_at := -1                    ## 이번 바퀴에 이미 한 칸을 뺐나(그 바퀴 번호)
 var _jam_n := 0
 var quiet := Vector2.INF             ## 어미가 솟을 자리(목소리의 반대쪽)
@@ -52,6 +61,10 @@ var frame_at := Vector2.INF          ## 내려놓은 등 틀
 var _relight := 0.0
 var _relight_i := -1
 var _fix_n := 0
+var hub := Vector2.INF               ## 싸움 자리의 한가운데(기단의 수호자)
+var panel := -1                      ## 막 터진 칸(-1 = 차례가 돌고 있지 않다)
+var panel_n := 0                     ## 잇달아 따라 들어간 횟수
+var rings_down := 0                  ## 이 싸움에서 고리를 내려앉힌 횟수
 var _w: World
 var _said_phase := 1
 var _done := false
@@ -78,7 +91,12 @@ func load_map(w: World) -> void:
 		covers.append({"id": str(mk["id"]), "pos": MapDef.marker_pos(mk), "yaw": deg_to_rad(float(mk.get("yaw", 0.0))),
 			"l": float(mk.get("l", 3.2)), "w": float(mk.get("w", 0.9)), "hits": int(mk.get("hits", 2)), "left": 0, "up": false})
 	_find_lamps()
+	hub = Vector2.INF
+	for mk in w.map.markers_of("spot"):
+		if str(mk.get("id", "")) == "plinth_arena":
+			hub = MapDef.marker_pos(mk)
 	veins.clear()
+	cubs.clear()
 	for i in VEINS:
 		w.nav.set_gate("vein_%d" % i, _leaf_shape(Vector2.ZERO), false)
 	_reset()
@@ -99,7 +117,12 @@ func _reset() -> void:
 	leaf = Vector2.INF
 	_jam_at = -1
 	_jam_n = 0
+	cry = -1
+	_cry_cd = 0.0
 	_reset_lamps()
+	panel = -1
+	panel_n = 0
+	rings_down = 0
 	_w.nav.set_gate("leaf", _leaf_shape(Vector2.ZERO), false)
 	if center != Vector2.INF:
 		_w.nav.set_gate("top_edge", _edge_shape(), false)
@@ -118,6 +141,9 @@ func post_crew(e: Enemy) -> void:
 		return
 	if rules.has("eat"):
 		_raise_veins(e, rules["eat"])
+	if rules.has("brood"):
+		_raise_veins(e, rules["brood"])
+		_post_cubs(e, rules["brood"])
 	if c.is_empty():
 		return
 	var vr := float(c["vein_r"])
@@ -157,15 +183,44 @@ func _raise_veins(e: Enemy, c: Dictionary) -> void:
 					veins.append(p)
 					break
 	vein_up.resize(veins.size())
+	vein_left.resize(veins.size())
+	vein_left.fill(int(c.get("hits", 1)))
 	for i in veins.size():
 		vein_up[i] = true
 		_w.nav.set_gate("vein_%d" % i, MapShape.make_circle(veins[i], vr, "vein", 3.0), true)
 
 
+## 새끼가 숨을 자리: 기둥 바깥, 벽 쪽(cubs = 기둥과 같은 각, cub_at = 가운데서 거리 후보).
+func _post_cubs(e: Enemy, c: Dictionary) -> void:
+	if not cubs.is_empty():
+		return
+	for a: float in c["cubs"]:
+		for r: float in c["cub_at"]:
+			var p := e.home + Vector2.LEFT.rotated(deg_to_rad(a)) * r
+			if _w.nav.walkable(p):
+				cubs.append(p)
+				break
+
+
+## 새끼 곁에 다가서면 운다 → 어미가 다음 틈에 그리로 달려든다.
+func _tick_brood(c: Dictionary, dt: float) -> void:
+	_cry_cd = maxf(_cry_cd - dt, 0.0)
+	if cry < 0 and _cry_cd <= 0.0 and _w.player.alive:
+		for i in cubs.size():
+			if _w.player.pos.distance_to(cubs[i]) < float(c["cub_r"]):
+				cry = i
+				_w.events.push(&"cub_cry", {"i": i, "pos": cubs[i], "id": boss.id})
+				break
+	if cry >= 0 and boss.state == Enemy.State.CHASE and boss.manner.pending.is_empty() and boss.manner.rouse <= 0.0:
+		boss._start_move(boss._move_def(str(c["move"])), _w)
+		cry = -1
+		_cry_cd = float(c["cd"])
+
+
 func _drop_vein(i: int, why: String) -> void:
 	vein_up[i] = false
 	_w.nav.set_gate("vein_%d" % i, _leaf_shape(Vector2.ZERO), false)
-	_w.events.push(&"vein_down", {"i": i, "pos": veins[i], "why": why})
+	_w.events.push(&"vein_down", {"i": i, "pos": veins[i], "why": why, "who": boss.kind if boss != null else ""})
 
 
 func _near_vein(p: Vector2) -> int:
@@ -212,14 +267,20 @@ func _shell(e: Enemy, n: int) -> void:
 
 ## 돌진하던 몸이 기둥에 부딪혔나.
 func try_crash(e: Enemy) -> bool:
-	if not e.move.has("crash") or not cfg.has("eat"):
+	if not e.move.has("crash") or not (cfg.has("eat") or cfg.has("brood")):
 		return false
-	var reach := float(cfg["eat"]["vein_r"]) + e.radius + 0.3
+	var c: Dictionary = cfg["eat"] if cfg.has("eat") else cfg["brood"]
+	var reach := float(c["vein_r"]) + e.radius + 0.3
 	for i in veins.size():
 		var to := veins[i] - e.pos
 		if vein_up[i] and to.length() < reach and to.dot(e.attack_dir) > 0.0:
-			_drop_vein(i, "crash")
-			_shell(e, maxi(e.shell - int(cfg["eat"]["strip"]), 0))
+			vein_left[i] -= 1
+			if vein_left[i] > 0:
+				_w.events.push(&"vein_hit", {"i": i, "pos": veins[i], "dir": e.attack_dir})
+			else:
+				_drop_vein(i, "crash")
+			if cfg.has("eat"):
+				_shell(e, maxi(e.shell - int(c["strip"]), 0))
 			e.daze("crash", float(e.move["crash"]))
 			return true
 	return false
@@ -329,6 +390,71 @@ func _tick_rounds(c: Dictionary, dt: float) -> void:
 		boss._start_move(boss._move_def("lk_snuff"), _w)
 
 
+# ------------------------------------------------------------------ 벽화의 차례
+
+## 한가운데로 간다. 돌려줌 = 지금 시작할 기술(빈 사전 = 걸어가는 중).
+func go_hub(e: Enemy, m: Dictionary) -> Dictionary:
+	if not cfg.has("plinth"):
+		return m
+	if hub == Vector2.INF:
+		hub = e.home
+	if e.pos.distance_to(hub) < float(e.manner.cfg.get("open_at", 2.4)) + 1.0:
+		e.manner.post = Vector2.INF
+		return m
+	e.manner.post = hub
+	e.manner.open(m)
+	return {}
+
+
+## 그 자리가 몇째 칸인가(0번 = 지도의 +x에서 시계 쪽으로 한 칸).
+func panel_at(p: Vector2) -> int:
+	var n := int((cfg.get("plinth", {}) as Dictionary).get("n", 6))
+	return int(fposmod((p - hub).angle(), TAU) / TAU * n) % n
+
+
+## 칸 차례 하나를 지금 사람이 선 칸에서부터 편다: panels = {way: +1 시계 쪽 · -1 반대, t0, each, lead, dmg}.
+func _panels(e: Enemy, m: Dictionary) -> Dictionary:
+	var c: Dictionary = cfg["plinth"]
+	var n := int(c["n"])
+	var p: Dictionary = m["panels"]
+	var way := int(p["way"])
+	var step := 360.0 / n
+	var first := panel_at(_w.player.pos)
+	var out := m.duplicate(true)
+	var rows: Array = []
+	for i in n:
+		var k := posmod(first + way * i, n)
+		rows.append({"t": float(p["t0"]) + float(p["each"]) * i, "lead": float(p["lead"]), "shape": "cone", "length": float(c["r"]),
+			"angle": step, "deg": step * (k + 0.5), "hub": hub, "dmg": float(p["dmg"]), "fx": "ring", "tag": "panel:%d" % k})
+	out["strikes"] = rows
+	out["look_at"] = deg_to_rad(step * (first + 0.5) - step * way)   # 몸은 첫 칸을 칠 때 한 칸만큼 돌아 그 칸을 본다
+	panel = -1
+	panel_n = 0
+	_w.events.push(&"panel_start", {"id": e.id, "first": first, "way": way, "t0": float(p["t0"]) * e.tempo, "each": float(p["each"]) * e.tempo})
+	return out
+
+
+## 칸 하나가 터졌다. 그때 사람이 바로 앞에 터진 칸에 서 있으면 한 번 따라 들어간 것이다.
+func _panel_hit(e: Enemy, k: int) -> void:
+	var c: Dictionary = cfg["plinth"]
+	var pl := _w.player
+	if panel >= 0 and pl.alive and pl.pos.distance_to(hub) <= float(c["r"]) and panel_at(pl.pos) == panel:
+		panel_n += 1
+		if rings_down < int(c["max"]):
+			_w.events.push(&"panel_step", {"id": e.id, "n": panel_n, "need": int(c["need"]), "panel": panel, "pos": pl.pos})
+	else:
+		panel_n = 0
+	panel = k
+	if panel_n < int(c["need"]) or rings_down >= int(c["max"]):
+		return
+	rings_down += 1
+	panel = -1
+	panel_n = 0
+	_w._drop_enemy_pending(e.id)
+	e.daze("order", float(c["daze"]))
+	_w.events.push(&"ring_down", {"id": e.id, "n": rings_down, "time": float(c["daze"]), "pos": e.pos})
+
+
 func crew_of() -> Array[Enemy]:
 	var out: Array[Enemy] = []
 	for o in _w.enemies:
@@ -418,6 +544,8 @@ func tick(dt: float) -> void:
 		_tick_queue(cfg["queue"])
 	if cfg.has("rounds"):
 		_tick_rounds(cfg["rounds"], dt)
+	if cfg.has("brood"):
+		_tick_brood(cfg["brood"], dt)
 
 
 ## 목소리: 사람을 가운데 두고 n쪽에서 부르고, 남은 한쪽을 quiet로 정한다. 솟을 수 있는 바닥이 있는 방향만 고른다.
@@ -496,7 +624,9 @@ func _tick_bell() -> void:
 
 ## 이 적의 대사는 규칙이 맡는다(집단 공통 대사를 겹쳐 하지 않게).
 func speaks_for(e: Enemy) -> bool:
-	return e.rank == "boss" and e == boss and cfg.has("say")
+	if e.rank != "boss":
+		return false
+	return ((_w.data.section("boss")["rules"] as Dictionary).get(e.kind, {}) as Dictionary).has("say")   # 알아챈 그 순간에는 아직 boss가 비어 있다
 
 
 func _say(when: String) -> void:
@@ -509,6 +639,14 @@ func _say(when: String) -> void:
 func shape_move(e: Enemy, m: Dictionary) -> Dictionary:
 	if str(m.get("volley", "")) != "":
 		return _volley(e, m)
+	if m.has("hub") and hub != Vector2.INF and cfg.has("plinth"):
+		if m.has("panels"):
+			return _panels(e, m)
+		var h := m.duplicate(true)
+		for st: Dictionary in h["strikes"]:
+			if st.has("hub"):
+				st["hub"] = hub
+		return h
 	if m.has("spill"):   # 거둔 빛만큼만 쏟는다(적어도 한 겹)
 		var c := m.duplicate(true)
 		var n := clampi(light, 1, (c["strikes"] as Array).size())
@@ -577,7 +715,9 @@ func _drop_cover(c: Dictionary) -> void:
 
 ## 판정이 떨어진 순간(World._resolve_order가 부름).
 func on_strike(e: Enemy, o: Dictionary) -> void:
-	if str(o.get("tag", "")) == "edge" and not fallen and center != Vector2.INF:
+	if str(o.get("tag", "")).begins_with("panel:") and e != null and e == boss and e.state == Enemy.State.MOVE:
+		_panel_hit(e, int(str(o["tag"]).get_slice(":", 1)))
+	elif str(o.get("tag", "")) == "edge" and not fallen and center != Vector2.INF:
 		_fall(e)
 	elif str(o.get("tag", "")) == "plant" and leaf == Vector2.INF:
 		_plant(e, o)

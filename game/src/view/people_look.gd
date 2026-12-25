@@ -99,12 +99,29 @@ static func wear(model: Node3D, skeleton: Skeleton3D, who: String, dye := Color.
 const FACES := {
 	"raider_mh": ["e_raider_b", "e_raider_c", "e_raider_f"], "slaver_mh": ["e_slaver_b"], "foe_xbow": ["e_xbow_b"],
 	"foe_levy_shield": ["e_shield_b", "e_shield_c"], "foe_levy_bow": ["e_bow_b"], "foe_levy_catch": ["e_catch_b"],
+	"foe_crown_shield": ["e_crownsh_b"], "foe_crown_spear": ["e_crownsp_b"], "foe_crown_bow": ["e_crownbw_b"],
 	"foe_levy_draw": [], "foe_levy_chief": ["e_chief_b"], "foe_levy_clerk": [],
 }
 
 
 static func is_ours(mat: String) -> bool:
 	return mat.begins_with("ppl_") or mat.begins_with("head_") or mat.begins_with("skin_") or mat.begins_with("hair_")
+
+
+## 사람 적의 몸을 마을 사람 한 명의 살과 옷으로 갈아입힌다.
+static func dress_as(model: Node3D, who: String) -> void:
+	_load(who)
+	for n: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.skin == null:
+			continue
+		for i in mi.mesh.get_surface_count():
+			mi.set_surface_override_material(i, null)
+		mi.mesh = _parts[who][0]
+		mi.skin = _parts[who][1]
+		mi.lod_bias = 0.6
+		for i in mi.mesh.get_surface_count():
+			mi.set_surface_override_material(i, _mat(mi.mesh.surface_get_material(i).resource_name))
 
 
 ## face번째 얼굴로 입힌다. 손에 든 것·등에 진 것의 재질은 몸 glb의 것을 이름으로 찾아 그대로 쓴다.

@@ -12864,6 +12864,27 @@
    ],
    "r": 2.8,
    "name": "승강 장치"
+  },
+  {
+   "id": "cog_lift",
+   "type": "interact",
+   "what": "remains",
+   "text": "감개가 천천히 돌기 시작했다. 판이 흔들리고 위쪽 어둠에서 사슬이 내려온다",
+   "at": [
+    305.4,
+    888.6
+   ],
+   "yaw": 45,
+   "name": "승강 장치 손잡이",
+   "flag": "cog_lift",
+   "after": "q_m11",
+   "need": "m12b_open",
+   "say": "손잡이가 꿈쩍도 안 한다. 용광로의 힘과 저수조의 물이 다 있어야 돈다",
+   "block": 0,
+   "wide": 1.0,
+   "verb": "손잡이 당기기",
+   "look": "none",
+   "sound": "world/rune_window"
   }
  ],
  "zones": [
@@ -32921,6 +32942,182 @@
    ],
    "yaw": 97.8,
    "w": 1.19
+  },
+  {
+   "m": "cg_plate",
+   "at": [
+    292.0,
+    892.0
+   ],
+   "yaw": 0,
+   "after": "cog_lift",
+   "glow": [
+    2.4,
+    4.0,
+    30.0,
+    "rune"
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    300.6,
+    903.0
+   ],
+   "body": "npc_f3",
+   "anim": "idle",
+   "face": -127.2,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "look_around"
+   ],
+   "tint": [
+    0.62,
+    0.5,
+    0.36
+   ],
+   "name": "바사",
+   "after": "m12b_boss&!m13_will",
+   "talk": "basa_lift",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    303.4,
+    900.8
+   ],
+   "body": "npc_elder",
+   "anim": "tired",
+   "face": -143.1,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.5,
+    0.47,
+    0.42
+   ],
+   "name": "늙은 발굴꾼",
+   "after": "m12b_boss&!q_m12b",
+   "talk": "digger_lift",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    290.0,
+    905.0
+   ],
+   "body": "npc_f3",
+   "anim": "l_sg_rest",
+   "face": -76.0,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "다리를 다친 발굴꾼",
+   "after": "cog_lift",
+   "wild": 1
+  },
+  {
+   "m": "traveler_pack",
+   "at": [
+    289.1,
+    905.8
+   ],
+   "yaw": 0,
+   "after": "cog_lift"
+  },
+  {
+   "m": "npc",
+   "at": [
+    287.6,
+    902.4
+   ],
+   "body": "npc_f3",
+   "anim": "l_sg_gloom",
+   "face": -60.1,
+   "h": 1.8,
+   "phase": 0.5,
+   "tint": [
+    0.44,
+    0.43,
+    0.42
+   ],
+   "name": "다리를 다친 발굴꾼",
+   "after": "cog_lift",
+   "wild": 1
+  },
+  {
+   "m": "traveler_pack",
+   "at": [
+    286.7,
+    903.2
+   ],
+   "yaw": 50,
+   "after": "cog_lift"
+  },
+  {
+   "m": "npc",
+   "at": [
+    294.0,
+    908.0
+   ],
+   "body": "npc_m3",
+   "anim": "l_sg_cold",
+   "face": -93.8,
+   "h": 1.8,
+   "phase": 1.0,
+   "tint": [
+    0.52,
+    0.5,
+    0.46
+   ],
+   "name": "다리를 다친 발굴꾼",
+   "after": "cog_lift",
+   "wild": 1
+  },
+  {
+   "m": "traveler_pack",
+   "at": [
+    293.1,
+    908.8
+   ],
+   "yaw": 100,
+   "after": "cog_lift"
+  },
+  {
+   "m": "npc",
+   "at": [
+    308.4,
+    898.4
+   ],
+   "body": "npc_m4",
+   "anim": "l_sg_rest",
+   "face": -160.7,
+   "h": 1.8,
+   "phase": 1.5,
+   "tint": [
+    0.48,
+    0.44,
+    0.4
+   ],
+   "name": "다리를 다친 발굴꾼",
+   "after": "cog_lift",
+   "wild": 1
+  },
+  {
+   "m": "traveler_pack",
+   "at": [
+    307.5,
+    899.2
+   ],
+   "yaw": 150,
+   "after": "cog_lift"
   }
  ],
  "rivers": [],

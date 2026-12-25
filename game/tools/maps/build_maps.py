@@ -16,6 +16,17 @@ import ash_rest
 import field_index
 import chain_maps
 import forest_maps
+import forest_story
+import chain_story
+import gate_story
+import hama_story
+import cathedral_story
+import hama_favors
+import cog_story
+import rift_story
+import seal_story
+import hut_story
+import glim_story
 import ash_west
 import field_between
 import bulwark_maps
@@ -2090,6 +2101,17 @@ def main():
         debris.vary(m)
         fit_rocks(m)
     _move_named(maps)
+    forest_story.add(maps)
+    chain_story.add(maps)
+    gate_story.add(maps)
+    hama_story.add(maps)
+    cathedral_story.add(maps)
+    hama_favors.add(maps)
+    glim_story.add(maps)
+    cog_story.add(maps)
+    rift_story.add(maps)
+    seal_story.add(maps)
+    hut_story.add(maps)
     field_index.join(maps)
     os.makedirs(OUT, exist_ok=True)
     for m in maps:

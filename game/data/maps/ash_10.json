@@ -4141,6 +4141,260 @@
      ""
     ]
    ]
+  },
+  {
+   "id": "c02_p13",
+   "type": "interact",
+   "what": "beacon",
+   "at": [
+    -352.1,
+    8.5
+   ],
+   "yaw": 45,
+   "name": "열셋째 기둥",
+   "flag": "c02_p13",
+   "need": "c02_go",
+   "say": "앞 기둥부터 차례로 건다",
+   "after": "c02_go",
+   "block": 0,
+   "wide": 0.6
+  },
+  {
+   "id": "c02_p14",
+   "type": "interact",
+   "what": "beacon",
+   "at": [
+    -379.9,
+    -21.7
+   ],
+   "yaw": 45,
+   "name": "열넷째 기둥",
+   "flag": "c02_p14",
+   "need": "c02_p13",
+   "say": "앞 기둥부터 차례로 건다",
+   "after": "c02_go",
+   "block": 0,
+   "wide": 0.6
+  },
+  {
+   "id": "c02_p15",
+   "type": "interact",
+   "what": "beacon",
+   "at": [
+    -414.3,
+    -28.6
+   ],
+   "yaw": 45,
+   "name": "열다섯째 기둥",
+   "flag": "c02_p15",
+   "need": "c02_p14",
+   "say": "앞 기둥부터 차례로 건다",
+   "after": "c02_go",
+   "block": 0,
+   "wide": 0.6
+  },
+  {
+   "id": "c02_p16",
+   "type": "interact",
+   "what": "beacon",
+   "at": [
+    -432.7,
+    -45.6
+   ],
+   "yaw": 45,
+   "name": "열여섯째 기둥",
+   "flag": "c02_p16",
+   "need": "c02_p15",
+   "say": "앞 기둥부터 차례로 건다",
+   "after": "c02_go",
+   "block": 0,
+   "wide": 0.6
+  },
+  {
+   "id": "c02_p17",
+   "type": "interact",
+   "what": "beacon",
+   "at": [
+    -473.1,
+    -42.6
+   ],
+   "yaw": 45,
+   "name": "열일곱째 기둥",
+   "flag": "c02_p17",
+   "need": "c02_p16",
+   "say": "앞 기둥부터 차례로 건다",
+   "after": "c02_go",
+   "block": 0,
+   "wide": 0.6
+  },
+  {
+   "id": "c02_p18",
+   "type": "interact",
+   "what": "beacon",
+   "at": [
+    -499.2,
+    -63.1
+   ],
+   "yaw": 45,
+   "name": "열여덟째 기둥",
+   "flag": "c02_p18",
+   "need": "c02_p17",
+   "say": "앞 기둥부터 차례로 건다",
+   "after": "c02_go",
+   "block": 0,
+   "wide": 0.6
+  },
+  {
+   "id": "c02_p19",
+   "type": "interact",
+   "what": "beacon",
+   "at": [
+    -534.7,
+    -76.8
+   ],
+   "yaw": 45,
+   "name": "열아홉째 기둥",
+   "flag": "c02_p19",
+   "need": "c02_p18",
+   "say": "앞 기둥부터 차례로 건다",
+   "after": "c02_go",
+   "block": 0,
+   "wide": 0.6,
+   "vigil": "west_last"
+  },
+  {
+   "id": "c02_b1",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    -359.1,
+    0.9
+   ],
+   "name": "뒤따라온 밤짐승",
+   "faction": "beast",
+   "need": "c02_p14&!c02_b1",
+   "flag": "c02_b1",
+   "mobs": [
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "lunger",
+     ""
+    ],
+    [
+     "lunger",
+     ""
+    ],
+    [
+     "lunger",
+     ""
+    ]
+   ],
+   "rush": 1
+  },
+  {
+   "id": "c02_b2",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    -418.9,
+    -32.9
+   ],
+   "name": "뒤따라온 밤짐승",
+   "faction": "beast",
+   "need": "c02_p16&!c02_b2",
+   "flag": "c02_b2",
+   "mobs": [
+    [
+     "beast",
+     "elite"
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "lunger",
+     ""
+    ],
+    [
+     "lunger",
+     ""
+    ],
+    [
+     "lunger",
+     ""
+    ]
+   ],
+   "rush": 1
+  },
+  {
+   "id": "c02_b3",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    -479.6,
+    -47.7
+   ],
+   "name": "뒤따라온 밤짐승",
+   "faction": "beast",
+   "need": "c02_p18&!c02_b3",
+   "flag": "c02_b3",
+   "mobs": [
+    [
+     "brute",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "lunger",
+     ""
+    ],
+    [
+     "lunger",
+     ""
+    ]
+   ],
+   "rush": 1
+  },
+  {
+   "id": "c02_man",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    -536.2,
+    -75.8
+   ],
+   "yaw": 45,
+   "name": "기둥 밑의 길잡이",
+   "text": "손목 끈을 두 번 꼬아 속으로 넣었다. 등 여섯 개가 든 자루가 빈 채로 곁에 있고, 허리의 끈은 기둥에 묶여 있다",
+   "look": "none",
+   "verb": "살펴보기",
+   "flag": "c02_man",
+   "after": "c02_p19",
+   "block": 0,
+   "wide": 0.6
   }
  ],
  "zones": [
@@ -8385,6 +8639,146 @@
    "yaw": 340.5,
    "r": 0.6,
    "h": 1.2
+  },
+  {
+   "m": "nm_watchlamp",
+   "at": [
+    -351.8,
+    8.8
+   ],
+   "yaw": 45,
+   "y": 2.1,
+   "after": "c02_p13",
+   "glow": [
+    2.2,
+    2.6,
+    13.0,
+    "ember"
+   ]
+  },
+  {
+   "m": "nm_watchlamp",
+   "at": [
+    -379.6,
+    -21.4
+   ],
+   "yaw": 45,
+   "y": 2.1,
+   "after": "c02_p14",
+   "glow": [
+    2.2,
+    2.6,
+    13.0,
+    "ember"
+   ]
+  },
+  {
+   "m": "nm_watchlamp",
+   "at": [
+    -414.0,
+    -28.3
+   ],
+   "yaw": 45,
+   "y": 2.1,
+   "after": "c02_p15",
+   "glow": [
+    2.2,
+    2.6,
+    13.0,
+    "ember"
+   ]
+  },
+  {
+   "m": "nm_watchlamp",
+   "at": [
+    -432.4,
+    -45.3
+   ],
+   "yaw": 45,
+   "y": 2.1,
+   "after": "c02_p16",
+   "glow": [
+    2.2,
+    2.6,
+    13.0,
+    "ember"
+   ]
+  },
+  {
+   "m": "nm_watchlamp",
+   "at": [
+    -472.8,
+    -42.3
+   ],
+   "yaw": 45,
+   "y": 2.1,
+   "after": "c02_p17",
+   "glow": [
+    2.2,
+    2.6,
+    13.0,
+    "ember"
+   ]
+  },
+  {
+   "m": "nm_watchlamp",
+   "at": [
+    -498.9,
+    -62.8
+   ],
+   "yaw": 45,
+   "y": 2.1,
+   "after": "c02_p18",
+   "glow": [
+    2.2,
+    2.6,
+    13.0,
+    "ember"
+   ]
+  },
+  {
+   "m": "nm_watchlamp",
+   "at": [
+    -534.4,
+    -76.5
+   ],
+   "yaw": 45,
+   "y": 2.1,
+   "after": "c02_p19",
+   "glow": [
+    2.2,
+    2.6,
+    13.0,
+    "ember"
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    -536.2,
+    -75.8
+   ],
+   "body": "npc_hood",
+   "anim": "death_a",
+   "face": 33.7,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "name": "기둥 밑의 길잡이",
+   "after": "c02_go"
+  },
+  {
+   "m": "traveler_pack",
+   "at": [
+    -537.1,
+    -77.4
+   ],
+   "yaw": 40,
+   "after": "c02_go"
   }
  ],
  "rivers": [],

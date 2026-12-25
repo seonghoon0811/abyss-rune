@@ -31411,6 +31411,285 @@
      ""
     ]
    ]
+  },
+  {
+   "id": "m14_k1",
+   "type": "interact",
+   "what": "remains",
+   "text": "세 번 감고 한 번 접은 매듭을 끊었다. 불이 꺼지고 걷던 사람들이 멈춘다",
+   "at": [
+    1227.0,
+    98.2
+   ],
+   "yaw": 45,
+   "name": "세 번 감은 매듭의 등",
+   "flag": "m14_k1",
+   "after": "m14_arin",
+   "block": 0,
+   "wide": 1.0,
+   "verb": "매듭 끊기",
+   "look": "none",
+   "sound": "world/rune_window"
+  },
+  {
+   "id": "m14_b1",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    1217.0,
+    108.0
+   ],
+   "name": "어두워진 길로 온 밤짐승",
+   "faction": "beasts",
+   "need": "m14_k1&!m14_b1",
+   "flag": "m14_b1",
+   "mobs": [
+    [
+     "beast_alpha",
+     "elite"
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ]
+   ],
+   "rush": 1,
+   "lv": 49
+  },
+  {
+   "id": "m14_k2",
+   "type": "interact",
+   "what": "remains",
+   "text": "세 번 감고 한 번 접은 매듭을 끊었다. 불이 꺼지고 걷던 사람들이 멈춘다",
+   "at": [
+    1187.0,
+    96.2
+   ],
+   "yaw": 45,
+   "name": "세 번 감은 매듭의 등",
+   "flag": "m14_k2",
+   "after": "m14_arin",
+   "block": 0,
+   "wide": 1.0,
+   "verb": "매듭 끊기",
+   "look": "none",
+   "sound": "world/rune_window"
+  },
+  {
+   "id": "m14_b2",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    1177.0,
+    106.0
+   ],
+   "name": "어두워진 길로 온 밤짐승",
+   "faction": "beasts",
+   "need": "m14_k2&!m14_b2",
+   "flag": "m14_b2",
+   "mobs": [
+    [
+     "beast_alpha",
+     "elite"
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "rift_beast",
+     "elite"
+    ]
+   ],
+   "rush": 1,
+   "lv": 49
+  },
+  {
+   "id": "m14_k3",
+   "type": "interact",
+   "what": "remains",
+   "text": "세 번 감고 한 번 접은 매듭을 끊었다. 불이 꺼지고 걷던 사람들이 멈춘다",
+   "at": [
+    1147.0,
+    94.2
+   ],
+   "yaw": 45,
+   "name": "세 번 감은 매듭의 등",
+   "flag": "m14_k3",
+   "after": "m14_arin",
+   "block": 0,
+   "wide": 1.0,
+   "verb": "매듭 끊기",
+   "look": "none",
+   "sound": "world/rune_window"
+  },
+  {
+   "id": "m14_b3",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    1137.0,
+    104.0
+   ],
+   "name": "어두워진 길로 온 밤짐승",
+   "faction": "beasts",
+   "need": "m14_k3&!m14_b3",
+   "flag": "m14_b3",
+   "mobs": [
+    [
+     "beast_alpha",
+     "elite"
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "rift_beast",
+     "elite"
+    ],
+    [
+     "rift_beast",
+     "elite"
+    ]
+   ],
+   "rush": 1,
+   "lv": 49
+  },
+  {
+   "id": "s25_roof",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    1289.6,
+    113.4
+   ],
+   "name": "빈집에 든 밤짐승",
+   "faction": "beasts",
+   "need": "s25_ask&!s25_roof",
+   "flag": "s25_roof",
+   "mobs": [
+    [
+     "beast_alpha",
+     "elite"
+    ],
+    [
+     "beast_alpha",
+     "elite"
+    ],
+    [
+     "rift_beast",
+     "elite"
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ]
+   ],
+   "rush": 1,
+   "lv": 53
+  },
+  {
+   "id": "s25_wick",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    1301.4,
+    119.6
+   ],
+   "yaw": 45,
+   "name": "키난이 꼰 심지",
+   "text": "실이 마흔한 올이다. 앞치마의 파란 실, 장갑의 털실, 아이 옷의 노란 실. 마흔 올은 끝이 까맣고 한 올만 희다",
+   "look": "none",
+   "verb": "심지 풀기",
+   "flag": "s25_wick",
+   "after": "s25_roof",
+   "block": 0,
+   "wide": 1.0
+  },
+  {
+   "id": "s25_fire",
+   "type": "interact",
+   "what": "beacon",
+   "at": [
+    1299.8,
+    122.0
+   ],
+   "yaw": 45,
+   "name": "새 심지의 등",
+   "flag": "s25_fire",
+   "after": "s25_hair",
+   "block": 0,
+   "wide": 1.0,
+   "vigil": "late_wick"
   }
  ],
  "zones": [
@@ -33834,7 +34113,8 @@
     1290.17,
     121.3,
     0
-   ]
+   ],
+   "until": "m14_arin"
   },
   {
    "m": "st_well",
@@ -33967,7 +34247,8 @@
     "q_s03": [
      "밝다. 밝으니까 거미줄이 다 보이네."
     ]
-   }
+   },
+   "until": "m14_arin"
   },
   {
    "m": "npc",
@@ -33990,7 +34271,8 @@
    "talk": "nor",
    "lines": [
     "열둘, 열셋. 이건 금 갔고."
-   ]
+   ],
+   "until": "m14_arin"
   },
   {
    "m": "npc",
@@ -34016,7 +34298,8 @@
    "talk": "vena",
    "lines": [
     "아직 쇳내는 안 나네."
-   ]
+   ],
+   "until": "m14_arin"
   },
   {
    "m": "npc",
@@ -34047,7 +34330,8 @@
     "s03_told": [
      "바람 드는 쪽부터."
     ]
-   }
+   },
+   "until": "m14_arin"
   },
   {
    "m": "npc",
@@ -34085,7 +34369,8 @@
     0.52,
     0.58
    ],
-   "who": "kinan"
+   "who": "kinan",
+   "until": "m14_arin"
   },
   {
    "m": "npc",
@@ -34120,7 +34405,8 @@
      110.6,
      153.4
     ]
-   ]
+   ],
+   "until": "m14_arin"
   },
   {
    "m": "npc",
@@ -34146,7 +34432,8 @@
     "q_s03": [
      "화로가 살아나니 기름을 절반만 써도 돼."
     ]
-   }
+   },
+   "until": "m14_arin"
   },
   {
    "m": "npc",
@@ -34170,7 +34457,8 @@
    ],
    "lines": [
     "어제도 여섯이었어. 네가 잘못 셌지."
-   ]
+   ],
+   "until": "m14_arin"
   },
   {
    "m": "npc",
@@ -34194,7 +34482,8 @@
    ],
    "lines": [
     "싸우지 말고 따르기나 해. 다리 아프다."
-   ]
+   ],
+   "until": "m14_arin"
   },
   {
    "m": "npc",
@@ -34219,7 +34508,8 @@
    ],
    "lines": [
     "우리 집은 한 국자면 돼. 일찍 자니까."
-   ]
+   ],
+   "until": "m14_arin"
   },
   {
    "m": "npc",
@@ -34243,7 +34533,8 @@
    ],
    "lines": [
     "순무 자루가 하나 비네. 애들이 또 가져갔나."
-   ]
+   ],
+   "until": "m14_arin"
   },
   {
    "m": "npc",
@@ -34270,7 +34561,8 @@
     1.9,
     3.0,
     0.0
-   ]
+   ],
+   "until": "m14_arin"
   },
   {
    "m": "npc",
@@ -34297,7 +34589,8 @@
     1.9,
     3.0,
     2.4
-   ]
+   ],
+   "until": "m14_arin"
   },
   {
    "m": "npc",
@@ -34320,7 +34613,8 @@
    "after": "q_s03",
    "lines": [
     "여기까지 밝아진 게 얼마 만이야. 뭐든 심어야지."
-   ]
+   ],
+   "until": "m14_arin"
   },
   {
    "m": "npc",
@@ -34363,7 +34657,8 @@
      105.9,
      168.7
     ]
-   ]
+   ],
+   "until": "m14_arin"
   },
   {
    "m": "npc",
@@ -34388,7 +34683,8 @@
    "after": "q_s03",
    "lines": [
     "고원 불이 여기서도 보여."
-   ]
+   ],
+   "until": "m14_arin"
   },
   {
    "m": "npc",
@@ -34415,7 +34711,8 @@
    "talk": "marel",
    "lines": [
     "또 풀렸네, 이 심지."
-   ]
+   ],
+   "until": "m14_arin"
   },
   {
    "m": "npc",
@@ -34442,7 +34739,8 @@
    "talk": "silent_home",
    "lines": [
     "안 꺼졌고."
-   ]
+   ],
+   "until": "m14_arin"
   },
   {
    "m": "st_house_round",
@@ -84640,6 +84938,559 @@
     250.3
    ],
    "yaw": 45
+  },
+  {
+   "m": "ab_lamppost",
+   "at": [
+    1226.0,
+    97.0
+   ],
+   "yaw": 45,
+   "after": "m14_arin&!m14_k1",
+   "glow": [
+    3.0,
+    6.0,
+    24.0,
+    "ember"
+   ],
+   "r": 0.35,
+   "h": 3.0
+  },
+  {
+   "m": "ab_lamppost",
+   "at": [
+    1226.0,
+    97.0
+   ],
+   "yaw": 45,
+   "after": "m14_k1&!later:q_m14",
+   "r": 0.35,
+   "h": 3.0
+  },
+  {
+   "m": "npc",
+   "at": [
+    1239.0,
+    102.0
+   ],
+   "body": "npc_f",
+   "anim": "idle",
+   "face": 180.0,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.46,
+    0.47,
+    0.49
+   ],
+   "name": "길에서 자던 사람",
+   "after": "m14_arin&!later:q_m14",
+   "wild": 1,
+   "walks": [
+    {
+     "on": "m14_see",
+     "wait": 0.3,
+     "path": [
+      [
+       1205.0,
+       101.4
+      ]
+     ],
+     "face": 180,
+     "anim": "idle",
+     "halt": "m14_k1",
+     "still": "l_sg_cold"
+    }
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    1242.4,
+    103.6
+   ],
+   "body": "npc_m2",
+   "anim": "idle",
+   "face": 180.0,
+   "h": 1.8,
+   "phase": 0.4,
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "길에서 자던 사람",
+   "after": "m14_arin&!later:q_m14",
+   "wild": 1,
+   "walks": [
+    {
+     "on": "m14_see",
+     "wait": 1.0,
+     "path": [
+      [
+       1207.4,
+       103.0
+      ]
+     ],
+     "face": 180,
+     "anim": "idle",
+     "halt": "m14_k1",
+     "still": "l_sg_gloom"
+    }
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    1245.8,
+    102.0
+   ],
+   "body": "npc_f3",
+   "anim": "idle",
+   "face": 180.0,
+   "h": 1.8,
+   "phase": 0.8,
+   "tint": [
+    0.44,
+    0.43,
+    0.42
+   ],
+   "name": "길에서 자던 사람",
+   "after": "m14_arin&!later:q_m14",
+   "wild": 1,
+   "walks": [
+    {
+     "on": "m14_see",
+     "wait": 1.7,
+     "path": [
+      [
+       1209.8,
+       101.4
+      ]
+     ],
+     "face": 180,
+     "anim": "idle",
+     "halt": "m14_k1",
+     "still": "l_sg_rest"
+    }
+   ]
+  },
+  {
+   "m": "ab_lamppost",
+   "at": [
+    1186.0,
+    95.0
+   ],
+   "yaw": 45,
+   "after": "m14_arin&!m14_k2",
+   "glow": [
+    3.0,
+    6.0,
+    24.0,
+    "ember"
+   ],
+   "r": 0.35,
+   "h": 3.0
+  },
+  {
+   "m": "ab_lamppost",
+   "at": [
+    1186.0,
+    95.0
+   ],
+   "yaw": 45,
+   "after": "m14_k2&!later:q_m14",
+   "r": 0.35,
+   "h": 3.0
+  },
+  {
+   "m": "npc",
+   "at": [
+    1199.0,
+    100.0
+   ],
+   "body": "npc_f4",
+   "anim": "idle",
+   "face": 180.0,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "길에서 자던 사람",
+   "after": "m14_arin&!later:q_m14",
+   "wild": 1,
+   "walks": [
+    {
+     "on": "m14_see",
+     "wait": 0.3,
+     "path": [
+      [
+       1165.0,
+       99.4
+      ]
+     ],
+     "face": 180,
+     "anim": "idle",
+     "halt": "m14_k2",
+     "still": "l_sg_cold"
+    }
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    1202.4,
+    101.6
+   ],
+   "body": "npc_m",
+   "anim": "idle",
+   "face": 180.0,
+   "h": 1.8,
+   "phase": 0.4,
+   "tint": [
+    0.44,
+    0.43,
+    0.42
+   ],
+   "name": "길에서 자던 사람",
+   "after": "m14_arin&!later:q_m14",
+   "wild": 1,
+   "walks": [
+    {
+     "on": "m14_see",
+     "wait": 1.0,
+     "path": [
+      [
+       1167.4,
+       101.0
+      ]
+     ],
+     "face": 180,
+     "anim": "idle",
+     "halt": "m14_k2",
+     "still": "l_sg_gloom"
+    }
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    1205.8,
+    100.0
+   ],
+   "body": "npc_f2",
+   "anim": "idle",
+   "face": 180.0,
+   "h": 1.8,
+   "phase": 0.8,
+   "tint": [
+    0.52,
+    0.5,
+    0.46
+   ],
+   "name": "길에서 자던 사람",
+   "after": "m14_arin&!later:q_m14",
+   "wild": 1,
+   "walks": [
+    {
+     "on": "m14_see",
+     "wait": 1.7,
+     "path": [
+      [
+       1169.8,
+       99.4
+      ]
+     ],
+     "face": 180,
+     "anim": "idle",
+     "halt": "m14_k2",
+     "still": "l_sg_rest"
+    }
+   ]
+  },
+  {
+   "m": "ab_lamppost",
+   "at": [
+    1146.0,
+    93.0
+   ],
+   "yaw": 45,
+   "after": "m14_arin&!m14_k3",
+   "glow": [
+    3.0,
+    6.0,
+    24.0,
+    "ember"
+   ],
+   "r": 0.35,
+   "h": 3.0
+  },
+  {
+   "m": "ab_lamppost",
+   "at": [
+    1146.0,
+    93.0
+   ],
+   "yaw": 45,
+   "after": "m14_k3&!later:q_m14",
+   "r": 0.35,
+   "h": 3.0
+  },
+  {
+   "m": "npc",
+   "at": [
+    1159.0,
+    98.0
+   ],
+   "body": "npc_hood",
+   "anim": "idle",
+   "face": 180.0,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.44,
+    0.43,
+    0.42
+   ],
+   "name": "길에서 자던 사람",
+   "after": "m14_arin&!later:q_m14",
+   "talk": "walker_1",
+   "wild": 1,
+   "walks": [
+    {
+     "on": "m14_see",
+     "wait": 0.3,
+     "path": [
+      [
+       1125.0,
+       97.4
+      ]
+     ],
+     "face": 180,
+     "anim": "idle",
+     "halt": "m14_k3",
+     "still": "l_sg_cold"
+    }
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    1162.4,
+    99.6
+   ],
+   "body": "npc_f",
+   "anim": "idle",
+   "face": 180.0,
+   "h": 1.8,
+   "phase": 0.4,
+   "tint": [
+    0.52,
+    0.5,
+    0.46
+   ],
+   "name": "길에서 자던 사람",
+   "after": "m14_arin&!later:q_m14",
+   "wild": 1,
+   "walks": [
+    {
+     "on": "m14_see",
+     "wait": 1.0,
+     "path": [
+      [
+       1127.4,
+       99.0
+      ]
+     ],
+     "face": 180,
+     "anim": "idle",
+     "halt": "m14_k3",
+     "still": "l_sg_gloom"
+    }
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    1165.8,
+    98.0
+   ],
+   "body": "npc_m2",
+   "anim": "idle",
+   "face": 180.0,
+   "h": 1.8,
+   "phase": 0.8,
+   "tint": [
+    0.48,
+    0.44,
+    0.4
+   ],
+   "name": "길에서 자던 사람",
+   "after": "m14_arin&!later:q_m14",
+   "wild": 1,
+   "walks": [
+    {
+     "on": "m14_see",
+     "wait": 1.7,
+     "path": [
+      [
+       1129.8,
+       97.4
+      ]
+     ],
+     "face": 180,
+     "anim": "idle",
+     "halt": "m14_k3",
+     "still": "l_sg_rest"
+    }
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    1303.6,
+    116.6
+   ],
+   "body": "npc_hood",
+   "anim": "crouch",
+   "face": -144.2,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.46,
+    0.44,
+    0.42
+   ],
+   "name": "키난",
+   "after": "m14_arin&!m14_kinan",
+   "talk": "kinan_late",
+   "wild": 1
+  },
+  {
+   "m": "nm_w_bedding",
+   "at": [
+    1294.4,
+    108.2
+   ],
+   "yaw": 20,
+   "after": "m14_arin"
+  },
+  {
+   "m": "nm_w_bedding",
+   "at": [
+    1291.4,
+    109.4
+   ],
+   "yaw": 80,
+   "after": "m14_arin"
+  },
+  {
+   "m": "nm_w_bedding",
+   "at": [
+    1292.0,
+    119.6
+   ],
+   "yaw": 140,
+   "after": "m14_arin"
+  },
+  {
+   "m": "nm_w_bedding",
+   "at": [
+    1304.6,
+    120.6
+   ],
+   "yaw": 40,
+   "after": "m14_arin"
+  },
+  {
+   "m": "nm_w_bedding",
+   "at": [
+    1309.0,
+    115.6
+   ],
+   "yaw": 200,
+   "after": "m14_arin"
+  },
+  {
+   "m": "npc",
+   "at": [
+    1303.4,
+    117.6
+   ],
+   "body": "npc_f2",
+   "anim": "idle",
+   "face": 130.2,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "look_around"
+   ],
+   "tint": [
+    0.46,
+    0.47,
+    0.49
+   ],
+   "name": "아린",
+   "after": "q_m15&!s25_fire",
+   "talk": "arin_home",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    1303.4,
+    117.6
+   ],
+   "body": "npc_f2",
+   "anim": "l_sg_idle",
+   "face": 130.2,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.46,
+    0.47,
+    0.49
+   ],
+   "name": "아린",
+   "after": "s25_fire",
+   "talk": "arin_home",
+   "wild": 1
+  },
+  {
+   "m": "ash_brazier",
+   "at": [
+    1301.0,
+    121.0
+   ],
+   "yaw": 0,
+   "until": "s25_fire",
+   "r": 0.8,
+   "h": 1.0
+  },
+  {
+   "m": "ash_brazier",
+   "at": [
+    1301.0,
+    121.0
+   ],
+   "yaw": 0,
+   "after": "s25_fire",
+   "blaze": [
+    1.0,
+    0.9,
+    1.4
+   ],
+   "glow": [
+    1.6,
+    5.0,
+    20.0,
+    "ember"
+   ],
+   "r": 0.8,
+   "h": 1.0
   }
  ],
  "rivers": [

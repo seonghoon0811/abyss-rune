@@ -904,6 +904,61 @@
    ],
    "r": 2.8,
    "name": "군체의 둥근 벌집"
+  },
+  {
+   "id": "m17_swarm",
+   "type": "reward",
+   "reward": "named",
+   "at": [
+    170.4,
+    -198.7
+   ],
+   "name": "탐식 군체의 어미",
+   "faction": "rift",
+   "need": "m17_ten&!m17_swarm",
+   "flag": "m17_swarm",
+   "mobs": [
+    [
+     "rift_brute",
+     "elite"
+    ],
+    [
+     "rift_brute",
+     "elite"
+    ],
+    [
+     "rift_beast",
+     "elite"
+    ],
+    [
+     "rift_beast",
+     "elite"
+    ],
+    [
+     "shardling",
+     ""
+    ],
+    [
+     "shardling",
+     ""
+    ],
+    [
+     "shardling",
+     ""
+    ],
+    [
+     "shardling",
+     ""
+    ],
+    [
+     "shardling",
+     ""
+    ],
+    [
+     "shardling",
+     ""
+    ]
+   ]
   }
  ],
  "zones": [
@@ -2362,6 +2417,51 @@
     -52.32
    ],
    "yaw": 45
+  },
+  {
+   "m": "light_pool",
+   "at": [
+    173.4,
+    -196.7
+   ],
+   "yaw": 0,
+   "after": "m17_swarm",
+   "glow": [
+    1.6,
+    2.0,
+    14.0,
+    "ember"
+   ]
+  },
+  {
+   "m": "light_pool",
+   "at": [
+    167.8,
+    -195.3
+   ],
+   "yaw": 0,
+   "after": "m17_swarm",
+   "glow": [
+    1.6,
+    2.0,
+    14.0,
+    "ember"
+   ]
+  },
+  {
+   "m": "light_pool",
+   "at": [
+    171.0,
+    -202.3
+   ],
+   "yaw": 0,
+   "after": "m17_swarm",
+   "glow": [
+    1.6,
+    2.0,
+    14.0,
+    "ember"
+   ]
   }
  ],
  "doors": []

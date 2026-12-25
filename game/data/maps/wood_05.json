@@ -22834,6 +22834,51 @@
    ],
    "r": 2.8,
    "name": "바람 능선"
+  },
+  {
+   "id": "m05a_iben",
+   "type": "reward",
+   "reward": "named",
+   "at": [
+    -392.0,
+    -2339.0
+   ],
+   "name": "피리 부는 이벤",
+   "faction": "bridled",
+   "need": "m05a_meet&!m05a_iben",
+   "flag": "m05a_iben",
+   "stand": {
+    "cols": 5,
+    "gap": 2.2,
+    "face": 48
+   },
+   "mobs": [
+    [
+     "raider",
+     "named",
+     "even"
+    ],
+    [
+     "bridled",
+     ""
+    ],
+    [
+     "bridled",
+     ""
+    ],
+    [
+     "bridled",
+     ""
+    ],
+    [
+     "bridled",
+     ""
+    ],
+    [
+     "bridled",
+     ""
+    ]
+   ]
   }
  ],
  "zones": [
@@ -65999,6 +66044,469 @@
     -2193.69
    ],
    "yaw": 286.6
+  },
+  {
+   "m": "npc",
+   "at": [
+    -392,
+    -2339
+   ],
+   "body": "raider_mh",
+   "anim": "ie_idle",
+   "face": 52.4,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "size": 1.48,
+   "tint": [
+    0.7,
+    0.8,
+    0.62
+   ],
+   "name": "이벤",
+   "after": "m05a_dove&!m05a_meet&!m05a_iben",
+   "talk": "iben",
+   "cap": "wolfhood",
+   "held": "bonepipe",
+   "relic": "halters",
+   "set": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    -396.6,
+    -2336.6
+   ],
+   "body": "beast_bridle",
+   "anim": "z_idle",
+   "face": 43.8,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "size": 0.52,
+   "after": "m05a_dove&!m05a_meet&!m05a_iben",
+   "set": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    -398.4,
+    -2339.4
+   ],
+   "body": "beast_bridle",
+   "anim": "z_idle",
+   "face": 45.0,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.7,
+   "size": 0.52,
+   "after": "m05a_dove&!m05a_meet&!m05a_iben",
+   "set": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    -387.6,
+    -2341.6
+   ],
+   "body": "beast_bridle",
+   "anim": "z_idle",
+   "face": 61.4,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 1.4,
+   "size": 0.52,
+   "after": "m05a_dove&!m05a_meet&!m05a_iben",
+   "set": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    -390.0,
+    -2344.0
+   ],
+   "body": "beast_bridle",
+   "anim": "z_idle",
+   "face": 59.9,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 2.0999999999999996,
+   "size": 0.52,
+   "after": "m05a_dove&!m05a_meet&!m05a_iben",
+   "set": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    -394.6,
+    -2344.2
+   ],
+   "body": "beast_bridle",
+   "anim": "z_idle",
+   "face": 54.1,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 2.8,
+   "size": 0.52,
+   "after": "m05a_dove&!m05a_meet&!m05a_iben",
+   "set": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    -415.6,
+    -2332.8
+   ],
+   "body": "npc_f3",
+   "anim": "sit_ground",
+   "face": -5.3,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.52,
+    0.62,
+    0.6
+   ],
+   "name": "요린",
+   "after": "m05a_dove&!m05a_iben"
+  },
+  {
+   "m": "npc",
+   "at": [
+    -415.6,
+    -2332.8
+   ],
+   "body": "npc_f3",
+   "anim": "sit_ground",
+   "face": 15.6,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.52,
+    0.62,
+    0.6
+   ],
+   "name": "요린",
+   "after": "m05a_iben&!later:m05a_iben",
+   "talk": "yorin"
+  },
+  {
+   "m": "npc",
+   "at": [
+    -419.4,
+    -2329.6
+   ],
+   "body": "npc_m2",
+   "anim": "sit_ground",
+   "face": -7.1,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.5,
+    0.5,
+    0.46
+   ],
+   "name": "끌려온 사람",
+   "after": "m05a_dove&!m05a_iben"
+  },
+  {
+   "m": "npc",
+   "at": [
+    -419.4,
+    -2329.6
+   ],
+   "body": "npc_m2",
+   "anim": "sit_ground",
+   "face": 8.5,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.5,
+    0.5,
+    0.46
+   ],
+   "name": "끌려온 사람",
+   "after": "m05a_iben&!later:m05a_iben",
+   "lines": [
+    "내가 왜 여기 앉아 있지? 장작을 패고 있었는데."
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    -417.0,
+    -2328.2
+   ],
+   "body": "npc_m",
+   "anim": "sit_ground",
+   "face": -10.9,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.56,
+    0.5,
+    0.42
+   ],
+   "name": "끌려온 사람",
+   "after": "m05a_dove&!m05a_iben"
+  },
+  {
+   "m": "npc",
+   "at": [
+    -417.0,
+    -2328.2
+   ],
+   "body": "npc_m",
+   "anim": "sit_ground",
+   "face": 4.6,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.56,
+    0.5,
+    0.42
+   ],
+   "name": "끌려온 사람",
+   "after": "m05a_iben&!later:m05a_iben",
+   "lines": [
+    "발이, 발이 왜 이래요. 얼마나 걸은 거예요?"
+   ]
+  },
+  {
+   "m": "st_pail",
+   "at": [
+    -414.4,
+    -2334.6
+   ],
+   "yaw": 20
+  },
+  {
+   "m": "hay_rot",
+   "at": [
+    -401.5,
+    -2348.0
+   ],
+   "yaw": 20,
+   "w": 2.0
+  },
+  {
+   "m": "hay_rot",
+   "at": [
+    -384.4,
+    -2349.4
+   ],
+   "yaw": 75,
+   "w": 1.8
+  },
+  {
+   "m": "hay_rot",
+   "at": [
+    -407.2,
+    -2331.6
+   ],
+   "yaw": 130,
+   "w": 1.7
+  },
+  {
+   "m": "hay_rot",
+   "at": [
+    -379.2,
+    -2331.8
+   ],
+   "yaw": 40,
+   "w": 1.6
+  },
+  {
+   "m": "hay_rot",
+   "at": [
+    -395.0,
+    -2322.2
+   ],
+   "yaw": 100,
+   "w": 1.9
+  },
+  {
+   "m": "wd_mossbed",
+   "at": [
+    -404.4,
+    -2340.8
+   ],
+   "yaw": 0,
+   "w": 1.4
+  },
+  {
+   "m": "wd_mossbed",
+   "at": [
+    -376.4,
+    -2341.6
+   ],
+   "yaw": 60,
+   "w": 1.5
+  },
+  {
+   "m": "wd_mossbed",
+   "at": [
+    -386.4,
+    -2323.4
+   ],
+   "yaw": 140,
+   "w": 1.3
+  },
+  {
+   "m": "ht_den",
+   "at": [
+    -409.6,
+    -2323.2
+   ],
+   "yaw": 30
+  },
+  {
+   "m": "ht_den",
+   "at": [
+    -374.2,
+    -2324.6
+   ],
+   "yaw": 80
+  },
+  {
+   "m": "wd_paving",
+   "at": [
+    -382.6,
+    -2317.6
+   ],
+   "yaw": 40
+  },
+  {
+   "m": "wd_paving",
+   "at": [
+    -400.2,
+    -2316.0
+   ],
+   "yaw": 110
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    -380.6,
+    -2332.0
+   ],
+   "yaw": 0,
+   "r": 0.4,
+   "h": 1.7
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    -387.6,
+    -2324.0
+   ],
+   "yaw": 0,
+   "r": 0.4,
+   "h": 1.7
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    -400.4,
+    -2327.0
+   ],
+   "yaw": 0,
+   "r": 0.4,
+   "h": 1.7
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    -403.6,
+    -2340.0
+   ],
+   "yaw": 0,
+   "r": 0.4,
+   "h": 1.7
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    -397.6,
+    -2349.6
+   ],
+   "yaw": 0,
+   "r": 0.4,
+   "h": 1.7
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    -383.4,
+    -2347.2
+   ],
+   "yaw": 0,
+   "r": 0.4,
+   "h": 1.7
+  },
+  {
+   "m": "wd_bridle",
+   "at": [
+    -405.6,
+    -2345.4
+   ],
+   "yaw": 60,
+   "r": 1.2,
+   "h": 1.8
+  },
+  {
+   "m": "wd_bridle",
+   "at": [
+    -379.4,
+    -2343.4
+   ],
+   "yaw": 330,
+   "r": 1.2,
+   "h": 1.8
+  },
+  {
+   "m": "log_bench",
+   "at": [
+    -395.4,
+    -2344.6
+   ],
+   "yaw": 100
+  },
+  {
+   "m": "npc",
+   "at": [
+    -412.6,
+    -2329.8
+   ],
+   "body": "npc_m4",
+   "anim": "crouch",
+   "face": -152.1,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.6,
+    0.66,
+    0.52
+   ],
+   "name": "도브",
+   "after": "m05a_iben&!later:q_m05a",
+   "talk": "dove_iben"
   }
  ],
  "rivers": [],

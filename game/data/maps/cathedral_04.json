@@ -620,6 +620,235 @@
    ],
    "r": 2.8,
    "name": "고대 기단"
+  },
+  {
+   "id": "m07_r1",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    153.35,
+    83.78
+   ],
+   "yaw": 45,
+   "name": "꺼진 고대 룬",
+   "text": "룬이 켜졌다. 발밑의 판이 한 뼘 돌았다",
+   "look": "none",
+   "verb": "룬 깨우기",
+   "flag": "m07_r1",
+   "need": "m07_names",
+   "say": "위층의 이름판부터 살펴본다",
+   "after": "m07_ask",
+   "block": 0,
+   "wide": 0.8,
+   "sound": "world/rune_window"
+  },
+  {
+   "id": "m07_p1",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    141.2,
+    87.8
+   ],
+   "name": "기단을 돌보던 파수",
+   "faction": "vault",
+   "need": "m07_r1&!m07_p1",
+   "flag": "m07_p1",
+   "rush": 1,
+   "mobs": [
+    [
+     "warden",
+     "elite"
+    ],
+    [
+     "drone",
+     ""
+    ],
+    [
+     "drone",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "m07_r2",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    121.5,
+    64.27
+   ],
+   "yaw": 45,
+   "name": "꺼진 고대 룬",
+   "text": "두 번째 룬이 켜졌다. 판이 같은 쪽으로 돈다",
+   "look": "none",
+   "verb": "룬 깨우기",
+   "flag": "m07_r2",
+   "need": "m07_r1",
+   "say": "룬이 잠깐 켜졌다가 꺼졌다. 판이 거꾸로 밀린다",
+   "after": "m07_ask",
+   "block": 0,
+   "wide": 0.8,
+   "sound": "world/rune_window"
+  },
+  {
+   "id": "m07_p2",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    122.7,
+    76.5
+   ],
+   "name": "기단을 돌보던 파수",
+   "faction": "vault",
+   "need": "m07_r2&!m07_p2",
+   "flag": "m07_p2",
+   "rush": 1,
+   "mobs": [
+    [
+     "warden",
+     ""
+    ],
+    [
+     "warden",
+     ""
+    ],
+    [
+     "resonator",
+     ""
+    ],
+    [
+     "resonator",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "m07_r3",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    95.38,
+    90.39
+   ],
+   "yaw": 45,
+   "name": "꺼진 고대 룬",
+   "text": "세 번째 룬이 켜졌다. 벽 속의 금빛 줄이 이어진다",
+   "look": "none",
+   "verb": "룬 깨우기",
+   "flag": "m07_r3",
+   "need": "m07_r2",
+   "say": "룬이 잠깐 켜졌다가 꺼졌다. 판이 거꾸로 밀린다",
+   "after": "m07_ask",
+   "block": 0,
+   "wide": 0.8,
+   "sound": "world/rune_window"
+  },
+  {
+   "id": "m07_p3",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    107.6,
+    91.6
+   ],
+   "name": "기단을 돌보던 파수",
+   "faction": "vault",
+   "need": "m07_r3&!m07_p3",
+   "flag": "m07_p3",
+   "rush": 1,
+   "mobs": [
+    [
+     "warden",
+     "elite"
+    ],
+    [
+     "warden",
+     ""
+    ],
+    [
+     "drone",
+     ""
+    ],
+    [
+     "drone",
+     ""
+    ],
+    [
+     "resonator",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "m07_r4",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    114.9,
+    122.24
+   ],
+   "yaw": 45,
+   "name": "꺼진 고대 룬",
+   "text": "네 번째 룬이 켜졌다. 한가운데의 고리가 들린다",
+   "look": "none",
+   "verb": "룬 깨우기",
+   "flag": "m07_r4",
+   "need": "m07_r3",
+   "say": "룬이 잠깐 켜졌다가 꺼졌다. 판이 거꾸로 밀린다",
+   "after": "m07_ask",
+   "block": 0,
+   "wide": 0.8,
+   "sound": "world/rune_window"
+  },
+  {
+   "id": "m07_guard",
+   "type": "reward",
+   "reward": "boss",
+   "at": [
+    124.45,
+    93.34
+   ],
+   "name": "기단의 수호자",
+   "need": "m07_r4",
+   "flag": "m07_guard"
+  },
+  {
+   "id": "m07_read",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    126.15,
+    95.04
+   ],
+   "yaw": 45,
+   "name": "기단의 새김",
+   "text": "「빛을 모아 하늘로 올리는 고리. 화살표 쪽으로만 돌릴 것. 거꾸로 돌리면 하늘에 있는 것이 끌려 내려온다.」 고리가 닳은 자국은 화살표와 반대쪽으로 나 있다",
+   "look": "none",
+   "verb": "새김 읽기",
+   "flag": "m07_read",
+   "after": "m07_guard",
+   "block": 0,
+   "wide": 1.0
+  },
+  {
+   "id": "m07b_bell",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    184.13,
+    31.4
+   ],
+   "yaw": 45,
+   "name": "승강로 손잡이",
+   "text": "종추를 걸자 판이 한 번 떨렸다. 벽의 금빛 줄이 아래에서부터 켜진다",
+   "look": "none",
+   "verb": "종추 걸기",
+   "flag": "m07b_bell",
+   "after": "m07b_sera",
+   "block": 0,
+   "wide": 0.8,
+   "sound": "world/rune_window"
   }
  ],
  "zones": [
@@ -751,7 +980,8 @@
     119.38,
     62.15
    ],
-   "yaw": 45
+   "yaw": 45,
+   "until": "m07_r2"
   },
   {
    "m": "ms_deadrune",
@@ -759,7 +989,8 @@
     93.26,
     88.27
    ],
-   "yaw": 45
+   "yaw": 45,
+   "until": "m07_r3"
   },
   {
    "m": "ms_deadrune",
@@ -767,7 +998,8 @@
     112.78,
     120.11
    ],
-   "yaw": 45
+   "yaw": 45,
+   "until": "m07_r4"
   },
   {
    "m": "ms_deadrune",
@@ -775,7 +1007,8 @@
     151.23,
     81.66
    ],
-   "yaw": 45
+   "yaw": 45,
+   "until": "m07_r1"
   },
   {
    "m": "ms_lift",
@@ -1283,6 +1516,66 @@
     29.35
    ],
    "yaw": 45
+  },
+  {
+   "m": "ms_deadrune",
+   "at": [
+    151.23,
+    81.66
+   ],
+   "yaw": 45,
+   "after": "m07_r1",
+   "glow": [
+    2.2,
+    4.5,
+    16.0,
+    "rune"
+   ]
+  },
+  {
+   "m": "ms_deadrune",
+   "at": [
+    119.38,
+    62.15
+   ],
+   "yaw": 45,
+   "after": "m07_r2",
+   "glow": [
+    2.2,
+    4.5,
+    16.0,
+    "rune"
+   ]
+  },
+  {
+   "m": "ms_deadrune",
+   "at": [
+    93.26,
+    88.27
+   ],
+   "yaw": 45,
+   "after": "m07_r3",
+   "glow": [
+    2.2,
+    4.5,
+    16.0,
+    "rune"
+   ]
+  },
+  {
+   "m": "ms_deadrune",
+   "at": [
+    112.78,
+    120.11
+   ],
+   "yaw": 45,
+   "after": "m07_r4",
+   "glow": [
+    2.2,
+    4.5,
+    16.0,
+    "rune"
+   ]
   }
  ],
  "doors": [],

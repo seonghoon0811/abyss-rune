@@ -2841,7 +2841,19 @@
    "name": "뿌리 밑 새김",
    "title": "뿌리 밑 새김 탁본",
    "text": "「빛은 땅 밑으로 다니고, 우리는 그 위에 집을 지었다. 새면 막아라. 막지 못하면 떠나라.」 아래에 이름이 열둘, 마지막 이름은 새기다 말았다.",
-   "look": "stele_ledger"
+   "look": "stele_ledger",
+   "flag": "rub_root"
+  },
+  {
+   "id": "boss",
+   "type": "reward",
+   "reward": "boss",
+   "at": [
+    4.0,
+    -292.0
+   ],
+   "name": "뿌리의 어미 짐승",
+   "flag": "m05a_mother"
   }
  ],
  "zones": [

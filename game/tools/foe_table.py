@@ -90,7 +90,7 @@ def rows(b, dodge):
             yield [who, rank, m["name"], body_text(anims.get(i) or m.get("anim_claw") or m.get("anim")), shape_text(st) or "때리지 않음",
                    len(st), "" if lead is None else f"{lead:.2f}", hit(key, kind, i), i]
 
-    by_map = {"gatekeeper": "dungeon_01", "morc": "dungeon_02", "colossus": "dungeon_03", "rift_mother": "rift_01", "crystal_predator": "rift_02", "lampkeeper": "monastery_01",
+    by_map = {"gatekeeper": "dungeon_01", "morc": "dungeon_02", "colossus": "dungeon_03", "rift_mother": "rift_01", "crystal_predator": "rift_02", "lampkeeper": "monastery_01", "root_mother": "spring_01", "cathedral_guardian": "cathedral_04",
               "gatebearer": "bastion_01"}
     for k, e in en.items():
         if k.startswith("_") or k == "dummy":

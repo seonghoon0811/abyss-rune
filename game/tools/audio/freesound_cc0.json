@@ -2842,5 +2842,58 @@
    "dur": 8.44414,
    "url": "https://cdn.freesound.org/previews/368/368821_179538-hq.ogg"
   }
+ ],
+ "vo_crown_effort": [
+  {
+   "id": 481737,
+   "user": "craigsmith",
+   "title": "R15-34-Man Straining.wav",
+   "dur": 13.4627,
+   "url": "https://cdn.freesound.org/previews/481/481737_2524442-hq.ogg"
+  },
+  {
+   "id": 841313,
+   "user": "takareads",
+   "title": "strenuous_grunts",
+   "dur": 12.8877,
+   "url": "https://cdn.freesound.org/previews/841/841313_18316981-hq.ogg"
+  },
+  {
+   "id": 558489,
+   "user": "SuddenDice",
+   "title": "AS016231_Short Exertion.flac",
+   "dur": 5.84998,
+   "url": "https://cdn.freesound.org/previews/558/558489_11464399-hq.ogg"
+  },
+  {
+   "id": 558656,
+   "user": "SuddenDice",
+   "title": "AS076583_Short Exertion.flac",
+   "dur": 4.12941,
+   "url": "https://cdn.freesound.org/previews/558/558656_11464399-hq.ogg"
+  }
+ ],
+ "vo_crown_hurt": [
+  {
+   "id": 564253,
+   "user": "beavis_and_butthead_fan_2001",
+   "title": "Grunting/Agony for use in a film",
+   "dur": 12.1766,
+   "url": "https://cdn.freesound.org/previews/564/564253_12675039-hq.ogg"
+  },
+  {
+   "id": 803168,
+   "user": "salemaudio",
+   "title": "Soft Male Vocal, Short Pained/Exhertion Groans - Vocal Efforts",
+   "dur": 15.4468,
+   "url": "https://cdn.freesound.org/previews/803/803168_17274093-hq.ogg"
+  },
+  {
+   "id": 171758,
+   "user": "deleted_user_2104797",
+   "title": "Groan_male_normalised.wav",
+   "dur": 4.49385,
+   "url": "https://cdn.freesound.org/previews/171/171758_2104797-hq.ogg"
+  }
  ]
 }

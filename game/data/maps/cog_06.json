@@ -15083,6 +15083,84 @@
    ],
    "r": 2.8,
    "name": "빈 이름의 홀"
+  },
+  {
+   "id": "s10b_bell",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    1435.4,
+    837.4
+   ],
+   "yaw": 45,
+   "name": "방울을 단 뼈",
+   "text": "벽에 기대앉은 뼈의 손목에 방울이 묶여 있다. 안쪽에 일곱이라고 새겨져 있다. 풀어 내자 소리가 났다",
+   "look": "none",
+   "verb": "방울 풀기",
+   "flag": "s10b_bell",
+   "after": "s10b_ask",
+   "block": 0,
+   "wide": 0.9
+  },
+  {
+   "id": "s10b_out",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    1450.0,
+    852.0
+   ],
+   "name": "방울 소리에 온 기계",
+   "faction": "vault",
+   "need": "s10b_bell&!s10b_out",
+   "flag": "s10b_out",
+   "mobs": [
+    [
+     "colossus",
+     "elite"
+    ],
+    [
+     "resonator",
+     ""
+    ],
+    [
+     "resonator",
+     ""
+    ],
+    [
+     "drone",
+     ""
+    ],
+    [
+     "drone",
+     ""
+    ],
+    [
+     "drone",
+     ""
+    ],
+    [
+     "drone",
+     ""
+    ],
+    [
+     "resonant",
+     ""
+    ],
+    [
+     "resonant",
+     ""
+    ],
+    [
+     "drone",
+     ""
+    ],
+    [
+     "resonator",
+     "elite"
+    ]
+   ],
+   "rush": 1
   }
  ],
  "zones": [
@@ -35693,6 +35771,16 @@
     799.58
    ],
    "yaw": 71.1
+  },
+  {
+   "m": "ash_huddle",
+   "at": [
+    1434.0,
+    836.0
+   ],
+   "yaw": 45,
+   "r": 0.5,
+   "h": 1.0
   }
  ],
  "rivers": [],

@@ -996,6 +996,42 @@
    ],
    "r": 2.8,
    "name": "내려앉은 쉼 방"
+  },
+  {
+   "id": "m07_names",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    133.4,
+    -139.4
+   ],
+   "yaw": 45,
+   "name": "왕들의 이름판",
+   "text": "맨 아래 줄은 서른여덟 해 전이다. 이름 옆에 「내려가심」이라고만 새겼고, 돌아온 날을 적는 칸은 비어 있다",
+   "look": "none",
+   "verb": "이름판 읽기",
+   "flag": "m07_names",
+   "after": "m07_ask",
+   "block": 0,
+   "wide": 0.8
+  },
+  {
+   "id": "m07_dial",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    140.71,
+    -13.44
+   ],
+   "yaw": 45,
+   "name": "도는 쪽을 묻는 돌",
+   "text": "「어귀의 오른쪽에서 시작해 왼쪽으로 돌 것. 하나라도 거르면 판이 거꾸로 돈다.」",
+   "look": "none",
+   "verb": "새김 읽기",
+   "flag": "m07_dial",
+   "after": "m07_ask",
+   "block": 0,
+   "wide": 0.8
   }
  ],
  "zones": [

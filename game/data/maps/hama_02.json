@@ -18810,6 +18810,69 @@
    ],
    "r": 2.8,
    "name": "첫 등탑"
+  },
+  {
+   "id": "m05f_t1",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    3211.5,
+    828.0
+   ],
+   "name": "등탑을 지키는 궁수",
+   "faction": "crown",
+   "need": "m05f_ask&!m05f_t1",
+   "flag": "m05f_t1",
+   "stand": {
+    "cols": 4,
+    "gap": 2.6,
+    "face": 45
+   },
+   "mobs": [
+    [
+     "crown_shield",
+     ""
+    ],
+    [
+     "crown_shield",
+     ""
+    ],
+    [
+     "crown_bow",
+     "elite"
+    ],
+    [
+     "crown_bow",
+     ""
+    ],
+    [
+     "crown_bow",
+     ""
+    ],
+    [
+     "crown_bow",
+     ""
+    ],
+    [
+     "crown_bow",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "m05f_fire1",
+   "type": "interact",
+   "what": "beacon",
+   "at": [
+    3208.0,
+    821.0
+   ],
+   "yaw": 45,
+   "name": "첫 등탑의 화로",
+   "flag": "hama_tower_1",
+   "after": "m05f_t1",
+   "block": 0,
+   "wide": 2.6
   }
  ],
  "zones": [
@@ -54340,6 +54403,64 @@
    ],
    "yaw": 266.6,
    "w": 1.2
+  },
+  {
+   "m": "st_stakes",
+   "at": [
+    3216.1,
+    831.0
+   ],
+   "yaw": 45,
+   "r": 0.5,
+   "h": 1.0
+  },
+  {
+   "m": "st_stakes",
+   "at": [
+    3207.1,
+    834.2
+   ],
+   "yaw": 70,
+   "r": 0.5,
+   "h": 1.0
+  },
+  {
+   "m": "npc",
+   "at": [
+    3233.5,
+    841.0
+   ],
+   "body": "npc_f3",
+   "anim": "idle",
+   "face": -146.9,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "창을 연 여자",
+   "after": "m05f_t1",
+   "talk": "window_1",
+   "walks": [
+    {
+     "on": "hama_tower_1",
+     "wait": 1.5,
+     "path": [
+      [
+       3223.5,
+       835.0
+      ],
+      [
+       3214.9,
+       827.6
+      ]
+     ],
+     "face": -136.3,
+     "anim": "look_around"
+    }
+   ]
   }
  ],
  "rivers": [],

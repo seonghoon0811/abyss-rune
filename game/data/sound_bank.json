@@ -1,7 +1,7 @@
 {
   "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
-  "count": 1281,
-  "files": 4972,
+  "count": 1376,
+  "files": 5251,
   "sounds": {
     "amb/bed/abbey": {
       "files": [
@@ -21298,6 +21298,594 @@
       "cat": "boss",
       "desc": "제7호 규정 낭독: 한 줄마다 바닥을 울리고 낮은 떨림이 퍼짐"
     },
+    "enemy/root_mother/vo_spot": {
+      "files": [
+        "res://assets/audio/enemy/root_mother/vo_spot/0.ogg",
+        "res://assets/audio/enemy/root_mother/vo_spot/1.ogg",
+        "res://assets/audio/enemy/root_mother/vo_spot/2.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 2,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "enemy_vox",
+      "desc": "어미 짐승 목소리: 땅이 울리는 낮은 경고"
+    },
+    "enemy/root_mother/vo_idle": {
+      "files": [
+        "res://assets/audio/enemy/root_mother/vo_idle/0.ogg",
+        "res://assets/audio/enemy/root_mother/vo_idle/1.ogg",
+        "res://assets/audio/enemy/root_mother/vo_idle/2.ogg",
+        "res://assets/audio/enemy/root_mother/vo_idle/3.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -4,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "enemy_vox",
+      "desc": "어미 짐승 목소리: 새끼를 달래는 낮은 숨"
+    },
+    "enemy/root_mother/vo_attack": {
+      "files": [
+        "res://assets/audio/enemy/root_mother/vo_attack/0.ogg",
+        "res://assets/audio/enemy/root_mother/vo_attack/1.ogg",
+        "res://assets/audio/enemy/root_mother/vo_attack/2.ogg",
+        "res://assets/audio/enemy/root_mother/vo_attack/3.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 1,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "enemy_vox",
+      "desc": "어미 짐승 목소리: 덤빌 때"
+    },
+    "enemy/root_mother/vo_hurt": {
+      "files": [
+        "res://assets/audio/enemy/root_mother/vo_hurt/0.ogg",
+        "res://assets/audio/enemy/root_mother/vo_hurt/1.ogg",
+        "res://assets/audio/enemy/root_mother/vo_hurt/2.ogg",
+        "res://assets/audio/enemy/root_mother/vo_hurt/3.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "enemy_vox",
+      "desc": "어미 짐승 목소리: 맞을 때"
+    },
+    "enemy/root_mother/vo_death": {
+      "files": [
+        "res://assets/audio/enemy/root_mother/vo_death/0.ogg",
+        "res://assets/audio/enemy/root_mother/vo_death/1.ogg",
+        "res://assets/audio/enemy/root_mother/vo_death/2.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 2,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "enemy_vox",
+      "desc": "어미 짐승 목소리: 무너지며 길게 빠지는 숨"
+    },
+    "enemy/root_mother/attack": {
+      "files": [
+        "res://assets/audio/enemy/root_mother/attack/0.ogg",
+        "res://assets/audio/enemy/root_mother/attack/1.ogg",
+        "res://assets/audio/enemy/root_mother/attack/2.ogg",
+        "res://assets/audio/enemy/root_mother/attack/3.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 36,
+      "cat": "enemy_act",
+      "desc": "어미 짐승 앞발: 무거운 휘두름"
+    },
+    "enemy/root_mother/step": {
+      "files": [
+        "res://assets/audio/enemy/root_mother/step/0.ogg",
+        "res://assets/audio/enemy/root_mother/step/1.ogg",
+        "res://assets/audio/enemy/root_mother/step/2.ogg",
+        "res://assets/audio/enemy/root_mother/step/3.ogg",
+        "res://assets/audio/enemy/root_mother/step/4.ogg",
+        "res://assets/audio/enemy/root_mother/step/5.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 30,
+      "cat": "foot",
+      "desc": "어미 짐승 발: 젖은 흙을 누르는 무거운 발"
+    },
+    "boss/rule_root_hit": {
+      "files": [
+        "res://assets/audio/boss/rule_root_hit/0.ogg",
+        "res://assets/audio/boss/rule_root_hit/1.ogg",
+        "res://assets/audio/boss/rule_root_hit/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 2,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "boss",
+      "desc": "어미가 뿌리 기둥을 받음: 둔한 부딪힘 → 나무가 길게 비명"
+    },
+    "boss/rule_root_break": {
+      "files": [
+        "res://assets/audio/boss/rule_root_break/0.ogg",
+        "res://assets/audio/boss/rule_root_break/1.ogg",
+        "res://assets/audio/boss/rule_root_break/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 3,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "boss",
+      "desc": "뿌리 기둥이 부러짐: 결이 터지고 토막이 쏟아짐"
+    },
+    "boss/rule_cub_cry": {
+      "files": [
+        "res://assets/audio/boss/rule_cub_cry/0.ogg",
+        "res://assets/audio/boss/rule_cub_cry/1.ogg",
+        "res://assets/audio/boss/rule_cub_cry/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 1,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 45,
+      "cat": "boss",
+      "desc": "새끼가 욺: 짧고 높은 울음 두 번"
+    },
+    "boss/move_root_paw": {
+      "files": [
+        "res://assets/audio/boss/move_root_paw/0.ogg",
+        "res://assets/audio/boss/move_root_paw/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "어미 짐승 앞발 두 번: 무거운 휘두름 → 젖은 흙이 파임"
+    },
+    "boss/move_root_rush": {
+      "files": [
+        "res://assets/audio/boss/move_root_rush/0.ogg",
+        "res://assets/audio/boss/move_root_rush/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "어미 짐승 달려들기: 낮은 울음 → 네 발이 땅을 침 → 온몸이 부딪힘"
+    },
+    "boss/move_root_spring": {
+      "files": [
+        "res://assets/audio/boss/move_root_spring/0.ogg",
+        "res://assets/audio/boss/move_root_spring/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "어미 짐승 뿌리 솟구치기: 발을 박음 → 밀 때마다 뿌리가 흙을 뚫고 솟음"
+    },
+    "boss/move_root_over": {
+      "files": [
+        "res://assets/audio/boss/move_root_over/0.ogg",
+        "res://assets/audio/boss/move_root_over/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "어미 짐승 새끼를 넘어 뛰기: 땅을 참 → 내려앉아 울림 → 되받아 쓸기"
+    },
+    "boss/move_root_curl": {
+      "files": [
+        "res://assets/audio/boss/move_root_curl/0.ogg",
+        "res://assets/audio/boss/move_root_curl/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "어미 짐승 감싸고 웅크리기: 뿌리가 조이는 소리 → 주저앉아 울림 → 펴지며 뿌리가 밀려남"
+    },
+    "boss/move_root_heave": {
+      "files": [
+        "res://assets/audio/boss/move_root_heave/0.ogg",
+        "res://assets/audio/boss/move_root_heave/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "어미 짐승 일어서서 뿌리째 밀기: 울부짖음 → 내리찍음 → 뿌리 세 줄이 내달림"
+    },
+    "boss/even_pipe_long": {
+      "files": [
+        "res://assets/audio/boss/even_pipe_long/0.ogg",
+        "res://assets/audio/boss/even_pipe_long/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.02,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 44,
+      "cat": "boss",
+      "desc": "이벤 뼈 피리: 길게 부는 한 음"
+    },
+    "boss/even_pipe_lull": {
+      "files": [
+        "res://assets/audio/boss/even_pipe_lull/0.ogg",
+        "res://assets/audio/boss/even_pipe_lull/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.02,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 44,
+      "cat": "boss",
+      "desc": "이벤 뼈 피리: 차례로 낮아지는 세 음, 끝에서 숨이 끊김"
+    },
+    "boss/even_pipe_short": {
+      "files": [
+        "res://assets/audio/boss/even_pipe_short/0.ogg",
+        "res://assets/audio/boss/even_pipe_short/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.02,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 44,
+      "cat": "boss",
+      "desc": "이벤 뼈 피리: 짧게 삑"
+    },
+    "boss/move_even_herd": {
+      "files": [
+        "res://assets/audio/boss/move_even_herd/0.ogg",
+        "res://assets/audio/boss/move_even_herd/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "이벤 짐승 떼 몰기: 긴 피리 한 음 → 네 발 여럿이 땅을 울리며 지나감"
+    },
+    "boss/move_even_lull": {
+      "files": [
+        "res://assets/audio/boss/move_even_lull/0.ogg",
+        "res://assets/audio/boss/move_even_lull/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "이벤 재우는 가락: 세 음이 차례로 낮아지며 번짐 → 숨이 차 끊김"
+    },
+    "boss/move_even_back": {
+      "files": [
+        "res://assets/audio/boss/move_even_back/0.ogg",
+        "res://assets/audio/boss/move_even_back/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "이벤 흙 터뜨리고 물러서기: 짧게 삑 → 피리 끝으로 땅을 찍어 흙이 솟음 → 뒤로 뜀"
+    },
+    "boss/move_even_call": {
+      "files": [
+        "res://assets/audio/boss/move_even_call/0.ogg",
+        "res://assets/audio/boss/move_even_call/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "이벤 짐승 부르기: 높이 치켜들고 길게 → 멀리서 짐승들이 대답함"
+    },
+    "enemy/bridled/vo_spot": {
+      "files": [
+        "res://assets/audio/enemy/bridled/vo_spot/0.ogg",
+        "res://assets/audio/enemy/bridled/vo_spot/1.ogg",
+        "res://assets/audio/enemy/bridled/vo_spot/2.ogg",
+        "res://assets/audio/enemy/bridled/vo_spot/3.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 30,
+      "cat": "enemy_vox",
+      "desc": "굴레 쓴 짐승 목소리: 묶인 입으로 내는 낮은 으르렁"
+    },
+    "enemy/bridled/vo_idle": {
+      "files": [
+        "res://assets/audio/enemy/bridled/vo_idle/0.ogg",
+        "res://assets/audio/enemy/bridled/vo_idle/1.ogg",
+        "res://assets/audio/enemy/bridled/vo_idle/2.ogg",
+        "res://assets/audio/enemy/bridled/vo_idle/3.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -6,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 22,
+      "cat": "enemy_vox",
+      "desc": "굴레 쓴 짐승 목소리: 코로 새는 숨"
+    },
+    "enemy/bridled/vo_attack": {
+      "files": [
+        "res://assets/audio/enemy/bridled/vo_attack/0.ogg",
+        "res://assets/audio/enemy/bridled/vo_attack/1.ogg",
+        "res://assets/audio/enemy/bridled/vo_attack/2.ogg",
+        "res://assets/audio/enemy/bridled/vo_attack/3.ogg",
+        "res://assets/audio/enemy/bridled/vo_attack/4.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 30,
+      "cat": "enemy_vox",
+      "desc": "굴레 쓴 짐승 목소리: 이 사이로 뱉는 소리"
+    },
+    "enemy/bridled/vo_hurt": {
+      "files": [
+        "res://assets/audio/enemy/bridled/vo_hurt/0.ogg",
+        "res://assets/audio/enemy/bridled/vo_hurt/1.ogg",
+        "res://assets/audio/enemy/bridled/vo_hurt/2.ogg",
+        "res://assets/audio/enemy/bridled/vo_hurt/3.ogg",
+        "res://assets/audio/enemy/bridled/vo_hurt/4.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -2,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 30,
+      "cat": "enemy_vox",
+      "desc": "굴레 쓴 짐승 목소리: 맞을 때 끙 하고 막힌 소리"
+    },
+    "enemy/bridled/vo_death": {
+      "files": [
+        "res://assets/audio/enemy/bridled/vo_death/0.ogg",
+        "res://assets/audio/enemy/bridled/vo_death/1.ogg",
+        "res://assets/audio/enemy/bridled/vo_death/2.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 30,
+      "cat": "enemy_vox",
+      "desc": "굴레 쓴 짐승 목소리: 힘이 빠지는 긴 숨"
+    },
+    "enemy/bridled/attack": {
+      "files": [
+        "res://assets/audio/enemy/bridled/attack/0.ogg",
+        "res://assets/audio/enemy/bridled/attack/1.ogg",
+        "res://assets/audio/enemy/bridled/attack/2.ogg",
+        "res://assets/audio/enemy/bridled/attack/3.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 28,
+      "cat": "enemy_act",
+      "desc": "굴레 쓴 짐승 덤빔: 가죽 끈이 당겨지고 몸이 스침"
+    },
+    "boss/stag_bell": {
+      "files": [
+        "res://assets/audio/boss/stag_bell/0.ogg",
+        "res://assets/audio/boss/stag_bell/1.ogg",
+        "res://assets/audio/boss/stag_bell/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 44,
+      "cat": "boss",
+      "desc": "큰 사슴 울음: 낮게 시작해 올라갔다가 갈라지며 떨어지는 긴 한 숨"
+    },
+    "boss/stag_grunt": {
+      "files": [
+        "res://assets/audio/boss/stag_grunt/0.ogg",
+        "res://assets/audio/boss/stag_grunt/1.ogg",
+        "res://assets/audio/boss/stag_grunt/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 44,
+      "cat": "boss",
+      "desc": "큰 사슴 덤빌 때: 짧고 거친 소리"
+    },
+    "boss/stag_snort": {
+      "files": [
+        "res://assets/audio/boss/stag_snort/0.ogg",
+        "res://assets/audio/boss/stag_snort/1.ogg",
+        "res://assets/audio/boss/stag_snort/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 44,
+      "cat": "boss",
+      "desc": "큰 사슴 콧김: 코로 세게 뿜는 숨"
+    },
+    "boss/move_sg_charge": {
+      "files": [
+        "res://assets/audio/boss/move_sg_charge/0.ogg",
+        "res://assets/audio/boss/move_sg_charge/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "큰 사슴 뿔 눕히고 내달리기: 콧김 → 굽이 땅을 긁음 → 네 굽이 울리며 받음"
+    },
+    "boss/move_sg_rake": {
+      "files": [
+        "res://assets/audio/boss/move_sg_rake/0.ogg",
+        "res://assets/audio/boss/move_sg_rake/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "큰 사슴 뿔로 두 번 쓸기: 짧은 소리 → 뿔 가지가 바람을 가름"
+    },
+    "boss/move_sg_rear": {
+      "files": [
+        "res://assets/audio/boss/move_sg_rear/0.ogg",
+        "res://assets/audio/boss/move_sg_rear/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "큰 사슴 앞굽으로 찍기: 거친 숨 → 두 굽이 땅에 박힘"
+    },
+    "boss/move_sg_shed": {
+      "files": [
+        "res://assets/audio/boss/move_sg_shed/0.ogg",
+        "res://assets/audio/boss/move_sg_shed/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "큰 사슴 뿔 결정 털기: 콧김 → 머리를 털자 결정이 부딪혀 떨어짐"
+    },
+    "boss/move_sg_dark": {
+      "files": [
+        "res://assets/audio/boss/move_sg_dark/0.ogg",
+        "res://assets/audio/boss/move_sg_dark/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "큰 사슴 울고 어둠에 숨기: 길게 욺 → 굽 소리만 둘레를 돎 → 뿔로 받음"
+    },
     "boss/move_odd_fuse": {
       "files": [
         "res://assets/audio/boss/move_odd_fuse/0.ogg",
@@ -21627,6 +22215,932 @@
       "dist": 40,
       "cat": "boss",
       "desc": "멧돼지 쟁기째 옆으로 처박기: 일어서며 쇠가 삐걱임 → 온몸이 쓰러져 쟁기가 땅을 찍음"
+    },
+    "boss/move_gard_whip": {
+      "files": [
+        "res://assets/audio/boss/move_gard_whip/0.ogg",
+        "res://assets/audio/boss/move_gard_whip/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "가르드 사슬 후려치기: 장대 끝 사슬이 풀림 → 낙인 쇠가 바람을 가르며 두 번 지나감"
+    },
+    "boss/move_gard_tag": {
+      "files": [
+        "res://assets/audio/boss/move_gard_tag/0.ogg",
+        "res://assets/audio/boss/move_gard_tag/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "가르드 값표 박기: 장대를 치켜듦 → 낙인 쇠가 돌을 찍고 지짐"
+    },
+    "boss/move_gard_snare": {
+      "files": [
+        "res://assets/audio/boss/move_gard_snare/0.ogg",
+        "res://assets/audio/boss/move_gard_snare/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "가르드 올가미 던지기: 등의 타래가 풀리는 소리 → 사슬이 날아가 땅을 침, 세 번"
+    },
+    "boss/move_gard_price": {
+      "files": [
+        "res://assets/audio/boss/move_gard_price/0.ogg",
+        "res://assets/audio/boss/move_gard_price/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "가르드 값 부르기: 부르는 목소리 → 장대로 바닥을 찍을 때마다 발밑이 울림"
+    },
+    "boss/move_gard_fence": {
+      "files": [
+        "res://assets/audio/boss/move_gard_fence/0.ogg",
+        "res://assets/audio/boss/move_gard_fence/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "가르드 사슬 울 세우기: 장대를 비틀어 박음 → 땅속 사슬이 팽팽하게 솟음"
+    },
+    "boss/move_gard_ledger": {
+      "files": [
+        "res://assets/audio/boss/move_gard_ledger/0.ogg",
+        "res://assets/audio/boss/move_gard_ledger/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "가르드 장부 덮기: 타래를 통째로 풀어 머리 위로 돌림 → 밖, 안, 밖을 훑음"
+    },
+    "boss/move_madin_rake": {
+      "files": [
+        "res://assets/audio/boss/move_madin_rake/0.ogg",
+        "res://assets/audio/boss/move_madin_rake/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "마딘 장작 긁어내기: 갈퀴 이가 흙을 낮게 긁음 → 치켜든 갈퀴가 앞을 찍어 끌어당김"
+    },
+    "boss/move_madin_skin": {
+      "files": [
+        "res://assets/audio/boss/move_madin_skin/0.ogg",
+        "res://assets/audio/boss/move_madin_skin/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "마딘 물자루 던지기: 물 든 가죽이 출렁임 → 땅에 터져 물이 튐, 세 번"
+    },
+    "boss/move_madin_log": {
+      "files": [
+        "res://assets/audio/boss/move_madin_log/0.ogg",
+        "res://assets/audio/boss/move_madin_log/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "마딘 타는 장작 굴리기: 갈퀴로 밀어냄 → 통나무가 다섯 번 튀며 구름"
+    },
+    "boss/move_madin_ash": {
+      "files": [
+        "res://assets/audio/boss/move_madin_ash/0.ogg",
+        "res://assets/audio/boss/move_madin_ash/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "마딘 재 퍼붓기: 삽이 재를 뜸 → 재가 확 퍼짐 → 뛰어들며 내리찍음"
+    },
+    "boss/move_madin_burst": {
+      "files": [
+        "res://assets/audio/boss/move_madin_burst/0.ogg",
+        "res://assets/audio/boss/move_madin_burst/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "마딘 물 쏟아붓기: 자루 둘을 한꺼번에 내리침 → 물이 쏟아지고 김이 오름 → 갈퀴로 두 번 휘저음"
+    },
+    "emit/cell_beat": {
+      "files": [
+        "res://assets/audio/emit/cell_beat/0.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 2,
+      "pitch": 0.0,
+      "max": 1,
+      "pos": true,
+      "loop": true,
+      "dist": 70,
+      "cat": "emit",
+      "desc": "감방에서 쇠 우리를 두드리는 소리: 쿵, 쿵, 쉬고, 쿵"
+    },
+    "boss/move_oslan_bar": {
+      "files": [
+        "res://assets/audio/boss/move_oslan_bar/0.ogg",
+        "res://assets/audio/boss/move_oslan_bar/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "오슬란 빗장 휘두르기: 무거운 각목이 바람을 밀고 → 쇠띠와 나무가 부딪침, 두 번"
+    },
+    "boss/move_oslan_knock": {
+      "files": [
+        "res://assets/audio/boss/move_oslan_knock/0.ogg",
+        "res://assets/audio/boss/move_oslan_knock/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "오슬란 문 두드리기: 빗장 끝으로 돌바닥을 찧을 때마다 금이 앞으로 뻗음, 세 번"
+    },
+    "boss/move_oslan_kneel": {
+      "files": [
+        "res://assets/audio/boss/move_oslan_kneel/0.ogg",
+        "res://assets/audio/boss/move_oslan_kneel/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "오슬란 꿇어라: 호통 → 눕힌 빗장이 바닥을 누르고 → 발을 굴러 둘레가 울림"
+    },
+    "boss/move_oslan_gates": {
+      "files": [
+        "res://assets/audio/boss/move_oslan_gates/0.ogg",
+        "res://assets/audio/boss/move_oslan_gates/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "오슬란 문 넷 닫기: 돌쩌귀가 끌리는 소리 → 네 쪽이 한꺼번에 닫히고 빗장이 걸림, 두 번"
+    },
+    "boss/move_oslan_toll": {
+      "files": [
+        "res://assets/audio/boss/move_oslan_toll/0.ogg",
+        "res://assets/audio/boss/move_oslan_toll/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "오슬란 종소리 넷: 빗장으로 바닥을 울릴 때마다 머리 위 큰 종이 낮게 따라 떨림"
+    },
+    "world/great_bell": {
+      "files": [
+        "res://assets/audio/world/great_bell/0.ogg",
+        "res://assets/audio/world/great_bell/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.0,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 120,
+      "cat": "impact",
+      "desc": "대성당의 큰 종: 줄에 끌려 두 번 울리고, 세 번째는 바닥 밑에서 낮게 난다"
+    },
+    "world/rune_window": {
+      "files": [
+        "res://assets/audio/world/rune_window/0.ogg",
+        "res://assets/audio/world/rune_window/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.0,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 50,
+      "cat": "impact",
+      "desc": "꺼진 룬 창이 켜짐: 홈을 따라 빛이 차오르고 유리가 울림"
+    },
+    "enemy/crown_shield/vo_spot": {
+      "files": [
+        "res://assets/audio/enemy/crown_shield/vo_spot/0.ogg",
+        "res://assets/audio/enemy/crown_shield/vo_spot/1.ogg",
+        "res://assets/audio/enemy/crown_shield/vo_spot/2.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.04,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 28,
+      "cat": "enemy_vox",
+      "desc": "왕관 문짝병 목소리 — spot"
+    },
+    "enemy/crown_shield/vo_idle": {
+      "files": [
+        "res://assets/audio/enemy/crown_shield/vo_idle/0.ogg",
+        "res://assets/audio/enemy/crown_shield/vo_idle/1.ogg",
+        "res://assets/audio/enemy/crown_shield/vo_idle/2.ogg",
+        "res://assets/audio/enemy/crown_shield/vo_idle/3.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -6,
+      "pitch": 0.04,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 28,
+      "cat": "enemy_vox",
+      "desc": "왕관 문짝병 목소리 — idle"
+    },
+    "enemy/crown_shield/vo_attack": {
+      "files": [
+        "res://assets/audio/enemy/crown_shield/vo_attack/0.ogg",
+        "res://assets/audio/enemy/crown_shield/vo_attack/1.ogg",
+        "res://assets/audio/enemy/crown_shield/vo_attack/2.ogg",
+        "res://assets/audio/enemy/crown_shield/vo_attack/3.ogg",
+        "res://assets/audio/enemy/crown_shield/vo_attack/4.ogg",
+        "res://assets/audio/enemy/crown_shield/vo_attack/5.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -1,
+      "pitch": 0.04,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 28,
+      "cat": "enemy_vox",
+      "desc": "왕관 문짝병 목소리 — attack"
+    },
+    "enemy/crown_shield/vo_hurt": {
+      "files": [
+        "res://assets/audio/enemy/crown_shield/vo_hurt/0.ogg",
+        "res://assets/audio/enemy/crown_shield/vo_hurt/1.ogg",
+        "res://assets/audio/enemy/crown_shield/vo_hurt/2.ogg",
+        "res://assets/audio/enemy/crown_shield/vo_hurt/3.ogg",
+        "res://assets/audio/enemy/crown_shield/vo_hurt/4.ogg",
+        "res://assets/audio/enemy/crown_shield/vo_hurt/5.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -3,
+      "pitch": 0.04,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 28,
+      "cat": "enemy_vox",
+      "desc": "왕관 문짝병 목소리 — hurt"
+    },
+    "enemy/crown_shield/vo_death": {
+      "files": [
+        "res://assets/audio/enemy/crown_shield/vo_death/0.ogg",
+        "res://assets/audio/enemy/crown_shield/vo_death/1.ogg",
+        "res://assets/audio/enemy/crown_shield/vo_death/2.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.04,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 28,
+      "cat": "enemy_vox",
+      "desc": "왕관 문짝병 목소리 — death"
+    },
+    "enemy/crown_shield/attack": {
+      "files": [
+        "res://assets/audio/enemy/crown_shield/attack/0.ogg",
+        "res://assets/audio/enemy/crown_shield/attack/1.ogg",
+        "res://assets/audio/enemy/crown_shield/attack/2.ogg",
+        "res://assets/audio/enemy/crown_shield/attack/3.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 30,
+      "cat": "enemy_act",
+      "desc": "왕관 문짝병 공격"
+    },
+    "enemy/crown_spear/vo_spot": {
+      "files": [
+        "res://assets/audio/enemy/crown_spear/vo_spot/0.ogg",
+        "res://assets/audio/enemy/crown_spear/vo_spot/1.ogg",
+        "res://assets/audio/enemy/crown_spear/vo_spot/2.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.04,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 28,
+      "cat": "enemy_vox",
+      "desc": "왕관 창살병 목소리 — spot"
+    },
+    "enemy/crown_spear/vo_idle": {
+      "files": [
+        "res://assets/audio/enemy/crown_spear/vo_idle/0.ogg",
+        "res://assets/audio/enemy/crown_spear/vo_idle/1.ogg",
+        "res://assets/audio/enemy/crown_spear/vo_idle/2.ogg",
+        "res://assets/audio/enemy/crown_spear/vo_idle/3.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -6,
+      "pitch": 0.04,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 28,
+      "cat": "enemy_vox",
+      "desc": "왕관 창살병 목소리 — idle"
+    },
+    "enemy/crown_spear/vo_attack": {
+      "files": [
+        "res://assets/audio/enemy/crown_spear/vo_attack/0.ogg",
+        "res://assets/audio/enemy/crown_spear/vo_attack/1.ogg",
+        "res://assets/audio/enemy/crown_spear/vo_attack/2.ogg",
+        "res://assets/audio/enemy/crown_spear/vo_attack/3.ogg",
+        "res://assets/audio/enemy/crown_spear/vo_attack/4.ogg",
+        "res://assets/audio/enemy/crown_spear/vo_attack/5.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -1,
+      "pitch": 0.04,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 28,
+      "cat": "enemy_vox",
+      "desc": "왕관 창살병 목소리 — attack"
+    },
+    "enemy/crown_spear/vo_hurt": {
+      "files": [
+        "res://assets/audio/enemy/crown_spear/vo_hurt/0.ogg",
+        "res://assets/audio/enemy/crown_spear/vo_hurt/1.ogg",
+        "res://assets/audio/enemy/crown_spear/vo_hurt/2.ogg",
+        "res://assets/audio/enemy/crown_spear/vo_hurt/3.ogg",
+        "res://assets/audio/enemy/crown_spear/vo_hurt/4.ogg",
+        "res://assets/audio/enemy/crown_spear/vo_hurt/5.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -3,
+      "pitch": 0.04,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 28,
+      "cat": "enemy_vox",
+      "desc": "왕관 창살병 목소리 — hurt"
+    },
+    "enemy/crown_spear/vo_death": {
+      "files": [
+        "res://assets/audio/enemy/crown_spear/vo_death/0.ogg",
+        "res://assets/audio/enemy/crown_spear/vo_death/1.ogg",
+        "res://assets/audio/enemy/crown_spear/vo_death/2.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.04,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 28,
+      "cat": "enemy_vox",
+      "desc": "왕관 창살병 목소리 — death"
+    },
+    "enemy/crown_spear/attack": {
+      "files": [
+        "res://assets/audio/enemy/crown_spear/attack/0.ogg",
+        "res://assets/audio/enemy/crown_spear/attack/1.ogg",
+        "res://assets/audio/enemy/crown_spear/attack/2.ogg",
+        "res://assets/audio/enemy/crown_spear/attack/3.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 30,
+      "cat": "enemy_act",
+      "desc": "왕관 창살병 공격"
+    },
+    "enemy/crown_bow/vo_spot": {
+      "files": [
+        "res://assets/audio/enemy/crown_bow/vo_spot/0.ogg",
+        "res://assets/audio/enemy/crown_bow/vo_spot/1.ogg",
+        "res://assets/audio/enemy/crown_bow/vo_spot/2.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.04,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 28,
+      "cat": "enemy_vox",
+      "desc": "왕관 활잡이 목소리 — spot"
+    },
+    "enemy/crown_bow/vo_idle": {
+      "files": [
+        "res://assets/audio/enemy/crown_bow/vo_idle/0.ogg",
+        "res://assets/audio/enemy/crown_bow/vo_idle/1.ogg",
+        "res://assets/audio/enemy/crown_bow/vo_idle/2.ogg",
+        "res://assets/audio/enemy/crown_bow/vo_idle/3.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -6,
+      "pitch": 0.04,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 28,
+      "cat": "enemy_vox",
+      "desc": "왕관 활잡이 목소리 — idle"
+    },
+    "enemy/crown_bow/vo_attack": {
+      "files": [
+        "res://assets/audio/enemy/crown_bow/vo_attack/0.ogg",
+        "res://assets/audio/enemy/crown_bow/vo_attack/1.ogg",
+        "res://assets/audio/enemy/crown_bow/vo_attack/2.ogg",
+        "res://assets/audio/enemy/crown_bow/vo_attack/3.ogg",
+        "res://assets/audio/enemy/crown_bow/vo_attack/4.ogg",
+        "res://assets/audio/enemy/crown_bow/vo_attack/5.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -1,
+      "pitch": 0.04,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 28,
+      "cat": "enemy_vox",
+      "desc": "왕관 활잡이 목소리 — attack"
+    },
+    "enemy/crown_bow/vo_hurt": {
+      "files": [
+        "res://assets/audio/enemy/crown_bow/vo_hurt/0.ogg",
+        "res://assets/audio/enemy/crown_bow/vo_hurt/1.ogg",
+        "res://assets/audio/enemy/crown_bow/vo_hurt/2.ogg",
+        "res://assets/audio/enemy/crown_bow/vo_hurt/3.ogg",
+        "res://assets/audio/enemy/crown_bow/vo_hurt/4.ogg",
+        "res://assets/audio/enemy/crown_bow/vo_hurt/5.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -3,
+      "pitch": 0.04,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 28,
+      "cat": "enemy_vox",
+      "desc": "왕관 활잡이 목소리 — hurt"
+    },
+    "enemy/crown_bow/vo_death": {
+      "files": [
+        "res://assets/audio/enemy/crown_bow/vo_death/0.ogg",
+        "res://assets/audio/enemy/crown_bow/vo_death/1.ogg",
+        "res://assets/audio/enemy/crown_bow/vo_death/2.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.04,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 28,
+      "cat": "enemy_vox",
+      "desc": "왕관 활잡이 목소리 — death"
+    },
+    "enemy/crown_bow/attack": {
+      "files": [
+        "res://assets/audio/enemy/crown_bow/attack/0.ogg",
+        "res://assets/audio/enemy/crown_bow/attack/1.ogg",
+        "res://assets/audio/enemy/crown_bow/attack/2.ogg",
+        "res://assets/audio/enemy/crown_bow/attack/3.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 30,
+      "cat": "enemy_act",
+      "desc": "왕관 활잡이 공격"
+    },
+    "enemy/cathedral_guardian/vo_idle": {
+      "files": [
+        "res://assets/audio/enemy/cathedral_guardian/vo_idle/0.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/vo_idle/1.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/vo_idle/2.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/vo_idle/3.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -4,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "enemy_vox",
+      "desc": "기단의 수호자 — 고리가 한 번 도는 소리"
+    },
+    "enemy/cathedral_guardian/vo_spot": {
+      "files": [
+        "res://assets/audio/enemy/cathedral_guardian/vo_spot/0.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/vo_spot/1.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/vo_spot/2.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 2,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "enemy_vox",
+      "desc": "기단의 수호자 — 깨어남: 돌이 풀리고 고리가 돌기 시작"
+    },
+    "enemy/cathedral_guardian/vo_attack": {
+      "files": [
+        "res://assets/audio/enemy/cathedral_guardian/vo_attack/0.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/vo_attack/1.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/vo_attack/2.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/vo_attack/3.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 1,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "enemy_vox",
+      "desc": "기단의 수호자 — 힘을 쓸 때 고리가 빨리 감김"
+    },
+    "enemy/cathedral_guardian/vo_hurt": {
+      "files": [
+        "res://assets/audio/enemy/cathedral_guardian/vo_hurt/0.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/vo_hurt/1.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/vo_hurt/2.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/vo_hurt/3.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/vo_hurt/4.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "enemy_vox",
+      "desc": "기단의 수호자 — 고리가 덜컥 걸림"
+    },
+    "enemy/cathedral_guardian/vo_death": {
+      "files": [
+        "res://assets/audio/enemy/cathedral_guardian/vo_death/0.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/vo_death/1.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 2,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "enemy_vox",
+      "desc": "기단의 수호자 — 고리 셋을 하나씩 내려놓고 멎음"
+    },
+    "enemy/cathedral_guardian/attack": {
+      "files": [
+        "res://assets/audio/enemy/cathedral_guardian/attack/0.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/attack/1.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/attack/2.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/attack/3.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0.0,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_act",
+      "desc": "기단의 수호자 — 돌몸으로 내리찍음"
+    },
+    "enemy/cathedral_guardian/step": {
+      "files": [
+        "res://assets/audio/enemy/cathedral_guardian/step/0.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/step/1.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/step/2.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/step/3.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/step/4.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/step/5.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 2,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 30,
+      "cat": "foot",
+      "desc": "기단의 수호자 — 기둥 받침이 바닥을 짚음"
+    },
+    "boss/move_plinth_press": {
+      "files": [
+        "res://assets/audio/boss/move_plinth_press/0.ogg",
+        "res://assets/audio/boss/move_plinth_press/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "기단의 수호자 고리 찍기: 고리를 들어 올리는 끌림 → 고리가 바닥에 둘러 찍힘 → 온몸으로 누름"
+    },
+    "boss/move_plinth_wheel": {
+      "files": [
+        "res://assets/audio/boss/move_plinth_wheel/0.ogg",
+        "res://assets/audio/boss/move_plinth_wheel/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "기단의 수호자 고리 굴리기: 뒤로 뺐다 굴림 → 돌바퀴가 멀어졌다 되돌아와 손에 걸림"
+    },
+    "boss/move_plinth_wheels": {
+      "files": [
+        "res://assets/audio/boss/move_plinth_wheels/0.ogg",
+        "res://assets/audio/boss/move_plinth_wheels/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "기단의 수호자 세 고리 굴리기: 하나씩 세 번 굴려 보냄"
+    },
+    "boss/move_plinth_topple": {
+      "files": [
+        "res://assets/audio/boss/move_plinth_topple/0.ogg",
+        "res://assets/audio/boss/move_plinth_topple/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "기단의 수호자 기둥 쓰러뜨리기: 돌기둥이 기우는 소리 → 통째로 넘어감 → 일어서며 구름"
+    },
+    "boss/move_plinth_drag": {
+      "files": [
+        "res://assets/audio/boss/move_plinth_drag/0.ogg",
+        "res://assets/audio/boss/move_plinth_drag/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "기단의 수호자 기단석 세우기: 멍에가 바닥을 길게 긁고 돌이 차례로 솟음"
+    },
+    "boss/move_plinth_order": {
+      "files": [
+        "res://assets/audio/boss/move_plinth_order/0.ogg",
+        "res://assets/audio/boss/move_plinth_order/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "기단의 수호자 여섯 칸의 차례: 고리가 한 칸 걸릴 때마다 바닥 한 칸이 터짐"
+    },
+    "boss/move_plinth_turn": {
+      "files": [
+        "res://assets/audio/boss/move_plinth_turn/0.ogg",
+        "res://assets/audio/boss/move_plinth_turn/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "기단의 수호자 고리 뒤집기: 돌던 고리를 붙들어 멈춤 → 버티는 떨림 → 거꾸로 꺾임"
+    },
+    "boss/move_plinth_reverse": {
+      "files": [
+        "res://assets/audio/boss/move_plinth_reverse/0.ogg",
+        "res://assets/audio/boss/move_plinth_reverse/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "기단의 수호자 거꾸로 도는 차례: 한 음 낮은 고리 소리로 칸이 반대로 터짐"
+    },
+    "boss/move_plinth_draw": {
+      "files": [
+        "res://assets/audio/boss/move_plinth_draw/0.ogg",
+        "res://assets/audio/boss/move_plinth_draw/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "기단의 수호자 바닥의 빛 거두기: 당길 때마다 음이 한 층씩 내려가며 꺼짐"
+    },
+    "boss/move_plinth_fall": {
+      "files": [
+        "res://assets/audio/boss/move_plinth_fall/0.ogg",
+        "res://assets/audio/boss/move_plinth_fall/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "기단의 수호자 끌려 내려온 돌: 고리를 낚아챔 → 위에서 돌이 우는 소리 → 기둥 토막이 박힘"
+    },
+    "boss/move_plinth_three": {
+      "files": [
+        "res://assets/audio/boss/move_plinth_three/0.ogg",
+        "res://assets/audio/boss/move_plinth_three/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "기단의 수호자 고리 세 겹: 가운데, 안팎, 다시 가운데 고리를 밟음"
+    },
+    "boss/move_plinth_loose": {
+      "files": [
+        "res://assets/audio/boss/move_plinth_loose/0.ogg",
+        "res://assets/audio/boss/move_plinth_loose/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "기단의 수호자 받침을 놓다: 고리 하나가 어긋나 덜컹대다 바닥에 떨어짐"
+    },
+    "boss/panel_step": {
+      "files": [
+        "res://assets/audio/boss/panel_step/0.ogg",
+        "res://assets/audio/boss/panel_step/1.ogg",
+        "res://assets/audio/boss/panel_step/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -5,
+      "pitch": 0.02,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 50,
+      "cat": "boss",
+      "desc": "기단의 수호자: 앞에 터진 칸을 따라 밟음(고리가 한 칸 풀리는 맑은 돌 울음)"
+    },
+    "boss/ring_down": {
+      "files": [
+        "res://assets/audio/boss/ring_down/0.ogg",
+        "res://assets/audio/boss/ring_down/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.02,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 50,
+      "cat": "boss",
+      "desc": "기단의 수호자: 돌 고리 하나가 어긋나 바닥에 떨어져 구르다 멎음"
     }
   }
 }

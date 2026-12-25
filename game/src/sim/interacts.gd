@@ -11,8 +11,8 @@ extends RefCounted
 ## 항목은 지도 데이터만으로 정해진다(items_of) → 화면(InteractView)과 규칙이 같은 목록을 본다. 상태(열림·부서짐)는 판 안에서 유지.
 
 ##  - 문(door, g1.3.178): 반대쪽에서 빗장을 여는 지름길 문·조건 문. 큰 등불(beacon): 밝히면 조건(flag)이 켜진다
-const HAND := ["cache", "remains", "stele", "altar", "door", "beacon", "herb", "bell", "horn"]   # bell 묘소의 종 · horn 교대 나팔: 몇 번이고 쓴다
-const BREAK := ["rubble", "cage"]
+const HAND := ["cache", "remains", "stele", "altar", "door", "beacon", "herb", "cover", "bell", "horn"]   # bell 묘소의 종 · horn 교대 나팔: 몇 번이고 쓴다
+const BREAK := ["rubble", "cage", "post"]   # post 사람을 묶어 둔 사슬 말뚝(장부의 방)
 ## 보상 표식 → 그릇 모양(곳·세력마다 다름, v2 7-1 15번)
 const CACHE_BY_FACTION := {"raiders": "raider_crate", "levy": "raider_crate", "miners": "ore_cart", "vault": "rune_case", "rift": "crystal_pack"}
 const CACHE_BY_THEME := {"crypt": "coffin", "mine": "ore_cart", "vault": "rune_case", "rift": "crystal_pack"}
@@ -44,9 +44,9 @@ static func items_of(map: MapDef) -> Array[Dictionary]:
 				"title": str(mk.get("title", "")), "text": str(mk.get("text", "")),
 				"hidden_by": str(mk.get("hidden_by", "")), "guard": bool(mk.get("guard", false)),
 				"grade": str(mk.get("grade", "small")), "flag": str(mk.get("flag", "")), "need": str(mk.get("need", "")),
-				"say": str(mk.get("say", "")), "group": str(mk.get("group", "")), "after": str(mk.get("after", "")),
+				"say": str(mk.get("say", "")), "verb": str(mk.get("verb", "")), "lit": str(mk.get("lit", "")), "group": str(mk.get("group", "")), "after": str(mk.get("after", "")),
 				"until": str(mk.get("until", "")), "vigil": str(mk.get("vigil", "")), "away": mk.has("after") or mk.has("group"),
-				"wide": float(mk.get("wide", 0.0))}   # 몸이 큰 것(거대 화로): 가장자리에서 손이 닿는다
+				"wide": float(mk.get("wide", 0.0)), "sound": str(mk.get("sound", "")), "dazzle": mk.get("dazzle", [])}   # 몸이 큰 것(거대 화로): 가장자리에서 손이 닿는다
 			if mk.has("block"):
 				it["block"] = float(mk["block"])   # 종류마다 정한 막힘(beacon = 거대 화로 크기) 대신 이만큼(도관 앞 불판·아이들 방의 등)
 			if mk.has("site"):
@@ -85,6 +85,8 @@ static func items_of(map: MapDef) -> Array[Dictionary]:
 			"guard": false, "grade": "", "after": str(pr.get("talk_on", pr.get("after", ""))), "until": str(pr.get("talk_off", pr.get("until", ""))),
 			"size": float(pr.get("size", 1.0)), "low": bool(pr.get("low", false)) or str(pr.get("anim", "")).begins_with("sit") or str(pr.get("anim", "")).begins_with("kneel"),
 			"away": pr.has("after") or pr.has("group"), "group": str(pr.get("group", ""))})
+		if pr.has("walks") and not pr.has("talk_at"):
+			out[-1]["legs"] = pr["walks"]
 	return out
 
 
@@ -131,6 +133,16 @@ func refresh_people(w: World) -> void:
 				it["pos0"] = it["pos"]
 			it["pos"] = (it["pos0"] as Vector2) + w.places.shift_of(str(it["group"]))
 		it["away"] = away
+		if it.has("legs"):   # 이야기 따라 걸어간 사람: 말 거는 자리와 머리 위 표시도 걸어간 끝으로
+			if not it.has("pos0"):
+				it["pos0"] = it["pos"]
+			it["pos"] = it["pos0"]
+			for leg: Dictionary in it["legs"]:
+				if not bool(leg.get("gone", false)) and w.happened(str(leg["on"])):
+					var end: Array = (leg["path"] as Array)[-1]
+					it["pos"] = Vector2(float(end[0]), float(end[1]))
+		if it.has("talk"):
+			it["name"] = w.quests.called(str(it["talk"]), str(it["name"]))
 
 
 func key_of(it: Dictionary) -> String:
@@ -167,7 +179,7 @@ func pre_tick(w: World, cmd: PlayerCmd) -> PlayerCmd:
 	if cmd.attack_pressed and cmd.use_id >= 0 and cmd.target_id < 0:
 		asked = cmd.use_id
 	elif cmd.pressed(&"interact"):
-		asked = cmd.use_id if cmd.use_id >= 0 else nearest(p.pos, float(cfg.get("key_r", 3.5)))
+		asked = cmd.use_id if cmd.use_id >= 0 else _key_pick(w, float(cfg.get("key_r", 3.5)))
 		if asked < 0 and not w.kindle.bank(w):
 			w.events.push(&"interact_none", {})
 	if asked >= 0 and asked == use_i:
@@ -209,10 +221,10 @@ func _request(w: World, i: int) -> void:
 	p.attack_target = -1
 	var it := items[i]
 	var goal := w.nav.nearest_walkable(it["pos"] as Vector2, 3.0)
-	if str(it["what"]) in ["npc", "door"]:
+	if str(it["what"]) in ["npc", "door"] or float(it.get("wide", 0.0)) > 0.0:   # 몸이 큰 것(거대 화로·줄 감개)도 내 쪽 가장자리로
 		# 사람은 내 쪽 앞에 선다(사람 칸은 막혀 있어 가장 가까운 걷는 곳이 천막 뒤로 잡히곤 함)
 		var to_me := p.pos - (it["pos"] as Vector2)
-		var front := (it["pos"] as Vector2) + (to_me.normalized() if to_me.length_squared() > 1e-4 else Vector2.RIGHT) * 1.3
+		var front := (it["pos"] as Vector2) + (to_me.normalized() if to_me.length_squared() > 1e-4 else Vector2.RIGHT) * (1.3 + float(it.get("wide", 0.0)))
 		var g2 := w.nav.nearest_walkable(front, 1.5)
 		if g2 != Vector2.INF:
 			goal = g2
@@ -343,8 +355,13 @@ func _finish(w: World, i: int) -> void:
 	w.set_flag(str(it.get("flag", "")))
 	if what in RecordBook.KINDS and str(it["text"]) != "":
 		w.texts_read[key_of(it)] = true
-	var ev := {"id": str(it["id"]), "what": what, "look": str(it["look"]), "name": str(it["name"]), "pos": it["pos"],
-		"title": str(it["title"]), "text": str(it["text"]), "place": w.map.name}
+	var ev := {"id": str(it["id"]), "what": what, "lit": str(it.get("lit", "")), "look": str(it["look"]), "name": str(it["name"]), "pos": it["pos"],
+		"title": str(it["title"]), "text": str(it["text"]), "place": w.map.name, "sound": str(it.get("sound", ""))}
+	var dz: Array = it.get("dazzle", [])
+	if not dz.is_empty():   # 꺼진 룬 창에 불이 들어왔다: [반지름, 초] 안의 적이 눈이 부셔 멈춘다
+		for e in w.enemies:
+			if e.alive and e.pos.distance_to(it["pos"]) <= float(dz[0]) and e.manner == null:
+				e.daze("window", float(dz[1]))
 	var gain := float(rw.get("xp", 0.0))
 	var fl := int(rw.get("flask", 0))
 	if fl > 0:
@@ -399,6 +416,24 @@ func _altars_left(w: World) -> int:
 		if str(it["what"]) == "altar" and not done.has(w.map.id + "/" + str(it["id"])):
 			n += 1
 	return n
+
+
+## G 키가 고르는 것: 가장 가까운 것. 다만 그게 사람이고 지금 할 일의 물건도 손 닿는 데 있으면 할 일이 먼저다
+## (감개 곁에 선 테반에게 말이 걸려 줄을 못 감던 것).
+func _key_pick(w: World, r: float) -> int:
+	var i := nearest(w.player.pos, r)
+	if i < 0 or str(items[i]["what"]) != "npc":
+		return i
+	var spots := w.quests.favor_spots()
+	spots.append(w.quests.target_pos())
+	for k in items.size():
+		var at: Vector2 = items[k]["pos"]
+		if str(items[k]["what"]) == "npc" or not is_open_to_use(items[k]) or w.player.pos.distance_to(at) - _edge(items[k]) > r:
+			continue
+		for q: Vector2 in spots:
+			if q.distance_to(at) < 0.6:
+				return k
+	return i
 
 
 ## 플레이어 둘레 r 안에서 쓸 수 있는 가장 가까운 항목(G 키).
@@ -501,6 +536,8 @@ func _break(w: World, it: Dictionary) -> void:
 	var rw: Dictionary = (cfg.get("reward", {}) as Dictionary).get(what, {})
 	_give_xp(w, float(rw.get("xp", 0.0)), ev)
 	w.events.push(&"interact_broken", ev)
+	if what == "post":
+		w.recount_wards()
 	w.set_flag(str(it.get("flag", "")))   # 부순 자리에 걸린 조건(무너진 셋째 갱도 어귀)
 
 

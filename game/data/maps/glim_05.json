@@ -14992,6 +14992,22 @@
    ],
    "r": 2.8,
    "name": "버섯밭 두렁"
+  },
+  {
+   "id": "s15_hut",
+   "type": "interact",
+   "what": "beacon",
+   "at": [
+    911.0,
+    895.6
+   ],
+   "yaw": 45,
+   "name": "버섯지기네 등",
+   "flag": "s15_hut",
+   "after": "s15_l1&s15_l2&s15_l3",
+   "block": 0,
+   "wide": 1.0,
+   "vigil": "hut_lamp"
   }
  ],
  "zones": [
@@ -36399,6 +36415,133 @@
     697.92
    ],
    "yaw": 51.4
+  },
+  {
+   "m": "gl_streetlamp",
+   "at": [
+    909.6,
+    893.4
+   ],
+   "yaw": 0,
+   "until": "s15_hut",
+   "r": 0.5,
+   "h": 3.0
+  },
+  {
+   "m": "gl_streetlamp",
+   "at": [
+    909.6,
+    893.4
+   ],
+   "yaw": 0,
+   "after": "s15_hut",
+   "glow": [
+    6.2,
+    6.0,
+    26.0,
+    "ember"
+   ],
+   "r": 0.5,
+   "h": 3.0
+  },
+  {
+   "m": "npc",
+   "at": [
+    907.2,
+    896.6
+   ],
+   "body": "npc_hood",
+   "anim": "idle",
+   "face": -53.1,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.4,
+    0.38,
+    0.42
+   ],
+   "name": "카스",
+   "after": "s15_l3&!later:q_s15",
+   "talk": "kas_hut",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    911.4,
+    885.6
+   ],
+   "body": "npc_child_m",
+   "anim": "idle",
+   "face": 108.1,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "버섯지기네 아이",
+   "after": "s15_hut",
+   "talk": "child_hut",
+   "wild": 1,
+   "walks": [
+    {
+     "on": "s15_hut",
+     "wait": 0.6,
+     "path": [
+      [
+       911.4,
+       889.0
+      ],
+      [
+       909.4,
+       898.4
+      ]
+     ],
+     "face": -140.7,
+     "anim": "idle"
+    }
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    913.4,
+    885.0
+   ],
+   "body": "npc_elder",
+   "anim": "idle",
+   "face": 116.1,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.52,
+    0.5,
+    0.46
+   ],
+   "name": "버섯지기 할머니",
+   "after": "s15_hut",
+   "talk": "gran_hut",
+   "wild": 1,
+   "walks": [
+    {
+     "on": "s15_hut",
+     "wait": 2.0,
+     "path": [
+      [
+       913.4,
+       889.0
+      ],
+      [
+       912.4,
+       899.6
+      ]
+     ],
+     "face": -150.0,
+     "anim": "idle"
+    }
+   ]
   }
  ],
  "rivers": [],

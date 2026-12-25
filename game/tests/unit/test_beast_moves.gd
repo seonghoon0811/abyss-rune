@@ -1,7 +1,7 @@
 extends TestCase
 ## 짐승은 짐승답게 싸운다(g1.3.232, 성훈 님 12-22 「땅을 쾅 찍는 패턴이나 부채꼴 모양의 이상한 공격을 해, 컨셉도 안 맞아」).
 
-const NIDS := ["beast_howler", "beast_mane", "beast_hunger", "beast_barq", "beast_ear", "beast_reed", "beast_cliff", "beast_den", "beast_cinder", "beast_salt"]
+const NIDS := ["beast_howler", "beast_mane", "beast_hunger", "beast_barq", "beast_ear", "beast_reed", "beast_cliff", "beast_den", "beast_cinder", "beast_salt", "beast_stag"]
 
 
 func _world() -> World:
@@ -34,7 +34,7 @@ func test_beasts_use_body_attacks() -> void:
 			for a: Array in m["anim"]:
 				check(lib.has_animation(str(a[1])), "%s: 동작 %s가 있다" % [mv, a[1]])
 	var enemies := default_data().section("enemies")
-	for k: String in ["beast", "rift_beast", "hound", "chain_hound", "beast_alpha"]:
+	for k: String in ["beast", "rift_beast", "hound", "bridled", "chain_hound", "beast_alpha"]:
 		check((enemies[k]["attacks"] as Array).size() >= 2, k + ": 공격 둘 이상")
 		for a: Dictionary in enemies[k]["attacks"]:
 			check(lib.has_animation(str(a["anim"][0])), k + ": 공격 동작이 있다")
@@ -61,10 +61,10 @@ func test_field_beasts_get_own_moves() -> void:
 func test_posts_are_unique() -> void:
 	var nd := default_data().section("named")
 	var seen := {}
-	for id: String in nd["posts"]:
-		var w := World.new(default_data(), 5, id)
+	for id: String in nd["posts"]:   # 구역 이름만 보면 되므로 세계를 짓지 않고 지도 자료만 읽는다
+		var js: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/maps/%s.json" % id))
 		var zones := {}
-		for z: Dictionary in w.map.zones:
+		for z: Dictionary in js.get("zones", []):
 			zones[str(z["id"])] = true
 		for zone: String in nd["posts"][id]:
 			var nid := str(nd["posts"][id][zone])
@@ -76,6 +76,7 @@ func test_posts_are_unique() -> void:
 ## 오래 싸우면 가진 기술을 모두 쓰고, 가만히 선 주인공을 문다.
 func test_fights() -> void:
 	for nid: String in NIDS:
+		World.release_made()
 		var w := _world()
 		w.player.hp_max = 1e6
 		w.player.hp = 1e6

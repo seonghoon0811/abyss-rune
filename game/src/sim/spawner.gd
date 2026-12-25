@@ -14,11 +14,13 @@ const STEP := 4.0
 const BOSS_BY_MAP := {
 	"dungeon_01": [["gatekeeper", "boss"]],   # 망자를 막는 사람이라 곁에 망자가 없다(g1.3.241)
 	"dungeon_02": [["morc", "boss"], ["miner", ""], ["miner", ""], ["crawler", ""]],
+	"cathedral_04": [["cathedral_guardian", "boss"]],   # 고리 셋을 떠받친 고대 장치(g1.3.661)
 	"dungeon_03": [["colossus", "boss"]],   # 혼자 남아 일하는 기계(g1.3.244)
 	"monastery_01": [["lampkeeper", "boss"]],   # 형제들은 둘째 단계에 그가 부른다(g1.3.247)
 	"bulwark_top": [["gatebearer", "boss"]],
 	"rift_01": [["rift_mother", "boss"]],   # 새끼는 싸우다 낳는다(g1.3.245)
 	"rift_02": [["crystal_predator", "boss"]],
+	"spring_01": [["root_mother", "boss"]],   # 새끼 셋은 적이 아니라 싸움의 규칙이다(BossRules cfg.brood)
 }
 
 ## 방 배치가 시드마다 달라 표식에 적을 수 없는 던전의 이름 있는 적(g1.3.231)
@@ -122,6 +124,10 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 		for k: String in ["need", "flag", "foe_name", "ease", "end"]:   # foe_name = 이야기에서 정한 네임드 이름(g1.3.316) · g1.3.178: 조건이 켜져야 서는 무리 · 쓰러뜨리면 켜지는 조건
 			if mk.has(k):
 				rp[k] = str(mk[k])
+		if mk.has("rush"):   # 서자마자 덤벼든다(결정을 덮자 몰려오는 짐승, 부탁 q_s27)
+			rp["rush"] = true
+		if mk.has("lv"):   # 낮은 땅에 다시 부른 이야기의 적: 그 막의 레벨로 선다
+			rp["lv"] = int(mk["lv"])
 		out.append(rp)
 		taken.append(c)
 	# 2) 구역마다 일반 무리
@@ -578,15 +584,18 @@ static func _reward_faction(kind: String, fac: String) -> Array:
 		"abbey": {"elite_chest": [["lamp_husk", "elite"], ["husk", ""], ["husk", ""], ["lunger", ""]],
 			"named": [["brute", "named"], ["lamp_husk", ""], ["lamp_husk", ""], ["husk", ""], ["husk", ""]],
 			"rune_altar": [["husk_priest", ""], ["lamp_husk", ""], ["husk", ""], ["husk", ""]]},
-		"bridled": {"elite_chest": [["beast_alpha", "elite"], ["chain_hound", ""], ["chain_hound", ""], ["beast", ""], ["beast", ""]],
-			"named": [["beast_alpha", "named"], ["chain_hound", ""], ["chain_hound", ""], ["chain_hound", ""], ["beast", ""]],
-			"rune_altar": [["chain_hound", ""], ["chain_hound", ""], ["beast", ""], ["beast", ""]]},
+		"bridled": {"elite_chest": [["beast_alpha", "elite"], ["bridled", ""], ["bridled", ""], ["bridled", ""], ["bridled", ""]],
+			"named": [["beast_alpha", "named"], ["bridled", ""], ["bridled", ""], ["bridled", ""], ["bridled", ""]],
+			"rune_altar": [["bridled", ""], ["bridled", ""], ["bridled", ""], ["bridled", ""]]},
 		"levy": {"elite_chest": _squad(4, 2, 1, 1, true),
 			"named": [["levy_chief", "named"], ["levy_shield", ""], ["levy_shield", ""], ["levy_shield", ""], ["levy_shield", ""], ["levy_bow", ""], ["levy_bow", ""], ["levy_draw", ""]],
 			"rune_altar": _squad(4, 3, 0, 2)},
 		"garrison": {"elite_chest": [["faceless_shield", "elite"], ["garrison_husk", ""], ["garrison_husk", ""], ["garrison_husk", ""], ["garrison_archer", ""], ["garrison_archer", ""]],
 			"named": [["faceless_shield", "named"], ["garrison_husk", ""], ["garrison_husk", ""], ["garrison_archer", ""]],
 			"rune_altar": [["garrison_husk", ""], ["garrison_husk", ""], ["garrison_archer", ""]]},
+		"crown": {"elite_chest": [["crown_shield", "elite"], ["crown_shield", ""], ["crown_spear", ""], ["crown_spear", ""], ["crown_bow", ""], ["crown_bow", ""]],
+			"named": [["crown_spear", "named"], ["crown_shield", ""], ["crown_spear", ""], ["crown_spear", ""], ["crown_bow", ""]],
+			"rune_altar": [["crown_shield", ""], ["crown_spear", ""], ["crown_bow", ""], ["crown_bow", ""]]},
 		"rift": {"elite_chest": [["rift_brute", "elite"], ["shardling", ""], ["shardling", ""], ["rift_beast", ""]],
 			"named": [["rift_brute", "named"], ["resonant", ""], ["rift_beast", ""], ["shardling", ""]],
 			"rune_altar": [["resonant", ""], ["resonant", ""], ["rift_beast", ""], ["shardling", ""]],
@@ -657,8 +666,8 @@ static func _mix_faction(fac: String, n: int) -> Dictionary:
 				4: return {"mobs": [GR, GR, GS, GS]}
 				_: return {"mobs": [GB, GB, GB, GH, GH], "wander": 8.0}
 		"bridled":   # 이벤이 굴레를 씌운 짐승: 줄에 매여 줄지어 다닌다(서성이는 폭이 좁다)
-			var BC := ["chain_hound", ""]
-			var BB := ["beast", ""]
+			var BC := ["bridled", ""]
+			var BB := ["hound", ""]   # 굴레에 끌려온 야윈 개
 			match n % 4:
 				0: return {"mobs": [BC, BC, BC, BC], "wander": 3.0}
 				1: return {"mobs": [["beast_alpha", "elite"], BC, BC, BB]}
@@ -696,6 +705,17 @@ static func _mix_faction(fac: String, n: int) -> Dictionary:
 				3: return {"mobs": [H, H, H, A]}
 				4: return {"mobs": [["faceless_shield", "elite"], S, H, H, H, A]}
 				_: return {"mobs": [S, H, H, H, H, H, A]}
+		"crown":
+			# 잿빛 왕관(g1.3.660): 대성당을 지키는 사람들. 문짝 하나를 세워 길을 막고 그 옆으로 창살이 나온다. 활은 늘 뒤에 둘
+			var D := ["crown_shield", ""]
+			var P := ["crown_spear", ""]
+			var B := ["crown_bow", ""]
+			match n % 5:
+				0: return {"mobs": [D, P, P, B, B]}
+				1: return {"mobs": [D, D, P, P, P]}
+				2: return {"mobs": [P, P, P, P, B, B]}
+				3: return {"mobs": [D, D, D, B, B]}
+				_: return {"mobs": [["crown_shield", "elite"], D, P, P, P, B]}
 		"abbey":
 			# 꺼진 등불 수도원 바깥(g1.3.211): 불빛을 찾아 헤매는 재 떼(10~12)를 돌아다니며 쓸어 버린다. 사이사이 버티는 무리
 			var H := ["husk", ""]

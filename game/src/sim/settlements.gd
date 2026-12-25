@@ -143,6 +143,8 @@ func refresh_safe() -> void:
 		w.safe_spots.append(MapDef.marker_pos(pr) + (shift_of(gid) if gid != "" else Vector2.ZERO))
 	_lights.clear()
 	for mk in w.map.markers_of("settle"):
+		if mk.has("breach") and w.happened(str(mk["breach"])):   # 짐승이 거점 안까지 들어온 밤(잔광의 밤)
+			continue
 		var at := MapDef.marker_pos(mk)
 		_lights.append(Vector3(at.x, at.y, light_r(mk)))
 
@@ -377,7 +379,7 @@ func tick() -> void:
 	var k := int(vigil["wave"])
 	if k < waves.size() and float(vigil["t"]) >= float(waves[k][0]):
 		vigil["wave"] = k + 1
-		_send(PACK_VIGIL + k, vigil["pos"], waves[k][1], float(v.get("ring", 11.0)), true)
+		_send(PACK_VIGIL + k, vigil["pos"], waves[k][1], float(v.get("ring", 11.0)), true, int(v.get("lv", 0)))
 	# 4초 넘게 멀리 있으면 불이 죽는다(한 번 밀려난 것은 봐준다)
 	var far := w.player.pos.distance_to(vigil["pos"]) > float(vigil["r"])
 	vigil["away"] = float(vigil["away"]) + w.dt if far else 0.0
@@ -395,7 +397,7 @@ func tick() -> void:
 
 
 ## 무리 하나를 자리 둘레 고리에 세운다. angry = 서자마자 쫓아온다.
-func _send(pack: int, at: Vector2, mobs: Array, ring: float, angry: bool) -> void:
+func _send(pack: int, at: Vector2, mobs: Array, ring: float, angry: bool, lv := 0) -> void:
 	if not w.spawn_enabled:
 		return
 	_drop_pack(pack)
@@ -412,7 +414,7 @@ func _send(pack: int, at: Vector2, mobs: Array, ring: float, angry: bool) -> voi
 		list.append({"kind": str(mobs[i]), "rank": "", "at": q, "facing": (at - q).angle()})
 	if list.is_empty():
 		return
-	w._spawn_pack(pack, {"at": at, "mobs": list, "label": "", "faction": str(w.map.zone_at(at).get("faction", w.map.faction))})
+	w._spawn_pack(pack, {"at": at, "mobs": list, "label": "", "lv": lv, "faction": str(w.map.zone_at(at).get("faction", w.map.faction))})
 	if angry:
 		w.wake_pack(w._packs[pack][0])
 

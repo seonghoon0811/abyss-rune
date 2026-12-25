@@ -18,6 +18,9 @@ from own_abbey import CLAY, LINEN, jar  # noqa: E402
 from own_bulwark import ALLOY, DARK, GROOVE, RUST  # noqa: E402
 from rift_kit import R, T, rock, shard, slab  # noqa: E402
 
+import bmesh  # noqa: E402  (bpy 뒤에)
+from mathutils import Matrix  # noqa: E402
+
 TAU = math.tau
 ROCK, OLD, TEAL, VIO, CHALK, SKIN = "rift_rock", "mono_stone", "crystal_teal", "crystal_violet", "chalk_line", "ash_body"
 
@@ -454,6 +457,68 @@ def or_scratchpost():
         a = TAU * k / 8 + .2
         shard(p, (math.cos(a) * 1.5, math.sin(a) * 1.3, .04), .32, .08, 82, math.degrees(a), TEAL, seed=k + 120)
     p.save("or_scratchpost")
+
+
+def or_eightbowls():
+    """조사대 여덟의 그릇(6막 q_m14b): 씻어서 돌 위에 엎어 둔 그릇 여덟. 하나는 아이 것처럼 작다. 곁에 국자 하나와 솥."""
+    p, g = Piece(), random.Random(8)
+    stone(p, (0, 0, .06), (1.9, 1.0, .13), 3, 6, mat=ROCK)
+    for k in range(8):
+        x, y = -.66 + (k % 4) * .44 + g.uniform(-.04, .04), -.2 + (k // 4) * .42 + g.uniform(-.04, .04)
+        r = .11 if k == 7 else .165
+        prof = ((0, 1.0), (.35, .97), (.75, .72), (.95, .42), (1.0, .36), (1.12, .36), (1.12, .01))
+        p.sheet(lambda u, v: Vector((x + math.cos(u * TAU) * r * prof[round(v * 6)][1], y + math.sin(u * TAU) * r * prof[round(v * 6)][1], .13 + r * .78 * prof[round(v * 6)][0])), 16, 6, CLAY)
+    jar(p, (1.25, .1, 0), .3, .42, IRON, lid=IRON)
+    p.tube([(-.75, -.62, .14), (-.2, -.66, .15)], .018, WOOD, n=6), p.tube([(-.2, -.66, .15), (-.1, -.67, .14)], .07, WOOD, n=8, taper=.8)
+    p.save("or_eightbowls")
+
+
+def or_eighthands():
+    """벽에 찍힌 손자국(6막 q_m14b): 조사대 여덟이 내려온 날 재로 찍은 손. 밑마다 이름을 긁었고 여덟째는 반만 한 손이다. 뒤로 누운 바위라 위에서 보인다."""
+    p, g = Piece(), random.Random(14)
+    stone(p, (0, .3, .85), (3.5, .56, 1.9), 9, 0, .05, OLD)
+    y = -.02
+    for k in range(8):
+        kid = k == 7
+        s, x, z = (.62 if kid else g.uniform(1.12, 1.3)), -1.2 + (k % 4) * .8 + g.uniform(-.05, .05), 1.2 - (k // 4) * .72 - (.06 if kid else 0) + g.uniform(-.03, .03)
+        a = g.uniform(-.22, .22)
+        # 손바닥은 납작한 덩이 둘, 손가락은 끝이 둥근 자국(반쯤 묻혀 두께가 안 보인다)
+        for dx, dz, r in ((-.03, .0, .085), (.035, .015, .08), (.0, -.045, .075)):
+            p.tube([(x + dx * s, y + .03, z + dz * s), (x + dx * s, y - .012, z + dz * s)], r * s, CHALK, n=12)
+        for j in range(4):
+            t, w = a + (j - 1.5) * .17, (j - 1.5) * .045 * s
+            n = (.15, .185, .175, .13)[j] * s
+            b0 = Vector((x + w + math.sin(t) * .06 * s, y + .012, z + math.cos(t) * .06 * s))
+            p.tube([b0, b0 + Vector((math.sin(t), 0, math.cos(t))) * n], .021 * s, CHALK, n=7, taper=.85)
+        b0 = Vector((x + .07 * s, y + .012, z - .02 * s))
+        p.tube([b0, b0 + Vector((math.cos(a - .7), 0, math.sin(.7 - a))) * .13 * s], .024 * s, CHALK, n=7, taper=.8)
+        for j in range(3 if not kid else 2):
+            p.box((x - .1 + j * .11, y - .005, z - .24 * max(s, .8)), (.075, .045, .035), GROOVE, (0, g.uniform(-.1, .1), 0), 0)
+    bmesh.ops.rotate(p.bm, verts=p.bm.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(math.radians(-24), 3, "X"))
+    stone(p, (-1.95, .1, .12), (.7, .6, .4), 31, 20, mat=ROCK), stone(p, (1.98, .3, .15), (.7, .7, .45), 32, 50, mat=ROCK)
+    p.save("or_eighthands")
+
+
+def or_ninemolds():
+    """아홉 줄의 거푸집(5막 q_m11): 사슬 고리를 붓던 긴 거푸집 아홉. 여덟은 비었고 아홉째에는 식은 쇳물이 반쯤 찼다."""
+    p, g = Piece(), random.Random(9)
+    for k in range(9):
+        x = (k - 4) * 1.02
+        p.box((x, 0, .16), (.82, 3.3, .32), ALLOY, bevel=.03)
+        for sx in (-.36, .36):
+            p.box((x + sx, 0, .4), (.1, 3.3, .2), ALLOY, bevel=.02)
+        for sy in (-1.6, 1.6):
+            p.box((x, sy, .39), (.6, .1, .19), ALLOY, bevel=0)
+        p.box((x, 0, .325), (.62, 3.1, .02), RUST if k == 8 else DARK, bevel=0)
+        for j in range(5):
+            q = (x, -1.24 + j * .62, .345)
+            ring(p, q, .2, .045, GROOVE if k != 8 or j > 2 else IRON, 14, "z")
+        p.tube([(x, 1.65, .5), (x, 1.95, .62)], .09, IRON, n=8)
+    p.box((2.9, 1.25, .37), (.5, .28, .05), PALE, (0, .1, .4), .01)
+    p.tube([(-4.7, 1.95, .62), (4.7, 1.95, .62)], .13, ALLOY, n=10)
+    for x in (-4.5, -1.5, 1.5, 4.5):
+        p.box((x, 1.95, .3), (.22, .3, .6), OLD, bevel=.03)
+    p.save("or_ninemolds")
 
 
 ALL = {k: v for k, v in list(globals().items()) if k.startswith("or_") and callable(v)}
