@@ -847,7 +847,7 @@ func _tick_stars(rec: Dictionary, z: Dictionary, t: float, left: float) -> void:
 		var s := ss[k] as Node3D
 		s.visible = not out.has(k) and g > 0.01
 		s.position = _v3(pts[k], 1.15 + 0.1 * sin(_now * 2.0 + k)) - (rec["pos"] as Vector3)
-		s.scale = Vector3.ONE * maxf(0.34 * g, 0.001) * (1.0 + 0.3 * float(rec["pluck"]))
+		s.scale = Vector3.ONE * maxf((0.42 + 0.16 * sin(k * 2.7)) * g, 0.001) * (1.0 + 0.3 * float(rec["pluck"]))
 		s.rotation = Vector3(_now * 0.9 + k, _now * 1.3, 0)
 	var segs := world.combat.star_segs(z)
 	var ls: Array = rec["links"]

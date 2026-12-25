@@ -50,13 +50,14 @@ void fragment() {
 		sum += step(0.86, r) * smoothstep(0.34, 0.0, length(c)) * (0.5 + 1.8 * pow(abs(h21(id + 9.2)), 4.0));
 	}
 	float veil = textureLod(noise3, vec3(v_m * 0.2 - clock * 0.4, UV.x * 0.3, v_id), 0.0).g;
+	float fray = textureLod(noise3, vec3(v_m * 0.55 - clock * 3.4, UV.x * 0.6 + v_id, clock * 0.5), 0.0).r * 0.65 + textureLod(noise3, vec3(v_m * 1.7 - clock * 9.0, UV.x * 1.3, v_id), 0.0).g * 0.35;   // 매끈한 막대가 아니라 뜯기며 타는 꼬리
 	float face = abs(dot(normalize(NORMAL), normalize(VIEW)));
 	float ends = smoothstep(0.0, 0.5, v_m) * smoothstep(0.0, 0.5, v_len - v_m);
 	float back = star_head(v_len, v_id) - v_m;
 	float tail = smoothstep(3.4, 0.0, back) * smoothstep(-0.18, 0.05, back);
 	float hot = tail * tail * tail;
 	float lit = max(tail, 0.75 * flash);
-	vec3 c = vec3(1.0, 0.66, 0.3) * sum * lit * 0.9
-		+ mix(vec3(1.0, 0.36, 0.08), vec3(1.0, 0.78, 0.42), hot) * smoothstep(0.25, 0.75, veil + 0.35 * hot) * face * (hot * 0.55 + tail * 0.22 + 0.3 * flash);
+	vec3 c = vec3(1.0, 0.5, 0.16) * sum * lit * 0.9
+		+ mix(vec3(1.0, 0.26, 0.04), vec3(1.0, 0.5, 0.15), hot) * smoothstep(0.42, 0.68, fray + 0.16 * hot) * smoothstep(0.1, 0.9, face) * 1.3 * (hot * 0.42 + tail * 0.2 + 0.3 * flash);
 	ALBEDO = fx_space(c * ends * gain);
 }
