@@ -2823,46 +2823,21 @@
   {
    "id": "m19_kinan",
    "type": "reward",
-   "reward": "named",
+   "reward": "boss",
    "at": [
     66.0,
     -36.0
    ],
    "name": "줄을 쥔 키난",
-   "faction": "rift",
    "need": "m19_warden&!m19_kinan",
    "flag": "m19_kinan",
+   "lv": 70,
    "mobs": [
     [
-     "rift_brute",
-     "elite"
-    ],
-    [
-     "rift_brute",
-     "elite"
-    ],
-    [
-     "rift_beast",
-     "elite"
-    ],
-    [
-     "rift_beast",
-     "elite"
-    ],
-    [
-     "shardling",
-     "elite"
-    ],
-    [
-     "shardling",
-     "elite"
-    ],
-    [
-     "shardling",
-     "elite"
+     "kinan_rope",
+     "boss"
     ]
-   ],
-   "lv": 70
+   ]
   },
   {
    "id": "m19_rope",

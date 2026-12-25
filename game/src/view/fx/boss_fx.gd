@@ -121,7 +121,7 @@ func pre(o: Dictionary, delay: float) -> void:
 		"rock":
 			_falling_rock(Vector3(c.x, 0, c.y), float(o.get("r", 1.6)), delay)
 		"blast":
-			if str(o["shape"]) == "line":   # 깔아 둔 도화선(BodyFx)
+			if not o.has("stick"):   # 폭약을 던지는 기술만(빛·불·벌레가 터지는 기술에도 붉은 막대가 날아갔다, g1.3.741)
 				return
 			_thrown_stick(Vector3(from.x, 1.6, from.y), Vector3(c.x, 0.05, c.y), delay, float(o.get("land", delay * 0.55)))
 		# 룬 빛줄기 겨냥선·넋·공허·결정 바닥 빛은 TelegraphFx의 재질 바닥이 대신함(g1.3.215)

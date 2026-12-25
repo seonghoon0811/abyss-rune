@@ -60,7 +60,7 @@ static func one(pack: String, lv: int, seed_value: int, secs: float, react: floa
 					bc["seq"] = bb["seqs"][e.kind]
 				if bb["manners"].has(e.kind):
 					bc["manner"] = bb["manners"][e.kind]
-				e.set_moves(bb["moves"], bb["kits_by_map"].get(kind.get_slice("@", 1), bb["kits"].get(e.kind, [])), bc)
+				e.set_moves(bb["moves"], bb["kits"].get(e.kind, bb["kits_by_map"].get(kind.get_slice("@", 1), [])), bc)
 			else:
 				e = w.add_enemy(kind, at)
 			e.level = lv

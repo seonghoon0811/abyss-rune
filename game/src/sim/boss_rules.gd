@@ -155,6 +155,17 @@ var _lend_cd := 0.0
 var _backing := false                ## 걸이 앞에서 돌려놓는 중
 var _shut_want := false
 const RACKS := 5
+## 줄을 쥔 키난(cfg.pegs): 실뜨기 — 둘레의 말뚝 여덟 사이에 every초마다 줄을 하나씩 건다. 줄은 밟아도 아프지 않지만, 큰 기술(cords 칸)이 걸린 줄을 모두
+##  한꺼번에 당긴다. 말뚝 곁(r m)에 time초 서 있으면 그 말뚝에 걸린 줄이 모두 벗겨지고, 한 번에 yank가닥 넘게 벗겨지면 손목이 딸려 가 멍해진다.
+##  줄이 적을 때 벗기면 편히 싸우고, 모일 때까지 두면 크게 넘어뜨린다. 자는 사람들 쪽에는 그가 둘러친 울타리가 있다(fence).
+var pegs: Array[Vector2] = []
+var cords: Array[Vector2i] = []      ## 걸린 줄(말뚝 번호 둘)
+var fence: Array[Vector2] = []       ## 울타리 기둥 자리
+var peg_i := -1                      ## 사람이 벗기는 중인 말뚝과 그동안 머문 시간
+var peg_t := 0.0
+var _weave_cd := 0.0
+var _yank_cd := 0.0
+const FENCE := 6
 ## 묘지의 군주(cfg.coffins): 관 여섯. 열린 관 곁에 time초 머물면 뚜껑이 밀려 닫힌다(least개는 늘 열려 있다).
 ##  닫힌 신하의 이름은 「이름 부르기」에서 빠지고(떨어지는 돌이 하나 준다), 그 관의 뚜껑도 더는 넘어오지 않는다.
 ##  왕은 하던 공격을 마친 뒤 닫힌 관을 돌아보고 고개를 숙인다(gaze초 동안 hurt배로 맞는다). 셋째 단계에 닫힌 관 back개가 다시 열린다.
@@ -213,6 +224,13 @@ func load_map(w: World) -> void:
 	altar.clear()
 	for i in ALTARS:
 		w.nav.set_gate("altar_%d" % i, _leaf_shape(Vector2.ZERO), false)
+	pegs.clear()
+	cords.clear()
+	fence.clear()
+	peg_i = -1
+	peg_t = 0.0
+	for i in FENCE:
+		w.nav.set_gate("peg_fence_%d" % i, _leaf_shape(Vector2.ZERO), false)
 	racks.clear()
 	for i in RACKS:
 		w.nav.set_gate("rack_%d" % i, _leaf_shape(Vector2.ZERO), false)
@@ -297,6 +315,8 @@ func post_crew(e: Enemy) -> void:
 		_set_seal(e, rules["seal"])
 	if rules.has("racks"):
 		_set_racks(e, rules["racks"])
+	if rules.has("pegs"):
+		_set_pegs(e, rules["pegs"])
 	if rules.has("bait"):
 		_set_altar(e, rules["bait"], int(rules["bait"]["lamps"]), false)
 	if rules.has("brood"):
@@ -1476,6 +1496,128 @@ func _gulped(e: Enemy, m: Dictionary) -> Dictionary:
 	return out
 
 
+# ------------------------------------------------------------------ 실뜨기
+
+func _set_pegs(e: Enemy, c: Dictionary) -> void:
+	hub = e.home + Vector2(float(c["hub"][0]), float(c["hub"][1]))
+	pegs.clear()
+	cords.clear()
+	fence.clear()
+	peg_i = -1
+	peg_t = 0.0
+	_weave_cd = float(c["first"])
+	_yank_cd = 0.0
+	for i in int(c["n"]):
+		var d := Vector2.from_angle(TAU * (i + 0.5) / float(c["n"]))
+		var at := hub + d * float(c["at"])
+		for back in 8:
+			if _w.nav.walkable(at):
+				break
+			at -= d * 0.5
+		pegs.append(at)
+	var f: Dictionary = c["fence"]
+	for i in FENCE + 1:
+		fence.append(hub + Vector2.from_angle(deg_to_rad(float(f["deg"]) + float(f["arc"]) * (float(i) / FENCE - 0.5))) * float(f["at"]))
+	for i in FENCE:   # 자는 사람들 앞에 둘러친 줄: 넘어가지 못한다
+		var o := (fence[i + 1] - fence[i]).normalized().orthogonal() * 0.2
+		_w.nav.set_gate("peg_fence_%d" % i, MapShape.make_poly(PackedVector2Array([fence[i] - o, fence[i + 1] - o, fence[i + 1] + o, fence[i] + o]), "fence", 1.2), true)
+	_w.events.push(&"pegs_set", {"id": e.id})
+
+
+## 다음에 걸 줄: 덜 걸린 말뚝에서, 마주 보는 쪽(둘 넘게 떨어진) 말뚝으로. 더 걸 데가 없으면 (-1, -1).
+func _next_cord() -> Vector2i:
+	var best := Vector2i(-1, -1)
+	var best_n := 99.0
+	var n := pegs.size()
+	for a in n:
+		for b in range(a + 1, n):
+			var gap := mini(b - a, n - b + a)
+			if gap < 2 or cords.has(Vector2i(a, b)):
+				continue
+			var used := _w.rng.range_f(0.0, 0.9)
+			for k in cords:
+				used += float(k.x == a or k.y == a) + float(k.x == b or k.y == b)
+			if used < best_n:
+				best_n = used
+				best = Vector2i(a, b)
+	return best
+
+
+func _tick_pegs(c: Dictionary, dt: float) -> void:
+	if pegs.is_empty():
+		return
+	_yank_cd = maxf(_yank_cd - dt, 0.0)
+	var most := int((c["most"] as Array)[mini(boss.phase, 3) - 1])
+	if boss.state != Enemy.State.GROGGY:
+		_weave_cd -= dt
+	if _weave_cd <= 0.0:
+		_weave_cd = float((c["every"] as Array)[mini(boss.phase, 3) - 1])
+		if cords.size() < most:
+			_weave()
+	var pl := _w.player
+	var near := -1
+	for i in pegs.size():
+		if pl.alive and pl.pos.distance_to(pegs[i]) < float(c["r"]) and _hung(i) > 0:
+			near = i
+	if near != peg_i:
+		peg_i = near
+		peg_t = 0.0
+	if peg_i < 0:
+		return
+	peg_t += dt
+	if peg_t >= float(c["time"]):
+		_unhook(c, peg_i)
+
+
+func _weave() -> void:
+	var k := _next_cord()
+	if k.x >= 0:
+		cords.append(k)
+		_w.events.push(&"peg_weave", {"id": boss.id, "a": k.x, "b": k.y, "pos": pegs[k.y]})
+
+
+## 말뚝에 걸린 줄의 수.
+func _hung(i: int) -> int:
+	var n := 0
+	for k in cords:
+		n += int(k.x == i or k.y == i)
+	return n
+
+
+func _unhook(c: Dictionary, i: int) -> void:
+	var n := _hung(i)
+	peg_i = -1
+	peg_t = 0.0
+	cords = cords.filter(func(k: Vector2i) -> bool: return k.x != i and k.y != i)
+	_w.events.push(&"peg_off", {"id": boss.id, "i": i, "n": n, "pos": pegs[i]})
+	if n < int(c["yank"]) or _yank_cd > 0.0:
+		return
+	_yank_cd = float(c["yank_cd"])
+	_weave_cd = maxf(_weave_cd, float(c["yank_t"]) + 2.0)
+	_w._drop_enemy_pending(boss.id)
+	boss.pass_slot()
+	boss.daze("yank", float(c["yank_t"]))
+	_w.events.push(&"peg_yank", {"id": boss.id, "i": i, "pos": boss.pos, "from": pegs[i]})
+
+
+## 걸린 줄을 모두 당긴다(기술의 cords 칸: t = 앞 절반과 뒤 절반이 튕기는 때). 당기고 나면 줄은 벗겨져 처음부터 다시 건다. 걸린 줄이 적으면 least까지 급히 건다.
+func _pull(m: Dictionary) -> Dictionary:
+	var c: Dictionary = m["cords"]
+	while cords.size() < int(c["least"]):
+		_weave()
+	var out := m.duplicate(true)
+	var times: Array = c["t"]
+	for i in cords.size():
+		var a := pegs[cords[i].x]
+		var b := pegs[cords[i].y]
+		(out["strikes"] as Array).append({"t": float(times[0 if i * 2 < cords.size() else 1]), "lead": float(c["lead"]), "shape": "line", "hub": a, "deg": rad_to_deg((b - a).angle()), "length": a.distance_to(b),
+			"width": float(c["width"]), "dmg": float(c["dmg"]), "fx": "crack", "tag": "cord%d" % i})
+	_w.events.push(&"peg_pull", {"id": boss.id, "t": [float(times[0]) * boss.tempo, float(times[1]) * boss.tempo], "cords": cords.duplicate()})
+	cords.clear()
+	_weave_cd = maxf(_weave_cd, float(times[1]) + 1.5)
+	return out
+
+
 # ------------------------------------------------------------------ 창 아흔아홉
 
 func _set_racks(e: Enemy, c: Dictionary) -> void:
@@ -1625,6 +1767,10 @@ func tick(dt: float) -> void:
 			drop = Vector2.INF
 			for i in altar.size():   # 성소의 등이 다시 켜진다
 				_set_lamp_of(i, true, "free")
+			cords.clear()
+			if cfg.has("pegs"):   # 울타리 줄도 느슨해진다
+				for i in FENCE:
+					_w.nav.set_gate("peg_fence_%d" % i, _leaf_shape(Vector2.ZERO), false)
 			_w.events.push(&"arena_done", {"id": boss.id})
 			_say("death")
 		if cfg.has("coffins"):
@@ -1674,6 +1820,8 @@ func tick(dt: float) -> void:
 		_tick_seal(cfg["seal"], dt)
 	if cfg.has("racks"):
 		_tick_racks(cfg["racks"], dt)
+	if cfg.has("pegs"):
+		_tick_pegs(cfg["pegs"], dt)
 	if cfg.has("coffins"):
 		_tick_coffins(cfg["coffins"], dt)
 	if cfg.has("homes"):
@@ -1773,7 +1921,7 @@ func _say(when: String) -> void:
 func shape_move(e: Enemy, m: Dictionary) -> Dictionary:
 	if str(m.get("volley", "")) != "":
 		return _volley(e, m)
-	if m.has("hub") and not m.has("coffin") and hub != Vector2.INF and (cfg.has("plinth") or cfg.has("crack") or cfg.has("coffins")):
+	if m.has("hub") and not m.has("coffin") and hub != Vector2.INF and (cfg.has("plinth") or cfg.has("crack") or cfg.has("coffins") or cfg.has("pegs")):
 		if m.has("panels"):
 			return _panels(e, m)
 		var h := m.duplicate(true)
@@ -1784,6 +1932,8 @@ func shape_move(e: Enemy, m: Dictionary) -> Dictionary:
 	if cfg.has("racks") and e == boss:
 		_rack_move(e, m)
 		return m
+	if m.has("cords") and cfg.has("pegs"):
+		return _pull(m)
 	if m.has("cling") and cfg.has("seal"):
 		var g := m.duplicate(true)
 		(g["away"] as Array)[0]["at"] = hub

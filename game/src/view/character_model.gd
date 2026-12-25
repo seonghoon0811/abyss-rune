@@ -121,6 +121,7 @@ const NPC_BODIES := {
 	"foe_fort_lord": preload("res://assets/characters/foe_fort_lord.glb"),   # 얼굴 없는 영주(g1.3.669, tools/assets/fort_lord.py)
 	"foe_bargon": preload("res://assets/characters/foe_bargon.glb"),   # 묘지의 군주 바르곤(g1.3.681, tools/assets/bargon.py)
 	"foe_ice_lord": preload("res://assets/characters/foe_ice_lord.glb"),   # 저수조의 얼음 군주(g1.3.674, tools/assets/ice_lord.py)
+	"foe_kinan": preload("res://assets/characters/foe_kinan.glb"),   # 줄을 쥔 키난(g1.3.742, tools/assets/kinan_body.py)
 	"foe_shrine_priest": preload("res://assets/characters/foe_shrine_priest.glb"),   # 교단 사제장(g1.3.671, tools/assets/shrine_priest.py)
 	"foe_ring_keeper": preload("res://assets/characters/foe_ring_keeper.glb"),   # 기단의 수호자(g1.3.661, tools/assets/ring_keeper.py)
 }
@@ -148,7 +149,7 @@ const KIND_MOVES := {
 	"lamp_staff": {"idle": "l_idle", "walk": "l_walk", "run": "l_run"},
 }
 ## 살·천·쇠를 새로 빚은 사람 뼈대 보스(g1.3.474, tools/assets/giant_body.py): 색은 정점 색에 있다
-const GIANT_BODIES := ["foe_lampkeeper", "foe_gatekeeper", "foe_morc", "foe_colossus", "foe_ring_keeper", "foe_fort_lord", "foe_shrine_priest", "foe_ice_lord", "foe_bargon", "foe_gatebearer",
+const GIANT_BODIES := ["foe_lampkeeper", "foe_gatekeeper", "foe_morc", "foe_colossus", "foe_ring_keeper", "foe_fort_lord", "foe_shrine_priest", "foe_kinan", "foe_ice_lord", "foe_bargon", "foe_gatebearer",
 	"raider_mh", "slaver_mh", "foe_xbow", "foe_priest", "foe_sentinel", "foe_seven",
 	"foe_garrison_husk", "foe_garrison_archer", "foe_faceless_shield", "foe_lamp_husk", "foe_berhan", "foe_sien"]
 const RIM_SHADER: Shader = preload("res://src/view/shaders/rim.gdshader")
@@ -513,7 +514,7 @@ func _tune_creature_mats() -> void:
 				mi.set_surface_override_material(i, gut_mat(nm))
 			elif nm == "boss_ice":
 				mi.set_surface_override_material(i, rime_mat())
-			elif nm in ["ember_wall", "ember_roof", "ember_wood", "warden_shell"]:
+			elif nm in ["ember_wall", "ember_roof", "ember_wood", "warden_shell", "kinan_rope"]:
 				mi.set_surface_override_material(i, hide_mat(nm))
 			elif nm in ["ember_crust", "ember_pane", "ember_hearth", "swarm_sac", "swarm_paper", "swarm_plate", "swarm_wing", "warden_name"]:
 				mi.set_surface_override_material(i, ember_mat(nm))
@@ -556,6 +557,7 @@ const HIDE_LOOKS := {
 	"ember_wall": {"tone": 1.15, "nor": "rock", "depth": 0.5, "rough": 0.86, "spec": 0.25, "rim": 0.0, "keep": 0.85, "stain": 0.45, "cracks": 0.5},   # 그을린 회벽(잿불을 삼킨 것, g1.3.704)
 	"ember_roof": {"tone": 1.10, "nor": "rock", "depth": 0.35, "rough": 0.78, "spec": 0.3, "rim": 0.0, "keep": 0.95, "stain": 0.30},   # 마을마다 빛깔이 다른 지붕
 	"ember_wood": {"tone": 1.05, "nor": "coat", "depth": 0.5, "rough": 0.84, "spec": 0.25, "rim": 0.0, "keep": 0.90, "stain": 0.30},
+	"kinan_rope": {"tone": 1.0, "nor": "coat", "depth": 0.7, "rough": 0.82, "spec": 0.25, "rim": 0.0, "metal": 0.0, "keep": 1.0, "stain": 0.10},   # 키난의 몸에 감긴 금빛 줄
 	"warden_shell": {"tone": 1.15, "nor": "iron", "depth": 0.55, "rough": 0.50, "spec": 0.5, "rim": 0.0, "metal": 0.35, "keep": 0.92, "stain": 0.32},   # 속이 빈 문지기의 판(마지막 수문장)
 	"boss_stone": {"tone": 1.00, "nor": "rock", "depth": 1.1, "rough": 0.82, "spec": 0.3, "rim": 0.0, "keep": 0.60, "stain": 0.50, "cracks": 1.0},   # 다듬은 고대 돌
 }
@@ -927,6 +929,9 @@ static func groove_mat(nm: String) -> ShaderMaterial:
 			m.set_shader_parameter(&"hot", Color(1.0, 0.93, 0.80))
 			m.set_shader_parameter(&"warm", Color(0.50, 0.36, 0.20))
 			m.set_shader_parameter(&"power", 0.0)
+		elif nm == "foe_glow_kinan":   # 키난의 돋보기 두 알
+			m.set_shader_parameter(&"hot", Color(1.0, 0.86, 0.55))
+			m.set_shader_parameter(&"warm", Color(0.42, 0.26, 0.08))
 		elif nm.begins_with("foe_glow_bargon"):   # 이름돌에 새긴 획: 풀빛 도는 흰 무덤 빛
 			m.set_shader_parameter(&"hot", GRAVE.lerp(Color.WHITE, 0.3) if nm.ends_with("eye") else GRAVE)
 			m.set_shader_parameter(&"warm", GRAVE * GRAVE * 0.40)

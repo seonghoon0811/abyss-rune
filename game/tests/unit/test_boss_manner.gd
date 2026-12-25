@@ -4,7 +4,8 @@ extends TestCase
 
 const MAP := "dungeon_01_f2"
 const OWN := {"monastery_01": "lampkeeper", "dungeon_01": "gatekeeper", "dungeon_02": "morc", "dungeon_03": "colossus", "rift_01": "rift_mother", "rift_02": "crystal_predator",
-	"seal_01": "gate_warden", "rift_04": "swarm_mother", "rift_03": "ember_eater", "spring_01": "root_mother", "cathedral_04": "cathedral_guardian", "fort_01": "fort_lord", "aqueduct_01": "aque_eater", "shrine_02": "shrine_priest", "glim_02": "lamp_eater", "foundry_01": "colossus_41", "cistern_01": "ice_lord", "tomb_01": "bargon"}   ## 전용 동작을 다 갖춘 보스
+	"seal_01": "gate_warden", "rift_04": "swarm_mother", "rift_03": "ember_eater", "spring_01": "root_mother", "cathedral_04": "cathedral_guardian", "fort_01": "fort_lord", "aqueduct_01": "aque_eater", "shrine_02": "shrine_priest", "glim_02": "lamp_eater", "foundry_01": "colossus_41", "cistern_01": "ice_lord", "tomb_01": "bargon",
+	"seal_01:2": "kinan_rope"}   ## 전용 동작을 다 갖춘 보스(한 지도에 둘이면 둘째는 이름표 뒤에 :2, 기술은 kits에서)
 
 
 func _world() -> World:
@@ -138,7 +139,7 @@ func test_every_move_has_its_own_motion() -> void:
 	var b := default_data().section("boss")
 	for map: String in OWN:
 		var lib := _lib(OWN[map])
-		for id: Variant in b["kits_by_map"][map]:
+		for id: Variant in b["kits"].get(OWN[map], b["kits_by_map"].get(map, [])):
 			var m: Dictionary = b["moves"][str(id)]
 			var n := 0
 			for a: Array in m.get("anim", []):
@@ -917,6 +918,60 @@ func test_lamp_eater_is_lured_by_lit_lamps() -> void:
 	for k in int(float(c["show"]) * 30.0) + 5:
 		r._tick_bait(c, 1.0 / 30.0)
 	near(e.shell_k, 1.0, 0.001, "빛이 다 내려가면 제 몸으로 돌아온다")
+
+
+## 줄을 쥔 키난(g1.3.742): 말뚝 사이에 줄을 하나씩 걸고, 많이 걸린 말뚝을 벗기면 제 줄에 딸려 간다. 당기는 기술은 걸린 줄 자리만 친다.
+func test_kinan_cords() -> void:
+	var w := World.new(default_data(), 7, "field_01")
+	w.spawn_enabled = false
+	w.auto_on = false
+	var p := w.player
+	p.place(Vector2(88, -72))
+	p.hp_max = 1e6
+	p.hp = 1e6
+	var bb := w.data.section("boss")
+	var e := w.add_enemy("kinan_rope", Vector2(88, -76))
+	e.apply_rank("boss", w.data.section("spawn"), "시험")
+	var bc: Dictionary = (bb["boss_cfg"] as Dictionary).duplicate()
+	bc["seq"] = bb["seqs"][e.kind]
+	bc["manner"] = bb["manners"][e.kind]
+	e.set_moves(bb["moves"], bb["kits"][e.kind], bc)
+	e.wake()
+	e.manner.rouse = 0.0
+	w.step(PlayerCmd.new())
+	w.step(PlayerCmd.new())
+	var r := w.rules
+	r.post_crew(e)
+	var c: Dictionary = r.cfg["pegs"]
+	eq(r.pegs.size(), int(c["n"]), "말뚝 여덟이 선다")
+	eq(r.cords.size(), 0, "처음에는 걸린 줄이 없다")
+	p.place(r.hub)
+	for i in 60:
+		r._tick_pegs(c, 0.5)
+	eq(r.cords.size(), int((c["most"] as Array)[0]), "단계마다 정한 수까지만 건다")
+	var seen := {}
+	for k in r.cords:
+		check(k.x != k.y and not seen.has(k), "같은 줄을 두 번 걸지 않는다")
+		seen[k] = true
+	var had := r.cords.duplicate()
+	var hurt := p.hp
+	var m := r._pull(e._move_def("kr_pull"))
+	eq((m["strikes"] as Array).size(), had.size(), "걸린 줄마다 한 번씩 튕긴다")
+	for i in had.size():
+		var st: Dictionary = m["strikes"][i]
+		near((st["hub"] as Vector2).distance_to(r.pegs[had[i].x]), 0.0, 0.01, "튕기는 자리는 걸려 있던 줄 위다")
+		check(float(st["lead"]) >= 0.75, "튕기기 전에 보인다")
+	eq(r.cords.size(), 0, "당기고 나면 다시 건다")
+	near(p.hp, hurt, 0.01, "걸린 줄은 밟아도 아프지 않다")
+	r.cords.assign([Vector2i(0, 3), Vector2i(0, 4)])
+	p.place(r.pegs[0])
+	r._weave_cd = 9.0
+	r._tick_pegs(c, float(c["time"]) + 0.1)
+	check(r.cords.is_empty() and e.state != Enemy.State.GROGGY, "말뚝에 머물면 걸린 줄이 벗겨지고, 두 줄로는 끄떡없다")
+	r.cords.assign([Vector2i(0, 3), Vector2i(0, 4), Vector2i(0, 5), Vector2i(1, 6)])
+	r._tick_pegs(c, float(c["time"]) + 0.1)
+	eq(r.cords.size(), 1, "그 말뚝에 걸린 줄만 벗겨진다")
+	check(e.state == Enemy.State.GROGGY, "세 줄을 한꺼번에 벗기면 휘청인다")
 
 
 ## 탐식 군체의 어미(g1.3.706): 봉인을 빨 때 몰아치면 뜯겨 늘어지고 빛을 떨군다. 놔두면 금이 자라 떼가 지나는 줄이 는다.
