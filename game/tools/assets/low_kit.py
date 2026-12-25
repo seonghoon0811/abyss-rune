@@ -13,6 +13,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from field_kit import CHAR, CLOTH, IRON, PALE, Piece, ROPE, SOIL, STRAW, Vector, WOOD, heap  # noqa: E402
 from own_bulwark import ALLOY, DARK, PLATE, RUST  # noqa: E402
+from mathutils import Euler, Matrix  # noqa: E402
 
 TAU = math.tau
 RED, SALT, WHITE, SHADE, GLASS, DUST = "canyon_rock", "salt_red", "hm_white", "hm_shade", "hm_glass", "hm_dust"
@@ -21,13 +22,21 @@ BRASS, CAST, DEAD, FROST = "cg_brass", "cg_stone", "cg_soot", "cg_frost"
 
 
 def chip(p, c, s, mat, rot=(0, 0, 0), g=None):
-    """모난 돌판 하나: 네모 윗면의 귀를 조금씩 밀어 낸 여섯 면."""
+    """모난 돌판 하나: 네 귀를 옆으로 밀고 윗면을 기울인 여섯 면. 면마다 평평하다(귀를 따로 밀면 면이 접혀 구긴 종이로 보였다)."""
     n = len(p.bm.verts)
-    p.box(c, s, mat, rot, 0)
+    p.box((0, 0, 0), s, mat, bevel=0)
+    p.bm.verts.ensure_lookup_table()
+    new = p.bm.verts[n:]
     if g:
-        p.bm.verts.ensure_lookup_table()
-        for v in p.bm.verts[n:]:
-            v.co += Vector((g.uniform(-.16, .16) * s[0], g.uniform(-.16, .16) * s[1], g.uniform(-.12, .12) * s[2]))
+        push = [(g.uniform(-.16, .16), g.uniform(-.16, .16), g.uniform(-.12, .12)) for _ in new]
+        tilt_x, tilt_y = push[0][2] * 1.6, push[1][2] * 1.6
+        for v in new:
+            up, a, b = v.co.z > 0, v.co.x / s[0], v.co.y / s[1]       # a·b = ±.5: 어느 귀인가
+            corner = push[(2 if a > 0 else 0) + (1 if b > 0 else 0)]
+            v.co += Vector((corner[0] * s[0], corner[1] * s[1], (a * tilt_x + b * tilt_y) * s[2] if up else 0))
+    turn = Matrix.Translation(c) @ Euler(rot).to_matrix().to_4x4()
+    for v in new:
+        v.co = turn @ v.co
 
 
 def scatter(p, g, n, rx, ry, lo, hi, mats, flat=.35, lean=.35):
