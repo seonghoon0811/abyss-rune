@@ -51,7 +51,7 @@ func setup(w: World, pv: ActorView, rf: RuneFx, ff: FormFx, sf: StaffFx, pf: Pat
 	_cord.height = 1.0
 	_cord.radial_segments = 7
 	_cord.rings = 1
-	_rope = _stuff(Color(0.78, 0.64, 0.44), 0.95, 0.0)
+	_rope = _stuff(Color(0.36, 0.28, 0.19), 0.95, 0.0)
 	_wood = _stuff(Color(0.19, 0.13, 0.085), 0.9, 0.0)
 	_iron = _stuff(Color(0.12, 0.115, 0.11), 0.5, 0.75)
 	_leather = _stuff(Color(0.24, 0.14, 0.08), 0.75, 0.0)
@@ -137,9 +137,7 @@ func on_event(e: Dictionary) -> bool:
 			if str(e["look"]) == "gather":
 				var at := _v3(e["pos"])
 				staff._fire_ring(at, float(e["r1"]), float(e["speed"]))
-				for k in 7:
-					var o := _flat() * _r(0.8, 1.0)
-					path.rift(PackedVector3Array([at + o, at + o * 3.0 + _flat() * 0.6, at + o * _r(5.0, 7.5)]), 0.26, 0.14, 2.6)
+				path.shatter(at, 3.4, 5, 0.2, 2.6, GOLD_RIFT, _r(0.0, TAU))   # 한 점에서 길게 뻗는 금 일곱은 꽃잎으로 보였다
 				rune.boom.shell(at, 2.6, FIRE, 0.36, 0.1, 1.4, 1.1, 1.3, 0.8, 0.2)
 				_rocks(at, 14, 6.0)
 				rune.light(at + Vector3(0, 1.8, 0), FIRE_L, 15.0, float(e["r1"]) + 5.0, 0.7, 0.2)
@@ -512,24 +510,19 @@ func _on(z: Dictionary) -> Dictionary:
 			rec["vol"] = rune.volume(RuneFx.Vol.BREATH, at + ld * half, ld, Vector3(half + 0.6, 2.0, r * 1.5), 1.0, 2.22, 1.0, 1.0, 0.0, true)
 			rec["light"] = rune.light(at + ld * half + Vector3(0, 1.8, 0), Color(0.9, 0.84, 0.7), 2.4, half + 4.0, 99.0, 0.05)
 		"share_net":
+			# 고르게 짠 그물은 거미줄로 읽힌다 → 둘레에 박힌 돌에서 나온 밧줄이 갇힌 적의 몸에 감기고, 남는 밧줄은 적과 적을 묶는다(함께 나누는 피해)
 			var cords: Array = []
-			var pegs: Array = []
-			for k in 8:
-				var o := PathFx._flat_at(TAU * k / 8.0 + 0.2) * r
-				pegs.append(o)
-				path.stone(at + o, _r(0.45, 0.7), o.normalized() * 0.5, float(z["time"]))
-			var knots: Array = []   # 매듭 자리: 가운데 + 두 바퀴
-			for ring: float in [0.36, 0.7]:
-				for k in 8:
-					knots.append(pegs[k] * ring + Vector3(0, 0.55 * (1.0 - ring) + 0.18, 0) + _flat() * 0.16)
-			for k in 8:
-				var j := (k + 1) % 8
-				for pr: Array in [[pegs[k] + Vector3(0, 0.3, 0), knots[8 + k]], [knots[8 + k], knots[k]], [knots[k], Vector3(0, 0.8, 0)], [knots[8 + k], knots[8 + j]], [knots[k], knots[j]], [knots[8 + k], knots[j]]]:
-					var seg: Array = []
-					for q in 3:
-						seg.append(_part(n, _cord, _rope))
-					cords.append({"a": pr[0], "b": pr[1], "m": seg, "ph": _r(0.0, 6.0)})
+			for k in 11:
+				var peg := PathFx._flat_at(TAU * k / 6.0 + _r(-0.3, 0.3)) * r * _r(0.8, 1.0)
+				if k < 6:
+					path.stone(at + peg, _r(0.5, 0.95), peg.normalized() * 0.5, float(z["time"]))
+				var seg: Array = []
+				for q in 9:
+					seg.append(_part(n, _cord, _rope))
+				var rest := peg * _r(0.3, 0.6) + _flat() * 0.8
+				cords.append({"peg": k < 6, "a": peg + Vector3(0, 0.3, 0), "b": rest, "rest": rest, "m": seg, "ph": _r(0.0, 6.0)})
 			rec["cords"] = cords
+			rec["light"] = rune.light(at + Vector3(0, 1.2, 0), GOLD, 1.8, r * 1.3, 99.0, 0.1)
 			_dust(at, 6)
 		"hunting_trap":
 			var ks: Array = []
@@ -561,12 +554,12 @@ func _on(z: Dictionary) -> Dictionary:
 				tube.rings = 14
 				ls.append(form._mesh(n, tube, _dust_mat, 30.0))
 			rec["links"] = ls
-			rec["light"] = rune.light(at + Vector3(0, 2.6, 0), GOLD, 4.5, r * 1.2, 99.0, 0.05)
+			rec["light"] = rune.light(at + Vector3(0, 2.6, 0), GOLD, 2.0, r * 1.2, 99.0, 0.05)
 		"ember_sea":
-			for k in 9:
-				var o := PathFx._flat_at(TAU * k / 9.0 + _r(-0.2, 0.2))
-				var q := at + o * r * _r(0.1, 0.45)
-				path.rift(PackedVector3Array([q, q + o * r * 0.3 + _flat() * 0.8, at + o * r * _r(0.8, 1.0)]), _r(0.24, 0.42), 0.2, float(z["time"]) + 0.4)
+			var a0 := _r(0.0, TAU)
+			for k in 3:   # 들판 세 곳이 따로 깨져 있고 그 사이는 성한 땅
+				var o := PathFx._flat_at(a0 + TAU * k / 3.0 + _r(-0.3, 0.3))
+				path.shatter(at + o * r * _r(0.55, 0.68), r * _r(0.28, 0.38), 4, 0.2, float(z["time"]) + 0.4, GOLD_RIFT, _r(0.0, TAU), TAU, 0.1 * k)
 			rec["light"] = rune.light(at + Vector3(0, 1.4, 0), FIRE_L, 8.0, r * 2.0 + 2.0, 99.0, 0.3)
 		"crater":
 			var pit := PlaneMesh.new()
@@ -791,21 +784,52 @@ func _tick_lane(rec: Dictionary, z: Dictionary, _dt: float) -> void:
 func _tick_net(rec: Dictionary, t: float, left: float) -> void:
 	var pl := float(rec["pluck"])
 	var lie := smoothstep(0.0, 0.22, t)
-	var up := lerpf(3.2, 0.0, lie * lie)
-	var tight := 1.0 - 0.6 * pow(1.0 - smoothstep(0.0, 0.35, left), 2.0)
+	var pull := 1.0 - smoothstep(0.0, 0.35, left)   # 걷힐 때 밧줄이 팽팽해진다
+	var at: Vector3 = rec["pos"]
+	var caught: Array[Vector3] = []
+	for en in world.enemies:
+		if en.targetable() and caught.size() < 6:
+			var q: Vector3 = rune.enemy_at.call(en.id) if rune.enemy_at.is_valid() else _v3(en.pos)
+			if q != Vector3.INF and Vector2(q.x - at.x, q.z - at.z).length() < float(rec["r"]):
+				caught.append(Vector3(q.x - at.x, 0.95, q.z - at.z))
+	var n := 0
 	for c: Dictionary in rec["cords"]:
-		var a: Vector3 = (c["a"] as Vector3) * Vector3(tight, 1, tight)
-		var b: Vector3 = (c["b"] as Vector3) * Vector3(tight, 1, tight)
-		var prev := a + Vector3(0, up, 0)
+		var a: Vector3 = c["a"]
+		var want: Vector3 = c["rest"]
+		var held := false
+		if bool(c["peg"]):
+			var near := INF
+			for q in caught:
+				if q.distance_to(a) < near:
+					near = q.distance_to(a)
+					want = q
+					held = true
+		else:   # 적과 다음 적 사이
+			held = n + 1 < caught.size()
+			if held:
+				a = caught[n]
+				want = caught[n + 1]
+			n += 1
+			for s: Node3D in c["m"]:
+				s.visible = held
+			if not held:
+				c["b"] = c["rest"]
+				continue
+		var b := (c["b"] as Vector3).lerp(want, 0.25)
+		c["b"] = b
+		var side := (b - a).cross(Vector3.UP).normalized()
+		var slack := (0.55 if held else 0.3) * (1.0 - pull)
+		var prev := a
 		var m: Array = c["m"]
 		for k in m.size():
-			var f := float(k + 1) / float(m.size())
+			var f := float(k + 1) / float(m.size()) * maxf(lie, 0.02)   # 돌에서 풀려 나간다
 			var mid := sin(PI * f)
-			var p := a.lerp(b, f) + Vector3(0, up - 0.1 * mid * lie + mid * (0.015 + 0.24 * pl) * sin(_now * 52.0 + float(c["ph"])), 0)
-			_bar(m[k], prev, p, 0.043 + 0.015 * pl)
+			var p := a.lerp(b, f) + side * (sin(f * 9.0 + float(c["ph"])) * 0.16 * (1.0 - pull) + mid * 0.2 * pl * sin(_now * 52.0 + float(c["ph"])))
+			p.y = maxf(p.y - slack * mid, 0.05)
+			_bar(m[k], prev, p, 0.034 + 0.01 * pl)
 			prev = p
 		if pl > 0.2 and _rng.randf() < 0.25:
-			var q := (rec["pos"] as Vector3) + a.lerp(b, _rng.randf())
+			var q := at + a.lerp(b, _rng.randf())
 			rune.fling(q, (b - a).normalized() * _r(-7.0, 7.0) + Vector3(0, _r(0.0, 2.0), 0), _r(0.03, 0.06), _r(0.12, 0.26), Color(1.0, 0.84, 0.56, 2.0), 4.0, 0.8, 0.1)
 	if float(rec["acc2"]) > 0.03:   # 그물 안을 도는 바람
 		rec["acc2"] = 0.0
@@ -841,7 +865,11 @@ func _tick_stars(rec: Dictionary, z: Dictionary, t: float, left: float) -> void:
 
 func _star_pop(rec: Dictionary, _k: int, at: Vector3) -> void:
 	rec["pluck"] = 1.0
-	path._star_burst(at, 1.9)
+	rune.boom.shell(at + Vector3(0, 0.3, 0), 1.3, Color(1.0, 0.7, 0.32), 0.34, 0.1, 1.2, 1.2, 1.7, 1.0, 0.1)
+	_rocks(at, 6, 6.0, GOLD, 0.9)
+	rune.burn_bodies(at, 1.9, 0.9, GOLD)
+	rune.light(at + Vector3(0, 1.4, 0), GOLD, 8.0, 7.0, 0.35, 0.1)
+	rune._shake(0.2)
 
 
 # ------------------------------------------------------------------ 탄

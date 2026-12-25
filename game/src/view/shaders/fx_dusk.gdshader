@@ -41,7 +41,7 @@ void fragment() {
 	// 빨려 드는 것은 보랏빛 네온이 아니라 둘레에서 뜯겨 온 빛이다: 바깥에선 등불빛, 안으로 들수록 식고 어두워져 사라진다
 	float far = smoothstep(0.3, 0.95, r);
 	vec3 stolen = mix(tint * tint * 0.35, vec3(1.0, 0.66, 0.36) * 0.75, far * far);
-	vec3 c = stolen * pow(abs(thread), 1.6) * (0.25 + 0.75 * far) * 0.5 + tint * tint * lip * 0.05;
+	vec3 c = stolen * pow(abs(thread), 1.6) * (0.25 + 0.75 * far) * 0.18 + tint * tint * lip * 0.05;
 	c += tint * tint * 0.02 * det * in_k;
 	float a = in_k * (0.9 + 0.1 * slow) + thread * 0.05;
 	ALBEDO = fx_space(c * gain);
