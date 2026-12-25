@@ -113,7 +113,7 @@ func test_zigzag_run() -> void:
 			prev = w.player.pos
 			if d.length() < 0.05:
 				continue
-			if last != Vector2.ZERO and absf(last.angle_to(d)) > deg_to_rad(40.0):
+			if last != Vector2.ZERO and absf(last.angle_to(d)) > deg_to_rad(18.0):   # 첫 마디는 겨눈 쪽으로 곧아 첫 꺾임은 반만 꺾임(g1.3.607)
 				turns += 1
 			last = d
 		var want := 2 if k == "b" else 4

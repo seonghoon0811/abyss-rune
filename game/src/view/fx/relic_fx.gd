@@ -152,6 +152,7 @@ func tick(dt: float) -> void:
 		var m: ShaderMaterial = d["m"]
 		m.set_shader_parameter(&"lit", clampf(t / 0.16, 0.0, 1.0) * 1.05)
 		m.set_shader_parameter(&"heat", 0.22 + 1.1 * exp(-t * 2.2 / maxf(life * 0.45, 0.2)))
+		m.set_shader_parameter(&"cool", smoothstep(life * 0.2, life * 0.7, t))
 		m.set_shader_parameter(&"gain", smoothstep(0.0, 0.05, t) * (1.0 - smoothstep(life * 0.72, life, t)))
 
 

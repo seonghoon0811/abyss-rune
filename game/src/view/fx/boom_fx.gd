@@ -59,6 +59,7 @@ func _pool(sh: Shader, mesh: Mesh, n: int, order: float) -> void:
 	mm.instance_count = n
 	_mm.append(mm)
 	var mi := MultiMeshInstance3D.new()
+	mi.layers = CharacterModel.ACTOR_LAYER   # 불·연기 상자에 땅 자국(Decal)이 찍히지 않게
 	mi.multimesh = mm
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if sh == CHUNK else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
