@@ -13,18 +13,21 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from field_kit import Piece, Vector  # noqa: E402
 from last_kit import SHELL, WING  # noqa: E402
+from mathutils import noise  # noqa: E402
 
-DARK, WARM = "den_dark", "rune_groove_glow"
+DARK, WAX = "den_dark", "bh_wax"       # 밀랍: 밝은 누런 턱이라 어두운 굴에서도 칸이 읽힌다
 PITCH = 1.5                 # 바닥 칸 사이(m). last_room.py가 같은 값으로 깐다
 RINGS = 3                   # 가운데 칸 둘레로 세 겹 = 37칸
 HEX = [(math.cos(math.radians(60 * k + 30)), math.sin(math.radians(60 * k + 30))) for k in range(6)]
 
 
-def cell(p, at, r, rim, deep, kind, tone=WING):
-    """여섯모 칸 하나. at(x, y, z) = 칸 평면의 점을 물건 자리로 옮기는 함수(z = 바깥으로). kind = 빈 칸·막힌 칸·알 든 칸."""
+def cell(p, at, r, rim, deep, kind, base, tone=WAX, bed=DARK):
+    """여섯모 칸 하나. at(x, y, z) = 칸 평면의 점을 물건 자리로 옮기는 함수(z = 바깥으로). kind = 빈 칸·막힌 칸, base = 밑동까지의 깊이, bed = 칸 바닥 재질.
+    밑까지 막힌 덩이로 짓는다: 열린 그릇으로 두면 저장할 때 안팎이 뒤집혀 게임에서 빈 칸이 안 보인다."""
     new, inner = p.bm.verts.new, r - rim
     out = [new(at(x * r, y * r, 0)) for x, y in HEX]
     lip = [new(at(x * inner, y * inner, 0)) for x, y in HEX]
+    under = [new(at(x * r, y * r, -base)) for x, y in HEX]
     top, low = p._m(tone), p._m(SHELL)
 
     def face(vs, k):
@@ -32,6 +35,8 @@ def cell(p, at, r, rim, deep, kind, tone=WING):
     for a in range(6):
         b = (a + 1) % 6
         face((out[a], out[b], lip[b], lip[a]), top)
+        face((under[a], under[b], out[b], out[a]), low)
+    face(under[::-1], low)
     if kind == 'shut':                                                  # 밀랍으로 막은 칸: 가운데가 봉긋하다
         mid = new(at(0, 0, inner * .16))
         for a in range(6):
@@ -41,14 +46,14 @@ def cell(p, at, r, rim, deep, kind, tone=WING):
     for a in range(6):
         b = (a + 1) % 6
         face((lip[a], lip[b], foot[b], foot[a]), low)
-    face(foot, p._m(DARK))
+    face(foot, p._m(bed))
 
 
-def egg(p, at, r, h, warm):
-    """칸에 든 알: 칸보다 조금 솟는다."""
+def egg(p, at, r, h):
+    """칸에 든 알: 칸보다 조금 솟는다. 끝에 빛을 두지 않는다(붉은 점은 적의 공격 예고로 읽힌다)."""
     rows = ((.55, -.35), (.8, .1), (.62, .62), (.22, .95))
     p.sheet(lambda u, v: at(math.cos(u * math.tau) * r * rows[round(v * 3)][0], math.sin(u * math.tau) * r * rows[round(v * 3)][0], h * rows[round(v * 3)][1]), 8, 3, SHELL)
-    p.tube([at(0, 0, h * .9), at(0, 0, h * 1.02)], r * .2, WARM if warm else WING, n=6)
+    p.tube([at(0, 0, h * .9), at(0, 0, h * 1.02)], r * .2, WING, n=6)
 
 
 def hexes(rings):
@@ -56,26 +61,32 @@ def hexes(rings):
 
 
 def floor(name, seed, shut, gone):
-    """바닥 조각. shut = 막힌 칸의 몫, gone = 밟혀 턱이 닳은 칸의 몫."""
+    """바닥 조각. shut = 밀랍으로 막은 칸의 몫, gone = 뜯겨 나가 맨 바위가 드러난 칸의 몫. 둘 다 무리 지어 나타난다(칸마다 따로 뽑으면 철망으로 보인다)."""
     p, g = Piece(), random.Random(seed)
-    for q, s in hexes(RINGS):
-        x, y = PITCH * (q + s / 2), PITCH * s * math.sqrt(3) / 2
-        k = g.random()
-        h = .05 if k > 1 - gone else .11
-        cell(p, lambda a, b, c, x=x, y=y, h=h: Vector((x + a, y + b, h + c)), PITCH / math.sqrt(3), .13, h - .02, 'shut' if k < shut else 'open', SHELL if k > 1 - gone else WING)
+    here = [(PITCH * (q + s / 2), PITCH * s * math.sqrt(3) / 2) for q, s in hexes(RINGS)]
+    patch = {c: noise.noise(Vector((c[0] * .3 + seed * 7.3, c[1] * .3, seed))) + g.uniform(-.12, .12) for c in here}
+    order = sorted(here, key=patch.get)
+    bare, full = set(order[:round(len(order) * gone)]), set(order[round(len(order) * (1 - shut)):])
+    for x, y in here:
+        if (x, y) in bare:
+            continue
+        worn = any(math.hypot(x - u, y - v) < PITCH * 1.1 for u, v in bare) or g.random() < .12
+        h = .11 if worn else .16                                        # 밑동(0)은 땅에 3cm 묻히고 칸 바닥은 땅 위로 나온다
+        cell(p, lambda a, b, c, x=x, y=y, h=h: Vector((x + a, y + b, h + c)), PITCH / math.sqrt(3), .15, h - .06, 'shut' if (x, y) in full else 'open', h, WING if worn else WAX,
+             DARK if g.random() < .25 else SHELL)
     p.save(name)
 
 
 def bh_floor_a():
-    floor("bh_floor_a", 3, .3, .2)
+    floor("bh_floor_a", 3, .45, .08)
 
 
 def bh_floor_b():
-    floor("bh_floor_b", 8, .14, .42)
+    floor("bh_floor_b", 8, .2, .45)
 
 
 def bh_floor_c():
-    floor("bh_floor_c", 21, .5, .12)
+    floor("bh_floor_c", 21, .75, .0)
 
 
 def wall(name, seed, wide, tall, ragged):
@@ -97,12 +108,9 @@ def wall(name, seed, wide, tall, ragged):
                 X, Z = x + a, z + b
                 return Vector((X, deep(X, Z) - c, max(Z, 0)))
             k = g.random()
-            cell(p, at, r, .1, .42, 'shut' if k < .32 else 'open')
+            cell(p, at, r, .13, .42, 'shut' if k < .32 else 'open', .6, WING if z > 3.2 or k > .8 else WAX, SHELL if k > .7 else DARK)
             if .32 <= k < .5:
-                egg(p, lambda a, b, c: at(a, b, c - .2), r * .72, .42, g.random() < .3)
-    back = lambda u, v: Vector(((u - .5) * wide, deep((u - .5) * wide, v * top((u - .5) * wide)) + .5 + .35 * (1 - v), v * max(1.2, top((u - .5) * wide) - 1.1)))
-    p.sheet(back, 14, 8, SHELL)
-    p.sheet(lambda u, v: back(u, v) + Vector((0, .3, 0)), 14, 8, SHELL)
+                egg(p, lambda a, b, c: at(a, b, c - .2), r * .72, .42)
     p.save(name)
 
 
@@ -126,13 +134,9 @@ def bh_brood():
             continue
         at = lambda a, b, c, x=x, y=y, h=h: Vector((x + a, y + b, h + c))
         full = q + s > -2 and g.random() < .7
-        cell(p, at, pitch / math.sqrt(3), .08, h * .6, 'open')
-        ring = [Vector((x + a * pitch / math.sqrt(3), y + b * pitch / math.sqrt(3), 0)) for a, b in HEX]
-        for a in range(6):                                              # 옆면
-            u, w = ring[a], ring[(a + 1) % 6]
-            p.bm.faces.new([p.bm.verts.new(v) for v in (u, w, w + Vector((0, 0, h)), u + Vector((0, 0, h)))]).material_index = p._m(SHELL)
+        cell(p, at, pitch / math.sqrt(3), .09, h * .6, 'open', h)
         if full:
-            egg(p, lambda a, b, c, at=at: at(a, b, c - .12), .34, .5, g.random() < .25)
+            egg(p, lambda a, b, c, at=at: at(a, b, c - .12), .34, .5)
     p.save("bh_brood")
 
 

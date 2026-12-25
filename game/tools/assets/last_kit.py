@@ -203,7 +203,7 @@ def ec_pillar():
 
 
 def ec_eggs():
-    """알집: 바닥에 붙은 여섯 모 알집 덩이. 하나는 터져 비었고 둘은 속이 희미하게 데워져 있다."""
+    """알집: 바닥에 붙은 여섯 모 알집 덩이. 하나는 터져 비었다. 끝에 빛을 두지 않는다(붉은 점은 적의 공격 예고로 읽힌다)."""
     p, g = Piece(), random.Random(23)
     for i in range(11):
         a, r = g.uniform(0, TAU), g.uniform(0, 1.3)
@@ -211,7 +211,7 @@ def ec_eggs():
         rows = ((s * .8, 0), (s, s * .6), (s * .8, s * 1.4), (s * .3, s * 1.8))
         p.sheet(lambda u, v, c=c, rows=rows: c + Vector((math.cos(u * TAU) * rows[round(v * 3)][0], math.sin(u * TAU) * rows[round(v * 3)][0], rows[round(v * 3)][1])), 8, 3, SHELL if i % 4 else WING)
         if i % 5 == 0:
-            p.tube([c + Vector((0, 0, s * 1.7)), c + Vector((0, 0, s * 1.84))], s * .24, "rune_groove_glow", n=6)
+            p.tube([c + Vector((0, 0, s * 1.7)), c + Vector((0, 0, s * 1.84))], s * .24, WING, n=6)
     p.save("ec_eggs")
 
 

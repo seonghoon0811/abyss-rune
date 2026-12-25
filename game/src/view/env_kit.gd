@@ -73,6 +73,7 @@ const MATS := {
 	"em_skin": {"color": Color(0.52, 0.42, 0.36), "rough": 0.75},
 	"ec_shell": {"alb": 74, "tex": "shroom_cap", "uv": 1.1, "tint": Color(0.46, 0.36, 0.29), "sat": 0.4, "grime": 0.6},
 	"ec_wing": {"alb": 98, "tex": "shroom_gill", "uv": 1.3, "tint": Color(0.52, 0.47, 0.4), "sat": 0.35, "grime": 0.5},
+	"bh_wax": {"alb": 132, "tex": "shroom_gill", "uv": 0.9, "tint": Color(0.66, 0.53, 0.36), "sat": 0.5, "grime": 0.35},
 	"sl_stone": {"alb": 92, "uvtex": "stone_block", "tint": Color(0.42, 0.43, 0.46), "sat": 0.16, "grime": 0.7, "dust": 0.3},
 	"sl_nail": {"alb": 104, "uvtex": "ancient_alloy", "tint": Color(0.5, 0.48, 0.45), "sat": 0.2, "grime": 0.6},
 	"tb_stone": {"alb": 96, "uvtex": "stone_block", "tint": Color(0.47, 0.43, 0.375), "sat": 0.22, "grime": 0.7, "dust": 0.35},
