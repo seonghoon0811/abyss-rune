@@ -1019,7 +1019,7 @@ func _dodge_marks(delta: float) -> void:
 		marks.append(speech.shown)
 	var mv := speech.view.map_view
 	if mv != null and mv.inter_view != null:
-		marks.append_array(mv.inter_view.label_rects(speech.view.camera))   # 비석·그릇·사람 이름표(g1.3.760)
+		marks.append_array(mv.inter_view.label_rects(speech.view.camera))   # 비석·그릇·사람 이름표(g1.3.769)
 	var want := notice_shift(band, marks, 24.0, speech.size.y * 0.38)
 	var dy := want if a <= 0.05 else move_toward(_notice_dy, want, delta * 260.0)
 	if is_equal_approx(dy, _notice_dy):

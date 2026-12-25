@@ -29,7 +29,7 @@ func test_every_prop_has_its_model() -> void:
 		check(gone.is_empty(), "%s 없는 모델 %s" % [f, gone.keys()])
 
 
-## 정수로 적힌 꼭짓점 색에는 「normalized」가 있어야 한다: 빠지면 게임에서 모두 흰색이 되어 모델에 구운 구석 그늘이 사라진다(g1.3.759: 배경 모델 189개).
+## 정수로 적힌 꼭짓점 색에는 「normalized」가 있어야 한다: 빠지면 게임에서 모두 흰색이 되어 모델에 구운 구석 그늘이 사라진다(g1.3.768: 배경 모델 189개).
 func test_baked_shade_survives() -> void:
 	const FLOAT := 5126
 	var lost: Array[String] = []
