@@ -85,11 +85,12 @@ const REVERB := {"field": [0.35, 0.06], "camp": [0.4, 0.09], "crypt": [0.75, 0.2
 const MATERIAL := {"husk": "husk", "beast": "flesh", "bridled": "flesh", "lunger": "husk", "brute": "stone", "dummy": "wood", "raider": "flesh",
 	"slaver": "metal", "thrall": "flesh", "miner": "husk", "crawler": "husk", "warden": "metal", "rift_beast": "crystal",
 	"shardling": "crystal", "rift_brute": "crystal",
-	"husk_priest": "husk", "xbow": "flesh", "gatekeeper": "stone", "cathedral_guardian": "stone", "morc": "flesh", "hound": "flesh", "chain_hound": "flesh",
+	"husk_priest": "husk", "xbow": "flesh", "gatekeeper": "stone", "cathedral_guardian": "stone", "fort_lord": "metal", "aque_eater": "flesh", "shrine_priest": "metal", "lamp_eater": "flesh", "ember_eater": "stone", "colossus_41": "metal", "ice_lord": "stone", "bargon": "stone", "morc": "flesh", "hound": "flesh", "chain_hound": "flesh",
 	"beast_alpha": "flesh", "ash_husk": "husk", "ash_runner": "husk", "crystal_predator": "crystal", "carrion_crow": "flesh", "colossus": "metal", "drone": "metal",
 	"resonator": "metal", "resonant": "crystal", "rift_mother": "crystal", "lamp_husk": "husk", "lampkeeper": "husk",
 	"levy_shield": "metal", "levy_bow": "flesh", "levy_catch": "flesh", "levy_draw": "flesh", "levy_chief": "metal", "levy_clerk": "flesh",
 	"crown_shield": "wood", "crown_spear": "metal", "crown_bow": "flesh",
+	"rust_mother": "flesh", "puff_lamp": "husk", "half_giant": "stone", "grease_unit": "metal", "frost_lamp": "crystal",
 	"garrison_husk": "metal", "garrison_archer": "husk", "faceless_shield": "metal", "gatebearer": "metal", "root_mother": "flesh"}
 ## 제 소리를 아직 굽지 않은 종류 → 빌려 쓸 목소리
 const VOICE_AS := {}   # g1.3.463: 징발군 여섯도 제 목소리(tools/audio/r_levy.py)
@@ -99,7 +100,7 @@ const VOICE_AS := {}   # g1.3.463: 징발군 여섯도 제 목소리(tools/audio
 const MOVE_LIKE := {}
 
 const BIG := {"brute": true, "slaver": true, "warden": true, "rift_brute": true, "gatekeeper": true, "morc": true,
-	"crystal_predator": true, "colossus": true, "cathedral_guardian": true, "rift_mother": true, "lampkeeper": true, "gatebearer": true, "root_mother": true}
+	"crystal_predator": true, "colossus": true, "cathedral_guardian": true, "fort_lord": true, "aque_eater": true, "shrine_priest": true, "lamp_eater": true, "ember_eater": true, "colossus_41": true, "ice_lord": true, "bargon": true, "rift_mother": true, "rust_mother": true, "half_giant": true, "lampkeeper": true, "gatebearer": true, "root_mother": true}
 ## 적 몸 → 쓰러지는 소리 enemy/fall_<몸>(g1.3.426). 없으면 공용 enemy/collapse.
 const FOE_BODY := {"husk": "husk", "lunger": "husk", "miner": "husk", "crawler": "husk", "husk_priest": "husk", "ash_husk": "husk",
 	"ash_runner": "husk", "lamp_husk": "husk", "lampkeeper": "husk", "garrison_archer": "husk",
@@ -110,10 +111,11 @@ const FOE_BODY := {"husk": "husk", "lunger": "husk", "miner": "husk", "crawler":
 	"crown_shield": "armor", "crown_spear": "armor", "crown_bow": "flesh",
 	"brute": "big", "gatekeeper": "big",
 	"shardling": "crystal", "rift_brute": "crystal", "crystal_predator": "crystal", "resonant": "crystal", "rift_mother": "crystal",
-	"colossus": "machine", "cathedral_guardian": "machine", "drone": "machine", "resonator": "machine", "carrion_crow": "fly"}
+	"colossus": "machine", "drone": "machine", "resonator": "machine", "carrion_crow": "fly",
+	"cathedral_guardian": "machine", "fort_lord": "armor", "aque_eater": "big", "shrine_priest": "armor", "lamp_eater": "big", "ember_eater": "heavy", "colossus_41": "machine", "ice_lord": "big", "bargon": "heavy", "rust_mother": "big", "puff_lamp": "flesh", "half_giant": "machine", "grease_unit": "machine", "frost_lamp": "machine"}
 ## 적이 걷는 동안 가끔 나는 몸 소리 enemy/move_<결>(갑옷 짤랑·사슬 끌림·뼈 달그락·결정·서보·옷자락·끄는 몸).
 const FOE_MOVE := {"husk": "bone", "miner": "bone", "ash_husk": "bone", "ash_runner": "bone", "garrison_archer": "bone",
-	"lunger": "drag", "crawler": "drag", "husk_priest": "robe", "lamp_husk": "robe", "lampkeeper": "robe",
+	"lunger": "drag", "crawler": "drag", "rust_mother": "drag", "half_giant": "drag", "grease_unit": "drag", "frost_lamp": "chain", "puff_lamp": "robe", "husk_priest": "robe", "lamp_husk": "robe", "lampkeeper": "robe",
 	"slaver": "chain", "thrall": "chain", "chain_hound": "chain",
 	"warden": "armor", "garrison_husk": "armor", "faceless_shield": "armor", "gatebearer": "armor", "raider": "armor",
 	"levy_shield": "armor", "levy_chief": "armor", "levy_catch": "chain", "levy_draw": "robe", "levy_clerk": "robe",
@@ -796,11 +798,19 @@ func vo(what: String, cls: String = "") -> String:
 ## 표로 처리하는 소식(g1.3.429): 소식 → [소리 이름, 같은 소식 최소 간격(초), 크기 dB]. 자리는 소식의 pos·at·to·from·pts[0]·path[0] 순으로 찾고,
 ## 없으면 화면 소리. 퀘스트·무기 바꾸기·룬 변형·패시브 발동·던전 규칙·망루 등 소리가 없던 소식들(tools/audio/r_events.py).
 const EVENT_SND := {
+	# 이름 있는 적의 규칙(FoeRules, r_chain.py): 부른 이름 · 빚 장부
+	&"hound_called": ["boss/rule_hound", 0.5, 0.0], &"hound_lost": ["boss/rule_hound_lost", 0.5, 0.0], &"debt_line": ["boss/rule_debt", 0.15, 0.0],
+	&"off_broken": ["boss/rule_door_break", 0.5, 0.0], &"shield_laid": ["boss/rule_door_laid", 0.5, 0.0], &"row_joined": ["boss/rule_row_joined", 0.5, 0.0], &"roe_burst": ["boss/rule_roe_pop", 0.15, 0.0], &"roe_full": ["boss/rule_roe_full", 0.5, 0.0], &"bale_spared": ["boss/rule_bale_spared", 0.5, 0.0], &"bales_lit": ["boss/rule_bales_lit", 0.5, 0.0], &"foe_stuck": ["boss/rule_foe_stuck", 0.5, 0.0], &"rime_set": ["boss/rule_rime_set", 0.5, 0.0], &"foe_slipped": ["boss/rule_foe_slipped", 0.5, 0.0], &"hole_open": ["boss/rule_hole_open", 0.08, 0.0], &"hole_bite": ["boss/rule_hole_bite", 0.5, 0.0],
 	&"quest_step": ["ui/quest_step", 0.5, 0.0], &"quest_done": ["ui/quest_done", 0.5, 0.0], &"quest_paid": ["ui/quest_paid", 0.5, 0.0],
 	&"quest_line": ["ui/quest_line", 1.5, 0.0], &"glyph_gained": ["ui/glyph_gained", 0.5, 0.0], &"lantern_rune": ["ui/glyph_gained", 0.5, 0.0],
 	&"threshold_zone": ["ui/threshold_warn", 3.0, 0.0], &"threshold_exit": ["ui/threshold_clear", 3.0, 0.0],
 	&"rune_lit": ["ui/rune_lit", 0.1, 0.0], &"kindle_step": ["ui/kindle_step", 0.5, 0.0], &"kindle_banked": ["ui/kindle_bank", 0.5, 0.0],
 	&"prologue_done": ["music/sting_discover", 1.0, 0.0],
+	# 보스 규칙(g1.3.672, tools/audio/r_bossword.py)
+	&"panel_step": ["boss/guard_panel", 0.1, 0.0], &"ring_down": ["boss/guard_ring", 0.3, 0.0], &"load_open": ["boss/lord_open", 0.2, 0.0],
+	&"spark_fall": ["boss/ember_fall", 0.3, 0.0], &"spark_take": ["boss/ember_take", 0.2, 0.0], &"spark_gone": ["boss/ember_gone", 0.3, 0.0], &"home_lit": ["boss/ember_home", 0.5, 0.0],
+	&"altar_warm": ["boss/lamp_warm", 0.3, 0.0], &"crack_open": ["boss/ice_crack", 0.3, 0.0], &"crack_mend": ["boss/ice_mend", 0.3, 0.0],
+	&"grave_shut": ["boss/tomb_shut", 0.6, 0.0], &"grave_open": ["boss/tomb_open", 0.6, 0.0], &"grave_bed": ["boss/tomb_rattle", 0.6, 0.0], &"king_shut": ["boss/tomb_king", 0.6, 0.0], &"part_taken": ["boss/carry_take", 0.3, 0.0], &"pipe_choke": ["boss/eater_choke", 0.5, 0.0],
 	&"weapon_swap_start": ["hero/weapon_swap", 0.3, 0.0], &"kit_gift": ["hero/weapon_ready", 0.3, 0.0], &"weapon_changed": ["hero/weapon_ready", 0.3, 0.0],
 	&"weapon_swap_cut": ["hero/weapon_swap_cut", 0.3, 0.0],
 	&"freeze": ["mod/freeze", 0.15, 0.0], &"frost_burst": ["mod/frost_burst", 0.15, 0.0], &"ice_ring": ["mod/ice_ring", 0.3, 0.0],
@@ -842,7 +852,6 @@ const EVENT_SND := {
 	&"edge_fall": ["boss/edge_fall", 1.0, 0.0], &"slab_drop": ["boss/slab_drop", 0.3, 0.0], &"frame_down": ["boss/frame_down", 0.5, 0.0],
 	&"cover_hit": ["boss/cover_hit", 0.15, 0.0], &"cover_down": ["boss/cover_down", 0.5, 0.0], &"wax_hard": ["boss/wax_hard", 0.5, 0.0],
 	&"lamp_spill": ["boss/lamp_spill", 0.5, 0.0], &"leaf_set": ["boss/leaf_set", 0.5, 0.0], &"arena_done": ["boss/arena_done", 2.0, 0.0],
-	&"panel_step": ["boss/panel_step", 0.1, 0.0], &"ring_down": ["boss/ring_down", 0.5, 0.0],
 	&"plan_cut": ["boss/plan_cut", 0.5, 0.0], &"boss_away": ["boss/away", 2.0, 0.0],
 	&"foe_signal": ["enemy/foe_signal", 3.0, 0.0], &"beast_dusk": ["enemy/beast_dusk", 10.0, 0.0], &"beast_eyes": ["enemy/beast_eyes", 4.0, 0.0],
 	&"beast_gorge": ["enemy/beast_gorge", 2.0, 0.0], &"beast_growl": ["enemy/beast_alpha/vo_idle", 2.0, 0.0],
@@ -1221,6 +1230,21 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"rift_voice":
 				# 균열의 어미: 바닥 밑 한쪽에서 사람 목소리 — 어미는 이 소리가 나지 않은 쪽에서 솟는다(방향이 또렷해야 함)
 				play("boss/rule_rift_voice", _wpos(e.get("pos", Vector2.ZERO), 0.3))
+			&"load_count":
+				play("boss/lord_count", _wpos(e.get("pos", Vector2.ZERO), 1.4))
+			&"load_push":
+				play("boss/lord_push", _wpos(e.get("pos", Vector2.ZERO), 0.6))
+			&"pipe_bite":
+				play("boss/eater_drink", _wpos(e.get("pos", Vector2.ZERO), 1.6))
+			&"pipe_set":
+				play("boss/eater_pipe_on" if bool(e["on"]) else "boss/eater_pipe_off", _wpos(e.get("pos", Vector2.ZERO), 2.0))
+			&"altar_lamp":
+				if str(e["why"]) != "gulp":   # 삼켜지는 등은 bait_fed가 소리 낸다
+					play("boss/priest_lamp_on" if bool(e["on"]) else "boss/priest_lamp_off", _wpos(e.get("pos", Vector2.ZERO), 2.0))
+			&"bait_fed":
+				play("boss/gulper_swallow", _wpos(e.get("pos", Vector2.ZERO), 2.4))
+			&"bait_choke":
+				play("boss/gulper_choke", _wpos(e.get("pos", Vector2.ZERO), 2.0))
 			&"relay_lit":
 				play("boss/rule_relay_lit", _wpos(e.get("pos", Vector2.ZERO), 3.0))
 			&"relay_bell":
@@ -1254,6 +1278,11 @@ func on_events(list: Array[Dictionary]) -> void:
 					play("boss/rule_lamp_snuff", _wpos(e.get("pos", Vector2.ZERO), 1.6))
 				elif why == "relight":
 					play("boss/rule_lamp_relight", _wpos(e.get("pos", Vector2.ZERO), 1.6))
+			&"pool_set":
+				if not bool(e["on"]):
+					play("boss/carry_set", _wpos(e["pos"], 0.4))
+				elif _ok("poolset", 0.5):   # 넷이 한꺼번에 차도 한 번만
+					play("boss/carry_flow", _wpos(e["pos"], 0.4))
 			&"lamp_warm":
 				if float(e.get("k", 0.0)) > 0.0 and _ok("lampwarm", 0.5):
 					play("boss/rule_lamp_warm", _wpos(e.get("pos", Vector2.ZERO), 1.4))
@@ -1915,6 +1944,8 @@ func _tick_player(delta: float) -> void:
 			var surf := str(_place()[3])
 			var run := d / maxf(delta, 0.001) > 4.0
 			play("hero/step_%s_%s" % [surf, "run" if run else "walk"], p3 + Vector3(0, 0.1, 0), 0.0)
+			if pl.mire_t > 0.0:   # 젖은 자리에 발이 빠진다(g1.3.654)
+				play("amb/one/water_plop", p3 + Vector3(0, 0.1, 0), -5.0)
 			if run and _rng.randf() < 0.12:
 				play("hero/gear_rattle", p3 + Vector3(0, 1.0, 0), -4.0)
 	_last_pos = p3

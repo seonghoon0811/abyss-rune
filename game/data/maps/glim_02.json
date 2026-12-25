@@ -14993,37 +14993,14 @@
   {
    "id": "m10c_lord",
    "type": "reward",
-   "reward": "named",
+   "reward": "boss",
    "at": [
     964.0,
     304.0
    ],
    "name": "등불을 삼키는 자",
-   "faction": "beasts",
    "need": "m10c_l1&m10c_l2&m10c_l3&!m10c_lord",
-   "flag": "m10c_lord",
-   "mobs": [
-    [
-     "beast_alpha",
-     "elite"
-    ],
-    [
-     "rift_brute",
-     "elite"
-    ],
-    [
-     "rift_beast",
-     "elite"
-    ],
-    [
-     "beast",
-     ""
-    ],
-    [
-     "beast",
-     ""
-    ]
-   ]
+   "flag": "m10c_lord"
   },
   {
    "id": "m10c_pups",

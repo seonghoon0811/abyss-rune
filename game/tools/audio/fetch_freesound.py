@@ -130,6 +130,43 @@ QUERIES: dict[str, tuple[list[str], int, float, float]] = {
     "vo_f_breath": (["woman breathing heavy", "female exhausted breathing"], 6, 1, 40),
     "vo_m_effort": (["male grunt effort", "man attack grunt", "male fighting grunts"], 12, 0.2, 40),
     "vo_m_hurt": (["male pain grunt", "man hurt voice"], 10, 0.2, 30),
+    # g1.3.669 얼굴 없는 영주: 녹아 붙은 투구 속의 숨과 신음(r_lord.py가 투구 울림을 입힌다)
+    "vo_lord_breath": (["man breathing mask", "old man breathing"], 4, 1, 40),
+    "vo_lord_groan": (["pain groan despair man male"], 3, 4, 50),
+    # g1.3.670 수로의 포식자: 목구멍으로 우는 물짐승, 삼키는 소리, 큰 몸이 물에 드나드는 소리(r_eater.py)
+    "vo_eater_growl": (["alligator growl", "crocodile hiss", "walrus"], 6, 0.8, 60),
+    "eater_gulp": (["gulp swallow", "gurgle throat"], 5, 0.3, 30),
+    "eater_water": (["big water splash", "whale splash water", "jump in water splash"], 6, 0.6, 20),
+    "eater_wet": (["wet squelch", "slimy movement"], 5, 0.3, 30),
+    # g1.3.671 교단 사제장: 천 너머로 나직이 읊조리는 늙은 목소리, 밸브와 새는 김, 관을 두드리는 쇠, 불 끄는 숨(r_priest.py)
+    "vo_priest_hum": (["man humming low", "old man mumbling", "male chant low voice"], 5, 1, 60),
+    "priest_steam": (["steam valve release", "steam hiss pipe"], 5, 0.6, 30),
+    "priest_iron": (["wrench metal pipe hit", "metal pipe clank"], 6, 0.2, 20),
+    "priest_snuff": (["candle blow out", "extinguish flame sizzle"], 5, 0.2, 15),
+    # g1.3.672 등불을 삼키는 자: 목 긴 새와 낙타의 쉰 울음, 부리 부딪침, 꿀꺽 넘기는 목, 찌그러지는 등롱(r_lamp.py)
+    "vo_gulper": (["camel growl", "goose hiss", "heron", "crane bird call"], 6, 0.4, 80),
+    "gulper_beak": (["stork", "wood clap", "wood block hit"], 4, 0.1, 20),
+    "gulper_throat": (["swallow gulp throat", "gulping drink"], 6, 0.2, 15),
+    "gulper_lantern": (["lantern", "metal lantern", "metal cage rattle"], 4, 0.2, 20),
+    "carry_groan": (["metal groan"], 4, 1.0, 40),
+    "carry_slam": (["iron door", "anvil"], 5, 0.5, 12),
+    "carry_chain": (["anchor"], 2, 5.0, 60),
+    "carry_hiss": (["steam hiss", "hydraulic", "sizzle water"], 3, 2.0, 60),
+    "carry_melt": (["lava"], 1, 10.0, 70),
+    "carry_gong": (["foundry"], 1, 10.0, 40),
+    # g1.3.676 저수조의 얼음 군주: 금이 가는 호수 얼음, 부러지는 고드름, 찬물, 물방울, 낮고 느린 숨
+    "rime_crack": (["ice crack", "ice cracking lake"], 6, 5.0, 70),
+    "rime_shard": (["icicle", "ice cubes"], 4, 10.0, 20),
+    "rime_water": (["splash water small"], 2, 2.0, 20),
+    "rime_drip": (["water drip cave"], 2, 30.0, 50),
+    "vo_rime": (["monster breath low"], 3, 4.0, 90),
+    # g1.3.681 묘지의 군주 바르곤: 밀리는 돌뚜껑, 삽으로 뜨는 흙, 마른 뼈, 끌리는 사슬, 낮은 종, 웅얼거리는 목소리
+    "tomb_lid": (["stone sarcophagus", "stone lid", "rock drag concrete"], 5, 70.0, 20),
+    "tomb_dirt": (["gravel shovel dirt", "shovel dirt"], 3, 14.0, 20),
+    "tomb_bones": (["bones"], 3, 10.0, 20),
+    "tomb_chain": (["chain drag heavy"], 1, 30.0, 20),
+    "tomb_bell": (["church bell low"], 1, 20.0, 20),
+    "vo_bargon": (["zombie groan old", "low whisper"], 2, 23.0, 20),
 }
 
 

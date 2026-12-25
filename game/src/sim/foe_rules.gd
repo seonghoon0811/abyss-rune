@@ -1,0 +1,476 @@
+class_name FoeRules
+extends RefCounted
+## 이름 있는 적의 그 싸움에만 있는 규칙(기획서 18 7·8장, 시트 05 「보스_고유규칙」). 수치 = balance named.rules.<적>. 보스의 것은 BossRules.
+##  사냥개 다루는 가스(chain_gas, names): 부른 이름 — 둘레의 개는 이름이 불릴 때까지 물지 않고 돈다. every초마다 한 마리를 부르고,
+##    불린 개만 hold초 동안 덤빈다. 개마다 이름과 목줄 색이 정해져 있다. 불린 개를 그사이 쓰러뜨리면 그는 stun초 말을 잃는다.
+##  값 매기는 보른(chain_tally, debt): 빚 장부 — 그에게 맞을 때마다 한 줄이 적힌다. full줄이면 장부 넘기기(move)가 다음 차례를 제치고 온다
+##    (한 싸움에 max번, again초에 한 번). 차례표 한 바퀴를 안 맞고 넘기면 off줄이 지워지고, 장부를 넘기는 동안 tear번 치면 한 줄이 찢긴다.
+##    줄이 많을수록 다 넘긴 뒤에도 오래 들여다본다(한 줄에 slow초) — 그때가 틈이다.
+##  깃발 없는 기수(hama_flagless, shade): 깃대 그림자 — 그림자 n줄이 늘 땅의 같은 쪽(deg부터 고르게)으로 누워 그를 따라다닌다.
+##    기술의 shade 칸이 붙은 판정은 그 그림자를 따라 나온다(줄은 그쪽으로, 원은 그쪽 at m 앞에).
+##  셋째 줄 방패(glim_row, beside): 옆자리 — 그의 왼쪽 빈자리에 t초 서 있으면 동료로 알고, 하던 기술을 마친 뒤 hold초 동안
+##    방패를 앞으로만 든다(그동안은 덤비지 않는다). cd초마다, 한 싸움에 max번.
+##  녹물 어미(rust_mother, roe): 물알 넷 — 물알이 붙은 쪽에서 때린 피해가 share만큼 쌓이면 그 물알이 터진다(왼앞·오른앞·왼뒤·오른뒤).
+##    기술의 roe 칸이 붙은 판정은 그 물알이 남아 있을 때만 나온다. 녹물 속에 들어갔다 나오면 넷이 다시 찬다.
+##  깨다 만 거상(cog_half, bales): 작은 것은 밟지 않도록 깎였다 — 둘레의 등짐 셋 곁은 손이 비켜 간다. 그 때문에 못 치면 비틀거리고 짐 하나가 넘어진다.
+##  서리 등(cis_frost, rime): 제가 얼린 테두리가 남은 동안 그 위로 뛰어내리면 미끄러져 넘어간다.
+##  얼음 낚는 자(cis_angler, holes): 뚫어 둔 구멍 곁에서 기술을 쓰면 입질로 알고 돌아서서 줄을 당긴다. 구멍 하나에 한 번.
+##  기름칠하는 기계(cog_grease, stuck): 미끄러져 들이받다 담에 막히면 박혀서 스스로 못 나온다.
+##  방패 든 맹세꾼 할베르(hama_halb, grave): 무덤을 등지지 않는다 — 방패를 든 동안 사람이 무덤 near 안에 서 있으면 only 하나만 쓴다.
+##    단계가 넘어가면 방패가 깨지고(broken초 틈) 무덤도 지켜 주지 않는다. 쓰러지면 방패가 무덤에 기대어 선다.
+
+var _w: World
+var foe: Enemy = null                ## 지금 싸우는 규칙 가진 적
+var cfg: Dictionary = {}
+var called: Enemy = null             ## 이름이 불린 개
+var lines := 0                       ## 적힌 빚
+var reads := 0                       ## 빚이 차서 장부를 넘긴 횟수
+var _pack: Array[Enemy] = []
+var _names: Dictionary = {}          ## 개의 id → 이름 번호. 쓰러진 개의 이름은 새로 온 개가 물려받는다(같은 이름 둘이 함께 서지 않게)
+var _call_t := 0.0
+var _hold_t := 0.0
+var _call_i := -1
+var _again := 0.0
+var _lap := 0
+var _lap_hit := false
+var _reading := false
+var _tear_at := 0
+var _due := false
+var grave := Vector2.INF             ## 할베르가 지키는 무덤
+var _warned := false
+var beside_t := 0.0                  ## 셋째 줄 방패의 옆자리에 서 있은 시간
+var beside_n := 0
+var _beside_cd := 0.0
+var roe: Array[bool] = []            ## 녹물 어미의 물알마다 남아 있는가
+var _roe_hurt: Array[float] = []
+var _roe_hp := 0.0
+var rime := {}                       ## 서리 등이 얼린 테두리 {pos, r0, r, t}
+var holes: Array[Dictionary] = []    ## 얼음 낚는 자가 뚫은 구멍 {id, pos, t}
+var _hole_n := 0
+var _skilled := INF                  ## 지난 틱에 쓰던 기술이 얼마나 지났나(안 쓰면 INF): 줄었으면 새 기술이다
+var bales: Array[Vector2] = []       ## 깨다 만 거상이 밟지 않으려는 등짐(아직 터지지 않은 것)
+var spared: Array[Vector2] = []      ## 지금 그의 손이 비켜 가는 자리. World가 예고와 판정에서 비운다
+
+
+func load_map(w: World) -> void:
+	_w = w
+	foe = null   # 앞 지도의 적은 화면에도 없다
+	_forget()
+
+
+func _forget() -> void:   # 싸움이 끝나거나 물러났다
+	if foe != null and foe.alive and lines > 0:
+		_w.events.push(&"debt_line", {"id": foe.id, "n": 0, "how": "reset", "pos": foe.pos})
+	if not rime.is_empty():
+		_w.events.push(&"rime_gone", {"id": foe.id if foe != null else -1})
+	while not holes.is_empty():
+		_close_hole(holes.size() - 1)
+	foe = null
+	cfg = {}
+	called = null
+	_pack.clear()
+	_names.clear()
+	lines = 0
+	reads = 0
+	_call_i = -1
+	_again = 0.0
+	_lap = 0
+	_lap_hit = false
+	_reading = false
+	_due = false
+	grave = Vector2.INF
+	_warned = false
+	beside_t = 0.0
+	beside_n = 0
+	_beside_cd = 0.0
+	roe.clear()
+	bales.clear()
+	spared.clear()
+	rime.clear()
+	_skilled = INF
+
+
+func tick(dt: float) -> void:
+	if foe == null:
+		_find()
+		return
+	if cfg.has("grave") and (not foe.alive or foe.state == Enemy.State.DEAD):
+		_w.events.push(&"shield_laid", {"pos": grave})
+	if not foe.alive or foe.state in [Enemy.State.DEAD, Enemy.State.IDLE, Enemy.State.RETURN]:
+		_forget()
+		return
+	if cfg.has("names"):
+		_tick_names(cfg["names"], dt)
+	if cfg.has("debt"):
+		_tick_debt(cfg["debt"], dt)
+	if cfg.has("beside"):
+		_tick_beside(cfg["beside"], dt)
+	if cfg.has("roe"):
+		_tick_roe(cfg["roe"])
+	if cfg.has("rime") and not rime.is_empty():
+		rime["t"] = float(rime["t"]) - dt
+		if float(rime["t"]) <= 0.0:
+			_melt()
+	if cfg.has("holes"):
+		_tick_holes(cfg["holes"], dt)
+	if cfg.has("bales") and _again > 0.0:
+		_again -= dt
+		if _again <= 0.0:
+			spared.assign(bales)
+			_w.events.push(&"bales_lit", {"id": foe.id})
+
+
+func _find() -> void:
+	var rules: Dictionary = _w.data.section("named").get("rules", {})
+	for e in _w.active:
+		if e.named_id != "" and rules.has(e.named_id) and not e.state in [Enemy.State.DEAD, Enemy.State.IDLE, Enemy.State.RETURN]:
+			foe = e
+			cfg = rules[e.named_id]
+			_lap = e.laps
+			_call_t = float((cfg.get("names", {}) as Dictionary).get("first", 2.0))
+			if cfg.has("grave"):
+				grave = grave_of(e, cfg)
+				_w.events.push(&"off_back", {"id": e.id})   # 물러났다 다시 온 그는 방패를 도로 들고 있다
+			if cfg.has("roe"):
+				_fill_roe()
+			if cfg.has("bales"):
+				bales = bales_of(e, cfg)
+				spared.assign(bales)
+				_w.events.push(&"bales_set", {"id": e.id})
+			return
+
+
+## 단계가 넘어가는 때. 참 = 규칙이 그를 멈춰 세웠으니 여는 기술을 미룬다.
+func at_phase(e: Enemy) -> bool:
+	if e != foe or not cfg.has("grave"):
+		return false
+	e.daze("break", float(cfg["grave"]["broken"]))
+	_w.events.push(&"off_broken", {"id": e.id, "pos": e.pos})
+	return true
+
+
+static func bales_of(e: Enemy, c: Dictionary) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for deg: float in c["bales"]["deg"]:
+		out.append(e.home + Vector2.from_angle(deg_to_rad(deg)) * float(c["bales"]["r"]))
+	return out
+
+
+## 이 적의 판정이 비켜 갈 자리가 있나.
+func spares(e: Enemy) -> bool:
+	return e == foe and cfg.has("bales")
+
+
+func spare_r() -> float:
+	return float(cfg["bales"]["near"])
+
+
+## 짐 곁에 선 이를 칠 뻔했다: 손을 비키다 비틀거린다. 그 짐은 터져 다시 지켜 주지 않는다.
+func _spare(e: Enemy, o: Dictionary) -> void:
+	var p := _w.player.pos
+	var near := spared.filter(func(b: Vector2) -> bool: return b.distance_to(p) <= spare_r())
+	if near.is_empty():
+		return
+	var bare := o.duplicate()
+	bare.erase("safe")
+	if not World.order_hits(bare, p, _w.player.radius):
+		return
+	var at: Vector2 = near[0]
+	var c: Dictionary = cfg["bales"]
+	_w.events.push(&"bale_spared", {"id": e.id, "i": bales_of(e, cfg).find(at), "pos": at})
+	bales.erase(at)
+	spared.clear()
+	_again = float(c["again"])
+	e.daze("spare", float(c["reel"]))
+
+
+func _melt() -> void:
+	rime.clear()
+	_w.events.push(&"rime_gone", {"id": foe.id})
+
+
+## 서리 등의 판정: 테두리를 얼리면 자리를 적어 두고, 뛰어내린 자리가 그 위면 미끄러진다.
+func _slip(e: Enemy, o: Dictionary) -> void:
+	var c: Dictionary = cfg["rime"]
+	var id := str(o.get("move", ""))
+	if id == str(c["from"]):
+		rime = {"pos": o["center"], "r0": float(o["r0"]), "r": float(o["r"]), "t": float(c["life"])}
+		_w.events.push(&"rime_set", {"id": e.id, "pos": rime["pos"], "r0": rime["r0"], "r": rime["r"]})
+	elif id == str(c["on"]) and not rime.is_empty() and e.state == Enemy.State.MOVE:
+		var d := e.pos.distance_to(rime["pos"])
+		if d >= float(rime["r0"]) - e.radius * 0.5 and d <= float(rime["r"]) + e.radius * 0.5:
+			_w.events.push(&"foe_slipped", {"id": e.id, "pos": e.pos})
+			_melt()
+			e.daze("slip", float(c["t"]))
+
+
+func _tick_holes(c: Dictionary, dt: float) -> void:
+	_again = maxf(_again - dt, 0.0)
+	for i in range(holes.size() - 1, -1, -1):
+		holes[i]["t"] = float(holes[i]["t"]) - dt
+		if float(holes[i]["t"]) <= 0.0:
+			_close_hole(i)
+	var p := _w.player
+	var spent := p.act_t if p.act == Player.Act.SKILL else INF
+	var began := spent < _skilled   # 기술을 잇달아 써도 하나하나 센다
+	_skilled = spent
+	if not began or _again > 0.0 or foe.state in [Enemy.State.GROGGY, Enemy.State.DEAD]:
+		return
+	for i in holes.size():
+		var at: Vector2 = holes[i]["pos"]
+		if minf(p.pos.distance_to(at), p.skill_spot.distance_to(at)) <= float(c["near"]):
+			_again = float(c["again"])
+			_w.events.push(&"hole_bite", {"id": foe.id, "pos": at})
+			_close_hole(i)
+			foe.daze("bite", float(c["t"]))
+			return
+
+
+func _close_hole(i: int) -> void:
+	_w.events.push(&"hole_shut", {"n": holes[i]["id"]})
+	holes.remove_at(i)
+
+
+## 내닫다 담에 막혔다(Enemy._tick_move). 참 = 박혔다.
+func try_wedge(e: Enemy) -> bool:
+	if e != foe or not cfg.has("stuck") or str(e.move.get("id", "")) != str(cfg["stuck"]["move"]):
+		return false
+	_w.events.push(&"foe_stuck", {"id": e.id, "pos": e.pos + e.attack_dir * e.radius, "dir": e.attack_dir})
+	e.daze("stuck", float(cfg["stuck"]["t"]))
+	return true
+
+
+static func grave_of(e: Enemy, c: Dictionary) -> Vector2:
+	var at: Array = c["grave"]["at"]
+	return e.home + Vector2(float(at[0]), float(at[1]))
+
+
+## p가 그의 왼쪽 옆자리인가.
+static func beside(e: Enemy, p: Vector2, c: Dictionary) -> bool:
+	var d := p - e.pos
+	if d.length() > float(c["r"]):
+		return false
+	var left := -rad_to_deg(angle_difference(e.facing, d.angle()))
+	return left >= float(c["arc"][0]) and left <= float(c["arc"][1])
+
+
+## 옆자리가 지금 통하는가(쉬는 동안엔 화면의 칸도 흐리다).
+func beside_ready() -> bool:
+	return _beside_cd <= 0.0
+
+
+func _tick_beside(c: Dictionary, dt: float) -> void:
+	_beside_cd -= dt
+	if foe.state == Enemy.State.GROGGY or _beside_cd > 0.0 or beside_n >= int(c["max"]):
+		beside_t = 0.0
+		return
+	if beside(foe, _w.player.pos, c):
+		beside_t += dt
+	elif foe.state != Enemy.State.MOVE or foe.state_t < 0.5:
+		beside_t = 0.0   # 기술 도중에 채운 자리는 그 기술이 끝날 때까지 기억한다
+	if beside_t >= float(c["t"]) and foe.state == Enemy.State.CHASE:
+		beside_t = 0.0
+		_beside_cd = float(c["cd"])
+		_w.events.push(&"enemy_say", {"id": foe.id, "text": str((c["say"] as Array)[beside_n % (c["say"] as Array).size()])})
+		beside_n += 1
+		foe.daze("beside", float(c["hold"]))
+		foe.groggy_new = false   # 무력화가 아니다
+		_w.events.push(&"row_joined", {"id": foe.id, "pos": foe.pos})
+
+
+# ------------------------------------------------------------------ 물알 넷
+
+func _fill_roe() -> void:
+	roe.assign([true, true, true, true])
+	_roe_hurt.assign([0.0, 0.0, 0.0, 0.0])
+	_roe_hp = foe.hp
+	_w.events.push(&"roe_full", {"id": foe.id, "pos": foe.pos})
+
+
+## p에서 그를 때리면 닿는 물알(0 왼앞 · 1 오른앞 · 2 왼뒤 · 3 오른뒤).
+static func roe_at(e: Enemy, p: Vector2) -> int:
+	var d := p - e.pos
+	var ang := angle_difference(e.facing, d.angle())
+	return (0 if ang < 0.0 else 1) + (0 if absf(ang) < PI * 0.5 else 2)
+
+
+func _tick_roe(c: Dictionary) -> void:
+	if foe.gone:   # 녹물 속에서 다시 찬다
+		if roe.has(false):
+			_fill_roe()
+		_roe_hp = foe.hp
+		return
+	var lost := _roe_hp - foe.hp
+	_roe_hp = foe.hp
+	if lost <= 0.0:
+		return
+	var i := roe_at(foe, _w.player.pos)
+	if not roe[i]:
+		return
+	_roe_hurt[i] += lost
+	if _roe_hurt[i] < foe.hp_max * float(c["share"]):
+		return
+	roe[i] = false
+	_w.events.push(&"roe_burst", {"id": foe.id, "i": i, "pos": foe.pos})
+	if foe.state == Enemy.State.CHASE:   # 기술을 하던 중이면 끝까지 한다
+		foe.daze("pop", float(c["flinch"]))
+		foe.groggy_new = false
+
+
+## 터진 물알의 물결은 나오지 않는다.
+func _with_roe(m: Dictionary) -> Dictionary:
+	var gone := func(st: Dictionary) -> bool: return st.has("roe") and not roe[int(st["roe"])]
+	if not (m["strikes"] as Array).any(gone):
+		return m
+	var d := m.duplicate(true)
+	d["strikes"] = (d["strikes"] as Array).filter(func(st: Dictionary) -> bool: return not gone.call(st))
+	return d
+
+
+# ------------------------------------------------------------------ 부른 이름
+
+## 이 적이 지금 덤벼도 되나(RuneTurns.ask).
+func may(e: Enemy) -> bool:
+	return foe == null or not cfg.has("names") or e == called or not e in _pack
+
+
+## 개의 이름과 목줄 색 번호(-1 = 그의 개가 아니다).
+func name_of(e: Enemy) -> int:
+	return int(_names.get(e.id, -1))
+
+
+func _free_name(c: Dictionary) -> int:
+	var used := {}
+	for o in _pack:
+		if o.alive and o.state != Enemy.State.DEAD:
+			used[name_of(o)] = true
+	var most := (c["list"] as Array).size()
+	for i in most:
+		if not used.has(i):
+			return i
+	return _pack.size() % most
+
+
+func _tick_names(c: Dictionary, dt: float) -> void:
+	for o in _w.active:
+		if o.kind == str(c["kind"]) and o.state != Enemy.State.DEAD and not o in _pack and o.pos.distance_to(foe.pos) < float(c["r"]):
+			_names[o.id] = _free_name(c)
+			_pack.append(o)
+			_w.events.push(&"hound_named", {"id": o.id, "n": name_of(o)})
+	if called != null:
+		_hold_t -= dt
+		if called.state == Enemy.State.DEAD or not called.alive:
+			_w.events.push(&"hound_lost", {"id": foe.id})
+			_call_t = float(c["stun"])
+			called = null
+		elif _hold_t <= 0.0:
+			called = null
+		return
+	_call_t -= dt
+	if _call_t > 0.0 or foe.state == Enemy.State.MOVE:   # 때리는 동안에는 부르지 않는다: 목소리가 난 뒤에는 개만 보면 된다
+		return
+	for k in _pack.size():
+		var i := (_call_i + 1 + k) % _pack.size()
+		var o := _pack[i]
+		if o.alive and o.state != Enemy.State.DEAD:
+			_call_i = i
+			called = o
+			_hold_t = float(c["hold"])
+			_call_t = float(c["every"])
+			o.wake()
+			_w.events.push(&"hound_called", {"id": o.id, "by": foe.id, "n": name_of(o), "text": str((c["list"] as Array)[name_of(o)][0]) + str(c["cry"])})
+			return
+
+
+# ------------------------------------------------------------------ 빚 장부
+
+func _tick_debt(c: Dictionary, dt: float) -> void:
+	_again -= dt
+	if foe.laps != _lap:   # 차례표 한 바퀴
+		_lap = foe.laps
+		if not _lap_hit and lines > 0:
+			_write(maxi(lines - int(c["off"]), 0), "clear")
+		_lap_hit = false
+	var now := foe.state == Enemy.State.MOVE and str(foe.move.get("id", "")) == str(c["move"])
+	if now and not _reading:
+		_tear_at = foe.hits_taken + int(c["tear"])
+	elif now and lines > 0 and foe.hits_taken >= _tear_at:
+		_tear_at = foe.hits_taken + 999
+		_write(lines - 1, "torn")
+	elif _reading and not now and _due:   # 다 받아 냈다: 새 장을 편다
+		_due = false
+		_write(0, "read")
+	_reading = now
+
+
+func _write(n: int, how: String) -> void:
+	lines = n
+	_w.events.push(&"debt_line", {"id": foe.id, "n": n, "how": how, "pos": foe.pos})
+
+
+## 적의 판정이 떨어졌다(World._resolve_order).
+func struck(e: Enemy, o: Dictionary, landed: bool) -> void:
+	if e != null and e == foe and o.has("safe") and not landed and e.state == Enemy.State.MOVE:
+		_spare(e, o)
+	if e != null and e == foe and cfg.has("rime") and not o.has("lingering"):
+		_slip(e, o)
+	if e != null and e == foe and cfg.has("holes") and str(o.get("move", "")) == str(cfg["holes"]["move"]):
+		_hole_n += 1
+		holes.append({"id": _hole_n, "pos": o["center"], "t": float(cfg["holes"]["life"])})
+		_w.events.push(&"hole_open", {"id": e.id, "n": _hole_n, "pos": o["center"]})
+	if not landed or e == null or e != foe or not cfg.has("debt") or o.has("lingering"):
+		return
+	_lap_hit = true
+	var full := int(cfg["debt"]["full"])
+	if lines < full:
+		_write(lines + 1, "full" if lines + 1 == full else "add")
+
+
+## 차례표보다 먼저 할 기술(없으면 빈 것).
+func lure(e: Enemy) -> Dictionary:
+	if e != foe:
+		return {}
+	if cfg.has("grave"):
+		var g: Dictionary = cfg["grave"]
+		if e.phase >= 2 or _w.player.pos.distance_to(grave) >= float(g["near"]):
+			return {}
+		if not _warned:
+			_warned = true
+			_w.events.push(&"enemy_say", {"id": e.id, "text": str(g["say"])})
+		return e._move_def(str(g["only"]))
+	if not cfg.has("debt"):
+		return {}
+	var c: Dictionary = cfg["debt"]
+	if lines < int(c["full"]) or reads >= int(c["max"]) or _again > 0.0:
+		return {}
+	return e._move_def(str(c["move"]))
+
+
+## 기술을 시작할 때: 적힌 줄만큼 장부를 더 오래 들여다본다.
+func shape_move(e: Enemy, m: Dictionary) -> Dictionary:
+	if e == foe and cfg.has("shade"):
+		return _along_shade(e, m, cfg["shade"])
+	if e == foe and cfg.has("roe") and roe.size() == 4:
+		return _with_roe(m)
+	if e != foe or not cfg.has("debt") or str(m.get("id", "")) != str(cfg["debt"]["move"]):
+		return m
+	var c: Dictionary = cfg["debt"]
+	if lines >= int(c["full"]) and reads < int(c["max"]) and _again <= 0.0:
+		reads += 1
+		_again = float(c["again"])
+		_due = true
+	var d := m.duplicate(true)
+	d["time"] = float(m["time"]) + float(c["slow"]) * float(lines)
+	return d
+
+
+func _along_shade(e: Enemy, m: Dictionary, c: Dictionary) -> Dictionary:
+	if not (m["strikes"] as Array).any(func(st: Dictionary) -> bool: return st.has("shade")):
+		return m
+	var d := m.duplicate(true)
+	for st: Dictionary in d["strikes"]:
+		if st.has("shade"):
+			var deg := float(c["deg"]) + 360.0 / float(c["n"]) * float(st["shade"])
+			st["deg"] = deg
+			st["hub"] = e.pos + Vector2.from_angle(deg_to_rad(deg)) * float(st.get("at", 0.0))
+	return d

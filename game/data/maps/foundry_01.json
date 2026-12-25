@@ -9971,37 +9971,14 @@
   {
    "id": "m12a_boss",
    "type": "reward",
-   "reward": "named",
+   "reward": "boss",
    "at": [
     137.39,
     -477.78
    ],
    "name": "깨어난 거상 마흔하나",
-   "faction": "vault",
    "need": "m12a_v1&m12a_v2&!m12a_boss",
-   "flag": "m12a_boss",
-   "mobs": [
-    [
-     "colossus",
-     "elite"
-    ],
-    [
-     "colossus",
-     "elite"
-    ],
-    [
-     "resonator",
-     "elite"
-    ],
-    [
-     "drone",
-     ""
-    ],
-    [
-     "drone",
-     ""
-    ]
-   ]
+   "flag": "m12a_boss"
   },
   {
    "id": "m12a_latch",

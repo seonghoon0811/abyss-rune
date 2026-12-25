@@ -40,6 +40,8 @@ static func dress(kit: EnvKit, model: String) -> Array[Mesh]:
 			var mat_name := d.surface_get_name(i)   # 재질 자체는 EnvKit이 이미 바꿔 놓아 이름이 없다
 			if MATS.has(mat_name):
 				d.surface_set_material(i, material(mat_name))
+			elif mat_name == "gear_ice":   # 짐과 연장에 앉은 얼음(g1.3.695)
+				d.surface_set_material(i, CharacterModel.rime_mat())
 			elif model == "nm_glass" and mat_name in ["lamp_crystal", "rune_faint"]:   # 등에 박힌 깨진 유리: 고른 주황 판이 아니라 모서리와 결만 빛나게
 				d.surface_set_material(i, _amber_glass())
 		out.append(d)

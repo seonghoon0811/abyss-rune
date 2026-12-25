@@ -54,7 +54,19 @@ var keeper: KeeperView                 ## 오르엔 싸움의 물건(등불·등
 var root_boss: RootView                ## 뿌리의 어미 짐승 싸움의 물건(뿌리 기둥과 새끼)
 var predator: PredatorView             ## 결정 포식자 싸움의 물건(기둥과 껍질, g1.3.246)
 var rift: RiftView                     ## 균열의 어미 싸움의 물건(목소리와 검은 웅덩이, g1.3.245)
+var lord: FortLordView                 ## 얼굴 없는 영주 싸움의 물건(짐 아홉·던지는 창, g1.3.669)
+var eater: EaterView                   ## 수로의 포식자 싸움의 물건(빛 도관 다섯, g1.3.670)
+var priest: PriestView                 ## 교단 사제장 싸움의 물건(성소의 등 넷과 그림자, g1.3.671)
+var carrier: CarryView                 ## 깨어난 거상 마흔하나 싸움의 물건(부품 셋과 쇳물 도랑, g1.3.673)
+var mourner: BargonView               ## 묘지의 군주 싸움의 관 여섯(g1.3.681)
+var mender: IceLordView               ## 얼음 군주 싸움의 바닥(얼음과 금, g1.3.676)
+var ember: EmberView                  ## 잿불을 삼킨 것 싸움의 물건(빈 집 셋과 떨어진 창, g1.3.705)
+var gulper: LampEaterView              ## 등불을 삼키는 자 싸움의 물건(큰 등 셋과 게운 등, g1.3.672)
 var plinth: RingKeeperView             ## 기단의 수호자 싸움의 물건(고리 셋·바닥 여섯 칸, g1.3.661)
+var _roe: RoeView = null
+var _ice_floor: IceFloorView = null     ## 서리 등이 얼린 고리와 얼음 낚는 자의 구멍(FoeRules, g1.3.695)
+var _bales: BalesView = null            ## 깨다 만 거상 둘레의 등짐 셋(FoeRules, g1.3.694)
+var _grave: Node3D                     ## 할베르가 지키는 무덤(FoeRules, g1.3.691)
 var colossus: ColossusView             ## 거상 싸움의 물건(다음 할 일 판, g1.3.244)
 var gatekeeper: GatekeeperView         ## 묘역의 문지기 싸움의 물건(사슬·묘문·문, g1.3.241)
 var boss_fx: BossFx                    ## 보스 기술마다 다른 이펙트(g1.3.178: 뼈 창·넋 기둥·사슬·낙석·폭약·룬 빛줄기·촉수·결정)
@@ -737,6 +749,22 @@ func on_events(list: Array[Dictionary]) -> void:
 			colossus.on_event(e)
 		if is_instance_valid(plinth):
 			plinth.on_event(e)
+		if is_instance_valid(lord):
+			lord.on_event(e)
+		if is_instance_valid(eater):
+			eater.on_event(e)
+		if is_instance_valid(priest):
+			priest.on_event(e)
+		if is_instance_valid(gulper):
+			gulper.on_event(e)
+		if is_instance_valid(ember):
+			ember.on_event(e)
+		if is_instance_valid(carrier):
+			carrier.on_event(e)
+		if is_instance_valid(mender):
+			mender.on_event(e)
+		if is_instance_valid(mourner):
+			mourner.on_event(e)
 		if is_instance_valid(rift):
 			rift.on_event(e)
 		if is_instance_valid(predator):
@@ -898,11 +926,15 @@ func on_events(list: Array[Dictionary]) -> void:
 				boss_fx.pre(o, float(o["delay"]))
 				body_fx.pre(_enemy_views.get(int(e["id"])), o, float(o["delay"]))
 				reach_fx.pre(int(e["id"]), o, float(o["delay"]))
+				if str(o["fx"]) == "splash" and str(o["shape"]) == "line":   # 바닥을 타고 밀려가는 물마루
+					var crest := WaveCrest.new()
+					add_child(crest)
+					crest.setup(world.enemy_by_id(int(e["id"])), o, float(o["delay"]))
 				if o.has("shade"):
 					var sb := world.enemy_by_id(int(e["id"]))
 					if sb != null:
 						var other := str((o["shade"] as Dictionary).get("foe", ""))   # 제 분신이 아니라 부리는 짐승이 달려 나온다(이벤)
-						shades.raise(sb, _body_cfg(sb) if other == "" else world.data.section("enemies")[other], o, float(o["delay"]))
+						shades.raise(sb, _shade_cfg(sb, o["shade"]) if other == "" else world.data.section("enemies")[other], o, float(o["delay"]))
 			&"enemy_blink":   # 보스 순간이동(g1.3.129): 떠난 자리·나타난 자리에 검은 충격
 				var bf: Vector2 = e["from"]
 				var bt: Vector2 = e["to"]
@@ -970,6 +1002,68 @@ func on_events(list: Array[Dictionary]) -> void:
 				reach_fx.cancel(int(e["id"]))
 				body_fx.cancel(int(e["id"]))
 				shades.cancel(int(e["id"]))
+			&"hound_named", &"hound_called":   # 부른 이름(FoeRules): 부르는 글자와 목줄이 같은 빛깔
+				var dog: EnemyView = _enemy_views.get(int(e["id"]))
+				var tag: Array = (world.data.section("named")["rules"]["chain_gas"]["names"]["list"] as Array)[int(e["n"])]
+				var tc := Color(float(tag[1][0]), float(tag[1][1]), float(tag[1][2]))
+				if dog != null:
+					for o: EnemyView in _enemy_views.values():
+						if e["kind"] == &"hound_called" and o != dog and world.foe_rules.name_of(o.enemy) >= 0:
+							var oc: Array = (world.data.section("named")["rules"]["chain_gas"]["names"]["list"] as Array)[world.foe_rules.name_of(o.enemy)][1]
+							FoeRuleView.collar(o, Color(float(oc[0]), float(oc[1]), float(oc[2])))
+					FoeRuleView.collar(dog, tc, e["kind"] == &"hound_called")
+					if e["kind"] == &"hound_called":
+						dog.note(str(tag[0]), tc)
+				var by: EnemyView = _enemy_views.get(int(e.get("by", -1)))
+				if by != null:
+					by.bark(str(e["text"]), tc, false)
+			&"debt_line":
+				var gv: EnemyView = _enemy_views.get(int(e["id"]))
+				if gv != null:
+					FoeRuleView.debt(gv, int(e["n"]))
+					var say: String = {"full": "빚 다섯 줄", "torn": "장부 한 줄 찢음", "clear": "빚 두 줄 지움"}.get(str(e["how"]), "")
+					if say != "":
+						gv.note(say, FoeRuleView.OWED)
+			&"roe_burst", &"roe_full":   # 녹물 어미의 물알: 터지고 다시 찬다
+				if is_instance_valid(_roe) and _roe.owns(int(e["id"])):
+					if e["kind"] == &"roe_burst":
+						_roe.pop(int(e["i"]))
+					else:
+						_roe.fill()
+			&"bales_set", &"bales_lit", &"bale_spared":   # 깨다 만 거상의 등짐
+				if is_instance_valid(_bales) and _bales.owns(int(e["id"])):
+					match e["kind"]:
+						&"bales_set":
+							_bales.reset()
+						&"bales_lit":
+							_bales.light(true)
+						_:
+							_bales.spend(int(e["i"]))
+							var hv: EnemyView = _enemy_views.get(int(e["id"]))
+							if hv != null:
+								hv.note("짐을 피해 비틀거림", BalesView.WARM)
+			&"rime_set", &"rime_gone", &"foe_slipped", &"hole_open", &"hole_shut", &"hole_bite":
+				if is_instance_valid(_ice_floor):
+					_ice_event(e)
+			&"foe_stuck":   # 기름칠하는 기계가 담에 박혔다
+				var kp: Vector2 = e["pos"]
+				var kd: Vector2 = e["dir"]
+				fx.shock(Vector3(kp.x, 0.1, kp.y), 2.2, 0.4, Color(0.8, 0.72, 0.6))
+				vfx.sparks(Vector3(kp.x, 0.9, kp.y), Vector3(-kd.x, 0.5, -kd.y).normalized(), Color(1.0, 0.72, 0.35), 24, 5.5, 60.0, 0.6, 0.5, 9.0)
+				var kv: EnemyView = _enemy_views.get(int(e["id"]))
+				if kv != null:
+					kv.note("벽에 박힘", Color(1.0, 0.72, 0.35))
+			&"off_broken", &"off_back":   # 할베르의 방패: 깨지면 손에서 사라지고, 물러났다 오면 도로 든다
+				var sv: EnemyView = _enemy_views.get(int(e["id"]))
+				if sv != null and sv.model.off_held != null:
+					sv.model.off_held.visible = e["kind"] == &"off_back"
+				if e["kind"] == &"off_broken":
+					var bp: Vector2 = e["pos"]
+					fx.shock(Vector3(bp.x, 0.1, bp.y), 3.0, 0.5, Color(0.92, 0.9, 0.8))
+					vfx.sparks(Vector3(bp.x, 1.2, bp.y), Vector3.UP, Color(0.95, 0.85, 0.6), 26, 6.0, 80.0, 0.7, 0.5, 9.0)
+			&"shield_laid":
+				if is_instance_valid(_grave):
+					(_grave.get_node(^"Door") as Node3D).visible = true
 			&"foe_signal":
 				var sg: EnemyView = _enemy_views.get(int(e["id"]))
 				if sg != null:
@@ -1163,6 +1257,30 @@ func _on_boss_strike(e: Dictionary) -> void:
 			if impact != null:
 				impact.dust(at, 6, 0.6, 2.6, 1.3, 0.55, Vector3.UP, 0.4)
 			_shake_req = maxf(_shake_req, 0.2 * near)
+		"splash":   # 끼얹은 물: 물줄기가 자리 위로 부채처럼 뿌려지고 뿌연 물안개가 남는다
+			var wet := Color(0.62, 0.74, 0.80)
+			if bool(o.get("lingering", false)):
+				vfx.sparks(at + Vector3(0, 0.1, 0), Vector3.UP, wet, 8, 2.0, 60.0, 0.3, 0.35, 8.0)
+			elif str(o["shape"]) == "cone":
+				var span := deg_to_rad(float(o["angle"])) * 0.5
+				for i in 7:
+					var a := dir.rotated(lerpf(-span, span, (float(i) + 0.5) / 7.0))
+					var out := Vector3(a.x, 0.0, a.y)
+					vfx.sparks(at + out * 0.7 + Vector3(0, 1.0, 0), (out + Vector3(0, 0.35, 0)).normalized(), wet, 9, float(o["length"]) * 2.0, 13.0, 0.75, 0.5, 9.0)
+					if impact != null:
+						impact.dust(at + out * float(o["length"]) * 0.6, 1, 0.5, 1.8, 1.2, 0.35, out)
+			else:
+				vfx.sparks(at + Vector3(0, 0.15, 0), Vector3.UP, wet, 26, 4.2, 55.0, 0.5, 0.5, 9.0)
+			_shake_req = maxf(_shake_req, 0.12 * near)
+		"ice", "ice_wipe":   # 얼음 바닥: 흙먼지 대신 흰 얼음 조각과 서리 김(자리 모양을 따라)
+			if bool(o.get("lingering", false)):
+				vfx.sparks(at + Vector3(0, 0.1, 0), Vector3.UP, IceLordView.COLD, 6, 1.6, 60.0, 0.3, 0.4, 6.0)
+			else:
+				for p: Vector3 in _strike_spots(o, 10):
+					vfx.sparks(p + Vector3(0, 0.1, 0), Vector3.UP, IceLordView.COLD, 7, 4.6, 42.0, 0.6, 0.5, 11.0)
+					if impact != null:
+						impact.dust(p, 1, 0.3, 1.9, 1.3, 0.5, Vector3.UP, 0.3)
+			_shake_req = maxf(_shake_req, 0.28 * near)
 		"rush":
 			if impact != null:
 				var fwd := Vector3(dir.x, 0, dir.y)
@@ -1175,6 +1293,25 @@ func _on_boss_strike(e: Dictionary) -> void:
 			if impact != null:
 				impact.scuff(at, dir, float(o.get("length", 3.0)) * 0.8)
 			_shake_req = maxf(_shake_req, 0.12 * near)
+
+
+## 공격 자리 안에 고르게 놓은 점들(튀는 조각이 돋는 곳).
+func _strike_spots(o: Dictionary, n: int) -> Array[Vector3]:
+	var c: Vector2 = o["center"]
+	var d: Vector2 = o["dir"]
+	var out: Array[Vector3] = []
+	for i in n:
+		var u := (float(i) + 0.5) / float(n)
+		var p := c
+		match str(o["shape"]):
+			"line":
+				p = c + d * float(o["length"]) * u
+			"cone":
+				p = c + d.rotated(deg_to_rad(float(o["angle"])) * (fposmod(u * 3.0, 1.0) - 0.5)) * float(o["length"]) * lerpf(0.45, 0.95, u)
+			_:
+				p = c + Vector2.RIGHT.rotated(TAU * u * 3.0) * lerpf(float(o.get("r0", 0.0)), float(o["r"]), 0.35 + 0.6 * u)
+		out.append(Vector3(p.x, 0.0, p.y))
+	return out
 
 
 ## 짐승의 물기·덮치기가 닿는 순간(g1.3.232).
@@ -1401,6 +1538,7 @@ func render(alpha: float) -> void:
 	var te := Time.get_ticks_usec()
 	_render_enemies(alpha)
 	body_fx.tick(_dt, camera)
+	toss.wade(world.player, player_view.position, _dt, fx)
 	enemy_shots.render(world, alpha, _shot_looks)
 	HitchLog.add(&"적", te)
 	te = Time.get_ticks_usec()
@@ -1632,6 +1770,8 @@ func _render_enemies(alpha: float) -> void:
 			add_child(v)
 			v.setup(e, _body_cfg(e), fx)
 			_enemy_views[e.id] = v
+			if e.named_id != "":
+				_named_props(e, v)
 			if e.kind == "gatekeeper" and e.rank == "boss":
 				if is_instance_valid(gatekeeper):
 					gatekeeper.queue_free()
@@ -1674,6 +1814,54 @@ func _render_enemies(alpha: float) -> void:
 				plinth = RingKeeperView.new()
 				add_child(plinth)
 				plinth.setup(v, world)
+			elif e.kind == "fort_lord" and e.rank == "boss":
+				if is_instance_valid(lord):
+					lord.queue_free()
+				lord = FortLordView.new()
+				add_child(lord)
+				lord.setup(v, world)
+			elif e.kind == "aque_eater" and e.rank == "boss":
+				if is_instance_valid(eater):
+					eater.queue_free()
+				eater = EaterView.new()
+				add_child(eater)
+				eater.setup(v, world, vfx)
+			elif e.kind == "shrine_priest" and e.rank == "boss":
+				if is_instance_valid(priest):
+					priest.queue_free()
+				priest = PriestView.new()
+				add_child(priest)
+				priest.setup(v, world, vfx)
+			elif e.kind == "ember_eater" and e.rank == "boss":
+				if is_instance_valid(ember):
+					ember.queue_free()
+				ember = EmberView.new()
+				add_child(ember)
+				ember.setup(v, world, vfx)
+			elif e.kind == "lamp_eater" and e.rank == "boss":
+				if is_instance_valid(gulper):
+					gulper.queue_free()
+				gulper = LampEaterView.new()
+				add_child(gulper)
+				gulper.setup(v, world, vfx)
+			elif e.kind == "colossus_41" and e.rank == "boss":
+				if is_instance_valid(carrier):
+					carrier.queue_free()
+				carrier = CarryView.new()
+				add_child(carrier)
+				carrier.setup(v, world, vfx)
+			elif e.kind == "bargon" and e.rank == "boss":
+				if is_instance_valid(mourner):
+					mourner.queue_free()
+				mourner = BargonView.new()
+				add_child(mourner)
+				mourner.setup(v, world, vfx)
+			elif e.kind == "ice_lord" and e.rank == "boss":
+				if is_instance_valid(mender):
+					mender.queue_free()
+				mender = IceLordView.new()
+				add_child(mender)
+				mender.setup(v, world, vfx)
 			elif e.kind == "colossus" and e.rank == "boss":
 				if is_instance_valid(colossus):
 					colossus.queue_free()
@@ -1734,6 +1922,10 @@ func _render_shadows() -> void:
 
 
 ## 이 적의 몸 자료: 종류 칸 위에 이름 있는 적의 제 칸을 얹는다.
+func _shade_cfg(e: Enemy, shade: Dictionary) -> Dictionary:
+	return (world.data.section("enemies") as Dictionary)[shade["as"]] if shade.has("as") else _body_cfg(e)
+
+
 func _body_cfg(e: Enemy) -> Dictionary:
 	var c: Dictionary = (world.data.section("enemies") as Dictionary).get(e.kind, {})
 	if e.named_id != "":
@@ -1769,6 +1961,9 @@ func _on_boss_away(e: Dictionary) -> void:
 	var p: Vector2 = e["pos"]
 	var at := Vector3(p.x, 0.0, p.y)
 	_gone_at.erase(int(e["id"]))
+	if is_instance_valid(_roe) and _roe.owns(int(e["id"])):   # 흙이 아니라 녹물에서 드나든다
+		_roe.dip(at)
+		return
 	if str(e["by"]) == "ground" or not bool(e["back"]):   # 박차고 오른 자리·흙을 헤친 자리
 		if fx.impact != null:
 			fx.impact.dust(at, 9, 1.0, 2.6, 1.6, 0.6, Vector3.UP, 0.0)
@@ -1823,6 +2018,65 @@ func _warm_stage() -> Node3D:
 	bv.setup(dummy_b, world.data.section("enemies").get("beast", {}), fx)
 	bv.position = player_view.position + Vector3(-1.2, 0, 1.2)
 	return stage
+
+
+## 얼음 갇힌 저수조의 규칙이 바닥에 남기는 것.
+func _ice_event(e: Dictionary) -> void:
+	var say := ""
+	match e["kind"]:
+		&"rime_set":
+			_ice_floor.freeze(e["pos"], float(e["r0"]), float(e["r"]))
+		&"rime_gone":
+			_ice_floor.thaw()
+		&"hole_open":
+			_ice_floor.dig(int(e["n"]), e["pos"])
+		&"hole_shut":
+			_ice_floor.shut(int(e["n"]))
+		&"foe_slipped":
+			_ice_floor.crash(e["pos"])
+			say = "제 얼음에 미끄러짐"
+		&"hole_bite":
+			_ice_floor.bite(e["pos"])
+			say = "헛입질"
+	if say != "":
+		var v: EnemyView = _enemy_views.get(int(e["id"]))
+		if v != null:
+			v.note(say, IceFloorView.COLD)
+
+
+## 이름 있는 적의 규칙이 몸과 땅에 두는 것: 깃대 그림자, 빈 옆자리, 물알 넷, 지키는 무덤.
+func _named_props(e: Enemy, v: EnemyView) -> void:
+	var rule: Dictionary = (world.data.section("named").get("rules", {}) as Dictionary).get(e.named_id, {})
+	if rule.has("shade"):
+		var poles := ShadePoles.new()
+		v.add_child(poles)
+		poles.setup(v, rule["shade"])
+	if rule.has("beside"):
+		var place := SidePlace.new()
+		v.add_child(place)
+		place.setup(v, world, rule["beside"])
+	if rule.has("roe"):
+		_roe = RoeView.new()
+		v.add_child(_roe)
+		_roe.setup(v, vfx, fx)
+	if rule.has("rime") or rule.has("holes"):
+		if is_instance_valid(_ice_floor):
+			_ice_floor.queue_free()
+		_ice_floor = IceFloorView.new()
+		add_child(_ice_floor)
+		_ice_floor.setup(vfx, fx)
+	if rule.has("bales"):
+		if is_instance_valid(_bales):
+			_bales.queue_free()
+		_bales = BalesView.new()
+		add_child(_bales)
+		_bales.setup(e, rule, vfx, fx)
+	if rule.has("grave"):
+		if is_instance_valid(_grave):
+			_grave.queue_free()
+		var at := FoeRules.grave_of(e, rule)
+		_grave = FoeRuleView.grave(EnvKit.new(), Vector3(at.x, 0.0, at.y))
+		add_child(_grave)
 
 
 ## 뼈대 메시(감염자)의 덧그리기·재 셰이더 조합: 켠 상태로 한 프레임씩 그려 컴파일해 둔다.

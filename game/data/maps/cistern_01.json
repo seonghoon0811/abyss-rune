@@ -7017,6 +7017,23 @@
    "name": "언 물기둥 숲"
   },
   {
+   "id": "n_cis_frost",
+   "type": "reward",
+   "reward": "named",
+   "at": [
+    115.9,
+    -306.6
+   ],
+   "name": "서리 등",
+   "mobs": [
+    [
+     "frost_lamp",
+     "named",
+     "cis_frost"
+    ]
+   ]
+  },
+  {
    "id": "drain_slide",
    "type": "spot",
    "at": [
@@ -7066,7 +7083,14 @@
     -52.29,
     46.14
    ],
-   "name": "물을 뒤집어쓴 단지기"
+   "name": "얼음 낚는 자",
+   "mobs": [
+    [
+     "raider",
+     "named",
+     "cis_angler"
+    ]
+   ]
   },
   {
    "id": "plug_9",
@@ -7218,37 +7242,14 @@
   {
    "id": "m12b_boss",
    "type": "reward",
-   "reward": "named",
+   "reward": "boss",
    "at": [
     -230.31,
     -189.28
    ],
    "name": "저수조의 얼음 군주",
-   "faction": "sunken",
    "need": "m12b_wall&!m12b_boss",
-   "flag": "m12b_boss",
-   "mobs": [
-    [
-     "brute",
-     "elite"
-    ],
-    [
-     "brute",
-     "elite"
-    ],
-    [
-     "husk_priest",
-     "elite"
-    ],
-    [
-     "lunger",
-     ""
-    ],
-    [
-     "lunger",
-     ""
-    ]
-   ]
+   "flag": "m12b_boss"
   },
   {
    "id": "m12b_open",

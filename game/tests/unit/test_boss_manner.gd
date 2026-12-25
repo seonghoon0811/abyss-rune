@@ -3,7 +3,8 @@ extends TestCase
 ## 기술 사이에 사람을 본 채 걷고, 문에 다가가면 막고, 멀어지면 돌아가고, 쓰러진 몸이 남는다. 모든 공격은 몸동작이 있다.
 
 const MAP := "dungeon_01_f2"
-const OWN := {"monastery_01": "lampkeeper", "dungeon_01": "gatekeeper", "dungeon_02": "morc", "dungeon_03": "colossus", "rift_01": "rift_mother", "rift_02": "crystal_predator", "spring_01": "root_mother", "cathedral_04": "cathedral_guardian"}   ## 전용 동작을 다 갖춘 보스
+const OWN := {"monastery_01": "lampkeeper", "dungeon_01": "gatekeeper", "dungeon_02": "morc", "dungeon_03": "colossus", "rift_01": "rift_mother", "rift_02": "crystal_predator",
+	"rift_03": "ember_eater", "spring_01": "root_mother", "cathedral_04": "cathedral_guardian", "fort_01": "fort_lord", "aqueduct_01": "aque_eater", "shrine_02": "shrine_priest", "glim_02": "lamp_eater", "foundry_01": "colossus_41", "cistern_01": "ice_lord", "tomb_01": "bargon"}   ## 전용 동작을 다 갖춘 보스
 
 
 func _world() -> World:
@@ -112,7 +113,7 @@ func test_rift_mother_comes_from_the_quiet_side() -> void:
 
 func test_gait_speeds_match_clips() -> void:
 	var lib: AnimationLibrary = load("res://assets/characters/boss_moves.res")
-	for f: String in ["giant_clips", "morc_clips", "colossus_clips", "plinth_clips", "keeper_clips", "gate_clips", "foe_clips", "weapon_clips", "rune_clips", "levy_clips", "forest_clips", "crown_clips", "oslan_clips"]:
+	for f: String in ["giant_clips", "morc_clips", "colossus_clips", "plinth_clips", "lord_clips", "priest_clips", "keeper_clips", "gate_clips", "foe_clips", "weapon_clips", "rune_clips", "levy_clips", "forest_clips", "crown_clips", "oslan_clips"]:
 		var gaits: Dictionary = (load("res://tools/anim/%s.gd" % f) as GDScript).get_script_constant_map()["GAITS"]
 		for k: String in gaits:
 			var g: Dictionary = gaits[k]
@@ -122,6 +123,17 @@ func test_gait_speeds_match_clips() -> void:
 
 
 ## 몸가짐이 있는 보스의 모든 기술은 그 몸으로 짠 동작을 쓰고, 동작이 끝나기 전에 기술이 끝나지 않는다.
+## 같은 칸을 두 뜻으로 쓰면 보스가 걷지 못한다(g1.3.705: 바르곤이 합친 판에서 제자리에 섰음).
+func test_manner_cells_keep_their_kind() -> void:
+	var all: Dictionary = GameData.load_default().section("boss")["manners"]
+	for kind: String in all:
+		if not all[kind] is Dictionary:
+			continue
+		var m: Dictionary = all[kind]
+		check(m.get("still", []) is Array, kind + ": still은 돌지 않는 몸짓의 목록")
+		check(m.get("stiff_at", 3.0) is float, kind + ": stiff_at은 끝 동작이 굳는 때(초)")
+
+
 func test_every_move_has_its_own_motion() -> void:
 	var b := default_data().section("boss")
 	for map: String in OWN:
@@ -179,6 +191,96 @@ func test_morc_wall_follows_and_falls_silent() -> void:
 	for m in crew:
 		told += m.crew_n
 	check(told == before, "일꾼을 쓰러뜨리면 벽이 조용하다")
+
+
+## 아홉을 세는 사람(얼굴 없는 영주): 한창 셀 때 짐을 밀어 버리면 처음부터 다시 세고, 여덟까지 세면 다음은 반드시 「아홉」이다.
+##  밀려난 짐 쪽으로는 「아홉」의 줄이 그어지지 않는다.
+func test_lord_counts_to_nine_and_loses_count() -> void:
+	var w := World.new(default_data(), 7, "field_01")
+	w.spawn_enabled = false
+	w.auto_on = false
+	w.player.place(Vector2(88, -72))
+	w.player.hp_max = 1e6
+	w.player.hp = 1e6
+	var bb := w.data.section("boss")
+	var e := w.add_enemy("fort_lord", Vector2(88, -76))
+	e.apply_rank("boss", w.data.section("spawn"), "시험")
+	var bc: Dictionary = (bb["boss_cfg"] as Dictionary).duplicate()
+	bc["seq"] = bb["seqs"][e.kind]
+	bc["manner"] = bb["manners"][e.kind]
+	e.set_moves(bb["moves"], bb["kits_by_map"]["fort_01"], bc)
+	e.wake()
+	e.manner.rouse = 0.0
+	w.step(PlayerCmd.new())
+	w.step(PlayerCmd.new())
+	var r := w.rules
+	r.post_crew(e)
+	check(r.boss == e and r.loads.size() == BossRules.LOADS, "짐 아홉이 놓인다")
+	r.fight_t = 1.0
+	e._start_move(e._move_def("lord_nine"), w)
+	check(str(e.move["id"]) == "lord_thrust", "아직 다 세지 않았으면 「아홉」은 나오지 않는다")
+	r.tally = 4
+	r.struck(r.loads[2], 0.5)
+	check(r.load_off[2] and r.tally == 0 and e.state == Enemy.State.GROGGY, "짐이 밀리면 셈을 잊고 멈춘다")
+	r.tally = 4
+	r.struck(r.loads[3], 0.5)
+	check(r.load_off[3] and r.tally == 4, "잇달아 밀어도 다시 멈추지는 않는다")
+	e.state = Enemy.State.CHASE
+	r.tally = BossRules.LOADS - 1
+	e._start_move(e._move_def("lord_sweep"), w)
+	check(str(e.move["id"]) == "lord_nine", "여덟을 셌으면 다음은 「아홉」")
+	check((e.move["strikes"] as Array).size() == 1 + BossRules.LOADS - 2, "밀려난 짐 둘 쪽으로는 줄이 없다")
+	World.release_made()
+
+
+## 빛 도관(수로의 포식자): 다 빨면 하나가 꺼지고 피해가 세진다. 매달린 배를 충분히 치면 게워 내고 꺼진 것이 돌아온다. 쓰러지면 모두 켜진다.
+func test_eater_drains_and_coughs_up_the_light() -> void:
+	var w := World.new(default_data(), 7, "field_01")
+	w.spawn_enabled = false
+	w.auto_on = false
+	w.player.place(Vector2(88, -72))
+	w.player.hp_max = 1e6
+	w.player.hp = 1e6
+	var bb := w.data.section("boss")
+	var e := w.add_enemy("aque_eater", Vector2(88, -76))
+	e.apply_rank("boss", w.data.section("spawn"), "시험")
+	var bc: Dictionary = (bb["boss_cfg"] as Dictionary).duplicate()
+	bc["seq"] = bb["seqs"][e.kind]
+	bc["manner"] = bb["manners"][e.kind]
+	e.set_moves(bb["moves"], bb["kits_by_map"]["aqueduct_01"], bc)
+	e.wake()
+	e.manner.rouse = 0.0
+	w.step(PlayerCmd.new())
+	w.step(PlayerCmd.new())
+	var r := w.rules
+	r.post_crew(e)
+	check(r.boss == e and r.pipes.size() == BossRules.PIPES and r.pipe_on.count(true) == BossRules.PIPES, "도관 다섯에 빛이 흐른다")
+	var soft := float((e._move_def("ae_bite")["strikes"] as Array)[0]["dmg"])
+	for turn in 2:
+		var at := r.pipes[r.pipe_on.find(true)]
+		e.teleport(at + (r.hub - at).normalized() * 3.4)
+		e._enter(Enemy.State.CHASE)
+		e.manner.post = at
+		e._start_move(e._move_def("ae_latch"), w)
+		check(r.pipe_i >= 0 and e.shell_k > 1.2, "도관에 매달리면 배가 빈다")
+		if turn == 1:
+			e.hp -= e.hp_max * (float(r.cfg["pipes"]["cut"]) + 0.01)
+		for i in int(6.0 / w.dt):
+			w.step(PlayerCmd.new())
+			w.events.drain()
+			if r.pipe_i < 0:
+				break
+		if turn == 0:
+			check(r.gulped == 1 and r.pipe_on.count(true) == BossRules.PIPES - 1, "다 빨린 도관은 꺼진다")
+			e._start_move(e._move_def("ae_bite"), w)
+			check(float((e.move["strikes"] as Array)[0]["dmg"]) > soft, "삼킨 만큼 세진다")
+		else:
+			check(e.daze_why == "choke" and r.gulped == 0 and r.pipe_on.count(true) == BossRules.PIPES, "게워 내면 멈추고 도관이 돌아온다")
+		check(is_equal_approx(e.shell_k, 1.0), "놓으면 다시 여느 때만큼 아프다")
+	e._enter(Enemy.State.CHASE)
+	e._start_move(e._move_def("ae_flood"), w)
+	check((e.move["strikes"] as Array).size() == 1 + BossRules.PIPES, "다섯 갈래는 도관마다 한 줄")
+	World.release_made()
 
 
 ## 벽화의 차례(기단의 수호자): 막 터진 칸으로 세 번 잇달아 따라 들어가면 고리가 내려앉고, 가만히 서 있으면 그런 일이 없다.
@@ -442,3 +544,376 @@ func test_drall_own_moves_and_guards_the_leaf() -> void:
 	for i in int(4.0 / w.dt):
 		w.step(PlayerCmd.new())
 	check(w.rules.leaf != Vector2.INF and e.manner.post == w.rules.leaf, "세운 문짝이 지키는 자리가 된다")
+
+
+## 교단 사제장(g1.3.671): 그림자는 켜진 등의 반대쪽으로 눕고, 등을 끄면 돌아눕고, 곁에 서면 다시 켜지고, 마지막에는 등을 삼켜 그림자가 등 뒤로 간다.
+func test_priest_shade_follows_the_lamps() -> void:
+	var w := World.new(default_data(), 7, "field_01")
+	w.spawn_enabled = false
+	w.auto_on = false
+	var p := w.player
+	p.place(Vector2(88, -72))
+	p.hp_max = 1e6
+	p.hp = 1e6
+	var bb := w.data.section("boss")
+	var e := w.add_enemy("shrine_priest", Vector2(88, -76))
+	e.apply_rank("boss", w.data.section("spawn"), "시험")
+	var bc: Dictionary = (bb["boss_cfg"] as Dictionary).duplicate()
+	bc["seq"] = bb["seqs"][e.kind]
+	bc["manner"] = bb["manners"][e.kind]
+	e.set_moves(bb["moves"], bb["kits_by_map"]["shrine_02"], bc)
+	e.wake()
+	e.manner.rouse = 0.0
+	w.step(PlayerCmd.new())
+	w.step(PlayerCmd.new())
+	var r := w.rules
+	r.post_crew(e)
+	var c: Dictionary = r.cfg["shade"]
+	var tick := func(n: int) -> void:   # 규칙만 돌린다(보스가 걸어 자리가 바뀌지 않게)
+		for i in n:
+			r._tick_shade(c, 1.0 / 30.0)
+	e.pos = r.hub + Vector2(2.0, 1.0)
+	eq(r.altar.size(), BossRules.ALTARS, "성소의 등 넷이 선다")
+	tick.call(90)
+	var by := r.altar_near(e.pos, true)
+	var away := (e.pos - r.altar[by]).normalized()
+	p.place(e.pos + away * 4.0)
+	check(r.in_shade(p.pos), "켜진 등의 반대쪽은 그림자다")
+	tick.call(1)
+	check(e.shell_k > 1.0, "그림자 위에서 치면 더 아프다")
+	near(r.blow_k(e), 1.0, 0.001, "그림자 위에서는 제 세기로 맞는다")
+	p.place(e.pos - away * 4.0)
+	tick.call(1)
+	check(not r.in_shade(p.pos) and r.blow_k(e) < 1.0 and e.shell_k < 1.0, "등 쪽에 서면 덜 맞고 덜 들어간다")
+	p.place(r.hub)
+	for i in r.altar.size():
+		r._set_lamp_of(i, false, "snuff")
+	check(r.all_dark() and r.in_shade(e.pos + away * 3.0) and r.in_shade(e.pos - away * 3.0), "다 꺼지면 온 바닥이 그림자다")
+	p.place(r.altar[1])
+	tick.call(30)
+	check(r.altar_on[1] and not r.all_dark(), "꺼진 등 곁에 서 있으면 켜진다")
+	r._douse(c, true, false)
+	check(r.altar_on[1], "곁에서 지키는 등은 온 밤에도 남는다")
+	r._douse(c, true, true)
+	check(r.swallowed and not r.altar_on.has(true) and not r.all_dark(), "마지막 등을 삼키면 남김없이 꺼지고 제 가슴이 등이 된다")
+	tick.call(90)
+	check(r.in_shade(e.pos - Vector2.from_angle(e.facing) * 3.0) and not r.in_shade(e.pos + Vector2.from_angle(e.facing) * 3.0), "그 뒤로 그림자는 그의 등 뒤에 눕는다")
+
+
+## 등불을 삼키는 자: 켜면 삼키러 오고, 삼키면 목이 비쳐 더 아프게 맞고, 셋째에 사레가 들린다.
+func test_colossus_41_holds_parts_and_sets_in_melt() -> void:
+	var w := World.new(default_data(), 7, "field_01")
+	w.spawn_enabled = false
+	w.auto_on = false
+	var p := w.player
+	p.place(Vector2(88, -72))
+	p.hp_max = 1e6
+	p.hp = 1e6
+	var bb := w.data.section("boss")
+	var e := w.add_enemy("colossus_41", Vector2(88, -76))
+	e.apply_rank("boss", w.data.section("spawn"), "시험")
+	var bc: Dictionary = (bb["boss_cfg"] as Dictionary).duplicate()
+	bc["seq"] = bb["seqs"][e.kind]
+	bc["manner"] = bb["manners"][e.kind]
+	e.set_moves(bb["moves"], bb["kits_by_map"]["foundry_01"], bc)
+	e.wake()
+	e.manner.rouse = 0.0
+	w.step(PlayerCmd.new())
+	w.step(PlayerCmd.new())
+	var r := w.rules
+	r.post_crew(e)
+	var c: Dictionary = r.cfg["carry"]
+	eq(r.parts.size(), int(c["parts"]), "덜 만든 부품이 바닥에 놓인다")
+	eq(r.pools.size(), int(c["pools"]), "도랑이 둘린다")
+	var hp := p.hp
+	p.place(r.pools[0])
+	r._tick_carry(c, 1.0 / 30.0)
+	near(p.hp, hp, 0.001, "첫 단계의 도랑은 식어 있어 밟아도 된다")
+	e.move = e._move_def("ca_hand")
+	e.state = Enemy.State.MOVE
+	r.on_strike(e, {"tag": "palm", "center": r.parts[0] + Vector2(9.0, 0.0), "r": 3.3})
+	check(e.state == Enemy.State.MOVE, "부품이 없는 자리를 짚으면 그대로 싸운다")
+	r.on_strike(e, {"tag": "palm", "center": r.parts[0] + Vector2(1.0, 0.0), "r": 3.3})
+	check(e.state == Enemy.State.GROGGY and e.daze_why == "gaze", "부품 위를 짚으면 집어 들고 들여다본다")
+	check(not r.part_on[0], "집은 부품은 바닥에서 없어진다")
+	r._tick_carry(c, 1.0 / 30.0)
+	near(e.shell_k, float(c["hurt"]), 0.001, "들여다보는 동안 가슴이 열려 더 아프게 맞는다")
+	e.state = Enemy.State.MOVE
+	r.on_strike(e, {"tag": "palm", "center": r.parts[1], "r": 3.3})
+	check(r.part_on[1], "곧바로 또 집지는 않는다")
+	e.phase = 2
+	r.on_strike(e, {"tag": "pour", "center": r.pools[0], "r": 2.1})
+	check(not r.pool_wait.has(INF), "막음이 깨지면 도랑 넷이 모두 찬다")
+	hp = p.hp
+	r._tick_carry(c, 1.0 / 30.0)
+	check(p.hp < hp, "쇳물을 밟으면 탄다")
+	e.pos = r.pools[1]
+	e.move = e._move_def("ca_hand")
+	e.state = Enemy.State.MOVE
+	r._tick_carry(c, 1.0 / 30.0)
+	check(e.state == Enemy.State.MOVE, "짐 나르는 걸음이 아니면 쇳물에 굳지 않는다")
+	e.move = e._move_def("ca_carry")
+	r._tick_carry(c, 1.0 / 30.0)
+	check(e.state == Enemy.State.GROGGY and e.daze_why == "set", "짐 나르는 걸음으로 쇳물을 밟으면 다리가 굳는다")
+	check(r.pool_wait[1] > 0.0, "밟은 도랑은 식는다")
+	for k in int(float(c["cool"]) * 30.0) + 5:
+		r._tick_carry(c, 1.0 / 30.0)
+	near(r.pool_wait[1], 0.0, 0.001, "식은 도랑은 다시 찬다")
+
+
+func test_bargon_mourns_each_coffin_you_shut() -> void:
+	var w := World.new(default_data(), 7, "field_01")
+	w.spawn_enabled = false
+	w.auto_on = false
+	var p := w.player
+	p.place(Vector2(88, -72))
+	p.hp_max = 1e6
+	p.hp = 1e6
+	var bb := w.data.section("boss")
+	var e := w.add_enemy("bargon", Vector2(88, -76))
+	e.apply_rank("boss", w.data.section("spawn"), "시험")
+	var bc: Dictionary = (bb["boss_cfg"] as Dictionary).duplicate()
+	bc["seq"] = bb["seqs"][e.kind]
+	bc["manner"] = bb["manners"][e.kind]
+	e.set_moves(bb["moves"], bb["kits_by_map"]["tomb_01"], bc)
+	e.wake()
+	e.manner.rouse = 0.0
+	w.step(PlayerCmd.new())
+	w.step(PlayerCmd.new())
+	var r := w.rules
+	r.post_crew(e)
+	var c: Dictionary = r.cfg["coffins"]
+	var ticks := int(float(c["time"]) * 30.0) + 2
+	eq(r.coffins.size(), BossRules.COFFINS, "관이 여섯이다")
+	var names := func() -> int:
+		return (r.shape_move(e, e._move_def("bg_names"))["strikes"] as Array).size()
+	eq(names.call(), 6, "처음에는 이름 여섯을 부른다")
+	eq((r.shape_move(e, e._move_def("bg_lids"))["strikes"] as Array).size(), 6, "열린 관마다 뚜껑이 넘어온다")
+	e.state = Enemy.State.MOVE
+	e.move = e._move_def("bg_cut")
+	p.place(r.hub)
+	for k in ticks:
+		r._tick_coffins(c, 1.0 / 30.0)
+	eq(r.shut_n, 0, "멀리 있으면 아무 관도 닫히지 않는다")
+	p.place(r.coffins[0] + (r.hub - r.coffins[0]).normalized() * 2.0)
+	for k in ticks:
+		r._tick_coffins(c, 1.0 / 30.0)
+	eq(r.shut_n, 1, "곁에 머물면 뚜껑이 닫힌다")
+	check(not r.coffin_open[0] and e.state == Enemy.State.MOVE, "하던 공격은 마저 한다")
+	e.state = Enemy.State.CHASE
+	p.place(r.hub)
+	r._tick_coffins(c, 1.0 / 30.0)
+	check(e.state == Enemy.State.GROGGY and e.daze_why == "mourn", "공격을 마치면 닫힌 관을 돌아본다")
+	r._tick_coffins(c, 1.0 / 30.0)
+	near(e.shell_k, float(c["hurt"]), 0.001, "돌아보는 동안 더 아프게 맞는다")
+	e.state = Enemy.State.CHASE
+	r._tick_coffins(c, 1.0 / 30.0)
+	eq(e.state, Enemy.State.CHASE, "한 관은 한 번만 돌아본다")
+	eq(names.call(), 5, "닫힌 신하의 이름은 불리지 않는다")
+	for st: Dictionary in r.shape_move(e, e._move_def("bg_lids"))["strikes"]:
+		check(str(st["tag"]) != "lid0", "닫힌 관의 뚜껑은 넘어오지 않는다")
+	for i in range(1, 6):
+		e.state = Enemy.State.CHASE
+		p.place(r.coffins[i])
+		for k in ticks:
+			r._tick_coffins(c, 1.0 / 30.0)
+	eq(r.coffin_open.count(true), int(c["least"]), "관 둘은 늘 열려 있다")
+	e.pos = r.hub
+	var up: Dictionary = r.shape_move(e, e._move_def("bg_rest"))
+	check(r.coffin_open[r.bed], "왕은 열린 관에 눕는다")
+	check(((up["away"] as Array)[0]["at"] as Vector2).distance_to(r.coffins[r.bed]) < 3.0, "그 관 곁에서 일어난다")
+	r.shape_move(e, e._move_def("bg_last"))
+	eq(r.coffin_open.count(true), int(c["least"]) + 2, "마지막 이름을 부르면 관 둘이 다시 열린다")
+	r.shape_move(e, e._move_def("bg_last"))
+	eq(r.coffin_open.count(true), int(c["least"]) + 2, "다시 열리는 것은 한 번뿐이다")
+	e.state = Enemy.State.DEAD
+	e.dead_t = 2.9
+	p.place(e.pos + Vector2(1.5, 0.0))
+	for k in int(float(c["bury"]) * 30.0) + 5:
+		r._tick_burial(c, 1.0 / 30.0)
+	check(r.king_shut, "끝난 뒤 곁에 서면 왕의 관을 닫아 준다")
+
+
+func test_ice_lord_leaves_the_fight_to_mend_the_crack() -> void:
+	var w := World.new(default_data(), 7, "field_01")
+	w.spawn_enabled = false
+	w.auto_on = false
+	var p := w.player
+	p.place(Vector2(88, -72))
+	p.hp_max = 1e6
+	p.hp = 1e6
+	var bb := w.data.section("boss")
+	var e := w.add_enemy("ice_lord", Vector2(88, -76))
+	e.apply_rank("boss", w.data.section("spawn"), "시험")
+	var bc: Dictionary = (bb["boss_cfg"] as Dictionary).duplicate()
+	bc["seq"] = bb["seqs"][e.kind]
+	bc["manner"] = bb["manners"][e.kind]
+	e.set_moves(bb["moves"], bb["kits_by_map"]["cistern_01"], bc)
+	e.wake()
+	e.manner.rouse = 0.0
+	w.step(PlayerCmd.new())
+	w.step(PlayerCmd.new())
+	var r := w.rules
+	r.post_crew(e)
+	var c: Dictionary = r.cfg["crack"]
+	near(r.rim, float(c["floor"]), 0.001, "처음에는 얼음이 온전하다")
+	e.state = Enemy.State.CHASE
+	r.struck(r.hub, 2.0, &"combo")
+	eq(r.crack_n, 0, "평타로는 금이 벌어지지 않는다")
+	r.struck(r.hub + Vector2(8.0, 0.0), 2.0, &"q")
+	eq(r.crack_n, 0, "금에서 먼 곳을 때리면 아무 일도 없다")
+	r.struck(r.hub, 2.0, &"q")
+	eq(r.crack_n, 1, "기술이 금을 때리면 한 칸 벌어진다")
+	check(e.state == Enemy.State.GROGGY and e.daze_why == "startle", "하던 짓을 멈춘다")
+	check(r.rim < float(c["floor"]), "가장자리 얼음이 떨어져 나간다")
+	eq(str(r.lure(e).get("id", "")), str(c["move"]), "차례를 제치고 메우러 간다")
+	var hp := p.hp
+	p.place(r.hub + Vector2((r.rim + float(c["floor"])) * 0.5 + 0.2, 0.0))
+	r._tick_crack(c, 1.0 / 30.0)
+	check(p.hp < hp, "떨어져 나간 자리는 찬물이다")
+	hp = p.hp
+	p.place(r.hub + Vector2(r.rim - 1.0, 0.0))
+	r._cold_t = 0.0
+	r._tick_crack(c, 1.0 / 30.0)
+	near(p.hp, hp, 0.001, "남은 얼음 위는 안전하다")
+	e.move = e._move_def(str(c["move"]))
+	e.state = Enemy.State.MOVE
+	r._tick_crack(c, 1.0 / 30.0)
+	near(e.shell_k, float(c["hurt"]), 0.001, "메우는 동안 등이 비어 더 아프게 맞는다")
+	check(not r.mending and r.lure(e).is_empty(), "메우기를 시작하면 싸움으로 돌아올 수 있다")
+	for n in 9:
+		e.state = Enemy.State.CHASE
+		r.mending = false
+		r._crack_cd = 0.0
+		r.struck(r.hub, 2.0, &"q")
+	eq(r.crack_n, int(c["max"]), "금은 정해진 칸까지만 벌어진다")
+	check(pow(r.rim / float(c["floor"]), 2.0) > 0.7, "디딜 바닥이 열에 일곱은 남는다")
+
+
+func test_ember_eater_gives_the_lights_back() -> void:
+	var w := World.new(default_data(), 7, "field_01")
+	w.spawn_enabled = false
+	w.auto_on = false
+	var p := w.player
+	p.place(Vector2(88, -72))
+	p.hp_max = 1e6
+	p.hp = 1e6
+	var bb := w.data.section("boss")
+	var e := w.add_enemy("ember_eater", Vector2(88, -76))
+	e.apply_rank("boss", w.data.section("spawn"), "시험")
+	var bc: Dictionary = (bb["boss_cfg"] as Dictionary).duplicate()
+	bc["seq"] = bb["seqs"][e.kind]
+	bc["manner"] = bb["manners"][e.kind]
+	e.set_moves(bb["moves"], bb["kits_by_map"]["rift_03"], bc)
+	e.wake()
+	e.manner.rouse = 0.0
+	w.step(PlayerCmd.new())
+	w.step(PlayerCmd.new())
+	var r := w.rules
+	r.post_crew(e)
+	var c: Dictionary = r.cfg["homes"]
+	eq(r.homes.size(), BossRules.HOMES, "빈 집 셋이 선다")
+	r._tick_homes(c, 0.1)
+	check(r.spark == Vector2.INF, "멀쩡할 때는 불빛이 떨어지지 않는다")
+	for n in BossRules.HOMES:
+		r._spark_cd = 0.0
+		e.hp -= e.hp_max * (float(c["step"]) + 0.01)
+		p.place(e.pos + Vector2(6.0, 0.0))
+		r._tick_homes(c, 0.1)
+		check(r.spark != Vector2.INF and not r.spark_held, "생명이 줄면 불빛 하나가 떨어진다")
+		p.place(r.spark)
+		r._tick_homes(c, 0.1)
+		check(r.spark_held, "밟으면 들게 된다")
+		p.place(r.home_door(n))
+		r._tick_homes(c, 0.1)
+		check(r.home_lit[n] and r.spark == Vector2.INF, "빈 집 문 앞에 서면 그 집 창에 켜진다")
+		eq(r.warm.size(), n + 1, "켜진 집 앞은 불이 닿지 않는다")
+		e.state = Enemy.State.CHASE
+		r._tick_homes(c, 0.1)
+		eq(e.daze_why, "home", "하던 공격을 마치고 켜진 창을 바라본다")
+		r._tick_homes(c, 0.1)
+		check(e.shell_k > 1.0, "넋 놓은 동안 더 아프게 맞는다")
+	r._spark_cd = 0.0
+	e.hp -= e.hp_max * 0.2
+	r._tick_homes(c, 0.1)
+	check(r.spark == Vector2.INF, "빈 집이 없으면 더 떨어지지 않는다")
+
+
+func test_ember_eater_swallows_a_left_light() -> void:
+	var w := World.new(default_data(), 7, "field_01")
+	w.spawn_enabled = false
+	w.auto_on = false
+	w.player.place(Vector2(88, -66))
+	var bb := w.data.section("boss")
+	var e := w.add_enemy("ember_eater", Vector2(88, -76))
+	e.apply_rank("boss", w.data.section("spawn"), "시험")
+	var bc: Dictionary = (bb["boss_cfg"] as Dictionary).duplicate()
+	bc["seq"] = bb["seqs"][e.kind]
+	bc["manner"] = bb["manners"][e.kind]
+	e.set_moves(bb["moves"], bb["kits_by_map"]["rift_03"], bc)
+	e.wake()
+	w.step(PlayerCmd.new())
+	w.step(PlayerCmd.new())
+	var r := w.rules
+	r.post_crew(e)
+	var c: Dictionary = r.cfg["homes"]
+	e.hp = e.hp_max * 0.9
+	r._tick_homes(c, 0.1)
+	w.player.place(e.pos + Vector2(-9.0, 0.0))
+	r._tick_homes(c, float(c["stay"]))
+	check(r.spark == Vector2.INF and r._spark_cd > 0.0, "두고 가면 도로 삼킨다")
+	near(e.hp / e.hp_max, 0.9 + float(c["back"]), 0.001, "삼킨 만큼 생명이 찬다")
+	var m := e._move_def("ee_supper")
+	check((m["strikes"] as Array).all(func(st: Dictionary) -> bool: return st.has("safe")), "켜진 집 앞은 저녁상의 불이 비켜 간다")
+
+
+func test_lamp_eater_is_lured_by_lit_lamps() -> void:
+	var w := World.new(default_data(), 7, "field_01")
+	w.spawn_enabled = false
+	w.auto_on = false
+	var p := w.player
+	p.place(Vector2(88, -72))
+	p.hp_max = 1e6
+	p.hp = 1e6
+	var bb := w.data.section("boss")
+	var e := w.add_enemy("lamp_eater", Vector2(88, -76))
+	e.apply_rank("boss", w.data.section("spawn"), "시험")
+	var bc: Dictionary = (bb["boss_cfg"] as Dictionary).duplicate()
+	bc["seq"] = bb["seqs"][e.kind]
+	bc["manner"] = bb["manners"][e.kind]
+	e.set_moves(bb["moves"], bb["kits_by_map"]["glim_02"], bc)
+	e.wake()
+	e.manner.rouse = 0.0
+	w.step(PlayerCmd.new())
+	w.step(PlayerCmd.new())
+	var r := w.rules
+	r.post_crew(e)
+	var c: Dictionary = r.cfg["bait"]
+	eq(r.altar.size(), int(c["lamps"]), "광장의 큰 등이 선다")
+	check(not r.altar_on.has(true) and r.lure(e).is_empty(), "처음에는 모두 꺼져 있어 꾈 수 없다")
+	for n in int(c["full"]):
+		var i := n % r.altar.size()
+		r.altar_wait[i] = 0.0
+		p.place(r.altar[i])
+		for k in 60:
+			r._tick_bait(c, 1.0 / 30.0)
+		check(r.altar_on[i], "곁에 머물면 켜진다")
+		var m := r.lure(e)
+		eq(str(m.get("id", "")), str(c["move"]), "켜진 등이 있으면 삼키러 간다")
+		e.pos = r.altar[i] + Vector2(1.0, 0.0)
+		e.move = m
+		e.state = Enemy.State.MOVE
+		e.move_n += 1
+		e.manner.post = r.altar[i]
+		e.state_t = (float(m["douse"]) + 0.1) * e.tempo
+		r._tick_bait(c, 1.0 / 30.0)
+		check(not r.altar_on[i] and r.altar_wait[i] > 0.0, "삼켜진 등은 꺼지고 한동안 못 켠다")
+	r._tick_bait(c, 1.0 / 30.0)
+	check(e.shell_k > 1.0, "목이 비치는 동안 더 아프게 맞는다")
+	eq(r.fed, 0, "셋을 삼키면 사레가 들려 처음부터 다시 센다")
+	check(e.state != Enemy.State.MOVE, "사레가 들리면 하던 기술이 끊긴다")
+	var dash := e._move_def("lg_dash")
+	check(float(r.shape_move(e, dash)["strikes"][1]["lead"]) > float(dash["strikes"][1]["lead"]), "비치는 동안 내닫는 예고가 먼저 뜬다")
+	for k in int(float(c["show"]) * 30.0) + 5:
+		r._tick_bait(c, 1.0 / 30.0)
+	near(e.shell_k, 1.0, 0.001, "빛이 다 내려가면 제 몸으로 돌아온다")

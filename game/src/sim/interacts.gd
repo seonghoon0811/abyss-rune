@@ -15,7 +15,7 @@ const HAND := ["cache", "remains", "stele", "altar", "door", "beacon", "herb", "
 const BREAK := ["rubble", "cage", "post"]   # post 사람을 묶어 둔 사슬 말뚝(장부의 방)
 ## 보상 표식 → 그릇 모양(곳·세력마다 다름, v2 7-1 15번)
 const CACHE_BY_FACTION := {"raiders": "raider_crate", "levy": "raider_crate", "miners": "ore_cart", "vault": "rune_case", "rift": "crystal_pack"}
-const CACHE_BY_THEME := {"crypt": "coffin", "mine": "ore_cart", "vault": "rune_case", "rift": "crystal_pack"}
+const CACHE_BY_THEME := {"crypt": "coffin", "tomb": "coffin", "shrine": "traveler_pack", "minster": "traveler_pack", "mine": "ore_cart", "vault": "rune_case", "rift": "crystal_pack"}
 const CACHE_NAMES := {
 	"raider_crate": "약탈 궤짝", "cart_pile": "부서진 수레 짐", "traveler_pack": "순례자의 짐 꾸러미", "coffin": "덮개가 밀린 석관",
 	"ore_cart": "버려진 광차", "rune_case": "룬 공구함", "crystal_pack": "결정에 먹힌 짐", "cellar": "무너진 창고 더미",
@@ -66,6 +66,8 @@ static func items_of(map: MapDef) -> Array[Dictionary]:
 					out.append({"id": rid, "what": "cache", "look": look, "name": nm, "pos": at + Vector2(-1.6, -1.6),
 						"yaw": 45.0, "title": "", "text": "", "hidden_by": "", "guard": true,
 						"grade": "boss" if kind == "boss" else "elite"})
+					if kind == "boss" and mk.has("need") and mk.has("flag"):   # 이야기를 마쳐야 서는 보스: 그릇이 싸움 자리 한가운데를 막지 않게 쓰러뜨린 뒤에야 보인다(g1.3.705)
+						(out[-1] as Dictionary).merge({"after": str(mk["flag"]), "until": "", "group": "", "away": true})
 				"rune_altar":
 					out.append({"id": rid, "what": "altar", "look": str(ALTAR_LOOK.get(map.theme, "altar_field")),
 						"name": "룬 제단", "pos": MapShape._vec(mk.get("thing_at", mk["at"]), "", PackedStringArray()), "yaw": 45.0, "title": "", "text": "", "hidden_by": "", "guard": false,

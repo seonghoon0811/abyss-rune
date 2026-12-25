@@ -198,6 +198,8 @@ def market(s):
     R.pack(s, 'w_elite_market', (2240, 2080), 'elite_chest', '정예 무리', look='cart_pile', cache_name='팔리지 않은 짐')
     R.pack(s, 'w_elite_market2', (2240, 1560), 'elite_chest', '정예 무리', look='traveler_pack', cache_name='틈가에 떨어진 짐')
     R.pack(s, 'w_altar_market', (2010, 2040), 'rune_altar', '룬 제단')
+    R.pack(s, 'n_chain_gas', (2224, 1870), 'named', '사냥개 다루는 가스', mobs=[['raider', 'named', 'chain_gas']] + [['chain_hound', '']] * 4)   # 장터에서 성채로 가는 길목(g1.3.690)
+    R.pack(s, 'n_chain_tally', (2070, 1948), 'named', '값 매기는 보른', mobs=[['slaver', 'named', 'chain_tally'], ['thrall', ''], ['thrall', '']])   # 장터 남서쪽 빈 터
 
 
 HALL, CELLS, BREATH = (2746, 1996), (2512, 2092), (2706, 1880)

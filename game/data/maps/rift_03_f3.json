@@ -5098,49 +5098,14 @@
   {
    "id": "m16b_boss",
    "type": "reward",
-   "reward": "named",
+   "reward": "boss",
    "at": [
     415.08,
     -374.06
    ],
    "name": "잿불을 삼킨 것",
-   "faction": "rift",
    "need": "m16b_l3&!m16b_boss",
-   "flag": "m16b_boss",
-   "mobs": [
-    [
-     "rift_brute",
-     "elite"
-    ],
-    [
-     "rift_brute",
-     "elite"
-    ],
-    [
-     "rift_beast",
-     "elite"
-    ],
-    [
-     "rift_beast",
-     ""
-    ],
-    [
-     "rift_beast",
-     ""
-    ],
-    [
-     "shardling",
-     ""
-    ],
-    [
-     "shardling",
-     ""
-    ],
-    [
-     "shardling",
-     ""
-    ]
-   ]
+   "flag": "m16b_boss"
   },
   {
    "id": "m16b_last",

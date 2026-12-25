@@ -4656,33 +4656,14 @@
   {
    "id": "m10b_down",
    "type": "reward",
-   "reward": "named",
+   "reward": "boss",
    "at": [
     238.94,
     -439.91
    ],
    "name": "교단 사제장",
-   "faction": "abbey",
    "need": "m10b_priest&!m10b_down",
-   "flag": "m10b_down",
-   "mobs": [
-    [
-     "husk_priest",
-     "elite"
-    ],
-    [
-     "husk_priest",
-     "elite"
-    ],
-    [
-     "rift_beast",
-     "elite"
-    ],
-    [
-     "lamp_husk",
-     ""
-    ]
-   ]
+   "flag": "m10b_down"
   },
   {
    "id": "m10b_chart",

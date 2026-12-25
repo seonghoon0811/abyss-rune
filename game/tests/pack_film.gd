@@ -12,7 +12,7 @@ const Habit := preload("res://tests/human_habit.gd")
 
 var _hand: Mouse      ## 진짜 마우스 하나(tests/TESTING.md)
 var _habit: Habit
-var _a := {"map": "rift_01", "lv": "52", "secs": "9", "out": "/tmp/pack_film", "grow": "1", "tree": "", "cost": "0", "gfx": "-1", "skip": "", "who": "", "calm": "0", "hp": "1", "lantern": "", "put": "", "walk": "0", "arts": "", "class": "", "weapon": ""}
+var _a := {"map": "rift_01", "lv": "52", "secs": "9", "out": "/tmp/pack_film", "grow": "1", "tree": "", "cost": "0", "gfx": "-1", "skip": "", "who": "", "calm": "0", "hp": "1", "lantern": "", "arts": "", "class": "", "put": "", "walk": "0", "weapon": ""}
 
 
 func _initialize() -> void:
@@ -40,6 +40,8 @@ func _run() -> void:
 	Arena.lantern_text = str(_a["lantern"])   # burst:3,chain:2 — 등불에서 켠 룬과 단
 	if str(_a["calm"]) == "0":
 		Arena.dress(w, int(str(_a["lv"])))
+	if str(_a["arts"]) != "":
+		_arts(w, str(_a["arts"]).split(","))
 	w.load_map(str(_a["map"]))
 	var at := _biggest(w)   # 키운 판에서 고른 자리를 끈 판에서도 쓴다
 	if str(_a["grow"]) == "0":

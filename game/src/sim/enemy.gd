@@ -154,6 +154,7 @@ var cd_t: float = 0.0
 var knock_v := Vector2.ZERO
 var last_hit_dir := Vector2.ZERO
 var hits_taken: int = 0
+var laps := 0                  ## 차례표를 몇 바퀴 돌았나
 var struck_t: float = 0.0   ## 마지막으로 맞은 뒤 아직 물러서지 않는 시간(초)
 var speed_now: float = 0.0      ## 화면이 걷기·뛰기 동작을 고르는 데 쓰는 지금 속도
 var attack_dir := Vector2.RIGHT
@@ -337,7 +338,8 @@ func take_hit(amount: float, from_dir: Vector2, knock: float, stun := 0.0, launc
 	if duty == "feud":
 		duty = ""   # 나를 친 사람부터 본다
 	if blocks(from_dir):
-		amount *= float(guard.get("k", 0.2))
+		var br := _braced()
+		amount *= float(br[3]) if not br.is_empty() else float(guard.get("k", 0.2))
 		knock = 0.0
 		stun = 0.0
 		launch = 0.0
@@ -438,9 +440,22 @@ func calm() -> void:
 		manner.reset()
 
 
+## 기술 도중 앞을 막는가(brace: [시작, 끝, 막는 각, 받는 몫], g1.3.642): 방패 속에 웅크린 동안. 옆과 뒤는 그대로 들어간다.
+func _braced() -> Array:
+	if state != State.MOVE or not move.has("brace"):
+		return []
+	var br: Array = move["brace"]
+	return br if state_t >= float(br[0]) * tempo and state_t < float(br[1]) * tempo else []
+
+
 ## 앞에서 오는 타격을 막는가(from_dir = 맞은 쪽에서 나에게로). 빈틈·움찔·무력화·죽음 중엔 못 막음.
 func blocks(from_dir: Vector2) -> bool:
-	if guard.is_empty() or stowed or _laid_open() or from_dir.length_squared() < 1e-6:
+	if from_dir.length_squared() < 1e-6:
+		return false
+	var br := _braced()
+	if not br.is_empty():
+		return absf(angle_difference(facing, (-from_dir).angle())) <= deg_to_rad(float(br[2])) * 0.5
+	if guard.is_empty() or stowed or _laid_open():
 		return false
 	if state == State.RECOVER or state == State.HURT or state == State.GROGGY or state == State.DEAD:
 		return false
@@ -574,6 +589,7 @@ func apply_named(nid: String, foe: Dictionary, t: Dictionary) -> void:
 	named_id = nid
 	tier = str(foe.get("tier", "named"))
 	name = str(foe["name"])
+	loose = loose or bool(foe.get("flees", false))   # 죽지 않고 등을 보이며 달아난다(사슬 왕 가르드)
 	hp_max = float(t["hp"]) * float(foe.get("hp_k", 1.0))
 	hp = hp_max
 	dmg = float(t["dmg"]) * float(foe.get("dmg_k", 1.0))
@@ -980,7 +996,7 @@ func _chase(dist: float, to_pl: Vector2, dt: float, w: World) -> void:
 		if turns and _wait_turn(dist, to_pl, near_d, true, dt, w):
 			return
 		# 순번을 따르는 몸이 멀리서 뛰어드는 공격도 순번을 받아야 한다(곁에 온 뒤의 차례는 _wait_turn이 이미 받음)
-		var may := cd_t <= 0.0 and (not swarm or turn)
+		var may := cd_t <= 0.0 and (not swarm or turn) and w.foe_rules.may(self)
 		if may and turns and dist > near_d + RuneTurns.NEAR:
 			may = (_has_attack(dist) or _has_lob(dist)) and w.turns.ask(self, w)
 		if may and _has_lob(dist):
@@ -1003,7 +1019,7 @@ func _chase(dist: float, to_pl: Vector2, dt: float, w: World) -> void:
 	var clear := shot.is_empty() or w.nav.line_clear(pos, w.player.pos)
 	if turns and _wait_turn(dist, to_pl, r, clear, dt, w):
 		return
-	var ready := dist <= r + REACH_SLACK and cd_t <= 0.0 and clear
+	var ready := dist <= r + REACH_SLACK and cd_t <= 0.0 and clear and w.foe_rules.may(self)
 	turn_want = ready
 	if ready and (not swarm or turn):
 		attack_dir = to_pl.normalized()
@@ -1165,6 +1181,8 @@ func _boss_think(dt: float, w: World, dist: float, to_pl: Vector2) -> void:
 			_slot_wait = 0.0
 			resting = false
 			phase_new = true
+			if rank == "named" and w.foe_rules.at_phase(self):
+				return
 			var open := _move_def(_seq_open())
 			if not open.is_empty():
 				if manner != null and str(open.get("face", "")) == "post" and manner.post != Vector2.INF:
@@ -1397,6 +1415,9 @@ func _seq_gap(big: int) -> float:
 ## (호출한 쪽이 다가감), 그래도 없으면 다음 칸으로 넘어간다 — 멀리 도망만 다녀도 기술은 온다.
 func _pick_seq(w: World, dist: float, dt: float) -> Dictionary:
 	var bar := _bar()
+	var lured := w.rules.lure(self) if rank == "boss" else w.foe_rules.lure(self)
+	if not lured.is_empty():
+		return lured
 	if bool(seq.get("plan", false)):
 		return _pick_plan(w, dist, dt)
 	var cands: Array = []
@@ -1417,7 +1438,7 @@ func _pick_seq(w: World, dist: float, dt: float) -> Dictionary:
 		_slot_wait += dt
 		if _slot_wait >= (0.15 if close else SEQ_WAIT):   # 붙어 있는 상대에게 못 쓰는 칸은 기다리지 않고 넘긴다(g1.3.469)
 			_slot_wait = 0.0
-			_slot = (_slot + 1) % bar.size()
+			_step_slot(bar.size())
 		return {}
 	var x := w.rng.range_f(0.0, total)
 	for c: Array in cands:
@@ -1432,9 +1453,16 @@ func _slot_weight(c: Array) -> float:
 	return float(c[1]) * (1.0 if _shown.has(str(c[0])) else UNSEEN)
 
 
+## 기술이 중간에 끊겨 멈출 때 그 칸을 마친 것으로 친다.
+func pass_slot() -> void:
+	if not _bar().is_empty():
+		_step_slot(_bar().size())
+
+
 func _step_slot(n: int) -> void:
 	_slot = (_slot + 1) % n
 	if _slot == 0:
+		laps += 1
 		plan.clear()
 
 
@@ -1490,6 +1518,7 @@ func _laid_open() -> bool:
 
 
 func _start_move(m: Dictionary, w: World) -> void:
+	m = w.rules.count_move(self, m)
 	if m.has("eat") and manner != null:
 		m = w.rules.go_eat(self, m)
 		if m.is_empty():
@@ -1498,12 +1527,20 @@ func _start_move(m: Dictionary, w: World) -> void:
 		m = w.rules.go_snuff(self, m)
 		if m.is_empty():
 			return
+	if m.has("drink") and manner != null:
+		m = w.rules.go_drink(self, m)
+		if m.is_empty():
+			return
+	if m.has("douse") and not m.has("all") and manner != null:
+		m = w.rules.go_douse(self, m)
+		if m.is_empty():
+			return
 	if m.has("hub") and manner != null:
 		m = w.rules.go_hub(self, m)
 		if m.is_empty():
 			return
 	_face_move = {}
-	move = w.rules.shape_move(self, m)
+	move = w.foe_rules.shape_move(self, w.rules.shape_move(self, m))
 	_last_move = str(m["id"])
 	_shown[_last_move] = true
 	_slot_wait = 0.0
@@ -1705,7 +1742,7 @@ func _tick_move(dt: float, w: World) -> void:
 			if w.nav.walkable(pos + step):
 				pos += step
 				speed_now = step.length() / dt
-			elif w.rules.try_wedge(self):
+			elif w.rules.try_wedge(self) or w.foe_rules.try_wedge(self):
 				return
 		from = b
 	if not _steps.is_empty():
@@ -1802,7 +1839,9 @@ func _tick_away(t: float, dt: float, w: World) -> void:
 				_away_i = i
 				gone = true
 				requests.append({"do": "away", "by": aw["by"]})
-			if t < float(aw["until"]):
+			if aw.get("at") is Vector2:   # 정해진 자리로 돌아온다(다른 관에서 일어나기)
+				pos = aw["at"]
+			elif t < float(aw["until"]):
 				pos = pos.move_toward(w.player.pos, float(aw.get("follow", 6.0)) * dt)
 			elif not w.nav.walkable(pos):
 				var at := w.nav.nearest_walkable(pos, 5.0)
@@ -1929,6 +1968,8 @@ func _order(st: Dictionary, pl: Player, rng: Rng = null) -> Dictionary:
 		"tag": str(st.get("tag", "")), "harden": float(st.get("harden", 0.0))}
 	if st.has("snare"):
 		o["snare"] = st["snare"]   # 그물: 맞으면 이만큼 걸음이 무겁다(대시로 벗는다)
+	if st.has("slow"):
+		o["slow"] = float(st["slow"])   # 젖은 자리·이끼: 밟고 있는 동안 걸음이 이 몫만큼 무겁다(g1.3.642)
 	if st.has("toss"):
 		o["toss"] = st["toss"]   # 날아가는 물건(화면만, TossFx)
 	for k: String in ["sky", "under", "tell"]:   # 닿는 길(화면만, ReachFx): 하늘에서 · 땅속으로 · 몸짓으로만

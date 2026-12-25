@@ -5735,6 +5735,23 @@
    "name": "버섯 밭둑"
   },
   {
+   "id": "n_glow_puff",
+   "type": "reward",
+   "reward": "named",
+   "at": [
+    22.8,
+    -173.2
+   ],
+   "name": "부푼 포자등",
+   "mobs": [
+    [
+     "puff_lamp",
+     "named",
+     "glow_puff"
+    ]
+   ]
+  },
+  {
    "id": "low_street",
    "type": "spot",
    "at": [
@@ -5766,7 +5783,14 @@
     -33.37,
     29.98
    ],
-   "name": "물길을 막고 앉은 짐승"
+   "name": "물길을 막고 앉은 짐승",
+   "mobs": [
+    [
+     "rust_mother",
+     "named",
+     "rust_mother"
+    ]
+   ]
   },
   {
    "id": "echo_down",
@@ -5911,29 +5935,14 @@
   {
    "id": "m10a_lord",
    "type": "reward",
-   "reward": "named",
+   "reward": "boss",
    "at": [
     227.09,
     -537.17
    ],
    "name": "수로의 포식자",
-   "faction": "beasts",
    "need": "m10a_s2&!m10a_lord",
-   "flag": "m10a_lord",
-   "mobs": [
-    [
-     "crystal_predator",
-     "elite"
-    ],
-    [
-     "rift_beast",
-     "elite"
-    ],
-    [
-     "rift_beast",
-     ""
-    ]
-   ]
+   "flag": "m10a_lord"
   },
   {
    "id": "m10a_chart",

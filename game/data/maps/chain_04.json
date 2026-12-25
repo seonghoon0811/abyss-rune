@@ -15451,6 +15451,39 @@
    "name": "룬 제단"
   },
   {
+   "id": "n_chain_gas",
+   "type": "reward",
+   "reward": "named",
+   "at": [
+    2224.0,
+    1870.0
+   ],
+   "name": "사냥개 다루는 가스",
+   "mobs": [
+    [
+     "raider",
+     "named",
+     "chain_gas"
+    ],
+    [
+     "chain_hound",
+     ""
+    ],
+    [
+     "chain_hound",
+     ""
+    ],
+    [
+     "chain_hound",
+     ""
+    ],
+    [
+     "chain_hound",
+     ""
+    ]
+   ]
+  },
+  {
    "id": "walk_chain_02_1931",
    "type": "walk",
    "to": "chain_02",
@@ -15734,6 +15767,31 @@
    ],
    "r": 2.8,
    "name": "사슬 장터"
+  },
+  {
+   "id": "n_chain_tally",
+   "type": "reward",
+   "reward": "named",
+   "at": [
+    2070.0,
+    1948.0
+   ],
+   "name": "값 매기는 보른",
+   "mobs": [
+    [
+     "slaver",
+     "named",
+     "chain_tally"
+    ],
+    [
+     "thrall",
+     ""
+    ],
+    [
+     "thrall",
+     ""
+    ]
+   ]
   }
  ],
  "zones": [

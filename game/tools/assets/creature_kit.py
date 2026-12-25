@@ -24,6 +24,20 @@ from mathutils import Euler, Matrix, Quaternion, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ghoul_assemble as G  # noqa: E402
+import carry_body  # noqa: E402
+import carry_clips  # noqa: E402
+import cis_body  # noqa: E402
+import cis_clips  # noqa: E402
+import cog_body  # noqa: E402
+import cog_clips  # noqa: E402
+import eater_body  # noqa: E402
+import eater_clips  # noqa: E402
+import ember_body  # noqa: E402
+import ember_clips  # noqa: E402
+import lamp_body  # noqa: E402
+import lamp_clips  # noqa: E402
+import rust_body  # noqa: E402
+import rust_clips  # noqa: E402
 import rift_body  # noqa: E402
 import rift_clips  # noqa: E402
 
@@ -516,7 +530,88 @@ def build_rift_mother(out: str) -> None:
     _export(arm, os.path.join(out, "rift_mother.glb"))
 
 
-BUILD = {"drone": build_drone, "resonator": build_resonator, "resonant": build_resonant, "rift_mother": build_rift_mother}
+def build_aque_eater(out: str) -> None:
+    """수로의 포식자(보스): 앞다리 둘과 긴 꼬리로 기는 물짐승. 길이 약 5.9m(게임 크기는 balance의 scale)."""
+    _reset()
+    arm = _armature("aque_eater", eater_body.bones())
+    eater_body.build(arm)
+    eater_clips.build(arm, _action)
+    _export(arm, os.path.join(out, "aque_eater.glb"))
+
+
+def build_lamp_eater(out: str) -> None:
+    """등불을 삼키는 자(보스): 두 다리로 서서 긴 목을 세운 새 같은 짐승. 선 키 약 3.4m(게임 크기는 balance의 scale)."""
+    _reset()
+    arm = _armature("lamp_eater", lamp_body.bones())
+    lamp_body.build(arm)
+    lamp_clips.build(arm, _action)
+    _export(arm, os.path.join(out, "lamp_eater.glb"))
+
+
+def build_colossus_41(out: str) -> None:
+    """깨어난 거상 마흔하나(보스): 두 손을 땅 가까이 늘어뜨린 무쇠 짐꾼. 선 키 약 3.0m(게임 크기는 balance의 scale)."""
+    _reset()
+    arm = _armature("colossus_41", carry_body.bones())
+    carry_body.build(arm)
+    carry_clips.build(arm, _action)
+    _export(arm, os.path.join(out, "colossus_41.glb"))
+
+
+def build_rust_mother(out: str) -> None:
+    """녹물 어미(이름 있는 적): 등에 알을 박고 옆구리에 물알 넷을 단 넓적한 어미. 엎드린 키 약 1.2m(게임 크기는 balance의 scale)."""
+    _reset()
+    arm = _armature("rust_mother", rust_body.bones())
+    rust_body.build(arm)
+    rust_clips.build(arm, _action)
+    _export(arm, os.path.join(out, "rust_mother.glb"))
+
+
+def build_puff_lamp(out: str) -> None:
+    """부푼 포자등(이름 있는 적): 수로 등을 삼키고 떠오른 포자 갓. 뿌리 끝에서 갓까지 약 1.5m."""
+    _reset()
+    arm = _armature("puff_lamp", rust_body.puff_bones())
+    rust_body.build_puff(arm)
+    rust_clips.build_puff(arm, _action)
+    _export(arm, os.path.join(out, "puff_lamp.glb"))
+
+
+def build_half_giant(out: str) -> None:
+    """깨다 만 거상(중간 보스): 반은 자연석, 반은 다듬은 흰 돌. 다리 없이 두 손으로 몸을 끈다. 키 약 2.6m(게임 크기는 balance의 scale)."""
+    _reset()
+    arm = _armature("half_giant", cog_body.bones())
+    cog_body.build(arm)
+    cog_clips.build(arm, _action)
+    _export(arm, os.path.join(out, "half_giant.glb"))
+
+
+def build_grease_unit(out: str) -> None:
+    """기름칠하는 기계(이름 있는 적): 기름통에 미끄럼발 셋, 긴 솔팔, 외눈 등. 키 약 2.0m."""
+    _reset()
+    arm = _armature("grease_unit", cog_body.grease_bones())
+    cog_body.build_grease(arm)
+    cog_clips.build_grease(arm, _action)
+    _export(arm, os.path.join(out, "grease_unit.glb"))
+
+
+def build_frost_lamp(out: str) -> None:
+    """서리 등(이름 있는 적): 거꾸로 선 언 등이 굳은 사슬 하나로 뛴다. 키 약 2.3m."""
+    _reset()
+    arm = _armature("frost_lamp", cis_body.bones())
+    cis_body.build_frost(arm)
+    cis_clips.build(arm, _action)
+    _export(arm, os.path.join(out, "frost_lamp.glb"))
+
+
+def build_ember_eater(out: str) -> None:
+    """잿불을 삼킨 것(보스): 삼킨 마을이 엉겨 붙은 네발 숯덩이. 어깨까지 약 2.2m, 지붕 끝 약 3.2m."""
+    _reset()
+    arm = _armature("ember_eater", ember_body.bones())
+    ember_body.build(arm)
+    ember_clips.build(arm, _action)
+    _export(arm, os.path.join(out, "ember_eater.glb"))
+
+
+BUILD = {"ember_eater": build_ember_eater, "frost_lamp": build_frost_lamp, "half_giant": build_half_giant, "grease_unit": build_grease_unit, "drone": build_drone, "resonator": build_resonator, "resonant": build_resonant, "rift_mother": build_rift_mother, "aque_eater": build_aque_eater, "lamp_eater": build_lamp_eater, "colossus_41": build_colossus_41, "rust_mother": build_rust_mother, "puff_lamp": build_puff_lamp}
 
 
 def main() -> None:

@@ -12395,6 +12395,23 @@
    ],
    "r": 2.8,
    "name": "수로 물목"
+  },
+  {
+   "id": "n_glim_row",
+   "type": "reward",
+   "reward": "named",
+   "at": [
+    1700.0,
+    794.0
+   ],
+   "name": "셋째 줄 방패",
+   "mobs": [
+    [
+     "garrison_husk",
+     "named",
+     "glim_row"
+    ]
+   ]
   }
  ],
  "zones": [

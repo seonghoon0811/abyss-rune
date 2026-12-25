@@ -78,6 +78,7 @@ var flags: Dictionary = {}
 var _due: Array[Dictionary] = []      ## 조건(need)을 기다리는 무리 — 조건이 켜지면 그 자리에 선다
 var _locked_hint_t := -99.0
 var rules := BossRules.new()           ## 그 싸움에만 있는 규칙(기획서 18)
+var foe_rules := FoeRules.new()        ## 이름 있는 적의 것
 var hordes := Hordes.new()            ## 몰려오는 떼(g1.3.211)
 var laws := DeepLaws.new()           ## 깊은 던전 넷의 하나뿐인 규칙
 var bells := CryptBells.new()         ## 묘소의 종(g1.3.336)
@@ -191,6 +192,7 @@ static func release_made() -> void:
 			old.quests = null
 			old.tale = null
 			old.rules = null
+			old.foe_rules = null
 			old.uniq = null
 			old.device = null
 			old.thr.drop()   # g1.3.340: 레벨 문턱도 세계를 쥐고 있어 하나도 안 풀렸다(전체 시험이 자동 검사 기계를 메모리로 껐다)
@@ -491,6 +493,7 @@ func step(cmd: PlayerCmd) -> void:
 	bells.tick(self)
 	laws.tick(self)
 	rules.tick(dt)
+	foe_rules.tick(dt)
 	tick += 1
 	time = float(tick) * dt
 	if _pending_map != "" and not travel_waiting():
@@ -756,6 +759,7 @@ func load_map(map_id: String, arrive := Vector2.INF) -> void:
 	_pending_restore = false
 	_stash.erase(map.id)
 	rules.load_map(self)
+	foe_rules.load_map(self)
 	_exit_cool = 1.0
 	exit_want = ""
 	_exit_hint = ""
@@ -1084,6 +1088,8 @@ func _spawn_due() -> void:
 			_pack_specs[d["pi"]] = pk
 			_pack_zone[d["pi"]] = str(map.zone_at(pk["at"]).get("id", ""))
 			_spawn_pack(d["pi"], pk)
+			for e: Enemy in _packs[d["pi"]]:
+				rules.post_crew(e)   # 지도를 열 때가 아니라 이제 섰으니 싸움 자리의 물건(관·도관·성소의 등…)도 이제 놓는다(g1.3.705)
 			if pk.has("rush") and not (_packs[d["pi"]] as Array).is_empty():
 				wake_pack(_packs[d["pi"]][0])
 		else:
@@ -4575,11 +4581,14 @@ func _boss_act(e: Enemy, rq: Dictionary) -> void:
 
 ## 기술이 굳힌 공격 하나: 예고 사건을 내고 delay초 뒤 판정(0이면 바로).
 func _enemy_order(e: Enemy, o: Dictionary) -> void:
-	if o.has("safe") and not rules.cfg.has("rounds"):   # 등이 있는 뜰 밖에서는 가려 줄 자리가 없다
+	if o.has("safe") and foe_rules.spares(e):   # 깨다 만 거상은 등짐 곁을 비켜 짚는다(g1.3.694)
+		o["safe"] = foe_rules.spared
+		o["safe_r"] = foe_rules.spare_r()
+	elif o.has("safe") and not rules.cfg.has("rounds") and not rules.cfg.has("homes"):   # 등이 있는 뜰 밖에서는 가려 줄 자리가 없다
 		o.erase("safe")
 	elif o.has("safe"):
 		o["safe"] = rules.warm
-		o["safe_r"] = float(rules.cfg["rounds"]["safe"])
+		o["safe_r"] = rules.warm_r()
 	if o.has("shade") and not nav.walkable(o["center"]):   # 벽 속에서 나오지 않게: 같은 줄을 반대 끝에서 달린다
 		var far: Vector2 = (o["center"] as Vector2) + (o["dir"] as Vector2) * float(o["length"])
 		if nav.walkable(far):
@@ -4678,13 +4687,16 @@ func _resolve_order(eid: int, o: Dictionary) -> void:
 		events.push(&"boss_strike", {"id": eid, "o": o, "landed": false})
 		return
 	var dot_k := 1.0 - Gear.capped("dot_res", player.growth.gear("dot_res")) if o.has("lingering") else 1.0   # 지속 피해 감소(판 10): 남아서 태우는 자리만
-	var landed := order_hits(o, player.pos, player.radius) and player.take_hit(float(o["dmg"]) * in_k(enemy_by_id(eid)) * dot_k, foe_lv(eid), _hit_from(o, eid))
+	var landed := order_hits(o, player.pos, player.radius) and player.take_hit(float(o["dmg"]) * in_k(enemy_by_id(eid)) * dot_k * rules.blow_k(enemy_by_id(eid)), foe_lv(eid), _hit_from(o, eid))
 	events.push(&"boss_strike", {"id": eid, "o": o, "landed": landed})
 	rules.on_strike(enemy_by_id(eid), o)
+	foe_rules.struck(enemy_by_id(eid), o, landed)
 	laws.foe_struck(self, enemy_by_id(eid), o)
 	if landed and float(o.get("snare", 0.0)) > 0.0:
 		player.snare(float(o["snare"]))
 		events.push(&"player_snared", {"time": float(o["snare"]), "pos": player.pos})
+	if landed and o.has("slow"):
+		player.mire(float(o["slow"]), maxf(float(o.get("tick", 0.5)), 0.5) + 0.2)   # 다음 판정까지 이어지고, 벗어나면 곧 풀린다
 	if landed and float(o.get("push", 0.0)) > 0.0 and player.alive:
 		player.push(o["dir"] as Vector2, float(o["push"]) * player.tenacity_k())
 	# 남는 장판: tick초마다 같은 자리 다시 판정(예고 없이 짧게 깜박이며) — linger초 동안

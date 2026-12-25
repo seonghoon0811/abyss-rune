@@ -63,6 +63,50 @@ func test_abbey_has_all_named() -> void:
 	check(n["minor"] == 5 and n["named"] == 5 and n["mid"] == 3, "등급 %s" % n)
 
 
+## 싸우게 두면 저마다 기술을 섞어 쓰고, 중간 보스는 반 꺾이면 2단계 기술을 쓴다.
+## 모두를 넷으로 나눠 따로 돌린다(한 번에 돌리면 5분을 넘는다).
+func test_named_use_their_moves() -> void:
+	_use_moves(0)
+
+
+func test_named_use_their_moves_b() -> void:
+	_use_moves(1)
+
+
+func test_named_use_their_moves_c() -> void:
+	_use_moves(2)
+
+
+func test_named_use_their_moves_d() -> void:
+	_use_moves(3)
+
+
+func _use_moves(part: int) -> void:
+	var ids: Array = (default_data().section("named")["foes"] as Dictionary).keys()
+	for n in range(part, ids.size(), 4):
+		var nid: String = ids[n]
+		var w := _world("test_open")
+		var e := _place(w, nid, w.player.pos + Vector2(5, 0))
+		e.wake()
+		w.player.hp_max = 1e6   # 맨몸 레벨 1이라 중간 보스의 연타 한 번에 쓰러지면 싸움이 끊긴다(g1.3.638)
+		w.player.hp = 1e6
+		var used := {}
+		for half in 2:
+			for i in 60 * 45:
+				w.player.hp = w.player.hp_max
+				if i % 200 == 0:
+					w.player.place(e.pos + Vector2.from_angle(float(i)) * (2.0 if i / 200 % 2 == 1 else 4.0 + float(i / 400 % 3) * 2.0))   # 붙어 싸우는 때와 떨어진 때를 번갈아
+				w.step(PlayerCmd.new())
+				w.events.drain()
+				if e.state == Enemy.State.MOVE:
+					used[str(e.move["id"])] = true
+			if e.tier != "mid":
+				break
+			e.hp = e.hp_max * 0.45
+		check(used.size() >= e.moves.size() - 1, "%s: 기술 %d 가운데 %d 씀 %s" % [nid, e.moves.size(), used.size(), used.keys()])
+		World.release_made()   # 네임드마다 세계 하나 — 놓지 않으면 한 시험에 수십 개가 쌓여 메모리 한도를 넘음
+
+
 func test_horde_waves_and_reward() -> void:
 	var w := _world("monastery_01")
 	w.spawn_enabled = true
@@ -140,8 +184,8 @@ func test_tosses_have_models_and_paths() -> void:
 				continue
 			n += 1
 			var ts: Dictionary = st["toss"]
-			check(str(ts["mesh"]) in [TossFx.FEATHER, TossFx.VIAL, TossFx.NET] or ResourceLoader.exists("res://assets/env/%s.glb" % ts["mesh"]), id + ": 던지는 모델이 있다")
-			check(str(ts["how"]) in ["arc", "drop", "rise", "roll", "slide", "net"], id + ": 아는 움직임")
+			check(str(ts["mesh"]) in [TossFx.FEATHER, TossFx.VIAL, TossFx.NET, TossFx.ARROW, TossFx.OIL] or ResourceLoader.exists("res://assets/env/%s.glb" % ts["mesh"]), id + ": 던지는 모델이 있다")
+			check(str(ts["how"]) in ["arc", "drop", "rise", "roll", "slide", "net", "topple", "cart", "pluck", "leash"], id + ": 아는 움직임")
 			if ts.has("path"):
 				check((ts["path"] as Array).size() == (moves[id]["strikes"] as Array).size(), id + ": 판정마다 지나는 자리")
 	check(n >= 40, "물건이 나오는 판정 %d" % n)
@@ -152,24 +196,37 @@ func test_tosses_have_models_and_paths() -> void:
 ## 이름 있는 사람 몸은 모두 기술 사이의 몸가짐이 있고, 동작은 실제로 있는 이름이다(g1.3.302).
 func test_everyone_carries_themselves() -> void:
 	var d := default_data()
-	var lib := CharacterModel._hero_library()
+	var hero_lib := CharacterModel._hero_library()
+	var rigs := {}
 	for id: String in d.section("named")["foes"]:
 		var foe: Dictionary = d.section("named")["foes"][id]
-		if bool(foe.get("beast", false)):
+		var body := str((d.section("enemies")[str(foe["kind"])] as Dictionary).get("body", ""))
+		var own_rig := CharacterModel.RIG_BODIES.has(body)   # 동작이 제 몸 안에 있다(녹물 어미, g1.3.693)
+		if bool(foe.get("beast", false)) and not own_rig:
 			continue
+		var lib: Object = hero_lib
+		if own_rig:
+			if not rigs.has(body):
+				var g := CharacterModel.new()
+				(Engine.get_main_loop() as SceneTree).root.add_child(g)
+				g.setup(false, body)
+				rigs[body] = g
+			lib = (rigs[body] as CharacterModel).anim
 		check(foe.has("manner"), "%s 몸가짐" % id)
 		var m := BossManner.make(foe.get("manner", {}))
 		for ph: Dictionary in m.cfg.get("phases", []):
 			for w: String in ["_idle", "_walk", "_back", "_side_l", "_side_r"]:
-				check(lib.has_animation(str(ph["loco"]) + w), "%s 걸음 %s%s" % [id, ph["loco"], w])
+				check(bool(lib.call(&"has_animation", str(ph["loco"]) + w)), "%s 걸음 %s%s" % [id, ph["loco"], w])
 			for g: String in (ph["gest"] as Dictionary).values():
-				check(lib.has_animation(g), "%s 버릇 %s" % [id, g])
+				check(bool(lib.call(&"has_animation", g)), "%s 버릇 %s" % [id, g])
 		for c: String in ["run", "fall", "kneel"]:
-			check(lib.has_animation(m.clip(c)), "%s %s" % [id, m.clip(c)])
+			check(bool(lib.call(&"has_animation", m.clip(c))), "%s %s" % [id, m.clip(c)])
 		for mv: String in foe.get("anims", {}):
 			check(mv in foe["moves"], "%s가 쓰는 기술 %s" % [id, mv])
 			for a: Array in foe["anims"][mv]:
-				check(lib.has_animation(str(a[1])), "%s %s 동작 %s" % [id, mv, a[1]])
+				check(bool(lib.call(&"has_animation", str(a[1]))), "%s %s 동작 %s" % [id, mv, a[1]])
+	for g: CharacterModel in rigs.values():
+		g.free()
 
 
 ## 기술 사이에 서 있지 않는다: 몰아붙이지 않을 때도 자리를 옮긴다.
@@ -198,6 +255,19 @@ func test_named_keep_moving_between_attacks() -> void:
 
 
 ## 보스와 중간 보스 자리에는 보통 무리가 서지 않는다(g1.3.303·308): 끼어들면 몸짓과 예고가 묻힌다.
+## 사람 꼴의 이름 있는 적은 기술 속에서도 자리를 옮긴다(g1.3.641): 서서 하는 기술은 한 사람에 둘까지, 절반을 넘지 않는다.
+func test_named_step_inside_their_moves() -> void:
+	var d := default_data()
+	var moves: Dictionary = (d.section("boss")["moves"] as Dictionary).merged(d.section("named")["moves"], true)
+	var foes: Dictionary = d.section("named")["foes"]
+	for id: String in foes:
+		if id.begins_with("beast_"):
+			continue
+		var own: Array = foes[id]["moves"]
+		var still := own.filter(func(k: String) -> bool: return not (moves[k].has("path") or moves[k].has("lunges") or moves[k].has("leap") or moves[k].has("away")))
+		check(still.size() <= 2 and still.size() * 2 < own.size(), "%s: 서서 하는 기술 %s / %d" % [id, still, own.size()])
+
+
 func test_arenas_are_clear() -> void:
 	var seen := 0
 	for id: String in ["rift_01_f2", "rift_02_f2", "dungeon_03_f2", "monastery_01", "monastery_03", "bulwark_01", "bulwark_02"]:
@@ -277,3 +347,25 @@ func test_named_do_not_reset_while_struck() -> void:
 		w.step(PlayerCmd.new())
 		left = left or e.state == Enemy.State.RETURN
 	check(left, "손을 놓으면 제자리로 돌아간다")
+
+
+## 젖은 자리(slow)는 밟고 있는 동안만 발을 무겁게 하고, 웅크린 몸(brace)은 그동안 앞만 막는다(g1.3.642).
+func test_named_slow_and_brace() -> void:
+	var d := default_data()
+	var w := World.new(d, 5, "test_open")
+	w.player.mire(0.25, 0.5)
+	check(is_equal_approx(w.player._drag_k(), 0.75), "젖은 자리에서 걸음 %.2f배" % w.player._drag_k())
+	for i in int(0.8 / w.dt):
+		w.step(PlayerCmd.new())
+	check(is_equal_approx(w.player._drag_k(), 1.0), "벗어나면 풀린다")
+	var foe: Dictionary = d.section("named")["foes"]["bw_scrap"]
+	var e := w.add_enemy(str(foe["kind"]), w.player.pos + Vector2(3, 0))
+	e.apply_named("bw_scrap", foe, d.section("named")["tiers"][str(foe["tier"])])
+	w.give_moves(e)
+	var front := Vector2.from_angle(e.facing + PI)   # 앞에서 친 것 = 보는 쪽에서 날아온 것
+	check(not e.blocks(front), "평소에는 앞도 열려 있다")
+	e._start_move(e._move_def("scrap_hunch"), w)
+	e.state_t = 1.0 * e.tempo
+	check(e.blocks(front) and not e.blocks(-front), "웅크린 동안 앞은 막고 뒤는 열려 있다")
+	e.state_t = 2.05 * e.tempo
+	check(not e.blocks(front), "벌어지기 직전에는 다시 열린다")

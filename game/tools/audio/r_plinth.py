@@ -88,16 +88,6 @@ def main() -> None:
         "attack": (4, lambda i: mix(1.0, [(.1, take(SWING, i, -9), .6), (.3, take(SLAB, i, -4), 1.0), (.32, take(GROUND, i, -4), .7)]), "돌몸으로 내리찍음"),
         "step": (6, lambda i: mix(.8, [(0, take("enemy/gatekeeper/step", i, -2), .9), (.02, take(STONE, i, -10), .35), (.1, take(DRAG, i, -4), .2)]), "기둥 받침이 바닥을 짚음"),
     }
-    # 싸움 중의 소식 둘: 앞에 터진 칸을 따라 밟음 / 네 번 따라 밟아 고리 하나가 떨어짐
-    news = {
-        "panel_step": (3, lambda i: mix(.7, [(0, hum(.6, 208 + 6 * i, -2), .8), (0, take(CUT, i, 3), .45), (.02, ratchet(.25, 16.0, 60 + i), .4)]), "기단의 수호자: 앞에 터진 칸을 따라 밟음(고리가 한 칸 풀리는 맑은 돌 울음)", -5),
-        "ring_down": (2, lambda i: mix(2.6, [(0, take(JOLT, i, -3), .8), (.1, hum(1.1, 120, 14), .8), (.75, take(HEAVY, i, -6), 1.0), (.78, take(SLAB, i, -7), 1.0), (1.2, ratchet(1.0, 5.0, 70 + i), .5), (1.7, take(SLAB, i + 1, -10), .5)]), "기단의 수호자: 돌 고리 하나가 어긋나 바닥에 떨어져 구르다 멎음", 0),
-    }
-    if "news" in sys.argv[1:]:   # 소식 소리만
-        make = {}
-    for what, (n, fn, desc, vol) in news.items():
-        files = [save("assets/audio/boss/%s/%d.ogg" % (what, i), fn(i)) for i in range(n)]
-        snd["boss/" + what] = dict(files=files, bus="SFX", vol=vol, pitch=0.02, max=2, pos=True, loop=False, dist=50, cat="boss", desc=desc)
     for what, (n, fn, desc) in make.items():
         files = [save("assets/audio/%s%s/%d.ogg" % (kind, what, i), fn(i)) for i in range(n)]
         like = dict(snd["enemy/colossus/" + what])

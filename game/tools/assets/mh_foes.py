@@ -101,6 +101,9 @@ def _box(bm, c: Vector, size: Vector, rot: Matrix = Matrix.Identity(3), mat: int
     faces = list({f for v in vs for f in v.link_faces})
     for f in faces:
         f.material_index = mat
+        f.normal_update()   # 돌린 뒤 면 방향을 다시 재야 모서리가 안으로 꺼지지 않는다
+    for v in vs:
+        v.normal_update()
     if bevel > 0.0:
         edges = list({e for v in vs for e in v.link_edges})
         bmesh.ops.bevel(bm, geom=edges, offset=bevel, segments=1, affect="EDGES")

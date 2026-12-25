@@ -46,7 +46,7 @@ const BEAST_EYES := {"night_beast": [0.112, 0.004, 0.043], "hound": [0.112, 0.00
 ## ⑦ 결정·그림자 덩어리(공명체·균열의 어미). tools/assets/creature_kit.py가 Blender로 짓고 동작까지 굽는다.
 ## 동작 이름은 감염자와 같은 이름(z_idle·z_walk·z_run·hit_chest·death_a·death_b) + 몸마다 공격(atk_*)·기술(skill_*).
 const RIG_DIR := "res://assets/characters/creatures/"
-const RIG_BODIES := ["drone", "resonator", "resonant", "rift_mother"]   # tools/assets/creature_kit.py
+const RIG_BODIES := ["drone", "resonator", "resonant", "rift_mother", "aque_eater", "lamp_eater", "colossus_41", "rust_mother", "puff_lamp", "half_giant", "grease_unit", "ember_eater", "frost_lamp"]   # tools/assets/creature_kit.py
 ## 시체 까마귀(g1.3.129, 비행): 야영지 까마귀와 같은 Mesh2Motion 새 뼈대·동작 — 날갯짓 하나로 날고, 덮칠 때 내려앉기 동작
 const CROW_ANIMS := {
 	"z_idle": "anim_crow_flap.glb", "z_walk": "anim_crow_flap.glb", "z_run": "anim_crow_flap.glb",
@@ -118,6 +118,10 @@ const NPC_BODIES := {
 	"foe_sentinel": preload("res://assets/characters/foe_sentinel.glb"),
 	"foe_seven": preload("res://assets/characters/foe_seven.glb"),
 	"foe_colossus": preload("res://assets/characters/foe_colossus.glb"),
+	"foe_fort_lord": preload("res://assets/characters/foe_fort_lord.glb"),   # 얼굴 없는 영주(g1.3.669, tools/assets/fort_lord.py)
+	"foe_bargon": preload("res://assets/characters/foe_bargon.glb"),   # 묘지의 군주 바르곤(g1.3.681, tools/assets/bargon.py)
+	"foe_ice_lord": preload("res://assets/characters/foe_ice_lord.glb"),   # 저수조의 얼음 군주(g1.3.674, tools/assets/ice_lord.py)
+	"foe_shrine_priest": preload("res://assets/characters/foe_shrine_priest.glb"),   # 교단 사제장(g1.3.671, tools/assets/shrine_priest.py)
 	"foe_ring_keeper": preload("res://assets/characters/foe_ring_keeper.glb"),   # 기단의 수호자(g1.3.661, tools/assets/ring_keeper.py)
 }
 const CHILD_SIZE := 0.67                 ## 아이 키 비율(어른 1.0 → 약 1.2m)
@@ -144,7 +148,7 @@ const KIND_MOVES := {
 	"lamp_staff": {"idle": "l_idle", "walk": "l_walk", "run": "l_run"},
 }
 ## 살·천·쇠를 새로 빚은 사람 뼈대 보스(g1.3.474, tools/assets/giant_body.py): 색은 정점 색에 있다
-const GIANT_BODIES := ["foe_lampkeeper", "foe_gatekeeper", "foe_morc", "foe_colossus", "foe_ring_keeper", "foe_gatebearer",
+const GIANT_BODIES := ["foe_lampkeeper", "foe_gatekeeper", "foe_morc", "foe_colossus", "foe_ring_keeper", "foe_fort_lord", "foe_shrine_priest", "foe_ice_lord", "foe_bargon", "foe_gatebearer",
 	"raider_mh", "slaver_mh", "foe_xbow", "foe_priest", "foe_sentinel", "foe_seven",
 	"foe_garrison_husk", "foe_garrison_archer", "foe_faceless_shield", "foe_lamp_husk", "foe_berhan", "foe_sien"]
 const RIM_SHADER: Shader = preload("res://src/view/shaders/rim.gdshader")
@@ -318,7 +322,7 @@ func setup(with_sword: bool, body := "hero", kind := "greatsword") -> void:
 			if anim.has_animation(n):
 				anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 		for n in anim.get_animation_list():   # 보스 걸음·숨쉬기(g1.3.245)
-			if n.begins_with("rm_") and n.get_slice("_", 1) in ["idle", "wait", "kneel", "walk", "run", "back", "side"]:
+			if n.get_slice("_", 0) in ["rm", "ae", "rz", "pz", "hz", "gz", "fz", "ee"] and n.get_slice("_", 1) in ["idle", "wait", "kneel", "walk", "run", "back", "side"]:
 				anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 		_tune_creature_mats()
 		_ghoul_glow()   # 고대 석재·합금·금빛 핵 재질(foe_*)
@@ -505,9 +509,21 @@ func _tune_creature_mats() -> void:
 				mi.set_surface_override_material(i, _beast_mat)
 			elif nm.begins_with("fur_"):
 				mi.set_surface_override_material(i, _variant_fur(nm))
-			elif nm in ["beast_hide", "beast_tuft", "beast_chitin", "boss_skin"]:
+			elif nm in ["eater_gut", "lamp_gut", "rust_gut", "puff_gut"]:
+				mi.set_surface_override_material(i, gut_mat(nm))
+			elif nm == "boss_ice":
+				mi.set_surface_override_material(i, rime_mat())
+			elif nm in ["ember_wall", "ember_roof", "ember_wood"]:
 				mi.set_surface_override_material(i, hide_mat(nm))
-			elif nm in ["boss_cloth", "boss_iron", "boss_stone", "boss_marble"]:
+			elif nm in ["ember_crust", "ember_pane", "ember_hearth"]:
+				mi.set_surface_override_material(i, ember_mat(nm))
+			elif nm in ["half_light", "grease_light", "frost_light"]:
+				mi.set_surface_override_material(i, cog_mat(nm))
+			elif nm == "carry_core":
+				mi.set_surface_override_material(i, core_mat())
+			elif nm in ["eater_hide", "eater_fin", "beast_hide", "beast_tuft", "beast_chitin", "boss_skin"]:
+				mi.set_surface_override_material(i, hide_mat(nm))
+			elif nm in ["boss_cloth", "boss_iron", "boss_stone", "boss_marble", "boss_tablet"]:
 				mi.set_surface_override_material(i, hide_mat(nm))
 			elif PART_MATS.has(nm):
 				mi.set_surface_override_material(i, _part_mat(nm))
@@ -529,16 +545,24 @@ const GL_TONE := 1.7
 const HIDE_LOOKS := {
 	"beast_hide": {"tone": 0.95, "nor": "hide", "depth": 0.9, "rough": 0.72, "spec": 0.35, "rim": 0.1, "keep": 0.75, "stain": 0.4},
 	"beast_chitin": {"tone": 0.95, "nor": "hide", "depth": 0.45, "rough": 0.46, "spec": 0.5, "rim": 0.15, "keep": 0.8, "stain": 0.35},   # 굳은 껍질: 젖은 듯 윤이 난다
+	"eater_hide": {"tone": 1.05, "nor": "hide", "depth": 0.55, "rough": 0.30, "spec": 0.55, "rim": 0.10, "keep": 0.92, "stain": 0.15},   # 물에 젖은 살(수로의 포식자)
+	"eater_fin": {"tone": 1.05, "nor": "hide", "depth": 0.25, "rough": 0.36, "spec": 0.5, "rim": 0.30, "keep": 0.92, "stain": 0.10},
 	"beast_tuft": {"tone": 0.8, "nor": "", "rough": 0.95, "spec": 0.15, "rim": 0.08, "keep": 0.7, "stain": 0.4},
 	"boss_skin": {"tone": 0.82, "nor": "hide", "depth": 0.3, "rough": 0.62, "spec": 0.15, "rim": 0.12, "keep": 0.70, "stain": 0.40},
 	"boss_cloth": {"tone": 0.86, "nor": "coat", "depth": 0.9, "rough": 0.94, "spec": 0.15, "rim": 0.08, "keep": 0.62, "stain": 0.60},
 	"boss_iron": {"tone": 0.85, "nor": "iron", "depth": 0.7, "rough": 0.46, "spec": 0.5, "rim": 0.0, "metal": 0.7, "keep": 0.60, "stain": 0.55, "rust": true},
 	"boss_marble": {"tone": 1.55, "nor": "rock", "depth": 0.7, "rough": 0.66, "spec": 0.4, "rim": 0.0, "keep": 0.45, "stain": 0.30, "cracks": 0.6},   # 볕을 못 본 흰 돌(기단의 수호자)
+	"boss_tablet": {"tone": 0.82, "nor": "rock", "depth": 0.45, "rough": 0.70, "spec": 0.4, "rim": 0.0, "keep": 0.80, "stain": 0.16, "cracks": 0.35},   # 손때 묻은 이름돌(바르곤, g1.3.681): 얼룩을 줄여 한 장씩 읽히게
+	"ember_wall": {"tone": 1.15, "nor": "rock", "depth": 0.5, "rough": 0.86, "spec": 0.25, "rim": 0.0, "keep": 0.85, "stain": 0.45, "cracks": 0.5},   # 그을린 회벽(잿불을 삼킨 것, g1.3.704)
+	"ember_roof": {"tone": 1.10, "nor": "rock", "depth": 0.35, "rough": 0.78, "spec": 0.3, "rim": 0.0, "keep": 0.95, "stain": 0.30},   # 마을마다 빛깔이 다른 지붕
+	"ember_wood": {"tone": 1.05, "nor": "coat", "depth": 0.5, "rough": 0.84, "spec": 0.25, "rim": 0.0, "keep": 0.90, "stain": 0.30},
 	"boss_stone": {"tone": 1.00, "nor": "rock", "depth": 1.1, "rough": 0.82, "spec": 0.3, "rim": 0.0, "keep": 0.60, "stain": 0.50, "cracks": 1.0},   # 다듬은 고대 돌
 }
 const HIDE_NOR := {"coat": "res://assets/characters/textures/camp_coat_nor.jpg", "iron": "res://assets/characters/textures/hero_mh_iron_nor.jpg",
 	"rock": "res://assets/textures/cliff_rock_nor.jpg"}
 static var _hide_mats: Dictionary = {}
+static var _guts: Dictionary = {}   ## 재질 이름 → ShaderMaterial
+static var _fixture: StandardMaterial3D
 
 
 static func hide_mat(nm: String) -> ShaderMaterial:
@@ -552,6 +576,12 @@ static func hide_mat(nm: String) -> ShaderMaterial:
 		if nm == "boss_stone":   # 바위 사진이 누렇고 어두워 그만큼 들어 올린다
 			tone = Vector4(k * 1.15, k * 1.4, k * 1.75, 1.0)
 			m.set_shader_parameter(&"albedo_tex", load("res://assets/textures/cliff_rock_diff.jpg"))
+		elif nm == "boss_tablet":
+			m.set_shader_parameter(&"albedo_tex", load("res://assets/textures/lime_plaster_diff.jpg"))
+			m.set_shader_parameter(&"stain", Color(0.10, 0.13, 0.09))
+		elif nm == "ember_wall":
+			m.set_shader_parameter(&"albedo_tex", load("res://assets/textures/lime_plaster_diff.jpg"))
+			m.set_shader_parameter(&"stain", Color(0.075, 0.062, 0.055))
 		elif nm == "boss_marble":
 			tone = Vector4(k * 0.98, k, k * 1.06, 1.0)
 			m.set_shader_parameter(&"albedo_tex", load("res://assets/textures/lime_plaster_diff.jpg"))
@@ -573,6 +603,93 @@ static func hide_mat(nm: String) -> ShaderMaterial:
 			m.set_shader_parameter(&"stain", Color(0.27, 0.16, 0.10))
 		_hide_mats[nm] = m
 	return _hide_mats[nm]
+
+
+## 수로의 포식자의 비치는 배(g1.3.670): 삼킨 빛이 얇은 살 뒤에서 일렁이고, 핏줄과 도관 토막이 그늘로 비친다. power = 삼킨 빛의 양.
+static func gut_mat(nm := "eater_gut") -> ShaderMaterial:
+	if not _guts.has(nm):
+		var m := ShaderMaterial.new()
+		m.resource_name = nm
+		m.shader = preload("res://src/view/shaders/eater_gut.gdshader")
+		m.set_shader_parameter(&"noise_tex", RelicLook.NOISE)
+		m.set_shader_parameter(&"normal_tex", load(BEAST_DIR + "hide_nor.png"))
+		if nm == "lamp_gut":   # 등불을 삼키는 자의 목주머니: 등불빛(누런 도관 빛보다 붉다)
+			m.set_shader_parameter(&"hot", WICK)
+			m.set_shader_parameter(&"deep", Color(0.74, 0.17, 0.05))
+		elif nm in ["rust_gut", "puff_gut"]:   # 녹물 어미의 알과 물알 · 포자등의 갓(g1.3.693)
+			m.set_shader_parameter(&"hot", Color(1.0, 0.52, 0.16) if nm == "rust_gut" else Color(0.96, 0.78, 0.36))
+			m.set_shader_parameter(&"deep", Color(0.62, 0.16, 0.03) if nm == "rust_gut" else Color(0.42, 0.24, 0.05))
+			m.set_shader_parameter(&"rough", 0.44 if nm == "rust_gut" else 0.62)
+			m.set_shader_parameter(&"spec", 0.4)
+			m.set_shader_parameter(&"grain", 2.6)
+			m.set_shader_parameter(&"power", 0.55 if nm == "rust_gut" else 0.75)
+		_guts[nm] = m
+	return _guts[nm]
+
+
+## 얼음 군주의 손과 등, 그가 던지고 솟게 하는 얼음(g1.3.674). 하나를 나눠 쓴다.
+static func rime_mat() -> ShaderMaterial:
+	if _rime == null:
+		_rime = ShaderMaterial.new()
+		_rime.resource_name = "boss_ice"
+		_rime.shader = preload("res://src/view/shaders/rime.gdshader")
+		_rime.set_shader_parameter(&"noise_tex", RelicLook.NOISE)
+	return _rime
+
+
+## 깨어난 거상 마흔하나의 빈 가슴과 눈(g1.3.673): 식은 쇠 속에 남은 옅은 청록빛. 하나를 나눠 쓴다.
+static func core_mat() -> ShaderMaterial:
+	if _core == null:
+		_core = pent_light(CORE, Color(0.10, 0.36, 0.34))
+		_core.set_shader_parameter(&"power", 0.8)
+	return _core
+
+
+## 잿불을 삼킨 것(g1.3.704): 불기 남은 숯 · 삼킨 창 서른(lit = 아직 켜진 몫) · 대문 속의 불.
+static func ember_mat(nm: String) -> ShaderMaterial:
+	if not _guts.has(nm):
+		var m := ShaderMaterial.new()
+		m.shader = {"ember_hearth": preload("res://src/view/shaders/ember_hearth.gdshader"), "ember_crust": preload("res://src/view/shaders/ember_crust.gdshader"), "ember_pane": preload("res://src/view/shaders/ember_pane.gdshader")}[nm]
+		m.set_shader_parameter(&"noise_tex", RelicLook.NOISE)
+		m.resource_name = nm
+		_guts[nm] = m
+	return _guts[nm]
+
+
+## 기관 홀의 둘(g1.3.694): 깨다 만 거상의 꺼져 가는 흰 금빛 · 기름칠하는 기계의 기름통과 등.
+static func cog_mat(nm: String) -> ShaderMaterial:
+	if not _guts.has(nm):
+		var look: Array = {"half_light": [Color(1.0, 0.90, 0.66), Color(0.46, 0.34, 0.16), 0.75], "grease_light": [Color(0.95, 0.56, 0.20), Color(0.20, 0.085, 0.02), 0.42],
+			"frost_light": [Color(1.0, 0.84, 0.50), Color(0.80, 0.32, 0.07), 1.15]}[nm]   # 서리 등: 푸른 얼음 속에 굳은 불꽃은 아직 호박빛이다
+		_guts[nm] = pent_light(look[0] as Color, look[1] as Color)
+		(_guts[nm] as ShaderMaterial).set_shader_parameter(&"power", float(look[2]))
+	return _guts[nm]
+
+
+## 갇혀 흐르는 빛 하나(g1.3.670). 물건마다 따로 켜고 끄므로 부를 때마다 새로 만든다. power = 0이면 빈 유리.
+static func pent_light(hot := GULP, deep := Color(0.80, 0.36, 0.08)) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://src/view/shaders/pent_light.gdshader")
+	m.set_shader_parameter(&"noise_tex", RelicLook.NOISE)
+	m.set_shader_parameter(&"hot", hot)
+	m.set_shader_parameter(&"deep", deep)
+	return m
+
+
+## 싸움 자리에 서 있는 큰 쇠 물건(도관·성소의 등): 구운 색 그대로. 몸의 쇠(hide_mat)는 발치의 진흙과 녹이 묻어, 바닥에 선 것이 새까맣게 보인다.
+static func fixture_mat() -> StandardMaterial3D:
+	if _fixture == null:
+		_fixture = StandardMaterial3D.new()
+		_fixture.vertex_color_use_as_albedo = true
+		_fixture.albedo_color = Color(1.35, 1.35, 1.35)
+		_fixture.metallic = 0.25
+		_fixture.roughness = 0.48
+		_fixture.normal_enabled = true
+		_fixture.normal_texture = load("res://assets/textures/cliff_rock_nor.jpg")
+		_fixture.normal_scale = 0.35
+		_fixture.uv1_triplanar = true
+		_fixture.uv1_scale = Vector3.ONE * 0.9
+	return _fixture
 
 
 static func _variant_fur(nm: String) -> StandardMaterial3D:
@@ -773,6 +890,13 @@ static var _grooves: Dictionary = {}
 ## 홈에서 타는 빛의 색(여기 없으면 드랄의 잿불빛). 여섯 = 왕국 여섯의 룬(기단의 수호자의 허리 판·고리·바닥 칸).
 const SIX := [Color(1.0, 0.62, 0.2), Color(0.34, 0.86, 0.5), Color(0.36, 0.66, 1.0), Color(0.66, 0.44, 1.0), Color(0.78, 0.92, 0.32), Color(0.26, 0.88, 0.84)]
 const PEARL := Color(0.92, 0.94, 1.0)
+const GULP := Color(1.0, 0.86, 0.46)       ## 수로의 포식자가 삼킨 빛
+const CORE := Color(0.66, 1.0, 0.90)      ## 깨어난 거상 마흔하나의 빛
+static var _rime: ShaderMaterial
+static var _core: ShaderMaterial
+const WICK := Color(1.0, 0.60, 0.28)      ## 등불을 삼키는 자의 목에서 타는 등불들
+const JADE := Color(0.50, 1.0, 0.74)   ## 얼굴 없는 영주의 짐표와 창, 봉해 둔 짐에서 새는 빛
+const GRAVE := Color(0.72, 1.0, 0.74)         ## 바르곤의 이름돌(g1.3.681)
 
 
 ## 홈 속에서 타는 룬의 빛(g1.3.561). 둘째 UV에 면의 크기를 담아 구운 메시(tools/assets/stone_giant.py)에만 쓴다.
@@ -788,6 +912,28 @@ static func groove_mat(nm: String) -> ShaderMaterial:
 			var c: Color = PEARL if nm == "foe_glow_pearl" else SIX[int(nm.trim_prefix("foe_glow_six_"))]
 			m.set_shader_parameter(&"hot", c)
 			m.set_shader_parameter(&"warm", c * c * 0.42)
+		elif nm == "foe_glow_eater":   # 도관에 남은 빛
+			m.set_shader_parameter(&"hot", GULP)
+			m.set_shader_parameter(&"warm", Color(0.42, 0.30, 0.08))
+		elif nm == "foe_glow_lamp":   # 등불을 삼키는 자의 눈
+			m.set_shader_parameter(&"hot", WICK)
+			m.set_shader_parameter(&"warm", Color(0.50, 0.16, 0.05))
+		elif nm == "foe_glow_shrine":   # 성소의 등
+			m.set_shader_parameter(&"hot", Color(1.0, 0.93, 0.80))
+			m.set_shader_parameter(&"warm", Color(0.50, 0.36, 0.20))
+		elif nm == "foe_glow_priest":   # 사제장의 가슴: 마지막 등을 삼키기 전에는 비어 있다(PriestView)
+			m.set_shader_parameter(&"hot", Color(1.0, 0.93, 0.80))
+			m.set_shader_parameter(&"warm", Color(0.50, 0.36, 0.20))
+			m.set_shader_parameter(&"power", 0.0)
+		elif nm.begins_with("foe_glow_bargon"):   # 이름돌에 새긴 획: 풀빛 도는 흰 무덤 빛
+			m.set_shader_parameter(&"hot", GRAVE.lerp(Color.WHITE, 0.3) if nm.ends_with("eye") else GRAVE)
+			m.set_shader_parameter(&"warm", GRAVE * GRAVE * 0.40)
+			m.set_shader_parameter(&"power", 1.9)   # 획이 가늘어 게임 거리에서 점선처럼 끊겨 보였다
+		elif nm.begins_with("foe_glow_lord"):
+			m.set_shader_parameter(&"hot", JADE.lerp(Color.WHITE, 0.35) if nm.ends_with("eye") else JADE)
+			m.set_shader_parameter(&"warm", JADE * JADE * 0.45)
+			if nm != "foe_glow_lord":   # 짐표와 투구 틈은 꺼져 있다가 싸움에서 켜진다(FortLordView)
+				m.set_shader_parameter(&"power", 0.0)
 		_grooves[nm] = m
 	return _grooves[nm]
 
@@ -1203,6 +1349,8 @@ func set_build(build: Dictionary) -> void:
 
 ## 무기나 투구 장식이 몸에 붙어 구워진 몸들(tools/assets/band_kit.py). 제 것을 들고 쓰면 붙어 있던 것을 잘라 낸다.
 const GEARED := ["raider_mh", "slaver_mh", "foe_xbow", "foe_garrison_husk", "foe_garrison_archer", "foe_faceless_shield"]
+const OFF_N := Vector3(0.84, 0.45, 0.30)    ## 왼손 방패의 앞면(쉬는 자세)
+const OFF_U := Vector3(-0.54, 0.68, 0.49)   ## 그 위쪽
 const OWN_BLADE := ["raider_mh", "slaver_mh"]
 const HEAD_AT := Vector3(0.0, 1.71, 0.0)   ## 머리 한가운데(쉬는 자세, 뼈대 좌표)
 var headgear: Node3D
@@ -1230,6 +1378,7 @@ func add_headgear(what: String) -> void:
 
 
 var held_pole: Node3D      ## 손에 쥔 물건의 자루(+Y = 끝 쪽). 없으면 null
+var off_held: Node3D = null         ## 왼손에 든 방패(add_off)
 var held_reach := 0.0      ## 쥔 데서 끝까지(m)
 
 
@@ -1298,6 +1447,31 @@ func _add_pick() -> void:
 
 
 ## 망치 곡괭이를 오른손에(size = 몸에 견준 크기): 모르크와 그가 부리는 벽의 일꾼들.
+## 왼손에 든 방패(nm_o_*): 문짝을 든 보스와 같은 쉬는 방향이라 동작의 sn·su 칸이 그대로 듣는다(giant_moves.gd GATE_N·GATE_U).
+func add_off(what: String) -> Node3D:
+	var h := skeleton.find_bone("hand_l")
+	if h < 0:
+		return null
+	if _relic_kit == null:
+		_relic_kit = EnvKit.new()
+	var att := BoneAttachment3D.new()
+	att.bone_name = "hand_l"
+	skeleton.add_child(att)
+	var rest := skeleton.get_bone_global_rest(h)
+	var n := OFF_N.normalized()
+	var u := (OFF_U - n * OFF_U.dot(n)).normalized()
+	var held := Node3D.new()
+	held.name = "Off"
+	held.transform = rest.affine_inverse() * Transform3D(Basis(u.cross(n), u, n), rest.origin.lerp(skeleton.get_bone_global_rest(skeleton.find_bone("middle_01_l")).origin, 0.75))
+	att.add_child(held)
+	for m in RelicLook.dress(_relic_kit, "nm_o_" + what):
+		var mi := MeshInstance3D.new()
+		mi.mesh = m
+		held.add_child(mi)
+	off_held = held
+	return held
+
+
 func add_tool(size: float, what := "mr_pick") -> void:
 	var h := skeleton.find_bone("hand_r")
 	var att := BoneAttachment3D.new()

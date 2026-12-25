@@ -20391,6 +20391,35 @@
      ""
     ]
    ]
+  },
+  {
+   "id": "n_hama_flagless",
+   "type": "reward",
+   "reward": "named",
+   "at": [
+    3738.0,
+    866.0
+   ],
+   "name": "깃발 없는 기수",
+   "mobs": [
+    [
+     "crown_spear",
+     "named",
+     "hama_flagless"
+    ],
+    [
+     "crown_spear",
+     ""
+    ],
+    [
+     "crown_spear",
+     ""
+    ],
+    [
+     "crown_bow",
+     ""
+    ]
+   ]
   }
  ],
  "zones": [
