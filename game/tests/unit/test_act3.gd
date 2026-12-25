@@ -203,7 +203,7 @@ func test_arrow_points_to_the_talker() -> void:
 	eq(w.quests.aim_of(st), "m16c_cut", "말을 들은 뒤에는 줄")
 
 
-## 만날 사람보다 싸움을 먼저 끝내도 메인이 넘어간다: 메인의 말 듣기마다, 그 말을 막는 조건을 먼저 켜 본다(g1.3.809)
+## 만날 사람보다 싸움을 먼저 끝내도 메인이 넘어간다: 메인의 말 듣기마다, 그 말을 막는 조건을 먼저 켜 본다(g1.3.818)
 func test_missed_talk_does_not_halt() -> void:
 	World.release_made()
 	var w := World.new(default_data(), 1, "ash_01")

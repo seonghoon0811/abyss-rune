@@ -52,7 +52,7 @@ func offer() -> Dictionary:
 	var o: Dictionary = (cfg["quests"][cur] as Dictionary).get("offer", {})
 	if o.is_empty() or said.has(str(o["scene"])):
 		return {}
-	# 바깥에 다녀와야 이어지는 이야기(등불을 끌지 물어본 답): 야영지를 나서기 전에는 말 없는 사람 대신 바깥을 가리킨다(g1.3.809)
+	# 바깥에 다녀와야 이어지는 이야기(등불을 끌지 물어본 답): 야영지를 나서기 전에는 말 없는 사람 대신 바깥을 가리킨다(g1.3.818)
 	if o.has("wait") and w.in_camp() and not w.places.was_out and not NpcTalk.need_ok(str(cfg["scenes"][str(o["scene"])]["need"]), w, ""):
 		return {"who": str(o["wait"]["to"]), "scene": str(o["scene"]), "text": str(o["wait"]["text"])}
 	return o
@@ -320,7 +320,7 @@ func _is_done(st: Dictionary) -> bool:
 		"flag":
 			return w.flags.has(str(st["flag"]))
 		"scene":
-			if _missed(str(st["scene"])):   # 만날 사람보다 앞일을 먼저 끝냈다: 다시는 안 나올 말을 기다리지 않는다(g1.3.809)
+			if _missed(str(st["scene"])):   # 만날 사람보다 앞일을 먼저 끝냈다: 다시는 안 나올 말을 기다리지 않는다(g1.3.818)
 				_close(str(st["scene"]))
 			return said.has(str(st["scene"]))
 		"happened":

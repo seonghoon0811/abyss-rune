@@ -46,8 +46,14 @@ func use_moves(part: int, parts: int) -> void:
 				w.events.drain()
 				if e.state == Enemy.State.MOVE:
 					used[str(e.move["id"])] = true
-			if e.tier != "mid":
+			if e.tier != "mid" and not opens_late(nid):
 				break
 			e.hp = e.hp_max * 0.45
 		check(used.size() >= e.moves.size() - 1, "%s: 기술 %d 가운데 %d 씀 %s" % [nid, e.moves.size(), used.size(), used.keys()])
 		World.release_made()   # 네임드마다 세계 하나 — 놓지 않으면 한 시험에 수십 개가 쌓여 메모리 한도를 넘음
+
+
+## 체력이 절반이 되어야 처음 나오는 기술이 있는가(떠돌이의 넷째 기술이 그렇다, g1.3.801). 있으면 절반 뒤까지 봐야 다 쓰는지 안다.
+func opens_late(nid: String) -> bool:
+	var ph: Array = ((default_data().section("named")["foes"][nid] as Dictionary).get("seq", {}) as Dictionary).get("phases", [])
+	return ph.size() > 1 and (ph[1] as Dictionary).has("open")

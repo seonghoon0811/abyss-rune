@@ -66,7 +66,7 @@ def fh_roots():
 
 
 def fh_plates():
-    """장원: 무너진 고대 벽에서 떼어 온 합금 판을 말뚝에 매어 이은 울. 판마다 크기가 다르고 하나는 떨어져 누웠다."""
+    """장원: 무너진 고대 벽에서 떼어 온 합금 판을 말뚝에 매어 이은 울. 판마다 크기가 다르고 하나는 떨어져 기대어 있다."""
     p, g = Piece(), random.Random(7)
     xs = (-2.6, -1.5, -.55, .55, 1.6, 2.6)
     for i, x in enumerate(xs):
@@ -79,7 +79,7 @@ def fh_plates():
             for z in (-.3, .3):
                 q = c + Vector((s * w * .47, -.03, z * h))
                 p.tube([q, q + Vector((s * .1, -.05, .02)), q + Vector((s * .13, .12, 0))], .02, ROPE, n=4)
-    p.box((1.15, -.62, .09), (1.0, .05, .8), ALLOY, (math.pi / 2 - .12, .05, .3), .02)
+    p.box((1.14, -.24, .4), (.86, .05, .82), ALLOY, (-.42, .12, .1), .02)                             # 떨어진 판은 빈 칸에 기대어 섰다
     for i in range(8):
         blades(p, (g.uniform(-2.6, 2.6), g.uniform(-.1, .15), 0), 5, .4, .15, REED, i, .01)
     p.save("fh_plates")

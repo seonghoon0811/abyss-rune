@@ -8,7 +8,7 @@ extends SceneTree
 
 const OUT := "res://assets/characters/beast/beast_moves.res"
 const FPS := 30.0
-const SETS := [preload("res://tools/anim/predator_clips.gd"), preload("res://tools/anim/cast_clips.gd"), preload("res://tools/anim/root_clips.gd"), preload("res://tools/anim/stag_clips.gd")]   ## 보스 짐승(g1.3.246)·이름 있는 짐승(g1.3.481)의 동작 묶음
+const SETS := [preload("res://tools/anim/predator_clips.gd"), preload("res://tools/anim/cast_clips.gd"), preload("res://tools/anim/root_clips.gd"), preload("res://tools/anim/stag_clips.gd"), preload("res://tools/anim/own_beasts.gd")]   ## 보스 짐승(g1.3.246)·이름 있는 짐승(g1.3.481)의 동작 묶음
 const NUM := ["up", "fwd", "side", "yaw", "pitch", "roll", "arch", "neck", "nyaw", "head", "hyaw", "jaw", "tail", "ear"]
 const PAWS := {"fl": "front_leg_%s_l", "fr": "front_leg_%s_r", "bl": "back_leg_%s_l", "br": "back_leg_%s_r"}
 
@@ -152,6 +152,8 @@ func _bake(c: Dictionary, worst: Array) -> Animation:
 		for b in _sk.get_bone_count():
 			_lq[b] = _sk.get_bone_pose_rotation(b)
 			_lp[b] = _sk.get_bone_pose_position(b)
+		for m: Array in c.get("mix", []):
+			_mix(m, t)
 		_solve()
 		var k := _at(keys, t)
 		if c.has("gait"):
@@ -178,6 +180,21 @@ func _bake(c: Dictionary, worst: Array) -> Animation:
 		for b in _sk.get_bone_count():
 			a.rotation_track_insert_key(tr[b], t, _lq[b].normalized())
 	return a
+
+
+## mix 한 칸 [시작, 끝, 밑 동작, 빠르기]: 그동안 밑 자세를 받은 걷기·달리기로 바꾼다. 양 끝 0.12초는 섞는다.
+func _mix(m: Array, t: float) -> void:
+	var from := float(m[0])
+	var on := smoothstep(0.0, 1.0, clampf((float(m[1]) - t) / 0.12, 0.0, 1.0))
+	if from > 0.0:
+		on *= smoothstep(0.0, 1.0, clampf((t - from) / 0.12, 0.0, 1.0))
+	if t < from or on <= 0.0:
+		return
+	_ap.play(str(m[2]))
+	_ap.seek(fmod((t - from) * float(m[3]), _ap.get_animation(str(m[2])).length), true)
+	for b in _sk.get_bone_count():
+		_lq[b] = _lq[b].slerp(_sk.get_bone_pose_rotation(b), on)
+		_lp[b] = _lp[b].lerp(_sk.get_bone_pose_position(b), on)
 
 
 ## 걸음 한 순간: go = [앞, 왼쪽], 디딘 발은 몸이 가는 만큼 뒤로 밀린다. 네 발은 왼뒤 → 왼앞 → 오른뒤 → 오른앞 차례.

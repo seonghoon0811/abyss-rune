@@ -1,8 +1,13 @@
 // 공격 예고 셰이더의 뒷머리: 재질이 정한 dark·glow·heart·base를 판정선·달아오름과 합친다.
 	if (mode >= 10) {      // 물건의 무늬는 이음매가 고르다. 다 같은 밝기로 비치면 네온으로 그린 격자가 된다 → 군데군데 깊은 곳에서만 샌다(g1.3.804)
-		float leak = smoothstep(0.38, 0.66, textureLod(flow_tex, w * 0.11 + seed, 1.0).g + 0.12 * surge);
+		float leak = smoothstep(0.44, 0.68, textureLod(flow_tex, w * 0.075 + seed, 1.0).g + 0.05 * surge);
 		glow *= mix(0.12, 1.15, leak);
 		heart *= leak;
+	}
+	if (mode == 0 || mode == 6) {      // 갈라진 땅·낙석 자리도 틈이 다 고르게 타면 용암 벌집으로 보인다. 얕은 틈은 식혀 둔다(g1.3.810)
+		float deep_k = smoothstep(0.46, 0.66, textureLod(flow_tex, w * 0.055 + seed, 1.0).g + 0.05 * surge);
+		glow *= mix(mode == 6 ? 0.06 : 0.22, 1.0, deep_k);
+		heart *= deep_k;
 	}
 	glow *= calm;
 	heart *= calm;

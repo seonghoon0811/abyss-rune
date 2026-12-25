@@ -47,6 +47,15 @@ HIT = {
     "hg_head": [0.9, 1.5, 2.25], "hg_throw": [1.0, 2.0], "hg_dance": [1.0, 1.7, 2.4], "hg_ram": [0.82],
     "em_tear": [0.9, 1.4, 2.05], "em_retch": [1.15, 1.45, 1.75], "em_breath": [1.0, 1.45, 1.9, 2.6], "em_steps": [0.95], "em_core": [1.0, 1.5, 2.0, 2.9],
     "mh_sway": [0.95, 1.65], "mh_hands": [1.05, 1.6], "mh_chorus": [1.0, 1.8, 2.7], "mh_call": [1.2], "mh_hush": [1.3, 2.4], "mh_two": [1.8, 2.6, 3.6], "mh_last": [1.2, 2.0, 3.0],
+    # 같은 사람들 둘째 묶음(tools/anim/own_clips_g.gd)
+    "ir_beam": [1.0, 2.28], "ir_step": [1.15, 1.6], "ir_flash": [1.1, 2.0], "ir_shove": [0.95, 1.65],
+    "mt_mold": [1.1], "mt_pool": [1.0, 1.3, 1.6, 1.9], "mt_wall": [1.0, 1.9], "mt_yoke": [0.95, 1.65],
+    "mi_tally": [0.9, 1.4, 1.8, 2.1, 2.35, 3.0], "mi_fan": [1.0, 1.6], "mi_back": [1.25], "yr_net": [1.0, 1.35, 1.7], "yr_pull": [1.0], "yr_knot": [1.0, 1.6], "yr_burn": [0.9, 1.2, 1.5, 2.2],
+    "kz_pounce": [1.3], "kz_onto": [1.3, 1.8], "kz_rake": [0.8, 1.1, 1.55], "ed_glass": [1.1, 1.4], "ed_stumble": [1.0, 1.75, 2.5],
+    # 보루 사람들 둘째 묶음(tools/anim/own_clips_h.gd)
+    "li_count": [1.0, 1.5, 2.0, 3.0], "li_nock": [1.1, 1.5], "li_gap": [1.35], "ho_pair": [1.1, 1.55], "ho_heel": [1.2, 1.75], "ho_dogs": [1.4],
+    "nx_step": [1.3, 1.95, 2.6], "nx_pin": [1.0, 1.4, 1.8], "nx_long": [1.9], "nu_fold": [1.05, 1.8], "nu_sweep": [1.1], "nu_call": [1.2],
+    "se_front": [1.0, 1.6], "se_salute": [1.7], "nz_spring": [1.2, 2.0], "nz_crank": [1.2, 2.0], "nz_drop": [1.15, 1.9],
     # 외성 보루 사람들의 새 공격(tools/anim/own_clips_d.gd)
     "nw_spill": [1.1], "nh_push": [1.2, 2.0], "nt_ember": [1.1], "nr_scale": [1.15, 2.05], "nb_cart": [1.35, 2.2], "nd_hunch": [2.1], "nk_butt": [1.05, 1.9], "ng_spit": [1.15], "nf_shelf": [1.4, 2.4],
     "ne_turn": [1.6], "nu_unfold": [1.2, 2.0, 2.9], "nz_hand": [1.1, 1.4, 1.7, 2.0, 2.3], "nz_gear": [1.2, 1.9, 2.8], "nz_dial": [1.4, 2.15, 2.8, 3.35], "nl_pull": [1.1, 1.45, 1.8, 2.15],
@@ -169,10 +178,8 @@ MOVES = {
     "abbey_boos": {"nm_swing2": [("wk_swing2", 0, 0.8), ("wk_swing2", 1, 1.35)],
                   "ladle_splash": [("wk_splash", 0, 1.0)],
                   "pot_spin": [("wk_spin", 0, 0.95), ("wk_spin", 1, 1.45), ("wk_spin", 2, 1.95)]} | own(pot_tip="wk_tip"),
-    "abbey_mion": {"tally": [("lk_spark", 0, .9), ("lk_spark", 1, 1.4), ("lk_spark", 2, 1.8), ("lk_plant", 0, 3.0)],
-                   "page_fan": [("lk_swing", 0, 1.0), ("lk_swing", 1, 1.6)], "step_back": [("lk_hook", 0, 1.25)]} | own(mion_rule="mi_rule"),
-    "abbey_kaz": {"pounce": [("g_leap", 0, 1.3)], "pounce_on": [("g_leap", 0, 1.3), (F4, 1, 1.8)],
-                  "hook_rake": [(F4, 0, .8), (F4, 1, 1.1), (F4, 2, 1.55)]} | own(kaz_over="kz_over"),
+    "abbey_mion": own(tally="mi_tally", page_fan="mi_fan", step_back="mi_back", mion_rule="mi_rule"),
+    "abbey_kaz": own(pounce="kz_pounce", pounce_on="kz_onto", hook_rake="kz_rake", kaz_over="kz_over"),
     "abbey_odan": {"pole_sweep": [("wc_sweep", 0, 1.0)],
                   "crow_call": [("wc_call", 0, 1.1)],
                   "feather_rain": [("wc_rain", 0, 0.95), ("wc_rain", 1, 1.4), ("wc_rain", 2, 1.85), ("wc_rain", 3, 2.3)]} | own(odan_feed="od_feed"),
@@ -181,17 +188,14 @@ MOVES = {
                   "stone_toss": [("ws_toss", 0, 1.1), ("ws_toss", 1, 1.75)],
                   "grave_wake": [("ws_wake", 0, 1.1)]},
     "abbey_hagen": own(ring_head="hg_head", ring_throw="hg_throw", ring_dance="hg_dance", ring_ram="hg_ram"),
-    "abbey_yurie": {"wick_net": [("lk_swing", 0, 1.0), ("lk_swing", 1, 1.7)], "wick_pull": [("lk_hook", 0, 1.0)],
-                    "wick_knot": [("lk_shine", 0, 1.0), ("lk_shine", 1, 1.6)], "wick_burn": [("lk_pour", 0, .9), ("lk_pour", 1, 1.5), ("lk_pour", 2, 2.2)]},
-    "abbey_ire": {"beam_sweep": [("lk_swing", 0, 1.0), ("lk_swing", 1, 2.1)], "light_step": [("lf_dash", 0, 1.15), ("lf_flurry", 0, 1.6)],
-                  "lamp_flash": [("lk_plant", 0, 1.1), ("lk_plant", 1, 2.0)], "nm_swing2": [("lf_flurry", 0, .8), ("lf_flurry", 1, 1.35)]},
-    "abbey_morte": {"ash_mold": [("lk_call", 0, 1.1)], "ash_pool": [("lk_spark", 0, 1.0), ("lk_spark", 1, 1.6), ("lk_spark", 2, 1.9)],
-                    "ash_wall": [("lk_plant", 0, 1.0), ("gf_push", 0, 1.9)], "nm_swing2": [("lk_swing", 0, .8), ("lk_swing", 1, 1.35)]},
+    "abbey_yurie": own(wick_net="yr_net", wick_pull="yr_pull", wick_knot="yr_knot", wick_burn="yr_burn"),
+    "abbey_ire": own(beam_sweep="ir_beam", light_step="ir_step", lamp_flash="ir_flash", rail_shove="ir_shove"),
+    "abbey_morte": own(ash_mold="mt_mold", ash_pool="mt_pool", ash_wall="mt_wall", yoke_turn="mt_yoke"),
     "abbey_ember": {"ember_rain": [("cl_over", 0, 1.0), ("cl_over", 1, 1.8), ("cl_over", 2, 2.6)]}
                    | own(ember_tear="em_tear", ember_retch="em_retch", ember_breath="em_breath", ember_steps="em_steps", ember_core="em_core"),
     "abbey_moog": own(chisel3="pm_chisel3", boulder="pm_boulder", grain_split="pm_split", stone_ring="pm_ring", quarry_fall="pm_fall", lash3="pm_lash3"),
     "abbey_26": own(many_sway="mh_sway", many_hands="mh_hands", chorus="mh_chorus", name_call="mh_call", hush="mh_hush", nm_two="mh_two", last_name="mh_last"),
-    "elda": {"elda_glass": [("mr_whirl", 0, 1.1)], "elda_stumble": [(F4, 0, 1.0), (F4, 1, 1.75), ("mf_rage", 2, 2.5)]} | own(elda_choke="el_choke"),
+    "elda": own(elda_glass="ed_glass", elda_stumble="ed_stumble", elda_choke="el_choke"),
     "orban": own(orban_pot="po_pot", orban_rake="po_rake", orban_three="po_three", orban_two="po_two"),
     "bren": own(bren_chain="pb_chain", lash3="pb_lash3", smash_s="pb_smash", bren_whistle="pb_whistle"),
     "wax_priest": own(wax_line="px_line", wax_candle="px_candle", wax_pray="px_pray", wax_three="px_three"),
@@ -216,8 +220,8 @@ MOVES = {
     "fuse_odd": own(odd_fuse="qu_fuse", odd_pocket="qu_pocket", odd_wall="qu_wall", odd_ram="qu_ram"),
     "twice_dead": own(twice_ghost="qd_ghost", twice_slam="qd_slam", twice_split="qd_split", twice_rise="qd_rise"),
     "survey_chief": own(rope_ward="qs_rope", surv_turn="qs_turn", surv_line="qs_line", surv_call="qs_call", bells_six="qs_bells", surv_lamp="qs_lamp"),
-    "bw_seon": own(seon_turn="ne_turn", seon_parade="se_parade"), "bw_lian": own(lian_pull="nl_pull"), "bw_oth": own(oth_whistle="ho_whistle"), "bw_order": own(order_unfold="nu_unfold"),
-    "bw_wind": own(wind_hand="nz_hand", wind_gear="nz_gear", wind_dial="nz_dial"), "lv_sien": own(sn_cans="sx_cans"), "lv_berhan": own(bh_scabbard="bk_scab"), "xbow_ned": own(ned_interest="xn_twice"),
+    "bw_seon": own(seon_front="se_front", bw_salute="se_salute", seon_turn="ne_turn", seon_parade="se_parade"), "bw_lian": own(bw_count="li_count", bw_nock="li_nock", lian_gap="li_gap", lian_pull="nl_pull"), "bw_oth": own(bw_pair="ho_pair", oth_heel="ho_heel", bw_dogs="ho_dogs", oth_whistle="ho_whistle"), "bw_order": own(capt_sweep="nu_sweep", order_fold="nu_fold", bw_call_up="nu_call", order_unfold="nu_unfold"),
+    "bw_wind": own(wind_drop="nz_drop", bw_crank="nz_crank", bw_spring="nz_spring", wind_hand="nz_hand", wind_gear="nz_gear", wind_dial="nz_dial"), "lv_sien": own(sn_cans="sx_cans"), "lv_berhan": own(bh_scabbard="bk_scab"), "xbow_ned": own(ned_step="nx_step", ned_pin="nx_pin", ned_long="nx_long", ned_interest="xn_twice"),
     "link_eater": own(link_ball="qk_ball", link_roll="qk_roll", link_burst="qk_burst", link_noose="qk_noose"),
     "chain_gas": own(gas_leash="qg_leash", gas_three="qg_three", gas_slam="qg_slam", gas_hounds="qg_loose"),
     "glim_pack": own(pack_throw="pk_throw", pack_lamp="pk_lamp", pack_stagger="pk_stagger", pack_spill="pk_spill"),
@@ -244,6 +248,20 @@ MOVES = {
     "post_oil": own(oil_line="oq_line", oil_swing="oq_swing", oil_dish="oq_dish", oil_moat="oq_moat", oil_cross="oq_cross"),
     "post_order": own(order_stamp="cq_stamp", order_vent="cq_vent", order_align="cq_align", order_go="cq_go", order_again="cq_again"),
     "even": own(even_lull="ie_lull", even_back="ie_hop", even_call="ie_call"),
+}
+
+
+# 이름 있는 짐승 열둘: 기술 하나를 처음부터 끝까지 한 동작으로 친다(tools/anim/own_beasts.gd). 시작이 0이 아닌 것은 앞 동작에 잇는 마무리다.
+BEAST = {
+    "nh_circle": ["nh_ring"], "nh_snap": ["nh_nip"], "nh_cut": ["nh_slip"], "nh_howl": ["nh_howl"], "nh_dark": ["nh_unseen"],
+    "gm_charge": ["gm_ram"], "gm_shake": ["gm_ragdoll"], "gm_drive": ["gm_herd"], "gm_twice": ["gm_again"],
+    "fh_gnash": ["fh_starve"], "fh_burst": ["fh_spring"], "fh_gorge": ["fh_devour"], "fh_bone": ["fh_dig", (2.45, "fh_chase")],
+    "rd_jaw": ["rd_sickle"], "rd_mud": ["rd_mud"], "rd_roll": ["rd_burrow"],
+    "cv_hops": ["cv_three"], "cv_horn": ["cv_axe"], "cv_leap": ["cv_drop"],
+    "cn_graze": ["cn_scorch"], "cn_shed": ["cn_shed", (2.1, "cn_cool")], "cn_spit": ["cn_lick", (1.72, "cn_cool")],
+    "er_dig": ["er_dig", (1.75, "er_flick")], "er_heel": ["er_nip"], "er_twice": ["er_pass"],
+    "bq_pack": ["bq_call"], "bq_rush": ["bq_leap"], "de_charge": ["de_joust"], "de_leap": ["de_vault"],
+    "dn_drive": ["dn_rout"], "dn_press": ["dn_crush"], "bo_plow": ["bo_furrow"], "st_wall": ["st_again"],
 }
 
 
@@ -307,8 +325,10 @@ def main():
         foes[foe]["manner"] = manner(foe)
         if foe in OWN_GAIT:
             foes[foe]["gaits"] = [MANNER[foe][0][0]]
-        if foe in MOVES:
-            foes[foe]["anims"] = {m: fit(s) for m, s in MOVES[foe].items()}
+    for foe, own_moves in MOVES.items():   # 몸가짐을 다른 데서 받는 이(보루 사람들)도 제 동작으로 친다. MANNER 안에 두었더니 그 다섯은 말없이 빠져 있었다(g1.3.811)
+        foes[foe]["anims"] = {m: fit(s) for m, s in own_moves.items()}
+    for move, clips in BEAST.items():
+        bal["named"]["moves"][move]["anim"] = [[c[0], c[1], 1.0, 0] if isinstance(c, tuple) else [0, c, 1.0, 0] for c in clips]
     dazed = set(re.findall(r'"(lf_\w+)"', Path(__file__).with_name("last_clips.gd").read_text()))   # 저마다의 멍해짐(g1.3.785)
     hurt = 0
     for foe, f in foes.items():
