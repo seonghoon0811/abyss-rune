@@ -86,12 +86,12 @@ SETS = {
         't3': [('ruin_beam', -.1, 0, 0), ('rb_brick', .2, 0, 0), ('ab_drift', -.3, .1, 0), ('ab_lamppost', .4, -.2, 0), ('rubble_b', -.5, 0, 0)],
     },
     'monastery_03': {
-        's1': [('ab_urns', .2, .1, 0), ('ab_shelf', 0, -.4, 'w'), ('sacks', -.3, .2, 0), ('ab_drift', .1, .4, 0)],
+        's1': [('ab_urns', .2, .1, 'w'), ('ab_shelf', 0, -.4, 'w'), ('sacks', -.3, .2, 'w'), ('ab_drift', .1, .4, 0)],
         # 재 빚는 방: 체와 물, 말리는 상
-        's3': [('ab_table', .1, .1, 0), ('ab_urnrack', 0, -.5, 'w'), ('ab_urns', -.3, .3, 0), ('kp_basin', .3, .4, 0), ('sacks', -.2, -.2, 0), ('ab_drift', .2, -.2, 0)],
-        's4': [('sacks', -.2, .1, 0), ('barrel', .2, -.2, 'w'), ('crate', 0, .3, 0), ('ab_urns', .3, .3, 0), ('hay_rot', -.4, -.1, 0), ('ab_drift', .1, 0, 0)],
+        's3': [('ab_table', .1, .1, 0), ('ab_urnrack', 0, -.5, 'w'), ('ab_urns', -.3, .3, 'w'), ('kp_basin', .3, .4, 0), ('sacks', -.2, -.2, 'w'), ('ab_drift', .2, -.2, 0)],
+        's4': [('sacks', -.2, .1, 'w'), ('barrel', .2, -.2, 'w'), ('crate', 0, .3, 0), ('ab_urns', .3, .3, 'w'), ('hay_rot', -.4, -.1, 'w'), ('ab_drift', .1, 0, 0)],
         's5': [('ab_lectern', 0, 0, 0), ('crypt_candles', .2, .1, 0), ('ab_drift', -.1, .4, 0)],
-        's6': [('ab_urns', .2, .2, 0), ('rubble_b', -.3, .1, 0), ('ab_drift', .4, 0, 0), ('ab_niche', 0, -.5, 'w'), ('barrel', -.4, -.1, 0)],
+        's6': [('ab_urns', .2, .2, 'w'), ('rubble_b', -.3, .1, 'w'), ('ab_drift', .4, 0, 0), ('ab_niche', 0, -.5, 'w'), ('barrel', -.4, -.1, 'w')],
     },
     'fort_01': {
         # 첫 짐이 지나는 길·방패 닦는 회랑
@@ -148,7 +148,7 @@ def put(m, prop):
         return
     with open(os.path.join(DATA, 'footprints.json'), encoding='utf-8') as f:
         feet = json.load(f)
-    m['props'] = [p for p in m['props'] if not p.get('set')]
+    m['props'] = [p for p in m['props'] if not p.get('fill')]
     shapes = {a['id']: shape(a) for a in m['areas']}
     walk = unary_union(list(shapes.values())).buffer(.05)
     low = [(p, _ground(feet, p['m'], p['at'], p.get('yaw', 45))) for p in m['props'] if p['m'].startswith(LITTER) and 'after' not in p]
@@ -196,7 +196,7 @@ def put(m, prop):
                     left = open_.difference(g.buffer(scenery.GAP / 2))
                     if len([t for t in getattr(left, 'geoms', [left]) if t.area > 6]) > parts:          # 방이 둘로 갈리면 놓지 않는다
                         continue
-                m['props'].append(prop(model, at, yaw, set=1, **({'glow': HUNG.get(model, [1.2, 4.0, 14.0, 'ember'])} if lit else {}), **({'blaze': FLAME[model]} if lit and model in FLAME else {}), **({'w': WIDE[model]} if model in WIDE else {})))
+                m['props'].append(prop(model, at, yaw, fill=1, **({'glow': HUNG.get(model, [1.2, 4.0, 14.0, 'ember'])} if lit else {}), **({'blaze': FLAME[model]} if lit and model in FLAME else {}), **({'w': WIDE[model]} if model in WIDE else {})))
                 open_, shut, n = left, shut.union(g), n + 1
                 solid.append(g)
                 gone |= {id(p) for p, b in low if b.intersects(g)}

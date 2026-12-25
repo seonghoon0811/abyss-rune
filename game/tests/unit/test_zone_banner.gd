@@ -17,5 +17,5 @@ func test_big_news_still_waits() -> void:
 	h.show_banner("레벨 5", 2)
 	h._banner_t = 1.0
 	h.show_banner("왕의 다리")
-	check_eq(h._banner_queue.size(), 1, "높은 소식은 버리지 않는다")
+	eq(h._banner_queue.size(), 1, "높은 소식은 버리지 않는다")
 	h.free()
