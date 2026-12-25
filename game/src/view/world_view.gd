@@ -67,6 +67,7 @@ var ember: EmberView                  ## 잿불을 삼킨 것 싸움의 물건(�
 var gulper: LampEaterView              ## 등불을 삼키는 자 싸움의 물건(큰 등 셋과 게운 등, g1.3.672)
 var plinth: RingKeeperView             ## 기단의 수호자 싸움의 물건(고리 셋·바닥 여섯 칸, g1.3.661)
 var _roe: RoeView = null
+var _wet: WetView = null                ## 마딘이 적신 땅(FoeRules wet)
 var _ice_floor: IceFloorView = null     ## 서리 등이 얼린 고리와 얼음 낚는 자의 구멍(FoeRules, g1.3.695)
 var _case: CaseView = null              ## 문서 지키는 파수장의 문서함(FoeRules case)
 var _doors: DoorsView = null            ## 오슬란을 둘러싼 문 넷(FoeRules doors)
@@ -1053,6 +1054,21 @@ func on_events(list: Array[Dictionary]) -> void:
 							var hv: EnemyView = _enemy_views.get(int(e["id"]))
 							if hv != null:
 								hv.note("짐을 피해 비틀거림", BalesView.WARM)
+			&"ear_listen", &"ear_miss", &"ear_fooled":   # 벽에 귀를 댄 톨
+				var ev: EnemyView = _enemy_views.get(int(e["id"]))
+				if ev != null:
+					if e["kind"] == &"ear_miss":
+						ev.note("발소리를 놓침", Color(0.93, 0.80, 0.58))
+					else:
+						ev.bark(str(e["text"]), Color(0.93, 0.84, 0.70), false)
+			&"ticket_given", &"ticket_call":   # 제7호의 대기 번호
+				var nv: EnemyView = _enemy_views.get(int(e["id"]))
+				if nv != null:
+					nv.bark(str(e["text"]), Color(0.80, 0.90, 1.0), false)
+				if e["kind"] == &"ticket_call":
+					var tk := TicketView.new()
+					add_child(tk)
+					tk.setup(e["pts"], int(e["n"]), float(e["t"]), vfx, fx)
 			&"case_set", &"case_touched", &"case_fell":   # 문서 지키는 파수장의 문서함
 				if is_instance_valid(_case) and _case.owns(int(e["id"])):
 					match e["kind"]:
@@ -1083,6 +1099,19 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"rime_set", &"rime_gone", &"foe_slipped", &"hole_open", &"hole_shut", &"hole_bite":
 				if is_instance_valid(_ice_floor):
 					_ice_event(e)
+			&"wet_set", &"wet_gone", &"log_doused":   # 불 끄는 마딘의 젖은 땅
+				if is_instance_valid(_wet):
+					match e["kind"]:
+						&"wet_set":
+							_wet.soak(int(e["n"]), e["pos"], float(e["r"]), float(e["life"]))
+						&"wet_gone":
+							_wet.dry(int(e["n"]))
+						_:
+							_wet.hiss(e["pos"])
+							toss.cancel(int(e["id"]))
+							var mv: EnemyView = _enemy_views.get(int(e["id"]))
+							if mv != null:
+								mv.bark(str(e["text"]), Color(0.86, 0.90, 0.95), false)
 			&"rope_lost":   # 승강로 파수병이 줄을 놓쳤다: 쥐고 있던 추가 제 머리 위로 떨어진다
 				toss.cancel(int(e["id"]))
 				var rp: Vector2 = e["pos"]
@@ -1287,6 +1316,9 @@ func _on_boss_strike(e: Dictionary) -> void:
 	if reach_fx.strike(int(e["id"]), o) or boss_fx.strike(o):   # 기술마다 고유 이펙트(g1.3.178)
 		if not bool(o.get("lingering", false)):
 			_shake_req = maxf(_shake_req, BOSS_FX_SHAKE.get(str(o.get("fx", "")), 0.2) * near)
+		return
+	if o.has("ground") and TelegraphFx.matter_of(str(o.get("fx", ""))) == "earth":   # 제 것이 이미 튀었다(BodyFx → SplatFx)
+		_shake_req = maxf(_shake_req, 0.3 * near)
 		return
 	match str(o.get("fx", "slam")):
 		"slam":
@@ -2133,6 +2165,12 @@ func _named_props(e: Enemy, v: EnemyView) -> void:
 		_ice_floor = IceFloorView.new()
 		add_child(_ice_floor)
 		_ice_floor.setup(vfx, fx)
+	if rule.has("wet"):
+		if is_instance_valid(_wet):
+			_wet.queue_free()
+		_wet = WetView.new()
+		add_child(_wet)
+		_wet.setup(vfx, fx)
 	if rule.has("bales"):
 		if is_instance_valid(_bales):
 			_bales.queue_free()

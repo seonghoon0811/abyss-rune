@@ -38,7 +38,7 @@ const GAIT_STICK := 0.12  ## 지금 걸음을 이만큼 더 맞다고 쳐서 경
 const FLY_RATE := Vector2(0.9, 1.6)   ## 나는 적 날갯짓·떠다님 빠르기(서 있으면 0.9, 뛰기 속도에 1.6)
 static var _gait_tbl: Dictionary = {}
 static var _gait_read := false
-const FREEZE_AT := 0.62      ## 죽음 동작을 이 시간(초)에 멈추고 굳힌다(쓰러지는 도중)
+const FREEZE_AT := 0.62      ## 죽음 동작을 이 시간(초)에 멈추고 굳힌다(쓰러지는 도중). 제 마지막 몸짓이 있는 이는 _freeze_at
 const PETRIFY_TIME := 0.35   ## 굳는 데 걸리는 시간(번쩍 → 잿빛)
 const CRUMBLE_TIME := 1.1    ## 부서져 사라지는 시간
 const BAR_W := 0.9
@@ -63,6 +63,7 @@ var _last_state := -1
 var _dead_t := -1.0
 var _petrified := false
 var _death_anim := "death_a"
+var _freeze_at := FREEZE_AT
 var _bar: Node3D
 var _bar_fill: MeshInstance3D
 const NAMED_LIFT := 1.4   ## 이름 있는 사람의 옷과 살은 졸개보다 밝다: 어두운 들판에서 몸이 바닥과 갈리게(g1.3.557)
@@ -311,6 +312,9 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 		if e.tier != "minor" and not (beastly and e.rank == "named"):   # 땅 위 짐승에게는 룬이 없다
 			_add_twist_fx(e.rank == "boss" or e.tier == "mid")
 	_death_anim = _own_clip("fall", "death_a" if e.id % 2 == 0 else "death_b")
+	if e.named_id != "" and model.has_move("la_" + e.named_id):   # 이름 있는 적은 마지막 말에 맞춘 제 몸짓을 끝까지 하고 굳는다(g1.3.784)
+		_death_anim = "la_" + e.named_id
+		_freeze_at = model.anim.get_animation(_death_anim).length
 	if model.inert != null:
 		model.inert.flow = true
 	model.merge_parts(["Drall_Gate"])   # 문지기의 문은 내려놓으면 손에서 사라진다(drop_gate)
@@ -331,7 +335,7 @@ func render(alpha: float, delta: float, dist: float, cam_basis: Basis) -> void:
 			model.relic.visible = true
 	var e := enemy
 	var near := dist < SHOW_DIST
-	visible = near and not e.gone and (e.grand() or e.state != Enemy.State.DEAD or e.loose or _dead_t < PETRIFY_TIME + CRUMBLE_TIME + FREEZE_AT)
+	visible = near and not e.gone and (e.grand() or e.state != Enemy.State.DEAD or e.loose or _dead_t < PETRIFY_TIME + CRUMBLE_TIME + _freeze_at)
 	model.anim.active = visible
 	model.wake(visible)
 	if not visible:
@@ -466,7 +470,7 @@ var _sunk := 0.0
 func shadow_fade() -> float:
 	if enemy.state != Enemy.State.DEAD:
 		return 1.0
-	return 1.0 - smoothstep(FREEZE_AT + PETRIFY_TIME, FREEZE_AT + PETRIFY_TIME + CRUMBLE_TIME, _dead_t)
+	return 1.0 - smoothstep(_freeze_at + PETRIFY_TIME, _freeze_at + PETRIFY_TIME + CRUMBLE_TIME, _dead_t)
 
 
 ## 네발 몸은 앞뒤 두 군데로 나눠 그린다(둥근 그림자 하나면 몸 가운데만 닿은 듯 보인다).
@@ -888,14 +892,14 @@ func _drive_loose(entered: bool) -> void:
 		_drive_loco(enemy.speed_now)
 
 
-## 죽음: 쓰러지기 시작 → FREEZE_AT에 멈추며 잿빛 돌로 굳음 → 위에서부터 부서져 재가 흩날림.
+## 죽음: 쓰러지기 시작 → _freeze_at에 멈추며 잿빛 돌로 굳음 → 위에서부터 부서져 재가 흩날림.
 func _drive_death(entered: bool, delta: float) -> void:
 	if enemy.loose:
 		_drive_loose(entered)
 		return
 	if entered and (enemy.blast_r > 0.0 or enemy.swarm) and not _blasted:   # 재 떼는 베인 자리에서 바로 재로 흩어진다(g1.3.211)
 		_blasted = true
-		_dead_t = FREEZE_AT + PETRIFY_TIME   # 굳는 단계를 건너뛰고 바로 흩어짐
+		_dead_t = _freeze_at + PETRIFY_TIME   # 굳는 단계를 건너뛰고 바로 흩어짐
 		_petrified = true
 		_fx.cancel_telegraph(enemy.id)
 		model.anim.pause()
@@ -905,12 +909,13 @@ func _drive_death(entered: bool, delta: float) -> void:
 	if entered:
 		_dead_t = 0.0
 		_fx.cancel_telegraph(enemy.id)
-		model.restart(enemy.manner.clip("end") if enemy.grand() else _death_anim, 0.25 if enemy.grand() else 0.06, 1.0 if enemy.grand() else 1.2)
+		var slow := enemy.grand() or _freeze_at > FREEZE_AT   # 끝까지 보여 주는 몸짓은 제 빠르기로
+		model.restart(enemy.manner.clip("end") if enemy.grand() else _death_anim, 0.25 if enemy.grand() else 0.14 if slow else 0.06, 1.0 if slow else 1.2)
 		_bar.visible = false
 		return
 	_dead_t += delta
 	if enemy.kept:   # 추출병이 일으킬 수 있는 몸: 굳지 않고 누워 있다
-		_dead_t = minf(_dead_t, FREEZE_AT - 0.01)
+		_dead_t = minf(_dead_t, _freeze_at - 0.01)
 		return
 	if enemy.grand():   # 문을 밀어 올린 채 돌로 굳는다 — 부서지지 않고 그 팔 밑으로 지나가게 남는다
 		var still := float(enemy.manner.cfg.get("stiff_at", 3.0))   # 끝 동작을 다 마치고 굳는 때
@@ -922,15 +927,15 @@ func _drive_death(entered: bool, delta: float) -> void:
 		if _petrified:
 			model.crumble(0.0, 1.0 - smoothstep(still, still + 1.6, _dead_t))
 		return
-	if model.heart != null and _dead_t >= FREEZE_AT * 0.6:
+	if model.heart != null and _dead_t >= _freeze_at * 0.6:
 		model.heart.drop(self, global_position.y)
-	if not _petrified and _dead_t >= FREEZE_AT:
+	if not _petrified and _dead_t >= _freeze_at:
 		_petrified = true
 		model.anim.pause()
 		model.petrify(global_position.y - 0.1, global_position.y + enemy.height * scale_k * 0.95)
 		_fx.ash_burst(global_position, enemy.height * scale_k * 0.8, scale_k)
 	if _petrified:
-		var t := _dead_t - FREEZE_AT
+		var t := _dead_t - _freeze_at
 		var veins := 1.0 - smoothstep(0.0, PETRIFY_TIME, t)
 		var c := smoothstep(PETRIFY_TIME, PETRIFY_TIME + CRUMBLE_TIME, t)
 		model.crumble(c, veins)

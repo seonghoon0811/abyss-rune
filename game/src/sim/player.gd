@@ -2131,3 +2131,8 @@ func _carrot(look: float) -> Vector2:
 
 func _turn_toward(target_angle: float, dt: float) -> void:
 	facing = rotate_toward(facing, target_angle, turn_rate * dt)
+
+
+## 발소리도 무기 소리도 내지 않은 시간(귀를 댄 톨이 듣는다).
+func quiet_for() -> float:
+	return _still_t

@@ -172,6 +172,9 @@ QUERIES: dict[str, tuple[list[str], int, float, float]] = {
     "case_drawer": (["wooden drawer", "drawer open", "drawer"], 5, 0.4, 10),
     "case_paper": (["paper rustle", "papers falling"], 4, 0.5, 15),
     "case_fall": (["furniture fall", "bookshelf"], 3, 0.4, 12),
+    # g1.3.781 제7호의 대기 번호: 번호표가 찍혀 나오고, 부르는 종과 돌판이 올라오는 소리(r_king.py)
+    "ticket_punch": (["typewriter bell"], 4, 0.2, 8),
+    "ticket_bell": (["service bell", "desk bell"], 4, 0.4, 10),
     "king_bar": (["wood plank drop", "log drop", "deadbolt"], 5, 0.3, 8),
     "vo_bargon": (["zombie groan old", "low whisper"], 2, 23.0, 20),
 }

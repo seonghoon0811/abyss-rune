@@ -2,6 +2,7 @@
 // 성훈 님 12-22 「빨간 원형 표기 너무 짜치고 이상해」: v2(g1.3.60)는 기술 31종이 모두 같은 붉은 도형(흰 테 + 빗금 + 차오르는 면)이었다.
 // 이제 기술의 재질마다 땅이 다르게 변한다: 0 갈라지는 땅 · 1 긁힌 결(휘두름) · 2 쓸린 골(돌진·사슬·광차) · 3 넋 · 4 공허 ·
 //   5 타들어 가는 땅(폭약) · 6 떨어지는 것의 그림자(낙석) · 7 새겨지는 룬 · 8 돋는 결정 · 9 고인 물(밟으면 발이 무겁다)
+//   그 적이 지닌 것(g1.3.786): 10 벌집 · 11 흘러내린 촛농 · 12 번진 먹과 적힌 줄 · 13 맷돌 홈 · 14 쌓인 재 · 15 들리는 돌판 · 16 그물
 // 읽는 법은 하나로 지킨다(재질이 달라도 배울 것은 한 번):
 //   ① 가장자리 = 판정 모양 그대로, 0.12초 안에 다 드러나고 끝까지 밝다
 //   ② 안쪽은 어두워진다(밝은 돌길에서도 어두운 흙에서도 자리가 읽힘)
@@ -95,7 +96,7 @@ void fragment() {
 
 	// 가장자리 흔들림: 재질마다. 판정보다 안쪽으로만 6cm까지(보이는 것보다 넓게 맞지 않게)
 	float wob = 0.0;
-	if (mode <= 2 || mode == 5 || mode == 6) {
+	if (mode <= 2 || mode == 5 || mode == 6 || mode >= 10) {
 		wob = (fl.g - 0.5) * 0.16 + (fl.b - 0.5) * 0.05;
 	} else if (mode == 3 || mode == 4) {
 		wob = (texture(flow_tex, uv * 1.4 + vec2(TIME * 0.05, -TIME * 0.03)).g - 0.5) * 0.26;
@@ -294,6 +295,126 @@ void fragment() {
 		glow = 0.0;
 		heart = 0.0;
 		lead = 0.0;
+	} else if (mode == 10) {
+		// 벌집: 육각 방의 밀랍 벽이 솟고, 가운데부터 방마다 꿀이 차오른다. 찬 방이 끝에 닿으면 터진다
+		vec2 q = lp / 0.62;
+		vec2 hr = vec2(1.0, 1.7320508);
+		vec2 a1 = mod(q, hr) - hr * 0.5;
+		vec2 a2 = mod(q - hr * 0.5, hr) - hr * 0.5;
+		vec2 gv = dot(a1, a1) < dot(a2, a2) ? a1 : a2;
+		vec2 id = q - gv;
+		float hs = fract(sin(dot(id, vec2(12.99, 78.23)) + seed) * 43.7);
+		vec2 ap = abs(gv);
+		float hex = 0.5 - max(dot(ap, vec2(0.5, 0.8660254)), ap.x);      // 벽까지(0 = 벽)
+		float wall = smoothstep(0.115, 0.055, hex);
+		float cell_g = length(id * 0.62) / max(reach, 0.01);
+		float wet = smoothstep(0.0, 0.16, full * 1.18 - cell_g - hs * 0.12);
+		slope = normalize(gv + 0.0001) * smoothstep(0.17, 0.05, hex) * smoothstep(0.0, 0.06, hex) * 1.7 + (fl.gb - 0.5) * 0.3;
+		dark = 0.88;
+		vec3 honey = mix(vec3(0.030, 0.012, 0.004), vec3(0.26, 0.11, 0.016), wet * (0.45 + 0.55 * smoothstep(0.0, 0.42, hex)));
+		base = mix(honey, vec3(0.42, 0.31, 0.16) * (0.65 + 0.7 * fl.g), wall);
+		rough = mix(mix(0.8, 0.10, wet), 0.62, wall);
+		glow = smoothstep(0.09, 0.13, hex) * smoothstep(0.21, 0.13, hex) * wet * (0.42 + 0.5 * surge);   // 벽 밑으로 새는 빛
+		heart = wet * (1.0 - wall) * surge * 0.35 * hs;
+	} else if (mode == 11) {
+		// 흘러내린 촛농: 뽀얀 덩어리가 겹겹이 밀려 나와 굳고, 아직 뜨거운 겹의 턱 밑이 비친다
+		float r = shape == 3 ? lp.x : length(lp);
+		float nw = textureLod(flow_tex, uv * 0.55, 2.0).g;
+		float lay = r * 1.7 - nw * 2.6;
+		float fr = fract(lay);
+		float lip = smoothstep(0.70, 0.94, fr) * smoothstep(1.0, 0.965, fr);
+		vec2 out_d = shape == 3 ? vec2(1.0, 0.0) : lp / max(r, 0.05);
+		slope = out_d * (smoothstep(0.55, 0.95, fr) * smoothstep(1.0, 0.95, fr) * 1.1 - 0.12) + (textureLod(flow_tex, uv * 0.9, 1.5).gb - 0.5) * 0.7;
+		rough = 0.30;
+		dark = 0.90 * smoothstep(0.0, 0.12, de + 0.05);
+		base = mix(vec3(0.17, 0.125, 0.080), vec3(0.50, 0.42, 0.30), 0.35 + 0.65 * nw) * (1.0 - 0.38 * smoothstep(0.86, 1.0, fr) - 0.38 * smoothstep(0.10, 0.0, fr));
+		glow = lip * (0.26 + 0.6 * surge);
+		heart = lip * surge * 0.25;
+	} else if (mode == 12) {
+		// 번진 먹: 검은 물이 종이처럼 번지고, 그 위에 줄 맞춰 획이 적혀 나간다(칸마다 다른 네 획)
+		float ink = textureLod(flow_tex, uv * 0.7, 1.0).g;
+		vec2 q = vec2(lp.x / 0.30, lp.y / 0.52);
+		vec2 id = floor(q);
+		vec2 f = fract(q);
+		float h1 = fract(sin(dot(id, vec2(12.99, 78.23)) + seed) * 43.7);
+		float h2 = fract(h1 * 57.31);
+		float h3 = fract(h1 * 91.17);
+		float st = smoothstep(0.075, 0.035, abs(f.x - 0.5)) * step(0.16, f.y) * step(f.y, 0.84);
+		float b1 = smoothstep(0.07, 0.03, abs(f.y - (0.25 + 0.3 * h2) - (f.x - 0.5) * (h3 - 0.5))) * step(0.16, f.x) * step(f.x, 0.84);
+		float b2 = smoothstep(0.07, 0.03, abs(f.y - 0.74 + (f.x - 0.5) * (h2 - 0.3))) * step(h3 * 0.5, f.x) * step(f.x, 0.84);
+		float word = max(st * step(0.2, h2), max(b1, b2 * step(0.45, h3))) * step(0.07, h1);
+		float wrote = smoothstep(0.0, 0.06, full * 1.15 - along((id + 0.5) * vec2(0.30, 0.52)));
+		word *= wrote * smoothstep(0.10, 0.22, de);
+		slope = (fl.gb - 0.5) * 0.35;
+		dark = 0.70 + 0.24 * smoothstep(0.35, 0.65, ink);
+		base = mix(vec3(0.030, 0.026, 0.030), vec3(0.006, 0.006, 0.010), ink);
+		rough = mix(0.55, 0.16, smoothstep(0.4, 0.7, ink));
+		glow = word * (0.72 + 0.5 * surge);
+		heart = word * (0.10 + 0.55 * surge);
+	} else if (mode == 13) {
+		// 맷돌 홈: 여덟 조각으로 나뉜 비스듬한 홈이 새겨지며 천천히 돈다. 갈린 가루가 홈에 허옇게 낀다
+		float r = length(lp);
+		float a = (shape == 3 ? lp.x * 0.5 : ang) + TIME * 0.35 * (1.0 - after);
+		float sec = floor(a / 0.7853982);
+		float la = (sec + 0.5) * 0.7853982;
+		vec2 loc = shape == 3 ? vec2(fract(lp.x * 0.5) * 2.0, lp.y) : vec2(r * cos(a - la), r * sin(a - la));
+		float gr = abs(fract((loc.y + loc.x * 0.42) / 0.40) - 0.5) * 0.40;
+		float cut = smoothstep(0.065, 0.030, gr) * smoothstep(0.12, 0.32, r);
+		float seam = shape == 3 ? 0.0 : smoothstep(0.045, 0.015, abs(r * sin(a - la + (a > la ? -0.3926991 : 0.3926991))));
+		cut = max(cut, seam);
+		slope = vec2(cos(la + 1.57), sin(la + 1.57)) * (fract((loc.y + loc.x * 0.42) / 0.40) - 0.5) * 0.9;
+		dark = 0.86;
+		base = mix(vec3(0.20, 0.185, 0.165) * (0.6 + 0.8 * fl.b), vec3(0.012), cut * 0.9);
+		base += vec3(0.13, 0.12, 0.10) * smoothstep(0.62, 0.85, fl.g) * (1.0 - cut) * grown;
+		rough = 0.88;
+		glow = cut * (0.42 + 0.6 * surge);
+		heart = cut * surge * 0.3;
+	} else if (mode == 14) {
+		// 쌓인 재: 부드러운 잿더미가 밀려와 덮이고, 밑에 남은 불씨가 숨 쉰다
+		float soft = textureLod(flow_tex, uv * 0.45 + vec2(TIME * 0.006, 0.0), 2.5).g;
+		float fine = textureLod(flow_tex, uv * 2.6, 0.0).b;
+		vec2 q = w * 2.3;
+		vec2 id = floor(q);
+		float hs = fract(sin(dot(id, vec2(127.1, 311.7)) + seed) * 437.5);
+		vec2 c = fract(q) - 0.5 - (vec2(hs, fract(hs * 31.0)) - 0.5) * 0.6;
+		float coal = smoothstep(0.13, 0.02, length(c)) * step(0.62, hs) * (0.55 + 0.45 * sin(TIME * 2.6 + hs * 40.0));
+		slope = vec2(soft - 0.5, textureLod(flow_tex, uv * 0.45 + 0.31, 2.5).g - 0.5) * 1.1 + (fine - 0.5) * 0.35;
+		dark = 0.88 * smoothstep(-0.02, 0.16, de);
+		base = mix(vec3(0.085, 0.080, 0.078), vec3(0.27, 0.26, 0.25), smoothstep(0.30, 0.72, soft * 0.8 + fine * 0.2));
+		rough = 1.0;
+		glow = coal * 0.85 + smoothstep(0.44, 0.34, soft) * (0.08 + 0.42 * surge) * smoothstep(0.30, 0.72, fine);
+		heart = coal * 0.35 + smoothstep(0.38, 0.30, soft) * smoothstep(0.45, 0.8, fine) * surge * 0.25;
+	} else if (mode == 15) {
+		// 들리는 돌판: 반듯하게 다듬은 돌이 줄눈을 따라 하나씩 기울어 들린다
+		vec2 q = vec2(lp.x / 0.92, lp.y / 0.58);
+		q.x += step(1.0, mod(floor(q.y), 2.0)) * 0.5;
+		vec2 id = floor(q);
+		vec2 f = fract(q);
+		float hs = fract(sin(dot(id, vec2(12.99, 78.23)) + seed) * 43.7);
+		float up_k = smoothstep(0.0, 0.2, full * 1.15 - along((id + 0.5) * vec2(0.92, 0.58)));
+		vec2 ed = min(f, 1.0 - f) * vec2(0.92, 0.58);
+		float gap = smoothstep(0.022 + 0.045 * up_k * (0.4 + 0.6 * hs), 0.004, min(ed.x, ed.y));
+		slope = (vec2(hs, fract(hs * 57.0)) - 0.5) * 1.5 * up_k + (vec2(fl.g, fl.b) - 0.5) * 0.4;
+		dark = 0.84;
+		base = mix(vec3(0.115, 0.108, 0.100) * (0.45 + 0.6 * hs + 0.9 * fl.b * fl.g * 2.0), vec3(0.008), gap);
+		rough = 0.82;
+		glow = gap * (0.55 + 0.6 * surge) * (0.4 + 0.6 * up_k);
+		heart = gap * surge * 0.35;
+	} else if (mode == 16) {
+		// 그물: 젖은 밧줄이 마름모로 엮여 퍼지고, 매듭마다 물이 맺힌다
+		vec2 q = vec2(lp.x + lp.y, lp.x - lp.y) / 0.78 + (textureLod(flow_tex, uv * 0.6, 3.0).gb - 0.5) * 0.7;
+		vec2 f = abs(fract(q) - 0.5);
+		vec2 dl = (0.5 - f) * 0.55;
+		float rope = max(smoothstep(0.050, 0.026, dl.x), smoothstep(0.050, 0.026, dl.y));
+		float knot = smoothstep(0.115, 0.07, length(dl));
+		float twist = 0.5 + 0.5 * sin((lp.x * (dl.x < dl.y ? -1.0 : 1.0) + lp.y) * 60.0);
+		rope = max(rope, knot) * smoothstep(0.0, 0.08, front);
+		slope = vec2(dl.x - dl.y, dl.x + dl.y) * rope * 2.2;
+		dark = 0.46 + 0.46 * rope;
+		base = mix(soil * 0.35, vec3(0.30, 0.235, 0.15) * (0.55 + 0.6 * twist), rope);
+		rough = mix(0.35, 0.8, rope);
+		glow = (1.0 - rope) * smoothstep(0.115, 0.05, min(dl.x, dl.y)) * (0.30 + 0.75 * surge);
+		heart = knot * surge * 0.5;
 	} else {
 		// 돋는 결정: 서리처럼 각진 면이 번지고 모서리가 빛난다
 		vec4 a = texture(crystal_tex, uv);

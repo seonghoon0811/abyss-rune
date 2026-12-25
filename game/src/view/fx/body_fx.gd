@@ -58,6 +58,7 @@ const MAX_RAYS := 4
 var vfx: VfxKit
 var fx: CombatFx
 var boss: BossFx
+var splat: SplatFx                      ## 그 적이 지닌 것이 튄다(g1.3.786)
 var blow: BlowFx                        ## 몸으로 치는 힘: 궤적·파편·무게(g1.3.473)
 
 var _now := 0.0
@@ -76,6 +77,8 @@ func setup(views: Dictionary) -> void:
 	blow.fx = fx
 	blow.stone = boss._mats["rock"]
 	add_child(blow)
+	splat = SplatFx.new()
+	add_child(splat)
 	var st := SurfaceTool.new()   # x 0~1, y -0.5~0.5
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for q: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
@@ -268,6 +271,21 @@ func strike(v: EnemyView, o: Dictionary) -> float:
 	var shape := str(o["shape"])
 	if what in GROW and shape == "circle":
 		boss._pillar(at, r * 0.5, 4.6, col, 0.42)
+	if o.has("ground") and TelegraphFx.matter_of(what) == "earth":   # 흰 별 대신 제 것이 튄다: 여왕벌은 밀랍과 꿀, 촛농 사제는 촛농
+		var kind := str(o["ground"])
+		if shape == "line" or shape == "cone":
+			var ln := float(o.get("length", 5.0))
+			for i in 3:
+				splat.burst(kind, at + fwd * ln * (0.22 + 0.29 * float(i)), float(o.get("width", 1.6)) * 0.5 if shape == "line" else ln * 0.22 * float(i + 1) * 0.6, fx.impact, fwd * 0.7)
+		elif shape == "ring":
+			var mid := lerpf(float(o.get("r0", 0.0)), r, 0.6)
+			for i in 3:
+				var a := fwd.rotated(Vector3.UP, TAU * float(i) / 3.0)
+				splat.burst(kind, at + a * mid, 1.2, fx.impact, a * 0.6)
+		else:
+			splat.burst(kind, at, r, fx.impact)
+		vfx.light(at + Vector3(0, 1.0, 0), Color(1.0, 0.72, 0.46), 2.2, 3.0 + r * 1.3, 0.26)
+		return clampf(0.16 + 0.05 * r, 0.16, 0.4)
 	if what in BLOW and shape != "line":
 		var big := clampf(r / 3.0, 0.8, 1.8)
 		if shape == "ring":

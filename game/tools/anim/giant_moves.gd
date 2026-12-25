@@ -32,7 +32,7 @@ const STAND := {"up": -0.04, "fwd": -0.02, "side": 0.0, "lean": 12.0, "yaw": 0.0
 	"hl": [0.34, -0.28, 0.14], "hr": [-0.34, -0.28, 0.14], "gl": [0.3, 0.2, 0.5], "gr": [-0.3, 0.2, 0.5],
 	"fl": [0.0, 0.0, 0.1], "fr": [0.0, 0.0, -0.08], "two": 0.0, "spin": 0.0, "feet": 0.0, "haft": 0.36, "spike": 0.0, "tr": [0, 0, 0], "th": [0, 1, 0], "sn": [0, 0, 0], "su": [0, 1, 0], "ml": [0, 0, 0], "mh": [1, 0, 0], "bl": [0, 0, 0], "bh": [0, 1, 0]}
 
-const SETS := [preload("res://tools/anim/hold_clips.gd"), preload("res://tools/anim/post_clips.gd"), preload("res://tools/anim/cis_clips.gd"), preload("res://tools/anim/hama_clips.gd"), preload("res://tools/anim/glim_clips.gd"), preload("res://tools/anim/land_clips.gd"), preload("res://tools/anim/bargon_clips.gd"), preload("res://tools/anim/ice_clips.gd"), preload("res://tools/anim/giant_clips.gd"), preload("res://tools/anim/morc_clips.gd"), preload("res://tools/anim/colossus_clips.gd"), preload("res://tools/anim/plinth_clips.gd"), preload("res://tools/anim/lord_clips.gd"), preload("res://tools/anim/priest_clips.gd"), preload("res://tools/anim/kinan_clips.gd"), preload("res://tools/anim/keeper_clips.gd"), preload("res://tools/anim/gate_clips.gd"), preload("res://tools/anim/foe_clips.gd"), preload("res://tools/anim/weapon_clips.gd"), preload("res://tools/anim/rune_clips.gd"), preload("res://tools/anim/levy_clips.gd"), preload("res://tools/anim/levy_head_clips.gd"), preload("res://tools/anim/own_clips.gd"), preload("res://tools/anim/own_clips_b.gd"), preload("res://tools/anim/own_clips_c.gd"), preload("res://tools/anim/own_clips_d.gd"), preload("res://tools/anim/forest_clips.gd"), preload("res://tools/anim/chain_clips.gd"), preload("res://tools/anim/quench_clips.gd"), preload("res://tools/anim/oslan_clips.gd"), preload("res://tools/anim/crown_clips.gd")]
+const SETS := [preload("res://tools/anim/hold_clips.gd"), preload("res://tools/anim/post_clips.gd"), preload("res://tools/anim/cis_clips.gd"), preload("res://tools/anim/hama_clips.gd"), preload("res://tools/anim/glim_clips.gd"), preload("res://tools/anim/land_clips.gd"), preload("res://tools/anim/bargon_clips.gd"), preload("res://tools/anim/ice_clips.gd"), preload("res://tools/anim/giant_clips.gd"), preload("res://tools/anim/morc_clips.gd"), preload("res://tools/anim/colossus_clips.gd"), preload("res://tools/anim/plinth_clips.gd"), preload("res://tools/anim/lord_clips.gd"), preload("res://tools/anim/priest_clips.gd"), preload("res://tools/anim/kinan_clips.gd"), preload("res://tools/anim/keeper_clips.gd"), preload("res://tools/anim/gate_clips.gd"), preload("res://tools/anim/foe_clips.gd"), preload("res://tools/anim/weapon_clips.gd"), preload("res://tools/anim/rune_clips.gd"), preload("res://tools/anim/levy_clips.gd"), preload("res://tools/anim/levy_head_clips.gd"), preload("res://tools/anim/own_clips.gd"), preload("res://tools/anim/own_clips_b.gd"), preload("res://tools/anim/own_clips_c.gd"), preload("res://tools/anim/own_clips_d.gd"), preload("res://tools/anim/forest_clips.gd"), preload("res://tools/anim/chain_clips.gd"), preload("res://tools/anim/quench_clips.gd"), preload("res://tools/anim/oslan_clips.gd"), preload("res://tools/anim/crown_clips.gd"), preload("res://tools/anim/last_clips.gd")]
 ## 드랄의 문짝이 쉬는 자세에서 보는 쪽(앞면)과 위(mh_foes.py의 SHIELD_N·SHIELD_U를 Godot 축으로)
 const GATE_N := Vector3(0.84, 0.45, 0.30)
 const GATE_U := Vector3(-0.54, 0.68, 0.49)
@@ -46,6 +46,7 @@ var _lp: Array[Vector3] = []
 var _g: Array[Transform3D] = []
 var _rest: Array[Transform3D] = []
 var _b := {}
+var _ground := Vector2.ZERO   ## 이 동작이 쥔 자루의 뒤·앞 길이(ground), 없으면 0
 var _want := {}   ## 이번 자세가 발목을 두려던 자리(foot_l·foot_r)
 
 
@@ -118,6 +119,8 @@ func _put(a: Animation, t: float) -> void:
 
 func _bake(c: Dictionary, path: String, nm: String) -> Animation:
 	var keys := _fill(c["keys"], c.get("from", {}))
+	var gr: Array = c.get("ground", [0.0, 0.0])
+	_ground = Vector2(float(gr[0]), float(gr[1]))
 	var length := float((keys[keys.size() - 1] as Dictionary)["t"])
 	var alive := bool(c.get("breathe", false))
 	var still := alive and keys.size() == 2   # 서 있기: 숨 두 번에 무게를 한 번 옮긴다
@@ -760,6 +763,19 @@ func _pose(k: Dictionary, fist: float) -> float:
 		var sg := 1.0 if s == "l" else -1.0
 		# 팔: 어깨도 손을 따라 조금 든다
 		var goal := (c0 + cq * (k["h" + s] as Vector3)).lerp(k["g" + s] as Vector3, float(k["w" + s]))
+		if s == "r" and _ground != Vector2.ZERO:   # 쓰러지는 몸(g1.3.784): 손은 땅 위에, 자루는 양 끝이 땅에 닿는 데까지만 기운다
+			goal.y = maxf(goal.y, 0.08)
+			if tool_dir.length_squared() > 0.01:
+				var len := tool_dir.length()
+				var d := tool_dir / len
+				var y := clampf(d.y, -minf((goal.y - 0.05) / maxf(_ground.y, 0.05), 1.0), minf((goal.y - 0.05) / maxf(_ground.x, 0.05), 1.0))
+				if y != d.y:
+					var flat := Vector3(d.x, 0.0, d.z)
+					if flat.length_squared() < 0.02:   # 곧추선 자루는 앞으로 눕는다
+						flat = Quaternion(Vector3.UP, deg_to_rad(float(k["yaw"]) + float(k["turn"]))) * Vector3(-0.25, 0.0, 1.0)
+					var laid := flat.normalized() * sqrt(maxf(1.0 - y * y, 0.0)) + Vector3.UP * y
+					grip = Quaternion(d, laid) * grip
+					tool_dir = laid * len
 		if s == "l" and float(k["two"]) > 0.0:
 			goal = goal.lerp(_g[_b["hand_r"]].origin - tool_dir.normalized() * float(k["haft"]), float(k["two"]))
 		var cl: int = _b["clavicle_" + s]
