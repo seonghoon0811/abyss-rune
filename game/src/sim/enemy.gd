@@ -148,6 +148,7 @@ var dead_t: float = 0.0
 var loose := false
 var _flee := Vector2.INF
 const LOOSE_KNEEL := 1.3
+const LAST_TIME := 4.6   ## 이름 있는 적: 마지막 몸짓(길게 2.8초)과 부서짐이 끝날 때까지(g1.3.784)
 const LOOSE_TIME := 9.0
 var state_t: float = 0.0        ## 지금 상태로 들어온 뒤 지난 시간
 var cd_t: float = 0.0
@@ -2228,3 +2229,8 @@ func separate(other: Entity, strength: float) -> void:
 		return
 	var l := sqrt(l2)
 	pos += d / l * (min_d - l) * strength   # 걷는 곳 검사는 World가 한다(밀린 자리가 벽이면 되돌림)
+
+
+## 쓰러진 몸이 자리에 남는 시간(초).
+func body_time() -> float:
+	return LOOSE_TIME if loose else LAST_TIME if rank == "named" else 3.0

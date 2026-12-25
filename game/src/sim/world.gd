@@ -4112,10 +4112,10 @@ func _tick_enemies() -> void:
 	_tick_enemy_pending()
 	_separate_enemies()
 	_give_room(dt)
-	# 죽은 몸은 3초 뒤 치운다
+	# 죽은 몸은 부서지고 나서 치운다
 	for i in range(active.size() - 1, -1, -1):
 		var e := active[i]
-		if e.state == Enemy.State.DEAD and e.respawn < 0.0 and e.dead_t > (Enemy.LOOSE_TIME if e.loose else 3.0):
+		if e.state == Enemy.State.DEAD and e.respawn < 0.0 and e.dead_t > e.body_time():
 			e.alive = false
 			_by_id.erase(e.id)
 			enemies.erase(e)
