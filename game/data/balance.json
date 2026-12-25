@@ -52101,7 +52101,7 @@
         "name": "불씨를 삼킨 자",
         "kind": "brute",
         "tier": "mid",
-        "hp_k": 1.1,
+        "hp_k": 1.2,
         "moves": [
           "lash3",
           "smash_s",
@@ -52364,7 +52364,7 @@
         "name": "돌을 못다 깎은 무그",
         "kind": "brute",
         "tier": "mid",
-        "hp_k": 1.2,
+        "hp_k": 1.25,
         "moves": [
           "chisel3",
           "boulder",
@@ -52638,7 +52638,7 @@
         "name": "우리 스물여섯",
         "kind": "brute",
         "tier": "mid",
-        "hp_k": 1.25,
+        "hp_k": 1.3,
         "moves": [
           "nm_swing2",
           "many_hands",
@@ -55291,7 +55291,7 @@
           "order_fold",
           "bw_call_up"
         ],
-        "hp_k": 0.62,
+        "hp_k": 0.55,
         "guard": {
           "arc": 100,
           "k": 0.5
@@ -55392,7 +55392,7 @@
           "harok_all",
           "bw_last_bell"
         ],
-        "hp_k": 0.8,
+        "hp_k": 0.65,
         "guard": {
           "arc": 100,
           "k": 0.5
