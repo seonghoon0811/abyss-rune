@@ -413,7 +413,7 @@ func test_act1_crypt_quest() -> void:
 	check(q.frags().is_empty(), "조각 칸은 아직 안 보인다")
 	_go(w, "reader")
 	var evs := _run(w, 60.0)
-	check(_of(evs, &"quest_line").size() == 6 and w.flags.has("m04_ask"), "책상 앞의 말 %d" % _of(evs, &"quest_line").size())
+	check(_lines_in(evs, "m04_desk") == 6 and w.flags.has("m04_ask"), "책상 앞의 말 %d" % _lines_in(evs, "m04_desk"))
 	check(q.todo() == "지하 묘소로 내려가기" and q.target_pos() != Vector2.INF, "묘소로 가는 길")
 	w.load_map("dungeon_01")
 	_go(w, "back", Vector2(1.6, 0.4))

@@ -219,7 +219,7 @@ def camp_night(m):
             raise SystemExit('야영지에 없는 사람 ' + talk)
         d = _person(s, src['body'], anim, at, (-4.6, -14.0), block=False, name=name, after=on, talk=talk); d.update(src); _wild(d)
     src = next({k: v for k, v in p.items() if k in ('body', 'tint', 'coat', 'look', 'size', 'wear', 'dressed', 'h')} for p in s.props if p.get('talk') == 'freed_one')
-    d = _person(s, src['body'], 'idle', gate, (-4.6, -14.0), block=False, name='보리', after='m14_haron&!q_m14', talk='bori_gate'); d.update(src); _wild(d)
+    d = _person(s, src['body'], 'idle', (-4.4, -17.2), (-4.6, -14.0), block=False, name='보리', after='m14_haron&!q_m14', talk='bori_gate'); d.update(src); _wild(d)
     d = _person(s, src['body'], 'idle', gate, (-4, -30), block=False, name='보리', routine=['look_around'], after='q_m14', talk='bori_gate'); d.update(src); _wild(d)
     for i, (x, y) in enumerate(((-9.4, -13.0), (-8.6, -10.6), (-3.0, -9.4), (.8, -11.6), (-5.6, -9.4))):
         d = _person(s, BODY[(i * 3 + 1) % 10], ('tired', 'fold_arms', 'idle')[i % 3], (x, y), (-4.6, -14.0), block=False, name='야영지 사람', tint=WORN[i % 6], phase=round(i * .4, 2), after=on); _wild(d)

@@ -567,7 +567,7 @@
   },
   "q_m05a": {
    "title": "빛이 따라오는 숲",
-   "xp": 13500,
+   "xp": 12000,
    "shards": 100,
    "maps": [
     "ash_01",
@@ -693,8 +693,8 @@
   },
   "q_m05c": {
    "title": "사슬 왕의 장부",
-   "xp": 16500,
-   "shards": 130,
+   "xp": 18000,
+   "shards": 120,
    "maps": [
     "ash_01",
     "chain_01",
@@ -776,8 +776,8 @@
   },
   "q_m05d": {
    "title": "관문의 불",
-   "xp": 17000,
-   "shards": 140,
+   "xp": 19500,
+   "shards": 130,
    "maps": [
     "ash_01",
     "ash_11"
@@ -829,8 +829,8 @@
   },
   "q_m05e": {
    "title": "왕관 없는 사람들",
-   "xp": 18500,
-   "shards": 150,
+   "xp": 15700,
+   "shards": 130,
    "maps": [
     "ash_01",
     "hama_01"
@@ -902,8 +902,8 @@
   },
   "q_m05f": {
    "title": "꺼진 등탑의 불",
-   "xp": 20000,
-   "shards": 160,
+   "xp": 16900,
+   "shards": 140,
    "maps": [
     "hama_01",
     "hama_02",
@@ -985,8 +985,8 @@
   },
   "q_m06": {
    "title": "스스로 왕이 된 자",
-   "xp": 24000,
-   "shards": 220,
+   "xp": 18100,
+   "shards": 150,
    "maps": [
     "hama_06",
     "cathedral_01",
@@ -1081,8 +1081,8 @@
   },
   "q_m07": {
    "title": "종 아래의 문",
-   "xp": 26000,
-   "shards": 240,
+   "xp": 18700,
+   "shards": 150,
    "maps": [
     "cathedral_01",
     "cathedral_03",
@@ -1143,8 +1143,8 @@
   },
   "q_m07b": {
    "title": "내려가는 빛",
-   "xp": 12000,
-   "shards": 120,
+   "xp": 19200,
+   "shards": 155,
    "maps": [
     "ash_01",
     "cathedral_04"
@@ -1189,8 +1189,8 @@
   },
   "q_m08": {
    "title": "아직 켜진 등불",
-   "xp": 26500,
-   "shards": 250,
+   "xp": 22900,
+   "shards": 160,
    "maps": [
     "glim_01",
     "glim_02",
@@ -1243,8 +1243,8 @@
   },
   "q_m09": {
    "title": "명령만 남은 요새",
-   "xp": 28000,
-   "shards": 265,
+   "xp": 24200,
+   "shards": 170,
    "maps": [
     "glim_02",
     "fort_01"
@@ -1303,8 +1303,8 @@
   },
   "q_m10a": {
    "title": "등불로 가는 물길",
-   "xp": 29500,
-   "shards": 270,
+   "xp": 25500,
+   "shards": 175,
    "maps": [
     "glim_02",
     "aqueduct_01"
@@ -1363,8 +1363,8 @@
   },
   "q_m10b": {
    "title": "등불을 끄러 오는 자들",
-   "xp": 29500,
-   "shards": 270,
+   "xp": 25500,
+   "shards": 175,
    "maps": [
     "glim_02",
     "shrine_01",
@@ -1431,8 +1431,8 @@
   },
   "q_m10c": {
    "title": "잔광의 밤",
-   "xp": 32000,
-   "shards": 290,
+   "xp": 27700,
+   "shards": 190,
    "maps": [
     "glim_02"
    ],
@@ -4171,7 +4171,7 @@
   "s06_ask": {
    "quest": "q_s06a",
    "map": "ash_01",
-   "need": "flag:q_m04&!flag:elda_down&!flag:q_s06a",
+   "need": "flag:m04_ask&!flag:elda_down&!flag:q_s06a",
    "at": "reader",
    "r": 4.5,
    "fold": 15,
@@ -4183,7 +4183,13 @@
     ],
     [
      "reader",
-     "그날 묻혀 있던 사람만 일어난 거라고 했잖아요. 그런데 이 관은 여섯 해 전 거예요. 그럼 안 일어나야 맞거든요."
+     "그날 묻혀 있던 사람만 일어난 거라고 했잖아요. 그런데 이 관은 여섯 해 전 거예요. 그럼 안 일어나야 맞거든요.",
+     "flag:q_m04"
+    ],
+    [
+     "reader",
+     "여섯 해 전에 묻은 관이에요. 묻힌 지 오래된 순서로 일어나는 거라면, 아직 멀쩡해야 맞거든요. 묘소에 가시는 길이면 같이 좀 봐 주세요.",
+     "!flag:q_m04"
     ],
     [
      "sera",
@@ -4237,7 +4243,7 @@
   "s10_ask": {
    "quest": "q_s10a",
    "map": "ash_01",
-   "need": "flag:q_m04&!flag:s10_sound&!flag:q_s10a",
+   "need": "flag:m04_ask&!flag:s10_sound&!flag:q_s10a",
    "at": "masked",
    "r": 4.5,
    "fold": 13,
@@ -5101,7 +5107,7 @@
   "s04_ask": {
    "quest": "q_s04",
    "map": "ash_01",
-   "need": "flag:m05b_told&!flag:q_s04",
+   "need": "flag:m05b_ask&freed:z9&!flag:q_s04",
    "at": "freed_miner",
    "r": 5,
    "fold": 13,
@@ -12718,7 +12724,7 @@
    "title": "엘다의 발자국",
    "giver": "reader",
    "end": "reader",
-   "need": "flag:q_m04",
+   "need": "flag:m04_ask",
    "open": "s06_ask",
    "steps": [
     {
@@ -12742,7 +12748,7 @@
    "title": "가면의 외상",
    "giver": "masked",
    "end": "masked",
-   "need": "flag:q_m04",
+   "need": "flag:m04_ask",
    "open": "s10_ask",
    "steps": [
     {
@@ -13246,7 +13252,7 @@
    "title": "다 아는 얼굴",
    "giver": "freed_miner",
    "end": "freed_miner",
-   "need": "flag:m05b_told",
+   "need": "flag:m05b_ask&freed:z9",
    "open": "s04_ask",
    "steps": [
     {

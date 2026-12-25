@@ -37,7 +37,7 @@ func _stand(w: World, who: String) -> void:
 
 ## 부탁을 차례대로 from번째부터 to번째 앞까지 끝까지 해 본다.
 func run_favors(from: int, to: int) -> void:
-	var before := {"q_s01": ["m03_sat", "item_seed"], "q_s08": ["q_m02b"], "q_s07": ["q_m03"], "q_s06a": ["q_m04"], "q_s10a": ["q_m04"], "q_l01": ["pro_woke", "q_m04"], "q_l02": ["q_l01"], "q_l03": ["q_m03b", "q_l01", "monastery_01/m_pilgrim_cage"], "q_l04": ["q_l02", "pro_woke"], "q_s05": ["q_m05b"], "q_c03": ["q_s21", "c1_mag", "q_m05b"], "q_s04": ["q_m05b", "m05b_told"], "q_s11a": ["item_frost"], "q_s27": ["q_m05a", "later:q_m05a"], "q_s28": ["q_m05b", "m05c_burn", "q_m05c", "later:q_m05c"], "q_s29": ["q_m05b", "m05c_burn", "q_m05c", "later:q_m05c", "settled:singer_rian"]}
+	var before := {"q_s01": ["m03_sat", "item_seed"], "q_s08": ["q_m02b"], "q_s07": ["q_m03"], "q_s06a": ["m04_ask", "q_m04"], "q_s10a": ["m04_ask", "q_m04"], "q_l01": ["pro_woke", "q_m04"], "q_l02": ["q_l01"], "q_l03": ["q_m03b", "q_l01", "monastery_01/m_pilgrim_cage"], "q_l04": ["q_l02", "pro_woke"], "q_s05": ["q_m05b"], "q_c03": ["q_s21", "c1_mag", "q_m05b"], "q_s04": ["m05b_ask", "q_m05b", "m05b_told"], "q_s11a": ["item_frost"], "q_s27": ["q_m05a", "later:q_m05a"], "q_s28": ["q_m05b", "m05c_burn", "q_m05c", "later:q_m05c"], "q_s29": ["q_m05b", "m05c_burn", "q_m05c", "later:q_m05c", "settled:singer_rian"]}
 	var people_on := ["z8", "z9", "z10", "m03_free", "m03_in", "m03_sat"]   # 야영지에 와 있는 사람들
 	var all: Array = (default_data().quests["favors"] as Array).filter(func(f: Dictionary) -> bool: return f.has("title"))
 	for f: Dictionary in all.slice(from, to):
@@ -81,8 +81,9 @@ func run_favors(from: int, to: int) -> void:
 		check(w.flags.has(flag), "%s: 돌아가 말하면 끝난다" % flag)
 		check(w.quests.favor_state(f) == "", "%s: 목록에서 사라짐" % flag)
 		check(g.shards > had, "%s: 빛 조각을 받음" % flag)
-		check(g.bag_size() == bag + (5 if flag == "q_s01" else 0), "%s: 짐 칸 %d" % [flag, g.bag_size()])
-		check((w.player.light_cap > cap + 1.0) == (flag == "q_s02"), "%s: 숨등 %d" % [flag, roundi(w.player.light_cap)])
+		var pay: Dictionary = (w.data.settlements["solved"] as Dictionary).get(flag, {})
+		check(g.bag_size() == bag + int(pay.get("bag", 0)), "%s: 짐 칸 %d" % [flag, g.bag_size()])
+		check((w.player.light_cap > cap + 1.0) == (float(pay.get("cap", 0.0)) > 0.0), "%s: 숨등 %d" % [flag, roundi(w.player.light_cap)])
 		check(not w.flags.has("later:" + flag), "%s: 뒷이야기는 바로 안 나옴" % flag)
 		w.places.advance()
 		check(w.flags.has("later:" + flag), "%s: 야영지에 다녀오면 뒷이야기" % flag)
