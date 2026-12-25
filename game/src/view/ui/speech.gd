@@ -50,7 +50,18 @@ func tick(dt: float) -> void:
 	if view.map_view.inter_view != null:
 		var who := str(_line.get("who", ""))
 		view.map_view.inter_view.speaking = who if who != "" else str(view.map_view.saying().get("talk", ""))
+	_clear_view()
 	queue_redraw()
+
+
+## 이야기를 하는 사람이 벽이나 지붕 뒤에 있으면 그 둘레를 뚫어 보인다(말풍선 꼬리가 벽만 가리키던 것).
+func _clear_view() -> void:
+	var who := str(_line.get("who", ""))
+	var head := view.speaker_head(who) if not who in ["", "-", "hero"] and not world.tale.black else Vector3.INF
+	if head == Vector3.INF:
+		RenderingServer.global_shader_parameter_set(&"speaker_pos", Vector4(0, -1000, 0, 0))
+	else:
+		RenderingServer.global_shader_parameter_set(&"speaker_pos", Vector4(head.x, head.y - 0.9, head.z, _a))
 
 
 func _draw() -> void:

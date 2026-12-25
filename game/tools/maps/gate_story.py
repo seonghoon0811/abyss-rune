@@ -22,13 +22,13 @@ def camp(m):
     # 불이 이어진 뒤: 북문 안팎에 짐 부린 노새와 자루가 늘어선다
     on = 'm05d_lit'
     _person(s, 'npc_m2', 'idle', (-3.0, -19.6), (-1.4, -16.6), block=False, name='리오르', tint=TEAL, routine=['look_around'], after=on, talk='lior_grain')
-    k = _person(s, 'npc_coat_m', 'idle', (.6, -18.2), (-1.4, -16.6), block=False, name='등 고치는 남자', look=[.9, .84, .8, .3, .27, .25], after='m05d_lit&!later:q_m05d', talk='kinan_gate')
+    k = _person(s, 'npc_coat_m', 'idle', (-1.4, -18.6), (-1.4, -16.6), block=False, name='등 고치는 남자', look=[.9, .84, .8, .3, .27, .25], after='m05d_lit&!later:q_m05d', talk='kinan_gate')
     k['walks'] = [dict(on='q_m05d', path=[[-1.6, -21.6], [-3.6, -26.4], [-4.2, -34.0], [-8.0, -52.0]], gone=True)]
     on = 'm05d_lit&!later:q_m05d'
     _person(s, 'npc_m', 'idle', (-8.2, -30.6), (-9.6, -32.4), block=False, name='하벨', tint=STRAW, size=.95, routine=['look_around'], after=on, talk='habel_grain')
     for x, y, yaw in ((-9.8, -32.6, 200), (-12.4, -34.0, 165), (.8, -32.4, 150), (3.4, -34.2, 190), (-7.6, -37.6, 175), (1.6, -38.0, 205)):
         s.props.append(dict(m='animal', kind='mule', at=[x, y], yaw=yaw, r=.42, h=1.6, after=on))
-    for i, (body, anim, x, y, tx, ty, line) in enumerate((('npc_m4', 'crouch', -8.0, -24.4, -7.2, -24.9, ['보리랑 콩이에요. 이만큼 쌓인 거 처음 봐요.']), ('npc_f2', 'idle', .6, -28.6, .8, -32, ['뒷발 쪽으로 가지 마세요. 차요.']), ('npc_m3', 'tired', -11.4, -31.4, -12.4, -34, None))):
+    for i, (body, anim, x, y, tx, ty, line) in enumerate((('npc_m4', 'crouch', -8.0, -24.4, -7.2, -24.9, ['보리랑 콩이에요. 이만큼 쌓인 거 처음 봐요.']), ('npc_f2', 'idle', -1.0, -31.2, .8, -32, ['뒷발 쪽으로 가지 마세요. 차요.']), ('npc_m3', 'tired', -11.4, -31.4, -12.4, -34, None))):
         _person(s, body, anim, (x, y), (tx, ty), block=False, name='짐 내리는 사람', tint=WORN[i], phase=i * .7, after=on, **({'lines': line} if line else {}))
     for x, y, yaw in ((-9.4, -24.4, 20), (-9.0, -25.6, 80), (-10.6, -25.0, 150)):
         s.put('sacks', (x, y), yaw, .6, .8, force=True, after='m05d_lit')

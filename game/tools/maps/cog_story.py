@@ -198,7 +198,7 @@ def camp_night(m):
             p['after'] = 'q_m08&!m14_kinan'
         if p.get('talk') == 'freed_one':
             p['until'] = 'm14_kinan'
-    d = _person(s, 'npc_f2', 'tired', (1.6, -19.0), gate, block=False, name='아린', after='m14_ask&!m14_kinan', talk='arin_gate', tint=WORN[1]); _wild(d)
+    d = _person(s, 'npc_f2', 'tired', (-1.3, -19.0), gate, block=False, name='아린', after='m14_ask&!m14_kinan', talk='arin_gate', tint=WORN[1]); _wild(d)
     # 초소 길: 부서진 등과 등 기둥에 기대앉은 하론
     post = (74.0, -21.0)
     _pack(s, 'm14_road', (92.0, -30.0), '초소 길에 모인 밤짐승', 'beasts', 'm14_kinan', [['beast_alpha', 'elite'], ['beast_alpha', 'elite'], ['rift_beast', 'elite'], ['beast', ''], ['beast', ''], ['beast', ''], ['beast', ''], ['beast', ''], ['beast', '']], lv=49)
@@ -221,10 +221,10 @@ def camp_night(m):
     src = next({k: v for k, v in p.items() if k in ('body', 'tint', 'coat', 'look', 'size', 'wear', 'dressed', 'h')} for p in s.props if p.get('talk') == 'freed_one')
     d = _person(s, src['body'], 'idle', (-4.4, -17.2), (-6.9, -13.6), block=False, name='보리', after='m14_haron&!q_m14', talk='bori_gate'); d.update(src); _wild(d)
     d = _person(s, src['body'], 'idle', gate, (-4, -30), block=False, name='보리', routine=['look_around'], after='q_m14', talk='bori_gate'); d.update(src); _wild(d)
-    for i, (x, y) in enumerate(((-9.4, -13.0), (-8.6, -10.6), (-3.0, -9.4), (.8, -11.6), (-5.6, -9.4))):
+    for i, (x, y) in enumerate(((-9.4, -13.0), (-8.6, -10.6), (-3.0, -9.4), (-1.6, -11.4), (-5.6, -9.4))):
         d = _person(s, BODY[(i * 3 + 1) % 10], ('tired', 'fold_arms', 'idle')[i % 3], (x, y), (-6.9, -13.6), block=False, name='야영지 사람', tint=WORN[i % 6], phase=round(i * .4, 2), after=on); _wild(d)
     # 남은 사람: 아린
-    d = _person(s, 'npc_f2', 'l_sg_gloom', (3.4, -15.6), (-1, -30), block=False, name='아린', after='q_m14', talk='arin_camp', tint=WORN[1]); _wild(d)
+    d = _person(s, 'npc_f2', 'l_sg_gloom', (-3.0, -13.8), (-1, -30), block=False, name='아린', after='q_m14', talk='arin_camp', tint=WORN[1]); _wild(d)
     # 대장간 바깥의 키 큰 아이
     d = _person(s, 'npc_child_m', 'crouch', (-27.6, -24.6), (-23.3, -21.5), block=False, name='키 큰 아이', tint=[.62, .72, .80], size=1.55, after='s11b_eye', talk='ice_child_home'); _wild(d)
 

@@ -375,7 +375,7 @@ def story_npcs(lamp=(27.0, -6.5), road=()):
                       walks=[dict(on='m03_in', path=[[-6.0, -12.6], [-9.2, -9.4]], face=200, anim='idle'),
                              dict(on='m03_sat', path=[[-13.0, -6.4], [-17.75, -3.4]], face=-168, anim='sit_ground')]))
     out[-1].update(talk_at=[-17.75, -3.4], talk_on='m03_sat', low=True)
-    out.append(walker('freed_two', 'npc_m4', 'look_around', (0.9, -15.6), (-1.4, -16.6), after='z8', phase=1.3, tint=[0.5, 0.48, 0.45],
+    out.append(walker('freed_two', 'npc_m4', 'look_around', (-1.5, -13.4), (-1.4, -16.6), after='z8', phase=1.3, tint=[0.5, 0.48, 0.45],
                       look=[0.84, 0.76, 0.7, 0.3, 0.28, 0.27], size=0.97, lines=['여기 문은 밤에도 지키네요. 안에서요.'],
                       walks=[dict(on='m03_in', path=[[-6.0, -13.4], [-12.6, -7.0], [-18.4, -1.9]], face=-136, anim='sit_ground')]))
     return out
