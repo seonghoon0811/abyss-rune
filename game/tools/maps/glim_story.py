@@ -29,10 +29,11 @@ def _boss(id, stand_in):
 
 
 def _named(s, id, at, name, faction, need, mobs, **kw):
+    need = '%s&!%s' % (need, id)     # 쓰러뜨린 뒤에는 다시 서지 않는다
     if isinstance(mobs, str):
         s.markers.append(dict(id=id, type='reward', reward='boss', at=[float(at[0]), float(at[1])], name=name, need=need, flag=id, **kw))
         return
-    s.markers.append(dict(id=id, type='reward', reward='named', at=[float(at[0]), float(at[1])], name=name, faction=faction, need='%s&!%s' % (need, id), flag=id, mobs=mobs, **kw))
+    s.markers.append(dict(id=id, type='reward', reward='named', at=[float(at[0]), float(at[1])], name=name, faction=faction, need=need, flag=id, mobs=mobs, **kw))
 
 
 def alley(m):
@@ -210,7 +211,7 @@ def sluice(m):
     s.find('m10a_chart', 'remains', (158.4, -387.6), '물 빠진 벽의 그림', text='도관의 흐름을 그린 그림이다. 화살표가 모두 아래에서 위로 간다. 맨 아래 칸에 「빛이 나오는 곳. 내려가지 말 것.」', look='none', verb='그림 살피기', flag='m10a_chart', after='m10a_lord', block=0, wide=1.0)
     # 막힌 물길(q_s24)
     _pack(s, 's24_pups', (-62.0, -48.0), '물길을 막은 새끼 짐승', 'beasts', 's24_ask', [['rift_beast', 'elite'], ['rift_beast', 'elite'], ['beast', ''], ['beast', ''], ['beast', ''], ['beast', ''], ['beast', ''], ['beast', ''], ['beast', '']])
-    s.put('kp_pipes', (-70.4, -56.2), 45, after='s24_ask'); s.put('mine_tools', (-67.6, -54.6), 30, after='s24_ask')
+    s.put('kp_pipes', (-70.4, -56.2), 45, after='s24_ask'); s.put('nm_w_tools', (-67.6, -54.6), 30, after='s24_ask')
     s.find('s24_bag', 'remains', (-66.8, -53.0), '일곱째 골목의 관', text='관의 구멍을 옷으로 막아 놓았다. 벽에 분필 글씨. 「일곱째에 열여덟. 문이 안 열림. 여기를 놓으면 앞의 여섯이 잠긴다.」 그 밑에 「꼬마가 두드린다. 대답하면 이리로 올 것이다. 하지 말 것.」', look='none', verb='살피기', flag='s24_bag', after='s24_pups', block=0, wide=.8)
 
 

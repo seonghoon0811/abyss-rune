@@ -1,54 +1,34 @@
-"""룬 글자 「살별」(꼬리를 끌며 떨어지는 별)의 새김 본: 모난 별 덩이 하나와 뒤로 휘는 꼬리 셋.
+"""룬 글자 「살별」의 새김 본: 룬 특색 스레드가 빚은 살별 룬(떨어지는 돌 하나, 깨진 앞면 속의 핵, 셋으로 쪼개진 꼬리)의
+꺼진 그림을 비석에 팔 수 있게 다듬는다.
 
-왕의 다리 비석이 이 글자를 준다(data/runes.json salbyeol). 전에는 아무 룬이나 새겨져 글과 돌이 달랐다.
+그림 그대로 파면 핵과 윗입술의 밝기가 같아 한 덩이로 붙고, 꼬리의 가는 홈은 흐려져 사라진다.
+그래서 핵 둘레의 어둠을 이어 주고 홈을 굵힌다. 왕의 다리 비석이 이 글자를 준다(data/runes.json salbyeol).
 
-    python3 tools/assets/comet_rune.py      # stele_runes/comet.png을 쓴다. 다음에 stele_kit.py comet
+    python3 tools/assets/comet_rune.py <룬 그림 512.png>      # stele_runes/comet.png을 쓴다. 다음에 stele_kit.py comet
 """
-import math
 import os
+import sys
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
-SIDE, FINE = 512, 4
-HEAD = (178, 338)                  # 별의 가운데(그림의 왼쪽 아래)
-ARMS = ((-84, 104), (6, 98), (98, 146), (184, 116))        # 끝의 각도, 길이
-WAIST = 52                         # 끝과 끝 사이 오목한 곳
-TAILS = ((-62, 26, 250, 17, -26), (-45, 34, 350, 22, 0), (-28, 26, 262, 17, 26))   # 나가는 각도, 시작 폭, 길이, 가운데 폭, 휨
-
-
-def spot(at, deg, far):
-    a = math.radians(deg)
-    return at[0] + math.cos(a) * far, at[1] + math.sin(a) * far
+CORE = (124, 302, 238, 390)        # 핵이 놓인 네모(그림 눈금)
+MOAT = 15                          # 핵을 두르는 골의 폭
+TALL = 224                         # 다른 룬의 본과 비슷한 눈금(stele_kit의 흐림이 이 크기에 맞다)
 
 
-def tail(deg, w0, length, w1, bend):
-    """별에서 떨어져 시작해 끝이 뾰족한 휜 조각. 양쪽 날을 돌려준다."""
-    ux, uy = math.cos(math.radians(deg)), math.sin(math.radians(deg))
-    left, mid, right = [], [], []
-    for k in range(25):
-        t = k / 24
-        far = 96 + length * t
-        side = bend * math.sin(t * math.pi * .5) ** 2 * 1.5
-        half = (w0 + (w1 - w0) * t) * (1 - t ** 3) * (.55 + .45 * min(1, t * 5))
-        x, y = HEAD[0] + ux * far - uy * side, HEAD[1] + uy * far + ux * side
-        left.append((x - uy * half, y + ux * half)), mid.append((x, y)), right.append((x + uy * half, y - ux * half))
-    return left, mid, right
-
-
-def main():
-    im = Image.new("LA", (SIDE * FINE,) * 2, (0, 0))
-    d = ImageDraw.Draw(im)
-    fill = lambda pts, luma: d.polygon([(x * FINE, y * FINE) for x, y in pts], fill=(luma, 255))
-    for k, (deg, far) in enumerate(ARMS):                      # 별: 팔마다 밝고 어두운 두 면
-        fill((HEAD, spot(HEAD, deg - 45, WAIST), spot(HEAD, deg, far)), 150 - 18 * k)
-        fill((HEAD, spot(HEAD, deg + 45, WAIST), spot(HEAD, deg, far)), 86 - 10 * k)
-    for one in TAILS:
-        left, mid, right = tail(*one)
-        fill(left + mid[::-1], 140), fill(right + mid[::-1], 80)
-    im = im.resize((SIDE, SIDE), Image.LANCZOS)
-    box = im.getchannel("A").getbbox()
-    im.crop(box).convert("RGBA").save(os.path.join(os.path.dirname(os.path.abspath(__file__)), "stele_runes", "comet.png"))
+def main(src):
+    im = Image.open(src).convert("RGBA")
+    *rgb, alpha = im.split()
+    luma = Image.merge("RGB", rgb).convert("L")
+    luma = ImageChops.darker(luma, luma.filter(ImageFilter.MinFilter(9)))        # 어두운 홈을 굵힌다
+    d = ImageDraw.Draw(luma)
+    a, b, c, e = CORE
+    d.ellipse((a - MOAT, b - MOAT, c + MOAT, e + MOAT), fill=0)
+    d.ellipse(CORE, fill=150)
+    out = Image.merge("RGBA", (luma, luma, luma, alpha)).crop(alpha.getbbox())
+    out = out.resize((round(out.width * TALL / out.height), TALL), Image.LANCZOS)
+    out.save(os.path.join(os.path.dirname(os.path.abspath(__file__)), "stele_runes", "comet.png"))
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1])

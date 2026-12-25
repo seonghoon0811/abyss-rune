@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/n_link_eater.png-6373a652cb6156c326d24c9cf6f6
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.92
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
