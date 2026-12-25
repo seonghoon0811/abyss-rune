@@ -55,9 +55,10 @@ ROOMS = {
     # 빵 굽는 이들: 관 곁에 밀가루 자루와 반죽하던 상
     ('tomb_01', 't2'): [[('lw_f_burst', 0, 0, 0), ('sacks', 1.8, .4, 0), ('lw_a_dishes', -1.4, 1.0, 0), ('tb_coffin', .4, 3.0, 0), ('lw_f_jars', 2.6, 2.2, 0)],
                         [('st_longtable', 0, 0, 0), ('lw_a_dishes', -.4, 1.6, 30), ('lw_a_stool', 1.4, 1.6, 0), ('lw_f_jars', -2.8, .6, 0), ('lw_f_burst', 3.2, .8, 40)]],
-    # 버섯밭지기: 거름과 채반이 무덤까지 따라왔다
-    ('tomb_01', 't3'): [[('lw_g_racks', 0, 0, 0), ('lw_g_compost', 2.8, .6, 0), ('nm_h_shovel', 1.2, 2.0, 0), ('lw_f_creel', -1.8, 1.4, 0)],
-                        [('lw_g_compost', 0, 0, 0), ('lw_g_compost', 2.4, 1.0, 80), ('lw_f_creel', -1.8, .8, 40), ('lw_t_shroud', .4, 3.2, 0)]],
+    # 버섯밭지기: 버섯 두둑이 무덤까지 따라왔다. 돌보는 이가 없어 관과 바닥으로 번졌다(두둑과 큰 버섯이 멀리서도 보여야 이름이 읽힌다)
+    ('tomb_01', 't3'): [[('gl_mushbed', 0, 0, 0), ('gl_mushbed', .4, 3.1, 0), ('big_shroom_b', -4.4, .6, 0), ('glow_shrooms', 3.9, 1.6, 40), ('nm_h_shovel', -2.4, 5.0, 0), ('glow_shrooms', -4.0, 3.4, 120)],
+                        [('tb_open', 0, 0, 0), ('big_shroom_a', 2.6, -.6, 0), ('glow_shrooms', -1.9, 1.4, 0), ('glow_shrooms', 1.2, 2.4, 80), ('gl_mushbed', -5.4, .6, 0), ('lw_f_creel', -3.4, 2.9, 40)],
+                        [('gl_mushbed', 0, 0, 0), ('lw_g_racks', 4.4, .4, 0), ('lw_g_compost', 3.6, 3.0, 0), ('glow_shrooms', -.6, 2.6, 200), ('big_shroom_b', -4.2, 1.2, 70), ('lw_f_creel', 1.4, 2.6, 0)]],
     # 왕이 손수 덮던 관: 덮을 천과 뚜껑을 옮기던 널
     ('tomb_01', 't4'): [[('lw_t_shroud', 0, 0, 0), ('lw_t_shroud', 0, 2.2, 4), ('lw_t_shroud', 0, 4.4, -3), ('nm_w_bedding', 2.4, 1.0, 0), ('crypt_candles', 2.2, 3.2, 0)],
                         [('tb_open', 0, 0, 0), ('lw_g_planks', 2.6, 1.6, 20), ('nm_w_tools', -1.8, 1.4, 0), ('crypt_candles', .2, 1.9, 0)]],
