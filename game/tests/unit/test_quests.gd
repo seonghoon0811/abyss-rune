@@ -36,6 +36,14 @@ func _mark(w: World, who: String) -> Dictionary:
 	return {}
 
 
+## 할 일·장면의 자리가 모두 그 지도에 있다. 게임을 켤 때는 이 검사로 지도를 열지 않는다(65장을 다 열어 메모리가 0.5GB 불었다).
+func test_places_are_on_maps() -> void:
+	var d := default_data()
+	check((d.get("_maps") as Dictionary).size() <= 3, "켤 때 여는 지도는 시작 지도뿐(실제 %d장)" % (d.get("_maps") as Dictionary).size())
+	for bad: String in Quests.check(d.quests, d, true):
+		check(false, bad)
+
+
 func test_act1_flow_from_start_to_first_lamp_and_letter() -> void:
 	var w := _world()
 	var q := w.quests
