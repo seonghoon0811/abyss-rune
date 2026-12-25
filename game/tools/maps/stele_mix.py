@@ -1,4 +1,4 @@
-"""룬 비석 나눠 섞기(g1.3.672): 같은 돌 하나가 200곳에 서던 것을 새긴 룬이 다른 일곱으로.
+"""룬 비석 나눠 섞기(g1.3.672): 같은 돌 하나가 200곳에 서던 것을 새긴 룬이 다른 여섯으로.
 
 가까이 선 비석끼리는 다른 것이 되게, 자리 차례대로 둘레 40m에서 가장 덜 쓴 것을 고른다. 모델 = tools/assets/stele_kit.py.
 
@@ -11,12 +11,13 @@ import os
 import sys
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'maps')
-KINDS = ['rune_stone'] + ['rune_stone_' + r for r in ('awaken', 'bladewind', 'burst', 'hunt', 'riposte', 'runelight')]
+KINDS = ['rune_stone'] + ['rune_stone_' + r for r in ('awaken', 'bladewind', 'hunt', 'riposte', 'runelight')]
+OLD = 'rune_stone_burst'                                      # 새기면 짐승 발자국으로 보여 뺀 것. 옛 지도에 남아 있으면 바꾼다
 NEAR = 40
 
 
 def put(m):
-    mine = sorted((p for p in m.get('props', []) if p['m'] in KINDS), key=lambda p: (p['at'][0], p['at'][1]))
+    mine = sorted((p for p in m.get('props', []) if p['m'] in KINDS or p['m'] == OLD), key=lambda p: (p['at'][0], p['at'][1]))
     used, done = collections.Counter(), []
     for p in mine:
         x, y = p['at'][:2]

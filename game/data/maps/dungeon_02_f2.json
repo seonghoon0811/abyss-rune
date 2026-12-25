@@ -1763,7 +1763,7 @@
    "h": 1.2
   },
   {
-   "m": "rune_stone_hunt",
+   "m": "rune_stone_riposte",
    "at": [
     30.7,
     20.79
@@ -2839,7 +2839,7 @@
    "yaw": 45
   },
   {
-   "m": "rune_stone_burst",
+   "m": "rune_stone_awaken",
    "at": [
     88.16,
     38.09

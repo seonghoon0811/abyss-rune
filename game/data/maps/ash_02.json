@@ -36488,7 +36488,7 @@
    "yaw": 70.0
   },
   {
-   "m": "rune_stone_runelight",
+   "m": "rune_stone_awaken",
    "at": [
     756.0,
     -122.4
@@ -36508,7 +36508,7 @@
    "h": 1.8
   },
   {
-   "m": "rune_stone_bladewind",
+   "m": "rune_stone",
    "at": [
     756.0,
     -111.6
@@ -41466,7 +41466,7 @@
    "yaw": 48.4
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_bladewind",
    "at": [
     1359.26,
     89.18
@@ -41544,7 +41544,7 @@
    "h": 1.0
   },
   {
-   "m": "rune_stone_awaken",
+   "m": "rune_stone_bladewind",
    "at": [
     1447.4,
     121.53
@@ -41737,7 +41737,7 @@
    "yaw": 0
   },
   {
-   "m": "rune_stone_runelight",
+   "m": "rune_stone_hunt",
    "at": [
     1472.33,
     124.17
@@ -41853,7 +41853,7 @@
    "h": 1.0
   },
   {
-   "m": "rune_stone_hunt",
+   "m": "rune_stone_riposte",
    "at": [
     1453.05,
     179.96
@@ -41913,7 +41913,7 @@
    "h": 1.0
   },
   {
-   "m": "rune_stone_riposte",
+   "m": "rune_stone",
    "at": [
     1457.62,
     159.99
@@ -41951,7 +41951,7 @@
    "yaw": 54.0
   },
   {
-   "m": "rune_stone_bladewind",
+   "m": "rune_stone_runelight",
    "at": [
     1371.45,
     114.89
@@ -41989,7 +41989,7 @@
    "yaw": 56.8
   },
   {
-   "m": "rune_stone_riposte",
+   "m": "rune_stone_awaken",
    "at": [
     1439.51,
     17.66
@@ -42121,7 +42121,7 @@
    "yaw": 74.0
   },
   {
-   "m": "rune_stone_hunt",
+   "m": "rune_stone_riposte",
    "at": [
     1435.33,
     6.91
@@ -42259,7 +42259,7 @@
    "yaw": 0
   },
   {
-   "m": "rune_stone_burst",
+   "m": "rune_stone_hunt",
    "at": [
     1392.61,
     183.98
@@ -42279,7 +42279,7 @@
    "h": 1.5
   },
   {
-   "m": "rune_stone_awaken",
+   "m": "rune_stone_riposte",
    "at": [
     1372.35,
     41.22
@@ -42579,7 +42579,7 @@
    "yaw": 67.4
   },
   {
-   "m": "rune_stone_bladewind",
+   "m": "rune_stone_hunt",
    "at": [
     1422.21,
     -80.09
@@ -42617,7 +42617,7 @@
    "yaw": 52.5
   },
   {
-   "m": "rune_stone_burst",
+   "m": "rune_stone_hunt",
    "at": [
     1353.44,
     156.31
@@ -42655,7 +42655,7 @@
    "yaw": 47.5
   },
   {
-   "m": "rune_stone_hunt",
+   "m": "rune_stone_awaken",
    "at": [
     1375.39,
     172.82
@@ -42848,7 +42848,7 @@
    "h": 1.0
   },
   {
-   "m": "rune_stone_riposte",
+   "m": "rune_stone_bladewind",
    "at": [
     1380.42,
     188.56
@@ -43018,7 +43018,7 @@
    "yaw": 0
   },
   {
-   "m": "rune_stone_hunt",
+   "m": "rune_stone_bladewind",
    "at": [
     1400.06,
     88.69
@@ -43299,7 +43299,7 @@
    "yaw": 55.3
   },
   {
-   "m": "rune_stone_burst",
+   "m": "rune_stone_hunt",
    "at": [
     1375.46,
     4.31
@@ -43476,7 +43476,7 @@
    "h": 1.0
   },
   {
-   "m": "rune_stone_bladewind",
+   "m": "rune_stone_hunt",
    "at": [
     1391.86,
     64.79
@@ -43555,7 +43555,7 @@
    "yaw": 0
   },
   {
-   "m": "rune_stone_riposte",
+   "m": "rune_stone_awaken",
    "at": [
     1402.39,
     71.73
@@ -43742,7 +43742,7 @@
    "yaw": 48.0
   },
   {
-   "m": "rune_stone_bladewind",
+   "m": "rune_stone_hunt",
    "at": [
     1429.63,
     111.14
@@ -43762,7 +43762,7 @@
    "h": 1.5
   },
   {
-   "m": "rune_stone_riposte",
+   "m": "rune_stone_bladewind",
    "at": [
     1371.4,
     -12.46
@@ -43840,7 +43840,7 @@
    "yaw": 59.6
   },
   {
-   "m": "rune_stone_riposte",
+   "m": "rune_stone_awaken",
    "at": [
     1466.11,
     115.83
@@ -44070,7 +44070,7 @@
    "yaw": 0
   },
   {
-   "m": "rune_stone_bladewind",
+   "m": "rune_stone_runelight",
    "at": [
     1397.45,
     -28.65
@@ -44226,7 +44226,7 @@
    "h": 1.0
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_runelight",
    "at": [
     1390.04,
     -70.3
@@ -44421,7 +44421,7 @@
    "h": 1.0
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_riposte",
    "at": [
     1397.46,
     149.07
@@ -44517,7 +44517,7 @@
    "yaw": 61.9
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_riposte",
    "at": [
     1457.49,
     -78.61
@@ -44672,7 +44672,7 @@
    "h": 1.1
   },
   {
-   "m": "rune_stone_burst",
+   "m": "rune_stone_bladewind",
    "at": [
     1430.22,
     -42.44
@@ -44824,7 +44824,7 @@
    "yaw": 51.0
   },
   {
-   "m": "rune_stone_runelight",
+   "m": "rune_stone_awaken",
    "at": [
     1365.27,
     11.54
@@ -44998,7 +44998,7 @@
    "yaw": 49.6
   },
   {
-   "m": "rune_stone_bladewind",
+   "m": "rune_stone_hunt",
    "at": [
     1468.42,
     -50.88
@@ -45054,7 +45054,7 @@
    "yaw": 61.5
   },
   {
-   "m": "rune_stone_hunt",
+   "m": "rune_stone_bladewind",
    "at": [
     1402.4,
     47.1
@@ -45190,7 +45190,7 @@
    "yaw": 71.4
   },
   {
-   "m": "rune_stone_awaken",
+   "m": "rune_stone_riposte",
    "at": [
     1417.82,
     83.11
@@ -45324,7 +45324,7 @@
    "h": 1.0
   },
   {
-   "m": "rune_stone_burst",
+   "m": "rune_stone_runelight",
    "at": [
     1475.57,
     147.37
@@ -45363,7 +45363,7 @@
    "yaw": 0
   },
   {
-   "m": "rune_stone_runelight",
+   "m": "rune_stone",
    "at": [
     1418.21,
     184.19
@@ -45442,7 +45442,7 @@
    "yaw": 0
   },
   {
-   "m": "rune_stone_hunt",
+   "m": "rune_stone_runelight",
    "at": [
     1355.06,
     -94.92
@@ -45538,7 +45538,7 @@
    "yaw": 0
   },
   {
-   "m": "rune_stone_awaken",
+   "m": "rune_stone_riposte",
    "at": [
     1364.16,
     81.06
@@ -45752,7 +45752,7 @@
    "yaw": 0
   },
   {
-   "m": "rune_stone_hunt",
+   "m": "rune_stone_riposte",
    "at": [
     1380.5,
     -5.63
@@ -45809,7 +45809,7 @@
    "yaw": 0
   },
   {
-   "m": "rune_stone_runelight",
+   "m": "rune_stone_awaken",
    "at": [
     1396.46,
     124.5
@@ -61810,7 +61810,7 @@
    "yaw": 26.9
   },
   {
-   "m": "rune_stone_runelight",
+   "m": "rune_stone",
    "at": [
     1377.59,
     -51.67
@@ -61830,7 +61830,7 @@
    "h": 1.5
   },
   {
-   "m": "rune_stone_riposte",
+   "m": "rune_stone_awaken",
    "at": [
     1428.53,
     -102.2
@@ -61859,7 +61859,7 @@
    "yaw": 0
   },
   {
-   "m": "rune_stone_hunt",
+   "m": "rune_stone_riposte",
    "at": [
     1444.46,
     138.07
@@ -62050,7 +62050,7 @@
    "yaw": 0
   },
   {
-   "m": "rune_stone_burst",
+   "m": "rune_stone_runelight",
    "at": [
     1428.21,
     208.39
@@ -62110,7 +62110,7 @@
    "h": 1.0
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_runelight",
    "at": [
     1428.55,
     55.35
@@ -62130,7 +62130,7 @@
    "h": 1.5
   },
   {
-   "m": "rune_stone_burst",
+   "m": "rune_stone_bladewind",
    "at": [
     1441.02,
     -94.66
@@ -62150,7 +62150,7 @@
    "h": 1.5
   },
   {
-   "m": "rune_stone_awaken",
+   "m": "rune_stone_riposte",
    "at": [
     1409.1,
     -69.87
@@ -62379,7 +62379,7 @@
    "h": 1.0
   },
   {
-   "m": "rune_stone_hunt",
+   "m": "rune_stone_awaken",
    "at": [
     1509.57,
     -88.25
@@ -62475,7 +62475,7 @@
    "h": 1.0
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_hunt",
    "at": [
     1445.92,
     195.86
@@ -62741,7 +62741,7 @@
    "h": 1.0
   },
   {
-   "m": "rune_stone_awaken",
+   "m": "rune_stone",
    "at": [
     1444.88,
     38.49
@@ -62855,7 +62855,7 @@
    "yaw": 58.0
   },
   {
-   "m": "rune_stone_awaken",
+   "m": "rune_stone",
    "at": [
     1507.66,
     -106.39
@@ -62875,7 +62875,7 @@
    "h": 1.5
   },
   {
-   "m": "rune_stone_runelight",
+   "m": "rune_stone_hunt",
    "at": [
     1454.55,
     36.24
@@ -62935,7 +62935,7 @@
    "h": 1.0
   },
   {
-   "m": "rune_stone_runelight",
+   "m": "rune_stone",
    "at": [
     1437.71,
     -70.92
@@ -62955,7 +62955,7 @@
    "h": 1.5
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_awaken",
    "at": [
     1469.48,
     45.7
@@ -63185,7 +63185,7 @@
    "yaw": 73.9
   },
   {
-   "m": "rune_stone_burst",
+   "m": "rune_stone_runelight",
    "at": [
     1456.94,
     93.4
@@ -63273,7 +63273,7 @@
    "h": 1.0
   },
   {
-   "m": "rune_stone_awaken",
+   "m": "rune_stone_bladewind",
    "at": [
     1409.23,
     135.18
@@ -63422,7 +63422,7 @@
    "h": 1.0
   },
   {
-   "m": "rune_stone_burst",
+   "m": "rune_stone",
    "at": [
     1396.0,
     100.47
@@ -63528,7 +63528,7 @@
    "h": 1.0
   },
   {
-   "m": "rune_stone_bladewind",
+   "m": "rune_stone_awaken",
    "at": [
     1429.34,
     156.45
@@ -63538,7 +63538,7 @@
    "h": 2.1
   },
   {
-   "m": "rune_stone_riposte",
+   "m": "rune_stone_hunt",
    "at": [
     1406.41,
     -35.23
@@ -74056,7 +74056,7 @@
    "h": 1.8
   },
   {
-   "m": "rune_stone_bladewind",
+   "m": "rune_stone_hunt",
    "at": [
     824.6,
     -93.87
@@ -74092,7 +74092,7 @@
    "yaw": 25.1
   },
   {
-   "m": "rune_stone_burst",
+   "m": "rune_stone",
    "at": [
     830.87,
     -161.48
@@ -74128,7 +74128,7 @@
    "yaw": 17.1
   },
   {
-   "m": "rune_stone_awaken",
+   "m": "rune_stone_bladewind",
    "at": [
     876.71,
     69.28
@@ -74146,7 +74146,7 @@
    "yaw": 12.3
   },
   {
-   "m": "rune_stone_riposte",
+   "m": "rune_stone_hunt",
    "at": [
     872.23,
     -79.01
@@ -74164,7 +74164,7 @@
    "yaw": 21.0
   },
   {
-   "m": "rune_stone_burst",
+   "m": "rune_stone",
    "at": [
     804.35,
     -39.5
@@ -74182,7 +74182,7 @@
    "yaw": 16.4
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_riposte",
    "at": [
     823.25,
     -73.06
@@ -74200,7 +74200,7 @@
    "yaw": 16.0
   },
   {
-   "m": "rune_stone_riposte",
+   "m": "rune_stone_bladewind",
    "at": [
     818.16,
     -59.83
@@ -74218,7 +74218,7 @@
    "yaw": 27.9
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_awaken",
    "at": [
     878.34,
     23.9
@@ -74254,7 +74254,7 @@
    "yaw": 20.2
   },
   {
-   "m": "rune_stone_riposte",
+   "m": "rune_stone_runelight",
    "at": [
     766.95,
     -43.44
@@ -74272,7 +74272,7 @@
    "yaw": 23.0
   },
   {
-   "m": "rune_stone_bladewind",
+   "m": "rune_stone_hunt",
    "at": [
     856.28,
     -143.86
@@ -74290,7 +74290,7 @@
    "yaw": 23.1
   },
   {
-   "m": "rune_stone_burst",
+   "m": "rune_stone_awaken",
    "at": [
     793.39,
     -104.27
@@ -74326,7 +74326,7 @@
    "yaw": 71.9
   },
   {
-   "m": "rune_stone_runelight",
+   "m": "rune_stone_riposte",
    "at": [
     809.45,
     -188.65
@@ -74362,7 +74362,7 @@
    "yaw": 71.4
   },
   {
-   "m": "rune_stone_hunt",
+   "m": "rune_stone_bladewind",
    "at": [
     763.75,
     -136.84
@@ -74398,7 +74398,7 @@
    "yaw": 86.3
   },
   {
-   "m": "rune_stone_riposte",
+   "m": "rune_stone_bladewind",
    "at": [
     831.38,
     -152.14
@@ -74416,7 +74416,7 @@
    "yaw": 28.0
   },
   {
-   "m": "rune_stone_hunt",
+   "m": "rune_stone_awaken",
    "at": [
     789.19,
     47.35
@@ -74506,7 +74506,7 @@
    "yaw": 71.5
   },
   {
-   "m": "rune_stone_hunt",
+   "m": "rune_stone",
    "at": [
     805.49,
     -104.2
@@ -74524,7 +74524,7 @@
    "yaw": 18.7
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_runelight",
    "at": [
     741.58,
     -104.39
@@ -74596,7 +74596,7 @@
    "yaw": 73.7
   },
   {
-   "m": "rune_stone_hunt",
+   "m": "rune_stone_bladewind",
    "at": [
     835.38,
     75.26
@@ -74632,7 +74632,7 @@
    "yaw": 88.0
   },
   {
-   "m": "rune_stone_hunt",
+   "m": "rune_stone_runelight",
    "at": [
     827.17,
     -141.89
@@ -74668,7 +74668,7 @@
    "yaw": 82.8
   },
   {
-   "m": "rune_stone_bladewind",
+   "m": "rune_stone_awaken",
    "at": [
     820.54,
     -165.55
@@ -74776,7 +74776,7 @@
    "yaw": 85.2
   },
   {
-   "m": "rune_stone_hunt",
+   "m": "rune_stone_runelight",
    "at": [
     807.81,
     -63.92
@@ -74794,7 +74794,7 @@
    "yaw": 27.1
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_runelight",
    "at": [
     867.61,
     -60.11
@@ -74848,7 +74848,7 @@
    "yaw": 72.4
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_hunt",
    "at": [
     810.16,
     -163.91
@@ -74884,7 +74884,7 @@
    "yaw": 82.7
   },
   {
-   "m": "rune_stone_awaken",
+   "m": "rune_stone",
    "at": [
     879.37,
     -64.9
@@ -74920,7 +74920,7 @@
    "yaw": 80.5
   },
   {
-   "m": "rune_stone_burst",
+   "m": "rune_stone",
    "at": [
     826.87,
     -81.48
@@ -74956,7 +74956,7 @@
    "yaw": 78.5
   },
   {
-   "m": "rune_stone_hunt",
+   "m": "rune_stone_awaken",
    "at": [
     763.66,
     -31.04
@@ -74974,7 +74974,7 @@
    "yaw": 14.6
   },
   {
-   "m": "rune_stone_awaken",
+   "m": "rune_stone_runelight",
    "at": [
     823.25,
     -25.77
@@ -74992,7 +74992,7 @@
    "yaw": 15.1
   },
   {
-   "m": "rune_stone_awaken",
+   "m": "rune_stone_riposte",
    "at": [
     837.85,
     -137.86
@@ -75028,7 +75028,7 @@
    "yaw": 73.1
   },
   {
-   "m": "rune_stone_runelight",
+   "m": "rune_stone_riposte",
    "at": [
     793.74,
     -143.01
@@ -75046,7 +75046,7 @@
    "yaw": 18.2
   },
   {
-   "m": "rune_stone_awaken",
+   "m": "rune_stone_hunt",
    "at": [
     773.2,
     -126.75
@@ -75154,7 +75154,7 @@
    "yaw": 81.0
   },
   {
-   "m": "rune_stone_bladewind",
+   "m": "rune_stone_hunt",
    "at": [
     836.51,
     -50.51
@@ -75190,7 +75190,7 @@
    "yaw": 85.4
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_runelight",
    "at": [
     848.69,
     -150.71
@@ -75208,7 +75208,7 @@
    "yaw": 12.2
   },
   {
-   "m": "rune_stone_runelight",
+   "m": "rune_stone_awaken",
    "at": [
     804.93,
     -51.38
@@ -75262,7 +75262,7 @@
    "yaw": 83.9
   },
   {
-   "m": "rune_stone_burst",
+   "m": "rune_stone",
    "at": [
     845.55,
     -42.26
@@ -75298,7 +75298,7 @@
    "yaw": 79.5
   },
   {
-   "m": "rune_stone_burst",
+   "m": "rune_stone_bladewind",
    "at": [
     855.53,
     -114.85
@@ -75316,7 +75316,7 @@
    "yaw": 11.8
   },
   {
-   "m": "rune_stone_bladewind",
+   "m": "rune_stone_runelight",
    "at": [
     884.92,
     62.83
@@ -75370,7 +75370,7 @@
    "yaw": 79.7
   },
   {
-   "m": "rune_stone_bladewind",
+   "m": "rune_stone",
    "at": [
     840.03,
     -172.06
@@ -75388,7 +75388,7 @@
    "yaw": 23.8
   },
   {
-   "m": "rune_stone_runelight",
+   "m": "rune_stone_riposte",
    "at": [
     817.0,
     41.07
@@ -75514,7 +75514,7 @@
    "yaw": 19.4
   },
   {
-   "m": "rune_stone_burst",
+   "m": "rune_stone_riposte",
    "at": [
     742.82,
     -122.68
@@ -75550,7 +75550,7 @@
    "yaw": 86.5
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_hunt",
    "at": [
     804.47,
     54.16
@@ -75586,7 +75586,7 @@
    "yaw": 84.0
   },
   {
-   "m": "rune_stone_burst",
+   "m": "rune_stone_bladewind",
    "at": [
     885.32,
     44.17
@@ -75640,7 +75640,7 @@
    "yaw": 80.7
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_riposte",
    "at": [
     789.27,
     -48.54
@@ -75676,7 +75676,7 @@
    "yaw": 21.7
   },
   {
-   "m": "rune_stone_awaken",
+   "m": "rune_stone_hunt",
    "at": [
     766.66,
     23.87
@@ -75694,7 +75694,7 @@
    "yaw": 28.7
   },
   {
-   "m": "rune_stone_riposte",
+   "m": "rune_stone_runelight",
    "at": [
     800.42,
     38.19
@@ -75712,7 +75712,7 @@
    "yaw": 13.0
   },
   {
-   "m": "rune_stone_hunt",
+   "m": "rune_stone_runelight",
    "at": [
     853.48,
     -98.9
@@ -75820,7 +75820,7 @@
    "yaw": 80.1
   },
   {
-   "m": "rune_stone_burst",
+   "m": "rune_stone",
    "at": [
     782.46,
     51.47
@@ -75856,7 +75856,7 @@
    "yaw": 77.2
   },
   {
-   "m": "rune_stone_awaken",
+   "m": "rune_stone_hunt",
    "at": [
     729.52,
     -121.39
@@ -75892,7 +75892,7 @@
    "yaw": 86.9
   },
   {
-   "m": "rune_stone_riposte",
+   "m": "rune_stone_bladewind",
    "at": [
     726.17,
     -99.92
@@ -75928,7 +75928,7 @@
    "yaw": 80.6
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_awaken",
    "at": [
     829.89,
     6.37
@@ -75964,7 +75964,7 @@
    "yaw": 78.4
   },
   {
-   "m": "rune_stone_awaken",
+   "m": "rune_stone_runelight",
    "at": [
     856.48,
     12.21
@@ -76000,7 +76000,7 @@
    "yaw": 25.8
   },
   {
-   "m": "rune_stone_riposte",
+   "m": "rune_stone",
    "at": [
     856.42,
     4.87
@@ -76018,7 +76018,7 @@
    "yaw": 15.7
   },
   {
-   "m": "rune_stone_bladewind",
+   "m": "rune_stone_hunt",
    "at": [
     797.01,
     -34.2
@@ -76036,7 +76036,7 @@
    "yaw": 25.4
   },
   {
-   "m": "rune_stone_riposte",
+   "m": "rune_stone_awaken",
    "at": [
     850.57,
     -135.14
@@ -76144,7 +76144,7 @@
    "yaw": 72.3
   },
   {
-   "m": "rune_stone_bladewind",
+   "m": "rune_stone_awaken",
    "at": [
     887.13,
     -74.6
@@ -76180,7 +76180,7 @@
    "yaw": 81.6
   },
   {
-   "m": "rune_stone_runelight",
+   "m": "rune_stone_riposte",
    "at": [
     859.2,
     37.53
@@ -76234,7 +76234,7 @@
    "yaw": 85.2
   },
   {
-   "m": "rune_stone_awaken",
+   "m": "rune_stone_bladewind",
    "at": [
     798.84,
     -168.04
@@ -76252,7 +76252,7 @@
    "yaw": 19.3
   },
   {
-   "m": "rune_stone_runelight",
+   "m": "rune_stone_riposte",
    "at": [
     837.49,
     -10.05
@@ -76306,7 +76306,7 @@
    "yaw": 79.0
   },
   {
-   "m": "rune_stone_riposte",
+   "m": "rune_stone_awaken",
    "at": [
     829.25,
     -59.86
@@ -76324,7 +76324,7 @@
    "yaw": 23.8
   },
   {
-   "m": "rune_stone_runelight",
+   "m": "rune_stone_riposte",
    "at": [
     883.98,
     -1.56
@@ -76414,7 +76414,7 @@
    "yaw": 85.5
   },
   {
-   "m": "rune_stone_awaken",
+   "m": "rune_stone",
    "at": [
     812.93,
     84.57
@@ -76468,7 +76468,7 @@
    "yaw": 85.2
   },
   {
-   "m": "rune_stone_runelight",
+   "m": "rune_stone_riposte",
    "at": [
     772.58,
     32.17
@@ -76486,7 +76486,7 @@
    "yaw": 11.6
   },
   {
-   "m": "rune_stone_riposte",
+   "m": "rune_stone_runelight",
    "at": [
     774.7,
     -135.51
@@ -76558,7 +76558,7 @@
    "yaw": 77.5
   },
   {
-   "m": "rune_stone_runelight",
+   "m": "rune_stone_hunt",
    "at": [
     838.65,
     -159.29
@@ -76630,7 +76630,7 @@
    "yaw": 73.8
   },
   {
-   "m": "rune_stone_runelight",
+   "m": "rune_stone_riposte",
    "at": [
     862.78,
     -99.67
@@ -76648,7 +76648,7 @@
    "yaw": 11.4
   },
   {
-   "m": "rune_stone_burst",
+   "m": "rune_stone_awaken",
    "at": [
     867.26,
     45.99
@@ -76666,7 +76666,7 @@
    "yaw": 27.7
   },
   {
-   "m": "rune_stone_burst",
+   "m": "rune_stone_runelight",
    "at": [
     822.18,
     53.51
@@ -76684,7 +76684,7 @@
    "yaw": 18.9
   },
   {
-   "m": "rune_stone_hunt",
+   "m": "rune_stone_bladewind",
    "at": [
     846.28,
     -50.12
@@ -76720,7 +76720,7 @@
    "yaw": 88.0
   },
   {
-   "m": "rune_stone_riposte",
+   "m": "rune_stone",
    "at": [
     883.92,
     35.33

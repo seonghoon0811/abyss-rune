@@ -6,6 +6,7 @@
 조각과 조각 사이의 틈은 더 깊은 홈으로, 가운데 핵은 다시 볼록하게 남긴다. 가장 깊은 곳만 rune_glyph 재질이라
 탁본한 뒤에는 그 홈만 달아오른다. 룬 모양 원본 = stele_runes/*.png(룬 특색 스레드의 꺼진 룬 그림: 밝기 + 투명도).
 열두 룬 가운데 다섯은 뺐다: 파 놓으면 메아리는 선 사람 셋, 버팀은 해골, 사슬은 도마뱀, 질풍·휩쓸기는 얼룩으로 읽힌다.
+살별(comet)은 그 글자를 주는 비석에만 쓴다(본 = comet_rune.py).
 지도의 비석을 나눠 섞는 것 = tools/maps/stele_mix.py, 탁본할 비석 = InteractLooks.STELES.
 앞은 -Y.
 
@@ -24,7 +25,7 @@ from mathutils import Matrix, Vector, noise
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 OUT = os.path.join(HERE, "..", "..", "assets", "env")
-RUNES = ("lamp", "awaken", "bladewind", "burst", "hunt", "riposte", "runelight")
+RUNES = ("lamp", "awaken", "bladewind", "hunt", "riposte", "runelight", "comet")
 NU, NV = 150, 264          # 앞면 눈금(약 8mm). 다 지은 뒤 줄인다
 WIDE, TALL, THICK = 1.16, 2.22, .34
 DEEP = .062                # 가장 깊은 홈(m)

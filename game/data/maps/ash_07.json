@@ -32281,7 +32281,8 @@
    "name": "쌓인 비석 조각",
    "title": "쌓인 비석 조각 탁본",
    "text": "약탈단이 들판의 비석을 깨서 여기 쌓아 두었다. 룬이 남은 조각만 골라 가르드에게 보낸다. 맨 위 조각에 꼬리를 끌며 떨어지는 별이 새겨져 있다.",
-   "flag": "rub_stockade"
+   "flag": "rub_stockade",
+   "look": "stele_comet"
   },
   {
    "id": "f_bren_ledger",

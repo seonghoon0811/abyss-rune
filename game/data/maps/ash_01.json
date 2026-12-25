@@ -41853,7 +41853,8 @@
    "name": "왕의 다리 비석",
    "title": "왕의 다리 비석 탁본",
    "text": "「솔렌의 이름으로 이 다리를 잇는다. 등을 든 자는 누구나 건넌다.」 등이라는 글자만 손때로 닳아 반들거린다. 맨 아래 한 줄은 룬이다. 꼬리를 끌며 떨어지는 별.",
-   "flag": "rub_king"
+   "flag": "rub_king",
+   "look": "stele_comet"
   },
   {
    "id": "w_rem_bridge",
@@ -43849,7 +43850,7 @@
    "h": 1.5
   },
   {
-   "m": "rune_stone_riposte",
+   "m": "rune_stone_bladewind",
    "at": [
     494.0,
     128.0
@@ -67556,7 +67557,7 @@
    "yaw": 85.0
   },
   {
-   "m": "rune_stone_hunt",
+   "m": "rune_stone_riposte",
    "at": [
     30.6,
     -219.0
@@ -67576,7 +67577,7 @@
    "h": 1.8
   },
   {
-   "m": "rune_stone_burst",
+   "m": "rune_stone_runelight",
    "at": [
     41.4,
     -219.0
@@ -67596,7 +67597,7 @@
    "h": 1.8
   },
   {
-   "m": "rune_stone_runelight",
+   "m": "rune_stone_hunt",
    "at": [
     32.6,
     187.0
@@ -67616,7 +67617,7 @@
    "h": 1.8
   },
   {
-   "m": "rune_stone_awaken",
+   "m": "rune_stone",
    "at": [
     43.4,
     187.0
@@ -67636,7 +67637,7 @@
    "h": 1.8
   },
   {
-   "m": "rune_stone_awaken",
+   "m": "rune_stone_runelight",
    "at": [
     636.6,
     -219.0
@@ -67656,7 +67657,7 @@
    "h": 1.8
   },
   {
-   "m": "rune_stone_burst",
+   "m": "rune_stone",
    "at": [
     647.4,
     -219.0
@@ -67676,7 +67677,7 @@
    "h": 1.8
   },
   {
-   "m": "rune_stone_runelight",
+   "m": "rune_stone_awaken",
    "at": [
     756.0,
     -122.4
@@ -67696,7 +67697,7 @@
    "h": 1.8
   },
   {
-   "m": "rune_stone_bladewind",
+   "m": "rune_stone_runelight",
    "at": [
     756.0,
     -111.6
@@ -67896,7 +67897,7 @@
    "h": 3.4
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_awaken",
    "at": [
     136.87,
     8.85
@@ -67906,7 +67907,7 @@
    "h": 2.1
   },
   {
-   "m": "rune_stone_riposte",
+   "m": "rune_stone_bladewind",
    "at": [
     198.09,
     -5.59
@@ -67916,7 +67917,7 @@
    "h": 2.1
   },
   {
-   "m": "rune_stone_bladewind",
+   "m": "rune_stone_awaken",
    "at": [
     254.73,
     -27.45
@@ -67936,7 +67937,7 @@
    "h": 2.1
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_riposte",
    "at": [
     374.0,
     -29.08

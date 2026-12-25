@@ -23,7 +23,7 @@ const LOOKS := {
 	"stele": [["rune_stone", 0.0, 0.0, 1.95, 0.0, 0.0]],
 	"stele_awaken": [["rune_stone_awaken", 0.0, 0.0, 1.95, 0.0, 0.0]],   # 비석마다 새긴 룬이 다르다(g1.3.672, stele_kit.py)
 	"stele_bladewind": [["rune_stone_bladewind", 0.0, 0.0, 1.95, 0.0, 0.0]],
-	"stele_burst": [["rune_stone_burst", 0.0, 0.0, 1.95, 0.0, 0.0]],
+	"stele_comet": [["rune_stone_comet", 0.0, 0.0, 1.95, 0.0, 0.0]],   ## 글자 「살별」을 주는 비석
 	"stele_hunt": [["rune_stone_hunt", 0.0, 0.0, 1.95, 0.0, 0.0]],
 	"stele_riposte": [["rune_stone_riposte", 0.0, 0.0, 1.95, 0.0, 0.0]],
 	"stele_runelight": [["rune_stone_runelight", 0.0, 0.0, 1.95, 0.0, 0.0]],
@@ -59,7 +59,7 @@ const LOOKS := {
 }
 
 ## 들판 비석의 생김새: 자리(지도+이름)마다 늘 같은 하나.
-const STELES := ["stele", "stele_awaken", "stele_bladewind", "stele_burst", "stele_hunt", "stele_riposte", "stele_runelight"]
+const STELES := ["stele", "stele_awaken", "stele_bladewind", "stele_hunt", "stele_riposte", "stele_runelight"]
 
 
 ## 상호작용 항목 → LOOKS 이름.

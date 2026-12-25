@@ -390,7 +390,7 @@ def south(s, P):
     s.markers.append(dict(id='bren', type='reward', reward='named', at=[x + 6, y + 14], name='사슬 감독 브렌', flag='bren_down', mobs=[['slaver', 'named', 'bren'], ['thrall', ''], ['thrall', ''], ['thrall', '']]))
     s.markers.append(dict(id='m03_look', type='spot', at=[1467.0, 448.0], name='목책이 보이는 길'))
     s.markers += [K.B.find('stele_stockade', 'stele', (x + 13, y + 21), '쌓인 비석 조각', '쌓인 비석 조각 탁본',
-                           '약탈단이 들판의 비석을 깨서 여기 쌓아 두었다. 룬이 남은 조각만 골라 가르드에게 보낸다. 맨 위 조각에 꼬리를 끌며 떨어지는 별이 새겨져 있다.', yaw=20, flag='rub_stockade'),
+                           '약탈단이 들판의 비석을 깨서 여기 쌓아 두었다. 룬이 남은 조각만 골라 가르드에게 보낸다. 맨 위 조각에 꼬리를 끌며 떨어지는 별이 새겨져 있다.', yaw=20, look='stele_comet', flag='rub_stockade'),
                   K.B.find('f_bren_ledger', 'remains', (x + 18, y - 19), '브렌의 천막 앞 궤짝', '브렌의 장부 조각',
                            '「이번 달 룬 마흔두 개. 여덟 개 모자람. 가르드 님께는 다음 달에 꼭 채우겠다고 할 것. 지난달에도 봐주셨으니 이번엔 정말 위험하다.」', yaw=300)]
     pack(s, 'b7', (1406, 372), 'named', '빚 받는 네드', faction='raiders', mobs=[['xbow', 'named', 'xbow_ned'], ['raider', ''], ['raider', '']])

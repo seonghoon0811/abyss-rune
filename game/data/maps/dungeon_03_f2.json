@@ -1459,7 +1459,7 @@
    ]
   },
   {
-   "m": "rune_stone_riposte",
+   "m": "rune_stone_hunt",
    "at": [
     28.96,
     17.65
@@ -2570,7 +2570,7 @@
    ]
   },
   {
-   "m": "rune_stone_burst",
+   "m": "rune_stone_riposte",
    "at": [
     99.57,
     66.75
