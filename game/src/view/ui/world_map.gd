@@ -472,7 +472,7 @@ func _draw_area() -> void:
 		var zl: Vector2i = GameData.zone_levels().get(m.id, {}).get(str(z.get("id", "")), Vector2i.ZERO)
 		if zl.y > 1:   # 그 구역 적 레벨(g1.3.240) — 색 = 나와의 차이
 			var zst := world.thr.state_of(zl.x)
-			_label(sp + Vector2(0, 20), Threshold.lv_text(zl) + ["", " · 위험", " · 닫힘"][zst], 14,
+			_label(sp + Vector2(0, 20), "Lv %s%s" % [Terms.levels(zl.x, zl.y), ["", " · 위험", " · 닫힘"][zst]], 14,
 				TargetFrame.gap_color(zl.x - world.player.level), placed, true)
 	# 표식
 	for mk in m.markers:
@@ -501,7 +501,7 @@ func _draw_area() -> void:
 				var xc := Color(0.82, 0.88, 1.0)
 				if xr.x > 0:
 					var xs := world.thr.state_of(xr.x)
-					txt += "  " + Threshold.lv_text(xr) + ["", " · 위험", " · 닫힘"][xs]
+					txt += "  Lv %s%s" % [Terms.levels(xr.x, xr.y), ["", " · 위험", " · 닫힘"][xs]]
 					if xs != Threshold.PASS:
 						xc = TargetFrame.gap_color(xr.x - world.player.level)
 				_label(sp2 + Vector2(0, -16), ("▼ " if down else "▲ ") + txt, 15, xc, placed, false)
@@ -1183,7 +1183,7 @@ func _draw_gauge() -> void:
 			var br := _band_range(id, str(bd[0]))
 			if br.x > 0:
 				UiProbe.ds(self, FONT_R, Vector2(tx, yy), str(bd[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.7, 0.66, 0.58))
-				UiProbe.ds(self, FONT_R, Vector2(tx + 76, yy), Threshold.lv_text(br), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, TargetFrame.gap_color(br.x - world.player.level))
+				UiProbe.ds(self, FONT_R, Vector2(tx + 76, yy), "Lv " + Terms.levels(br.x, br.y), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, TargetFrame.gap_color(br.x - world.player.level))
 				yy += 18
 		if not locked:
 			var tot := 0

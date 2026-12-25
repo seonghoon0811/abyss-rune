@@ -522,7 +522,7 @@ func on_events(list: Array[Dictionary]) -> void:
 					parts.append(depth)
 				if lv != "" and _world != null:
 					var zr := _world.thr.place_lv(_world.map.id, _world.player.pos)   # 지도 전체가 아니라 지금 선 곳의 레벨(g1.3.240)
-					parts.append(Threshold.lv_text(zr))
+					parts.append("Lv " + Terms.levels(zr.x, zr.y))
 				if not parts.is_empty():
 					_about.text = "  ·  ".join(parts)
 					_about_said = false
@@ -715,17 +715,17 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"threshold_exit":   # 레벨 문턱(g1.3.240): 왜 막혔는지 + 언제 열리는지
 				if int(e["state"]) == Threshold.CLOSED:
 					show_banner("닫힌 길 · %s" % str(e["name"]), 1)
-					_say("%s\n안쪽 적 레벨 %d~%d · 레벨 %d부터 들어갈 수 있다" % [str(e["why"]), int(e["lo"]), int(e["hi"]), int(e["open_lv"])])
+					_say("%s\n안쪽 적 레벨 %s · 레벨 %d부터 들어갈 수 있다" % [str(e["why"]), Terms.levels(int(e["lo"]), int(e["hi"])), int(e["open_lv"])])
 				else:
 					show_banner("위험한 길 · %s" % str(e["name"]), 1)
-					_say("%s\n안쪽 적 레벨 %d~%d, 나보다 %d 높다 · 한 번 더 누르면 들어간다" % [str(e["why"]), int(e["lo"]), int(e["hi"]), int(e["gap"])])
+					_say("%s\n안쪽 적 레벨 %s, 나보다 %d 높다 · 한 번 더 누르면 들어간다" % [str(e["why"]), Terms.levels(int(e["lo"]), int(e["hi"])), int(e["gap"])])
 			&"threshold_zone":
 				if int(e["state"]) == Threshold.CLOSED:
 					show_banner("어둠이 밀어낸다 · %s" % str(e["name"]), 1)
-					_say("등불이 바닥까지 눕는다. 더 들어갈 수 없다\n이곳 적 레벨 %d~%d · 레벨 %d부터 들어갈 수 있다" % [int(e["lo"]), int(e["hi"]), int(e["open_lv"])])
+					_say("등불이 바닥까지 눕는다. 더 들어갈 수 없다\n이곳 적 레벨 %s · 레벨 %d부터 들어갈 수 있다" % [Terms.levels(int(e["lo"]), int(e["hi"])), int(e["open_lv"])])
 				else:
 					show_banner("위험한 곳 · %s" % str(e["name"]), 1)
-					_say("등불이 줄어든다. 이곳의 어둠이 내 빛보다 깊다\n이곳 적 레벨 %d~%d, 나보다 %d 높다" % [int(e["lo"]), int(e["hi"]), int(e["gap"])])
+					_say("등불이 줄어든다. 이곳의 어둠이 내 빛보다 깊다\n이곳 적 레벨 %s, 나보다 %d 높다" % [Terms.levels(int(e["lo"]), int(e["hi"])), int(e["gap"])])
 			&"door_opened":
 				if str(e.get("say", "")) != "":
 					_say(str(e["say"]))
@@ -961,7 +961,7 @@ func _set_zone(text: String) -> void:
 	if _world != null and not GameData.zone_levels().get(_world.map.id, {}).is_empty():
 		var r := _world.thr.place_lv(_world.map.id, _world.player.pos)
 		if r.y > 1:
-			_zone.text = "%s  %s" % [text, Threshold.lv_text(r)]
+			_zone.text = "%s  Lv %s" % [text, Terms.levels(r.x, r.y)]
 			_zone.add_theme_color_override("font_color", TargetFrame.gap_color(r.x - _world.player.level).lerp(Color(0.9, 0.8, 0.6), 0.35))
 		else:
 			_zone.add_theme_color_override("font_color", Color(0.9, 0.8, 0.6))

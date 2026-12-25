@@ -45,3 +45,8 @@ static func name_of(k: String) -> String:
 static func tip_of(k: String) -> String:
 	var e: Array = STAT.get(k, [])
 	return str(e[1]) if e.size() > 1 else ""
+
+
+## 적 레벨 범위. 위아래가 같으면 하나만 적는다(「35~35」로 보이지 않게)
+static func levels(lo: int, hi: int) -> String:
+	return str(lo) if lo == hi else "%d~%d" % [lo, hi]

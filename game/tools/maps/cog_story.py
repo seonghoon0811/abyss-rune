@@ -1,7 +1,7 @@
 """고대 룬 기관과 야영지의 밤(5막 메인 q_m11~q_m14, 부탁 q_s06b q_s10b q_s11b q_s16): 다 지은 땅에 사람·싸움 자리·물건을 더한다.
 
   cog_01 발굴꾼 쉼터 · cog_02 주조 명부 첫 장 · cog_03 거푸집 아홉 줄, 손을 펴는 거상, 만들다 만 거상 · cog_04 승강 장치 · cog_06 방울을 단 뼈
-  foundry_01 명령판, 쇳물 길 둘, 깨어난 거상, 잠금쇠 · cistern_01 물마개, 언 물마개 둘, 얼음 벽, 얼음 군주 · tomb_01 안전모, 맹세문, 바르곤, 빈 관
+  foundry_01 명령판, 쇳물 길 둘, 깨어난 거상, 잠금쇠 · cistern_01 물마개, 언 물마개 둘, 얼음 벽, 얼음 군주 · tomb_01 쇠모자, 맹세문, 바르곤, 빈 관
   ash_02 늦불 마을이 비는 밤: 눈을 감고 걷는 사람들과 매듭 묶인 등 셋, 등탑 밑의 키난 · ash_01 초소 길의 하론, 북문을 맡은 보리
 땅은 cog_maps·outer_maps가 짓는다. scenes.Late로 장 끝에 더하기만 한다."""
 import math
@@ -39,7 +39,7 @@ def camp(m):
         d = _person(s, 'npc_f3', 'idle', basa, (256, 304), block=False, name='바사', tint=BASA, routine=['look_around', 'fold_arms'], after=after, talk='basa', **({'until': until} if until else {})); _wild(d)
     for after, until in (('q_m10c', 'm12b_boss'), ('q_m12b', None)):
         d = _person(s, 'npc_elder', 'l_sg_idle', (245.0, 299.6), basa, block=False, name='늙은 발굴꾼', tint=OLD, after=after, talk='digger', **({'until': until} if until else {})); _wild(d)
-    # 안전모를 돌려주는 밥때: 바사는 불가에 있다
+    # 쇠모자를 돌려주는 밥때: 바사는 불가에 있다
     s.put('crate', (244.2, 306.4), 30, force=True, after='m13_will')
     d = _person(s, 'npc_f3', 'idle', (245.0, 307.6), fire, block=False, name='바사', tint=BASA, after='m13_will&!q_m13', talk='basa_box'); _wild(d)
     for i, (r, a, anim) in enumerate(((3.2, 95, 'l_sg_idle'), (3.0, 140, 'l_sg_rest'), (3.3, 190, 'l_sg_cold'), (3.1, 240, 'l_sg_idle'), (3.4, 20, 'l_sg_rest'))):
@@ -72,7 +72,6 @@ def gate(m):
     s.markers.append(dict(id='m11_hand', type='interact', what='bell', at=[1530.4, 168.6], yaw=45, name='거상의 손을 펴는 손잡이', flag='m11_hand', after='m11_molds', block=0, wide=1.0, verb='손잡이 당기기', look='none', vigil='cog_hand', sound='world/rune_window'))
     s.put('kp_lever', (1531.6, 167.6), 45, force=True)
     s.put('fy_hand', (1525.6, 171.4), 45, 2.0, 3.0, force=True)   # 등을 보인 거상(cg_back)의 손. 명부 끝 장을 쥐고 있다
-    s.put('wd_tablet', (1527.3, 173.0), 30, force=True, after='m11_hand&!m11_last')
     s.find('m11_last', 'remains', (1527.8, 173.6), '손안에 있던 주조 명부 끝 장', text='「여덟 줄 완성. 쓰는 곳, 하늘. 아홉째 줄은 숨 쉬는 것으로 엮으면 버틴다는 의견. 예: 사람 천이백 명. 버릴 것. 의견 올린 자, 막내 기술자 키난.」', look='none', verb='끝 장 꺼내기', flag='m11_last', after='m11_hand', block=0, wide=1.0)
     # 만들다 만 거상: 명령판 셋
     c = (1556.0, 214.0)
@@ -82,7 +81,7 @@ def gate(m):
         at = (c[0] + x, c[1] + y)
         s.put('fy_board', at, 45, .6, 1.4, force=True)
         s.markers.append(dict(id='s16_p%d' % n, type='interact', what='bell', at=[at[0] + 1.2, at[1] + 1.2], yaw=45, name='%s 명령판' % ('첫째', '둘째', '셋째')[n - 1], flag='s16_p%d' % n, after='s16_plate', block=0, wide=.9, verb='명령 새기기', look='none', vigil='carve_%d' % n, sound='world/rune_window'))
-    d = _person(s, 'npc_child_m', 'l_sg_cold', (c[0] + .3, c[1] + .3), (c[0] + 5, c[1] + 5), block=False, name='어린 발굴꾼', tint=WORN[2], after='s16_ask&!s16_p3', talk='digger_boy'); _wild(d); d['y'] = 2.3   # 쥐려다 멎은 손 위에 올라앉아 있다
+    d = _person(s, 'npc_child_m', 'l_sg_cold', (c[0] + .5, c[1] + .5), (c[0] + 5, c[1] + 5), block=False, name='어린 발굴꾼', tint=WORN[2], after='s16_ask&!s16_p3', talk='digger_boy'); _wild(d); d['y'] = 3.4   # 쥐려다 멎은 손 위에 올라앉아 있다
     d = _person(s, 'npc_child_m', 'idle', (c[0] + 4.4, c[1] + 4.8), (c[0] + 9, c[1] + 9), block=False, name='어린 발굴꾼', tint=WORN[2], after='s16_p3&!later:q_s16', talk='digger_boy_low'); _wild(d)
 
 
@@ -151,13 +150,13 @@ def cistern(m):
 
 
 def tomb(m):
-    """tomb_01: 백성의 관 사이 → 기록고 앞 안전모 → 맹세문 → 바르곤 → 빈 관. 벽의 글씨(q_s06b)."""
+    """tomb_01: 백성의 관 사이 → 기록고 앞 쇠모자 → 맹세문 → 바르곤 → 빈 관. 벽의 글씨(q_s06b)."""
     s = scenes.Late(m)
     dead = [['faceless_shield', 'elite'], ['garrison_husk', ''], ['garrison_husk', ''], ['garrison_husk', ''], ['garrison_husk', ''], ['garrison_husk', ''], ['garrison_archer', ''], ['garrison_archer', '']]
     _pack(s, 'm13_g1', (174.0, -138.0), '백성의 관을 지키는 병사', 'garrison', 'm13_ask', [list(x) for x in dead], stand=dict(cols=4, gap=2.2, face=135))
     _pack(s, 'm13_g2', (322.0, -282.0), '왕의 문을 지키는 병사', 'garrison', 'm13_ask', [list(x) for x in dead] + [['faceless_shield', 'elite']], stand=dict(cols=5, gap=2.2, face=135))
     s.put('ash_huddle', (252.6, -124.2), 200, .5, 1.0, force=True, after='m13_ask')
-    s.find('m13_helmet', 'remains', (251.2, -125.6), '요즘 만든 안전모', text='안쪽에 글이 있다. 「우두머리, 나 원망 안 하니까 다른 사람들이나 잘 챙겨요. 하센.」', look='none', verb='안전모 집기', flag='m13_helmet', after='m13_ask', block=0, wide=.9)
+    s.find('m13_helmet', 'remains', (251.2, -125.6), '요즘 만든 쇠모자', text='안쪽에 글이 있다. 「우두머리, 나 원망 안 하니까 다른 사람들이나 잘 챙겨요. 하센.」', look='none', verb='쇠모자 집기', flag='m13_helmet', after='m13_ask', block=0, wide=.9)
     s.find('m13_oath', 'remains', (238.2, -128.0), '여섯 왕의 맹세문', text='「해가 떨어진 날의 일을 어디에도 적지 않는다. 묻는 사람에게는 모른다고 한다. 불지기 한 사람만 기억한다.」 일곱 이름 가운데 불지기의 이름만 긁혀 있다', look='none', verb='맹세문 읽기', flag='m13_oath', after='m13_helmet', block=0, wide=1.2)
     _named(s, 'm13_king', (-132.94, -169.7), '묘지의 군주 바르곤', 'garrison', 'm13_oath', _boss('bargon', [['faceless_shield', 'elite'], ['faceless_shield', 'elite'], ['garrison_archer', 'elite'], ['garrison_archer', 'elite']]))
     s.find('m13_will', 'remains', (-144.6, -181.4), '왕의 빈 관', text='관 안쪽에 새긴 글. 「백성에게 알리자고 했다. 알면 서로 등불을 뺏으려 싸울 것이라기에 대답하지 못했다. 다시 의논할 사람들은 문을 닫아걸고 정하지 말기를.」', look='none', verb='관 안쪽 읽기', flag='m13_will', after='m13_king', block=0, wide=1.2)

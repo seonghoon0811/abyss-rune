@@ -8944,7 +8944,7 @@
    ],
    "body": "npc_hood",
    "anim": "death_a",
-   "face": 33.7,
+   "face": -45.0,
    "h": 1.8,
    "phase": 0.0,
    "tint": [

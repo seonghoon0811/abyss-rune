@@ -93,7 +93,7 @@ func _put(at: Vector2, face := Vector2.INF) -> void:
 
 ## 말하는 사람이 지역 이름 띠와 말풍선에 가리지 않게 화면에서 나란히 선다. 그 자리가 막혔으면 표에 적은 자리.
 func _aside(at: Vector2, dx: float, dy: float) -> Vector2:
-	if dx <= 0.0 or dy <= 0.0:   # 표에서 일부러 정한 쪽
+	if dx <= 0.0 or dy <= 0.0 or dx > 10.0:   # 표에서 일부러 정한 쪽, 멀리서 보는 자리
 		return Vector2(dx, dy)
 	var d := clampf((dx + dy) * 0.36, 1.5, 3.4)
 	for v: Vector2 in [Vector2(d, -d), Vector2(-d, d)]:
@@ -441,7 +441,7 @@ const FAVOR_SHOTS := [
 	["cog_01", "m13_tell", ["m13_king", "m13_will"], 2, [3.0, 3.0], "162_five"],
 	["ash_01", "m14_ask", ["q_m08", "q_m13"], 1, [3.0, 3.0], "163_name"],
 	["ash_01", "m14_arin", ["m14_ask"], 0, [3.0, 3.2], "164_arin"],
-	["ash_02", "m14_see", ["m14_arin"], 0, [31.0, 4.0], "165_sleepers"],
+	["ash_02", "m14_see", ["m14_arin"], 0, [46.0, 5.5], "165_sleepers"],
 	["ash_02", "m14_kinan", ["m14_see", "m14_k1", "m14_k2", "m14_k3"], 2, [2.6, 3.4], "166_kinan"],
 	["ash_01", "m14_haron", ["m14_kinan", "m14_road"], 5, [2.0, 2.6], "167_haron"],
 	["ash_01", "m14_home", ["m14_haron"], 2, [2.6, 3.6], "168_return"],
