@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.670",
+  "version": "g1.3.674",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -362,6 +362,7 @@
     "early_hurt": 0.45,
     "early_hurt_from": 5,
     "early_hurt_until": 16,
+    "early_elite": 0.35,
     "early_named": 0.3,
     "paths": {
       "gs.hwatotjigi": {
@@ -3428,72 +3429,6 @@
     ]
   },
   "spawn": {
-    "mix": {
-      "_note": "구역마다 다른 적 구성(시트 06 구역_적구성의 제안 비율). 무리의 크기와 우두머리 수는 그대로 두고 종류만 바꾼다. 여기 없는 구역은 집단의 기본 짜임을 쓴다",
-      "ash_01.w_post": {"garrison_husk": 0.6, "garrison_archer": 0.1, "husk": 0.3},
-      "ash_01.w_north": {"hound": 0.8, "carrion_crow": 0.2},
-      "ash_01.w_south": {"hound": 0.7, "beast": 0.3},
-      "ash_01.w_ham": {"hound": 0.45, "carrion_crow": 0.2, "beast": 0.35},
-      "ash_01.w_mill": {"hound": 0.5, "beast": 0.2, "rift_beast": 0.3},
-      "ash_01.w_hunt": {"hound": 0.85, "beast": 0.1, "beast_alpha": 0.05},
-      "ash_01.w_orch": {"hound": 0.45, "carrion_crow": 0.55},
-      "ash_01.w_war": {"husk": 0.7, "husk_priest": 0.3},
-      "ash_01.w_beacon": {"husk": 0.75, "lunger": 0.2, "brute": 0.05},
-      "ash_01.w_burn": {"husk": 0.55, "lunger": 0.45},
-      "ash_01.w_east": {"husk": 0.55, "lunger": 0.2, "husk_priest": 0.2, "brute": 0.05},
-      "ash_02.m_gate": {"husk": 0.6, "husk_priest": 0.25, "lunger": 0.15},
-      "ash_02.m_wall": {"husk": 0.55, "husk_priest": 0.2, "lunger": 0.15, "brute": 0.1},
-      "ash_02.m_pilg": {"beast": 0.85, "beast_alpha": 0.15},
-      "ash_02.m_hill": {"hound": 0.3, "carrion_crow": 0.4, "beast": 0.25, "beast_alpha": 0.05},
-      "ash_02.m_cart": {"raider": 0.35, "thrall": 0.25, "xbow": 0.25, "chain_hound": 0.15},
-      "ash_02.m_reed": {"carrion_crow": 0.3, "beast": 0.7},
-      "ash_02.m_farm": {"hound": 0.35, "beast": 0.45, "rift_beast": 0.2},
-      "ash_02.m_past": {"hound": 0.75, "beast": 0.25},
-      "ash_02.m_cross": {"hound": 0.6, "beast": 0.4},
-      "ash_03.n_forest": {"hound": 0.2, "beast": 0.55, "rift_beast": 0.25},
-      "ash_03.n_hunt": {"hound": 0.6, "beast": 0.35, "beast_alpha": 0.05},
-      "ash_03.n_ford": {"beast": 0.6, "carrion_crow": 0.4},
-      "ash_03.n_wind": {"hound": 0.3, "carrion_crow": 0.7},
-      "ash_03.n_field": {"hound": 0.7, "carrion_crow": 0.3},
-      "ash_04.c_barr": {"husk": 0.45, "husk_priest": 0.2, "lunger": 0.25, "brute": 0.1},
-      "ash_04.c_keep": {"husk": 0.5, "husk_priest": 0.15, "lunger": 0.2, "brute": 0.15},
-      "ash_04.c_north": {"husk": 0.65, "husk_priest": 0.35},
-      "ash_04.c_town": {"husk": 0.6, "husk_priest": 0.15, "lunger": 0.25},
-      "ash_05.b_craft": {"husk": 0.6, "husk_priest": 0.25, "brute": 0.15},
-      "ash_05.b_braz": {"husk": 0.5, "husk_priest": 0.15, "lunger": 0.15, "brute": 0.2},
-      "ash_05.b_crypt": {"husk": 0.45, "husk_priest": 0.3, "lunger": 0.25},
-      "ash_05.b_out": {"hound": 0.3, "carrion_crow": 0.6, "beast": 0.1},
-      "ash_06.e_abbey": {"husk": 0.65, "husk_priest": 0.35},
-      "ash_06.e_crow": {"carrion_crow": 0.65, "beast": 0.3, "beast_alpha": 0.05},
-      "ash_06.e_dig": {"husk": 0.6, "lunger": 0.25, "brute": 0.15},
-      "ash_06.e_cave": {"beast": 0.75, "beast_alpha": 0.05, "rift_beast": 0.2},
-      "ash_07.s_ore": {"miner": 0.55, "crawler": 0.4, "brute": 0.05},
-      "ash_07.s_stock": {"raider": 0.3, "thrall": 0.35, "xbow": 0.2, "chain_hound": 0.15},
-      "ash_07.s_road": {"raider": 0.4, "chain_hound": 0.2, "thrall": 0.15, "xbow": 0.25},
-      "ash_07.s_fort": {"husk": 0.4, "brute": 0.1, "garrison_husk": 0.35, "garrison_archer": 0.15},
-      "ash_07.s_cliff": {"hound": 0.4, "beast": 0.2, "carrion_crow": 0.4},
-      "ash_07.s_hole": {"husk": 0.7, "lunger": 0.3},
-      "ash_07.s_burn": {"hound": 0.35, "beast": 0.2, "rift_beast": 0.45},
-      "ash_08.l_barn": {"hound": 0.5, "beast": 0.2, "rift_beast": 0.3},
-      "ash_08.l_lake": {"husk": 0.75, "lunger": 0.15, "husk_priest": 0.1},
-      "ash_08.l_ferry": {"hound": 0.35, "beast": 0.65},
-      "ash_08.l_low": {"hound": 0.55, "carrion_crow": 0.45},
-      "ash_09.g_tower": {"beast": 0.5, "carrion_crow": 0.5},
-      "ash_09.g_salt": {"hound": 0.4, "carrion_crow": 0.2, "rift_beast": 0.4},
-      "ash_09.g_fold": {"hound": 0.8, "beast": 0.2},
-      "ash_09.g_quarry": {"hound": 0.2, "beast": 0.7, "beast_alpha": 0.1},
-      "ash_09.g_field": {"hound": 0.65, "beast": 0.35},
-      "ash_09.g_river": {"hound": 0.2, "beast": 0.8},
-      "under_01.u2": {"husk": 0.7, "lunger": 0.3},
-      "under_01.u3": {"beast": 0.5, "rift_beast": 0.5},
-      "under_01.u4": {"husk": 0.6, "husk_priest": 0.25, "lunger": 0.15},
-      "under_01.u5": {"miner": 0.6, "crawler": 0.35, "brute": 0.05},
-      "under_01.u6": {"warden": 0.5, "drone": 0.35, "resonator": 0.15},
-      "under_01.u11": {"beast": 0.4, "rift_beast": 0.6},
-      "under_01.u8": {"husk": 0.55, "husk_priest": 0.15, "lunger": 0.2, "brute": 0.1},
-      "under_01.u9": {"hound": 0.45, "beast": 0.55},
-      "under_01.u10": {"warden": 0.4, "drone": 0.35, "resonator": 0.25}
-    },
     "_note": "무리 배치(Spawner). min_gap = 무리 사이 최소 거리, safe_r = 등불·출구·쉼터 둘레 빈 반지름, spawn_clear = 시작점 둘레 빈 반지름, npc_clear = 사람(NPC, 갇힌 사람 빼고) 둘레 빈 반지름, npc_guard = 쫓던 적이 그 둘레 안으로는 안 들어오고 돌아가는 반지름(g1.3.165), per_zone = 구역마다 일반 무리 수. pack_k·gap_k(g1.3.178, 들판만) = 지도에 적힌 구역별 무리 수·간격에 곱하는 배율(지상 몹 밀도 +50%: 들판 적 164(g1.3.127) → 약 250). respawn_time = 지상 무리가 줄어든 뒤 다시 생기기까지(초, 거점에 다녀오면 바로), respawn_far = 플레이어가 이보다 멀 때만 다시 놓음(m). 순위 배율: named·boss는 체력·피해를 곱함. g1.3.203 입구(성훈 님 12-22 「나오자마자 몹이 몰려와 바로 죽음」「입구 앞에 적이 와다다」): entrance_clear = 시작점·출구·야영지·거점 문·쉼터·등불 둘레 무리 없는 반지름, entrance_near까지는 들판 일반 무리를 near_max마리·정예/우두머리 없이·체력 near_hp_k배로, entrance_guard = 적이 쫓아 들어오지 않는 반지름(열린 귀환문 둘레도). alpha_lv = 들판 일반 무리에 밤짐승 우두머리가 나오는 주인공 레벨(그 아래면 입구 reward_near 안의 네임드·정예 표식 무리도 일반·작게), pack_base + (레벨−1)×pack_per_lv = 들판 일반 무리 최대 마리 수(지도에 들어올 때 레벨). max_awake = 들판에서 한꺼번에 깨어 있는 무리 수(넘으면 다른 무리는 주인공을 알아채지 않음, 때리면 깸). faction_gap(g1.3.218) = 들판에서 편이 다른 무리(짐승·망자·약탈단) 사이 최소 거리. near_grown(g1.3.218) = 주인공이 alpha_lv에 닿으면 작은 무리 띠를 entrance_clear + 이만큼으로 좁힘. pack_grow(g1.3.395) = 적 레벨이 from_lv부터인 들판 구역의 무리 크기 = base + per_lv × 구역 레벨(cap까지, 주인공 레벨의 최대 마리 수도 지킴). 이웃 무리를 whole마리까지 모으고 나머지는 보통 적을 더 세우며, 더 세운 만큼 한 마리의 경험치·장비·빛 몫을 나눈다. awake = 한꺼번에 깨어 있는 마리 수 끝. near(g1.3.400) = 방으로 나뉜 곳(던전·수도원·보루)에서 이만큼 안의 이웃 무리만 모음, cap_by = 지도 id 앞머리마다 낮춘 끝(좁은 곳). 던전은 무리마다 whole마리 몫까지는 그대로 준다.",
     "min_gap": 15,
     "safe_r": 12,
@@ -3562,19 +3497,326 @@
     "boss_early": 0.65,
     "boss_early_lv": 8,
     "boss_early_until": 20,
-    "elite_hp": 1.0,
-    "elite_dmg": 1.0,
+    "elite_base_hp": 300,
+    "elite_base_dmg": 13,
+    "elite_base_exp": 40,
+    "elite_hp": 3.0,
+    "elite_dmg": 2.0,
     "act_boss_hp": 62,
     "camp_calm_r": 100,
     "camp_calm_max": 4,
-    "named_clear": 24.0,
     "camp_calm_gap": 16,
     "camp_calm_kinds": [
       "beast",
       "hound"
     ],
     "faction_gap": 32,
-    "near_grown": 14
+    "near_grown": 14,
+    "mix": {
+      "_note": "구역마다 다른 적 구성(시트 06 구역_적구성의 제안 비율). 무리의 크기와 우두머리 수는 그대로 두고 종류만 바꾼다. 여기 없는 구역은 집단의 기본 짜임을 쓴다",
+      "ash_01.w_post": {
+        "garrison_husk": 0.6,
+        "garrison_archer": 0.1,
+        "husk": 0.3
+      },
+      "ash_01.w_north": {
+        "hound": 0.8,
+        "carrion_crow": 0.2
+      },
+      "ash_01.w_south": {
+        "hound": 0.7,
+        "beast": 0.3
+      },
+      "ash_01.w_ham": {
+        "hound": 0.45,
+        "carrion_crow": 0.2,
+        "beast": 0.35
+      },
+      "ash_01.w_mill": {
+        "hound": 0.5,
+        "beast": 0.2,
+        "rift_beast": 0.3
+      },
+      "ash_01.w_hunt": {
+        "hound": 0.85,
+        "beast": 0.1,
+        "beast_alpha": 0.05
+      },
+      "ash_01.w_orch": {
+        "hound": 0.45,
+        "carrion_crow": 0.55
+      },
+      "ash_01.w_war": {
+        "husk": 0.7,
+        "husk_priest": 0.3
+      },
+      "ash_01.w_beacon": {
+        "husk": 0.75,
+        "lunger": 0.2,
+        "brute": 0.05
+      },
+      "ash_01.w_burn": {
+        "husk": 0.55,
+        "lunger": 0.45
+      },
+      "ash_01.w_east": {
+        "husk": 0.55,
+        "lunger": 0.2,
+        "husk_priest": 0.2,
+        "brute": 0.05
+      },
+      "ash_02.m_gate": {
+        "husk": 0.6,
+        "husk_priest": 0.25,
+        "lunger": 0.15
+      },
+      "ash_02.m_wall": {
+        "husk": 0.55,
+        "husk_priest": 0.2,
+        "lunger": 0.15,
+        "brute": 0.1
+      },
+      "ash_02.m_pilg": {
+        "beast": 0.85,
+        "beast_alpha": 0.15
+      },
+      "ash_02.m_hill": {
+        "hound": 0.3,
+        "carrion_crow": 0.4,
+        "beast": 0.25,
+        "beast_alpha": 0.05
+      },
+      "ash_02.m_cart": {
+        "raider": 0.35,
+        "thrall": 0.25,
+        "xbow": 0.25,
+        "chain_hound": 0.15
+      },
+      "ash_02.m_reed": {
+        "carrion_crow": 0.3,
+        "beast": 0.7
+      },
+      "ash_02.m_farm": {
+        "hound": 0.35,
+        "beast": 0.45,
+        "rift_beast": 0.2
+      },
+      "ash_02.m_past": {
+        "hound": 0.75,
+        "beast": 0.25
+      },
+      "ash_02.m_cross": {
+        "hound": 0.6,
+        "beast": 0.4
+      },
+      "ash_03.n_forest": {
+        "hound": 0.2,
+        "beast": 0.55,
+        "rift_beast": 0.25
+      },
+      "ash_03.n_hunt": {
+        "hound": 0.6,
+        "beast": 0.35,
+        "beast_alpha": 0.05
+      },
+      "ash_03.n_ford": {
+        "beast": 0.6,
+        "carrion_crow": 0.4
+      },
+      "ash_03.n_wind": {
+        "hound": 0.3,
+        "carrion_crow": 0.7
+      },
+      "ash_03.n_field": {
+        "hound": 0.7,
+        "carrion_crow": 0.3
+      },
+      "ash_04.c_barr": {
+        "husk": 0.45,
+        "husk_priest": 0.2,
+        "lunger": 0.25,
+        "brute": 0.1
+      },
+      "ash_04.c_keep": {
+        "husk": 0.5,
+        "husk_priest": 0.15,
+        "lunger": 0.2,
+        "brute": 0.15
+      },
+      "ash_04.c_north": {
+        "husk": 0.65,
+        "husk_priest": 0.35
+      },
+      "ash_04.c_town": {
+        "husk": 0.6,
+        "husk_priest": 0.15,
+        "lunger": 0.25
+      },
+      "ash_05.b_craft": {
+        "husk": 0.6,
+        "husk_priest": 0.25,
+        "brute": 0.15
+      },
+      "ash_05.b_braz": {
+        "husk": 0.5,
+        "husk_priest": 0.15,
+        "lunger": 0.15,
+        "brute": 0.2
+      },
+      "ash_05.b_crypt": {
+        "husk": 0.45,
+        "husk_priest": 0.3,
+        "lunger": 0.25
+      },
+      "ash_05.b_out": {
+        "hound": 0.3,
+        "carrion_crow": 0.6,
+        "beast": 0.1
+      },
+      "ash_06.e_abbey": {
+        "husk": 0.65,
+        "husk_priest": 0.35
+      },
+      "ash_06.e_crow": {
+        "carrion_crow": 0.65,
+        "beast": 0.3,
+        "beast_alpha": 0.05
+      },
+      "ash_06.e_dig": {
+        "husk": 0.6,
+        "lunger": 0.25,
+        "brute": 0.15
+      },
+      "ash_06.e_cave": {
+        "beast": 0.75,
+        "beast_alpha": 0.05,
+        "rift_beast": 0.2
+      },
+      "ash_07.s_ore": {
+        "miner": 0.55,
+        "crawler": 0.4,
+        "brute": 0.05
+      },
+      "ash_07.s_stock": {
+        "raider": 0.3,
+        "thrall": 0.35,
+        "xbow": 0.2,
+        "chain_hound": 0.15
+      },
+      "ash_07.s_road": {
+        "raider": 0.4,
+        "chain_hound": 0.2,
+        "thrall": 0.15,
+        "xbow": 0.25
+      },
+      "ash_07.s_fort": {
+        "husk": 0.4,
+        "brute": 0.1,
+        "garrison_husk": 0.35,
+        "garrison_archer": 0.15
+      },
+      "ash_07.s_cliff": {
+        "hound": 0.4,
+        "beast": 0.2,
+        "carrion_crow": 0.4
+      },
+      "ash_07.s_hole": {
+        "husk": 0.7,
+        "lunger": 0.3
+      },
+      "ash_07.s_burn": {
+        "hound": 0.35,
+        "beast": 0.2,
+        "rift_beast": 0.45
+      },
+      "ash_08.l_barn": {
+        "hound": 0.5,
+        "beast": 0.2,
+        "rift_beast": 0.3
+      },
+      "ash_08.l_lake": {
+        "husk": 0.75,
+        "lunger": 0.15,
+        "husk_priest": 0.1
+      },
+      "ash_08.l_ferry": {
+        "hound": 0.35,
+        "beast": 0.65
+      },
+      "ash_08.l_low": {
+        "hound": 0.55,
+        "carrion_crow": 0.45
+      },
+      "ash_09.g_tower": {
+        "beast": 0.5,
+        "carrion_crow": 0.5
+      },
+      "ash_09.g_salt": {
+        "hound": 0.4,
+        "carrion_crow": 0.2,
+        "rift_beast": 0.4
+      },
+      "ash_09.g_fold": {
+        "hound": 0.8,
+        "beast": 0.2
+      },
+      "ash_09.g_quarry": {
+        "hound": 0.2,
+        "beast": 0.7,
+        "beast_alpha": 0.1
+      },
+      "ash_09.g_field": {
+        "hound": 0.65,
+        "beast": 0.35
+      },
+      "ash_09.g_river": {
+        "hound": 0.2,
+        "beast": 0.8
+      },
+      "under_01.u2": {
+        "husk": 0.7,
+        "lunger": 0.3
+      },
+      "under_01.u3": {
+        "beast": 0.5,
+        "rift_beast": 0.5
+      },
+      "under_01.u4": {
+        "husk": 0.6,
+        "husk_priest": 0.25,
+        "lunger": 0.15
+      },
+      "under_01.u5": {
+        "miner": 0.6,
+        "crawler": 0.35,
+        "brute": 0.05
+      },
+      "under_01.u6": {
+        "warden": 0.5,
+        "drone": 0.35,
+        "resonator": 0.15
+      },
+      "under_01.u11": {
+        "beast": 0.4,
+        "rift_beast": 0.6
+      },
+      "under_01.u8": {
+        "husk": 0.55,
+        "husk_priest": 0.15,
+        "lunger": 0.2,
+        "brute": 0.1
+      },
+      "under_01.u9": {
+        "hound": 0.45,
+        "beast": 0.55
+      },
+      "under_01.u10": {
+        "warden": 0.4,
+        "drone": 0.35,
+        "resonator": 0.25
+      }
+    },
+    "named_clear": 24.0
   },
   "boss": {
     "_note": "보스·네임드 기술 패턴(g1.3.110, 성훈 님 12-21 「보스 패턴이 멍때리다가 한 대 크게 휘두르는 것 말곤 없어. 액션성이 너무 떨어져」). 옛 판 = 일반 몹 몸에 체력·피해 배수만(공격 하나 + 긴 대기). 새 판(로스트아크 가디언 토벌·디아블로4 보스·다크소울 적 공격 해부 참고): 기술 여럿을 거리·대기·단계로 고르고, 기술 사이는 옆걸음으로 거리를 잰다(gap초). 판정마다 lead초 앞서 붉은 예고 장판이 굳어 차오르고 가득 차는 순간 그 자리에 떨어진다 → 대시로 피함. moves.<이름>: time = 기술 전체 시간, range = 쓰는 거리 [최소, 최대], weight = 고를 무게, cd = 다시 쓰기까지, phase = 이 단계부터, turn = 몸 돌리는 빠르기(rad/s), lunges = [[시작, 끝, 거리 m]] 내딛기·돌진, leap = {lock: 내릴 자리를 굳히는 때, from~to: 날아가는 때, max: 최대 거리, h: 높이}, strikes = [{t: 판정 순간, lead: 예고 시간, shape: circle(r, at = 앞으로) | ring(r0~r) | cone(length, angle) | line(length, width), on: self·player(상대 발밑)·leap(내릴 자리), dmg: 피해 배수, fx: 화면 연출}], anim / anim_claw = [[시작, 동작, 빠르기, 처음 자리(-1 = 이어서)]] 사람 몸 / 감염자 몸. boss_cfg·named_cfg: phase2_at = 체력 이 비율 아래면 포효 → 2단계(빨라지고 새 기술), gap = 기술 사이 쉼 [최소, 최대], stagger = 최대 체력 대비 무력화 수치(맞힌 피해 × (1 + 묶음×2 + 띄움)이 쌓임), groggy = 무력화 시간. kits = 종류별 보스 기술, named_kit = 네임드 기술, tempo_by_kind = 종류별 시간 배율(큰 몸 = 느림).",

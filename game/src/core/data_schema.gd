@@ -105,7 +105,7 @@ const BALANCE: Dictionary = {
 		"mob_hp_lv": "num:1..1.5",
 		"enemy_dmg_lv": "num:1..1.5",
 		"early_hurt?": "num:0.05..1",
-		"early_named?": "num:0.05..1",
+		"early_elite?": "num:>0", "early_named?": "num:0.05..1",
 		"early_hurt_from?": "int:1..100",
 		"early_hurt_until?": "int:2..100",
 		"named_lv": "int:0..10",
@@ -273,6 +273,7 @@ const BALANCE: Dictionary = {
 			"work_aggro": "num:0.5..30",
 			"chime": "num:0..10",
 		},
+		"elite_base_hp?": "num:>=0", "elite_base_dmg?": "num:>=0", "elite_base_exp?": "int:>=0",   # 작은 몸을 정예로 세울 때의 바탕 값
 		"elite_hp?": "num:>0",
 		"elite_dmg?": "num:>0",
 		"entrance_clear": "num:0..200",

@@ -65,9 +65,9 @@ var shake_req := 0.0
 
 var _trail: Trail
 var _off_trail: Trail                        ## 왼손 날의 궤적(쌍도끼)
-var _blade_trails: Array[Trail] = []
+var _blade_shed := 0.0
+const BLADE_K := 0.85   ## 검륜 칼 크기(배) — 대검 1.97m의 0.85
 var _blades: Array[Node3D] = []
-var _blade_mat: ShaderMaterial
 var _blade_fade := 0.0
 var _ghost: CharacterModel
 var _ghost_mat: ShaderMaterial
@@ -464,34 +464,22 @@ func setup(w: World, pv: ActorView, combat_fx: CombatFx) -> void:
 	_wave_dust.resize(N_WAVE)
 	for i in N_WAVE:
 		_wave_t[i] = -1.0
-	# 룬 칼날 3자루(룬빛 잔상 재질의 작은 대검) + 칼마다 궤적
-	_blade_mat = ShaderMaterial.new()
-	_blade_mat.shader = GHOST_SHADER
-	_blade_mat.set_shader_parameter(&"color", Color(1.0, 0.66, 0.26))
-	_blade_mat.set_shader_parameter(&"core", 0.5)   # g1.3.53 캡처: 작은 단검처럼 묻혀 → 더 밝게
+	# 검륜: 진짜 대검 세 자루. 날은 쇠 그대로 어둡고, 새겨진 룬과 날 끝만 달아 있다 — 예전엔 노란 유리 칼에 가는 팔찌 같은 호가 붙어 다녔다.
 	var n_bl := 3
 	if world.data.balance.has("auto"):
 		n_bl = int(world.data.balance["auto"]["blades"]["count"])   # 파수꾼 칼날 수(직업을 바꿔도 같은 묶음)
 	for k in n_bl:
 		var sw := GREATSWORD.instantiate() as Node3D
 		for c: Node in sw.find_children("*", "MeshInstance3D", true, false):
-			var mi := c as MeshInstance3D
-			mi.material_override = _blade_mat
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_heat_sword(c as MeshInstance3D)
 		sw.visible = false
 		add_child(sw)
 		_blades.append(sw)
-		var tr := Trail.new(self, TRAIL_SHADER)
-		tr.life = 0.24
-		tr.sub = 3
-		tr.mat.set_shader_parameter(&"glow_frac", 1.0)   # 룬 칼날은 연기 없이 빛 겹만(자동 스킬 판에서 다시 짬)
-		tr.smoke_mi.visible = false
-		tr.mat.set_shader_parameter(&"power", 1.1)
-		_blade_trails.append(tr)
 	# 잔영 베기: 주인공 몸을 한 벌 더(룬빛 잔상 재질) — 세 번째 타를 조금 늦게 똑같이 다시 벤다
 	_ghost_mat = ShaderMaterial.new()
 	_ghost_mat.shader = GHOST_SHADER
-	_ghost_mat.set_shader_parameter(&"color", Color(1.0, 0.7, 0.3))
+	_ghost_mat.set_shader_parameter(&"color", Color(0.42, 0.17, 0.05))   # 밝은 노랑은 네온 테두리로 읽혔다 → 숯불빛으로 비치는 몸
+	_ghost_mat.set_shader_parameter(&"core", 0.45)
 	_ghost = CharacterModel.new()
 	add_child(_ghost)
 	_ghost.setup(true)
@@ -603,8 +591,6 @@ func clear_all() -> void:
 		_dash_gt[i] = -1.0
 		_dash_ghosts[i].visible = false
 		_dash_ghosts[i].process_mode = Node.PROCESS_MODE_DISABLED
-	for tr: Trail in _blade_trails:
-		tr.clear()
 	for i in N_DECAL:
 		_dec_t[i] = -1.0
 		_dec[i].visible = false
@@ -1046,8 +1032,6 @@ func _tick_blades(alpha: float, now: float, dt: float) -> void:
 	if not auto_sec.has("blades") or (auto_sec["blades"] as Dictionary).has("style"):   # 직업에 칼날 궤도가 없거나 등불 궤도(ClassFx)
 		for k in _blades.size():
 			_blades[k].visible = false
-			if not _blade_trails[k].at.is_empty():
-				_blade_trails[k].clear()
 		return
 	var st := world.blades_state()
 	var on := world.auto_on and bool(st["active"]) and world.player.alive and world.quests.scene == ""   # 이야기하는 동안엔 칼을 거둔다(보이는 것만)
@@ -1058,33 +1042,42 @@ func _tick_blades(alpha: float, now: float, dt: float) -> void:
 	var spin := float(bl["spin"])
 	var c := player_view.position
 	var tt := world.time - (1.0 - alpha) * world.dt
-	_blade_mat.set_shader_parameter(&"fade", _blade_fade)
+	_blade_shed -= dt
+	var shed := _blade_shed <= 0.0 and _blade_fade > 0.4 and rune_fx != null
+	if shed:
+		_blade_shed = 0.05
 	for k in n:
 		var sw := _blades[k]
-		var tr := _blade_trails[k]
-		if _blade_fade <= 0.01:
-			sw.visible = false
-			if not tr.at.is_empty():
-				tr.clear()
+		sw.visible = _blade_fade > 0.01
+		if not sw.visible:
 			continue
-		sw.visible = true
 		var a := tt * spin + TAU * float(k) / float(n)
 		var radial := Vector3(cos(a), 0, sin(a))
 		var tang := Vector3(-sin(a), 0, cos(a)) * signf(spin)
-		var h := 1.05 + 0.1 * sin(tt * 3.0 + float(k) * 2.1)
-		var pos := c + radial * R + Vector3(0, h, 0)
-		# 칼끝이 앞(도는 쪽), 날 넓은 면이 위(카메라)를 보게 — 조금 안쪽으로 기울여 베는 느낌
-		var y := tang
-		var x := radial.rotated(y, deg_to_rad(-25.0))
-		var z := x.cross(y).normalized()
-		var sc := 0.66 * (0.6 + 0.4 * _blade_fade)   # 대검 1.6m × 0.66 ≈ 1m(0.48은 단검처럼 보였다)
-		var b := Basis(x, y, z).scaled(Vector3(sc, sc, sc))
-		sw.global_transform = Transform3D(b, pos - y * 0.9 * sc)
-		# 궤적 띠는 도는 방향에 수직(안쪽 → 바깥)으로 — 칼이 도는 쪽을 향해 있어 칼밑~칼끝으로 이으면 띠 넓이가 0이 되어 안 보였다
-		# 띠 머리는 손막이 뒤에 숨기고 날 폭만큼만(g1.3.282): 칼 앞쪽에 넓게 놓았더니 띠 머리가 흰 유리판처럼 칼 곁에 붙어 다녔다
-		var mid := pos - y * 0.45 * sc
-		tr.push(mid - radial * 0.09, mid + radial * 0.09, now, _blade_fade)
-		tr.build(now)
+		var pos := c + radial * R + Vector3(0, 1.05 + 0.1 * sin(tt * 3.0 + float(k) * 2.1), 0)
+		# 칼끝(+y)이 도는 쪽보다 조금 바깥을, 날 넓은 면(+z)이 카메라를 보게
+		var y := (tang + radial * 0.3).normalized()
+		var z := (Vector3.UP + radial * 0.45).slide(y).normalized()
+		var sc := BLADE_K * _blade_fade
+		sw.global_transform = Transform3D(Basis(y.cross(z) * sc * 1.25, y * sc, z * sc), pos - y * 0.65 * sc)
+		if shed:
+			var back := pos + y * _rng.randf_range(-0.6, 0.6)
+			rune_fx.fling(back, tang * _rng.randf_range(0.4, 1.8) + radial * _rng.randf_range(-0.4, 0.9) + Vector3(0, _rng.randf_range(0.1, 1.3), 0),
+				_rng.randf_range(0.03, 0.055), _rng.randf_range(0.3, 0.65), Color(1.0, 0.42, 0.12, 1.4), 5.0, 1.2, 0.05)
+
+
+## 도는 칼의 재질: 손에 든 대검과 같은 쇠에, 룬과 날 끝만 불에 달군다.
+static func _heat_sword(mi: MeshInstance3D) -> void:
+	mi.layers = CharacterModel.ACTOR_LAYER
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for i in mi.mesh.get_surface_count():
+		var m := mi.mesh.surface_get_material(i).duplicate() as BaseMaterial3D
+		var hot: Color = {"rune": Color(1.0, 0.36, 0.08), "edge": Color(0.9, 0.24, 0.04)}.get(m.resource_name, Color(0.3, 0.13, 0.06))
+		m.emission_enabled = true
+		m.emission_texture = null
+		m.emission = hot
+		m.emission_energy_multiplier = {"rune": 4.0, "edge": 1.6}.get(m.resource_name, 0.35)
+		mi.set_surface_override_material(i, m)
 
 
 func _tick_ghost(dt: float) -> void:

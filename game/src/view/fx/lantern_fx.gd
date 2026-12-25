@@ -41,6 +41,24 @@ func _hero() -> Vector3:
 	return _v3(rune.world.player.pos)
 
 
+## 속이 찬 불. 낮은 그래픽에서는 못 그리니 옛 불 뭉치 그림으로 대신한다(안 그러면 룬이 켜져도 아무것도 안 보인다).
+func _vol(kind: RuneFx.Vol, at: Vector3, dir: Vector3, half: Vector3, life: float, fire := 1.0, smoke := 1.0, b := 0.0, a := 0.0) -> void:
+	if rune.solid():
+		rune.volume(kind, at, dir, half, life, fire, smoke, b, a)
+		return
+	var wide := maxf(half.x, half.z)
+	var heat := clampf(fire, 0.0, 1.05)
+	match kind:
+		RuneFx.Vol.SPREAD, RuneFx.Vol.RING:
+			for k in 6:
+				rune._puff(at + PathFx._flat_at(TAU * k / 6.0 + _r(-0.3, 0.3)) * wide * _r(0.45, 0.75) + Vector3(0, 0.5, 0), wide * 0.75, life * 0.8, 0.02 * k, heat, 0.4 * smoke, 0.6)
+		RuneFx.Vol.JET, RuneFx.Vol.RIFT, RuneFx.Vol.BREATH:
+			for k in 2:
+				rune._puff(at + dir.normalized() * half.x * (k - 0.5) + Vector3(0, half.y * 0.4, 0), maxf(half.x * 1.3, 1.6), life * 1.2, 0.05 * k, heat, 0.4 * smoke, 0.7)
+		_:
+			rune._puff(at + Vector3(0, half.y * 0.45, 0), wide * 2.4, life * 1.2, 0.0, heat, 0.5 * smoke, 0.8)
+
+
 ## 요즘 이 종류를 몇 번 그렸나(이번 것까지 셈).
 func _count(kind: String) -> int:
 	var a: Array = _used.get_or_add(kind, [])
@@ -124,18 +142,18 @@ func _burst(at: Vector3, r: float, tier: int, chain: bool) -> void:
 		return
 	var side := out.cross(Vector3.UP)
 	if n > BURST_FULL:
-		rune.volume(RuneFx.Vol.JET, at, out.rotated(Vector3.UP, _r(-0.8, 0.8)), Vector3(r * 0.42, 1.5, r * 0.26), 0.36, 0.9, 0.3)
+		_vol(RuneFx.Vol.JET, at, out.rotated(Vector3.UP, _r(-0.8, 0.8)), Vector3(r * 0.42, 1.5, r * 0.26), 0.36, 0.9, 0.3)
 		return
 	_turn += 1
 	match _turn % 3:
 		0:
-			rune.volume(RuneFx.Vol.BURST, at, out, Vector3(r * 0.55, r * 0.75, r * 0.55) * k, 0.55, 1.0, 0.45)
+			_vol(RuneFx.Vol.BURST, at, out, Vector3(r * 0.55, r * 0.75, r * 0.55) * k, 0.55, 1.0, 0.45)
 		1:
 			for s: float in [-1.0, 1.0]:
 				var o := (side * s + out * 0.5).normalized()
-				rune.volume(RuneFx.Vol.JET, at + o * r * 0.32, o, Vector3(r * 0.5, 1.7, r * 0.3) * k, 0.48, 1.0, 0.4)
+				_vol(RuneFx.Vol.JET, at + o * r * 0.32, o, Vector3(r * 0.5, 1.7, r * 0.3) * k, 0.48, 1.0, 0.4)
 		_:
-			rune.volume(RuneFx.Vol.RIFT, at, side.rotated(Vector3.UP, _r(-0.5, 0.5)), Vector3(r * 0.7, 2.3, 0.9) * k, 0.5, 1.0, 0.4)
+			_vol(RuneFx.Vol.RIFT, at, side.rotated(Vector3.UP, _r(-0.5, 0.5)), Vector3(r * 0.7, 2.3, 0.9) * k, 0.5, 1.0, 0.4)
 	if _scar <= 0.0:   # 터질 때마다 금과 룬 자국을 남기면 겹쳐서 그물·물결무늬가 된다 → 한 무리에 한 번, 둘 가운데 하나만
 		_scar = 1.3
 		_scar_turn = not _scar_turn
@@ -152,7 +170,7 @@ func _burst(at: Vector3, r: float, tier: int, chain: bool) -> void:
 
 ## 땅울림: 기술이 끝난 자리가 한 번 더 들썩인다.
 func _shock(at: Vector3, r: float) -> void:
-	rune.volume(RuneFx.Vol.SPREAD, at, Vector3.RIGHT, Vector3(r, 1.5, r), 0.6, 0.85, 0.8)
+	_vol(RuneFx.Vol.SPREAD, at, Vector3.RIGHT, Vector3(r, 1.5, r), 0.6, 0.85, 0.8)
 	path.shatter(at, r * 0.85, 5, 0.11, 1.5, EMBER, _r(0.0, TAU))
 	for k in 6:
 		var o := rune._flat()
@@ -166,7 +184,7 @@ func _shock(at: Vector3, r: float) -> void:
 ## 다 쏟아붓기: 몸에 있던 룬빛이 한꺼번에 빠져나가 땅에 결정으로 엉긴다. 주인공 둘레는 비워 둔다.
 func _empty(at: Vector3, r: float) -> void:
 	_show("runelight", 1.2)
-	rune.volume(RuneFx.Vol.SPREAD, at, Vector3.RIGHT, Vector3(r, 1.4, r), 0.8, 0.95, 0.4)
+	_vol(RuneFx.Vol.SPREAD, at, Vector3.RIGHT, Vector3(r, 1.4, r), 0.8, 0.95, 0.4)
 	path.shatter(at, r * 0.8, 7, 0.16, 2.2, EMBER, _r(0.0, TAU))
 	for k in 11 if rune.quality > 0 else 5:
 		var o := PathFx._flat_at(TAU * k / 11.0 + _r(-0.25, 0.25))
@@ -180,7 +198,7 @@ func _empty(at: Vector3, r: float) -> void:
 ## 되미는 힘: 맞은 힘이 발밑에서 되튀어 흙과 돌을 밖으로 민다. 불은 거의 없다(폭발과 헷갈리지 않게).
 func _push(at: Vector3, r: float) -> void:
 	_show("riposte", 0.7)
-	rune.volume(RuneFx.Vol.SPREAD, at, Vector3.RIGHT, Vector3(r, 0.9, r), 0.45, 0.32, 1.2)
+	_vol(RuneFx.Vol.SPREAD, at, Vector3.RIGHT, Vector3(r, 0.9, r), 0.45, 0.32, 1.2)
 	for k in 10:
 		var o := PathFx._flat_at(TAU * k / 10.0 + _r(-0.2, 0.2))
 		sh._rocks(at + o * 1.0, o, 1, 9.0, 0.17, 0.05)
@@ -204,19 +222,21 @@ func _dodge_cut(a: Vector3, b: Vector3, w: float) -> void:
 			for i in n:
 				var p := a + d * len * (i + 0.5) / n + side * _r(-0.3, 0.3) * w
 				rune._wait(0.05 + 0.05 * i, func() -> void:
-					rune.volume(RuneFx.Vol.JET, p, d.rotated(Vector3.UP, _r(-0.5, 0.5)), Vector3(1.1, 1.4, 0.6), 0.34, 0.85, 0.3)
+					_vol(RuneFx.Vol.JET, p, d.rotated(Vector3.UP, _r(-0.5, 0.5)), Vector3(1.1, 1.4, 0.6), 0.34, 0.85, 0.3)
 					sh._rocks(p, d, 2, 6.0, 0.13, 0.5))
 		"mage":
 			var n := clampi(int(len / 0.9), 3, 8)
 			for i in n:
-				rune.ice(a + d * len * (i + 0.5) / n + side * _r(-0.35, 0.35) * w, _r(0.5, 1.0), d * 0.3, 0.05 + 0.04 * i, 0.9, i % 2 == 0)
+				var s := 1.0 if i % 2 == 0 else -1.0
+				rune.ice(a + d * len * (i + 0.5) / n + side * s * _r(0.12, 0.36) * w, _r(1.2, 2.0), d * 0.45 + side * s * 0.3, 0.05 + 0.03 * i, 1.0, true)
+			_vol(RuneFx.Vol.BREATH, a.lerp(b, 0.5), d, Vector3(len * 0.55, 1.5, w * 0.42), 0.6, 0.5, 6.5)
 		_:
 			for s: float in [-0.3, 0.25]:
 				var p := a + side * w * s
 				var q := b + side * w * (s + _r(-0.15, 0.15))
 				rune._wait(0.1 + 0.05 * absf(s), func() -> void:
 					path.rift(path._line(p, q, 0.12), 0.11, 0.05, 1.1, EMBER))
-			rune._wait(0.12, rune.volume.bind(RuneFx.Vol.RIFT, a.lerp(b, 0.5), d, Vector3(len * 0.5, 1.5, w * 0.3), 0.42, 0.9, 0.4))
+			rune._wait(0.12, _vol.bind(RuneFx.Vol.RIFT, a.lerp(b, 0.5), d, Vector3(len * 0.5, 1.5, w * 0.3), 0.42, 0.9, 0.4))
 	rune.light(a.lerp(b, 0.5) + Vector3(0, 0.9, 0), EMBER, 3.6, len * 0.5 + 3.0, 0.35)
 
 
@@ -234,11 +254,16 @@ func _dodge_storm(a: Vector3, b: Vector3, ids: Array) -> void:
 			var late := 0.05 * k + 0.09 * j
 			match cls:
 				"hunter":
-					rune.arrow_fall(q + rune._flat() * 0.4, (o * 0.5 - Vector3.UP).normalized() * 30.0, 0.9, 0.12 + late, 0.9, EMBER, 1.6)
+					var hit := q + o * float([0.7, -0.6, 0.0][j])
+					rune.arrow_fall(hit, (o * 0.6 - Vector3.UP).normalized() * 30.0, 1.7, 0.12 + late, 1.1, EMBER, 1.6)
+					if j == 2:
+						rune._wait(0.12 + late, _vol.bind(RuneFx.Vol.JET, q, o, Vector3(1.5, 1.5, 0.8), 0.36, 0.9, 0.4))
+					else:
+						rune._wait(0.12 + late, sh._rocks.bind(hit, o, 2, 5.0, 0.14, 0.5))
 				"mage":
 					rune.ice(q + rune._flat() * 0.5, _r(0.8, 1.4), o * 0.4, late, 0.8, j == 0)
 				_:
-					rune._wait(late, rune.volume.bind(RuneFx.Vol.JET, q, o if j % 2 == 0 else -o, Vector3(1.9, 1.5, 0.5), 0.26, 0.9, 0.3))
+					rune._wait(late, _vol.bind(RuneFx.Vol.JET, q, o if j % 2 == 0 else -o, Vector3(1.9, 1.5, 0.5), 0.26, 0.9, 0.3))
 					if j == 0:
 						path.rift(PackedVector3Array([q - o * 1.4, q + o.cross(Vector3.UP) * 0.12, q + o * 1.4]), 0.1, 0.04, 1.0, EMBER, late)
 		rune._wait(0.05 * k + 0.1, sh._rocks.bind(q, d, 2, 6.0, 0.13, 0.4))
@@ -277,6 +302,9 @@ func tick(dt: float) -> void:
 	_fire["lamp"] = float(_fire["lamp"]) - dt
 	if float(_fire["lamp"]) <= 0.0:
 		_fire["lamp"] = 0.35
+		if not rune.solid():
+			for k in 7:
+				rune._puff(at + PathFx._flat_at(TAU * k / 7.0 + _r(0.0, 1.5)) * r * _r(0.5, 0.85) + Vector3(0, 0.35, 0), 1.6, 0.6, 0.05 * k, 0.9, 0.2, 0.5)
 		rune.light(at + Vector3(0, 1.2, 0), Color(0.5, 0.7, 1.0) if bool(_fire["cold"]) else EMBER, 4.0, r + 3.0, 0.8, 0.2)
 	if float(_fire["left"]) <= 0.0:
 		rune._vol_end(int(_fire["vol"]), 0.7)
@@ -298,7 +326,7 @@ func clear() -> void:
 ## 휩쓰는 기세: 발밑의 흙이 몸을 감고 돌며 일어난다.
 func _spree() -> void:
 	_show("gust", 0.7)
-	rune.volume(RuneFx.Vol.RING, _hero(), Vector3.RIGHT, Vector3(1.9, 1.2, 1.9), 0.9, 0.3, 0.9, 17.0, 1.3)
+	_vol(RuneFx.Vol.RING, _hero(), Vector3.RIGHT, Vector3(1.9, 1.2, 1.9), 0.9, 0.3, 0.9, 17.0, 1.3)
 	for k in 6:
 		var o := PathFx._flat_at(TAU * k / 6.0)
 		sh._dust(_hero() + o * 0.9, 1, o.cross(Vector3.UP), 1.3)
@@ -328,7 +356,7 @@ func _color(at: Vector3, r: float, elem: String) -> void:
 	elif elem == "bolt":
 		rune.ground_forks(at, r * 0.6, 4)
 	else:
-		rune.volume(RuneFx.Vol.BURST, at, Vector3.RIGHT, Vector3(r * 0.42, 1.4, r * 0.42), 0.4, 0.9, 0.3)
+		_vol(RuneFx.Vol.BURST, at, Vector3.RIGHT, Vector3(r * 0.42, 1.4, r * 0.42), 0.4, 0.9, 0.3)
 	sh._rocks(at, Vector3.ZERO, 2, 5.0, 0.13, 0.3)
 
 
@@ -401,6 +429,8 @@ func _wave_row(v: Dictionary, f: float) -> void:
 		sh._rocks(p2, d, 1, 8.0 * (1.0 - 0.4 * u), 0.15, 0.25)
 		sh._dust(p2, 1, d, 1.4)
 		rune.fling(p2 + Vector3(0, 0.1, 0), d * _r(5.0, 10.0) + Vector3(0, _r(0.8, 3.0), 0), _r(0.04, 0.08), _r(0.25, 0.5), Color(1.0, 0.45, 0.12, 1.4), 10.0, 1.4, 0.04)
+	if not rune.solid():
+		rune._puff(c - d * 0.8 + Vector3(0, 0.6, 0), w * 0.6, 0.6, 0.05, 0.1, 0.9, 0.5)
 	if int(v["k"]) % 3 == 1:   # 바위 밑에서 새는 숯불 빛. 불길은 없다
 		rune.light(c + Vector3(0, 0.5, 0), EMBER, 2.0, 4.0, 0.35)
 	if not many and int(v["k"]) % 4 == 2:
@@ -464,6 +494,9 @@ func _tick_gales(dt: float) -> void:
 		g["lamp"] = float(g["lamp"]) - dt
 		if float(g["lamp"]) <= 0.0:
 			g["lamp"] = 0.3
+			if not rune.solid():
+				for k in 3:
+					rune._puff(at + rune._flat() * 0.4 * (k + 1) + Vector3(0, 0.6 + 1.0 * k, 0), r * (0.7 + 0.3 * k), 0.7, 0.08 * k, 0.12, 1.0, 1.2)
 			sh._dust(at + rune._flat() * r * 0.5, 1, rune._flat(), 1.5)
 			sh._rocks(at + rune._flat() * r * 0.6, Vector3.ZERO, 1, 5.0, 0.13, 0.1)
 			rune.light(at + Vector3(0, 1.3, 0), EMBER, 1.2, r + 1.5, 0.6, 0.2)
