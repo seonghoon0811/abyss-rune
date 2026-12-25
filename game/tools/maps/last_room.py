@@ -23,6 +23,7 @@ from scenery import berth, shape, turn  # noqa: E402
 
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data')
 BAND = 11.0                # 벽에서 이만큼까지가 띠. 그 안쪽은 싸움터
+PITCH = 1.5                # 벌집 칸 사이(m): tools/assets/comb_kit.py와 같은 값
 LOW = 1.75                 # 화면 아래쪽 반에 놓아도 되는 키(m)
 
 # 지도 → (보스 표식, [(물건, 화면 각도: 오른쪽 0·위 90·왼쪽 180·아래 270, 벽에서 떨어진 거리, 더 돌리기[, 불])])
@@ -40,9 +41,9 @@ ROOMS = {
                                   ('hr_a_gate', 48, 1.5, 0), ('gl_wellgrate', 32, 2, 0), ('hr_a_arch', 18, 2, 0), ('gl_sluice', 6, 2, 0), ('lw_w_valve', 148, 8, 0), ('hr_a_basin', 190, 3, 0), ('kp_basin', 214, 2.4, 0), ('gl_boat', 236, 3, 30), ('barrel', 242, 3, 0), ('lw_w_yoke', 262, 3, 0), ('conduit_frag', 252, 5, 0), ('conduit_frag', 202, 6, 40), ('conduit_frag', 312, 5, 70),
                                   ('gl_boat', 300, 3, -20), ('lw_w_valve', 324, 3, 0), ('kp_basin', 342, 2.4, 0), ('gl_conduits', 113, 2, 0, [2.4, 5.0, 18.0, 'ember', 1.4]), ('gl_conduits', 40, 2, 0, [2.4, 5.0, 18.0, 'ember', 1.4]), ('gl_conduits', 176, 2, 0, [2.4, 5.0, 18.0, 'ember', 1.4])]),
     # 빈 군체의 둥지: 가장 오래된 벌집은 오른쪽 위. 알은 그 밑에 쌓였다
-    'rift_04_f3': ('m17_swarm', [('ec_hive', 52, 4, 0), ('ec_name', 66, 2, 0), ('ec_mural', 78, 1.5, 0), ('ec_name', 38, 2, 0), ('ec_spears', 28, 2, 0), ('ec_pack', 60, 7.6, 20), ('gl_conduits', 98, 1.5, 0), ('ec_mural', 116, 1.5, 0), ('ec_hive', 136, 4, 0),
-                                 ('ec_hive', 156, 4, 0), ('ec_name', 170, 2, 0), ('ec_spears', 12, 2, 0), ('ec_eggs', 72, 6, 30), ('ec_eggs', 46, 8.6, 60), ('ec_eggs', 20, 6, 0), ('ec_husks', 86, 6, 0), ('ec_eggs', 192, 3, 0), ('lw_e_gnaw', 208, 3, 0), ('ec_eggs', 226, 3, 50), ('lw_e_comb', 250, 3, 0),
-                                 ('ec_husks', 280, 3, 0), ('lw_e_gnaw', 306, 3, 0), ('ec_eggs', 324, 3, 0), ('ec_eggs', 334, 3, 40), ('lw_e_comb', 348, 3, 0),
+    'rift_04_f3': ('m17_swarm', [('bh_wall_a', 90, 1.2, 0), ('bh_wall_b', 72, 1.2, 0), ('ec_hive', 56, 4, 0), ('bh_wall_a', 38, 1.2, 0), ('ec_name', 24, 2, 0), ('bh_wall_b', 12, 1.2, 0), ('ec_mural', 108, 1.5, 0), ('bh_wall_b', 122, 1.2, 0), ('ec_hive', 138, 4, 0),
+                                 ('bh_wall_a', 156, 1.2, 0), ('ec_name', 172, 2, 0), ('ec_pack', 64, 8.6, 20), ('bh_brood', 98, 7, 0), ('bh_brood', 46, 9, 30), ('bh_brood', 150, 9, 0), ('bh_brood', 188, 4, 0), ('ec_eggs', 80, 7, 30), ('ec_spears', 2, 2, 0),
+                                 ('ec_eggs', 204, 3, 0), ('lw_e_gnaw', 214, 3, 0), ('bh_brood', 228, 4, 0), ('lw_e_comb', 246, 3, 0), ('ec_eggs', 262, 3, 50), ('ec_husks', 280, 3, 0), ('bh_brood', 300, 4, 0), ('lw_e_gnaw', 316, 3, 0), ('ec_eggs', 328, 3, 0), ('bh_brood', 344, 4, 0),
                                  ('ec_eggs', 58, 17, 0), ('ec_eggs', 70, 19, 50), ('lw_e_comb', 62, 21, 20), ('ec_eggs', 140, 18, 0), ('lw_e_gnaw', 152, 17, 30), ('ec_eggs', 200, 17, 70), ('lw_e_comb', 212, 18, 0), ('ec_eggs', 296, 18, 0), ('ec_eggs', 306, 20, 60), ('lw_e_gnaw', 10, 18, 0)]),
     # 짐 아홉을 세는 수비대장: 짐수레가 왼쪽에 서 있고, 위쪽 담에는 점호판과 이름, 오른쪽은 아무도 안 온 자리
     'fort_01': ('m09_lord', [('lv_spears', 90, 1.5, 0), ('gl_names', 78, 1.5, 0), ('kp_bunk', 66, 2, 0), ('gl_signal', 102, 2, 0), ('lv_spears', 112, 1.5, 0), ('gl_names', 124, 1.5, 0), ('lv_spears', 54, 1.5, 0), ('kp_mirror', 40, 1.5, 0), ('gl_roll', 84, 6, 0),
@@ -75,11 +76,12 @@ ROOMS = {
 # 싸움터 바닥: 밟고 지나가는 낮은 것만(길도 공격도 안 막는다). 기운 쪽 각도로 몰리고, 줄은 (물건, 각도, 안쪽 거리, 바깥 거리, 몇 개, 옆으로 벌림)
 # 등을 끄는 교단의 성소에는 켜진 초를 두지 않는다. 재 자락(ab_drift)은 넓은 돌바닥에서 연기로 보여 쓰지 않는다
 # 웅덩이 = (무엇, [(각도, 가운데서 거리)])
+# comb = 벌집 바닥: 여섯모 조각을 이가 맞게 이어 깐다. 값은 가운데에 비워 두는 반지름(봉인이 드러나는 자리)
 FLOOR = {
     'cistern_01': dict(lean=125, scatter=[('lw_i_drift', 20), ('cs_raft', 6), ('lw_w_net', 4), ('rb_brick', 6)], pool=('ice', [(100, 9), (104, 16), (112, 22), (150, 12), (156, 19), (30, 13), (20, 20), (225, 11), (232, 18), (290, 15), (320, 21)])),
     'aqueduct_01': dict(lean=135, scatter=[('lw_w_net', 7), ('lw_w_yoke', 7), ('lw_m_rods', 10), ('rb_brick', 12), ('gl_shoes', 3)], pool=('water', [(134, 23), (136, 17), (140, 11), (150, 6), (200, 9), (215, 15), (60, 12), (40, 19), (300, 14), (285, 21), (335, 10)])),
     'tomb_01': dict(lean=90, scatter=[('hm_crack', 8), ('rb_brick', 7), ('ledger_stone', 9), ('grave_mound', 4)], line=[('crypt_candles', 90, 5, 26, 6, 5.0), ('crypt_candles', 90, 5, 26, 6, -5.0)]),
-    'rift_04_f3': dict(lean=52, scatter=[('ec_husks', 16), ('lw_e_legs', 14), ('lw_e_silt', 18)]),
+    'rift_04_f3': dict(lean=52, scatter=[('ec_husks', 16), ('lw_e_legs', 14), ('lw_e_silt', 18)], comb=8.0),
     'fort_01': dict(lean=150, scatter=[('lw_b_shields', 5), ('kp_pallet', 5), ('rb_brick', 6), ('hm_crack', 6)], line=[('gl_shoes', 90, 14, 14.1, 1, 0), ('gl_shoes', 90, 14, 14.1, 1, 3), ('gl_shoes', 90, 14, 14.1, 1, -3), ('gl_shoes', 90, 14, 14.1, 1, 6), ('gl_shoes', 90, 14, 14.1, 1, -6), ('gl_shoes', 90, 14, 14.1, 1, 9), ('gl_shoes', 90, 14, 14.1, 1, -9),
                                                                                                                   ('gl_shoes', 90, 14, 14.1, 1, 12), ('gl_shoes', 90, 14, 14.1, 1, -12)]),      # 점호 줄 아홉 자리. 신만 남았다
     'foundry_01': dict(lean=80, scatter=[('lw_m_rods', 10), ('lw_m_feed', 9), ('rb_brick', 9), ('lw_m_track', 5)]),
@@ -185,6 +187,8 @@ def _floor(m, prop, feet, c, far, walk, shut, g):
             if got >= many:
                 break
         n += got
+    if 'comb' in plan:
+        n += _comb(m, prop, c, far, plan['comb'], g)
     m['floods'] = [f for f in m.get('floods', []) if not f.get('rim')]
     if 'pool' in plan:
         kind, spots = plan['pool']
@@ -193,6 +197,25 @@ def _floor(m, prop, feet, c, far, walk, shut, g):
         t = dict(m, floods=[], props=[p for p in m['props'] if water.UNDER.get(p['m']) != kind] + [dict(m=mark, at=[c.x + x, c.y + y]) for x, y in at])
         water._pool(t, kind)
         m['floods'] += [dict(f, rim=1) for f in t['floods']]
+    return n
+
+
+def _comb(m, prop, c, far, bare, g):
+    """벌집 바닥. 조각은 한 변이 네 칸인 육각형(37칸)이라 (4, 3)칸씩 옮기면 빈틈없이 이어진다. 지도 축에 맞춰 깔고 60도씩 돌려 되풀이를 숨긴다."""
+    step = PITCH * math.sqrt(37)
+    tilt = math.atan2(3 * math.sqrt(3) / 2, 4 + 3 / 2)
+    n = 0
+    for i in range(-8, 9):
+        for j in range(-8, 9):
+            u, v = i + j / 2, j * math.sqrt(3) / 2
+            x = step * (u * math.cos(tilt) - v * math.sin(tilt))
+            y = step * (u * math.sin(tilt) + v * math.cos(tilt))
+            r = math.hypot(x, y)
+            if r < bare or r > far - 1.0:
+                continue
+            kind = 'bh_floor_b' if r < 20 and g.random() < .7 else g.choice(('bh_floor_a', 'bh_floor_c', 'bh_floor_a', 'bh_floor_b'))      # 가운데로 갈수록 밟혀 닳았다
+            m['props'].append(prop(kind, (round(c.x + x, 2), round(c.y - y, 2)), 60 * g.randrange(6), rim=1))
+            n += 1
     return n
 
 

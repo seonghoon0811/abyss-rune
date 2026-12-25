@@ -412,6 +412,7 @@ const MAP: Dictionary = {
 	"rivers?": "list:dict",      # 큰 들판의 강 {id, pts, w 폭, depth 바닥 깊이, water 물 폭} — 걷는 곳은 지도 도구가 이미 뺐다(그림·지도 표시용)
 	"crops?": "list:dict",       # 큰 들판의 곡식밭 {pts 배미, deg 이랑 방향, kind grain·stubble·dead} — 그림만(길은 막지 않는다)
 	"floods?": "list:dict",      # 땅을 덮은 켜 {kind water·salt·ash·furrow·trod, at, cell, deg, line, rows 두께} — 그림만(길은 막지 않는다)
+	"lean?": "dict",             # 기운 쪽 {to 구멍 자리들, deg 가운데 각, far 닿는 거리 m} — 그림만(tools/maps/lean.py)
 	"floors?": "list:dict",      # g1.3.178 지상 던전의 바닥 무늬(제단·고리)
 	"groups?": "list:dict",      # g1.3.201 자리를 옮기는 무리(상단·떠돌이) {id, sites}
 	"gates?": "list:dict",       # g1.3.201 부탁을 풀면 열리는 길 {id, at, r, open}

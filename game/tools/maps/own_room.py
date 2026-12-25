@@ -54,7 +54,7 @@ OWN = {
     'cathedral_02': dict(t1='ol_clapper', t2='ol_pebbles', t3='om_landing', t4='om_ropewell'),
     'cathedral_03': dict(c1='om_upsteps', c2='om_mirrorlamp', c3='om_footrests', c6='om_bier'),
     'cathedral_04': dict(p1='om_kneel', p2='om_jack'),
-    'fort_01': dict(f7='ol_turntable', f1='ok_turnstile', f9='ok_shutterlamp', f10='ok_merlon', f12='ok_dutyboard', f13='ok_musterstone'),
+    'fort_01': dict(f2='ol_loadgauge', f11='ol_ninetags', f7='ol_turntable', f1='ok_turnstile', f9='ok_shutterlamp', f10='ok_merlon', f12='ok_dutyboard', f13='ok_musterstone'),
     'aqueduct_01': dict(w6='ol_conduitcradle', w1='ok_floodmarks', w2='ok_stilts', w5='ok_floatgauge', w8='ok_mushsled', w10='ok_strainer', w12='ok_bentpipe', w13='ok_moltpipe'),
     'shrine_01': dict(s3=('ol_wickbale', 2), s1='ok_footbath', s2='ok_twolamps', s4='ok_kneestep', s5='ok_nightbell'),
     'shrine_02': dict(h8=('ol_linecell', 3), h1='ok_snuffers', h7='ok_shadowwall', h10='ok_hushpost', h13='ok_solenseat'),
@@ -76,7 +76,7 @@ OWN = {
     'ash_06': dict(e_post='os_levychest'), 'ash_09': dict(g_salt=('os_saltrake', 2)), 'ash_11': dict(h_fire='os_bigfire', h_watch='os_fallenlens', h_house='os_rosterbed'),
     'under_01': dict(u5='os_canary'),
 }
-LITTER = {'kp_rail', 'ab_bed', 'gl_shoes', 'gl_low', 'cg_low', 'ec_husks', 'tb_coffin', 'tb_open', 'cave_rock_b', 'glow_shrooms', 'rubble_a', 'rubble_b', 'crate', 'barrel', 'sacks', 'dirt_heap', 'crypt_candles', 'ab_drift', 'curb_stones', 'log_bench', 'lantern', 'conduit_frag', 'traveler_pack', 'ore_pile', 'stump', 'grass_tuft', 'column_stub', 'broken_column',
+LITTER = {'ab_bed', 'gl_shoes', 'gl_low', 'cg_low', 'ec_husks', 'tb_coffin', 'tb_open', 'cave_rock_b', 'glow_shrooms', 'rubble_a', 'rubble_b', 'crate', 'barrel', 'sacks', 'dirt_heap', 'crypt_candles', 'ab_drift', 'curb_stones', 'log_bench', 'lantern', 'conduit_frag', 'traveler_pack', 'ore_pile', 'stump', 'grass_tuft', 'column_stub', 'broken_column',
           'twist_spike', 'twist_spike_b', 'crystal_cluster_a', 'crystal_cluster_b', 'rf_fin_a', 'rf_fin_b', 'rf_twist_wall', 'rc_crust', 'rc_columns', 'rc_blades', 'mono_hearth', 'mono_b', 'bw_cover_a', 'bw_shield', 'mine_support', 'ember_slab', 'st_ringseat', 'weapon_rack'}
 FRONT = 45                                      # 앞이 카메라를 보는 돌림(도)
 
@@ -118,6 +118,7 @@ def put(m, prop):
     law = m.get('law', {})
     keep += [Point(o['at']).buffer(3.5) for n in ('stones', 'walls') for o in law.get(n, [])] + [LineString(g).buffer(1.2) for g in law.get('grooves', [])] + [Point(p['at']).buffer(1.6) for p in m['props'] if p['m'] == 'mine_rail']
     keep += [Point(l['at']).buffer(l.get('r', 3.0)) for l in m.get('landmarks', []) if l.get('solid', True) and 'at' in l] + [Point(d['at']).buffer(d['w'] + 1.5) for d in m.get('doors', []) if 'at' in d] + [Point(g['at']).buffer(5.0) for g in m.get('gates', []) if 'at' in g]
+    keep += [foot(p['m'], p['at'], p.get('yaw', 45)).buffer(.3) for p in m['props'] if p['m'].endswith('_rail')]                   # 짐이 다니는 궤도 위에는 서지 않는다
     keep = unary_union(keep)
     blocks = unary_union([shape(b) for b in m['blocks']])
     zones = {z['id']: z for z in m['zones']}

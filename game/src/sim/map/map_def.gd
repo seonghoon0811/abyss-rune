@@ -18,6 +18,7 @@ var areas: Array[MapShape] = []
 var blocks: Array[MapShape] = []
 var landmarks: Array[Dictionary] = []
 var markers: Array[Dictionary] = []
+var lean := {}   ## 기운 쪽 {to, deg, far}: 버려진 것이 가까운 구멍으로 눕는다(그림만)
 var floods: Array[Dictionary] = []   ## 땅을 덮은 것(물·소금·재·고랑) {kind, at, cell, deg, rows} — 칸마다 깊이 0~9. 발목 깊이라 걷는 데는 아무 영향이 없다(tools/maps/water.py)
 var crops: Array[Dictionary] = []    ## 곡식밭 {pts, deg, kind} — 화면이 이랑을 따라 곡식 포기를 세운다
 var rivers: Array[Dictionary] = []   ## 강 {id, pts, w, depth, water}. 화면(땅 파기·물)과 지도 그림이 쓴다
@@ -105,6 +106,7 @@ static func parse(d: Dictionary) -> MapDef:
 		var cd := cr.duplicate()
 		cd["pts"] = ring
 		m.crops.append(cd)
+	m.lean = d.get("lean", {})
 	for fl: Dictionary in d.get("floods", []):
 		m.floods.append(fl)
 	for gt: Dictionary in d.get("gates", []):
