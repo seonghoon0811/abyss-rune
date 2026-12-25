@@ -36,7 +36,7 @@ static var _embers: Dictionary = {}
 
 func setup(kit: EnvKit) -> void:
 	_kit = kit
-	for m: String in ["nm_t_mill", "nm_t_ring", "nm_t_stone", "nm_t_urn", "nm_t_block", "nm_t_bill", "nm_t_wheel", "nm_t_tag", "nm_t_chainfence", "nm_t_banner", "nm_t_doorshard", "nm_t_bale", "nm_o_rowshield", "rock_dark_b", "gk_shard", "mr_keg", "co_slug", "rm_egg", "ae_glob", "sp_blot", "le_cage", "bw_leaf", "ab_shelf", "cp_shard", "lk_lantern", "mine_cart", VIAL, ARROW]:
+	for m: String in ["nm_t_mill", "nm_t_ring", "nm_t_stone", "nm_t_urn", "nm_t_block", "nm_t_bill", "nm_t_wheel", "nm_t_tag", "nm_t_chainfence", "nm_t_banner", "nm_t_doorshard", "nm_t_bale", "nm_t_roe", "nm_o_rowshield", "rock_dark_b", "gk_shard", "mr_keg", "co_slug", "rm_egg", "ae_glob", "sp_blot", "le_cage", "bw_leaf", "ab_shelf", "cp_shard", "lk_lantern", "mine_cart", VIAL, ARROW]:
 		_meshes(m)   # 싸움 도중에 불러와 끊기지 않게
 
 
@@ -409,6 +409,14 @@ func _meshes(what: String) -> Array[Mesh]:
 				got.append(own)
 			lamp.free()
 			_gk[what] = got
+		return _gk[what]
+	if what == "nm_t_roe":   # 녹물 어미가 짜 던지는 물알
+		if not _gk.has(what):
+			var lump := (load("res://assets/env/nm_t_roe.glb") as PackedScene).instantiate()
+			var one: Array[Mesh] = [(lump.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh.duplicate() as Mesh]
+			one[0].surface_set_material(0, CharacterModel.gut_mat("rust_gut"))
+			lump.free()
+			_gk[what] = one
 		return _gk[what]
 	if what in ["ae_glob", "sp_blot"]:   # 수로의 포식자가 뱉은 빛 덩이 · 사제장이 퍼낸 그늘
 		if not _gk.has(what):

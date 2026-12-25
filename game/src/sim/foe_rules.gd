@@ -10,6 +10,8 @@ extends RefCounted
 ##    기술의 shade 칸이 붙은 판정은 그 그림자를 따라 나온다(줄은 그쪽으로, 원은 그쪽 at m 앞에).
 ##  셋째 줄 방패(glim_row, beside): 옆자리 — 그의 왼쪽 빈자리에 t초 서 있으면 동료로 알고, 하던 기술을 마친 뒤 hold초 동안
 ##    방패를 앞으로만 든다(그동안은 덤비지 않는다). cd초마다, 한 싸움에 max번.
+##  녹물 어미(rust_mother, roe): 물알 넷 — 물알이 붙은 쪽에서 때린 피해가 share만큼 쌓이면 그 물알이 터진다(왼앞·오른앞·왼뒤·오른뒤).
+##    기술의 roe 칸이 붙은 판정은 그 물알이 남아 있을 때만 나온다. 녹물 속에 들어갔다 나오면 넷이 다시 찬다.
 ##  방패 든 맹세꾼 할베르(hama_halb, grave): 무덤을 등지지 않는다 — 방패를 든 동안 사람이 무덤 near 안에 서 있으면 only 하나만 쓴다.
 ##    단계가 넘어가면 방패가 깨지고(broken초 틈) 무덤도 지켜 주지 않는다. 쓰러지면 방패가 무덤에 기대어 선다.
 
@@ -35,6 +37,9 @@ var _warned := false
 var beside_t := 0.0                  ## 셋째 줄 방패의 옆자리에 서 있은 시간
 var beside_n := 0
 var _beside_cd := 0.0
+var roe: Array[bool] = []            ## 녹물 어미의 물알마다 남아 있는가
+var _roe_hurt: Array[float] = []
+var _roe_hp := 0.0
 
 
 func load_map(w: World) -> void:
@@ -64,6 +69,7 @@ func _forget() -> void:   # 싸움이 끝나거나 물러났다
 	beside_t = 0.0
 	beside_n = 0
 	_beside_cd = 0.0
+	roe.clear()
 
 
 func tick(dt: float) -> void:
@@ -81,6 +87,8 @@ func tick(dt: float) -> void:
 		_tick_debt(cfg["debt"], dt)
 	if cfg.has("beside"):
 		_tick_beside(cfg["beside"], dt)
+	if cfg.has("roe"):
+		_tick_roe(cfg["roe"])
 
 
 func _find() -> void:
@@ -94,6 +102,8 @@ func _find() -> void:
 			if cfg.has("grave"):
 				grave = grave_of(e, cfg)
 				_w.events.push(&"off_back", {"id": e.id})   # 물러났다 다시 온 그는 방패를 도로 들고 있다
+			if cfg.has("roe"):
+				_fill_roe()
 			return
 
 
@@ -142,6 +152,55 @@ func _tick_beside(c: Dictionary, dt: float) -> void:
 		foe.daze("beside", float(c["hold"]))
 		foe.groggy_new = false   # 무력화가 아니다
 		_w.events.push(&"row_joined", {"id": foe.id, "pos": foe.pos})
+
+
+# ------------------------------------------------------------------ 물알 넷
+
+func _fill_roe() -> void:
+	roe.assign([true, true, true, true])
+	_roe_hurt.assign([0.0, 0.0, 0.0, 0.0])
+	_roe_hp = foe.hp
+	_w.events.push(&"roe_full", {"id": foe.id, "pos": foe.pos})
+
+
+## p에서 그를 때리면 닿는 물알(0 왼앞 · 1 오른앞 · 2 왼뒤 · 3 오른뒤).
+static func roe_at(e: Enemy, p: Vector2) -> int:
+	var d := p - e.pos
+	var ang := angle_difference(e.facing, d.angle())
+	return (0 if ang < 0.0 else 1) + (0 if absf(ang) < PI * 0.5 else 2)
+
+
+func _tick_roe(c: Dictionary) -> void:
+	if foe.gone:   # 녹물 속에서 다시 찬다
+		if roe.has(false):
+			_fill_roe()
+		_roe_hp = foe.hp
+		return
+	var lost := _roe_hp - foe.hp
+	_roe_hp = foe.hp
+	if lost <= 0.0:
+		return
+	var i := roe_at(foe, _w.player.pos)
+	if not roe[i]:
+		return
+	_roe_hurt[i] += lost
+	if _roe_hurt[i] < foe.hp_max * float(c["share"]):
+		return
+	roe[i] = false
+	_w.events.push(&"roe_burst", {"id": foe.id, "i": i, "pos": foe.pos})
+	if foe.state == Enemy.State.CHASE:   # 기술을 하던 중이면 끝까지 한다
+		foe.daze("pop", float(c["flinch"]))
+		foe.groggy_new = false
+
+
+## 터진 물알의 물결은 나오지 않는다.
+func _with_roe(m: Dictionary) -> Dictionary:
+	var gone := func(st: Dictionary) -> bool: return st.has("roe") and not roe[int(st["roe"])]
+	if not (m["strikes"] as Array).any(gone):
+		return m
+	var d := m.duplicate(true)
+	d["strikes"] = (d["strikes"] as Array).filter(func(st: Dictionary) -> bool: return not gone.call(st))
+	return d
 
 
 # ------------------------------------------------------------------ 부른 이름
@@ -259,6 +318,8 @@ func lure(e: Enemy) -> Dictionary:
 func shape_move(e: Enemy, m: Dictionary) -> Dictionary:
 	if e == foe and cfg.has("shade"):
 		return _along_shade(e, m, cfg["shade"])
+	if e == foe and cfg.has("roe") and roe.size() == 4:
+		return _with_roe(m)
 	if e != foe or not cfg.has("debt") or str(m.get("id", "")) != str(cfg["debt"]["move"]):
 		return m
 	var c: Dictionary = cfg["debt"]

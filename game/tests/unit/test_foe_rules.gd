@@ -1,5 +1,5 @@
 extends TestCase
-## 이름 있는 적의 그 싸움에만 있는 규칙(FoeRules, g1.3.690): 가스의 부른 이름, 가르드의 빚 장부.
+## 이름 있는 적의 그 싸움에만 있는 규칙(FoeRules, g1.3.690): 가스의 부른 이름, 가르드의 빚 장부 …
 
 
 func _world() -> World:
@@ -218,3 +218,39 @@ func test_row_takes_a_side_mate() -> void:
 			eq(bitten[0], 0, "알아본 동안엔 덤비지 않는다")
 		else:
 			eq(n, 0, "오른쪽 자리는 아니다")
+
+
+## 물알이 붙은 쪽에서 때리면 그 물알만 터지고, 그 몫의 물결 줄이 안 나온다.
+func test_mother_loses_the_struck_roe() -> void:
+	for i in 4:
+		var w := _world()
+		var e := _named(w, "rust_mother", w.player.pos + Vector2(3.0, 0.0))
+		_run(w, 0.2)
+		eq(w.foe_rules.roe.count(true), 4, "처음엔 넷이 다 찼다")
+		var lines := (w.foe_rules.shape_move(e, e._move_def("rust_wave"))["strikes"] as Array).size()
+		var ang: float = [-0.7, 0.7, -2.4, 2.4][i]
+		w.player.pos = e.pos + Vector2.from_angle(e.facing + ang) * 2.5
+		e.hp -= e.hp_max * 0.05
+		w.foe_rules.tick(w.dt)
+		eq(w.foe_rules.roe.find(false), i, "때린 쪽의 물알이 터진다")
+		eq(w.foe_rules.roe.count(true), 3, "하나만 터진다")
+		eq(_of(w.events.drain(), &"roe_burst").size(), 1, "한 번만 알린다")
+		var after := w.foe_rules.shape_move(e, e._move_def("rust_wave"))["strikes"] as Array
+		check(after.size() < lines, "물결 줄이 준다 (%d → %d)" % [lines, after.size()])
+		check(after.any(func(st: Dictionary) -> bool: return not st.has("roe")), "물알이 없어도 가운데 줄은 온다")
+
+
+## 녹물 속에 들어갔다 나오면 물알이 다시 찬다.
+func test_mother_refills_underwater() -> void:
+	var w := _world()
+	var e := _named(w, "rust_mother", w.player.pos + Vector2(3.0, 0.0))
+	_run(w, 0.2)
+	w.foe_rules.roe[1] = false
+	w.foe_rules.roe[2] = false
+	var back := [false]
+	var evs := _run(w, 60.0, func() -> void:
+		if e.gone:
+			back[0] = true)
+	check(back[0], "한 번은 녹물 속으로 들어간다")
+	check(not _of(evs, &"roe_full").is_empty(), "다시 찬 것을 알린다")
+	eq(w.foe_rules.roe.count(true), 4, "넷이 다시 찬다")

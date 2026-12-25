@@ -3748,5 +3748,123 @@
    "dur": 22.7175,
    "url": "https://cdn.freesound.org/previews/480/480756_2524442-hq.ogg"
   }
+ ],
+ "vo_rust": [
+  {
+   "id": 397028,
+   "user": "ceelum",
+   "title": "Croaking",
+   "dur": 16.384,
+   "url": "https://cdn.freesound.org/previews/397/397028_6004351-hq.ogg"
+  },
+  {
+   "id": 175211,
+   "user": "MinigunFiend",
+   "title": "creatures-long-growl.wav",
+   "dur": 5.74027,
+   "url": "https://cdn.freesound.org/previews/175/175211_197944-hq.ogg"
+  },
+  {
+   "id": 521872,
+   "user": "opticaillusions",
+   "title": "Froglike Creature.wav",
+   "dur": 12.9294,
+   "url": "https://cdn.freesound.org/previews/521/521872_7363906-hq.ogg"
+  },
+  {
+   "id": 582914,
+   "user": "birdOfTheNorth",
+   "title": "monster croak",
+   "dur": 1.64862,
+   "url": "https://cdn.freesound.org/previews/582/582914_12923717-hq.ogg"
+  },
+  {
+   "id": 417822,
+   "user": "AntumDeluge",
+   "title": "Mutant Frog 1",
+   "dur": 0.790023,
+   "url": "https://cdn.freesound.org/previews/417/417822_3403708-hq.ogg"
+  },
+  {
+   "id": 558488,
+   "user": "Jixolros",
+   "title": "small-realpoot110-bullfrog.wav",
+   "dur": 1.01007,
+   "url": "https://cdn.freesound.org/previews/558/558488_6518586-hq.ogg"
+  }
+ ],
+ "rust_roe": [
+  {
+   "id": 447929,
+   "user": "Breviceps",
+   "title": "Step on a slug (Splat!) 1",
+   "dur": 1.35014,
+   "url": "https://cdn.freesound.org/previews/447/447929_9159316-hq.ogg"
+  },
+  {
+   "id": 447930,
+   "user": "Breviceps",
+   "title": "Step on a slug (Splat!) 2",
+   "dur": 0.906893,
+   "url": "https://cdn.freesound.org/previews/447/447930_9159316-hq.ogg"
+  },
+  {
+   "id": 221089,
+   "user": "AlaskaRobotics",
+   "title": "squishy oobleck goo",
+   "dur": 2.87785,
+   "url": "https://cdn.freesound.org/previews/221/221089_1282865-hq.ogg"
+  },
+  {
+   "id": 442772,
+   "user": "qubodup",
+   "title": "Slime Squish",
+   "dur": 0.451315,
+   "url": "https://cdn.freesound.org/previews/442/442772_71257-hq.ogg"
+  },
+  {
+   "id": 181918,
+   "user": "lolamadeus",
+   "title": "Jelly Wobbling on Plate 2.wav",
+   "dur": 3.97542,
+   "url": "https://cdn.freesound.org/previews/181/181918_544580-hq.ogg"
+  }
+ ],
+ "vo_puff": [
+  {
+   "id": 329946,
+   "user": "Terry93D",
+   "title": "Balloon Expels Air",
+   "dur": 8.22132,
+   "url": "https://cdn.freesound.org/previews/329/329946_5622625-hq.ogg"
+  },
+  {
+   "id": 65617,
+   "user": "otherthings",
+   "title": "Balloon_Deflation_10116a.wav",
+   "dur": 2.54197,
+   "url": "https://cdn.freesound.org/previews/65/65617_271450-hq.ogg"
+  },
+  {
+   "id": 217351,
+   "user": "VKProduktion",
+   "title": "Deflating Balloon.MP3",
+   "dur": 0.780979,
+   "url": "https://cdn.freesound.org/previews/217/217351_4034520-hq.ogg"
+  },
+  {
+   "id": 700722,
+   "user": "RICHERlandTV",
+   "title": "Air-Filled Cushion",
+   "dur": 4.96512,
+   "url": "https://cdn.freesound.org/previews/700/700722_3450800-hq.ogg"
+  },
+  {
+   "id": 326756,
+   "user": "hareball101",
+   "title": "balloon deflate",
+   "dur": 2.41488,
+   "url": "https://cdn.freesound.org/previews/326/326756_2436596-hq.ogg"
+  }
  ]
 }

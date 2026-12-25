@@ -44,7 +44,7 @@ const BEAST_EYES := {"night_beast": [0.112, 0.004, 0.043], "hound": [0.112, 0.00
 ## ⑦ 결정·그림자 덩어리(공명체·균열의 어미). tools/assets/creature_kit.py가 Blender로 짓고 동작까지 굽는다.
 ## 동작 이름은 감염자와 같은 이름(z_idle·z_walk·z_run·hit_chest·death_a·death_b) + 몸마다 공격(atk_*)·기술(skill_*).
 const RIG_DIR := "res://assets/characters/creatures/"
-const RIG_BODIES := ["drone", "resonator", "resonant", "rift_mother", "aque_eater", "lamp_eater", "colossus_41"]   # tools/assets/creature_kit.py
+const RIG_BODIES := ["drone", "resonator", "resonant", "rift_mother", "aque_eater", "lamp_eater", "colossus_41", "rust_mother", "puff_lamp"]   # tools/assets/creature_kit.py
 ## 시체 까마귀(g1.3.129, 비행): 야영지 까마귀와 같은 Mesh2Motion 새 뼈대·동작 — 날갯짓 하나로 날고, 덮칠 때 내려앉기 동작
 const CROW_ANIMS := {
 	"z_idle": "anim_crow_flap.glb", "z_walk": "anim_crow_flap.glb", "z_run": "anim_crow_flap.glb",
@@ -320,7 +320,7 @@ func setup(with_sword: bool, body := "hero", kind := "greatsword") -> void:
 			if anim.has_animation(n):
 				anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 		for n in anim.get_animation_list():   # 보스 걸음·숨쉬기(g1.3.245)
-			if (n.begins_with("rm_") or n.begins_with("ae_")) and n.get_slice("_", 1) in ["idle", "wait", "kneel", "walk", "run", "back", "side"]:
+			if n.get_slice("_", 0) in ["rm", "ae", "rz", "pz"] and n.get_slice("_", 1) in ["idle", "wait", "kneel", "walk", "run", "back", "side"]:
 				anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 		_tune_creature_mats()
 		_ghoul_glow()   # 고대 석재·합금·금빛 핵 재질(foe_*)
@@ -505,7 +505,7 @@ func _tune_creature_mats() -> void:
 				mi.set_surface_override_material(i, _beast_mat)
 			elif nm.begins_with("fur_"):
 				mi.set_surface_override_material(i, _variant_fur(nm))
-			elif nm in ["eater_gut", "lamp_gut"]:
+			elif nm in ["eater_gut", "lamp_gut", "rust_gut", "puff_gut"]:
 				mi.set_surface_override_material(i, gut_mat(nm))
 			elif nm == "boss_ice":
 				mi.set_surface_override_material(i, rime_mat())
@@ -600,6 +600,13 @@ static func gut_mat(nm := "eater_gut") -> ShaderMaterial:
 		if nm == "lamp_gut":   # 등불을 삼키는 자의 목주머니: 등불빛(누런 도관 빛보다 붉다)
 			m.set_shader_parameter(&"hot", WICK)
 			m.set_shader_parameter(&"deep", Color(0.74, 0.17, 0.05))
+		elif nm in ["rust_gut", "puff_gut"]:   # 녹물 어미의 알과 물알 · 포자등의 갓(g1.3.693)
+			m.set_shader_parameter(&"hot", Color(1.0, 0.52, 0.16) if nm == "rust_gut" else Color(0.96, 0.78, 0.36))
+			m.set_shader_parameter(&"deep", Color(0.62, 0.16, 0.03) if nm == "rust_gut" else Color(0.42, 0.24, 0.05))
+			m.set_shader_parameter(&"rough", 0.44 if nm == "rust_gut" else 0.62)
+			m.set_shader_parameter(&"spec", 0.4)
+			m.set_shader_parameter(&"grain", 2.6)
+			m.set_shader_parameter(&"power", 0.55 if nm == "rust_gut" else 0.75)
 		_guts[nm] = m
 	return _guts[nm]
 

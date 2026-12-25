@@ -220,24 +220,37 @@ func test_tosses_have_models_and_paths() -> void:
 ## 이름 있는 사람 몸은 모두 기술 사이의 몸가짐이 있고, 동작은 실제로 있는 이름이다(g1.3.302).
 func test_everyone_carries_themselves() -> void:
 	var d := default_data()
-	var lib := CharacterModel._hero_library()
+	var hero_lib := CharacterModel._hero_library()
+	var rigs := {}
 	for id: String in d.section("named")["foes"]:
 		var foe: Dictionary = d.section("named")["foes"][id]
-		if bool(foe.get("beast", false)):
+		var body := str((d.section("enemies")[str(foe["kind"])] as Dictionary).get("body", ""))
+		var own_rig := CharacterModel.RIG_BODIES.has(body)   # 동작이 제 몸 안에 있다(녹물 어미, g1.3.693)
+		if bool(foe.get("beast", false)) and not own_rig:
 			continue
+		var lib: Object = hero_lib
+		if own_rig:
+			if not rigs.has(body):
+				var g := CharacterModel.new()
+				(Engine.get_main_loop() as SceneTree).root.add_child(g)
+				g.setup(false, body)
+				rigs[body] = g
+			lib = (rigs[body] as CharacterModel).anim
 		check(foe.has("manner"), "%s 몸가짐" % id)
 		var m := BossManner.make(foe.get("manner", {}))
 		for ph: Dictionary in m.cfg.get("phases", []):
 			for w: String in ["_idle", "_walk", "_back", "_side_l", "_side_r"]:
-				check(lib.has_animation(str(ph["loco"]) + w), "%s 걸음 %s%s" % [id, ph["loco"], w])
+				check(bool(lib.call(&"has_animation", str(ph["loco"]) + w)), "%s 걸음 %s%s" % [id, ph["loco"], w])
 			for g: String in (ph["gest"] as Dictionary).values():
-				check(lib.has_animation(g), "%s 버릇 %s" % [id, g])
+				check(bool(lib.call(&"has_animation", g)), "%s 버릇 %s" % [id, g])
 		for c: String in ["run", "fall", "kneel"]:
-			check(lib.has_animation(m.clip(c)), "%s %s" % [id, m.clip(c)])
+			check(bool(lib.call(&"has_animation", m.clip(c))), "%s %s" % [id, m.clip(c)])
 		for mv: String in foe.get("anims", {}):
 			check(mv in foe["moves"], "%s가 쓰는 기술 %s" % [id, mv])
 			for a: Array in foe["anims"][mv]:
-				check(lib.has_animation(str(a[1])), "%s %s 동작 %s" % [id, mv, a[1]])
+				check(bool(lib.call(&"has_animation", str(a[1]))), "%s %s 동작 %s" % [id, mv, a[1]])
+	for g: CharacterModel in rigs.values():
+		g.free()
 
 
 ## 기술 사이에 서 있지 않는다: 몰아붙이지 않을 때도 자리를 옮긴다.
@@ -275,7 +288,7 @@ func test_named_step_inside_their_moves() -> void:
 		if id.begins_with("beast_"):
 			continue
 		var own: Array = foes[id]["moves"]
-		var still := own.filter(func(k: String) -> bool: return not (moves[k].has("path") or moves[k].has("lunges") or moves[k].has("leap")))
+		var still := own.filter(func(k: String) -> bool: return not (moves[k].has("path") or moves[k].has("lunges") or moves[k].has("leap") or moves[k].has("away")))
 		check(still.size() <= 2 and still.size() * 2 < own.size(), "%s: 서서 하는 기술 %s / %d" % [id, still, own.size()])
 
 

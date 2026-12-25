@@ -23,6 +23,7 @@ from r_lamp import P as GULPER  # noqa: E402
 from r_carry import P as CARRIER  # noqa: E402
 from r_ice import P as MENDER  # noqa: E402
 from r_bargon import P as MOURNER  # noqa: E402
+from r_rust import P as BROOD  # noqa: E402
 from r_plinth import P  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -150,6 +151,7 @@ R.update(PRIEST)   # 교단 사제장(r_priest.py)
 R.update(GULPER)   # 등불을 삼키는 자(r_lamp.py)
 R.update(CARRIER)   # 깨어난 거상 마흔하나(r_carry.py)
 R.update(MENDER)   # 저수조의 얼음 군주(r_ice.py)
+R.update(BROOD)     # 녹물 어미·부푼 포자등(r_rust.py)
 R.update(MOURNER)   # 묘지의 군주 바르곤(r_bargon.py)
 R.update(N)   # 들판 짐승과 이름 있는 적(r_named.py)
 

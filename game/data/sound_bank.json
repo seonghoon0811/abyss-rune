@@ -1,7 +1,7 @@
 {
   "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
-  "count": 1548,
-  "files": 5779,
+  "count": 1571,
+  "files": 5861,
   "sounds": {
     "amb/bed/abbey": {
       "files": [
@@ -25905,6 +25905,387 @@
       "dist": 60,
       "cat": "impact",
       "desc": "옆자리가 참: 두 발이 함께 구르고 → 방패 턱이 맞물려 잠김"
+    },
+    "enemy/rust_mother/vo_idle": {
+      "files": [
+        "res://assets/audio/enemy/rust_mother/vo_idle/0.ogg",
+        "res://assets/audio/enemy/rust_mother/vo_idle/1.ogg",
+        "res://assets/audio/enemy/rust_mother/vo_idle/2.ogg",
+        "res://assets/audio/enemy/rust_mother/vo_idle/3.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -6,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "녹물 어미 — 목주머니에서 울리는 낮은 울음"
+    },
+    "enemy/rust_mother/vo_spot": {
+      "files": [
+        "res://assets/audio/enemy/rust_mother/vo_spot/0.ogg",
+        "res://assets/audio/enemy/rust_mother/vo_spot/1.ogg",
+        "res://assets/audio/enemy/rust_mother/vo_spot/2.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "녹물 어미 — 두 번 이어 우는 소리"
+    },
+    "enemy/rust_mother/vo_attack": {
+      "files": [
+        "res://assets/audio/enemy/rust_mother/vo_attack/0.ogg",
+        "res://assets/audio/enemy/rust_mother/vo_attack/1.ogg",
+        "res://assets/audio/enemy/rust_mother/vo_attack/2.ogg",
+        "res://assets/audio/enemy/rust_mother/vo_attack/3.ogg",
+        "res://assets/audio/enemy/rust_mother/vo_attack/4.ogg",
+        "res://assets/audio/enemy/rust_mother/vo_attack/5.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "녹물 어미 — 짧게 내지르는 울음"
+    },
+    "enemy/rust_mother/vo_hurt": {
+      "files": [
+        "res://assets/audio/enemy/rust_mother/vo_hurt/0.ogg",
+        "res://assets/audio/enemy/rust_mother/vo_hurt/1.ogg",
+        "res://assets/audio/enemy/rust_mother/vo_hurt/2.ogg",
+        "res://assets/audio/enemy/rust_mother/vo_hurt/3.ogg",
+        "res://assets/audio/enemy/rust_mother/vo_hurt/4.ogg",
+        "res://assets/audio/enemy/rust_mother/vo_hurt/5.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -3,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "녹물 어미 — 끊기는 울음과 젖은 살"
+    },
+    "enemy/rust_mother/vo_death": {
+      "files": [
+        "res://assets/audio/enemy/rust_mother/vo_death/0.ogg",
+        "res://assets/audio/enemy/rust_mother/vo_death/1.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "녹물 어미 — 물알이 꺼지고 울음이 잦아듦"
+    },
+    "enemy/rust_mother/attack": {
+      "files": [
+        "res://assets/audio/enemy/rust_mother/attack/0.ogg",
+        "res://assets/audio/enemy/rust_mother/attack/1.ogg",
+        "res://assets/audio/enemy/rust_mother/attack/2.ogg",
+        "res://assets/audio/enemy/rust_mother/attack/3.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0.0,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 30.0,
+      "cat": "enemy_act",
+      "desc": "녹물 어미 — 앞발로 침"
+    },
+    "enemy/rust_mother/step": {
+      "files": [
+        "res://assets/audio/enemy/rust_mother/step/0.ogg",
+        "res://assets/audio/enemy/rust_mother/step/1.ogg",
+        "res://assets/audio/enemy/rust_mother/step/2.ogg",
+        "res://assets/audio/enemy/rust_mother/step/3.ogg",
+        "res://assets/audio/enemy/rust_mother/step/4.ogg",
+        "res://assets/audio/enemy/rust_mother/step/5.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 2,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 26,
+      "cat": "foot",
+      "desc": "녹물 어미 — 물갈퀴가 붙었다 떨어짐"
+    },
+    "enemy/puff_lamp/vo_idle": {
+      "files": [
+        "res://assets/audio/enemy/puff_lamp/vo_idle/0.ogg",
+        "res://assets/audio/enemy/puff_lamp/vo_idle/1.ogg",
+        "res://assets/audio/enemy/puff_lamp/vo_idle/2.ogg",
+        "res://assets/audio/enemy/puff_lamp/vo_idle/3.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -6,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "부푼 포자등 — 갓이 오므라들며 새는 숨"
+    },
+    "enemy/puff_lamp/vo_spot": {
+      "files": [
+        "res://assets/audio/enemy/puff_lamp/vo_spot/0.ogg",
+        "res://assets/audio/enemy/puff_lamp/vo_spot/1.ogg",
+        "res://assets/audio/enemy/puff_lamp/vo_spot/2.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "부푼 포자등 — 숨을 들이켜고 등이 밝아짐"
+    },
+    "enemy/puff_lamp/vo_attack": {
+      "files": [
+        "res://assets/audio/enemy/puff_lamp/vo_attack/0.ogg",
+        "res://assets/audio/enemy/puff_lamp/vo_attack/1.ogg",
+        "res://assets/audio/enemy/puff_lamp/vo_attack/2.ogg",
+        "res://assets/audio/enemy/puff_lamp/vo_attack/3.ogg",
+        "res://assets/audio/enemy/puff_lamp/vo_attack/4.ogg",
+        "res://assets/audio/enemy/puff_lamp/vo_attack/5.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "부푼 포자등 — 한꺼번에 터지는 숨"
+    },
+    "enemy/puff_lamp/vo_hurt": {
+      "files": [
+        "res://assets/audio/enemy/puff_lamp/vo_hurt/0.ogg",
+        "res://assets/audio/enemy/puff_lamp/vo_hurt/1.ogg",
+        "res://assets/audio/enemy/puff_lamp/vo_hurt/2.ogg",
+        "res://assets/audio/enemy/puff_lamp/vo_hurt/3.ogg",
+        "res://assets/audio/enemy/puff_lamp/vo_hurt/4.ogg",
+        "res://assets/audio/enemy/puff_lamp/vo_hurt/5.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -3,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "부푼 포자등 — 바람 새고 유리가 떪"
+    },
+    "enemy/puff_lamp/vo_death": {
+      "files": [
+        "res://assets/audio/enemy/puff_lamp/vo_death/0.ogg",
+        "res://assets/audio/enemy/puff_lamp/vo_death/1.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "부푼 포자등 — 긴 숨이 다 빠지고 등이 떨어짐"
+    },
+    "enemy/puff_lamp/attack": {
+      "files": [
+        "res://assets/audio/enemy/puff_lamp/attack/0.ogg",
+        "res://assets/audio/enemy/puff_lamp/attack/1.ogg",
+        "res://assets/audio/enemy/puff_lamp/attack/2.ogg",
+        "res://assets/audio/enemy/puff_lamp/attack/3.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0.0,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 30.0,
+      "cat": "enemy_act",
+      "desc": "부푼 포자등 — 뿌리로 후림"
+    },
+    "enemy/puff_lamp/step": {
+      "files": [
+        "res://assets/audio/enemy/puff_lamp/step/0.ogg",
+        "res://assets/audio/enemy/puff_lamp/step/1.ogg",
+        "res://assets/audio/enemy/puff_lamp/step/2.ogg",
+        "res://assets/audio/enemy/puff_lamp/step/3.ogg",
+        "res://assets/audio/enemy/puff_lamp/step/4.ogg",
+        "res://assets/audio/enemy/puff_lamp/step/5.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 2,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 26,
+      "cat": "foot",
+      "desc": "부푼 포자등 — 뿌리가 바닥을 스침"
+    },
+    "boss/rule_roe_pop": {
+      "files": [
+        "res://assets/audio/boss/rule_roe_pop/0.ogg",
+        "res://assets/audio/boss/rule_roe_pop/1.ogg",
+        "res://assets/audio/boss/rule_roe_pop/2.ogg",
+        "res://assets/audio/boss/rule_roe_pop/3.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "물알이 터짐: 막이 찢어지고 녹물이 쏟아짐"
+    },
+    "boss/rule_roe_full": {
+      "files": [
+        "res://assets/audio/boss/rule_roe_full/0.ogg",
+        "res://assets/audio/boss/rule_roe_full/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "물알이 다시 참: 꾸르륵 차오름"
+    },
+    "boss/move_rust_wave": {
+      "files": [
+        "res://assets/audio/boss/move_rust_wave/0.ogg",
+        "res://assets/audio/boss/move_rust_wave/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "녹물 어미 녹물 밀어 올리기: 앞몸을 세우며 숨을 들이켬 → 두 발로 내리쳐 물을 밀어냄, 셋"
+    },
+    "boss/move_rust_dive": {
+      "files": [
+        "res://assets/audio/boss/move_rust_dive/0.ogg",
+        "res://assets/audio/boss/move_rust_dive/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "녹물 어미 녹물 속으로: 몸이 물로 꺼짐 → 바닥 밑에서 거품 → 물기둥과 함께 솟아 배로 떨어짐"
+    },
+    "boss/move_rust_brood": {
+      "files": [
+        "res://assets/audio/boss/move_rust_brood/0.ogg",
+        "res://assets/audio/boss/move_rust_brood/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "녹물 어미 물알 터뜨리기: 몸을 비틀어 짜는 소리 → 물알이 하나씩 터져 떨어짐"
+    },
+    "boss/move_rust_tongue": {
+      "files": [
+        "res://assets/audio/boss/move_rust_tongue/0.ogg",
+        "res://assets/audio/boss/move_rust_tongue/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "녹물 어미 녹물 묻은 혀로 훑기: 목주머니가 부풂 → 혀가 날아가 돌바닥에 찰싹 → 질질 훑음"
+    },
+    "boss/move_glow_swell": {
+      "files": [
+        "res://assets/audio/boss/move_glow_swell/0.ogg",
+        "res://assets/audio/boss/move_glow_swell/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "부푼 포자등 부풀어 비추기: 숨을 길게 들이켬 → 등 유리가 떨림 → 한꺼번에 터져 나옴"
+    },
+    "boss/move_glow_drift": {
+      "files": [
+        "res://assets/audio/boss/move_glow_drift/0.ogg",
+        "res://assets/audio/boss/move_glow_drift/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "부푼 포자등 떠서 다가오기: 몸을 젖히며 숨을 모음 → 미끄러져 와 뿌리로 훑음 → 포자가 내려앉음"
+    },
+    "boss/move_glow_blink": {
+      "files": [
+        "res://assets/audio/boss/move_glow_blink/0.ogg",
+        "res://assets/audio/boss/move_glow_blink/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "부푼 포자등 꺼졌다 다시 켜지기: 등이 탁 꺼짐 → 물방울 → 다른 자리에서 유리가 울리며 켜짐"
     }
   }
 }

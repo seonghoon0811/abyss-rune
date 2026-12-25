@@ -30,6 +30,8 @@ import eater_body  # noqa: E402
 import eater_clips  # noqa: E402
 import lamp_body  # noqa: E402
 import lamp_clips  # noqa: E402
+import rust_body  # noqa: E402
+import rust_clips  # noqa: E402
 import rift_body  # noqa: E402
 import rift_clips  # noqa: E402
 
@@ -549,7 +551,25 @@ def build_colossus_41(out: str) -> None:
     _export(arm, os.path.join(out, "colossus_41.glb"))
 
 
-BUILD = {"drone": build_drone, "resonator": build_resonator, "resonant": build_resonant, "rift_mother": build_rift_mother, "aque_eater": build_aque_eater, "lamp_eater": build_lamp_eater, "colossus_41": build_colossus_41}
+def build_rust_mother(out: str) -> None:
+    """녹물 어미(이름 있는 적): 등에 알을 박고 옆구리에 물알 넷을 단 넓적한 어미. 엎드린 키 약 1.2m(게임 크기는 balance의 scale)."""
+    _reset()
+    arm = _armature("rust_mother", rust_body.bones())
+    rust_body.build(arm)
+    rust_clips.build(arm, _action)
+    _export(arm, os.path.join(out, "rust_mother.glb"))
+
+
+def build_puff_lamp(out: str) -> None:
+    """부푼 포자등(이름 있는 적): 수로 등을 삼키고 떠오른 포자 갓. 뿌리 끝에서 갓까지 약 1.5m."""
+    _reset()
+    arm = _armature("puff_lamp", rust_body.puff_bones())
+    rust_body.build_puff(arm)
+    rust_clips.build_puff(arm, _action)
+    _export(arm, os.path.join(out, "puff_lamp.glb"))
+
+
+BUILD = {"drone": build_drone, "resonator": build_resonator, "resonant": build_resonant, "rift_mother": build_rift_mother, "aque_eater": build_aque_eater, "lamp_eater": build_lamp_eater, "colossus_41": build_colossus_41, "rust_mother": build_rust_mother, "puff_lamp": build_puff_lamp}
 
 
 def main() -> None:

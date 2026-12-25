@@ -6,12 +6,15 @@ uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 hot : source_color = vec3(1.0, 0.86, 0.46);
 uniform vec3 deep : source_color = vec3(0.78, 0.30, 0.07);
+uniform float rough = 0.26;
+uniform float spec = 0.55;
+uniform float grain = 1.0;      // 속 일렁임의 잘기(작은 몸일수록 크게)
 uniform float power = 0.45;      // 삼킨 빛의 양(싸움에서 1.6까지)
 
 varying vec3 at;
 
 void vertex() {
-	at = VERTEX;
+	at = VERTEX * grain;
 }
 
 void fragment() {
@@ -27,7 +30,7 @@ void fragment() {
 	ALBEDO = COLOR.rgb * mix(0.9, 0.55, thin);
 	NORMAL_MAP = texture(normal_tex, UV).rgb;
 	NORMAL_MAP_DEPTH = 0.4;
-	ROUGHNESS = 0.26;
-	SPECULAR = 0.55;
+	ROUGHNESS = rough;
+	SPECULAR = spec;
 	EMISSION = mix(deep, hot, clamp(inside * 1.15, 0.0, 1.0)) * inside * power * 2.4;
 }

@@ -3,7 +3,7 @@
 
   python3 tools/named_lands.py        # game 폴더에서. 되풀이해 돌려도 같다. named_more.py 다음, anim/named_anims.py 앞
 설계 = 기획서 18 7·8장, 시트 05 「보스패턴」. 동작 = tools/anim/land_clips.gd·hama_clips.gd·glim_clips.gd(판정 때와 닿는 때가 같다), 쓴 것·든 것·진 것 = tools/assets/named_gear_d.py·named_gear_e.py·named_gear_f.py,
-소리 = tools/audio/r_named.py, 규칙 = src/sim/foe_rules.gd. 서는 곳은 지도 표식의 mobs(tools/maps/*_maps.py).
+짐승 몸 = tools/assets/rust_body.py·rust_clips.py, 소리 = tools/audio/r_named.py, 규칙 = src/sim/foe_rules.gd. 서는 곳은 지도 표식의 mobs(tools/maps/*_maps.py).
 """
 import json
 
@@ -13,6 +13,21 @@ from named_wanderers import arc, fan, line, move, ring, spot
 FENCE = {"mesh": "nm_t_chainfence", "how": "rise", "size": 1.0, "hold": 5.0, "straight": True}
 TAG = "nm_t_tag"
 BANNER = "nm_t_banner"
+ROE = "nm_t_roe"
+
+
+def dip(t0, t1, until, follow):
+    """물속으로 꺼졌다 다른 자리에서 나온다."""
+    return {"away": [{"by": "ground", "out": [0.2, t0], "in": [t1, round(t1 + 0.15, 2)], "until": until, "follow": follow}]}
+
+
+# 이 몸을 쓰는 이름 있는 적뿐인 종류(tools/assets/rust_body.py)
+KINDS = {
+    "rust_mother": {"name": "녹물 어미", "role": "이름 있는 적(잠긴 수로)", "radius": 1.05, "height": 2.0, "hp": 240, "speed": 1.0, "run": 4.0, "aggro": 15, "leash": 32, "reach": 2.6, "arc": 100, "windup": 0.8, "recover": 1.1, "cd": 2.2, "dmg": 12, "exp": 40,
+                    "scale": 1.45, "body": "rust_mother", "crystals": False, "atk": ["rz_wave", 0.9, 3.0], "stride": [0.84, 3.06], "wisp": "1a0d05"},
+    "puff_lamp": {"name": "부푼 포자등", "role": "이름 있는 적(잠긴 수로)", "radius": 0.6, "height": 2.2, "hp": 140, "speed": 1.4, "run": 3.6, "aggro": 14, "leash": 30, "reach": 2.0, "arc": 100, "windup": 0.8, "recover": 1.0, "cd": 2.2, "dmg": 10, "exp": 30,
+                  "scale": 1.2, "body": "puff_lamp", "fly": 0.15, "crystals": False, "atk": ["pz_swell", 1.2, 2.6], "stride": [1.4, 3.6], "wisp": "151005"},
+}
 
 MOVES = {
     # 사냥개 다루는 가스: 쇠고리 장대. 멀리 찌른 다음은 둘레를 도니 붙어야 산다
@@ -54,6 +69,18 @@ MOVES = {
     "row_brace": move("빈 옆자리를 메우다", "ln_brace", 3.0, (0, 6), 2, 8, 2.0, [fan(1.15, 4.0, 120, 0.9, 1.0, ang=-80, fx="slam"), line(2.1, 5.0, 2.4, 1.0, 0.9, "rush")], [(0.1, 0.8, "in", 0.8), (1.85, 2.1, "in", 1.8)]) | {"brace": [1.5, 2.5, 120, 0.3]},
     "row_call": move("줄을 부르다", "ln_call", 3.1, (0, 99), 2, 12, 2.0, [spot(1.3, 1.5, 0.9, 1.0, at=3.0, side=q, toss=arc("nm_o_rowshield", 1.5, 1.1, how="drop", y=1.2, upright=True)) for q in (-3.4, 0.0, 3.4)]
                      + [spot(2.2, 1.5, 0.9, 1.0, at=5.6, side=q, toss=arc("nm_o_rowshield", 1.5, 0.8, how="drop", y=1.2, upright=True)) for q in (-1.7, 1.7)] + [spot(2.2, 2.0, 0.8, 0.9)]) | {"phase": 2},
+    # 녹물 어미: 물알(roe 0 왼앞 · 1 오른앞 · 2 왼뒤 · 3 오른뒤)이 남은 만큼 물결 줄이 는다. 줄 사이 마른 자리가 늘 있다
+    "rust_wave": move("녹물 밀어 올리기", "rz_wave", 3.0, (0, 12), 3, 7, 3.0, [line(0.9, 11.0, 1.4, 0.7, 0.85, "splash")] + [line(0.9, 11.0, 1.4, 0.7, 0.85, "splash", ang=a) | {"roe": k} for a, k in ((-40, 0), (40, 1))]
+                      + [line(1.5, 11.0, 1.4, 0.7, 0.8, "splash", ang=-20, same=True), line(1.5, 11.0, 1.4, 0.7, 0.8, "splash", ang=20, same=True) | {"roe": 3}]
+                      + [line(2.1, 12.0, 1.7, 0.9, 0.85, "splash", same=True)] + [line(2.1, 12.0, 1.7, 0.9, 0.85, "splash", ang=a, same=True) | {"roe": k} for a, k in ((-40, 2), (40, 3))]),
+    "rust_dive": move("녹물 속으로", "rz_dive", 3.2, (0, 14), 3, 8, 3.0, [spot(2.0, 2.7, 1.2, 0.95, "splash")]) | dip(0.6, 1.85, 1.02, 10.5),
+    "rust_brood": move("물알 터뜨리기", "rz_brood", 4.3, (0, 99), 2, 13, 2.0, [spot(t, 2.3, 0.8, 0.9, "splash", at=a, side=q, toss=arc(ROE, 1.15, 0.5, lift=1.5)) | {"roe": k} for t, a, q, k in ((1.1, 1.8, -3.0, 0), (1.8, 1.8, 3.0, 1), (2.5, -1.6, -3.0, 2), (3.2, -1.6, 3.0, 3))]
+                       + [spot(3.2, 1.9, 0.8, 0.9, "splash", at=2.6)]),
+    "rust_tongue": move("녹물 묻은 혀로 훑기", "rz_tongue", 2.8, (0, 6.5), 3, 7, 3.0, [line(0.85, 6.4, 1.1, 0.7, 0.8, "rush"), fan(1.6, 5.4, 115, 0.9, 0.8, ang=22)], [(0.1, 0.65, "in", 1.0)]),
+    # 부푼 포자등: 제 빛이 닿는 데까지가 위험하다
+    "glow_swell": move("부풀어 비추기", "pz_swell", 2.6, (0, 9), 3, 7, 3.0, [spot(1.2, 4.0, 1.0, 1.0, "rune_burst")], [(0.1, 0.65, "in", 1.4)]),
+    "glow_drift": move("떠서 다가오기", "pz_drift", 2.2, (0, 12), 3, 6, 3.0, [line(1.15, 5.4, 1.8, 0.6, 0.85, "rush"), line(1.4, 5.4, 1.8, 0.4, 0.8, "tendril", same=True, linger=2.4, tick=0.6)], lunges=[(0.78, 1.18, 4.4)]),
+    "glow_blink": move("꺼졌다 물 위에 다시 켜지기", "pz_blink", 3.0, (0, 12), 3, 10, 3.0, [spot(1.75, 2.9, 0.9, 0.95, "rune_burst"), ring(2.45, 2.9, 5.2, 0.7, 0.8)]) | dip(0.42, 1.55, 0.78, 10.0),
 }
 
 
@@ -95,6 +122,11 @@ FOES = {
                  "seq": {"gap": [1.0, 1.8], "phases": [
                      {"at": 1.0, "name": "", "bar": bar([("row_step", 1)], [("row_edge", 1), ("row_cut", 1)], [("row_brace", 1)], [("row_cut", 1), ("row_edge", 1)])},
                      {"at": 0.5, "name": "", "open": "row_call", "gap": [0.9, 1.5], "bar": bar([("row_step", 1)], [("row_cut", 1), ("row_edge", 1)], [("row_brace", 1), ("row_step", 1)], [("row_call", 1)])}]}},
+    "rust_mother": {"name": "녹물 어미", "kind": "rust_mother", "tier": "named", "beast": True, "moves": ["rust_wave", "rust_tongue", "rust_brood", "rust_dive"], "no_crown": True, "scale": 1.45, "hp_k": 1.1, "lines": {}, "edge": [0.86, 0.62, 0.42, 0.26, 0.08],
+                    "seq": {"gap": [1.0, 1.9], "phases": [
+                        {"at": 1.0, "name": "", "bar": bar([("rust_wave", 1)], [("rust_tongue", 1)], [("rust_wave", 1), ("rust_tongue", 1)], [("rust_dive", 1)])},
+                        {"at": 0.5, "name": "", "open": "rust_brood", "gap": [0.8, 1.6], "bar": bar([("rust_wave", 1)], [("rust_dive", 1)], [("rust_tongue", 1), ("rust_wave", 1)], [("rust_brood", 1)])}]}},
+    "glow_puff": {"name": "부푼 포자등", "kind": "puff_lamp", "tier": "minor", "beast": True, "moves": ["glow_swell", "glow_drift", "glow_blink"], "no_crown": True, "scale": 1.2, "lines": {}, "edge": [0.90, 0.80, 0.52, 0.22, 0.05]},
 }
 
 # 몸에 박힌 룬 하나(named_wanderers.py HEARTS와 같은 칸)
@@ -104,6 +136,8 @@ HEARTS = {
     "hama_flagless": ["echo", "spine_03", [0.0, 1.40, 0.30], [45, 0], 0.24],
     "glim_pack": ["burst", "spine_03", [0.0, 1.32, 0.30], [40, 0], 0.22],
     "glim_row": ["sweep", "spine_03", [0.0, 1.42, 0.30], [45, 0], 0.24],
+    "rust_mother": ["gust", "body", [0.0, 1.06, -0.42], [-35, 180], 0.26],
+    "glow_puff": ["lamp", "cap", [0.0, 1.62, 0.36], [30, 0], 0.18],
     "hama_halb": ["endure", "spine_03", [0.0, 1.42, 0.30], [45, 0], 0.26],
 }
 
@@ -116,6 +150,8 @@ RULES = {
     "glim_row": {"beside": {"r": 2.8, "arc": [45, 135], "t": 0.5, "hold": 2.2, "cd": 10.0, "max": 4, "say": ["왔나. 붙어 서라.", "발 맞춰라. 하나, 둘.", "늦었다. 자리 지켜."]}},
     # 그림자 셋의 첫 각(도, 땅의 +x에서)과 길이. 기술의 shade 칸 = 몇째 그림자를 따라가나
     "hama_flagless": {"shade": {"n": 3, "deg": 30.0, "len": 6.2}},
+    # 물알: 붙은 쪽에서 hp의 share만큼 때리면 터진다. flinch = 그때 움찔하는 초(기술 도중이면 없다)
+    "rust_mother": {"roe": {"share": 0.045, "flinch": 1.3}},
     # 무덤: 처음 선 자리에서 옮긴 곳, near 안에 서면 only 하나만 쓴다(phase 단계까지). 단계가 넘어가면 방패가 깨진다
     "hama_halb": {"grave": {"at": [0.0, -3.4], "near": 2.0, "only": "halb_ram", "broken": 2.4, "say": "거기서 비켜라. 밟는 자리가 아니다."}},
 }
@@ -124,6 +160,7 @@ RULES = {
 def main():
     bal = json.loads(BAL.read_text())
     n = bal["named"]
+    bal["enemies"].update(KINDS)
     n["moves"].update(MOVES)
     n["rules"] = RULES
     for k, f in FOES.items():   # 몸가짐·걸음·동작 표는 anim/named_anims.py가 넣은 것을 지킨다

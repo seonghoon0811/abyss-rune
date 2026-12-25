@@ -60,6 +60,7 @@ var mourner: BargonView               ## 묘지의 군주 싸움의 관 여섯(g
 var mender: IceLordView               ## 얼음 군주 싸움의 바닥(얼음과 금, g1.3.676)
 var gulper: LampEaterView              ## 등불을 삼키는 자 싸움의 물건(큰 등 셋과 게운 등, g1.3.672)
 var plinth: RingKeeperView             ## 기단의 수호자 싸움의 물건(고리 셋·바닥 여섯 칸, g1.3.661)
+var _roe: RoeView = null
 var _grave: Node3D                     ## 할베르가 지키는 무덤(FoeRules, g1.3.691)
 var colossus: ColossusView             ## 거상 싸움의 물건(다음 할 일 판, g1.3.244)
 var gatekeeper: GatekeeperView         ## 묘역의 문지기 싸움의 물건(사슬·묘문·문, g1.3.241)
@@ -906,6 +907,10 @@ func on_events(list: Array[Dictionary]) -> void:
 				boss_fx.pre(o, float(o["delay"]))
 				body_fx.pre(_enemy_views.get(int(e["id"])), o, float(o["delay"]))
 				reach_fx.pre(int(e["id"]), o, float(o["delay"]))
+				if str(o["fx"]) == "splash" and str(o["shape"]) == "line":   # 바닥을 타고 밀려가는 물마루
+					var crest := WaveCrest.new()
+					add_child(crest)
+					crest.setup(world.enemy_by_id(int(e["id"])), o, float(o["delay"]))
 				if o.has("shade"):
 					var sb := world.enemy_by_id(int(e["id"]))
 					if sb != null:
@@ -999,6 +1004,12 @@ func on_events(list: Array[Dictionary]) -> void:
 					var say: String = {"full": "빚 다섯 줄", "torn": "장부 한 줄 찢음", "clear": "빚 두 줄 지움"}.get(str(e["how"]), "")
 					if say != "":
 						gv.note(say, FoeRuleView.OWED)
+			&"roe_burst", &"roe_full":   # 녹물 어미의 물알: 터지고 다시 찬다
+				if is_instance_valid(_roe) and _roe.owns(int(e["id"])):
+					if e["kind"] == &"roe_burst":
+						_roe.pop(int(e["i"]))
+					else:
+						_roe.fill()
 			&"off_broken", &"off_back":   # 할베르의 방패: 깨지면 손에서 사라지고, 물러났다 오면 도로 든다
 				var sv: EnemyView = _enemy_views.get(int(e["id"]))
 				if sv != null and sv.model.off_held != null:
@@ -1880,6 +1891,9 @@ func _on_boss_away(e: Dictionary) -> void:
 	var p: Vector2 = e["pos"]
 	var at := Vector3(p.x, 0.0, p.y)
 	_gone_at.erase(int(e["id"]))
+	if is_instance_valid(_roe) and _roe.owns(int(e["id"])):   # 흙이 아니라 녹물에서 드나든다
+		_roe.dip(at)
+		return
 	if str(e["by"]) == "ground" or not bool(e["back"]):   # 박차고 오른 자리·흙을 헤친 자리
 		if fx.impact != null:
 			fx.impact.dust(at, 9, 1.0, 2.6, 1.6, 0.6, Vector3.UP, 0.0)
@@ -1936,7 +1950,7 @@ func _warm_stage() -> Node3D:
 	return stage
 
 
-## 이름 있는 적의 규칙이 땅에 두는 것: 깃대 그림자, 빈 옆자리, 지키는 무덤.
+## 이름 있는 적의 규칙이 몸과 땅에 두는 것: 깃대 그림자, 빈 옆자리, 물알 넷, 지키는 무덤.
 func _named_props(e: Enemy, v: EnemyView) -> void:
 	var rule: Dictionary = (world.data.section("named").get("rules", {}) as Dictionary).get(e.named_id, {})
 	if rule.has("shade"):
@@ -1947,6 +1961,10 @@ func _named_props(e: Enemy, v: EnemyView) -> void:
 		var place := SidePlace.new()
 		v.add_child(place)
 		place.setup(v, world, rule["beside"])
+	if rule.has("roe"):
+		_roe = RoeView.new()
+		v.add_child(_roe)
+		_roe.setup(v, vfx, fx)
 	if rule.has("grave"):
 		if is_instance_valid(_grave):
 			_grave.queue_free()

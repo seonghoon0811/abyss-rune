@@ -1779,6 +1779,23 @@
    "name": "버섯 밭둑"
   },
   {
+   "id": "n_glow_puff",
+   "type": "reward",
+   "reward": "named",
+   "at": [
+    16.26,
+    -123.74
+   ],
+   "name": "부푼 포자등",
+   "mobs": [
+    [
+     "puff_lamp",
+     "named",
+     "glow_puff"
+    ]
+   ]
+  },
+  {
    "id": "low_street",
    "type": "spot",
    "at": [
@@ -1810,7 +1827,14 @@
     -24.04,
     21.21
    ],
-   "name": "물길을 막고 앉은 짐승"
+   "name": "물길을 막고 앉은 짐승",
+   "mobs": [
+    [
+     "rust_mother",
+     "named",
+     "rust_mother"
+    ]
+   ]
   },
   {
    "id": "echo_down",
