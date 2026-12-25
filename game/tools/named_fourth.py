@@ -106,7 +106,7 @@ FOURTH = {
 # 짐승은 동작을 여럿 이어 쓴다(named_cast.py의 move)
 FOURTH |= {
     # 들판 끝의 굶주림: 묻어 둔 뼈를 파내 휘둘러 던지고, 그 뼈를 쫓아 뛰어든다
-    "fh_bone": ("beast_hunger", chain("묻어 둔 뼈 던지고 쫓기", 3.6, [2, 12], 2, 9, 7,
+    "fh_bone": ("beast_hunger", chain("묻어 둔 뼈 던지고 쫓기", 3.6, [0, 12], 2, 9, 7,
         [lob(1.8, 1.3, 0.7, "nm_t_oldbone", 1.5, on="player"), {"t": 2.9, "lead": 0.85, "shape": "circle", "on": "leap", "r": 1.3, "dmg": 0.9, "fx": "pounce", "tell": "body"}],
         [[0, "fh_dig"], [2.45, "b_pounce", 1.0, 0.05]], leap={"lock": 2.0, "from": 2.45, "to": 2.9, "max": 9.0, "h": 1.2})),
     # 흰 이빨 바르크: 긴 송곳니를 땅에 박고 갈아엎으며 달리다, 고개를 쳐들어 흙덩이를 날린다

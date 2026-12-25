@@ -251,6 +251,20 @@ MOVES = {
 }
 
 
+# 이름 있는 짐승 열둘: 기술 하나를 처음부터 끝까지 한 동작으로 친다(tools/anim/own_beasts.gd). 시작이 0이 아닌 것은 앞 동작에 잇는 마무리다.
+BEAST = {
+    "nh_circle": ["nh_ring"], "nh_snap": ["nh_nip"], "nh_cut": ["nh_slip"], "nh_howl": ["nh_howl"], "nh_dark": ["nh_unseen"],
+    "gm_charge": ["gm_ram"], "gm_shake": ["gm_ragdoll"], "gm_drive": ["gm_herd"], "gm_twice": ["gm_again"],
+    "fh_gnash": ["fh_starve"], "fh_burst": ["fh_spring"], "fh_gorge": ["fh_devour"], "fh_bone": ["fh_dig", (2.45, "fh_chase")],
+    "rd_jaw": ["rd_sickle"], "rd_mud": ["rd_mud"], "rd_roll": ["rd_burrow"],
+    "cv_hops": ["cv_three"], "cv_horn": ["cv_axe"], "cv_leap": ["cv_drop"],
+    "cn_graze": ["cn_scorch"], "cn_shed": ["cn_shed", (2.1, "cn_cool")], "cn_spit": ["cn_lick", (1.72, "cn_cool")],
+    "er_dig": ["er_dig", (1.75, "er_flick")], "er_heel": ["er_nip"], "er_twice": ["er_pass"],
+    "bq_pack": ["bq_call"], "bq_rush": ["bq_leap"], "de_charge": ["de_joust"], "de_leap": ["de_vault"],
+    "dn_drive": ["dn_rout"], "dn_press": ["dn_crush"], "bo_plow": ["bo_furrow"], "st_wall": ["st_again"],
+}
+
+
 def fit(seq):
     """동작의 닿는 순간을 판정 순간에 맞춘 [[시작, 동작, 빠르기, 처음 자리]]. 같은 동작이 이어지면 빠르기만 바꾼다."""
     out, prev_t, prev_clip, prev_hit = [], 0.0, "", 0.0
@@ -313,6 +327,8 @@ def main():
             foes[foe]["gaits"] = [MANNER[foe][0][0]]
     for foe, own_moves in MOVES.items():   # 몸가짐을 다른 데서 받는 이(보루 사람들)도 제 동작으로 친다. MANNER 안에 두었더니 그 다섯은 말없이 빠져 있었다(g1.3.808)
         foes[foe]["anims"] = {m: fit(s) for m, s in own_moves.items()}
+    for move, clips in BEAST.items():
+        bal["named"]["moves"][move]["anim"] = [[c[0], c[1], 1.0, 0] if isinstance(c, tuple) else [0, c, 1.0, 0] for c in clips]
     dazed = set(re.findall(r'"(lf_\w+)"', Path(__file__).with_name("last_clips.gd").read_text()))   # 저마다의 멍해짐(g1.3.785)
     hurt = 0
     for foe, f in foes.items():
