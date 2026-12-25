@@ -146,6 +146,43 @@ func test_fuse_three_into_next_grade() -> void:
 	check(Gear.fuse_cost(w.data.balance["gear"], relics, false).is_empty(), "고대 유물은 합칠 수 없음")
 
 
+## 룬 모으기에 강화한 장비를 넣어도 부수기와 같이 부은 빛의 절반을 돌려받는다.
+func test_fuse_refunds_half_of_poured_light() -> void:
+	var w := _world()
+	var g := w.player.growth
+	_rich(w)
+	for i in 3:
+		g.bag_add(_item(w, 2, 20, "helm", i))
+	(g.bag[0] as Dictionary)["lit_spent"] = {"light": 181}
+	(g.bag[2] as Dictionary)["lit_spent"] = {"light": 36}
+	w.start_talk("durgan", w.player.pos)
+	var light := g.mat("light")
+	var dust := g.mat("dust")
+	_eq(w.craft_fuse([0, 1, 2]), "", "합침")
+	_eq(g.mat("light") - light, 90 + 18, "부은 빛의 절반(버림)")
+	_eq(dust - g.mat("dust"), 20, "룬 먼지 값은 그대로")
+
+
+## 빈 장비는 그 자리에서 부서지며 빛 조각과 룬 먼지를 준다.
+func test_plain_gear_gives_dust() -> void:
+	var w := _world()
+	var g := w.player.growth
+	var want: Dictionary = (w.data.balance["gear"]["craft"]["salvage"] as Array)[0]
+	var n := 0
+	var light := 0
+	for k in 400:
+		w.events.drain()
+		w.loot._spawn(w, 1, "normal", w.player.pos, 1)
+		for e: Dictionary in w.events.drain():
+			if str(e.get("source", "")) == "plain_gear":
+				n += 1
+				light += int(e["n"])
+				_eq(int(e["dust"]), int(want["dust"]), "사건에 룬 먼지")
+	check(n > 20, "빈 것이 나옴(%d)" % n)
+	_eq(g.mat("dust"), n * int(want["dust"]), "룬 먼지")
+	_eq(light, n * int(want["light"]), "빛 조각")
+
+
 func test_mats_saved() -> void:
 	var w := _world()
 	w.player.growth.add_mats({"dust": 7})

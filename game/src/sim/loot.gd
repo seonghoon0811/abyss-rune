@@ -127,9 +127,10 @@ func _spawn(w: World, ilvl: int, rank: String, at: Vector2, min_grade: int) -> v
 		g.empty_slot_k(drops.map(func(d: Dictionary) -> Dictionary: return d["item"])), w.held_kind())
 	g.next_uid += 1
 	if int(it["grade"]) <= 1:
-		var n := Gear.salvage_value(c, it)
-		g.add_shards(n)
-		w.events.push(&"shards_gained", {"n": n, "pos": at, "source": "plain_gear"})
+		var got := Gear.salvage_yield(c, it)   # 빈 것은 짐에 안 들어오고 그 자리에서 부서짐: 빛 조각과 룬 먼지
+		var n := int(got.get("light", 0))
+		g.add_mats(got)
+		w.events.push(&"shards_gained", {"n": n, "dust": int(got.get("dust", 0)), "pos": at, "source": "plain_gear"})
 		return
 	drop_item(w, it, at)
 
