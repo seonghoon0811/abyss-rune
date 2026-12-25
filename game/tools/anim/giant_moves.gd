@@ -156,15 +156,90 @@ func _bake(c: Dictionary, path: String, nm: String) -> Animation:
 	for h: Array in hits:
 		beats.append(roundi(float(h[1]) * FPS))
 	_unflip(poses, float(c.get("fist", 0.75)), beats)
+	var easy := _let_go(poses, float(c.get("fist", 0.75))) if once else {}
+	var roll := _share_twist(poses, float(c.get("fist", 0.75)), bool(c.get("loop", false)), easy)
 	for i in n + 1:
 		worst = maxf(worst, _pose(poses[i], float(c.get("fist", 0.75))))
+		if easy.has(i):
+			_set_rot(_b["hand_l"], easy[i])
+		_roll_arm("r", roll[0][i])
+		_roll_arm("l", roll[1][i])
 		_put(a, length * float(i) / float(n))
 	print("%s %.2f초 · 손발이 못 닿은 최대 %.3f" % [nm, length, worst])
 	return a
 
 
+const LET_GO := 90.0   ## 왼손이 한 장에 이보다 많이 돌면 쥐었던 것을 놓은 것이다(도)
+const LET_GO_N := 8    ## 놓은 손이 제 모양으로 풀리는 장 수
+
+
+## 들고 있던 것(문짝·자루)을 놓은 왼손이 한 장 만에 뒤집히지 않고 풀리게 한다. 돌려줌 = 장 번호 → 손이 향할 쪽.
+func _let_go(poses: Array[Dictionary], fist: float) -> Dictionary:
+	var hand: Array[Quaternion] = []
+	for k in poses:
+		_pose(k, fist)
+		hand.append(_q(_b["hand_l"]))
+	var out := {}
+	for i in range(1, hand.size()):
+		if rad_to_deg(hand[i].angle_to(hand[i - 1])) < LET_GO:
+			continue
+		var from := hand[i - 1]
+		var z := mini(i - 1 + LET_GO_N, hand.size() - 1)
+		for j in range(i, z):
+			hand[j] = from.slerp(hand[z], smoothstep(0.0, 1.0, float(j - i + 1) / float(z - i + 1)))
+			out[j] = hand[j]
+	return out
+
+
+const TWIST_SHARE := 0.5   ## 손이 비틀린 만큼 가운데 아래팔이 함께 도는 몫(사람 팔은 손목이 아니라 아래팔이 돈다, g1.3.795)
+const TWIST_MAX := 80.0    ## 아래팔이 도는 한도(도)
+
+
+## 연장을 쥔 손의 비틀림을 손목 한 곳에 몰지 않고 아래팔과 나눈다. 돌려줌 = [오른팔, 왼팔]의 장마다 아래팔이 돌 각(도).
+## 앞 장에서 이어지게 세고(반 바퀴를 넘어도 반대로 튀지 않는다), 앞뒤 두 장과 섞어 부드럽게 한다.
+func _share_twist(poses: Array[Dictionary], fist: float, loop: bool, easy: Dictionary) -> Array[PackedFloat32Array]:
+	var raw: Array[PackedFloat32Array] = [PackedFloat32Array(), PackedFloat32Array()]
+	for i in poses.size():
+		_pose(poses[i], fist)
+		if easy.has(i):
+			_set_rot(_b["hand_l"], easy[i])
+		for j in 2:
+			var s: String = ["r", "l"][j]
+			var lo: int = _b["lowerarm_" + s]
+			var ha: int = _b["hand_" + s]
+			var axis := (_g[ha].origin - _g[lo].origin).normalized()
+			var d := _q(ha) * _aim(lo, _rest[lo], _rest[ha]).inverse()
+			var w := rad_to_deg(2.0 * atan2(Vector3(d.x, d.y, d.z).dot(axis), d.w))
+			var m := raw[j].size()
+			var was := raw[j][m - 1] if m > 0 else 0.0
+			raw[j].append(was + wrapf(w - was, -180.0, 180.0))
+	var out: Array[PackedFloat32Array] = []
+	for line in raw:
+		var m := line.size()
+		var soft := PackedFloat32Array()
+		for i in m:
+			var sum := 0.0
+			for o in range(-2, 3):
+				var at := wrapi(i + o, 0, m - 1) if loop else clampi(i + o, 0, m - 1)
+				sum += clampf(line[at] * TWIST_SHARE, -TWIST_MAX, TWIST_MAX) * [1.0, 4.0, 6.0, 4.0, 1.0][o + 2] / 16.0
+			soft.append(sum)
+		out.append(soft)
+	return out
+
+
+## 아래팔만 제 축 둘레로 돌린다. 팔꿈치와 손의 자리, 손이 향한 쪽은 그대로다.
+func _roll_arm(s: String, deg: float) -> void:
+	var lo: int = _b["lowerarm_" + s]
+	var ha: int = _b["hand_" + s]
+	var hand := _q(ha)
+	var axis := (_g[ha].origin - _g[lo].origin).normalized()
+	_set_rot(lo, Quaternion(axis, deg_to_rad(deg)) * _q(lo))
+	_set_rot(ha, hand)
+
+
 const FLIP := 50.0        ## 한 장(1/30초)에 이보다 많이 돌면 손목·팔꿈치가 뒤집힌 것으로 본다(도)
 const FLIP_CALM := 26.0   ## 뒤집힘을 펴 놓을 때 한 장에 도는 각(도)
+const FLIP_SNAP := 60.0   ## 치는 순간을 지키느라 한 장에 이보다 많이 돌면 그 순간도 넘어서 편다(도)
 const FLIP_WIDE := 7      ## 앞뒤로 펴는 장 수의 한도
 
 
@@ -176,6 +251,8 @@ func _unflip(poses: Array[Dictionary], fist: float, beats: Array[int]) -> void:
 		for k in poses:
 			_pose(k, fist)
 			seen.append(_held.duplicate())
+		if again == 0:
+			_bridge(poses, seen)
 		var dirty := false
 		for part: String in ["tool", "off", "arm_r", "arm_l"]:
 			var arm := part.begins_with("arm")
@@ -200,6 +277,14 @@ func _unflip(poses: Array[Dictionary], fist: float, beats: Array[int]) -> void:
 						z += 1
 					else:
 						hi = z
+				# 치는 순간 바로 곁이라 펼 자리가 없으면 그 순간까지 넘어서 편다: 한 장에 뒤집히는 손이 조금 비껴 닿은 날보다 나쁘다
+				while _between(_carry(seen, part, a, z, arm), seen[z][part]) > FLIP_SNAP * float(z - a):
+					var back := a > 0 and i - a <= FLIP_WIDE and seen[a - 1].has(part)
+					var on := z < poses.size() - 1 and z - i < FLIP_WIDE and seen[z + 1].has(part)
+					if not back and not on:
+						break
+					a -= int(back)
+					z += int(on)
 				var from: Quaternion = seen[a][part]
 				var to: Quaternion = seen[z][part]
 				var last := _carry(seen, part, a, z, arm)
@@ -215,6 +300,25 @@ func _unflip(poses: Array[Dictionary], fist: float, beats: Array[int]) -> void:
 					dirty = true
 		if not dirty:
 			return
+
+
+const GAP := 6   ## 연장이 향한 쪽이 비는 장 수가 이보다 적으면 넘어가는 중으로 본다(많으면 정말 빈손)
+
+
+## 연장이 앞뒤 반대로 넘어갈 때 한가운데 몇 장은 향한 쪽이 0이라 손이 제멋대로 놓였다(한 장에 170도, g1.3.795). 앞 장의 것으로 잇는다.
+func _bridge(poses: Array[Dictionary], seen: Array[Dictionary]) -> void:
+	for part: String in ["tool", "off"]:
+		var last := -1
+		for i in seen.size():
+			if not seen[i].has(part):
+				continue
+			if last >= 0 and i - last > 1 and i - last <= GAP + 1:
+				for j in range(last + 1, i):
+					seen[j][part] = seen[last][part]
+					poses[j]["fix_" + part] = seen[last][part]
+					for d: String in (["tr"] if part == "tool" else ["sn", "ml", "bl"]):   # 0이 된 방향도 되살려야 그 손이 따른다
+						poses[j][d] = poses[last][d]
+			last = i
 
 
 ## a번째 장의 팔 틀을 팔이 뻗은 방향만 따라 z번째 장까지 비틀림 없이 옮긴 것(팔이 아니면 a번째 것 그대로).

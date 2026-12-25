@@ -1084,3 +1084,33 @@ func test_gate_warden_returns_the_spear() -> void:
 	e.phase = int(c["quiet"])
 	r.shape_move(e, e._move_def("gw_throw"))
 	check(r.held < 0 and r.rack_full.count(false) == 1, "셋째 단계에는 빌린 창을 돌려놓지 않는다")
+
+
+## 손이 한 장(1/30초)에 반 바퀴 가까이 뒤집히는 동작이 없다(g1.3.800): 연장이 위아래로 넘어갈 때 향한 쪽이 0이 되어 튀던 것.
+func test_no_hand_flips_in_one_frame() -> void:
+	var lib: AnimationLibrary = load("res://assets/characters/boss_moves.res")
+	var inst := (load("res://assets/characters/foe_gatekeeper.glb") as PackedScene).instantiate()
+	var sk: Skeleton3D = inst.find_child("Skeleton3D", true, false)
+	for side: String in ["r", "l"]:
+		var chain: Array[String] = []
+		var b := sk.find_bone("hand_" + side)
+		while b >= 0:
+			chain.push_front(sk.get_bone_name(b))
+			b = sk.get_bone_parent(b)
+		for nm in lib.get_animation_list():
+			var a := lib.get_animation(nm)
+			var tracks := {}
+			for t in a.get_track_count():
+				if a.track_get_type(t) == Animation.TYPE_ROTATION_3D:
+					tracks[str(a.track_get_path(t)).get_slice(":", 1)] = t
+			var was := Quaternion.IDENTITY
+			var worst := 0.0
+			for i in range(0, int(a.length * 30.0) + 1):
+				var q := Quaternion.IDENTITY
+				for c in chain:
+					q = q * (a.rotation_track_interpolate(tracks[c], i / 30.0) if tracks.has(c) else sk.get_bone_rest(sk.find_bone(c)).basis.get_rotation_quaternion())
+				if i > 0:
+					worst = maxf(worst, rad_to_deg(q.angle_to(was)))
+				was = q
+			check(worst < 130.0, "%s: hand_%s가 한 장에 %.0f도" % [nm, side, worst])
+	inst.free()

@@ -81,3 +81,28 @@ func test_far_path_from_narrow_spot() -> void:
 	for pair: Array in [[at, Vector2(38.0, 189.0)], [Vector2(38.0, 189.0), at]]:
 		var p := g.find_path(pair[0], pair[1])
 		check(not p.is_empty() and p[p.size() - 1].distance_to(pair[1]) < 0.5, "%s → %s 끝까지 감(길점 %d)" % [pair[0], pair[1], p.size()])
+
+
+## 이어진 들판을 걸어서 넘어갈 때 길목 한가운데가 물건에 막혀 있지 않고, 가장자리로 넘어가도 시작 자리로 튀지 않는다(g1.3.801).
+func test_every_walk_lands_near() -> void:
+	var d := default_data()
+	for f: String in ["ash_01", "ash_02", "ash_03", "ash_04", "ash_05", "ash_06", "ash_07", "ash_08", "ash_09", "ash_10", "ash_11"]:
+		var a := NavGrid.for_map(d.map(f), d.num("world.nav_cell"), d.num("world.clearance"))
+		for mk in d.map(f).markers_of("walk"):
+			var b := NavGrid.for_map(d.map(str(mk["to"])), d.num("world.nav_cell"), d.num("world.clearance"))
+			var dir := Vector2(float(mk["dir"][0]), float(mk["dir"][1]))
+			var half := float(mk["half"])
+			var mid := 0.0
+			var lost := 0
+			for i in int(half * 2.0) + 1:
+				var s := float(i) - half
+				for q: float in [0.5, 1.0, 1.5, 2.0]:
+					var p := MapDef.marker_pos(mk) + dir * q + dir.orthogonal() * s
+					if not a.walkable(p):
+						continue
+					var to := b.nearest_walkable(p, 24.0)
+					if to == Vector2.INF:
+						lost += 1
+					elif absf(s) <= 3.0:
+						mid = maxf(mid, p.distance_to(to))
+			check(lost == 0 and mid < 1.0, "%s → %s 길목(가운데에서 밀림 %.2fm, 설 곳 없음 %d)" % [f, mk["to"], mid, lost])
