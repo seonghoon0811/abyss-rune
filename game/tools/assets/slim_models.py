@@ -102,6 +102,8 @@ def hollow(path):
         x = np.ascontiguousarray(x)
         views.append({"buffer": 0, "byteOffset": len(out), "byteLength": x.nbytes, "target": target})
         a = {"bufferView": len(views) - 1, "componentType": old["componentType"], "count": len(x), "type": old["type"]}
+        if old.get("normalized"):   # 빠뜨리면 정수로 적힌 꼭짓점 색(구석 그늘)이 게임에서 모두 흰색이 된다
+            a["normalized"] = True
         if "min" in old and old["type"] == "VEC3":
             a["min"], a["max"] = x.min(0).tolist(), x.max(0).tolist()
         accessors.append(a)

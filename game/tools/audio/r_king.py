@@ -1,6 +1,6 @@
 """이름 있는 적의 물건이 내는 소리. 잿빛 왕 오슬란의 문 넷(g1.3.765, FoeRules doors): 무거운 문짝이 맞물리고(0.6초) 빗장이 걸쇠에 떨어진다(1.3초).
 문서 지키는 파수장의 문서함(g1.3.766, FoeRules case): 덜컹거리는 서랍, 쏟아지는 낱장, 넘어지는 장(case_drawer·case_paper·case_fall).
-공방의 파수병 제7호의 대기 번호(g1.3.767, FoeRules ticket): 번호표 찍는 소리와 부르는 종(ticket_punch·ticket_bell).
+공방의 파수병 제7호의 대기 번호(g1.3.781, FoeRules ticket): 번호표 찍는 소리와 부르는 종(ticket_punch·ticket_bell).
 재료 = 이들만 쓰는 Freesound CC0 녹음(king_leaf·king_bar, 목록 = fetch_freesound.py).
 
   python3 tools/audio/r_king.py     # game/ 에서

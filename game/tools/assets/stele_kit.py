@@ -69,12 +69,15 @@ def carving(rune, cx, cz, size):
     lo, hi = z[rows[0]], z[rows[-1]]
     slope = .45 + .55 * np.clip((z - lo) / (hi - lo), 0, 1)[:, None]    # 위쪽 벽이 높아 그늘이 고인다
     body = m * (.34 + .2 * np.clip(.42 - form, 0, .42))
+    heat = np.clip(np.maximum(rim, gap * .95), 0, 1)                    # 탁본하면 달아오르는 곳은 깊은 골뿐이다. 넓은 바닥까지 달구면 덩어리 하나로 읽힌다
     cut = np.clip(np.maximum.reduce([body * (.6 + .6 * slope), rim * slope, gap * .95]), 0, 1)
     if rune in TAPER:
         tx, tz, fall = TAPER[rune]
         far = np.hypot(x[None, :] - tx, z[:, None] - tz)
-        cut *= 1 - fall * np.clip((far - .14) / .42, 0, 1)
-    return DEEP * cut
+        fade = 1 - fall * np.clip((far - .14) / .42, 0, 1)
+        cut *= fade
+        heat *= fade
+    return DEEP * cut, heat
 
 
 def slab(rune, seed):
@@ -86,7 +89,7 @@ def slab(rune, seed):
     lean, bite = g.uniform(-.16, .16), g.choice((-1, 1))
     bx, bz, br = bite * WIDE * .5, g.uniform(1.75, 2.15), g.uniform(.2, .34)     # 떨어져 나간 귀퉁이
     lx, lz, lr = -bite * WIDE * .5, g.uniform(.25, .6), g.uniform(.12, .2)
-    cut = carving(rune, 0, 1.3, .98)
+    cut, heat = carving(rune, 0, 1.3, .98)
 
     def edge(z, side):
         """돌판 옆선: 곧게 다듬었던 돌이 군데군데 떨어졌다."""
@@ -134,7 +137,7 @@ def slab(rune, seed):
     for i in range(NU):
         bm.faces.new((f[NV][i], f[NV][i + 1], b[NV][i + 1], b[NV][i]))
         bm.faces.new((f[0][i + 1], f[0][i], b[0][i], b[0][i + 1]))
-    return bm, cut
+    return bm, cut, heat
 
 
 def depth_at(cut, x, z):
@@ -150,7 +153,7 @@ def depth_near(cut, x, z):
 def make(rune, name, seed):
     import weather
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    bm, cut = slab(rune, seed)
+    bm, cut, heat = slab(rune, seed)
     me = bpy.data.meshes.new(name)
     bm.to_mesh(me)
     bm.free()
@@ -172,13 +175,11 @@ def make(rune, name, seed):
     o.vertex_groups.clear()
     for m in ("rune_slab", "rune_glyph"):
         me.materials.append(bpy.data.materials.new(m))
-    # 꼬리가 얕아지는 룬은 얕은 골까지 새김으로 친다(탁본하면 꼬리도 달아오른다)
-    floor = DEEP * (.26 if rune in TAPER else .62)
     uv = me.uv_layers.new()
     for p in me.polygons:
         c = p.center
         p.use_smooth = True
-        p.material_index = 1 if c.y < 0 and depth_at(cut, c.x, c.z) > floor else 0
+        p.material_index = 1 if c.y < 0 and (depth_at(heat, c.x, c.z) > .25 if rune in TAPER else depth_at(cut, c.x, c.z) > DEEP * .62) else 0
         a = max(range(3), key=lambda q: abs(p.normal[q]))
         for li in p.loop_indices:
             q = me.vertices[me.loops[li].vertex_index].co
@@ -196,7 +197,7 @@ def make(rune, name, seed):
         if t < .1 and max(depth_at(cut, v.co.x + dx, v.co.z + dz) for dx, dz in ((.02, 0), (-.02, 0), (0, .02), (0, -.02))) > DEEP * .3:
             k = 1.3
         c = col.data[i].color
-        col.data[i].color = (c[0] * k, c[1] * k, c[2] * k, 1)
+        col.data[i].color = (c[0] * k, c[1] * k, c[2] * k, 1 - depth_at(heat, v.co.x, v.co.z))         # 투명도 칸 = 탁본한 뒤 식은 정도(rune_rubbed)
     g = random.Random(seed + 50)
     me.transform(Matrix.Rotation(math.radians(-6), 4, "X") @ Matrix.Rotation(math.radians(g.uniform(-5, 5)), 4, "Y"))
     me.transform(Matrix.Translation((0, 0, -.12)))

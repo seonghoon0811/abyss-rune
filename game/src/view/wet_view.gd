@@ -1,6 +1,6 @@
 class_name WetView
 extends Node3D
-## 불 끄는 마딘의 물이 땅에 남기는 것(FoeRules wet, g1.3.769): 물자루가 터진 자리의 젖은 땅과, 거기 굴러든 장작이 꺼지며 솟는 김.
+## 불 끄는 마딘의 물이 땅에 남기는 것(FoeRules wet, g1.3.783): 물자루가 터진 자리의 젖은 땅과, 거기 굴러든 장작이 꺼지며 솟는 김.
 
 const PATCH := preload("res://src/view/shaders/wet_patch.gdshader")
 const PUFF := preload("res://assets/fx/smoke_puff.png")

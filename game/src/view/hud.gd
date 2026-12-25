@@ -395,6 +395,7 @@ func setup(version: String, _stage: String, world: World) -> void:
 	speech = Speech.new()
 	add_child(speech)
 	speech.setup(world)
+	speech.target = target
 
 	world_map = WorldMap.new()
 	add_child(world_map)
@@ -874,7 +875,12 @@ func _build_record_panel() -> void:
 	_rec_body.add_theme_color_override("font_color", Color(0.84, 0.8, 0.72))
 	_rec_body.add_theme_constant_override("line_spacing", 6)
 	_rec_body.custom_minimum_size = Vector2(REC_W, 0)
-	box.add_child(_rec_title)
+	var head := HBoxContainer.new()   # 제목 | ✕ (닫기 단추가 글을 덮지 않게 한 줄에, g1.3.746)
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rec_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(_rec_title)
+	head.add_child(_rec_x)
+	box.add_child(head)
 	box.add_child(_rec_body)
 	_rec.add_child(box)
 	_rec.modulate.a = 0.0
@@ -886,16 +892,10 @@ func _build_record_panel() -> void:
 			_rec.visible = false)
 	add_child(_rec)
 	_close_btn(_rec_x)
-	_rec_x.anchor_left = 1.0
-	_rec_x.anchor_right = 1.0
-	_rec_x.offset_left = -34
-	_rec_x.offset_right = -6
-	_rec_x.offset_top = 6
-	_rec_x.offset_bottom = 34
+	_rec_x.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_rec_x.pressed.connect(func() -> void:
 		_rec_t = 0.0
 		_rec.visible = false)
-	_rec.add_child(_rec_x)
 
 
 ## 작은 ✕ 단추(알림·기록 창 닫기).
@@ -999,7 +999,7 @@ func show_banner(text: String, priority: int = 0) -> void:
 	_banner_pri = priority
 
 
-## 지역 이름·설명 줄이 머리 위 느낌표·물음표와 겹치면 띠가 위나 아래로 비켜 준다(g1.3.284). 표시는 늘 제자리에 보인다.
+## 지역 이름·설명 줄이 머리 위 느낌표·물음표나 가까운 물건의 이름표와 겹치면 띠가 위나 아래로 비켜 준다(g1.3.284). 표시는 늘 제자리에 보인다.
 func _dodge_marks(delta: float) -> void:
 	var a := maxf(_banner.modulate.a, _about.modulate.a)
 	if _banner_t <= 0.0 and _about_t <= 0.0 or speech.view == null or speech.view.camera == null:
@@ -1018,6 +1018,9 @@ func _dodge_marks(delta: float) -> void:
 	var marks := speech.view.quest_marks.screen_rects(speech.view.camera)
 	if speech.visible and speech.shown.has_area():
 		marks.append(speech.shown)
+	var mv := speech.view.map_view
+	if mv != null and mv.inter_view != null:
+		marks.append_array(mv.inter_view.label_rects(speech.view.camera))   # 비석·그릇·사람 이름표(g1.3.769)
 	var want := notice_shift(band, marks, 24.0, speech.size.y * 0.38)
 	var dy := want if a <= 0.05 else move_toward(_notice_dy, want, delta * 260.0)
 	if is_equal_approx(dy, _notice_dy):

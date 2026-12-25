@@ -123,7 +123,7 @@ SETS = {
         # 아이들 칸: 작은 관 사이에 두고 간 그릇과 신, 문은 어른이 막아섰다
         't8': [('tb_child', -.3, -.2, 0), ('tb_child', -.1, -.25, 0), ('tb_child', .12, -.2, 0), ('tb_child', .32, -.1, 10), ('tb_child', -.2, .15, 0), ('tb_child', .2, .2, -8), ('lw_t_shroud', 0, 0, 30), ('lw_t_shroud', -.35, .3, 100), ('lw_t_cracked', .4, .25, 0), ('gl_shoes', -.05, .1, 0), ('gl_shoes', .28, .05, 60), ('crypt_candles', -.18, -.05, 0), ('crypt_candles', .05, .28, 0), ('ab_urns', .45, -.3, 0), ('ab_urnrack', -.5, -.35, 'w'), ('tb_seats', .55, .1, 0), ('ash_kneel', .02, -.4, 0)],
         # 갈라진 바닥: 아래로 빠진 관과 급히 덧댄 널, 줄로 건너던 자국
-        't14': [('tb_open', -.2, -.1, 20), ('tb_open', .3, .1, -30), ('tb_coffin', .1, -.3, 50), ('lw_t_cracked', 0, 0, 0), ('lw_t_cracked', -.3, .3, 70), ('lw_t_cracked', .4, -.2, 140), ('hr_t_fallen', -.45, .05, 0), ('lw_t_tools', .15, .25, 0), ('lw_g_planks', -.05, .15, 20), ('lw_g_planks', .2, -.05, 80), ('tb_patch', -.1, .4, 0), ('lw_t_shroud', .45, .3, 0), ('rubble_b', -.35, -.3, 0), ('lantern', .05, .1, 0)],
+        't14': [('tb_open', -.2, -.1, 20), ('tb_open', .3, .1, -30), ('tb_coffin', .1, -.3, 50), ('lw_t_cracked', 0, 0, 0), ('lw_t_cracked', -.3, .3, 70), ('lw_t_cracked', .4, -.2, 140), ('hr_t_fallen', -.45, .05, 0), ('lw_t_tools', .15, .25, 0), ('lw_g_planks', -.05, .15, 20), ('lw_g_planks', .2, -.05, 80), ('lw_t_shroud', .45, .3, 0), ('rubble_b', -.35, -.3, 0), ('lantern', .05, .1, 0)],
     },
     'cistern_01': {
         # 미끄러운 물길: 얼어붙은 물마개와 미끄러지며 놓친 짐
@@ -142,6 +142,23 @@ SETS = {
 }
 
 
+# 넓은 균열의 방은 하나씩 흩으면 여전히 비어 보인다: 한 무더기로 모인 것을 여러 자리에. (지도, 구역) → ([(물건, 오른쪽 m, 아래 m, 돌리기)], [(가로, 세로 비율)])
+HEAPS = {
+    # 알밭: 알 여럿이 엉겨 붙고 둘레에 갉은 껍질과 다리
+    ('rift_04_f2', 'o9'): ([('ec_eggs', 0, 0, 0), ('ec_eggs', 2.9, .6, 80), ('ec_eggs', -1.2, 2.6, 200), ('ec_eggs', 1.8, 3.0, 140), ('ec_husks', -4.2, 1.0, 0), ('ec_husks', 4.6, 3.4, 60), ('lw_e_comb', -3.0, -1.8, 20), ('lw_e_legs', 3.6, -2.4, 0), ('lw_e_gnaw', -4.4, 4.6, 40), ('lw_e_silt', .6, 5.6, 0), ('ec_husks', .4, -4.0, 120)],
+                           [(0, -.02), (-.3, -.35), (.32, -.3), (-.42, .2), (.4, .25), (0, .5), (0, -.6), (-.6, -.1), (.62, -.05)]),
+    # 하늬재의 창: 창가마다 차려진 밥상
+    ('rift_03_f3', 'e13'): ([('em_table', 0, 0, 0), ('lw_a_stool', 1.9, .5, 60), ('lw_a_stool', -1.9, .3, 200), ('lw_a_dishes', .6, 2.4, 0), ('em_window', -3.4, -3.2, 0), ('lw_a_bricks', 3.8, -1.6, 20), ('lw_h_tiles', -3.4, 3.0, 0), ('gl_shoes', 3.0, 3.4, 40)],
+                            [(-.35, -.3), (.05, -.4), (.4, -.25), (-.5, .1), (.5, .2), (-.15, .35), (.2, .5)]),
+    # 문짝 없는 집: 집집이 길에 내놓은 살림
+    ('rift_03_f2', 'e11'): ([('em_bread', 0, -1.2, 0), ('lw_a_stool', 1.6, 1.0, 30), ('lw_a_dishes', -1.4, 1.4, 0), ('em_table', 4.0, .6, 60), ('lw_a_bricks', -4.0, 0, 0), ('lw_h_tiles', 1.0, 3.6, 0), ('nm_w_bedding', -3.2, 3.6, 20)],
+                            [(-.4, -.35), (0, -.3), (.4, -.4), (-.5, .15), (.45, .1), (-.1, .4), (.3, .5)]),
+    # 창백한 무리의 불가: 뜯어 온 것을 쌓아 둔 자리
+    ('rift_03_f2', 'e12'): ([('ec_pack', 0, 0, 0), ('ec_husks', 3.0, 1.2, 40), ('lw_a_stool', -2.2, 1.0, 0), ('lw_a_bricks', 1.2, 3.6, 0), ('nm_w_bedding', -2.6, 3.4, 60), ('lw_e_legs', 3.8, -2.0, 0), ('ash_crawl', -4.6, -.8, 30)],
+                            [(-.35, -.25), (.15, -.35), (.45, -.05), (-.45, .25), (.1, .4)]),
+}
+
+
 def put(m, prop):
     plan = SETS.get(m['id'])
     if not plan:
@@ -149,6 +166,9 @@ def put(m, prop):
     with open(os.path.join(DATA, 'footprints.json'), encoding='utf-8') as f:
         feet = json.load(f)
     m['props'] = [p for p in m['props'] if not p.get('fill')]
+    for p in m['props']:                                                   # 도면이 놓은 불가에도 진짜 불꽃을 올린다
+        if p['m'] == 'em_fire':
+            p.setdefault('blaze', FLAME['em_fire'])
     shapes = {a['id']: shape(a) for a in m['areas']}
     walk = unary_union(list(shapes.values())).buffer(.05)
     low = [(p, _ground(feet, p['m'], p['at'], p.get('yaw', 45))) for p in m['props'] if p['m'].startswith(LITTER) and 'after' not in p]
@@ -168,10 +188,15 @@ def put(m, prop):
         open_ = near.intersection(walk).difference(unary_union([g for g in solid if g.intersects(near)])).buffer(-scenery.GAP / 2)
         parts = len([q for q in getattr(open_, 'geoms', [open_]) if q.area > 6])
         inner = room.buffer(-.2)
-        for model, fx, fy, deg, *lit in scene:
+        mid, half = ((x0 + x1) / 2, (y0 + y1) / 2), ((x1 - x0) / 2, (y1 - y0) / 2)
+        spread = [(model, mid[0] + fx * half[0], mid[1] + fy * half[1], deg, lit) for model, fx, fy, deg, *lit in scene]
+        heap, at = HEAPS.get((m['id'], z['id']), ((), ()))
+        for i, (fx, fy) in enumerate(at):                                   # 무더기마다 돌려서 같은 모양이 되풀이되지 않게
+            c, s = math.cos(i * 1.9), math.sin(i * 1.9)
+            spread += [(model, mid[0] + fx * half[0] + dx * c - dy * s, mid[1] + fy * half[1] + dx * s + dy * c, (deg + i * 109) % 360, ()) for model, dx, dy, deg in heap[i % 2:] + heap[:i % 2]]
+        for model, sx, sy, deg, lit in spread:
             if model not in feet and model not in ('kp_pallet',):
                 raise RuntimeError('방 살림에 없는 모델 ' + model)
-            sx, sy = (x0 + x1) / 2 + fx * (x1 - x0) / 2, (y0 + y1) / 2 + fy * (y1 - y0) / 2
             spots = []
             for i in range(-REACH, REACH + 1):
                 for j in range(-REACH, REACH + 1):

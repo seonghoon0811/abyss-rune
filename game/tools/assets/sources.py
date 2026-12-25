@@ -334,7 +334,7 @@ RUINS = {
     "nm_packtower": 12000, "nm_c_browstrap": 6000, "nm_h_waylamp": 6000, "nm_t_bale": 3000, "nm_o_rowshield": 9000, "nm_c_rowhelm": 7000, "nm_h_rowblade": 3500, "nm_rowlinks": 11000,
     # 무너진 나라의 터(named_gear_e.py, g1.3.691)
     "nm_c_plumeless": 7000, "nm_h_flagpole": 10000, "nm_flagcase": 10000, "nm_t_banner": 4000, "nm_c_oathband": 9000, "nm_o_oathdoor": 9000, "nm_h_gravesword": 4000, "nm_oathspade": 12000, "nm_t_doorshard": 1000, "nm_t_grave": 7000,
-    # 예산표에서 빠져 있던 것(g1.3.769): 지은 삼각형 그대로
+    # 예산표에서 빠져 있던 것(g1.3.783): 지은 삼각형 그대로
     "nm_c_goldjaw": 4000, "nm_c_knockercrown": 5500, "nm_c_wethood": 3500, "nm_chaindrum": 16500, "nm_gatekeys": 13000, "nm_h_brandpole": 3000, "nm_h_gatebeam": 13000, "nm_h_rakehook": 6500, "nm_t_log": 1000, "nm_t_skin": 1500, "nm_waterskins": 10500,
     # g1.3.231 드랄의 옥탑 · 들판 네임드 둘 · 촛농 사제
     # g1.3.479 같은 몸을 쓰는 이름 있는 적 열하나의 등짐

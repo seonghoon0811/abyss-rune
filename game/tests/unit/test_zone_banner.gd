@@ -19,3 +19,11 @@ func test_big_news_still_waits() -> void:
 	h.show_banner("왕의 다리")
 	eq(h._banner_queue.size(), 1, "높은 소식은 버리지 않는다")
 	h.free()
+
+
+## 보스 싸움 중에 하는 말의 풍선이 보스 이름과 체력 띠를 가리지 않는다(g1.3.780).
+func test_speech_keeps_off_target_bar() -> void:
+	var bar := Rect2(540, 10, 520, 74)
+	check(Speech.below(Rect2(480, 18, 300, 90), bar) >= bar.end.y, "띠에 걸린 풍선은 띠 아래로")
+	eq(Speech.below(Rect2(480, 300, 300, 90), bar), 300.0, "걸리지 않으면 제자리")
+	eq(Speech.below(Rect2(20, 18, 300, 90), bar), 18.0, "띠 옆이면 제자리")

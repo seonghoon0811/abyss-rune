@@ -2617,6 +2617,36 @@
    ],
    "look": "prop",
    "h": 3.0
+  },
+  {
+   "shape": "circle",
+   "c": [
+    -5.2,
+    -107.94
+   ],
+   "r": 3.3,
+   "look": "prop",
+   "h": 0.8
+  },
+  {
+   "shape": "circle",
+   "c": [
+    -2.83,
+    -110.31
+   ],
+   "r": 3.3,
+   "look": "prop",
+   "h": 0.8
+  },
+  {
+   "shape": "circle",
+   "c": [
+    -0.46,
+    -112.68
+   ],
+   "r": 3.3,
+   "look": "prop",
+   "h": 0.8
   }
  ],
  "landmarks": [
@@ -2776,8 +2806,8 @@
    "type": "interact",
    "what": "remains",
    "at": [
-    22.4,
-    -115.0
+    21.6,
+    -116.9
    ],
    "yaw": 45,
    "name": "반듯하게 잘린 사슬",
@@ -2863,8 +2893,8 @@
    "type": "interact",
    "what": "remains",
    "at": [
-    3.8,
-    -102.9
+    0.4,
+    -107.1
    ],
    "yaw": 45,
    "name": "봉인의 왼쪽 빗장",
@@ -3947,7 +3977,7 @@
     -42.0
    ],
    "body": "npc_m3",
-   "anim": "death_b",
+   "anim": "lie_breath",
    "face": -135.0,
    "h": 1.8,
    "phase": 0.0,
@@ -3991,7 +4021,7 @@
     -40.4
    ],
    "body": "npc_m4",
-   "anim": "death_a",
+   "anim": "lie_breath",
    "face": -135.0,
    "h": 1.8,
    "phase": 0.4,
@@ -4031,7 +4061,7 @@
     -39.6
    ],
    "body": "npc_elder",
-   "anim": "death_b",
+   "anim": "lie_breath",
    "face": -135.0,
    "h": 1.8,
    "phase": 0.8,
@@ -4074,7 +4104,7 @@
     -37.6
    ],
    "body": "npc_m2",
-   "anim": "death_a",
+   "anim": "lie_breath",
    "face": -135.0,
    "h": 1.8,
    "phase": 1.2,
@@ -4114,7 +4144,7 @@
     -43.8
    ],
    "body": "npc_f",
-   "anim": "death_b",
+   "anim": "lie_breath",
    "face": -135.0,
    "h": 1.8,
    "phase": 1.6,
@@ -4154,7 +4184,7 @@
     -45.0
    ],
    "body": "npc_f4",
-   "anim": "death_a",
+   "anim": "lie_breath",
    "face": -135.0,
    "h": 1.8,
    "phase": 2.0,
@@ -4281,16 +4311,11 @@
     66.0,
     -36.0
    ],
-   "body": "npc_hood",
-   "anim": "l_sg_gloom",
+   "body": "foe_kinan",
+   "anim": "kr_kneel",
    "face": -45.0,
    "h": 1.8,
    "phase": 0.0,
-   "tint": [
-    0.46,
-    0.44,
-    0.42
-   ],
    "name": "키난",
    "after": "m19_kinan&!later:q_m19",
    "talk": "kinan_down",
@@ -4892,7 +4917,7 @@
    "sight": 1
   },
   {
-   "m": "sl_cut",
+   "m": "gl_conduits",
    "at": [
     -47.46,
     -120.83
@@ -4928,7 +4953,7 @@
    "rim": 1
   },
   {
-   "m": "sl_nail",
+   "m": "gl_names",
    "at": [
     -43.95,
     -82.72
@@ -4964,7 +4989,7 @@
    "rim": 1
   },
   {
-   "m": "sl_cut",
+   "m": "gl_conduits",
    "at": [
     -20.34,
     -152.18
@@ -5475,6 +5500,33 @@
    ],
    "yaw": 40,
    "rim": 1
+  },
+  {
+   "m": "sl_sleep",
+   "at": [
+    73.1,
+    -53.7
+   ],
+   "yaw": 45,
+   "until": "m19_rope"
+  },
+  {
+   "m": "sl_sleep",
+   "at": [
+    77.9,
+    -58.5
+   ],
+   "yaw": 45,
+   "until": "m19_rope"
+  },
+  {
+   "m": "sl_sleep",
+   "at": [
+    83.7,
+    -43.1
+   ],
+   "yaw": 45,
+   "until": "m19_rope"
   }
  ],
  "doors": [],
