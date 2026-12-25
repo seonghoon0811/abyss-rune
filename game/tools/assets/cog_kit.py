@@ -12,7 +12,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from field_kit import Piece, ROPE, Vector, pole, stone  # noqa: E402
 from glim_kit import chain  # noqa: E402
-from heama_kit import CHALK, CLOTH, GROOVE, IRON, PAPER, RING, WOOD, mass  # noqa: E402
+from heama_kit import CHALK, CLOTH, GROOVE, IRON, PAPER, RING, WOOD, mass, turned  # noqa: E402
 
 STONE, BRASS, DEAD, FROST, GLOW, LAMP = "cg_stone", "cg_brass", "cg_soot", "cg_frost", "rune_groove_glow", "ember_heart"
 TAU = math.tau
@@ -151,8 +151,12 @@ def cg_pylon():
     """승강 기둥: 넷이 함께 어둠 위로 사라지는 굵은 기둥. 톱니 홈이 끝까지 파였다."""
     p = Piece()
     mass(p, (0, 0, -.2), (2.2, 2.2, 1.3), .2, mat=STONE), mass(p, (0, 0, .9), (1.35, 1.35, 10.5), .14, mat=DEAD)
-    for k in range(20):
-        p.box((0, -.7, 1.4 + k * .5), (.62, .16, .22), BRASS, (0, 0, 0), .02)
+
+    def teeth(q):
+        for k in range(20):
+            q.box((0, -.7, 1.4 + k * .5), (.62, .16, .22), BRASS, (0, 0, 0), .02)
+    for k in range(4):                                                 # 아무 방향으로나 서므로 네 면에 다
+        turned(p, k, teeth)
     p.save("cg_pylon")
 
 

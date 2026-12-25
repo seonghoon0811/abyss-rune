@@ -11,7 +11,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from field_kit import Piece, ROPE, Vector, heap, pole, stone  # noqa: E402
-from heama_kit import CHALK, CLOTH, DARK, GROOVE, IRON, PAPER, RING, SHUT, WOOD, mass  # noqa: E402
+from heama_kit import CHALK, CLOTH, DARK, GROOVE, IRON, PAPER, RING, SHUT, WOOD, mass, turned  # noqa: E402
 
 WALL, SOOT, BAND, WIN, OUT, GREEN = "gl_wall", "gl_soot", "alloy_worn", "gl_window", "den_dark", "gl_signal"
 RUBBLE, SHROOM, CAP = "under_rock", "gl_stem", "gl_cap"
@@ -29,18 +29,25 @@ def pane(p, x, y, z, w, h, lit, rz=0.0):
         p.box((x + s * .1, y - c * .1, z + h * .2), (w * .96, .05, h * .6), WOOD, (0, 0, rz), 0)
 
 
-def house(p, x, y, w, d, z0, z1, g, lit=.45, seed=0):
+def house(p, x, y, w, d, z0, z1, g, lit=.45, seed=0, around=False):
     """매달린 집 한 채: 위로 갈수록 넓고, 밑동에서 세 단으로 좁아진다. z0 = 밑동 높이."""
     h = z1 - z0
     for k, (a, b, q) in enumerate(((0, .16, .55), (.14, .38, .8), (.36, 1.0, 1.0))):
         mass(p, (x, y, z0 + h * a), (w * q, d * q, h * (b - a)), .22, mat=SOOT if k == 0 else WALL, seed=seed + k)
         p.box((x, y, z0 + h * b), (w * q + .1, d * q + .1, .12), BAND, (0, 0, 0), .02)
     rows = max(1, int(h * .62 / 1.7))
-    n = max(1, int(w / 1.5))
-    for r in range(rows):
-        for i in range(n):
-            if g.random() < .85:
-                pane(p, x - w / 2 + (i + .5) * w / n, y - d / 2 - .03, z0 + h * .36 + 1.0 + r * 1.7, .62, .95, g.random() < lit)
+
+    def windows(q, cx, cy, wide, deep):
+        n = max(1, int(wide / 1.5))
+        for r in range(rows):
+            for i in range(n):
+                if g.random() < .85:
+                    pane(q, cx - wide / 2 + (i + .5) * wide / n, cy - deep / 2 - .03, z0 + h * .36 + 1.0 + r * 1.7, .62, .95, g.random() < lit)
+    windows(p, x, y, w, d)
+    if around:                                                         # 돌아서 서는 집: 옆과 뒤에도 창
+        turned(p, 1, lambda q: windows(q, y, -x, d, w))
+        turned(p, 2, lambda q: windows(q, -x, -y, w, d))
+        turned(p, 3, lambda q: windows(q, -y, x, d, w))
     pane(p, x, y - d * .4 - .03, z0 + h * .27, .55, .6, g.random() < lit)
     p.tube([(x, y, z0 + .05), (x, y, z0 - .55)], .05, IRON, n=5)
     p.tube([(x + math.cos(t) * .2, y, z0 - .72 + math.sin(t) * .2) for t in (TAU * k / 10 for k in range(11))], .04, IRON, n=5)
@@ -105,7 +112,7 @@ def gl_block():
     """뒤쪽에 겹쳐 보이는 큰 덩이: 층층이 창이 난 매달린 구역."""
     p, g = Piece(), random.Random(4)
     for i, (x, y, w, z0, z1) in enumerate(((-2.6, 0, 4.6, 1.5, 11.0), (2.4, .8, 4.8, .6, 12.0))):
-        house(p, x, y, w, 4.4, z0, z1, g, .3, 40 + i * 3)
+        house(p, x, y, w, 4.4, z0, z1, g, .3, 40 + i * 3, True)
     rubble(p, 9, 4, g, 10, 1.3, 40)
     p.save("gl_block")
 

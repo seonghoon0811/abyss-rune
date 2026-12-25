@@ -983,6 +983,8 @@ func compute_terrain() -> void:
 			flat.pop_back()
 			pits.append(Vector3(float(lm["at"][0]), float(lm["at"][1]), float(lm["r"])))
 	terrain = FieldTerrain.new()
+	for code: String in WALL_KITS:
+		terrain.terraces.append(STYLES.find(code))
 	terrain.compute(_dist, _src, _style, _dist_origin, _dist_w, _dist_h, STYLES.find("camp"),
 		PackedInt32Array([STYLES.find("forest"), STYLES.find("town"), STYLES.find("farm"), STYLES.find("bank"), STYLES.find("wood")]), flat, TERRAIN_REACH, pits, _wall_codes(), STYLES.find("hall"), map.rivers)
 

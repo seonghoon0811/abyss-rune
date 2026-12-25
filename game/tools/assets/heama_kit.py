@@ -159,15 +159,37 @@ def hm_row_c():
     p.save("hm_row_c")
 
 
+def turned(p, quarter, build):
+    """build(p)가 앞(-Y)에 지은 것을 세로축으로 quarter번 90도 돌려 붙인다. 네 면이 다 보이는 집에 쓴다."""
+    old = set(p.bm.verts)
+    build(p)
+    c, s = round(math.cos(math.pi / 2 * quarter)), round(math.sin(math.pi / 2 * quarter))
+    for v in p.bm.verts:
+        if v not in old:
+            x, y, z = v.co
+            v.co = (x * c - y * s, x * s + y * c, z)
+
+
 def hm_block():
-    """뒷줄 높은 집: 층층 창과 옥상의 식은 빛받이. 길 뒤로 솟아 도시를 채운다."""
+    """뒷줄 높은 집: 층층 창과 옥상의 식은 빛받이. 길 뒤로 솟아 도시를 채운다. 아무 방향으로나 서므로 네 면에 다 창이 있다."""
     p, g = Piece(), random.Random(4)
-    mass(p, (0, 0, -.4), (5.6, 5.0, 9.4), .9, worn=.08, seed=9), mass(p, (.6, .3, 8.6), (3.4, 3.0, 3.2), .8, mat=SHADE, worn=.12, seed=10)
-    for z in (2.6, 5.0, 7.3):
-        strip(p, 0, -2.52, z, 3.8, .9, g, .35)
-    for x in (-2.3, 2.3):
-        flute(p, x, -2.5, .4, 8.4)
-    p.tube([(-1.6, 0, 9.0), (-1.6, 0, 11.2)], .16, SHADE, n=8), p.tube([(-1.6 + math.cos(a) * .7, math.sin(a) * .7, 11.3) for a in (math.tau * k / 14 for k in range(15))], .1, SHUT, n=6)
+    mass(p, (0, 0, -.4), (5.2, 5.2, 9.4), .9, worn=.2, seed=9), mass(p, (.6, .3, 8.2), (3.4, 3.0, 3.2), .8, mat=SHADE, worn=.25, seed=10)
+
+    def side(q, k):
+        for z in (2.6, 5.0, 7.3):
+            strip(q, 0, -2.62, z, 3.4, .9, g, .35)
+        for x in (-1.95, 1.95):
+            flute(q, x, -2.6, .4, 7.6)
+        if k % 2 == 0:
+            door(q, -.9, -2.6, g)
+        for z in (3.8, 6.15):                                          # 층 사이 턱: 넓은 흰 벽이 한 판으로 읽히지 않게
+            q.box((0, -2.63, z), (3.6, .16, .16), SHADE, (0, 0, 0), .04)
+        for _ in range(3):                                             # 벽이 떨어져 속이 드러난 자리와 발치에 쌓인 조각
+            q.box((g.uniform(-1.6, 1.6), -2.6, g.uniform(1.0, 8.0)), (g.uniform(.3, .8), .05, g.uniform(.25, .6)), GROOVE, (0, g.uniform(-.6, .6), 0), 0)
+            q.box((g.uniform(-2.2, 2.2), -g.uniform(2.9, 3.5), .1), (g.uniform(.4, .9), g.uniform(.3, .7), g.uniform(.2, .45)), WHITE, (g.uniform(-.4, .4), g.uniform(-.4, .4), g.uniform(0, 3)), .05)
+    for k in range(4):
+        turned(p, k, lambda q, k=k: side(q, k))
+    p.tube([(-1.6, 0, 8.6), (-1.6, 0, 11.2)], .16, SHADE, n=8), p.tube([(-1.6 + math.cos(a) * .7, math.sin(a) * .7, 11.3) for a in (math.tau * k / 14 for k in range(15))], .1, SHUT, n=6)
     p.save("hm_block")
 
 

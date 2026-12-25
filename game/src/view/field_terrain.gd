@@ -18,6 +18,7 @@ const UP_MIN := 2.5
 const UP_MAX := 7.0
 const DOWN_MIN := 0.6
 const DOWN_MAX := 2.2
+const TERRACE := 0.45      ## 한 단 낮은 평지의 깊이(m)
 const PIT_DEPTH := 46.0    ## 대심연 구덩이 바닥 깊이(m)
 const PIT_RING := 4.2      ## 구덩이 고리 층 너비(m) — 벼랑 + 턱
 const PIT_STEP := 9.0      ## 고리 층 하나가 꺼지는 높이(m)
@@ -34,6 +35,8 @@ const BASE_Y := -0.05      ## 평지 높이(걷는 곳 바닥 밑 — 예전 바
 const ENC_REACH := 24.0
 const JAG := 0.85          ## 가파른 면 꼭짓점을 옆으로 흔드는 폭(m)
 const ENC_K := 0.25        ## 안쪽 둔덕 높이 배율(솟음 최대 12 × 0.25 = 3m, 한 층)
+
+var terraces := PackedInt32Array()   ## 카메라 쪽을 비탈 대신 한 단 낮은 평지로 두는 가장자리 번호(g1.3.658, 집터·너럭바위가 놓일 땅). compute 전에 적는다
 
 var origin := Vector2.ZERO
 var w := 0
@@ -100,11 +103,14 @@ func compute(dist: PackedFloat32Array, src: PackedInt32Array, style: PackedByteA
 			var up_h := lerpf(UP_MIN, UP_MAX, n) * k * smoothstep(START, START + RISE_LEN, d)
 			up_h += (n2 - 0.5) * 1.6 * k * smoothstep(START, START + 3.0, d)
 			var dn_h := lerpf(DOWN_MIN, DOWN_MAX, n) * (k if k < 1.0 else 1.0) * smoothstep(START + 0.3, START + 0.3 + DROP_LEN, d)
+			var terrace := terraces.has(style[i])
+			if terrace:
+				dn_h = TERRACE * smoothstep(START + 0.3, START + 2.6, d)
 			hgt[i] = lerpf(_ledges(maxf(up_h, 0.0)), -dn_h, down)   # 꺼진 땅은 층 없이 완만하게(벼랑 아님)
 			if wall_codes.has(style[i]):
 				# 지하 필드: 카메라 쪽도 걷는 곳에서 10m 넘게 떨어지면 다시 바위 덩어리로 솟는다 — 구역 사이 빈 땅이 낮은 회색 판으로
 				# 드러났다(Forward+ 캡처). 10m 밖이라 카메라 시선(그 자리 높이 약 15m)을 가리지 않는다
-				hgt[i] = lerpf(hgt[i], _ledges(lerpf(UP_MIN, UP_MAX, n) * CAVE_K), smoothstep(10.0, 18.0, d))
+				hgt[i] = lerpf(hgt[i], _ledges(lerpf(UP_MIN, UP_MAX, n) * CAVE_K), smoothstep(16.0, 24.0, d) if terrace else smoothstep(10.0, 18.0, d))
 	# 평지 띠·둥근 자리(탑·화로·심연 전망)는 다시 0으로(흐림이 걷는 곳으로 번지지 않게)
 	for y in h:
 		for x in w:
