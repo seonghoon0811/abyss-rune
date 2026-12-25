@@ -73,6 +73,7 @@ func setup(own: BoltFx) -> void:
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = _links
 	mi.material_override = evo._stuff(Color(0.16, 0.15, 0.17), 0.42, 0.85)
+	mi.layers = CharacterModel.ACTOR_LAYER   # 땅 자국(Decal)이 날아가는 것에 찍히지 않게
 	mi.custom_aabb = AABB(Vector3(-2000, -5, -2000), Vector3(4000, 60, 4000))
 	add_child(mi)
 

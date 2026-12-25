@@ -9,6 +9,7 @@ uniform vec2 cell = vec2(0.0);
 uniform float lit = 1.0;
 uniform float heat = 1.0;
 uniform float gain = 1.0;
+uniform float cool = 0.0;   // 1 = 다 식음: 눌린 덩어리는 먼저 땅빛으로 돌아가고 홈만 남는다
 uniform float seed = 0.0;
 uniform float size = 1.0;
 
@@ -26,7 +27,14 @@ void fragment() {
 	float hy = at(uv + vec2(0, e)).a * at(uv + vec2(0, e)).b - at(uv - vec2(0, e)).a * at(uv - vec2(0, e)).b;
 	float n = textureLod(noise3, m * 0.8, 0.0).r;
 	float f = textureLod(noise3, m * 2.6, 0.0).g;
-	float body = smoothstep(0.25, 0.7, p.b + (n - 0.5) * 0.5);
+	// 덩어리 전체를 검게 칠하면 가장자리가 잘린 웅덩이로 보인다 → 땅이 비치는 그을음을 넓게 흐리고, 눌린 턱과 홈만 짙게
+	vec4 far = textureLod(press, (clamp(uv, 0.08, 0.92) + cell) / vec2(4.0, 3.0), 4.5);
+	vec2 rim2 = abs(UV - 0.5) * 2.0;
+	float inside = 1.0 - smoothstep(0.62, 0.98, max(rim2.x, rim2.y) + (n - 0.5) * 0.3);
+	float soot = smoothstep(0.1, 0.95, far.b + (n - 0.5) * 0.7) * (0.35 + 0.65 * smoothstep(0.3, 0.65, f)) * 0.36;
+	float lip = clamp(length(vec2(hx, hy)) * 1.6, 0.0, 1.0) * smoothstep(0.32, 0.6, n) * 0.4;
+	float groove = smoothstep(0.25, 0.7, p.r) * 0.6;
+	float body = max(max(soot, lip) * (1.0 - 0.75 * cool), groove * (1.0 - 0.45 * cool)) * inside;
 	ALBEDO = vec3(0.022, 0.019, 0.017) * (0.7 + f);
 	ROUGHNESS = 0.95;
 	// 눌린 자리: 높이의 반대로 기운 벽(볼록이 아니라 오목)
@@ -39,5 +47,5 @@ void fragment() {
 	vec3 c = mix(vec3(0.45, 0.035, 0.004), vec3(1.7, 0.45, 0.05), smoothstep(0.15, 0.6, h));
 	c = mix(c, vec3(3.0, 1.6, 0.55), smoothstep(0.75, 1.2, h));
 	EMISSION = c * smoothstep(0.05, 0.3, h) * gain;
-	ALPHA = max(body * 0.82, smoothstep(0.1, 0.4, h)) * gain;
+	ALPHA = max(body, smoothstep(0.1, 0.4, h)) * gain;
 }

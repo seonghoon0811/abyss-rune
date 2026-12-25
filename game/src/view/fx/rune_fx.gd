@@ -59,7 +59,6 @@ var _blazes: Array[Dictionary] = []
 var _sig: Dictionary = {}                  ## 기술 칸 → 마지막으로 땅에 룬이 찍힌 때
 var _sig_key: Variant = null               ## 이번 쓰기에서 룬을 이미 맺은 기술
 var _sig_t := 0.0
-var soot := true            ## 짧게 남는 그을음 데칼(쇠뇌를 든 동안 BoltFx가 끔)
 var quality := 1
 
 var _rng := RandomNumberGenerator.new()
@@ -133,6 +132,7 @@ func setup(w: World, pv: ActorView, skill_fx: SkillFx, kit: VfxKit) -> void:
 		mm.mesh = FireFx.quad()
 		mm.instance_count = N_FLAME
 		var mi := MultiMeshInstance3D.new()
+		mi.layers = CharacterModel.ACTOR_LAYER   # 불·연기 상자에 땅 자국(Decal)이 찍히지 않게
 		mi.multimesh = mm
 		mi.material_override = FireFx.material("ember", "field", [0.62, 0.8][i])
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -186,6 +186,7 @@ func _batch(sh: Shader, mesh: Mesh, n: int) -> MultiMesh:
 	for i in n:
 		mm.set_instance_transform(i, _hidden())
 	var mi := MultiMeshInstance3D.new()
+	mi.layers = CharacterModel.ACTOR_LAYER
 	mi.multimesh = mm
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1149,8 +1150,6 @@ func _tick_lights(dt: float) -> void:
 
 func mark(kind: String, at: Vector3, r: float, life: float, glow: Color, e: float) -> int:
 	if _marks.is_empty() or quality <= 0:
-		return -1
-	if not soot and kind == "scorch" and life < 50.0:   # 쇠뇌를 든 동안: 터진 자리의 그을음 데칼이 검붉은 네모판으로 떴다(12-24, 1600×900 그래픽 상). 그을린 둘레는 BoomFx의 금(vein)이 이미 그림
 		return -1
 	var i := _slot("mark", N_MARK)
 	for _k in N_MARK:   # 타는 땅의 자국은 건너뜀

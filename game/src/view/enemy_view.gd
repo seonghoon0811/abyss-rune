@@ -1016,6 +1016,19 @@ func bark(text: String, col: Color, whisper: bool) -> void:
 	_bark_len = maxf(3.4, 1.6 + 0.075 * float(text.length()))
 	_bark_t = _bark_len
 	_bark.visible = true
+	add_to_group(&"barking")
+
+
+## 떠 있는 대사가 화면에서 차지하는 칸(없으면 빈 칸). 길 이름처럼 땅에 박힌 글이 이 칸에 들면 비켜 숨는다.
+func bark_rect() -> Rect2:
+	var cam := get_viewport().get_camera_3d()
+	if _bark == null or not _bark.visible or cam == null or cam.is_position_behind(_bark.global_position):
+		return Rect2()
+	var basis := cam.global_basis
+	var foot := cam.unproject_position(_bark.global_position)
+	var top := cam.unproject_position(_bark.global_position + basis.y * _bark_h)
+	var half := cam.unproject_position(_bark.global_position + basis.x * _bark_w * 0.5).x - foot.x
+	return Rect2(foot.x - half, top.y, half * 2.0, foot.y - top.y)
 
 
 ## 떠 있는 대사의 아래 끝(없으면 INF). 머리 위에 다른 것을 띄우는 보스가 겹치지 않게 본다(거상의 다음 할 일).
@@ -1116,6 +1129,7 @@ func _update_bar(cam_basis: Basis, delta: float) -> void:
 		_bark.modulate.a = clampf(_bark_t / 0.6, 0.0, 1.0) * minf(1.0, (_bark_len - _bark_t) / 0.2 + 0.2)
 		if _bark_t <= 0.0:
 			_bark.visible = false
+			remove_from_group(&"barking")
 	var k := clampf(e.hp / maxf(e.hp_max, 1.0), 0.0, 1.0)
 	var alive := e.state != Enemy.State.DEAD
 	var over := not e.grand()   # 몸가짐이 있는 보스는 화면 위 큰 막대가 이름과 생명을 맡는다(머리 위 이름이 그 막대와 겹쳤다)

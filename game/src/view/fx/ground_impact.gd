@@ -143,6 +143,7 @@ func _ready() -> void:
 	smat.shader = SMOKE_SHADER
 	smat.set_shader_parameter(&"atlas", SMOKE)
 	_sm_mi = MultiMeshInstance3D.new()
+	_sm_mi.layers = CharacterModel.ACTOR_LAYER   # 불·연기 상자에 땅 자국(Decal)이 찍히지 않게
 	_sm_mi.multimesh = _sm
 	_sm_mi.material_override = smat
 	_sm_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
