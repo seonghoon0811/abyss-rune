@@ -44,7 +44,7 @@ FIFTH = {
         [[0, "cn_ring"]], prowl=[[0.1, 2.1, 3.6, 9.0]], leap={"lock": 2.4, "from": 2.8, "to": 3.2, "max": 9.0, "h": 1.3})),
     # 빛 먹은 큰 사슴: 뿔을 울리면 삼킨 빛이 제 모습으로 빠져나와 하나씩 가로지른다
     "de_herd": ("beast_deer", move("빛으로 된 떼 부르기", "de_herd", 3.7, (0, 13), 3, 10, 3.0,
-        [line(t, 11.0, 1.7, 0.75, 1.05, "rush", at=-5.5, ang=a, on="player", shade=twin("de_joust", 1.52)) for t, a in ((1.55, 65), (2.15, -65), (2.75, 0))])),
+        [line(t, 11.0, 1.7, 0.75, 1.05, "rush", at=-5.5, ang=a, on="player", shade={**twin("de_joust", 1.52), "lit": [7.0, 5.8, 3.4]}) for t, a in ((1.55, 65), (2.15, -65), (2.75, 0))])),
     # 소금에 전 이마: 발을 굴러 소금 기둥을 세우고, 이마로 들이받아 조각을 날린다
     "st_pillar": ("beast_salt", chain("소금 기둥 세워 들이받기", 3.9, [0, 10], 3, 9, 4,
         [{"t": 1.2, "lead": 0.9, "shape": "circle", "r": 1.3, "at": 4.0, "dmg": 0.9, "fx": "erupt", "toss": arc(SALT, 1.0, 1.1, how="rise", straight=True)}, rush(2.4, 5.2, 1.7, 1.1, 0.86)]

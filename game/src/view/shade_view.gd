@@ -7,6 +7,7 @@ extends Node3D
 ## shade.foe = 분신 대신 그 종류의 짐승(비치지 않는 산 몸)이 달려 나와 줄을 지나간다(피리 부는 이벤의 짐승 떼).
 
 const THIN := 0.45          ## 비쳐 보이는 정도(0 = 온전한 몸)
+const LIFT := 1.5           ## 비친 몸은 땅색에 묻히므로 겉을 이만큼 밝힌다(g1.3.829)
 const EDGE := Color(0.72, 0.78, 0.86)
 const RUN := Vector2(-0.22, 0.3)   ## 닿는 순간 앞뒤로 달리는 시간(초)
 const HERD := Vector2(-0.5, 0.62)  ## 산 짐승이 달리는 시간: 닿는 순간 앞뒤로 더 길게(약 14m/s)
@@ -25,7 +26,7 @@ func raise(e: Enemy, cfg: Dictionary, o: Dictionary, delay: float) -> void:
 	var herd := sh.has("foe")
 	var key := str(sh["foe"]) if herd else (other if other != "" else e.kind + "/" + e.named_id)
 	var pool: Array = _idle.get_or_add(key, [])
-	var m: CharacterModel = pool.pop_back() if not pool.is_empty() else _build(cfg, not herd)
+	var m: CharacterModel = pool.pop_back() if not pool.is_empty() else _build(cfg, not herd, sh.get("lit", []))
 	var c: Vector2 = o["center"]
 	var d: Vector2 = o["dir"]
 	var from := Vector3(c.x, 0.0, c.y)
@@ -44,7 +45,7 @@ func raise(e: Enemy, cfg: Dictionary, o: Dictionary, delay: float) -> void:
 			m.play(clip, 0.0, 1.5)
 		else:
 			m.play_from(clip, maxf(hit - delay * speed, 0.0), speed, 0.0)
-	_live.append({"m": m, "key": key, "owner": e.id, "t": -delay, "from": from, "way": Vector3(d.x, 0.0, d.y) * float(o["length"]), "born": HERD.x if herd else -delay, "run": HERD if herd else RUN, "herd": herd, "thin": 0.0 if herd or other != "" else THIN})
+	_live.append({"m": m, "key": key, "owner": e.id, "t": -delay, "from": from, "way": Vector3(d.x, 0.0, d.y) * float(o["length"]), "born": HERD.x if herd else -delay, "run": HERD if herd else RUN, "herd": herd, "thin": 0.0 if herd or other != "" else (THIN if not sh.has("lit") else 0.25)})
 	if fx.impact != null:
 		fx.impact.dust(from, 5, 0.6, 1.6, 1.3, 0.5, Vector3.UP, 0.0)
 
@@ -69,14 +70,20 @@ func up() -> int:
 	return _live.size()
 
 
-func _build(cfg: Dictionary, thin := true) -> CharacterModel:
+## lit = 빛으로 된 몸(큰 사슴이 부른 떼): 제 살빛 대신 이 빛깔로 환하다.
+func _build(cfg: Dictionary, thin := true, lit: Array = []) -> CharacterModel:
 	var m := CharacterModel.new()
 	add_child(m)
 	m.setup(false, str(cfg.get("body", "ghoul")))
 	m.scale = Vector3.ONE * float(cfg.get("scale", 1.0))
 	var tint: Array = cfg.get("tint", [])
-	if tint.size() == 3:
-		m.tint_body(Color(float(tint[0]), float(tint[1]), float(tint[2])))
+	var body := Color(float(tint[0]), float(tint[1]), float(tint[2])) if tint.size() == 3 else Color.WHITE
+	if lit.size() == 3:
+		body = Color(float(lit[0]), float(lit[1]), float(lit[2]))
+	elif thin and str(cfg.get("body", "")) != "":
+		body = Color(body.r * LIFT, body.g * LIFT, body.b * LIFT)
+	if body != Color.WHITE:
+		m.tint_body(body)
 	if str(cfg.get("relic", "")) != "":
 		m.add_relic(str(cfg["relic"]), cfg.get("relic_fit", []))
 	if str(cfg.get("held", "")) != "":
@@ -84,7 +91,7 @@ func _build(cfg: Dictionary, thin := true) -> CharacterModel:
 	if str(cfg.get("cap", "")) != "":
 		m.add_headgear(str(cfg["cap"]))
 	if thin:
-		m.set_edge(1.0, EDGE)
+		m.set_edge(1.0, EDGE if lit.is_empty() else Color(1.0, 0.86, 0.5) * 1.8)
 	return m
 
 
