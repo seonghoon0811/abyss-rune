@@ -127,7 +127,7 @@ static func _straight(kind: int, times: Array[float], vals: Array, s: int, e: in
 
 const PACK_PAGE := 1 << 22   ## 한 쪽에 다 담는다. 기본값(8192)이면 쪽이 갈리는 자리의 열쇠가 빠져 골반이 35cm까지 튄다(Godot 4.7.2)
 const PACK_FPS := 1200       ## 때의 눈금. 1/24·1/25·1/30·1/60초가 모두 꼭 맞는다. 기본값(120)이면 빠른 팔이 9°까지 어긋난다
-const PACK_ROT := 0.6       ## 도. 움직이는 뼈가 이보다 어긋나면 그 동작은 누르지 않는다
+const PACK_ROT := 1.1       ## 도. 움직이는 뼈가 이보다 어긋나면 그 동작은 누르지 않는다(척추·머리가 0°를 지날 때 1° 안쪽이 0으로 눌린다)
 const PACK_STILL := 1.0      ## 도. 내내 멈춘 뼈(1° 안쪽 회전은 0으로 눌린다)
 const PACK_POS := 0.002      ## m
 
