@@ -1174,18 +1174,29 @@ func _edge_band(p: Vector2, d: float, style: String, low: bool) -> void:
 ## 벼랑이 막는 지역의 가장자리: 화면 위쪽은 큰 벽 모델을 이어 세우고, 앞쪽과 옆은 낮은 것만 둔다.
 ## walls 벽(모델 앞 +z가 길을 본다)과 폭·간격 · back 벽 뒤에 솟은 것 · low 낮은 것 · side 옆쪽 중간 키 · rock 땅바닥 바위 곱색 · deep 갈라진 틈 바닥
 const WALL_KITS := {
-	"canyon": {"walls": ["cn_wall_a", "cn_wall_b", "cn_wall_a", "cn_wall_c"], "wide": [10.5, 13.5], "every": 8.2, "seal": ["se_c_ledge", "se_c_slump", "se_c_ledge", "se_c_hook"], "back": ["cn_stack"], "low": ["cn_rubble", "lw_c_scree", "lw_c_fins", "crag_a", "lw_c_thorn", "lw_c_cut"], "side": ["cn_wall_c"],
+	"canyon": {"walls": ["cn_wall_a", "cn_wall_b", "cn_wall_a", "cn_wall_c"], "wide": [10.5, 13.5], "every": 8.2, "seal": ["se_c_ledge", "se_c_slump", "se_c_ledge", "se_c_hook"], "lots": ["se_c_lot_a", "se_c_lot_b"], "back": ["cn_stack"], "low": ["cn_rubble", "lw_c_scree", "lw_c_fins", "crag_a", "lw_c_thorn", "lw_c_cut"], "side": ["cn_wall_c"],
 		"ground": "canyon_outer", "rock": Color(0.86, 0.6, 0.47), "deep": "cn_vein"},
 	# 해마루: 집이 길을 막는다. lean = 땅이 주저앉은 쪽(대성당) — 거리의 집이 모두 그쪽으로 몇 도 기운다
-	"city": {"walls": ["hm_row_a", "hm_row_b", "hm_row_a", "hm_row_b", "hm_row_c"], "wide": [10.4, 11.8], "every": 9.6, "seal": ["se_h_wall", "se_h_slab", "se_h_rail"], "back": ["hm_block"], "low": ["hm_slab", "lw_h_tiles", "lw_h_steps", "hm_shard", "lw_h_awning", "lw_h_drift"], "side": ["hm_row_c", "hm_row_b"],
+	"city": {"walls": ["hm_row_a", "hm_row_b", "hm_row_a", "hm_row_b", "hm_row_c"], "wide": [10.4, 11.8], "every": 9.6, "seal": ["se_h_wall", "se_h_slab", "se_h_rail"], "lots": ["se_h_lot_a", "se_h_lot_b"], "back": ["hm_block"], "low": ["hm_slab", "lw_h_tiles", "lw_h_steps", "hm_shard", "lw_h_awning", "lw_h_drift"], "side": ["hm_row_c", "hm_row_b"],
 		"side_tall": [3.4, 5.2], "ground": "city_outer", "rock": Color(0.62, 0.61, 0.59), "lean": Vector2(3938.0, 1378.0), "lean_deg": 5.5},
 	# 잔광 도시: 천장에서 내려온 집이 길을 막는다. 밑동이 바닥에 닿을락 말락 하고 켜진 창만 어둠에 뜬다
-	"hang": {"walls": ["gl_row_a", "gl_row_b", "gl_row_a", "gl_row_c"], "wide": [10.0, 11.6], "every": 9.4, "seal": ["se_g_wall", "se_g_beams", "se_g_bank"], "back": ["gl_block"], "low": ["gl_low", "lw_g_beams", "lw_g_chimney", "cave_rock_b", "lw_g_balcony", "lw_g_drip"], "side": ["gl_row_c"],
+	"hang": {"walls": ["gl_row_a", "gl_row_b", "gl_row_a", "gl_row_c"], "wide": [10.0, 11.6], "every": 9.4, "seal": ["se_g_wall", "se_g_beams", "se_g_bank"], "lots": ["se_g_lot_a", "se_g_lot_b"], "back": ["gl_block"], "low": ["gl_low", "lw_g_beams", "lw_g_chimney", "cave_rock_b", "lw_g_balcony", "lw_g_drip"], "side": ["gl_row_c"],
 		"side_tall": [4.6, 6.4], "ground": "hang_outer", "rock": Color(0.42, 0.43, 0.46)},
 	# 룬 기관 홀: 멈춘 기관이 벽이다. 톱니 틀과 관과 부품 선반이 길을 따라 이어지고 그 너머로 굵은 기둥이 어둠 위로 오른다
-	"cog": {"walls": ["cg_row_a", "cg_row_b", "cg_row_c", "cg_row_b"], "wide": [10.0, 11.2], "every": 9.4, "seal": ["se_m_pipe", "se_m_plinth", "se_m_tray"], "back": ["cg_pylon"], "low": ["cg_low", "lw_m_rods", "lw_m_casing", "cg_parts", "lw_m_cable", "lw_m_slag"], "side": ["cg_row_c"],
+	"cog": {"walls": ["cg_row_a", "cg_row_b", "cg_row_c", "cg_row_b"], "wide": [10.0, 11.2], "every": 9.4, "seal": ["se_m_pipe", "se_m_plinth", "se_m_tray"], "lots": ["se_m_lot_a", "se_m_lot_b"], "back": ["cg_pylon"], "low": ["cg_low", "lw_m_rods", "lw_m_casing", "cg_parts", "lw_m_cable", "lw_m_slag"], "side": ["cg_row_c"],
 		"side_tall": [4.2, 6.0], "ground": "cog_outer", "rock": Color(0.44, 0.42, 0.4)},
 }
+## 둘레 r m가 거의 평평한가(높이 차이 slack 아래). 넓은 터가 비탈에서 뜨거나 파묻히지 않게.
+func _level(p: Vector2, r: float, slack: float) -> bool:
+	if terrain == null:
+		return true
+	var h := terrain.height_at(p)
+	for o: Vector2 in [Vector2(r, 0), Vector2(-r, 0), Vector2(0, r), Vector2(0, -r)]:
+		if absf(terrain.height_at(p + o) - h) > slack:
+			return false
+	return true
+
+
 const WOODS := ["wd_tree_a", "wd_tree_b", "wd_tree_c"]
 
 
@@ -1212,6 +1223,10 @@ func _wall_kit_piece(p: Vector2, d: float, style: String) -> void:
 		_add_batch(m, Transform3D(turn * Basis.from_scale(Vector3(sx, sy, sx)), Vector3(p.x, -0.5 - bb.position.y * sy * 0.6, p.y)), p, true, true)
 	elif toward < -0.15 and d >= 9.0 and r < 0.1 and _claim("cliff", p, 11.0):
 		_place_batch(kit_def["back"][_vr.randi() % (kit_def["back"] as Array).size()], p, -1.0, _vr.randf_range(6.0, 11.0), _vr.randf_range(0, TAU), -0.6)
+	elif toward >= -0.15 and d >= 6.0 and d < 15.0 and _level(p, 4.0, 0.45) and _claim("lot", p, 11.5):
+		# g1.3.658: 카메라 쪽 턱 너머. 키 큰 것은 못 세우니 무너진 집터·너럭바위처럼 낮고 넓은 것으로 땅의 정체를 잇는다
+		_place_batch(kit_def["lots"][_vr.randi() % (kit_def["lots"] as Array).size()], p, _vr.randf_range(8.6, 10.6), -1.0,
+			yaw + PI * 0.5 * float(_vr.randi() % 4), -0.06)
 	elif absf(toward) <= 0.35 and d >= 2.4 and d < 5.0 and r < 0.5 and _claim("strata", p, 8.0):
 		var tall: Array = kit_def.get("side_tall", [2.2, 3.4])
 		_place_batch(kit_def["side"][_vr.randi() % (kit_def["side"] as Array).size()], p, _vr.randf_range(6.5, 8.5), _vr.randf_range(tall[0], tall[1]), yaw, -0.5)

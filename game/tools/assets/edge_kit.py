@@ -11,7 +11,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from field_kit import IRON, Piece, SOIL, Vector, WOOD, heap  # noqa: E402
-from low_kit import ALLOY, BAND, BRASS, CAST, DARK, DEAD, DUST, GLASS, PLATE, RED, RUST, SALT, SHADE, SOOT, WALL, WHITE, chip  # noqa: E402
+from low_kit import ALLOY, BAND, BRASS, CAST, DARK, DEAD, DUST, GLASS, PLATE, RED, RUST, SALT, SHADE, SOOT, TAU, WALL, WHITE, chip  # noqa: E402
 
 
 def rubble(p, g, n, mats, lo=.18, hi=.5, deep=.75):
@@ -203,6 +203,183 @@ def se_m_tray():
         p.tube([(-2.0, y, .58), (-1.0, y + .04, .56), (.1, y - .03, .6), (.9, y - .1 * (1 - j % 2) * 3, .55 if j % 2 else .4), end], .062, DEAD if j != 2 else BRASS, n=5)
     chip(p, (-.8, -.72, .1), (.7, .4, .18), PLATE, (.2, .1, .3), g), chip(p, (.7, .7, .1), (.5, .35, .16), PLATE, (-.2, .1, 1.3), g)
     p.save("se_m_tray")
+
+
+# ================================================================ 턱 너머의 터(폭 8~10m, 높이 1m 아래)
+# 카메라 쪽 턱 너머에는 키 큰 것을 못 세워(주인공을 가린다) 맨땅만 남았다. 그래서 길 양옆이 집이 있던 자리로 읽히지 않았다.
+def se_h_lot_a():
+    """무너진 집터: 방 둘의 바닥판과 벽 밑단, 문간 계단, 넘어진 칸막이."""
+    p, g = Piece(), random.Random(41)
+    for i in range(6):
+        for j in range(4):
+            if (i, j) in ((0, 3), (5, 0), (3, 1)):
+                continue
+            chip(p, (-3.5 + i * 1.4, -2.1 + j * 1.4, .1 + g.uniform(-.03, .03)), (1.36, 1.36, .16), SHADE if (i + j) % 3 == 0 else WHITE, (g.uniform(-.05, .05), g.uniform(-.05, .05), 0), g if g.random() < .3 else None)
+    for x, y, w, d, h in ((-4.2, -1.6, .3, 1.8, .9), (-4.2, .6, .3, 2.2, .55), (-2.4, 2.8, 3.2, .3, .8), (1.2, 2.8, 2.4, .3, .45), (4.2, 1.4, .3, 2.6, .7), (.7, 1.6, .24, 2.0, .6), (.7, -1.9, .24, 1.2, .35), (-2.7, -2.9, 2.6, .3, .4)):
+        n = max(2, int(max(w, d) / .8))
+        for k in range(n):
+            t = (k + .5) / n - .5
+            hh = h * g.uniform(.55, 1.2)
+            chip(p, (x + (w * t if w > d else 0), y + (d * t if d > w else 0), .1 + hh / 2), (w / n * 1.06 if w > d else w, d / n * 1.06 if d > w else d, hh), WHITE, (0, 0, g.uniform(-.05, .05)), g)
+    for k in range(3):
+        chip(p, (1.6, -3.0 - .32 * k, .22 - .07 * k), (1.5, .36, .16), WHITE, (0, 0, .02 * k), None)
+    chip(p, (2.5, .4, .35), (1.9, 1.3, .12), SHADE, (.28, .12, .5), g), p.tube([(-3.2, 1.5, .3), (-1.0, -.6, .55)], .09, ALLOY, n=5)
+    for k in range(12):
+        s = g.uniform(.2, .5)
+        chip(p, (g.uniform(-3.8, 3.8), g.uniform(-2.6, 2.6), .2 + s * .2), (s, s * .8, s * .5), WHITE if k % 2 else SHADE, (g.uniform(-.4, .4), g.uniform(-.4, .4), g.uniform(0, 6)), g)
+    p.save("se_h_lot_a")
+
+
+def se_h_lot_b():
+    """가게 앞뜰: 둥글게 깐 보도에 마른 나무 화단, 긴 걸상, 떨어진 간판 틀."""
+    p, g = Piece(), random.Random(42)
+    for ring, (r, n) in enumerate(((1.7, 9), (2.7, 14), (3.7, 18))):
+        for k in range(n):
+            if g.random() < .16 + .08 * ring:
+                continue
+            a = TAU * k / n + .1 * ring
+            chip(p, (math.cos(a) * r, math.sin(a) * r * .85, .06), (.92, TAU * r / n * .84, .12), SHADE if (k + ring) % 4 == 0 else WHITE, (g.uniform(-.04, .04), g.uniform(-.04, .04), a), None)
+    for k in range(8):
+        a = TAU * k / 8
+        if k != 2:
+            chip(p, (math.cos(a) * .95, math.sin(a) * .8, .24), (.26, .74, .48), WHITE, (0, 0, a), g)
+    heap(p, (0, 0, 0), .85, .7, .42, SOIL, 7, 0, 12, 3)
+    p.tube([(0, 0, .3), (.08, .05, .8), (.02, .1, 1.05)], .13, "bark_dry", n=6, taper=.7), p.tube([(.06, .06, .8), (.5, .3, 1.0)], .05, "bark_dry", n=4, taper=.4)
+    for a in (.8, 2.7, 4.6):
+        c, q = Vector((math.cos(a) * 3.0, math.sin(a) * 2.5, .4)), a + math.pi / 2
+        p.box(tuple(c), (1.7, .42, .1), WHITE, (.0, .0 if a != 2.7 else .22, q), 0)
+        for t in (-.6, .6):
+            p.box((c.x + math.cos(q) * t, c.y + math.sin(q) * t, .18), (.16, .36, .36), SHADE, (0, 0, q), 0)
+    p.box((-3.9, 1.6, .3), (1.9, .12, 1.0), DARK, (-1.2, .1, .6), 0), p.tube([(-4.7, 1.0, .2), (-3.0, 2.2, .45)], .05, ALLOY, n=5)
+    p.save("se_h_lot_b")
+
+
+def se_c_lot_a():
+    """너럭바위: 켜가 계단처럼 물러나고 갈라진 틈으로 광맥 한 줄이 지난다."""
+    p, g = Piece(), random.Random(43)
+    for n, (w, d, h, z) in enumerate(((8.6, 5.6, .34, 0), (6.4, 4.0, .3, .3), (3.8, 2.4, .26, .56))):
+        y = -d / 2
+        while y < d / 2 - .3:
+            dd = min(g.uniform(1.0, 1.8), d / 2 - y)
+            x = -w / 2 * g.uniform(.85, 1.0)
+            while x < w / 2 - .5:
+                ww = min(g.uniform(1.2, 2.4), w / 2 - x)
+                chip(p, (x + ww / 2 + .5 * n, y + dd / 2 + .3 * n, z + h / 2), (ww * .99, dd * 1.02, h * g.uniform(.8, 1.35)), RED if (n + int(x)) % 4 else SALT, (g.uniform(-.04, .04), g.uniform(-.05, .05), g.uniform(-.1, .1)), g)
+                x += ww
+            y += dd
+    p.tube([(-3.9, -1.9, .33), (-2.0, -1.3, .4), (-.9, -1.6, .42), (.8, -1.75, .4), (2.6, -2.3, .36)], .07, "canyon_vein", n=4, taper=.4)
+    p.save("se_c_lot_a")
+
+
+def se_c_lot_b():
+    """버린 채굴터: 파다 만 구덩이에 널다리, 버럭 더미, 사슬 감개."""
+    p, g = Piece(), random.Random(44)
+    heap(p, (-2.6, 1.0, 0), 1.9, 1.4, .9, "canyon_dust", 8, 0, 16, 5)
+    for k in range(18):
+        a = TAU * k / 18
+        s = g.uniform(.5, .9)
+        chip(p, (1.4 + math.cos(a) * 2.1, -.4 + math.sin(a) * 1.7, s * .22), (s, s * .8, s * .6), RED, (g.uniform(-.3, .3), g.uniform(-.3, .3), a), g)
+    p.disc((1.4, -.4, .03), 1.9, DARK, 14) if hasattr(p, "disc") else p.box((1.4, -.4, .02), (2.9, 2.3, .03), DARK, (0, 0, 0), 0)
+    for k, y in enumerate((-.75, -.42, -.05)):
+        p.box((1.4, y, .5 + .03 * k), (4.8, .3, .07), WOOD, (.03 * k, .03, .04 * k - .05), 0)
+    p.tube([(-1.0, -2.1, .5), (.0, -2.3, .5)], .34, WOOD, n=10)
+    for x, y in ((-1.05, -2.09), (.05, -2.31)):
+        p.tube([(x, y, .5), (x + .08, y - .016, .5)], .55, RUST, n=10)
+    for k in range(5):
+        a = -.8 + .18 * k
+        p.tube([(a + .1, -2.12 - .035 * k + math.cos(TAU * j / 8) * .4, .5 + math.sin(TAU * j / 8) * .4) for j in range(9)], .05, RUST, n=4)
+    for k in range(8):
+        s = g.uniform(.2, .45)
+        chip(p, (-2.6 + g.uniform(-2, 1.4), -.6 + g.uniform(-.6, .5), s * .25), (s, s * .8, s * .5), RED, (g.uniform(-.5, .5), g.uniform(-.5, .5), k), g)
+    p.save("se_c_lot_b")
+
+
+def se_g_lot_a():
+    """떨어진 지붕: 천장 도시의 지붕 한 채가 통째로 내려앉아 깨졌다."""
+    p, g = Piece(), random.Random(45)
+    for i in range(6):
+        for j in range(4):
+            if (i, j) in ((5, 3), (0, 0), (2, 2)):
+                continue
+            z = .28 + .5 * (1 - abs(j - 1.5) / 1.5) + .06 * math.sin(i * 2.1)
+            chip(p, (-3.4 + i * 1.36, -2.0 + j * 1.36, z), (1.34, 1.42, .12), SOOT if (i * j) % 3 else WALL, ((.36 if j < 2 else -.36), g.uniform(-.07, .07), g.uniform(-.03, .03)), None)
+    p.tube([(-4.0, -.02, .93), (-1.2, .03, 1.0)], .11, BAND, n=5), p.tube([(-.5, .0, .95), (3.6, -.1, .85)], .11, BAND, n=5)
+    p.box((2.2, .9, .8), (.8, .8, .9), WALL, (.25, .1, .1), 0), p.box((2.24, .82, 1.2), (.5, .5, .1), DARK, (.25, .1, .1), 0)
+    for a, b in (((-4.4, -2.6, .15), (-1.5, -2.9, .3)), ((.6, 2.9, .12), (4.2, 2.5, .5)), ((3.9, -2.4, .1), (4.6, .4, .4))):
+        p.tube([a, b], .13, WOOD, n=5)
+    for k in range(10):
+        a, s = TAU * k / 10, g.uniform(.3, .65)
+        chip(p, (math.cos(a) * 4.4, math.sin(a) * 2.9, s * .22), (s, s * .8, s * .5), WALL if k % 2 else SOOT, (g.uniform(-.4, .4), g.uniform(-.4, .4), a), g)
+    p.save("se_g_lot_a")
+
+
+def se_g_lot_b():
+    """물에 쓸린 뒤뜰: 쓰러진 버섯 시렁 둘, 엎어진 통, 진흙에 박힌 울."""
+    p, g = Piece(), random.Random(46)
+    heap(p, (-1.5, .8, 0), 2.6, 1.6, .38, SOIL, 9, 0, 18, 4), heap(p, (2.4, -1.0, 0), 1.9, 1.3, .3, SOIL, 10, 0, 16, 4)
+    for cx, cy, yaw, tip in ((-1.6, .7, .3, .5), (2.0, 1.2, -.5, .25)):
+        c, s = math.cos(yaw), math.sin(yaw)
+        q = lambda x, y, z: (cx + x * c - y * s, cy + x * s + y * c, z)
+        for lv in range(3):
+            p.box(q(0, -.5 + lv * .55, .35 + .16 * lv * tip * 2), (2.6, .5, .06), WOOD, (tip, .04, yaw), 0)
+        for x in (-1.25, 1.25):
+            p.tube([q(x, -.9, .2), q(x, 1.0, .75 * tip * 2)], .05, WOOD, n=4)
+        for k in range(5):
+            x, y = g.uniform(-1.1, 1.1), g.uniform(-.6, .7)
+            p.tube([q(x, y, .4), q(x + .03, y, .62)], .05, "gl_stem", n=5), p.tube([q(x + .03, y, .6), q(x + .04, y, .68)], .15, "gl_cap", n=7, taper=.3)
+    for x, y, a in ((.2, -1.9, .4), (3.4, -.4, 1.9)):
+        p.tube([(x, y, .32), (x + math.cos(a) * .9, y + math.sin(a) * .9, .3)], .32, WOOD, n=9)
+        for t in (.2, .7):
+            p.tube([(x + math.cos(a) * t, y + math.sin(a) * t, .32), (x + math.cos(a) * (t + .07), y + math.sin(a) * (t + .07), .32)], .35, IRON, n=9)
+    for k in range(9):
+        x = -4.0 + k * .55
+        if k != 5:
+            p.box((x, -2.3 + .15 * math.sin(k), .35), (.14, .06, .8), WOOD, (g.uniform(-.35, .1), g.uniform(-.25, .25), .1), 0)
+    p.save("se_g_lot_b")
+
+
+def se_m_lot_a():
+    """누운 큰 톱니: 축에서 빠진 톱니바퀴 하나가 바닥판을 깨고 드러누웠다."""
+    p, g = Piece(), random.Random(47)
+    f = lambda r, a, z: Vector((math.cos(a) * r, math.sin(a) * r, z + .16 + .09 * math.cos(a - .7) * r / 3))
+    for r0, r1, z in ((2.35, 3.2, .3), (.35, .95, .42)):
+        p.sheet(lambda u, v: f(r0 + (r1 - r0) * v, u * TAU, z), 28, 1, CAST), p.sheet(lambda u, v: f(r1, u * TAU, z - .42 * v), 28, 1, CAST), p.sheet(lambda u, v: f(r0, u * TAU, z - .42 * (1 - v)), 28, 1, CAST)
+    for k in range(20):
+        a = TAU * k / 20
+        if k not in (3, 4, 11):
+            c = f(3.42, a, .1)
+            p.box(tuple(c), (.52, .5, .4), CAST, (0, 0, a), 0)
+    for k in range(5):
+        a = TAU * k / 5 + .3
+        if k != 2:
+            p.tube([f(.9, a, .25), f(2.4, a, .18)], .19, CAST, n=6)
+    p.sheet(lambda u, v: f(.36, u * TAU, .42 - .1 * v), 12, 1, BRASS), p.tube([f(2.72, TAU * k / 28, .34) for k in range(29)], .05, BRASS, n=4)
+    for x, y, a in ((3.6, 2.2, .4), (-3.7, -1.9, 1.2), (4.2, -1.6, 2.2), (-3.9, 2.0, .2)):
+        chip(p, (x, y, .16), (1.5, 1.1, .1), PLATE, (.16, .14, a), g)
+    chip(p, (.9, 1.6, .16), (.6, .5, .36), CAST, (.2, .3, 1), g), chip(p, (3.2, -3.0, .16), (.55, .5, .36), CAST, (.3, .1, 2), g)
+    p.save("se_m_lot_a")
+
+
+def se_m_lot_b():
+    """들어낸 기계 자리: 받침 여섯과 쇠창살 덮은 배수로, 끊긴 관 끝들."""
+    p, g = Piece(), random.Random(48)
+    for i in range(3):
+        for j in range(2):
+            x, y, h = -2.8 + i * 2.8, -1.5 + j * 3.0, (.5, .34, .62, .4, .55, .3)[i + 3 * j]
+            p.box((x, y, h / 2), (1.9, 1.5, h), CAST, (0, 0, .03 * (i - j)), 0), p.box((x, y, h + .03), (1.5, 1.1, .06), DEAD, (0, 0, .03 * (i - j)), 0)
+            for sx in (-1, 1):
+                p.tube([(x + sx * .6, y, h + .05), (x + sx * .6, y, h + .2)], .06, BRASS, n=6)
+            if (i + j) % 2 == 0:
+                p.tube([(x, y + .2, h), (x, y + .2, h + .4), (x + .1, y - .15, h + .5)], .13, CAST, n=7), p.tube([(x + .1, y - .13, h + .5), (x + .12, y - .2, h + .5)], .18, BRASS, n=8)
+    p.box((0, 0, .03), (8.4, .9, .05), DARK, (0, 0, 0), 0)
+    for k in range(22):
+        if k not in (8, 9, 10):
+            p.box((-4.1 + k * .39, 0, .08), (.07, .96, .06), IRON, (0, 0, 0), 0)
+    for y in (-.5, .5):
+        p.box((0, y, .1), (8.5, .1, .12), CAST, (0, 0, 0), 0)
+    p.box((.3, .95, .25), (1.2, .96, .06), IRON, (.35, .1, .2), 0)
+    p.tube([(-4.6, 2.2, .2), (-1.0, 2.55, .2), (1.6, 2.5, .2)], .15, BRASS, n=7), p.tube([(4.4, -2.7, .22), (.6, -2.65, .2)], .17, CAST, n=7)
+    p.save("se_m_lot_b")
 
 
 ALL = [v for k, v in list(globals().items()) if k.startswith("se_")]
