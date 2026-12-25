@@ -1,7 +1,7 @@
 {
   "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
-  "count": 1712,
-  "files": 6312,
+  "count": 1738,
+  "files": 6402,
   "sounds": {
     "amb/bed/abbey": {
       "files": [
@@ -28570,6 +28570,434 @@
       "dist": 40,
       "cat": "boss",
       "desc": "잿불을 삼킨 것 불빛 거두기: 숨을 들이쉼 → 바깥부터 불이 안으로 → 일어서서 내리찍음 → 주저앉아 헐떡임"
+    },
+    "enemy/swarm_mother/vo_idle": {
+      "files": [
+        "res://assets/audio/enemy/swarm_mother/vo_idle/0.ogg",
+        "res://assets/audio/enemy/swarm_mother/vo_idle/1.ogg",
+        "res://assets/audio/enemy/swarm_mother/vo_idle/2.ogg",
+        "res://assets/audio/enemy/swarm_mother/vo_idle/3.ogg",
+        "res://assets/audio/enemy/swarm_mother/vo_idle/4.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -6,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "군체의 어미 — 떼가 낮게 웅웅대고 껍질이 딱딱거림"
+    },
+    "enemy/swarm_mother/vo_spot": {
+      "files": [
+        "res://assets/audio/enemy/swarm_mother/vo_spot/0.ogg",
+        "res://assets/audio/enemy/swarm_mother/vo_spot/1.ogg",
+        "res://assets/audio/enemy/swarm_mother/vo_spot/2.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "군체의 어미 — 망토를 찢듯 벌리고 떼가 한꺼번에 깨어남"
+    },
+    "enemy/swarm_mother/vo_attack": {
+      "files": [
+        "res://assets/audio/enemy/swarm_mother/vo_attack/0.ogg",
+        "res://assets/audio/enemy/swarm_mother/vo_attack/1.ogg",
+        "res://assets/audio/enemy/swarm_mother/vo_attack/2.ogg",
+        "res://assets/audio/enemy/swarm_mother/vo_attack/3.ogg",
+        "res://assets/audio/enemy/swarm_mother/vo_attack/4.ogg",
+        "res://assets/audio/enemy/swarm_mother/vo_attack/5.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "군체의 어미 — 떼가 한 음으로 모이는 짧은 울음"
+    },
+    "enemy/swarm_mother/vo_hurt": {
+      "files": [
+        "res://assets/audio/enemy/swarm_mother/vo_hurt/0.ogg",
+        "res://assets/audio/enemy/swarm_mother/vo_hurt/1.ogg",
+        "res://assets/audio/enemy/swarm_mother/vo_hurt/2.ogg",
+        "res://assets/audio/enemy/swarm_mother/vo_hurt/3.ogg",
+        "res://assets/audio/enemy/swarm_mother/vo_hurt/4.ogg",
+        "res://assets/audio/enemy/swarm_mother/vo_hurt/5.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -3,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "군체의 어미 — 껍질이 튀고 떼가 흩어짐"
+    },
+    "enemy/swarm_mother/vo_death": {
+      "files": [
+        "res://assets/audio/enemy/swarm_mother/vo_death/0.ogg",
+        "res://assets/audio/enemy/swarm_mother/vo_death/1.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "군체의 어미 — 무너지고 떼가 하나씩 떠나 조용해짐"
+    },
+    "enemy/swarm_mother/attack": {
+      "files": [
+        "res://assets/audio/enemy/swarm_mother/attack/0.ogg",
+        "res://assets/audio/enemy/swarm_mother/attack/1.ogg",
+        "res://assets/audio/enemy/swarm_mother/attack/2.ogg",
+        "res://assets/audio/enemy/swarm_mother/attack/3.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0.0,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 30.0,
+      "cat": "enemy_act",
+      "desc": "군체의 어미 — 갈고리가 스침"
+    },
+    "enemy/swarm_mother/step": {
+      "files": [
+        "res://assets/audio/enemy/swarm_mother/step/0.ogg",
+        "res://assets/audio/enemy/swarm_mother/step/1.ogg",
+        "res://assets/audio/enemy/swarm_mother/step/2.ogg",
+        "res://assets/audio/enemy/swarm_mother/step/3.ogg",
+        "res://assets/audio/enemy/swarm_mother/step/4.ogg",
+        "res://assets/audio/enemy/swarm_mother/step/5.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 2,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 26,
+      "cat": "foot",
+      "desc": "군체의 어미 — 큰 날개가 공기를 누름"
+    },
+    "boss/hive_bees": {
+      "files": [
+        "res://assets/audio/boss/hive_bees/0.ogg",
+        "res://assets/audio/boss/hive_bees/1.ogg",
+        "res://assets/audio/boss/hive_bees/2.ogg",
+        "res://assets/audio/boss/hive_bees/3.ogg",
+        "res://assets/audio/boss/hive_bees/4.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "군체의 어미 — 떼가 쏟아져 나옴"
+    },
+    "boss/hive_rows": {
+      "files": [
+        "res://assets/audio/boss/hive_rows/0.ogg",
+        "res://assets/audio/boss/hive_rows/1.ogg",
+        "res://assets/audio/boss/hive_rows/2.ogg",
+        "res://assets/audio/boss/hive_rows/3.ogg",
+        "res://assets/audio/boss/hive_rows/4.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "군체의 어미 — 떼 한 줄이 곁을 스쳐 지나감"
+    },
+    "boss/hive_paper": {
+      "files": [
+        "res://assets/audio/boss/hive_paper/0.ogg",
+        "res://assets/audio/boss/hive_paper/1.ogg",
+        "res://assets/audio/boss/hive_paper/2.ogg",
+        "res://assets/audio/boss/hive_paper/3.ogg",
+        "res://assets/audio/boss/hive_paper/4.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "군체의 어미 — 종이 벌집이 찢김"
+    },
+    "boss/hive_snap": {
+      "files": [
+        "res://assets/audio/boss/hive_snap/0.ogg",
+        "res://assets/audio/boss/hive_snap/1.ogg",
+        "res://assets/audio/boss/hive_snap/2.ogg",
+        "res://assets/audio/boss/hive_snap/3.ogg",
+        "res://assets/audio/boss/hive_snap/4.ogg",
+        "res://assets/audio/boss/hive_snap/5.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "군체의 어미 — 마른 껍질 마디가 딱 맞물림"
+    },
+    "boss/hive_spit": {
+      "files": [
+        "res://assets/audio/boss/hive_spit/0.ogg",
+        "res://assets/audio/boss/hive_spit/1.ogg",
+        "res://assets/audio/boss/hive_spit/2.ogg",
+        "res://assets/audio/boss/hive_spit/3.ogg",
+        "res://assets/audio/boss/hive_spit/4.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "군체의 어미 — 고인 빛이 걸쭉하게 쏟아짐"
+    },
+    "boss/hive_sip": {
+      "files": [
+        "res://assets/audio/boss/hive_sip/0.ogg",
+        "res://assets/audio/boss/hive_sip/1.ogg",
+        "res://assets/audio/boss/hive_sip/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "군체의 어미 — 봉인에 대롱을 꽂고 빛을 빪"
+    },
+    "boss/hive_torn": {
+      "files": [
+        "res://assets/audio/boss/hive_torn/0.ogg",
+        "res://assets/audio/boss/hive_torn/1.ogg",
+        "res://assets/audio/boss/hive_torn/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "군체의 어미 — 봉인에서 뜯겨 나감"
+    },
+    "boss/hive_crack": {
+      "files": [
+        "res://assets/audio/boss/hive_crack/0.ogg",
+        "res://assets/audio/boss/hive_crack/1.ogg",
+        "res://assets/audio/boss/hive_crack/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "군체의 어미 — 봉인의 금이 한 뼘 자람"
+    },
+    "boss/hive_light": {
+      "files": [
+        "res://assets/audio/boss/hive_light/0.ogg",
+        "res://assets/audio/boss/hive_light/1.ogg",
+        "res://assets/audio/boss/hive_light/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "군체의 어미 — 떨군 빛이 숨등에 담김"
+    },
+    "boss/move_hv_rake": {
+      "files": [
+        "res://assets/audio/boss/move_hv_rake/0.ogg",
+        "res://assets/audio/boss/move_hv_rake/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "군체의 어미 갈고리 훑기: 팔 마디가 딱딱 펴짐 → 왼 갈고리, 오른 갈고리 → 두 팔을 함께 내리찍음"
+    },
+    "boss/move_hv_sting": {
+      "files": [
+        "res://assets/audio/boss/move_hv_sting/0.ogg",
+        "res://assets/audio/boss/move_hv_sting/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "군체의 어미 침 찌르기: 배를 앞으로 말아 침을 겨눔 → 세 번 찌름"
+    },
+    "boss/move_hv_rows": {
+      "files": [
+        "res://assets/audio/boss/move_hv_rows/0.ogg",
+        "res://assets/audio/boss/move_hv_rows/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "군체의 어미 떼 줄 세우기: 망토를 활짝 엶 → 떼가 줄지어 두 번 지나감"
+    },
+    "boss/move_hv_rise": {
+      "files": [
+        "res://assets/audio/boss/move_hv_rise/0.ogg",
+        "res://assets/audio/boss/move_hv_rise/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "군체의 어미 발밑에서 솟기: 떼를 땅속으로 쏟음 → 발밑에서 네 번 솟음"
+    },
+    "boss/move_hv_breath": {
+      "files": [
+        "res://assets/audio/boss/move_hv_breath/0.ogg",
+        "res://assets/audio/boss/move_hv_breath/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "군체의 어미 들숨과 날숨: 떼를 멀리 풀어 모아들임 → 망토를 털어 도로 내보냄"
+    },
+    "boss/move_hv_dive": {
+      "files": [
+        "res://assets/audio/boss/move_hv_dive/0.ogg",
+        "res://assets/audio/boss/move_hv_dive/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "군체의 어미 벌집에서 떨어지기: 망토를 접고 솟구침 → 머리 위에서 떨어져 두 팔을 박음 → 떼가 둘레로 퍼짐"
+    },
+    "boss/move_hv_spray": {
+      "files": [
+        "res://assets/audio/boss/move_hv_spray/0.ogg",
+        "res://assets/audio/boss/move_hv_spray/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "군체의 어미 삼킨 빛 뿜기: 배를 조여 빛을 밀어 올림 → 대롱으로 세 번 뿜음"
+    },
+    "boss/move_hv_brood": {
+      "files": [
+        "res://assets/audio/boss/move_hv_brood/0.ogg",
+        "res://assets/audio/boss/move_hv_brood/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "군체의 어미 애벌레 방 털기: 망토를 움켜쥐고 뜯음 → 벌집 조각 여섯이 차례로 떨어져 터짐"
+    },
+    "boss/move_hv_choir": {
+      "files": [
+        "res://assets/audio/boss/move_hv_choir/0.ogg",
+        "res://assets/audio/boss/move_hv_choir/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "군체의 어미 군체의 합창: 떼가 한 음으로 모임 → 네 갈래가 세 번 뻗음 → 두 팔로 바닥을 내리침"
+    },
+    "boss/move_hv_cling": {
+      "files": [
+        "res://assets/audio/boss/move_hv_cling/0.ogg",
+        "res://assets/audio/boss/move_hv_cling/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "군체의 어미 봉인 빨기: 봉인 위로 솟구침 → 갈고리 넷을 박음 → 대롱을 꽂음"
     }
   }
 }
