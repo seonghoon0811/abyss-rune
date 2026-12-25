@@ -41,7 +41,8 @@ const LOOK := {
 }
 const PLAIN := {"col": Color(0.86, 0.84, 0.78), "core": ["", 0.0, 1.2], "limbs": ARMS}
 ## 힘을 모아 쏟는 연출 이름(나머지는 몸으로 치는 것 → 모으기 없이 자국만)
-const POWER := ["rune_beam", "rune_burst", "rune_ring", "rune_cross", "crystal", "shard", "prison", "shatter", "void", "void_burst",
+const LAMP := Color(1.0, 0.72, 0.40)   ## 등불이 비추는 빛(lamp_beam: 난간의 파수 이레)
+const POWER := ["rune_beam", "lamp_beam", "rune_burst", "rune_ring", "rune_cross", "crystal", "shard", "prison", "shatter", "void", "void_burst",
 	"tendril", "gaze", "brood", "soul", "bell", "grave", "roar", "blast"]
 const BLOW := ["slam", "crack", "ring", "erupt", "burrow", "chainlash", "cart", "ice"]
 const GROW := ["crystal", "shard", "burrow", "tendril", "void", "maw"]   ## 땅에서 돋는 것
@@ -116,7 +117,7 @@ func pre(v: EnemyView, o: Dictionary, delay: float) -> void:
 		return
 	if not o.has("toss"):
 		_gather(v, delay)
-	if what == "rune_beam":
+	if what == "rune_beam" or what == "lamp_beam":
 		_aim(v, o, delay)
 	elif what == "blast" and str(o["shape"]) == "line":
 		_fuse_line(v.enemy.id, o, delay)
@@ -217,18 +218,20 @@ func _aim(v: EnemyView, o: Dictionary, delay: float) -> void:
 				return
 	if _rays.size() >= MAX_RAYS:
 		return
-	var col: Color = look(v.enemy)["col"]
+	var lamp := str(o.get("fx", "")) == "lamp_beam"
+	var col: Color = LAMP if lamp else look(v.enemy)["col"]
 	var mi := MeshInstance3D.new()
 	mi.mesh = _quad
 	var m := ShaderMaterial.new()
 	m.shader = RAY
 	m.set_shader_parameter(&"tint", col)
 	m.set_shader_parameter(&"noise_tex", NOISE)
+	m.set_shader_parameter(&"soft", 1.0 if lamp else 0.0)
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visible = false
 	add_child(mi)
-	_rays.append({"mi": mi, "mat": m, "keys": [key], "owner": v.enemy.id, "view": v, "spark": 0.0, "col": col})
+	_rays.append({"mi": mi, "mat": m, "keys": [key], "owner": v.enemy.id, "view": v, "spark": 0.0, "col": col, "lamp": lamp})
 
 
 func cancel(owner: int) -> void:
@@ -440,7 +443,7 @@ func _tick_rays(cam: Camera3D, delta: float) -> void:
 		mi.visible = power > 0.01
 		if not mi.visible:
 			continue
-		_stretch(mi, from, to, 1.5 * lerpf(0.5, 1.0, power), cam)
+		_stretch(mi, from, to, (2.6 if bool(r["lamp"]) else 1.5) * lerpf(0.5, 1.0, power), cam)
 		var m: ShaderMaterial = r["mat"]
 		m.set_shader_parameter(&"power", power)
 		m.set_shader_parameter(&"len", from.distance_to(to))
@@ -448,6 +451,9 @@ func _tick_rays(cam: Camera3D, delta: float) -> void:
 		if float(r["spark"]) <= 0.0:
 			r["spark"] = 0.07
 			var way := (to - from).normalized()
+			if bool(r["lamp"]):   # 등불 빛은 땅을 비출 뿐 터지지 않는다
+				vfx.light(from.lerp(to, 0.7) + Vector3(0, 0.9, 0), r["col"], 2.6 * power, 5.0, 0.14)
+				continue
 			vfx.star(to + Vector3(0, 0.25, 0), r["col"], 2.6 * power, 0.1, 5.0)
 			vfx.sparks(to, Vector3(way.x, 1.1, way.z), r["col"], 9, 9.0, 45.0, 0.6, 0.35, 12.0)
 			vfx.light(to + Vector3(0, 0.8, 0), r["col"], 3.2 * power, 6.0, 0.12)
