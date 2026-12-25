@@ -999,7 +999,7 @@ func show_banner(text: String, priority: int = 0) -> void:
 	_banner_pri = priority
 
 
-## 지역 이름·설명 줄이 머리 위 느낌표·물음표와 겹치면 띠가 위나 아래로 비켜 준다(g1.3.284). 표시는 늘 제자리에 보인다.
+## 지역 이름·설명 줄이 머리 위 느낌표·물음표나 가까운 물건의 이름표와 겹치면 띠가 위나 아래로 비켜 준다(g1.3.284). 표시는 늘 제자리에 보인다.
 func _dodge_marks(delta: float) -> void:
 	var a := maxf(_banner.modulate.a, _about.modulate.a)
 	if _banner_t <= 0.0 and _about_t <= 0.0 or speech.view == null or speech.view.camera == null:
@@ -1018,6 +1018,9 @@ func _dodge_marks(delta: float) -> void:
 	var marks := speech.view.quest_marks.screen_rects(speech.view.camera)
 	if speech.visible and speech.shown.has_area():
 		marks.append(speech.shown)
+	var mv := speech.view.map_view
+	if mv != null and mv.inter_view != null:
+		marks.append_array(mv.inter_view.label_rects(speech.view.camera))   # 비석·그릇·사람 이름표(g1.3.760)
 	var want := notice_shift(band, marks, 24.0, speech.size.y * 0.38)
 	var dy := want if a <= 0.05 else move_toward(_notice_dy, want, delta * 260.0)
 	if is_equal_approx(dy, _notice_dy):
