@@ -85,11 +85,11 @@ const RUIN_WALLS := {
 	"ruin_wall_low": Vector2(5.0, 0.75), "ruin_wall_mid": Vector2(5.0, 0.75), "ruin_wall_half": Vector2(6.0, 0.75),
 	"ruin_wall_tall": Vector2(6.0, 1.0), "ruin_wall_window": Vector2(5.0, 0.75),
 }
-const NO_SHADOW := ["wd_fern", "wd_fern_b", "wd_mossbed", "wd_paving", "rg_stair", "rg_vault", "rg_floor", "rubble_a", "cb_rut", "cb_dug", "cb_sunk", "cb_alloy", "ht_pit", "ht_ash", "ht_den", "rb_brick", "rb_slab", "rb_shale", "rb_burnt", "rb_grave", "rubble_b", "curb_stones", "ruin_beam", "ruin_wall_low", "flagstones", "grass_tuft",
+const NO_SHADOW := ["bh_floor_a", "bh_floor_b", "bh_floor_c", "wd_fern", "wd_fern_b", "wd_mossbed", "wd_paving", "rg_stair", "rg_vault", "rg_floor", "rubble_a", "cb_rut", "cb_dug", "cb_sunk", "cb_alloy", "ht_pit", "ht_ash", "ht_den", "rb_brick", "rb_slab", "rb_shale", "rb_burnt", "rb_grave", "rubble_b", "curb_stones", "ruin_beam", "ruin_wall_low", "flagstones", "grass_tuft",
 	"grass_short", "log_bench", "grave_mound", "crypt_candles", "dirt_heap", "grave_slab"]
 
 ## 밑이 평평해 낭떠러지 가장자리에 걸치면 한쪽이 뜨는 꾸밈(g1.3.119) — _place_batch가 걸치면 놓지 않는다.
-const FLAT_BASE := ["fh_bank", "fh_char", "fh_drown", "fh_drystone", "fh_plates", "fh_roots", "fh_rope", "fh_thorn", "rg_stair", "rg_vault", "rg_floor", "rubble_a", "cb_rut", "cb_dug", "cb_sunk", "cb_alloy", "lg_split", "lg_sawn", "lg_hollow", "lg_drift", "ht_pit", "ht_ash", "ht_den", "rb_brick", "rb_slab", "rb_shale", "rb_burnt", "rb_grave", "fn_wattle", "fn_bare", "fn_mended", "rubble_b", "ruin_beam", "curb_stones", "flagstones", "dirt_heap", "fallen_log",
+const FLAT_BASE := ["bh_floor_a", "bh_floor_b", "bh_floor_c", "bh_wall_a", "bh_wall_b", "bh_brood", "fh_bank", "fh_char", "fh_drown", "fh_drystone", "fh_plates", "fh_roots", "fh_rope", "fh_thorn", "rg_stair", "rg_vault", "rg_floor", "rubble_a", "cb_rut", "cb_dug", "cb_sunk", "cb_alloy", "lg_split", "lg_sawn", "lg_hollow", "lg_drift", "ht_pit", "ht_ash", "ht_den", "rb_brick", "rb_slab", "rb_shale", "rb_burnt", "rb_grave", "fn_wattle", "fn_bare", "fn_mended", "rubble_b", "ruin_beam", "curb_stones", "flagstones", "dirt_heap", "fallen_log",
 	"field_dead", "town_fence", "town_fence_b", "town_lamp_b"]
 
 ## 큰길 길가 돌·소품을 놓나(측정용 스위치: tests/perf.gd --mode=noprops).
