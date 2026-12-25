@@ -231,7 +231,7 @@ func test_burst_tier_counts_picks() -> void:
 
 func test_chain_burst() -> void:
 	var w := _world()
-	_lv(w, 41, "str=40:aaaaa")
+	_lv(w, 41, "str=40:aaaba")
 	_step(w, 0.05)
 	var at := w.player.pos + Vector2(6, 0)
 	var row: Array[Enemy] = []
@@ -330,14 +330,17 @@ func test_spree() -> void:
 	for i in 5:
 		_kill(w, _dummy(w, at + Vector2(0, 8.0 * i), 10.0))
 	eq(w.player.spree_t, 0.0, "다섯은 아직")
-	_kill(w, _dummy(w, at + Vector2(30, 0), 10.0))
+	_kill(w, _dummy(w, at + Vector2(-4, 0), 10.0))
 	near(w.player.spree_t, 3.0, 1e-6, "1초 안에 여섯 = 3초")
+	eq(w.tree.gales.size(), 1, "마지막으로 쓰러진 자리에 회오리 하나")
 	near(w.player.attack_speed() - a0, 0.35, 1e-6, "공격 +35%")
-	w.player.skill_cd[&"skill_q"] = 10.0
 	_step(w, 1.0)
-	near(10.0 - float(w.player.skill_cd[&"skill_q"]), 1.5, 0.05, "켜진 동안 쉬는 시간이 1.5배로 돎")
 	w.player.skill_cd[&"skill_q"] = 0.0
-	_step(w, 3.2)
+	var prey := _dummy(w, (w.tree.gales[0]["pos"] as Vector2) + Vector2(0, -6))
+	_step(w, 2.0)
+	check(prey.hp < prey.hp_max, "회오리가 6m 밖의 적을 쫓아가 벰")
+	_step(w, 1.4)
+	eq(w.tree.gales.size(), 0, "4초 뒤 스러짐")
 	eq(w.player.spree_t, 0.0, "3초 뒤 꺼짐")
 	World.release_made()
 
@@ -391,32 +394,6 @@ func test_auto_jump() -> void:
 			eq(other.size(), 2, "다른 자동 룬은 따로")
 		World.release_made()
 	near(float(dealt[1]) / float(dealt[0]), 1.2 * (1.0 + 4 * 0.0), 0.01, "자동 룬 피해 +20%(지능 길 점은 피해 아님)")
-
-
-## 번갈아 쓰기(지능 9 가): 서로 다른 기술을 이어 쓰면 +20%씩(끝 60%), 같은 기술·5초 넘음 = 처음부터, 넓이 끝 60%에 함께.
-func test_variety() -> void:
-	var w := _world()
-	_lv(w, 12, "int=9:aa")
-	var p := w.player
-	p._tree_on_cast(&"skill_q", {"id": "a"}, false)
-	near(p.variety_area(), 0.0, 0.001, "첫 기술은 덤 없음")
-	p._tree_on_cast(&"skill_w", {"id": "b"}, false)
-	near(p.variety_area(), 0.2, 0.001, "다른 기술 +20%")
-	p._tree_on_cast(&"skill_q", {"id": "a"}, false)
-	p._tree_on_cast(&"skill_w", {"id": "b"}, false)
-	p._tree_on_cast(&"skill_q", {"id": "a"}, false)
-	near(p.variety_area(), 0.6 - p.tree_area(), 0.001, "끝 60%(지능 길 넓이와 더해)")
-	p._tree_on_cast(&"skill_q", {"id": "a"}, false)
-	near(p.variety_area(), 0.0, 0.001, "같은 기술 되풀이 = 처음부터")
-	p._tree_on_cast(&"skill_w", {"id": "b"}, false)
-	p.variety_t = 0.0
-	p._tree_on_cast(&"skill_q", {"id": "a"}, false)
-	near(p.variety_area(), 0.0, 0.001, "5초 넘으면 처음부터")
-	p._tree_on_cast(&"skill_w", {"id": "b"}, false)
-	p._tree_on_cast(&"skill_q", {"id": "a"}, false)
-	p.growth._gear_sum["area"] = 0.5
-	near(p.variety_area(), 0.6 - 0.5 - p.tree_area(), 0.001, "장비 넓힘·지능 길과 더해 60%까지만")
-	World.release_made()
 
 
 ## 물드는 자동 룬(지능 18 가): 기술을 쓴 뒤 5초 동안 자동 룬이 그 기술 색(속성 돌)으로 2.6m 터지고 상태 한 겹.
@@ -809,26 +786,52 @@ func _last_swing(w: World, dir := Vector2.RIGHT) -> Array[Dictionary]:
 	return w.events.drain()
 
 
-## 넓은 마무리(4 나): 평타 마지막 타 +40%(넓이 끝 60%에 함께).
-func test_wide_last() -> void:
-	var hit := []
-	for tree: String in ["", "str=4:b"]:
-		var w := _world()
-		_lv(w, 10, tree)
-		_step(w, 0.05)
-		var p := w.player
-		var reach := float(p.combo_hits[p.combo_hits.size() - 1]["range"])
-		var e := _dummy(w, p.pos + Vector2(4, 0))
-		_step(w, 0.05)
-		e.pos = p.pos + Vector2((reach + p.radius) * 1.2 + e.radius, 0)
-		_last_swing(w)
-		hit.append(e.hp < e.hp_max)
-		if tree != "":
-			near(p.combo_wide_k(), 1.4, 0.0001, "+40%")
-			p.growth._gear_sum["area"] = 0.5
-			near(p.combo_wide_k(), 1.0 + 0.6 - 0.5 - p.tree_area(), 0.0001, "장비 넓힘과 더해 60%까지")
-		World.release_made()
-	eq(hit, [false, true], "마지막 타가 1.2배 거리의 적에게 닿음(칸 없으면 안 닿음)")
+## 밀려가는 물결(휩쓸기 첫 단): 스킬을 쓰면 물결 하나가 앞으로 나아가 닿은 적마다 한 번. 폭 밖·길이 밖은 안 맞고, 네임드는 heavy만큼만 맞고 안 밀림.
+func test_wave() -> void:
+	var w := _world()
+	_lv(w, 10, "str=4:b")
+	_step(w, 0.05)
+	var p := w.player
+	var nd := p.growth.tree_node("str.wide_last")
+	var small := _dummy(w, p.pos + Vector2(4, 0))
+	var big := _dummy(w, p.pos + Vector2(5, 1.5))
+	big.rank = "named"
+	var out := _dummy(w, p.pos + Vector2(4, 6))
+	var far := _dummy(w, p.pos + Vector2(float(nd["length"]) + 3.0, 0))
+	_step(w, 0.05)
+	w.events.drain()
+	var x0 := small.pos.x
+	w.tree.wave(Vector2.RIGHT)
+	var evs := w.events.drain()
+	evs.append_array(_step(w, 0.35))
+	check(small.pos.x > x0 + 0.5, "보통 적은 밀림(%.2fm)" % (small.pos.x - x0))
+	evs.append_array(_step(w, 0.65))
+	eq(_of(evs, &"tree_wave").size(), 1, "한 갈래")
+	var hits := _of(evs, &"hit").filter(func(e: Dictionary) -> bool: return str(e.get("tree", "")) == "wave")
+	eq(hits.size(), 2, "길 위의 둘이 한 번씩")
+	eq([out.hp, far.hp], [out.hp_max, far.hp_max], "폭 밖·길이 밖은 안 맞음")
+	near((big.hp_max - big.hp) / (small.hp_max - small.hp), float(nd["heavy"]), 0.02, "네임드는 heavy만큼")
+	World.release_made()
+
+
+## 세 갈래 물결(셋째 단): 셋으로 벌어지고, 겹친 자리의 적도 한 번만 맞음.
+func test_wave_three() -> void:
+	var w := _world()
+	_lv(w, 12, "int=9:aa")
+	_step(w, 0.05)
+	var p := w.player
+	var close := _dummy(w, p.pos + Vector2(2, 0))
+	var side := _dummy(w, p.pos + Vector2.from_angle(deg_to_rad(36)) * 9.0)
+	_step(w, 0.05)
+	w.events.drain()
+	w.tree.wave(Vector2.RIGHT)
+	var evs := w.events.drain()
+	evs.append_array(_step(w, 1.0))
+	eq(_of(evs, &"tree_wave").size(), 3, "세 갈래")
+	var ids := _of(evs, &"hit").filter(func(e: Dictionary) -> bool: return str(e.get("tree", "")) == "wave").map(func(e: Dictionary) -> int: return int(e["id"]))
+	eq(ids.count(close.id), 1, "겹쳐도 한 번")
+	eq(ids.count(side.id), 1, "옆 갈래에도 맞음")
+	World.release_made()
 
 
 ## 빈틈 노리기(9 나): 무력화된 적 +25% · 큰 적 사냥(18 나): 정예·네임드·보스 +12%.

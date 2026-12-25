@@ -1459,12 +1459,11 @@ func _resolve_player_strike() -> void:
 	var last := player.strike == player.combo_hits.size() - 1
 	if last and tree != null:
 		tree.on_combo_last()   # 되치는 마무리(힘 40 나)
-	var wk := player.combo_wide_k() if last else 1.0   # 넓은 마무리(힘 4 나)
 	if h.has("proj"):
-		_fire_combo(h, wk)
+		_fire_combo(h)
 		return
-	var rng_m := float(h["range"]) * wk * player.ember_reach()
-	var half := deg_to_rad(float(h["arc"])) * 0.5 * wk
+	var rng_m := float(h["range"]) * player.ember_reach()
+	var half := deg_to_rad(float(h["arc"])) * 0.5
 	var knock := float(h.get("knock", 0.0))
 	var hit_n := 0
 	var killed := 0
@@ -1517,13 +1516,9 @@ func _resolve_player_strike() -> void:
 
 
 ## 활·지팡이 평타(g1.3.113): 부채꼴 대신 화살·룬 탄을 쏜다. 룬빛은 맞힌 순간(ClassCombat). 마지막 타면 메아리 화살 룬.
-func _fire_combo(h: Dictionary, wk := 1.0) -> void:
+func _fire_combo(h: Dictionary) -> void:
 	var p: Dictionary = (h["proj"] as Dictionary).duplicate()
 	p["mul"] = float(h["mul"])
-	if wk > 1.0:   # 넓은 마무리: 꿰뚫는 줄의 굵기와 터짐 · 솟는 빛의 반지름
-		p["width"] = float(p.get("width", 0.6)) * wk
-		if p.has("explode_r"):
-			p["explode_r"] = float(p["explode_r"]) * wk
 	p["knock"] = float(h.get("knock", 0.0))
 	var from := player.pos + player.swing_dir * 0.5
 	var shot := combat.fire(from, player.swing_dir, p, "combo", &"combo")
