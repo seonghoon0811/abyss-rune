@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.805",
+  "version": "g1.3.806",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -66737,31 +66737,43 @@
           "tally": [
             [
               0.0,
-              "lk_spark",
-              1.3,
-              0.83
+              "mi_tally",
+              1.0,
+              0.0
             ],
             [
               0.92,
-              "lk_spark",
-              1.1,
+              "mi_tally",
+              1.0,
               -1
             ],
             [
               1.42,
-              "lk_spark",
-              1.38,
+              "mi_tally",
+              1.0,
               -1
             ],
             [
-              1.96,
-              "lk_plant",
-              1.06,
-              0.0
+              1.82,
+              "mi_tally",
+              1.0,
+              -1
+            ],
+            [
+              2.12,
+              "mi_tally",
+              1.0,
+              -1
+            ],
+            [
+              2.37,
+              "mi_tally",
+              1.0,
+              -1
             ],
             [
               3.02,
-              "lk_plant",
+              "mi_tally",
               1.0,
               -1
             ]
@@ -66769,19 +66781,19 @@
           "page_fan": [
             [
               0.0,
-              "lk_swing",
-              0.95,
+              "mi_fan",
+              1.0,
               0.0
             ],
             [
               1.02,
-              "lk_swing",
-              1.25,
+              "mi_fan",
+              1.0,
               -1
             ],
             [
               1.62,
-              "lk_swing",
+              "mi_fan",
               1.0,
               -1
             ]
@@ -66789,13 +66801,13 @@
           "step_back": [
             [
               0.0,
-              "lk_hook",
-              0.8,
+              "mi_back",
+              1.0,
               0.0
             ],
             [
               1.27,
-              "lk_hook",
+              "mi_back",
               1.0,
               -1
             ]
@@ -67052,13 +67064,13 @@
           "pounce": [
             [
               0.0,
-              "g_leap",
-              1.19,
+              "kz_pounce",
+              1.0,
               0.0
             ],
             [
               1.32,
-              "g_leap",
+              "kz_pounce",
               1.0,
               -1
             ]
@@ -67066,19 +67078,19 @@
           "pounce_on": [
             [
               0.0,
-              "g_leap",
-              1.19,
+              "kz_onto",
+              1.0,
               0.0
             ],
             [
-              1.46,
-              "gf_flail",
-              1.3,
-              0.96
+              1.32,
+              "kz_onto",
+              1.0,
+              -1
             ],
             [
               1.82,
-              "gf_flail",
+              "kz_onto",
               1.0,
               -1
             ]
@@ -67086,25 +67098,25 @@
           "hook_rake": [
             [
               0.0,
-              "gf_flail",
-              1.06,
+              "kz_rake",
+              1.0,
               0.0
             ],
             [
               0.82,
-              "gf_flail",
-              1.83,
+              "kz_rake",
+              1.0,
               -1
             ],
             [
               1.12,
-              "gf_flail",
-              1.22,
+              "kz_rake",
+              1.0,
               -1
             ],
             [
               1.57,
-              "gf_flail",
+              "kz_rake",
               1.0,
               -1
             ]
@@ -68224,19 +68236,25 @@
           "wick_net": [
             [
               0.0,
-              "lk_swing",
-              0.95,
+              "yr_net",
+              1.0,
               0.0
             ],
             [
               1.02,
-              "lk_swing",
-              1.07,
+              "yr_net",
+              1.0,
+              -1
+            ],
+            [
+              1.37,
+              "yr_net",
+              1.0,
               -1
             ],
             [
               1.72,
-              "lk_swing",
+              "yr_net",
               1.0,
               -1
             ]
@@ -68244,13 +68262,13 @@
           "wick_pull": [
             [
               0.0,
-              "lk_hook",
+              "yr_pull",
               1.0,
               0.0
             ],
             [
               1.02,
-              "lk_hook",
+              "yr_pull",
               1.0,
               -1
             ]
@@ -68258,19 +68276,19 @@
           "wick_knot": [
             [
               0.0,
-              "lk_shine",
-              1.3,
-              0.4
+              "yr_knot",
+              1.0,
+              0.0
             ],
             [
               1.02,
-              "lk_shine",
-              1.5,
+              "yr_knot",
+              1.0,
               -1
             ],
             [
               1.62,
-              "lk_shine",
+              "yr_knot",
               1.0,
               -1
             ]
@@ -68278,25 +68296,31 @@
           "wick_burn": [
             [
               0.0,
-              "lk_pour",
-              1.3,
-              0.33
+              "yr_burn",
+              1.0,
+              0.0
             ],
             [
               0.92,
-              "lk_pour",
-              1.33,
+              "yr_burn",
+              1.0,
+              -1
+            ],
+            [
+              1.22,
+              "yr_burn",
+              1.0,
               -1
             ],
             [
               1.52,
-              "lk_pour",
-              1.14,
+              "yr_burn",
+              1.0,
               -1
             ],
             [
               2.22,
-              "lk_pour",
+              "yr_burn",
               1.0,
               -1
             ]
@@ -68429,7 +68453,7 @@
           "beam_sweep",
           "light_step",
           "lamp_flash",
-          "nm_swing2"
+          "rail_shove"
         ],
         "relic": "watchlamp",
         "scale": 1.48,
@@ -68518,19 +68542,19 @@
           "beam_sweep": [
             [
               0.0,
-              "lk_swing",
-              0.95,
+              "ir_beam",
+              1.0,
               0.0
             ],
             [
               1.02,
-              "lk_swing",
-              0.68,
+              "ir_beam",
+              1.0,
               -1
             ],
             [
-              2.12,
-              "lk_swing",
+              2.3,
+              "ir_beam",
               1.0,
               -1
             ]
@@ -68538,19 +68562,19 @@
           "light_step": [
             [
               0.0,
-              "lf_dash",
-              1.04,
+              "ir_step",
+              1.0,
               0.0
             ],
             [
-              1.31,
-              "lf_flurry",
-              1.3,
-              0.42
+              1.17,
+              "ir_step",
+              1.0,
+              -1
             ],
             [
               1.62,
-              "lf_flurry",
+              "ir_step",
               1.0,
               -1
             ]
@@ -68558,39 +68582,39 @@
           "lamp_flash": [
             [
               0.0,
-              "lk_plant",
+              "ir_flash",
               1.0,
               0.0
             ],
             [
               1.12,
-              "lk_plant",
-              1.11,
+              "ir_flash",
+              1.0,
               -1
             ],
             [
               2.02,
-              "lk_plant",
+              "ir_flash",
               1.0,
               -1
             ]
           ],
-          "nm_swing2": [
+          "rail_shove": [
             [
               0.0,
-              "lf_flurry",
+              "ir_shove",
               1.0,
               0.0
             ],
             [
-              0.82,
-              "lf_flurry",
-              1.09,
+              0.97,
+              "ir_shove",
+              1.0,
               -1
             ],
             [
-              1.37,
-              "lf_flurry",
+              1.67,
+              "ir_shove",
               1.0,
               -1
             ]
@@ -68638,7 +68662,7 @@
               "bar": [
                 [
                   [
-                    "nm_swing2",
+                    "rail_shove",
                     1
                   ]
                 ],
@@ -68654,7 +68678,7 @@
                     1
                   ],
                   [
-                    "nm_swing2",
+                    "rail_shove",
                     1
                   ]
                 ],
@@ -68681,7 +68705,7 @@
                     1
                   ],
                   [
-                    "nm_swing2",
+                    "rail_shove",
                     1
                   ]
                 ],
@@ -68697,7 +68721,7 @@
                 ],
                 [
                   [
-                    "nm_swing2",
+                    "rail_shove",
                     1
                   ],
                   [
@@ -68725,7 +68749,7 @@
           "ash_mold",
           "ash_pool",
           "ash_wall",
-          "nm_swing2"
+          "yoke_turn"
         ],
         "relic": "yoke",
         "scale": 1.48,
@@ -68814,13 +68838,13 @@
           "ash_mold": [
             [
               0.0,
-              "lk_call",
-              1.3,
-              1.17
+              "mt_mold",
+              1.0,
+              0.0
             ],
             [
               1.12,
-              "lk_call",
+              "mt_mold",
               1.0,
               -1
             ]
@@ -68828,25 +68852,31 @@
           "ash_pool": [
             [
               0.0,
-              "lk_spark",
-              1.3,
-              0.7
+              "mt_pool",
+              1.0,
+              0.0
             ],
             [
               1.02,
-              "lk_spark",
-              0.92,
+              "mt_pool",
+              1.0,
+              -1
+            ],
+            [
+              1.32,
+              "mt_pool",
+              1.0,
               -1
             ],
             [
               1.62,
-              "lk_spark",
-              1.83,
+              "mt_pool",
+              1.0,
               -1
             ],
             [
               1.92,
-              "lk_spark",
+              "mt_pool",
               1.0,
               -1
             ]
@@ -68854,39 +68884,39 @@
           "ash_wall": [
             [
               0.0,
-              "lk_plant",
-              1.1,
+              "mt_wall",
+              1.0,
               0.0
             ],
             [
-              1.16,
-              "gf_push",
-              1.3,
-              0.01
+              1.02,
+              "mt_wall",
+              1.0,
+              -1
             ],
             [
               1.92,
-              "gf_push",
+              "mt_wall",
               1.0,
               -1
             ]
           ],
-          "nm_swing2": [
+          "yoke_turn": [
             [
               0.0,
-              "lk_swing",
-              1.19,
+              "mt_yoke",
+              1.0,
               0.0
             ],
             [
-              0.82,
-              "lk_swing",
-              1.36,
+              0.97,
+              "mt_yoke",
+              1.0,
               -1
             ],
             [
-              1.37,
-              "lk_swing",
+              1.67,
+              "mt_yoke",
               1.0,
               -1
             ]
@@ -68940,7 +68970,7 @@
               "bar": [
                 [
                   [
-                    "nm_swing2",
+                    "yoke_turn",
                     1
                   ],
                   [
@@ -68954,7 +68984,7 @@
                     1
                   ],
                   [
-                    "nm_swing2",
+                    "yoke_turn",
                     1
                   ]
                 ],
@@ -68989,7 +69019,7 @@
                 ],
                 [
                   [
-                    "nm_swing2",
+                    "yoke_turn",
                     1
                   ],
                   [
@@ -70328,13 +70358,19 @@
           "elda_glass": [
             [
               0.0,
-              "mr_whirl",
-              1.14,
+              "ed_glass",
+              1.0,
               0.0
             ],
             [
               1.12,
-              "mr_whirl",
+              "ed_glass",
+              1.0,
+              -1
+            ],
+            [
+              1.42,
+              "ed_glass",
               1.0,
               -1
             ]
@@ -70342,25 +70378,25 @@
           "elda_stumble": [
             [
               0.0,
-              "gf_flail",
-              0.85,
+              "ed_stumble",
+              1.0,
               0.0
             ],
             [
               1.02,
-              "gf_flail",
-              0.73,
+              "ed_stumble",
+              1.0,
               -1
             ],
             [
-              1.91,
-              "mf_rage",
-              1.3,
-              1.38
+              1.77,
+              "ed_stumble",
+              1.0,
+              -1
             ],
             [
               2.52,
-              "mf_rage",
+              "ed_stumble",
               1.0,
               -1
             ]
@@ -122034,6 +122070,127 @@
           [
             0,
             "mh_sway",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "rail_shove": {
+        "name": "난간 밖으로 밀기",
+        "time": 2.5,
+        "range": [
+          0,
+          3.4
+        ],
+        "weight": 3,
+        "cd": 3.5,
+        "turn": 6.0,
+        "lunges": [
+          [
+            0.8,
+            0.95,
+            0.6
+          ],
+          [
+            1.5,
+            1.65,
+            0.5
+          ]
+        ],
+        "strikes": [
+          {
+            "t": 0.95,
+            "lead": 0.75,
+            "shape": "line",
+            "length": 3.2,
+            "width": 2.4,
+            "dmg": 0.7,
+            "fx": "shock"
+          },
+          {
+            "t": 1.65,
+            "lead": 0.85,
+            "shape": "cone",
+            "length": 3.6,
+            "angle": 110,
+            "dmg": 0.8,
+            "fx": "swipe",
+            "ang": 8
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "ir_shove",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "ir_shove",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "yoke_turn": {
+        "name": "멍에째 돌기",
+        "time": 2.6,
+        "range": [
+          0,
+          3.2
+        ],
+        "weight": 3,
+        "cd": 3.5,
+        "turn": 6.0,
+        "lunges": [
+          [
+            0.8,
+            0.95,
+            0.4
+          ],
+          [
+            1.5,
+            1.65,
+            0.4
+          ]
+        ],
+        "strikes": [
+          {
+            "t": 0.95,
+            "lead": 0.8,
+            "shape": "cone",
+            "length": 3.2,
+            "angle": 120,
+            "dmg": 0.7,
+            "fx": "swipe",
+            "ang": -10
+          },
+          {
+            "t": 1.65,
+            "lead": 0.85,
+            "shape": "cone",
+            "length": 3.4,
+            "angle": 120,
+            "dmg": 0.8,
+            "fx": "swipe",
+            "ang": 10
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "mt_yoke",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "mt_yoke",
             1.0,
             0
           ]
