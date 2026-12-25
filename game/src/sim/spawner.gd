@@ -29,6 +29,7 @@ const NAMED_BY_MAP := {
 }
 
 
+const LEAD_SHARE := 0.4   ## 무리의 주인 종류가 차지하는 가장 작은 몫(구역의 비율이 더 크면 그 비율)
 const BIG_KINDS := ["beast_alpha", "brute", "slaver"]   ## 몸이 큰 종류: 무리에 하나씩만 낀다
 
 
@@ -145,6 +146,11 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 	for at in entries:
 		avoid.append(at)
 		avoid_r.append(e_clear)
+	if calm_r > 0.0:   # 첫 들판: 이름 있는 적과 싸울 때 곁의 무리가 끼어들지 않게(새 캐릭터가 첫 초소에서 봉화지기와 활잡이 무리를 한꺼번에 맞던 것)
+		for mk in map.markers_of("reward"):
+			if str(mk.get("reward", "")) == "named":
+				avoid.append(MapDef.marker_pos(mk))
+				avoid_r.append(float(s.get("named_clear", 24.0)))
 	var count_by_zone: Dictionary = {}
 	var placed := 0
 	# 큰 들판은 후보가 4만 곳이라 싼 거르개부터(g1.3.290): 구역 번호는 찾아 둔 표로, 이미 놓은 무리는 16m 칸으로 묶어 둘레만 본다. 결과는 같다.
@@ -385,7 +391,7 @@ static func _soften(mobs: Array, n: int, strip: bool) -> Array:
 	return out
 
 
-## 무리의 크기와 우두머리 자리는 그대로 두고 종류를 구역의 비율(spawn.mix)에 맞춘다. 가장 모자란 종류가 무리의 앞 절반을 채우고 다음으로 모자란
+## 무리의 크기와 우두머리 자리는 그대로 두고 종류를 구역의 비율(spawn.mix)에 맞춘다. 가장 모자란 종류가 무리의 앞자리를 제 비율만큼 채우고 다음으로 모자란
 ## 종류가 나머지를 채워, 무리마다 주인이 다르고 구역 전체로는 비율이 맞는다. 우두머리 자리는 몸이 큰 종류가 먼저 갖는다.
 static func _remix(mobs: Array, mix: Dictionary, seen: Dictionary) -> Array:
 	var total := float(mobs.size())
@@ -403,7 +409,7 @@ static func _remix(mobs: Array, mix: Dictionary, seen: Dictionary) -> Array:
 		if rank == "":
 			if left <= 0:
 				lead = _lagging(mix, seen, total, lead)
-				left = 1 if BIG_KINDS.has(lead) else ceili(plain * 0.5)
+				left = 1 if BIG_KINDS.has(lead) else maxi(1, roundi(plain * maxf(LEAD_SHARE, float(mix[lead]))))
 			kind = lead
 			left -= 1
 		else:
