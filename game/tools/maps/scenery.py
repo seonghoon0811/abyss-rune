@@ -97,6 +97,9 @@ RECIPES = {
     'fallen': [[('rf_hung', 0, 0, 0, None)], [('rf_twist_wall', 0, 0, 0, None)], [('gk_slab', 0, 0, 30, None), ('rubble_a', 2.6, 1.0, 0, None)], [('broken_column', 0, 0, 20, None), ('column_stub', 2.8, 0.4, 0, None)], [('rf_fin_b', 0, 0, 0, None)]],
     'wellside': [[('rf_well', 0, 0, 0, None)], [('rf_twist_wall', 0, 0, 0, None)], [('rf_fin_a', 0, 0, 0, None)], [('rf_throat', 0, 0, 0, None)], [('rf_hung', 0, 0, 0, None)]],
     'surveycamp': [[('rf_survey', 0, 0, 0, None), ('crate', 0, 1.6, 20, None)], [('traveler_pack', 0, 0, 0, None), ('lantern', 1.0, 0.4, 0, None), ('sacks', -1.2, 0.3, 0, None)], [('rf_fin_a', 0, 0, 0, None)], [('rf_ear', 0, 0, 0, None)], [('rf_survey', 0, 0, 50, None), ('ledger_stone', -1.4, 1.8, 0, None)]],
+    # 가라앉은 마을(rift_01_f4): 창과 문을 틀어막고 버틴 살림 · 결정 균열의 캐던 자리(rift_02_f3·f4)
+    'hushed': [[('uv_table', 0, 0, 0, None)], [('sacks', -1.4, 0, 0, None), ('barrel', 0, .2, 0, None), ('crate', 1.3, 0, 20, None)], [('uv_shack', 0, 0, 0, None)], [('ash_kneel', 0, 0, 180, None), ('rubble_b', 2.4, .6, 40, None)], [('town_fence', 0, 0, 0, None), ('town_fence', 2.4, .2, 5, None)], [('dirt_heap', 0, 0, 0, 3.0), ('curb_stones', 2.2, .4, 0, None)], [('cart_wreck', 0, 0, 30, None)], [('log_bench', 0, 0, 12, None), ('lantern', 1.4, .5, 0, None)]],
+    'dugglass': [[('rc_columns', 0, 0, 0, None), ('ore_pile', 2.8, .8, 0, None)], [('mk_skip', 0, 0, 20, None)], [('rc_crust', 0, 0, 0, None), ('mk_props', 4.2, .4, 0, None)], [('rc_eaten', 0, 0, 0, None)], [('crate', -.8, 0, 10, None), ('sacks', .7, .3, 0, None), ('rc_blades', 3.0, .4, 0, None)], [('rc_geode', 0, 0, 0, None)]],
     'glass': [[('rc_columns', 0, 0, 0, None)], [('rc_geode', 0, 0, 0, None)], [('rc_bell', 0, 0, 0, None)], [('rc_crust', 0, 0, 0, None), ('rubble_b', 2.6, 0.4, 0, None)], [('rc_blades', 0, 0, 0, None)], [('rc_eaten', 0, 0, 0, None)], [('crystal_cluster_a', 0, 0, 0, None), ('rubble_b', -2.2, 0.8, 0, None)], [('broken_column', 0, 0, 0, None), ('rc_crust', 3.4, 0.8, 0, None)]],
     'edges': [[('rc_blades', 0, 0, 0, None)], [('rc_blades', 0, 0, 40, None), ('rc_crust', 3.4, 1.2, 0, None)], [('rc_crust', 0, 0, 0, None)], [('rc_columns', 0, 0, 0, None)], [('rf_fin_b', 0, 0, 0, None)]],
     'bells': [[('rc_bell', 0, 0, 0, None)], [('rc_bell', 0, 0, 50, None)], [('rc_geode', 0, 0, 0, None)], [('rc_columns', 0, 0, 0, None)], [('rc_crust', 0, 0, 0, None)]],
@@ -129,8 +132,12 @@ PLAN = {
     'dungeon_03_f2': dict(dict.fromkeys(('h0', 'h8', 'h9', 'h11', 'h12'), ('works', 12)), h10=('office', 12)),
     'rift_01': {'r1': ('torngap', 9), 'r2': ('surveycamp', 9), 'r3': ('whisper', 9), 'r4': ('torngap', 9), 'r5': ('whisper', 9), 'r6': ('fallen', 9), 'r7': ('torngap', 9), 'r8': ('surveycamp', 9)},
     'rift_01_f2': {'s0': ('torngap', 9), 's9': ('whisper', 9), 's10': ('whisper', 9), 's11': ('torngap', 9), 's12': ('wellside', 9), 's13': ('fallen', 9), 's14': ('torngap', 9), 's15': ('surveycamp', 9)},
+    'rift_01_f3': {'t1': ('surveycamp', 9), 't2': ('whisper', 9), 't3': ('torngap', 9), 't4': ('whisper', 9), 't5': ('fallen', 9), 't6': ('surveycamp', 9), 't7': ('torngap', 9), 't8': ('fallen', 9)},
+    'rift_01_f4': {'w1': ('fallen', 9), 'w2': ('hushed', 13), 'w3': ('wellside', 9), 'w4': ('hushed', 12), 'w5': ('whisper', 9), 'w6': ('hushed', 9), 'w7': ('hushed', 12), 'w8': ('fallen', 9)},
     'rift_02': {'c1': ('glass', 9), 'c2': ('bells', 9), 'c3': ('grown', 9), 'c4': ('glass', 9), 'c5': ('edges', 9), 'c6': ('bells', 9), 'c7': ('nestside', 9), 'c8': ('nestside', 9)},
     'rift_02_f2': {'e0': ('glass', 9), 'e8': ('edges', 9), 'e9': ('nestside', 9), 'e10': ('bells', 9), 'e11': ('glass', 9), 'e12': ('grown', 9), 'e13': ('surveycamp', 9), 'e14': ('nestside', 9), 'e15': ('glass', 9)},
+    'rift_02_f3': {'g1': ('glass', 9), 'g2': ('dugglass', 9), 'g3': ('dugglass', 9), 'g4': ('bells', 9), 'g5': ('glass', 9), 'g6': ('grown', 9), 'g7': ('dugglass', 9), 'g8': ('nestside', 9)},
+    'rift_02_f4': {'q1': ('glass', 9), 'q2': ('grown', 9), 'q3': ('bells', 9), 'q4': ('bells', 9), 'q5': ('dugglass', 9), 'q6': ('nestside', 9), 'q7': ('edges', 9), 'q8': ('dugglass', 9), 'q9': ('nestside', 9)},
 }
 
 
@@ -168,7 +175,8 @@ PLAN.update({'foundry_01': dict.fromkeys(('y1', 'y2', 'y3', 'y4', 'y6', 'y7', 'y
 RECIPES['evening'] = [[('em_bread', 0, 0, 0, None)], [('em_table', 0, 0, 0, None)], [('em_signs', 0, 0, 0, None), ('crate', 1.6, .3, 20, .9)], [('barrel', 0, 0, 0, .75), ('crate', 1.1, .3, 30, .9), ('sacks', -1.4, .4, 0, None)]]
 RECIPES['gnawed'] = [[('ec_husks', 0, 0, 0, None)], [('ec_eggs', 0, 0, 0, None), ('ec_husks', 2.2, .9, 60, None)], [('ec_spears', 0, 0, 0, None)], [('ec_husks', 0, 0, 120, None), ('cave_rock_b', 2.0, .4, 40, 1.8)]]
 PLAN.update({'rift_03': dict.fromkeys(('e1', 'e2', 'e3', 'e4', 'e5'), ('evening', 14)), 'rift_03_f2': dict.fromkeys(('e6', 'e7', 'e8', 'e9', 'e10'), ('evening', 14)), 'rift_03_f3': dict.fromkeys(('e14', 'e15', 'e15b'), ('evening', 14)),
-             'rift_04': dict.fromkeys(('o1', 'o2', 'o3', 'o4', 'o5', 'o6'), ('gnawed', 13)), 'rift_04_f2': dict.fromkeys(('o7', 'o8', 'o10', 'o11', 'o12'), ('gnawed', 13)), 'rift_04_f3': dict.fromkeys(('o13', 'o14', 'o15'), ('gnawed', 14))})
+             'rift_04': dict.fromkeys(('o1', 'o2', 'o3', 'o4', 'o5', 'o6'), ('gnawed', 13)), 'rift_04_f2': dict.fromkeys(('o7', 'o8', 'o10', 'o11', 'o12'), ('gnawed', 13)), 'rift_04_f3': dict.fromkeys(('o13', 'o14', 'o15'), ('gnawed', 14)),
+             'rift_03_f4': dict.fromkeys(('e17', 'e18', 'e19', 'e20', 'e21', 'e23'), ('evening', 14)), 'rift_04_f4': dict.fromkeys(('o17', 'o18', 'o19', 'o20', 'o21', 'o22', 'o24'), ('gnawed', 13))})
 WIDE.update(em_bread=1.6, em_table=1.6, em_signs=1.3, ec_husks=2.0, ec_eggs=1.6, ec_spears=1.9)
 WIDE.update(cg_low=1.6, cg_parts=2.0, cg_arm=1.2, cs_ice=2.9, cs_raft=2.1, tb_open=1.7, tb_coffin=1.4)
 
@@ -195,7 +203,7 @@ def _parts(g):
 
 # 바닥 화로(그림 R03, 디아블로4 「빛으로 길을 넌지시 알린다」): 지도 → (화로 사이 m, 두지 않는 구역). 스스로 빛나는 버섯 숲과 샘에는 두지 않는다
 FIRES = {'under_01': (44, ('u11', 'u4', 'u2')), 'dungeon_01': (24, ()), 'dungeon_01_f2': (24, ('d13',)), 'dungeon_02': (32, ()), 'dungeon_02_f2': (30, ('n4', 'n6')),
-         'dungeon_03': (52, ()), 'dungeon_03_f2': (48, ('h13',)), 'rift_01': (36, ()), 'rift_01_f2': (30, ('s16',)), 'rift_02': (34, ()), 'rift_02_f2': (34, ('e16',))}
+         'dungeon_03': (52, ()), 'dungeon_03_f2': (48, ('h13',)), 'rift_01': (36, ()), 'rift_01_f2': (30, ('s16',)), 'rift_01_f3': (34, ()), 'rift_01_f4': (32, ()), 'rift_02_f3': (34, ()), 'rift_02_f4': (34, ()), 'rift_02': (34, ()), 'rift_02_f2': (34, ('e16',))}
 
 
 FIRES.update({'fort_01': (48, ('f13',)), 'aqueduct_01': (54, ('w13',))})      # 성소에는 교단이 켜 둔 등뿐이다

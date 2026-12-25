@@ -90,7 +90,7 @@ def _ember2(B):
     for x in (14, 42, 78, 108): k.door_lit(x, 2.2)
     for x in (28, 60, 94): k.dark(x, 2.2)
     k.spot('long_evening', 60, 18, '저녁이 긴 거리'); k.pile('stall_em', 's', 36, 34.6); k.pile('table_em', 's', 88, 34.6)
-    k.exit('deeper', 'rift_03_f3', 118, 20, '가장 큰 빛으로', r=2.0, look='descent')
+    k.exit('deeper', 'rift_03_f4', 118, 20, '장날의 광장으로', r=2.0, look='descent')
     k.rm('e11', '문짝 없는 집', 340, -76, 60, 56, 'box', 2, 13); k.link('p1011', 'e10', [(370, 8), (370, -24)], 7.0)
     for x, y in ((14, 14), (30, 22), (46, 14), (22, 38), (40, 38)): k.dark(x, y)
     k.spot('doorless', 30, 30, '문짝 없는 집'); k.rew('b1', 'rune_altar', 30, 46, '룬 제단')
@@ -101,7 +101,7 @@ def _ember2(B):
 
 def _ember3(B):
     k = Ember(B, 93)
-    k.rm('e13', '하늬재의 창', 0, 0, 56, 50, 'box'); k.exit('back', 'rift_03_f2', 10, 38, '긴 거리로', r=2.0, look='slope'); spawn = k.m(18, 30)
+    k.rm('e13', '하늬재의 창', 0, 0, 56, 50, 'box'); k.exit('back', 'rift_03_f4', 10, 38, '장날의 광장으로', r=2.0, look='slope'); spawn = k.m(18, 30)
     k.solid2('em_window', 28, 6, 5.6, 1.2, 0, 6.0); k.M.append(dict(id='light_0', type='light', at=k.m(28, 11), r=11.0)); k.n_light = 1; k.pool(28, 10.4, 6.0, 1.0); k.spot('hanui_window', 28, 10.6, '하늬재의 창'); k.rest(42, 32, '하늬재의 창'); k.column(12, 14); k.column(44, 14)
     k.rm('e14', '창이 꺼지는 밤', 76, -22, 116, 90, 'hall', 4, 15); k.link('p1314', 'e13', [(52, 25), (82, 25)], 9.0)
     k.door_lit(28, 2.2); k.dark(48, 2.2); k.door_lit(68, 2.2); k.dark(88, 2.2); k.solid2('em_house', 34, 46, 4.8, 1.2, 0, 5.0); k.light_at(34.9, 49.2); k.solid2('em_nodoor', 60, 38, 4.8, 1.2, 0, 5.0); k.solid2('em_nodoor', 84, 50, 4.8, 1.2, 0, 5.0); k.column(20, 66); k.column(96, 66); k.column(58, 62)
@@ -152,7 +152,7 @@ def _echo2(B):
     k.rm('o10', '두 떼의 다툼', 220, -98, 94, 76, 'lean', 4, 15); k.link('h910', 'o9', [(267, -2), (267, -30)], 8.0)
     k.glow(48, 12); k.column(26, 38); k.column(66, 40); k.pile('spears_ec', 'w', 6, 36); k.spot('two_swarms', 48, 40, '두 떼의 다툼'); k.rew('b0', 'elite_chest', 60, 56, '정예 무리')
     k.rm('o11', '울림이 돌아오는 자리', 322, 4, 54, 48, 'torn'); k.link('h911', 'o9', [(300, 26), (330, 26)], 8.0)
-    k.glow(27, 7); k.rest(15, 28, '울림이 돌아오는 자리'); k.spot('echo_place', 27, 20, '울림이 돌아오는 자리'); k.exit('deeper', 'rift_04_f3', 40, 30, '세로 벌집으로', r=2.0, look='descent')
+    k.glow(27, 7); k.rest(15, 28, '울림이 돌아오는 자리'); k.spot('echo_place', 27, 20, '울림이 돌아오는 자리'); k.exit('deeper', 'rift_04_f4', 40, 30, '빈 고치 굴로', r=2.0, look='descent')
     k.rm('o12', '탐식 여왕벌', 330, -84, 62, 58, 'torn', 1, 12); k.link('h1012', 'o10', [(308, -60), (338, -56)], 7.0)
     k.glow(31, 9); k.pile('eggs', 'e', 54, 26); k.pile('eggs', 'w', 8, 34); k.rew('b1', 'named', 31, 34, '탐식 여왕벌')
     return _end(k, 'rift_04_f2', '울리는 균열 — 흰 그림의 굴', ECHO, spawn)
@@ -160,7 +160,7 @@ def _echo2(B):
 
 def _echo3(B):
     k = Echo(B, 96)
-    k.rm('o13', '세로 벌집', 0, 0, 60, 104, 'lean', 3, 14); k.exit('back', 'rift_04_f2', 28, 18, '위 굴로', r=2.0, look='slope'); spawn = k.m(30, 27)
+    k.rm('o13', '세로 벌집', 0, 0, 60, 104, 'lean', 3, 14); k.exit('back', 'rift_04_f4', 28, 18, '빈 고치 굴로', r=2.0, look='slope'); spawn = k.m(30, 27)
     k.glow(16, 40); k.glow(42, 66); k.column(22, 56); k.column(40, 46); k.column(26, 82); k.pile('eggs', 'e', 52, 40); k.pile('eggs', 'w', 7, 66); k.spot('deep_hive', 30, 52, '세로 벌집')
     k.rm('o14', '번개가 잦은 비탈', 76, 54, 124, 54, 'box', 4, 15); k.link('h1314', 'o13', [(54, 80), (82, 80)], 8.0)
     for x in (18, 62, 106): k.glow(x, 2.0)

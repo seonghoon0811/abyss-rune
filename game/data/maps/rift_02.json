@@ -3745,7 +3745,7 @@
   {
    "id": "next_floor",
    "type": "exit",
-   "to": "rift_02_f2",
+   "to": "rift_02_f3",
    "at": [
     55.17,
     -24.63

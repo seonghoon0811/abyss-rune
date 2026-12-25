@@ -246,7 +246,7 @@ func test_boss_keeps_fighting_near_its_door() -> void:
 ## 지도에 적은 보상 무리가 입구 규칙에 걸려 말없이 빠지지 않는다(12-24 — 묘소 제단지기·균열 문지기 등 여섯이 표식만 있고 서 있지 않았다)
 func test_every_marked_pack_stands() -> void:
 	for mid: String in ["dungeon_01", "dungeon_01_f2", "dungeon_02", "dungeon_02_f2", "dungeon_03", "dungeon_03_f2",
-			"rift_01", "rift_01_f2", "rift_02", "rift_02_f2"]:
+			"rift_01", "rift_01_f3", "rift_01_f4", "rift_01_f2", "rift_02", "rift_02_f3", "rift_02_f4", "rift_02_f2"]:
 		var w := _world(mid)
 		var lost: PackedStringArray = []
 		for mk in w.map.markers_of("reward"):

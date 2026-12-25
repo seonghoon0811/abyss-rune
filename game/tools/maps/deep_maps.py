@@ -452,13 +452,13 @@ def _whisper1(B):
     k.rm('r8', '조사대의 야영', 100, 92, 34, 28, 'torn'); k.link('w78', 'r8', [(86, 104), (104, 106)], 4.6); k.pile('fire', 'n', 12, 3.4); k.light(20.6, 11.0)
     k.f('x4', 'remains', 7.4, 14.4, '조사대 기록관', '귀를 막은 천 조각과 붓. 마지막 장은 글자가 아니라 같은 룬 하나를 끝없이 그린 것이다.')
     k.go('r72'); k.rew('guardian', 'named', 24.0, 14.0, '균열을 지키는 그림자'); k.go('r8'); k.lm.append(dict(id='down_crack', look='rift_crack', at=k.m(27.0, 11.6), r=2.2, h=0.4, solid=False, sealed=False, name='더 깊은 틈'))
-    k.exit('next_floor', 'rift_01_f2', 27.0, 11.6, '더 깊은 틈', r=1.8, look='descent', back=(22.0, 16.0))
+    k.exit('next_floor', 'rift_01_f3', 27.0, 11.6, '더 깊은 틈', r=1.8, look='descent', back=(22.0, 16.0))
     return k.done('rift_01', '속삭이는 균열', '작은 심연', WHISPER, 'rift', '균열의 어미', spawn)
 
 
 def _whisper2(B):
     k = Rift(B, 42); k.deep = True
-    k.rm('s0', '틈 아래 바위 턱', 0, 14, 26, 22, 'torn'); _slope(k, 8.0, 5.4, 'rift_01', '위층으로'); spawn = k.m(9.8, 11.2); k.light(15.0, 7.6)
+    k.rm('s0', '틈 아래 바위 턱', 0, 14, 26, 22, 'torn'); _slope(k, 8.0, 5.4, 'rift_01_f4', '가라앉은 마을로'); spawn = k.m(9.8, 11.2); k.light(15.0, 7.6)
     # 9 불빛 닮은 것들
     k.rm('s9', '불빛 닮은 것들', 38, 4, 52, 42, 'torn', 2, 14); k.link('u09', 's9', [(22, 26), (45, 26)], 5.0)
     for i, (x, y) in enumerate(((13, 13), (36, 12), (25, 22), (13, 29), (38, 29))):
@@ -524,7 +524,7 @@ def _crystal1(B):
     # 7 거울 결정의 방 → 더 깊은 틈
     k.rm('c7', '더 깊은 결정 틈', 14, -14, 38, 34, 'lean'); k.link('w67', 'c7', [(67, 4), (47, 3)], 4.6); k.pile('nest', 'n', 18, 2.8); k.pile('crystal', 'w', 3.2, 18); k.light(21, 10); k.light(28, 24)
     k.f('x3', 'remains', 30.6, 11.6, '둥지 곁의 사냥꾼', '활은 부러졌고 화살통은 결정 알로 가득하다. 그는 사냥하러 온 게 아니라 무언가를 훔치러 왔다.')
-    k.go('c6'); k.rew('guardian', 'named', 9.0, 10.0, '둥지 지키미 무리'); k.go('c7'); k.lm.append(dict(id='down_crack', look='rift_crack', at=k.m(12.0, 24.0), r=2.2, h=0.4, solid=False, sealed=False, name='더 깊은 결정 틈')); k.exit('next_floor', 'rift_02_f2', 12.0, 24.0, '더 깊은 결정 틈', r=1.8, look='descent', back=(17.0, 25.6))
+    k.go('c6'); k.rew('guardian', 'named', 9.0, 10.0, '둥지 지키미 무리'); k.go('c7'); k.lm.append(dict(id='down_crack', look='rift_crack', at=k.m(12.0, 24.0), r=2.2, h=0.4, solid=False, sealed=False, name='더 깊은 결정 틈')); k.exit('next_floor', 'rift_02_f3', 12.0, 24.0, '더 깊은 결정 틈', r=1.8, look='descent', back=(17.0, 25.6))
     # 숨은 곁방
     k.rm('c8', '결정 알 둥지', 102, 24, 28, 24, 'lean', 1); k.link('w38', 'c8', [(110, 76), (114, 60), (116, 44)], 4.2); k.pile('nest', 'n', 13, 2.0); k.pile('nest', 'e', 25.6, 13); k.light(10, 10); k.rew('b1', 'rune_altar', 15.6, 13.0, '룬 제단')
     k.f('x4', 'remains', 7.0, 15.4, '식은 결정 틈의 야영 자리', '재가 된 모닥불, 그 곁에 누운 자리 둘. 하나는 비어 있다.')
@@ -533,7 +533,7 @@ def _crystal1(B):
 
 def _crystal2(B):
     k = Rift(B, 52); C = (90, 50)
-    k.rm('e0', '결정 틈 바닥', 0, 0, 26, 22, 'lean'); _slope(k, 8.0, 5.6, 'rift_02', '위층으로'); spawn = k.m(9.8, 11.4); k.light(15.4, 7.4)
+    k.rm('e0', '결정 틈 바닥', 0, 0, 26, 22, 'lean'); _slope(k, 8.0, 5.6, 'rift_02_f4', '갈비 굴로'); spawn = k.m(9.8, 11.4); k.light(15.4, 7.4)
     # 8 칼날이 자라는 땅
     k.rm('e8', '칼날이 자라는 땅', 36, -14, 60, 46, 'lean', 3, 14); k.link('v08', 'e8', [(22, 12), (43, 11)], 4.8)
     for r0, x in ((12, 16), (24, 30), (13, 44)):

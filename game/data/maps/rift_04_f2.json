@@ -6448,13 +6448,13 @@
   {
    "id": "deeper",
    "type": "exit",
-   "to": "rift_04_f3",
+   "to": "rift_04_f4",
    "at": [
     420.01,
     -347.89
    ],
    "r": 2.0,
-   "name": "세로 벌집으로",
+   "name": "빈 고치 굴로",
    "look": "descent"
   },
   {

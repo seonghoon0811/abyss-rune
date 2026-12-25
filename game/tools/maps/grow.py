@@ -19,7 +19,7 @@ NEAR = 3.2                    # 이보다 가까우면 한 덩어리
 AT_WALL = 4.0                 # 벽에서 이 안이면 벽까지의 거리를 지킨다
 
 #          k: 배율, way: 길 너비 배율, wave: 테두리를 흔드는 폭(m, 0 = 자로 그은 벽), keep: 크기를 바꾸지 않는 방, packs: 무리 수 배율,
-#          isle: 이 넓이마다 돌아 걷는 바위 기둥 하나, lit: 작은 심연의 안전한 빛을 무엇으로 더 세우나
+#          isle: 이 넓이마다 돌아 걷는 바위 기둥 하나, lit: 작은 심연의 안전한 빛을 무엇으로 더 세우나, open: 집 줄로 나누지 않는 광장, homes: 가라앉은 집을 앉힐 구역
 SIZE = {
     'under_01': dict(k=3.0, way=1.75, wave=2.4, isle=1700.0, keep=(), shafts=46.0),
     'dungeon_01': dict(k=1.35, way=1.2, wave=0, keep=()),
@@ -30,14 +30,20 @@ SIZE = {
     'dungeon_03_f2': dict(k=1.6, way=1.25, wave=0, keep=('BOSS',), packs=1.7),
     'rift_01': dict(k=2.1, way=1.45, wave=1.0, keep=(), packs=4.4, isle=1900.0, lit='crystal'),
     'rift_01_f2': dict(k=2.1, way=1.45, wave=1.0, keep=('BOSS',), packs=4.4, isle=1900.0, lit='crystal'),
+    'rift_01_f3': dict(k=2.1, way=1.45, wave=1.0, keep=(), packs=4.4, isle=1900.0, lit='crystal'),
+    'rift_01_f4': dict(k=2.1, way=1.45, wave=0.6, keep=(), homes=('w1', 'w2', 'w4', 'w7', 'w8'), packs=4.4, isle=1900.0, lit='crystal'),
     'rift_02': dict(k=2.1, way=1.45, wave=0.9, keep=(), packs=4.6, isle=1900.0, lit='crystal'),
     'rift_02_f2': dict(k=2.1, way=1.45, wave=0.9, keep=('BOSS',), packs=4.4, isle=1900.0, lit='crystal'),
+    'rift_02_f3': dict(k=2.1, way=1.45, wave=0.9, keep=(), packs=4.4, isle=1900.0, lit='crystal'),
+    'rift_02_f4': dict(k=2.1, way=1.45, wave=0.9, keep=(), packs=4.4, isle=1900.0, lit='crystal'),
     'rift_03': dict(k=1.55, way=1.2, wave=0, keep=(), packs=5.0, lit='house'),
-    'rift_03_f2': dict(k=1.5, way=1.2, wave=0, keep=(), packs=4.0, lit='house'),
+    'rift_03_f2': dict(k=1.5, way=1.2, wave=0, keep=(), open=('e8',), packs=4.0, lit='house'),
     'rift_03_f3': dict(k=1.5, way=1.2, wave=0, keep=('e16',), packs=5.0, lit='house'),
+    'rift_03_f4': dict(k=1.5, way=1.2, wave=0, keep=(), open=('e18',), packs=5.0, lit='house'),
     'rift_04': dict(k=1.55, way=1.25, wave=0.8, keep=(), packs=4.6, isle=1900.0, lit='conduit'),
     'rift_04_f2': dict(k=1.5, way=1.25, wave=0.8, keep=(), packs=4.4, isle=1900.0, lit='conduit'),
     'rift_04_f3': dict(k=1.55, way=1.25, wave=0.8, keep=('o16',), packs=5.0, isle=1900.0, lit='conduit'),
+    'rift_04_f4': dict(k=1.6, way=1.25, wave=0, keep=(), packs=5.0, isle=1900.0, lit='conduit'),
 }
 
 
@@ -281,7 +287,7 @@ def grow(m, maps):
     if S.get('shafts'):
         _shafts(m, S['shafts'], busy, rng)
     if S.get('lit'):
-        _lights(m, S['lit'], set(S['keep']), busy, rng)
+        _lights(m, S['lit'], set(S['keep']), busy, rng, S)
     print('  넓힘 %s: 걷는 땅 %d → %d㎡' % (m['id'], old.area, unary_union([shape(a) for a in m['areas']]).area))
 
 
@@ -351,7 +357,30 @@ def _lamp_at(m, kind, p):
     return at
 
 
-def _streets(m, room, rng):
+HOMES = ('uv_house_a', 'uv_house_c', 'uv_shack', 'uv_house_b', 'uv_street', 'uv_house_c', 'uv_house_a', 'uv_shack')
+
+
+def _homes(m, ids, room, rng):
+    """통째로 가라앉은 마을: 흙덩이째 내려앉은 집을 옛 골목 간격 그대로 앉힌다."""
+    from build_maps import circle, prop
+    s, n = math.sqrt(.5), rng.randrange(8)
+    zone = {a for z in m['zones'] if z['id'] in ids for a in z['areas']}
+    for a in [a for a in m['areas'] if a['id'] in zone and a['shape'] == 'poly']:
+        g = shape(a).buffer(-7.5).intersection(room)
+        x0, y0, x1, y1 = Polygon([((x - y) * s, (x + y) * s) for x, y in a['pts']]).bounds
+        for j in range(int((y1 - y0) / 21.0) + 1):
+            for i in range(int((x1 - x0) / 19.0) + 1):
+                x, y = x0 + 9 + i * 19.0 + (j % 2) * 8.0 + rng.uniform(-1.5, 1.5), y0 + 9 + j * 21.0 + rng.uniform(-1.5, 1.5)
+                p = Point((x + y) * s, (y - x) * s)
+                if not g.contains(p) or any(Point(q['at']).distance(p) < 15.0 for q in m['props'] if q['m'][:8] == 'uv_house'):
+                    continue
+                model = HOMES[n % len(HOMES)]
+                n += 1
+                m['props'].append(prop(model, _r2((p.x, p.y)), 45 + rng.uniform(-9, 9)))
+                m['blocks'].append(circle(_r2((p.x, p.y)), 4.6 if 'house' in model else 2.4, 'prop', h=3.0))
+
+
+def _streets(m, room, rng, open_):
     """잿불 삼킨 균열: 넓은 구역을 집 앞면이 늘어선 골목으로 나눈다. 두세 집마다 샛길이 나고, 줄마다 한두 집만 불이 켜져 있다."""
     s = math.sqrt(.5)
     zone = {a for z in m['zones'] for a in z['areas']}
@@ -359,7 +388,7 @@ def _streets(m, room, rng):
         scr = [((x - y) * s, (x + y) * s) for x, y in a['pts']]
         x0, x1, y0, y1 = min(p[0] for p in scr), max(p[0] for p in scr), min(p[1] for p in scr), max(p[1] for p in scr)
         rows = max(0, int((y1 - y0 - 14.0) / STREET))
-        for j in range(1, rows + 1):
+        for j in (1,) if a['id'] in open_ else range(1, rows + 1):                # 광장은 맨 윗줄에만 집을 세우고 비운다
             left = []
             y, x, run, warm = y0 + (y1 - y0) * j / (rows + 1) + rng.uniform(-2, 2), x0 + rng.uniform(6, 15), rng.randint(2, 4), rng.randint(1, 4)
             while x < x1 - 6.0:
@@ -378,7 +407,7 @@ def _streets(m, room, rng):
                 run = run or rng.randint(2, 4)
 
 
-def _lights(m, kind, still, busy, rng):
+def _lights(m, kind, still, busy, rng, S):
     """넓어진 균열에 안전한 빛을 더 세운다: 빛에서 가장 먼 자리부터."""
     walk = unary_union([shape(a) for a in m['areas']]).buffer(.05)
     calm = unary_union([shape(a) for a in m['areas'] if a['id'] in still] + [Point(k['at']).buffer(24.0) for k in m['markers'] if k.get('reward') == 'boss']
@@ -386,7 +415,10 @@ def _lights(m, kind, still, busy, rng):
     room = walk.buffer(-6.5 if kind == 'house' else -5.0).difference(unary_union([shape(b) for b in m['blocks']]).buffer(4.5)).difference(busy.buffer(2.5)).difference(calm)
     first = len([k for k in m['markers'] if k['type'] == 'light'])
     if kind == 'house':
-        _streets(m, room, rng)
+        _streets(m, room, rng, S.get('open', ()))
+        room = room.difference(unary_union([shape(b) for b in m['blocks']]).buffer(4.5))
+    if S.get('homes'):
+        _homes(m, S['homes'], room, rng)
         room = room.difference(unary_union([shape(b) for b in m['blocks']]).buffer(4.5))
     lit = [Point(k['at']) for k in m['markers'] if k['type'] in ('light', 'lamp', 'rest')]
     x0, y0, x1, y1 = walk.bounds
