@@ -18,6 +18,7 @@ const INK := Color(0.045, 0.04, 0.036)
 
 var view: WorldView
 var world: World
+var target: TargetFrame   ## 화면 위 적 이름과 체력 띠: 풍선이 가리지 않게 그 아래로 비켜선다
 var _line: Dictionary = {}
 var _a := 0.0
 var _out := false
@@ -120,6 +121,8 @@ func _bubble(head: Vector3, who: String, text: String, a: float, story: bool, pl
 	var pos := Vector2(tip.x - box.x * 0.5, tip.y - TAIL - 4.0 - box.y)
 	pos.x = clampf(pos.x, EDGE, maxf(size.x - EDGE - box.x, EDGE))
 	pos.y = clampf(pos.y, EDGE, maxf(size.y - BOTTOM - box.y, EDGE))
+	if target != null and target.engaged():
+		pos.y = below(Rect2(pos, box), target.get_rect())
 	var r := Rect2(pos, box)
 	shown = r
 	var bg := Color(INK, (0.62 if plain else 0.86) * a)
@@ -149,6 +152,11 @@ func _bubble(head: Vector3, who: String, text: String, a: float, story: bool, pl
 		y += lh
 		draw_string(f, Vector2(r.position.x + PAD.x, y - lh * 0.24), l, HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
 			Color(0.8, 0.78, 0.74, a) if plain else Color(0.95, 0.91, 0.84, a))
+
+
+## 풍선 r이 띠 bar에 걸리면 띠 아래로 내린 세로 자리, 아니면 제자리.
+static func below(r: Rect2, bar: Rect2) -> float:
+	return bar.end.y + 6.0 if r.intersects(bar) else r.position.y
 
 
 ## 모서리를 그을려 뜯은 듯 조금씩 들쭉날쭉한 바탕(같은 말이면 늘 같은 모양).

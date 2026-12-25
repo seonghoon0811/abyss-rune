@@ -395,6 +395,7 @@ func setup(version: String, _stage: String, world: World) -> void:
 	speech = Speech.new()
 	add_child(speech)
 	speech.setup(world)
+	speech.target = target
 
 	world_map = WorldMap.new()
 	add_child(world_map)
