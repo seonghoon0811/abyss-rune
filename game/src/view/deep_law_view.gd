@@ -11,6 +11,7 @@ const OWNER := -7000                 ## 예고 그림 주인 번호(적 id와 �
 
 var fx: CombatFx
 var vfx: VfxKit
+var rune_fx: RuneFx            ## 황혼 불(WorldView가 넣음)
 var views: Dictionary = {}           ## 적 id → EnemyView(WorldView의 것)
 var clips: Array = []                ## 그림자가 따라 할 평타 동작(ActorView.COMBO_CLIPS)
 var _seen: Array[Dictionary] = []    ## 벽 너머로 비치는 적의 몸 {id, mi, t}
@@ -71,7 +72,12 @@ func on_event(e: Dictionary) -> float:
 				var from: Vector2 = e["pos"]
 				var dir: Vector2 = e["dir"]
 				_act(from, dir)
-				fx.slash(_v3(from, 0.0), dir, 0, clampf(float(e["radius"]) + 0.6, 1.8, 4.5), 130.0, SHADE, 1.3)
+				var reach := clampf(float(e["radius"]) + 0.6, 1.8, 4.5)
+				if rune_fx != null and rune_fx.solid():   # 흰 부채꼴 대신 칼이 지나간 길을 따라 타오르는 황혼 불(연기 +3)
+					rune_fx.volume(RuneFx.Vol.BLADE, _v3(from, 0.0), Vector3(dir.x, 0, dir.y), Vector3(reach * 1.2, 1.7, reach * 1.2), 0.42, 0.6, 3.5, deg_to_rad(130.0), reach)
+					rune_fx.light(_v3(from + dir * reach * 0.5, 0.9), SHADE, 2.0, reach + 2.0, 0.35)
+				else:
+					fx.slash(_v3(from, 0.0), dir, 0, reach, 130.0, SHADE, 1.3)
 		&"law_shadow_kept":
 			vfx.sparks(_v3(e["pos"], 0.3), Vector3.UP, SHADE, 16, 3.0, 70.0, 0.9, 0.4)
 		&"law_pour":

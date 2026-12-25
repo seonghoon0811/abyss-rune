@@ -17,6 +17,10 @@ var sh: ShieldFx
 var _used: Dictionary = {}     ## 종류 → 요즘 그린 때
 var _turn := 0
 var _fire: Dictionary = {}     ## 숨등을 부은 뒤 몸을 따라다니는 불
+var _scar := 0.0               ## 처치 폭발이 다시 땅에 자국을 남길 수 있을 때까지(초)
+var _scar_turn := false
+var _waves: Array[Dictionary] = []   ## 밀려 나가는 물결
+var _gales: Dictionary = {}    ## 회오리 id → 그림
 
 
 func _init(shield: ShieldFx) -> void:
@@ -69,6 +73,12 @@ func on_event(e: Dictionary) -> bool:
 			_dodge_storm(_v3(e["from"]), _v3(e["to"]), e["ids"])
 		&"tree_fire":
 			_fire_on(float(e["r"]), float(e["time"]), str(e.get("elem", "")))
+		&"tree_wave":
+			_wave_on(e)
+		&"tree_gale":
+			_gale_on(int(e["id"]), _v3(e["pos"]), float(e["r"]), float(e["t"]))
+		&"tree_gale_end":
+			_gale_off(int(e["id"]))
 		&"tree_cheat":
 			_show("endure", 1.0)
 			for k in 5:
@@ -97,6 +107,11 @@ func on_event(e: Dictionary) -> bool:
 
 # ------------------------------------------------------------------ 처치 폭발(폭발의 룬)
 
+## 자동 룬 「파열」도 같은 몫(0.5초에 넷까지만 다 그림) 안에서 그린다.
+func burst(at: Vector3, r: float) -> void:
+	_burst(at, r, 1, true)
+
+
 ## 쓰러진 몸이 속에서부터 터진다. 셋이 번갈아 다르게: 위로 솟음 / 양옆으로 찢어짐 / 땅이 갈라지며 뿜음.
 func _burst(at: Vector3, r: float, tier: int, chain: bool) -> void:
 	var n := _count("burst")
@@ -121,9 +136,13 @@ func _burst(at: Vector3, r: float, tier: int, chain: bool) -> void:
 				rune.volume(RuneFx.Vol.JET, at + o * r * 0.32, o, Vector3(r * 0.5, 1.7, r * 0.3) * k, 0.48, 1.0, 0.4)
 		_:
 			rune.volume(RuneFx.Vol.RIFT, at, side.rotated(Vector3.UP, _r(-0.5, 0.5)), Vector3(r * 0.7, 2.3, 0.9) * k, 0.5, 1.0, 0.4)
-	if n <= 2:   # 터질 때마다 금을 남기면 무리 싸움 바닥이 그물이 된다
-		path.shatter(at, r * 0.72 * k, 4, 0.1, 1.5, EMBER, _r(0.0, TAU))
-		rune.relic.press("burst", at, r * 0.32, 1.8)
+	if _scar <= 0.0:   # 터질 때마다 금과 룬 자국을 남기면 겹쳐서 그물·물결무늬가 된다 → 한 무리에 한 번, 둘 가운데 하나만
+		_scar = 1.3
+		_scar_turn = not _scar_turn
+		if _scar_turn:
+			path.shatter(at, r * 0.5 * k, 4, 0.1, 1.2, EMBER, _r(0.0, TAU))
+		else:
+			rune.relic.press("burst", at, r * 0.26, 1.4)
 	sh._dust(at, 1, out)
 	rune.light(at + Vector3(0, 1.0, 0), EMBER, 6.5 * k, r + 3.0, 0.3)
 	rune._shake(0.09 if chain else 0.14)
@@ -241,6 +260,9 @@ func _fire_on(r: float, time: float, elem: String) -> void:
 
 
 func tick(dt: float) -> void:
+	_scar -= dt
+	_tick_waves(dt)
+	_tick_gales(dt)
 	if _fire.is_empty():
 		return
 	_fire["left"] = float(_fire["left"]) - dt
@@ -266,6 +288,11 @@ func clear() -> void:
 		rune._vol_end(int(_fire["vol"]), 0.05)
 	_fire.clear()
 	_used.clear()
+	for v in _waves:
+		rune._vol_end(int(v["vol"]), 0.05)
+	_waves.clear()
+	for id: int in _gales.keys():
+		_gale_off(id)
 
 
 ## 휩쓰는 기세: 발밑의 흙이 몸을 감고 돌며 일어난다.
@@ -303,6 +330,143 @@ func _color(at: Vector3, r: float, elem: String) -> void:
 	else:
 		rune.volume(RuneFx.Vol.BURST, at, Vector3.RIGHT, Vector3(r * 0.42, 1.4, r * 0.42), 0.4, 0.9, 0.3)
 	sh._rocks(at, Vector3.ZERO, 2, 5.0, 0.13, 0.3)
+
+
+# ------------------------------------------------------------------ 휩쓸기의 물결 · 질풍의 회오리
+
+## 물결: 땅거죽이 한 줄로 일어서 달려 나간다. 앞줄은 솟았다 눕는 바위, 그 뒤로 먼지와 부스러기, 바위 밑에서만 불빛이 샌다.
+func _wave_on(e: Dictionary) -> void:
+	var d := _v3(e["dir"]).normalized()
+	_waves.append({"from": _v3(e["pos"]), "d2": e["dir"], "d": d, "side": d.cross(Vector3.UP), "w": float(e["w"]), "len": float(e["len"]), "speed": float(e["speed"]),
+		"at": 0.0, "row": 1.7, "n": int(e.get("n", 1)), "k": 0, "seen": false,
+		"vol": rune.volume(RuneFx.Vol.WALL, _v3(e["pos"]), d, Vector3(2.0, 1.5, float(e["w"]) * 0.6), 1.0, 2.04, 0.75, 0.0, 0.0, true)})
+	if int(e.get("i", 0)) == 0:
+		rune._shake(0.2)
+		rune.light(_v3(e["pos"]) + d * 1.5 + Vector3(0, 0.8, 0), EMBER, 4.5, 6.0, 0.35)
+
+
+## 규칙이 셈하는 물결 앞자리(벽에 막히면 먼저 사라진다). 규칙 쪽에 없으면 -1.
+func _wave_at(v: Dictionary) -> float:
+	for q: Dictionary in rune.world.tree._waves:
+		if (q["dir"] as Vector2).is_equal_approx(v["d2"]) and _v3(q["from"]).is_equal_approx(v["from"]):
+			return float(q["at"])
+	return -1.0
+
+
+func _tick_waves(dt: float) -> void:
+	var i := 0
+	while i < _waves.size():
+		var v := _waves[i]
+		var now := _wave_at(v)
+		if now >= 0.0:
+			v["seen"] = true
+			v["at"] = now
+		else:
+			v["at"] = float(v["at"]) + float(v["speed"]) * dt
+		while float(v["row"]) <= float(v["at"]) and float(v["row"]) < float(v["len"]):
+			_wave_row(v, float(v["row"]))
+			v["row"] = float(v["row"]) + (1.15 if rune.quality > 0 else 2.0)
+		rune.vol_move(int(v["vol"]), (v["from"] as Vector3) + (v["d"] as Vector3) * maxf(float(v["at"]) - 1.9, 0.3), v["d"])
+		if (bool(v["seen"]) and now < 0.0) or float(v["at"]) >= float(v["len"]):
+			rune._vol_end(int(v["vol"]), 0.4)
+			_waves.remove_at(i)
+		else:
+			i += 1
+
+
+func _wave_row(v: Dictionary, f: float) -> void:
+	var d: Vector3 = v["d"]
+	var side: Vector3 = v["side"]
+	var w := float(v["w"])
+	var u := f / float(v["len"])
+	var c: Vector3 = (v["from"] as Vector3) + d * f
+	v["k"] = int(v["k"]) + 1
+	var many := int(v["n"]) > 1
+	var stones := (5 if not many else 3) if rune.quality > 0 else 2
+	for j in stones:   # 줄마다 자리를 엇갈려 반듯한 벽으로 보이지 않게
+		var o := (float(j) + 0.5 + _r(-0.3, 0.3)) / stones - 0.5
+		var bow := (0.25 - o * o) * 1.4   # 가운데가 앞선다
+		var p := c + side * o * w + d * (bow + _r(-0.5, 0.5))
+		var tall := _r(0.7, 1.7) * (1.0 - 0.4 * u) * (1.2 - absf(o))
+		var s := Vector3(_r(1.2, 2.3), tall, _r(0.9, 1.5))
+		var tilt := _r(0.35, 0.9)   # 앞으로 숙인 채 밀려 솟는다
+		var sway := side * _r(-0.55, 0.55)
+		sh.kit.add("crag", 0.42, func(t: float) -> Transform3D:
+			var up := 1.0 - pow(1.0 - clampf(t / 0.09, 0.0, 1.0), 2.0)
+			var down := smoothstep(0.17, 0.46, t)
+			var lean := (Vector3.UP + d * (tilt + 1.1 * down) + sway).normalized()   # 솟았다가 가던 쪽으로 엎어진다
+			return PlateKit.face(p + Vector3(0, tall * (0.35 * up - 0.7 * down) - 0.15, 0), (sway * 0.8 - d).normalized(), s, lean), 0.55, 0.02, 0.12)
+	for j in 3 if rune.quality > 0 else 1:
+		var p2 := c + side * _r(-0.5, 0.5) * w
+		sh._rocks(p2, d, 1, 8.0 * (1.0 - 0.4 * u), 0.15, 0.25)
+		sh._dust(p2, 1, d, 1.4)
+		rune.fling(p2 + Vector3(0, 0.1, 0), d * _r(5.0, 10.0) + Vector3(0, _r(0.8, 3.0), 0), _r(0.04, 0.08), _r(0.25, 0.5), Color(1.0, 0.45, 0.12, 1.4), 10.0, 1.4, 0.04)
+	if int(v["k"]) % 3 == 1:   # 바위 밑에서 새는 숯불 빛. 불길은 없다
+		rune.light(c + Vector3(0, 0.5, 0), EMBER, 2.0, 4.0, 0.35)
+	if not many and int(v["k"]) % 4 == 2:
+		var q := c + side * _r(-0.25, 0.25) * w
+		path.rift(path._line(q - d * 0.9 - side * _r(-0.6, 0.6), q + d * 0.9 + side * _r(-0.6, 0.6), 0.2), 0.09, 0.05, 1.0, EMBER)
+
+
+## 회오리: 재와 흙을 빨아올리는 흙바람. 돌이 함께 말려 돌고, 불티는 드문드문.
+func _gale_on(id: int, at: Vector3, r: float, time: float) -> void:
+	_gale_off(id)
+	_gales[id] = {"pos": at, "r": r, "left": time + 0.3, "acc": 0.0, "lamp": 0.0, "a": _r(0.0, TAU),
+		"vol": rune.volume(RuneFx.Vol.TORNADO, at, Vector3.RIGHT, Vector3(r * 1.05, 4.4, r * 1.05), 1.0, 2.055, 1.6, 0.0, 0.0, true), "stones": []}
+	var g: Dictionary = _gales[id]
+	for k in 9 if rune.quality > 0 else 4:   # 바람에 말려 도는 돌: 높을수록 넓게
+		var h := _r(0.3, 2.6)
+		var far := r * (0.35 + 0.22 * h)
+		var a0 := TAU * k / 9.0 + _r(-0.3, 0.3)
+		var w := _r(5.0, 7.0)
+		var size := _r(0.4, 0.85)
+		var ax := Vector3(_r(-1, 1), _r(-1, 1), _r(-1, 1)).normalized()
+		(g["stones"] as Array).append(sh.kit.add("crag", -1.0, func(t: float) -> Transform3D:
+			var up := smoothstep(0.0, 0.4, t)
+			return Transform3D(Basis(ax, 6.0 * t).scaled(Vector3(1.0, 1.4, 1.1) * size),
+				(g["pos"] as Vector3) + PathFx._flat_at(a0 - w * t) * far * up + Vector3(0, h * up + 0.15 * sin(t * 5.0 + a0), 0)), 0.5, 0.06))
+	for k in 8:
+		var o := PathFx._flat_at(TAU * k / 8.0)
+		sh._dust(at + o * r * 0.6, 1, o.cross(Vector3.UP), 1.5)
+	sh._rocks(at, Vector3.ZERO, 4, 6.0, 0.16, 0.2)
+
+
+func _gale_off(id: int) -> void:
+	if _gales.has(id):
+		rune._vol_end(int(_gales[id]["vol"]), 0.45)
+		for st: Variant in _gales[id]["stones"]:
+			sh.kit.finish(st, 0.25)
+		_gales.erase(id)
+
+
+func _tick_gales(dt: float) -> void:
+	for id: int in _gales.keys():
+		var g: Dictionary = _gales[id]
+		g["left"] = float(g["left"]) - dt
+		if float(g["left"]) <= 0.0:   # 끝났다는 사건을 놓쳤을 때
+			_gale_off(id)
+			continue
+		for q: Dictionary in rune.world.tree.gales:
+			if int(q["id"]) == id:
+				g["pos"] = _v3(q["pos"])
+		var at: Vector3 = g["pos"]
+		var r := float(g["r"])
+		rune.vol_move(int(g["vol"]), at)
+		g["acc"] = float(g["acc"]) + dt * (34.0 if rune.quality > 0 else 12.0)
+		while float(g["acc"]) > 1.0:   # 둘레의 재·부스러기가 돌며 빨려 오른다
+			g["acc"] = float(g["acc"]) - 1.0
+			g["a"] = float(g["a"]) + 2.4
+			var o := PathFx._flat_at(float(g["a"]))
+			var h := _r(0.1, 1.6)
+			var hot := _r(0.0, 1.0) < 0.35
+			rune.fling(at + o * r * _r(0.45, 1.0) + Vector3(0, h, 0), o.cross(Vector3.UP) * _r(6.0, 9.0) - o * 3.0 + Vector3(0, _r(2.0, 4.5), 0), _r(0.05, 0.1), _r(0.3, 0.55),
+				Color(1.0, 0.45, 0.12, 1.7) if hot else Color(0.5, 0.42, 0.33, 0.8), -1.0, 0.6, 0.045)
+		g["lamp"] = float(g["lamp"]) - dt
+		if float(g["lamp"]) <= 0.0:
+			g["lamp"] = 0.3
+			sh._dust(at + rune._flat() * r * 0.5, 1, rune._flat(), 1.5)
+			sh._rocks(at + rune._flat() * r * 0.6, Vector3.ZERO, 1, 5.0, 0.13, 0.1)
+			rune.light(at + Vector3(0, 1.3, 0), EMBER, 1.2, r + 1.5, 0.6, 0.2)
 
 
 # ------------------------------------------------------------------ 함께 쓰는 것

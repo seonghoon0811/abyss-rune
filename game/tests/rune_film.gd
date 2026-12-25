@@ -237,6 +237,14 @@ func _lantern(stand: Vector2, ahead: Vector2, f: PackedStringArray) -> void:
 			ev.append({"kind": &"tree_dodge_cut", "at": 0.0, "from": stand, "to": to, "w": 3.0, "hits": 1})
 		"tree_dodge_storm":
 			ev.append({"kind": &"tree_dodge_storm", "at": 0.0, "from": stand, "to": to, "ids": ids})
+		"tree_wave":   # 규칙째로(앞자리를 규칙이 셈한다): 변화 칸 = -three면 세 갈래
+			_world.player.growth.lantern.gain("sweep")
+			_world.player.growth.lantern.lit["sweep"] = 3 if f[2] == "-three" else 1
+			_world.player.growth.tree_dirty()
+			_world.tree.wave(ahead)
+		"tree_gale":
+			var nd: Dictionary = (pl.growth.tree_cfg.get("nodes", {}) as Dictionary).get("str.spree", {})
+			_world.tree._gale(nd, spots[0])
 		_:
 			ev.append({"kind": StringName(f[1]), "at": 0.0, "pos": spots[0] if f[1] in ["tree_shock", "tree_linger", "tree_color"] else pl.pos, "key": &"skill_w",
 				"r": {"tree_shock": 3.5, "tree_empty": 8.0, "tree_push": 4.0, "tree_fire": 5.0, "tree_linger": 3.0, "tree_color": 2.6}.get(f[1], 3.0),

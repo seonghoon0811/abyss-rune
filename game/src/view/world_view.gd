@@ -175,6 +175,7 @@ func setup(w: World) -> void:
 	law_view = DeepLawView.new()
 	law_view.fx = fx
 	law_view.vfx = vfx
+	law_view.rune_fx = rune_fx
 	law_view.views = _enemy_views
 	law_view.clips = ActorView.COMBO_CLIPS
 	add_child(law_view)
