@@ -32,7 +32,7 @@ HIT = {
     "pm_fall": [1.0, 3.0], "pm_lash3": [0.85, 1.25, 1.78], "pm_roar": [1.05], "pb_chain": [1.2], "pb_lash3": [0.85, 1.25, 1.78], "pb_smash": [1.1], "pb_whistle": [1.3],
     "px_line": [1.2], "px_candle": [1.3, 1.8, 2.3], "px_pray": [1.8], "po_pot": [1.7, 2.45], "po_rake": [0.95, 1.7], "po_three": [1.4], "po_two": [3.6],
     # 던전과 균열 깊은 곳의 넷(tools/anim/own_clips_c.gd)
-    "qt_pick": [1.0, 1.55, 2.4], "qt_dig": [1.05, 1.95], "qt_shove": [0.95, 1.75], "qt_hear": [1.4, 1.85, 2.3, 2.75], "qu_fuse": [1.3], "qu_pocket": [1.7], "qu_wall": [1.55], "qu_ram": [0.95, 1.35, 2.0], "qd_ghost": [2.05], "qd_slam": [1.25], "qd_split": [2.85], "qd_rise": [2.1, 2.75], "qs_rope": [1.05, 1.9], "qs_turn": [1.0, 1.8], "qs_line": [1.35, 2.25], "qs_call": [1.2], "qs_bells": [1.05, 3.2], "qs_lamp": [1.6, 2.2],
+    "qt_pick": [1.0, 1.55, 2.4], "qt_dig": [1.05, 1.95], "qt_shove": [0.95, 1.75], "qt_hear": [2.0, 2.6, 3.2, 3.8], "qu_fuse": [1.3], "qu_pocket": [1.7], "qu_wall": [1.55], "qu_ram": [0.95, 1.35, 2.0], "qd_ghost": [2.05], "qd_slam": [1.25], "qd_split": [2.85], "qd_rise": [2.1, 2.75], "qs_rope": [1.05, 1.9], "qs_turn": [1.0, 1.8], "qs_line": [1.35, 2.25], "qs_call": [1.2], "qs_bells": [1.05, 3.2], "qs_lamp": [1.6, 2.2],
     # 떠도는 사람 아홉(tools/anim/own_clips_b.gd)
     "qp_ask": [1.2, 2.0], "qp_bar": [1.1, 1.9], "qp_shut": [1.5], "qh_dust": [1.0, 1.8], "qh_debt": [1.15, 1.5, 1.85], "qh_spike": [0.85, 1.2, 1.55, 2.15], "qc_swing": [1.2, 2.05], "qc_drop": [1.3], "qc_fall": [1.5],
     "qi_write": [1.0, 1.55, 2.2], "qi_ink": [1.2], "qi_strike": [0.95, 1.85], "qa_rake": [1.0, 1.7], "qa_pour": [1.2, 1.4, 1.6, 1.8], "qa_stoke": [1.15, 1.5, 1.85], "qm_two": [1.15, 1.95], "qm_wheel": [0.95], "qm_golf": [1.65],
@@ -270,7 +270,7 @@ def manner(foe):
 
 
 # 여기 MANNER에 없는 이의 규칙이 만드는 틈의 몸짓(EXTRA와 같다)
-LATE = {"bw_wind": {"wound": "nz_wound"}}
+LATE = {"bw_wind": {"wound": "nz_wound"}, "mn_tol": {"hush": "qt_hush"}}
 
 
 def pressed(p):

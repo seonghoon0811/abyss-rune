@@ -1053,6 +1053,13 @@ func on_events(list: Array[Dictionary]) -> void:
 							var hv: EnemyView = _enemy_views.get(int(e["id"]))
 							if hv != null:
 								hv.note("짐을 피해 비틀거림", BalesView.WARM)
+			&"ear_listen", &"ear_miss", &"ear_fooled":   # 벽에 귀를 댄 톨
+				var ev: EnemyView = _enemy_views.get(int(e["id"]))
+				if ev != null:
+					if e["kind"] == &"ear_miss":
+						ev.note("발소리를 놓침", Color(0.93, 0.80, 0.58))
+					else:
+						ev.bark(str(e["text"]), Color(0.93, 0.84, 0.70), false)
 			&"ticket_given", &"ticket_call":   # 제7호의 대기 번호
 				var nv: EnemyView = _enemy_views.get(int(e["id"]))
 				if nv != null:

@@ -1,7 +1,7 @@
 {
   "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
-  "count": 1862,
-  "files": 6819,
+  "count": 1864,
+  "files": 6825,
   "sounds": {
     "amb/bed/abbey": {
       "files": [
@@ -31027,6 +31027,38 @@
       "dist": 60,
       "cat": "impact",
       "desc": "제7호가 줄을 끊고 빗장을 내리찍음"
+    },
+    "boss/rule_ear_knock": {
+      "files": [
+        "res://assets/audio/boss/rule_ear_knock/0.ogg",
+        "res://assets/audio/boss/rule_ear_knock/1.ogg",
+        "res://assets/audio/boss/rule_ear_knock/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "벽 너머에서 돌을 두드리는 소리 셋"
+    },
+    "boss/rule_ear_answer": {
+      "files": [
+        "res://assets/audio/boss/rule_ear_answer/0.ogg",
+        "res://assets/audio/boss/rule_ear_answer/1.ogg",
+        "res://assets/audio/boss/rule_ear_answer/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "톨이 땅을 두드리자 안에서 대답이 옴"
     }
   }
 }

@@ -27,6 +27,8 @@ extends RefCounted
 ##    한 싸움에 max번. 절반 아래에서는 문서함이 넘어져 더는 지킬 것이 없다.
 ##  공방의 파수병 제7호(vt_seven, ticket): 대기 번호 — 싸움이 시작될 때 번호 하나를 받는다. 번호 부르기(move)에서는 둘레에 번호판 셋이 올라오고,
 ##    제 번호판 near 안에 서 있으면 내리찍기가 비켜 간다. 자리는 부를 때마다 섞인다.
+##  곡괭이를 놓지 못한 톨(mn_tol, ear): 듣는 귀 — 귀를 댄 동안(move) 발소리가 나는 자리에 바위를 떨어뜨린다. 멈춰 서면(판정의 ear초)
+##    못 듣고 제 등 너머를 무너뜨린다. 한 번에 need번 못 들으면 그쪽에 귀를 대고 t초 엎드려 있어 등이 빈다.
 
 var _w: World
 var foe: Enemy = null                ## 지금 싸우는 규칙 가진 적
@@ -156,6 +158,8 @@ func tick(dt: float) -> void:
 		_tick_rope(cfg["rope"], dt)
 	if cfg.has("wait"):
 		_tick_wait(cfg["wait"])
+	if cfg.has("ear"):
+		_tick_ear(cfg["ear"])
 	if cfg.has("doors"):
 		_tick_doors(cfg["doors"], dt)
 	if cfg.has("case"):
@@ -339,6 +343,23 @@ func _tick_case(c: Dictionary, dt: float) -> void:
 	_hugs += 1
 	foe.facing = (box - foe.pos).angle()
 	foe._start_move(foe._move_def(str(c["move"])), _w)
+
+
+## 톨이 귀를 댔다: 듣기 시작할 때 한마디, 못 들을 때마다 알림, 끝까지 못 들었으면 두드리는 소리 쪽에 엎드린다.
+func _tick_ear(c: Dictionary) -> void:
+	var on := foe.state == Enemy.State.MOVE and str(foe.move.get("id", "")) == str(c["move"])
+	if on and not _busy:
+		lines = 0
+		var say: Array = c["say"]
+		_w.events.push(&"ear_listen", {"id": foe.id, "pos": foe.pos, "text": str(say[reads % say.size()])})
+		reads += 1
+	elif on and foe.unheard > lines:
+		lines = foe.unheard
+		_w.events.push(&"ear_miss", {"id": foe.id, "pos": foe.pos})
+	elif _busy and not on and foe.state == Enemy.State.CHASE and lines >= int(c["need"]):
+		_w.events.push(&"ear_fooled", {"id": foe.id, "pos": foe.pos, "text": str(c["found"])})
+		foe.daze("hush", float(c["t"]))
+	_busy = on
 
 
 ## 번호판 셋을 사람이 선 쪽에 부채꼴로 깐다. 어느 자리에 어느 번호가 오는지는 부를 때마다 다르다.

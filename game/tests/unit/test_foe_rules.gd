@@ -376,6 +376,23 @@ func test_only_my_number_is_spared() -> void:
 		eq(bool(hits[0]["landed"]), not mine, "제 번호 위에서만 안 맞는다")
 
 
+## 톨이 귀를 댄 동안: 뛰어다니면 발밑에 떨어지고, 멈춰 서면 못 듣고 제 등 너머를 무너뜨린 뒤 엎드린다.
+func test_tol_hears_only_footsteps() -> void:
+	for quiet: bool in [true, false]:
+		var w := _world("test_open")
+		var e := _named(w, "mn_tol", w.player.pos + Vector2(5.0, 0.0))
+		_run(w, 0.1)
+		e.state = Enemy.State.CHASE
+		e._start_move(e._move_def("tol_hear"), w)
+		var evs := _run(w, 4.9 * e.tempo, func() -> void: w.player._still_t = 1.0 if quiet else 0.0)
+		eq(_of(evs, &"ear_listen").size(), 1, "한마디")
+		var hits := _of(evs, &"boss_strike")
+		eq(hits.size(), 4, "바위 넷")
+		eq(_of(evs, &"ear_miss").size(), 4 if quiet else 0, "못 들은 수")
+		eq(_of(evs, &"ear_fooled").size(), 1 if quiet else 0, "멈춰 섰을 때만 속는다")
+		eq(e.state == Enemy.State.GROGGY and e.daze_why == "hush", quiet, "엎드린다")
+
+
 ## 기름칠하는 기계는 미끄러지다 벽에 막히면 박힌다. 다른 기술로는 안 박힌다.
 func test_grease_unit_wedges_in_a_wall() -> void:
 	var w := _world()

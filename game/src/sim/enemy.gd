@@ -199,6 +199,7 @@ var crew_t := 0.0                ## 따라 하는 동작이 남은 시간
 var crew_quiet := false          ## 손을 놓고 감독을 바라본다(감독이 혼자 남은 단계)
 var requests: Array = []         ## 이번 칸에 낸 기술 행동(부르기·순간이동 — World가 처리, g1.3.129)
 var _acted := 0                  ## 지금 기술에서 낸 행동 수(acts)
+const EAR_OFF := 3.4             ## 못 들었을 때 바위가 떨어지는 자리(등 뒤 m)
 const SPOT_GAP := 1.0            ## 흩뿌리는 판정끼리 원 사이에 남기는 틈(m, 몸 지름보다 넓게)
 var _spots: Array[Vector2] = []  ## 이번 기술이 이미 놓은 자리
 var _last_center := Vector2.ZERO ## 앞 판정 자리(on = prev)
@@ -221,6 +222,7 @@ var _aim_rate := 0.0
 var _spin := 0.0              ## 지금 도는 빠르기(라디안/초) — 붙고 풀리는 데 시간이 든다
 var _spun := -1.0             ## 마지막으로 돈 때(clock)
 var _clock := 0.0
+var unheard: int = 0             ## 이번 기술에서 발소리를 못 들어 엉뚱한 데 떨어뜨린 수(strike의 ear)
 var _sent: int = 0               ## 이번 기술에서 낸 판정 수
 var _leap_from := Vector2.ZERO
 var _leap_to := Vector2.ZERO
@@ -1547,6 +1549,7 @@ func _start_move(m: Dictionary, w: World) -> void:
 	resting = false
 	move_cd[str(m["id"])] = float(m.get("cd", 4.0))
 	_sent = 0
+	unheard = 0
 	_acted = 0
 	_prowl_side = 1.0 if w.rng.chance(0.5) else -1.0
 	_locked = false
@@ -1928,6 +1931,9 @@ func _order(st: Dictionary, pl: Player, rng: Rng = null) -> Dictionary:
 	var center := here + dir * float(st.get("at", 0.0)) + Vector2(-dir.y, dir.x) * float(st.get("side", 0.0))
 	if on == "player":
 		center = pl.pos + dir * float(st.get("at", 0.0)) + Vector2(-dir.y, dir.x) * float(st.get("side", 0.0))
+		if st.has("ear") and pl.quiet_for() >= float(st["ear"]):   # 귀를 댄 톨: 발소리가 안 나면 두드리는 소리 쪽(제 등 너머)이 무너진다
+			center = pos - (pl.pos - pos).normalized() * EAR_OFF
+			unheard += 1
 	elif on == "leap":
 		center = _leap_to
 	elif on == "prev":
