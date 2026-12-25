@@ -290,6 +290,7 @@ const BALANCE: Dictionary = {
 		"near_grown": "num:0..200",
 		"camp_calm_r": "num:0..400",
 		"camp_calm_max": "num:1..20",
+		"named_clear": "num:0..200",
 		"camp_calm_gap": "num:0..200",
 		"camp_calm_kinds": "list:str",
 		"named_hp": "num:>0",
