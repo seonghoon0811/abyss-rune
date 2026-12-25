@@ -201,7 +201,7 @@ func _run(id: String, cls: String, sd: int) -> void:
 		if str(st.get("done", "")) == "flag:c03_hot3":   # 도관 셋: 글판을 읽고 찬 것부터(지도에는 글판만 표시된다)
 			st = st.duplicate()
 			st["target"] = "c03_plate" if not w.inter.done.has("dungeon_03_f2/c03_plate") else ("c03_a" if not w.flags.has("c03_hot1") else ("c03_b" if not w.flags.has("c03_hot2") else "c03_c"))
-		if str(st.get("key", st.get("done", ""))).contains("&"):
+		if not str(st["target"]).begins_with("c03_"):   # 화살표가 가리키는 곳(여럿이면 남은 것, 지키는 무리가 있으면 무리 먼저)
 			st = st.duplicate()
 			st["target"] = w.quests.aim_of(st)
 		var goal := w.quests.spot(str(st["target"])) if to_map == w.map.id else FieldWalk.toward(w.map.id, pl.pos, to_map, Vector2.ZERO)

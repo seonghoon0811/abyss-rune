@@ -2173,6 +2173,7 @@ def main():
             room_sets.put(m, prop)
             stele_mix.put(m)
             tree_mix.put(m)
+            debris.hedge(m)
             pave.put(m)
         with open(os.path.join(OUT, m['id'] + '.json'), 'w', encoding='utf-8') as f:
             json.dump(m, f, ensure_ascii=False, indent=1)
