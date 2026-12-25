@@ -63,54 +63,7 @@ func test_abbey_has_all_named() -> void:
 	check(n["minor"] == 5 and n["named"] == 5 and n["mid"] == 3, "등급 %s" % n)
 
 
-## 싸우게 두면 저마다 기술을 섞어 쓰고, 중간 보스는 반 꺾이면 2단계 기술을 쓴다.
-## 모두를 넷으로 나눠 따로 돌린다(한 번에 돌리면 5분을 넘는다).
-func test_named_use_their_moves() -> void:
-	_use_moves(0)
-
-
-func test_named_use_their_moves_b() -> void:
-	_use_moves(1)
-
-
-func test_named_use_their_moves_c() -> void:
-	_use_moves(2)
-
-
-func test_named_use_their_moves_d() -> void:
-	_use_moves(3)
-
-
-func _use_moves(part: int) -> void:
-	var ids: Array = (default_data().section("named")["foes"] as Dictionary).keys()
-	for n in range(part, ids.size(), 4):
-		var nid: String = ids[n]
-		var w := _world("test_open")
-		var e := _place(w, nid, w.player.pos + Vector2(5, 0))
-		e.wake()
-		w.player.hp_max = 1e6   # 맨몸 레벨 1이라 중간 보스의 연타 한 번에 쓰러지면 싸움이 끊긴다(g1.3.638)
-		w.player.hp = 1e6
-		var used := {}
-		for half in 2:
-			for i in 60 * 45:
-				w.player.hp = w.player.hp_max
-				if i % 200 == 0:
-					w.player.place(e.pos + Vector2.from_angle(float(i)) * (2.0 if i / 200 % 2 == 1 else 4.0 + float(i / 400 % 3) * 2.0))   # 붙어 싸우는 때와 떨어진 때를 번갈아
-				w.step(PlayerCmd.new())
-				w.events.drain()
-				if e.state == Enemy.State.MOVE:
-					used[str(e.move["id"])] = true
-			if e.tier != "mid" and not _opens_late(nid):
-				break
-			e.hp = e.hp_max * 0.45
-		check(used.size() >= e.moves.size() - 1, "%s: 기술 %d 가운데 %d 씀 %s" % [nid, e.moves.size(), used.size(), used.keys()])
-		World.release_made()   # 네임드마다 세계 하나 — 놓지 않으면 한 시험에 수십 개가 쌓여 메모리 한도를 넘음
-
-
-## 체력이 절반이 되어야 처음 나오는 기술이 있는가(떠돌이의 넷째 기술이 그렇다, g1.3.801). 있으면 절반 뒤까지 봐야 다 쓰는지 안다.
-func _opens_late(nid: String) -> bool:
-	var ph: Array = ((default_data().section("named")["foes"][nid] as Dictionary).get("seq", {}) as Dictionary).get("phases", [])
-	return ph.size() > 1 and (ph[1] as Dictionary).has("open")
+# 저마다 기술을 섞어 쓰는지는 test_named_moves·_b·_c가 셋으로 나눠 본다(여기 있던 같은 시험 넷은 겹쳐서 뺌, g1.3.811).
 
 
 func test_horde_waves_and_reward() -> void:

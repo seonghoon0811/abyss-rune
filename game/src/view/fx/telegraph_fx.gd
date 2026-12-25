@@ -96,6 +96,7 @@ const BIT := {
 ## 휘두르기·내달리기의 땅 자국(boss.moves.*.mark) → 셰이더 번호. 적지 않은 기술은 그냥 쓸린 땅.
 const MARKS := {"blade": 1, "heavy": 2, "claw": 3, "chain": 4, "rope": 5}
 
+const KIN := 6   ## 한 장판이 알아 두는 겹친 장판 수(telegraph_top의 kin과 같게)
 var _slots: Array[Dictionary] = []   ## {mi, mat, on, t, life, hold, owner, beat, tick, ...}
 var _next := 0
 var _bits := {}                      ## 종류 → {mm, slot, seed, pos, size, yaw, next}
@@ -121,7 +122,7 @@ func _ready() -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.visible = false
 		add_child(mi)
-		_slots.append({"mi": mi, "mat": m, "on": false, "owner": -1})
+		_slots.append({"mi": mi, "mat": m, "on": false, "owner": -1, "id": i})
 	for k: String in BIT:
 		_bits[k] = _make_bits(k)
 	_make_motes()
@@ -262,7 +263,11 @@ func show_area(owner: int, at: Vector3, dir: Vector2, shape: String, reach: floa
 	m.set_shader_parameter(&"hot", row[1])
 	m.set_shader_parameter(&"core", row[2])
 	m.set_shader_parameter(&"soil", row[3])
-	m.set_shader_parameter(&"seed", _rng.randf_range(0.0, 20.0))
+	s["mode"] = int(row[0])
+	s["seed"] = _pool_seed(owner, s) if linger > 0.0 and kind == 0 else _rng.randf_range(0.0, 20.0)
+	m.set_shader_parameter(&"seed", s["seed"])
+	m.set_shader_parameter(&"kin_n", 0)
+	s["kin"] = []
 	m.set_shader_parameter(&"edge_w", 2.2 if Settings.enemy_outline else 1.0)
 	mi.custom_aabb = AABB(Vector3(off.x - ext.x, -0.1, off.y - ext.y), Vector3(ext.x * 2.0, 0.2, ext.y * 2.0))
 	mi.position = at + Vector3(0, LIFT, 0)
@@ -297,6 +302,47 @@ func show_area(owner: int, at: Vector3, dir: Vector2, shape: String, reach: floa
 	_push(s)
 	if str(row[4]) != "":
 		_spawn_bits(s, str(row[4]))
+
+
+## 같은 적이 이어 까는 장판은 무늬 자리도 같아야 겹친 데서 어긋나지 않는다.
+func _pool_seed(owner: int, me: Dictionary) -> float:
+	for s in _slots:
+		if s["id"] != me["id"] and s["on"] and int(s["owner"]) == owner and int(s["mode"]) == int(me["mode"]) and int(s["kind"]) == 0 and float(s["linger"]) > 0.0:
+			return s["seed"]
+	return _rng.randf_range(0.0, 20.0)
+
+
+## 남은 장판끼리 겹치면 한 웅덩이로 보이게 서로의 자리를 알린다(원을 포개 놓은 접시 무더기로 보였다, g1.3.811).
+func _join_pools() -> void:
+	var pools: Array[Dictionary] = []
+	var lying := {}
+	for s in _slots:
+		if s["on"] and int(s["kind"]) == 0 and float(s["linger"]) > 0.0 and float(s["end"]) < 0.0 \
+				and float(s["t"]) >= float(s["life"]) and float(s["t"]) < float(s["life"]) + float(s["linger"]):
+			pools.append(s)
+			lying[s["id"]] = true
+	for s in _slots:
+		if not s["on"] or int(s["kind"]) != 0 or float(s["linger"]) <= 0.0:
+			continue
+		var gens: Array[int] = []
+		var spots := PackedVector4Array()
+		if lying.has(s["id"]):
+			for q in pools:
+				var gap: Vector2 = (q["center"] as Vector2) - (s["center"] as Vector2)
+				if q["id"] == s["id"] or spots.size() >= KIN or int(q["owner"]) != int(s["owner"]) or int(q["mode"]) != int(s["mode"]) \
+						or gap.length() >= float(q["reach"]) + float(s["reach"]):
+					continue
+				var at := gap.rotated(-(s["dir"] as Vector2).angle())
+				spots.append(Vector4(at.x, at.y, float(q["reach"]), 0.0))
+				gens.append(int(q["id"]) * 100000 + int(q["gen"]))
+		if gens == s["kin"]:
+			continue
+		s["kin"] = gens
+		var n := spots.size()
+		spots.resize(KIN)
+		var m: ShaderMaterial = s["mat"]
+		m.set_shader_parameter(&"kin", spots)
+		m.set_shader_parameter(&"kin_n", n)
 
 
 ## 그 적의 예고·장판을 거둔다(죽음·끊김): 빛이 꺼지며 사라짐.
@@ -369,6 +415,7 @@ func _process(delta: float) -> void:
 		s["beat"] = maxf(float(s["beat"]) - delta * 4.0, 0.0)
 		_push(s)
 		_emit_motes(s, delta)
+	_join_pools()
 	_tick_bits()
 	_tick_motes(delta)
 

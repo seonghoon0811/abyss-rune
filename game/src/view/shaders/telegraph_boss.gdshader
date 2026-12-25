@@ -133,13 +133,20 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_di
 		glow = crest * (1.0 - foam) * (0.10 + 0.42 * surge);
 		heart = crest * n2 * surge * 0.22;
 	} else if (mode == 30) {
-		// 관뚜껑: 묻힌 관들이 줄지어 드러나고, 뚜껑이 저마다 비스듬히 밀려 열린다
-		vec2 cell = vec2(1.55, 0.80);
+		// 관뚜껑: 급히 묻은 관들이 드러나고, 뚜껑이 저마다 비스듬히 밀려 열린다. 크기·방향·자리를 흩뜨리고 빈 자리를 둔다(같은 크기로 줄 세우면 타일로 보인다, g1.3.810)
+		vec2 cell = vec2(1.72, 1.02);
 		vec2 q = lp / cell + vec2(seed * 0.1, 0.0);
-		q.x += step(1.0, mod(floor(q.y), 2.0)) * 0.5;
+		q.x += fract(sin(floor(q.y) * 45.3 + seed) * 17.7);
 		vec2 id = floor(q);
-		vec2 f = (fract(q) - 0.5) * cell;
 		float hs = fract(sin(dot(id, vec2(12.99, 78.23)) + seed) * 43.7);
+		float h2 = fract(hs * 57.3);
+		float h3 = fract(hs * 311.7);
+		float lay = (h2 - 0.5) * 0.62;            // 관째 틀어진 각
+		float grow = mix(1.25, 1.0, h3);         // 어린 관부터 큰 관까지
+		vec2 f = (fract(q) - 0.5) * cell + vec2(h3 - 0.5, h2 - 0.5) * vec2(0.20, 0.14);
+		f = vec2(f.x * cos(lay) + f.y * sin(lay), -f.x * sin(lay) + f.y * cos(lay)) * grow;
+		f.x *= h3 > 0.5 ? 1.0 : -1.0;             // 머리 둔 쪽도 제각각
+		f += step(0.80, fract(hs * 91.1)) * 9.0;  // 다섯에 하나는 빈 자리
 		float opened = smoothstep(0.1, 1.0, full * 1.3 - hs * 0.3);
 		float t = (hs - 0.5) * 0.45 * opened;
 		vec2 u = vec2(f.x * cos(t) + f.y * sin(t), -f.x * sin(t) + f.y * cos(t)) + vec2(0.0, (hs - 0.5) * 0.18 * opened);

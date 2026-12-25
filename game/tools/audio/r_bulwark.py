@@ -84,7 +84,7 @@ R = {
     "bw_count": ("리안 하나, 둘, 셋: 셋을 세며 쏘고 한 박자 쉬어 마지막", [(.2, "enemy/garrison_archer/vo_idle", .5, 0), (2.4, "enemy/garrison_archer/vo_attack", .7, 0)], [(0, BOW, 1, 0)]),
     "bw_nock": ("리안 발밑에 꽂기: 살 둘이 떨어져 박힘", [(.3, BOW, .8, 0)], [(0, "hit/arrow_stone", 1, 0)]),
     "lian_gap": ("리안 거리 벌리고 세 갈래: 물러서는 발 → 시위 셋이 한꺼번에", [(.3, "hero/land_stone", .7, 1)], [(0, BOW, 1, -1), (.02, BOW, .7, 1)]),
-    "capt_sweep": ("부관 창대 쓸기: 긴 창대가 낮게 쓸고 지나감", [(.2, VS + "attack", .4, 0)], [(-.3, SWING, 1, -4), (0, METAL, .5, -3)]),
+    "capt_sweep": ("부관 문짝 걷고 베기: 긴 칼이 낮게 베고 지나감", [(.2, VS + "attack", .4, 0)], [(-.3, SWING, 1, -4), (0, METAL, .5, -3)]),
     "order_fold": ("부관 명령서 접기: 종이 접히는 소리 → 두 줄이 모이고 한가운데로", [(.1, "world/record_read", .8, 1), (1.3, VS + "attack", .5, 0)], [(-.12, SWING, .7, 1), (0, STONE, .7, -1)]),
     "bw_call_up": ("부관 근무자 호출: 창대로 바닥을 두 번 → 방패 부딪히는 소리", [(.5, STONE, .9, -4), (.85, STONE, .9, -4)], [(0, VS + "spot", .9, 0), (.25, SHIELD, .6, 0), (.45, SHIELD, .6, 2)]),
     "halb_edge": ("파수장 방패 모서리 두 번: 쇠 모서리가 좌우로", [(.2, VS + "attack", .4, 1)], [(-.2, SWING, .7, -1), (0, SHIELD, .9, -2)]),
