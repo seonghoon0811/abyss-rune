@@ -200,7 +200,7 @@ func strike(o: Dictionary) -> bool:
 		# ── 공방 ──
 		"rune_beam":
 			if str(o["shape"]) == "line":   # 줄기는 몸에서 나온다(BodyFx) — 여기는 바닥에 녹아 남은 자국
-				_beam(at + fwd + Vector3(0, 0.08, 0), at + fwd * length + Vector3(0, 0.08, 0), 0.9, COL_RUNE, 0.0, 0.9, true)
+				_beam(at + fwd + Vector3(0, 0.08, 0), at + fwd * length + Vector3(0, 0.08, 0), 0.6, COL_RUNE, 0.0, 0.6, true)
 				if combat != null:
 					combat.fissure(at, at + fwd * length, 0.3)
 			else:
@@ -210,7 +210,7 @@ func strike(o: Dictionary) -> bool:
 					var way := fwd.rotated(Vector3.UP, half * [-0.55, 0.5, -0.1, -0.7, 0.68][i])
 					_pillar(at + way * length * (0.3 + 0.14 * float(i)), 0.34, 2.6, COL_RUNE, 0.3 + 0.04 * float(i))
 		"rune_cross":
-			_beam(at + Vector3(0, 0.08, 0), at + fwd * length + Vector3(0, 0.08, 0), 0.9, COL_RUNE, 0.0, 0.7, true)
+			_beam(at + Vector3(0, 0.08, 0), at + fwd * length + Vector3(0, 0.08, 0), 0.6, COL_RUNE, 0.0, 0.6, true)
 			for i in 5:   # 새긴 금에서 빛이 솟는다(g1.3.373)
 				_pillar(at + fwd * length * (0.16 + 0.19 * float(i)), 0.42, 3.4 - 0.3 * float(i), COL_RUNE, 0.34 + 0.05 * float(i))
 			if combat != null:
@@ -413,14 +413,11 @@ func _beam(a: Vector3, b: Vector3, width: float, col: Color, delay: float, life:
 	for k in (1 if flat_only else 2):
 		var mi := _glow_node(_quad, _beam_tex, col)
 		mi.position = mid
-		var basis := Basis(Vector3.UP, yaw)
+		# 두 판 모두 x가 길이, y가 너비다: 그림이 y로 옅어진다(g1.3.640). 눕힌 판만 거꾸로 놓여 옆이 칼로 자른 듯한 누런 널빤지로 보였다
+		mi.basis = Basis(Vector3.UP, yaw + PI * 0.5)
 		if k == 0:
-			basis = basis * Basis(Vector3.RIGHT, -PI * 0.5)   # 눕힘(판 앞 = 위)
-		mi.basis = basis
-		mi.scale = Vector3(width, (len if k == 0 else width * 1.4), (1.0 if k == 0 else len))
-		if k == 1:
-			mi.basis = Basis(Vector3.UP, yaw + PI * 0.5) * Basis.IDENTITY
-			mi.scale = Vector3(len, width * 1.4, 1.0)
+			mi.basis = mi.basis * Basis(Vector3.RIGHT, -PI * 0.5)   # 눕힘(판 앞 = 위)
+		mi.scale = Vector3(len, width if k == 0 else width * 1.4, 1.0)
 		add_child(mi)
 		_items.append({"node": mi, "kind": "beam", "t": 0.0, "life": delay + life, "delay": delay, "col": col,
 			"thin": delay > 0.0, "w": width, "flat": k == 0, "len": len})
@@ -705,10 +702,7 @@ func _tick(it: Dictionary, node: Node3D, t: float) -> void:
 				var fout3 := clampf((float(it["life"]) - t) / (float(it["life"]) - 0.06), 0.0, 1.0)
 				a3 = 1.6 * fin3 * fout3 * fout3
 				var w := float(it["w"]) * (1.0 + 0.6 * (1.0 - fout3))
-				if bool(it["flat"]):
-					node.scale = Vector3(w, float(it["len"]), 1.0)
-				else:
-					node.scale = Vector3(float(it["len"]), w * 1.4, 1.0)
+				node.scale = Vector3(float(it["len"]), w if bool(it["flat"]) else w * 1.4, 1.0)
 			mat3.albedo_color = Color(col3.r, col3.g, col3.b, a3)
 		"sigil":
 			var m4 := (node as MeshInstance3D).material_override as ShaderMaterial

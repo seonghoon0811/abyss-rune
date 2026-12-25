@@ -247,6 +247,19 @@ func test_named_keep_moving_between_attacks() -> void:
 
 
 ## 보스와 중간 보스 자리에는 보통 무리가 서지 않는다(g1.3.303·308): 끼어들면 몸짓과 예고가 묻힌다.
+## 사람 꼴의 이름 있는 적은 기술 속에서도 자리를 옮긴다(g1.3.641): 서서 하는 기술은 한 사람에 둘까지, 절반을 넘지 않는다.
+func test_named_step_inside_their_moves() -> void:
+	var d := default_data()
+	var moves: Dictionary = (d.section("boss")["moves"] as Dictionary).merged(d.section("named")["moves"], true)
+	var foes: Dictionary = d.section("named")["foes"]
+	for id: String in foes:
+		if id.begins_with("beast_"):
+			continue
+		var own: Array = foes[id]["moves"]
+		var still := own.filter(func(k: String) -> bool: return not (moves[k].has("path") or moves[k].has("lunges") or moves[k].has("leap")))
+		check(still.size() <= 2 and still.size() * 2 < own.size(), "%s: 서서 하는 기술 %s / %d" % [id, still, own.size()])
+
+
 func test_arenas_are_clear() -> void:
 	var seen := 0
 	for id: String in ["rift_01_f2", "rift_02_f2", "dungeon_03_f2", "monastery_01", "monastery_03", "bulwark_01", "bulwark_02"]:
