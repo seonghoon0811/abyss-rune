@@ -561,9 +561,6 @@ func _gale(a: Vector3, b: Vector3, k: float) -> void:
 ## 백 개의 그림자의 끝: 손가락 튕기는 순간 한 점으로 꽂힌 살들이 터진다.
 func _snap_burst(at: Vector3, r: float) -> void:
 	_pop(at, r, WIND, 1.3)
-	for k in 7:
-		var o := PathFx._flat_at(TAU * k / 7.0 + _r(-0.2, 0.2))
-		path.crack(at, o, r * _r(0.6, 1.0), 0.14, 2.4, Color(0.4, 0.66, 1.0))
 	for i in 24 if quality > 0 else 8:
 		var o := _flat()
 		rune.fling(at + o * r * _r(1.0, 1.6) + Vector3(0, _r(0.4, 2.2), 0), -o * _r(14.0, 24.0), _r(0.03, 0.07), 0.12, Color(WIND, 1.6), 0.0, 0.0, 0.1)
@@ -578,8 +575,6 @@ func _grenade_pop(at: Vector3, r: float, n: int) -> void:   # n 0·1·2 튄 차�
 	_pop(at, r, c, 0.85 + 0.22 * mini(n, 2))
 	if white:
 		rune.volume(RuneFx.Vol.BURST, at, Vector3.RIGHT, Vector3(r * 0.8, r * 0.95, r * 0.8), 0.6, 1.3, 0.8)
-	for k in 3 + n:
-		path.crack(at, _flat(), r * _r(0.4, 0.7), 0.1, 2.0, Color(1.0, 0.42, 0.1))
 
 
 # ------------------------------------------------------------------ 역천 강하
@@ -605,9 +600,7 @@ func _rain_hit(p: Vector3) -> void:
 
 
 func _land(at: Vector3, r: float) -> void:
-	for k in 6:
-		var o := PathFx._flat_at(TAU * k / 6.0 + _r(-0.2, 0.2))
-		path.crack(at, o, r * _r(0.6, 1.0), 0.13, 2.2, EvoFx.GOLD_RIFT)
+	path.shatter(at, r * 0.85, 5, 0.13, 2.2, EvoFx.GOLD_RIFT, _r(0.0, TAU))
 	rune.boom.shell(at, r * 0.5, WIND, 0.3, 0.1, 0.5, 0.35, 1.7, 0.9, 0.6)
 	evo._dust(at, 9, Vector3.ZERO, 1.3)
 	evo._rocks(at, 7, 5.0, GOLD, 0.2)
@@ -645,8 +638,7 @@ func _thorn_bloom(at: Vector3, r: float, k: float) -> void:
 		var d := sqrt(f)
 		_thorn(at + o * r * 0.86 * d, lerpf(2.1, 0.95, d) * _r(0.75, 1.2) * lerpf(0.8, 1.0, k), o.rotated(Vector3.UP, _r(-0.5, 0.5)), lerpf(0.12, 0.75, d),
 			_r(1.7, 2.2), 0.09 * d + _r(0.0, 0.03))
-	for k2 in 6:
-		path.crack(at, PathFx._flat_at(TAU * k2 / 6.0 + _r(-0.3, 0.3)), r * _r(0.6, 0.95), 0.12, 2.0, Color(0.3, 0.12, 0.5))
+	path.shatter(at, r * 0.85, 5, 0.12, 2.0, Color(0.3, 0.12, 0.5), _r(0.0, TAU))
 	evo._dust(at, 7, Vector3.ZERO, 1.2)
 	evo._rocks(at, 9, 5.5, VIOLET, 0.25)
 	rune.light(at + Vector3(0, 1.2, 0), Color(0.6, 0.38, 1.0), 2.6, r * 1.6, 0.35)
@@ -843,8 +835,7 @@ func _on(z: Dictionary) -> Dictionary:
 			rec["light"] = rune.light(at + Vector3(0, 2.4, 0), DAWN_L, 3.0, r * 1.6, 99.0, 0.15)
 			evo._dust(at, 10, Vector3.ZERO, 1.5)
 			evo._rocks(at, 8, 5.0, GOLD, 0.4)
-			for k in 7:
-				path.crack(at, PathFx._flat_at(TAU * k / 7.0 + _r(-0.2, 0.2)), r * _r(0.3, 0.55), 0.16, float(z["time"]), EvoFx.GOLD_RIFT)
+			path.shatter(at, r * 0.5, 6, 0.16, float(z["time"]), EvoFx.GOLD_RIFT, _r(0.0, TAU))
 			for s in 2:
 				_spit(s, Vector3.DOWN, 3.0)
 			rune._shake(0.4)
@@ -865,8 +856,7 @@ func _trap_on(rec: Dictionary, z: Dictionary) -> void:
 				var o := PathFx._flat_at(TAU * i / 7.0 + _r(-0.3, 0.3))
 				_thorn(at + o * _r(0.25, 0.7), _r(0.22, 0.42), o, 0.7, float(z["time"]), 0.12 + 0.03 * i, 0.5)
 			rec["thorns"] = [_thorn_i - 7, 7]
-			path.crack(at, _flat(), 1.0, 0.09, float(z["time"]), Color(0.5, 0.2, 0.9))
-			path.crack(at, _flat(), 0.8, 0.08, float(z["time"]), Color(0.5, 0.2, 0.9))
+			path.shatter(at, 0.9, 3, 0.08, float(z["time"]), Color(0.5, 0.2, 0.9), _r(0.0, TAU))
 			rec["light"] = rune.light(at + Vector3(0, 0.6, 0), Color(0.6, 0.36, 1.0), 1.6, 3.0, 99.0, 0.3)
 			evo._dust(at, 3)
 		"beoljip":   # 땅을 뚫고 들어간 뇌관: 돌이 벌어져 솟고 그 안에서 쇳물이 끓는다
@@ -1168,9 +1158,9 @@ func _off(rec: Dictionary) -> void:
 		for s in 2:
 			if _rig(s) != null:
 				_rig(s).hold_open = false
-	if rec.has("pit"):   # 터진 자리는 검게 굳는다
+	if rec.has("pit"):   # 터진 자리는 연기 밑에서 검게 굳어 부서진다
 		var pit: Dictionary = rec["pit"]
-		cannon._slabs.append({"n": pit["n"], "m": pit["m"], "t": 0.0})
+		cannon._slabs.append({"n": pit["n"], "m": pit["m"], "t": 0.0, "life": 0.7})
 	if rec.has("thorns"):   # 싹은 큰 가시에 묻힌다
 		for i in int(rec["thorns"][1]):
 			_thorns.set_instance_custom_data(posmod(int(rec["thorns"][0]) + i, N_THORN), Color(-99.0, 0.0, 0.0, 0.0))
