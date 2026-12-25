@@ -145,6 +145,12 @@ func _show_moves(only: PackedStringArray, out: Vector2) -> void:
 			e.pos = w.rules.pipes[i] + out * 3.4
 			e.manner.post = w.rules.pipes[i]
 			w.player.place(e.pos + out.orthogonal() * 4.0)
+		if e._move_def(id).has("douse") and not e._move_def(id).has("all"):   # 교단 사제장: 켜진 등 앞에 세워 둔다
+			var i := w.rules.altar_on.find(true)
+			if i >= 0:
+				out = (w.rules.hub - w.rules.altar[i]).normalized()
+				e.pos = w.rules.altar[i] + out * 2.6
+				e.manner.post = w.rules.altar[i]
 		if not w.nav.walkable(e.pos + out * 9.0):   # 방 안쪽을 보게 돌린다(예전엔 바닥 밖 허공에 세웠다)
 			out = (e.home - e.pos).normalized() if e.home.distance_to(e.pos) > 1.0 else -out
 		w.player.place(w.nav.nearest_walkable(e.pos + out * 4.2, 6.0))

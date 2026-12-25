@@ -4620,7 +4620,7 @@ func _resolve_order(eid: int, o: Dictionary) -> void:
 		events.push(&"boss_strike", {"id": eid, "o": o, "landed": false})
 		return
 	var dot_k := 1.0 - Gear.capped("dot_res", player.growth.gear("dot_res")) if o.has("lingering") else 1.0   # 지속 피해 감소(판 10): 남아서 태우는 자리만
-	var landed := order_hits(o, player.pos, player.radius) and player.take_hit(float(o["dmg"]) * in_k(enemy_by_id(eid)) * dot_k, foe_lv(eid), _hit_from(o, eid))
+	var landed := order_hits(o, player.pos, player.radius) and player.take_hit(float(o["dmg"]) * in_k(enemy_by_id(eid)) * dot_k * rules.blow_k(enemy_by_id(eid)), foe_lv(eid), _hit_from(o, eid))
 	events.push(&"boss_strike", {"id": eid, "o": o, "landed": landed})
 	rules.on_strike(enemy_by_id(eid), o)
 	laws.foe_struck(self, enemy_by_id(eid), o)

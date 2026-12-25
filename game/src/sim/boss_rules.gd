@@ -22,6 +22,9 @@ extends RefCounted
 ##  얼굴 없는 영주(fort_lord): 셈이 틀리면(cfg.loads) — 안마당에 덮개 씌운 짐 아홉이 둘러 있다. 그는 공격이 떨어질 때마다 하나씩 세고
 ##    여덟을 세면 다음은 반드시 「아홉」(땅이 짐이 놓인 쪽으로 갈라진다)이다. 짐을 치거나 몸으로 밀면 셈이 멎고, 그 짐을 노려보다 하나부터
 ##    다시 센다. 민 짐 쪽으로는 땅이 갈라지지 않지만, 둘째 단계에서 그 덮개가 열려 빛을 쏟는다.
+##  교단 사제장(shrine_priest): 등 하나에 그림자 하나(cfg.shade) — 성소의 등 넷. 그의 그림자는 가장 가까운 켜진 등의 반대쪽으로 눕고,
+##    그의 공격은 그림자 위에서만 제 세기다(빛 쪽 hit_lit배). 빛 쪽에서 치면 hurt_lit배, 그림자 위에서 치면 hurt_dark배. 꺼진 등은 곁에
+##    time초 머물면 켜진다. 다 꺼지면 온 바닥이 그림자다. 마지막 단계에는 등을 삼켜 제 가슴이 등이 된다: 그림자는 늘 그의 등 뒤.
 ##  수로의 포식자(aque_eater): 도관을 문다(cfg.pipes) — 싸움 자리에 빛이 흐르는 도관 다섯이 서 있다. 그는 차례가 오면 하나에 매달려 빛을
 ##    빨아먹는다. 다 빨면 그 도관은 꺼지고(그만큼 어두워진다) 그는 hot만큼 세진다. 매달린 동안 배가 비어 hurt배로 아프고, 최대 생명의
 ##    cut만큼 때리면 게워 내며 멈추고 꺼졌던 도관 하나가 돌아온다.
@@ -82,6 +85,14 @@ var pipe_i := -1                     ## 지금 물고 있는 도관
 var gulped := 0                      ## 삼키고 있는 도관 수
 var _drink_hp := 0.0                 ## 물기 시작할 때의 생명
 const PIPES := 5
+var altar: Array[Vector2] = []       ## 성소의 등(사제장)
+var altar_on: Array[bool] = []
+var shade_a := 0.0                   ## 그림자가 누운 각
+var swallowed := false               ## 마지막 등을 삼켰다
+var _light_i := -1                   ## 켜는 중인 등과 그동안 머문 시간
+var _light_t := 0.0
+var _doused := -1
+const ALTARS := 4
 var _w: World
 var _said_phase := 1
 var _done := false
@@ -121,6 +132,9 @@ func load_map(w: World) -> void:
 	pipes.clear()
 	for i in PIPES:
 		w.nav.set_gate("pipe_%d" % i, _leaf_shape(Vector2.ZERO), false)
+	altar.clear()
+	for i in ALTARS:
+		w.nav.set_gate("altar_%d" % i, _leaf_shape(Vector2.ZERO), false)
 	_reset()
 	for e: Enemy in w.enemies.duplicate():
 		post_crew(e)
@@ -148,6 +162,9 @@ func _reset() -> void:
 	_push_cd = 0.0
 	pipe_i = -1
 	gulped = 0
+	swallowed = false
+	_light_i = -1
+	_doused = -1
 	_glare = Vector2.INF
 	_w.nav.set_gate("leaf", _leaf_shape(Vector2.ZERO), false)
 	if center != Vector2.INF:
@@ -171,6 +188,8 @@ func post_crew(e: Enemy) -> void:
 		_set_loads(e, rules["loads"])
 	if rules.has("pipes"):
 		_set_pipes(e, rules["pipes"])
+	if rules.has("shade"):
+		_set_altar(e, rules["shade"])
 	if c.is_empty():
 		return
 	var vr := float(c["vein_r"])
@@ -606,6 +625,141 @@ func _leak(m: Dictionary) -> Dictionary:
 	return out
 
 
+# ------------------------------------------------------------------ 등 하나에 그림자 하나
+
+func _set_altar(e: Enemy, c: Dictionary) -> void:
+	hub = e.home
+	altar.clear()
+	altar_on.clear()
+	for i in ALTARS:
+		var d := Vector2.from_angle(TAU * (i + 0.5) / ALTARS)
+		var at := hub + d * float(c["at"])
+		for back in 8:
+			if _w.nav.walkable(at) and _w.nav.walkable(at + d * 1.2):
+				break
+			at -= d * 0.8
+		altar.append(at)
+		altar_on.append(true)
+		_w.nav.set_gate("altar_%d" % i, MapShape.make_circle(at, float(c["r"]), "altar", 2.4), true)
+	shade_a = e.facing + PI
+	_w.events.push(&"altar_set", {"id": e.id})
+
+
+func _set_lamp_of(i: int, on: bool, why: String) -> void:
+	altar_on[i] = on
+	_w.events.push(&"altar_lamp", {"i": i, "pos": altar[i], "on": on, "why": why})
+
+
+## 그 자리에 가장 가까운 켜진(on) 또는 꺼진 등.
+func altar_near(p: Vector2, on: bool) -> int:
+	var best := -1
+	for i in altar.size():
+		if altar_on[i] == on and (best < 0 or p.distance_squared_to(altar[i]) < p.distance_squared_to(altar[best])):
+			best = i
+	return best
+
+
+func all_dark() -> bool:
+	return not swallowed and not altar_on.has(true)
+
+
+## 그 자리가 사제장의 그림자 위인가.
+func in_shade(p: Vector2) -> bool:
+	if all_dark():
+		return true
+	var d := p - boss.pos
+	return d.length_squared() > 0.01 and absf(angle_difference(shade_a, d.angle())) < deg_to_rad(float(cfg["shade"]["half"]))
+
+
+## 이 보스의 공격이 지금 사람에게 들어가는 배(World._resolve_order).
+func blow_k(e: Enemy) -> float:
+	if e == null or e != boss or not cfg.has("shade"):
+		return 1.0
+	return 1.0 if in_shade(_w.player.pos) else float(cfg["shade"]["hit_lit"])
+
+
+## 끌 등으로 간다. 돌려줌 = 지금 시작할 기술(빈 사전 = 걸어가는 중).
+func go_douse(e: Enemy, m: Dictionary) -> Dictionary:
+	if not cfg.has("shade"):
+		return m
+	var i := altar.find(e.manner.post)
+	if i < 0 or not altar_on[i]:
+		i = altar_near(e.pos, true)
+	if i < 0 or swallowed:
+		return e._move_def(str(m["else"]))
+	if e.manner.post == altar[i] and e.pos.distance_to(altar[i]) < float(cfg["shade"]["reach"]) + 1.0:
+		return m
+	e.manner.post = altar[i]
+	e.manner.open(m)
+	return {}
+
+
+func _tick_shade(c: Dictionary, dt: float) -> void:
+	var goal := boss.facing + PI
+	if not swallowed:
+		var i := altar_near(boss.pos, true)
+		goal = (boss.pos - altar[i]).angle() if i >= 0 else shade_a
+	shade_a = rotate_toward(shade_a, goal, float(c["swing"]) * dt)
+	boss.shell_k = float(c["hurt_dark"]) if in_shade(_w.player.pos) else float(c["hurt_lit"])
+	var m := boss.move
+	if boss.state == Enemy.State.MOVE and m.has("douse") and _doused != boss.move_n and boss.state_t >= float(m["douse"]) * boss.tempo:
+		_doused = boss.move_n
+		_douse(c, bool(m.get("all", false)), bool(m.get("swallow", false)))
+	_relight_altar(c, dt)
+
+
+## 등을 끈다. 모두 끌 때도 사람이 곁에서 지키는 등 하나는 남는다. 삼킬 때는 남김없이.
+func _douse(c: Dictionary, all: bool, swallow: bool) -> void:
+	if not all:
+		var i := altar.find(boss.manner.post)
+		boss.manner.post = Vector2.INF
+		if i >= 0 and altar_on[i]:
+			_set_lamp_of(i, false, "snuff")
+		return
+	swallowed = swallow
+	for i in altar.size():
+		if altar_on[i] and (swallow or _w.player.pos.distance_to(altar[i]) > float(c["guard"])):
+			_set_lamp_of(i, false, "swallow" if swallow else "night")
+
+
+## 꺼진 등 곁에 time초 머물면 켜진다.
+func _relight_altar(c: Dictionary, dt: float) -> void:
+	var by := -1
+	if not swallowed and _w.player.alive:
+		var i := altar_near(_w.player.pos, false)
+		if i >= 0 and _w.player.pos.distance_to(altar[i]) < float(c["guard"]):
+			by = i
+	if by != _light_i:
+		_light_i = by
+		_light_t = 0.0
+		_w.events.push(&"altar_warm", {"i": by, "time": float(c["time"])})
+	if by < 0:
+		return
+	_light_t += dt
+	if _light_t >= float(c["time"]):
+		_light_i = -1
+		_set_lamp_of(by, true, "relight")
+
+
+## 관을 박다: 지금 사람이 선 자리를 둘러 관 셋이 꽂히고, 뒤이어 관마다 십자로 그늘이 샌다.
+func _stakes(e: Enemy, m: Dictionary) -> Dictionary:
+	var c: Dictionary = m["stakes"]
+	var out := m.duplicate(true)
+	var a0 := (_w.player.pos - e.pos).angle()
+	var spots: Array[Vector2] = []
+	for i in 3:
+		var at := _w.nav.nearest_walkable(_w.player.pos + Vector2.from_angle(a0 + TAU * (i + 0.5) / 3.0) * float(c["off"]), 4.0)
+		if at != Vector2.INF:
+			spots.append(at)
+	for i in spots.size():
+		(out["strikes"] as Array).append({"t": float(c["t0"]) + float(c["each"]) * i, "lead": float(c["lead0"]), "shape": "circle", "r": float(c["r"]), "hub": spots[i], "dmg": float(c["dmg"]), "fx": "slam", "tag": "stake"})
+		for k in 4:
+			(out["strikes"] as Array).append({"t": float(c["t1"]), "lead": float(c["lead1"]), "shape": "line", "length": float(c["length"]), "width": float(c["width"]), "hub": spots[i],
+				"deg": rad_to_deg(a0) + 45.0 + 90.0 * k, "dmg": float(c["dmg"]), "fx": "rune_cross"})
+	_w.events.push(&"stakes_set", {"id": e.id, "spots": spots, "t0": float(c["t0"]) * e.tempo, "each": float(c["each"]) * e.tempo, "t1": float(c["t1"]) * e.tempo})
+	return out
+
+
 # ------------------------------------------------------------------ 빛 도관 다섯
 
 func _set_pipes(e: Enemy, c: Dictionary) -> void:
@@ -757,6 +911,8 @@ func tick(dt: float) -> void:
 				m._enter(Enemy.State.DEAD)
 			for i in pipes.size():   # 삼킨 빛이 모두 도관으로 돌아간다
 				_set_pipe(i, true, "free")
+			for i in altar.size():   # 성소의 등이 다시 켜진다
+				_set_lamp_of(i, true, "free")
 			_w.events.push(&"arena_done", {"id": boss.id})
 			_say("death")
 		return
@@ -792,6 +948,8 @@ func tick(dt: float) -> void:
 		_tick_loads(cfg["loads"], dt)
 	if cfg.has("pipes"):
 		_tick_pipes(cfg["pipes"])
+	if cfg.has("shade"):
+		_tick_shade(cfg["shade"], dt)
 
 
 ## 목소리: 사람을 가운데 두고 n쪽에서 부르고, 남은 한쪽을 quiet로 정한다. 솟을 수 있는 바닥이 있는 방향만 고른다.
@@ -899,6 +1057,8 @@ func shape_move(e: Enemy, m: Dictionary) -> Dictionary:
 		return _leak(m)
 	if cfg.has("pipes") and e == boss:
 		return _gulped(e, m)
+	if m.has("stakes"):
+		return _stakes(e, m)
 	if m.has("spill"):   # 거둔 빛만큼만 쏟는다(적어도 한 겹)
 		var c := m.duplicate(true)
 		var n := clampi(light, 1, (c["strikes"] as Array).size())

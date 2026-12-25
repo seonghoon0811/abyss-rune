@@ -138,6 +138,11 @@ QUERIES: dict[str, tuple[list[str], int, float, float]] = {
     "eater_gulp": (["gulp swallow", "gurgle throat"], 5, 0.3, 30),
     "eater_water": (["big water splash", "whale splash water", "jump in water splash"], 6, 0.6, 20),
     "eater_wet": (["wet squelch", "slimy movement"], 5, 0.3, 30),
+    # g1.3.671 교단 사제장: 천 너머로 나직이 읊조리는 늙은 목소리, 밸브와 새는 김, 관을 두드리는 쇠, 불 끄는 숨(r_priest.py)
+    "vo_priest_hum": (["man humming low", "old man mumbling", "male chant low voice"], 5, 1, 60),
+    "priest_steam": (["steam valve release", "steam hiss pipe"], 5, 0.6, 30),
+    "priest_iron": (["wrench metal pipe hit", "metal pipe clank"], 6, 0.2, 20),
+    "priest_snuff": (["candle blow out", "extinguish flame sizzle"], 5, 0.2, 15),
 }
 
 

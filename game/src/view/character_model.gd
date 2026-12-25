@@ -44,7 +44,7 @@ const BEAST_EYES := {"night_beast": [0.112, 0.004, 0.043], "hound": [0.112, 0.00
 ## ⑦ 결정·그림자 덩어리(공명체·균열의 어미). tools/assets/creature_kit.py가 Blender로 짓고 동작까지 굽는다.
 ## 동작 이름은 감염자와 같은 이름(z_idle·z_walk·z_run·hit_chest·death_a·death_b) + 몸마다 공격(atk_*)·기술(skill_*).
 const RIG_DIR := "res://assets/characters/creatures/"
-const RIG_BODIES := ["drone", "resonator", "resonant", "rift_mother", "aque_eater"]   # tools/assets/creature_kit.py
+const RIG_BODIES := ["drone", "resonator", "resonant", "rift_mother", "aque_eater", "lamp_eater"]   # tools/assets/creature_kit.py
 ## 시체 까마귀(g1.3.129, 비행): 야영지 까마귀와 같은 Mesh2Motion 새 뼈대·동작 — 날갯짓 하나로 날고, 덮칠 때 내려앉기 동작
 const CROW_ANIMS := {
 	"z_idle": "anim_crow_flap.glb", "z_walk": "anim_crow_flap.glb", "z_run": "anim_crow_flap.glb",
@@ -503,8 +503,8 @@ func _tune_creature_mats() -> void:
 				mi.set_surface_override_material(i, _beast_mat)
 			elif nm.begins_with("fur_"):
 				mi.set_surface_override_material(i, _variant_fur(nm))
-			elif nm == "eater_gut":
-				mi.set_surface_override_material(i, gut_mat())
+			elif nm in ["eater_gut", "lamp_gut"]:
+				mi.set_surface_override_material(i, gut_mat(nm))
 			elif nm in ["eater_hide", "eater_fin", "beast_hide", "beast_tuft", "beast_chitin", "boss_skin"]:
 				mi.set_surface_override_material(i, hide_mat(nm))
 			elif nm in ["boss_cloth", "boss_iron", "boss_stone", "boss_marble"]:
@@ -541,7 +541,7 @@ const HIDE_LOOKS := {
 const HIDE_NOR := {"coat": "res://assets/characters/textures/camp_coat_nor.jpg", "iron": "res://assets/characters/textures/hero_mh_iron_nor.jpg",
 	"rock": "res://assets/textures/cliff_rock_nor.jpg"}
 static var _hide_mats: Dictionary = {}
-static var _gut: ShaderMaterial
+static var _guts: Dictionary = {}   ## 재질 이름 → ShaderMaterial
 static var _fixture: StandardMaterial3D
 
 
@@ -580,14 +580,18 @@ static func hide_mat(nm: String) -> ShaderMaterial:
 
 
 ## 수로의 포식자의 비치는 배(g1.3.670): 삼킨 빛이 얇은 살 뒤에서 일렁이고, 핏줄과 도관 토막이 그늘로 비친다. power = 삼킨 빛의 양.
-static func gut_mat() -> ShaderMaterial:
-	if _gut == null:
-		_gut = ShaderMaterial.new()
-		_gut.resource_name = "eater_gut"
-		_gut.shader = preload("res://src/view/shaders/eater_gut.gdshader")
-		_gut.set_shader_parameter(&"noise_tex", RelicLook.NOISE)
-		_gut.set_shader_parameter(&"normal_tex", load(BEAST_DIR + "hide_nor.png"))
-	return _gut
+static func gut_mat(nm := "eater_gut") -> ShaderMaterial:
+	if not _guts.has(nm):
+		var m := ShaderMaterial.new()
+		m.resource_name = nm
+		m.shader = preload("res://src/view/shaders/eater_gut.gdshader")
+		m.set_shader_parameter(&"noise_tex", RelicLook.NOISE)
+		m.set_shader_parameter(&"normal_tex", load(BEAST_DIR + "hide_nor.png"))
+		if nm == "lamp_gut":   # 등불을 삼키는 자의 목주머니: 등불빛(누런 도관 빛보다 붉다)
+			m.set_shader_parameter(&"hot", WICK)
+			m.set_shader_parameter(&"deep", Color(0.74, 0.17, 0.05))
+		_guts[nm] = m
+	return _guts[nm]
 
 
 ## 갇혀 흐르는 빛 하나(g1.3.670). 물건마다 따로 켜고 끄므로 부를 때마다 새로 만든다. power = 0이면 빈 유리.
@@ -800,6 +804,7 @@ static var _grooves: Dictionary = {}
 const SIX := [Color(1.0, 0.62, 0.2), Color(0.34, 0.86, 0.5), Color(0.36, 0.66, 1.0), Color(0.66, 0.44, 1.0), Color(0.78, 0.92, 0.32), Color(0.26, 0.88, 0.84)]
 const PEARL := Color(0.92, 0.94, 1.0)
 const GULP := Color(1.0, 0.86, 0.46)       ## 수로의 포식자가 삼킨 빛
+const WICK := Color(1.0, 0.60, 0.28)      ## 등불을 삼키는 자의 목에서 타는 등불들
 const JADE := Color(0.50, 1.0, 0.74)   ## 얼굴 없는 영주의 짐표와 창, 봉해 둔 짐에서 새는 빛
 
 
@@ -819,6 +824,9 @@ static func groove_mat(nm: String) -> ShaderMaterial:
 		elif nm == "foe_glow_eater":   # 도관에 남은 빛
 			m.set_shader_parameter(&"hot", GULP)
 			m.set_shader_parameter(&"warm", Color(0.42, 0.30, 0.08))
+		elif nm == "foe_glow_lamp":   # 등불을 삼키는 자의 눈
+			m.set_shader_parameter(&"hot", WICK)
+			m.set_shader_parameter(&"warm", Color(0.50, 0.16, 0.05))
 		elif nm == "foe_glow_shrine":   # 성소의 등
 			m.set_shader_parameter(&"hot", Color(1.0, 0.93, 0.80))
 			m.set_shader_parameter(&"warm", Color(0.50, 0.36, 0.20))

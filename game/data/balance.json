@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.670",
+  "version": "g1.3.671",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -3766,6 +3766,36 @@
       "stride": [
         0.94,
         2.68
+      ]
+    },
+    "shrine_priest": {
+      "name": "교단 사제장",
+      "role": "보스(교단 성소)",
+      "radius": 0.95,
+      "height": 4.0,
+      "hp": 360,
+      "speed": 1.1,
+      "run": 4.4,
+      "aggro": 20,
+      "leash": 60,
+      "reach": 2.6,
+      "arc": 120,
+      "windup": 0.8,
+      "recover": 1.0,
+      "cd": 2.0,
+      "dmg": 21,
+      "exp": 0,
+      "scale": 1.9,
+      "poise": true,
+      "body": "foe_shrine_priest",
+      "boss_body": true,
+      "no_crown": true,
+      "crystals": false,
+      "anim": "human",
+      "atk": [
+        "heavy_a",
+        0.5,
+        1.2
       ]
     }
   },
@@ -17189,7 +17219,7 @@
             "r": 3.4,
             "at": 0,
             "dmg": 1.2,
-            "fx": "burrow"
+            "fx": "splash"
           }
         ],
         "anim": [
@@ -17552,6 +17582,745 @@
             0
           ]
         ]
+      },
+      "pr_hook": {
+        "name": "집게와 덮개",
+        "time": 2.7,
+        "range": [
+          0,
+          8
+        ],
+        "weight": 3,
+        "cd": 4,
+        "turn": 4.0,
+        "lunges": [
+          [
+            0.82,
+            1.0,
+            0.8
+          ],
+          [
+            1.56,
+            1.75,
+            1.6
+          ]
+        ],
+        "strikes": [
+          {
+            "t": 1.0,
+            "lead": 0.9,
+            "shape": "cone",
+            "length": 5.2,
+            "angle": 120,
+            "dmg": 0.9,
+            "fx": "swipe"
+          },
+          {
+            "t": 1.75,
+            "lead": 0.8,
+            "shape": "line",
+            "length": 8.5,
+            "width": 1.8,
+            "dmg": 0.9,
+            "fx": "rush",
+            "aim": "player"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "pr_hook",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "pr_hook",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "pr_press": {
+        "name": "덮어 누르기",
+        "time": 3.05,
+        "range": [
+          0,
+          8
+        ],
+        "weight": 3,
+        "cd": 6,
+        "turn": 3.5,
+        "lunges": [
+          [
+            1.76,
+            1.98,
+            1.8
+          ]
+        ],
+        "strikes": [
+          {
+            "t": 1.15,
+            "lead": 1.0,
+            "shape": "circle",
+            "r": 2.5,
+            "at": 3.6,
+            "dmg": 1.0,
+            "fx": "slam"
+          },
+          {
+            "t": 1.5,
+            "lead": 0.9,
+            "shape": "ring",
+            "r0": 2.5,
+            "r": 5.2,
+            "at": 3.6,
+            "dmg": 0.6,
+            "fx": "ring"
+          },
+          {
+            "t": 2.0,
+            "lead": 0.85,
+            "shape": "circle",
+            "r": 2.9,
+            "at": 3.6,
+            "dmg": 1.0,
+            "fx": "slam"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "pr_press",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "pr_press",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "pr_valve": {
+        "name": "밸브를 열다",
+        "time": 3.05,
+        "range": [
+          0,
+          14
+        ],
+        "weight": 3,
+        "cd": 8,
+        "turn": 2.0,
+        "hold": true,
+        "strikes": [
+          {
+            "t": 1.4,
+            "lead": 1.1,
+            "shape": "line",
+            "length": 13,
+            "width": 1.9,
+            "dmg": 0.9,
+            "fx": "rune_beam",
+            "ang": -36
+          },
+          {
+            "t": 1.4,
+            "lead": 1.1,
+            "shape": "line",
+            "length": 13,
+            "width": 1.9,
+            "dmg": 0.9,
+            "fx": "rune_beam",
+            "ang": 0
+          },
+          {
+            "t": 1.4,
+            "lead": 1.1,
+            "shape": "line",
+            "length": 13,
+            "width": 1.9,
+            "dmg": 0.9,
+            "fx": "rune_beam",
+            "ang": 36
+          },
+          {
+            "t": 2.1,
+            "lead": 0.95,
+            "shape": "line",
+            "length": 13,
+            "width": 1.9,
+            "dmg": 0.9,
+            "fx": "rune_beam",
+            "ang": -18
+          },
+          {
+            "t": 2.1,
+            "lead": 0.95,
+            "shape": "line",
+            "length": 13,
+            "width": 1.9,
+            "dmg": 0.9,
+            "fx": "rune_beam",
+            "ang": 18
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "pr_valve",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "pr_valve",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "pr_bowls": {
+        "name": "그늘을 퍼내다",
+        "time": 2.95,
+        "range": [
+          0,
+          16
+        ],
+        "weight": 3,
+        "cd": 9,
+        "turn": 3.0,
+        "strikes": [
+          {
+            "t": 1.75,
+            "lead": 1.1,
+            "shape": "circle",
+            "r": 2.3,
+            "at": 0,
+            "dmg": 0.7,
+            "fx": "rune_burst",
+            "on": "player",
+            "side": 0,
+            "linger": 2.4,
+            "tick": 0.6,
+            "slow": 0.3,
+            "toss": {
+              "mesh": "sp_blot",
+              "how": "arc",
+              "size": 1.0,
+              "lift": 2.0,
+              "out": 1.8,
+              "hold": 0.1
+            }
+          },
+          {
+            "t": 2.15,
+            "lead": 1.1,
+            "shape": "circle",
+            "r": 2.3,
+            "at": 0,
+            "dmg": 0.7,
+            "fx": "rune_burst",
+            "on": "player",
+            "side": 3.4,
+            "linger": 2.4,
+            "tick": 0.6,
+            "slow": 0.3,
+            "toss": {
+              "mesh": "sp_blot",
+              "how": "arc",
+              "size": 1.0,
+              "lift": 2.0,
+              "out": 1.8,
+              "hold": 0.1
+            }
+          },
+          {
+            "t": 2.55,
+            "lead": 1.1,
+            "shape": "circle",
+            "r": 2.3,
+            "at": 0,
+            "dmg": 0.7,
+            "fx": "rune_burst",
+            "on": "player",
+            "side": -3.4,
+            "linger": 2.4,
+            "tick": 0.6,
+            "slow": 0.3,
+            "toss": {
+              "mesh": "sp_blot",
+              "how": "arc",
+              "size": 1.0,
+              "lift": 2.0,
+              "out": 1.8,
+              "hold": 0.1
+            }
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "pr_bowls",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "pr_bowls",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "pr_hands": {
+        "name": "그늘의 손",
+        "time": 2.95,
+        "range": [
+          0,
+          16
+        ],
+        "weight": 3,
+        "cd": 7,
+        "turn": 2.4,
+        "hold": true,
+        "strikes": [
+          {
+            "t": 1.3,
+            "lead": 1.05,
+            "shape": "circle",
+            "r": 1.75,
+            "at": 2.9,
+            "dmg": 0.9,
+            "fx": "void_burst",
+            "tag": "hand"
+          },
+          {
+            "t": 1.54,
+            "lead": 1.05,
+            "shape": "circle",
+            "r": 1.75,
+            "at": 5.9,
+            "dmg": 0.9,
+            "fx": "void_burst",
+            "tag": "hand"
+          },
+          {
+            "t": 1.78,
+            "lead": 1.05,
+            "shape": "circle",
+            "r": 1.75,
+            "at": 8.9,
+            "dmg": 0.9,
+            "fx": "void_burst",
+            "tag": "hand"
+          },
+          {
+            "t": 2.02,
+            "lead": 1.05,
+            "shape": "circle",
+            "r": 1.75,
+            "at": 11.9,
+            "dmg": 0.9,
+            "fx": "void_burst",
+            "tag": "hand"
+          },
+          {
+            "t": 2.26,
+            "lead": 1.05,
+            "shape": "circle",
+            "r": 1.75,
+            "at": 14.9,
+            "dmg": 0.9,
+            "fx": "void_burst",
+            "tag": "hand"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "pr_hands",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "pr_hands",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "pr_step": {
+        "name": "그림자 걸음",
+        "time": 4.0,
+        "range": [
+          0,
+          18
+        ],
+        "weight": 3,
+        "cd": 10,
+        "turn": 3.5,
+        "away": [
+          {
+            "by": "ground",
+            "out": [
+              0.45,
+              0.92
+            ],
+            "in": [
+              2.0,
+              2.25
+            ],
+            "until": 1.2,
+            "follow": 8.5
+          }
+        ],
+        "strikes": [
+          {
+            "t": 2.25,
+            "lead": 1.05,
+            "shape": "circle",
+            "r": 3.0,
+            "at": 0,
+            "dmg": 1.1,
+            "fx": "rune_burst"
+          },
+          {
+            "t": 3.0,
+            "lead": 0.75,
+            "shape": "cone",
+            "length": 5.2,
+            "angle": 120,
+            "dmg": 0.9,
+            "fx": "swipe"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "pr_step",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "pr_step",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "pr_snuff": {
+        "name": "등을 끄다",
+        "time": 2.75,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 3,
+        "cd": 14,
+        "turn": 0.0,
+        "hold": true,
+        "face": "post",
+        "douse": 1.5,
+        "else": "pr_hook",
+        "strikes": [
+          {
+            "t": 1.5,
+            "lead": 1.15,
+            "shape": "circle",
+            "r": 3.4,
+            "at": 0,
+            "dmg": 0.9,
+            "fx": "rune_burst"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "pr_snuff",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "pr_snuff",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "pr_offer": {
+        "name": "쉬라고 권하다",
+        "time": 3.6,
+        "range": [
+          0,
+          11
+        ],
+        "weight": 3,
+        "cd": 9,
+        "turn": 2.0,
+        "hold": true,
+        "strikes": [
+          {
+            "t": 1.7,
+            "lead": 1.2,
+            "shape": "cone",
+            "length": 11,
+            "angle": 120,
+            "dmg": 1.0,
+            "fx": "swipe"
+          },
+          {
+            "t": 2.55,
+            "lead": 1.1,
+            "shape": "cone",
+            "length": 11,
+            "angle": 120,
+            "dmg": 1.0,
+            "fx": "swipe",
+            "ang": 180
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "pr_offer",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "pr_offer",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "pr_night": {
+        "name": "온 밤",
+        "time": 3.8,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 1,
+        "cd": 26,
+        "turn": 0.8,
+        "phase": 2,
+        "hold": true,
+        "douse": 2.0,
+        "all": true,
+        "strikes": [
+          {
+            "t": 2.6,
+            "lead": 1.6,
+            "shape": "circle",
+            "r": 5.6,
+            "at": 0,
+            "dmg": 1.1,
+            "fx": "rune_burst"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "pr_night",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "pr_night",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "pr_stakes": {
+        "name": "관을 박다",
+        "time": 4.0,
+        "range": [
+          0,
+          16
+        ],
+        "weight": 3,
+        "cd": 11,
+        "turn": 2.0,
+        "phase": 2,
+        "hold": true,
+        "stakes": {
+          "off": 3.4,
+          "t0": 1.2,
+          "each": 0.32,
+          "lead0": 1.0,
+          "r": 1.5,
+          "t1": 2.9,
+          "lead1": 1.05,
+          "length": 9.0,
+          "width": 1.3,
+          "dmg": 0.9
+        },
+        "strikes": [],
+        "anim": [
+          [
+            0,
+            "pr_stakes",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "pr_stakes",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "pr_close": {
+        "name": "좁혀 오는 그늘",
+        "time": 3.3,
+        "range": [
+          0,
+          15
+        ],
+        "weight": 3,
+        "cd": 8,
+        "turn": 1.5,
+        "phase": 2,
+        "hold": true,
+        "strikes": [
+          {
+            "t": 1.3,
+            "lead": 1.05,
+            "shape": "line",
+            "length": 14,
+            "width": 2.4,
+            "dmg": 0.9,
+            "fx": "rune_beam",
+            "ang": 54
+          },
+          {
+            "t": 1.3,
+            "lead": 1.05,
+            "shape": "line",
+            "length": 14,
+            "width": 2.4,
+            "dmg": 0.9,
+            "fx": "rune_beam",
+            "ang": -54
+          },
+          {
+            "t": 1.75,
+            "lead": 1.05,
+            "shape": "line",
+            "length": 14,
+            "width": 2.4,
+            "dmg": 0.9,
+            "fx": "rune_beam",
+            "ang": 28
+          },
+          {
+            "t": 1.75,
+            "lead": 1.05,
+            "shape": "line",
+            "length": 14,
+            "width": 2.4,
+            "dmg": 0.9,
+            "fx": "rune_beam",
+            "ang": -28
+          },
+          {
+            "t": 2.2,
+            "lead": 1.0,
+            "shape": "line",
+            "length": 14,
+            "width": 3.0,
+            "dmg": 1.0,
+            "fx": "rune_beam"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "pr_close",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "pr_close",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "pr_swallow": {
+        "name": "마지막 등을 삼키다",
+        "time": 3.5,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 0,
+        "cd": 40,
+        "turn": 0.8,
+        "phase": 3,
+        "hold": true,
+        "douse": 2.0,
+        "all": true,
+        "swallow": true,
+        "strikes": [
+          {
+            "t": 2.4,
+            "lead": 1.4,
+            "shape": "circle",
+            "r": 5.4,
+            "at": 0,
+            "dmg": 1.1,
+            "fx": "rune_burst"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "pr_swallow",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "pr_swallow",
+            1.0,
+            0
+          ]
+        ]
       }
     },
     "kits_by_map": {
@@ -17689,6 +18458,20 @@
         "ae_gush",
         "ae_flood",
         "ae_thrash"
+      ],
+      "shrine_02": [
+        "pr_hook",
+        "pr_press",
+        "pr_valve",
+        "pr_bowls",
+        "pr_hands",
+        "pr_step",
+        "pr_snuff",
+        "pr_offer",
+        "pr_night",
+        "pr_stakes",
+        "pr_close",
+        "pr_swallow"
       ]
     },
     "named_kits": {
@@ -19216,6 +19999,180 @@
             ]
           }
         ]
+      },
+      "shrine_priest": {
+        "gap": [
+          0.5,
+          1.9
+        ],
+        "phases": [
+          {
+            "at": 1.0,
+            "name": "끄는 사람",
+            "bar": [
+              [
+                [
+                  "pr_hook",
+                  3
+                ],
+                [
+                  "pr_press",
+                  2
+                ]
+              ],
+              [
+                [
+                  "pr_snuff",
+                  1
+                ]
+              ],
+              [
+                [
+                  "pr_hands",
+                  2
+                ],
+                [
+                  "pr_valve",
+                  2
+                ]
+              ],
+              [
+                [
+                  "pr_press",
+                  2
+                ],
+                [
+                  "pr_bowls",
+                  2
+                ]
+              ],
+              [
+                [
+                  "pr_offer",
+                  2
+                ],
+                [
+                  "pr_step",
+                  2
+                ]
+              ]
+            ]
+          },
+          {
+            "at": 0.6,
+            "name": "온 밤",
+            "open": "pr_night",
+            "gap": [
+              0.45,
+              1.6
+            ],
+            "tempo": 0.97,
+            "bar": [
+              [
+                [
+                  "pr_stakes",
+                  2
+                ],
+                [
+                  "pr_close",
+                  2
+                ]
+              ],
+              [
+                [
+                  "pr_hook",
+                  2
+                ],
+                [
+                  "pr_step",
+                  2
+                ]
+              ],
+              [
+                [
+                  "pr_snuff",
+                  1
+                ]
+              ],
+              [
+                [
+                  "pr_hands",
+                  1
+                ],
+                [
+                  "pr_bowls",
+                  1
+                ],
+                [
+                  "pr_valve",
+                  1
+                ]
+              ],
+              [
+                [
+                  "pr_night",
+                  2
+                ],
+                [
+                  "pr_offer",
+                  1
+                ]
+              ]
+            ]
+          },
+          {
+            "at": 0.3,
+            "name": "등을 삼킨 사제장",
+            "open": "pr_swallow",
+            "gap": [
+              0.35,
+              1.3
+            ],
+            "tempo": 0.92,
+            "bar": [
+              [
+                [
+                  "pr_close",
+                  2
+                ],
+                [
+                  "pr_valve",
+                  2
+                ]
+              ],
+              [
+                [
+                  "pr_step",
+                  2
+                ],
+                [
+                  "pr_press",
+                  1
+                ]
+              ],
+              [
+                [
+                  "pr_stakes",
+                  2
+                ],
+                [
+                  "pr_offer",
+                  1
+                ]
+              ],
+              [
+                [
+                  "pr_hands",
+                  1
+                ],
+                [
+                  "pr_hook",
+                  2
+                ]
+              ]
+            ]
+          }
+        ]
       }
     },
     "rules": {
@@ -19412,6 +20369,27 @@
           "hot": 0.06
         },
         "say": {}
+      },
+      "shrine_priest": {
+        "shade": {
+          "_note": "등 하나에 그림자 하나(g1.3.671). at = 등 넷이 가운데에서 떨어진 거리, guard = 켜거나 지키는 거리, time = 켜는 데 걸리는 초, half = 그림자 반쪽 각, swing = 그림자가 도는 빠르기(rad/s), hurt_* = 그가 받는 배, hit_lit = 빛 쪽에서 내가 받는 배",
+          "at": 10.5,
+          "r": 0.5,
+          "reach": 2.7,
+          "guard": 2.4,
+          "time": 0.6,
+          "half": 60,
+          "swing": 2.6,
+          "hurt_lit": 0.9,
+          "hurt_dark": 1.15,
+          "hit_lit": 0.75
+        },
+        "say": {
+          "spot": "앉으시오. 오래 걸었을 텐데.",
+          "phase2": "불을 끄겠소. 그래야 다들 잠이 들지.",
+          "phase3": "하나는… 하나는 내가 갖고 있겠소.",
+          "death": "…아직 따뜻하군."
+        }
       }
     },
     "manners": {
@@ -20588,6 +21566,123 @@
             "gest": {
               "look": "ae_smell",
               "stare": "ae_snap"
+            }
+          }
+        ]
+      },
+      "shrine_priest": {
+        "turn": 2.2,
+        "walk_in": 6.0,
+        "open_at": 2.7,
+        "pend": 5.0,
+        "rouse": 2.8,
+        "rouse_gest": "pr_rouse",
+        "gest_t": 1.7,
+        "clips": {
+          "run": "pr_run",
+          "fall": "pr_fall",
+          "kneel": "pr_kneel",
+          "end": "pr_end"
+        },
+        "reel": {
+          "at": 0.045,
+          "win": 2.0,
+          "cd": 9.0,
+          "t": 0.95,
+          "back": 0.9,
+          "gest": "pr_reel"
+        },
+        "rest": [
+          [
+            "look",
+            3
+          ],
+          [
+            "stare",
+            3
+          ]
+        ],
+        "phases": [
+          {
+            "loco": "pr",
+            "speed": 2.1,
+            "time": [
+              0.6,
+              1.2
+            ],
+            "acts": [
+              [
+                "press",
+                3
+              ],
+              [
+                "circle",
+                4
+              ],
+              [
+                "stare",
+                2
+              ],
+              [
+                "look",
+                2
+              ]
+            ],
+            "gest": {
+              "look": "pr_look",
+              "stare": "pr_hush"
+            }
+          },
+          {
+            "loco": "pr",
+            "speed": 2.4,
+            "time": [
+              0.5,
+              1.0
+            ],
+            "acts": [
+              [
+                "press",
+                4
+              ],
+              [
+                "circle",
+                4
+              ],
+              [
+                "stare",
+                1
+              ]
+            ],
+            "gest": {
+              "look": "pr_look",
+              "stare": "pr_hush"
+            }
+          },
+          {
+            "loco": "ps",
+            "speed": 2.7,
+            "time": [
+              0.45,
+              0.9
+            ],
+            "acts": [
+              [
+                "press",
+                4
+              ],
+              [
+                "circle",
+                4
+              ],
+              [
+                "stare",
+                1
+              ]
+            ],
+            "gest": {
+              "look": "pr_clutch",
+              "stare": "pr_clutch"
             }
           }
         ]

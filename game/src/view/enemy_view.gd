@@ -333,7 +333,11 @@ func render(alpha: float, delta: float, dist: float, cam_basis: Basis) -> void:
 	model.wake(visible)
 	if not visible:
 		_placed = false
+		_unseen = _unseen + delta if e.gone else 0.0
 		return
+	if _unseen > 0.0:   # 하늘이나 땅속에 있던 동안 멈춰 있던 동작을 그만큼 흘린다(안 그러면 판정이 끝난 뒤에야 몸이 솟는다, g1.3.671)
+		model.anim.advance(_unseen)
+		_unseen = 0.0
 	var p := e.interp_pos(alpha)
 	_air = lerpf(_air, e.air, 1.0 - exp(-delta * 55.0)) if e.air != 0.0 or _air > 0.01 else 0.0
 	# 규칙의 몸은 한 칸 만에 제 속도로 걷고 서고 밀린다 → 그림은 몇 프레임에 걸쳐 따라붙는다(g1.3.194). 멀리 옮겨지면(점멸·되살아남) 바로.
@@ -451,6 +455,7 @@ var _tell_len := 1.0
 var _tell_big := 1.7
 var _glared := false
 var _sink := 0.0
+var _unseen := 0.0                       ## 자리에 없던(Enemy.gone) 초
 var _sunk := 0.0
 
 

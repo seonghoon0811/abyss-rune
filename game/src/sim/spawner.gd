@@ -14,6 +14,7 @@ const STEP := 4.0
 const BOSS_BY_MAP := {
 	"dungeon_01": [["gatekeeper", "boss"]],   # 망자를 막는 사람이라 곁에 망자가 없다(g1.3.241)
 	"dungeon_02": [["morc", "boss"], ["miner", ""], ["miner", ""], ["crawler", ""]],
+	"shrine_02": [["shrine_priest", "boss"]],   # 등을 끄는 교단 사제장(g1.3.671)
 	"aqueduct_01": [["aque_eater", "boss"]],   # 빛 도관을 물어뜯는 물짐승(g1.3.670)
 	"fort_01": [["fort_lord", "boss"]],   # 짐 아홉을 세는 수비대장(g1.3.669)
 	"cathedral_04": [["cathedral_guardian", "boss"]],   # 고리 셋을 떠받친 고대 장치(g1.3.661)

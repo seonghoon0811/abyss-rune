@@ -1512,6 +1512,10 @@ func _start_move(m: Dictionary, w: World) -> void:
 		m = w.rules.go_drink(self, m)
 		if m.is_empty():
 			return
+	if m.has("douse") and not m.has("all") and manner != null:
+		m = w.rules.go_douse(self, m)
+		if m.is_empty():
+			return
 	if m.has("hub") and manner != null:
 		m = w.rules.go_hub(self, m)
 		if m.is_empty():

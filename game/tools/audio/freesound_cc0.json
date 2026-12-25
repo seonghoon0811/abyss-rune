@@ -3117,5 +3117,118 @@
    "dur": 0.796213,
    "url": "https://cdn.freesound.org/previews/361/361030_5406151-hq.ogg"
   }
+ ],
+ "vo_priest_hum": [
+  {
+   "id": 680092,
+   "user": "Belizarius",
+   "title": "Grumbling.wav",
+   "dur": 12.075,
+   "url": "https://cdn.freesound.org/previews/680/680092_11924731-hq.ogg"
+  },
+  {
+   "id": 711358,
+   "user": "sickfin",
+   "title": "Nervous Old Man or Middle-aged Man",
+   "dur": 7.22998,
+   "url": "https://cdn.freesound.org/previews/711/711358_14604432-hq.ogg"
+  },
+  {
+   "id": 319253,
+   "user": "adharca",
+   "title": "Low chant.wav",
+   "dur": 13.0355,
+   "url": "https://cdn.freesound.org/previews/319/319253_4366671-hq.ogg"
+  }
+ ],
+ "priest_steam": [
+  {
+   "id": 861613,
+   "user": "kkenny101",
+   "title": "Compressed Air Pressure Release Valve Loop (Synthetic)",
+   "dur": 15.893,
+   "url": "https://cdn.freesound.org/previews/861/861613_17997500-hq.ogg"
+  },
+  {
+   "id": 493558,
+   "user": "Engineer_815",
+   "title": "steam_safety_valve.wav",
+   "dur": 7.03,
+   "url": "https://cdn.freesound.org/previews/493/493558_10345385-hq.ogg"
+  },
+  {
+   "id": 333449,
+   "user": "noisesounds",
+   "title": "centraleverwarming .wav",
+   "dur": 7.9151,
+   "url": "https://cdn.freesound.org/previews/333/333449_5880449-hq.ogg"
+  }
+ ],
+ "priest_iron": [
+  {
+   "id": 426848,
+   "user": "Bibow",
+   "title": "34 Wrench on concrete floor, indoor, 5 impacts.wav",
+   "dur": 12.0,
+   "url": "https://cdn.freesound.org/previews/426/426848_8363218-hq.ogg"
+  },
+  {
+   "id": 835174,
+   "user": "Mihacappy",
+   "title": "wrench_impacts.wav",
+   "dur": 15.8336,
+   "url": "https://cdn.freesound.org/previews/835/835174_10594370-hq.ogg"
+  },
+  {
+   "id": 415147,
+   "user": "Smukey9",
+   "title": "Best Sliding metal against Pipe.wav",
+   "dur": 7.02401,
+   "url": "https://cdn.freesound.org/previews/415/415147_6988192-hq.ogg"
+  },
+  {
+   "id": 835173,
+   "user": "Mihacappy",
+   "title": "wrench_impact.wav",
+   "dur": 0.433479,
+   "url": "https://cdn.freesound.org/previews/835/835173_10594370-hq.ogg"
+  },
+  {
+   "id": 269692,
+   "user": "jaimage",
+   "title": "Metal,Pipes,Drop.Clank,Hit,Great,Hall.wav",
+   "dur": 9.68533,
+   "url": "https://cdn.freesound.org/previews/269/269692_3781640-hq.ogg"
+  }
+ ],
+ "priest_snuff": [
+  {
+   "id": 382667,
+   "user": "bbrocer",
+   "title": "Man Blowing Candle Out.wav",
+   "dur": 11.7848,
+   "url": "https://cdn.freesound.org/previews/382/382667_4297074-hq.ogg"
+  },
+  {
+   "id": 242867,
+   "user": "Reitanna",
+   "title": "blowing out candle.wav",
+   "dur": 0.796,
+   "url": "https://cdn.freesound.org/previews/242/242867_950925-hq.ogg"
+  },
+  {
+   "id": 204531,
+   "user": "peridactyloptrix",
+   "title": "Candle flicker/ blown out x4",
+   "dur": 9.89504,
+   "url": "https://cdn.freesound.org/previews/204/204531_2737063-hq.ogg"
+  },
+  {
+   "id": 656818,
+   "user": "JacobEmanuelMadrid",
+   "title": "Candle blow.wav",
+   "dur": 3.48299,
+   "url": "https://cdn.freesound.org/previews/656/656818_14438211-hq.ogg"
+  }
  ]
 }

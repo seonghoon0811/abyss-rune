@@ -1,7 +1,7 @@
 {
   "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
-  "count": 1364,
-  "files": 5241,
+  "count": 1387,
+  "files": 5315,
   "sounds": {
     "amb/bed/abbey": {
       "files": [
@@ -22975,6 +22975,379 @@
       "dist": 40,
       "cat": "boss",
       "desc": "수로의 포식자 몸부림: 앞발 → 꼬리 → 온몸으로 덮침"
+    },
+    "enemy/shrine_priest/vo_idle": {
+      "files": [
+        "res://assets/audio/enemy/shrine_priest/vo_idle/0.ogg",
+        "res://assets/audio/enemy/shrine_priest/vo_idle/1.ogg",
+        "res://assets/audio/enemy/shrine_priest/vo_idle/2.ogg",
+        "res://assets/audio/enemy/shrine_priest/vo_idle/3.ogg",
+        "res://assets/audio/enemy/shrine_priest/vo_idle/4.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -6,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "교단 사제장 — 천 너머로 나직이 읊조림"
+    },
+    "enemy/shrine_priest/vo_spot": {
+      "files": [
+        "res://assets/audio/enemy/shrine_priest/vo_spot/0.ogg",
+        "res://assets/audio/enemy/shrine_priest/vo_spot/1.ogg",
+        "res://assets/audio/enemy/shrine_priest/vo_spot/2.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "교단 사제장 — 일어서며 길게 읊조림"
+    },
+    "enemy/shrine_priest/vo_attack": {
+      "files": [
+        "res://assets/audio/enemy/shrine_priest/vo_attack/0.ogg",
+        "res://assets/audio/enemy/shrine_priest/vo_attack/1.ogg",
+        "res://assets/audio/enemy/shrine_priest/vo_attack/2.ogg",
+        "res://assets/audio/enemy/shrine_priest/vo_attack/3.ogg",
+        "res://assets/audio/enemy/shrine_priest/vo_attack/4.ogg",
+        "res://assets/audio/enemy/shrine_priest/vo_attack/5.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "교단 사제장 — 힘을 싣는 낮은 숨"
+    },
+    "enemy/shrine_priest/vo_hurt": {
+      "files": [
+        "res://assets/audio/enemy/shrine_priest/vo_hurt/0.ogg",
+        "res://assets/audio/enemy/shrine_priest/vo_hurt/1.ogg",
+        "res://assets/audio/enemy/shrine_priest/vo_hurt/2.ogg",
+        "res://assets/audio/enemy/shrine_priest/vo_hurt/3.ogg",
+        "res://assets/audio/enemy/shrine_priest/vo_hurt/4.ogg",
+        "res://assets/audio/enemy/shrine_priest/vo_hurt/5.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -3,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "교단 사제장 — 짧은 신음과 관이 부딪는 쇠"
+    },
+    "enemy/shrine_priest/vo_death": {
+      "files": [
+        "res://assets/audio/enemy/shrine_priest/vo_death/0.ogg",
+        "res://assets/audio/enemy/shrine_priest/vo_death/1.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "교단 사제장 — 무릎을 꿇고 잦아드는 읊조림"
+    },
+    "enemy/shrine_priest/attack": {
+      "files": [
+        "res://assets/audio/enemy/shrine_priest/attack/0.ogg",
+        "res://assets/audio/enemy/shrine_priest/attack/1.ogg",
+        "res://assets/audio/enemy/shrine_priest/attack/2.ogg",
+        "res://assets/audio/enemy/shrine_priest/attack/3.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0.0,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 30.0,
+      "cat": "enemy_act",
+      "desc": "교단 사제장 — 긴 연장을 휘두름"
+    },
+    "enemy/shrine_priest/step": {
+      "files": [
+        "res://assets/audio/enemy/shrine_priest/step/0.ogg",
+        "res://assets/audio/enemy/shrine_priest/step/1.ogg",
+        "res://assets/audio/enemy/shrine_priest/step/2.ogg",
+        "res://assets/audio/enemy/shrine_priest/step/3.ogg",
+        "res://assets/audio/enemy/shrine_priest/step/4.ogg",
+        "res://assets/audio/enemy/shrine_priest/step/5.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 2,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 26,
+      "cat": "foot",
+      "desc": "교단 사제장 — 끌리는 옷자락과 흔들리는 관"
+    },
+    "boss/priest_iron": {
+      "files": [
+        "res://assets/audio/boss/priest_iron/0.ogg",
+        "res://assets/audio/boss/priest_iron/1.ogg",
+        "res://assets/audio/boss/priest_iron/2.ogg",
+        "res://assets/audio/boss/priest_iron/3.ogg",
+        "res://assets/audio/boss/priest_iron/4.ogg",
+        "res://assets/audio/boss/priest_iron/5.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "교단 사제장 — 긴 연장의 쇠"
+    },
+    "boss/priest_steam": {
+      "files": [
+        "res://assets/audio/boss/priest_steam/0.ogg",
+        "res://assets/audio/boss/priest_steam/1.ogg",
+        "res://assets/audio/boss/priest_steam/2.ogg",
+        "res://assets/audio/boss/priest_steam/3.ogg",
+        "res://assets/audio/boss/priest_steam/4.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "교단 사제장 — 밸브에서 새는 김"
+    },
+    "boss/priest_lamp_off": {
+      "files": [
+        "res://assets/audio/boss/priest_lamp_off/0.ogg",
+        "res://assets/audio/boss/priest_lamp_off/1.ogg",
+        "res://assets/audio/boss/priest_lamp_off/2.ogg",
+        "res://assets/audio/boss/priest_lamp_off/3.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "교단 사제장 — 성소의 등이 숨짐"
+    },
+    "boss/priest_lamp_on": {
+      "files": [
+        "res://assets/audio/boss/priest_lamp_on/0.ogg",
+        "res://assets/audio/boss/priest_lamp_on/1.ogg",
+        "res://assets/audio/boss/priest_lamp_on/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "교단 사제장 — 성소의 등이 켜짐"
+    },
+    "boss/move_pr_hook": {
+      "files": [
+        "res://assets/audio/boss/move_pr_hook/0.ogg",
+        "res://assets/audio/boss/move_pr_hook/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "교단 사제장 집게와 덮개: 연장이 천을 스침 → 집게로 옆을 걷어 냄 → 덮개로 길게 찌름"
+    },
+    "boss/move_pr_press": {
+      "files": [
+        "res://assets/audio/boss/move_pr_press/0.ogg",
+        "res://assets/audio/boss/move_pr_press/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "교단 사제장 덮어 누르기: 긴 연장을 치켜듦 → 덮개로 두 번 눌러 끔"
+    },
+    "boss/move_pr_valve": {
+      "files": [
+        "res://assets/audio/boss/move_pr_valve/0.ogg",
+        "res://assets/audio/boss/move_pr_valve/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "교단 사제장 밸브를 열다: 바퀴를 두 번 돌림 → 김이 차오름 → 세 줄, 두 줄로 쏟음"
+    },
+    "boss/move_pr_bowls": {
+      "files": [
+        "res://assets/audio/boss/move_pr_bowls/0.ogg",
+        "res://assets/audio/boss/move_pr_bowls/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "교단 사제장 그늘을 퍼내다: 등의 통에서 꿀럭 퍼냄 → 셋을 던짐 → 바닥에 퍼짐"
+    },
+    "boss/move_pr_hands": {
+      "files": [
+        "res://assets/audio/boss/move_pr_hands/0.ogg",
+        "res://assets/audio/boss/move_pr_hands/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "교단 사제장 그늘의 손: 바닥을 짚음 → 줄지어 솟음"
+    },
+    "boss/move_pr_step": {
+      "files": [
+        "res://assets/audio/boss/move_pr_step/0.ogg",
+        "res://assets/audio/boss/move_pr_step/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "교단 사제장 그림자 걸음: 그림자로 꺼짐 → 발밑에서 읊조림이 돎 → 솟으며 후림"
+    },
+    "boss/move_pr_snuff": {
+      "files": [
+        "res://assets/audio/boss/move_pr_snuff/0.ogg",
+        "res://assets/audio/boss/move_pr_snuff/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "교단 사제장 등을 끄다: 덮개를 등에 씌움 → 불이 숨지며 어둠이 번짐"
+    },
+    "boss/move_pr_offer": {
+      "files": [
+        "res://assets/audio/boss/move_pr_offer/0.ogg",
+        "res://assets/audio/boss/move_pr_offer/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "교단 사제장 쉬라고 권하다: 손을 펴며 읊조림 → 앞을 쓸고 → 돌아서 뒤를 쓺"
+    },
+    "boss/move_pr_night": {
+      "files": [
+        "res://assets/audio/boss/move_pr_night/0.ogg",
+        "res://assets/audio/boss/move_pr_night/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "교단 사제장 온 밤: 두 팔을 들며 길게 읊조림 → 등이 차례로 숨짐 → 어둠이 내려앉음"
+    },
+    "boss/move_pr_stakes": {
+      "files": [
+        "res://assets/audio/boss/move_pr_stakes/0.ogg",
+        "res://assets/audio/boss/move_pr_stakes/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "교단 사제장 관을 박다: 등의 관을 뽑아 던짐 → 셋이 내리꽂힘 → 십자로 김이 샘"
+    },
+    "boss/move_pr_close": {
+      "files": [
+        "res://assets/audio/boss/move_pr_close/0.ogg",
+        "res://assets/audio/boss/move_pr_close/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "교단 사제장 좁혀 오는 그늘: 연장으로 바닥을 그음 → 양옆에서 가운데로"
+    },
+    "boss/move_pr_swallow": {
+      "files": [
+        "res://assets/audio/boss/move_pr_swallow/0.ogg",
+        "res://assets/audio/boss/move_pr_swallow/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "교단 사제장 마지막 등을 삼키다: 등을 가슴에 안음 → 유리 통이 차오름 → 터지는 울림"
     }
   }
 }

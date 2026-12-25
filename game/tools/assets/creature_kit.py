@@ -26,6 +26,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ghoul_assemble as G  # noqa: E402
 import eater_body  # noqa: E402
 import eater_clips  # noqa: E402
+import lamp_body  # noqa: E402
+import lamp_clips  # noqa: E402
 import rift_body  # noqa: E402
 import rift_clips  # noqa: E402
 
@@ -527,7 +529,16 @@ def build_aque_eater(out: str) -> None:
     _export(arm, os.path.join(out, "aque_eater.glb"))
 
 
-BUILD = {"drone": build_drone, "resonator": build_resonator, "resonant": build_resonant, "rift_mother": build_rift_mother, "aque_eater": build_aque_eater}
+def build_lamp_eater(out: str) -> None:
+    """등불을 삼키는 자(보스): 두 다리로 서서 긴 목을 세운 새 같은 짐승. 선 키 약 3.4m(게임 크기는 balance의 scale)."""
+    _reset()
+    arm = _armature("lamp_eater", lamp_body.bones())
+    lamp_body.build(arm)
+    lamp_clips.build(arm, _action)
+    _export(arm, os.path.join(out, "lamp_eater.glb"))
+
+
+BUILD = {"drone": build_drone, "resonator": build_resonator, "resonant": build_resonant, "rift_mother": build_rift_mother, "aque_eater": build_aque_eater, "lamp_eater": build_lamp_eater}
 
 
 def main() -> None:

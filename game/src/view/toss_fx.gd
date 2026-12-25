@@ -36,7 +36,7 @@ static var _embers: Dictionary = {}
 
 func setup(kit: EnvKit) -> void:
 	_kit = kit
-	for m: String in ["nm_t_mill", "nm_t_ring", "nm_t_stone", "nm_t_urn", "nm_t_block", "nm_t_bill", "nm_t_wheel", "rock_dark_b", "gk_shard", "mr_keg", "co_slug", "rm_egg", "ae_glob", "bw_leaf", "ab_shelf", "cp_shard", "lk_lantern", "mine_cart", VIAL, ARROW]:
+	for m: String in ["nm_t_mill", "nm_t_ring", "nm_t_stone", "nm_t_urn", "nm_t_block", "nm_t_bill", "nm_t_wheel", "rock_dark_b", "gk_shard", "mr_keg", "co_slug", "rm_egg", "ae_glob", "sp_blot", "bw_leaf", "ab_shelf", "cp_shard", "lk_lantern", "mine_cart", VIAL, ARROW]:
 		_meshes(m)   # 싸움 도중에 불러와 끊기지 않게
 
 
@@ -365,11 +365,11 @@ static func _net_mesh() -> ArrayMesh:
 
 
 func _meshes(what: String) -> Array[Mesh]:
-	if what == "ae_glob":   # 수로의 포식자가 뱉은 빛 덩이
+	if what in ["ae_glob", "sp_blot"]:   # 수로의 포식자가 뱉은 빛 덩이 · 사제장이 퍼낸 그늘
 		if not _gk.has(what):
-			var lump := (load("res://assets/env/ae_glob.glb") as PackedScene).instantiate()
+			var lump := (load("res://assets/env/%s.glb" % what) as PackedScene).instantiate()
 			var one: Array[Mesh] = [(lump.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh.duplicate() as Mesh]
-			one[0].surface_set_material(0, CharacterModel.pent_light())
+			one[0].surface_set_material(0, CharacterModel.pent_light() if what == "ae_glob" else CharacterModel.pent_light(Color(0.20, 0.17, 0.42), Color(0.05, 0.04, 0.13)))
 			lump.free()
 			_gk[what] = one
 		return _gk[what]

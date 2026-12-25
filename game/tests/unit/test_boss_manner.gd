@@ -4,7 +4,7 @@ extends TestCase
 
 const MAP := "dungeon_01_f2"
 const OWN := {"monastery_01": "lampkeeper", "dungeon_01": "gatekeeper", "dungeon_02": "morc", "dungeon_03": "colossus", "rift_01": "rift_mother", "rift_02": "crystal_predator",
-	"cathedral_04": "cathedral_guardian", "fort_01": "fort_lord", "aqueduct_01": "aque_eater"}   ## 전용 동작을 다 갖춘 보스
+	"cathedral_04": "cathedral_guardian", "fort_01": "fort_lord", "aqueduct_01": "aque_eater", "shrine_02": "shrine_priest"}   ## 전용 동작을 다 갖춘 보스
 
 
 func _world() -> World:
@@ -113,7 +113,7 @@ func test_rift_mother_comes_from_the_quiet_side() -> void:
 
 func test_gait_speeds_match_clips() -> void:
 	var lib: AnimationLibrary = load("res://assets/characters/boss_moves.res")
-	for f: String in ["giant_clips", "morc_clips", "colossus_clips", "plinth_clips", "lord_clips", "keeper_clips", "gate_clips", "foe_clips", "weapon_clips", "rune_clips", "levy_clips", "crown_clips"]:
+	for f: String in ["giant_clips", "morc_clips", "colossus_clips", "plinth_clips", "lord_clips", "priest_clips", "keeper_clips", "gate_clips", "foe_clips", "weapon_clips", "rune_clips", "levy_clips", "crown_clips"]:
 		var gaits: Dictionary = (load("res://tools/anim/%s.gd" % f) as GDScript).get_script_constant_map()["GAITS"]
 		for k: String in gaits:
 			var g: Dictionary = gaits[k]
@@ -533,3 +533,57 @@ func test_drall_own_moves_and_guards_the_leaf() -> void:
 	for i in int(4.0 / w.dt):
 		w.step(PlayerCmd.new())
 	check(w.rules.leaf != Vector2.INF and e.manner.post == w.rules.leaf, "세운 문짝이 지키는 자리가 된다")
+
+
+## 교단 사제장(g1.3.671): 그림자는 켜진 등의 반대쪽으로 눕고, 등을 끄면 돌아눕고, 곁에 서면 다시 켜지고, 마지막에는 등을 삼켜 그림자가 등 뒤로 간다.
+func test_priest_shade_follows_the_lamps() -> void:
+	var w := World.new(default_data(), 7, "field_01")
+	w.spawn_enabled = false
+	w.auto_on = false
+	var p := w.player
+	p.place(Vector2(88, -72))
+	p.hp_max = 1e6
+	p.hp = 1e6
+	var bb := w.data.section("boss")
+	var e := w.add_enemy("shrine_priest", Vector2(88, -76))
+	e.apply_rank("boss", w.data.section("spawn"), "시험")
+	var bc: Dictionary = (bb["boss_cfg"] as Dictionary).duplicate()
+	bc["seq"] = bb["seqs"][e.kind]
+	bc["manner"] = bb["manners"][e.kind]
+	e.set_moves(bb["moves"], bb["kits_by_map"]["shrine_02"], bc)
+	e.wake()
+	e.manner.rouse = 0.0
+	w.step(PlayerCmd.new())
+	w.step(PlayerCmd.new())
+	var r := w.rules
+	r.post_crew(e)
+	var c: Dictionary = r.cfg["shade"]
+	var tick := func(n: int) -> void:   # 규칙만 돌린다(보스가 걸어 자리가 바뀌지 않게)
+		for i in n:
+			r._tick_shade(c, 1.0 / 30.0)
+	e.pos = r.hub + Vector2(2.0, 1.0)
+	eq(r.altar.size(), BossRules.ALTARS, "성소의 등 넷이 선다")
+	tick.call(90)
+	var by := r.altar_near(e.pos, true)
+	var away := (e.pos - r.altar[by]).normalized()
+	p.place(e.pos + away * 4.0)
+	check(r.in_shade(p.pos), "켜진 등의 반대쪽은 그림자다")
+	tick.call(1)
+	check(e.shell_k > 1.0, "그림자 위에서 치면 더 아프다")
+	near(r.blow_k(e), 1.0, 0.001, "그림자 위에서는 제 세기로 맞는다")
+	p.place(e.pos - away * 4.0)
+	tick.call(1)
+	check(not r.in_shade(p.pos) and r.blow_k(e) < 1.0 and e.shell_k < 1.0, "등 쪽에 서면 덜 맞고 덜 들어간다")
+	p.place(r.hub)
+	for i in r.altar.size():
+		r._set_lamp_of(i, false, "snuff")
+	check(r.all_dark() and r.in_shade(e.pos + away * 3.0) and r.in_shade(e.pos - away * 3.0), "다 꺼지면 온 바닥이 그림자다")
+	p.place(r.altar[1])
+	tick.call(30)
+	check(r.altar_on[1] and not r.all_dark(), "꺼진 등 곁에 서 있으면 켜진다")
+	r._douse(c, true, false)
+	check(r.altar_on[1], "곁에서 지키는 등은 온 밤에도 남는다")
+	r._douse(c, true, true)
+	check(r.swallowed and not r.altar_on.has(true) and not r.all_dark(), "마지막 등을 삼키면 남김없이 꺼지고 제 가슴이 등이 된다")
+	tick.call(90)
+	check(r.in_shade(e.pos - Vector2.from_angle(e.facing) * 3.0) and not r.in_shade(e.pos + Vector2.from_angle(e.facing) * 3.0), "그 뒤로 그림자는 그의 등 뒤에 눕는다")

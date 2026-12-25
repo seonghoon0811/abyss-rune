@@ -10,6 +10,7 @@ const SPEED := {"wd_walk": 0.948, "wd_run": 2.375, "wo_walk": 0.893, "wo_run": 2
 	"cl_walk": 0.708, "cl_run": 1.63, "cl_back": 0.585, "cl_side_l": 0.533, "cl_side_r": 0.533,
 	"fl_walk": 0.725, "fl_run": 2.0, "fl_back": 0.617, "fl_side_l": 0.543, "fl_side_r": 0.543, "fh_walk": 0.673, "fh_run": 1.912, "fh_back": 0.574, "fh_side_l": 0.522, "fh_side_r": 0.522,
 	"rk_walk": 0.588, "rk_run": 1.388, "rk_back": 0.538, "rk_side_l": 0.483, "rk_side_r": 0.483,
+	"pr_walk": 0.635, "pr_run": 1.771, "pr_back": 0.563, "pr_side_l": 0.511, "pr_side_r": 0.511, "ps_walk": 0.696, "ps_run": 1.879, "ps_back": 0.578, "ps_side_l": 0.523, "ps_side_r": 0.523,
 	"ae_walk": 0.939, "ae_run": 2.681, "ae_back": 0.794, "ae_side_l": 0.807, "ae_side_r": 0.807,
 	"rm_walk": 0.896, "rm_run": 2.96, "rm_back": 0.789, "rm_side_l": 0.958, "rm_side_r": 0.958,
 	"cp_walk": 1.039, "cp_run": 2.947, "cp_back": 0.788, "cp_side_l": 0.741, "cp_side_r": 0.741,

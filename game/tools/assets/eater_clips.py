@@ -96,8 +96,8 @@ GAITS = {
 }
 
 
-def _mix(rows: list, t: float) -> dict:
-    """때가 붙은 자세 줄에서 t초의 자세."""
+def _mix(rows: list, t: float, stand: dict = STAND) -> dict:
+    """때가 붙은 자세 줄에서 t초의 자세. stand = 칸 이름을 정하는 선 자세(다른 짐승도 쓴다)."""
     ks = [dict(k, time=x) for x, k in rows]
     i = 0
     while i + 2 < len(ks) and ks[i + 1]["time"] <= t:
@@ -116,7 +116,7 @@ def _mix(rows: list, t: float) -> dict:
         w1, w2 = 2 * h1 + h0, h1 + 2 * h0
         return (w1 + w2) / (w1 / d0 + w2 / d1)
     return {f: [(2 * u3 - 3 * u2 + 1) * ks[i][f][j] + (u3 - 2 * u2 + u) * slope(i, f, j) * h
-                + (3 * u2 - 2 * u3) * ks[i + 1][f][j] + (u3 - u2) * slope(i + 1, f, j) * h for j in range(len(STAND[f]))] for f in STAND}
+                + (3 * u2 - 2 * u3) * ks[i + 1][f][j] + (u3 - u2) * slope(i + 1, f, j) * h for j in range(len(stand[f]))] for f in stand}
 
 
 def _pose(arm, k: dict, t: float) -> dict:

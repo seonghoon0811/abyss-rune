@@ -23,9 +23,9 @@ import stone_giant as S  # noqa: E402
 
 K, F, R = G.K, G.F, G.R
 X, Y, Z = S.X, S.Y, S.Z
-ASH, ASH_TIP = (0.215, 0.205, 0.200), (0.105, 0.092, 0.105)      # 식은 재, 자락 끝은 그을렸다
-SHADE, SHADE_TIP = (0.085, 0.052, 0.120), (0.040, 0.026, 0.060)  # 안자락의 보랏빛 그늘
-HIDE = np.array((0.150, 0.088, 0.048))                           # 기름 먹은 앞치마
+ASH, ASH_TIP = (0.36, 0.345, 0.335), (0.150, 0.130, 0.150)      # 식은 재, 자락 끝은 그을렸다
+SHADE, SHADE_TIP = (0.125, 0.074, 0.185), (0.060, 0.038, 0.092)  # 안자락의 보랏빛 그늘
+HIDE = np.array((0.225, 0.130, 0.068))                           # 기름 먹은 앞치마
 BRASS = np.array((0.42, 0.30, 0.15))
 IRON = np.array((0.200, 0.195, 0.205))
 CORE = "foe_glow_priest"                                         # 가슴의 유리 통
@@ -40,7 +40,7 @@ def ring(kit, bone, c, r: float, h: float, col, u=X, v=Y, bevel=0.004) -> None:
 
 def staff(pl, dk, bone: str, grip, k: float) -> None:
     """긴 연장: 앞끝은 불을 덮는 종 모양 덮개, 뒤끝은 관을 무는 집게."""
-    at = lambda y, x=0.0, z=0.0: Vector(grip) + Vector((x, -y, z)) * k   # noqa: E731
+    at = lambda y, x=0.0, z=0.0: Vector(grip) + Vector((x, -(y + 0.25), z)) * k   # noqa: E731  (쥔 자리가 가운데보다 뒤: 덮개 쪽이 길다)
     bk = lambda s: [(c, u * k, v * k) for c, u, v in s]   # noqa: E731
     dk.block(bone, bk([(at(-0.80), 0.017, 0.017), (at(1.02), 0.019, 0.019)]), X, Z, 0.55, 0, (0.085, 0.058, 0.040))
     for y in (-0.52, -0.16, 0.30, 0.72):
@@ -247,6 +247,20 @@ def stake(chars: str) -> None:
     b.write(os.path.join(chars, "..", "env", "sp_pipe.glb"))
 
 
+def blot(chars: str) -> None:
+    """도관 바닥에서 떠낸 그늘 한 덩이: 뒤로 늘어진 끈끈한 방울."""
+    b = L.loose(chars)
+    dk = S.Masonry(b)
+    secs = []
+    for i in range(10):
+        t = i / 9
+        r = 0.34 * math.sin(math.pi * min(t * 1.25, 1) ** 0.8) + 0.02 + (0.10 * (1 - t) if t > 0.6 else 0)
+        secs.append((Vector((0.03 * math.sin(i * 1.7), 0.75 * t - 0.25, 0.10 * t * t + 0.03 * math.cos(i * 2.1))), max(r, 0.02), max(r * 0.8, 0.02)))
+    dk.block("", secs, X, Z, 0.58, 0, (0.05, 0.035, 0.08))
+    dk.done("Blot", LAMP)
+    b.write(os.path.join(chars, "..", "env", "sp_blot.glb"))
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--chars", required=True)
@@ -257,3 +271,4 @@ if __name__ == "__main__":
     body.write(os.path.join(a.chars, "foe_shrine_priest.glb"))
     lamp(a.chars)
     stake(a.chars)
+    blot(a.chars)
