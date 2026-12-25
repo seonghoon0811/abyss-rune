@@ -121,10 +121,10 @@ def nest(m):
     s.put('rf_hung', (row[0] + 6.4, row[1] - 2.0), 135, force=True)
     for i in range(1, 5):
         d = _person(s, BODY[(i * 3 + 1) % 10], 'idle', (row[0] + i * 1.5, row[1] + i * .5), (row[0] - 9, row[1] + 4), block=False, name='눈을 감고 선 사람', tint=PALE, phase=0.0, after='m16c_captain'); _wild(d)
-    d = _person(s, 'npc_m1', 'idle', row, (row[0] - 9, row[1] + 4), block=False, name='눈을 감고 선 청년', tint=[.56, .46, .36], phase=0.0, after='m16c_captain&!m16c_cut'); _wild(d)
+    d = _person(s, 'npc_m', 'idle', row, (row[0] - 9, row[1] + 4), block=False, name='눈을 감고 선 청년', tint=[.56, .46, .36], phase=0.0, after='m16c_captain&!m16c_cut'); _wild(d)
     s.find('m16c_cut', 'remains', (row[0] - 1.1, row[1] + .8), '청년의 손목에 감긴 줄', text='세 번 감고 한 번 접은 매듭이다. 줄을 끊자 감긴 자국이 하얗게 드러났다. 무릎에는 돌아가신 어머니가 기운 천이 있다', look='none', verb='줄 끊기', flag='m16c_cut', after='m16c_end', block=0, wide=1.2, sound='world/rune_window')
-    d = _person(s, 'npc_m1', 'tired', row, (row[0] - 9, row[1] + 4), block=False, name='자일', tint=[.56, .46, .36], after='m16c_cut&!m16c_jail', talk='jail'); _wild(d)
-    d = _person(s, 'npc_m1', 'death_a', row, (row[0] - 9, row[1] + 4), block=False, name='자일', tint=[.56, .46, .36], after='m16c_jail'); _wild(d)
+    d = _person(s, 'npc_m', 'tired', row, (row[0] - 9, row[1] + 4), block=False, name='자일', tint=[.56, .46, .36], after='m16c_cut&!m16c_jail', talk='jail'); _wild(d)
+    d = _person(s, 'npc_m', 'death_a', row, (row[0] - 9, row[1] + 4), block=False, name='자일', tint=[.56, .46, .36], after='m16c_jail'); _wild(d)
 
 
 def rope(m):
@@ -134,7 +134,7 @@ def rope(m):
         if p.get('talk') == 'rope_wait':
             if p.get('until') is None:
                 p['until'] = 'm16c_cut'
-    _person(s, 'npc_elder', 'kneel_fix', (1259.6, 1176.6), (1259.0, 1174.0), name='줄지기', tint=[.62, .52, .40], after='m16c_cut', talk='rope_son')
+    _person(s, 'npc_m4', 'kneel_fix', (1259.6, 1176.6), (1259.0, 1174.0), name='줄지기', tint=[.62, .52, .40], after='m16c_cut', talk='rope_son')
 
 
 def home(m):

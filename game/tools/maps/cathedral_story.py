@@ -86,7 +86,7 @@ def nave(m):
     d = _person(s, 'npc_coat_m', 'l_sg_gloom', b, q(17.4, 80), block=False, name='어린 병사', tint=HARI, size=.96, after=on, talk='hari_still')
     d.update(set=1)
 
-    for body, anim, x, y, name, tint, talk, kw in (('npc_f', 'idle', 14.8, 88.6, '미라', MIRA, 'mira_in', dict(wear='beads')), ('npc_f2', 'l_kn_look', 18.8, 88.8, '꿇어앉아 있던 여자', AUNT, 'aunt_in', {}), ('npc_elder', 'tired', 13.4, 91.8, '늙은 순례자', ELDER, 'elder_in', {})):
+    for body, anim, x, y, name, tint, talk, kw in (('npc_f', 'idle', 14.8, 88.6, '미라', MIRA, 'mira_in', dict(wear='beads')), ('npc_f2', 'l_kn_look', 18.8, 88.8, '꿇어앉아 있던 여자', AUNT, 'aunt_in', {}), ('npc_m4', 'tired', 13.4, 91.8, '늙은 순례자', ELDER, 'elder_in', dict(gait='old'))):
         p = q(x, y)
         d = _person(s, body, anim, p, b, block=False, name=name, tint=tint, after=on, talk=talk, **kw)
         if talk == 'mira_in':
@@ -135,7 +135,7 @@ def plaza(m):
         body = ('npc_child_f', 'npc_child_m')[i % 2] if i in (3, 11) else BODY[(i * 7 + 2) % 10]
         _person(s, body, 'crouch' if anim == 'hug_self' else anim, g(x, y), g(0, 0) if i % 3 else g(x + 3, y + 2), block=False, name='대성당에서 나온 사람', tint=WORN[i % 6], phase=i * .31, after=on)
     d = _person(s, 'npc_f', 'idle', g(4.4, 2.8), door, block=False, name='미라', tint=MIRA, wear='beads', after='m06_out&!m06_key', talk='mira_out'); d['wild'] = 1
-    d = _person(s, 'npc_elder', 'idle', g(6.4, 4.2), door, block=False, name='늙은 순례자', tint=ELDER, after='m06_out&!m06_key', talk='elder_out'); d['wild'] = 1
+    d = _person(s, 'npc_m4', 'idle', g(6.4, 4.2), door, block=False, gait='old', name='늙은 순례자', tint=ELDER, after='m06_out&!m06_key', talk='elder_out'); d['wild'] = 1
     d = _person(s, 'npc_f2', 'l_sg_rest', g(1.2, 6.2), g(6, 10), block=False, name='넘어진 여자', tint=WORN[3], after=on, talk='fallen_out')
     d['walks'] = [dict(on='m06_help', path=[list(g(3.4, 9.0))], face=_face(g(3.4, 9), g(0, 0)), anim='tired')]
     s.find('m06_help', 'remains', g(1.4, 5.5), '계단에 넘어진 여자', text='부축해 계단 아래로 내려놓았다. 등 뒤에서 문 닫히는 소리가 났다', look='none', verb='부축하기', flag='m06_help', after='m06_out', block=0, sound='world/stone_door')

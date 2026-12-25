@@ -45,7 +45,7 @@ func _of(evs: Array[Dictionary], kind: StringName) -> Array[Dictionary]:
 
 ## 차례표가 쓰는 기술이 다 그 몸의 기술 묶음에 있고, 단계 문턱은 내려가기만 한다. 큰 것 뒤의 틈이 보통 틈보다 길다.
 const BOSS_MAP := {"gatekeeper": "dungeon_01", "morc": "dungeon_02", "colossus": "dungeon_03", "rift_mother": "rift_01", "crystal_predator": "rift_02", "lampkeeper": "monastery_01",
-	"ember_eater": "rift_03", "root_mother": "spring_01", "cathedral_guardian": "cathedral_04", "fort_lord": "fort_01", "aque_eater": "aqueduct_01", "shrine_priest": "shrine_02", "lamp_eater": "glim_02", "colossus_41": "foundry_01", "ice_lord": "cistern_01", "bargon": "tomb_01"}
+	"swarm_mother": "rift_04", "ember_eater": "rift_03", "root_mother": "spring_01", "cathedral_guardian": "cathedral_04", "fort_lord": "fort_01", "aque_eater": "aqueduct_01", "shrine_priest": "shrine_02", "lamp_eater": "glim_02", "colossus_41": "foundry_01", "ice_lord": "cistern_01", "bargon": "tomb_01"}
 
 
 func test_seq_data() -> void:
@@ -250,7 +250,7 @@ func test_wax_blocks_shots() -> void:
 
 ## 이야기를 마친 뒤에야 서는 보스(g1.3.705): 그때 가서 서도 제 이름으로, 싸움 자리의 물건을 다 놓고, 그릇에 가리지 않고 선다.
 func test_story_bosses_bring_their_own_things() -> void:
-	var things := {"glim_02": "altar", "fort_01": "loads", "aqueduct_01": "pipes", "shrine_02": "altar", "tomb_01": "coffins", "rift_03_f3": "homes"}
+	var things := {"glim_02": "altar", "fort_01": "loads", "aqueduct_01": "pipes", "shrine_02": "altar", "tomb_01": "coffins", "rift_03_f3": "homes"}   # 군체의 어미(rift_04_f3)는 놓는 것 대신 봉인을 쓴다
 	World.spawn_default = true
 	for id: String in things:
 		var w := World.new(default_data(), 3, id)

@@ -76,13 +76,13 @@ def shelter(s):
     r = lambda x, y: (REST[0] + x, REST[1] + y)
     fire = (2741.5, 264.5)
     rows = (('npc_f', 'crouch', -12.6, -18.4, 1.8, 1.2, 'idle', '미라', MIRA, 'mira'), ('npc_coat_m', 'idle', -10.2, -16.6, 9.0, 5.2, 'idle', '어린 병사', HARI, 'hari'), ('npc_f2', 'crouch', -13.8, -17.0, 1.2, -5.8, 'l_sg_idle', '하리의 이모', AUNT, 'aunt'),
-            ('npc_elder', 'sit_ground', -14.8, -19.4, -4.2, -3.0, 'l_sg_idle', '늙은 순례자', ELDER, 'pilgrim_elder'), ('npc_m4', 'crouch', -11.6, -20.4, -3.6, -6.4, 'l_sg_rest', '순례자', WORN[0], None), ('npc_f3', 'crouch', -15.6, -16.0, -1.0, -8.0, 'l_sg_cold', '순례자', WORN[1], None),
+            ('npc_m4', 'sit_ground', -14.8, -19.4, -4.2, -3.0, 'l_sg_idle', '늙은 순례자', ELDER, 'pilgrim_elder'), ('npc_m4', 'crouch', -11.6, -20.4, -3.6, -6.4, 'l_sg_rest', '순례자', WORN[0], None), ('npc_f3', 'crouch', -15.6, -16.0, -1.0, -8.0, 'l_sg_cold', '순례자', WORN[1], None),
             ('npc_child_f', 'idle', -13.2, -19.4, 2.9, .4, 'idle', '아이', WORN[2], None), ('npc_child_m', 'idle', -14.6, -21.0, .9, -7.4, 'l_sg_idle', '아이', WORN[3], None), ('npc_m3', 'crouch', -12.4, -22.0, 3.8, -4.0, 'l_sg_rest', '순례자', WORN[4], None),
             ('npc_hood', 'crouch', -16.4, -18.4, -5.6, -.6, 'l_sg_gloom', '순례자', WORN[5], None), ('npc_f4', 'crouch', -10.4, -21.6, 6.2, -2.0, 'l_kn_rest', '순례자', WORN[1], None))
     for i, (body, anim, x, y, ex, ey, last, name, tint, talk) in enumerate(rows):
         shown = '어린 병사와 이모' if name == '하리의 이모' else name
         d = _person(s, body, anim, r(x, y), r(-6, -4), block=False, name='꿇어앉아 있던 여자' if talk == 'aunt' else shown, tint=tint, phase=i * .4, after='m05e_up&!m06_ask' if talk in ('mira', 'hari', 'aunt') else 'm05e_up', **({'talk': talk} if talk else {}), **({'wear': 'beads'} if talk == 'mira' else {}),
-                    **({'size': .96} if talk == 'hari' else {}))
+                    **({'size': .96} if talk == 'hari' else {}), **({'gait': 'old'} if talk == 'pilgrim_elder' else {}))
         end = r(ex, ey)
         look = fire if talk != 'hari' else (2768.0, 292.0)
         via = [list(r(-9.0 + i % 3, -13.4 + i % 2)), list(r(-1.5 + i % 2, -12.0))] if ex > -3 else [list(r(-9.0 + i % 3, -13.4))]

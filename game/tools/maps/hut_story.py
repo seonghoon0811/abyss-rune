@@ -20,10 +20,10 @@ def desk(m):
 def hut(m):
     s = scenes.Late(m)
     x, y = HUT
-    rows = (('npc_elder', 'l_sg_rest', .4, .0, '모단', 'modan'), ('npc_f', 'l_sg_cold', -1.7, 2.3, '', ''), ('npc_child_f', 'l_sg_idle', -.5, 2.9, '움막 아이', 'hut_kid'),
+    rows = (('npc_m4', 'l_sg_rest', .4, .0, '모단', 'modan'), ('npc_f', 'l_sg_cold', -1.7, 2.3, '', ''), ('npc_child_f', 'l_sg_idle', -.5, 2.9, '움막 아이', 'hut_kid'),
             ('npc_m', 'l_sg_gloom', -3.2, 3.4, '', ''), ('npc_hood', 'l_sg_cold', 1.3, -1.7, '', ''), ('npc_child_m', 'idle', -2.6, .6, '', ''))
     for i, (body, anim, dx, dy, name, talk) in enumerate(rows):
-        kw = {**({'name': name} if name else {}), **({'talk': talk} if talk else {})}
+        kw = {**({'name': name} if name else {}), **({'talk': talk} if talk else {}), **({'gait': 'old'} if talk == 'modan' else {})}
         _person(s, body, anim, (x + dx, y + dy), (x + 2.6, y + 1.4), block=False, tint=WORN[i % 6], after='c01_ask', **kw)['wild'] = 1
     # 에른은 상자를 챙긴 뒤 움막 앞에 와 있다. 3막에 배급소로 떠난다(hama_favors ern_south)
     _person(s, 'npc_coat_m', 'idle', (x + 3.6, y + 2.2), (x + .4, y), block=False, name='에른', tint=[.9, .88, .8], after='c01_box', until='later:q_c01&q_m05e&q_l04', talk='ern_hut')['wild'] = 1

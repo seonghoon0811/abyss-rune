@@ -46,7 +46,7 @@ const BEAST_EYES := {"night_beast": [0.112, 0.004, 0.043], "hound": [0.112, 0.00
 ## ⑦ 결정·그림자 덩어리(공명체·균열의 어미). tools/assets/creature_kit.py가 Blender로 짓고 동작까지 굽는다.
 ## 동작 이름은 감염자와 같은 이름(z_idle·z_walk·z_run·hit_chest·death_a·death_b) + 몸마다 공격(atk_*)·기술(skill_*).
 const RIG_DIR := "res://assets/characters/creatures/"
-const RIG_BODIES := ["drone", "resonator", "resonant", "rift_mother", "aque_eater", "lamp_eater", "colossus_41", "rust_mother", "puff_lamp", "half_giant", "grease_unit", "ember_eater", "frost_lamp"]   # tools/assets/creature_kit.py
+const RIG_BODIES := ["drone", "resonator", "resonant", "rift_mother", "aque_eater", "lamp_eater", "colossus_41", "rust_mother", "puff_lamp", "half_giant", "grease_unit", "ember_eater", "swarm_mother", "frost_lamp"]   # tools/assets/creature_kit.py
 ## 시체 까마귀(g1.3.129, 비행): 야영지 까마귀와 같은 Mesh2Motion 새 뼈대·동작 — 날갯짓 하나로 날고, 덮칠 때 내려앉기 동작
 const CROW_ANIMS := {
 	"z_idle": "anim_crow_flap.glb", "z_walk": "anim_crow_flap.glb", "z_run": "anim_crow_flap.glb",
@@ -322,7 +322,7 @@ func setup(with_sword: bool, body := "hero", kind := "greatsword") -> void:
 			if anim.has_animation(n):
 				anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 		for n in anim.get_animation_list():   # 보스 걸음·숨쉬기(g1.3.245)
-			if n.get_slice("_", 0) in ["rm", "ae", "rz", "pz", "hz", "gz", "fz", "ee"] and n.get_slice("_", 1) in ["idle", "wait", "kneel", "walk", "run", "back", "side"]:
+			if n.get_slice("_", 0) in ["rm", "ae", "rz", "pz", "hz", "gz", "fz", "ee", "hv"] and n.get_slice("_", 1) in ["idle", "wait", "kneel", "walk", "run", "back", "side"]:
 				anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 		_tune_creature_mats()
 		_ghoul_glow()   # 고대 석재·합금·금빛 핵 재질(foe_*)
@@ -515,7 +515,7 @@ func _tune_creature_mats() -> void:
 				mi.set_surface_override_material(i, rime_mat())
 			elif nm in ["ember_wall", "ember_roof", "ember_wood"]:
 				mi.set_surface_override_material(i, hide_mat(nm))
-			elif nm in ["ember_crust", "ember_pane", "ember_hearth"]:
+			elif nm in ["ember_crust", "ember_pane", "ember_hearth", "swarm_sac", "swarm_paper", "swarm_plate", "swarm_wing"]:
 				mi.set_surface_override_material(i, ember_mat(nm))
 			elif nm in ["half_light", "grease_light", "frost_light"]:
 				mi.set_surface_override_material(i, cog_mat(nm))
@@ -645,11 +645,12 @@ static func core_mat() -> ShaderMaterial:
 	return _core
 
 
-## 잿불을 삼킨 것(g1.3.704): 불기 남은 숯 · 삼킨 창 서른(lit = 아직 켜진 몫) · 대문 속의 불.
+## 7막 보스의 살과 살림(g1.3.704, 군체의 어미 g1.3.706). 잿불을 삼킨 것: 불기 남은 숯 · 삼킨 창 서른(lit = 아직 켜진 몫) · 대문 속의 불.
 static func ember_mat(nm: String) -> ShaderMaterial:
 	if not _guts.has(nm):
 		var m := ShaderMaterial.new()
-		m.shader = {"ember_hearth": preload("res://src/view/shaders/ember_hearth.gdshader"), "ember_crust": preload("res://src/view/shaders/ember_crust.gdshader"), "ember_pane": preload("res://src/view/shaders/ember_pane.gdshader")}[nm]
+		m.shader = {"ember_hearth": preload("res://src/view/shaders/ember_hearth.gdshader"), "ember_crust": preload("res://src/view/shaders/ember_crust.gdshader"), "ember_pane": preload("res://src/view/shaders/ember_pane.gdshader"),
+			"swarm_sac": preload("res://src/view/shaders/swarm_sac.gdshader"), "swarm_paper": preload("res://src/view/shaders/swarm_paper.gdshader"), "swarm_plate": preload("res://src/view/shaders/swarm_plate.gdshader"), "swarm_wing": preload("res://src/view/shaders/swarm_wing.gdshader")}[nm]
 		m.set_shader_parameter(&"noise_tex", RelicLook.NOISE)
 		m.resource_name = nm
 		_guts[nm] = m

@@ -32980,7 +32980,7 @@
     303.4,
     900.8
    ],
-   "body": "npc_elder",
+   "body": "npc_m4",
    "anim": "tired",
    "face": -143.1,
    "h": 1.8,
@@ -32993,7 +32993,8 @@
    "name": "늙은 발굴꾼",
    "after": "m12b_boss&!q_m12b",
    "talk": "digger_lift",
-   "wild": 1
+   "wild": 1,
+   "gait": "old"
   },
   {
    "m": "npc",

@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.740",
+  "version": "g1.3.744",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -4237,6 +4237,39 @@
         6.25
       ],
       "wisp": "1a0f08"
+    },
+    "swarm_mother": {
+      "name": "탐식 군체의 어미",
+      "role": "보스(울리는 균열, 7막 둘째 보스)",
+      "radius": 1.4,
+      "height": 4.9,
+      "hp": 200,
+      "speed": 1.4,
+      "run": 5.4,
+      "aggro": 22,
+      "leash": 60,
+      "reach": 3.6,
+      "arc": 120,
+      "windup": 0.85,
+      "recover": 1.3,
+      "cd": 2.3,
+      "dmg": 21,
+      "exp": 0,
+      "scale": 1.6,
+      "body": "swarm_mother",
+      "boss_body": true,
+      "no_crown": true,
+      "crystals": false,
+      "atk": [
+        "hv_rake",
+        1.0,
+        3.5
+      ],
+      "stride": [
+        3.0,
+        6.0
+      ],
+      "wisp": "14100a"
     }
   },
   "recall": {
@@ -24471,6 +24504,846 @@
             0
           ]
         ]
+      },
+      "hv_rake": {
+        "name": "갈고리 훑기",
+        "time": 3.5,
+        "range": [
+          0,
+          8
+        ],
+        "weight": 4,
+        "cd": 5,
+        "turn": 4.0,
+        "path": [
+          [
+            0.62,
+            1.0,
+            "in",
+            2.2
+          ],
+          [
+            1.3,
+            1.62,
+            "in",
+            2.0
+          ],
+          [
+            2.42,
+            2.6,
+            "in",
+            2.4
+          ]
+        ],
+        "strikes": [
+          {
+            "t": 1.0,
+            "lead": 0.95,
+            "shape": "cone",
+            "length": 5.4,
+            "angle": 120,
+            "ang": 28,
+            "dmg": 0.9,
+            "fx": "swipe"
+          },
+          {
+            "t": 1.62,
+            "lead": 0.95,
+            "shape": "cone",
+            "length": 5.4,
+            "angle": 120,
+            "ang": -28,
+            "dmg": 0.9,
+            "fx": "swipe"
+          },
+          {
+            "t": 2.6,
+            "lead": 1.0,
+            "shape": "circle",
+            "r": 3.0,
+            "at": 3.0,
+            "dmg": 1.25,
+            "fx": "slam"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "hv_rake",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "hv_rake",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "hv_sting": {
+        "name": "침 찌르기",
+        "time": 3.3,
+        "range": [
+          0,
+          14
+        ],
+        "weight": 3,
+        "cd": 8,
+        "turn": 4.0,
+        "lunges": [
+          [
+            0.9,
+            1.02,
+            2.6
+          ],
+          [
+            1.4,
+            1.52,
+            2.6
+          ],
+          [
+            2.18,
+            2.36,
+            6.0
+          ]
+        ],
+        "path": [
+          [
+            0.1,
+            0.8,
+            "out",
+            1.8
+          ]
+        ],
+        "strikes": [
+          {
+            "t": 1.0,
+            "lead": 0.95,
+            "shape": "line",
+            "length": 8.5,
+            "width": 1.8,
+            "dmg": 0.95,
+            "fx": "thrust"
+          },
+          {
+            "t": 1.5,
+            "lead": 0.95,
+            "shape": "line",
+            "length": 8.5,
+            "width": 1.8,
+            "dmg": 0.95,
+            "fx": "thrust",
+            "aim": "player"
+          },
+          {
+            "t": 2.3,
+            "lead": 1.0,
+            "shape": "line",
+            "length": 12.0,
+            "width": 2.6,
+            "dmg": 1.3,
+            "fx": "thrust",
+            "aim": "player"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "hv_sting",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "hv_sting",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "hv_rows": {
+        "name": "떼 줄 세우기",
+        "time": 3.4,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 3,
+        "cd": 12,
+        "turn": 1.5,
+        "path": [
+          [
+            0.2,
+            3.2,
+            "left",
+            3.4
+          ]
+        ],
+        "lanes": {
+          "n": 3,
+          "most": 5,
+          "gap": 6.4,
+          "width": 3.2,
+          "length": 34.0,
+          "lead": 1.1,
+          "t": [
+            1.5,
+            2.7
+          ],
+          "dmg": 0.9
+        },
+        "strikes": [],
+        "anim": [
+          [
+            0,
+            "hv_rows",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "hv_rows",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "hv_rise": {
+        "name": "발밑에서 솟기",
+        "time": 4.0,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 3,
+        "cd": 11,
+        "turn": 1.0,
+        "path": [
+          [
+            1.2,
+            3.2,
+            "out",
+            2.2
+          ]
+        ],
+        "strikes": [
+          {
+            "t": 0.85,
+            "lead": 0.8,
+            "shape": "circle",
+            "r": 3.0,
+            "at": 1.6,
+            "dmg": 1.0,
+            "fx": "slam"
+          },
+          {
+            "t": 1.6,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 2.3,
+            "at": 0,
+            "dmg": 0.85,
+            "fx": "blast",
+            "on": "player",
+            "side": 0
+          },
+          {
+            "t": 2.1,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 2.3,
+            "at": 0,
+            "dmg": 0.85,
+            "fx": "blast",
+            "on": "player",
+            "side": 0
+          },
+          {
+            "t": 2.6,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 2.3,
+            "at": 0,
+            "dmg": 0.85,
+            "fx": "blast",
+            "on": "player",
+            "side": 0
+          },
+          {
+            "t": 3.1,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 2.3,
+            "at": 0,
+            "dmg": 0.85,
+            "fx": "blast",
+            "on": "player",
+            "side": 0
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "hv_rise",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "hv_rise",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "hv_breath": {
+        "name": "들숨과 날숨",
+        "time": 3.7,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 2,
+        "cd": 13,
+        "turn": 1.0,
+        "hold": true,
+        "strikes": [
+          {
+            "t": 1.3,
+            "lead": 1.2,
+            "shape": "circle",
+            "r": 6.2,
+            "at": 0,
+            "dmg": 1.1,
+            "fx": "ring"
+          },
+          {
+            "t": 2.6,
+            "lead": 1.2,
+            "shape": "ring",
+            "r0": 4.0,
+            "r": 12.0,
+            "at": 0,
+            "dmg": 1.1,
+            "fx": "ring"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "hv_breath",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "hv_breath",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "hv_dive": {
+        "name": "벌집에서 떨어지기",
+        "time": 3.3,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 3,
+        "cd": 11,
+        "turn": 4.0,
+        "away": [
+          {
+            "by": "sky",
+            "out": [
+              0.72,
+              1.05
+            ],
+            "in": [
+              1.86,
+              2.1
+            ],
+            "until": 1.0,
+            "follow": 9.0,
+            "h": 18
+          }
+        ],
+        "strikes": [
+          {
+            "t": 2.1,
+            "lead": 1.1,
+            "shape": "circle",
+            "r": 4.0,
+            "at": 0,
+            "dmg": 1.25,
+            "fx": "slam"
+          },
+          {
+            "t": 2.75,
+            "lead": 0.95,
+            "shape": "ring",
+            "r0": 4.0,
+            "r": 7.8,
+            "at": 0,
+            "dmg": 0.85,
+            "fx": "ring"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "hv_dive",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "hv_dive",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "hv_spray": {
+        "name": "삼킨 빛 뿜기",
+        "time": 3.1,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 2,
+        "cd": 10,
+        "turn": 1.0,
+        "strikes": [
+          {
+            "t": 1.25,
+            "lead": 1.0,
+            "shape": "cone",
+            "length": 9.0,
+            "angle": 58,
+            "ang": 48,
+            "dmg": 1.0,
+            "fx": "blast"
+          },
+          {
+            "t": 1.72,
+            "lead": 1.1,
+            "shape": "cone",
+            "length": 9.0,
+            "angle": 58,
+            "ang": 0,
+            "dmg": 1.0,
+            "fx": "blast"
+          },
+          {
+            "t": 2.2,
+            "lead": 1.2,
+            "shape": "cone",
+            "length": 9.0,
+            "angle": 58,
+            "ang": -48,
+            "dmg": 1.0,
+            "fx": "blast"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "hv_spray",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "hv_spray",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "hv_brood": {
+        "name": "애벌레 방 털기",
+        "time": 2.7,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 3,
+        "cd": 10,
+        "turn": 2.0,
+        "path": [
+          [
+            0.3,
+            1.0,
+            "right",
+            1.8
+          ],
+          [
+            1.2,
+            1.8,
+            "left",
+            1.8
+          ]
+        ],
+        "strikes": [
+          {
+            "t": 1.75,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 2.0,
+            "at": 0,
+            "side": 0,
+            "dmg": 0.8,
+            "fx": "blast",
+            "on": "player",
+            "toss": {
+              "mesh": "hv_cell",
+              "how": "arc",
+              "size": 1.0,
+              "lift": 5.0,
+              "out": 0.75,
+              "hold": 0.05
+            }
+          },
+          {
+            "t": 1.85,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 2.0,
+            "at": 6.5,
+            "side": 3.6,
+            "dmg": 0.8,
+            "fx": "blast",
+            "toss": {
+              "mesh": "hv_cell",
+              "how": "arc",
+              "size": 1.0,
+              "lift": 5.0,
+              "out": 0.75,
+              "hold": 0.05
+            }
+          },
+          {
+            "t": 1.95,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 2.0,
+            "at": 8.0,
+            "side": -3.0,
+            "dmg": 0.8,
+            "fx": "blast",
+            "toss": {
+              "mesh": "hv_cell",
+              "how": "arc",
+              "size": 1.0,
+              "lift": 5.0,
+              "out": 0.75,
+              "hold": 0.05
+            }
+          },
+          {
+            "t": 2.05,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 2.0,
+            "at": 5.5,
+            "side": -6.0,
+            "dmg": 0.8,
+            "fx": "blast",
+            "toss": {
+              "mesh": "hv_cell",
+              "how": "arc",
+              "size": 1.0,
+              "lift": 5.0,
+              "out": 0.75,
+              "hold": 0.05
+            }
+          },
+          {
+            "t": 2.15,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 2.0,
+            "at": 7.5,
+            "side": 6.4,
+            "dmg": 0.8,
+            "fx": "blast",
+            "toss": {
+              "mesh": "hv_cell",
+              "how": "arc",
+              "size": 1.0,
+              "lift": 5.0,
+              "out": 0.75,
+              "hold": 0.05
+            }
+          },
+          {
+            "t": 2.25,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 2.0,
+            "at": 3.6,
+            "side": 0,
+            "dmg": 0.8,
+            "fx": "blast",
+            "toss": {
+              "mesh": "hv_cell",
+              "how": "arc",
+              "size": 1.0,
+              "lift": 5.0,
+              "out": 0.75,
+              "hold": 0.05
+            }
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "hv_brood",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "hv_brood",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "hv_choir": {
+        "name": "군체의 합창",
+        "time": 5.2,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 2,
+        "cd": 22,
+        "turn": 0.0,
+        "hold": true,
+        "phase": 2,
+        "strikes": [
+          {
+            "t": 1.6,
+            "lead": 1.15,
+            "shape": "line",
+            "length": 15.0,
+            "width": 2.8,
+            "ang": 0,
+            "dmg": 0.9,
+            "fx": "rush"
+          },
+          {
+            "t": 1.6,
+            "lead": 1.15,
+            "shape": "line",
+            "length": 15.0,
+            "width": 2.8,
+            "ang": 90,
+            "dmg": 0.9,
+            "fx": "rush"
+          },
+          {
+            "t": 1.6,
+            "lead": 1.15,
+            "shape": "line",
+            "length": 15.0,
+            "width": 2.8,
+            "ang": 180,
+            "dmg": 0.9,
+            "fx": "rush"
+          },
+          {
+            "t": 1.6,
+            "lead": 1.15,
+            "shape": "line",
+            "length": 15.0,
+            "width": 2.8,
+            "ang": -90,
+            "dmg": 0.9,
+            "fx": "rush"
+          },
+          {
+            "t": 2.4,
+            "lead": 1.15,
+            "shape": "line",
+            "length": 15.0,
+            "width": 2.8,
+            "ang": 45,
+            "dmg": 0.9,
+            "fx": "rush"
+          },
+          {
+            "t": 2.4,
+            "lead": 1.15,
+            "shape": "line",
+            "length": 15.0,
+            "width": 2.8,
+            "ang": 135,
+            "dmg": 0.9,
+            "fx": "rush"
+          },
+          {
+            "t": 2.4,
+            "lead": 1.15,
+            "shape": "line",
+            "length": 15.0,
+            "width": 2.8,
+            "ang": 225,
+            "dmg": 0.9,
+            "fx": "rush"
+          },
+          {
+            "t": 2.4,
+            "lead": 1.15,
+            "shape": "line",
+            "length": 15.0,
+            "width": 2.8,
+            "ang": -45,
+            "dmg": 0.9,
+            "fx": "rush"
+          },
+          {
+            "t": 3.2,
+            "lead": 1.15,
+            "shape": "line",
+            "length": 15.0,
+            "width": 2.8,
+            "ang": 0,
+            "dmg": 0.9,
+            "fx": "rush"
+          },
+          {
+            "t": 3.2,
+            "lead": 1.15,
+            "shape": "line",
+            "length": 15.0,
+            "width": 2.8,
+            "ang": 90,
+            "dmg": 0.9,
+            "fx": "rush"
+          },
+          {
+            "t": 3.2,
+            "lead": 1.15,
+            "shape": "line",
+            "length": 15.0,
+            "width": 2.8,
+            "ang": 180,
+            "dmg": 0.9,
+            "fx": "rush"
+          },
+          {
+            "t": 3.2,
+            "lead": 1.15,
+            "shape": "line",
+            "length": 15.0,
+            "width": 2.8,
+            "ang": -90,
+            "dmg": 0.9,
+            "fx": "rush"
+          },
+          {
+            "t": 4.1,
+            "lead": 1.2,
+            "shape": "circle",
+            "r": 5.4,
+            "at": 0.6,
+            "dmg": 1.4,
+            "fx": "slam"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "hv_choir",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "hv_choir",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "hv_cling": {
+        "name": "봉인 빨기",
+        "time": 7.2,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 0,
+        "cd": 1,
+        "turn": 2.0,
+        "hold": true,
+        "cling": true,
+        "away": [
+          {
+            "by": "sky",
+            "out": [
+              0.35,
+              0.75
+            ],
+            "in": [
+              1.25,
+              1.5
+            ],
+            "until": 0.75,
+            "follow": 0.0,
+            "h": 14
+          }
+        ],
+        "strikes": [
+          {
+            "t": 1.5,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 3.2,
+            "at": 0,
+            "dmg": 1.0,
+            "fx": "slam"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "hv_cling",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "hv_cling",
+            1.0,
+            0
+          ]
+        ]
       }
     },
     "kits_by_map": {
@@ -24698,6 +25571,18 @@
         "ee_roof",
         "ee_supper",
         "ee_gather"
+      ],
+      "rift_04": [
+        "hv_rake",
+        "hv_sting",
+        "hv_rows",
+        "hv_rise",
+        "hv_breath",
+        "hv_dive",
+        "hv_spray",
+        "hv_brood",
+        "hv_choir",
+        "hv_cling"
       ]
     },
     "named_kits": {
@@ -27401,6 +28286,128 @@
             ]
           }
         ]
+      },
+      "swarm_mother": {
+        "gap": [
+          0.5,
+          1.8
+        ],
+        "phases": [
+          {
+            "at": 1.0,
+            "name": "줄지어 지나가는 떼",
+            "bar": [
+              [
+                [
+                  "hv_rake",
+                  3
+                ],
+                [
+                  "hv_sting",
+                  2
+                ]
+              ],
+              [
+                [
+                  "hv_rows",
+                  3
+                ]
+              ],
+              [
+                [
+                  "hv_sting",
+                  2
+                ],
+                [
+                  "hv_rake",
+                  2
+                ]
+              ],
+              [
+                [
+                  "hv_rise",
+                  2
+                ],
+                [
+                  "hv_dive",
+                  2
+                ]
+              ],
+              [
+                [
+                  "hv_breath",
+                  2
+                ],
+                [
+                  "hv_brood",
+                  2
+                ]
+              ]
+            ]
+          },
+          {
+            "at": 0.5,
+            "name": "벌어진 봉인",
+            "open": "hv_choir",
+            "gap": [
+              0.4,
+              1.5
+            ],
+            "tempo": 0.94,
+            "bar": [
+              [
+                [
+                  "hv_dive",
+                  2
+                ],
+                [
+                  "hv_sting",
+                  2
+                ]
+              ],
+              [
+                [
+                  "hv_rows",
+                  3
+                ],
+                [
+                  "hv_rise",
+                  1
+                ]
+              ],
+              [
+                [
+                  "hv_rake",
+                  2
+                ],
+                [
+                  "hv_spray",
+                  2
+                ]
+              ],
+              [
+                [
+                  "hv_breath",
+                  2
+                ],
+                [
+                  "hv_brood",
+                  2
+                ]
+              ],
+              [
+                [
+                  "hv_choir",
+                  2
+                ],
+                [
+                  "hv_rise",
+                  1
+                ]
+              ]
+            ]
+          }
+        ]
       }
     },
     "rules": {
@@ -27743,6 +28750,24 @@
           "gaze": 4.0,
           "hurt": 1.3,
           "safe": 2.6
+        },
+        "say": {}
+      },
+      "swarm_mother": {
+        "seal": {
+          "_note": "봉인의 금(g1.3.706). first·every = 처음 매달리기까지·다음까지의 초, max = 한 싸움에 매달리는 횟수, move = 매달리는 기술, grip = 그 기술에서 대롱이 꽂히는 때, stay = 빠는 초, tear = 뜯어내는 데 드는 생명 몫, torn = 늘어진 초, spit = 뜯긴 뒤 뿜는 기술, take = 떨군 빛을 줍는 거리, light = 숨등에 담기는 양(한 번 붓는 양의 배), cracks = 금이 자라는 끝",
+          "first": 14.0,
+          "every": 20.0,
+          "max": 4,
+          "move": "hv_cling",
+          "grip": 1.6,
+          "stay": 5.0,
+          "tear": 0.05,
+          "torn": 2.4,
+          "spit": "hv_spray",
+          "take": 1.4,
+          "light": 1.0,
+          "cracks": 5
         },
         "say": {}
       }
@@ -29690,6 +30715,99 @@
             "gest": {
               "look": "ee_look",
               "stare": "ee_shrug"
+            }
+          }
+        ]
+      },
+      "swarm_mother": {
+        "turn": 3.0,
+        "walk_in": 7.0,
+        "open_at": 3.8,
+        "pend": 5.0,
+        "stiff_at": 4.2,
+        "rouse": 3.6,
+        "rouse_gest": "hv_rouse",
+        "gest_t": 1.9,
+        "clips": {
+          "run": "hv_run",
+          "fall": "hv_fall",
+          "kneel": "hv_kneel",
+          "end": "hv_end",
+          "torn": "hv_torn"
+        },
+        "reel": {
+          "at": 0.045,
+          "win": 2.0,
+          "cd": 9.0,
+          "t": 1.0,
+          "back": 1.6,
+          "gest": "hv_reel"
+        },
+        "rest": [
+          [
+            "look",
+            3
+          ],
+          [
+            "stare",
+            3
+          ]
+        ],
+        "phases": [
+          {
+            "loco": "hv",
+            "speed": 3.0,
+            "time": [
+              0.7,
+              1.3
+            ],
+            "acts": [
+              [
+                "press",
+                3
+              ],
+              [
+                "circle",
+                5
+              ],
+              [
+                "stare",
+                1
+              ],
+              [
+                "look",
+                2
+              ]
+            ],
+            "gest": {
+              "look": "hv_look",
+              "stare": "hv_shrug"
+            }
+          },
+          {
+            "loco": "hv",
+            "speed": 3.6,
+            "time": [
+              0.5,
+              1.0
+            ],
+            "acts": [
+              [
+                "press",
+                4
+              ],
+              [
+                "circle",
+                5
+              ],
+              [
+                "look",
+                1
+              ]
+            ],
+            "gest": {
+              "look": "hv_look",
+              "stare": "hv_shrug"
             }
           }
         ]
