@@ -16,6 +16,7 @@ var h := 0
 var v := PackedFloat32Array()       ## 격자점 값 0~1(흐린 뒤)
 var look := PackedInt32Array()      ## 격자점마다 바닥 모양 번호(-1 = 밖)
 var looks: Array[String] = []
+var crag := 0.0                     ## 파 들어간 굴 벽 윗단의 들쭉날쭉함(0 = 다듬은 벽)
 
 
 ## m의 걷는 곳을 굽는다. heights = 바닥 모양별 높이(겹칠 때 높은 쪽이 보임), blur = 흐림 반지름(격자 칸).
@@ -209,6 +210,7 @@ func _tri(st: SurfaceTool, a: Vector2, b: Vector2, c: Vector2, y: float) -> void
 ## 등고선을 따라 벽 띠(안쪽 면 + 윗면 + 바깥 면)를 짓는다.
 ## cam_dir = 땅에서 본 카메라 쪽 방향. tall/low = 뒷벽/앞벽 높이, thick = 두께.
 func wall_mesh(cam_dir: Vector2, tall: float, low: float, thick: float, rough: float) -> ArrayMesh:
+	crag = rough
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for y in h - 1:
@@ -245,7 +247,9 @@ func wall_height(p: Vector2, n: Vector2, cam_dir: Vector2, tall: float, low: flo
 	var t := smoothstep(-0.45, 0.1, n.dot(cam_dir))
 	# 뒷벽 높이에 약간의 들쭉날쭉(같은 자리는 늘 같은 값)
 	var jag := 0.35 * sin(p.x * 0.73 + p.y * 0.41) * sin(p.x * 0.29 - p.y * 0.67)
-	return lerpf(low, tall + jag, t)
+	if crag > 0.0:   # 윗단이 자로 잰 듯 이어지면 바위가 아니라 두른 테로 보인다
+		jag += crag * (0.75 * sin(p.x * 1.13 - p.y * 0.87) * sin(p.y * 0.61 + p.x * 0.37) + 0.45 * sin(p.x * 2.3 + p.y * 1.9 + 0.7))
+	return lerpf(low + clampf(jag, -0.25, 0.35), tall + jag, t) if crag > 0.0 else lerpf(low, tall + jag, t)
 
 
 func _wall_seg(st: SurfaceTool, a: Vector2, b: Vector2, cam_dir: Vector2, tall: float, low: float, thick: float, rough: float) -> void:
@@ -266,8 +270,8 @@ func _wall_seg(st: SurfaceTool, a: Vector2, b: Vector2, cam_dir: Vector2, tall: 
 	var pb := Vector3(b.x, base, b.y)
 	for r in range(1, rows + 1):
 		var k := float(r) / float(rows)
-		var da := _dent(a, k, rough) if r < rows else 0.0
-		var db := _dent(b, k, rough) if r < rows else 0.0
+		var da := _dent(a, k, rough)
+		var db := _dent(b, k, rough)
 		var qa := Vector3(a.x - na.x * da, lerpf(base, ha, k), a.y - na.y * da)
 		var qb := Vector3(b.x - nb.x * db, lerpf(base, hb, k), b.y - nb.y * db)
 		var fa := Vector3(na.x, 0, na.y)
@@ -275,20 +279,26 @@ func _wall_seg(st: SurfaceTool, a: Vector2, b: Vector2, cam_dir: Vector2, tall: 
 		if rough > 0.0:
 			var nn := (pb - pa).cross(qa - pa).normalized()
 			nn = nn if nn.dot(fa) > 0.0 else -nn
-			fa = fa.lerp(nn, 0.75).normalized()
-			fb = fb.lerp(nn, 0.75).normalized()
+			fa = fa.lerp(nn, 0.9).normalized()
+			fb = fb.lerp(nn, 0.9).normalized()
 		_quad(st, pa, pb, qb, qa, fa, fb)
 		pa = qa
 		pb = qb
-	# 윗면
-	_quad(st, Vector3(a.x, ha, a.y), Vector3(b.x, hb, b.y), Vector3(bo.x, hb, bo.y), Vector3(ao.x, ha, ao.y),
-		Vector3.UP, Vector3.UP)
+	# 윗면: 굴에서는 바깥 끝도 들쭉날쭉하게 이어 뒤 암반과 한 덩이로 보이게
+	var oa := Vector3(ao.x, ha if rough <= 0.0 else wall_height(ao, na, cam_dir, tall, low), ao.y)
+	var ob := Vector3(bo.x, hb if rough <= 0.0 else wall_height(bo, nb, cam_dir, tall, low), bo.y)
+	var up := Vector3.UP
+	if rough > 0.0:
+		up = (pb - pa).cross(oa - pa).normalized()
+		up = up if up.y > 0.0 else -up
+	_quad(st, pa, pb, ob, oa, up, up)
 
 
 ## 벽면이 파인 깊이(m). 같은 자리는 늘 같은 값.
 func _dent(p: Vector2, k: float, rough: float) -> float:
 	var t := p.x * 1.9 + p.y * 1.3
-	return rough * (0.5 + 0.5 * sin(t + k * 5.1) * sin(t * 0.43 - k * 3.7 + 1.1)) * sin(k * PI)
+	var cut := 0.5 + 0.5 * sin(t + k * 5.1) * sin(t * 0.43 - k * 3.7 + 1.1)
+	return rough * minf(cut * sin(k * PI) + k * k * (0.3 + 0.5 * cut), 1.1)   # 위로 갈수록 물러나 모서리가 깎인 바위가 된다
 
 
 # ------------------------------------------------------------------ 벽 뒤 암반
@@ -344,12 +354,17 @@ func rock_meshes(cam_dir: Vector2, tall: float, low: float, reach: float, rough:
 				var i := y * gw + x
 				if dist[i] > 1.6 and dist[i] < 1e8:
 					hh[i] = (was[i] * 2.0 + was[i - 1] + was[i + 1] + was[i - gw] + was[i + gw]) / 6.0
+	var isle := _isles(dist, gw, gh, reach)
+	_mound(hh, dist, isle, gw, gh, tall)
 	for i in gw * gh:
 		if dist[i] <= 0.0 or dist[i] >= 1e8:
 			continue
 		var p := origin + Vector2(i % gw, i / gw) * cell * step
 		var in_k := smoothstep(0.6, 3.0, dist[i])
 		var lump := sin(p.x * 0.83 + p.y * 0.37) * sin(p.y * 0.71 - p.x * 0.29) + 0.5 * sin(p.x * 2.1 - p.y * 1.7) * sin(p.y * 1.9 + p.x)
+		if isle[i] > 0:
+			hh[i] += rough * 1.5 * lump * in_k - 0.04
+			continue
 		hh[i] += rough * lump * in_k - 0.04 - smoothstep(reach * 0.55, reach, dist[i]) * 7.0
 	var tools: Dictionary = {}
 	for y in gh - 1:
@@ -380,6 +395,62 @@ func rock_meshes(cam_dir: Vector2, tall: float, low: float, reach: float, rough:
 		st.generate_normals()
 		out.append(st.commit())
 	return out
+
+
+## 걷는 땅에 둘러싸인 작은 덩이의 칸 = 1, 나머지 = 0. 지도 끝이나 벽에서 reach보다 먼 곳에 닿으면 덩이가 아니라 바깥 암반이다.
+func _isles(dist: PackedFloat32Array, gw: int, gh: int, reach: float) -> PackedByteArray:
+	var out := PackedByteArray()
+	out.resize(gw * gh)
+	var seen := PackedByteArray()                # 1 = 이번에 훑는 중이거나 덩이, 2 = 바깥
+	seen.resize(gw * gh)
+	for s in gw * gh:
+		if dist[s] <= 0.0 or seen[s] != 0:
+			continue
+		var todo := PackedInt32Array([s])
+		seen[s] = 1
+		var outer := false
+		var n := 0
+		while n < todo.size() and not outer:
+			var i := todo[n]
+			n += 1
+			var x := i % gw
+			if x == 0 or x == gw - 1 or i < gw or i >= gw * (gh - 1) or dist[i] > reach:
+				outer = true
+				break
+			for q: int in [i - 1, i + 1, i - gw, i + gw]:
+				if dist[q] <= 0.0 or seen[q] == 1:
+					continue
+				if seen[q] == 2:
+					outer = true
+					break
+				seen[q] = 1
+				todo.append(q)
+		for i in todo:
+			if outer:
+				seen[i] = 2
+			else:
+				out[i] = 1
+	return out
+
+
+## 둘러싸인 덩이를 속이 찬 바위로 채운다. 둘레 벽 높이에서 안으로 갈수록 올라간다.
+## 예전에는 카메라 쪽 높은 벽에서 먼 쪽 낮은 벽으로 속이 꺼져, 얇은 테를 두른 그릇처럼 보였다.
+## 먼 쪽 둘레에서 1m 들어갈 때 0.9m만 오르므로 덩이 뒤에 선 사람을 가리지 않는다(카메라 45°).
+func _mound(hh: PackedFloat32Array, dist: PackedFloat32Array, isle: PackedByteArray, gw: int, gh: int, tall: float) -> void:
+	var rise := 0.9 * cell * 2.0
+	for i in gw * gh:
+		if isle[i] > 0 and dist[i] > cell * 2.9:
+			hh[i] = tall + 1.4
+	for back in 2:
+		for n in range(gw + 1, gw * gh - gw - 1):
+			var i := n if back == 0 else gw * gh - 1 - n
+			if isle[i] == 0 or dist[i] <= cell * 2.9:
+				continue
+			var o := -1 if back == 0 else 1
+			for q: int in [i + o, i + o * gw]:
+				hh[i] = minf(hh[i], hh[q] + rise)
+			for q: int in [i + o * (gw + 1), i + o * (gw - 1)]:
+				hh[i] = minf(hh[i], hh[q] + rise * 1.414)
 
 
 ## 네 점 사각형. 법선 방향에서 봤을 때 앞면이 되도록 감는 방향을 맞춘다(Godot 앞면 = 시계 방향).
