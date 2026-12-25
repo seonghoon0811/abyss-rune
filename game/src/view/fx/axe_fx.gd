@@ -57,10 +57,10 @@ func takes(pr: Dictionary) -> bool:
 
 # ------------------------------------------------------------------ 부품
 
-## 집채만 한 룬 도끼날. mesh의 날 = +x, 자루 = -y. from → to(각)로 몸 둘레를 휩쓴다.
+## 집채만 한 도끼(손에 든 것과 같은 모델: 룬 도끼날만 세우면 검은 천으로 보였다). mesh의 날 = +x, 자루 = -y. from → to(각)로 몸 둘레를 휩쓴다.
 func _sweep_axe(at: Vector3, d: Vector3, reach: float, from: float, to: float, run: float, h := 1.0, late := 0.0, heat := 1.2) -> void:
 	var s := reach * 0.3
-	sh.kit.add("axe", run + 0.16, func(t: float) -> Transform3D:
+	sh.kit.add("real_axe", run + 0.16, func(t: float) -> Transform3D:
 		var u := smoothstep(0.0, run, t)
 		var o := d.rotated(Vector3.UP, lerpf(from, to, u))
 		var go := o.cross(Vector3.UP) * signf(from - to)
@@ -81,7 +81,7 @@ func _churn(at: Vector3, r: float, from: float, ang: float, run: float, k := 1.0
 				sh._rocks(p, (go + o * 0.5).normalized(), 2, 5.5 * k, 0.2, 0.3))
 		if i % 3 == 0:
 			path.stone(p + o * 0.3, _r(0.5, 1.1) * k, (o * 0.7 + go * 0.6), _r(0.9, 1.6), run * f)
-		if i % 2 == 0:   # 둘레를 따라 이은 고리가 아니라, 날이 물었다 놓은 자리마다 비스듬히 찢긴 틈
+		if i % 4 == 0 and path._rifts.size() < 22:   # (잇달아 휘두르면 틈이 잔조각처럼 널린다 → 드물게) 둘레를 따라 이은 고리가 아니라, 날이 물었다 놓은 자리마다 비스듬히 찢긴 틈
 			var b := p + go * _r(1.0, 1.9) + o * _r(0.3, 1.0)
 			path.rift(PackedVector3Array([p - go * 0.5 - o * 0.7, p + o * _r(-0.15, 0.15), b]), _r(0.16, 0.3) * k, 0.06, _r(1.4, 2.0), EMBER, run * f, true)
 	# 도끼날이 끌고 도는 흙먼지와 불
@@ -246,7 +246,7 @@ func _strike(id: String, e: Dictionary) -> void:
 		"seongkeum":
 			var big := 1.0 if i == 0 else 1.3
 			_slam(at, r, big)
-			rune.volume(RuneFx.Vol.SPREAD if i > 0 else RuneFx.Vol.BURST, at, d, Vector3(r * 0.75, 1.8 * big, r * 0.75), 0.6, 0.75, 0.9)
+			rune.volume(RuneFx.Vol.SPREAD if i > 0 else RuneFx.Vol.BURST, at, d, Vector3(r * 0.75, 1.8 * big, r * 0.75), 0.6, 0.85, 0.5)
 			rune._shake(0.45 if i == 0 else 0.75)
 		"maetdol":
 			sh._dust(at + d, 4, d)
@@ -262,13 +262,13 @@ func _strike(id: String, e: Dictionary) -> void:
 				for k in 5:
 					var o := d.rotated(Vector3.UP, (k - 2) * 0.32)
 					sh._dust(at + o * r * 0.7, 2, o, 1.6)
-				rune.volume(RuneFx.Vol.JET, at + d * r * 0.55, d, Vector3(r * 0.55, 2.4, r * 0.45), 0.5, 0.55, 1.0)
+				rune.volume(RuneFx.Vol.JET, at + d * r * 0.55, d, Vector3(r * 0.55, 2.4, r * 0.4), 0.5, 0.8, 0.45)
 				rune.light(at + d * 3.0 + Vector3(0, 1.5, 0), EMBER, 10.0, r + 3.0, 0.4)
 				rune._shake(0.8)
 		"byeorang":
 			if str(st.get("look", "")) == "giant_axe" or i == 0:
 				_cleave(at + d * 1.6, at + d * (float(st.get("length", 12.0)) + 2.0), 0.95, 0.12, 1.3)
-				rune.volume(RuneFx.Vol.BURST, at + d * 6.0, d, Vector3(4.2, 3.2, 3.0), 0.7, 0.8, 1.0)
+				rune.volume(RuneFx.Vol.BURST, at + d * 6.0, d, Vector3(3.6, 3.4, 2.8), 0.7, 1.0, 0.45)
 				rune.light(at + d * 6.0 + Vector3(0, 2.4, 0), EMBER, 15.0, 16.0, 0.6)
 				rune._shake(1.0)
 			else:        # 줄지어 솟는 봉우리: 뒤로 갈수록 높다
@@ -313,7 +313,7 @@ func _strike(id: String, e: Dictionary) -> void:
 		"supgil":
 			if str(st.get("look", "")) == "overhead_smash":
 				_slam(c, r, 1.4)
-				rune.volume(RuneFx.Vol.BURST, c, d, Vector3(r * 0.8, 3.4, r * 0.8), 0.75, 0.9, 1.0)
+				rune.volume(RuneFx.Vol.BURST, c, d, Vector3(r * 0.8, 3.4, r * 0.8), 0.75, 0.95, 0.6)
 				rune._shake(1.0)
 			else:
 				var w2 := -1.0 if i % 2 == 0 else 1.0   # 오른→왼, 왼→오 번갈아
@@ -409,7 +409,7 @@ func _begin(id: String) -> void:
 	match id:
 		"byeorang":   # 빛이 쌓여 사람 키 네 배의 도끼가 머리 위에 서고, 앞으로 넘어간다
 			var hit := float(sh._strike_def(pl.skill_key, 0).get("t", 1.0))
-			_held.append(sh.kit.add("axe", hit + 0.22, func(t: float) -> Transform3D:
+			_held.append(sh.kit.add("real_axe", hit + 0.22, func(t: float) -> Transform3D:
 				var k := smoothstep(0.1, hit * 0.75, t)
 				var fall := pow(clampf((t - hit + 0.16) / 0.16, 0.0, 1.0), 2.0)
 				var a := lerpf(-0.35, 1.5, fall)

@@ -2709,6 +2709,230 @@
    ],
    "r": 2.8,
    "name": "거상의 바닥"
+  },
+  {
+   "id": "m12a_g1",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    76.0,
+    -44.0
+   ],
+   "name": "첫 번째 손을 지키는 기계",
+   "faction": "vault",
+   "need": "m12a_ask&!m12a_g1",
+   "flag": "m12a_g1",
+   "mobs": [
+    [
+     "colossus",
+     "elite"
+    ],
+    [
+     "resonator",
+     ""
+    ],
+    [
+     "resonator",
+     ""
+    ],
+    [
+     "drone",
+     ""
+    ],
+    [
+     "drone",
+     ""
+    ],
+    [
+     "drone",
+     ""
+    ],
+    [
+     "drone",
+     ""
+    ],
+    [
+     "resonant",
+     ""
+    ],
+    [
+     "resonant",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "m12a_board",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    67.4,
+    -51.4
+   ],
+   "yaw": 45,
+   "name": "거상의 명령판",
+   "text": "「하나. 사람을 보면 손에 올릴 것.」 둘째 줄부터는 새기다 말았다. 거상은 올린 다음에 무엇을 할지 모른다",
+   "look": "none",
+   "verb": "명령판 읽기",
+   "flag": "m12a_board",
+   "after": "m12a_g1",
+   "block": 0,
+   "wide": 0.9
+  },
+  {
+   "id": "m12a_hands",
+   "type": "spot",
+   "at": [
+    99.0,
+    -203.6
+   ],
+   "name": "매달린 손들"
+  },
+  {
+   "id": "m12a_g2",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    168.0,
+    -120.4
+   ],
+   "name": "쇳물 길을 지키는 기계",
+   "faction": "vault",
+   "need": "m12a_board&!m12a_g2",
+   "flag": "m12a_g2",
+   "mobs": [
+    [
+     "colossus",
+     "elite"
+    ],
+    [
+     "resonator",
+     ""
+    ],
+    [
+     "resonator",
+     ""
+    ],
+    [
+     "drone",
+     ""
+    ],
+    [
+     "drone",
+     ""
+    ],
+    [
+     "drone",
+     ""
+    ],
+    [
+     "drone",
+     ""
+    ],
+    [
+     "resonant",
+     ""
+    ],
+    [
+     "resonant",
+     ""
+    ],
+    [
+     "colossus",
+     "elite"
+    ]
+   ]
+  },
+  {
+   "id": "m12a_v1",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    161.6,
+    -124.80000000000001
+   ],
+   "yaw": 45,
+   "name": "쇳물 길의 손바퀴",
+   "flag": "m12a_v1",
+   "after": "m12a_g2",
+   "block": 0,
+   "wide": 1.0,
+   "verb": "손바퀴 돌리기",
+   "look": "none",
+   "sound": "world/rune_window",
+   "text": "손바퀴가 돌아가고 쇳물이 거상의 바닥 쪽으로 흐르기 시작했다"
+  },
+  {
+   "id": "m12a_v2",
+   "type": "interact",
+   "what": "bell",
+   "at": [
+    93.6,
+    -194.4
+   ],
+   "yaw": 45,
+   "name": "매달린 손 밑의 손바퀴",
+   "flag": "m12a_v2",
+   "after": "m12a_board",
+   "block": 0,
+   "wide": 1.0,
+   "verb": "손바퀴 돌리기",
+   "look": "none",
+   "sound": "world/rune_window",
+   "vigil": "metal_two"
+  },
+  {
+   "id": "m12a_boss",
+   "type": "reward",
+   "reward": "named",
+   "at": [
+    94.75,
+    -329.5
+   ],
+   "name": "깨어난 거상 마흔하나",
+   "faction": "vault",
+   "need": "m12a_v1&m12a_v2&!m12a_boss",
+   "flag": "m12a_boss",
+   "mobs": [
+    [
+     "colossus",
+     "elite"
+    ],
+    [
+     "colossus",
+     "elite"
+    ],
+    [
+     "resonator",
+     "elite"
+    ],
+    [
+     "drone",
+     ""
+    ],
+    [
+     "drone",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "m12a_latch",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    177.4,
+    -291.0
+   ],
+   "yaw": 45,
+   "name": "용광로의 잠금쇠",
+   "text": "잠금쇠가 풀리고 벽 속에서 뜨거운 것이 흐르기 시작했다. 땔감 넣는 구멍은 텅 비어 있다",
+   "look": "none",
+   "verb": "잠금쇠 풀기",
+   "flag": "m12a_latch",
+   "after": "m12a_boss",
+   "block": 0,
+   "wide": 1.0
   }
  ],
  "zones": [
@@ -7445,6 +7669,64 @@
    "at": [
     0.43,
     -259.96
+   ],
+   "yaw": 45
+  },
+  {
+   "m": "kp_valve",
+   "at": [
+    160.0,
+    -126.4
+   ],
+   "yaw": 45,
+   "r": 1.2,
+   "h": 2.4
+  },
+  {
+   "m": "kp_valve",
+   "at": [
+    92.0,
+    -196.0
+   ],
+   "yaw": 45,
+   "r": 1.2,
+   "h": 2.4
+  },
+  {
+   "m": "ember_slab",
+   "at": [
+    82.0,
+    -316.8
+   ],
+   "yaw": 45,
+   "after": "m12a_v1",
+   "glow": [
+    1.2,
+    5.0,
+    26.0,
+    "ember"
+   ]
+  },
+  {
+   "m": "ember_slab",
+   "at": [
+    104.6,
+    -339.4
+   ],
+   "yaw": 45,
+   "after": "m12a_v2",
+   "glow": [
+    1.2,
+    5.0,
+    26.0,
+    "ember"
+   ]
+  },
+  {
+   "m": "kp_lever",
+   "at": [
+    176.4,
+    -291.8
    ],
    "yaw": 45
   }

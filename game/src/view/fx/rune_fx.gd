@@ -664,7 +664,7 @@ func sigil(e: Dictionary) -> void:
 	if id == "" or r < 1.5 or bool(e.get("split", false)) or int(e.get("i", 0)) != _top_hit(key) or _now - float(_sig.get(key, -9.0)) < 0.4:
 		return
 	_sig[key] = _now
-	relic.press(id, _v3(e.get("center", e["pos"])), clampf(r * 0.42, 1.2, 2.8), 3.4)
+	relic.press(id, _v3(e.get("center", e["pos"])), clampf(r * 0.36, 1.1, 2.1), 2.6)
 	for hung: String in hung_runes(key):   # 기술에 건 룬은 제 몸짓을 하나 더 남긴다
 		sign_fx.strike(hung, _v3(e.get("center", e["pos"])), _v3(world.player.pos), _v3(e["dir"]), r)
 
@@ -677,6 +677,25 @@ func solid() -> bool:
 ## held면 _vol_end를 부를 때까지 탄다.
 func volume(kind: Vol, at: Vector3, dir: Vector3, half: Vector3, life: float, fire := 1.0, smoke := 1.0, b := 0.0, a := 0.0, held := false) -> int:
 	if not solid():
+		return -1
+	if kind == Vol.BURST and half.x > 4.2 and not held:   # 상자 하나를 옆으로 늘이면 납작한 불판·연기판이 된다 → 크기 다른 덩이 다섯이 조금씩 늦게 터진다
+		var ax := Vector3(dir.x, 0, dir.z).normalized() if Vector2(dir.x, dir.z).length() > 0.01 else Vector3.RIGHT
+		var tone := floorf(smoke / 3.0) * 3.0
+		var thin := tone + (smoke - tone) * 0.5
+		var turn := _r(0.0, TAU)
+		for i in 5:
+			var o := Vector3.ZERO if i == 0 else Vector3(cos(turn + TAU * i / 4.0), 0, sin(turn + TAU * i / 4.0)) * _r(0.42, 0.62)
+			var w := clampf(half.x * (0.46 if i == 0 else _r(0.28, 0.42)), 1.3, 4.1)
+			_wait(0.0 if i == 0 else _r(0.03, 0.16), volume.bind(kind, at + ax * o.x * half.x + ax.cross(Vector3.UP) * o.z * half.z, _flat(), Vector3(w, half.y * (1.0 if i == 0 else _r(0.6, 0.95)), w), life * _r(0.85, 1.05), fire, thin, b, a))
+		return -1
+	if kind == Vol.JET and half.z > 2.6 and not held:   # 넓은 부채로 뿜는 것도 한 상자로 늘이면 잿빛 판이 된다 → 세 줄기가 갈라져 뿜는다
+		var ahead := Vector3(dir.x, 0, dir.z).normalized() if Vector2(dir.x, dir.z).length() > 0.01 else Vector3.RIGHT
+		var root := at - ahead * half.x * 0.9
+		var tone2 := floorf(smoke / 3.0) * 3.0
+		for i in 3:
+			var o := ahead.rotated(Vector3.UP, (i - 1) * _r(0.38, 0.55))
+			var far := half.x * (1.0 if i == 1 else _r(0.7, 0.88))
+			_wait(0.0 if i == 1 else _r(0.02, 0.09), volume.bind(kind, root + o * far * 0.9, o, Vector3(far, half.y * _r(0.75, 1.0), clampf(half.z * 0.42, 0.9, 2.5)), life * _r(0.85, 1.05), fire, tone2 + (smoke - tone2) * 0.4, b, a))
 		return -1
 	var slot := -1
 	var old := -1.0
@@ -1547,7 +1566,12 @@ static func burns(z: Dictionary) -> bool:
 
 ## 룬 고리 그림을 끄는 장판(여기서 땅 자국까지 그림): 타는 땅 + 번개 문자.
 static func owns(z: Dictionary) -> bool:
-	return burns(z) or str(z.get("glyph", "")) in ["bolt", "ember"] or str(z.get("elem", "")) == "bolt"
+	return burns(z) or loose(z) or str(z.get("glyph", "")) in ["bolt", "ember"] or str(z.get("elem", "")) == "bolt"
+
+
+## 기술이 지나간 자리에 남는 것: 번개 자국(spark)·휘도는 흙바람(gale).
+static func loose(z: Dictionary) -> bool:
+	return str(z["kind"]) in ["spark", "gale", "bolt_ring"]
 
 
 func _sync_zones(dt: float) -> void:
@@ -1572,7 +1596,9 @@ func _sync_zones(dt: float) -> void:
 			seen[id] = true
 			if not _fields.has(id):
 				_fields[id] = {"mark": mark("scorch", _v3(z["pos"]), float(z["r"]) * 1.1, 99.0, Color(1.0, 0.3, 0.05), 1.5)}
-		elif glyph == "bolt" or str(z.get("elem", "")) == "bolt":
+		elif str(z["kind"]) in ["gale", "bolt_ring"]:
+			_tick_gale(z, dt)
+		elif glyph == "bolt" or str(z.get("elem", "")) == "bolt" or str(z["kind"]) == "spark":
 			seen[id] = true
 			_tick_field(id, z, dt)
 	for id: int in _fires.keys():
@@ -1584,6 +1610,20 @@ func _sync_zones(dt: float) -> void:
 			if m >= 0:
 				_mark_d[m]["life"] = float(_mark_d[m]["t"]) + 1.6
 			_fields.erase(id)
+
+
+## 도끼가 지나간 자리에 휘도는 흙바람: 땅에 그림을 깔지 않고 먼지·마른 부스러기·불티가 돈다(여러 자리가 겹치므로 자리마다 조금씩).
+func _tick_gale(z: Dictionary, dt: float) -> void:
+	if _rng.randf() > dt * (9.0 if quality > 0 else 3.0):
+		return
+	var o := _flat()
+	var go := Vector3(-o.z, 0, o.x)
+	var r := float(z["r"])
+	var at := _v3(z["pos"]) + o * r * _r(0.35, 0.95)
+	sfx._impact.dust(at, 1, 0.3, 3.4, 1.0, 0.32, go, 0.0)
+	fling(at + Vector3(0, _r(0.1, 1.0), 0), go * _r(4.0, 8.0) - o * _r(1.0, 2.5) + Vector3(0, _r(0.5, 2.0), 0), _r(0.04, 0.08), _r(0.4, 0.7), Color(0.34, 0.26, 0.18, 1.0), 3.0, 0.8, 0.05)
+	if _rng.randf() < 0.3:
+		fling(at + Vector3(0, 0.1, 0), go * _r(3.0, 6.0) + Vector3(0, _r(1.0, 2.5), 0), _r(0.03, 0.05), _r(0.3, 0.6), Color(1.0, 0.5, 0.16, 1.3), 3.0, 0.8, 0.05)
 
 
 ## 번개 깔린 땅: 안쪽 땅을 번개가 이따금 기고, 가까운 번개 문자끼리는 굵은 줄기로 이어진다.

@@ -12,7 +12,7 @@ const Habit := preload("res://tests/human_habit.gd")
 
 var _hand: Mouse      ## 진짜 마우스 하나(tests/TESTING.md)
 var _habit: Habit
-var _a := {"map": "rift_01", "lv": "52", "secs": "9", "out": "/tmp/pack_film", "grow": "1", "tree": "", "cost": "0", "gfx": "-1", "skip": "", "who": "", "calm": "0", "hp": "1", "lantern": "", "arts": "", "class": "", "put": "", "walk": "0"}
+var _a := {"map": "rift_01", "lv": "52", "secs": "9", "out": "/tmp/pack_film", "grow": "1", "tree": "", "cost": "0", "gfx": "-1", "skip": "", "who": "", "calm": "0", "hp": "1", "lantern": "", "arts": "", "class": "", "put": "", "walk": "0", "weapon": ""}
 
 
 func _initialize() -> void:
@@ -62,6 +62,15 @@ func _run() -> void:
 		await process_frame
 	while not bool(m.get("playing")):
 		await process_frame
+	if str(_a["weapon"]) != "":   # sns·ga·da: 새 무기. 지도가 다 선 뒤에 바꿔 쥐어야 화면의 주인공도 따라 바뀐다
+		w.player.since_fight = 99.0
+		w.set_weapon(str(_a["weapon"]))
+		pl = w.player   # 무기를 바꾸면 주인공이 새로 지어진다
+		pl.iframe_t = 99999.0
+		await process_frame
+		await process_frame
+	if str(_a["arts"]) != "":
+		_arts(w, str(_a["arts"]).split(","))
 	root.disable_3d = false
 	_hand = Mouse.new(m, 3)
 	_habit = Habit.new(3, 1.7 if pl.class_id == "berserker" else 7.0)
@@ -74,6 +83,8 @@ func _run() -> void:
 	var frames := roundi(float(str(_a["secs"])) * 30.0)
 	for n in frames:
 		w.auto_on = str(_a["calm"]) == "0" and n >= roundi(float(str(_a["walk"])) * 30.0)
+		if str(_a["arts"]) != "":   # 룬빛이 모자라 기술이 안 나오면 볼 것이 없다(찍는 용도)
+			w.player.rune = w.player.rune_max
 		if str(_a["calm"]) == "0":
 			if w.auto_on:
 				_play(w, cmd, at)

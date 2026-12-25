@@ -64,7 +64,7 @@ func test_flying_enemy_has_height() -> void:
 func test_each_dungeon_has_its_own_boss() -> void:
 	var data := default_data()
 	var seen := {}
-	for mid: String in ["dungeon_01_f2", "dungeon_02_f2", "dungeon_03_f2", "rift_01_f2", "rift_02_f2"]:   # 보스는 아래층(g1.3.181)
+	for mid: String in ["dungeon_01_f2", "dungeon_02_f2", "dungeon_03_f2", "rift_01_f2", "rift_02_f2", "spring_01"]:   # 보스는 아래층(g1.3.181)
 		World.spawn_default = true
 		var w := World.new(data, 7, mid)
 		World.spawn_default = false
@@ -83,7 +83,7 @@ func test_each_dungeon_has_its_own_boss() -> void:
 
 func test_new_kinds_have_bodies_that_load() -> void:
 	var cfg := default_data().section("enemies")
-	for k: String in ["hound", "chain_hound", "beast_alpha", "crystal_predator", "carrion_crow", "husk_priest", "xbow", "gatekeeper",
+	for k: String in ["hound", "bridled", "root_mother", "chain_hound", "beast_alpha", "crystal_predator", "carrion_crow", "husk_priest", "xbow", "gatekeeper",
 			"morc", "warden", "colossus", "drone", "resonator", "resonant", "rift_mother", "lamp_husk", "lampkeeper",
 			"garrison_husk", "garrison_archer", "faceless_shield", "gatebearer", "cathedral_guardian", "fort_lord", "aque_eater", "shrine_priest", "lamp_eater", "colossus_41", "rust_mother", "puff_lamp", "half_giant", "grease_unit", "frost_lamp", "ice_lord", "bargon"]:
 		check(cfg.has(k), "적 자료에 %s" % k)

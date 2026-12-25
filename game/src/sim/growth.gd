@@ -870,13 +870,13 @@ func oath(effect: String) -> float:
 
 
 ## 처치 하나의 빛 조각(쓰러진 몸의 룬이 흩어짐 — 성장 v2 6-6) = shard_kill × 순위 배수 × (1 + 탐욕의 맹세).
-func kill_shards(rank: String) -> int:
+func kill_shards(rank: String) -> float:   # 반올림은 World가 모아서(0044): 하나씩 반올림하면 보통 적의 1.2가 늘 1이 되어 탐욕의 맹세가 안 먹었다
 	var n := float(cfg.get("shard_kill", 1))
 	if rank == "named":
 		n *= float(cfg.get("named_shards", 8.0))
 	elif rank == "boss":
 		n *= float(cfg.get("boss_shards", 30.0))
-	return roundi(n * (1.0 + oath("shards")))
+	return n * (1.0 + oath("shards"))
 
 
 func bag_size() -> int:

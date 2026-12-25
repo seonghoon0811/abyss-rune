@@ -1,30 +1,6 @@
-extends TestCase
+extends NamedCase
 ## 네임드 등급·고유 기술(g1.3.210)과 몰려오는 재 떼(g1.3.211) — 성훈 님 12-22 「네임드 종류도 많고 공격 패턴도 더 많으면,
 ## 쉽게 잡히는 네임드부터 중간 보스급까지」「몹이 왕창 오는 것도 있고 돌아댕기면서 썰어 버리기도 하고」.
-
-
-func _world(id: String, mobs := false) -> World:
-	World.spawn_default = mobs
-	var w := World.new(default_data(), 5, id)
-	World.spawn_default = false
-	return w
-
-
-func _run(w: World, sec: float) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	for i in int(sec * 60.0):
-		w.step(PlayerCmd.new())
-		out.append_array(w.events.drain())
-	return out
-
-
-func _place(w: World, nid: String, at: Vector2) -> Enemy:
-	var nd := w.data.section("named")
-	var foe: Dictionary = nd["foes"][nid]
-	var e := w.add_enemy(str(foe["kind"]), at)
-	e.apply_named(nid, foe, nd["tiers"][str(foe["tier"])])
-	w.give_moves(e)
-	return e
 
 
 func test_data() -> void:

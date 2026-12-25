@@ -13906,6 +13906,171 @@
    ],
    "r": 2.8,
    "name": "교단 성소 길목"
+  },
+  {
+   "id": "s15_l1",
+   "type": "interact",
+   "what": "beacon",
+   "at": [
+    303.9,
+    688.7
+   ],
+   "yaw": 45,
+   "name": "교단이 끈 거리 등",
+   "flag": "s15_l1",
+   "after": "s15_ask",
+   "block": 0,
+   "wide": 1.0
+  },
+  {
+   "id": "s15_b1",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    315.9,
+    694.7
+   ],
+   "name": "불빛을 보고 온 짐승",
+   "faction": "beasts",
+   "need": "s15_l1&!s15_b1",
+   "flag": "s15_b1",
+   "mobs": [
+    [
+     "beast_alpha",
+     "elite"
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ]
+   ],
+   "rush": 1
+  },
+  {
+   "id": "s15_l2",
+   "type": "interact",
+   "what": "beacon",
+   "at": [
+    283.7,
+    769.2
+   ],
+   "yaw": 45,
+   "name": "교단이 끈 거리 등",
+   "flag": "s15_l2",
+   "after": "s15_ask",
+   "block": 0,
+   "wide": 1.0
+  },
+  {
+   "id": "s15_b2",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    295.7,
+    775.2
+   ],
+   "name": "불빛을 보고 온 짐승",
+   "faction": "beasts",
+   "need": "s15_l2&!s15_b2",
+   "flag": "s15_b2",
+   "mobs": [
+    [
+     "beast_alpha",
+     "elite"
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ]
+   ],
+   "rush": 1
+  },
+  {
+   "id": "s15_l3",
+   "type": "interact",
+   "what": "beacon",
+   "at": [
+    263.6,
+    839.4
+   ],
+   "yaw": 45,
+   "name": "교단이 끈 거리 등",
+   "flag": "s15_l3",
+   "after": "s15_ask",
+   "block": 0,
+   "wide": 1.0
+  },
+  {
+   "id": "s15_b3",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    275.6,
+    845.4
+   ],
+   "name": "불빛을 보고 온 짐승",
+   "faction": "beasts",
+   "need": "s15_l3&!s15_b3",
+   "flag": "s15_b3",
+   "mobs": [
+    [
+     "beast_alpha",
+     "elite"
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ]
+   ],
+   "rush": 1
   }
  ],
  "zones": [
@@ -14156,7 +14321,8 @@
    ],
    "yaw": 0,
    "r": 0.5,
-   "h": 4.5
+   "h": 4.5,
+   "until": "s15_l1"
   },
   {
    "m": "gl_streetlamp",
@@ -14166,7 +14332,8 @@
    ],
    "yaw": 0,
    "r": 0.5,
-   "h": 4.5
+   "h": 4.5,
+   "until": "s15_l2"
   },
   {
    "m": "gl_streetlamp",
@@ -14176,7 +14343,8 @@
    ],
    "yaw": 0,
    "r": 0.5,
-   "h": 4.5
+   "h": 4.5,
+   "until": "s15_l3"
   },
   {
    "m": "gl_fallen",
@@ -28971,6 +29139,54 @@
     661.27
    ],
    "yaw": 45
+  },
+  {
+   "m": "gl_streetlamp",
+   "at": [
+    301.7,
+    688.1
+   ],
+   "yaw": 0,
+   "h": 4.5,
+   "after": "s15_l1",
+   "glow": [
+    6.2,
+    6.0,
+    26.0,
+    "ember"
+   ]
+  },
+  {
+   "m": "gl_streetlamp",
+   "at": [
+    281.49,
+    768.59
+   ],
+   "yaw": 0,
+   "h": 4.5,
+   "after": "s15_l2",
+   "glow": [
+    6.2,
+    6.0,
+    26.0,
+    "ember"
+   ]
+  },
+  {
+   "m": "gl_streetlamp",
+   "at": [
+    261.43,
+    838.78
+   ],
+   "yaw": 0,
+   "h": 4.5,
+   "after": "s15_l3",
+   "glow": [
+    6.2,
+    6.0,
+    26.0,
+    "ember"
+   ]
   }
  ],
  "rivers": [],

@@ -27,6 +27,7 @@ const BOSS_BY_MAP := {
 	"bulwark_top": [["gatebearer", "boss"]],
 	"rift_01": [["rift_mother", "boss"]],   # 새끼는 싸우다 낳는다(g1.3.245)
 	"rift_02": [["crystal_predator", "boss"]],
+	"spring_01": [["root_mother", "boss"]],   # 새끼 셋은 적이 아니라 싸움의 규칙이다(BossRules cfg.brood)
 }
 
 ## 방 배치가 시드마다 달라 표식에 적을 수 없는 던전의 이름 있는 적(g1.3.231)
@@ -130,6 +131,10 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 		for k: String in ["need", "flag", "foe_name", "ease", "end"]:   # foe_name = 이야기에서 정한 네임드 이름(g1.3.316) · g1.3.178: 조건이 켜져야 서는 무리 · 쓰러뜨리면 켜지는 조건
 			if mk.has(k):
 				rp[k] = str(mk[k])
+		if mk.has("rush"):   # 서자마자 덤벼든다(결정을 덮자 몰려오는 짐승, 부탁 q_s27)
+			rp["rush"] = true
+		if mk.has("lv"):   # 낮은 땅에 다시 부른 이야기의 적: 그 막의 레벨로 선다
+			rp["lv"] = int(mk["lv"])
 		out.append(rp)
 		taken.append(c)
 	# 2) 구역마다 일반 무리
@@ -586,9 +591,9 @@ static func _reward_faction(kind: String, fac: String) -> Array:
 		"abbey": {"elite_chest": [["lamp_husk", "elite"], ["husk", ""], ["husk", ""], ["lunger", ""]],
 			"named": [["brute", "named"], ["lamp_husk", ""], ["lamp_husk", ""], ["husk", ""], ["husk", ""]],
 			"rune_altar": [["husk_priest", ""], ["lamp_husk", ""], ["husk", ""], ["husk", ""]]},
-		"bridled": {"elite_chest": [["beast_alpha", "elite"], ["chain_hound", ""], ["chain_hound", ""], ["beast", ""], ["beast", ""]],
-			"named": [["beast_alpha", "named"], ["chain_hound", ""], ["chain_hound", ""], ["chain_hound", ""], ["beast", ""]],
-			"rune_altar": [["chain_hound", ""], ["chain_hound", ""], ["beast", ""], ["beast", ""]]},
+		"bridled": {"elite_chest": [["beast_alpha", "elite"], ["bridled", ""], ["bridled", ""], ["bridled", ""], ["bridled", ""]],
+			"named": [["beast_alpha", "named"], ["bridled", ""], ["bridled", ""], ["bridled", ""], ["bridled", ""]],
+			"rune_altar": [["bridled", ""], ["bridled", ""], ["bridled", ""], ["bridled", ""]]},
 		"levy": {"elite_chest": _squad(4, 2, 1, 1, true),
 			"named": [["levy_chief", "named"], ["levy_shield", ""], ["levy_shield", ""], ["levy_shield", ""], ["levy_shield", ""], ["levy_bow", ""], ["levy_bow", ""], ["levy_draw", ""]],
 			"rune_altar": _squad(4, 3, 0, 2)},
@@ -668,8 +673,8 @@ static func _mix_faction(fac: String, n: int) -> Dictionary:
 				4: return {"mobs": [GR, GR, GS, GS]}
 				_: return {"mobs": [GB, GB, GB, GH, GH], "wander": 8.0}
 		"bridled":   # 이벤이 굴레를 씌운 짐승: 줄에 매여 줄지어 다닌다(서성이는 폭이 좁다)
-			var BC := ["chain_hound", ""]
-			var BB := ["beast", ""]
+			var BC := ["bridled", ""]
+			var BB := ["hound", ""]   # 굴레에 끌려온 야윈 개
 			match n % 4:
 				0: return {"mobs": [BC, BC, BC, BC], "wander": 3.0}
 				1: return {"mobs": [["beast_alpha", "elite"], BC, BC, BB]}

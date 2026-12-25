@@ -16,6 +16,17 @@ import ash_rest
 import field_index
 import chain_maps
 import forest_maps
+import forest_story
+import chain_story
+import gate_story
+import hama_story
+import cathedral_story
+import hama_favors
+import cog_story
+import rift_story
+import seal_story
+import hut_story
+import glim_story
 import ash_west
 import field_between
 import bulwark_maps
@@ -31,7 +42,7 @@ import last_maps
 import hold_maps
 import grow
 import scenery
-import last_lamp, low_mix, own_room, pave, water
+import last_lamp, low_mix, own_room, pave, stele_mix, tree_mix, water
 import spring_maps
 import debris
 import settle_maps
@@ -2042,10 +2053,10 @@ def settle_npcs(props):
 
 
 # 스캔 바위 셋은 모델이 10~30cm라 크기(w)를 안 적으면 조약돌로 그려지고 막힘(r)만 남아 안 보이는 벽이 된다(12-23)
-TINY_ROCKS = ('rock_dark_a', 'rock_dark_b', 'rock_grey')
+TINY_ROCKS = ('rock_dark_a_lo', 'rock_dark_b_lo', 'rock_grey_lo')
 # 벼랑가 큰 바위 'crag': 사람 키를 크게 넘지 않는 바위 셋을 돌려 쓴다. 지하 벽(strata_wall, 13.5m)은 들판에 세우지 않는다 —
 # 잘린 상자처럼 보이고 화면 절반을 가렸다
-CRAGS = (('rock_dark_b', 4.4), ('boulder_big', 3.3), ('rock_dark_b', 3.7), ('rock_grey', 3.9), ('boulder_big', 2.8))
+CRAGS = (('rock_dark_b_lo', 4.4), ('boulder_big', 3.3), ('rock_dark_b_lo', 3.7), ('rock_grey_lo', 3.9), ('boulder_big', 2.8))
 
 
 def fit_rocks(m):
@@ -2090,6 +2101,17 @@ def main():
         debris.vary(m)
         fit_rocks(m)
     _move_named(maps)
+    forest_story.add(maps)
+    chain_story.add(maps)
+    gate_story.add(maps)
+    hama_story.add(maps)
+    cathedral_story.add(maps)
+    hama_favors.add(maps)
+    glim_story.add(maps)
+    cog_story.add(maps)
+    rift_story.add(maps)
+    seal_story.add(maps)
+    hut_story.add(maps)
     field_index.join(maps)
     os.makedirs(OUT, exist_ok=True)
     for m in maps:
@@ -2099,6 +2121,8 @@ def main():
             last_lamp.put(m, prop)
             own_room.put(m, prop)
             low_mix.put(m)
+            stele_mix.put(m)
+            tree_mix.put(m)
             pave.put(m)
         with open(os.path.join(OUT, m['id'] + '.json'), 'w', encoding='utf-8') as f:
             json.dump(m, f, ensure_ascii=False, indent=1)

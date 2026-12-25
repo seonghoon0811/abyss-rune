@@ -57,7 +57,161 @@
   "gale": "게일",
   "third_miner": "갇힌 사람",
   "freed_miner": "풀려난 광부",
-  "vt_seven": "제7호"
+  "vt_seven": "제7호",
+  "dove": "도브",
+  "dove_iben": "도브",
+  "miren": "미렌",
+  "miren_after": "미렌",
+  "yorin": "요린",
+  "yorin_after": "요린",
+  "iben": "이벤",
+  "even": "이벤",
+  "glow_mother": "푸른숨 마을 여자",
+  "dove_home": "도브",
+  "rope_keeper": "줄지기",
+  "rope_after": "줄지기",
+  "rope_wait": "줄지기",
+  "clerk": "성채의 서기",
+  "gate_man": "베 짜는 남자",
+  "weaver": "베 짜는 남자",
+  "gard": "가르드",
+  "lior_camp": "리오르",
+  "lior_grain": "리오르",
+  "habel_camp": "하벨",
+  "habel_grain": "하벨",
+  "kinan_gate": "등 고치는 남자",
+  "madin": "마딘",
+  "porter": "장작 지던 사람",
+  "rope_hang": "줄지기",
+  "teban": "테반",
+  "sora": "쇠 두드리는 여자",
+  "sora_home": "소라",
+  "sleeper": "감방의 사람",
+  "rian_home": "리안",
+  "mira": "미라",
+  "mira_gate": "미라",
+  "hari": "어린 병사",
+  "hari_gate": "어린 병사",
+  "kneeler": "꿇어앉은 여자",
+  "aunt": "꿇어앉아 있던 여자",
+  "pilgrim_elder": "늙은 순례자",
+  "window_1": "창을 연 여자",
+  "window_3": "문틈으로 내다보던 아이",
+  "tower_man": "등탑의 등지기",
+  "mira_front": "미라",
+  "hari_front": "어린 병사",
+  "nave_kneeler": "꿇어앉은 사람",
+  "oslan": "오슬란",
+  "hari_nave": "어린 병사",
+  "hari_door": "어린 병사",
+  "mira_out": "미라",
+  "elder_out": "늙은 순례자",
+  "fallen_out": "넘어진 여자",
+  "hari_still": "하리",
+  "mira_in": "미라",
+  "aunt_in": "하리의 이모",
+  "elder_in": "늙은 순례자",
+  "mira_crypt": "미라",
+  "mira_home": "미라",
+  "aunt_home": "하리의 이모",
+  "oda_hall": "오다",
+  "oda_tower": "오다",
+  "reine_tower": "레이네",
+  "store_man": "창고지기",
+  "ern_south": "에른",
+  "ration_kid": "여섯째 성채 아이",
+  "dagan": "다간",
+  "dagan_home": "다간",
+  "back_man": "창을 내려놓은 병사",
+  "bell_woman": "방울을 쥔 노파",
+  "reine": "레이네",
+  "heon_gate": "헤온",
+  "heon": "헤온",
+  "heon_step": "헤온",
+  "heon_after": "헤온",
+  "heon_low": "헤온",
+  "patrol_gate": "도시 파수",
+  "patrol": "젊은 파수",
+  "patrol_well": "젊은 파수",
+  "patrol_step": "젊은 파수",
+  "patrol_low": "젊은 파수",
+  "gatekeeper_well": "문지기",
+  "sentry": "요새 병사",
+  "lord": "얼굴 없는 영주",
+  "believer": "어둠 속의 신도",
+  "priest_pipe": "사제장",
+  "priest_down": "사제장",
+  "priest_town": "사제장",
+  "kas_night": "카스",
+  "kas": "카스",
+  "kas_gate": "카스",
+  "kas_hut": "카스",
+  "low_woman": "아랫거리 사람",
+  "low_camp": "아랫거리에서 온 사람",
+  "roen": "로엔",
+  "child_hut": "버섯지기네 아이",
+  "gran_hut": "버섯지기 할머니",
+  "pipekid": "관을 두드리는 아이",
+  "bluedoor": "파란 문 집 여자",
+  "basa": "바사",
+  "basa_lift": "바사",
+  "basa_box": "바사",
+  "digger": "늙은 발굴꾼",
+  "digger_lift": "늙은 발굴꾼",
+  "digger_boy": "어린 발굴꾼",
+  "digger_boy_low": "어린 발굴꾼",
+  "ice_lord": "얼음 군주",
+  "bargon": "바르곤",
+  "arin_gate": "아린",
+  "kinan_late": "키난",
+  "haron_road": "문지기",
+  "bori_gate": "보리",
+  "durgan_gate": "두르간",
+  "sera_gate": "세라",
+  "reader_gate": "이서",
+  "arin_camp": "아린",
+  "walker_1": "길에서 자던 사람",
+  "ice_child": "얼음 속의 아이",
+  "ice_child_out": "키 큰 아이",
+  "ice_child_home": "키 큰 아이",
+  "reader_rift": "이서",
+  "dan_rift": "단",
+  "call_wall": "하론의 목소리",
+  "rift_mother": "균열의 어미",
+  "survey_chief": "결정을 입은 조사대장",
+  "captain_down": "조사대장",
+  "jail": "자일",
+  "rope_son": "줄지기",
+  "elda": "엘다",
+  "elda_calm": "엘다",
+  "sister": "풀려난 여자",
+  "arin_home": "아린",
+  "heon_seat": "헤온",
+  "kinan_city": "키난",
+  "kas_door": "카스",
+  "kas_well": "카스",
+  "kas_camp": "카스",
+  "kael_hall": "카엘",
+  "oda_book": "오다",
+  "masked_bell": "행상인",
+  "tamu_sleep": "타무",
+  "rope_camp": "줄지기",
+  "gate_warden": "마지막 수문장",
+  "kinan_rope": "키난",
+  "kinan_down": "키난",
+  "bena_wake": "베나",
+  "arin_back": "아린",
+  "tamu_home": "타무",
+  "pale_big": "창백한 이",
+  "sodam": "소담의 목소리",
+  "old_king": "선왕의 목소리",
+  "sodam_mother": "소담의 어머니",
+  "reine_door": "레이네",
+  "oda": "오다",
+  "modan": "모단",
+  "ern_hut": "에른",
+  "hut_kid": "움막 아이",
+  "tamu_up": "타무"
  },
  "order": [
   "q_m01",
@@ -67,7 +221,34 @@
   "q_m03b",
   "q_m04",
   "q_m04b",
-  "q_m05b"
+  "q_m05a",
+  "q_m05b",
+  "q_m05c",
+  "q_m05d",
+  "q_m05e",
+  "q_m05f",
+  "q_m06",
+  "q_m07",
+  "q_m07b",
+  "q_m08",
+  "q_m09",
+  "q_m10a",
+  "q_m10b",
+  "q_m10c",
+  "q_m11",
+  "q_m12a",
+  "q_m12b",
+  "q_m13",
+  "q_m14",
+  "q_m14b",
+  "q_m15",
+  "q_m16a",
+  "q_m16c",
+  "q_m16b",
+  "q_m16d",
+  "q_m17",
+  "q_m18",
+  "q_m19"
  ],
  "quests": {
   "q_m01": {
@@ -384,6 +565,77 @@
    },
    "end": ""
   },
+  "q_m05a": {
+   "title": "빛이 따라오는 숲",
+   "xp": 13500,
+   "shards": 100,
+   "maps": [
+    "ash_01",
+    "ash_03",
+    "wood_01",
+    "wood_03",
+    "wood_05",
+    "wood_06",
+    "spring_01"
+   ],
+   "steps": [
+    {
+     "kind": "scene",
+     "map": "wood_01",
+     "target": "dove_hut",
+     "scene": "m05a_dove",
+     "text": "숲 어귀의 사냥꾼 도브 만나기"
+    },
+    {
+     "kind": "scene",
+     "map": "wood_01",
+     "target": "miren",
+     "scene": "m05a_herb",
+     "text": "약초꾼 자매 찾기"
+    },
+    {
+     "kind": "flag",
+     "map": "wood_05",
+     "target": "m05a_iben",
+     "flag": "m05a_iben",
+     "text": "피리 부는 이벤 쓰러뜨리기"
+    },
+    {
+     "kind": "scene",
+     "map": "wood_05",
+     "target": "yorin",
+     "scene": "m05a_after",
+     "text": "끌려온 사람들 깨우기"
+    },
+    {
+     "kind": "reach",
+     "map": "spring_01",
+     "target": "v_lamp_mouth",
+     "text": "뿌리 밑 샘굴로 내려가기"
+    },
+    {
+     "kind": "flag",
+     "map": "spring_01",
+     "target": "boss",
+     "flag": "m05a_mother",
+     "text": "샘굴의 어미 짐승 쓰러뜨리기"
+    },
+    {
+     "kind": "flag",
+     "map": "spring_01",
+     "target": "spring_carving",
+     "flag": "rub_root",
+     "pay": true,
+     "text": "뿌리 밑 새김 탁본 뜨기"
+    }
+   ],
+   "offer": {
+    "who": "reader",
+    "scene": "m05a_ask",
+    "text": "해독가의 부탁 들어 보기"
+   },
+   "end": ""
+  },
   "q_m05b": {
    "title": "깊이 판 자리",
    "xp": 14000,
@@ -438,6 +690,1612 @@
     "text": "풀려난 사람의 말 들어 보기"
    },
    "end": ""
+  },
+  "q_m05c": {
+   "title": "사슬 왕의 장부",
+   "xp": 16500,
+   "shards": 130,
+   "maps": [
+    "ash_01",
+    "chain_01",
+    "chain_04",
+    "chain_05"
+   ],
+   "steps": [
+    {
+     "kind": "scene",
+     "map": "chain_01",
+     "target": "rope_keeper",
+     "scene": "m05c_rope",
+     "text": "줄마루의 줄지기 만나기"
+    },
+    {
+     "kind": "scene",
+     "map": "chain_05",
+     "target": "clerk",
+     "scene": "m05c_clerk",
+     "text": "사슬 성채 문간으로 가기"
+    },
+    {
+     "kind": "flag",
+     "map": "chain_05",
+     "target": "m05c_gate",
+     "flag": "m05c_gate",
+     "text": "문간의 약탈단 쓰러뜨리기"
+    },
+    {
+     "kind": "scene",
+     "map": "chain_05",
+     "target": "breath_room",
+     "scene": "m05c_breath",
+     "text": "숨을 재는 방 살펴보기"
+    },
+    {
+     "kind": "flag",
+     "map": "chain_05",
+     "target": "m05c_gard",
+     "flag": "m05c_gard",
+     "text": "말뚝 부수고 가르드 쓰러뜨리기"
+    },
+    {
+     "kind": "flag",
+     "map": "chain_05",
+     "target": "m05c_ledger",
+     "flag": "m05c_read",
+     "text": "가르드의 장부 읽기"
+    },
+    {
+     "kind": "flag",
+     "map": "chain_05",
+     "target": "m05c_fire",
+     "flag": "m05c_burn",
+     "text": "장부 태우기"
+    },
+    {
+     "kind": "scene",
+     "map": "chain_01",
+     "target": "rope_after",
+     "scene": "m05c_back",
+     "text": "줄마루로 돌아가기"
+    },
+    {
+     "kind": "scene",
+     "map": "ash_01",
+     "target": "freed_one",
+     "scene": "m05c_allow",
+     "pay": true,
+     "text": "풀려난 사람에게 알리기"
+    }
+   ],
+   "offer": {
+    "who": "freed_one",
+    "scene": "m05c_ask",
+    "text": "풀려난 사람의 부탁 들어 보기"
+   },
+   "end": ""
+  },
+  "q_m05d": {
+   "title": "관문의 불",
+   "xp": 17000,
+   "shards": 140,
+   "maps": [
+    "ash_01",
+    "ash_11"
+   ],
+   "steps": [
+    {
+     "kind": "scene",
+     "map": "ash_11",
+     "target": "madin",
+     "scene": "m05d_meet",
+     "text": "동쪽 관문 터로 가기"
+    },
+    {
+     "kind": "flag",
+     "map": "ash_11",
+     "target": "m05d_band",
+     "flag": "m05d_band",
+     "text": "불 끄는 마딘 쓰러뜨리기"
+    },
+    {
+     "kind": "scene",
+     "map": "ash_11",
+     "target": "east_beacon_spot",
+     "scene": "m05d_wood",
+     "text": "화톳불 장작 살펴보기"
+    },
+    {
+     "kind": "flag",
+     "map": "ash_11",
+     "target": "m05d_fire",
+     "flag": "m05d_lit",
+     "text": "큰 화톳불에 불 붙이고 지키기"
+    },
+    {
+     "kind": "scene",
+     "map": "ash_01",
+     "target": "gatekeeper",
+     "scene": "m05d_back",
+     "pay": true,
+     "text": "문지기에게 돌아가기"
+    }
+   ],
+   "offer": {
+    "who": "gatekeeper",
+    "scene": "m05d_ask",
+    "text": "문지기의 말 들어 보기"
+   },
+   "end": ""
+  },
+  "q_m05e": {
+   "title": "왕관 없는 사람들",
+   "xp": 18500,
+   "shards": 150,
+   "maps": [
+    "ash_01",
+    "hama_01"
+   ],
+   "steps": [
+    {
+     "kind": "scene",
+     "map": "hama_01",
+     "target": "mira_gate",
+     "scene": "m05e_meet",
+     "text": "순례단의 미라 찾아가기"
+    },
+    {
+     "kind": "flag",
+     "map": "hama_01",
+     "target": "m05e_band",
+     "flag": "m05e_band",
+     "text": "성문 앞 병사 쓰러뜨리기"
+    },
+    {
+     "kind": "scene",
+     "map": "hama_01",
+     "target": "kneeler",
+     "scene": "m05e_square",
+     "text": "꿇어앉은 사람들 살피기"
+    },
+    {
+     "kind": "flag",
+     "map": "hama_01",
+     "target": "m05e_up",
+     "flag": "m05e_up",
+     "text": "꿇어앉은 여자 일으키기"
+    },
+    {
+     "kind": "scene",
+     "map": "hama_01",
+     "target": "mira",
+     "scene": "m05e_wait",
+     "text": "순례자 쉼터로 가기"
+    },
+    {
+     "kind": "flag",
+     "map": "hama_01",
+     "target": "m05e_rest",
+     "flag": "m05e_rest",
+     "text": "쉼터에 든 망자 쓰러뜨리기"
+    },
+    {
+     "kind": "light",
+     "map": "hama_01",
+     "target": "pilgrim_lamp",
+     "text": "쉼터 등불에 불 붙이기"
+    },
+    {
+     "kind": "scene",
+     "map": "hama_01",
+     "target": "mira",
+     "scene": "m05e_count",
+     "pay": true,
+     "text": "미라와 이야기하기"
+    }
+   ],
+   "offer": {
+    "who": "reader",
+    "scene": "m05e_ask",
+    "text": "해독가의 말 들어 보기"
+   },
+   "end": ""
+  },
+  "q_m05f": {
+   "title": "꺼진 등탑의 불",
+   "xp": 20000,
+   "shards": 160,
+   "maps": [
+    "hama_01",
+    "hama_02",
+    "hama_04",
+    "hama_10"
+   ],
+   "steps": [
+    {
+     "kind": "flag",
+     "map": "hama_02",
+     "target": "m05f_t1",
+     "flag": "m05f_t1",
+     "text": "첫 등탑의 궁수 쓰러뜨리기"
+    },
+    {
+     "kind": "flag",
+     "map": "hama_02",
+     "target": "m05f_fire1",
+     "flag": "hama_tower_1",
+     "text": "첫 등탑에 불 붙이기"
+    },
+    {
+     "kind": "happened",
+     "map": "hama_04",
+     "target": "m05f_c2",
+     "key": "m05f_c1&m05f_c2&m05f_c3",
+     "text": "기운 등탑의 돌 부수기"
+    },
+    {
+     "kind": "flag",
+     "map": "hama_04",
+     "target": "m05f_fire3",
+     "flag": "hama_tower_3",
+     "text": "기운 등탑의 불 지키기"
+    },
+    {
+     "kind": "scene",
+     "map": "hama_10",
+     "target": "tower_man",
+     "scene": "m05f_man",
+     "text": "둘째 등탑으로 가기"
+    },
+    {
+     "kind": "flag",
+     "map": "hama_10",
+     "target": "m05f_oil",
+     "flag": "m05f_oil",
+     "text": "숨겨 둔 기름통 찾기"
+    },
+    {
+     "kind": "flag",
+     "map": "hama_10",
+     "target": "m05f_t2",
+     "flag": "m05f_t2",
+     "text": "몰려온 병사 쓰러뜨리기"
+    },
+    {
+     "kind": "flag",
+     "map": "hama_10",
+     "target": "m05f_fire2",
+     "flag": "hama_tower_2",
+     "text": "둘째 등탑에 불 붙이기"
+    },
+    {
+     "kind": "scene",
+     "map": "hama_01",
+     "target": "mira",
+     "scene": "m05f_back",
+     "pay": true,
+     "text": "미라에게 돌아가기"
+    }
+   ],
+   "offer": {
+    "who": "mira",
+    "scene": "m05f_ask",
+    "text": "미라의 말 들어 보기"
+   },
+   "end": ""
+  },
+  "q_m06": {
+   "title": "스스로 왕이 된 자",
+   "xp": 24000,
+   "shards": 220,
+   "maps": [
+    "hama_06",
+    "cathedral_01",
+    "cathedral_02"
+   ],
+   "steps": [
+    {
+     "kind": "happened",
+     "map": "cathedral_01",
+     "target": "m06_w1",
+     "key": "m06_w1&m06_w2&m06_w3",
+     "text": "룬 창 셋 밝히기"
+    },
+    {
+     "kind": "scene",
+     "map": "cathedral_02",
+     "target": "oslan",
+     "scene": "m06_meet",
+     "text": "종탑 꼭대기로 오르기"
+    },
+    {
+     "kind": "flag",
+     "map": "cathedral_02",
+     "target": "m06_oslan",
+     "flag": "m06_oslan",
+     "text": "잿빛 왕 오슬란 쓰러뜨리기"
+    },
+    {
+     "kind": "flag",
+     "map": "cathedral_02",
+     "target": "m06_bell",
+     "flag": "m06_bell",
+     "text": "큰 종 울리기"
+    },
+    {
+     "kind": "scene",
+     "map": "cathedral_01",
+     "target": "hari_nave",
+     "scene": "m06_run",
+     "text": "본당으로 내려가기"
+    },
+    {
+     "kind": "flag",
+     "map": "cathedral_01",
+     "target": "m06_hold",
+     "flag": "m06_hold",
+     "text": "올라온 밤짐승 막기"
+    },
+    {
+     "kind": "scene",
+     "map": "cathedral_01",
+     "target": "hari_door",
+     "scene": "m06_door",
+     "text": "문 쪽으로 나가기"
+    },
+    {
+     "kind": "flag",
+     "map": "hama_06",
+     "target": "m06_help",
+     "flag": "m06_help",
+     "text": "넘어진 사람 부축하기"
+    },
+    {
+     "kind": "scene",
+     "map": "hama_06",
+     "target": "mira_out",
+     "scene": "m06_shut",
+     "text": "미라에게 가기"
+    },
+    {
+     "kind": "flag",
+     "map": "hama_06",
+     "target": "m06_key",
+     "flag": "m06_key",
+     "text": "열쇠로 문 열기"
+    },
+    {
+     "kind": "scene",
+     "map": "cathedral_01",
+     "target": "hari_still",
+     "scene": "m06_name",
+     "pay": true,
+     "text": "문 안으로 들어가기"
+    }
+   ],
+   "offer": {
+    "who": "mira_front",
+    "scene": "m06_ask",
+    "text": "대성당 앞의 미라 만나기"
+   },
+   "end": ""
+  },
+  "q_m07": {
+   "title": "종 아래의 문",
+   "xp": 26000,
+   "shards": 240,
+   "maps": [
+    "cathedral_01",
+    "cathedral_03",
+    "cathedral_04",
+    "hama_01"
+   ],
+   "steps": [
+    {
+     "kind": "flag",
+     "map": "cathedral_03",
+     "target": "m07_names",
+     "flag": "m07_names",
+     "text": "왕들의 이름판 읽기"
+    },
+    {
+     "kind": "happened",
+     "map": "cathedral_04",
+     "target": "m07_r1",
+     "key": "m07_r1&m07_r2&m07_r3&m07_r4",
+     "text": "꺼진 고대 룬 넷 깨우기"
+    },
+    {
+     "kind": "flag",
+     "map": "cathedral_04",
+     "target": "m07_guard",
+     "flag": "m07_guard",
+     "text": "기단의 수호자 쓰러뜨리기"
+    },
+    {
+     "kind": "flag",
+     "map": "cathedral_04",
+     "target": "m07_read",
+     "flag": "m07_read",
+     "text": "기단의 새김 읽기"
+    },
+    {
+     "kind": "scene",
+     "map": "hama_01",
+     "target": "mira_home",
+     "scene": "m07_tell",
+     "text": "미라에게 알리기"
+    },
+    {
+     "kind": "scene",
+     "map": "hama_01",
+     "target": "mira_home",
+     "scene": "m07_pray",
+     "pay": true,
+     "text": "순례단 곁에 있기"
+    }
+   ],
+   "offer": {
+    "who": "mira_crypt",
+    "scene": "m07_ask",
+    "text": "납골당 계단의 미라에게 가기"
+   },
+   "end": ""
+  },
+  "q_m07b": {
+   "title": "내려가는 빛",
+   "xp": 12000,
+   "shards": 120,
+   "maps": [
+    "ash_01",
+    "cathedral_04"
+   ],
+   "steps": [
+    {
+     "kind": "flag",
+     "map": "ash_01",
+     "target": "m07b_clapper",
+     "flag": "m07b_clapper",
+     "text": "새로 고친 종추 챙기기"
+    },
+    {
+     "kind": "scene",
+     "map": "ash_01",
+     "target": "durgan",
+     "scene": "m07b_ice",
+     "text": "두르간의 부탁 듣기"
+    },
+    {
+     "kind": "scene",
+     "map": "ash_01",
+     "target": "sera",
+     "scene": "m07b_sera",
+     "text": "세라에게 인사하기"
+    },
+    {
+     "kind": "flag",
+     "map": "cathedral_04",
+     "target": "m07b_bell",
+     "flag": "m07b_bell",
+     "pay": true,
+     "text": "승강로 손잡이에 종추 걸기"
+    }
+   ],
+   "offer": {
+    "who": "reader",
+    "scene": "m07b_meet",
+    "text": "야영지로 돌아가기"
+   },
+   "end": ""
+  },
+  "q_m08": {
+   "title": "아직 켜진 등불",
+   "xp": 26500,
+   "shards": 250,
+   "maps": [
+    "glim_01",
+    "glim_02",
+    "ash_01"
+   ],
+   "steps": [
+    {
+     "kind": "flag",
+     "map": "glim_01",
+     "target": "m08_lamp",
+     "flag": "m08_lamp",
+     "text": "꺼진 골목의 등 켜기"
+    },
+    {
+     "kind": "flag",
+     "map": "glim_01",
+     "target": "m08_dark",
+     "flag": "m08_dark",
+     "text": "불빛으로 몰려온 망자 막기"
+    },
+    {
+     "kind": "scene",
+     "map": "glim_02",
+     "target": "heon_gate",
+     "scene": "m08_gate",
+     "text": "불빛이 보이는 도시로 가기"
+    },
+    {
+     "kind": "happened",
+     "map": "glim_02",
+     "target": "m08_l1",
+     "key": "m08_l1&m08_l2",
+     "text": "우물 창살의 걸쇠 풀기"
+    },
+    {
+     "kind": "scene",
+     "map": "ash_01",
+     "target": "gatekeeper_well",
+     "scene": "m08_well",
+     "pay": true,
+     "text": "우물 위로 올라가기"
+    }
+   ],
+   "offer": {
+    "who": "lift_landing",
+    "scene": "m08_ask",
+    "text": "승강로 아래로 내려가기"
+   },
+   "end": ""
+  },
+  "q_m09": {
+   "title": "명령만 남은 요새",
+   "xp": 28000,
+   "shards": 265,
+   "maps": [
+    "glim_02",
+    "fort_01"
+   ],
+   "steps": [
+    {
+     "kind": "flag",
+     "map": "fort_01",
+     "target": "m09_p1",
+     "flag": "m09_p1",
+     "text": "첫째 짐의 병사 물리치기"
+    },
+    {
+     "kind": "flag",
+     "map": "fort_01",
+     "target": "m09_relief",
+     "flag": "m09_relief",
+     "text": "숙소에서 교대 규정 찾기"
+    },
+    {
+     "kind": "happened",
+     "map": "fort_01",
+     "target": "m09_r1",
+     "key": "m09_r1&m09_r2",
+     "text": "교대 신호 등 둘 켜기"
+    },
+    {
+     "kind": "flag",
+     "map": "fort_01",
+     "target": "m09_lord",
+     "flag": "m09_lord",
+     "text": "얼굴 없는 영주 쓰러뜨리기"
+    },
+    {
+     "kind": "flag",
+     "map": "fort_01",
+     "target": "m09_roll",
+     "flag": "m09_roll",
+     "text": "마지막 통행 명부 읽기"
+    },
+    {
+     "kind": "scene",
+     "map": "glim_02",
+     "target": "heon",
+     "scene": "m09_tell",
+     "pay": true,
+     "text": "헤온에게 알리기"
+    }
+   ],
+   "offer": {
+    "who": "heon",
+    "scene": "m09_ask",
+    "text": "도시의 헤온에게 가기"
+   },
+   "end": "heon"
+  },
+  "q_m10a": {
+   "title": "등불로 가는 물길",
+   "xp": 29500,
+   "shards": 270,
+   "maps": [
+    "glim_02",
+    "aqueduct_01"
+   ],
+   "steps": [
+    {
+     "kind": "flag",
+     "map": "aqueduct_01",
+     "target": "m10a_s1",
+     "flag": "m10a_s1",
+     "text": "첫 수문 열기"
+    },
+    {
+     "kind": "flag",
+     "map": "aqueduct_01",
+     "target": "m10a_boots",
+     "flag": "m10a_boots",
+     "text": "파수 다섯의 흔적 찾기"
+    },
+    {
+     "kind": "flag",
+     "map": "aqueduct_01",
+     "target": "m10a_s2",
+     "flag": "m10a_s2",
+     "text": "둘째 수문 열기"
+    },
+    {
+     "kind": "flag",
+     "map": "aqueduct_01",
+     "target": "m10a_lord",
+     "flag": "m10a_lord",
+     "text": "수로의 포식자 쓰러뜨리기"
+    },
+    {
+     "kind": "flag",
+     "map": "aqueduct_01",
+     "target": "m10a_chart",
+     "flag": "m10a_chart",
+     "text": "물 빠진 벽 살피기"
+    },
+    {
+     "kind": "scene",
+     "map": "glim_02",
+     "target": "heon",
+     "scene": "m10a_tell",
+     "pay": true,
+     "text": "헤온에게 알리기"
+    }
+   ],
+   "offer": {
+    "who": "heon",
+    "scene": "m10a_ask",
+    "text": "큰 등불 앞의 헤온에게 가기"
+   },
+   "end": "heon"
+  },
+  "q_m10b": {
+   "title": "등불을 끄러 오는 자들",
+   "xp": 29500,
+   "shards": 270,
+   "maps": [
+    "glim_02",
+    "shrine_01",
+    "shrine_02"
+   ],
+   "steps": [
+    {
+     "kind": "happened",
+     "map": "shrine_01",
+     "target": "m10b_c1",
+     "key": "m10b_c1&m10b_c2&m10b_c3",
+     "text": "갇힌 사람 셋 풀어 주기"
+    },
+    {
+     "kind": "scene",
+     "map": "shrine_01",
+     "target": "believer",
+     "scene": "m10b_bel",
+     "text": "남은 신도와 이야기하기"
+    },
+    {
+     "kind": "happened",
+     "map": "shrine_02",
+     "target": "m10b_w1",
+     "key": "m10b_w1&m10b_w2",
+     "text": "가둬 둔 등 둘 켜기"
+    },
+    {
+     "kind": "scene",
+     "map": "shrine_02",
+     "target": "priest_pipe",
+     "scene": "m10b_priest",
+     "text": "관 앞의 남자에게 가기"
+    },
+    {
+     "kind": "flag",
+     "map": "shrine_02",
+     "target": "m10b_down",
+     "flag": "m10b_down",
+     "text": "교단 사제장 쓰러뜨리기"
+    },
+    {
+     "kind": "flag",
+     "map": "shrine_02",
+     "target": "m10b_chart",
+     "flag": "m10b_chart",
+     "text": "교단의 도관도 읽기"
+    },
+    {
+     "kind": "scene",
+     "map": "glim_02",
+     "target": "heon",
+     "scene": "m10b_tell",
+     "pay": true,
+     "text": "헤온에게 돌아가기"
+    }
+   ],
+   "offer": {
+    "who": "heon",
+    "scene": "m10b_ask",
+    "text": "헤온에게 가기"
+   },
+   "end": "heon"
+  },
+  "q_m10c": {
+   "title": "잔광의 밤",
+   "xp": 32000,
+   "shards": 290,
+   "maps": [
+    "glim_02"
+   ],
+   "steps": [
+    {
+     "kind": "happened",
+     "map": "glim_02",
+     "target": "m10c_l1",
+     "key": "m10c_l1&m10c_l2&m10c_l3",
+     "text": "거리의 등 셋 켜고 지키기"
+    },
+    {
+     "kind": "flag",
+     "map": "glim_02",
+     "target": "m10c_lord",
+     "flag": "m10c_lord",
+     "text": "등불을 삼키는 자 쓰러뜨리기"
+    },
+    {
+     "kind": "flag",
+     "map": "glim_02",
+     "target": "m10c_pups",
+     "flag": "m10c_pups",
+     "text": "아랫거리 계단 지키기"
+    },
+    {
+     "kind": "scene",
+     "map": "glim_02",
+     "target": "low_woman",
+     "scene": "m10c_pipe",
+     "text": "올라온 사람 만나기"
+    },
+    {
+     "kind": "scene",
+     "map": "glim_02",
+     "target": "heon_step",
+     "scene": "m10c_cup",
+     "pay": true,
+     "text": "등불 앞의 헤온에게 가기"
+    }
+   ],
+   "offer": {
+    "who": "heon",
+    "scene": "m10c_ask",
+    "text": "헤온에게 가기"
+   },
+   "end": ""
+  },
+  "q_m11": {
+   "title": "아홉 개의 주문",
+   "xp": 25000,
+   "shards": 190,
+   "maps": [
+    "cog_01",
+    "cog_02",
+    "cog_03"
+   ],
+   "steps": [
+    {
+     "kind": "flag",
+     "map": "cog_02",
+     "target": "m11_first",
+     "flag": "m11_first",
+     "text": "주조 명부 첫 장 찾기"
+    },
+    {
+     "kind": "flag",
+     "map": "cog_03",
+     "target": "m11_molds",
+     "flag": "m11_molds",
+     "text": "거푸집 아홉 줄 살피기"
+    },
+    {
+     "kind": "flag",
+     "map": "cog_03",
+     "target": "m11_hand",
+     "flag": "m11_hand",
+     "text": "거상의 손 펴기"
+    },
+    {
+     "kind": "flag",
+     "map": "cog_03",
+     "target": "m11_last",
+     "flag": "m11_last",
+     "text": "주조 명부 끝 장 꺼내기"
+    },
+    {
+     "kind": "scene",
+     "map": "cog_01",
+     "target": "basa",
+     "scene": "m11_tell",
+     "pay": true,
+     "text": "바사에게 두 장 보이기"
+    }
+   ],
+   "offer": {
+    "who": "basa",
+    "scene": "m11_ask",
+    "text": "발굴꾼 쉼터 찾기"
+   },
+   "end": "basa"
+  },
+  "q_m12a": {
+   "title": "식지 않은 용광로",
+   "xp": 26100,
+   "shards": 200,
+   "maps": [
+    "cog_01",
+    "foundry_01"
+   ],
+   "steps": [
+    {
+     "kind": "flag",
+     "map": "foundry_01",
+     "target": "m12a_board",
+     "flag": "m12a_board",
+     "text": "거상의 명령판 읽기"
+    },
+    {
+     "kind": "happened",
+     "map": "foundry_01",
+     "target": "m12a_v1",
+     "key": "m12a_v1&m12a_v2",
+     "text": "쇳물 길 둘 돌리기"
+    },
+    {
+     "kind": "flag",
+     "map": "foundry_01",
+     "target": "m12a_boss",
+     "flag": "m12a_boss",
+     "text": "깨어난 거상 쓰러뜨리기"
+    },
+    {
+     "kind": "flag",
+     "map": "foundry_01",
+     "target": "m12a_latch",
+     "flag": "m12a_latch",
+     "text": "용광로 잠금쇠 풀기"
+    },
+    {
+     "kind": "scene",
+     "map": "cog_01",
+     "target": "basa",
+     "scene": "m12a_tell",
+     "pay": true,
+     "text": "바사에게 돌아가기"
+    }
+   ],
+   "offer": {
+    "who": "basa",
+    "scene": "m12a_ask",
+    "text": "바사에게 승강 장치 묻기"
+   },
+   "end": "basa"
+  },
+  "q_m12b": {
+   "title": "얼음 속의 사람들",
+   "xp": 26100,
+   "shards": 200,
+   "maps": [
+    "cog_01",
+    "cistern_01",
+    "cog_04"
+   ],
+   "steps": [
+    {
+     "kind": "flag",
+     "map": "cistern_01",
+     "target": "m12b_p1",
+     "flag": "m12b_p1",
+     "text": "첫 물마개 열기"
+    },
+    {
+     "kind": "happened",
+     "map": "cistern_01",
+     "target": "m12b_f1",
+     "key": "m12b_f1&m12b_f2",
+     "text": "언 물마개 둘 녹이기"
+    },
+    {
+     "kind": "scene",
+     "map": "cistern_01",
+     "target": "ice_wall",
+     "scene": "m12b_wall",
+     "text": "얼음 벽 살피기"
+    },
+    {
+     "kind": "flag",
+     "map": "cistern_01",
+     "target": "m12b_boss",
+     "flag": "m12b_boss",
+     "text": "얼음 군주 쓰러뜨리기"
+    },
+    {
+     "kind": "flag",
+     "map": "cistern_01",
+     "target": "m12b_open",
+     "flag": "m12b_open",
+     "text": "마지막 물마개 열기"
+    },
+    {
+     "kind": "flag",
+     "map": "cog_04",
+     "target": "cog_lift",
+     "flag": "cog_lift",
+     "text": "승강 장치 돌리기"
+    },
+    {
+     "kind": "scene",
+     "map": "cog_04",
+     "target": "basa_lift",
+     "scene": "m12b_tell",
+     "pay": true,
+     "text": "바사와 이야기하기"
+    }
+   ],
+   "offer": {
+    "who": "basa",
+    "scene": "m12b_ask",
+    "text": "바사와 이야기하기"
+   },
+   "end": "basa_lift"
+  },
+  "q_m13": {
+   "title": "백성의 잠",
+   "xp": 28100,
+   "shards": 210,
+   "maps": [
+    "cog_04",
+    "tomb_01",
+    "cog_01"
+   ],
+   "steps": [
+    {
+     "kind": "flag",
+     "map": "tomb_01",
+     "target": "m13_helmet",
+     "flag": "m13_helmet",
+     "text": "하센의 흔적 찾기"
+    },
+    {
+     "kind": "flag",
+     "map": "tomb_01",
+     "target": "m13_oath",
+     "flag": "m13_oath",
+     "text": "여섯 왕의 맹세문 읽기"
+    },
+    {
+     "kind": "flag",
+     "map": "tomb_01",
+     "target": "m13_king",
+     "flag": "m13_king",
+     "text": "바르곤 쓰러뜨리기"
+    },
+    {
+     "kind": "flag",
+     "map": "tomb_01",
+     "target": "m13_will",
+     "flag": "m13_will",
+     "text": "왕의 빈 관 살피기"
+    },
+    {
+     "kind": "scene",
+     "map": "cog_01",
+     "target": "basa_box",
+     "scene": "m13_tell",
+     "pay": true,
+     "text": "바사에게 안전모 주기"
+    }
+   ],
+   "offer": {
+    "who": "basa_lift",
+    "scene": "m13_ask",
+    "text": "승강 장치 앞의 바사에게 가기"
+   },
+   "end": "basa_box"
+  },
+  "q_m14": {
+   "title": "불지기에게 묻다",
+   "xp": 29200,
+   "shards": 220,
+   "maps": [
+    "ash_01",
+    "ash_02"
+   ],
+   "steps": [
+    {
+     "kind": "scene",
+     "map": "ash_01",
+     "target": "arin_gate",
+     "scene": "m14_arin",
+     "text": "북문의 아린에게 가기"
+    },
+    {
+     "kind": "happened",
+     "map": "ash_02",
+     "target": "m14_k1",
+     "key": "m14_k1&m14_k2&m14_k3",
+     "text": "등의 매듭 셋 끊기"
+    },
+    {
+     "kind": "scene",
+     "map": "ash_02",
+     "target": "kinan_late",
+     "scene": "m14_kinan",
+     "text": "등탑 밑의 남자에게 가기"
+    },
+    {
+     "kind": "flag",
+     "map": "ash_01",
+     "target": "m14_road",
+     "flag": "m14_road",
+     "text": "초소 길의 밤짐승 잡기"
+    },
+    {
+     "kind": "scene",
+     "map": "ash_01",
+     "target": "haron_road",
+     "scene": "m14_haron",
+     "text": "문지기에게 가기"
+    },
+    {
+     "kind": "scene",
+     "map": "ash_01",
+     "target": "bori_gate",
+     "scene": "m14_home",
+     "pay": true,
+     "text": "북문으로 돌아가기"
+    }
+   ],
+   "offer": {
+    "who": "sera",
+    "scene": "m14_ask",
+    "text": "세라에게 맹세문 보이기"
+   },
+   "end": ""
+  },
+  "q_m14b": {
+   "title": "밧줄 끝의 야영",
+   "xp": 38500,
+   "shards": 225,
+   "maps": [
+    "ash_01",
+    "rift_01"
+   ],
+   "steps": [
+    {
+     "kind": "flag",
+     "map": "rift_01",
+     "target": "m14b_rope",
+     "flag": "m14b_rope",
+     "text": "성한 밧줄 찾기"
+    },
+    {
+     "kind": "happened",
+     "map": "rift_01",
+     "target": "m14b_c1",
+     "key": "m14b_c1&m14b_c2",
+     "text": "내려가는 길에 불 둘 피우기"
+    },
+    {
+     "kind": "flag",
+     "map": "rift_01",
+     "target": "m14b_names",
+     "flag": "m14b_names",
+     "text": "벽의 손자국 살피기"
+    },
+    {
+     "kind": "flag",
+     "map": "rift_01",
+     "target": "m14b_fire",
+     "flag": "m14b_fire",
+     "text": "조사대의 모닥불 살리기"
+    },
+    {
+     "kind": "scene",
+     "map": "ash_01",
+     "target": "masked",
+     "scene": "m14b_tell",
+     "pay": true,
+     "text": "행상인에게 돌아가기"
+    }
+   ],
+   "offer": {
+    "who": "masked",
+    "scene": "m14b_ask",
+    "text": "행상인에게 균열 길 묻기"
+   },
+   "end": "masked"
+  },
+  "q_m15": {
+   "title": "이름을 부르는 벽",
+   "xp": 40000,
+   "shards": 230,
+   "maps": [
+    "ash_01",
+    "rift_01_f2"
+   ],
+   "steps": [
+    {
+     "kind": "flag",
+     "map": "rift_01_f2",
+     "target": "m15_still",
+     "flag": "m15_still",
+     "text": "굳은 사람들 살피기"
+    },
+    {
+     "kind": "flag",
+     "map": "rift_01_f2",
+     "target": "m15_false",
+     "flag": "m15_false",
+     "text": "대답한 망자들 잡기"
+    },
+    {
+     "kind": "flag",
+     "map": "rift_01_f2",
+     "target": "boss",
+     "flag": "m15_mother",
+     "text": "균열의 어미 쓰러뜨리기"
+    },
+    {
+     "kind": "flag",
+     "map": "rift_01_f2",
+     "target": "m15_ear",
+     "flag": "m15_ear",
+     "text": "벽의 숨소리 세기"
+    },
+    {
+     "kind": "scene",
+     "map": "ash_01",
+     "target": "sera",
+     "scene": "m15_tell",
+     "pay": true,
+     "text": "세라에게 들은 것 말하기"
+    }
+   ],
+   "offer": {
+    "who": "sera",
+    "scene": "m15_ask",
+    "text": "세라에게 벽의 소리 묻기"
+   },
+   "end": "sera"
+  },
+  "q_m16a": {
+   "title": "결정이 자라는 쪽",
+   "xp": 41500,
+   "shards": 240,
+   "maps": [
+    "ash_01",
+    "rift_02",
+    "rift_02_f2",
+    "rift_01"
+   ],
+   "steps": [
+    {
+     "kind": "flag",
+     "map": "rift_02",
+     "target": "m16a_lamp",
+     "flag": "m16a_lamp",
+     "text": "등을 든 사람 살피기"
+    },
+    {
+     "kind": "happened",
+     "map": "rift_02",
+     "target": "m16a_b1",
+     "key": "m16a_b1&m16a_b2",
+     "text": "등을 비춰 결정 길 둘 내기"
+    },
+    {
+     "kind": "flag",
+     "map": "rift_02_f2",
+     "target": "boss",
+     "flag": "m16a_pred",
+     "text": "결정 포식자 쓰러뜨리기"
+    },
+    {
+     "kind": "flag",
+     "map": "rift_02_f2",
+     "target": "m16a_seal",
+     "flag": "m16a_seal",
+     "text": "봉인 비석 읽기"
+    },
+    {
+     "kind": "scene",
+     "map": "rift_01",
+     "target": "reader_rift",
+     "scene": "m16a_tell",
+     "pay": true,
+     "text": "야영의 이서에게 가기"
+    }
+   ],
+   "offer": {
+    "who": "reader",
+    "scene": "m16a_ask",
+    "text": "이서와 이야기하기"
+   },
+   "end": "reader_rift"
+  },
+  "q_m16c": {
+   "title": "여덟이 내려와",
+   "xp": 44000,
+   "shards": 250,
+   "maps": [
+    "rift_01",
+    "rift_02_f2",
+    "chain_01",
+    "ash_01"
+   ],
+   "steps": [
+    {
+     "kind": "happened",
+     "map": "rift_02_f2",
+     "target": "m16c_s1",
+     "key": "m16c_s1&m16c_s2&m16c_s3",
+     "text": "소리 담은 결정 셋 울리기"
+    },
+    {
+     "kind": "flag",
+     "map": "rift_02_f2",
+     "target": "m16c_captain",
+     "flag": "m16c_captain",
+     "text": "조사대장 막아 세우기"
+    },
+    {
+     "kind": "flag",
+     "map": "rift_02_f2",
+     "target": "m16c_cut",
+     "flag": "m16c_cut",
+     "text": "청년의 손목 줄 끊기"
+    },
+    {
+     "kind": "scene",
+     "map": "chain_01",
+     "target": "rope_son",
+     "scene": "m16c_rope",
+     "text": "줄지기에게 가기"
+    },
+    {
+     "kind": "scene",
+     "map": "ash_01",
+     "target": "masked",
+     "scene": "m16c_bells",
+     "pay": true,
+     "text": "행상인에게 방울 주기"
+    }
+   ],
+   "offer": {
+    "who": "reader_rift",
+    "scene": "m16c_ask",
+    "text": "야영의 이서에게 가기"
+   },
+   "end": "masked"
+  },
+  "q_m16b": {
+   "title": "꺼진 빛이 가는 곳",
+   "xp": 45500,
+   "shards": 260,
+   "maps": [
+    "rift_01",
+    "rift_03",
+    "rift_03_f2",
+    "rift_03_f3"
+   ],
+   "steps": [
+    {
+     "kind": "happened",
+     "map": "rift_03",
+     "target": "m16b_l1",
+     "key": "m16b_l1&m16b_l2",
+     "text": "떠도는 불빛 둘에 손 대기"
+    },
+    {
+     "kind": "happened",
+     "map": "rift_03_f2",
+     "target": "m16b_l3",
+     "key": "m16b_g2&m16b_l3",
+     "text": "광장의 불빛에 손 대기"
+    },
+    {
+     "kind": "flag",
+     "map": "rift_03_f3",
+     "target": "m16b_boss",
+     "flag": "m16b_boss",
+     "text": "잿불을 삼킨 것 잡기"
+    },
+    {
+     "kind": "flag",
+     "map": "rift_03_f3",
+     "target": "m16b_last",
+     "flag": "m16b_last",
+     "text": "남은 불빛 놓아주기"
+    },
+    {
+     "kind": "scene",
+     "map": "rift_01",
+     "target": "reader_rift",
+     "scene": "m16b_tell",
+     "pay": true,
+     "text": "야영의 이서에게 가기"
+    }
+   ],
+   "offer": {
+    "who": "reader_rift",
+    "scene": "m16b_ask",
+    "text": "야영의 이서에게 가기"
+   },
+   "end": "reader_rift"
+  },
+  "q_m16d": {
+   "title": "깜빡이지 않는 등",
+   "xp": 47000,
+   "shards": 270,
+   "maps": [
+    "ash_01",
+    "glim_02",
+    "hanui_hold"
+   ],
+   "steps": [
+    {
+     "kind": "scene",
+     "map": "glim_02",
+     "target": "heon_seat",
+     "scene": "m16d_city",
+     "text": "광장의 헤온에게 가기"
+    },
+    {
+     "kind": "scene",
+     "map": "glim_02",
+     "target": "kas_door",
+     "scene": "m16d_gate",
+     "text": "성문의 카스에게 가기"
+    },
+    {
+     "kind": "flag",
+     "map": "ash_01",
+     "target": "m16d_well",
+     "flag": "m16d_well",
+     "text": "우물로 올라온 망자 막기"
+    },
+    {
+     "kind": "scene",
+     "map": "hanui_hold",
+     "target": "reine",
+     "scene": "m16d_queen",
+     "text": "하늬재의 여왕에게 가기"
+    },
+    {
+     "kind": "scene",
+     "map": "ash_01",
+     "target": "sera",
+     "scene": "m16d_sera",
+     "pay": true,
+     "text": "세라에게 돌아가기"
+    }
+   ],
+   "offer": {
+    "who": "reader",
+    "scene": "m16d_ask",
+    "text": "이서와 이야기하기"
+   },
+   "end": "sera"
+  },
+  "q_m17": {
+   "title": "방울 여덟 개",
+   "xp": 49500,
+   "shards": 280,
+   "maps": [
+    "ash_01",
+    "rift_04",
+    "rift_04_f3",
+    "seal_01"
+   ],
+   "steps": [
+    {
+     "kind": "flag",
+     "map": "rift_04",
+     "target": "m17_g1",
+     "flag": "m17_g1",
+     "text": "울리는 어둠의 첫 떼 잡기"
+    },
+    {
+     "kind": "scene",
+     "map": "rift_04",
+     "target": "masked_bell",
+     "scene": "m17_ten",
+     "text": "행상인에게 가기"
+    },
+    {
+     "kind": "flag",
+     "map": "rift_04_f3",
+     "target": "m17_swarm",
+     "flag": "m17_swarm",
+     "text": "군체의 어미 잡기"
+    },
+    {
+     "kind": "flag",
+     "map": "seal_01",
+     "target": "m17_cut",
+     "flag": "m17_cut",
+     "text": "잘린 사슬 살피기"
+    },
+    {
+     "kind": "scene",
+     "map": "seal_01",
+     "target": "tamu_sleep",
+     "scene": "m17_sleep",
+     "text": "비탈에서 자는 이들 보기"
+    },
+    {
+     "kind": "flag",
+     "map": "seal_01",
+     "target": "m17_gate",
+     "flag": "m17_gate",
+     "text": "봉인의 틈에 손 대기"
+    },
+    {
+     "kind": "scene",
+     "map": "rift_04",
+     "target": "masked_bell",
+     "scene": "m17_tell",
+     "pay": true,
+     "text": "행상인에게 돌아가기"
+    }
+   ],
+   "offer": {
+    "who": "masked",
+    "scene": "m17_ask",
+    "text": "행상인에게 봉인 길 묻기"
+   },
+   "end": "masked_bell"
+  },
+  "q_m18": {
+   "title": "등 없는 불가",
+   "xp": 52000,
+   "shards": 290,
+   "maps": [
+    "ash_01"
+   ],
+   "steps": [
+    {
+     "kind": "happened",
+     "map": "ash_01",
+     "target": "m18_o1",
+     "key": "m18_o1&m18_o2&m18_o3",
+     "text": "야영지의 등 셋 끄기"
+    },
+    {
+     "kind": "flag",
+     "map": "ash_01",
+     "target": "m18_dark",
+     "flag": "m18_dark",
+     "text": "담 밖의 밤짐승 막기"
+    },
+    {
+     "kind": "scene",
+     "map": "ash_01",
+     "target": "sera",
+     "scene": "m18_sera",
+     "text": "횃불 앞에서 세라의 말 듣기"
+    },
+    {
+     "kind": "scene",
+     "map": "ash_01",
+     "target": "rope_camp",
+     "scene": "m18_rope",
+     "text": "줄지기에게 대답하기"
+    },
+    {
+     "kind": "scene",
+     "map": "ash_01",
+     "target": "durgan",
+     "scene": "m18_gear",
+     "pay": true,
+     "text": "두르간에게 가기"
+    }
+   ],
+   "offer": {
+    "who": "sera",
+    "scene": "m18_ask",
+    "text": "세라와 이야기하기"
+   },
+   "end": "durgan"
+  },
+  "q_m19": {
+   "title": "끄는 밤",
+   "xp": 53500,
+   "shards": 300,
+   "maps": [
+    "ash_01",
+    "seal_01"
+   ],
+   "steps": [
+    {
+     "kind": "flag",
+     "map": "ash_01",
+     "target": "m19_fire",
+     "flag": "m19_fire",
+     "text": "룬 횃불 끄기"
+    },
+    {
+     "kind": "scene",
+     "map": "ash_01",
+     "target": "bori_gate",
+     "scene": "m19_out",
+     "text": "북문의 보리에게 가기"
+    },
+    {
+     "kind": "flag",
+     "map": "seal_01",
+     "target": "m19_warden",
+     "flag": "m19_warden",
+     "text": "마지막 수문장 쓰러뜨리기"
+    },
+    {
+     "kind": "flag",
+     "map": "seal_01",
+     "target": "m19_kinan",
+     "flag": "m19_kinan",
+     "text": "키난 막기"
+    },
+    {
+     "kind": "scene",
+     "map": "seal_01",
+     "target": "kinan_down",
+     "scene": "m19_loose",
+     "text": "키난에게 가기"
+    },
+    {
+     "kind": "flag",
+     "map": "seal_01",
+     "target": "m19_rope",
+     "flag": "m19_rope",
+     "text": "손목에 모인 줄 풀기"
+    },
+    {
+     "kind": "scene",
+     "map": "seal_01",
+     "target": "kinan_down",
+     "scene": "m19_wake",
+     "text": "키난과 이야기하기"
+    },
+    {
+     "kind": "flag",
+     "map": "seal_01",
+     "target": "m19_open",
+     "flag": "m19_open",
+     "text": "봉인의 왼쪽 빗장 밀기"
+    },
+    {
+     "kind": "scene",
+     "map": "ash_01",
+     "target": "bori_gate",
+     "scene": "m19_home",
+     "pay": true,
+     "text": "북문으로 돌아가기"
+    }
+   ],
+   "offer": {
+    "who": "bori_gate",
+    "scene": "m19_ask",
+    "text": "북문의 보리에게 가기"
+   },
+   "end": "bori_gate"
   }
  },
  "scenes": {
@@ -2788,6 +4646,21 @@
     ],
     [
      "berhan",
+     "그 상자는 두고 가십시오. 제 것이 아닙니다.",
+     "flag:c01_box&!flag:q_c01"
+    ],
+    [
+     "hero",
+     "알아. 그래서 갖다주려고.",
+     "flag:c01_box&!flag:q_c01"
+    ],
+    [
+     "berhan",
+     "하루만 더 있다가 보내려고 했습니다. 그러다 네 번을 미뤘습니다.",
+     "flag:c01_box&!flag:q_c01"
+    ],
+    [
+     "berhan",
      "당신이 길에서 풀어 준 사람이 열하나입니다. 그 열하나면 우리 아이들이 한 달을 더 먹습니다. 알고 하신 겁니까?"
     ],
     [
@@ -3014,7 +4887,7 @@
   "m05b_ask": {
    "quest": "q_m05b",
    "map": "ash_01",
-   "need": "flag:q_m04b",
+   "need": "flag:q_m05a",
    "at": "freed_one",
    "r": 6,
    "fold": 14,
@@ -3041,7 +4914,7 @@
     ],
     [
      "freed_one",
-     "늦었으면 이름이라도요. 제가 다 외우고 있거든요. 문지기 아저씨가 적어 둬야 찾는다고 하셨어요."
+     "늦었으면 이름이라도요. 제가 다 외우고 있거든요. 문지기님이 적어 둬야 찾는다고 하셨어요."
     ]
    ]
   },
@@ -3164,11 +5037,11 @@
    "lines": [
     [
      "freed_one",
-     "네 분이 걸어서 왔어요. 네 분이나요! 문지기 아저씨가 밥그릇을 네 개 더 꺼내 주셨어요."
+     "네 분이 걸어서 왔어요. 네 분이나요! 문지기님이 밥그릇을 네 개 더 꺼내 주셨어요."
     ],
     [
      "freed_one",
-     "못 온 세 분은 제가 이름을 불러 드리고 문지기 아저씨가 적으셨어요. 이제 셋은 안 외워도 돼요."
+     "못 온 세 분은 제가 이름을 불러 드리고 문지기님이 적으셨어요. 이제 셋은 안 외워도 돼요."
     ]
    ]
   },
@@ -3576,6 +5449,6573 @@
      "돌아가실 때까지 어디서 왔는지는 말씀을 안 하셨어. 얼음 밑에 식구가 있다고만 하셨지. 밑에서 이런 걸 또 보거든 꼭 알려 줘."
     ]
    ]
+  },
+  "m05a_ask": {
+   "quest": "q_m05a",
+   "map": "ash_01",
+   "need": "flag:q_m04b",
+   "at": "reader",
+   "r": 6,
+   "fold": 14,
+   "set": "m05a_ask",
+   "trail": true,
+   "lines": [
+    [
+     "reader",
+     "북쪽 숲이 또 밝아졌어요. 지난달에는 망루에 올라가야 보였는데, 이젠 제 책상에서도 보여요."
+    ],
+    [
+     "reader",
+     "약초 캐러 들어간 자매가 있는데 엿새째 안 나와요. 짐승들은 줄을 서서 남쪽으로 내려오고요. 싸우지도 않고요."
+    ],
+    [
+     "hero",
+     "짐승이 줄을 선다고요?"
+    ],
+    [
+     "reader",
+     "저도 처음엔 안 믿었어요. 숲 어귀에 도브라는 사냥꾼이 사는데, 그분이 보셨대요. 먼저 그분부터 만나 보세요."
+    ],
+    [
+     "reader",
+     "그 빛, 땅 밑에서 올라오는 것 같거든요. 어디서 새는지 봐 주시면 제가 답을 찾아볼게요."
+    ]
+   ]
+  },
+  "m05a_dove": {
+   "quest": "q_m05a",
+   "map": "wood_01",
+   "need": "flag:m05a_ask",
+   "at": "dove",
+   "r": 6,
+   "fold": 14,
+   "set": "m05a_dove",
+   "lines": [
+    [
+     "dove",
+     "어, 또 너구나. 조용히 와. 방금 지나갔어.",
+     "flag:w_trapper"
+    ],
+    [
+     "dove",
+     "조용히 와. 방금 지나갔어.",
+     "!flag:w_trapper"
+    ],
+    [
+     "dove",
+     "큰 놈 작은 놈 일곱 마리가 한 줄로 가더라고. 서로 물지도 않고."
+    ],
+    [
+     "hero",
+     "굶은 짐승들이 왜 안 물어?"
+    ],
+    [
+     "dove",
+     "머리에 굴레를 썼거든. 저거, 내가 만든 거야. 다친 놈 묶어 놓고 약 바를 때 쓰라고 줬더니 거기다 룬을 박아 놨더라."
+    ],
+    [
+     "hero",
+     "누구한테 줬는데?"
+    ],
+    [
+     "dove",
+     "이벤. 어릴 때부터 같이 사냥하던 놈이야. 재작년에 걔 딸이 늑대한테 물려 죽었어. 그 뒤로 피리를 불어서 짐승을 재우더니 요즘은 사람도 재워."
+    ],
+    [
+     "dove",
+     "숲 북쪽 막사에 있어. 만나면 말 섞지 말고 피리부터 뺏어. 오래 듣고 있으면 발이 먼저 따라가니까."
+    ]
+   ]
+  },
+  "m05a_row": {
+   "quest": "q_m05a",
+   "map": "wood_01",
+   "need": "flag:m05a_dove&!flag:m05a_row",
+   "at": "m05a_row",
+   "r": 19,
+   "fold": 30,
+   "lines": [
+    [
+     "hero",
+     "짐승이 한 줄로 서 있네. 나를 보고도 안 움직여."
+    ]
+   ]
+  },
+  "m05a_herb": {
+   "quest": "q_m05a",
+   "map": "wood_01",
+   "need": "flag:m05a_dove&!flag:m05a_iben",
+   "at": "miren",
+   "r": 6,
+   "fold": 14,
+   "set": "m05a_herb",
+   "lines": [
+    [
+     "miren",
+     "크게 말하세요! 귀를 막아서 안 들려요!"
+    ],
+    [
+     "hero",
+     "해독가가 보내서 왔어요! 왜 나무에 묶고 계세요?"
+    ],
+    [
+     "miren",
+     "안 묶으면 걸어가니까요. 동생이 그렇게 갔어요. 피리 소리가 나니까 바구니를 내려놓고 그냥 일어서서요."
+    ],
+    [
+     "miren",
+     "붙잡았는데 힘이 얼마나 센지 몰라요. 발이 다 까졌는데 아프다는 말도 안 해요. 저도 따라 일어날 뻔했어요."
+    ],
+    [
+     "hero",
+     "어느 쪽으로 갔어요?"
+    ],
+    [
+     "miren",
+     "북쪽이요. 큰 나무 셋 있는 데를 지나서요. 이름은 요린이에요. 불러도 안 돌아보니까, 그냥 업고 나와 주세요."
+    ]
+   ]
+  },
+  "m05a_meet": {
+   "quest": "q_m05a",
+   "map": "wood_05",
+   "need": "flag:m05a_dove&!flag:m05a_iben",
+   "at": "iben",
+   "r": 13,
+   "fold": 26,
+   "set": "m05a_meet",
+   "lines": [
+    [
+     "iben",
+     "쉿. 방금 재웠어. 하나라도 깨면 네가 다시 재울 거야?"
+    ],
+    [
+     "hero",
+     "저쪽에 앉은 건 사람이잖아. 저 사람들은 놔줘."
+    ],
+    [
+     "iben",
+     "처음 사흘은 계속 울었어. 지금 봐, 안 울잖아. 배고프다는 소리도 안 하고, 무섭다는 소리도 안 해."
+    ],
+    [
+     "hero",
+     "굶고 있는 거잖아. 발에서 피도 나고."
+    ],
+    [
+     "iben",
+     "겁을 먹으니까 무는 거야. 짐승도 사람도. 우리 애를 문 놈도 겁먹은 놈이었어."
+    ],
+    [
+     "iben",
+     "너도 겁나서 그거 꽉 쥐고 있지? 앉아. 한 곡이면 돼."
+    ]
+   ]
+  },
+  "m05a_after": {
+   "quest": "q_m05a",
+   "map": "wood_05",
+   "need": "flag:m05a_iben",
+   "at": "yorin",
+   "r": 9,
+   "fold": 24,
+   "set": "m05a_woke",
+   "lines": [
+    [
+     "yorin",
+     "여기 어디예요? 언니는요?"
+    ],
+    [
+     "hero",
+     "어귀 쪽 약초꾼 자리에 있어요. 걸을 수 있겠어요?"
+    ],
+    [
+     "yorin",
+     "네. 하나도 안 아파요."
+    ],
+    [
+     "-",
+     "요린의 발바닥은 다 까져 있다. 본인은 내려다보지도 않는다."
+    ]
+   ]
+  },
+  "m05a_dove2": {
+   "quest": "q_m05a",
+   "map": "wood_05",
+   "need": "flag:m05a_woke",
+   "at": "dove_iben",
+   "r": 12,
+   "fold": 24,
+   "lines": [
+    [
+     "dove_iben",
+     "소리가 끊기길래 와 봤어. 이 녀석은 내가 데려갈게."
+    ],
+    [
+     "hero",
+     "저 사람들도 부탁해. 걷다가 쓰러질 거야."
+    ],
+    [
+     "dove_iben",
+     "알아, 업어서라도 데려가야지. 짐승들이 달아나면서 뿌리 굴 쪽만 피해 가더라. 빛도 거기가 제일 세고."
+    ]
+   ]
+  },
+  "m05a_spring": {
+   "quest": "q_m05a",
+   "map": "spring_01",
+   "need": "flag:m05a_iben&!flag:m05a_mother",
+   "at": "v_lamp_mouth",
+   "r": 12,
+   "fold": 24,
+   "lines": [
+    [
+     "hero",
+     "물소리가 머리 위에서 나네."
+    ],
+    [
+     "hero",
+     "들어온 길부터 봐 둬야겠다. 여긴 뿌리가 움직여서 막힐 수도 있겠는데.",
+     "class:berserker"
+    ],
+    [
+     "hero",
+     "결정이 등 하나 거리마다 있네. 누가 걸어 두고 간 것처럼.",
+     "class:hunter"
+    ],
+    [
+     "hero",
+     "빛이 물을 타고 있어. 근처에서 도관이 터진 거야.",
+     "class:mage"
+    ]
+   ]
+  },
+  "m05a_dead": {
+   "quest": "q_m05a",
+   "map": "spring_01",
+   "need": "flag:m05a_mother&!flag:rub_root",
+   "at": "boss",
+   "r": 18,
+   "fold": 30,
+   "lines": [
+    [
+     "-",
+     "쓰러진 짐승의 목에 가죽끈이 파고든 자국이 한 바퀴 돌아 있다. 털이 다시 나지 않았다."
+    ],
+    [
+     "hero",
+     "여기도 묶어 뒀었네."
+    ]
+   ]
+  },
+  "m05a_carve": {
+   "quest": "q_m05a",
+   "map": "spring_01",
+   "need": "flag:rub_root",
+   "at": "spring_carving",
+   "r": 7,
+   "fold": 14,
+   "lines": [
+    [
+     "hero",
+     "글자가 다 밑으로 늘어졌네. 새긴 사람이 이렇게 쓰진 않았을 텐데."
+    ]
+   ]
+  },
+  "m05a_frag": {
+   "quest": "q_m05a",
+   "map": "ash_01",
+   "need": "flag:q_m05a",
+   "at": "reader",
+   "r": 6,
+   "fold": 13,
+   "lines": [
+    [
+     "reader",
+     "이거 거꾸로 뜨신 거 아니죠? 와, 획이 전부 밑으로 늘어졌네요."
+    ],
+    [
+     "reader",
+     "돌은 멀쩡한데 글자만 늘어났어요. 새긴 다음에 룬이 아래로 끌려가면서 이렇게 된 거예요. 그 틈으로 빛이 새는 거고요."
+    ],
+    [
+     "reader",
+     "광산에도 룬 광맥이 있잖아요. 거기도 휘어 있으면 어느 쪽으로 끌려갔는지 알 수 있을 거예요.",
+     "!flag:q_m05b"
+    ],
+    [
+     "reader",
+     "광맥하고 똑같아요. 광산은 남쪽이고 숲은 북쪽인데 둘 다 아래로 끌려갔어요.",
+     "flag:q_m05b"
+    ]
+   ]
+  },
+  "m05a_miren2": {
+   "quest": "q_m05a",
+   "map": "wood_01",
+   "need": "flag:m05a_iben",
+   "at": "miren_after",
+   "r": 6,
+   "fold": 14,
+   "lines": [
+    [
+     "miren_after",
+     "동생이 밥도 먹고 말도 해요. 근데 뭘 물어도 다 괜찮대요. 어제는 끓는 냄비를 맨손으로 들고 괜찮대요."
+    ],
+    [
+     "hero",
+     "시간이 지나면 나아질까요?"
+    ],
+    [
+     "yorin_after",
+     "저 괜찮아요. 진짜로요."
+    ]
+   ]
+  },
+  "m05a_dove3": {
+   "quest": "q_m05a",
+   "map": "wood_01",
+   "need": "flag:q_m05a",
+   "at": "dove_home",
+   "r": 6,
+   "fold": 14,
+   "lines": [
+    [
+     "dove_home",
+     "굴레 스물하나 걷어서 태웠어. 반은 벗기자마자 도망갔고, 반은 아직도 제자리에서 걸어."
+    ],
+    [
+     "hero",
+     "이벤은 네가 묻었어?"
+    ],
+    [
+     "dove_home",
+     "응. 딸 옆에. 그놈이 늑대를 모을 때부터 난 알고 있었거든. 그때 말렸으면 저 사람들은 안 끌려갔지."
+    ]
+   ]
+  },
+  "m05a_glow": {
+   "quest": "q_m05a",
+   "map": "wood_02",
+   "need": "!flag:m05a_glow",
+   "at": "glow_mother",
+   "r": 6,
+   "fold": 14,
+   "set": "m05a_glow",
+   "lines": [
+    [
+     "glow_mother",
+     "여기는 등 없이도 안 추워요. 다들 좋아했죠. 근데 애들이 자꾸 이름을 잊어버려요."
+    ],
+    [
+     "glow_mother",
+     "어제는 딸이 저한테 자기 이름이 뭐냐고 물었어요. 알려 줬더니 예쁜 이름이래요. 남 얘기 듣는 것처럼요."
+    ],
+    [
+     "hero",
+     "숲 밖 등불 곁에서 재워 보세요. 하룻밤이라도요."
+    ],
+    [
+     "glow_mother",
+     "저도 그러려고 짐을 쌌거든요. 근데 싸 놓고 나면 왜 쌌는지 생각이 안 나요."
+    ]
+   ]
+  },
+  "s27_ask": {
+   "quest": "q_s27",
+   "map": "wood_01",
+   "need": "flag:q_m05a&!flag:q_s27",
+   "at": "dove_home",
+   "r": 6,
+   "fold": 14,
+   "set": "s27_ask",
+   "lines": [
+    [
+     "dove_home",
+     "덫이 다 비었어. 그림자가 안 지니까 놈들이 덫줄을 다 보거든."
+    ],
+    [
+     "hero",
+     "숲이 언제부터 이렇게 밝았는데?"
+    ],
+    [
+     "dove_home",
+     "세 해 전까진 등 없이는 코앞도 안 보였어. 사슴이고 토끼고 밤이면 다 이쪽으로 내려왔고."
+    ],
+    [
+     "dove_home",
+     "덮개를 꿰매 놨어. 길가에 큰 결정 셋 있지? 거기다 씌워 줘. 난 무릎이 이래서 하나 씌우다가 밟혀 죽어."
+    ],
+    [
+     "hero",
+     "밟혀? 뭐가 있는데?"
+    ],
+    [
+     "dove_home",
+     "뿔 큰 놈. 결정 둘레 이끼만 뜯어먹고 살아서 뿔에까지 불이 들어왔어. 컴컴해지면 그놈이 제일 먼저 나올 거야."
+    ]
+   ]
+  },
+  "s27_dark": {
+   "quest": "q_s27",
+   "map": "wood_01",
+   "need": "flag:s27_c1&!flag:s27_c2",
+   "at": "cover_crystal_1",
+   "r": 9,
+   "fold": 20,
+   "lines": [
+    [
+     "hero",
+     "덮은 쪽만 깜깜해졌네."
+    ]
+   ]
+  },
+  "s27_out": {
+   "quest": "q_s27",
+   "map": "wood_01",
+   "need": "flag:s27_c3&!flag:s27_stag",
+   "at": "cover_crystal_3",
+   "r": 30,
+   "fold": 40,
+   "lines": [
+    [
+     "hero",
+     "저 뿔. 도브가 말한 놈이구나."
+    ]
+   ]
+  },
+  "s27_dead": {
+   "quest": "q_s27",
+   "map": "wood_01",
+   "need": "flag:s27_stag&!flag:q_s27",
+   "at": "s27_stag",
+   "r": 26,
+   "fold": 40,
+   "lines": [
+    [
+     "-",
+     "뿔에 박힌 결정이 하나씩 꺼진다. 눈 밑의 털이 다 빠지고 살이 짓물러 있다."
+    ]
+   ]
+  },
+  "s27_tell": {
+   "quest": "q_s27",
+   "map": "wood_01",
+   "need": "flag:s27_ask&flag:s27_stag&!flag:q_s27",
+   "at": "dove_home",
+   "r": 6,
+   "fold": 14,
+   "set": "q_s27",
+   "lines": [
+    [
+     "dove_home",
+     "봤어. 여기서도 그쪽만 캄캄하더라."
+    ],
+    [
+     "hero",
+     "뿔에서 빛이 꺼지던데. 죽고 나서."
+    ],
+    [
+     "dove_home",
+     "그놈도 세 해를 못 잤을 거야. 눈 밑이 다 짓물렀지? 덫에 걸리는 놈들이 다 그래."
+    ],
+    [
+     "hero",
+     "덮개는 그냥 둘까?"
+    ],
+    [
+     "dove_home",
+     "응. 며칠이면 토끼부터 내려올 거야. 고기 나오면 야영지에도 좀 보낼게."
+    ]
+   ]
+  },
+  "m05c_ask": {
+   "quest": "q_m05c",
+   "map": "ash_01",
+   "need": "flag:q_m05b",
+   "at": "freed_one",
+   "r": 6,
+   "fold": 14,
+   "set": "m05c_ask",
+   "trail": true,
+   "lines": [
+    [
+     "freed_one",
+     "팔에 찍힌 이 번호요. 가르드 장부에도 똑같이 적혀 있거든요. 장부가 있으면 저희는 아직 그 사람 물건이래요."
+    ],
+    [
+     "hero",
+     "장부를 없애면요?"
+    ],
+    [
+     "freed_one",
+     "누가 누구 건지 증명할 게 없어지죠. 사 간 사람들도 돌려 달라는 말을 못 하고요. 그걸 태워 주실 수 있을까요?"
+    ],
+    [
+     "freed_one",
+     "거기 제 값도 적혀 있을 텐데요. 보셔도 저한테는 얼마인지 말하지 말아 주세요."
+    ],
+    [
+     "hero",
+     "안 보고 태울게요. 어디로 가면 돼요?"
+    ],
+    [
+     "freed_one",
+     "남동쪽 황무지요. 끌려올 때 절벽에 매달린 마을을 지났어요. 거기 줄 내리는 할아버지가 성채 길을 아실 거예요."
+    ]
+   ]
+  },
+  "m05c_durgan": {
+   "quest": "q_m05c",
+   "map": "ash_01",
+   "need": "flag:m05c_ask&!flag:m05c_burn",
+   "at": "durgan",
+   "r": 6,
+   "fold": 14,
+   "lines": [
+    [
+     "durgan",
+     "장부 태우러 간다며. 태우기 전에 룬 사 간 놈들 적힌 장은 뜯어 와."
+    ],
+    [
+     "hero",
+     "그건 왜요?"
+    ],
+    [
+     "durgan",
+     "돈 대는 놈이 있으니까 사람이 팔리는 거야. 내가 두드리는 쇠도 거기서 왔을지 모르고. 누군지는 알아 둬야지."
+    ]
+   ]
+  },
+  "m05c_rope": {
+   "quest": "q_m05c",
+   "map": "chain_01",
+   "need": "flag:m05c_ask",
+   "at": "rope_keeper",
+   "r": 6,
+   "fold": 14,
+   "set": "m05c_rope",
+   "lines": [
+    [
+     "rope_keeper",
+     "성채로 가려고? 들어가는 놈은 많이 봤는데 나오는 놈은 못 봤어."
+    ],
+    [
+     "hero",
+     "장부를 태우러 갑니다. 길을 좀 알려 주세요."
+    ],
+    [
+     "rope_keeper",
+     "남동쪽으로 내려가면 장터가 나와. 거기서 동쪽으로 더 가면 성채 정문이고. 문간에 서기가 앉아서 사람 값을 매긴다더군."
+    ],
+    [
+     "rope_keeper",
+     "저 문짝에 적힌 이름이 다 거기 끌려간 우리 마을 사람이야. 마흔 명. 맨 밑이 내 아들이고. 자일이라고."
+    ],
+    [
+     "hero",
+     "자일이요. 찾아볼게요."
+    ],
+    [
+     "rope_keeper",
+     "문이 열리거든 여기 불빛 보고 뛰라고 해 줘. 밤새 켜 둘 테니까. 몇이 오든 다 끌어 올릴게."
+    ]
+   ]
+  },
+  "m05c_clerk": {
+   "quest": "q_m05c",
+   "map": "chain_05",
+   "need": "flag:m05c_rope&!flag:m05c_gate",
+   "at": "clerk",
+   "r": 11,
+   "fold": 24,
+   "set": "m05c_clerk",
+   "lines": [
+    [
+     "clerk",
+     "이름은 됐고, 뭘 할 줄 알아?"
+    ],
+    [
+     "gate_man",
+     "베를 짭니다. 열두 살 때부터 짰습니다."
+    ],
+    [
+     "clerk",
+     "손은 멀쩡하네. 룬 넷. 다음."
+    ],
+    [
+     "gate_man",
+     "넷이나요? 고맙습니다. 정말 고맙습니다."
+    ],
+    [
+     "hero",
+     "저게 고마울 일이야?"
+    ],
+    [
+     "clerk",
+     "넌 뭐야, 줄 안 섰잖아. 어, 무기 들었네? 잡아! 저건 비싸게 팔려!"
+    ]
+   ]
+  },
+  "m05c_let": {
+   "quest": "q_m05c",
+   "map": "chain_05",
+   "need": "flag:m05c_gate&!flag:m05c_burn",
+   "at": "gate_man",
+   "r": 9,
+   "fold": 22,
+   "set": "m05c_let",
+   "lines": [
+    [
+     "hero",
+     "다들 나가세요. 북서쪽 절벽에 불 켜진 데가 줄마루예요. 거기까지만 가면 됩니다."
+    ],
+    [
+     "gate_man",
+     "저, 가도 됩니까? 방금 값을 매겼는데요."
+    ],
+    [
+     "hero",
+     "값 매긴 놈은 도망갔어요. 가세요, 얼른."
+    ]
+   ]
+  },
+  "m05c_breath": {
+   "quest": "q_m05c",
+   "map": "chain_05",
+   "need": "flag:m05c_gate&!flag:m05c_burn",
+   "at": "breath_room",
+   "r": 8,
+   "fold": 18,
+   "set": "m05c_breath",
+   "lines": [
+    [
+     "-",
+     "깔개마다 사람이 누워 있다. 모두 같은 때에 들이쉬고 같은 때에 내쉰다."
+    ],
+    [
+     "hero",
+     "흔들어도 안 일어나네. 곡괭이도 바구니도 없고. 룬을 캐러 온 사람들이 아니야."
+    ],
+    [
+     "hero",
+     "문에 빗장이 없어. 도망칠 힘이 없는 걸 아는 거지.",
+     "class:berserker"
+    ],
+    [
+     "hero",
+     "자리가 열둘인데 일곱만 찼어. 다섯은 어디로 갔지?",
+     "class:hunter"
+    ],
+    [
+     "hero",
+     "숨이 다 똑같아. 재우는 룬 하나를 여럿한테 걸어 놨어.",
+     "class:mage"
+    ]
+   ]
+  },
+  "m05c_meet": {
+   "quest": "q_m05c",
+   "map": "chain_05",
+   "need": "flag:m05c_rope&!flag:m05c_gard",
+   "at": "gard",
+   "r": 15,
+   "fold": 28,
+   "set": "m05c_meet",
+   "lines": [
+    [
+     "gard",
+     "문간에서 룬 넷짜리를 놓쳤다더니, 너였구나.",
+     "flag:m05c_gate"
+    ],
+    [
+     "gard",
+     "브렌 죽인 것도 너지? 그놈 하나 키우는 데 룬이 여든 개나 들었어.",
+     "flag:bren_down"
+    ],
+    [
+     "hero",
+     "숨 재는 방에 누운 사람들은 뭐야?",
+     "flag:m05c_breath"
+    ],
+    [
+     "gard",
+     "맡아 둔 물건이야. 먹이고 재우다가 숨이 예순까지 늘면 내려보내. 어디 쓰는지는 안 물어. 물어본 놈도 같이 내려갔거든.",
+     "flag:m05c_breath"
+    ],
+    [
+     "hero",
+     "사람을 몇이나 팔았어?"
+    ],
+    [
+     "gard",
+     "내려보낸 것만 삼백예순. 마지막 묶음이 어제 나갔지. 하루만 일찍 오지 그랬어."
+    ],
+    [
+     "gard",
+     "네가 쬐는 등불은 깨끗한 줄 알지? 우리 룬 안 사 간 나라가 없어. 싸다고 좋아만 하고, 왜 싼지는 한 놈도 안 물었다고."
+    ]
+   ]
+  },
+  "m05c_read": {
+   "quest": "q_m05c",
+   "map": "chain_05",
+   "need": "flag:m05c_read&!flag:m05c_burn",
+   "at": "m05c_ledger",
+   "r": 9,
+   "fold": 20,
+   "lines": [
+    [
+     "hero",
+     "자일. 어제였네."
+    ]
+   ]
+  },
+  "m05c_wake": {
+   "quest": "q_m05c",
+   "map": "chain_05",
+   "need": "flag:m05c_burn&!flag:q_m05c",
+   "at": "breath_room",
+   "r": 9,
+   "fold": 20,
+   "lines": [
+    [
+     "hero",
+     "걸을 수 있는 사람부터 일어나세요. 문은 다 열렸어요."
+    ]
+   ]
+  },
+  "m05c_back": {
+   "quest": "q_m05c",
+   "map": "chain_01",
+   "need": "flag:m05c_burn",
+   "at": "rope_after",
+   "r": 7,
+   "fold": 16,
+   "set": "m05c_back",
+   "lines": [
+    [
+     "rope_after",
+     "발부터 올려, 손 놓지 말고. 옳지. 다음!"
+    ],
+    [
+     "rope_after",
+     "뒤에 더 없어? 우리 애가 걸음이 늦어. 무릎이 안 좋거든."
+    ],
+    [
+     "hero",
+     "자일은 어제 내려보냈대요. 장부에 적혀 있었어요."
+    ],
+    [
+     "rope_after",
+     "어제."
+    ],
+    [
+     "rope_after",
+     "줄은 안 걷을 거야. 밤에 올 수도 있으니까. 넌 그만 가 봐."
+    ]
+   ]
+  },
+  "m05c_allow": {
+   "quest": "q_m05c",
+   "map": "ash_01",
+   "need": "flag:m05c_back",
+   "at": "freed_one",
+   "r": 6,
+   "fold": 14,
+   "set": "m05c_allow",
+   "lines": [
+    [
+     "freed_one",
+     "다 탔어요? 제 번호 적힌 데도요?"
+    ],
+    [
+     "hero",
+     "네, 다 탔어요."
+    ],
+    [
+     "freed_one",
+     "그럼 저 이제 이름 지어도 돼요?"
+    ],
+    [
+     "hero",
+     "그건 안 물어보셔도 돼요."
+    ],
+    [
+     "freed_one",
+     "아, 그러네요. 또 물어봤네. 그럼 그냥 지을게요. 오늘 밤에 생각해 보고요."
+    ]
+   ]
+  },
+  "m05c_page": {
+   "quest": "q_m05c",
+   "map": "ash_01",
+   "need": "flag:q_m05c",
+   "at": "durgan",
+   "r": 6,
+   "fold": 14,
+   "lines": [
+    [
+     "durgan",
+     "성채령 여섯째 성채? 거긴 작년에 등이 꺼졌어. 사람 잡아다 캔 룬을 그렇게 퍼붓고도 꺼진 거야."
+    ],
+    [
+     "hero",
+     "바람길 역참도 세 군데 있던데요."
+    ],
+    [
+     "durgan",
+     "거긴 아직 장사하고 있겠지. 이 장은 내가 갖고 있을게. 두고두고 써먹을 데가 있을 거야."
+    ]
+   ]
+  },
+  "m05c_bori": {
+   "quest": "q_m05c",
+   "map": "ash_01",
+   "need": "flag:later:q_m05c",
+   "at": "freed_one",
+   "r": 6,
+   "fold": 14,
+   "set": "m05c_bori",
+   "lines": [
+    [
+     "freed_one",
+     "저 이름 정했어요. 보리요."
+    ],
+    [
+     "hero",
+     "보리요? 왜 보리예요?"
+    ],
+    [
+     "freed_one",
+     "할머니가 보리밭을 하셨거든요. 제가 할 줄 아는 것도 그 밭일이고요. 문지기님한테도 그렇게 적어 달라고 했어요."
+    ],
+    [
+     "hero",
+     "잘 어울려요, 보리."
+    ]
+   ]
+  },
+  "m05c_camp": {
+   "quest": "q_m05c",
+   "map": "chain_05",
+   "need": "flag:later:q_m05c",
+   "at": "weaver",
+   "r": 7,
+   "fold": 16,
+   "lines": [
+    [
+     "weaver",
+     "오셨습니까. 갈 데 없는 사람끼리 여기 남기로 했습니다. 등불도 있고, 성채에 먹을 것도 좀 남아 있어서요."
+    ],
+    [
+     "hero",
+     "약탈단이 다시 오면요?"
+    ],
+    [
+     "weaver",
+     "말뚝을 다 뽑아서 담으로 쳤습니다. 이번엔 저희가 문을 닫을 차례지요."
+    ]
+   ]
+  },
+  "m05d_ask": {
+   "quest": "q_m05d",
+   "map": "ash_01",
+   "need": "flag:q_m05c",
+   "at": "gatekeeper",
+   "r": 6,
+   "fold": 14,
+   "set": "m05d_ask",
+   "trail": true,
+   "lines": [
+    [
+     "gatekeeper",
+     "성채에서 풀려난 사람이 천이백이야. 그중에 여든이 여기로 왔고. 살려는 놨는데 먹일 게 없어. 이러다 내가 누구부터 굶길지 골라야 돼."
+    ],
+    [
+     "lior_camp",
+     "곡식은 우리 창고에 쌓여 있거든. 근데 못 가져와. 동쪽 큰길이 어두워서 들어오는 족족 죽는다고. 우리도 수레 셋이 나섰다가 하나만 왔어."
+    ],
+    [
+     "gatekeeper",
+     "동쪽 관문에 옛날에 쓰던 큰 화톳불이 있어. 거기만 붙으면 여기까지 등불이 한 줄로 이어진다. 장작은 두 달 동안 져 날라서 다 쌓아 놨고."
+    ],
+    [
+     "lior_camp",
+     "그 불만 켜지면 노새 스무 마리 바로 끌고 올게. 그런데 이달 안에는 켜져야 돼. 늦으면 싣고 와도 먹을 사람이 없을 테니까."
+    ],
+    [
+     "habel_camp",
+     "삼촌도 데려올게요! 걔가 짐을 제일 많이 져요."
+    ],
+    [
+     "hero",
+     "그럼 불만 붙이고 오면 되네요. 다녀올게요."
+    ],
+    [
+     "gatekeeper",
+     "장작 지키라고 보낸 사람 셋이 어제부터 소식이 없어. 가거든 그 사람들부터 봐 줘."
+    ]
+   ]
+  },
+  "m05d_meet": {
+   "quest": "q_m05d",
+   "map": "ash_11",
+   "need": "flag:m05d_ask&!flag:m05d_band",
+   "at": "madin",
+   "r": 14,
+   "fold": 28,
+   "set": "m05d_meet",
+   "lines": [
+    [
+     "madin",
+     "야, 거기 멈춰. 그 그릇 든 손 이쪽으로 뻗지 마. 이 장작에 물 다 먹이려면 아직 반이나 남았다고."
+    ],
+    [
+     "hero",
+     "남이 두 달 져 나른 장작을 왜 적셔?"
+    ],
+    [
+     "madin",
+     "붙으면 이 길로 상단이 다시 다니니까. 길에 등이 이어지는데 누가 우리한테 통행세를 내냐? 가르드도 없어졌는데 우린 뭘 먹고 살라고.",
+     "!class:hunter"
+    ],
+    [
+     "madin",
+     "붙으면 이 길로 상단이 다시 다니니까. 너 길잡이지? 등 하나 걸릴 때마다 우리가 몇 군데서 쫓겨났는지 알아?",
+     "class:hunter"
+    ],
+    [
+     "hero",
+     "지키던 사람 셋은 어디 있어?"
+    ],
+    [
+     "madin",
+     "몰라. 물 한 번 끼얹으니까 도망가던데. 너는 좀 오래 버티겠네. 얘들아, 저놈부터 적셔!"
+    ]
+   ]
+  },
+  "m05d_porter": {
+   "quest": "q_m05d",
+   "map": "ash_11",
+   "need": "flag:m05d_band&!flag:m05d_lit",
+   "at": "porter",
+   "r": 7,
+   "fold": 16,
+   "set": "m05d_porter",
+   "lines": [
+    [
+     "porter",
+     "다 갔어요? 여기 셋 다 있어요. 발소리 날 때마다 숨도 못 쉬고 있었어요."
+    ],
+    [
+     "hero",
+     "다친 데는요?"
+    ],
+    [
+     "porter",
+     "물에 젖은 것뿐이에요. 저놈들이 젖은 나무는 다 바깥에 던져 놨거든요. 그릇 옆에 쌓인 건 마른 거예요. 그거면 붙어요."
+    ]
+   ]
+  },
+  "m05d_wood": {
+   "quest": "q_m05d",
+   "map": "ash_11",
+   "need": "flag:m05d_band&!flag:m05d_lit",
+   "at": "east_beacon_spot",
+   "r": 7,
+   "fold": 16,
+   "set": "m05d_wood",
+   "lines": [
+    [
+     "hero",
+     "나무마다 지고 온 사람 이름이 적혀 있네. 하론, 하론, 단, 또 하론."
+    ],
+    [
+     "hero",
+     "이건 보리. 새로 지은 이름을 벌써 썼네.",
+     "flag:m05c_bori"
+    ],
+    [
+     "hero",
+     "불이 오르면 멀리서도 다 보이겠지. 약탈단이든 짐승이든. 다 탈 때까지 여기 있어야겠어."
+    ]
+   ]
+  },
+  "m05d_lit": {
+   "quest": "q_m05d",
+   "map": "ash_11",
+   "need": "flag:m05d_lit&!flag:q_m05d",
+   "at": "east_beacon_spot",
+   "r": 12,
+   "fold": 26,
+   "set": "m05d_saw",
+   "lines": [
+    [
+     "porter",
+     "붙었다! 붙었어요! 담 위에 올라가서 봤는데요, 야영지에서도 횃불을 흔들어요. 세 번이요."
+    ],
+    [
+     "hero",
+     "세 번이면 뭔데요?"
+    ],
+    [
+     "porter",
+     "보인다는 거예요. 우리가 정한 거거든요. 안 보이면 안 흔들기로 했고요."
+    ],
+    [
+     "hero",
+     "여기 계속 계실 거예요?"
+    ],
+    [
+     "porter",
+     "장작은 누가 넣어요, 그럼. 사흘씩 돌아가면서 하기로 했어요. 상단 오면 관문 밖에서 불러 줄 사람도 있어야 되고요."
+    ]
+   ]
+  },
+  "m05d_back": {
+   "quest": "q_m05d",
+   "map": "ash_01",
+   "need": "flag:m05d_lit",
+   "at": "gatekeeper",
+   "r": 6,
+   "fold": 14,
+   "set": "m05d_back",
+   "lines": [
+    [
+     "lior_grain",
+     "왔다! 봐, 내가 스무 마리 온다고 했지? 네가 오는 사이에 앞엣것 여섯이 먼저 들어왔어. 나머지는 관문 지나는 중이고."
+    ],
+    [
+     "lior_grain",
+     "관문 심지는 이 양반이 다 손봐 줬어. 밤새 한숨도 안 자고. 돈 준다니까 싫대."
+    ],
+    [
+     "gatekeeper",
+     "돈도 안 받고 잠도 안 자? 이리 와 봐요. 여기, 내가 장부에 칸을 하나 만들었거든. 「등 고치는 키난. 드나들 때 이름 안 물어도 됨. 언제든.」"
+    ],
+    [
+     "kinan_gate",
+     "저를요? 이런 거 받을 만한 일은 안 했는데요."
+    ],
+    [
+     "gatekeeper",
+     "백 명이 넘게 겨울을 나게 생겼는데. 뭘 더 해야 받을 건데요?"
+    ],
+    [
+     "kinan_gate",
+     "여기가 벌써 백 명이 넘어요? 늦불은 지금 몇이나 되죠?"
+    ],
+    [
+     "gatekeeper",
+     "마흔하나. 그건 왜?"
+    ],
+    [
+     "kinan_gate",
+     "기름을 맞춰 드려야 해서요. 모자라면 안 되니까요."
+    ],
+    [
+     "gatekeeper",
+     "가네. 저 사람은 꼭 저러더라. 불가에 한 번을 안 앉아."
+    ]
+   ]
+  },
+  "m05d_toll": {
+   "quest": "q_m05d",
+   "map": "ash_01",
+   "need": "flag:later:q_m05d&flag:m05c_bori",
+   "at": "lior_grain",
+   "r": 5,
+   "fold": 13,
+   "set": "m05d_toll",
+   "lines": [
+    [
+     "lior_grain",
+     "너한테 할 말이 있어. 우리가 서쪽 길에서 살아남은 거, 운이 좋았던 게 아니야. 약탈단한테 돈을 냈어."
+    ],
+    [
+     "hero",
+     "통행세?"
+    ],
+    [
+     "lior_grain",
+     "응. 묶여서 끌려가는 사람들 옆을 그냥 지나갔어. 물 좀 달라는 사람도 있었는데 못 들은 척했고. 보리한테 가서 다 얘기했어."
+    ],
+    [
+     "hero",
+     "보리는 뭐래?"
+    ],
+    [
+     "lior_grain",
+     "욕할 줄 알았거든. 근데 저도 그때 그 줄에 있었어요, 하고 말더라. 곡식 값은 반만 받기로 했어. 그런다고 없던 일이 되진 않겠지만."
+    ]
+   ]
+  },
+  "s28_ask": {
+   "quest": "q_s28",
+   "map": "chain_01",
+   "need": "flag:later:q_m05c&!flag:q_s28",
+   "at": "rope_wait",
+   "r": 6,
+   "fold": 14,
+   "set": "s28_ask",
+   "lines": [
+    [
+     "rope_wait",
+     "줄을 하나 더 걸려고. 하나로는 하루에 열 명도 못 올리거든."
+    ],
+    [
+     "hero",
+     "끊긴 데다 다시 거는 거예요?"
+    ],
+    [
+     "rope_wait",
+     "응, 남쪽 벼랑에. 고리가 성한지 봐야 하는데, 거긴 약탈단 놈들이 아직 돌아다녀."
+    ],
+    [
+     "rope_wait",
+     "그리고 그날 줄에 셋이 매달려 있었어. 내려다보기가 싫어서 여태 안 갔지. 네가 좀 보고 와."
+    ]
+   ]
+  },
+  "s28_look": {
+   "quest": "q_s28",
+   "map": "chain_01",
+   "need": "flag:s28_saw&!flag:s28_show",
+   "at": "s28_saw",
+   "r": 9,
+   "fold": 20,
+   "lines": [
+    [
+     "hero",
+     "톱질을 마을 쪽에서 했네. 약탈단이 건너와서 끊은 게 아니야."
+    ]
+   ]
+  },
+  "s28_show": {
+   "quest": "q_s28",
+   "map": "chain_01",
+   "need": "flag:s28_saw",
+   "at": "rope_wait",
+   "r": 6,
+   "fold": 14,
+   "set": "s28_show",
+   "lines": [
+    [
+     "hero",
+     "버팀목 밑에 이게 있었어요."
+    ],
+    [
+     "rope_wait",
+     "이 매듭, 내가 가르친 건데. 테반. 네 톱이 왜 거기 가 있어?"
+    ],
+    [
+     "teban",
+     "버리려고 했어요. 도저히 들고 올라올 수가 없어서."
+    ],
+    [
+     "rope_wait",
+     "셋이 매달려 있었어. 알고 잘랐어?"
+    ],
+    [
+     "teban",
+     "라혼이 성채에 있었잖아요. 줄을 끊으면 돌려보내 준댔어요. 아무도 없을 때 하려고 했는데, 그놈들이 뒤에 서서 당장 자르래요."
+    ],
+    [
+     "hero",
+     "아들은 돌아왔어요?"
+    ],
+    [
+     "teban",
+     "네. 장부 태우신 날에요. 근데 저하고는 말을 안 해요."
+    ],
+    [
+     "rope_wait",
+     "줄은 걸어야 돼. 일어나. 톱은 두고."
+    ]
+   ]
+  },
+  "s28_hang": {
+   "quest": "q_s28",
+   "map": "chain_01",
+   "need": "flag:s28_show",
+   "at": "rope_hang",
+   "r": 7,
+   "fold": 16,
+   "set": "s28_hang",
+   "lines": [
+    [
+     "rope_hang",
+     "건너편 고리에는 걸어 놨어. 이제 감기만 하면 돼."
+    ],
+    [
+     "rope_hang",
+     "감개 우는 소리가 멀리까지 가. 전에도 이 소리 듣고 약탈단이 몰려왔어. 끊기 좋은 줄이 또 생겼다고."
+    ],
+    [
+     "hero",
+     "감으세요. 여기까지 못 오게 할게요."
+    ],
+    [
+     "teban",
+     "제가 감을게요. 손잡이 이리 주세요."
+    ]
+   ]
+  },
+  "s28_tell": {
+   "quest": "q_s28",
+   "map": "chain_01",
+   "need": "flag:s28_rope&!flag:q_s28",
+   "at": "rope_hang",
+   "r": 7,
+   "fold": 16,
+   "set": "q_s28",
+   "lines": [
+    [
+     "rope_hang",
+     "팽팽하네. 셋은 한꺼번에 타도 되겠어."
+    ],
+    [
+     "teban",
+     "저, 그 세 집에는 제가 가서 말할게요."
+    ],
+    [
+     "rope_hang",
+     "말하고 와서 줄이나 봐. 내일부터 여긴 네 자리야. 밤에도."
+    ],
+    [
+     "hero",
+     "괜찮으시겠어요?"
+    ],
+    [
+     "rope_hang",
+     "괜찮긴. 줄 볼 사람이 없으니까 시키는 거지."
+    ]
+   ]
+  },
+  "s29_ask": {
+   "quest": "q_s29",
+   "map": "ash_01",
+   "need": "flag:later:q_m05c&!flag:q_s29&flag:settled:singer_rian",
+   "at": "rian_home",
+   "r": 6,
+   "fold": 14,
+   "set": "s29_ask",
+   "lines": [
+    [
+     "rian_home",
+     "성채에서 온 분들이 그러는데요, 감방에 아직 한 사람이 남아서 쇠를 두드린대요. 쿵, 쿵, 쉬고, 쿵."
+    ],
+    [
+     "hero",
+     "리안이 부르는 노래 박자잖아요."
+    ],
+    [
+     "rian_home",
+     "할머니가 저랑 사촌 언니한테만 가르쳐 준 거예요. 소라 언니요. 세 해 전에 장터에서 끌려갔어요."
+    ],
+    [
+     "hero",
+     "문은 다 열렸을 텐데 왜 안 나왔을까요?"
+    ],
+    [
+     "rian_home",
+     "모르겠어요. 다쳤을 수도 있고요. 제 이름을 대면 알 거예요. 가서 좀 봐 주세요."
+    ]
+   ]
+  },
+  "s29_cell": {
+   "quest": "q_s29",
+   "map": "chain_05",
+   "need": "flag:s29_ask",
+   "at": "song_cell",
+   "r": 9,
+   "fold": 20,
+   "set": "s29_cell",
+   "lines": [
+    [
+     "hero",
+     "소라 씨예요? 리안이 보내서 왔어요."
+    ],
+    [
+     "sora",
+     "리안이요? 걔가 살아 있어요? 잠깐만요, 박자 놓치면 안 돼요."
+    ],
+    [
+     "sora",
+     "이분이 숨을 안 쉬려고 해요. 두드려 주면 거기 맞춰서 쉬고요. 문은 며칠 전에 열렸는데, 제가 그치면 이분이 죽어요."
+    ],
+    [
+     "hero",
+     "숨 재는 방에 있던 분이에요?"
+    ],
+    [
+     "sora",
+     "네, 업고 나왔는데도 이래요. 그 방에 잠재우는 룬이 아직 켜져 있대요. 약탈단 놈들이 그걸 떼어 가려고 다시 왔고요."
+    ],
+    [
+     "hero",
+     "떼어 가기 전에 부수고 올게요. 조금만 더 두드려 주세요."
+    ]
+   ]
+  },
+  "s29_out": {
+   "quest": "q_s29",
+   "map": "chain_05",
+   "need": "flag:s29_rune&!flag:s29_wake",
+   "at": "breath_room",
+   "r": 10,
+   "fold": 24,
+   "lines": [
+    [
+     "hero",
+     "꺼졌다. 소라 씨한테 가 보자."
+    ]
+   ]
+  },
+  "s29_wake": {
+   "quest": "q_s29",
+   "map": "chain_05",
+   "need": "flag:s29_rune",
+   "at": "song_cell",
+   "r": 9,
+   "fold": 20,
+   "set": "s29_wake",
+   "lines": [
+    [
+     "sleeper",
+     "시끄러워서 깼어요. 누가 자꾸 쇠를 두드려서."
+    ],
+    [
+     "sora",
+     "제가 그랬어요. 이제 안 해요. 일어날 수 있겠어요?"
+    ],
+    [
+     "sleeper",
+     "다리에 힘이 없어요. 여기가 어디예요?"
+    ],
+    [
+     "sora",
+     "사슬 성채요. 문 열렸어요. 나가면서 얘기해 줄게요."
+    ],
+    [
+     "hero",
+     "야영지까지 길에 등이 켜져 있어요. 리안은 모닥불 옆에 있을 거예요."
+    ]
+   ]
+  },
+  "s29_tell": {
+   "quest": "q_s29",
+   "map": "ash_01",
+   "need": "flag:s29_wake",
+   "at": "rian_home",
+   "r": 6,
+   "fold": 14,
+   "set": "q_s29",
+   "lines": [
+    [
+     "rian_home",
+     "언니, 목소리가 왜 그래?"
+    ],
+    [
+     "sora_home",
+     "세 해를 부르면 너도 이렇게 돼. 둘째 절은 네가 해."
+    ],
+    [
+     "hero",
+     "성채 값표에 노래하는 사람만 값이 없던데요."
+    ],
+    [
+     "sora_home",
+     "안 팔려고요. 제가 부르면 다른 방 사람들이 안 울었거든요. 그놈들은 그게 편했던 거죠."
+    ],
+    [
+     "sora_home",
+     "여기선 저 부르고 싶을 때만 부를 거예요. 지금은 배고파요."
+    ]
+   ]
+  },
+  "m05e_ask": {
+   "quest": "q_m05e",
+   "map": "ash_01",
+   "need": "flag:q_m05d",
+   "at": "reader",
+   "r": 6,
+   "fold": 14,
+   "set": "m05e_ask",
+   "trail": true,
+   "lines": [
+    [
+     "reader",
+     "동쪽 길이 열렸잖아요. 그럼 해마루에 갈 수 있어요. 서른여덟 해 전에 무너진 나라인데, 솔렌을 모시던 대성당이 거기 있거든요."
+    ],
+    [
+     "hero",
+     "거기서 뭘 찾으면 되는데요?"
+    ],
+    [
+     "reader",
+     "해가 떨어진 해의 기록이요. 나라에서 제일 큰 책방이 대성당 안에 있었대요. 누가 적어 뒀다면 거기밖에 없어요."
+    ],
+    [
+     "reader",
+     "그런데 상단 분들 얘기로는, 지금 오슬란이라는 사람이 거기서 왕 노릇을 한대요. 나가겠다는 사람은 성문 앞에 꿇려 놓고요."
+    ],
+    [
+     "hero",
+     "들어가는 것도 쉽진 않겠네요."
+    ],
+    [
+     "reader",
+     "순례단이 그 근처에 있어요. 미라라는 분을 찾아가 보세요. 대성당 안쪽 길을 안다고 들었어요. 조심하시고요, 책보다 먼저 오셔야 돼요."
+    ]
+   ]
+  },
+  "m05e_meet": {
+   "quest": "q_m05e",
+   "map": "hama_01",
+   "need": "flag:m05e_ask&!flag:m05e_band",
+   "at": "mira_gate",
+   "r": 11,
+   "fold": 24,
+   "set": "m05e_meet",
+   "lines": [
+    [
+     "mira_gate",
+     "고개 숙이세요. 저기 창 든 사람들한테 다 보입니다. 야영지에서 오셨지요? 순례단을 맡고 있는 미라입니다."
+    ],
+    [
+     "hero",
+     "저 사람들은 왜 꿇려 놓은 거예요?"
+    ],
+    [
+     "mira_gate",
+     "우리 순례단이에요. 서른 명이요. 여기를 떠나겠다고 했더니 붙잡아서, 이틀째 저러고 있습니다."
+    ],
+    [
+     "hero",
+     "이틀을요? 저 자세로?"
+    ],
+    [
+     "mira_gate",
+     "다리를 펴면 맞거든요. 아이가 넷이고 못 걷는 어른이 둘인데, 누가 누구를 업고 나올지는 제가 벌써 다 정해 놨어요. 병사들만 없으면 됩니다."
+    ],
+    [
+     "hero",
+     "여기 계세요. 조용해지면 오시고요."
+    ]
+   ]
+  },
+  "m05e_square": {
+   "quest": "q_m05e",
+   "map": "hama_01",
+   "need": "flag:m05e_band&!flag:m05e_up",
+   "at": "kneeler",
+   "r": 7,
+   "fold": 16,
+   "set": "m05e_guard",
+   "lines": [
+    [
+     "mira_gate",
+     "다 쓰러졌어요! 일어나셔도 됩니다. 가요, 얼른요."
+    ],
+    [
+     "kneeler",
+     "안 돼요. 한 사람이 일어나면 옆 사람을 때려요."
+    ],
+    [
+     "hero",
+     "때릴 사람이 이제 없어요."
+    ],
+    [
+     "kneeler",
+     "어제도 다 갔다고 했어요. 그 말 듣고 일어난 사람이 저 끝에 주저앉아 있잖아요. 무릎을 맞아서."
+    ],
+    [
+     "hari_gate",
+     "이모, 이번엔 진짜야. 뒤에서 창 대고 있던 거, 나였어."
+    ],
+    [
+     "kneeler",
+     "…언제부터 너였니?"
+    ],
+    [
+     "hari_gate",
+     "처음부터. 이모인 거 알았는데, 창을 내리면 나도 옆에 꿇어야 돼서. 미안해."
+    ],
+    [
+     "hero",
+     "창은 거기 내려놔. 이모는 내가 일으킬 테니까 너는 저쪽 아이들부터 봐 줘."
+    ]
+   ]
+  },
+  "m05e_wait": {
+   "quest": "q_m05e",
+   "map": "hama_01",
+   "need": "flag:m05e_up&!flag:m05e_rest",
+   "at": "mira",
+   "r": 12,
+   "fold": 24,
+   "set": "m05e_wait",
+   "lines": [
+    [
+     "mira",
+     "여기까진 다 왔는데, 불가에 망자가 들어앉았어요. 바람 막아 줄 지붕이 남은 데가 이 근처엔 저기뿐이거든요."
+    ],
+    [
+     "hari",
+     "제가 앞에 설게요. 창은 버렸지만 막는 건 할 줄 알아요."
+    ],
+    [
+     "hero",
+     "너는 사람들 뒤에 서 있어. 뒤에서 오는 것도 누가 봐야지."
+    ],
+    [
+     "hari",
+     "뒤요? 네. 뒤에 있을게요."
+    ]
+   ]
+  },
+  "m05e_count": {
+   "quest": "q_m05e",
+   "map": "hama_01",
+   "need": "flag:m05e_rest",
+   "at": "mira",
+   "r": 7,
+   "fold": 16,
+   "set": "m05e_count",
+   "lines": [
+    [
+     "mira",
+     "스물일곱, 스물여덟, 스물아홉. 한 명이 비는데요. 누가 안 왔지? 다시 세 볼게요."
+    ],
+    [
+     "pilgrim_elder",
+     "미라야, 네 뒤에 붙어 있는 애는 셌니?"
+    ],
+    [
+     "mira",
+     "아. 안 셌네요. 그럼 서른. 다 왔습니다. 다 왔어요."
+    ],
+    [
+     "hero",
+     "저기 저 애까지 하면 서른하나인데요."
+    ],
+    [
+     "hari",
+     "저도 세요? 저는 순례단도 아닌데."
+    ],
+    [
+     "mira",
+     "오늘 여기서 잘 거잖아요. 여기서 자는 사람은 다 셉니다. 서른하나."
+    ],
+    [
+     "mira",
+     "고맙습니다. 그런데 이쪽은 어쩐 일로 오셨어요? 저희 때문에 오신 건 아닐 텐데요."
+    ],
+    [
+     "hero",
+     "대성당 책방에 볼일이 있어요. 안쪽 길을 아신다고 들었거든요."
+    ],
+    [
+     "mira",
+     "길은 압니다. 그런데 지금은 문 앞까지도 못 가요. 둘레 등탑이 다 꺼져서 밤짐승이 앞마당까지 들어와 있거든요. 사람들 눕혀 놓고 자세히 말씀드릴게요."
+    ]
+   ]
+  },
+  "m05e_sit": {
+   "quest": "q_m05e",
+   "map": "hama_01",
+   "need": "flag:later:q_m05e",
+   "at": "mira",
+   "r": 5,
+   "fold": 13,
+   "set": "m05e_sit",
+   "lines": [
+    [
+     "mira",
+     "다들 아직도 무릎을 꿇고 앉으세요. 편하게 앉으시라니까, 어떻게 앉는 게 편한 거냐고 물으시더라고요."
+    ],
+    [
+     "hero",
+     "그래서 뭐라고 하셨어요?"
+    ],
+    [
+     "mira",
+     "저도 생각이 안 나서, 그냥 제가 먼저 다리를 뻗고 앉았어요. 그랬더니 아이들부터 따라 하더군요."
+    ]
+   ]
+  },
+  "m05f_ask": {
+   "quest": "q_m05f",
+   "map": "hama_01",
+   "need": "flag:q_m05e",
+   "at": "mira",
+   "r": 6,
+   "fold": 14,
+   "set": "m05f_ask",
+   "trail": true,
+   "lines": [
+    [
+     "mira",
+     "대성당에 들어가려면 둘레의 어둠부터 걷어야 해요. 등탑 셋이 꺼진 뒤로 밤짐승이 앞마당까지 들어와 있거든요."
+    ],
+    [
+     "hero",
+     "기름이 떨어진 거예요?"
+    ],
+    [
+     "mira",
+     "오슬란이 껐습니다. 불빛이 보이면 사람들이 그쪽으로 떠난다고요. 어두우면 아무 데도 못 간다고, 자기 입으로 그랬어요."
+    ],
+    [
+     "hero",
+     "셋 다 다시 켜면 되겠네요."
+    ],
+    [
+     "mira",
+     "예전엔 저녁마다 탑에 불을 올리고, 온 도시가 같이 기도를 외웠어요. 탑마다 한 구절씩 새겨져 있습니다. 불을 켜시면 읽어 보고 와 주세요."
+    ],
+    [
+     "hari",
+     "첫 등탑에는 활 쏘는 형들이 있어요. 화로 앞에 서면 바로 쏴요. 저는 거기 물 나르는 일도 했거든요."
+    ]
+   ]
+  },
+  "m05f_one": {
+   "quest": "q_m05f",
+   "map": "hama_02",
+   "need": "flag:hama_tower_1",
+   "at": "window_1",
+   "r": 10,
+   "fold": 22,
+   "set": "m05f_one",
+   "lines": [
+    [
+     "hero",
+     "「가는 이를 고이 보내고, 남은 이는 서로를 돌보라.」 불이 닿으니까 읽히네."
+    ],
+    [
+     "window_1",
+     "저기요! 그거, 계속 켜 두셔도 되는 거예요?"
+    ],
+    [
+     "hero",
+     "끄라고 할 사람들은 이제 없어요."
+    ],
+    [
+     "window_1",
+     "그럼 저희 집도 덧문 열어 둘게요. 여덟 해 만이에요. 저 소리를 또 누가 읽는 것도요."
+    ]
+   ]
+  },
+  "m05f_two": {
+   "quest": "q_m05f",
+   "map": "hama_04",
+   "need": "flag:hama_tower_3",
+   "at": "window_3",
+   "r": 10,
+   "fold": 22,
+   "set": "m05f_two",
+   "lines": [
+    [
+     "window_3",
+     "우와. 저게 해예요?"
+    ],
+    [
+     "hero",
+     "불이야. 해는 저것보다 훨씬 크대."
+    ],
+    [
+     "window_3",
+     "저것보다 더요? 거짓말."
+    ],
+    [
+     "hero",
+     "나도 본 적은 없어. 벽에 뭐라고 적혀 있네. 「해는 스스로 내려오지 않는다.」"
+    ],
+    [
+     "window_3",
+     "그거 우리 할머니도 외워요. 무슨 뜻이냐고 물어보면 그냥 외우래요."
+    ]
+   ]
+  },
+  "m05f_man": {
+   "quest": "q_m05f",
+   "map": "hama_10",
+   "need": "flag:m05f_ask&!flag:m05f_oil",
+   "at": "tower_man",
+   "r": 9,
+   "fold": 20,
+   "set": "m05f_man",
+   "lines": [
+    [
+     "tower_man",
+     "거기 서시오. 이 화로에 손대지 마시오. 켜면 또 끌고 간단 말이오."
+    ],
+    [
+     "hero",
+     "누구를요?"
+    ],
+    [
+     "tower_man",
+     "창문 연 집을. 내가 불을 올리면 사람들이 내다보고, 그러면 병사가 그 집 문을 부쉈소. 그래서 내 손으로 껐지. 여덟 해 전에."
+    ],
+    [
+     "hero",
+     "다른 두 탑은 벌써 켰어요. 저기 보이시죠?"
+    ],
+    [
+     "tower_man",
+     "보고 있었소. 아까부터. 저 골목도 덧문을 열었더군."
+    ],
+    [
+     "tower_man",
+     "기름은 북동쪽 골목 끝에 숨겨 뒀소. 한 통이면 겨울을 나는 양이오. 다녀오는 동안 화로는 내가 닦아 놓겠소."
+    ]
+   ]
+  },
+  "m05f_three": {
+   "quest": "q_m05f",
+   "map": "hama_10",
+   "need": "flag:hama_tower_2",
+   "at": "tower_man",
+   "r": 9,
+   "fold": 20,
+   "set": "m05f_three",
+   "lines": [
+    [
+     "hero",
+     "「불을 나누어라. 나누면 준다.」 뒷줄은 글씨가 다른데요."
+    ],
+    [
+     "tower_man",
+     "내가 긁고 다시 새겼소. 병사들이 그렇게 고치라더군. 원래는 「나누어도 줄지 않는다」요."
+    ],
+    [
+     "hero",
+     "다시 고치시면 되겠네요."
+    ],
+    [
+     "tower_man",
+     "끌이 어디 있더라. 기다려 보시오. 아니, 가시오. 이건 오래 걸리겠소."
+    ]
+   ]
+  },
+  "m05f_back": {
+   "quest": "q_m05f",
+   "map": "hama_01",
+   "need": "flag:hama_tower_1&flag:hama_tower_2&flag:hama_tower_3",
+   "at": "mira",
+   "r": 7,
+   "fold": 16,
+   "set": "m05f_back",
+   "lines": [
+    [
+     "mira",
+     "오셨어요? 등탑 불빛이 여기까지 넘어옵니다. 구절은 읽어 보셨어요?"
+    ],
+    [
+     "hero",
+     "하나는 뜻을 모르겠던데요. 「해는 스스로 내려오지 않는다.」"
+    ],
+    [
+     "mira",
+     "저도 모릅니다. 장례 때마다 외우면서도요. 스승님께 여쭤봤는데 그분도 모른다고 하셨어요."
+    ],
+    [
+     "hero",
+     "스스로 내려온 게 아니면, 누가 끌어내렸다는 말로도 들리잖아요."
+    ],
+    [
+     "mira",
+     "그렇게 읽어 본 적은 없는데요. 그럼 대성당 밑을 보셔야겠습니다. 스승님이 거기만은 절대로 내려가지 말라고 하셨거든요. 까닭은 끝내 말씀을 안 하셨고요."
+    ],
+    [
+     "mira",
+     "그리고 등 고치시는 분이 다녀가셨어요. 대성당 종 줄이 끊어져 있어서 이어 놓으셨대요. 종이 울리면 꿇은 사람들이 일어나기로, 옛날에 그렇게 약속했다면서요."
+    ],
+    [
+     "hero",
+     "그 사람이 여기까지 왔었어요?"
+    ],
+    [
+     "mira",
+     "아이들 등까지 봐 주고 가셨습니다. 돈은 안 받으시고요."
+    ]
+   ]
+  },
+  "m06_ask": {
+   "quest": "q_m06",
+   "map": "hama_06",
+   "need": "flag:q_m05f",
+   "at": "mira_front",
+   "r": 6,
+   "fold": 14,
+   "set": "m06_ask",
+   "trail": true,
+   "lines": [
+    [
+     "mira",
+     "저기 문턱 한쪽이 닳은 데 보이세요? 오슬란이 서른 해 동안 서 있던 자리예요. 제가 열세 살 때 저기서 밥을 얻어먹었습니다."
+    ],
+    [
+     "hari",
+     "저한테도 두 그릇씩 주셨어요."
+    ],
+    [
+     "hero",
+     "그런 사람이 왜 왕관을 썼대요?"
+    ],
+    [
+     "mira",
+     "왕께서 문을 맡기고 땅 밑으로 내려가셨거든요. 여덟 해 전에 곳간 앞에서 밥을 두고 싸우다 셋이 죽었어요. 그날 문고리를 펴서 썼습니다."
+    ],
+    [
+     "mira",
+     "저도 그때는 박수 쳤어요. 이제 싸움은 안 나겠다 싶어서."
+    ],
+    [
+     "hero",
+     "안에는 몇 명이나 있어요?"
+    ],
+    [
+     "mira",
+     "이천 명쯤이요. 그런데 오슬란이 쓰러져도 그분들은 안 일어나실 겁니다. 왕이 돌아오면 종을 치겠다고 했거든요. 종을 쳐 주세요. 제가 부탁드리는 거예요."
+    ],
+    [
+     "hari",
+     "안에 룬 창이 세 개 있는데, 다 꺼 놨어요. 거기 불이 들어오면 형들이 눈이 부셔서 앞을 못 보거든요."
+    ],
+    [
+     "hari",
+     "문은 제가 잡고 있을게요. 매일 봐서 여는 법 알아요."
+    ],
+    [
+     "hero",
+     "그래. 문만 잡고 있어. 안에는 들어오지 말고."
+    ]
+   ]
+  },
+  "m06_nave": {
+   "quest": "q_m06",
+   "map": "cathedral_01",
+   "need": "flag:m06_ask&!flag:m06_bell",
+   "at": "nave_kneeler",
+   "r": 5,
+   "fold": 12,
+   "set": "m06_nave",
+   "lines": [
+    [
+     "nave_kneeler",
+     "이쪽 보지 마세요. 저희까지 맞아요. 어제 고개 든 사람은 아직 저 끝에 앉아 있어요."
+    ],
+    [
+     "hero",
+     "룬 창이 어디 있는지만 알려 주세요."
+    ],
+    [
+     "nave_kneeler",
+     "하나는 이 앞 벽이요. 하나는 서쪽 방, 하나는 글자 벽 있는 방이고요. 설마 켜시려고요?"
+    ],
+    [
+     "hero",
+     "셋 다요."
+    ],
+    [
+     "nave_kneeler",
+     "그럼 저희는 계속 바닥 보고 있을게요. 눈부실 테니까."
+    ]
+   ]
+  },
+  "m06_meet": {
+   "quest": "q_m06",
+   "map": "cathedral_02",
+   "need": "flag:m06_ask",
+   "at": "oslan",
+   "r": 11,
+   "fold": 24,
+   "set": "m06_meet",
+   "lines": [
+    [
+     "oslan",
+     "이름하고 볼일을 대라. 여기 들어오는 놈은 다 댄다."
+    ],
+    [
+     "hero",
+     "아래에 꿇려 놓은 사람들, 내보내."
+    ],
+    [
+     "oslan",
+     "내보냈었다. 처음 다섯 해는 다 내보냈어. 이튿날이면 저 문 앞에 돌아와 있더라. 얼어서, 문에 손을 댄 채로."
+    ],
+    [
+     "hero",
+     "그럼 안에서는 왜 꿇려 놨어?"
+    ],
+    [
+     "oslan",
+     "서 있던 놈들이 밥을 두고 싸우다 셋이 죽었다. 꿇린 뒤로는 하나도 안 죽었어. 너도 꿇어라."
+    ],
+    [
+     "hero",
+     "종 앞에서 비켜."
+    ]
+   ]
+  },
+  "m06_run": {
+   "quest": "q_m06",
+   "map": "cathedral_01",
+   "need": "flag:m06_bell",
+   "at": "hari_nave",
+   "r": 26,
+   "fold": 60,
+   "set": "m06_run",
+   "lines": [
+    [
+     "hari",
+     "이쪽이에요. 뛰지 말고, 앞사람 등 잡고요. 스물하나, 스물둘."
+    ],
+    [
+     "hero",
+     "문만 잡고 있으라니까 왜 들어왔어."
+    ],
+    [
+     "hari",
+     "문은 열어 놨어요. 그런데 다들 어느 쪽인지 모르시길래. 저기, 저 앞에 바닥이 벌어졌어요. 뭐가 올라와요."
+    ],
+    [
+     "hero",
+     "저건 내가 맡을게. 넌 사람들 데리고 나가."
+    ],
+    [
+     "hari",
+     "네. 스물셋, 스물넷."
+    ]
+   ]
+  },
+  "m06_door": {
+   "quest": "q_m06",
+   "map": "cathedral_01",
+   "need": "flag:m06_hold",
+   "at": "hari_door",
+   "r": 7,
+   "fold": 16,
+   "set": "m06_out",
+   "lines": [
+    [
+     "hari",
+     "천구백아흔둘. 거의 다 나갔어요. 먼저 나가 보세요. 계단에서 넘어진 분이 있어서 줄이 안 빠져요."
+    ],
+    [
+     "hero",
+     "너도 나와."
+    ],
+    [
+     "hari",
+     "북쪽 방에 세 분 남았어요. 그분들만 나오면요. 빗장은 제가 걸 줄 알아요."
+    ]
+   ]
+  },
+  "m06_shut": {
+   "quest": "q_m06",
+   "map": "hama_06",
+   "need": "flag:m06_help",
+   "at": "mira_out",
+   "r": 7,
+   "fold": 16,
+   "set": "m06_shut",
+   "lines": [
+    [
+     "mira",
+     "방금 문이 닫혔어요. 안에서 빗장 지르는 소리가 났습니다."
+    ],
+    [
+     "hero",
+     "누가 남았는데요?"
+    ],
+    [
+     "mira",
+     "그 어린 병사요. 마지막 세 분을 밀어내고, 뒤에서 뭐가 따라온다면서 자기가 닫았대요."
+    ],
+    [
+     "elder_out",
+     "두드려도 대답이 없네. 아까까지 숫자 세는 소리가 났는데."
+    ],
+    [
+     "hero",
+     "오슬란이 차고 있던 열쇠가 있어요. 비켜 보세요."
+    ]
+   ]
+  },
+  "m06_name": {
+   "quest": "q_m06",
+   "map": "cathedral_01",
+   "need": "flag:m06_key",
+   "at": "hari_still",
+   "r": 8,
+   "fold": 18,
+   "set": "m06_name",
+   "lines": [
+    [
+     "mira",
+     "제가 종을 쳐 달라고 했어요."
+    ],
+    [
+     "hero",
+     "친 건 저예요."
+    ],
+    [
+     "mira",
+     "이름도 안 물어봤어요. 열일곱이라고만 듣고. 나중에 물어봐야지, 그러고는."
+    ],
+    [
+     "aunt_in",
+     "하리예요. 우리 언니 아들이요."
+    ],
+    [
+     "mira",
+     "하리."
+    ],
+    [
+     "elder_in",
+     "천구백아흔다섯까지 세더구나. 문 바로 뒤에서."
+    ],
+    [
+     "mira",
+     "적어 둘게요. 이모님, 팔부터 풀어 주시겠어요? 빗장에 걸려 있어요."
+    ]
+   ]
+  },
+  "m07_ask": {
+   "quest": "q_m07",
+   "map": "cathedral_01",
+   "need": "flag:q_m06",
+   "at": "mira_crypt",
+   "r": 7,
+   "fold": 16,
+   "set": "m07_ask",
+   "trail": true,
+   "lines": [
+    [
+     "mira",
+     "여기 보세요. 납골당으로 내려가는 계단이 이만큼 벌어졌어요. 종이 세 번째로 난 데가 이 밑입니다."
+    ],
+    [
+     "hero",
+     "오슬란이 종 줄을 자른 게 이것 때문이었네요."
+    ],
+    [
+     "mira",
+     "네. 저는 그것도 모르고 미워만 했어요."
+    ],
+    [
+     "hero",
+     "종 줄을 이어 놓았다는 사람은요?"
+    ],
+    [
+     "mira",
+     "어젯밤에 떠나셨어요. 등탑 셋이 다 꺼졌는데, 그걸 다시 살려 놓고 가셨습니다. 저희한테 고맙다는 인사까지 받고요."
+    ],
+    [
+     "mira",
+     "스승님이 절대로 내려가지 말라던 데가 여기예요. 종은 이제 안 칩니다. 무슨 일이 생기면 제가 직접 모시러 내려갈게요."
+    ]
+   ]
+  },
+  "m07_tell": {
+   "quest": "q_m07",
+   "map": "hama_01",
+   "need": "flag:m07_read",
+   "at": "mira_home",
+   "r": 6,
+   "fold": 14,
+   "set": "m07_tell",
+   "trail": true,
+   "lines": [
+    [
+     "hero",
+     "고리 옆에 새겨져 있었어요. 거꾸로 돌리면 하늘에 있는 것이 끌려 내려온다고. 닳은 자국도 거꾸로 나 있었고요."
+    ],
+    [
+     "mira",
+     "그럼 해가 떨어진 게 아니라, 사람이 끌어내린 겁니까?"
+    ],
+    [
+     "hero",
+     "새겨진 대로면요."
+    ],
+    [
+     "mira",
+     "저희는 사람들이 죄를 지어서 해가 떠났다고 배웠어요. 팔백 년을 그렇게 빌었습니다. 굶어 죽은 아이를 묻으면서도요."
+    ],
+    [
+     "mira",
+     "저분들한테는 뭐라고 해야 할까요."
+    ],
+    [
+     "pilgrim_elder",
+     "미라야, 다들 기다린다. 무슨 일 있니?"
+    ],
+    [
+     "mira",
+     "아니에요. 지금 갈게요."
+    ]
+   ]
+  },
+  "m07_pray": {
+   "quest": "q_m07",
+   "map": "hama_01",
+   "need": "flag:m07_tell",
+   "at": "mira_home",
+   "r": 9,
+   "fold": 18,
+   "set": "m07_pray",
+   "lines": [
+    [
+     "mira",
+     "「우리가 지은 죄로 해가 떠났으니.」 오늘은 여기를 못 읽겠습니다."
+    ],
+    [
+     "pilgrim_elder",
+     "왜, 목이 쉬었니?"
+    ],
+    [
+     "mira",
+     "끌어내린 거래요. 사람이 기계를 돌려서요. 우리 할머니도 자기 잘못인 줄 알고 비셨는데."
+    ],
+    [
+     "pilgrim_elder",
+     "그럼 우리는 이제 뭘 외우라는 말이냐."
+    ],
+    [
+     "mira",
+     "모르겠어요. 가실 분은 가셔도 돼요. 저는 이름을 부르려고요. 문을 잡고 있던 아이부터요. 하리."
+    ],
+    [
+     "aunt_home",
+     "하리."
+    ],
+    [
+     "pilgrim_elder",
+     "하리."
+    ]
+   ]
+  },
+  "m07b_meet": {
+   "quest": "q_m07b",
+   "map": "ash_01",
+   "need": "flag:q_m07",
+   "at": "reader",
+   "r": 7,
+   "fold": 16,
+   "set": "m07b_meet",
+   "trail": true,
+   "lines": [
+    [
+     "gatekeeper",
+     "막아야지. 뭘 더 얘기해. 바닥이 한 번 열렸다고 이천 명이 하룻밤에 쫓겨났어. 그걸 또 열고 들어가자고?"
+    ],
+    [
+     "durgan",
+     "저 검은 돌 깨다가 망치 두 자루 해 먹었다. 막는다고 막힐 물건이 아니야."
+    ],
+    [
+     "reader",
+     "등불에 가는 빛이 전부 그 밑에서 올라오는 거라면요, 막는 순간 여기 횃불도 꺼져요."
+    ],
+    [
+     "gatekeeper",
+     "그럼 이서가 갈래? 두르간이 가? 갈 사람은 하나뿐인데 우리는 앉아서 가라 마라 하고 있잖아."
+    ],
+    [
+     "hero",
+     "제가 친 종이에요. 제가 내려갈게요."
+    ],
+    [
+     "gatekeeper",
+     "돌아올 날은?"
+    ],
+    [
+     "hero",
+     "모르겠는데요."
+    ],
+    [
+     "gatekeeper",
+     "모른다고 적는다. 난 이 칸이 제일 싫어."
+    ],
+    [
+     "durgan",
+     "승강로 손잡이에 종 자리가 비었다며. 부서진 종추에 고리를 새로 달아 놨으니까 모루 옆에서 가져가."
+    ]
+   ]
+  },
+  "m07b_ice": {
+   "quest": "q_m07b",
+   "map": "ash_01",
+   "need": "flag:m07b_clapper",
+   "at": "durgan",
+   "r": 5,
+   "fold": 12,
+   "set": "m07b_ice",
+   "lines": [
+    [
+     "durgan",
+     "가기 전에 무기 이리 줘 봐. 이가 다 나갔네. 앉아 있어. 금방 끝나."
+    ],
+    [
+     "durgan",
+     "그리고 밑에서 큰 얼음을 보면 말이야. 안에 사람이 있는지 좀 봐 줘."
+    ],
+    [
+     "hero",
+     "얼음 안에요?"
+    ],
+    [
+     "durgan",
+     "이상한 부탁인 거 알아. 그래도 꼭 좀."
+    ]
+   ]
+  },
+  "m07b_sera": {
+   "quest": "q_m07b",
+   "map": "ash_01",
+   "need": "flag:m07b_ice",
+   "at": "sera",
+   "r": 5,
+   "fold": 12,
+   "set": "m07b_sera",
+   "lines": [
+    [
+     "sera",
+     "내려가서 본 건 나한테 다 얘기해 줘. 좋은 것도, 나쁜 것도."
+    ],
+    [
+     "hero",
+     "세라 님은 안 말리세요?"
+    ],
+    [
+     "sera",
+     "말리면 안 갈 거야?"
+    ],
+    [
+     "hero",
+     "가야죠."
+    ],
+    [
+     "sera",
+     "그럼 심지나 갈고 가. 네 등잔, 어제부터 그을음이 올라오더라."
+    ]
+   ]
+  },
+  "s23_ask": {
+   "quest": "q_s23",
+   "map": "hanui_hold",
+   "need": "flag:q_m05e&!flag:q_s23",
+   "at": "reine",
+   "r": 6,
+   "fold": 14,
+   "set": "s23_ask",
+   "lines": [
+    [
+     "reine",
+     "마침 잘 와 주었소. 그대에게 염치없는 청을 하나 해야겠소."
+    ],
+    [
+     "oda_hall",
+     "열흘 전에 오슬란이 사람을 보냈습니다. 전하의 심지와 백성 백 명을 바치면 나머지는 살려 주겠다고요."
+    ],
+    [
+     "reine",
+     "거절했소. 그날 밤 저들이 곳간을 털어 갔지. 곡식 마흔 자루에, 불씨 그릇까지."
+    ],
+    [
+     "hero",
+     "불씨 그릇이 무엇입니까?"
+    ],
+    [
+     "oda_hall",
+     "큰 등은 아무 불로나 붙지 않습니다. 고대 등에서 옮겨 온 불씨라야 하는데, 그걸 구하는 데 두 해가 걸렸습니다."
+    ],
+    [
+     "reine",
+     "곡식은 못 찾아도 좋소. 등만 켜지면 다시 심을 수 있으니. 가져와 줄 수 있겠소?"
+    ],
+    [
+     "hero",
+     "어디에 있습니까?"
+    ],
+    [
+     "oda_hall",
+     "북동쪽, 왕관의 공물 창고입니다. 저희 군사는 마흔뿐이라 거기까지 가면 여기가 빕니다."
+    ]
+   ]
+  },
+  "s23_man": {
+   "quest": "q_s23",
+   "map": "hama_03",
+   "need": "flag:s23_store&!flag:s23_bowl",
+   "at": "store_man",
+   "r": 6,
+   "fold": 14,
+   "set": "s23_man",
+   "lines": [
+    [
+     "store_man",
+     "저는 창 없어요. 자루 세는 사람이에요. 불씨 찾으러 오셨죠?"
+    ],
+    [
+     "hero",
+     "아직 살아 있어요?"
+    ],
+    [
+     "store_man",
+     "제가 재를 덮어 뒀어요. 저희 집도 등이 꺼져 봐서, 그냥 두고 볼 수가 없더라고요."
+    ],
+    [
+     "hero",
+     "옆에 있는 작은 자루들은 뭐예요?"
+    ],
+    [
+     "store_man",
+     "저희 골목에서 낸 거예요. 한 집에 한 줌씩요. 그것도 못 내서 끌려간 집이 있고요."
+    ],
+    [
+     "store_man",
+     "빨리 가져가세요. 교대하러 올 때가 됐어요."
+    ]
+   ]
+  },
+  "s23_wick": {
+   "quest": "q_s23",
+   "map": "hanui_hold",
+   "need": "flag:s23_bowl&!flag:hanui_tower",
+   "at": "reine_tower",
+   "r": 7,
+   "fold": 18,
+   "set": "s23_wick",
+   "lines": [
+    [
+     "reine_tower",
+     "아직 빨갛구려. 고맙소. 심지는 내가 세우겠소."
+    ],
+    [
+     "oda_tower",
+     "전하, 그릇이 뜨겁습니다. 천이라도 감으시지요."
+    ],
+    [
+     "reine_tower",
+     "아버지께서는 돌아가실 때까지 이 심지를 쥐고 계셨다. 이만한 것은 들 수 있어."
+    ],
+    [
+     "reine_tower",
+     "다 되었소. 불은 그대가 올려 주시오."
+    ]
+   ]
+  },
+  "s23_lit": {
+   "quest": "q_s23",
+   "map": "hanui_hold",
+   "need": "flag:hanui_tower&!flag:q_s23",
+   "at": "reine_tower",
+   "r": 9,
+   "fold": 22,
+   "set": "q_s23",
+   "lines": [
+    [
+     "reine_tower",
+     "켜졌구나. 세 해 만이다."
+    ],
+    [
+     "oda_tower",
+     "다들 나와 있습니다. 밭에 있던 사람들까지요."
+    ],
+    [
+     "reine_tower",
+     "밭의 등에도 이 불을 옮겨라. 곡식은 오늘부터 한 홉씩 더 내주고."
+    ],
+    [
+     "oda_tower",
+     "예, 전하. 이름책에는 이분을 뭐라고 적을까요?"
+    ],
+    [
+     "hero",
+     "이름은 적지 않으셔도 됩니다."
+    ],
+    [
+     "reine_tower",
+     "그러면 불을 찾아온 사람이라고 적겠소. 성문에도 일러 두리다. 언제 오더라도 열어 줄 것이오."
+    ]
+   ]
+  },
+  "l05_ask": {
+   "quest": "q_l05",
+   "map": "hama_03",
+   "need": "flag:q_m05e&flag:q_l04&!flag:q_l05",
+   "at": "ern_south",
+   "r": 6,
+   "fold": 14,
+   "set": "l05_ask",
+   "lines": [
+    [
+     "ern_south",
+     "어, 여기까지 왔네. 나 보고서 쓰고 있었어. 성채령에 올릴 거."
+    ],
+    [
+     "hero",
+     "베르한 얘기도 써?"
+    ],
+    [
+     "ern_south",
+     "거기서 막혔지. 저기 줄 선 애들, 다 여섯째 성채 애들이거든. 베르한 대장님이 언제 오시냐고 날마다 물어봐."
+    ],
+    [
+     "hero",
+     "아무도 말을 안 해 줬구나."
+    ],
+    [
+     "ern_south",
+     "나도 못 했어. 근데 이상한 게, 그분이 죽고 나서도 곡식이 두 번이나 왔어. 밤에 골목에 놓고 간대."
+    ],
+    [
+     "ern_south",
+     "누가 보내는지 좀 알아봐 줄래? 자루는 저 위쪽 골목에 그대로 있어."
+    ]
+   ]
+  },
+  "l05_dagan": {
+   "quest": "q_l05",
+   "map": "hama_03",
+   "need": "flag:l05_men&!flag:l05_dagan",
+   "at": "dagan",
+   "r": 6,
+   "fold": 14,
+   "set": "l05_dagan",
+   "lines": [
+    [
+     "dagan",
+     "잠깐, 나는 빈손이야. 저놈들이 수레를 뺏으려고 한 거고."
+    ],
+    [
+     "hero",
+     "네가 다간이지? 길에서 사람을 우리에 넣던."
+    ],
+    [
+     "dagan",
+     "에른이 말했나 보네. 맞아, 나야. 이름은 한 명도 안 물어봤어."
+    ],
+    [
+     "hero",
+     "이 곡식은 뭐야?"
+    ],
+    [
+     "dagan",
+     "보루 창고에 남은 거. 저놈들은 우리끼리 나눠 먹자고 했고, 나는 원래 가던 데로 보내자고 했고."
+    ],
+    [
+     "hero",
+     "애들한테 직접 주지 왜 숨어서 놓고 가?"
+    ],
+    [
+     "dagan",
+     "대장님 언제 오시냐고 물을 거잖아. 그걸 내가 뭐라고 해."
+    ],
+    [
+     "hero",
+     "에른도 그 말을 못 해서 보고서를 못 쓰고 있어. 수레 끌고 따라와."
+    ]
+   ]
+  },
+  "l05_tell": {
+   "quest": "q_l05",
+   "map": "hama_03",
+   "need": "flag:l05_dagan&!flag:q_l05",
+   "at": "ern_south",
+   "r": 7,
+   "fold": 16,
+   "set": "q_l05",
+   "lines": [
+    [
+     "ern_south",
+     "다간. 너 왜 이렇게 말랐냐."
+    ],
+    [
+     "dagan_home",
+     "수레를 혼자 끌었거든."
+    ],
+    [
+     "ration_kid",
+     "아저씨, 베르한 대장님은요? 편지에는 금방 등 켜서 데리러 온다고 했는데."
+    ],
+    [
+     "dagan_home",
+     "못 오셔. 돌아가셨어. 이제 곡식은 내가 가져올게."
+    ],
+    [
+     "ration_kid",
+     "그럼 집에는 언제 가요?"
+    ],
+    [
+     "ern_south",
+     "등을 켜야 가지. 이번에는 사람 안 잡고. 어떻게 할지는 나도 아직 몰라."
+    ],
+    [
+     "ern_south",
+     "보고서에는 있는 그대로 쓸게. 사람 잡은 것도, 곡식 가져온 것도 다."
+    ]
+   ]
+  },
+  "s30_ask": {
+   "quest": "q_s30",
+   "map": "hama_01",
+   "need": "flag:q_m05e&!flag:q_s30",
+   "at": "pilgrim_elder",
+   "r": 6,
+   "fold": 14,
+   "set": "s30_ask",
+   "lines": [
+    [
+     "pilgrim_elder",
+     "자네 눈 좋지? 이 장례 책 좀 보게. 이름 없는 줄이 넷 있네."
+    ],
+    [
+     "hero",
+     "이름을 모르는 분들이에요?"
+    ],
+    [
+     "pilgrim_elder",
+     "물가에서 떠오른 사람들이야. 이름을 모르니 손만 적어 뒀지. 왼손 약지가 없는 사람, 손바닥이 덴 사람."
+    ],
+    [
+     "pilgrim_elder",
+     "하나는 손이 아주 작았고, 하나는 두 손에 밧줄 자국이 있었네."
+    ],
+    [
+     "hero",
+     "물가에 가 보면 뭐라도 남아 있겠네요."
+    ],
+    [
+     "pilgrim_elder",
+     "남쪽에 노 젓던 사람들이 살던 집이 있어. 왕관 병사들이 그 앞을 돌아서 우리는 못 갔네."
+    ]
+   ]
+  },
+  "s30_all": {
+   "quest": "q_s30",
+   "map": "hama_08",
+   "need": "flag:s30_o1&flag:s30_o2&flag:s30_o3&flag:s30_o4&!flag:q_s30",
+   "at": "s30_o1",
+   "r": 40,
+   "fold": 60,
+   "lines": [
+    [
+     "hero",
+     "오렌, 세인, 미오, 달칸. 네 사람 맞네."
+    ]
+   ]
+  },
+  "s30_tell": {
+   "quest": "q_s30",
+   "map": "hama_01",
+   "need": "flag:s30_o1&flag:s30_o2&flag:s30_o3&flag:s30_o4&!flag:q_s30",
+   "at": "pilgrim_elder",
+   "r": 6,
+   "fold": 14,
+   "set": "q_s30",
+   "lines": [
+    [
+     "hero",
+     "노 네 자루에 이름이 있었어요. 왼손 홈이 넷인 노는 오렌이에요."
+    ],
+    [
+     "pilgrim_elder",
+     "약지 없던 사람이군. 오렌. 적었네."
+    ],
+    [
+     "hero",
+     "가죽을 감은 노가 세인, 밧줄 매인 노가 달칸. 짧은 노는 미오고요."
+    ],
+    [
+     "pilgrim_elder",
+     "미오가 그 작은 손이겠군. 열 살이나 됐으려나."
+    ],
+    [
+     "hero",
+     "뱃전에 금이 서른일곱 개 있었어요. 건네준 횟수 같던데요."
+    ],
+    [
+     "pilgrim_elder",
+     "우리도 그 배를 탔네. 여덟 해 전 밤에. 캄캄해서 얼굴은 못 봤고, 돈을 내미니까 노로 밀어내더군."
+    ],
+    [
+     "pilgrim_elder",
+     "오늘 저녁에 넷 다 부르겠네. 바쁘지 않으면 앉아 있다 가게."
+    ]
+   ]
+  },
+  "s31_ask": {
+   "quest": "q_s31",
+   "map": "hama_01",
+   "need": "flag:hama_tower_1&!flag:m06_ask&!flag:q_s31",
+   "at": "hari",
+   "r": 6,
+   "fold": 14,
+   "set": "s31_ask",
+   "lines": [
+    [
+     "hari",
+     "저기요, 부탁 하나 해도 돼요? 창 내려놓고 싶어 하는 형들이 더 있어요. 여덟 명이요."
+    ],
+    [
+     "hero",
+     "어디 있는데?"
+    ],
+    [
+     "hari",
+     "성 뒷길 끝에요. 거기 등이 하나도 없어서 못 나와요. 밤짐승이 계속 돌아다니거든요."
+    ],
+    [
+     "hero",
+     "등을 켜 주면 이리로 오는 거야?"
+    ],
+    [
+     "hari",
+     "여기 말고 망명 성채로 갈 거래요. 여기는 자기들이 꿇려 놨던 사람들이 있잖아요. 얼굴을 못 보겠대요."
+    ],
+    [
+     "hero",
+     "알았어. 성채 쪽에서부터 하나씩 켤게."
+    ]
+   ]
+  },
+  "s31_go": {
+   "quest": "q_s31",
+   "map": "hama_07",
+   "need": "flag:s31_b3&!flag:q_s31",
+   "at": "back_man",
+   "r": 9,
+   "fold": 22,
+   "set": "q_s31",
+   "lines": [
+    [
+     "back_man",
+     "진짜 켜졌네. 막내 말이 맞았어요."
+    ],
+    [
+     "hero",
+     "다 나온 거예요?"
+    ],
+    [
+     "back_man",
+     "여덟이요. 갑옷은 여기 벗어 두고 갈게요. 입고 가면 성문에서 활부터 쏠 거 아니에요."
+    ],
+    [
+     "hero",
+     "막내는 안 데려가고요?"
+    ],
+    [
+     "back_man",
+     "이모가 이쪽에 계시대요. 종각에 있는 형들도 데려온다던데, 말려도 안 들어요."
+    ],
+    [
+     "back_man",
+     "등 꺼지기 전에 갈게요. 저 끝까지 켜져 있는 거 맞죠?"
+    ]
+   ]
+  },
+  "s32_ask": {
+   "quest": "q_s32",
+   "map": "hama_01",
+   "need": "flag:q_m07&!flag:q_s32",
+   "at": "mira_home",
+   "r": 6,
+   "fold": 14,
+   "set": "s32_ask",
+   "lines": [
+    [
+     "mira_home",
+     "대성당 곳간에 곡식이 남아 있답니다. 서른 해는 먹을 만큼요. 그런데 왕관 병사 몇이 문을 걸고 안 나와요."
+    ],
+    [
+     "hero",
+     "왕도 죽었는데 뭘 지켜요?"
+    ],
+    [
+     "mira_home",
+     "나눠 줄 바에는 태우겠대요. 자기들도 굶으면서 지킨 거라고요."
+    ],
+    [
+     "hero",
+     "벌써 불을 붙였을 수도 있겠네요."
+    ],
+    [
+     "mira_home",
+     "다른 분들께는 아직 말씀 안 드렸어요. 있다고 했다가 없으면, 그게 더 힘들어서요."
+    ]
+   ]
+  },
+  "s32_tell": {
+   "quest": "q_s32",
+   "map": "hama_01",
+   "need": "flag:s32_stub&!flag:q_s32",
+   "at": "mira_home",
+   "r": 6,
+   "fold": 14,
+   "set": "q_s32",
+   "lines": [
+    [
+     "hero",
+     "자루 셋은 겉이 탔고 나머지는 멀쩡해요. 문도 열어 놨어요."
+    ],
+    [
+     "mira_home",
+     "저희는 작년에 풀뿌리를 삶아 먹었어요. 걸어서 반나절인 데에 그만큼이 있었는데요."
+    ],
+    [
+     "hero",
+     "배급표를 보니까 왕도 반 몫만 먹었더라고요. 여덟 해 내내."
+    ],
+    [
+     "mira_home",
+     "저한테 밥을 줄 때도 자기 그릇은 반만 차 있었어요. 저는 제가 뺏어 먹은 줄 알았고요."
+    ],
+    [
+     "mira_home",
+     "그래서 더 화가 나네요. 같이 먹으면 됐잖아요."
+    ],
+    [
+     "mira_home",
+     "오늘은 그릇마다 가득 담을게요. 반만 담긴 건 제가 못 보겠어요."
+    ]
+   ]
+  },
+  "c01_ask": {
+   "quest": "q_c01",
+   "map": "ash_01",
+   "need": "class:berserker&flag:c1_ber&flag:q_l02&!flag:c01_ask",
+   "at": "lost_guard",
+   "r": 6,
+   "fold": 14,
+   "set": "c01_ask",
+   "lines": [
+    [
+     "lost_guard",
+     "보루 안에 대장님 책상이 있어. 네 해 전에 셋째에서 온 편지가 거기 있고. 난 봉투만 봤어."
+    ],
+    [
+     "hero",
+     "그걸 왜 찾는데?"
+    ],
+    [
+     "lost_guard",
+     "골짜기 움막에 셋째 사람 아홉이 살거든. 갖다주고, 룬 없다고 한 게 나라고 말하려고."
+    ],
+    [
+     "hero",
+     "그 사람들이 그 말을 듣고 싶어 할까?"
+    ],
+    [
+     "lost_guard",
+     "싫어하겠지. 그래도 아직까지 정말 없었던 줄 알고 있잖아."
+    ],
+    [
+     "lost_guard",
+     "줄 건 등자루밖에 없어. 성채에서 갖고 나온 거야. 움막에 등이 없더라고, 거기 세우면 되겠다."
+    ]
+   ]
+  },
+  "c01_box": {
+   "quest": "q_c01",
+   "map": "bulwark_01",
+   "need": "flag:c01_box&!flag:c01_told",
+   "at": "c01_box",
+   "r": 9,
+   "fold": 22,
+   "set": "c01_seen",
+   "lines": [
+    [
+     "hero",
+     "싸 놓기까지 했네. 날짜만 네 번 고치고."
+    ]
+   ]
+  },
+  "c01_hut": {
+   "quest": "q_c01",
+   "map": "ash_07",
+   "need": "flag:c01_box&!flag:c01_told",
+   "at": "modan",
+   "r": 7,
+   "fold": 18,
+   "set": "c01_told",
+   "lines": [
+    [
+     "ern_hut",
+     "여섯째 창고를 지키던 에른이에요. 그때 룬이 없다고 한 게 저예요. 있었어요. 사흘 치요."
+    ],
+    [
+     "modan",
+     "알고 있었네. 창고 문틈으로 빛이 새더군."
+    ],
+    [
+     "ern_hut",
+     "그런데 왜 아무 말도 안 하셨어요?"
+    ],
+    [
+     "modan",
+     "자네가 울고 있었잖나. 문 앞에 세워 둔 애를 붙잡고 뭘 따지겠나."
+    ],
+    [
+     "hero",
+     "이게 그때 보내려던 상자예요. 책상 밑에 봉해 둔 채로 있었어요."
+    ],
+    [
+     "modan",
+     "고개에서 넷을 묻었네. 이게 왔으면 안 묻었을 사람들이야. 그건 알고 있게."
+    ],
+    [
+     "ern_hut",
+     "네. 그 말 들으러 왔어요. 등자루, 여기 세워도 돼요?"
+    ],
+    [
+     "modan",
+     "문 쪽에 세워. 애가 밤에 물을 뜨러 나가거든."
+    ]
+   ]
+  },
+  "c01_end": {
+   "quest": "q_c01",
+   "map": "ash_07",
+   "need": "flag:c01_lamp&!flag:q_c01",
+   "at": "modan",
+   "r": 7,
+   "fold": 18,
+   "set": "q_c01",
+   "lines": [
+    [
+     "hut_kid",
+     "왜 거기 서 있어요? 문가는 추운데."
+    ],
+    [
+     "hero",
+     "여기가 편해서 그래."
+    ],
+    [
+     "modan",
+     "놔둬라. 성채 문을 지키던 사람은 다 거기 선다."
+    ],
+    [
+     "ern_hut",
+     "저 여기 며칠 있어도 돼요? 장작은 제가 팰게요."
+    ],
+    [
+     "modan",
+     "움막이 좁네. 잘 자리는 자네가 이어 붙이게."
+    ]
+   ]
+  },
+  "c02_ask": {
+   "quest": "q_c02",
+   "map": "hama_01",
+   "need": "class:hunter&flag:c1_hun&flag:q_m05e&!flag:q_c02",
+   "at": "bell_woman",
+   "r": 6,
+   "fold": 14,
+   "set": "c02_ask",
+   "lines": [
+    [
+     "bell_woman",
+     "그 매듭, 서쪽 길 집안 거지? 두 번 꼬아서 속으로 넣은 거."
+    ],
+    [
+     "hero",
+     "저희 집을 아세요?"
+    ],
+    [
+     "bell_woman",
+     "일곱 해 전에 그 집 길잡이들 뒤를 따라갔어. 상단 스물여섯 중에 열하나가 살았는데, 내가 그 열하나야."
+    ],
+    [
+     "hero",
+     "길잡이들이 먼저 달아났다고 들었는데요."
+    ],
+    [
+     "bell_woman",
+     "누가 그래? 뒤에서 짐승이 오니까 그 다섯이 우리를 앞으로 보내고 뒤에 섰어. 마지막 사람이 이걸 쥐여 주더라고."
+    ],
+    [
+     "bell_woman",
+     "방울이야. 상단 사람한테 보여 줘. 우리 말은 안 믿어도 이건 알아볼 거다."
+    ]
+   ]
+  },
+  "c02_go": {
+   "quest": "q_c02",
+   "map": "ash_02",
+   "need": "flag:c02_ask&!flag:c02_go",
+   "at": "lior",
+   "r": 6,
+   "fold": 14,
+   "set": "c02_go",
+   "lines": [
+    [
+     "lior",
+     "그 방울 어디서 났어? 우리 상단 맨 앞 수레에 달려 있던 건데."
+    ],
+    [
+     "hero",
+     "해마루에 살아남은 사람이 있어. 길잡이 다섯은 달아난 게 아니라 뒤에 남은 거래."
+    ],
+    [
+     "lior",
+     "뒤에? 그럼 열세 번째 기둥부터는 왜 못만 박혀 있어?"
+    ],
+    [
+     "hero",
+     "등을 걸 틈이 없었겠지. 뒤에서 오고 있었으니까."
+    ],
+    [
+     "lior",
+     "등 일곱 개 줄게. 끝까지 걸어 봐. 걸고 오면 장부에 적힌 거 내가 고칠게."
+    ]
+   ]
+  },
+  "c02_dead": {
+   "quest": "q_c02",
+   "map": "ash_10",
+   "need": "flag:c02_man&!flag:q_c02",
+   "at": "c02_man",
+   "r": 9,
+   "fold": 22,
+   "lines": [
+    [
+     "hero",
+     "큰삼촌이네. 등은 다 걸었어. 이제 불 켜진 데로 가면 돼."
+    ]
+   ]
+  },
+  "c02_tell": {
+   "quest": "q_c02",
+   "map": "ash_02",
+   "need": "flag:c02_man&!flag:q_c02",
+   "at": "lior",
+   "r": 6,
+   "fold": 14,
+   "set": "q_c02",
+   "lines": [
+    [
+     "hero",
+     "열아홉 개 다 걸었어. 마지막 기둥에 한 사람이 몸을 묶고 있었고. 우리 큰삼촌이야."
+    ],
+    [
+     "lior",
+     "묶어? 왜?"
+    ],
+    [
+     "hero",
+     "쓰러지면 등이 안 보이니까. 뒤에 오는 사람은 그 불만 보고 걷거든."
+    ],
+    [
+     "lior",
+     "「길잡이 다섯, 달아남.」 여기 이 줄이야. 지금 긋는다. 뭐라고 고쳐?"
+    ],
+    [
+     "hero",
+     "다섯이 뒤에 남았다고. 열하나는 살았다고."
+    ],
+    [
+     "lior",
+     "적었어. 이제 그 끈 안 감춰도 돼."
+    ]
+   ]
+  },
+  "m08_ask": {
+   "quest": "q_m08",
+   "map": "glim_01",
+   "need": "flag:q_m07b",
+   "at": "lift_landing",
+   "r": 8,
+   "fold": 20,
+   "set": "m08_ask",
+   "lines": [
+    [
+     "hero",
+     "천장에 집이 매달려 있네."
+    ],
+    [
+     "hero",
+     "창이 다 꺼졌는데, 사는 사람은 없나?"
+    ]
+   ]
+  },
+  "m08_gate": {
+   "quest": "q_m08",
+   "map": "glim_02",
+   "need": "flag:m08_dark",
+   "at": "heon_gate",
+   "r": 9,
+   "fold": 20,
+   "set": "m08_gate",
+   "trail": true,
+   "lines": [
+    [
+     "heon_gate",
+     "거기 서라. 승강로로 내려왔나? 그건 내가 태어나기 전부터 멈춰 있었는데."
+    ],
+    [
+     "hero",
+     "제가 움직였어요. 이 위가 룬 대성당이에요."
+    ],
+    [
+     "heon_gate",
+     "여기 육천 명이 산다. 등불을 뜯으러 왔으면 지금 말해라. 길게 안 끈다."
+    ],
+    [
+     "hero",
+     "빛이 어디서 오는지 찾으러 왔어요."
+    ],
+    [
+     "heon_gate",
+     "아버지 때 온 놈들도 그렇게 말했다. 밥까지 얻어먹고는 밤에 등불을 뜯다가 거리 하나를 태웠어. 마흔 명이 죽었다."
+    ],
+    [
+     "patrol_gate",
+     "등불지기님, 저 사람이 골목 등을 켜고 왔습니다. 저희가 석 달 동안 못 살린 등입니다."
+    ],
+    [
+     "heon_gate",
+     "등 하나 켰다고 들여보내지는 않는다. 저 안쪽 우물로 올라가면 들판이 나올 테니 돌아가라. 걸쇠는 왼쪽부터 풀어. 오른쪽부터 풀면 도로 내려앉는다."
+    ],
+    [
+     "hero",
+     "다음에는 어디로 오면 돼요?"
+    ],
+    [
+     "heon_gate",
+     "그 우물로 와라. 다른 데로 들어오면 안 묻고 찌른다."
+    ]
+   ]
+  },
+  "m08_well": {
+   "quest": "q_m08",
+   "map": "ash_01",
+   "need": "flag:m08_l2",
+   "at": "gatekeeper_well",
+   "r": 7,
+   "fold": 14,
+   "set": "m08_well",
+   "lines": [
+    [
+     "gatekeeper_well",
+     "마른 우물에서 뭐가 올라오길래 창부터 들었네. 옆에 있는 사람은 누구야?"
+    ],
+    [
+     "patrol_well",
+     "배웅만 하고 돌아가려고 했습니다. 그런데 저게 하늘입니까? 천장이 없는데요. 저거 안 떨어집니까?"
+    ],
+    [
+     "gatekeeper_well",
+     "해는 떨어졌는데 하늘은 아직 붙어 있어."
+    ],
+    [
+     "hero",
+     "밑에 도시가 있어요. 육천 명이 산대요."
+    ],
+    [
+     "gatekeeper_well",
+     "육천? 우리 장부는 이백 줄도 안 되는데. 다들 뭘 먹고 산대?"
+    ],
+    [
+     "patrol_well",
+     "버섯을 먹습니다. 날마다 버섯입니다."
+    ],
+    [
+     "gatekeeper_well",
+     "그럼 국이나 한 그릇 먹고 가. 고기 들었어."
+    ]
+   ]
+  },
+  "m09_ask": {
+   "quest": "q_m09",
+   "map": "glim_02",
+   "need": "flag:q_m08",
+   "at": "heon",
+   "r": 7,
+   "fold": 14,
+   "set": "m09_ask",
+   "trail": true,
+   "lines": [
+    [
+     "heon",
+     "왔군. 배웅 갔던 파수 놈이 위에는 천장이 없다고 온 도시에 떠들고 다닌다."
+    ],
+    [
+     "hero",
+     "그만하라고 하셨어요?"
+    ],
+    [
+     "heon",
+     "했지. 평생 못 갈 데 얘기를 들으면 여기가 더 좁아지거든."
+    ],
+    [
+     "heon",
+     "빛이 어디서 오는지 찾는다고 했지. 도시 밖 요새에 통행 명부가 있다. 해가 떨어진 날 거기로 뭐가 지나갔는지 적혀 있을 거다."
+    ],
+    [
+     "heon",
+     "우리는 그 요새 수비대의 자손이다. 가족은 이쪽으로 피했고 병사들은 남아서 문을 지켰지. 죽고 나서도 계속 지킨다."
+    ],
+    [
+     "hero",
+     "지금도요?"
+    ],
+    [
+     "heon",
+     "통행증을 보이라고 하고, 없으면 벤다. 내 아우도 거기서 죽었다."
+    ],
+    [
+     "heon",
+     "명부를 가져오면 고대 용광로를 쓰게 해 주마. 위에 있다는 너희 대장장이도 내려와도 좋다."
+    ]
+   ]
+  },
+  "m09_halt": {
+   "quest": "q_m09",
+   "map": "fort_01",
+   "need": "flag:m09_ask&!flag:m09_p1",
+   "at": "m09_p1",
+   "r": 17,
+   "fold": 30,
+   "set": "m09_halt",
+   "lines": [
+    [
+     "sentry",
+     "멈춰라. 통행증을 제시하라."
+    ],
+    [
+     "hero",
+     "교대는 안 와. 팔백 년이 지났어."
+    ],
+    [
+     "sentry",
+     "통행증을 제시하라."
+    ]
+   ]
+  },
+  "m09_door": {
+   "quest": "q_m09",
+   "map": "fort_01",
+   "need": "flag:m09_r2&!flag:m09_lord",
+   "at": "m09_lord",
+   "r": 22,
+   "fold": 40,
+   "set": "m09_door",
+   "lines": [
+    [
+     "lord",
+     "통행증이 없는 자는 벤다. 교대가 올 때까지 이 문을 지키라는 명을 받았다."
+    ]
+   ]
+  },
+  "m09_end": {
+   "quest": "q_m09",
+   "map": "fort_01",
+   "need": "flag:m09_lord",
+   "at": "m09_roll",
+   "r": 45,
+   "fold": 60,
+   "set": "m09_end",
+   "lines": [
+    [
+     "lord",
+     "교대인가. 이제 왔군. 열쇠는 왼쪽 벽에 걸어 두었다. 근무 중 이상 없음."
+    ]
+   ]
+  },
+  "m09_tell": {
+   "quest": "q_m09",
+   "map": "glim_02",
+   "need": "flag:m09_roll",
+   "at": "heon",
+   "r": 7,
+   "fold": 14,
+   "set": "m09_tell",
+   "trail": true,
+   "lines": [
+    [
+     "hero",
+     "그날 짐이 아홉 개 지나갔어요. 탑의 학파가 보냈고, 하강로로 내려갔대요. 여덟은 쇠사슬 같고 하나는 빛이 샜다고 적혀 있었어요."
+    ],
+    [
+     "heon",
+     "탑의 학파? 처음 듣는 이름이다. 뭘 옮기는지도 안 알려 주고 문만 지키게 했군."
+    ],
+    [
+     "heon",
+     "병사들은 어떻게 됐나?"
+    ],
+    [
+     "hero",
+     "신호 등을 켜니까 교대가 온 줄 알고 창을 내렸어요. 영주도 마지막엔 이상 없다고 보고했고요."
+    ],
+    [
+     "heon",
+     "교대를 시켜 줬군. 우리는 그 생각을 못 하고 싸우기만 했다."
+    ],
+    [
+     "patrol",
+     "등불지기님, 날마다 요새 쪽으로 창을 드는 인사는 어떻게 합니까?"
+    ],
+    [
+     "heon",
+     "내일부터 안 해도 된다. 대신 사람을 보내서 모셔 오자."
+    ]
+   ]
+  },
+  "m10a_dim": {
+   "quest": "q_m10a",
+   "map": "glim_02",
+   "need": "flag:q_m09",
+   "at": "heon",
+   "r": 11,
+   "fold": 20,
+   "set": "m10a_dim",
+   "lines": [
+    [
+     "patrol",
+     "어, 또 어두워집니다."
+    ]
+   ]
+  },
+  "m10a_ask": {
+   "quest": "q_m10a",
+   "map": "glim_02",
+   "need": "flag:m10a_dim",
+   "at": "heon",
+   "r": 8,
+   "fold": 15,
+   "set": "m10a_ask",
+   "trail": true,
+   "lines": [
+    [
+     "heon",
+     "이번 달에만 네 번째다. 다들 못 본 척하지. 저게 꺼지면 버섯밭이 먼저 죽고, 한 달이면 우리 차례거든."
+    ],
+    [
+     "hero",
+     "기름이 모자란 거예요?"
+    ],
+    [
+     "heon",
+     "저 등에는 기름을 넣은 적이 없다. 넣는 시늉만 하지. 무엇으로 타는지 모른다고 하면 다들 겁을 먹을 테니까."
+    ],
+    [
+     "heon",
+     "등 밑에 관이 있고, 그게 잠긴 수로로 이어진다. 거기서 뭐가 잘못된 것 같아서 파수 다섯을 보냈는데 하나도 안 돌아왔다."
+    ],
+    [
+     "heon",
+     "안에 수문이 둘 있다. 둘 다 열어라. 하나만 열면 그 물이 아랫거리로 간다. 거기 삼백 명이 자고 있어."
+    ],
+    [
+     "hero",
+     "둘 다 열게요. 파수들도 찾아보고요."
+    ]
+   ]
+  },
+  "m10a_tell": {
+   "quest": "q_m10a",
+   "map": "glim_02",
+   "need": "flag:m10a_chart",
+   "at": "heon",
+   "r": 7,
+   "fold": 14,
+   "set": "m10a_tell",
+   "trail": true,
+   "lines": [
+    [
+     "hero",
+     "파수 다섯은 다 죽었어요. 쪽지를 남겨 놨더라고요. 그걸 보고 잡았어요."
+    ],
+    [
+     "heon",
+     "그래. 집에는 내가 가서 말하마."
+    ],
+    [
+     "hero",
+     "그리고 벽에 도관 그림이 있었는데, 화살표가 전부 아래에서 위로 가요."
+    ],
+    [
+     "heon",
+     "그럼 저 등에 빛이 고여 있는 게 아니라, 지금도 밑에서 누가 보낸다는 말이군."
+    ],
+    [
+     "hero",
+     "짚이는 데가 있으세요?"
+    ],
+    [
+     "heon",
+     "똑같은 말을 한 사람이 있었다. 수로를 고치던 기술자인데, 아버지가 헛소리 말라고 쫓아냈다. 지금은 교단의 사제장이야."
+    ],
+    [
+     "heon",
+     "아랫거리는 무사하다. 대신 이제 다들 신발을 신고 잔다더군."
+    ]
+   ]
+  },
+  "m10b_ask": {
+   "quest": "q_m10b",
+   "map": "glim_02",
+   "need": "flag:q_m10a",
+   "at": "heon",
+   "r": 7,
+   "fold": 14,
+   "set": "m10b_ask",
+   "trail": true,
+   "lines": [
+    [
+     "heon",
+     "이 아이들 부모가 어젯밤에 꺼진 빛 교단을 따라갔다. 등을 켜는 게 남의 숨을 뺏는 짓이라고 믿는 사람들이다."
+    ],
+    [
+     "hero",
+     "끌려간 거예요?"
+    ],
+    [
+     "heon",
+     "제 발로 갔다. 아이들 이불 덮어 주고, 집에 있는 등을 다 끄고. 그렇게 넘어간 사람이 천오백 명이다."
+    ],
+    [
+     "heon",
+     "나오겠다는 사람은 우리에 가둔다더라. 갇힌 사람부터 꺼내 줘라."
+    ],
+    [
+     "hero",
+     "사제장은요?"
+    ],
+    [
+     "heon",
+     "그 사람 말은 오래 듣지 마라. 나도 한 번 듣고 온 밤에, 물통을 들고 저 등불 앞에 서 있었다."
+    ]
+   ]
+  },
+  "m10b_bel": {
+   "quest": "q_m10b",
+   "map": "shrine_01",
+   "need": "flag:m10b_c1&flag:m10b_c2&flag:m10b_c3",
+   "at": "believer",
+   "r": 6,
+   "fold": 14,
+   "set": "m10b_bel",
+   "lines": [
+    [
+     "believer",
+     "저도 나가라고요? 싫어요. 나가면 불을 켜야 하잖아요. 우리가 불을 켤 때마다 밑에서 누가 숨이 막힌대요."
+    ],
+    [
+     "hero",
+     "등불지기님 옆에 아이 셋이 앉아 있어요. 부모님 기다린다고요."
+    ],
+    [
+     "believer",
+     "우리 애들이요? 아직도 안 자고요? 이불 덮어 주고 나왔는데."
+    ],
+    [
+     "hero",
+     "저는 사제장을 만나러 내려가요."
+    ],
+    [
+     "believer",
+     "아래층은 등을 다 가둬 놨어요. 켜면서 가세요. 저는 올라가 볼게요."
+    ]
+   ]
+  },
+  "m10b_priest": {
+   "quest": "q_m10b",
+   "map": "shrine_02",
+   "need": "flag:m10b_w1&flag:m10b_w2",
+   "at": "priest_pipe",
+   "r": 7,
+   "fold": 16,
+   "set": "m10b_priest",
+   "lines": [
+    [
+     "priest_pipe",
+     "바닥이 젖었으니 조심하십시오. 수로를 고치던 버릇이 있어서, 물 새는 데를 그냥 못 지나갑니다."
+    ],
+    [
+     "hero",
+     "부모들을 돌려보내세요. 아이들이 기다려요."
+    ],
+    [
+     "priest_pipe",
+     "그 아이들 집 등도 제가 이었습니다. 스무 해 전에요. 이 관 끝에서 뭐가 들리는지 아십니까? 귀를 대 보십시오."
+    ],
+    [
+     "hero",
+     "숨소리네요."
+    ],
+    [
+     "priest_pipe",
+     "헤온도 들었습니다. 여기서 둘이 나란히요. 올라가면 같이 말하자고 했는데 저만 말했습니다. 그래서 저만 쫓겨났고요."
+    ],
+    [
+     "priest_pipe",
+     "등을 켤 때마다 이 숨이 가빠집니다. 그러니 그 등잔은 여기 두고 가십시오."
+    ],
+    [
+     "hero",
+     "그건 안 돼요."
+    ],
+    [
+     "priest_pipe",
+     "그럼 제가 끄겠습니다."
+    ]
+   ]
+  },
+  "m10b_fall": {
+   "quest": "q_m10b",
+   "map": "shrine_02",
+   "need": "flag:m10b_down",
+   "at": "priest_down",
+   "r": 9,
+   "fold": 20,
+   "set": "m10b_fall",
+   "lines": [
+    [
+     "priest_down",
+     "짐승한테 등불을 먹이면 빛이 밑으로 돌아간다고 들었습니다. 등 고치는 이가 그러더군요. 그런데 커지기만 합니다."
+    ],
+    [
+     "hero",
+     "그 짐승은 어디 있어요?"
+    ],
+    [
+     "priest_down",
+     "벌써 나갔습니다. 도시 쪽이에요. 저를 묶어서라도 데려가십시오. 물길은 제가 다 압니다."
+    ]
+   ]
+  },
+  "m10b_tell": {
+   "quest": "q_m10b",
+   "map": "glim_02",
+   "need": "flag:m10b_chart",
+   "at": "heon",
+   "r": 7,
+   "fold": 14,
+   "set": "m10b_tell",
+   "trail": true,
+   "lines": [
+    [
+     "heon",
+     "살려 왔군."
+    ],
+    [
+     "hero",
+     "관 앞에서 같이 들으셨다면서요."
+    ],
+    [
+     "heon",
+     "누가 그러더냐."
+    ],
+    [
+     "priest_town",
+     "오랜만이네, 헤온. 자네 아버지 신발을 신었구먼. 발에 맞나?"
+    ],
+    [
+     "heon",
+     "열두 해 됐다. 그날 말하려고 했어. 그런데 애들이 등불 밑에서 줄넘기를 하고 있더라고. 그래서 못 했다."
+    ],
+    [
+     "priest_town",
+     "나도 그 애들을 봤네."
+    ],
+    [
+     "hero",
+     "짐승이 이리로 와요. 두 분 얘기는 나중에 하세요."
+    ]
+   ]
+  },
+  "m10c_ask": {
+   "quest": "q_m10c",
+   "map": "glim_02",
+   "need": "flag:q_m10b",
+   "at": "heon",
+   "r": 8,
+   "fold": 15,
+   "set": "m10c_ask",
+   "trail": true,
+   "lines": [
+    [
+     "heon",
+     "그놈은 밝은 쪽으로 온다. 거리의 등 셋을 켜서 광장으로 끌어들이고, 큰 등불 앞에서 잡는다."
+    ],
+    [
+     "priest_town",
+     "아랫거리는? 관이 하나로 묶여 있어서, 큰 등불을 키우면 거기가 어두워지네."
+    ],
+    [
+     "heon",
+     "안다."
+    ],
+    [
+     "priest_town",
+     "알면 사람을 빼야지. 삼백 명이야."
+    ],
+    [
+     "heon",
+     "지금 빼면 길에서 만난다. 집에 있는 게 낫다. 그렇게 믿고 있으니까 더 묻지 마라."
+    ],
+    [
+     "kas_night",
+     "저기, 우물가는 내가 볼게. 거기 등, 내가 끄던 데라서 길을 알아."
+    ],
+    [
+     "hero",
+     "켜는 건 제가 할게요."
+    ]
+   ]
+  },
+  "m10c_big": {
+   "quest": "q_m10c",
+   "map": "glim_02",
+   "need": "flag:m10c_l1&flag:m10c_l2&flag:m10c_l3&!flag:m10c_lord",
+   "at": "heon",
+   "r": 30,
+   "fold": 60,
+   "set": "m10c_big",
+   "lines": [
+    [
+     "heon",
+     "큰 등불을 더 올려! 관을 다 열어라!"
+    ],
+    [
+     "patrol",
+     "그러면 아랫거리가 꺼집니다!"
+    ],
+    [
+     "heon",
+     "전부 이리로 돌려!"
+    ]
+   ]
+  },
+  "m10c_pipe": {
+   "quest": "q_m10c",
+   "map": "glim_02",
+   "need": "flag:m10c_pups",
+   "at": "low_woman",
+   "r": 9,
+   "fold": 18,
+   "set": "m10c_pipe",
+   "lines": [
+    [
+     "low_woman",
+     "아랫거리가 다 꺼졌어요. 누가 관을 두드려서 그 소리만 따라왔어요. 세 번 치고, 쉬고, 또 세 번."
+    ],
+    [
+     "hero",
+     "누가 두드리는데요?"
+    ],
+    [
+     "low_woman",
+     "물새는 데 고쳐 주던 아저씨요. 아직 밑에 있어요. 골목 하나만 더 보고 온다고 했어요."
+    ]
+   ]
+  },
+  "m10c_cup": {
+   "quest": "q_m10c",
+   "map": "glim_02",
+   "need": "flag:m10c_pipe",
+   "at": "heon_step",
+   "r": 7,
+   "fold": 15,
+   "set": "m10c_cup",
+   "trail": true,
+   "lines": [
+    [
+     "patrol_step",
+     "아랫거리에서 이백여든둘이 나왔습니다. 관 두드리는 소리를 따라왔답니다. 열여덟은 아직 찾고 있습니다."
+    ],
+    [
+     "heon_step",
+     "찾아라."
+    ],
+    [
+     "patrol_step",
+     "사제장은 찾았습니다. 연장을 쥐고 있었습니다. 관이 새는 데를 막고 있었던 것 같습니다."
+    ],
+    [
+     "heon_step",
+     "내가 전부 돌리라고 했다. 너도 들었지."
+    ],
+    [
+     "hero",
+     "들었어요."
+    ],
+    [
+     "heon_step",
+     "사람들을 모아 다오. 저 등이 무엇으로 타는지, 내가 언제부터 알았는지 말하겠다. 지금 안 하면 또 안 할 거다."
+    ]
+   ]
+  },
+  "s14_ask": {
+   "quest": "q_s14",
+   "map": "glim_02",
+   "need": "flag:q_m10c",
+   "at": "heon_after",
+   "r": 6,
+   "fold": 13,
+   "set": "s14_ask",
+   "lines": [
+    [
+     "heon_after",
+     "요새 병사들을 모셔 오는 중인데 누가 누군지 모르겠다. 투구가 얼굴에 붙었거든. 목에 이름표가 있을 텐데, 거두어다 줄 수 있나?"
+    ],
+    [
+     "hero",
+     "몇 명인데요?"
+    ],
+    [
+     "heon_after",
+     "삼백 명. 그러니까 이름표도 삼백 개여야 한다. 하나라도 더 있으면 나한테 먼저 말해라."
+    ],
+    [
+     "hero",
+     "왜요?"
+    ],
+    [
+     "heon_after",
+     "세어 보고 와라. 그때 말하마."
+    ]
+   ]
+  },
+  "s14_roen": {
+   "quest": "q_s14",
+   "map": "fort_01",
+   "need": "flag:s14_t1&flag:s14_t2&flag:s14_t3&!flag:s14_roen",
+   "at": "s14_roen",
+   "r": 18,
+   "fold": 40,
+   "set": "s14_met",
+   "lines": [
+    [
+     "roen",
+     "이봐, 이것 좀 읽어 줘. 내 이름이 있을 텐데 눈이 안 보여."
+    ],
+    [
+     "hero",
+     "로엔."
+    ],
+    [
+     "roen",
+     "맞아, 로엔. 저녁까지 간다고 했어. 문 좀 열어 줘."
+    ]
+   ]
+  },
+  "s14_tell": {
+   "quest": "q_s14",
+   "map": "glim_02",
+   "need": "flag:s14_wall",
+   "at": "heon_after",
+   "r": 6,
+   "fold": 14,
+   "set": "q_s14",
+   "lines": [
+    [
+     "hero",
+     "삼백한 개였어요. 하나는 나무로 깎은 거고, 헤리라고 적혀 있어요."
+    ],
+    [
+     "heon_after",
+     "아우다. 다들 제 발로 간 줄 안다. 내가 그렇게 말했으니까. 명부를 찾아오라고 보낸 건 난데."
+    ],
+    [
+     "hero",
+     "뒤에 더 있어요. 「형이 보내서 옴. 형한테는 말하지 말 것.」"
+    ],
+    [
+     "heon_after",
+     "그 녀석 글씨 맞다. 이것도 벽에 걸겠다. 그 글이 보이게."
+    ],
+    [
+     "hero",
+     "로엔이라는 분도 만났어요. 저녁까지 간다고 했대요."
+    ],
+    [
+     "heon_after",
+     "우리 집은 저녁마다 그릇을 하나 더 놓는다. 아버지도 까닭을 모르셨는데, 그 사람 자리였군."
+    ]
+   ]
+  },
+  "s15_ask": {
+   "quest": "q_s15",
+   "map": "glim_02",
+   "need": "flag:q_m10c",
+   "at": "kas",
+   "r": 6,
+   "fold": 13,
+   "set": "s15_ask",
+   "lines": [
+    [
+     "kas",
+     "우물가 등은 끝까지 안 꺼졌어. 봤지?"
+    ],
+    [
+     "hero",
+     "봤어."
+    ],
+    [
+     "kas",
+     "교단에 있을 때 내가 끈 등이 더 있어. 성소 가는 길에 셋, 버섯밭 끝 집에 하나. 그 집 불을 끄고 나오는데 꼬마가 춥냐고 묻더라. 자기 목도리까지 벗어 주고."
+    ],
+    [
+     "kas",
+     "불은 돌려줘야 할 것 같은데, 끄는 법만 배웠지 켜는 법을 몰라."
+    ],
+    [
+     "hero",
+     "내가 켤 테니까 옆에서 봐. 어려운 거 아니야."
+    ]
+   ]
+  },
+  "s15_hold": {
+   "quest": "q_s15",
+   "map": "glim_05",
+   "need": "flag:s15_l1&flag:s15_l2&flag:s15_l3&!flag:s15_hut",
+   "at": "kas_hut",
+   "r": 9,
+   "fold": 24,
+   "set": "s15_hold",
+   "lines": [
+    [
+     "kas_hut",
+     "여기야. 심지는 내가 세워 놨어. 불만 붙여 줘. 뒤에서 뭐가 오면 내가 막아 볼게."
+    ]
+   ]
+  },
+  "s15_tell": {
+   "quest": "q_s15",
+   "map": "glim_05",
+   "need": "flag:s15_hut",
+   "at": "child_hut",
+   "r": 7,
+   "fold": 16,
+   "set": "q_s15",
+   "lines": [
+    [
+     "child_hut",
+     "아저씨! 이제 안 추워요?"
+    ],
+    [
+     "kas_hut",
+     "응. 이거, 네 목도리. 불 꺼서 미안해."
+    ],
+    [
+     "child_hut",
+     "할머니! 이 아저씨가 불 켰어!"
+    ],
+    [
+     "gran_hut",
+     "봤다. 끄고 가는 것도 봤고."
+    ],
+    [
+     "gran_hut",
+     "그때 우리 영감이 물을 길러 나가 있었어. 등이 있으면 백 걸음인데, 그날은 못 돌아왔지."
+    ],
+    [
+     "kas_hut",
+     "저는 다들 집에 계신 줄 알았어요."
+    ],
+    [
+     "gran_hut",
+     "불은 고맙네. 그래도 우리 집에는 들어오지 말게."
+    ]
+   ]
+  },
+  "s24_ask": {
+   "quest": "q_s24",
+   "map": "glim_02",
+   "need": "flag:later:q_m10c",
+   "at": "patrol_low",
+   "r": 6,
+   "fold": 13,
+   "set": "s24_ask",
+   "lines": [
+    [
+     "patrol_low",
+     "저 소리 때문에 다들 잠을 못 잡니다. 그날 밤에 나던 소리거든요. 그만하라고 해도 안 듣습니다."
+    ],
+    [
+     "pipekid",
+     "물새는 아저씨가 시켰어요. 자기가 대답할 때까지 계속 두드리라고. 그래야 어디까지 나왔는지 안다고요."
+    ],
+    [
+     "hero",
+     "언제부터 두드렸어?"
+    ],
+    [
+     "pipekid",
+     "그날부터요. 아저씨가 아직 대답을 안 했어요. 저 더 세게 칠 수 있는데."
+    ],
+    [
+     "patrol_low",
+     "사제장님이 계시던 데가 수로 안쪽인데, 새끼 짐승이 남아서 아무도 못 들어갑니다. 그 자리를 좀 봐 주십시오."
+    ]
+   ]
+  },
+  "s24_tell": {
+   "quest": "q_s24",
+   "map": "glim_02",
+   "need": "flag:s24_bag",
+   "at": "heon_low",
+   "r": 6,
+   "fold": 14,
+   "set": "q_s24",
+   "lines": [
+    [
+     "pipekid",
+     "아저씨 봤어요? 왜 대답을 안 해요?"
+    ],
+    [
+     "heon_low",
+     "돌아가셨다. 네가 두드리는 건 다 들으셨어. 대답하면 네가 데리러 올까 봐 안 하신 거다."
+    ],
+    [
+     "hero",
+     "벽에 그렇게 적어 두셨어."
+    ],
+    [
+     "pipekid",
+     "저 진짜 가려고 했는데. 숟가락도 챙겼는데."
+    ],
+    [
+     "heon_low",
+     "안다. 이제 저녁에 한 번만 쳐라. 다 들어온 집은 따라 치라고 하마. 안 치는 집은 내가 가 보고."
+    ],
+    [
+     "pipekid",
+     "그럼 지금 한 번만 칠게요."
+    ]
+   ]
+  },
+  "m11_ask": {
+   "quest": "q_m11",
+   "map": "cog_01",
+   "need": "flag:q_m10c",
+   "at": "basa",
+   "r": 7,
+   "fold": 15,
+   "set": "m11_ask",
+   "trail": true,
+   "lines": [
+    [
+     "basa",
+     "어이! 사람이다! 어디서 왔어? 위에서? 도시로 가는 문이 열렸어?"
+    ],
+    [
+     "hero",
+     "열렸어요. 헤온 님이 안부 전하래요."
+    ],
+    [
+     "basa",
+     "물고기 내려 주던 양반 이름이 헤온이야? 고맙네. 나는 바사야. 두 해 전에 굴이 무너져서 여기 갇혔지. 그때는 사람이 더 많았고."
+    ],
+    [
+     "hero",
+     "그럼 이제 올라가시면 되겠네요."
+    ],
+    [
+     "basa",
+     "다리를 다친 사람이 아홉이야. 도시로 가는 길은 사다리가 이백 칸이라 업고는 못 가. 버리고 가자는 말도 나왔는데, 두 번은 안 해."
+    ],
+    [
+     "basa",
+     "그건 우리 일이고, 자네는 빛 나오는 데를 찾는다며? 저기 파묻힌 고리 봤지? 문틀인 줄 알고 열흘을 팠더니 사슬 고리더라고."
+    ],
+    [
+     "basa",
+     "저런 걸 아홉 줄이나 만들었대. 만든 장부가 저 안에 있을 거야. 첫 장하고 끝 장만 찾아다 줘. 뭘 묶은 건지는 알고 나가야지."
+    ]
+   ]
+  },
+  "m11_hand": {
+   "quest": "q_m11",
+   "map": "cog_03",
+   "need": "flag:m11_molds&!flag:m11_hand",
+   "at": "m11_hand",
+   "r": 12,
+   "fold": 24,
+   "set": "m11_near",
+   "lines": [
+    [
+     "hero",
+     "손안에 종이가 끼어 있네. 저걸 펴야겠는데."
+    ]
+   ]
+  },
+  "m11_tell": {
+   "quest": "q_m11",
+   "map": "cog_01",
+   "need": "flag:m11_last",
+   "at": "basa",
+   "r": 7,
+   "fold": 15,
+   "set": "m11_tell",
+   "trail": true,
+   "lines": [
+    [
+     "hero",
+     "첫 장에는 사슬 아홉 줄, 끝 장에는 쓰는 곳이 하늘이라고 적혀 있어요."
+    ],
+    [
+     "basa",
+     "하늘을 묶어? 잘못 쓴 거지?"
+    ],
+    [
+     "digger",
+     "옛날 하늘에는 해가 있었잖나."
+    ],
+    [
+     "basa",
+     "영감님, 그런 소리를 밥 먹기 전에 해."
+    ],
+    [
+     "hero",
+     "아홉째 줄에 천이백 명을 쓰자고 한 사람 이름도 있어요. 막내 기술자 키난. 들어 보셨어요?"
+    ],
+    [
+     "basa",
+     "키난? 등 고치는 양반이잖아. 바람길에서 모르는 사람이 없지. 우리 굴에도 왔었어. 두 해 전에, 무너지기 전날."
+    ],
+    [
+     "digger",
+     "버팀목을 보고 튼튼하다고 했네. 그러고는 우리 수를 세고 갔지."
+    ],
+    [
+     "basa",
+     "같은 이름이겠지. 이건 팔백 년 전 장부야. 같은 이름 맞지?"
+    ]
+   ]
+  },
+  "m12a_ask": {
+   "quest": "q_m12a",
+   "map": "cog_01",
+   "need": "flag:q_m11",
+   "at": "basa",
+   "r": 7,
+   "fold": 15,
+   "set": "m12a_ask",
+   "trail": true,
+   "lines": [
+    [
+     "hero",
+     "승강 장치는 어떻게 돌려요?"
+    ],
+    [
+     "basa",
+     "둘이 다 있어야 돼. 거상 공장 용광로가 힘을 대고, 저수조 물이 그걸 식혀. 물 없이 돌리면 감개가 타 버리거든."
+    ],
+    [
+     "basa",
+     "용광로부터 가 봐. 아직 뜨거우니까 잠금쇠만 풀면 돼. 문제는 안에 있는 거상이야. 사람을 보면 움켜쥐어."
+    ],
+    [
+     "basa",
+     "지난번에 간 애는 안전모만 찾았어. 품삯을 두 배로 준대도 이제 아무도 안 가."
+    ],
+    [
+     "digger",
+     "세 배면 내가 가지."
+    ],
+    [
+     "basa",
+     "영감님은 안 돼. 묻을 사람 더 늘리지 마."
+    ]
+   ]
+  },
+  "m12a_hands": {
+   "quest": "q_m12a",
+   "map": "foundry_01",
+   "need": "flag:m12a_board&!flag:m12a_boss",
+   "at": "m12a_hands",
+   "r": 13,
+   "fold": 26,
+   "set": "m12a_hands",
+   "lines": [
+    [
+     "hero",
+     "손바닥에 난간 달 구멍이 있네. 사람을 태우려고 만든 건가?"
+    ]
+   ]
+  },
+  "m12a_tell": {
+   "quest": "q_m12a",
+   "map": "cog_01",
+   "need": "flag:m12a_latch",
+   "at": "basa",
+   "r": 7,
+   "fold": 15,
+   "set": "m12a_tell",
+   "trail": true,
+   "lines": [
+    [
+     "basa",
+     "벽이 뜨끈해졌어! 자네가 했구나!"
+    ],
+    [
+     "hero",
+     "용광로에 땔감 넣는 데가 비어 있어요. 넣은 흔적도 없고요."
+    ],
+    [
+     "basa",
+     "그럼 팔백 년을 뭐로 탔대?"
+    ],
+    [
+     "hero",
+     "잔광 도시 등불도 그래요. 빛이 밑에서 올라온대요."
+    ],
+    [
+     "basa",
+     "여기보다 더 밑이 있다고? 이건 다들 알아야겠네. 숨기는 건 이제 지긋지긋하거든."
+    ]
+   ]
+  },
+  "m12b_ask": {
+   "quest": "q_m12b",
+   "map": "cog_01",
+   "need": "flag:q_m12a",
+   "at": "basa",
+   "r": 7,
+   "fold": 15,
+   "set": "m12b_ask",
+   "trail": true,
+   "lines": [
+    [
+     "basa",
+     "이제 물만 남았어. 저수조 물마개를 열면 되는데, 거기가 통째로 얼어 있어."
+    ],
+    [
+     "basa",
+     "미리 말해 두는데, 얼음 속에 사람들이 있어. 키가 우리 두 배야. 다들 눈을 뜨고 있고."
+    ],
+    [
+     "hero",
+     "도망치다가 그렇게 된 거예요?"
+    ],
+    [
+     "basa",
+     "나도 그런 줄 알았는데 방향이 반대야. 밖으로 안 뛰고 안쪽 물마개로 뛰고 있어."
+    ],
+    [
+     "digger",
+     "우리 애 하나가 그걸 보고 와서 며칠째 말을 안 하네. 자네도 너무 오래 쳐다보지 말게."
+    ]
+   ]
+  },
+  "m12b_wall": {
+   "quest": "q_m12b",
+   "map": "cistern_01",
+   "need": "flag:m12b_f1&flag:m12b_f2",
+   "at": "ice_wall",
+   "r": 10,
+   "fold": 22,
+   "set": "m12b_wall",
+   "lines": [
+    [
+     "hero",
+     "두르간 님이 찾던 사람들이 이 사람들인가 보네."
+    ],
+    [
+     "hero",
+     "스물셋이나 되는데, 다 한쪽으로 뛰고 있어."
+    ]
+   ]
+  },
+  "m12b_met": {
+   "quest": "q_m12b",
+   "map": "cistern_01",
+   "need": "flag:m12b_wall&!flag:m12b_boss",
+   "at": "m12b_boss",
+   "r": 24,
+   "fold": 44,
+   "set": "m12b_met",
+   "lines": [
+    [
+     "ice_lord",
+     "물마개에서 물러서라. 손대는 놈은 얼려서 저 줄에 세우겠다."
+    ],
+    [
+     "hero",
+     "불은 벌써 꺼졌어. 물을 막을 까닭이 없다고."
+    ],
+    [
+     "ice_lord",
+     "지금 열면 아래에 있는 일꾼들이 끓는 물에 죽는다. 스물셋이다. 물러서라!"
+    ]
+   ]
+  },
+  "m12b_end": {
+   "quest": "q_m12b",
+   "map": "cistern_01",
+   "need": "flag:m12b_boss&!flag:m12b_open",
+   "at": "m12b_boss",
+   "r": 40,
+   "fold": 60,
+   "set": "m12b_end",
+   "lines": [
+    [
+     "ice_lord",
+     "스물셋, 아직 다 있나. 녹이지 마라. 급히 녹이면 죽는다."
+    ]
+   ]
+  },
+  "m12b_tell": {
+   "quest": "q_m12b",
+   "map": "cog_04",
+   "need": "flag:cog_lift",
+   "at": "basa_lift",
+   "r": 9,
+   "fold": 18,
+   "set": "m12b_tell",
+   "trail": true,
+   "lines": [
+    [
+     "basa_lift",
+     "돌아간다! 저거 봐, 진짜 돌아가!"
+    ],
+    [
+     "digger_lift",
+     "소리가 고르네. 백 년은 더 돌겠어."
+    ],
+    [
+     "basa_lift",
+     "다리 다친 사람부터 여기로 옮기고 있어. 그런데 밑에서 웅웅거리는 소리 들려? 배관 소리지?"
+    ],
+    [
+     "hero",
+     "글쎄요. 배관은 숨을 안 쉬잖아요."
+    ],
+    [
+     "basa_lift",
+     "배관 소리라고 해 줘. 다친 애들이 듣는다."
+    ]
+   ]
+  },
+  "m13_ask": {
+   "quest": "q_m13",
+   "map": "cog_04",
+   "need": "flag:q_m12b",
+   "at": "basa_lift",
+   "r": 8,
+   "fold": 16,
+   "set": "m13_ask",
+   "trail": true,
+   "lines": [
+    [
+     "basa_lift",
+     "승강 장치가 왕실 묘역을 지나서 올라가. 그런데 거기 왕이 버티고 있어서 우리끼리는 못 지나가."
+    ],
+    [
+     "basa_lift",
+     "두 해 전에 여섯이 들어갔다가 나 혼자 나왔어. 내가 관을 열자고 했거든. 값나가는 게 있을까 봐."
+    ],
+    [
+     "basa_lift",
+     "왕이 일어나더니 맨 앞에 선 애부터 두 토막을 냈어. 관에는 손대지 마. 안 건드린 사람은 안 쫓아왔으니까."
+    ],
+    [
+     "hero",
+     "다섯 분이 돌아가신 거네요."
+    ],
+    [
+     "basa_lift",
+     "다들 넷인 줄 알아. 하센은 그때 살아 있었어. 다리를 다쳐서 못 걷는데, 내가 두고 나왔어."
+    ],
+    [
+     "basa_lift",
+     "안쪽 기록고 앞이야. 뭐라도 남아 있으면 나한테 먼저 알려 줘."
+    ]
+   ]
+  },
+  "m13_door": {
+   "quest": "q_m13",
+   "map": "tomb_01",
+   "need": "flag:m13_oath&!flag:m13_king",
+   "at": "m13_king",
+   "r": 26,
+   "fold": 46,
+   "set": "m13_door",
+   "lines": [
+    [
+     "bargon",
+     "기록고에서 나오는 길이냐. 거기 적힌 것을 읽었으면 살아서 못 나간다."
+    ],
+    [
+     "hero",
+     "왜 숨기는데?"
+    ],
+    [
+     "bargon",
+     "숨기기로 맹세했다. 나는 적자고 했으나 결국 내 이름도 거기 올렸다. 올렸으면 지킨다."
+    ]
+   ]
+  },
+  "m13_fall": {
+   "quest": "q_m13",
+   "map": "tomb_01",
+   "need": "flag:m13_king&!flag:m13_will",
+   "at": "m13_king",
+   "r": 40,
+   "fold": 60,
+   "set": "m13_fall",
+   "lines": [
+    [
+     "bargon",
+     "가져가라. 이제 누가 읽든 막을 힘이 없다."
+    ],
+    [
+     "bargon",
+     "불지기를 만나거든 전해라. 바르곤은 끝까지 말하지 않았다. 그대도 그만 지키라고."
+    ]
+   ]
+  },
+  "m13_tell": {
+   "quest": "q_m13",
+   "map": "cog_01",
+   "need": "flag:m13_will",
+   "at": "basa_box",
+   "r": 8,
+   "fold": 17,
+   "set": "m13_tell",
+   "trail": true,
+   "lines": [
+    [
+     "hero",
+     "기록고 앞에 있었어요. 안쪽에 글이 있고요."
+    ],
+    [
+     "basa_box",
+     "「우두머리, 나 원망 안 하니까 다른 사람들이나 잘 챙겨요. 하센.」"
+    ],
+    [
+     "basa_box",
+     "다들 잠깐만 들어 봐. 묘역에서 넷 죽었다고 했잖아. 다섯이야. 하센은 살아 있었는데 내가 두고 왔어."
+    ],
+    [
+     "basa_box",
+     "업을 수 있었어. 내가 하센보다 크잖아. 근데 뒤에서 소리가 나니까 다리가 그냥 가더라고."
+    ],
+    [
+     "digger",
+     "알고 있었네. 자네가 끼니마다 그릇을 하나 더 놨잖나."
+    ],
+    [
+     "basa_box",
+     "알았으면 욕이라도 하지, 영감님."
+    ],
+    [
+     "digger",
+     "내려오게. 상자 무너지겠어."
+    ]
+   ]
+  },
+  "m14_ask": {
+   "quest": "q_m14",
+   "map": "ash_01",
+   "need": "flag:q_m13",
+   "at": "sera",
+   "r": 7,
+   "fold": 15,
+   "set": "m14_ask",
+   "trail": true,
+   "lines": [
+    [
+     "reader",
+     "왕이 여섯이고 불지기가 하나예요. 긁힌 이름을 제가 되살려 봤어요. 아니라고 하시면 믿을게요."
+    ],
+    [
+     "sera",
+     "내 이름이다. 묻는 사람에게는 모른다고 하기로, 이 불에 걸고 내가 썼어."
+    ],
+    [
+     "reader",
+     "제가 여쭤본 게 이백열한 번이에요. 저는 적잖아요."
+    ],
+    [
+     "hero",
+     "주조 명부에 이름이 하나 더 있었어요. 키난. 팔백 년 전 장부에요."
+    ],
+    [
+     "sera",
+     "등에 매듭을 세 번 감고 한 번 접어 묶는 사람이다. 그날 뒤로 그렇게 묶는 사람은 그 하나밖에 못 봤어."
+    ],
+    [
+     "reader",
+     "그분이 우리 등도 다 고쳐 주셨잖아요. 하론 님은 아세요?"
+    ],
+    [
+     "sera",
+     "말 못 했다. 불 앞에 한 번도 앉히지 않은 게, 내가 한 전부야."
+    ],
+    [
+     "reader",
+     "저 소리 뭐예요? 북문에서 누가 문을 두드려요."
+    ]
+   ]
+  },
+  "m14_arin": {
+   "quest": "q_m14",
+   "map": "ash_01",
+   "need": "flag:m14_ask",
+   "at": "arin_gate",
+   "r": 7,
+   "fold": 15,
+   "set": "m14_arin",
+   "lines": [
+    [
+     "arin_gate",
+     "다 일어났어. 자다가. 다 같이 문 열고 나와서 걸어가. 타무도, 노르 아저씨도. 불러도 안 봐!"
+    ],
+    [
+     "hero",
+     "너는 왜 괜찮아?"
+    ],
+    [
+     "arin_gate",
+     "나는 안 잤으니까. 등 볼 사람이 없어서."
+    ],
+    [
+     "gatekeeper",
+     "늦불 등탑, 관문 등, 초소 길 등. 다 그 양반이 만진 거야. 매듭을 끊으면 될지도 몰라. 네가 가라."
+    ],
+    [
+     "hero",
+     "혼자 괜찮으시겠어요?"
+    ],
+    [
+     "gatekeeper",
+     "스무 해를 혼자 했어. 아린이는 여기 있고. 발이 그게 뭐야. 이거라도 신어."
+    ]
+   ]
+  },
+  "m14_see": {
+   "quest": "q_m14",
+   "map": "ash_02",
+   "need": "flag:m14_arin&!flag:m14_kinan",
+   "at": "m14_k2",
+   "r": 52,
+   "fold": 80,
+   "set": "m14_see",
+   "lines": [
+    [
+     "hero",
+     "눈을 감고 걷잖아. 저 등만 보고."
+    ]
+   ]
+  },
+  "m14_wake": {
+   "quest": "q_m14",
+   "map": "ash_02",
+   "need": "flag:m14_k1&flag:m14_k2&flag:m14_k3",
+   "at": "walker_1",
+   "r": 14,
+   "fold": 30,
+   "set": "m14_wake",
+   "lines": [
+    [
+     "walker_1",
+     "여기가 어디예요? 저 분명히 길가에서 자고 있었는데."
+    ],
+    [
+     "hero",
+     "눈 감지 말고 야영지로 가세요. 뒤 돌아보지 말고요."
+    ]
+   ]
+  },
+  "m14_kinan": {
+   "quest": "q_m14",
+   "map": "ash_02",
+   "need": "flag:m14_k1&flag:m14_k2&flag:m14_k3",
+   "at": "kinan_late",
+   "r": 8,
+   "fold": 18,
+   "set": "m14_kinan",
+   "lines": [
+    [
+     "kinan_late",
+     "길 쪽 등 셋을 끄셨네요. 거기 아홉은 두고 갈게요. 푸른숨은 백일흔, 여기는 마흔. 신발은 다 신겨서 보냈어요."
+    ],
+    [
+     "hero",
+     "돌려보내."
+    ],
+    [
+     "kinan_late",
+     "성채에 천이백 명을 모아 뒀었어요. 이십 년 걸려서요. 그걸 당신이 다 풀어 줬잖아요. 그러니 다시 모아야죠."
+    ],
+    [
+     "hero",
+     "사람을 어디에 쓰는데?"
+    ],
+    [
+     "kinan_late",
+     "밑에 매달린 게 있어요. 붙들 줄이 하나 남았는데 그것도 삭았고요. 끊기면 여기도 땅 밑도 다 꺼져요. 십오만 명이에요."
+    ],
+    [
+     "kinan_late",
+     "당신이 켠 등마다 줄이 하나씩 이어졌어요. 혼자였으면 백 년은 더 걸렸을 거예요. 고마워요."
+    ],
+    [
+     "kinan_late",
+     "초소 길에 처음 켜신 등 있죠? 그 불빛 닿는 데서 마흔일곱이 자요. 지금 가시면 늦지 않을지도 몰라요."
+    ]
+   ]
+  },
+  "m14_haron": {
+   "quest": "q_m14",
+   "map": "ash_01",
+   "need": "flag:m14_road",
+   "at": "haron_road",
+   "r": 6,
+   "fold": 14,
+   "set": "m14_haron",
+   "lines": [
+    [
+     "haron_road",
+     "왔냐. 등은 내가 부쉈다. 미안하다. 네가 켠 건데."
+    ],
+    [
+     "hero",
+     "말하지 마세요. 업을게요."
+    ],
+    [
+     "haron_road",
+     "다들 자면서 문으로 오더라고. 내가 문을 잡고 있는데 보리가 나를 밀어. 힘이 그렇게 센 줄 몰랐어."
+    ],
+    [
+     "haron_road",
+     "여기 불을 꺼야 깰 것 같아서, 밖에서 잠그고 뛰었지. 끄니까 안에서 누가 울더라. 깼구나 했다."
+    ],
+    [
+     "haron_road",
+     "몇이야. 안에."
+    ],
+    [
+     "hero",
+     "마흔여섯이요."
+    ],
+    [
+     "haron_road",
+     "마흔일곱이야. 다시 세어 봐. 하나 비잖아."
+    ]
+   ]
+  },
+  "m14_home": {
+   "quest": "q_m14",
+   "map": "ash_01",
+   "need": "flag:m14_haron",
+   "at": "bori_gate",
+   "r": 7,
+   "fold": 15,
+   "set": "m14_home",
+   "lines": [
+    [
+     "durgan_gate",
+     "횃불에 대 봐! 저 사람은 거기 대면 돌아오잖아. 세라 님, 하론도 한 번만 대 봐요!"
+    ],
+    [
+     "sera_gate",
+     "그릇이 없단다."
+    ],
+    [
+     "bori_gate",
+     "장부 마지막 줄이요. 「하론. 초소 길. 금방 옴.」 돌아온 칸이 비었는데, 이거 적어야 돼요."
+    ],
+    [
+     "reader_gate",
+     "보리 씨, 나중에 해요."
+    ],
+    [
+     "bori_gate",
+     "업혀서 오셨어도 온 거잖아요. 할아버지 때는 서른여섯 해나 비어 있었대요. 그게 제일 싫다고 하셨어요."
+    ],
+    [
+     "sera_gate",
+     "이 룬은 하론한테 주려고 갖고 있던 거다. 숨등에 넣어라. 스무 해를 미뤘구나."
+    ]
+   ]
+  },
+  "m14_after": {
+   "quest": "q_m14",
+   "map": "ash_01",
+   "need": "flag:later:q_m14",
+   "at": "durgan",
+   "r": 5,
+   "fold": 13,
+   "set": "m14_after",
+   "lines": [
+    [
+     "durgan",
+     "밤새 그릇을 스물두 개 만들었어. 하나도 안 돼. 그릇은 캐는 거지 만드는 게 아니래. 나도 알아, 그건."
+    ],
+    [
+     "durgan",
+     "네 무기 놓고 가. 날이 다 나갔더라."
+    ]
+   ]
+  },
+  "s06b_ask": {
+   "quest": "q_s06b",
+   "map": "ash_01",
+   "need": "flag:q_m12b&flag:q_s06a&!flag:s06b_wall",
+   "at": "reader",
+   "r": 5,
+   "fold": 13,
+   "set": "s06b_ask",
+   "lines": [
+    [
+     "reader",
+     "왕실 묘역 벽에 엘다 님 글씨가 있대요. 묘소에서 일어나서 거기까지 걸어 내려가신 거예요. 다리도 불편하셨다던데."
+    ],
+    [
+     "hero",
+     "뭐라고 쓰셨대요?"
+    ],
+    [
+     "reader",
+     "발굴꾼들이 못 읽어서 저한테 물어 왔어요. 탁본 좀 떠다 주시겠어요? 왜 못 쉬시는지 알 것 같아서요."
+    ]
+   ]
+  },
+  "s06b_tell": {
+   "quest": "q_s06b",
+   "map": "ash_01",
+   "need": "flag:s06b_wall&!flag:q_s06b",
+   "at": "reader",
+   "r": 5,
+   "fold": 13,
+   "set": "q_s06b",
+   "lines": [
+    [
+     "reader",
+     "「빌린 등을 깨뜨렸다. 꼭 돌려준다고 했는데 어쩌나.」 등에 대고 약속하신 거네요. 룬에 이름을 걸면 끝날 때까지 못 죽어요."
+    ],
+    [
+     "sera",
+     "내가 그러라고 했다."
+    ],
+    [
+     "reader",
+     "네?"
+    ],
+    [
+     "sera",
+     "하도 가겠다기에, 그럼 등에 대고 약속하라고 했어. 돌려주러 오라고. 그러면 살아서 올 줄 알고."
+    ],
+    [
+     "reader",
+     "모르고 그러신 거잖아요."
+    ],
+    [
+     "sera",
+     "나는 알지. 이서야, 나만큼 그걸 잘 아는 사람이 없단다."
+    ]
+   ]
+  },
+  "s10b_ask": {
+   "quest": "q_s10b",
+   "map": "ash_01",
+   "need": "flag:q_m11&flag:q_s10a&!flag:s10b_bell",
+   "at": "masked",
+   "r": 5,
+   "fold": 13,
+   "set": "s10b_ask",
+   "lines": [
+    [
+     "masked",
+     "발굴꾼들 있는 데까지 내려갔다며? 그럼 부탁 하나만 하자. 거기 어디에 내 거랑 똑같이 생긴 방울이 있을 거야."
+    ],
+    [
+     "masked",
+     "여덟 개를 한꺼번에 만들어서 나눠 가진 거야. 어두운 데서 서로 어디 있는지 소리로 알려고. 나도 들은 얘기고."
+    ],
+    [
+     "hero",
+     "어디쯤인데?"
+    ],
+    [
+     "masked",
+     "나팔이 있는 큰 홀. 방울이 울리면 기계들이 그 소리로 모여드니까, 줍고 나서는 조심해."
+    ]
+   ]
+  },
+  "s10b_tell": {
+   "quest": "q_s10b",
+   "map": "ash_01",
+   "need": "flag:s10b_out&!flag:q_s10b",
+   "at": "masked",
+   "r": 5,
+   "fold": 13,
+   "set": "q_s10b",
+   "lines": [
+    [
+     "hero",
+     "이거 맞아? 안쪽에 일곱이라고 새겨져 있던데."
+    ],
+    [
+     "masked",
+     "일곱 번째네. 얘가 여기까지 올라왔었구나. 노래를 진짜 못했는데, 내려가는 내내 불렀어."
+    ],
+    [
+     "hero",
+     "들은 얘기라며."
+    ],
+    [
+     "masked",
+     "그래, 들은 얘기야. 오늘은 물건값 안 받을게. 하나 골라 가. 그리고 잠깐만 혼자 있게 해 줘."
+    ]
+   ]
+  },
+  "s11b_see": {
+   "quest": "q_s11b",
+   "map": "cistern_01",
+   "need": "flag:q_m12b&!flag:s11b_fire",
+   "at": "ice_child",
+   "r": 11,
+   "fold": 22,
+   "set": "s11b_see",
+   "lines": [
+    [
+     "hero",
+     "아까 손가락이 움직였는데. 살아 있는 건가?"
+    ],
+    [
+     "hero",
+     "저 화로에 불을 피우면 이쪽 얼음은 녹겠네."
+    ]
+   ]
+  },
+  "s11b_eye": {
+   "quest": "q_s11b",
+   "map": "cistern_01",
+   "need": "flag:s11b_fire&!flag:s11b_eye",
+   "at": "ice_child_out",
+   "r": 8,
+   "fold": 18,
+   "set": "s11b_eye",
+   "lines": [
+    [
+     "hero",
+     "괜찮아? 나 해치러 온 거 아니야."
+    ],
+    [
+     "-",
+     "아이는 말을 하지 못한다. 가슴에 손을 댔다가 귀에 대고, 얼음 속의 네 사람을 가리킨다."
+    ],
+    [
+     "hero",
+     "저 사람들도 살아 있다는 거지? 알았어. 꼭 데리러 올게."
+    ],
+    [
+     "hero",
+     "이 망치 자국 낸 사람한테 가자. 너희 같은 사람을 찾고 있거든."
+    ]
+   ]
+  },
+  "s11b_tell": {
+   "quest": "q_s11b",
+   "map": "ash_01",
+   "need": "flag:s11b_eye&!flag:q_s11b",
+   "at": "durgan",
+   "r": 6,
+   "fold": 15,
+   "set": "q_s11b",
+   "lines": [
+    [
+     "durgan",
+     "얼음에 있었다고? 정말로 사람이 있었어?"
+    ],
+    [
+     "hero",
+     "스물셋이요. 그중에 몇은 아직 살아 있는 것 같아요."
+    ],
+    [
+     "durgan",
+     "이쪽으로 와. 화덕 옆 말고 바깥에 앉아. 물도 찬 걸로 주고. 우리 어머니가 그러셨거든."
+    ],
+    [
+     "durgan",
+     "어머니도 얼음에서 나온 분이었구나. 나는 마흔 해 동안 지어낸 얘기인 줄 알았어."
+    ],
+    [
+     "-",
+     "두르간이 흥얼거린다. 아이가 음이 틀린 데서 손바닥으로 모루를 한 번 친다."
+    ],
+    [
+     "durgan",
+     "거기가 그렇게 가는 거였어?"
+    ]
+   ]
+  },
+  "s11b_later": {
+   "quest": "q_s11b",
+   "map": "ash_01",
+   "need": "flag:later:q_s11b",
+   "at": "durgan",
+   "r": 5,
+   "fold": 13,
+   "set": "s11b_later",
+   "lines": [
+    [
+     "durgan",
+     "저 애 말이야, 작은 망치 달라고 하면 딱 맞는 걸 집어 줘. 누구한테 배운 솜씨야."
+    ],
+    [
+     "durgan",
+     "얼음 속에 있는 사람들은 섣불리 녹이면 안 될 것 같아. 자꾸 고개를 젓더라고. 천천히 방법을 찾아보자."
+    ]
+   ]
+  },
+  "s16_ask": {
+   "quest": "q_s16",
+   "map": "cog_01",
+   "need": "flag:q_m11&!flag:s16_plate",
+   "at": "basa",
+   "r": 6,
+   "fold": 13,
+   "set": "s16_ask",
+   "lines": [
+    [
+     "basa",
+     "공장 문앞에 만들다 만 거상이 하나 있는데, 그게 밤마다 손을 움직여. 끼익끼익 소리가 나서 다들 잠을 못 자."
+    ],
+    [
+     "digger",
+     "바람 막힌다고 그 밑에 천막 치라고 한 게 누군데."
+    ],
+    [
+     "basa",
+     "움직일 줄 알았나, 내가! 아무튼 가슴에 명령을 새긴 판이 있거든. 사람을 해치는 명령인지 좀 읽어 봐 줘."
+    ]
+   ]
+  },
+  "s16_boy": {
+   "quest": "q_s16",
+   "map": "cog_03",
+   "need": "flag:s16_plate&!flag:s16_down",
+   "at": "digger_boy",
+   "r": 16,
+   "fold": 30,
+   "set": "s16_boy",
+   "lines": [
+    [
+     "digger_boy",
+     "살려 줘요! 저 여기 있어요! 엄청 높아요!"
+    ],
+    [
+     "hero",
+     "가만히 있어! 명령을 마저 새기면 내려 줄 거야!"
+    ]
+   ]
+  },
+  "s16_down": {
+   "quest": "q_s16",
+   "map": "cog_03",
+   "need": "flag:s16_p1&flag:s16_p2&flag:s16_p3",
+   "at": "digger_boy_low",
+   "r": 9,
+   "fold": 20,
+   "set": "s16_down",
+   "lines": [
+    [
+     "digger_boy_low",
+     "내려놓을 때 되게 살살 놨어요. 하나도 안 다쳤어요."
+    ],
+    [
+     "hero",
+     "다행이네. 쉼터로 가자. 다들 찾고 있을 거야."
+    ]
+   ]
+  },
+  "s16_tell": {
+   "quest": "q_s16",
+   "map": "cog_01",
+   "need": "flag:s16_down&!flag:q_s16",
+   "at": "basa",
+   "r": 6,
+   "fold": 14,
+   "set": "q_s16",
+   "lines": [
+    [
+     "hero",
+     "명령이 반만 새겨져 있었어요. 사람을 손에 태워 위로 옮기라는 거였어요."
+    ],
+    [
+     "basa",
+     "위로? 그럼 해가 떨어지던 날 사람들 태워서 올려 보내려고 만든 거야?"
+    ],
+    [
+     "digger",
+     "다 못 만들어서 들었다 놨다만 했구먼. 우리는 그것도 모르고 두 해를 무서워했네."
+    ],
+    [
+     "basa",
+     "다친 애들 옮길 때 저 손 좀 빌리면 되겠다. 살살 놓는다며."
+    ]
+   ]
+  },
+  "m14b_ask": {
+   "quest": "q_m14b",
+   "map": "ash_01",
+   "need": "flag:q_m14",
+   "at": "masked",
+   "r": 6,
+   "fold": 14,
+   "set": "m14b_ask",
+   "trail": true,
+   "lines": [
+    [
+     "masked",
+     "늦불하고 푸른숨 사람들 발자국이 균열 어귀에서 끝났어. 내가 보고 왔어. 이백열 명이 줄도 안 잡고 내려갔더라."
+    ],
+    [
+     "hero",
+     "길을 알아?"
+    ],
+    [
+     "masked",
+     "왕실 묘역 밑에 밧줄이 여덟 개 있어. 매듭 두 번 감은 것만 잡아. 나머지는 다 삭았어. 성한 건 내가 해마다 갈아 매거든."
+    ],
+    [
+     "hero",
+     "직접 가 봤네."
+    ],
+    [
+     "masked",
+     "하론이 나한테 삼 년 외상이 있어. 등 하나, 못 한 줌. 갚으러 온다고 했단 말이야. 오늘은 그 얘기만 하자."
+    ],
+    [
+     "masked",
+     "밑은 캄캄해. 불을 하나씩 피우면서 내려가. 불빛에서 멀어지면 몸이 먼저 굳어."
+    ]
+   ]
+  },
+  "m14b_seen": {
+   "quest": "q_m14b",
+   "map": "rift_01",
+   "need": "flag:m14b_names&!flag:m14b_fire",
+   "at": "m14b_fire",
+   "r": 13,
+   "fold": 26,
+   "set": "m14b_seen",
+   "lines": [
+    [
+     "hero",
+     "깔개가 일곱이네. 여덟 명이 왔는데, 하나는 누가 걷어 갔어."
+    ]
+   ]
+  },
+  "m14b_tell": {
+   "quest": "q_m14b",
+   "map": "ash_01",
+   "need": "flag:m14b_fire",
+   "at": "masked",
+   "r": 6,
+   "fold": 14,
+   "set": "m14b_tell",
+   "trail": true,
+   "lines": [
+    [
+     "hero",
+     "야영 자리에 불 피웠어. 그런데 네가 깔고 앉은 거, 거기 있던 깔개랑 무늬가 똑같네."
+    ],
+    [
+     "masked",
+     "아, 이거. 응, 거기서 가져온 거 맞아. 그릇은 그대로 있었어?"
+    ],
+    [
+     "hero",
+     "씻어서 엎어 놨던데. 여덟 개."
+    ],
+    [
+     "masked",
+     "그건 내가 씻은 거야. 다들 금방 온다고 해서."
+    ],
+    [
+     "hero",
+     "그 사람들 지금 어디 있어?"
+    ],
+    [
+     "masked",
+     "벽 소리부터 듣고 와. 듣기 전에는 나도 말 못 해. 그렇게 약속했거든."
+    ]
+   ]
+  },
+  "m15_ask": {
+   "quest": "q_m15",
+   "map": "ash_01",
+   "need": "flag:q_m14b",
+   "at": "sera",
+   "r": 7,
+   "fold": 15,
+   "set": "m15_ask",
+   "trail": true,
+   "lines": [
+    [
+     "sera",
+     "내가 다 말하면 이 불이 꺼진다고 했다. 그런데 네가 직접 듣고 오면 얘기가 다르지. 물은 게 아니라 아는 거니까."
+    ],
+    [
+     "hero",
+     "뭘 듣고 오면 돼요?"
+    ],
+    [
+     "sera",
+     "균열 깊은 데로 가면 벽이 사람 목소리로 부를 게다. 불러도 대답하지 마라. 대답한 사람들은 그 자리에 굳어 있어."
+    ],
+    [
+     "sera",
+     "겁이 나면 수를 세. 숨을 그 소리에 맞추면 안 된다. 따라 쉬다가 선 채로 죽은 사람이 여럿이야."
+    ],
+    [
+     "reader",
+     "저는 밥 해 놓고 기다릴게요. 꼭 오셔야 해요."
+    ]
+   ]
+  },
+  "m15_call": {
+   "quest": "q_m15",
+   "map": "rift_01_f2",
+   "need": "flag:m15_still&!flag:m15_false",
+   "at": "m15_false",
+   "r": 26,
+   "fold": 44,
+   "set": "m15_call",
+   "lines": [
+    [
+     "call_wall",
+     "왔냐. 밥 먹었냐. 이쪽이다. 이쪽으로 와."
+    ],
+    [
+     "hero",
+     "하론 님 목소리잖아. 발소리는 없고."
+    ],
+    [
+     "hero",
+     "하나, 둘, 셋, 넷."
+    ]
+   ]
+  },
+  "m15_mother": {
+   "quest": "q_m15",
+   "map": "rift_01_f2",
+   "need": "flag:m15_false&!flag:m15_mother",
+   "at": "boss",
+   "r": 30,
+   "fold": 50,
+   "set": "m15_near",
+   "lines": [
+    [
+     "rift_mother",
+     "왔구나. 어서 와서 앉아라. 다시는 안 일어나도 된다."
+    ],
+    [
+     "hero",
+     "세라 님은 앉으라고 하고 물부터 주셔."
+    ]
+   ]
+  },
+  "m15_hush": {
+   "quest": "q_m15",
+   "map": "rift_01_f2",
+   "need": "flag:m15_mother&!flag:m15_ear",
+   "at": "m15_ear",
+   "r": 30,
+   "fold": 50,
+   "set": "m15_hush",
+   "lines": [
+    [
+     "hero",
+     "흉내 내던 건 죽었는데, 벽은 아직도 숨을 쉬네."
+    ]
+   ]
+  },
+  "m15_tell": {
+   "quest": "q_m15",
+   "map": "ash_01",
+   "need": "flag:m15_ear",
+   "at": "sera",
+   "r": 7,
+   "fold": 16,
+   "set": "m15_tell",
+   "trail": true,
+   "lines": [
+    [
+     "hero",
+     "숨소리였어요. 큰 게 하나 있고, 그 밑에 사람 숨이 수백이에요. 타무 목소리도 들었어요."
+    ],
+    [
+     "sera",
+     "이제 말할 수 있겠구나. 해가 저 밑에 있단다. 솔렌이. 묶인 채로 숨을 쉬어. 이 불도, 땅 밑 도시의 불도 그 숨으로 타는 거고."
+    ],
+    [
+     "reader",
+     "그럼 키난은요? 왜 사람을 데려가요?"
+    ],
+    [
+     "sera",
+     "솔렌을 붙든 줄이 삭았다고 했다지. 사람 숨으로 줄을 엮는 게야. 같이 쉬게 하면 당겨지니까."
+    ],
+    [
+     "arin_camp",
+     "그럼 가서 다 깨우면 되잖아! 하론 아저씨는 등 하나 부수고 마흔여섯을 깨웠어."
+    ],
+    [
+     "sera",
+     "아린아. 등이 몇 개인지 아무도 모른다."
+    ],
+    [
+     "arin_camp",
+     "그러니까 세면 되지. 나는 마을로 갈래. 돌아왔는데 집이 엉망이면 안 되잖아."
+    ]
+   ]
+  },
+  "m16a_ask": {
+   "quest": "q_m16a",
+   "map": "ash_01",
+   "need": "flag:q_m15",
+   "at": "reader",
+   "r": 6,
+   "fold": 14,
+   "set": "m16a_ask",
+   "trail": true,
+   "lines": [
+    [
+     "reader",
+     "저도 가요. 여기서 읽고 있을 때 하론 님이 나가셨어요. 다음에는 안 그러려고요."
+    ],
+    [
+     "hero",
+     "계단이 이백 단이에요."
+    ],
+    [
+     "reader",
+     "쉰 단씩 끊으면 돼요. 조사대 야영까지만 내려가 있을게요. 단 아저씨가 뒤에서 봐 주신대요."
+    ],
+    [
+     "reader",
+     "결정 균열 쪽을 봐 주세요. 결정이 다 한쪽으로 자란대요. 그쪽에 뭐가 있는지 알면, 사람들이 어디로 끌려갔는지도 알 수 있잖아요."
+    ],
+    [
+     "hero",
+     "물은 챙겼어요?"
+    ],
+    [
+     "reader",
+     "네. 신발도요. 두 켤레요."
+    ]
+   ]
+  },
+  "m16a_tell": {
+   "quest": "q_m16a",
+   "map": "rift_01",
+   "need": "flag:m16a_seal",
+   "at": "reader_rift",
+   "r": 7,
+   "fold": 15,
+   "set": "m16a_tell",
+   "trail": true,
+   "lines": [
+    [
+     "reader_rift",
+     "이백 단 다 내려왔어요. 하론 님한테 자랑하려고 세면서 왔는데, 백구십 단쯤에서 생각났어요. 안 계시지."
+    ],
+    [
+     "dan_rift",
+     "물 마시게."
+    ],
+    [
+     "hero",
+     "결정은 전부 봉인 쪽으로 자라요. 여섯 나라가 같이 막은 길이에요. 그 아래로는 아무도 안 지켜 준대요."
+    ],
+    [
+     "reader_rift",
+     "키난 씨 말이요, 틀린 데가 없어요. 사람들을 풀면 줄이 끊어지고, 줄이 끊어지면 십오만 명이 꺼져요."
+    ],
+    [
+     "hero",
+     "그럼 두자는 거예요?"
+    ],
+    [
+     "reader_rift",
+     "아뇨. 그냥, 틀린 데가 있었으면 좋겠는데 없다고요."
+    ]
+   ]
+  },
+  "m16c_ask": {
+   "quest": "q_m16c",
+   "map": "rift_01",
+   "need": "flag:q_m16a",
+   "at": "reader_rift",
+   "r": 7,
+   "fold": 15,
+   "set": "m16c_ask",
+   "trail": true,
+   "lines": [
+    [
+     "reader_rift",
+     "여기 결정은 소리를 담아요. 두드리면 다시 나와요. 어제 단 아저씨 코 고는 소리도 나왔어요."
+    ],
+    [
+     "dan_rift",
+     "내가 언제 코를 골았다고 그러나."
+    ],
+    [
+     "reader_rift",
+     "조사대가 한 말도 남아 있을 거예요. 둥지 아래쪽에 큰 결정이 셋 있대요. 그것만 울려 주세요."
+    ],
+    [
+     "reader_rift",
+     "일곱이 왜 못 올라왔는지, 저 말고 들어야 할 사람이 위에 있어서요."
+    ]
+   ]
+  },
+  "m16c_met": {
+   "quest": "q_m16c",
+   "map": "rift_02_f2",
+   "need": "flag:m16c_s1&flag:m16c_s2&flag:m16c_s3&!flag:m16c_captain",
+   "at": "b1",
+   "r": 26,
+   "fold": 46,
+   "set": "m16c_met",
+   "lines": [
+    [
+     "survey_chief",
+     "올라가라! 돌아보는 놈은 내가 벤다!"
+    ],
+    [
+     "hero",
+     "막내는 벌써 올라갔어요!"
+    ],
+    [
+     "survey_chief",
+     "여기서 죽는 건 우리로 끝낸다! 올라가!"
+    ]
+   ]
+  },
+  "m16c_end": {
+   "quest": "q_m16c",
+   "map": "rift_02_f2",
+   "need": "flag:m16c_captain&!flag:m16c_cut",
+   "at": "captain_down",
+   "r": 14,
+   "fold": 30,
+   "set": "m16c_end",
+   "lines": [
+    [
+     "captain_down",
+     "저 결정에서 난 건 내 목소리인데. 얼마나 지났지? 막내는 올라갔나?"
+    ],
+    [
+     "hero",
+     "올라갔어요. 지금도 살아 있고, 해마다 와서 밧줄을 갈아 매요."
+    ],
+    [
+     "captain_down",
+     "방울을 멈추면 그 애가 돌아올까 봐 멈출 수가 없었어. 살아 있으면 됐다. 이제 팔 좀 내려도 되겠군."
+    ]
+   ]
+  },
+  "m16c_jail": {
+   "quest": "q_m16c",
+   "map": "rift_02_f2",
+   "need": "flag:m16c_cut",
+   "at": "jail",
+   "r": 8,
+   "fold": 20,
+   "set": "m16c_jail",
+   "lines": [
+    [
+     "jail",
+     "어, 왜 추워졌지. 방금까지 따뜻했는데."
+    ],
+    [
+     "hero",
+     "줄마루의 자일 씨죠? 집에 가요. 아버지가 줄을 안 걷고 계세요."
+    ],
+    [
+     "jail",
+     "아버지 줄 맬 때 왼손으로 매는 거 알아요? 다들 틀렸다고 하는데, 그게 더 안 풀려요. 저만."
+    ],
+    [
+     "-",
+     "자일이 숨을 들이쉬고, 내쉬지 않는다. 이어진 줄 전체가 한 번 떨린다."
+    ]
+   ]
+  },
+  "m16c_rope": {
+   "quest": "q_m16c",
+   "map": "chain_01",
+   "need": "flag:m16c_cut",
+   "at": "rope_son",
+   "r": 8,
+   "fold": 18,
+   "set": "m16c_rope",
+   "lines": [
+    [
+     "rope_son",
+     "발부터 묶어라. 떨어지면 안 되니까."
+    ],
+    [
+     "rope_son",
+     "뭐라고 하든?"
+    ],
+    [
+     "hero",
+     "왼손으로 매는 게 더 안 풀린다고요."
+    ],
+    [
+     "rope_son",
+     "네가 끊었냐?"
+    ],
+    [
+     "hero",
+     "네. 끊으면 깨는 줄 알았어요."
+    ],
+    [
+     "rope_son",
+     "가라. 오늘은 네 얼굴 못 보겠다. 다음에 와. 오지 말라는 말은 아니야."
+    ]
+   ]
+  },
+  "m16c_bells": {
+   "quest": "q_m16c",
+   "map": "ash_01",
+   "need": "flag:m16c_rope",
+   "at": "masked",
+   "r": 6,
+   "fold": 14,
+   "set": "m16c_bells",
+   "trail": true,
+   "lines": [
+    [
+     "masked",
+     "방울 여섯 개. 대장이 다 차고 있었어?"
+    ],
+    [
+     "hero",
+     "흔들고 있었어. 멈추면 네가 돌아올까 봐."
+    ],
+    [
+     "masked",
+     "아니야. 소리가 안 났어. 내가 위에서 사흘을 들었는데 안 났다고."
+    ],
+    [
+     "hero",
+     "결정이 소리를 먹더라."
+    ],
+    [
+     "masked",
+     "해마다 어귀까지 갔어. 밧줄 갈러. 거기서 열 걸음만 더 가면 들렸겠네. 열 걸음이었네."
+    ],
+    [
+     "sera",
+     "국 식는다. 먹어라."
+    ],
+    [
+     "masked",
+     "안 먹어."
+    ],
+    [
+     "sera",
+     "그래."
+    ]
+   ]
+  },
+  "s06c_ask": {
+   "quest": "q_s06c",
+   "map": "ash_01",
+   "need": "flag:q_s06b&flag:q_m15&!flag:s06c_elda",
+   "at": "reader",
+   "r": 5,
+   "fold": 14,
+   "set": "s06c_ask",
+   "lines": [
+    [
+     "reader",
+     "균열에서 꺼진 등을 들고 걸어 다니는 사람을 봤대요. 엘다 님일 거예요. 유리는 제가 다 맞춰 놨어요."
+    ],
+    [
+     "sera",
+     "만나거든 이 말을 전해 다오. 그 애가 내려가고 이레 뒤에 딸이 여기로 찾아왔었다. 식구들이 다 살아 있었어."
+    ],
+    [
+     "sera",
+     "하론이 바로 뒤쫓아 내려갔는데, 순례단이 벌써 묻고 난 뒤였단다."
+    ],
+    [
+     "hero",
+     "왜 여태 말씀 안 하셨어요?"
+    ],
+    [
+     "sera",
+     "네가 다칠까 봐. 그리고 부끄러워서."
+    ]
+   ]
+  },
+  "s06c_met": {
+   "quest": "q_s06c",
+   "map": "rift_01",
+   "need": "flag:s06c_ask&!flag:s06c_elda",
+   "at": "s06c_elda",
+   "r": 20,
+   "fold": 38,
+   "set": "s06c_met",
+   "lines": [
+    [
+     "elda",
+     "불 있어요? 빌려줘요! 안 빌려주면 뺏을 거예요. 우리 식구들이 춥대요!"
+    ]
+   ]
+  },
+  "s06c_calm": {
+   "quest": "q_s06c",
+   "map": "rift_01",
+   "need": "flag:s06c_elda",
+   "at": "elda_calm",
+   "r": 7,
+   "fold": 18,
+   "set": "s06c_lit",
+   "lines": [
+    [
+     "elda_calm",
+     "켜졌네. 이제 보이겠다. 그럼 저 가 볼게요. 식구들이 더 밑에 있어요."
+    ],
+    [
+     "hero",
+     "거기 안 계세요. 바람길로 가셨어요. 다들 살아서요. 따님이 야영지까지 찾아왔었대요."
+    ],
+    [
+     "elda_calm",
+     "우리 애가요? 많이 컸어요?"
+    ],
+    [
+     "hero",
+     "흰머리가 났더래요."
+    ],
+    [
+     "elda_calm",
+     "그럼 여긴 처음부터 아무도 없었네요. 다행이다. 여기 추운데."
+    ],
+    [
+     "elda_calm",
+     "이거 세라 님 거예요. 늦었다고, 유리는 미안하다고 해 주세요."
+    ]
+   ]
+  },
+  "s06c_tell": {
+   "quest": "q_s06c",
+   "map": "ash_01",
+   "need": "flag:s06c_lit&!flag:q_s06c",
+   "at": "sera",
+   "r": 5,
+   "fold": 14,
+   "set": "q_s06c",
+   "lines": [
+    [
+     "hero",
+     "늦어서 미안하대요. 유리도요."
+    ],
+    [
+     "sera",
+     "뭐라고 하더냐, 거기서."
+    ],
+    [
+     "hero",
+     "다행이라고요. 거기 아무도 없어서."
+    ],
+    [
+     "sera",
+     "손자국이 남았구나. 이건 안 닦으련다."
+    ]
+   ]
+  },
+  "s17_ask": {
+   "quest": "q_s17",
+   "map": "ash_01",
+   "need": "flag:q_m15&!flag:s17_letter",
+   "at": "sister",
+   "r": 5,
+   "fold": 14,
+   "set": "s17_ask",
+   "lines": [
+    [
+     "sister",
+     "균열에도 내려가신다면서요. 오빠가 광산에서 결정 캐는 쪽으로 끌려갔어요. 편지 써 준다고 했는데 아직 안 왔고요."
+    ],
+    [
+     "freed_miner",
+     "나하고 같은 조였네. 나는 위로 불려 갔고 그 친구는 남았어. 결정 틈 어귀쯤일 걸세.",
+     "!flag:m16a_ask"
+    ],
+    [
+     "hero",
+     "내려가면 찾아볼게요."
+    ],
+    [
+     "sister",
+     "못 찾으셔도 괜찮아요. 저 밥은 잘 먹고 있어요."
+    ]
+   ]
+  },
+  "s17_letter": {
+   "quest": "q_s17",
+   "map": "rift_02",
+   "need": "flag:s17_ask&!flag:s17_letter",
+   "at": "x0",
+   "r": 7,
+   "fold": 18,
+   "set": "s17_letter",
+   "lines": [
+    [
+     "hero",
+     "편지를 쥐고 있네. 「누이에게.」 받는 데가 잿불 야영지고."
+    ],
+    [
+     "hero",
+     "아프지 않아서 더 무섭다고 썼구나. 이건 가져다줘야겠다."
+    ]
+   ]
+  },
+  "s17_show": {
+   "quest": "q_s17",
+   "map": "ash_01",
+   "need": "flag:s17_letter&!flag:q_s17",
+   "at": "sister",
+   "r": 6,
+   "fold": 14,
+   "set": "q_s17",
+   "lines": [
+    [
+     "sister",
+     "안 읽을래요. 얼굴 보니까 알겠어요."
+    ],
+    [
+     "hero",
+     "제가 갖고 있을까요?"
+    ],
+    [
+     "sister",
+     "아니요, 주세요. 읽고 싶어지면 읽을게요. 오빠는 어디 있어요? 데려올 수는 있어요?"
+    ],
+    [
+     "hero",
+     "결정 속에 있어요. 손대면 부서져요."
+    ],
+    [
+     "sister",
+     "그럼 거기 그냥 두세요. 부수지 마세요."
+    ]
+   ]
+  },
+  "s18_ask": {
+   "quest": "q_s18",
+   "map": "ash_01",
+   "need": "flag:q_m15&!flag:s18_wall",
+   "at": "sera",
+   "r": 5,
+   "fold": 14,
+   "set": "s18_ask",
+   "lines": [
+    [
+     "sera",
+     "균열 벽에 돌아가라고 새겨 놓은 걸 봤지? 그 사람이 잘 만한 불자리를 셋 만들어 뒀다더구나. 아직 쓸 수 있는지 봐 다오."
+    ],
+    [
+     "hero",
+     "누가 만든 거예요?"
+    ],
+    [
+     "sera",
+     "십 년쯤 전에 혼자 내려간 사람이야. 말려도 가겠다길래 길이나 표시해 달라고 했지. 이름은 하론이 적었을 텐데."
+    ]
+   ]
+  },
+  "s18_tell": {
+   "quest": "q_s18",
+   "map": "ash_01",
+   "need": "flag:s18_wall&!flag:q_s18",
+   "at": "bori_gate",
+   "r": 6,
+   "fold": 15,
+   "set": "q_s18",
+   "lines": [
+    [
+     "bori_gate",
+     "있어요. 「바단. 돌아올 날 모름.」 줄이 두 번 그어져 있어요. 왜 두 번인지 몰랐는데요."
+    ],
+    [
+     "hero",
+     "하론 님이 찾으러 가셨더라고요. 두 번. 벽에 적어 두셨어요."
+    ],
+    [
+     "bori_gate",
+     "멀리는 안 나간다고 하셨는데. 문 비우면 안 된다고요."
+    ],
+    [
+     "bori_gate",
+     "줄이 두 번 그어진 이름이 또 있어요. 세 번도 있고요. 이거, 다 가셨던 거네요."
+    ],
+    [
+     "bori_gate",
+     "돌아온 칸에 뭐라고 적어요? 불자리는 쓸 수 있는 거죠? 그럼 「덕분에 잠.」 이렇게 적을래요."
+    ]
+   ]
+  },
+  "s25_ask": {
+   "quest": "q_s25",
+   "map": "ash_02",
+   "need": "flag:q_m15&!flag:s25_fire",
+   "at": "arin_home",
+   "r": 7,
+   "fold": 16,
+   "set": "s25_ask",
+   "lines": [
+    [
+     "arin_home",
+     "왔어? 노르 아저씨네 지붕에 밤짐승이 둥지 틀었어. 어제는 베나 할머니네 문을 뜯더라. 빈집인 거 아나 봐."
+    ],
+    [
+     "hero",
+     "야영지로 와. 여긴 혼자 못 지켜."
+    ],
+    [
+     "arin_home",
+     "안 돼. 나 등 켤 거야. 네가 불만 붙여 줘."
+    ],
+    [
+     "hero",
+     "등마다 줄이 이어진다잖아."
+    ],
+    [
+     "arin_home",
+     "아는데, 캄캄한 데로 오라고 할 수는 없잖아. 그 사람이 만진 거 다 뜯어내고 심지를 새로 꼬면 돼."
+    ]
+   ]
+  },
+  "s25_hair": {
+   "quest": "q_s25",
+   "map": "ash_02",
+   "need": "flag:s25_wick&!flag:s25_fire",
+   "at": "arin_home",
+   "r": 9,
+   "fold": 20,
+   "set": "s25_hair",
+   "lines": [
+    [
+     "arin_home",
+     "이거 노르 아저씨 장갑인데. 이 파란 건 베나 할머니 앞치마고. 옷 기워 준다면서 하나씩 뽑아 갔던 거야."
+    ],
+    [
+     "arin_home",
+     "마흔 올은 끝이 까맣게 탔어. 내 것만 안 탔네. 내가 안 자서 그런 거야."
+    ],
+    [
+     "arin_home",
+     "새 심지는 내 머리끈으로 꼬았어. 이제 불 붙여 줘."
+    ]
+   ]
+  },
+  "s25_tell": {
+   "quest": "q_s25",
+   "map": "ash_02",
+   "need": "flag:s25_fire&!flag:q_s25",
+   "at": "arin_home",
+   "r": 9,
+   "fold": 20,
+   "set": "q_s25",
+   "lines": [
+    [
+     "hero",
+     "불이 작네."
+    ],
+    [
+     "arin_home",
+     "작아도 돼. 우물까지 오면 그다음은 다들 눈 감고도 가."
+    ],
+    [
+     "arin_home",
+     "실은 집마다 문틈에 끼워 놨어. 타무 것만 빼고. 이건 직접 주고 한 대 때릴 거야. 나 두고 갔으니까."
+    ]
+   ]
+  },
+  "m16b_ask": {
+   "quest": "q_m16b",
+   "map": "rift_01",
+   "need": "flag:q_m16c",
+   "at": "reader_rift",
+   "r": 7,
+   "fold": 15,
+   "set": "m16b_ask",
+   "trail": true,
+   "lines": [
+    [
+     "reader_rift",
+     "등이 꺼지면 그 빛은 어디로 가느냐고 학교에서 물은 적이 있어요. 다들 웃었어요. 꺼지면 없어지는 거라고요."
+    ],
+    [
+     "reader_rift",
+     "그런데 용광로 밑 균열에, 켠 사람도 없는 불빛이 잔뜩 떠 있대요. 꺼진 등의 빛이 거기 모인 것 같아요."
+    ],
+    [
+     "hero",
+     "그게 왜 중요해요?"
+    ],
+    [
+     "reader_rift",
+     "빛이 도는 거면, 한쪽에서 많이 쓸 때 다른 쪽이 모자라게 되잖아요. 제가 틀렸으면 좋겠는데, 그래서 봐 달라는 거예요."
+    ]
+   ]
+  },
+  "m16b_near": {
+   "quest": "q_m16b",
+   "map": "rift_03_f3",
+   "need": "flag:m16b_l3&!flag:m16b_boss",
+   "at": "m16b_boss",
+   "r": 30,
+   "fold": 48,
+   "set": "m16b_near",
+   "lines": [
+    [
+     "hero",
+     "불빛이 한데 엉겨서 몸이 됐네. 마을 수십 개가 저 안에 있어."
+    ]
+   ]
+  },
+  "m16b_tell": {
+   "quest": "q_m16b",
+   "map": "rift_01",
+   "need": "flag:m16b_last",
+   "at": "reader_rift",
+   "r": 7,
+   "fold": 16,
+   "set": "m16b_tell",
+   "trail": true,
+   "lines": [
+    [
+     "hero",
+     "꺼진 마을들 빛이 거기 다 있었어요. 하늬재 것도요. 놓아주니까 아래로 내려가던데요."
+    ],
+    [
+     "reader_rift",
+     "없어지는 게 아니네요. 꺼지면 내려가고, 내려간 만큼 솔렌이 버티는 거예요."
+    ],
+    [
+     "reader_rift",
+     "하론 님이 등을 부쉈을 때는 다들 살아서 깼잖아요. 자일 씨는 줄을 끊으니까 죽었고요. 위에서 껐느냐, 밑에서 끊었느냐예요."
+    ],
+    [
+     "dan_rift",
+     "갱도도 그렇네. 줄에 짐이 걸린 채로 자르면 다 죽어. 위에서 짐부터 내려야지."
+    ],
+    [
+     "reader_rift",
+     "여기서는 짐이 뭐예요?"
+    ],
+    [
+     "hero",
+     "등불이요. 위에 켜 놓은 거 전부."
+    ]
+   ]
+  },
+  "m16d_ask": {
+   "quest": "q_m16d",
+   "map": "ash_01",
+   "need": "flag:q_m16b&flag:later:q_m16b",
+   "at": "reader",
+   "r": 6,
+   "fold": 14,
+   "set": "m16d_ask",
+   "trail": true,
+   "lines": [
+    [
+     "reader",
+     "잔광 도시 큰 등이 요즘 안 깜빡인대요. 이레째래요. 석 달을 깜빡이던 게요."
+    ],
+    [
+     "hero",
+     "늦불하고 푸른숨이 비고 나서네요."
+    ],
+    [
+     "reader",
+     "네. 날짜가 맞아요. 헤온 씨는 솔직한 분이니까, 물어보면 말해 주실 거예요. 물어보기 싫지만요."
+    ]
+   ]
+  },
+  "m16d_city": {
+   "quest": "q_m16d",
+   "map": "glim_02",
+   "need": "flag:m16d_ask",
+   "at": "heon_seat",
+   "r": 8,
+   "fold": 18,
+   "set": "m16d_city",
+   "lines": [
+    [
+     "heon_seat",
+     "앉으라는 말은 못 하겠군. 묻고 싶은 게 있겠지."
+    ],
+    [
+     "hero",
+     "늦불 마흔 명, 푸른숨 백일흔 명이에요. 들으셨어요?"
+    ],
+    [
+     "heon_seat",
+     "저 사람한테 직접 들었다. 숨기지 않더군. 그날 뒤로 등이 한 번도 안 깜빡였어. 관 옆에서 앓던 아이가 살았고."
+    ],
+    [
+     "kinan_city",
+     "지금 오백예순아홉 명이에요. 육백서른한 명이 모자라요. 이 도시 분들은 안 데려가기로 했어요."
+    ],
+    [
+     "hero",
+     "그 말을 믿어요?"
+    ],
+    [
+     "heon_seat",
+     "믿고 싶다. 육천 명이 저 등 밑에서 산다. 네가 여기 앉아서 올려다보고, 끄자고 말해 봐라."
+    ],
+    [
+     "kinan_city",
+     "저도 한 번은 불쌍하다고 줄을 끊었어요. 한 줄이요. 하루 만에 백만이 죽었어요. 그러니까 저한테 불쌍하다는 말은 하지 마세요."
+    ]
+   ]
+  },
+  "m16d_gate": {
+   "quest": "q_m16d",
+   "map": "glim_02",
+   "need": "flag:m16d_city",
+   "at": "kas_door",
+   "r": 8,
+   "fold": 18,
+   "set": "m16d_gate",
+   "lines": [
+    [
+     "kas_door",
+     "헤온이 거리마다 다니면서 다 말했어. 저 사람이 무슨 짓을 했는지, 등이 왜 멀쩡한지. 그러고 손을 들어 보라더라."
+    ],
+    [
+     "hero",
+     "그래서?"
+    ],
+    [
+     "kas_door",
+     "사백 명 빼고 다 들었어. 끄지 말자고. 나는 사백 명 쪽이고."
+    ],
+    [
+     "heon_seat",
+     "밤마다 우물에 창살을 내리겠다. 너를 막으려는 게 아니다. 네가 저 사람을 여기서 베면 그날 밤 도시가 어떻게 되는지, 나는 봤으니까."
+    ],
+    [
+     "kas_door",
+     "나 문지기 그만둘래. 같이 가겠다는 사람들 데리고 먼저 올라갈게. 야영지에 자리 있지?"
+    ]
+   ]
+  },
+  "m16d_kas": {
+   "quest": "q_m16d",
+   "map": "ash_01",
+   "need": "flag:m16d_well&!flag:m16d_queen",
+   "at": "kas_well",
+   "r": 9,
+   "fold": 22,
+   "set": "m16d_kas",
+   "lines": [
+    [
+     "kas_well",
+     "등 안 켜진 길로 왔더니 다 따라붙었어. 고마워. 애들은 안 다쳤어."
+    ],
+    [
+     "hero",
+     "북문에 보리라고 있어. 이름 대고 밥부터 먹어."
+    ]
+   ]
+  },
+  "m16d_queen": {
+   "quest": "q_m16d",
+   "map": "hanui_hold",
+   "need": "flag:m16d_well",
+   "at": "reine",
+   "r": 9,
+   "fold": 20,
+   "set": "m16d_queen",
+   "lines": [
+    [
+     "hero",
+     "장부 두 권을 가져왔습니다. 등탑령이 큰 등을 열한 개 켠 해가, 하늬재가 꺼진 해입니다."
+    ],
+    [
+     "reine",
+     "우리 등지기가 그해에 목을 매었소. 제 잘못으로 꺼진 줄 알고. 소담이라는 이름이오."
+    ],
+    [
+     "oda_book",
+     "그 줄은 비어 있습니다. 본인이 빼 달라고 적어 두었습니다."
+    ],
+    [
+     "reine",
+     "등을 끄면 끌려간 사람들이 돌아오오?"
+    ],
+    [
+     "hero",
+     "돌아올 수도 있습니다. 확실하지는 않습니다."
+    ],
+    [
+     "reine",
+     "세 해 전에 성문을 닫으라 명한 것은 나요. 밖에 백성 삼백이 있는 줄 알고 있었소. 그날도 다들 확실하지 않다고만 하였지."
+    ],
+    [
+     "kael_hall",
+     "전하, 그 문은 제가 닫았습니다."
+    ],
+    [
+     "reine",
+     "카엘. 빗장을 누가 걸었는지 묻는 것이 아니다. 사람들을 모아라. 이번에는 내가 먼저 말하고, 그다음에 묻겠다."
+    ]
+   ]
+  },
+  "m16d_sera": {
+   "quest": "q_m16d",
+   "map": "ash_01",
+   "need": "flag:m16d_queen",
+   "at": "sera",
+   "r": 7,
+   "fold": 16,
+   "set": "m16d_sera",
+   "trail": true,
+   "lines": [
+    [
+     "hero",
+     "헤온은 키난을 받아들였어요. 도시 사람들도 다 듣고 골랐고요."
+    ],
+    [
+     "sera",
+     "왕들도 그랬단다. 나쁜 사람은 하나도 없었어."
+    ],
+    [
+     "hero",
+     "그 사람들이 틀린 거예요?"
+    ],
+    [
+     "sera",
+     "그걸 여태 생각하는 중이다. 등을 이백 해 넘게 닦으면서 꺼 볼 생각은 못 했구나. 하나쯤 꺼도 되는지, 그것도 몰라."
+    ]
+   ]
+  },
+  "m17_ask": {
+   "quest": "q_m17",
+   "map": "ash_01",
+   "need": "flag:q_m16d",
+   "at": "masked",
+   "r": 6,
+   "fold": 14,
+   "set": "m17_ask",
+   "trail": true,
+   "lines": [
+    [
+     "masked",
+     "봉인까지 가는 길 알려 줄게. 이번에는 값 안 받아. 물길 끝 물목에서 울리는 균열로 내려가면 돼. 나도 갈 거야."
+    ],
+    [
+     "hero",
+     "균열 어귀에서 한 발도 못 들어간다더니."
+    ],
+    [
+     "masked",
+     "그러니까 가 보려고. 방울 여덟 개 다 찼어. 저 밑에 자는 사람들이 꿈에서라도 들으면, 누가 오나 보다 할 거 아니야."
+    ],
+    [
+     "masked",
+     "키난도 그 길로 다녀. 왕들 모시고 내려갈 때 뒤에 하나가 더 있었거든. 발소리가 안 나서 나중에 알았어."
+    ]
+   ]
+  },
+  "m17_ten": {
+   "quest": "q_m17",
+   "map": "rift_04",
+   "need": "flag:m17_g1",
+   "at": "masked_bell",
+   "r": 8,
+   "fold": 20,
+   "set": "m17_ten",
+   "lines": [
+    [
+     "masked_bell",
+     "봐. 여기가 내가 돌아선 데야. 내 발자국이 아직 있네. 올라간 쪽은 보폭이 이만해. 뛰어서 그래."
+    ],
+    [
+     "hero",
+     "여기 있어. 나 혼자 갔다 올게."
+    ],
+    [
+     "masked_bell",
+     "아니, 열 걸음만 더 갈게. 하나, 둘. 세지 마. 내가 셀 거야."
+    ],
+    [
+     "masked_bell",
+     "열. 됐다. 이제 진짜 못 가. 여기서 흔들고 있을게. 안 멈출 테니까 소리 듣고 와."
+    ]
+   ]
+  },
+  "m17_near": {
+   "quest": "q_m17",
+   "map": "rift_04_f3",
+   "need": "flag:m17_ten&!flag:m17_swarm",
+   "at": "m17_swarm",
+   "r": 30,
+   "fold": 50,
+   "set": "m17_near",
+   "lines": [
+    [
+     "hero",
+     "봉인에서 새는 빛을 빨아 먹고 있어. 저만큼 어디서 등이 꺼졌겠네."
+    ]
+   ]
+  },
+  "m17_sleep": {
+   "quest": "q_m17",
+   "map": "seal_01",
+   "need": "flag:m17_cut",
+   "at": "tamu_sleep",
+   "r": 10,
+   "fold": 22,
+   "set": "m17_sleep",
+   "lines": [
+    [
+     "hero",
+     "타무. 노르 아저씨. 베나 할머니. 여기 다 있었네."
+    ],
+    [
+     "tamu_sleep",
+     "아버지, 바람 드는 쪽부터요."
+    ],
+    [
+     "hero",
+     "숨은 쉬어. 전부 같은 박자로."
+    ],
+    [
+     "hero",
+     "지금 끊으면 자일 씨처럼 된다. 위에서 먼저 꺼야 해."
+    ]
+   ]
+  },
+  "m17_tell": {
+   "quest": "q_m17",
+   "map": "rift_04",
+   "need": "flag:m17_gate",
+   "at": "masked_bell",
+   "r": 8,
+   "fold": 20,
+   "set": "m17_tell",
+   "lines": [
+    [
+     "masked_bell",
+     "왔다! 나 너 오는 거 보고 진짜 안심했어. 내가 등 들고 누굴 기다린 건 처음이거든."
+    ],
+    [
+     "hero",
+     "봉인이 따뜻하더라."
+    ],
+    [
+     "masked_bell",
+     "그래? 나는 무서워서 손도 못 대 봤는데. 차가운 줄만 알았어. 다음에는 나도 만져 볼래."
+    ]
+   ]
+  },
+  "m18_ask": {
+   "quest": "q_m18",
+   "map": "ash_01",
+   "need": "flag:q_m17&flag:later:q_m17",
+   "at": "sera",
+   "r": 7,
+   "fold": 15,
+   "set": "m18_ask",
+   "trail": true,
+   "lines": [
+    [
+     "sera",
+     "사람들을 불렀다. 여기저기서 오는 중이야. 그 전에 부탁 하나 하자. 저기 걸린 등 셋을 꺼 다오."
+    ],
+    [
+     "hero",
+     "꺼도 돼요?"
+    ],
+    [
+     "sera",
+     "나도 모른다. 그러니 오늘 밤에 꺼 보자는 거다. 횃불 하나로 되는지."
+    ]
+   ]
+  },
+  "m18_sera": {
+   "quest": "q_m18",
+   "map": "ash_01",
+   "need": "flag:m18_dark",
+   "at": "sera",
+   "r": 9,
+   "fold": 20,
+   "set": "m18_sera",
+   "lines": [
+    [
+     "sera",
+     "나는 약속을 하나 했다. 누가 물으면 모른다고 하기로. 어기면 이 불이 꺼진다고 했어. 그러니 다들 겉옷부터 입어라."
+    ],
+    [
+     "sera",
+     "해는 죽지 않았다. 묶여서 저 밑에 있어. 왕 여섯이 그걸 알고 하룻밤을 싸웠다. 풀면 사람들이 굶고, 두면 저분이 죽고."
+    ],
+    [
+     "sera",
+     "그래서 안 정했다. 안 적고, 모르는 걸로 했어. 나는 거기서 차를 따랐단다. 다섯 번 따르면서 한 번도 입을 안 열었고."
+    ],
+    [
+     "-",
+     "횃불이 낮아진다. 더 낮아지다가, 작은 채로 계속 탄다."
+    ],
+    [
+     "sera",
+     "안 꺼지네. 안 꺼지는 거였어. 그럼 하론한테 말할 수 있었잖니. 등 고치는 사람 조심하라고, 그 한마디를."
+    ],
+    [
+     "reader",
+     "처음부터 말씀해 주세요. 빼지 말고요. 제가 적을게요. 이름부터요."
+    ]
+   ]
+  },
+  "m18_rope": {
+   "quest": "q_m18",
+   "map": "ash_01",
+   "need": "flag:m18_sera",
+   "at": "rope_camp",
+   "r": 8,
+   "fold": 20,
+   "set": "m18_rope",
+   "lines": [
+    [
+     "rope_camp",
+     "그래서. 우리 애는 왜 죽었는데."
+    ],
+    [
+     "hero",
+     "제가 끊었어요. 위에 등이 켜진 채로 끊으면 죽는 줄 몰랐어요. 위에서 먼저 다 꺼야 해요."
+    ],
+    [
+     "rope_camp",
+     "다 끄면 사는 거 맞아? 이번에는 확실해?"
+    ],
+    [
+     "hero",
+     "확실하지 않아요."
+    ],
+    [
+     "rope_camp",
+     "오백 명 넘게 업고 올라오려면 줄이 모자랄 거다. 우리 마을 것 다 가져올게. 매듭은 내가 봐."
+    ],
+    [
+     "bori_gate",
+     "저도 갈게요. 그날 밤에 꿈이 진짜 따뜻했거든요. 안 깨고 싶을 거예요, 다들. 그래도 깨워 주셔서 좋았어요."
+    ]
+   ]
+  },
+  "m18_gear": {
+   "quest": "q_m18",
+   "map": "ash_01",
+   "need": "flag:m18_rope",
+   "at": "durgan",
+   "r": 7,
+   "fold": 16,
+   "set": "m18_gear",
+   "trail": true,
+   "lines": [
+    [
+     "durgan",
+     "등을 다 끄면 화덕도 끈다는 거지? 그럼 오늘 밤에 다 해 놔야겠네. 뭘 봐. 무기 내놔."
+    ],
+    [
+     "hero",
+     "어느 나라까지 끈대요?"
+    ],
+    [
+     "durgan",
+     "물어보는 중이래. 세라가 시키지는 말라더라. 왕들이 안 한 게 그거라고. 물어보는 거."
+    ]
+   ]
+  },
+  "m19_ask": {
+   "quest": "q_m19",
+   "map": "ash_01",
+   "need": "flag:q_m18&flag:later:q_m18",
+   "at": "bori_gate",
+   "r": 7,
+   "fold": 15,
+   "set": "m19_ask",
+   "trail": true,
+   "lines": [
+    [
+     "bori_gate",
+     "답 다 왔어요. 하늬재는 끈대요. 여왕님이 먼저 물어보셨대요. 해마루도 끄고, 바람길은 노새 등까지 끈다고 하벨 씨가 적어 보냈어요."
+    ],
+    [
+     "hero",
+     "잔광 도시는요?"
+    ],
+    [
+     "bori_gate",
+     "아직이요. 칸은 비워 뒀어요."
+    ],
+    [
+     "sera",
+     "이제 이 불 차례구나. 네가 꺼 다오. 제일 많이 먹인 사람이니까. 이게 꺼지면 오늘 밤에는 너를 못 데려온다."
+    ],
+    [
+     "hero",
+     "하론 님도 그러셨죠. 알아요."
+    ]
+   ]
+  },
+  "m19_out": {
+   "quest": "q_m19",
+   "map": "ash_01",
+   "need": "flag:m19_fire",
+   "at": "bori_gate",
+   "r": 7,
+   "fold": 15,
+   "set": "m19_out",
+   "lines": [
+    [
+     "bori_gate",
+     "나가는 사람, 이름 대세요."
+    ],
+    [
+     "hero",
+     "다녀와서 말할게요."
+    ],
+    [
+     "bori_gate",
+     "네. 비워 둘게요."
+    ]
+   ]
+  },
+  "m19_gate": {
+   "quest": "q_m19",
+   "map": "seal_01",
+   "need": "flag:m19_out&!flag:m19_warden",
+   "at": "m19_warden",
+   "r": 28,
+   "fold": 48,
+   "set": "m19_gate",
+   "lines": [
+    [
+     "gate_warden",
+     "멈추시오. 여섯 나라의 빛을 보이시오. 없으면 여기서 죽이겠소. 앞서 온 자들도 그리하였소."
+    ],
+    [
+     "hero",
+     "다섯 나라가 껐다. 여기 다 있어."
+    ],
+    [
+     "gate_warden",
+     "하나가 모자라오. 들일 수 없소."
+    ]
+   ]
+  },
+  "m19_met": {
+   "quest": "q_m19",
+   "map": "seal_01",
+   "need": "flag:m19_warden&!flag:m19_kinan",
+   "at": "m19_kinan",
+   "r": 30,
+   "fold": 50,
+   "set": "m19_met",
+   "lines": [
+    [
+     "kinan_rope",
+     "다섯 나라가 껐네요. 줄이 헐거워졌어요. 지금 제가 놓으면 저 밑의 분이 떨어집니다. 그러니까 저는 못 놓아요."
+    ],
+    [
+     "hero",
+     "다 껐는데 아직 아무도 안 죽었어."
+    ],
+    [
+     "kinan_rope",
+     "하룻밤은요! 이틀이면요? 백 일이면요? 저는 그다음을 봤어요. 당신은 못 봤잖아요!"
+    ]
+   ]
+  },
+  "m19_loose": {
+   "quest": "q_m19",
+   "map": "seal_01",
+   "need": "flag:m19_kinan",
+   "at": "kinan_down",
+   "r": 8,
+   "fold": 22,
+   "set": "m19_loose",
+   "lines": [
+    [
+     "kinan_down",
+     "도시 하나가 아직 켜져 있어요. 그거 하나면 버팁니다. 헤온 씨는 안 꺼요. 저하고 같은 걸 본 사람이라서."
+    ],
+    [
+     "-",
+     "먼 데서 관을 두드리는 소리가 난다. 세 번, 쉬고, 세 번. 다른 데서 누가 따라 두드린다. 손목의 줄이 전부 헐거워진다."
+    ],
+    [
+     "kinan_down",
+     "껐네. 그 사람이 껐어. 세지 마세요. 세지 마."
+    ]
+   ]
+  },
+  "m19_wake": {
+   "quest": "q_m19",
+   "map": "seal_01",
+   "need": "flag:m19_rope",
+   "at": "kinan_down",
+   "r": 9,
+   "fold": 24,
+   "set": "m19_wake",
+   "lines": [
+    [
+     "tamu_up",
+     "어, 여기 어디예요? 아린 누나는요?"
+    ],
+    [
+     "kinan_down",
+     "몇 명 깼어요?"
+    ],
+    [
+     "hero",
+     "다."
+    ],
+    [
+     "kinan_down",
+     "다요? 전부요? 숨은 쉬어요? 혼자서요?"
+    ],
+    [
+     "hero",
+     "직접 봐."
+    ],
+    [
+     "kinan_down",
+     "꺼 볼 생각을 못 했어요. 팔백 년 동안 고치기만 해서."
+    ],
+    [
+     "bena_wake",
+     "젊은이, 손이 왜 이렇게 차. 이거 덮어요. 내 어깨에 걸려 있던데."
+    ],
+    [
+     "kinan_down",
+     "저 그거, 받으면 안 되는데."
+    ]
+   ]
+  },
+  "m19_home": {
+   "quest": "q_m19",
+   "map": "ash_01",
+   "need": "flag:m19_open",
+   "at": "bori_gate",
+   "r": 8,
+   "fold": 18,
+   "set": "m19_home",
+   "trail": true,
+   "lines": [
+    [
+     "arin_back",
+     "타무 너, 나 두고 갔지. 한 대 맞고, 이리 와. 한 대 더 맞고."
+    ],
+    [
+     "kas_camp",
+     "헤온이 껐어. 애 하나가 줄넘기하다 말고 문으로 걸어가더래. 그거 보고 관을 잠갔대. 왼쪽부터."
+    ],
+    [
+     "bori_gate",
+     "이거 보세요. 하론 님 글씨예요. 「이름 안 댐. 초소 길 등 켬. 밥 두 그릇 먹음. 돌아올 때까지 문 안 잠글 것.」"
+    ],
+    [
+     "bori_gate",
+     "이제 이름 적어도 돼요?"
+    ],
+    [
+     "-",
+     "붓을 받아 이름을 적었다. 보리는 고개를 돌려 준다."
+    ],
+    [
+     "hero",
+     "불부터 다시 켜요. 하나만."
+    ],
+    [
+     "sera",
+     "그래. 하나만."
+    ]
+   ]
+  },
+  "s10c_ask": {
+   "quest": "q_s10c",
+   "map": "ash_01",
+   "need": "flag:q_m17&!flag:s10c_list",
+   "at": "masked",
+   "r": 5,
+   "fold": 14,
+   "set": "s10c_ask",
+   "lines": [
+    [
+     "masked",
+     "울리는 균열에 짐을 하나 두고 왔거든. 올라올 때 무거워서 버렸어. 거기 조사대 명단이 있는데, 가져다줄 수 있어?"
+    ],
+    [
+     "hero",
+     "직접 보기 싫다고 하지 않았어?"
+    ],
+    [
+     "masked",
+     "무서웠지. 대장이 나를 뭐라고 적었을지 몰라서. 혼자 도망쳤다고 적혀 있으면 어떡해. 그런데 이제는 봐도 될 것 같아."
+    ]
+   ]
+  },
+  "s10c_tell": {
+   "quest": "q_s10c",
+   "map": "ash_01",
+   "need": "flag:s10c_list&!flag:q_s10c",
+   "at": "masked",
+   "r": 5,
+   "fold": 14,
+   "set": "q_s10c",
+   "lines": [
+    [
+     "masked",
+     "안 돌아왔다고 적은 게, 나 숨겨 주려고 그런 거였어? 나는 그것도 모르고 왕들한테 바로 가서 다 말했네."
+    ],
+    [
+     "sera",
+     "네가 말해 줘서 솔렌이 산 걸 알았지. 대장도 그걸 바랐을 게다."
+    ],
+    [
+     "masked",
+     "세라, 나 얼굴 좀 봐 줘. 약속하고 나서 한 살도 안 먹었어. 이상해 보일까 봐 계속 쓰고 다닌 거야."
+    ],
+    [
+     "sera",
+     "하나도 안 이상하다. 그냥 스물셋이구나. 밥 좀 더 먹어야겠다."
+    ],
+    [
+     "masked",
+     "「돌아오지 않음」은 지울래. 옆에 「다녀왔음」이라고 쓸 거야."
+    ]
+   ]
+  },
+  "s19_ask": {
+   "quest": "q_s19",
+   "map": "ash_01",
+   "need": "flag:q_m16b&!flag:s19_fire",
+   "at": "oldwatch",
+   "r": 5,
+   "fold": 14,
+   "set": "s19_ask",
+   "lines": [
+    [
+     "oldwatch",
+     "얼굴 허연 놈들이 우리 밤번 셋을 끌고 내려갔어. 하론이 장부에도 그렇게 적었고. 보이면 좀 베어 줘."
+    ],
+    [
+     "masked",
+     "먼저 치지 마. 끌고 간 게 아니야. 쓰러진 사람을 불 옆으로 옮긴 거야. 나도 그렇게 살았어."
+    ],
+    [
+     "oldwatch",
+     "그럼 셋은 어떻게 됐는데."
+    ],
+    [
+     "masked",
+     "그건 나도 몰라. 걔네 불이 꺼져 갈 거야. 네 빛을 조금만 나눠 주고, 가서 보고 와."
+    ]
+   ]
+  },
+  "s19_met": {
+   "quest": "q_s19",
+   "map": "rift_03_f2",
+   "need": "flag:s19_ask&!flag:s19_fire",
+   "at": "s19_fire",
+   "r": 10,
+   "fold": 24,
+   "set": "s19_met",
+   "lines": [
+    [
+     "hero",
+     "안 덤비네. 팔만 벌리고 있어. 뒤에 작은 애들이 있구나."
+    ]
+   ]
+  },
+  "s19_tell": {
+   "quest": "q_s19",
+   "map": "ash_01",
+   "need": "flag:s19_three&!flag:q_s19",
+   "at": "oldwatch",
+   "r": 5,
+   "fold": 14,
+   "set": "q_s19",
+   "lines": [
+    [
+     "hero",
+     "세 분 다 돌아가셨어요. 나란히 눕혀 놨더라고요. 가슴에 룬 돌도 하나씩 얹고요."
+    ],
+    [
+     "oldwatch",
+     "그 돌, 걔네한테는 귀한 거라며."
+    ],
+    [
+     "masked",
+     "응. 불 다음으로 귀해. 죽은 자기네한테도 하나씩만 줘."
+    ],
+    [
+     "oldwatch",
+     "장부에 끌려갔다고 적혔는데, 보리한테 고쳐 달라고 해야겠군. 집에는 내가 가서 말하지. 셋 다 내 밑에 있던 애들이야."
+    ]
+   ]
+  },
+  "s20_ask": {
+   "quest": "q_s20",
+   "map": "ash_01",
+   "need": "flag:q_m17&!flag:q_s20",
+   "at": "reader",
+   "r": 5,
+   "fold": 14,
+   "set": "s20_ask",
+   "lines": [
+    [
+     "reader",
+     "봉인에 못이 여섯 개 박혀 있잖아요. 나라마다 하나씩 박은 거라 표시가 새겨져 있을 거예요. 본떠다 주실 수 있어요?"
+    ],
+    [
+     "reader",
+     "없어진 나라 중에 둘은 이름도 안 남았어요. 거기 살던 사람들 자손이 어딘가 있을 텐데, 뭐라고 물어봐야 할지를 몰라서요."
+    ]
+   ]
+  },
+  "s20_tell": {
+   "quest": "q_s20",
+   "map": "ash_01",
+   "need": "flag:s20_n1&flag:s20_n2&flag:s20_n3&flag:s20_n4&flag:s20_n5&flag:s20_n6&!flag:q_s20",
+   "at": "reader",
+   "r": 5,
+   "fold": 14,
+   "set": "q_s20",
+   "lines": [
+    [
+     "reader",
+     "성벽은 성채령, 갈라진 길은 바람길, 등탑은 등탑령이에요. 왕관은 바르곤 왕의 깊은골이겠죠. 물결하고 이삭은 모르겠어요."
+    ],
+    [
+     "sera",
+     "물결은 소금내란다. 바닷가 나라였는데 사람들이 노래를 잘했어. 이삭은 해뜬벌이야. 거기 빵이 그렇게 맛있었다."
+    ],
+    [
+     "reader",
+     "무슨 빵이었어요? 저 그런 것도 다 적고 싶어요."
+    ],
+    [
+     "sera",
+     "그런 것도 적니? 앉아 봐라. 겉은 딱딱한데 안에는 말린 과일이 들었어. 추수 때만 구웠단다."
+    ]
+   ]
+  },
+  "s26_ask": {
+   "quest": "q_s26",
+   "map": "hanui_hold",
+   "need": "flag:later:q_m16d&flag:later:q_s23&!flag:s26_sound",
+   "at": "oda",
+   "r": 6,
+   "fold": 15,
+   "set": "s26_ask",
+   "lines": [
+    [
+     "oda",
+     "이 빈 줄이 등지기 소담의 자리입니다. 유서에 제 이름을 빼 달라 하여 제가 뺐습니다. 등이 꺼진 것이 그 사람 탓이 아닌데도요."
+    ],
+    [
+     "oda",
+     "도로 적으려니 어머니 되시는 분이 허락을 안 하십니다. 살림터 끝 집에 혼자 사시는데, 전하께서 세 번 가셨어도 문을 안 여셨습니다."
+    ],
+    [
+     "hero",
+     "꺼진 등의 빛에는 그날 저녁 소리가 남아 있었습니다. 하늬재 것도 봤습니다."
+    ],
+    [
+     "oda",
+     "그 자리에는 선왕과 소담 둘뿐이었습니다. 그럼 그때 하신 말씀이 남아 있겠군요. 이 결정을 가져가십시오. 소리를 담습니다."
+    ]
+   ]
+  },
+  "s26_hear": {
+   "quest": "q_s26",
+   "map": "rift_03_f3",
+   "need": "flag:s26_sound&!flag:q_s26",
+   "at": "s26_sound",
+   "r": 12,
+   "fold": 26,
+   "set": "s26_hear",
+   "lines": [
+    [
+     "sodam",
+     "기름 됐고, 심지 됐고. 전하, 들어가 주무세요. 오늘은 제가 볼게요."
+    ],
+    [
+     "old_king",
+     "조금만 더 있다 가마. 여기가 따뜻해서."
+    ],
+    [
+     "sodam",
+     "어, 왜 이래. 전하, 불이 작아져요. 기름은 가득한데! 제가 뭘 잘못했어요?"
+    ],
+    [
+     "old_king",
+     "네 탓이 아니야. 내가 잡고 있는데도 가지 않니. 날이 바뀌면 백성들 앞에서 말하마. 꼭 말하마."
+    ],
+    [
+     "hero",
+     "그 밤에 돌아가셨지. 말해 주기로 한 분이."
+    ]
+   ]
+  },
+  "s26_tell": {
+   "quest": "q_s26",
+   "map": "hanui_hold",
+   "need": "flag:s26_sound&!flag:q_s26",
+   "at": "sodam_mother",
+   "r": 7,
+   "fold": 18,
+   "set": "q_s26",
+   "lines": [
+    [
+     "-",
+     "결정을 두드리자 소담의 목소리가 나온다. 끝까지 아무도 움직이지 않는다."
+    ],
+    [
+     "sodam_mother",
+     "한 번 더요."
+    ],
+    [
+     "sodam_mother",
+     "우리 애가 저렇게 말해요. 됐고, 됐고, 하면서. 세 해 동안 저 목소리가 생각이 안 나서."
+    ],
+    [
+     "reine_door",
+     "아버지가 약속하신 것을 내가 몰랐소. 그대 아들이 열흘을 기다렸는데 아무도 말해 주지 않았소. 내가 물었어야 했소."
+    ],
+    [
+     "sodam_mother",
+     "열흘 동안 밥을 안 먹더라고요. 제가 뭐라고 했는지 아세요? 뭘 잘못했는지 잘 생각해 보라고 했어요. 제가요."
+    ],
+    [
+     "sodam_mother",
+     "이름은 제가 가서 적을게요. 글씨는 모르는데, 그래도 제가 적을게요."
+    ]
+   ]
   }
  },
  "favors": [
@@ -3632,7 +12072,8 @@
     }
    ],
    "last": "타무에게 나무패 전하기",
-   "map": "ash_02"
+   "map": "ash_02",
+   "need": "!flag:m14_arin"
   },
   {
    "flag": "q_s21",
@@ -3679,7 +12120,7 @@
    "title": "무너지지 않는다던 성벽",
    "giver": "gatekeeper",
    "end": "gatekeeper",
-   "need": "flag:q_m02b",
+   "need": "flag:q_m02b&!flag:m14_arin",
    "open": "s08_ask",
    "steps": [
     {
@@ -3933,6 +12374,330 @@
    "map": "bulwark_01"
   },
   {
+   "flag": "q_s27",
+   "title": "안 밝은 날",
+   "giver": "dove_home",
+   "end": "dove_home",
+   "need": "flag:q_m05a",
+   "open": "s27_ask",
+   "steps": [
+    {
+     "done": "flag:s27_c1",
+     "text": "첫째 결정에 덮개 씌우기",
+     "map": "wood_01",
+     "target": "cover_crystal_1"
+    },
+    {
+     "done": "flag:s27_c2",
+     "text": "둘째 결정에 덮개 씌우기",
+     "map": "wood_01",
+     "target": "cover_crystal_2"
+    },
+    {
+     "done": "flag:s27_c3",
+     "text": "셋째 결정에 덮개 씌우기",
+     "map": "wood_01",
+     "target": "cover_crystal_3"
+    },
+    {
+     "done": "flag:s27_stag",
+     "text": "뿔에 불이 든 사슴 쓰러뜨리기",
+     "map": "wood_01",
+     "target": "s27_stag"
+    }
+   ],
+   "last": "도브에게 돌아가기",
+   "map": "wood_01"
+  },
+  {
+   "flag": "q_s28",
+   "title": "잘린 줄",
+   "giver": "rope_wait",
+   "end": "rope_hang",
+   "need": "flag:later:q_m05c",
+   "open": "s28_ask",
+   "steps": [
+    {
+     "done": "flag:s28_saw",
+     "text": "남쪽 벼랑의 끊긴 줄 보기",
+     "map": "chain_01",
+     "target": "s28_saw"
+    },
+    {
+     "done": "flag:s28_show",
+     "text": "주운 톱을 줄지기에게 보이기",
+     "map": "chain_01",
+     "target": "rope_wait"
+    },
+    {
+     "done": "flag:s28_hang",
+     "text": "남쪽 벼랑으로 가기",
+     "map": "chain_01",
+     "target": "rope_hang"
+    },
+    {
+     "done": "flag:s28_rope",
+     "text": "줄을 다 감을 때까지 지키기",
+     "map": "chain_01",
+     "target": "s28_winch"
+    }
+   ],
+   "last": "줄지기와 이야기하기",
+   "map": "chain_01"
+  },
+  {
+   "flag": "q_s29",
+   "title": "쿵, 쿵, 쉬고, 쿵",
+   "giver": "rian_home",
+   "end": "rian_home",
+   "need": "flag:later:q_m05c",
+   "open": "s29_ask",
+   "steps": [
+    {
+     "done": "flag:s29_cell",
+     "text": "쇠 두드리는 소리 따라가기",
+     "map": "chain_05",
+     "target": "song_cell"
+    },
+    {
+     "done": "flag:s29_band",
+     "text": "숨 재는 방의 약탈단 물리치기",
+     "map": "chain_05",
+     "target": "breath_room"
+    },
+    {
+     "done": "flag:s29_rune",
+     "text": "잠재우는 룬 부수기",
+     "map": "chain_05",
+     "target": "s29_rune"
+    },
+    {
+     "done": "flag:s29_wake",
+     "text": "감방으로 돌아가기",
+     "map": "chain_05",
+     "target": "song_cell"
+    }
+   ],
+   "last": "리안에게 돌아가기",
+   "map": "ash_01"
+  },
+  {
+   "flag": "q_s23",
+   "title": "불을 맡은 사람",
+   "giver": "reine",
+   "end": "reine_tower",
+   "need": "flag:q_m05e",
+   "open": "s23_ask",
+   "steps": [
+    {
+     "done": "flag:s23_store",
+     "text": "공물 창고 되찾기",
+     "map": "hama_03",
+     "target": "s23_store"
+    },
+    {
+     "done": "flag:s23_bowl",
+     "text": "창고에서 불씨 찾기",
+     "map": "hama_03",
+     "target": "s23_bowl"
+    },
+    {
+     "done": "flag:s23_wick",
+     "text": "레이네에게 불씨 주기",
+     "map": "hanui_hold",
+     "target": "reine_tower"
+    },
+    {
+     "done": "flag:hanui_tower",
+     "text": "하늬재의 큰 등 켜기",
+     "map": "hanui_hold",
+     "target": "s23_fire"
+    }
+   ],
+   "last": "레이네와 이야기하기",
+   "map": "hanui_hold"
+  },
+  {
+   "flag": "q_l05",
+   "title": "남쪽으로 간 사람들",
+   "giver": "ern_south",
+   "end": "ern_south",
+   "need": "flag:q_m05e&flag:q_l04",
+   "open": "l05_ask",
+   "steps": [
+    {
+     "done": "flag:l05_sacks",
+     "text": "골목의 자루 살피기",
+     "map": "hama_03",
+     "target": "l05_sacks"
+    },
+    {
+     "done": "flag:l05_men",
+     "text": "수레를 막은 병사 물리치기",
+     "map": "hama_03",
+     "target": "l05_men"
+    },
+    {
+     "done": "flag:l05_dagan",
+     "text": "수레 끌던 남자 만나기",
+     "map": "hama_03",
+     "target": "dagan"
+    }
+   ],
+   "last": "에른에게 돌아가기",
+   "map": "hama_03"
+  },
+  {
+   "flag": "q_s30",
+   "title": "노를 젓던 사람",
+   "giver": "pilgrim_elder",
+   "end": "pilgrim_elder",
+   "need": "flag:q_m05e",
+   "open": "s30_ask",
+   "steps": [
+    {
+     "done": "flag:s30_band",
+     "text": "물가의 순찰 쓰러뜨리기",
+     "map": "hama_08",
+     "target": "s30_band"
+    },
+    {
+     "done": "flag:s30_o1&flag:s30_o2&flag:s30_o3&flag:s30_o4",
+     "text": "노 넷에서 이름 읽기",
+     "map": "hama_08",
+     "target": "s30_o1"
+    }
+   ],
+   "last": "늙은 순례자에게 가기",
+   "map": "hama_01"
+  },
+  {
+   "flag": "q_s31",
+   "title": "돌아가는 길",
+   "giver": "hari",
+   "end": "back_man",
+   "need": "flag:hama_tower_1&!flag:m06_ask",
+   "open": "s31_ask",
+   "steps": [
+    {
+     "done": "flag:s31_l1&flag:s31_l2&flag:s31_l3&flag:s31_l4",
+     "text": "성 뒷길의 등 넷 켜기",
+     "map": "hama_07",
+     "target": "s31_l1"
+    },
+    {
+     "done": "flag:s31_b3",
+     "text": "등으로 몰려온 짐승 잡기",
+     "map": "hama_07",
+     "target": "s31_b3"
+    }
+   ],
+   "last": "숨어 있던 병사 만나기",
+   "map": "hama_07"
+  },
+  {
+   "flag": "q_s32",
+   "title": "반 몫",
+   "giver": "mira_home",
+   "end": "mira_home",
+   "need": "flag:q_m07",
+   "open": "s32_ask",
+   "steps": [
+    {
+     "done": "flag:s32_band",
+     "text": "곳간의 병사 쓰러뜨리기",
+     "map": "cathedral_01",
+     "target": "s32_band"
+    },
+    {
+     "done": "flag:s32_f1&flag:s32_f2&flag:s32_f3",
+     "text": "불붙은 자루 셋 덮기",
+     "map": "cathedral_01",
+     "target": "s32_f1"
+    },
+    {
+     "done": "flag:s32_stub",
+     "text": "배급표 읽기",
+     "map": "cathedral_01",
+     "target": "s32_stub"
+    }
+   ],
+   "last": "미라에게 돌아가기",
+   "map": "hama_01"
+  },
+  {
+   "flag": "q_c01",
+   "title": "돌려보낸 편지",
+   "giver": "lost_guard",
+   "end": "modan",
+   "need": "class:berserker&flag:c1_ber&flag:q_l02",
+   "open": "c01_ask",
+   "steps": [
+    {
+     "done": "flag:c01_letter",
+     "text": "보루에서 편지 찾기",
+     "map": "bulwark_01",
+     "target": "c01_letter"
+    },
+    {
+     "done": "flag:c01_box",
+     "text": "봉한 상자 챙기기",
+     "map": "bulwark_01",
+     "target": "c01_box"
+    },
+    {
+     "done": "flag:c01_told",
+     "text": "골짜기 움막으로 가기",
+     "map": "ash_07",
+     "target": "modan"
+    },
+    {
+     "done": "flag:c01_lamp",
+     "text": "움막 앞에 등 세우기",
+     "map": "ash_07",
+     "target": "c01_lamp"
+    }
+   ],
+   "last": "모단과 이야기하기",
+   "map": "ash_07"
+  },
+  {
+   "flag": "q_c02",
+   "title": "열아홉째 기둥",
+   "giver": "bell_woman",
+   "end": "lior",
+   "need": "class:hunter&flag:c1_hun&flag:q_m05e",
+   "open": "c02_ask",
+   "steps": [
+    {
+     "done": "flag:c02_go",
+     "text": "리오르에게 방울 보이기",
+     "map": "ash_02",
+     "target": "lior"
+    },
+    {
+     "done": "flag:c02_p13&flag:c02_p14&flag:c02_p15&flag:c02_p16&flag:c02_p17&flag:c02_p18",
+     "text": "기둥 여섯에 등 걸기",
+     "map": "ash_10",
+     "target": "c02_p13"
+    },
+    {
+     "done": "flag:c02_p19",
+     "text": "열아홉째 등 지키기",
+     "map": "ash_10",
+     "target": "c02_p19"
+    },
+    {
+     "done": "flag:c02_man",
+     "text": "기둥 밑의 사람 살피기",
+     "map": "ash_10",
+     "target": "c02_man"
+    }
+   ],
+   "last": "리오르에게 돌아가기",
+   "map": "ash_02"
+  },
+  {
    "flag": "q_s04",
    "title": "다 아는 얼굴",
    "giver": "freed_miner",
@@ -4026,6 +12791,354 @@
    "steps": [],
    "last": "두르간에게 쇳조각 보이기",
    "map": "ash_01"
+  },
+  {
+   "flag": "q_s14",
+   "title": "삼백한 개",
+   "giver": "heon_after",
+   "end": "heon_after",
+   "need": "flag:q_m10c",
+   "open": "s14_ask",
+   "steps": [
+    {
+     "done": "flag:s14_t1&flag:s14_t2&flag:s14_t3",
+     "text": "병사의 이름표 거두기",
+     "map": "fort_01",
+     "target": "s14_t1"
+    },
+    {
+     "done": "flag:s14_roen",
+     "text": "로엔 쓰러뜨리기",
+     "map": "fort_01",
+     "target": "s14_roen"
+    },
+    {
+     "done": "flag:s14_wall",
+     "text": "벽의 이름표 세기",
+     "map": "fort_01",
+     "target": "s14_wall"
+    }
+   ],
+   "last": "헤온에게 돌아가기",
+   "map": "glim_02"
+  },
+  {
+   "flag": "q_s15",
+   "title": "끄는 법만 배운 사람",
+   "giver": "kas",
+   "end": "child_hut",
+   "need": "flag:q_m10c",
+   "open": "s15_ask",
+   "steps": [
+    {
+     "done": "flag:s15_l1&flag:s15_l2&flag:s15_l3",
+     "text": "성소 가는 길의 등 셋 켜기",
+     "map": "glim_04",
+     "target": "s15_l1"
+    },
+    {
+     "done": "flag:s15_hut",
+     "text": "버섯지기네 등 켜고 지키기",
+     "map": "glim_05",
+     "target": "s15_hut"
+    }
+   ],
+   "last": "문을 연 아이와 이야기하기",
+   "map": "glim_05"
+  },
+  {
+   "flag": "q_s24",
+   "title": "세 번, 쉬고, 세 번",
+   "giver": "patrol_low",
+   "end": "heon_low",
+   "need": "flag:later:q_m10c",
+   "open": "s24_ask",
+   "steps": [
+    {
+     "done": "flag:s24_pups",
+     "text": "물길의 새끼 짐승 잡기",
+     "map": "aqueduct_01",
+     "target": "s24_pups"
+    },
+    {
+     "done": "flag:s24_bag",
+     "text": "일곱째 골목의 관 살피기",
+     "map": "aqueduct_01",
+     "target": "s24_bag"
+    }
+   ],
+   "last": "관 앞의 아이에게 돌아가기",
+   "map": "glim_02"
+  },
+  {
+   "flag": "q_s06b",
+   "title": "빌린 등",
+   "giver": "reader",
+   "end": "reader",
+   "need": "flag:q_m12b&flag:q_s06a",
+   "open": "s06b_ask",
+   "steps": [
+    {
+     "done": "flag:s06b_wall",
+     "text": "묘역 벽의 글씨 찾기",
+     "map": "tomb_01",
+     "target": "s06b_wall"
+    }
+   ],
+   "last": "해독가에게 글씨 보이기",
+   "map": "ash_01"
+  },
+  {
+   "flag": "q_s10b",
+   "title": "같은 방울",
+   "giver": "masked",
+   "end": "masked",
+   "need": "flag:q_m11&flag:q_s10a",
+   "open": "s10b_ask",
+   "steps": [
+    {
+     "done": "flag:s10b_bell",
+     "text": "빈 홀에서 방울 찾기",
+     "map": "cog_06",
+     "target": "s10b_bell"
+    },
+    {
+     "done": "flag:s10b_out",
+     "text": "방울 소리에 온 기계 막기",
+     "map": "cog_06",
+     "target": "s10b_out"
+    }
+   ],
+   "last": "행상인에게 방울 주기",
+   "map": "ash_01"
+  },
+  {
+   "flag": "q_s11b",
+   "title": "눈을 뜬 아이",
+   "giver": "ice_child",
+   "end": "durgan",
+   "need": "flag:q_m12b",
+   "open": "s11b_see",
+   "steps": [
+    {
+     "done": "flag:s11b_fire",
+     "text": "얼음 벽 앞에 불 피우기",
+     "map": "cistern_01",
+     "target": "s11b_fire"
+    },
+    {
+     "done": "flag:s11b_eye",
+     "text": "얼음에서 나온 아이 보기",
+     "map": "cistern_01",
+     "target": "ice_child_out"
+    }
+   ],
+   "last": "아이를 두르간에게 보이기",
+   "map": "ash_01"
+  },
+  {
+   "flag": "q_s16",
+   "title": "반만 새긴 명령",
+   "giver": "basa",
+   "end": "basa",
+   "need": "flag:q_m11",
+   "open": "s16_ask",
+   "steps": [
+    {
+     "done": "flag:s16_plate",
+     "text": "거상 가슴의 판 읽기",
+     "map": "cog_03",
+     "target": "s16_plate"
+    },
+    {
+     "done": "flag:s16_p1&flag:s16_p2&flag:s16_p3",
+     "text": "명령판 셋 마저 새기기",
+     "map": "cog_03",
+     "target": "s16_p1"
+    },
+    {
+     "done": "flag:s16_down",
+     "text": "내려온 아이 보기",
+     "map": "cog_03",
+     "target": "digger_boy"
+    }
+   ],
+   "last": "바사에게 돌아가기",
+   "map": "cog_01"
+  },
+  {
+   "flag": "q_s06c",
+   "title": "꺼진 등을 든 여자",
+   "giver": "reader",
+   "end": "sera",
+   "need": "flag:q_s06b&flag:q_m15",
+   "open": "s06c_ask",
+   "steps": [
+    {
+     "done": "flag:s06c_elda",
+     "text": "꺼진 등을 든 여자 막기",
+     "map": "rift_01",
+     "target": "s06c_elda"
+    },
+    {
+     "done": "flag:s06c_lit",
+     "text": "엘다의 등에 불 옮기기",
+     "map": "rift_01",
+     "target": "elda_calm"
+    }
+   ],
+   "last": "세라에게 등 돌려주기",
+   "map": "ash_01"
+  },
+  {
+   "flag": "q_s17",
+   "title": "누이에게",
+   "giver": "sister",
+   "end": "sister",
+   "need": "flag:q_m15",
+   "open": "s17_ask",
+   "steps": [
+    {
+     "done": "flag:s17_letter",
+     "text": "결정 틈에서 오빠 찾기",
+     "map": "rift_02",
+     "target": "x0"
+    }
+   ],
+   "last": "누이에게 편지 전하기",
+   "map": "ash_01"
+  },
+  {
+   "flag": "q_s18",
+   "title": "돌아가라고 새긴 사람",
+   "giver": "sera",
+   "end": "bori_gate",
+   "need": "flag:q_m15",
+   "open": "s18_ask",
+   "steps": [
+    {
+     "done": "flag:s18_f1&flag:s18_f2&flag:s18_f3",
+     "text": "불자리 셋 살리기",
+     "map": "rift_01",
+     "target": "s18_f1"
+    },
+    {
+     "done": "flag:s18_wall",
+     "text": "셋째 불자리 벽 읽기",
+     "map": "rift_01",
+     "target": "s18_wall"
+    }
+   ],
+   "last": "보리에게 장부 묻기",
+   "map": "ash_01"
+  },
+  {
+   "flag": "q_s25",
+   "title": "마흔한 올의 실",
+   "giver": "arin_home",
+   "end": "arin_home",
+   "need": "flag:q_m15",
+   "open": "s25_ask",
+   "steps": [
+    {
+     "done": "flag:s25_roof",
+     "text": "지붕의 밤짐승 쫓기",
+     "map": "ash_02",
+     "target": "s25_roof"
+    },
+    {
+     "done": "flag:s25_wick",
+     "text": "등탑의 심지 풀기",
+     "map": "ash_02",
+     "target": "s25_wick"
+    },
+    {
+     "done": "flag:s25_fire",
+     "text": "새 심지에 불 붙이고 지키기",
+     "map": "ash_02",
+     "target": "s25_fire"
+    }
+   ],
+   "last": "아린과 이야기하기",
+   "map": "ash_02"
+  },
+  {
+   "flag": "q_s10c",
+   "title": "돌아오지 않은 길잡이",
+   "giver": "masked",
+   "end": "masked",
+   "need": "flag:q_m17",
+   "open": "s10c_ask",
+   "steps": [
+    {
+     "done": "flag:s10c_list",
+     "text": "두고 온 짐에서 명단 찾기",
+     "map": "rift_04",
+     "target": "s10c_list"
+    }
+   ],
+   "last": "행상인에게 명단 주기",
+   "map": "ash_01"
+  },
+  {
+   "flag": "q_s19",
+   "title": "먼저 치지 마",
+   "giver": "oldwatch",
+   "end": "oldwatch",
+   "need": "flag:q_m16b",
+   "open": "s19_ask",
+   "steps": [
+    {
+     "done": "flag:s19_fire",
+     "text": "하얀 이들의 불 살리기",
+     "map": "rift_03_f2",
+     "target": "s19_fire"
+    },
+    {
+     "done": "flag:s19_three",
+     "text": "나란히 누운 셋 살피기",
+     "map": "rift_03_f2",
+     "target": "s19_three"
+    }
+   ],
+   "last": "늙은 밤번에게 전하기",
+   "map": "ash_01"
+  },
+  {
+   "flag": "q_s20",
+   "title": "이름도 안 남은 나라",
+   "giver": "reader",
+   "end": "reader",
+   "need": "flag:q_m17",
+   "open": "s20_ask",
+   "steps": [
+    {
+     "done": "flag:s20_n1&flag:s20_n2&flag:s20_n3&flag:s20_n4&flag:s20_n5&flag:s20_n6",
+     "text": "봉인의 못 여섯 본뜨기",
+     "map": "seal_01",
+     "target": "s20_n1"
+    }
+   ],
+   "last": "이서에게 본뜬 것 보이기",
+   "map": "ash_01"
+  },
+  {
+   "flag": "q_s26",
+   "title": "없는 이름",
+   "giver": "oda",
+   "end": "sodam_mother",
+   "need": "flag:q_m16d&flag:later:q_m16d&flag:later:q_s23",
+   "open": "s26_ask",
+   "steps": [
+    {
+     "done": "flag:s26_sound",
+     "text": "하늬재의 불빛에 결정 대기",
+     "map": "rift_03_f3",
+     "target": "s26_sound"
+    }
+   ],
+   "last": "소담의 어머니에게 가기",
+   "map": "hanui_hold"
   }
  ],
  "frags": {
@@ -4039,10 +13152,85 @@
     "text": "묘소의 관은 차례로가 아니라 한꺼번에 열렸다. 다른 묘지의 기록도 모두 같은 날이다. (묘지기의 일지)"
    },
    {
+    "flag": "q_m05a",
+    "title": "늘어진 글자",
+    "text": "뿌리 밑 돌에 새긴 글자가 전부 밑으로 늘어졌다. 돌은 그대로인데 룬만 끌려 내려갔다. 그 틈으로 빛이 새어 숲을 키운다. (뿌리 밑 새김 탁본)"
+   },
+   {
     "flag": "q_m05b",
     "title": "아래로 끌려간 것",
     "text": "광산의 룬 광맥이 모두 아래로 휘어 있다. 해가 떨어진 날 아주 큰 것이 땅속을 지나가며 룬을 끌고 내려갔다. (휘어진 광맥 탁본)"
+   },
+   {
+    "flag": "m09_roll",
+    "title": "짐 아홉",
+    "text": "해가 떨어진 날 탑의 학파가 짐 아홉을 땅 밑으로 내려보냈다. 여덟은 쇠사슬이고, 아홉째는 뜨겁고 빛이 샜다. (마지막 통행 명부)"
+   },
+   {
+    "flag": "m10a_chart",
+    "title": "위로 가는 화살표",
+    "text": "도시의 등불은 기름으로 타지 않는다. 빛은 지금도 아래에서 위로 올라온다. 맨 아래에는 내려가지 말라고 적혀 있다. (도관의 흐름표)"
+   },
+   {
+    "flag": "m11_last",
+    "title": "아홉 줄의 사슬",
+    "text": "사슬 아홉 줄은 하늘에 있는 것을 묶으려고 만들었다. 여덟은 쇠로, 아홉째는 사람 천이백으로 엮자고 했다. 그 의견을 낸 사람은 막내 기술자 키난이다. (주조 명부)"
+   },
+   {
+    "flag": "m13_oath",
+    "title": "쓰지 않기로 한 맹세",
+    "text": "일몰 뒤 이백서른한 해, 여섯 왕이 해가 떨어진 날의 일을 어디에도 적지 않기로 맹세했다. 불지기 한 사람만 기억한다. (여섯 왕국의 기록고)"
+   },
+   {
+    "flag": "m13_will",
+    "title": "바르곤의 마지막 명",
+    "text": "바르곤은 백성에게 알리자고 했다. 다른 왕들은 알면 서로 등불을 뺏으려 싸울 것이라고 했다. 그는 대답하지 못하고 이름을 올렸다. (왕의 빈 관)"
+   },
+   {
+    "flag": "m14b_names",
+    "title": "여덟 손자국",
+    "text": "여섯 나라가 함께 보낸 조사대는 여덟 명이었다. 벽에 찍힌 손자국 여덟 가운데 하나는 유난히 작다. (조사대의 표식)"
+   },
+   {
+    "flag": "m15_ear",
+    "title": "벽의 숨소리",
+    "text": "벽이 부르는 소리는 숨소리였다. 큰 숨이 하나 있고, 그 밑에 똑같이 맞춘 사람의 숨이 수백이다. (기록관의 귀마개)"
+   },
+   {
+    "flag": "m16a_seal",
+    "title": "넘긴 일",
+    "text": "여섯 왕국이 이 길을 막았다. 비석 뒷면에 작은 글씨로, 우리가 못 한 일을 떠넘겨서 미안하다고 적혀 있다. (봉인 비석)"
+   },
+   {
+    "flag": "m16b_last",
+    "title": "빛이 도는 길",
+    "text": "등이 꺼지면 빛은 없어지지 않는다. 아래로 내려가 솔렌에게 돌아간다. 위에서 많이 켜면 아래가 모자란다. (남은 불빛)"
+   },
+   {
+    "flag": "m17_cut",
+    "title": "여덟째 사슬",
+    "text": "해를 매단 사슬 하나는 저절로 끊어진 것이 아니다. 막내 기술자가 잠깐 쉬게 해 주려고 톱을 댔다. (잘린 사슬)"
+   },
+   {
+    "flag": "m18_sera",
+    "title": "모른다는 약속",
+    "text": "여섯 왕은 풀지도 두지도 못하고 하룻밤을 싸웠다. 정하지 않고, 적지 않고, 모르는 일로 하기로 했다. (세라의 말)"
+   },
+   {
+    "flag": "m19_open",
+    "title": "멎은 숨소리",
+    "text": "봉인을 열자 내내 들리던 숨소리가 멎었다. 문 너머 아주 먼 아래에 불빛이 층층이 모여 있다. (열린 문)"
    }
   ]
+ },
+ "renamed": {
+  "freed_one": {
+   "on": "m05c_bori",
+   "name": "보리"
+  },
+  "kinan_gate": {
+   "on": "m05d_back",
+   "name": "등 고치는 키난"
+  }
  }
 }

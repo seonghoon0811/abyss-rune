@@ -36,6 +36,14 @@ func _mark(w: World, who: String) -> Dictionary:
 	return {}
 
 
+## 할 일·장면의 자리가 모두 그 지도에 있다. 게임을 켤 때는 이 검사로 지도를 열지 않는다(65장을 다 열어 메모리가 0.5GB 불었다).
+func test_places_are_on_maps() -> void:
+	var d := default_data()
+	check((d.get("_maps") as Dictionary).size() <= 3, "켤 때 여는 지도는 시작 지도뿐(실제 %d장)" % (d.get("_maps") as Dictionary).size())
+	for bad: String in Quests.check(d.quests, d, true):
+		check(false, bad)
+
+
 func test_act1_flow_from_start_to_first_lamp_and_letter() -> void:
 	var w := _world()
 	var q := w.quests
@@ -96,8 +104,8 @@ func test_act1_chain_quest() -> void:
 		q.done[id] = true
 		w.set_flag(id)
 	for sid: String in q.cfg["scenes"]:
-		if not sid.begins_with("m03"):
-			q.said[sid] = true
+		if not sid.begins_with("m03") and scene_before(w, sid, "q_m03"):
+			told(w, sid)
 	q.call("_next")
 	check(q.cur == "q_m03" and str(_mark(w, "gatekeeper").get("kind", "")) == "new", "문지기 느낌표")
 	_go(w, "gatekeeper")
@@ -314,8 +322,8 @@ func test_act1_abbey_quest() -> void:
 		q.done[id] = true
 		w.set_flag(id)
 	for sid: String in q.cfg["scenes"]:
-		if not sid.begins_with("m03b"):
-			q.said[sid] = true
+		if not sid.begins_with("m03b") and scene_before(w, sid, "q_m03b"):
+			told(w, sid)
 			w.set_flag(str((q.cfg["scenes"][sid] as Dictionary).get("set", "")))
 	q.call("_next")
 	check(q.cur == "q_m03b" and str(_mark(w, "gatekeeper").get("kind", "")) == "new", "문지기 느낌표")
@@ -397,8 +405,8 @@ func test_act1_crypt_quest() -> void:
 		q.done[id] = true
 		w.set_flag(id)
 	for sid: String in q.cfg["scenes"]:
-		if not sid.begins_with("m04"):
-			q.said[sid] = true
+		if not sid.begins_with("m04") and scene_before(w, sid, "q_m04"):
+			told(w, sid)
 			w.set_flag(str((q.cfg["scenes"][sid] as Dictionary).get("set", "")))
 	q.call("_next")
 	check(q.cur == "q_m04" and str(_mark(w, "reader").get("kind", "")) == "new", "해독가 느낌표")
@@ -495,8 +503,8 @@ func test_act1_vault_door_quest() -> void:
 			q.done[id] = true
 			w.set_flag(id)
 		for sid: String in q.cfg["scenes"]:
-			if not sid.begins_with("m04b"):
-				q.said[sid] = true
+			if not sid.begins_with("m04b") and scene_before(w, sid, "q_m04b"):
+				told(w, sid)
 				w.set_flag(str((q.cfg["scenes"][sid] as Dictionary).get("set", "")))
 		if dug:
 			w.freed["ash_06/e_dig"] = true

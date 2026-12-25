@@ -2103,6 +2103,185 @@
    ],
    "r": 2.8,
    "name": "얼음 군주의 저수조"
+  },
+  {
+   "id": "m12b_g1",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    82.0,
+    -62.0
+   ],
+   "name": "얼어붙은 일꾼들",
+   "faction": "sunken",
+   "need": "m12b_ask&!m12b_g1",
+   "flag": "m12b_g1",
+   "mobs": [
+    [
+     "brute",
+     "elite"
+    ],
+    [
+     "husk",
+     ""
+    ],
+    [
+     "husk",
+     ""
+    ],
+    [
+     "husk",
+     ""
+    ],
+    [
+     "husk",
+     ""
+    ],
+    [
+     "husk",
+     ""
+    ],
+    [
+     "lunger",
+     ""
+    ],
+    [
+     "lunger",
+     ""
+    ],
+    [
+     "husk_priest",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "m12b_p1",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    90.4,
+    -69.4
+   ],
+   "yaw": 45,
+   "name": "첫 물마개",
+   "text": "물마개가 반 바퀴 돌고 물이 한 뼘 흐르다가 다시 얼었다. 안쪽 물마개들까지 녹여야 한다",
+   "look": "none",
+   "verb": "물마개 돌리기",
+   "flag": "m12b_p1",
+   "after": "m12b_g1",
+   "block": 0,
+   "wide": 1.0
+  },
+  {
+   "id": "m12b_f1",
+   "type": "interact",
+   "what": "beacon",
+   "at": [
+    167.6,
+    -280.8
+   ],
+   "yaw": 45,
+   "name": "얼어붙은 물마개 앞 화로",
+   "flag": "m12b_f1",
+   "after": "m12b_p1",
+   "block": 0,
+   "wide": 0.9,
+   "vigil": "ice_fire_1"
+  },
+  {
+   "id": "m12b_f2",
+   "type": "interact",
+   "what": "beacon",
+   "at": [
+    151.2,
+    -300.8
+   ],
+   "yaw": 45,
+   "name": "안쪽 물마개 앞 화로",
+   "flag": "m12b_f2",
+   "after": "m12b_p1",
+   "block": 0,
+   "wide": 0.9,
+   "vigil": "ice_fire_2"
+  },
+  {
+   "id": "ice_wall",
+   "type": "spot",
+   "at": [
+    -93.6,
+    -73.6
+   ],
+   "name": "스물셋의 벽"
+  },
+  {
+   "id": "m12b_boss",
+   "type": "reward",
+   "reward": "named",
+   "at": [
+    -158.4,
+    -130.1
+   ],
+   "name": "저수조의 얼음 군주",
+   "faction": "sunken",
+   "need": "m12b_wall&!m12b_boss",
+   "flag": "m12b_boss",
+   "mobs": [
+    [
+     "brute",
+     "elite"
+    ],
+    [
+     "brute",
+     "elite"
+    ],
+    [
+     "husk_priest",
+     "elite"
+    ],
+    [
+     "lunger",
+     ""
+    ],
+    [
+     "lunger",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "m12b_open",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    -173.6,
+    -112.4
+   ],
+   "yaw": 45,
+   "name": "마지막 물마개",
+   "text": "물마개가 열리고 물이 쏟아진다. 얼음 벽의 가장 작은 사람이 손가락을 움직였다",
+   "look": "none",
+   "verb": "물마개 열기",
+   "flag": "m12b_open",
+   "after": "m12b_boss",
+   "block": 0,
+   "wide": 1.0
+  },
+  {
+   "id": "s11b_fire",
+   "type": "interact",
+   "what": "beacon",
+   "at": [
+    -89.8,
+    -78.0
+   ],
+   "yaw": 45,
+   "name": "얼음 벽 앞의 화로",
+   "flag": "s11b_fire",
+   "after": "s11b_see",
+   "block": 0,
+   "wide": 0.9,
+   "vigil": "ice_child"
   }
  ],
  "zones": [
@@ -4498,6 +4677,167 @@
     -141.52
    ],
    "yaw": 59
+  },
+  {
+   "m": "ash_brazier",
+   "at": [
+    166.4,
+    -282.0
+   ],
+   "yaw": 0,
+   "until": "m12b_f1",
+   "r": 0.8,
+   "h": 1.0
+  },
+  {
+   "m": "ash_brazier",
+   "at": [
+    166.4,
+    -282.0
+   ],
+   "yaw": 0,
+   "after": "m12b_f1",
+   "blaze": [
+    1.0,
+    0.9,
+    1.4
+   ],
+   "glow": [
+    2.0,
+    6.0,
+    24.0,
+    "ember"
+   ],
+   "r": 0.8,
+   "h": 1.0
+  },
+  {
+   "m": "ash_brazier",
+   "at": [
+    150.0,
+    -302.0
+   ],
+   "yaw": 0,
+   "until": "m12b_f2",
+   "r": 0.8,
+   "h": 1.0
+  },
+  {
+   "m": "ash_brazier",
+   "at": [
+    150.0,
+    -302.0
+   ],
+   "yaw": 0,
+   "after": "m12b_f2",
+   "blaze": [
+    1.0,
+    0.9,
+    1.4
+   ],
+   "glow": [
+    2.0,
+    6.0,
+    24.0,
+    "ember"
+   ],
+   "r": 0.8,
+   "h": 1.0
+  },
+  {
+   "m": "npc",
+   "at": [
+    -97.4,
+    -70.2
+   ],
+   "body": "npc_child_m",
+   "anim": "idle",
+   "face": -38.1,
+   "h": 1.8,
+   "phase": 0.0,
+   "size": 1.55,
+   "tint": [
+    0.62,
+    0.72,
+    0.8
+   ],
+   "name": "얼음 속의 아이",
+   "after": "m12b_open&!s11b_fire",
+   "talk": "ice_child",
+   "wild": 1
+  },
+  {
+   "m": "ash_brazier",
+   "at": [
+    -91.0,
+    -77.0
+   ],
+   "yaw": 0,
+   "until": "s11b_fire",
+   "after": "q_m12b",
+   "r": 0.8,
+   "h": 1.0
+  },
+  {
+   "m": "ash_brazier",
+   "at": [
+    -91.0,
+    -77.0
+   ],
+   "yaw": 0,
+   "after": "s11b_fire",
+   "blaze": [
+    1.0,
+    0.9,
+    1.4
+   ],
+   "glow": [
+    2.0,
+    6.0,
+    24.0,
+    "ember"
+   ],
+   "r": 0.8,
+   "h": 1.0
+  },
+  {
+   "m": "npc",
+   "at": [
+    -94.6,
+    -73.6
+   ],
+   "body": "npc_child_m",
+   "anim": "tired",
+   "face": -43.7,
+   "h": 1.8,
+   "phase": 0.0,
+   "size": 1.55,
+   "tint": [
+    0.62,
+    0.72,
+    0.8
+   ],
+   "name": "키 큰 아이",
+   "after": "s11b_fire&!later:q_s11b",
+   "talk": "ice_child_out",
+   "wild": 1,
+   "walks": [
+    {
+     "on": "s11b_eye",
+     "wait": 1.2,
+     "path": [
+      [
+       -86.0,
+       -66.0
+      ],
+      [
+       -70.0,
+       -44.0
+      ]
+     ],
+     "gone": true
+    }
+   ]
   }
  ],
  "doors": [

@@ -125,14 +125,14 @@ SIG = {
     'craft': [[('st_kiln', 0, 0, 20, 1.8, 2.8), ('st_brickrow', 3.6, .6, 80, 1.1, .6)], [('st_wares', 0, 0, 0, .8, .6), ('nm_t_mill', 2.4, .8, 40, 1.0, 1.2)], [('st_sorter', 0, 0, 30, .9, 1.2), ('barrel', 2, .6, 0, .45, 1.0, w_(.75))]],
     'brazier': [[('ash_brazier', 0, 0, 0, .8, 1.0), ('ash_kneel', 1.8, .8, 230, .5, 1.0)], [('ld_beacon', 0, 0, 20, 1.7, 3.0)], [('curb_stones', 0, 0, 0, None, 0), ('ash_brazier', 2.4, 1.2, 0, .8, 1.0)]],
     'grave': [[('grave_mound', 0, 0, 0, .6, .5), ('grave_marker', -.9, 0, 60, .25, 1.1), ('grave_mound', 3.2, .3, 5, .6, .5), ('grave_marker', 2.3, .3, 60, .25, 1.1)], [('grave_slab', 0, 0, 0, None, 0), ('nm_gravestone', 0, -1.2, 45, .5, 1.4)], [('sarcophagus', 0, 0, 20, 1.0, 1.0)]],
-    'crow': [[('nm_crowpole', 0, 0, 40, .5, 3.0), ('boulder_big', 2.4, 1, 0, .9, 1.2, w_(2.0))], [('rock_grey', 0, 0, 0, 1.2, 1.6), ('dead_tree_b', 3, 1.4, 0, .45, 6.0)]],
+    'crow': [[('nm_crowpole', 0, 0, 40, .5, 3.0), ('boulder_big', 2.4, 1, 0, .9, 1.2, w_(2.0))], [('rock_grey_lo', 0, 0, 0, 1.2, 1.6), ('dead_tree_b', 3, 1.4, 0, .45, 6.0)]],
     'abbey': [[('ab_lamppost', 0, 0, 45, .35, 3.0), ('ab_urns', 1.4, .8, 0, .6, .9)], [('wayside_shrine', 0, 0, 45, .65, 1.5), ('flagstones', .6, 1.8, 30, None, 0)], [('ab_lampshelf', 0, 0, 30, .8, 1.6)]],
     'cave': [[('camp_tent', 0, 0, 30, 2.0, 2.3), ('traveler_pack', 3.0, 1.2, 40, .6, .6)], [('fire_pit', 0, 0, 0, .8, .5, w_(1.3)), ('log_bench', 1.8, 1.2, 30, None, 0), ('traveler_pack', -1.6, .8, 0, .6, .6)]],
     'dig': [[('anc_pylon', 0, 0, 20, 1.0, 3.0), ('dirt_heap', 2.4, 1.2, 0, .7, .7)], [('scaffold', 0, 0, 30, 1.2, 3.0), ('dirt_heap', 2.6, .8, 0, .7, .7)], [('anc_conduit', 0, 0, 60, 1.2, 1.0), ('dirt_heap', 2.8, 1, 0, .7, .7)]],
-    'ore': [[('ore_pile', 0, 0, 0, .9, .9), ('mine_cart', 2.6, .8, 60, .9, 1.0)], [('mine_support', 0, 0, 30, .9, 2.4), ('ore_pile', 2.4, 1.2, 40, .9, .9)], [('rock_dark_a', 0, 0, 0, 1.2, 1.6), ('ore_pile', 2.6, .4, 0, .9, .9)]],
+    'ore': [[('ore_pile', 0, 0, 0, .9, .9), ('mine_cart', 2.6, .8, 60, .9, 1.0)], [('mine_support', 0, 0, 30, .9, 2.4), ('ore_pile', 2.4, 1.2, 40, .9, .9)], [('rock_dark_a_lo', 0, 0, 0, 1.2, 1.6), ('ore_pile', 2.6, .4, 0, .9, .9)]],
     'chain': [[('palisade', 0, 0, 0, 1.0, 2.0), ('nm_debts', 2.2, 1, 40, .6, 1.6)], [('cage', 0, 0, 20, 1.0, 2.0), ('crate', 2.2, .6, 20, .5, .9, w_(.9))], [('st_stakes', 0, 0, 0, .5, 1.0), ('fire_pit', 1.4, 2.6, 0, .8, .5, w_(1.4)), ('banner_pole', -2, .6, 0, .35, 3.3)]],
     'fort': [[('fort_wall_low', 0, 0, 0, 1.6, 1.4), ('rubble_b', 2.8, 1.2, 0, None, 0)], [('st_stakes', 0, 0, 0, .5, 1.0), ('ash_lying_a', 1.6, 1.4, 40, .5, .4), ('weapon_rack', -2.2, .4, 0, .6, 2.0)], [('fallen_bastion', 0, 0, 30, 3.0, 3.0)]],
-    'cliff': [[('crag_a', 0, 0, 20, 1.8, 2.0)], [('rock_dark_b', 0, 0, 0, 1.2, 1.6), ('dead_tree_b', 2.8, 1.2, 0, .45, 6.0)]],
+    'cliff': [[('crag_a', 0, 0, 20, 1.8, 2.0)], [('rock_dark_b_lo', 0, 0, 0, 1.2, 1.6), ('dead_tree_b', 2.8, 1.2, 0, .45, 6.0)]],
     'sunk': [[('sunken_house', 0, 0, 30, 2.6, 2.0)], [('ld_boat', 0, 0, 60, 1.2, 1.2), ('ld_nets', 2.8, 1, 0, 1.0, 1.9)], [('town_fence_b', 0, 0, 10, None, 0), ('barrel', 1.8, .8, 0, .45, 1.0, w_(.75))]],
     'tower': [[('st_oilstand', 0, 0, 0, .6, 1.4), ('st_lamptower_b', 2.4, .8, 20, 1.2, 1.4)], [('cairn', 0, 0, 0, .6, 1.5), ('st_stakes', 2, .6, 0, .5, 1.0)]],
     'salt': [[('boulder_big', 0, 0, 0, .9, 1.2, w_(2.0)), ('sacks', 2, .6, 0, .6, .8), ('sacks', 2.8, 1.4, 50, .6, .8)], [('ld_boat', 0, 0, 60, 1.2, 1.2), ('st_stakes', 2.6, .8, 20, .5, 1.0)]],
@@ -390,7 +390,7 @@ def south(s, P):
     s.markers.append(dict(id='bren', type='reward', reward='named', at=[x + 6, y + 14], name='사슬 감독 브렌', flag='bren_down', mobs=[['slaver', 'named', 'bren'], ['thrall', ''], ['thrall', ''], ['thrall', '']]))
     s.markers.append(dict(id='m03_look', type='spot', at=[1467.0, 448.0], name='목책이 보이는 길'))
     s.markers += [K.B.find('stele_stockade', 'stele', (x + 13, y + 21), '쌓인 비석 조각', '쌓인 비석 조각 탁본',
-                           '약탈단이 들판의 비석을 깨서 여기 쌓아 두었다. 룬이 남은 조각만 골라 가르드에게 보낸다. 맨 위 조각에 꼬리를 끌며 떨어지는 별이 새겨져 있다.', yaw=20, flag='rub_stockade'),
+                           '약탈단이 들판의 비석을 깨서 여기 쌓아 두었다. 룬이 남은 조각만 골라 가르드에게 보낸다. 맨 위 조각에 꼬리를 끌며 떨어지는 별이 새겨져 있다.', yaw=20, look='stele_comet', flag='rub_stockade'),
                   K.B.find('f_bren_ledger', 'remains', (x + 18, y - 19), '브렌의 천막 앞 궤짝', '브렌의 장부 조각',
                            '「이번 달 룬 마흔두 개. 여덟 개 모자람. 가르드 님께는 다음 달에 꼭 채우겠다고 할 것. 지난달에도 봐주셨으니 이번엔 정말 위험하다.」', yaw=300)]
     pack(s, 'b7', (1406, 372), 'named', '빚 받는 네드', faction='raiders', mobs=[['xbow', 'named', 'xbow_ned'], ['raider', ''], ['raider', '']])

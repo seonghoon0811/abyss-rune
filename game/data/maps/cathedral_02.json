@@ -514,6 +514,45 @@
    ],
    "r": 2.8,
    "name": "셋째 참"
+  },
+  {
+   "id": "m06_oslan",
+   "type": "reward",
+   "reward": "named",
+   "at": [
+    -34.41,
+    -52.79
+   ],
+   "name": "잿빛 왕 오슬란",
+   "faction": "crown",
+   "need": "m06_meet&!m06_oslan",
+   "flag": "m06_oslan",
+   "mobs": [
+    [
+     "raider",
+     "named",
+     "oslan"
+    ]
+   ]
+  },
+  {
+   "id": "m06_bell",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    -43.2,
+    -61.6
+   ],
+   "yaw": 45,
+   "name": "큰 종의 줄",
+   "text": "종이 두 번 울렸다. 줄을 놓은 뒤에 세 번째 소리가 났다",
+   "look": "none",
+   "verb": "종 줄 당기기",
+   "flag": "m06_bell",
+   "after": "m06_oslan",
+   "block": 0,
+   "wide": 1.0,
+   "sound": "world/great_bell"
   }
  ],
  "zones": [
@@ -1206,6 +1245,109 @@
     -32.96
    ],
    "yaw": 31
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    -43.41,
+    -59.79
+   ],
+   "yaw": 0,
+   "r": 0.4,
+   "h": 1.7
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    -41.41,
+    -44.79
+   ],
+   "yaw": 0,
+   "r": 0.4,
+   "h": 1.7
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    -26.41,
+    -62.79
+   ],
+   "yaw": 0,
+   "r": 0.4,
+   "h": 1.7
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    -18.41,
+    -39.79
+   ],
+   "yaw": 0,
+   "r": 0.4,
+   "h": 1.7
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    -17.41,
+    -55.79
+   ],
+   "yaw": 0,
+   "r": 0.4,
+   "h": 1.7
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    -33.41,
+    -32.79
+   ],
+   "yaw": 0,
+   "r": 0.4,
+   "h": 1.7
+  },
+  {
+   "m": "ab_bed",
+   "at": [
+    -45.61,
+    -55.99
+   ],
+   "yaw": 20
+  },
+  {
+   "m": "traveler_pack",
+   "at": [
+    -46.41,
+    -53.99
+   ],
+   "yaw": 70
+  },
+  {
+   "m": "npc",
+   "at": [
+    -34.41,
+    -52.79
+   ],
+   "body": "raider_mh",
+   "anim": "os_idle",
+   "face": 45.0,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "size": 1.66,
+   "tint": [
+    1.0,
+    0.96,
+    0.88
+   ],
+   "name": "잿빛 왕 오슬란",
+   "after": "m06_ask&!m06_meet&!m06_oslan",
+   "talk": "oslan",
+   "dressed": "m_elm",
+   "cap": "knockercrown",
+   "held": "gatebeam",
+   "relic": "gatekeys",
+   "set": 1
   }
  ],
  "doors": [],

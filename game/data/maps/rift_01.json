@@ -2921,6 +2921,287 @@
     259.23,
     -18.05
    ]
+  },
+  {
+   "id": "m14b_rope",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    50.6,
+    24.0
+   ],
+   "yaw": 45,
+   "name": "여덟 가닥의 밧줄",
+   "text": "일곱은 손에 쥐자 가루가 묻어난다. 매듭을 두 번 감은 하나만 새것이다. 누가 해마다 갈아 매었다",
+   "look": "none",
+   "verb": "밧줄 고르기",
+   "flag": "m14b_rope",
+   "after": "m14b_ask",
+   "block": 0,
+   "wide": 1.2
+  },
+  {
+   "id": "m14b_c1",
+   "type": "interact",
+   "what": "beacon",
+   "at": [
+    70.0,
+    15.2
+   ],
+   "yaw": 45,
+   "name": "벽 밑의 꺼진 화로",
+   "flag": "m14b_c1",
+   "after": "m14b_rope",
+   "block": 0,
+   "wide": 0.9
+  },
+  {
+   "id": "m14b_c2",
+   "type": "interact",
+   "what": "beacon",
+   "at": [
+    96.0,
+    -26.400000000000002
+   ],
+   "yaw": 45,
+   "name": "갈림길의 꺼진 화로",
+   "flag": "m14b_c2",
+   "after": "m14b_rope",
+   "block": 0,
+   "wide": 0.9
+  },
+  {
+   "id": "m14b_g1",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    150.0,
+    -76.0
+   ],
+   "name": "불빛을 보고 온 균열 짐승",
+   "faction": "rift",
+   "need": "m14b_c2&!m14b_g1",
+   "flag": "m14b_g1",
+   "mobs": [
+    [
+     "rift_brute",
+     "elite"
+    ],
+    [
+     "rift_beast",
+     "elite"
+    ],
+    [
+     "rift_beast",
+     ""
+    ],
+    [
+     "rift_beast",
+     ""
+    ],
+    [
+     "shardling",
+     ""
+    ],
+    [
+     "shardling",
+     ""
+    ],
+    [
+     "shardling",
+     ""
+    ],
+    [
+     "shardling",
+     ""
+    ],
+    [
+     "shardling",
+     ""
+    ]
+   ],
+   "rush": 1
+  },
+  {
+   "id": "m14b_names",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    240.6,
+    -9.4
+   ],
+   "yaw": 45,
+   "name": "벽에 찍힌 손자국",
+   "text": "재로 찍은 손자국이 여덟이다. 옆에 이름과 온 나라가 적혀 있다. 여덟째 손은 어른 손의 반만 하고, 이름 대신 막내라고만 적혔다",
+   "look": "none",
+   "verb": "손자국 살피기",
+   "flag": "m14b_names",
+   "after": "m14b_c1&m14b_c2",
+   "block": 0,
+   "wide": 1.2
+  },
+  {
+   "id": "m14b_fire",
+   "type": "interact",
+   "what": "beacon",
+   "at": [
+    248.9,
+    -11.4
+   ],
+   "yaw": 45,
+   "name": "조사대의 모닥불",
+   "flag": "m14b_fire",
+   "after": "m14b_names",
+   "block": 0,
+   "wide": 1.0,
+   "vigil": "rift_camp"
+  },
+  {
+   "id": "s18_f1",
+   "type": "interact",
+   "what": "beacon",
+   "at": [
+    169.79999999999998,
+    -99.0
+   ],
+   "yaw": 45,
+   "name": "첫째 불자리",
+   "flag": "s18_f1",
+   "after": "s18_ask",
+   "block": 0,
+   "wide": 0.9
+  },
+  {
+   "id": "s18_f2",
+   "type": "interact",
+   "what": "beacon",
+   "at": [
+    250.2,
+    -100.0
+   ],
+   "yaw": 45,
+   "name": "둘째 불자리",
+   "flag": "s18_f2",
+   "after": "s18_ask",
+   "block": 0,
+   "wide": 0.9
+  },
+  {
+   "id": "s18_f3",
+   "type": "interact",
+   "what": "beacon",
+   "at": [
+    302.2,
+    -133.4
+   ],
+   "yaw": 45,
+   "name": "셋째 불자리",
+   "flag": "s18_f3",
+   "after": "s18_ask",
+   "block": 0,
+   "wide": 0.9
+  },
+  {
+   "id": "s18_g",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    240.0,
+    -112.0
+   ],
+   "name": "되살아난 불에 온 균열 짐승",
+   "faction": "rift",
+   "need": "s18_f2&!s18_g",
+   "flag": "s18_g",
+   "mobs": [
+    [
+     "rift_beast",
+     "elite"
+    ],
+    [
+     "rift_beast",
+     ""
+    ],
+    [
+     "rift_beast",
+     ""
+    ],
+    [
+     "shardling",
+     ""
+    ],
+    [
+     "shardling",
+     ""
+    ],
+    [
+     "shardling",
+     ""
+    ],
+    [
+     "shardling",
+     ""
+    ],
+    [
+     "shardling",
+     ""
+    ]
+   ],
+   "rush": 1
+  },
+  {
+   "id": "s18_wall",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    301.4,
+    -139.6
+   ],
+   "yaw": 45,
+   "name": "셋째 불자리의 벽",
+   "text": "「바단. 여기서 돌아가라. 나는 못 돌아간다.」 그 밑에 다른 손으로 새겼다. 「하론. 두 번 찾으러 옴. 못 찾음. 땔감 채워 둠.」",
+   "look": "none",
+   "verb": "벽 읽기",
+   "flag": "s18_wall",
+   "after": "s18_f1&s18_f2&s18_f3",
+   "block": 0,
+   "wide": 1.2
+  },
+  {
+   "id": "s06c_elda",
+   "type": "reward",
+   "reward": "named",
+   "at": [
+    160.4,
+    88.6
+   ],
+   "name": "굶주린 순례자 엘다",
+   "faction": "sunken",
+   "need": "s06c_ask&!s06c_elda",
+   "flag": "s06c_elda",
+   "mobs": [
+    [
+     "brute",
+     "named",
+     "elda"
+    ],
+    [
+     "husk",
+     ""
+    ],
+    [
+     "husk",
+     ""
+    ],
+    [
+     "husk",
+     ""
+    ],
+    [
+     "lunger",
+     ""
+    ]
+   ]
   }
  ],
  "zones": [
@@ -3123,7 +3404,7 @@
    "yaw": 195
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_bladewind",
    "at": [
     65.62,
     20.37
@@ -3570,7 +3851,7 @@
    ]
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_hunt",
    "at": [
     305.74,
     -143.42
@@ -7407,6 +7688,466 @@
     -15.75
    ],
    "yaw": 45
+  },
+  {
+   "m": "fd_ropeford",
+   "at": [
+    52.4,
+    25.6
+   ],
+   "yaw": 45
+  },
+  {
+   "m": "ash_brazier",
+   "at": [
+    71.0,
+    14.0
+   ],
+   "yaw": 0,
+   "until": "m14b_c1",
+   "r": 0.8,
+   "h": 1.0
+  },
+  {
+   "m": "ash_brazier",
+   "at": [
+    71.0,
+    14.0
+   ],
+   "yaw": 0,
+   "after": "m14b_c1",
+   "blaze": [
+    1.0,
+    0.9,
+    1.4
+   ],
+   "glow": [
+    2.0,
+    6.0,
+    24.0,
+    "ember"
+   ],
+   "r": 0.8,
+   "h": 1.0
+  },
+  {
+   "m": "ash_brazier",
+   "at": [
+    97.0,
+    -27.6
+   ],
+   "yaw": 0,
+   "until": "m14b_c2",
+   "r": 0.8,
+   "h": 1.0
+  },
+  {
+   "m": "ash_brazier",
+   "at": [
+    97.0,
+    -27.6
+   ],
+   "yaw": 0,
+   "after": "m14b_c2",
+   "blaze": [
+    1.0,
+    0.9,
+    1.4
+   ],
+   "glow": [
+    2.0,
+    6.0,
+    24.0,
+    "ember"
+   ],
+   "r": 0.8,
+   "h": 1.0
+  },
+  {
+   "m": "or_eighthands",
+   "at": [
+    239.2,
+    -7.6
+   ],
+   "yaw": 45
+  },
+  {
+   "m": "nm_w_bedding",
+   "at": [
+    251.08,
+    -13.67
+   ],
+   "yaw": 70
+  },
+  {
+   "m": "nm_w_bedding",
+   "at": [
+    251.14,
+    -11.32
+   ],
+   "yaw": 107
+  },
+  {
+   "m": "nm_w_bedding",
+   "at": [
+    249.77,
+    -9.41
+   ],
+   "yaw": 144
+  },
+  {
+   "m": "nm_w_bedding",
+   "at": [
+    247.54,
+    -8.7
+   ],
+   "yaw": 181
+  },
+  {
+   "m": "nm_w_bedding",
+   "at": [
+    245.32,
+    -9.48
+   ],
+   "yaw": 218
+  },
+  {
+   "m": "nm_w_bedding",
+   "at": [
+    244.03,
+    -11.44
+   ],
+   "yaw": 255
+  },
+  {
+   "m": "nm_w_bedding",
+   "at": [
+    244.17,
+    -13.79
+   ],
+   "yaw": 292
+  },
+  {
+   "m": "or_eightbowls",
+   "at": [
+    247.0,
+    -17.6
+   ],
+   "yaw": 45
+  },
+  {
+   "m": "fire_pit",
+   "at": [
+    247.6,
+    -12.4
+   ],
+   "yaw": 0,
+   "r": 0.9,
+   "h": 0.6
+  },
+  {
+   "m": "ash_brazier",
+   "at": [
+    247.6,
+    -12.4
+   ],
+   "yaw": 0,
+   "after": "m14b_fire",
+   "blaze": [
+    0.6,
+    1.0,
+    1.5
+   ],
+   "glow": [
+    2.4,
+    7.0,
+    26.0,
+    "ember"
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    245.6,
+    -11.4
+   ],
+   "body": "npc_coat_f",
+   "anim": "l_sg_idle",
+   "face": -26.6,
+   "h": 1.8,
+   "phase": 0.0,
+   "look": [
+    1.0,
+    0.97,
+    0.95,
+    0.72,
+    0.72,
+    0.74
+   ],
+   "size": 0.95,
+   "tint": [
+    0.7,
+    0.62,
+    0.5
+   ],
+   "name": "해독가",
+   "after": "m16a_ask&!later:q_m16b",
+   "coat": [
+    0.66,
+    0.68,
+    0.72
+   ],
+   "talk": "reader_rift",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    248.6,
+    -14.6
+   ],
+   "body": "npc_m2",
+   "anim": "l_sg_rest",
+   "face": 114.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "look": [
+    0.8,
+    0.72,
+    0.66,
+    0.35,
+    0.33,
+    0.32
+   ],
+   "size": 1.04,
+   "tint": [
+    0.48,
+    0.46,
+    0.44
+   ],
+   "name": "풀려난 광부",
+   "after": "m16a_ask&!later:q_m16b",
+   "talk": "dan_rift",
+   "wild": 1
+  },
+  {
+   "m": "traveler_pack",
+   "at": [
+    244.0,
+    -10.0
+   ],
+   "yaw": 30,
+   "after": "m16a_ask&!later:q_m16b"
+  },
+  {
+   "m": "gl_shoes",
+   "at": [
+    244.7,
+    -12.2
+   ],
+   "yaw": 80,
+   "after": "m16a_ask&!later:q_m16b"
+  },
+  {
+   "m": "sacks",
+   "at": [
+    250.2,
+    -16.0
+   ],
+   "yaw": 10,
+   "after": "m16a_ask&!later:q_m16b"
+  },
+  {
+   "m": "firewood",
+   "at": [
+    250.6,
+    -9.6
+   ],
+   "yaw": 60,
+   "after": "m16a_ask&!later:q_m16b"
+  },
+  {
+   "m": "lantern",
+   "at": [
+    246.4,
+    -10.2
+   ],
+   "yaw": 0,
+   "after": "m16a_ask&!later:q_m16b",
+   "glow": [
+    1.0,
+    3.0,
+    9.0,
+    "ember"
+   ]
+  },
+  {
+   "m": "ash_brazier",
+   "at": [
+    168.6,
+    -100.0
+   ],
+   "yaw": 0,
+   "until": "s18_f1",
+   "r": 0.8,
+   "h": 1.0
+  },
+  {
+   "m": "ash_brazier",
+   "at": [
+    168.6,
+    -100.0
+   ],
+   "yaw": 0,
+   "after": "s18_f1",
+   "blaze": [
+    1.0,
+    0.9,
+    1.4
+   ],
+   "glow": [
+    2.0,
+    6.0,
+    24.0,
+    "ember"
+   ],
+   "r": 0.8,
+   "h": 1.0
+  },
+  {
+   "m": "firewood",
+   "at": [
+    166.8,
+    -101.0
+   ],
+   "yaw": 40
+  },
+  {
+   "m": "ash_brazier",
+   "at": [
+    249.0,
+    -101.0
+   ],
+   "yaw": 0,
+   "until": "s18_f2",
+   "r": 0.8,
+   "h": 1.0
+  },
+  {
+   "m": "ash_brazier",
+   "at": [
+    249.0,
+    -101.0
+   ],
+   "yaw": 0,
+   "after": "s18_f2",
+   "blaze": [
+    1.0,
+    0.9,
+    1.4
+   ],
+   "glow": [
+    2.0,
+    6.0,
+    24.0,
+    "ember"
+   ],
+   "r": 0.8,
+   "h": 1.0
+  },
+  {
+   "m": "firewood",
+   "at": [
+    247.2,
+    -102.0
+   ],
+   "yaw": 80
+  },
+  {
+   "m": "ash_brazier",
+   "at": [
+    301.0,
+    -134.4
+   ],
+   "yaw": 0,
+   "until": "s18_f3",
+   "r": 0.8,
+   "h": 1.0
+  },
+  {
+   "m": "ash_brazier",
+   "at": [
+    301.0,
+    -134.4
+   ],
+   "yaw": 0,
+   "after": "s18_f3",
+   "blaze": [
+    1.0,
+    0.9,
+    1.4
+   ],
+   "glow": [
+    2.0,
+    6.0,
+    24.0,
+    "ember"
+   ],
+   "r": 0.8,
+   "h": 1.0
+  },
+  {
+   "m": "firewood",
+   "at": [
+    299.2,
+    -135.4
+   ],
+   "yaw": 120
+  },
+  {
+   "m": "npc",
+   "at": [
+    159.0,
+    87.6
+   ],
+   "body": "npc_f3",
+   "anim": "l_sg_gloom",
+   "face": -133.3,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.44,
+    0.42,
+    0.4
+   ],
+   "name": "엘다",
+   "after": "s06c_elda&!later:q_s06c",
+   "talk": "elda_calm",
+   "wild": 1
+  },
+  {
+   "m": "lantern",
+   "at": [
+    159.8,
+    86.6
+   ],
+   "yaw": 30,
+   "after": "s06c_elda&!s06c_lit"
+  },
+  {
+   "m": "lantern",
+   "at": [
+    159.8,
+    86.6
+   ],
+   "yaw": 30,
+   "after": "s06c_lit&!q_s06c",
+   "glow": [
+    1.8,
+    5.0,
+    18.0,
+    "ember"
+   ]
   }
  ],
  "doors": []

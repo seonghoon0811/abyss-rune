@@ -2372,7 +2372,8 @@
     286.24,
     41.86
    ],
-   "name": "결정에 먹힌 조사대장"
+   "name": "결정에 먹힌 조사대장",
+   "need": "!m16c_ask"
   },
   {
    "id": "x2",
@@ -2486,7 +2487,8 @@
     25.32,
     198.7
    ],
-   "name": "결정 포식자"
+   "name": "결정 포식자",
+   "flag": "m16a_pred"
   },
   {
    "id": "lamp_rest",
@@ -2497,6 +2499,144 @@
    ],
    "r": 2.8,
    "name": "식은 결정 틈"
+  },
+  {
+   "id": "m16a_seal",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    238.6,
+    -31.2
+   ],
+   "yaw": 45,
+   "name": "봉인 비석 뒷면",
+   "text": "앞면의 큰 글씨 뒤에 작게 새겼다. 「우리가 못 한 일을 여기 두고 갑니다. 이걸 읽는 사람에게 떠넘기는 셈이라 미안합니다.」 여섯 나라 말로 여섯 번",
+   "look": "none",
+   "verb": "뒷면 읽기",
+   "flag": "m16a_seal",
+   "after": "m16a_ask&m16a_pred",
+   "block": 0,
+   "wide": 1.2
+  },
+  {
+   "id": "m16c_s1",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    229.4,
+    -96.4
+   ],
+   "yaw": 45,
+   "name": "밥때의 소리가 담긴 결정",
+   "text": "「그릇 하나 남는다. 막내 불러와.」 「자는데요.」 「그럼 덮어 놔. 식으면 데워 주지, 뭐.」 여럿이 웃는다",
+   "look": "none",
+   "verb": "결정 두드리기",
+   "flag": "m16c_s1",
+   "after": "m16c_ask",
+   "block": 0,
+   "wide": 1.1,
+   "sound": "world/rune_window"
+  },
+  {
+   "id": "m16c_s2",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    252.0,
+    -65.4
+   ],
+   "yaw": 45,
+   "name": "뛰는 소리가 담긴 결정",
+   "text": "「대장, 밧줄이 하나밖에 안 남았어요.」 「여덟이 다 매달리면 끊어져. 제일 가벼운 놈부터 올려.」 「막내요?」 「그래. 돌아보지 말라고 해.」",
+   "look": "none",
+   "verb": "결정 두드리기",
+   "flag": "m16c_s2",
+   "after": "m16c_ask",
+   "block": 0,
+   "wide": 1.1,
+   "sound": "world/rune_window"
+  },
+  {
+   "id": "m16c_s3",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    226.0,
+    -11.8
+   ],
+   "yaw": 45,
+   "name": "방울 소리가 담긴 결정",
+   "text": "방울 소리가 오래 난다. 「대장, 이제 그만 흔들어요. 안 들릴 거예요.」 「들리면 안 내려올 거 아니냐. 안 들리면 내려온다고.」",
+   "look": "none",
+   "verb": "결정 두드리기",
+   "flag": "m16c_s3",
+   "after": "m16c_ask",
+   "block": 0,
+   "wide": 1.1,
+   "sound": "world/rune_window"
+  },
+  {
+   "id": "m16c_captain",
+   "type": "reward",
+   "reward": "named",
+   "at": [
+    284.0,
+    43.0
+   ],
+   "name": "결정을 입은 조사대장",
+   "faction": "rift",
+   "need": "m16c_s1&m16c_s2&m16c_s3&!m16c_captain",
+   "flag": "m16c_captain",
+   "mobs": [
+    [
+     "shardling",
+     "named",
+     "survey_chief"
+    ],
+    [
+     "shardling",
+     "elite"
+    ],
+    [
+     "shardling",
+     "elite"
+    ],
+    [
+     "shardling",
+     ""
+    ],
+    [
+     "shardling",
+     ""
+    ],
+    [
+     "shardling",
+     ""
+    ],
+    [
+     "shardling",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "m16c_cut",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    294.9,
+    47.8
+   ],
+   "yaw": 45,
+   "name": "청년의 손목에 감긴 줄",
+   "text": "세 번 감고 한 번 접은 매듭이다. 줄을 끊자 감긴 자국이 하얗게 드러났다. 무릎에는 돌아가신 어머니가 기운 천이 있다",
+   "look": "none",
+   "verb": "줄 끊기",
+   "flag": "m16c_cut",
+   "after": "m16c_end",
+   "block": 0,
+   "wide": 1.2,
+   "sound": "world/rune_window"
   }
  ],
  "zones": [
@@ -3321,7 +3461,7 @@
    "yaw": 315
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_hunt",
    "at": [
     236.79,
     -33.92
@@ -6828,6 +6968,284 @@
    "h": 2.6,
    "lit": false,
    "id": "lamp_rest"
+  },
+  {
+   "m": "rc_geode",
+   "at": [
+    228.0,
+    -97.6
+   ],
+   "yaw": 60,
+   "glow": [
+    1.4,
+    3.0,
+    12.0,
+    "rune"
+   ],
+   "r": 0.9,
+   "h": 1.4
+  },
+  {
+   "m": "rc_geode",
+   "at": [
+    250.6,
+    -66.6
+   ],
+   "yaw": 120,
+   "glow": [
+    1.4,
+    3.0,
+    12.0,
+    "rune"
+   ],
+   "r": 0.9,
+   "h": 1.4
+  },
+  {
+   "m": "rc_geode",
+   "at": [
+    224.6,
+    -13.0
+   ],
+   "yaw": 180,
+   "glow": [
+    1.4,
+    3.0,
+    12.0,
+    "rune"
+   ],
+   "r": 0.9,
+   "h": 1.4
+  },
+  {
+   "m": "npc",
+   "at": [
+    284.0,
+    41.6
+   ],
+   "body": "npc_m3",
+   "anim": "l_sg_gloom",
+   "face": 129.0,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.42,
+    0.38,
+    0.36
+   ],
+   "name": "조사대장",
+   "after": "m16c_captain&!later:q_m16c",
+   "talk": "captain_down",
+   "wild": 1
+  },
+  {
+   "m": "crystal_cluster_b",
+   "at": [
+    281.8,
+    39.6
+   ],
+   "yaw": 40,
+   "after": "m16c_captain",
+   "glow": [
+    1.2,
+    3.4,
+    12.0,
+    "rune"
+   ]
+  },
+  {
+   "m": "rc_geode",
+   "at": [
+    286.4,
+    39.8
+   ],
+   "yaw": 120,
+   "after": "m16c_captain",
+   "glow": [
+    1.2,
+    3.4,
+    12.0,
+    "rune"
+   ]
+  },
+  {
+   "m": "crystal_cluster_a",
+   "at": [
+    287.6,
+    44.0
+   ],
+   "yaw": 200,
+   "after": "m16c_captain",
+   "glow": [
+    1.2,
+    3.4,
+    12.0,
+    "rune"
+   ]
+  },
+  {
+   "m": "lantern",
+   "at": [
+    294.4,
+    49.6
+   ],
+   "yaw": 0,
+   "after": "m16c_captain",
+   "glow": [
+    1.2,
+    4.0,
+    13.0,
+    "ember"
+   ]
+  },
+  {
+   "m": "rf_hung",
+   "at": [
+    302.4,
+    45.0
+   ],
+   "yaw": 135
+  },
+  {
+   "m": "npc",
+   "at": [
+    297.5,
+    47.5
+   ],
+   "body": "npc_f2",
+   "anim": "idle",
+   "face": 161.6,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.66,
+    0.7,
+    0.76
+   ],
+   "name": "눈을 감고 선 사람",
+   "after": "m16c_captain",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    299.0,
+    48.0
+   ],
+   "body": "npc_m2",
+   "anim": "idle",
+   "face": 166.0,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.66,
+    0.7,
+    0.76
+   ],
+   "name": "눈을 감고 선 사람",
+   "after": "m16c_captain",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    300.5,
+    48.5
+   ],
+   "body": "npc_m",
+   "anim": "idle",
+   "face": 169.5,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.66,
+    0.7,
+    0.76
+   ],
+   "name": "눈을 감고 선 사람",
+   "after": "m16c_captain",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    302.0,
+    49.0
+   ],
+   "body": "npc_f",
+   "anim": "idle",
+   "face": 172.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.66,
+    0.7,
+    0.76
+   ],
+   "name": "눈을 감고 선 사람",
+   "after": "m16c_captain",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    296.0,
+    47.0
+   ],
+   "body": "npc_m1",
+   "anim": "idle",
+   "face": 156.0,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.56,
+    0.46,
+    0.36
+   ],
+   "name": "눈을 감고 선 청년",
+   "after": "m16c_captain&!m16c_cut",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    296.0,
+    47.0
+   ],
+   "body": "npc_m1",
+   "anim": "tired",
+   "face": 156.0,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.56,
+    0.46,
+    0.36
+   ],
+   "name": "자일",
+   "after": "m16c_cut&!m16c_jail",
+   "talk": "jail",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    296.0,
+    47.0
+   ],
+   "body": "npc_m1",
+   "anim": "death_a",
+   "face": 156.0,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.56,
+    0.46,
+    0.36
+   ],
+   "name": "자일",
+   "after": "m16c_jail",
+   "wild": 1
   }
  ],
  "doors": []

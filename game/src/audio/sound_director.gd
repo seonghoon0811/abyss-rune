@@ -82,7 +82,7 @@ const SPICE := {
 const REVERB := {"field": [0.35, 0.06], "camp": [0.4, 0.09], "crypt": [0.75, 0.24], "mine": [0.6, 0.2], "vault": [0.9, 0.26],
 	"rift": [0.95, 0.3], "abbey": [0.85, 0.22], "minster": [0.92, 0.26], "fort": [0.7, 0.2], "aqueduct": [0.88, 0.28], "shrine": [0.6, 0.16], "foundry": [0.9, 0.26], "cistern": [0.92, 0.3], "tomb": [0.78, 0.22], "ember": [0.6, 0.16], "echo": [0.98, 0.34], "seal": [0.95, 0.3], "under": [0.65, 0.2], "abyss": [0.98, 0.3]}
 ## 적 몸 재질(맞는 소리)·처치 결
-const MATERIAL := {"husk": "husk", "beast": "flesh", "lunger": "husk", "brute": "stone", "dummy": "wood", "raider": "flesh",
+const MATERIAL := {"husk": "husk", "beast": "flesh", "bridled": "flesh", "lunger": "husk", "brute": "stone", "dummy": "wood", "raider": "flesh",
 	"slaver": "metal", "thrall": "flesh", "miner": "husk", "crawler": "husk", "warden": "metal", "rift_beast": "crystal",
 	"shardling": "crystal", "rift_brute": "crystal",
 	"husk_priest": "husk", "xbow": "flesh", "gatekeeper": "stone", "cathedral_guardian": "stone", "fort_lord": "metal", "aque_eater": "flesh", "shrine_priest": "metal", "lamp_eater": "flesh", "colossus_41": "metal", "ice_lord": "stone", "bargon": "stone", "morc": "flesh", "hound": "flesh", "chain_hound": "flesh",
@@ -91,7 +91,7 @@ const MATERIAL := {"husk": "husk", "beast": "flesh", "lunger": "husk", "brute": 
 	"levy_shield": "metal", "levy_bow": "flesh", "levy_catch": "flesh", "levy_draw": "flesh", "levy_chief": "metal", "levy_clerk": "flesh",
 	"crown_shield": "wood", "crown_spear": "metal", "crown_bow": "flesh",
 	"rust_mother": "flesh", "puff_lamp": "husk", "half_giant": "stone", "grease_unit": "metal", "frost_lamp": "crystal",
-	"garrison_husk": "metal", "garrison_archer": "husk", "faceless_shield": "metal", "gatebearer": "metal"}
+	"garrison_husk": "metal", "garrison_archer": "husk", "faceless_shield": "metal", "gatebearer": "metal", "root_mother": "flesh"}
 ## 제 소리를 아직 굽지 않은 종류 → 빌려 쓸 목소리
 const VOICE_AS := {}   # g1.3.463: 징발군 여섯도 제 목소리(tools/audio/r_levy.py)
 ## 새 보스 기술의 소리(g1.3.242~): 제 소리가 만들어지기 전까지 몸놀림이 비슷한 기술의 소리를 쓴다(목록에 제 이름이 생기면 그것이 먼저).
@@ -100,12 +100,12 @@ const VOICE_AS := {}   # g1.3.463: 징발군 여섯도 제 목소리(tools/audio
 const MOVE_LIKE := {}
 
 const BIG := {"brute": true, "slaver": true, "warden": true, "rift_brute": true, "gatekeeper": true, "morc": true,
-	"crystal_predator": true, "colossus": true, "cathedral_guardian": true, "fort_lord": true, "aque_eater": true, "shrine_priest": true, "lamp_eater": true, "colossus_41": true, "ice_lord": true, "bargon": true, "rift_mother": true, "rust_mother": true, "half_giant": true, "lampkeeper": true, "gatebearer": true}
+	"crystal_predator": true, "colossus": true, "cathedral_guardian": true, "fort_lord": true, "aque_eater": true, "shrine_priest": true, "lamp_eater": true, "colossus_41": true, "ice_lord": true, "bargon": true, "rift_mother": true, "rust_mother": true, "half_giant": true, "lampkeeper": true, "gatebearer": true, "root_mother": true}
 ## 적 몸 → 쓰러지는 소리 enemy/fall_<몸>(g1.3.426). 없으면 공용 enemy/collapse.
 const FOE_BODY := {"husk": "husk", "lunger": "husk", "miner": "husk", "crawler": "husk", "husk_priest": "husk", "ash_husk": "husk",
 	"ash_runner": "husk", "lamp_husk": "husk", "lampkeeper": "husk", "garrison_archer": "husk",
 	"raider": "flesh", "thrall": "flesh", "xbow": "flesh", "morc": "flesh",
-	"beast": "beast", "hound": "beast", "chain_hound": "beast", "beast_alpha": "beast", "rift_beast": "beast",
+	"beast": "beast", "bridled": "beast", "hound": "beast", "chain_hound": "beast", "beast_alpha": "beast", "rift_beast": "beast", "root_mother": "beast",
 	"slaver": "armor", "warden": "armor", "garrison_husk": "armor", "faceless_shield": "armor", "gatebearer": "armor",
 	"levy_shield": "armor", "levy_chief": "armor", "levy_bow": "flesh", "levy_catch": "flesh", "levy_draw": "flesh", "levy_clerk": "flesh",
 	"crown_shield": "armor", "crown_spear": "armor", "crown_bow": "flesh",
@@ -122,7 +122,7 @@ const FOE_MOVE := {"husk": "bone", "miner": "bone", "ash_husk": "bone", "ash_run
 	"crown_shield": "armor", "crown_spear": "armor", "crown_bow": "robe",
 	"shardling": "crystal", "rift_brute": "crystal", "crystal_predator": "crystal", "resonant": "crystal", "rift_mother": "crystal",
 	"rift_beast": "crystal", "colossus": "machine", "resonator": "machine"}
-const PAW := {"beast": true, "rift_beast": true, "hound": true, "chain_hound": true, "beast_alpha": true}
+const PAW := {"beast": true, "bridled": true, "rift_beast": true, "hound": true, "chain_hound": true, "beast_alpha": true}
 ## 적 룬 예고(소리 기획서 12 「적의 룬은 어긋난 음을 내고 그 음이 끊길 때 피한다」, g1.3.196 시험 — 거구만):
 ## 준비 동작에 들어서면 어긋난 음이 차오르고, 몸 방향이 굳는 순간(windup × RUNE_CUT — 그 뒤엔 피할 틈)에 뚝 끊는다.
 const RUNE_TELL := {"brute": true}
@@ -180,6 +180,7 @@ var _zone_wait := -1.0   ## 구역이 바뀐 뒤 바탕·곡을 바꾸기까지 
 var _music_override := ""          ## 보스·제목 등 구역 곡보다 앞서는 곡
 var _fight_track := ""             ## 보통 싸움 곡(g1.3.426~427): 무리에 붙으면 켜지고 조용해지면 꺼짐 — 보스 곡보다 뒤, 구역 곡보다 앞
 var _fight_hot := 0.0              ## 싸움이 이어진 초(켜기 문턱)
+var _foes_near := 0                 ## 붙어 싸우는 적의 무게(보통 1, 정예 3)
 var _fight_cool := 0.0             ## 조용해진 초(끄기 문턱)
 var _zone_kinds: Dictionary = {}   ## 땅 효과 id → 종류(flare·rain·lantern·glyph·fire)
 var _emitters: Array = []          ## [{id, pos, dist, player}]
@@ -678,7 +679,12 @@ func rebuild_emitters() -> void:
 				_add_emitter("emit/abyss_window", Vector3(float(wa[0]), 2.0, float(wa[1])))
 		for pr: Dictionary in world.map.props:
 			var m := str(pr.get("m", ""))
-			if PROP_EMIT.has(m):
+			if pr.has("emit"):   # 이야기 속 소리(감방에서 쇠 두드리는 소리): 그 사람이 있는 동안만, 싸움이 붙으면 그친다
+				var ea: Array = pr["at"]
+				_add_emitter(str(pr["emit"]), Vector3(float(ea[0]), 1.0, float(ea[1])))
+				if not _emitters.is_empty() and str(_emitters.back()["id"]) == str(pr["emit"]):
+					_emitters.back()["prop"] = pr
+			elif PROP_EMIT.has(m):
 				var at: Array = pr["at"]
 				_add_emitter(PROP_EMIT[m], Vector3(float(at[0]), 1.0, float(at[1])))
 	_emit_t = 0.0
@@ -703,6 +709,8 @@ func _tick_emitters(ear: Vector3) -> void:
 	var near: Array = []
 	for em: Dictionary in _emitters:
 		var d := (em["pos"] as Vector3).distance_to(ear)
+		if em.has("prop") and (_foes_near >= 1 or not world.shown(em["prop"])):
+			continue
 		if d < float(em["dist"]) * 1.1:
 			near.append([d, em])
 	near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
@@ -1038,14 +1046,21 @@ func on_events(list: Array[Dictionary]) -> void:
 				_on_interact_start(e)
 			&"interact_hit":
 				var wh := str(e.get("what", ""))
-				play("interact/cage_hit" if wh == "cage" else "interact/rubble_hit", _wpos(e["pos"], 0.5))
+				play("interact/cage_hit" if wh in ["cage", "post"] else "interact/rubble_hit", _wpos(e["pos"], 0.5))
 			&"interact_done":
 				loop_stop("use", 0.15)
 				var wd := str(e.get("what", ""))
 				var at_d := _wpos(e.get("pos", world.player.pos), 0.6)
+				if str(e.get("sound", "")) != "":
+					play(str(e["sound"]), at_d)
+					wd = "own"
 				match wd:
+					"own":
+						pass
 					"remains":
 						play("interact/remains_done", at_d)
+					"cover":
+						play("hero/cloth", at_d, 4.0)
 					"stele":
 						play("interact/stele_done", at_d)
 					"altar":
@@ -1056,7 +1071,7 @@ func on_events(list: Array[Dictionary]) -> void:
 						play("interact/cache_done", at_d)
 			&"interact_broken":
 				loop_stop("use", 0.15)
-				play("interact/cage_break" if str(e.get("what", "")) == "cage" else "interact/rubble_break", _wpos(e["pos"], 0.4))
+				play("interact/cage_break" if str(e.get("what", "")) in ["cage", "post"] else "interact/rubble_break", _wpos(e["pos"], 0.4))
 			&"interact_cancel":
 				loop_stop("use", 0.15)
 				play("interact/cancel")
@@ -1241,10 +1256,16 @@ func on_events(list: Array[Dictionary]) -> void:
 						later(0.45, func() -> void: play("boss/rule_relay_took", at_b))
 			&"vein_down":
 				var vp := _wpos(e.get("pos", Vector2.ZERO), 0.5)
-				if str(e.get("why", "")) == "crash":
+				if str(e.get("who", "")) == "root_mother":
+					play("boss/rule_root_break", vp)
+				elif str(e.get("why", "")) == "crash":
 					play("boss/rule_vein_crash", vp)
 				else:
 					later(0.12, func() -> void: play("boss/rule_vein_eat", vp))
+			&"vein_hit":
+				play("boss/rule_root_hit", _wpos(e.get("pos", Vector2.ZERO), 0.8))
+			&"cub_cry":
+				play("boss/rule_cub_cry", _wpos(e.get("pos", Vector2.ZERO), 0.4))
 			&"boss_shell":
 				var es := _enemy(int(e.get("id", -1)))
 				if es != null:
@@ -1555,6 +1576,8 @@ func _on_interact_start(e: Dictionary) -> void:
 		"remains":
 			play("interact/remains_start", at)
 			loop_start("use", "interact/rummage_loop", at, -2.0)
+		"cover":
+			play("interact/remains_start", at)
 		"stele":
 			play("interact/stele_start", at)
 			loop_start("use", "interact/rub_loop", at)
@@ -1806,6 +1829,7 @@ func _tick_fight(delta: float) -> void:
 		if en.pos.distance_to(me) > 18.0 or en.kind == "dummy" or en.loose:
 			continue
 		n += 3 if en.rank == "elite" else 1
+	_foes_near = n
 	var quiet := world.map.theme == "abyss" or world.map.theme == "hold"
 	if n >= 3 and not quiet:
 		_fight_hot += delta

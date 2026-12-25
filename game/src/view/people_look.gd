@@ -108,6 +108,22 @@ static func is_ours(mat: String) -> bool:
 	return mat.begins_with("ppl_") or mat.begins_with("head_") or mat.begins_with("skin_") or mat.begins_with("hair_")
 
 
+## 사람 적의 몸을 마을 사람 한 명의 살과 옷으로 갈아입힌다.
+static func dress_as(model: Node3D, who: String) -> void:
+	_load(who)
+	for n: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.skin == null:
+			continue
+		for i in mi.mesh.get_surface_count():
+			mi.set_surface_override_material(i, null)
+		mi.mesh = _parts[who][0]
+		mi.skin = _parts[who][1]
+		mi.lod_bias = 0.6
+		for i in mi.mesh.get_surface_count():
+			mi.set_surface_override_material(i, _mat(mi.mesh.surface_get_material(i).resource_name))
+
+
 ## face번째 얼굴로 입힌다. 손에 든 것·등에 진 것의 재질은 몸 glb의 것을 이름으로 찾아 그대로 쓴다.
 static func dress_foe(model: Node3D, body: String, face := 0) -> void:
 	var list: Array = FACES[body]

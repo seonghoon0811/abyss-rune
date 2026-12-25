@@ -15767,6 +15767,31 @@
    ],
    "r": 2.8,
    "name": "사슬 장터"
+  },
+  {
+   "id": "n_chain_tally",
+   "type": "reward",
+   "reward": "named",
+   "at": [
+    2070.0,
+    1948.0
+   ],
+   "name": "값 매기는 보른",
+   "mobs": [
+    [
+     "slaver",
+     "named",
+     "chain_tally"
+    ],
+    [
+     "thrall",
+     ""
+    ],
+    [
+     "thrall",
+     ""
+    ]
+   ]
   }
  ],
  "zones": [

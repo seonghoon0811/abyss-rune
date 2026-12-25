@@ -4,7 +4,7 @@ extends TestCase
 
 const MAP := "dungeon_01_f2"
 const OWN := {"monastery_01": "lampkeeper", "dungeon_01": "gatekeeper", "dungeon_02": "morc", "dungeon_03": "colossus", "rift_01": "rift_mother", "rift_02": "crystal_predator",
-	"cathedral_04": "cathedral_guardian", "fort_01": "fort_lord", "aqueduct_01": "aque_eater", "shrine_02": "shrine_priest", "glim_02": "lamp_eater", "foundry_01": "colossus_41", "cistern_01": "ice_lord", "tomb_01": "bargon"}   ## 전용 동작을 다 갖춘 보스
+	"spring_01": "root_mother", "cathedral_04": "cathedral_guardian", "fort_01": "fort_lord", "aqueduct_01": "aque_eater", "shrine_02": "shrine_priest", "glim_02": "lamp_eater", "foundry_01": "colossus_41", "cistern_01": "ice_lord", "tomb_01": "bargon"}   ## 전용 동작을 다 갖춘 보스
 
 
 func _world() -> World:
@@ -26,7 +26,7 @@ func _boss(w: World) -> Enemy:
 
 ## 이 보스의 동작 묶음: 사람 뼈대는 함께 구운 것, 제 뼈대를 가진 몸은 그 몸 안에 있다.
 func _lib(kind: String) -> AnimationLibrary:
-	if kind == "crystal_predator":
+	if kind in ["crystal_predator", "root_mother"]:
 		return load("res://assets/characters/beast/beast_moves.res")
 	var path := "res://assets/characters/creatures/%s.glb" % kind
 	if not ResourceLoader.exists(path):
@@ -113,7 +113,7 @@ func test_rift_mother_comes_from_the_quiet_side() -> void:
 
 func test_gait_speeds_match_clips() -> void:
 	var lib: AnimationLibrary = load("res://assets/characters/boss_moves.res")
-	for f: String in ["giant_clips", "morc_clips", "colossus_clips", "plinth_clips", "lord_clips", "priest_clips", "keeper_clips", "gate_clips", "foe_clips", "weapon_clips", "rune_clips", "levy_clips", "crown_clips"]:
+	for f: String in ["giant_clips", "morc_clips", "colossus_clips", "plinth_clips", "lord_clips", "priest_clips", "keeper_clips", "gate_clips", "foe_clips", "weapon_clips", "rune_clips", "levy_clips", "forest_clips", "crown_clips", "oslan_clips"]:
 		var gaits: Dictionary = (load("res://tools/anim/%s.gd" % f) as GDScript).get_script_constant_map()["GAITS"]
 		for k: String in gaits:
 			var g: Dictionary = gaits[k]

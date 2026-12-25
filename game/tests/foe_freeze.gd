@@ -81,7 +81,7 @@ func _all() -> PackedStringArray:
 			out.append(k)
 	for k: String in w.data.section("named")["foes"]:
 		out.append("named:" + k)
-	for pair: Array in [["gatekeeper", "dungeon_01"], ["morc", "dungeon_02"], ["colossus", "dungeon_03"], ["rift_mother", "rift_01"], ["crystal_predator", "rift_02"], ["lampkeeper", "monastery_01"], ["gatebearer", "bulwark_top"]]:
+	for pair: Array in [["gatekeeper", "dungeon_01"], ["morc", "dungeon_02"], ["colossus", "dungeon_03"], ["rift_mother", "rift_01"], ["crystal_predator", "rift_02"], ["lampkeeper", "monastery_01"], ["gatebearer", "bulwark_top"], ["root_mother", "spring_01"]]:
 		if bb["kits_by_map"].has(pair[1]) or bb["kits"].has(pair[0]):
 			out.append("boss:%s@%s" % pair)
 	return out

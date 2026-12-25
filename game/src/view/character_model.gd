@@ -31,15 +31,17 @@ const BEAST_DIR := "res://assets/characters/beast/"
 const BEAST_MOVES := "res://assets/characters/beast/beast_moves.res"
 const BOSS_MOVES := "res://assets/characters/boss_moves.res"
 const HEARTH_MOVES := "res://assets/characters/hearth_moves.res"   ## 모닥불가에서 일어서는 동작(g1.3.400, tools/assets/forge/hearth.py)
+const LIE_MOVES := "res://assets/characters/lie_moves.res"   ## 누워 자는 동작(tools/anim/lie_moves.gd)
 const LIFE_MOVES := "res://assets/characters/life_moves.glb"
 const BEAST_VARIANTS := ["night_beast", "hound", "chain_hound", "beast_alpha", "rift_beast", "crystal_predator",
-	"beast_barq", "beast_ear", "beast_reed", "beast_cliff", "beast_den", "beast_cinder", "beast_salt", "beast_deer", "beast_boar"]   # 뒤 아홉 = 이름 있는 짐승의 제 몸(g1.3.481·607)
+	"beast_barq", "beast_ear", "beast_reed", "beast_cliff", "beast_den", "beast_cinder", "beast_salt", "beast_deer", "beast_boar", "beast_root", "beast_cub", "beast_bridle", "beast_stag"]   # 뒤 아홉 = 이름 있는 짐승의 제 몸(g1.3.481·607)
 ## 새로 빚은 짐승(tools/assets/beast_kit.py)의 눈구멍 자리: 머리 뼈에서 [앞, 위, 옆] ÷ 몸길이(엉덩이~머리). 표에 없는 몸 = 옛 여우 머리
 const BEAST_EYES := {"night_beast": [0.112, 0.004, 0.043], "hound": [0.112, 0.004, 0.041], "chain_hound": [0.112, 0.004, 0.047],
 	"beast_alpha": [0.112, 0.004, 0.046], "rift_beast": [0.112, 0.004, 0.043], "crystal_predator": [0.114, 0.004, 0.047],
 	"beast_barq": [0.112, 0.004, 0.046], "beast_ear": [0.112, 0.004, 0.042], "beast_reed": [0.112, 0.004, 0.05], "beast_cliff": [0.112, 0.004, 0.048],
 	"beast_den": [0.112, 0.004, 0.052], "beast_cinder": [0.112, 0.004, 0.043], "beast_salt": [0.112, 0.004, 0.05],
-	"beast_deer": [0.01, 0.276, 0.043], "beast_boar": [0.053, -0.114, 0.05]}
+	"beast_deer": [0.01, 0.276, 0.043], "beast_boar": [0.053, -0.114, 0.05],
+	"beast_root": [0.112, 0.004, 0.052], "beast_cub": [0.112, 0.004, 0.048], "beast_bridle": [0.112, 0.004, 0.044], "beast_stag": [0.104, 0.008, 0.037, 0.5]}   # 넷째 = 눈 크기(없으면 1): 풀 뜯는 짐승은 눈이 작게 박힌다
 ## 새 몸 틀(g1.3.129): 몸·뼈대·동작이 glb 하나에 든 몸 — ⑥ 고대 기계(파수병·룬 핵 드론·공명 기계·파수 거상),
 ## ⑦ 결정·그림자 덩어리(공명체·균열의 어미). tools/assets/creature_kit.py가 Blender로 짓고 동작까지 굽는다.
 ## 동작 이름은 감염자와 같은 이름(z_idle·z_walk·z_run·hit_chest·death_a·death_b) + 몸마다 공격(atk_*)·기술(skill_*).
@@ -495,6 +497,8 @@ func _tune_creature_mats() -> void:
 				mi.set_surface_override_material(i, crystal_material(true, 0.9))
 			elif nm.begins_with("crystal_light"):
 				mi.set_surface_override_material(i, crystal_material(false, 0.5))
+			elif nm.begins_with("crystal_glade"):
+				mi.set_surface_override_material(i, glade_crystal_material())
 			elif nm.begins_with("crystal_pale"):
 				mi.set_surface_override_material(i, pale_crystal_material())
 			elif nm.begins_with("crystal_eaten"):
@@ -738,6 +742,17 @@ static func eaten_light_material() -> ShaderMaterial:
 		_eaten_mat.set_shader_parameter(&"glow", Color(1.0, 0.88, 0.58))
 		_eaten_mat.set_shader_parameter(&"energy", 2.2)
 	return _eaten_mat
+static var _glade_mat: ShaderMaterial
+## 빛 결정 숲의 청록 결정: 뿔끝에 돋은 가는 조각이라 큰 결정보다 세게 빛나야 게임 거리에서 읽힌다(큰 사슴).
+static func glade_crystal_material() -> ShaderMaterial:
+	if _glade_mat == null:
+		_glade_mat = ShaderMaterial.new()
+		_glade_mat.shader = CRYSTAL_SHADER
+		_glade_mat.set_shader_parameter(&"noise_tex", CRYSTAL_NOISE)
+		_glade_mat.set_shader_parameter(&"body", Color(0.10, 0.42, 0.40))
+		_glade_mat.set_shader_parameter(&"glow", Color(0.3, 0.95, 0.88))
+		_glade_mat.set_shader_parameter(&"energy", 3.6)
+	return _glade_mat
 
 
 static func _beast_look_mat() -> void:
@@ -781,6 +796,10 @@ static func _hero_library() -> AnimationLibrary:
 		own = load(HEARTH_MOVES)
 		for n in own.get_animation_list():
 			_shared_lib.add_animation(n, own.get_animation(n))
+		if ResourceLoader.exists(LIE_MOVES):   # 처음 구울 때는 아직 없다
+			own = load(LIE_MOVES)
+			for n in own.get_animation_list():
+				_shared_lib.add_animation(n, own.get_animation(n))
 		_add_life(_shared_lib)
 		_add_kits(_shared_lib)
 	return _shared_lib
@@ -1113,6 +1132,8 @@ func _beast_eyes(head: int, col := Color(0, 0, 0, 0), size := 1.0) -> void:
 	eyes.clear()
 	var to_bone := hr.affine_inverse()
 	var at: Array = BEAST_EYES.get(body_name, [0.2, 0.035, 0.055])
+	if at.size() > 3:
+		size *= float(at[3])
 	for sgn: float in [-1.0, 1.0]:
 		var e := MeshInstance3D.new()
 		e.mesh = _eye_mesh
@@ -3527,6 +3548,12 @@ static var _tinted: Dictionary = {}
 func other_face(k: int) -> void:
 	if PeopleLook.FACES.has(_made_of):
 		PeopleLook.dress_foe(_model, _made_of, k)
+
+
+## 이름 있는 적의 정해진 얼굴·옷(balance named foes의 who = characters/people/<who>.glb).
+func dress_as(who: String) -> void:
+	if who != "":
+		PeopleLook.dress_as(_model, who)
 
 
 ## lift = 이름 있는 적을 졸개보다 밝히는 배율. 고급 그리기용으로 따로 밝힌 살·천(hide_mat)에는 곱하지 않는다.

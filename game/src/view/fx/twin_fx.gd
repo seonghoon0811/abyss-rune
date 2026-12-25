@@ -253,7 +253,7 @@ func _strike(id: String, e: Dictionary) -> void:
 	match id:
 		"mulre":
 			var o := PathFx._flat_at(atan2(d.z, d.x) + i * 2.1)
-			_cut(at, o, r, (TAU * 0.8 if i < 5 else TAU * 0.95) * way, 1.0, i == 0 or i == 3)   # 돌 때마다 땅을 그으면 발밑에 금이 엉긴다
+			_cut(at, o, r * (_r(0.72, 1.0) if i < 5 else 1.0), (TAU * _r(0.42, 0.62) if i < 5 else TAU * 0.9) * way, 1.0, i == 0 or i == 3)   # 돌 때마다 땅을 그으면 발밑에 금이 엉긴다
 			shade(at, o, 0.42, -o * 0.6)
 			sh._dust(at + o * r * 0.6, 1, o)
 			rune.light(at + Vector3(0, 1.1, 0), LIT, 2.4, r + 2.0, 0.16)
@@ -357,7 +357,7 @@ func _strike(id: String, e: Dictionary) -> void:
 				rune.light(at + Vector3(0, 5.0, 0), LIT, 7.2, r + 6.0, 0.6)
 				rune._shake(0.35)
 			else:   # 마지막 상처가 터지면 둘레가 환해진다
-				rune.volume(RuneFx.Vol.SPREAD, at, d, Vector3(r, 2.4, r), 0.8, 0.9, 0.7)
+				rune.volume(RuneFx.Vol.SPREAD, at, d, Vector3(minf(r, 8.5), 2.2, minf(r, 8.5)), 0.7, 0.75, DEEP + 0.4)
 				rune.light(at + Vector3(0, 2.4, 0), EMBER, 16.0, r * 2.4, 0.9)
 				sh._cracks(at, r, 7, 0.18, 2.6)
 				sh._dust(at, 7, Vector3.ZERO, 1.5)

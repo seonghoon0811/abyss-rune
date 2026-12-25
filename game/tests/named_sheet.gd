@@ -38,19 +38,20 @@ func _run() -> void:
 			var foe: Dictionary = (data.section("named")["foes"] as Dictionary).get(id, {"kind": id})
 			var kind: Dictionary = data.section("enemies")[str(foe["kind"])]
 			var body := str(foe.get("body", kind.get("body", "ghoul")))
-			var cells := row.get_slice(":", 1).split(",")
+			var cells := row.get_slice(":", 1).get_slice("~", 0).split(",")
 			for i in cells.size():
 				var h := Node3D.new()
 				root.add_child(h)
 				var m := CharacterModel.new()
 				h.add_child(m)
 				m.setup(false, body, "")
+				m.dress_as(str(foe.get("who", "")) if row.get_slice_count("~") < 2 else row.get_slice("~", 1))
 				if foe.has("relic"):
 					m.add_relic(str(foe["relic"]))
 				var held := str(foe.get("held", kind.get("held", "")))
 				if held != "":
 					m.add_held(held)
-				if str(kind.get("weapon", "")) == "blade":
+				if str(kind.get("weapon", "")) == "blade" and held == "":
 					m.hold_blade(0.7)
 				h.position = Vector3((i - (cells.size() - 1) * 0.5) * 14.0 / cells.size(), -r * 2.7, 0)
 				h.rotation_degrees.y = -55.0

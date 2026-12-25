@@ -14567,6 +14567,75 @@
    ],
    "r": 2.8,
    "name": "멈춘 만드는 줄"
+  },
+  {
+   "id": "m11_g1",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    938.0,
+    291.0
+   ],
+   "name": "띠를 지키는 기계",
+   "faction": "vault",
+   "need": "m11_ask&!m11_g1",
+   "flag": "m11_g1",
+   "mobs": [
+    [
+     "colossus",
+     "elite"
+    ],
+    [
+     "resonator",
+     ""
+    ],
+    [
+     "resonator",
+     ""
+    ],
+    [
+     "drone",
+     ""
+    ],
+    [
+     "drone",
+     ""
+    ],
+    [
+     "drone",
+     ""
+    ],
+    [
+     "drone",
+     ""
+    ],
+    [
+     "resonant",
+     ""
+    ],
+    [
+     "resonant",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "m11_first",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    941.8,
+    282.4
+   ],
+   "yaw": 45,
+   "name": "주조 명부 첫 장",
+   "text": "「사슬 아홉 줄. 어디에 쓰는지 묻지 말 것. 물어본 사람은 그날로 내보냈음. 주문한 곳, 탑의 학파.」",
+   "look": "none",
+   "verb": "첫 장 읽기",
+   "flag": "m11_first",
+   "after": "m11_g1",
+   "block": 0,
+   "wide": 0.8
   }
  ],
  "zones": [
@@ -36278,6 +36347,16 @@
    ],
    "yaw": 39.1,
    "w": 0.75
+  },
+  {
+   "m": "cg_desk",
+   "at": [
+    940.6,
+    281.0
+   ],
+   "yaw": 45,
+   "r": 0.8,
+   "h": 1.0
   }
  ],
  "rivers": [],

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://7lseljolw2em"
-path="res://.godot/imported/n_chain_gard.png-3b365327e87294702dbb5fbc12a1f035.ctex"
+uid="uid://c0uwonanmm8d7"
+path="res://.godot/imported/n_chain_tally.png-b9e52ecab4ca3e8d712882c28062abd4.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/foes/n_chain_gard.png"
-dest_files=["res://.godot/imported/n_chain_gard.png-3b365327e87294702dbb5fbc12a1f035.ctex"]
+source_file="res://assets/ui/foes/n_chain_tally.png"
+dest_files=["res://.godot/imported/n_chain_tally.png-b9e52ecab4ca3e8d712882c28062abd4.ctex"]
 
 [params]
 

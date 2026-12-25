@@ -32,7 +32,7 @@ const STAND := {"up": -0.04, "fwd": -0.02, "side": 0.0, "lean": 12.0, "yaw": 0.0
 	"hl": [0.34, -0.28, 0.14], "hr": [-0.34, -0.28, 0.14], "gl": [0.3, 0.2, 0.5], "gr": [-0.3, 0.2, 0.5],
 	"fl": [0.0, 0.0, 0.1], "fr": [0.0, 0.0, -0.08], "two": 0.0, "spin": 0.0, "feet": 0.0, "haft": 0.36, "spike": 0.0, "tr": [0, 0, 0], "th": [0, 1, 0], "sn": [0, 0, 0], "su": [0, 1, 0], "ml": [0, 0, 0], "mh": [1, 0, 0], "bl": [0, 0, 0], "bh": [0, 1, 0]}
 
-const SETS := [preload("res://tools/anim/cis_clips.gd"), preload("res://tools/anim/hama_clips.gd"), preload("res://tools/anim/glim_clips.gd"), preload("res://tools/anim/land_clips.gd"), preload("res://tools/anim/bargon_clips.gd"), preload("res://tools/anim/ice_clips.gd"), preload("res://tools/anim/giant_clips.gd"), preload("res://tools/anim/morc_clips.gd"), preload("res://tools/anim/colossus_clips.gd"), preload("res://tools/anim/plinth_clips.gd"), preload("res://tools/anim/lord_clips.gd"), preload("res://tools/anim/priest_clips.gd"), preload("res://tools/anim/keeper_clips.gd"), preload("res://tools/anim/gate_clips.gd"), preload("res://tools/anim/foe_clips.gd"), preload("res://tools/anim/weapon_clips.gd"), preload("res://tools/anim/rune_clips.gd"), preload("res://tools/anim/levy_clips.gd"), preload("res://tools/anim/levy_head_clips.gd"), preload("res://tools/anim/own_clips.gd"), preload("res://tools/anim/own_clips_b.gd"), preload("res://tools/anim/own_clips_c.gd"), preload("res://tools/anim/own_clips_d.gd"), preload("res://tools/anim/crown_clips.gd")]
+const SETS := [preload("res://tools/anim/cis_clips.gd"), preload("res://tools/anim/hama_clips.gd"), preload("res://tools/anim/glim_clips.gd"), preload("res://tools/anim/land_clips.gd"), preload("res://tools/anim/bargon_clips.gd"), preload("res://tools/anim/ice_clips.gd"), preload("res://tools/anim/giant_clips.gd"), preload("res://tools/anim/morc_clips.gd"), preload("res://tools/anim/colossus_clips.gd"), preload("res://tools/anim/plinth_clips.gd"), preload("res://tools/anim/lord_clips.gd"), preload("res://tools/anim/priest_clips.gd"), preload("res://tools/anim/keeper_clips.gd"), preload("res://tools/anim/gate_clips.gd"), preload("res://tools/anim/foe_clips.gd"), preload("res://tools/anim/weapon_clips.gd"), preload("res://tools/anim/rune_clips.gd"), preload("res://tools/anim/levy_clips.gd"), preload("res://tools/anim/levy_head_clips.gd"), preload("res://tools/anim/own_clips.gd"), preload("res://tools/anim/own_clips_b.gd"), preload("res://tools/anim/own_clips_c.gd"), preload("res://tools/anim/own_clips_d.gd"), preload("res://tools/anim/forest_clips.gd"), preload("res://tools/anim/chain_clips.gd"), preload("res://tools/anim/quench_clips.gd"), preload("res://tools/anim/oslan_clips.gd"), preload("res://tools/anim/crown_clips.gd")]
 ## 드랄의 문짝이 쉬는 자세에서 보는 쪽(앞면)과 위(mh_foes.py의 SHIELD_N·SHIELD_U를 Godot 축으로)
 const GATE_N := Vector3(0.84, 0.45, 0.30)
 const GATE_U := Vector3(-0.54, 0.68, 0.49)
@@ -91,6 +91,7 @@ func _initialize() -> void:
 			if not wanted.call(nm):
 				continue
 			lib.add_animation(nm, _bake_gait(gaits[nm], path, nm))
+	(load("res://tools/anim/trim_keys.gd") as GDScript).call("trim", lib)   # 값이 그대로인 열쇠 걷기
 	print("저장 ", error_string(ResourceSaver.save(lib, OUT, ResourceSaver.FLAG_COMPRESS)), " ", lib.get_animation_list().size(), "개")
 	quit()
 

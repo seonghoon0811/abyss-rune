@@ -80,6 +80,15 @@ var _cast := Control.new()   ## 귀환 모으기 막대(g1.3.102): 행동 막대
 const USE_VERB := {"cache": "뒤지기", "remains": "주검 살피기", "stele": "탁본 뜨기", "altar": "룬 제단에 손 얹기"}
 
 
+## 짐·장부·이정표처럼 주검이 아닌 유해 표식(look을 따로 둔 것)은 「살피기」. verb를 적어 두면 그 말을 쓴다.
+static func use_verb(it: Dictionary) -> String:
+	if str(it.get("verb", "")) != "":
+		return str(it["verb"])
+	if str(it["what"]) == "remains" and not str(it.get("look", "")) in ["", "remains_kneel"]:
+		return "살피기"
+	return str(USE_VERB.get(str(it["what"]), "살피기"))
+
+
 ## 귀환 모으기 막대(g1.3.117 룬 모양): 돌에 판 홈(어두운 띠 + 룬 눈금 12개) 속을 잿불 빛이 채워 가고, 앞머리에 흰 불꽃,
 ## 양 끝은 R02 마름모 끝. 눈금은 빛이 지나가면 켜진다. 위 "귀환 · 잿불 야영지", 아래 끊기는 조건 한 줄.
 func _draw_cast() -> void:
@@ -97,7 +106,7 @@ func _draw_cast() -> void:
 		# 탐험 상호작용 손 쓰기(g1.3.126): 같은 룬 홈 막대, 위에 하는 일 · 이름
 		var it: Dictionary = _world.inter.items[_world.inter.use_i]
 		k = clampf(_world.inter.use_t / maxf(_world.inter.use_time(_world, it), 0.01), 0.0, 1.0)
-		title = "%s · %s" % [str(USE_VERB.get(str(it["what"]), "살피기")), str(it["name"])]
+		title = "%s · %s" % [use_verb(it), str(it["name"])]
 		hint = "움직이면 끊김"
 	else:
 		return
@@ -693,6 +702,8 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"interact_broken":
 				if str(e["what"]) == "cage":
 					_say("사슬 우리가 부서졌다 · %s" % str(e["text"]) if str(e["text"]) != "" else "사슬 우리가 부서졌다 · 풀려난 사람이 잿불 야영지로 떠났다")
+				elif str(e["what"]) == "post":
+					_say(str(e["text"]))
 				elif not (e["reveals"] as Array).is_empty():
 					_say("무너진 잔해 밑에서 묻혀 있던 것이 드러났다")
 				else:
@@ -771,8 +782,10 @@ func _on_interact_done(e: Dictionary) -> void:
 				(" · 탁본 %d장 공명" % int(e["rubbings"])) if int(e.get("rubbings", 0)) > 0 else ""])
 		"herb":
 			_say("%s를 땄다" % str(e["name"]))
+		"cover":
+			_say("%s에 덮개를 씌웠다" % str(e["name"]))
 		"beacon":
-			_say("%s · 불이 켜졌다" % str(e["name"]))
+			_say(str(e["lit"]) if str(e.get("lit", "")) != "" else "%s · 불이 켜졌다" % str(e["name"]))
 		_:
 			_say("%s%s" % [str(e["name"]), (" · " + ", ".join(got)) if not got.is_empty() else " · 빈손"])
 	if str(e.get("text", "")) != "":

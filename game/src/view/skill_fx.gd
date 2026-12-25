@@ -13,17 +13,13 @@ extends Node3D
 const TRAIL_SHADER: Shader = preload("res://src/view/shaders/sword_trail.gdshader")
 const TRAIL_SMOKE_SHADER: Shader = preload("res://src/view/shaders/trail_smoke.gdshader")
 const TRAIL_NOISE: Texture2D = preload("res://assets/fx/trail_noise.png")
-const GLYPH_SHADER: Shader = preload("res://src/view/shaders/ground_glyph.gdshader")
 const PUFF_SHADER: Shader = preload("res://src/view/shaders/fx_puff.gdshader")
 const GLOW_SHADER: Shader = preload("res://src/view/shaders/fx_glow.gdshader")
 const DEBRIS_SHADER: Shader = preload("res://src/view/shaders/debris.gdshader")
 const GHOST_SHADER: Shader = preload("res://src/view/shaders/ghost.gdshader")
 const WAVE_SHADER: Shader = preload("res://src/view/shaders/wave.gdshader")
 const WHIRL_SHADER: Shader = preload("res://src/view/shaders/whirl_wind.gdshader")
-const TEX_RADIAL: Texture2D = preload("res://assets/fx/crack_radial.png")
-const TEX_CONE: Texture2D = preload("res://assets/fx/crack_cone.png")
 const TEX_RUNE: Texture2D = preload("res://assets/fx/rune_press.png")   ## 땅에 눌러 찍힌 룬 자국(4×3칸) — RUNE_SEAL_SHADER가 그린다
-const RUNE_SEAL_SHADER: Shader = preload("res://src/view/shaders/rune_seal.gdshader")
 const TEX_PUFF: Texture2D = preload("res://assets/fx/puff.png")
 const GREATSWORD: PackedScene = preload("res://assets/weapons/greatsword.glb")
 
@@ -33,7 +29,6 @@ const DUST := Color(0.46, 0.41, 0.35)
 const N_DEBRIS := 96
 const N_PUFF := 120
 const N_GLOW := 140
-const N_DECAL := 8
 const N_LIGHT := 2
 const N_WAVE := 4
 const GRAV := 24.0
@@ -55,6 +50,7 @@ const CUES := {
 
 var world: World
 var player_view: ActorView
+var late_fx: LateFx   ## 사름의 모습(WorldView가 넣음)
 var rune_fx: RuneFx   ## 룬이 걸린 기술의 모습(WorldView가 넣음)
 var _guard_seen := 0            ## 잿빛 방벽: 화면이 본 버틴 수(새로 맞으면 칼에서 불꽃)
 var fx: CombatFx
@@ -85,9 +81,6 @@ var _dust_acc := 0.0
 var _spark_acc := 0.0
 var _cue_key: StringName = &""
 var _cue_last := -1.0
-var _rune_decal := -1          ## 룬 해방 모으기 원(내려찍은 뒤 폭발 자리 원으로 넘어감)
-var _dec_glyph: Array[ShaderMaterial] = []   ## 자리마다 갈라진 땅 그림 재질
-var _dec_seal: Array[ShaderMaterial] = []    ## 자리마다 새기는 룬 원 재질(g1.3.64 — 그림 한 장 대신 셰이더가 홈을 그림)
 var _ghost_trail: Trail                      ## 잔영 베기 잔상 칼의 궤적(g1.3.64 — 옛 판은 빛 부채 그림 fx.slash)
 ## 대시 연출(g1.3.108, 성훈 님 12-21 「스페이스(대쉬) 모션이나 이펙트가 너무 빈약」 — 옛 판 = 박차는 흙먼지·낮은 먼지 줄뿐):
 ## 잔상 몸 두 벌(박찬 순간·미끄러지는 중의 자세를 굳혀 잿불빛으로 남기고 0.3초에 사그라짐 — 로아 이동기 잔상),
@@ -98,7 +91,6 @@ var _dash_gmat: Array[ShaderMaterial] = []
 var _dash_gt := PackedFloat32Array()
 var _dash_trail: Trail
 var _dash_n := 0          ## 이번 대시에 남긴 잔상 수
-var _blast_decal := -1
 
 # 돌 조각(여러 개 묶음): 자리·속도·돌림 축·각·각속도·크기(xyz)·남은 시간·달궈짐·기다림
 var _deb: MultiMesh
@@ -119,14 +111,6 @@ var _puff: Particles
 var _glow: Particles
 
 # 바닥 자국
-var _dec: Array[MeshInstance3D] = []
-var _dec_t := PackedFloat32Array()
-var _dec_hold := PackedFloat32Array()     ## 달궈진 채 있는 시간
-var _dec_cool := PackedFloat32Array()     ## 식는 시간
-var _dec_stay := PackedFloat32Array()     ## 사라지기 시작하는 때
-var _dec_reveal := PackedFloat32Array()   ## 룬 원 그려지는 시간(0 = 바로)
-var _dec_base := PackedVector3Array()     ## 원래 크기(나타날 때 살짝 커지며 박힘)
-var _dec_next := 0
 
 # 짧은 불빛
 var _lights: Array[OmniLight3D] = []
@@ -399,28 +383,6 @@ func setup(w: World, pv: ActorView, combat_fx: CombatFx) -> void:
 	var gm := ShaderMaterial.new()
 	gm.shader = GLOW_SHADER
 	_glow = Particles.new(self, N_GLOW, gm, 1.0)
-	# 바닥 자국
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(1, 1)
-	for i in N_DECAL:
-		var mi := MeshInstance3D.new()
-		mi.mesh = plane
-		var m := ShaderMaterial.new()
-		m.shader = GLYPH_SHADER
-		mi.material_override = m
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.visible = false
-		add_child(mi)
-		_dec.append(mi)
-		_dec_glyph.append(m)
-		var rm := ShaderMaterial.new()
-		rm.shader = RUNE_SEAL_SHADER
-		_dec_seal.append(rm)
-	for a: PackedFloat32Array in [_dec_t, _dec_hold, _dec_cool, _dec_stay, _dec_reveal]:
-		a.resize(N_DECAL)
-	_dec_base.resize(N_DECAL)
-	for i in N_DECAL:
-		_dec_t[i] = -1.0
 	# 짧은 불빛
 	for i in N_LIGHT:
 		var l := OmniLight3D.new()
@@ -530,10 +492,6 @@ func warm_nodes() -> Array[Node]:
 	_trail.build(0.01)
 	out.append(_trail.mi)
 	out.append(_trail.smoke_mi)
-	_dec[0].visible = true
-	_dec[0].position = at
-	(_dec[0].material_override as ShaderMaterial).set_shader_parameter(&"tex", TEX_RADIAL)
-	out.append(_dec[0])
 	_whirl.visible = true
 	_whirl.position = at
 	out.append(_whirl)
@@ -562,7 +520,6 @@ func warm_ghost_on(at: Vector3) -> void:
 
 func hide_warm() -> void:
 	_trail.clear()
-	_dec[0].visible = false
 	_whirl.visible = false
 	_waves[0].visible = false
 	_blades[0].visible = false
@@ -591,9 +548,6 @@ func clear_all() -> void:
 		_dash_gt[i] = -1.0
 		_dash_ghosts[i].visible = false
 		_dash_ghosts[i].process_mode = Node.PROCESS_MODE_DISABLED
-	for i in N_DECAL:
-		_dec_t[i] = -1.0
-		_dec[i].visible = false
 	for i in N_WAVE:
 		_wave_t[i] = -1.0
 		_waves[i].visible = false
@@ -604,8 +558,6 @@ func clear_all() -> void:
 		for i in pr.n:
 			pr.life[i] = 0.0
 		pr.tick(0.0)
-	_rune_decal = -1
-	_blast_decal = -1
 	_comet = [-1, -1]
 	_impact.clear_all()
 
@@ -634,7 +586,6 @@ func render(alpha: float) -> void:
 	_tick_debris(dt)
 	_puff.tick(dt)
 	_glow.tick(dt)
-	_tick_decals(dt)
 	_tick_lights(dt)
 	_tick_waves(dt)
 	_impact.quality = quality
@@ -851,8 +802,6 @@ func _tick_cues(pl: Player, dt: float) -> void:
 					var at := bp[0].lerp(bp[1], _rng.randf())
 					_glow.emit(at, Vector3(_rng.randf_range(-0.4, 0.4), _rng.randf_range(0.6, 1.6), _rng.randf_range(-0.4, 0.4)),
 						0.14, 0.04, _rng.randf_range(0.4, 0.7), GOLD, 1.5, 0.5, 0.0, _rng)
-				if _rune_decal >= 0:
-					_dec[_rune_decal].position = Vector3(feet.x, 0.035, feet.z)
 
 
 func _cue(name: String, pl: Player) -> void:
@@ -967,14 +916,8 @@ func _cue(name: String, pl: Player) -> void:
 			_debris_burst(feet, 5, Vector3.ZERO, 0.0, 1.5, 3.0, 2.5, 4.0, 0.05, 0.1, 0.0)
 			shake_req = maxf(shake_req, 0.06)
 		"rune_charge": # 룬 해방 모으기: 발밑에 룬 원이 둘레를 따라 그려지고 칼이 달아오른다
-			_rune_decal = _decal(TEX_RUNE, Vector3(feet.x, 0.035, feet.z), Vector2(1, 0), 4.6, 4.6, 0.55, 0.3, 0.75, 0.5, 1.0, GOLD)
+			late_fx.sareum_charge(Vector3(feet.x, 0, feet.z))
 			_flash(feet + Vector3(0, 1.6, 0), GOLD, 2.2, 7.0, 0.62, 0.85)
-			if vfx != null:   # 멸각「사름」(g1.3.154): 룬 원 가장자리 여섯 꼭짓점에 불이 켜지며 금빛 불티가 솟는다
-				for i in 6:
-					var d := Vector3.RIGHT.rotated(Vector3.UP, TAU * float(i) / 6.0 + 0.3)
-					var base := Vector3(feet.x, 0.05, feet.z) + d * 2.2
-					vfx.beam(base, base + Vector3(0, 0.9, 0), Color(GOLD, 1.4), 0.14, 0.6)
-					vfx.sparks(base, Vector3.UP, GOLD, 5, 5.0, 12.0, 0.5, 0.45, 0.0)
 
 
 func _comet_end() -> void:
@@ -1195,30 +1138,6 @@ func _tick_debris(dt: float) -> void:
 		var b := Basis(_deb_ax[i], _deb_a[i]).scaled(sz * shrink)
 		_deb.set_instance_transform(i, Transform3D(b, p))
 		_deb.set_instance_custom_data(i, Color(_deb_hot[i], 0, 0, 0))
-
-
-func _tick_decals(dt: float) -> void:
-	for i in N_DECAL:
-		if _dec_t[i] < 0.0:
-			continue
-		_dec_t[i] += dt
-		var t := _dec_t[i]
-		var m := _dec[i].material_override as ShaderMaterial
-		var heat := 1.0 - smoothstep(_dec_hold[i], _dec_hold[i] + _dec_cool[i], t)
-		var fade := 1.0 - smoothstep(_dec_stay[i], _dec_stay[i] + 0.8, t)
-		m.set_shader_parameter(&"heat", heat)
-		m.set_shader_parameter(&"fade", fade)
-		if _dec_reveal[i] > 0.0:
-			m.set_shader_parameter(&"reveal", clampf(t / _dec_reveal[i], 0.0, 1.0))
-		var pop := 0.86 + 0.14 * smoothstep(0.0, 0.08, t)
-		_dec[i].scale = _dec_base[i] * Vector3(pop, 1.0, pop)
-		if t > _dec_stay[i] + 0.8:
-			_dec_t[i] = -1.0
-			_dec[i].visible = false
-			if i == _rune_decal:
-				_rune_decal = -1
-			if i == _blast_decal:
-				_blast_decal = -1
 
 
 func _tick_lights(dt: float) -> void:
@@ -1462,9 +1381,7 @@ func on_skill_strike(e: Dictionary) -> void:
 			var then: Dictionary = p.get("then", {})
 			var ahead := float(then.get("at", 3.4))
 			var br := float(then.get("radius", 4.4))
-			if _rune_decal >= 0:   # 발밑 모으기 원은 곧 사라지게
-				_dec_stay[_rune_decal] = _dec_t[_rune_decal]
-			_blast_decal = _decal(TEX_RUNE, at + fwd * ahead, dir, br * 2.15, br * 2.15, 0.6, 0.5, 1.6, 0.32, 1.0, GOLD)
+			late_fx.sareum_cut(Vector3(at.x, 0, at.z), fwd, length, Vector3(at.x, 0, at.z) + fwd * ahead, br, float(then.get("delay", 0.55)))
 			_flash(at + fwd * 2.0 + Vector3(0, 1.4, 0), GOLD, 3.0, 9.0, 0.35, 0.08)
 			shake_req = maxf(shake_req, 0.3)
 
@@ -1504,9 +1421,7 @@ func on_delayed_strike(e: Dictionary) -> void:
 	match kind:
 		"then":        # 룬 해방 폭발(g1.3.64): 새겨진 룬 원이 타오르다 터짐 → 패인 땅·식는 틈·솟는 돌판(땅 충격 묶음) + 금빛 불씨 기둥
 			# 옛 판: 갈라진 원 그림(TEX_RADIAL) + 납작한 고리 세 겹 + 불꽃 부채 그림 → "이미지로 붙인 것 같다"
-			if _blast_decal >= 0:
-				_dec_hold[_blast_decal] = _dec_t[_blast_decal] + 0.15
-				_dec_stay[_blast_decal] = _dec_t[_blast_decal] + 0.9
+			late_fx.sareum_burst(center, Vector3(dir.x, 0, dir.y), r)
 			_impact.slam(center, dir, r * 0.8)
 			_debris_burst(center, 26, Vector3.ZERO, 0.0, 4.0, 10.0, 5.0, 10.0, 0.06, 0.17, 1.0, 1.0)
 			_dust_ring(center, 18, 1.0, 7.5, 1.0, 2.8, 0.65)
@@ -1515,15 +1430,6 @@ func on_delayed_strike(e: Dictionary) -> void:
 				_glow.emit(center + d + Vector3(0, 0.2, 0), Vector3(d.x * 0.6, _rng.randf_range(4.0, 9.0), d.z * 0.6),
 					0.22, 0.06, _rng.randf_range(0.5, 0.9), GOLD, -5.0, 0.8, 0.0, _rng)
 			_flash(center + Vector3(0, 1.6, 0), GOLD, 4.5, 12.0, 0.55, 0.05)
-			if vfx != null:   # 사름(g1.3.154): 룬 원 한가운데에서 하늘로 치솟는 금빛 기둥 + 가장자리 여덟 줄기 + 별빛 + 큰 불티 고리
-				vfx.beam(center + Vector3(0, 0.1, 0), center + Vector3(0, 14.0, 0), Color(GOLD, 1.7), r * 0.08, 0.3)
-				vfx.beam(center + Vector3(0, 0.1, 0), center + Vector3(0, 9.0, 0), Color(AMBER, 0.6), r * 0.24, 0.42)
-				for i in 8:
-					var d := Vector3.RIGHT.rotated(Vector3.UP, TAU * float(i) / 8.0)
-					var base := center + d * r * 0.85 + Vector3(0, 0.1, 0)
-					vfx.beam(base, base + Vector3(0, 5.0, 0), Color(GOLD, 1.6), 0.14, 0.3)
-				vfx.star(center + Vector3(0, 1.2, 0), GOLD, 2.2, 0.15, 4.0)
-				vfx.ring_burst(center, GOLD, 40, r * 3.0)
 			shake_req = maxf(shake_req, 0.5 if hit else 0.36)
 		"afterimage":  # 잔영 베기가 벤다: 금빛 칼 궤적
 			var p2: Vector2 = e["pos"]
@@ -1535,7 +1441,7 @@ func on_delayed_strike(e: Dictionary) -> void:
 				_impact.dust(Vector3(p2.x, 0, p2.y) + d * sk_len * 0.8, 1, 0.08, 1.6, 0.9, 0.32, d, 0.3)
 			shake_req = maxf(shake_req, 0.05 if hit else 0.0)
 		"unique":      # 고대 유물 효과가 그 자리를 터뜨림(측량대의 추·꺼진 별의 조각): 잿불 주황 룬 원 + 고리 + 불씨(룬 파열보다 크게)
-			_decal(TEX_RUNE, center, dir, r * 1.8, r * 1.8, 0.1, 0.35, 0.8, 0.14, 1.0, Gear.grade_color(4))
+			late_fx.path.shatter(center, r, 5, 0.16, 1.6, LateFx.EMBER, _rng.randf() * TAU)
 			_impact.dust(center, 8, 0.4, r * 1.2, 1.1, 0.42, Vector3.ZERO, 0.35)
 			for i in 20:
 				var d := Vector3.RIGHT.rotated(Vector3.UP, TAU * float(i) / 20.0)
@@ -1587,45 +1493,6 @@ func on_wave(e: Dictionary) -> void:
 func _dust(a: float) -> Color:
 	var k := _rng.randf_range(0.85, 1.1)
 	return Color(DUST.r * k, DUST.g * k, DUST.b * k, a)
-
-
-## 바닥 자국 하나: tex, 자리(at = 그림 가운데, 부채꼴은 꽂은 자리), 방향, 크기(길이·폭 m),
-## hold(달궈진 채) → cool(식음) → stay(사라지기 시작), reveal(룬 원 그려지는 시간), rune(룬 선 세기), 색.
-func _decal(tex: Texture2D, at: Vector3, dir: Vector2, length: float, width: float, hold: float, cool: float, stay: float,
-		reveal: float, rune: float, color: Color) -> int:
-	var i := _dec_next
-	_dec_next = (_dec_next + 1) % N_DECAL
-	if i == _rune_decal:
-		_rune_decal = -1
-	if i == _blast_decal:
-		_blast_decal = -1
-	var mi := _dec[i]
-	var fwd := Vector3(dir.x, 0, dir.y)
-	var center := at
-	if tex == TEX_CONE:
-		center = at + fwd * length * 0.5
-	mi.position = Vector3(center.x, 0.03 + 0.002 * float(i), center.z)
-	mi.rotation = Vector3(0, -dir.angle(), 0)
-	_dec_base[i] = Vector3(length, 1.0, width)
-	mi.scale = _dec_base[i]
-	mi.material_override = _dec_seal[i] if tex == TEX_RUNE else _dec_glyph[i]
-	var m := mi.material_override as ShaderMaterial
-	m.set_shader_parameter(&"press" if tex == TEX_RUNE else &"tex", tex)
-	if tex == TEX_RUNE:
-		m.set_shader_parameter(&"seed", _rng.randf() * 10.0)
-	m.set_shader_parameter(&"hot", color)
-	m.set_shader_parameter(&"rune", rune)
-	m.set_shader_parameter(&"reveal", 0.0 if reveal > 0.0 else 1.0)
-	m.set_shader_parameter(&"heat", 1.0)
-	m.set_shader_parameter(&"fade", 1.0)
-	m.set_shader_parameter(&"scorch", 0.75 if tex == TEX_RUNE else 0.85)
-	mi.visible = true
-	_dec_t[i] = 0.0
-	_dec_hold[i] = hold
-	_dec_cool[i] = cool
-	_dec_stay[i] = stay
-	_dec_reveal[i] = reveal
-	return i
 
 
 ## 짧은 불빛: rise = 밝아지는 데 쓰는 몫(0~1), 나머지는 제곱으로 꺼짐. 그래픽 '하'에서는 생략.

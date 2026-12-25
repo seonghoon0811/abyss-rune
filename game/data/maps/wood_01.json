@@ -22892,30 +22892,39 @@
   },
   {
    "id": "cover_crystal_1",
-   "type": "spot",
+   "type": "interact",
    "at": [
-    -28.4,
-    -903.4
+    -30.0,
+    -905.0
    ],
-   "name": "빛 결정"
+   "name": "큰 빛 결정",
+   "what": "cover",
+   "flag": "s27_c1",
+   "after": "s27_ask"
   },
   {
    "id": "cover_crystal_2",
-   "type": "spot",
+   "type": "interact",
    "at": [
-    -194.4,
-    -1096.4
+    -196.0,
+    -1098.0
    ],
-   "name": "빛 결정"
+   "name": "큰 빛 결정",
+   "what": "cover",
+   "flag": "s27_c2",
+   "after": "s27_ask"
   },
   {
    "id": "cover_crystal_3",
-   "type": "spot",
+   "type": "interact",
    "at": [
-    -260.4,
-    -1204.4
+    -262.0,
+    -1206.0
    ],
-   "name": "빛 결정"
+   "name": "큰 빛 결정",
+   "what": "cover",
+   "flag": "s27_c3",
+   "after": "s27_c1&s27_c2"
   },
   {
    "id": "t_elite_gate",
@@ -23250,6 +23259,183 @@
    ],
    "r": 2.8,
    "name": "사냥꾼의 나무다리"
+  },
+  {
+   "id": "m05a_row",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    -89.0,
+    -962.0
+   ],
+   "name": "",
+   "faction": "bridled",
+   "need": "m05a_dove&!m05a_row",
+   "flag": "m05a_row",
+   "stand": {
+    "cols": 1,
+    "gap": 1.9,
+    "face": 100
+   },
+   "mobs": [
+    [
+     "bridled",
+     ""
+    ],
+    [
+     "bridled",
+     ""
+    ],
+    [
+     "bridled",
+     ""
+    ],
+    [
+     "bridled",
+     ""
+    ],
+    [
+     "bridled",
+     ""
+    ],
+    [
+     "bridled",
+     ""
+    ],
+    [
+     "bridled",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "s27_shade_1",
+   "type": "shade",
+   "at": [
+    -30.0,
+    -905.0
+   ],
+   "r": 34.0,
+   "after": "s27_c1"
+  },
+  {
+   "id": "s27_shade_2",
+   "type": "shade",
+   "at": [
+    -196.0,
+    -1098.0
+   ],
+   "r": 34.0,
+   "after": "s27_c2"
+  },
+  {
+   "id": "s27_shade_3",
+   "type": "shade",
+   "at": [
+    -262.0,
+    -1206.0
+   ],
+   "r": 34.0,
+   "after": "s27_c3"
+  },
+  {
+   "id": "s27_pack_1",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    -52.0,
+    -918.0
+   ],
+   "name": "",
+   "faction": "glade",
+   "need": "s27_c1&!q_s27",
+   "rush": 1,
+   "mobs": [
+    [
+     "rift_beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "s27_pack_2",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    -216.0,
+    -1112.0
+   ],
+   "name": "",
+   "faction": "glade",
+   "need": "s27_c2&!q_s27",
+   "rush": 1,
+   "mobs": [
+    [
+     "rift_beast",
+     ""
+    ],
+    [
+     "rift_beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "s27_stag",
+   "type": "reward",
+   "reward": "named",
+   "at": [
+    -270.0,
+    -1220.0
+   ],
+   "name": "뿔에 불이 든 사슴",
+   "faction": "glade",
+   "need": "s27_c3&!s27_stag",
+   "flag": "s27_stag",
+   "face": 30,
+   "mobs": [
+    [
+     "beast",
+     "named",
+     "beast_stag"
+    ]
+   ]
   }
  ],
  "zones": [
@@ -23645,7 +23831,8 @@
    "yaw": 93.1,
    "w": 3.0,
    "r": 0.8,
-   "h": 1.9
+   "h": 1.9,
+   "until": "s27_c1"
   },
   {
    "m": "wd_crystal",
@@ -23656,7 +23843,8 @@
    "yaw": 100.1,
    "w": 3.0,
    "r": 0.8,
-   "h": 1.9
+   "h": 1.9,
+   "until": "s27_c2"
   },
   {
    "m": "wd_crystal",
@@ -23667,7 +23855,8 @@
    "yaw": 79.1,
    "w": 3.0,
    "r": 0.8,
-   "h": 1.9
+   "h": 1.9,
+   "until": "s27_c3"
   },
   {
    "m": "wd_sign",
@@ -61723,6 +61912,203 @@
     -1288.27
    ],
    "yaw": 45
+  },
+  {
+   "m": "npc",
+   "at": [
+    25.4,
+    -814.4
+   ],
+   "body": "npc_m4",
+   "anim": "kneel_fix",
+   "face": 44.3,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.6,
+    0.66,
+    0.52
+   ],
+   "name": "도브",
+   "after": "q_m04b&!m05a_iben",
+   "talk": "dove"
+  },
+  {
+   "m": "npc",
+   "at": [
+    24.4,
+    -816.6
+   ],
+   "body": "npc_m4",
+   "anim": "kneel_fix",
+   "face": -101.3,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.6,
+    0.66,
+    0.52
+   ],
+   "name": "도브",
+   "after": "later:q_m05a",
+   "talk": "dove_home"
+  },
+  {
+   "m": "lantern",
+   "at": [
+    28.6,
+    -816.2
+   ],
+   "yaw": 0,
+   "w": 0.32,
+   "glow": [
+    0.5,
+    0.8,
+    4.5
+   ]
+  },
+  {
+   "m": "wd_bridle",
+   "at": [
+    21.6,
+    -812.6
+   ],
+   "yaw": 30,
+   "r": 1.2,
+   "h": 1.8
+  },
+  {
+   "m": "wd_tree_b",
+   "at": [
+    -128.6,
+    -1014.6
+   ],
+   "yaw": 40,
+   "r": 0.7,
+   "h": 9.0
+  },
+  {
+   "m": "st_pail",
+   "at": [
+    -129.9,
+    -1011.4
+   ],
+   "yaw": 70
+  },
+  {
+   "m": "lantern",
+   "at": [
+    -126.5,
+    -1012.2
+   ],
+   "yaw": 0,
+   "w": 0.32,
+   "glow": [
+    0.5,
+    0.8,
+    4.5
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    -128.5,
+    -1013.4
+   ],
+   "body": "npc_coat_f",
+   "anim": "sit_ground",
+   "face": 78.5,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.62,
+    0.58,
+    0.44
+   ],
+   "name": "미렌",
+   "after": "m05a_dove&!later:m05a_iben",
+   "talk": "miren"
+  },
+  {
+   "m": "npc",
+   "at": [
+    -128.4,
+    -1011.8
+   ],
+   "body": "npc_coat_f",
+   "anim": "crouch",
+   "face": 31.0,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.62,
+    0.58,
+    0.44
+   ],
+   "name": "미렌",
+   "after": "later:m05a_iben",
+   "talk": "miren_after"
+  },
+  {
+   "m": "npc",
+   "at": [
+    -126.2,
+    -1010.5
+   ],
+   "body": "npc_f3",
+   "anim": "sit_ground",
+   "face": -149.4,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.52,
+    0.62,
+    0.6
+   ],
+   "name": "요린",
+   "after": "later:m05a_iben",
+   "talk": "yorin_after"
+  },
+  {
+   "m": "wd_crystal_cloth",
+   "at": [
+    -30,
+    -905
+   ],
+   "yaw": 93.1,
+   "w": 3.0,
+   "after": "s27_c1"
+  },
+  {
+   "m": "wd_crystal_cloth",
+   "at": [
+    -196,
+    -1098
+   ],
+   "yaw": 100.1,
+   "w": 3.0,
+   "after": "s27_c2"
+  },
+  {
+   "m": "wd_crystal_cloth",
+   "at": [
+    -262,
+    -1206
+   ],
+   "yaw": 79.1,
+   "w": 3.0,
+   "after": "s27_c3"
   }
  ],
  "rivers": [],

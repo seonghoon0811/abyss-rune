@@ -1890,6 +1890,225 @@
    ],
    "r": 2.8,
    "name": "가장 아래 물목"
+  },
+  {
+   "id": "m10a_g1",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    136.0,
+    -128.0
+   ],
+   "name": "수문에 엉겨 붙은 망자",
+   "faction": "sunken",
+   "need": "m10a_ask&!m10a_g1",
+   "flag": "m10a_g1",
+   "mobs": [
+    [
+     "brute",
+     "elite"
+    ],
+    [
+     "husk",
+     ""
+    ],
+    [
+     "husk",
+     ""
+    ],
+    [
+     "husk",
+     ""
+    ],
+    [
+     "husk",
+     ""
+    ],
+    [
+     "husk",
+     ""
+    ],
+    [
+     "lunger",
+     ""
+    ],
+    [
+     "lunger",
+     ""
+    ],
+    [
+     "husk_priest",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "m10a_s1",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    143.6,
+    -146.4
+   ],
+   "yaw": 45,
+   "name": "첫 수문의 손바퀴",
+   "text": "손바퀴가 돌아가고 물이 한 뼘 내려갔다. 안쪽에서 물소리가 커진다",
+   "look": "none",
+   "verb": "손바퀴 돌리기",
+   "flag": "m10a_s1",
+   "after": "m10a_g1",
+   "block": 0,
+   "wide": 1.0
+  },
+  {
+   "id": "m10a_boots",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    192.6,
+    -97.4
+   ],
+   "yaw": 45,
+   "name": "가지런히 벗어 둔 장화 다섯 켤레",
+   "text": "장화 속에 쪽지가 말려 있다. 「도관에 입 댄 놈 봄. 셋이 물렸다. 둘째 수문은 도관 다섯 있는 데. 물이 다 빠져야 놈이 바닥에 닿는다.」",
+   "look": "none",
+   "verb": "쪽지 꺼내 읽기",
+   "flag": "m10a_boots",
+   "after": "m10a_s1",
+   "block": 0
+  },
+  {
+   "id": "m10a_s2",
+   "type": "interact",
+   "what": "bell",
+   "at": [
+    150.8,
+    -248.6
+   ],
+   "yaw": 45,
+   "name": "둘째 수문의 손바퀴",
+   "flag": "m10a_s2",
+   "after": "m10a_boots",
+   "block": 0,
+   "wide": 1.0,
+   "verb": "손바퀴 돌리기",
+   "look": "none",
+   "vigil": "sluice_two",
+   "sound": "world/rune_window"
+  },
+  {
+   "id": "m10a_lord",
+   "type": "reward",
+   "reward": "named",
+   "at": [
+    162.6,
+    -383.3
+   ],
+   "name": "수로의 포식자",
+   "faction": "beasts",
+   "need": "m10a_s2&!m10a_lord",
+   "flag": "m10a_lord",
+   "mobs": [
+    [
+     "crystal_predator",
+     "elite"
+    ],
+    [
+     "rift_beast",
+     "elite"
+    ],
+    [
+     "rift_beast",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "m10a_chart",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    158.4,
+    -387.6
+   ],
+   "yaw": 45,
+   "name": "물 빠진 벽의 그림",
+   "text": "도관의 흐름을 그린 그림이다. 화살표가 모두 아래에서 위로 간다. 맨 아래 칸에 「빛이 나오는 곳. 내려가지 말 것.」",
+   "look": "none",
+   "verb": "그림 살피기",
+   "flag": "m10a_chart",
+   "after": "m10a_lord",
+   "block": 0,
+   "wide": 1.0
+  },
+  {
+   "id": "s24_pups",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    -62.0,
+    -48.0
+   ],
+   "name": "물길을 막은 새끼 짐승",
+   "faction": "beasts",
+   "need": "s24_ask&!s24_pups",
+   "flag": "s24_pups",
+   "mobs": [
+    [
+     "rift_beast",
+     "elite"
+    ],
+    [
+     "rift_beast",
+     "elite"
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "s24_bag",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    -66.8,
+    -53.0
+   ],
+   "yaw": 45,
+   "name": "일곱째 골목의 관",
+   "text": "관의 구멍을 옷으로 막아 놓았다. 벽에 분필 글씨. 「일곱째에 열여덟. 문이 안 열림. 여기를 놓으면 앞의 여섯이 잠긴다.」 그 밑에 「꼬마가 두드린다. 대답하면 이리로 올 것이다. 하지 말 것.」",
+   "look": "none",
+   "verb": "살피기",
+   "flag": "s24_bag",
+   "after": "s24_pups",
+   "block": 0,
+   "wide": 0.8
   }
  ],
  "zones": [
@@ -5234,6 +5453,42 @@
     -392.87
    ],
    "yaw": 45
+  },
+  {
+   "m": "kp_valve",
+   "at": [
+    149.4,
+    -250.4
+   ],
+   "yaw": 45,
+   "r": 1.2,
+   "h": 2.4
+  },
+  {
+   "m": "kp_chart",
+   "at": [
+    156.0,
+    -390.0
+   ],
+   "yaw": 45
+  },
+  {
+   "m": "kp_pipes",
+   "at": [
+    -70.4,
+    -56.2
+   ],
+   "yaw": 45,
+   "after": "s24_ask"
+  },
+  {
+   "m": "mine_tools",
+   "at": [
+    -67.6,
+    -54.6
+   ],
+   "yaw": 30,
+   "after": "s24_ask"
   }
  ],
  "doors": [],

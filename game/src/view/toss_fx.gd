@@ -38,7 +38,7 @@ static var _embers: Dictionary = {}
 
 func setup(kit: EnvKit) -> void:
 	_kit = kit
-	for m: String in ["nm_t_mill", "nm_t_ring", "nm_t_stone", "nm_t_urn", "nm_t_block", "nm_t_bill", "nm_t_wheel", "nm_t_tag", "nm_t_chainfence", "nm_t_banner", "nm_t_doorshard", "nm_t_bale", "nm_t_roe", "nm_t_drownlamp", "nm_t_icehook", OIL, "nm_o_rowshield", "rock_dark_b", "gk_shard", "mr_keg", "co_slug", "rm_egg", "ae_glob", "sp_blot", "le_cage", "bw_leaf", "ab_shelf", "cp_shard", "lk_lantern", "mine_cart", VIAL, ARROW]:
+	for m: String in ["nm_t_mill", "nm_t_ring", "nm_t_stone", "nm_t_urn", "nm_t_block", "nm_t_bill", "nm_t_wheel", "nm_t_skin", "nm_t_log", "nm_t_tag", "nm_t_chainfence", "nm_t_banner", "nm_t_doorshard", "nm_t_bale", "nm_t_roe", "nm_t_drownlamp", "nm_t_icehook", OIL, "nm_o_rowshield", "rock_dark_b", "gk_shard", "mr_keg", "co_slug", "rm_egg", "ae_glob", "sp_blot", "le_cage", "bw_leaf", "ab_shelf", "cp_shard", "lk_lantern", "mine_cart", VIAL, ARROW]:
 		_meshes(m)   # 싸움 도중에 불러와 끊기지 않게
 
 

@@ -3531,6 +3531,217 @@
    ],
    "r": 2.8,
    "name": "마지막 구역"
+  },
+  {
+   "id": "m13_g1",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    174.0,
+    -138.0
+   ],
+   "name": "백성의 관을 지키는 병사",
+   "faction": "garrison",
+   "need": "m13_ask&!m13_g1",
+   "flag": "m13_g1",
+   "mobs": [
+    [
+     "faceless_shield",
+     "elite"
+    ],
+    [
+     "garrison_husk",
+     ""
+    ],
+    [
+     "garrison_husk",
+     ""
+    ],
+    [
+     "garrison_husk",
+     ""
+    ],
+    [
+     "garrison_husk",
+     ""
+    ],
+    [
+     "garrison_husk",
+     ""
+    ],
+    [
+     "garrison_archer",
+     ""
+    ],
+    [
+     "garrison_archer",
+     ""
+    ]
+   ],
+   "stand": {
+    "cols": 4,
+    "gap": 2.2,
+    "face": 135
+   }
+  },
+  {
+   "id": "m13_g2",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    322.0,
+    -282.0
+   ],
+   "name": "왕의 문을 지키는 병사",
+   "faction": "garrison",
+   "need": "m13_ask&!m13_g2",
+   "flag": "m13_g2",
+   "mobs": [
+    [
+     "faceless_shield",
+     "elite"
+    ],
+    [
+     "garrison_husk",
+     ""
+    ],
+    [
+     "garrison_husk",
+     ""
+    ],
+    [
+     "garrison_husk",
+     ""
+    ],
+    [
+     "garrison_husk",
+     ""
+    ],
+    [
+     "garrison_husk",
+     ""
+    ],
+    [
+     "garrison_archer",
+     ""
+    ],
+    [
+     "garrison_archer",
+     ""
+    ],
+    [
+     "faceless_shield",
+     "elite"
+    ]
+   ],
+   "stand": {
+    "cols": 5,
+    "gap": 2.2,
+    "face": 135
+   }
+  },
+  {
+   "id": "m13_helmet",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    251.2,
+    -125.6
+   ],
+   "yaw": 45,
+   "name": "요즘 만든 안전모",
+   "text": "안쪽에 글이 있다. 「우두머리, 나 원망 안 하니까 다른 사람들이나 잘 챙겨요. 하센.」",
+   "look": "none",
+   "verb": "안전모 집기",
+   "flag": "m13_helmet",
+   "after": "m13_ask",
+   "block": 0,
+   "wide": 0.9
+  },
+  {
+   "id": "m13_oath",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    238.2,
+    -128.0
+   ],
+   "yaw": 45,
+   "name": "여섯 왕의 맹세문",
+   "text": "「해가 떨어진 날의 일을 어디에도 적지 않는다. 묻는 사람에게는 모른다고 한다. 불지기 한 사람만 기억한다.」 일곱 이름 가운데 불지기의 이름만 긁혀 있다",
+   "look": "none",
+   "verb": "맹세문 읽기",
+   "flag": "m13_oath",
+   "after": "m13_helmet",
+   "block": 0,
+   "wide": 1.2
+  },
+  {
+   "id": "m13_king",
+   "type": "reward",
+   "reward": "named",
+   "at": [
+    -132.94,
+    -169.7
+   ],
+   "name": "묘지의 군주 바르곤",
+   "faction": "garrison",
+   "need": "m13_oath&!m13_king",
+   "flag": "m13_king",
+   "mobs": [
+    [
+     "faceless_shield",
+     "elite"
+    ],
+    [
+     "faceless_shield",
+     "elite"
+    ],
+    [
+     "garrison_archer",
+     "elite"
+    ],
+    [
+     "garrison_archer",
+     "elite"
+    ]
+   ]
+  },
+  {
+   "id": "m13_will",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    -144.6,
+    -181.4
+   ],
+   "yaw": 45,
+   "name": "왕의 빈 관",
+   "text": "관 안쪽에 새긴 글. 「백성에게 알리자고 했다. 알면 서로 등불을 뺏으려 싸울 것이라기에 대답하지 못했다. 다시 의논할 사람들은 문을 닫아걸고 정하지 말기를.」",
+   "look": "none",
+   "verb": "관 안쪽 읽기",
+   "flag": "m13_will",
+   "after": "m13_king",
+   "block": 0,
+   "wide": 1.2
+  },
+  {
+   "id": "s06b_wall",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    89.6,
+    -228.6
+   ],
+   "yaw": 45,
+   "name": "벽을 긁어 쓴 글씨",
+   "text": "「여기도 우리 식구들은 없다. 더 내려가 본다. 빌린 등을 깨뜨렸다. 꼭 돌려준다고 했는데 어쩌나.」 묘소의 글씨보다 많이 떨렸다",
+   "look": "none",
+   "verb": "탁본 뜨기",
+   "flag": "s06b_wall",
+   "after": "s06b_ask",
+   "block": 0,
+   "wide": 1.0
   }
  ],
  "zones": [
@@ -5692,6 +5903,26 @@
     -141.68
    ],
    "yaw": 73
+  },
+  {
+   "m": "ash_huddle",
+   "at": [
+    252.6,
+    -124.2
+   ],
+   "yaw": 200,
+   "after": "m13_ask",
+   "r": 0.5,
+   "h": 1.0
+  },
+  {
+   "m": "nm_glass",
+   "at": [
+    90.6,
+    -227.4
+   ],
+   "yaw": 60,
+   "after": "s06b_ask"
   }
  ],
  "doors": [

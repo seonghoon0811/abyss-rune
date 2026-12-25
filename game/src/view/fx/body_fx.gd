@@ -30,6 +30,7 @@ const LOOK := {
 	"lamp_eater": {"col": CharacterModel.WICK, "core": ["jaw", 0.35, 0.0], "limbs": [["fore_l", "hand_l", 0.4], ["fore_r", "hand_r", 0.4], ["neck_4", "jaw", 0.8]]},
 	"rift_mother": {"col": Color(0.66, 0.36, 1.0), "core": ["head", 0.35, 0.05], "limbs": [["arm_l", "claw_l", 0.35], ["arm_r", "claw_r", 0.35]]},
 	"crystal_predator": {"col": Color(0.45, 0.82, 1.0), "core": ["mouth", 0.1, 0.0], "limbs": PAWS},
+	"root_mother": {"col": Color(0.62, 0.78, 0.34), "core": ["spine_3", 0.1, 0.2], "limbs": PAWS},
 	"lampkeeper": {"col": Color(0.52, 0.76, 1.0), "core": ["lantern", 0.0, 0.0], "limbs": ARMS},
 	"gatebearer": {"col": Color(1.0, 0.56, 0.22), "core": ["spine_03", 0.3, 0.05],
 		"limbs": [["lowerarm_l", "hand_l", 0.3, Vector3(-0.27, 0.5, 0.36)], ["lowerarm_r", "hand_r", 0.3, Vector3(0.0, 0.0, 1.05)]]},

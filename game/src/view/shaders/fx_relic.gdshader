@@ -48,6 +48,9 @@ void fragment() {
 	float f = textureLod(noise3, v_m * 1.7 + seed, 0.0).g;
 	float gone = melt * 1.25 - 0.12 - (n * 0.7 + f * 0.3) * 0.95;
 	gone += COLOR.b * smoothstep(0.02, 0.4, open) * 1.3;   // 껍질이 벌어지면 핵은 곧바로 타서 흩어진다(노란 공이 떠다니지 않게)
+	// 사슬 룬의 고리처럼 통째로 떨어져 나온 조각은 타이어로 보인다 → 벌어지자마자 굵은 토막으로 끊어진다
+	float hunk = smoothstep(0.36, 0.64, textureLod(noise3, v_m * 0.95 + seed * 1.7, 0.0).b);
+	gone = max(gone, smoothstep(0.0, 0.5, open) * 1.05 - hunk - 0.12);
 	if ((melt > 0.0 || open > 0.02) && gone > 0.0) {
 		discard;
 	}
@@ -71,6 +74,7 @@ void fragment() {
 	// 핵은 굳은 껍질 사이로 비친다: 한 덩이의 흰 공이 되지 않게
 	float seam = smoothstep(0.2, 0.0, abs(textureLod(noise3, v_m * 2.2 + seed, 0.0).g - 0.5));
 	h *= mix(1.0, 0.1 + 0.72 * seam, COLOR.b);   // 굳은 겉은 어둡고 갈라진 금만 탄다
+	h *= mix(1.0, 0.85 * smoothstep(0.5, 0.66, f), smoothstep(0.02, 0.2, open));   // 벌어진 조각은 안쪽 벽이 통째로 주황 고리·원판이 되지 않게 딱지 사이로만 탄다
 	vec3 c = mix(vec3(0.5, 0.04, 0.004), vec3(1.9, 0.52, 0.06), smoothstep(0.12, 0.6, h));
 	c = mix(c, vec3(3.6, 1.9, 0.62), smoothstep(0.62, 1.05, h));
 	float edge = smoothstep(-0.05, 0.0, gone) * step(0.001, melt);

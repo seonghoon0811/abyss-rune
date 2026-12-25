@@ -117,4 +117,5 @@ def main():
         save("crag_" + n, [(d, "ruin_dirt", True), (s, "field_rock", False)])
 
 
-main()
+if __name__ == "__main__":
+    main()

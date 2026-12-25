@@ -45,7 +45,7 @@ func _of(evs: Array[Dictionary], kind: StringName) -> Array[Dictionary]:
 
 ## 차례표가 쓰는 기술이 다 그 몸의 기술 묶음에 있고, 단계 문턱은 내려가기만 한다. 큰 것 뒤의 틈이 보통 틈보다 길다.
 const BOSS_MAP := {"gatekeeper": "dungeon_01", "morc": "dungeon_02", "colossus": "dungeon_03", "rift_mother": "rift_01", "crystal_predator": "rift_02", "lampkeeper": "monastery_01",
-	"cathedral_guardian": "cathedral_04", "fort_lord": "fort_01", "aque_eater": "aqueduct_01", "shrine_priest": "shrine_02", "lamp_eater": "glim_02", "colossus_41": "foundry_01", "ice_lord": "cistern_01", "bargon": "tomb_01"}
+	"root_mother": "spring_01", "cathedral_guardian": "cathedral_04", "fort_lord": "fort_01", "aque_eater": "aqueduct_01", "shrine_priest": "shrine_02", "lamp_eater": "glim_02", "colossus_41": "foundry_01", "ice_lord": "cistern_01", "bargon": "tomb_01"}
 
 
 func test_seq_data() -> void:

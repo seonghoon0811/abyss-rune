@@ -62,7 +62,10 @@ func _draw() -> void:
 		var who := str(_line["who"])
 		if world.tale.black:   # 눈을 감고 듣는 말: 화면 가운데
 			who = "hero"
-		_bubble(view.speaker_head(who), str(_line["name"]), str(_line["text"]), _a, true, who == "-")
+		var head := view.speaker_head(who)
+		if head == Vector3.INF:   # 몸이 안 보이는 말(벽이 부르는 소리, 결정에 담긴 목소리): 장면 자리에서 난다
+			head = view.scene_head(str(_line.get("scene", "")))
+		_bubble(head, str(_line["name"]), str(_line["text"]), _a, true, who == "-")
 		return
 	var s := view.map_view.saying()
 	if not s.is_empty():

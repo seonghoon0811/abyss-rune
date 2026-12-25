@@ -73,6 +73,9 @@ func _shot(name: String) -> void:
 	if not _only.is_empty() and not name.get_slice("_", 1) in _only:
 		return
 	await _settle()
+	hud._banner_queue.clear()   # 지역 이름 띠와 설명 줄이 말하는 사람을 덮지 않게
+	hud._banner_t = 0.0
+	hud._about_t = 0.0
 	RenderingServer.render_loop_enabled = true   # 기다리는 동안은 그리지 않는다(소프트웨어 그리기가 느림)
 	for i in 3:
 		await process_frame
@@ -86,6 +89,17 @@ func _put(at: Vector2, face := Vector2.INF) -> void:
 	w.player.place(w.nav.nearest_walkable(at, 5.0))
 	if face != Vector2.INF:
 		w.player.face_to(face)
+
+
+## 말하는 사람이 지역 이름 띠와 말풍선에 가리지 않게 화면에서 나란히 선다. 그 자리가 막혔으면 표에 적은 자리.
+func _aside(at: Vector2, dx: float, dy: float) -> Vector2:
+	if dx <= 0.0 or dy <= 0.0:   # 표에서 일부러 정한 쪽
+		return Vector2(dx, dy)
+	var d := clampf((dx + dy) * 0.36, 1.5, 3.4)
+	for v: Vector2 in [Vector2(d, -d), Vector2(-d, d)]:
+		if w.nav.nearest_walkable(at + v, 5.0).distance_to(at + v) < 0.7:
+			return v
+	return Vector2(dx, dy)
 
 
 func _until(ok: Callable) -> void:
@@ -322,6 +336,17 @@ const FAVOR_SHOTS := [
 	["ash_01", "m05b_dan", ["item_bottle"], 3, [-1.5, 1.2], "47_minedan"],
 	["ash_01", "s04_tell", ["m05b_told", "s04_ask", "s04_tol", "s04_three"], 2, [-1.5, 1.2], "48_minetell"],
 	["ash_01", "s11_show", ["item_frost"], 3, [-1.5, 1.4], "49_minefrost"],
+	# 2막 북쪽 숲(q_m05a)
+	["ash_01", "m05a_ask", ["pro_woke", "q_m04b"], 0, [-1.5, 1.3], "71_woodask"],
+	["wood_01", "m05a_dove", ["m05a_ask"], 1, [-1.5, 1.2], "72_wooddove"],
+	["wood_01", "m05a_row", [], -1, [2.5, 1.5], "73_woodrow"],
+	["wood_01", "m05a_herb", ["m05a_dove"], 1, [-1.5, 1.2], "74_woodherb"],
+	["wood_05", "m05a_meet", ["m05a_dove"], 1, [3.0, 3.0], "75_woodmeet"],
+	["wood_05", "m05a_after", ["m05a_meet", "m05a_iben"], 1, [-1.5, 1.5], "76_woodafter"],
+	["wood_05", "m05a_dove2", ["m05a_iben", "m05a_woke"], 1, [-1.5, 1.5], "77_wooddove2"],
+	["spring_01", "m05a_spring", ["m05a_iben"], 0, [0.0, 3.0], "78_spring"],
+	["spring_01", "m05a_carve", ["m05a_mother", "rub_root"], 0, [1.5, 1.5], "79_carve"],
+	["wood_02", "m05a_glow", ["q_m05a"], 1, [-1.5, 1.4], "80_glow"],
 	# 룬 공방의 제7호(q_s05)
 	["ash_01", "s05_ask", ["pro_woke", "z10", "q_m05b"], 0, [-1.5, 1.3], "51_sevenask"],
 	["dungeon_03_f2", "s05_seal", ["s05_ask"], -1, [1.4, 1.6], "53_sevenroom"],
@@ -332,6 +357,126 @@ const FAVOR_SHOTS := [
 	["dungeon_03_f2", "c03_c", ["c03_hot1", "c03_hot2", "c03_hot3"], -1, [0.6, 1.6], "62_ductshot"],
 	["under_01", "c03_room", ["c03_got", "c03_lit"], 3, [2.2, -0.6], "63_room"],
 	["under_01", "c03_room", ["c03_got", "c03_lit"], -1, [2.6, 1.4], "64_beds"],
+	["chain_01", "m05c_rope", ["q_m05b", "m05c_ask"], 1, [2.4, 2.4], "91_rope"],
+	["chain_05", "m05c_clerk", ["m05c_rope"], 1, [-2.0, 4.6], "92_clerk"],
+	["chain_05", "m05c_let", ["m05c_clerk", "m05c_gate"], 1, [-3.4, 2.2], "93_let"],
+	["chain_05", "m05c_breath", [], 0, [0.6, 0.4], "94_breath"],
+	["chain_05", "m05c_meet", ["m05c_breath"], 1, [-3.0, 5.0], "95_gard"],
+	["chain_05", "m05c_read", ["m05c_meet", "m05c_gard", "m05c_read"], 0, [1.6, 2.6], "96_ledger"],
+	["chain_05", "m05c_fire", ["m05c_burn"], -1, [2.4, 3.0], "97_burn"],
+	["chain_05", "m05c_wake", [], 0, [0.6, 0.4], "98_wake"],
+	["chain_01", "m05c_back", ["m05c_burn"], 0, [1.6, 3.4], "99_ropeback"],
+	["chain_05", "m05c_camp", ["m05c_back", "q_m05c", "later:q_m05c"], 0, [3.0, 2.4], "100_chaincamp"],
+	["ash_01", "m05d_ask", ["m05c_bori"], 1, [1.4, 2.6], "101_map"],
+	["ash_11", "m05d_meet", ["m05d_ask"], 1, [-3.6, 5.0], "102_madin"],
+	["ash_11", "m05d_porter", ["m05d_meet", "m05d_band"], 0, [2.0, 1.4], "103_porter"],
+	["ash_11", "m05d_wood", [], 0, [-1.4, 1.0], "104_wood"],
+	["ash_11", "m05d_lit", ["m05d_wood", "m05d_lit"], 0, [8.0, -9.0], "105_lit"],
+	["ash_01", "m05d_back", [], 2, [-4.0, -10.5], "106_grain"],
+	["chain_01", "s28_ask", ["later:q_m05c", "q_m05c", "q_m05b", "m05c_burn", "m05c_rope", "m05c_gate", "m05c_gard", "settled:singer_rian"], 0, [2.2, 2.4], "107_line"],
+	["chain_01", "s28_look", ["s28_ask", "s28_saw"], 0, [1.4, 1.2], "108_saw"],
+	["chain_01", "s28_show", ["s28_saw"], 2, [2.2, 2.4], "109_teban"],
+	["chain_01", "s28_hang", ["s28_show"], 1, [2.0, 2.4], "110_hang"],
+	["chain_01", "s28_tell", ["s28_hang", "s28_rope"], 2, [-1.4, 6.2], "111_newrope"],
+	["chain_05", "s29_cell", ["s29_ask"], 2, [2.6, 3.0], "112_cell"],
+	["chain_05", "s29_out", ["s29_cell", "s29_band", "s29_rune"], 0, [3.0, 3.0], "113_rune"],
+	["chain_05", "s29_wake", ["s29_rune"], 0, [2.6, 3.0], "114_wakeup"],
+	["ash_01", "s29_tell", ["s29_wake"], 1, [1.8, 2.4], "115_sora"],
+	["hama_01", "m05e_meet", ["q_m05d", "later:q_m05d", "m05e_ask"], 0, [1.6, 1.8], "116_mira"],
+	["hama_01", "m05e_square", ["m05e_meet", "m05e_band"], 3, [1.2, 5.4], "117_kneel"],
+	["hama_01", "m05e_wait", ["m05e_guard", "m05e_up"], 0, [2.0, 2.4], "118_hide"],
+	["hama_01", "m05e_count", ["m05e_wait", "m05e_rest"], 1, [2.4, 3.0], "119_thirty"],
+	["hama_02", "m05f_one", ["later:q_m05e", "q_m05e", "m05f_ask", "m05f_t1", "hama_tower_1"], 0, [-1.0, 2.0], "120_tower1"],
+	["hama_04", "m05f_two", ["m05f_c1", "m05f_c2", "m05f_c3", "hama_tower_3"], 0, [-1.0, 2.0], "121_tower3"],
+	["hama_10", "m05f_man", ["m05f_one", "m05f_two"], 2, [2.0, 2.4], "122_keeper"],
+	["hama_10", "m05f_three", ["m05f_man", "m05f_oil", "m05f_t2", "hama_tower_2"], 0, [2.0, 3.0], "123_tower2"],
+	["hama_01", "m05f_back", ["m05f_three"], 0, [2.4, 3.0], "124_verse"],
+	["hama_06", "m06_ask", ["later:q_m05f", "q_m05f", "m05f_back"], 0, [2.4, 2.6], "125_sill"],
+	["cathedral_01", "m06_nave", ["m06_ask"], 0, [1.6, 6.0], "126_nave"],
+	["cathedral_01", "m06_nave", ["m06_nave", "m06_w1"], 0, [-4.0, -6.0], "127_window"],
+	["cathedral_02", "m06_meet", ["m06_w2", "m06_w3"], 2, [4.0, 5.0], "128_king"],
+	["cathedral_01", "m06_run", ["m06_meet", "m06_oslan", "m06_bell"], 2, [2.0, 1.0], "129_rise"],
+	["cathedral_01", "m06_door", ["m06_run", "m06_hold"], 0, [1.6, 1.6], "130_count"],
+	["hama_06", "m06_shut", ["m06_out", "m06_help"], 0, [2.0, 2.6], "131_shut"],
+	["cathedral_01", "m06_name", ["m06_shut", "m06_key"], 3, [2.4, 2.0], "132_name"],
+	["glim_01", "m08_ask", ["q_m06", "q_m07", "q_m07b"], 0, [2.0, 3.0], "133_hang"],
+	["glim_01", "m08_lamp", ["m08_ask", "m08_lamp", "m08_dark"], -1, [3.0, 4.0], "134_alley"],
+	["glim_02", "m08_gate", ["m08_lamp", "m08_dark"], 0, [-3.4, 3.4], "135_gate"],
+	["glim_02", "m09_ask", ["q_m08", "m08_gate", "m08_l1", "m08_l2", "m08_well"], 3, [2.2, 3.0], "136_heon"],
+	["fort_01", "m09_halt", ["m09_ask"], 0, [6.0, 6.0], "137_halt"],
+	["glim_02", "m09_tell", ["m09_p1", "m09_relief", "m09_r1", "m09_r2", "m09_lord", "m09_roll"], 1, [2.2, 3.0], "138_tell"],
+	["glim_02", "m10a_ask", ["q_m09", "m10a_dim"], 1, [2.2, 3.0], "139_dim"],
+	["glim_02", "m10b_ask", ["q_m10a", "m10a_ask", "m10a_s1", "m10a_boots", "m10a_s2", "m10a_lord", "m10a_chart", "m10a_tell"], 0, [3.4, 4.0], "140_kids"],
+	["shrine_01", "m10b_bel", ["m10b_ask", "m10b_c1", "m10b_c2", "m10b_c3"], 0, [2.0, 2.4], "141_believer"],
+	["shrine_02", "m10b_priest", ["m10b_bel", "m10b_h1", "m10b_h2", "m10b_w1", "m10b_w2"], 2, [2.0, 2.4], "142_pipe"],
+	["glim_02", "m10b_tell", ["m10b_priest", "m10b_down", "m10b_chart"], 3, [3.0, 4.0], "143_shoes"],
+	["glim_02", "m10c_ask", ["q_m10b", "m10b_tell"], 5, [3.0, 4.0], "144_night"],
+	["glim_02", "m10c_pipe", ["m10c_ask", "m10c_l1", "m10c_l2", "m10c_l3", "m10c_lord", "m10c_pups"], 0, [2.4, 3.0], "145_low"],
+	["glim_02", "m10c_cup", ["m10c_pipe"], 3, [3.0, 3.4], "146_cup"],
+	["glim_02", "s14_tell", ["q_m10c", "m10c_cup", "s14_ask", "s14_wall"], 1, [2.4, 3.0], "147_tags"],
+	["glim_05", "s15_tell", ["s15_ask", "s15_l1", "s15_l2", "s15_l3", "s15_hut"], 0, [2.4, 3.0], "148_scarf"],
+	["glim_02", "s24_tell", ["later:q_m10c", "s24_ask", "s24_pups", "s24_bag"], 1, [2.4, 3.0], "149_spoon"],
+	["ash_01", "m08_well", ["m08_l2"], 1, [2.4, 3.0], "150_well"],
+	["cog_01", "m11_ask", ["q_m10c", "later:q_m10c"], 0, [3.4, 1.6], "151_basa"],
+	["cog_02", "m11_first", ["m11_ask", "m11_g1", "m11_first"], -1, [2.0, 2.4], "152_page"],
+	["cog_03", "m11_hand", ["m11_molds"], 0, [3.0, 3.4], "153_palm"],
+	["cog_03", "s16_boy", ["q_m11", "m11_g2", "m11_hand", "m11_last", "s16_ask", "s16_plate"], 0, [5.0, 5.6], "154_boy"],
+	["foundry_01", "m12a_hands", ["q_m11", "m11_tell", "m12a_ask", "m12a_g1", "m12a_board"], 0, [4.0, 4.0], "155_hung"],
+	["foundry_01", "m12a_latch", ["m12a_g2", "m12a_v1", "m12a_v2", "m12a_boss", "m12a_latch"], -1, [3.0, 3.4], "156_latch"],
+	["cistern_01", "m12b_wall", ["q_m12a", "m12b_ask", "m12b_g1", "m12b_p1", "m12b_f1", "m12b_f2"], 1, [3.0, 1.0], "157_wall"],
+	["cistern_01", "s11b_eye", ["m12b_wall", "m12b_boss", "m12b_open", "q_m12b", "q_s11a", "s11b_fire"], 1, [2.6, 2.6], "158_giant"],
+	["cog_04", "m12b_tell", ["cog_lift"], 0, [2.6, 3.4], "159_lift"],
+	["tomb_01", "m13_helmet", ["m13_ask", "m13_helmet"], -1, [2.2, 2.6], "160_helmet"],
+	["tomb_01", "m13_oath", ["m13_oath"], -1, [2.6, 3.0], "161_oath"],
+	["cog_01", "m13_tell", ["m13_king", "m13_will"], 2, [3.0, 3.0], "162_five"],
+	["ash_01", "m14_ask", ["q_m08", "q_m13"], 1, [3.0, 3.0], "163_name"],
+	["ash_01", "m14_arin", ["m14_ask"], 0, [3.0, 3.2], "164_arin"],
+	["ash_02", "m14_see", ["m14_arin"], 0, [31.0, 4.0], "165_sleepers"],
+	["ash_02", "m14_kinan", ["m14_see", "m14_k1", "m14_k2", "m14_k3"], 2, [2.6, 3.4], "166_kinan"],
+	["ash_01", "m14_haron", ["m14_kinan", "m14_road"], 5, [2.0, 2.6], "167_haron"],
+	["ash_01", "m14_home", ["m14_haron"], 2, [2.6, 3.6], "168_return"],
+	["ash_01", "s11b_tell", ["q_m14", "m14_home", "s11b_eye"], 2, [3.0, 3.6], "169_forge"],
+	["rift_01", "m14b_names", ["q_m13", "q_m14", "m14b_ask", "m14b_rope", "m14b_c1", "m14b_c2", "m14b_names"], -1, [3.0, 3.0], "170_hands"],
+	["rift_01", "m14b_seen", ["m14b_fire"], 0, [2.0, 2.4], "171_eight"],
+	["rift_01_f2", "m15_still", ["q_m14b", "later:q_m14b", "m15_ask", "m15_still"], -1, [3.0, 3.4], "172_still"],
+	["rift_01_f2", "m15_mother", ["m15_false"], 0, [5.0, 5.4], "173_mother"],
+	["ash_01", "m15_tell", ["m15_mother", "m15_ear"], 4, [3.0, 3.0], "174_sera"],
+	["ash_02", "s25_hair", ["q_m15", "later:q_m15", "s25_ask", "s25_roof", "s25_wick"], 1, [3.0, 3.0], "175_wick"],
+	["rift_02", "m16a_b1", ["m16a_ask", "m16a_lamp", "m16a_g1", "m16a_b1"], -1, [3.0, 3.4], "176_crystal"],
+	["rift_01", "m16a_tell", ["m16a_b2", "m16a_pred", "m16a_seal"], 0, [3.0, 3.4], "177_steps"],
+	["rift_02_f2", "m16c_end", ["q_m16a", "m16c_ask", "m16c_s1", "m16c_s2", "m16c_s3", "m16c_captain"], 0, [3.0, 3.0], "178_captain"],
+	["rift_02_f2", "m16c_jail", ["m16c_end", "m16c_cut"], 1, [3.4, 3.0], "179_jail"],
+	["chain_01", "m16c_rope", ["m16c_jail", "later:q_m05c", "later:q_s28"], 0, [3.0, 3.0], "180_ropeman"],
+	["ash_01", "m16c_bells", ["m16c_rope"], 0, [3.0, 3.0], "181_bells"],
+	["rift_01", "s06c_calm", ["q_s06b", "s06c_ask", "s06c_elda", "s06c_lit"], 1, [3.0, 3.0], "182_elda"],
+	["ash_01", "s17_show", ["s17_ask", "s17_letter"], 0, [3.0, 3.0], "183_letter"],
+	["rift_03", "m16b_l1", ["q_m16c", "later:q_m16c", "m16b_ask", "m16b_l1"], -1, [3.0, 3.4], "184_dusk"],
+	["rift_03_f2", "s19_met", ["m16b_l2", "m16b_g2", "m16b_l3", "q_m16b", "s19_ask"], 0, [3.4, 3.4], "185_pale"],
+	["rift_03_f2", "s19_three", ["s19_fire", "s19_three"], -1, [3.0, 3.4], "186_three"],
+	["glim_02", "m16d_city", ["m16b_boss", "m16b_last", "later:q_m16b", "m16d_ask"], 3, [3.4, 3.4], "187_heonkin"],
+	["glim_02", "m16d_gate", ["m16d_city"], 1, [3.0, 3.0], "188_kasgate"],
+	["ash_01", "m16d_kas", ["m16d_gate", "m16d_well"], 0, [3.0, 3.4], "189_kaswell"],
+	["hanui_hold", "m16d_queen", ["later:q_s23", "q_s23"], 1, [3.4, 3.0], "190_queen"],
+	["rift_04", "m17_ten", ["q_m16d", "later:q_m16d", "m17_ask", "m17_g1"], 0, [3.0, 3.0], "191_tensteps"],
+	["seal_01", "m17_cut", ["m17_ten", "m17_swarm", "m17_cut"], -1, [4.0, 4.4], "192_sawn"],
+	["seal_01", "m17_sleep", ["m17_cut"], 0, [3.4, 3.4], "193_slope"],
+	["seal_01", "m17_gate", ["m17_sleep", "m17_gate"], -1, [4.0, 4.4], "194_seal"],
+	["ash_01", "m18_sera", ["q_m17", "later:q_m17", "m18_ask", "m18_o1", "m18_o2", "m18_o3", "m18_dark"], 0, [4.0, 4.0], "195_circle"],
+	["ash_01", "m18_rope", ["m18_sera"], 1, [3.0, 3.0], "196_answer"],
+	["ash_01", "m19_out", ["m18_rope", "q_m18", "later:q_m18", "m19_ask", "m19_fire"], 0, [3.0, 3.0], "197_dark"],
+	["seal_01", "m19_gate", ["m19_out"], 0, [7.0, 7.0], "198_warden"],
+	["seal_01", "m19_loose", ["m19_warden", "m19_kinan"], 0, [3.4, 3.4], "199_loose"],
+	["seal_01", "m19_wake", ["m19_loose", "m19_rope"], 0, [3.4, 3.4], "200_wake"],
+	["seal_01", "m19_open", ["m19_wake", "m19_open"], -1, [4.0, 4.4], "201_open"],
+	["ash_01", "m19_home", ["m19_open"], 2, [3.0, 3.4], "202_homecoming"],
+	["hanui_hold", "s26_tell", ["q_m19", "s26_ask", "s26_sound"], 2, [3.0, 3.4], "203_sodam"],
+	["wood_01", "s27_ask", ["m05a_iben", "q_m05a", "later:q_m05a", "later:m05a_iben"], 3, [-1.5, 1.3], "81_stagask"],
+	["wood_01", "s27_dark", ["s27_ask", "s27_c1", "later:q_m05a", "later:m05a_iben"], 0, [2.6, 1.6], "82_stagdark"],
+	["wood_01", "s27_out", ["s27_c2", "s27_c3"], 0, [2.6, 1.6], "83_stagout"],
+	["wood_01", "s27_tell", ["s27_stag"], 2, [-1.5, 1.3], "84_stagtell"],
+	["bulwark_01", "c01_letter", ["c01_ask"], -1, [2.0, 2.6], "204_desk"],
+	["ash_07", "c01_hut", ["c01_letter", "c01_box"], 2, [2.4, 3.0], "205_hut"],
+	["ash_07", "c01_end", ["c01_told", "c01_lamp"], 3, [2.4, 3.0], "206_hutlamp"],
 	# 직업 장면(--class=berserker|hunter|mage와 함께)
 	["ash_01", "c1_ber", ["pro_woke", "w_lost_guard"], 2, [-1.5, 1.3], "29_classber"],
 	["ash_02", "c1_hun", ["pro_woke"], 2, [-1.5, 1.3], "30_classhun"],
@@ -350,16 +495,19 @@ func _run_favors() -> void:
 	w.player.set_level(20, 0.0)   # 낮은 레벨은 높은 땅에서 밀려난다
 	for s: Array in FAVOR_SHOTS:
 		var id := str(s[1])
+		for k: String in s[2]:   # 건너뛰는 장면의 조건도 켠다(골라 찍어도 앞 이야기가 지나간 모습으로)
+			w.set_flag(k)
 		if not _only.is_empty() and not str(s[5]).get_slice("_", 1) in _only:
 			continue
-		for k: String in s[2]:
-			w.set_flag(k)
+		if str(s[0]).begins_with("hama") or str(s[0]).begins_with("cathedral") or str(s[0]).begins_with("glim") or str(s[0]).left(4) in ["fort", "aque", "shri", "cog_", "foun", "cist", "tomb", "rift", "seal"]:
+			w.player.set_level(40, 0.0)
 		if id == "c1_hun":
 			for i in 3:
 				w.lit_lamps["찍기%d" % i] = true
 		if w.map.id != str(s[0]):
 			await _goto(str(s[0]))
 		view.map_view.apply_holds(w)
+		view.map_view.sync_towers(w)
 		q.call("_stop_scene")
 		q.set("_rest", 0.0)
 		for sid: String in q.cfg["scenes"]:   # 찍을 장면만 남긴다
@@ -370,7 +518,7 @@ func _run_favors() -> void:
 			continue
 		var scene := int(s[3]) >= 0
 		var at := q.spot(str(q.cfg["scenes"][id]["at"]) if scene else id)
-		_put(at + Vector2(float(s[4][0]), float(s[4][1])), at)
+		_put(at + (_aside(at, float(s[4][0]), float(s[4][1])) if scene else Vector2(float(s[4][0]), float(s[4][1]))), at)
 		if scene:
 			q.said.erase(id)
 			await _line(id, int(s[3]))

@@ -20,7 +20,14 @@ const LOOKS := {
 	"remains": [["ash_lying_a", 0.0, 0.3, 0.3, 0.0, 0.0], ["traveler_pack", 0.95, 0.55, 0.42, 70.0, 0.0]],
 	"remains_kneel": [["ash_kneel", 0.0, 0.0, 1.05, 0.0, 0.0], ["traveler_pack", 0.75, 0.4, 0.4, 40.0, 0.0]],
 	"remains_crystal": [["ash_kneel", 0.0, 0.0, 1.05, 0.0, 0.0], ["crystal_cluster_b", 0.5, -0.3, 0.9, 10.0, 0.0]],
+	"clapper": [["nm_h_weight", 0.0, 0.0, 0.42, 25.0, 0.0]],   # 떼어 온 종추
 	"stele": [["rune_stone", 0.0, 0.0, 1.95, 0.0, 0.0]],
+	"stele_awaken": [["rune_stone_awaken", 0.0, 0.0, 1.95, 0.0, 0.0]],   # 비석마다 새긴 룬이 다르다(g1.3.675, stele_kit.py)
+	"stele_bladewind": [["rune_stone_bladewind", 0.0, 0.0, 1.95, 0.0, 0.0]],
+	"stele_comet": [["rune_stone_comet", 0.0, 0.0, 1.95, 0.0, 0.0]],   ## 글자 「살별」을 주는 비석
+	"stele_hunt": [["rune_stone_hunt", 0.0, 0.0, 1.95, 0.0, 0.0]],
+	"stele_riposte": [["rune_stone_riposte", 0.0, 0.0, 1.95, 0.0, 0.0]],
+	"stele_runelight": [["rune_stone_runelight", 0.0, 0.0, 1.95, 0.0, 0.0]],
 	"stele_menhir": [["rune_menhir_b", 0.0, 0.0, 1.85, 0.0, 0.0]],
 	"stele_ledger": [["ledger_stone", 0.0, 0.0, -1.9, 0.0, 0.0]],   # 바닥에 박힌 판 — 너비 1.9m(g1.3.179: 높이 1.5로 맞춰 41m 판이 방을 덮던 것)
 	"altar_field": [["rune_fountain", 0.0, 0.0, 1.0, 0.0, 0.0], ["rune_menhir", -1.15, -1.0, 1.55, 20.0, 0.0],
@@ -34,6 +41,7 @@ const LOOKS := {
 	"rubble_mine": [["ore_pile", 0.0, 0.0, 0.95, 0.0, 0.0], ["mine_support", 0.0, -0.4, 1.4, 75.0, 0.0], ["rubble_a", 0.8, 0.35, 0.55, 20.0, 0.0]],
 	"rubble_rift": [["crystal_cluster_a", 0.0, -0.2, 1.3, 0.0, 0.0], ["crystal_cluster_b", 0.7, 0.3, 0.8, 40.0, 0.0],
 		["rubble_a", -0.6, 0.4, 0.55, 60.0, 0.0], ["crystal_cluster_b", -0.8, -0.3, 0.6, -30.0, 0.0]],
+	"post": [["cn_anchor", 0.0, 0.0, 1.5, 0.0, 0.0]],   # 사람을 묶어 둔 사슬 말뚝(장부의 방)
 	"cage": [["cage", 0.0, 0.0, 2.0, 0.0, 0.0]],
 	"moss": [["glow_shrooms", 0.0, 0.0, 0.34, 0.0, 0.0], ["glow_shrooms", 0.55, 0.3, 0.22, 120.0, 0.0]],
 	"reliquary": [["ab_reliquary", 0.0, 0.0, 2.2, 0.0, 0.0]],   # 오르엔의 등짐(g1.3.200)
@@ -52,6 +60,9 @@ const LOOKS := {
 	"none": [],
 }
 
+## 들판 비석의 생김새: 자리(지도+이름)마다 늘 같은 하나.
+const STELES := ["stele", "stele_awaken", "stele_bladewind", "stele_hunt", "stele_riposte", "stele_runelight"]
+
 
 ## 상호작용 항목 → LOOKS 이름.
 static func key_of(it: Dictionary, map: MapDef) -> String:
@@ -60,8 +71,8 @@ static func key_of(it: Dictionary, map: MapDef) -> String:
 	match what:
 		"bell", "horn":
 			return what
-		"door", "beacon":
-			return "none"   # 문은 HallView, 큰 등불은 소품이 그린다(여기는 이름표·집기만)
+		"door", "beacon", "cover":
+			return "none"   # 문은 HallView, 큰 등불과 덮을 결정은 소품이 그린다(여기는 이름표·집기만)
 		"cache", "altar", "vault":
 			return look
 		"remains":
@@ -71,11 +82,15 @@ static func key_of(it: Dictionary, map: MapDef) -> String:
 		"stele":
 			if look != "":
 				return look
-			return {"crypt": "stele_menhir", "vault": "stele_ledger", "rift": "stele_menhir"}.get(map.theme, "stele")
+			return {"crypt": "stele_menhir", "vault": "stele_ledger", "rift": "stele_menhir"}.get(map.theme, STELES[(map.id + str(it.get("id", ""))).hash() % STELES.size()])
 		"rubble":
+			if look == "none":
+				return "none"   # 부술 것을 소품이 그린다(잠재우는 룬)
 			if map.theme == "rift":
 				return "rubble_rift"
 			return "rubble_mine" if map.theme == "mine" or look == "mine" else "rubble"
+		"post":
+			return "post"
 		"cage":
 			return "cage"
 		"herb":

@@ -5,7 +5,7 @@ extends Node3D
 ## 때는 기술 정의의 strikes[].t에 맞춘다(동작이 바뀌어도 판정 때는 같다).
 
 const SKILLS := ["hwimori", "dolpalmae", "doechigi", "milmul", "barammaki", "songgot", "dadeumi", "moli", "doldam", "bitjang", "bitgil", "mulkko"]
-const ZONES := ["wall", "shield_mark", "cage"]
+const ZONES := ["wall", "shield_mark", "cage", "rune"]   ## rune = 빛 칼이 떠 남은 자리(송곳)·몸을 도는 방패(몰이)·달궈진 골(빗길)
 const SUN := Color(1.0, 0.56, 0.18)
 const SUN_L := Color(1.0, 0.74, 0.42)
 const FIRE := RuneFx.FIRE
@@ -55,7 +55,7 @@ func _skill(key: Variant) -> String:
 
 
 func owns(z: Dictionary) -> bool:
-	return str(z["kind"]) in ZONES and _skill(z["key"]) in SKILLS
+	return str(z["kind"]) in ZONES and _skill(z["key"]) in SKILLS and (str(z["kind"]) != "rune" or str(z.get("elem", "")) == "")
 
 
 func takes(pr: Dictionary) -> bool:
@@ -304,24 +304,33 @@ func _strike(id: String, e: Dictionary) -> void:
 				rune._shake(0.25)
 			else:   # 쌓인 성벽이 통째로 밀려 나간다
 				_let_go(0.02)
-				var len2 := float(_strike_def(e["key"], i).get("length", 9.0))
-				for row in mini(1 + _layers, 4):
-					for k in 5:
-						var x := (k - 2) * 1.45
+				var spec2 := _strike_def(e["key"], i)
+				var len2 := float(spec2.get("length", 9.0))
+				var more := i > 1   # 여덟 쪽으로 나가는 갈래: 앞쪽 벽만 겹겹이, 나머지는 한 겹
+				if more:
+					d = d.rotated(Vector3.UP, -deg_to_rad(float(spec2.get("turn", 0.0))))
+					side = d.cross(Vector3.UP)
+				for row in mini(1 + _layers, 4) if not more else 1:
+					for k in 5 if not more else 3:
+						var x := (k - (2 if not more else 1)) * 1.45
 						var tall := _r(2.1, 2.9)
 						var late := row * 0.05
 						kit.add("slab", 0.5 + late, func(t: float) -> Transform3D:
 							var far := lerpf(1.4, len2, 1.0 - pow(1.0 - clampf((t - late) / 0.3, 0.0, 1.0), 2.0)) - row * 0.7
 							return PlateKit.face(at + d * far + side * x, d, Vector3(0.95, tall, 1.1), (Vector3.UP + d * 0.5 * smoothstep(0.1, 0.45, t)).normalized()), 1.3, 0.01, 0.2)
-				for k in 9:
-					var p := at + d * len2 * (k + 0.5) / 9.0 + side * _r(-3.0, 3.0)
+				for k in 9 if not more else 3:
+					var p := at + d * len2 * (k + 0.5) / (9.0 if not more else 3.0) + side * _r(-3.0, 3.0)
 					rune._wait(0.3 * k / 9.0, func() -> void:
 						_dust(p, 2, d, 1.4)
 						_rocks(p, d, 4, 7.0, 0.24)
 						rune.boom.shell(p, _r(0.9, 1.5), SUN, 0.34, 0.12, 0.4, 0.8, 1.8, 0.9, 0.5, d, 0.9))
-				for s: float in [-1.0, 0.0, 1.0]:
+				if more and i % 2 == 0:   # 갈래마다 금을 그으면 바큇살 거미줄이 된다 → 하나 걸러, 저마다 다른 데서 짧게
+					var p3 := at + d * len2 * _r(0.45, 0.7) + side * _r(-1.4, 1.4)
+					path.shatter(p3, _r(1.6, 2.4), 3, 0.2, 2.4, SUN, atan2(d.z, d.x) - 0.9, 1.8, 0.2)
+				for s: float in [-1.0, 0.0, 1.0] if not more else []:
 					path.rift(path._line(at + d * 1.5 + side * s * 2.4, at + d * len2 + side * s * 2.9, 0.4), 0.26, 0.28, 2.6, SUN)
-				rune.light(at + d * len2 * 0.5 + Vector3(0, 1.6, 0), SUN_L, 12.0, len2 + 3.0, 0.5)
+				if not more:
+					rune.light(at + d * len2 * 0.5 + Vector3(0, 1.6, 0), SUN_L, 12.0, len2 + 3.0, 0.5)
 				rune._shake(0.8)
 		"bitjang":
 			if i > 7:
@@ -413,11 +422,13 @@ func _begin(id: String) -> void:
 		"bitjang":
 			var def: Array = (pl.skills.get(pl.skill_key, {}) as Dictionary).get("strikes", [])
 			var side := Vector3(-d.z, 0, d.x)
+			var nth := 0
 			for st: Dictionary in def:
 				if str(st.get("look", "")) != "gate":
 					continue
 				var c := at + d * float(st.get("at", 0.0)) + side * float(st.get("side", 0.0))
-				_gate_fall(c, (c - at).normalized(), float(st["t"]))
+				_gate_fall(c, (c - at).normalized(), float(st["t"]), nth % 2 == 1)
+				nth += 1
 		"bitgil":
 			_dust(at, 4)   # 발밑 방패는 ActorView가 진짜 방패를 옮겨 그린다(KitView ride)
 
@@ -441,10 +452,27 @@ func _raise_layer() -> void:
 
 
 ## 땅을 뚫고 솟는 성문(하늘에서 떨어뜨리면 화면에서 주인공 앞을 지나며 몸을 가린다). hit = 다 솟는 때.
-func _gate_fall(c: Vector3, out: Vector3, hit: float) -> void:
+## 문과 문 사이를 막는 바위 셋. hit = 다 솟는 때, life < 0이면 끝낼 때까지.
+func _bluff(c: Vector3, out: Vector3, hit: float, life: float) -> Array[Dictionary]:
+	var made: Array[Dictionary] = []
+	var side := out.cross(Vector3.UP).normalized()
+	for i in 3:
+		var p := c + side * (i - 1) * 1.95 + out * (0.25 if i != 1 else -0.1)
+		var tall := 3.3 - 0.5 * absf(i - 1.0) + 0.3 * sin(c.x * 3.1 + i * 2.0)
+		var lean := (Vector3.UP + side * (i - 1) * 0.09).normalized()
+		made.append(kit.add("crag", life, func(t: float) -> Transform3D:
+			var u := clampf(t / 0.2, 0.0, 1.0) if hit > 0.0 else 1.0
+			return PlateKit.face(p - Vector3(0, (tall + 0.4) * (1.0 - u * u), 0), out, Vector3(2.7, tall, 1.7), lean), 0.05, 0.01, 0.02, maxf(hit - 0.2, 0.0)))
+	return made
+
+
+func _gate_fall(c: Vector3, out: Vector3, hit: float, bare := false) -> void:
+	if bare:
+		_bluff(c, out, hit, 0.75)
+		return
 	kit.add("gate", 0.75, func(t: float) -> Transform3D:
 		var u := clampf(t / 0.2, 0.0, 1.0)
-		return PlateKit.face(c - Vector3(0, 3.0 * (1.0 - u * u), 0), out, Vector3(1.1, 2.9, 1.0)), 0.3, 0.05, 0.02, maxf(hit - 0.2, 0.0))
+		return PlateKit.face(c - Vector3(0, 3.0 * (1.0 - u * u), 0), out, Vector3(1.1, 2.9, 1.0)), 0.16, 0.05, 0.02, maxf(hit - 0.2, 0.0))
 
 
 func _tick_cast(dt: float) -> void:
@@ -553,10 +581,79 @@ func _zone_on(z: Dictionary) -> Dictionary:
 				var o := d.rotated(Vector3.UP, -TAU * k / 8.0)
 				var c := at + o * 8.0
 				rec["pts"].append(c)
+				if k % 2 == 1:   # 같은 무늬 문 여덟이 늘어서면 과녁판으로 읽힌다 → 문과 문 사이는 솟은 맨바위 벽
+					for b: Dictionary in _bluff(c, o, 0.0, -1.0):
+						rec["props"].append(b)
+					continue
 				rec["props"].append(kit.add("gate", -1.0, func(_t: float) -> Transform3D:
 					return PlateKit.face(c, o, Vector3(1.1, 2.9, 1.0)), 0.13, 0.01))
 			rec["light"] = rune.light(at + Vector3(0, 3.0, 0), SUN_L, 4.5, 15.0, 99.0, 0.12)
+		"rune":
+			_rune_on(rec, z)
 	return rec
+
+
+func _rune_on(rec: Dictionary, z: Dictionary) -> void:
+	var at: Vector3 = rec["pos"]
+	var d: Vector3 = rec["dir"]
+	var r: float = rec["r"]
+	rec["id"] = _skill(z["key"])
+	rec["acc"] = 0.0
+	match str(rec["id"]):
+		"songgot":   # 찌른 칼들이 허공에 박힌 채 남아 식는다: 저마다 다른 쪽·높이로
+			for k in 7 if quality > 0 else 4:
+				var o := d.rotated(Vector3.UP, _r(-0.7, 0.7))
+				var p := at + _flat() * r * sqrt(_rng.randf()) * 0.85 + Vector3(0, _r(0.7, 1.9), 0)
+				var dip := _r(0.15, 0.6)
+				var len := _r(1.6, 2.6)
+				var seed_t := _r(0.0, TAU)
+				rec["props"].append(kit.add("blade", -1.0, func(t: float) -> Transform3D:
+					var x := (o + Vector3.DOWN * dip).normalized()
+					var y := (Vector3.UP - x * x.y).normalized()
+					return Transform3D(Basis(x * len, y * 0.9, x.cross(y) * 0.9), p + x * 0.12 * sin(t * 2.2 + seed_t) - x * 1.4 * (1.0 - smoothstep(0.0, 0.1, t))), _r(0.4, 0.8), 0.04, 0.25, 0.04 * k))
+			rec["light"] = rune.light(at + Vector3(0, 1.3, 0), SUN_L, 3.0, r + 3.0, 99.0, 0.2)
+		"moli":      # 기술이 끝나도 방패 여덟이 몸 둘레를 돈다
+			for k in 8:
+				var a0 := TAU * k / 8.0
+				var h := 0.9 + 0.35 * (k % 2)
+				rec["props"].append(kit.add("real_shield", -1.0, func(t: float) -> Transform3D:
+					var o := PathFx._flat_at(a0 + t * 4.2)
+					var far := r * lerpf(0.45, 0.82, smoothstep(0.0, 0.35, t))
+					return PlateKit.face((rec["pos"] as Vector3) + o * far + Vector3(0, h + 0.1 * sin(t * 3.0 + k), 0), o, Vector3.ONE * 0.55, (Vector3.UP + o.cross(Vector3.UP) * 0.35).normalized()), 0.7, 0.12))
+			rec["light"] = rune.light(at + Vector3(0, 0.6, 0), SUN_L, 2.2, r + 2.5, 99.0, 0.15)
+		_:           # 빗길: 지나온 자리가 갈라져 속이 탄다
+			for o2: Dictionary in _zones.values():
+				if str(o2.get("id", "")) != str(rec["id"]) or o2["pos"] == at:
+					continue
+				var a: Vector3 = o2["pos"]
+				if a.distance_to(at) < r * 2.2 and not o2.has("next"):
+					o2["next"] = true
+					path.rift(path._line(a, at, 0.3), 0.26, 0.1, float(z["time"]), SUN)
+			rune.mark("scorch", at, r * 0.9, float(z["time"]), Color(1.0, 0.46, 0.14), 1.4)
+
+
+func _rune_tick(rec: Dictionary, z: Dictionary, dt: float) -> void:
+	rec["acc"] = float(rec["acc"]) + dt
+	var r: float = rec["r"]
+	if bool(z.get("follow", false)):
+		rec["pos"] = player_view.position
+		if int(rec["light"]) >= 0:
+			rune._lights[int(rec["light"])].position = player_view.position + Vector3(0, 0.6, 0)
+	if float(rec["acc"]) < (0.06 if quality > 0 else 0.2):
+		return
+	rec["acc"] = 0.0
+	var at: Vector3 = rec["pos"]
+	var o := _flat()
+	match str(rec["id"]):
+		"songgot":   # 칼에서 떨어지는 쇳불
+			rune.fling(at + o * r * _r(0.1, 0.85) + Vector3(0, _r(0.8, 1.9), 0), Vector3(_r(-0.6, 0.6), _r(-0.4, 0.8), _r(-0.6, 0.6)), _r(0.03, 0.05), _r(0.4, 0.8), Color(1.0, 0.56, 0.2, 1.3), 6.0, 0.6, 0.05)
+		"moli":      # 도는 방패가 끌고 가는 흙먼지와 불티
+			var go := Vector3(-o.z, 0, o.x)
+			_dust(at + o * r * 0.85, 1, go, 0.7)
+			rune.fling(at + o * r * 0.8 + Vector3(0, _r(0.6, 1.4), 0), go * _r(3.0, 7.0), _r(0.03, 0.05), _r(0.15, 0.35), Color(1.0, 0.56, 0.2, 1.4), 8.0, 1.0, 0.06)
+		_:
+			if _rng.randf() < 0.5:
+				rune.fling(at + o * r * 0.4 + Vector3(0, 0.08, 0), o * 0.5 + Vector3(0, _r(0.8, 2.6), 0), _r(0.03, 0.06), _r(0.5, 0.9), Color(1.0, 0.5, 0.16, 1.4), 1.0, 0.6, 0.05, 0.0, 0.1)
 
 
 ## 성문에서 성문으로 땅이 갈라지며 불이 달린다.
@@ -618,14 +715,14 @@ func _tick_shots(dt: float) -> void:
 		if not _shots.has(id):
 			var rec0 := {"at": at, "acc": 0.0, "s": clampf(float(pr.get("width", 1.4)) * 0.62, 0.6, 1.6)}
 			rec0["p"] = kit.add("real_shield", -1.0, func(t: float) -> Transform3D:
-				return Transform3D(Basis(Vector3.RIGHT, 0.22) * Basis(Vector3.UP, t * 24.0) * Basis(Vector3.RIGHT, PI * 0.5) * Basis.from_scale(Vector3.ONE * float(rec0["s"])), rec0["at"]), 1.5, 0.03)
-			rec0["light"] = rune.light(at, SUN_L, 6.0, 7.0, 99.0, 0.15)
+				return Transform3D(Basis(Vector3.RIGHT, 0.22) * Basis(Vector3.UP, t * 24.0) * Basis(Vector3.RIGHT, -PI * 0.5) * Basis.from_scale(Vector3.ONE * float(rec0["s"])), rec0["at"]), 1.5, 0.03)
+			rec0["light"] = rune.light(at, SUN_L, 2.6, 7.0, 99.0, 0.15)   # 땅 가까이에서 비춘다: 위에서 세게 비추면 방패가 노란 덩어리로 탄다
 			_shots[id] = rec0
 		var rec: Dictionary = _shots[id]
 		var last: Vector3 = rec["at"]
 		rec["at"] = at
 		if int(rec["light"]) >= 0:
-			rune._lights[int(rec["light"])].position = at + Vector3(0, 0.4, 0)
+			rune._lights[int(rec["light"])].position = at - Vector3(0, 0.6, 0)
 		rec["acc"] = float(rec["acc"]) + dt
 		if float(rec["acc"]) > 0.03:   # 톱날이 뿌리는 쇳불과 땅에 끌리는 바람
 			rec["acc"] = 0.0
@@ -656,6 +753,8 @@ func render(dt: float) -> void:
 		seen[id] = true
 		if not _zones.has(id):
 			_zones[id] = _zone_on(z)
+		if str(z["kind"]) == "rune":
+			_rune_tick(_zones[id], z, dt)
 	for id: int in _zones.keys():
 		if not seen.has(id):
 			_zone_off(_zones[id])

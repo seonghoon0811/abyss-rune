@@ -1031,6 +1031,177 @@
    ],
    "r": 2.8,
    "name": "모은 심지의 벽"
+  },
+  {
+   "id": "m10b_g1",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    42.0,
+    -112.0
+   ],
+   "name": "우리를 지키는 것들",
+   "faction": "beasts",
+   "need": "m10b_ask&!m10b_g1",
+   "flag": "m10b_g1",
+   "mobs": [
+    [
+     "rift_beast",
+     "elite"
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "lamp_husk",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "m10b_c1",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    34.7,
+    -103.1
+   ],
+   "yaw": 45,
+   "name": "우리의 빗장",
+   "text": "빗장을 뽑았다. 안에 있던 사람이 문을 붙잡고 천천히 나온다",
+   "look": "none",
+   "verb": "빗장 뽑기",
+   "flag": "m10b_c1",
+   "after": "m10b_g1",
+   "block": 0,
+   "wide": 0.6
+  },
+  {
+   "id": "m10b_g2",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    106.0,
+    -152.0
+   ],
+   "name": "우리를 지키는 것들",
+   "faction": "abbey",
+   "need": "m10b_ask&!m10b_g2",
+   "flag": "m10b_g2",
+   "mobs": [
+    [
+     "lamp_husk",
+     "elite"
+    ],
+    [
+     "lamp_husk",
+     ""
+    ],
+    [
+     "lamp_husk",
+     ""
+    ],
+    [
+     "husk_priest",
+     ""
+    ],
+    [
+     "lunger",
+     ""
+    ],
+    [
+     "lunger",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "m10b_c2",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    97.9,
+    -157.5
+   ],
+   "yaw": 45,
+   "name": "우리의 빗장",
+   "text": "빗장을 뽑았다. 안에 있던 사람이 문을 붙잡고 천천히 나온다",
+   "look": "none",
+   "verb": "빗장 뽑기",
+   "flag": "m10b_c2",
+   "after": "m10b_g2",
+   "block": 0,
+   "wide": 0.6
+  },
+  {
+   "id": "m10b_g3",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    152.0,
+    -136.0
+   ],
+   "name": "우리를 지키는 것들",
+   "faction": "abbey",
+   "need": "m10b_ask&!m10b_g3",
+   "flag": "m10b_g3",
+   "mobs": [
+    [
+     "lamp_husk",
+     "elite"
+    ],
+    [
+     "lamp_husk",
+     ""
+    ],
+    [
+     "lamp_husk",
+     ""
+    ],
+    [
+     "husk_priest",
+     ""
+    ],
+    [
+     "lunger",
+     ""
+    ],
+    [
+     "lunger",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "m10b_c3",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    147.9,
+    -123.7
+   ],
+   "yaw": 45,
+   "name": "우리의 빗장",
+   "text": "빗장을 뽑았다. 안에 있던 사람이 문을 붙잡고 천천히 나온다",
+   "look": "none",
+   "verb": "빗장 뽑기",
+   "flag": "m10b_c3",
+   "after": "m10b_g3",
+   "block": 0,
+   "wide": 0.6
   }
  ],
  "zones": [
@@ -2894,6 +3065,188 @@
     -177.59
    ],
    "yaw": 45
+  },
+  {
+   "m": "cage",
+   "at": [
+    33.4,
+    -104.2
+   ],
+   "yaw": 45,
+   "r": 1.1,
+   "h": 2.0
+  },
+  {
+   "m": "npc",
+   "at": [
+    33.5,
+    -104.1
+   ],
+   "body": "npc_f2",
+   "anim": "l_sg_gloom",
+   "face": 45.0,
+   "h": 1.8,
+   "phase": 0.5,
+   "tint": [
+    0.46,
+    0.47,
+    0.49
+   ],
+   "name": "우리에 갇힌 신도",
+   "after": "m10b_ask&!later:q_m10b",
+   "wild": 1,
+   "walks": [
+    {
+     "on": "m10b_c1",
+     "wait": 0.8,
+     "path": [
+      [
+       35.199999999999996,
+       -102.60000000000001
+      ],
+      [
+       36.8,
+       -101.2
+      ]
+     ],
+     "face": 45,
+     "anim": "tired"
+    }
+   ]
+  },
+  {
+   "m": "cage",
+   "at": [
+    96.6,
+    -158.6
+   ],
+   "yaw": 45,
+   "r": 1.1,
+   "h": 2.0
+  },
+  {
+   "m": "npc",
+   "at": [
+    96.7,
+    -158.5
+   ],
+   "body": "npc_f3",
+   "anim": "l_sg_gloom",
+   "face": 45.0,
+   "h": 1.8,
+   "phase": 1.0,
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "우리에 갇힌 신도",
+   "after": "m10b_ask&!later:q_m10b",
+   "wild": 1,
+   "walks": [
+    {
+     "on": "m10b_c2",
+     "wait": 0.8,
+     "path": [
+      [
+       98.39999999999999,
+       -157.0
+      ],
+      [
+       100.0,
+       -155.6
+      ]
+     ],
+     "face": 45,
+     "anim": "tired"
+    }
+   ]
+  },
+  {
+   "m": "cage",
+   "at": [
+    146.6,
+    -124.8
+   ],
+   "yaw": 45,
+   "r": 1.1,
+   "h": 2.0
+  },
+  {
+   "m": "npc",
+   "at": [
+    146.7,
+    -124.7
+   ],
+   "body": "npc_m4",
+   "anim": "l_sg_gloom",
+   "face": 45.0,
+   "h": 1.8,
+   "phase": 1.5,
+   "tint": [
+    0.44,
+    0.43,
+    0.42
+   ],
+   "name": "우리에 갇힌 신도",
+   "after": "m10b_ask&!later:q_m10b",
+   "wild": 1,
+   "walks": [
+    {
+     "on": "m10b_c3",
+     "wait": 0.8,
+     "path": [
+      [
+       148.4,
+       -123.2
+      ],
+      [
+       150.0,
+       -121.8
+      ]
+     ],
+     "face": 45,
+     "anim": "tired"
+    }
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    222.0,
+    -148.4
+   ],
+   "body": "npc_f3",
+   "anim": "l_sg_gloom",
+   "face": 115.5,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.52,
+    0.5,
+    0.46
+   ],
+   "name": "어둠 속의 신도",
+   "after": "m10b_c1&m10b_c2&m10b_c3&!m10b_chart",
+   "talk": "believer",
+   "wild": 1,
+   "walks": [
+    {
+     "on": "m10b_bel",
+     "wait": 0.5,
+     "path": [
+      [
+       214.0,
+       -151.0
+      ],
+      [
+       200.0,
+       -154.0
+      ]
+     ],
+     "gone": true
+    }
+   ]
   }
  ],
  "doors": [],

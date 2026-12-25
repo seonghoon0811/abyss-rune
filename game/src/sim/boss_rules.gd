@@ -12,6 +12,8 @@ extends RefCounted
 ##    어미는 목소리가 나지 않은 쪽에서 솟는다.
 ##  결정 포식자(crystal_predator): 씹어 먹은 껍질(cfg.eat) — 방에 선 결정 기둥을 먹으면 껍질이 한 겹 늘어 덜 아프고,
 ##    돌진이 기둥에 부딪히면 기둥이 깨지며 껍질이 벗겨지고 휘청인다.
+##  뿌리의 어미 짐승(root_mother): 새끼가 우는 자리(cfg.brood) — 뿌리 기둥 넷과 그 뒤에 숨은 새끼 셋. 새끼 가까이 가면 그 새끼가 울고, 어미는
+##    하던 차례를 접고 그리로 달려든다. 사이에 선 기둥을 받으면 주저앉는다. 기둥은 두 번 받으면 부러진다. 새끼는 맞지도 다치지도 않는다.
 ##  오르엔(lampkeeper): 등지기의 순번(cfg.rounds) — 뜰의 등(소품 snuff)을 문 쪽부터 시계 방향으로 하나씩 끄러 다닌다. 끌 때마다 거둔 빛이
 ##    등 틀에 쌓여 「거둔 빛 쏟기」의 겹이 는다. 켜진 등(과 셋째 단계에 내려놓은 틀) 곁에서는 더 아프게 맞는다. 끈 등 곁에 서 있으면 다시 켜지고,
 ##    그러면 그는 순번이 어긋난 것을 못 견뎌 그 등부터 다시 끄러 돌아간다.
@@ -55,6 +57,10 @@ var veins: Array[Vector2] = []       ## 광맥 기둥 자리(모르크)
 var _echo_i := 0
 const VEINS := 6                     ## 방 안에 세울 수 있는 기둥 수
 var vein_up: Array[bool] = []        ## 아직 서 있나(결정 포식자가 먹거나 들이받으면 false)
+var vein_left: Array[int] = []       ## 몇 번 더 받으면 부러지나(어미의 뿌리 기둥)
+var cubs: Array[Vector2] = []        ## 새끼가 웅크린 자리
+var cry := -1                        ## 지금 우는 새끼(-1 = 없음). 어미가 달려들기 시작하면 그친다
+var _cry_cd := 0.0
 var _jam_at := -1                    ## 이번 바퀴에 이미 한 칸을 뺐나(그 바퀴 번호)
 var _jam_n := 0
 var quiet := Vector2.INF             ## 어미가 솟을 자리(목소리의 반대쪽)
@@ -162,6 +168,7 @@ func load_map(w: World) -> void:
 		if str(mk.get("id", "")) == "plinth_arena":
 			hub = MapDef.marker_pos(mk)
 	veins.clear()
+	cubs.clear()
 	for i in VEINS:
 		w.nav.set_gate("vein_%d" % i, _leaf_shape(Vector2.ZERO), false)
 	loads.clear()
@@ -194,6 +201,8 @@ func _reset() -> void:
 	leaf = Vector2.INF
 	_jam_at = -1
 	_jam_n = 0
+	cry = -1
+	_cry_cd = 0.0
 	_reset_lamps()
 	panel = -1
 	panel_n = 0
@@ -241,6 +250,9 @@ func post_crew(e: Enemy) -> void:
 		_set_coffins(e, rules["coffins"])
 	if rules.has("bait"):
 		_set_altar(e, rules["bait"], int(rules["bait"]["lamps"]), false)
+	if rules.has("brood"):
+		_raise_veins(e, rules["brood"])
+		_post_cubs(e, rules["brood"])
 	if c.is_empty():
 		return
 	var vr := float(c["vein_r"])
@@ -280,15 +292,44 @@ func _raise_veins(e: Enemy, c: Dictionary) -> void:
 					veins.append(p)
 					break
 	vein_up.resize(veins.size())
+	vein_left.resize(veins.size())
+	vein_left.fill(int(c.get("hits", 1)))
 	for i in veins.size():
 		vein_up[i] = true
 		_w.nav.set_gate("vein_%d" % i, MapShape.make_circle(veins[i], vr, "vein", 3.0), true)
 
 
+## 새끼가 숨을 자리: 기둥 바깥, 벽 쪽(cubs = 기둥과 같은 각, cub_at = 가운데서 거리 후보).
+func _post_cubs(e: Enemy, c: Dictionary) -> void:
+	if not cubs.is_empty():
+		return
+	for a: float in c["cubs"]:
+		for r: float in c["cub_at"]:
+			var p := e.home + Vector2.LEFT.rotated(deg_to_rad(a)) * r
+			if _w.nav.walkable(p):
+				cubs.append(p)
+				break
+
+
+## 새끼 곁에 다가서면 운다 → 어미가 다음 틈에 그리로 달려든다.
+func _tick_brood(c: Dictionary, dt: float) -> void:
+	_cry_cd = maxf(_cry_cd - dt, 0.0)
+	if cry < 0 and _cry_cd <= 0.0 and _w.player.alive:
+		for i in cubs.size():
+			if _w.player.pos.distance_to(cubs[i]) < float(c["cub_r"]):
+				cry = i
+				_w.events.push(&"cub_cry", {"i": i, "pos": cubs[i], "id": boss.id})
+				break
+	if cry >= 0 and boss.state == Enemy.State.CHASE and boss.manner.pending.is_empty() and boss.manner.rouse <= 0.0:
+		boss._start_move(boss._move_def(str(c["move"])), _w)
+		cry = -1
+		_cry_cd = float(c["cd"])
+
+
 func _drop_vein(i: int, why: String) -> void:
 	vein_up[i] = false
 	_w.nav.set_gate("vein_%d" % i, _leaf_shape(Vector2.ZERO), false)
-	_w.events.push(&"vein_down", {"i": i, "pos": veins[i], "why": why})
+	_w.events.push(&"vein_down", {"i": i, "pos": veins[i], "why": why, "who": boss.kind if boss != null else ""})
 
 
 func _near_vein(p: Vector2) -> int:
@@ -335,14 +376,20 @@ func _shell(e: Enemy, n: int) -> void:
 
 ## 돌진하던 몸이 기둥에 부딪혔나.
 func try_crash(e: Enemy) -> bool:
-	if not e.move.has("crash") or not cfg.has("eat"):
+	if not e.move.has("crash") or not (cfg.has("eat") or cfg.has("brood")):
 		return false
-	var reach := float(cfg["eat"]["vein_r"]) + e.radius + 0.3
+	var c: Dictionary = cfg["eat"] if cfg.has("eat") else cfg["brood"]
+	var reach := float(c["vein_r"]) + e.radius + 0.3
 	for i in veins.size():
 		var to := veins[i] - e.pos
 		if vein_up[i] and to.length() < reach and to.dot(e.attack_dir) > 0.0:
-			_drop_vein(i, "crash")
-			_shell(e, maxi(e.shell - int(cfg["eat"]["strip"]), 0))
+			vein_left[i] -= 1
+			if vein_left[i] > 0:
+				_w.events.push(&"vein_hit", {"i": i, "pos": veins[i], "dir": e.attack_dir})
+			else:
+				_drop_vein(i, "crash")
+			if cfg.has("eat"):
+				_shell(e, maxi(e.shell - int(c["strip"]), 0))
 			e.daze("crash", float(e.move["crash"]))
 			return true
 	return false
@@ -514,7 +561,7 @@ func _panel_hit(e: Enemy, k: int) -> void:
 	panel_n = 0
 	_w._drop_enemy_pending(e.id)
 	e.daze("order", float(c["daze"]))
-	_w.events.push(&"ring_down", {"id": e.id, "n": rings_down, "time": float(c["daze"])})
+	_w.events.push(&"ring_down", {"id": e.id, "n": rings_down, "time": float(c["daze"]), "pos": e.pos})
 
 
 # ------------------------------------------------------------------ 짐 아홉
@@ -1317,6 +1364,8 @@ func tick(dt: float) -> void:
 		_tick_crack(cfg["crack"], dt)
 	if cfg.has("coffins"):
 		_tick_coffins(cfg["coffins"], dt)
+	if cfg.has("brood"):
+		_tick_brood(cfg["brood"], dt)
 
 
 ## 목소리: 사람을 가운데 두고 n쪽에서 부르고, 남은 한쪽을 quiet로 정한다. 솟을 수 있는 바닥이 있는 방향만 고른다.

@@ -20216,6 +20216,183 @@
    "name": "왕관의 공물 창고"
   },
   {
+   "id": "s23_store",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    4098.0,
+    664.0
+   ],
+   "name": "공물 창고를 지키는 병사",
+   "faction": "crown",
+   "need": "s23_ask&!s23_store",
+   "flag": "s23_store",
+   "mobs": [
+    [
+     "crown_shield",
+     "elite"
+    ],
+    [
+     "crown_shield",
+     ""
+    ],
+    [
+     "crown_shield",
+     ""
+    ],
+    [
+     "crown_spear",
+     ""
+    ],
+    [
+     "crown_spear",
+     ""
+    ],
+    [
+     "crown_spear",
+     ""
+    ],
+    [
+     "crown_bow",
+     ""
+    ],
+    [
+     "crown_bow",
+     ""
+    ]
+   ],
+   "stand": {
+    "cols": 4,
+    "gap": 2.4,
+    "face": 90
+   }
+  },
+  {
+   "id": "s23_bowl",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    4101.5,
+    651.0
+   ],
+   "yaw": 45,
+   "name": "재를 덮은 불씨 그릇",
+   "text": "재를 걷자 속이 아직 빨갛다. 골목 쪽에서 쇠 부딪는 소리가 난다",
+   "look": "none",
+   "verb": "불씨 그릇 들기",
+   "flag": "s23_bowl",
+   "after": "s23_man",
+   "block": 0
+  },
+  {
+   "id": "s23_rush",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    4086.0,
+    672.0
+   ],
+   "name": "창고로 돌아온 병사",
+   "faction": "crown",
+   "need": "s23_bowl&!s23_rush",
+   "flag": "s23_rush",
+   "mobs": [
+    [
+     "crown_shield",
+     "elite"
+    ],
+    [
+     "crown_spear",
+     ""
+    ],
+    [
+     "crown_spear",
+     ""
+    ],
+    [
+     "crown_spear",
+     ""
+    ],
+    [
+     "crown_spear",
+     ""
+    ],
+    [
+     "crown_bow",
+     ""
+    ],
+    [
+     "crown_bow",
+     ""
+    ]
+   ],
+   "rush": 1
+  },
+  {
+   "id": "l05_sacks",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    3804.0,
+    402.2
+   ],
+   "yaw": 45,
+   "name": "골목에 놓고 간 자루",
+   "text": "인장을 칼로 긁어 냈는데 여섯째 성채 표시가 조금 남았다. 바퀴 자국 하나가 동쪽으로 나 있다",
+   "look": "none",
+   "verb": "자루 살피기",
+   "flag": "l05_sacks",
+   "after": "l05_ask",
+   "block": 0
+  },
+  {
+   "id": "l05_men",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    3862.0,
+    455.0
+   ],
+   "name": "흩어진 징발군",
+   "faction": "levy",
+   "need": "l05_sacks&!l05_men",
+   "flag": "l05_men",
+   "mobs": [
+    [
+     "levy_chief",
+     "elite"
+    ],
+    [
+     "levy_shield",
+     ""
+    ],
+    [
+     "levy_shield",
+     ""
+    ],
+    [
+     "levy_catch",
+     ""
+    ],
+    [
+     "levy_catch",
+     ""
+    ],
+    [
+     "levy_bow",
+     ""
+    ],
+    [
+     "levy_bow",
+     ""
+    ],
+    [
+     "levy_bow",
+     ""
+    ]
+   ]
+  },
+  {
    "id": "n_hama_flagless",
    "type": "reward",
    "reward": "named",
@@ -57599,6 +57776,406 @@
     973.67
    ],
    "yaw": 45
+  },
+  {
+   "m": "npc",
+   "at": [
+    4104.4,
+    653.0
+   ],
+   "body": "npc_m2",
+   "anim": "l_sg_cold",
+   "face": 122.2,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.52,
+    0.5,
+    0.46
+   ],
+   "name": "창고지기",
+   "after": "s23_store",
+   "talk": "store_man",
+   "walks": [
+    {
+     "on": "s23_rush",
+     "wait": 2.0,
+     "path": [
+      [
+       4109,
+       666
+      ],
+      [
+       4115,
+       684
+      ]
+     ],
+     "gone": true
+    }
+   ]
+  },
+  {
+   "m": "nm_ember",
+   "at": [
+    4101.5,
+    650.6
+   ],
+   "yaw": 20,
+   "until": "s23_bowl",
+   "glow": [
+    0.8,
+    1.6,
+    7.0,
+    "ember"
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    3797.4,
+    422.2
+   ],
+   "body": "npc_coat_m",
+   "anim": "l_sg_idle",
+   "face": -131.2,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.9,
+    0.88,
+    0.8
+   ],
+   "name": "에른",
+   "after": "q_m05e&q_l04",
+   "until": "c01_box&!later:q_c01",
+   "talk": "ern_south",
+   "walks": [
+    {
+     "on": "l05_dagan",
+     "path": [
+      [
+       3797.4,
+       419.0
+      ]
+     ],
+     "face": -150.3,
+     "anim": "idle"
+    }
+   ]
+  },
+  {
+   "m": "crate",
+   "at": [
+    3796.2,
+    421.0
+   ],
+   "yaw": 20,
+   "after": "q_m05e&q_l04"
+  },
+  {
+   "m": "npc",
+   "at": [
+    3784.4,
+    413.4
+   ],
+   "body": "npc_f3",
+   "anim": "idle",
+   "face": -170.5,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "여섯째 성채 사람",
+   "after": "q_m05e&q_l04"
+  },
+  {
+   "m": "npc",
+   "at": [
+    3785.72,
+    413.92
+   ],
+   "body": "npc_f3",
+   "anim": "tired",
+   "face": -166.1,
+   "h": 1.8,
+   "phase": 0.41,
+   "tint": [
+    0.44,
+    0.43,
+    0.42
+   ],
+   "name": "여섯째 성채 사람",
+   "after": "q_m05e&q_l04"
+  },
+  {
+   "m": "npc",
+   "at": [
+    3787.04,
+    414.44
+   ],
+   "body": "npc_child_m",
+   "anim": "idle",
+   "face": -164.1,
+   "h": 1.8,
+   "phase": 0.82,
+   "tint": [
+    0.52,
+    0.5,
+    0.46
+   ],
+   "name": "여섯째 성채 아이",
+   "after": "q_m05e&q_l04"
+  },
+  {
+   "m": "npc",
+   "at": [
+    3788.36,
+    414.06
+   ],
+   "body": "npc_child_f",
+   "anim": "idle",
+   "face": -170.5,
+   "h": 1.8,
+   "phase": 1.23,
+   "tint": [
+    0.48,
+    0.44,
+    0.4
+   ],
+   "name": "여섯째 성채 아이",
+   "after": "q_m05e&q_l04"
+  },
+  {
+   "m": "npc",
+   "at": [
+    3789.68,
+    414.58
+   ],
+   "body": "npc_m4",
+   "anim": "tired",
+   "face": -168.4,
+   "h": 1.8,
+   "phase": 1.64,
+   "tint": [
+    0.5,
+    0.47,
+    0.43
+   ],
+   "name": "여섯째 성채 사람",
+   "after": "q_m05e&q_l04"
+  },
+  {
+   "m": "npc",
+   "at": [
+    3791.0,
+    415.1
+   ],
+   "body": "npc_m",
+   "anim": "look_around",
+   "face": -166.9,
+   "h": 1.8,
+   "phase": 2.05,
+   "tint": [
+    0.46,
+    0.47,
+    0.49
+   ],
+   "name": "여섯째 성채 사람",
+   "after": "q_m05e&q_l04"
+  },
+  {
+   "m": "npc",
+   "at": [
+    3792.32,
+    414.72
+   ],
+   "body": "npc_child_m",
+   "anim": "idle",
+   "face": -170.5,
+   "h": 1.8,
+   "phase": 2.46,
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "여섯째 성채 아이",
+   "after": "q_m05e&q_l04"
+  },
+  {
+   "m": "npc",
+   "at": [
+    3793.64,
+    415.24
+   ],
+   "body": "npc_m3",
+   "anim": "tired",
+   "face": -169.1,
+   "h": 1.8,
+   "phase": 2.8699999999999997,
+   "tint": [
+    0.44,
+    0.43,
+    0.42
+   ],
+   "name": "여섯째 성채 사람",
+   "after": "q_m05e&q_l04"
+  },
+  {
+   "m": "npc",
+   "at": [
+    3794.96,
+    415.76
+   ],
+   "body": "npc_f",
+   "anim": "look_around",
+   "face": -168.0,
+   "h": 1.8,
+   "phase": 3.28,
+   "tint": [
+    0.52,
+    0.5,
+    0.46
+   ],
+   "name": "여섯째 성채 사람",
+   "after": "q_m05e&q_l04"
+  },
+  {
+   "m": "npc",
+   "at": [
+    3796.28,
+    415.38
+   ],
+   "body": "npc_child_f",
+   "anim": "idle",
+   "face": -170.5,
+   "h": 1.8,
+   "phase": 3.69,
+   "tint": [
+    0.48,
+    0.44,
+    0.4
+   ],
+   "name": "여섯째 성채 아이",
+   "after": "q_m05e&q_l04",
+   "talk": "ration_kid",
+   "walks": [
+    {
+     "on": "l05_dagan",
+     "wait": 2.0,
+     "path": [
+      [
+       3795.0,
+       418.6
+      ]
+     ],
+     "face": -132.0,
+     "anim": "idle"
+    }
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    3797.6,
+    415.9
+   ],
+   "body": "npc_f3",
+   "anim": "tired",
+   "face": -169.5,
+   "h": 1.8,
+   "phase": 4.1,
+   "tint": [
+    0.5,
+    0.47,
+    0.43
+   ],
+   "name": "여섯째 성채 사람",
+   "after": "q_m05e&q_l04"
+  },
+  {
+   "m": "sacks",
+   "at": [
+    3803.4,
+    400.6
+   ],
+   "yaw": 20,
+   "after": "q_m05e&q_l04"
+  },
+  {
+   "m": "sacks",
+   "at": [
+    3804.8,
+    401.4
+   ],
+   "yaw": 70,
+   "after": "q_m05e&q_l04"
+  },
+  {
+   "m": "gl_wagon",
+   "at": [
+    3860.2,
+    470.0
+   ],
+   "yaw": 30,
+   "after": "l05_ask&!l05_dagan",
+   "r": 1.4,
+   "h": 1.8
+  },
+  {
+   "m": "npc",
+   "at": [
+    3860.8,
+    473.6
+   ],
+   "body": "npc_coat_m",
+   "anim": "l_sg_cold",
+   "face": 115.7,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.62,
+    0.66,
+    0.74
+   ],
+   "name": "수레를 끌던 남자",
+   "after": "l05_sacks&!l05_dagan",
+   "talk": "dagan",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    3793.2,
+    416.6
+   ],
+   "body": "npc_coat_m",
+   "anim": "idle",
+   "face": 29.7,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.62,
+    0.66,
+    0.74
+   ],
+   "name": "다간",
+   "after": "l05_dagan",
+   "talk": "dagan_home"
+  },
+  {
+   "m": "gl_wagon",
+   "at": [
+    3789.0,
+    425.4
+   ],
+   "yaw": 100,
+   "after": "l05_dagan",
+   "r": 1.4,
+   "h": 1.8
   }
  ],
  "rivers": [],

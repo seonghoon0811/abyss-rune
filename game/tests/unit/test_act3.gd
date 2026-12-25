@@ -132,3 +132,18 @@ func test_ducts_in_order() -> void:
 	w.inter.refresh_people(w)
 	w.inter.finish_for_test(w, "c03_read")
 	check(w.flags.has("c03_got"), "글자를 뜬다")
+
+
+## 안에서 닫힌 대성당 문(q_m06): 잠긴 출구 바로 앞에서 G를 눌러도 자물쇠를 연다. 열린 뒤에는 G가 문으로 들어간다.
+func test_key_before_a_shut_door() -> void:
+	World.release_made()
+	var w := World.new(default_data(), 1, "ash_01")
+	for f: String in ["pro_woke", "q_m05f", "m06_out", "m06_help", "m06_shut"]:
+		w.set_flag(f)
+	w.load_map("hama_06")
+	w.player.place(w.quests.spot("m06_key"))
+	var c := PlayerCmd.new()
+	c.presses[&"interact"] = true
+	w.step(c)
+	_run(w, 4.0)
+	check(w.map.id == "hama_06" and w.flags.has("m06_key"), "잠긴 문 앞의 G는 자물쇠부터 연다")

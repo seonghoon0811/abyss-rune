@@ -16,6 +16,7 @@ const BROKEN := {
 	"rubble": [["rubble_a", -0.9, 0.6, 0.3, 10.0, 0.0], ["rubble_a", 1.0, 0.2, 0.25, 80.0, 0.0], ["ruin_beam", -0.2, 1.1, 0.25, 70.0, 0.0]],
 	"rubble_mine": [["rubble_a", -0.9, 0.6, 0.3, 10.0, 0.0], ["mine_support", 0.6, 1.0, 0.35, 90.0, -0.15]],
 	"rubble_rift": [["rubble_a", -0.9, 0.6, 0.3, 10.0, 0.0], ["crystal_cluster_b", 1.0, 0.2, 0.3, 80.0, 0.0]],
+	"post": [["rubble_a", 0.2, 0.1, 0.22, 30.0, 0.0], ["rubble_a", -0.4, 0.3, 0.16, 110.0, 0.0]],
 	"cage": [["ruin_beam", -0.5, 0.6, 0.2, 80.0, 0.0], ["ruin_beam", 0.6, 0.3, 0.2, 20.0, 0.0], ["rubble_a", 0.0, -0.2, 0.25, 0.0, 0.0]],
 }
 
@@ -257,13 +258,15 @@ func sync(inter: Interacts) -> void:
 		var it := items[i]
 		var st := 0
 		var key := inter.key_of(it)
+		if str(it["what"]) == "npc" and i < inter.items.size():
+			_labels[i].text = str(inter.items[i]["name"])
 		if not str(it["what"]) == "npc" and i < inter.items.size() and bool(inter.items[i].get("away", false)):
 			st = -1   # 아직 없는 것·지금 다른 곳에 있는 무리의 것(g1.3.201)
 		elif inter.done.has(key):
 			st = 1
 		elif str(it["hidden_by"]) != "" and not inter.done.has(key.get_base_dir() + "/" + str(it["hidden_by"])):
 			st = -1
-		if i < inter.items.size() and str(it.get("group", "")) != "":
+		if i < inter.items.size() and (str(it.get("group", "")) != "" or it.has("legs")):
 			var at: Vector2 = inter.items[i]["pos"]
 			roots[i].position = _mv._v3(at)
 		_apply_state(i, st)
@@ -287,6 +290,8 @@ func _apply_state(i: int, st: int) -> void:
 		_labels[i].text = _done_name(it)
 		if what == "stele":
 			_glow_glyphs(i)
+		if what == "cover":
+			_labels[i].visible = false
 		if what == "herb":
 			_whole[i].visible = false   # 딴 자리에는 남지 않는다
 			_labels[i].visible = false

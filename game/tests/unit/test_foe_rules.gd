@@ -1,5 +1,5 @@
 extends TestCase
-## 이름 있는 적의 그 싸움에만 있는 규칙(FoeRules, g1.3.690): 가스의 부른 이름, 가르드의 빚 장부 …
+## 이름 있는 적의 그 싸움에만 있는 규칙(FoeRules, g1.3.690): 가스의 부른 이름, 보른의 빚 장부 …
 
 
 func _world() -> World:
@@ -96,7 +96,7 @@ func test_lost_hound_silences() -> void:
 ## 가만히 맞고 있으면 빚 다섯 줄이 차고 장부 넘기기가 차례를 제치고 온다. 다 받아 내면 새 장을 편다.
 func test_debt_fills_and_is_read() -> void:
 	var w := _world()
-	_named(w, "chain_gard", w.player.pos + Vector2(3.0, 0.0))
+	_named(w, "chain_tally", w.player.pos + Vector2(3.0, 0.0))
 	var evs := _run(w, 60.0)
 	var hows := {}
 	var top := 0
@@ -105,13 +105,13 @@ func test_debt_fills_and_is_read() -> void:
 		top = maxi(top, int(d["n"]))
 	eq(top, 5, "다섯 줄까지 적힌다")
 	check(int(hows.get("full", 0)) >= 1 and int(hows.get("read", 0)) >= 1, "차면 장부를 넘기고 새 장: %s" % str(hows))
-	check(w.foe_rules.reads <= int(w.data.section("named")["rules"]["chain_gard"]["debt"]["max"]), "한 싸움에 정해진 번까지만")
+	check(w.foe_rules.reads <= int(w.data.section("named")["rules"]["chain_tally"]["debt"]["max"]), "한 싸움에 정해진 번까지만")
 
 
 ## 한 바퀴를 안 맞고 넘기면 두 줄이 지워진다.
 func test_debt_clears_when_dodged() -> void:
 	var w := _world()
-	var e := _named(w, "chain_gard", w.player.pos + Vector2(3.0, 0.0))
+	var e := _named(w, "chain_tally", w.player.pos + Vector2(3.0, 0.0))
 	_run(w, 0.5)
 	w.foe_rules._write(3, "add")
 	w.foe_rules._lap_hit = false
@@ -124,12 +124,12 @@ func test_debt_clears_when_dodged() -> void:
 ## 장부를 넘기는 동안 치면 한 줄이 찢긴다.
 func test_ledger_tears() -> void:
 	var w := _world()
-	var e := _named(w, "chain_gard", w.player.pos + Vector2(3.0, 0.0))
+	var e := _named(w, "chain_tally", w.player.pos + Vector2(3.0, 0.0))
 	_run(w, 0.5)
 	w.foe_rules._write(5, "full")
 	var seen := [false]
 	var evs := _run(w, 25.0, func() -> void:
-		if e.state == Enemy.State.MOVE and str(e.move.get("id", "")) == "gard_ledger" and not seen[0]:
+		if e.state == Enemy.State.MOVE and str(e.move.get("id", "")) == "tally_ledger" and not seen[0]:
 			seen[0] = true
 			w.step(PlayerCmd.new())
 			e.hits_taken += 4)
