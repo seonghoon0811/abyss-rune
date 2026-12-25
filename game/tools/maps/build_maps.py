@@ -49,6 +49,7 @@ import first_sight, last_lamp, last_room, low_mix, own_room, pave, room_sets, st
 import spring_maps
 import debris
 import lean
+import walk_gaps
 import settle_maps
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -2177,6 +2178,8 @@ def main():
             tree_mix.put(m)
             debris.hedge(m)
             pave.put(m)
+    walk_gaps.clear(maps)
+    for m in maps:
         with open(os.path.join(OUT, m['id'] + '.json'), 'w', encoding='utf-8') as f:
             json.dump(m, f, ensure_ascii=False, indent=1)
         print('저장', m['id'])
