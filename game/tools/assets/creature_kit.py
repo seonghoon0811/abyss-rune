@@ -34,6 +34,8 @@ import eater_body  # noqa: E402
 import eater_clips  # noqa: E402
 import ember_body  # noqa: E402
 import ember_clips  # noqa: E402
+import swarm_body  # noqa: E402
+import swarm_clips  # noqa: E402
 import lamp_body  # noqa: E402
 import lamp_clips  # noqa: E402
 import rust_body  # noqa: E402
@@ -611,7 +613,16 @@ def build_ember_eater(out: str) -> None:
     _export(arm, os.path.join(out, "ember_eater.glb"))
 
 
-BUILD = {"ember_eater": build_ember_eater, "frost_lamp": build_frost_lamp, "half_giant": build_half_giant, "grease_unit": build_grease_unit, "drone": build_drone, "resonator": build_resonator, "resonant": build_resonant, "rift_mother": build_rift_mother, "aque_eater": build_aque_eater, "lamp_eater": build_lamp_eater, "colossus_41": build_colossus_41, "rust_mother": build_rust_mother, "puff_lamp": build_puff_lamp}
+def build_swarm_mother(out: str) -> None:
+    """탐식 군체의 어미(보스): 떼가 들어 나르는 떠 있는 몸. 머리까지 약 2.7m, 날개 끝 약 3.2m."""
+    _reset()
+    arm = _armature("swarm_mother", swarm_body.bones())
+    swarm_body.build(arm)
+    swarm_clips.build(arm, _action)
+    _export(arm, os.path.join(out, "swarm_mother.glb"))
+
+
+BUILD = {"swarm_mother": build_swarm_mother, "ember_eater": build_ember_eater, "frost_lamp": build_frost_lamp, "half_giant": build_half_giant, "grease_unit": build_grease_unit, "drone": build_drone, "resonator": build_resonator, "resonant": build_resonant, "rift_mother": build_rift_mother, "aque_eater": build_aque_eater, "lamp_eater": build_lamp_eater, "colossus_41": build_colossus_41, "rust_mother": build_rust_mother, "puff_lamp": build_puff_lamp}
 
 
 def main() -> None:

@@ -79,6 +79,12 @@ func _run() -> void:
 
 
 func _audit(kind: String, c: Dictionary, fx: CombatFx) -> Dictionary:
+	# 제 몸을 새로 지은 이름 있는 적은 동작 이름 앞머리가 저마다 다르다(rz_·hz_ …) — 규칙(BossManner)이 붙기 전이라 공격 동작 이름에서 가져온다
+	var atk: Array = c.get("atk", [])
+	if not c.has("loco") and CharacterModel.RIG_BODIES.has(str(c.get("body", ""))) and not atk.is_empty() and str(atk[0]).get_slice("_", 0).length() == 2:
+		var pre := str(atk[0]).get_slice("_", 0)
+		c = c.duplicate()
+		c["loco"] = [pre + "_idle", pre + "_walk", pre + "_run"]
 	var e := Enemy.new()
 	e.setup(kind, c, Vector2.ZERO)
 	var v := EnemyView.new()

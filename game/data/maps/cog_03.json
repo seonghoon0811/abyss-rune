@@ -35859,7 +35859,7 @@
    "after": "s16_p3&!later:q_s16",
    "talk": "digger_boy_low",
    "wild": 1,
-    "size": 0.95
+   "size": 0.95
   },
   {
    "m": "cg_finger",

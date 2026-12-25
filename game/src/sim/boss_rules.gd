@@ -134,6 +134,16 @@ var _spark_mark := 1.0               ## 이 아래로 step만큼 더 줄면 다�
 var _spark_cd := 0.0
 var _home_gaze := -1
 const HOMES := 3
+## 탐식 군체의 어미(cfg.seal): every초마다(한 싸움 max번) 가운데 봉인으로 날아가 갈고리를 박고 stay초 동안 빛을 빤다(기술 move).
+##  그 사이 생명을 tear만큼 깎으면 뜯겨 나간다: torn초 늘어지고, 삼켰던 빛을 떨구고(밟으면 숨등에 light번 부을 만큼 담긴다), 일어나자마자 spit을 뿜는다.
+##  다 빨면 봉인의 금이 한 칸 자라고(cracks까지) 떼가 지나는 줄(기술의 lanes 칸)이 하나 는다. 생명은 차지 않는다.
+var seal_lv := 0                     ## 자란 금
+var sips := 0                        ## 매달린 횟수
+var drop := Vector2.INF              ## 떨군 빛(없으면 INF)
+var _sip_want := false
+var _spit_want := false
+var _sip_hp := -1.0                  ## 매달린 순간의 생명(아직이면 -1, 다 빨았으면 -2)
+var _seal_cd := 0.0
 ## 묘지의 군주(cfg.coffins): 관 여섯. 열린 관 곁에 time초 머물면 뚜껑이 밀려 닫힌다(least개는 늘 열려 있다).
 ##  닫힌 신하의 이름은 「이름 부르기」에서 빠지고(떨어지는 돌이 하나 준다), 그 관의 뚜껑도 더는 넘어오지 않는다.
 ##  왕은 하던 공격을 마친 뒤 닫힌 관을 돌아보고 고개를 숙인다(gaze초 동안 hurt배로 맞는다). 셋째 단계에 닫힌 관 back개가 다시 열린다.
@@ -265,6 +275,8 @@ func post_crew(e: Enemy) -> void:
 		_set_coffins(e, rules["coffins"])
 	if rules.has("homes"):
 		_set_homes(e, rules["homes"])
+	if rules.has("seal"):
+		_set_seal(e, rules["seal"])
 	if rules.has("bait"):
 		_set_altar(e, rules["bait"], int(rules["bait"]["lamps"]), false)
 	if rules.has("brood"):
@@ -865,6 +877,11 @@ func _relight_altar(c: Dictionary, dt: float) -> void:
 func lure(e: Enemy) -> Dictionary:
 	if e == boss and mending:   # 금이 벌어졌다: 차례를 제치고 메우러 간다
 		return e._move_def(str(cfg["crack"]["move"]))
+	if e == boss and cfg.has("seal"):
+		if _spit_want:
+			_spit_want = false
+			return e._move_def(str(cfg["seal"]["spit"]))
+		return e._move_def(str(cfg["seal"]["move"])) if _sip_want else {}
 	if e != boss or not cfg.has("bait") or not altar_on.has(true):
 		return {}
 	return e._move_def(str(cfg["bait"]["move"]))
@@ -1157,6 +1174,80 @@ func _tick_homes(c: Dictionary, dt: float) -> void:
 			return
 
 
+# ------------------------------------------------------------------ 봉인의 금
+
+func _set_seal(e: Enemy, c: Dictionary) -> void:
+	hub = e.home
+	seal_lv = 0
+	sips = 0
+	drop = Vector2.INF
+	_sip_want = false
+	_spit_want = false
+	_sip_hp = -1.0
+	_seal_cd = float(c["first"])
+	_w.events.push(&"seal_set", {"id": e.id, "pos": hub})
+
+
+func _tick_seal(c: Dictionary, dt: float) -> void:
+	if hub == Vector2.INF:   # 자리 잡기(post_crew)를 거치지 않고 선 어미: 끝없이 먼 봉인으로 날아가 사라지지 않게 제 집을 봉인으로 삼는다
+		_set_seal(boss, c)
+	var pl := _w.player
+	if drop != Vector2.INF and pl.alive and pl.pos.distance_to(drop) < float(c["take"]):
+		_w.events.push(&"seal_light", {"pos": drop, "got": pl.add_light(pl.light_sip * float(c["light"]))})
+		drop = Vector2.INF
+	_seal_cd = maxf(_seal_cd - dt, 0.0)
+	if boss.state != Enemy.State.MOVE or str(boss.move.get("id", "")) != str(c["move"]):
+		if _seal_cd <= 0.0 and sips < int(c["max"]):
+			_sip_want = true
+		return
+	if _sip_want:
+		_sip_want = false
+		_sip_hp = -1.0
+		sips += 1
+		_seal_cd = float(c["every"])
+	var t := boss.state_t / boss.tempo - float(c["grip"])
+	if t < 0.0 or _sip_hp <= -2.0:
+		return
+	if _sip_hp < 0.0:
+		_sip_hp = boss.hp
+		_w.events.push(&"seal_sip", {"id": boss.id, "pos": hub, "time": float(c["stay"])})
+	if boss.hp <= _sip_hp - boss.hp_max * float(c["tear"]):
+		_sip_hp = -2.0
+		_spit_want = true
+		_w._drop_enemy_pending(boss.id)
+		boss.pass_slot()
+		boss.daze("torn", float(c["torn"]))
+		var way := (pl.pos - hub).normalized()
+		var at := _w.nav.nearest_walkable(hub - way * 2.2, 4.0)   # 어미 너머에 떨어진다: 주우려면 돌아가야 한다
+		drop = at if at != Vector2.INF else hub
+		_w.events.push(&"seal_torn", {"id": boss.id, "pos": drop, "from": boss.pos})
+	elif t >= float(c["stay"]):
+		_sip_hp = -2.0
+		seal_lv = mini(seal_lv + 1, int(c["cracks"]))
+		_w.events.push(&"seal_crack", {"id": boss.id, "pos": hub, "n": seal_lv})
+
+
+## 떼가 지나는 줄(기술의 lanes 칸: n 줄 수, most 가장 많을 때, gap 줄 사이, width, length, t 줄이 지나는 때들). 사람이 선 자리에 첫 줄이 놓이고,
+## 다음 때에는 방금 비어 있던 사이로 옮겨 간다. 봉인의 금이 자란 만큼 줄이 는다.
+func _lanes(e: Enemy, m: Dictionary) -> Dictionary:
+	var c: Dictionary = m["lanes"]
+	var out := m.duplicate(true)
+	var n := mini(int(c["n"]) + seal_lv, int(c["most"]))
+	var dir := (_w.player.pos - e.pos).normalized().rotated(deg_to_rad(_w.rng.range_f(50.0, 130.0)))
+	var side := dir.orthogonal()
+	var rows: Array = []
+	for i in (c["t"] as Array).size():
+		var t := float(c["t"][i])
+		var shift := 0.5 * float(i % 2)
+		for k in n:
+			var step := (ceilf(k * 0.5) * (1.0 if k % 2 else -1.0) + shift) * float(c["gap"])   # 0, 1, -1, 2, -2…
+			var from := _w.player.pos + side * step - dir * float(c["length"]) * 0.5
+			(out["strikes"] as Array).append({"t": t, "lead": float(c["lead"]), "shape": "line", "hub": from, "deg": rad_to_deg(dir.angle()), "length": float(c["length"]), "width": float(c["width"]), "dmg": float(c["dmg"]), "fx": "rush", "tag": "lane"})
+			rows.append({"from": from, "t": t * e.tempo})
+	_w.events.push(&"swarm_rows", {"id": e.id, "rows": rows, "dir": dir, "length": float(c["length"])})
+	return out
+
+
 # ------------------------------------------------------------------ 관 여섯
 
 func _set_coffins(e: Enemy, c: Dictionary) -> void:
@@ -1426,6 +1517,7 @@ func tick(dt: float) -> void:
 			for i in pipes.size():   # 삼킨 빛이 모두 도관으로 돌아간다
 				_set_pipe(i, true, "free")
 			_drop_spark("done")
+			drop = Vector2.INF
 			for i in altar.size():   # 성소의 등이 다시 켜진다
 				_set_lamp_of(i, true, "free")
 			_w.events.push(&"arena_done", {"id": boss.id})
@@ -1473,6 +1565,8 @@ func tick(dt: float) -> void:
 		_tick_carry(cfg["carry"], dt)
 	if cfg.has("crack"):
 		_tick_crack(cfg["crack"], dt)
+	if cfg.has("seal"):
+		_tick_seal(cfg["seal"], dt)
 	if cfg.has("coffins"):
 		_tick_coffins(cfg["coffins"], dt)
 	if cfg.has("homes"):
@@ -1580,6 +1674,12 @@ func shape_move(e: Enemy, m: Dictionary) -> Dictionary:
 			if st.has("hub"):
 				st["hub"] = hub
 		return h
+	if m.has("cling") and cfg.has("seal"):
+		var g := m.duplicate(true)
+		(g["away"] as Array)[0]["at"] = hub
+		return g
+	if m.has("lanes"):
+		return _lanes(e, m)
 	if m.has("nine") and cfg.has("loads"):
 		return _nine(e, m)
 	if m.has("leak") and cfg.has("loads"):

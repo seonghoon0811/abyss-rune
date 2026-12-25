@@ -529,13 +529,13 @@ func _run_favors() -> void:
 			continue
 		var scene := int(s[3]) >= 0
 		var at := q.spot(str(q.cfg["scenes"][id]["at"]) if scene else id)
-		_put(at + (_aside(at, float(s[4][0]), float(s[4][1])) if scene else Vector2(float(s[4][0]), float(s[4][1]))), at)
 		if scene and str(q.cfg["scenes"][id]["at"]) == "boss":   # 보스가 하는 말은 보스를 세워 놓고 찍는다
 			w.spawn_enabled = true
 			w.call("_spawn_enemies")
 			_keep(func(e: Enemy) -> bool: return e.rank == "boss")
 			w.spawn_enabled = false
-			await _wait(1.0)
+			at = w.enemies.filter(func(e: Enemy) -> bool: return e.alive and e.rank == "boss")[0].pos
+		_put(at + (_aside(at, float(s[4][0]), float(s[4][1])) if scene else Vector2(float(s[4][0]), float(s[4][1]))), at)
 		if scene:
 			var need := str(q.cfg["scenes"][id].get("need", ""))
 			if need.begins_with("class:"):   # 직업 장면은 그 직업으로 본다
