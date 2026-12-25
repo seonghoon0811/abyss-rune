@@ -2469,6 +2469,8 @@ func craft_fuse(bag_ids: Array, slot := "") -> String:
 	ids.reverse()
 	for i: Variant in ids:
 		g.bag.remove_at(int(i))
+	for used: Dictionary in items:
+		g.add_mats(Gear.poured_back(cfg, used))   # 부수기와 같이 부은 빛의 절반을 돌려받음
 	var it := Gear.fuse(cfg, items, slot, rng, player.class_id, data.balance.get("classes", {}), g.next_uid, held_kind())
 	g.next_uid += 1
 	g.bag_add(it)
