@@ -14,14 +14,26 @@ import abbey_maps
 import ash_mid
 import ash_rest
 import field_index
+import chain_maps
+import forest_maps
 import ash_west
 import field_between
 import bulwark_maps
 import crypt_maps
 import deep_maps
+import heama_maps
+import glim_maps
+import minster_maps
+import outer_maps
+import cog_maps
+import realm_maps
+import last_maps
 import hold_maps
 import grow
 import scenery
+import last_lamp, low_mix, own_room, pave, water
+import spring_maps
+import debris
 import settle_maps
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -1499,7 +1511,7 @@ def under_01():
     ]
     Z += [
         dict(id='u1', name='꺼진 구멍 아래', areas=['u1_hole', 'u1_u2', 'u1_u5'], safe=7),
-        dict(id='u2', name='들밑 마을', faction='beasts', areas=['u2_village', 'u2_cellar', 'u2_cellar_p', 'u2_u3']),
+        dict(id='u2', name='들밑 마을', faction='dead', areas=['u2_village', 'u2_cellar', 'u2_cellar_p', 'u2_u3']),
         dict(id='u3', gap=14, name='뿌리 숲 굴', faction='beasts', areas=['u3_roots', 'u3_nook', 'u3_nook_p', 'u3_u4']),
         dict(id='u4', name='지하 샘', faction='', areas=['u4_spring', 'u5_u4', 'u4_u6']),
         dict(id='u5', name='광부 야영지', faction='miners', areas=['u5_camp', 'u5_deep']),
@@ -2070,11 +2082,12 @@ def _move_named(maps):
 
 def main():
     settle_maps.B = field_between.B = sys.modules[__name__]
-    maps = [field_01(), under_01(), *crypt_maps.build(sys.modules[__name__]), *deep_maps.build(sys.modules[__name__]), test_open(), *ash_rest.build(sys.modules[__name__])] + abbey_maps.build(sys.modules[__name__]) + bulwark_maps.build(sys.modules[__name__]) + hold_maps.build(sys.modules[__name__])
+    maps = [field_01(), under_01(), *crypt_maps.build(sys.modules[__name__]), *deep_maps.build(sys.modules[__name__]), *minster_maps.build(sys.modules[__name__]), *outer_maps.build(sys.modules[__name__]), *realm_maps.build(sys.modules[__name__]), *last_maps.build(sys.modules[__name__]), test_open(), *ash_rest.build(sys.modules[__name__]), *forest_maps.LAND.build('forest_maps'), *chain_maps.LAND.build('chain_maps'), *heama_maps.LAND.build('heama_maps'), *glim_maps.LAND.build('glim_maps'), *cog_maps.LAND.build('cog_maps'), spring_maps.build(sys.modules[__name__])] + abbey_maps.build(sys.modules[__name__]) + bulwark_maps.build(sys.modules[__name__]) + hold_maps.build(sys.modules[__name__])
     for m in maps:
         grow.grow(m, maps)
     for m in maps:
         scenery.fill(m, prop)
+        debris.vary(m)
         fit_rocks(m)
     _move_named(maps)
     field_index.join(maps)
@@ -2082,6 +2095,11 @@ def main():
     for m in maps:
         if 'props' in m:
             settle_npcs(m['props'])
+            water.pools(m)
+            last_lamp.put(m, prop)
+            own_room.put(m, prop)
+            low_mix.put(m)
+            pave.put(m)
         with open(os.path.join(OUT, m['id'] + '.json'), 'w', encoding='utf-8') as f:
             json.dump(m, f, ensure_ascii=False, indent=1)
         print('저장', m['id'])

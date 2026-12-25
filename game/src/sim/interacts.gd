@@ -113,6 +113,8 @@ func load_map(w: World) -> void:
 			done[key_of(it)] = true   # 저장에서 되살린 연 문
 		elif str(it.get("flag", "")) != "" and w.flags.has(str(it["flag"])):
 			done[key_of(it)] = true   # 이미 가져간 물건·밝힌 불(조건은 저장에 남는다 — 다시 켤 때 또 집히지 않게)
+	for it in items:
+		_bar(w, it)
 	want = -1
 	use_i = -1
 	use_t = -1.0
@@ -422,6 +424,15 @@ func nearest(p: Vector2, r: float) -> int:
 	return best
 
 
+## 부수기 전의 잔해·우리는 길 찾기에서도 막힌 자리다(12-24). 밀어내기만 하면 길이 그 속으로 나서, 옆 물건과의 틈에 끼어 제자리걸음했다(수도원 부엌, 적 잡는 봇이 찾음).
+func _bar(w: World, it: Dictionary) -> void:
+	if str(it["what"]) in BREAK:
+		w.nav.set_gate("bar_" + str(it["id"]), MapShape.make_circle(it["pos"], float(_block_r.get(str(it["what"]), 0.8)) + BAR_MORE, "prop", 1.0), not is_done(it))
+
+
+const BAR_MORE := 0.12   ## 길이 밀어내는 테두리를 스치지 않을 만큼 더
+
+
 ## 한 칸 뒤: 부수는 것·그릇에 몸이 파고들지 않게 밀어낸다.
 func post_tick(w: World) -> void:
 	refresh_people(w)
@@ -476,6 +487,7 @@ func _break(w: World, it: Dictionary) -> void:
 	var cfg := w.data.section("interact")
 	var what := str(it["what"])
 	done[key_of(it)] = true
+	_bar(w, it)
 	var ev := {"id": str(it["id"]), "what": what, "look": str(it["look"]), "name": str(it["name"]), "pos": it["pos"],
 		"title": str(it["title"]), "text": str(it["text"]), "place": w.map.name}
 	if what == "cage":

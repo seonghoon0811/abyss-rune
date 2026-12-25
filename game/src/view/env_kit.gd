@@ -12,6 +12,8 @@ const TRI_OCC_SHADER: Shader = preload("res://src/view/shaders/env_occ_tri.gdsha
 const UV_SHADER: Shader = preload("res://src/view/shaders/env_uv.gdshader")              ## 사진 질감 모델(채도 조절)
 const UV_OCC_SHADER: Shader = preload("res://src/view/shaders/env_occ_uv.gdshader")      ## 나무·큰 바위(가림 처리)
 const FLAT_OCC_SHADER: Shader = preload("res://src/view/shaders/env_occ_flat.gdshader")  ## 무늬 없는 색 재질(가림 처리, g1.3.12)
+const CARVE_SHADER := preload("res://src/view/shaders/rune_carve.gdshader")
+const CARVE_OCC_SHADER := preload("res://src/view/shaders/rune_carve_occ.gdshader")
 const WINDOW_SHADER: Shader = preload("res://src/view/shaders/window_glow.gdshader")      ## 불 켜진 창·등불 유리(g1.3.90)
 const WINDOW_OCC_SHADER: Shader = preload("res://src/view/shaders/window_glow_occ.gdshader")   ## 같은 것의 가림 처리 사본
 const TEX := "res://assets/textures/"
@@ -27,9 +29,10 @@ const MATS := {
 	"alloy_plate": {"alb": 148, "uvtex": "alloy_plate", "tint": Color(0.74, 0.735, 0.71), "sat": 0.14, "grime": 0.35},   # g1.3.261 밝힘(첫 판 116은 게임에서 어두운 양철로 읽힘 — 시대 양식 「흰빛 합금판」)
 	"ash_cloth": {"alb": 84, "tex": "canvas", "uv": 1.1, "tint": Color(0.46, 0.43, 0.4), "sat": 0.3},
 	# g1.3.262 고대 룬 공학 문명의 흰빛 합금(사람이 주운 판이 아닌 고대 몸 그대로 — 징·이음 없이 정밀한 가공 홈, era_tex.ancient_alloy, 한 장 2m)
+	"ancient_alloy_old": {"alb": 92, "uvtex": "ancient_alloy", "tint": Color(0.47, 0.455, 0.43), "sat": 0.16, "grime": 0.7},   # 땅속에서 천 년 그을린 같은 합금
 	"ancient_alloy": {"alb": 140, "uvtex": "ancient_alloy", "tint": Color(0.72, 0.725, 0.71), "sat": 0.1, "grime": 0.3},
 	# 고대 잔해에 아주 희미하게 남은 회로 빛(흰 금빛, 불빛 호박색과 다름) — 들판에서 「무엇이 아직 살아 있나」 하는 정도만
-	"anc_vein": {"color": Color(0.24, 0.22, 0.19), "emit": Color(1.0, 0.88, 0.66), "energy": 0.32},
+	"anc_vein": {"shader": "rune_carve", "body": Color(0.13, 0.125, 0.12), "glow": Color(1.0, 0.82, 0.56), "energy": 1.1},   # 고대 석재의 물관(g1.3.562: 곧은 흰 선이 네온으로 보였다)
 	# g1.3.208 하늬재 망명 성채: 구리판으로 때운 자리(닳아 어두운 구릿빛) · 밭에 심은 순무 잎
 	"copper_patch": {"alb": 98, "tex": "stone_block", "uv": 0.9, "tint": Color(0.6, 0.31, 0.15), "sat": 1.0, "grime": 0.6, "fill": 0.06},
 	"leaf_dull": {"color": Color(0.17, 0.22, 0.12), "rough": 0.9},
@@ -42,11 +45,61 @@ const MATS := {
 	"cliff_stone": {"alb": 100, "tex": "cliff_rock", "uv": 0.16, "tint": Color(0.36, 0.385, 0.4), "sat": 0.1, "fill": 0.3},
 	"hearth_rock": {"alb": 72, "tex": "stone_block", "uv": 0.5, "tint": Color(0.36, 0.34, 0.33), "sat": 0.2, "grime": 0.6},   # 바닥 화로 고리(그을린 고대 통돌)
 	"under_rock": {"alb": 88, "tex": "cliff_rock", "uv": 0.24, "tint": Color(0.5, 0.465, 0.43), "sat": 0.38},   # 굴 바위 = 바닥 암반(GROUND cave)과 같은 결
-	"ore_glow": {"color": Color(0.3, 0.1, 0.03), "emit": Color(1.0, 0.42, 0.1), "energy": 1.4},   # 주황 광맥(시안 a08 L* 49)
+	"ore_glow": {"shader": "rune_carve", "body": Color(0.16, 0.075, 0.04), "glow": Color(1.0, 0.42, 0.11), "energy": 1.9, "params": {"alive": 0.62}},   # 주황 광맥(시안 a08 L* 49)
 	# 여섯째 징발군의 물건(army_kit.py): 기름 먹인 검은 천, 빛이 바랜 룬 판, 그을음으로 막힌 등 유리. 셋 다 스스로 빛나지 않는다
 	"levy_cloth": {"alb": 78, "tex": "canvas", "uv": 0.8, "tint": Color(0.33, 0.325, 0.33), "sat": 0.2},
 	"levy_rune": {"alb": 92, "tex": "stone_block", "uv": 0.6, "tint": Color(0.5, 0.47, 0.43), "sat": 0.2},
 	"levy_dead_glass": {"color": Color(0.2, 0.19, 0.175), "rough": 0.42},
+	# 잔광 도시(glim_kit): 그을린 청회 회벽 · 숯 앉은 밑동 · 켜진 창 · 신호 등 · 버섯 살과 갓
+	"gl_wall": {"alb": 104, "uvtex": "ancient_stone", "tint": Color(0.44, 0.48, 0.54), "sat": 0.22, "grime": 0.75, "dust": 0.2},
+	"gl_soot": {"alb": 78, "uvtex": "ancient_stone", "tint": Color(0.32, 0.335, 0.37), "sat": 0.18, "grime": 0.8, "dust": 0.2},
+	"gl_window": {"shader": "window_glow", "energy": 1.9},
+	"gl_signal": {"color": Color(0.3, 0.42, 0.16), "emit": Color(0.6, 0.95, 0.3), "energy": 1.6},
+	"kp_water": {"color": Color(0.24, 0.36, 0.4), "metal": 0.3, "rough": 0.08},
+	"kp_pool": {"color": Color(0.075, 0.095, 0.1), "metal": 0.35, "rough": 0.07, "dark_ok": true},
+	"kp_hood": {"alb": 76, "tex": "canvas", "uv": 0.8, "tint": Color(0.3, 0.285, 0.31), "sat": 0.2},
+	# 룬 기관 홀(cog_kit)과 그 던전 셋(realm_kit): 검은 통돌 · 닳은 놋쇠 · 그을은 쇠 · 서리와 얼음 · 묘역의 흙빛 돌
+	"cg_stone": {"alb": 88, "uvtex": "ancient_stone", "tint": Color(0.37, 0.365, 0.365), "sat": 0.14, "grime": 0.7, "dust": 0.25},
+	"cg_brass": {"alb": 98, "uvtex": "ancient_alloy", "tint": Color(0.52, 0.41, 0.26), "sat": 0.42, "grime": 0.75},
+	"cg_soot": {"alb": 80, "uvtex": "ancient_alloy", "tint": Color(0.34, 0.33, 0.32), "sat": 0.14, "grime": 0.8},
+	"cg_frost": {"alb": 158, "tex": "lime_plaster", "uv": 1.6, "tint": Color(0.6, 0.67, 0.71), "sat": 0.0, "grime": 0.0},
+	"cs_ice": {"alb": 126, "tex": "cliff_rock", "uv": 0.42, "tint": Color(0.4, 0.55, 0.62), "sat": 0.0, "grime": 0.0},
+	"cs_deep": {"alb": 84, "tex": "cliff_rock", "uv": 0.3, "tint": Color(0.3, 0.47, 0.55), "sat": 0.0, "grime": 0.0},
+	"cs_clear": {"color": Color(0.44, 0.56, 0.62, 0.34), "metal": 0.1, "rough": 0.08, "clear": true},
+	"cs_man": {"color": Color(0.17, 0.165, 0.165), "rough": 0.7, "dark_ok": true},
+	# 7막의 땅 셋(last_kit): 재로 빚은 집 · 갉힌 껍데기 · 봉인의 돌과 못
+	"em_wall": {"alb": 92, "uvtex": "ancient_stone", "tint": Color(0.46, 0.415, 0.39), "sat": 0.16, "grime": 0.8, "dust": 0.45},
+	"em_burnt": {"alb": 74, "uvtex": "ancient_stone", "tint": Color(0.3, 0.275, 0.265), "sat": 0.12, "grime": 0.7, "dust": 0.3},
+	"em_skin": {"color": Color(0.52, 0.42, 0.36), "rough": 0.75},
+	"ec_shell": {"alb": 74, "tex": "shroom_cap", "uv": 1.1, "tint": Color(0.46, 0.36, 0.29), "sat": 0.4, "grime": 0.6},
+	"ec_wing": {"alb": 98, "tex": "shroom_gill", "uv": 1.3, "tint": Color(0.52, 0.47, 0.4), "sat": 0.35, "grime": 0.5},
+	"sl_stone": {"alb": 92, "uvtex": "ancient_stone", "tint": Color(0.42, 0.43, 0.46), "sat": 0.16, "grime": 0.7, "dust": 0.3},
+	"sl_nail": {"alb": 104, "uvtex": "ancient_alloy", "tint": Color(0.5, 0.48, 0.45), "sat": 0.2, "grime": 0.6},
+	"tb_stone": {"alb": 96, "uvtex": "ancient_stone", "tint": Color(0.47, 0.43, 0.375), "sat": 0.22, "grime": 0.7, "dust": 0.35},
+	"tb_lid": {"alb": 116, "uvtex": "ancient_stone", "tint": Color(0.56, 0.52, 0.46), "sat": 0.2, "grime": 0.5, "dust": 0.45},
+	"gl_stem": {"alb": 104, "tex": "shroom_stem", "uv": 1.2, "tint": Color(0.52, 0.48, 0.42), "sat": 0.3, "grime": 0.4},
+	"gl_cap": {"alb": 78, "tex": "shroom_cap", "uv": 0.9, "tint": Color(0.44, 0.34, 0.28), "sat": 0.4, "grime": 0.4},
+	"gl_capglow": {"color": Color(0.36, 0.46, 0.4), "emit": Color(0.4, 0.75, 0.6), "energy": 0.6},
+	# 룬 대성당(minster_kit): 이음매 없는 은빛 돌 · 눌려 흐려진 돌 · 얇은 은판
+	"ms_silver": {"alb": 132, "uvtex": "ancient_stone", "tint": Color(0.6, 0.62, 0.65), "sat": 0.1, "grime": 0.45, "dust": 0.3},
+	"ms_dull": {"alb": 100, "uvtex": "ancient_stone", "tint": Color(0.46, 0.475, 0.505), "sat": 0.1, "grime": 0.55, "dust": 0.4},
+	"ms_plate": {"alb": 112, "uvtex": "ancient_alloy", "tint": Color(0.55, 0.57, 0.61), "sat": 0.08, "grime": 0.45},
+	# 무너진 나라의 터(heama_kit): 이음매 없는 흰 석재, 그늘진 석재, 깨진 유리, 접은 차양, 왕관의 합금판, 은빛 종
+	"hm_white": {"alb": 128, "uvtex": "ancient_stone", "tint": Color(0.66, 0.655, 0.635), "sat": 0.12, "grime": 0.5, "dust": 0.3},
+	"hm_shade": {"alb": 108, "uvtex": "ancient_stone", "tint": Color(0.52, 0.52, 0.53), "sat": 0.12, "grime": 0.6, "dust": 0.35},
+	"hm_glass": {"color": Color(0.52, 0.6, 0.64), "metal": 0.35, "rough": 0.12},
+	"hm_cloth": {"alb": 92, "tex": "canvas", "uv": 0.9, "tint": Color(0.5, 0.42, 0.33), "sat": 0.35},
+	"hm_dust": {"alb": 112, "tex": "ground_dirt", "uv": 0.33, "tint": Color(0.55, 0.54, 0.52), "sat": 0.15, "grime": 0.0},
+	"hm_slate": {"color": Color(0.1, 0.105, 0.115), "rough": 0.85, "dark_ok": true},
+	"hm_bell": {"alb": 116, "uvtex": "ancient_alloy", "tint": Color(0.57, 0.575, 0.585), "sat": 0.1, "grime": 0.6},   # 종이 민짜 회색 통으로 보였다(12-24 대성당 종탑)
+	"crown_plate": {"alb": 80, "uvtex": "ancient_alloy", "tint": Color(0.4, 0.41, 0.44), "sat": 0.15, "grime": 0.7},
+	# 사슬 황무지(canyon_kit): 층진 붉은 벼랑, 그 틈의 광맥, 녹슨 큰 사슬, 붉은 먼지, 마른 소금 판
+	"canyon_rock": {"alb": 100, "tex": "cliff_rock", "uv": 0.2, "tint": Color(0.62, 0.43, 0.34), "sat": 0.5, "fill": 0.1},
+	"canyon_dust": {"alb": 104, "tex": "ground_dirt", "uv": 0.31, "tint": Color(0.62, 0.42, 0.31), "sat": 0.5, "grime": 0.0},
+	"canyon_vein": {"shader": "rune_carve", "body": Color(0.15, 0.07, 0.04), "glow": Color(1.0, 0.42, 0.11), "energy": 1.4, "params": {"alive": 0.5}},
+	"chain_rust": {"alb": 84, "tex": "cliff_rock", "uv": 0.9, "tint": Color(0.46, 0.33, 0.26), "sat": 0.45, "grime": 0.6},
+	"salt_red": {"alb": 128, "tex": "cliff_rock", "uv": 0.5, "tint": Color(0.68, 0.42, 0.37), "sat": 0.45},
+	"rift_rock": {"alb": 96, "tex": "cliff_rock", "uv": 0.36, "tint": Color(0.5, 0.44, 0.5), "sat": 0.3, "fill": 0.06},   # 작은 심연의 찢긴 켜(rift_kit)
 	"mono_stone": {"alb": 104, "tex": "cliff_rock", "uv": 0.34, "tint": Color(0.6, 0.55, 0.49), "sat": 0.34},   # 통돌 기둥·룬 문(mono_kit)
 	"mono_core": {"color": Color(0.26, 0.17, 0.1), "metal": 0.7, "rough": 0.55},
 	"field_rock": {"alb": 104, "tex": "cliff_rock", "uv": 0.2, "tint": Color(0.56, 0.55, 0.53), "sat": 0.24},   # 들판에 드러난 켜진 암반(crag_*)
@@ -55,6 +108,7 @@ const MATS := {
 	# g1.3.79: 깎은 목재(나무껍질 질감은 들보·기둥을 통나무 덩어리로 보이게 했다) — 모델 UV가 결을 따른다(weather.py)
 	"ruin_wood": {"alb": 100, "uvtex": "rough_wood", "tint": Color(0.55, 0.48, 0.42), "sat": 0.6},
 	# g1.3.96 이끼 낀 거목(시안 a02): 어두운 껍질(모델 UV 결) + 꼭짓점 알파 자리에 쿠션 이끼(직접 만든 질감, 삼면 투영)
+	"bark_dry": {"alb": 76, "uvtex": "bark", "tint": Color(0.5, 0.45, 0.4), "sat": 0.3, "normal": 0.8},   # 베어 다듬은 나무의 마른 껍질(이끼 없음)
 	"tree_bark": {"alb": 72, "uvtex": "bark", "tint": Color(0.5, 0.52, 0.5), "sat": 0.25, "grime": 0.5, "normal": 0.8,
 		"moss": 1.0, "moss_tex": "tree_moss", "moss_alb": 104, "moss_hue": Color(0.43, 0.54, 0.19), "moss_sat": 0.82, "moss_fill": 0.07},
 	# g1.3.178 수도원(시대 양식: 합금 늑골로 버틴 검은 돌 · 합금판을 얹은 계단식 고리 지붕)
@@ -68,26 +122,26 @@ const MATS := {
 	"ash_white": {"alb": 150, "tex": "ground_dirt", "uv": 0.5, "tint": Color(0.7, 0.69, 0.68), "sat": 0.03, "grime": 0.0, "fill": 0.06},
 	"ash_drift": {"shader": "ash_drift", "body": Color(0.52, 0.51, 0.5)},
 	"abbey_cloth": {"alb": 104, "tex": "canvas", "uv": 0.9, "tint": Color(0.47, 0.46, 0.45), "sat": 0.12, "fill": 0.08},
-	"scrap_rust": {"color": Color(0.28, 0.185, 0.135), "metal": 0.35, "rough": 0.68},   # g1.3.479 이름 있는 적이 진 녹슨 쇠판·톱니·고리
+	"scrap_rust": {"alb": 74, "uvtex": "alloy_plate", "tint": Color(0.42, 0.29, 0.215), "sat": 0.45, "grime": 0.9},   # g1.3.479 이름 있는 적이 진 녹슨 쇠판·톱니
 	"abbey_gold": {"color": Color(0.34, 0.24, 0.12), "metal": 0.4, "rough": 0.5, "emit": Color(1.0, 0.56, 0.2), "energy": 0.32},
 	"ember_heart": {"color": Color(0.5, 0.26, 0.1), "emit": Color(1.0, 0.55, 0.2), "energy": 1.5},
 	"relay_glow": {"color": Color(0.6, 0.34, 0.13), "emit": Color(1.0, 0.56, 0.22), "energy": 1.0},   # g1.3.231 드랄 문짝의 보초 신호(CharacterModel.DRALL_SIGNAL)
 	"rune_slab": {"alb": 115, "tex": "stone_floor", "uv": 0.5, "tint": Color(0.62, 0.6, 0.57), "sat": 0.3, "grime": 0.0},
 	"rune_glyph": {"color": Color(0.22, 0.21, 0.2)},
 	"rune_crack": {"color": Color(0.16, 0.16, 0.16), "dark_ok": true},
-	"conduit_groove": {"color": Color(0.22, 0.19, 0.16), "emit": Color(0.95, 0.42, 0.14), "energy": 0.14},   # g1.3.17: 꺼져 가는 룬 홈(희미한 호박빛 — 아트 규칙 "빛나는 혈관 같은 도관", 입구가 가까워짐을 예고). g1.3.33: 돌 수로 바닥의 끊긴 짧은 금, 빛 0.45→0.14(길 위 주황 띠처럼 튀었다)
-	"lamp_iron": {"color": Color(0.32, 0.32, 0.33), "metal": 0.5, "rough": 0.55},
+	"conduit_groove": {"shader": "rune_carve", "glow": Color(0.95, 0.42, 0.14), "energy": 0.8},   # g1.3.17: 꺼져 가는 룬 홈(희미한 호박빛 — 아트 규칙 "빛나는 혈관 같은 도관", 입구가 가까워짐을 예고). g1.3.33: 돌 수로 바닥의 끊긴 짧은 금, 빛 0.45→0.14(길 위 주황 띠처럼 튀었다)
+	"lamp_iron": {"alb": 78, "uvtex": "alloy_plate", "tint": Color(0.34, 0.34, 0.35), "sat": 0.12, "grime": 0.6},
 	"lamp_crystal": {"color": Color(0.36, 0.36, 0.38), "rough": 0.3},
 	"statue_stone": {"alb": 125, "tex": "stone_floor", "uv": 0.7, "tint": Color(0.6, 0.6, 0.58), "sat": 0.25},
 	"tent_cloth": {"alb": 105, "tex": "canvas", "uv": 0.9, "tint": Color(0.5, 0.38, 0.29), "sat": 0.6},   # 가죽 덧댄 천막(갈색)
 	"sack_linen": {"alb": 112, "tex": "canvas", "uv": 0.9, "tint": Color(0.86, 0.75, 0.56), "sat": 0.75},   # 어깨에 메는 곡식 자루
 	"pail_water": {"shader": "water_tub", "energy": 1.0, "dark_ok": true},   # 통에 담긴 얕은 물("water"는 깊은 우물의 검은 거울이라 통에서는 구멍처럼 보인다)
-	"hay_dry": {"color": Color(0.4, 0.35, 0.24), "rough": 0.95},   # 마른풀 단
+	"hay_dry": {"alb": 92, "tex": "cover_grass", "uv": 1.1, "tint": Color(0.6, 0.53, 0.38), "sat": 0.5, "grime": 0.2},   # 마른풀 단
 	"tent_inner": {"color": Color(0.05, 0.047, 0.045), "dark_ok": true},
 	"tent_rope": {"color": Color(0.46, 0.42, 0.36)},
 	"tent_dirt": {"alb": 75, "tex": "canvas", "uv": 0.9, "tint": Color(0.27, 0.22, 0.18), "sat": 0.45},   # g1.3.18: 흙 튄 천막 아랫단
 	"fur": {"alb": 75, "tex": "canvas", "uv": 2.6, "tint": Color(0.24, 0.21, 0.19), "sat": 0.3},          # g1.3.18: 용마루에 걸친 털가죽
-	"bone": {"color": Color(0.72, 0.68, 0.6), "rough": 0.7},                                   # g1.3.18: 부적 뼈
+	"bone": {"alb": 140, "tex": "lime_plaster", "uv": 1.4, "tint": Color(0.72, 0.67, 0.58), "sat": 0.3, "grime": 0.6},                                   # g1.3.18: 부적 뼈
 	"wood_cut": {"alb": 150, "tex": "plank", "uv": 0.35, "tint": Color(0.78, 0.62, 0.45), "sat": 0.55},   # g1.3.24: 장작 자른 면(밝은 나이테)
 	# 잿불 야영지(tools/assets/camp_kit.py, g1.2.0)
 	"hide": {"alb": 95, "tex": "canvas", "uv": 1.1, "tint": Color(0.55, 0.38, 0.27), "sat": 0.7},
@@ -102,6 +156,7 @@ const MATS := {
 	"sheet_ash": {"shader": "ground_sheet", "energy": 1.0, "dark_ok": true, "params": {"kind": 1}},
 	"sheet_furrow": {"shader": "ground_sheet", "energy": 1.0, "dark_ok": true, "params": {"kind": 2}},
 	"sheet_trod": {"shader": "ground_sheet", "energy": 1.0, "dark_ok": true, "params": {"kind": 3}},
+	"sheet_ice": {"shader": "ground_sheet", "energy": 1.0, "dark_ok": true, "params": {"kind": 4}},
 	"river": {"shader": "river_flow", "energy": 1.0, "dark_ok": true},
 	"flag_stone": {"alb": 112, "tex": "stone_road", "uv": 0.22, "tint": Color(0.5, 0.49, 0.47), "sat": 0.3, "grime": 0.0},
 	"grass_dry": {"color": Color(0.385, 0.395, 0.385)},   # g1.3.98 땅 덮개 마른 풀(시안 a01 누런 황토)과 같은 빛깔
@@ -122,9 +177,16 @@ const MATS := {
 	"ember_bed_twist": {"shader": "ember_bed", "energy": 1.5, "params": {"cool": Color(0.3, 0.08, 0.28), "glow": Color(0.7, 0.34, 0.64), "hot": Color(0.95, 0.8, 0.95)}},
 	"ember_ash_twist": {"shader": "ember_bed", "energy": 1.5, "params": {"bed": true, "fill_glow": 1.0, "hot_r": 0.34,
 		"cool": Color(0.3, 0.08, 0.28), "glow": Color(0.7, 0.34, 0.64), "hot": Color(0.95, 0.8, 0.95)}},
+	"bark_char": {"alb": 72, "uvtex": "bark", "tint": Color(0.47, 0.47, 0.48), "sat": 0.04, "normal": 1.2},   # 숯이 된 나무: 단색은 플라스틱으로 보였다(wild_kit)
+	"wood_moss": {"alb": 90, "tex": "tree_moss", "uv": 3.1, "tint": Color(0.25, 0.46, 0.19), "sat": 0.9, "grime": 0.0},   # 빛 결정 숲의 이끼(스스로 빛나지 않는다)
+	"leaf_wood": {"color": Color(0.21, 0.34, 0.18), "rough": 0.85},   # 숲의 잎과 고사리
+	"leaf_lumen": {"color": Color(0.17, 0.3, 0.24), "rough": 0.8, "emit": Color(0.24, 0.56, 0.46), "energy": 0.2},   # 새는 도관의 빛을 마신 어린 잎
+	"wood_torn": {"alb": 104, "uvtex": "rough_wood", "tint": Color(0.62, 0.55, 0.47), "sat": 0.45},   # 찢기거나 톱질한 뒤 오래 바랜 속살
+	"salt_lick": {"alb": 118, "tex": "cliff_rock", "uv": 0.5, "tint": Color(0.72, 0.62, 0.57), "sat": 0.3},   # 짐승이 핥던 소금 돌(때 묻은 분홍빛)
+	"den_dark": {"color": Color(0.045, 0.04, 0.036), "rough": 1.0, "dark_ok": true},   # 굴과 구덩이 속
 	"char_stalk": {"color": Color(0.19, 0.176, 0.165), "rough": 0.95},   # 불 놓은 밭의 탄 그루
 	"cinder": {"color": Color(0.2, 0.05, 0.02), "emit": Color(1.0, 0.36, 0.08), "energy": 1.1},
-	"rune_faint": {"color": Color(0.16, 0.09, 0.05), "emit": Color(1.0, 0.5, 0.16), "energy": 0.85},
+	"rune_faint": {"shader": "rune_carve", "glow": Color(1.0, 0.5, 0.16), "energy": 1.5},
 	# g1.3.3: 하얗게 뜨던 창 → 안쪽 불빛처럼 낮게(단색 0.75). g1.3.90: 단색은 가까이서 주황 판지·멀리서 어두운 점 → 방 안 불빛 셰이더
 	# (아래 노란 불가·위 붉은 그늘·창마다 다른 밝기와 깜박임, 시안 b02·o01). 등불 유리도 같은 재질
 	"window_glow": {"shader": "window_glow", "energy": 1.5},
@@ -138,9 +200,9 @@ const MATS := {
 	"candle_flame": {"color": Color(0.5, 0.4, 0.24), "emit": Color(1.0, 0.81, 0.48), "energy": 3.0, "hidden": true},
 	# 고대 룬 공학 유적·빛나는 자연(tools/assets/runetech_kit.py, g1.3.59 — 아트 규칙 0-7 「이음매 없는 검은 석재 + 흰빛 합금」, 0-6 자연 발광)
 	"rt_stone": {"alb": 85, "tex": "stone_floor", "uv": 0.16, "tint": Color(0.15, 0.15, 0.165), "sat": 0.05},
-	"rt_alloy": {"color": Color(0.5, 0.49, 0.46), "metal": 0.5, "rough": 0.42},   # g1.3.62: 0.7·금속 0.8 → 0.5·0.5(웹에선 흰 띠, 고급 그래픽에선 비출 것이 없어 새까맣던 합금)
+	"rt_alloy": {"alb": 96, "uvtex": "ancient_alloy", "tint": Color(0.5, 0.485, 0.46), "sat": 0.15, "grime": 0.6},   # 12-24: 민짜 금속색이라 불빛을 받으면 흰 띠, 못 받으면 검은 띠였다 → 결 있는 합금
 	# g1.3.62: 2.4 → 1.7(웹에서 하얗게 뜸). g1.3.85: 주황(잿불 색) → 흰빛 금(아트 규칙 0-7 「흰빛 합금·빛나는 혈관 같은 도관」 — 불과 구분)
-	"rt_circuit": {"color": Color(0.26, 0.17, 0.1), "emit": Color(1.0, 0.5, 0.17), "energy": 0.16},
+	"rt_circuit": {"shader": "rune_carve", "glow": Color(1.0, 0.48, 0.16), "energy": 1.5},
 	"rt_circuit_dead": {"color": Color(0.2, 0.19, 0.18), "rough": 0.7},
 	"rt_core": {"color": Color(0.9, 0.78, 0.5), "emit": Color(1.0, 0.86, 0.56), "energy": 4.0},
 	"crystal_teal": {"shader": "rune_crystal", "energy": 1.0},   # 어두운 유리 몸 + 모서리·안쪽 결만 빛남(셰이더)
@@ -153,13 +215,15 @@ const MATS := {
 	"water_glow": {"shader": "water_still", "energy": 1.0, "dark_ok": true, "params": {"deep_glow": Vector3(0.03, 0.17, 0.16),
 		"sky": Vector3(0.08, 0.13, 0.14), "drip_every": 2.4, "drip_r": 1.6, "pool_r": 7.2}},         # 윗면 어둡고 빛 점, 아랫면 주름이 빛남(셰이더)
 	# 세계 넓히기(tools/assets/world_kit.py, g1.3.61): 약탈단 쇠·작은 심연(뒤틀린 룬 = 탁한 자주 #9a5a86, 아트 규칙 0-4)
-	"iron_dark": {"color": Color(0.28, 0.27, 0.28), "metal": 0.55, "rough": 0.55},
+	"iron_dark": {"alb": 74, "uvtex": "alloy_plate", "tint": Color(0.33, 0.32, 0.33), "sat": 0.12, "grime": 0.7},
 	"crystal_violet": {"shader": "rune_crystal", "energy": 0.9, "body": Color(0.06, 0.025, 0.06), "glow": Color(0.68, 0.38, 0.6)},   # g1.3.85: 분홍기 → 탁한 자주(#9a5a86 쪽)
+	"rift_void": {"color": Color(0.012, 0.006, 0.014), "flat": true, "dark_ok": true},   # 땅의 균열 속: 거의 검다
 	"rift_glow": {"color": Color(0.2, 0.08, 0.18), "emit": Color(0.64, 0.36, 0.56), "energy": 1.9},   # g1.3.85: 탁한 자주 쪽으로
 	"void_black": {"color": Color(0.0, 0.0, 0.0), "rough": 1.0, "dark_ok": true},
 	# 잿불 야영지 2판(tools/assets/camp_kit2.py, g1.3.77): 폐허에서 걷어 온 판돌 기와 · 지붕을 기운 고대 합금 판(집 안에 들면 옅게) · 쪽지·빨래 천
 	"roof_slate": {"alb": 78, "tex": "stone_floor", "uv": 0.7, "tint": Color(0.34, 0.33, 0.33), "sat": 0.2},
-	"roof_alloy": {"color": Color(0.38, 0.37, 0.35), "metal": 0.45, "rough": 0.6},   # 0.44는 고급 그래픽에서 지붕 위 흰 종이처럼 떴음(g1.3.77 캡처)
+	"roof_alloy": {"alb": 80, "uvtex": "alloy_plate", "tint": Color(0.39, 0.38, 0.36), "sat": 0.16, "grime": 0.8},   # 지붕을 기운 합금 판
+	"chalk_line": {"color": Color(0.55, 0.53, 0.49), "rough": 0.95},
 	"parchment": {"color": Color(0.62, 0.56, 0.45), "rough": 0.9},
 	# 고리 바닥 판: 바닥에선 새까만 판이 '판 위 그림'처럼 떠 보여(g1.3.77 첫 캡처) 돌 질감 있는 짙은 회색으로 · 바닥 룬 빛은 선돌 홈의 절반
 	"rt_floor": {"alb": 80, "tex": "stone_floor", "uv": 0.3, "tint": Color(0.3, 0.3, 0.32), "sat": 0.1, "grime": 0.0},
@@ -170,14 +234,17 @@ const MATS := {
 	# 살아 있는 홈은 고대 청록(바깥 줄 R02 글자·선돌 B)과 불이 깨운 잿불(안쪽 띠·바퀴살·화톳불 받침·선돌 A) 두 계열
 	"ring_stone": {"alb": 72, "uvtex": "ancient_stone", "tint": Color(0.5, 0.5, 0.52), "sat": 0.15, "grime": 0.6, "dust": 0.4},
 	"ring_groove": {"alb": 72, "uvtex": "ancient_stone", "tint": Color(0.5, 0.5, 0.5), "sat": 0.1, "grime": 0.0},
-	"rune_groove_glow": {"color": Color(0.14, 0.07, 0.03), "emit": Color(1.0, 0.48, 0.15), "energy": 3.0},
-	"rune_groove_teal": {"color": Color(0.03, 0.1, 0.09), "emit": Color(0.3, 0.95, 0.82), "energy": 3.0},
+	"rune_groove_glow": {"shader": "rune_carve", "glow": Color(1.0, 0.48, 0.15), "energy": 2.6},
+	# 이름은 옛것(청록)이지만 룬의 빛은 흰 핵·금·잿불뿐이다(룬이-하는-일.md). 청록은 땅 밑 도관이 새는 빛(leak_teal)만 쓴다
+	"rune_groove_teal": {"shader": "rune_carve", "glow": Color(1.0, 0.66, 0.3), "energy": 1.1},
+	"leak_teal": {"shader": "rune_carve", "body": Color(0.1, 0.115, 0.115), "glow": Color(0.34, 0.78, 0.72), "energy": 1.3},
 	"menhir_rock": {"alb": 72, "uvtex": "env:rock_dark_a", "tint": Color(0.55, 0.55, 0.56), "sat": 0.15, "grime": 0.8},
 	"menhir_rock_b": {"alb": 72, "uvtex": "env:rock_dark_b", "tint": Color(0.55, 0.55, 0.56), "sat": 0.15, "grime": 0.8},
+	"crystal_dead": {"color": Color(0.24, 0.26, 0.3), "rough": 0.38},   # 빛이 꺼진 결정(등알·새김)
 	"menhir_groove": {"color": Color(0.2, 0.195, 0.19), "rough": 0.95},
-	"rune_floor_glow": {"color": Color(0.12, 0.07, 0.04), "emit": Color(1.0, 0.5, 0.16), "energy": 0.42},
+	"rune_floor_glow": {"shader": "rune_carve", "glow": Color(1.0, 0.5, 0.16), "energy": 0.8},
 	"leaf_ash": {"color": Color(0.3, 0.33, 0.27), "rough": 0.9},
-	"alloy_worn": {"color": Color(0.4, 0.39, 0.37), "metal": 0.45, "rough": 0.58},   # 담을 기운 닳은 합금 판(rt_alloy 판은 불빛을 받아 종이처럼 하얬음)
+	"alloy_worn": {"alb": 84, "uvtex": "alloy_plate", "tint": Color(0.41, 0.4, 0.38), "sat": 0.16, "grime": 0.8},   # 담을 기운 닳은 합금 판
 	"herb_dry": {"color": Color(0.42, 0.38, 0.26), "rough": 0.95},
 	# g1.3.129 성읍 집 위층 나무 뼈대 사이 흙벽(시안 a07 밝은 회벽 — 잿빛·그을음으로 눌러 바랜 흙빛)
 	"daub": {"alb": 112, "tex": "ground_dirt", "uv": 0.55, "tint": Color(0.7, 0.67, 0.62), "sat": 0.28, "grime": 0.0},
@@ -194,8 +261,17 @@ const MODEL_SAT := {
 }
 
 ## 플레이어를 가릴 만큼 큰 모델 → 가림 처리 재질을 쓸 수 있다(배치할 때 occ = true).
-const TALL := ["dead_tree_a", "dead_tree_b", "dead_tree_c", "dead_pine_a", "dead_pine_b", "dead_pine_c", "boulder_big", "rock_dark_a", "rock_dark_b",
-	"rock_moss_set", "rock_dark_a_lo", "rock_dark_b_lo", "rock_grey_lo", "cave_rock_a", "cave_rock_b", "cave_rock_c", "crag_a", "crag_b", "crag_c", "mono_a", "mono_b", "mono_c", "mono_gate", "ps_stalls", "ps_mast", "ps_gate", "lv_tent", "lv_standard", "lv_wagon", "lv_frame",
+const TALL := ["oe_abbeywindow", "oe_citygate", "oe_fivewell", "oe_laundry", "oe_lonedoor", "oe_oven", "oe_seventhseat", "oe_shutters", "oe_throat", "oe_turnback", "oh_combladder", "oh_echobowl", "oh_fulgur", "oh_gnawed", "oh_lightningrod", "oh_parting", "oh_queenegg", "ok_bentpipe", "ok_dutyboard", "ok_floatgauge", "ok_floodmarks", "ok_hushpost", "ok_merlon", "ok_moltpipe", "ok_shadowwall", "ok_shutterlamp", "ok_snuffers", "ok_solenseat", "ok_stilts", "ok_strainer", "ok_twolamps", "om_foldstool", "om_jack", "om_kneel", "om_landing", "om_mirrorlamp", "om_props", "om_upsteps", "os_backlane", "os_basketfloor", "os_bigfire", "os_canary", "os_climbwater", "os_counterweight", "os_rootloom", "os_rosterbed", "os_sealprops", "os_tiltprop", "os_tithe", "os_waterbridge", "os_waterwheel", "ow_breadgrave", "ow_coldthrone", "ow_frozenfall", "ow_handrack", "ow_handtest", "ow_lidlift", "ow_plugkeys", "ow_shieldgrave", "ow_songstone", "ow_twinloom",
+	"oa_basketline", "oa_chimney", "oa_drying", "oa_herbs", "oa_oilhoist", "oa_press", "oa_roundwin", "oa_sight", "oa_signalmast", "oa_staves", "oa_tollpost", "oa_turnbox", "ob_beans", "ob_bellows", "ob_cloakrow", "ob_dial", "ob_dropper", "ob_gatewheel", "ob_hatch", "ob_lastpost", "ob_mainspring", "ob_manifold", "ob_mannequins", "ob_newel", "ob_ram", "ob_scale", "ob_spoil", "ob_tank", "ob_turret", "ob_weights", "oc_aqueduct", "oc_barricade", "oc_cradle", "oc_deadboard", "oc_family", "oc_gateseat", "oc_lootpit", "oc_rockdrill", "oc_stamp", "or_bowls", "or_captain", "or_curtain", "or_descent", "or_echoplates", "or_gathering", "or_grownladder", "or_heartshell", "or_impact", "or_lampman", "or_lateshadow", "or_leanrow", "or_moored", "or_muffled", "or_plugs", "or_scratchpost", "or_threeways", "or_tuning", "or_turnmarks", "or_wordsheets",
+	"fw_post", "fw_hut", "em_bay", "em_pillar", "em_house", "em_nodoor", "em_upside", "em_bread", "em_window", "em_signs", "ec_bay", "ec_pillar", "ec_spears", "ec_mural", "ec_name", "ec_hive", "sl_chain", "sl_cut", "sl_nail", "sl_bay",
+	"cg_row_a", "cg_row_b", "cg_row_c", "cg_back", "cg_arm", "cg_pylon", "cg_frame", "cg_horn", "cg_gate", "cg_reason", "cg_tent", "cg_tally", "cg_finger", "fy_bay", "fy_pillar", "fy_hand", "fy_palm", "fy_furnace", "fy_hung", "fy_mold", "fy_shoulder", "fy_board", "cs_bay", "cs_pillar", "cs_growth", "cs_hand", "cs_plates", "cs_well", "tb_bay", "tb_pillar", "tb_door", "tb_seats", "tb_oaths", "tb_patch",
+	"kp_bay", "kp_bunk", "kp_mirror", "kp_lever", "kp_sample", "kp_pipes", "kp_valve", "kp_upfall", "kp_drape", "kp_wicks", "kp_cell", "kp_chart", "kp_tower", "kp_post", "kp_riser", "kp_stub", "kp_pots", "gl_row_a", "gl_row_b", "gl_row_c", "gl_block", "gl_biglamp", "gl_streetlamp", "gl_wellgrate", "gl_ladder", "gl_stall", "gl_conduits", "gl_sluice", "gl_fortgate", "gl_signal", "gl_names", "gl_hut", "gl_fallen",
+	"ms_rib", "ms_fold_gate", "ms_pillar", "ms_window", "ms_textwall", "ms_bellrope", "ms_bigbell", "ms_smallbell", "ms_store", "ms_hung", "ms_names", "ms_tomb", "ms_lampstore", "ms_deadrune", "ms_lift", "ms_slump",
+	"hm_row_a", "hm_row_b", "hm_row_c", "hm_block", "hm_lamp", "hm_gate", "hm_tower", "hm_tower_lean", "hm_minster", "hm_bell", "hm_school", "hm_kiln", "hm_panes", "hm_crowntent", "hm_standard", "hm_ration", "hm_well", "hm_hoist", "hm_shelter", "hm_oarhouse",
+	"cn_wall_a", "cn_wall_b", "cn_wall_c", "cn_stack", "cn_anchor", "cn_bridge_cut", "cn_cage", "cn_house", "cn_gate", "cn_stall", "cn_prices", "cn_hut", "cn_pipe", "cn_windpole", "cn_winch",
+	"eg_pylon", "eg_bar", "eg_queue", "wd_tree_a", "wd_tree_b", "wd_tree_c", "wd_walk", "wd_walk_cut", "wd_house", "wd_hut", "wd_weave", "wd_rootarch", "wd_rootwall", "wd_crystal", "wd_crystal_cloth", "wd_tablet", "wd_lampstub", "wd_trap", "wd_pen", "wd_bridle", "wd_sign",
+	"tr_wind", "tr_bolt", "tr_char", "tr_pollard", "bo_split", "bo_scale", "bo_worn", "dead_tree_a", "dead_tree_b", "dead_tree_c", "dead_pine_a", "dead_pine_b", "dead_pine_c", "boulder_big", "rock_dark_a", "rock_dark_b",
+	"rock_moss_set", "rock_dark_a_lo", "rock_dark_b_lo", "rock_grey_lo", "cave_rock_a", "cave_rock_b", "cave_rock_c", "crag_a", "crag_b", "crag_c", "mono_a", "mono_b", "mono_c", "mono_gate", "uv_house_a", "uv_house_b", "uv_house_c", "uv_shack", "uv_clod", "uv_street", "rf_fin_a", "rf_fin_b", "rf_ear", "rf_hung", "rf_twist_wall", "rf_well", "rc_blades", "rc_columns", "rc_geode", "rc_bell", "rc_eaten", "rc_shell", "wk_crush", "wk_refine", "wk_engrave", "wk_rig", "wk_rack", "fd_blind", "fd_fences", "fd_debt", "fd_firebreak", "fd_mirror", "fd_crushed", "fd_boardwalk", "fd_trough", "fd_mapboard", "fd_ropeford", "fd_jetty", "fd_waterlift", "fd_lookout", "fd_rangepost", "mk_crib", "mk_props", "mk_slabfall", "mk_dam", "mk_face", "mk_face_b", "mk_tally", "mk_board", "mk_chute", "mk_plate", "ps_stalls", "ps_mast", "ps_gate", "lv_tent", "lv_standard", "lv_wagon", "lv_frame",
 	"ruin_wall_tall", "ruin_wall_half", "ruin_wall_mid", "ruin_wall_window", "ruin_corner", "ruin_tower", "rune_stone",
 	"statue_buried", "rune_lamp", "camp_lodge", "archive_hut", "smithy", "fort_wall", "palisade",
 	"camp_tent", "camp_well", "weapon_rack", "merchant_wagon",
@@ -222,13 +298,14 @@ const GROUND := {
 	"grass": {"alb": 118, "a": "ground_dirt", "b": "cliff_rock", "sa": 3.2, "sb": 7.0, "ta": Color(0.533, 0.526, 0.504),
 		"tb": Color(0.432, 0.446, 0.403), "mix": 0.3, "macro": 0.3, "sat": 0.38, "cover": 0.9, "lock": 1.0, "wet": 0.25, "deep": 1.5},
 	"farm": {"alb": 112, "a": "ground_farm", "b": "ground_dirt", "sa": 2.6, "sb": 3.2, "ta": Color(0.504, 0.49, 0.475),
-		"tb": Color(0.533, 0.518, 0.504), "mix": 0.3, "macro": 0.2, "sat": 0.3, "cover": 0.4, "cover_rim": 0.3, "lock": 1.0, "wet": 0.35, "deep": 1.6},
+		"tb": Color(0.533, 0.518, 0.504), "mix": 0.3, "macro": 0.2, "sat": 0.3, "cover": 0.4, "cover_rim": 0.3, "lock": 1.0, "wet": 0.35, "deep": 1.6, "crumb": 0.9},
 	"stone": {"alb": 115, "a": "stone_floor", "b": "ground_dirt", "sa": 3.4, "sb": 3.2, "ta": Color(0.518, 0.518, 0.533),
 		"tb": Color(0.533, 0.518, 0.504), "mix": 0.4, "macro": 0.22, "sat": 0.45, "cover": 0.18, "cover_rim": 0.5, "lock": 1.0, "wet": 0.35, "deep": 1.5},
-	"ash": {"alb": 112, "a": "ground_dirt", "b": "cliff_rock", "sa": 3.0, "sb": 7.0, "ta": Color(0.432, 0.418, 0.418),
-		"tb": Color(0.396, 0.382, 0.374), "mix": 0.45, "macro": 0.28, "sat": 0.22, "cover": 0.45, "cover_rim": 0.3, "lock": 1.0, "wet": 0.3, "deep": 1.5},
+	# 재 덮인 땅(12-24 다시): 절벽 바위 질감을 섞어 밭이 밝은 암반처럼 보였다 → 재와 잔돌이 앉은 어두운 흙
+	"ash": {"alb": 112, "a": "ground_dirt", "b": "ground_trail", "sa": 3.0, "sb": 4.3, "ta": Color(0.4, 0.388, 0.386),
+		"tb": Color(0.43, 0.42, 0.416), "mix": 0.42, "macro": 0.34, "sat": 0.2, "cover": 0.45, "cover_rim": 0.3, "lock": 1.0, "wet": 0.3, "deep": 1.5, "crumb": 0.7},
 	"char": {"alb": 88, "a": "ground_dirt", "b": "ground_trail", "sa": 2.6, "sb": 3.4, "ta": Color(0.21, 0.2, 0.195),
-		"tb": Color(0.33, 0.315, 0.305), "mix": 0.42, "macro": 0.5, "sat": 0.12, "cover": 0.0},   # 불 놓은 밭: 검게 탄 흙에 재가 얼룩진다
+		"tb": Color(0.33, 0.315, 0.305), "mix": 0.42, "macro": 0.5, "sat": 0.12, "cover": 0.0, "crumb": 1.5},   # 불 놓은 밭: 검게 탄 흙에 재가 얼룩진다
 	"trail": {"alb": 115, "a": "ground_trail", "b": "ground_dirt", "sa": 3.0, "sb": 3.2, "ta": Color(0.49, 0.468, 0.446),
 		"tb": Color(0.533, 0.518, 0.504), "mix": 0.3, "macro": 0.2, "sat": 0.4, "cover": 0.04, "cover_rim": 0.75, "lock": 1.0, "wet": 0.4, "deep": 1.6},
 	# 큰길 바닥 = 포장 돌(MapView._build_paving) 아래·갓길의 다진 흙(g1.2.5: 질감 띠 대신 돌을 깐 길)
@@ -245,6 +322,50 @@ const GROUND := {
 	# 룬 공방 = 이음매 없는 검은 석재 바닥 · 작은 심연 = 자줏빛이 스민 검은 흙
 	"glowmoss": {"alb": 95, "a": "ground_moss", "b": "cliff_rock", "sa": 3.6, "sb": 7.0, "ta": Color(0.36, 0.44, 0.42),
 		"tb": Color(0.4, 0.42, 0.4), "mix": 0.35, "macro": 0.32, "sat": 0.5, "glow": 1.4, "cover": 0.8, "cover_rim": 0.15, "lock": 1.0, "wet": 0.4, "deep": 1.5},   # g1.3.85 땅 자체가 빛남(ground_core glow)
+	# 빛 결정 숲의 보통 땅: 같은 이끼지만 스스로 빛나지 않는다(빛에는 임자가 있다 — 결정·땅 금·밟은 자리)
+	"wood": {"alb": 122, "a": "ground_moss", "b": "ground_dirt", "sa": 3.6, "sb": 3.2, "ta": Color(0.50, 0.63, 0.52),
+		"tb": Color(0.52, 0.51, 0.45), "mix": 0.5, "macro": 0.34, "sat": 0.55, "cover": 0.75, "cover_rim": 0.2, "lock": 1.0, "wet": 0.4, "deep": 1.5},
+	# 사슬 황무지: 켜가 드러난 붉은 바위 바닥에 붉은 먼지가 쌓였다. 풀·이끼 없음
+	"canyon": {"alb": 118, "a": "cliff_rock", "b": "ground_dirt", "sa": 7.0, "sb": 3.0, "ta": Color(0.66, 0.49, 0.41),
+		"tb": Color(0.60, 0.42, 0.33), "mix": 0.55, "macro": 0.34, "sat": 0.55, "cover": 0.0, "lock": 1.1, "wet": 0.1, "deep": 1.7},
+	"canyon_outer": {"alb": 90, "a": "ground_dirt", "b": "cliff_rock", "sa": 3.2, "sb": 6.0, "ta": Color(0.46, 0.33, 0.27),
+		"tb": Color(0.42, 0.31, 0.26), "mix": 0.3, "macro": 0.3, "sat": 0.5},
+	# 무너진 나라의 터: 매끈한 흰 바닥이 먼지에 덮였다. 큰길은 넓은 판돌
+	"hama": {"alb": 116, "a": "stone_block", "b": "ground_dirt", "sa": 5.2, "sb": 3.2, "ta": Color(0.58, 0.575, 0.56),
+		"tb": Color(0.5, 0.485, 0.465), "mix": 0.5, "macro": 0.3, "sat": 0.25, "cover": 0.0, "lock": 1.0, "wet": 0.2, "deep": 1.4, "crumb": 0.8},
+	"hamaway": {"alb": 128, "a": "stone_floor", "b": "ground_dirt", "sa": 4.6, "sb": 3.2, "ta": Color(0.62, 0.615, 0.6),
+		"tb": Color(0.52, 0.505, 0.485), "mix": 0.3, "macro": 0.24, "sat": 0.25, "cover": 0.0, "lock": 1.0, "wet": 0.2, "deep": 1.4},
+	"city_outer": {"alb": 98, "a": "ground_dirt", "b": "stone_block", "sa": 3.2, "sb": 5.0, "ta": Color(0.5, 0.49, 0.475),
+		"tb": Color(0.52, 0.515, 0.5), "mix": 0.4, "macro": 0.3, "sat": 0.25},
+	# 잔광 도시: 위에서 떨어진 것이 다져진 청회 바닥. 큰길은 사람 발에 닦인 판돌
+	"glim": {"alb": 96, "a": "stone_floor", "b": "ground_dirt", "sa": 4.0, "sb": 3.0, "ta": Color(0.42, 0.45, 0.5),
+		"tb": Color(0.34, 0.345, 0.36), "mix": 0.5, "macro": 0.36, "sat": 0.24, "cover": 0.0, "lock": 1.1, "wet": 0.4, "deep": 1.6, "crumb": 0.8},
+	"glimway": {"alb": 108, "a": "stone_block", "b": "ground_dirt", "sa": 4.2, "sb": 3.0, "ta": Color(0.48, 0.5, 0.54),
+		"tb": Color(0.37, 0.37, 0.38), "mix": 0.3, "macro": 0.28, "sat": 0.24, "cover": 0.0, "lock": 1.0, "wet": 0.35, "deep": 1.4},
+	"hang_outer": {"alb": 72, "a": "ground_dirt", "b": "stone_block", "sa": 3.2, "sb": 5.0, "ta": Color(0.27, 0.28, 0.3),
+		"tb": Color(0.25, 0.26, 0.28), "mix": 0.35, "macro": 0.3, "sat": 0.2},
+	# 룬 기관 홀: 기름과 쇳가루가 다져진 통돌 바닥. 띠가 다니던 큰길은 닳아 매끈하고, 남쪽은 얼어 희다
+	"cog": {"alb": 94, "a": "stone_block", "b": "ground_dirt", "sa": 5.0, "sb": 3.0, "ta": Color(0.43, 0.41, 0.385),
+		"tb": Color(0.35, 0.325, 0.3), "mix": 0.4, "macro": 0.34, "sat": 0.24, "cover": 0.0, "lock": 1.1, "wet": 0.25, "deep": 1.5, "crumb": 0.6},
+	"cogway": {"alb": 108, "a": "stone_block", "b": "ground_dirt", "sa": 5.0, "sb": 3.0, "ta": Color(0.5, 0.475, 0.44),
+		"tb": Color(0.38, 0.36, 0.335), "mix": 0.24, "macro": 0.26, "sat": 0.26, "cover": 0.0, "lock": 1.0, "wet": 0.2, "deep": 1.3},
+	"cogfrost": {"alb": 128, "a": "stone_floor", "b": "ground_dirt", "sa": 4.0, "sb": 3.2, "ta": Color(0.55, 0.585, 0.61),
+		"tb": Color(0.4, 0.41, 0.42), "mix": 0.42, "macro": 0.42, "sat": 0.2, "cover": 0.0, "lock": 1.1, "wet": 0.55, "deep": 1.3},
+	"cog_outer": {"alb": 72, "a": "ground_dirt", "b": "stone_block", "sa": 3.2, "sb": 5.0, "ta": Color(0.28, 0.265, 0.25),
+		"tb": Color(0.26, 0.25, 0.24), "mix": 0.35, "macro": 0.3, "sat": 0.2},
+	# 7막: 재 덮인 거리 포석 · 갉힌 룬 바위 · 봉인의 돌판
+	"ember": {"alb": 88, "a": "stone_floor", "b": "ground_dirt", "sa": 3.4, "sb": 3.0, "ta": Color(0.42, 0.385, 0.365),
+		"tb": Color(0.35, 0.32, 0.305), "mix": 0.45, "macro": 0.32, "sat": 0.2, "cover": 0.0, "lock": 1.1, "wet": 0.05, "deep": 1.4},
+	"echo": {"alb": 90, "a": "cliff_rock", "b": "ground_dirt", "sa": 6.0, "sb": 3.0, "ta": Color(0.44, 0.385, 0.4),
+		"tb": Color(0.36, 0.31, 0.3), "mix": 0.4, "macro": 0.36, "sat": 0.26, "cover": 0.0, "lock": 1.1, "wet": 0.3, "deep": 1.6},
+	"seal": {"alb": 100, "a": "stone_block", "b": "ground_dirt", "sa": 6.0, "sb": 3.2, "ta": Color(0.46, 0.465, 0.485),
+		"tb": Color(0.36, 0.355, 0.355), "mix": 0.36, "macro": 0.34, "sat": 0.18, "cover": 0.0, "lock": 1.0, "wet": 0.1, "deep": 1.5},
+	"foundry": {"alb": 92, "a": "stone_block", "b": "ground_dirt", "sa": 4.6, "sb": 3.0, "ta": Color(0.42, 0.395, 0.365),
+		"tb": Color(0.33, 0.3, 0.275), "mix": 0.4, "macro": 0.34, "sat": 0.26, "cover": 0.0, "lock": 1.1, "wet": 0.15, "deep": 1.5},
+	"cistern": {"alb": 120, "a": "stone_floor", "b": "ground_dirt", "sa": 3.8, "sb": 3.2, "ta": Color(0.5, 0.545, 0.575),
+		"tb": Color(0.37, 0.39, 0.405), "mix": 0.42, "macro": 0.4, "sat": 0.2, "cover": 0.0, "lock": 1.1, "wet": 0.6, "deep": 1.4},
+	"tomb": {"alb": 100, "a": "stone_floor", "b": "ground_dirt", "sa": 3.6, "sb": 3.2, "ta": Color(0.48, 0.44, 0.385),
+		"tb": Color(0.39, 0.355, 0.31), "mix": 0.42, "macro": 0.32, "sat": 0.28, "cover": 0.0, "lock": 1.1, "wet": 0.05, "deep": 1.5},
 	"dig": {"alb": 120, "a": "ground_farm", "b": "cliff_rock", "sa": 2.8, "sb": 7.0, "ta": Color(0.56, 0.5, 0.42),
 		"tb": Color(0.5, 0.46, 0.4), "mix": 0.4, "macro": 0.3, "sat": 0.45, "cover": 0.45, "cover_rim": 0.3, "lock": 1.0, "wet": 0.25, "deep": 1.6},
 	"mine": {"alb": 96, "a": "cliff_rock", "b": "ground_trail", "sa": 6.5, "sb": 3.0, "ta": Color(0.6, 0.53, 0.46),
@@ -253,6 +374,16 @@ const GROUND := {
 	# 큰 판 테두리·상감은 floor_runes.gdshader가 그린다
 	"vault": {"alb": 90, "a": "stone_block", "b": "stone_block", "sa": 3.2, "sb": 5.0, "ta": Color(0.33, 0.33, 0.36),
 		"tb": Color(0.3, 0.3, 0.33), "mix": 0.3, "macro": 0.15, "sat": 0.2},
+	# 룬 대성당: 은빛 통돌 바닥. 재가 앉은 자리가 얼룩진다
+	"minster": {"alb": 104, "a": "stone_block", "b": "stone_floor", "sa": 3.4, "sb": 5.4, "ta": Color(0.47, 0.485, 0.515),
+		"tb": Color(0.4, 0.405, 0.42), "mix": 0.34, "macro": 0.3, "sat": 0.16, "wet": 0.3, "deep": 1.2},
+	# 외곽 요새: 바퀴에 닳은 쇳빛 판 · 잠긴 수로: 물때 앉은 젖은 돌 · 교단 성소: 그을음과 발길에 검게 닳은 돌
+	"fort": {"alb": 90, "a": "stone_floor", "b": "ground_dirt", "sa": 4.4, "sb": 3.0, "ta": Color(0.42, 0.43, 0.46),
+		"tb": Color(0.35, 0.345, 0.35), "mix": 0.36, "macro": 0.3, "sat": 0.16, "wet": 0.15, "deep": 1.4},
+	"aqueduct": {"alb": 84, "a": "stone_floor", "b": "ground_moss", "sa": 3.6, "sb": 3.2, "ta": Color(0.37, 0.41, 0.41),
+		"tb": Color(0.3, 0.345, 0.33), "mix": 0.4, "macro": 0.36, "sat": 0.28, "wet": 0.9, "deep": 1.6},
+	"shrine": {"alb": 80, "a": "stone_block", "b": "ground_dirt", "sa": 3.0, "sb": 3.2, "ta": Color(0.37, 0.355, 0.36),
+		"tb": Color(0.3, 0.285, 0.28), "mix": 0.4, "macro": 0.34, "sat": 0.2, "wet": 0.1, "deep": 1.5},
 	"hall": {"alb": 92, "a": "stone_floor", "b": "stone_floor", "sa": 3.6, "sb": 5.2, "ta": Color(0.44, 0.43, 0.42),
 		"tb": Color(0.4, 0.385, 0.37), "mix": 0.18, "macro": 0.24, "sat": 0.3},   # g1.3.178 수도원 안 판석
 	"rift": {"alb": 86, "a": "cliff_rock", "b": "ground_dirt", "sa": 6.5, "sb": 3.0, "ta": Color(0.46, 0.38, 0.48),
@@ -436,6 +567,7 @@ func ground(look: String, part := "edge") -> ShaderMaterial:
 	m.set_shader_parameter("saturation", sat_k(g.get("sat", 1.0)))
 	m.set_shader_parameter("glow", float(g.get("glow", 0.0)))
 	m.set_shader_parameter("lock", float(g.get("lock", 0.0)))
+	m.set_shader_parameter("edge_crumb", float(g.get("crumb", 0.0)))
 	m.set_shader_parameter("wet", float(g.get("wet", 0.0)))
 	m.set_shader_parameter("normal_depth", float(g.get("deep", 1.0)))
 	_ground[key] = m
@@ -647,6 +779,11 @@ func named(mat_name: String) -> Material:
 			sm.emission_enabled = true
 			sm.emission = d["emit"]
 			sm.emission_energy_multiplier = float(d.get("energy", 1.0))
+		if bool(d.get("flat", false)):   # 빛을 받지 않는 어둠: 바로 위 불빛에 매끈한 판이 잿빛으로 떴다
+			sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			sm.disable_fog = true
+		if bool(d.get("clear", false)):   # 속이 비치는 얼음(color의 a = 짙기)
+			sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		if bool(d.get("hidden", false)):
 			sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			sm.albedo_color = Color(0, 0, 0, 0)
@@ -721,6 +858,10 @@ func occ_variant(mat: Material) -> Material:
 		var sm := (mat as ShaderMaterial).duplicate() as ShaderMaterial
 		sm.shader = TRI_OCC_SHADER if sm.shader == TRI_SHADER else UV_OCC_SHADER
 		out = sm
+	elif mat is ShaderMaterial and (mat as ShaderMaterial).shader == CARVE_SHADER:
+		var cm := (mat as ShaderMaterial).duplicate() as ShaderMaterial   # g1.3.561: 성벽·망루에 새긴 룬
+		cm.shader = CARVE_OCC_SHADER
+		out = cm
 	elif mat is StandardMaterial3D:
 		var st := mat as StandardMaterial3D
 		if st.albedo_texture != null and st.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:

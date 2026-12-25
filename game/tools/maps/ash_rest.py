@@ -20,6 +20,7 @@ import water
 import settle_maps
 from bulwark_maps import sq as _bw_at
 from ash_kit import LineString, Point, Polygon, box, unary_union
+import zone_own
 
 BW_IN = list(_bw_at((4.0, -126)))     # 보루로 들어가 서는 자리
 
@@ -40,6 +41,7 @@ LINKS = [
     ('ash_05', 'ash_06', (1657, -212), (0, 1), '까마귀 벼랑 쪽', '묘소 쪽'),
     ('ash_06', 'ash_07', (1604, 368), (0, 1), '목책 뒷길', '수도원 쪽'),
     ('ash_07', 'ash_08', (1117, 772), (-1, 0), '가라앉은 마을 쪽', '꺼진 구멍 쪽'),
+    ('ash_06', 'ash_11', (1912, -86), (1, 0), '동쪽 관문 쪽', '까마귀 벼랑 쪽'),
     ('ash_08', 'ash_09', (481, 606), (-1, 0), '남쪽 묵은 들', '가라앉은 마을 쪽'),
 ]
 
@@ -187,8 +189,8 @@ def pack(s, i, at, kind, name, **kw):
     s.markers.append(dict(id=i, type='reward', reward=kind, at=[float(at[0]), float(at[1])], name=name, **kw))
 
 
-def exit_(s, i, to, at, name, look=None, arrive=None, r=2.0):
-    m = dict(id=i, type='exit', to=to, at=[float(at[0]), float(at[1])], r=r, name=name)
+def exit_(s, i, to, at, name, look=None, arrive=None, r=2.0, **kw):
+    m = dict(id=i, type='exit', to=to, at=[float(at[0]), float(at[1])], r=r, name=name, **kw)
     if arrive:
         m['arrive'] = arrive
     if look:
@@ -199,7 +201,7 @@ def exit_(s, i, to, at, name, look=None, arrive=None, r=2.0):
 
 # ------------------------------------------------------------------ 장마다
 def north(s, P):
-    s.road('north', [(26, -150), (36, -224), (40, -262), (0, -318), (20, -376), (85, -426), (62, -500), (22, -561), (56, -632), (103, -672)], 5.5)
+    s.road('north', [(26, -150), (36, -224), (40, -262), (0, -318), (20, -376), (85, -426), (62, -500), (22, -561), (56, -632), (103, -672), (103, -690), (100, -722)], 5.5)
     s.road('ford2', [(85, -426), (150, -404), (220, -399), (300, -412), (374, -417)], 5.0)
     s.road('x_ford', [(370, -417), (410, -417)], 9.0, 'stone', 'ruin', soft=False)
     s.road('ford3', [(406, -417), (450, -400), (510, -366), (562, -336)], 5.0)
@@ -229,8 +231,9 @@ def north(s, P):
     s.nogo.append(Point(hx, hy).buffer(18))
     s.gates = g
     P.camp = (a, dict(z[0], air='river'))
-    s.landmarks.append(dict(id='forest_mouth', look='gate', at=[103.0, -680.0], size=[8, 3], h=7, solid=False, name='숲 어귀 — 빛 결정 숲 가는 길(막힘)'))
-    s.solid.append(box(60, -720, 150, -683))
+    # 숲 어귀는 열려 있다(forest_maps.py, 빛 결정 숲). 레벨이 모자라면 문턱(Threshold)이 막는다. 물러난 사람들의 경고판이 길섶에 선다
+    s.put('wd_sign', (95.5, -668), 40, .9, 2.0, force=True), s.put('wd_sign', (110.5, -676), 55, .9, 2.0, force=True)
+    s.taken += [Point(95.5, -668).buffer(2.4), Point(110.5, -676).buffer(2.4)]
     for i, c, n in (('n_lamp_bank', (31, -248), '북쪽 밭둑'), ('n_lamp_forest', (12, -552), '숲 어귀'), ('n_lamp_field', (222, -390), '북쪽 묵은 밭'), ('n_lamp_ford', (420, -408), '돌여울'), ('n_lamp_hill', (572, -330), '바람받이 언덕'),
                     ('n_lamp_hunt', (446, -632), '사냥꾼 숲'), ('n_lamp_deep', (90, -662), '숲의 문'), ('n_lamp_wood', (206, -560), '젖은 숲길'), ('n_lamp_hill2', (676, -350), '언덕 동쪽'), ('n_lamp_field2', (236, -262), '묵은 밭 동쪽'), ('n_lamp_field3', (-20, -400), '묵은 밭 서쪽'), ('n_lamp_hunt2', (640, -600), '사냥꾼 숲 동쪽')):
         s.lamp(i, c, n)
@@ -319,6 +322,7 @@ def east(s, P):
     s.road('slope', [(1524, -98), (1530, 10), (1550, 110), (1540, 220), (1604, 368)], 4.5)
     s.road('mid', [(1550, 110), (1644, 90)], 4.5)
     s.road('cliff', [(1650, -160), (1730, -140), (1810, -160), (1860, -90), (1768, -30)], 4.5)
+    s.road('gate', [(1858, -92), (1886, -88), (1912, -86), (1940, -80)], 6.0, 'road')
     P.zone(s, 'e_post', '징발군 길목 초소', [(1610, 34), (1664, 34), (1676, 92), (1622, 92)], 'levy', 'levy', [11, 13], 2, 'war', edge='ruin', cover='gravel', gap=24)
     scenes.outpost(s, 'cave', 62), scenes.convoy(s, 'cave', ((190, 1), (330, -1)))
     scenes.tally_yard(s, (1646, 63.6))
@@ -351,6 +355,7 @@ def south(s, P):
     s.road('ridge', [(1240, 500), (1256, 580), (1290, 650), (1340, 710), (1346, 780)], 5.0)
     s.road('sunk', [(1080, 760), (1117, 772), (1180, 806), (1270, 800), (1346, 780)], 5.0)
     s.road('low', [(1346, 780), (1440, 790), (1540, 760), (1640, 770), (1714, 724)], 4.5)
+    s.road('canyon', [(1540, 760), (1556, 806), (1560, 862), (1558, 890)], 7.0)
     s.road('mid', [(1290, 650), (1380, 610), (1450, 560), (1500, 512)], 4.5)
     s.road('orel', [(1160, 420), (1240, 410), (1320, 440), (1310, 520), (1240, 500)], 4.5)
     s.road('west', [(1192, 466), (1150, 560), (1170, 660), (1230, 720), (1270, 800)], 4.5)
@@ -364,6 +369,9 @@ def south(s, P):
     P.zone(s, 's_cliff', '깎인 벼랑길', (1600, 400, 1930, 610), 'cliff', B_, [12, 14], 12, 'crow', edge='rocks', cover='gravel')
     P.zone(s, 's_hole', '꺼진 구멍', (1100, 690, 1470, 890), 'cliff', D_, [8, 10], 12, 'river', edge='rocks', cover='moss')
     P.zone(s, 's_burn', '불탄 산등성이', (1100, 350, 1700, 890), 'burnt', B_, [9, 12], 22, 'burnt', crop=('char',), cover='gravel')
+    # 서쪽 골짜기 움막(q_c01 돌려보낸 편지): 성채를 나온 병사가 혼자 산다. 사람과 편지는 이야기 쪽이 놓는다
+    s.puts([('fw_hut', 0, 0, 45, 2.5, 2.6), ('firewood', 3.8, 1.6, 20, .8, .8), ('hide_rack', -4.2, 2.6, 70, .8, 1.8), ('traveler_pack', 2.6, 4.2, 30, .5, .6)], (1134, 612))
+    s.markers.append(dict(id='valley_hut', type='spot', at=[1137.4, 615.4], name='골짜기 움막')), s.taken.append(Point(1135, 613).buffer(7))
     # 목책: 여덟 모 말뚝 담. 북서·남동 문은 상단길, 남쪽 담 밑이 헐겁다
     x, y = 1534.0, 526.0
     ring = [(x - 46, y - 22), (x - 26, y - 40), (x + 28, y - 40), (x + 50, y - 20), (x + 50, y + 24), (x + 30, y + 42), (x - 28, y + 42), (x - 46, y + 24), (x - 46, y - 22)]
@@ -385,7 +393,7 @@ def south(s, P):
                            '약탈단이 들판의 비석을 깨서 여기 쌓아 두었다. 룬이 남은 조각만 골라 가르드에게 보낸다. 맨 위 조각에 꼬리를 끌며 떨어지는 별이 새겨져 있다.', yaw=20, flag='rub_stockade'),
                   K.B.find('f_bren_ledger', 'remains', (x + 18, y - 19), '브렌의 천막 앞 궤짝', '브렌의 장부 조각',
                            '「이번 달 룬 마흔두 개. 여덟 개 모자람. 가르드 님께는 다음 달에 꼭 채우겠다고 할 것. 지난달에도 봐주셨으니 이번엔 정말 위험하다.」', yaw=300)]
-    pack(s, 'b7', (1420, 384), 'named', '빚 받는 네드', faction='raiders', mobs=[['xbow', 'named', 'xbow_ned'], ['raider', ''], ['raider', '']])
+    pack(s, 'b7', (1406, 372), 'named', '빚 받는 네드', faction='raiders', mobs=[['xbow', 'named', 'xbow_ned'], ['raider', ''], ['raider', '']])
     s.markers += [K.B.find('f_rub3', 'rubble', (x - 8, y + 48), '흙으로 덮은 더미', yaw=30), K.B.find('f_hid3', 'cache', (x - 8, y + 48), '흙에 묻은 약탈단 궤짝', look='raider_crate', hidden_by='f_rub3', yaw=30)]
     # 외성 보루의 무너진 아랫문(g1.3.322에 열었다)
     s.landmarks.append(dict(id='bulwark_gate', look='gate', at=[1757, 778], size=[8, 3], h=7, yaw=45, solid=False, name='외성 보루'))
@@ -471,6 +479,58 @@ def southwest(s, P):
                         s.wall([(round(u, 1), round(v, 1)) for u, v in ln.coords], 1.1)
 
 
+def east_gate(s, P):
+    """동쪽 관문 터: 나라의 끝. 왕의 길이 큰 화톳불을 지나 두 기둥 사이로 나간다. 떨어진 해를 피해 온 사람들이 문 앞에 줄을 섰고,
+    안에서는 기둥 사이를 판돌로 막았다. 줄은 끝내 줄지 않았다. 불을 다시 켜야(q_m05d) 판돌이 치워지고 동쪽 길이 열린다."""
+    s.road('king', [(1880, -88), (1912, -86), (1960, -74), (2020, -48), (2074, -28), (2130, -20), (2190, -18), (2250, -16), (2300, -14), (2334, -12)], 8.0, 'road')
+    s.road('watch', [(1990, -62), (2010, -110), (2060, -150), (2120, -146), (2142, -96), (2130, -44)], 4.5)
+    s.road('queue', [(1974, -68), (1980, 0), (2010, 56), (2070, 96), (2136, 84), (2152, 34), (2140, -10)], 5.0)
+    s.road('barrack', [(2070, 96), (2060, 140), (2130, 156), (2166, 120), (2136, 84)], 4.5)
+    fire = (2092, -62)                                           # 큰 화톳불: 싸움 자리(반지름 24m) 북쪽 가장자리
+    P.zone(s, 'h_fire', '큰 화톳불', [(2050, -90), (2150, -90), (2150, 20), (2050, 20)], 'fort', 'garrison', [26, 28], 0, 'beacon', look='stone', edge='ruin', cover='gravel')
+    P.zone(s, 'h_gate', '동쪽 관문', [(2150, -200), (2330, -200), (2330, 200), (2176, 200), (2150, 20)], 'fort', 'garrison', [27, 28], 5, 'war', edge='ruin', cover='gravel', gap=26)
+    P.zone(s, 'h_watch', '무너진 망루 언덕', (1900, -230, 2160, -100), 'wind', B_, [24, 26], 8, 'crow', edge='rocks', cover='gravel')
+    P.zone(s, 'h_house', '관문지기 숙사', [(2030, 112), (2200, 100), (2200, 210), (2030, 210)], 'barrack', 'garrison', [25, 27], 5, 'fort', edge='ruin', cover='gravel')
+    P.zone(s, 'h_queue', '줄이 멈춘 마당', (1900, -100, 2200, 210), 'cart', D_, [24, 26], 12, 'caravan', cover='gravel')
+    s.landmarks.append(dict(id='east_beacon', look='brazier', at=list(fire), r=5.0, h=6.0, name='동쪽 관문의 큰 화톳불', flag='q_m05d'))
+    s.taken += [Point(fire).buffer(9), Point(2096, -26).buffer(26)]
+    s.markers.append(dict(id='east_beacon_spot', type='spot', at=[2092.0, -52.0], name='동쪽 관문의 큰 화톳불'))
+    s.markers.append(dict(id='east_gate', type='spot', at=[2096.0, -26.0], name='동쪽 관문 터'))
+    # 관문: 남북으로 선 담 한가운데 두 기둥. 판돌은 큰 화톳불을 켜기 전까지 길을 막는다
+    for y, a in ((-31.5, 270), (-4.5, 90)):
+        s.put('eg_pylon', (2196, y), a, 2.6, 13.0, force=True)
+        s.taken.append(Point(2196, y).buffer(4.4))
+    for a, b in (((2197, -36), (2202, -84)), ((2203, -96), (2200, -150)), ((2199, -160), (2206, -205)), ((2197, 0), (2200, 40)), ((2202, 52), (2198, 110)), ((2199, 122), (2204, 186))):
+        s.wall([a, b], s.rng.uniform(2.6, 4.4), 1.6)
+        s.taken.append(LineString([a, b]).buffer(2.4))
+    s.put('eg_bar', (2197, -18), 90, None, 0, w=13.0)
+    s.gates.append(dict(id='east_gate_bar', at=[2197.0, -18.0], r=6.5, open='q_m05d'))
+    s.put('eg_ledger', (2176, -7), 20, 1.6, 1.2, force=True), s.put('eg_ledger', (2177, -30), 70, 1.6, 1.2, force=True)
+    # 줄: 길 남쪽 가장자리를 따라 문까지 이어 선 수레. 문에 가까울수록 촘촘하다
+    line = LineString(s.roads['king'][0])
+    d = 70.0
+    while d < 288:
+        q, t = line.interpolate(d), line.interpolate(d + 1)
+        ux, uy = t.x - q.x, t.y - q.y
+        c = (q.x - uy * 7.2, q.y + ux * 7.2)
+        if not Point(c).within(Point(2096, -26).buffer(27)) and s.put('eg_queue', c, -math.degrees(math.atan2(uy, ux)) + 90 + s.rng.uniform(-9, 9), 1.7, 2.2):
+            s.taken.append(Point(c).buffer(3.4))
+        d += max(9.0, 26 - d * .06) + s.rng.uniform(-2, 3)
+    for c in ((1990, 26), (2004, 44), (2026, 40), (2040, 70), (2058, 58), (2092, 70), (2112, 66), (2100, 104)):      # 줄에서 밀려나 마당에 자리 잡은 사람들
+        if s.put('eg_queue', c, s.rng.uniform(0, 360), 1.7, 2.2, force=True):
+            s.puts([('fire_pit', 3.4, 1.0, 0, .8, .5, dict(w=1.3)), ('sacks', -2.4, 2.0, 30, .6, .8), ('ash_huddle' if s.rng.random() < .5 else 'ash_kneel', 4.8, 2.0, 200, .5, 1.0)], c)
+            s.taken.append(Point(c).buffer(4))
+    for c, a in (((2084, 128), 0), ((2112, 134), 8), ((2150, 140), -20)):
+        s.put('st_house_long', c, a, 4.4, 3.4, force=True), s.taken.append(Point(c).buffer(6))
+    s.landmarks.append(dict(id='east_watch', look='tower', at=[2070, -172], r=3.4, h=9, name='무너진 망루')), s.taken.append(Point(2070, -172).buffer(6))
+    for i, c, n in (('h_lamp_in', (1946, -66), '동쪽 관문 앞길'), ('h_lamp_queue', (2016, 66), '줄이 멈춘 마당'), ('h_lamp_watch', (2050, -140), '무너진 망루 언덕'), ('h_lamp_fire', (2062, -8), '큰 화톳불 앞'), ('h_lamp_house', (2126, 150), '관문지기 숙사'),
+                    ('h_lamp_out', (2232, -26), '관문 밖')):
+        s.lamp(i, c, n)
+    pack(s, 'h_elite_watch', (2110, -160), 'elite_chest', '정예 무리', look='cart_pile', cache_name='망루의 기름 함'), pack(s, 'h_elite_house', (2146, 166), 'elite_chest', '정예 무리', look='door_leaf', cache_name='문지기의 옷장'), pack(s, 'h_altar', (2010, 100), 'rune_altar', '룬 제단')
+    s.find('h_stele_gate', 'stele', (2170, -20), '관문의 셈돌', '관문의 셈돌 탁본', '「나간 사람 일만 이천. 들어온 사람 일만 이천.」 다음 줄. 「들어온 사람 삼만.」 나간 사람의 칸은 비어 있다.', yaw=45, look='stele_ledger')
+    s.find('h_rem_queue', 'remains', (2150, -8), '번호 말뚝을 쥔 사람', '번호 말뚝', '말뚝에 「이백열하나」. 손이 닿은 데만 닳아 반들거린다. 바로 앞 수레의 말뚝은 「이백열」이다.', look='traveler_pack', yaw=30)
+
+
 SHEETS = [
     (Plan('ash_03', 61, (-76, -700, 700, -214), (36.0, -236.0), '야영지 북쪽. 묵은 밭이 끝나는 데서 숲이 시작되고, 여울 건너 언덕에 하늬재 선발대가 머문다.'), north),
     (Plan('ash_04', 67, (744, -764, 1230, -190), (996.0, -216.0), '남문 안의 성읍. 거리는 재에 묻히고, 광장 북쪽에 무너진 성이 서 있다.'), city),
@@ -480,6 +540,7 @@ SHEETS = [
     (Plan('ash_08', 83, (474, 358, 1124, 870), (520.0, 610.0), '강이 고여 마을 하나를 삼킨 땅. 둑길만 물 위로 남았다.'), sunken),
     (Plan('ash_09', 89, (-248, 178, 488, 706), (38.0, 206.0), '야영지 남쪽의 묵은 들. 서쪽 끝에 등탑 하나가 홀로 섰다.'), southwest),
     (Plan('ash_10', 97, (-606, -150, -76, 96), (-575.0, -106.0), '왕의 길 서쪽 끝. 바닥난 룬 구덩이 밑에서 버려진 역참과 꺼진 등을 지나 잿불 야영지 서쪽 문에 닿는다.'), ash_far_west.lay),
+    (Plan('ash_11', 101, (1912, -214, 2300, 196), (1936.0, -80.0), '들판의 동쪽 끝. 꺼진 큰 화톳불 너머 고대 관문이 판돌에 막혀 있고, 그 앞에 줄 선 수레가 남아 있다.'), east_gate),
 ]
 SIG.update(ash_far_west.SIG)
 LEVELS = {}
@@ -626,6 +687,7 @@ def sheet(b, P, lay):
                         s.patch((x, y), r.uniform(-20, 20), 38, 28, 'reed', soil=False)
                     else:
                         s.fields((x, y), r.uniform(-6, 6), 1, 1, 33, 26, lambda i, j, rr, k=k: 'burn' if k == 'char' else k)
+    zone_own.place(s, clip)
     busy = unary_union([ways.buffer(3)] + [t.buffer(4) for t in s.taken] + s.solid + [p for p, _, _ in s.plots])
     for y in range(Y0 + 16, Y1, 30):
         for x in range(X0 + 16, X1, 34):

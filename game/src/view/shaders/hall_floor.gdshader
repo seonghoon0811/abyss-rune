@@ -2,6 +2,7 @@
 //  mode 0 큰 판석(줄 어긋나게) · 1 고리 판석(가운데 center를 도는 돌 마디 + 합금 테 — 시안 p05 「바닥 원」)
 //       2 널마루 · 3 고대 바닥(이음매 없는 검은 석재 + 합금 상감 + 금빛 홈, 시안 d03b·n04r) · 4 재벽돌
 //  ash = 흰 재가 덮은 정도(벽 밑과 얼룩). 세계관 「꺼지지 않게 사람을 태운 재」 — 색은 재의 회색, 빛은 홈에서만.
+//  홈(12-24): 끝에서 끝까지 같은 밝기의 주황 선이라 네온사인으로 보였다 → 돌에 판 자국(rune_carve). 벽은 어둡고, 바닥엔 먼지와 남은 룬 알갱이만 빛난다.
 //  lit = 큰 등불이 켜진 정도(0 → 1): 죽어 있던 금 홈에 빛이 돌아온다.
 // 꼭짓점 색 r = 벽까지 거리 / 4m. disc > 0이면 center 둘레 원만(건물이 아닌 뜰에 까는 덧판), 가장자리는 잡음으로 닳는다.
 shader_type spatial;
@@ -31,13 +32,18 @@ uniform float fall_cos = 0.95;
 varying vec2 wxz;
 varying float wall;
 
-#include "res://src/view/shaders/hash.gdshaderinc"
+#include "res://src/view/shaders/rune_carve.gdshaderinc"
 
 void vertex() {
 	wxz = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 	wall = COLOR.r * 4.0;
 	TANGENT = vec3(1.0, 0.0, 0.0);
 	BINORMAL = vec3(0.0, 0.0, 1.0);
+}
+
+// 홈까지의 거리를 홈 너비로 잰 값(1 = 홈 가장자리). on = 0이면 없는 홈
+float cut_at(float d, float w, float on) {
+	return abs(d) / w + (1.0 - on) * 99.0;
 }
 
 float line_at(float d, float w) {
@@ -81,7 +87,7 @@ void fragment() {
 	float bevel = 0.07;
 	float vary = 0.24;
 	float metal = 0.0;    // 합금 상감
-	float groove = 0.0;   // 금빛 홈
+	float gd = 99.0;      // 금빛 홈까지(홈 너비 배)
 	float hole = 0.0;     // 상감이 빠져 빈 홈
 	vec2 t_uv = wxz / tex_s;
 	if (mode == 0) {
@@ -103,12 +109,12 @@ void fragment() {
 			float keep = step(0.2, texture(noise_rg, vec2(a * 3.0, k3 * 0.37)).r);
 			metal = line_at(r - k3 * w * 3.0, 0.075) * keep;
 			hole = line_at(r - k3 * w * 3.0, 0.075) * (1.0 - keep);
-			groove = line_at(r - k3 * w * 3.0 - 0.19, 0.022);
+			gd = cut_at(r - k3 * w * 3.0 - 0.19, 0.03, 1.0);
 		}
 		// 네 갈래 빛길: 가운데(등불)에서 벽으로
 		float s = min(abs(q.x), abs(q.y));
 		float spoke = step(w * 1.4, r);
-		groove = max(groove, line_at(s, 0.035) * spoke);
+		gd = min(gd, cut_at(s, 0.045, spoke));
 		metal = max(metal, line_at(s - 0.13, 0.03) * spoke);
 	} else if (mode == 2) {
 		cell(uv, vec2(3.1, 0.36), 1.0, edge, dir, id);
@@ -128,10 +134,10 @@ void fragment() {
 		float rr = length(f);
 		if (h < 0.34) {          // 일식 고리
 			metal = max(metal, line_at(rr - 1.25, 0.05));
-			groove = max(line_at(rr - 0.78, 0.03), line_at(min(abs(f.x), abs(f.y)), 0.022) * step(1.3, rr) * step(0.2, edge));
+			gd = min(cut_at(rr - 0.78, 0.045, 1.0), cut_at(min(abs(f.x), abs(f.y)), 0.034, step(1.3, rr) * step(0.2, edge)));
 		} else if (h < 0.75) {   // 한쪽으로 꺾여 흐르는 회로
 			float m = h < 0.55 ? 1.0 : -1.0;
-			groove = max(line_at(f.x - clamp(f.y * m, -0.7, 0.7), 0.026), line_at(f.x - 0.32 - clamp(f.y * m, -0.7, 0.7), 0.02)) * step(0.2, edge);
+			gd = min(cut_at(f.x - clamp(f.y * m, -0.7, 0.7), 0.042, step(0.2, edge)), cut_at(f.x - 0.32 - clamp(f.y * m, -0.7, 0.7), 0.03, step(0.2, edge)));
 		}
 		float worn = step(0.34, texture(noise_rg, wxz / 13.0 + vec2(0.1, 0.55)).g);
 		hole = metal * (1.0 - worn);
@@ -160,11 +166,14 @@ void fragment() {
 	float a_f = smoothstep(0.5, 0.68, mid * 0.6 + fine * 0.25 + (grain - 0.5) * 0.16 + (0.5 - dot(col, vec3(1.4))) * 0.1 + big * 0.25 + drift * 0.45 + ash * 0.5 - 0.22 + joint * 0.1) * clamp(ash * 1.7, 0.0, 0.92);
 	metal *= 1.0 - a_f * 0.8;
 	hole *= 1.0 - a_f;
-	groove *= 1.0 - a_f * 0.85;
+	float soft = (fwidth(uv.x) + fwidth(uv.y)) * 14.0;
+	float groove = (1.0 - smoothstep(1.0 - soft, 1.0 + soft, gd)) * (1.0 - a_f * 0.85);
+	float bed = 1.0 - smoothstep(0.35, 0.85 + soft, gd);          // 홈 바닥(나머지는 어두운 벽)
+	vec4 cv = carve(vec3(wxz.x, 0.0, wxz.y));
 	col = mix(col, ash_col * mix(0.7, 1.12, fine * 0.6 + grain * 0.4), a_f);
 	col = mix(col, alloy * mix(0.75, 1.1, fine), metal);
 	col *= 1.0 - 0.6 * hole;
-	col *= 1.0 - 0.65 * groove;
+	col = mix(col, mix(col * 0.22, cv.rgb, bed), groove);
 	ALBEDO = col;
 	METALLIC = metal * 0.7;
 	ROUGHNESS = mix(mode == 3 ? 0.55 : 0.88, 0.42, metal);
@@ -174,6 +183,5 @@ void fragment() {
 	// 죽은 홈에도 군데군데 잔불이 남아 있다. 등불이 켜지면 가운데서 번져 나간다
 	float live = smoothstep(0.0, 1.0, lit * 2.0 - r * 0.02);
 	float beat = 0.8 + 0.2 * sin(TIME * 0.9 - r * 0.35);
-	float coal = smoothstep(0.6, 0.78, texture(noise_rg, wxz / 31.0 + vec2(0.62, 0.18)).r) * 0.5 + 0.06;
-	EMISSION = groove * mix(glow_dead * coal * beat, glow_live * mix(0.35, 0.95, smoothstep(0.35, 0.65, mid * 0.6 + fine * 0.4)) * beat, live);
+	EMISSION = groove * bed * (glow_dead * cv.w * 2.2 * (1.0 - live) + glow_live * (cv.w * 2.6 + 0.10) * live) * beat;
 }

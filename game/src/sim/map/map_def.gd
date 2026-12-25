@@ -216,7 +216,7 @@ static func footprints() -> Dictionary:
 
 ## 막지 않는 소품(g1.3.195, 성훈 님 12-22 「NPC는 겹치더라도 지나가게」·「버섯·풀·작은 돌은 막지 말 것」):
 ## 사람·짐승(부딪히면 겹쳐 지나감), 버섯, 바닥에 누운 것(높이 0.3m 밑 — 쓰러진 재 주검 등).
-const PASS_MODELS := ["npc", "animal", "glow_shrooms", "grass_tuft", "flagstones"]
+const PASS_MODELS := ["npc", "animal", "glow_shrooms", "rc_crust", "rf_survey", "grass_tuft", "flagstones"]
 
 
 static func _passable(pr: Dictionary) -> bool:
@@ -233,7 +233,7 @@ static func _passable(pr: Dictionary) -> bool:
 ## r을 안 준 소품도 무릎 위로 솟은 단단한 데는 막는다(g1.3.267): 화면엔 돌·집·결정이 있는데 몸이 뚫고 지나가던 것
 ## (걷기 점검 ghost_audit: 들판 2,400칸, 지하 3,200칸). 발자국 표의 칸 목록(s)이라 문·아치·지붕 밑은 그대로 지나간다.
 ## 뺀 것: 흩어진 잔해(화면에서 밟고 넘을 높이로 낮춤, MapView.HEAPS)·풀·천·늘어진 뿌리, 나타났다 사라지는 것.
-const SOLID_SKIP := ["rubble_a", "rubble_b", "ruin_beam", "dirt_heap", "field_dead", "hang_roots", "laundry_line", "garden_rows", "cave_pool", "mine_support", "mine_rail", "crypt_candles", "lantern",
+const SOLID_SKIP := ["rg_stair", "rg_vault", "rg_floor", "rubble_a", "cb_rut", "cb_dug", "cb_sunk", "cb_alloy", "lg_split", "lg_sawn", "lg_hollow", "lg_drift", "ht_pit", "ht_ash", "ht_den", "rb_brick", "rb_slab", "rb_shale", "rb_burnt", "rb_grave", "rubble_b", "ruin_beam", "dirt_heap", "field_dead", "hang_roots", "laundry_line", "garden_rows", "cave_pool", "mine_support", "mine_rail", "crypt_candles", "lantern",
 	"camp_lodge", "archive_hut", "smithy"]   ## 셋은 벽 막힘이 지도에 따로 있는 들어가는 집(문이 좁아 칸으로 막으면 닫힘)
 
 

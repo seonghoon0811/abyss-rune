@@ -1,4 +1,4 @@
-"""하늬재 망명 성채(g1.3.208, 지도 id hanui_hold) — 여왕 레이네와 백성 312명이 사는 나라. 문은 3막에 연다(지금은 들판에서 잇지 않음).
+"""하늬재 망명 성채(g1.3.208, 지도 id hanui_hold) — 여왕 레이네와 백성 312명이 사는 나라. 무너진 나라의 터(hama_07) 남서쪽에서 들어온다.
 
 성훈 님 12-22: 「나라를 잃었다고 해서 뭔 10명 미만도 안 되어 보이는 마을에서 저러고 있냐」 「사람 살 곳은 있고 그래야지」
 → 야영지가 아니라 도시의 뼈대: 둘레 380m 고리 담과 보루 일곱, 성문, 등탑이 선 안뜰, 두 층 살림집 줄, 등불 밭, 군사 숙소와 곳간, 여왕의 큰 방.
@@ -187,6 +187,7 @@ def _hold(B):
 
     # 거점 표식: 담 안은 적이 들어오지 않고, 안뜰에 들어서면 플라스크가 찬다. 쓰러지면 성문 안에서 일어난다
     k.M += [dict(id='hanui_hold', type='settle', at=list(q(0, -12)), zone='h2', name='하늬재 망명 성채', r=70.0, home=list(q(0, -40)))]
+    k.M += [dict(id='back', type='exit', to='hama_07', at=list(q(3, -95)), r=2.0, name='해마루 거리로')]
     _people(k)
     sector = lambda a0, a1: [list(q(*pol(a0 + (a1 - a0) * i / 16, YARD_R + 1.4))) for i in range(17)] + [list(q(*pol(a1 + (a0 - a1) * i / 16, 19.0))) for i in range(17)]
     FLOORS = [dict(style='slab', at=list(q(0, 0)), r=59.0, ash=0.45, y=0.022), dict(style='brick', at=list(q(-40, 0)), pts=sector(139, 223), ash=0.1, y=0.04), dict(style='slab', at=list(q(40, 0)), pts=sector(-43, 41), ash=0.12, y=0.04),

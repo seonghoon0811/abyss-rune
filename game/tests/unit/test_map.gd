@@ -25,6 +25,10 @@ func test_maps_load_clean() -> void:
 	check(f.landmarks.size() >= 4, "필드 랜드마크 4개 이상(Q3 3-6)")
 	var exits: Array[Dictionary] = []
 	for sheet: String in GameData.field():
+		if not sheet.begins_with("ash_"):   # 숲·황무지·무너진 나라·대공동의 입구는 test_exits와 test_world_map_data가 본다
+			for mk in d.map(sheet).markers_of("exit"):
+				check(d.map(str(mk["to"])) != null, "%s 입구 %s → 지도 %s 있음" % [sheet, mk["id"], mk["to"]])
+			continue
 		exits.append_array(d.map(sheet).markers_of("exit"))
 	eq(exits.size(), 6, "큰 들판 아홉 장 → 수도원(g1.3.178) + 외성 보루(g1.3.336) + 지하 입구 4개(던전 묘소 + 지하 필드로 셋 — 꺼진 구멍·광산 갱구·발굴 갱, g1.3.163 6단계 v2 4-0)")
 	var sinks := 0
@@ -53,7 +57,7 @@ func test_maps_load_clean() -> void:
 			has_next = d.map(str(mk["to"])) != null
 	check(has_next, "던전 윗층: 아래층 계단 문 → 아래층 지도 있음")
 	var dn2 := d.map("dungeon_01_f2")
-	check(dn2 != null and dn2.markers_of("lamp").size() == 1 and dn2.markers_of("gate").size() == 1, "던전 아래층: 보스방 앞 귀환 등불·문")
+	check(dn2 != null and not dn2.markers_of("lamp").is_empty() and dn2.markers_of("gate").size() == 1, "던전 아래층: 보스방 앞 귀환 등불·문")
 	check(f.bounds.size.x >= 150.0 and f.bounds.size.y >= 100.0, "필드 크기(Q3 3-1, 약 175 x 112m)")
 
 

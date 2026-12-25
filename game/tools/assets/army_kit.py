@@ -71,10 +71,32 @@ class Piece:
                 f = self.bm.faces.new((g[i][j], g[i + 1][j], g[i + 1][j + 1], g[i][j + 1]))
                 f.material_index, f.smooth = k, True
 
+    def _outward(self, skip):
+        """덩이마다 부피를 재어 안팎이 뒤집힌 것을 바로 돌린다(울퉁불퉁한 덩이는 recalc가 뒤집어 게임에서 속이 보였다)."""
+        seen = set()
+        for f0 in self.bm.faces:
+            if f0 in seen or f0.material_index in skip:
+                continue
+            isle, stack = [], [f0]
+            seen.add(f0)
+            while stack:
+                f = stack.pop()
+                isle.append(f)
+                for e in f.edges:
+                    for g in e.link_faces:
+                        if g not in seen:
+                            seen.add(g)
+                            stack.append(g)
+            c = isle[0].verts[0].co
+            vol = sum((f.verts[0].co - c).dot((f.verts[i].co - c).cross(f.verts[i + 1].co - c)) for f in isle for i in range(1, len(f.verts) - 1))
+            if vol < 0:
+                bmesh.ops.reverse_faces(self.bm, faces=isle)
+
     def save(self, name, both=()):
         """both = 앞뒤로 다 보여야 하는 천(뒷면을 한 겹 더 붙인다)"""
         ks = {self.mats.index(m) for m in both if m in self.mats}
         bmesh.ops.recalc_face_normals(self.bm, faces=[f for f in self.bm.faces if f.material_index not in ks])
+        self._outward(ks)
         back = [f for f in self.bm.faces if f.material_index in ks]
         if back:
             d = bmesh.ops.duplicate(self.bm, geom=back)["geom"]
