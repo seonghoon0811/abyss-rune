@@ -47,6 +47,7 @@ func _reach(w: World, to: Vector2, near := 2.4) -> bool:
 ## 있는 사람·물건·표식에 모두 걸어갈 수 있나(부탁을 풀기 전과 푼 뒤 · 옮겨 다니는 자리마다).
 func test_everyone_reachable() -> void:
 	for id: String in ["ash_01", "ash_02", "ash_03", "ash_05", "ash_06", "ash_07", "under_01"]:
+		World.release_made()   # 앞 지도를 놓는다(메모리)
 		var w := _world(id)
 		for step in 2:
 			for it in w.inter.items:
@@ -134,6 +135,7 @@ func test_every_condition_has_a_source() -> void:
 	var made := {"fading_gone": true, Prologue.DONE: true}   # 프롤로그는 이야기 규칙(Prologue.finish)이 켠다
 	for q: String in d.quests["quests"]:   # 이야기 퀘스트와 그 단계(Quests가 켠다)
 		made[q] = true
+		made["later:" + q] = true   # 끝낸 메인도 야영지에 다녀오면 켜진다
 		for i in (d.quests["quests"][q]["steps"] as Array).size():
 			made["%s.%d" % [q, i + 1]] = true
 	for sid: String in d.quests["scenes"]:   # 들은 이야기가 켜는 조건
@@ -149,7 +151,15 @@ func test_every_condition_has_a_source() -> void:
 		made["settled:" + g] = true
 		if str(d.settlements["wanderers"][g]["task"]) in ["pack", "named", "lamp"]:
 			made["w_" + g] = true
+	var maps := {}   # 거점이 있는 장과 이야기가 지나는 장(빛 숲처럼 거점 없는 장의 싸움도 조건을 켠다)
 	for id: String in d.settlements["maps"]:
+		maps[id] = true
+	for sid: String in d.quests["scenes"]:
+		maps[str(d.quests["scenes"][sid]["map"])] = true
+	for q: String in d.quests["quests"]:
+		for st: Dictionary in d.quests["quests"][q]["steps"]:
+			maps[str(st["map"])] = true
+	for id: String in maps:
 		for mk in d.map(id).markers:
 			if str(mk.get("flag", "")) != "" and str(mk["type"]) != "settle":
 				made[str(mk["flag"])] = true
@@ -180,6 +190,7 @@ func test_wanderers_rotate_and_settle() -> void:
 	var seen := {}
 	var spots := {}
 	for id: String in ["ash_01", "ash_02", "ash_06", "ash_03"]:   # 떠돌이는 저마다 제 땅이 있는 장에
+		World.release_made()
 		_wander(_world(id), seen, spots)
 	check(seen.size() == 5, "들판 떠돌이 다섯이 다 나옴: %s" % str(seen.keys()))
 	check(spots.size() == 3, "상단이 세 자리를 돎")

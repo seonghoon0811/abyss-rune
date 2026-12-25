@@ -20,6 +20,7 @@ const LOOKS := {
 	"remains": [["ash_lying_a", 0.0, 0.3, 0.3, 0.0, 0.0], ["traveler_pack", 0.95, 0.55, 0.42, 70.0, 0.0]],
 	"remains_kneel": [["ash_kneel", 0.0, 0.0, 1.05, 0.0, 0.0], ["traveler_pack", 0.75, 0.4, 0.4, 40.0, 0.0]],
 	"remains_crystal": [["ash_kneel", 0.0, 0.0, 1.05, 0.0, 0.0], ["crystal_cluster_b", 0.5, -0.3, 0.9, 10.0, 0.0]],
+	"clapper": [["nm_h_weight", 0.0, 0.0, 0.42, 25.0, 0.0]],   # 떼어 온 종추
 	"stele": [["rune_stone", 0.0, 0.0, 1.95, 0.0, 0.0]],
 	"stele_awaken": [["rune_stone_awaken", 0.0, 0.0, 1.95, 0.0, 0.0]],   # 비석마다 새긴 룬이 다르다(g1.3.675, stele_kit.py)
 	"stele_bladewind": [["rune_stone_bladewind", 0.0, 0.0, 1.95, 0.0, 0.0]],
@@ -40,6 +41,7 @@ const LOOKS := {
 	"rubble_mine": [["ore_pile", 0.0, 0.0, 0.95, 0.0, 0.0], ["mine_support", 0.0, -0.4, 1.4, 75.0, 0.0], ["rubble_a", 0.8, 0.35, 0.55, 20.0, 0.0]],
 	"rubble_rift": [["crystal_cluster_a", 0.0, -0.2, 1.3, 0.0, 0.0], ["crystal_cluster_b", 0.7, 0.3, 0.8, 40.0, 0.0],
 		["rubble_a", -0.6, 0.4, 0.55, 60.0, 0.0], ["crystal_cluster_b", -0.8, -0.3, 0.6, -30.0, 0.0]],
+	"post": [["cn_anchor", 0.0, 0.0, 1.5, 0.0, 0.0]],   # 사람을 묶어 둔 사슬 말뚝(장부의 방)
 	"cage": [["cage", 0.0, 0.0, 2.0, 0.0, 0.0]],
 	"moss": [["glow_shrooms", 0.0, 0.0, 0.34, 0.0, 0.0], ["glow_shrooms", 0.55, 0.3, 0.22, 120.0, 0.0]],
 	"reliquary": [["ab_reliquary", 0.0, 0.0, 2.2, 0.0, 0.0]],   # 오르엔의 등짐(g1.3.200)
@@ -69,8 +71,8 @@ static func key_of(it: Dictionary, map: MapDef) -> String:
 	match what:
 		"bell", "horn":
 			return what
-		"door", "beacon":
-			return "none"   # 문은 HallView, 큰 등불은 소품이 그린다(여기는 이름표·집기만)
+		"door", "beacon", "cover":
+			return "none"   # 문은 HallView, 큰 등불과 덮을 결정은 소품이 그린다(여기는 이름표·집기만)
 		"cache", "altar", "vault":
 			return look
 		"remains":
@@ -82,9 +84,13 @@ static func key_of(it: Dictionary, map: MapDef) -> String:
 				return look
 			return {"crypt": "stele_menhir", "vault": "stele_ledger", "rift": "stele_menhir"}.get(map.theme, STELES[(map.id + str(it.get("id", ""))).hash() % STELES.size()])
 		"rubble":
+			if look == "none":
+				return "none"   # 부술 것을 소품이 그린다(잠재우는 룬)
 			if map.theme == "rift":
 				return "rubble_rift"
 			return "rubble_mine" if map.theme == "mine" or look == "mine" else "rubble"
+		"post":
+			return "post"
 		"cage":
 			return "cage"
 		"herb":

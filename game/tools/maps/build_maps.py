@@ -16,6 +16,17 @@ import ash_rest
 import field_index
 import chain_maps
 import forest_maps
+import forest_story
+import chain_story
+import gate_story
+import hama_story
+import cathedral_story
+import hama_favors
+import cog_story
+import rift_story
+import seal_story
+import hut_story
+import glim_story
 import ash_west
 import field_between
 import bulwark_maps
@@ -2081,16 +2092,22 @@ def _move_named(maps):
             by[to]['markers'].append({**k, 'at': [float(at[0]), float(at[1])]})
 
 
+def tell(maps):
+    """이야기의 사람·표식·물건을 더한다(지도마다 한 번만)."""
+    for story in (forest_story, chain_story, gate_story, hama_story, cathedral_story, hama_favors, glim_story, cog_story, rift_story, seal_story, hut_story):
+        story.add(maps)
+
+
 def main():
     settle_maps.B = field_between.B = sys.modules[__name__]
     maps = [field_01(), under_01(), *crypt_maps.build(sys.modules[__name__]), *deep_maps.build(sys.modules[__name__]), *minster_maps.build(sys.modules[__name__]), *outer_maps.build(sys.modules[__name__]), *realm_maps.build(sys.modules[__name__]), *last_maps.build(sys.modules[__name__]), *rift_more.build(sys.modules[__name__]), test_open(), *ash_rest.build(sys.modules[__name__]), *forest_maps.LAND.build('forest_maps'), *chain_maps.LAND.build('chain_maps'), *heama_maps.LAND.build('heama_maps'), *glim_maps.LAND.build('glim_maps'), *cog_maps.LAND.build('cog_maps'), spring_maps.build(sys.modules[__name__])] + abbey_maps.build(sys.modules[__name__]) + bulwark_maps.build(sys.modules[__name__]) + hold_maps.build(sys.modules[__name__])
-    for m in maps:
-        grow.grow(m, maps)
+    told = grow.grow_all(maps, tell)
     for m in maps:
         scenery.fill(m, prop)
         debris.vary(m)
         fit_rocks(m)
     _move_named(maps)
+    tell([m for m in maps if m['id'] not in told])
     field_index.join(maps)
     os.makedirs(OUT, exist_ok=True)
     for m in maps:

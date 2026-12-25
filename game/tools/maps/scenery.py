@@ -15,6 +15,14 @@ GAP = 2.4                                       # 어디든 이만큼(m)은 지�
 KEEP = {'exit': 9.0, 'rest': 7.0, 'lamp': 5.0, 'gate': 6.0, 'horde': 6.0, 'reward': 6.0, 'npc': 4.0}    # 표식마다 비워 두는 거리
 
 
+
+def berth(k):
+    """표식 둘레에 비워 두는 거리. 보스와 이름 있는 적은 싸울 자리가 있어야 한다."""
+    if k.get('reward') == 'boss' or any(b[1] == 'named' for b in k.get('mobs', []) if len(b) > 1):
+        return 13.0
+    return KEEP.get(k['type'], 3.0)
+
+
 # ---------------------------------------------------------------- 묶음: (모델, 화면 오른쪽 m, 화면 아래 m, 돌림, 너비 또는 None)
 def _rows(model, nx, ny, dx, dy, deg=0, w=None, mark=None):
     out = []
@@ -269,7 +277,7 @@ def fill(m, prop):
     areas = {a['id']: shape(a) for a in m['areas']}
     solid = [shape(b) for b in m['blocks']] + [Point(p['at']).buffer(max(p.get('r', 0.0), p.get('w', 1.6) * .42)) for p in m['props']]
     walk = unary_union(list(areas.values())).buffer(.05)
-    keep = [Point(k['at']).buffer(KEEP.get(k['type'], 3.0)) for k in m['markers']]
+    keep = [Point(k['at']).buffer(berth(k)) for k in m['markers']]
     keep += [Point(k['arrive']).buffer(9.0) for k in m['markers'] if 'arrive' in k and k.get('to') == m['id']] + [Point(m['spawn']).buffer(11.0)]
     keep += [Point(v[:2]).buffer(2.4) for r in m.get('bells', {}).get('rooms', []) for v in r['coffins']] + [Point(w['at']).buffer(3.0) for r in m.get('bells', {}).get('rooms', []) for w in r['waves'] if w.get('at')]
     law = m.get('law', {})

@@ -5,6 +5,7 @@
   chain_hound  사슬 사냥개: 떡 벌어진 가슴, 짧고 넓은 턱, 가시 목줄과 끊긴 사슬
   beast_alpha  밤짐승 우두머리: 솟은 어깨, 뒤로 누운 뿔, 뼈 가시 갈기, 바닥까지 드리운 털
   beast_*      이름 있는 짐승 아홉(g1.3.481·604): 바르크·외귀·갈대·벼랑·굴·재·소금·사슴·멧돼지
+  beast_root·cub  샘굴의 어미와 새끼(보스 「뿌리의 어미 짐승」)
   rift_beast   뒤틀린 밤짐승: 한쪽 앞다리와 어깨를 뚫고 나온 자주 결정, 귀까지 찢어진 입
 
 비율은 점박이하이에나(앞몸 > 뒷몸, 목과 어깨 근육, 목덜미 갈기 7~8cm)와 늑대에서 가져왔다.
@@ -23,7 +24,7 @@ import sys
 import bpy
 import bmesh
 import numpy as np
-from mathutils import Matrix, Vector
+from mathutils import noise, Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import beast_variants as V  # noqa: E402
@@ -95,6 +96,23 @@ SPEC = {
     "beast_boar": {"ribs": (1.36, 1.24), "hump": 2.3, "tuck": 0.03, "neck": 1.8, "leg": 0.86, "haunch": 0.84, "snout": (1.02, 1.34), "jaw": 0.03, "ear": 0.13,
                    "tail": (1.15, 0.45), "gaunt": 0.0, "hide": ((0.050, 0.040, 0.033), (0.090, 0.072, 0.058), (0.135, 0.105, 0.085), (0.105, 0.076, 0.066)),
                    "fur": ((0.03, 0.023, 0.018), (0.165, 0.128, 0.095)), "tufts": (1300, 0.13), "mane": 0.33, "hoof": True, "warp": (0.10, -0.20)},
+    # ── 샘굴의 어미와 새끼(보스 뿌리의 어미 짐승) ──
+    # 어미: 곰보다 무거운 젖은 흙빛 몸. 등에 뿌리가 뿌리내리고 이끼가 배까지 늘어진다. 목에 굴레가 파먹은 자국
+    "beast_root": {"ribs": (1.56, 1.4), "hump": 1.85, "tuck": -0.12, "neck": 1.66, "leg": 1.66, "haunch": 1.36, "snout": (0.92, 1.56), "jaw": 0.06, "ear": 0.09,
+                   "tail": (0.82, 1.2), "gaunt": 0.0, "hide": ((0.060, 0.046, 0.034), (0.112, 0.086, 0.062), (0.165, 0.130, 0.096), (0.070, 0.056, 0.044)),
+                   "fur": ((0.040, 0.032, 0.022), (0.170, 0.138, 0.092)), "tufts": (1700, 0.17), "mane": 0.0, "droop": True, "claw": 1.7, "tris": 9000},
+    # 새끼: 다리가 짧고 배가 둥근 솜털 몸. 등에 이끼가 막 돋았다
+    "beast_cub": {"ribs": (1.42, 1.22), "hump": 0.35, "tuck": -0.08, "neck": 1.34, "leg": 1.36, "haunch": 1.3, "snout": (0.6, 1.3), "jaw": 0.015, "ear": 0.15,
+                  "tail": (0.8, 1.0), "gaunt": 0.0, "hide": ((0.110, 0.086, 0.062), (0.180, 0.142, 0.102), (0.250, 0.205, 0.155), (0.075, 0.060, 0.048)),
+                  "fur": ((0.080, 0.062, 0.043), (0.290, 0.235, 0.165)), "tufts": (1100, 0.1), "mane": 0.0, "claw": 0.5, "tris": 4200},
+    # 굴레 쓴 짐승: 이벤이 재워 부리는 숲 늑대. 오래 굶어 갈비가 드러난 이끼빛 몸에 주둥이·이마·목을 죄는 가죽 굴레, 이마 쇠에 박힌 룬
+    "beast_bridle": {"ribs": (0.9, 1.0), "hump": 0.8, "tuck": 0.12, "neck": 1.02, "leg": 0.94, "haunch": 0.88, "snout": (1.1, 1.0), "jaw": 0.0, "ear": 0.15,
+                     "tail": (1.2, 0.85), "gaunt": 0.85, "hide": ((0.082, 0.088, 0.066), (0.150, 0.150, 0.118), (0.225, 0.215, 0.175), (0.060, 0.058, 0.046)),
+                     "fur": ((0.055, 0.060, 0.044), (0.225, 0.230, 0.178)), "tufts": (760, 0.12), "mane": 0.16},
+    # 뿔에 불이 든 사슴(부탁 「안 밝은 날」): 결정 둘레 이끼만 먹고 산 큰 사슴. 굽 있는 가는 다리, 송곳니 없는 긴 얼굴, 갈래마다 결정이 자란 뿔
+    "beast_stag": {"ribs": (1.06, 1.12), "hump": 0.75, "tuck": 0.1, "neck": 1.16, "leg": 0.7, "haunch": 1.06, "snout": (1.02, 0.86), "jaw": 0.0, "ear": 0.2,
+                   "tail": (0.84, 0.9), "gaunt": 0.45, "hide": ((0.060, 0.046, 0.034), (0.112, 0.084, 0.060), (0.215, 0.180, 0.138), (0.038, 0.031, 0.027)),
+                   "fur": ((0.040, 0.030, 0.021), (0.170, 0.128, 0.088)), "tufts": (900, 0.085), "mane": 0.13, "cloven": True, "tris": 6600},
 }
 
 
@@ -218,6 +236,10 @@ def flesh(name: str, s: dict) -> Flesh:
         f.rod(f"back_leg_ankle_{sd}", (x * 0.161, 0.795, 0.34), (x * 0.16, 0.75, 0.1), 0.031 * lg, 0.029 * lg, 0.025)
         for leg, y, gg in (("front", -0.45, g), ("back", 0.7, lg)):
             f.ball(f"{leg}_leg_foot_{sd}", (x * 0.152, y, 0.045), (0.056 * gg, 0.07 * gg, 0.044), 0.025)
+            if s.get("cloven"):   # 둘로 갈라진 굽
+                for i in (-1, 1):
+                    f.rod(f"{leg}_leg_foot_{sd}", (x * 0.152 + i * 0.02, y + 0.01, 0.075), (x * 0.152 + i * 0.027, y - 0.075, 0.028), 0.03, 0.026, 0.008)
+                continue
             for i in () if s.get("hoof") else (-1.5, -0.5, 0.5, 1.5):
                 f.rod(f"{leg}_leg_foot_{sd}", (x * 0.152 + i * 0.02 * gg, y - 0.03, 0.045), (x * 0.152 + i * 0.031 * gg, y - (0.115 if abs(i) < 1 else 0.09) * gg, 0.026), 0.021 * gg, 0.017 * gg, 0.012)
     # 목: 어깨에서 굵게 나와 뒤통수로
@@ -434,6 +456,8 @@ def _tail_z(y: float) -> float:
 
 def bones(name: str, s: dict, arm) -> None:
     """이빨·발톱(뼈 재질). 위 송곳니 둘, 아래 송곳니 둘, 그 뒤 잔니."""
+    if s.get("hoof"):
+        return
     rng = random.Random(8)
     ln, th = s["snout"]
     tip = -1.12 - 0.31 * ln
@@ -545,8 +569,8 @@ def wear_chain_hound(s: dict, f: Flesh, arm) -> None:
     V._skinned("Chain_Harness", bm, ["beast_leather", "beast_iron"], arm, "spine_2")
 
 
-def _horn(bm, pts: list, r0: float) -> None:
-    """굽은 뿔: 점을 따라 가늘어지는 여섯모 관, 마디 주름."""
+def _horn(bm, pts: list, r0: float, sides: int = 7) -> None:
+    """굽은 뿔: 점을 따라 가늘어지는 관, 마디 주름."""
     rows = []
     for i, p in enumerate(pts):
         t = i / (len(pts) - 1)
@@ -554,10 +578,10 @@ def _horn(bm, pts: list, r0: float) -> None:
         u = d.cross(Vector((0.3, 0.2, 1))).normalized()
         w = d.cross(u)
         r = r0 * (1 - t) ** 0.8 * (1.12 if i % 2 else 0.94) + 0.002
-        rows.append([bm.verts.new(p + (u * math.cos(a) + w * math.sin(a)) * r) for a in (math.tau * k / 7 for k in range(7))])
+        rows.append([bm.verts.new(p + (u * math.cos(a) + w * math.sin(a)) * r) for a in (math.tau * k / sides for k in range(sides))])
     for a, b in zip(rows, rows[1:]):
-        for k in range(7):
-            bm.faces.new((a[k], a[(k + 1) % 7], b[(k + 1) % 7], b[k]))
+        for k in range(sides):
+            bm.faces.new((a[k], a[(k + 1) % sides], b[(k + 1) % sides], b[k]))
     bm.faces.new(rows[0][::-1])
     bm.faces.new(rows[-1])
 
@@ -788,7 +812,201 @@ def wear_beast_boar(s: dict, f: Flesh, arm) -> None:
     V._skinned("Boar_Share", bm, ["beast_iron"], arm, "spine_3")
 
 
-WEAR = {"beast_deer": wear_beast_deer, "beast_boar": wear_beast_boar, "beast_barq": wear_beast_barq, "beast_reed": wear_beast_reed, "beast_cliff": wear_beast_cliff, "beast_cinder": wear_beast_cinder, "beast_salt": wear_beast_salt, "crystal_predator": wear_crystal_predator, "chain_hound": wear_chain_hound, "beast_alpha": wear_beast_alpha, "rift_beast": wear_rift_beast}
+def _moss(label: str, bone: str, f: Flesh, arm, spots: list, ln: float, rng) -> None:
+    """살 위에 덮인 이끼: 짧고 촘촘한 풀빛 다발. spots = [(x, y, 퍼진 반지름, 다발 수)]"""
+    bm, col = bmesh.new(), {}
+    for x0, y0, r, n in spots:
+        for _ in range(n):
+            a, d = rng.uniform(0, math.tau), r * math.sqrt(rng.random())
+            x, y = x0 + math.cos(a) * d, y0 + math.sin(a) * d
+            z = np.arange(0.5, 1.75, 0.01)
+            hit = z[f.field(np.stack([np.full_like(z, x), np.full_like(z, y), z], -1)) < 0]
+            if not len(hit):
+                continue
+            up = Vector((x * 2.4, 0.1, 1.0)).normalized()
+            flow = Vector((x * 5 + rng.uniform(-0.4, 0.4), rng.uniform(-0.2, 0.8), -0.75))
+            flow = (flow - up * flow.dot(up)).normalized()
+            h = ln * rng.uniform(0.6, 1.4)
+            k = rng.uniform(0.65, 1.3)
+            _tuft(bm, col, None, Vector((x, y, float(hit.max()) - 0.012)), flow, up, h, h * 0.16, rng.uniform(0.2, 0.7),
+                  (0.030 * k, 0.040 * k, 0.014 * k), (0.115 * k, 0.150 * k, 0.045 * k))
+    bm.verts.index_update()
+    cols = [col[v] for v in bm.verts]
+    V._skinned(label, bm, ["beast_tuft"], arm, bone)
+    o = bpy.data.objects[label]
+    o.data.materials[0].use_backface_culling = False
+    _paint(o, cols)
+
+
+SPINE = (("spine_4", -0.7), ("spine_3", -0.42), ("spine_2", -0.12), ("spine_1", 0.18), ("hips", 0.48))
+
+
+def _bark(o, col) -> None:
+    """뿌리 껍질: 각지지 않게 이어 칠하고, 길게 번지는 얼룩만 남긴다."""
+    for p in o.data.polygons:
+        p.use_smooth = True
+    ks = [0.88 + 0.34 * noise.noise(v.co * 7.0) + 0.14 * noise.noise(v.co * 23.0) for v in o.data.vertices]
+    _paint(o, np.array([[c * k for c in col] for k in ks]))
+
+
+def wear_beast_root(s: dict, f: Flesh, arm) -> None:
+    """등을 뚫고 자란 뿌리 줄기와 그 사이를 메운 이끼, 목을 한 바퀴 돈 굴레 자국."""
+    rng = random.Random(53)
+    for bn, y in SPINE:
+        _moss(f"Root_Moss_{bn}", bn, f, arm, [(0.0, y, 0.24, 90), (0.2, y, 0.17, 44), (-0.2, y, 0.17, 44)], 0.13, rng)
+        bm = bmesh.new()
+        z = _top(f, y)
+        for k in range(5 if bn in ("spine_4", "spine_3") else 4):
+            x = (-1 if k % 2 else 1) * rng.uniform(0.03, 0.2)
+            up = rng.uniform(0.16, 0.36) * (1.35 if bn in ("spine_4", "spine_3") else 0.85)
+            back = rng.uniform(0.1, 0.36)
+            side = math.copysign(rng.uniform(0.12, 0.34), x)
+            q = Vector((x, y + rng.uniform(-0.12, 0.12), z - 0.09 - abs(x) * 0.3))
+            wob = rng.uniform(0, 6)
+            # 살에서 솟았다 휘어 다시 옆구리로 내려가는 뿌리
+            pts = [q + Vector((side * t + 0.022 * math.sin(wob + t * 9), back * t + 0.03 * math.sin(wob + t * 7), up * math.sin(t * 2.5) - 0.12 * t * t)) for t in (i / 10 for i in range(11))]
+            _horn(bm, pts, rng.uniform(0.028, 0.052), 9)
+            m = pts[5]
+            _horn(bm, [m + Vector((side * 0.5 * t, back * 0.4 * t, 0.16 * t + 0.02 * math.sin(wob + t * 8))) for t in (i / 5 for i in range(6))], 0.018)
+        V._skinned(f"Root_{bn}", bm, ["beast_tuft"], arm, bn)
+        o = bpy.data.objects[f"Root_{bn}"]
+        _bark(o, (0.150, 0.112, 0.076))
+    # 이마에서 뒤로 넘어간 뿌리 뿔(양쪽 길이가 다르다)
+    for sd, x in _sides():
+        bm = bmesh.new()
+        n = 1.0 if x > 0 else 0.72
+        pts = [Vector((x * (0.07 + 0.25 * t * n), -1.02 + 0.42 * t * n + 0.03 * math.sin(t * 9), 1.4 + 0.30 * math.sin(t * 2.0) * n)) for t in (i / 22 for i in range(23))]
+        _horn(bm, pts, 0.05, 12)
+        for i, h in ((8, 0.2), (14, 0.15)):
+            _horn(bm, [pts[i] + Vector((x * 0.1 * t, -0.35 * h * t * t, h * t)) for t in (j / 7 for j in range(8))], 0.026, 9)
+        V._skinned(f"Root_Horn_{sd}", bm, ["beast_tuft"], arm, "head")
+        o = bpy.data.objects[f"Root_Horn_{sd}"]
+        _bark(o, (0.165, 0.126, 0.088))
+    # 굴레가 파먹은 자리: 털이 벗겨진 살 띠
+    bm = bmesh.new()
+    _band(bm, f, -0.86, 0.045, 0.012)
+    V._skinned("Root_Scar", bm, ["beast_tuft"], arm, "spine_5")
+    o = bpy.data.objects["Root_Scar"]
+    _paint(o, np.array([[0.105 * k, 0.042 * k, 0.032 * k] for k in (0.7 + 0.5 * rng.random() for _ in o.data.vertices)]))
+
+
+def wear_beast_cub(s: dict, f: Flesh, arm) -> None:
+    rng = random.Random(59)
+    for bn, y in SPINE[1:4]:
+        _moss(f"Cub_Moss_{bn}", bn, f, arm, [(0.0, y, 0.15, 34)], 0.09, rng)
+
+
+def _strap(bm, f: Flesh, a: Vector, n: Vector, w: float, thick: float, seg: int = 18, mat: int = 0) -> None:
+    """a를 지나 n에 수직인 면으로 살 둘레를 감는 가죽끈(머리 굴레처럼 비스듬한 띠)."""
+    n = n.normalized()
+    u = n.cross(Vector((1, 0, 0))).normalized()
+    v = Vector((1, 0, 0))
+    rows = [[], [], [], []]
+    far = np.arange(0.01, 0.4, 0.003)
+    for k in range(seg):
+        t = math.tau * k / seg
+        d = u * math.cos(t) + v * math.sin(t)
+        for i, off in enumerate((-w / 2, w / 2)):
+            o = a + n * off
+            out = far[f.field(np.array(o) + far[:, None] * np.array(d)) > 0]
+            r = float(out.min()) if len(out) else 0.12
+            rows[i].append(bm.verts.new(o + d * (r - 0.004)))
+            rows[3 - i].append(bm.verts.new(o + d * (r + thick)))
+    for ra, rb in zip(rows, rows[1:] + rows[:1]):
+        for k in range(seg):
+            bm.faces.new((ra[k], ra[(k + 1) % seg], rb[(k + 1) % seg], rb[k])).material_index = mat
+
+
+def _crown(f: Flesh, y: float, z0: float) -> float:
+    """살 속 높이 z0에서 위로 올라가 처음 살을 벗어나는 높이."""
+    z = z0 + np.arange(0.0, 0.4, 0.003)
+    d = f.field(np.stack([np.zeros_like(z), np.full_like(z, y), z], -1))
+    return float(z[d > 0].min())
+
+
+def wear_beast_bridle(s: dict, f: Flesh, arm) -> None:
+    """도브가 만든 머리 굴레(주둥이 띠·이마 띠·턱 밑 끈)와 목띠. 이마 쇠에 이벤이 룬을 박았다."""
+    bm = bmesh.new()
+    _strap(bm, f, Vector((0, -1.29, 1.20)), Vector((0, -1, -0.1)), 0.05, 0.012)      # 주둥이 띠
+    _strap(bm, f, Vector((0, -0.95, 1.25)), Vector((0, -0.95, 0.3)), 0.05, 0.012)    # 귀 뒤 띠
+    for x in (1, -1):                                                                 # 볼 끈: 두 띠를 잇는다
+        rows = []
+        for i in range(8):
+            t = i / 7
+            y, z = -1.29 + 0.35 * t, 1.215 + 0.045 * t
+            for off in (-0.02, 0.02):
+                o = np.array((0.0, y, z + off))
+                far = np.arange(0.01, 0.4, 0.003)
+                out = far[f.field(o + far[:, None] * np.array((x, 0.0, 0.0))) > 0]
+                r = float(out.min()) if len(out) else 0.08
+                rows += [bm.verts.new((x * (r - 0.004), y, z + off)), bm.verts.new((x * (r + 0.011), y, z + off))]
+        for i in range(7):
+            q = [rows[i * 4 + k] for k in (0, 1, 3, 2)]
+            n = [rows[i * 4 + 4 + k] for k in (0, 1, 3, 2)]
+            for k in range(4):
+                bm.faces.new((q[k], q[(k + 1) % 4], n[(k + 1) % 4], n[k]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    V._skinned("Bridle_Head", bm, ["beast_tuft"], arm, "head")      # 털과 같은 재질에 가죽 빛만 칠한다(그리는 조각을 늘리지 않게)
+    o = bpy.data.objects["Bridle_Head"]
+    _paint(o, np.array([[0.040, 0.022, 0.013]] * len(o.data.vertices)))
+    bm = bmesh.new()
+    _strap(bm, f, Vector((0, -0.84, 1.19)), Vector((0, -0.9, 0.42)), 0.075, 0.018, 22)   # 목띠
+    F._box(bm, Vector((0, -0.8, _crown(f, -0.8, 1.17) + 0.014)), Vector((0.08, 0.09, 0.03)), Matrix.Rotation(-0.42, 3, "X"), 0, 0.006)
+    V._skinned("Bridle_Collar", bm, ["beast_tuft"], arm, "spine_5")
+    o = bpy.data.objects["Bridle_Collar"]
+    _paint(o, np.array([[0.040, 0.022, 0.013]] * len(o.data.vertices)))
+    # 이마 쇠: 가운데에 룬 결정이 박혀 있다
+    bm = bmesh.new()
+    y = -1.09
+    z = _crown(f, y, 1.3)
+    F._box(bm, Vector((0, y, z - 0.004)), Vector((0.09, 0.12, 0.03)), Matrix.Rotation(0.42, 3, "X"), 0, 0.008)
+    V._skinned("Bridle_Plate", bm, ["beast_iron"], arm, "head")
+
+
+def wear_beast_stag(s: dict, f: Flesh, arm) -> None:
+    """갈래마다 결정이 자란 큰 뿔(왼뿔은 두 갈래가 부러졌다), 목 밑에 늘어진 털, 등과 뿔에 붙은 이끼."""
+    rng = random.Random(71)
+    for sd, x in _sides():
+        beam, ice = bmesh.new(), bmesh.new()
+        # 줄기: 옆 뒤로 벌어졌다가 위 앞으로 휘어 올라간다
+        def at(t: float) -> Vector:
+            return Vector((x * (0.05 + 0.62 * math.sin(t * 1.75)), -1.0 + 0.44 * math.sin(t * 2.7) - 0.16 * t * t, 1.41 + 0.98 * t ** 1.15))
+        pts = [at(i / 20) for i in range(21)]
+        _horn(beam, pts, 0.052, 10)
+        for i, h, out, fore in ((2, 0.34, 0.25, -1.0), (6, 0.36, 0.5, -0.85), (10, 0.42, 0.75, -0.5), (13, 0.38, 0.35, 0.35), (16, 0.32, 0.9, -0.2)):
+            broke = x > 0 and i in (6, 13)
+            h *= 0.4 if broke else 1.0
+            d = Vector((x * out, fore, 0.35))
+            tine = [pts[i] + d * h * t * 0.75 + Vector((0, 0, h * 0.8 * t * t)) for t in (j / 7 for j in range(8))]
+            _horn(beam, tine, 0.03, 8)
+            if not broke:
+                for k in range(3):
+                    G._shard(ice, tine[5] + Vector((rng.uniform(-0.02, 0.02), rng.uniform(-0.02, 0.02), 0.01 * k)), rng.uniform(0.10, 0.19), rng.uniform(0.016, 0.024),
+                             (tine[7] - tine[4]).normalized() + Vector((rng.uniform(-0.6, 0.6), rng.uniform(-0.6, 0.6), rng.uniform(-0.1, 0.5))), rng)
+        for i in range(4, 20):   # 줄기를 따라 돋은 잔 결정
+            for _ in range(2 if i > 9 else 1):
+                G._shard(ice, pts[i], rng.uniform(0.06, 0.15), rng.uniform(0.012, 0.02), Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(0.0, 1))).normalized(), rng)
+        V._skinned(f"Stag_Antler_{sd}", beam, ["beast_tuft"], arm, "head")
+        _bark(bpy.data.objects[f"Stag_Antler_{sd}"], (0.085, 0.068, 0.050))
+        V._skinned(f"Stag_Ice_{sd}", ice, ["crystal_glade"], arm, "head")
+    # 목 밑과 가슴에 늘어진 긴 털
+    bm, col = bmesh.new(), {}
+    root, tip = s["fur"]
+    for i in range(170):
+        t = rng.random()
+        y = -0.94 + 0.42 * t
+        x = rng.uniform(-0.09, 0.09)
+        z = float(np.interp(y, (-0.94, -0.8, -0.6, -0.5), (1.13, 1.04, 0.86, 0.76))) + abs(x) * 0.6
+        h = rng.uniform(0.13, 0.25)
+        _tuft(bm, col, None, Vector((x, y, z + 0.03)), Vector((x * 1.5, 0.25, -1.0)).normalized(), Vector((x * 4, -1.0, 0.1)).normalized(), h, h * 0.13, rng.uniform(0.0, 0.25), root, [c * 1.15 for c in tip])
+    cols = [col[v] for v in bm.verts]
+    V._skinned("Stag_Beard", bm, ["beast_tuft"], arm, "spine_4")
+    _paint(bpy.data.objects["Stag_Beard"], cols)
+    for bn, y in SPINE[:3]:
+        _moss(f"Stag_Moss_{bn}", bn, f, arm, [(rng.uniform(-0.05, 0.05), y, 0.15, 34)], 0.08, rng)
+
+
+WEAR = {"beast_deer": wear_beast_deer, "beast_boar": wear_beast_boar, "beast_stag": wear_beast_stag, "beast_bridle": wear_beast_bridle, "beast_root": wear_beast_root, "beast_cub": wear_beast_cub, "beast_barq": wear_beast_barq, "beast_reed": wear_beast_reed, "beast_cliff": wear_beast_cliff, "beast_cinder": wear_beast_cinder, "beast_salt": wear_beast_salt, "crystal_predator": wear_crystal_predator, "chain_hound": wear_chain_hound, "beast_alpha": wear_beast_alpha, "rift_beast": wear_rift_beast}
 
 
 def build(src: str, out_dir: str, name: str) -> None:

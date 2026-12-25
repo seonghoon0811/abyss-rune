@@ -3016,6 +3016,41 @@
    ],
    "r": 2.8,
    "name": "아래 마당"
+  },
+  {
+   "id": "c01_letter",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    48.9,
+    16.0
+   ],
+   "yaw": 45,
+   "name": "수비장의 책상",
+   "title": "부치지 못한 편지",
+   "text": "「셋째 성주가 여섯째 수비장께. 사흘 치만 빌려 주시오. 그것이면 고개를 넘소. 아이가 사백이오.」 뒷장에 다른 글씨로 「보낼 것. 상자 하나.」 옆에 날짜를 네 번 고쳐 썼다가 모두 그었다.",
+   "look": "none",
+   "flag": "c01_letter",
+   "after": "c01_ask",
+   "block": 0,
+   "wide": 0.8
+  },
+  {
+   "id": "c01_box",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    51.4,
+    18.6
+   ],
+   "yaw": 45,
+   "name": "봉한 상자",
+   "title": "셋째로 보낼 상자",
+   "text": "봉한 데가 그대로다. 뚜껑에 「셋째로」라고 적혀 있고 먼지가 두껍게 앉았다. 들어 보면 안에서 룬이 부딪친다.",
+   "look": "raider_crate",
+   "flag": "c01_box",
+   "after": "c01_letter",
+   "verb": "챙기기"
   }
  ],
  "zones": [
@@ -5759,6 +5794,15 @@
    "h": 2.6,
    "lit": false,
    "id": "lamp_last"
+  },
+  {
+   "m": "em_table",
+   "at": [
+    50.2,
+    16.4
+   ],
+   "yaw": 339,
+   "after": "c01_ask"
   }
  ],
  "floods": [

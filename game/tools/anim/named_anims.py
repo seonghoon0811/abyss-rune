@@ -38,12 +38,16 @@ HIT = {
     "qi_write": [1.0, 1.55, 2.2], "qi_ink": [1.2], "qi_strike": [0.95, 1.85], "qa_rake": [1.0, 1.7], "qa_pour": [1.2, 1.4, 1.6, 1.8], "qa_stoke": [1.15, 1.5, 1.85], "qm_two": [1.15, 1.95], "qm_wheel": [0.95], "qm_golf": [1.65],
     "qr_thrust": [0.95, 1.45, 2.1], "qr_knock": [1.2, 1.8, 2.4], "qr_bar": [1.0, 1.7], "qo_row": [0.95, 1.6, 2.3], "qo_net": [1.25, 2.15], "qo_tide": [1.3], "qk_burst": [1.2, 2.1], "qk_ball": [1.1, 1.85], "qk_roll": [1.25],
     "ns_line": [1.15], "ns_sweep": [0.95, 1.65], "ns_stamp": [1.25, 1.95], "ns_rule": [1.2, 2.0, 2.8],   # 공방의 제7호
+    "gd_whip": [0.95, 1.75], "gd_tag": [1.1, 1.45], "gd_snare": [0.95, 1.45, 1.95], "gd_price": [1.0, 1.5, 2.0, 2.5], "gd_fence": [1.2] * 4 + [2.2] * 4, "gd_ledger": [1.2, 2.1, 3.0],   # 사슬 왕 가르드(tools/anim/chain_clips.gd)
+    "os_bar": [1.0, 1.9], "os_knock": [1.0, 1.55, 2.15], "os_bow": [1.3, 2.2], "os_gates": [1.3] * 4 + [2.5] * 4, "os_toll": [1.2, 1.95, 2.7, 3.45],   # 잿빛 왕 오슬란(tools/anim/crown_clips.gd)
+    "mq_rake": [1.0, 1.75], "mq_skin": [1.0, 1.55, 2.1], "mq_log": [1.0, 1.15, 1.3, 1.45, 1.6], "mq_ash": [0.95, 1.85], "mq_burst": [1.2, 1.9, 2.6],   # 불 끄는 마딘(tools/anim/quench_clips.gd)
+    "ie_herd": [1.2, 1.2, 1.2, 2.1, 2.1], "ie_lull": [1.1, 1.7, 2.3], "ie_hop": [1.1], "ie_call": [1.4],   # 피리 부는 이벤(tools/anim/forest_clips.gd)
 }
 
-CLIPS = {"ns": "gt", "qt": "mr", "qu": "lk", "qd": "g", "qs": "lk", "qp": "gt", "qh": "mr", "qc": "g", "qi": "lk", "qa": "lk", "qm": "mr", "qr": "gt", "qo": "lk", "qk": "g",
+CLIPS = {"os": "os", "mq": "mq", "gd": "gd", "ie": "ie", "ns": "gt", "qt": "mr", "qu": "lk", "qd": "g", "qs": "lk", "qp": "gt", "qh": "mr", "qc": "g", "qi": "lk", "qa": "lk", "qm": "mr", "qr": "gt", "qo": "lk", "qk": "g",
          "pd": "g", "pm": "mr", "pb": "mr", "px": "lk", "po": "lk", "nr": "mr", "nh": "mr", "nb": "mr", "nd": "gt", "ng": "mr", "nw": "lk", "nt": "lk", "nk": "gt", "nf": "gt",
          "g": "g", "gf": "g", "mr": "mr", "mf": "mr", "lk": "lk", "lf": "lk", "wd": "g", "wo": "mr"}
-RUNS = {"ns": "ns_run", "qt": "qt_run", "qu": "qu_run", "qd": "qd_run", "qs": "qs_run", "qp": "qp_run", "qh": "qh_run", "qc": "qc_run", "qi": "qi_run", "qa": "qa_run", "qm": "qm_run", "qr": "qr_run", "qo": "qo_run", "qk": "qk_run",
+RUNS = {"os": "os_run", "mq": "mq_run", "gd": "gd_run", "ie": "ie_run", "ns": "ns_run", "qt": "qt_run", "qu": "qu_run", "qd": "qd_run", "qs": "qs_run", "qp": "qp_run", "qh": "qh_run", "qc": "qc_run", "qi": "qi_run", "qa": "qa_run", "qm": "qm_run", "qr": "qr_run", "qo": "qo_run", "qk": "qk_run",
         "pd": "pd_run", "pm": "pm_run", "pb": "pb_run", "px": "px_run", "po": "po_run", "nr": "nr_run", "nh": "nh_run", "nb": "nb_run", "nd": "nd_run", "ng": "ng_run", "nw": "nw_run", "nt": "nt_run", "nk": "nk_run", "nf": "nf_run",
         "wd": "wd_run", "wo": "wo_run"}   # 맞고 쓰러지는 몸짓은 빌리고 달리기는 제 것
 
@@ -90,9 +94,13 @@ MANNER = {
     "survey_chief": [("qs", 1.7, "circle3 press2 stare3", {"stare": "qs_look"}), ("qs", 2.0, "press3 circle3 stare1", {"stare": "qs_look"})],   # 가늠 고리로 자리를 잼
     "link_eater": [("qk", 1.5, "press3 circle2 stare2", {"stare": "qk_look"})],   # 사슬을 씹음
     "vt_seven": [("ns", 1.3, "press3 circle1 stare3", {"stare": "ns_look"})],   # 문 앞을 비우지 않고 막아 서서 손을 내밂
+    "gard": [("gd", 1.5, "press3 circle2 stare2", {"stare": "gd_look"}), ("gd", 1.9, "press4 circle2 stare1", {"stare": "gd_look"})],   # 뒷짐 지듯 버티고 와서 손가락으로 값을 셈
+    "oslan": [("os", 1.4, "press3 circle2 stare2", {"stare": "os_look"}), ("os", 1.8, "press4 circle2 stare1", {"stare": "os_look"})],   # 빗장을 가로질러 들고 문을 막듯 다가온다
+    "madin": [("mq", 1.8, "circle3 press3 back1 stare1", {"stare": "mq_look"}), ("mq", 2.2, "press4 circle2 stare1", {"stare": "mq_look"})],   # 화톳불 둘레를 옆걸음으로 막아 서고 물자루를 추스른다
+    "even": [("ie", 1.5, "back3 circle3 stare2", {"stare": "ie_look"})],   # 짐승 뒤로 물러나며 조용히 하라고 한다
 }
 
-OWN_GAIT = {"mn_tol", "fuse_odd", "twice_dead", "survey_chief", "wall_palm", "debt_hard", "coffin_man", "tower_ion", "ash_har", "last_miner", "fort_roen", "net_ferry", "link_eater",
+OWN_GAIT = {"oslan", "madin", "gard", "even", "mn_tol", "fuse_odd", "twice_dead", "survey_chief", "wall_palm", "debt_hard", "coffin_man", "tower_ion", "ash_har", "last_miner", "fort_roen", "net_ferry", "link_eater",
             "abbey_dor", "abbey_moog", "bren", "wax_priest", "orban", "bw_rok", "bw_hana", "bw_berka", "bw_scrap", "bw_gnaw", "bw_well", "bw_torv", "bw_harok", "bw_deed", "vt_seven"}   # 서기와 걸음도 제 것
 F4 = "gf_flail"
 
@@ -162,6 +170,10 @@ MOVES = {
     "survey_chief": own(rope_ward="qs_rope", surv_turn="qs_turn", surv_line="qs_line", surv_call="qs_call", bells_six="qs_bells", surv_lamp="qs_lamp"),
     "link_eater": own(link_ball="qk_ball", link_roll="qk_roll", link_burst="qk_burst"),
     "vt_seven": own(seven_line="ns_line", seven_sweep="ns_sweep", seven_stamp="ns_stamp", seven_rule="ns_rule"),
+    "gard": own(gard_whip="gd_whip", gard_tag="gd_tag", gard_snare="gd_snare", gard_price="gd_price", gard_fence="gd_fence", gard_ledger="gd_ledger"),
+    "oslan": own(oslan_bar="os_bar", oslan_knock="os_knock", oslan_kneel="os_bow", oslan_gates="os_gates", oslan_toll="os_toll"),
+    "madin": own(madin_rake="mq_rake", madin_skin="mq_skin", madin_log="mq_log", madin_ash="mq_ash", madin_burst="mq_burst"),
+    "even": own(even_lull="ie_lull", even_back="ie_hop", even_call="ie_call"),
 }
 
 

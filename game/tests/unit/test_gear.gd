@@ -228,6 +228,37 @@ func test_grade_weights_by_depth() -> void:
 		lv = int(b["lv"])
 
 
+## 네임드의 등급도 깊이를 따른다(0044): 룬 스민 이상 가운데 각인된 비율이 같은 깊이의 보통 적과 같고, 유물은 노리는 표가 따로 주므로 안 나온다.
+func test_named_grade_by_depth() -> void:
+	var rng := Rng.new(22)
+	var last := 0.0
+	for lv: int in [20, 60, 100]:
+		var w: Array = Gear.grade_weights(_cfg(), lv)
+		var want := float(w[2]) / (float(w[1]) + float(w[2]))
+		var n3 := 0
+		var bad := 0
+		for i in 20000:
+			var gr := Gear.roll_grade(_cfg(), lv, "named", rng, 2)
+			n3 += 1 if gr == 3 else 0
+			bad += 1 if gr == 1 or gr == 4 else 0
+		var got := n3 / 20000.0
+		check(bad == 0 and abs(got - want) < 0.015, "레벨 %d 네임드의 각인된 비율 %.3f (바람 %.3f), 빈 것·유물 %d" % [lv, got, want, bad])
+		check(got >= last, "깊을수록 각인된 것이 잦음")
+		last = got
+
+
+## 탐욕의 맹세(0044): 보통 적의 1.2가 1로 반올림되어 사라지지 않고 다섯에 하나 더.
+func test_greed_oath_shards() -> void:
+	for greed: bool in [false, true]:
+		var w := _world()
+		var g := w.player.growth
+		g.oaths = ["greed"] if greed else []
+		var s0 := g.shards
+		for i in 50:
+			g.add_shards(w.whole_shards(g.kill_shards("normal")))
+		check(g.shards - s0 == (60 if greed else 50), "보통 적 50의 빛 조각 %d (맹세 %s)" % [g.shards - s0, str(greed)])
+
+
 ## 빈 칸 먼저(g1.3.298): 처치에서 떨어진 것을 줍는 대로 끼울 때, 여섯 칸 · 여덟 칸이 차기까지 떨어진 장비 수(가운데 값).
 func _fill_counts(k: float) -> Array:
 	var six: Array = []

@@ -2139,6 +2139,382 @@
    ],
    "r": 2.8,
    "name": "사슬 표본실"
+  },
+  {
+   "id": "m09_p1",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    18.0,
+    28.0
+   ],
+   "name": "첫째 짐을 지키는 병사",
+   "faction": "garrison",
+   "need": "m09_ask&!m09_p1",
+   "flag": "m09_p1",
+   "mobs": [
+    [
+     "faceless_shield",
+     "elite"
+    ],
+    [
+     "garrison_husk",
+     ""
+    ],
+    [
+     "garrison_husk",
+     ""
+    ],
+    [
+     "garrison_husk",
+     ""
+    ],
+    [
+     "garrison_husk",
+     ""
+    ],
+    [
+     "garrison_archer",
+     ""
+    ],
+    [
+     "garrison_archer",
+     ""
+    ]
+   ],
+   "stand": {
+    "cols": 4,
+    "gap": 2.2,
+    "face": 45
+   }
+  },
+  {
+   "id": "m09_relief",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    -20.4,
+    -26.2
+   ],
+   "yaw": 45,
+   "name": "침상 밑의 교대 규정",
+   "text": "「교대는 신호 등으로 알린다. 신호 등이 켜지면 창을 내리고 자리를 넘길 것.」 마지막 교대 날짜 옆 칸이 비어 있다",
+   "look": "stele_ledger",
+   "verb": "교대 규정 읽기",
+   "flag": "m09_relief",
+   "after": "m09_p1",
+   "block": 0
+  },
+  {
+   "id": "m09_r1",
+   "type": "interact",
+   "what": "beacon",
+   "at": [
+    85.4,
+    -35.6
+   ],
+   "yaw": 45,
+   "name": "짐 세는 마당의 신호 등",
+   "flag": "m09_r1",
+   "block": 0,
+   "wide": 1.0,
+   "need": "m09_relief",
+   "say": "신호 등이다. 언제 켜는 등인지 모른다",
+   "sound": "world/rune_window"
+  },
+  {
+   "id": "m09_g1",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    118.8,
+    -65.0
+   ],
+   "name": "짐 세는 마당의 병사",
+   "faction": "garrison",
+   "need": "m09_ask&!m09_lord",
+   "flag": "m09_g1",
+   "ease": "m09_r1",
+   "end": "m09_lord",
+   "stand": {
+    "cols": 5,
+    "gap": 2.2,
+    "face": 135
+   },
+   "mobs": [
+    [
+     "faceless_shield",
+     "elite"
+    ],
+    [
+     "faceless_shield",
+     "elite"
+    ],
+    [
+     "garrison_husk",
+     ""
+    ],
+    [
+     "garrison_husk",
+     ""
+    ],
+    [
+     "garrison_husk",
+     ""
+    ],
+    [
+     "garrison_husk",
+     ""
+    ],
+    [
+     "garrison_husk",
+     ""
+    ],
+    [
+     "garrison_archer",
+     ""
+    ],
+    [
+     "garrison_archer",
+     ""
+    ],
+    [
+     "garrison_archer",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "m09_r2",
+   "type": "interact",
+   "what": "beacon",
+   "at": [
+    263.4,
+    -260.6
+   ],
+   "yaw": 45,
+   "name": "안마당 어귀의 신호 등",
+   "flag": "m09_r2",
+   "block": 0,
+   "wide": 1.0,
+   "need": "m09_relief",
+   "say": "신호 등이다. 언제 켜는 등인지 모른다",
+   "sound": "world/rune_window"
+  },
+  {
+   "id": "m09_g2",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    226.0,
+    -284.0
+   ],
+   "name": "안마당 어귀의 병사",
+   "faction": "garrison",
+   "need": "m09_ask&!m09_lord",
+   "flag": "m09_g2",
+   "ease": "m09_r2",
+   "end": "m09_lord",
+   "stand": {
+    "cols": 5,
+    "gap": 2.2,
+    "face": -45
+   },
+   "mobs": [
+    [
+     "faceless_shield",
+     "elite"
+    ],
+    [
+     "faceless_shield",
+     "elite"
+    ],
+    [
+     "garrison_husk",
+     ""
+    ],
+    [
+     "garrison_husk",
+     ""
+    ],
+    [
+     "garrison_husk",
+     ""
+    ],
+    [
+     "garrison_husk",
+     ""
+    ],
+    [
+     "garrison_husk",
+     ""
+    ],
+    [
+     "garrison_archer",
+     ""
+    ],
+    [
+     "garrison_archer",
+     ""
+    ],
+    [
+     "garrison_archer",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "m09_lord",
+   "type": "reward",
+   "reward": "named",
+   "at": [
+    170.4,
+    -337.3
+   ],
+   "name": "얼굴 없는 영주",
+   "faction": "garrison",
+   "need": "m09_ask&!m09_lord",
+   "flag": "m09_lord",
+   "mobs": [
+    [
+     "faceless_shield",
+     "elite"
+    ],
+    [
+     "faceless_shield",
+     "elite"
+    ],
+    [
+     "garrison_archer",
+     "elite"
+    ]
+   ]
+  },
+  {
+   "id": "m09_roll",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    153.2,
+    -354.5
+   ],
+   "yaw": 45,
+   "name": "마지막 통행 명부",
+   "text": "「탑의 학파에서 보낸 짐 아홉. 덮개를 걷지 말 것. 가는 곳은 하강로.」 밑에 손으로 쓴 글. 「여덟은 쇠사슬 같다. 아홉째는 뜨거워서 말도 못 다가간다. 틈으로 빛이 샌다.」",
+   "look": "none",
+   "verb": "명부 읽기",
+   "flag": "m09_roll",
+   "after": "m09_lord",
+   "block": 0,
+   "wide": 1.0
+  },
+  {
+   "id": "s14_t1",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    -32.4,
+    -45.8
+   ],
+   "yaw": 45,
+   "name": "멈춰 선 병사",
+   "text": "목에서 이름표를 벗겼다. 뒷면에 「동쪽 셋째 집」",
+   "look": "none",
+   "verb": "이름표 거두기",
+   "flag": "s14_t1",
+   "after": "s14_ask",
+   "block": 0
+  },
+  {
+   "id": "s14_t2",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    -49.2,
+    -29.6
+   ],
+   "yaw": 45,
+   "name": "멈춰 선 병사",
+   "text": "이름표 뒷면에 「우물가 파란 문」이라고 긁어 놓았다",
+   "look": "none",
+   "verb": "이름표 거두기",
+   "flag": "s14_t2",
+   "after": "s14_ask",
+   "block": 0
+  },
+  {
+   "id": "s14_t3",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    49.8,
+    -7.6
+   ],
+   "yaw": 45,
+   "name": "멈춰 선 병사",
+   "text": "이름표 둘을 한 끈에 꿰어 걸고 있다. 「형제. 같이 걸 것」",
+   "look": "none",
+   "verb": "이름표 거두기",
+   "flag": "s14_t3",
+   "after": "s14_ask",
+   "block": 0
+  },
+  {
+   "id": "s14_roen",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    -24.0,
+    -44.0
+   ],
+   "name": "제 이름을 잊은 병사 로엔",
+   "faction": "garrison",
+   "need": "s14_t1&s14_t2&s14_t3&!s14_roen",
+   "flag": "s14_roen",
+   "mobs": [
+    [
+     "faceless_shield",
+     "elite"
+    ],
+    [
+     "garrison_husk",
+     ""
+    ],
+    [
+     "garrison_husk",
+     ""
+    ],
+    [
+     "garrison_husk",
+     ""
+    ],
+    [
+     "garrison_archer",
+     ""
+    ],
+    [
+     "garrison_archer",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "s14_wall",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    -16.6,
+    -38.4
+   ],
+   "yaw": 45,
+   "name": "숙소의 이름표 벽",
+   "text": "세어 보니 삼백한 개다. 마지막 하나는 나무를 깎아 만들었다. 「헤리. 돌계단 집. 형이 보내서 옴. 형한테는 말하지 말 것.」",
+   "look": "none",
+   "verb": "이름표 세기",
+   "flag": "s14_wall",
+   "after": "s14_roen",
+   "block": 0,
+   "wide": 1.0
   }
  ],
  "zones": [
@@ -6001,6 +6377,98 @@
     -348.32
    ],
    "yaw": 45
+  },
+  {
+   "m": "gl_signal",
+   "at": [
+    84.0,
+    -37.0
+   ],
+   "yaw": 45,
+   "until": "m09_r1",
+   "r": 0.8,
+   "h": 3.0
+  },
+  {
+   "m": "gl_signal",
+   "at": [
+    84.0,
+    -37.0
+   ],
+   "yaw": 45,
+   "after": "m09_r1",
+   "glow": [
+    5.0,
+    6.0,
+    26.0,
+    "ember"
+   ],
+   "r": 0.8,
+   "h": 3.0
+  },
+  {
+   "m": "gl_signal",
+   "at": [
+    262.0,
+    -262.0
+   ],
+   "yaw": 45,
+   "until": "m09_r2",
+   "r": 0.8,
+   "h": 3.0
+  },
+  {
+   "m": "gl_signal",
+   "at": [
+    262.0,
+    -262.0
+   ],
+   "yaw": 45,
+   "after": "m09_r2",
+   "glow": [
+    5.0,
+    6.0,
+    26.0,
+    "ember"
+   ],
+   "r": 0.8,
+   "h": 3.0
+  },
+  {
+   "m": "ash_kneel",
+   "at": [
+    -33.4,
+    -46.6
+   ],
+   "yaw": 250,
+   "after": "s14_ask&!later:q_s14"
+  },
+  {
+   "m": "ash_kneel",
+   "at": [
+    -50.2,
+    -30.4
+   ],
+   "yaw": 300,
+   "after": "s14_ask&!later:q_s14"
+  },
+  {
+   "m": "ash_kneel",
+   "at": [
+    48.8,
+    -8.4
+   ],
+   "yaw": 350,
+   "after": "s14_ask&!later:q_s14"
+  },
+  {
+   "m": "gl_names",
+   "at": [
+    -18.6,
+    -40.4
+   ],
+   "yaw": 45,
+   "after": "s14_ask"
   }
  ],
  "doors": [],

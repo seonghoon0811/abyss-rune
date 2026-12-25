@@ -17,6 +17,7 @@ var hp: float = 100.0
 var hp_max: float = 100.0
 var state: State = State.IDLE
 var home := Vector2.ZERO
+var least_lv := 0   ## 이야기가 정한 가장 낮은 레벨(지도 표식·불 지키기의 lv, 0 = 땅의 레벨 그대로)
 var respawn: float = -1.0       ## 0 이상이면 죽은 뒤 이 시간 후 되살아남(허수아비)
 
 var walk_speed: float = 2.0
@@ -232,6 +233,8 @@ var manner: BossManner = null    ## 기술 사이의 몸가짐(g1.3.241, balance
 var phase_new := false           ## 방금 단계가 바뀜(World가 알리고 끈다)
 var _slot := 0
 var shell := 0                   ## 결정 포식자가 먹어 두른 껍질 겹 수(BossRules.eat)
+var ward_n := 0                  ## 앞세운 묶인 사람 수(named foes wards, 사슬 왕 가르드): 하나마다 ward_k만큼 덜 아프다
+var ward_k := 0.0
 var shell_k := 1.0               ## 껍질이 받아 내고 남은 피해 배
 var plan: Array[String] = []     ## 미리 정한 다음 칸들(seq.plan, 거상의 「다음 할 일」 — 화면이 보여 준다). "" = 빠진 칸(헛돈다)
 var plan_n := 0                  ## 지금까지 짠 차례 수
@@ -338,6 +341,9 @@ func take_hit(amount: float, from_dir: Vector2, knock: float, stun := 0.0, launc
 		knock = 0.0
 		stun = 0.0
 		launch = 0.0
+		last_blocked = true
+	if ward_n > 0:
+		amount *= maxf(1.0 - ward_k * ward_n, 0.1)
 		last_blocked = true
 	if manner != null:
 		amount = manner.soak(self, amount * shell_k, from_dir)
@@ -1492,6 +1498,10 @@ func _start_move(m: Dictionary, w: World) -> void:
 		m = w.rules.go_snuff(self, m)
 		if m.is_empty():
 			return
+	if m.has("hub") and manner != null:
+		m = w.rules.go_hub(self, m)
+		if m.is_empty():
+			return
 	_face_move = {}
 	move = w.rules.shape_move(self, m)
 	_last_move = str(m["id"])
@@ -1669,6 +1679,9 @@ func _tick_move(dt: float, w: World) -> void:
 	if str(move.get("face", "")) == "post" and manner != null and manner.post != Vector2.INF:
 		prowling = true   # 지키는 것을 보고 하는 기술(문 두드리기): 사람을 보지 않는다
 		attack_dir = (manner.post - pos).normalized()
+	elif move.has("look_at"):   # 칸 차례(기단의 수호자): 사람이 아니라 첫 칸 쪽으로 몸을 맞춘다
+		prowling = true
+		attack_dir = Vector2.from_angle(rotate_toward(attack_dir.angle(), float(move["look_at"]), 5.0 * dt))
 	if not frozen and not _locked and not prowling and pl.alive:
 		var want := (pl.pos - pos).normalized()
 		attack_dir = Vector2.from_angle(rotate_toward(attack_dir.angle(), want.angle(), maxf(float(move.get("turn", 5.0)), _aim_rate if _sent == 0 else 0.0) * dt))
@@ -1880,6 +1893,10 @@ func _order(st: Dictionary, pl: Player, rng: Rng = null) -> Dictionary:
 		center = _leap_to
 	elif on == "prev":
 		center = _last_center
+	elif st.get("hub") is Vector2:   # 싸움 자리의 한가운데를 축으로(몸이 선 자리와 상관없이)
+		center = st["hub"]
+		if st.has("deg"):   # 땅에 정해진 쪽(몸이 보는 쪽과 상관없는 각)
+			dir = Vector2.from_angle(deg_to_rad(float(st["deg"])))
 	var sc := float(st.get("scatter", 0.0))
 	if sc > 0.0 and rng != null:
 		# 한 기술 안의 자리끼리 떨어뜨린다: 원과 원 사이로 걸어 나갈 틈이 늘 남게(g1.3.241, 겹친 원에 갇히던 것)

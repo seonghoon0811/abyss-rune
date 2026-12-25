@@ -26,6 +26,7 @@ const SLOT_SHORT := {"weapon": "무기", "offhand": "보조", "helm": "투구", 
 var world: World
 var who := ""
 var _person: Dictionary = {}
+var _name := ""
 var _body := ""            ## 지금 말 칸 글
 var _sel := ""             ## 고른 화제 id(강조)
 var _mode := "talk"        ## talk = 화제 목록 · records = 읽은 기록 · offer = 잿불 바치기 · oath = 맹세 · shop = 물건 보기
@@ -50,6 +51,7 @@ func setup(w: World) -> void:
 func open(e: Dictionary) -> void:
 	who = str(e["who"])
 	_person = world.data.person(who)
+	_name = world.quests.called(who, str(_person.get("name", "")))
 	_body = str(e.get("greet", ""))
 	_sel = ""
 	_mode = "stash" if (_person.get("services", []) as Array) == ["stash"] else "talk"   # 금고 상자: 바로 보관함
@@ -440,7 +442,7 @@ func _draw() -> void:
 	Pane.panel(self, r)   # 12-23 2차: 검은 판 + 주황 테 대신 다른 창과 같은 구운 돌 판
 	var serif := UiKit.serif()
 	# 이름 · 칭호
-	var name_s := str(_person.get("name", ""))
+	var name_s := _name
 	draw_string_outline(serif, Vector2(PAD, 62.0), name_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, 6, Color(0, 0, 0, 0.85))
 	UiProbe.ds(self, serif, Vector2(PAD, 62.0), name_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, UiKit.GOLD)
 	UiProbe.ds(self, UiKit.body(), Vector2(PAD, 86.0), str(_person.get("title", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiKit.BONE_DIM)

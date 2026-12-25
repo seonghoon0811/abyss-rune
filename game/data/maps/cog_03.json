@@ -14316,6 +14316,187 @@
    ],
    "r": 2.8,
    "name": "아홉 고리의 자리"
+  },
+  {
+   "id": "m11_molds",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    1757.6,
+    457.4
+   ],
+   "yaw": 45,
+   "name": "아홉 줄의 거푸집",
+   "text": "같은 모양이 아홉 줄이다. 여덟 줄은 비었고 아홉째에는 식은 쇳물이 반쯤 차 있다. 요새를 지나간 짐도 아홉이었다",
+   "look": "none",
+   "verb": "거푸집 살피기",
+   "flag": "m11_molds",
+   "after": "m11_first",
+   "block": 0,
+   "wide": 1.0
+  },
+  {
+   "id": "m11_g2",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    1746.0,
+    470.0
+   ],
+   "name": "거푸집을 도는 기계",
+   "faction": "vault",
+   "need": "m11_first&!m11_g2",
+   "flag": "m11_g2",
+   "mobs": [
+    [
+     "colossus",
+     "elite"
+    ],
+    [
+     "resonator",
+     ""
+    ],
+    [
+     "resonator",
+     ""
+    ],
+    [
+     "drone",
+     ""
+    ],
+    [
+     "drone",
+     ""
+    ],
+    [
+     "drone",
+     ""
+    ],
+    [
+     "drone",
+     ""
+    ],
+    [
+     "resonant",
+     ""
+    ],
+    [
+     "resonant",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "m11_hand",
+   "type": "interact",
+   "what": "bell",
+   "at": [
+    1530.4,
+    168.6
+   ],
+   "yaw": 45,
+   "name": "거상의 손을 펴는 손잡이",
+   "flag": "m11_hand",
+   "after": "m11_molds",
+   "block": 0,
+   "wide": 1.0,
+   "verb": "손잡이 당기기",
+   "look": "none",
+   "vigil": "cog_hand",
+   "sound": "world/rune_window"
+  },
+  {
+   "id": "m11_last",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    1528.6,
+    167.2
+   ],
+   "yaw": 45,
+   "name": "손안에 있던 주조 명부 끝 장",
+   "text": "「여덟 줄 완성. 쓰는 곳, 하늘. 아홉째 줄은 숨 쉬는 것으로 엮으면 버틴다는 의견. 예: 사람 천이백 명. 버릴 것. 의견 올린 자, 막내 기술자 키난.」",
+   "look": "none",
+   "verb": "끝 장 꺼내기",
+   "flag": "m11_last",
+   "after": "m11_hand",
+   "block": 0,
+   "wide": 1.0
+  },
+  {
+   "id": "s16_plate",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    1559.0,
+    216.4
+   ],
+   "yaw": 45,
+   "name": "거상 가슴의 명령판",
+   "text": "「사람을 손에 태워 위로」까지 새겨져 있고 그 뒤는 비었다. 새기던 바늘이 마지막 글자에 꽂혀 있다",
+   "look": "none",
+   "verb": "명령판 읽기",
+   "flag": "s16_plate",
+   "after": "s16_ask",
+   "block": 0,
+   "wide": 0.9
+  },
+  {
+   "id": "s16_p1",
+   "type": "interact",
+   "what": "bell",
+   "at": [
+    1550.2,
+    220.2
+   ],
+   "yaw": 45,
+   "name": "첫째 명령판",
+   "flag": "s16_p1",
+   "after": "s16_plate",
+   "block": 0,
+   "wide": 0.9,
+   "verb": "명령 새기기",
+   "look": "none",
+   "vigil": "carve_1",
+   "sound": "world/rune_window"
+  },
+  {
+   "id": "s16_p2",
+   "type": "interact",
+   "what": "bell",
+   "at": [
+    1558.2,
+    225.2
+   ],
+   "yaw": 45,
+   "name": "둘째 명령판",
+   "flag": "s16_p2",
+   "after": "s16_plate",
+   "block": 0,
+   "wide": 0.9,
+   "verb": "명령 새기기",
+   "look": "none",
+   "vigil": "carve_2",
+   "sound": "world/rune_window"
+  },
+  {
+   "id": "s16_p3",
+   "type": "interact",
+   "what": "bell",
+   "at": [
+    1565.2,
+    218.2
+   ],
+   "yaw": 45,
+   "name": "셋째 명령판",
+   "flag": "s16_p3",
+   "after": "s16_plate",
+   "block": 0,
+   "wide": 0.9,
+   "verb": "명령 새기기",
+   "look": "none",
+   "vigil": "carve_3",
+   "sound": "world/rune_window"
   }
  ],
  "zones": [
@@ -35521,6 +35702,143 @@
    ],
    "yaw": 104.6,
    "w": 0.67
+  },
+  {
+   "m": "or_ninemolds",
+   "at": [
+    1755.4,
+    455.2
+   ],
+   "yaw": 45
+  },
+  {
+   "m": "blocker",
+   "at": [
+    1753.14,
+    457.46
+   ],
+   "yaw": 0,
+   "r": 1.6,
+   "h": 0.6
+  },
+  {
+   "m": "blocker",
+   "at": [
+    1755.4,
+    455.2
+   ],
+   "yaw": 0,
+   "r": 1.6,
+   "h": 0.6
+  },
+  {
+   "m": "blocker",
+   "at": [
+    1757.66,
+    452.94
+   ],
+   "yaw": 0,
+   "r": 1.6,
+   "h": 0.6
+  },
+  {
+   "m": "kp_lever",
+   "at": [
+    1531.6,
+    167.6
+   ],
+   "yaw": 45
+  },
+  {
+   "m": "wd_tablet",
+   "at": [
+    1528.0,
+    166.4
+   ],
+   "yaw": 30,
+   "after": "m11_hand&!m11_last"
+  },
+  {
+   "m": "fy_hand",
+   "at": [
+    1556.0,
+    214.0
+   ],
+   "yaw": 45,
+   "r": 2.0,
+   "h": 3.0
+  },
+  {
+   "m": "fy_board",
+   "at": [
+    1549.0,
+    219.0
+   ],
+   "yaw": 45,
+   "r": 0.6,
+   "h": 1.4
+  },
+  {
+   "m": "fy_board",
+   "at": [
+    1557.0,
+    224.0
+   ],
+   "yaw": 45,
+   "r": 0.6,
+   "h": 1.4
+  },
+  {
+   "m": "fy_board",
+   "at": [
+    1564.0,
+    217.0
+   ],
+   "yaw": 45,
+   "r": 0.6,
+   "h": 1.4
+  },
+  {
+   "m": "npc",
+   "at": [
+    1556.3,
+    214.3
+   ],
+   "body": "npc_child_m",
+   "anim": "l_sg_cold",
+   "face": 45.0,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "어린 발굴꾼",
+   "after": "s16_ask&!s16_p3",
+   "talk": "digger_boy",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    1560.4,
+    218.8
+   ],
+   "body": "npc_child_m",
+   "anim": "idle",
+   "face": 42.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "어린 발굴꾼",
+   "after": "s16_p3&!later:q_s16",
+   "talk": "digger_boy_low",
+   "wild": 1
   }
  ],
  "rivers": [],

@@ -3368,7 +3368,7 @@ func _build_scatter() -> void:
 				continue
 			if look == "wood":   # 마른 풀이 없는 숲: 길 가운데는 비우고 가장자리에만 이끼 방석
 				var thick := meadow.get_noise_2dv(p) + edge * 0.35   # 고사리밭과 이끼 방석이 덩이로 모인다
-				if edge > 0.0 and r < 0.10 and _claim("wd_seed", p, 9.0):   # 뿌리 밑에 돋은 어린 결정: 제 둘레만 물들인다
+				if edge > 0.0 and r < 0.10 and _claim("wd_seed", p, 9.0) and not _in_shade(p):   # 뿌리 밑에 돋은 어린 결정: 제 둘레만 물들인다
 					_place_batch("wd_crystal", p, _vr.randf_range(0.7, 1.3), -1.0, _lean_yaw(), -0.05, false)
 					_pools.append(Vector4(p.x, p.y, 2.6, 100.75))
 				elif thick > -0.12 and r < 0.34 + thick * 0.9 and _claim("wd_low", p, 1.05):
@@ -3403,6 +3403,11 @@ func _build_scatter() -> void:
 	_build_crops(rg)
 	_fringe_tufts(rg, noise)
 	_paving_tufts(rg, noise)
+
+
+## 덮으면 어두워지는 자리(표식 type "shade") 안인가: 어린 결정이 남아 있으면 덮어도 밝다.
+func _in_shade(p: Vector2) -> bool:
+	return map.markers_of("shade").any(func(mk: Dictionary) -> bool: return p.distance_to(MapDef.marker_pos(mk)) < float(mk["r"]) * 0.7)
 
 
 ## 지하 바닥에 드러난 납작한 바위(12-23 「땅도 작업해」, 그림 R05 앞쪽 돌바닥): 질감만으로는 45도 시점에서 종이처럼 평평하다.
@@ -3677,6 +3682,13 @@ func _build_props_all() -> void:
 			_pools.append(Vector4(at.x, at.y, 2.2, 0.6))   # 던전 어둠 속 꺼진 등불: 바닥에 희미한 룬 빛만(찾을 수 있게, 불빛 수 그대로)
 		if fixed:
 			_prop_light(model, pr, at, yaw)
+		if pr.has("blaze"):   # 태운 물건(사슬 장부): [불 높이, 굵기, 키]
+			var bz: Array = pr["blaze"]
+			var hold := Node3D.new()
+			hold.scale = Vector3.ONE / n.scale   # 물건을 줄여 놓아도 불은 적은 크기 그대로
+			hold.add_child(_flame(Vector3(0, float(bz[0]), 0), float(bz[1]), float(bz[2])))
+			hold.add_child(_embers(Vector3(0, float(bz[0]) + 0.3, 0), float(bz[1]) * 0.6, 14, 2.4))
+			n.add_child(hold)
 		if pr.has("glow"):
 			_hang_light(n, pr["glow"])
 			if model == "lantern" and fixed:   # 불꽃 없이 둘레만 밝지 않게 유리 안에 심지 불(광산 등과 같은 자리)
@@ -3749,6 +3761,14 @@ static func dress(pr: Dictionary, parent: Node3D) -> CharacterModel:
 	cm.rotation.y = -deg_to_rad(float(pr.get("face", 0.0)))
 	if pr.has("hold"):
 		cm.hold(str(pr["hold"]))
+	if pr.has("dressed"):
+		cm.dress_as(str(pr["dressed"]))
+	if pr.has("held"):   # 곧 적이 될 사람(이벤): 싸울 때와 같은 머리·무기·짐
+		cm.add_held(str(pr["held"]))
+	if pr.has("cap"):
+		cm.add_headgear(str(pr["cap"]))
+	if pr.has("relic"):
+		cm.add_relic(str(pr["relic"]))
 	var wear := str(pr.get("wear", "")).split(",")
 	if "mask" in wear:
 		cm.wear_mask()
@@ -3786,6 +3806,7 @@ static func dress(pr: Dictionary, parent: Node3D) -> CharacterModel:
 	return cm
 
 
+const LAID_UP := 0.2   ## 누워 자는 사람이 깔개(nm_w_bedding) 위에 뜨는 높이
 const NEAR := 11.0   ## 이 안에 있는 사람끼리는 얼굴·머리 모양·바탕 동작이 겹치지 않게 고른다(m)
 
 
@@ -3794,6 +3815,11 @@ func _npc(pr: Dictionary) -> void:
 	var anim_name := str(pr.get("anim", "idle"))
 	if anim_name.begins_with("death"):   # 숨진 사람(광산의 셋): 쓰러진 끝 자세로 머물고, 둘레 사람의 반응·혼잣말에 끼지 않는다
 		cm.play(anim_name, 0.0, 30.0)
+		laid.append(cm)
+		_hold_props.append([cm, pr])
+		return
+	if anim_name.begins_with("lie_"):   # 자리에 누워 자는 사람(숨을 재는 방): 깔개 두께만큼 띄우고, 모두 같은 숨을 쉰다
+		cm.position.y += LAID_UP
 		laid.append(cm)
 		_hold_props.append([cm, pr])
 		return
@@ -4027,6 +4053,8 @@ func apply_holds(w: World) -> void:
 			_npc_say_i[i] = 0
 			_npc_say_next[i] = 0.0
 	_sync_walks(w)
+	for i in npcs.size():   # 이야기에서 이름을 얻은 사람(보리)
+		_npc_name[i] = w.quests.called(_npc_talk[i], _npc_name[i])
 	for it: Array in _hold_props:
 		var pr: Dictionary = it[1]
 		var n: Node3D = it[0]
@@ -4340,6 +4368,11 @@ func _sync_walks(w: World) -> void:
 			if on > 0:
 				_arrive(i, legs[on - 1])
 		(_walks[i] as Dictionary)["todo"] = on
+		var leg_i := int(_walks[i]["leg"])
+		var stop: bool = on > 0 and legs[on - 1].has("halt") and w.happened(str(legs[on - 1]["halt"]), map.id)   # halt = 걷다가 멈추는 조건, still = 멈춘 뒤의 몸짓
+		if stop and leg_i >= on and str(_npc_routine[i][0]) != str(legs[on - 1].get("still", "idle")):   # 벌써 다 와 있었다
+			_arrive(i, {"path": [[npcs[i].position.x, npcs[i].position.z]], "face": -rad_to_deg(npcs[i].rotation.y), "anim": str(legs[on - 1].get("still", "idle"))})
+		_walks[i]["halt"] = stop
 
 
 ## 마지막 길이 「가서 사라짐」이었나.
@@ -4448,6 +4481,26 @@ func _stroll(i: int, dt: float) -> bool:
 	return true
 
 
+## 길을 나서기 전: wait초 기다렸다가, 앉거나 꿇은 사람은 일어서는 동작부터 한다(여럿이 한꺼번에 움직이지 않게).
+func _risen(i: int, st: Dictionary, wait: float, focus: Vector3, dt: float) -> bool:
+	if not st.has("rise"):
+		st["rise"] = {"wait": wait, "up": "", "begun": false, "t": 0.0}
+	var r: Dictionary = st["rise"]
+	r["wait"] = float(r["wait"]) - dt
+	if float(r["wait"]) > 0.0:
+		return false
+	if str(r["up"]) == "":
+		var pose := LifeMoves.posture(npcs[i].current)
+		if NpcReact.UP.has(pose) and npcs[i].position.distance_squared_to(focus) < 24.0 * 24.0:
+			r["up"] = react.rise_of(i, pose)
+		else:
+			r["up"] = "-"
+	if str(r["up"]) != "-" and not react.rise(i, r, dt):
+		return false
+	st.erase("rise")
+	return true
+
+
 func _tick_walks(focus: Vector3, dt: float) -> void:
 	for i: int in _walks:
 		var st: Dictionary = _walks[i]
@@ -4457,6 +4510,8 @@ func _tick_walks(focus: Vector3, dt: float) -> void:
 		var cm := npcs[i]
 		var pts: PackedVector2Array = st["pts"]
 		if pts.is_empty():
+			if not _risen(i, st, float(leg.get("wait", 0.0)), focus, dt):
+				continue
 			for q: Array in leg["path"]:
 				pts.append(Vector2(float(q[0]), float(q[1])))
 			st["pts"] = pts
@@ -4466,6 +4521,11 @@ func _tick_walks(focus: Vector3, dt: float) -> void:
 			_npc_head[i] = 2.0 * float(_npc_src[i].get("size", 1.0))
 			_npc_routine[i] = PackedStringArray([g[0]])
 		var at := Vector2(cm.position.x, cm.position.z)
+		if bool(st.get("halt", false)):   # 걷다가 그 자리에서 멈춘다(5막의 밤, 등의 매듭을 끊었을 때)
+			st["pts"] = PackedVector2Array()
+			st["leg"] = int(st["leg"]) + 1
+			_arrive(i, {"path": [[at.x, at.y]], "face": -rad_to_deg(cm.rotation.y), "anim": str(leg.get("still", "idle"))})
+			continue
 		var goal := pts[int(st["k"])]
 		var seen := cm.position.distance_squared_to(focus) < 20.0 * 20.0
 		var move := (WALK_SPEED if seen else WALK_UNSEEN) * dt
@@ -5154,7 +5214,9 @@ func _build_landmarks() -> void:
 				fire.add_child(_flame(Vector3(0, h * 0.6 + r2 * 0.3, 0), r2 * 0.55, h * 1.15, bp, "bonfire"))
 				fire.add_child(_embers(Vector3(0, h * 0.9, 0), r2 * 0.5, 30, h * 1.6, bp))
 				fire.add_child(_smoke(Vector3(0, h * 1.6, 0), r2 * 0.4, 6))
-				_light(fire, Vector3(0, h * 1.4, 0), FireFx.LIGHT[bp], 1.8, maxf(r2 * 6.0, 9.0), true)
+				# 이야기로 켜는 화로(등탑·관문)는 둘레 길까지 밝힌다: 켠 보람이 땅에서 보이게
+				var told := str(lm.get("flag", "")) != ""
+				_light(fire, Vector3(0, h * (1.9 if told else 1.4), 0), FireFx.LIGHT[bp], 4.2 if told else 1.8, maxf(r2 * (7.0 if told else 6.0), 18.0 if told else 9.0), true)
 				if map.kind == "dungeon":
 					_pools.append(Vector4(at.x, at.y, r2 * 4.5, 1.2))
 			"altar":

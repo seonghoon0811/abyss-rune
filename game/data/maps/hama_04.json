@@ -13156,6 +13156,64 @@
    ],
    "r": 2.8,
    "name": "기운 등탑"
+  },
+  {
+   "id": "m05f_c1",
+   "type": "interact",
+   "what": "rubble",
+   "at": [
+    4641.9,
+    712.6
+   ],
+   "yaw": 20,
+   "name": "화로를 덮은 층계 돌",
+   "flag": "m05f_c1",
+   "text": "돌이 갈라져 굴러 내렸다",
+   "after": "m05f_ask"
+  },
+  {
+   "id": "m05f_c2",
+   "type": "interact",
+   "what": "rubble",
+   "at": [
+    4640.1,
+    715.0
+   ],
+   "yaw": 80,
+   "name": "화로를 덮은 층계 돌",
+   "flag": "m05f_c2",
+   "text": "돌이 갈라져 굴러 내렸다",
+   "after": "m05f_ask"
+  },
+  {
+   "id": "m05f_c3",
+   "type": "interact",
+   "what": "rubble",
+   "at": [
+    4636.1,
+    714.8
+   ],
+   "yaw": 140,
+   "name": "화로를 덮은 층계 돌",
+   "flag": "m05f_c3",
+   "text": "돌이 갈라져 굴러 내렸다",
+   "after": "m05f_ask"
+  },
+  {
+   "id": "m05f_fire3",
+   "type": "interact",
+   "what": "beacon",
+   "at": [
+    4638.0,
+    711.0
+   ],
+   "yaw": 45,
+   "name": "기운 등탑의 화로",
+   "flag": "hama_tower_3",
+   "after": "m05f_c1&m05f_c2&m05f_c3",
+   "block": 0,
+   "wide": 2.6,
+   "vigil": "lean_fire"
   }
  ],
  "zones": [
@@ -36116,6 +36174,44 @@
     948.64
    ],
    "yaw": 45
+  },
+  {
+   "m": "npc",
+   "at": [
+    4664.5,
+    730.0
+   ],
+   "body": "npc_child_m",
+   "anim": "idle",
+   "face": -149.7,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.52,
+    0.5,
+    0.46
+   ],
+   "name": "문틈으로 내다보던 아이",
+   "after": "m05f_c1&m05f_c2&m05f_c3",
+   "talk": "window_3",
+   "walks": [
+    {
+     "on": "hama_tower_3",
+     "wait": 1.0,
+     "path": [
+      [
+       4652.5,
+       724.0
+      ],
+      [
+       4645.1,
+       716.8
+      ]
+     ],
+     "face": -140.8,
+     "anim": "look_around"
+    }
+   ]
   }
  ],
  "rivers": [],

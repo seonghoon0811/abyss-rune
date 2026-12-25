@@ -41,6 +41,7 @@ func _initialize() -> void:
 		if lib.has_animation(n):
 			lib.remove_animation(n)
 		lib.add_animation(n, a)
+	(load("res://tools/anim/trim_keys.gd") as GDScript).call("trim", lib)   # 값이 그대로인 열쇠 걷기
 	print("동작 ", lib.get_animation_list().size(), "개 → ", out, " ", ResourceSaver.save(lib, out, ResourceSaver.FLAG_COMPRESS))
 	made.free()
 	body.free()

@@ -4558,6 +4558,61 @@
    "hint": "떼의 우두머리를 물리쳐야 길이 드러난다"
   },
   {
+   "id": "m17_swarm",
+   "type": "reward",
+   "reward": "named",
+   "at": [
+    263.35,
+    -308.76
+   ],
+   "name": "탐식 군체의 어미",
+   "faction": "rift",
+   "need": "m17_ten&!m17_swarm",
+   "flag": "m17_swarm",
+   "mobs": [
+    [
+     "rift_brute",
+     "elite"
+    ],
+    [
+     "rift_brute",
+     "elite"
+    ],
+    [
+     "rift_beast",
+     "elite"
+    ],
+    [
+     "rift_beast",
+     "elite"
+    ],
+    [
+     "shardling",
+     ""
+    ],
+    [
+     "shardling",
+     ""
+    ],
+    [
+     "shardling",
+     ""
+    ],
+    [
+     "shardling",
+     ""
+    ],
+    [
+     "shardling",
+     ""
+    ],
+    [
+     "shardling",
+     ""
+    ]
+   ]
+  },
+  {
    "id": "light_6",
    "type": "light",
    "at": [
@@ -5106,6 +5161,51 @@
     -315.12
    ],
    "yaw": 65
+  },
+  {
+   "m": "light_pool",
+   "at": [
+    266.35,
+    -306.76
+   ],
+   "yaw": 0,
+   "after": "m17_swarm",
+   "glow": [
+    1.6,
+    2.0,
+    14.0,
+    "ember"
+   ]
+  },
+  {
+   "m": "light_pool",
+   "at": [
+    260.75,
+    -305.36
+   ],
+   "yaw": 0,
+   "after": "m17_swarm",
+   "glow": [
+    1.6,
+    2.0,
+    14.0,
+    "ember"
+   ]
+  },
+  {
+   "m": "light_pool",
+   "at": [
+    263.95,
+    -312.36
+   ],
+   "yaw": 0,
+   "after": "m17_swarm",
+   "glow": [
+    1.6,
+    2.0,
+    14.0,
+    "ember"
+   ]
   },
   {
    "m": "gl_conduits",

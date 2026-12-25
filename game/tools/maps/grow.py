@@ -6,6 +6,7 @@
  - 벽에 붙어 있던 덩어리는 새 벽까지의 거리도 그대로 둔다.
  - 보스 방(keep)은 크기를 바꾸지 않고 자리만 옮긴다. 보스 규칙과 싸움 시간이 그 크기에 맞춰져 있다.
 다른 지도가 이 지도로 들여보내는 자리(arrive)도 함께 옮긴다. 옮긴 뒤 빈자리는 scenery.fill이 채운다."""
+import copy
 import math
 
 import random
@@ -13,7 +14,7 @@ import random
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import nearest_points, split, unary_union
 
-from scenery import shape, turn
+from scenery import berth, shape, turn
 
 NEAR = 3.2                    # 이보다 가까우면 한 덩어리
 AT_WALL = 4.0                 # 벽에서 이 안이면 벽까지의 거리를 지킨다
@@ -58,6 +59,14 @@ SIZE = {
 }
 
 
+# 이야기(*_story.py)가 넓히기 전 땅의 자리로 적힌 지도: 이야기를 먼저 더하고 함께 넓힌다
+TOLD = ('cathedral_01', 'cathedral_02', 'cathedral_03', 'cathedral_04', 'shrine_01', 'shrine_02', 'aqueduct_01', 'foundry_01', 'cistern_01', 'tomb_01',
+        'rift_03', 'rift_03_f2', 'rift_03_f3', 'rift_04', 'rift_04_f3')
+# 이야기가 한 번 넓힌 땅(그때의 크기)의 자리로 적힌 지도: 지금 크기로 넓힌 뒤에 이야기의 자리를 옮긴다
+RETOLD = {'rift_01': dict(k=1.6, way=1.25, wave=1.0, keep=()), 'rift_01_f2': dict(k=1.6, way=1.25, wave=1.0, keep=('BOSS',)),
+          'rift_02': dict(k=1.6, way=1.25, wave=0.9, keep=()), 'rift_02_f2': dict(k=1.6, way=1.25, wave=0.9, keep=('BOSS',))}
+
+
 def _r2(p):
     return [round(p[0], 2), round(p[1], 2)]
 
@@ -80,12 +89,13 @@ def _slots(m, others):
     out, tied = [], []
     for name in ('props', 'landmarks', 'gates'):
         out += [Slot(o, ['at']) for o in m.get(name, [])]
+    out += [Slot(w['path'], [i]) for p in m['props'] for w in p.get('walks', []) for i in range(len(w['path']))]
     for b in m['blocks']:
         out.append(Slot(b, ['c']) if 'c' in b else Slot(b['pts'], list(range(len(b['pts'])))) if 'pts' in b else Slot(b, ['min', 'max']))
     for k in m['markers']:
         s = Slot(k, [n for n in ('at', 'home', 'back_at') if k.get(n)])
         out.append(s)
-        if k['type'] == 'exit':
+        if k['type'] == 'exit' or k['type'] == 'interact' and k.get('look') == 'none':      # 제 몸이 없는 표식은 곁의 물건을 가리킨다
             tied.append(s)
     out += [Slot(d, [n for n in ('at', 'from') if n in d]) for d in m.get('doors', [])]
     out.append(Slot(m, ['spawn']))
@@ -116,7 +126,7 @@ def _groups(slots, tied):
     cell = {}
     far = {id(s) for s in tied}
     for i, ps in enumerate(pts):
-        reach = 6.5 if id(slots[i]) in far else NEAR                 # 문 앞에 서는 자리와 문틀은 문과 함께
+        reach = 6.5 if id(slots[i]) in far else NEAR                 # 문 앞에 서는 자리와 문틀은 문과 함께, 가리키는 물건은 표식과 함께
         for x, y in ps:
             cell.setdefault((int(x // 6.5), int(y // 6.5)), []).append((x, y, i, reach))
     for (cx, cy), here in cell.items():
@@ -191,56 +201,12 @@ def _dig(m, S, walls, busy, want, rng):
         a['pts'] = first
 
 
-def grow(m, maps):
-    S = SIZE.get(m['id'])
-    if not S:
-        return
-    k, rng = S['k'], random.Random(m['id'] + '넓힘')
-    old = unary_union([shape(a) for a in m['areas']])
-    still = []
-    boss = [x['at'] for x in m['markers'] if x['type'] == 'reward' and x.get('reward') == 'boss']
-    for a in m['areas']:
-        if a['id'] in S['keep'] or ('BOSS' in S['keep'] and a['shape'] != 'path' and boss and shape(a).contains(Point(boss[0]))):
-            g = shape(a)
-            still.append((a['id'], g.buffer(.4), (g.centroid.x, g.centroid.y)))
-
-    def T(p):
-        for _, g, c in still:
-            if g.contains(Point(p[:2])):
-                return c[0] * k + p[0] - c[0], c[1] * k + p[1] - c[1]
-        return p[0] * k, p[1] * k
-    shut = [Point(d['at']) for n in ('doors', 'gates') for d in m.get(n, []) if 'at' in d]
-    one = {s[0] for s in still}
-    before = {a['id']: shape(a) for a in m['areas']}
-    for a in m['areas']:
-        if a['shape'] == 'path':
-            before[a['id'] + '#0'], before[a['id'] + '#1'] = (Point(a['pts'][e]).buffer(a['w'] / 2) for e in (0, -1))
-    for a in m['areas']:
-        g = shape(a)
-        if a['shape'] == 'circle':
-            a['c'] = _r2(T(a['c']))
-            a['r'] = round(a['r'] * (1 if a['id'] in one else k), 2)
-        elif a['shape'] == 'path':
-            narrow = any(g.distance(p) < 1.0 for p in shut)              # 문이 달린 길은 문 너비 그대로
-            a['pts'] = [_r2(T(p)) for p in a['pts']]
-            if S.get('isle') and not narrow:
-                a['pts'] = _rough(a['pts'], 3.0, False, 9.0)
-            a['w'] = round(a['w'] * (1 if narrow else S['way']), 2)
-        else:
-            a['pts'] = [_r2(T(p)) for p in a['pts']]
-            if S['wave'] and a['id'] not in one:
-                a['pts'] = _rough(a['pts'], S['wave'])
-    _tie(m, before)
-    new = unary_union([shape(a) for a in m['areas']])
+def _carry(slots, tied, old, new, T, still):
+    """가까이 선 것끼리 묶어 옛 땅(old)에서 새 땅(new)으로 옮긴다. 벽에 붙은 것은 벽까지의 거리를, 안의 것은 T의 자리를 지킨다."""
     line0, line1 = old.boundary, new.boundary
-    slots, tied = _slots(m, [o for o in maps if o is not m and 'markers' in o])
-    rails = [p for p in m['props'] if p['m'] in ('mine_rail', 'fy_channel')]
-    was = [p['at'] for p in rails]
-    lone = {id(p) for p in rails}
-    slots = [s for s in slots if id(s.box) not in lone]
     for ids in _groups(slots, tied):
         pts = [q for i in ids for q in slots[i].get()]
-        fixed = [q for q in pts if any(g.contains(Point(q)) for _, g, _ in still)]
+        fixed = [q for q in pts if any(g.contains(Point(q)) for g in still)]
         if fixed:
             a, b = fixed[0], T(fixed[0])
         else:
@@ -273,6 +239,98 @@ def grow(m, maps):
                 dx, dy = dx + v[0] / n * .5, dy + v[1] / n * .5
         for i in ids:
             slots[i].move(dx, dy)
+
+
+def _still(m, keep):
+    """크기를 바꾸지 않는 방들."""
+    boss = [x['at'] for x in m['markers'] if x['type'] == 'reward' and x.get('reward') == 'boss']
+    return [a for a in m['areas'] if a['id'] in keep or ('BOSS' in keep and a['shape'] != 'path' and boss and shape(a).contains(Point(boss[0])))]
+
+
+def grow_all(maps, tell):
+    """표에 있는 지도를 모두 넓힌다. tell(지도들) = 이야기의 사람·표식을 더하는 함수. 돌려주는 값 = 이야기를 이미 더한 지도 id."""
+    tell([m for m in maps if m['id'] in TOLD])
+    for m in maps:
+        grow(m, maps, SIZE.get(m['id']), tell if m['id'] in RETOLD else None)
+    return {*TOLD, *RETOLD}
+
+
+def _retell(m, was, tell):
+    """이야기를 옛 크기(was)의 자리로 더한 뒤, 새로 더해진 것만 지금 땅으로 옮긴다. 옮긴 자리들을 돌려준다."""
+    S = RETOLD[m['id']]
+    n, j = len(m['props']), len(m['markers'])
+    tell([m])
+    a0, a1 = ({a['id']: shape(a) for a in o['areas']} for o in (was, m))
+    still = []
+    for a in _still(was, S['keep']):
+        g, h = a0[a['id']].centroid, a1[a['id']].centroid
+        still.append((a0[a['id']].buffer(.4), h.x - g.x, h.y - g.y))
+    k = SIZE[m['id']]['k'] / S['k']
+
+    def T(p):
+        for g, dx, dy in still:
+            if g.contains(Point(p[:2])):
+                return p[0] + dx, p[1] + dy
+        return p[0] * k, p[1] * k
+    new = dict(props=m['props'][n:], markers=m['markers'][j:])
+    slots = [Slot(o, ['at']) for o in new['props'] + new['markers']] + [Slot(w['path'], [i]) for p in new['props'] for w in p.get('walks', []) for i in range(len(w['path']))]
+    there = {k['id']: k['at'] for k in was['markers']}
+    here = {k['id']: k['at'] for k in m['markers'][:j]}
+    point = {id(k): k['at'] for k in new['markers'] if k.get('look') == 'none'}
+    _carry(slots, [], unary_union(list(a0.values())), unary_union(list(a1.values())), T, [s[0] for s in still])
+    for k in new['markers']:                                             # 제 몸이 없는 표식은 곁에 있던 비석에 다시 붙인다
+        if id(k) in point:
+            a = point[id(k)]
+            o = min(there, key=lambda i: math.dist(there[i], a))
+            if o in here and math.dist(there[o], a) < 4.5:
+                k['at'] = _r2((here[o][0] + a[0] - there[o][0], here[o][1] + a[1] - there[o][1]))
+    return slots
+
+
+def grow(m, maps, S, tell=None):
+    if not S:
+        return
+    if tell:
+        older = copy.deepcopy(m)
+        grow(older, [], RETOLD[m['id']])
+    k, rng = S['k'], random.Random(m['id'] + '넓힘')
+    old = unary_union([shape(a) for a in m['areas']])
+    still = [(a['id'], g.buffer(.4), (g.centroid.x, g.centroid.y)) for a in _still(m, S['keep']) for g in [shape(a)]]
+
+    def T(p):
+        for _, g, c in still:
+            if g.contains(Point(p[:2])):
+                return c[0] * k + p[0] - c[0], c[1] * k + p[1] - c[1]
+        return p[0] * k, p[1] * k
+    shut = [Point(d['at']) for n in ('doors', 'gates') for d in m.get(n, []) if 'at' in d]
+    one = {s[0] for s in still}
+    before = {a['id']: shape(a) for a in m['areas']}
+    for a in m['areas']:
+        if a['shape'] == 'path':
+            before[a['id'] + '#0'], before[a['id'] + '#1'] = (Point(a['pts'][e]).buffer(a['w'] / 2) for e in (0, -1))
+    for a in m['areas']:
+        g = shape(a)
+        if a['shape'] == 'circle':
+            a['c'] = _r2(T(a['c']))
+            a['r'] = round(a['r'] * (1 if a['id'] in one else k), 2)
+        elif a['shape'] == 'path':
+            narrow = any(g.distance(p) < 1.0 for p in shut)              # 문이 달린 길은 문 너비 그대로
+            a['pts'] = [_r2(T(p)) for p in a['pts']]
+            if S.get('isle') and not narrow:
+                a['pts'] = _rough(a['pts'], 3.0, False, 9.0)
+            a['w'] = round(a['w'] * (1 if narrow else S['way']), 2)
+        else:
+            a['pts'] = [_r2(T(p)) for p in a['pts']]
+            if S['wave'] and a['id'] not in one:
+                a['pts'] = _rough(a['pts'], S['wave'])
+    _tie(m, before)
+    new = unary_union([shape(a) for a in m['areas']])
+    slots, tied = _slots(m, [o for o in maps if o is not m and 'markers' in o])
+    rails = [p for p in m['props'] if p['m'] in ('mine_rail', 'fy_channel')]
+    was = [p['at'] for p in rails]
+    lone = {id(p) for p in rails}
+    slots = [s for s in slots if id(s.box) not in lone]
+    _carry(slots, tied, old, new, T, [g for _, g, _ in still])
     for x in m['markers']:                                               # 벽 속에 걸쳐 있던 보상 자리는 안으로
         if x['type'] == 'reward' and not new.contains(Point(x['at'])):
             q = nearest_points(new.buffer(-3.0), Point(x['at']))[0]
@@ -304,9 +362,11 @@ def grow(m, maps):
     for z in m['zones']:
         if z.get('packs') and S.get('packs'):
             z['packs'] = round(z['packs'] * S['packs'])
+    if tell:
+        slots += _retell(m, older, tell)
     busy = unary_union([Point(q).buffer(1.5) for s in slots for q in s.get()])
     if S.get('isle'):
-        _dig(m, S, line1, busy, S['isle'], rng)
+        _dig(m, S, new.boundary, busy, S['isle'], rng)
     if S.get('shafts'):
         _shafts(m, S['shafts'], busy, rng)
     if S.get('rows'):
@@ -445,7 +505,7 @@ def _rows(m, models, still, busy, rng):
     화면의 가로로 세워 앞면이 보이게 한다."""
     s = math.sqrt(.5)
     walk = unary_union([shape(a) for a in m['areas']]).buffer(.05)
-    calm = unary_union([shape(a) for a in m['areas'] if a['id'] in still or a['shape'] == 'path'] + [Point(k['at']).buffer(10.0) for k in m['markers'] if k['type'] in ('exit', 'reward', 'lamp', 'rest', 'spot', 'interact')]
+    calm = unary_union([shape(a) for a in m['areas'] if a['id'] in still or a['shape'] == 'path'] + [Point(k['at']).buffer(max(10.0, berth(k) + 1.0)) for k in m['markers'] if k['type'] in ('exit', 'reward', 'lamp', 'rest', 'spot', 'interact')]
                        + [Point(m['spawn']).buffer(12.0)])
     room = walk.buffer(-5.5).difference(unary_union([shape(b) for b in m['blocks']]).buffer(4.2)).difference(busy.buffer(2.0)).difference(calm)
     zone = {a for z in m['zones'] for a in z['areas']}

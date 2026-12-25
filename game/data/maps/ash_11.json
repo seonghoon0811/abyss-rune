@@ -8686,7 +8686,7 @@
    "r": 5.0,
    "h": 6.0,
    "name": "동쪽 관문의 큰 화톳불",
-   "flag": "q_m05d"
+   "flag": "m05d_lit"
   },
   {
    "id": "east_watch",
@@ -8970,6 +8970,57 @@
    ],
    "r": 2.8,
    "name": "줄이 멈춘 마당"
+  },
+  {
+   "id": "m05d_band",
+   "type": "reward",
+   "reward": "named",
+   "at": [
+    2094.4,
+    -49.0
+   ],
+   "name": "불 끄는 마딘",
+   "faction": "raiders",
+   "need": "m05d_meet&!m05d_band",
+   "flag": "m05d_band",
+   "mobs": [
+    [
+     "raider",
+     "named",
+     "madin"
+    ],
+    [
+     "raider",
+     ""
+    ],
+    [
+     "raider",
+     ""
+    ],
+    [
+     "raider",
+     ""
+    ],
+    [
+     "xbow",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "m05d_fire",
+   "type": "interact",
+   "what": "beacon",
+   "at": [
+    2092.0,
+    -62.0
+   ],
+   "yaw": 45,
+   "name": "동쪽 관문의 큰 화톳불",
+   "vigil": "east_fire",
+   "flag": "m05d_lit",
+   "after": "m05d_wood",
+   "wide": 5.0
   }
  ],
  "zones": [
@@ -29659,6 +29710,363 @@
     132.92
    ],
    "yaw": 45
+  },
+  {
+   "m": "firewood",
+   "at": [
+    2084.4,
+    -60.4
+   ],
+   "yaw": 80,
+   "r": 1.0,
+   "h": 0.8
+  },
+  {
+   "m": "firewood",
+   "at": [
+    2085.6,
+    -56.6
+   ],
+   "yaw": 40,
+   "r": 1.0,
+   "h": 0.8
+  },
+  {
+   "m": "firewood",
+   "at": [
+    2098.6,
+    -57.6
+   ],
+   "yaw": -35,
+   "r": 1.0,
+   "h": 0.8
+  },
+  {
+   "m": "firewood",
+   "at": [
+    2100.0,
+    -61.4
+   ],
+   "yaw": -80,
+   "r": 1.0,
+   "h": 0.8
+  },
+  {
+   "m": "fallen_log",
+   "at": [
+    2093.4,
+    -49.4
+   ],
+   "yaw": 20,
+   "w": 1.7
+  },
+  {
+   "m": "fallen_log",
+   "at": [
+    2095.2,
+    -48.0
+   ],
+   "yaw": 65,
+   "w": 1.7
+  },
+  {
+   "m": "fallen_log",
+   "at": [
+    2089.6,
+    -47.2
+   ],
+   "yaw": 110,
+   "w": 1.7
+  },
+  {
+   "m": "fallen_log",
+   "at": [
+    2097.4,
+    -50.6
+   ],
+   "yaw": 160,
+   "w": 1.7
+  },
+  {
+   "m": "fallen_log",
+   "at": [
+    2091.4,
+    -45.0
+   ],
+   "yaw": 45,
+   "w": 1.7
+  },
+  {
+   "m": "fallen_log",
+   "at": [
+    2098.8,
+    -45.8
+   ],
+   "yaw": 5,
+   "w": 1.7
+  },
+  {
+   "m": "st_handcart",
+   "at": [
+    2101.6,
+    -47.6
+   ],
+   "yaw": 30,
+   "r": 1.1,
+   "h": 1.0
+  },
+  {
+   "m": "st_handcart",
+   "at": [
+    2079.4,
+    -55.4
+   ],
+   "yaw": 115,
+   "r": 1.1,
+   "h": 1.0
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    2103.6,
+    -51.0
+   ],
+   "yaw": 0,
+   "r": 0.4,
+   "h": 1.7
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    2087.6,
+    -43.0
+   ],
+   "yaw": 0,
+   "r": 0.4,
+   "h": 1.7
+  },
+  {
+   "m": "npc",
+   "at": [
+    2094.4,
+    -49.0
+   ],
+   "body": "raider_mh",
+   "anim": "mq_idle",
+   "face": 116.2,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "size": 1.48,
+   "tint": [
+    0.66,
+    0.7,
+    0.74
+   ],
+   "name": "불 끄는 마딘",
+   "after": "m05d_ask&!m05d_meet&!m05d_band",
+   "talk": "madin",
+   "cap": "wethood",
+   "held": "rakehook",
+   "relic": "waterskins",
+   "set": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    2097.6,
+    -51.8
+   ],
+   "body": "raider_mh",
+   "anim": "kneel_fix",
+   "face": -80.2,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.56,
+    0.5,
+    0.46
+   ],
+   "name": "약탈단 잔당",
+   "after": "m05d_ask&!m05d_meet&!m05d_band"
+  },
+  {
+   "m": "npc",
+   "at": [
+    2088.6,
+    -53.0
+   ],
+   "body": "raider_mh",
+   "anim": "crouch",
+   "face": -129.8,
+   "h": 1.8,
+   "phase": 0.8,
+   "tint": [
+    0.56,
+    0.5,
+    0.46
+   ],
+   "name": "약탈단 잔당",
+   "after": "m05d_ask&!m05d_meet&!m05d_band"
+  },
+  {
+   "m": "npc",
+   "at": [
+    2099.6,
+    -49.0
+   ],
+   "body": "raider_mh",
+   "anim": "kneel_fix",
+   "face": 35.0,
+   "h": 1.8,
+   "phase": 1.6,
+   "tint": [
+    0.56,
+    0.5,
+    0.46
+   ],
+   "name": "약탈단 잔당",
+   "after": "m05d_ask&!m05d_meet&!m05d_band"
+  },
+  {
+   "m": "npc",
+   "at": [
+    2091.2,
+    -45.6
+   ],
+   "body": "raider_mh",
+   "anim": "fold_arms",
+   "face": 108.4,
+   "h": 1.8,
+   "phase": 2.4000000000000004,
+   "tint": [
+    0.56,
+    0.5,
+    0.46
+   ],
+   "name": "약탈단 잔당",
+   "after": "m05d_ask&!m05d_meet&!m05d_band"
+  },
+  {
+   "m": "npc",
+   "at": [
+    2069.4,
+    -55.8
+   ],
+   "body": "npc_m4",
+   "anim": "crouch",
+   "face": -0.7,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.46,
+    0.47,
+    0.49
+   ],
+   "name": "장작 지던 사람",
+   "after": "m05d_ask&!later:q_m05d",
+   "talk": "porter",
+   "walks": [
+    {
+     "on": "m05d_lit",
+     "path": [
+      [
+       2072.0,
+       -51.6
+      ],
+      [
+       2078.0,
+       -51.4
+      ],
+      [
+       2086.6,
+       -51.4
+      ]
+     ],
+     "face": -63.0,
+     "anim": "idle"
+    }
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    2067.8,
+    -54.6
+   ],
+   "body": "npc_f3",
+   "anim": "crouch",
+   "face": -4.4,
+   "h": 1.8,
+   "phase": 0.5,
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "장작 지던 사람",
+   "after": "m05d_ask&!later:q_m05d",
+   "walks": [
+    {
+     "on": "m05d_lit",
+     "path": [
+      [
+       2072.0,
+       -51.2
+      ],
+      [
+       2078.0,
+       -50.9
+      ],
+      [
+       2083.6,
+       -52.6
+      ]
+     ],
+     "face": -48.2,
+     "anim": "idle"
+    }
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    2069.6,
+    -53.4
+   ],
+   "body": "npc_m2",
+   "anim": "crouch",
+   "face": -9.0,
+   "h": 1.8,
+   "phase": 1.0,
+   "tint": [
+    0.44,
+    0.43,
+    0.42
+   ],
+   "name": "장작 지던 사람",
+   "after": "m05d_ask&!later:q_m05d",
+   "walks": [
+    {
+     "on": "m05d_lit",
+     "path": [
+      [
+       2072.0,
+       -50.8
+      ],
+      [
+       2078.0,
+       -50.4
+      ],
+      [
+       2089.0,
+       -49.6
+      ]
+     ],
+     "face": -76.4,
+     "anim": "idle"
+    }
+   ]
   }
  ],
  "rivers": [],

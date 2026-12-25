@@ -33176,6 +33176,21 @@
      ""
     ]
    ]
+  },
+  {
+   "id": "c01_lamp",
+   "type": "interact",
+   "what": "beacon",
+   "at": [
+    1140.8,
+    616.2
+   ],
+   "yaw": 45,
+   "name": "등자루 박을 자리",
+   "flag": "c01_lamp",
+   "after": "c01_told",
+   "block": 0,
+   "wide": 0.7
   }
  ],
  "zones": [
@@ -87430,6 +87445,170 @@
    "name": "에른",
    "after": "q_l01&!later:q_l02",
    "talk": "eren"
+  },
+  {
+   "m": "npc",
+   "at": [
+    1138.6,
+    615.6
+   ],
+   "body": "npc_elder",
+   "anim": "l_sg_rest",
+   "face": 32.5,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.5,
+    0.47,
+    0.43
+   ],
+   "name": "모단",
+   "after": "c01_ask",
+   "talk": "modan",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    1136.5,
+    617.9
+   ],
+   "body": "npc_f",
+   "anim": "l_sg_cold",
+   "face": -11.8,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.46,
+    0.47,
+    0.49
+   ],
+   "after": "c01_ask",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    1137.7,
+    618.5
+   ],
+   "body": "npc_child_f",
+   "anim": "l_sg_idle",
+   "face": -25.8,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "움막 아이",
+   "after": "c01_ask",
+   "talk": "hut_kid",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    1135.0,
+    619.0
+   ],
+   "body": "npc_m",
+   "anim": "l_sg_gloom",
+   "face": -19.0,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.44,
+    0.43,
+    0.42
+   ],
+   "after": "c01_ask",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    1139.5,
+    613.9
+   ],
+   "body": "npc_hood",
+   "anim": "l_sg_cold",
+   "face": 67.2,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.52,
+    0.5,
+    0.46
+   ],
+   "after": "c01_ask",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    1135.6,
+    616.2
+   ],
+   "body": "npc_child_m",
+   "anim": "idle",
+   "face": 8.7,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.48,
+    0.44,
+    0.4
+   ],
+   "after": "c01_ask",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    1141.8,
+    617.8
+   ],
+   "body": "npc_coat_m",
+   "anim": "idle",
+   "face": -145.5,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.9,
+    0.88,
+    0.8
+   ],
+   "name": "에른",
+   "after": "c01_box",
+   "until": "later:q_c01&q_m05e&q_l04",
+   "talk": "ern_hut",
+   "wild": 1
+  },
+  {
+   "m": "nm_watchlamp",
+   "at": [
+    1140.8,
+    616.2
+   ],
+   "yaw": 45,
+   "after": "c01_lamp",
+   "glow": [
+    2.0,
+    2.4,
+    11.0,
+    "ember"
+   ]
+  },
+  {
+   "m": "cauldron",
+   "at": [
+    1140.1,
+    619.2
+   ],
+   "yaw": 0,
+   "after": "later:q_c01"
   }
  ],
  "rivers": [],

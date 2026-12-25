@@ -151,6 +151,15 @@ func _up(i: int, from: String) -> String:
 	return "l_up_ground" if from == "ground" and LifeMoves.kind(view.npc_src(i)) in ["old", "hurt"] else str(UP[from])
 
 
+## 길을 나서는 사람이 일어서는 동작(MapView._risen이 부름)과 그 한 단계.
+func rise_of(i: int, pose: String) -> String:
+	return _up(i, pose)
+
+
+func rise(i: int, st: Dictionary, dt: float) -> bool:
+	return _step(i, st, ["clip", str(st["up"]), 0.0], dt)
+
+
 ## 겁먹음: 사람마다 다르게.
 func _scare(i: int, at: Vector2, threat: Vector2, swing: bool) -> void:
 	var cm := view.npcs[i]

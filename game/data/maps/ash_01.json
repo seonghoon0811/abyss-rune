@@ -42701,6 +42701,294 @@
    "yaw": 130,
    "name": "룬 금고 상자",
    "look": "rune_case"
+  },
+  {
+   "id": "m07b_clapper",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    -21.2,
+    -20.0
+   ],
+   "yaw": 45,
+   "name": "새 고리를 단 종추",
+   "text": "주먹만 한 종추다. 매다는 고리만 새 쇠다",
+   "look": "clapper",
+   "verb": "종추 챙기기",
+   "flag": "m07b_clapper",
+   "after": "m07b_meet",
+   "until": "m07b_clapper",
+   "block": 0
+  },
+  {
+   "id": "well_down",
+   "type": "exit",
+   "to": "glim_02",
+   "at": [
+    58.0,
+    -24.6
+   ],
+   "r": 1.7,
+   "name": "마른 우물 아래로 — 잔광 도시",
+   "look": "slope",
+   "need": "m08_l2",
+   "say": "마른 우물이다. 바닥에서 찬바람이 올라온다",
+   "hint": "우물 밑의 창살은 안쪽에서만 열린다",
+   "arrive": [
+    938.0,
+    283.4
+   ]
+  },
+  {
+   "id": "m14_road",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    92.0,
+    -30.0
+   ],
+   "name": "초소 길에 모인 밤짐승",
+   "faction": "beasts",
+   "need": "m14_kinan&!m14_road",
+   "flag": "m14_road",
+   "mobs": [
+    [
+     "beast_alpha",
+     "elite"
+    ],
+    [
+     "beast_alpha",
+     "elite"
+    ],
+    [
+     "rift_beast",
+     "elite"
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ]
+   ],
+   "lv": 49
+  },
+  {
+   "id": "m16d_well",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    45.0,
+    -30.0
+   ],
+   "name": "우물을 따라 올라온 망자",
+   "faction": "sunken",
+   "need": "m16d_gate&!m16d_well",
+   "flag": "m16d_well",
+   "mobs": [
+    [
+     "brute",
+     "elite"
+    ],
+    [
+     "husk_priest",
+     "elite"
+    ],
+    [
+     "husk",
+     ""
+    ],
+    [
+     "husk",
+     ""
+    ],
+    [
+     "husk",
+     ""
+    ],
+    [
+     "husk",
+     ""
+    ],
+    [
+     "husk",
+     ""
+    ],
+    [
+     "husk",
+     ""
+    ],
+    [
+     "lunger",
+     ""
+    ],
+    [
+     "lunger",
+     ""
+    ],
+    [
+     "brute",
+     "elite"
+    ],
+    [
+     "lunger",
+     ""
+    ]
+   ],
+   "rush": 1,
+   "lv": 61
+  },
+  {
+   "id": "m18_o1",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    -8.0,
+    -5.2
+   ],
+   "yaw": 45,
+   "name": "못에 걸린 등",
+   "text": "등 하나를 껐다. 그 자리만 어두워지고 다른 일은 없다",
+   "look": "none",
+   "verb": "등 끄기",
+   "flag": "m18_o1",
+   "after": "m18_ask",
+   "block": 0,
+   "wide": 1.0
+  },
+  {
+   "id": "m18_o2",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    -19.6,
+    -8.8
+   ],
+   "yaw": 45,
+   "name": "못에 걸린 등",
+   "text": "둘째 등을 껐다. 옆 사람이 겉옷을 여민다",
+   "look": "none",
+   "verb": "등 끄기",
+   "flag": "m18_o2",
+   "after": "m18_ask",
+   "block": 0,
+   "wide": 1.0
+  },
+  {
+   "id": "m18_o3",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    -12.4,
+    -18.2
+   ],
+   "yaw": 45,
+   "name": "못에 걸린 등",
+   "text": "마지막 등을 껐다. 이제 횃불 하나만 탄다",
+   "look": "none",
+   "verb": "등 끄기",
+   "flag": "m18_o3",
+   "after": "m18_ask",
+   "block": 0,
+   "wide": 1.0
+  },
+  {
+   "id": "m18_dark",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    12.0,
+    -34.0
+   ],
+   "name": "어두워진 담 밖의 밤짐승",
+   "faction": "beasts",
+   "need": "m18_o1&m18_o2&m18_o3&!m18_dark",
+   "flag": "m18_dark",
+   "mobs": [
+    [
+     "beast_alpha",
+     "elite"
+    ],
+    [
+     "beast_alpha",
+     "elite"
+    ],
+    [
+     "rift_beast",
+     "elite"
+    ],
+    [
+     "rift_beast",
+     "elite"
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ]
+   ],
+   "rush": 1,
+   "lv": 67
+  },
+  {
+   "id": "m19_fire",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    -15.0,
+    -9.0
+   ],
+   "yaw": 45,
+   "name": "룬 횃불",
+   "flag": "m19_fire",
+   "after": "m19_ask",
+   "block": 0,
+   "wide": 1.6,
+   "verb": "횃불 끄기",
+   "look": "none",
+   "sound": "world/rune_window",
+   "text": "심지를 두 손으로 덮었다. 손바닥 밑에서 불이 꺼진다. 담 밖의 등탑들도 하나씩 꺼지고, 꺼진 자리마다 가는 빛이 내려와 그릇에 모인다"
   }
  ],
  "zones": [
@@ -65275,7 +65563,8 @@
    "r": 2.05,
    "h": 1.3,
    "fire": true,
-   "sunk": true
+   "sunk": true,
+   "until": "m19_fire&!q_m19"
   },
   {
    "m": "camp_lodge",
@@ -66060,8 +66349,47 @@
      ],
      "face": 85.0,
      "anim": "lantern"
+    },
+    {
+     "on": "q_m07",
+     "path": [
+      [
+       -5.0,
+       -14.6
+      ],
+      [
+       -12.0,
+       -14.0
+      ],
+      [
+       -19.4,
+       -15.8
+      ]
+     ],
+     "face": 175.2,
+     "anim": "lantern"
+    },
+    {
+     "on": "m07b_meet",
+     "path": [
+      [
+       -12.0,
+       -14.0
+      ],
+      [
+       -5.0,
+       -14.6
+      ],
+      [
+       -1.4,
+       -16.6
+      ]
+     ],
+     "face": 85.0,
+     "anim": "lantern"
     }
-   ]
+   ],
+   "after": "!m08_l2"
   },
   {
    "m": "npc",
@@ -66110,7 +66438,8 @@
     0.68,
     0.72
    ],
-   "talk": "reader"
+   "talk": "reader",
+   "until": "m16a_ask&!q_m16b"
   },
   {
    "m": "npc",
@@ -66211,7 +66540,8 @@
     "모르크가 할당량을 두 배로 올렸지. 그 밑이 열렸어.",
     "광산 밑 균열에선 결정이 자라는 소리가 나."
    ],
-   "talk": "freed_miner"
+   "talk": "freed_miner",
+   "until": "m16a_ask&!q_m16b"
   },
   {
    "m": "npc",
@@ -66938,7 +67268,8 @@
     -3.4
    ],
    "talk_on": "m03_sat",
-   "low": true
+   "low": true,
+   "until": "m14_kinan"
   },
   {
    "m": "npc",
@@ -99430,6 +99761,1818 @@
    "who": "gatekeeper",
    "wild": true,
    "until": "m03_ask"
+  },
+  {
+   "m": "npc",
+   "at": [
+    -3.4,
+    -17.6
+   ],
+   "body": "npc_m2",
+   "anim": "crouch",
+   "face": 26.6,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.72,
+    0.95,
+    0.98
+   ],
+   "name": "리오르",
+   "after": "q_m05c&!m05d_lit",
+   "talk": "lior_camp"
+  },
+  {
+   "m": "npc",
+   "at": [
+    -4.0,
+    -18.9
+   ],
+   "body": "npc_m",
+   "anim": "idle",
+   "face": 49.9,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "look_around"
+   ],
+   "size": 0.95,
+   "tint": [
+    1.0,
+    0.86,
+    0.66
+   ],
+   "name": "하벨",
+   "after": "q_m05c&!m05d_lit",
+   "talk": "habel_camp"
+  },
+  {
+   "m": "npc",
+   "at": [
+    -3.0,
+    -19.6
+   ],
+   "body": "npc_m2",
+   "anim": "idle",
+   "face": 61.9,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "look_around"
+   ],
+   "tint": [
+    0.72,
+    0.95,
+    0.98
+   ],
+   "name": "리오르",
+   "after": "m05d_lit",
+   "talk": "lior_grain"
+  },
+  {
+   "m": "npc",
+   "at": [
+    0.6,
+    -18.2
+   ],
+   "body": "npc_coat_m",
+   "anim": "idle",
+   "face": 141.3,
+   "h": 1.8,
+   "phase": 0.0,
+   "look": [
+    0.9,
+    0.84,
+    0.8,
+    0.3,
+    0.27,
+    0.25
+   ],
+   "name": "등 고치는 남자",
+   "after": "m05d_lit&!later:q_m05d",
+   "talk": "kinan_gate",
+   "walks": [
+    {
+     "on": "q_m05d",
+     "path": [
+      [
+       -1.6,
+       -21.6
+      ],
+      [
+       -3.6,
+       -26.4
+      ],
+      [
+       -4.2,
+       -34.0
+      ],
+      [
+       -8.0,
+       -52.0
+      ]
+     ],
+     "gone": true
+    }
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    -8.2,
+    -30.6
+   ],
+   "body": "npc_m",
+   "anim": "idle",
+   "face": -127.9,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "look_around"
+   ],
+   "size": 0.95,
+   "tint": [
+    1.0,
+    0.86,
+    0.66
+   ],
+   "name": "하벨",
+   "after": "m05d_lit&!later:q_m05d",
+   "talk": "habel_grain"
+  },
+  {
+   "m": "animal",
+   "kind": "mule",
+   "at": [
+    -9.8,
+    -32.6
+   ],
+   "yaw": 200,
+   "r": 0.42,
+   "h": 1.6,
+   "after": "m05d_lit&!later:q_m05d"
+  },
+  {
+   "m": "animal",
+   "kind": "mule",
+   "at": [
+    -12.4,
+    -34.0
+   ],
+   "yaw": 165,
+   "r": 0.42,
+   "h": 1.6,
+   "after": "m05d_lit&!later:q_m05d"
+  },
+  {
+   "m": "animal",
+   "kind": "mule",
+   "at": [
+    0.8,
+    -32.4
+   ],
+   "yaw": 150,
+   "r": 0.42,
+   "h": 1.6,
+   "after": "m05d_lit&!later:q_m05d"
+  },
+  {
+   "m": "animal",
+   "kind": "mule",
+   "at": [
+    3.4,
+    -34.2
+   ],
+   "yaw": 190,
+   "r": 0.42,
+   "h": 1.6,
+   "after": "m05d_lit&!later:q_m05d"
+  },
+  {
+   "m": "animal",
+   "kind": "mule",
+   "at": [
+    -7.6,
+    -37.6
+   ],
+   "yaw": 175,
+   "r": 0.42,
+   "h": 1.6,
+   "after": "m05d_lit&!later:q_m05d"
+  },
+  {
+   "m": "animal",
+   "kind": "mule",
+   "at": [
+    1.6,
+    -38.0
+   ],
+   "yaw": 205,
+   "r": 0.42,
+   "h": 1.6,
+   "after": "m05d_lit&!later:q_m05d"
+  },
+  {
+   "m": "npc",
+   "at": [
+    -8.0,
+    -24.4
+   ],
+   "body": "npc_m4",
+   "anim": "crouch",
+   "face": -32.0,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.5,
+    0.47,
+    0.43
+   ],
+   "name": "짐 내리는 사람",
+   "after": "m05d_lit&!later:q_m05d",
+   "lines": [
+    "보리랑 콩이에요. 이만큼 쌓인 거 처음 봐요."
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    0.6,
+    -28.6
+   ],
+   "body": "npc_f2",
+   "anim": "idle",
+   "face": -86.6,
+   "h": 1.8,
+   "phase": 0.7,
+   "tint": [
+    0.46,
+    0.47,
+    0.49
+   ],
+   "name": "짐 내리는 사람",
+   "after": "m05d_lit&!later:q_m05d",
+   "lines": [
+    "뒷발 쪽으로 가지 마세요. 차요."
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    -11.4,
+    -31.4
+   ],
+   "body": "npc_m3",
+   "anim": "tired",
+   "face": -111.0,
+   "h": 1.8,
+   "phase": 1.4,
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "짐 내리는 사람",
+   "after": "m05d_lit&!later:q_m05d"
+  },
+  {
+   "m": "sacks",
+   "at": [
+    -9.4,
+    -24.4
+   ],
+   "yaw": 20,
+   "after": "m05d_lit",
+   "r": 0.6,
+   "h": 0.8
+  },
+  {
+   "m": "sacks",
+   "at": [
+    -9.0,
+    -25.6
+   ],
+   "yaw": 80,
+   "after": "m05d_lit",
+   "r": 0.6,
+   "h": 0.8
+  },
+  {
+   "m": "sacks",
+   "at": [
+    -10.6,
+    -25.0
+   ],
+   "yaw": 150,
+   "after": "m05d_lit",
+   "r": 0.6,
+   "h": 0.8
+  },
+  {
+   "m": "npc",
+   "at": [
+    -17.3,
+    -4.1
+   ],
+   "body": "npc_f3",
+   "anim": "sit_ground",
+   "face": 178.3,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.6,
+    0.44,
+    0.42
+   ],
+   "name": "소라",
+   "after": "s29_wake",
+   "talk": "sora_home",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    55.4,
+    -22.0
+   ],
+   "body": "npc_coat_f",
+   "anim": "lantern",
+   "face": -23.5,
+   "h": 1.8,
+   "phase": 0.0,
+   "look": [
+    0.9,
+    0.84,
+    0.78,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": 1.01,
+   "hold": "lantern",
+   "tint": [
+    0.52,
+    0.56,
+    0.6
+   ],
+   "name": "문지기",
+   "after": "m08_l2&!q_m08",
+   "coat": [
+    0.85,
+    0.8,
+    0.74
+   ],
+   "talk": "gatekeeper_well",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    -1.4,
+    -16.6
+   ],
+   "body": "npc_coat_f",
+   "anim": "lantern",
+   "face": 85.0,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "look": [
+    0.9,
+    0.84,
+    0.78,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": 1.01,
+   "hold": "lantern",
+   "tint": [
+    0.52,
+    0.56,
+    0.6
+   ],
+   "name": "문지기",
+   "lines": [
+    "문 나가면 등불 보이는 데까지만 가.",
+    "돌아오면 이름부터 대. 얼굴만 봐선 몰라."
+   ],
+   "coat": [
+    0.85,
+    0.8,
+    0.74
+   ],
+   "talk": "gatekeeper",
+   "talk_off": "q_m03b&!m03b_told",
+   "walks": [
+    {
+     "on": "q_m03b",
+     "path": [
+      [
+       -5.0,
+       -14.6
+      ],
+      [
+       -9.4,
+       -12.2
+      ]
+     ],
+     "face": 139,
+     "anim": "lantern"
+    },
+    {
+     "on": "m03b_told",
+     "path": [
+      [
+       -5.0,
+       -14.6
+      ],
+      [
+       -1.4,
+       -16.6
+      ]
+     ],
+     "face": 85.0,
+     "anim": "lantern"
+    },
+    {
+     "on": "q_m07",
+     "path": [
+      [
+       -5.0,
+       -14.6
+      ],
+      [
+       -12.0,
+       -14.0
+      ],
+      [
+       -19.4,
+       -15.8
+      ]
+     ],
+     "face": 175.2,
+     "anim": "lantern"
+    },
+    {
+     "on": "m07b_meet",
+     "path": [
+      [
+       -12.0,
+       -14.0
+      ],
+      [
+       -5.0,
+       -14.6
+      ],
+      [
+       -1.4,
+       -16.6
+      ]
+     ],
+     "face": 85.0,
+     "anim": "lantern"
+    }
+   ],
+   "after": "q_m08&!m14_kinan"
+  },
+  {
+   "m": "npc",
+   "at": [
+    61.2,
+    -21.4
+   ],
+   "body": "npc_m2",
+   "anim": "look_around",
+   "face": -67.0,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.52,
+    0.58,
+    0.66
+   ],
+   "name": "젊은 파수",
+   "after": "m08_l2&!q_m08",
+   "talk": "patrol_well",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    52.4,
+    -20.6
+   ],
+   "body": "npc_m4",
+   "anim": "l_sg_idle",
+   "face": 123.7,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.5,
+    0.47,
+    0.43
+   ],
+   "name": "아랫거리에서 온 사람",
+   "after": "later:q_m10c",
+   "talk": "low_camp",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    50.2,
+    -18.8
+   ],
+   "body": "npc_m3",
+   "anim": "l_sg_rest",
+   "face": -33.7,
+   "h": 1.8,
+   "phase": 0.4,
+   "tint": [
+    0.46,
+    0.47,
+    0.49
+   ],
+   "name": "아랫거리에서 온 사람",
+   "after": "later:q_m10c",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    53.4,
+    -17.6
+   ],
+   "body": "npc_child_f",
+   "anim": "look_around",
+   "face": -73.6,
+   "h": 1.8,
+   "phase": 0.8,
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "아랫거리에서 온 사람",
+   "after": "later:q_m10c",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    48.8,
+    -21.8
+   ],
+   "body": "npc_f3",
+   "anim": "l_sg_cold",
+   "face": 29.4,
+   "h": 1.8,
+   "phase": 1.2000000000000002,
+   "tint": [
+    0.44,
+    0.43,
+    0.42
+   ],
+   "name": "아랫거리에서 온 사람",
+   "after": "later:q_m10c",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    51.0,
+    -23.6
+   ],
+   "body": "npc_f2",
+   "anim": "tired",
+   "face": 74.5,
+   "h": 1.8,
+   "phase": 1.6,
+   "tint": [
+    0.52,
+    0.5,
+    0.46
+   ],
+   "name": "아랫거리에서 온 사람",
+   "after": "later:q_m10c",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    46.6,
+    -19.0
+   ],
+   "body": "npc_m2",
+   "anim": "idle",
+   "face": -10.5,
+   "h": 1.8,
+   "phase": 2.0,
+   "tint": [
+    0.48,
+    0.44,
+    0.4
+   ],
+   "name": "아랫거리에서 온 사람",
+   "after": "later:q_m10c",
+   "wild": 1
+  },
+  {
+   "m": "traveler_pack",
+   "at": [
+    51.8,
+    -17.0
+   ],
+   "yaw": 20,
+   "after": "later:q_m10c"
+  },
+  {
+   "m": "traveler_pack",
+   "at": [
+    47.6,
+    -17.2
+   ],
+   "yaw": 100,
+   "after": "later:q_m10c"
+  },
+  {
+   "m": "sacks",
+   "at": [
+    49.6,
+    -24.8
+   ],
+   "yaw": 40,
+   "after": "later:q_m10c"
+  },
+  {
+   "m": "npc",
+   "at": [
+    1.6,
+    -19.0
+   ],
+   "body": "npc_f2",
+   "anim": "tired",
+   "face": 141.3,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.46,
+    0.47,
+    0.49
+   ],
+   "name": "아린",
+   "after": "m14_ask&!m14_kinan",
+   "talk": "arin_gate",
+   "wild": 1
+  },
+  {
+   "m": "ab_lamppost",
+   "at": [
+    79.4,
+    -16.8
+   ],
+   "yaw": 45,
+   "after": "m14_kinan&!later:q_m14",
+   "r": 0.35,
+   "h": 1.0
+  },
+  {
+   "m": "lantern",
+   "at": [
+    77.6,
+    -14.6
+   ],
+   "yaw": 200,
+   "after": "m14_kinan&!q_m14",
+   "glow": [
+    0.5,
+    3.0,
+    11.0,
+    "ember"
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    78.4,
+    -16.0
+   ],
+   "body": "npc_coat_f",
+   "anim": "l_sg_gloom",
+   "face": 136.8,
+   "h": 1.8,
+   "phase": 0.0,
+   "look": [
+    0.9,
+    0.84,
+    0.78,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": 1.01,
+   "tint": [
+    0.52,
+    0.56,
+    0.6
+   ],
+   "name": "문지기",
+   "after": "m14_kinan&!m14_haron",
+   "coat": [
+    0.85,
+    0.8,
+    0.74
+   ],
+   "talk": "haron_road",
+   "wild": 1
+  },
+  {
+   "m": "nm_h_axe",
+   "at": [
+    80.6,
+    -14.8
+   ],
+   "yaw": 70,
+   "after": "m14_kinan&!later:q_m14"
+  },
+  {
+   "m": "nm_glass",
+   "at": [
+    79.8,
+    -18.2
+   ],
+   "yaw": 40,
+   "after": "m14_kinan&!later:q_m14"
+  },
+  {
+   "m": "ash_lying_a",
+   "at": [
+    86.0,
+    -21.0
+   ],
+   "yaw": 130,
+   "after": "m14_kinan&!later:q_m14"
+  },
+  {
+   "m": "npc",
+   "at": [
+    -4.6,
+    -14.0
+   ],
+   "body": "npc_coat_f",
+   "anim": "death_a",
+   "face": 90.0,
+   "h": 1.8,
+   "phase": 0.0,
+   "look": [
+    0.9,
+    0.84,
+    0.78,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "size": 1.01,
+   "tint": [
+    0.52,
+    0.56,
+    0.6
+   ],
+   "name": "문지기",
+   "after": "m14_haron&!q_m14",
+   "coat": [
+    0.85,
+    0.8,
+    0.74
+   ],
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    -6.2,
+    -12.6
+   ],
+   "body": "npc_elder",
+   "anim": "l_kn_rest",
+   "face": -41.2,
+   "h": 1.8,
+   "phase": 0.0,
+   "name": "세라",
+   "after": "m14_haron&!q_m14",
+   "talk": "sera_gate",
+   "look": [
+    0.92,
+    0.86,
+    0.82,
+    0.86,
+    0.85,
+    0.83,
+    1
+   ],
+   "size": 0.9,
+   "hold": "staff",
+   "tint": [
+    0.56,
+    0.6,
+    0.7
+   ],
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    -7.4,
+    -15.4
+   ],
+   "body": "npc_coat_f",
+   "anim": "fold_arms",
+   "face": 26.6,
+   "h": 1.8,
+   "phase": 0.0,
+   "name": "이서",
+   "after": "m14_haron&!q_m14",
+   "talk": "reader_gate",
+   "look": [
+    1.0,
+    0.97,
+    0.95,
+    0.72,
+    0.72,
+    0.74
+   ],
+   "size": 0.95,
+   "tint": [
+    0.7,
+    0.62,
+    0.5
+   ],
+   "coat": [
+    0.66,
+    0.68,
+    0.72
+   ],
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    -2.4,
+    -11.6
+   ],
+   "body": "npc_smith",
+   "anim": "tired",
+   "face": -132.5,
+   "h": 1.8,
+   "phase": 0.0,
+   "name": "두르간",
+   "after": "m14_haron&!q_m14",
+   "talk": "durgan_gate",
+   "look": [
+    0.8,
+    0.8,
+    0.84,
+    0.62,
+    0.62,
+    0.66
+   ],
+   "size": 1.12,
+   "hold": "hammer",
+   "tint": [
+    0.7,
+    0.66,
+    0.62
+   ],
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    -1.4,
+    -16.6
+   ],
+   "body": "npc_f",
+   "anim": "idle",
+   "face": 140.9,
+   "h": 1.8,
+   "phase": 0.0,
+   "name": "보리",
+   "after": "m14_haron&!q_m14",
+   "talk": "bori_gate",
+   "look": [
+    0.9,
+    0.84,
+    0.8,
+    0.4,
+    0.36,
+    0.34
+   ],
+   "size": 0.94,
+   "tint": [
+    0.55,
+    0.5,
+    0.46
+   ],
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    -1.4,
+    -16.6
+   ],
+   "body": "npc_f",
+   "anim": "idle",
+   "face": -101.0,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "look_around"
+   ],
+   "name": "보리",
+   "after": "q_m14",
+   "talk": "bori_gate",
+   "look": [
+    0.9,
+    0.84,
+    0.8,
+    0.4,
+    0.36,
+    0.34
+   ],
+   "size": 0.94,
+   "tint": [
+    0.55,
+    0.5,
+    0.46
+   ],
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    -9.4,
+    -13.0
+   ],
+   "body": "npc_f3",
+   "anim": "tired",
+   "face": -11.8,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.5,
+    0.47,
+    0.43
+   ],
+   "name": "야영지 사람",
+   "after": "m14_haron&!q_m14",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    -8.6,
+    -10.6
+   ],
+   "body": "npc_f2",
+   "anim": "fold_arms",
+   "face": -40.4,
+   "h": 1.8,
+   "phase": 0.4,
+   "tint": [
+    0.46,
+    0.47,
+    0.49
+   ],
+   "name": "야영지 사람",
+   "after": "m14_haron&!q_m14",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    -3.0,
+    -9.4
+   ],
+   "body": "npc_m2",
+   "anim": "idle",
+   "face": -109.2,
+   "h": 1.8,
+   "phase": 0.8,
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "야영지 사람",
+   "after": "m14_haron&!q_m14",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    0.8,
+    -11.6
+   ],
+   "body": "npc_m",
+   "anim": "tired",
+   "face": -156.0,
+   "h": 1.8,
+   "phase": 1.2,
+   "tint": [
+    0.44,
+    0.43,
+    0.42
+   ],
+   "name": "야영지 사람",
+   "after": "m14_haron&!q_m14",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    -5.6,
+    -9.4
+   ],
+   "body": "npc_f",
+   "anim": "fold_arms",
+   "face": -77.7,
+   "h": 1.8,
+   "phase": 1.6,
+   "tint": [
+    0.52,
+    0.5,
+    0.46
+   ],
+   "name": "야영지 사람",
+   "after": "m14_haron&!q_m14",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    3.4,
+    -15.6
+   ],
+   "body": "npc_f2",
+   "anim": "l_sg_gloom",
+   "face": -107.0,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.46,
+    0.47,
+    0.49
+   ],
+   "name": "아린",
+   "after": "q_m14",
+   "talk": "arin_camp",
+   "wild": 1,
+   "until": "later:q_m15",
+   "walks": [
+    {
+     "on": "m15_mother",
+     "path": [
+      [
+       -4.0,
+       -11.0
+      ],
+      [
+       -8.6,
+       -7.6
+      ]
+     ],
+     "face": -160,
+     "anim": "idle"
+    },
+    {
+     "on": "m15_tell",
+     "path": [
+      [
+       -3.0,
+       -12.0
+      ],
+      [
+       -1.0,
+       -24.0
+      ],
+      [
+       2.0,
+       -44.0
+      ]
+     ],
+     "gone": true
+    }
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    -27.6,
+    -24.6
+   ],
+   "body": "npc_child_m",
+   "anim": "crouch",
+   "face": 35.8,
+   "h": 1.8,
+   "phase": 0.0,
+   "size": 1.55,
+   "tint": [
+    0.62,
+    0.72,
+    0.8
+   ],
+   "name": "키 큰 아이",
+   "after": "s11b_eye",
+   "talk": "ice_child_home",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    -18.4,
+    -26.0
+   ],
+   "body": "npc_f4",
+   "anim": "l_sg_idle",
+   "face": -144.5,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.44,
+    0.43,
+    0.42
+   ],
+   "name": "풀려난 여자",
+   "after": "z9",
+   "talk": "sister",
+   "wild": 1
+  },
+  {
+   "m": "crate",
+   "at": [
+    -17.4,
+    -27.4
+   ],
+   "yaw": 20,
+   "after": "z9"
+  },
+  {
+   "m": "sacks",
+   "at": [
+    -19.8,
+    -27.6
+   ],
+   "yaw": 60,
+   "after": "z9"
+  },
+  {
+   "m": "lantern",
+   "at": [
+    -10.2,
+    -9.0
+   ],
+   "yaw": 20,
+   "after": "q_s06c",
+   "glow": [
+    1.4,
+    4.0,
+    12.0,
+    "ember"
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    56.0,
+    -24.0
+   ],
+   "body": "npc_hood",
+   "anim": "idle",
+   "face": 161.6,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.44,
+    0.42,
+    0.4
+   ],
+   "name": "카스",
+   "after": "m16d_gate&!later:q_m16d",
+   "talk": "kas_well",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    58.0,
+    -22.6
+   ],
+   "body": "npc_f2",
+   "anim": "tired",
+   "face": 169.5,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.46,
+    0.47,
+    0.49
+   ],
+   "name": "잔광 도시 사람",
+   "after": "m16d_gate&!later:q_m16d",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    54.2,
+    -22.4
+   ],
+   "body": "npc_m2",
+   "anim": "crouch",
+   "face": 166.8,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "잔광 도시 사람",
+   "after": "m16d_gate&!later:q_m16d",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    57.2,
+    -26.0
+   ],
+   "body": "npc_m",
+   "anim": "look_around",
+   "face": 155.6,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.44,
+    0.43,
+    0.42
+   ],
+   "name": "잔광 도시 사람",
+   "after": "m16d_gate&!later:q_m16d",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    59.6,
+    -24.6
+   ],
+   "body": "npc_f",
+   "anim": "tired",
+   "face": 163.6,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.52,
+    0.5,
+    0.46
+   ],
+   "name": "잔광 도시 사람",
+   "after": "m16d_gate&!later:q_m16d",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    -8.4,
+    -18.2
+   ],
+   "body": "npc_hood",
+   "anim": "idle",
+   "face": -101.6,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "look_around"
+   ],
+   "tint": [
+    0.44,
+    0.42,
+    0.4
+   ],
+   "name": "카스",
+   "after": "later:q_m16d",
+   "talk": "kas_camp",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    4.6,
+    -13.0
+   ],
+   "body": "npc_m4",
+   "anim": "tired",
+   "face": -149.0,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "look_around"
+   ],
+   "tint": [
+    0.5,
+    0.5,
+    0.52
+   ],
+   "name": "늙은 밤번",
+   "after": "q_m16b",
+   "talk": "oldwatch",
+   "wild": 1
+  },
+  {
+   "m": "ab_lamppost",
+   "at": [
+    -9.0,
+    -6.2
+   ],
+   "yaw": 45,
+   "after": "q_m17&!m18_o1",
+   "glow": [
+    2.0,
+    6.0,
+    16.0,
+    "ember"
+   ],
+   "r": 0.3,
+   "h": 3.0
+  },
+  {
+   "m": "ab_lamppost",
+   "at": [
+    -9.0,
+    -6.2
+   ],
+   "yaw": 45,
+   "after": "m18_o1",
+   "r": 0.3,
+   "h": 3.0
+  },
+  {
+   "m": "ab_lamppost",
+   "at": [
+    -20.6,
+    -9.8
+   ],
+   "yaw": 90,
+   "after": "q_m17&!m18_o2",
+   "glow": [
+    2.0,
+    6.0,
+    16.0,
+    "ember"
+   ],
+   "r": 0.3,
+   "h": 3.0
+  },
+  {
+   "m": "ab_lamppost",
+   "at": [
+    -20.6,
+    -9.8
+   ],
+   "yaw": 90,
+   "after": "m18_o2",
+   "r": 0.3,
+   "h": 3.0
+  },
+  {
+   "m": "ab_lamppost",
+   "at": [
+    -13.4,
+    -19.2
+   ],
+   "yaw": 135,
+   "after": "q_m17&!m18_o3",
+   "glow": [
+    2.0,
+    6.0,
+    16.0,
+    "ember"
+   ],
+   "r": 0.3,
+   "h": 3.0
+  },
+  {
+   "m": "ab_lamppost",
+   "at": [
+    -13.4,
+    -19.2
+   ],
+   "yaw": 135,
+   "after": "m18_o3",
+   "r": 0.3,
+   "h": 3.0
+  },
+  {
+   "m": "npc",
+   "at": [
+    -8.36,
+    -9.95
+   ],
+   "body": "npc_m4",
+   "anim": "l_sg_cold",
+   "face": -160.0,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.5,
+    0.47,
+    0.43
+   ],
+   "name": "모인 사람",
+   "after": "m18_dark&!later:q_m18",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    -9.63,
+    -6.41
+   ],
+   "body": "npc_m3",
+   "anim": "l_sg_rest",
+   "face": -128.0,
+   "h": 1.8,
+   "phase": 0.4,
+   "tint": [
+    0.46,
+    0.47,
+    0.49
+   ],
+   "name": "모인 사람",
+   "after": "m18_dark&!later:q_m18",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    -13.37,
+    -6.03
+   ],
+   "body": "npc_f3",
+   "anim": "l_sg_idle",
+   "face": -96.0,
+   "h": 1.8,
+   "phase": 0.8,
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "모인 사람",
+   "after": "m18_dark&!later:q_m18",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    -17.11,
+    -5.62
+   ],
+   "body": "npc_f3",
+   "anim": "l_sg_cold",
+   "face": -64.0,
+   "h": 1.8,
+   "phase": 1.2,
+   "tint": [
+    0.44,
+    0.43,
+    0.42
+   ],
+   "name": "모인 사람",
+   "after": "m18_dark&!later:q_m18",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    -17.36,
+    -16.97
+   ],
+   "body": "npc_f2",
+   "anim": "l_sg_rest",
+   "face": 56.0,
+   "h": 1.8,
+   "phase": 1.6,
+   "tint": [
+    0.52,
+    0.5,
+    0.46
+   ],
+   "name": "모인 사람",
+   "after": "m18_dark&!later:q_m18",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    -14.25,
+    -19.1
+   ],
+   "body": "npc_m2",
+   "anim": "l_sg_idle",
+   "face": 88.0,
+   "h": 1.8,
+   "phase": 2.0,
+   "tint": [
+    0.48,
+    0.44,
+    0.4
+   ],
+   "name": "모인 사람",
+   "after": "m18_dark&!later:q_m18",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    -11.0,
+    -17.2
+   ],
+   "body": "npc_m",
+   "anim": "l_sg_cold",
+   "face": 120.0,
+   "h": 1.8,
+   "phase": 2.4,
+   "tint": [
+    0.5,
+    0.47,
+    0.43
+   ],
+   "name": "모인 사람",
+   "after": "m18_dark&!later:q_m18",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    -6.6,
+    -15.6
+   ],
+   "body": "npc_elder",
+   "anim": "idle",
+   "face": 154.1,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.62,
+    0.52,
+    0.4
+   ],
+   "name": "줄지기",
+   "after": "m18_dark&!later:q_m19",
+   "talk": "rope_camp",
+   "wild": 1,
+   "walks": [
+    {
+     "on": "m18_sera",
+     "wait": 1.0,
+     "path": [
+      [
+       -8.8,
+       -13.2
+      ]
+     ],
+     "face": 170,
+     "anim": "idle"
+    }
+   ]
+  },
+  {
+   "m": "ab_desk",
+   "at": [
+    -6.0,
+    -8.6
+   ],
+   "yaw": 30,
+   "after": "q_m18&!later:q_m19",
+   "r": 0.7,
+   "h": 0.9
+  },
+  {
+   "m": "camp_hearth",
+   "at": [
+    -14.0,
+    -12.0
+   ],
+   "yaw": 10,
+   "sunk": true,
+   "after": "m19_fire&!q_m19"
+  },
+  {
+   "m": "npc",
+   "at": [
+    -6.2,
+    -19.6
+   ],
+   "body": "npc_m4",
+   "anim": "tired",
+   "face": 32.0,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.5,
+    0.47,
+    0.43
+   ],
+   "name": "돌아온 사람",
+   "after": "m19_open&!later:q_m19",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    -4.0,
+    -21.0
+   ],
+   "body": "npc_hood",
+   "anim": "l_sg_cold",
+   "face": 59.4,
+   "h": 1.8,
+   "phase": 0.3,
+   "tint": [
+    0.46,
+    0.47,
+    0.49
+   ],
+   "name": "돌아온 사람",
+   "after": "m19_open&!later:q_m19",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    1.8,
+    -20.6
+   ],
+   "body": "npc_f4",
+   "anim": "idle",
+   "face": 128.7,
+   "h": 1.8,
+   "phase": 0.6,
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "돌아온 사람",
+   "after": "m19_open&!later:q_m19",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    3.6,
+    -18.0
+   ],
+   "body": "npc_f",
+   "anim": "l_sg_rest",
+   "face": 164.4,
+   "h": 1.8,
+   "phase": 0.9,
+   "tint": [
+    0.44,
+    0.43,
+    0.42
+   ],
+   "name": "돌아온 사람",
+   "after": "m19_open&!later:q_m19",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    -7.6,
+    -16.8
+   ],
+   "body": "npc_m",
+   "anim": "tired",
+   "face": 1.8,
+   "h": 1.8,
+   "phase": 1.2,
+   "tint": [
+    0.52,
+    0.5,
+    0.46
+   ],
+   "name": "돌아온 사람",
+   "after": "m19_open&!later:q_m19",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    2.4,
+    -23.4
+   ],
+   "body": "npc_m2",
+   "anim": "l_sg_cold",
+   "face": 119.2,
+   "h": 1.8,
+   "phase": 1.5,
+   "tint": [
+    0.48,
+    0.44,
+    0.4
+   ],
+   "name": "돌아온 사람",
+   "after": "m19_open&!later:q_m19",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    -2.6,
+    -24.0
+   ],
+   "body": "npc_f2",
+   "anim": "idle",
+   "face": 80.8,
+   "h": 1.8,
+   "phase": 1.8,
+   "tint": [
+    0.5,
+    0.47,
+    0.43
+   ],
+   "name": "돌아온 사람",
+   "after": "m19_open&!later:q_m19",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    5.0,
+    -21.8
+   ],
+   "body": "npc_f3",
+   "anim": "l_sg_rest",
+   "face": 140.9,
+   "h": 1.8,
+   "phase": 2.1,
+   "tint": [
+    0.46,
+    0.47,
+    0.49
+   ],
+   "name": "돌아온 사람",
+   "after": "m19_open&!later:q_m19",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    1.0,
+    -18.6
+   ],
+   "body": "npc_child_m",
+   "anim": "idle",
+   "face": 36.9,
+   "h": 1.8,
+   "phase": 0.0,
+   "size": 1.45,
+   "tint": [
+    0.62,
+    0.52,
+    0.36
+   ],
+   "name": "타무",
+   "after": "m19_open&!later:q_m19",
+   "talk": "tamu_home",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    2.8,
+    -17.2
+   ],
+   "body": "npc_f2",
+   "anim": "idle",
+   "face": -142.1,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.46,
+    0.47,
+    0.49
+   ],
+   "name": "아린",
+   "after": "m19_open&!later:q_m19",
+   "talk": "arin_back",
+   "wild": 1
   }
  ],
  "rivers": [

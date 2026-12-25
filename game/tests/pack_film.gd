@@ -1,7 +1,7 @@
 extends SceneTree
 ## 적 무리 하나와 싸우는 장면 찍기·렉 재기(g1.3.400). 무리 키우기를 켠 판과 끈 판을 같은 자리에서 견준다.
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path game --rendering-driver opengl3 --fixed-fps 30 --resolution 1280x720 \
-##     -s res://tests/pack_film.gd -- --map=rift_01 --lv=52 --secs=9 --out=/tmp/f [--grow=0] [--tree=str=40:aaaaa] [--gfx=0] [--who=raider,xbow] [--calm=1(맨손으로 서서 적만 본다)] [--skip=skill_q(안 쓸 칸)]
+##     -s res://tests/pack_film.gd -- --map=rift_01 --lv=52 --secs=9 --out=/tmp/f [--grow=0] [--tree=str=40:aaaaa] [--gfx=0] [--who=raider,xbow] [--calm=1(처음부터 끝까지 맨손으로 서서 적만 본다)] [--walk=6(처음 6초는 치지 않고 옆으로 걸으며 적이 덤비는 것만 본다)] [--put=crown_shield,crown_bow(아직 지도에 없는 적: 모두 치우고 이 무리만 세운다)] [--skip=skill_q(안 쓸 칸)]
 ##   --cost=1(--seed=1로 같은 배치): 그림 대신 잰다 — 홀수 장은 그리지 않고 한 장의 CPU 시간을, 짝수 장은 그리기 호출·삼각형을 센다(작은 해상도로 돌릴 것).
 ## 주인공은 그 레벨의 장비를 입고(balance_arena와 같게) 쓰러지지 않는다. 적의 생명·공격은 게임 그대로.
 
@@ -12,7 +12,7 @@ const Habit := preload("res://tests/human_habit.gd")
 
 var _hand: Mouse      ## 진짜 마우스 하나(tests/TESTING.md)
 var _habit: Habit
-var _a := {"map": "rift_01", "lv": "52", "secs": "9", "out": "/tmp/pack_film", "grow": "1", "tree": "", "cost": "0", "gfx": "-1", "skip": "", "who": "", "calm": "0", "hp": "1", "lantern": "", "arts": "", "class": ""}
+var _a := {"map": "rift_01", "lv": "52", "secs": "9", "out": "/tmp/pack_film", "grow": "1", "tree": "", "cost": "0", "gfx": "-1", "skip": "", "who": "", "calm": "0", "hp": "1", "lantern": "", "put": "", "walk": "0", "arts": "", "class": "", "weapon": ""}
 
 
 func _initialize() -> void:
@@ -40,8 +40,6 @@ func _run() -> void:
 	Arena.lantern_text = str(_a["lantern"])   # burst:3,chain:2 — 등불에서 켠 룬과 단
 	if str(_a["calm"]) == "0":
 		Arena.dress(w, int(str(_a["lv"])))
-	if str(_a["arts"]) != "":
-		_arts(w, str(_a["arts"]).split(","))
 	w.load_map(str(_a["map"]))
 	var at := _biggest(w)   # 키운 판에서 고른 자리를 끈 판에서도 쓴다
 	if str(_a["grow"]) == "0":
@@ -56,10 +54,21 @@ func _run() -> void:
 	pl.iframe_t = 99999.0
 	pl.place(_stand(w, at))
 	pl.face_to(at)
+	if str(_a["put"]) != "":
+		_put(w, at)
 	for i in 40:
 		await process_frame
 	while not bool(m.get("playing")):
 		await process_frame
+	if str(_a["weapon"]) != "":   # sns·ga·da: 새 무기. 지도가 다 선 뒤에 바꿔 쥐어야 화면의 주인공도 따라 바뀐다
+		w.player.since_fight = 99.0
+		w.set_weapon(str(_a["weapon"]))
+		pl = w.player   # 무기를 바꾸면 주인공이 새로 지어진다
+		pl.iframe_t = 99999.0
+		await process_frame
+		await process_frame
+	if str(_a["arts"]) != "":
+		_arts(w, str(_a["arts"]).split(","))
 	root.disable_3d = false
 	_hand = Mouse.new(m, 3)
 	_habit = Habit.new(3, 1.7 if pl.class_id == "berserker" else 7.0)
@@ -71,8 +80,14 @@ func _run() -> void:
 	var kills0 := w.kills
 	var frames := roundi(float(str(_a["secs"])) * 30.0)
 	for n in frames:
+		w.auto_on = str(_a["calm"]) == "0" and n >= roundi(float(str(_a["walk"])) * 30.0)
+		if str(_a["arts"]) != "":   # 룬빛이 모자라 기술이 안 나오면 볼 것이 없다(찍는 용도)
+			w.player.rune = w.player.rune_max
 		if str(_a["calm"]) == "0":
-			_play(w, cmd, at)
+			if w.auto_on:
+				_play(w, cmd, at)
+			else:
+				_stroll(w, cmd, n)
 		if str(_a["cost"]) == "0":
 			await process_frame
 			await RenderingServer.frame_post_draw
@@ -96,6 +111,28 @@ func _run() -> void:
 			most, w.kills - kills0, cpu[cpu.size() / 2], cpu[int(cpu.size() * 0.95)], draws, tris / 1000])
 	print("끝 잡음 ", w.kills - kills0)
 	quit()
+
+
+## 지도의 적을 모두 치우고 고른 종류만 그 자리에 세운다. 앞줄 셋, 그 뒤로 나머지.
+func _put(w: World, at: Vector2) -> void:
+	var none: Array[Enemy] = []
+	w.enemies = none
+	w.active = none.duplicate()
+	w._enemy_pending.clear()
+	w._packs.clear()
+	w._pack_specs.clear()
+	var to := (w.player.pos - at).normalized()
+	var kinds := str(_a["put"]).split(",")
+	var all: Array[Enemy] = []
+	for i in kinds.size():
+		var back := to.orthogonal() * (float(i % 3) - 1.0) * 1.8 - to * float(i / 3) * 2.6
+		var e := w.add_enemy(kinds[i], w.nav.nearest_walkable(at + back, 4.0))
+		w.level_enemy(e, 0)
+		w.give_moves(e)
+		e.facing = to.angle()
+		all.append(e)
+		e.pack = -7   # 한 무리로 묶어 차례를 나눠 갖게
+	w._packs[-7] = all
 
 
 func _around(w: World, p: Vector2) -> int:
@@ -140,6 +177,23 @@ func _stand(w: World, at: Vector2) -> Vector2:
 			if w.nav.walkable(q) and w.nav.line_clear(q, at):
 				return q
 	return at
+
+
+## 치지 않고 적 앞을 좌우로 오간다(2초마다 되돌아선다).
+func _stroll(w: World, cmd: PlayerCmd, n: int) -> void:
+	cmd.clear_presses()
+	cmd.attack_held = false
+	cmd.target_id = -1
+	var near := w.enemies.filter(func(e: Enemy) -> bool: return e.targetable())
+	if near.is_empty():
+		return
+	var mid := Vector2.ZERO
+	for e: Enemy in near:
+		mid += e.pos / float(near.size())
+	var side := (w.player.pos - mid).normalized().orthogonal() * (1.0 if (n / 60) % 2 == 0 else -1.0)
+	cmd.cursor = w.nav.nearest_walkable(w.player.pos + side * 3.0, 4.0)
+	cmd.move_held = true
+	_hand.drive(_habit.want(w, cmd, 1.0 / 30.0), 1.0 / 30.0)
 
 
 ## 가장 가까운 적을 치고, 준비된 기술을 쓰고 싶어 한다. 실제로 누르는 것은 사람 손(마우스 하나, 한 곳씩)이 한다.

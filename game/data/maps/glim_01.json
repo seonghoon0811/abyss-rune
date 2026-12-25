@@ -15430,6 +15430,70 @@
    ],
    "r": 2.8,
    "name": "꺼진 골목"
+  },
+  {
+   "id": "m08_lamp",
+   "type": "interact",
+   "what": "beacon",
+   "at": [
+    430.0,
+    439.4
+   ],
+   "yaw": 45,
+   "name": "꺼진 거리 등",
+   "flag": "m08_lamp",
+   "block": 0,
+   "wide": 1.2,
+   "need": "m08_ask",
+   "say": "심지까지 바싹 말라 있다"
+  },
+  {
+   "id": "m08_dark",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    446.0,
+    452.0
+   ],
+   "name": "불빛을 보고 온 망자",
+   "faction": "sunken",
+   "need": "m08_lamp&!m08_dark",
+   "flag": "m08_dark",
+   "mobs": [
+    [
+     "brute",
+     "elite"
+    ],
+    [
+     "husk",
+     ""
+    ],
+    [
+     "husk",
+     ""
+    ],
+    [
+     "husk",
+     ""
+    ],
+    [
+     "husk",
+     ""
+    ],
+    [
+     "lunger",
+     ""
+    ],
+    [
+     "lunger",
+     ""
+    ],
+    [
+     "lunger",
+     ""
+    ]
+   ],
+   "rush": 1
   }
  ],
  "zones": [
@@ -32630,6 +32694,52 @@
     260.5
    ],
    "yaw": 45
+  },
+  {
+   "m": "gl_streetlamp",
+   "at": [
+    428.0,
+    436.0
+   ],
+   "yaw": 0,
+   "until": "m08_lamp",
+   "r": 0.5,
+   "h": 3.0
+  },
+  {
+   "m": "gl_streetlamp",
+   "at": [
+    428.0,
+    436.0
+   ],
+   "yaw": 0,
+   "after": "m08_lamp",
+   "glow": [
+    6.2,
+    6.0,
+    26.0,
+    "ember"
+   ],
+   "r": 0.5,
+   "h": 3.0
+  },
+  {
+   "m": "traveler_pack",
+   "at": [
+    424.6,
+    441.0
+   ],
+   "yaw": 40
+  },
+  {
+   "m": "firewood",
+   "at": [
+    433.0,
+    434.4
+   ],
+   "yaw": 70,
+   "r": 0.8,
+   "h": 0.8
   }
  ],
  "rivers": [],

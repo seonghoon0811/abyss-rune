@@ -3,7 +3,7 @@ extends TestCase
 ## 기술 사이에 사람을 본 채 걷고, 문에 다가가면 막고, 멀어지면 돌아가고, 쓰러진 몸이 남는다. 모든 공격은 몸동작이 있다.
 
 const MAP := "dungeon_01_f2"
-const OWN := {"monastery_01": "lampkeeper", "dungeon_01": "gatekeeper", "dungeon_02": "morc", "dungeon_03": "colossus", "rift_01": "rift_mother", "rift_02": "crystal_predator"}   ## 전용 동작을 다 갖춘 보스
+const OWN := {"monastery_01": "lampkeeper", "dungeon_01": "gatekeeper", "dungeon_02": "morc", "dungeon_03": "colossus", "rift_01": "rift_mother", "rift_02": "crystal_predator", "spring_01": "root_mother", "cathedral_04": "cathedral_guardian"}   ## 전용 동작을 다 갖춘 보스
 
 
 func _world() -> World:
@@ -25,7 +25,7 @@ func _boss(w: World) -> Enemy:
 
 ## 이 보스의 동작 묶음: 사람 뼈대는 함께 구운 것, 제 뼈대를 가진 몸은 그 몸 안에 있다.
 func _lib(kind: String) -> AnimationLibrary:
-	if kind == "crystal_predator":
+	if kind in ["crystal_predator", "root_mother"]:
 		return load("res://assets/characters/beast/beast_moves.res")
 	var path := "res://assets/characters/creatures/%s.glb" % kind
 	if not ResourceLoader.exists(path):
@@ -112,7 +112,7 @@ func test_rift_mother_comes_from_the_quiet_side() -> void:
 
 func test_gait_speeds_match_clips() -> void:
 	var lib: AnimationLibrary = load("res://assets/characters/boss_moves.res")
-	for f: String in ["giant_clips", "morc_clips", "colossus_clips", "keeper_clips", "gate_clips", "foe_clips", "weapon_clips", "rune_clips", "levy_clips"]:
+	for f: String in ["giant_clips", "morc_clips", "colossus_clips", "plinth_clips", "keeper_clips", "gate_clips", "foe_clips", "weapon_clips", "rune_clips", "levy_clips", "forest_clips", "crown_clips", "oslan_clips"]:
 		var gaits: Dictionary = (load("res://tools/anim/%s.gd" % f) as GDScript).get_script_constant_map()["GAITS"]
 		for k: String in gaits:
 			var g: Dictionary = gaits[k]
@@ -179,6 +179,42 @@ func test_morc_wall_follows_and_falls_silent() -> void:
 	for m in crew:
 		told += m.crew_n
 	check(told == before, "일꾼을 쓰러뜨리면 벽이 조용하다")
+
+
+## 벽화의 차례(기단의 수호자): 막 터진 칸으로 세 번 잇달아 따라 들어가면 고리가 내려앉고, 가만히 서 있으면 그런 일이 없다.
+func test_guardian_kneels_when_the_order_is_followed() -> void:
+	for follow: bool in [true, false]:
+		var w := World.new(default_data(), 7, "field_01")
+		w.spawn_enabled = false
+		w.auto_on = false
+		w.player.place(Vector2(88, -72))
+		w.player.hp_max = 1e6
+		w.player.hp = 1e6
+		var bb := w.data.section("boss")
+		var e := w.add_enemy("cathedral_guardian", Vector2(88, -76))
+		e.apply_rank("boss", w.data.section("spawn"), "시험")
+		var bc: Dictionary = (bb["boss_cfg"] as Dictionary).duplicate()
+		bc["seq"] = bb["seqs"][e.kind]
+		bc["manner"] = bb["manners"][e.kind]
+		e.set_moves(bb["moves"], bb["kits_by_map"]["cathedral_04"], bc)
+		e.wake()
+		e.manner.rouse = 0.0
+		w.step(PlayerCmd.new())
+		w.step(PlayerCmd.new())
+		check(w.rules.boss == e, "규칙이 수호자를 알아본다")
+		w.rules.hub = e.home
+		e._start_move(e._move_def("plinth_order"), w)
+		check((e.move["strikes"] as Array).size() == 6, "여섯 칸이 펴진다")
+		w.events.drain()
+		var knelt := false
+		for i in int(6.5 / w.dt):
+			if follow and w.rules.panel >= 0:   # 막 터진 칸의 한가운데로
+				w.player.place(w.rules.hub + Vector2.from_angle(deg_to_rad(60.0 * (w.rules.panel + 0.5))) * 4.0)
+			w.step(PlayerCmd.new())
+			for ev in w.events.drain():
+				knelt = knelt or ev["kind"] == &"ring_down"
+		check(knelt == follow, "따라 들어가면 무릎 꿇고, 서 있으면 아니다(%s)" % follow)
+		World.release_made()
 
 
 func test_colossus_keeps_its_plan_and_loses_a_job_from_behind() -> void:

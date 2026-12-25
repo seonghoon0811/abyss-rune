@@ -31,15 +31,17 @@ const BEAST_DIR := "res://assets/characters/beast/"
 const BEAST_MOVES := "res://assets/characters/beast/beast_moves.res"
 const BOSS_MOVES := "res://assets/characters/boss_moves.res"
 const HEARTH_MOVES := "res://assets/characters/hearth_moves.res"   ## 모닥불가에서 일어서는 동작(g1.3.400, tools/assets/forge/hearth.py)
+const LIE_MOVES := "res://assets/characters/lie_moves.res"   ## 누워 자는 동작(tools/anim/lie_moves.gd)
 const LIFE_MOVES := "res://assets/characters/life_moves.glb"
 const BEAST_VARIANTS := ["night_beast", "hound", "chain_hound", "beast_alpha", "rift_beast", "crystal_predator",
-	"beast_barq", "beast_ear", "beast_reed", "beast_cliff", "beast_den", "beast_cinder", "beast_salt", "beast_deer", "beast_boar"]   # 뒤 아홉 = 이름 있는 짐승의 제 몸(g1.3.481·607)
+	"beast_barq", "beast_ear", "beast_reed", "beast_cliff", "beast_den", "beast_cinder", "beast_salt", "beast_deer", "beast_boar", "beast_root", "beast_cub", "beast_bridle", "beast_stag"]   # 뒤 아홉 = 이름 있는 짐승의 제 몸(g1.3.481·607)
 ## 새로 빚은 짐승(tools/assets/beast_kit.py)의 눈구멍 자리: 머리 뼈에서 [앞, 위, 옆] ÷ 몸길이(엉덩이~머리). 표에 없는 몸 = 옛 여우 머리
 const BEAST_EYES := {"night_beast": [0.112, 0.004, 0.043], "hound": [0.112, 0.004, 0.041], "chain_hound": [0.112, 0.004, 0.047],
 	"beast_alpha": [0.112, 0.004, 0.046], "rift_beast": [0.112, 0.004, 0.043], "crystal_predator": [0.114, 0.004, 0.047],
 	"beast_barq": [0.112, 0.004, 0.046], "beast_ear": [0.112, 0.004, 0.042], "beast_reed": [0.112, 0.004, 0.05], "beast_cliff": [0.112, 0.004, 0.048],
 	"beast_den": [0.112, 0.004, 0.052], "beast_cinder": [0.112, 0.004, 0.043], "beast_salt": [0.112, 0.004, 0.05],
-	"beast_deer": [0.01, 0.276, 0.043], "beast_boar": [0.053, -0.114, 0.05]}
+	"beast_deer": [0.01, 0.276, 0.043], "beast_boar": [0.053, -0.114, 0.05],
+	"beast_root": [0.112, 0.004, 0.052], "beast_cub": [0.112, 0.004, 0.048], "beast_bridle": [0.112, 0.004, 0.044], "beast_stag": [0.104, 0.008, 0.037, 0.5]}   # 넷째 = 눈 크기(없으면 1): 풀 뜯는 짐승은 눈이 작게 박힌다
 ## 새 몸 틀(g1.3.129): 몸·뼈대·동작이 glb 하나에 든 몸 — ⑥ 고대 기계(파수병·룬 핵 드론·공명 기계·파수 거상),
 ## ⑦ 결정·그림자 덩어리(공명체·균열의 어미). tools/assets/creature_kit.py가 Blender로 짓고 동작까지 굽는다.
 ## 동작 이름은 감염자와 같은 이름(z_idle·z_walk·z_run·hit_chest·death_a·death_b) + 몸마다 공격(atk_*)·기술(skill_*).
@@ -105,6 +107,8 @@ const NPC_BODIES := {
 	"foe_rune_crawl": preload("res://assets/characters/foe_rune_crawl.glb"), "foe_rune_twin": preload("res://assets/characters/foe_rune_twin.glb"),
 	"foe_rune_host": preload("res://assets/characters/foe_rune_host.glb"),
 	# 여섯째 징발군(g1.3.434, tools/assets/levy_kit.py): 한 벌로 맞춘 등갓 투구와 외투, 하는 일마다 다른 연장
+	"foe_crown_shield": preload("res://assets/characters/foe_crown_shield.glb"), "foe_crown_spear": preload("res://assets/characters/foe_crown_spear.glb"),
+	"foe_crown_bow": preload("res://assets/characters/foe_crown_bow.glb"),
 	"foe_levy_shield": preload("res://assets/characters/foe_levy_shield.glb"), "foe_levy_bow": preload("res://assets/characters/foe_levy_bow.glb"),
 	"foe_levy_catch": preload("res://assets/characters/foe_levy_catch.glb"), "foe_levy_draw": preload("res://assets/characters/foe_levy_draw.glb"),
 	"foe_levy_chief": preload("res://assets/characters/foe_levy_chief.glb"), "foe_levy_clerk": preload("res://assets/characters/foe_levy_clerk.glb"),
@@ -114,6 +118,7 @@ const NPC_BODIES := {
 	"foe_sentinel": preload("res://assets/characters/foe_sentinel.glb"),
 	"foe_seven": preload("res://assets/characters/foe_seven.glb"),
 	"foe_colossus": preload("res://assets/characters/foe_colossus.glb"),
+	"foe_ring_keeper": preload("res://assets/characters/foe_ring_keeper.glb"),   # 기단의 수호자(g1.3.661, tools/assets/ring_keeper.py)
 }
 const CHILD_SIZE := 0.67                 ## 아이 키 비율(어른 1.0 → 약 1.2m)
 const CHILD_BONES := {"head": 1.3, "hand_l": 1.12, "hand_r": 1.12, "foot_l": 1.1, "foot_r": 1.1}   ## 키에 견줘 큰 곳(여섯 등신)
@@ -139,7 +144,7 @@ const KIND_MOVES := {
 	"lamp_staff": {"idle": "l_idle", "walk": "l_walk", "run": "l_run"},
 }
 ## 살·천·쇠를 새로 빚은 사람 뼈대 보스(g1.3.474, tools/assets/giant_body.py): 색은 정점 색에 있다
-const GIANT_BODIES := ["foe_lampkeeper", "foe_gatekeeper", "foe_morc", "foe_colossus", "foe_gatebearer",
+const GIANT_BODIES := ["foe_lampkeeper", "foe_gatekeeper", "foe_morc", "foe_colossus", "foe_ring_keeper", "foe_gatebearer",
 	"raider_mh", "slaver_mh", "foe_xbow", "foe_priest", "foe_sentinel", "foe_seven",
 	"foe_garrison_husk", "foe_garrison_archer", "foe_faceless_shield", "foe_lamp_husk", "foe_berhan", "foe_sien"]
 const RIM_SHADER: Shader = preload("res://src/view/shaders/rim.gdshader")
@@ -384,6 +389,7 @@ func setup(with_sword: bool, body := "hero", kind := "greatsword") -> void:
 				skeleton.set_bone_pose_scale(bi, Vector3.ONE * float(CHILD_BONES[b]))
 	if body in CAMP_BODY:
 		vary(hash(body))
+	FoeBow.attach(self, body)
 	_add_metal_env(self)
 	# g1.3.56: 몸은 '몸 층'(2번)에만 — 바닥 자국(Decal)이 어깨·머리 윗면에 묻어 하얗게 보였다(도약 내려찍기 시범 캡처)
 	for c: Node in find_children("*", "VisualInstance3D", true, false):
@@ -487,6 +493,8 @@ func _tune_creature_mats() -> void:
 				mi.set_surface_override_material(i, crystal_material(true, 0.9))
 			elif nm.begins_with("crystal_light"):
 				mi.set_surface_override_material(i, crystal_material(false, 0.5))
+			elif nm.begins_with("crystal_glade"):
+				mi.set_surface_override_material(i, glade_crystal_material())
 			elif nm.begins_with("crystal_pale"):
 				mi.set_surface_override_material(i, pale_crystal_material())
 			elif nm.begins_with("crystal_eaten"):
@@ -499,7 +507,7 @@ func _tune_creature_mats() -> void:
 				mi.set_surface_override_material(i, _variant_fur(nm))
 			elif nm in ["beast_hide", "beast_tuft", "beast_chitin", "boss_skin"]:
 				mi.set_surface_override_material(i, hide_mat(nm))
-			elif nm in ["boss_cloth", "boss_iron", "boss_stone"]:
+			elif nm in ["boss_cloth", "boss_iron", "boss_stone", "boss_marble"]:
 				mi.set_surface_override_material(i, hide_mat(nm))
 			elif PART_MATS.has(nm):
 				mi.set_surface_override_material(i, _part_mat(nm))
@@ -525,6 +533,7 @@ const HIDE_LOOKS := {
 	"boss_skin": {"tone": 0.82, "nor": "hide", "depth": 0.3, "rough": 0.62, "spec": 0.15, "rim": 0.12, "keep": 0.70, "stain": 0.40},
 	"boss_cloth": {"tone": 0.86, "nor": "coat", "depth": 0.9, "rough": 0.94, "spec": 0.15, "rim": 0.08, "keep": 0.62, "stain": 0.60},
 	"boss_iron": {"tone": 0.85, "nor": "iron", "depth": 0.7, "rough": 0.46, "spec": 0.5, "rim": 0.0, "metal": 0.7, "keep": 0.60, "stain": 0.55, "rust": true},
+	"boss_marble": {"tone": 1.55, "nor": "rock", "depth": 0.7, "rough": 0.66, "spec": 0.4, "rim": 0.0, "keep": 0.45, "stain": 0.30, "cracks": 0.6},   # 볕을 못 본 흰 돌(기단의 수호자)
 	"boss_stone": {"tone": 1.00, "nor": "rock", "depth": 1.1, "rough": 0.82, "spec": 0.3, "rim": 0.0, "keep": 0.60, "stain": 0.50, "cracks": 1.0},   # 다듬은 고대 돌
 }
 const HIDE_NOR := {"coat": "res://assets/characters/textures/camp_coat_nor.jpg", "iron": "res://assets/characters/textures/hero_mh_iron_nor.jpg",
@@ -543,6 +552,10 @@ static func hide_mat(nm: String) -> ShaderMaterial:
 		if nm == "boss_stone":   # 바위 사진이 누렇고 어두워 그만큼 들어 올린다
 			tone = Vector4(k * 1.15, k * 1.4, k * 1.75, 1.0)
 			m.set_shader_parameter(&"albedo_tex", load("res://assets/textures/cliff_rock_diff.jpg"))
+		elif nm == "boss_marble":
+			tone = Vector4(k * 0.98, k, k * 1.06, 1.0)
+			m.set_shader_parameter(&"albedo_tex", load("res://assets/textures/lime_plaster_diff.jpg"))
+			m.set_shader_parameter(&"stain", Color(0.12, 0.13, 0.17))
 		m.set_shader_parameter(&"tone", tone)
 		var nor := str(d["nor"])
 		if nor != "":
@@ -633,6 +646,17 @@ static func eaten_light_material() -> ShaderMaterial:
 		_eaten_mat.set_shader_parameter(&"glow", Color(1.0, 0.88, 0.58))
 		_eaten_mat.set_shader_parameter(&"energy", 2.2)
 	return _eaten_mat
+static var _glade_mat: ShaderMaterial
+## 빛 결정 숲의 청록 결정: 뿔끝에 돋은 가는 조각이라 큰 결정보다 세게 빛나야 게임 거리에서 읽힌다(큰 사슴).
+static func glade_crystal_material() -> ShaderMaterial:
+	if _glade_mat == null:
+		_glade_mat = ShaderMaterial.new()
+		_glade_mat.shader = CRYSTAL_SHADER
+		_glade_mat.set_shader_parameter(&"noise_tex", CRYSTAL_NOISE)
+		_glade_mat.set_shader_parameter(&"body", Color(0.10, 0.42, 0.40))
+		_glade_mat.set_shader_parameter(&"glow", Color(0.3, 0.95, 0.88))
+		_glade_mat.set_shader_parameter(&"energy", 3.6)
+	return _glade_mat
 
 
 static func _beast_look_mat() -> void:
@@ -676,6 +700,10 @@ static func _hero_library() -> AnimationLibrary:
 		own = load(HEARTH_MOVES)
 		for n in own.get_animation_list():
 			_shared_lib.add_animation(n, own.get_animation(n))
+		if ResourceLoader.exists(LIE_MOVES):   # 처음 구울 때는 아직 없다
+			own = load(LIE_MOVES)
+			for n in own.get_animation_list():
+				_shared_lib.add_animation(n, own.get_animation(n))
 		_add_life(_shared_lib)
 		_add_kits(_shared_lib)
 	return _shared_lib
@@ -742,6 +770,9 @@ const DRALL_SIGNAL := Color(1.0, 0.56, 0.22)
 const GROOVE_SHADER: Shader = preload("res://src/view/shaders/rune_groove.gdshader")
 const FLAME_SHADER: Shader = preload("res://src/view/shaders/lamp_flame.gdshader")
 static var _grooves: Dictionary = {}
+## 홈에서 타는 빛의 색(여기 없으면 드랄의 잿불빛). 여섯 = 왕국 여섯의 룬(기단의 수호자의 허리 판·고리·바닥 칸).
+const SIX := [Color(1.0, 0.62, 0.2), Color(0.34, 0.86, 0.5), Color(0.36, 0.66, 1.0), Color(0.66, 0.44, 1.0), Color(0.78, 0.92, 0.32), Color(0.26, 0.88, 0.84)]
+const PEARL := Color(0.92, 0.94, 1.0)
 
 
 ## 홈 속에서 타는 룬의 빛(g1.3.561). 둘째 UV에 면의 크기를 담아 구운 메시(tools/assets/stone_giant.py)에만 쓴다.
@@ -753,6 +784,10 @@ static func groove_mat(nm: String) -> ShaderMaterial:
 		if nm == "foe_glow_gold":   # 돌 거상: 드랄보다 누런 불
 			m.set_shader_parameter(&"hot", Color(1.0, 0.68, 0.26))
 			m.set_shader_parameter(&"warm", Color(0.60, 0.20, 0.04))
+		elif nm == "foe_glow_pearl" or nm.begins_with("foe_glow_six_"):
+			var c: Color = PEARL if nm == "foe_glow_pearl" else SIX[int(nm.trim_prefix("foe_glow_six_"))]
+			m.set_shader_parameter(&"hot", c)
+			m.set_shader_parameter(&"warm", c * c * 0.42)
 		_grooves[nm] = m
 	return _grooves[nm]
 
@@ -781,7 +816,7 @@ func _ghoul_glow(rags_tint := Color.WHITE) -> void:
 			var m := mi.mesh.surface_get_material(i) as StandardMaterial3D
 			if m == null:
 				continue
-			if m.resource_name in ["foe_glow_gold", "foe_glow_drall"] and grooved(mi.mesh, i):
+			if m.resource_name.begins_with("foe_glow_") and grooved(mi.mesh, i):
 				mi.mesh.surface_set_material(i, groove_mat(m.resource_name))
 				continue
 			if m.has_meta("tuned"):
@@ -972,6 +1007,8 @@ func _beast_eyes(head: int, col := Color(0, 0, 0, 0), size := 1.0) -> void:
 	eyes.clear()
 	var to_bone := hr.affine_inverse()
 	var at: Array = BEAST_EYES.get(body_name, [0.2, 0.035, 0.055])
+	if at.size() > 3:
+		size *= float(at[3])
 	for sgn: float in [-1.0, 1.0]:
 		var e := MeshInstance3D.new()
 		e.mesh = _eye_mesh
@@ -2760,7 +2797,7 @@ static func _is_line(n: Node) -> bool:
 	return _line_mesh != null and n is MeshInstance3D and (n as MeshInstance3D).mesh == _line_mesh
 
 
-func _line_mat(col: Color, energy: float, radius: float, min_px: float) -> ShaderMaterial:
+static func line_mat(col: Color, energy: float, radius: float, min_px: float) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = THIN_LINE
 	m.set_shader_parameter("color", col)
@@ -2774,7 +2811,7 @@ func _make_bow_string() -> void:
 	_bow_finger = skeleton.find_bone("middle_02_r")
 	# g1.3.217: 시위 = 화면 최소 굵기를 지키는 띠(thin_line) — 4mm 원기둥 + 빛 2.2배는 쿼터뷰에서 흰 점선이 되었다.
 	# 빛도 낮춰(흰빛 번짐 → 호박빛 실) 활대보다 튀지 않게.
-	var smat := _line_mat(Color(0.60, 0.46, 0.33), 0.55, 0.0035, 1.3)   # 12-24: 활에 박은 룬보다 시위가 더 밝던 것 → 마른 힘줄 빛깔
+	var smat := line_mat(Color(0.60, 0.46, 0.33), 0.55, 0.0035, 1.3)   # 12-24: 활에 박은 룬보다 시위가 더 밝던 것 → 마른 힘줄 빛깔
 	for i in 2:
 		var mi := MeshInstance3D.new()
 		mi.mesh = line_mesh()
@@ -2787,7 +2824,7 @@ func _make_bow_string() -> void:
 	weapon.add_child(_bow_arrow)
 	var shaft := MeshInstance3D.new()
 	shaft.mesh = line_mesh()
-	shaft.material_override = _line_mat(Color(1.0, 0.74, 0.4), 1.5, 0.0055, 2.0)
+	shaft.material_override = line_mat(Color(1.0, 0.74, 0.4), 1.5, 0.0055, 2.0)
 	# 띠의 길이 축(국소 Y)을 화살 방향(+X)으로
 	shaft.transform = Transform3D(Basis(Vector3(0, -1, 0), Vector3(BOW_ARROW_LEN - 0.07, 0, 0), Vector3(0, 0, 1)),
 		Vector3((BOW_ARROW_LEN - 0.07) * 0.5, 0, 0))
@@ -2847,7 +2884,7 @@ func bow_loose() -> void:
 	_bow_arrow.visible = false
 
 
-func _seg_between(mi: MeshInstance3D, a: Vector3, b: Vector3) -> void:
+static func seg_between(mi: MeshInstance3D, a: Vector3, b: Vector3) -> void:
 	var d := b - a
 	var ln := maxf(d.length(), 0.001)
 	var y := d / ln
@@ -2860,8 +2897,8 @@ func _seg_between(mi: MeshInstance3D, a: Vector3, b: Vector3) -> void:
 
 
 func _place_bow_string(nock: Vector3) -> void:
-	_seg_between(_bow_seg[0], BOW_NOCKS[0], nock)
-	_seg_between(_bow_seg[1], nock, BOW_NOCKS[1])
+	seg_between(_bow_seg[0], BOW_NOCKS[0], nock)
+	seg_between(_bow_seg[1], nock, BOW_NOCKS[1])
 
 
 func _tick_bow(delta: float) -> void:
@@ -3358,6 +3395,12 @@ static var _tinted: Dictionary = {}
 func other_face(k: int) -> void:
 	if PeopleLook.FACES.has(_made_of):
 		PeopleLook.dress_foe(_model, _made_of, k)
+
+
+## 이름 있는 적의 정해진 얼굴·옷(balance named foes의 who = characters/people/<who>.glb).
+func dress_as(who: String) -> void:
+	if who != "":
+		PeopleLook.dress_as(_model, who)
 
 
 ## lift = 이름 있는 적을 졸개보다 밝히는 배율. 고급 그리기용으로 따로 밝힌 살·천(hide_mat)에는 곱하지 않는다.

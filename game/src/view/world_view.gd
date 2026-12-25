@@ -51,8 +51,10 @@ var rune_fx: RuneFx                    ## 룬과 엮은 기술 이펙트: 연쇄
 var mod_fx: ModFx                      ## 기술 진화·룬 변화 이펙트·적 상태(g1.3.202)
 var morc: MorcView                     ## 모르크 싸움의 물건(사슬 채찍·투구, g1.3.243)
 var keeper: KeeperView                 ## 오르엔 싸움의 물건(등불·등 틀·뜰의 등, g1.3.247)
+var root_boss: RootView                ## 뿌리의 어미 짐승 싸움의 물건(뿌리 기둥과 새끼)
 var predator: PredatorView             ## 결정 포식자 싸움의 물건(기둥과 껍질, g1.3.246)
 var rift: RiftView                     ## 균열의 어미 싸움의 물건(목소리와 검은 웅덩이, g1.3.245)
+var plinth: RingKeeperView             ## 기단의 수호자 싸움의 물건(고리 셋·바닥 여섯 칸, g1.3.661)
 var colossus: ColossusView             ## 거상 싸움의 물건(다음 할 일 판, g1.3.244)
 var gatekeeper: GatekeeperView         ## 묘역의 문지기 싸움의 물건(사슬·묘문·문, g1.3.241)
 var boss_fx: BossFx                    ## 보스 기술마다 다른 이펙트(g1.3.178: 뼈 창·넋 기둥·사슬·낙석·폭약·룬 빛줄기·촉수·결정)
@@ -178,6 +180,7 @@ func setup(w: World) -> void:
 	late_fx = LateFx.new()
 	add_child(late_fx)
 	late_fx.setup(world, player_view, axe_fx, twin_fx)
+	skill_fx.late_fx = late_fx
 	turn_fx = GlyphFx.new()
 	add_child(turn_fx)
 	turn_fx.setup(world, player_view, shield_fx, staff_fx)
@@ -732,10 +735,14 @@ func on_events(list: Array[Dictionary]) -> void:
 			morc.on_event(e)
 		if is_instance_valid(colossus):
 			colossus.on_event(e)
+		if is_instance_valid(plinth):
+			plinth.on_event(e)
 		if is_instance_valid(rift):
 			rift.on_event(e)
 		if is_instance_valid(predator):
 			predator.on_event(e)
+		if is_instance_valid(root_boss):
+			root_boss.on_event(e)
 		if is_instance_valid(keeper):
 			keeper.on_event(e)
 		mod_fx.on_event(e)
@@ -894,7 +901,8 @@ func on_events(list: Array[Dictionary]) -> void:
 				if o.has("shade"):
 					var sb := world.enemy_by_id(int(e["id"]))
 					if sb != null:
-						shades.raise(sb, _body_cfg(sb), o, float(o["delay"]))
+						var other := str((o["shade"] as Dictionary).get("foe", ""))   # 제 분신이 아니라 부리는 짐승이 달려 나온다(이벤)
+						shades.raise(sb, _body_cfg(sb) if other == "" else world.data.section("enemies")[other], o, float(o["delay"]))
 			&"enemy_blink":   # 보스 순간이동(g1.3.129): 떠난 자리·나타난 자리에 검은 충격
 				var bf: Vector2 = e["from"]
 				var bt: Vector2 = e["to"]
@@ -1305,6 +1313,20 @@ func speaker_head(who: String) -> Vector3:
 	return at
 
 
+## 말하는 몸이 이 지도에 없는 장면의 말풍선 자리: 그 자리에 선 보스의 머리, 없으면 장면이 벌어지는 자리. 없으면 Vector3.INF.
+func scene_head(id: String) -> Vector3:
+	var sc: Dictionary = (world.data.quests.get("scenes", {}) as Dictionary).get(id, {})
+	if sc.is_empty() or str(sc.get("map", "")) != world.map.id:
+		return Vector3.INF
+	var at := world.quests.spot(str(sc["at"]))
+	if at == Vector2.INF:
+		return Vector3.INF
+	for en in world.enemies:
+		if en.alive and en.rank == "boss" and en.pos.distance_to(at) < 20.0:
+			return Vector3(en.pos.x, en.height + 0.4, en.pos.y)
+	return Vector3(at.x, 2.2, at.y)
+
+
 ## 화면 좌표 아래의 상호작용 항목 번호(없으면 -1, g1.3.126).
 func pick_loot(screen_pos: Vector2) -> int:
 	return loot_view.pick(camera, screen_pos)
@@ -1628,6 +1650,12 @@ func _render_enemies(alpha: float) -> void:
 				predator = PredatorView.new()
 				add_child(predator)
 				predator.setup(v, world, fx, vfx)
+			elif e.kind == "root_mother" and e.rank == "boss":
+				if is_instance_valid(root_boss):
+					root_boss.queue_free()
+				root_boss = RootView.new()
+				add_child(root_boss)
+				root_boss.setup(v, world, fx, vfx, toss._kit)
 			elif e.kind == "lampkeeper" and e.rank == "boss":
 				if is_instance_valid(keeper):
 					keeper.queue_free()
@@ -1640,6 +1668,12 @@ func _render_enemies(alpha: float) -> void:
 				rift = RiftView.new()
 				add_child(rift)
 				rift.setup(v)
+			elif e.kind == "cathedral_guardian" and e.rank == "boss":
+				if is_instance_valid(plinth):
+					plinth.queue_free()
+				plinth = RingKeeperView.new()
+				add_child(plinth)
+				plinth.setup(v, world)
 			elif e.kind == "colossus" and e.rank == "boss":
 				if is_instance_valid(colossus):
 					colossus.queue_free()
@@ -2069,8 +2103,11 @@ func _zone_light() -> void:
 	var want := map_view.camp_light_weight(Vector2(player_view.position.x, player_view.position.z))
 	var k := want if _zone_k < 0.0 else move_toward(_zone_k, want, 1.5 * _dt)
 	var moving := _blend_air(_zone_k < 0.0)
-	if not moving and absf(k - _zone_k) < 0.0005 and absf(_hall_k - _hall_lit) < 0.0005 and absf(_dusk - _dusk_lit) < 0.0005 and _gloom_lit == _gloom():
+	var shade := _shade_at(world.player.pos)
+	_shade = shade if _zone_k < 0.0 else move_toward(_shade, shade, 0.7 * _dt)
+	if not moving and absf(k - _zone_k) < 0.0005 and absf(_hall_k - _hall_lit) < 0.0005 and absf(_dusk - _dusk_lit) < 0.0005 and _gloom_lit == _gloom() and absf(_shade - _shade_lit) < 0.0005:
 		return
+	_shade_lit = _shade
 	_gloom_lit = _gloom()
 	_dusk_lit = _dusk
 	_zone_k = k
@@ -2088,12 +2125,28 @@ func _zone_light() -> void:
 	_env.ambient_light_energy *= lerpf(1.0, 1.7, _hall_k)   # 어둠 하한: 불에서 먼 방 구석도 벽과 물건이 읽히게
 	_env.ambient_light_energy *= lerpf(1.0, 0.55, _dusk)
 	_sky_light.light_energy *= lerpf(1.0, 0.45, _dusk)
+	_env.ambient_light_energy *= lerpf(1.0, SHADE_AMB, _shade)   # 결정을 덮은 자리
+	_sky_light.light_energy *= lerpf(1.0, SHADE_SKY, _shade)
 	_env.ambient_light_energy *= lerpf(1.0, 0.5, _gloom_lit)   # 화살비: 화살 떼가 하늘을 가린 동안
 	_sky_light.light_energy *= lerpf(1.0, 0.3, _gloom_lit)
 	_sky_light.light_energy *= lerpf(1.0, 0.7 if fp else 0.5, _hall_k)   # 지붕 밑(g1.3.178): 하늘빛은 그림자가 막고, 그림자 없는 웹은 세기로
 
 
 var _gloom_lit := 0.0
+const SHADE_AMB := 0.55
+const SHADE_SKY := 0.4
+var _shade := 0.0       ## 빛 결정을 덮어 어두워진 자리(표식 type "shade" {at, r, after}): 0 그대로 ~ 1 가장 어두움
+var _shade_lit := 0.0
+
+
+## 그 자리 한가운데에서 1, 반지름의 끝에서 0.
+func _shade_at(p: Vector2) -> float:
+	var k := 0.0
+	for mk in world.map.markers_of("shade"):
+		if world.shown(mk):
+			var r := float(mk["r"])
+			k = maxf(k, 1.0 - smoothstep(r * 0.55, r, p.distance_to(MapDef.marker_pos(mk))))
+	return k
 
 
 func _gloom() -> float:

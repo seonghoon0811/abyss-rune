@@ -17853,6 +17853,250 @@
    ],
    "r": 2.8,
    "name": "버려진 광부 오두막"
+  },
+  {
+   "id": "m05c_gate",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    2479.0,
+    1987.0
+   ],
+   "name": "",
+   "faction": "raiders",
+   "need": "m05c_clerk&!m05c_gate",
+   "flag": "m05c_gate",
+   "rush": 1,
+   "mobs": [
+    [
+     "raider",
+     ""
+    ],
+    [
+     "raider",
+     ""
+    ],
+    [
+     "raider",
+     ""
+    ],
+    [
+     "raider",
+     ""
+    ],
+    [
+     "xbow",
+     ""
+    ],
+    [
+     "xbow",
+     ""
+    ],
+    [
+     "slaver",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "m05c_chalk",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    2697.8,
+    1880.4
+   ],
+   "yaw": 90,
+   "name": "숨을 적은 판",
+   "title": "숨을 재는 방의 판",
+   "text": "자리마다 이름 대신 숨이 적혀 있다. 「서른.」 「서른넷.」 「마흔.」 「예순. 보낼 것.」 예순이라고 적힌 자리는 다 비었다.",
+   "look": "tally_board"
+  },
+  {
+   "id": "m05c_gard",
+   "type": "reward",
+   "reward": "named",
+   "at": [
+    2746.0,
+    1983.0
+   ],
+   "name": "사슬 왕 가르드",
+   "faction": "raiders",
+   "need": "m05c_meet&!m05c_gard",
+   "flag": "m05c_gard",
+   "mobs": [
+    [
+     "slaver",
+     "named",
+     "gard"
+    ],
+    [
+     "raider",
+     ""
+    ],
+    [
+     "raider",
+     ""
+    ],
+    [
+     "raider",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "gard_post_1",
+   "type": "interact",
+   "what": "post",
+   "at": [
+    2736.5,
+    1991.0
+   ],
+   "yaw": 30,
+   "name": "사슬 말뚝",
+   "flag": "m05c_p1",
+   "text": "사슬이 끊겼다 · 묶여 있던 사람이 달아난다",
+   "after": "m05c_rope"
+  },
+  {
+   "id": "gard_post_2",
+   "type": "interact",
+   "what": "post",
+   "at": [
+    2755.5,
+    1991.0
+   ],
+   "yaw": 60,
+   "name": "사슬 말뚝",
+   "flag": "m05c_p2",
+   "text": "사슬이 끊겼다 · 묶여 있던 사람이 달아난다",
+   "after": "m05c_rope"
+  },
+  {
+   "id": "gard_post_3",
+   "type": "interact",
+   "what": "post",
+   "at": [
+    2753.5,
+    2004.5
+   ],
+   "yaw": 90,
+   "name": "사슬 말뚝",
+   "flag": "m05c_p3",
+   "text": "사슬이 끊겼다 · 묶여 있던 사람이 달아난다",
+   "after": "m05c_rope"
+  },
+  {
+   "id": "gard_post_4",
+   "type": "interact",
+   "what": "post",
+   "at": [
+    2738.5,
+    2004.5
+   ],
+   "yaw": 120,
+   "name": "사슬 말뚝",
+   "flag": "m05c_p4",
+   "text": "사슬이 끊겼다 · 묶여 있던 사람이 달아난다",
+   "after": "m05c_rope"
+  },
+  {
+   "id": "m05c_ledger",
+   "type": "interact",
+   "what": "remains",
+   "look": "none",
+   "at": [
+    2746.0,
+    1973.0
+   ],
+   "yaw": 0,
+   "name": "사슬 장부",
+   "title": "가르드의 장부",
+   "flag": "m05c_read",
+   "after": "m05c_gard",
+   "text": "「줄마루의 자일. 줄지기 아들. 숨 예순하나. 내려보냄.」 어제 쓴 줄이다. 뒷장에 「룬 사 간 곳. 성채령 여섯째 성채. 바람길 남쪽 역참 셋.」이라고 있다. 뒷장만 뜯었다."
+  },
+  {
+   "id": "m05c_fire",
+   "type": "interact",
+   "what": "beacon",
+   "at": [
+    2746.0,
+    1973.0
+   ],
+   "yaw": 0,
+   "name": "사슬 장부",
+   "lit": "장부에 불을 붙였다",
+   "flag": "m05c_burn",
+   "after": "m05c_read",
+   "block": 0
+  },
+  {
+   "id": "s29_band",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    2709.0,
+    1882.0
+   ],
+   "name": "",
+   "faction": "raiders",
+   "need": "s29_cell&!s29_band",
+   "flag": "s29_band",
+   "mobs": [
+    [
+     "raider",
+     ""
+    ],
+    [
+     "raider",
+     ""
+    ],
+    [
+     "raider",
+     ""
+    ],
+    [
+     "raider",
+     ""
+    ],
+    [
+     "raider",
+     ""
+    ],
+    [
+     "xbow",
+     ""
+    ],
+    [
+     "xbow",
+     ""
+    ],
+    [
+     "slaver",
+     ""
+    ],
+    [
+     "slaver",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "s29_rune",
+   "type": "interact",
+   "what": "rubble",
+   "look": "none",
+   "at": [
+    2706.4,
+    1880.2
+   ],
+   "yaw": 0,
+   "name": "잠재우는 룬",
+   "flag": "s29_rune",
+   "text": "룬이 깨졌다 · 방 안의 웅웅거리던 소리가 멎는다",
+   "after": "s29_band",
+   "block": 0.7
   }
  ],
  "zones": [
@@ -45615,6 +45859,1499 @@
    ],
    "yaw": 240.1,
    "w": 1.73
+  },
+  {
+   "m": "cg_desk",
+   "at": [
+    2481.6,
+    1980.0
+   ],
+   "yaw": 0,
+   "w": 2.0,
+   "r": 1.2,
+   "h": 1.2
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    2478.6,
+    1978.4
+   ],
+   "yaw": 0,
+   "r": 0.4,
+   "h": 1.7
+  },
+  {
+   "m": "npc",
+   "at": [
+    2481.6,
+    1978.6
+   ],
+   "body": "npc_m3",
+   "anim": "idle",
+   "face": 90.0,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.42,
+    0.36,
+    0.34
+   ],
+   "name": "성채의 서기",
+   "after": "m05c_rope&!m05c_gate",
+   "talk": "clerk",
+   "walks": [
+    {
+     "on": "m05c_clerk",
+     "path": [
+      [
+       2490,
+       1980
+      ],
+      [
+       2514,
+       1985
+      ],
+      [
+       2540,
+       1989
+      ]
+     ],
+     "gone": true
+    }
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    2481.4,
+    1982.6
+   ],
+   "body": "npc_m",
+   "anim": "idle",
+   "face": -85.6,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.5,
+    0.47,
+    0.43
+   ],
+   "name": "베 짜는 남자",
+   "after": "m05c_rope&!later:q_m05c",
+   "talk": "gate_man",
+   "walks": [
+    {
+     "on": "m05c_let",
+     "path": [
+      [
+       2474,
+       1984.6
+      ],
+      [
+       2460,
+       1984.0
+      ],
+      [
+       2436,
+       1987.0
+      ]
+     ],
+     "gone": true
+    }
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    2483.4,
+    1983.5
+   ],
+   "body": "npc_f2",
+   "anim": "tired",
+   "face": -163.3,
+   "h": 1.8,
+   "phase": 0.6,
+   "tint": [
+    0.46,
+    0.47,
+    0.49
+   ],
+   "name": "줄에 선 사람",
+   "after": "m05c_rope&!later:q_m05c",
+   "walks": [
+    {
+     "on": "m05c_let",
+     "path": [
+      [
+       2474,
+       1984.8999999999999
+      ],
+      [
+       2460,
+       1984.0
+      ],
+      [
+       2436,
+       1987.0
+      ]
+     ],
+     "gone": true
+    }
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    2485.3,
+    1984.2
+   ],
+   "body": "npc_m4",
+   "anim": "tired",
+   "face": -163.3,
+   "h": 1.8,
+   "phase": 1.2,
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "줄에 선 사람",
+   "after": "m05c_rope&!later:q_m05c",
+   "walks": [
+    {
+     "on": "m05c_let",
+     "path": [
+      [
+       2474,
+       1985.1999999999998
+      ],
+      [
+       2460,
+       1984.0
+      ],
+      [
+       2436,
+       1987.0
+      ]
+     ],
+     "gone": true
+    }
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    2487.2,
+    1984.7
+   ],
+   "body": "npc_f",
+   "anim": "look_around",
+   "face": -163.3,
+   "h": 1.8,
+   "phase": 1.7999999999999998,
+   "tint": [
+    0.44,
+    0.43,
+    0.42
+   ],
+   "name": "줄에 선 사람",
+   "after": "m05c_rope&!later:q_m05c",
+   "walks": [
+    {
+     "on": "m05c_let",
+     "path": [
+      [
+       2474,
+       1985.5
+      ],
+      [
+       2460,
+       1984.0
+      ],
+      [
+       2436,
+       1987.0
+      ]
+     ],
+     "gone": true
+    }
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    2489.1,
+    1985.0
+   ],
+   "body": "npc_m2",
+   "anim": "tired",
+   "face": -163.3,
+   "h": 1.8,
+   "phase": 2.4,
+   "tint": [
+    0.52,
+    0.5,
+    0.46
+   ],
+   "name": "줄에 선 사람",
+   "after": "m05c_rope&!later:q_m05c",
+   "walks": [
+    {
+     "on": "m05c_let",
+     "path": [
+      [
+       2474,
+       1985.8
+      ],
+      [
+       2460,
+       1984.0
+      ],
+      [
+       2436,
+       1987.0
+      ]
+     ],
+     "gone": true
+    }
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    2475.6,
+    1986.2
+   ],
+   "body": "raider_mh",
+   "anim": "fold_arms",
+   "face": -26.6,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.62,
+    0.5,
+    0.42
+   ],
+   "name": "사슬 약탈단",
+   "after": "m05c_rope&!m05c_clerk"
+  },
+  {
+   "m": "npc",
+   "at": [
+    2477.6,
+    1986.2
+   ],
+   "body": "raider_mh",
+   "anim": "fold_arms",
+   "face": -36.0,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.9,
+   "tint": [
+    0.62,
+    0.5,
+    0.42
+   ],
+   "name": "사슬 약탈단",
+   "after": "m05c_rope&!m05c_clerk"
+  },
+  {
+   "m": "npc",
+   "at": [
+    2491.6,
+    1981.8
+   ],
+   "body": "raider_mh",
+   "anim": "fold_arms",
+   "face": 172.9,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 1.8,
+   "tint": [
+    0.62,
+    0.5,
+    0.42
+   ],
+   "name": "사슬 약탈단",
+   "after": "m05c_rope&!m05c_clerk"
+  },
+  {
+   "m": "nm_w_bedding",
+   "at": [
+    2700.8,
+    1876.6
+   ],
+   "yaw": 0,
+   "w": 2.1
+  },
+  {
+   "m": "npc",
+   "at": [
+    2700.8,
+    1876.82
+   ],
+   "body": "npc_m2",
+   "anim": "lie_breath",
+   "face": 90.0,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.5,
+    0.47,
+    0.43
+   ],
+   "name": "감방의 사람",
+   "after": "q_m05b&!m05c_burn",
+   "set": 1
+  },
+  {
+   "m": "nm_w_bedding",
+   "at": [
+    2703.4,
+    1876.6
+   ],
+   "yaw": 0,
+   "w": 2.1
+  },
+  {
+   "m": "npc",
+   "at": [
+    2703.4,
+    1876.82
+   ],
+   "body": "npc_f3",
+   "anim": "lie_breath",
+   "face": 90.0,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.46,
+    0.47,
+    0.49
+   ],
+   "name": "감방의 사람",
+   "after": "q_m05b&!m05c_burn",
+   "set": 1
+  },
+  {
+   "m": "nm_w_bedding",
+   "at": [
+    2706,
+    1876.6
+   ],
+   "yaw": 0,
+   "w": 2.1
+  },
+  {
+   "m": "nm_w_bedding",
+   "at": [
+    2708.6,
+    1876.6
+   ],
+   "yaw": 0,
+   "w": 2.1
+  },
+  {
+   "m": "npc",
+   "at": [
+    2708.6,
+    1876.82
+   ],
+   "body": "npc_m4",
+   "anim": "lie_breath",
+   "face": 90.0,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.44,
+    0.43,
+    0.42
+   ],
+   "name": "감방의 사람",
+   "after": "q_m05b&!m05c_burn",
+   "set": 1
+  },
+  {
+   "m": "nm_w_bedding",
+   "at": [
+    2711.2,
+    1876.6
+   ],
+   "yaw": 0,
+   "w": 2.1
+  },
+  {
+   "m": "nm_w_bedding",
+   "at": [
+    2713.8,
+    1876.6
+   ],
+   "yaw": 0,
+   "w": 2.1
+  },
+  {
+   "m": "npc",
+   "at": [
+    2713.8,
+    1876.82
+   ],
+   "body": "npc_f",
+   "anim": "lie_breath",
+   "face": 90.0,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.48,
+    0.44,
+    0.4
+   ],
+   "name": "감방의 사람",
+   "after": "q_m05b&!m05c_burn",
+   "set": 1
+  },
+  {
+   "m": "nm_w_bedding",
+   "at": [
+    2700.8,
+    1883.6
+   ],
+   "yaw": 180,
+   "w": 2.1
+  },
+  {
+   "m": "npc",
+   "at": [
+    2700.8,
+    1883.38
+   ],
+   "body": "npc_m",
+   "anim": "lie_breath",
+   "face": -90.0,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.5,
+    0.47,
+    0.43
+   ],
+   "name": "감방의 사람",
+   "after": "q_m05b&!m05c_burn",
+   "set": 1
+  },
+  {
+   "m": "nm_w_bedding",
+   "at": [
+    2703.4,
+    1883.6
+   ],
+   "yaw": 180,
+   "w": 2.1
+  },
+  {
+   "m": "nm_w_bedding",
+   "at": [
+    2706,
+    1883.6
+   ],
+   "yaw": 180,
+   "w": 2.1
+  },
+  {
+   "m": "npc",
+   "at": [
+    2706,
+    1883.38
+   ],
+   "body": "npc_f4",
+   "anim": "lie_breath",
+   "face": -90.0,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "감방의 사람",
+   "after": "q_m05b&!m05c_burn",
+   "set": 1
+  },
+  {
+   "m": "nm_w_bedding",
+   "at": [
+    2708.6,
+    1883.6
+   ],
+   "yaw": 180,
+   "w": 2.1
+  },
+  {
+   "m": "npc",
+   "at": [
+    2708.6,
+    1883.38
+   ],
+   "body": "npc_m2",
+   "anim": "lie_breath",
+   "face": -90.0,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.44,
+    0.43,
+    0.42
+   ],
+   "name": "감방의 사람",
+   "after": "q_m05b&!m05c_burn",
+   "set": 1
+  },
+  {
+   "m": "nm_w_bedding",
+   "at": [
+    2711.2,
+    1883.6
+   ],
+   "yaw": 180,
+   "w": 2.1
+  },
+  {
+   "m": "nm_w_bedding",
+   "at": [
+    2713.8,
+    1883.6
+   ],
+   "yaw": 180,
+   "w": 2.1
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    2696.6,
+    1877.4
+   ],
+   "yaw": 0,
+   "r": 0.4,
+   "h": 1.7
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    2716.4,
+    1880.2
+   ],
+   "yaw": 0,
+   "r": 0.4,
+   "h": 1.7
+  },
+  {
+   "m": "npc",
+   "at": [
+    2700.8,
+    1877.8
+   ],
+   "body": "npc_m2",
+   "anim": "sit_ground",
+   "face": 40.2,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.5,
+    0.47,
+    0.43
+   ],
+   "name": "깨어난 사람",
+   "after": "m05c_burn&!later:q_m05c",
+   "lines": [
+    "얼마나 잔 거예요, 제가?"
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    2703.4,
+    1877.8
+   ],
+   "body": "npc_f3",
+   "anim": "sit_ground",
+   "face": 59.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.46,
+    0.47,
+    0.49
+   ],
+   "name": "깨어난 사람",
+   "after": "m05c_burn&!later:q_m05c",
+   "lines": [
+    "일어나니까 숨이 가빠요."
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    2708.6,
+    1877.8
+   ],
+   "body": "npc_m4",
+   "anim": "sit_ground",
+   "face": 120.6,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "깨어난 사람",
+   "after": "m05c_burn&!later:q_m05c"
+  },
+  {
+   "m": "npc",
+   "at": [
+    2713.8,
+    1877.8
+   ],
+   "body": "npc_f",
+   "anim": "sit_ground",
+   "face": 150.6,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.44,
+    0.43,
+    0.42
+   ],
+   "name": "깨어난 사람",
+   "after": "m05c_burn&!later:q_m05c",
+   "lines": [
+    "옆자리 사람은 어디 갔어요?"
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    2700.8,
+    1882.4
+   ],
+   "body": "npc_m",
+   "anim": "sit_ground",
+   "face": -42.7,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.52,
+    0.5,
+    0.46
+   ],
+   "name": "깨어난 사람",
+   "after": "m05c_burn&!later:q_m05c"
+  },
+  {
+   "m": "npc",
+   "at": [
+    2706,
+    1882.4
+   ],
+   "body": "npc_f4",
+   "anim": "sit_ground",
+   "face": -90.0,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.48,
+    0.44,
+    0.4
+   ],
+   "name": "깨어난 사람",
+   "after": "m05c_burn&!later:q_m05c",
+   "lines": [
+    "저 판에 적힌 게 저예요?"
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    2746,
+    1983
+   ],
+   "body": "slaver_mh",
+   "anim": "gd_idle",
+   "face": 143.1,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "size": 1.56,
+   "tint": [
+    1.0,
+    0.86,
+    0.7
+   ],
+   "name": "사슬 왕 가르드",
+   "after": "m05c_rope&!m05c_meet&!m05c_gard",
+   "talk": "gard",
+   "cap": "goldjaw",
+   "held": "brandpole",
+   "relic": "chaindrum",
+   "set": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    2735.31,
+    1990.37
+   ],
+   "body": "npc_f",
+   "anim": "sit_ground",
+   "face": 27.8,
+   "h": 1.8,
+   "phase": 0.8,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.46,
+    0.47,
+    0.49
+   ],
+   "name": "말뚝에 묶인 사람",
+   "after": "m05c_rope&!later:q_m05c",
+   "walks": [
+    {
+     "on": "m05c_p1",
+     "path": [
+      [
+       2730,
+       1998
+      ],
+      [
+       2706,
+       1988
+      ],
+      [
+       2686,
+       1986
+      ]
+     ],
+     "gone": true
+    }
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    2756.69,
+    1990.37
+   ],
+   "body": "npc_m4",
+   "anim": "sit_ground",
+   "face": 152.2,
+   "h": 1.8,
+   "phase": 1.6,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "말뚝에 묶인 사람",
+   "after": "m05c_rope&!later:q_m05c",
+   "walks": [
+    {
+     "on": "m05c_p2",
+     "path": [
+      [
+       2730,
+       1998
+      ],
+      [
+       2706,
+       1988
+      ],
+      [
+       2686,
+       1986
+      ]
+     ],
+     "gone": true
+    }
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    2754.39,
+    2005.51
+   ],
+   "body": "npc_f3",
+   "anim": "sit_ground",
+   "face": -131.4,
+   "h": 1.8,
+   "phase": 2.4000000000000004,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.44,
+    0.43,
+    0.42
+   ],
+   "name": "말뚝에 묶인 사람",
+   "after": "m05c_rope&!later:q_m05c",
+   "walks": [
+    {
+     "on": "m05c_p3",
+     "path": [
+      [
+       2730,
+       1998
+      ],
+      [
+       2706,
+       1988
+      ],
+      [
+       2686,
+       1986
+      ]
+     ],
+     "gone": true
+    }
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    2737.61,
+    2005.51
+   ],
+   "body": "npc_m2",
+   "anim": "sit_ground",
+   "face": -48.6,
+   "h": 1.8,
+   "phase": 3.2,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.52,
+    0.5,
+    0.46
+   ],
+   "name": "말뚝에 묶인 사람",
+   "after": "m05c_rope&!later:q_m05c",
+   "walks": [
+    {
+     "on": "m05c_p4",
+     "path": [
+      [
+       2730,
+       1998
+      ],
+      [
+       2706,
+       1988
+      ],
+      [
+       2686,
+       1986
+      ]
+     ],
+     "gone": true
+    }
+   ]
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    2739.0,
+    1975.4
+   ],
+   "yaw": 0,
+   "r": 0.4,
+   "h": 1.7
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    2753.0,
+    1975.4
+   ],
+   "yaw": 0,
+   "r": 0.4,
+   "h": 1.7
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    2728.5,
+    1992.0
+   ],
+   "yaw": 0,
+   "r": 0.4,
+   "h": 1.7
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    2763.5,
+    1992.0
+   ],
+   "yaw": 0,
+   "r": 0.4,
+   "h": 1.7
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    2731.5,
+    2009.0
+   ],
+   "yaw": 0,
+   "r": 0.4,
+   "h": 1.7
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    2760.5,
+    2009.0
+   ],
+   "yaw": 0,
+   "r": 0.4,
+   "h": 1.7
+  },
+  {
+   "m": "hm_packs",
+   "at": [
+    2741.4,
+    1971.4
+   ],
+   "yaw": 20,
+   "r": 1.2,
+   "h": 1.4
+  },
+  {
+   "m": "ob_spoil",
+   "at": [
+    2751.0,
+    1971.6
+   ],
+   "yaw": -30,
+   "r": 1.4,
+   "h": 1.4
+  },
+  {
+   "m": "weapon_rack",
+   "at": [
+    2757.6,
+    1975.4
+   ],
+   "yaw": -30,
+   "r": 0.7,
+   "h": 1.4
+  },
+  {
+   "m": "hide_rack",
+   "at": [
+    2734.4,
+    1975.0
+   ],
+   "yaw": 40,
+   "r": 0.7,
+   "h": 1.4
+  },
+  {
+   "m": "banner_pole",
+   "at": [
+    2743.4,
+    1969.4
+   ],
+   "yaw": 0,
+   "r": 0.4,
+   "h": 1.4
+  },
+  {
+   "m": "banner_pole",
+   "at": [
+    2748.6,
+    1969.4
+   ],
+   "yaw": 0,
+   "r": 0.4,
+   "h": 1.4
+  },
+  {
+   "m": "traveler_pack",
+   "at": [
+    2743.6,
+    1974.6
+   ],
+   "yaw": 40
+  },
+  {
+   "m": "traveler_pack",
+   "at": [
+    2740.2,
+    1973.8
+   ],
+   "yaw": 110
+  },
+  {
+   "m": "traveler_pack",
+   "at": [
+    2749.0,
+    1974.2
+   ],
+   "yaw": 200
+  },
+  {
+   "m": "traveler_pack",
+   "at": [
+    2753.8,
+    1973.0
+   ],
+   "yaw": 300
+  },
+  {
+   "m": "traveler_pack",
+   "at": [
+    2737.4,
+    1972.6
+   ],
+   "yaw": 10
+  },
+  {
+   "m": "st_handcart",
+   "at": [
+    2761.8,
+    1978.0
+   ],
+   "yaw": 50,
+   "r": 1.2,
+   "h": 1.4
+  },
+  {
+   "m": "st_handcart",
+   "at": [
+    2729.6,
+    1978.6
+   ],
+   "yaw": -40,
+   "r": 1.2,
+   "h": 1.4
+  },
+  {
+   "m": "hm_ledger",
+   "at": [
+    2746,
+    1973.0
+   ],
+   "yaw": 0,
+   "r": 1.3,
+   "h": 1.0
+  },
+  {
+   "m": "rubble_a",
+   "at": [
+    2746,
+    1973.02
+   ],
+   "yaw": 20.0,
+   "w": 0.5,
+   "after": "m05c_burn",
+   "blaze": [
+    1.0,
+    0.6,
+    1.7
+   ],
+   "glow": [
+    2.0,
+    2.2,
+    11.0,
+    "ember"
+   ]
+  },
+  {
+   "m": "camp_tent",
+   "at": [
+    2436.4,
+    1958.4
+   ],
+   "yaw": 60,
+   "after": "later:q_m05c",
+   "r": 2.0,
+   "h": 2.3
+  },
+  {
+   "m": "camp_tent",
+   "at": [
+    2438.6,
+    1972.2
+   ],
+   "yaw": 120,
+   "after": "later:q_m05c",
+   "r": 2.0,
+   "h": 2.3
+  },
+  {
+   "m": "camp_tent",
+   "at": [
+    2447.0,
+    1952.0
+   ],
+   "yaw": 10,
+   "after": "later:q_m05c",
+   "r": 2.0,
+   "h": 2.3
+  },
+  {
+   "m": "fire_pit",
+   "at": [
+    2441.6,
+    1965.6
+   ],
+   "yaw": 0.0,
+   "w": 1.6,
+   "r": 0.8,
+   "h": 0.5,
+   "after": "later:q_m05c",
+   "blaze": [
+    0.12,
+    0.5,
+    1.2
+   ],
+   "glow": [
+    1.4,
+    2.2,
+    10.0,
+    "ember"
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    2443.6,
+    1965.0
+   ],
+   "body": "npc_m",
+   "anim": "sit_ground",
+   "face": 163.3,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.5,
+    0.47,
+    0.43
+   ],
+   "name": "베 짜는 남자",
+   "after": "later:q_m05c",
+   "talk": "weaver"
+  },
+  {
+   "m": "npc",
+   "at": [
+    2441.2,
+    1967.8
+   ],
+   "body": "npc_f3",
+   "anim": "sit_ground",
+   "face": -79.7,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.5,
+   "tint": [
+    0.46,
+    0.47,
+    0.49
+   ],
+   "name": "성채에서 나온 사람",
+   "after": "later:q_m05c",
+   "lines": [
+    "여기가 어디냐고 물으면 뭐라고 해야 하죠? 아직 이름이 없어요."
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    2435.4,
+    1963.0
+   ],
+   "body": "npc_m4",
+   "anim": "l_forge",
+   "face": 22.8,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 1.0,
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "성채에서 나온 사람",
+   "after": "later:q_m05c",
+   "lines": [
+    "말뚝을 뽑아서 천막 기둥으로 쓰는 중이에요."
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    2439.4,
+    1962.8
+   ],
+   "body": "npc_f",
+   "anim": "crouch",
+   "face": 51.8,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 1.5,
+   "tint": [
+    0.44,
+    0.43,
+    0.42
+   ],
+   "name": "성채에서 나온 사람",
+   "after": "later:q_m05c"
+  },
+  {
+   "m": "npc",
+   "at": [
+    2445.0,
+    1958.8
+   ],
+   "body": "npc_m2",
+   "anim": "idle",
+   "face": 116.6,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 2.0,
+   "tint": [
+    0.52,
+    0.5,
+    0.46
+   ],
+   "name": "성채에서 나온 사람",
+   "after": "later:q_m05c",
+   "lines": [
+    "돌아갈 집이 없는 사람이 절반이에요."
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    2446.6,
+    1957.8
+   ],
+   "body": "npc_f2",
+   "anim": "fold_arms",
+   "face": 122.7,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 2.5,
+   "tint": [
+    0.48,
+    0.44,
+    0.4
+   ],
+   "name": "성채에서 나온 사람",
+   "after": "later:q_m05c"
+  },
+  {
+   "m": "npc",
+   "at": [
+    2441.2,
+    1971.0
+   ],
+   "body": "npc_f4",
+   "anim": "kneel_fix",
+   "face": -85.8,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 3.0,
+   "tint": [
+    0.5,
+    0.47,
+    0.43
+   ],
+   "name": "성채에서 나온 사람",
+   "after": "later:q_m05c",
+   "lines": [
+    "베틀을 만들고 있대요, 저 사람이."
+   ]
+  },
+  {
+   "m": "nm_w_bedding",
+   "at": [
+    2519.2,
+    2082.6
+   ],
+   "yaw": 0,
+   "w": 2.1,
+   "after": "later:q_m05c&!later:q_s29"
+  },
+  {
+   "m": "npc",
+   "at": [
+    2519.2,
+    2082.82
+   ],
+   "body": "npc_m4",
+   "anim": "lie_breath",
+   "face": 90.0,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.44,
+    0.43,
+    0.42
+   ],
+   "name": "감방의 사람",
+   "after": "later:q_m05c&!s29_rune",
+   "talk": "sleeper",
+   "set": 1,
+   "emit": "emit/cell_beat"
+  },
+  {
+   "m": "npc",
+   "at": [
+    2519.2,
+    2082.9
+   ],
+   "body": "npc_m4",
+   "anim": "sit_ground",
+   "face": 133.3,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.44,
+    0.43,
+    0.42
+   ],
+   "name": "감방의 사람",
+   "after": "s29_rune&!later:q_s29",
+   "talk": "sleeper",
+   "walks": [
+    {
+     "on": "q_s29",
+     "path": [
+      [
+       2523.6,
+       2085.6
+      ],
+      [
+       2537.6,
+       2075.6
+      ]
+     ],
+     "gone": true
+    }
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    2517.4,
+    2081.2
+   ],
+   "body": "npc_f3",
+   "anim": "kneel_fix",
+   "face": 36.9,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.6,
+    0.44,
+    0.42
+   ],
+   "name": "쇠 두드리는 여자",
+   "after": "later:q_m05c&!later:q_s29",
+   "talk": "sora",
+   "walks": [
+    {
+     "on": "s29_wake",
+     "path": [
+      [
+       2521.6,
+       2084.6
+      ],
+      [
+       2535.6,
+       2077.6
+      ],
+      [
+       2557.6,
+       2057.6
+      ]
+     ],
+     "gone": true
+    }
+   ]
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    2514.4,
+    2084.0
+   ],
+   "yaw": 0,
+   "after": "later:q_m05c&!later:q_s29",
+   "blaze": [
+    1.55,
+    0.22,
+    0.55
+   ],
+   "glow": [
+    1.9,
+    1.6,
+    8.0,
+    "ember"
+   ],
+   "r": 0.4,
+   "h": 1.7
+  },
+  {
+   "m": "rune_stone",
+   "at": [
+    2706.4,
+    1880.2
+   ],
+   "yaw": 30,
+   "w": 1.5,
+   "after": "later:q_m05c&!s29_rune",
+   "glow": [
+    1.3,
+    2.4,
+    9.0,
+    "rune"
+   ],
+   "r": 0.7,
+   "h": 1.4
   }
  ],
  "rivers": [

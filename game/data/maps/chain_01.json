@@ -15268,6 +15268,72 @@
    ],
    "r": 2.8,
    "name": "줄마루"
+  },
+  {
+   "id": "m05c_names",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    1267.8,
+    1184.4
+   ],
+   "yaw": 300,
+   "name": "이름이 적힌 문짝",
+   "title": "줄마루의 문짝",
+   "text": "끌려간 사람의 이름이 분필로 적혀 있다. 모두 마흔이다. 맨 아래 「자일」은 지워질 때마다 덧써서 다른 이름보다 굵다.",
+   "look": "tally_board"
+  },
+  {
+   "id": "s28_saw",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    1238.6,
+    1330.2
+   ],
+   "yaw": 35,
+   "name": "떨어진 사슬톱",
+   "title": "남쪽 벼랑의 사슬톱",
+   "text": "톱날에 쇳가루가 끼었고 손잡이에는 새끼줄을 촘촘히 감았다. 끝을 묶은 매듭이 줄마루의 줄마다 있는 것과 같다.",
+   "look": "none",
+   "flag": "s28_saw",
+   "after": "s28_ask"
+  },
+  {
+   "id": "s28_winch",
+   "type": "interact",
+   "what": "beacon",
+   "at": [
+    1232.6,
+    1327.0
+   ],
+   "yaw": 20,
+   "name": "새 줄 감개",
+   "vigil": "new_rope",
+   "flag": "s28_rope",
+   "after": "s28_hang",
+   "block": 0,
+   "wide": 1.0
+  },
+  {
+   "id": "new_rope",
+   "type": "exit",
+   "to": "chain_03",
+   "at": [
+    1236.4,
+    1334.6
+   ],
+   "r": 1.7,
+   "name": "새 줄: 끊어진 고대 도관 쪽으로",
+   "look": "slope",
+   "keep": true,
+   "arrive": [
+    1596.0,
+    1620.0
+   ],
+   "need": "q_s28",
+   "say": "줄이 끊겨 있어 건널 수 없다",
+   "hint": "줄마루의 줄지기를 도우면 새 줄이 걸린다"
   }
  ],
  "zones": [
@@ -15709,7 +15775,8 @@
    ],
    "yaw": 270,
    "r": 1.2,
-   "h": 4.0
+   "h": 4.0,
+   "until": "s28_rope"
   },
   {
    "m": "cn_bridge_cut",
@@ -36477,6 +36544,667 @@
    ],
    "yaw": 279.2,
    "w": 0.82
+  },
+  {
+   "m": "npc",
+   "at": [
+    1258,
+    1183
+   ],
+   "body": "npc_elder",
+   "anim": "tired",
+   "face": 53.1,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "look_around"
+   ],
+   "tint": [
+    0.62,
+    0.52,
+    0.4
+   ],
+   "name": "줄지기",
+   "after": "q_m05b&!m05c_burn",
+   "lines": [
+    "바람 불 땐 줄을 두 번 감아.",
+    "밤에는 등을 안 꺼. 올라올 사람이 있을지 몰라서."
+   ],
+   "talk": "rope_keeper"
+  },
+  {
+   "m": "npc",
+   "at": [
+    1259.6,
+    1176.2
+   ],
+   "body": "npc_elder",
+   "anim": "kneel_fix",
+   "face": 83.5,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.62,
+    0.52,
+    0.4
+   ],
+   "name": "줄지기",
+   "after": "m05c_burn&!later:q_m05c",
+   "talk": "rope_after"
+  },
+  {
+   "m": "npc",
+   "at": [
+    1259.6,
+    1176.6
+   ],
+   "body": "npc_elder",
+   "anim": "tired",
+   "face": 83.2,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "look_around"
+   ],
+   "tint": [
+    0.62,
+    0.52,
+    0.4
+   ],
+   "name": "줄지기",
+   "after": "later:q_m05c&!later:q_s28",
+   "talk": "rope_wait",
+   "walks": [
+    {
+     "on": "s28_show",
+     "path": [
+      [
+       1263,
+       1185
+      ],
+      [
+       1276,
+       1203
+      ],
+      [
+       1292,
+       1243
+      ]
+     ],
+     "gone": true
+    }
+   ],
+   "until": "m16c_cut"
+  },
+  {
+   "m": "npc",
+   "at": [
+    1259.6,
+    1176.6
+   ],
+   "body": "npc_elder",
+   "anim": "tired",
+   "face": 83.2,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "look_around"
+   ],
+   "tint": [
+    0.62,
+    0.52,
+    0.4
+   ],
+   "name": "줄지기",
+   "after": "later:q_s28",
+   "talk": "rope_wait",
+   "until": "m16c_cut"
+  },
+  {
+   "m": "npc",
+   "at": [
+    1263.0,
+    1179.4
+   ],
+   "body": "npc_m3",
+   "anim": "kneel_fix",
+   "face": -140.5,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.54,
+    0.47,
+    0.4
+   ],
+   "name": "테반",
+   "after": "later:q_m05c&!later:q_s28",
+   "talk": "teban",
+   "walks": [
+    {
+     "on": "s28_show",
+     "path": [
+      [
+       1267,
+       1192
+      ],
+      [
+       1278,
+       1207
+      ],
+      [
+       1293,
+       1245
+      ]
+     ],
+     "gone": true
+    }
+   ]
+  },
+  {
+   "m": "nm_h_sawblade",
+   "at": [
+    1238.6,
+    1330.2
+   ],
+   "yaw": 35,
+   "w": 1.0,
+   "until": "s28_saw"
+  },
+  {
+   "m": "cn_winch",
+   "at": [
+    1232.6,
+    1327.0
+   ],
+   "yaw": 20,
+   "after": "s28_show",
+   "r": 1.2,
+   "h": 1.4
+  },
+  {
+   "m": "npc",
+   "at": [
+    1239.4,
+    1323.8
+   ],
+   "body": "npc_elder",
+   "anim": "idle",
+   "face": 144.9,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "look_around"
+   ],
+   "tint": [
+    0.62,
+    0.52,
+    0.4
+   ],
+   "name": "줄지기",
+   "after": "s28_show&!later:q_s28",
+   "talk": "rope_hang"
+  },
+  {
+   "m": "npc",
+   "at": [
+    1230.8,
+    1326.2
+   ],
+   "body": "npc_m3",
+   "anim": "kneel_fix",
+   "face": 24.0,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.54,
+    0.47,
+    0.4
+   ],
+   "name": "테반",
+   "after": "s28_show&!later:q_s28",
+   "talk": "teban"
+  },
+  {
+   "m": "npc",
+   "at": [
+    1230.6,
+    1325.6
+   ],
+   "body": "npc_m3",
+   "anim": "idle",
+   "face": 45.0,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "look_around"
+   ],
+   "tint": [
+    0.54,
+    0.47,
+    0.4
+   ],
+   "name": "테반",
+   "after": "later:q_s28",
+   "talk": "teban",
+   "wild": 1
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    1229.6,
+    1322.8
+   ],
+   "yaw": 0,
+   "after": "s28_show",
+   "blaze": [
+    1.55,
+    0.22,
+    0.55
+   ],
+   "glow": [
+    1.9,
+    1.6,
+    8.0,
+    "ember"
+   ],
+   "r": 0.4,
+   "h": 1.7
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    1242.2,
+    1323.6
+   ],
+   "yaw": 0,
+   "after": "s28_show",
+   "blaze": [
+    1.55,
+    0.22,
+    0.55
+   ],
+   "glow": [
+    1.9,
+    1.6,
+    8.0,
+    "ember"
+   ],
+   "r": 0.4,
+   "h": 1.7
+  },
+  {
+   "m": "cn_deck",
+   "at": [
+    1236,
+    1338.4
+   ],
+   "yaw": 90,
+   "after": "s28_rope"
+  },
+  {
+   "m": "cn_deck",
+   "at": [
+    1236,
+    1342.4
+   ],
+   "yaw": 90,
+   "after": "s28_rope"
+  },
+  {
+   "m": "cn_deck",
+   "at": [
+    1236,
+    1346.4
+   ],
+   "yaw": 90,
+   "after": "s28_rope"
+  },
+  {
+   "m": "cn_deck",
+   "at": [
+    1236,
+    1350.4
+   ],
+   "yaw": 90,
+   "after": "s28_rope"
+  },
+  {
+   "m": "cn_deck",
+   "at": [
+    1236,
+    1354.4
+   ],
+   "yaw": 90,
+   "after": "s28_rope"
+  },
+  {
+   "m": "cn_deck",
+   "at": [
+    1236,
+    1358.4
+   ],
+   "yaw": 90,
+   "after": "s28_rope"
+  },
+  {
+   "m": "cn_deck",
+   "at": [
+    1236,
+    1362.4
+   ],
+   "yaw": 90,
+   "after": "s28_rope"
+  },
+  {
+   "m": "npc",
+   "at": [
+    1258.6,
+    1188.6
+   ],
+   "body": "npc_f3",
+   "anim": "sit_ground",
+   "face": -33.7,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.5,
+    0.47,
+    0.43
+   ],
+   "name": "성채에서 온 사람",
+   "after": "m05c_burn&!later:q_m05c",
+   "lines": [
+    "물 한 모금만 더요."
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    1260.4,
+    1190.2
+   ],
+   "body": "npc_m2",
+   "anim": "sit_ground",
+   "face": -79.4,
+   "h": 1.8,
+   "phase": 0.37,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.46,
+    0.47,
+    0.49
+   ],
+   "name": "성채에서 온 사람",
+   "after": "m05c_burn&!later:q_m05c"
+  },
+  {
+   "m": "npc",
+   "at": [
+    1262.9,
+    1185.0
+   ],
+   "body": "npc_f",
+   "anim": "sit_ground",
+   "face": 133.5,
+   "h": 1.8,
+   "phase": 0.74,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "성채에서 온 사람",
+   "after": "m05c_burn&!later:q_m05c",
+   "lines": [
+    "손이 아직도 묶여 있는 것 같아요."
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    1259.6,
+    1184.4
+   ],
+   "body": "npc_m4",
+   "anim": "crouch",
+   "face": 61.7,
+   "h": 1.8,
+   "phase": 1.1099999999999999,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.44,
+    0.43,
+    0.42
+   ],
+   "name": "성채에서 온 사람",
+   "after": "m05c_burn&!later:q_m05c"
+  },
+  {
+   "m": "npc",
+   "at": [
+    1254.6,
+    1183.4
+   ],
+   "body": "npc_m",
+   "anim": "tired",
+   "face": 29.4,
+   "h": 1.8,
+   "phase": 1.48,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.52,
+    0.5,
+    0.46
+   ],
+   "name": "성채에서 온 사람",
+   "after": "m05c_burn&!later:q_m05c",
+   "lines": [
+    "발이 어디까지 까졌는지 모르겠네."
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    1253.6,
+    1181.0
+   ],
+   "body": "npc_f4",
+   "anim": "look_around",
+   "face": -148.8,
+   "h": 1.8,
+   "phase": 1.85,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.48,
+    0.44,
+    0.4
+   ],
+   "name": "성채에서 온 사람",
+   "after": "m05c_burn&!later:q_m05c",
+   "lines": [
+    "저 뒤에 우리 언니도 있었는데."
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    1255.8,
+    1186.6
+   ],
+   "body": "npc_m3",
+   "anim": "tired",
+   "face": 4.4,
+   "h": 1.8,
+   "phase": 2.2199999999999998,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.5,
+    0.47,
+    0.43
+   ],
+   "name": "성채에서 온 사람",
+   "after": "m05c_burn&!later:q_m05c"
+  },
+  {
+   "m": "npc",
+   "at": [
+    1265.6,
+    1186.2
+   ],
+   "body": "npc_f2",
+   "anim": "sit_ground",
+   "face": 170.1,
+   "h": 1.8,
+   "phase": 2.59,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.46,
+    0.47,
+    0.49
+   ],
+   "name": "성채에서 온 사람",
+   "after": "m05c_burn&!later:q_m05c"
+  },
+  {
+   "m": "npc",
+   "at": [
+    1262.6,
+    1179.6
+   ],
+   "body": "npc_m2",
+   "anim": "look_around",
+   "face": -122.7,
+   "h": 1.8,
+   "phase": 2.96,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "성채에서 온 사람",
+   "after": "m05c_burn&!later:q_m05c",
+   "lines": [
+    "뒤에 오는 사람 등 좀 비춰 줘요."
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    1251.8,
+    1188.0
+   ],
+   "body": "npc_coat_m",
+   "anim": "crouch",
+   "face": -24.4,
+   "h": 1.8,
+   "phase": 3.33,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.44,
+    0.43,
+    0.42
+   ],
+   "name": "성채에서 온 사람",
+   "after": "m05c_burn&!later:q_m05c"
+  },
+  {
+   "m": "npc",
+   "at": [
+    1253.0,
+    1186.4
+   ],
+   "body": "npc_f",
+   "anim": "sit_ground",
+   "face": 122.0,
+   "h": 1.8,
+   "phase": 3.7,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.52,
+    0.5,
+    0.46
+   ],
+   "name": "성채에서 온 사람",
+   "after": "m05c_burn&!later:q_m05c",
+   "lines": [
+    "걸을 수 있어요. 조금만 앉았다가요."
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    1264.4,
+    1191.4
+   ],
+   "body": "npc_m4",
+   "anim": "sit_ground",
+   "face": -127.7,
+   "h": 1.8,
+   "phase": 4.07,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.48,
+    0.44,
+    0.4
+   ],
+   "name": "성채에서 온 사람",
+   "after": "m05c_burn&!later:q_m05c"
+  },
+  {
+   "m": "npc",
+   "at": [
+    1259.6,
+    1176.6
+   ],
+   "body": "npc_elder",
+   "anim": "kneel_fix",
+   "face": -103.0,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.62,
+    0.52,
+    0.4
+   ],
+   "name": "줄지기",
+   "after": "m16c_cut",
+   "talk": "rope_son"
   }
  ],
  "rivers": [

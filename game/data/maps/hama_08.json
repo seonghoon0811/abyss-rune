@@ -16229,6 +16229,121 @@
    ],
    "r": 2.8,
    "name": "유리 공방 거리"
+  },
+  {
+   "id": "s30_o1",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    3841.0,
+    2394.6
+   ],
+   "yaw": 45,
+   "name": "벽에 걸린 긴 노",
+   "text": "「오렌」이라고 새겼다. 손잡이에 손가락이 들어갈 홈을 팠는데, 왼손 쪽은 홈이 넷이다",
+   "look": "none",
+   "verb": "이름 읽기",
+   "flag": "s30_o1",
+   "after": "s30_band",
+   "block": 0
+  },
+  {
+   "id": "s30_o2",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    3854.6,
+    2392.8
+   ],
+   "yaw": 45,
+   "name": "배에 걸쳐 둔 노",
+   "text": "「세인」. 손잡이에 가죽을 겹겹이 감았다. 뱃전에는 칼로 그은 금이 서른일곱 개 있다",
+   "look": "none",
+   "verb": "이름 읽기",
+   "flag": "s30_o2",
+   "after": "s30_band",
+   "block": 0
+  },
+  {
+   "id": "s30_o3",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    3866.0,
+    2403.0
+   ],
+   "yaw": 45,
+   "name": "짧은 노",
+   "text": "「미오」. 다른 노보다 한 뼘이 짧고 가늘다",
+   "look": "none",
+   "verb": "이름 읽기",
+   "flag": "s30_o3",
+   "after": "s30_band",
+   "block": 0
+  },
+  {
+   "id": "s30_o4",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    3833.6,
+    2409.4
+   ],
+   "yaw": 45,
+   "name": "밧줄이 매인 노",
+   "text": "「달칸」. 배를 묶던 밧줄이 그대로 매여 있고, 매듭에 말라붙은 피가 있다",
+   "look": "none",
+   "verb": "이름 읽기",
+   "flag": "s30_o4",
+   "after": "s30_band",
+   "block": 0
+  },
+  {
+   "id": "s30_band",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    3852.0,
+    2404.0
+   ],
+   "name": "물가를 도는 순찰",
+   "faction": "crown",
+   "need": "s30_ask&!s30_band",
+   "flag": "s30_band",
+   "mobs": [
+    [
+     "crown_shield",
+     ""
+    ],
+    [
+     "crown_shield",
+     ""
+    ],
+    [
+     "crown_spear",
+     "elite"
+    ],
+    [
+     "crown_spear",
+     ""
+    ],
+    [
+     "crown_spear",
+     ""
+    ],
+    [
+     "crown_spear",
+     ""
+    ],
+    [
+     "crown_bow",
+     ""
+    ],
+    [
+     "crown_bow",
+     ""
+    ]
+   ]
   }
  ],
  "zones": [
@@ -42992,6 +43107,38 @@
     2402.48
    ],
    "yaw": 17
+  },
+  {
+   "m": "nm_h_oar",
+   "at": [
+    3841.0,
+    2394.6
+   ],
+   "yaw": 0
+  },
+  {
+   "m": "nm_h_oar",
+   "at": [
+    3854.6,
+    2392.8
+   ],
+   "yaw": 60
+  },
+  {
+   "m": "nm_h_oar",
+   "at": [
+    3866.0,
+    2403.0
+   ],
+   "yaw": 130
+  },
+  {
+   "m": "nm_h_oar",
+   "at": [
+    3833.6,
+    2409.4
+   ],
+   "yaw": 200
   }
  ],
  "rivers": [

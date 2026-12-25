@@ -608,4 +608,8 @@ def makers() -> dict:
     import named_gear   # 머리에 쓴 것과 손에 든 것(g1.3.490)
     import named_gear_b   # 떠도는 사람 아홉(g1.3.556)
     import named_gear_c   # 던전과 균열 깊은 곳의 넷(g1.3.563)
-    return {f.__name__: (lambda f=f, i=i: f(900 + i)) for i, f in enumerate(MAKERS + named_gear.MAKERS + named_gear_b.MAKERS + named_gear_c.MAKERS)}
+    import named_gear_f   # 피리 부는 이벤
+    import named_gear_g   # 사슬 왕 가르드
+    import named_gear_h   # 불 끄는 마딘
+    import named_gear_i   # 잿빛 왕 오슬란
+    return {f.__name__: (lambda f=f, i=i: f(900 + i)) for i, f in enumerate(MAKERS + named_gear.MAKERS + named_gear_b.MAKERS + named_gear_c.MAKERS + named_gear_f.MAKERS + named_gear_g.MAKERS + named_gear_h.MAKERS + named_gear_i.MAKERS)}

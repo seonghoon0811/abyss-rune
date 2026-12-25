@@ -217,6 +217,288 @@
     "weapon",
     3
    ]
+  },
+  "m05a_iben": {
+   "title": "",
+   "text": "피리 소리가 그쳤다. 앉아 있던 사람들이 고개를 든다",
+   "shards": 60
+  },
+  "q_s27": {
+   "title": "안 밝은 날",
+   "text": "숲 어귀 한쪽이 다시 어두워졌다. 도브가 덫을 새로 놓는다",
+   "shards": 105,
+   "xp": 7900,
+   "gear": [
+    "armor",
+    3
+   ]
+  },
+  "m05c_gard": {
+   "title": "",
+   "text": "가르드가 쓰러졌다. 벽 쪽에 장부가 펼쳐져 있다",
+   "shards": 80
+  },
+  "m05d_lit": {
+   "title": "동쪽 관문의 불",
+   "text": "야영지까지 등불이 한 줄로 이어졌다",
+   "shards": 80,
+   "flask": true
+  },
+  "q_s28": {
+   "title": "잘린 줄",
+   "text": "줄마루 남쪽 벼랑에 새 줄이 걸렸다. 끊어진 고대 도관 쪽으로 바로 건너갈 수 있다",
+   "shards": 115,
+   "xp": 9200,
+   "gear": [
+    "weapon",
+    3
+   ]
+  },
+  "q_s29": {
+   "title": "쿵, 쿵, 쉬고, 쿵",
+   "text": "소라가 야영지 모닥불로 왔다",
+   "shards": 115,
+   "xp": 9200,
+   "gear": [
+    "armor",
+    3
+   ]
+  },
+  "m05e_rest": {
+   "title": "순례자 쉼터",
+   "text": "순례단이 바람을 피할 자리가 생겼다",
+   "shards": 90
+  },
+  "hama_tower_1": {
+   "title": "첫 등탑",
+   "text": "탑에 불이 올랐다. 골목의 덧문이 열린다",
+   "shards": 60
+  },
+  "hama_tower_2": {
+   "title": "둘째 등탑",
+   "text": "탑에 불이 올랐다. 골목의 덧문이 열린다",
+   "shards": 60,
+   "flask": true
+  },
+  "hama_tower_3": {
+   "title": "기운 등탑",
+   "text": "탑에 불이 올랐다. 골목의 덧문이 열린다",
+   "shards": 60
+  },
+  "q_s23": {
+   "title": "불을 맡은 사람",
+   "text": "하늬재 망명 성채의 큰 등이 켜졌다",
+   "shards": 145,
+   "xp": 10400
+  },
+  "q_l05": {
+   "title": "남쪽으로 간 사람들",
+   "text": "다간이 배급소에서 곡식을 나른다",
+   "shards": 145,
+   "xp": 10400,
+   "gear": [
+    "armor",
+    3
+   ]
+  },
+  "q_s30": {
+   "title": "노를 젓던 사람",
+   "text": "장례 책의 빈 줄 넷이 채워졌다",
+   "shards": 270,
+   "xp": 9550
+  },
+  "q_s31": {
+   "title": "돌아가는 길",
+   "text": "성 뒷길에 등 넷이 켜졌다",
+   "shards": 145,
+   "xp": 10400,
+   "gear": [
+    "weapon",
+    3
+   ]
+  },
+  "q_s32": {
+   "title": "반 몫",
+   "text": "순례자 쉼터에 솥이 하나 더 걸렸다",
+   "shards": 150,
+   "xp": 10900,
+   "gear": [
+    "armor",
+    3
+   ]
+  },
+  "q_c02": {
+   "title": "열아홉째 기둥",
+   "text": "서쪽 옛길의 등 열아홉이 모두 켜졌다",
+   "shards": 160,
+   "xp": 11600,
+   "gear": [
+    "weapon",
+    3
+   ]
+  },
+  "q_s14": {
+   "title": "삼백한 개",
+   "text": "잔광 도시의 벽에 이름표 삼백한 개가 걸렸다",
+   "shards": 170,
+   "xp": 12300,
+   "gear": [
+    "armor",
+    3
+   ]
+  },
+  "q_s15": {
+   "title": "끄는 법만 배운 사람",
+   "text": "교단이 끈 등 넷이 다시 켜졌다",
+   "shards": 185,
+   "xp": 13600,
+   "gear": [
+    "weapon",
+    3
+   ]
+  },
+  "q_s24": {
+   "title": "세 번, 쉬고, 세 번",
+   "text": "저녁마다 집집이 관을 두드려 안부를 묻는다",
+   "shards": 190,
+   "xp": 14100,
+   "gear": [
+    "armor",
+    3
+   ]
+  },
+  "q_m14": {
+   "title": "하론의 룬",
+   "text": "하론에게 가지 못한 룬이 숨등에 들었다 · 숨등이 빛을 더 담는다",
+   "shards": 10,
+   "xp": 100,
+   "cap": 0.1
+  },
+  "q_s06b": {
+   "title": "빌린 등",
+   "text": "엘다가 왜 쉬지 못하는지 알게 됐다",
+   "shards": 130,
+   "xp": 11000,
+   "gear": [
+    "weapon",
+    3
+   ]
+  },
+  "q_s10b": {
+   "title": "같은 방울",
+   "text": "행상인이 방울 둘을 나란히 걸어 두었다",
+   "shards": 135,
+   "xp": 11600,
+   "gear": [
+    "armor",
+    3
+   ]
+  },
+  "q_s11b": {
+   "title": "눈을 뜬 아이",
+   "text": "키 큰 아이가 대장간 바깥에 산다",
+   "shards": 140,
+   "xp": 12000,
+   "gear": [
+    "weapon",
+    3
+   ]
+  },
+  "q_s16": {
+   "title": "반만 새긴 명령",
+   "text": "거상이 다친 발굴꾼들을 손에 태워 옮긴다",
+   "shards": 135,
+   "xp": 11600,
+   "gear": [
+    "armor",
+    3
+   ]
+  },
+  "q_s06c": {
+   "title": "꺼진 등을 든 여자",
+   "text": "야영지의 빈 못에 엘다의 등이 걸렸다",
+   "shards": 160,
+   "xp": 16500,
+   "gear": [
+    "armor",
+    3
+   ]
+  },
+  "q_s17": {
+   "title": "누이에게",
+   "text": "누이가 오빠의 편지를 받았다",
+   "shards": 120,
+   "xp": 12000
+  },
+  "q_s18": {
+   "title": "돌아가라고 새긴 사람",
+   "text": "균열에서 쉴 수 있는 불자리 셋이 살아났다",
+   "shards": 155,
+   "xp": 16000,
+   "gear": [
+    "weapon",
+    3
+   ]
+  },
+  "q_s25": {
+   "title": "마흔한 올의 실",
+   "text": "늦불 등탑에 작은 불이 켜졌다",
+   "shards": 160,
+   "xp": 16500,
+   "gear": [
+    "armor",
+    3
+   ]
+  },
+  "q_s10c": {
+   "title": "돌아오지 않은 길잡이",
+   "text": "행상인이 명단을 고쳐 적었다",
+   "shards": 180,
+   "xp": 19500,
+   "gear": [
+    "armor",
+    3
+   ]
+  },
+  "q_s19": {
+   "title": "먼저 치지 마",
+   "text": "장부의 줄 셋이 고쳐졌다",
+   "shards": 170,
+   "xp": 18000,
+   "gear": [
+    "weapon",
+    3
+   ]
+  },
+  "q_s20": {
+   "title": "이름도 안 남은 나라",
+   "text": "두 나라가 이름을 찾았다",
+   "shards": 180,
+   "xp": 19500,
+   "gear": [
+    "armor",
+    3
+   ]
+  },
+  "q_s26": {
+   "title": "없는 이름",
+   "text": "소담의 이름이 책에 다시 적힌다",
+   "shards": 175,
+   "xp": 19000,
+   "gear": [
+    "weapon",
+    3
+   ]
+  },
+  "q_c01": {
+   "title": "돌려보낸 편지",
+   "text": "골짜기 움막 앞에 등이 섰다",
+   "shards": 85,
+   "xp": 6000,
+   "gear": [
+    "weapon",
+    3
+   ]
   }
  },
  "records": {
@@ -394,6 +676,924 @@
     "warden",
     "drone",
     "drone"
+   ]
+  },
+  "east_fire": {
+   "flag": "m05d_lit",
+   "time": 60,
+   "r": 19,
+   "ring": 15,
+   "start": "큰 화톳불에 불을 붙였다 · 불이 다 오를 때까지 60초 동안 곁을 지킨다",
+   "fail": "화톳불에서 너무 멀어졌다 · 다시 불을 붙일 수 있다",
+   "waves": [
+    [
+     2,
+     [
+      "raider",
+      "raider",
+      "raider",
+      "xbow"
+     ]
+    ],
+    [
+     16,
+     [
+      "beast",
+      "beast",
+      "lunger",
+      "lunger",
+      "beast"
+     ]
+    ],
+    [
+     32,
+     [
+      "raider",
+      "raider",
+      "xbow",
+      "slaver"
+     ]
+    ],
+    [
+     46,
+     [
+      "beast",
+      "beast",
+      "lunger",
+      "lunger",
+      "brute"
+     ]
+    ]
+   ]
+  },
+  "new_rope": {
+   "flag": "s28_rope",
+   "time": 50,
+   "r": 17,
+   "ring": 13,
+   "start": "줄을 감기 시작했다 · 다 감을 때까지 50초 동안 감개 곁을 지킨다",
+   "fail": "감개에서 너무 멀어졌다 · 다시 감을 수 있다",
+   "waves": [
+    [
+     2,
+     [
+      "raider",
+      "raider",
+      "xbow"
+     ]
+    ],
+    [
+     15,
+     [
+      "raider",
+      "raider",
+      "slaver",
+      "xbow"
+     ]
+    ],
+    [
+     30,
+     [
+      "raider",
+      "raider",
+      "raider",
+      "slaver",
+      "xbow"
+     ]
+    ]
+   ]
+  },
+  "lean_fire": {
+   "flag": "hama_tower_3",
+   "time": 60,
+   "r": 19,
+   "ring": 15,
+   "start": "기운 등탑에 불을 붙였다 · 불이 다 오를 때까지 60초 동안 곁을 지킨다",
+   "fail": "화로에서 너무 멀어졌다 · 다시 불을 붙일 수 있다",
+   "waves": [
+    [
+     2,
+     [
+      "beast",
+      "beast",
+      "lunger",
+      "lunger"
+     ]
+    ],
+    [
+     16,
+     [
+      "beast",
+      "lunger",
+      "lunger",
+      "lunger",
+      "beast"
+     ]
+    ],
+    [
+     32,
+     [
+      "beast",
+      "beast",
+      "beast",
+      "brute"
+     ]
+    ],
+    [
+     46,
+     [
+      "lunger",
+      "lunger",
+      "lunger",
+      "beast",
+      "beast",
+      "brute"
+     ]
+    ]
+   ]
+  },
+  "west_last": {
+   "flag": "c02_p19",
+   "time": 55,
+   "r": 17,
+   "ring": 13,
+   "start": "열아홉째 등을 걸었다 · 불이 자리를 잡을 때까지 55초 동안 기둥 곁을 지킨다",
+   "fail": "기둥에서 너무 멀어졌다 · 다시 걸 수 있다",
+   "waves": [
+    [
+     2,
+     [
+      "beast",
+      "beast",
+      "lunger",
+      "lunger"
+     ]
+    ],
+    [
+     14,
+     [
+      "beast",
+      "lunger",
+      "lunger",
+      "lunger",
+      "beast"
+     ]
+    ],
+    [
+     28,
+     [
+      "beast",
+      "beast",
+      "beast",
+      "brute"
+     ]
+    ],
+    [
+     42,
+     [
+      "lunger",
+      "lunger",
+      "beast",
+      "beast",
+      "beast",
+      "brute"
+     ]
+    ]
+   ]
+  },
+  "glim_lamp_1": {
+   "flag": "m10c_l1",
+   "time": 32,
+   "r": 16,
+   "ring": 13,
+   "start": "우물가 거리 등에 불을 붙였다 · 불이 자리를 잡을 때까지 32초 동안 곁을 지킨다",
+   "fail": "등에서 너무 멀어졌다 · 다시 켤 수 있다",
+   "waves": [
+    [
+     1.5,
+     [
+      "beast",
+      "beast",
+      "beast",
+      "beast"
+     ]
+    ],
+    [
+     11,
+     [
+      "beast",
+      "beast",
+      "rift_beast",
+      "beast"
+     ]
+    ],
+    [
+     21,
+     [
+      "rift_beast",
+      "rift_beast",
+      "beast",
+      "beast"
+     ]
+    ]
+   ]
+  },
+  "glim_lamp_2": {
+   "flag": "m10c_l2",
+   "time": 34,
+   "r": 16,
+   "ring": 13,
+   "start": "계단 위 거리 등에 불을 붙였다 · 불이 자리를 잡을 때까지 34초 동안 곁을 지킨다",
+   "fail": "등에서 너무 멀어졌다 · 다시 켤 수 있다",
+   "waves": [
+    [
+     1.5,
+     [
+      "beast",
+      "beast",
+      "beast",
+      "beast",
+      "beast"
+     ]
+    ],
+    [
+     11,
+     [
+      "beast",
+      "beast",
+      "rift_beast",
+      "beast",
+      "beast"
+     ]
+    ],
+    [
+     21,
+     [
+      "rift_beast",
+      "rift_beast",
+      "beast",
+      "beast",
+      "beast_alpha"
+     ]
+    ]
+   ]
+  },
+  "glim_lamp_3": {
+   "flag": "m10c_l3",
+   "time": 36,
+   "r": 16,
+   "ring": 13,
+   "start": "시장 거리 등에 불을 붙였다 · 불이 자리를 잡을 때까지 36초 동안 곁을 지킨다",
+   "fail": "등에서 너무 멀어졌다 · 다시 켤 수 있다",
+   "waves": [
+    [
+     1.5,
+     [
+      "beast",
+      "beast",
+      "beast",
+      "beast",
+      "beast",
+      "beast"
+     ]
+    ],
+    [
+     11,
+     [
+      "beast",
+      "beast",
+      "rift_beast",
+      "beast",
+      "beast",
+      "beast"
+     ]
+    ],
+    [
+     21,
+     [
+      "rift_beast",
+      "rift_beast",
+      "beast",
+      "beast",
+      "beast_alpha"
+     ]
+    ]
+   ]
+  },
+  "sluice_two": {
+   "flag": "m10a_s2",
+   "time": 45,
+   "r": 17,
+   "ring": 13,
+   "start": "손바퀴를 돌렸다 · 물이 다 빠질 때까지 45초 동안 수문을 지킨다",
+   "fail": "수문에서 너무 멀어졌다 · 다시 돌릴 수 있다",
+   "waves": [
+    [
+     2,
+     [
+      "husk",
+      "husk",
+      "husk",
+      "husk",
+      "husk"
+     ]
+    ],
+    [
+     12,
+     [
+      "husk",
+      "husk",
+      "lunger",
+      "lunger",
+      "lunger"
+     ]
+    ],
+    [
+     24,
+     [
+      "brute",
+      "husk",
+      "husk",
+      "lunger",
+      "husk_priest"
+     ]
+    ],
+    [
+     34,
+     [
+      "lunger",
+      "lunger",
+      "lunger",
+      "husk",
+      "husk",
+      "brute"
+     ]
+    ]
+   ]
+  },
+  "hut_lamp": {
+   "flag": "s15_hut",
+   "time": 45,
+   "r": 16,
+   "ring": 13,
+   "start": "심지에 불을 붙였다 · 불이 자리를 잡을 때까지 45초 동안 등을 지킨다",
+   "fail": "등에서 너무 멀어졌다 · 다시 켤 수 있다",
+   "waves": [
+    [
+     2,
+     [
+      "beast",
+      "beast",
+      "beast",
+      "beast",
+      "beast"
+     ]
+    ],
+    [
+     13,
+     [
+      "beast",
+      "beast",
+      "beast",
+      "rift_beast",
+      "rift_beast"
+     ]
+    ],
+    [
+     25,
+     [
+      "rift_beast",
+      "rift_beast",
+      "beast",
+      "beast",
+      "beast"
+     ]
+    ],
+    [
+     35,
+     [
+      "beast_alpha",
+      "beast",
+      "beast",
+      "beast",
+      "rift_beast"
+     ]
+    ]
+   ]
+  },
+  "cog_hand": {
+   "flag": "m11_hand",
+   "time": 40,
+   "r": 16,
+   "ring": 13,
+   "start": "손잡이를 당겼다 · 거상의 손이 다 펴질 때까지 40초 동안 곁을 지킨다",
+   "fail": "손잡이가 도로 올라갔다 · 다시 당길 수 있다",
+   "waves": [
+    [
+     2,
+     [
+      "drone",
+      "drone",
+      "drone",
+      "drone"
+     ]
+    ],
+    [
+     13,
+     [
+      "resonator",
+      "drone",
+      "drone",
+      "resonant"
+     ]
+    ],
+    [
+     25,
+     [
+      "colossus",
+      "drone",
+      "drone",
+      "resonator"
+     ]
+    ]
+   ]
+  },
+  "metal_two": {
+   "flag": "m12a_v2",
+   "time": 45,
+   "r": 16,
+   "ring": 13,
+   "start": "손바퀴를 돌렸다 · 쇳물이 거상의 바닥에 닿을 때까지 45초 동안 지킨다",
+   "fail": "손바퀴가 도로 돌아갔다 · 다시 돌릴 수 있다",
+   "waves": [
+    [
+     2,
+     [
+      "drone",
+      "drone",
+      "drone",
+      "drone"
+     ]
+    ],
+    [
+     13,
+     [
+      "resonant",
+      "resonant",
+      "drone",
+      "drone"
+     ]
+    ],
+    [
+     25,
+     [
+      "colossus",
+      "resonator",
+      "drone"
+     ]
+    ],
+    [
+     36,
+     [
+      "drone",
+      "drone",
+      "drone",
+      "drone",
+      "drone"
+     ]
+    ]
+   ]
+  },
+  "ice_fire_1": {
+   "flag": "m12b_f1",
+   "time": 38,
+   "r": 16,
+   "ring": 13,
+   "start": "불을 피웠다 · 물마개가 녹을 때까지 38초 동안 불 곁을 지킨다",
+   "fail": "불에서 너무 멀어졌다 · 다시 피울 수 있다",
+   "waves": [
+    [
+     3,
+     [
+      "husk",
+      "husk",
+      "husk",
+      "husk"
+     ]
+    ],
+    [
+     13,
+     [
+      "husk",
+      "husk",
+      "brute",
+      "lunger"
+     ]
+    ],
+    [
+     25,
+     [
+      "brute",
+      "husk",
+      "husk",
+      "lunger",
+      "lunger"
+     ]
+    ]
+   ]
+  },
+  "ice_fire_2": {
+   "flag": "m12b_f2",
+   "time": 42,
+   "r": 16,
+   "ring": 13,
+   "start": "불을 피웠다 · 물마개가 녹을 때까지 42초 동안 불 곁을 지킨다",
+   "fail": "불에서 너무 멀어졌다 · 다시 피울 수 있다",
+   "waves": [
+    [
+     3,
+     [
+      "husk",
+      "husk",
+      "husk",
+      "husk",
+      "husk"
+     ]
+    ],
+    [
+     13,
+     [
+      "husk",
+      "husk",
+      "brute",
+      "lunger"
+     ]
+    ],
+    [
+     25,
+     [
+      "brute",
+      "husk",
+      "husk",
+      "lunger",
+      "lunger"
+     ]
+    ]
+   ]
+  },
+  "ice_child": {
+   "flag": "s11b_fire",
+   "time": 50,
+   "r": 16,
+   "ring": 13,
+   "start": "얼음 벽 앞에 불을 피웠다 · 얼음이 녹을 때까지 50초 동안 불 곁을 지킨다",
+   "fail": "불에서 너무 멀어졌다 · 다시 피울 수 있다",
+   "waves": [
+    [
+     3,
+     [
+      "husk",
+      "husk",
+      "husk",
+      "husk",
+      "husk"
+     ]
+    ],
+    [
+     14,
+     [
+      "husk",
+      "husk",
+      "lunger",
+      "lunger",
+      "brute"
+     ]
+    ],
+    [
+     27,
+     [
+      "brute",
+      "brute",
+      "husk",
+      "husk"
+     ]
+    ],
+    [
+     39,
+     [
+      "lunger",
+      "lunger",
+      "lunger",
+      "lunger",
+      "husk",
+      "husk",
+      "husk"
+     ]
+    ]
+   ]
+  },
+  "carve_1": {
+   "flag": "s16_p1",
+   "time": 21,
+   "r": 16,
+   "ring": 13,
+   "start": "명령을 새기기 시작했다 · 다 새길 때까지 21초 동안 곁을 지킨다",
+   "fail": "새기다 만 자리가 남았다 · 다시 새길 수 있다",
+   "waves": [
+    [
+     1.5,
+     [
+      "drone",
+      "drone",
+      "drone"
+     ]
+    ],
+    [
+     10,
+     [
+      "resonator",
+      "drone"
+     ]
+    ]
+   ]
+  },
+  "carve_2": {
+   "flag": "s16_p2",
+   "time": 24,
+   "r": 16,
+   "ring": 13,
+   "start": "명령을 새기기 시작했다 · 다 새길 때까지 24초 동안 곁을 지킨다",
+   "fail": "새기다 만 자리가 남았다 · 다시 새길 수 있다",
+   "waves": [
+    [
+     1.5,
+     [
+      "drone",
+      "drone",
+      "drone",
+      "drone"
+     ]
+    ],
+    [
+     10,
+     [
+      "resonator",
+      "drone",
+      "resonant"
+     ]
+    ]
+   ]
+  },
+  "carve_3": {
+   "flag": "s16_p3",
+   "time": 27,
+   "r": 16,
+   "ring": 13,
+   "start": "명령을 새기기 시작했다 · 다 새길 때까지 27초 동안 곁을 지킨다",
+   "fail": "새기다 만 자리가 남았다 · 다시 새길 수 있다",
+   "waves": [
+    [
+     1.5,
+     [
+      "drone",
+      "drone",
+      "drone",
+      "drone",
+      "drone"
+     ]
+    ],
+    [
+     10,
+     [
+      "resonator",
+      "drone",
+      "resonant",
+      "resonant"
+     ]
+    ]
+   ]
+  },
+  "rift_camp": {
+   "flag": "m14b_fire",
+   "time": 50,
+   "r": 16,
+   "ring": 13,
+   "start": "모닥불에 불을 붙였다 · 불이 자리를 잡을 때까지 50초 동안 곁을 지킨다",
+   "fail": "불에서 너무 멀어졌다 · 다시 붙일 수 있다",
+   "waves": [
+    [
+     2,
+     [
+      "rift_beast",
+      "rift_beast",
+      "rift_beast",
+      "rift_beast"
+     ]
+    ],
+    [
+     13,
+     [
+      "rift_beast",
+      "rift_beast",
+      "shardling",
+      "shardling",
+      "shardling"
+     ]
+    ],
+    [
+     26,
+     [
+      "rift_brute",
+      "rift_beast",
+      "rift_beast",
+      "shardling"
+     ]
+    ],
+    [
+     38,
+     [
+      "rift_beast",
+      "rift_beast",
+      "rift_beast",
+      "rift_beast",
+      "shardling",
+      "shardling",
+      "shardling"
+     ]
+    ]
+   ]
+  },
+  "crystal_way": {
+   "flag": "m16a_b2",
+   "time": 40,
+   "r": 16,
+   "ring": 13,
+   "start": "등을 비췄다 · 결정 다리가 다 자랄 때까지 40초 동안 등을 지킨다",
+   "fail": "등에서 너무 멀어졌다 · 다시 비출 수 있다",
+   "waves": [
+    [
+     2,
+     [
+      "shardling",
+      "shardling",
+      "shardling",
+      "shardling",
+      "shardling"
+     ]
+    ],
+    [
+     13,
+     [
+      "rift_beast",
+      "rift_beast",
+      "shardling",
+      "shardling"
+     ]
+    ],
+    [
+     25,
+     [
+      "rift_brute",
+      "shardling",
+      "shardling",
+      "shardling"
+     ]
+    ]
+   ]
+  },
+  "late_wick": {
+   "flag": "s25_fire",
+   "time": 50,
+   "r": 16,
+   "ring": 13,
+   "start": "새 심지에 불을 붙였다 · 불이 자리를 잡을 때까지 50초 동안 등탑을 지킨다",
+   "fail": "등탑에서 너무 멀어졌다 · 다시 붙일 수 있다",
+   "waves": [
+    [
+     2,
+     [
+      "beast",
+      "beast",
+      "beast",
+      "beast",
+      "beast"
+     ]
+    ],
+    [
+     13,
+     [
+      "beast",
+      "beast",
+      "rift_beast",
+      "rift_beast"
+     ]
+    ],
+    [
+     26,
+     [
+      "beast_alpha",
+      "beast",
+      "beast",
+      "beast"
+     ]
+    ],
+    [
+     38,
+     [
+      "rift_beast",
+      "rift_beast",
+      "beast",
+      "beast",
+      "beast_alpha"
+     ]
+    ]
+   ],
+   "lv": 53
+  },
+  "pale_fire": {
+   "flag": "s19_fire",
+   "time": 45,
+   "r": 16,
+   "ring": 13,
+   "start": "빛을 나눠 주었다 · 불이 자리를 잡을 때까지 45초 동안 곁을 지킨다",
+   "fail": "불에서 너무 멀어졌다 · 다시 나눠 줄 수 있다",
+   "waves": [
+    [
+     2,
+     [
+      "rift_beast",
+      "rift_beast",
+      "rift_beast",
+      "rift_beast"
+     ]
+    ],
+    [
+     12,
+     [
+      "rift_beast",
+      "rift_beast",
+      "shardling",
+      "shardling",
+      "shardling"
+     ]
+    ],
+    [
+     24,
+     [
+      "rift_brute",
+      "rift_beast",
+      "rift_beast",
+      "shardling"
+     ]
+    ],
+    [
+     34,
+     [
+      "rift_beast",
+      "rift_beast",
+      "rift_beast",
+      "rift_beast"
+     ]
+    ]
+   ]
+  },
+  "hanui_eve": {
+   "flag": "s26_sound",
+   "time": 40,
+   "r": 16,
+   "ring": 13,
+   "start": "결정에 빛이 흘러든다 · 소리가 다 담길 때까지 40초 동안 곁을 지킨다",
+   "fail": "불빛에서 너무 멀어졌다 · 다시 댈 수 있다",
+   "waves": [
+    [
+     2,
+     [
+      "shardling",
+      "shardling",
+      "shardling",
+      "shardling",
+      "shardling"
+     ]
+    ],
+    [
+     12,
+     [
+      "rift_beast",
+      "rift_beast",
+      "shardling",
+      "shardling"
+     ]
+    ],
+    [
+     24,
+     [
+      "rift_brute",
+      "shardling",
+      "shardling",
+      "shardling",
+      "shardling"
+     ]
+    ]
    ]
   }
  },

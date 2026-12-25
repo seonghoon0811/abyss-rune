@@ -15785,6 +15785,92 @@
    ],
    "r": 2.8,
    "name": "접힌 거리"
+  },
+  {
+   "id": "m05f_oil",
+   "type": "interact",
+   "what": "cache",
+   "at": [
+    4754.6,
+    1905.0
+   ],
+   "yaw": 20,
+   "name": "숨겨 둔 기름통",
+   "text": "거적을 걷자 밀랍으로 봉한 기름통이 나왔다",
+   "look": "traveler_pack",
+   "flag": "m05f_oil",
+   "after": "m05f_man"
+  },
+  {
+   "id": "m05f_t2",
+   "type": "reward",
+   "reward": "levy",
+   "at": [
+    4609.5,
+    2055.0
+   ],
+   "name": "등탑으로 몰려온 병사",
+   "faction": "crown",
+   "need": "m05f_oil&!m05f_t2",
+   "flag": "m05f_t2",
+   "stand": {
+    "cols": 5,
+    "gap": 2.2,
+    "face": -135
+   },
+   "mobs": [
+    [
+     "crown_shield",
+     "elite"
+    ],
+    [
+     "crown_shield",
+     ""
+    ],
+    [
+     "crown_spear",
+     ""
+    ],
+    [
+     "crown_spear",
+     ""
+    ],
+    [
+     "crown_spear",
+     ""
+    ],
+    [
+     "crown_spear",
+     ""
+    ],
+    [
+     "crown_spear",
+     ""
+    ],
+    [
+     "crown_bow",
+     ""
+    ],
+    [
+     "crown_bow",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "m05f_fire2",
+   "type": "interact",
+   "what": "beacon",
+   "at": [
+    4598.0,
+    2041.0
+   ],
+   "yaw": 45,
+   "name": "둘째 등탑의 화로",
+   "flag": "hama_tower_2",
+   "after": "m05f_t2",
+   "block": 0,
+   "wide": 2.6
   }
  ],
  "zones": [
@@ -45484,6 +45570,30 @@
    ],
    "yaw": 18.8,
    "w": 0.73
+  },
+  {
+   "m": "npc",
+   "at": [
+    4603.9,
+    2048.6
+   ],
+   "body": "npc_m3",
+   "anim": "fold_arms",
+   "face": 48.8,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "look_around"
+   ],
+   "tint": [
+    0.58,
+    0.52,
+    0.46
+   ],
+   "name": "등탑의 등지기",
+   "after": "m05f_ask",
+   "talk": "tower_man",
+   "wild": 1
   }
  ],
  "rivers": [],

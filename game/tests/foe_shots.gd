@@ -14,6 +14,7 @@ const PLAN := [
 	["dungeon_03", ["colossus", "warden", "drone", "resonator"]],
 	["rift_01", ["rift_mother", "resonant"]],
 	["rift_02", ["crystal_predator"]],
+	["spring_01", ["root_mother"]],
 ]
 
 ## 아직 지도가 없는 지상 던전 적(수도원·외성 보루)은 들판 빈터에 무리로 세워 찍는다 — [이름, [종류(:boss), 앞으로 m, 옆으로 m]...]

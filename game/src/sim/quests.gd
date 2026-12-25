@@ -69,7 +69,7 @@ func target_pos() -> Vector2:
 	if st.is_empty():
 		return Vector2.INF
 	var o := offer()
-	var id := str(st["target"]) if o.is_empty() else str(o["who"])
+	var id := aim_of(st) if o.is_empty() else str(o["who"])
 	var to := str(st["map"]) if o.is_empty() else str((cfg["scenes"][str(o["scene"])] as Dictionary)["map"])
 	return spot(id) if to == w.map.id else _way_out(to, id)
 
@@ -115,6 +115,10 @@ func _find_way(from: String, to_map: String, maps: Array) -> Vector2:
 ## 표식 id 또는 사람 talk 키의 자리(지금 지도). 없으면 Vector2.INF. 자리를 옮겨 다니는 상단·떠돌이는 지금 선 자리.
 func spot(id: String) -> Vector2:
 	var at := place_of(w.map, id)
+	if w.map.named(id).has("walks"):
+		var i := w.inter.index_of("npc:" + id)
+		if i >= 0:
+			at = w.inter.items[i]["pos"]
 	var gid := str(w.map.named(id).get("group", ""))
 	return at if gid == "" or w.places.site_of(gid) < 0 else at + w.places.shift_of(gid)
 
@@ -213,8 +217,18 @@ func favor_spots() -> Array[Vector2]:
 			continue
 		var st := _favor_step(f)
 		if str(st["map"]) == w.map.id:
-			out.append(spot(str(st["target"])))
+			out.append(spot(aim_of(st)))
 	return out
+
+
+## 할 일이 가리킬 자리 이름. 여러 개를 다 해야 하는 일(열쇠 "a&b&c")은 아직 안 한 것 가운데 첫째 — 이미 부순 돌을 계속 가리키지 않게.
+func aim_of(st: Dictionary) -> String:
+	var key := str(st.get("key", str(st.get("done", "")).replace("flag:", "")))   # 부탁의 할 일은 done에 "flag:a&flag:b"로 적는다
+	if key.contains("&") and str(st["map"]) == w.map.id:
+		for k: String in key.split("&"):
+			if not w.flags.has(k) and not w.map.named(k).is_empty():
+				return k
+	return str(st["target"])
 
 
 func _favor_step(f: Dictionary) -> Dictionary:
@@ -224,11 +238,15 @@ func _favor_step(f: Dictionary) -> Dictionary:
 	return {"text": f["last"], "map": f["map"], "target": f["end"]}
 
 
-## 야영지에 다녀왔다: 끝난 부탁마다 later:<조건>을 켠다 → 뒷이야기가 그 자리에서 바로 이어지지 않고 다음에 들렀을 때 나온다.
+## 야영지에 다녀왔다: 끝난 부탁·메인과 풀어 준 일(settlements solved)마다 later:<조건>을 켠다 → 뒷이야기가 그 자리에서 바로 이어지지 않고 다음에 들렀을 때 나온다.
 func on_outing() -> void:
+	var over: Array = (w.data.settlements.get("solved", {}) as Dictionary).keys() + (cfg.get("quests", {}) as Dictionary).keys()
 	for f: Dictionary in cfg.get("favors", []):
-		if f.has("title") and w.flags.has(str(f["flag"])):
-			w.set_flag("later:" + str(f["flag"]))
+		if f.has("title"):
+			over.append(str(f["flag"]))
+	for id: String in over:
+		if (w.flags.has(id) or done.has(id)) and not w.flags.has("later:" + id):
+			w.set_flag("later:" + id)
 
 
 ## 표시가 뜬 사람에게 말을 걸었다(좌클릭·G): 그 사람이 할 말이 있으면 창 대신 그 말을 한다. 하던 말이면 다음 줄로 넘긴다.
@@ -399,8 +417,13 @@ func _try_start() -> void:
 
 
 func _absent(who: String) -> bool:
-	var i := w.inter.index_of("npc:" + who)
-	return i >= 0 and bool(w.inter.items[i].get("away", false))
+	var found := false
+	for it: Dictionary in w.inter.items:   # 때마다 다른 자리에 서는 사람은 여럿으로 적혀 있다: 하나라도 와 있으면 있는 것
+		if str(it["id"]) == "npc:" + who:
+			if not bool(it.get("away", false)):
+				return false
+			found = true
+	return found
 
 
 func _begin(id: String) -> void:
@@ -436,7 +459,13 @@ func _say(ln: Array) -> void:
 
 
 func name_of(who: String) -> String:
-	return str((cfg["names"] as Dictionary).get(who, ""))
+	return called(who, str((cfg["names"] as Dictionary).get(who, "")))
+
+
+## 이야기를 지나며 이름을 얻은 사람(quests.json renamed: {사람: {on 조건, name}}). 아직이면 was 그대로.
+func called(who: String, was: String) -> String:
+	var r: Dictionary = (cfg.get("renamed", {}) as Dictionary).get(who, {})
+	return str(r["name"]) if not r.is_empty() and w.flags.has(str(r["on"])) else was
 
 
 func _end_scene() -> void:
@@ -620,7 +649,8 @@ static func check(cfg: Dictionary, data: GameData) -> PackedStringArray:
 			if not _on_map(data, str(st.get("map", "")), str(st.get("target", ""))):
 				bad.append(at + ": 지도에 없는 자리 '%s'" % st.get("target", ""))
 		var o: Dictionary = quests[id].get("offer", {})
-		if not o.is_empty() and (not scenes.has(str(o.get("scene", ""))) or not data.npcs.has(str(o.get("who", "")))):
+		var sc_o: Dictionary = scenes.get(str(o.get("scene", "")), {})   # who = 사람, 또는 그 장면 지도의 표식(사람 없이 혼자 시작하는 이야기)
+		if not o.is_empty() and (sc_o.is_empty() or not (data.npcs.has(str(o.get("who", ""))) or _on_map(data, str(sc_o.get("map", "")), str(o.get("who", ""))))):
 			bad.append("quests.%s.offer: 없는 사람·장면" % id)
 		if pays != 1:
 			bad.append("quests.%s: 보상 자리(pay)는 하나" % id)

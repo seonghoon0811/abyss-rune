@@ -664,7 +664,7 @@ func sigil(e: Dictionary) -> void:
 	if id == "" or r < 1.5 or bool(e.get("split", false)) or int(e.get("i", 0)) != _top_hit(key) or _now - float(_sig.get(key, -9.0)) < 0.4:
 		return
 	_sig[key] = _now
-	relic.press(id, _v3(e.get("center", e["pos"])), clampf(r * 0.42, 1.2, 2.8), 3.4)
+	relic.press(id, _v3(e.get("center", e["pos"])), clampf(r * 0.36, 1.1, 2.1), 2.6)
 	for hung: String in hung_runes(key):   # 기술에 건 룬은 제 몸짓을 하나 더 남긴다
 		sign_fx.strike(hung, _v3(e.get("center", e["pos"])), _v3(world.player.pos), _v3(e["dir"]), r)
 
