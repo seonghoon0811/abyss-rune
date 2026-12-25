@@ -30,6 +30,7 @@ func _initialize() -> void:
 		a.loop_mode = Animation.LOOP_NONE if str(n).ends_with("_up") else Animation.LOOP_LINEAR
 		_add_meta(a, extra[str(n)])
 		lib.add_animation(n, a)
+	(load("res://tools/anim/trim_keys.gd") as GDScript).call("trim", lib)   # 값이 그대로인 열쇠 걷기
 	print("동작 ", lib.get_animation_list().size(), "개 → ", OUT, " ", ResourceSaver.save(lib, OUT, ResourceSaver.FLAG_COMPRESS))
 	made.free()
 	body.free()

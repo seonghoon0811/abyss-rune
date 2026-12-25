@@ -51,6 +51,7 @@ func _initialize() -> void:
 			a.rotation_track_insert_key(t, s, (q[b] as Quaternion) * Quaternion(side, -deg_to_rad(amp) * _lung(s)))
 	var lib := AnimationLibrary.new()
 	lib.add_animation("lie_breath", a)
+	(load("res://tools/anim/trim_keys.gd") as GDScript).call("trim", lib)   # 값이 그대로인 열쇠 걷기
 	print("저장 ", error_string(ResourceSaver.save(lib, OUT, ResourceSaver.FLAG_COMPRESS)))
 	quit()
 

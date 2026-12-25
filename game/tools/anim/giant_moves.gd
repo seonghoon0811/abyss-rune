@@ -69,6 +69,7 @@ func _initialize() -> void:
 			lib.add_animation(nm, _bake(poses[nm], path, nm))
 		for nm: String in gaits:
 			lib.add_animation(nm, _bake_gait(gaits[nm], path, nm))
+	(load("res://tools/anim/trim_keys.gd") as GDScript).call("trim", lib)   # 값이 그대로인 열쇠 걷기
 	print("저장 ", error_string(ResourceSaver.save(lib, OUT, ResourceSaver.FLAG_COMPRESS)), " ", lib.get_animation_list().size(), "개")
 	quit()
 

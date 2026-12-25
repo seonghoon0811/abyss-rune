@@ -120,6 +120,7 @@ func _initialize() -> void:
 			lib.add_animation(n, _bake({"base": "idle", "still": true, "loop": true, "gait": gaits[n],
 				"keys": [{"t": 0.0}, {"t": float(gaits[n]["t"])}]}, worst))
 			print("%s 걸음 · 벗어난 최대 %.3f" % [n, worst[0]])
+	(load("res://tools/anim/trim_keys.gd") as GDScript).call("trim", lib)   # 값이 그대로인 열쇠 걷기
 	print("저장 ", error_string(ResourceSaver.save(lib, OUT, ResourceSaver.FLAG_COMPRESS)))
 	quit()
 
