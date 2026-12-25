@@ -1176,7 +1176,7 @@ func test_blood_cast() -> void:
 	World.release_made()
 
 
-## 다 쏟아붓기(40 나): 룬빛이 10 아래로 내려가는 순간 8m가 터짐 — 배 = 5초 안 쓴 룬빛 × 0.06, 8초에 한 번.
+## 넘쳐흐르는 룬빛(룬빛 3단): 쓴 룬빛이 40 모이면 스킬이 끝날 때 8m가 터짐 — 배 4(네임드·보스 1.8), 남은 양은 다음으로.
 func test_empty_burst() -> void:
 	var w := _world()
 	_lv(w, 45, "int=40:bbbbb")
@@ -1184,24 +1184,40 @@ func test_empty_burst() -> void:
 	var p := w.player
 	var e := _dummy(w, p.pos + Vector2(5, 0))
 	_step(w, 0.05)
-	p.rune = 30.0
-	p.rune_spent += 60.0
-	var ev0 := _step(w, 0.05)
-	eq(_of(ev0, &"tree_empty").size(), 0, "아직 10 위")
-	p.rune = 5.0
+	p.rune_spent += 30.0
+	eq(_of(_step(w, 0.05), &"tree_empty").size(), 0, "30으로는 아직")
+	p.rune_spent += 25.0
 	var evs := _step(w, 0.05)
-	var te := _of(evs, &"tree_empty")
-	eq(te.size(), 1, "10 아래로 내려가는 순간 터짐")
-	if te.size() > 0:
-		near(float(te[0]["mul"]), 3.6, 0.0001, "60 × 0.06")
+	eq(_of(evs, &"tree_empty").size(), 1, "40을 넘으면 터짐")
+	near(w.tree.spill, 15.0, 0.001, "남은 15는 다음 폭발로")
 	var dmg := 0.0
 	for h in _tree_hits(evs, "empty"):
 		dmg += float(h["dmg"])
-	near(dmg, w.tree_amt(e, 3.6), w.tree_amt(e, 3.6) * 0.02, "5m 적이 맞음")
-	p.rune = 30.0
+	near(dmg, w.tree_amt(e, 4.0), w.tree_amt(e, 4.0) * 0.02, "5m 적이 400%를 맞음")
+	e.rank = "boss"
+	p.rune_spent += 25.0
+	dmg = 0.0
+	for h in _tree_hits(_step(w, 0.05), "empty"):
+		dmg += float(h["dmg"])
+	near(dmg, w.tree_amt(e, 1.8), w.tree_amt(e, 1.8) * 0.02, "보스는 180%")
+	World.release_made()
+
+
+## 룬빛을 회복만 하고 안 쓰면 안 터지고, 스킬을 쓰는 동안에는 끝날 때까지 기다림.
+func test_empty_burst_waits_for_skill() -> void:
+	var w := _world()
+	_lv(w, 45, "int=40:bbbbb")
 	_step(w, 0.05)
+	var p := w.player
 	p.rune = 5.0
-	eq(_of(_step(w, 0.05), &"tree_empty").size(), 0, "8초 안엔 다시 안 함")
+	eq(_of(_step(w, 0.05), &"tree_empty").size(), 0, "쓰지 않고 줄기만 한 룬빛은 안 셈")
+	p.rune_spent += 45.0
+	p.act = Player.Act.SKILL
+	w.tree._tick_empty()
+	near(w.tree.spill, 45.0, 0.001, "스킬 중에는 모으기만")
+	p.act = Player.Act.FREE
+	w.tree._tick_empty()
+	near(w.tree.spill, 5.0, 0.001, "스킬이 끝나면 터짐")
 	World.release_made()
 
 

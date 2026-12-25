@@ -1563,7 +1563,7 @@ func combo_amt(e: Enemy, mul: float) -> float:
 	return player.base_dmg * mul * player.dmg_mul() * combat.dmg_k(e) * out_k(e, "combo", &"")
 
 
-## 큰 칸이 배 mul로 주는 피해(다 쏟아붓기) — 치명 없이, 기술·평타·자동 룬 몫 없는 일반 배수만.
+## 큰 칸이 배 mul로 주는 피해(넘쳐흐르는 룬빛) — 치명 없이, 기술·평타·자동 룬 몫 없는 일반 배수만.
 func tree_amt(e: Enemy, mul: float) -> float:
 	return player.base_dmg * mul * player.dmg_mul() * combat.dmg_k(e) * out_k(e, "tree", &"")
 

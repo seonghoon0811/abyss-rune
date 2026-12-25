@@ -815,6 +815,7 @@ const EVENT_SND := {
 	&"tree_cheat": ["mod/tree_tick", 0.6, 0.0], &"tree_free": ["mod/tree_tick", 0.6, 0.0], &"tree_twin": ["mod/tree_tick", 0.6, 0.0],
 	&"tree_echo": ["mod/tree_tick", 0.6, 0.0], &"tree_linger": ["mod/tree_tick", 0.6, 0.0], &"tree_dodge_cut": ["mod/tree_cut", 0.4, 0.0],
 	&"tree_dodge_storm": ["mod/tree_push", 0.4, 0.0],
+	&"tree_wave": ["skill/berserker/neoseol_rock", 0.3, -3.0], &"tree_gale": ["mod/wind_stage", 0.5, 0.0], &"tree_gale_end": ["mod/tree_push", 0.5, -8.0],
 	&"bell_warn": ["world/bell_warn", 2.0, 0.0], &"bell_bow": ["world/bell_bow", 3.0, 0.0], &"coffin_open": ["world/coffin_open", 0.4, 0.0],
 	&"crypt_quiet": ["world/crypt_quiet", 3.0, 0.0], &"law_beam_warn": ["world/law_warn", 0.6, 0.0], &"law_red_warn": ["world/law_warn", 0.6, 0.0],
 	&"law_edict_soon": ["world/law_edict", 2.0, 0.0], &"law_shadow_kept": ["world/law_shadow", 1.0, 0.0],

@@ -62,7 +62,8 @@ void fragment() {
 	vec3 c = mix(rock, vec3(0.42, 0.045, 0.006), smoothstep(0.04, 0.26, t));
 	c = mix(c, vec3(1.25, 0.30, 0.03), smoothstep(0.26, 0.6, t));
 	c = mix(c, vec3(2.0, 0.98, 0.24), smoothstep(0.72, 1.2, t));
-	a *= gain;
+	float th = mix(1.0, -0.2, gain);                                          // 사라질 때: 원판째 흐려지지 않고 굳은 딱지가 조각조각 부서져 없어진다
+	a *= smoothstep(th, th + 0.14, p3.r * 0.55 + fin.g * 0.3 + mid.r * 0.15 - (1.0 - smoothstep(0.0, 0.35, e)) * 0.25 * (1.0 - gain));
 	ALBEDO = fx_space(c) * a;
 	ALPHA = a;
 }

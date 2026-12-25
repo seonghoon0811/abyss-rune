@@ -48,10 +48,8 @@ var _dash_from := Vector2.ZERO
 var _storm_ready := 0.0
 var _shock_big := false            ## 그 쓰기가 땅울림 몫(룬빛 cost 넘음)
 var _shock_zoned := false           ## 그 쓰기가 장판(불·덫·문자)을 남김 — 오래 남는 빛의 끝자리 몫은 안 남긴 기술만
-var _spent_seen := 0.0              ## 다 쏟아붓기(지능 40 나): 마지막으로 본 Player.rune_spent · 최근 5초 쓴 룬빛 (시각, 양)
-var _spent_log: Array[Vector2] = []
-var _rune_prev := 0.0
-var _empty_ready := 0.0
+var _spent_seen := 0.0              ## 룬빛 3단: 마지막으로 본 Player.rune_spent
+var spill := 0.0                    ## 룬빛 3단: 다음 폭발까지 모은 룬빛
 var _waves: Array[Dictionary] = []  ## 밀려 나가는 물결 {from, dir, at 앞이 간 거리, nd 값, hit 맞은 적}
 var waves := 0                      ## 내보낸 물결 수(시험·봇)
 var gales: Array[Dictionary] = []   ## 휩쓰는 기세의 회오리 {id, pos, v, left, tick, nd} — 화면이 pos를 따라 그림
@@ -187,9 +185,7 @@ func reset() -> void:
 	_storm_ready = 0.0
 	_ccd.clear()
 	_spent_seen = w.player.rune_spent
-	_spent_log.clear()
-	_rune_prev = w.player.rune
-	_empty_ready = 0.0
+	spill = 0.0
 	_hit_seen = w.player.hit_taken_n
 	_cheat_seen = w.player.cheat_n
 	_color_at.clear()
@@ -594,26 +590,21 @@ func on_zone(key: StringName, z: Dictionary) -> void:
 		_shock_zoned = true
 
 
-## 다 쏟아붓기(지능 40 나): 룬빛이 10 아래로 내려가는 순간 둘레 r m가 터짐 — 배 = 5초 안에 쓴 룬빛 × per, cd초에 한 번, 치명 없음.
+## 넘쳐흐르는 룬빛(룬빛 3단): 스킬에 쓴 룬빛을 모아 spend가 차면 그 스킬이 끝날 때 둘레 r m가 터짐 — 배 mul(네임드·보스는 × heavy), 치명 없음.
 func _tick_empty() -> void:
 	var p := w.player
 	var eb := _g().tree_node("int.empty_burst")
-	if p.rune_spent > _spent_seen + 1e-6:
-		_spent_log.append(Vector2(w.time, p.rune_spent - _spent_seen))
+	var used := maxf(p.rune_spent - _spent_seen, 0.0)
 	_spent_seen = p.rune_spent
-	while not _spent_log.is_empty() and w.time - _spent_log[0].x > 5.0:
-		_spent_log.remove_at(0)
-	var crossed := _rune_prev >= 10.0 and p.rune < 10.0
-	_rune_prev = p.rune
-	if eb.is_empty() or not crossed or w.time < _empty_ready:
+	if eb.is_empty():
+		spill = 0.0
 		return
-	var spent := 0.0
-	for v: Vector2 in _spent_log:
-		spent += v.y
-	var mul := spent * float(eb.get("per", 0.06))
-	if mul <= 0.0:
+	var need := float(eb.get("spend", 40.0))
+	spill += used
+	if spill < need or p.act == Player.Act.SKILL:   # 스킬 타격이 끝난 뒤 남은 적에게 터짐
 		return
-	_empty_ready = w.time + float(eb.get("cd", 8.0))
+	spill -= need
+	var mul := float(eb.get("mul", 4.0))
 	var r := float(eb.get("r", 8.0))
 	var ids: Array[int] = []
 	for o in w.hash.query(p.pos, r + 1.2, 1.2):
@@ -623,7 +614,8 @@ func _tick_empty() -> void:
 	for id: int in ids:
 		var en := w.enemy_by_id(id)
 		if en != null and en.targetable():
-			_deal(en, w.tree_amt(en, mul), p.pos, &"", "empty", "tree")
+			var heavy := en.rank == "boss" or en.rank == "named"
+			_deal(en, w.tree_amt(en, mul * (float(eb.get("heavy", 0.45)) if heavy else 1.0)), p.pos, &"", "empty", "tree")
 	w.events.push(&"tree_empty", {"pos": p.pos, "r": r, "mul": mul, "hits": ids.size()})
 
 
