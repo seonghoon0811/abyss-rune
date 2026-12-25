@@ -38,3 +38,20 @@ func test_neighbours_differ() -> void:
 		used[cm.look["face"]] = true
 		cm.free()
 	host.free()
+
+
+## 이름이 있는 사람은 어느 지도에 서 있어도 제 얼굴에 맞는 몸이어야 한다(12-26: 줄지기·늙은 발굴꾼이 할머니 몸, 타무가 7막에서만 아이 몸이었다).
+func test_named_people_keep_their_body() -> void:
+	for f: String in DirAccess.get_files_at("res://data/maps"):
+		if not f.ends_with(".json"):
+			continue
+		var m: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/maps/" + f))
+		for p: Dictionary in m.get("props", []):
+			var who := str(p.get("name", ""))
+			var body := str(p.get("body", ""))
+			if str(p.get("m", "")) != "npc" or not VillagerLook.NAMED.has(who) or not body.begins_with("npc"):
+				continue
+			var face := str(VillagerLook.NAMED[who]["who"])
+			check(body in CharacterModel.CAMP_BODY, "%s %s: 없는 몸 %s" % [f, who, body])
+			check((body in VillagerLook.FEMALE) == face.begins_with("f_"), "%s %s: 몸 %s, 얼굴 %s" % [f, who, body, face])
+			check(body.begins_with("npc_child") == ("kid" in face), "%s %s: 아이 몸 %s, 얼굴 %s" % [f, who, body, face])

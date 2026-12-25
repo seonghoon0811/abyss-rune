@@ -101475,7 +101475,7 @@
     -6.6,
     -15.6
    ],
-   "body": "npc_elder",
+   "body": "npc_m4",
    "anim": "idle",
    "face": 154.1,
    "h": 1.8,
@@ -101719,12 +101719,11 @@
     1.0,
     -18.6
    ],
-   "body": "npc_child_m",
+   "body": "npc_m3",
    "anim": "idle",
    "face": 36.9,
    "h": 1.8,
    "phase": 0.0,
-   "size": 1.45,
    "tint": [
     0.62,
     0.52,
