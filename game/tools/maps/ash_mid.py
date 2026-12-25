@@ -13,6 +13,7 @@ import scenes
 import water
 import settle_maps
 from ash_kit import LineString, Point, Polygon, box, unary_union
+import zone_own
 
 X0, Y0, X1, Y1 = 744, -200, 1484, 372
 LATE = (1300.0, 114.0)
@@ -395,7 +396,7 @@ SIGNS = {
     'm_cart': (('merchant_wagon', 'cart_wreck', 'st_wares', 'palisade'), ()),
     'm_reed': (('ld_boat', 'ld_nets'), ('reed',)),
     'm_farm': (('hay_rot', 'st_house', 'ld_sheaves', 'st_sorter', 'merchant_wagon'), ('stubble', 'dead')),
-    'm_past': (('hay_rot', 'st_windbreak'), ()),
+    'm_past': (('hay_rot', 'fd_rack', 'fd_salt', 'st_windbreak'), ()),
     'm_cross': (('rune_menhir', 'rune_stone', 'curb_stones', 'cairn'), ('stubble', 'dead')),
 }
 
@@ -429,7 +430,8 @@ def adder(s):
         elif z == 'm_cart':
             return Point(c) if dress.put('cart', c) else None
         elif z == 'm_past':                       # 담 안쪽의 여물
-            s.put('hay_rot', c, r.uniform(0, 360), 1.1, 1.8, w=2.6)
+            k = r.random()
+            s.put(*(('fd_rack', c, 45 + r.uniform(-30, 30), 1.2, 1.5) if k < .45 else ('fd_salt', c, r.uniform(0, 360), .6, 1.0) if k < .65 else ('hay_rot', c, r.uniform(0, 360), 1.1, 1.8)), **({'w': 2.6} if k >= .65 else {}))
         elif z == 'm_cross':
             s.puts(r.choice([[('rune_stone', 0, 0, 45, .5, 2.1), ('curb_stones', 1.8, .8, 20, None, 0)], [('cairn', 0, 0, 0, .7, 1.5), ('curb_stones', -1.8, .8, 80, None, 0)]]), c, d)
         return Point(c)
@@ -479,6 +481,7 @@ def build(b, map_id='ash_02'):
     reeds(s), lamps(s), crossroads(s), pilgrims(s), manor(s), pasture(s), caravan_road(s), refugees(s), hill(s)
     fields(s)
     s.taken += [Point(m['at']).buffer(9) for m in s.markers if m['type'] != 'npc' and 'at' in m]
+    zone_own.place(s, clip)
     busy = unary_union([LineString(p).buffer(w / 2 + 6) for p, w, _, _ in s.roads.values()] + [t.buffer(4) for t in s.taken] + s.solid + [p for p, _, _ in s.plots])
     for y in range(Y0 + 16, Y1, 30):
         for x in range(X0 + 16, X1, 34):

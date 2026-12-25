@@ -93,3 +93,27 @@ func test_awake_total_is_capped() -> void:
 	w.wake_pack((w._packs[ids[0]] as Array)[0])
 	check(not w.can_wake(ids[1]), "합쳐 5마리를 넘으면 다음 무리는 알아채지 않는다")
 	check(w.can_wake(ids[0]), "이미 깬 무리는 그대로")
+
+
+## 구역마다 적의 종류가 다르다(spawn.mix): 적어 둔 종류만 서고, 가장 많은 종류가 비율표의 첫째와 어긋나지 않는다.
+func test_zone_mix_is_followed() -> void:
+	for map_id: String in ["ash_01", "ash_02", "ash_07", "under_01"]:
+		var w := _world(map_id, 20, 8)
+		var mixes: Dictionary = w.data.section("spawn")["mix"]
+		var count := {}
+		for e in w.enemies:
+			if e.rank != "normal" or w.map.spawn.distance_to(e.home) < 200.0:   # 야영지 둘레는 약한 짐승만(camp_calm)
+				continue
+			var id := "%s.%s" % [map_id, w.map.zone_at(e.home).get("id", "")]
+			if mixes.has(id):
+				var d: Dictionary = count.get_or_add(id, {})
+				d[e.kind] = int(d.get(e.kind, 0)) + 1
+		check(not count.is_empty(), "%s: 센 적이 없다" % map_id)
+		for id: String in count:
+			var n: int = (count[id] as Dictionary).values().reduce(func(a: int, b: int) -> int: return a + b, 0)
+			if n < 40:
+				continue
+			var off := 0.0
+			for k: String in count[id]:
+				off = maxf(off, absf(float(count[id][k]) / n - float((mixes[id] as Dictionary).get(k, 0.0))))
+			check(off < 0.2, "%s 비율이 %.0f%%까지 어긋남: %s" % [id, off * 100.0, count[id]])

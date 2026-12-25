@@ -275,3 +275,28 @@ func test_mashing_the_key_still_finishes() -> void:
 		w.step(c)
 		c.clear_presses()
 	check(w.inter.is_done(it), "0.2초마다 눌러도 다 뒤진다")
+
+
+## 부수기 전의 우리·잔해 둘레를 걸어 지나갈 수 있다(12-24, 수도원 부엌에서 우리와 웅크린 재 사람 틈에 끼어 못 나왔다).
+func test_walk_past_unbroken_things() -> void:
+	for id: String in ["monastery_01", "dungeon_01", "bulwark_01", "ash_07"]:
+		var w := _world(id)
+		w.player.set_level(60, 0.0)   # 레벨 문턱이 밀어내지 않게
+		for it in w.inter.items:
+			if not (str(it["what"]) in Interacts.BREAK):
+				continue
+			var at: Vector2 = it["pos"]
+			for k in 8:
+				var a := w.nav.nearest_walkable(at + Vector2.from_angle(TAU * k / 8.0) * 1.7, 1.0)
+				var b := w.nav.nearest_walkable(at - Vector2.from_angle(TAU * k / 8.0) * 4.0, 1.5)
+				if a == Vector2.INF or b == Vector2.INF or w.nav.path_length(a, b) <= 0.0 or w.nav.path_length(a, b) > 14.0:
+					continue
+				w.player.place(a)
+				var cmd := PlayerCmd.new()
+				cmd.cursor = b
+				for i in 240:
+					cmd.move_held = true
+					cmd.move_pressed = i % 20 == 0
+					w.step(cmd)
+				check(w.player.pos.distance_to(b) < 1.0, "%s %s 옆을 지나감(%d쪽): %s → %s, 선 자리 %s" % [id, it["id"], k, a, b, w.player.pos])
+				w.events.drain()

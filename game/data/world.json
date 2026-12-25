@@ -30,7 +30,7 @@
       "name": "잿빛 들판",
       "lv": "1~20",
       "map": "ash_01",
-      "sheets": ["ash_01", "ash_02", "ash_03", "ash_04", "ash_05", "ash_06", "ash_07", "ash_08", "ash_09", "ash_10"],
+      "sheets": ["ash_01", "ash_02", "ash_03", "ash_04", "ash_05", "ash_06", "ash_07", "ash_08", "ash_09", "ash_10", "ash_11"],
       "at": [
         430,
         310
@@ -56,7 +56,15 @@
       "kind": "region",
       "name": "빛 결정 숲",
       "lv": "19~24",
-      "ready": false,
+      "map": "wood_01",
+      "sheets": [
+        "wood_01",
+        "wood_02",
+        "wood_03",
+        "wood_04",
+        "wood_05",
+        "wood_06"
+      ],
       "at": [
         430,
         75
@@ -65,8 +73,8 @@
       "about": "룬이 스민 나무와 이끼가 스스로 빛나는 숲. 숲 어귀부터 청록 빛이 새어 나온다.",
       "gate": {
         "kind": "people",
-        "why": "숲을 다녀온 사냥꾼들이 어귀에 경고판을 세우고 길을 막았다.",
-        "how": "1막에서 고원의 이정 비석을 읽으면 사냥꾼이 길을 내준다."
+        "why": "해마다 물러난 사람들이 어귀에 경고판을 세워 두었다. 새는 빛을 마신 짐승이 들판의 것보다 세다.",
+        "how": "레벨 10부터 들어설 수 있고, 19는 되어야 싸울 만하다."
       }
     },
     {
@@ -75,7 +83,16 @@
       "kind": "region",
       "name": "사슬 황무지",
       "lv": "23~28",
-      "ready": false,
+      "map": "chain_01",
+      "sheets": [
+        "chain_01",
+        "chain_02",
+        "chain_03",
+        "chain_04",
+        "chain_05",
+        "chain_06",
+        "chain_07"
+      ],
       "at": [
         430,
         505
@@ -84,8 +101,8 @@
       "about": "주황 광맥이 드러난 협곡. 사슬 약탈단의 성채가 있다. 절벽은 이 지역에만.",
       "gate": {
         "kind": "people",
-        "why": "협곡 어귀를 약탈단이 지키고, 협곡을 건너는 줄은 끊겨 있다.",
-        "how": "1막을 마치면 줄지기가 첫 줄을 다시 잇는다."
+        "why": "협곡 어귀를 약탈단이 지키고, 틈을 건너는 줄 셋 가운데 하나만 이어져 있다.",
+        "how": "레벨 14부터 들어설 수 있고, 23은 되어야 싸울 만하다."
       }
     },
     {
@@ -94,17 +111,18 @@
       "kind": "region",
       "name": "무너진 나라의 터",
       "lv": "27~34",
-      "ready": false,
+      "map": "hama_01",
+      "sheets": ["hama_01", "hama_02", "hama_03", "hama_04", "hama_05", "hama_06", "hama_07", "hama_08", "hama_09", "hama_10"],
       "at": [
         820,
         300
       ],
       "r": 80,
-      "about": "R1보다 크고 오래된 성채 도시의 폐허. 가운데 솔렌의 룬 대성당 첨탑이 어디서나 보인다.",
+      "about": "등탑 스물이 꺼져 구만 명이 떠난 도시 해마루. 집들이 모두 룬 대성당 쪽으로 기울어 있다.",
       "gate": {
         "kind": "people",
         "why": "동쪽 관문의 큰 화톳불이 꺼져 있다. 불빛 없이 큰길로 나선 사람은 돌아오지 않았다.",
-        "how": "숲과 황무지의 일을 마치고 관문의 불을 다시 피운다."
+        "how": "숲과 황무지의 일을 마치고 관문의 불을 다시 피운다. 레벨 27은 되어야 싸울 만하다."
       }
     },
     {
@@ -140,7 +158,6 @@
       "name": "뿌리 굴",
       "to": "spring",
       "parent": "r2",
-      "ready": false,
       "at": [
         470,
         85
@@ -337,7 +354,7 @@
       "kind": "dungeon",
       "name": "뿌리 아래 샘굴",
       "lv": "21~24",
-      "ready": false,
+      "map": "spring_01",
       "at": [
         320,
         90
@@ -394,7 +411,8 @@
       "kind": "dungeon",
       "name": "솔렌의 룬 대성당",
       "lv": "32~35",
-      "ready": false,
+      "map": "cathedral_01",
+      "sheets": ["cathedral_01", "cathedral_02", "cathedral_03", "cathedral_04"],
       "at": [
         880,
         90
@@ -413,7 +431,8 @@
       "kind": "hub",
       "name": "대공동 1 · 묻힌 외곽 도시",
       "lv": "34~42",
-      "ready": false,
+      "map": "glim_01",
+      "sheets": ["glim_01", "glim_02", "glim_03", "glim_04", "glim_05", "glim_06"],
       "at": [
         560,
         270
@@ -432,7 +451,8 @@
       "kind": "hub",
       "name": "대공동 2 · 고대 룬 기관 홀",
       "lv": "42~50",
-      "ready": false,
+      "map": "cog_01",
+      "sheets": ["cog_01", "cog_02", "cog_03", "cog_04", "cog_05", "cog_06"],
       "at": [
         560,
         480
@@ -444,6 +464,19 @@
         "why": "아래로 가는 큰길이 무너져 수로의 폭포에 잠겼다.",
         "how": "잔광 도시의 밤을 넘기면 사람들이 길을 다시 놓는다."
       }
+    },
+    {
+      "id": "hanui_hold",
+      "layer": "surface",
+      "kind": "camp",
+      "name": "하늬재 망명 성채",
+      "map": "hanui_hold",
+      "parent": "r4",
+      "at": [
+        740,
+        372
+      ],
+      "about": "하늬재 백성 삼백열두 명이 무너진 나라의 옛 성채 안쪽만 고쳐 산다."
     },
     {
       "id": "embertown",
@@ -464,7 +497,7 @@
       "kind": "dungeon",
       "name": "외곽 요새",
       "parent": "cavern1",
-      "ready": false,
+      "map": "fort_01",
       "lv": "36~39",
       "at": [
         420,
@@ -482,7 +515,7 @@
       "kind": "dungeon",
       "name": "잠긴 수로",
       "parent": "cavern1",
-      "ready": false,
+      "map": "aqueduct_01",
       "lv": "38~41",
       "at": [
         690,
@@ -500,7 +533,8 @@
       "kind": "dungeon",
       "name": "꺼진 빛 교단 성소",
       "parent": "cavern1",
-      "ready": false,
+      "map": "shrine_01",
+      "sheets": ["shrine_01", "shrine_02"],
       "lv": "40~43",
       "at": [
         440,
@@ -530,7 +564,7 @@
       "kind": "dungeon",
       "name": "거상 공장",
       "parent": "cavern2",
-      "ready": false,
+      "map": "foundry_01",
       "lv": "44~47",
       "at": [
         420,
@@ -548,7 +582,7 @@
       "kind": "dungeon",
       "name": "얼음 갇힌 저수조",
       "parent": "cavern2",
-      "ready": false,
+      "map": "cistern_01",
       "lv": "46~49",
       "at": [
         700,
@@ -566,7 +600,7 @@
       "kind": "dungeon",
       "name": "무너진 왕실 묘역",
       "parent": "cavern2",
-      "ready": false,
+      "map": "tomb_01",
       "lv": "48~51",
       "at": [
         560,
@@ -622,7 +656,7 @@
       "kind": "rift",
       "name": "잿불 삼킨 균열",
       "lv": "59~65",
-      "ready": false,
+      "map": "rift_03",
       "at": [
         630,
         300
@@ -641,7 +675,7 @@
       "kind": "rift",
       "name": "울리는 균열",
       "lv": "64~70",
-      "ready": false,
+      "map": "rift_04",
       "at": [
         860,
         300
@@ -659,7 +693,7 @@
       "layer": "rift",
       "kind": "seal",
       "name": "봉인된 하강로",
-      "ready": false,
+      "map": "seal_01",
       "at": [
         500,
         515
@@ -1027,6 +1061,43 @@
     "ash_08": {"l_barn": [7, 9], "l_lake": [8, 11], "l_ferry": [6, 8], "l_low": [6, 8]},
     "ash_09": {"g_tower": [4, 6], "g_salt": [5, 7], "g_fold": [5, 7], "g_quarry": [6, 8], "g_field": [3, 5], "g_river": [5, 7]},
     "ash_10": {"p_pass": [1, 1], "p_inn": [1, 1], "p_dark": [1, 1], "p_cart": [1, 1], "p_hill": [1, 2], "p_gleam": [1, 1]},
+    "ash_11": {"h_fire": [26, 28], "h_gate": [27, 28], "h_watch": [24, 26], "h_house": [25, 27], "h_queue": [24, 26]},
+    "wood_01": {"t_gate": [19, 20], "t_glow": [19, 21], "t_blue": [20, 20], "t_hunt": [20, 22]},
+    "wood_02": {"t_gate": [19, 20], "t_blue": [20, 20], "t_hunt": [20, 22]},
+    "wood_03": {"t_glow": [19, 21], "t_giant": [20, 22], "t_spring": [21, 22], "t_ridge": [23, 24]},
+    "wood_04": {"t_glow": [19, 21], "t_blue": [20, 20], "t_giant": [20, 22], "t_hunt": [20, 22], "t_pond": [21, 22], "t_spring": [21, 22]},
+    "wood_05": {"t_giant": [20, 22], "t_spring": [21, 22], "t_iben": [22, 24], "t_ridge": [23, 24], "t_edge": [23, 24]},
+    "wood_06": {"t_pond": [21, 22], "t_spring": [21, 22], "t_iben": [22, 24], "t_quiet": [22, 23], "t_edge": [23, 24]},
+    "chain_01": {"w_mouth": [23, 24], "w_line": [23, 25], "w_vein": [23, 25], "w_pipe": [24, 26]},
+    "chain_02": {"w_mouth": [23, 24], "w_vein": [23, 25], "w_mine": [24, 26], "w_pipe": [24, 26], "w_hut": [25, 26]},
+    "chain_03": {"w_line": [23, 25], "w_vein": [23, 25], "w_pipe": [24, 26], "w_market": [25, 27], "w_tower": [25, 27], "w_red": [26, 27]},
+    "chain_04": {"w_vein": [23, 25], "w_pipe": [24, 26], "w_market": [25, 27], "w_keep": [26, 28], "w_hut": [25, 26], "w_red": [26, 27]},
+    "chain_05": {"w_market": [25, 27], "w_keep": [26, 28], "w_hut": [25, 26], "w_gate": [27, 28]},
+    "chain_06": {"w_market": [25, 27], "w_tower": [25, 27], "w_red": [26, 27]},
+    "chain_07": {"w_market": [25, 27], "w_keep": [26, 28], "w_red": [26, 27], "w_gate": [27, 28]},
+    "hama_01": {"k_gate": [27, 28], "k_rest": [27, 28]},
+    "hama_02": {"k_rest": [27, 28], "k_tw1": [29, 31], "k_ration": [30, 31], "k_camp": [31, 33], "k_school": [28, 30]},
+    "hama_03": {"k_ration": [30, 31], "k_camp": [31, 33], "k_store": [31, 33], "k_slope": [31, 32], "k_spire": [32, 34]},
+    "hama_04": {"k_store": [31, 33], "k_tw3": [32, 33], "k_slope": [31, 32], "k_dig": [29, 31]},
+    "hama_05": {"k_tw1": [29, 31], "k_school": [28, 30], "k_well": [28, 29], "k_street": [27, 29]},
+    "hama_06": {"k_camp": [31, 33], "k_slope": [31, 32], "k_school": [28, 30], "k_spire": [32, 34], "k_street": [27, 29], "k_glass": [29, 31], "k_dig": [29, 31], "k_fold": [32, 33]},
+    "hama_07": {"k_well": [28, 29], "k_street": [27, 29], "k_hanui": [27, 28], "k_back": [28, 29]},
+    "hama_08": {"k_street": [27, 29], "k_back": [28, 29], "k_glass": [29, 31], "k_shore": [29, 30], "k_fold": [32, 33], "k_leave": [29, 31]},
+    "hama_09": {"k_slope": [31, 32], "k_dig": [29, 31], "k_fold": [32, 33], "k_tw2": [30, 32]},
+    "hama_10": {"k_fold": [32, 33], "k_tw2": [30, 32], "k_leave": [29, 31]},
+    "glim_01": {"g_lift": [34, 35], "g_dark": [34, 36], "g_town": [35, 35], "g_shrine": [38, 41]},
+    "glim_02": {"g_dark": [34, 36], "g_town": [35, 35], "g_road": [36, 38], "g_mush": [35, 37]},
+    "glim_03": {"g_town": [35, 35], "g_road": [36, 38], "g_fort": [36, 38], "g_fallen": [38, 40]},
+    "glim_04": {"g_dark": [34, 36], "g_shrine": [38, 41], "g_mush": [35, 37]},
+    "glim_05": {"g_dark": [34, 36], "g_town": [35, 35], "g_mush": [35, 37], "g_aque": [37, 39]},
+    "glim_06": {"g_fort": [36, 38], "g_aque": [37, 39], "g_fallen": [38, 40]},
+    "cog_01": {"j_camp": [42, 42], "j_line": [42, 44], "j_lift": [43, 45]},
+    "cog_02": {"j_line": [42, 44], "j_foundry": [43, 45], "j_quiet": [45, 47]},
+    "cog_03": {"j_foundry": [43, 45], "j_chain": [44, 46], "j_quiet": [45, 47]},
+    "cog_04": {"j_lift": [43, 45], "j_cold": [45, 47]},
+    "cog_05": {"j_line": [42, 44], "j_lift": [43, 45], "j_cold": [45, 47], "j_quiet": [45, 47]},
+    "cog_06": {"j_chain": [44, 46], "j_quiet": [45, 47], "j_tomb": [47, 49]},
+    "spring_01": {"v_mouth": [21, 21], "v_fork": [21, 22], "v_veil": [21, 22], "v_moss": [22, 23], "v_cross": [22, 23], "v_blind": [22, 23], "v_bone": [22, 23], "v_den": [23, 24], "v_carve": [24, 24], "v_way": [21, 23]},
     "field_01": {
       "z0": [
         1,

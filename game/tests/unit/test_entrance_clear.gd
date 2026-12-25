@@ -241,3 +241,21 @@ func test_boss_keeps_fighting_near_its_door() -> void:
 			e.go_home()
 			w2.step(PlayerCmd.new())
 			check(is_equal_approx(e.hp, e.hp_max) and e.phase == 1, "쓰러졌다 다시 오면 생명도 단계도 처음부터")
+
+
+## 지도에 적은 보상 무리가 입구 규칙에 걸려 말없이 빠지지 않는다(12-24 — 묘소 제단지기·균열 문지기 등 여섯이 표식만 있고 서 있지 않았다)
+func test_every_marked_pack_stands() -> void:
+	for mid: String in ["dungeon_01", "dungeon_01_f2", "dungeon_02", "dungeon_02_f2", "dungeon_03", "dungeon_03_f2",
+			"rift_01", "rift_01_f2", "rift_02", "rift_02_f2"]:
+		var w := _world(mid)
+		var lost: PackedStringArray = []
+		for mk in w.map.markers_of("reward"):
+			if mk.has("need") or mk.has("flag"):
+				continue
+			var at := MapDef.marker_pos(mk)
+			var best := INF
+			for e: Enemy in w.enemies:
+				best = minf(best, e.pos.distance_to(at))
+			if best > 14.0:
+				lost.append("%s %s(가장 가까운 적 %.0fm)" % [mk.get("reward", ""), at, best])
+		check(lost.is_empty(), "%s: 보상 표식마다 무리가 서 있음 — 빠진 것 %s" % [mid, ", ".join(lost)])

@@ -212,7 +212,7 @@ func test_hears_through_wall_and_walks_around() -> void:
 	var w := World.new(default_data(), 11, "ash_01")
 	w.spawn_enabled = false
 	w._spawn_enemies()
-	var home := Vector2(210, -130)
+	var home := w.nav.nearest_walkable(Vector2(210, -130), 2.0)   # 꾸밈이 바뀌면 이 자리에 물건이 설 수 있다
 	var at := w.nav.nearest_walkable(Vector2(214, -126), 1.0)
 	check(not w.nav.line_clear(home, at), "사이에 담이 있다")
 	check(w.nav.path_length(home, at) > 0.0, "돌아갈 길은 있다")

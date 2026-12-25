@@ -250,6 +250,7 @@ const BALANCE: Dictionary = {
 		"portal_off": "vec2",
 	},
 	"spawn": {
+		"mix?": "dict",          # 지도.구역 → 적 종류마다의 비율(12-24, Spawner)
 		"min_gap": "num:1..200",
 		"safe_r": "num:0..100",
 		"spawn_clear": "num:0..200",
@@ -290,6 +291,7 @@ const BALANCE: Dictionary = {
 		"near_grown": "num:0..200",
 		"camp_calm_r": "num:0..400",
 		"camp_calm_max": "num:1..20",
+		"named_clear": "num:0..200",
 		"camp_calm_gap": "num:0..200",
 		"camp_calm_kinds": "list:str",
 		"named_hp": "num:>0",

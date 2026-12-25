@@ -42,6 +42,7 @@ class Hall:
 	var deep := 0.0                    ## 가장 깊은 안쪽 깊이(건물 크기)
 	var floor_style := "slab"          ## 바닥 무늬(EnvKit.HALL_FLOOR) · 무늬 가운데 · 재가 덮은 정도
 	var floor_c := Vector2.ZERO
+	var rank := -1                     ## 바닥이 깔리는 차례(_floor_rank)
 	var ash := 0.3
 	var hang: Array = []               ## 안쪽 벽에 거는 것(모델 이름, 돌아가며)
 	var near: Array[Hall] = []         ## 맞닿은 건물(겹친 자리의 지붕을 나눠 가진다)
@@ -158,6 +159,15 @@ func build_roofs(mv: MapView, map: MapDef) -> void:
 	halls.clear()   # 자리마다 가림을 재지 않는다
 
 
+## 건물이 없는 던전의 문만 짓는다(도면 던전의 빗장 문·잠긴 문).
+func build_doors(mv: MapView, map: MapDef) -> void:
+	_mv = mv
+	for dr in map.doors:
+		_door(dr)
+	for fl in map.floors:   # 건물이 아닌 던전의 방바닥(tools/maps/pave.py)
+		_floor_disc(fl)
+
+
 func _link_near() -> void:
 	for hl in halls:
 		for o in halls:
@@ -171,7 +181,7 @@ func build(mv: MapView, map: MapDef) -> void:
 	_rng.seed = hash(map.id)
 	_link_near()
 	for hl in halls:
-		_floor(hl)
+		_floor(hl, FLOOR_Y + FLOOR_STEP * _floor_rank(hl))
 		_walls(hl)
 		if not hl.cellar and not hl.parapet:
 			_roof(hl)
@@ -186,9 +196,22 @@ func build(mv: MapView, map: MapDef) -> void:
 ## 안쪽 바닥: 벽 밑까지 또렷하게 깔린다(들판 바닥은 가장자리가 잡음으로 풀어져 벽 앞에 흙이 드러났다).
 ## g1.3.200: 건물 쓰임새마다 다른 바닥(hall_floor.gdshader). 꼭짓점 색 r = 벽까지 거리 / 4m → 벽 밑에 재가 쌓인다.
 const FLOOR_Y := 0.034
+const FLOOR_STEP := 0.004   ## 겹친 건물의 바닥이 같은 높이면 줄무늬로 깜빡였다(12-24 보루 담 위와 계단탑) → 한 켜씩 띄운다
 var _floor_mats: Array[ShaderMaterial] = []
 
-func _floor(hl: Hall) -> void:
+## 겹친 이웃 사이의 바닥 차례: 담 위 길이 맨 아래, 방은 그 위. 이웃끼리 같은 값이 없다.
+func _floor_rank(hl: Hall) -> int:
+	if hl.rank < 0:
+		hl.rank = 0 if hl.parapet else 1
+		var taken: Array[int] = []
+		for o in hl.near:
+			taken.append(o.rank)
+		while taken.has(hl.rank):
+			hl.rank += 1
+	return hl.rank
+
+
+func _floor(hl: Hall, lift: float) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for y in range(0, hl.hh - 2, 2):
@@ -211,7 +234,7 @@ func _floor(hl: Hall) -> void:
 					if (a >= 0.0) != (b >= 0.0):
 						poly.append(pts[i].lerp(pts[j], a / (a - b)))
 				_floor_fan(st, hl, poly)
-	_add_floor(st.commit(), _mv.kit.hall_floor(hl.floor_style, hl.floor_c, hl.ash), FLOOR_Y)
+	_add_floor(st.commit(), _mv.kit.hall_floor(hl.floor_style, hl.floor_c, hl.ash), lift)
 
 
 func _floor_fan(st: SurfaceTool, hl: Hall, poly: PackedVector2Array) -> void:

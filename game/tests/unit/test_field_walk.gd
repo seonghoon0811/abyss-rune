@@ -11,6 +11,11 @@ func test_toward_other_sheets() -> void:
 	check(FieldWalk.toward("ash_05", Vector2(1300, -400), "ash_05", goal) == goal, "같은 장이면 그 자리")
 	check(FieldWalk.toward("under_01", Vector2.ZERO, "ash_05", goal) == Vector2.INF, "걸어서 이어지지 않으면 없음")
 	for s: String in GameData.field():
+		if s.begins_with("glim_") or s.begins_with("cog_"):   # 땅속의 두 대공동은 걸어서 이어지지 않는다 → 제 첫 장까지
+			var first := s.left(s.find("_")) + "_01"
+			var at: Array = GameData.field()[first]["spawn"]
+			check(s == first or FieldWalk.toward(s, Vector2(float(GameData.field()[s]["spawn"][0]), float(GameData.field()[s]["spawn"][1])), first, Vector2(float(at[0]), float(at[1]))) != Vector2.INF, "%s에서 %s로 가는 길" % [s, first])
+			continue
 		check(s == "ash_01" or FieldWalk.toward(s, Vector2(float(GameData.field()[s]["spawn"][0]), float(GameData.field()[s]["spawn"][1])), "ash_01", Vector2(-9.6, -9.8)) != Vector2.INF, "%s에서 야영지로 가는 길" % s)
 
 

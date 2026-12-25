@@ -9,6 +9,8 @@ import random
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 
+import under_village  # noqa: E402
+
 GAP = 2.4                                       # 어디든 이만큼(m)은 지나갈 수 있어야 한다
 KEEP = {'exit': 9.0, 'rest': 7.0, 'lamp': 5.0, 'gate': 6.0, 'horde': 6.0, 'reward': 6.0, 'npc': 4.0}    # 표식마다 비워 두는 거리
 
@@ -31,10 +33,13 @@ PLOT = [_rows('garden_rows', 1, 2, 4.3, 2.7) + [('ld_scare', 2.9, 0, 0, None)], 
         _rows('field_dead', 1, 1, 1, 1) + [('ld_sheaves', 4.2, 1.2, 30, None), ('town_fence', 0, 3.6, 0, None)]]
 RECIPES = {
     # -------------------------------- 꺼진 들판 밑
-    'fell': [[('dirt_heap', 0, 0, 20, 7.0), ('ruin_beam', 3.4, 1.6, 40, None), ('hay_rot', -3.6, 1.8, 0, None), ('town_fence_b', 1.0, 3.6, 24, None)],
-             [('dirt_heap', 0, 0, 200, 6.0), ('cart_wreck', 3.6, 1.0, 60, None), ('dead_tree_a', -3.0, -0.8, 0, 3.4)],
-             [('sunken_house', 0, 0, 20, None), ('rubble_a', 4.8, 2.0, 0, None), ('sacks', -4.4, 2.4, 0, None)],
-             [('fallen_log', 0, 0, 30, None), ('dirt_heap', -2.4, -1.8, 90, 4.4), ('grass_tuft', 2.4, 1.2, 0, None), ('grass_tuft', -1.2, 2.2, 0, None)]],
+    'fell': [[('uv_clod', 0, 0, 20, None), ('grass_tuft', 3.4, 1.6, 0, None)], [('uv_street', 0, 0, 0, None)], [('uv_clod', 0, 0, 160, None), ('dead_tree_a', -3.6, .6, 0, 3.4)],
+             [('fallen_log', 0, 0, 30, None), ('stump', 2.6, .8, 0, None)], [('wall_slump', 0, 0, 10, None), ('rubble_a', 2.8, 1.2, 0, None)], [('cart_wreck', 0, 0, 60, None), ('sacks', 2.4, .8, 0, None), ('crate', -2.2, .6, 20, .9)],
+             [('uv_house_c', 0, 0, 0, None)], [('curb_stones', 0, 0, 20, None), ('ruin_beam', 1.8, 1.4, 60, None)], [('uv_street', 0, 0, 80, None), ('uv_clod', 5.6, 1.6, 250, None)], [('ash_lying_a', 0, 0, 40, None), ('traveler_pack', 1.6, .6, 0, None)],
+             [('dead_tree_b', 0, 0, 0, 4.0), ('grass_tuft', 1.4, 1.0, 0, None), ('grass_tuft', -1.6, .8, 60, None)], [('uv_house_a', 0, 0, 0, None)]],
+    'drycrop': [[('garden_rows', 0, 0, 0, None), ('garden_rows', 4.3, 0, 0, None), ('ld_scare', 2.1, -2.2, 0, None)], [('uv_clod', 0, 0, 70, None)], [('st_windbreak', 0, 0, 0, None), ('hay_rot', 2.6, 1.0, 20, None)], [('field_dead', 0, 0, 0, None)],
+                [('dead_tree_b', 0, 0, 0, 4.0), ('stump', 2.0, 1.0, 0, None)], [('uv_street', 0, 0, 40, None)], [('ld_wheel', 0, 0, 0, None)], [('fallen_log', 0, 0, 40, None), ('grass_tuft', 1.8, 1.0, 0, None)], [('ld_sheaves', 0, 0, 0, None), ('town_fence', 3.0, .4, 0, None)],
+                [('wall_slump', 0, 0, 0, None)], [('garden_rows', 0, 0, 0, None), ('town_fence_b', 0, -2.2, 0, None)]],
     'deadcrop': PLOT,
     'shroom': [[('big_shroom_b', 0, 0, 40, 3.6), ('glow_shrooms', 1.6, 1.4, 0, None)], [('big_shroom_a', -2.6, -1.0, 0, 5.2), ('big_shroom_b', 2.2, 0.6, 60, 4.2), ('glow_shrooms', 0.0, 2.4, 0, None), ('glow_shrooms', -4.0, 1.6, 90, None)],
                [('big_shroom_b', 0, 0, 0, 5.0), ('glow_shrooms', 2.4, 1.6, 30, None), ('glow_shrooms', -2.2, 1.8, 120, None)],
@@ -71,12 +76,32 @@ RECIPES = {
             [('dirt_heap', 0, 0, 40, 4.4), ('ore_pile', 2.8, 1.0, 0, None), ('lantern', -2.4, 1.2, 0, None)], [('crate', -0.8, 0, 10, None), ('barrel', 0.6, 0.4, 0, None), ('sacks', 1.8, -0.4, 0, None)],
             [('ore_vein', 0, 0, 0, None), ('crystal_cluster_b', 1.6, 1.0, 40, None), ('ore_pile', -2.2, 0.6, 0, None)]],
     'props': [[('mine_support', 0, 0, 0, 6.0)], [('mine_support', 0, 0, 90, 6.0), ('rubble_a', 2.4, 1.4, 0, None)], [('ore_pile', 0, 0, 0, None), ('ruin_beam', 2.2, 0.8, 50, None)]],
-    'works': [[('conduit_frag', 0, 0, 20, None), ('rubble_b', 2.6, 1.0, 0, None), ('column_stub', -2.8, 0.2, 0, None)], [('st_sorter', 0, 0, 0, None), ('ore_pile', 2.6, 0.6, 0, None), ('crate', -2.2, 0.4, 10, None)],
-              [('great_conduit', 0, 0, 0, None), ('conduit_frag', 4.8, 1.8, 50, None)], [('gk_slab', 0, 0, 0, None), ('conduit_frag', 2.8, 1.2, 70, None)], [('column_stub', -2.2, 0, 0, None), ('column_stub', 2.2, 0, 0, None), ('rubble_a', 0, 1.6, 0, None)]],
-    'torngap': [[('twist_spike', 0, 0, 0, None), ('twist_spike_b', 1.8, 0.8, 40, None), ('rubble_b', -2.0, 1.0, 0, None)], [('broken_column', 0, 0, 20, None), ('column_stub', 2.8, 0.4, 0, None), ('conduit_frag', -2.6, 1.2, 60, None)],
-                [('twist_spike_b', 0, 0, 80, None), ('hang_roots', 2.4, 0.6, 30, None), ('glow_shrooms', -1.8, 1.2, 0, None)], [('gk_slab', 0, 0, 30, None), ('twist_spike', 2.8, 1.0, 10, None)]],
-    'glass': [[('crystal_cluster_a', 0, 0, 0, None), ('crystal_cluster_b', 1.8, 0.8, 50, None), ('rubble_b', -2.2, 0.8, 0, None)], [('crystal_cluster_b', 0, 0, 0, None), ('crystal_cluster_a', -2.0, 0.6, 110, None), ('dirt_heap', 2.4, 0.4, 0, 3.4)],
-              [('crystal_cluster_a', 0, 0, 60, None), ('broken_column', 2.8, 0.8, 0, None)]],
+    # -------------------------------- 무너진 룬 광산(12-24 mine_kit): 구역마다 그때 하던 일로 가른다
+    'm_hoist': [[('mk_winch', 0, 0, 0, None), ('crate', 2.6, 1.0, 20, None)], [('mk_board', 0, 0, 0, None)], [('mk_chute', 0, 0, 0, None)], [('mk_crib', 0, 0, 0, None)], [('mine_cart', 0, 0, 30, None), ('sacks', 2.2, .6, 0, None)]],
+    'm_face': [[('mk_face', 0, 0, 0, None)], [('mk_chute', 0, 0, 20, None)], [('ore_vein', 0, 0, 0, None), ('crystal_cluster_b', 1.6, 1.0, 40, None)], [('mk_face_b', 0, 0, 340, None)], [('mk_props', 0, 0, 0, None)], [('mk_skip', 0, 0, 0, None)]],
+    'm_track': [[('mk_skip', 0, 0, 0, None)], [('mk_crib', 0, 0, 0, None)], [('mk_props', 0, 0, 0, None)], [('mk_skip', 0, 0, 200, None)]],
+    'm_dam': [[('mk_dam', 0, 0, 0, None)], [('mk_slabfall', 0, 0, 0, None)], [('mk_dam', 0, 0, 30, None)], [('mk_crib', 0, 0, 0, None)]],
+    'm_rest': [[('mk_board', 0, 0, 0, None)], [('mk_plate', 0, 0, 0, None)], [('log_bench', 0, 0, 10, None), ('barrel', 1.8, .4, 0, None)]],
+    'm_tally': [[('mk_tally', 0, 0, 0, None)], [('mk_face_b', 0, 0, 0, None)], [('mk_tally', 0, 0, 25, None)], [('mk_slabfall', 0, 0, 40, None)], [('mk_plate', 0, 0, 0, None)]],
+    'm_ring': [[('mk_plate', 0, 0, 0, None)], [('mk_face_b', 0, 0, 0, None)], [('mk_crib', 0, 0, 0, None)], [('mk_chute', 0, 0, 0, None)], [('mk_slabfall', 0, 0, 0, None)], [('mk_skip', 0, 0, 60, None)], [('mk_props', 0, 0, 0, None)]],
+    'm_seal': [[('mk_slabfall', 0, 0, 0, None)], [('conduit_frag', 0, 0, 30, None), ('rubble_b', 2.4, .8, 0, None)], [('mk_props', 0, 0, 0, None)], [('mk_tally', 0, 0, 0, None)]],
+    'm_powder': [[('mk_kegrack', 0, 0, 0, None)], [('mk_kegrack', 0, 0, 0, None), ('crate', 3.0, .6, 20, None)], [('weapon_rack', 0, 0, 0, None)], [('mk_skip', 0, 0, 0, None)]],
+    'm_forest': [[('mk_props', 0, 0, 0, None)], [('mk_crib', 0, 0, 0, None)], [('mk_slabfall', 0, 0, 0, None)], [('mine_support', 0, 0, 0, 5.0)], [('mk_crib', 0, 0, 20, None)]],
+    'works': [[('wk_rack', 0, 0, 0, None), ('crate', 3.6, 1.2, 20, None)], [('great_conduit', 0, 0, 0, None), ('conduit_frag', 4.8, 1.8, 50, None)], [('wk_line', 0, 0, 0, None), ('ore_pile', 4.2, .8, 0, None)],
+              [('mono_fallen', 0, 0, 10, None)], [('column_stub', -2.2, 0, 0, None), ('mono_b', 2.0, 0, 40, None), ('rubble_a', 0, 1.6, 0, None)]],
+    'office': [[('wk_counter', 0, 0, 0, None)], [('ab_shelf', 0, 0, 0, None), ('ledger_stone', 2.6, 1.0, 20, None)], [('gk_slab', 0, 0, 0, None), ('rubble_b', 2.6, 1.0, 0, None)], [('st_ringseat', -1.6, 0, 20, None), ('st_ringseat', 1.8, .6, 330, None)]],
+    # -------------------------------- 작은 심연(12-23 rift_kit): 구역 이름마다 제 물건
+    'torngap': [[('rf_fin_a', 0, 0, 0, None)], [('rf_fin_b', 0, 0, 0, None), ('rubble_b', 2.8, 1.0, 0, None)], [('rf_twist_wall', 0, 0, 0, None)], [('rf_hung', 0, 0, 0, None)], [('rf_throat', 0, 0, 0, None)],
+                [('rf_survey', 0, 0, 0, None), ('traveler_pack', 1.6, 1.4, 20, None)], [('broken_column', 0, 0, 20, None), ('conduit_frag', -2.6, 1.2, 60, None)], [('twist_spike', 0, 0, 0, None), ('twist_spike_b', 1.8, 0.8, 40, None)]],
+    'whisper': [[('rf_ear', 0, 0, 0, None)], [('rf_throat', 0, 0, 30, None)], [('rf_ear', 0, 0, 40, None), ('ash_kneel', 0.2, 2.9, 180, None)], [('rf_fin_a', 0, 0, 0, None)], [('rf_twist_wall', 0, 0, 14, None)], [('rf_fin_b', 0, 0, 20, None)], [('ash_huddle', 0, 0, 160, None), ('rf_survey', 0, 1.6, 0, None)]],
+    'fallen': [[('rf_hung', 0, 0, 0, None)], [('rf_twist_wall', 0, 0, 0, None)], [('gk_slab', 0, 0, 30, None), ('rubble_a', 2.6, 1.0, 0, None)], [('broken_column', 0, 0, 20, None), ('column_stub', 2.8, 0.4, 0, None)], [('rf_fin_b', 0, 0, 0, None)]],
+    'wellside': [[('rf_well', 0, 0, 0, None)], [('rf_twist_wall', 0, 0, 0, None)], [('rf_fin_a', 0, 0, 0, None)], [('rf_throat', 0, 0, 0, None)], [('rf_hung', 0, 0, 0, None)]],
+    'surveycamp': [[('rf_survey', 0, 0, 0, None), ('crate', 0, 1.6, 20, None)], [('traveler_pack', 0, 0, 0, None), ('lantern', 1.0, 0.4, 0, None), ('sacks', -1.2, 0.3, 0, None)], [('rf_fin_a', 0, 0, 0, None)], [('rf_ear', 0, 0, 0, None)], [('rf_survey', 0, 0, 50, None), ('ledger_stone', -1.4, 1.8, 0, None)]],
+    'glass': [[('rc_columns', 0, 0, 0, None)], [('rc_geode', 0, 0, 0, None)], [('rc_bell', 0, 0, 0, None)], [('rc_crust', 0, 0, 0, None), ('rubble_b', 2.6, 0.4, 0, None)], [('rc_blades', 0, 0, 0, None)], [('rc_eaten', 0, 0, 0, None)], [('crystal_cluster_a', 0, 0, 0, None), ('rubble_b', -2.2, 0.8, 0, None)], [('broken_column', 0, 0, 0, None), ('rc_crust', 3.4, 0.8, 0, None)]],
+    'edges': [[('rc_blades', 0, 0, 0, None)], [('rc_blades', 0, 0, 40, None), ('rc_crust', 3.4, 1.2, 0, None)], [('rc_crust', 0, 0, 0, None)], [('rc_columns', 0, 0, 0, None)], [('rf_fin_b', 0, 0, 0, None)]],
+    'bells': [[('rc_bell', 0, 0, 0, None)], [('rc_bell', 0, 0, 50, None)], [('rc_geode', 0, 0, 0, None)], [('rc_columns', 0, 0, 0, None)], [('rc_crust', 0, 0, 0, None)]],
+    'nestside': [[('rc_scale', 0, 0, 0, None)], [('rc_shell', 0, 0, 0, None)], [('rc_geode', 0, 0, 0, None), ('rc_crust', -3.8, 0.6, 0, None)], [('rc_scale', 0, 0, 60, None)], [('rc_eaten', 0, 0, 0, None)], [('rc_shell', 0, 0, 70, None)]],
+    'grown': [[('rc_blades', 0, 0, 0, None)], [('rc_eaten', 0, 0, 0, None)], [('rc_columns', 0, 0, 0, None)], [('rc_crust', 0, 0, 0, None)], [('rc_geode', 0, 0, 0, None)]],
     'crypt': [[('column_stub', 0, 0, 0, None), ('rubble_a', 1.8, 1.0, 0, None)], [('broken_column', 0, 0, 30, None), ('crypt_candles', 1.6, 1.4, 0, None)], [('ash_kneel', 0, 0, 0, None), ('crypt_candles', 1.0, 0.8, 0, None)], [('rubble_b', 0, 0, 0, None), ('dirt_heap', 1.6, 0.6, 0, 3.0)]],
 }
 
@@ -84,7 +109,9 @@ RECIPES = {
 RECIPES['monolith'] = [[('mono_a', 0, 0, 0, None), ('mono_hearth', 1.9, 1.9, 12, None)], [('mono_b', 0, 0, 30, None), ('rubble_b', -2.4, 1.6, 0, None)], [('mono_a', -2.9, 0, 10, None), ('mono_b', 2.9, .3, 200, None), ('mono_hearth', 0, 1.0, 0, None)],
                        [('mono_fallen', 0, 0, 14, None)], [('mono_b', -2.2, 0, 120, None), ('mono_c', 2.2, .6, 40, None)]]
 RECIPES['runegate'] = [[('mono_gate', 0, 0, 0, None), ('mono_step', 0, 1.5, 0, None), ('mono_hearth', -4.9, 1.4, 20, None), ('mono_hearth', 4.9, 1.2, 340, None)]]
-WIDE = {'mono_gate': 3.7, 'mono_step': 2.6, 'mono_fallen': 3.0, 'mono_c': 2.4, 'mono_a': 1.6, 'mono_b': 1.6}      # 놓을 자리를 잴 때의 반지름
+WIDE = {'mk_crib': 1.5, 'mk_props': 2.4, 'mk_slabfall': 2.5, 'mk_winch': 1.9, 'mk_dam': 2.6, 'mk_face': 2.4, 'mk_face_b': 2.4, 'mk_tally': 2.0, 'mk_board': 1.3, 'mk_chute': 2.5, 'mk_plate': 1.4, 'mk_skip': 1.6, 'mk_kegrack': 1.8,
+        'rf_fin_a': 2.3, 'rf_fin_b': 2.1, 'rf_ear': 2.3, 'rf_throat': 2.2, 'rf_hung': 2.8, 'rf_twist_wall': 2.5, 'rf_well': 2.0, 'rf_survey': 2.2, 'rc_blades': 1.7, 'rc_columns': 1.6, 'rc_geode': 1.9, 'rc_bell': 1.8, 'rc_crust': 1.6, 'rc_scale': 2.6, 'rc_eaten': 2.2, 'rc_shell': 2.3,
+        'uv_house_a': 6.0, 'uv_house_c': 5.0, 'uv_street': 3.6, 'uv_clod': 2.8, 'ld_wheel': 2.4, 'wk_rack': 2.8, 'wk_line': 3.0, 'wk_counter': 2.8, 'great_conduit': 2.6, 'mono_gate': 3.7, 'mono_step': 2.6, 'mono_fallen': 3.0, 'mono_c': 2.4, 'mono_a': 1.6, 'mono_b': 1.6}      # 놓을 자리를 잴 때의 반지름
 BIG = {'under_01': [('u6', 'runegate', 60), ('u6', 'monolith', 16), ('u10', 'monolith', 28), ('u8', 'monolith', 32), ('u1', 'monolith', 30)],
        'dungeon_01': [('c6', 'runegate', 60)] + [(c, 'monolith', 13) for c in ('c2', 'c3', 'c5', 'c6', 'c7')],
        'dungeon_01_f2': [('d10', 'runegate', 60), ('d10', 'monolith', 15), ('d11', 'monolith', 14), ('d12', 'monolith', 13)]}
@@ -93,20 +120,57 @@ FLAT = ('graves', 'terrace', 'deadcrop')        # 밟고 지나가는 것(무덤
 
 # 지도 → 구역 → (묶음, 이만큼 넘게 비면 더 놓는다 m)
 PLAN = {
-    'under_01': {'u1': ('fell', 9), 'u9': ('deadcrop', 9), 'u11': ('shroom', 8), 'u3': ('root', 9), 'u8': ('market', 9), 'u10': ('canal', 11), 'u6': ('ancient', 10), 'u5': ('miner', 10), 'u4': ('spring', 9), 'u2': ('fell', 11), 'u7': ('ancient', 10)},
+    'under_01': {'u1': ('fell', 11), 'u9': ('drycrop', 10), 'u11': ('shroom', 8), 'u3': ('root', 9), 'u8': ('market', 9), 'u10': ('canal', 11), 'u6': ('ancient', 10), 'u5': ('miner', 10), 'u4': ('spring', 9), 'u7': ('ancient', 10)},
     'dungeon_01': dict.fromkeys(('c1', 'c2', 'c3', 'c4', 'c7', 'c8'), ('crypt', 8)),
     'dungeon_01_f2': {'d10': ('crypt', 9), 'd12': ('crypt', 8)},
-    'dungeon_02': dict(dict.fromkeys(('m1', 'm2', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'm10'), ('dig', 9)), m3=('props', 9)),
-    'dungeon_02_f2': dict(dict.fromkeys(('n0', 'n2', 'n3', 'n4', 'n5'), ('dig', 9)), n1=('props', 9)),
-    'dungeon_03': dict.fromkeys(('v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8'), ('works', 10)),
-    'dungeon_03_f2': dict.fromkeys(('h0', 'h8', 'h9', 'h10', 'h11', 'h12'), ('works', 10)),
-    'rift_01': dict.fromkeys(('r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8'), ('torngap', 9)),
-    'rift_01_f2': dict.fromkeys(('s0', 's9', 's10', 's11', 's12', 's13', 's14', 's15'), ('torngap', 9)),
-    'rift_02': dict.fromkeys(('c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8'), ('glass', 9)),
-    'rift_02_f2': dict.fromkeys(('e0', 'e8', 'e9', 'e10', 'e11', 'e12', 'e13', 'e14', 'e15'), ('glass', 9)),
-    'monastery_01': {'m3': ('graves', 5), 'm18': ('lamphill', 7), 'm14': ('stairs', 10), 'm16': ('terrace', 9)},
-    'bulwark_01': {'b3': ('court', 15), 'b10': ('scrap', 10), 'b11': ('shields', 9), 'b12': ('torn', 11), 'b13': ('terrace', 9)},
+    'dungeon_02': {'m1': ('m_hoist', 9), 'm2': ('m_face', 9), 'm3': ('m_track', 9), 'm4': ('m_dam', 9), 'm5': ('m_rest', 9), 'm6': ('m_tally', 9), 'm7': ('m_ring', 10), 'm8': ('m_seal', 9), 'm9': ('m_hoist', 9), 'm10': ('m_powder', 9)},
+    'dungeon_02_f2': {'n0': ('m_hoist', 9), 'n1': ('m_forest', 9), 'n2': ('m_rest', 9), 'n3': ('m_face', 9), 'n4': ('m_ring', 10), 'n5': ('m_dam', 9)},
+    'dungeon_03': dict(dict.fromkeys(('v1', 'v4', 'v6', 'v7', 'v8'), ('works', 12)), v2=('office', 13), v3=('office', 13), v5=('office', 11)),
+    'dungeon_03_f2': dict(dict.fromkeys(('h0', 'h8', 'h9', 'h11', 'h12'), ('works', 12)), h10=('office', 12)),
+    'rift_01': {'r1': ('torngap', 9), 'r2': ('surveycamp', 9), 'r3': ('whisper', 9), 'r4': ('torngap', 9), 'r5': ('whisper', 9), 'r6': ('fallen', 9), 'r7': ('torngap', 9), 'r8': ('surveycamp', 9)},
+    'rift_01_f2': {'s0': ('torngap', 9), 's9': ('whisper', 9), 's10': ('whisper', 9), 's11': ('torngap', 9), 's12': ('wellside', 9), 's13': ('fallen', 9), 's14': ('torngap', 9), 's15': ('surveycamp', 9)},
+    'rift_02': {'c1': ('glass', 9), 'c2': ('bells', 9), 'c3': ('grown', 9), 'c4': ('glass', 9), 'c5': ('edges', 9), 'c6': ('bells', 9), 'c7': ('nestside', 9), 'c8': ('nestside', 9)},
+    'rift_02_f2': {'e0': ('glass', 9), 'e8': ('edges', 9), 'e9': ('nestside', 9), 'e10': ('bells', 9), 'e11': ('glass', 9), 'e12': ('grown', 9), 'e13': ('surveycamp', 9), 'e14': ('nestside', 9), 'e15': ('glass', 9)},
 }
+
+
+# 룬 대성당(12-24 minster_kit): 본당은 치운 의자와 군대의 짐, 종탑은 줄과 종, 납골당은 매달린 계단과 앉은 관, 기단은 접힌 판만
+RECIPES['pews'] = [[('ms_bench', 0, 0, 0, None), ('ms_bench', .4, 1.5, 6, None), ('ms_bench', -.2, 3.0, 355, None)], [('hm_crowntent', 0, 0, 0, None), ('crate', 3.6, .8, 20, .9)], [('ms_bench', 0, 0, 70, None), ('ms_bench', 1.4, .5, 82, None), ('sacks', -1.6, .8, 0, None)],
+                   [('ms_slump', 0, 0, 0, None), ('rubble_b', 3.0, 1.2, 0, None)], [('hm_standard', 0, 0, 0, None), ('lv_cases', 2.0, .6, 0, None)], [('ash_kneel', 0, 0, 180, None), ('ms_bench', 0, 1.8, 0, None)]]
+RECIPES['ropes'] = [[('ms_smallbell', 0, 0, 0, None)], [('ms_slump', 0, 0, 0, None)], [('ms_bench', 0, 0, 20, None), ('traveler_pack', 1.6, 1.0, 40, None)], [('ms_textwall', 0, 0, 0, None)]]
+RECIPES['ration'] = [[('ms_store', 0, 0, 0, None), ('sacks', 3.2, .8, 0, None)], [('ms_bench', 0, 0, 0, None), ('barrel', 2.9, .2, 0, None)], [('sacks', -1.0, 0, 0, None), ('sacks', .6, .3, 60, None), ('crate', 2.0, 0, 15, .9)]]
+RECIPES['sitting'] = [[('ms_tomb', 0, 0, 0, None)], [('ms_hung', 0, 0, 0, None)], [('ms_tomb', -1.6, 0, 6, None), ('ms_tomb', 1.6, .2, 354, None)], [('ms_slump', 0, 0, 0, None)], [('ms_textwall', 0, 0, 0, None)]]
+RECIPES['folded'] = [[('ms_slump', 0, 0, 0, None)], [('ms_rib', -1.6, 0, 0, None), ('ms_rib', 1.6, .2, 180, None)], [('ms_hung', 0, 0, 0, None)], [('ms_textwall', 0, 0, 12, None), ('rubble_b', 3.0, 1.0, 0, None)]]
+PLAN.update({'cathedral_01': dict(m1=('pews', 13), m2=('pews', 15), m3=('ropes', 13), m4=('folded', 13), m5=('ropes', 13), m6=('ration', 12), m7=('folded', 14), m8=('pews', 14), m9=('folded', 13)),
+             'cathedral_02': dict(t1=('ropes', 12), t2=('ropes', 11), t3=('ropes', 11), t4=('folded', 11)),
+             'cathedral_03': dict(c1=('folded', 12), c2=('sitting', 13), c3=('sitting', 14), c4=('folded', 12), c5=('folded', 13), c6=('sitting', 12)),
+             'cathedral_04': dict(p1=('folded', 12), p2=('folded', 14), p4=('folded', 14))})
+WIDE.update(ms_bench=1.8, ms_slump=2.2, ms_textwall=2.1, ms_store=2.3, ms_tomb=1.3, ms_hung=2.1, ms_rib=1.1, ms_smallbell=1.8, hm_crowntent=2.7, hm_standard=.9)
+
+# 묻힌 외곽 도시의 던전 셋(12-24 keep_kit): 요새는 침상과 짐, 수로는 관과 물, 성소는 신과 끈 등
+RECIPES['post'] = [[('kp_bunk', 0, 0, 0, None)], [('weapon_rack', 0, 0, 0, None), ('crate', 1.8, .4, 20, .9)], [('crate', 0, 0, 10, .9), ('crate', 1.1, .3, 40, .9), ('barrel', -1.2, .2, 0, .75)], [('gl_wagon_empty', 0, 0, 8, None)]]
+RECIPES['flow'] = [[('kp_shallow', 0, 0, 0, None)], [('gl_boat', 0, 0, 30, None)], [('barrel', 0, 0, 0, .75), ('barrel', 1.0, .3, 0, .75), ('sacks', -1.3, .4, 0, None)], [('gl_low', 0, 0, 0, 2.8), ('glow_shrooms', 2.0, .8, 0, None)]]
+RECIPES['vow'] = [[('gl_shoes', 0, 0, 0, None)], [('gl_snuffed', 0, 0, 0, None)], [('ash_kneel', 0, 0, 180, None), ('ash_huddle', 1.4, .4, 190, None), ('gl_shoes', .4, 1.8, 0, None)], [('kp_pallet', 0, 0, 0, None)]]
+PLAN.update({'fort_01': dict(f1=('post', 13), f3=('post', 14), f4=('post', 13), f7=('post', 14), f8=('post', 13), f9=('post', 13), f10=('post', 13), f12=('post', 13)),
+             'aqueduct_01': dict.fromkeys(('w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7', 'w8', 'w10', 'w11', 'w12'), ('flow', 13)),
+             'shrine_01': dict.fromkeys(('s1', 's2', 's3', 's4', 's5', 's6'), ('vow', 12)), 'shrine_02': dict.fromkeys(('h1', 'h7', 'h8', 'h9', 'h10', 'h11', 'h12'), ('vow', 13))})
+WIDE.update(kp_bunk=1.6, gl_wagon_empty=3.0, gl_boat=1.7, gl_low=1.5, gl_shoes=1.9, gl_snuffed=1.8, kp_pallet=2.2, kp_shallow=3.0)
+
+# 기관 홀의 던전 셋(12-24 realm_kit): 공장은 버린 부품과 쇠팔, 저수조는 언 바닥과 뗏목, 묘역은 관
+RECIPES['works5'] = [[('cg_low', 0, 0, 0, 3.0)], [('cg_parts', 0, 0, 0, None)], [('cg_arm', 0, 0, 0, None), ('cg_low', 2.0, .8, 40, 2.2)], [('cg_low', 0, 0, 90, 2.4), ('crate', 1.8, .3, 20, .9)]]
+RECIPES['frozen'] = [[('cs_ice', 0, 0, 0, None)], [('cs_raft', 0, 0, 30, None)], [('cs_ice', 0, 0, 90, None), ('crate', .6, .3, 20, .9)], [('cg_low', 0, 0, 0, 2.6)]]
+RECIPES['coffins'] = [[('tb_open', 0, 0, 0, None)], [('tb_coffin', 0, 0, 0, None)], [('rubble_b', 0, 0, 0, 2.4), ('tb_coffin', 2.6, .6, 12, None)]]
+PLAN.update({'foundry_01': dict.fromkeys(('y1', 'y2', 'y3', 'y4', 'y6', 'y7', 'y8', 'y10', 'y11'), ('works5', 13)),
+             'cistern_01': dict.fromkeys(('c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10', 'c11', 'c12'), ('frozen', 13)),
+             'tomb_01': dict(t1=('coffins', 14), t4=('coffins', 14), t7=('coffins', 15), t10=('coffins', 14))})
+
+# 7막의 땅(12-24 last_kit): 거리는 가판과 식탁, 굴은 껍질과 알집과 창
+RECIPES['evening'] = [[('em_bread', 0, 0, 0, None)], [('em_table', 0, 0, 0, None)], [('em_signs', 0, 0, 0, None), ('crate', 1.6, .3, 20, .9)], [('barrel', 0, 0, 0, .75), ('crate', 1.1, .3, 30, .9), ('sacks', -1.4, .4, 0, None)]]
+RECIPES['gnawed'] = [[('ec_husks', 0, 0, 0, None)], [('ec_eggs', 0, 0, 0, None), ('ec_husks', 2.2, .9, 60, None)], [('ec_spears', 0, 0, 0, None)], [('ec_husks', 0, 0, 120, None), ('cave_rock_b', 2.0, .4, 40, 1.8)]]
+PLAN.update({'rift_03': dict.fromkeys(('e1', 'e2', 'e3', 'e4', 'e5'), ('evening', 14)), 'rift_03_f2': dict.fromkeys(('e6', 'e7', 'e8', 'e9', 'e10'), ('evening', 14)), 'rift_03_f3': dict.fromkeys(('e14', 'e15', 'e15b'), ('evening', 14)),
+             'rift_04': dict.fromkeys(('o1', 'o2', 'o3', 'o4', 'o5', 'o6'), ('gnawed', 13)), 'rift_04_f2': dict.fromkeys(('o7', 'o8', 'o10', 'o11', 'o12'), ('gnawed', 13)), 'rift_04_f3': dict.fromkeys(('o13', 'o14', 'o15'), ('gnawed', 14))})
+WIDE.update(em_bread=1.6, em_table=1.6, em_signs=1.3, ec_husks=2.0, ec_eggs=1.6, ec_spears=1.9)
+WIDE.update(cg_low=1.6, cg_parts=2.0, cg_arm=1.2, cs_ice=2.9, cs_raft=2.1, tb_open=1.7, tb_coffin=1.4)
 
 
 def shape(s):
@@ -130,8 +194,12 @@ def _parts(g):
 
 
 # 바닥 화로(그림 R03, 디아블로4 「빛으로 길을 넌지시 알린다」): 지도 → (화로 사이 m, 두지 않는 구역). 스스로 빛나는 버섯 숲과 샘에는 두지 않는다
-FIRES = {'under_01': (30, ('u11', 'u4')), 'dungeon_01': (24, ()), 'dungeon_01_f2': (24, ('d13',)), 'dungeon_02': (32, ()), 'dungeon_02_f2': (30, ('n4', 'n6')),
-         'dungeon_03': (34, ()), 'dungeon_03_f2': (32, ('h13',)), 'rift_01': (36, ()), 'rift_01_f2': (30, ('s16',)), 'rift_02': (34, ()), 'rift_02_f2': (34, ('e16',))}
+FIRES = {'under_01': (44, ('u11', 'u4', 'u2')), 'dungeon_01': (24, ()), 'dungeon_01_f2': (24, ('d13',)), 'dungeon_02': (32, ()), 'dungeon_02_f2': (30, ('n4', 'n6')),
+         'dungeon_03': (52, ()), 'dungeon_03_f2': (48, ('h13',)), 'rift_01': (36, ()), 'rift_01_f2': (30, ('s16',)), 'rift_02': (34, ()), 'rift_02_f2': (34, ('e16',))}
+
+
+FIRES.update({'fort_01': (48, ('f13',)), 'aqueduct_01': (54, ('w13',))})      # 성소에는 교단이 켜 둔 등뿐이다
+FIRES.update({'cathedral_01': (44, ()), 'cathedral_02': (36, ('t5',)), 'cathedral_03': (40, ()), 'cathedral_04': (40, ('p3',))})
 
 
 def light_up(m, prop):
@@ -168,6 +236,8 @@ def _at(p):
 
 
 def fill(m, prop):
+    if m['id'] == 'under_01':
+        under_village.build(m, prop, shape, GAP)
     light_up(m, prop)
     plan = BIG.get(m['id'], []) + [(z, *v) for z, v in PLAN.get(m['id'], {}).items()]      # 큰 돌이 먼저 자리를 잡는다
     if not plan:
@@ -206,13 +276,14 @@ def fill(m, prop):
         rng.shuffle(spots)
         recipes = RECIPES[kind]
         flat = kind in FLAT
+        used = {k: [0, []] for k in range(len(recipes))}
         n = 0
         for p in spots:
             if near and min(p.distance(o) for o in near) < far * .72:
                 continue
-            r0 = rng.randrange(len(recipes))
-            for t in range(len(recipes)):
-                rec = recipes[(r0 + t) % len(recipes)]
+            order = sorted(range(len(recipes)), key=lambda k: (used[k][0] + sum(1 for o in used[k][1] if o.distance(p) < far * 3.2) * 4, rng.random()))    # 가까이에 있거나 많이 쓴 묶음은 뒤로
+            for t in order:
+                rec = recipes[t]
                 deg = 0 if flat else rng.uniform(-24, 24)
                 pts = [(mo, *turn(x, y, deg), dg - deg, w) for mo, x, y, dg, w in rec]
                 hull = unary_union([Point(p.x + x, p.y + y).buffer(WIDE.get(mo, 1.3) if w is None else max(1.0, w * .42)) for mo, x, y, _, w in pts]).convex_hull
@@ -232,6 +303,8 @@ def fill(m, prop):
                     near.append(Point(pr['at']))
                 ground = {k: g.difference(hull.buffer(.8)) for k, g in ground.items()}
                 n += 1
+                used[t][0] += 1
+                used[t][1].append(p)
                 break
             if kind == 'runegate' and n:
                 break

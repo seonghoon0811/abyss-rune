@@ -5,6 +5,7 @@ render_mode blend_mix, depth_draw_never, cull_disabled;
 //      1 쌓인 재: 바람에 밀린 결이 난 고운 재
 //      2 묵은 밭고랑: 무너져 가는 두둑과 젖은 골
 //      3 줄지어 밟고 간 흙길: 수레바퀴 골 둘과 넉 줄로 찍힌 장화 자국
+//      4 언 바닥: 물이 스며 나와 언 판. 가장자리는 서리로 하얗고 안쪽은 비쳐 푸르며, 속에 흰 금과 공기 방울이 갇혔다
 
 uniform int kind = 0;
 uniform float deg = 0.0;
@@ -62,6 +63,16 @@ float vn(vec2 p) {
 	return mix(mix(hash2(i).x, hash2(i + vec2(1.0, 0.0)).x, f.x), mix(hash2(i + vec2(0.0, 1.0)).x, hash2(i + 1.0).x, f.x), f.y);
 }
 
+vec2 turn(vec2 p, float a) {
+	return vec2(p.x * cos(a) - p.y * sin(a), p.x * sin(a) + p.y * cos(a));
+}
+
+// 쌓인 재의 두께. vn은 칸 모양이 있어 축을 맞춰 그대로 쓰면 흐린 얼룩이 그물코처럼 늘어선다 → 겹마다 돌리고 자리를 일그러뜨린다
+float drift(vec2 p) {
+	vec2 q = p + (vec2(vn(turn(p, 0.9) * 0.17), vn(turn(p, 2.2) * 0.17 + 7.0)) - 0.5) * 2.0;
+	return vn(turn(q, 0.47) * 0.23) * 0.34 + vn(turn(q, 1.93) * 0.47 + 4.0) * 0.3 + vn(turn(q, 2.71) * 1.07 + 9.0) * 0.2 + vn(turn(q, 0.8) * 2.3 + 2.0) * 0.16;
+}
+
 float tex(vec2 p) {
 	return texture(noise_tex, p).r;
 }
@@ -87,10 +98,16 @@ void fragment() {
 		ROUGHNESS = 0.82;
 	} else if (kind == 1) {
 		// 고운 재: 무늬 그림은 0.8m마다 되풀이돼 누비이불처럼 보였다 — 되풀이 없는 잡음으로 완만한 더미와 드문드문 삐죽한 숯 조각만
-		float swell = vn(p * 0.33) * 0.6 + vn(p * 0.95 + 4.0) * 0.4;
+		float swell = drift(p);
 		float grain = vn(p * 9.0) * 0.5 + vn(p * 23.0) * 0.5;
 		float bit = smoothstep(0.8, 0.88, vn(p * 6.5 + 9.0)) * smoothstep(0.45, 0.7, vn(p * 0.5 + 2.0));
-		g = (vec2(vn(p * 0.95 + vec2(4.25, 4.0)), vn(p * 0.95 + vec2(4.0, 4.25))) - vn(p * 0.95 + 4.0)) * 1.6 + (vec2(grain, vn(p * 23.0 + 5.0)) - 0.5) * 0.22;
+		vec2 px = dFdx(p);
+		vec2 py = dFdy(p);
+		float sx = dFdx(swell);
+		float sy = dFdy(swell);
+		float det = px.x * py.y - py.x * px.y;
+		vec2 slope = abs(det) > 1e-9 ? vec2(sx * py.y - sy * px.y, sy * px.x - sx * py.x) / det : vec2(0.0);
+		g = clamp(slope, vec2(-1.0), vec2(1.0)) * 0.35 + (vec2(grain, vn(p * 23.0 + 5.0)) - 0.5) * 0.22;
 		col = mix(vec3(0.115, 0.112, 0.11), vec3(0.205, 0.2, 0.196), swell) * (0.86 + grain * 0.28);
 		col = mix(col, vec3(0.03, 0.028, 0.027), bit * 0.85);
 		ROUGHNESS = 1.0;
@@ -115,6 +132,19 @@ void fragment() {
 		col = mix(vec3(0.105, 0.085, 0.066), vec3(0.15, 0.125, 0.1), fine) * mix(1.0, 0.36, low);
 		ROUGHNESS = mix(0.95, 0.5, rut);
 		a = smoothstep(0.02, 0.5, COLOR.r + (fine - 0.5) * 0.5) * 0.97;
+	} else if (kind == 4) {
+		vec2 q = p * 0.34 + (vec2(tex(p * 0.13), tex(p * 0.13 + 0.5)) - 0.5) * 0.9;
+		float crack = 1.0 - smoothstep(0.0, 0.022, plates(q).x);
+		float hair = (1.0 - smoothstep(0.0, 0.03, plates(q * 2.9 + 3.0).x)) * smoothstep(0.5, 0.68, tex(p * 0.08 + 0.3));
+		float cloud = smoothstep(0.42, 0.72, vn(p * 0.55) * 0.6 + vn(p * 1.7 + 6.0) * 0.4);
+		float bubble = smoothstep(0.82, 0.9, vn(p * 7.0 + 2.0)) * smoothstep(0.5, 0.75, vn(p * 0.8 + 11.0));
+		float rime = 1.0 - smoothstep(0.2, 0.62, COLOR.r + (big - 0.5) * 0.5 + (fine - 0.5) * 0.25);
+		col = mix(vec3(0.05, 0.085, 0.1), vec3(0.17, 0.225, 0.245), cloud);
+		col = mix(col, vec3(0.36, 0.41, 0.43), max(crack * 0.75, max(hair * 0.4, bubble * 0.6)));
+		col = mix(col, vec3(0.4, 0.44, 0.455) * (0.7 + 0.5 * fine), rime * 0.85);
+		g = (vec2(vn(p * 1.3), vn(p.yx * 1.3 + 7.0)) - 0.5) * 0.16 + (vec2(fine, vn(p * 5.1 + 0.4)) - 0.5) * 0.5 * rime;
+		ROUGHNESS = mix(mix(0.14, 0.34, cloud), 0.9, max(rime, crack * 0.6));
+		a = smoothstep(0.03, 0.24, thick) * mix(0.93, 0.8, rime);
 	} else {
 		vec2 u = vec2(cos(deg), sin(deg));
 		float v = dot(p, vec2(-u.y, u.x)) + (tex(p * 0.09) - 0.5) * 0.9;
@@ -128,6 +158,6 @@ void fragment() {
 	}
 	NORMAL = normalize(NORMAL - (VIEW_MATRIX * vec4(g.x, 0.0, g.y, 0.0)).xyz);
 	ALBEDO = col * energy;
-	SPECULAR = 0.3;
+	SPECULAR = kind == 4 ? 0.6 : 0.3;
 	ALPHA = a;
 }

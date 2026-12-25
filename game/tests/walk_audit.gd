@@ -21,6 +21,7 @@ func _initialize() -> void:
 	for id: String in _maps:
 		var w := World.new(d, 7, id)
 		w.auto_on = false
+		w.thr.on = false   # 레벨 문턱이 1레벨 주인공을 밀어내는 것을 막힘으로 세지 않게
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 11
 		var b := w.map.bounds
@@ -50,6 +51,7 @@ func _initialize() -> void:
 				if length > 6.0 * 1.6:
 					continue
 				tries += 1
+				w.player.hp_max = 1e6; w.player.hp = 1e6   # 던전 규칙(규정판·잠식)에 쓰러져 되살아난 것을 막힘으로 세지 않게
 				w.player.place(s)
 				w.player.stop()
 				var c := PlayerCmd.new()

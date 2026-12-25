@@ -204,29 +204,25 @@ static func _print_of(m: MapDef, nav: NavGrid) -> int:
 func _load_baked(m: MapDef, nav: NavGrid) -> Array:
 	if not FileAccess.file_exists(baked_path(m.id)):
 		return []
-	var f := FileAccess.open_compressed(baked_path(m.id), FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
+	var f := FileAccess.open(baked_path(m.id), FileAccess.READ)
 	if f == null or f.get_64() != _print_of(m, nav):
 		return []
 	var origin := Vector2(f.get_float(), f.get_float())
-	var w := f.get_32()
-	var h := f.get_32()
-	var px := f.get_buffer(w * h * 4)
-	if px.size() != w * h * 4:
+	var base := Image.new()
+	if base.load_webp_from_buffer(f.get_buffer(f.get_length() - f.get_position())) != OK:
 		return []
-	var base := Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, px)
+	base.convert(Image.FORMAT_RGBA8)   # 알파가 모두 1이면 WebP가 RGB로 돌려준다
 	return [base, origin, ImageTexture.create_from_image(base)]
 
 
 static func save_baked(m: MapDef, nav: NavGrid, base: Array) -> void:
 	var im: Image = base[0]
 	var at: Vector2 = base[1]
-	var f := FileAccess.open_compressed(baked_path(m.id), FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
+	var f := FileAccess.open(baked_path(m.id), FileAccess.WRITE)
 	f.store_64(_print_of(m, nav))
 	f.store_float(at.x)
 	f.store_float(at.y)
-	f.store_32(im.get_width())
-	f.store_32(im.get_height())
-	f.store_buffer(im.get_data())
+	f.store_buffer(im.save_webp_to_buffer(false))
 	f.close()
 
 
