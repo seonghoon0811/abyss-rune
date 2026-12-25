@@ -55,6 +55,7 @@ var lord: FortLordView                 ## 얼굴 없는 영주 싸움의 물건(
 var eater: EaterView                   ## 수로의 포식자 싸움의 물건(빛 도관 다섯, g1.3.670)
 var priest: PriestView                 ## 교단 사제장 싸움의 물건(성소의 등 넷과 그림자, g1.3.671)
 var carrier: CarryView                 ## 깨어난 거상 마흔하나 싸움의 물건(부품 셋과 쇳물 도랑, g1.3.673)
+var mourner: BargonView               ## 묘지의 군주 싸움의 관 여섯(g1.3.681)
 var mender: IceLordView               ## 얼음 군주 싸움의 바닥(얼음과 금, g1.3.676)
 var gulper: LampEaterView              ## 등불을 삼키는 자 싸움의 물건(큰 등 셋과 게운 등, g1.3.672)
 var plinth: RingKeeperView             ## 기단의 수호자 싸움의 물건(고리 셋·바닥 여섯 칸, g1.3.661)
@@ -736,6 +737,8 @@ func on_events(list: Array[Dictionary]) -> void:
 			carrier.on_event(e)
 		if is_instance_valid(mender):
 			mender.on_event(e)
+		if is_instance_valid(mourner):
+			mourner.on_event(e)
 		if is_instance_valid(rift):
 			rift.on_event(e)
 		if is_instance_valid(predator):
@@ -1719,6 +1722,12 @@ func _render_enemies(alpha: float) -> void:
 				carrier = CarryView.new()
 				add_child(carrier)
 				carrier.setup(v, world, vfx)
+			elif e.kind == "bargon" and e.rank == "boss":
+				if is_instance_valid(mourner):
+					mourner.queue_free()
+				mourner = BargonView.new()
+				add_child(mourner)
+				mourner.setup(v, world, vfx)
 			elif e.kind == "ice_lord" and e.rank == "boss":
 				if is_instance_valid(mender):
 					mender.queue_free()

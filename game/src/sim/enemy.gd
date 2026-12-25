@@ -1823,7 +1823,9 @@ func _tick_away(t: float, dt: float, w: World) -> void:
 				_away_i = i
 				gone = true
 				requests.append({"do": "away", "by": aw["by"]})
-			if t < float(aw["until"]):
+			if aw.get("at") is Vector2:   # 정해진 자리로 돌아온다(다른 관에서 일어나기)
+				pos = aw["at"]
+			elif t < float(aw["until"]):
 				pos = pos.move_toward(w.player.pos, float(aw.get("follow", 6.0)) * dt)
 			elif not w.nav.walkable(pos):
 				var at := w.nav.nearest_walkable(pos, 5.0)

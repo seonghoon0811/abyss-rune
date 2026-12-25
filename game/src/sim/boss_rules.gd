@@ -116,6 +116,21 @@ var rim := 0.0                       ## 아직 디딜 수 있는 얼음의 반�
 var mending := false
 var _crack_cd := 0.0
 var _cold_t := 0.0
+## 묘지의 군주(cfg.coffins): 관 여섯. 열린 관 곁에 time초 머물면 뚜껑이 밀려 닫힌다(least개는 늘 열려 있다).
+##  닫힌 신하의 이름은 「이름 부르기」에서 빠지고(떨어지는 돌이 하나 준다), 그 관의 뚜껑도 더는 넘어오지 않는다.
+##  왕은 하던 공격을 마친 뒤 닫힌 관을 돌아보고 고개를 숙인다(gaze초 동안 hurt배로 맞는다). 셋째 단계에 닫힌 관 back개가 다시 열린다.
+var coffins: Array[Vector2] = []
+var coffin_open: Array[bool] = []
+var shut_n := 0                      ## 이 싸움에서 닫은 횟수
+var bed := -1                        ## 왕이 누운(곧 일어날) 관
+var _rung := false                   ## 셋째 단계에 관이 다시 열렸나(한 번뿐)
+var king_shut := false               ## 끝난 뒤 왕의 관을 닫아 주었나
+var _gaze := -1                      ## 돌아볼 관
+var _gaze_at := Vector2.ZERO
+var _bury_t := 0.0
+var _shut_i := -1
+var _shut_t := 0.0
+const COFFINS := 6
 var _w: World
 var _said_phase := 1
 var _done := false
@@ -158,6 +173,9 @@ func load_map(w: World) -> void:
 	altar.clear()
 	for i in ALTARS:
 		w.nav.set_gate("altar_%d" % i, _leaf_shape(Vector2.ZERO), false)
+	coffins.clear()
+	for i in COFFINS:
+		w.nav.set_gate("coffin_%d" % i, _leaf_shape(Vector2.ZERO), false)
 	_reset()
 	for e: Enemy in w.enemies.duplicate():
 		post_crew(e)
@@ -219,6 +237,8 @@ func post_crew(e: Enemy) -> void:
 		_set_ice(e, rules["crack"])
 	if rules.has("carry"):
 		_set_floor(e, rules["carry"])
+	if rules.has("coffins"):
+		_set_coffins(e, rules["coffins"])
 	if rules.has("bait"):
 		_set_altar(e, rules["bait"], int(rules["bait"]["lamps"]), false)
 	if c.is_empty():
@@ -436,7 +456,7 @@ func _tick_rounds(c: Dictionary, dt: float) -> void:
 
 ## 한가운데로 간다. 돌려줌 = 지금 시작할 기술(빈 사전 = 걸어가는 중).
 func go_hub(e: Enemy, m: Dictionary) -> Dictionary:
-	if not cfg.has("plinth") and not cfg.has("loads") and not cfg.has("crack"):
+	if not cfg.has("plinth") and not cfg.has("loads") and not cfg.has("crack") and not cfg.has("coffins"):
 		return m
 	if hub == Vector2.INF:
 		hub = e.home
@@ -980,6 +1000,123 @@ func _stakes(e: Enemy, m: Dictionary) -> Dictionary:
 	return out
 
 
+# ------------------------------------------------------------------ 관 여섯
+
+func _set_coffins(e: Enemy, c: Dictionary) -> void:
+	hub = e.home
+	coffins.clear()
+	coffin_open.clear()
+	shut_n = 0
+	bed = -1
+	king_shut = false
+	_rung = false
+	_gaze = -1
+	_bury_t = 0.0
+	_shut_i = -1
+	for i in COFFINS:
+		var d := Vector2.from_angle(TAU * (i + 0.5) / COFFINS)
+		var at := hub + d * float(c["at"])
+		coffins.append(at)
+		coffin_open.append(true)
+		var a := d * float(c["l"]) * 0.5
+		var b := d.orthogonal() * float(c["w"]) * 0.5
+		_w.nav.set_gate("coffin_%d" % i, MapShape.make_poly(PackedVector2Array([at - a - b, at + a - b, at + a + b, at - a + b]), "coffin", 1.1), true)
+	_w.events.push(&"graves_set", {"id": e.id})
+
+
+func _coffin_near(p: Vector2, open: bool) -> int:
+	var best := -1
+	for i in coffins.size():
+		if coffin_open[i] == open and (best < 0 or p.distance_squared_to(coffins[i]) < p.distance_squared_to(coffins[best])):
+			best = i
+	return best
+
+
+func _tick_coffins(c: Dictionary, dt: float) -> void:
+	boss.shell_k = float(c["hurt"]) if boss.state == Enemy.State.GROGGY and boss.daze_why == "mourn" else 1.0
+	if boss.state == Enemy.State.GROGGY and boss.daze_why == "mourn":
+		boss.facing = rotate_toward(boss.facing, (_gaze_at - boss.pos).angle(), 5.0 * dt)
+	elif _gaze >= 0 and boss.state == Enemy.State.CHASE:   # 하던 공격은 마치고 나서 돌아본다
+		_gaze_at = coffins[_gaze]
+		_gaze = -1
+		boss.daze("mourn", float(c["gaze"]))
+	if boss.state != Enemy.State.MOVE:
+		bed = -1
+	var by := -1
+	if _w.player.alive and coffin_open.count(true) > int(c["least"]):
+		var i := _coffin_near(_w.player.pos, true)
+		if i >= 0 and i != bed and _w.player.pos.distance_to(coffins[i]) < float(c["reach"]):
+			by = i
+	if by != _shut_i:
+		_shut_i = by
+		_shut_t = 0.0
+		_w.events.push(&"grave_push", {"i": by, "time": float(c["time"])})
+	if by < 0:
+		return
+	_shut_t += dt
+	if _shut_t >= float(c["time"]):
+		_shut_i = -1
+		shut_n += 1
+		coffin_open[by] = false
+		_gaze = by
+		_w.events.push(&"grave_shut", {"id": boss.id, "i": by, "pos": coffins[by], "n": coffin_open.count(false)})
+
+
+## 끝난 뒤: 왕이 제 관에 누우면, 곁에 선 사람이 뚜껑을 밀어 닫아 준다.
+func _tick_burial(c: Dictionary, dt: float) -> void:
+	if king_shut or boss.dead_t < 2.5:
+		return
+	_shut_t = _shut_t + dt if _w.player.alive and _w.player.pos.distance_to(boss.pos) < float(c["reach"]) + 1.6 else 0.0
+	_bury_t += dt   # 다 누울 때까지 기다린다
+	if _shut_t >= float(c["time"]) and _bury_t >= float(c["bury"]):
+		king_shut = true
+		_w.events.push(&"king_shut", {"id": boss.id, "pos": boss.pos})
+
+
+## 관을 쓰는 기술. names = 열린 관만큼 돌이 떨어진다 · lids = 열린 관마다 뚜껑이 안쪽으로 넘어진다 · rise = 누웠다가 다른 관 곁에서 일어난다 · last = 닫힌 관이 다시 열린다.
+func _coffin_move(e: Enemy, m: Dictionary) -> Dictionary:
+	var c: Dictionary = cfg["coffins"]
+	var out := m.duplicate(true)
+	var strikes: Array = out["strikes"]
+	match str(m["coffin"]):
+		"names":
+			var left := coffin_open.count(true)
+			out["strikes"] = strikes.filter(func(st: Dictionary) -> bool: return str(st.get("tag", "")) != "name" or strikes.find(st) < left)
+		"lids":
+			var ld: Dictionary = m["lid"]
+			var from := _coffin_near(_w.player.pos, true)
+			var falls := {}   # 관 번호 → 뚜껑이 바닥에 닿는 초
+			for k in COFFINS:   # 사람에게서 가까운 관부터 하나 건너 하나씩
+				var i := (from + k * 2 + (1 if k >= 3 else 0)) % COFFINS
+				if coffin_open[i]:
+					falls[i] = (float(ld["t"]) + float(ld["each"]) * k) * e.tempo
+					strikes.append({"t": float(ld["t"]) + float(ld["each"]) * k, "lead": float(ld["lead"]), "shape": "line", "length": float(ld["length"]), "width": float(ld["width"]),
+						"hub": coffins[i], "deg": rad_to_deg((hub - coffins[i]).angle()), "dmg": float(ld["dmg"]), "fx": "slam", "tag": "lid%d" % i})
+			_w.events.push(&"grave_lids", {"id": e.id, "falls": falls})
+		"rise":
+			var pick: Array[int] = []
+			for i in COFFINS:
+				if coffin_open[i] and coffins[i].distance_to(e.pos) > 5.0:
+					pick.append(i)
+			bed = pick[_w.rng.range_i(0, pick.size() - 1)] if not pick.is_empty() else _coffin_near(e.pos, true)
+			var into := (hub - coffins[bed]).normalized()
+			(out["away"] as Array)[0]["at"] = coffins[bed] + into * float(c["step_out"])
+			_w.events.push(&"grave_bed", {"id": e.id, "i": bed, "pos": coffins[bed], "t": float(((m["away"] as Array)[0]["in"] as Array)[0]) * e.tempo})
+	if m.has("reopen"):
+		var n := int(m["reopen"]) if not _rung else 0
+		_rung = true
+		for i in COFFINS:
+			if n > 0 and not coffin_open[i]:
+				n -= 1
+				coffin_open[i] = true
+				_w.events.push(&"grave_open", {"id": e.id, "i": i, "pos": coffins[i]})
+	if m.has("hub"):
+		for st: Dictionary in strikes:
+			if st.has("hub"):
+				st["hub"] = hub
+	return out
+
+
 # ------------------------------------------------------------------ 빛 도관 다섯
 
 func _set_pipes(e: Enemy, c: Dictionary) -> void:
@@ -1135,6 +1272,8 @@ func tick(dt: float) -> void:
 				_set_lamp_of(i, true, "free")
 			_w.events.push(&"arena_done", {"id": boss.id})
 			_say("death")
+		if cfg.has("coffins"):
+			_tick_burial(cfg["coffins"], dt)
 		return
 	if boss.state == Enemy.State.IDLE or boss.state == Enemy.State.RETURN:
 		if fight_t > 0.0 and boss.state == Enemy.State.IDLE and boss.hp >= boss.hp_max:   # 생명을 다 되찾아야 처음부터(g1.3.311)
@@ -1176,6 +1315,8 @@ func tick(dt: float) -> void:
 		_tick_carry(cfg["carry"], dt)
 	if cfg.has("crack"):
 		_tick_crack(cfg["crack"], dt)
+	if cfg.has("coffins"):
+		_tick_coffins(cfg["coffins"], dt)
 
 
 ## 목소리: 사람을 가운데 두고 n쪽에서 부르고, 남은 한쪽을 quiet로 정한다. 솟을 수 있는 바닥이 있는 방향만 고른다.
@@ -1269,7 +1410,7 @@ func _say(when: String) -> void:
 func shape_move(e: Enemy, m: Dictionary) -> Dictionary:
 	if str(m.get("volley", "")) != "":
 		return _volley(e, m)
-	if m.has("hub") and hub != Vector2.INF and (cfg.has("plinth") or cfg.has("crack")):
+	if m.has("hub") and not m.has("coffin") and hub != Vector2.INF and (cfg.has("plinth") or cfg.has("crack") or cfg.has("coffins")):
 		if m.has("panels"):
 			return _panels(e, m)
 		var h := m.duplicate(true)
@@ -1283,6 +1424,8 @@ func shape_move(e: Enemy, m: Dictionary) -> Dictionary:
 		return _leak(m)
 	if cfg.has("pipes") and e == boss:
 		return _gulped(e, m)
+	if m.has("coffin") and cfg.has("coffins"):
+		return _coffin_move(e, m)
 	if m.has("stakes"):
 		return _stakes(e, m)
 	if m.has("cages"):

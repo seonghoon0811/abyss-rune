@@ -24,6 +24,7 @@ const LOOK := {
 	"fort_lord": {"col": Color(0.62, 1.0, 0.80), "core": ["Head", 0.16, 0.05], "limbs": [["lowerarm_r", "hand_r", 0.3, Vector3(0.0, 0.0, 1.5)]]},
 	"aque_eater": {"col": CharacterModel.GULP, "core": ["jaw", 0.35, 0.05], "limbs": [["fore_l", "hand_l", 0.3], ["fore_r", "hand_r", 0.3], ["tail_6", "tail_7", 0.4]]},
 	"shrine_priest": {"col": Color(0.42, 0.38, 0.80), "core": ["spine_03", 0.3, 0.05], "limbs": [["lowerarm_r", "hand_r", 0.3, Vector3(0.0, 0.0, 1.5)]]},
+	"bargon": {"col": Color(0.72, 1.0, 0.74), "core": ["Head", 0.15, -0.04], "limbs": [["lowerarm_r", "hand_r", 0.24], ["lowerarm_l", "hand_l", 0.24]]},
 	"ice_lord": {"col": Color(0.62, 0.86, 1.0), "core": ["Head", 0.16, -0.06], "limbs": [["lowerarm_l", "hand_l", 0.28], ["lowerarm_r", "hand_r", 0.28]]},
 	"colossus_41": {"col": CharacterModel.CORE, "core": ["chest", 0.7, 0.5], "limbs": [["fore_l", "hand_l", 0.9], ["fore_r", "hand_r", 0.9]]},
 	"lamp_eater": {"col": CharacterModel.WICK, "core": ["jaw", 0.35, 0.0], "limbs": [["fore_l", "hand_l", 0.4], ["fore_r", "hand_r", 0.4], ["neck_4", "jaw", 0.8]]},

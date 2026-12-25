@@ -3631,5 +3631,122 @@
    "dur": 81.0811,
    "url": "https://cdn.freesound.org/previews/486/486596_16058-hq.ogg"
   }
+ ],
+ "tomb_lid": [
+  {
+   "id": 457529,
+   "user": "Breviceps",
+   "title": "Opening the sarcophagus",
+   "dur": 7.02859,
+   "url": "https://cdn.freesound.org/previews/457/457529_9159316-hq.ogg"
+  },
+  {
+   "id": 578491,
+   "user": "PostProdDog",
+   "title": "Heavy stone door opens 2",
+   "dur": 14.3815,
+   "url": "https://cdn.freesound.org/previews/578/578491_6911631-hq.ogg"
+  },
+  {
+   "id": 558254,
+   "user": "msavioti",
+   "title": "Heavy Stone Push",
+   "dur": 1.13385,
+   "url": "https://cdn.freesound.org/previews/558/558254_10531612-hq.ogg"
+  },
+  {
+   "id": 558216,
+   "user": "msavioti",
+   "title": "Stone Push",
+   "dur": 1.91755,
+   "url": "https://cdn.freesound.org/previews/558/558216_10531612-hq.ogg"
+  },
+  {
+   "id": 424169,
+   "user": "Rooms_Boxes",
+   "title": "stone_sliding.wav",
+   "dur": 69.055,
+   "url": "https://cdn.freesound.org/previews/424/424169_7690541-hq.ogg"
+  }
+ ],
+ "tomb_dirt": [
+  {
+   "id": 415303,
+   "user": "Yin_Yang_Jake007",
+   "title": "Shovelling Dirt.mp3",
+   "dur": 13.6642,
+   "url": "https://cdn.freesound.org/previews/415/415303_7919598-hq.ogg"
+  },
+  {
+   "id": 353907,
+   "user": "dr19",
+   "title": "Shovel_dirt.wav",
+   "dur": 9.05342,
+   "url": "https://cdn.freesound.org/previews/353/353907_5984825-hq.ogg"
+  },
+  {
+   "id": 503672,
+   "user": "RavenWolfProds",
+   "title": "Shovel in dirt",
+   "dur": 10.7849,
+   "url": "https://cdn.freesound.org/previews/503/503672_9619518-hq.ogg"
+  }
+ ],
+ "tomb_bones": [
+  {
+   "id": 144015,
+   "user": "satanicupsman",
+   "title": "bone_flesh crush/ punch",
+   "dur": 9.86975,
+   "url": "https://cdn.freesound.org/previews/144/144015_1474788-hq.ogg"
+  },
+  {
+   "id": 202091,
+   "user": "spookymodem",
+   "title": "Falling Bones.wav",
+   "dur": 2.87937,
+   "url": "https://cdn.freesound.org/previews/202/202091_3756348-hq.ogg"
+  },
+  {
+   "id": 176745,
+   "user": "carlito62",
+   "title": "Bone crushneck twist.wav",
+   "dur": 6.5,
+   "url": "https://cdn.freesound.org/previews/176/176745_2295143-hq.ogg"
+  }
+ ],
+ "tomb_chain": [
+  {
+   "id": 663921,
+   "user": "smjosephrn",
+   "title": "chains dragging and dropping.m4a",
+   "dur": 25.792,
+   "url": "https://cdn.freesound.org/previews/663/663921_710743-hq.ogg"
+  }
+ ],
+ "tomb_bell": [
+  {
+   "id": 62964,
+   "user": "LadyCailin",
+   "title": "Deep Bell.wav",
+   "dur": 19.0694,
+   "url": "https://cdn.freesound.org/previews/62/62964_603783-hq.ogg"
+  }
+ ],
+ "vo_bargon": [
+  {
+   "id": 642949,
+   "user": "Kneeling",
+   "title": "coffin3.ogg",
+   "dur": 6.42392,
+   "url": "https://cdn.freesound.org/previews/642/642949_7811934-hq.ogg"
+  },
+  {
+   "id": 480756,
+   "user": "craigsmith",
+   "title": "R07-45-Low Murmurs.wav",
+   "dur": 22.7175,
+   "url": "https://cdn.freesound.org/previews/480/480756_2524442-hq.ogg"
+  }
  ]
 }

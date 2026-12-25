@@ -160,6 +160,13 @@ QUERIES: dict[str, tuple[list[str], int, float, float]] = {
     "rime_water": (["splash water small"], 2, 2.0, 20),
     "rime_drip": (["water drip cave"], 2, 30.0, 50),
     "vo_rime": (["monster breath low"], 3, 4.0, 90),
+    # g1.3.681 묘지의 군주 바르곤: 밀리는 돌뚜껑, 삽으로 뜨는 흙, 마른 뼈, 끌리는 사슬, 낮은 종, 웅얼거리는 목소리
+    "tomb_lid": (["stone sarcophagus", "stone lid", "rock drag concrete"], 5, 70.0, 20),
+    "tomb_dirt": (["gravel shovel dirt", "shovel dirt"], 3, 14.0, 20),
+    "tomb_bones": (["bones"], 3, 10.0, 20),
+    "tomb_chain": (["chain drag heavy"], 1, 30.0, 20),
+    "tomb_bell": (["church bell low"], 1, 20.0, 20),
+    "vo_bargon": (["zombie groan old", "low whisper"], 2, 23.0, 20),
 }
 
 

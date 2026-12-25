@@ -373,6 +373,19 @@ func _meshes(what: String) -> Array[Mesh]:
 			lump.free()
 			_gk[what] = one
 		return _gk[what]
+	if what == "bg_name":   # 바르곤의 이름돌: 이름만 옅게 비친다
+		if not _gk.has(what):
+			var slab := (load("res://assets/env/bg_name.glb") as PackedScene).instantiate()
+			var cut: Array[Mesh] = [(slab.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh.duplicate() as Mesh]
+			var stone := CharacterModel.fixture_mat().duplicate() as StandardMaterial3D
+			stone.emission_enabled = true   # 등불보다 높이 떠 있는 동안 새까맣게 보이지 않게
+			stone.emission = Color(0.085, 0.10, 0.08)
+			for k in cut[0].get_surface_count():
+				var tag := cut[0].surface_get_material(k).resource_name
+				cut[0].surface_set_material(k, CharacterModel.groove_mat(tag) if tag.begins_with("foe_glow") else stone)
+			slab.free()
+			_gk[what] = cut
+		return _gk[what]
 	if what in ["le_cage", "cp_ingot", "cp_melt"]:   # 등불을 삼키는 자가 게워 던지는 등 · 깨어난 거상이 던지는 쇳덩이와 쇳물
 		if not _gk.has(what):
 			var got: Array[Mesh] = []

@@ -117,6 +117,7 @@ const NPC_BODIES := {
 	"foe_seven": preload("res://assets/characters/foe_seven.glb"),
 	"foe_colossus": preload("res://assets/characters/foe_colossus.glb"),
 	"foe_fort_lord": preload("res://assets/characters/foe_fort_lord.glb"),   # 얼굴 없는 영주(g1.3.669, tools/assets/fort_lord.py)
+	"foe_bargon": preload("res://assets/characters/foe_bargon.glb"),   # 묘지의 군주 바르곤(g1.3.681, tools/assets/bargon.py)
 	"foe_ice_lord": preload("res://assets/characters/foe_ice_lord.glb"),   # 저수조의 얼음 군주(g1.3.674, tools/assets/ice_lord.py)
 	"foe_shrine_priest": preload("res://assets/characters/foe_shrine_priest.glb"),   # 교단 사제장(g1.3.671, tools/assets/shrine_priest.py)
 	"foe_ring_keeper": preload("res://assets/characters/foe_ring_keeper.glb"),   # 기단의 수호자(g1.3.661, tools/assets/ring_keeper.py)
@@ -145,7 +146,7 @@ const KIND_MOVES := {
 	"lamp_staff": {"idle": "l_idle", "walk": "l_walk", "run": "l_run"},
 }
 ## 살·천·쇠를 새로 빚은 사람 뼈대 보스(g1.3.474, tools/assets/giant_body.py): 색은 정점 색에 있다
-const GIANT_BODIES := ["foe_lampkeeper", "foe_gatekeeper", "foe_morc", "foe_colossus", "foe_ring_keeper", "foe_fort_lord", "foe_shrine_priest", "foe_ice_lord", "foe_gatebearer",
+const GIANT_BODIES := ["foe_lampkeeper", "foe_gatekeeper", "foe_morc", "foe_colossus", "foe_ring_keeper", "foe_fort_lord", "foe_shrine_priest", "foe_ice_lord", "foe_bargon", "foe_gatebearer",
 	"raider_mh", "slaver_mh", "foe_xbow", "foe_priest", "foe_sentinel", "foe_seven",
 	"foe_garrison_husk", "foe_garrison_archer", "foe_faceless_shield", "foe_lamp_husk", "foe_berhan", "foe_sien"]
 const RIM_SHADER: Shader = preload("res://src/view/shaders/rim.gdshader")
@@ -512,7 +513,7 @@ func _tune_creature_mats() -> void:
 				mi.set_surface_override_material(i, core_mat())
 			elif nm in ["eater_hide", "eater_fin", "beast_hide", "beast_tuft", "beast_chitin", "boss_skin"]:
 				mi.set_surface_override_material(i, hide_mat(nm))
-			elif nm in ["boss_cloth", "boss_iron", "boss_stone", "boss_marble"]:
+			elif nm in ["boss_cloth", "boss_iron", "boss_stone", "boss_marble", "boss_tablet"]:
 				mi.set_surface_override_material(i, hide_mat(nm))
 			elif PART_MATS.has(nm):
 				mi.set_surface_override_material(i, _part_mat(nm))
@@ -541,6 +542,7 @@ const HIDE_LOOKS := {
 	"boss_cloth": {"tone": 0.86, "nor": "coat", "depth": 0.9, "rough": 0.94, "spec": 0.15, "rim": 0.08, "keep": 0.62, "stain": 0.60},
 	"boss_iron": {"tone": 0.85, "nor": "iron", "depth": 0.7, "rough": 0.46, "spec": 0.5, "rim": 0.0, "metal": 0.7, "keep": 0.60, "stain": 0.55, "rust": true},
 	"boss_marble": {"tone": 1.55, "nor": "rock", "depth": 0.7, "rough": 0.66, "spec": 0.4, "rim": 0.0, "keep": 0.45, "stain": 0.30, "cracks": 0.6},   # 볕을 못 본 흰 돌(기단의 수호자)
+	"boss_tablet": {"tone": 0.82, "nor": "rock", "depth": 0.45, "rough": 0.70, "spec": 0.4, "rim": 0.0, "keep": 0.80, "stain": 0.16, "cracks": 0.35},   # 손때 묻은 이름돌(바르곤, g1.3.681): 얼룩을 줄여 한 장씩 읽히게
 	"boss_stone": {"tone": 1.00, "nor": "rock", "depth": 1.1, "rough": 0.82, "spec": 0.3, "rim": 0.0, "keep": 0.60, "stain": 0.50, "cracks": 1.0},   # 다듬은 고대 돌
 }
 const HIDE_NOR := {"coat": "res://assets/characters/textures/camp_coat_nor.jpg", "iron": "res://assets/characters/textures/hero_mh_iron_nor.jpg",
@@ -561,6 +563,9 @@ static func hide_mat(nm: String) -> ShaderMaterial:
 		if nm == "boss_stone":   # 바위 사진이 누렇고 어두워 그만큼 들어 올린다
 			tone = Vector4(k * 1.15, k * 1.4, k * 1.75, 1.0)
 			m.set_shader_parameter(&"albedo_tex", load("res://assets/textures/cliff_rock_diff.jpg"))
+		elif nm == "boss_tablet":
+			m.set_shader_parameter(&"albedo_tex", load("res://assets/textures/lime_plaster_diff.jpg"))
+			m.set_shader_parameter(&"stain", Color(0.10, 0.13, 0.09))
 		elif nm == "boss_marble":
 			tone = Vector4(k * 0.98, k, k * 1.06, 1.0)
 			m.set_shader_parameter(&"albedo_tex", load("res://assets/textures/lime_plaster_diff.jpg"))
@@ -832,6 +837,7 @@ static var _rime: ShaderMaterial
 static var _core: ShaderMaterial
 const WICK := Color(1.0, 0.60, 0.28)      ## 등불을 삼키는 자의 목에서 타는 등불들
 const JADE := Color(0.50, 1.0, 0.74)   ## 얼굴 없는 영주의 짐표와 창, 봉해 둔 짐에서 새는 빛
+const GRAVE := Color(0.72, 1.0, 0.74)         ## 바르곤의 이름돌(g1.3.681)
 
 
 ## 홈 속에서 타는 룬의 빛(g1.3.561). 둘째 UV에 면의 크기를 담아 구운 메시(tools/assets/stone_giant.py)에만 쓴다.
@@ -860,6 +866,10 @@ static func groove_mat(nm: String) -> ShaderMaterial:
 			m.set_shader_parameter(&"hot", Color(1.0, 0.93, 0.80))
 			m.set_shader_parameter(&"warm", Color(0.50, 0.36, 0.20))
 			m.set_shader_parameter(&"power", 0.0)
+		elif nm.begins_with("foe_glow_bargon"):   # 이름돌에 새긴 획: 풀빛 도는 흰 무덤 빛
+			m.set_shader_parameter(&"hot", GRAVE.lerp(Color.WHITE, 0.3) if nm.ends_with("eye") else GRAVE)
+			m.set_shader_parameter(&"warm", GRAVE * GRAVE * 0.40)
+			m.set_shader_parameter(&"power", 1.9)   # 획이 가늘어 게임 거리에서 점선처럼 끊겨 보였다
 		elif nm.begins_with("foe_glow_lord"):
 			m.set_shader_parameter(&"hot", JADE.lerp(Color.WHITE, 0.35) if nm.ends_with("eye") else JADE)
 			m.set_shader_parameter(&"warm", JADE * JADE * 0.45)

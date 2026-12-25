@@ -4,7 +4,7 @@ extends TestCase
 
 const MAP := "dungeon_01_f2"
 const OWN := {"monastery_01": "lampkeeper", "dungeon_01": "gatekeeper", "dungeon_02": "morc", "dungeon_03": "colossus", "rift_01": "rift_mother", "rift_02": "crystal_predator",
-	"cathedral_04": "cathedral_guardian", "fort_01": "fort_lord", "aqueduct_01": "aque_eater", "shrine_02": "shrine_priest", "glim_02": "lamp_eater", "foundry_01": "colossus_41", "cistern_01": "ice_lord"}   ## 전용 동작을 다 갖춘 보스
+	"cathedral_04": "cathedral_guardian", "fort_01": "fort_lord", "aqueduct_01": "aque_eater", "shrine_02": "shrine_priest", "glim_02": "lamp_eater", "foundry_01": "colossus_41", "cistern_01": "ice_lord", "tomb_01": "bargon"}   ## 전용 동작을 다 갖춘 보스
 
 
 func _world() -> World:
@@ -648,6 +648,79 @@ func test_colossus_41_holds_parts_and_sets_in_melt() -> void:
 	for k in int(float(c["cool"]) * 30.0) + 5:
 		r._tick_carry(c, 1.0 / 30.0)
 	near(r.pool_wait[1], 0.0, 0.001, "식은 도랑은 다시 찬다")
+
+
+func test_bargon_mourns_each_coffin_you_shut() -> void:
+	var w := World.new(default_data(), 7, "field_01")
+	w.spawn_enabled = false
+	w.auto_on = false
+	var p := w.player
+	p.place(Vector2(88, -72))
+	p.hp_max = 1e6
+	p.hp = 1e6
+	var bb := w.data.section("boss")
+	var e := w.add_enemy("bargon", Vector2(88, -76))
+	e.apply_rank("boss", w.data.section("spawn"), "시험")
+	var bc: Dictionary = (bb["boss_cfg"] as Dictionary).duplicate()
+	bc["seq"] = bb["seqs"][e.kind]
+	bc["manner"] = bb["manners"][e.kind]
+	e.set_moves(bb["moves"], bb["kits_by_map"]["tomb_01"], bc)
+	e.wake()
+	e.manner.rouse = 0.0
+	w.step(PlayerCmd.new())
+	w.step(PlayerCmd.new())
+	var r := w.rules
+	r.post_crew(e)
+	var c: Dictionary = r.cfg["coffins"]
+	var ticks := int(float(c["time"]) * 30.0) + 2
+	eq(r.coffins.size(), BossRules.COFFINS, "관이 여섯이다")
+	var names := func() -> int:
+		return (r.shape_move(e, e._move_def("bg_names"))["strikes"] as Array).size()
+	eq(names.call(), 6, "처음에는 이름 여섯을 부른다")
+	eq((r.shape_move(e, e._move_def("bg_lids"))["strikes"] as Array).size(), 6, "열린 관마다 뚜껑이 넘어온다")
+	e.state = Enemy.State.MOVE
+	e.move = e._move_def("bg_cut")
+	p.place(r.hub)
+	for k in ticks:
+		r._tick_coffins(c, 1.0 / 30.0)
+	eq(r.shut_n, 0, "멀리 있으면 아무 관도 닫히지 않는다")
+	p.place(r.coffins[0] + (r.hub - r.coffins[0]).normalized() * 2.0)
+	for k in ticks:
+		r._tick_coffins(c, 1.0 / 30.0)
+	eq(r.shut_n, 1, "곁에 머물면 뚜껑이 닫힌다")
+	check(not r.coffin_open[0] and e.state == Enemy.State.MOVE, "하던 공격은 마저 한다")
+	e.state = Enemy.State.CHASE
+	p.place(r.hub)
+	r._tick_coffins(c, 1.0 / 30.0)
+	check(e.state == Enemy.State.GROGGY and e.daze_why == "mourn", "공격을 마치면 닫힌 관을 돌아본다")
+	r._tick_coffins(c, 1.0 / 30.0)
+	near(e.shell_k, float(c["hurt"]), 0.001, "돌아보는 동안 더 아프게 맞는다")
+	e.state = Enemy.State.CHASE
+	r._tick_coffins(c, 1.0 / 30.0)
+	eq(e.state, Enemy.State.CHASE, "한 관은 한 번만 돌아본다")
+	eq(names.call(), 5, "닫힌 신하의 이름은 불리지 않는다")
+	for st: Dictionary in r.shape_move(e, e._move_def("bg_lids"))["strikes"]:
+		check(str(st["tag"]) != "lid0", "닫힌 관의 뚜껑은 넘어오지 않는다")
+	for i in range(1, 6):
+		e.state = Enemy.State.CHASE
+		p.place(r.coffins[i])
+		for k in ticks:
+			r._tick_coffins(c, 1.0 / 30.0)
+	eq(r.coffin_open.count(true), int(c["least"]), "관 둘은 늘 열려 있다")
+	e.pos = r.hub
+	var up: Dictionary = r.shape_move(e, e._move_def("bg_rest"))
+	check(r.coffin_open[r.bed], "왕은 열린 관에 눕는다")
+	check(((up["away"] as Array)[0]["at"] as Vector2).distance_to(r.coffins[r.bed]) < 3.0, "그 관 곁에서 일어난다")
+	r.shape_move(e, e._move_def("bg_last"))
+	eq(r.coffin_open.count(true), int(c["least"]) + 2, "마지막 이름을 부르면 관 둘이 다시 열린다")
+	r.shape_move(e, e._move_def("bg_last"))
+	eq(r.coffin_open.count(true), int(c["least"]) + 2, "다시 열리는 것은 한 번뿐이다")
+	e.state = Enemy.State.DEAD
+	e.dead_t = 2.9
+	p.place(e.pos + Vector2(1.5, 0.0))
+	for k in int(float(c["bury"]) * 30.0) + 5:
+		r._tick_burial(c, 1.0 / 30.0)
+	check(r.king_shut, "끝난 뒤 곁에 서면 왕의 관을 닫아 준다")
 
 
 func test_ice_lord_leaves_the_fight_to_mend_the_crack() -> void:

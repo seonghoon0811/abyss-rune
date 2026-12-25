@@ -910,13 +910,14 @@ func _drive_death(entered: bool, delta: float) -> void:
 		_dead_t = minf(_dead_t, FREEZE_AT - 0.01)
 		return
 	if enemy.grand():   # 문을 밀어 올린 채 돌로 굳는다 — 부서지지 않고 그 팔 밑으로 지나가게 남는다
-		if _dead_t >= 3.0 and not _petrified:
+		var still := float(enemy.manner.cfg.get("still", 3.0))   # 끝 동작을 다 마치고 굳는 때
+		if _dead_t >= still and not _petrified:
 			_petrified = true
 			model.anim.pause()
 			model.petrify(global_position.y - 0.1, global_position.y + enemy.height * scale_k * 0.95)
 			_fx.ash_burst(global_position, enemy.height, scale_k * 0.5)
 		if _petrified:
-			model.crumble(0.0, 1.0 - smoothstep(3.0, 4.6, _dead_t))
+			model.crumble(0.0, 1.0 - smoothstep(still, still + 1.6, _dead_t))
 		return
 	if model.heart != null and _dead_t >= FREEZE_AT * 0.6:
 		model.heart.drop(self, global_position.y)
