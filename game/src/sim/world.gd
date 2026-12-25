@@ -1906,6 +1906,8 @@ func level_enemy(e: Enemy, far: float) -> void:
 	var hp_k := pow(hp_lv, float(lv - 1))
 	if e.rank == "named":   # 첫 네임드는 짧게(1레벨 early_named배 → early_hurt_until 레벨에 1배, g1.3.221)
 		hp_k *= lerpf(float(g.get("early_named", 1.0)), 1.0, clampf(float(lv - 1) / maxf(float(g.get("early_hurt_until", 1)) - 1.0, 1.0), 0.0, 1.0))
+	elif e.rank == "elite":   # 초반 정예도 짧게(1레벨 early_elite배 → early_hurt_until 레벨에 1배)
+		hp_k *= lerpf(float(g.get("early_elite", 1.0)), 1.0, clampf(float(lv - 1) / maxf(float(g.get("early_hurt_until", 1)) - 1.0, 1.0), 0.0, 1.0))
 	var dmg_k := pow(float(g.get("enemy_dmg_lv", 1.065)), float(lv - 1))
 	if e.rank == "boss":
 		dmg_k *= Enemy.boss_early(lv, data.section("spawn"))
