@@ -16,11 +16,11 @@ from named_kit import A, V, _beam, _rot, _scrap, _T
 def nm_t_saltpost(s):
     """땅에서 밀려 올라온 소금 결정: 모난 기둥 여럿이 한 뿌리에서 벌어지고, 밑동에 흙덩이가 딸려 나왔다."""
     bm = bmesh.new(); rng = random.Random(s)
-    _put(bm, _rot('Z', 12), lambda: _beam(bm, (0, 0, -.3), (.05, .03, 2.05), .46, .42, A.WX))
-    _put(bm, _T(.05, .03, 2.0) @ _rot('Z', 40) @ _rot('X', 14), lambda: _beam(bm, (0, 0, -.1), (0, 0, .22), .30, .28, A.WA))
+    _put(bm, _rot('Z', 12), lambda: _beam(bm, (0, 0, -.3), (.05, .03, 2.05), .46, .42, A.AL))
+    _put(bm, _T(.05, .03, 2.0) @ _rot('Z', 40) @ _rot('X', 14), lambda: _beam(bm, (0, 0, -.1), (0, 0, .22), .30, .28, A.AL))
     for k in range(7):
         a = math.tau * k / 7 + rng.uniform(-.25, .25); h = rng.uniform(.7, 1.45); r = rng.uniform(.20, .32); w = rng.uniform(.18, .30)
-        _beam(bm, (math.cos(a) * r, math.sin(a) * r, -.25), (math.cos(a) * (r + h * .30), math.sin(a) * (r + h * .30), h), w, w * rng.uniform(.75, 1.0), A.WX if k % 3 else A.WA)
+        _beam(bm, (math.cos(a) * r, math.sin(a) * r, -.25), (math.cos(a) * (r + h * .30), math.sin(a) * (r + h * .30), h), w, w * rng.uniform(.75, 1.0), A.AL if k % 3 else A.RS)
     for k in range(9):
         a = math.tau * k / 9 + rng.uniform(-.2, .2); r = rng.uniform(.34, .5)
         A.K2._rock(bm, rng, V(math.cos(a) * r, math.sin(a) * r, .02), V(rng.uniform(.14, .26), rng.uniform(.12, .22), rng.uniform(.10, .2)), A.RS)

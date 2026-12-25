@@ -86,8 +86,8 @@ SPEC = {
                      "fur": ((0.02, 0.02, 0.02), (0.13, 0.12, 0.115)), "tufts": (150, 0.09), "mane": 0.0, "crack": (0.62, 0.16, 0.03), "tris": 7600},
     # 소금에 전 이마: 이마와 등에 소금 덩이가 층층이 굳은 흰 짐승
     "beast_salt": {"ribs": (1.2, 1.12), "hump": 1.55, "tuck": 0.04, "neck": 1.5, "leg": 1.2, "haunch": 0.92, "snout": (0.7, 1.5), "jaw": 0.03, "ear": 0.03,
-                   "tail": (1.25, 0.9), "gaunt": 0.4, "hide": ((0.205, 0.198, 0.186), (0.155, 0.138, 0.125), (0.15, 0.122, 0.108), (0.095, 0.082, 0.075)),
-                   "fur": ((0.12, 0.11, 0.10), (0.27, 0.26, 0.24)), "tufts": (300, 0.1), "mane": 0.0},
+                   "tail": (1.25, 0.9), "gaunt": 0.4, "hide": ((0.082, 0.058, 0.050), (0.108, 0.070, 0.058), (0.135, 0.085, 0.070), (0.050, 0.036, 0.031)),
+                   "fur": ((0.040, 0.029, 0.025), (0.285, 0.275, 0.255)), "tufts": (760, 0.125), "mane": 0.0, "patch": -0.02},
     # 빛 먹은 큰 사슴(g1.3.604): 긴 목을 세운 마른 몸, 밝은 결정을 뜯어 먹어 뿔 갈래마다 빛이 맺혔다
     "beast_deer": {"ribs": (0.82, 0.98), "hump": 0.35, "tuck": 0.12, "neck": 0.8, "leg": 0.68, "haunch": 1.02, "snout": (0.80, 0.80), "jaw": -0.03, "bite": False, "ear": 0.24,
                    "tail": (0.88, 1.2), "gaunt": 0.75, "hide": ((0.050, 0.044, 0.040), (0.105, 0.092, 0.080), (0.23, 0.205, 0.175), (0.034, 0.030, 0.028)),
@@ -729,9 +729,9 @@ def wear_beast_salt(s: dict, f: Flesh, arm) -> None:
             bmesh.ops.create_cube(bm, size=r * 1.5, matrix=m)
         V._skinned(label, bm, ["beast_tuft"], arm, bone)
         o = bpy.data.objects[label]
-        _paint(o, np.array([[0.29 * k, 0.285 * k, 0.268 * k] for k in (0.8 + 0.25 * rng.random() for _ in o.data.vertices)]))
+        _paint(o, np.array([[0.36 * k, 0.355 * k, 0.335 * k] for k in (0.8 + 0.25 * rng.random() for _ in o.data.vertices)]))
     lumps("Salt_Brow", "head", [((x * 0.055, -1.13 + 0.07 * i, 1.38 + 0.03 * i), 0.085 - 0.006 * i) for i in range(4) for x in (1, -1)] + [((0, -1.17, 1.36), 0.085), ((0, -1.02, 1.46), 0.09)])
-    for bn, y, r in (("spine_4", -0.68, 0.1), ("spine_3", -0.46, 0.14), ("spine_3", -0.3, 0.12), ("spine_2", -0.1, 0.11), ("spine_1", 0.12, 0.085), ("hips", 0.4, 0.075)):
+    for bn, y, r in (("spine_4", -0.68, 0.13), ("spine_3", -0.46, 0.2), ("spine_3", -0.3, 0.17), ("spine_2", -0.1, 0.13), ("spine_1", 0.12, 0.1), ("hips", 0.4, 0.085)):
         z = _top(f, y)
         lumps(f"Salt_{bn}_{y}", bn, [((rng.uniform(-0.12, 0.12), y + rng.uniform(-0.08, 0.08), z - 0.03 - rng.uniform(0, 0.05)), r * rng.uniform(0.55, 1.0)) for _ in range(6)])
 
