@@ -163,6 +163,7 @@ func setup(w: World) -> void:
 	add_child(shield_fx)
 	shield_fx.setup(world, player_view, rune_fx, path_fx)
 	rune_fx.sign_fx = RuneSign.new(shield_fx)
+	rune_fx.lantern_fx = LanternFx.new(shield_fx)
 	class_fx.shield_fx = shield_fx
 	art_fx.shield = shield_fx
 	axe_fx = AxeFx.new()
@@ -179,6 +180,7 @@ func setup(w: World) -> void:
 	law_view = DeepLawView.new()
 	law_view.fx = fx
 	law_view.vfx = vfx
+	law_view.rune_fx = rune_fx
 	law_view.views = _enemy_views
 	law_view.clips = ActorView.COMBO_CLIPS
 	add_child(law_view)

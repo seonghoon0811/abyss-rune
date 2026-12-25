@@ -457,8 +457,7 @@ func _snap(e: Dictionary) -> void:
 	var r := float(e["r"])
 	evo._knot_snap(at, r)
 	rune.boom.shell(at, r * 0.42, Color(1.0, 0.72, 0.36), 0.32, 0.1, 1.0, 1.9, 1.7, 0.8, 0.2)
-	for k in 3:
-		path.crack(at, PathFx._flat_at(TAU * k / 3.0 + _r(-0.4, 0.4)), r * _r(0.4, 0.7), 0.15, 2.4, EvoFx.GOLD_RIFT)
+	path.shatter(at, r * 0.6, 4, 0.12, 2.4, EvoFx.GOLD_RIFT, _r(0.0, TAU))
 	for id: int in e.get("held", []):
 		var en := world.enemy_by_id(id)
 		if en == null:
@@ -563,9 +562,7 @@ func _tick(rec: Dictionary, z: Dictionary, dt: float) -> void:
 			if not bool(rec["down"]):
 				rec["down"] = true
 				rune.boom.burst(at, 2.0, FIRE, 1.1)
-				for k in 5:
-					var o := PathFx._flat_at(TAU * k / 5.0 + _r(-0.5, 0.5))
-					path.crack(at, o, r * _r(0.35, 0.75), _r(0.13, 0.24), float(z["time"]))
+				path.shatter(at, r * 0.65, 5, 0.15, float(z["time"]), Color(1.0, 0.42, 0.1), _r(0.0, TAU))
 				for c: Node in (rec["n"] as Node3D).get_children():
 					(c as Node3D).visible = true
 					rune.fling(at + Vector3(0, 0.6, 0), ((c as Node3D).position - Vector3(0, 0.6, 0)) / 0.3 + Vector3(0, 2.4, 0), 0.1, 0.3, Color(1.0, 0.56, 0.18, 2.2), 14.0, 0.0, 0.08)

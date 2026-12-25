@@ -823,7 +823,7 @@ func _build_terrain() -> void:
 			_build_water(rv)
 
 
-## 땅을 덮은 것(물·얼음·재…). 높낮이 땅과 따로 짓는다: 던전에는 높낮이 땅이 없어, 거기 묶여 있던 동안 던전의 물이 한 번도 안 보였다(g1.3.655).
+## 땅을 덮은 것(물·얼음·재…). 높낮이 땅과 따로 짓는다: 던전에는 높낮이 땅이 없어, 거기 묶여 있던 동안 던전의 물이 한 번도 안 보였다(g1.3.661).
 func _build_floods() -> void:
 	for fl in map.floods:
 		_build_flood(fl)
@@ -1226,7 +1226,7 @@ func _wall_kit_piece(p: Vector2, d: float, style: String) -> void:
 	elif toward < -0.15 and d >= 9.0 and r < 0.1 and _claim("cliff", p, 11.0):
 		_place_batch(kit_def["back"][_vr.randi() % (kit_def["back"] as Array).size()], p, -1.0, _vr.randf_range(6.0, 11.0), _vr.randf_range(0, TAU), -0.6)
 	elif toward >= -0.15 and d >= 6.0 and d < 15.0 and _level(p, 4.0, 0.45) and _claim("lot", p, 11.5):
-		# g1.3.658: 카메라 쪽 턱 너머. 키 큰 것은 못 세우니 무너진 집터·너럭바위처럼 낮고 넓은 것으로 땅의 정체를 잇는다
+		# g1.3.664: 카메라 쪽 턱 너머. 키 큰 것은 못 세우니 무너진 집터·너럭바위처럼 낮고 넓은 것으로 땅의 정체를 잇는다
 		_place_batch(kit_def["lots"][_vr.randi() % (kit_def["lots"] as Array).size()], p, _vr.randf_range(8.6, 10.6), -1.0,
 			yaw + PI * 0.5 * float(_vr.randi() % 4), -0.06)
 	elif absf(toward) <= 0.35 and d >= 2.4 and d < 5.0 and r < 0.5 and _claim("strata", p, 8.0):
@@ -2009,7 +2009,7 @@ func _seal_piece(p: Vector2, style: String, low: bool) -> void:
 				_place_batch(CAVE_ROCKS[_vr.randi() % CAVE_ROCKS.size()], at, wid, _vr.randf_range(0.6, 1.0) if low else _vr.randf_range(0.9, 1.6),
 					_vr.randf_range(0, TAU), -0.12, not low)
 		"canyon", "city", "hang", "cog":
-			# g1.3.657: 땅마다 제 턱(edge_kit)을 길을 따라 이어 놓는다. 전에는 아래 「그 밖」의 둥근 바위가 목걸이처럼 늘어섰다
+			# g1.3.663: 땅마다 제 턱(edge_kit)을 길을 따라 이어 놓는다. 전에는 아래 「그 밖」의 둥근 바위가 목걸이처럼 늘어섰다
 			var runs: Array = WALL_KITS[style]["seal"]
 			var length := _vr.randf_range(3.6, 4.8)
 			var c := p + out * 0.5

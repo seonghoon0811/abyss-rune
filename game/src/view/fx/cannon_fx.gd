@@ -166,8 +166,6 @@ func _shell_pop(at: Vector3, r: float, big: bool) -> void:
 	rune.volume(RuneFx.Vol.BURST, at, Vector3.RIGHT, Vector3(r * 0.46, r * (1.25 if big else 0.95), r * 0.46), 0.85 if big else 0.62, 1.35, 1.1)
 	for i in (18 if big else 9) if _hi() else 5:   # 흙덩이가 기둥으로 솟는다
 		rune.boom.chunk(at + _flat() * _r(0.1, r * 0.3), _flat() * _r(0.6, 4.0) + Vector3(0, _r(7.0, 15.0), 0), _r(0.1, 0.42), _r(1.4, 2.3), FIRE, 0.6)
-	for k in 5 if big else 3:
-		path.crack(at, _flat(), r * _r(0.5, 0.9), 0.17, 2.6)
 	evo._dust(at, 7 if big else 4, Vector3.ZERO, 1.6 if big else 1.2)
 	rune.light(at + Vector3(0, 1.6, 0), FIRE_L, 13.0 if big else 8.0, r * 2.6, 0.4, 0.2)
 	rune._shake(0.5 if big else 0.24)
@@ -334,8 +332,7 @@ func _scatter(at: Vector3, d: Vector3, i: int, last: bool) -> void:
 		rune.boom.shell(at + o * far, _r(1.1, 1.7) * (1.25 if last else 1.0), FIRE, _r(0.3, 0.44), 0.1, _r(0.8, 1.15), _r(0.7, 1.1), 1.8, 0.8, 0.45, o, 0.8, far * 0.008)
 		evo._dust(at + o * far, 2, o, 1.3)
 		evo._rocks(at + o * far, 2, 5.0, FIRE, 0.6, o)
-		if j % 2 == 0:
-			path.crack(at + o * 1.6, o, _r(2.6, 5.0), 0.13, 1.8)
+	path.shatter(at + d * 1.2, 4.6, 4, 0.13, 1.8, Color(1.0, 0.42, 0.1), atan2(d.z, d.x) - 0.65, 1.3)
 	rune.burn_bodies(at + d * 5.0, 5.0, 0.7)
 	if last:   # 약실에 남은 빛을 모두 뿜는다
 		rune.volume(RuneFx.Vol.JET, at + d * 4.4, d, Vector3(4.6, 2.3, 3.0), 0.55, 1.3, 1.0)
@@ -359,16 +356,13 @@ func _vent(k: float) -> void:
 func _blast_off(at: Vector3, r: float) -> void:
 	b._spit(0, Vector3.DOWN, 3.0)
 	b._pop(at, r * 0.85, FIRE, 1.4)
-	for k in 7:
-		path.crack(at, PathFx._flat_at(TAU * k / 7.0 + _r(-0.2, 0.2)), r * _r(0.6, 0.95), 0.16, 2.6)
 	evo._dust(at, 12, Vector3.ZERO, 1.7)
 	evo._rocks(at, 10, 6.5)
 	rune._shake(0.5)
 
 
 func _slam(at: Vector3, d: Vector3, r: float) -> void:   # 포신으로 내리찍음: 앞이 갈라지고 돌판이 들린다
-	for k in 5:
-		path.crack(at, d.rotated(Vector3.UP, 0.5 * (k - 2)), r * _r(0.8, 1.2), 0.18, 2.4)
+	path.shatter(at, r, 5, 0.18, 2.4, Color(1.0, 0.42, 0.1), atan2(d.z, d.x) - 1.2, 2.4)
 	for k in 7:
 		var o := d.rotated(Vector3.UP, _r(-1.6, 1.6))
 		path.stone(at + o * r * _r(0.45, 0.85), _r(0.7, 1.5), o * _r(0.4, 0.9), _r(1.2, 2.0), 0.02 * k)
@@ -584,8 +578,6 @@ func _spike_burst(at: Vector3, r: float) -> void:
 	rune.volume(RuneFx.Vol.BURST, at, Vector3.RIGHT, Vector3(r * 0.5, r * 0.95, r * 0.5), 0.6, 1.4, 0.8)
 	for i in 14 if _hi() else 6:   # 깨져 나가는 쇳조각
 		rune.boom.chunk(at + Vector3(0, 0.8, 0), _flat() * _r(4.0, 11.0) + Vector3(0, _r(3.0, 9.0), 0), _r(0.1, 0.26), _r(1.2, 2.0), DAWN, 1.3)
-	for k in 6:
-		path.crack(at, PathFx._flat_at(TAU * k / 6.0 + _r(-0.3, 0.3)), r * _r(0.6, 1.0), 0.16, 2.6)
 	rune._shake(0.5)
 
 
@@ -930,8 +922,7 @@ func _doom_land(at: Vector3, r: float) -> void:
 	_doom_off()
 	_shell_pop(at, r, true)
 	rune.volume(RuneFx.Vol.BURST, at, Vector3.RIGHT, Vector3(r * 0.75, r * 1.2, r * 0.75), 1.0, 1.7, 1.0)
-	for k in 9:
-		path.crack(at, PathFx._flat_at(TAU * k / 9.0 + _r(-0.2, 0.2)), r * _r(1.0, 1.7), 0.26, 4.0)
+	path.shatter(at, r * 1.4, 7, 0.24, 4.0, Color(1.0, 0.42, 0.1), _r(0.0, TAU))
 	for k in 10:
 		var o := PathFx._flat_at(TAU * k / 10.0 + _r(-0.2, 0.2))
 		path.stone(at + o * r * _r(0.55, 0.9), _r(1.2, 2.4), o * _r(0.6, 1.2), _r(2.0, 3.4), 0.01 * k)
@@ -1082,8 +1073,6 @@ func _spear_burst(at: Vector3, r: float) -> void:
 	rune.volume(RuneFx.Vol.BURST, at, Vector3.RIGHT, Vector3(r * 0.5, r * 1.2, r * 0.5), 0.6, -0.9, 0.7)
 	for i in 5 if _hi() else 2:
 		rune.bolt(at + Vector3(0, 0.6, 0), at + _flat() * r * _r(0.8, 1.2) + Vector3(0, _r(0.0, 2.0), 0), 0.5, 0.3, 3, 1, 1.0, 0.01 * i)
-	for k in 5:
-		path.crack(at, _flat(), r * _r(0.6, 1.0), 0.15, 2.4, GATE)
 	rune._shake(0.45)
 
 
@@ -1105,8 +1094,7 @@ func _on(z: Dictionary) -> Dictionary:
 			n.global_transform = Transform3D(Basis(x, zv.cross(x), zv) * Basis.from_scale(Vector3(5.2, 6.5, 6.5)), at - x * 1.75)
 			rec["nodes"] = [n]
 			rec["light"] = rune.light(at + Vector3(0, 1.0, 0), FIRE_L, 3.0, 4.5, 99.0, 0.3)
-			for k in 5:
-				path.crack(at, d.rotated(Vector3.UP, 0.5 * (k - 2)), _r(1.2, 2.2), 0.15, float(z["time"]))
+			path.shatter(at, 1.8, 4, 0.15, float(z["time"]), Color(1.0, 0.42, 0.1), atan2(d.z, d.x) - 1.2, 2.4)
 			evo._dust(at, 8, d, 1.5)
 			evo._rocks(at, 8, 5.5, FIRE, 0.5, d)
 			rune._shake(0.3)
@@ -1268,9 +1256,9 @@ func render(dt: float, on: bool) -> void:
 	_link_i = 0
 	for s: Dictionary in _slabs.duplicate():
 		s["t"] = float(s["t"]) + dt
-		var u := float(s["t"]) / 1.8
+		var u := float(s["t"]) / float(s.get("life", 1.8))
 		(s["m"] as ShaderMaterial).set_shader_parameter(&"cool", 0.75 + 0.25 * minf(u * 2.0, 1.0))
-		(s["m"] as ShaderMaterial).set_shader_parameter(&"gain", 1.0 - smoothstep(0.4, 1.0, u))
+		(s["m"] as ShaderMaterial).set_shader_parameter(&"gain", 1.0 - smoothstep(0.08, 0.85, u))
 		if u >= 1.0:
 			(s["n"] as Node3D).queue_free()
 			_slabs.erase(s)

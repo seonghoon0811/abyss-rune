@@ -202,7 +202,7 @@ func test_no_forest_in_field() -> void:
 	mv.free()
 
 
-## 물·얼음은 높낮이 땅과 따로 깔린다(g1.3.655): 던전에서 통째로 빠져 있던 것이 되풀이되지 않게.
+## 물·얼음은 높낮이 땅과 따로 깔린다(g1.3.661): 던전에서 통째로 빠져 있던 것이 되풀이되지 않게.
 func test_floods_are_laid_in_dungeons() -> void:
 	for id: String in ["aqueduct_01", "cistern_01", "dungeon_01"]:
 		var mv := MapView.new()

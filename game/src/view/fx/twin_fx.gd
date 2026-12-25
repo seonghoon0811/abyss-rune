@@ -191,7 +191,8 @@ func on_event(e: Dictionary) -> bool:
 		&"delayed_strike":
 			if not _skill(e["key"]) in SKILLS:
 				return false
-			_later(str(e["sub"]), e)
+			# 뒤따르는 판정은 모습 이름이 look에 온다. sub만 보면 회전의 그림자 베기가 「큰북」으로 그려져 발밑에 금이 쌓였다.
+			_later("afterimage" if str(e.get("look", "")) == "afterimage" else str(e["sub"]), e)
 			return true
 	return false
 
@@ -252,13 +253,12 @@ func _strike(id: String, e: Dictionary) -> void:
 	match id:
 		"mulre":
 			var o := PathFx._flat_at(atan2(d.z, d.x) + i * 2.1)
-			_cut(at, o, r, (TAU * 0.8 if i < 5 else TAU * 0.95) * way, 1.0)
+			_cut(at, o, r, (TAU * 0.8 if i < 5 else TAU * 0.95) * way, 1.0, i == 0 or i == 3)   # 돌 때마다 땅을 그으면 발밑에 금이 엉긴다
 			shade(at, o, 0.42, -o * 0.6)
 			sh._dust(at + o * r * 0.6, 1, o)
 			rune.light(at + Vector3(0, 1.1, 0), LIT, 2.4, r + 2.0, 0.16)
 			if i >= 5:
-				for k in 5:
-					path.crack(at, PathFx._flat_at(TAU * k / 5.0 + _r(-0.3, 0.3)), r * 0.9, 0.12, 1.4, DUSK)
+				path.shatter(at, r * 1.15, 4, 0.13, 1.4, DUSK, _r(0.0, TAU))
 			rune._shake(0.08 if i < 5 else 0.3)
 		"gawi":
 			if i < 2:
@@ -288,8 +288,7 @@ func _strike(id: String, e: Dictionary) -> void:
 				rune._shake(0.05)
 			else:
 				_cut(at, d, r * 1.1, 2.6, 1.2)
-				for k in 3:
-					path.crack(at + d, d.rotated(Vector3.UP, (k - 1) * 0.5), r, 0.18, 2.0, DUSK)
+				path.shatter(at + d, r, 4, 0.15, 2.0, DUSK, atan2(d.z, d.x) - 0.8, 1.6)
 				sh._rocks(at + d * 2.0, d, 8, 8.0, 0.2, 0.2)
 				sh._dust(at + d * 2.0, 4, d)
 				rune._shake(0.45)
@@ -329,8 +328,7 @@ func _strike(id: String, e: Dictionary) -> void:
 			else:
 				_bloom(c, 9)
 				_gust(c, r, 0.8)
-				for k in 6:
-					path.crack(c, PathFx._flat_at(TAU * k / 6.0 + _r(-0.2, 0.2)), r, 0.2, 2.2, DUSK)
+				path.shatter(c, r, 6, 0.17, 2.2, DUSK, _r(0.0, TAU))
 				rune._shake(0.8)
 		"bukchum":
 			_beat(at, r, 1.3)
@@ -381,8 +379,7 @@ func _gust(at: Vector3, r: float, k := 1.0) -> void:
 		var o := PathFx._flat_at(TAU * i / 10.0 + _r(-0.2, 0.2))
 		sh._dust(at + o * r * 0.4, 1, o, 1.6)
 		sh._rocks(at + o * r * 0.3, o, 2, 9.0 * k, 0.18, 0.1)
-		if i % 2 == 0:
-			path.crack(at + o * 0.6, o, r * 0.75, 0.13, 1.8, DUSK)
+	path.shatter(at, r * 0.85, 5, 0.12, 1.8, DUSK, _r(0.0, TAU))
 	rune.light(at + Vector3(0, 1.6, 0), LIT, 6.6 * k, r + 4.0, 0.4)
 	rune._shake(0.5 * k)
 
@@ -397,8 +394,10 @@ func _beat(at: Vector3, r: float, k := 1.0) -> void:
 			sh._rocks(at + o * far, Vector3.ZERO, 2, 4.5 * k, 0.16, 0.15)
 			if quality > 0:
 				sh._dust(at + o * far, 1, o))
-	for i in 3 if r < 6.0 else 7:
-		path.crack(at, sh._flat(), r * _r(0.7, 1.0), 0.12 if r < 6.0 else 0.2, 1.4, EMBER)
+	if r < 6.0:   # 두드릴 때마다 한쪽씩 더 쪼개진다(매번 온 둘레를 가르면 금이 겹쳐 뿌리처럼 엉긴다)
+		path.shatter(at, r * 0.9, 3, 0.1, 1.4, EMBER, _r(0.0, TAU), 2.2)
+	else:
+		path.shatter(at, r * 0.9, 7, 0.17, 1.4, EMBER, _r(0.0, TAU))
 	if r >= 6.0:
 		rune.volume(RuneFx.Vol.SPREAD, at, Vector3.RIGHT, Vector3(r * 0.9, 1.7, r * 0.9), 0.6, 0.8, 0.8)
 	rune.light(at + Vector3(0, 0.8, 0), EMBER, 6.0 if r < 6.0 else 11.0, r + 3.0, 0.22)

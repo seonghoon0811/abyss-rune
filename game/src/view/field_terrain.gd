@@ -36,7 +36,7 @@ const ENC_REACH := 24.0
 const JAG := 0.85          ## 가파른 면 꼭짓점을 옆으로 흔드는 폭(m)
 const ENC_K := 0.25        ## 안쪽 둔덕 높이 배율(솟음 최대 12 × 0.25 = 3m, 한 층)
 
-var terraces := PackedInt32Array()   ## 카메라 쪽을 비탈 대신 한 단 낮은 평지로 두는 가장자리 번호(g1.3.658, 집터·너럭바위가 놓일 땅). compute 전에 적는다
+var terraces := PackedInt32Array()   ## 카메라 쪽을 비탈 대신 한 단 낮은 평지로 두는 가장자리 번호(g1.3.664, 집터·너럭바위가 놓일 땅). compute 전에 적는다
 
 var origin := Vector2.ZERO
 var w := 0

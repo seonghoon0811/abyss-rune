@@ -1550,16 +1550,9 @@ func on_delayed_strike(e: Dictionary) -> void:
 					0.18, 0.05, 0.45, Gear.grade_color(4), -6.0, 2.0, 0.0, _rng)
 			_flash(center + Vector3(0, 1.0, 0), Gear.grade_color(4), 2.6, 7.0, 0.28, 0.08)
 			shake_req = maxf(shake_req, 0.1 if hit else 0.04)
-		"burst":       # 룬 파열: 쓰러진 자리에서 작은 룬 원이 번쩍 + 고리 + 불씨
-			# g1.3.64: 룬 원은 셰이더가 새김(그림 아님), 납작한 충격 고리 대신 바닥을 밀고 나가는 먼지
-			_decal(TEX_RUNE, center, dir, r * 1.6, r * 1.6, 0.12, 0.35, 0.7, 0.12, 1.0, AMBER)
-			_impact.dust(center, 6, 0.4, 3.2, 1.1, 0.42, Vector3.ZERO, 0.35)
-			for i in 14:
-				var d := Vector3.RIGHT.rotated(Vector3.UP, TAU * float(i) / 14.0)
-				_glow.emit(center + d * 0.3 + Vector3(0, 0.6, 0), d * _rng.randf_range(4.0, 7.0) + Vector3(0, 1.5, 0),
-					0.16, 0.05, 0.4, AMBER, -6.0, 2.0, 0.0, _rng)
-			_debris_burst(center, 5, Vector3.ZERO, 0.0, 2.0, 5.0, 2.5, 5.0, 0.05, 0.1, 0.8)
-			_flash(center + Vector3(0, 1.0, 0), AMBER, 2.2, 6.0, 0.25, 0.08)
+		"burst":       # 룬 파열: 쓰러진 몸이 불로 터진다. 자국은 LanternFx가 한 무리에 한 번만(적마다 찍으면 겹쳐서 주황 물결무늬가 된다)
+			if rune_fx != null and rune_fx.lantern_fx != null:
+				rune_fx.lantern_fx.burst(center, r)
 			shake_req = maxf(shake_req, 0.06)
 
 
