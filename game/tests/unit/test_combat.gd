@@ -606,3 +606,24 @@ func test_enemy_attacks_vary() -> void:
 				seen[e.attack_id] = true
 		check(seen.size() >= 2, "%s 30초 동안 공격 %d가지(2 넘게)" % [kind, seen.size()])
 		e.state = Enemy.State.DEAD
+
+
+## 정예의 바탕 값(시트 10): 작은 몸을 정예로 세워도 정예만큼 버티고 아프다. 초반 레벨에서는 짧다.
+func test_elite_promoted_base() -> void:
+	var w := World.new(GameData.load_default(), 1, "test_open")
+	var s := w.data.section("spawn")
+	var small := w.add_enemy("rift_beast", w.player.pos + Vector2(8, 0))
+	small.apply_rank("elite", s, "")
+	near(small.hp_max, float(s["elite_base_hp"]) * float(s["elite_hp"]), 0.01, "작은 몸은 정예 바탕까지")
+	near(small.dmg, float(s["elite_base_dmg"]) * float(s["elite_dmg"]), 0.01, "피해도")
+	var brute := w.add_enemy("brute", w.player.pos + Vector2(12, 0))
+	var base := brute.hp_max
+	brute.apply_rank("", s, "")
+	near(brute.hp_max, base * float(s["elite_hp"]), 0.01, "본디 정예는 제 바탕 × 배율")
+	var plain := w.add_enemy("rift_beast", w.player.pos + Vector2(16, 0))
+	var was := plain.hp_max
+	plain.apply_rank("", s, "")
+	eq(plain.hp_max, was, "보통 적은 그대로")
+	var g := w.player.growth.cfg
+	near(float(g["early_elite"]), 0.35, 0.3, "초반 정예는 짧게")
+	World.release_made()
