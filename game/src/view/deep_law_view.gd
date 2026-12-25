@@ -196,7 +196,8 @@ func _make_shade() -> void:
 	_shade_mat.albedo_color = Color(0.05, 0.03, 0.08, 0.7)
 	_shade_rim = ShaderMaterial.new()
 	_shade_rim.shader = GHOST_SHADER
-	_shade_rim.set_shader_parameter(&"color", Color(0.8, 0.45, 1.0))
+	_shade_rim.set_shader_parameter(&"color", Color(0.2, 0.09, 0.34))   # 밝으면 네온 테두리로 읽힌다 → 몸 전체가 보랏빛으로 비치는 정도만
+	_shade_rim.set_shader_parameter(&"core", 0.55)
 	for c: Node in _shade.find_children("*", "MeshInstance3D", true, false):
 		(c as MeshInstance3D).material_override = _shade_mat
 		(c as MeshInstance3D).material_overlay = _shade_rim
@@ -217,6 +218,8 @@ func _act(at: Vector2, dir: Vector2) -> void:
 	_shade.rotation.y = -dir.angle()
 	_shade.play_from(str(clip["anim"]), maxf(float(clip["hit"]) - 0.06, float(clip["from"])), 1.0, 0.0)
 	_shade.set_one_hand(bool(clip["one_hand"]))
+	if rune_fx != null and rune_fx.solid():   # 발밑에서 황혼 불이 피어 그림자가 선다
+		rune_fx.volume(RuneFx.Vol.BURST, _v3(at, 0.0), Vector3(dir.x, 0, dir.y), Vector3(0.7, 1.2, 0.7), 0.5, 0.3, 3.5)
 	_shade_t = 0.0
 
 
