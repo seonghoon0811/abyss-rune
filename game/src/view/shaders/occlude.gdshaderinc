@@ -3,6 +3,8 @@
 // 화면 좌표 대신 '카메라에서 본 각도'로 재서 그리기 방식(웹·PC)마다 다른 화면 좌표 방향을 따지지 않는다.
 // player_pos = 전역 셰이더 값(WorldView가 매 프레임 넣음, 플레이어 가슴 높이 세계 좌표).
 global uniform vec3 player_pos;
+// speaker_pos = 지금 말하는 사람의 가슴 높이 자리(xyz)와 얼마나 뚫을지(w, 0 = 아무도 말하지 않음). 벽 뒤에서 말만 들리지 않게 그 둘레도 뚫는다.
+global uniform vec4 speaker_pos;
 uniform float occ_radius = 1.9;     // 뚫는 반지름(m, 플레이어 거리에서)
 uniform float occ_soft = 0.9;       // 가장자리 디더로 흐려지는 폭(m)
 uniform float occ_strength = 0.82;  // 가운데에서 지우는 비율(1 = 완전히 뚫림, 0.82 = 옅게 남김)
@@ -16,19 +18,24 @@ float occ_bayer(vec2 p) {
 	return (m[i] + 0.5) / 16.0;
 }
 
+// 이 조각이 at에 선 사람을 가리면 지울 비율(0 = 가리지 않음)
+float occ_fade(vec3 at, float radius, vec3 vertex_view, mat4 view) {
+	vec3 pv = (view * vec4(at, 1.0)).xyz;
+	float dp = -pv.z;
+	if (-vertex_view.z > dp - 0.7 + occ_depth) {
+		return 0.0;   // 그 사람보다 뒤(또는 거의 같은 깊이) → 가리지 않음
+	}
+	// 조각 방향과 그 사람 방향 사이 거리(그 사람 거리로 환산한 m)
+	float off = length(cross(normalize(pv), normalize(vertex_view))) * dp;
+	return (1.0 - smoothstep(radius - occ_soft, radius, off)) * occ_strength;
+}
+
 // vertex_view = 조각의 시야 좌표(fragment의 VERTEX), view = VIEW_MATRIX, frag = FRAGCOORD.xy
 void occlude(vec3 vertex_view, mat4 view, vec2 frag) {
-	vec3 pv = (view * vec4(player_pos, 1.0)).xyz;
-	float dp = -pv.z;
-	float df = -vertex_view.z;
-	if (df > dp - 0.7 + occ_depth) {
-		return;   // 플레이어보다 뒤(또는 거의 같은 깊이) → 가리지 않음
+	float fade = occ_fade(player_pos, occ_radius, vertex_view, view);
+	if (speaker_pos.w > 0.0) {
+		fade = max(fade, occ_fade(speaker_pos.xyz, min(occ_radius, 1.7), vertex_view, view) * speaker_pos.w);
 	}
-	// 조각 방향과 플레이어 방향 사이 거리(플레이어 거리로 환산한 m)
-	vec3 a = normalize(pv);
-	vec3 b = normalize(vertex_view);
-	float off = length(cross(a, b)) * dp;
-	float fade = (1.0 - smoothstep(occ_radius - occ_soft, occ_radius, off)) * occ_strength;
 	if (fade > occ_bayer(frag)) {
 		discard;
 	}

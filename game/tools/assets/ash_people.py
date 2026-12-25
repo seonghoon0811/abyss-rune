@@ -92,7 +92,7 @@ def write(path, prims, mats):
     for v, t, n, uv, c, mat in prims:
         at = dict(POSITION=acc(v.astype('<f4'), 'VEC3', 34962), NORMAL=acc(n.astype('<f4'), 'VEC3', 34962), TEXCOORD_0=acc(uv.astype('<f4'), 'VEC2', 34962))
         if c is not None:
-            at['COLOR_0'] = acc(np.repeat(c[:, None], 3, 1).astype('<f4'), 'VEC3', 34962)
+            at['COLOR_0'] = acc((c if c.ndim == 2 else np.repeat(c[:, None], 3, 1)).astype('<f4'), 'VEC3', 34962)
         out.append(dict(attributes=at, indices=acc(t.astype('<u2').reshape(-1), 'SCALAR', 34963, 5123), material=mat))
     name = os.path.basename(path)[:-4]
     j = json.dumps(dict(asset=dict(version='2.0', generator='ash_people.py'), scene=0, scenes=[dict(nodes=[0])], nodes=[dict(name=name, mesh=0)],

@@ -2099,7 +2099,26 @@
     280.72,
     -147.79
    ],
-   "name": "번호를 부르는 파수장"
+   "name": "번호를 부르는 파수장",
+   "mobs": [
+    [
+     "garrison_husk",
+     "named",
+     "hold_number"
+    ],
+    [
+     "garrison_husk",
+     ""
+    ],
+    [
+     "garrison_husk",
+     ""
+    ],
+    [
+     "garrison_husk",
+     ""
+    ]
+   ]
   },
   {
    "id": "fort_arena",

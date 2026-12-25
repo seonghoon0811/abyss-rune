@@ -52,7 +52,7 @@ PLAN['cog_'][0][3]['j_cold'] = None                                      # 얼�
 WIDTH = {'lw_a': .95, 'lw_b': 1.0}                                        # 궤짝(0.9m)과 바탕 크기가 달라 너비를 새로 적는 것
 
 
-# 들판의 건초·자루·이랑(g1.3.761): 구역 이름이 말하는 사정에 맞춰 나눈다. 구역에 없는 갈래(지하 도시의 건초, 소금 못의 곡식 자루)는 원래 것(o)을 아예 쓰지 않는다
+# 들판의 건초·자루·이랑(g1.3.771): 구역 이름이 말하는 사정에 맞춰 나눈다. 구역에 없는 갈래(지하 도시의 건초, 소금 못의 곡식 자루)는 원래 것(o)을 아예 쓰지 않는다
 HAY = dict(o='hay_rot', s='lw_f_slump', l='lw_f_bales', r='lw_f_rick', n='lw_f_burnt', j='lw_f_jars', g='lw_f_creel', u='lw_f_burst', c='lw_g_compost', k='lw_g_racks', b='lw_g_beams', d='lw_g_silt', w='lw_b_wickbox', q='nm_w_bedding')
 SACK = dict(o='sacks', u='lw_f_burst', g='lw_f_creel', j='lw_f_jars', k='lw_f_saltcake')
 ROWS = dict(o='garden_rows', f='lw_f_furrow', v='lw_f_vines')

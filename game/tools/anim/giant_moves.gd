@@ -32,7 +32,7 @@ const STAND := {"up": -0.04, "fwd": -0.02, "side": 0.0, "lean": 12.0, "yaw": 0.0
 	"hl": [0.34, -0.28, 0.14], "hr": [-0.34, -0.28, 0.14], "gl": [0.3, 0.2, 0.5], "gr": [-0.3, 0.2, 0.5],
 	"fl": [0.0, 0.0, 0.1], "fr": [0.0, 0.0, -0.08], "two": 0.0, "spin": 0.0, "feet": 0.0, "haft": 0.36, "spike": 0.0, "tr": [0, 0, 0], "th": [0, 1, 0], "sn": [0, 0, 0], "su": [0, 1, 0], "ml": [0, 0, 0], "mh": [1, 0, 0], "bl": [0, 0, 0], "bh": [0, 1, 0]}
 
-const SETS := [preload("res://tools/anim/cis_clips.gd"), preload("res://tools/anim/hama_clips.gd"), preload("res://tools/anim/glim_clips.gd"), preload("res://tools/anim/land_clips.gd"), preload("res://tools/anim/bargon_clips.gd"), preload("res://tools/anim/ice_clips.gd"), preload("res://tools/anim/giant_clips.gd"), preload("res://tools/anim/morc_clips.gd"), preload("res://tools/anim/colossus_clips.gd"), preload("res://tools/anim/plinth_clips.gd"), preload("res://tools/anim/lord_clips.gd"), preload("res://tools/anim/priest_clips.gd"), preload("res://tools/anim/kinan_clips.gd"), preload("res://tools/anim/keeper_clips.gd"), preload("res://tools/anim/gate_clips.gd"), preload("res://tools/anim/foe_clips.gd"), preload("res://tools/anim/weapon_clips.gd"), preload("res://tools/anim/rune_clips.gd"), preload("res://tools/anim/levy_clips.gd"), preload("res://tools/anim/levy_head_clips.gd"), preload("res://tools/anim/own_clips.gd"), preload("res://tools/anim/own_clips_b.gd"), preload("res://tools/anim/own_clips_c.gd"), preload("res://tools/anim/own_clips_d.gd"), preload("res://tools/anim/forest_clips.gd"), preload("res://tools/anim/chain_clips.gd"), preload("res://tools/anim/quench_clips.gd"), preload("res://tools/anim/oslan_clips.gd"), preload("res://tools/anim/crown_clips.gd")]
+const SETS := [preload("res://tools/anim/hold_clips.gd"), preload("res://tools/anim/post_clips.gd"), preload("res://tools/anim/cis_clips.gd"), preload("res://tools/anim/hama_clips.gd"), preload("res://tools/anim/glim_clips.gd"), preload("res://tools/anim/land_clips.gd"), preload("res://tools/anim/bargon_clips.gd"), preload("res://tools/anim/ice_clips.gd"), preload("res://tools/anim/giant_clips.gd"), preload("res://tools/anim/morc_clips.gd"), preload("res://tools/anim/colossus_clips.gd"), preload("res://tools/anim/plinth_clips.gd"), preload("res://tools/anim/lord_clips.gd"), preload("res://tools/anim/priest_clips.gd"), preload("res://tools/anim/kinan_clips.gd"), preload("res://tools/anim/keeper_clips.gd"), preload("res://tools/anim/gate_clips.gd"), preload("res://tools/anim/foe_clips.gd"), preload("res://tools/anim/weapon_clips.gd"), preload("res://tools/anim/rune_clips.gd"), preload("res://tools/anim/levy_clips.gd"), preload("res://tools/anim/levy_head_clips.gd"), preload("res://tools/anim/own_clips.gd"), preload("res://tools/anim/own_clips_b.gd"), preload("res://tools/anim/own_clips_c.gd"), preload("res://tools/anim/own_clips_d.gd"), preload("res://tools/anim/forest_clips.gd"), preload("res://tools/anim/chain_clips.gd"), preload("res://tools/anim/quench_clips.gd"), preload("res://tools/anim/oslan_clips.gd"), preload("res://tools/anim/crown_clips.gd")]
 ## 드랄의 문짝이 쉬는 자세에서 보는 쪽(앞면)과 위(mh_foes.py의 SHIELD_N·SHIELD_U를 Godot 축으로)
 const GATE_N := Vector3(0.84, 0.45, 0.30)
 const GATE_U := Vector3(-0.54, 0.68, 0.49)
@@ -47,6 +47,9 @@ var _g: Array[Transform3D] = []
 var _rest: Array[Transform3D] = []
 var _b := {}
 var _want := {}   ## 이번 자세가 발목을 두려던 자리(foot_l·foot_r)
+
+
+var _held := {}   ## 방금 푼 자세의 연장·팔꿈치 틀(_unflip이 읽는다)
 
 
 func _initialize() -> void:
@@ -91,7 +94,8 @@ func _initialize() -> void:
 			if not wanted.call(nm):
 				continue
 			lib.add_animation(nm, _bake_gait(gaits[nm], path, nm))
-	(load("res://tools/anim/trim_keys.gd") as GDScript).call("trim", lib)   # 값이 그대로인 열쇠 걷기
+	for step: StringName in [&"trim", &"thin", &"round_keys"]:   # 값이 그대로인 열쇠, 곧은 줄 위의 열쇠를 걷고 회전값의 눈금을 맞춘다
+		(load("res://tools/anim/trim_keys.gd") as GDScript).call(step, lib)
 	print("저장 ", error_string(ResourceSaver.save(lib, OUT, ResourceSaver.FLAG_COMPRESS)), " ", lib.get_animation_list().size(), "개")
 	quit()
 
@@ -127,6 +131,7 @@ func _bake(c: Dictionary, path: String, nm: String) -> Animation:
 	var worst := 0.0
 	var once := not bool(c.get("loop", false)) and not c.has("rigid")
 	var soft := _loosen(keys, n, length, hits, float(c.get("drag", 1.0))) if once else ([] as Array[Dictionary])
+	var poses: Array[Dictionary] = []
 	for i in n + 1:
 		var t := length * float(i) / float(n)
 		var k := soft[i] if once else (keys[0] as Dictionary).duplicate(true) if still else _at(keys, t) if hits.is_empty() else _at_lead(keys, t, hits)
@@ -143,10 +148,91 @@ func _bake(c: Dictionary, path: String, nm: String) -> Animation:
 			k["up"] = float(k["up"]) + 0.012 * u
 			k["nod"] = float(k["nod"]) + 1.6 * u
 		_shock(k, t, hits)
-		worst = maxf(worst, _pose(k, float(c.get("fist", 0.75))))
-		_put(a, t)
+		poses.append(k)
+	var beats: Array[int] = []
+	for h: Array in hits:
+		beats.append(roundi(float(h[1]) * FPS))
+	_unflip(poses, float(c.get("fist", 0.75)), beats)
+	for i in n + 1:
+		worst = maxf(worst, _pose(poses[i], float(c.get("fist", 0.75))))
+		_put(a, length * float(i) / float(n))
 	print("%s %.2f초 · 손발이 못 닿은 최대 %.3f" % [nm, length, worst])
 	return a
+
+
+const FLIP := 50.0        ## 한 장(1/30초)에 이보다 많이 돌면 손목·팔꿈치가 뒤집힌 것으로 본다(도)
+const FLIP_CALM := 26.0   ## 뒤집힘을 펴 놓을 때 한 장에 도는 각(도)
+const FLIP_WIDE := 7      ## 앞뒤로 펴는 장 수의 한도
+
+
+## 쥔 연장의 방향과 팔꿈치가 굽는 쪽은 벡터로 이어서, 반대쪽으로 넘어갈 때 한 장 만에 뒤집힌다(「딱딱 끊어서 움직여지는」).
+## 그런 곳을 찾아 앞뒤 여러 장에 나눠 돌린다. 손이 닿는 자리는 그대로이고, 치는 순간(beats)의 자세는 건드리지 않는다.
+func _unflip(poses: Array[Dictionary], fist: float, beats: Array[int]) -> void:
+	for again in 3:
+		var seen: Array[Dictionary] = []
+		for k in poses:
+			_pose(k, fist)
+			seen.append(_held.duplicate())
+		var dirty := false
+		for part: String in ["tool", "off", "arm_r", "arm_l"]:
+			var arm := part.begins_with("arm")
+			for i in range(1, poses.size()):
+				if not seen[i].has(part) or not seen[i - 1].has(part) or _between(_carry(seen, part, i - 1, i, arm), seen[i][part]) < FLIP:
+					continue
+				var lo := maxi(i - 1 - FLIP_WIDE, 0)
+				var hi := mini(i + FLIP_WIDE, poses.size() - 1)
+				for b in beats:
+					if b <= i - 1:
+						lo = maxi(lo, b)
+					else:
+						hi = mini(hi, b)
+				var a := i - 1
+				var z := i
+				while _between(_carry(seen, part, a, z, arm), seen[z][part]) > FLIP_CALM * float(z - a) and (a > lo or z < hi):
+					if a > lo and seen[a - 1].has(part):
+						a -= 1
+					else:
+						lo = a
+					if z < hi and seen[z + 1].has(part):
+						z += 1
+					else:
+						hi = z
+				var from: Quaternion = seen[a][part]
+				var to: Quaternion = seen[z][part]
+				var last := _carry(seen, part, a, z, arm)
+				var twist := (last * Vector3.BACK).signed_angle_to(to * Vector3.BACK, to * Vector3.UP)
+				for j in range(a + 1, z):
+					var u := float(j - a) / float(z - a)
+					var q := from.slerp(to, lerpf(u, smoothstep(0.0, 1.0, u), 0.5))
+					if arm:   # 팔이 뻗은 쪽은 그대로, 팔꿈치만 그 둘레로 나눠 돌린다
+						q = _carry(seen, part, j - 1, j, true)
+						q = Quaternion((q * Vector3.UP).normalized(), twist / float(z - a)) * q
+					seen[j][part] = q
+					poses[j]["fix_" + part] = q
+					dirty = true
+		if not dirty:
+			return
+
+
+## a번째 장의 팔 틀을 팔이 뻗은 방향만 따라 z번째 장까지 비틀림 없이 옮긴 것(팔이 아니면 a번째 것 그대로).
+func _carry(seen: Array[Dictionary], part: String, a: int, z: int, arm: bool) -> Quaternion:
+	var q: Quaternion = seen[a][part]
+	if arm:
+		for j in range(a + 1, z + 1):
+			var to := ((seen[j][part] as Quaternion) * Vector3.UP).normalized()
+			q = (Quaternion((q * Vector3.UP).normalized(), to) * q).normalized()
+	return q
+
+
+func _between(p: Quaternion, q: Quaternion) -> float:
+	return rad_to_deg(4.0 * asin(clampf(minf((p - q).length(), (p + q).length()) * 0.5, 0.0, 1.0)))
+
+
+## 이 자세에서 연장·팔꿈치가 놓인 틀을 적어 두고, 펴 놓은 값이 있으면 그것을 쓴다.
+func _hold(k: Dictionary, part: String, frame: Quaternion) -> Quaternion:
+	var q: Quaternion = k.get("fix_" + part, frame)
+	_held[part] = q
+	return q
 
 
 ## 서 있기: 한쪽 다리에 무게를 싣고 버티다 다른 다리로 옮긴다. 숨은 어깨와 가슴이 쉰다(들이쉴 땐 빠르고 내쉴 땐 느리다).
@@ -377,7 +463,7 @@ func _bake_gait(c: Dictionary, path: String, nm: String) -> Animation:
 		soft.append(minf(0.25 * ups[posmod(i - 1, n)] + 0.5 * ups[i] + 0.25 * ups[(i + 1) % n], caps[i]))
 	var jolt := _follow(soft, length)
 	var load_k := float(c.get("load", 1.0))
-	var worst := 0.0
+	var poses: Array[Dictionary] = []
 	for i in n + 1:
 		var j := i % n
 		var k := frames[j].duplicate(true)
@@ -388,7 +474,11 @@ func _bake_gait(c: Dictionary, path: String, nm: String) -> Animation:
 		k["nod"] = float(k["nod"]) + 80.0 * w
 		k["hl"] = (k["hl"] as Vector3) + Vector3(0.0, 0.9 * load_k * w, 0.0)
 		k["hr"] = (k["hr"] as Vector3) + Vector3(0.0, 0.9 * load_k * w, 0.0)
-		worst = maxf(worst, _pose(k, fist))
+		poses.append(k)
+	_unflip(poses, fist, [])
+	var worst := 0.0
+	for i in n + 1:
+		worst = maxf(worst, _pose(poses[i], fist))
 		_put(a, length * float(i) / float(n))
 	print("%s 걸음 %.2f초 · 손발이 못 닿은 최대 %.3f" % [nm, length, worst])
 	return a
@@ -642,6 +732,7 @@ func _twist(b: int, body: Quaternion, pitch: float, turn: float, tilt: float) ->
 
 
 func _pose(k: Dictionary, fist: float) -> float:
+	_held.clear()
 	for b in _sk.get_bone_count():
 		_lq[b] = _sk.get_bone_rest(b).basis.get_rotation_quaternion()
 		_lp[b] = _sk.get_bone_rest(b).origin
@@ -661,6 +752,10 @@ func _pose(k: Dictionary, fist: float) -> float:
 	_twist(_b["Head"], nq, float(k["nod"]) * 0.55, float(k["look"]) * 0.55, 0.0)
 	var off := 0.0
 	var tool_dir := Quaternion(Vector3.UP, deg_to_rad(float(k["yaw"]) + float(k["turn"]))) * (k["tr"] as Vector3)
+	var grip := Quaternion.IDENTITY
+	if tool_dir.length_squared() > 0.01:
+		grip = _hold(k, "tool", _frame(tool_dir.normalized(), Quaternion(Vector3.UP, deg_to_rad(float(k["yaw"]) + float(k["turn"]))) * (k["th"] as Vector3)))
+		tool_dir = grip * Vector3.UP * tool_dir.length()
 	for s: String in ["r", "l"]:   # 연장을 쥔 오른손이 먼저, 왼손은 그 자루를 따라간다
 		var sg := 1.0 if s == "l" else -1.0
 		# 팔: 어깨도 손을 따라 조금 든다
@@ -676,23 +771,22 @@ func _pose(k: Dictionary, fist: float) -> float:
 		_set_rot(cl, cq * Quaternion(Vector3.BACK, deg_to_rad(sg * maxf(hike, 0.0))) * Quaternion(Vector3.UP, deg_to_rad(-sg * clampf(to.z, -0.4, 0.5) * 30.0)) * _rest[cl].basis.get_rotation_quaternion())
 		var e := deg_to_rad(float(k["e" + s]))
 		var pole := cq * Vector3(sg * sin(e), -cos(e), -0.45).normalized()
-		off = maxf(off, _limb(up, lo, ha, goal, pole, ARM_REACH, float(k["spike"]) * float(k["w" + s])))
+		off = maxf(off, _limb(up, lo, ha, goal, pole, ARM_REACH, float(k["spike"]) * float(k["w" + s]), k, "arm_" + s))
 		_set_rot(ha, _aim(lo, _rest[lo], _rest[ha]))
 		if s == "r" and tool_dir.length_squared() > 0.01:   # 쥔 연장이 tr을 향하고 머리가 th를 보게 손목을 돌린다(쉬는 자세의 자루 = 앞, 머리 = 위)
-			var face := Quaternion(Vector3.UP, deg_to_rad(float(k["yaw"]) + float(k["turn"]))) * (k["th"] as Vector3)
-			_set_rot(ha, _frame(tool_dir.normalized(), face) * _frame(Vector3.BACK, Vector3.UP).inverse() * _rest[ha].basis.get_rotation_quaternion())
+			_set_rot(ha, grip * _frame(Vector3.BACK, Vector3.UP).inverse() * _rest[ha].basis.get_rotation_quaternion())
 		var sn: Vector3 = k["sn"]
 		if s == "l" and sn.length_squared() > 0.01:
 			var turn := Quaternion(Vector3.UP, deg_to_rad(float(k["yaw"]) + float(k["turn"])))
-			_set_rot(ha, turn * _frame(sn.normalized(), k["su"]) * _frame(GATE_N.normalized(), GATE_U).inverse() * _rest[ha].basis.get_rotation_quaternion())
+			_set_rot(ha, _hold(k, "off", turn * _frame(sn.normalized(), k["su"])) * _frame(GATE_N.normalized(), GATE_U).inverse() * _rest[ha].basis.get_rotation_quaternion())
 		var ml: Vector3 = k["ml"]
 		if s == "l" and ml.length_squared() > 0.01:
 			var turn := Quaternion(Vector3.UP, deg_to_rad(float(k["yaw"]) + float(k["turn"])))
-			_set_rot(ha, turn * _frame(ml.normalized(), k["mh"]) * _frame(Vector3.BACK, Vector3.UP).inverse() * _rest[ha].basis.get_rotation_quaternion())
+			_set_rot(ha, _hold(k, "off", turn * _frame(ml.normalized(), k["mh"])) * _frame(Vector3.BACK, Vector3.UP).inverse() * _rest[ha].basis.get_rotation_quaternion())
 		var bl: Vector3 = k["bl"]
 		if s == "l" and bl.length_squared() > 0.01:
 			var turn := Quaternion(Vector3.UP, deg_to_rad(float(k["yaw"]) + float(k["turn"])))
-			_set_rot(ha, turn * _frame(bl.normalized(), k["bh"]) * _frame(BOW_N, BOW_U).inverse() * _rest[ha].basis.get_rotation_quaternion())
+			_set_rot(ha, _hold(k, "off", turn * _frame(bl.normalized(), k["bh"])) * _frame(BOW_N, BOW_U).inverse() * _rest[ha].basis.get_rotation_quaternion())
 		_curl(s, fist)
 		# 다리
 		var th: int = _b["thigh_" + s]
@@ -716,7 +810,7 @@ func _aim(lo: int, rlo: Transform3D, rha: Transform3D) -> Quaternion:
 
 
 ## 두 마디 팔다리: 끝이 goal에, 가운데 마디가 pole 쪽으로. spike = 끝 마디를 그만큼 길게 본다. 돌려줌 = 못 닿은 거리.
-func _limb(up: int, lo: int, en: int, goal: Vector3, pole: Vector3, reach := 1.0, spike := 0.0) -> float:
+func _limb(up: int, lo: int, en: int, goal: Vector3, pole: Vector3, reach := 1.0, spike := 0.0, k := {}, part := "") -> float:
 	var a := _g[up].origin
 	var l1 := _rest[up].origin.distance_to(_rest[lo].origin)
 	var l2 := _rest[lo].origin.distance_to(_rest[en].origin) + spike
@@ -724,16 +818,20 @@ func _limb(up: int, lo: int, en: int, goal: Vector3, pole: Vector3, reach := 1.0
 	var d := clampf(raw, absf(l1 - l2) + 0.03, (l1 + l2) * reach - 0.004)
 	var dir := (goal - a).normalized()
 	var side := (pole - dir * pole.dot(dir)).normalized()
+	if part != "":
+		var way := _hold(k, part, _frame(dir, side)) * Vector3.BACK
+		side = (way - dir * way.dot(dir)).normalized()
 	var along := (l1 * l1 - l2 * l2 + d * d) / (2.0 * d)
 	var mid := a + dir * along + side * sqrt(maxf(l1 * l1 - along * along, 0.0))
 	var tip := a + dir * d
 	# 쉬는 자세의 뼈 축 + 굽는 쪽을 함께 맞춘다(비틀림이 튀지 않게)
 	var r1 := (_rest[lo].origin - _rest[up].origin).normalized()
 	var r2 := (_rest[en].origin - _rest[lo].origin).normalized()
+	var plane := dir.cross(side)   # 접히는 면. 깊이 접힌 아래마디는 굽는 쪽과 나란해져 그쪽으로 맞추면 뒤집힌다
 	var arm := absf(r1.x) > 0.7
 	var rs := Vector3(0, -0.35, -1).normalized() if arm else Vector3(0, 0, 1)
-	_set_rot(up, _frame((mid - a).normalized(), side) * _frame(r1, rs).inverse() * _rest[up].basis.get_rotation_quaternion())
-	_set_rot(lo, _frame((tip - mid).normalized(), side) * _frame(r2, rs).inverse() * _rest[lo].basis.get_rotation_quaternion())
+	_set_rot(up, _frame((mid - a).normalized(), plane.cross(mid - a)) * _frame(r1, rs).inverse() * _rest[up].basis.get_rotation_quaternion())
+	_set_rot(lo, _frame((tip - mid).normalized(), plane.cross(tip - mid)) * _frame(r2, rs).inverse() * _rest[lo].basis.get_rotation_quaternion())
 	return raw - d
 
 

@@ -1054,6 +1054,18 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"rime_set", &"rime_gone", &"foe_slipped", &"hole_open", &"hole_shut", &"hole_bite":
 				if is_instance_valid(_ice_floor):
 					_ice_event(e)
+			&"rope_lost":   # 승강로 파수병이 줄을 놓쳤다: 쥐고 있던 추가 제 머리 위로 떨어진다
+				toss.cancel(int(e["id"]))
+				var rp: Vector2 = e["pos"]
+				fx.shock(Vector3(rp.x, 0.1, rp.y), 2.4, 0.45, Color(0.72, 0.66, 0.56))
+				vfx.sparks(Vector3(rp.x, 1.6, rp.y), Vector3.UP, Color(1.0, 0.74, 0.4), 26, 5.0, 70.0, 0.6, 0.5, 9.0)
+				var rv: EnemyView = _enemy_views.get(int(e["id"]))
+				if rv != null:
+					rv.note("줄 놓침", Color(1.0, 0.76, 0.42))
+			&"order_wait":   # 기관이 다음 명령을 기다린다
+				var ov: EnemyView = _enemy_views.get(int(e["id"]))
+				if ov != null:
+					ov.bark(str(e["text"]), Color(0.72, 0.86, 1.0), false)
 			&"foe_stuck":   # 기름칠하는 기계가 담에 박혔다
 				var kp: Vector2 = e["pos"]
 				var kd: Vector2 = e["dir"]

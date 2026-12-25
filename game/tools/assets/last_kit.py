@@ -349,19 +349,7 @@ def sl_nail_():
     p.save("sl_nail")
 
 
-def sl_sleep():
-    """문 앞에 누워 자는 사람들: 겉옷을 덮고 나란히 누운 여섯. 숨 쉬는 대로 재가 앉았다."""
-    p, g = Piece(), random.Random(44)
-    for i in range(6):
-        x = -2.4 + i * .96
-        t = g.uniform(-.08, .08)
-        rows = ((.16, .05, -.85), (.27, .2, -.7), (.3, .28, -.2), (.26, .24, .3), (.17, .18, .62))
-        p.sheet(lambda u, v, x=x, t=t, rows=rows: Vector((x + math.cos(u * math.pi) * rows[round(v * 4)][0] * 1.15 + t * rows[round(v * 4)][2], rows[round(v * 4)][2], .03 + math.sin(u * math.pi) * rows[round(v * 4)][1])), 8, 4, CLOTH if i % 3 else "levy_cloth")
-        p.sheet(lambda u, v, x=x, t=t: Vector((x + t * .8 + math.cos(u * TAU) * math.sin(v * math.pi) * .12, .84 + math.sin(u * TAU) * math.sin(v * math.pi) * .14, .15 - math.cos(v * math.pi) * .12)), 9, 5, "em_skin")
-        p.box((x + t * .8, .88, .05), (.4, .26, .1), GONE, (0, 0, t), .04)
-        if i % 2:
-            p.box((x + .38, .5, .08), (.16, .16, .05), IRON, (0, 0, .3), .01), p.tube([(x + .38, .5, .1), (x + .38, .5, .3)], .06, "kp_pool", n=6)
-    p.save("sl_sleep")
+# 누워 자는 사람들(sl_sleep, sl_sleep_b)은 진짜 마을 사람 몸으로 바뀌었다 → ash_people.gd --sleep + sleepers.py
 
 
 def sl_bay():

@@ -1974,7 +1974,22 @@
     170.96,
     17.27
    ],
-   "name": "수직갱을 지키는 무리"
+   "name": "수직갱을 떠받치는 자",
+   "mobs": [
+    [
+     "brute",
+     "named",
+     "hold_prop"
+    ],
+    [
+     "lunger",
+     ""
+    ],
+    [
+     "lunger",
+     ""
+    ]
+   ]
   },
   {
    "id": "next_floor",

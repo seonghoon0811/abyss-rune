@@ -375,7 +375,7 @@ def story_npcs(lamp=(27.0, -6.5), road=()):
                       walks=[dict(on='m03_in', path=[[-6.0, -12.6], [-9.2, -9.4]], face=200, anim='idle'),
                              dict(on='m03_sat', path=[[-13.0, -6.4], [-17.75, -3.4]], face=-168, anim='sit_ground')]))
     out[-1].update(talk_at=[-17.75, -3.4], talk_on='m03_sat', low=True)
-    out.append(walker('freed_two', 'npc_m4', 'look_around', (0.9, -15.6), (-1.4, -16.6), after='z8', phase=1.3, tint=[0.5, 0.48, 0.45],
+    out.append(walker('freed_two', 'npc_m4', 'look_around', (-1.5, -13.4), (-1.4, -16.6), after='z8', phase=1.3, tint=[0.5, 0.48, 0.45],
                       look=[0.84, 0.76, 0.7, 0.3, 0.28, 0.27], size=0.97, lines=['여기 문은 밤에도 지키네요. 안에서요.'],
                       walks=[dict(on='m03_in', path=[[-6.0, -13.4], [-12.6, -7.0], [-18.4, -1.9]], face=-136, anim='sit_ground')]))
     return out
@@ -1814,7 +1814,7 @@ def floors_01():
 
 def floors_02():
     return split_floors(
-        dungeon_02(), '수직갱을 지키는 무리', '수직갱 입구', '무너진 룬 광산 — 깊은 갱도',
+        dungeon_02(), '수직갱을 떠받치는 자', '수직갱 입구', '무너진 룬 광산 — 깊은 갱도',
         dict(entry='승강 바구니 바닥', rest='무너진 승강장', lamp='깊은 갱도 등불', boss='가장 깊은 채굴장', hall='큰 갱도 갈림길',
              room=['물 고인 갱도', '버팀목 숲', '룬 광맥 동굴', '쇠사슬 막장', '노예 막사', '무너진 채굴장', '숨 쉬는 광맥'],
              branch=['화약 창고', '막힌 옆 갱도', '감독관의 방', '광부의 은신처']),
@@ -1855,7 +1855,7 @@ def floors_r1():
 
 def floors_r2():
     return split_floors(
-        rift_02(), '둥지 지키미 무리', '더 깊은 결정 틈', '결정 균열 — 둥지 아래',
+        rift_02(), '결정에 먹힌 사냥꾼', '더 깊은 결정 틈', '결정 균열 — 둥지 아래',
         dict(entry='결정 틈 바닥', rest='식은 결정 틈', lamp='둥지 아래 등불', boss='결정의 둥지', hall='울리는 결정 대동굴',
              room=['결정 가시 골', '빛나는 웅덩이', '자줏빛 숲', '울리는 동굴', '갈라진 광맥', '결정 다리 끝'],
              branch=['결정 알 둥지', '뒤틀린 짐승 굴', '숨은 틈', '광부의 마지막 자리']),

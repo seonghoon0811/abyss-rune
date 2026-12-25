@@ -1294,7 +1294,7 @@ func _yaw_x(v: Vector2) -> float:
 	return atan2(-v.y, v.x)
 
 
-## 가장자리 짚더미도 네 가지로(g1.3.761). 자리로 고른다: 난수를 더 쓰면 뒤에 놓일 것이 모두 밀린다.
+## 가장자리 짚더미도 네 가지로(g1.3.771). 자리로 고른다: 난수를 더 쓰면 뒤에 놓일 것이 모두 밀린다.
 func _hay_model(p: Vector2) -> String:
 	return ["hay_rot", "lw_f_slump", "lw_f_bales", "lw_f_rick"][absi(int(p.x * 7.3) + int(p.y * 5.1)) % 4]
 
@@ -3643,6 +3643,8 @@ func _build_props_all() -> void:
 			continue
 		var at := Vector2(float(pr["at"][0]), float(pr["at"][1]))
 		var yaw := deg_to_rad(float(pr.get("yaw", 45.0)))
+		if model == "sl_sleep" and absi(hash(Vector2i(at * 10.0))) % 2 == 1:
+			model = "sl_sleep_b"   # 봉인 앞에 누운 줄마다 다른 여섯 사람
 		var w := float(pr.get("w", -1.0))
 		if pr.has("pool"):
 			var pa: Array = pr["pool"]   # 빛 웅덩이(g1.3.74 지하 기록 조각): [반지름, 세기(w — 100 이상 청록, 음수 자주)]
@@ -4075,6 +4077,8 @@ func apply_holds(w: World) -> void:
 			_npc_lines[i] = now_lines
 			_npc_say_i[i] = 0
 			_npc_say_next[i] = 0.0
+	if seal_door != null:
+		seal_door.set_open(w.flags.has("m19_open"))
 	_sync_walks(w)
 	for i in npcs.size():   # 이야기에서 이름을 얻은 사람(보리)
 		_npc_name[i] = w.quests.called(_npc_talk[i], _npc_name[i])
@@ -4087,6 +4091,8 @@ func apply_holds(w: World) -> void:
 			n.position = Vector3(p.x, n.position.y, p.y)
 
 
+const SEAL_DOOR := preload("res://src/view/seal_door.gd")
+var seal_door: SEAL_DOOR           ## 봉인된 하강로의 누운 문(그 지도에만)
 var _cond_fires: Dictionary = {}   ## 랜드마크 id → [불 묶음, 조건]
 var _towers: Dictionary = {}       ## 거점 id → [불꽃, 불빛, 지금 반지름]
 const TOWER_REACH := 1.55          ## 등탑 불빛 범위 = 안전한 반지름의 몇 배(가장자리까지 바닥이 읽히게)
@@ -4829,6 +4835,9 @@ func _prop_light(model: String, pr: Dictionary, at: Vector2, yaw: float) -> void
 		_light(root, OWN_LIT[model][0], Color(1.0, 0.68, 0.36), OWN_LIT[model][1], OWN_LIT[model][2], true)
 	elif model == "sl_seal":
 		_light(root, Vector3(0, 1.6, 0), Color(1.0, 0.72, 0.42), 0.8, 11.0, true)
+		seal_door = SEAL_DOOR.new()
+		root.add_child(seal_door)
+		seal_door.setup(kit)
 	elif model == "fy_furnace":
 		_light(root, Vector3(0, 1.0, 3.2), Color(1.0, 0.46, 0.18), 1.0, 8.0, true)
 	elif model == "gl_conduits":

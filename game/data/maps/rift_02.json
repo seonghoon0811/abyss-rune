@@ -3677,7 +3677,26 @@
     111.36,
     -99.5
    ],
-   "name": "둥지 지키미 무리"
+   "name": "결정에 먹힌 사냥꾼",
+   "mobs": [
+    [
+     "shardling",
+     "named",
+     "hold_hunter"
+    ],
+    [
+     "shardling",
+     ""
+    ],
+    [
+     "shardling",
+     ""
+    ],
+    [
+     "lunger",
+     ""
+    ]
+   ]
   },
   {
    "id": "next_floor",

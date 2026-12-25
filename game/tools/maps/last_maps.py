@@ -154,7 +154,7 @@ def _echo2(B):
     k.rm('o11', '울림이 돌아오는 자리', 322, 4, 54, 48, 'torn'); k.link('h911', 'o9', [(300, 26), (330, 26)], 8.0)
     k.glow(27, 7); k.rest(15, 28, '울림이 돌아오는 자리'); k.spot('echo_place', 27, 20, '울림이 돌아오는 자리'); k.exit('deeper', 'rift_04_f4', 40, 30, '빈 고치 굴로', r=2.0, look='descent')
     k.rm('o12', '탐식 여왕벌', 330, -84, 62, 58, 'torn', 1, 12); k.link('h1012', 'o10', [(308, -60), (338, -56)], 7.0)
-    k.glow(31, 9); k.pile('eggs', 'e', 54, 26); k.pile('eggs', 'w', 8, 34); k.rew('b1', 'named', 31, 34, '탐식 여왕벌')
+    k.glow(31, 9); k.pile('eggs', 'e', 54, 26); k.pile('eggs', 'w', 8, 34); k.rew('b1', 'named', 31, 34, '탐식 여왕벌', mobs=[['shardling', 'named', 'hold_queen'], ['shardling', ''], ['shardling', ''], ['shardling', ''], ['shardling', '']])
     return _end(k, 'rift_04_f2', '울리는 균열 — 흰 그림의 굴', ECHO, spawn)
 
 

@@ -4915,7 +4915,26 @@
     276.19,
     32.68
    ],
-   "name": "균열을 지키는 그림자"
+   "name": "균열을 지키는 그림자",
+   "mobs": [
+    [
+     "lunger",
+     "named",
+     "hold_shade"
+    ],
+    [
+     "lunger",
+     ""
+    ],
+    [
+     "lunger",
+     ""
+    ],
+    [
+     "shardling",
+     ""
+    ]
+   ]
   },
   {
    "id": "next_floor",

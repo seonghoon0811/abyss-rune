@@ -219,7 +219,7 @@ def main():
     n = bal["named"]
     bal["enemies"].update(KINDS)
     n["moves"].update(MOVES)
-    n["rules"] = RULES
+    n.setdefault("rules", {}).update(RULES)
     for k, f in FOES.items():   # 몸가짐·걸음·동작 표는 anim/named_anims.py가 넣은 것을 지킨다
         n["foes"][k] = {**{q: v for q, v in n["foes"].get(k, {}).items() if q in ("manner", "gaits", "anims")}, **f, "heart": HEARTS[k]}
     BAL.write_text(json.dumps(bal, ensure_ascii=False, indent=2) + "\n")

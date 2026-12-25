@@ -88,7 +88,7 @@ def _fort(B):
     k.rails_v(17, 4, 108); k.cargo(17, 30, 90); k.cargo(17, 58, 90); k.cargo(17, 86, 90, True); k.spot('ninth_wagon', 22.4, 86, '아홉째 짐')
     for y in (14, 44, 72, 100): k.column(6, y); k.column(28, y)
     k.rm('f12', '교대표의 방', 278, 64, 50, 42, 'hall', 2, 13); k.link('l1112', 'f11', [(359, 34), (359, 84), (324, 84)], 7.0)
-    k.solid2('gl_names', 14, 1.4, 5.2, .9, 0, 3.4); k.solid2('gl_names', 36, 1.4, 5.2, .9, 0, 3.4); k.solid2('gl_roll', 25, 12, 2.6, 1.2, 0, 1.2); k.spot('call_room', 25, 16, '교대표의 방'); k.pile('arms', 'w', 1.2, 26); k.rew('b2', 'named', 25, 30, '번호를 부르는 파수장')
+    k.solid2('gl_names', 14, 1.4, 5.2, .9, 0, 3.4); k.solid2('gl_names', 36, 1.4, 5.2, .9, 0, 3.4); k.solid2('gl_roll', 25, 12, 2.6, 1.2, 0, 1.2); k.spot('call_room', 25, 16, '교대표의 방'); k.pile('arms', 'w', 1.2, 26); k.rew('b2', 'named', 25, 30, '번호를 부르는 파수장', mobs=[['garrison_husk', 'named', 'hold_number'], ['garrison_husk', ''], ['garrison_husk', ''], ['garrison_husk', '']])
     k.link('l912', 'f12', [(283, 82), (262, 74), (258, 40)], 6.0)                      # 감시로로 도는 뒷길
     k.o = (0, 0); k.disc('f13', (359, 122), 37.0, 'fort'); k.zones.append(dict(id='f13', name='안마당', areas=['f13'], packs=0)); k.link('l1113', 'f11', [(359, -70), (359, -92)], 9.0); k.link('l813', 'f8', [(292, -84), (330, -108)], 6.0)
     for i, (x, y) in enumerate(((334, -136), (341, -146), (350, -152), (368, -152), (377, -146), (384, -136))): k.cargo(x, y, (60, 38, 14, -14, -38, -60)[i])

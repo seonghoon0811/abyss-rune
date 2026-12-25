@@ -65,7 +65,7 @@ ROOMS = {
                                    ('hr_m_rune', 158, 1.5, 0), ('hr_m_fallen', 170, 2.4, -10), ('hr_m_rune', 36, 1.5, 0), ('ms_rib', 24, 2, 0), ('ms_names', 12, 1.6, 0), ('ms_slump', 128, 7, 30), ('ms_bench', 190, 3, 0), ('ms_bench', 204, 3, 6), ('rubble_b', 222, 3, 0), ('ms_bench', 296, 3, 0), ('ms_bench', 314, 3, 0),
                                    ('rubble_b', 336, 3, 0)]),
     # 봉인된 하강로: 문을 지키던 사람들이 떠난 줄 말뚝과 이름. 산 사람이 버틴 흔적은 오른쪽 위 등불 쪽
-    'seal_01': ('m19_warden', [('sl_cut', 118, 3, 0), ('ec_name', 132, 2, 0), ('gl_names', 142, 1.6, 0), ('ec_name', 152, 2, 0), ('sl_nail', 162, 3, 0), ('ec_mural', 104, 1.6, 0), ('gl_names', 92, 1.6, 0), ('ec_name', 82, 2, 0), ('sl_cut', 70, 3, 0), ('gl_conduits', 56, 2, 0), ('gl_names', 44, 1.6, 0),
+    'seal_01': ('m19_warden', [('gl_conduits', 118, 3, 0), ('ec_name', 132, 2, 0), ('gl_names', 142, 1.6, 0), ('ec_name', 152, 2, 0), ('gl_names', 162, 3, 0), ('ec_mural', 104, 1.6, 0), ('gl_names', 92, 1.6, 0), ('ec_name', 82, 2, 0), ('gl_conduits', 70, 3, 0), ('gl_conduits', 56, 2, 0), ('gl_names', 44, 1.6, 0),
                                ('gl_stall', 34, 2, 0), ('ec_spears', 126, 7, 0), ('ec_spears', 98, 7, 0), ('gl_shoes', 88, 6, 0), ('gl_snuffed', 62, 7, 0), ('sl_sleep', 188, 3, 0), ('sl_sleep', 192, 3, 4), ('sl_sleep', 196, 3, -4), ('gl_shoes', 200, 4, 0), ('gl_snuffed', 220, 3, 0), ('ec_husks', 244, 3, 0),
                                ('sl_sleep', 308, 3, 0), ('sl_sleep', 312, 3, 5), ('gl_shoes', 317, 3, 0), ('gl_snuffed', 338, 3, 0), ('traveler_pack', 24, 3, 0)]),
     # 파수 거상의 원판: 거상을 깎고 새기던 틀. 새김 틀이 왼쪽 위에 몰려 있다

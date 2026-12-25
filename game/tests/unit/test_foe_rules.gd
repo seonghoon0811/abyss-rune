@@ -375,3 +375,37 @@ func test_holes_freeze_over() -> void:
 	w.foe_rules.holes[0]["t"] = 0.01
 	w.foe_rules.tick(0.05)
 	check(w.foe_rules.holes.is_empty(), "다시 언다")
+
+
+## 승강로 파수병: 추를 매단 줄을 쥔 동안 세게 맞으면 놓치고, 남은 추의 판정도 사라진다. 다른 기술 도중에는 안 놓친다.
+func test_lift_warden_loses_the_rope() -> void:
+	for id: String in ["lift_drop", "lift_swing"]:
+		var w := _world()
+		var e := _named(w, "post_lift", w.player.pos + Vector2(4.0, 0.0))
+		_run(w, 0.1)
+		e.state = Enemy.State.MOVE
+		e.move = (w.data.section("named")["moves"][id] as Dictionary).merged({"id": id})
+		w.foe_rules.tick(w.dt)
+		e.hp -= e.hp_max * 0.06
+		w.foe_rules.tick(w.dt)
+		eq(e.daze_why == "rope", id == "lift_drop", id + ": 줄을 놓치나")
+		eq(_of(w.events.drain(), &"rope_lost").size(), 1 if id == "lift_drop" else 0, id + ": 알림")
+
+
+## 명령을 기다리는 기관: 기술 다섯을 마칠 때마다 멈춰 서서 다음 명령을 기다린다.
+func test_order_engine_waits_for_orders() -> void:
+	var w := _world()
+	var e := _named(w, "post_order", w.player.pos + Vector2(5.0, 0.0))
+	var used := [0]
+	var last := [Enemy.State.IDLE]
+	var at: Array[int] = []
+	var evs := _run(w, 45.0, func() -> void:
+		if e.state != Enemy.State.MOVE and last[0] == Enemy.State.MOVE:
+			used[0] += 1
+		if e.state == Enemy.State.GROGGY and last[0] != Enemy.State.GROGGY:
+			at.append(used[0])
+		last[0] = e.state)
+	var waits := _of(evs, &"order_wait")
+	check(waits.size() >= 1, "45초에 기다린 횟수 %d (기술 %d)" % [waits.size(), used[0]])
+	check(not at.is_empty() and at[0] == 5, "다섯을 마치고 처음 멈춘다: %s" % [at])
+	eq(str(waits[0]["text"]), "다음 명령 대기.", "말한다")

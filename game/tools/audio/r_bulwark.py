@@ -29,6 +29,8 @@ from r_ice import P as MENDER  # noqa: E402
 from r_bargon import P as MOURNER  # noqa: E402
 from r_rust import P as BROOD  # noqa: E402
 from r_cis import P as CIS  # noqa: E402
+from r_hold import P as HOLD  # noqa: E402
+from r_post import P as POST  # noqa: E402
 from r_cog import P as COG  # noqa: E402
 from r_plinth import P  # noqa: E402
 
@@ -194,6 +196,8 @@ R.update(CARRIER)   # 깨어난 거상 마흔하나(r_carry.py)
 R.update(MENDER)   # 저수조의 얼음 군주(r_ice.py)
 R.update(BROOD)     # 녹물 어미·부푼 포자등(r_rust.py)
 R.update(CIS)       # 서리 등·얼음 낚는 자(r_cis.py)
+R.update(HOLD)      # 같은 자리의 나머지 다섯(r_hold.py)
+R.update(POST)      # 이름만 빌려 서 있던 자리의 셋(r_post.py)
 R.update(COG)       # 깨다 만 거상·기름칠하는 기계(r_cog.py)
 R.update(MOURNER)   # 묘지의 군주 바르곤(r_bargon.py)
 R.update(N)   # 들판 짐승과 이름 있는 적(r_named.py)

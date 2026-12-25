@@ -18,6 +18,8 @@ extends RefCounted
 ##  기름칠하는 기계(cog_grease, stuck): 미끄러져 들이받다 담에 막히면 박혀서 스스로 못 나온다.
 ##  방패 든 맹세꾼 할베르(hama_halb, grave): 무덤을 등지지 않는다 — 방패를 든 동안 사람이 무덤 near 안에 서 있으면 only 하나만 쓴다.
 ##    단계가 넘어가면 방패가 깨지고(broken초 틈) 무덤도 지켜 주지 않는다. 쓰러지면 방패가 무덤에 기대어 선다.
+##  하층 승강로 파수병(post_lift, rope): 추를 매단 줄을 쥔 동안(moves) 체력의 share만큼 맞으면 줄을 놓쳐 남은 추가 제 머리로 떨어진다.
+##  명령을 기다리는 기관(post_order, wait): 기술 every개를 마칠 때마다 다음 명령을 기다리며 t초 멈춰 선다.
 
 var _w: World
 var foe: Enemy = null                ## 지금 싸우는 규칙 가진 적
@@ -49,6 +51,9 @@ var holes: Array[Dictionary] = []    ## 얼음 낚는 자가 뚫은 구멍 {id, 
 var _hole_n := 0
 var _skilled := INF                  ## 지난 틱에 쓰던 기술이 얼마나 지났나(안 쓰면 INF): 줄었으면 새 기술이다
 var bales: Array[Vector2] = []       ## 깨다 만 거상이 밟지 않으려는 등짐(아직 터지지 않은 것)
+var _rope_hp := -1.0                 ## 줄을 쥐기 시작할 때의 체력(안 쥐었으면 음수)
+var _done := 0                       ## 지난번 기다린 뒤로 마친 기술
+var _busy := false                   ## 지난 틱에 기술을 쓰고 있었나
 var spared: Array[Vector2] = []      ## 지금 그의 손이 비켜 가는 자리. World가 예고와 판정에서 비운다
 
 
@@ -88,6 +93,9 @@ func _forget() -> void:   # 싸움이 끝나거나 물러났다
 	spared.clear()
 	rime.clear()
 	_skilled = INF
+	_rope_hp = -1.0
+	_done = 0
+	_busy = false
 
 
 func tick(dt: float) -> void:
@@ -113,6 +121,10 @@ func tick(dt: float) -> void:
 			_melt()
 	if cfg.has("holes"):
 		_tick_holes(cfg["holes"], dt)
+	if cfg.has("rope"):
+		_tick_rope(cfg["rope"], dt)
+	if cfg.has("wait"):
+		_tick_wait(cfg["wait"])
 	if cfg.has("bales") and _again > 0.0:
 		_again -= dt
 		if _again <= 0.0:
@@ -229,6 +241,36 @@ func _tick_holes(c: Dictionary, dt: float) -> void:
 func _close_hole(i: int) -> void:
 	_w.events.push(&"hole_shut", {"n": holes[i]["id"]})
 	holes.remove_at(i)
+
+
+## 줄을 쥔 동안 세게 맞으면 놓친다: 아직 안 떨어진 추는 제 머리로 온다(판정은 daze가 거둔다).
+func _tick_rope(c: Dictionary, dt: float) -> void:
+	_again = maxf(_again - dt, 0.0)
+	if foe.state != Enemy.State.MOVE or _again > 0.0 or not str(foe.move.get("id", "")) in (c["moves"] as Array):
+		_rope_hp = -1.0
+		return
+	if _rope_hp < 0.0:
+		_rope_hp = foe.hp
+	if _rope_hp - foe.hp < foe.hp_max * float(c["share"]):
+		return
+	_rope_hp = -1.0
+	_again = float(c["again"])
+	_w.events.push(&"rope_lost", {"id": foe.id, "pos": foe.pos})
+	foe.daze("rope", float(c["t"]))
+
+
+## 기술을 every개 마칠 때마다 다음 명령을 기다린다. 끊긴 기술은 세지 않는다.
+func _tick_wait(c: Dictionary) -> void:
+	var on := foe.state == Enemy.State.MOVE
+	if _busy and foe.state == Enemy.State.CHASE:
+		_done += 1
+		if _done >= int(c["every"]):
+			_done = 0
+			var say: Array = c["say"]
+			_w.events.push(&"order_wait", {"id": foe.id, "pos": foe.pos, "text": str(say[reads % say.size()])})
+			reads += 1
+			foe.daze("wait", float(c["t"]))
+	_busy = on
 
 
 ## 내닫다 담에 막혔다(Enemy._tick_move). 참 = 박혔다.
