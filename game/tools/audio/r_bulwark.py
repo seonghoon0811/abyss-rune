@@ -22,6 +22,8 @@ from r_priest import P as PRIEST  # noqa: E402
 from r_lamp import P as GULPER  # noqa: E402
 from r_ember import P as EMBER  # noqa: E402
 from r_hive import P as HIVE  # noqa: E402
+from r_warden import P as WARDEN  # noqa: E402
+from r_kinan import P as KINAN  # noqa: E402
 from r_carry import P as CARRIER  # noqa: E402
 from r_ice import P as MENDER  # noqa: E402
 from r_bargon import P as MOURNER  # noqa: E402
@@ -186,6 +188,8 @@ R.update(PRIEST)   # 교단 사제장(r_priest.py)
 R.update(GULPER)   # 등불을 삼키는 자(r_lamp.py)
 R.update(EMBER)   # 잿불을 삼킨 것(r_ember.py)
 R.update(HIVE)   # 탐식 군체의 어미(r_hive.py)
+R.update(WARDEN)   # 마지막 수문장(r_warden.py)
+R.update(KINAN)   # 줄을 쥔 키난(r_kinan.py)
 R.update(CARRIER)   # 깨어난 거상 마흔하나(r_carry.py)
 R.update(MENDER)   # 저수조의 얼음 군주(r_ice.py)
 R.update(BROOD)     # 녹물 어미·부푼 포자등(r_rust.py)
@@ -245,7 +249,7 @@ def main() -> None:
             rel = "assets/audio/boss/move_%s/%d.ogg" % (mv, i)
             path = os.path.join(ROOT, rel)
             os.makedirs(os.path.dirname(path), exist_ok=True)
-            subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-c:a", "libvorbis", "-q:a", "5", path], input=out.astype(np.float32).tobytes(), check=True)
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-c:a", "libvorbis", "-q:a", "4", path], input=out.astype(np.float32).tobytes(), check=True)
             files.append("res://" + rel)
         snd["boss/move_" + mv] = dict(files=files, bus="SFX", vol=0, pitch=0.03, max=1, pos=True, loop=False, dist=40, cat="boss", desc=desc)
     bank["count"] = len(snd)

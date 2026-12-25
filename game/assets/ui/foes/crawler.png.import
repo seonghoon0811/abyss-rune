@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/crawler.png-3ce3d93e2a4ca27ba814e5130c4c859f.
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.92
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

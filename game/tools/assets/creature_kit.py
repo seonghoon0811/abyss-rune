@@ -36,6 +36,8 @@ import ember_body  # noqa: E402
 import ember_clips  # noqa: E402
 import swarm_body  # noqa: E402
 import swarm_clips  # noqa: E402
+import warden_body  # noqa: E402
+import warden_clips  # noqa: E402
 import lamp_body  # noqa: E402
 import lamp_clips  # noqa: E402
 import rust_body  # noqa: E402
@@ -622,7 +624,16 @@ def build_swarm_mother(out: str) -> None:
     _export(arm, os.path.join(out, "swarm_mother.glb"))
 
 
-BUILD = {"swarm_mother": build_swarm_mother, "ember_eater": build_ember_eater, "frost_lamp": build_frost_lamp, "half_giant": build_half_giant, "grease_unit": build_grease_unit, "drone": build_drone, "resonator": build_resonator, "resonant": build_resonant, "rift_mother": build_rift_mother, "aque_eater": build_aque_eater, "lamp_eater": build_lamp_eater, "colossus_41": build_colossus_41, "rust_mother": build_rust_mother, "puff_lamp": build_puff_lamp}
+def build_gate_warden(out: str) -> None:
+    """마지막 수문장(보스): 속이 빈 문지기의 껍데기. 머리 볏까지 약 3.3m, 창 2.8m, 펼친 덧문 2.6m."""
+    _reset()
+    arm = _armature("gate_warden", warden_body.bones())
+    warden_body.build(arm)
+    warden_clips.build(arm, _action)
+    _export(arm, os.path.join(out, "gate_warden.glb"))
+
+
+BUILD = {"gate_warden": build_gate_warden, "swarm_mother": build_swarm_mother, "ember_eater": build_ember_eater, "frost_lamp": build_frost_lamp, "half_giant": build_half_giant, "grease_unit": build_grease_unit, "drone": build_drone, "resonator": build_resonator, "resonant": build_resonant, "rift_mother": build_rift_mother, "aque_eater": build_aque_eater, "lamp_eater": build_lamp_eater, "colossus_41": build_colossus_41, "rust_mother": build_rust_mother, "puff_lamp": build_puff_lamp}
 
 
 def main() -> None:
