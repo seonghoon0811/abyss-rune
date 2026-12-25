@@ -94,21 +94,25 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_di
 		glow = coal * 0.85 + smoothstep(0.44, 0.34, soft) * (0.08 + 0.42 * surge) * smoothstep(0.30, 0.72, fine);
 		heart = coal * 0.35 + smoothstep(0.38, 0.30, soft) * smoothstep(0.45, 0.8, fine) * surge * 0.25;
 	} else if (mode == 15) {
-		// 들리는 돌판: 반듯하게 다듬은 돌이 줄눈을 따라 하나씩 기울어 들린다
-		vec2 q = vec2(lp.x / 0.92, lp.y / 0.58);
-		q.x += step(1.0, mod(floor(q.y), 2.0)) * 0.5;
-		vec2 id = floor(q);
-		vec2 f = fract(q);
-		float hs = fract(sin(dot(id, vec2(12.99, 78.23)) + seed) * 43.7);
-		float up_k = smoothstep(0.0, 0.2, full * 1.15 - along((id + 0.5) * vec2(0.92, 0.58)));
-		vec2 ed = min(f, 1.0 - f) * vec2(0.92, 0.58);
-		float gap = smoothstep(0.022 + 0.045 * up_k * (0.4 + 0.6 * hs), 0.004, min(ed.x, ed.y));
-		slope = (vec2(hs, fract(hs * 57.0)) - 0.5) * 1.5 * up_k + (vec2(fl.g, fl.b) - 0.5) * 0.4;
-		dark = 0.84;
-		base = mix(vec3(0.115, 0.108, 0.100) * (0.45 + 0.6 * hs + 0.9 * fl.b * fl.g * 2.0), vec3(0.008), gap);
-		rough = 0.82;
-		glow = gap * (0.55 + 0.6 * surge) * (0.4 + 0.6 * up_k);
-		heart = gap * surge * 0.35;
+		// 들리는 돌판: 제멋대로 깨진 넓적한 돌이 하나씩 기울어 들린다. 반듯한 줄눈을 빛으로 채우니 굴 바닥에 벽돌담을 그려 놓은 것 같았다(g1.3.804)
+		vec2 q = uv * 1.05 + (textureLod(flow_tex, uv * 0.35, 2.0).gb - 0.5) * 0.05;
+		vec4 a = texture(ground_tex, q);
+		float big = a.r * 0.24;                     // 돌 가장자리까지(m)
+		float bx = texture(ground_tex, q + vec2(e * TILE * 1.05, 0.0)).r * 0.24;
+		float bz = texture(ground_tex, q + vec2(0.0, e * TILE * 1.05)).r * 0.24;
+		float hs = a.b;                             // 돌마다 다른 값
+		float up_k = smoothstep(0.0, 0.22, full * 1.2 - g - 0.12 * hs);
+		float wd = 0.020 + 0.075 * up_k * (0.35 + 0.65 * hs);
+		float gap = smoothstep(wd, wd * 0.45, big);
+		float lip = smoothstep(wd + 0.075, wd, big) * (1.0 - gap);   // 닳아 둥근 모서리
+		float grit = texture(ground_tex, uv * 2.3).a;
+		slope = (vec2(hs, fract(hs * 57.0)) - 0.5) * 1.7 * up_k + vec2(bx - big, bz - big) / e * lip * 1.1 + (vec2(grit, fl.b) - 0.5) * 0.55;
+		dark = 0.62 + 0.30 * up_k;
+		base = mix(vec3(0.118, 0.110, 0.101) * (0.40 + 0.55 * hs + 0.75 * grit) * (1.0 + 0.6 * lip), vec3(0.006), gap);
+		rough = 0.88;
+		float deep = smoothstep(wd * 0.9, 0.0, texture(ground_tex, q - vd * 0.05 * TILE).r * 0.24) * gap;
+		glow = deep * (0.16 + 0.85 * surge) * smoothstep(0.35, 0.70, fl.g + 0.35 * surge) * up_k;   // 깊은 틈 몇 군데만 비친다
+		heart = deep * deep * surge * 0.30;
 	} else if (mode == 16) {
 		// 그물: 젖은 밧줄이 마름모로 엮여 퍼지고, 매듭마다 물이 맺힌다
 		vec2 q = vec2(lp.x + lp.y, lp.x - lp.y) / 0.78 + (textureLod(flow_tex, uv * 0.6, 3.0).gb - 0.5) * 0.7;

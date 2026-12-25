@@ -1,4 +1,9 @@
 // 공격 예고 셰이더의 뒷머리: 재질이 정한 dark·glow·heart·base를 판정선·달아오름과 합친다.
+	if (mode >= 10) {      // 물건의 무늬는 이음매가 고르다. 다 같은 밝기로 비치면 네온으로 그린 격자가 된다 → 군데군데 깊은 곳에서만 샌다(g1.3.804)
+		float leak = smoothstep(0.38, 0.66, textureLod(flow_tex, w * 0.11 + seed, 1.0).g + 0.12 * surge);
+		glow *= mix(0.12, 1.15, leak);
+		heart *= leak;
+	}
 	glow *= calm;
 	heart *= calm;
 
