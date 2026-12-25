@@ -114,7 +114,7 @@ func test_rift_mother_comes_from_the_quiet_side() -> void:
 
 func test_gait_speeds_match_clips() -> void:
 	var lib: AnimationLibrary = load("res://assets/characters/boss_moves.res")
-	for f: String in ["giant_clips", "morc_clips", "colossus_clips", "plinth_clips", "lord_clips", "priest_clips", "keeper_clips", "gate_clips", "foe_clips", "weapon_clips", "rune_clips", "levy_clips", "forest_clips", "crown_clips", "oslan_clips"]:
+	for f: String in ["giant_clips", "morc_clips", "colossus_clips", "plinth_clips", "lord_clips", "priest_clips", "keeper_clips", "gate_clips", "foe_clips", "weapon_clips", "rune_clips", "levy_clips", "forest_clips", "crown_clips", "oslan_clips", "gait_clips"]:
 		var gaits: Dictionary = (load("res://tools/anim/%s.gd" % f) as GDScript).get_script_constant_map()["GAITS"]
 		for k: String in gaits:
 			var g: Dictionary = gaits[k]

@@ -433,3 +433,29 @@ func test_grounds_are_drawn() -> void:
 	var e := w.add_enemy("raider", Vector2(30, 30))
 	e.apply_named("hold_queen", default_data().section("named")["foes"]["hold_queen"], default_data().section("named")["tiers"]["named"])
 	check(e.ground == "comb", "여왕벌은 벌집")
+
+
+## 걸음과 휘청임을 남과 나눠 쓰는 이름 있는 적이 없다(g1.3.787).
+func test_nobody_borrows_a_walk() -> void:
+	var foes: Dictionary = default_data().section("named")["foes"]
+	var lib: AnimationLibrary = load("res://assets/characters/boss_moves.res")
+	var who := {}
+	var n := 0
+	for id: String in foes:
+		var m: Dictionary = (foes[id] as Dictionary).get("manner", {})
+		if m.is_empty():
+			continue
+		n += 1
+		var mine := {str((m["clips"] as Dictionary)["run"]): "달리기"}
+		if m.has("reel"):
+			mine[str((m["reel"] as Dictionary)["gest"])] = "휘청임"
+		for p: Dictionary in m["phases"]:
+			mine[str(p["loco"]) + "_walk"] = "걸음"
+			for g: String in (p["gest"] as Dictionary).values():
+				mine[g] = "버릇"
+		for k: String in mine:
+			if k.begins_with("go_") or k.begins_with("re_"):   # 제 몸이 따로 있는 이는 동작도 그 몸에 있다
+				check(lib.has_animation(k), "%s: %s %s이 구워져 있다" % [id, mine[k], k])
+			check(not who.has(k), "%s의 %s %s은 %s의 것이 아니다" % [id, mine[k], k, who.get(k, "")])
+			who[k] = id
+	check(n >= 65, "%d명" % n)

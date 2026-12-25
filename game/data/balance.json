@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.789",
+  "version": "g1.3.791",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -65986,7 +65986,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "g_reel"
+            "gest": "re_abbey_dor"
           },
           "clips": {
             "run": "pd_run",
@@ -66245,7 +66245,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "mr_reel"
+            "gest": "re_abbey_boos"
           },
           "clips": {
             "run": "wo_run",
@@ -66498,17 +66498,17 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "lk_reel"
+            "gest": "re_abbey_mion"
           },
           "clips": {
-            "run": "lk_run",
+            "run": "go_mion_run",
             "fall": "lf_abbey_mion",
             "kneel": "ln_abbey_mion",
             "end": "lk_end"
           },
           "phases": [
             {
-              "loco": "lk",
+              "loco": "go_mion",
               "speed": 1.6,
               "time": [
                 0.7,
@@ -66529,11 +66529,11 @@
                 ]
               ],
               "gest": {
-                "stare": "lk_cup"
+                "stare": "go_mion_look"
               }
             },
             {
-              "loco": "lk",
+              "loco": "go_mion",
               "speed": 1.95,
               "time": [
                 0.5,
@@ -66554,7 +66554,7 @@
                 ]
               ],
               "gest": {
-                "stare": "lk_cup"
+                "stare": "go_mion_look"
               }
             }
           ]
@@ -66770,17 +66770,17 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "g_reel"
+            "gest": "re_abbey_kaz"
           },
           "clips": {
-            "run": "g_run",
+            "run": "go_kaz_run",
             "fall": "lf_abbey_kaz",
             "kneel": "ln_abbey_kaz",
             "end": "g_end"
           },
           "phases": [
             {
-              "loco": "gf",
+              "loco": "go_kaz",
               "speed": 2.4,
               "time": [
                 0.7,
@@ -66798,12 +66798,18 @@
                 [
                   "press",
                   2
+                ],
+                [
+                  "look",
+                  1
                 ]
               ],
-              "gest": {}
+              "gest": {
+                "look": "go_kaz_look"
+              }
             },
             {
-              "loco": "gf",
+              "loco": "go_kaz",
               "speed": 2.93,
               "time": [
                 0.5,
@@ -66821,9 +66827,15 @@
                 [
                   "press",
                   4
+                ],
+                [
+                  "look",
+                  1
                 ]
               ],
-              "gest": {}
+              "gest": {
+                "look": "go_kaz_look"
+              }
             }
           ]
         },
@@ -67025,17 +67037,17 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "lk_reel"
+            "gest": "re_abbey_odan"
           },
           "clips": {
-            "run": "lk_run",
+            "run": "go_odan_run",
             "fall": "lf_abbey_odan",
             "kneel": "ln_abbey_odan",
             "end": "lk_end"
           },
           "phases": [
             {
-              "loco": "lk",
+              "loco": "go_odan",
               "speed": 1.5,
               "time": [
                 0.7,
@@ -67056,11 +67068,11 @@
                 ]
               ],
               "gest": {
-                "look": "lk_look"
+                "look": "go_odan_look"
               }
             },
             {
-              "loco": "lk",
+              "loco": "go_odan",
               "speed": 1.83,
               "time": [
                 0.5,
@@ -67081,7 +67093,7 @@
                 ]
               ],
               "gest": {
-                "look": "lk_look"
+                "look": "go_odan_look"
               }
             }
           ]
@@ -67291,7 +67303,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "g_reel"
+            "gest": "re_abbey_ben"
           },
           "clips": {
             "run": "wd_run",
@@ -67584,17 +67596,17 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "g_reel"
+            "gest": "re_abbey_hagen"
           },
           "clips": {
-            "run": "g_run",
+            "run": "go_hagen_run",
             "fall": "lf_abbey_hagen",
             "kneel": "ln_abbey_hagen",
             "end": "g_end"
           },
           "phases": [
             {
-              "loco": "gf",
+              "loco": "go_hagen",
               "speed": 1.7,
               "time": [
                 0.7,
@@ -67614,10 +67626,12 @@
                   2
                 ]
               ],
-              "gest": {}
+              "gest": {
+                "stare": "go_hagen_look"
+              }
             },
             {
-              "loco": "gf",
+              "loco": "go_hagen",
               "speed": 2.07,
               "time": [
                 0.5,
@@ -67637,7 +67651,9 @@
                   1
                 ]
               ],
-              "gest": {}
+              "gest": {
+                "stare": "go_hagen_look"
+              }
             }
           ]
         },
@@ -67870,17 +67886,17 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "lk_reel"
+            "gest": "re_abbey_yurie"
           },
           "clips": {
-            "run": "lk_run",
+            "run": "go_yurie_run",
             "fall": "lf_abbey_yurie",
             "kneel": "ln_abbey_yurie",
             "end": "lk_end"
           },
           "phases": [
             {
-              "loco": "lk",
+              "loco": "go_yurie",
               "speed": 1.5,
               "time": [
                 0.7,
@@ -67901,11 +67917,11 @@
                 ]
               ],
               "gest": {
-                "stare": "lk_cup"
+                "stare": "go_yurie_look"
               }
             },
             {
-              "loco": "lk",
+              "loco": "go_yurie",
               "speed": 1.83,
               "time": [
                 0.5,
@@ -67926,7 +67942,7 @@
                 ]
               ],
               "gest": {
-                "stare": "lk_cup"
+                "stare": "go_yurie_look"
               }
             }
           ]
@@ -68164,7 +68180,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "lk_reel"
+            "gest": "re_abbey_ire"
           },
           "clips": {
             "run": "lk_run",
@@ -68459,17 +68475,17 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "lk_reel"
+            "gest": "re_abbey_morte"
           },
           "clips": {
-            "run": "lk_run",
+            "run": "go_morte_run",
             "fall": "lf_abbey_morte",
             "kneel": "ln_abbey_morte",
             "end": "lk_end"
           },
           "phases": [
             {
-              "loco": "lk",
+              "loco": "go_morte",
               "speed": 1.5,
               "time": [
                 0.7,
@@ -68490,11 +68506,11 @@
                 ]
               ],
               "gest": {
-                "stare": "lk_cup"
+                "stare": "go_morte_look"
               }
             },
             {
-              "loco": "lk",
+              "loco": "go_morte",
               "speed": 1.83,
               "time": [
                 0.5,
@@ -68515,7 +68531,7 @@
                 ]
               ],
               "gest": {
-                "stare": "lk_cup"
+                "stare": "go_morte_look"
               }
             }
           ]
@@ -68764,17 +68780,17 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "g_reel"
+            "gest": "re_abbey_ember"
           },
           "clips": {
-            "run": "g_run",
+            "run": "go_ember_run",
             "fall": "lf_abbey_ember",
             "kneel": "ln_abbey_ember",
             "end": "g_end"
           },
           "phases": [
             {
-              "loco": "gf",
+              "loco": "go_ember",
               "speed": 1.8,
               "time": [
                 0.7,
@@ -68792,12 +68808,18 @@
                 [
                   "back",
                   2
+                ],
+                [
+                  "look",
+                  1
                 ]
               ],
-              "gest": {}
+              "gest": {
+                "look": "go_ember_look"
+              }
             },
             {
-              "loco": "mf",
+              "loco": "go_emberb",
               "speed": 2.4,
               "time": [
                 0.7,
@@ -68811,9 +68833,15 @@
                 [
                   "circle",
                   3
+                ],
+                [
+                  "look",
+                  1
                 ]
               ],
-              "gest": {}
+              "gest": {
+                "look": "go_ember_look"
+              }
             }
           ]
         },
@@ -69114,7 +69142,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "mr_reel"
+            "gest": "re_abbey_moog"
           },
           "clips": {
             "run": "pm_run",
@@ -69474,17 +69502,17 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "g_reel"
+            "gest": "re_abbey_26"
           },
           "clips": {
-            "run": "g_run",
+            "run": "go_many_run",
             "fall": "lf_abbey_26",
             "kneel": "ln_abbey_26",
             "end": "g_end"
           },
           "phases": [
             {
-              "loco": "g",
+              "loco": "go_many",
               "speed": 1.6,
               "time": [
                 0.7,
@@ -69505,11 +69533,11 @@
                 ]
               ],
               "gest": {
-                "stare": "g_look"
+                "stare": "go_many_look"
               }
             },
             {
-              "loco": "gf",
+              "loco": "go_manyb",
               "speed": 2.1,
               "time": [
                 0.7,
@@ -69523,9 +69551,15 @@
                 [
                   "circle",
                   3
+                ],
+                [
+                  "look",
+                  1
                 ]
               ],
-              "gest": {}
+              "gest": {
+                "look": "go_many_look"
+              }
             }
           ]
         },
@@ -69862,17 +69896,17 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "mr_reel"
+            "gest": "re_elda"
           },
           "clips": {
-            "run": "mr_run",
+            "run": "go_elda_run",
             "fall": "lf_elda",
             "kneel": "ln_elda",
             "end": "mr_end"
           },
           "phases": [
             {
-              "loco": "mf",
+              "loco": "go_elda",
               "speed": 1.7,
               "time": [
                 0.7,
@@ -69890,9 +69924,15 @@
                 [
                   "circle",
                   2
+                ],
+                [
+                  "look",
+                  1
                 ]
               ],
-              "gest": {}
+              "gest": {
+                "look": "go_elda_look"
+              }
             }
           ]
         },
@@ -70030,17 +70070,17 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "mr_reel"
+            "gest": "re_xbow_ned"
           },
           "clips": {
-            "run": "mr_run",
+            "run": "go_ned_run",
             "fall": "lf_xbow_ned",
             "kneel": "ln_xbow_ned",
             "end": "mr_end"
           },
           "phases": [
             {
-              "loco": "mr",
+              "loco": "go_ned",
               "speed": 2.0,
               "time": [
                 0.7,
@@ -70061,7 +70101,7 @@
                 ]
               ],
               "gest": {
-                "look": "mr_bark"
+                "look": "go_ned_look"
               }
             }
           ]
@@ -70197,7 +70237,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "mr_reel"
+            "gest": "re_bren"
           },
           "clips": {
             "run": "pb_run",
@@ -70398,7 +70438,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "lk_reel"
+            "gest": "re_wax_priest"
           },
           "clips": {
             "run": "px_run",
@@ -70902,7 +70942,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "mr_reel"
+            "gest": "re_bw_rok"
           },
           "clips": {
             "run": "nr_run",
@@ -71157,7 +71197,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "mr_reel"
+            "gest": "re_bw_hana"
           },
           "clips": {
             "run": "nh_run",
@@ -71421,7 +71461,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "mr_reel"
+            "gest": "re_bw_berka"
           },
           "clips": {
             "run": "nb_run",
@@ -71714,7 +71754,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "lk_reel"
+            "gest": "re_bw_well"
           },
           "clips": {
             "run": "nw_run",
@@ -71953,17 +71993,17 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "mr_reel"
+            "gest": "re_bw_oth"
           },
           "clips": {
-            "run": "mr_run",
+            "run": "go_oth_run",
             "fall": "lf_bw_oth",
             "kneel": "ln_bw_oth",
             "end": "mr_end"
           },
           "phases": [
             {
-              "loco": "mr",
+              "loco": "go_oth",
               "speed": 2.0,
               "time": [
                 0.7,
@@ -71984,11 +72024,11 @@
                 ]
               ],
               "gest": {
-                "look": "mr_bark"
+                "look": "go_oth_look"
               }
             },
             {
-              "loco": "mr",
+              "loco": "go_oth",
               "speed": 2.44,
               "time": [
                 0.5,
@@ -72009,7 +72049,7 @@
                 ]
               ],
               "gest": {
-                "look": "mr_bark"
+                "look": "go_oth_look"
               }
             }
           ]
@@ -72153,7 +72193,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "gt_reel"
+            "gest": "re_bw_scrap"
           },
           "clips": {
             "run": "nd_run",
@@ -72401,7 +72441,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "gt_reel"
+            "gest": "re_bw_deed"
           },
           "clips": {
             "run": "nf_run",
@@ -72747,17 +72787,17 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "lk_reel"
+            "gest": "re_bw_seon"
           },
           "clips": {
-            "run": "lk_run",
+            "run": "go_seon_run",
             "fall": "lf_bw_seon",
             "kneel": "ln_bw_seon",
             "end": "lk_end"
           },
           "phases": [
             {
-              "loco": "lk",
+              "loco": "go_seon",
               "speed": 1.6,
               "time": [
                 0.7,
@@ -72778,11 +72818,11 @@
                 ]
               ],
               "gest": {
-                "stare": "lk_look"
+                "stare": "go_seon_look"
               }
             },
             {
-              "loco": "lk",
+              "loco": "go_seon",
               "speed": 1.95,
               "time": [
                 0.5,
@@ -72803,7 +72843,7 @@
                 ]
               ],
               "gest": {
-                "stare": "lk_look"
+                "stare": "go_seon_look"
               }
             }
           ]
@@ -72936,7 +72976,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "lk_reel"
+            "gest": "re_bw_torv"
           },
           "clips": {
             "run": "nt_run",
@@ -73195,17 +73235,17 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "mr_reel"
+            "gest": "re_bw_lian"
           },
           "clips": {
-            "run": "mr_run",
+            "run": "go_lian_run",
             "fall": "lf_bw_lian",
             "kneel": "ln_bw_lian",
             "end": "mr_end"
           },
           "phases": [
             {
-              "loco": "mr",
+              "loco": "go_lian",
               "speed": 2.0,
               "time": [
                 0.7,
@@ -73226,11 +73266,11 @@
                 ]
               ],
               "gest": {
-                "look": "mr_bark"
+                "look": "go_lian_look"
               }
             },
             {
-              "loco": "mr",
+              "loco": "go_lian",
               "speed": 2.44,
               "time": [
                 0.5,
@@ -73251,7 +73291,7 @@
                 ]
               ],
               "gest": {
-                "look": "mr_bark"
+                "look": "go_lian_look"
               }
             }
           ]
@@ -73404,7 +73444,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "gt_reel"
+            "gest": "re_bw_order"
           },
           "clips": {
             "run": "gt_run",
@@ -73617,7 +73657,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "gt_reel"
+            "gest": "re_bw_harok"
           },
           "clips": {
             "run": "nk_run",
@@ -73971,7 +74011,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "mr_reel"
+            "gest": "re_bw_gnaw"
           },
           "clips": {
             "run": "ng_run",
@@ -74240,10 +74280,10 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "mr_reel"
+            "gest": "re_bw_wind"
           },
           "clips": {
-            "run": "mr_run",
+            "run": "go_wind_run",
             "fall": "lf_bw_wind",
             "kneel": "ln_bw_wind",
             "end": "mr_end",
@@ -74251,7 +74291,7 @@
           },
           "phases": [
             {
-              "loco": "mr",
+              "loco": "go_wind",
               "speed": 1.5,
               "time": [
                 0.7,
@@ -74272,11 +74312,11 @@
                 ]
               ],
               "gest": {
-                "look": "mr_bark"
+                "look": "go_wind_look"
               }
             },
             {
-              "loco": "mr",
+              "loco": "go_wind",
               "speed": 1.83,
               "time": [
                 0.5,
@@ -74297,7 +74337,7 @@
                 ]
               ],
               "gest": {
-                "look": "mr_bark"
+                "look": "go_wind_look"
               }
             }
           ]
@@ -74531,7 +74571,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "lk_reel"
+            "gest": "re_orban"
           },
           "clips": {
             "run": "po_run",
@@ -75929,7 +75969,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "mr_reel"
+            "gest": "re_mn_tol"
           },
           "clips": {
             "run": "qt_run",
@@ -76235,7 +76275,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "gt_reel"
+            "gest": "re_wall_palm"
           },
           "clips": {
             "run": "qp_run",
@@ -76487,7 +76527,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "mr_reel"
+            "gest": "re_debt_hard"
           },
           "clips": {
             "run": "qh_run",
@@ -76772,7 +76812,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "g_reel"
+            "gest": "re_coffin_man"
           },
           "clips": {
             "run": "qc_run",
@@ -77024,7 +77064,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "lk_reel"
+            "gest": "re_tower_ion"
           },
           "clips": {
             "run": "qi_run",
@@ -77289,7 +77329,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "lk_reel"
+            "gest": "re_ash_har"
           },
           "clips": {
             "run": "qa_run",
@@ -77580,7 +77620,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "mr_reel"
+            "gest": "re_last_miner"
           },
           "clips": {
             "run": "qm_run",
@@ -77832,7 +77872,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "gt_reel"
+            "gest": "re_fort_roen"
           },
           "clips": {
             "run": "qr_run",
@@ -78116,7 +78156,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "lk_reel"
+            "gest": "re_net_ferry"
           },
           "clips": {
             "run": "qo_run",
@@ -78383,7 +78423,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "g_reel"
+            "gest": "re_link_eater"
           },
           "clips": {
             "run": "qk_run",
@@ -78660,7 +78700,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "gt_reel"
+            "gest": "re_vt_seven"
           },
           "clips": {
             "run": "ns_run",
@@ -78932,7 +78972,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "lk_reel"
+            "gest": "re_fuse_odd"
           },
           "clips": {
             "run": "qu_run",
@@ -79215,7 +79255,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "g_reel"
+            "gest": "re_twice_dead"
           },
           "clips": {
             "run": "qd_run",
@@ -79485,7 +79525,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "lk_reel"
+            "gest": "re_survey_chief"
           },
           "clips": {
             "run": "qs_run",
@@ -80041,7 +80081,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "mr_reel"
+            "gest": "re_chain_gas"
           },
           "clips": {
             "run": "qg_run",
@@ -80342,7 +80382,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "mr_reel"
+            "gest": "re_chain_tally"
           },
           "clips": {
             "run": "qx_run",
@@ -80704,7 +80744,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "mr_reel"
+            "gest": "re_hama_flagless"
           },
           "clips": {
             "run": "qf_run",
@@ -81009,7 +81049,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "mr_reel"
+            "gest": "re_hama_halb"
           },
           "clips": {
             "run": "qe_run",
@@ -81410,7 +81450,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "mr_reel"
+            "gest": "re_glim_pack"
           },
           "clips": {
             "run": "pk_run",
@@ -81654,7 +81694,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "mr_reel"
+            "gest": "re_glim_row"
           },
           "clips": {
             "run": "ln_run",
@@ -83356,7 +83396,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "mr_reel"
+            "gest": "re_cis_angler"
           },
           "clips": {
             "run": "iz_run",
@@ -85242,7 +85282,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "g_reel"
+            "gest": "re_post_lift"
           },
           "clips": {
             "run": "vw_run",
@@ -85620,7 +85660,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "lk_reel"
+            "gest": "re_post_oil"
           },
           "clips": {
             "run": "oq_run",
@@ -86019,7 +86059,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "gt_reel"
+            "gest": "re_post_order"
           },
           "clips": {
             "run": "cq_run",
@@ -86403,7 +86443,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "lk_reel"
+            "gest": "re_hold_shade"
           },
           "clips": {
             "run": "oz_run",
@@ -86778,7 +86818,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "mr_reel"
+            "gest": "re_hold_hunter"
           },
           "clips": {
             "run": "ov_run",
@@ -87145,7 +87185,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "lk_reel"
+            "gest": "re_hold_queen"
           },
           "clips": {
             "run": "oj_run",
@@ -87620,7 +87660,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "gt_reel"
+            "gest": "re_hold_number"
           },
           "clips": {
             "run": "ol_run",
@@ -87997,7 +88037,7 @@
             "cd": 6.0,
             "t": 0.8,
             "back": 1.2,
-            "gest": "g_reel"
+            "gest": "re_hold_prop"
           },
           "clips": {
             "run": "oi_run",

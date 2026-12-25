@@ -29,7 +29,20 @@ const SPEED := {"wd_walk": 0.948, "wd_run": 2.375, "wo_walk": 0.893, "wo_run": 2
 	"mq_walk": 1.109, "mq_back": 0.913, "mq_side_l": 0.886, "mq_side_r": 0.886, "mq_run": 3.333,
 	"gd_walk": 1.094, "gd_run": 3.182, "gd_back": 0.808, "gd_side_l": 0.740, "gd_side_r": 0.740,
 	"os_walk": 0.946, "os_run": 2.794, "os_back": 0.741, "os_side_l": 0.673, "os_side_r": 0.673,
-	"kd_walk": 1.054, "kd_run": 3.148, "ks_walk": 1.357, "ks_run": 4.310, "kb_walk": 1.436, "kb_run": 4.483}
+	"kd_walk": 1.054, "kd_run": 3.148, "ks_walk": 1.357, "ks_run": 4.310, "kb_walk": 1.436, "kb_run": 4.483,
+	"go_mion_walk": 0.848, "go_mion_back": 0.833, "go_mion_side_l": 0.759, "go_mion_side_r": 0.759, "go_mion_run": 2.480, "go_odan_walk": 0.718,
+	"go_odan_back": 0.529, "go_odan_side_l": 0.532, "go_odan_side_r": 0.532, "go_odan_run": 2.214, "go_yurie_walk": 0.796, "go_yurie_back": 0.692,
+	"go_yurie_side_l": 0.625, "go_yurie_side_r": 0.625, "go_yurie_run": 2.429, "go_morte_walk": 0.617, "go_morte_back": 0.518, "go_morte_side_l": 0.481,
+	"go_morte_side_r": 0.481, "go_morte_run": 2.027, "go_seon_walk": 0.961, "go_seon_back": 0.714, "go_seon_side_l": 0.622, "go_seon_side_r": 0.622,
+	"go_seon_run": 2.839, "go_kaz_walk": 1.512, "go_kaz_back": 1.351, "go_kaz_side_l": 1.438, "go_kaz_side_r": 1.438, "go_kaz_run": 3.929,
+	"go_hagen_walk": 0.925, "go_hagen_back": 0.769, "go_hagen_side_l": 0.723, "go_hagen_side_r": 0.723, "go_hagen_run": 2.500, "go_ember_walk": 0.980,
+	"go_ember_back": 0.760, "go_ember_side_l": 0.696, "go_ember_side_r": 0.696, "go_ember_run": 2.714, "go_emberb_walk": 1.889, "go_emberb_back": 1.351,
+	"go_emberb_side_l": 1.235, "go_emberb_side_r": 1.235, "go_many_walk": 0.724, "go_many_back": 0.552, "go_many_side_l": 0.519, "go_many_side_r": 0.519,
+	"go_many_run": 2.237, "go_manyb_walk": 1.364, "go_manyb_back": 1.000, "go_manyb_side_l": 0.902, "go_manyb_side_r": 0.902, "go_elda_walk": 0.729,
+	"go_elda_back": 0.750, "go_elda_side_l": 0.581, "go_elda_side_r": 0.581, "go_elda_run": 2.333, "go_ned_walk": 0.959, "go_ned_back": 0.930,
+	"go_ned_side_l": 0.786, "go_ned_side_r": 0.786, "go_ned_run": 2.515, "go_oth_walk": 0.975, "go_oth_back": 0.825, "go_oth_side_l": 0.806,
+	"go_oth_side_r": 0.806, "go_oth_run": 2.903, "go_lian_walk": 1.019, "go_lian_back": 1.000, "go_lian_side_l": 0.929, "go_lian_side_r": 0.929,
+	"go_lian_run": 3.161, "go_wind_walk": 0.655, "go_wind_back": 0.545, "go_wind_side_l": 0.520, "go_wind_side_r": 0.520, "go_wind_run": 2.323}
 
 
 static func gait_speed(nm: String) -> float:
