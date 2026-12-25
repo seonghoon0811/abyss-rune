@@ -91,7 +91,7 @@ func _refresh() -> void:
 		var lab: Label3D = m[2]
 		var a := lab.modulate.a
 		var tail: String = ["", " · 위험", " · 닫힘"][st]
-		lab.text = str(m[7]) + ("\nLv %d~%d%s" % [r.x, r.y, tail] if r.x > 0 else "")
+		lab.text = str(m[7]) + ("\n" + Threshold.lv_text(r) + tail if r.x > 0 else "")
 		var col: Color = [Color(1.0, 0.86, 0.6), Color(1.0, 0.68, 0.4), Color(0.88, 0.7, 0.95)][st]
 		lab.modulate = Color(col, a)
 

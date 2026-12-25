@@ -127,3 +127,19 @@ func test_every_map_walkable_from_camp() -> void:
 		if not seen.has(id) and id not in ["field_01", "test_open"]:   # 옛 들판과 시험장
 			lost.append(id)
 	check(lost.is_empty(), "걸어서 못 가는 지도: " + ", ".join(lost))
+
+
+## 문을 지나 서는 자리가 그 지도의 땅 안이고 막히지 않았다(12-25: 잔광 도시에서 룬 기관 홀·대성당으로 가는 두 문이 떠난 지도의 좌표로 보내 땅 밖에 섰다).
+func test_every_arrival_stands_on_ground() -> void:
+	var d := default_data()
+	for f in DirAccess.get_files_at("res://data/maps"):
+		if not f.ends_with(".json"):
+			continue
+		var m: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/maps/" + f))
+		for mk: Dictionary in m.get("markers", []):
+			var arr: Array = mk.get("arrive", [])
+			if arr.size() != 2 or str(mk.get("to", "")) == "":
+				continue
+			var to := d.map(str(mk["to"]))
+			check(to != null and to.walkable_exact(Vector2(float(arr[0]), float(arr[1]))),
+				"%s 출구 %s: 도착 자리 %s가 %s의 걸을 수 있는 땅이다" % [m["id"], mk.get("id", ""), arr, mk["to"]])

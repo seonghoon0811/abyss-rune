@@ -43,7 +43,9 @@ import rift_more
 import hold_maps
 import grow
 import scenery
-import last_lamp, low_mix, own_room, pave, stele_mix, tree_mix, water
+from shapely.geometry import Point
+from shapely.ops import nearest_points, unary_union
+import first_sight, last_lamp, low_mix, own_room, pave, stele_mix, tree_mix, water
 import spring_maps
 import debris
 import settle_maps
@@ -2098,6 +2100,18 @@ def tell(maps):
         story.add(maps)
 
 
+def land_packs(m):
+    """벽 속에 놓인 적 무리 표식을 가장 가까운 땅 안쪽으로. 게임은 6m 안에서만 설 자리를 찾아서, 더 깊이 묻히면 싸움이 열리지 않아 부탁이 막힌다."""
+    walk = unary_union([scenery.shape(a) for a in m['areas']])
+    for k in m['markers']:
+        p = Point(k['at'])
+        if k['type'] == 'reward' and k.get('mobs') and walk.distance(p) > 4.0:
+            room = walk.buffer(-2.5).difference(unary_union([Point(o['at']).buffer(11.0) for o in m['markers'] if o['type'] in ('interact', 'lamp')]))      # 불을 켜는 사람 발밑에서 솟지 않게
+            q = nearest_points(room, p)[0]
+            k['at'] = [round(q.x, 1), round(q.y, 1)]
+            print('  땅 안으로 옮김', m['id'], k['id'], k['at'])
+
+
 def main():
     settle_maps.B = field_between.B = sys.modules[__name__]
     maps = [field_01(), under_01(), *crypt_maps.build(sys.modules[__name__]), *deep_maps.build(sys.modules[__name__]), *minster_maps.build(sys.modules[__name__]), *outer_maps.build(sys.modules[__name__]), *realm_maps.build(sys.modules[__name__]), *last_maps.build(sys.modules[__name__]), *rift_more.build(sys.modules[__name__]), test_open(), *ash_rest.build(sys.modules[__name__]), *forest_maps.LAND.build('forest_maps'), *chain_maps.LAND.build('chain_maps'), *heama_maps.LAND.build('heama_maps'), *glim_maps.LAND.build('glim_maps'), *cog_maps.LAND.build('cog_maps'), spring_maps.build(sys.modules[__name__])] + abbey_maps.build(sys.modules[__name__]) + bulwark_maps.build(sys.modules[__name__]) + hold_maps.build(sys.modules[__name__])
@@ -2108,6 +2122,9 @@ def main():
         fit_rocks(m)
     _move_named(maps)
     tell([m for m in maps if m['id'] not in told])
+    for m in maps:
+        if 'generate' not in m:
+            land_packs(m)
     field_index.join(maps)
     os.makedirs(OUT, exist_ok=True)
     for m in maps:
@@ -2117,6 +2134,7 @@ def main():
             last_lamp.put(m, prop)
             own_room.put(m, prop)
             low_mix.put(m)
+            first_sight.put(m, prop, maps)
             stele_mix.put(m)
             tree_mix.put(m)
             pave.put(m)

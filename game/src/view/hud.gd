@@ -522,7 +522,7 @@ func on_events(list: Array[Dictionary]) -> void:
 					parts.append(depth)
 				if lv != "" and _world != null:
 					var zr := _world.thr.place_lv(_world.map.id, _world.player.pos)   # 지도 전체가 아니라 지금 선 곳의 레벨(g1.3.240)
-					parts.append("Lv %d" % zr.x if zr.x == zr.y else "Lv %d~%d" % [zr.x, zr.y])
+					parts.append(Threshold.lv_text(zr))
 				if not parts.is_empty():
 					_about.text = "  ·  ".join(parts)
 					_about_said = false
@@ -961,7 +961,7 @@ func _set_zone(text: String) -> void:
 	if _world != null and not GameData.zone_levels().get(_world.map.id, {}).is_empty():
 		var r := _world.thr.place_lv(_world.map.id, _world.player.pos)
 		if r.y > 1:
-			_zone.text = "%s  Lv %d~%d" % [text, r.x, r.y]
+			_zone.text = "%s  %s" % [text, Threshold.lv_text(r)]
 			_zone.add_theme_color_override("font_color", TargetFrame.gap_color(r.x - _world.player.level).lerp(Color(0.9, 0.8, 0.6), 0.35))
 		else:
 			_zone.add_theme_color_override("font_color", Color(0.9, 0.8, 0.6))

@@ -116,6 +116,11 @@ func state_of(lo: int) -> int:
 	return WARN if gap < int(_num("close")) else CLOSED
 
 
+## 레벨 범위 글. 위아래가 같으면 하나만(「Lv 42~42」로 뜨던 것).
+static func lv_text(r: Vector2i) -> String:
+	return "Lv %d" % r.x if r.x == r.y else "Lv %d~%d" % [r.x, r.y]
+
+
 ## 닫힌 곳이 경고 뒤 들어갈 수 있게 되는 레벨.
 func open_lv(lo: int) -> int:
 	return lo - int(_num("close")) + 1
