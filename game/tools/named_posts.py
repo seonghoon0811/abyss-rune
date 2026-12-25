@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""이름만 빌려 서 있던 자리의 이름 있는 적과 그 기술·규칙을 balance.json named에 넣는다(g1.3.750).
+"""이름만 빌려 서 있던 자리의 이름 있는 적과 그 기술·규칙을 balance.json named에 넣는다(g1.3.757 셋, g1.3.758 다섯).
 
   python3 tools/named_posts.py        # game 폴더에서. 되풀이해 돌려도 같다. named_lands.py 다음(그것이 규칙 표를 새로 쓴다), anim/named_anims.py 앞
 지도 표식의 이름과 다른 「번호를 부르는 파수병」·「엘다」가 서 있던 자리를 표식에 적힌 바로 그 적으로 채운다.
-동작 = tools/anim/post_clips.gd(판정 때와 닿는 때가 같다), 쓴 것·든 것·진 것 = tools/assets/named_gear_l.py, 소리 = tools/audio/r_post.py,
+동작 = tools/anim/post_clips.gd·hold_clips.gd(판정 때와 닿는 때가 같다), 쓴 것·든 것·진 것 = tools/assets/named_gear_l.py·named_gear_m.py, 소리 = tools/audio/r_post.py·r_hold.py,
 규칙 = src/sim/foe_rules.gd. 서는 곳은 지도 표식의 mobs(tools/maps/*_maps.py).
 """
 import json
@@ -74,6 +74,92 @@ HEARTS = {
     "post_lift": ["chain", "spine_03", [0.0, 1.46, 0.31], [45, 0], 0.16],
     "post_oil": ["lamp", "spine_03", [0.0, 1.46, 0.30], [45, 0], 0.16],
     "post_order": ["echo", "spine_03", [0.0, 1.48, 0.33], [45, 0], 0.17],
+}
+
+SHADE = dict(mesh="nm_t_shade", how="rise", size=1.0, hold=0.5, straight=True)
+HAWK, TRAP, EGG, PLATE = "nm_t_hawk", "nm_t_crystrap", "nm_t_hivecell", "nm_t_numplate"
+SHARD = dict(how="drop", y=0.0, upright=True)
+CELLS1 = ((2.9, 0), (2.9, 60), (2.9, 120), (2.9, 180), (2.9, 240), (2.9, 300))         # 벌집 한 켜: 가운데 방을 두른 여섯
+CELLS2 = tuple((5.8, 60 * k) for k in range(6)), tuple((5.02, 60 * k + 30) for k in range(6))   # 두 켜째: 모서리 여섯 · 변 여섯
+
+
+def cells(t, spots, dmg=0.7, r=1.45):
+    return [spot(t, r, dmg, 0.95, "erupt", at=a, ang=g, same=True) for a, g in spots]
+
+
+MOVES |= {
+    # 균열을 지키는 그림자: 몸이 친 자리를 제 그림자가 한 박자 늦게 다시 친다. 한 번 피한 자리로 돌아가면 맞는다
+    "shade_rake": move("그림자째 긋기", "oz_rake", 3.4, (0, 6), 3, 5, 3.0, [fan(1.0, 4.8, 115, 0.7, 0.85, ang=-28), fan(1.65, 4.8, 115, 0.7, 0.85, ang=28), spot(2.5, 2.5, 0.9, 1.0, "crack", at=3.0, same=True, toss=SHADE)], [(0.1, 0.75, "in", 1.3), (1.2, 1.5, "in", 0.8), (1.85, 2.2, "out", 1.4)]),
+    "shade_twice": move("같은 자리 다시", "oz_twice", 3.9, (0, 7), 3, 7, 3.0, [spot(1.1, 2.0, 0.8, 0.9, at=2.8, side=2.2), spot(1.7, 2.0, 0.8, 0.9, at=2.8, side=-2.2, same=True), spot(2.5, 2.5, 0.8, 0.95, "crack", at=2.8, side=2.2, same=True, toss=SHADE), spot(3.1, 2.5, 0.8, 0.95, "crack", at=2.8, side=-2.2, same=True, toss=SHADE)], [(0.1, 0.8, "in", 1.3)]),
+    "shade_out": move("몸은 안, 그림자는 밖", "oz_out", 3.8, (0, 99), 2, 10, 2.0, [spot(1.3, 3.0, 1.0, 0.95, "swipe"), ring(2.1, 3.0, 7.0, 0.8, 0.9), spot(2.9, 3.0, 1.0, 0.9, "crack")]),
+    "shade_sink": move("그림자 속으로", "oz_sink", 3.7, (0, 14), 3, 9, 3.0, [spot(2.0, 2.6, 1.2, 0.95, "crack")] + [spot(2.85, 1.7, 0.7, 0.9, "crack", at=4.2, ang=a, same=True, toss=SHADE) for a in (45, 135, 225, 315)]) | {"away": [{"by": "ground", "out": [0.3, 0.7], "in": [1.8, 1.95], "until": 1.02, "follow": 10.5}]},
+    "shade_many": move("셋이 둘러서다", "oz_many", 3.4, (0, 99), 3, 14, 3.0, [spot(1.4, 2.1, 0.9, 1.0, "crack", on="player", at=3.0, ang=a, toss=SHADE) for a in (0, 120, 240)] + [spot(2.4, 2.4, 1.1, 0.95, on="player")]) | {"phase": 2},
+    # 결정에 먹힌 사냥꾼: 멀리서는 매와 화살, 붙으면 활대로 치고 물러난다. 박힌 화살은 한 박자 뒤에 결정으로 자란다
+    "hunt_hawk": move("매 띄우기", "ov_hawk", 3.2, (3, 14), 3, 7, 4.0, [spot(1.3 + 0.6 * i, 1.8, 0.7, 0.95, on="player", toss=arc(HAWK, 1.0, 0.25, lift=2.6)) for i in range(3)], [(1.4, 1.75, "left", 0.9), (2.0, 2.35, "right", 0.9)]),
+    "hunt_arrow": move("자라나는 화살", "ov_arrow", 3.0, (0, 13), 3, 5, 4.0, [line(1.15, 12.0, 1.1, 0.8, 0.9, "rush")] + [spot(round(1.9 + 0.2 * i, 2), 1.7, 0.7, 0.85, "ice", at=3.4 + 3.0 * i, same=True) for i in range(3)], [(0.05, 0.4, "out", 0.8)]),
+    "hunt_trap": move("덫 셋 뿌리기", "ov_trap", 2.6, (0, 9), 2, 11, 3.0, [spot(1.2, 1.5, 0.5, 0.9, "ice", at=3.4, ang=a, linger=3.4, tick=0.75, slow=0.25, toss=arc(TRAP, 1.0, 3.2, lift=0.8)) for a in (-60, 0, 60)], [(1.4, 1.9, "out", 2.4)]),
+    "hunt_bow": move("활대로 치고 물러나 쏘기", "ov_bow", 2.8, (0, 6), 3, 5, 4.0, [fan(0.95, 4.2, 115, 0.8, 0.8), line(2.0, 11.0, 1.1, 0.9, 0.9, "rush")], [(0.1, 0.7, "in", 1.4), (1.25, 1.62, "out", 3.0)]),
+    "hunt_fall": move("하늘로 쏜 다섯 발", "ov_fall", 3.6, (0, 99), 3, 14, 2.0, [spot(round(1.6 + 0.35 * i, 2), 1.8, 0.65, 0.95, "ice", on="player", scatter=3.4 * (i % 2), toss=arc("nm_t_crysarrow", 1.2, 0.6, **SHARD)) for i in range(5)]) | {"phase": 2},
+    # 탐식 여왕벌: 바닥이 여섯 모 방으로 갈라져 번갈아 터진다. 터진 방으로 옮겨 서면 산다
+    "hive_sting": move("침으로 세 번", "oj_sting", 3.1, (0, 7), 3, 5, 5.0, [line(0.95, 5.0, 1.2, 0.6, 0.8), line(1.5, 5.0, 1.2, 0.6, 0.8), line(2.25, 7.2, 1.6, 1.0, 0.85)], lunges=[(0.8, 0.95, 1.0), (1.34, 1.5, 1.0), (2.08, 2.25, 2.6)]),
+    "hive_comb": move("벌집 찍기", "oj_comb", 3.0, (0, 8), 3, 7, 2.0, cells(1.3, CELLS1[::2]) + cells(2.1, CELLS1[1::2] + ((0.0, 0),)), [(0.1, 0.7, "in", 1.4)]),
+    "hive_egg": move("알 뱉기", "oj_egg", 3.4, (2, 13), 3, 8, 3.0, [spot(1.15 + 0.5 * i, 1.6, 0.55, 0.9, "splash", on="player", scatter=1.8 * (i % 2), linger=2.0, tick=0.6, slow=0.2, toss=arc(EGG, 1.0, 0.5, lift=1.6)) for i in range(4)], [(1.25, 1.6, "out", 0.9), (2.25, 2.6, "out", 0.9)]),
+    "hive_wing": move("날개 바람", "oj_wing", 2.9, (0, 8), 2, 9, 2.0, [fan(1.2, 7.0, 100, 0.7, 1.0, "roar", ang=42), fan(2.0, 7.0, 100, 0.8, 0.85, "roar", ang=-42)], [(0.1, 0.45, "out", 1.0)]),
+    "hive_full": move("벌집 가득", "oj_hive", 4.2, (0, 99), 3, 15, 1.0, cells(1.4, ((0.0, 0),) + CELLS2[0]) + cells(2.2, CELLS1) + cells(3.0, ((0.0, 0),) + CELLS2[1])) | {"phase": 2},
+    # 번호를 부르는 파수장: 앞 · 뒤 · 오른쪽 · 왼쪽, 홀수 줄 · 짝수 줄. 부르는 차례가 늘 같아 외우면 산다
+    "name_rod": move("호명봉 휘둘러 찍기", "ol_rod", 2.7, (0, 6), 3, 5, 3.0, [fan(1.0, 4.8, 115, 0.7, 0.85, ang=20), line(1.8, 6.4, 1.8, 1.0, 0.85, "slam")], [(0.1, 0.75, "in", 1.3), (1.25, 1.65, "in", 1.2)]),
+    "name_four": move("넷까지 세기", "ol_four", 4.1, (0, 7), 3, 9, 2.0, [fan(round(1.2 + 0.65 * i, 2), 6.6, 88, 0.8, 0.95, "crack", ang=a, **({"same": True} if i else {})) for i, a in enumerate((0, 180, 90, -90))], [(0.1, 0.8, "in", 1.2)]),
+    "name_lane": move("홀수 줄 짝수 줄", "ol_lane", 3.1, (0, 13), 3, 8, 2.0, [line(1.35, 13.0, 1.7, 0.8, 1.0, "crack", side=s) for s in (-4.0, 0.0, 4.0)] + [line(2.2, 13.0, 1.7, 0.8, 0.9, "crack", side=s, same=True) for s in (-2.0, 2.0)]),
+    "name_tag": move("번호패 걸기", "ol_tag", 3.8, (2, 13), 3, 8, 3.0, [spot(1.1 + 0.55 * i, 1.6, 0.6, 0.9, on="player", toss=arc(PLATE, 1.0, 1.4 - 0.4 * i, lift=1.4)) for i in range(3)] + [spot(3.0, 3.2, 1.0, 0.8, "erupt", on="prev")], [(1.2, 1.55, "out", 0.8), (1.75, 2.1, "out", 0.8)]),
+    "name_all": move("전원 호명", "ol_all", 4.1, (0, 99), 3, 15, 2.0, [fan(1.4, 7.4, 88, 0.8, 1.0, "crack", ang=a) for a in (0, 180)] + [fan(2.2, 7.4, 88, 0.8, 0.8, "crack", ang=a, same=True) for a in (90, -90)] + [ring(3.05, 2.7, 7.4, 1.0, 0.85)]) | {"phase": 2},
+    # 수직갱을 떠받치는 자: 등의 돌이 갱의 천장을 받치고 있었다. 천장이 무너질 때는 그의 곁만 무사하다
+    "prop_sweep": move("갱목 후리기", "oi_sweep", 3.2, (0, 6), 3, 5, 2.5, [fan(1.1, 5.4, 118, 0.8, 0.9, ang=-24), fan(2.0, 5.4, 118, 0.9, 0.9, ang=24)], [(0.2, 0.85, "in", 1.3), (1.4, 1.8, "in", 1.2)]),
+    "prop_shrug": move("어깨 들썩이기", "oi_shrug", 3.6, (0, 13), 3, 8, 2.0, [spot(1.2 + 0.5 * i, 1.8 if i < 3 else 2.6, 0.7 if i < 3 else 1.0, 0.95, "rock", on="player", scatter=2.0 * (i % 2), toss=arc("rock_dark_b", 0.8 if i < 3 else 1.2, 0.6, how="drop", y=0.0)) for i in range(4)]),
+    "prop_ram": move("갱목 밀고 들이받기", "oi_ram", 3.1, (2, 10), 3, 6, 3.0, [line(1.35, 8.0, 2.2, 1.1, 1.0, "rush"), fan(2.2, 4.2, 120, 0.8, 0.85, "slam")], lunges=[(1.1, 1.35, 4.6), (2.02, 2.2, 1.2)]),
+    "prop_down": move("돌 엎어 내리기", "oi_down", 3.7, (0, 7), 3, 9, 2.0, [line(1.55, 5.6, 3.8, 1.3, 1.15, "slam")] + [line(2.4, 11.0, 1.4, 0.7, 0.85, "crack", ang=a, same=True) for a in (-40, 0, 40)], [(0.2, 1.0, "in", 1.2)]),
+    "prop_roof": move("천장을 놓다", "oi_roof", 4.2, (0, 99), 3, 18, 1.0, [ring(1.9, 2.8, 9.5, 1.1, 1.5) | {"fx": "rock"}, spot(2.95, 3.0, 1.0, 0.95)]) | {"phase": 2},
+}
+
+
+FOES |= {
+    "hold_shade": {
+        "name": "균열을 지키는 그림자", "relic": "cracklamps", "kind": "lunger", "tier": "named", "body": "foe_rune_ash", "moves": ["shade_rake", "shade_twice", "shade_out", "shade_sink", "shade_many"], "tint": [0.30, 0.30, 0.36],
+        "build": {"wide": 0.86, "tall": 1.18, "chest": 0.94, "hunch": 12, "chin": -4, "shoulder": 0.02, "skull": 0.92}, "cap": "slithood", "held": "shadehook", "scale": 1.5, "relic_fit": [0.0, 0.0, 0.94], "hp_k": 1.0,
+        "lines": {"spot": "내 그림자 밟지 마라. 그놈이 먼저 화낸다.", "half": "일어나라. 너희도 일해.", "death": "그림자만… 두고 가마."},
+        "seq": seq([[["shade_rake", 1]], [["shade_sink", 1]], [["shade_twice", 1]], [["shade_out", 1], ["shade_rake", 1]]], [[["shade_twice", 1]], [["shade_rake", 1], ["shade_sink", 1]], [["shade_out", 1]], [["shade_many", 1], ["shade_sink", 1]]], "shade_many"),
+    },
+    "hold_hunter": {
+        "name": "결정에 먹힌 사냥꾼", "relic": "hawkstand", "kind": "shardling", "tier": "named", "body": "foe_rune_dart", "moves": ["hunt_arrow", "hunt_hawk", "hunt_trap", "hunt_bow", "hunt_fall"], "tint": [0.62, 0.60, 0.70],
+        "build": {"wide": 0.94, "tall": 1.08, "chest": 1.0, "hunch": 2, "chin": 4, "shoulder": 0.03, "skull": 0.94}, "cap": "crysbrow", "held": "crysbow", "scale": 1.48, "relic_fit": [0.0, 0.0, 0.94], "hp_k": 1.0,
+        "lines": {"spot": "움직이지 마. 매가 놀란다.", "half": "손이 굳었군. 그래도 시위는 당겨진다.", "death": "매는… 풀어 줘. 아직 날 수 있어."},
+        "seq": seq([[["hunt_arrow", 1]], [["hunt_hawk", 1], ["hunt_bow", 1]], [["hunt_trap", 1]], [["hunt_bow", 1], ["hunt_arrow", 1]]], [[["hunt_bow", 1], ["hunt_hawk", 1]], [["hunt_arrow", 1]], [["hunt_trap", 1], ["hunt_hawk", 1]], [["hunt_fall", 1], ["hunt_bow", 1]]], "hunt_fall"),
+    },
+    "hold_queen": {
+        "name": "탐식 여왕벌", "relic": "queenwings", "kind": "shardling", "tier": "named", "body": "foe_rune_ash", "moves": ["hive_sting", "hive_comb", "hive_egg", "hive_wing", "hive_full"], "tint": [0.78, 0.60, 0.40],
+        "build": {"wide": 0.92, "tall": 1.12, "chest": 0.92, "belly": 1.2, "hunch": -8, "chin": 6, "shoulder": -0.02, "skull": 0.96}, "cap": "queenjaw", "held": "queensting", "scale": 1.56, "relic_fit": [0.0, 0.0, 0.92], "hp_k": 1.05,
+        "lines": {"spot": "배고파. 애들이 다 배고프대.", "half": "비었어. 방마다 다 비었어. 네가 들어가!", "death": "먹어… 나라도, 먹어…"},
+        "seq": seq([[["hive_sting", 1]], [["hive_comb", 1]], [["hive_egg", 1], ["hive_sting", 1]], [["hive_wing", 1]]], [[["hive_sting", 1]], [["hive_comb", 1], ["hive_egg", 1]], [["hive_wing", 1]], [["hive_full", 1], ["hive_sting", 1]]], "hive_full"),
+    },
+    "hold_number": {
+        "name": "번호를 부르는 파수장", "relic": "numrack", "kind": "garrison_husk", "tier": "named", "moves": ["name_rod", "name_four", "name_lane", "name_tag", "name_all"], "tint": [0.84, 0.82, 0.78],
+        "build": {"wide": 1.08, "tall": 1.10, "chest": 1.14, "hunch": -6, "shoulder": 0.06, "skull": 0.96}, "cap": "numface", "held": "rollrod", "off": "rollbook", "scale": 1.52, "relic_fit": [0.0, 0.0, 0.94], "hp_k": 1.05,
+        "lines": {"spot": "하나, 둘, 셋… 하나가 많다. 너는 몇 번이냐.", "half": "대답이 없다. 전원 다시. 처음부터!", "death": "번호… 이상… 무."},
+        "seq": seq([[["name_rod", 1]], [["name_four", 1]], [["name_tag", 1], ["name_rod", 1]], [["name_lane", 1]]], [[["name_lane", 1]], [["name_rod", 1], ["name_tag", 1]], [["name_four", 1]], [["name_all", 1], ["name_rod", 1]]], "name_all"),
+    },
+    "hold_prop": {
+        "name": "수직갱을 떠받치는 자", "relic": "basestone", "kind": "brute", "tier": "named", "body": "foe_rune_host", "moves": ["prop_sweep", "prop_shrug", "prop_ram", "prop_down", "prop_roof"], "tint": [0.70, 0.64, 0.58],
+        "build": {"wide": 1.2, "tall": 0.98, "chest": 1.24, "belly": 1.1, "hunch": 20, "chin": -10, "shoulder": 0.06, "skull": 0.86}, "cap": "pitcap", "held": "pitprop", "scale": 1.5, "relic_fit": [0.0, 0.0, 0.92], "hp_k": 1.05,
+        "lines": {"spot": "뛰지 마라. 울리면 무너진다.", "half": "팔이 떨린다. 더는… 못 받쳐.", "death": "나가라. 이제… 내려온다."},
+        "seq": seq([[["prop_sweep", 1]], [["prop_shrug", 1]], [["prop_ram", 1], ["prop_sweep", 1]], [["prop_down", 1]]], [[["prop_shrug", 1], ["prop_ram", 1]], [["prop_sweep", 1]], [["prop_down", 1]], [["prop_roof", 1], ["prop_sweep", 1]]], "prop_roof"),
+    },
+}
+
+HEARTS |= {
+    "hold_shade": ["echo", "spine_03", [0.0, 1.42, 0.27], [45, 0], 0.18],
+    "hold_hunter": ["hunt", "spine_03", [0.0, 1.42, 0.27], [45, 0], 0.18],
+    "hold_queen": ["awaken", "spine_03", [0.0, 1.40, 0.27], [45, 0], 0.18],
+    "hold_number": ["chain", "spine_03", [0.0, 1.44, 0.30], [45, 0], 0.18],
+    "hold_prop": ["endure", "spine_03", [0.0, 1.42, 0.31], [45, 0], 0.20],
 }
 
 RULES = {

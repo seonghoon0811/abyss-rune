@@ -6474,7 +6474,30 @@
     329.87,
     -435.93
    ],
-   "name": "탐식 여왕벌"
+   "name": "탐식 여왕벌",
+   "mobs": [
+    [
+     "shardling",
+     "named",
+     "hold_queen"
+    ],
+    [
+     "shardling",
+     ""
+    ],
+    [
+     "shardling",
+     ""
+    ],
+    [
+     "shardling",
+     ""
+    ],
+    [
+     "shardling",
+     ""
+    ]
+   ]
   },
   {
    "id": "light_7",

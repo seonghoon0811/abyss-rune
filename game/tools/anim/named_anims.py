@@ -54,16 +54,22 @@ HIT = {
     "os_bar": [1.0, 1.9], "os_knock": [1.0, 1.55, 2.15], "os_bow": [1.3, 2.2], "os_gates": [1.3] * 4 + [2.5] * 4, "os_toll": [1.2, 1.95, 2.7, 3.45],   # 잿빛 왕 오슬란(tools/anim/crown_clips.gd)
     "mq_rake": [1.0, 1.75], "mq_skin": [1.0, 1.55, 2.1], "mq_log": [1.0, 1.15, 1.3, 1.45, 1.6], "mq_ash": [0.95, 1.85], "mq_burst": [1.2, 1.9, 2.6],   # 불 끄는 마딘(tools/anim/quench_clips.gd)
     "ie_herd": [1.2, 1.2, 1.2, 2.1, 2.1], "ie_lull": [1.1, 1.7, 2.3], "ie_hop": [1.1], "ie_call": [1.4],   # 피리 부는 이벤(tools/anim/forest_clips.gd)
+    # 같은 자리의 나머지 다섯(tools/anim/hold_clips.gd)
+    "oz_rake": [1.0, 1.65, 2.5], "oz_twice": [1.1, 1.7, 2.5, 3.1], "oz_out": [1.3, 2.1, 2.9], "oz_sink": [2.0, 2.85, 2.85, 2.85, 2.85], "oz_many": [1.4, 1.4, 1.4, 2.4],
+    "ov_arrow": [1.15, 1.9, 2.1, 2.3], "ov_hawk": [1.3, 1.9, 2.5], "ov_trap": [1.2, 1.2, 1.2], "ov_bow": [0.95, 2.0], "ov_fall": [1.6, 1.95, 2.3, 2.65, 3.0],
+    "oj_sting": [0.95, 1.5, 2.25], "oj_comb": [1.3, 1.3, 1.3, 2.1, 2.1, 2.1, 2.1], "oj_egg": [1.15, 1.65, 2.15, 2.65], "oj_wing": [1.2, 2.0], "oj_hive": [1.4, 1.4, 1.4, 1.4, 1.4, 1.4, 1.4, 2.2, 2.2, 2.2, 2.2, 2.2, 2.2, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0],
+    "ol_rod": [1.0, 1.8], "ol_four": [1.2, 1.85, 2.5, 3.15], "ol_lane": [1.35, 1.35, 1.35, 2.2, 2.2], "ol_tag": [1.1, 1.6500000000000001, 2.2, 3.0], "ol_all": [1.4, 1.4, 2.2, 2.2, 3.05],
+    "oi_sweep": [1.1, 2.0], "oi_shrug": [1.2, 1.7, 2.2, 2.7], "oi_ram": [1.35, 2.2], "oi_down": [1.55, 2.4, 2.4, 2.4], "oi_roof": [1.9, 2.95],
     # 이름만 빌려 서 있던 자리의 셋(tools/anim/post_clips.gd)
     "vw_swing": [1.0, 1.75, 2.5], "vw_drop": [1.3, 1.9, 2.6], "vw_toll": [1.15, 1.95], "vw_sink": [1.3, 2.15], "vw_rows": [1.4] * 5 + [2.4] * 5,
     "oq_line": [1.0, 1.4, 2.35, 2.35], "oq_swing": [0.95, 1.7], "oq_dish": [1.05, 1.65, 2.25], "oq_moat": [1.3, 2.35], "oq_cross": [1.3] * 4 + [2.3] * 4 + [3.3] * 4,
     "cq_stamp": [1.1, 1.75, 2.5], "cq_vent": [1.2, 1.2, 2.1, 2.1], "cq_align": [1.3] * 4 + [2.25] * 4, "cq_go": [1.6, 2.05], "cq_again": [1.2, 1.65, 2.1, 2.55, 3.3],
 }
 
-CLIPS = {"vw": "g", "oq": "lk", "cq": "gt", "os": "os", "mq": "mq", "gd": "gd", "ie": "ie", "fz": "fz", "iz": "mr", "hz": "hz", "gz": "gz", "rz": "rz", "pz": "pz", "qg": "mr", "pk": "mr", "ln": "mr", "qf": "mr", "qe": "mr", "qn": "mr", "qx": "mr", "ns": "gt", "qt": "mr", "qu": "lk", "qd": "g", "qs": "lk", "qp": "gt", "qh": "mr", "qc": "g", "qi": "lk", "qa": "lk", "qm": "mr", "qr": "gt", "qo": "lk", "qk": "g",
+CLIPS = {"oz": "lk", "ov": "mr", "oj": "lk", "ol": "gt", "oi": "g", "vw": "g", "oq": "lk", "cq": "gt", "os": "os", "mq": "mq", "gd": "gd", "ie": "ie", "fz": "fz", "iz": "mr", "hz": "hz", "gz": "gz", "rz": "rz", "pz": "pz", "qg": "mr", "pk": "mr", "ln": "mr", "qf": "mr", "qe": "mr", "qn": "mr", "qx": "mr", "ns": "gt", "qt": "mr", "qu": "lk", "qd": "g", "qs": "lk", "qp": "gt", "qh": "mr", "qc": "g", "qi": "lk", "qa": "lk", "qm": "mr", "qr": "gt", "qo": "lk", "qk": "g",
          "pd": "g", "pm": "mr", "pb": "mr", "px": "lk", "po": "lk", "nr": "mr", "nh": "mr", "nb": "mr", "nd": "gt", "ng": "mr", "nw": "lk", "nt": "lk", "nk": "gt", "nf": "gt",
          "g": "g", "gf": "g", "mr": "mr", "mf": "mr", "lk": "lk", "lf": "lk", "wd": "g", "wo": "mr"}
-RUNS = {"vw": "vw_run", "oq": "oq_run", "cq": "cq_run", "os": "os_run", "mq": "mq_run", "gd": "gd_run", "ie": "ie_run", "fz": "fz_run", "iz": "iz_run", "hz": "hz_run", "gz": "gz_run", "rz": "rz_run", "pz": "pz_run", "qg": "qg_run", "pk": "pk_run", "ln": "ln_run", "qf": "qf_run", "qe": "qe_run", "qn": "qn_run", "qx": "qx_run", "ns": "ns_run", "qt": "qt_run", "qu": "qu_run", "qd": "qd_run", "qs": "qs_run", "qp": "qp_run", "qh": "qh_run", "qc": "qc_run", "qi": "qi_run", "qa": "qa_run", "qm": "qm_run", "qr": "qr_run", "qo": "qo_run", "qk": "qk_run",
+RUNS = {"oz": "oz_run", "ov": "ov_run", "oj": "oj_run", "ol": "ol_run", "oi": "oi_run", "vw": "vw_run", "oq": "oq_run", "cq": "cq_run", "os": "os_run", "mq": "mq_run", "gd": "gd_run", "ie": "ie_run", "fz": "fz_run", "iz": "iz_run", "hz": "hz_run", "gz": "gz_run", "rz": "rz_run", "pz": "pz_run", "qg": "qg_run", "pk": "pk_run", "ln": "ln_run", "qf": "qf_run", "qe": "qe_run", "qn": "qn_run", "qx": "qx_run", "ns": "ns_run", "qt": "qt_run", "qu": "qu_run", "qd": "qd_run", "qs": "qs_run", "qp": "qp_run", "qh": "qh_run", "qc": "qc_run", "qi": "qi_run", "qa": "qa_run", "qm": "qm_run", "qr": "qr_run", "qo": "qo_run", "qk": "qk_run",
         "pd": "pd_run", "pm": "pm_run", "pb": "pb_run", "px": "px_run", "po": "po_run", "nr": "nr_run", "nh": "nh_run", "nb": "nb_run", "nd": "nd_run", "ng": "ng_run", "nw": "nw_run", "nt": "nt_run", "nk": "nk_run", "nf": "nf_run",
         "wd": "wd_run", "wo": "wo_run"}   # 맞고 쓰러지는 몸짓은 빌리고 달리기는 제 것
 
@@ -126,13 +132,18 @@ MANNER = {
     "gard": [("gd", 1.5, "press3 circle2 stare2", {"stare": "gd_look"}), ("gd", 1.9, "press4 circle2 stare1", {"stare": "gd_look"})],   # 뒷짐 지듯 버티고 와서 손가락으로 값을 셈
     "oslan": [("os", 1.4, "press3 circle2 stare2", {"stare": "os_look"}), ("os", 1.8, "press4 circle2 stare1", {"stare": "os_look"})],   # 빗장을 가로질러 들고 문을 막듯 다가온다
     "madin": [("mq", 1.8, "circle3 press3 back1 stare1", {"stare": "mq_look"}), ("mq", 2.2, "press4 circle2 stare1", {"stare": "mq_look"})],   # 화톳불 둘레를 옆걸음으로 막아 서고 물자루를 추스른다
+    "hold_shade": [("oz", 1.5, "circle3 back1 stare2 press2", {"stare": "oz_look"}), ("oz", 1.9, "press3 circle3 stare1", {"stare": "oz_look"})],   # 비스듬히 둘레를 돌다 제 발밑을 갈고리로 더듬는다
+    "hold_hunter": [("ov", 1.6, "back3 circle3 stare2", {"stare": "ov_look"}), ("ov", 1.9, "back2 circle4 press1", {"stare": "ov_look"})],   # 거리를 벌리며 돌고, 매에게 귀를 기울인다
+    "hold_queen": [("oj", 1.6, "press2 circle3 stare2", {"stare": "oj_look"}), ("oj", 2.0, "press4 circle2 stare1", {"stare": "oj_look"})],   # 배를 끌며 기웃기웃 다가온다
+    "hold_number": [("ol", 1.5, "press3 stare3 circle1", {"stare": "ol_look"}), ("ol", 1.8, "press4 circle1 stare1", {"stare": "ol_look"})],   # 명부를 보며 곧장 걸어온다
+    "hold_prop": [("oi", 1.3, "press4 stare2", {"stare": "oi_look"}), ("oi", 1.6, "press4 stare1", {"stare": "oi_look"})],   # 돌에 눌려 느리게 밀고 들어온다. 옆으로 돌지 않는다
     "post_lift": [("vw", 1.5, "press3 circle2 stare2", {"stare": "vw_look"}), ("vw", 1.8, "press4 circle2 stare1", {"stare": "vw_look"})],   # 추의 무게에 흔들리며 밀고 들어오다 위의 줄을 당겨 본다
     "post_oil": [("oq", 1.5, "circle3 back2 stare2 press1", {"stare": "oq_look"}), ("oq", 1.9, "press3 circle3 stare1", {"stare": "oq_look"})],   # 둘레를 돌며 허공의 등잔에 기름을 붓는다
     "post_order": [("cq", 1.4, "press3 stare3", {"stare": "cq_look"}), ("cq", 1.8, "press4 stare1", {"stare": "cq_look"})],   # 곧장 다가서거나 멈춰 귀를 기울인다. 돌지 않는다
     "even": [("ie", 1.5, "back3 circle3 stare2", {"stare": "ie_look"})],   # 짐승 뒤로 물러나며 조용히 하라고 한다
 }
 
-OWN_GAIT = {"post_lift", "post_oil", "post_order", "oslan", "madin", "gard", "even", "cis_frost", "cis_angler", "cog_half", "cog_grease", "rust_mother", "glow_puff", "glim_pack", "glim_row", "hama_flagless", "hama_halb", "chain_gas", "chain_tally", "mn_tol", "fuse_odd", "twice_dead", "survey_chief", "wall_palm", "debt_hard", "coffin_man", "tower_ion", "ash_har", "last_miner", "fort_roen", "net_ferry", "link_eater",
+OWN_GAIT = {"hold_shade", "hold_hunter", "hold_queen", "hold_number", "hold_prop", "post_lift", "post_oil", "post_order", "oslan", "madin", "gard", "even", "cis_frost", "cis_angler", "cog_half", "cog_grease", "rust_mother", "glow_puff", "glim_pack", "glim_row", "hama_flagless", "hama_halb", "chain_gas", "chain_tally", "mn_tol", "fuse_odd", "twice_dead", "survey_chief", "wall_palm", "debt_hard", "coffin_man", "tower_ion", "ash_har", "last_miner", "fort_roen", "net_ferry", "link_eater",
             "abbey_dor", "abbey_moog", "bren", "wax_priest", "orban", "bw_rok", "bw_hana", "bw_berka", "bw_scrap", "bw_gnaw", "bw_well", "bw_torv", "bw_harok", "bw_deed", "vt_seven"}   # 서기와 걸음도 제 것
 F4 = "gf_flail"
 
@@ -219,6 +230,11 @@ MOVES = {
     "gard": own(gard_whip="gd_whip", gard_tag="gd_tag", gard_snare="gd_snare", gard_price="gd_price", gard_fence="gd_fence", gard_ledger="gd_ledger"),
     "oslan": own(oslan_bar="os_bar", oslan_knock="os_knock", oslan_kneel="os_bow", oslan_gates="os_gates", oslan_toll="os_toll"),
     "madin": own(madin_rake="mq_rake", madin_skin="mq_skin", madin_log="mq_log", madin_ash="mq_ash", madin_burst="mq_burst"),
+    "hold_shade": own(shade_rake="oz_rake", shade_twice="oz_twice", shade_out="oz_out", shade_sink="oz_sink", shade_many="oz_many"),
+    "hold_hunter": own(hunt_arrow="ov_arrow", hunt_hawk="ov_hawk", hunt_trap="ov_trap", hunt_bow="ov_bow", hunt_fall="ov_fall"),
+    "hold_queen": own(hive_sting="oj_sting", hive_comb="oj_comb", hive_egg="oj_egg", hive_wing="oj_wing", hive_full="oj_hive"),
+    "hold_number": own(name_rod="ol_rod", name_four="ol_four", name_lane="ol_lane", name_tag="ol_tag", name_all="ol_all"),
+    "hold_prop": own(prop_sweep="oi_sweep", prop_shrug="oi_shrug", prop_ram="oi_ram", prop_down="oi_down", prop_roof="oi_roof"),
     "post_lift": own(lift_swing="vw_swing", lift_drop="vw_drop", lift_toll="vw_toll", lift_sink="vw_sink", lift_rows="vw_rows"),
     "post_oil": own(oil_line="oq_line", oil_swing="oq_swing", oil_dish="oq_dish", oil_moat="oq_moat", oil_cross="oq_cross"),
     "post_order": own(order_stamp="cq_stamp", order_vent="cq_vent", order_align="cq_align", order_go="cq_go", order_again="cq_again"),
