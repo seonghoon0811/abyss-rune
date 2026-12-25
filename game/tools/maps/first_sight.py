@@ -21,7 +21,7 @@ EMBER, SMALL, RUNE = [3.0, 5.0, 20.0, 'ember'], [1.4, 3.0, 11.0, 'ember'], [1.6,
 HUNG = {'gl_streetlamp': [1.9, 5.0, 20.0, 'ember', .5], 'hm_lamp': [3.3, 5.0, 18.0, 'ember', .7], 'hd_lamppost': [2.7, 4.0, 14.0, 'ember', .5], 'ash_brazier': [1.9, 4.5, 16.0, 'ember'], 'lv_torch': [2.2, 3.0, 11.0, 'ember']}     # 등갓 속에 빛을 두면 갓 그림자가 화면을 가른다 → 갓 밖에
 
 WIDE = {'crate': .9, 'barrel': .75, 'wd_crystal': 1.3, 'wd_leak': 2.5, 'dirt_heap': 4.0, 'cn_salt': 2.75, 'cn_vein': 2.3, 'glow_shrooms': 1.75, 'gl_low': 1.4}     # 크기를 지정해 쓰는 것
-FLAME = {'ash_brazier': [1.0, .9, 1.4], 'lv_torch': [1.55, .22, .55]}                              # 불꽃: 높이, 굵기, 키
+FLAME = {'ash_brazier': [1.0, .9, 1.4], 'lv_torch': [1.55, .22, .55], 'em_fire': [.18, .5, .8]}                              # 불꽃: 높이, 굵기, 키
 
 LITTER = ('lw_', 'curb_stones', 'rubble', 'rb_', 'cn_rubble', 'hm_shard', 'gl_low', 'cg_low', 'wd_mossbed', 'wd_fern', 'wd_sapling', 'cb_', 'glow_shrooms', 'stones')
 

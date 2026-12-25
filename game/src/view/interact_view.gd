@@ -404,6 +404,19 @@ func tick(focus: Vector3, delta: float) -> void:
 			_fx.remove_at(j)
 
 
+## 지금 보이는 이름표들이 화면에서 차지하는 자리(구역 이름 띠가 비켜 가게, Hud._dodge_marks).
+func label_rects(cam: Camera3D) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for lab in _labels:
+		if not lab.is_visible_in_tree() or cam.is_position_behind(lab.global_position):
+			continue
+		var c := cam.unproject_position(lab.global_position)
+		var k := c.distance_to(cam.unproject_position(lab.global_position + cam.global_basis.y * lab.pixel_size))   # 글꼴 한 점이 화면에서 몇 점인지
+		var size := lab.font.get_string_size(lab.text, HORIZONTAL_ALIGNMENT_LEFT, -1, lab.font_size) * k
+		out.append(Rect2(c - size * 0.5, size))
+	return out
+
+
 ## 손 쓰기를 마쳤을 때: 그릇·주검은 룬 금 티끌이 한 번 솟고, 비석은 새김이 밝아지며, 제단은 자줏빛이 솟는다.
 func on_done(id: String) -> void:
 	var i := _index(id)

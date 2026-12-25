@@ -27,3 +27,25 @@ func test_every_prop_has_its_model() -> void:
 			if m not in BARE and not ResourceLoader.exists("res://assets/env/%s.glb" % m):
 				gone[m] = true
 		check(gone.is_empty(), "%s 없는 모델 %s" % [f, gone.keys()])
+
+
+## 정수로 적힌 꼭짓점 색에는 「normalized」가 있어야 한다: 빠지면 게임에서 모두 흰색이 되어 모델에 구운 구석 그늘이 사라진다(g1.3.759: 배경 모델 189개).
+func test_baked_shade_survives() -> void:
+	const FLOAT := 5126
+	var lost: Array[String] = []
+	for f in DirAccess.get_files_at("res://assets/env"):
+		if not f.ends_with(".glb"):
+			continue
+		var file := FileAccess.open("res://assets/env/" + f, FileAccess.READ)
+		if file == null:
+			continue
+		file.seek(12)
+		var head: Dictionary = JSON.parse_string(file.get_buffer(file.get_32() + 4).slice(4).get_string_from_utf8())
+		for mesh: Dictionary in head.get("meshes", []):
+			for p: Dictionary in mesh["primitives"]:
+				var at: Dictionary = p["attributes"]
+				if at.has("COLOR_0"):
+					var a: Dictionary = head["accessors"][int(at["COLOR_0"])]
+					if int(a["componentType"]) != FLOAT and not a.get("normalized", false) and f not in lost:
+						lost.append(f)
+	check(lost.is_empty(), "구석 그늘을 잃은 모델 %s" % [lost])
