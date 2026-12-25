@@ -14,6 +14,10 @@ const CAST := {      # 모델 이름 → [몸 뼈대, 사람, 동작, 동작 길
 }
 
 
+## --sleep: 봉인 앞에 누워 자는 사람들(sl_sleep*). 옷 빛깔까지 적고, 2단계는 tools/assets/sleepers.py
+var _rgb := false
+
+
 func _init() -> void:
 	var out := "/tmp/ash"
 	for a: String in OS.get_cmdline_user_args():
@@ -25,6 +29,12 @@ func _init() -> void:
 func _run(out: String) -> void:
 	var cast := CAST.duplicate()
 	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--sleep="):      # 이름:몸:사람:동작@위치,…
+			_rgb = true
+			cast = {}
+			for t in a.trim_prefix("--sleep=").split(","):
+				var q := t.split(":")
+				cast[q[0]] = [q[1], q[2], q[3].get_slice("@", 0), float(q[3].get_slice("@", 1))]
 		if a.begins_with("--try="):      # 자세 고르기: 동작 끝 순간만 여럿 뽑아 본다
 			cast = {}
 			for t in a.trim_prefix("--try=").split(","):
@@ -75,6 +85,7 @@ func _bake(m: CharacterModel, mi: MeshInstance3D, path: String) -> void:
 		var pos := []
 		var bright := []
 		var alpha := []
+		var rgb := []
 		for i in vs.size():
 			var p := Vector3.ZERO
 			for k in per:
@@ -85,6 +96,9 @@ func _bake(m: CharacterModel, mi: MeshInstance3D, path: String) -> void:
 			var px := img.get_pixel(mini(int(t.x * img.get_width()), img.get_width() - 1), mini(int(t.y * img.get_height()), img.get_height() - 1))
 			bright.append(snappedf(px.get_luminance(), 0.001))
 			alpha.append(snappedf(px.a, 0.01))
-		parts.append({"mat": mi.mesh.surface_get_material(s).resource_name, "pos": pos, "bright": bright, "alpha": alpha, "tri": Array(arr[Mesh.ARRAY_INDEX])})
+			if _rgb:
+				var lin := px.srgb_to_linear() * (mi.get_surface_override_material(s) as BaseMaterial3D).albedo_color.srgb_to_linear()
+				rgb.append_array([snappedf(lin.r, 0.0001), snappedf(lin.g, 0.0001), snappedf(lin.b, 0.0001)])
+		parts.append({"mat": mi.mesh.surface_get_material(s).resource_name, "pos": pos, "bright": bright, "alpha": alpha, "rgb": rgb, "tri": Array(arr[Mesh.ARRAY_INDEX])})
 	FileAccess.open(path, FileAccess.WRITE).store_string(JSON.stringify(parts))
 	print(path, " ", parts.map(func(q: Dictionary) -> String: return "%s:%d" % [q["mat"], q["tri"].size() / 3]))

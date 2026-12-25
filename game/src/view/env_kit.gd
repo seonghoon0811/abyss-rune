@@ -194,6 +194,7 @@ const MATS := {
 	"banner_cloth": {"alb": 75, "tex": "canvas", "uv": 0.9, "tint": Color(0.3, 0.3, 0.36), "sat": 0.35},   # 옛 왕국 깃발(g1.3.6)
 	# 재로 굳은 시체(tools/assets/ash_kit.py, g1.3.39): 땅보다 희끗한 잿빛 — 어둠 속에서도 사람 모양이 읽히게
 	"ash_body": {"alb": 108, "tex": "stone_floor", "uv": 1.3, "tint": Color(0.74, 0.72, 0.69), "sat": 0.08, "grime": 0.0},
+	"sleeper": {"color": Color.WHITE, "rough": 0.92},   # 옷·살 빛깔은 꼭짓점 색(tools/assets/sleepers.py)
 	"ash_pile": {"alb": 96, "tex": "ground_dirt", "uv": 0.7, "tint": Color(0.66, 0.65, 0.63), "sat": 0.05, "grime": 0.0},
 	"wax": {"color": Color(0.78, 0.72, 0.6), "rough": 0.6, "emit": Color(1.0, 0.62, 0.32), "energy": 0.14},   # g1.3.5: 불빛을 머금은 초(어둠 속에서도 초 모양이 읽히게)
 	# g1.3.78: 모델 속 촛불 모양은 자리 표시만 — 진짜 불은 MapView._build_candles가 그 자리에 촛불 묶음 판으로(굳은 빛 덩이는 숨김)

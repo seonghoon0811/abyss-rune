@@ -47,8 +47,8 @@ def square(m):
     for i, (x, y, size, anim) in enumerate(((2.6, 1.4, 1.12, 'idle'), (-1.4, 3.0, 1.14, 'tired'), (2.8, -1.6, .72, 'l_sg_cold'), (1.4, -2.9, .66, 'l_sg_cold'), (3.6, .0, .7, 'l_sg_rest'), (-.4, -3.0, .68, 'l_sg_gloom'))):
         _wild(_person(s, ('npc_m2', 'npc_m4', 'npc_hood', 'npc_hood', 'npc_hood', 'npc_hood')[i], anim, (fire[0] + x, fire[1] + y), fire, block=False, name='창백한 이', tint=[.74, .76, .78], look=[1.25, 1.28, 1.32, .92, .92, .95], size=size, phase=round(i * .5, 2), **({'talk': 'pale_big'} if i == 0 else {})))
     for i in range(3):
-        s.put('ash_lying_a' if i % 2 else 'ash_lying_b', (fire[0] + 5.6 + i * 1.5, fire[1] + 5.0 + i * .5), 135, force=True)
-    s.find('s19_three', 'remains', (fire[0] + 5.4, fire[1] + 3.6), '나란히 누운 셋', text='야영지 밤번의 겉옷이다. 셋을 나란히 눕히고 가슴 위에 룬 돌을 하나씩 얹었다. 신발은 벗겨서 머리맡에 모아 놓았다', look='none', verb='살펴보기', flag='s19_three', after='s19_fire', block=0, wide=1.3)
+        _wild(_person(s, ('npc_m', 'npc_m3', 'npc_m4')[i], ('death_b', 'death_a', 'death_b')[i], (fire[0] + 5.6 + i * 1.5, fire[1] + 5.0 + i * .5), (fire[0] + 6.6 + i * 1.5, fire[1] + 4.0 + i * .5), block=False, name='야영지 밤번', tint=[.5, .47, .44], look=[.86, .82, .8, .9, .9, .9], phase=0.0))
+    s.find('s19_three', 'remains', (fire[0] + 5.4, fire[1] + 3.6), '나란히 누운 셋', text='야영지 밤번의 겉옷이다. 셋을 나란히 눕히고 옷깃을 여며 놓았다. 손마다 룬 돌을 하나씩 쥐여 주었다', look='none', verb='살펴보기', flag='s19_three', after='s19_fire', block=0, wide=1.3)
 
 
 def last_light(m):
@@ -88,14 +88,16 @@ def seal(m):
     """seal_01 봉인된 하강로."""
     s = scenes.Late(m)
     gate = (-2.8, -110.3)
-    s.find('m17_cut', 'remains', (22.4, -115.0), '반듯하게 잘린 사슬', text='「울음소리가 들려서 톱을 댔다. 잠깐 쉬게 해 주려고 했다. 한 줄쯤은 괜찮을 줄 알았다. 막내.」 그 밑으로 하루에 한 줄씩 그은 금이 벽을 돌아 이어진다', look='none', verb='고리에 새긴 글 읽기', flag='m17_cut', after='m17_swarm', block=0, wide=1.6)
+    s.find('m17_cut', 'remains', (21.6, -116.9), '반듯하게 잘린 사슬', text='「울음소리가 들려서 톱을 댔다. 잠깐 쉬게 해 주려고 했다. 한 줄쯤은 괜찮을 줄 알았다. 막내.」 그 밑으로 하루에 한 줄씩 그은 금이 벽을 돌아 이어진다', look='none', verb='고리에 새긴 글 읽기', flag='m17_cut', after='m17_swarm', block=0, wide=1.6)
     s.find('m17_gate', 'remains', (gate[0] + 7.4, gate[1] + 6.4), '봉인의 틈', text='틈으로 금빛이 샌다. 손을 대니 따뜻하다. 안쪽에서 아주 큰 것이 숨을 들이쉬고, 한참 만에 내쉰다', look='none', verb='손 대 보기', flag='m17_gate', after='m17_sleep', block=0, wide=1.6)
     # 자는 사람들 속의 아는 얼굴: 문 앞 비탈 맨 앞줄
     bed = (72.0, -42.0)
     for i, (x, y, body, name, tint, size) in enumerate(((0, 0, 'npc_m3', '타무', [.62, .52, .36], 1.0), (2.6, 1.6, 'npc_m4', '노르', WORN[2], 1.0), (-2.2, 2.4, 'npc_elder', '베나', [.46, .52, .66], .92), (1.0, 4.4, 'npc_m2', '마렐', WORN[4], 1.0), (4.6, -1.8, 'npc_f', '늦불 사람', WORN[1], 1.0), (-1.4, -3.0, 'npc_f4', '푸른숨 사람', WORN[5], 1.0))):
         x, y = bed[0] + x, bed[1] + y
-        _wild(_person(s, body, 'death_a' if i % 2 else 'death_b', (x, y), (x - 6, y - 6), block=False, name=name, tint=tint, size=size, phase=round(i * .4, 2), until='m19_rope', **({'talk': 'tamu_sleep'} if i == 0 else {})))
+        _wild(_person(s, body, 'lie_breath', (x, y), (x - 6, y - 6), block=False, name=name, tint=tint, size=size, phase=round(i * .4, 2), until='m19_rope', **({'talk': 'tamu_sleep'} if i == 0 else {})))
         _wild(_person(s, body, ('idle', 'tired', 'look_around', 'l_sg_cold', 'l_sg_rest', 'tired')[i], (x, y), KIN, block=False, name=name, tint=tint, size=size, phase=round(i * .4, 2), after='m19_rope&!later:q_m19', **({'talk': ('tamu_up', None, 'bena_wake')[i]} if i in (0, 2) else {})))
+    for x, y in ((73.1, -53.7), (77.9, -58.5), (83.7, -43.1)):      # 아는 얼굴들 바로 뒤에도 줄이 이어진다
+        s.put('sl_sleep', (x, y), 45, force=True)
     s.put('traveler_pack', (bed[0] - 3.4, bed[1] + 1.0), 40, force=True); s.put('gl_shoes', (bed[0] - .8, bed[1] - .9), 45, force=True)
     # 수문장 · 줄을 쥔 키난
     _named(s, 'm19_warden', (7.0, -100.4), '마지막 수문장', 'garrison', 'm19_out', _boss('gate_warden', [['faceless_shield', 'elite'], ['faceless_shield', 'elite'], ['garrison_archer', 'elite'], ['garrison_archer', 'elite'], ['garrison_husk', 'elite'], ['garrison_husk', 'elite']]))
@@ -125,7 +127,7 @@ def city(m):
         if p['m'] == 'npc' and p.get('talk') in ('heon_after', 'kas', 'kas_gate') and p.get('until') is None:
             p['until'] = 'm16d_ask'
     kas = _copy(s, 'kas_gate')
-    d = _person(s, src['body'], 'l_sg_gloom', (957.8, 297.8), (952, 303), block=False, name='헤온', after='m16d_ask', talk='heon_seat'); d.update(src); _wild(d)
+    d = _person(s, src['body'], 'l_sg_gloom', (955.6, 299.6), (957.5, 302.9), block=False, name='헤온', after='m16d_ask', talk='heon_seat'); d.update(src); _wild(d)
     d['walks'] = [dict(on='m16d_city', wait=1.0, path=[[950.0, 306.0], [934.0, 312.0], [925.6, 316.0]], face=150, anim='idle')]
     d = _person(s, 'npc_hood', 'l_sg_idle', (961.0, 300.6), (957, 304), block=False, name='키난', tint=KINAN, after='m16d_ask&!later:q_m16d', talk='kinan_city'); _wild(d)
     s.put('crate', (962.2, 302.0), 20, force=True, after='m16d_ask&!later:q_m16d')
@@ -167,10 +169,10 @@ def camp(m):
             p['until'] = 'm19_fire&!q_m19'
     s.markers.append(dict(id='m19_fire', type='interact', what='remains', at=[fire[0] - 1.0, fire[1] + 3.0], yaw=45, name='룬 횃불', flag='m19_fire', after='m19_ask', block=0, wide=1.6, verb='횃불 끄기', look='none', sound='world/rune_window', text='심지를 두 손으로 덮었다. 손바닥 밑에서 불이 꺼진다. 담 밖의 등탑들도 하나씩 꺼지고, 꺼진 자리마다 가는 빛이 내려와 그릇에 모인다'))
     # 돌아온 사람들
-    for i, (x, y) in enumerate(((-6.2, -19.6), (-4.0, -21.0), (1.8, -20.6), (3.6, -18.0), (-7.6, -16.8), (2.4, -23.4), (-2.6, -24.0), (5.0, -21.8))):
+    for i, (x, y) in enumerate(((-6.2, -19.6), (-4.0, -21.0), (-1.4, -20.8), (-5.4, -13.0), (-7.6, -16.8), (-3.2, -22.6), (-2.6, -24.0), (-9.8, -15.4))):
         _wild(_person(s, BODY[(i * 7 + 2) % 10], ('tired', 'l_sg_cold', 'idle', 'l_sg_rest')[i % 4], (x, y), (-1.4, -16.6), block=False, name='돌아온 사람', tint=WORN[i % 6], phase=round(i * .3, 2), after='m19_open&!later:q_m19'))
-    _wild(_person(s, 'npc_m3', 'idle', (1.0, -18.6), (2.6, -17.4), block=False, name='타무', tint=[.62, .52, .36], after='m19_open&!later:q_m19', talk='tamu_home'))
-    _wild(_person(s, 'npc_f2', 'idle', (2.8, -17.2), (1.0, -18.6), block=False, name='아린', tint=WORN[1], after='m19_open&!later:q_m19', talk='arin_back'))
+    _wild(_person(s, 'npc_m3', 'idle', (-3.6, -15.8), (-2.2, -14.8), block=False, name='타무', tint=[.62, .52, .36], after='m19_open&!later:q_m19', talk='tamu_home'))
+    _wild(_person(s, 'npc_f2', 'idle', (-2.2, -14.8), (-3.6, -15.8), block=False, name='아린', tint=WORN[1], after='m19_open&!later:q_m19', talk='arin_back'))
 
 
 def hold(m):

@@ -43,10 +43,15 @@ func _initialize() -> void:
 ## 규칙만 빨리 돌리고(그리지 않음) 소식은 화면에 그대로 넘긴다 — 소프트웨어 그리기에서도 몇 분 안에 끝나게.
 func _wait(sec: float) -> void:
 	var cmd := PlayerCmd.new()
+	var full := w.player.hp_max
 	for i in int(sec / w.dt):
+		w.player.hp_max = 1.0e6
+		w.player.hp = 1.0e6   # 보스 앞에서 쓰러져 처음 자리로 돌아가지 않게
 		w.step(cmd)
 		if i % 4 == 0:
 			_give()
+	w.player.hp_max = full
+	w.player.hp = full
 	_give()
 	view.map_view.call("_tick_walks", view.player_view.position, sec)
 
@@ -83,7 +88,18 @@ func _shot(name: String) -> void:
 	root.get_texture().get_image().save_png(_out.path_join(name + ".png"))
 	RenderingServer.render_loop_enabled = false
 	print(Time.get_ticks_msec() / 1000, "초 캡처 ", name, " 할 일=", w.quests.todo(), " 장면=", w.quests.scene, " 우두머리=",
-		w.enemies.filter(func(e: Enemy) -> bool: return e.alive and e.rank == "boss").map(func(e: Enemy) -> String: return "%s %s" % [e.kind, e.pos]), " 나=", w.player.pos)
+		w.enemies.filter(func(e: Enemy) -> bool: return e.alive and e.rank == "boss").map(func(e: Enemy) -> String: return "%s %s" % [e.kind, e.pos]), " 나=", w.player.pos, " 곁=", _beside())
+
+
+## 곁의 사람과 화면에 보이는지(말풍선만 뜨고 몸이 없는 장면을 글로도 찾게)
+func _beside() -> Array:
+	var out := []
+	var mv := view.map_view
+	for i in mv.npcs.size():
+		var p := mv.npcs[i].position
+		if Vector2(p.x, p.z).distance_to(w.player.pos) < 14.0:
+			out.append("%s %.0f,%.0f%s" % [mv._npc_name[i], p.x, p.z, "" if mv.npcs[i].is_visible_in_tree() else " 안 보임(규칙 %s, 그림 %s)" % [w.shown(mv._npc_src[i]), mv._npc_on[i]]])
+	return out
 
 
 func _put(at: Vector2, face := Vector2.INF) -> void:
@@ -469,7 +485,7 @@ const FAVOR_SHOTS := [
 	["ash_01", "m16d_kas", ["m16d_gate", "m16d_well"], 0, [3.0, 3.4], "189_kaswell"],
 	["hanui_hold", "m16d_queen", ["later:q_s23", "q_s23"], 1, [3.4, 3.0], "190_queen"],
 	["rift_04", "m17_ten", ["q_m16d", "later:q_m16d", "m17_ask", "m17_g1"], 0, [3.0, 3.0], "191_tensteps"],
-	["seal_01", "m17_cut", ["m17_ten", "m17_swarm", "m17_cut"], -1, [4.0, 4.4], "192_sawn"],
+	["seal_01", "m17_cut", ["m17_ten", "m17_swarm", "m17_cut"], -1, [2.0, 2.2], "192_sawn"],
 	["seal_01", "m17_sleep", ["m17_cut"], 0, [3.4, 3.4], "193_slope"],
 	["seal_01", "m17_gate", ["m17_sleep", "m17_gate"], -1, [4.0, 4.4], "194_seal"],
 	["ash_01", "m18_sera", ["q_m17", "later:q_m17", "m18_ask", "m18_o1", "m18_o2", "m18_o3", "m18_dark"], 0, [4.0, 4.0], "195_circle"],
@@ -478,7 +494,7 @@ const FAVOR_SHOTS := [
 	["seal_01", "m19_gate", ["m19_out"], 0, [7.0, 7.0], "198_warden"],
 	["seal_01", "m19_loose", ["m19_warden", "m19_kinan"], 0, [3.4, 3.4], "199_loose"],
 	["seal_01", "m19_wake", ["m19_loose", "m19_rope"], 0, [3.4, 3.4], "200_wake"],
-	["seal_01", "m19_open", ["m19_wake", "m19_open"], -1, [4.0, 4.4], "201_open"],
+	["seal_01", "m19_open", ["m19_wake", "m19_open"], -1, [-2.6, -2.8], "201_open"],
 	["ash_01", "m19_home", ["m19_open"], 2, [3.0, 3.4], "202_homecoming"],
 	["hanui_hold", "s26_tell", ["q_m19", "s26_ask", "s26_sound"], 2, [3.0, 3.4], "203_sodam"],
 	["wood_01", "s27_ask", ["m05a_iben", "q_m05a", "later:q_m05a", "later:m05a_iben"], 3, [-1.5, 1.3], "81_stagask"],
@@ -515,11 +531,17 @@ func _run_favors() -> void:
 		if id == "c1_hun":
 			for i in 3:
 				w.lit_lamps["찍기%d" % i] = true
+		_undo_later(id)   # 야영지에 들르면 끝난 일마다 later: 깃발이 서서, 그 장면에 서 있을 사람이 사라진다
 		if w.map.id != str(s[0]):
 			await _goto(str(s[0]))
+		_undo_later(id)
+		for k: String in s[2]:
+			w.set_flag(k)
 		view.map_view.apply_holds(w)
 		view.map_view.sync_towers(w)
 		q.call("_stop_scene")
+		w.enemies.clear()   # 깃발을 켜다가 불려 나온 무리(지나간 싸움)
+		w.active.clear()
 		q.set("_rest", 0.0)
 		for sid: String in q.cfg["scenes"]:   # 찍을 장면만 남긴다
 			q.said[sid] = true
@@ -590,6 +612,18 @@ func _run_favors() -> void:
 		hud.window.bag_tab = "gear"
 		await _shot("30_list")
 	quit(0)
+
+
+## 메인 장면을 찍을 때 그 일과 뒤의 일이 남긴 깃발을 거둔다(done은 두어야 싸움이 시작되지 않는다).
+func _undo_later(id: String) -> void:
+	var order: Array = (w.quests.cfg["quests"] as Dictionary).keys()
+	var cur := order.find(str((w.quests.cfg["scenes"].get(id, {}) as Dictionary).get("quest", "")))
+	if cur < 0:
+		return
+	for i in order.size():
+		if i >= cur:
+			w.flags.erase(str(order[i]))
+			w.flags.erase("later:" + str(order[i]))
 
 
 func _bren() -> Enemy:
