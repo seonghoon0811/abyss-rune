@@ -62,23 +62,23 @@ const MATS := {
 	"cg_stone": {"alb": 88, "uvtex": "ancient_stone", "tint": Color(0.37, 0.365, 0.365), "sat": 0.14, "grime": 0.7, "dust": 0.25},
 	"cg_brass": {"alb": 98, "uvtex": "ancient_alloy", "tint": Color(0.52, 0.41, 0.26), "sat": 0.42, "grime": 0.75},
 	"cg_soot": {"alb": 80, "uvtex": "ancient_alloy", "tint": Color(0.34, 0.33, 0.32), "sat": 0.14, "grime": 0.8},
-	"cg_frost": {"color": Color(0.62, 0.68, 0.71), "rough": 0.7},
-	"cs_ice": {"color": Color(0.4, 0.5, 0.55), "metal": 0.1, "rough": 0.16},
-	"cs_deep": {"color": Color(0.16, 0.235, 0.27), "metal": 0.2, "rough": 0.06},
+	"cg_frost": {"alb": 158, "tex": "lime_plaster", "uv": 1.6, "tint": Color(0.6, 0.67, 0.71), "sat": 0.0, "grime": 0.0},
+	"cs_ice": {"alb": 126, "tex": "cliff_rock", "uv": 0.42, "tint": Color(0.4, 0.55, 0.62), "sat": 0.0, "grime": 0.0},
+	"cs_deep": {"alb": 84, "tex": "cliff_rock", "uv": 0.3, "tint": Color(0.3, 0.47, 0.55), "sat": 0.0, "grime": 0.0},
 	"cs_clear": {"color": Color(0.44, 0.56, 0.62, 0.34), "metal": 0.1, "rough": 0.08, "clear": true},
 	"cs_man": {"color": Color(0.17, 0.165, 0.165), "rough": 0.7, "dark_ok": true},
 	# 7막의 땅 셋(last_kit): 재로 빚은 집 · 갉힌 껍데기 · 봉인의 돌과 못
 	"em_wall": {"alb": 92, "uvtex": "ancient_stone", "tint": Color(0.46, 0.415, 0.39), "sat": 0.16, "grime": 0.8, "dust": 0.45},
 	"em_burnt": {"alb": 74, "uvtex": "ancient_stone", "tint": Color(0.3, 0.275, 0.265), "sat": 0.12, "grime": 0.7, "dust": 0.3},
 	"em_skin": {"color": Color(0.52, 0.42, 0.36), "rough": 0.75},
-	"ec_shell": {"color": Color(0.31, 0.22, 0.16), "rough": 0.42},
-	"ec_wing": {"color": Color(0.5, 0.43, 0.33), "rough": 0.5},
+	"ec_shell": {"alb": 74, "tex": "shroom_cap", "uv": 1.1, "tint": Color(0.46, 0.36, 0.29), "sat": 0.4, "grime": 0.6},
+	"ec_wing": {"alb": 98, "tex": "shroom_gill", "uv": 1.3, "tint": Color(0.52, 0.47, 0.4), "sat": 0.35, "grime": 0.5},
 	"sl_stone": {"alb": 92, "uvtex": "ancient_stone", "tint": Color(0.42, 0.43, 0.46), "sat": 0.16, "grime": 0.7, "dust": 0.3},
 	"sl_nail": {"alb": 104, "uvtex": "ancient_alloy", "tint": Color(0.5, 0.48, 0.45), "sat": 0.2, "grime": 0.6},
 	"tb_stone": {"alb": 96, "uvtex": "ancient_stone", "tint": Color(0.47, 0.43, 0.375), "sat": 0.22, "grime": 0.7, "dust": 0.35},
 	"tb_lid": {"alb": 116, "uvtex": "ancient_stone", "tint": Color(0.56, 0.52, 0.46), "sat": 0.2, "grime": 0.5, "dust": 0.45},
-	"gl_stem": {"color": Color(0.42, 0.38, 0.32), "rough": 0.8},
-	"gl_cap": {"color": Color(0.32, 0.22, 0.165), "rough": 0.6},
+	"gl_stem": {"alb": 104, "tex": "shroom_stem", "uv": 1.2, "tint": Color(0.52, 0.48, 0.42), "sat": 0.3, "grime": 0.4},
+	"gl_cap": {"alb": 78, "tex": "shroom_cap", "uv": 0.9, "tint": Color(0.44, 0.34, 0.28), "sat": 0.4, "grime": 0.4},
 	"gl_capglow": {"color": Color(0.36, 0.46, 0.4), "emit": Color(0.4, 0.75, 0.6), "energy": 0.6},
 	# 룬 대성당(minster_kit): 이음매 없는 은빛 돌 · 눌려 흐려진 돌 · 얇은 은판
 	"ms_silver": {"alb": 132, "uvtex": "ancient_stone", "tint": Color(0.6, 0.62, 0.65), "sat": 0.1, "grime": 0.45, "dust": 0.3},
@@ -136,12 +136,12 @@ const MATS := {
 	"tent_cloth": {"alb": 105, "tex": "canvas", "uv": 0.9, "tint": Color(0.5, 0.38, 0.29), "sat": 0.6},   # 가죽 덧댄 천막(갈색)
 	"sack_linen": {"alb": 112, "tex": "canvas", "uv": 0.9, "tint": Color(0.86, 0.75, 0.56), "sat": 0.75},   # 어깨에 메는 곡식 자루
 	"pail_water": {"shader": "water_tub", "energy": 1.0, "dark_ok": true},   # 통에 담긴 얕은 물("water"는 깊은 우물의 검은 거울이라 통에서는 구멍처럼 보인다)
-	"hay_dry": {"color": Color(0.4, 0.35, 0.24), "rough": 0.95},   # 마른풀 단
+	"hay_dry": {"alb": 92, "tex": "cover_grass", "uv": 1.1, "tint": Color(0.6, 0.53, 0.38), "sat": 0.5, "grime": 0.2},   # 마른풀 단
 	"tent_inner": {"color": Color(0.05, 0.047, 0.045), "dark_ok": true},
 	"tent_rope": {"color": Color(0.46, 0.42, 0.36)},
 	"tent_dirt": {"alb": 75, "tex": "canvas", "uv": 0.9, "tint": Color(0.27, 0.22, 0.18), "sat": 0.45},   # g1.3.18: 흙 튄 천막 아랫단
 	"fur": {"alb": 75, "tex": "canvas", "uv": 2.6, "tint": Color(0.24, 0.21, 0.19), "sat": 0.3},          # g1.3.18: 용마루에 걸친 털가죽
-	"bone": {"color": Color(0.72, 0.68, 0.6), "rough": 0.7},                                   # g1.3.18: 부적 뼈
+	"bone": {"alb": 140, "tex": "lime_plaster", "uv": 1.4, "tint": Color(0.72, 0.67, 0.58), "sat": 0.3, "grime": 0.6},                                   # g1.3.18: 부적 뼈
 	"wood_cut": {"alb": 150, "tex": "plank", "uv": 0.35, "tint": Color(0.78, 0.62, 0.45), "sat": 0.55},   # g1.3.24: 장작 자른 면(밝은 나이테)
 	# 잿불 야영지(tools/assets/camp_kit.py, g1.2.0)
 	"hide": {"alb": 95, "tex": "canvas", "uv": 1.1, "tint": Color(0.55, 0.38, 0.27), "sat": 0.7},
@@ -156,6 +156,7 @@ const MATS := {
 	"sheet_ash": {"shader": "ground_sheet", "energy": 1.0, "dark_ok": true, "params": {"kind": 1}},
 	"sheet_furrow": {"shader": "ground_sheet", "energy": 1.0, "dark_ok": true, "params": {"kind": 2}},
 	"sheet_trod": {"shader": "ground_sheet", "energy": 1.0, "dark_ok": true, "params": {"kind": 3}},
+	"sheet_ice": {"shader": "ground_sheet", "energy": 1.0, "dark_ok": true, "params": {"kind": 4}},
 	"river": {"shader": "river_flow", "energy": 1.0, "dark_ok": true},
 	"flag_stone": {"alb": 112, "tex": "stone_road", "uv": 0.22, "tint": Color(0.5, 0.49, 0.47), "sat": 0.3, "grime": 0.0},
 	"grass_dry": {"color": Color(0.385, 0.395, 0.385)},   # g1.3.98 땅 덮개 마른 풀(시안 a01 누런 황토)과 같은 빛깔

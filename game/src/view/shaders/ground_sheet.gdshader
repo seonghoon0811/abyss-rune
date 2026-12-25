@@ -5,6 +5,7 @@ render_mode blend_mix, depth_draw_never, cull_disabled;
 //      1 쌓인 재: 바람에 밀린 결이 난 고운 재
 //      2 묵은 밭고랑: 무너져 가는 두둑과 젖은 골
 //      3 줄지어 밟고 간 흙길: 수레바퀴 골 둘과 넉 줄로 찍힌 장화 자국
+//      4 언 바닥: 물이 스며 나와 언 판. 가장자리는 서리로 하얗고 안쪽은 비쳐 푸르며, 속에 흰 금과 공기 방울이 갇혔다
 
 uniform int kind = 0;
 uniform float deg = 0.0;
@@ -115,6 +116,19 @@ void fragment() {
 		col = mix(vec3(0.105, 0.085, 0.066), vec3(0.15, 0.125, 0.1), fine) * mix(1.0, 0.36, low);
 		ROUGHNESS = mix(0.95, 0.5, rut);
 		a = smoothstep(0.02, 0.5, COLOR.r + (fine - 0.5) * 0.5) * 0.97;
+	} else if (kind == 4) {
+		vec2 q = p * 0.34 + (vec2(tex(p * 0.13), tex(p * 0.13 + 0.5)) - 0.5) * 0.9;
+		float crack = 1.0 - smoothstep(0.0, 0.022, plates(q).x);
+		float hair = (1.0 - smoothstep(0.0, 0.03, plates(q * 2.9 + 3.0).x)) * smoothstep(0.5, 0.68, tex(p * 0.08 + 0.3));
+		float cloud = smoothstep(0.42, 0.72, vn(p * 0.55) * 0.6 + vn(p * 1.7 + 6.0) * 0.4);
+		float bubble = smoothstep(0.82, 0.9, vn(p * 7.0 + 2.0)) * smoothstep(0.5, 0.75, vn(p * 0.8 + 11.0));
+		float rime = 1.0 - smoothstep(0.2, 0.62, COLOR.r + (big - 0.5) * 0.5 + (fine - 0.5) * 0.25);
+		col = mix(vec3(0.05, 0.085, 0.1), vec3(0.17, 0.225, 0.245), cloud);
+		col = mix(col, vec3(0.36, 0.41, 0.43), max(crack * 0.75, max(hair * 0.4, bubble * 0.6)));
+		col = mix(col, vec3(0.4, 0.44, 0.455) * (0.7 + 0.5 * fine), rime * 0.85);
+		g = (vec2(vn(p * 1.3), vn(p.yx * 1.3 + 7.0)) - 0.5) * 0.16 + (vec2(fine, vn(p * 5.1 + 0.4)) - 0.5) * 0.5 * rime;
+		ROUGHNESS = mix(mix(0.14, 0.34, cloud), 0.9, max(rime, crack * 0.6));
+		a = smoothstep(0.03, 0.24, thick) * mix(0.93, 0.8, rime);
 	} else {
 		vec2 u = vec2(cos(deg), sin(deg));
 		float v = dot(p, vec2(-u.y, u.x)) + (tex(p * 0.09) - 0.5) * 0.9;
@@ -128,6 +142,6 @@ void fragment() {
 	}
 	NORMAL = normalize(NORMAL - (VIEW_MATRIX * vec4(g.x, 0.0, g.y, 0.0)).xyz);
 	ALBEDO = col * energy;
-	SPECULAR = 0.3;
+	SPECULAR = kind == 4 ? 0.6 : 0.3;
 	ALPHA = a;
 }

@@ -279,7 +279,6 @@ def oa_namedrum():
 def oa_wellfall():
     """우물 밑: 위에서 떨어진 두레박 다섯과 끊어진 줄, 소원 삼아 던진 얇은 판돈이 물웅덩이에 가라앉았다."""
     p, g = Piece(), random.Random(16)
-    p.sheet(lambda u, v: Vector((math.cos(u * TAU) * v * (1.75 + .25 * math.sin(u * 19)), math.sin(u * TAU) * v * (1.25 + .2 * math.sin(u * 13 + 1)), .03)), 26, 2, "kp_pool")
     for i, (x, y, a, r) in enumerate(((-.9, .3, .4, 1.2), (.1, .7, 2.2, 1.45), (.95, .2, 4.0, 1.3), (-.2, -.3, 5.2, 1.5), (1.5, .9, 1.0, 0))):
         d = Vector((math.cos(a) * math.sin(r), math.sin(a) * math.sin(r), math.cos(r)))
         c = Vector((x, y, .24 if r else 0))

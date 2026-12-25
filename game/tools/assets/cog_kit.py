@@ -202,7 +202,7 @@ def cg_horn():
 
 
 def cg_frostpipe():
-    """성에 낀 관로: 굵은 관이 누웠고 이음매마다 서리가 꽃처럼 피었다. 길이 6m."""
+    """성에 낀 관로: 굵은 관이 누웠고 이음매마다 서리가 꽃처럼 피었다. 길이 6m. 밑에 언 바닥은 지도가 깐다(tools/maps/water.py)."""
     p, g = Piece(), random.Random(12)
     p.tube([(-3, 0, .8), (3, 0, .85)], .72, DEAD, n=14)
     for x in (-2.0, .2, 2.3):
@@ -214,7 +214,6 @@ def cg_frostpipe():
             p.tube([c, c + Vector((g.uniform(-.12, .12), math.cos(a) * .4, math.sin(a) * .4))], .08, FROST, n=5, taper=.15)
     for x in (-1.6, 1.4):
         p.box((x, 0, .1), (.4, 1.5, .4), IRON, (0, 0, 0), .04)
-    p.sheet(lambda u, v: Vector((math.cos(u * TAU) * 3.4 * v, -.4 + math.sin(u * TAU) * 1.7 * v, .03 - .02 * v)), 18, 2, FROST)
     p.save("cg_frostpipe")
 
 

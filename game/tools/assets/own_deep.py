@@ -170,7 +170,6 @@ def oc_aqueduct():
     for y in (-.75, .1):
         p.box((.1, y, .42), (1.5, .15, .46), TOMB, (.2, .32, .1), .03)
     p.box((.1, -.32, .24), (1.5, .85, .14), TOMB, (.2, .32, .1), .02)
-    p.sheet(lambda u, v: Vector((-.6 + math.cos(u * TAU) * v * (1.2 + .2 * math.sin(u * 17)), -.6 + math.sin(u * TAU) * v * .85, .028)), 22, 2, "kp_pool")
     stone(p, (1.0, -1.2, .1), (.5, .4, .3), 9, 20, mat=TOMB)
     p.save("oc_aqueduct")
 
@@ -284,7 +283,6 @@ def oc_gateseat():
 def oc_drowncart():
     """가라앉은 광차 길: 물에 테두리까지 잠긴 광차. 휜 쇠길이 물속에서 솟아 있고 광석이 떠내려간 자국이 남았다."""
     p = Piece()
-    p.sheet(lambda u, v: Vector((math.cos(u * TAU) * v * (2.4 + .3 * math.sin(u * 17)), math.sin(u * TAU) * v * (1.6 + .2 * math.sin(u * 11 + 2)), .035)), 28, 2, "kp_pool")
     for x, s in ((-.62, (.09, 1.7, .62)), (.62, (.09, 1.7, .62))):
         p.box((x, .1, .22 + .16 * (x > 0)), s, IRON, (.12, .2, .1), .02)
     for y in (-.78, .92):

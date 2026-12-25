@@ -142,7 +142,6 @@ def ob_tank():
     for z in (.5, 2.2):
         ring(p, (0, 0, z), 1.55, .05, RUST, 24, "z", .74, -math.pi / 2 + TAU * .13)
     ring(p, (1.2, -2.0, .06), .9, .045, RUST, 18, "z", .8), p.sheet(lambda u, v: Vector((math.cos(u * TAU) * 1.36 * v, math.sin(u * TAU) * 1.36 * v, .22)), 18, 2, "kp_pool")
-    p.sheet(lambda u, v: Vector((math.cos(u * TAU) * v * (1.5 + .3 * math.sin(u * 17)), -2.0 + math.sin(u * TAU) * v * .9, .025)), 18, 2, "kp_pool")
     p.save("ob_tank")
 
 

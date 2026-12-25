@@ -400,11 +400,14 @@ def lw_e_legs():
 def lw_e_silt():
     """날개 가루: 부서진 날개가 가루로 쌓인 얕은 자락."""
     p, g = Piece(), random.Random(74)
-    heap(p, (0, 0, 0), 1.7, .95, .22, "ec_wing", 5, 0, 16, 4)
-    for k in range(8):
-        w = g.uniform(0, TAU)
-        c = Vector((g.uniform(-1.2, 1.2), g.uniform(-.6, .6), .13))
-        p.sheet(lambda u, v, c=c, w=w: c + Vector((math.cos(w), math.sin(w), .35)) * u * .5 + Vector((-math.sin(w), math.cos(w), 0)) * (v - .5) * .2, 2, 1, "ec_wing")
+    for x, y, w, d in ((-.7, .1, .7, .5), (.35, -.2, .85, .5), (.95, .3, .5, .35)):
+        heap(p, (x, y, 0), w, d, .13, "ash_pile", 5, 0, 12, 3)
+    for k in range(46):
+        w, r = g.uniform(0, TAU), g.random() ** .7
+        c = Vector((math.cos(w) * r * 1.6, math.sin(w) * r * .9, .03 + .12 * (1 - r)))
+        a, long, tilt = g.uniform(0, TAU), g.uniform(.25, .62), g.uniform(-.05, .4)
+        p.sheet(lambda u, v, c=c, a=a, long=long, tilt=tilt: c + Vector((math.cos(a), math.sin(a), tilt)) * u * long
+                + Vector((-math.sin(a), math.cos(a), 0)) * (v - .5) * long * .42 * math.sin(math.pi * (.12 + .8 * u)), 3, 1, "ec_wing")
     p.save("lw_e_silt", ("ec_wing",))
 
 

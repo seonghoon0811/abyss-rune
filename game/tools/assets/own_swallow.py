@@ -380,7 +380,7 @@ def oh_feast():
     """탐식 여왕벌: 여왕의 먹이 구덩이. 갉다 만 등불과 투구, 도관 토막이 밀랍에 절어 한 덩이로 굳었다."""
     p, g = Piece(), random.Random(12)
     prof = ((0, .5, .12), (.3, 1.05, .2), (.55, 1.35, .55), (.75, 1.6, .62), (1, 2.0, .02))
-    p.sheet(lambda u, v: Vector((math.cos(u * TAU) * prof[round(v * 4)][1] * (1 + .07 * math.sin(u * TAU * 4)), math.sin(u * TAU) * prof[round(v * 4)][1] * .85, prof[round(v * 4)][2] * (1 + .2 * math.sin(u * TAU * 3)))), 24, 4, "wax"), p.sheet(lambda u, v: Vector((math.cos(u * TAU) * .6 * v, math.sin(u * TAU) * .5 * v, .14)), 12, 2, SHELL)
+    p.sheet(lambda u, v: Vector((math.cos(u * TAU) * prof[round(v * 4)][1] * (1 + .07 * math.sin(u * TAU * 4)), math.sin(u * TAU) * prof[round(v * 4)][1] * .85, prof[round(v * 4)][2] * (1 + .2 * math.sin(u * TAU * 3)))), 24, 4, "bone"), p.sheet(lambda u, v: Vector((math.cos(u * TAU) * .6 * v, math.sin(u * TAU) * .5 * v, .14)), 12, 2, SHELL)
     for k in range(8):
         a, d = g.uniform(0, TAU), g.uniform(.2, .95)
         q = Vector((math.cos(a) * d, math.sin(a) * d * .8, .22 + .1 * (k % 3)))
