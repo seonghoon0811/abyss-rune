@@ -62,14 +62,14 @@ HIT = {
     # 외성 보루 사람들의 새 공격(tools/anim/own_clips_d.gd)
     "nw_spill": [1.1], "nh_push": [1.2, 2.0], "nt_ember": [1.1], "nr_scale": [1.15, 2.05], "nb_cart": [1.35, 2.2], "nd_hunch": [2.1], "nk_butt": [1.05, 1.9], "ng_spit": [1.15], "nf_shelf": [1.4, 2.4],
     "ne_turn": [1.6], "nu_unfold": [1.2, 2.0, 2.9], "nz_hand": [1.1, 1.4, 1.7, 2.0, 2.3], "nz_gear": [1.2, 1.9, 2.8], "nz_dial": [1.4, 2.15, 2.8, 3.35], "nl_pull": [1.1, 1.45, 1.8, 2.15],
-    "ho_whistle": [1.6], "sx_cans": [1.1, 1.5, 1.9], "bk_scab": [0.95, 1.8], "xn_twice": [1.05, 2.1],
+    "ho_whistle": [1.6], "ho_lane": [1.4, 2.3, 3.1], "sx_cans": [1.1, 1.5, 1.9], "bk_scab": [0.95, 1.8], "xn_twice": [1.05, 2.1],
     # 새 땅의 이름 있는 적(tools/anim/land_clips.gd)
     "qg_leash": [1.05, 1.95], "qg_three": [0.9, 1.45, 2.15], "qg_slam": [1.2, 2.0], "qg_loose": [1.25],
     "qx_whip": [0.95, 1.75], "qx_price": [1.1, 1.7, 2.3], "qx_snare": [1.15], "qx_fence": [1.5], "qx_ledger": [1.3, 2.2, 3.1], "qx_tag": [1.1, 1.95],
     "pk_throw": [1.35], "pk_lamp": [1.1, 1.95], "pk_stagger": [1.15, 2.0], "ln_step": [1.1, 1.8, 2.5], "ln_edge": [0.95, 1.65], "ln_cut": [0.9, 1.4, 2.1], "ln_brace": [1.15, 2.1], "ln_call": [1.3, 2.2], "hz_palm": [1.4, 2.2], "hz_rake": [1.3, 2.3], "hz_sweep": [1.45], "hz_haul": [1.3, 2.3], "hz_core": [1.5, 1.75, 2.0, 2.25, 2.5], "hz_sway": [1.3, 2.3], "hz_elbow": [1.2, 1.95], "hz_rise": [2.0, 2.7],
     "fz_hop": [1.1, 1.85, 2.6], "fz_ring": [1.3], "fz_beam": [1.3, 1.7, 2.1], "iz_holes": [1.1, 1.45, 1.8, 2.15], "iz_hook": [1.2, 2.0], "iz_wait": [2.3], "iz_slab": [1.3, 2.0], "iz_lamp": [1.55],
     "pz_spore": [1.3], "gz_cross": [1.2, 1.75, 2.6], "fz_drop": [1.3, 1.8, 2.3, 2.85],   # 803
-    "gz_arc": [1.2, 2.1], "gz_slip": [1.3], "gz_spark": [1.7], "rz_wave": [0.9, 1.5, 2.1], "rz_tongue": [0.85, 1.6], "rz_brood": [1.1, 1.8, 2.5, 3.2], "rz_dive": [2.0], "pz_swell": [1.2], "pz_drift": [1.15], "pz_blink": [1.75],   # glim_clips.gd
+    "gz_arc": [1.2, 2.1], "gz_slip": [1.3], "gz_spark": [1.7], "rz_wave": [0.9, 1.5, 2.1], "rz_tongue": [0.85, 1.6], "rz_brood": [1.1, 1.8, 2.5, 3.2], "rz_dive": [2.0], "rz_hop": [1.15, 2.05, 2.95], "pz_swell": [1.2], "pz_drift": [1.15], "pz_blink": [1.75],   # glim_clips.gd
     "qf_plant": [1.0, 1.95], "qf_sweep": [1.2, 2.0], "qf_call": [1.2, 1.75, 2.3, 3.0], "qf_march": [1.05, 1.85, 2.75],   # hama_clips.gd
     "qe_wall": [1.2], "qe_edge": [0.95, 1.6], "qe_plant": [1.3], "qe_bar": [1.05, 1.9], "qn_oath": [1.35, 2.25, 3.1], "qn_rush": [0.85, 1.3, 2.05], "qn_shards": [1.15, 1.5, 1.85], "qn_cross": [1.1, 1.7],
     "ns_line": [1.15], "ns_sweep": [0.95, 1.65], "ns_stamp": [1.25, 1.95], "ns_rule": [1.2, 2.0, 2.8],   # 공방의 제7호
@@ -223,7 +223,7 @@ MOVES = {
     "fuse_odd": own(odd_fuse="qu_fuse", odd_pocket="qu_pocket", odd_wall="qu_wall", odd_ram="qu_ram", odd_count="qu_count"),
     "twice_dead": own(twice_ghost="qd_ghost", twice_slam="qd_slam", twice_split="qd_split", twice_rise="qd_rise", twice_meet="qd_meet"),
     "survey_chief": own(rope_ward="qs_rope", surv_turn="qs_turn", surv_line="qs_line", surv_call="qs_call", bells_six="qs_bells", surv_lamp="qs_lamp"),
-    "bw_seon": own(seon_front="se_front", bw_salute="se_salute", seon_turn="ne_turn", seon_parade="se_parade"), "bw_lian": own(bw_count="li_count", bw_nock="li_nock", lian_gap="li_gap", lian_pull="nl_pull", lian_sky="li_sky"), "bw_oth": own(bw_pair="ho_pair", oth_heel="ho_heel", bw_dogs="ho_dogs", oth_whistle="ho_whistle"), "bw_order": own(capt_sweep="nu_sweep", order_fold="nu_fold", bw_call_up="nu_call", order_unfold="nu_unfold", order_board="nu_board"),
+    "bw_seon": own(seon_front="se_front", bw_salute="se_salute", seon_turn="ne_turn", seon_parade="se_parade"), "bw_lian": own(bw_count="li_count", bw_nock="li_nock", lian_gap="li_gap", lian_pull="nl_pull", lian_sky="li_sky"), "bw_oth": own(bw_pair="ho_pair", oth_heel="ho_heel", bw_dogs="ho_dogs", oth_whistle="ho_whistle", oth_lane="ho_lane"), "bw_order": own(capt_sweep="nu_sweep", order_fold="nu_fold", bw_call_up="nu_call", order_unfold="nu_unfold", order_board="nu_board"),
     "bw_wind": own(wind_drop="nz_drop", bw_crank="nz_crank", bw_spring="nz_spring", wind_hand="nz_hand", wind_gear="nz_gear", wind_dial="nz_dial"), "lv_sien": own(sn_cans="sx_cans", sn_half="sx_half"), "lv_berhan": own(bh_scabbard="bk_scab"), "xbow_ned": own(ned_step="nx_step", ned_pin="nx_pin", ned_long="nx_long", ned_interest="xn_twice", ned_ledger="xn_ledger"),
     "link_eater": own(link_ball="qk_ball", link_roll="qk_roll", link_burst="qk_burst", link_noose="qk_noose"),
     "chain_gas": own(gas_leash="qg_leash", gas_three="qg_three", gas_slam="qg_slam", gas_hounds="qg_loose", gas_square="qg_pack"),
@@ -232,7 +232,7 @@ MOVES = {
     "cis_angler": own(hole_line="iz_holes", hole_hook="iz_hook", hole_wait="iz_wait", angler_slab="iz_slab", angler_lamp="iz_lamp"),
     "cog_half": own(half_palm="hz_palm", half_rake="hz_rake", half_sweep="hz_sweep", half_haul="hz_haul", half_core="hz_core", half_sway="hz_sway", half_elbow="hz_elbow", half_rise="hz_rise"),
     "cog_grease": own(grease_arc="gz_arc", grease_slip="gz_slip", grease_spark="gz_spark", grease_cross="gz_cross"),
-    "rust_mother": own(rust_wave="rz_wave", rust_tongue="rz_tongue", rust_brood="rz_brood", rust_dive="rz_dive"),
+    "rust_mother": own(rust_wave="rz_wave", rust_tongue="rz_tongue", rust_brood="rz_brood", rust_dive="rz_dive", rust_hop="rz_hop"),
     "glow_puff": own(glow_swell="pz_swell", glow_drift="pz_drift", glow_blink="pz_blink", glow_spore="pz_spore"),
     "glim_row": own(row_step="ln_step", row_edge="ln_edge", row_cut="ln_cut", row_brace="ln_brace", row_call="ln_call"),
     "hama_flagless": own(flag_plant="qf_plant", flag_sweep="qf_sweep", flag_call="qf_call", flag_march="qf_march", flag_column="qf_column"),
@@ -264,6 +264,7 @@ BEAST = {
     "cn_graze": ["cn_scorch"], "cn_shed": ["cn_shed", (2.1, "cn_cool")], "cn_spit": ["cn_lick", (1.72, "cn_cool")],
     "er_dig": ["er_dig", (1.75, "er_flick")], "er_heel": ["er_nip"], "er_twice": ["er_pass"],
     "bq_pack": ["bq_call"], "bq_rush": ["bq_leap"], "de_charge": ["de_joust"], "de_leap": ["de_vault"],
+    "cr_drop": ["mc_drop"], "cr_flock": ["mc_flock"], "cr_plume": ["mc_plume"], "cr_wing": ["mc_wing"], "cr_ring": ["mc_ring"],   # 까마귀 뼈대(crow_moves.gd)
     "dn_drive": ["dn_rout"], "dn_press": ["dn_crush"], "bo_plow": ["bo_furrow"], "bo_zig": ["bo_zig"], "st_wall": ["st_again"],
     "dn_burrow": ["dn_burrow"], "gm_quill": ["gm_quill"], "cn_ring": ["cn_ring"], "de_herd": ["de_herd"], "st_pillar": ["st_pillar"], "rd_tide": ["rd_tide"], "cv_sky": ["cv_sky"],   # 다섯째 기술(own_beasts_b.gd)
 }
@@ -333,6 +334,7 @@ def main():
         foes[foe]["anims"] = {m: fit(s) for m, s in own_moves.items()}
     for move, clips in BEAST.items():
         bal["named"]["moves"][move]["anim"] = [[c[0], c[1], 1.0, 0] if isinstance(c, tuple) else [0, c, 1.0, 0] for c in clips]
+    foes["beast_crow"]["loco"] = ["mc_idle", "mc_walk", "mc_run"]
     dazed = set(re.findall(r'"(lf_\w+)"', Path(__file__).with_name("last_clips.gd").read_text()))   # 저마다의 멍해짐(g1.3.785)
     hurt = 0
     for foe, f in foes.items():

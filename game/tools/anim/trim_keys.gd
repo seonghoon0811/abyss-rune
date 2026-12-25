@@ -4,7 +4,7 @@ extends SceneTree
 ## 그다음 앞뒤 열쇠를 이은 곧은 줄에서 거의 안 벗어나는 열쇠도 뺀다(thin: 회전 0.07°, 위치 0.6mm — 받기 파일 크기). 회전값은 고른 눈금에 맞춘다(round_keys).
 ##   godot --headless --path game -s res://tools/anim/trim_keys.gd [-- 파일 …]   (파일을 안 주면 아래 묶음 모두, 굽는 도구는 저장 앞에 trim()을 부른다)
 
-const FILES: Array[String] = ["res://assets/characters/boss_moves.res", "res://assets/characters/beast/beast_moves.res",
+const FILES: Array[String] = ["res://assets/characters/boss_moves.res", "res://assets/characters/beast/beast_moves.res", "res://assets/characters/animals/crow_moves.res",
 	"res://assets/characters/hearth_moves.res", "res://assets/characters/lie_moves.res", "res://assets/characters/moves_sns.res",
 	"res://assets/characters/moves_greataxe.res", "res://assets/characters/moves_dual_axe.res",
 	"res://assets/characters/moves_dual_crossbow.res", "res://assets/characters/moves_heavy_crossbow.res"]

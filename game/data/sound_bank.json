@@ -1,7 +1,7 @@
 {
   "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
-  "count": 1936,
-  "files": 6971,
+  "count": 1939,
+  "files": 6977,
   "sounds": {
     "amb/bed/abbey": {
       "files": [
@@ -32141,6 +32141,51 @@
       "dist": 40,
       "cat": "boss",
       "desc": "멧돼지 세 번 꺾어 들이받기: 땅을 긁음 → 달려와 들이받고 미끄러져 섬, 셋 → 흙이 후드득"
+    },
+    "boss/move_rust_hop": {
+      "files": [
+        "res://assets/audio/boss/move_rust_hop/0.ogg",
+        "res://assets/audio/boss/move_rust_hop/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "녹물 어미 세 번 뛰어 덮치기: 웅크리며 부푸는 숨 → 배로 떨어져 물이 튐, 셋 → 물방울이 사방에 떨어짐"
+    },
+    "boss/move_cr_ring": {
+      "files": [
+        "res://assets/audio/boss/move_cr_ring/0.ogg",
+        "res://assets/audio/boss/move_cr_ring/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "까마귀 깃으로 두른 자리: 뱅글 돌며 날개를 떨침 → 깃이 하나씩 땅에 박힘 → 울음과 함께 꿰뚫고 지나감"
+    },
+    "boss/move_oth_lane": {
+      "files": [
+        "res://assets/audio/boss/move_oth_lane/0.ogg",
+        "res://assets/audio/boss/move_oth_lane/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "오스 콩이 길, 팥이 길: 휘파람 → 개 둘이 양옆을 달려 나감 → 쇠뇌 → 허벅지를 치자 되돌아 달려옴"
     }
   }
 }

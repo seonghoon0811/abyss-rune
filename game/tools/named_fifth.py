@@ -131,11 +131,25 @@ FIFTH |= {
         + [lob(3.75, 1.15, 0.6, ROCK, 1.1, 0.75, at=3.2, ang=g, same=g > -50) for g in (-50, 0, 50)],
         [[0, "bo_zig"]], lunges=[[1.12, 1.46, 4.4], [2.02, 2.36, 4.4], [2.92, 3.28, 4.8]])),
 }
+FIFTH |= {
+    # 검은 깃 어미: 뱅글 돌며 뿌린 깃이 둘레에 차례로 떨어져 가두고, 그 한가운데를 꿰뚫고 지나간다
+    "cr_ring": ("beast_crow", chain("깃으로 두른 자리", 4.1, [0, 12], 3, 10, 6,
+        [stuck(lob(round(1.55 + 0.17 * i, 2), 1.2, 0.55, "feather", 2.0, at=3.0, ang=60 * i, on="pin", same=i > 0)) for i in range(6)] + [rush(3.2, 9.0, 1.7, 1.2, 0.85, aim="player")],
+        [[0, "mc_ring"]], lunges=[[3.02, 3.34, 5.0]])),
+    # 녹물 어미: 두꺼비처럼 세 번 뛰어 덮친다. 마지막에는 배에 고인 녹물이 사방으로 튄다
+    "rust_hop": ("rust_mother", chain("세 번 뛰어 덮치기", 4.4, [0, 12], 3, 10, 5,
+        [spot(t, r, dmg, lead, "splash", at=0.6, aim="player") for t, r, dmg, lead in ((1.15, 2.2, 0.8, 0.95), (2.05, 2.2, 0.8, 0.8), (2.95, 2.8, 1.1, 0.8))]
+        + [spot(3.55, 1.3, 0.6, 0.8, "splash", at=4.4, ang=60 * i + 30, same=True) for i in range(6)], [[0, "rz_hop"]], lunges=[[0.8, 1.12, 4.0], [1.7, 2.02, 4.0], [2.6, 2.92, 4.4]])),
+    # 개 이름을 부르는 오스: 양옆으로 개를 달리게 해 골목을 만들고 그 가운데를 쏜다. 달려간 개는 같은 길로 돌아온다
+    "oth_lane": ("bw_oth", move("콩이 길, 팥이 길", "ho_lane", 4.0, (2, 14), 3, 11, 2.0,
+        [line(t, 15.0, 2.0, 0.6, lead, "bite", at=a, ang=g, side=s, same=(t > 2 or s > 0), shade={"as": "chain_hound", "size": 1.5}) for t, a, g, lead in ((1.4, -1.5, 0, 1.0), (3.1, -13.5, 180, 0.9)) for s in (-2.1, 2.1)]
+        + [line(2.3, 15.0, 1.5, 1.0, 0.85, same=True)])),
+}
 
 
 # 짐승의 차례: 기술 -> (첫 단계 막대에서 들어갈 칸, 체력이 줄어든 뒤 막대에서 들어갈 칸)
 BARS = {"dn_burrow": (2, 1), "gm_quill": (2, 1), "cn_ring": (2, 1), "de_herd": (2, 1), "st_pillar": (1, 2), "rd_tide": (2, 1), "cv_sky": (2, 1), "ned_ledger": (2,), "odd_count": (2, 1),
-        "beacon_hand": (2, 1), "tol_cross": (2, 1), "twice_meet": (2, 1), "gas_square": (2, 1), "flag_column": (2, 1), "bo_zig": (2, 1)}
+        "beacon_hand": (2, 1), "tol_cross": (2, 1), "twice_meet": (2, 1), "gas_square": (2, 1), "flag_column": (2, 1), "bo_zig": (2, 1), "cr_ring": (2, 1), "rust_hop": (2, 1)}
 
 
 def main() -> None:

@@ -36,7 +36,7 @@ ORDER = {
     "bw_hana": (["bw_yank", "bw_pry", "hana_push bw_yank", "hana_rows"], ["bw_yank hana_push", "hana_rows bw_yank", "bw_yank bw_pry", "hana_rows"], "hana_rows"),
     "bw_berka": (["berka_cleave", "bw_haul berka_cleave", "saw_back", "berka_cart berka_cleave", "bw_scrap_rain"], ["saw_back", "bw_scrap_rain berka_cleave", "bw_haul berka_cart", "berka_cleave", "bw_scrap_rain"], "bw_scrap_rain"),
     "bw_well": (["well_thrust", "well_spill", "well_draw well_thrust", "well_bucket"], ["well_spill", "well_draw well_thrust", "well_thrust well_spill", "well_bucket"], "well_bucket"),
-    "bw_oth": (["bw_pair", "oth_heel bw_pair", "oth_whistle bw_pair", "bw_dogs"], ["oth_whistle oth_heel", "bw_pair", "oth_heel bw_pair", "bw_dogs"], "bw_dogs"),
+    "bw_oth": (["bw_pair", "oth_heel bw_pair", "oth_lane", "oth_whistle bw_pair", "bw_dogs"], ["oth_whistle oth_heel", "oth_lane", "bw_pair", "oth_heel bw_pair", "bw_dogs"], "bw_dogs"),
     "bw_scrap": (["bw_plate_slam", "bw_plate bw_plate_slam", "scrap_hunch"], ["bw_plate_slam", "bw_plate scrap_hunch", "bw_plate_slam scrap_hunch", "scrap_shed"], "scrap_shed"),
     "bw_deed": (["halb_edge", "deed_seal", "deed_pages halb_edge", "deed_guard"], ["deed_shelf", "halb_edge deed_seal", "deed_pages deed_guard", "deed_seal", "deed_list"], "deed_list"),
     "bw_seon": (["seon_front", "bw_salute", "seon_turn"], ["bw_salute", "seon_front bw_salute", "seon_turn seon_front", "seon_parade"], "seon_parade"),

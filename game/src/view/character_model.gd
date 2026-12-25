@@ -47,13 +47,9 @@ const BEAST_EYES := {"night_beast": [0.112, 0.004, 0.043], "hound": [0.112, 0.00
 ## 동작 이름은 감염자와 같은 이름(z_idle·z_walk·z_run·hit_chest·death_a·death_b) + 몸마다 공격(atk_*)·기술(skill_*).
 const RIG_DIR := "res://assets/characters/creatures/"
 const RIG_BODIES := ["drone", "resonator", "resonant", "rift_mother", "aque_eater", "lamp_eater", "colossus_41", "rust_mother", "puff_lamp", "half_giant", "grease_unit", "ember_eater", "swarm_mother", "gate_warden", "frost_lamp"]   # tools/assets/creature_kit.py
-## 시체 까마귀(g1.3.129, 비행): 야영지 까마귀와 같은 Mesh2Motion 새 뼈대·동작 — 날갯짓 하나로 날고, 덮칠 때 내려앉기 동작
-const CROW_ANIMS := {
-	"z_idle": "anim_crow_flap.glb", "z_walk": "anim_crow_flap.glb", "z_run": "anim_crow_flap.glb",
-	"crow_dive": "anim_crow_land.glb", "hit_chest": "anim_crow_hop.glb", "death_a": "anim_crow_takeoff.glb",
-	"death_b": "anim_crow_takeoff.glb",
-}
-static var _crow_lib: AnimationLibrary
+## 까마귀 동작 묶음(tools/anim/crow_moves.gd): 날갯짓 한 바퀴 위에 몸·날개·목을 얹어 구운 서기·걷기·맞기·떨어지기와
+## 검은 깃 어미의 제 동작(mc_*). 예전에는 죽을 때 날아오르고 기술마다 같은 날갯짓이 나왔다(g1.3.834).
+const CROW_MOVES := "res://assets/characters/animals/crow_moves.res"
 static var _crow_mat: StandardMaterial3D
 ## 야영지 사람들(g1.3.3 → g1.3.40 9종): 농부·사냥꾼 옷 조각을 섞어 입고 머리카락·수염·두건·옷 색이 저마다 다름
 ## (tools/assets/sources.py NPCS). 동작은 주인공 묶음(앉기·말하기·망치질 …)
@@ -333,7 +329,7 @@ func setup(with_sword: bool, body := "hero", kind := "greatsword") -> void:
 		add_child(_model)
 		anim = AnimationPlayer.new()
 		_model.add_child(anim)
-		anim.add_animation_library("", _crow_library())
+		anim.add_animation_library("", load(CROW_MOVES) as AnimationLibrary)
 		skeleton = _model.find_child("Skeleton3D", true, false)
 		_crow_look()
 	elif body == "beast" or BEAST_VARIANTS.has(body):
@@ -442,20 +438,6 @@ static func trot_from_walk(walk: Animation, leg_key: String, shift: float) -> An
 			t.track_insert_key(ti, float(k[0]), k[1])
 	t.loop_mode = Animation.LOOP_LINEAR
 	return t
-
-
-static func _crow_library() -> AnimationLibrary:
-	if _crow_lib == null:
-		_crow_lib = AnimationLibrary.new()
-		for n: String in CROW_ANIMS:
-			var inst := (load("res://assets/characters/animals/" + CROW_ANIMS[n]) as PackedScene).instantiate()
-			var ap: AnimationPlayer = inst.find_child("AnimationPlayer", true, false)
-			if ap != null and not ap.get_animation_list().is_empty():
-				var a := ap.get_animation(ap.get_animation_list()[0]).duplicate() as Animation
-				a.loop_mode = Animation.LOOP_LINEAR if n in ["z_idle", "z_walk", "z_run"] else Animation.LOOP_NONE
-				_crow_lib.add_animation(n, a)
-			inst.free()
-	return _crow_lib
 
 
 ## 시체 까마귀 깃털: 야영지 까마귀와 같은 검은 청회색 질감(camp_animal.gd와 같은 파일) + 잿불 눈 둘.
