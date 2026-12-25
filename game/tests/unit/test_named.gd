@@ -461,6 +461,25 @@ func test_boss_grounds_are_drawn() -> void:
 	fx.free()
 
 
+## 보스의 휘두르기·내달리기는 무엇으로 긋는지가 적혀 있다(g1.3.794): 발톱·날·사슬·밧줄·무거운 것.
+func test_boss_swings_leave_their_mark() -> void:
+	var boss: Dictionary = default_data().section("boss")
+	var n := 0
+	for k: String in (boss["seqs"] as Dictionary):
+		if k.begins_with("_"):
+			continue
+		for id: String in (boss["moves"] as Dictionary):
+			if not JSON.stringify(boss["seqs"][k]).contains('"%s"' % id):
+				continue
+			var mv: Dictionary = boss["moves"][id]
+			for st: Dictionary in mv.get("strikes", []):
+				if not TelegraphFx.matter_of(str(st.get("fx", "slam"))) in ["sweep", "gouge"] or str(st.get("tell", "")) == "body":
+					continue
+				n += 1
+				check(TelegraphFx.MARKS.has(str(mv.get("mark", ""))), "%s의 %s: 자국 「%s」" % [k, id, mv.get("mark", "")])
+	check(n >= 80, "%d번" % n)
+
+
 ## 걸음과 휘청임을 남과 나눠 쓰는 이름 있는 적이 없다(g1.3.787).
 func test_nobody_borrows_a_walk() -> void:
 	var foes: Dictionary = default_data().section("named")["foes"]

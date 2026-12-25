@@ -12,7 +12,7 @@ const SHADER_FOE: Shader = preload("res://src/view/shaders/telegraph_foe.gdshade
 const SHADER_BOSS: Shader = preload("res://src/view/shaders/telegraph_boss.gdshader")   ## 무늬 24~
 const TEX := {
 	&"ground_tex": preload("res://assets/fx/tele_ground.png"),
-	&"flow_tex": preload("res://assets/fx/tele_flow.png"), &"crystal_tex": preload("res://assets/fx/tele_crystal.png"),
+	&"flow_tex": preload("res://assets/fx/tele_flow.png"), &"track_tex": preload("res://assets/fx/tele_flow.png"), &"crystal_tex": preload("res://assets/fx/tele_crystal.png"),
 }
 const CHUNKS: PackedScene = preload("res://assets/fx/slab_chunks.glb")
 const ROCK_ALB: Texture2D = preload("res://assets/textures/ground_trail_diff.jpg")
@@ -92,6 +92,9 @@ const BIT := {
 	"chunk": [2.2, 0.11, 0.10, 0.35], "bone": [2.4, 0.05, 0.42, 0.25],
 	"crystal": [2.4, 0.075, 0.34, 0.6], "wax": [2.0, 0.07, 0.20, 0.55], "tendril": [1.5, 0.045, 0.55, 0.7],
 }
+
+## 휘두르기·내달리기의 땅 자국(boss.moves.*.mark) → 셰이더 번호. 적지 않은 기술은 그냥 쓸린 땅.
+const MARKS := {"blade": 1, "heavy": 2, "claw": 3, "chain": 4, "rope": 5}
 
 var _slots: Array[Dictionary] = []   ## {mi, mat, on, t, life, hold, owner, beat, tick, ...}
 var _next := 0
@@ -187,6 +190,8 @@ func order(owner: int, o: Dictionary, life: float) -> void:
 		reach = float(o["length"])
 	show_area(owner, Vector3(c.x, 0.0, c.y), o["dir"], shape, reach, float(o.get("r0", 0.0)) if shape == "ring" else 0.0,
 		float(o.get("angle", 360.0)), float(o.get("width", 1.0)), life, float(o.get("linger", 0.0)), matter)
+	if matter == "sweep" or matter == "gouge":
+		(_slots[posmod(_next - 1, POOL)]["mat"] as ShaderMaterial).set_shader_parameter(&"mark", int(MARKS.get(str(o.get("mark", "")), 0)))
 	if matter == "frost":   # 새로 언 바닥은 얼음으로 읽혀야 한다: 붉은빛은 판정선에 남기고 속은 가라앉힌다
 		(_slots[posmod(_next - 1, POOL)]["mat"] as ShaderMaterial).set_shader_parameter(&"calm", 0.35)
 	if o.has("safe"):     # 켜진 등 곁은 비워 그린다. 목록은 규칙이 고쳐 쓰므로 뛰는 동안에도 따라간다
@@ -245,6 +250,7 @@ func show_area(owner: int, at: Vector3, dir: Vector2, shape: String, reach: floa
 	if m.shader != sh:
 		m.shader = sh   # 값은 재질이 들고 있어 그대로 이어진다
 	m.set_shader_parameter(&"mode", int(row[0]))
+	m.set_shader_parameter(&"mark", 0)
 	m.set_shader_parameter(&"iron", 1.0 if matter == "iron" else 0.0)
 	m.set_shader_parameter(&"shape", kind)
 	m.set_shader_parameter(&"ext", ext)

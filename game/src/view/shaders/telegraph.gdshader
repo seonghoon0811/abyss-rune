@@ -15,6 +15,66 @@
 shader_type spatial;
 render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled, specular_schlick_ggx;
 
+uniform int mark = 0;    // 무엇이 긋고 갔나(boss.moves.*.mark, g1.3.794): 0 그냥 쓸림 · 1 날 · 2 무거운 것 · 3 발톱 · 4 사슬 · 5 밧줄
+uniform sampler2D track_tex : hint_default_black, filter_linear_mipmap, repeat_enable;   // = flow_tex
+
+// 자국: at = (나아간 길이, 가로 자리) m, wide = 가로 전체, go = 흐름. → (파인 골, 옆으로 기운 정도, 밀려 올라온 흙 턱, 빛)
+vec4 track(vec2 at, float wide, float go) {
+	float wob = textureLod(track_tex, vec2(at.x * 0.09, at.y * 0.16), 1.0).g - 0.5;
+	float fine = textureLod(track_tex, at * vec2(0.35, 0.9), 0.0).b;
+	float head = 0.45 + 0.55 * smoothstep(0.35, 0.75, textureLod(track_tex, vec2(at.x * 0.13 - go * 0.35, floor(at.y / 1.1) * 0.37), 1.5).b);   // 앞으로 흐르는 결
+	float pitch = mark == 1 ? 1.05 : (mark == 2 ? 1.50 : (mark == 3 ? 1.25 : 0.95));
+	pitch = wide / max(floor(wide / pitch + 0.5), 1.0);     // 가장자리에서 잘린 자국이 없게 고르게 나눈다
+	float s = at.y / pitch + wob * (mark == 2 ? 0.25 : 0.12);
+	float id = floor(s);
+	float hs = fract(sin(id * 12.99 + 3.1) * 43.7);
+	float y = (fract(s) - 0.5) * pitch;
+	if (mark == 1) {            // 날: 가늘고 깊은 한 줄, 곁에 스친 잔줄 하나. 양 끝이 뾰족하게 끊긴다
+		float seg = fract(at.x / 3.4 + hs);
+		float w = 0.055 * smoothstep(0.0, 0.30, seg) * smoothstep(1.0, 0.72, seg);
+		float cut = smoothstep(w, w * 0.35, abs(y)) * step(0.004, w);
+		float side = smoothstep(0.018, 0.006, abs(y - 0.13 - 0.05 * wob)) * step(0.35, fine);
+		float lip = smoothstep(0.17, w, abs(y)) * (1.0 - cut) * step(0.004, w);
+		return vec4(max(cut, side * 0.6), sign(y) * (lip * 1.2 - cut * 2.0), lip * 0.8, (cut + side * 0.25) * head);
+	}
+	if (mark == 2) {            // 무거운 것: 넓고 얕은 골이 패고 흙이 양옆으로 밀려 쌓인다. 골 바닥에 끌린 줄
+		float w = pitch * (0.27 + 0.05 * hs) + wob * 0.10;
+		float cut = smoothstep(w, w - 0.07, abs(y));
+		float lip = smoothstep(w - 0.02, w + 0.05, abs(y)) * smoothstep(w + 0.24, w + 0.06, abs(y));
+		float drag = smoothstep(0.42, 0.62, textureLod(track_tex, vec2(at.x * 0.07, at.y * 2.4), 0.0).g) * cut;
+		return vec4(cut * (0.45 + 0.4 * drag), sign(y) * (lip * 2.0 - smoothstep(w - 0.12, w, abs(y)) * cut * 1.6) + (drag - 0.5) * cut * 0.5,
+			lip * (0.7 + 0.6 * fine), (smoothstep(w - 0.10, w - 0.01, abs(y)) * cut * 0.85 + drag * 0.16) * head);
+	}
+	if (mark == 3) {            // 발톱: 네 줄이 한 벌. 가운데 둘이 길고 깊다
+		float seg = fract(at.x / 2.9 + hs);
+		float q = y / 0.21 + 2.0;
+		float n = floor(q);
+		float in4 = step(0.0, n) * step(n, 3.0);
+		float len_k = abs(n - 1.5) < 1.0 ? 0.0 : 0.09;
+		float w = 0.062 * smoothstep(len_k, len_k + 0.22, seg) * smoothstep(1.0 - len_k, 0.70, seg) * in4;
+		float yy = (fract(q) - 0.5) * 0.21;
+		float cut = smoothstep(w, w * 0.4, abs(yy)) * step(0.004, w);
+		float lip = smoothstep(0.10, w, abs(yy)) * (1.0 - cut) * step(0.004, w);
+		return vec4(cut, sign(yy) * (lip * 1.2 - cut * 1.8), lip * (0.6 + 0.8 * fine), cut * head * 0.72);
+	}
+	if (mark == 4) {            // 사슬: 끌린 고리가 누운 것과 선 것이 번갈아 찍힌다
+		float l = at.x / 0.30;
+		float flat_k = step(mod(floor(l), 2.0), 0.5);
+		vec2 e = vec2((fract(l) - 0.5) * 0.30, y);
+		float o_d = abs(length(vec2(max(abs(e.x) - 0.07, 0.0), e.y)) - 0.085) - 0.028;
+		float bar = max(abs(e.x) - 0.16, abs(e.y) - 0.032);
+		float dd = flat_k > 0.5 ? o_d : bar;
+		float cut = smoothstep(0.010, -0.010, dd);
+		float trough = smoothstep(0.24, 0.12, abs(y + wob * 0.1));
+		return vec4(max(cut, trough * 0.35), sign(y) * trough * 0.6 - cut * e.y * 6.0, smoothstep(0.34, 0.24, abs(y)) * (1.0 - trough), cut * 0.60 * head);
+	}
+	// 밧줄: 꼬인 가닥이 비스듬히 눌린 띠
+	float tw = fract(at.x / 0.17 + y * 4.0);
+	float band = smoothstep(0.13, 0.11, abs(y));
+	float strand = smoothstep(0.0, 0.25, tw) * smoothstep(1.0, 0.75, tw);
+	return vec4(band * (1.0 - 0.6 * strand), y * 5.0 * band + (tw - 0.5) * band * 0.8, smoothstep(0.24, 0.13, abs(y)) * (1.0 - band), band * (1.0 - strand) * head);
+}
+
 #include "res://src/view/shaders/telegraph_top.gdshaderinc"
 
 	if (mode == 0) {
@@ -32,6 +92,16 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_di
 		base = mix(soil * (0.8 + 0.9 * a.a), vec3(0.006), max(pit, small * 0.7));
 		glow = deep * pit * 1.25 + small * 0.32 + smoothstep(0.13, 0.0, big) * 0.10;
 		heart = deep * deep * pit * (0.25 + 0.75 * surge);
+	} else if (mode == 1 && mark > 0) {
+		// 휘두름: 그 무기의 자국이 치는 쪽으로 새겨져 간다
+		float r = length(lp);
+		vec4 tr = track(vec2(ang * r, r), reach, TIME * 0.9 + full);
+		vec2 out_d = lp / max(r, 0.01);
+		slope = out_d * tr.y * grown + (fl.gb - 0.5) * 0.5;
+		dark = 0.42 + 0.46 * tr.x + 0.16 * tr.z + 0.10 * fl.b;
+		base = mix(soil * (0.7 + 0.8 * fl.b) * (1.0 + 0.9 * tr.z), vec3(0.008), tr.x);
+		glow = tr.w * (0.40 + 0.45 * surge);
+		heart = tr.w * tr.x * surge * 0.25;
 	} else if (mode == 1) {
 		// 휘두름: 돌아가는 결(반지름 줄)이 칼 가는 쪽으로 긁힌다
 		float r = length(lp);
@@ -46,6 +116,14 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_di
 		base = mix(soil * (0.8 + 0.8 * fl.b), vec3(0.01), cut);
 		glow = cut * (0.42 + 0.5 * surge) * (0.55 + 0.45 * hs);
 		heart = cut * surge * 0.35;
+	} else if (mode == 2 && mark > 0) {
+		// 내달림·찌름: 같은 자국이 앞으로 곧게 난다
+		vec4 tr = track(vec2(lp.x, lp.y + half_w), half_w * 2.0, TIME * 1.3 + full);
+		slope = vec2(0.0, tr.y) * grown + (fl.gb - 0.5) * 0.5;
+		dark = 0.44 + 0.44 * tr.x + 0.16 * tr.z + 0.10 * fl.b;
+		base = mix(soil * (0.7 + 0.8 * fl.b) * (1.0 + 0.9 * tr.z), vec3(0.008), tr.x);
+		glow = tr.w * (0.40 + 0.45 * surge);
+		heart = tr.w * tr.x * surge * 0.25;
 	} else if (mode == 2) {
 		// 쓸린 골: 앞으로 달리는 긴 골 + 앞으로 흐르는 결(어느 쪽으로 오는지)
 		float x = lp.x;
