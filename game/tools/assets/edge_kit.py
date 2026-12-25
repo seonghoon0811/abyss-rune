@@ -68,51 +68,53 @@ def se_h_rail():
 
 
 # ================================================================ 사슬 황무지
-def _strata(p, g, heights, tilt=0.0, deep=.95):
-    """켜가 층층이 진 바위 턱: 위 켜일수록 안쪽으로 물러난다."""
-    z = 0.0
-    for n, h in enumerate(heights):
-        x = -1.95 + g.uniform(0, .2)
-        while x < 1.75 - .25 * n:
-            w = min(g.uniform(.7, 1.3), 2.0 - x)
-            chip(p, (x + w / 2, .1 * n + g.uniform(-.08, .08), z + h / 2), (w * 1.04, deep - .16 * n, h * 1.1), SALT if n == 1 else RED, (tilt + g.uniform(-.03, .03), g.uniform(-.04, .04), g.uniform(-.09, .09)), g)
-            x += w
-            if n and g.random() < .3:
-                x += .3
-        z += h
+def _course(p, g, x0, x1, y, z, h, deep, gap=0.0):
+    """큼직한 바위 한 켜: 모서리를 크게 어긋내고 하나하나 조금씩 돌려 놓는다. 고르게 잘라 쌓으면 널빤지 더미로 보인다."""
+    x = x0
+    while x < x1 - .35:
+        w = min(g.uniform(.8, 1.5), x1 - x)
+        if g.random() >= gap:
+            n = len(p.bm.verts)
+            k = g.uniform(.75, 1.25)
+            chip(p, (x + w / 2, y + g.uniform(-.1, .1), z + h * k / 2), (w * 1.12, deep * g.uniform(.85, 1.15), h * k), RED, (g.uniform(-.1, .1), g.uniform(-.12, .12), g.uniform(-.22, .22)), g)
+            p.bm.verts.ensure_lookup_table()
+            top = z + h * k * .6
+            for v in p.bm.verts[n:]:                                   # 윗귀를 깎아 낸다
+                if v.co.z > top:
+                    v.co += Vector((g.uniform(-.14, .14), g.uniform(-.12, .16), g.uniform(-.16, .05)))
+        x += w
 
 
 def se_c_ledge():
-    """켜가 드러난 붉은 바위 턱."""
+    """켜가 드러난 붉은 바위 턱: 벽과 같은 바위가 낮게 이어진다."""
     p, g = Piece(), random.Random(11)
-    _strata(p, g, (.36, .2, .34, .26))
-    rubble(p, g, 7, (RED,), .16, .42, .85)
+    _course(p, g, -2.0, 2.0, 0, 0, .55, 1.0), _course(p, g, -1.7, 1.8, .12, .5, .36, .75, .15), _course(p, g, -1.2, 1.3, .2, .82, .22, .5, .35)
+    rubble(p, g, 5, (RED,), .16, .4, .85)
     p.save("se_c_ledge")
 
 
 def se_c_slump():
-    """주저앉은 턱: 켜 셋이 쪼개져 길 쪽으로 기울었다."""
+    """주저앉은 턱: 바위 하나가 길 쪽으로 넘어지고 켜가 한 장씩 미끄러졌다."""
     p, g = Piece(), random.Random(12)
-    _strata(p, g, (.32, .16))
-    for x, a, s in ((-1.1, .5, 1.0), (.1, .75, 1.15), (1.25, .4, .85)):
-        for k in range(3):
-            chip(p, (x + .1 * k, -.1 + .2 * k, .62 + .17 * k), (s, .8 - .1 * k, .17), RED if k != 1 else SALT, (-a, .12 * (k - 1), x * .15), g)
-    rubble(p, g, 7, (RED, SALT), .16, .45, .9)
+    _course(p, g, -2.0, 2.0, 0, 0, .42, 1.0), _course(p, g, -1.9, -.3, .1, .4, .5, .8)
+    for k in range(3):
+        chip(p, (.55 + .3 * k, -.28 + .1 * k, .3 + .17 * k), (1.1 - .15 * k, .75, .16), RED if k != 1 else SALT, (.38, .1 * k, .25 * k - .2), g)
+    rubble(p, g, 6, (RED,), .16, .45, .9)
     p.save("se_c_slump")
 
 
 def se_c_hook():
-    """사슬 꿴 턱: 낮은 켜에 박은 쇠못 셋을 사슬 한 줄이 잇는다."""
+    """사슬 꿴 턱: 낮은 바위에 박은 쇠못 셋을 사슬 한 줄이 잇는다."""
     p, g = Piece(), random.Random(13)
-    _strata(p, g, (.34, .18, .2))
+    _course(p, g, -2.0, 2.0, 0, 0, .5, .95), _course(p, g, -1.8, 1.8, .15, .45, .22, .6, .5)
     pegs = [(-1.4, .05), (0, .12), (1.4, .02)]
     for x, y in pegs:
-        p.tube([(x, y, .5), (x + .04, y, 1.2)], .07, RUST, n=6), p.box((x + .04, y, 1.2), (.24, .24, .07), RUST, (0, 0, .4), 0)
+        p.tube([(x, y, .3), (x + .04, y, 1.2)], .07, RUST, n=6), p.box((x + .04, y, 1.2), (.24, .24, .07), RUST, (0, 0, .4), 0)
     for (x0, y0), (x1, y1) in zip(pegs, pegs[1:]):
         for k in range(9):
             t = (k + .5) / 9
             c = Vector((x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, 1.05 - .28 * math.sin(math.pi * t)))
-            p.box(tuple(c), (.19, .1 if k % 2 else .035, .035 if k % 2 else .1), RUST, (0, .5 * math.cos(math.pi * t) * (1 if t > .5 else 1), 0), 0)
+            p.box(tuple(c), (.19, .1 if k % 2 else .035, .035 if k % 2 else .1), RUST, (0, .5 * math.cos(math.pi * t), 0), 0)
     rubble(p, g, 5, (RED,), .16, .36, .85)
     p.save("se_c_hook")
 

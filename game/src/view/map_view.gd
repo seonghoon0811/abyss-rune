@@ -1216,14 +1216,20 @@ func _wall_kit_piece(p: Vector2, d: float, style: String) -> void:
 		var tall: Array = kit_def.get("side_tall", [2.2, 3.4])
 		_place_batch(kit_def["side"][_vr.randi() % (kit_def["side"] as Array).size()], p, _vr.randf_range(6.5, 8.5), _vr.randf_range(tall[0], tall[1]), yaw, -0.5)
 	elif d < 9.0 and r < 0.42 and _claim("rubble", p, 2.9):
-		_place_batch(kit_def["low"][_vr.randi() % (kit_def["low"] as Array).size()], p, _vr.randf_range(1.8, 3.6), _vr.randf_range(0.4, 1.0), _vr.randf_range(0, TAU), -0.12)
+		var low_m: String = kit_def["low"][_vr.randi() % (kit_def["low"] as Array).size()]
+		_place_batch(low_m, p, _vr.randf_range(1.5, 2.4) if low_m.begins_with("lw_") else _vr.randf_range(1.8, 3.6), -1.0 if low_m.begins_with("lw_") else _vr.randf_range(0.4, 1.0), _vr.randf_range(0, TAU), -0.12)
 
 
 ## 벼랑 지역의 경계 띠: 길을 따라 떨어진 켜 조각. 큰 벽은 바깥 꾸밈이 세운다.
 func _wall_kit_band(p: Vector2, style: String, low: bool, r: float) -> void:
 	var kit_def: Dictionary = WALL_KITS[style]
 	if r < 0.7 and _claim("rubble", p, 1.9):
-		_place_batch(kit_def["low"][_vr.randi() % (kit_def["low"] as Array).size()], p, _vr.randf_range(1.4, 2.8), _vr.randf_range(0.35, 0.7) if low else _vr.randf_range(0.6, 1.3), _vr.randf_range(0, TAU), -0.1)
+		var m: String = kit_def["low"][_vr.randi() % (kit_def["low"] as Array).size()]
+		# 모양이 뚜렷한 낮은 조각(lw_)은 제 비율대로 — 폭만 늘리면 판때기로 납작해진다
+		if m.begins_with("lw_"):
+			_place_batch(m, p, _vr.randf_range(1.3, 2.1), -1.0, _vr.randf_range(0, TAU), -0.04)
+		else:
+			_place_batch(m, p, _vr.randf_range(1.4, 2.8), _vr.randf_range(0.35, 0.7) if low else _vr.randf_range(0.6, 1.3), _vr.randf_range(0, TAU), -0.1)
 
 
 func _wood_band(p: Vector2, d: float, low: bool, r: float) -> void:
@@ -1990,7 +1996,7 @@ func _seal_piece(p: Vector2, style: String, low: bool) -> void:
 			var runs: Array = WALL_KITS[style]["seal"]
 			var length := _vr.randf_range(3.6, 4.8)
 			var c := p + out * 0.5
-			_place_batch(runs[_vr.randi() % runs.size()], c, length, _vr.randf_range(0.55, 0.8) if low else _vr.randf_range(0.95, 1.45),
+			_place_batch(runs[_vr.randi() % runs.size()], c, length, _vr.randf_range(0.65, 0.9) if low else _vr.randf_range(0.95, 1.45),
 				atan2(-tan.y, tan.x) + _vr.randf_range(-0.07, 0.07) + (PI if r < 0.5 else 0.0), -0.08, not low)
 			if _batch_total() > before:
 				seal_count += 1
