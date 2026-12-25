@@ -182,7 +182,7 @@ func hide_relic(t: float) -> void:
 	_relic_back = maxf(_relic_back, t)
 
 
-func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
+func setup(e: Enemy, cfg: Dictionary, fx: CombatFx, outdoors := false) -> void:
 	enemy = e
 	_fx = fx
 	_cfg = cfg
@@ -233,7 +233,8 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 		model.scale = Vector3(float(bd.get("wide", 1.0)), float(bd.get("tall", 1.0)), float(bd.get("wide", 1.0))) * scale_k
 	var tint: Array = cfg.get("tint", [])
 	var lift := NAMED_LIFT if e.rank == "named" and not beastly else 1.0
-	model.tint_body(Color(float(tint[0]), float(tint[1]), float(tint[2])) if tint.size() == 3 else Color.WHITE, lift)
+	var out := float(cfg.get("lift_out", 1.0)) if outdoors else 1.0   # 들판 땅은 지하보다 밝아 같은 몸이 묻힌다(tools/foe_lift.py, g1.3.823)
+	model.tint_body((Color(float(tint[0]), float(tint[1]), float(tint[2])) if tint.size() == 3 else Color.WHITE) * Color(out, out, out), lift)
 	if twisted and _body.begins_with("foe_rune_"):
 		model.twist_crystals()
 	if str(cfg.get("weapon", "")) == "blade" and str(cfg.get("held", "")) == "":

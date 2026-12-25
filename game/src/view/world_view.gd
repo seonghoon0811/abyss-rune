@@ -1850,7 +1850,7 @@ func _render_enemies(alpha: float) -> void:
 			var t0 := Time.get_ticks_usec()
 			v = EnemyView.new()
 			add_child(v)
-			v.setup(e, _body_cfg(e), fx)
+			v.setup(e, _body_cfg(e), fx, not _roofed())
 			_enemy_views[e.id] = v
 			if e.named_id != "":
 				_named_props(e, v)
@@ -2024,6 +2024,11 @@ func _render_shadows() -> void:
 ## 이 적의 몸 자료: 종류 칸 위에 이름 있는 적의 제 칸을 얹는다.
 func _shade_cfg(e: Enemy, shade: Dictionary) -> Dictionary:
 	return (world.data.section("enemies") as Dictionary)[shade["as"]] if shade.has("as") else _body_cfg(e)
+
+
+## 하늘이 없는 곳인가. 등탑 위(tower)는 하늘 아래다.
+func _roofed() -> bool:
+	return (world.map.kind == "dungeon" or world.map.theme == "under") and world.map.theme != "tower"
 
 
 func _body_cfg(e: Enemy) -> Dictionary:
@@ -2335,7 +2340,7 @@ func _rebuild_map() -> void:
 	for l in _lights_all():
 		l.visible = false
 	# g1.3.126 지하 필드(theme under): 들판처럼 넓지만 하늘이 없다 — 공기·바탕빛·하늘빛은 지하 것(빛은 하늘 틈 빛 기둥·불)
-	var dungeon := (world.map.kind == "dungeon" or world.map.theme == "under") and world.map.theme != "tower"   # 등탑 위(tower)는 하늘 아래
+	var dungeon := _roofed()
 	for n in map_view.find_children("*", "OmniLight3D", true, false):
 		_fp_gain(n as OmniLight3D)
 		soften_fire(n as OmniLight3D, not dungeon)

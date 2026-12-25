@@ -1,7 +1,7 @@
 extends SceneTree
 ## 이름 있는 적을 게임 카메라 거리에서 나란히 세우고 이름을 가린 채 찍는다(g1.3.557): 윤곽만으로 갈리는지 보는 그림.
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path game --rendering-driver opengl3 --fixed-fps 30 --resolution 1280x720 \
-##     -s res://tests/named_line.gd -- --out=/tmp/line --foes=wall_palm,debt_hard [--gfx=2 --shape=0 --map=ash_02 --at=x,y --kind=husk --turn=180 --die=1]
+##     -s res://tests/named_line.gd -- --out=/tmp/line --foes=wall_palm,debt_hard [--gfx=2 --shape=0 --map=ash_02 --at=x,y --kind=husk --turn=180 --die=1 --measure=1]
 ## 나오는 것: line.jpg(그대로) · shape.jpg(적이 있을 때와 없을 때의 차이만 희게 = 윤곽)
 
 const GAP := 4.2   ## 자리 사이(m)
@@ -65,8 +65,14 @@ func _run() -> void:
 		root.disable_3d = false
 		for e in made:
 			_mute(views[e.id])
+		if _a.has("measure"):
+			await _measure(m.get("view") as WorldView, made, views, n)
+			continue
 		if sets.size() > 1:
 			(await _shot()).save_png(str(_a["out"]).path_join("line%d.png" % n))
+	if _a.has("measure"):
+		quit()
+		return
 	if sets.size() > 1:
 		quit()
 		return
@@ -98,6 +104,41 @@ func _run() -> void:
 			shape.set_pixel(x, y, Color.WHITE if absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b) > 0.1 else Color.BLACK)
 	shape.save_jpg(str(_a["out"]).path_join("shape.jpg"), 0.92)
 	quit()
+
+
+## --measure=1: 몸과 둘레 땅의 밝기를 잰다(이름, 지금 몸, 겉을 두 배로 밝힌 몸, 땅, 화소 수). tools/foe_lift.py의 재료(g1.3.823).
+func _measure(wv: WorldView, made: Array[Enemy], views: Dictionary, n: int) -> void:
+	var a := await _shot()
+	a.save_jpg(str(_a["out"]).path_join("s%02d.jpg" % n), 0.9)
+	for e in made:
+		(views[e.id] as EnemyView).model.tint_body(Color(2.0, 2.0, 2.0))
+	var b := await _shot()
+	for e in made:
+		var md: CharacterModel = (views[e.id] as EnemyView).model
+		md.set_overlay(1.0, 0.0)
+		if md._overlay != null:
+			md._overlay.set_shader_parameter(&"flash", 1.0)
+	var mask := await _shot()
+	for e in made:
+		(views[e.id] as EnemyView).model.visible = false
+	var bare := await _shot()
+	for e in made:
+		var c := wv.camera.unproject_position(Vector3(e.pos.x, 1.0, e.pos.y))
+		var s := [0.0, 0.0, 0.0]
+		var k := 0
+		var g := 0
+		for y in range(maxi(int(c.y) - 110, 0), mini(int(c.y) + 90, a.get_height()), 2):
+			for x in range(maxi(int(c.x) - 100, 0), mini(int(c.x) + 100, a.get_width()), 2):
+				var q := bare.get_pixel(x, y)
+				if mask.get_pixel(x, y).get_luminance() - q.get_luminance() > 0.12:
+					s[0] += a.get_pixel(x, y).get_luminance()
+					s[1] += b.get_pixel(x, y).get_luminance()
+					k += 1
+				else:
+					s[2] += q.get_luminance()
+					g += 1
+		print("M %s %.3f %.3f %.3f %d" % [e.named_id if e.named_id != "" else e.kind, s[0] / maxi(k, 1), s[1] / maxi(k, 1), s[2] / maxi(g, 1), k])
+	paused = false
 
 
 ## 견줄 졸개 하나를 끝에 덧붙여 한 무리를 세운다. 이름 있는 적의 id 대신 종류(gatekeeper 따위)를 써도 된다.

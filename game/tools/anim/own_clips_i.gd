@@ -1,5 +1,5 @@
 extends RefCounted
-## 우두머리급 이름 있는 사람의 다섯째 기술 동작(g1.3.820). 재는 법과 칸 뜻은 giant_moves.gd 첫머리, 쓰는 기술 = tools/named_fifth.py.
+## 우두머리급 이름 있는 사람의 다섯째 기술 동작(g1.3.822). 재는 법과 칸 뜻은 giant_moves.gd 첫머리, 쓰는 기술 = tools/named_fifth.py.
 ## ir 이레(등대처럼 도는 빛) · mt 모르테(재로 된 분신 셋) · li 리안(하늘로 쏘아 올린 화살). 설명의 괄호 = 닿는 때(초)
 
 const Gait := preload("res://tools/anim/gait_clips.gd")

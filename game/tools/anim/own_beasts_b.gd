@@ -1,5 +1,5 @@
 extends RefCounted
-## 우두머리급 이름 있는 짐승의 다섯째 기술 동작(g1.3.820). 굽기·칸 뜻 = beast_moves.gd, mix = own_beasts.gd, 쓰는 기술 = tools/named_fifth.py.
+## 우두머리급 이름 있는 짐승의 다섯째 기술 동작(g1.3.822). 굽기·칸 뜻 = beast_moves.gd, mix = own_beasts.gd, 쓰는 기술 = tools/named_fifth.py.
 ## dn 굴 어미(파고들었다 솟음) · gm 잿빛 갈기(등가시를 턺) · cn 재(불꼬리로 둘러 가둠) · st 소금(기둥을 세워 부숨) · de 큰 사슴(빛으로 된 떼를 부름)
 
 const GAITS := {}
