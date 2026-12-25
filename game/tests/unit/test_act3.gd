@@ -240,6 +240,22 @@ func test_waiting_points_outside() -> void:
 	w.places.was_out = true
 	eq(str(w.quests.offer()["who"]), "bori_gate", "나선 뒤에는 보리")
 	w.places.was_out = false
-	w.quests.done["q_m18"] = true
-	w.places.advance()
-	eq(str(w.quests.offer()["who"]), "bori_gate", "돌아오면 보리")
+	for id: String in w.quests.cfg["quests"]:   # 메인의 앞말은 다 들은 셈
+		if id != "q_m19":
+			w.quests.done[id] = true
+			for sid: String in w.quests.cfg["scenes"]:
+				if str(w.quests.cfg["scenes"][sid]["quest"]) == id:
+					w.quests.said[sid] = true
+	for k: String in ["m14_haron", "q_m14"]:
+		w.flags[k] = true
+	# 문밖으로 나갔다가 보리 곁으로 돌아온다
+	w.player.place(w.nav.nearest_walkable(Vector2(38.0, -90.0), 12.0))
+	for i in 30:
+		w.step(PlayerCmd.new())
+	check(w.places.was_out, "문밖으로 나섰다")
+	w.player.place(w.nav.nearest_walkable(w.quests.spot("bori_gate") + Vector2(1.5, 1.5), 4.0))
+	for i in int(20.0 / w.dt):
+		w.step(PlayerCmd.new())
+		if w.quests.scene == "m19_ask":
+			break
+	eq(w.quests.scene, "m19_ask", "돌아오면 보리가 말한다")
