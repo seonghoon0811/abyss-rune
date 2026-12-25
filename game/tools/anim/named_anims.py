@@ -274,6 +274,22 @@ def manner(foe):
 LATE = {"bw_wind": {"wound": "nz_wound"}, "mn_tol": {"hush": "qt_hush"}, "madin": {"steam": "mq_steam"}}
 
 
+# 저마다의 걸음(tools/anim/gait_clips.gd, g1.3.787): 이름, 절반 아래에서 달라지는 걸음
+GAIT = {"abbey_mion": ("go_mion",), "abbey_odan": ("go_odan",), "abbey_yurie": ("go_yurie",), "abbey_morte": ("go_morte",), "bw_seon": ("go_seon",),
+        "abbey_kaz": ("go_kaz",), "abbey_hagen": ("go_hagen",), "abbey_ember": ("go_ember", "go_emberb"), "abbey_26": ("go_many", "go_manyb"), "elda": ("go_elda",),
+        "xbow_ned": ("go_ned",), "bw_oth": ("go_oth",), "bw_lian": ("go_lian",), "bw_wind": ("go_wind",)}
+
+
+def own_gait(m, names):
+    """걸음 묶음과 달리기를 제 것으로 바꾸고, 쳐다보거나 둘러보는 틈에 제 버릇을 넣는다."""
+    for i, p in enumerate(m["phases"]):
+        p["loco"] = names[min(i, len(names) - 1)]
+        if not any(a in ("look", "stare") for a, _ in p["acts"]):
+            p["acts"].append(["look", 1])
+        p["gest"] = {a: names[0] + "_look" for a, _ in p["acts"] if a in ("look", "stare")}
+    m["clips"]["run"] = names[0] + "_run"
+
+
 def pressed(p):
     """체력 절반 아래의 몸가짐: 쳐다보고 뜸 들이던 것이 줄고, 다가오던 이는 더 바짝, 물러나던 이는 더 바삐 움직인다."""
     acts = [[a, n + 2 if a in ("press", "back") else max(n - 1, 1) if a in ("stare", "look") else n] for a, n in p["acts"]]
@@ -296,10 +312,13 @@ def main():
         if len(f.get("seq", {}).get("phases", [])) >= 2 and len(ph) == 1:
             ph.append(pressed(ph[0]))
             hurt += 1
+        if foe in GAIT:
+            own_gait(f["manner"], GAIT[foe])
         if foe in LATE:
             f["manner"]["clips"].update(LATE[foe])
         if f"lf_{foe}" in dazed:
             f["manner"]["clips"] |= {"fall": f"lf_{foe}", "kneel": f"ln_{foe}"}
+            f["manner"]["reel"]["gest"] = f"re_{foe}"   # 크게 맞고 휘청이는 것도 저마다(g1.3.787)
     print(hurt, "명은 절반 아래에서 걸음이 바뀐다")
     BAL.write_text(json.dumps(bal, ensure_ascii=False, indent=2) + "\n")
     print(len(MANNER), "명 몸가짐 ·", sum(len(v) for v in MOVES.values()), "기술 동작")
