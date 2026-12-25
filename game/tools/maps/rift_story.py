@@ -131,7 +131,7 @@ def rope(m):
     """chain_01 줄마루: 자일이 숨을 거둔 뒤, 줄지기는 돌아보지 않고 줄을 맨다."""
     s = scenes.Late(m)
     for p in s.props:
-        if p.get('talk') == 'rope_wait':
+        if p.get('talk') in ('rope_wait', 'rope_hang'):
             if p.get('until') is None:
                 p['until'] = 'm16c_cut'
     _person(s, 'npc_m4', 'kneel_fix', (1259.6, 1176.6), (1259.0, 1174.0), name='줄지기', tint=[.62, .52, .40], after='m16c_cut', talk='rope_son')

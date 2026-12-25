@@ -50,7 +50,12 @@ func offer() -> Dictionary:
 	if cur == "" or step > 0 or _tale():
 		return {}
 	var o: Dictionary = (cfg["quests"][cur] as Dictionary).get("offer", {})
-	return {} if o.is_empty() or said.has(str(o["scene"])) else o
+	if o.is_empty() or said.has(str(o["scene"])):
+		return {}
+	# 바깥에 다녀와야 이어지는 이야기(등불을 끌지 물어본 답): 야영지를 나서기 전에는 말 없는 사람 대신 바깥을 가리킨다(g1.3.809)
+	if o.has("wait") and w.in_camp() and not w.places.was_out and not NpcTalk.need_ok(str(cfg["scenes"][str(o["scene"])]["need"]), w, ""):
+		return {"who": str(o["wait"]["to"]), "scene": str(o["scene"]), "text": str(o["wait"]["text"])}
+	return o
 
 
 ## 화면 한 줄(할 일이 없으면 빈 글).
@@ -315,6 +320,8 @@ func _is_done(st: Dictionary) -> bool:
 		"flag":
 			return w.flags.has(str(st["flag"]))
 		"scene":
+			if _missed(str(st["scene"])):   # 만날 사람보다 앞일을 먼저 끝냈다: 다시는 안 나올 말을 기다리지 않는다(g1.3.809)
+				_close(str(st["scene"]))
 			return said.has(str(st["scene"]))
 		"happened":
 			return w.happened(str(st["key"]), str(st["map"]))
@@ -322,6 +329,16 @@ func _is_done(st: Dictionary) -> bool:
 			return w.visited.has(str(st["map"]))
 		"read":
 			return w.records_read.has(str(st["map"]) + "/" + str(st["target"]))
+	return false
+
+
+## 이제는 나올 수 없는 장면인가: 조건의 "!flag:X"가 이미 켜졌다(한 번 켜진 조건은 꺼지지 않는다).
+func _missed(id: String) -> bool:
+	if said.has(id) or scene == id:
+		return false
+	for part: String in str(cfg["scenes"][id]["need"]).split("&", false):
+		if part.begins_with("!flag:") and w.happened(part.substr(6)):
+			return true
 	return false
 
 
