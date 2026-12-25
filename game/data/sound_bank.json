@@ -1,7 +1,7 @@
 {
   "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
-  "count": 1904,
-  "files": 6907,
+  "count": 1911,
+  "files": 6921,
   "sounds": {
     "amb/bed/abbey": {
       "files": [
@@ -31661,6 +31661,111 @@
       "dist": 40,
       "cat": "boss",
       "desc": "태엽 추 떨어뜨리기: 톱니가 한 칸, 한 칸, 한 칸 물려 올라감 → 줄이 풀려 뚝 떨어진 칼이 바닥을 침"
+    },
+    "boss/move_peel_flip": {
+      "files": [
+        "res://assets/audio/boss/move_peel_flip/0.ogg",
+        "res://assets/audio/boss/move_peel_flip/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "도르 밀대로 뜨고 덮치기: 나무판이 바닥을 긁고 들어와 다리를 뜸 → 뒤집혀 철썩 덮침"
+    },
+    "boss/move_ladle_crown": {
+      "files": [
+        "res://assets/audio/boss/move_ladle_crown/0.ogg",
+        "res://assets/audio/boss/move_ladle_crown/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "부스 국자로 퍼 올리고 엎기: 국자가 솥을 긁음 → 쇠국자가 턱을 침 → 뜨거운 재가 정수리에 쏟아짐"
+    },
+    "boss/move_spade_grave": {
+      "files": [
+        "res://assets/audio/boss/move_spade_grave/0.ogg",
+        "res://assets/audio/boss/move_spade_grave/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "벤 삽으로 후리고 찔러 파기: 삽자루를 고쳐 쥠 → 넓은 면이 퍽 → 날이 되그음 → 흙에 푹 박혀 갈라짐"
+    },
+    "boss/move_chisel_turn": {
+      "files": [
+        "res://assets/audio/boss/move_chisel_turn/0.ogg",
+        "res://assets/audio/boss/move_chisel_turn/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "무그 정 거꾸로 쥐고 박기: 돌가루를 털며 정을 고쳐 쥠 → 정이 그음 → 주먹이 퍽 → 돌에 정이 박히며 쪼개짐"
+    },
+    "boss/move_bren_ankle": {
+      "files": [
+        "res://assets/audio/boss/move_bren_ankle/0.ogg",
+        "res://assets/audio/boss/move_bren_ankle/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "브렌 갈고리로 발목 채기: 사슬이 끌림 → 갈고리가 바닥을 훑어 챔 → 장대 밑동이 턱을 침 → 크게 후림"
+    },
+    "boss/move_bren_gouge": {
+      "files": [
+        "res://assets/audio/boss/move_bren_gouge/0.ogg",
+        "res://assets/audio/boss/move_bren_gouge/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "브렌 갈고리로 긁어내리기: 장대를 하늘로 밀어 올리며 악씀 → 갈고리가 돌바닥을 찢음 → 밟아 뽑음"
+    },
+    "boss/move_berka_cleave": {
+      "files": [
+        "res://assets/audio/boss/move_berka_cleave/0.ogg",
+        "res://assets/audio/boss/move_berka_cleave/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "베르카 톱날로 쪼개기: 톱날이 머리 위에서 윙 돌아감 → 바닥을 쪼갬 → 금을 따라 쇳조각이 튐"
     }
   }
 }

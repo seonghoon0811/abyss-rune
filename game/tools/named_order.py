@@ -17,24 +17,24 @@ BAL = Path(__file__).resolve().parent.parent / "data" / "balance.json"
 # 이름: (처음 차례, 절반 아래 차례, 여는 기술)
 ORDER = {
     # 수도원
-    "abbey_dor": (["nm_swing2", "mill_roll nm_swing2", "mill_drop", "nm_swing2 mill_roll"], ["mill_drop nm_swing2", "mill_roll nm_swing2", "nm_swing2 mill_drop", "mill_grind"], "mill_grind"),
-    "abbey_boos": (["nm_swing2", "ladle_splash", "pot_spin nm_swing2", "ladle_splash"], ["ladle_splash", "nm_swing2 pot_spin", "pot_spin", "pot_tip"], "pot_tip"),
+    "abbey_dor": (["peel_flip", "mill_roll peel_flip", "mill_drop", "peel_flip mill_roll"], ["mill_drop peel_flip", "mill_roll peel_flip", "peel_flip mill_drop", "mill_grind"], "mill_grind"),
+    "abbey_boos": (["ladle_crown", "ladle_splash", "pot_spin ladle_crown", "ladle_splash"], ["ladle_splash", "ladle_crown pot_spin", "pot_spin", "pot_tip"], "pot_tip"),
     "abbey_mion": (["tally", "page_fan step_back", "mion_rule", "step_back tally"], ["mion_rule page_fan", "step_back", "mion_rule step_back", "tally"], "tally"),
     "abbey_kaz": (["pounce hook_rake", "hook_rake", "kaz_over hook_rake"], ["hook_rake kaz_over", "pounce_on hook_rake", "kaz_over hook_rake", "pounce hook_rake"], "pounce_on"),
     "abbey_odan": (["pole_sweep", "feather_rain pole_sweep", "odan_feed pole_sweep", "crow_call"], ["odan_feed pole_sweep", "pole_sweep", "feather_rain odan_feed", "crow_call"], "crow_call"),
-    "abbey_ben": (["lash3", "grave_row", "stone_toss lash3", "grave_wake"], ["grave_row", "stone_toss lash3", "grave_row lash3", "grave_wake"], "grave_wake"),
+    "abbey_ben": (["spade_grave", "grave_row", "stone_toss spade_grave", "grave_wake"], ["grave_row", "stone_toss spade_grave", "grave_row spade_grave", "grave_wake"], "grave_wake"),
     "abbey_hagen": (["ring_head", "ring_throw ring_head", "ring_ram ring_dance", "ring_dance"], ["ring_throw ring_ram", "ring_head", "ring_throw ring_head", "ring_dance"], "ring_dance"),
     "abbey_yurie": (["wick_net wick_knot", "wick_knot", "wick_pull wick_knot", "wick_burn"], ["wick_burn wick_knot", "wick_pull wick_net", "wick_knot", "wick_burn"], "wick_burn"),
     "abbey_ire": (["rail_shove", "beam_sweep", "light_step rail_shove", "lamp_flash"], ["beam_sweep rail_shove", "lamp_flash light_step", "rail_shove light_step", "beam_sweep"], "beam_sweep"),
     "abbey_morte": (["yoke_turn ash_pool", "ash_wall yoke_turn", "ash_pool", "ash_mold"], ["ash_pool", "yoke_turn ash_wall", "ash_wall ash_pool", "ash_mold"], "ash_mold"),
     "abbey_ember": (["ember_tear", "ember_breath", "ember_retch", "ember_steps ember_tear", "ember_breath ember_retch"], ["ember_rain", "ember_tear ember_retch", "ember_breath", "ember_steps ember_tear", "ember_core"], "ember_core"),
-    "abbey_moog": (["chisel3", "grain_split chisel3", "boulder lash3", "lash3 grain_split"], ["stone_ring", "chisel3 lash3", "grain_split boulder", "lash3", "quarry_fall"], "quarry_fall"),
+    "abbey_moog": (["chisel3", "grain_split chisel3", "boulder chisel_turn", "chisel_turn grain_split"], ["stone_ring", "chisel3 chisel_turn", "grain_split boulder", "chisel_turn", "quarry_fall"], "quarry_fall"),
     "abbey_26": (["many_sway", "many_hands", "chorus", "many_sway many_hands", "name_call"], ["hush", "nm_two many_hands", "chorus many_sway", "many_hands", "last_name"], "last_name"),
     "elda": (["elda_beg", "elda_glass", "elda_stumble", "elda_beg elda_choke"], ["elda_choke elda_stumble", "elda_beg elda_glass", "elda_stumble", "elda_choke"], "elda_choke"),   # 굶주림이 앞선 뒤로는 바닥의 유리까지 삼킨다
     # 보루
     "bw_rok": (["bw_chop", "rok_scale", "bw_weight bw_chop", "rok_whirl"], ["rok_scale bw_chop", "bw_chop rok_whirl", "bw_chop bw_weight", "rok_whirl"], "rok_whirl"),
     "bw_hana": (["bw_yank", "bw_pry", "hana_push bw_yank", "hana_rows"], ["bw_yank hana_push", "hana_rows bw_yank", "bw_yank bw_pry", "hana_rows"], "hana_rows"),
-    "bw_berka": (["smash_s", "bw_haul smash_s", "berka_cart smash_s", "bw_scrap_rain"], ["bw_scrap_rain smash_s", "bw_haul berka_cart", "smash_s", "bw_scrap_rain"], "bw_scrap_rain"),
+    "bw_berka": (["berka_cleave", "bw_haul berka_cleave", "berka_cart berka_cleave", "bw_scrap_rain"], ["bw_scrap_rain berka_cleave", "bw_haul berka_cart", "berka_cleave", "bw_scrap_rain"], "bw_scrap_rain"),
     "bw_well": (["well_thrust", "well_spill", "well_draw well_thrust", "well_bucket"], ["well_spill", "well_draw well_thrust", "well_thrust well_spill", "well_bucket"], "well_bucket"),
     "bw_oth": (["bw_pair", "oth_heel bw_pair", "oth_whistle bw_pair", "bw_dogs"], ["oth_whistle oth_heel", "bw_pair", "oth_heel bw_pair", "bw_dogs"], "bw_dogs"),
     "bw_scrap": (["bw_plate_slam", "bw_plate bw_plate_slam", "scrap_hunch"], ["bw_plate_slam", "bw_plate scrap_hunch", "bw_plate_slam scrap_hunch", "scrap_shed"], "scrap_shed"),

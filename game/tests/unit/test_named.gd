@@ -19,14 +19,14 @@ func test_data() -> void:
 		for mv: Variant in f["moves"]:
 			var ours: bool = (nd["moves"] as Dictionary).has(mv)
 			check(ours or (b["moves"] as Dictionary).has(mv), "%s: 기술 %s가 있다" % [nid, mv])
-			if ours and str(mv) != "nm_swing2":
+			if ours:
 				check(not owner.has(mv), "%s: %s는 혼자만 쓰는 기술(%s)" % [nid, mv, owner.get(mv, "")])
 				owner[mv] = nid
 				own += 1
 		check(own >= 2, "%s: 고유 기술 %d ≥ 2" % [nid, own])
 	for id: String in nd["moves"]:
 		var m: Dictionary = nd["moves"][id]
-		check(owner.has(id) or id == "nm_swing2", id + ": 쓰는 네임드가 있다")
+		check(owner.has(id), id + ": 쓰는 네임드가 있다")
 		for st: Dictionary in m["strikes"]:
 			check(float(st["t"]) >= 0.75 and float(st["t"]) >= float(st["lead"]) and float(st["t"]) <= float(m["time"]), "%s: 예고 0.75초가 기술 안에 들어간다(%.2f)" % [id, float(st["t"])])
 			check(str(st["shape"]) != "cone" or float(st["angle"]) <= 120.0, id + ": 부채꼴 120도 이하")

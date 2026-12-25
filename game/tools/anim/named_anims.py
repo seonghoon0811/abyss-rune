@@ -174,8 +174,8 @@ def own(**clips):
 
 
 MOVES = {
-    "abbey_dor": own(nm_swing2="pd_swing2", mill_roll="pd_roll", mill_drop="pd_drop", mill_grind="pd_grind"),
-    "abbey_boos": {"nm_swing2": [("wk_swing2", 0, 0.8), ("wk_swing2", 1, 1.35)],
+    "abbey_dor": own(peel_flip="pd_swing2", mill_roll="pd_roll", mill_drop="pd_drop", mill_grind="pd_grind"),
+    "abbey_boos": {"ladle_crown": [("wk_swing2", 0, 0.8), ("wk_swing2", 1, 1.35)],
                   "ladle_splash": [("wk_splash", 0, 1.0)],
                   "pot_spin": [("wk_spin", 0, 0.95), ("wk_spin", 1, 1.45), ("wk_spin", 2, 1.95)]} | own(pot_tip="wk_tip"),
     "abbey_mion": own(tally="mi_tally", page_fan="mi_fan", step_back="mi_back", mion_rule="mi_rule"),
@@ -183,7 +183,7 @@ MOVES = {
     "abbey_odan": {"pole_sweep": [("wc_sweep", 0, 1.0)],
                   "crow_call": [("wc_call", 0, 1.1)],
                   "feather_rain": [("wc_rain", 0, 0.95), ("wc_rain", 1, 1.4), ("wc_rain", 2, 1.85), ("wc_rain", 3, 2.3)]} | own(odan_feed="od_feed"),
-    "abbey_ben": {"lash3": [("ws_lash3", 0, 0.85), ("ws_lash3", 1, 1.25), ("ws_lash3", 2, 1.78)],
+    "abbey_ben": {"spade_grave": [("ws_lash3", 0, 0.85), ("ws_lash3", 1, 1.25), ("ws_lash3", 2, 1.78)],
                   "grave_row": [("ws_row", 0, 0.95), ("ws_row", 1, 1.59), ("ws_row", 2, 2.3)],
                   "stone_toss": [("ws_toss", 0, 1.1), ("ws_toss", 1, 1.75)],
                   "grave_wake": [("ws_wake", 0, 1.1)]},
@@ -193,15 +193,15 @@ MOVES = {
     "abbey_morte": own(ash_mold="mt_mold", ash_pool="mt_pool", ash_wall="mt_wall", yoke_turn="mt_yoke"),
     "abbey_ember": {"ember_rain": [("cl_over", 0, 1.0), ("cl_over", 1, 1.8), ("cl_over", 2, 2.6)]}
                    | own(ember_tear="em_tear", ember_retch="em_retch", ember_breath="em_breath", ember_steps="em_steps", ember_core="em_core"),
-    "abbey_moog": own(chisel3="pm_chisel3", boulder="pm_boulder", grain_split="pm_split", stone_ring="pm_ring", quarry_fall="pm_fall", lash3="pm_lash3"),
+    "abbey_moog": own(chisel3="pm_chisel3", boulder="pm_boulder", grain_split="pm_split", stone_ring="pm_ring", quarry_fall="pm_fall", chisel_turn="pm_lash3"),
     "abbey_26": own(many_sway="mh_sway", many_hands="mh_hands", chorus="mh_chorus", name_call="mh_call", hush="mh_hush", nm_two="mh_two", last_name="mh_last"),
     "elda": own(elda_glass="ed_glass", elda_stumble="ed_stumble", elda_choke="el_choke"),
     "orban": own(orban_pot="po_pot", orban_rake="po_rake", orban_three="po_three", orban_two="po_two"),
-    "bren": own(bren_chain="pb_chain", lash3="pb_lash3", smash_s="pb_smash", bren_whistle="pb_whistle"),
+    "bren": own(bren_chain="pb_chain", bren_ankle="pb_lash3", bren_gouge="pb_smash", bren_whistle="pb_whistle"),
     "wax_priest": own(wax_line="px_line", wax_candle="px_candle", wax_pray="px_pray", wax_three="px_three"),
     "bw_rok": own(bw_chop="nr_chop", bw_weight="nr_toss", rok_scale="nr_scale", rok_whirl="nr_whirl"),
     "bw_hana": own(bw_yank="nh_yank", bw_pry="nh_pry", hana_push="nh_push", hana_rows="nh_rows"),
-    "bw_berka": own(bw_haul="nb_haul", bw_scrap_rain="nb_rain", smash_s="nb_smash", berka_cart="nb_cart"),
+    "bw_berka": own(bw_haul="nb_haul", bw_scrap_rain="nb_rain", berka_cleave="nb_smash", berka_cart="nb_cart"),
     "bw_scrap": own(bw_plate="nd_plate", bw_plate_slam="nd_slam", scrap_hunch="nd_hunch", scrap_shed="nd_shed"),
     "bw_gnaw": own(gnaw_spade="ng_spade", bw_dig_out="ng_dig", gnaw_spit="ng_spit", gnaw_cave="ng_cave"),
     "bw_well": own(well_thrust="nw_thrust", well_bucket="nw_spin", well_spill="nw_spill", well_draw="nw_draw"),

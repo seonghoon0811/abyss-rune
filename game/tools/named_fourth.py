@@ -154,6 +154,25 @@ SWAP = {
     # 태엽을 감는 이: 칼 팔이 시계추처럼 올라갔다 떨어진다
     "wind_drop": ("bw_wind", "smash_s", move("추 떨어뜨리기", "nz_drop", 2.8, (0, 3.6), 2, 6, 4.0,
         [spot(1.15, 2.0, 1.2, 0.9, at=1.7), spot(1.9, 2.4, 1.0, 0.75, at=1.9)], lunges=[(0.98, 1.15, 0.4), (1.74, 1.9, 0.5)])),
+    # 도르: 화덕에서 빵을 꺼내듯 다리를 뜨고, 뒤집어 정수리를 덮친다(g1.3.813: 두 번 휘두르기·세 번 휘두르기·내려찍기를 나눠 쓰던 여섯)
+    "peel_flip": ("abbey_dor", "nm_swing2", move("밀대로 뜨고 덮치기", "pd_swing2", 2.0, (0, 3.2), 3, 3.5, 6.0,
+        [line(0.8, 3.4, 1.4, 0.7, 0.78, "swipe"), spot(1.35, 1.5, 0.9, 0.8, at=2.2)], lunges=[(0.65, 0.8, 0.5), (1.2, 1.35, 0.6)])),
+    # 부스: 국자로 턱을 퍼 올리고 정수리에 재를 엎는다
+    "ladle_crown": ("abbey_boos", "nm_swing2", move("국자로 퍼 올리고 엎기", "wk_swing2", 2.0, (0, 3.0), 3, 3.5, 6.0,
+        [fan(0.8, 2.8, 75, 0.7, 0.78, "swipe"), spot(1.35, 1.4, 0.9, 0.8, "erupt", at=1.9)], lunges=[(0.65, 0.8, 0.5), (1.2, 1.35, 0.5)])),
+    # 벤: 삽 넓은 면으로 후리고, 날로 되긋고, 묻을 자리를 파듯 찌른다
+    "spade_grave": ("abbey_ben", "lash3", move("삽으로 후리고 찔러 파기", "ws_lash3", 2.5, (0, 3.4), 3, 4, 6.0,
+        [fan(0.85, 3.0, 100, 0.6, 0.8, "swipe", ang=-8), fan(1.25, 3.0, 80, 0.6, 0.8, "swipe", ang=8), line(1.78, 4.2, 1.3, 1.0, 0.85, "crack")], lunges=[(0.72, 0.85, 0.35), (1.14, 1.25, 0.3), (1.62, 1.78, 0.6)])),
+    # 무그: 정으로 긋고, 주먹으로 되받고, 정을 거꾸로 쥐어 돌결을 찍듯 박는다
+    "chisel_turn": ("abbey_moog", "lash3", move("정 거꾸로 쥐고 박기", "pm_lash3", 2.5, (0, 3.4), 3, 4, 6.0,
+        [fan(0.85, 3.0, 90, 0.6, 0.8, "swipe", ang=10), fan(1.25, 2.6, 70, 0.6, 0.8, "shock", ang=-10), spot(1.78, 1.6, 1.0, 0.85, "crack", at=1.7)], lunges=[(0.72, 0.85, 0.35), (1.14, 1.25, 0.3), (1.62, 1.78, 0.5)])),
+    # 브렌: 갈고리로 발목을 채고 장대 밑동으로 턱을 친 뒤 크게 후린다. 찍을 때는 하늘에서 긁어내린다
+    "bren_ankle": ("bren", "lash3", move("갈고리로 발목 채기", "pb_lash3", 2.5, (0, 3.6), 3, 4, 6.0,
+        [line(0.85, 3.9, 1.3, 0.6, 0.8, "swipe"), fan(1.25, 2.7, 70, 0.6, 0.8, "shock"), fan(1.78, 3.5, 115, 1.0, 0.85, "swipe")], lunges=[(0.72, 0.85, 0.35), (1.14, 1.25, 0.3), (1.62, 1.78, 0.5)])),
+    "bren_gouge": ("bren", "smash_s", move("갈고리로 긁어내리기", "pb_smash", 2.2, (0, 4.0), 2, 6, 4.0, [line(1.1, 4.4, 1.5, 1.5, 0.95, "crack")], lunges=[(0.95, 1.1, 0.4)])),
+    # 베르카: 톱날을 머리 위로 돌려 두 손으로 쪼갠다. 갈라진 금을 따라 쇳조각이 튄다
+    "berka_cleave": ("bw_berka", "smash_s", move("톱날로 쪼개기", "nb_smash", 2.2, (0, 4.2), 2, 6, 4.0,
+        [spot(1.1, 1.6, 1.3, 0.95, at=1.8), line(1.55, 5.6, 1.1, 0.7, 0.85, "crack", same=True)], lunges=[(0.95, 1.1, 0.5)])),
 }
 
 
@@ -172,6 +191,9 @@ def main() -> None:
             own[own.index(old)] = key
         elif key not in own:
             own.append(key)
+        for ph in named["foes"][foe]["seq"]["phases"]:   # 차례를 named_order에 적지 않은 사람(브렌)도 바뀐 기술을 부르게
+            ph["bar"] = [[[key if m == old else m, w] for m, w in slot] for slot in ph["bar"]]
+    named["moves"].pop("nm_swing2", None)   # 이제 아무도 쓰지 않는다
     for ph in named["foes"]["beast_hunger"]["seq"]["phases"]:   # 이 짐승의 단계는 named_cast 앞의 것이라 칸만 더한다
         if [["fh_bone", 1]] not in ph["bar"]:
             ph["bar"].insert(2, [["fh_bone", 1]])
