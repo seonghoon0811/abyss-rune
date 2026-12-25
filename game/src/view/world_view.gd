@@ -1137,6 +1137,21 @@ func _on_boss_strike(e: Dictionary) -> void:
 			if impact != null:
 				impact.dust(at, 6, 0.6, 2.6, 1.3, 0.55, Vector3.UP, 0.4)
 			_shake_req = maxf(_shake_req, 0.2 * near)
+		"splash":   # 끼얹은 물: 물줄기가 자리 위로 부채처럼 뿌려지고 뿌연 물안개가 남는다
+			var wet := Color(0.62, 0.74, 0.80)
+			if bool(o.get("lingering", false)):
+				vfx.sparks(at + Vector3(0, 0.1, 0), Vector3.UP, wet, 8, 2.0, 60.0, 0.3, 0.35, 8.0)
+			elif str(o["shape"]) == "cone":
+				var span := deg_to_rad(float(o["angle"])) * 0.5
+				for i in 7:
+					var a := dir.rotated(lerpf(-span, span, (float(i) + 0.5) / 7.0))
+					var out := Vector3(a.x, 0.0, a.y)
+					vfx.sparks(at + out * 0.7 + Vector3(0, 1.0, 0), (out + Vector3(0, 0.35, 0)).normalized(), wet, 9, float(o["length"]) * 2.0, 13.0, 0.75, 0.5, 9.0)
+					if impact != null:
+						impact.dust(at + out * float(o["length"]) * 0.6, 1, 0.5, 1.8, 1.2, 0.35, out)
+			else:
+				vfx.sparks(at + Vector3(0, 0.15, 0), Vector3.UP, wet, 26, 4.2, 55.0, 0.5, 0.5, 9.0)
+			_shake_req = maxf(_shake_req, 0.12 * near)
 		"rush":
 			if impact != null:
 				var fwd := Vector3(dir.x, 0, dir.y)

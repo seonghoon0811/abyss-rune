@@ -49,6 +49,9 @@ func _run() -> void:
 	for x in w.enemies:
 		if (x.named_id == str(_a["named"])) if str(_a["named"]) != "" else x.rank == "boss":   # --named=이름 있는 적의 id
 			e = x
+	if _a.has("tour"):   # 기술만 보이게: 돌아볼 적 말고는 세우지 않는다(병사와 불길에 가려 동작이 안 보였다)
+		var kept: Array[Enemy] = [e]
+		w.enemies = kept
 	if e == null:
 		print("ERROR: 이 지도에 그 보스가 없다: ", _a["map"], " ", _a["named"])
 		quit(1)
@@ -75,12 +78,11 @@ func _run() -> void:
 			var d: Dictionary = tries[id]
 			d["id"] = id
 			e.moves.append(d)
-	if _a.has("tour"):   # --tour=적:기술+기술,적:기술: 한 지도의 이름 있는 적을 돌아가며 기술을 하나씩 걸어 본다
+	if _a.has("tour"):   # --tour=적:기술+기술,적:기술: 여러 지도에 흩어진 이름 있는 적을 한자리에 차례로 불러 기술을 하나씩 걸어 본다(주인공은 평타만)
+		var at := e.pos
 		for stop: String in str(_a["tour"]).split(",", false):
-			for x in w.enemies:
-				if x.named_id == stop.get_slice(":", 0):
-					e = x
-			await _show_moves(stop.get_slice(":", 1).split("+", false), Vector2.from_angle(e.facing))
+			e = _call_up(stop.get_slice(":", 0), at, out)
+			await _show_moves(stop.get_slice(":", 1).split("+", false), out)
 		quit()
 		return
 	var only: PackedStringArray = str(_a["only"]).split(",", false)
@@ -110,6 +112,21 @@ func _run() -> void:
 	print("손: %d초에 마우스 %d번 · 키 %d번" % [roundi(_hand.hand.secs), _hand.hand.clicks, _hand.hand.keys])
 	FileAccess.open(str(_a["out"]).path_join("hand.csv"), FileAccess.WRITE).store_string("\n".join(_hand.log_rows))
 	quit()
+
+
+## --tour: 앞사람을 물리고 이름 있는 적 하나를 at에 세운다.
+func _call_up(id: String, at: Vector2, out: Vector2) -> Enemy:
+	var nd := w.data.section("named")
+	var foe: Dictionary = nd["foes"][id]
+	var none: Array[Enemy] = []
+	w.enemies = none
+	w.active = none.duplicate()
+	w._enemy_pending.clear()
+	var x := w.add_enemy(str(foe["kind"]), at)
+	x.apply_named(id, foe, nd["tiers"][str(foe["tier"])])
+	w.give_moves(x)
+	x.facing = out.angle()
+	return x
 
 
 ## 기술을 차례로 걸어 본다. out = 적에게서 본 주인공 쪽.
@@ -177,7 +194,7 @@ func _want(t: float, side: float) -> void:
 		_cmd.attack_held = true
 		_cmd.target_id = e.id
 		for k: StringName in Player.SKILL_KEYS:
-			if w.player._skill_ready(k):
+			if not _a.has("tour") and w.player._skill_ready(k):
 				_cmd.presses[k] = true
 				break
 

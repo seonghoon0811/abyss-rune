@@ -22,7 +22,7 @@ const N_BIT := 160           ## 돋는 조각(종류마다)
 const N_MOTE := 160
 const LIFT := 0.05
 
-enum Mode { EARTH, SWEEP, GOUGE, SOUL, VOID, CHAR, SHADOW, RUNE, CRYSTAL }
+enum Mode { EARTH, SWEEP, GOUGE, SOUL, VOID, CHAR, SHADOW, RUNE, CRYSTAL, WET }
 
 ## 재질: [무늬, 틈 속 빛, 밝은 심, 어두운 바탕, 돋는 조각, 떠오르는 티끌 수/m²]
 ## 색은 적의 것만: 주인공 잿불 주황(#e8843a)·룬 금(#f2c66d)과 떨어뜨린다 — 땅은 핏빛 붉은 열, 룬은 흰 금.
@@ -38,6 +38,7 @@ const MATTER := {
 	"shadow": [Mode.SHADOW, Color(1.0, 0.42, 0.24), Color(1.0, 0.90, 0.80), Color(0.10, 0.09, 0.09), "chunk", 0.0],
 	"rune": [Mode.RUNE, Color(1.0, 0.72, 0.36), Color(1.0, 0.97, 0.88), Color(0.17, 0.17, 0.18), "", 0.8],
 	"crystal": [Mode.CRYSTAL, Color(0.38, 0.70, 0.90), Color(0.90, 0.97, 1.0), Color(0.16, 0.22, 0.27), "crystal", 0.0],
+	"water": [Mode.WET, Color(1.0, 0.27, 0.15), Color(1.0, 0.84, 0.70), Color(0.12, 0.11, 0.10), "", 0.0],
 }
 
 ## 기술 연출 이름(balance boss.moves.*.strikes[].fx) → 재질. 모르는 이름은 땅.
@@ -47,7 +48,7 @@ const BY_FX := {
 	"chain": "iron", "cart": "iron", "rock": "shadow", "blast": "char",
 	"rune_beam": "rune", "rune_cross": "rune", "rune_burst": "rune", "rune_ring": "rune",
 	"void": "void", "maw": "void", "tendril": "void", "gaze": "void", "void_burst": "void", "brood": "void", "void_slash": "void",
-	"crystal": "crystal", "shard": "crystal", "burrow": "crystal", "prison": "crystal", "shatter": "crystal",
+	"crystal": "crystal", "shard": "crystal", "burrow": "crystal", "prison": "crystal", "shatter": "crystal", "splash": "water",
 }
 
 ## 조각: [수/m², 반지름, 높이, 가장자리에 몰림(0~1)]
@@ -124,7 +125,7 @@ func order(owner: int, o: Dictionary, life: float) -> void:
 	if str(o.get("tell", "")) == "body":   # 몸짓으로만 알리는 공격(짐승의 물기·덮치기)
 		return
 	var shape := str(o.get("shape", "circle"))
-	var matter := matter_of(str(o.get("fx", "")))
+	var matter := "water" if o.has("slow") else matter_of(str(o.get("fx", "")))   # 발이 무거운 자리는 물로 보인다
 	if shape == "wall":   # 벽이 지나갈 줄만 — 빈틈은 비워 둔다(= 안전한 길)
 		var side := Vector2(-(o["dir"] as Vector2).y, (o["dir"] as Vector2).x)
 		for seg: Array in wall_parts(o):

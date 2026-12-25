@@ -29,7 +29,7 @@ def gear(ang, out, back):
 EMBER = dict(glow=0.9, lift=0.3, out=0.6)
 # 기술: (쓰는 사람, 자료)
 MORE = {
-    "well_spill": ("bw_well", move("두레박 물 끼얹기", "nw_spill", 2.4, (0, 5), 3, 7, 4.0, [fan(1.1, 4.5, 90, 0.6, 0.85), spot(1.5, 1.7, 0.3, 1.0, "erupt", at=3.2, linger=2.5, tick=0.6, slow=0.25)], [(0.1, 0.55, "in", 0.9), (1.55, 2.05, "out", 1.0)])),
+    "well_spill": ("bw_well", move("두레박 물 끼얹기", "nw_spill", 2.4, (0, 5), 3, 7, 4.0, [fan(1.1, 4.5, 90, 0.6, 0.85, "splash"), spot(1.5, 1.7, 0.3, 1.0, "splash", at=3.2, linger=2.5, tick=0.6, slow=0.25)], [(0.1, 0.55, "in", 0.9), (1.55, 2.05, "out", 1.0)])),
     "hana_push": ("bw_hana", move("담판 앞세워 밀고 넘어뜨리기", "nh_push", 2.8, (2, 9), 3, 7, 3.0, [line(1.2, 5.0, 2.2, 0.8, 0.9), spot(2.0, 1.8, 0.9, 0.75, at=2.2, toss=topple("bw_leaf", 0.8, 0.5))], lunges=[(0.95, 1.25, 4.0)])),
     "torv_ember": ("bw_torv", move("불씨 밟아 흩뜨리기", "nt_ember", 2.7, (0, 5), 2, 9, 3.0, [spot(1.1, 2.3, 0.9, 0.9)] + [spot(1.95, 1.3, 0.6, 0.85, "erupt", at=4.4, ang=a, toss=arc(ROCK, 1.0, 0.15, **EMBER)) for a in (-50, 0, 50)], [(1.55, 2.0, "in", 0.8)])),
     "rok_scale": ("bw_rok", move("저울 접시 기울이기", "nr_scale", 2.8, (1, 7), 2, 9, 3.0, [spot(1.15, 1.5, 0.5, 0.85, at=3.0, ang=-50, toss=arc("nm_t_stone", 1.5, 0.5, how="drop")), spot(2.05, 2.7, 1.0, 1.15, at=3.0, ang=45, toss=arc("nm_t_stone", 2.8, 0.8, how="drop"))], [(0.1, 0.7, "left", 1.2)])),

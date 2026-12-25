@@ -1,7 +1,7 @@
 // 적 공격 예고와 남는 장판(g1.3.215 v3) — 「땅이 먼저 반응한다」.
 // 성훈 님 12-22 「빨간 원형 표기 너무 짜치고 이상해」: v2(g1.3.60)는 기술 31종이 모두 같은 붉은 도형(흰 테 + 빗금 + 차오르는 면)이었다.
 // 이제 기술의 재질마다 땅이 다르게 변한다: 0 갈라지는 땅 · 1 긁힌 결(휘두름) · 2 쓸린 골(돌진·사슬·광차) · 3 넋 · 4 공허 ·
-//   5 타들어 가는 땅(폭약) · 6 떨어지는 것의 그림자(낙석) · 7 새겨지는 룬 · 8 돋는 결정
+//   5 타들어 가는 땅(폭약) · 6 떨어지는 것의 그림자(낙석) · 7 새겨지는 룬 · 8 돋는 결정 · 9 고인 물(밟으면 발이 무겁다)
 // 읽는 법은 하나로 지킨다(재질이 달라도 배울 것은 한 번):
 //   ① 가장자리 = 판정 모양 그대로, 0.12초 안에 다 드러나고 끝까지 밝다
 //   ② 안쪽은 어두워진다(밝은 돌길에서도 어두운 흙에서도 자리가 읽힘)
@@ -273,6 +273,27 @@ void fragment() {
 		rough = 0.5;
 		glow = on * (groove * (0.8 + 0.5 * pulse) + lip * 0.16);
 		heart = on * groove * (0.25 + 0.75 * surge);
+	} else if (mode == 9) {
+		// 고인 물(g1.3.655): 갈라진 땅을 쓰면 물웅덩이가 용암처럼 보였다. 땅이 짙게 젖어 번지고, 얕은 물에 잔물결이 퍼지며 하늘빛이 어린다.
+		// 붉은빛은 판정선에만 남긴다
+		vec2 wq = w * 0.9 + vec2(seed);
+		float n1 = textureLod(flow_tex, wq * 0.30 + vec2(TIME * 0.05, TIME * 0.03), 3.5).g;   // 잔결을 뭉갠 그림 = 느린 물결
+		float n2 = textureLod(flow_tex, wq * 0.46 - vec2(TIME * 0.04, TIME * 0.06), 3.0).g;
+		float r = length(lp);
+		float ph = r * 9.0 - TIME * 5.0;
+		float ring_k = smoothstep(reach, reach * 0.2, r) * (0.35 + 0.65 * beat);
+		slope = vec2(n1 - 0.5, n2 - 0.5) * 0.55 + (r > 0.05 ? lp / r : vec2(0.0)) * sin(ph) * 0.16 * ring_k;
+		float film = smoothstep(0.02, 0.22, de + (n1 - 0.5) * 0.12) * grown;   // 물낯은 가장자리에서 얕아진다
+		rough = mix(0.62, 0.06, film);
+		dark = 0.46 + 0.40 * film;
+		// 물낯: 어두운 물에 하늘빛이 넓게 번져 흔들린다. 가는 줄만 그으면 갈라진 땅으로 읽혔다
+		float sky = smoothstep(0.32, 0.80, n1 * 0.6 + n2 * 0.4 + sin(ph) * 0.05 * ring_k);
+		float crest = pow(clamp(1.0 - abs(sin(ph * 0.5)) * 2.2, 0.0, 1.0), 2.0) * ring_k;
+		base = mix(soil * 0.55, mix(vec3(0.016, 0.026, 0.032), vec3(0.095, 0.130, 0.146), sky), film);
+		base += vec3(0.16, 0.20, 0.22) * crest * film;
+		glow = 0.0;
+		heart = 0.0;
+		lead = 0.0;
 	} else {
 		// 돋는 결정: 서리처럼 각진 면이 번지고 모서리가 빛난다
 		vec4 a = texture(crystal_tex, uv);
@@ -307,6 +328,9 @@ void fragment() {
 		float a01 = fract(ang / 6.2831853 + 0.25);
 		fuse = mix(0.45, 1.0, smoothstep(0.0, 0.02, fill - a01));
 		heart += smoothstep(0.035, 0.0, abs(a01 - fill)) * smoothstep(0.22, 0.0, abs(de)) * 2.0;
+	}
+	if (mode == 9) {      // 물: 붉은빛이 안으로 스미면 용암처럼 보인다 → 판정선만 남긴다
+		seep *= mix(0.45, 0.12, hold);
 	}
 	float edge = line * nick * fuse;
 	float breathe = 1.0 + hold * (0.12 * sin(TIME * 3.0 + seed) + 0.55 * beat);
