@@ -4379,6 +4379,78 @@
    "rush": 1
   },
   {
+   "id": "c02_n13",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    -350.6,
+    7.6
+   ],
+   "yaw": 45,
+   "name": "분필로 적은 수",
+   "title": "옛길 기둥의 분필 글씨",
+   "text": "「손님 스물여섯, 길잡이 다섯.」 글씨가 반듯하다",
+   "look": "none",
+   "verb": "읽기",
+   "after": "c02_go",
+   "block": 0,
+   "wide": 0.6
+  },
+  {
+   "id": "c02_n16",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    -431.2,
+    -46.5
+   ],
+   "yaw": 45,
+   "name": "분필로 적은 수",
+   "title": "옛길 기둥의 분필 글씨",
+   "text": "「손님 스물하나, 길잡이 셋.」 분필이 뒤로 갈수록 흐려진다",
+   "look": "none",
+   "verb": "읽기",
+   "after": "c02_go",
+   "block": 0,
+   "wide": 0.6
+  },
+  {
+   "id": "c02_n18",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    -497.7,
+    -64.0
+   ],
+   "yaw": 45,
+   "name": "분필로 적은 수",
+   "title": "옛길 기둥의 분필 글씨",
+   "text": "「손님 열하나, 길잡이 하나.」 줄이 비뚤고 분필 끝이 부러져 있다",
+   "look": "none",
+   "verb": "읽기",
+   "after": "c02_go",
+   "block": 0,
+   "wide": 0.6
+  },
+  {
+   "id": "c02_bow",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    -430.1,
+    -43.6
+   ],
+   "yaw": 45,
+   "name": "옛길의 길잡이",
+   "title": "옛길 길잡이의 화살",
+   "text": "화살통이 비었다. 쏜 화살은 모두 지나온 쪽 길에 떨어져 있다. 뒤를 막고 있던 사람이다",
+   "look": "none",
+   "verb": "살펴보기",
+   "after": "c02_go",
+   "block": 0,
+   "wide": 0.6
+  },
+  {
    "id": "c02_man",
    "type": "interact",
    "what": "remains",
@@ -4388,7 +4460,7 @@
    ],
    "yaw": 45,
    "name": "기둥 밑의 길잡이",
-   "text": "손목 끈을 두 번 꼬아 속으로 넣었다. 등 여섯 개가 든 자루가 빈 채로 곁에 있고, 허리의 끈은 기둥에 묶여 있다",
+   "text": "손목 끈을 두 번 꼬아 속으로 넣었다. 등 여섯 개가 든 자루가 빈 채로 곁에 있고, 허리의 끈은 기둥에 묶여 있다. 기둥에는 분필로 「손님 열하나. 다 건넘」",
    "look": "none",
    "verb": "살펴보기",
    "flag": "c02_man",
@@ -8755,12 +8827,124 @@
   {
    "m": "npc",
    "at": [
+    -411.9,
+    -27.0
+   ],
+   "body": "npc_hood",
+   "anim": "death_b",
+   "face": 9.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "name": "옛길의 길잡이",
+   "after": "c02_go"
+  },
+  {
+   "m": "traveler_pack",
+   "at": [
+    -410.8,
+    -27.9
+   ],
+   "yaw": 15,
+   "after": "c02_go"
+  },
+  {
+   "m": "npc",
+   "at": [
+    -430.1,
+    -43.6
+   ],
+   "body": "npc_hood",
+   "anim": "death_a",
+   "face": 43.5,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "name": "옛길의 길잡이",
+   "after": "c02_go"
+  },
+  {
+   "m": "nm_c_arrows",
+   "at": [
+    -429.0,
+    -44.5
+   ],
+   "yaw": 40,
+   "after": "c02_go"
+  },
+  {
+   "m": "npc",
+   "at": [
+    -474.9,
+    -40.2
+   ],
+   "body": "npc_hood",
+   "anim": "death_b",
+   "face": -7.3,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "name": "옛길의 길잡이",
+   "after": "c02_go"
+  },
+  {
+   "m": "lantern",
+   "at": [
+    -473.8,
+    -41.1
+   ],
+   "yaw": 65,
+   "after": "c02_go"
+  },
+  {
+   "m": "npc",
+   "at": [
+    -497.0,
+    -60.9
+   ],
+   "body": "npc_hood",
+   "anim": "death_a",
+   "face": 37.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "name": "옛길의 길잡이",
+   "after": "c02_go"
+  },
+  {
+   "m": "nm_c_arrows",
+   "at": [
+    -495.9,
+    -61.8
+   ],
+   "yaw": 90,
+   "after": "c02_go"
+  },
+  {
+   "m": "npc",
+   "at": [
     -536.2,
     -75.8
    ],
    "body": "npc_hood",
    "anim": "death_a",
-   "face": 33.7,
+   "face": -45.0,
    "h": 1.8,
    "phase": 0.0,
    "tint": [

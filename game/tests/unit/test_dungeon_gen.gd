@@ -2,7 +2,7 @@ extends TestCase
 ## 깊은 던전 넷(광산·공방·속삭이는 균열·결정 균열, 두 층씩). g1.3.402부터 시드로 짜지 않고 정해진 도면이다(tools/maps/deep_maps.py).
 ## 모든 방·표식에 닿는지, 층마다 기록이 있는지, 작은 심연의 어둠과 빛 결정을 본다.
 
-const FLOORS := ["dungeon_02", "dungeon_02_f2", "dungeon_03", "dungeon_03_f2", "rift_01", "rift_01_f2", "rift_02", "rift_02_f2"]
+const FLOORS := ["dungeon_02", "dungeon_02_f2", "dungeon_03", "dungeon_03_f2", "rift_01", "rift_01_f3", "rift_01_f4", "rift_01_f2", "rift_02", "rift_02_f3", "rift_02_f4", "rift_02_f2"]
 
 
 func _map(id: String) -> MapDef:
@@ -20,6 +20,36 @@ func test_every_room_is_reachable() -> void:
 		for z: Dictionary in m.zones:
 			for a: String in z["areas"]:
 				check(nav.nearest_walkable(m.area(a).bbox.get_center(), 8.0) != Vector2.INF, "%s: %s에 걸어서 닿는다" % [id, z["name"]])
+
+
+## 이야기 따라 놓이는 단단한 소품은 놓인 뒤에만 막는다(g1.3.704, 야영지 시작점 옆의 안 보이는 책상이 화살을 막았다).
+func test_story_props_block_only_when_shown() -> void:
+	var w := World.new(default_data(), 1, "ash_01")
+	var n := 0
+	for pr in w.map.tied:
+		if str(pr["m"]) != "ab_desk":
+			continue
+		var at := MapDef.marker_pos(pr)
+		n += 1
+		check(w.nav.walkable(at), "책상이 놓이기 전에는 지나간다")
+		w.set_flag("q_m18")
+		check(w.shown(pr) and not w.nav.walkable(at), "놓이면 막는다")
+		w.set_flag("later:q_m19")
+		check(not w.shown(pr) and w.nav.walkable(at), "치우면 다시 지나간다")
+	eq(n, 1, "야영지의 책상")
+
+
+## 무리·상자 표식은 모든 지도에서 걷는 땅 곁에 있다. 벽 속이면 무리가 말없이 안 나온다(g1.3.700, 부탁의 균열 짐승이 그랬다).
+func test_packs_stand_on_ground() -> void:
+	var data := default_data()
+	for f in DirAccess.get_files_at(GameData.MAP_DIR):
+		var id := f.trim_suffix(".json")
+		if id == f or not data.map(id).markers.any(func(mk: Dictionary) -> bool: return str(mk["type"]) == "reward"):
+			continue
+		var nav := NavGrid.for_map(data.map(id), data.num("world.nav_cell"), data.num("world.clearance"))
+		for mk in data.map(id).markers_of("reward"):
+			var p := MapDef.marker_pos(mk)
+			check(Spawner._near_free(nav, p, 4.0) != Vector2.INF, "%s: %s가 벽 속에 있다" % [id, mk.get("id", "")])
 
 
 ## g1.3.74 지하 기록 조각: 층마다 기록이 걷는 곳·등불과 떨어진 자리에 있고, 다가가면 한 번 읽힌다.

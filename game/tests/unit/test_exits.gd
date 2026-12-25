@@ -3,7 +3,7 @@ extends TestCase
 ## 모든 지도·던전 시드에서 모든 출구가 시작 자리에서 걸어서 닿고, 도착하자마자 다시 나가지 않는다.
 ## 예전엔 던전·균열의 '위로' 출구가 계단 막힘 안쪽이라 다섯 곳 모든 시드에서 닿을 수 없었다.
 
-const MAPS := ["ash_05", "ash_06", "ash_07", "under_01", "dungeon_01", "dungeon_01_f2", "dungeon_02", "dungeon_02_f2", "dungeon_03", "dungeon_03_f2", "rift_01", "rift_01_f2", "rift_02", "rift_02_f2", "monastery_01", "monastery_02", "monastery_03", "bulwark_01", "bulwark_02", "bulwark_03", "bulwark_top"]
+const MAPS := ["ash_05", "ash_06", "ash_07", "under_01", "dungeon_01", "dungeon_01_f2", "dungeon_02", "dungeon_02_f2", "dungeon_03", "dungeon_03_f2", "rift_01", "rift_01_f3", "rift_01_f4", "rift_01_f2", "rift_02", "rift_02_f3", "rift_02_f4", "rift_02_f2", "monastery_01", "monastery_02", "monastery_03", "bulwark_01", "bulwark_02", "bulwark_03", "bulwark_top"]
 
 
 func _reach(w: World, at: Vector2, r: float) -> bool:
@@ -94,3 +94,52 @@ func test_exit_needs_use_and_no_bounce() -> void:
 			w3.step(PlayerCmd.new())
 			n += 1
 		eq(w3.map.id, str(ex3["to"]), "문을 %s 클릭하면 걸어가 넘어감" % ("우" if btn == "move" else "좌"))
+
+
+## 야영지에서 출구만 따라가 모든 지도에 닿는다(12-25). 잠긴 문은 그 퀘스트를 마친 것으로 치되, 게임에 없는 퀘스트를 기다리는 문은 그냥 열려야 한다.
+func test_every_map_walkable_from_camp() -> void:
+	var w := World.new(default_data(), 1, "ash_01")
+	for id: String in w.quests.cfg["quests"]:
+		w.flags[id] = true
+	var all := {}
+	for f in DirAccess.get_files_at("res://data/maps"):
+		if f.ends_with(".json"):
+			all[f.get_basename()] = JSON.parse_string(FileAccess.get_file_as_string("res://data/maps/" + f))
+	var seen := {"ash_01": true}
+	var todo: Array[String] = ["ash_01"]
+	var shut: Array[Dictionary] = []   # 조건이 남은 문: 닿은 지도에서 얻은 조건으로 다시 본다
+	while not todo.is_empty():
+		var marks: Array = all[todo.pop_back()]["markers"]
+		for mk: Dictionary in marks:
+			if str(mk.get("flag", "")) != "":
+				w.flags[str(mk["flag"])] = true
+		marks = marks + shut
+		shut = []
+		for mk: Dictionary in marks:
+			var to := str(mk.get("to", ""))
+			if all.has(to) and not seen.has(to) and w.exit_open(mk):
+				seen[to] = true
+				todo.append(to)
+			elif all.has(to) and not seen.has(to):
+				shut.append(mk)
+	var lost: PackedStringArray = []
+	for id: String in all:
+		if not seen.has(id) and id not in ["field_01", "test_open"]:   # 옛 들판과 시험장
+			lost.append(id)
+	check(lost.is_empty(), "걸어서 못 가는 지도: " + ", ".join(lost))
+
+
+## 문을 지나 서는 자리가 그 지도의 땅 안이고 막히지 않았다(12-25: 잔광 도시에서 룬 기관 홀·대성당으로 가는 두 문이 떠난 지도의 좌표로 보내 땅 밖에 섰다).
+func test_every_arrival_stands_on_ground() -> void:
+	var d := default_data()
+	for f in DirAccess.get_files_at("res://data/maps"):
+		if not f.ends_with(".json"):
+			continue
+		var m: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/maps/" + f))
+		for mk: Dictionary in m.get("markers", []):
+			var arr: Array = mk.get("arrive", [])
+			if arr.size() != 2 or str(mk.get("to", "")) == "":
+				continue
+			var to := d.map(str(mk["to"]))
+			check(to != null and to.walkable_exact(Vector2(float(arr[0]), float(arr[1]))),
+				"%s 출구 %s: 도착 자리 %s가 %s의 걸을 수 있는 땅이다" % [m["id"], mk.get("id", ""), arr, mk["to"]])

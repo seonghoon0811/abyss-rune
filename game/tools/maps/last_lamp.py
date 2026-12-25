@@ -22,8 +22,7 @@ STEP, SPEED = 1.0, 6.4                                                    # 걸�
 FAR, WANT, CLEAR = 15.0 * SPEED, 40.0, 27.0                               # 이보다 멀면 하나 더 · 보스에서 이만큼 앞 · 싸움터(22m) 밖
 MINE = 'lamp_rest', 'lamp_last'
 # 보스·중간 보스가 서는 자리(게임이 표식 밖에서 세우는 것). 새 던전은 도면의 *_arena 표식을 쓴다.
-FOES = {'dungeon_01_f2': [(358.6, -180.0)], 'dungeon_02_f2': [(83.9, 59.5)], 'dungeon_03_f2': [(99.6, 52.8)], 'rift_01_f2': [(118.9, 156.5)], 'rift_02_f2': [(25.3, 201.7)],
-        'monastery_01': [(11.7, 5.7), (-9.9, -72.0), (-65.1, -86.1)], 'monastery_03': [(29.0, -12.6)], 'bulwark_01': [(75.6, 3.0), (-50.0, -0.5)], 'bulwark_02': [(-47.7, -56.2)], 'bulwark_03': [(8.0, 11.0)]}
+FOES = {'dungeon_01_f2': [(358.6, -180.0)], 'dungeon_02_f2': [(83.9, 59.5)], 'dungeon_03_f2': [(99.6, 52.8)], 'monastery_01': [(11.7, 5.7), (-9.9, -72.0), (-65.1, -86.1)], 'monastery_03': [(29.0, -12.6)], 'bulwark_01': [(75.6, 3.0), (-50.0, -0.5)], 'bulwark_02': [(-47.7, -56.2)], 'bulwark_03': [(8.0, 11.0)]}
 
 
 def _walk(open_, start):
@@ -46,7 +45,7 @@ def _walk(open_, start):
 
 def put(m, prop):
     rests = [k for k in m['markers'] if k['type'] == 'rest']
-    foes = FOES.get(m['id'], []) + [tuple(k['at']) for k in m['markers'] if k.get('id', '').endswith('_arena')]
+    foes = FOES.get(m['id'], []) + [tuple(k['at']) for k in m['markers'] if k.get('id', '').endswith('_arena') or m['id'].startswith('rift_') and k.get('reward') == 'boss']
     if m.get('kind') != 'dungeon' and m['id'] not in FOES or not (rests or foes):
         return
     m['props'] = [p for p in m['props'] if not str(p.get('id', '')).startswith(MINE)]

@@ -123,7 +123,7 @@ def back_road(m):
         s.markers.append(dict(id=f, type='interact', what='beacon', at=[p[0], p[1]], yaw=45, name='꺼진 길 등', flag=f, after='s31_ask', block=0, wide=.9))
     beasts = ([['lunger', ''], ['lunger', ''], ['beast', ''], ['beast', ''], ['beast', '']], [['beast', 'elite'], ['beast', ''], ['beast', ''], ['lunger', ''], ['lunger', ''], ['lunger', '']],
               [['brute', 'elite'], ['beast', ''], ['beast', ''], ['beast', ''], ['beast', ''], ['lunger', ''], ['lunger', ''], ['lunger', '']])
-    for i, (at, need) in enumerate((((3238, 2384), 's31_l1'), ((3332, 2392), 's31_l2'), ((3406, 2350), 's31_l4'))):
+    for i, (at, need) in enumerate((((3234, 2395), 's31_l1'), ((3332, 2392), 's31_l2'), ((3406, 2350), 's31_l4'))):
         _pack(s, 's31_b%d' % (i + 1), at, '뒷길의 밤짐승', 'beast', need, beasts[i], rush=1)
     b = lambda x, y: (round(BACK[0] + x, 1), round(BACK[1] + y, 1))
     out = [[3406.0, 2372.0], [3358.0, 2386.0], [3300.0, 2392.0]]
@@ -143,6 +143,7 @@ def granary(m):
     _pack(s, 's32_band', (108.0, -76.0), '곳간에 불을 지르는 병사', 'crown', 's32_ask', [['crown_shield', 'elite'], ['crown_shield', ''], ['crown_shield', ''], ['crown_spear', ''], ['crown_spear', ''], ['crown_spear', ''], ['crown_spear', ''], ['crown_bow', ''], ['crown_bow', '']])
     for i, at in enumerate(((97.0, -84.2), (118.6, -86.6), (112.0, -68.4))):
         f = 's32_f%d' % (i + 1)
+        s.put('sacks', (at[0] - .6, at[1] - .8), 30 + 50 * i, force=True); s.put('sacks', (at[0] + 1.0, at[1] - .4), 80 + 50 * i, force=True)
         s.put('ember_slab', at, 40 * i, after='s32_ask&!' + f, blaze=[.2, .8, 1.5], glow=[1.4, 3.0, 9.0, 'ember'])
         s.find(f, 'remains', at, '불붙은 자루', text='젖은 거적을 덮자 연기만 남았다', look='none', verb='거적으로 덮기', flag=f, after='s32_band', block=0, wide=.7)
     _pack(s, 's32_rats', (104.0, -90.0), '자루에서 뛰쳐나온 것', 'beast', 's32_f1', [['lunger', ''], ['lunger', ''], ['lunger', ''], ['lunger', ''], ['lunger', ''], ['lunger', ''], ['lunger', 'elite']], rush=1)
@@ -174,10 +175,20 @@ def west_road(m):
     for i, k in enumerate((14, 16, 18)):
         a, b = POSTS[k - 13], POSTS[k - 14]
         _pack(s, 'c02_b%d' % (i + 1), (round(a[0] + (b[0] - a[0]) * .75, 1), round(a[1] + (b[1] - a[1]) * .75, 1)), '뒤따라온 밤짐승', 'beast', 'c02_p%d' % k, mobs[i], rush=1)
+    # 기둥마다 분필로 적은 수가 줄고, 뒤에 남았던 길잡이가 하나씩 쓰러져 있다(걸은 차례대로 읽힌다)
+    for k, t in ((13, '「손님 스물여섯, 길잡이 다섯.」 글씨가 반듯하다'), (16, '「손님 스물하나, 길잡이 셋.」 분필이 뒤로 갈수록 흐려진다'), (18, '「손님 열하나, 길잡이 하나.」 줄이 비뚤고 분필 끝이 부러져 있다')):
+        x, y = POSTS[k - 13]
+        s.find('c02_n%d' % k, 'remains', (x + 1.5, y - .9), '분필로 적은 수', title='옛길 기둥의 분필 글씨', text=t, look='none', verb='읽기', after='c02_go', block=0, wide=.6)
+    for k, dx, dy, pose, thing in ((15, 2.4, 1.6, 'death_b', 'traveler_pack'), (16, 2.6, 2.0, 'death_a', 'nm_c_arrows'), (17, -1.8, 2.4, 'death_b', 'lantern'), (18, 2.2, 2.2, 'death_a', 'nm_c_arrows')):
+        x, y = POSTS[k - 13]
+        px, py = POSTS[k - 14]
+        _person(s, 'npc_hood', pose, (round(x + dx, 1), round(y + dy, 1)), (px, py), block=False, name='옛길의 길잡이', tint=[.5, .5, .5], after='c02_go')
+        s.put(thing, (round(x + dx + 1.1, 1), round(y + dy - .9, 1)), 25 * k % 360, after='c02_go')
+    s.find('c02_bow', 'remains', (POSTS[3][0] + 2.6, POSTS[3][1] + 2.0), '옛길의 길잡이', title='옛길 길잡이의 화살', text='화살통이 비었다. 쏜 화살은 모두 지나온 쪽 길에 떨어져 있다. 뒤를 막고 있던 사람이다', look='none', verb='살펴보기', after='c02_go', block=0, wide=.6)
     last = POSTS[6]
-    _person(s, 'npc_hood', 'death_a', (last[0] - 1.5, last[1] + 1.0), (last[0] + 6, last[1] + 6), block=False, name='기둥 밑의 길잡이', tint=[.5, .5, .5], after='c02_go')
+    _person(s, 'npc_hood', 'death_a', (last[0] - 1.5, last[1] + 1.0), (last[0] + 4.5, last[1] - 5), block=False, name='기둥 밑의 길잡이', tint=[.5, .5, .5], after='c02_go')
     s.put('traveler_pack', (last[0] - 2.4, last[1] - .6), 40, after='c02_go')
-    s.find('c02_man', 'remains', (last[0] - 1.5, last[1] + 1.0), '기둥 밑의 길잡이', text='손목 끈을 두 번 꼬아 속으로 넣었다. 등 여섯 개가 든 자루가 빈 채로 곁에 있고, 허리의 끈은 기둥에 묶여 있다', look='none', verb='살펴보기', flag='c02_man', after='c02_p19', block=0, wide=.6)
+    s.find('c02_man', 'remains', (last[0] - 1.5, last[1] + 1.0), '기둥 밑의 길잡이', text='손목 끈을 두 번 꼬아 속으로 넣었다. 등 여섯 개가 든 자루가 빈 채로 곁에 있고, 허리의 끈은 기둥에 묶여 있다. 기둥에는 분필로 「손님 열하나. 다 건넘」', look='none', verb='살펴보기', flag='c02_man', after='c02_p19', block=0, wide=.6)
 
 
 ADD = {'hanui_hold': hold, 'hama_03': store, 'hama_08': shore, 'hama_07': back_road, 'cathedral_01': granary, 'hama_01': shelter, 'ash_10': west_road}

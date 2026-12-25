@@ -39,10 +39,13 @@ import outer_maps
 import cog_maps
 import realm_maps
 import last_maps
+import rift_more
 import hold_maps
 import grow
 import scenery
-import last_lamp, low_mix, own_room, pave, stele_mix, tree_mix, water
+from shapely.geometry import Point
+from shapely.ops import nearest_points, unary_union
+import first_sight, last_lamp, low_mix, own_room, pave, stele_mix, tree_mix, water
 import spring_maps
 import debris
 import settle_maps
@@ -1980,7 +1983,41 @@ def _bench_axis(b):
     return math.cos(a), -math.sin(a)
 
 
+# 사람이 물건 안에 서 있어도 되는 것: 우리 속, 얼음 벽 속, 거상의 손바닥, 감는 줄틀, 집과 가게 안
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'footprints.json'), encoding='utf-8') as _f:
+    FOOT = json.load(_f)
+STAND_IN = {'cage', 'cs_wall23', 'fy_hand', 'cn_winch', 'smithy', 'camp_lodge', 'merchant_tent', 'ab_desk', 'scaffold', 'cg_tent', 'camp_tent', 'hm_shelter'}
+
+
+def step_out(props):
+    """이야기로 나타나는 사람(after가 있는)이 짐이나 등 기둥 속에 박혀 있으면 가장 가까운 빈자리로 비켜 세운다."""
+    from shapely.geometry import Point
+    import own_room
+    late = [p for p in props if p['m'] == 'npc' and (p.get('after') or (p.get('until') and p.get('wild'))) and p['anim'] not in ('sit_idle', 'sit_talk')]
+    moved = {}   # 같은 자리에 때마다 갈아 세우는 한 사람은 늘 같은 데로
+    for s in late:
+        was = tuple(s['at'])
+        if was in moved:
+            s['at'] = list(moved[was])
+            continue
+        near = [p for p in props if p['m'] != 'npc' and p['m'] not in STAND_IN and not p['m'].startswith('lw_') and math.dist(p['at'], s['at']) < 7]
+        near = [p for p in near if FOOT.get(p['m'], {}).get('s')]
+        feet = [own_room.foot(p['m'], p['at'], p.get('yaw', 0)) for p in near]
+        if not any(f.contains(Point(s['at'])) for f in feet) or max(FOOT[p['m']]['base'] for p in near) > 30:
+            continue
+        others = [p['at'] for p in late if tuple(p['at']) != was and math.dist(p['at'], was) < 4]
+        for k in range(1, 40):
+            r, a = .25 * (1 + k // 8), math.radians(45 * k)
+            q = (round(s['at'][0] + r * math.cos(a), 2), round(s['at'][1] + r * math.sin(a), 2))
+            if all(f.distance(Point(q)) > .3 for f in feet) and all(math.dist(q, o) > .7 for o in others):
+                s['at'], moved[was] = list(q), q
+                break
+
+
 def settle_npcs(props):
+    import late_lines
+    step_out(props)
+    late_lines.give(props)
     benches = [p for p in props if p['m'] in SEATS]
     # 모닥불 곁 의자는 긴 축이 불과 직각이 되게(불을 향해 앉게) — 불 쪽으로 세로로 놓인 의자가 있었다
     fires = [p for p in props if p['m'] == 'fire_pit']
@@ -2091,27 +2128,37 @@ def _move_named(maps):
             by[to]['markers'].append({**k, 'at': [float(at[0]), float(at[1])]})
 
 
+def tell(maps):
+    """이야기의 사람·표식·물건을 더한다(지도마다 한 번만)."""
+    for story in (forest_story, chain_story, gate_story, hama_story, cathedral_story, hama_favors, glim_story, cog_story, rift_story, seal_story, hut_story):
+        story.add(maps)
+
+
+def land_packs(m):
+    """벽 속에 놓인 적 무리 표식을 가장 가까운 땅 안쪽으로. 게임은 6m 안에서만 설 자리를 찾아서, 더 깊이 묻히면 싸움이 열리지 않아 부탁이 막힌다."""
+    walk = unary_union([scenery.shape(a) for a in m['areas']])
+    for k in m['markers']:
+        p = Point(k['at'])
+        if k['type'] == 'reward' and k.get('mobs') and walk.distance(p) > 4.0:
+            room = walk.buffer(-2.5).difference(unary_union([Point(o['at']).buffer(11.0) for o in m['markers'] if o['type'] in ('interact', 'lamp')]))      # 불을 켜는 사람 발밑에서 솟지 않게
+            q = nearest_points(room, p)[0]
+            k['at'] = [round(q.x, 1), round(q.y, 1)]
+            print('  땅 안으로 옮김', m['id'], k['id'], k['at'])
+
+
 def main():
     settle_maps.B = field_between.B = sys.modules[__name__]
-    maps = [field_01(), under_01(), *crypt_maps.build(sys.modules[__name__]), *deep_maps.build(sys.modules[__name__]), *minster_maps.build(sys.modules[__name__]), *outer_maps.build(sys.modules[__name__]), *realm_maps.build(sys.modules[__name__]), *last_maps.build(sys.modules[__name__]), test_open(), *ash_rest.build(sys.modules[__name__]), *forest_maps.LAND.build('forest_maps'), *chain_maps.LAND.build('chain_maps'), *heama_maps.LAND.build('heama_maps'), *glim_maps.LAND.build('glim_maps'), *cog_maps.LAND.build('cog_maps'), spring_maps.build(sys.modules[__name__])] + abbey_maps.build(sys.modules[__name__]) + bulwark_maps.build(sys.modules[__name__]) + hold_maps.build(sys.modules[__name__])
-    for m in maps:
-        grow.grow(m, maps)
+    maps = [field_01(), under_01(), *crypt_maps.build(sys.modules[__name__]), *deep_maps.build(sys.modules[__name__]), *minster_maps.build(sys.modules[__name__]), *outer_maps.build(sys.modules[__name__]), *realm_maps.build(sys.modules[__name__]), *last_maps.build(sys.modules[__name__]), *rift_more.build(sys.modules[__name__]), test_open(), *ash_rest.build(sys.modules[__name__]), *forest_maps.LAND.build('forest_maps'), *chain_maps.LAND.build('chain_maps'), *heama_maps.LAND.build('heama_maps'), *glim_maps.LAND.build('glim_maps'), *cog_maps.LAND.build('cog_maps'), spring_maps.build(sys.modules[__name__])] + abbey_maps.build(sys.modules[__name__]) + bulwark_maps.build(sys.modules[__name__]) + hold_maps.build(sys.modules[__name__])
+    told = grow.grow_all(maps, tell)
     for m in maps:
         scenery.fill(m, prop)
         debris.vary(m)
         fit_rocks(m)
     _move_named(maps)
-    forest_story.add(maps)
-    chain_story.add(maps)
-    gate_story.add(maps)
-    hama_story.add(maps)
-    cathedral_story.add(maps)
-    hama_favors.add(maps)
-    glim_story.add(maps)
-    cog_story.add(maps)
-    rift_story.add(maps)
-    seal_story.add(maps)
-    hut_story.add(maps)
+    tell([m for m in maps if m['id'] not in told])
+    for m in maps:
+        if 'generate' not in m:
+            land_packs(m)
     field_index.join(maps)
     os.makedirs(OUT, exist_ok=True)
     for m in maps:
@@ -2121,6 +2168,7 @@ def main():
             last_lamp.put(m, prop)
             own_room.put(m, prop)
             low_mix.put(m)
+            first_sight.put(m, prop, maps)
             stele_mix.put(m)
             tree_mix.put(m)
             pave.put(m)

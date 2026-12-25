@@ -93,7 +93,7 @@ func _put(at: Vector2, face := Vector2.INF) -> void:
 
 ## 말하는 사람이 지역 이름 띠와 말풍선에 가리지 않게 화면에서 나란히 선다. 그 자리가 막혔으면 표에 적은 자리.
 func _aside(at: Vector2, dx: float, dy: float) -> Vector2:
-	if dx <= 0.0 or dy <= 0.0:   # 표에서 일부러 정한 쪽
+	if dx <= 0.0 or dy <= 0.0 or dx > 10.0:   # 표에서 일부러 정한 쪽, 멀리서 보는 자리
 		return Vector2(dx, dy)
 	var d := clampf((dx + dy) * 0.36, 1.5, 3.4)
 	for v: Vector2 in [Vector2(d, -d), Vector2(-d, d)]:
@@ -367,12 +367,15 @@ const FAVOR_SHOTS := [
 	["chain_05", "m05c_wake", [], 0, [0.6, 0.4], "98_wake"],
 	["chain_01", "m05c_back", ["m05c_burn"], 0, [1.6, 3.4], "99_ropeback"],
 	["chain_05", "m05c_camp", ["m05c_back", "q_m05c", "later:q_m05c"], 0, [3.0, 2.4], "100_chaincamp"],
+	["ash_01", "c2_ber", ["m05c_allow"], 1, [-1.5, 1.3], "211_letber"],
+	["ash_01", "c2_mag", ["m05c_allow"], 2, [-1.5, 1.3], "212_letmag"],
 	["ash_01", "m05d_ask", ["m05c_bori"], 1, [1.4, 2.6], "101_map"],
 	["ash_11", "m05d_meet", ["m05d_ask"], 1, [-3.6, 5.0], "102_madin"],
 	["ash_11", "m05d_porter", ["m05d_meet", "m05d_band"], 0, [2.0, 1.4], "103_porter"],
 	["ash_11", "m05d_wood", [], 0, [-1.4, 1.0], "104_wood"],
 	["ash_11", "m05d_lit", ["m05d_wood", "m05d_lit"], 0, [8.0, -9.0], "105_lit"],
 	["ash_01", "m05d_back", [], 2, [-4.0, -10.5], "106_grain"],
+	["ash_01", "c2_hun", ["m05d_back"], 1, [-1.5, 1.3], "213_mulehun"],
 	["chain_01", "s28_ask", ["later:q_m05c", "q_m05c", "q_m05b", "m05c_burn", "m05c_rope", "m05c_gate", "m05c_gard", "settled:singer_rian"], 0, [2.2, 2.4], "107_line"],
 	["chain_01", "s28_look", ["s28_ask", "s28_saw"], 0, [1.4, 1.2], "108_saw"],
 	["chain_01", "s28_show", ["s28_saw"], 2, [2.2, 2.4], "109_teban"],
@@ -385,13 +388,17 @@ const FAVOR_SHOTS := [
 	["hama_01", "m05e_meet", ["q_m05d", "later:q_m05d", "m05e_ask"], 0, [1.6, 1.8], "116_mira"],
 	["hama_01", "m05e_square", ["m05e_meet", "m05e_band"], 3, [1.2, 5.4], "117_kneel"],
 	["hama_01", "m05e_wait", ["m05e_guard", "m05e_up"], 0, [2.0, 2.4], "118_hide"],
-	["hama_01", "m05e_count", ["m05e_wait", "m05e_rest"], 1, [2.4, 3.0], "119_thirty"],
+	["hama_01", "m05e_count", ["m05e_up", "m05e_wait", "m05e_rest"], 1, [2.4, 3.0], "119_thirty"],
 	["hama_02", "m05f_one", ["later:q_m05e", "q_m05e", "m05f_ask", "m05f_t1", "hama_tower_1"], 0, [-1.0, 2.0], "120_tower1"],
 	["hama_04", "m05f_two", ["m05f_c1", "m05f_c2", "m05f_c3", "hama_tower_3"], 0, [-1.0, 2.0], "121_tower3"],
 	["hama_10", "m05f_man", ["m05f_one", "m05f_two"], 2, [2.0, 2.4], "122_keeper"],
 	["hama_10", "m05f_three", ["m05f_man", "m05f_oil", "m05f_t2", "hama_tower_2"], 0, [2.0, 3.0], "123_tower2"],
+	["hama_10", "c3_mag", ["m05f_three"], 1, [2.0, 2.4], "214_towermag"],
+	["ash_10", "c02_p16", ["c02_ask", "c02_go", "c02_p13", "c02_p14", "c02_p15", "c02_b1", "c02_b2"], -1, [3.4, 4.0], "215_oldroad"],
+	["ash_10", "c02_dead", ["c02_p16", "c02_p17", "c02_p18", "c02_b3", "c02_p19", "c02_man"], 0, [2.6, 3.2], "216_uncle"],
 	["hama_01", "m05f_back", ["m05f_three"], 0, [2.4, 3.0], "124_verse"],
 	["hama_06", "m06_ask", ["later:q_m05f", "q_m05f", "m05f_back"], 0, [2.4, 2.6], "125_sill"],
+	["hama_06", "c3_ber", ["m06_ask"], 1, [2.0, 2.4], "217_boltber"],
 	["cathedral_01", "m06_nave", ["m06_ask"], 0, [1.6, 6.0], "126_nave"],
 	["cathedral_01", "m06_nave", ["m06_nave", "m06_w1"], 0, [-4.0, -6.0], "127_window"],
 	["cathedral_02", "m06_meet", ["m06_w2", "m06_w3"], 2, [4.0, 5.0], "128_king"],
@@ -402,21 +409,24 @@ const FAVOR_SHOTS := [
 	["glim_01", "m08_ask", ["q_m06", "q_m07", "q_m07b"], 0, [2.0, 3.0], "133_hang"],
 	["glim_01", "m08_lamp", ["m08_ask", "m08_lamp", "m08_dark"], -1, [3.0, 4.0], "134_alley"],
 	["glim_02", "m08_gate", ["m08_lamp", "m08_dark"], 0, [-3.4, 3.4], "135_gate"],
+	["ash_01", "m08_well", ["m08_l2"], 1, [2.4, 3.0], "150_well"],
 	["glim_02", "m09_ask", ["q_m08", "m08_gate", "m08_l1", "m08_l2", "m08_well"], 3, [2.2, 3.0], "136_heon"],
 	["fort_01", "m09_halt", ["m09_ask"], 0, [6.0, 6.0], "137_halt"],
 	["glim_02", "m09_tell", ["m09_p1", "m09_relief", "m09_r1", "m09_r2", "m09_lord", "m09_roll"], 1, [2.2, 3.0], "138_tell"],
 	["glim_02", "m10a_ask", ["q_m09", "m10a_dim"], 1, [2.2, 3.0], "139_dim"],
+	["glim_02", "c4_mag", ["q_m09"], 1, [2.2, 3.0], "218_lampmag"],
 	["glim_02", "m10b_ask", ["q_m10a", "m10a_ask", "m10a_s1", "m10a_boots", "m10a_s2", "m10a_lord", "m10a_chart", "m10a_tell"], 0, [3.4, 4.0], "140_kids"],
 	["shrine_01", "m10b_bel", ["m10b_ask", "m10b_c1", "m10b_c2", "m10b_c3"], 0, [2.0, 2.4], "141_believer"],
-	["shrine_02", "m10b_priest", ["m10b_bel", "m10b_h1", "m10b_h2", "m10b_w1", "m10b_w2"], 2, [2.0, 2.4], "142_pipe"],
+	["shrine_02", "m10b_priest", ["m10b_bel", "m10b_h1", "m10b_h2", "m10b_w1", "m10b_w2"], 2, [2.0, 2.4], "142_priest"],
 	["glim_02", "m10b_tell", ["m10b_priest", "m10b_down", "m10b_chart"], 3, [3.0, 4.0], "143_shoes"],
 	["glim_02", "m10c_ask", ["q_m10b", "m10b_tell"], 5, [3.0, 4.0], "144_night"],
-	["glim_02", "m10c_pipe", ["m10c_ask", "m10c_l1", "m10c_l2", "m10c_l3", "m10c_lord", "m10c_pups"], 0, [2.4, 3.0], "145_low"],
+	["glim_02", "c4_ber", ["m10c_ask"], 1, [2.2, 3.0], "219_postber"],
+	["glim_02", "c4_hun", ["m10c_ask"], 1, [2.4, 3.0], "220_lanehun"],
+	["glim_02", "m10c_pipe", ["m10c_ask", "m10c_l1", "m10c_l2", "m10c_l3", "m10c_lord"], 0, [-4.0, 5.0], "145_low", ["m10c_pups"]],
 	["glim_02", "m10c_cup", ["m10c_pipe"], 3, [3.0, 3.4], "146_cup"],
 	["glim_02", "s14_tell", ["q_m10c", "m10c_cup", "s14_ask", "s14_wall"], 1, [2.4, 3.0], "147_tags"],
 	["glim_05", "s15_tell", ["s15_ask", "s15_l1", "s15_l2", "s15_l3", "s15_hut"], 0, [2.4, 3.0], "148_scarf"],
 	["glim_02", "s24_tell", ["later:q_m10c", "s24_ask", "s24_pups", "s24_bag"], 1, [2.4, 3.0], "149_spoon"],
-	["ash_01", "m08_well", ["m08_l2"], 1, [2.4, 3.0], "150_well"],
 	["cog_01", "m11_ask", ["q_m10c", "later:q_m10c"], 0, [3.4, 1.6], "151_basa"],
 	["cog_02", "m11_first", ["m11_ask", "m11_g1", "m11_first"], -1, [2.0, 2.4], "152_page"],
 	["cog_03", "m11_hand", ["m11_molds"], 0, [3.0, 3.4], "153_palm"],
@@ -431,7 +441,7 @@ const FAVOR_SHOTS := [
 	["cog_01", "m13_tell", ["m13_king", "m13_will"], 2, [3.0, 3.0], "162_five"],
 	["ash_01", "m14_ask", ["q_m08", "q_m13"], 1, [3.0, 3.0], "163_name"],
 	["ash_01", "m14_arin", ["m14_ask"], 0, [3.0, 3.2], "164_arin"],
-	["ash_02", "m14_see", ["m14_arin"], 0, [31.0, 4.0], "165_sleepers"],
+	["ash_02", "m14_see", ["m14_arin"], 0, [46.0, 5.5], "165_sleepers"],
 	["ash_02", "m14_kinan", ["m14_see", "m14_k1", "m14_k2", "m14_k3"], 2, [2.6, 3.4], "166_kinan"],
 	["ash_01", "m14_haron", ["m14_kinan", "m14_road"], 5, [2.0, 2.6], "167_haron"],
 	["ash_01", "m14_home", ["m14_haron"], 2, [2.6, 3.6], "168_return"],
@@ -520,6 +530,13 @@ func _run_favors() -> void:
 		var at := q.spot(str(q.cfg["scenes"][id]["at"]) if scene else id)
 		_put(at + (_aside(at, float(s[4][0]), float(s[4][1])) if scene else Vector2(float(s[4][0]), float(s[4][1]))), at)
 		if scene:
+			var need := str(q.cfg["scenes"][id].get("need", ""))
+			if need.begins_with("class:"):   # 직업 장면은 그 직업으로 본다
+				w.set_class(need.trim_prefix("class:").get_slice("&", 0))
+			if s.size() > 6:   # 도착한 뒤에 켜는 것(그때 움직이기 시작하는 사람들)
+				await _wait(0.4)
+				for k: String in s[6]:
+					w.set_flag(k)
 			q.said.erase(id)
 			await _line(id, int(s[3]))
 		else:

@@ -52,10 +52,12 @@ def nave(m):
             if (row, col) in ((0, 0), (3, 8), (2, 0)):
                 continue
             at = q(x + ((n * 37) % 7 - 3) * .1, y + ((n * 53) % 7 - 3) * .1)
+            if any(math.dist(b['at'], at) < r for b in s.props for r in [{'ms_bench': 1.6, 'hm_crowntent': 3.2}.get(b.get('m'), 0)]):
+                continue
             fell = (row, col) in ((3, 0), (1, 8))
             child = (row, col) in ((2, 3), (1, 6))
             body = ('npc_child_m', 'npc_child_f')[n % 2] if child else BODY[(n * 3) % 10]
-            talk = 'nave_kneeler' if (row, col) == (3, 5) else None
+            talk = 'nave_kneeler' if (row, col) == (2, 5) else None
             d = _person(s, body, 'l_sg_gloom' if fell else 'l_kn_rest', at, q(x, y - 12), block=False, name='주저앉은 사람' if fell else '꿇어앉은 사람', tint=WORN[n % 6], phase=(n * .37) % 2.4, after='!later:q_m06', **({'talk': talk} if talk else {}))
             if not fell:
                 d['set'] = 1
@@ -68,6 +70,11 @@ def nave(m):
     ds = q(13.0, 91.0)
     d = _person(s, 'npc_coat_m', 'idle', ds, q(17, 84), block=False, name='어린 병사', tint=HARI, size=.96, after='m06_hold&!m06_out', talk='hari_door', routine=['look_around'])
     d['wild'] = 1
+    # 아직 못 나간 줄: 계단에서 넘어진 사람을 부축하느라 막혔다가 앞에서부터 빠진다
+    for i, (body, x, y, anim) in enumerate((('npc_elder', 17.0, 88.4, 'tired'), ('npc_f3', 18.3, 88.0, 'idle'), ('npc_m2', 16.6, 85.6, 'idle'), ('npc_child_f', 17.8, 85.2, 'idle'), ('npc_f', 17.4, 82.7, 'look_around'), ('npc_coat_m', 16.2, 80.3, 'idle'), ('npc_f2', 18.0, 79.9, 'tired'), ('npc_m3', 17.1, 77.2, 'idle'), ('npc_child_m', 18.2, 76.6, 'idle'), ('npc_coat_f', 16.7, 74.0, 'look_around'))):
+        d = _person(s, body, anim, q(x, y), q(17, 95), block=False, name='광장으로 나가는 사람', tint=WORN[(i * 5) % 6], phase=(i * .41) % 2.0, after='m06_hold&!m06_shut')
+        d['wild'] = 1
+        d['walks'] = [dict(on='m06_out', wait=round(.5 + i * .9, 1), path=[list(q(17, 91)), list(q(17, 95))], gone=True)]
     # 밤짐승은 세 번에 나뉘어 올라온다: 백성이 남쪽 문을 다 빠져나갈 때까지
     prev = 'm06_run'
     for flag, at, mobs in (('m06_hold1', (17, 0), [['beast', '']] * 6 + [['lunger', '']] * 4), ('m06_hold2', (32, 2), [['brute', '']] + [['lunger', '']] * 7 + [['beast', '']] * 3), ('m06_hold', (2, 1), [['brute', 'elite'], ['brute', '']] + [['beast', '']] * 6 + [['lunger', '']] * 4)):

@@ -70,7 +70,7 @@ static func key_of(it: Dictionary, map: MapDef) -> String:
 	var look := str(it["look"])
 	match what:
 		"bell", "horn":
-			return what
+			return "none" if look == "none" else what   # 손잡이·손바퀴·명령판처럼 소품이 그리는 것(종 모양이 겹쳐 나왔다, 12-25)
 		"door", "beacon", "cover":
 			return "none"   # 문은 HallView, 큰 등불과 덮을 결정은 소품이 그린다(여기는 이름표·집기만)
 		"cache", "altar", "vault":

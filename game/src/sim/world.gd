@@ -827,7 +827,10 @@ func exit_open(mk: Dictionary) -> bool:
 	if str(mk.get("bar", "")) != "" and happened(str(mk["bar"])):   # 안에서 빗장을 질렀다(이미 들어가 본 문도 닫힌다)
 		return false
 	var need := str(mk.get("need", ""))
-	return need == "" or flags.has(need) or visited.has(str(mk.get("to", "")))
+	if need == "" or flags.has(need) or visited.has(str(mk.get("to", ""))):
+		return true
+	# 이야기가 아직 게임에 없는 문(12-25: 4막부터 지도 26장이 이 때문에 닿지 않았다). 퀘스트가 들어오면 저절로 다시 잠긴다. 레벨 문턱은 그대로 막는다
+	return need.begins_with("q_") and not (quests.cfg["quests"] as Dictionary).has(need.get_slice(".", 0))
 
 
 ## 닫힌 출구를 눌렀을 때 한 줄: 까닭(say) + 다음 할 일. 그 문의 퀘스트를 하는 중이면 지금 할 일, 아직이면 hint.
@@ -961,10 +964,13 @@ func _apply_doors() -> void:
 	_apply_gates()
 
 
-## 조건 길(g1.3.201): 부탁을 풀면 치워지는 잔해.
+## 조건 길(g1.3.201): 부탁을 풀면 치워지는 잔해. 이야기 따라 놓이고 치워지는 소품(tied)도 보일 때만 막는다.
 func _apply_gates() -> void:
 	for gt in map.gates:
 		nav.set_gate(str(gt["id"]), MapDef.gate_block(gt), not happened(str(gt["open"])))
+	for i in map.tied.size():
+		var pr := map.tied[i]
+		nav.set_gate("tied_%d" % i, MapDef.prop_block(pr, MapDef.marker_pos(pr), float(pr["r"])), shown(pr))
 
 
 func door_open(dr: Dictionary) -> bool:
@@ -2733,6 +2739,7 @@ func _free_hold(z: Dictionary) -> void:
 	freed[map.id + "/" + zid] = true
 	var h: Dictionary = z["hold"]
 	set_flag(str(h.get("flag", "")))   # 다른 장·야영지 사람들이 아는 이름
+	_apply_gates()
 	var lamp := str(h.get("lamp", ""))
 	if lamp != "":
 		lit_lamps[map.id + "/" + lamp] = true

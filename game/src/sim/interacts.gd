@@ -481,12 +481,19 @@ func post_tick(w: World) -> void:
 	var p := w.player
 	for it in items:
 		var r := float(it.get("block", br.get(str(it["what"]), 0.0)))
-		if r <= 0.0 or (str(it["what"]) in BREAK and is_done(it)) or not is_open_to_use(it) and str(it["hidden_by"]) != "":
-			continue
+		if r <= 0.0 or bool(it.get("away", false)) or (str(it["what"]) in BREAK and is_done(it)) or not is_open_to_use(it) and str(it["hidden_by"]) != "":
+			continue   # away = 아직 오지 않은(떠난) 사람. 안 보이는데 몸만 막아 야영지에서 제자리에 섰다
 		var d := p.pos - (it["pos"] as Vector2)
 		var need := r + p.radius
 		if d.length_squared() < need * need and d.length_squared() > 1e-6:
-			var np := (it["pos"] as Vector2) + d.normalized() * need
+			var n := d.normalized()
+			var np := (it["pos"] as Vector2) + n * need
+			# 길 찾기는 사람·비석을 모른다: 정면으로 닿으면 밀리기만 해 제자리걸음이라, 가던 쪽으로 둘레를 따라 비켜 돈다
+			if p.has_target:
+				var turn := (need - d.length()) / need * (1.0 if n.cross(p.path[0] - (it["pos"] as Vector2)) >= 0.0 else -1.0)
+				var side := (it["pos"] as Vector2) + n.rotated(turn) * need
+				if w.nav.walkable(side):
+					np = side
 			if w.nav.walkable(np):
 				p.pos = np
 
@@ -541,6 +548,7 @@ func _break(w: World, it: Dictionary) -> void:
 	if what == "post":
 		w.recount_wards()
 	w.set_flag(str(it.get("flag", "")))   # 부순 자리에 걸린 조건(무너진 셋째 갱도 어귀)
+	w._apply_gates()   # 우리는 조건 없이 freed에만 남기도 한다
 
 
 ## 저장·되돌리기 없는 시험용: 바로 마친 것으로.

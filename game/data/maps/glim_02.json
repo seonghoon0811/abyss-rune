@@ -33192,7 +33192,10 @@
    ],
    "name": "잔광 도시 사람",
    "after": "q_m10c",
-   "wild": 1
+   "wild": 1,
+   "lines": [
+    "짐을 다 못 가져왔네."
+   ]
   },
   {
    "m": "npc",
@@ -33232,7 +33235,10 @@
    ],
    "name": "잔광 도시 사람",
    "after": "q_m10c",
-   "wild": 1
+   "wild": 1,
+   "lines": [
+    "숨이 차서 좀 앉아야겠어."
+   ]
   },
   {
    "m": "npc",
@@ -33272,7 +33278,10 @@
    ],
    "name": "잔광 도시 사람",
    "after": "q_m10c",
-   "wild": 1
+   "wild": 1,
+   "lines": [
+    "저게 밤이라는 거구나."
+   ]
   },
   {
    "m": "npc",
@@ -33312,7 +33321,10 @@
    ],
    "name": "잔광 도시 사람",
    "after": "q_m10c",
-   "wild": 1
+   "wild": 1,
+   "lines": [
+    "두고 온 사람이 있는데."
+   ]
   },
   {
    "m": "npc",
@@ -33352,7 +33364,10 @@
    ],
    "name": "잔광 도시 사람",
    "after": "q_m10c",
-   "wild": 1
+   "wild": 1,
+   "lines": [
+    "짐을 다 못 가져왔네."
+   ]
   },
   {
    "m": "npc",
@@ -33392,7 +33407,10 @@
    ],
    "name": "잔광 도시 사람",
    "after": "q_m10c",
-   "wild": 1
+   "wild": 1,
+   "lines": [
+    "숨이 차서 좀 앉아야겠어."
+   ]
   },
   {
    "m": "npc",
@@ -33472,7 +33490,10 @@
    ],
    "name": "잔광 도시 사람",
    "after": "q_m10c",
-   "wild": 1
+   "wild": 1,
+   "lines": [
+    "저게 밤이라는 거구나."
+   ]
   },
   {
    "m": "npc",
@@ -33512,7 +33533,10 @@
    ],
    "name": "잔광 도시 사람",
    "after": "q_m10c",
-   "wild": 1
+   "wild": 1,
+   "lines": [
+    "두고 온 사람이 있는데."
+   ]
   },
   {
    "m": "npc",
@@ -33632,7 +33656,10 @@
    ],
    "name": "잔광 도시 사람",
    "after": "q_m10c",
-   "wild": 1
+   "wild": 1,
+   "lines": [
+    "짐을 다 못 가져왔네."
+   ]
   },
   {
    "m": "npc",
@@ -33672,7 +33699,10 @@
    ],
    "name": "잔광 도시 사람",
    "after": "q_m10c",
-   "wild": 1
+   "wild": 1,
+   "lines": [
+    "숨이 차서 좀 앉아야겠어."
+   ]
   },
   {
    "m": "npc",
@@ -33752,12 +33782,15 @@
    ],
    "name": "잔광 도시 사람",
    "after": "q_m10c",
-   "wild": 1
+   "wild": 1,
+   "lines": [
+    "저게 밤이라는 거구나."
+   ]
   },
   {
    "m": "npc",
    "at": [
-    931.4,
+    931.9,
     325.6
    ],
    "body": "npc_f2",
@@ -33777,7 +33810,7 @@
   {
    "m": "npc",
    "at": [
-    931.4,
+    931.9,
     325.6
    ],
    "body": "npc_f2",
@@ -34232,7 +34265,10 @@
    ],
    "name": "잔광 도시 사람",
    "after": "q_m10c",
-   "wild": 1
+   "wild": 1,
+   "lines": [
+    "두고 온 사람이 있는데."
+   ]
   },
   {
    "m": "npc",
@@ -34272,7 +34308,10 @@
    ],
    "name": "잔광 도시 사람",
    "after": "q_m10c",
-   "wild": 1
+   "wild": 1,
+   "lines": [
+    "짐을 다 못 가져왔네."
+   ]
   },
   {
    "m": "npc",
@@ -34352,7 +34391,10 @@
    ],
    "name": "잔광 도시 사람",
    "after": "q_m10c",
-   "wild": 1
+   "wild": 1,
+   "lines": [
+    "숨이 차서 좀 앉아야겠어."
+   ]
   },
   {
    "m": "npc",
@@ -34392,7 +34434,10 @@
    ],
    "name": "잔광 도시 사람",
    "after": "q_m10c",
-   "wild": 1
+   "wild": 1,
+   "lines": [
+    "저게 밤이라는 거구나."
+   ]
   },
   {
    "m": "npc",
@@ -34472,7 +34517,10 @@
    ],
    "name": "잔광 도시 사람",
    "after": "q_m10c",
-   "wild": 1
+   "wild": 1,
+   "lines": [
+    "두고 온 사람이 있는데."
+   ]
   },
   {
    "m": "npc",
@@ -34512,115 +34560,597 @@
    ],
    "name": "잔광 도시 사람",
    "after": "q_m10c",
-   "wild": 1
+   "wild": 1,
+   "lines": [
+    "짐을 다 못 가져왔네."
+   ]
   },
   {
    "m": "npc",
    "at": [
-    919.6,
-    306.6
+    968.0,
+    294.4
    ],
-   "body": "npc_m3",
+   "body": "npc_f",
    "anim": "idle",
-   "face": 147.5,
+   "face": -135.0,
    "h": 1.8,
    "phase": 0.58,
-   "routine": [
-    "look_around"
-   ],
-   "hold": "spear",
    "tint": [
     0.52,
     0.5,
     0.46
    ],
-   "name": "도시 파수",
+   "name": "국을 기다리는 사람",
    "until": "m10c_ask",
    "wild": 1
   },
   {
    "m": "npc",
    "at": [
-    919.6,
-    306.6
+    968.0,
+    294.4
    ],
-   "body": "npc_m3",
+   "body": "npc_f",
    "anim": "idle",
-   "face": 147.5,
+   "face": -135.0,
    "h": 1.8,
    "phase": 0.58,
-   "routine": [
-    "look_around"
-   ],
-   "hold": "spear",
    "tint": [
     0.52,
     0.5,
     0.46
    ],
-   "name": "도시 파수",
+   "name": "국을 기다리는 사람",
    "after": "q_m10c",
    "wild": 1
   },
   {
    "m": "npc",
    "at": [
-    925.4,
-    325.6
+    969.2,
+    295.4
    ],
-   "body": "npc_m2",
-   "anim": "idle",
-   "face": 150.7,
+   "body": "npc_m3",
+   "anim": "fold_arms",
+   "face": -153.4,
    "h": 1.8,
    "phase": 0.95,
-   "routine": [
-    "look_around"
-   ],
-   "hold": "spear",
    "tint": [
     0.48,
     0.44,
     0.4
    ],
-   "name": "도시 파수",
+   "name": "국을 기다리는 사람",
    "until": "m10c_ask",
    "wild": 1
   },
   {
    "m": "npc",
    "at": [
-    925.4,
-    325.6
+    969.2,
+    295.4
    ],
-   "body": "npc_m2",
-   "anim": "idle",
-   "face": 150.7,
+   "body": "npc_m3",
+   "anim": "fold_arms",
+   "face": -153.4,
    "h": 1.8,
    "phase": 0.95,
-   "routine": [
-    "look_around"
-   ],
-   "hold": "spear",
    "tint": [
     0.48,
     0.44,
     0.4
    ],
-   "name": "도시 파수",
+   "name": "국을 기다리는 사람",
    "after": "q_m10c",
    "wild": 1
   },
   {
    "m": "npc",
    "at": [
-    1003.0,
-    296.0
+    970.4,
+    295.6
    ],
-   "body": "npc_m3",
-   "anim": "idle",
-   "face": 0.0,
+   "body": "npc_elder",
+   "anim": "tired",
+   "face": -153.4,
    "h": 1.8,
    "phase": 1.32,
+   "tint": [
+    0.5,
+    0.47,
+    0.43
+   ],
+   "name": "국을 기다리는 사람",
+   "until": "m10c_ask",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    970.4,
+    295.6
+   ],
+   "body": "npc_elder",
+   "anim": "tired",
+   "face": -153.4,
+   "h": 1.8,
+   "phase": 1.32,
+   "tint": [
+    0.5,
+    0.47,
+    0.43
+   ],
+   "name": "국을 기다리는 사람",
+   "after": "q_m10c",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    971.7,
+    296.3
+   ],
+   "body": "npc_f3",
+   "anim": "idle",
+   "face": -153.4,
+   "h": 1.8,
+   "phase": 1.69,
+   "tint": [
+    0.46,
+    0.47,
+    0.49
+   ],
+   "name": "국을 기다리는 사람",
+   "until": "m10c_ask",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    971.7,
+    296.3
+   ],
+   "body": "npc_f3",
+   "anim": "idle",
+   "face": -153.4,
+   "h": 1.8,
+   "phase": 1.69,
+   "tint": [
+    0.46,
+    0.47,
+    0.49
+   ],
+   "name": "국을 기다리는 사람",
+   "after": "q_m10c",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    972.9,
+    297.2
+   ],
+   "body": "npc_child_f",
+   "anim": "look_around",
+   "face": -153.4,
+   "h": 1.8,
+   "phase": 2.06,
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "국을 기다리는 사람",
+   "until": "m10c_ask",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    972.9,
+    297.2
+   ],
+   "body": "npc_child_f",
+   "anim": "look_around",
+   "face": -153.4,
+   "h": 1.8,
+   "phase": 2.06,
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "국을 기다리는 사람",
+   "after": "q_m10c",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    974.1,
+    297.5
+   ],
+   "body": "npc_m",
+   "anim": "idle",
+   "face": -153.4,
+   "h": 1.8,
+   "phase": 2.43,
+   "tint": [
+    0.44,
+    0.43,
+    0.42
+   ],
+   "name": "국을 기다리는 사람",
+   "until": "m10c_ask",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    974.1,
+    297.5
+   ],
+   "body": "npc_m",
+   "anim": "idle",
+   "face": -153.4,
+   "h": 1.8,
+   "phase": 2.43,
+   "tint": [
+    0.44,
+    0.43,
+    0.42
+   ],
+   "name": "국을 기다리는 사람",
+   "after": "q_m10c",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    975.3,
+    298.1
+   ],
+   "body": "npc_hood",
+   "anim": "tired",
+   "face": -153.4,
+   "h": 1.8,
+   "phase": 2.8,
+   "tint": [
+    0.52,
+    0.5,
+    0.46
+   ],
+   "name": "국을 기다리는 사람",
+   "until": "m10c_ask",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    975.3,
+    298.1
+   ],
+   "body": "npc_hood",
+   "anim": "tired",
+   "face": -153.4,
+   "h": 1.8,
+   "phase": 2.8,
+   "tint": [
+    0.52,
+    0.5,
+    0.46
+   ],
+   "name": "국을 기다리는 사람",
+   "after": "q_m10c",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    976.5,
+    299.1
+   ],
+   "body": "npc_f4",
+   "anim": "fold_arms",
+   "face": -153.4,
+   "h": 1.8,
+   "phase": 0.17,
+   "tint": [
+    0.48,
+    0.44,
+    0.4
+   ],
+   "name": "국을 기다리는 사람",
+   "until": "m10c_ask",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    976.5,
+    299.1
+   ],
+   "body": "npc_f4",
+   "anim": "fold_arms",
+   "face": -153.4,
+   "h": 1.8,
+   "phase": 0.17,
+   "tint": [
+    0.48,
+    0.44,
+    0.4
+   ],
+   "name": "국을 기다리는 사람",
+   "after": "q_m10c",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    977.8,
+    299.4
+   ],
+   "body": "npc_m4",
+   "anim": "look_around",
+   "face": -153.4,
+   "h": 1.8,
+   "phase": 0.54,
+   "tint": [
+    0.5,
+    0.47,
+    0.43
+   ],
+   "name": "국을 기다리는 사람",
+   "until": "m10c_ask",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    977.8,
+    299.4
+   ],
+   "body": "npc_m4",
+   "anim": "look_around",
+   "face": -153.4,
+   "h": 1.8,
+   "phase": 0.54,
+   "tint": [
+    0.5,
+    0.47,
+    0.43
+   ],
+   "name": "국을 기다리는 사람",
+   "after": "q_m10c",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    973.0,
+    309.6
+   ],
+   "body": "npc_m4",
+   "anim": "talk",
+   "face": 135.0,
+   "h": 1.8,
+   "phase": 0.91,
+   "tint": [
+    0.46,
+    0.47,
+    0.49
+   ],
+   "name": "잔광 도시 사람",
+   "until": "m10c_ask",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    973.0,
+    309.6
+   ],
+   "body": "npc_m4",
+   "anim": "talk",
+   "face": 135.0,
+   "h": 1.8,
+   "phase": 0.91,
+   "tint": [
+    0.46,
+    0.47,
+    0.49
+   ],
+   "name": "잔광 도시 사람",
+   "after": "q_m10c",
+   "wild": 1,
+   "lines": [
+    "숨이 차서 좀 앉아야겠어."
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    971.4,
+    311.2
+   ],
+   "body": "npc_f2",
+   "anim": "fold_arms",
+   "face": -41.2,
+   "h": 1.8,
+   "phase": 1.28,
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "잔광 도시 사람",
+   "until": "m10c_ask",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    971.4,
+    311.2
+   ],
+   "body": "npc_f2",
+   "anim": "fold_arms",
+   "face": -41.2,
+   "h": 1.8,
+   "phase": 1.28,
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "잔광 도시 사람",
+   "after": "q_m10c",
+   "wild": 1,
+   "lines": [
+    "저게 밤이라는 거구나."
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    950.6,
+    309.0
+   ],
+   "body": "npc_f",
+   "anim": "talk",
+   "face": 45.0,
+   "h": 1.8,
+   "phase": 1.65,
+   "tint": [
+    0.44,
+    0.43,
+    0.42
+   ],
+   "name": "잔광 도시 사람",
+   "until": "m10c_ask",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    950.6,
+    309.0
+   ],
+   "body": "npc_f",
+   "anim": "talk",
+   "face": 45.0,
+   "h": 1.8,
+   "phase": 1.65,
+   "tint": [
+    0.44,
+    0.43,
+    0.42
+   ],
+   "name": "잔광 도시 사람",
+   "after": "q_m10c",
+   "wild": 1,
+   "lines": [
+    "두고 온 사람이 있는데."
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    952.6,
+    309.7
+   ],
+   "body": "npc_m",
+   "anim": "idle",
+   "face": -159.4,
+   "h": 1.8,
+   "phase": 2.02,
+   "tint": [
+    0.52,
+    0.5,
+    0.46
+   ],
+   "name": "잔광 도시 사람",
+   "until": "m10c_ask",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    952.6,
+    309.7
+   ],
+   "body": "npc_m",
+   "anim": "idle",
+   "face": -159.4,
+   "h": 1.8,
+   "phase": 2.02,
+   "tint": [
+    0.52,
+    0.5,
+    0.46
+   ],
+   "name": "잔광 도시 사람",
+   "after": "q_m10c",
+   "wild": 1,
+   "lines": [
+    "짐을 다 못 가져왔네."
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    951.0,
+    311.2
+   ],
+   "body": "npc_f4",
+   "anim": "look_around",
+   "face": -69.4,
+   "h": 1.8,
+   "phase": 2.39,
+   "tint": [
+    0.48,
+    0.44,
+    0.4
+   ],
+   "name": "잔광 도시 사람",
+   "until": "m10c_ask",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    951.0,
+    311.2
+   ],
+   "body": "npc_f4",
+   "anim": "look_around",
+   "face": -69.4,
+   "h": 1.8,
+   "phase": 2.39,
+   "tint": [
+    0.48,
+    0.44,
+    0.4
+   ],
+   "name": "잔광 도시 사람",
+   "after": "q_m10c",
+   "wild": 1,
+   "lines": [
+    "숨이 차서 좀 앉아야겠어."
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    919.07,
+    306.07
+   ],
+   "body": "npc_m3",
+   "anim": "idle",
+   "face": 147.5,
+   "h": 1.8,
+   "phase": 2.76,
    "routine": [
     "look_around"
    ],
@@ -34637,14 +35167,14 @@
   {
    "m": "npc",
    "at": [
-    1003.0,
-    296.0
+    919.07,
+    306.07
    ],
    "body": "npc_m3",
    "anim": "idle",
-   "face": 0.0,
+   "face": 147.5,
    "h": 1.8,
-   "phase": 1.32,
+   "phase": 2.76,
    "routine": [
     "look_around"
    ],
@@ -34661,14 +35191,14 @@
   {
    "m": "npc",
    "at": [
-    958.0,
-    344.0
+    925.4,
+    325.6
    ],
    "body": "npc_m2",
    "anim": "idle",
-   "face": 99.5,
+   "face": 150.7,
    "h": 1.8,
-   "phase": 1.69,
+   "phase": 0.13,
    "routine": [
     "look_around"
    ],
@@ -34685,14 +35215,14 @@
   {
    "m": "npc",
    "at": [
-    958.0,
-    344.0
+    925.4,
+    325.6
    ],
    "body": "npc_m2",
    "anim": "idle",
-   "face": 99.5,
+   "face": 150.7,
    "h": 1.8,
-   "phase": 1.69,
+   "phase": 0.13,
    "routine": [
     "look_around"
    ],
@@ -34701,6 +35231,102 @@
     0.46,
     0.47,
     0.49
+   ],
+   "name": "도시 파수",
+   "after": "q_m10c",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    1003.0,
+    296.0
+   ],
+   "body": "npc_m3",
+   "anim": "idle",
+   "face": 0.0,
+   "h": 1.8,
+   "phase": 0.5,
+   "routine": [
+    "look_around"
+   ],
+   "hold": "spear",
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "도시 파수",
+   "until": "m10c_ask",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    1003.0,
+    296.0
+   ],
+   "body": "npc_m3",
+   "anim": "idle",
+   "face": 0.0,
+   "h": 1.8,
+   "phase": 0.5,
+   "routine": [
+    "look_around"
+   ],
+   "hold": "spear",
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "도시 파수",
+   "after": "q_m10c",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    958.0,
+    344.0
+   ],
+   "body": "npc_m2",
+   "anim": "idle",
+   "face": 99.5,
+   "h": 1.8,
+   "phase": 0.87,
+   "routine": [
+    "look_around"
+   ],
+   "hold": "spear",
+   "tint": [
+    0.44,
+    0.43,
+    0.42
+   ],
+   "name": "도시 파수",
+   "until": "m10c_ask",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    958.0,
+    344.0
+   ],
+   "body": "npc_m2",
+   "anim": "idle",
+   "face": 99.5,
+   "h": 1.8,
+   "phase": 0.87,
+   "routine": [
+    "look_around"
+   ],
+   "hold": "spear",
+   "tint": [
+    0.44,
+    0.43,
+    0.42
    ],
    "name": "도시 파수",
    "after": "q_m10c",
@@ -34905,102 +35531,6 @@
    ]
   },
   {
-   "m": "flagstones",
-   "at": [
-    957,
-    297
-   ],
-   "yaw": 10
-  },
-  {
-   "m": "flagstones",
-   "at": [
-    961,
-    301
-   ],
-   "yaw": 70
-  },
-  {
-   "m": "flagstones",
-   "at": [
-    954,
-    301
-   ],
-   "yaw": 130
-  },
-  {
-   "m": "flagstones",
-   "at": [
-    962,
-    295
-   ],
-   "yaw": 200
-  },
-  {
-   "m": "flagstones",
-   "at": [
-    949,
-    299
-   ],
-   "yaw": 40
-  },
-  {
-   "m": "flagstones",
-   "at": [
-    958,
-    288
-   ],
-   "yaw": 95
-  },
-  {
-   "m": "flagstones",
-   "at": [
-    966,
-    305
-   ],
-   "yaw": 25
-  },
-  {
-   "m": "flagstones",
-   "at": [
-    966,
-    299
-   ],
-   "yaw": 160
-  },
-  {
-   "m": "flagstones",
-   "at": [
-    956,
-    306
-   ],
-   "yaw": 80
-  },
-  {
-   "m": "flagstones",
-   "at": [
-    944,
-    292
-   ],
-   "yaw": 15
-  },
-  {
-   "m": "flagstones",
-   "at": [
-    951,
-    281
-   ],
-   "yaw": 120
-  },
-  {
-   "m": "flagstones",
-   "at": [
-    970,
-    310
-   ],
-   "yaw": 60
-  },
-  {
    "m": "gl_mushbed",
    "at": [
     942.6,
@@ -35161,26 +35691,6 @@
   {
    "m": "npc",
    "at": [
-    963.7,
-    304.8
-   ],
-   "body": "npc_f3",
-   "anim": "idle",
-   "face": -137.3,
-   "h": 1.8,
-   "phase": 0.0,
-   "tint": [
-    0.55,
-    0.49,
-    0.42
-   ],
-   "name": "돌아온 부모",
-   "after": "m10b_chart&!m10c_ask",
-   "wild": 1
-  },
-  {
-   "m": "npc",
-   "at": [
     964.4,
     301.8
    ],
@@ -35196,26 +35706,6 @@
    ],
    "name": "남겨진 아이",
    "after": "m10a_tell&!m10c_ask",
-   "wild": 1
-  },
-  {
-   "m": "npc",
-   "at": [
-    965.7,
-    303.0
-   ],
-   "body": "npc_m4",
-   "anim": "idle",
-   "face": -137.3,
-   "h": 1.8,
-   "phase": 0.4,
-   "tint": [
-    0.44,
-    0.43,
-    0.42
-   ],
-   "name": "돌아온 부모",
-   "after": "m10b_chart&!m10c_ask",
    "wild": 1
   },
   {
@@ -35239,10 +35729,77 @@
    "wild": 1
   },
   {
+   "m": "kp_pallet",
+   "at": [
+    964.6,
+    305.2
+   ],
+   "yaw": 45,
+   "after": "m10a_tell&!m10c_ask"
+  },
+  {
    "m": "npc",
    "at": [
-    962.3,
-    306.8
+    965.9,
+    306.4
+   ],
+   "body": "npc_f",
+   "anim": "idle",
+   "face": -137.3,
+   "h": 1.8,
+   "phase": 0.8,
+   "tint": [
+    0.52,
+    0.5,
+    0.46
+   ],
+   "name": "돌아온 부모",
+   "after": "m10b_chart&!m10c_ask",
+   "wild": 1
+  },
+  {
+   "m": "traveler_pack",
+   "at": [
+    961.4,
+    307.4
+   ],
+   "yaw": 40,
+   "after": "m10a_tell&!m10c_ask"
+  },
+  {
+   "m": "npc",
+   "at": [
+    962.7,
+    308.6
+   ],
+   "body": "npc_f",
+   "anim": "idle",
+   "face": -137.3,
+   "h": 1.8,
+   "phase": 0.8,
+   "tint": [
+    0.52,
+    0.5,
+    0.46
+   ],
+   "name": "돌아온 부모",
+   "after": "m10b_chart&!m10c_ask",
+   "wild": 1
+  },
+  {
+   "m": "sacks",
+   "at": [
+    966.6,
+    305.4
+   ],
+   "yaw": 100,
+   "after": "m10a_tell&!m10c_ask"
+  },
+  {
+   "m": "npc",
+   "at": [
+    967.9,
+    306.6
    ],
    "body": "npc_f",
    "anim": "idle",
@@ -36054,12 +36611,12 @@
   {
    "m": "npc",
    "at": [
-    993.4,
-    282.4
+    993.2,
+    281.9
    ],
    "body": "npc_child_m",
-   "anim": "l_sg_idle",
-   "face": -107.1,
+   "anim": "crouch",
+   "face": -105.9,
    "h": 1.8,
    "phase": 0.0,
    "tint": [
@@ -36225,6 +36782,67 @@
      "gone": true
     }
    ]
+  },
+  {
+   "m": "gl_hut",
+   "at": [
+    651.13,
+    273.27
+   ],
+   "yaw": 53,
+   "sight": 1
+  },
+  {
+   "m": "gl_streetlamp",
+   "at": [
+    667.11,
+    260.4
+   ],
+   "yaw": 45,
+   "sight": 1,
+   "glow": [
+    1.9,
+    5.0,
+    20.0,
+    "ember",
+    0.5
+   ]
+  },
+  {
+   "m": "gl_ladder",
+   "at": [
+    668.1,
+    257.72
+   ],
+   "yaw": 45,
+   "sight": 1
+  },
+  {
+   "m": "gl_mushbed",
+   "at": [
+    656.22,
+    274.4
+   ],
+   "yaw": 45,
+   "sight": 1
+  },
+  {
+   "m": "gl_shoes",
+   "at": [
+    659.62,
+    276.24
+   ],
+   "yaw": 45,
+   "sight": 1
+  },
+  {
+   "m": "gl_snuffed",
+   "at": [
+    647.38,
+    271.93
+   ],
+   "yaw": 70,
+   "sight": 1
   }
  ],
  "rivers": [],

@@ -196,7 +196,7 @@ def leaning(s):
     s.lamp('k_lamp_slope', (C['k_slope'][0] + 11, C['k_slope'][1] + 10), '기운 골목')
     s.find('k_stele_lean', 'stele', (c[0] + 9, c[1] - 9), '기운 각을 재던 눈금', '기운 각을 재던 눈금', '줄마다 손가락 한 마디. 첫 줄 옆에 「괜찮다」, 백 번째 줄 옆에 「아직 괜찮다」. 그 뒤로는 줄만 있다.', yaw=45, look='stele_ledger')
     R.pack(s, 'k_elite_lean', (4760, 960), 'elite_chest', '정예 무리', look='traveler_pack', cache_name='비탈로 굴러온 짐')
-    R.pack(s, 'k_elite_slope', (4340, 800), 'elite_chest', '정예 무리', look='cart_pile', cache_name='벽에 낀 수레')
+    R.pack(s, 'k_elite_slope', (4329, 791), 'elite_chest', '정예 무리', look='cart_pile', cache_name='벽에 낀 수레')
     R.pack(s, 'k_altar_lean', (4460, 560), 'rune_altar', '룬 제단')
 
 
