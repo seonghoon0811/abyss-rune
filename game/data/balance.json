@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.675",
+  "version": "g1.3.676",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -3863,6 +3863,37 @@
         2.21
       ],
       "wisp": "0c1112"
+    },
+    "ice_lord": {
+      "name": "저수조의 얼음 군주",
+      "role": "보스(얼음 갇힌 저수조)",
+      "radius": 1.0,
+      "height": 4.1,
+      "hp": 310,
+      "speed": 1.1,
+      "run": 4.2,
+      "aggro": 20,
+      "leash": 60,
+      "reach": 3.2,
+      "arc": 120,
+      "windup": 0.8,
+      "recover": 1.0,
+      "cd": 1.8,
+      "dmg": 22,
+      "exp": 0,
+      "scale": 2.25,
+      "poise": true,
+      "body": "foe_ice_lord",
+      "boss_body": true,
+      "no_crown": true,
+      "crystals": false,
+      "anim": "human",
+      "atk": [
+        "il_press",
+        1.1,
+        3.2
+      ],
+      "wisp": "1a2226"
     }
   },
   "recall": {
@@ -20232,6 +20263,1185 @@
             0
           ]
         ]
+      },
+      "il_press": {
+        "name": "손바닥으로 누르기",
+        "time": 3.2,
+        "range": [
+          0,
+          7
+        ],
+        "weight": 3,
+        "cd": 5,
+        "turn": 2.8,
+        "strikes": [
+          {
+            "t": 1.1,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 2.9,
+            "at": 3.2,
+            "dmg": 1.2,
+            "fx": "ice"
+          },
+          {
+            "t": 2.1,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 3.4,
+            "at": 3.4,
+            "dmg": 1.2,
+            "fx": "ice",
+            "linger": 3.6,
+            "slow": 0.25,
+            "tick": 0.9
+          },
+          {
+            "t": 2.6,
+            "lead": 0.95,
+            "shape": "ring",
+            "r0": 3.4,
+            "r": 6.2,
+            "at": 0,
+            "dmg": 0.8,
+            "fx": "ice",
+            "on": "prev"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "il_press",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "il_press",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "il_rub": {
+        "name": "금 문지르기",
+        "time": 3.1,
+        "range": [
+          0,
+          7
+        ],
+        "weight": 3,
+        "cd": 6,
+        "turn": 2.4,
+        "strikes": [
+          {
+            "t": 1.2,
+            "lead": 0.95,
+            "shape": "cone",
+            "length": 6.6,
+            "angle": 140,
+            "dmg": 1.0,
+            "fx": "ice_wipe",
+            "ang": 0
+          },
+          {
+            "t": 2.02,
+            "lead": 0.8,
+            "shape": "cone",
+            "length": 6.6,
+            "angle": 140,
+            "dmg": 1.0,
+            "fx": "ice_wipe",
+            "linger": 3.6,
+            "slow": 0.25,
+            "tick": 0.9
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "il_rub",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "il_rub",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "il_stitch": {
+        "name": "고드름 꿰매기",
+        "time": 3.3,
+        "range": [
+          0,
+          15
+        ],
+        "weight": 3,
+        "cd": 8,
+        "turn": 2.4,
+        "hold": true,
+        "strikes": [
+          {
+            "t": 1.35,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 1.5,
+            "at": 2.6,
+            "dmg": 0.9,
+            "fx": "ice",
+            "toss": {
+              "mesh": "il_spike",
+              "how": "rise",
+              "size": 1.42,
+              "y": 0.0,
+              "hold": 1.1
+            }
+          },
+          {
+            "t": 1.55,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 1.5,
+            "at": 4.5,
+            "dmg": 0.9,
+            "fx": "ice",
+            "toss": {
+              "mesh": "il_spike",
+              "how": "rise",
+              "size": 1.42,
+              "y": 0.0,
+              "hold": 1.1
+            }
+          },
+          {
+            "t": 1.75,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 1.5,
+            "at": 6.4,
+            "dmg": 0.9,
+            "fx": "ice",
+            "toss": {
+              "mesh": "il_spike",
+              "how": "rise",
+              "size": 1.42,
+              "y": 0.0,
+              "hold": 1.1
+            }
+          },
+          {
+            "t": 1.95,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 1.5,
+            "at": 8.299999999999999,
+            "dmg": 0.9,
+            "fx": "ice",
+            "toss": {
+              "mesh": "il_spike",
+              "how": "rise",
+              "size": 1.42,
+              "y": 0.0,
+              "hold": 1.1
+            }
+          },
+          {
+            "t": 2.15,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 1.5,
+            "at": 10.2,
+            "dmg": 0.9,
+            "fx": "ice",
+            "toss": {
+              "mesh": "il_spike",
+              "how": "rise",
+              "size": 1.42,
+              "y": 0.0,
+              "hold": 1.1
+            }
+          },
+          {
+            "t": 2.35,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 1.5,
+            "at": 12.1,
+            "dmg": 0.9,
+            "fx": "ice",
+            "toss": {
+              "mesh": "il_spike",
+              "how": "rise",
+              "size": 1.42,
+              "y": 0.0,
+              "hold": 1.1
+            }
+          },
+          {
+            "t": 2.35,
+            "lead": 1.0,
+            "shape": "circle",
+            "r": 1.4,
+            "at": 3.4,
+            "dmg": 0.8,
+            "fx": "ice",
+            "toss": {
+              "mesh": "il_spike",
+              "how": "rise",
+              "size": 1.33,
+              "y": 0.0,
+              "hold": 1.1
+            },
+            "side": 2.6
+          },
+          {
+            "t": 2.43,
+            "lead": 1.0,
+            "shape": "circle",
+            "r": 1.4,
+            "at": 6.0,
+            "dmg": 0.8,
+            "fx": "ice",
+            "toss": {
+              "mesh": "il_spike",
+              "how": "rise",
+              "size": 1.33,
+              "y": 0.0,
+              "hold": 1.1
+            },
+            "side": -2.6
+          },
+          {
+            "t": 2.51,
+            "lead": 1.0,
+            "shape": "circle",
+            "r": 1.4,
+            "at": 8.6,
+            "dmg": 0.8,
+            "fx": "ice",
+            "toss": {
+              "mesh": "il_spike",
+              "how": "rise",
+              "size": 1.33,
+              "y": 0.0,
+              "hold": 1.1
+            },
+            "side": 2.8
+          },
+          {
+            "t": 2.59,
+            "lead": 1.0,
+            "shape": "circle",
+            "r": 1.4,
+            "at": 11.200000000000001,
+            "dmg": 0.8,
+            "fx": "ice",
+            "toss": {
+              "mesh": "il_spike",
+              "how": "rise",
+              "size": 1.33,
+              "y": 0.0,
+              "hold": 1.1
+            },
+            "side": -2.8
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "il_stitch",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "il_stitch",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "il_pound": {
+        "name": "다져 붙이기",
+        "time": 3.4,
+        "range": [
+          0,
+          8
+        ],
+        "weight": 3,
+        "cd": 5,
+        "turn": 3.6,
+        "lunges": [
+          [
+            0.8,
+            0.95,
+            1.6
+          ],
+          [
+            1.4,
+            1.55,
+            1.6
+          ],
+          [
+            2.2,
+            2.35,
+            1.4
+          ]
+        ],
+        "strikes": [
+          {
+            "t": 0.95,
+            "lead": 0.8,
+            "shape": "circle",
+            "r": 2.1,
+            "at": 3.0,
+            "dmg": 0.9,
+            "fx": "ice",
+            "side": 0.7
+          },
+          {
+            "t": 1.55,
+            "lead": 0.8,
+            "shape": "circle",
+            "r": 2.1,
+            "at": 3.0,
+            "dmg": 0.9,
+            "fx": "ice",
+            "side": -0.7,
+            "aim": "player"
+          },
+          {
+            "t": 2.35,
+            "lead": 1.0,
+            "shape": "circle",
+            "r": 3.3,
+            "at": 3.3,
+            "dmg": 1.3,
+            "fx": "ice",
+            "aim": "player"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "il_pound",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "il_pound",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "il_breath": {
+        "name": "입김으로 얼리기",
+        "time": 3.2,
+        "range": [
+          0,
+          9
+        ],
+        "weight": 3,
+        "cd": 9,
+        "turn": 2.0,
+        "hold": true,
+        "strikes": [
+          {
+            "t": 1.3,
+            "lead": 0.95,
+            "shape": "cone",
+            "length": 8.0,
+            "angle": 44,
+            "dmg": 0.9,
+            "fx": "ice_wipe",
+            "ang": -42,
+            "linger": 3.6,
+            "slow": 0.25,
+            "tick": 0.9
+          },
+          {
+            "t": 1.75,
+            "lead": 0.95,
+            "shape": "cone",
+            "length": 8.0,
+            "angle": 44,
+            "dmg": 0.9,
+            "fx": "ice_wipe",
+            "ang": 0,
+            "linger": 3.6,
+            "slow": 0.25,
+            "tick": 0.9
+          },
+          {
+            "t": 2.2,
+            "lead": 0.95,
+            "shape": "cone",
+            "length": 8.0,
+            "angle": 44,
+            "dmg": 0.9,
+            "fx": "ice_wipe",
+            "ang": 42,
+            "linger": 3.6,
+            "slow": 0.25,
+            "tick": 0.9
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "il_breath",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "il_breath",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "il_rip": {
+        "name": "상한 판 던지기",
+        "time": 3.3,
+        "range": [
+          2.5,
+          18
+        ],
+        "weight": 3,
+        "cd": 9,
+        "turn": 2.6,
+        "strikes": [
+          {
+            "t": 2.25,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 3.0,
+            "at": 0,
+            "dmg": 1.2,
+            "fx": "ice",
+            "on": "player",
+            "toss": {
+              "mesh": "il_chunk",
+              "how": "arc",
+              "size": 2.2,
+              "lift": 4.6,
+              "out": 1.8,
+              "hold": 0.1
+            }
+          },
+          {
+            "t": 2.85,
+            "lead": 1.0,
+            "shape": "circle",
+            "r": 1.3,
+            "at": 3.2,
+            "dmg": 0.8,
+            "fx": "ice",
+            "toss": {
+              "mesh": "il_spike",
+              "how": "rise",
+              "size": 1.23,
+              "y": 0.0,
+              "hold": 1.1
+            },
+            "on": "prev",
+            "ang": 20
+          },
+          {
+            "t": 2.9,
+            "lead": 1.0,
+            "shape": "circle",
+            "r": 1.3,
+            "at": 3.2,
+            "dmg": 0.8,
+            "fx": "ice",
+            "toss": {
+              "mesh": "il_spike",
+              "how": "rise",
+              "size": 1.23,
+              "y": 0.0,
+              "hold": 1.1
+            },
+            "on": "prev",
+            "ang": 110
+          },
+          {
+            "t": 2.95,
+            "lead": 1.0,
+            "shape": "circle",
+            "r": 1.3,
+            "at": 3.2,
+            "dmg": 0.8,
+            "fx": "ice",
+            "toss": {
+              "mesh": "il_spike",
+              "how": "rise",
+              "size": 1.23,
+              "y": 0.0,
+              "hold": 1.1
+            },
+            "on": "prev",
+            "ang": 200
+          },
+          {
+            "t": 3.0,
+            "lead": 1.0,
+            "shape": "circle",
+            "r": 1.3,
+            "at": 3.2,
+            "dmg": 0.8,
+            "fx": "ice",
+            "toss": {
+              "mesh": "il_spike",
+              "how": "rise",
+              "size": 1.23,
+              "y": 0.0,
+              "hold": 1.1
+            },
+            "on": "prev",
+            "ang": 290
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "il_rip",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "il_rip",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "il_crawl": {
+        "name": "네 발로 달려들기",
+        "time": 3.7,
+        "range": [
+          0,
+          20
+        ],
+        "weight": 3,
+        "cd": 8,
+        "turn": 5.0,
+        "lunges": [
+          [
+            0.95,
+            1.15,
+            4.6
+          ],
+          [
+            1.75,
+            1.95,
+            4.6
+          ],
+          [
+            2.5,
+            2.75,
+            4.8
+          ]
+        ],
+        "strikes": [
+          {
+            "t": 1.15,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 2.7,
+            "at": 2.4,
+            "dmg": 1.0,
+            "fx": "ice"
+          },
+          {
+            "t": 1.95,
+            "lead": 0.85,
+            "shape": "circle",
+            "r": 2.7,
+            "at": 2.4,
+            "dmg": 1.0,
+            "fx": "ice",
+            "aim": "player"
+          },
+          {
+            "t": 2.75,
+            "lead": 1.0,
+            "shape": "circle",
+            "r": 3.5,
+            "at": 2.6,
+            "dmg": 1.3,
+            "fx": "ice",
+            "aim": "player"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "il_crawl",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "il_crawl",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "il_drip": {
+        "name": "천장 울리기",
+        "time": 3.2,
+        "range": [
+          0,
+          18
+        ],
+        "weight": 3,
+        "cd": 10,
+        "turn": 2.0,
+        "strikes": [
+          {
+            "t": 1.05,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 3.0,
+            "at": 1.0,
+            "dmg": 1.0,
+            "fx": "ice"
+          },
+          {
+            "t": 1.95,
+            "lead": 1.05,
+            "shape": "circle",
+            "r": 1.6,
+            "at": 0,
+            "dmg": 0.9,
+            "fx": "ice",
+            "on": "player",
+            "side": 0,
+            "toss": {
+              "mesh": "il_chunk",
+              "how": "drop",
+              "size": 1.5,
+              "hold": 0.5
+            }
+          },
+          {
+            "t": 2.1,
+            "lead": 1.05,
+            "shape": "circle",
+            "r": 1.6,
+            "at": 1.2,
+            "dmg": 0.9,
+            "fx": "ice",
+            "on": "player",
+            "side": 3.3,
+            "toss": {
+              "mesh": "il_chunk",
+              "how": "drop",
+              "size": 1.5,
+              "hold": 0.5
+            }
+          },
+          {
+            "t": 2.25,
+            "lead": 1.05,
+            "shape": "circle",
+            "r": 1.6,
+            "at": 1.2,
+            "dmg": 0.9,
+            "fx": "ice",
+            "on": "player",
+            "side": -3.3,
+            "toss": {
+              "mesh": "il_chunk",
+              "how": "drop",
+              "size": 1.5,
+              "hold": 0.5
+            }
+          },
+          {
+            "t": 2.4,
+            "lead": 1.05,
+            "shape": "circle",
+            "r": 1.6,
+            "at": -3.2,
+            "dmg": 0.9,
+            "fx": "ice",
+            "on": "player",
+            "side": 2.0,
+            "toss": {
+              "mesh": "il_chunk",
+              "how": "drop",
+              "size": 1.5,
+              "hold": 0.5
+            }
+          },
+          {
+            "t": 2.55,
+            "lead": 1.05,
+            "shape": "circle",
+            "r": 1.6,
+            "at": -3.2,
+            "dmg": 0.9,
+            "fx": "ice",
+            "on": "player",
+            "side": -2.0,
+            "toss": {
+              "mesh": "il_chunk",
+              "how": "drop",
+              "size": 1.5,
+              "hold": 0.5
+            }
+          },
+          {
+            "t": 2.7,
+            "lead": 1.05,
+            "shape": "circle",
+            "r": 1.6,
+            "at": 4.2,
+            "dmg": 0.9,
+            "fx": "ice",
+            "on": "player",
+            "side": 0,
+            "toss": {
+              "mesh": "il_chunk",
+              "how": "drop",
+              "size": 1.5,
+              "hold": 0.5
+            }
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "il_drip",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "il_drip",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "il_pry": {
+        "name": "금 벌리기",
+        "time": 3.5,
+        "range": [
+          0,
+          14
+        ],
+        "weight": 3,
+        "cd": 9,
+        "turn": 1.8,
+        "hold": true,
+        "phase": 2,
+        "strikes": [
+          {
+            "t": 1.4,
+            "lead": 1.1,
+            "shape": "line",
+            "length": 12,
+            "width": 2.0,
+            "dmg": 1.0,
+            "fx": "ice",
+            "ang": 45
+          },
+          {
+            "t": 1.4,
+            "lead": 1.1,
+            "shape": "line",
+            "length": 12,
+            "width": 2.0,
+            "dmg": 1.0,
+            "fx": "ice",
+            "ang": 135
+          },
+          {
+            "t": 1.4,
+            "lead": 1.1,
+            "shape": "line",
+            "length": 12,
+            "width": 2.0,
+            "dmg": 1.0,
+            "fx": "ice",
+            "ang": 225
+          },
+          {
+            "t": 1.4,
+            "lead": 1.1,
+            "shape": "line",
+            "length": 12,
+            "width": 2.0,
+            "dmg": 1.0,
+            "fx": "ice",
+            "ang": 315
+          },
+          {
+            "t": 2.35,
+            "lead": 1.0,
+            "shape": "line",
+            "length": 12,
+            "width": 2.0,
+            "dmg": 1.0,
+            "fx": "ice",
+            "ang": 0
+          },
+          {
+            "t": 2.35,
+            "lead": 1.0,
+            "shape": "line",
+            "length": 12,
+            "width": 2.0,
+            "dmg": 1.0,
+            "fx": "ice",
+            "ang": 90
+          },
+          {
+            "t": 2.35,
+            "lead": 1.0,
+            "shape": "line",
+            "length": 12,
+            "width": 2.0,
+            "dmg": 1.0,
+            "fx": "ice",
+            "ang": 180
+          },
+          {
+            "t": 2.35,
+            "lead": 1.0,
+            "shape": "line",
+            "length": 12,
+            "width": 2.0,
+            "dmg": 1.0,
+            "fx": "ice",
+            "ang": 270
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "il_pry",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "il_pry",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "il_halves": {
+        "name": "둘로 갈린 얼음",
+        "time": 4.5,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 1,
+        "cd": 24,
+        "turn": 1.0,
+        "hold": true,
+        "phase": 2,
+        "strikes": [
+          {
+            "t": 1.3,
+            "lead": 1.05,
+            "shape": "line",
+            "length": 13,
+            "width": 2.4,
+            "dmg": 1.1,
+            "fx": "ice",
+            "ang": 0
+          },
+          {
+            "t": 1.3,
+            "lead": 1.05,
+            "shape": "line",
+            "length": 13,
+            "width": 2.4,
+            "dmg": 1.1,
+            "fx": "ice",
+            "ang": 180
+          },
+          {
+            "t": 2.2,
+            "lead": 1.25,
+            "shape": "cone",
+            "length": 13,
+            "angle": 172,
+            "dmg": 1.1,
+            "fx": "ice",
+            "ang": -90
+          },
+          {
+            "t": 3.35,
+            "lead": 1.2,
+            "shape": "cone",
+            "length": 13,
+            "angle": 172,
+            "dmg": 1.1,
+            "fx": "ice",
+            "ang": 90
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "il_halves",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "il_halves",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "il_rim": {
+        "name": "테두리 얼리기",
+        "time": 4.0,
+        "range": [
+          0,
+          18
+        ],
+        "weight": 3,
+        "cd": 14,
+        "turn": 1.0,
+        "hold": true,
+        "phase": 2,
+        "strikes": [
+          {
+            "t": 2.0,
+            "lead": 1.4,
+            "shape": "ring",
+            "r0": 5.6,
+            "r": 13.0,
+            "at": 0,
+            "dmg": 1.1,
+            "fx": "ice"
+          },
+          {
+            "t": 3.0,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 4.4,
+            "at": 0,
+            "dmg": 1.2,
+            "fx": "ice"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "il_rim",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "il_rim",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "il_seal": {
+        "name": "온몸으로 봉하기",
+        "time": 5.0,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 1,
+        "cd": 26,
+        "turn": 1.0,
+        "hold": true,
+        "phase": 3,
+        "hub": true,
+        "strikes": [
+          {
+            "t": 2.2,
+            "lead": 1.3,
+            "shape": "line",
+            "length": 13,
+            "width": 2.0,
+            "dmg": 1.0,
+            "fx": "ice",
+            "hub": true,
+            "deg": 0
+          },
+          {
+            "t": 2.2,
+            "lead": 1.3,
+            "shape": "line",
+            "length": 13,
+            "width": 2.0,
+            "dmg": 1.0,
+            "fx": "ice",
+            "hub": true,
+            "deg": 60
+          },
+          {
+            "t": 2.2,
+            "lead": 1.3,
+            "shape": "line",
+            "length": 13,
+            "width": 2.0,
+            "dmg": 1.0,
+            "fx": "ice",
+            "hub": true,
+            "deg": 120
+          },
+          {
+            "t": 2.2,
+            "lead": 1.3,
+            "shape": "line",
+            "length": 13,
+            "width": 2.0,
+            "dmg": 1.0,
+            "fx": "ice",
+            "hub": true,
+            "deg": 180
+          },
+          {
+            "t": 2.2,
+            "lead": 1.3,
+            "shape": "line",
+            "length": 13,
+            "width": 2.0,
+            "dmg": 1.0,
+            "fx": "ice",
+            "hub": true,
+            "deg": 240
+          },
+          {
+            "t": 2.2,
+            "lead": 1.3,
+            "shape": "line",
+            "length": 13,
+            "width": 2.0,
+            "dmg": 1.0,
+            "fx": "ice",
+            "hub": true,
+            "deg": 300
+          },
+          {
+            "t": 3.1,
+            "lead": 1.0,
+            "shape": "ring",
+            "r0": 3.2,
+            "r": 8.0,
+            "at": 0,
+            "dmg": 1.0,
+            "fx": "ice",
+            "hub": true
+          },
+          {
+            "t": 3.9,
+            "lead": 1.0,
+            "shape": "ring",
+            "r0": 8.0,
+            "r": 13.0,
+            "at": 0,
+            "dmg": 1.0,
+            "fx": "ice",
+            "hub": true
+          },
+          {
+            "t": 3.9,
+            "lead": 1.0,
+            "shape": "circle",
+            "r": 3.2,
+            "at": 0,
+            "dmg": 1.0,
+            "fx": "ice",
+            "hub": true
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "il_seal",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "il_seal",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "il_mend": {
+        "name": "금 메우기",
+        "time": 3.4,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 0,
+        "cd": 1,
+        "turn": 0.0,
+        "hold": true,
+        "hub": true,
+        "mend": true,
+        "strikes": [],
+        "anim": [
+          [
+            0,
+            "il_mend",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "il_mend",
+            1.0,
+            0
+          ]
+        ]
       }
     },
     "kits_by_map": {
@@ -20411,6 +21621,21 @@
         "ca_ladle",
         "ca_pour",
         "ca_gather"
+      ],
+      "cistern_01": [
+        "il_press",
+        "il_rub",
+        "il_stitch",
+        "il_pound",
+        "il_breath",
+        "il_rip",
+        "il_crawl",
+        "il_drip",
+        "il_pry",
+        "il_halves",
+        "il_rim",
+        "il_seal",
+        "il_mend"
       ]
     },
     "named_kits": {
@@ -22492,6 +23717,202 @@
             ]
           }
         ]
+      },
+      "ice_lord": {
+        "gap": [
+          0.6,
+          2.0
+        ],
+        "phases": [
+          {
+            "at": 1.0,
+            "name": "금을 메우는 손",
+            "bar": [
+              [
+                [
+                  "il_press",
+                  3
+                ],
+                [
+                  "il_pound",
+                  2
+                ]
+              ],
+              [
+                [
+                  "il_stitch",
+                  2
+                ],
+                [
+                  "il_rub",
+                  2
+                ]
+              ],
+              [
+                [
+                  "il_breath",
+                  2
+                ],
+                [
+                  "il_crawl",
+                  2
+                ]
+              ],
+              [
+                [
+                  "il_pound",
+                  2
+                ],
+                [
+                  "il_press",
+                  1
+                ]
+              ],
+              [
+                [
+                  "il_rip",
+                  2
+                ],
+                [
+                  "il_drip",
+                  2
+                ]
+              ]
+            ]
+          },
+          {
+            "at": 0.6,
+            "name": "둘로 갈린 얼음",
+            "open": "il_halves",
+            "gap": [
+              0.5,
+              1.7
+            ],
+            "tempo": 0.97,
+            "bar": [
+              [
+                [
+                  "il_pry",
+                  2
+                ],
+                [
+                  "il_rub",
+                  1
+                ]
+              ],
+              [
+                [
+                  "il_crawl",
+                  2
+                ],
+                [
+                  "il_press",
+                  2
+                ]
+              ],
+              [
+                [
+                  "il_rim",
+                  2
+                ],
+                [
+                  "il_stitch",
+                  1
+                ]
+              ],
+              [
+                [
+                  "il_rip",
+                  2
+                ],
+                [
+                  "il_pound",
+                  2
+                ]
+              ],
+              [
+                [
+                  "il_breath",
+                  1
+                ],
+                [
+                  "il_drip",
+                  1
+                ],
+                [
+                  "il_halves",
+                  1
+                ]
+              ]
+            ]
+          },
+          {
+            "at": 0.28,
+            "name": "온몸으로 봉하기",
+            "open": "il_seal",
+            "gap": [
+              0.4,
+              1.3
+            ],
+            "tempo": 0.93,
+            "bar": [
+              [
+                [
+                  "il_crawl",
+                  2
+                ],
+                [
+                  "il_pound",
+                  2
+                ]
+              ],
+              [
+                [
+                  "il_pry",
+                  2
+                ],
+                [
+                  "il_stitch",
+                  2
+                ]
+              ],
+              [
+                [
+                  "il_rim",
+                  2
+                ],
+                [
+                  "il_halves",
+                  1
+                ]
+              ],
+              [
+                [
+                  "il_press",
+                  2
+                ],
+                [
+                  "il_rub",
+                  1
+                ]
+              ],
+              [
+                [
+                  "il_drip",
+                  2
+                ],
+                [
+                  "il_seal",
+                  1
+                ],
+                [
+                  "il_breath",
+                  1
+                ]
+              ]
+            ]
+          }
+        ]
       }
     },
     "rules": {
@@ -22744,6 +24165,23 @@
           "tick": 0.6,
           "set": 3.2,
           "cool": 16.0
+        },
+        "say": {}
+      },
+      "ice_lord": {
+        "crack": {
+          "_note": "메우는 손(g1.3.676). 평타가 아닌 내 기술이 한가운데의 금(r)을 때리면 금이 한 칸 벌어지고, 그는 startle초 멈칫한 뒤 달려가 move로 메운다(그동안 hurt배로 맞는다). 그때마다 얼음 바닥(반지름 floor)의 lose만큼이 찬물이 된다(max번까지, 다시 again초). cold·tick = 찬물의 피해(공격력 배)와 초, slow = 걸음이 무거워지는 몫",
+          "floor": 13.0,
+          "r": 1.4,
+          "lose": 0.07,
+          "max": 4,
+          "again": 18.0,
+          "startle": 0.7,
+          "move": "il_mend",
+          "hurt": 1.3,
+          "cold": 0.18,
+          "tick": 0.7,
+          "slow": 0.25
         },
         "say": {}
       }
@@ -24268,6 +25706,120 @@
             "gest": {
               "look": "ca_beg",
               "stare": "ca_feel"
+            }
+          }
+        ]
+      },
+      "ice_lord": {
+        "turn": 2.0,
+        "walk_in": 6.0,
+        "open_at": 3.0,
+        "pend": 6.0,
+        "rouse": 3.4,
+        "rouse_gest": "il_rouse",
+        "gest_t": 1.7,
+        "clips": {
+          "run": "il_run",
+          "fall": "il_fall",
+          "kneel": "il_kneel",
+          "end": "il_end",
+          "startle": "il_reel"
+        },
+        "reel": {
+          "at": 0.05,
+          "win": 2.0,
+          "cd": 10.0,
+          "t": 0.95,
+          "back": 1.1,
+          "gest": "il_reel"
+        },
+        "rest": [
+          [
+            "look",
+            3
+          ],
+          [
+            "stare",
+            3
+          ]
+        ],
+        "phases": [
+          {
+            "loco": "il",
+            "speed": 1.9,
+            "time": [
+              0.6,
+              1.2
+            ],
+            "acts": [
+              [
+                "press",
+                4
+              ],
+              [
+                "circle",
+                3
+              ],
+              [
+                "stare",
+                2
+              ],
+              [
+                "look",
+                2
+              ]
+            ],
+            "gest": {
+              "look": "il_look",
+              "stare": "il_warm"
+            }
+          },
+          {
+            "loco": "il",
+            "speed": 2.2,
+            "time": [
+              0.5,
+              1.0
+            ],
+            "acts": [
+              [
+                "press",
+                4
+              ],
+              [
+                "circle",
+                3
+              ],
+              [
+                "look",
+                1
+              ]
+            ],
+            "gest": {
+              "look": "il_look",
+              "stare": "il_warm"
+            }
+          },
+          {
+            "loco": "il",
+            "speed": 2.5,
+            "time": [
+              0.4,
+              0.9
+            ],
+            "acts": [
+              [
+                "press",
+                5
+              ],
+              [
+                "circle",
+                3
+              ]
+            ],
+            "gest": {
+              "look": "il_look",
+              "stare": "il_warm"
             }
           }
         ]

@@ -38,6 +38,9 @@ const MATTER := {
 	"shadow": [Mode.SHADOW, Color(1.0, 0.42, 0.24), Color(1.0, 0.90, 0.80), Color(0.10, 0.09, 0.09), "chunk", 0.0],
 	"rune": [Mode.RUNE, Color(1.0, 0.72, 0.36), Color(1.0, 0.97, 0.88), Color(0.17, 0.17, 0.18), "", 0.8],
 	"crystal": [Mode.CRYSTAL, Color(0.38, 0.70, 0.90), Color(0.90, 0.97, 1.0), Color(0.16, 0.22, 0.27), "crystal", 0.0],
+	"ice": [Mode.EARTH, Color(1.0, 0.27, 0.15), Color(1.0, 0.86, 0.76), Color(0.34, 0.46, 0.53), "crystal", 0.0],       # 얼음 바닥(g1.3.676): 얼음이 갈라지고 틈으로만 붉은빛
+	"ice_wipe": [Mode.SWEEP, Color(1.0, 0.27, 0.15), Color(1.0, 0.86, 0.76), Color(0.32, 0.43, 0.50), "crystal", 0.0],
+	"frost": [Mode.CRYSTAL, Color(1.0, 0.30, 0.18), Color(0.86, 0.95, 1.0), Color(0.30, 0.42, 0.50), "crystal", 0.0],   # 밟으면 걸음이 무거운 새 얼음
 	"water": [Mode.WET, Color(1.0, 0.27, 0.15), Color(1.0, 0.84, 0.70), Color(0.12, 0.11, 0.10), "", 0.0],
 }
 
@@ -49,6 +52,7 @@ const BY_FX := {
 	"rune_beam": "rune", "rune_cross": "rune", "rune_burst": "rune", "rune_ring": "rune",
 	"void": "void", "maw": "void", "tendril": "void", "gaze": "void", "void_burst": "void", "brood": "void", "void_slash": "void",
 	"crystal": "crystal", "shard": "crystal", "burrow": "crystal", "prison": "crystal", "shatter": "crystal", "splash": "water",
+	"ice": "ice", "ice_wipe": "ice_wipe",
 }
 
 ## 조각: [수/m², 반지름, 높이, 가장자리에 몰림(0~1)]
@@ -125,7 +129,9 @@ func order(owner: int, o: Dictionary, life: float) -> void:
 	if str(o.get("tell", "")) == "body":   # 몸짓으로만 알리는 공격(짐승의 물기·덮치기)
 		return
 	var shape := str(o.get("shape", "circle"))
-	var matter := "water" if o.has("slow") else matter_of(str(o.get("fx", "")))   # 발이 무거운 자리는 물로 보인다
+	var matter := matter_of(str(o.get("fx", "")))
+	if o.has("slow"):   # 발이 무거운 자리는 물로, 얼음 기술이면 서리로 보인다
+		matter = "frost" if matter.begins_with("ice") else "water"
 	if shape == "wall":   # 벽이 지나갈 줄만 — 빈틈은 비워 둔다(= 안전한 길)
 		var side := Vector2(-(o["dir"] as Vector2).y, (o["dir"] as Vector2).x)
 		for seg: Array in wall_parts(o):
@@ -143,6 +149,8 @@ func order(owner: int, o: Dictionary, life: float) -> void:
 		reach = float(o["length"])
 	show_area(owner, Vector3(c.x, 0.0, c.y), o["dir"], shape, reach, float(o.get("r0", 0.0)) if shape == "ring" else 0.0,
 		float(o.get("angle", 360.0)), float(o.get("width", 1.0)), life, float(o.get("linger", 0.0)), matter)
+	if matter == "frost":   # 새로 언 바닥은 얼음으로 읽혀야 한다: 붉은빛은 판정선에 남기고 속은 가라앉힌다
+		(_slots[posmod(_next - 1, POOL)]["mat"] as ShaderMaterial).set_shader_parameter(&"calm", 0.35)
 	if o.has("safe"):     # 켜진 등 곁은 비워 그린다. 목록은 규칙이 고쳐 쓰므로 뛰는 동안에도 따라간다
 		var lit := _slots[posmod(_next - 1, POOL)]
 		lit["safe"] = o["safe"]

@@ -55,6 +55,7 @@ var lord: FortLordView                 ## 얼굴 없는 영주 싸움의 물건(
 var eater: EaterView                   ## 수로의 포식자 싸움의 물건(빛 도관 다섯, g1.3.670)
 var priest: PriestView                 ## 교단 사제장 싸움의 물건(성소의 등 넷과 그림자, g1.3.671)
 var carrier: CarryView                 ## 깨어난 거상 마흔하나 싸움의 물건(부품 셋과 쇳물 도랑, g1.3.673)
+var mender: IceLordView               ## 얼음 군주 싸움의 바닥(얼음과 금, g1.3.676)
 var gulper: LampEaterView              ## 등불을 삼키는 자 싸움의 물건(큰 등 셋과 게운 등, g1.3.672)
 var plinth: RingKeeperView             ## 기단의 수호자 싸움의 물건(고리 셋·바닥 여섯 칸, g1.3.661)
 var colossus: ColossusView             ## 거상 싸움의 물건(다음 할 일 판, g1.3.244)
@@ -733,6 +734,8 @@ func on_events(list: Array[Dictionary]) -> void:
 			gulper.on_event(e)
 		if is_instance_valid(carrier):
 			carrier.on_event(e)
+		if is_instance_valid(mender):
+			mender.on_event(e)
 		if is_instance_valid(rift):
 			rift.on_event(e)
 		if is_instance_valid(predator):
@@ -1170,6 +1173,15 @@ func _on_boss_strike(e: Dictionary) -> void:
 			else:
 				vfx.sparks(at + Vector3(0, 0.15, 0), Vector3.UP, wet, 26, 4.2, 55.0, 0.5, 0.5, 9.0)
 			_shake_req = maxf(_shake_req, 0.12 * near)
+		"ice", "ice_wipe":   # 얼음 바닥: 흙먼지 대신 흰 얼음 조각과 서리 김(자리 모양을 따라)
+			if bool(o.get("lingering", false)):
+				vfx.sparks(at + Vector3(0, 0.1, 0), Vector3.UP, IceLordView.COLD, 6, 1.6, 60.0, 0.3, 0.4, 6.0)
+			else:
+				for p: Vector3 in _strike_spots(o, 10):
+					vfx.sparks(p + Vector3(0, 0.1, 0), Vector3.UP, IceLordView.COLD, 7, 4.6, 42.0, 0.6, 0.5, 11.0)
+					if impact != null:
+						impact.dust(p, 1, 0.3, 1.9, 1.3, 0.5, Vector3.UP, 0.3)
+			_shake_req = maxf(_shake_req, 0.28 * near)
 		"rush":
 			if impact != null:
 				var fwd := Vector3(dir.x, 0, dir.y)
@@ -1182,6 +1194,25 @@ func _on_boss_strike(e: Dictionary) -> void:
 			if impact != null:
 				impact.scuff(at, dir, float(o.get("length", 3.0)) * 0.8)
 			_shake_req = maxf(_shake_req, 0.12 * near)
+
+
+## 공격 자리 안에 고르게 놓은 점들(튀는 조각이 돋는 곳).
+func _strike_spots(o: Dictionary, n: int) -> Array[Vector3]:
+	var c: Vector2 = o["center"]
+	var d: Vector2 = o["dir"]
+	var out: Array[Vector3] = []
+	for i in n:
+		var u := (float(i) + 0.5) / float(n)
+		var p := c
+		match str(o["shape"]):
+			"line":
+				p = c + d * float(o["length"]) * u
+			"cone":
+				p = c + d.rotated(deg_to_rad(float(o["angle"])) * (fposmod(u * 3.0, 1.0) - 0.5)) * float(o["length"]) * lerpf(0.45, 0.95, u)
+			_:
+				p = c + Vector2.RIGHT.rotated(TAU * u * 3.0) * lerpf(float(o.get("r0", 0.0)), float(o["r"]), 0.35 + 0.6 * u)
+		out.append(Vector3(p.x, 0.0, p.y))
+	return out
 
 
 ## 짐승의 물기·덮치기가 닿는 순간(g1.3.232).
@@ -1688,6 +1719,12 @@ func _render_enemies(alpha: float) -> void:
 				carrier = CarryView.new()
 				add_child(carrier)
 				carrier.setup(v, world, vfx)
+			elif e.kind == "ice_lord" and e.rank == "boss":
+				if is_instance_valid(mender):
+					mender.queue_free()
+				mender = IceLordView.new()
+				add_child(mender)
+				mender.setup(v, world, vfx)
 			elif e.kind == "colossus" and e.rank == "boss":
 				if is_instance_valid(colossus):
 					colossus.queue_free()

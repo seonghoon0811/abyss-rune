@@ -4,7 +4,7 @@ extends TestCase
 
 const MAP := "dungeon_01_f2"
 const OWN := {"monastery_01": "lampkeeper", "dungeon_01": "gatekeeper", "dungeon_02": "morc", "dungeon_03": "colossus", "rift_01": "rift_mother", "rift_02": "crystal_predator",
-	"cathedral_04": "cathedral_guardian", "fort_01": "fort_lord", "aqueduct_01": "aque_eater", "shrine_02": "shrine_priest", "glim_02": "lamp_eater", "foundry_01": "colossus_41"}   ## 전용 동작을 다 갖춘 보스
+	"cathedral_04": "cathedral_guardian", "fort_01": "fort_lord", "aqueduct_01": "aque_eater", "shrine_02": "shrine_priest", "glim_02": "lamp_eater", "foundry_01": "colossus_41", "cistern_01": "ice_lord"}   ## 전용 동작을 다 갖춘 보스
 
 
 func _world() -> World:
@@ -648,6 +648,62 @@ func test_colossus_41_holds_parts_and_sets_in_melt() -> void:
 	for k in int(float(c["cool"]) * 30.0) + 5:
 		r._tick_carry(c, 1.0 / 30.0)
 	near(r.pool_wait[1], 0.0, 0.001, "식은 도랑은 다시 찬다")
+
+
+func test_ice_lord_leaves_the_fight_to_mend_the_crack() -> void:
+	var w := World.new(default_data(), 7, "field_01")
+	w.spawn_enabled = false
+	w.auto_on = false
+	var p := w.player
+	p.place(Vector2(88, -72))
+	p.hp_max = 1e6
+	p.hp = 1e6
+	var bb := w.data.section("boss")
+	var e := w.add_enemy("ice_lord", Vector2(88, -76))
+	e.apply_rank("boss", w.data.section("spawn"), "시험")
+	var bc: Dictionary = (bb["boss_cfg"] as Dictionary).duplicate()
+	bc["seq"] = bb["seqs"][e.kind]
+	bc["manner"] = bb["manners"][e.kind]
+	e.set_moves(bb["moves"], bb["kits_by_map"]["cistern_01"], bc)
+	e.wake()
+	e.manner.rouse = 0.0
+	w.step(PlayerCmd.new())
+	w.step(PlayerCmd.new())
+	var r := w.rules
+	r.post_crew(e)
+	var c: Dictionary = r.cfg["crack"]
+	near(r.rim, float(c["floor"]), 0.001, "처음에는 얼음이 온전하다")
+	e.state = Enemy.State.CHASE
+	r.struck(r.hub, 2.0, &"combo")
+	eq(r.crack_n, 0, "평타로는 금이 벌어지지 않는다")
+	r.struck(r.hub + Vector2(8.0, 0.0), 2.0, &"q")
+	eq(r.crack_n, 0, "금에서 먼 곳을 때리면 아무 일도 없다")
+	r.struck(r.hub, 2.0, &"q")
+	eq(r.crack_n, 1, "기술이 금을 때리면 한 칸 벌어진다")
+	check(e.state == Enemy.State.GROGGY and e.daze_why == "startle", "하던 짓을 멈춘다")
+	check(r.rim < float(c["floor"]), "가장자리 얼음이 떨어져 나간다")
+	eq(str(r.lure(e).get("id", "")), str(c["move"]), "차례를 제치고 메우러 간다")
+	var hp := p.hp
+	p.place(r.hub + Vector2((r.rim + float(c["floor"])) * 0.5 + 0.2, 0.0))
+	r._tick_crack(c, 1.0 / 30.0)
+	check(p.hp < hp, "떨어져 나간 자리는 찬물이다")
+	hp = p.hp
+	p.place(r.hub + Vector2(r.rim - 1.0, 0.0))
+	r._cold_t = 0.0
+	r._tick_crack(c, 1.0 / 30.0)
+	near(p.hp, hp, 0.001, "남은 얼음 위는 안전하다")
+	e.move = e._move_def(str(c["move"]))
+	e.state = Enemy.State.MOVE
+	r._tick_crack(c, 1.0 / 30.0)
+	near(e.shell_k, float(c["hurt"]), 0.001, "메우는 동안 등이 비어 더 아프게 맞는다")
+	check(not r.mending and r.lure(e).is_empty(), "메우기를 시작하면 싸움으로 돌아올 수 있다")
+	for n in 9:
+		e.state = Enemy.State.CHASE
+		r.mending = false
+		r._crack_cd = 0.0
+		r.struck(r.hub, 2.0, &"q")
+	eq(r.crack_n, int(c["max"]), "금은 정해진 칸까지만 벌어진다")
+	check(pow(r.rim / float(c["floor"]), 2.0) > 0.7, "디딜 바닥이 열에 일곱은 남는다")
 
 
 func test_lamp_eater_is_lured_by_lit_lamps() -> void:

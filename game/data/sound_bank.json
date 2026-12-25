@@ -1,7 +1,7 @@
 {
   "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
-  "count": 1459,
-  "files": 5528,
+  "count": 1485,
+  "files": 5613,
   "sounds": {
     "amb/bed/abbey": {
       "files": [
@@ -24497,6 +24497,429 @@
       "dist": 40,
       "cat": "boss",
       "desc": "깨어난 거상 쓸어 모으기: 두 팔을 멀리 뻗음 → 바닥을 훑어 모음 → 모은 것을 내리누름"
+    },
+    "enemy/ice_lord/vo_idle": {
+      "files": [
+        "res://assets/audio/enemy/ice_lord/vo_idle/0.ogg",
+        "res://assets/audio/enemy/ice_lord/vo_idle/1.ogg",
+        "res://assets/audio/enemy/ice_lord/vo_idle/2.ogg",
+        "res://assets/audio/enemy/ice_lord/vo_idle/3.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -6,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "저수조의 얼음 군주 — 얼음 덮인 몸의 느린 숨"
+    },
+    "enemy/ice_lord/vo_spot": {
+      "files": [
+        "res://assets/audio/enemy/ice_lord/vo_spot/0.ogg",
+        "res://assets/audio/enemy/ice_lord/vo_spot/1.ogg",
+        "res://assets/audio/enemy/ice_lord/vo_spot/2.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "저수조의 얼음 군주 — 몸에 붙은 얼음을 깨고 일어남"
+    },
+    "enemy/ice_lord/vo_attack": {
+      "files": [
+        "res://assets/audio/enemy/ice_lord/vo_attack/0.ogg",
+        "res://assets/audio/enemy/ice_lord/vo_attack/1.ogg",
+        "res://assets/audio/enemy/ice_lord/vo_attack/2.ogg",
+        "res://assets/audio/enemy/ice_lord/vo_attack/3.ogg",
+        "res://assets/audio/enemy/ice_lord/vo_attack/4.ogg",
+        "res://assets/audio/enemy/ice_lord/vo_attack/5.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "저수조의 얼음 군주 — 짧게 몰아쉬는 숨"
+    },
+    "enemy/ice_lord/vo_hurt": {
+      "files": [
+        "res://assets/audio/enemy/ice_lord/vo_hurt/0.ogg",
+        "res://assets/audio/enemy/ice_lord/vo_hurt/1.ogg",
+        "res://assets/audio/enemy/ice_lord/vo_hurt/2.ogg",
+        "res://assets/audio/enemy/ice_lord/vo_hurt/3.ogg",
+        "res://assets/audio/enemy/ice_lord/vo_hurt/4.ogg",
+        "res://assets/audio/enemy/ice_lord/vo_hurt/5.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -3,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "저수조의 얼음 군주 — 얼음이 떨어져 나가며 숨이 끊김"
+    },
+    "enemy/ice_lord/vo_death": {
+      "files": [
+        "res://assets/audio/enemy/ice_lord/vo_death/0.ogg",
+        "res://assets/audio/enemy/ice_lord/vo_death/1.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "저수조의 얼음 군주 — 금 위에 손을 얹고 얼어붙음, 마지막에 물방울 하나"
+    },
+    "enemy/ice_lord/attack": {
+      "files": [
+        "res://assets/audio/enemy/ice_lord/attack/0.ogg",
+        "res://assets/audio/enemy/ice_lord/attack/1.ogg",
+        "res://assets/audio/enemy/ice_lord/attack/2.ogg",
+        "res://assets/audio/enemy/ice_lord/attack/3.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0.0,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 30.0,
+      "cat": "enemy_act",
+      "desc": "저수조의 얼음 군주 — 언 팔을 휘두름"
+    },
+    "enemy/ice_lord/step": {
+      "files": [
+        "res://assets/audio/enemy/ice_lord/step/0.ogg",
+        "res://assets/audio/enemy/ice_lord/step/1.ogg",
+        "res://assets/audio/enemy/ice_lord/step/2.ogg",
+        "res://assets/audio/enemy/ice_lord/step/3.ogg",
+        "res://assets/audio/enemy/ice_lord/step/4.ogg",
+        "res://assets/audio/enemy/ice_lord/step/5.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 2,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 26,
+      "cat": "foot",
+      "desc": "저수조의 얼음 군주 — 무거운 발이 얼음을 디딤"
+    },
+    "boss/ice_palm": {
+      "files": [
+        "res://assets/audio/boss/ice_palm/0.ogg",
+        "res://assets/audio/boss/ice_palm/1.ogg",
+        "res://assets/audio/boss/ice_palm/2.ogg",
+        "res://assets/audio/boss/ice_palm/3.ogg",
+        "res://assets/audio/boss/ice_palm/4.ogg",
+        "res://assets/audio/boss/ice_palm/5.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "저수조의 얼음 군주 — 큰 손바닥이 얼음을 누름"
+    },
+    "boss/ice_shard": {
+      "files": [
+        "res://assets/audio/boss/ice_shard/0.ogg",
+        "res://assets/audio/boss/ice_shard/1.ogg",
+        "res://assets/audio/boss/ice_shard/2.ogg",
+        "res://assets/audio/boss/ice_shard/3.ogg",
+        "res://assets/audio/boss/ice_shard/4.ogg",
+        "res://assets/audio/boss/ice_shard/5.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "저수조의 얼음 군주 — 고드름이 솟거나 깨짐"
+    },
+    "boss/ice_run": {
+      "files": [
+        "res://assets/audio/boss/ice_run/0.ogg",
+        "res://assets/audio/boss/ice_run/1.ogg",
+        "res://assets/audio/boss/ice_run/2.ogg",
+        "res://assets/audio/boss/ice_run/3.ogg",
+        "res://assets/audio/boss/ice_run/4.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "저수조의 얼음 군주 — 금이 얼음을 타고 달림"
+    },
+    "boss/ice_frost": {
+      "files": [
+        "res://assets/audio/boss/ice_frost/0.ogg",
+        "res://assets/audio/boss/ice_frost/1.ogg",
+        "res://assets/audio/boss/ice_frost/2.ogg",
+        "res://assets/audio/boss/ice_frost/3.ogg",
+        "res://assets/audio/boss/ice_frost/4.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "저수조의 얼음 군주 — 얼음이 번지며 바작거림"
+    },
+    "boss/ice_crack": {
+      "files": [
+        "res://assets/audio/boss/ice_crack/0.ogg",
+        "res://assets/audio/boss/ice_crack/1.ogg",
+        "res://assets/audio/boss/ice_crack/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "저수조의 얼음 군주 — 한가운데 금이 벌어지고 가장자리가 물에 떨어짐"
+    },
+    "boss/ice_mend": {
+      "files": [
+        "res://assets/audio/boss/ice_mend/0.ogg",
+        "res://assets/audio/boss/ice_mend/1.ogg",
+        "res://assets/audio/boss/ice_mend/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "저수조의 얼음 군주 — 손바닥 밑에서 금이 붙음"
+    },
+    "boss/move_il_press": {
+      "files": [
+        "res://assets/audio/boss/move_il_press/0.ogg",
+        "res://assets/audio/boss/move_il_press/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "얼음 군주 손바닥으로 누르기: 두 손을 듦 → 얼음을 누름 → 눌린 자리에서 얼음이 번짐"
+    },
+    "boss/move_il_rub": {
+      "files": [
+        "res://assets/audio/boss/move_il_rub/0.ogg",
+        "res://assets/audio/boss/move_il_rub/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "얼음 군주 금 문지르기: 몸을 낮춤 → 팔로 바닥을 크게 훑음 → 되돌려 훑음"
+    },
+    "boss/move_il_stitch": {
+      "files": [
+        "res://assets/audio/boss/move_il_stitch/0.ogg",
+        "res://assets/audio/boss/move_il_stitch/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "얼음 군주 고드름 꿰매기: 손끝을 얼음에 박음 → 고드름이 한 땀씩 줄지어 솟음"
+    },
+    "boss/move_il_pound": {
+      "files": [
+        "res://assets/audio/boss/move_il_pound/0.ogg",
+        "res://assets/audio/boss/move_il_pound/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "얼음 군주 다져 붙이기: 주먹을 번갈아 내리다짐 → 두 주먹으로 눌러 다짐"
+    },
+    "boss/move_il_breath": {
+      "files": [
+        "res://assets/audio/boss/move_il_breath/0.ogg",
+        "res://assets/audio/boss/move_il_breath/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "얼음 군주 입김으로 얼리기: 깊이 들이쉼 → 세 번 나눠 내쉬어 바닥이 얾"
+    },
+    "boss/move_il_rip": {
+      "files": [
+        "res://assets/audio/boss/move_il_rip/0.ogg",
+        "res://assets/audio/boss/move_il_rip/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "얼음 군주 상한 판 던지기: 얼음판을 뜯어 올림 → 던짐 → 떨어져 조각이 솟음"
+    },
+    "boss/move_il_crawl": {
+      "files": [
+        "res://assets/audio/boss/move_il_crawl/0.ogg",
+        "res://assets/audio/boss/move_il_crawl/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "얼음 군주 네 발로 달려들기: 손을 짚고 엎드림 → 세 번 뛰어 덮침"
+    },
+    "boss/move_il_drip": {
+      "files": [
+        "res://assets/audio/boss/move_il_drip/0.ogg",
+        "res://assets/audio/boss/move_il_drip/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "얼음 군주 천장 울리기: 바닥을 크게 침 → 천장 얼음이 떨어짐"
+    },
+    "boss/move_il_pry": {
+      "files": [
+        "res://assets/audio/boss/move_il_pry/0.ogg",
+        "res://assets/audio/boss/move_il_pry/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "얼음 군주 금 벌리기: 손가락을 금에 넣음 → 벌리자 금이 네 갈래로 달림 → 엇갈려 다시 달림"
+    },
+    "boss/move_il_halves": {
+      "files": [
+        "res://assets/audio/boss/move_il_halves/0.ogg",
+        "res://assets/audio/boss/move_il_halves/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "얼음 군주 둘로 갈린 얼음: 두 주먹으로 가름 → 왼쪽 얼음이 솟음 → 오른쪽 얼음이 솟음"
+    },
+    "boss/move_il_rim": {
+      "files": [
+        "res://assets/audio/boss/move_il_rim/0.ogg",
+        "res://assets/audio/boss/move_il_rim/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "얼음 군주 테두리 얼리기: 팔을 벌려 찬 기운을 모음 → 바깥이 얼어 솟음 → 발밑을 내리침"
+    },
+    "boss/move_il_seal": {
+      "files": [
+        "res://assets/audio/boss/move_il_seal/0.ogg",
+        "res://assets/audio/boss/move_il_seal/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "얼음 군주 온몸으로 봉하기: 금 위에 엎드림 → 여섯 갈래로 금이 달림 → 고리 둘이 안에서 밖으로 솟음"
+    },
+    "boss/move_il_mend": {
+      "files": [
+        "res://assets/audio/boss/move_il_mend/0.ogg",
+        "res://assets/audio/boss/move_il_mend/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "얼음 군주 금 메우기: 무릎 꿇고 금에 두 손을 얹음 → 온 힘으로 누르자 얼음이 붙음"
     }
   }
 }

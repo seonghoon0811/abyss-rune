@@ -365,6 +365,14 @@ static func _net_mesh() -> ArrayMesh:
 
 
 func _meshes(what: String) -> Array[Mesh]:
+	if what in ["il_chunk", "il_spike"]:   # 얼음 군주가 뜯어 던지고 솟게 하는 얼음
+		if not _gk.has(what):
+			var lump := (load("res://assets/env/%s.glb" % what) as PackedScene).instantiate()
+			var one: Array[Mesh] = [(lump.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh.duplicate() as Mesh]
+			one[0].surface_set_material(0, CharacterModel.rime_mat())
+			lump.free()
+			_gk[what] = one
+		return _gk[what]
 	if what in ["le_cage", "cp_ingot", "cp_melt"]:   # 등불을 삼키는 자가 게워 던지는 등 · 깨어난 거상이 던지는 쇳덩이와 쇳물
 		if not _gk.has(what):
 			var got: Array[Mesh] = []

@@ -154,6 +154,12 @@ QUERIES: dict[str, tuple[list[str], int, float, float]] = {
     "carry_hiss": (["steam hiss", "hydraulic", "sizzle water"], 3, 2.0, 60),
     "carry_melt": (["lava"], 1, 10.0, 70),
     "carry_gong": (["foundry"], 1, 10.0, 40),
+    # g1.3.676 저수조의 얼음 군주: 금이 가는 호수 얼음, 부러지는 고드름, 찬물, 물방울, 낮고 느린 숨
+    "rime_crack": (["ice crack", "ice cracking lake"], 6, 5.0, 70),
+    "rime_shard": (["icicle", "ice cubes"], 4, 10.0, 20),
+    "rime_water": (["splash water small"], 2, 2.0, 20),
+    "rime_drip": (["water drip cave"], 2, 30.0, 50),
+    "vo_rime": (["monster breath low"], 3, 4.0, 90),
 }
 
 

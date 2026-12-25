@@ -108,6 +108,14 @@ var pools: Array[Vector2] = []
 var pool_wait: Array[float] = []     ## 다시 찰 때까지 남은 초(0 = 쇳물이 차 있다, INF = 아직 비었다)
 var _part_cd := 0.0
 var _burn_t := 0.0
+## 저수조의 얼음 군주(cfg.crack): 메우는 손. 싸움 자리 한가운데에 금이 있다.
+##  내 기술(평타 말고)이 금을 때리면 금이 한 칸 벌어지고, 그는 하던 짓을 멈추고 달려가 메운다(그동안 hurt배로 맞는다).
+##  그 값으로 바닥 가장자리가 lose만큼 떨어져 나가 찬물이 된다. 밟으면 조금 아프고 걸음이 무겁다.
+var crack_n := 0
+var rim := 0.0                       ## 아직 디딜 수 있는 얼음의 반지름(m)
+var mending := false
+var _crack_cd := 0.0
+var _cold_t := 0.0
 var _w: World
 var _said_phase := 1
 var _done := false
@@ -207,6 +215,8 @@ func post_crew(e: Enemy) -> void:
 		_set_pipes(e, rules["pipes"])
 	if rules.has("shade"):
 		_set_altar(e, rules["shade"], ALTARS, true)
+	if rules.has("crack"):
+		_set_ice(e, rules["crack"])
 	if rules.has("carry"):
 		_set_floor(e, rules["carry"])
 	if rules.has("bait"):
@@ -426,7 +436,7 @@ func _tick_rounds(c: Dictionary, dt: float) -> void:
 
 ## 한가운데로 간다. 돌려줌 = 지금 시작할 기술(빈 사전 = 걸어가는 중).
 func go_hub(e: Enemy, m: Dictionary) -> Dictionary:
-	if not cfg.has("plinth") and not cfg.has("loads"):
+	if not cfg.has("plinth") and not cfg.has("loads") and not cfg.has("crack"):
 		return m
 	if hub == Vector2.INF:
 		hub = e.home
@@ -537,7 +547,9 @@ func _tick_loads(c: Dictionary, dt: float) -> void:
 
 
 ## 주인공의 타격이 이 둘레에 떨어졌다(DeepLaws.struck과 같은 때).
-func struck(center: Vector2, reach: float) -> void:
+func struck(center: Vector2, reach: float, key: StringName = &"") -> void:
+	if cfg.has("crack") and key != &"combo":
+		_hit_crack(cfg["crack"], center, reach)
 	if not cfg.has("loads") or boss == null or not boss.alive or fight_t <= 0.0:
 		return
 	for i in loads.size():
@@ -767,6 +779,8 @@ func _relight_altar(c: Dictionary, dt: float) -> void:
 
 ## 켜진 등이 있으면 차례를 제치고 그리로 간다(Enemy._pick_seq). 빈 사전 = 켜진 등이 없다.
 func lure(e: Enemy) -> Dictionary:
+	if e == boss and mending:   # 금이 벌어졌다: 차례를 제치고 메우러 간다
+		return e._move_def(str(cfg["crack"]["move"]))
 	if e != boss or not cfg.has("bait") or not altar_on.has(true):
 		return {}
 	return e._move_def(str(cfg["bait"]["move"]))
@@ -825,6 +839,47 @@ func _cages(e: Enemy, m: Dictionary) -> Dictionary:
 	(out["strikes"] as Array).sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["t"]) < float(b["t"]))
 	_w.events.push(&"cages_set", {"id": e.id, "spots": spots, "t0": float(c["t0"]) * e.tempo, "each": float(c["each"]) * e.tempo, "t1": float(c["t1"]) * e.tempo, "gap": float(c["gap"]) * e.tempo})
 	return out
+
+
+func _set_ice(e: Enemy, c: Dictionary) -> void:
+	hub = e.home
+	crack_n = 0
+	rim = float(c["floor"])
+	mending = false
+	_crack_cd = 0.0
+	_w.events.push(&"ice_set", {"id": e.id})
+
+
+## 내 기술이 금을 때렸다.
+func _hit_crack(c: Dictionary, center: Vector2, reach: float) -> void:
+	if boss == null or not boss.alive or fight_t <= 0.0 or boss.gone or mending or _crack_cd > 0.0 or crack_n >= int(c["max"]):
+		return
+	if boss.state not in [Enemy.State.MOVE, Enemy.State.CHASE] or center.distance_to(hub) > reach + float(c["r"]):
+		return
+	crack_n += 1
+	rim = float(c["floor"]) * sqrt(1.0 - float(c["lose"]) * crack_n)
+	_crack_cd = float(c["again"])
+	mending = true
+	if boss.state == Enemy.State.MOVE:
+		_w._drop_enemy_pending(boss.id)
+		boss.pass_slot()
+	boss.daze("startle", float(c["startle"]))
+	_w.events.push(&"crack_open", {"id": boss.id, "pos": hub, "n": crack_n, "rim": rim})
+
+
+func _tick_crack(c: Dictionary, dt: float) -> void:
+	_crack_cd = maxf(_crack_cd - dt, 0.0)
+	_cold_t = maxf(_cold_t - dt, 0.0)
+	var at_work := boss.state == Enemy.State.MOVE and str(boss.move.get("id", "")) == str(c["move"])
+	boss.shell_k = float(c["hurt"]) if at_work else 1.0
+	if mending and at_work:
+		mending = false
+		_w.events.push(&"crack_mend", {"id": boss.id, "pos": hub})
+	var pl := _w.player
+	var d := pl.pos.distance_to(hub)
+	if pl.alive and _cold_t <= 0.0 and d > rim + 0.3 and d < float(c["floor"]):
+		_cold_t = float(c["tick"])
+		_w._resolve_order(boss.id, {"shape": "circle", "center": pl.pos, "r": 0.5, "dmg": boss.dmg * float(c["cold"]), "fx": "none", "lingering": true, "slow": float(c["slow"]), "tick": float(c["tick"]), "dir": Vector2.RIGHT, "from": pl.pos})
 
 
 ## 거상의 바닥: 부품 셋과 식은 도랑 넷을 둘러놓는다.
@@ -1119,6 +1174,8 @@ func tick(dt: float) -> void:
 		_tick_bait(cfg["bait"], dt)
 	if cfg.has("carry"):
 		_tick_carry(cfg["carry"], dt)
+	if cfg.has("crack"):
+		_tick_crack(cfg["crack"], dt)
 
 
 ## 목소리: 사람을 가운데 두고 n쪽에서 부르고, 남은 한쪽을 quiet로 정한다. 솟을 수 있는 바닥이 있는 방향만 고른다.
@@ -1212,7 +1269,7 @@ func _say(when: String) -> void:
 func shape_move(e: Enemy, m: Dictionary) -> Dictionary:
 	if str(m.get("volley", "")) != "":
 		return _volley(e, m)
-	if m.has("hub") and hub != Vector2.INF and cfg.has("plinth"):
+	if m.has("hub") and hub != Vector2.INF and (cfg.has("plinth") or cfg.has("crack")):
 		if m.has("panels"):
 			return _panels(e, m)
 		var h := m.duplicate(true)
