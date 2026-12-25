@@ -8,6 +8,8 @@ extends Node3D
 ## 노드·재질·메시는 모두 처음에 만들어 돌려 쓴다(싸우는 동안 새로 만들지 않음).
 
 const SHADER: Shader = preload("res://src/view/shaders/telegraph.gdshader")
+const SHADER_FOE: Shader = preload("res://src/view/shaders/telegraph_foe.gdshader")     ## 무늬 10~23
+const SHADER_BOSS: Shader = preload("res://src/view/shaders/telegraph_boss.gdshader")   ## 무늬 24~
 const TEX := {
 	&"ground_tex": preload("res://assets/fx/tele_ground.png"),
 	&"flow_tex": preload("res://assets/fx/tele_flow.png"), &"crystal_tex": preload("res://assets/fx/tele_crystal.png"),
@@ -22,7 +24,8 @@ const N_BIT := 160           ## 돋는 조각(종류마다)
 const N_MOTE := 160
 const LIFT := 0.05
 
-enum Mode { EARTH, SWEEP, GOUGE, SOUL, VOID, CHAR, SHADOW, RUNE, CRYSTAL, WET, COMB, WAX, INK, MILL, ASH, SLAB, NET, CHAIN, PLATE, OIL, SHARD, PLUME, SHADE, PLANK }
+enum Mode { EARTH, SWEEP, GOUGE, SOUL, VOID, CHAR, SHADOW, RUNE, CRYSTAL, WET, COMB, WAX, INK, MILL, ASH, SLAB, NET, CHAIN, PLATE, OIL, SHARD, PLUME, SHADE, PLANK,
+	DOOR, GATE, COG, WEB, DIAL, GUSH, TOMB, ROOT, TILE, SHUTTER, ROPE, ORE, BOOT }
 
 ## 재질: [무늬, 틈 속 빛, 밝은 심, 어두운 바탕, 돋는 조각, 떠오르는 티끌 수/m²]
 ## 색은 적의 것만: 주인공 잿불 주황(#e8843a)·룬 금(#f2c66d)과 떨어뜨린다 — 땅은 핏빛 붉은 열, 룬은 흰 금.
@@ -56,6 +59,20 @@ const MATTER := {
 	"plume": [Mode.PLUME, Color(1.0, 0.25, 0.14), Color(1.0, 0.84, 0.70), Color(0.13, 0.12, 0.12), "", 0.0],
 	"shade": [Mode.SHADE, Color(1.0, 0.24, 0.16), Color(1.0, 0.80, 0.72), Color(0.04, 0.035, 0.045), "", 0.0],
 	"plank": [Mode.PLANK, Color(1.0, 0.27, 0.12), Color(1.0, 0.82, 0.62), Color(0.14, 0.10, 0.07), "", 0.0],
+	# 보스마다 하나씩(g1.3.789, enemies.*.ground)
+	"door": [Mode.DOOR, Color(1.0, 0.25, 0.13), Color(1.0, 0.82, 0.64), Color(0.16, 0.15, 0.14), "chunk", 0.0],
+	"gate": [Mode.GATE, Color(1.0, 0.27, 0.12), Color(1.0, 0.82, 0.62), Color(0.12, 0.09, 0.07), "", 0.0],
+	"cog": [Mode.COG, Color(1.0, 0.31, 0.12), Color(1.0, 0.86, 0.62), Color(0.10, 0.09, 0.08), "", 0.0],
+	"web": [Mode.WEB, Color(1.0, 0.24, 0.18), Color(1.0, 0.82, 0.74), Color(0.05, 0.04, 0.06), "", 0.0],
+	"dial": [Mode.DIAL, Color(1.0, 0.27, 0.14), Color(1.0, 0.86, 0.66), Color(0.13, 0.13, 0.12), "", 0.0],
+	"gush": [Mode.GUSH, Color(1.0, 0.27, 0.16), Color(1.0, 0.88, 0.80), Color(0.03, 0.05, 0.05), "", 0.0],
+	"tomb": [Mode.TOMB, Color(1.0, 0.24, 0.14), Color(1.0, 0.80, 0.66), Color(0.15, 0.13, 0.12), "chunk", 0.0],
+	"root": [Mode.ROOT, Color(1.0, 0.27, 0.12), Color(1.0, 0.82, 0.60), Color(0.15, 0.12, 0.09), "", 0.0],
+	"tile": [Mode.TILE, Color(1.0, 0.32, 0.10), Color(1.0, 0.84, 0.54), Color(0.12, 0.09, 0.07), "", 0.0],
+	"shutter": [Mode.SHUTTER, Color(1.0, 0.27, 0.13), Color(1.0, 0.84, 0.64), Color(0.10, 0.09, 0.08), "", 0.0],
+	"rope": [Mode.ROPE, Color(1.0, 0.26, 0.12), Color(1.0, 0.82, 0.62), Color(0.11, 0.09, 0.07), "", 0.0],
+	"ore": [Mode.ORE, Color(1.0, 0.25, 0.12), Color(1.0, 0.82, 0.62), Color(0.14, 0.13, 0.12), "chunk", 0.0],
+	"boot": [Mode.BOOT, Color(1.0, 0.25, 0.14), Color(1.0, 0.82, 0.68), Color(0.19, 0.17, 0.15), "", 0.0],
 	"water": [Mode.WET, Color(1.0, 0.27, 0.15), Color(1.0, 0.84, 0.70), Color(0.12, 0.11, 0.10), "", 0.0],
 }
 
@@ -110,9 +127,12 @@ func _ready() -> void:
 ## 셰이더 미리 그리기용 견본. hide_warm()으로 끈다.
 func warm_nodes() -> Array[Node]:
 	var out: Array[Node] = []
-	var mi: MeshInstance3D = _slots[0]["mi"]
-	mi.visible = true
-	out.append(mi)
+	var shaders: Array[Shader] = [SHADER, SHADER_FOE, SHADER_BOSS]
+	for i in shaders.size():   # 다음 예고가 제 셰이더로 되돌려 쓴다
+		(_slots[i]["mat"] as ShaderMaterial).shader = shaders[i]
+		var mi: MeshInstance3D = _slots[i]["mi"]
+		mi.visible = true
+		out.append(mi)
 	for k: String in _bits:
 		var mm: MultiMesh = _bits[k]["mm"]
 		mm.visible_instance_count = 1
@@ -125,7 +145,8 @@ func warm_nodes() -> Array[Node]:
 
 
 func hide_warm() -> void:
-	(_slots[0]["mi"] as Node3D).visible = false
+	for i in 3:
+		(_slots[i]["mi"] as Node3D).visible = false
 	for k: String in _bits:   # 견본 자리로 옮겨졌던 묶음을 제자리로
 		(_bits[k]["node"] as Node3D).position = Vector3.ZERO
 		(_bits[k]["mm"] as MultiMesh).visible_instance_count = 0
@@ -220,6 +241,9 @@ func show_area(owner: int, at: Vector3, dir: Vector2, shape: String, reach: floa
 	if kind == 3:
 		ext = Vector2(reach * 0.5 + PAD, width * 0.5 + PAD)
 		off = Vector2(reach * 0.5, 0.0)
+	var sh := SHADER_BOSS if int(row[0]) >= Mode.DOOR else (SHADER_FOE if int(row[0]) >= Mode.COMB else SHADER)
+	if m.shader != sh:
+		m.shader = sh   # 값은 재질이 들고 있어 그대로 이어진다
 	m.set_shader_parameter(&"mode", int(row[0]))
 	m.set_shader_parameter(&"iron", 1.0 if matter == "iron" else 0.0)
 	m.set_shader_parameter(&"shape", kind)

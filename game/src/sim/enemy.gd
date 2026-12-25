@@ -321,6 +321,7 @@ func setup(kind_name: String, cfg: Dictionary, at: Vector2) -> void:
 	aura = cfg.get("aura", {}) as Dictionary
 	_boss_kind = bool(cfg.get("boss_body", false))
 	act_boss = bool(cfg.get("act_boss", false))
+	ground = str(cfg.get("ground", ""))   # 보스가 때린 땅(g1.3.789)
 	guard = cfg.get("guard", {}) as Dictionary
 	swarm = bool(cfg.get("swarm", false))
 	shard_k = 0.0 if swarm else 1.0
