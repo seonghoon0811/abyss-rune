@@ -160,6 +160,9 @@ SETS = {
         't5': [('ms_bench', -.35, .15, 0), ('ms_bench', -.1, .2, 0), ('ms_bench', .15, .2, 0), ('ms_bench', .4, .15, 0), ('ms_bench', -.3, .4, 8), ('ms_bench', .05, .45, -6), ('ms_bellrope', -.2, -.15, 0), ('ms_bellrope', .25, -.1, 60), ('ms_smallbell', -.45, -.2, 0), ('ms_smallbell', .45, -.25, 30), ('ms_smallbell', .3, .05, 0), ('ms_winch', .6, -.1, 0), ('ms_lampstore', -.6, .05, 0), ('ms_names', -.1, -.55, 'w'), ('ms_deadrune', .5, -.5, 'w'), ('rubble_b', .1, -.2, 0), ('rb_brick', -.15, .05, 0), ('rb_brick', .35, .35, 40)],
     },
     'tomb_01': {
+        # 백성의 관을 지키는 병사들이 서는 자리: 가운데는 싸울 바닥으로 비우고 버섯 두둑이 빙 두른다
+        't3': [('big_shroom_a', -.378, -.456, 0), ('gl_mushbed', -.316, -.47, 0), ('gl_mushbed', -.24, -.449, 0), ('glow_shrooms', -.21, -.336, 60), ('glow_shrooms', -.412, -.344, 200),
+               ('big_shroom_b', -.199, -.267, 40), ('gl_mushbed', -.406, -.241, 0), ('glow_shrooms', -.272, -.19, 110)],
         # 아이들 칸: 작은 관 사이에 두고 간 그릇과 신, 문은 어른이 막아섰다
         't8': [('tb_child', -.3, -.2, 0), ('tb_child', -.1, -.25, 0), ('tb_child', .12, -.2, 0), ('tb_child', .32, -.1, 10), ('tb_child', -.2, .15, 0), ('tb_child', .2, .2, -8), ('lw_t_shroud', 0, 0, 30), ('lw_t_shroud', -.35, .3, 100), ('lw_t_cracked', .4, .25, 0), ('gl_shoes', -.05, .1, 0), ('gl_shoes', .28, .05, 60), ('crypt_candles', -.18, -.05, 0), ('crypt_candles', .05, .28, 0), ('ab_urns', .45, -.3, 0), ('ab_urnrack', -.5, -.35, 'w'), ('tb_seats', .55, .1, 0), ('ash_kneel', .02, -.4, 0)],
         # 갈라진 바닥: 아래로 빠진 관과 급히 덧댄 널, 줄로 건너던 자국
