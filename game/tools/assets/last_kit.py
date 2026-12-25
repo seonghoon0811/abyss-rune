@@ -160,7 +160,7 @@ def em_fire():
     for i in range(8):
         a = TAU * i / 8
         stone(p, (math.cos(a) * .55, math.sin(a) * .55, .06), (.3, .24, .22), 40 + i, i * 40, mat=GONE)
-    p.tube([(0, 0, .02), (0, 0, .2)], .3, LAMP, n=9, taper=.5)
+    p.tube([(0, 0, .02), (0, 0, .2)], .42, "fy_melt", n=11, taper=.6)
     for s in (0, .5, 1.0):
         p.tube([(-2.3 + s * .3, .9, 0), (-2.0 + s * .1, 1.2, 2.6)], .028, WOOD, n=5), p.box((-2.0 + s * .1, 1.2, 2.72), (.1, .04, .34), CHALK, (0, .1, 0), .01)
     p.save("em_fire")
