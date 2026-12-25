@@ -22,7 +22,7 @@ const DIST_MAX := 18.0          ## 이 거리까지 꾸민다
 const TERRAIN_REACH := 40.0     ## 들판 거리장·지형 높낮이를 이 거리까지(g1.3.93 — 꾸밈 DIST_MAX보다 멀리, 화면 가장자리까지 땅이 이어지게)
 const OCC_REACH := 8.0          ## 걷는 곳에서 이 거리 안의 키 큰 것만 플레이어를 가릴 수 있다(가림 처리 재질)
 const ROCKS_LO := ["rock_dark_a_lo", "rock_dark_b_lo", "rock_grey_lo"]
-const TREES := ["dead_tree_a", "dead_tree_b", "dead_tree_c"]
+const TREES := ["dead_tree_a", "dead_tree_b", "dead_tree_c", "tr_twist", "tr_hollow", "tr_copse"]
 const PINES := ["dead_pine_a", "dead_pine_b", "dead_pine_c"]   ## 숲 가장자리를 빽빽하게 메우는 죽은 침엽수(g1.2.2)
 const ROCKS_BIG := ["rock_dark_a", "rock_dark_b", "boulder_big"]
 const CRAGS := ["crag_a", "crag_b", "crag_c"]   ## 땅에서 드러난 켜진 암반(12-23, heap_kit). 바위 턱은 이것으로 잇는다 — 낱돌을 세워 늘어놓으면 이빨처럼 보였다
@@ -2313,7 +2313,7 @@ func _kind_of(model: String) -> int:
 	if _kinds.has(model):
 		return _kinds[model]
 	var k := 0
-	if model in TREES or model in PINES or model in WILD_TREES or model in WILD_LOGS or model in WOODS or model in ["stump", "fallen_log"]:
+	if model in TREES or model in PINES or model in WILD_TREES or model in WILD_LOGS or model in WOODS or model in ["stump", "sp_rot", "sp_shoots", "sp_snapped", "fallen_log"]:
 		k |= IS_TRUNK
 	if model in FLAT_BASE:
 		k |= IS_FLAT
@@ -3574,9 +3574,9 @@ const ROADSIDE := ["cart_wreck", "cairn", "traveler_pack", "wayside_shrine", "ba
 		"ash_lying_a", "ash_lying_b", "ash_kneel", "ash_crawl", "ash_huddle"]   # g1.3.39 재로 굳은 시체(ash_kit.py)
 ## 들판의 흔한 것을 땅마다 가른 새 모델(wild_kit.py, tools/maps/debris.py가 놓음)
 const WILD_LOGS := ["lg_split", "lg_sawn", "lg_hollow", "lg_drift"]
-const WILD_TREES := ["tr_wind", "tr_bolt", "tr_char", "tr_pollard"]
-const FIELDSIDE := ["wd_fern", "wd_fern_b", "wd_mossbed", "wd_sapling", "wd_rootwall", "wd_paving", "rg_stair", "rg_vault", "rg_floor", "cb_rut", "cb_dug", "cb_sunk", "cb_alloy", "lg_split", "lg_sawn", "lg_hollow", "lg_drift", "tr_wind", "tr_bolt", "tr_char", "tr_pollard", "bo_split", "bo_scale", "bo_worn", "ht_pit", "ht_ash", "ht_den",
-	"fn_wattle", "fn_bare", "fn_mended", "sp_axed", "sp_uprooted", "field_dead", "garden_rows", "hay_rot", "stump", "fallen_log", "town_fence", "st_fence", "st_stakes", "boulder_big",
+const WILD_TREES := ["tr_wind", "tr_bolt", "tr_char", "tr_pollard", "tr_hollow", "tr_twist", "tr_snap", "tr_copse"]
+const FIELDSIDE := ["wd_fern", "wd_fern_b", "wd_mossbed", "wd_sapling", "wd_rootwall", "wd_paving", "rg_stair", "rg_vault", "rg_floor", "cb_rut", "cb_dug", "cb_sunk", "cb_alloy", "lg_split", "lg_sawn", "lg_hollow", "lg_drift", "tr_wind", "tr_bolt", "tr_char", "tr_pollard", "tr_hollow", "tr_twist", "tr_snap", "tr_copse", "bo_split", "bo_scale", "bo_worn", "ht_pit", "ht_ash", "ht_den",
+	"fn_wattle", "fn_bare", "fn_mended", "sp_axed", "sp_uprooted", "sp_rot", "sp_shoots", "sp_snapped", "field_dead", "garden_rows", "hay_rot", "stump", "fallen_log", "town_fence", "st_fence", "st_stakes", "boulder_big",
 	"dead_tree_a", "dead_tree_b", "dead_tree_c", "dead_pine_a", "dead_pine_b", "dead_pine_c"]
 const ASH := ["ash_lying_a", "ash_lying_b", "ash_kneel", "ash_crawl", "ash_huddle"]
 ## 고대 룬 공학 유적·빛나는 자연(g1.3.59 판타지 배경 시범, tools/assets/runetech_kit.py — 아트 규칙 0-6·0-7).
