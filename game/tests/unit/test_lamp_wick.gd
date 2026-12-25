@@ -219,7 +219,7 @@ func test_weapon_traits() -> void:
 			"%d초" % roundi(float((hk["hx"] as Dictionary)["mark_spread"]["t"]))],
 		["hunter", "hvx"]: ["%dm" % roundi(float((hk["hvx"] as Dictionary)["mark_burst"]["r"])), "%d초" % roundi(float((hk["hvx"] as Dictionary)["mark_burst"]["t"]))],
 		["mage", ""]: ["%d%%" % roundi(float(wd["frac"]) * 100), "%d초" % roundi(float(wd["delay"])), "%d%%" % roundi(float(wd["rate"]) * 100),
-			"%.1f배" % float(gl["burst_mul"])],
+			"%d%% 피해" % roundi(float(gl["burst_mul"]) * 100)],
 	}
 	for key: Array in want:
 		var t := d.weapon_trait(str(key[0]), str(key[1]))
