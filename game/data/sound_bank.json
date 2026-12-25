@@ -1,7 +1,7 @@
 {
   "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
-  "count": 1890,
-  "files": 6879,
+  "count": 1896,
+  "files": 6891,
   "sounds": {
     "amb/bed/abbey": {
       "files": [
@@ -31451,6 +31451,96 @@
       "dist": 40,
       "cat": "boss",
       "desc": "촛농 사제 초 세 자루: 향로 사슬이 짤랑 짤랑 짤랑 → 촛불 셋이 붙음 → 세 불이 가운데로 녹아내림"
+    },
+    "boss/move_glow_spore": {
+      "files": [
+        "res://assets/audio/boss/move_glow_spore/0.ogg",
+        "res://assets/audio/boss/move_glow_spore/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "부푼 포자등 포자 씨 날리기: 뿌리를 꼬며 삐걱임 → 풀리며 돌아 씨가 후드득 떨어져 터짐"
+    },
+    "boss/move_frost_drop": {
+      "files": [
+        "res://assets/audio/boss/move_frost_drop/0.ogg",
+        "res://assets/audio/boss/move_frost_drop/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "서리 등 유리 추 떨구기: 사슬이 튀어 오름 → 매달린 추가 서로 부딪힘 → 하나씩 떨어져 깨짐"
+    },
+    "boss/move_grease_cross": {
+      "files": [
+        "res://assets/audio/boss/move_grease_cross/0.ogg",
+        "res://assets/audio/boss/move_grease_cross/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "기름칠하는 기계 솔로 두 줄 긋기: 팔이 삐걱이며 올라감 → 젖은 솔이 바닥을 길게 긁음, 두 번 → 그 사이로 미끄러져 옴"
+    },
+    "boss/move_bq_plow": {
+      "files": [
+        "res://assets/audio/boss/move_bq_plow/0.ogg",
+        "res://assets/audio/boss/move_bq_plow/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "바르크 송곳니로 갈아엎기: 이빨이 흙에 박힘 → 돌밭을 긁으며 달림 → 고개를 쳐들자 흙덩이가 떨어짐"
+    },
+    "boss/move_fh_bone": {
+      "files": [
+        "res://assets/audio/boss/move_fh_bone/0.ogg",
+        "res://assets/audio/boss/move_fh_bone/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "들판 끝의 굶주림 묻어 둔 뼈 던지고 쫓기: 급히 땅을 팜 → 뼈를 묾 → 뼈가 날아와 땅에 부딪힘 → 쫓아와 덮침"
+    },
+    "boss/move_er_mouse": {
+      "files": [
+        "res://assets/audio/boss/move_er_mouse/0.ogg",
+        "res://assets/audio/boss/move_er_mouse/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "귀 큰 짐승 귀 대고 듣다 솟아 꽂히기: 숨을 멈춤 → 흙을 차고 솟음 → 코부터 흙에 꽂힘 → 푸르르 털어 냄"
     }
   }
 }

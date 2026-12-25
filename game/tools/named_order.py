@@ -52,9 +52,11 @@ ORDER = {
     # 공방과 새 땅
     "vt_seven": (["seven_line", "seven_sweep", "seven_stamp", "seven_rule"], ["seven_stamp", "seven_line seven_sweep", "seven_rule", "seven_stamp seven_sweep", "seven_ticket"], "seven_ticket"),
     "glim_pack": (["pack_throw", "pack_lamp", "pack_stagger"], ["pack_lamp", "pack_throw pack_stagger", "pack_stagger pack_lamp", "pack_spill"], "pack_spill"),
-    "glow_puff": (["glow_swell", "glow_drift", "glow_blink"], ["glow_drift", "glow_swell", "glow_blink glow_drift"], "glow_blink"),
-    "cog_grease": (["grease_arc", "grease_slip grease_arc", "grease_spark"], ["grease_spark grease_slip", "grease_arc", "grease_spark"], "grease_spark"),
-    "cis_frost": (["frost_hop", "frost_beam", "frost_ring"], ["frost_beam", "frost_hop", "frost_ring frost_beam"], "frost_ring"),
+    "beast_barq": (["bq_rush", "bq_weave bq_rush", "bq_plow", "bq_pack"], ["bq_weave bq_plow", "bq_rush", "bq_plow bq_weave", "bq_pack"], "bq_pack"),
+    "beast_ear": (["er_heel", "er_dig", "er_mouse", "er_heel er_twice"], ["er_heel er_mouse", "er_dig er_twice", "er_heel", "er_mouse"], "er_twice"),
+    "glow_puff": (["glow_swell", "glow_drift", "glow_spore", "glow_blink"], ["glow_drift glow_spore", "glow_swell", "glow_blink glow_spore"], "glow_blink"),
+    "cog_grease": (["grease_arc", "grease_slip grease_arc", "grease_cross", "grease_spark"], ["grease_spark grease_slip", "grease_cross", "grease_arc grease_slip", "grease_spark"], "grease_spark"),
+    "cis_frost": (["frost_hop", "frost_beam", "frost_drop", "frost_ring"], ["frost_beam frost_drop", "frost_hop", "frost_ring frost_beam"], "frost_ring"),
     # 떠도는 사람들(g1.3.802에 넷째 기술과 함께)
     "wall_palm": (["palm_ask", "palm_bar", "palm_ask palm_bar", "palm_shut"], ["palm_bar", "palm_ask palm_shut", "palm_bar palm_ask", "palm_press"], "palm_press"),
     "debt_hard": (["hard_dust", "hard_spike", "hard_dust hard_spike", "hard_debt"], ["hard_spike", "hard_dust hard_debt", "hard_spike hard_dust", "hard_triple"], "hard_triple"),

@@ -325,6 +325,8 @@ RUINS = {
     "nm_c_crust": 5000, "nm_h_greatpick": 5000, "nm_wallslab": 9000, "nm_c_earhorn": 5000, "nm_h_tamper": 7000, "nm_kegs": 14500, "nm_t_pouch": 5000, "nm_c_firstface": 5000, "nm_h_gravestake": 5000, "nm_firstbody": 9000, "nm_c_surveyhat": 5000, "nm_h_transit": 5000, "nm_bells": 9000,
     # 새 땅의 이름 있는 적(named_gear_d.py, g1.3.690)
     "nm_c_muzzle": 6000, "nm_h_catchpole": 9000, "nm_leashes": 40000, "nm_c_tagcrown": 22000, "nm_h_padlock": 18000, "nm_chaincape": 14000, "nm_t_chainfence": 21000, "nm_t_tag": 1500,
+    # 짐승과 등의 넷째 기술이 던지는 것(named_gear_n.py, g1.3.803)
+    "nm_t_oldbone": 2200, "nm_t_icedrop": 1200, "nm_t_spore": 1500,
     # 이름만 빌려 서 있던 자리(named_gear_l.py, g1.3.750)
     "nm_c_slithood": 9000, "nm_h_shadehook": 9000, "nm_cracklamps": 14000, "nm_t_shade": 1800, "nm_c_crysbrow": 9000, "nm_h_crysbow": 9000, "nm_hawkstand": 14000, "nm_t_hawk": 2500, "nm_t_crystrap": 5500, "nm_t_crysarrow": 2500, "nm_c_queenjaw": 9000, "nm_h_queensting": 9000, "nm_queenwings": 14000, "nm_t_hivecell": 2500, "nm_c_numface": 9000, "nm_h_rollrod": 9000, "nm_o_rollbook": 6000, "nm_numrack": 14000, "nm_t_numplate": 2500, "nm_c_pitcap": 9000, "nm_h_pitprop": 9000, "nm_basestone": 14000, "nm_t_kingframe": 9200, "nm_t_kingleaf": 5600, "nm_t_kingbar": 900, "nm_t_deedcase": 14000, "nm_t_ticket1": 4000, "nm_t_ticket2": 4000, "nm_t_ticket3": 4000,   # 나머지 다섯(named_gear_m.py, g1.3.758)
     "nm_c_sheave": 9000, "nm_h_counter": 14500, "nm_tollchest": 14000, "nm_t_counter": 4000, "nm_c_wickdish": 9000, "nm_h_oilcan": 7000, "nm_oiljars": 16000, "nm_t_lampdish": 2500, "nm_c_dialface": 9000, "nm_h_press": 9000, "nm_ordertape": 16000,

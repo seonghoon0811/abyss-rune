@@ -52,6 +52,7 @@ HIT = {
     "qx_whip": [0.95, 1.75], "qx_price": [1.1, 1.7, 2.3], "qx_snare": [1.15], "qx_fence": [1.5], "qx_ledger": [1.3, 2.2, 3.1], "qx_tag": [1.1, 1.95],
     "pk_throw": [1.35], "pk_lamp": [1.1, 1.95], "pk_stagger": [1.15, 2.0], "ln_step": [1.1, 1.8, 2.5], "ln_edge": [0.95, 1.65], "ln_cut": [0.9, 1.4, 2.1], "ln_brace": [1.15, 2.1], "ln_call": [1.3, 2.2], "hz_palm": [1.4, 2.2], "hz_rake": [1.3, 2.3], "hz_sweep": [1.45], "hz_haul": [1.3, 2.3], "hz_core": [1.5, 1.75, 2.0, 2.25, 2.5], "hz_sway": [1.3, 2.3], "hz_elbow": [1.2, 1.95], "hz_rise": [2.0, 2.7],
     "fz_hop": [1.1, 1.85, 2.6], "fz_ring": [1.3], "fz_beam": [1.3, 1.7, 2.1], "iz_holes": [1.1, 1.45, 1.8, 2.15], "iz_hook": [1.2, 2.0], "iz_wait": [2.3], "iz_slab": [1.3, 2.0], "iz_lamp": [1.55],
+    "pz_spore": [1.3], "gz_cross": [1.2, 1.75, 2.6], "fz_drop": [1.3, 1.8, 2.3, 2.85],   # 803
     "gz_arc": [1.2, 2.1], "gz_slip": [1.3], "gz_spark": [1.7], "rz_wave": [0.9, 1.5, 2.1], "rz_tongue": [0.85, 1.6], "rz_brood": [1.1, 1.8, 2.5, 3.2], "rz_dive": [2.0], "pz_swell": [1.2], "pz_drift": [1.15], "pz_blink": [1.75],   # glim_clips.gd
     "qf_plant": [1.0, 1.95], "qf_sweep": [1.2, 2.0], "qf_call": [1.2, 1.75, 2.3, 3.0], "qf_march": [1.05, 1.85, 2.75],   # hama_clips.gd
     "qe_wall": [1.2], "qe_edge": [0.95, 1.6], "qe_plant": [1.3], "qe_bar": [1.05, 1.9], "qn_oath": [1.35, 2.25, 3.1], "qn_rush": [0.85, 1.3, 2.05], "qn_shards": [1.15, 1.5, 1.85], "qn_cross": [1.1, 1.7],
@@ -222,12 +223,12 @@ MOVES = {
     "link_eater": own(link_ball="qk_ball", link_roll="qk_roll", link_burst="qk_burst", link_noose="qk_noose"),
     "chain_gas": own(gas_leash="qg_leash", gas_three="qg_three", gas_slam="qg_slam", gas_hounds="qg_loose"),
     "glim_pack": own(pack_throw="pk_throw", pack_lamp="pk_lamp", pack_stagger="pk_stagger", pack_spill="pk_spill"),
-    "cis_frost": own(frost_hop="fz_hop", frost_ring="fz_ring", frost_beam="fz_beam"),
+    "cis_frost": own(frost_hop="fz_hop", frost_ring="fz_ring", frost_beam="fz_beam", frost_drop="fz_drop"),
     "cis_angler": own(hole_line="iz_holes", hole_hook="iz_hook", hole_wait="iz_wait", angler_slab="iz_slab", angler_lamp="iz_lamp"),
     "cog_half": own(half_palm="hz_palm", half_rake="hz_rake", half_sweep="hz_sweep", half_haul="hz_haul", half_core="hz_core", half_sway="hz_sway", half_elbow="hz_elbow", half_rise="hz_rise"),
-    "cog_grease": own(grease_arc="gz_arc", grease_slip="gz_slip", grease_spark="gz_spark"),
+    "cog_grease": own(grease_arc="gz_arc", grease_slip="gz_slip", grease_spark="gz_spark", grease_cross="gz_cross"),
     "rust_mother": own(rust_wave="rz_wave", rust_tongue="rz_tongue", rust_brood="rz_brood", rust_dive="rz_dive"),
-    "glow_puff": own(glow_swell="pz_swell", glow_drift="pz_drift", glow_blink="pz_blink"),
+    "glow_puff": own(glow_swell="pz_swell", glow_drift="pz_drift", glow_blink="pz_blink", glow_spore="pz_spore"),
     "glim_row": own(row_step="ln_step", row_edge="ln_edge", row_cut="ln_cut", row_brace="ln_brace", row_call="ln_call"),
     "hama_flagless": own(flag_plant="qf_plant", flag_sweep="qf_sweep", flag_call="qf_call", flag_march="qf_march"),
     "hama_halb": own(halb_wall="qe_wall", halb_ram="qe_edge", halb_plant="qe_plant", halb_bar="qe_bar", halb_oath="qn_oath", halb_rush="qn_rush", halb_shards="qn_shards", halb_cross="qn_cross"),

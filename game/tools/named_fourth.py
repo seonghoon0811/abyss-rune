@@ -7,7 +7,8 @@
 """
 import json
 
-from named_cast import BAL, ROCK
+from named_cast import BAL, ROCK, lob, rush
+from named_cast import move as chain
 from named_wanderers import arc, fan, line, move, ring, spot
 
 
@@ -102,6 +103,34 @@ FOURTH = {
 }
 
 
+# 짐승은 동작을 여럿 이어 쓴다(named_cast.py의 move)
+FOURTH |= {
+    # 들판 끝의 굶주림: 묻어 둔 뼈를 파내 휘둘러 던지고, 그 뼈를 쫓아 뛰어든다
+    "fh_bone": ("beast_hunger", chain("묻어 둔 뼈 던지고 쫓기", 3.6, [2, 12], 2, 9, 7,
+        [lob(1.8, 1.3, 0.7, "nm_t_oldbone", 1.5, on="player"), {"t": 2.9, "lead": 0.85, "shape": "circle", "on": "leap", "r": 1.3, "dmg": 0.9, "fx": "pounce", "tell": "body"}],
+        [[0, "fh_dig"], [2.45, "b_pounce", 1.0, 0.05]], leap={"lock": 2.0, "from": 2.45, "to": 2.9, "max": 9.0, "h": 1.2})),
+    # 흰 이빨 바르크: 긴 송곳니를 땅에 박고 갈아엎으며 달리다, 고개를 쳐들어 흙덩이를 날린다
+    "bq_plow": ("beast_barq", chain("송곳니로 갈아엎기", 3.0, [1.5, 9], 3, 7, 7,
+        [rush(1.35, 6.2, 1.5, 1.0) | {"fx": "crack"}] + [lob(2.3, 1.15, 0.7, ROCK, 1.1, at=a, ang=g) for a, g in ((3.0, -34), (3.6, 0), (3.0, 34))],
+        [[0, "bq_plow"]], lunges=[[1.2, 1.5, 4.8]])),
+    # 외귀: 들리는 귀를 땅에 대고 발소리를 듣다가, 높이 솟아 그 자리에 코부터 꽂힌다(여우가 눈 밑 쥐를 잡는 뜀)
+    "er_mouse": ("beast_ear", chain("귀 대고 듣다 솟아 꽂히기", 3.2, [2, 11], 3, 8, 6,
+        [{"t": 1.75, "lead": 0.85, "shape": "circle", "on": "leap", "r": 1.45, "dmg": 1.0, "fx": "pounce", "tell": "body"}],
+        [[0, "er_mouse"]], leap={"lock": 0.9, "from": 1.18, "to": 1.75, "max": 10.0, "h": 2.7})),
+    # 부푼 포자등: 몸을 비틀어 뿌리 끝의 포자 씨를 두 갈래 소용돌이로 날린다
+    "glow_spore": ("glow_puff", move("포자 씨 날리기", "pz_spore", 3.4, (0, 10), 3, 9, 1.0,
+        [spot(round(1.3 + 0.16 * i, 2), round(0.85 + 0.06 * i, 2), 0.6, 0.9, "rune_burst", at=round(1.7 + 0.85 * i, 2), ang=34 * i + half, linger=1.4, tick=0.5, same=i > 0, toss=arc("nm_t_spore", 1.5, 0.5, lift=1.5))
+         for i in range(6) for half in (0, 180)])),
+    # 기름칠하는 기계: 솔로 두 줄을 갈라 긋고, 그 사이로 미끄러져 온다
+    "grease_cross": ("cog_grease", move("솔로 두 줄 긋기", "gz_cross", 3.3, (0, 11), 3, 8, 2.0,
+        [line(1.2, 9.0, 1.7, 0.75, 0.95, "swipe", ang=34, slow=0.2), line(1.75, 9.0, 1.7, 0.75, 0.95, "swipe", ang=-34, slow=0.2, same=True), line(2.6, 8.0, 2.1, 1.0, 0.85, "rush")], lunges=[(2.45, 2.75, 5.0)])),
+    # 서리 등: 뛰어올라 몸을 떨면 언 유리 추가 떨어진다. 서 있던 자리로 하나씩, 마지막은 셋이 한꺼번에
+    "frost_drop": ("cis_frost", move("유리 추 떨구기", "fz_drop", 3.4, (0, 12), 3, 9, 1.0,
+        [spot(t, 1.15, 0.65, 0.9, "ice", on="player", toss=arc("nm_t_icedrop", 1.6, 0.6, how="drop", y=0.45)) for t in (1.3, 1.8, 2.3)]
+        + [spot(2.85, 1.15, 0.65, 0.95, "ice", on="player", scatter=2.4, same=i > 0, toss=arc("nm_t_icedrop", 1.6, 0.6, how="drop", y=0.45)) for i in range(3)])),
+}
+
+
 def main() -> None:
     bal = json.loads(BAL.read_text())
     named = bal["named"]
@@ -110,6 +139,9 @@ def main() -> None:
         own = named["foes"][foe]["moves"]
         if key not in own:
             own.append(key)
+    for ph in named["foes"]["beast_hunger"]["seq"]["phases"]:   # 이 짐승의 단계는 named_cast 앞의 것이라 칸만 더한다
+        if [["fh_bone", 1]] not in ph["bar"]:
+            ph["bar"].insert(2, [["fh_bone", 1]])
     BAL.write_text(json.dumps(bal, ensure_ascii=False, indent=2) + "\n")
     print(len(FOURTH), "넷째 기술을 더함")
 

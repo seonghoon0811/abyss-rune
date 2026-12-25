@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.802",
+  "version": "g1.3.803",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -71300,7 +71300,8 @@
         "moves": [
           "fh_gnash",
           "fh_burst",
-          "fh_gorge"
+          "fh_gorge",
+          "fh_bone"
         ],
         "scale": 0.92,
         "edge": [
@@ -71346,6 +71347,12 @@
                 ],
                 [
                   [
+                    "fh_bone",
+                    1
+                  ]
+                ],
+                [
+                  [
                     "fh_burst",
                     1
                   ],
@@ -71380,6 +71387,12 @@
                 [
                   [
                     "fh_gnash",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "fh_bone",
                     1
                   ]
                 ],
@@ -75492,7 +75505,8 @@
         "moves": [
           "bq_pack",
           "bq_rush",
-          "bq_weave"
+          "bq_weave",
+          "bq_plow"
         ],
         "lines": {},
         "eye_size": 0.72,
@@ -75510,7 +75524,7 @@
         ],
         "seq": {
           "gap": [
-            0.9,
+            1.0,
             1.9
           ],
           "phases": [
@@ -75527,7 +75541,7 @@
                 [
                   [
                     "bq_weave",
-                    2
+                    1
                   ],
                   [
                     "bq_rush",
@@ -75536,7 +75550,7 @@
                 ],
                 [
                   [
-                    "bq_weave",
+                    "bq_plow",
                     1
                   ]
                 ],
@@ -75553,14 +75567,18 @@
               "name": "",
               "open": "bq_pack",
               "gap": [
-                0.7200000000000001,
-                1.52
+                0.8,
+                1.4
               ],
               "bar": [
                 [
                   [
                     "bq_weave",
                     1
+                  ],
+                  [
+                    "bq_plow",
+                    1
                   ]
                 ],
                 [
@@ -75571,11 +75589,17 @@
                 ],
                 [
                   [
-                    "bq_rush",
+                    "bq_plow",
                     1
                   ],
                   [
                     "bq_weave",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "bq_pack",
                     1
                   ]
                 ]
@@ -75595,7 +75619,8 @@
         "moves": [
           "er_dig",
           "er_heel",
-          "er_twice"
+          "er_twice",
+          "er_mouse"
         ],
         "lines": {},
         "eye_size": 0.72,
@@ -75613,8 +75638,8 @@
         ],
         "seq": {
           "gap": [
-            0.8,
-            1.7
+            1.0,
+            1.9
           ],
           "phases": [
             {
@@ -75635,11 +75660,15 @@
                 ],
                 [
                   [
-                    "er_heel",
+                    "er_mouse",
                     1
                   ]
                 ],
                 [
+                  [
+                    "er_heel",
+                    1
+                  ],
                   [
                     "er_twice",
                     1
@@ -75652,13 +75681,17 @@
               "name": "",
               "open": "er_twice",
               "gap": [
-                0.6400000000000001,
-                1.36
+                0.8,
+                1.4
               ],
               "bar": [
                 [
                   [
                     "er_heel",
+                    1
+                  ],
+                  [
+                    "er_mouse",
                     1
                   ]
                 ],
@@ -75675,6 +75708,12 @@
                 [
                   [
                     "er_heel",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "er_mouse",
                     1
                   ]
                 ]
@@ -83499,6 +83538,20 @@
               1.0,
               -1
             ]
+          ],
+          "glow_spore": [
+            [
+              0.0,
+              "pz_spore",
+              1.0,
+              0.0
+            ],
+            [
+              1.32,
+              "pz_spore",
+              1.0,
+              -1
+            ]
           ]
         },
         "name": "부푼 포자등",
@@ -83508,7 +83561,8 @@
         "moves": [
           "glow_swell",
           "glow_drift",
-          "glow_blink"
+          "glow_blink",
+          "glow_spore"
         ],
         "no_crown": true,
         "scale": 1.2,
@@ -83558,6 +83612,12 @@
                 ],
                 [
                   [
+                    "glow_spore",
+                    1
+                  ]
+                ],
+                [
+                  [
                     "glow_blink",
                     1
                   ]
@@ -83577,6 +83637,10 @@
                   [
                     "glow_drift",
                     1
+                  ],
+                  [
+                    "glow_spore",
+                    1
                   ]
                 ],
                 [
@@ -83591,7 +83655,7 @@
                     1
                   ],
                   [
-                    "glow_drift",
+                    "glow_spore",
                     1
                   ]
                 ]
@@ -83724,6 +83788,32 @@
               1.0,
               -1
             ]
+          ],
+          "grease_cross": [
+            [
+              0.0,
+              "gz_cross",
+              1.0,
+              0.0
+            ],
+            [
+              1.22,
+              "gz_cross",
+              1.0,
+              -1
+            ],
+            [
+              1.77,
+              "gz_cross",
+              1.0,
+              -1
+            ],
+            [
+              2.62,
+              "gz_cross",
+              1.0,
+              -1
+            ]
           ]
         },
         "name": "기름칠하는 기계",
@@ -83733,7 +83823,8 @@
         "moves": [
           "grease_arc",
           "grease_slip",
-          "grease_spark"
+          "grease_spark",
+          "grease_cross"
         ],
         "no_crown": true,
         "scale": 1.15,
@@ -83787,6 +83878,12 @@
                 ],
                 [
                   [
+                    "grease_cross",
+                    1
+                  ]
+                ],
+                [
+                  [
                     "grease_spark",
                     1
                   ]
@@ -83814,7 +83911,17 @@
                 ],
                 [
                   [
+                    "grease_cross",
+                    1
+                  ]
+                ],
+                [
+                  [
                     "grease_arc",
+                    1
+                  ],
+                  [
+                    "grease_slip",
                     1
                   ]
                 ],
@@ -84366,6 +84473,38 @@
               1.0,
               -1
             ]
+          ],
+          "frost_drop": [
+            [
+              0.0,
+              "fz_drop",
+              1.0,
+              0.0
+            ],
+            [
+              1.32,
+              "fz_drop",
+              1.0,
+              -1
+            ],
+            [
+              1.82,
+              "fz_drop",
+              1.0,
+              -1
+            ],
+            [
+              2.32,
+              "fz_drop",
+              1.0,
+              -1
+            ],
+            [
+              2.87,
+              "fz_drop",
+              1.0,
+              -1
+            ]
           ]
         },
         "name": "서리 등",
@@ -84375,7 +84514,8 @@
         "moves": [
           "frost_hop",
           "frost_ring",
-          "frost_beam"
+          "frost_beam",
+          "frost_drop"
         ],
         "no_crown": true,
         "scale": 1.2,
@@ -84425,6 +84565,12 @@
                 ],
                 [
                   [
+                    "frost_drop",
+                    1
+                  ]
+                ],
+                [
+                  [
                     "frost_ring",
                     1
                   ]
@@ -84443,6 +84589,10 @@
                 [
                   [
                     "frost_beam",
+                    1
+                  ],
+                  [
+                    "frost_drop",
                     1
                   ]
                 ],
@@ -120814,6 +120964,729 @@
             2.33,
             "right",
             1.8
+          ]
+        ]
+      },
+      "fh_bone": {
+        "name": "묻어 둔 뼈 던지고 쫓기",
+        "time": 3.6,
+        "range": [
+          2,
+          12
+        ],
+        "weight": 2,
+        "cd": 9,
+        "turn": 7,
+        "leap": {
+          "lock": 2.0,
+          "from": 2.45,
+          "to": 2.9,
+          "max": 9.0,
+          "h": 1.2
+        },
+        "strikes": [
+          {
+            "t": 1.8,
+            "lead": 0.8,
+            "shape": "circle",
+            "r": 1.3,
+            "dmg": 0.7,
+            "fx": "erupt",
+            "toss": {
+              "mesh": "nm_t_oldbone",
+              "how": "arc",
+              "size": 1.5,
+              "lift": 1.0,
+              "out": 0.8,
+              "hold": 0.05
+            },
+            "on": "player"
+          },
+          {
+            "t": 2.9,
+            "lead": 0.85,
+            "shape": "circle",
+            "on": "leap",
+            "r": 1.3,
+            "dmg": 0.9,
+            "fx": "pounce",
+            "tell": "body"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "fh_dig",
+            1.0,
+            0
+          ],
+          [
+            2.45,
+            "b_pounce",
+            1.0,
+            0.05
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "fh_dig",
+            1.0,
+            0
+          ],
+          [
+            2.45,
+            "b_pounce",
+            1.0,
+            0.05
+          ]
+        ]
+      },
+      "bq_plow": {
+        "name": "송곳니로 갈아엎기",
+        "time": 3.0,
+        "range": [
+          1.5,
+          9
+        ],
+        "weight": 3,
+        "cd": 7,
+        "turn": 7,
+        "lunges": [
+          [
+            1.2,
+            1.5,
+            4.8
+          ]
+        ],
+        "strikes": [
+          {
+            "t": 1.35,
+            "lead": 0.86,
+            "shape": "line",
+            "length": 6.2,
+            "width": 1.5,
+            "dmg": 1.0,
+            "fx": "crack",
+            "tell": "body"
+          },
+          {
+            "t": 2.3,
+            "lead": 0.8,
+            "shape": "circle",
+            "r": 1.15,
+            "dmg": 0.7,
+            "fx": "erupt",
+            "toss": {
+              "mesh": "rock_dark_b",
+              "how": "arc",
+              "size": 1.1,
+              "lift": 1.0,
+              "out": 0.8,
+              "hold": 0.05
+            },
+            "at": 3.0,
+            "ang": -34
+          },
+          {
+            "t": 2.3,
+            "lead": 0.8,
+            "shape": "circle",
+            "r": 1.15,
+            "dmg": 0.7,
+            "fx": "erupt",
+            "toss": {
+              "mesh": "rock_dark_b",
+              "how": "arc",
+              "size": 1.1,
+              "lift": 1.0,
+              "out": 0.8,
+              "hold": 0.05
+            },
+            "at": 3.6,
+            "ang": 0
+          },
+          {
+            "t": 2.3,
+            "lead": 0.8,
+            "shape": "circle",
+            "r": 1.15,
+            "dmg": 0.7,
+            "fx": "erupt",
+            "toss": {
+              "mesh": "rock_dark_b",
+              "how": "arc",
+              "size": 1.1,
+              "lift": 1.0,
+              "out": 0.8,
+              "hold": 0.05
+            },
+            "at": 3.0,
+            "ang": 34
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "bq_plow",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "bq_plow",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "er_mouse": {
+        "name": "귀 대고 듣다 솟아 꽂히기",
+        "time": 3.2,
+        "range": [
+          2,
+          11
+        ],
+        "weight": 3,
+        "cd": 8,
+        "turn": 6,
+        "leap": {
+          "lock": 0.9,
+          "from": 1.18,
+          "to": 1.75,
+          "max": 10.0,
+          "h": 2.7
+        },
+        "strikes": [
+          {
+            "t": 1.75,
+            "lead": 0.85,
+            "shape": "circle",
+            "on": "leap",
+            "r": 1.45,
+            "dmg": 1.0,
+            "fx": "pounce",
+            "tell": "body"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "er_mouse",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "er_mouse",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "glow_spore": {
+        "name": "포자 씨 날리기",
+        "time": 3.4,
+        "range": [
+          0,
+          10
+        ],
+        "weight": 3,
+        "cd": 9,
+        "turn": 1.0,
+        "strikes": [
+          {
+            "t": 1.3,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 0.85,
+            "dmg": 0.6,
+            "fx": "rune_burst",
+            "at": 1.7,
+            "ang": 0,
+            "linger": 1.4,
+            "tick": 0.5,
+            "same": false,
+            "toss": {
+              "mesh": "nm_t_spore",
+              "how": "arc",
+              "size": 1.5,
+              "hold": 0.5,
+              "lift": 1.5
+            }
+          },
+          {
+            "t": 1.3,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 0.85,
+            "dmg": 0.6,
+            "fx": "rune_burst",
+            "at": 1.7,
+            "ang": 180,
+            "linger": 1.4,
+            "tick": 0.5,
+            "same": false,
+            "toss": {
+              "mesh": "nm_t_spore",
+              "how": "arc",
+              "size": 1.5,
+              "hold": 0.5,
+              "lift": 1.5
+            }
+          },
+          {
+            "t": 1.46,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 0.91,
+            "dmg": 0.6,
+            "fx": "rune_burst",
+            "at": 2.55,
+            "ang": 34,
+            "linger": 1.4,
+            "tick": 0.5,
+            "same": true,
+            "toss": {
+              "mesh": "nm_t_spore",
+              "how": "arc",
+              "size": 1.5,
+              "hold": 0.5,
+              "lift": 1.5
+            }
+          },
+          {
+            "t": 1.46,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 0.91,
+            "dmg": 0.6,
+            "fx": "rune_burst",
+            "at": 2.55,
+            "ang": 214,
+            "linger": 1.4,
+            "tick": 0.5,
+            "same": true,
+            "toss": {
+              "mesh": "nm_t_spore",
+              "how": "arc",
+              "size": 1.5,
+              "hold": 0.5,
+              "lift": 1.5
+            }
+          },
+          {
+            "t": 1.62,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 0.97,
+            "dmg": 0.6,
+            "fx": "rune_burst",
+            "at": 3.4,
+            "ang": 68,
+            "linger": 1.4,
+            "tick": 0.5,
+            "same": true,
+            "toss": {
+              "mesh": "nm_t_spore",
+              "how": "arc",
+              "size": 1.5,
+              "hold": 0.5,
+              "lift": 1.5
+            }
+          },
+          {
+            "t": 1.62,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 0.97,
+            "dmg": 0.6,
+            "fx": "rune_burst",
+            "at": 3.4,
+            "ang": 248,
+            "linger": 1.4,
+            "tick": 0.5,
+            "same": true,
+            "toss": {
+              "mesh": "nm_t_spore",
+              "how": "arc",
+              "size": 1.5,
+              "hold": 0.5,
+              "lift": 1.5
+            }
+          },
+          {
+            "t": 1.78,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 1.03,
+            "dmg": 0.6,
+            "fx": "rune_burst",
+            "at": 4.25,
+            "ang": 102,
+            "linger": 1.4,
+            "tick": 0.5,
+            "same": true,
+            "toss": {
+              "mesh": "nm_t_spore",
+              "how": "arc",
+              "size": 1.5,
+              "hold": 0.5,
+              "lift": 1.5
+            }
+          },
+          {
+            "t": 1.78,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 1.03,
+            "dmg": 0.6,
+            "fx": "rune_burst",
+            "at": 4.25,
+            "ang": 282,
+            "linger": 1.4,
+            "tick": 0.5,
+            "same": true,
+            "toss": {
+              "mesh": "nm_t_spore",
+              "how": "arc",
+              "size": 1.5,
+              "hold": 0.5,
+              "lift": 1.5
+            }
+          },
+          {
+            "t": 1.94,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 1.09,
+            "dmg": 0.6,
+            "fx": "rune_burst",
+            "at": 5.1,
+            "ang": 136,
+            "linger": 1.4,
+            "tick": 0.5,
+            "same": true,
+            "toss": {
+              "mesh": "nm_t_spore",
+              "how": "arc",
+              "size": 1.5,
+              "hold": 0.5,
+              "lift": 1.5
+            }
+          },
+          {
+            "t": 1.94,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 1.09,
+            "dmg": 0.6,
+            "fx": "rune_burst",
+            "at": 5.1,
+            "ang": 316,
+            "linger": 1.4,
+            "tick": 0.5,
+            "same": true,
+            "toss": {
+              "mesh": "nm_t_spore",
+              "how": "arc",
+              "size": 1.5,
+              "hold": 0.5,
+              "lift": 1.5
+            }
+          },
+          {
+            "t": 2.1,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 1.15,
+            "dmg": 0.6,
+            "fx": "rune_burst",
+            "at": 5.95,
+            "ang": 170,
+            "linger": 1.4,
+            "tick": 0.5,
+            "same": true,
+            "toss": {
+              "mesh": "nm_t_spore",
+              "how": "arc",
+              "size": 1.5,
+              "hold": 0.5,
+              "lift": 1.5
+            }
+          },
+          {
+            "t": 2.1,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 1.15,
+            "dmg": 0.6,
+            "fx": "rune_burst",
+            "at": 5.95,
+            "ang": 350,
+            "linger": 1.4,
+            "tick": 0.5,
+            "same": true,
+            "toss": {
+              "mesh": "nm_t_spore",
+              "how": "arc",
+              "size": 1.5,
+              "hold": 0.5,
+              "lift": 1.5
+            }
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "pz_spore",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "pz_spore",
+            1.0,
+            0
+          ]
+        ],
+        "path": [
+          [
+            0.1,
+            1.0,
+            "left",
+            1.8
+          ]
+        ]
+      },
+      "grease_cross": {
+        "name": "솔로 두 줄 긋기",
+        "time": 3.3,
+        "range": [
+          0,
+          11
+        ],
+        "weight": 3,
+        "cd": 8,
+        "turn": 2.0,
+        "lunges": [
+          [
+            2.45,
+            2.75,
+            5.0
+          ]
+        ],
+        "strikes": [
+          {
+            "t": 1.2,
+            "lead": 0.95,
+            "shape": "line",
+            "length": 9.0,
+            "width": 1.7,
+            "dmg": 0.75,
+            "fx": "swipe",
+            "ang": 34,
+            "slow": 0.2
+          },
+          {
+            "t": 1.75,
+            "lead": 0.95,
+            "shape": "line",
+            "length": 9.0,
+            "width": 1.7,
+            "dmg": 0.75,
+            "fx": "swipe",
+            "ang": -34,
+            "slow": 0.2,
+            "same": true
+          },
+          {
+            "t": 2.6,
+            "lead": 0.85,
+            "shape": "line",
+            "length": 8.0,
+            "width": 2.1,
+            "dmg": 1.0,
+            "fx": "rush"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "gz_cross",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "gz_cross",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "frost_drop": {
+        "name": "유리 추 떨구기",
+        "time": 3.4,
+        "range": [
+          0,
+          12
+        ],
+        "weight": 3,
+        "cd": 9,
+        "turn": 1.0,
+        "strikes": [
+          {
+            "t": 1.3,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 1.15,
+            "dmg": 0.65,
+            "fx": "ice",
+            "on": "player",
+            "toss": {
+              "mesh": "nm_t_icedrop",
+              "how": "drop",
+              "size": 1.6,
+              "hold": 0.6,
+              "y": 0.45
+            }
+          },
+          {
+            "t": 1.8,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 1.15,
+            "dmg": 0.65,
+            "fx": "ice",
+            "on": "player",
+            "toss": {
+              "mesh": "nm_t_icedrop",
+              "how": "drop",
+              "size": 1.6,
+              "hold": 0.6,
+              "y": 0.45
+            }
+          },
+          {
+            "t": 2.3,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 1.15,
+            "dmg": 0.65,
+            "fx": "ice",
+            "on": "player",
+            "toss": {
+              "mesh": "nm_t_icedrop",
+              "how": "drop",
+              "size": 1.6,
+              "hold": 0.6,
+              "y": 0.45
+            }
+          },
+          {
+            "t": 2.85,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 1.15,
+            "dmg": 0.65,
+            "fx": "ice",
+            "on": "player",
+            "scatter": 2.4,
+            "same": false,
+            "toss": {
+              "mesh": "nm_t_icedrop",
+              "how": "drop",
+              "size": 1.6,
+              "hold": 0.6,
+              "y": 0.45
+            }
+          },
+          {
+            "t": 2.85,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 1.15,
+            "dmg": 0.65,
+            "fx": "ice",
+            "on": "player",
+            "scatter": 2.4,
+            "same": true,
+            "toss": {
+              "mesh": "nm_t_icedrop",
+              "how": "drop",
+              "size": 1.6,
+              "hold": 0.6,
+              "y": 0.45
+            }
+          },
+          {
+            "t": 2.85,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 1.15,
+            "dmg": 0.65,
+            "fx": "ice",
+            "on": "player",
+            "scatter": 2.4,
+            "same": true,
+            "toss": {
+              "mesh": "nm_t_icedrop",
+              "how": "drop",
+              "size": 1.6,
+              "hold": 0.6,
+              "y": 0.45
+            }
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "fz_drop",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "fz_drop",
+            1.0,
+            0
+          ]
+        ],
+        "path": [
+          [
+            0.1,
+            1.0,
+            "left",
+            1.8
+          ],
+          [
+            1.38,
+            1.7,
+            "right",
+            0.74
+          ],
+          [
+            1.88,
+            2.2,
+            "left",
+            0.74
+          ],
+          [
+            2.38,
+            2.75,
+            "right",
+            0.85
           ]
         ]
       }
