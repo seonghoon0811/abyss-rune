@@ -2,6 +2,7 @@ class_name ShadeView
 extends Node3D
 ## 분신이 차례로 내닫는다(g1.3.355, 성훈 님 12-23 「여러 분신들을 소환해서 순차적으로 공격하거나」).
 ## 판정은 세운 이의 것 그대로(strikes[].shade = {clip 동작, hit 그 동작이 닿는 초}) — 여기서는 예고 줄이 시작하는 자리에
+## shade.as = 다른 적의 몸(오스가 부른 개, g1.3.643): 비치지 않는 온전한 몸이 제 달리기로 지나간다. size = 그 몸의 배율.
 ## 같은 몸을 비쳐 보이게 세우고, 닿는 순간에 맞춰 줄을 따라 달리게 한 뒤 흩는다. 맞지도 막지도 않는다.
 ## shade.foe = 분신 대신 그 종류의 짐승(비치지 않는 산 몸)이 달려 나와 줄을 지나간다(피리 부는 이벤의 짐승 떼).
 
@@ -20,8 +21,9 @@ var _live: Array[Dictionary] = []
 ## cfg = 세운 이의 몸 자료(이름 있는 적은 제 칸을 얹은 것), o = 굳힌 판정, delay초 뒤 닿는다.
 func raise(e: Enemy, cfg: Dictionary, o: Dictionary, delay: float) -> void:
 	var sh: Dictionary = o["shade"]
+	var other := str(sh.get("as", ""))
 	var herd := sh.has("foe")
-	var key := str(sh["foe"]) if herd else e.kind + "/" + e.named_id
+	var key := str(sh["foe"]) if herd else (other if other != "" else e.kind + "/" + e.named_id)
 	var pool: Array = _idle.get_or_add(key, [])
 	var m: CharacterModel = pool.pop_back() if not pool.is_empty() else _build(cfg, not herd)
 	var c: Vector2 = o["center"]
@@ -31,14 +33,18 @@ func raise(e: Enemy, cfg: Dictionary, o: Dictionary, delay: float) -> void:
 	m.rotation.y = -d.angle()
 	m.visible = true
 	m.anim.active = true
-	var clip := str(sh["clip"])
-	var hit := float(sh["hit"])
-	var speed := maxf(hit / maxf(delay, 0.1), 1.0)   # 예고보다 긴 준비는 빨리 감는다
-	if herd:
-		m.play(clip, 0.0, 1.5)
+	if other != "":
+		m.scale = Vector3.ONE * float(cfg.get("scale", 1.0)) * float(sh.get("size", 1.0))
+		m.play_from(m.clip("run"), 0.0, 1.5, 0.0)
 	else:
-		m.play_from(clip, maxf(hit - delay * speed, 0.0), speed, 0.0)
-	_live.append({"m": m, "key": key, "owner": e.id, "t": -delay, "from": from, "way": Vector3(d.x, 0.0, d.y) * float(o["length"]), "born": HERD.x if herd else -delay, "run": HERD if herd else RUN, "thin": 0.0 if herd else THIN})
+		var clip := str(sh["clip"])
+		var hit := float(sh["hit"])
+		var speed := maxf(hit / maxf(delay, 0.1), 1.0)   # 예고보다 긴 준비는 빨리 감는다
+		if herd:
+			m.play(clip, 0.0, 1.5)
+		else:
+			m.play_from(clip, maxf(hit - delay * speed, 0.0), speed, 0.0)
+	_live.append({"m": m, "key": key, "owner": e.id, "t": -delay, "from": from, "way": Vector3(d.x, 0.0, d.y) * float(o["length"]), "born": HERD.x if herd else -delay, "run": HERD if herd else RUN, "herd": herd, "thin": 0.0 if herd or other != "" else THIN})
 	if fx.impact != null:
 		fx.impact.dust(from, 5, 0.6, 1.6, 1.3, 0.5, Vector3.UP, 0.0)
 
@@ -90,9 +96,10 @@ func _process(delta: float) -> void:
 		s["t"] = t
 		var run: Vector2 = s["run"]
 		var thin := float(s["thin"])
-		var gone := FADE_OUT if thin > 0.0 else 0.25
-		m.position = (s["from"] as Vector3) + (s["way"] as Vector3) * (smoothstep(run.x, run.y, t) if thin > 0.0 else clampf((t - run.x) / (run.y - run.x), 0.0, 1.0))
-		var seen := smoothstep(0.0, FADE_IN if thin > 0.0 else 0.12, t - float(s["born"])) * (1.0 - smoothstep(run.y, run.y + gone, t))
+		var herd: bool = s["herd"]
+		var gone := FADE_OUT if not herd else 0.25
+		m.position = (s["from"] as Vector3) + (s["way"] as Vector3) * (smoothstep(run.x, run.y, t) if not herd else clampf((t - run.x) / (run.y - run.x), 0.0, 1.0))
+		var seen := smoothstep(0.0, FADE_IN if not herd else 0.12, t - float(s["born"])) * (1.0 - smoothstep(run.y, run.y + gone, t))
 		m.sink(1.0 - seen * (1.0 - thin))
 		if t >= run.y + gone:
 			m.visible = false

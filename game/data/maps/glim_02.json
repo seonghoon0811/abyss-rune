@@ -14993,37 +14993,14 @@
   {
    "id": "m10c_lord",
    "type": "reward",
-   "reward": "named",
+   "reward": "boss",
    "at": [
     964.0,
     304.0
    ],
    "name": "등불을 삼키는 자",
-   "faction": "beasts",
    "need": "m10c_l1&m10c_l2&m10c_l3&!m10c_lord",
-   "flag": "m10c_lord",
-   "mobs": [
-    [
-     "beast_alpha",
-     "elite"
-    ],
-    [
-     "rift_brute",
-     "elite"
-    ],
-    [
-     "rift_beast",
-     "elite"
-    ],
-    [
-     "beast",
-     ""
-    ],
-    [
-     "beast",
-     ""
-    ]
-   ]
+   "flag": "m10c_lord"
   },
   {
    "id": "m10c_pups",
@@ -36805,6 +36782,67 @@
      "gone": true
     }
    ]
+  },
+  {
+   "m": "gl_hut",
+   "at": [
+    651.13,
+    273.27
+   ],
+   "yaw": 53,
+   "sight": 1
+  },
+  {
+   "m": "gl_streetlamp",
+   "at": [
+    667.11,
+    260.4
+   ],
+   "yaw": 45,
+   "sight": 1,
+   "glow": [
+    1.9,
+    5.0,
+    20.0,
+    "ember",
+    0.5
+   ]
+  },
+  {
+   "m": "gl_ladder",
+   "at": [
+    668.1,
+    257.72
+   ],
+   "yaw": 45,
+   "sight": 1
+  },
+  {
+   "m": "gl_mushbed",
+   "at": [
+    656.22,
+    274.4
+   ],
+   "yaw": 45,
+   "sight": 1
+  },
+  {
+   "m": "gl_shoes",
+   "at": [
+    659.62,
+    276.24
+   ],
+   "yaw": 45,
+   "sight": 1
+  },
+  {
+   "m": "gl_snuffed",
+   "at": [
+    647.38,
+    271.93
+   ],
+   "yaw": 70,
+   "sight": 1
   }
  ],
  "rivers": [],

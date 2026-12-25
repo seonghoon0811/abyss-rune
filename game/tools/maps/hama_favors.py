@@ -143,6 +143,7 @@ def granary(m):
     _pack(s, 's32_band', (108.0, -76.0), '곳간에 불을 지르는 병사', 'crown', 's32_ask', [['crown_shield', 'elite'], ['crown_shield', ''], ['crown_shield', ''], ['crown_spear', ''], ['crown_spear', ''], ['crown_spear', ''], ['crown_spear', ''], ['crown_bow', ''], ['crown_bow', '']])
     for i, at in enumerate(((97.0, -84.2), (118.6, -86.6), (112.0, -68.4))):
         f = 's32_f%d' % (i + 1)
+        s.put('sacks', (at[0] - .6, at[1] - .8), 30 + 50 * i, force=True); s.put('sacks', (at[0] + 1.0, at[1] - .4), 80 + 50 * i, force=True)
         s.put('ember_slab', at, 40 * i, after='s32_ask&!' + f, blaze=[.2, .8, 1.5], glow=[1.4, 3.0, 9.0, 'ember'])
         s.find(f, 'remains', at, '불붙은 자루', text='젖은 거적을 덮자 연기만 남았다', look='none', verb='거적으로 덮기', flag=f, after='s32_band', block=0, wide=.7)
     _pack(s, 's32_rats', (104.0, -90.0), '자루에서 뛰쳐나온 것', 'beast', 's32_f1', [['lunger', ''], ['lunger', ''], ['lunger', ''], ['lunger', ''], ['lunger', ''], ['lunger', ''], ['lunger', 'elite']], rush=1)

@@ -122,7 +122,10 @@ func on_event(e: Dictionary) -> void:
 
 
 func _process(delta: float) -> void:
-	if not is_instance_valid(view) or view.enemy == null:
+	if not is_instance_valid(view):   # 지도를 떠났거나 몸이 치워졌다
+		queue_free()
+		return
+	if view.enemy == null:
 		return
 	var e := view.enemy
 	_clock += delta

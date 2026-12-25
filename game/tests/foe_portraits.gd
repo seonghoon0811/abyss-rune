@@ -112,6 +112,13 @@ func _run() -> void:
 			for i in 4:
 				await process_frame
 			RingKeeperView.still(v)
+		if job[2] == "" and kind == "bargon":   # 칼을 앞에 꽂고 선 자세(끌고 선 자세는 칼이 옆으로 길어 몸이 작아진다)
+			v.set_process(false)
+			v.model.play_from("bg_wait", 0.1, 0.01, 0.0)
+			for i in 4:
+				await process_frame
+		if job[2] == "" and kind == "fort_lord":
+			FortLordView.still()
 		for m: Node in v.find_children("*", "MeshInstance3D", true, false):   # 보스 발밑 룬 원판(납작한 판)은 숨김
 			var mi := m as MeshInstance3D
 			if mi.mesh != null and mi.get_aabb().size.y < 0.06 and maxf(mi.get_aabb().size.x, mi.get_aabb().size.z) > 0.8:

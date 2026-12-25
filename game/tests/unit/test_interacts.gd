@@ -300,3 +300,28 @@ func test_walk_past_unbroken_things() -> void:
 					w.step(cmd)
 				check(w.player.pos.distance_to(b) < 1.0, "%s %s 옆을 지나감(%d쪽): %s → %s, 선 자리 %s" % [id, it["id"], k, a, b, w.player.pos])
 				w.events.drain()
+
+
+## 사람 사이로 걷기(g1.3.70x): 아직 오지 않은 사람은 막지 않고, 서 있는 사람은 비켜 돌아간다(정면으로 닿아 제자리에 서지 않게).
+func test_walk_past_people() -> void:
+	var w := World.new(default_data(), 7, "ash_01")
+	var tried := 0
+	for it: Dictionary in w.inter.items:
+		if str(it["what"]) != "npc" or not str(it["id"]) in ["npc:reader_gate", "npc:rope_camp", "npc:sera", "npc:gatekeeper"]:
+			continue
+		var c: Vector2 = it["pos"]
+		for k in 4:
+			var v := Vector2.from_angle(0.3 + k * PI / 2.0) * 2.5
+			if not w.nav.line_clear(c + v, c - v):
+				continue
+			tried += 1
+			w.player.place(c + v)
+			var cmd := PlayerCmd.new()
+			for i in 90:
+				cmd.clear_presses()
+				cmd.move_held = true
+				cmd.move_pressed = i == 0
+				cmd.cursor = c - v
+				w.step(cmd)
+			check(w.player.pos.distance_to(c - v) < 0.6, "%s 곁을 지나감 (방향 %d, 남은 %.1fm)" % [it["id"], k, w.player.pos.distance_to(c - v)])
+	check(tried >= 6, "지나가 본 길 %d" % tried)

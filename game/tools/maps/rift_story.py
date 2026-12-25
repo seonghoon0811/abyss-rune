@@ -59,6 +59,7 @@ def camp(m):
         s.put('firewood', (at[0] - 1.8, at[1] - 1.0), 40 * n, force=True)
         s.markers.append(dict(id='s18_f%d' % n, type='interact', what='beacon', at=[at[0] + 1.2, at[1] + 1.0], yaw=45, name=name, flag='s18_f%d' % n, after='s18_ask', block=0, wide=.9))
     _pack(s, 's18_g', (262.0, -108.0), '되살아난 불에 온 균열 짐승', 'rift', 's18_f2', [list(x) for x in SHARDS[1:]], rush=1)
+    s.put('rf_twist_wall', (301.7, -141.2), 50, force=True)
     s.find('s18_wall', 'remains', (301.4, -139.6), '셋째 불자리의 벽', text='「바단. 여기서 돌아가라. 나는 못 돌아간다.」 그 밑에 다른 손으로 새겼다. 「하론. 두 번 찾으러 옴. 못 찾음. 땔감 채워 둠.」', look='none', verb='벽 읽기', flag='s18_wall', after='s18_f1&s18_f2&s18_f3', block=0, wide=1.2)
     # 꺼진 등을 든 엘다(q_s06c)
     at = (160.4, 88.6)

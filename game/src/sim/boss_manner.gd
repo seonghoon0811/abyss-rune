@@ -137,7 +137,7 @@ func tick(e: Enemy, dt: float, w: World, dist: float, to_pl: Vector2, gap: float
 	if not pending.is_empty():   # 단계가 바뀌었다: 지키는 자리로 돌아가 그 앞에서 연다
 		_pend_t += dt
 		var spot := _spot(float(cfg.get("open_at", 2.4)), pl)
-		if post == Vector2.INF or e.pos.distance_to(spot) < 0.6 or _pend_t > 2.5:
+		if post == Vector2.INF or e.pos.distance_to(spot) < 0.6 or _pend_t > float(cfg.get("pend", 2.5)):
 			var m := pending
 			pending = {}
 			vel = Vector2.ZERO

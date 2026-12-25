@@ -34,8 +34,11 @@ func setup(v: EnemyView) -> void:
 		_plates.append(mi)
 		_drop.append(-1.0)
 	_lamp = OmniLight3D.new()
-	_lamp.light_color = Color(1.0, 0.86, 0.64)
-	_lamp.light_energy = 6.0
+	# 몸에만 닿는 차고 밝은 빛(g1.3.639): 누런 빛이 바닥까지 비춰 돌 몸과 돌 바닥이 한 덩이로 보였다
+	_lamp.light_color = Color(0.78, 0.88, 1.0)
+	_lamp.light_energy = 11.0
+	_lamp.light_cull_mask = CharacterModel.ACTOR_LAYER
+	_lamp.light_volumetric_fog_energy = 0.0   # 등이 안개를 비춰 몸 앞에 뿌연 막이 한 겹 끼던 것
 	_lamp.omni_range = 14.0
 	_lamp.omni_attenuation = 1.0
 	_lamp.shadow_enabled = false
@@ -64,9 +67,7 @@ func _process(delta: float) -> void:
 	var right := cam.global_basis.x
 	var up := cam.global_basis.y
 	var mid := _over_head(cam)
-	var foot := view.bark_foot()
-	if foot != Vector3.INF:   # 말하는 동안은 판이 말 아래로 비켜선다(g1.3.373, 글과 판이 겹쳐 둘 다 안 읽혔다)
-		mid -= up * maxf(0.0, (mid - foot).dot(up) + PLATE * 0.85)
+	mid = _clear_of_bark(cam, mid)
 	var busy := e.state == Enemy.State.MOVE and str(e.move.get("id", "")) == (e.plan[e.plan_at()] if on else "")
 	for i in 4:
 		var p := _plates[i]
@@ -99,15 +100,30 @@ func _process(delta: float) -> void:
 		p.global_position = mid + right * ((i - 1.5) * (PLATE + GAP)) + up * (0.12 if now else 0.0)
 
 
-## 판이 뜰 자리: 등 고리 바로 위. 화면 위쪽(보스 이름과 생명 줄)에 걸리면 그 아래까지만 올린다.
+## 판이 뜰 자리: 등 고리 바로 위. 화면 위쪽(보스 이름과 생명 줄, 그 아래 규칙 안내 한 줄)에 걸리면 그 아래까지만 올린다.
 func _over_head(cam: Camera3D) -> Vector3:
 	var at := view.global_position + Vector3.UP * 6.4
 	var size := get_viewport().get_visible_rect().size
 	var on := cam.unproject_position(at)
-	var top := size.y * 0.17
+	var top := size.y * 0.262
 	if on.y < top:
 		return cam.project_position(Vector2(on.x, top), -(cam.global_transform.affine_inverse() * at).z)
 	return at
+
+
+## 말과 겹칠 때만 판이 옆으로 비켜선다(g1.3.639). 아래로 내리면 판 넷이 보스 몸통을 가렸다.
+func _clear_of_bark(cam: Camera3D, mid: Vector3) -> Vector3:
+	var box := view.bark_size()
+	if box == Vector2.ZERO:
+		return mid
+	var right := cam.global_basis.x
+	var off := mid - view.bark_foot()
+	var half := (PLATE + GAP) * 2.0 + 0.2
+	var dx := off.dot(right)
+	var dy := off.dot(cam.global_basis.y)
+	if absf(dx) > half + box.x * 0.5 or dy < -PLATE or dy > box.y + PLATE:
+		return mid
+	return mid + right * ((half + box.x * 0.5) * (1.0 if dx >= 0.0 else -1.0) - dx)
 
 
 ## 일마다 다른 무늬 하나(기술이 바닥에 그리는 모양 그대로): 원판·고리·부채·십자·점 셋·막대 셋. 빠진 칸은 금 간 판.

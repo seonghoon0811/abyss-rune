@@ -3,15 +3,18 @@ extends SceneTree
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path game --rendering-driver opengl3 --fixed-fps 30 --resolution 1280x720 \
 ##     -s res://tests/boss_film.gd -- --map=dungeon_01_f2 --out=/tmp/gk --secs=90 [--from=0 --hp=0.02] [--only=gk_sweep,gk_chain]
 ##  hp = 1초에 깎는 보스 생명 비율(각본 싸움 길이를 줄인다). only = 그 기술만 차례로 걸어 봄. every = 몇 장면마다 한 장(1 = 모두).
+##  rest = 기술 사이에 쉬는 초(0 = 되는 대로). 주인공의 불길이 작은 적을 통째로 덮을 때 6쯤 준다.
 
-var _a := {"map": "dungeon_01_f2", "out": "/tmp/boss", "secs": "60", "hp": "0.012", "only": "", "every": "1", "quiet": "1", "phase": "1", "stand": "0", "from": "1", "named": "", "flags": "", "seed": "3"}
+var _a := {"map": "dungeon_01_f2", "out": "/tmp/boss", "secs": "60", "hp": "0.012", "only": "", "every": "1", "quiet": "1", "phase": "1", "stand": "0", "from": "1", "named": "", "flags": "", "seed": "3", "rest": "0"}
 const Mouse := preload("res://tests/human_mouse.gd")
+const Lair := preload("res://tests/open_lair.gd")
 const Habit := preload("res://tests/human_habit.gd")
 
 var _cmd := PlayerCmd.new()       # 하고 싶은 것
 var _habit: Habit                 # 치다가 옆으로 딸깍딸깍 자리를 옮기는 버릇
 var _hand: Mouse                  # 사람 손: 진짜 마우스 하나로 한 곳씩(g1.3.398, 성훈 님 12-23)
 var _n := 0
+var _skill_t := -99.0             # 마지막으로 기술을 쓴 때
 var _cost_t := 0
 var _router: InputRouter
 var w: World
@@ -40,15 +43,19 @@ func _run() -> void:
 	for lb: String in ["_fps", "_warn"]:   # 왼쪽 위 개발 글자
 		((m.get("hud") as Hud).get(lb) as CanvasItem).modulate.a = 0.0
 	w.auto_on = false
-	w.player.set_level(8, 0.0)
+	w.player.set_level(int(str(_a.get("lv", 8))), 0.0)   # --lv=그곳의 레벨: 낮으면 어둠이 등불을 눌러 적이 안 보인다
 	for f: String in str(_a["flags"]).split(",", false):   # 부탁을 들은 뒤에만 서는 적: --flags=q_l02,l03_ask
 		w.set_flag(f)
 	w.load_map(str(_a["map"]))
 	if str(_a["map"]) == "monastery_01":   # 오르엔은 불씨를 얻은 뒤에야 뜰에 선다
 		w.set_flag("abbey_ember")
+	Lair.ready(w)
 	for x in w.enemies:
 		if (x.named_id == str(_a["named"])) if str(_a["named"]) != "" else x.rank == "boss":   # --named=이름 있는 적의 id
 			e = x
+	if _a.has("tour") or _a.has("alone"):   # --alone=1: 근처 무리에 가리지 않게 혼자 세운다. 기술만 보이게: 돌아볼 적 말고는 세우지 않는다(병사와 불길에 가려 동작이 안 보였다)
+		var kept: Array[Enemy] = [e]
+		w.enemies = kept
 	if e == null:
 		print("ERROR: 이 지도에 그 보스가 없다: ", _a["map"], " ", _a["named"])
 		quit(1)
@@ -75,28 +82,16 @@ func _run() -> void:
 			var d: Dictionary = tries[id]
 			d["id"] = id
 			e.moves.append(d)
+	if _a.has("tour"):   # --tour=적:기술+기술,적:기술: 여러 지도에 흩어진 이름 있는 적을 한자리에 차례로 불러 기술을 하나씩 걸어 본다(주인공은 평타만)
+		var at := e.pos
+		for stop: String in str(_a["tour"]).split(",", false):
+			e = _call_up(stop.get_slice(":", 0), at, out)
+			await _show_moves(stop.get_slice(":", 1).split("+", false), out)
+		quit()
+		return
 	var only: PackedStringArray = str(_a["only"]).split(",", false)
 	if not only.is_empty():
-		e.wake()
-		if e.manner != null:
-			e.manner.rouse = 0.0
-		e.phase = int(_a["phase"])
-		for id in only:
-			if not w.nav.walkable(e.pos + out * 9.0):   # 방 안쪽을 보게 돌린다(예전엔 바닥 밖 허공에 세웠다)
-				out = (e.home - e.pos).normalized() if e.home.distance_to(e.pos) > 1.0 else -out
-			w.player.place(w.nav.nearest_walkable(e.pos + out * 4.2, 6.0))
-			e.facing = out.angle()
-			e.state = Enemy.State.CHASE
-			e._start_move(e._move_def(id), w)
-			print("%s = %d장부터" % [id, _n])
-			var tm := 0.0
-			while e.state == Enemy.State.MOVE:
-				tm += 1.0 / 30.0
-				if _a.has("walk"):   # --walk=1: 기술을 하나씩 걸되 주인공은 걸어서 피하고 틈에 때린다
-					_play(1.0 + tm, 1.0)
-				await _frame()
-			for i in 6:
-				await _frame()
+		await _show_moves(only, out)
 		quit()
 		return
 	var t := 0.0
@@ -121,6 +116,68 @@ func _run() -> void:
 	print("손: %d초에 마우스 %d번 · 키 %d번" % [roundi(_hand.hand.secs), _hand.hand.clicks, _hand.hand.keys])
 	FileAccess.open(str(_a["out"]).path_join("hand.csv"), FileAccess.WRITE).store_string("\n".join(_hand.log_rows))
 	quit()
+
+
+## --tour: 앞사람을 물리고 이름 있는 적 하나를 at에 세운다.
+func _call_up(id: String, at: Vector2, out: Vector2) -> Enemy:
+	var nd := w.data.section("named")
+	var foe: Dictionary = nd["foes"][id]
+	var none: Array[Enemy] = []
+	w.enemies = none
+	w.active = none.duplicate()
+	w._enemy_pending.clear()
+	var x := w.add_enemy(str(foe["kind"]), at)
+	x.apply_named(id, foe, nd["tiers"][str(foe["tier"])])
+	w.give_moves(x)
+	x.facing = out.angle()
+	return x
+
+
+## 기술을 차례로 걸어 본다. out = 적에게서 본 주인공 쪽.
+func _show_moves(only: PackedStringArray, out: Vector2) -> void:
+	e.wake()
+	if e.manner != null:
+		e.manner.rouse = 0.0
+	e.phase = int(_a["phase"])
+	for id in only:
+		w.rules.tally = BossRules.LOADS - 1 if e._move_def(id).has("nine") else 0   # 얼굴 없는 영주: 세는 수에 따라 기술이 바뀌지 않게
+		if e._move_def(id).has("hub"):
+			e.pos = w.rules.hub
+		if e._move_def(id).has("drink"):   # 수로의 포식자: 켜진 도관 앞에 세워 둔다
+			var i := w.rules.pipe_on.find(true)
+			out = (w.rules.hub - w.rules.pipes[i]).normalized()
+			e.pos = w.rules.pipes[i] + out * 3.4
+			e.manner.post = w.rules.pipes[i]
+			w.player.place(e.pos + out.orthogonal() * 4.0)
+		if e._move_def(id).has("douse") and not e._move_def(id).has("all"):   # 교단 사제장: 켜진 등 앞에 세워 둔다
+			if w.rules.cfg.has("bait"):   # 등불을 삼키는 자: 등 하나를 켜 둔다
+				w.rules._set_lamp_of(0, true, "guard")
+			var i := w.rules.altar_on.find(true)
+			if i >= 0:
+				out = (w.rules.hub - w.rules.altar[i]).normalized()
+				e.pos = w.rules.altar[i] + out * 2.6
+				e.manner.post = w.rules.altar[i]
+		if w.rules.cfg.has("carry") and id == "ca_hand":   # 깨어난 거상: 손바닥 밑에 부품을 둔다(집어 들고 들여다본다)
+			out = (w.rules.hub - w.rules.parts[0]).normalized().orthogonal()
+			e.pos = w.rules.parts[0] - out * 4.5
+		if e._move_def(id).has("haul"):   # 쇳물 도랑으로 끌어들인다(다리가 굳는다)
+			out = (w.rules.pools[0] - w.rules.hub).normalized()
+			e.pos = w.rules.hub
+		if not w.nav.walkable(e.pos + out * 9.0):   # 방 안쪽을 보게 돌린다(예전엔 바닥 밖 허공에 세웠다)
+			out = (e.home - e.pos).normalized() if e.home.distance_to(e.pos) > 1.0 else -out
+		w.player.place(w.nav.nearest_walkable(e.pos + out * 4.2, 6.0))
+		e.facing = out.angle()
+		e.state = Enemy.State.CHASE
+		e._start_move(e._move_def(id), w)
+		print("%s = %d장부터" % [id, _n])
+		var tm := 0.0
+		while e.state == Enemy.State.MOVE or (e.state == Enemy.State.GROGGY and e.daze_why != ""):   # 기술이 부른 빈틈(부품을 들여다보기 등)까지 찍는다
+			tm += 1.0 / 30.0
+			if _a.has("walk"):   # --walk=1: 기술을 하나씩 걸되 주인공은 걸어서 피하고 틈에 때린다
+				_play(1.0 + tm, 1.0)
+			await _frame()
+		for i in 6:
+			await _frame()
 
 
 ## 주인공: 예고 안이면 가까운 바깥으로 걷고, 아니면 곁에서 때리거나 둘레를 돈다.
@@ -164,8 +221,9 @@ func _want(t: float, side: float) -> void:
 		_cmd.attack_held = true
 		_cmd.target_id = e.id
 		for k: StringName in Player.SKILL_KEYS:
-			if w.player._skill_ready(k):
+			if not _a.has("tour") and t - _skill_t >= float(_a["rest"]) and w.player._skill_ready(k):
 				_cmd.presses[k] = true
+				_skill_t = t
 				break
 
 

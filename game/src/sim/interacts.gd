@@ -15,7 +15,7 @@ const HAND := ["cache", "remains", "stele", "altar", "door", "beacon", "herb", "
 const BREAK := ["rubble", "cage", "post"]   # post 사람을 묶어 둔 사슬 말뚝(장부의 방)
 ## 보상 표식 → 그릇 모양(곳·세력마다 다름, v2 7-1 15번)
 const CACHE_BY_FACTION := {"raiders": "raider_crate", "levy": "raider_crate", "miners": "ore_cart", "vault": "rune_case", "rift": "crystal_pack"}
-const CACHE_BY_THEME := {"crypt": "coffin", "mine": "ore_cart", "vault": "rune_case", "rift": "crystal_pack"}
+const CACHE_BY_THEME := {"crypt": "coffin", "tomb": "coffin", "shrine": "traveler_pack", "minster": "traveler_pack", "mine": "ore_cart", "vault": "rune_case", "rift": "crystal_pack"}
 const CACHE_NAMES := {
 	"raider_crate": "약탈 궤짝", "cart_pile": "부서진 수레 짐", "traveler_pack": "순례자의 짐 꾸러미", "coffin": "덮개가 밀린 석관",
 	"ore_cart": "버려진 광차", "rune_case": "룬 공구함", "crystal_pack": "결정에 먹힌 짐", "cellar": "무너진 창고 더미",
@@ -66,6 +66,8 @@ static func items_of(map: MapDef) -> Array[Dictionary]:
 					out.append({"id": rid, "what": "cache", "look": look, "name": nm, "pos": at + Vector2(-1.6, -1.6),
 						"yaw": 45.0, "title": "", "text": "", "hidden_by": "", "guard": true,
 						"grade": "boss" if kind == "boss" else "elite"})
+					if kind == "boss" and mk.has("need") and mk.has("flag"):   # 이야기를 마쳐야 서는 보스: 그릇이 싸움 자리 한가운데를 막지 않게 쓰러뜨린 뒤에야 보인다(g1.3.705)
+						(out[-1] as Dictionary).merge({"after": str(mk["flag"]), "until": "", "group": "", "away": true})
 				"rune_altar":
 					out.append({"id": rid, "what": "altar", "look": str(ALTAR_LOOK.get(map.theme, "altar_field")),
 						"name": "룬 제단", "pos": MapShape._vec(mk.get("thing_at", mk["at"]), "", PackedStringArray()), "yaw": 45.0, "title": "", "text": "", "hidden_by": "", "guard": false,
@@ -479,12 +481,19 @@ func post_tick(w: World) -> void:
 	var p := w.player
 	for it in items:
 		var r := float(it.get("block", br.get(str(it["what"]), 0.0)))
-		if r <= 0.0 or (str(it["what"]) in BREAK and is_done(it)) or not is_open_to_use(it) and str(it["hidden_by"]) != "":
-			continue
+		if r <= 0.0 or bool(it.get("away", false)) or (str(it["what"]) in BREAK and is_done(it)) or not is_open_to_use(it) and str(it["hidden_by"]) != "":
+			continue   # away = 아직 오지 않은(떠난) 사람. 안 보이는데 몸만 막아 야영지에서 제자리에 섰다
 		var d := p.pos - (it["pos"] as Vector2)
 		var need := r + p.radius
 		if d.length_squared() < need * need and d.length_squared() > 1e-6:
-			var np := (it["pos"] as Vector2) + d.normalized() * need
+			var n := d.normalized()
+			var np := (it["pos"] as Vector2) + n * need
+			# 길 찾기는 사람·비석을 모른다: 정면으로 닿으면 밀리기만 해 제자리걸음이라, 가던 쪽으로 둘레를 따라 비켜 돈다
+			if p.has_target:
+				var turn := (need - d.length()) / need * (1.0 if n.cross(p.path[0] - (it["pos"] as Vector2)) >= 0.0 else -1.0)
+				var side := (it["pos"] as Vector2) + n.rotated(turn) * need
+				if w.nav.walkable(side):
+					np = side
 			if w.nav.walkable(np):
 				p.pos = np
 

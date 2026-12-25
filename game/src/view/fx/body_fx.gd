@@ -21,6 +21,14 @@ const LOOK := {
 	"morc": {"col": Color(1.0, 0.56, 0.2), "core": ["hand_r", 0.0, 0.0], "limbs": ARMS},
 	"colossus": {"col": Color(1.0, 0.68, 0.26), "core": ["spine_03", 0.34, 0.02], "limbs": ARMS},
 	"cathedral_guardian": {"col": Color(0.86, 0.90, 1.0), "core": ["head", 0.0, 0.1], "limbs": ARMS},
+	"fort_lord": {"col": Color(0.62, 1.0, 0.80), "core": ["Head", 0.16, 0.05], "limbs": [["lowerarm_r", "hand_r", 0.3, Vector3(0.0, 0.0, 1.5)]]},
+	"aque_eater": {"col": CharacterModel.GULP, "core": ["jaw", 0.35, 0.05], "limbs": [["fore_l", "hand_l", 0.3], ["fore_r", "hand_r", 0.3], ["tail_6", "tail_7", 0.4]]},
+	"shrine_priest": {"col": Color(0.42, 0.38, 0.80), "core": ["spine_03", 0.3, 0.05], "limbs": [["lowerarm_r", "hand_r", 0.3, Vector3(0.0, 0.0, 1.5)]]},
+	"bargon": {"col": Color(0.72, 1.0, 0.74), "core": ["Head", 0.15, -0.04], "limbs": [["lowerarm_r", "hand_r", 0.24], ["lowerarm_l", "hand_l", 0.24]]},
+	"ice_lord": {"col": Color(0.62, 0.86, 1.0), "core": ["Head", 0.16, -0.06], "limbs": [["lowerarm_l", "hand_l", 0.28], ["lowerarm_r", "hand_r", 0.28]]},
+	"colossus_41": {"col": CharacterModel.CORE, "core": ["chest", 0.7, 0.5], "limbs": [["fore_l", "hand_l", 0.9], ["fore_r", "hand_r", 0.9]]},
+	"ember_eater": {"col": Color(1.0, 0.52, 0.18), "core": ["hearth", 0.4, 0.0], "limbs": [["fb_l", "fc_l", 0.4], ["fb_r", "fc_r", 0.4], ["tail_1", "tail_2", 0.6]]},
+	"lamp_eater": {"col": CharacterModel.WICK, "core": ["jaw", 0.35, 0.0], "limbs": [["fore_l", "hand_l", 0.4], ["fore_r", "hand_r", 0.4], ["neck_4", "jaw", 0.8]]},
 	"rift_mother": {"col": Color(0.66, 0.36, 1.0), "core": ["head", 0.35, 0.05], "limbs": [["arm_l", "claw_l", 0.35], ["arm_r", "claw_r", 0.35]]},
 	"crystal_predator": {"col": Color(0.45, 0.82, 1.0), "core": ["mouth", 0.1, 0.0], "limbs": PAWS},
 	"root_mother": {"col": Color(0.62, 0.78, 0.34), "core": ["spine_3", 0.1, 0.2], "limbs": PAWS},
@@ -32,7 +40,7 @@ const PLAIN := {"col": Color(0.86, 0.84, 0.78), "core": ["", 0.0, 1.2], "limbs":
 ## 힘을 모아 쏟는 연출 이름(나머지는 몸으로 치는 것 → 모으기 없이 자국만)
 const POWER := ["rune_beam", "rune_burst", "rune_ring", "rune_cross", "crystal", "shard", "prison", "shatter", "void", "void_burst",
 	"tendril", "gaze", "brood", "soul", "bell", "grave", "roar", "blast"]
-const BLOW := ["slam", "crack", "ring", "erupt", "burrow", "chainlash", "cart"]
+const BLOW := ["slam", "crack", "ring", "erupt", "burrow", "chainlash", "cart", "ice"]
 const GROW := ["crystal", "shard", "burrow", "tendril", "void", "maw"]   ## 땅에서 돋는 것
 const TRAIL_CUTS := 5
 const TRAIL_LIFE := 0.28                ## 자국이 남는 초
@@ -151,8 +159,8 @@ func _motes(col: Color, k: float) -> CPUParticles3D:
 	p.gravity = Vector3.ZERO
 	p.radial_accel_min = -6.4 * k
 	p.radial_accel_max = -5.0 * k
-	p.scale_amount_min = 0.05 * k
-	p.scale_amount_max = 0.1 * k
+	p.scale_amount_min = 0.025 * k   # 큰 몸에서는 두 배 크기가 노란 공처럼 떠 보였다(g1.3.639)
+	p.scale_amount_max = 0.05 * k
 	var q := QuadMesh.new()
 	q.size = Vector2.ONE
 	q.material = boss._glow_mat(boss._disc_tex, Color(col.r * 1.5, col.g * 1.5, col.b * 1.5))

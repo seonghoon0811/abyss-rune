@@ -3,7 +3,7 @@ extends SceneTree
 ##   godot --headless --path game -s res://tests/map_size_audit.gd
 func _init() -> void:
 	var d := GameData.load_default()
-	for id: String in ["field_01", "under_01", "dungeon_01", "dungeon_01_f2", "dungeon_02", "dungeon_02_f2", "dungeon_03", "dungeon_03_f2", "rift_01", "rift_01_f2", "rift_02", "rift_02_f2"]:
+	for id: String in ["field_01", "under_01", "dungeon_01", "dungeon_01_f2", "dungeon_02", "dungeon_02_f2", "dungeon_03", "dungeon_03_f2", "rift_01", "rift_01_f3", "rift_01_f4", "rift_01_f2", "rift_02", "rift_02_f3", "rift_02_f4", "rift_02_f2"]:
 		var w := World.new(d, 1, id)
 		var area := 0
 		var b := w.map.bounds

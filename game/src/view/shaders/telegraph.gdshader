@@ -1,7 +1,7 @@
 // 적 공격 예고와 남는 장판(g1.3.215 v3) — 「땅이 먼저 반응한다」.
 // 성훈 님 12-22 「빨간 원형 표기 너무 짜치고 이상해」: v2(g1.3.60)는 기술 31종이 모두 같은 붉은 도형(흰 테 + 빗금 + 차오르는 면)이었다.
 // 이제 기술의 재질마다 땅이 다르게 변한다: 0 갈라지는 땅 · 1 긁힌 결(휘두름) · 2 쓸린 골(돌진·사슬·광차) · 3 넋 · 4 공허 ·
-//   5 타들어 가는 땅(폭약) · 6 떨어지는 것의 그림자(낙석) · 7 새겨지는 룬 · 8 돋는 결정
+//   5 타들어 가는 땅(폭약) · 6 떨어지는 것의 그림자(낙석) · 7 새겨지는 룬 · 8 돋는 결정 · 9 고인 물(밟으면 발이 무겁다)
 // 읽는 법은 하나로 지킨다(재질이 달라도 배울 것은 한 번):
 //   ① 가장자리 = 판정 모양 그대로, 0.12초 안에 다 드러나고 끝까지 밝다
 //   ② 안쪽은 어두워진다(밝은 돌길에서도 어두운 흙에서도 자리가 읽힘)
@@ -35,7 +35,6 @@ uniform vec3 hot : source_color = vec3(1.0, 0.3, 0.14);     // 틈 속 빛
 uniform vec3 core : source_color = vec3(1.0, 0.86, 0.66);   // 가장 밝은 심
 uniform vec3 soil : source_color = vec3(0.05, 0.04, 0.035); // 안쪽 어두운 바탕
 uniform sampler2D ground_tex : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D rune_tex : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D flow_tex : hint_default_black, filter_linear_mipmap, repeat_enable;
 uniform sampler2D crystal_tex : hint_default_black, filter_linear_mipmap_anisotropic, repeat_enable;
 
@@ -239,25 +238,62 @@ void fragment() {
 		lead = 0.0;
 		glow = crack * 0.55 * surge;
 	} else if (mode == 7) {
-		// 새겨지는 룬: 매끈하게 깎인 홈이 도관처럼 이어 켜진다(흔들림 없는 기계의 선)
-		vec4 a = texture(rune_tex, uv);
-		float ln = a.r * 0.15;
-		float gl = a.g * 0.10;
-		float bx = texture(rune_tex, uv + vec2(e * TILE, 0.0)).r * 0.15;
-		float bz = texture(rune_tex, uv + vec2(0.0, e * TILE)).r * 0.15;
-		slope = vec2(bx - ln, bz - ln) / e * smoothstep(0.07, 0.02, ln) * 0.9;
-		float on = smoothstep(0.0, 0.08, front - a.b * 0.18);
-		float groove = smoothstep(0.034, 0.020, ln);
-		float wire = smoothstep(0.017, 0.006, ln);
-		float letter = smoothstep(0.024, 0.008, gl);
-		groove = max(groove, smoothstep(0.045, 0.026, gl));
-		slope += (vec2(texture(rune_tex, uv + vec2(e * TILE, 0.0)).g, texture(rune_tex, uv + vec2(0.0, e * TILE)).g) * 0.10 - gl) / e * smoothstep(0.08, 0.02, gl) * 0.9;
-		float pulse = 0.55 + 0.45 * sin((g * 9.0 - TIME * 5.0) + a.b * 6.0);
-		dark = 0.58 + groove * 0.35;
-		base = mix(soil * (0.75 + 0.7 * a.a), vec3(0.008), groove);
-		rough = 0.45;
-		glow = on * (wire * (0.75 + 0.5 * pulse) + letter * (0.55 + 0.45 * pulse) + smoothstep(0.09, 0.0, gl) * 0.14 + smoothstep(0.08, 0.0, ln) * 0.16);
-		heart = on * (wire * (0.35 + 0.65 * surge) + letter * 0.35);
+		// 새겨지는 룬: 자리 전체가 룬 하나다(g1.3.639). 나온 곳을 두고 한쪽으로 치우쳐 겹친 홈이 끊기며 이어지고, 안쪽부터 차례로 켜진다.
+		// 전에는 4m 그림을 되풀이해 깔아 넓은 자리가 물고기 비늘처럼 보였고, 정작 보스와 주인공이 묻혔다
+		float wide = shape == 3 ? half_w * 1.6 : reach;
+		float lane_w = clamp(wide * 0.10, 0.40, 1.3);
+		float s_at;      // 홈이 겹쳐 나가는 쪽(m)
+		float turn;      // 홈을 따라 도는 쪽(바퀴 또는 m)
+		if (shape == 3) {
+			s_at = lp.x + lp.y * lp.y * 0.45 / max(half_w, 0.3) + lp.y * 0.25 * sin(seed);
+			turn = lp.y / max(half_w * 2.0, 0.6) + 0.5;
+		} else {
+			float r = length(lp);
+			s_at = r * (1.0 + 0.10 * cos(ang * 2.0 + seed) + 0.05 * cos(ang * 3.0 - seed * 2.0)) - inner;
+			turn = ang / 6.2831853 + 0.5;
+		}
+		float lane = floor(s_at / lane_w);
+		float hs = fract(sin(lane * 12.99 + seed * 3.1) * 43.7);
+		float parts = shape == 3 ? 1.0 : max(1.0, floor((lane + 0.5) * lane_w * 6.2831853 / (lane_w * 3.6)));
+		float seg = fract(turn * parts + hs);
+		float cut_id = fract(sin((floor(turn * parts + hs) + lane * 7.0) * 78.2 + seed) * 91.7);
+		float thick = mix(0.35, 1.0, step(0.5, fract(lane * 0.5))) * clamp(lane_w * 0.085, 0.034, 0.10);
+		float taper = pow(clamp(seg / 0.10, 0.0, 1.0), 0.5) * pow(clamp((0.80 - seg) / 0.80, 0.0, 1.0), 0.55);
+		thick *= taper * step(0.14, cut_id);
+		float ln = abs(s_at - (lane + 0.5) * lane_w) - thick;       // 홈 가장자리까지(안쪽이 -)
+		float aa = max(length(vec2(dFdx(lp.x), dFdy(lp.y))), 0.004);
+		float has = step(0.004, thick);
+		float groove = smoothstep(aa, -aa, ln) * has;
+		float lip = smoothstep(0.07, 0.0, abs(ln)) * has;
+		slope = (shape == 3 ? vec2(1.0, 0.0) : lp / max(length(lp), 0.05)) * sign(s_at - (lane + 0.5) * lane_w) * lip * 0.7;
+		float on = smoothstep(0.0, 0.08, front - hs * 0.10);
+		float pulse = 0.6 + 0.4 * sin(g * 9.0 - TIME * 5.0 + hs * 6.0);
+		dark = 0.50 + groove * 0.42;
+		base = mix(soil * (0.75 + 0.7 * fl.b), vec3(0.008), groove);
+		rough = 0.5;
+		glow = on * (groove * (0.8 + 0.5 * pulse) + lip * 0.16);
+		heart = on * groove * (0.25 + 0.75 * surge);
+	} else if (mode == 9) {
+		// 고인 물(g1.3.655): 갈라진 땅을 쓰면 물웅덩이가 용암처럼 보였다. 땅이 짙게 젖어 번지고, 얕은 물에 잔물결이 퍼지며 하늘빛이 어린다.
+		// 붉은빛은 판정선에만 남긴다
+		vec2 wq = w * 0.9 + vec2(seed);
+		float n1 = textureLod(flow_tex, wq * 0.30 + vec2(TIME * 0.05, TIME * 0.03), 3.5).g;   // 잔결을 뭉갠 그림 = 느린 물결
+		float n2 = textureLod(flow_tex, wq * 0.46 - vec2(TIME * 0.04, TIME * 0.06), 3.0).g;
+		float r = length(lp);
+		float ph = r * 9.0 - TIME * 5.0;
+		float ring_k = smoothstep(reach, reach * 0.2, r) * (0.35 + 0.65 * beat);
+		slope = vec2(n1 - 0.5, n2 - 0.5) * 0.55 + (r > 0.05 ? lp / r : vec2(0.0)) * sin(ph) * 0.16 * ring_k;
+		float film = smoothstep(0.02, 0.22, de + (n1 - 0.5) * 0.12) * grown;   // 물낯은 가장자리에서 얕아진다
+		rough = mix(0.62, 0.06, film);
+		dark = 0.46 + 0.40 * film;
+		// 물낯: 어두운 물에 하늘빛이 넓게 번져 흔들린다. 가는 줄만 그으면 갈라진 땅으로 읽혔다
+		float sky = smoothstep(0.32, 0.80, n1 * 0.6 + n2 * 0.4 + sin(ph) * 0.05 * ring_k);
+		float crest = pow(clamp(1.0 - abs(sin(ph * 0.5)) * 2.2, 0.0, 1.0), 2.0) * ring_k;
+		base = mix(soil * 0.55, mix(vec3(0.016, 0.026, 0.032), vec3(0.095, 0.130, 0.146), sky), film);
+		base += vec3(0.16, 0.20, 0.22) * crest * film;
+		glow = 0.0;
+		heart = 0.0;
+		lead = 0.0;
 	} else {
 		// 돋는 결정: 서리처럼 각진 면이 번지고 모서리가 빛난다
 		vec4 a = texture(crystal_tex, uv);
@@ -292,6 +328,9 @@ void fragment() {
 		float a01 = fract(ang / 6.2831853 + 0.25);
 		fuse = mix(0.45, 1.0, smoothstep(0.0, 0.02, fill - a01));
 		heart += smoothstep(0.035, 0.0, abs(a01 - fill)) * smoothstep(0.22, 0.0, abs(de)) * 2.0;
+	}
+	if (mode == 9) {      // 물: 붉은빛이 안으로 스미면 용암처럼 보인다 → 판정선만 남긴다
+		seep *= mix(0.45, 0.12, hold);
 	}
 	float edge = line * nick * fuse;
 	float breathe = 1.0 + hold * (0.12 * sin(TIME * 3.0 + seed) + 0.55 * beat);

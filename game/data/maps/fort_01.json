@@ -2366,29 +2366,14 @@
   {
    "id": "m09_lord",
    "type": "reward",
-   "reward": "named",
+   "reward": "boss",
    "at": [
     170.4,
     -337.3
    ],
    "name": "얼굴 없는 영주",
-   "faction": "garrison",
    "need": "m09_ask&!m09_lord",
-   "flag": "m09_lord",
-   "mobs": [
-    [
-     "faceless_shield",
-     "elite"
-    ],
-    [
-     "faceless_shield",
-     "elite"
-    ],
-    [
-     "garrison_archer",
-     "elite"
-    ]
-   ]
+   "flag": "m09_lord"
   },
   {
    "id": "m09_roll",
@@ -4650,15 +4635,6 @@
    "yaw": 54.80364215620243
   },
   {
-   "m": "lw_b_wickbox",
-   "at": [
-    57.27,
-    66.62
-   ],
-   "yaw": 74.80364215620243,
-   "w": 1.0
-  },
-  {
    "m": "gl_wagon_empty",
    "at": [
     126.48,
@@ -6469,6 +6445,44 @@
    ],
    "yaw": 45,
    "after": "s14_ask"
+  },
+  {
+   "m": "gl_signal",
+   "at": [
+    58.83,
+    65.62
+   ],
+   "yaw": 45,
+   "sight": 1
+  },
+  {
+   "m": "gl_names",
+   "at": [
+    72.12,
+    53.18
+   ],
+   "yaw": 45,
+   "sight": 1
+  },
+  {
+   "m": "lv_torch",
+   "at": [
+    69.58,
+    56.29
+   ],
+   "yaw": 45,
+   "sight": 1,
+   "glow": [
+    2.2,
+    3.0,
+    11.0,
+    "ember"
+   ],
+   "blaze": [
+    1.55,
+    0.22,
+    0.55
+   ]
   }
  ],
  "doors": [],

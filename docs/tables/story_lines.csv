@@ -2265,6 +2265,23 @@
 보스,둘째 단계,마지막 등불지기 오르엔,-,늘,"네 몸에도 룬이 있었구나. 잘됐다, 너 하나 태우면 사흘은 버티겠어.",38,4.3,boss.lampkeeper,boss.lampkeeper.phase2
 보스,셋째 단계,마지막 등불지기 오르엔,-,늘,안 돼! 이 불이 꺼지면 이천삼백 명이 얼어 죽어! 그럼 네가 대신 타!,40,4.5,boss.lampkeeper,boss.lampkeeper.phase3
 보스,쓰러질 때,마지막 등불지기 오르엔,-,늘,"기름 가져와… 기름이 없으면, 사람이라도 데려와!",27,3.5,boss.lampkeeper,boss.lampkeeper.death
+보스,처음 마주쳤을 때,얼굴 없는 영주,-,늘,멈추시오. 인수인계가 아직 끝나지 않았소.,23,3.2,boss.fort_lord,boss.fort_lord.spot
+보스,recount,얼굴 없는 영주,-,늘,…셈이 틀렸소. 처음부터.,14,2.5,boss.fort_lord,boss.fort_lord.recount
+보스,둘째 단계,얼굴 없는 영주,-,늘,"덮개를, 열지 마시오.",12,2.4,boss.fort_lord,boss.fort_lord.phase2
+보스,쓰러질 때,얼굴 없는 영주,-,늘,이름 칸은… 비워 두시오.,14,2.5,boss.fort_lord,boss.fort_lord.death
+보스,n1,얼굴 없는 영주,-,늘,하나.,3,2.2,boss.fort_lord,boss.fort_lord.n1
+보스,n2,얼굴 없는 영주,-,늘,둘.,2,2.2,boss.fort_lord,boss.fort_lord.n2
+보스,n3,얼굴 없는 영주,-,늘,셋.,2,2.2,boss.fort_lord,boss.fort_lord.n3
+보스,n4,얼굴 없는 영주,-,늘,넷.,2,2.2,boss.fort_lord,boss.fort_lord.n4
+보스,n5,얼굴 없는 영주,-,늘,다섯.,3,2.2,boss.fort_lord,boss.fort_lord.n5
+보스,n6,얼굴 없는 영주,-,늘,여섯.,3,2.2,boss.fort_lord,boss.fort_lord.n6
+보스,n7,얼굴 없는 영주,-,늘,일곱.,3,2.2,boss.fort_lord,boss.fort_lord.n7
+보스,n8,얼굴 없는 영주,-,늘,여덟.,3,2.2,boss.fort_lord,boss.fort_lord.n8
+보스,n9,얼굴 없는 영주,-,늘,아홉.,3,2.2,boss.fort_lord,boss.fort_lord.n9
+보스,처음 마주쳤을 때,교단 사제장,-,늘,앉으시오. 오래 걸었을 텐데.,16,2.7,boss.shrine_priest,boss.shrine_priest.spot
+보스,둘째 단계,교단 사제장,-,늘,불을 끄겠소. 그래야 다들 잠이 들지.,21,3.1,boss.shrine_priest,boss.shrine_priest.phase2
+보스,셋째 단계,교단 사제장,-,늘,하나는… 하나는 내가 갖고 있겠소.,19,2.9,boss.shrine_priest,boss.shrine_priest.phase3
+보스,쓰러질 때,교단 사제장,-,늘,…아직 따뜻하군.,9,2.2,boss.shrine_priest,boss.shrine_priest.death
 이름 있는 적,처음 마주쳤을 때,맷돌을 멘 도르,-,늘,빻을 게 왔네. 뼈째로 넣어.,16,2.7,named.abbey_dor,named.abbey_dor.spot
 이름 있는 적,반쯤 다쳤을 때,맷돌을 멘 도르,-,늘,덜 갈렸잖아. 다시 넣어. 다시!,18,2.8,named.abbey_dor,named.abbey_dor.half
 이름 있는 적,쓰러질 때,맷돌을 멘 도르,-,늘,이제… 내려놔도 되나…,12,2.4,named.abbey_dor,named.abbey_dor.death
@@ -2411,6 +2428,27 @@
 이름 있는 적,처음 마주쳤을 때,조사대장,-,늘,여섯이 들어가 여섯이 안 나왔다. 일곱째 자리는 네 거다.,32,3.9,named.survey_chief,named.survey_chief.spot
 이름 있는 적,반쯤 다쳤을 때,조사대장,-,늘,다 어디 갔어! 방울 울리면 대답을 하라고!,24,3.3,named.survey_chief,named.survey_chief.half
 이름 있는 적,쓰러질 때,조사대장,-,늘,대원… 전원… 철수…,11,2.3,named.survey_chief,named.survey_chief.death
+이름 있는 적,처음 마주쳤을 때,사냥개 다루는 가스,-,늘,사흘을 굶겼다. 뼈까지 남기지 마라.,20,3.0,named.chain_gas,named.chain_gas.spot
+이름 있는 적,반쯤 다쳤을 때,사냥개 다루는 가스,-,늘,"이 멍청한 것들아, 목을 물라고! 목을!",22,3.1,named.chain_gas,named.chain_gas.half
+이름 있는 적,쓰러질 때,사냥개 다루는 가스,-,늘,"안 돼… 나다, 나라고… 물지 마…",19,2.9,named.chain_gas,named.chain_gas.death
+이름 있는 적,처음 마주쳤을 때,값 매기는 보른,-,늘,"팔 하나에 룬 둘, 등은 넷. 너는 뼈 값만 쳐 주마.",30,3.8,named.chain_tally,named.chain_tally.spot
+이름 있는 적,반쯤 다쳤을 때,값 매기는 보른,-,늘,내 물건에 흠을 내? 네 가죽으로 갚아라!,23,3.2,named.chain_tally,named.chain_tally.half
+이름 있는 적,쓰러질 때,값 매기는 보른,-,늘,"잠깐, 잠깐! 값을 불러, 얼마든 줄 테니!",24,3.3,named.chain_tally,named.chain_tally.death
+이름 있는 적,처음 마주쳤을 때,깃발 없는 기수,-,늘,"깃발 아래 서라! …깃발이, 어디 갔지.",22,3.1,named.hama_flagless,named.hama_flagless.spot
+이름 있는 적,반쯤 다쳤을 때,깃발 없는 기수,-,늘,"봐라, 아직 펄럭이고 있다. 저 소리가 안 들리나!",28,3.6,named.hama_flagless,named.hama_flagless.half
+이름 있는 적,쓰러질 때,깃발 없는 기수,-,늘,줄을… 맞춰라. 왕께서 보신다…,17,2.8,named.hama_flagless,named.hama_flagless.death
+이름 있는 적,처음 마주쳤을 때,방패 든 맹세꾼 할베르,-,늘,거기 멈춰라. 그 앞은 사람이 누운 자리다.,24,3.3,named.hama_halb,named.hama_halb.spot
+이름 있는 적,반쯤 다쳤을 때,방패 든 맹세꾼 할베르,-,늘,맹세는 여기까지다. 이제 내 손으로 막겠다.,24,3.3,named.hama_halb,named.hama_halb.half
+이름 있는 적,쓰러질 때,방패 든 맹세꾼 할베르,-,늘,방패를… 저 돌에 기대 다오.,16,2.7,named.hama_halb,named.hama_halb.death
+이름 있는 적,처음 마주쳤을 때,길 잃은 등짐꾼,-,늘,여기가 몇째 갈림길이오? 방금도… 여기였는데.,25,3.4,named.glim_pack,named.glim_pack.spot
+이름 있는 적,반쯤 다쳤을 때,길 잃은 등짐꾼,-,늘,짐은 안 되오! 이건 다 임자가 있소!,21,3.1,named.glim_pack,named.glim_pack.half
+이름 있는 적,쓰러질 때,길 잃은 등짐꾼,-,늘,열째 짐… 거기… 그대로 있을 거요…,20,3.0,named.glim_pack,named.glim_pack.death
+이름 있는 적,처음 마주쳤을 때,셋째 줄 방패,-,늘,"셋째 줄, 간격 좁혀라.",13,2.5,named.glim_row,named.glim_row.spot
+이름 있는 적,반쯤 다쳤을 때,셋째 줄 방패,-,늘,왼쪽! 왼쪽이 비었다! 누구 없나!,19,2.9,named.glim_row,named.glim_row.half
+이름 있는 적,쓰러질 때,셋째 줄 방패,-,늘,"…해산. 다들, 수고했다.",14,2.5,named.glim_row,named.glim_row.death
+이름 있는 적,처음 마주쳤을 때,얼음 낚는 자,-,늘,쉿. 발소리 죽여. 밑에서 듣는다.,19,2.9,named.cis_angler,named.cis_angler.spot
+이름 있는 적,반쯤 다쳤을 때,얼음 낚는 자,-,늘,물었다! 이번엔 진짜라고!,14,2.5,named.cis_angler,named.cis_angler.half
+이름 있는 적,쓰러질 때,얼음 낚는 자,-,늘,"…제일 큰 놈이, 아직 밑에…",16,2.7,named.cis_angler,named.cis_angler.death
 이름 있는 적,처음 마주쳤을 때,피리 부는 이벤,-,늘,일어나. 저 녀석부터 재우자.,16,2.7,named.even,named.even.spot
 이름 있는 적,반쯤 다쳤을 때,피리 부는 이벤,-,늘,피리는 안 돼! 얘들 깨면 너도 물려 죽어!,24,3.3,named.even,named.even.half
 이름 있는 적,쓰러질 때,피리 부는 이벤,-,늘,조용히 좀 해. 애 깨잖아.,15,2.6,named.even,named.even.death

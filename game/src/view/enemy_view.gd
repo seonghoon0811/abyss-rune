@@ -262,6 +262,8 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 			_trail = WeaponTrail.new()
 			add_child(_trail)
 			_trail.setup(model.held_pole, model.held_reach)
+	if str(cfg.get("off", "")) != "":
+		model.add_off(str(cfg["off"]))
 	if str(cfg.get("cap", "")) != "":
 		model.add_headgear(str(cfg["cap"]))
 	if cfg.has("heart"):
@@ -334,7 +336,11 @@ func render(alpha: float, delta: float, dist: float, cam_basis: Basis) -> void:
 	model.wake(visible)
 	if not visible:
 		_placed = false
+		_unseen = _unseen + delta if e.gone else 0.0
 		return
+	if _unseen > 0.0:   # 하늘이나 땅속에 있던 동안 멈춰 있던 동작을 그만큼 흘린다(안 그러면 판정이 끝난 뒤에야 몸이 솟는다, g1.3.671)
+		model.anim.advance(_unseen)
+		_unseen = 0.0
 	var p := e.interp_pos(alpha)
 	_air = lerpf(_air, e.air, 1.0 - exp(-delta * 55.0)) if e.air != 0.0 or _air > 0.01 else 0.0
 	# 규칙의 몸은 한 칸 만에 제 속도로 걷고 서고 밀린다 → 그림은 몇 프레임에 걸쳐 따라붙는다(g1.3.194). 멀리 옮겨지면(점멸·되살아남) 바로.
@@ -420,6 +426,8 @@ func on_hit(crit: bool, died: bool, dir := Vector2.ZERO) -> void:
 	_flash = (1.0 if not crit else 1.3) * (0.13 if enemy.grand() else 0.32 if enemy.rank == "boss" else 0.42)   # 온몸이 하얗게 날아가 동작이 안 보였다(거인 g1.3.241 · 나머지 g1.3.478: 여러 번 맞는 기술 앞에서 무리가 통째로 흰 그림자였다)
 	if enemy.grand() and not died:   # 거인은 칼에 멈추지 않는다: 무게는 제가 칠 때 싣는다(BlowFx)
 		return
+	if enemy.manner != null and enemy.state == Enemy.State.MOVE and not died:   # 이름 있는 적의 기술은 연달아 맞아도 판정과 함께 간다(g1.3.639)
+		return
 	model.hitstop(0.09 if crit or died else 0.06)
 
 
@@ -450,6 +458,7 @@ var _tell_len := 1.0
 var _tell_big := 1.7
 var _glared := false
 var _sink := 0.0
+var _unseen := 0.0                       ## 자리에 없던(Enemy.gone) 초
 var _sunk := 0.0
 
 
@@ -555,7 +564,7 @@ func _drive_anim(delta: float) -> void:
 				_groggy_t += delta
 				model.position.x = sin(_groggy_t * 34.0) * 0.035
 				return
-			if e.daze_why in ["jam", "crash"] and e.manner != null:   # 거상: 일감이 빠져 덜컹거린다 · 결정 포식자: 기둥을 들이받고 휘청인다
+			if e.manner != null and (e.daze_why in ["jam", "crash", "recount", "choke"] or (e.manner.cfg.get("clips", {}) as Dictionary).has(e.daze_why)):   # 까닭이 있는 틈은 제 몸짓으로: 일감이 빠져 덜컹거린다 · 기둥을 들이받고 휘청인다 · 부품을 들여다본다
 				if entered:
 					model.play_from(e.manner.clip(e.daze_why), 0.0, 1.0, 0.08)
 				return
@@ -904,13 +913,14 @@ func _drive_death(entered: bool, delta: float) -> void:
 		_dead_t = minf(_dead_t, FREEZE_AT - 0.01)
 		return
 	if enemy.grand():   # 문을 밀어 올린 채 돌로 굳는다 — 부서지지 않고 그 팔 밑으로 지나가게 남는다
-		if _dead_t >= 3.0 and not _petrified:
+		var still := float(enemy.manner.cfg.get("stiff_at", 3.0))   # 끝 동작을 다 마치고 굳는 때
+		if _dead_t >= still and not _petrified:
 			_petrified = true
 			model.anim.pause()
 			model.petrify(global_position.y - 0.1, global_position.y + enemy.height * scale_k * 0.95)
 			_fx.ash_burst(global_position, enemy.height, scale_k * 0.5)
 		if _petrified:
-			model.crumble(0.0, 1.0 - smoothstep(3.0, 4.6, _dead_t))
+			model.crumble(0.0, 1.0 - smoothstep(still, still + 1.6, _dead_t))
 		return
 	if model.heart != null and _dead_t >= FREEZE_AT * 0.6:
 		model.heart.drop(self, global_position.y)
@@ -1033,6 +1043,11 @@ func bark_rect() -> Rect2:
 ## 떠 있는 대사의 아래 끝(없으면 INF). 머리 위에 다른 것을 띄우는 보스가 겹치지 않게 본다(거상의 다음 할 일).
 func bark_foot() -> Vector3:
 	return _bark.global_position if _bark != null and _bark.visible else Vector3.INF
+
+
+## 떠 있는 대사의 너비와 높이(m, 없으면 0).
+func bark_size() -> Vector2:
+	return Vector2(_bark_w, _bark_h) if _bark != null and _bark.visible else Vector2.ZERO
 
 
 ## 상태 알림(무력화 · 문짝이 박혔다): 대사와 다른 줄 — 막대 밑에 짧게 떠올랐다 사라진다(g1.3.231, 말과 겹쳐 지우던 것).
@@ -1224,7 +1239,7 @@ func _add_twist_fx(boss: bool) -> void:
 	sc.add_point(Vector2(1.0, 1.4))
 	_wisps.scale_amount_curve = sc
 	var wg := Gradient.new()
-	var wc := Color(0.09, 0.055, 0.085)
+	var wc := Color(str(_cfg.get("wisp", "170e16")))   # wisp = 이 적의 연기 빛깔(없으면 검자주)
 	wg.set_color(0, Color(wc.r, wc.g, wc.b, 0.0))
 	wg.set_color(1, Color(wc.r, wc.g, wc.b, 0.0))
 	wg.add_point(0.2, Color(wc.r, wc.g, wc.b, 0.42))

@@ -5,21 +5,28 @@ extends Node3D
 ##   arc  = 던진 이의 어깨에서 판정 자리로 포물선, 판정 순간에 닿는다
 ##   drop = 하늘에서 떨어져 판정 순간에 닿는다
 ##   rise = 판정 순간 땅에서 솟아 hold초 서 있다가 가라앉는다
-##   cart = 뒤에서 굴러온 광차가 path를 따라 곧게 달리다 끝에서 넘어진다
+##   pluck = 꽂혀 있던 것이 떨다가 판정 순간 뽑혀 던진 이의 손으로 날아간다(리안의 화살, g1.3.643)
+##   topple = 겨눈 쪽 out m에 세워 둔 것(책장·담판)이 판정 순간에 맞춰 바깥으로 넘어진다(g1.3.642)
+##   cart = 뒤에서 굴러온 광차가 path를 따라 곧게 달리다 끝에서 넘어진다. start가 있으면 그 앞 거리에 세워 두었다가 민다
 ##   net  = 포물선으로 날며 펴지고 판정 자리에 납작하게 깔린다(징발군 포획병, g1.3.434)
 ##   leash = 원반처럼 돌며 dir로 far m까지 날아가 멈췄다가 back초 뒤 던진 이의 손으로 끌려온다(드랄의 문짝, g1.3.454)
 ##   roll = 바닥을 굴러 path([[첫 판정부터 초, 앞으로 m]…])를 따라간다 · slide = 눕힌 채 미끄러진다
 ## glow = 달아오른 재·불씨로 빛난다(밝기)
 const FEATHER := "feather"
 const NET := "net"
+const ARROW := "arrow"         ## 땅에 꽂아 둔 화살(화살을 세는 리안)
+const OIL := "oil"             ## 기름칠하는 기계가 끼얹는 기름(g1.3.694)
 const VIAL := "vial"           ## 추출장 시엔의 유리병(뽑은 룬이 찬)
 const LEASH_OUT := 0.3       ## 던진 문짝이 끝까지 가는 초
 const LEASH_HOME := 0.26     ## 당겨져 손에 돌아오는 초
 const LEASH_SPIN := 13.0
 static var _net: ArrayMesh
 static var _vial: ArrayMesh
+static var _arrow: ArrayMesh
+static var _oil: ArrayMesh
 var _snare: MeshInstance3D       ## 주인공 몸에 걸린 그물
 var _snared: Player
+var _wade_t := 0.0               ## 젖은 자리를 밟는 동안 발밑에 다음 물결이 이는 때(g1.3.654)
 
 var vfx: VfxKit                 ## 날아가는 뒤의 띠
 var _kit: EnvKit
@@ -31,7 +38,7 @@ static var _embers: Dictionary = {}
 
 func setup(kit: EnvKit) -> void:
 	_kit = kit
-	for m: String in ["nm_t_mill", "nm_t_ring", "nm_t_stone", "nm_t_urn", "nm_t_block", "nm_t_bill", "nm_t_wheel", "nm_t_skin", "nm_t_log", "rock_dark_b", "gk_shard", "mr_keg", "co_slug", "rm_egg", "bw_leaf", "cp_shard", "lk_lantern", "mine_cart", VIAL]:
+	for m: String in ["nm_t_mill", "nm_t_ring", "nm_t_stone", "nm_t_urn", "nm_t_block", "nm_t_bill", "nm_t_wheel", "nm_t_skin", "nm_t_log", "nm_t_tag", "nm_t_chainfence", "nm_t_banner", "nm_t_doorshard", "nm_t_bale", "nm_t_roe", "nm_t_drownlamp", "nm_t_icehook", "ee_coal", "ee_slate", OIL, "nm_o_rowshield", "rock_dark_b", "gk_shard", "mr_keg", "co_slug", "rm_egg", "ae_glob", "sp_blot", "le_cage", "bw_leaf", "ab_shelf", "cp_shard", "lk_lantern", "mine_cart", VIAL, ARROW]:
 		_meshes(m)   # 싸움 도중에 불러와 끊기지 않게
 
 
@@ -54,10 +61,15 @@ func launch(eid: int, o: Dictionary, tail := Color(0.8, 0.76, 0.68, 0.6)) -> flo
 		node.add_child(mi)
 	node.scale = Vector3.ONE * size
 	add_child(node)
-	var delay := maxf(float(o["delay"]), 0.05)
+	var delay := maxf(float(o.get("land", o["delay"])), 0.05)   # 박힌 뒤 늦게 터지는 것은 박히는 때까지만 난다
 	var it := {"id": eid, "node": node, "how": how, "t": 0.0, "hit": delay, "size": size, "yaw": -dir.angle(),
 		"from": Vector3(from.x, float(ts.get("lift", 1.7)), from.y) + Vector3(dir.x, 0.0, dir.y) * float(ts.get("out", 0.0)), "to": Vector3(c.x, float(ts.get("y", 0.25)) * size, c.y), "end": delay + float(ts.get("hold", 0.9)),
 		"axis": Vector3(sin(c.x * 7.1 + c.y), 0.35, cos(c.y * 5.3)).normalized()}
+	for k: String in ["upright", "straight"]:
+		if ts.has(k):
+			it[k] = true
+	if ts.has("flat"):
+		it["flat"] = ts["flat"]
 	if how == "leash":
 		it["dir"] = Vector3(dir.x, 0.0, dir.y)
 		it["far"] = float(ts["far"])
@@ -69,6 +81,8 @@ func launch(eid: int, o: Dictionary, tail := Color(0.8, 0.76, 0.68, 0.6)) -> flo
 		node.visible = false
 	if how in ["roll", "slide", "cart"]:
 		var pts: Array = [[-delay * 0.55, 0.5]] if how != "cart" else [[-delay, -7.5], [-delay * 0.35, 1.0]]   # 광차는 뒤에서 굴러와 발 앞에 선다
+		if ts.has("start"):
+			pts = [[-delay, float(ts["start"])], [-0.22, float(ts["start"])]]
 		pts.append_array(ts["path"])
 		var tempo := float(o.get("tempo", 1.0))
 		var way: Array[Vector2] = []   # (예고부터 초, 앞으로 m)
@@ -81,6 +95,8 @@ func launch(eid: int, o: Dictionary, tail := Color(0.8, 0.76, 0.68, 0.6)) -> flo
 		it["rad"] = float(ts.get("rad", 0.55)) * size
 	if str(ts["mesh"]) == FEATHER and how == "slide":
 		it["dart"] = true
+	if how == "topple":
+		it["to"] = Vector3(from.x + dir.x * float(ts["out"]), 0.0, from.y + dir.y * float(ts["out"]))
 	var small := str(ts["mesh"]) in ["rock_dark_b", FEATHER]   # 작은 돌·불씨·깃은 가는 띠, 불 없는 흙덩이는 띠 없이(흰 고깔로 보였다)
 	if vfx != null and (how in ["arc", "leash"] or it.has("dart")) and not (str(ts["mesh"]) == "rock_dark_b" and not ts.has("glow")):   # 날아가는 뒤로 띠(g1.3.373)
 		it["rib"] = vfx.ribbon_begin(tail, (0.11 if small else 0.34) * size, 0.18 if small else 0.28)
@@ -112,6 +128,16 @@ func snare(on: Node3D, p: Player) -> void:
 		_snare.scale = Vector3(0.36, 1.0, 0.36)
 		_snare.position.y = 0.95
 	_snare.visible = true
+
+
+## 젖은 자리에서 발이 무거운 동안: 발밑에서 물결이 퍼지고 물방울이 튄다. 걸음이 왜 느린지 눈에 보여야 한다.
+func wade(p: Player, at: Vector3, delta: float, fx: CombatFx) -> void:
+	_wade_t -= delta
+	if p.mire_t <= 0.0 or _wade_t > 0.0:
+		return
+	_wade_t = 0.3
+	fx.shock(at + Vector3(0, 0.06, 0), 0.75, 0.45, Color(0.5, 0.62, 0.66))
+	vfx.sparks(at + Vector3(0, 0.1, 0), Vector3.UP, Color(0.55, 0.66, 0.7), 6, 1.8, 60.0, 0.35, 0.3, 7.0)
 
 
 func _process(delta: float) -> void:
@@ -149,7 +175,11 @@ func _place(it: Dictionary) -> void:
 			n.basis = Basis(it["axis"] as Vector3, u * 7.0).scaled(Vector3.ONE * size)
 			if it.has("rib") and n.visible:
 				vfx.ribbon_add(int(it["rib"]), n.position)
-			if left < 0.3:
+			if it.has("flat") and u >= 1.0:   # 닿은 기름은 바닥에 퍼져 남는다
+				var k := minf((t - hit) / 0.18, 1.0)
+				n.basis = Basis(Vector3.UP, float(it["yaw"])).scaled(Vector3(lerpf(size, float(it["flat"]), k), lerpf(size, 0.07, k), lerpf(size, float(it["flat"]), k)))
+				n.position.y = 0.05
+			elif left < 0.3:
 				n.position.y = to.y - (0.3 - left) * 2.4 * size
 		"leash":   # 판정(hit) 조금 앞에서 손을 떠나 끝에서 돌다가, 판정 둘째 번에 맞춰 손으로 돌아온다
 			var span: Vector2 = it["go"]
@@ -178,13 +208,30 @@ func _place(it: Dictionary) -> void:
 			var u := clampf((t - hit * 0.45) / maxf(hit * 0.55, 0.01), 0.0, 1.0)
 			n.visible = u > 0.0
 			n.position = to + Vector3.UP * 11.0 * (1.0 - u * u)
-			n.basis = Basis(it["axis"] as Vector3, u * 3.0).scaled(Vector3.ONE * size)
+			n.basis = Basis(it["axis"] as Vector3, 0.0 if it.has("upright") else u * 3.0).scaled(Vector3.ONE * size)   # upright = 꼬챙이째 곧게 내리꽂힌다
 			if left < 0.3:
 				n.position.y = to.y - (0.3 - left) * 2.4 * size
+		"pluck":
+			var home := clampf((t - hit) / maxf(float(it["end"]) - hit, 0.01), 0.0, 1.0)
+			var from: Vector3 = it["from"]
+			var shake := smoothstep(hit * 0.55, hit, t) * (1.0 - home)
+			var tail := (from - to).normalized()
+			n.position = (to + Vector3.UP * 0.15).lerp(from, home * home)
+			n.basis = Basis(Quaternion(Vector3.UP, (Vector3.UP * 1.6 + Vector3(tail.x, 0.0, tail.z)).normalized().lerp(tail, home).normalized()))
+			n.basis = (Basis(Vector3.RIGHT, sin(t * 70.0) * 0.12 * shake) * n.basis).scaled(Vector3.ONE * size)
+		"topple":
+			var up := smoothstep(0.0, minf(0.3, hit * 0.4), t)   # 땅에서 밀려 올라와 선다
+			var fall := clampf((t - hit * 0.62) / maxf(hit * 0.38, 0.01), 0.0, 1.0)
+			var tilt := PI * 0.5 * fall * fall * fall
+			n.position = to + Vector3.UP * ((up - 1.0) * 3.0 * size - clampf(0.3 - left, 0.0, 0.3) * 2.0)
+			n.basis = (Basis(Vector3.UP, float(it["yaw"]) + PI * 0.5) * Basis(Vector3.RIGHT, tilt - 0.05 * sin(minf(t / hit, 1.0) * 9.0) * (1.0 - fall))).scaled(Vector3.ONE * size)
 		"rise":
 			var u := clampf((t - hit + 0.12) / 0.16, 0.0, 1.0) * clampf(left / 0.35, 0.0, 1.0)
 			n.visible = u > 0.0
 			n.position = Vector3(to.x, (u - 1.0) * 1.3 * size, to.z)
+			if it.has("straight"):   # 판정 줄을 따라 곧게 솟는 것(사슬 담)
+				n.basis = Basis(Vector3.UP, float(it["yaw"])).scaled(Vector3.ONE * size)
+				return
 			var ax: Vector3 = it["axis"]
 			n.basis = (Basis(Vector3.UP, float(it["yaw"]) + PI * 0.5 + ax.x * 0.3) * Basis(Vector3.RIGHT, ax.z * 0.16)).scaled(Vector3.ONE * size)
 		_:
@@ -269,6 +316,59 @@ static func _vial_mesh() -> ArrayMesh:
 	return _vial
 
 
+## 땅에 꽂힌 화살: 촉이 원점, 깃이 +Y. 게임 거리에서 읽히게 굵고, 깃은 바랜 흰빛.
+## 튄 기름 한 줌: 길게 늘어난 덩이와 떨어져 나온 방울 넷.
+static func _oil_mesh() -> ArrayMesh:
+	if _oil == null:
+		_oil = ArrayMesh.new()
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.055, 0.034, 0.016)
+		m.roughness = 0.12
+		m.metallic_specular = 0.7
+		m.emission_enabled = true   # 어두운 홀에서도 호박빛이 비친다
+		m.emission = Color(0.10, 0.045, 0.012)
+		var ball := SphereMesh.new()
+		ball.radius = 0.5
+		ball.height = 1.0
+		ball.radial_segments = 14
+		ball.rings = 8
+		var st := SurfaceTool.new()
+		for b: Array in [[Vector3.ZERO, Vector3(0.52, 0.34, 0.40)], [Vector3(0.30, 0.05, 0.04), Vector3(0.34, 0.22, 0.24)], [Vector3(0.56, 0.12, -0.05), Vector3(0.17, 0.12, 0.13)],
+				[Vector3(-0.34, 0.10, 0.18), Vector3(0.20, 0.13, 0.15)], [Vector3(-0.12, -0.06, -0.34), Vector3(0.14, 0.11, 0.16)]]:
+			st.append_from(ball, 0, Transform3D(Basis.from_scale(b[1] as Vector3), b[0] as Vector3))
+		st.set_material(m)
+		st.commit(_oil)
+	return _oil
+
+
+static func _arrow_mesh() -> ArrayMesh:
+	if _arrow == null:
+		_arrow = ArrayMesh.new()
+		var wood := StandardMaterial3D.new()
+		wood.albedo_color = Color(0.36, 0.26, 0.16)
+		var plume := StandardMaterial3D.new()
+		plume.albedo_color = Color(0.72, 0.7, 0.62)
+		plume.roughness = 0.9
+		var st := SurfaceTool.new()
+		var c := CylinderMesh.new()
+		c.top_radius = 0.022
+		c.bottom_radius = 0.022
+		c.height = 0.95
+		c.radial_segments = 6
+		c.rings = 1
+		st.append_from(c, 0, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.47, 0.0)))
+		st.set_material(wood)
+		st.commit(_arrow)
+		st = SurfaceTool.new()
+		var vane := BoxMesh.new()
+		vane.size = Vector3(0.16, 0.24, 0.012)
+		for k in 3:
+			st.append_from(vane, 0, Transform3D(Basis(Vector3.UP, PI * float(k) / 3.0), Vector3(0.0, 0.8, 0.0)))
+		st.set_material(plume)
+		st.commit(_arrow)
+	return _arrow
+
+
 ## 던지는 그물: 가운데가 봉긋한 둥근 그물(반지름 1.5m). 바큇살 열둘과 고리 넷의 가는 줄, 끝에는 납추.
 static func _net_mesh() -> ArrayMesh:
 	if _net != null:
@@ -303,6 +403,76 @@ static func _net_mesh() -> ArrayMesh:
 
 
 func _meshes(what: String) -> Array[Mesh]:
+	if what in ["il_chunk", "il_spike"]:   # 얼음 군주가 뜯어 던지고 솟게 하는 얼음
+		if not _gk.has(what):
+			var lump := (load("res://assets/env/%s.glb" % what) as PackedScene).instantiate()
+			var one: Array[Mesh] = [(lump.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh.duplicate() as Mesh]
+			one[0].surface_set_material(0, CharacterModel.rime_mat())
+			lump.free()
+			_gk[what] = one
+		return _gk[what]
+	if what == "bg_name":   # 바르곤의 이름돌: 이름만 옅게 비친다
+		if not _gk.has(what):
+			var slab := (load("res://assets/env/bg_name.glb") as PackedScene).instantiate()
+			var cut: Array[Mesh] = [(slab.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh.duplicate() as Mesh]
+			var stone := CharacterModel.fixture_mat().duplicate() as StandardMaterial3D
+			stone.emission_enabled = true   # 등불보다 높이 떠 있는 동안 새까맣게 보이지 않게
+			stone.emission = Color(0.085, 0.10, 0.08)
+			for k in cut[0].get_surface_count():
+				var tag := cut[0].surface_get_material(k).resource_name
+				cut[0].surface_set_material(k, CharacterModel.groove_mat(tag) if tag.begins_with("foe_glow") else stone)
+			slab.free()
+			_gk[what] = cut
+		return _gk[what]
+	if what in ["le_cage", "cp_ingot", "cp_melt"]:   # 등불을 삼키는 자가 게워 던지는 등 · 깨어난 거상이 던지는 쇳덩이와 쇳물
+		if not _gk.has(what):
+			var got: Array[Mesh] = []
+			var lamp := (load("res://assets/env/%s.glb" % what) as PackedScene).instantiate()
+			for c: Node in lamp.find_children("*", "MeshInstance3D", true, false):
+				var own := (c as MeshInstance3D).mesh.duplicate() as Mesh
+				for i in own.get_surface_count():
+					match own.surface_get_material(i).resource_name:
+						LampEaterView.GLOW:
+							own.surface_set_material(i, CharacterModel.pent_light(CharacterModel.WICK, LampEaterView.DEEP))
+						CarryView.GLOW:
+							own.surface_set_material(i, CarryView.melt_mat())
+						_:
+							own.surface_set_material(i, CharacterModel.fixture_mat())
+				got.append(own)
+			lamp.free()
+			_gk[what] = got
+		return _gk[what]
+	if what == OIL:
+		var oils: Array[Mesh] = [_oil_mesh()]
+		return oils
+	if what == "nm_t_roe":   # 녹물 어미가 짜 던지는 물알
+		if not _gk.has(what):
+			var lump := (load("res://assets/env/nm_t_roe.glb") as PackedScene).instantiate()
+			var one: Array[Mesh] = [(lump.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh.duplicate() as Mesh]
+			one[0].surface_set_material(0, CharacterModel.gut_mat("rust_gut"))
+			lump.free()
+			_gk[what] = one
+		return _gk[what]
+	if what.begins_with("ee_"):   # 잿불을 삼킨 것의 불씨 덩이와 처마 조각(재질은 그의 몸과 같다)
+		if not _gk.has(what):
+			var got: Array[Mesh] = []
+			var bit := (load("res://assets/env/%s.glb" % what) as PackedScene).instantiate()
+			for c: Node in bit.find_children("*", "MeshInstance3D", true, false):
+				var own := (c as MeshInstance3D).mesh.duplicate() as Mesh
+				for i in own.get_surface_count():
+					own.surface_set_material(i, CharacterModel.ember_mat("ember_hearth") if own.surface_get_material(i).resource_name == "ember_hearth" else CharacterModel.fixture_mat())
+				got.append(own)
+			bit.free()
+			_gk[what] = got
+		return _gk[what]
+	if what in ["ae_glob", "sp_blot"]:   # 수로의 포식자가 뱉은 빛 덩이 · 사제장이 퍼낸 그늘
+		if not _gk.has(what):
+			var lump := (load("res://assets/env/%s.glb" % what) as PackedScene).instantiate()
+			var one: Array[Mesh] = [(lump.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh.duplicate() as Mesh]
+			one[0].surface_set_material(0, CharacterModel.pent_light() if what == "ae_glob" else CharacterModel.pent_light(Color(0.20, 0.17, 0.42), Color(0.05, 0.04, 0.13)))
+			lump.free()
+			_gk[what] = one
+		return _gk[what]
 	if what.begins_with("gk_") or what.begins_with("mr_") or what.begins_with("co_") or what.begins_with("rm_") or what.begins_with("cp_") or what.begins_with("lk_"):   # 보스 물건(tools/assets/boss_kit.py, CharacterModel의 재질)
 		if not _gk.has(what):
 			var got: Array[Mesh] = []
@@ -321,6 +491,9 @@ func _meshes(what: String) -> Array[Mesh]:
 	if what == NET:
 		var nets: Array[Mesh] = [_net_mesh()]
 		return nets
+	if what == ARROW:
+		var arrows: Array[Mesh] = [_arrow_mesh()]
+		return arrows
 	if what == VIAL:
 		var vials: Array[Mesh] = [_vial_mesh()]
 		return vials

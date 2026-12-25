@@ -800,6 +800,15 @@ func _occludes(p: Vector2, reach: float) -> bool:
 	return false
 
 
+const EYE_REACH := 21.0   ## 카메라가 걷는 곳에서 카메라 쪽 16m·높이 16m에 뜬다 — 키 10m가 넘는 것이 이 안에 서면 눈앞을 막는다(12-25 잔광 도시 꺼진 골목)
+
+
+## 넓은 것(집·벼랑 덩이)이 가리는가: 가운데와 양 끝에서 함께 본다. 한 길의 뒷벽이 바로 아래 다른 길의 앞을 덮지 않게(12-25 해마루 둘째 등탑 들머리).
+func _hides_walk(p: Vector2, reach: float, half: float) -> bool:
+	var side := cam_dir.orthogonal() * half
+	return _occludes(p, reach) or _occludes(p + side, reach) or _occludes(p - side, reach)
+
+
 # ------------------------------------------------------------------ 가장자리 꾸미기
 
 ## g1.3.93 들판 높낮이(FieldTerrain): 거리장(_dist·_src·_style)으로 걷는 곳 밖 땅 높이를 굽고, 조각 메시로 깐다.
@@ -1213,7 +1222,11 @@ func _wall_kit_piece(p: Vector2, d: float, style: String) -> void:
 	var toward := out.dot(cam_dir)
 	var r := _vr.randf()
 	var yaw := atan2(-out.x, -out.y) + _vr.randf_range(-0.16, 0.16)
-	if toward < -0.15 and d >= 2.2 and d < 5.0 and _claim("strata", p, float(kit_def["every"])):
+	var wall0 := kit.aabb(kit_def["walls"][0]).size
+	var rise := wall0.y / wall0.x * float(kit_def["wide"][1]) * 1.1 + 2.0   # 45도 카메라에서는 키만큼 뒤 땅을 가린다
+	if rise > 10.0:
+		rise = EYE_REACH
+	if toward < -0.15 and d >= 2.2 and d < 5.0 and not _hides_walk(p, rise, 4.0) and _claim("strata", p, float(kit_def["every"])):
 		var m: String = kit_def["walls"][_vr.randi() % (kit_def["walls"] as Array).size()]
 		var bb := kit.aabb(m)
 		var sx := _vr.randf_range(kit_def["wide"][0], kit_def["wide"][1]) / bb.size.x
@@ -1223,13 +1236,13 @@ func _wall_kit_piece(p: Vector2, d: float, style: String) -> void:
 			var to: Vector2 = ((kit_def["lean"] as Vector2) - p).normalized()
 			turn = Basis(Vector3(to.y, 0.0, -to.x), deg_to_rad(float(kit_def["lean_deg"]) * _vr.randf_range(0.5, 1.3))) * turn
 		_add_batch(m, Transform3D(turn * Basis.from_scale(Vector3(sx, sy, sx)), Vector3(p.x, -0.5 - bb.position.y * sy * 0.6, p.y)), p, true, true)
-	elif toward < -0.15 and d >= 9.0 and r < 0.1 and _claim("cliff", p, 11.0):
+	elif toward < -0.15 and d >= 9.0 and r < 0.1 and not _hides_walk(p, EYE_REACH, 5.0) and _claim("cliff", p, 11.0):
 		_place_batch(kit_def["back"][_vr.randi() % (kit_def["back"] as Array).size()], p, -1.0, _vr.randf_range(6.0, 11.0), _vr.randf_range(0, TAU), -0.6)
 	elif toward >= -0.15 and d >= 6.0 and d < 15.0 and _level(p, 4.0, 0.45) and _claim("lot", p, 11.5):
 		# g1.3.664: 카메라 쪽 턱 너머. 키 큰 것은 못 세우니 무너진 집터·너럭바위처럼 낮고 넓은 것으로 땅의 정체를 잇는다
 		_place_batch(kit_def["lots"][_vr.randi() % (kit_def["lots"] as Array).size()], p, _vr.randf_range(8.6, 10.6), -1.0,
 			yaw + PI * 0.5 * float(_vr.randi() % 4), -0.06)
-	elif absf(toward) <= 0.35 and d >= 2.4 and d < 5.0 and r < 0.5 and _claim("strata", p, 8.0):
+	elif absf(toward) <= 0.35 and d >= 2.4 and d < 5.0 and r < 0.5 and not _hides_walk(p, 7.5, 3.0) and _claim("strata", p, 8.0):
 		var tall: Array = kit_def.get("side_tall", [2.2, 3.4])
 		_place_batch(kit_def["side"][_vr.randi() % (kit_def["side"] as Array).size()], p, _vr.randf_range(6.5, 8.5), _vr.randf_range(tall[0], tall[1]), yaw, -0.5)
 	elif d < 9.0 and r < 0.42 and _claim("rubble", p, 2.9):
@@ -1736,7 +1749,7 @@ func _cave_piece(p: Vector2, d: float, south: bool) -> void:
 	var out0 := _out_dir(p)
 	# 지층 벽은 화면 위쪽 절반(벽 바깥 방향이 카메라 반대쪽)에만 — 옆쪽 벽이 화면 아래 모서리에서 검은 판으로 앞을 막았다(3차 캡처)
 	var far := out0.dot(cam_dir) < -0.15
-	if far and d >= 2.6 and d < 4.8 and _claim("strata", p, 6.6):
+	if far and d >= 2.6 and d < 4.8 and not _hides_walk(p, 9.0, 4.0) and _claim("strata", p, 6.6):
 		var out := out0
 		var yaw := atan2(-out.x, -out.y) + _vr.randf_range(-0.22, 0.22)   # 모델 앞(+z)이 걷는 곳을 본다
 		var src := _src_pos(p)
@@ -4797,8 +4810,8 @@ func _prop_light(model: String, pr: Dictionary, at: Vector2, yaw: float) -> void
 		_light(root, Vector3(0, 0.9, 0), Color(1.0, 0.45, 0.2), 0.7, 6.0, true)
 	elif model in ["cg_tent", "tb_king"]:
 		_light(root, Vector3(0.8, 0.8, 0.9), Color(1.0, 0.7, 0.36), 0.7, 6.5, true)   # 바닥에 내려놓은 등 하나
-	elif model in ["em_house", "em_fire"]:
-		_light(root, Vector3(0.95, 2.1, 1.0) if model == "em_house" else Vector3(0, 0.9, 0.3), Color(1.0, 0.68, 0.36), 1.0, 9.0, true)   # 문 위에 켜진 등
+	elif model in ["em_house", "er_lit_a", "er_lit_b", "em_fire"]:
+		_light(root, {"em_house": Vector3(0.95, 2.1, 1.0), "er_lit_a": Vector3(-1.35, 2.1, 1.3), "er_lit_b": Vector3(0.35, 2.2, 1.3)}.get(model, Vector3(0, 0.9, 0.3)), Color(1.0, 0.68, 0.36), 1.0, 9.0, true)   # 문 위에 켜진 등
 	elif model == "em_window":
 		_light(root, Vector3(0, 2.6, 2.4), Color(1.0, 0.74, 0.42), 1.3, 13.0, true)
 	elif model == "em_swallow":

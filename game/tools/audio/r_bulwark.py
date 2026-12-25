@@ -16,6 +16,17 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # -I로 돌려도 옆 파일을 찾게
 from r_named import N  # noqa: E402
+from r_lord import P as LORD  # noqa: E402
+from r_eater import P as EATER  # noqa: E402
+from r_priest import P as PRIEST  # noqa: E402
+from r_lamp import P as GULPER  # noqa: E402
+from r_ember import P as EMBER  # noqa: E402
+from r_carry import P as CARRIER  # noqa: E402
+from r_ice import P as MENDER  # noqa: E402
+from r_bargon import P as MOURNER  # noqa: E402
+from r_rust import P as BROOD  # noqa: E402
+from r_cis import P as CIS  # noqa: E402
+from r_cog import P as COG  # noqa: E402
 from r_plinth import P  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -168,6 +179,17 @@ R = {
 }
 
 R.update(P)   # 기단의 수호자(r_plinth.py)
+R.update(LORD)   # 얼굴 없는 영주(r_lord.py)
+R.update(EATER)   # 수로의 포식자(r_eater.py)
+R.update(PRIEST)   # 교단 사제장(r_priest.py)
+R.update(GULPER)   # 등불을 삼키는 자(r_lamp.py)
+R.update(EMBER)   # 잿불을 삼킨 것(r_ember.py)
+R.update(CARRIER)   # 깨어난 거상 마흔하나(r_carry.py)
+R.update(MENDER)   # 저수조의 얼음 군주(r_ice.py)
+R.update(BROOD)     # 녹물 어미·부푼 포자등(r_rust.py)
+R.update(CIS)       # 서리 등·얼음 낚는 자(r_cis.py)
+R.update(COG)       # 깨다 만 거상·기름칠하는 기계(r_cog.py)
+R.update(MOURNER)   # 묘지의 군주 바르곤(r_bargon.py)
 R.update(N)   # 들판 짐승과 이름 있는 적(r_named.py)
 
 
