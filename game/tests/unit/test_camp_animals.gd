@@ -32,7 +32,8 @@ func test_field_animals() -> void:
 			continue
 		var k := str(pr.get("kind", ""))
 		check(CampAnimal.KINDS.has(k), "짐승 종류 %s가 CampAnimal.KINDS에 있다" % k)
-		kinds[k] = int(kinds.get(k, 0)) + 1
+		if not pr.has("after"):   # 이야기 뒤에만 와 있는 짐승(q_m05d 상단의 노새 여섯)은 따로
+			kinds[k] = int(kinds.get(k, 0)) + 1
 		if k == "mule":
 			check(float(pr.get("r", 0.0)) > 0.3, "노새는 길을 막는다(r)")
 		else:
