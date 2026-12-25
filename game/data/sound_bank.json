@@ -1,7 +1,7 @@
 {
   "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
-  "count": 1320,
-  "files": 5106,
+  "count": 1364,
+  "files": 5241,
   "sounds": {
     "amb/bed/abbey": {
       "files": [
@@ -22268,6 +22268,713 @@
       "dist": 40,
       "cat": "boss",
       "desc": "기단의 수호자 받침을 놓다: 고리 하나가 어긋나 덜컹대다 바닥에 떨어짐"
+    },
+    "enemy/fort_lord/vo_idle": {
+      "files": [
+        "res://assets/audio/enemy/fort_lord/vo_idle/0.ogg",
+        "res://assets/audio/enemy/fort_lord/vo_idle/1.ogg",
+        "res://assets/audio/enemy/fort_lord/vo_idle/2.ogg",
+        "res://assets/audio/enemy/fort_lord/vo_idle/3.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -6,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "얼굴 없는 영주 — 투구 속에서 새는 숨"
+    },
+    "enemy/fort_lord/vo_spot": {
+      "files": [
+        "res://assets/audio/enemy/fort_lord/vo_spot/0.ogg",
+        "res://assets/audio/enemy/fort_lord/vo_spot/1.ogg",
+        "res://assets/audio/enemy/fort_lord/vo_spot/2.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "얼굴 없는 영주 — 고개를 들고 숨을 뱉으며 신음"
+    },
+    "enemy/fort_lord/vo_attack": {
+      "files": [
+        "res://assets/audio/enemy/fort_lord/vo_attack/0.ogg",
+        "res://assets/audio/enemy/fort_lord/vo_attack/1.ogg",
+        "res://assets/audio/enemy/fort_lord/vo_attack/2.ogg",
+        "res://assets/audio/enemy/fort_lord/vo_attack/3.ogg",
+        "res://assets/audio/enemy/fort_lord/vo_attack/4.ogg",
+        "res://assets/audio/enemy/fort_lord/vo_attack/5.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "얼굴 없는 영주 — 힘을 쓰는 소리"
+    },
+    "enemy/fort_lord/vo_hurt": {
+      "files": [
+        "res://assets/audio/enemy/fort_lord/vo_hurt/0.ogg",
+        "res://assets/audio/enemy/fort_lord/vo_hurt/1.ogg",
+        "res://assets/audio/enemy/fort_lord/vo_hurt/2.ogg",
+        "res://assets/audio/enemy/fort_lord/vo_hurt/3.ogg",
+        "res://assets/audio/enemy/fort_lord/vo_hurt/4.ogg",
+        "res://assets/audio/enemy/fort_lord/vo_hurt/5.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -3,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "얼굴 없는 영주 — 투구 속의 짧은 신음"
+    },
+    "enemy/fort_lord/vo_death": {
+      "files": [
+        "res://assets/audio/enemy/fort_lord/vo_death/0.ogg",
+        "res://assets/audio/enemy/fort_lord/vo_death/1.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "얼굴 없는 영주 — 창을 짚고 숨이 잦아듦"
+    },
+    "enemy/fort_lord/attack": {
+      "files": [
+        "res://assets/audio/enemy/fort_lord/attack/0.ogg",
+        "res://assets/audio/enemy/fort_lord/attack/1.ogg",
+        "res://assets/audio/enemy/fort_lord/attack/2.ogg",
+        "res://assets/audio/enemy/fort_lord/attack/3.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0.0,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 30.0,
+      "cat": "enemy_act",
+      "desc": "얼굴 없는 영주 — 창을 휘두름"
+    },
+    "enemy/fort_lord/step": {
+      "files": [
+        "res://assets/audio/enemy/fort_lord/step/0.ogg",
+        "res://assets/audio/enemy/fort_lord/step/1.ogg",
+        "res://assets/audio/enemy/fort_lord/step/2.ogg",
+        "res://assets/audio/enemy/fort_lord/step/3.ogg",
+        "res://assets/audio/enemy/fort_lord/step/4.ogg",
+        "res://assets/audio/enemy/fort_lord/step/5.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 2,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 26,
+      "cat": "foot",
+      "desc": "얼굴 없는 영주 — 쇠 정강이와 젖은 외투 자락"
+    },
+    "boss/lord_count": {
+      "files": [
+        "res://assets/audio/boss/lord_count/0.ogg",
+        "res://assets/audio/boss/lord_count/1.ogg",
+        "res://assets/audio/boss/lord_count/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "얼굴 없는 영주 — 짐 하나를 셈(짐표에 불이 듦)"
+    },
+    "boss/lord_push": {
+      "files": [
+        "res://assets/audio/boss/lord_push/0.ogg",
+        "res://assets/audio/boss/lord_push/1.ogg",
+        "res://assets/audio/boss/lord_push/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "얼굴 없는 영주 — 덮개 씌운 짐이 썰매째 밀림"
+    },
+    "boss/move_lord_thrust": {
+      "files": [
+        "res://assets/audio/boss/move_lord_thrust/0.ogg",
+        "res://assets/audio/boss/move_lord_thrust/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "얼굴 없는 영주 창끝 둘: 자루를 당기는 쇳소리 → 짧게 한 번, 길게 한 번"
+    },
+    "boss/move_lord_sweep": {
+      "files": [
+        "res://assets/audio/boss/move_lord_sweep/0.ogg",
+        "res://assets/audio/boss/move_lord_sweep/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "얼굴 없는 영주 창대 쓸기: 긴 자루가 낮게 바람을 가르며 왼쪽, 오른쪽"
+    },
+    "boss/move_lord_halt": {
+      "files": [
+        "res://assets/audio/boss/move_lord_halt/0.ogg",
+        "res://assets/audio/boss/move_lord_halt/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "얼굴 없는 영주 「멈추시오」: 창을 던짐 → 바닥에 박힘 → 사슬이 풀리다 팽팽해짐 → 끌려 돌아옴"
+    },
+    "boss/move_lord_pikes": {
+      "files": [
+        "res://assets/audio/boss/move_lord_pikes/0.ogg",
+        "res://assets/audio/boss/move_lord_pikes/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "얼굴 없는 영주 창 세워 막기: 자루 끝으로 바닥을 침 → 다섯 줄이 솟음"
+    },
+    "boss/move_lord_spin": {
+      "files": [
+        "res://assets/audio/boss/move_lord_spin/0.ogg",
+        "res://assets/audio/boss/move_lord_spin/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "얼굴 없는 영주 긴 자루 돌리기: 자루가 한 바퀴 크게 돌고 끝으로 내리찍음"
+    },
+    "boss/move_lord_vault": {
+      "files": [
+        "res://assets/audio/boss/move_lord_vault/0.ogg",
+        "res://assets/audio/boss/move_lord_vault/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "얼굴 없는 영주 창 짚고 넘기: 자루를 짚음 → 옷자락이 펄럭 → 떨어져 찍음 → 뽑아 찌름"
+    },
+    "boss/move_lord_nine": {
+      "files": [
+        "res://assets/audio/boss/move_lord_nine/0.ogg",
+        "res://assets/audio/boss/move_lord_nine/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "얼굴 없는 영주 아홉: 숨을 길게 들이쉼 → 둘레를 내려침 → 짐마다 줄이 그어짐"
+    },
+    "boss/move_lord_cover": {
+      "files": [
+        "res://assets/audio/boss/move_lord_cover/0.ogg",
+        "res://assets/audio/boss/move_lord_cover/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "얼굴 없는 영주 눈을 가리다: 손이 투구를 긁음 → 덮개 아홉이 미끄러짐 → 투구 틈이 터짐"
+    },
+    "boss/move_lord_gaze": {
+      "files": [
+        "res://assets/audio/boss/move_lord_gaze/0.ogg",
+        "res://assets/audio/boss/move_lord_gaze/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "얼굴 없는 영주 새는 눈길: 투구 틈의 빛이 세 번 갈라져 나감"
+    },
+    "boss/move_lord_leak": {
+      "files": [
+        "res://assets/audio/boss/move_lord_leak/0.ogg",
+        "res://assets/audio/boss/move_lord_leak/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "얼굴 없는 영주 덮개가 새다: 자루로 짚을 때마다 짐 하나에서 빛줄기"
+    },
+    "boss/move_lord_drive": {
+      "files": [
+        "res://assets/audio/boss/move_lord_drive/0.ogg",
+        "res://assets/audio/boss/move_lord_drive/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "얼굴 없는 영주 눈먼 돌진: 창을 낮게 물고 내달림 → 돌아서며 뒤를 쓸어 침"
+    },
+    "enemy/aque_eater/vo_idle": {
+      "files": [
+        "res://assets/audio/enemy/aque_eater/vo_idle/0.ogg",
+        "res://assets/audio/enemy/aque_eater/vo_idle/1.ogg",
+        "res://assets/audio/enemy/aque_eater/vo_idle/2.ogg",
+        "res://assets/audio/enemy/aque_eater/vo_idle/3.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -6,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "수로의 포식자 — 낮게 그르렁거리며 꿀럭임"
+    },
+    "enemy/aque_eater/vo_spot": {
+      "files": [
+        "res://assets/audio/enemy/aque_eater/vo_spot/0.ogg",
+        "res://assets/audio/enemy/aque_eater/vo_spot/1.ogg",
+        "res://assets/audio/enemy/aque_eater/vo_spot/2.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "수로의 포식자 — 아가미를 펴며 길게 울음"
+    },
+    "enemy/aque_eater/vo_attack": {
+      "files": [
+        "res://assets/audio/enemy/aque_eater/vo_attack/0.ogg",
+        "res://assets/audio/enemy/aque_eater/vo_attack/1.ogg",
+        "res://assets/audio/enemy/aque_eater/vo_attack/2.ogg",
+        "res://assets/audio/enemy/aque_eater/vo_attack/3.ogg",
+        "res://assets/audio/enemy/aque_eater/vo_attack/4.ogg",
+        "res://assets/audio/enemy/aque_eater/vo_attack/5.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "수로의 포식자 — 덮치며 내지르는 소리"
+    },
+    "enemy/aque_eater/vo_hurt": {
+      "files": [
+        "res://assets/audio/enemy/aque_eater/vo_hurt/0.ogg",
+        "res://assets/audio/enemy/aque_eater/vo_hurt/1.ogg",
+        "res://assets/audio/enemy/aque_eater/vo_hurt/2.ogg",
+        "res://assets/audio/enemy/aque_eater/vo_hurt/3.ogg",
+        "res://assets/audio/enemy/aque_eater/vo_hurt/4.ogg",
+        "res://assets/audio/enemy/aque_eater/vo_hurt/5.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -3,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "수로의 포식자 — 짧은 울음과 젖은 살"
+    },
+    "enemy/aque_eater/vo_death": {
+      "files": [
+        "res://assets/audio/enemy/aque_eater/vo_death/0.ogg",
+        "res://assets/audio/enemy/aque_eater/vo_death/1.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "수로의 포식자 — 삼킨 것을 다 토하고 잦아듦"
+    },
+    "enemy/aque_eater/attack": {
+      "files": [
+        "res://assets/audio/enemy/aque_eater/attack/0.ogg",
+        "res://assets/audio/enemy/aque_eater/attack/1.ogg",
+        "res://assets/audio/enemy/aque_eater/attack/2.ogg",
+        "res://assets/audio/enemy/aque_eater/attack/3.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0.0,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 30.0,
+      "cat": "enemy_act",
+      "desc": "수로의 포식자 — 젖은 앞발로 후려침"
+    },
+    "enemy/aque_eater/step": {
+      "files": [
+        "res://assets/audio/enemy/aque_eater/step/0.ogg",
+        "res://assets/audio/enemy/aque_eater/step/1.ogg",
+        "res://assets/audio/enemy/aque_eater/step/2.ogg",
+        "res://assets/audio/enemy/aque_eater/step/3.ogg",
+        "res://assets/audio/enemy/aque_eater/step/4.ogg",
+        "res://assets/audio/enemy/aque_eater/step/5.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 2,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 26,
+      "cat": "foot",
+      "desc": "수로의 포식자 — 무거운 손바닥이 붙었다 떨어지고 배가 끌림"
+    },
+    "boss/eater_gulp": {
+      "files": [
+        "res://assets/audio/boss/eater_gulp/0.ogg",
+        "res://assets/audio/boss/eater_gulp/1.ogg",
+        "res://assets/audio/boss/eater_gulp/2.ogg",
+        "res://assets/audio/boss/eater_gulp/3.ogg",
+        "res://assets/audio/boss/eater_gulp/4.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "수로의 포식자 — 꿀꺽 삼킴"
+    },
+    "boss/eater_splash": {
+      "files": [
+        "res://assets/audio/boss/eater_splash/0.ogg",
+        "res://assets/audio/boss/eater_splash/1.ogg",
+        "res://assets/audio/boss/eater_splash/2.ogg",
+        "res://assets/audio/boss/eater_splash/3.ogg",
+        "res://assets/audio/boss/eater_splash/4.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "수로의 포식자 — 큰 물이 튐"
+    },
+    "boss/eater_wet": {
+      "files": [
+        "res://assets/audio/boss/eater_wet/0.ogg",
+        "res://assets/audio/boss/eater_wet/1.ogg",
+        "res://assets/audio/boss/eater_wet/2.ogg",
+        "res://assets/audio/boss/eater_wet/3.ogg",
+        "res://assets/audio/boss/eater_wet/4.ogg",
+        "res://assets/audio/boss/eater_wet/5.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "수로의 포식자 — 젖은 살이 눌림"
+    },
+    "boss/eater_drink": {
+      "files": [
+        "res://assets/audio/boss/eater_drink/0.ogg",
+        "res://assets/audio/boss/eater_drink/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "수로의 포식자 — 도관에 이를 박음"
+    },
+    "boss/eater_pipe_off": {
+      "files": [
+        "res://assets/audio/boss/eater_pipe_off/0.ogg",
+        "res://assets/audio/boss/eater_pipe_off/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "수로의 포식자 — 도관의 빛이 꺼짐"
+    },
+    "boss/eater_pipe_on": {
+      "files": [
+        "res://assets/audio/boss/eater_pipe_on/0.ogg",
+        "res://assets/audio/boss/eater_pipe_on/1.ogg",
+        "res://assets/audio/boss/eater_pipe_on/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "수로의 포식자 — 도관에 빛이 돌아옴"
+    },
+    "boss/move_ae_bite": {
+      "files": [
+        "res://assets/audio/boss/move_ae_bite/0.ogg",
+        "res://assets/audio/boss/move_ae_bite/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "수로의 포식자 이어 물기: 목을 당기며 그르렁 → 턱이 세 번 닫힘"
+    },
+    "boss/move_ae_tail": {
+      "files": [
+        "res://assets/audio/boss/move_ae_tail/0.ogg",
+        "res://assets/audio/boss/move_ae_tail/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "수로의 포식자 꼬리 후리기: 배가 돌바닥에 쓸림 → 굵은 꼬리가 왼쪽, 오른쪽"
+    },
+    "boss/move_ae_spit": {
+      "files": [
+        "res://assets/audio/boss/move_ae_spit/0.ogg",
+        "res://assets/audio/boss/move_ae_spit/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "수로의 포식자 삼킨 빛 뱉기: 꿀럭이며 목으로 올라옴 → 세 번 뱉음 → 바닥에서 터짐"
+    },
+    "boss/move_ae_coil": {
+      "files": [
+        "res://assets/audio/boss/move_ae_coil/0.ogg",
+        "res://assets/audio/boss/move_ae_coil/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "수로의 포식자 휘감아 돌기: 비늘 없는 살이 바닥을 빙 쓸고 → 조여 찍음"
+    },
+    "boss/move_ae_dive": {
+      "files": [
+        "res://assets/audio/boss/move_ae_dive/0.ogg",
+        "res://assets/audio/boss/move_ae_dive/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "수로의 포식자 물 밑에서 솟기: 물로 꺼짐 → 바닥 밑에서 꾸르륵 → 물기둥과 함께 솟음"
+    },
+    "boss/move_ae_roll": {
+      "files": [
+        "res://assets/audio/boss/move_ae_roll/0.ogg",
+        "res://assets/audio/boss/move_ae_roll/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "수로의 포식자 비틀어 구르기: 몸을 틀며 구름 → 배로 떨어짐"
+    },
+    "boss/move_ae_slam": {
+      "files": [
+        "res://assets/audio/boss/move_ae_slam/0.ogg",
+        "res://assets/audio/boss/move_ae_slam/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "수로의 포식자 가슴으로 찍기: 몸을 세움 → 떨어져 찍음 → 물결이 두 번 퍼짐"
+    },
+    "boss/move_ae_latch": {
+      "files": [
+        "res://assets/audio/boss/move_ae_latch/0.ogg",
+        "res://assets/audio/boss/move_ae_latch/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "수로의 포식자 도관 물기: 이가 쇠에 박힘 → 꿀꺽꿀꺽 삼킴 → 관이 비면서 울림"
+    },
+    "boss/move_ae_gush": {
+      "files": [
+        "res://assets/audio/boss/move_ae_gush/0.ogg",
+        "res://assets/audio/boss/move_ae_gush/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "수로의 포식자 빛줄기 내뿜기: 숨을 들이켬 → 고개를 돌리며 다섯 번 쏟음"
+    },
+    "boss/move_ae_flood": {
+      "files": [
+        "res://assets/audio/boss/move_ae_flood/0.ogg",
+        "res://assets/audio/boss/move_ae_flood/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "수로의 포식자 다섯 갈래로 쏟기: 배가 부풀며 울림 → 토해 내듯 다섯 갈래"
+    },
+    "boss/move_ae_thrash": {
+      "files": [
+        "res://assets/audio/boss/move_ae_thrash/0.ogg",
+        "res://assets/audio/boss/move_ae_thrash/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "수로의 포식자 몸부림: 앞발 → 꼬리 → 온몸으로 덮침"
     }
   }
 }

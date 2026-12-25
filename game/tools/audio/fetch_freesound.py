@@ -130,6 +130,14 @@ QUERIES: dict[str, tuple[list[str], int, float, float]] = {
     "vo_f_breath": (["woman breathing heavy", "female exhausted breathing"], 6, 1, 40),
     "vo_m_effort": (["male grunt effort", "man attack grunt", "male fighting grunts"], 12, 0.2, 40),
     "vo_m_hurt": (["male pain grunt", "man hurt voice"], 10, 0.2, 30),
+    # g1.3.669 얼굴 없는 영주: 녹아 붙은 투구 속의 숨과 신음(r_lord.py가 투구 울림을 입힌다)
+    "vo_lord_breath": (["man breathing mask", "old man breathing"], 4, 1, 40),
+    "vo_lord_groan": (["pain groan despair man male"], 3, 4, 50),
+    # g1.3.670 수로의 포식자: 목구멍으로 우는 물짐승, 삼키는 소리, 큰 몸이 물에 드나드는 소리(r_eater.py)
+    "vo_eater_growl": (["alligator growl", "crocodile hiss", "walrus"], 6, 0.8, 60),
+    "eater_gulp": (["gulp swallow", "gurgle throat"], 5, 0.3, 30),
+    "eater_water": (["big water splash", "whale splash water", "jump in water splash"], 6, 0.6, 20),
+    "eater_wet": (["wet squelch", "slimy movement"], 5, 0.3, 30),
 }
 
 

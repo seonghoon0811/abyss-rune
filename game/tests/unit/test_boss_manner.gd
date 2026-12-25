@@ -4,7 +4,7 @@ extends TestCase
 
 const MAP := "dungeon_01_f2"
 const OWN := {"monastery_01": "lampkeeper", "dungeon_01": "gatekeeper", "dungeon_02": "morc", "dungeon_03": "colossus", "rift_01": "rift_mother", "rift_02": "crystal_predator",
-	"cathedral_04": "cathedral_guardian"}   ## 전용 동작을 다 갖춘 보스
+	"cathedral_04": "cathedral_guardian", "fort_01": "fort_lord", "aqueduct_01": "aque_eater"}   ## 전용 동작을 다 갖춘 보스
 
 
 func _world() -> World:
@@ -113,7 +113,7 @@ func test_rift_mother_comes_from_the_quiet_side() -> void:
 
 func test_gait_speeds_match_clips() -> void:
 	var lib: AnimationLibrary = load("res://assets/characters/boss_moves.res")
-	for f: String in ["giant_clips", "morc_clips", "colossus_clips", "plinth_clips", "keeper_clips", "gate_clips", "foe_clips", "weapon_clips", "rune_clips", "levy_clips", "crown_clips"]:
+	for f: String in ["giant_clips", "morc_clips", "colossus_clips", "plinth_clips", "lord_clips", "keeper_clips", "gate_clips", "foe_clips", "weapon_clips", "rune_clips", "levy_clips", "crown_clips"]:
 		var gaits: Dictionary = (load("res://tools/anim/%s.gd" % f) as GDScript).get_script_constant_map()["GAITS"]
 		for k: String in gaits:
 			var g: Dictionary = gaits[k]
@@ -180,6 +180,96 @@ func test_morc_wall_follows_and_falls_silent() -> void:
 	for m in crew:
 		told += m.crew_n
 	check(told == before, "일꾼을 쓰러뜨리면 벽이 조용하다")
+
+
+## 아홉을 세는 사람(얼굴 없는 영주): 한창 셀 때 짐을 밀어 버리면 처음부터 다시 세고, 여덟까지 세면 다음은 반드시 「아홉」이다.
+##  밀려난 짐 쪽으로는 「아홉」의 줄이 그어지지 않는다.
+func test_lord_counts_to_nine_and_loses_count() -> void:
+	var w := World.new(default_data(), 7, "field_01")
+	w.spawn_enabled = false
+	w.auto_on = false
+	w.player.place(Vector2(88, -72))
+	w.player.hp_max = 1e6
+	w.player.hp = 1e6
+	var bb := w.data.section("boss")
+	var e := w.add_enemy("fort_lord", Vector2(88, -76))
+	e.apply_rank("boss", w.data.section("spawn"), "시험")
+	var bc: Dictionary = (bb["boss_cfg"] as Dictionary).duplicate()
+	bc["seq"] = bb["seqs"][e.kind]
+	bc["manner"] = bb["manners"][e.kind]
+	e.set_moves(bb["moves"], bb["kits_by_map"]["fort_01"], bc)
+	e.wake()
+	e.manner.rouse = 0.0
+	w.step(PlayerCmd.new())
+	w.step(PlayerCmd.new())
+	var r := w.rules
+	r.post_crew(e)
+	check(r.boss == e and r.loads.size() == BossRules.LOADS, "짐 아홉이 놓인다")
+	r.fight_t = 1.0
+	e._start_move(e._move_def("lord_nine"), w)
+	check(str(e.move["id"]) == "lord_thrust", "아직 다 세지 않았으면 「아홉」은 나오지 않는다")
+	r.tally = 4
+	r.struck(r.loads[2], 0.5)
+	check(r.load_off[2] and r.tally == 0 and e.state == Enemy.State.GROGGY, "짐이 밀리면 셈을 잊고 멈춘다")
+	r.tally = 4
+	r.struck(r.loads[3], 0.5)
+	check(r.load_off[3] and r.tally == 4, "잇달아 밀어도 다시 멈추지는 않는다")
+	e.state = Enemy.State.CHASE
+	r.tally = BossRules.LOADS - 1
+	e._start_move(e._move_def("lord_sweep"), w)
+	check(str(e.move["id"]) == "lord_nine", "여덟을 셌으면 다음은 「아홉」")
+	check((e.move["strikes"] as Array).size() == 1 + BossRules.LOADS - 2, "밀려난 짐 둘 쪽으로는 줄이 없다")
+	World.release_made()
+
+
+## 빛 도관(수로의 포식자): 다 빨면 하나가 꺼지고 피해가 세진다. 매달린 배를 충분히 치면 게워 내고 꺼진 것이 돌아온다. 쓰러지면 모두 켜진다.
+func test_eater_drains_and_coughs_up_the_light() -> void:
+	var w := World.new(default_data(), 7, "field_01")
+	w.spawn_enabled = false
+	w.auto_on = false
+	w.player.place(Vector2(88, -72))
+	w.player.hp_max = 1e6
+	w.player.hp = 1e6
+	var bb := w.data.section("boss")
+	var e := w.add_enemy("aque_eater", Vector2(88, -76))
+	e.apply_rank("boss", w.data.section("spawn"), "시험")
+	var bc: Dictionary = (bb["boss_cfg"] as Dictionary).duplicate()
+	bc["seq"] = bb["seqs"][e.kind]
+	bc["manner"] = bb["manners"][e.kind]
+	e.set_moves(bb["moves"], bb["kits_by_map"]["aqueduct_01"], bc)
+	e.wake()
+	e.manner.rouse = 0.0
+	w.step(PlayerCmd.new())
+	w.step(PlayerCmd.new())
+	var r := w.rules
+	r.post_crew(e)
+	check(r.boss == e and r.pipes.size() == BossRules.PIPES and r.pipe_on.count(true) == BossRules.PIPES, "도관 다섯에 빛이 흐른다")
+	var soft := float((e._move_def("ae_bite")["strikes"] as Array)[0]["dmg"])
+	for turn in 2:
+		var at := r.pipes[r.pipe_on.find(true)]
+		e.teleport(at + (r.hub - at).normalized() * 3.4)
+		e._enter(Enemy.State.CHASE)
+		e.manner.post = at
+		e._start_move(e._move_def("ae_latch"), w)
+		check(r.pipe_i >= 0 and e.shell_k > 1.2, "도관에 매달리면 배가 빈다")
+		if turn == 1:
+			e.hp -= e.hp_max * (float(r.cfg["pipes"]["cut"]) + 0.01)
+		for i in int(6.0 / w.dt):
+			w.step(PlayerCmd.new())
+			w.events.drain()
+			if r.pipe_i < 0:
+				break
+		if turn == 0:
+			check(r.gulped == 1 and r.pipe_on.count(true) == BossRules.PIPES - 1, "다 빨린 도관은 꺼진다")
+			e._start_move(e._move_def("ae_bite"), w)
+			check(float((e.move["strikes"] as Array)[0]["dmg"]) > soft, "삼킨 만큼 세진다")
+		else:
+			check(e.daze_why == "choke" and r.gulped == 0 and r.pipe_on.count(true) == BossRules.PIPES, "게워 내면 멈추고 도관이 돌아온다")
+		check(is_equal_approx(e.shell_k, 1.0), "놓으면 다시 여느 때만큼 아프다")
+	e._enter(Enemy.State.CHASE)
+	e._start_move(e._move_def("ae_flood"), w)
+	check((e.move["strikes"] as Array).size() == 1 + BossRules.PIPES, "다섯 갈래는 도관마다 한 줄")
+	World.release_made()
 
 
 ## 벽화의 차례(기단의 수호자): 막 터진 칸으로 세 번 잇달아 따라 들어가면 고리가 내려앉고, 가만히 서 있으면 그런 일이 없다.

@@ -79,7 +79,7 @@ const REVERB := {"field": [0.35, 0.06], "camp": [0.4, 0.09], "crypt": [0.75, 0.2
 const MATERIAL := {"husk": "husk", "beast": "flesh", "lunger": "husk", "brute": "stone", "dummy": "wood", "raider": "flesh",
 	"slaver": "metal", "thrall": "flesh", "miner": "husk", "crawler": "husk", "warden": "metal", "rift_beast": "crystal",
 	"shardling": "crystal", "rift_brute": "crystal",
-	"husk_priest": "husk", "xbow": "flesh", "gatekeeper": "stone", "cathedral_guardian": "stone", "morc": "flesh", "hound": "flesh", "chain_hound": "flesh",
+	"husk_priest": "husk", "xbow": "flesh", "gatekeeper": "stone", "cathedral_guardian": "stone", "fort_lord": "metal", "aque_eater": "flesh", "morc": "flesh", "hound": "flesh", "chain_hound": "flesh",
 	"beast_alpha": "flesh", "ash_husk": "husk", "ash_runner": "husk", "crystal_predator": "crystal", "carrion_crow": "flesh", "colossus": "metal", "drone": "metal",
 	"resonator": "metal", "resonant": "crystal", "rift_mother": "crystal", "lamp_husk": "husk", "lampkeeper": "husk",
 	"levy_shield": "metal", "levy_bow": "flesh", "levy_catch": "flesh", "levy_draw": "flesh", "levy_chief": "metal", "levy_clerk": "flesh",
@@ -93,7 +93,7 @@ const VOICE_AS := {}   # g1.3.463: 징발군 여섯도 제 목소리(tools/audio
 const MOVE_LIKE := {}
 
 const BIG := {"brute": true, "slaver": true, "warden": true, "rift_brute": true, "gatekeeper": true, "morc": true,
-	"crystal_predator": true, "colossus": true, "cathedral_guardian": true, "rift_mother": true, "lampkeeper": true, "gatebearer": true}
+	"crystal_predator": true, "colossus": true, "cathedral_guardian": true, "fort_lord": true, "aque_eater": true, "rift_mother": true, "lampkeeper": true, "gatebearer": true}
 ## 적 몸 → 쓰러지는 소리 enemy/fall_<몸>(g1.3.426). 없으면 공용 enemy/collapse.
 const FOE_BODY := {"husk": "husk", "lunger": "husk", "miner": "husk", "crawler": "husk", "husk_priest": "husk", "ash_husk": "husk",
 	"ash_runner": "husk", "lamp_husk": "husk", "lampkeeper": "husk", "garrison_archer": "husk",
@@ -1196,6 +1196,14 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"rift_voice":
 				# 균열의 어미: 바닥 밑 한쪽에서 사람 목소리 — 어미는 이 소리가 나지 않은 쪽에서 솟는다(방향이 또렷해야 함)
 				play("boss/rule_rift_voice", _wpos(e.get("pos", Vector2.ZERO), 0.3))
+			&"load_count":
+				play("boss/lord_count", _wpos(e.get("pos", Vector2.ZERO), 1.4))
+			&"load_push":
+				play("boss/lord_push", _wpos(e.get("pos", Vector2.ZERO), 0.6))
+			&"pipe_bite":
+				play("boss/eater_drink", _wpos(e.get("pos", Vector2.ZERO), 1.6))
+			&"pipe_set":
+				play("boss/eater_pipe_on" if bool(e["on"]) else "boss/eater_pipe_off", _wpos(e.get("pos", Vector2.ZERO), 2.0))
 			&"relay_lit":
 				play("boss/rule_relay_lit", _wpos(e.get("pos", Vector2.ZERO), 3.0))
 			&"relay_bell":

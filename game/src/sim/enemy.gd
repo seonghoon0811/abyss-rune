@@ -1435,6 +1435,12 @@ func _slot_weight(c: Array) -> float:
 	return float(c[1]) * (1.0 if _shown.has(str(c[0])) else UNSEEN)
 
 
+## 기술이 중간에 끊겨 멈출 때 그 칸을 마친 것으로 친다.
+func pass_slot() -> void:
+	if not _bar().is_empty():
+		_step_slot(_bar().size())
+
+
 func _step_slot(n: int) -> void:
 	_slot = (_slot + 1) % n
 	if _slot == 0:
@@ -1493,12 +1499,17 @@ func _laid_open() -> bool:
 
 
 func _start_move(m: Dictionary, w: World) -> void:
+	m = w.rules.count_move(self, m)
 	if m.has("eat") and manner != null:
 		m = w.rules.go_eat(self, m)
 		if m.is_empty():
 			return
 	if m.has("snuff") and manner != null:
 		m = w.rules.go_snuff(self, m)
+		if m.is_empty():
+			return
+	if m.has("drink") and manner != null:
+		m = w.rules.go_drink(self, m)
 		if m.is_empty():
 			return
 	if m.has("hub") and manner != null:

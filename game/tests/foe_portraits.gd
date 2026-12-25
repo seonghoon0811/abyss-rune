@@ -112,6 +112,8 @@ func _run() -> void:
 			for i in 4:
 				await process_frame
 			RingKeeperView.still(v)
+		if job[2] == "" and kind == "fort_lord":
+			FortLordView.still()
 		for m: Node in v.find_children("*", "MeshInstance3D", true, false):   # 보스 발밑 룬 원판(납작한 판)은 숨김
 			var mi := m as MeshInstance3D
 			if mi.mesh != null and mi.get_aabb().size.y < 0.06 and maxf(mi.get_aabb().size.x, mi.get_aabb().size.z) > 0.8:

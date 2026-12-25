@@ -136,6 +136,15 @@ func _show_moves(only: PackedStringArray, out: Vector2) -> void:
 		e.manner.rouse = 0.0
 	e.phase = int(_a["phase"])
 	for id in only:
+		w.rules.tally = BossRules.LOADS - 1 if e._move_def(id).has("nine") else 0   # 얼굴 없는 영주: 세는 수에 따라 기술이 바뀌지 않게
+		if e._move_def(id).has("hub"):
+			e.pos = w.rules.hub
+		if e._move_def(id).has("drink"):   # 수로의 포식자: 켜진 도관 앞에 세워 둔다
+			var i := w.rules.pipe_on.find(true)
+			out = (w.rules.hub - w.rules.pipes[i]).normalized()
+			e.pos = w.rules.pipes[i] + out * 3.4
+			e.manner.post = w.rules.pipes[i]
+			w.player.place(e.pos + out.orthogonal() * 4.0)
 		if not w.nav.walkable(e.pos + out * 9.0):   # 방 안쪽을 보게 돌린다(예전엔 바닥 밖 허공에 세웠다)
 			out = (e.home - e.pos).normalized() if e.home.distance_to(e.pos) > 1.0 else -out
 		w.player.place(w.nav.nearest_walkable(e.pos + out * 4.2, 6.0))

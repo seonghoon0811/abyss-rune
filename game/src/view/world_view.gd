@@ -51,6 +51,8 @@ var morc: MorcView                     ## 모르크 싸움의 물건(사슬 채�
 var keeper: KeeperView                 ## 오르엔 싸움의 물건(등불·등 틀·뜰의 등, g1.3.247)
 var predator: PredatorView             ## 결정 포식자 싸움의 물건(기둥과 껍질, g1.3.246)
 var rift: RiftView                     ## 균열의 어미 싸움의 물건(목소리와 검은 웅덩이, g1.3.245)
+var lord: FortLordView                 ## 얼굴 없는 영주 싸움의 물건(짐 아홉·던지는 창, g1.3.669)
+var eater: EaterView                   ## 수로의 포식자 싸움의 물건(빛 도관 다섯, g1.3.670)
 var plinth: RingKeeperView             ## 기단의 수호자 싸움의 물건(고리 셋·바닥 여섯 칸, g1.3.661)
 var colossus: ColossusView             ## 거상 싸움의 물건(다음 할 일 판, g1.3.244)
 var gatekeeper: GatekeeperView         ## 묘역의 문지기 싸움의 물건(사슬·묘문·문, g1.3.241)
@@ -718,6 +720,10 @@ func on_events(list: Array[Dictionary]) -> void:
 			colossus.on_event(e)
 		if is_instance_valid(plinth):
 			plinth.on_event(e)
+		if is_instance_valid(lord):
+			lord.on_event(e)
+		if is_instance_valid(eater):
+			eater.on_event(e)
 		if is_instance_valid(rift):
 			rift.on_event(e)
 		if is_instance_valid(predator):
@@ -1643,6 +1649,18 @@ func _render_enemies(alpha: float) -> void:
 				plinth = RingKeeperView.new()
 				add_child(plinth)
 				plinth.setup(v, world)
+			elif e.kind == "fort_lord" and e.rank == "boss":
+				if is_instance_valid(lord):
+					lord.queue_free()
+				lord = FortLordView.new()
+				add_child(lord)
+				lord.setup(v, world)
+			elif e.kind == "aque_eater" and e.rank == "boss":
+				if is_instance_valid(eater):
+					eater.queue_free()
+				eater = EaterView.new()
+				add_child(eater)
+				eater.setup(v, world, vfx)
 			elif e.kind == "colossus" and e.rank == "boss":
 				if is_instance_valid(colossus):
 					colossus.queue_free()

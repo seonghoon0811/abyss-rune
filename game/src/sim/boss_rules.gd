@@ -19,6 +19,12 @@ extends RefCounted
 ##  기단의 수호자(cathedral_guardian): 벽화의 차례(cfg.plinth) — 바닥은 여섯 칸이고 칸은 정해진 쪽으로 차례로 터진다. 막 터진 칸으로
 ##    need번 잇달아 따라 들어가면(다음 칸이 터질 때 그 앞 칸에 서 있으면) 고리 하나가 어긋나 내려앉고 수호자가 무릎을 꿇는다.
 ##    여러 칸 기술과 겹겹이 꺼지는 기술은 늘 싸움 자리의 한가운데(표식 plinth_arena, 없으면 제자리)를 축으로 한다.
+##  얼굴 없는 영주(fort_lord): 셈이 틀리면(cfg.loads) — 안마당에 덮개 씌운 짐 아홉이 둘러 있다. 그는 공격이 떨어질 때마다 하나씩 세고
+##    여덟을 세면 다음은 반드시 「아홉」(땅이 짐이 놓인 쪽으로 갈라진다)이다. 짐을 치거나 몸으로 밀면 셈이 멎고, 그 짐을 노려보다 하나부터
+##    다시 센다. 민 짐 쪽으로는 땅이 갈라지지 않지만, 둘째 단계에서 그 덮개가 열려 빛을 쏟는다.
+##  수로의 포식자(aque_eater): 도관을 문다(cfg.pipes) — 싸움 자리에 빛이 흐르는 도관 다섯이 서 있다. 그는 차례가 오면 하나에 매달려 빛을
+##    빨아먹는다. 다 빨면 그 도관은 꺼지고(그만큼 어두워진다) 그는 hot만큼 세진다. 매달린 동안 배가 비어 hurt배로 아프고, 최대 생명의
+##    cut만큼 때리면 게워 내며 멈추고 꺼졌던 도관 하나가 돌아온다.
 ##    세운 문짝 — 셋째 단계에서 문짝을 바닥에 세운다(판정 tag plant). 앞이 열리는 대신, 평생 지킨 문짝 쪽으로는 빗장을 휘두르지 않는다
 ##    (판정 away = "leaf"). 여태 칼을 막던 것이 이제 피할 자리가 된다.
 ## 지도에 표식이 없으면 그 부분은 조용히 쉰다(같은 보스를 다른 곳에 세워도 싸움은 된다).
@@ -59,6 +65,23 @@ var hub := Vector2.INF               ## 싸움 자리의 한가운데(기단의 
 var panel := -1                      ## 막 터진 칸(-1 = 차례가 돌고 있지 않다)
 var panel_n := 0                     ## 잇달아 따라 들어간 횟수
 var rings_down := 0                  ## 이 싸움에서 고리를 내려앉힌 횟수
+var loads: Array[Vector2] = []       ## 덮개 씌운 짐 자리(얼굴 없는 영주)
+var load_off: Array[bool] = []       ## 제자리에서 밀려났나(더는 세지 않는다)
+var load_open: Array[bool] = []      ## 덮개가 벗겨져 빛을 쏟나
+var tally := 0                       ## 지금까지 센 수
+var pushes := 0                      ## 셈을 끊은 횟수
+var _tally_t := -1.0
+var _push_cd := 0.0
+var _press_t := 0.0
+var _press_i := -1
+var _glare := Vector2.INF            ## 셈이 틀렸을 때 노려보는 짐
+const LOADS := 9
+var pipes: Array[Vector2] = []       ## 빛 도관 자리(수로의 포식자)
+var pipe_on: Array[bool] = []        ## 빛이 흐르나
+var pipe_i := -1                     ## 지금 물고 있는 도관
+var gulped := 0                      ## 삼키고 있는 도관 수
+var _drink_hp := 0.0                 ## 물기 시작할 때의 생명
+const PIPES := 5
 var _w: World
 var _said_phase := 1
 var _done := false
@@ -92,6 +115,12 @@ func load_map(w: World) -> void:
 	veins.clear()
 	for i in VEINS:
 		w.nav.set_gate("vein_%d" % i, _leaf_shape(Vector2.ZERO), false)
+	loads.clear()
+	for i in LOADS:
+		w.nav.set_gate("load_%d" % i, _leaf_shape(Vector2.ZERO), false)
+	pipes.clear()
+	for i in PIPES:
+		w.nav.set_gate("pipe_%d" % i, _leaf_shape(Vector2.ZERO), false)
 	_reset()
 	for e: Enemy in w.enemies.duplicate():
 		post_crew(e)
@@ -114,6 +143,12 @@ func _reset() -> void:
 	panel = -1
 	panel_n = 0
 	rings_down = 0
+	tally = 0
+	pushes = 0
+	_push_cd = 0.0
+	pipe_i = -1
+	gulped = 0
+	_glare = Vector2.INF
 	_w.nav.set_gate("leaf", _leaf_shape(Vector2.ZERO), false)
 	if center != Vector2.INF:
 		_w.nav.set_gate("top_edge", _edge_shape(), false)
@@ -132,6 +167,10 @@ func post_crew(e: Enemy) -> void:
 		return
 	if rules.has("eat"):
 		_raise_veins(e, rules["eat"])
+	if rules.has("loads"):
+		_set_loads(e, rules["loads"])
+	if rules.has("pipes"):
+		_set_pipes(e, rules["pipes"])
 	if c.is_empty():
 		return
 	var vr := float(c["vein_r"])
@@ -347,7 +386,7 @@ func _tick_rounds(c: Dictionary, dt: float) -> void:
 
 ## 한가운데로 간다. 돌려줌 = 지금 시작할 기술(빈 사전 = 걸어가는 중).
 func go_hub(e: Enemy, m: Dictionary) -> Dictionary:
-	if not cfg.has("plinth"):
+	if not cfg.has("plinth") and not cfg.has("loads"):
 		return m
 	if hub == Vector2.INF:
 		hub = e.home
@@ -408,6 +447,256 @@ func _panel_hit(e: Enemy, k: int) -> void:
 	_w.events.push(&"ring_down", {"id": e.id, "n": rings_down, "time": float(c["daze"])})
 
 
+# ------------------------------------------------------------------ 짐 아홉
+
+## 짐 아홉을 보스 자리 둘레에 둥글게 놓는다(막힌 자리는 안쪽으로 당겨 놓는다). 이미 있으면 처음 자리로 되돌린다.
+func _set_loads(e: Enemy, c: Dictionary) -> void:
+	hub = e.home
+	loads.clear()
+	load_off.clear()
+	load_open.clear()
+	for i in LOADS:
+		var d := Vector2.from_angle(TAU * (i + 0.5) / LOADS)
+		var at := hub + d * float(c["at"])
+		for back in 5:
+			if _w.nav.walkable(at) and _w.nav.walkable(at + d * float(c["r"])):
+				break
+			at -= d * 0.8
+		loads.append(at)
+		load_off.append(false)
+		load_open.append(false)
+		_gate_load(i, c)
+	_w.events.push(&"loads_set", {"id": e.id})
+
+
+func _gate_load(i: int, c: Dictionary) -> void:
+	_w.nav.set_gate("load_%d" % i, _leaf_shape(Vector2.ZERO), false)
+	_w.nav.set_gate("load_%d" % i, MapShape.make_circle(loads[i], float(c["r"]), "load", 1.5), true)
+
+
+## 몸으로 민다: 짐에 붙어 그쪽으로 걷는 채로 press초. 회피로 들이받으면 바로.
+func _tick_loads(c: Dictionary, dt: float) -> void:
+	_push_cd = maxf(_push_cd - dt, 0.0)
+	if boss.state == Enemy.State.GROGGY and boss.daze_why == "recount" and _glare != Vector2.INF:
+		boss.facing = rotate_toward(boss.facing, (_glare - boss.pos).angle(), 9.0 * dt)
+	var pl := _w.player
+	var by := -1
+	if pl.alive:
+		for i in loads.size():
+			var to := loads[i] - pl.pos
+			if not load_off[i] and to.length() < float(c["r"]) + pl.radius + 0.55 and pl.vel.dot(to) > 0.0:
+				by = i
+	if by < 0 or by != _press_i:
+		_press_i = by
+		_press_t = 0.0
+	if by < 0:
+		return
+	_press_t += dt * (4.0 if pl.vel.length() > pl.speed * 1.4 else 1.0)
+	if _press_t >= float(c["press"]):
+		_push_load(by, (loads[by] - pl.pos).normalized())
+
+
+## 주인공의 타격이 이 둘레에 떨어졌다(DeepLaws.struck과 같은 때).
+func struck(center: Vector2, reach: float) -> void:
+	if not cfg.has("loads") or boss == null or not boss.alive or fight_t <= 0.0:
+		return
+	for i in loads.size():
+		if not load_off[i] and loads[i].distance_to(center) <= reach + float(cfg["loads"]["r"]) * 0.6:
+			_push_load(i, (loads[i] - _w.player.pos).normalized())
+			return   # 한 번에 하나
+
+
+func _push_load(i: int, dir: Vector2) -> void:
+	var c: Dictionary = cfg["loads"]
+	var from := loads[i]
+	_press_i = -1
+	_press_t = 0.0
+	load_off[i] = true
+	_w.nav.set_gate("load_%d" % i, _leaf_shape(Vector2.ZERO), false)
+	for k: float in [1.0, 0.6, 0.3]:
+		if _w.nav.walkable(from + dir * float(c["slide"]) * k):
+			loads[i] = from + dir * float(c["slide"]) * k
+			break
+	_gate_load(i, c)
+	_w.events.push(&"load_push", {"i": i, "from": from, "pos": loads[i], "dir": dir})
+	if boss.phase >= 2:
+		_open_load(i)
+	if tally <= 0 or _push_cd > 0.0 or pushes >= int(c["max"]) or boss.state not in [Enemy.State.MOVE, Enemy.State.CHASE] or boss.gone:
+		return
+	pushes += 1
+	tally = 0
+	_push_cd = float(c["again"])
+	_glare = loads[i]
+	boss.tempo *= float(c["faster"])
+	_w._drop_enemy_pending(boss.id)
+	boss.daze("recount", float(c["daze"]))
+	_w.events.push(&"load_count", {"id": boss.id, "pos": boss.pos, "n": 0, "why": "push"})
+	_say("recount")
+
+
+func _open_load(i: int) -> void:
+	if load_open[i]:
+		return
+	load_open[i] = true
+	_w.events.push(&"load_open", {"i": i, "pos": loads[i]})
+
+
+## 공격이 한 번 떨어질 때마다 하나를 센다. 「아홉」이 떨어지면 처음부터.
+func _count(e: Enemy, tag: String) -> void:
+	if tag == "nine":
+		tally = 0
+		_w.events.push(&"load_count", {"id": e.id, "pos": e.pos, "n": LOADS, "why": "nine"})
+		_say("n9")
+		return
+	if e.move.has("nine") or fight_t - _tally_t < 0.15 or tally >= LOADS - 1:
+		return
+	_tally_t = fight_t
+	tally += 1
+	_w.events.push(&"load_count", {"id": e.id, "pos": e.pos, "n": tally, "why": "hit"})
+	_say("n%d" % tally)
+
+
+## 여덟을 셌으면 무엇을 고르려 했든 「아홉」이다. 아직이면 「아홉」 대신 다른 것을 한다.
+func count_move(e: Enemy, m: Dictionary) -> Dictionary:
+	if not cfg.has("loads") or e != boss or str(m["id"]) == e._seq_open():
+		return m
+	if tally >= LOADS - 1 and not m.has("nine"):
+		return e._move_def("lord_nine")
+	if m.has("nine") and tally < LOADS - 1:
+		return e._move_def(str(m["else"]))
+	return m
+
+
+## 아홉: 한가운데가 먼저 무너지고, 아직 제자리에 있는 짐마다 그쪽으로 땅이 갈라진다.
+func _nine(e: Enemy, m: Dictionary) -> Dictionary:
+	var c: Dictionary = m["nine"]
+	var out := m.duplicate(true)
+	var rows: Array = [{"t": float(c["t0"]), "lead": float(c["lead0"]), "shape": "circle", "r": float(c["r"]), "hub": hub, "dmg": float(c["dmg"]), "fx": "slam", "tag": "nine"}]
+	for i in loads.size():
+		if not load_off[i]:
+			rows.append({"t": float(c["t1"]), "lead": float(c["lead1"]), "shape": "line", "length": float(c["length"]), "width": float(c["width"]), "hub": hub,
+				"deg": rad_to_deg((loads[i] - hub).angle()), "dmg": float(c["dmg"]), "fx": "crack"})
+	out["strikes"] = rows
+	_w.events.push(&"load_nine", {"id": e.id, "t": float(c["t1"]) * e.tempo})
+	return out
+
+
+## 덮개가 새다: 이미 밀어 둔 짐이 먼저 열리고, 모자라면 성한 짐의 덮개도 들린다. 빛은 짐에서 나와 지금 사람이 선 쪽을 지나간다.
+func _leak(m: Dictionary) -> Dictionary:
+	var c: Dictionary = m["leak"]
+	var from: Array[int] = []
+	for i in loads.size():
+		if load_open[i] or load_off[i]:
+			from.append(i)
+	while from.size() > int(c["most"]):
+		from.remove_at(_w.rng.range_i(0, from.size() - 1))
+	while from.size() < int(c["least"]):
+		var k := _w.rng.range_i(0, loads.size() - 1)
+		if not from.has(k):
+			from.append(k)
+	var out := m.duplicate(true)
+	var rows: Array = []
+	for n in from.size():
+		var at := loads[from[n]]
+		_open_load(from[n])
+		var to := (_w.player.pos if n == 0 else hub) - at
+		rows.append({"t": float(c["t0"]) + float(c["each"]) * n, "lead": float(c["lead"]), "shape": "line", "length": float(c["length"]), "width": float(c["width"]), "hub": at,
+			"deg": rad_to_deg(to.angle()), "dmg": float(c["dmg"]), "fx": "rune_cross"})
+	out["strikes"] = rows
+	return out
+
+
+# ------------------------------------------------------------------ 빛 도관 다섯
+
+func _set_pipes(e: Enemy, c: Dictionary) -> void:
+	hub = e.home
+	pipes.clear()
+	pipe_on.clear()
+	for i in PIPES:
+		var d := Vector2.from_angle(TAU * (i + 0.25) / PIPES)
+		var at := hub + d * float(c["at"])
+		for back in 8:
+			if _w.nav.walkable(at) and _w.nav.walkable(at + d * float(c["r"])):
+				break
+			at -= d * 0.8
+		pipes.append(at)
+		pipe_on.append(true)
+		_w.nav.set_gate("pipe_%d" % i, MapShape.make_circle(at, float(c["r"]), "pipe", 3.0), true)
+	_w.events.push(&"pipes_set", {"id": e.id})
+
+
+func _set_pipe(i: int, on: bool, why: String) -> void:
+	pipe_on[i] = on
+	_w.events.push(&"pipe_set", {"i": i, "pos": pipes[i], "on": on, "why": why, "n": gulped})
+
+
+## 가장 가까운 켜진 도관으로 간다. 돌려줌 = 지금 시작할 기술(빈 사전 = 걸어가는 중). 남은 도관이 없으면 다른 것을 한다.
+func go_drink(e: Enemy, m: Dictionary) -> Dictionary:
+	var best := pipes.find(e.manner.post)   # 가던 도관이 있으면 끝까지 그리로 간다
+	if best >= 0 and not pipe_on[best]:
+		best = -1
+	for i in (pipes.size() if best < 0 else 0):
+		if pipe_on[i] and (best < 0 or e.pos.distance_to(pipes[i]) < e.pos.distance_to(pipes[best])):
+			best = i
+	if best < 0 or not cfg.has("pipes"):
+		return e._move_def(str(m["else"]))
+	if e.manner.post == pipes[best] and e.pos.distance_to(pipes[best]) < float(cfg["pipes"]["reach"]) + 1.0:
+		pipe_i = best
+		_drink_hp = e.hp
+		e.shell_k = float(cfg["pipes"]["hurt"])
+		_w.events.push(&"pipe_bite", {"id": e.id, "i": best, "pos": pipes[best], "t": float(m["drink"]) * e.tempo})
+		return m
+	e.manner.post = pipes[best]
+	e.manner.open(m)
+	return {}
+
+
+func _tick_pipes(c: Dictionary) -> void:
+	if pipe_i < 0:
+		return
+	if boss.state != Enemy.State.MOVE or not boss.move.has("drink"):   # 다른 까닭으로 놓쳤다
+		_let_go()
+		return
+	if boss.hp <= _drink_hp - boss.hp_max * float(c["cut"]):
+		_let_go()
+		gulped = maxi(gulped - 1, 0)
+		for i in pipes.size():
+			if not pipe_on[i]:
+				_set_pipe(i, true, "cough")
+				break
+		boss.pass_slot()   # 끊긴 차례를 되풀이하지 않는다
+		boss.daze("choke", float(c["daze"]))
+		_w.events.push(&"pipe_choke", {"id": boss.id, "pos": boss.pos, "n": gulped})
+		return
+	if boss.state_t >= float(boss.move["drink"]) * boss.tempo:
+		gulped = mini(gulped + 1, PIPES)
+		var i := pipe_i
+		_let_go()
+		_set_pipe(i, false, "drink")
+
+
+func _let_go() -> void:
+	pipe_i = -1
+	boss.shell_k = 1.0
+	if boss.manner != null:
+		boss.manner.post = Vector2.INF
+
+
+## 삼킨 도관마다 hot만큼 세진다. 「다섯 갈래」는 도관이 선 쪽마다 한 줄씩 뻗는다.
+func _gulped(e: Enemy, m: Dictionary) -> Dictionary:
+	if gulped == 0 and not m.has("burst"):
+		return m
+	var out := m.duplicate(true)
+	if m.has("burst"):
+		var c: Dictionary = m["burst"]
+		for p in pipes:
+			(out["strikes"] as Array).append({"t": float(c["t"]), "lead": float(c["lead"]), "shape": "line", "length": float(c["length"]), "width": float(c["width"]),
+				"hub": e.pos, "deg": rad_to_deg((p - e.pos).angle()), "dmg": float(c["dmg"]), "fx": "rune_cross"})
+	for st: Dictionary in out["strikes"]:
+		st["dmg"] = float(st["dmg"]) * (1.0 + float(cfg["pipes"]["hot"]) * gulped)
+	return out
+
+
 func crew_of() -> Array[Enemy]:
 	var out: Array[Enemy] = []
 	for o in _w.enemies:
@@ -466,6 +755,8 @@ func tick(dt: float) -> void:
 				m.hp = 0.0
 				_w._drop_enemy_pending(m.id)
 				m._enter(Enemy.State.DEAD)
+			for i in pipes.size():   # 삼킨 빛이 모두 도관으로 돌아간다
+				_set_pipe(i, true, "free")
 			_w.events.push(&"arena_done", {"id": boss.id})
 			_say("death")
 		return
@@ -497,6 +788,10 @@ func tick(dt: float) -> void:
 		_tick_queue(cfg["queue"])
 	if cfg.has("rounds"):
 		_tick_rounds(cfg["rounds"], dt)
+	if cfg.has("loads"):
+		_tick_loads(cfg["loads"], dt)
+	if cfg.has("pipes"):
+		_tick_pipes(cfg["pipes"])
 
 
 ## 목소리: 사람을 가운데 두고 n쪽에서 부르고, 남은 한쪽을 quiet로 정한다. 솟을 수 있는 바닥이 있는 방향만 고른다.
@@ -598,6 +893,12 @@ func shape_move(e: Enemy, m: Dictionary) -> Dictionary:
 			if st.has("hub"):
 				st["hub"] = hub
 		return h
+	if m.has("nine") and cfg.has("loads"):
+		return _nine(e, m)
+	if m.has("leak") and cfg.has("loads"):
+		return _leak(m)
+	if cfg.has("pipes") and e == boss:
+		return _gulped(e, m)
 	if m.has("spill"):   # 거둔 빛만큼만 쏟는다(적어도 한 겹)
 		var c := m.duplicate(true)
 		var n := clampi(light, 1, (c["strikes"] as Array).size())
@@ -666,6 +967,8 @@ func _drop_cover(c: Dictionary) -> void:
 
 ## 판정이 떨어진 순간(World._resolve_order가 부름).
 func on_strike(e: Enemy, o: Dictionary) -> void:
+	if cfg.has("loads") and e != null and e == boss and e.state == Enemy.State.MOVE:
+		_count(e, str(o.get("tag", "")))
 	if str(o.get("tag", "")).begins_with("panel:") and e != null and e == boss and e.state == Enemy.State.MOVE:
 		_panel_hit(e, int(str(o["tag"]).get_slice(":", 1)))
 	elif str(o.get("tag", "")) == "edge" and not fallen and center != Vector2.INF:

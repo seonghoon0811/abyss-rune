@@ -16,6 +16,8 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # -I로 돌려도 옆 파일을 찾게
 from r_named import N  # noqa: E402
+from r_lord import P as LORD  # noqa: E402
+from r_eater import P as EATER  # noqa: E402
 from r_plinth import P  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -137,6 +139,8 @@ R = {
 }
 
 R.update(P)   # 기단의 수호자(r_plinth.py)
+R.update(LORD)   # 얼굴 없는 영주(r_lord.py)
+R.update(EATER)   # 수로의 포식자(r_eater.py)
 R.update(N)   # 들판 짐승과 이름 있는 적(r_named.py)
 
 

@@ -1,0 +1,33 @@
+// 수로의 포식자의 배(g1.3.670): 얇게 늘어난 살 뒤로 삼킨 빛이 비친다.
+// 정점 색의 밝기 = 살이 얇은 만큼(배 가운데 1, 등 쪽 0). 가운데일수록, 마주 볼수록 속이 훤하고 가장자리는 두꺼운 살로 남는다.
+shader_type spatial;
+
+uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec3 hot : source_color = vec3(1.0, 0.86, 0.46);
+uniform vec3 deep : source_color = vec3(0.78, 0.30, 0.07);
+uniform float power = 0.45;      // 삼킨 빛의 양(싸움에서 1.6까지)
+
+varying vec3 at;
+
+void vertex() {
+	at = VERTEX;
+}
+
+void fragment() {
+	float lum = dot(COLOR.rgb, vec3(0.30, 0.59, 0.11));
+	float thin = smoothstep(0.07, 0.34, lum);
+	float face = pow(clamp(dot(NORMAL, VIEW), 0.0, 1.0), 1.6);
+	vec2 uv = at.zy * 0.42;
+	float slosh = texture(noise_tex, uv + vec2(TIME * 0.035, -TIME * 0.05)).r;
+	float slosh2 = texture(noise_tex, uv * 2.1 - vec2(TIME * 0.06, TIME * 0.02)).g;
+	float light = smoothstep(0.28, 0.80, slosh * 0.6 + slosh2 * 0.5);
+	float vein = smoothstep(0.02, 0.09, abs(texture(noise_tex, at.zy * 0.7 + 0.31).r - 0.5));
+	float inside = thin * face * mix(0.35, 1.0, light) * mix(0.25, 1.0, vein);
+	ALBEDO = COLOR.rgb * mix(0.9, 0.55, thin);
+	NORMAL_MAP = texture(normal_tex, UV).rgb;
+	NORMAL_MAP_DEPTH = 0.4;
+	ROUGHNESS = 0.26;
+	SPECULAR = 0.55;
+	EMISSION = mix(deep, hot, clamp(inside * 1.15, 0.0, 1.0)) * inside * power * 2.4;
+}

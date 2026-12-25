@@ -98,6 +98,7 @@ func tick(w: World) -> void:
 
 ## 내 공격이 닿은 자리(World가 평타·기술마다 부른다). key = &"combo"면 평타.
 func struck(w: World, center: Vector2, reach: float, key: StringName) -> void:
+	w.rules.struck(center, reach)
 	match kind:
 		"knock":
 			for wl in walls:
