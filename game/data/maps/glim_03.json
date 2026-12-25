@@ -16178,6 +16178,23 @@
    ],
    "r": 2.8,
    "name": "짐 길"
+  },
+  {
+   "id": "n_glim_pack",
+   "type": "reward",
+   "reward": "named",
+   "at": [
+    1555.0,
+    210.0
+   ],
+   "name": "길 잃은 등짐꾼",
+   "mobs": [
+    [
+     "miner",
+     "named",
+     "glim_pack"
+    ]
+   ]
   }
  ],
  "zones": [

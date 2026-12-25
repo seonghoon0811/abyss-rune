@@ -2,7 +2,7 @@
 """새 땅에 서는 이름 있는 적(사슬 황무지·무너진 나라의 터 …)과 그 기술·규칙을 balance.json named에 넣는다(g1.3.690).
 
   python3 tools/named_lands.py        # game 폴더에서. 되풀이해 돌려도 같다. named_more.py 다음, anim/named_anims.py 앞
-설계 = 기획서 18 7·8장, 시트 05 「보스패턴」. 동작 = tools/anim/land_clips.gd·hama_clips.gd(판정 때와 닿는 때가 같다), 쓴 것·든 것·진 것 = tools/assets/named_gear_d.py·named_gear_e.py,
+설계 = 기획서 18 7·8장, 시트 05 「보스패턴」. 동작 = tools/anim/land_clips.gd·hama_clips.gd·glim_clips.gd(판정 때와 닿는 때가 같다), 쓴 것·든 것·진 것 = tools/assets/named_gear_d.py·named_gear_e.py·named_gear_f.py,
 소리 = tools/audio/r_named.py, 규칙 = src/sim/foe_rules.gd. 서는 곳은 지도 표식의 mobs(tools/maps/*_maps.py).
 """
 import json
@@ -43,6 +43,17 @@ MOVES = {
     "halb_rush": move("달려들어 세 번 베기", "qn_rush", 3.0, (0, 9), 3, 5, 5.0, [fan(0.85, 3.8, 110, 0.7, 0.75, ang=15), fan(1.3, 3.8, 110, 0.7, 0.75, ang=-15), line(2.05, 5.6, 1.8, 1.0, 0.8, "slam")], [(0.45, 0.8, "in", 3.0), (1.0, 1.25, "in", 1.2), (1.7, 2.0, "in", 1.4)]) | {"phase": 2},
     "halb_shards": move("방패 조각 쳐 보내기", "qn_shards", 2.7, (0, 13), 3, 7, 4.0, [spot(t, 1.7, d, 0.85, on="player", scatter=sc, toss=arc("nm_t_doorshard", 1.0, 0.45, lift=1.4)) for t, d, sc in ((1.15, 0.6, 0.0), (1.5, 0.6, 2.4), (1.85, 0.8, 0.0))], [(0.1, 0.7, "out", 1.6)]) | {"phase": 2},
     "halb_cross": move("옆으로 흘리고 되치기", "qn_cross", 2.6, (0, 7), 3, 5, 4.0, [fan(1.1, 4.0, 120, 0.8, 0.85), line(1.7, 7.0, 1.3, 1.0, 0.75, "rush")], [(0.3, 0.75, "left", 1.6), (1.46, 1.7, "in", 1.4)]) | {"phase": 2},
+    # 길 잃은 등짐꾼: 짐이 그를 끌고 다닌다. 던지고 나면 빈손이고, 비틀거림은 늘 한 번 더 온다
+    "pack_throw": move("등짐 던지기", "pk_throw", 3.0, (0, 12), 3, 6, 3.0, [spot(1.35, 2.3, 1.0, 1.0, on="player", toss=arc("nm_t_bale", 1.15, 1.2, lift=2.4))], [(1.4, 1.75, "in", 0.9)]),
+    "pack_lamp": move("등 흔들며 길 찾기", "pk_lamp", 2.8, (0, 7), 2, 7, 3.0, [fan(1.1, 6.4, 80, 0.7, 0.85, ang=32, fx="rune_beam"), fan(1.95, 6.4, 80, 0.8, 0.8, ang=-32, fx="rune_beam")], [(0.1, 0.75, "in", 1.0), (1.3, 1.65, "in", 0.7)]),
+    "pack_stagger": move("등짐에 눌려 비틀거리기", "pk_stagger", 3.2, (0, 9), 3, 7, 3.0, [line(1.15, 5.0, 1.9, 0.9, 0.9, "rush"), line(2.0, 5.6, 2.1, 1.1, 0.8, "slam")], lunges=[(0.92, 1.15, 3.0), (1.74, 2.0, 3.4)]),
+    # 셋째 줄 방패: 줄을 맞춰 걷던 걸음 그대로 싸운다
+    "row_step": move("줄 맞춰 한 걸음", "ln_step", 3.3, (0, 8), 3, 5, 3.0, [line(1.1, 4.4, 1.5, 0.6, 0.85, "rush"), line(1.8, 4.4, 1.5, 0.7, 0.7 + 0.05, "rush"), line(2.5, 5.6, 1.6, 1.0, 0.8, "rush")], [(0.85, 1.1, "in", 1.3), (1.55, 1.8, "in", 1.3), (2.22, 2.5, "in", 2.2)]) | {"brace": [0.3, 2.5, 110, 0.3]},
+    "row_edge": move("방패 쐐기로 찍고 젖히기", "ln_edge", 2.5, (0, 4.5), 3, 5, 4.0, [spot(0.95, 1.9, 0.8, 0.8, at=1.7), fan(1.65, 3.9, 115, 0.8, ang=20)], [(0.1, 0.7, "in", 1.2)]),
+    "row_cut": move("세 번 베기", "ln_cut", 3.0, (0, 6), 3, 5, 4.0, [fan(0.9, 3.8, 110, 0.6, 0.8, ang=14), fan(1.4, 3.8, 110, 0.6, 0.75, ang=-14), line(2.1, 5.2, 1.7, 1.0, 0.85, "slam")], [(0.55, 0.85, "in", 1.2), (1.1, 1.35, "in", 0.8), (1.8, 2.05, "in", 1.4)]),
+    "row_brace": move("빈 옆자리를 메우다", "ln_brace", 3.0, (0, 6), 2, 8, 2.0, [fan(1.15, 4.0, 120, 0.9, 1.0, ang=-80, fx="slam"), line(2.1, 5.0, 2.4, 1.0, 0.9, "rush")], [(0.1, 0.8, "in", 0.8), (1.85, 2.1, "in", 1.8)]) | {"brace": [1.5, 2.5, 120, 0.3]},
+    "row_call": move("줄을 부르다", "ln_call", 3.1, (0, 99), 2, 12, 2.0, [spot(1.3, 1.5, 0.9, 1.0, at=3.0, side=q, toss=arc("nm_o_rowshield", 1.5, 1.1, how="drop", y=1.2, upright=True)) for q in (-3.4, 0.0, 3.4)]
+                     + [spot(2.2, 1.5, 0.9, 1.0, at=5.6, side=q, toss=arc("nm_o_rowshield", 1.5, 0.8, how="drop", y=1.2, upright=True)) for q in (-1.7, 1.7)] + [spot(2.2, 2.0, 0.8, 0.9)]) | {"phase": 2},
 }
 
 
@@ -75,6 +86,15 @@ FOES = {
                   "seq": {"gap": [1.1, 2.0], "phases": [
                       {"at": 1.0, "name": "", "bar": bar([("halb_wall", 1)], [("halb_ram", 1), ("halb_bar", 1)], [("halb_plant", 1)], [("halb_bar", 1), ("halb_wall", 1)], [("halb_ram", 1)])},
                       {"at": 0.5, "name": "", "gap": [0.8, 1.4], "bar": bar([("halb_rush", 1)], [("halb_cross", 1), ("halb_shards", 1)], [("halb_rush", 1), ("halb_cross", 1)], [("halb_shards", 1)], [("halb_oath", 1)])}]}},
+    "glim_pack": {"name": "길 잃은 등짐꾼", "relic": "packtower", "kind": "miner", "tier": "minor", "moves": ["pack_throw", "pack_lamp", "pack_stagger"], "tint": [0.92, 0.88, 0.8],
+                  "build": dict(wide=1.0, tall=1.0, hunch=10), "cap": "browstrap", "held": "waylamp", "hp_k": 1.4, "scale": 1.42, "relic_fit": [0.0, 0.0, 0.94],
+                  "lines": {"spot": "여기가 몇째 갈림길이오? 방금도… 여기였는데.", "half": "짐은 안 되오! 이건 다 임자가 있소!", "death": "열째 짐… 거기… 그대로 있을 거요…"}},
+    "glim_row": {"name": "셋째 줄 방패", "relic": "rowlinks", "kind": "garrison_husk", "tier": "named", "moves": ["row_step", "row_edge", "row_cut", "row_brace", "row_call"], "tint": [0.9, 0.9, 0.94],
+                 "build": dict(wide=1.05, tall=1.04, chest=1.06), "cap": "rowhelm", "held": "rowblade", "off": "rowshield", "hp_k": 1.1, "scale": 1.5, "relic_fit": [0.0, 0.0, 0.94],
+                 "lines": {"spot": "셋째 줄, 간격 좁혀라.", "half": "왼쪽! 왼쪽이 비었다! 누구 없나!", "death": "…해산. 다들, 수고했다."},
+                 "seq": {"gap": [1.0, 1.8], "phases": [
+                     {"at": 1.0, "name": "", "bar": bar([("row_step", 1)], [("row_edge", 1), ("row_cut", 1)], [("row_brace", 1)], [("row_cut", 1), ("row_edge", 1)])},
+                     {"at": 0.5, "name": "", "open": "row_call", "gap": [0.9, 1.5], "bar": bar([("row_step", 1)], [("row_cut", 1), ("row_edge", 1)], [("row_brace", 1), ("row_step", 1)], [("row_call", 1)])}]}},
 }
 
 # 몸에 박힌 룬 하나(named_wanderers.py HEARTS와 같은 칸)
@@ -82,6 +102,8 @@ HEARTS = {
     "chain_gas": ["hunt", "spine_03", [0.0, 1.40, 0.30], [45, 0], 0.24],
     "chain_gard": ["chain", "spine_03", [0.0, 1.46, 0.32], [45, 0], 0.30],
     "hama_flagless": ["echo", "spine_03", [0.0, 1.40, 0.30], [45, 0], 0.24],
+    "glim_pack": ["burst", "spine_03", [0.0, 1.32, 0.30], [40, 0], 0.22],
+    "glim_row": ["sweep", "spine_03", [0.0, 1.42, 0.30], [45, 0], 0.24],
     "hama_halb": ["endure", "spine_03", [0.0, 1.42, 0.30], [45, 0], 0.26],
 }
 
@@ -90,6 +112,8 @@ RULES = {
     "chain_gas": {"names": {"kind": "chain_hound", "r": 26.0, "first": 1.5, "every": 1.6, "hold": 3.4, "stun": 5.0, "cry": ", 물어!",
                             "list": [["누렁이", [1.0, 0.72, 0.2]], ["흰코", [0.95, 0.95, 0.9]], ["쑥대", [0.3, 0.85, 0.7]], ["보라", [0.7, 0.5, 1.0]], ["이끼", [0.45, 0.8, 0.3]], ["달무리", [0.45, 0.62, 1.0]]]}},
     "chain_gard": {"debt": {"move": "gard_ledger", "full": 5, "off": 2, "max": 3, "again": 15.0, "tear": 4, "slow": 0.2}},
+    # 옆자리: 그의 왼쪽(arc = 앞에서 왼쪽으로 잰 각) r 안에 t초 서 있으면, 하던 기술을 마치고 hold초 동안 앞만 본다
+    "glim_row": {"beside": {"r": 2.8, "arc": [45, 135], "t": 0.5, "hold": 2.2, "cd": 10.0, "max": 4, "say": ["왔나. 붙어 서라.", "발 맞춰라. 하나, 둘.", "늦었다. 자리 지켜."]}},
     # 그림자 셋의 첫 각(도, 땅의 +x에서)과 길이. 기술의 shade 칸 = 몇째 그림자를 따라가나
     "hama_flagless": {"shade": {"n": 3, "deg": 30.0, "len": 6.2}},
     # 무덤: 처음 선 자리에서 옮긴 곳, near 안에 서면 only 하나만 쓴다(phase 단계까지). 단계가 넘어가면 방패가 깨진다

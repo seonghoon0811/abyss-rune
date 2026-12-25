@@ -1936,13 +1936,17 @@ func _warm_stage() -> Node3D:
 	return stage
 
 
-## 이름 있는 적의 규칙이 땅에 두는 것: 깃대 그림자, 지키는 무덤.
+## 이름 있는 적의 규칙이 땅에 두는 것: 깃대 그림자, 빈 옆자리, 지키는 무덤.
 func _named_props(e: Enemy, v: EnemyView) -> void:
 	var rule: Dictionary = (world.data.section("named").get("rules", {}) as Dictionary).get(e.named_id, {})
 	if rule.has("shade"):
 		var poles := ShadePoles.new()
 		v.add_child(poles)
 		poles.setup(v, rule["shade"])
+	if rule.has("beside"):
+		var place := SidePlace.new()
+		v.add_child(place)
+		place.setup(v, world, rule["beside"])
 	if rule.has("grave"):
 		if is_instance_valid(_grave):
 			_grave.queue_free()

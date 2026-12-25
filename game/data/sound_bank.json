@@ -1,7 +1,7 @@
 {
   "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
-  "count": 1539,
-  "files": 5760,
+  "count": 1548,
+  "files": 5779,
   "sounds": {
     "amb/bed/abbey": {
       "files": [
@@ -25769,6 +25769,142 @@
       "dist": 60,
       "cat": "impact",
       "desc": "방패가 무덤에 기대어 섬: 나무가 돌에 닿고 → 옷자락이 가라앉음"
+    },
+    "boss/move_pack_throw": {
+      "files": [
+        "res://assets/audio/boss/move_pack_throw/0.ogg",
+        "res://assets/audio/boss/move_pack_throw/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "등짐꾼 등짐 던지기: 짐끈을 고쳐 쥠 → 끙 하고 넘김 → 상자가 떨어져 터지고 솥뚜껑이 구름"
+    },
+    "boss/move_pack_lamp": {
+      "files": [
+        "res://assets/audio/boss/move_pack_lamp/0.ogg",
+        "res://assets/audio/boss/move_pack_lamp/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "등짐꾼 등 흔들며 길 찾기: 등 고리가 삐걱임 → 빛이 휙 훑고 지나감"
+    },
+    "boss/move_pack_stagger": {
+      "files": [
+        "res://assets/audio/boss/move_pack_stagger/0.ogg",
+        "res://assets/audio/boss/move_pack_stagger/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "등짐꾼 등짐에 눌려 비틀거리기: 짐이 쏠리는 소리 → 끌려가는 발 → 어깨째 들이받음"
+    },
+    "boss/move_row_step": {
+      "files": [
+        "res://assets/audio/boss/move_row_step/0.ogg",
+        "res://assets/audio/boss/move_row_step/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "셋째 줄 줄 맞춰 한 걸음: 발을 구름 → 방패 곁으로 짧게 찌름, 세 번 같은 박자"
+    },
+    "boss/move_row_edge": {
+      "files": [
+        "res://assets/audio/boss/move_row_edge/0.ogg",
+        "res://assets/audio/boss/move_row_edge/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "셋째 줄 방패 쐐기로 찍고 젖히기: 방패를 들어 올림 → 쐐기가 돌에 박힘 → 턱으로 젖혀 침"
+    },
+    "boss/move_row_cut": {
+      "files": [
+        "res://assets/audio/boss/move_row_cut/0.ogg",
+        "res://assets/audio/boss/move_row_cut/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "셋째 줄 세 번 베기: 가로로 둘 → 방패 뒤로 숨었다가 내려침"
+    },
+    "boss/move_row_brace": {
+      "files": [
+        "res://assets/audio/boss/move_row_brace/0.ogg",
+        "res://assets/audio/boss/move_row_brace/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "셋째 줄 빈 옆자리를 메우다: 왼쪽으로 방패를 밀어 침 → 허둥지둥 돌아와 앞을 떠밂"
+    },
+    "boss/move_row_call": {
+      "files": [
+        "res://assets/audio/boss/move_row_call/0.ogg",
+        "res://assets/audio/boss/move_row_call/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "셋째 줄 줄을 부르다: 칼등으로 방패를 두 번 침 → 외침 → 방패들이 줄지어 박힘"
+    },
+    "boss/rule_row_joined": {
+      "files": [
+        "res://assets/audio/boss/rule_row_joined/0.ogg",
+        "res://assets/audio/boss/rule_row_joined/1.ogg",
+        "res://assets/audio/boss/rule_row_joined/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "옆자리가 참: 두 발이 함께 구르고 → 방패 턱이 맞물려 잠김"
     }
   }
 }

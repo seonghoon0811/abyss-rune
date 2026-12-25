@@ -198,3 +198,23 @@ func test_halbert_shield_breaks_once() -> void:
 	e.hp = 0.0
 	e._enter(Enemy.State.DEAD)
 	eq(_of(_run(w, 0.5), &"shield_laid").size(), 1, "방패가 무덤에 기대어 선다")
+
+
+## 셋째 줄 방패: 왼쪽 옆자리에 서면 하던 기술을 마치고 앞만 본다. 오른쪽은 통하지 않고, 정해진 번까지만이다.
+func test_row_takes_a_side_mate() -> void:
+	for left: bool in [true, false]:
+		var w := _world()
+		var e := _named(w, "glim_row", w.player.pos + Vector2(2.0, 0.0))
+		var c: Dictionary = w.data.section("named")["rules"]["glim_row"]["beside"]
+		var bitten := [0]
+		var evs := _run(w, 60.0, func() -> void:
+			if e.state == Enemy.State.GROGGY and e.daze_why == "beside" and not e.move.is_empty():
+				bitten[0] += 1
+			if e.state == Enemy.State.MOVE:
+				w.player.pos = e.pos + Vector2.from_angle(e.facing + (-PI if left else PI) * 0.5) * 1.8)
+		var n := _of(evs, &"row_joined").size()
+		if left:
+			check(n >= 2 and n <= int(c["max"]), "옆자리를 알아본다 (%d번)" % n)
+			eq(bitten[0], 0, "알아본 동안엔 덤비지 않는다")
+		else:
+			eq(n, 0, "오른쪽 자리는 아니다")

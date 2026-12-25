@@ -324,6 +324,8 @@ RUINS = {
     "nm_c_crust": 5000, "nm_h_greatpick": 5000, "nm_wallslab": 9000, "nm_c_earhorn": 5000, "nm_h_tamper": 5000, "nm_kegs": 9000, "nm_t_pouch": 5000, "nm_c_firstface": 5000, "nm_h_gravestake": 5000, "nm_firstbody": 9000, "nm_c_surveyhat": 5000, "nm_h_transit": 5000, "nm_bells": 9000,
     # 새 땅의 이름 있는 적(named_gear_d.py, g1.3.690)
     "nm_c_muzzle": 6000, "nm_h_catchpole": 9000, "nm_leashes": 40000, "nm_c_tagcrown": 22000, "nm_h_padlock": 18000, "nm_chaincape": 14000, "nm_t_chainfence": 7000, "nm_t_tag": 1500,
+    # 대공동 외곽(named_gear_f.py, g1.3.692)
+    "nm_packtower": 12000, "nm_c_browstrap": 6000, "nm_h_waylamp": 6000, "nm_t_bale": 3000, "nm_o_rowshield": 9000, "nm_c_rowhelm": 7000, "nm_h_rowblade": 3500, "nm_rowlinks": 11000,
     # 무너진 나라의 터(named_gear_e.py, g1.3.691)
     "nm_c_plumeless": 7000, "nm_h_flagpole": 10000, "nm_flagcase": 10000, "nm_t_banner": 4000, "nm_c_oathband": 9000, "nm_o_oathdoor": 9000, "nm_h_gravesword": 4000, "nm_oathspade": 12000, "nm_t_doorshard": 1000, "nm_t_grave": 7000,
     # g1.3.231 드랄의 옥탑 · 들판 네임드 둘 · 촛농 사제

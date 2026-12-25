@@ -8,6 +8,8 @@ extends RefCounted
 ##    줄이 많을수록 다 넘긴 뒤에도 오래 들여다본다(한 줄에 slow초) — 그때가 틈이다.
 ##  깃발 없는 기수(hama_flagless, shade): 깃대 그림자 — 그림자 n줄이 늘 땅의 같은 쪽(deg부터 고르게)으로 누워 그를 따라다닌다.
 ##    기술의 shade 칸이 붙은 판정은 그 그림자를 따라 나온다(줄은 그쪽으로, 원은 그쪽 at m 앞에).
+##  셋째 줄 방패(glim_row, beside): 옆자리 — 그의 왼쪽 빈자리에 t초 서 있으면 동료로 알고, 하던 기술을 마친 뒤 hold초 동안
+##    방패를 앞으로만 든다(그동안은 덤비지 않는다). cd초마다, 한 싸움에 max번.
 ##  방패 든 맹세꾼 할베르(hama_halb, grave): 무덤을 등지지 않는다 — 방패를 든 동안 사람이 무덤 near 안에 서 있으면 only 하나만 쓴다.
 ##    단계가 넘어가면 방패가 깨지고(broken초 틈) 무덤도 지켜 주지 않는다. 쓰러지면 방패가 무덤에 기대어 선다.
 
@@ -30,6 +32,9 @@ var _tear_at := 0
 var _due := false
 var grave := Vector2.INF             ## 할베르가 지키는 무덤
 var _warned := false
+var beside_t := 0.0                  ## 셋째 줄 방패의 옆자리에 서 있은 시간
+var beside_n := 0
+var _beside_cd := 0.0
 
 
 func load_map(w: World) -> void:
@@ -56,6 +61,9 @@ func _forget() -> void:   # 싸움이 끝나거나 물러났다
 	_due = false
 	grave = Vector2.INF
 	_warned = false
+	beside_t = 0.0
+	beside_n = 0
+	_beside_cd = 0.0
 
 
 func tick(dt: float) -> void:
@@ -71,6 +79,8 @@ func tick(dt: float) -> void:
 		_tick_names(cfg["names"], dt)
 	if cfg.has("debt"):
 		_tick_debt(cfg["debt"], dt)
+	if cfg.has("beside"):
+		_tick_beside(cfg["beside"], dt)
 
 
 func _find() -> void:
@@ -99,6 +109,39 @@ func at_phase(e: Enemy) -> bool:
 static func grave_of(e: Enemy, c: Dictionary) -> Vector2:
 	var at: Array = c["grave"]["at"]
 	return e.home + Vector2(float(at[0]), float(at[1]))
+
+
+## p가 그의 왼쪽 옆자리인가.
+static func beside(e: Enemy, p: Vector2, c: Dictionary) -> bool:
+	var d := p - e.pos
+	if d.length() > float(c["r"]):
+		return false
+	var left := -rad_to_deg(angle_difference(e.facing, d.angle()))
+	return left >= float(c["arc"][0]) and left <= float(c["arc"][1])
+
+
+## 옆자리가 지금 통하는가(쉬는 동안엔 화면의 칸도 흐리다).
+func beside_ready() -> bool:
+	return _beside_cd <= 0.0
+
+
+func _tick_beside(c: Dictionary, dt: float) -> void:
+	_beside_cd -= dt
+	if foe.state == Enemy.State.GROGGY or _beside_cd > 0.0 or beside_n >= int(c["max"]):
+		beside_t = 0.0
+		return
+	if beside(foe, _w.player.pos, c):
+		beside_t += dt
+	elif foe.state != Enemy.State.MOVE or foe.state_t < 0.5:
+		beside_t = 0.0   # 기술 도중에 채운 자리는 그 기술이 끝날 때까지 기억한다
+	if beside_t >= float(c["t"]) and foe.state == Enemy.State.CHASE:
+		beside_t = 0.0
+		_beside_cd = float(c["cd"])
+		_w.events.push(&"enemy_say", {"id": foe.id, "text": str((c["say"] as Array)[beside_n % (c["say"] as Array).size()])})
+		beside_n += 1
+		foe.daze("beside", float(c["hold"]))
+		foe.groggy_new = false   # 무력화가 아니다
+		_w.events.push(&"row_joined", {"id": foe.id, "pos": foe.pos})
 
 
 # ------------------------------------------------------------------ 부른 이름

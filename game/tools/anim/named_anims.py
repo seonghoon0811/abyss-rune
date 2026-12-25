@@ -44,20 +44,21 @@ HIT = {
     # 새 땅의 이름 있는 적(tools/anim/land_clips.gd)
     "qg_leash": [1.05, 1.95], "qg_three": [0.9, 1.45, 2.15], "qg_slam": [1.2, 2.0], "qg_loose": [1.25],
     "qx_whip": [0.95, 1.75], "qx_price": [1.1, 1.7, 2.3], "qx_snare": [1.15], "qx_fence": [1.5], "qx_ledger": [1.3, 2.2, 3.1], "qx_tag": [1.1, 1.95],
+    "pk_throw": [1.35], "pk_lamp": [1.1, 1.95], "pk_stagger": [1.15, 2.0], "ln_step": [1.1, 1.8, 2.5], "ln_edge": [0.95, 1.65], "ln_cut": [0.9, 1.4, 2.1], "ln_brace": [1.15, 2.1], "ln_call": [1.3, 2.2],   # glim_clips.gd
     "qf_plant": [1.0, 1.95], "qf_sweep": [1.2, 2.0], "qf_call": [1.2, 1.75, 2.3, 3.0], "qf_march": [1.05, 1.85, 2.75],   # hama_clips.gd
     "qe_wall": [1.2], "qe_edge": [0.95, 1.6], "qe_plant": [1.3], "qe_bar": [1.05, 1.9], "qn_oath": [1.35, 2.25, 3.1], "qn_rush": [0.85, 1.3, 2.05], "qn_shards": [1.15, 1.5, 1.85], "qn_cross": [1.1, 1.7],
     "ns_line": [1.15], "ns_sweep": [0.95, 1.65], "ns_stamp": [1.25, 1.95], "ns_rule": [1.2, 2.0, 2.8],   # 공방의 제7호
 }
 
-CLIPS = {"qg": "mr", "qf": "mr", "qe": "mr", "qn": "mr", "qx": "mr", "ns": "gt", "qt": "mr", "qu": "lk", "qd": "g", "qs": "lk", "qp": "gt", "qh": "mr", "qc": "g", "qi": "lk", "qa": "lk", "qm": "mr", "qr": "gt", "qo": "lk", "qk": "g",
+CLIPS = {"qg": "mr", "pk": "mr", "ln": "mr", "qf": "mr", "qe": "mr", "qn": "mr", "qx": "mr", "ns": "gt", "qt": "mr", "qu": "lk", "qd": "g", "qs": "lk", "qp": "gt", "qh": "mr", "qc": "g", "qi": "lk", "qa": "lk", "qm": "mr", "qr": "gt", "qo": "lk", "qk": "g",
          "pd": "g", "pm": "mr", "pb": "mr", "px": "lk", "po": "lk", "nr": "mr", "nh": "mr", "nb": "mr", "nd": "gt", "ng": "mr", "nw": "lk", "nt": "lk", "nk": "gt", "nf": "gt",
          "g": "g", "gf": "g", "mr": "mr", "mf": "mr", "lk": "lk", "lf": "lk", "wd": "g", "wo": "mr"}
-RUNS = {"qg": "qg_run", "qf": "qf_run", "qe": "qe_run", "qn": "qn_run", "qx": "qx_run", "ns": "ns_run", "qt": "qt_run", "qu": "qu_run", "qd": "qd_run", "qs": "qs_run", "qp": "qp_run", "qh": "qh_run", "qc": "qc_run", "qi": "qi_run", "qa": "qa_run", "qm": "qm_run", "qr": "qr_run", "qo": "qo_run", "qk": "qk_run",
+RUNS = {"qg": "qg_run", "pk": "pk_run", "ln": "ln_run", "qf": "qf_run", "qe": "qe_run", "qn": "qn_run", "qx": "qx_run", "ns": "ns_run", "qt": "qt_run", "qu": "qu_run", "qd": "qd_run", "qs": "qs_run", "qp": "qp_run", "qh": "qh_run", "qc": "qc_run", "qi": "qi_run", "qa": "qa_run", "qm": "qm_run", "qr": "qr_run", "qo": "qo_run", "qk": "qk_run",
         "pd": "pd_run", "pm": "pm_run", "pb": "pb_run", "px": "px_run", "po": "po_run", "nr": "nr_run", "nh": "nh_run", "nb": "nb_run", "nd": "nd_run", "ng": "ng_run", "nw": "nw_run", "nt": "nt_run", "nk": "nk_run", "nf": "nf_run",
         "wd": "wd_run", "wo": "wo_run"}   # 맞고 쓰러지는 몸짓은 빌리고 달리기는 제 것
 
 # 걸음 묶음 · 빠르기 · 기술 사이에 하는 일. look/stare = 그 사람의 버릇.
-EXTRA = {"hama_halb": {"break": "qe_break"}}   # 규칙이 만드는 틈의 몸짓(FoeRules → Enemy.daze)
+EXTRA = {"hama_halb": {"break": "qe_break"}, "glim_row": {"beside": "ln_row"}}   # 규칙이 만드는 틈의 몸짓(FoeRules → Enemy.daze)
 MANNER = {
     "abbey_dor": [("pd", 1.4, "press3 circle2 stare2", {"stare": "pd_look"})],                  # 맷돌이 무거워 느리게 밀고 들어옴
     "abbey_boos": [("wo", 1.5, "press3 circle2 look2", {"look": "mr_bark"})],                 # 줄을 서라고 부름
@@ -100,13 +101,15 @@ MANNER = {
     "survey_chief": [("qs", 1.7, "circle3 press2 stare3", {"stare": "qs_look"}), ("qs", 2.0, "press3 circle3 stare1", {"stare": "qs_look"})],   # 가늠 고리로 자리를 잼
     "link_eater": [("qk", 1.5, "press3 circle2 stare2", {"stare": "qk_look"})],   # 사슬을 씹음
     "chain_gas": [("qg", 2.0, "circle4 look2 back1 press1", {"look": "qg_look"})],   # 개들 틈에서 돌며 장대로 짚어 부름
+    "glim_pack": [("pk", 1.3, "press2 stare3 circle2", {"stare": "pk_look"})],   # 짐에 눌려 비척이다 등을 들어 길을 찾음
+    "glim_row": [("ln", 1.5, "press3 stare2 circle1", {"stare": "ln_look"})],   # 박자를 맞춰 다가서다 빈 왼쪽을 돌아봄
     "hama_flagless": [("qf", 1.8, "press3 stare2 circle3", {"stare": "qf_look"})],   # 줄을 맞춰 걷다가 빈 깃대 끝을 올려다봄
     "hama_halb": [("qe", 1.4, "press3 stare2 circle1", {"stare": "qe_look"}), ("qn", 2.4, "press3 circle3 stare1", {"stare": "qn_look"})],   # 방패를 앞세워 다가서고, 깨진 뒤엔 빠르게 돎
     "chain_gard": [("qx", 1.5, "press2 stare3 circle2", {"stare": "qx_look"}), ("qx", 2.0, "press3 circle2 stare1", {"stare": "qx_look"})],   # 훑어보고 값을 적음
     "vt_seven": [("ns", 1.3, "press3 circle1 stare3", {"stare": "ns_look"})],   # 문 앞을 비우지 않고 막아 서서 손을 내밂
 }
 
-OWN_GAIT = {"hama_flagless", "hama_halb", "chain_gas", "chain_gard", "mn_tol", "fuse_odd", "twice_dead", "survey_chief", "wall_palm", "debt_hard", "coffin_man", "tower_ion", "ash_har", "last_miner", "fort_roen", "net_ferry", "link_eater",
+OWN_GAIT = {"glim_pack", "glim_row", "hama_flagless", "hama_halb", "chain_gas", "chain_gard", "mn_tol", "fuse_odd", "twice_dead", "survey_chief", "wall_palm", "debt_hard", "coffin_man", "tower_ion", "ash_har", "last_miner", "fort_roen", "net_ferry", "link_eater",
             "abbey_dor", "abbey_moog", "bren", "wax_priest", "orban", "bw_rok", "bw_hana", "bw_berka", "bw_scrap", "bw_gnaw", "bw_well", "bw_torv", "bw_harok", "bw_deed", "vt_seven"}   # 서기와 걸음도 제 것
 F4 = "gf_flail"
 
@@ -178,6 +181,8 @@ MOVES = {
     "bw_wind": own(wind_hand="nz_hand", wind_gear="nz_gear", wind_dial="nz_dial"), "lv_sien": own(sn_cans="sx_cans"), "lv_berhan": own(bh_scabbard="bk_scab"), "xbow_ned": own(ned_interest="xn_twice"),
     "link_eater": own(link_ball="qk_ball", link_roll="qk_roll", link_burst="qk_burst"),
     "chain_gas": own(gas_leash="qg_leash", gas_three="qg_three", gas_slam="qg_slam", gas_hounds="qg_loose"),
+    "glim_pack": own(pack_throw="pk_throw", pack_lamp="pk_lamp", pack_stagger="pk_stagger"),
+    "glim_row": own(row_step="ln_step", row_edge="ln_edge", row_cut="ln_cut", row_brace="ln_brace", row_call="ln_call"),
     "hama_flagless": own(flag_plant="qf_plant", flag_sweep="qf_sweep", flag_call="qf_call", flag_march="qf_march"),
     "hama_halb": own(halb_wall="qe_wall", halb_ram="qe_edge", halb_plant="qe_plant", halb_bar="qe_bar", halb_oath="qn_oath", halb_rush="qn_rush", halb_shards="qn_shards", halb_cross="qn_cross"),
     "chain_gard": own(gard_whip="qx_whip", gard_price="qx_price", gard_snare="qx_snare", gard_tag="qx_tag", gard_fence="qx_fence", gard_ledger="qx_ledger"),

@@ -1,8 +1,8 @@
-"""이름 있는 적의 규칙(FoeRules, g1.3.690·691)이 내는 짧은 소리. 공격 소리는 r_named.py.
+"""이름 있는 적의 규칙(FoeRules, g1.3.690~692)이 내는 짧은 소리. 공격 소리는 r_named.py.
 
 부른 이름 = 짧은 휘파람 같은 쇠 울림에 개가 받아 짖음, 부른 개를 잃음 = 목줄이 끊어져 떨어짐,
 빚 한 줄 = 쇠붓이 책장을 긁고 값표가 걸림.
-할베르 = 방패가 깨짐, 쓰러진 뒤 그 방패가 무덤에 기대어 섬.
+할베르 = 방패가 깨짐, 쓰러진 뒤 그 방패가 무덤에 기대어 섬. 셋째 줄 방패 = 옆자리가 참.
 
   python3 tools/audio/r_chain.py     # game/ 에서
 """
@@ -25,6 +25,7 @@ RULES = {
     "boss/rule_debt": ("빚 한 줄: 쇠붓이 책장을 긁음 → 값표가 걸림", .9, [(0, "world/record_read", .7, 4), (.22, "hit/blade_metal", .7, -5), (.25, "enemy/move_chain", .5, 5)]),
     "boss/rule_door_break": ("할베르의 방패가 깨짐: 문짝이 쪼개지고 → 쇠테가 떨어져 구름", 2.0, [(0, "interact/rubble_break", 1, -5), (.02, "hit/blade_wood", 1, -8), (.06, "hit/blade_metal", .7, -7), (.4, "loot/drop_metal", .7, -6), (.7, "interact/rubble_hit", .5, -2)]),
     "boss/rule_door_laid": ("방패가 무덤에 기대어 섬: 나무가 돌에 닿고 → 옷자락이 가라앉음", 1.8, [(0, "enemy/move_drag", .5, -6), (.35, "hit/blade_wood", .7, -10), (.37, "hit/blade_stone", .5, -6), (.7, "enemy/move_robe", .5, -5)]),
+    "boss/rule_row_joined": ("옆자리가 참: 두 발이 함께 구르고 → 방패 턱이 맞물려 잠김", 1.5, [(0, "enemy/warden/step", .8, -3), (.03, "enemy/warden/step", .7, -1), (.24, "hit/blade_metal", .8, -6), (.27, "enemy/move_armor", .7, -3)]),
 }
 
 
