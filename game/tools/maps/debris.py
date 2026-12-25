@@ -150,6 +150,8 @@ def hedge(m):
             p['w'] = round(p['w'] * SIZE[k] / SIZE['dirt_heap'], 2)
         elif 'w' in p and k in ('sp_uprooted', 'tr_bolt'):
             p['w'] = round(p['w'] * (1.55 if k == 'tr_bolt' else 2.67 / (1.98 if p['m'] == 'sp_axed' else 1.59)), 2)
+        if k == fence and turn % 2:                                    # 이어 선 밭담이 같은 모양으로 되풀이되지 않게 둘에 하나는 돌려 세운다
+            p['yaw'] = round((p['yaw'] + 180) % 360, 1)
         p['m'] = k
         n += 1
     print(f'  밭담·길표 {m["id"]}: {n}개를 그 밭의 것으로')

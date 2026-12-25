@@ -85,11 +85,11 @@ const RUIN_WALLS := {
 	"ruin_wall_low": Vector2(5.0, 0.75), "ruin_wall_mid": Vector2(5.0, 0.75), "ruin_wall_half": Vector2(6.0, 0.75),
 	"ruin_wall_tall": Vector2(6.0, 1.0), "ruin_wall_window": Vector2(5.0, 0.75),
 }
-const NO_SHADOW := ["wd_fern", "wd_fern_b", "wd_mossbed", "wd_paving", "rg_stair", "rg_vault", "rg_floor", "rubble_a", "cb_rut", "cb_dug", "cb_sunk", "cb_alloy", "ht_pit", "ht_ash", "ht_den", "rb_brick", "rb_slab", "rb_shale", "rb_burnt", "rb_grave", "rubble_b", "curb_stones", "ruin_beam", "ruin_wall_low", "flagstones", "grass_tuft",
+const NO_SHADOW := ["bh_floor_a", "bh_floor_b", "bh_floor_c", "wd_fern", "wd_fern_b", "wd_mossbed", "wd_paving", "rg_stair", "rg_vault", "rg_floor", "rubble_a", "cb_rut", "cb_dug", "cb_sunk", "cb_alloy", "ht_pit", "ht_ash", "ht_den", "rb_brick", "rb_slab", "rb_shale", "rb_burnt", "rb_grave", "rubble_b", "curb_stones", "ruin_beam", "ruin_wall_low", "flagstones", "grass_tuft",
 	"grass_short", "log_bench", "grave_mound", "crypt_candles", "dirt_heap", "grave_slab"]
 
 ## 밑이 평평해 낭떠러지 가장자리에 걸치면 한쪽이 뜨는 꾸밈(g1.3.119) — _place_batch가 걸치면 놓지 않는다.
-const FLAT_BASE := ["fh_bank", "fh_char", "fh_drown", "fh_drystone", "fh_plates", "fh_roots", "fh_rope", "fh_thorn", "rg_stair", "rg_vault", "rg_floor", "rubble_a", "cb_rut", "cb_dug", "cb_sunk", "cb_alloy", "lg_split", "lg_sawn", "lg_hollow", "lg_drift", "ht_pit", "ht_ash", "ht_den", "rb_brick", "rb_slab", "rb_shale", "rb_burnt", "rb_grave", "fn_wattle", "fn_bare", "fn_mended", "rubble_b", "ruin_beam", "curb_stones", "flagstones", "dirt_heap", "fallen_log",
+const FLAT_BASE := ["bh_floor_a", "bh_floor_b", "bh_floor_c", "bh_wall_a", "bh_wall_b", "bh_brood", "fh_bank", "fh_char", "fh_drown", "fh_drystone", "fh_plates", "fh_roots", "fh_rope", "fh_thorn", "rg_stair", "rg_vault", "rg_floor", "rubble_a", "cb_rut", "cb_dug", "cb_sunk", "cb_alloy", "lg_split", "lg_sawn", "lg_hollow", "lg_drift", "ht_pit", "ht_ash", "ht_den", "rb_brick", "rb_slab", "rb_shale", "rb_burnt", "rb_grave", "fn_wattle", "fn_bare", "fn_mended", "rubble_b", "ruin_beam", "curb_stones", "flagstones", "dirt_heap", "fallen_log",
 	"field_dead", "town_fence", "town_fence_b", "town_lamp_b"]
 
 ## 큰길 길가 돌·소품을 놓나(측정용 스위치: tests/perf.gd --mode=noprops).
@@ -2297,9 +2297,39 @@ func _place_batch(model: String, p: Vector2, wid: float, hgt: float, yaw: float,
 			sy *= STEP_OVER / tall
 			tall = STEP_OVER
 			basis = Basis(Vector3.UP, yaw).scaled(Vector3(sx, sy, sx))
+	if not map.lean.is_empty():
+		basis = _lean(model, p, yaw) * basis
 	var origin := Vector3(p.x, sink - bb.position.y * sy + ty, p.y)
 	# 걷는 곳 가까이 있는 키 큰 모델만 가림 처리 재질(잘라 내기 셰이더는 조금 비싸서 먼 숲은 보통 재질)
 	_add_batch(model, Transform3D(basis, origin), p, shadow and tall >= 1.0, tall >= 1.6 and _dist_at(p) < OCC_REACH)
+
+
+## 기운 쪽(기획서 29의 4-1): 버려진 것은 땅이 주저앉은 구멍 쪽으로 눕는다. 울타리는 길이 쪽으로는 눕지 않고(한끝이 뜬다) 옆으로만 눕는다.
+## 쌓은 것(돌담·둑·돌탑)과 사람이 나중에 세운 것(고친 울타리·말뚝·등)은 여기 없다 = 곧게 선다.
+const LEAN_RAILS := ["town_fence", "town_fence_b", "fn_bare", "fn_wattle", "fh_plates", "fh_char", "fh_thorn", "fh_rope"]
+const LEAN_POSTS := ["dead_tree_a", "dead_tree_b", "dead_tree_c", "tr_pollard", "tr_char", "tr_snap", "tr_hollow", "tr_copse", "tr_twist", "tr_bolt", "grave_marker", "broken_column"]
+
+
+func _lean(model: String, p: Vector2, yaw: float) -> Basis:
+	var rail := model in LEAN_RAILS
+	if not rail and model not in LEAN_POSTS:
+		return Basis.IDENTITY
+	var far := float(map.lean["far"])
+	var to := Vector2.INF
+	for at: Array in map.lean["to"]:
+		var hole := Vector2(at[0], at[1])
+		if hole.distance_squared_to(p) < to.distance_squared_to(p):
+			to = hole
+	var d := to.distance_to(p)
+	if d >= far or d < 0.5:
+		return Basis.IDENTITY
+	var dir := (to - p) / d
+	var deg := float(map.lean["deg"]) * 2.0 * (1.0 - d / far) * (0.8 + 0.4 * float(absi(hash(Vector2i(p * 10.0))) % 100) / 100.0)
+	if rail:
+		var side := Vector2(sin(yaw), cos(yaw))
+		deg *= dir.dot(side)
+		dir = side
+	return Basis(Vector3(dir.y, 0.0, -dir.x), deg_to_rad(deg))
 
 
 ## 무더기·잔해·낮은 담(걷는 곳을 덮으면 낮추거나 뺀다) · 밟고 넘어가 보이는 높이(m)

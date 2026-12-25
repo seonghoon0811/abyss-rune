@@ -45,7 +45,7 @@ SIGHT = {
     'cathedral_04': {'glim_01/lift_up': [('ms_rib', -9.2, -6.8, 0), ('ms_rib', 9.2, -6.8, 180), ('hr_m_fallen', 10.4, -1.6, -16), ('lantern', -5.4, -5.2, 0, SMALL), ('traveler_pack', -6.4, -3.2, 40)]},
     'cathedral_02': {'cathedral_01/up_tower': [('ms_bellrope', -7.6, -6.4, 0), ('ms_smallbell', 7.4, -4.4, -16), ('lantern', 5.0, -5.6, 0, SMALL)]},
     # 사슬 황무지: 끊어진 줄을 맨 자리마다 사람이 다른 이유로 붙어 있다
-    'chain_01': {'': [('cn_anchor', -9.2, -6.6, 0), ('cn_windpole', 7.2, -8.0, 0), ('cn_hut', 11.4, -5.4, -12), ('cn_winch', -6.0, -3.2, 20), ('sacks', 7.8, -3.0, 0), ('cn_bigchain', -11.0, -1.0, -20)],
+    'chain_01': {'': [('cn_anchor', -9.2, -6.6, 0), ('cn_windpole', 7.2, -8.0, 0), ('cn_hut', 15.9, -0.9, -12), ('cn_winch', -6.0, -3.2, 20), ('sacks', 11.0, 0.2, 0), ('cn_bigchain', -11.0, -1.0, -20)],
                  'chain_03/new_rope_back': [('cn_winch', -7.0, -4.4, 10), ('cn_windpole', 7.4, -7.4, 0), ('cn_hut', 10.6, -4.8, -10)]},
     'chain_02': {'': [('cn_vein', -7.4, -5.2, 20), ('cn_dig', 7.4, -4.6, 0), ('cn_dig', 9.6, -5.8, 14), ('cn_winch', 10.8, -2.0, -30), ('nm_t_stone', -9.4, -7.8, 0), ('mk_board', 5.6, -8.4, 0)]},
     'chain_03': {'': [('cn_pipe', -11.0, -6.6, 8), ('cn_vein', 8.0, -5.0, -14), ('cn_stack', 10.6, -8.6, 0), ('cn_anchor', 5.0, -10.2, 0), ('cn_dig', -6.2, -2.8, 0)],
