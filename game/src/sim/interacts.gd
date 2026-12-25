@@ -539,6 +539,7 @@ func _break(w: World, it: Dictionary) -> void:
 	if what == "post":
 		w.recount_wards()
 	w.set_flag(str(it.get("flag", "")))   # 부순 자리에 걸린 조건(무너진 셋째 갱도 어귀)
+	w._apply_gates()   # 우리는 조건 없이 freed에만 남기도 한다
 
 
 ## 저장·되돌리기 없는 시험용: 바로 마친 것으로.

@@ -957,10 +957,13 @@ func _apply_doors() -> void:
 	_apply_gates()
 
 
-## 조건 길(g1.3.201): 부탁을 풀면 치워지는 잔해.
+## 조건 길(g1.3.201): 부탁을 풀면 치워지는 잔해. 이야기 따라 놓이고 치워지는 소품(tied)도 보일 때만 막는다.
 func _apply_gates() -> void:
 	for gt in map.gates:
 		nav.set_gate(str(gt["id"]), MapDef.gate_block(gt), not happened(str(gt["open"])))
+	for i in map.tied.size():
+		var pr := map.tied[i]
+		nav.set_gate("tied_%d" % i, MapDef.prop_block(pr, MapDef.marker_pos(pr), float(pr["r"])), shown(pr))
 
 
 func door_open(dr: Dictionary) -> bool:
@@ -2727,6 +2730,7 @@ func _free_hold(z: Dictionary) -> void:
 	freed[map.id + "/" + zid] = true
 	var h: Dictionary = z["hold"]
 	set_flag(str(h.get("flag", "")))   # 다른 장·야영지 사람들이 아는 이름
+	_apply_gates()
 	var lamp := str(h.get("lamp", ""))
 	if lamp != "":
 		lit_lamps[map.id + "/" + lamp] = true
