@@ -6,7 +6,7 @@
 import math
 import random
 
-from shapely.geometry import LineString, Point, Polygon
+from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
 
 import under_village  # noqa: E402
@@ -209,6 +209,8 @@ def shape(s):
         return d.difference(Point(s['c']).buffer(s['r0'])) if s.get('r0') else d
     if s['shape'] == 'path':
         return LineString(s['pts']).buffer(s['w'] / 2)
+    if s['shape'] == 'rect':
+        return box(*s['min'], *s['max'])
     return Polygon(s['pts']).buffer(0)
 
 

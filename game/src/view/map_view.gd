@@ -1294,6 +1294,11 @@ func _yaw_x(v: Vector2) -> float:
 	return atan2(-v.y, v.x)
 
 
+## 가장자리 짚더미도 네 가지로(g1.3.761). 자리로 고른다: 난수를 더 쓰면 뒤에 놓일 것이 모두 밀린다.
+func _hay_model(p: Vector2) -> String:
+	return ["hay_rot", "lw_f_slump", "lw_f_bales", "lw_f_rick"][absi(int(p.x * 7.3) + int(p.y * 5.1)) % 4]
+
+
 ## 울타리 둘 중 하나(g1.3.131): 나무 말뚝 울타리 · 말뚝 사이를 주운 합금판으로 막은 울타리 — 한 모델만 564번 되풀이되던 것.
 func _fence_model() -> String:
 	var k := _vr.randf()
@@ -1383,7 +1388,7 @@ func _r1_outer(p: Vector2, d: float, style: String, south: bool, r: float) -> vo
 		elif town and r < 0.14 and _claim("wall", p, 4.6):
 			_ruin_piece(p, _vr.randf_range(0, TAU), _vr.randf_range(3.5, 5.0), _vr.randf_range(0.5, 0.9), 0.7)
 		elif r < 0.22 and _claim("rubble", p, 3.0):
-			_place_batch("rubble_a" if town else "hay_rot", p, _vr.randf_range(1.8, 2.8), -1.0, _vr.randf_range(0, TAU), -0.05)
+			_place_batch("rubble_a" if town else _hay_model(p), p, _vr.randf_range(1.8, 2.8), -1.0, _vr.randf_range(0, TAU), -0.05)
 		return
 	if town:
 		if not _free("house", p, 6.0):
@@ -1412,7 +1417,7 @@ func _r1_outer(p: Vector2, d: float, style: String, south: bool, r: float) -> vo
 	if r < 0.4 and _claim("field", p, 7.5):
 		_place_batch("field_dead", p, _vr.randf_range(7.2, 9.0), -1.0, _yaw_x(tan) + _vr.randf_range(-0.25, 0.25), 0.02)
 	elif r < 0.47 and _claim("hay", p, 10.0):
-		_place_batch("hay_rot", p, _vr.randf_range(2.4, 3.2), -1.0, _vr.randf_range(0, TAU), -0.05)
+		_place_batch(_hay_model(p), p, _vr.randf_range(2.4, 3.2), -1.0, _vr.randf_range(0, TAU), -0.05)
 	elif r < 0.6 and _claim("tree", p, 8.0):   # 외딴 맨가지 나무(시안 a01) — 숲이 아니라 한 그루씩
 		_place_batch(TREES[_vr.randi() % TREES.size()], p, -1.0, _vr.randf_range(5.0, 8.0), _vr.randf_range(0, TAU), 0.0, d < 9.0)
 	elif r < 0.63 and _spaced("cart", p, 40.0):
@@ -2023,7 +2028,7 @@ func _seal_piece(p: Vector2, style: String, low: bool) -> void:
 					_cover_disc(p, tan, 0.4, 0.4)
 				return
 			if r < 0.9 and style != "town":
-				_place_batch("hay_rot", at, _vr.randf_range(1.8, 2.4), -1.0, _vr.randf_range(0, TAU), -0.05, not low)
+				_place_batch(_hay_model(at), at, _vr.randf_range(1.8, 2.4), -1.0, _vr.randf_range(0, TAU), -0.05, not low)
 			else:
 				_seal_crag(p, out, tan, low)
 				return

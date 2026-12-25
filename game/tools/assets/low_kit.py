@@ -11,7 +11,7 @@ import random
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from field_kit import CHAR, CLOTH, IRON, PALE, Piece, ROPE, SOIL, STRAW, Vector, WOOD, heap  # noqa: E402
+from field_kit import CHAR, CLOTH, IRON, PALE, Piece, ROPE, SOIL, STRAW, Vector, WOOD, blades, heap, pole  # noqa: E402
 from own_bulwark import ALLOY, DARK, PLATE, RUST  # noqa: E402
 from mathutils import Euler, Matrix  # noqa: E402
 
@@ -590,6 +590,221 @@ def lw_w_valve():
     for a in (0, TAU / 3, TAU / 1.5):
         p.tube([(.42, 0, .26), (.42, math.cos(a) * .24, .26 + math.sin(a) * .24)], .02, RUST, n=4)
     p.save("lw_w_valve")
+
+
+# ================================================================ 들판(썩은 건초·자루·이랑을 갈음, g1.3.761). 원래 크기: 건초 폭 3m, 자루 1.6m, 이랑 4m
+def lathe(p, m, prof, mat, n=11, wob=0.0):
+    """돌려 깎은 몸: prof = [(높이, 반지름)], m = 놓는 자리. wob = 둘레의 울퉁불퉁함."""
+    ring = [[p.bm.verts.new(m @ Vector((math.cos(TAU * k / n) * r * (1 + wob * math.sin(k * 2.7 + z * 9)), math.sin(TAU * k / n) * r * (1 + wob * math.cos(k * 1.9 + z * 7)), z))) for k in range(n)] for z, r in prof]
+    i = p._m(mat)
+    for a, b in zip(ring, ring[1:]):
+        for k in range(n):
+            f = p.bm.faces.new((a[k], a[(k + 1) % n], b[(k + 1) % n], b[k]))
+            f.material_index, f.smooth = i, True
+    for row in (ring[0][::-1], ring[-1]):
+        p.bm.faces.new(row).material_index = i
+
+
+def at(x, y, z, rx=0.0, ry=0.0, rz=0.0, k=1.0):
+    return Matrix.Translation((x, y, z)) @ Euler((rx, ry, rz)).to_matrix().to_4x4() @ Matrix.Scale(k, 4)
+
+
+def lw_f_slump():
+    """주저앉은 건초: 가운데 막대가 쓰러지며 한쪽이 무너져 속의 썩은 켜가 드러났다."""
+    p = Piece()
+    heap(p, (-.35, 0, 0), 1.1, .95, 1.0, STRAW, 21, 0, 14, 5)
+    heap(p, (.75, -.2, 0), .8, .8, .3, SOIL, 22, 0, 12, 3)
+    pole(p, (.1, .1, .3), (1.35, -.55, .16), .05, seed=3)
+    for k in range(9):
+        a = -1.2 + k * .3
+        blades(p, (.3 + .75 * math.cos(a), .75 * math.sin(a) - .1, .03), 4, .34, .3, STRAW, 30 + k, .016, (.6 * math.cos(a), .6 * math.sin(a)))
+    p.save("lw_f_slump")
+
+
+def lw_f_bales():
+    """둥글게 말아 묶은 짚단 셋: 둘은 나란히, 하나는 굴러 나와 풀렸다."""
+    p = Piece()
+    for x, y, a, r in ((-.55, .3, .1, .5), (.55, .4, -.1, .46), (.35, -.75, 1.0, .42)):
+        m = at(x, y, r * .84, math.pi / 2, 0, a)                          # 눕힌 몸: 끝이 헐겁게 벌어지고 묶은 데가 잘록하다
+        lathe(p, m, ((-.5, r * .72), (-.46, r * 1.02), (-.24, r * .84), (0, r * .97), (.24, r * .84), (.46, r * 1.03), (.5, r * .7)), STRAW, 11, .05)
+        for t in (-.24, .24):
+            p.tube([m @ Vector((math.cos(TAU * k / 10) * r * .9, math.sin(TAU * k / 10) * r * .9, t)) for k in range(11)], .024, ROPE, n=3)
+        for k in range(9):                                                # 끝에서 삐져나온 짚
+            q = m @ Vector((math.cos(k * 2.4) * r * .7, math.sin(k * 2.4) * r * .7, .47))
+            w = m.to_3x3() @ Vector((math.cos(k * 2.4) * .16, math.sin(k * 2.4) * .16, .2))
+            p.tube([q, q + w * .6, q + w + Vector((0, 0, -.05))], .017, STRAW, n=3, taper=.4)
+    heap(p, (-.55, -.65, 0), .6, .45, .12, STRAW, 24, 0, 11, 2)
+    for k in range(7):
+        blades(p, (-.9 + k * .3, -1.0 + .1 * math.sin(k * 2), .02), 3, .3, .25, STRAW, 60 + k, .015, (.2, -.6))
+    p.save("lw_f_bales")
+
+
+def lw_f_burnt():
+    """타다 만 건초: 겉은 숯이 되어 꺼졌고 버팀 막대 셋만 뾰족하게 남았다."""
+    p, g = Piece(), random.Random(23)
+    heap(p, (0, 0, 0), 1.35, 1.2, .42, CHAR, 25, .5, 15, 5)
+    heap(p, (.55, .45, .08), .55, .45, .42, STRAW, 26, 0, 10, 3)
+    for a in (.3, 2.4, 4.4):
+        pole(p, (math.cos(a) * .75, math.sin(a) * .75, 0), (math.cos(a) * .12, math.sin(a) * .12, g.uniform(.9, 1.45)), .055, CHAR, int(a * 9), cut=False)
+    pole(p, (-1.2, -.5, .07), (.2, -1.15, .1), .05, CHAR, 5, cut=False)
+    p.save("lw_f_burnt")
+
+
+def lw_f_rick():
+    """건초 시렁: 세 발 틀에 걸어 말리던 풀이 아랫단만 남고 흘러내렸다."""
+    p = Piece()
+    top = Vector((0, .05, 1.75))
+    feet = [Vector((math.cos(a) * 1.05, math.sin(a) * .95, 0)) for a in (1.57, 3.67, 5.76)]
+    for k, f in enumerate(feet):
+        pole(p, f, top + (top - f) * .1, .05, seed=k)
+    for h in (.32, .62):
+        q = [f.lerp(top, h) for f in feet]
+        for k in range(3):
+            pole(p, q[k] + (q[k] - q[(k + 1) % 3]) * .1, q[(k + 1) % 3] + (q[(k + 1) % 3] - q[k]) * .1, .034, seed=9 + k, cut=False)
+    for k in range(3):                                                    # 가로대마다 걸쳐 늘어진 풀
+        a, b = feet[k].lerp(top, .32), feet[(k + 1) % 3].lerp(top, .32)
+        out = ((a + b) / 2 - Vector((0, 0, (a.z + b.z) / 2))).normalized()
+        fall = (1.0, .75, .4)[k]
+
+        def f(u, v, a=a, b=b, out=out, fall=fall):
+            t = .08 + .84 * u * (.6 + .4 * fall)
+            side = math.sin(v * math.pi)                                    # 안쪽 자락에서 가로대를 넘어 바깥 자락까지
+            return a.lerp(b, t) + out * ((v - .35) * .5 + .05 * math.sin(u * 19)) + Vector((0, 0, .06 + .1 * side - (.42 + .13 * math.sin(u * 13 + k)) * abs(v - .5) * 2))
+        p.sheet(f, 9, 5, STRAW)
+    heap(p, (.1, -.15, 0), .85, .7, .22, STRAW, 27, 0, 12, 3)
+    p.save("lw_f_rick")
+
+
+def lw_f_burst():
+    """터진 자루: 하나는 옆구리가 갈라져 낟알이 쏟아졌고 하나는 납작하게 비었다."""
+    p = Piece()
+
+    BAG = ((0, .2), (.05, .29), (.22, .33), (.42, .27), (.56, .12), (.6, .09), (.7, .17))
+    lathe(p, at(-.38, .24, 0, .06, .1), BAG, CLOTH, 11, .06)
+    p.tube([(-.32 + math.cos(TAU * k / 8) * .11, .21 + math.sin(TAU * k / 8) * .11, .58) for k in range(9)], .02, ROPE, n=3)
+    lathe(p, at(.28, .12, .2, 0, math.pi / 2, .15), ((-.05, .14), (0, .22), (.2, .24), (.4, .17), (.55, .09), (.66, .15)), CLOTH, 11, .1)
+    heap(p, (-.05, -.32, 0), .5, .36, .14, STRAW, 28, 0, 13, 3)
+    p.sheet(lambda u, v: Vector((.45 + (u - .5) * .6, -.45 + (v - .5) * .5, .035 + .05 * math.sin(u * 9) * math.sin(v * 7) ** 2)), 6, 5, CLOTH)
+    p.save("lw_f_burst")
+
+
+def lw_f_creel():
+    """벗어 둔 지게: 가지 진 다리 둘에 가로대, 작대기에 기대 섰고 바구니가 얹혔다."""
+    p = Piece()
+    for s in (-1, 1):
+        pole(p, (s * .24, -.05, 0), (s * .13, .28, 1.25), .035, seed=2 + s)
+        pole(p, (s * .21, .05, .4), (s * .24, -.5, .56), .028, seed=5 + s)
+    for h in (.35, .75, 1.08):
+        pole(p, (-.24, .28 * h / 1.25 - .04, h), (.24, .28 * h / 1.25 - .04, h), .024, seed=int(h * 9), cut=False)
+    pole(p, (.05, .95, 0), (.0, .24, 1.1), .025, seed=8)
+    p.tube([(0, -.24, .5), (0, -.24, .58), (0, -.22, .95)], .22, ROPE, n=10, taper=1.3)
+    for z, r in ((.62, .245), (.78, .265), (.94, .285)):
+        p.tube([(math.cos(TAU * k / 10) * r, -.23 + math.sin(TAU * k / 10) * r, z) for k in range(11)], .018, WOOD, n=3)
+    heap(p, (0, -.22, .9), .25, .25, .16, STRAW, 29, 0, 9, 2)
+    p.save("lw_f_creel")
+
+
+def lw_f_jars():
+    """묻어 두던 단지: 하나는 서고, 하나는 모로 눕고, 하나는 깨져 조각만 남았다."""
+    p, g = Piece(), random.Random(25)
+    prof = ((0, .13), (.12, .24), (.3, .28), (.44, .2), (.52, .13), (.57, .16), (.53, .1), (.3, .08))   # 끝의 둘은 아가리 속
+    lathe(p, at(-.42, .12, -.03, .05, .08, 0, 1.2), prof, "urn_clay")
+    lathe(p, at(.1, -.1, .24, 1.5, 0, .9), prof, "urn_clay")
+    heap(p, (.62, .28, 0), .36, .3, .09, SOIL, 31, .6, 11, 3)
+    for k in range(8):
+        a = TAU * k / 8
+        chip(p, (.62 + math.cos(a) * .26, .28 + math.sin(a) * .22, .07), (.2, .035, .17), "urn_clay", (g.uniform(-.7, .7), .2, a + 1.57), g)
+    p.save("lw_f_jars")
+
+
+def lw_f_saltcake():
+    """긁어모은 소금: 덩이로 굳은 소금 무지와 꽂아 둔 고무래, 옮기다 만 멍석."""
+    p, g = Piece(), random.Random(26)
+    heap(p, (-.2, .1, 0), .62, .52, .42, "salt_lick", 32, 0, 13, 4)
+    for k in range(9):
+        a = g.uniform(0, TAU)
+        chip(p, (-.2 + math.cos(a) * .66, .1 + math.sin(a) * .54, .06), (.2, .15, .12), "salt_lick", (g.uniform(-.5, .5), g.uniform(-.5, .5), a), g)
+    pole(p, (-.1, .12, .2), (.5, .5, 1.15), .024, seed=4)
+    p.box((.52, .51, 1.17), (.42, .05, .14), WOOD, (.3, .5, .55), .01)
+    p.sheet(lambda u, v: Vector((.55 + (u - .5) * .75, -.42 + (v - .5) * .5, .03 + .1 * max(0, u - .75) * 4 * math.sin(v * 3) + .01 * math.sin(v * 40))), 7, 6, ROPE)
+    p.save("lw_f_saltcake")
+
+
+def lw_f_furrow():
+    """갈다 만 밭: 이랑 셋이 가다 끊기고 끝에 쟁기가 박혀 있다."""
+    p, g = Piece(), random.Random(27)
+    for r, end in enumerate((1.7, 1.0, .1)):
+        y = -.8 + r * .8
+
+        def f(u, v, y=y, end=end, r=r):
+            x = -1.9 + (end + 1.9) * u
+            fade = min(1, u * 9, (1 - u) * 5)
+            return Vector((x, y + (v - .5) * .62 + .04 * math.sin(x * 4 + r), (.2 + .05 * math.sin(x * 7 + r * 2)) * math.sin(v * math.pi) ** .8 * fade - .02))
+        p.sheet(f, 18, 5, SOIL)
+        for k in range(5):
+            chip(p, (-1.5 + k * (end + 1.6) / 5, y + g.uniform(-.38, .38), .06), (.17, .13, .11), SOIL, (g.uniform(0, 1), g.uniform(0, 1), k), g)
+    pole(p, (.15, .8, .12), (1.75, .95, .62), .055, seed=6)               # 성에(긴 나무)
+    pole(p, (.42, .82, .1), (-.35, .98, .95), .042, seed=7)               # 손잡이
+    p.box((.35, .8, .12), (.5, .2, .035), IRON, (.35, .45, .1), 0)
+    pole(p, (-.42, .74, .9), (-.3, 1.2, .93), .024, seed=8, cut=False)
+    p.save("lw_f_furrow")
+
+
+def lw_f_vines():
+    """말라 죽은 덩굴 시렁: 기운 말뚝에 줄을 매고, 줄마다 마른 덩굴이 늘어졌다."""
+    p, g = Piece(), random.Random(28)
+    for y in (-.6, .6):
+        tops = []
+        for i in range(4):
+            x = -1.75 + i * 1.17
+            lean = g.uniform(-.16, .16) if i != 2 else .55
+            pole(p, (x, y, -.05), (x + lean, y + g.uniform(-.08, .08), 1.05 - abs(lean) * .4), .036, seed=i + int(y * 10))
+            tops.append(Vector((x + lean * .92, y, .95 - abs(lean) * .4)))
+        for a, b in zip(tops, tops[1:]):
+            m = (a + b) / 2 - Vector((0, 0, .13))
+            p.tube([a, m, b], .013, ROPE, n=3)
+            for k in range(4):
+                q = a.lerp(b, (k + .5) / 4) - Vector((0, 0, .1))
+                d = g.uniform(.3, .75)
+                p.tube([q + Vector((.05, 0, .04)), q + Vector((-.05, g.uniform(-.12, .12), -d * .5)), q + Vector((g.uniform(-.15, .15), g.uniform(-.1, .1), -d))], .02, "bark_dry", n=3, taper=.3)
+                p.tube([q, q + Vector((.14, .07, -.18)), q + Vector((.1, .15, -.36))], .013, "bark_dry", n=3, taper=.4)
+        heap(p, (0, y, 0), 1.8, .22, .1, SOIL, 33 + int(y * 10), 0, 14, 2)
+    p.save("lw_f_vines")
+
+
+# ================================================================ 버섯밭 두렁(건초 자리)
+def lw_g_compost():
+    """버섯 거름: 나무 토막 틀 안에 켜켜이 쌓은 검은 흙과 짚, 한쪽 틀이 터졌다."""
+    p, g = Piece(), random.Random(41)
+    for h in range(3):
+        for s in (-1, 1):
+            if not (h == 2 and s == 1):
+                pole(p, (-1.05, s * .72, .12 + h * .22), (1.05, s * .72, .12 + h * .22), .095, "bark_dry", h * 2 + s, cut=False)
+            pole(p, (s * .9, -.85, .22 + h * .22), (s * .9, .85, .22 + h * .22), .085, "bark_dry", h * 3 + s, cut=False)
+    heap(p, (0, 0, .1), 1.05, .85, .72, SOIL, 42, 0, 14, 4)
+    heap(p, (.25, 1.0, 0), .6, .4, .2, SOIL, 43, 0, 11, 3)
+    for k in range(8):
+        blades(p, (g.uniform(-.6, .6), g.uniform(-.5, .5), .55), 3, .22, .22, STRAW, 70 + k, .014, (g.uniform(-.8, .8), g.uniform(-.8, .8)))
+    p.save("lw_g_compost")
+
+
+def lw_g_racks():
+    """버섯 말리는 채반: 낮은 틀에 채반 셋, 하나는 엎어졌다."""
+    p, g = Piece(), random.Random(44)
+    for x in (-1.0, 0, 1.0):
+        pole(p, (x, -.4, 0), (x, -.36, .62), .035, seed=int(x * 3) + 9), pole(p, (x, .4, 0), (x, .42, .78), .035, seed=int(x * 3) + 14)
+    for y, z in ((-.36, .56), (.41, .72)):
+        pole(p, (-1.15, y, z), (1.15, y, z), .03, seed=int(z * 20), cut=False)
+    for x in (-.55, .5):
+        c = Vector((x, .02, .69))
+        p.tube([c + Vector((0, 0, -.03)), c + Vector((0, 0, .03))], .43, ROPE, n=14)
+        p.tube([c + Vector((math.cos(TAU * k / 14) * .44, math.sin(TAU * k / 14) * .44, .05 + .08 * math.sin(TAU * k / 14))) for k in range(15)], .028, WOOD, n=4)
+        for k in range(7):
+            a, d = g.uniform(0, TAU), g.uniform(.05, .33)
+            q = c + Vector((math.cos(a) * d, math.sin(a) * d, .03 + .08 * math.sin(a) * d))
+            p.tube([q, q + Vector((0, 0, .05))], .075, "gl_cap", n=6, taper=.4)
+    p.tube([(.9, -.95, .06), (.93, -.93, .12)], .4, ROPE, n=14)
+    p.save("lw_g_racks")
 
 
 ALL = {k: v for k, v in list(globals().items()) if k.startswith("lw_") and callable(v)}

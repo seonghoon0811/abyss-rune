@@ -15296,14 +15296,15 @@
    "h": 1.6
   },
   {
-   "m": "sacks",
+   "m": "lw_f_creel",
    "at": [
     905.0,
     879.0
    ],
    "yaw": 0.0,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "barrel",
@@ -15537,14 +15538,15 @@
    "yaw": -1.5
   },
   {
-   "m": "sacks",
+   "m": "lw_f_creel",
    "at": [
     1065.18,
     1113.9
    ],
    "yaw": -1.5,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "barrel",
@@ -15615,14 +15617,15 @@
    "yaw": 12.4
   },
   {
-   "m": "sacks",
+   "m": "lw_f_jars",
    "at": [
     1121.94,
     883.26
    ],
    "yaw": 12.4,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "barrel",
@@ -15664,14 +15667,15 @@
    "yaw": -6.8
   },
   {
-   "m": "sacks",
+   "m": "lw_f_jars",
    "at": [
     1021.63,
     941.49
    ],
    "yaw": -6.8,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "barrel",
@@ -15693,14 +15697,15 @@
    "yaw": -6.4
   },
   {
-   "m": "sacks",
+   "m": "lw_f_jars",
    "at": [
     673.4,
     862.71
    ],
    "yaw": -6.4,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "barrel",
@@ -15891,14 +15896,15 @@
    "yaw": -8.2
   },
   {
-   "m": "sacks",
+   "m": "lw_f_creel",
    "at": [
     1012.33,
     767.37
    ],
    "yaw": -8.2,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "barrel",
@@ -16024,14 +16030,15 @@
    "h": 1.0
   },
   {
-   "m": "sacks",
+   "m": "lw_f_jars",
    "at": [
     1228.62,
     1169.29
    ],
    "yaw": 10.2,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "gl_streetlamp",
@@ -29777,12 +29784,13 @@
    "yaw": 166.6
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     926.19,
     1099.16
    ],
-   "yaw": 237.8
+   "yaw": 237.8,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -29802,12 +29810,13 @@
    "w": 0.79
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     865.95,
     912.81
    ],
-   "yaw": 225.1
+   "yaw": 225.1,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_beams",
@@ -29835,20 +29844,22 @@
    "yaw": 100.2
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1125.33,
     1184.67
    ],
-   "yaw": 75.8
+   "yaw": 75.8,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     679.75,
     733.98
    ],
-   "yaw": 205.6
+   "yaw": 205.6,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_drip",
@@ -29860,12 +29871,13 @@
    "w": 0.82
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1032.16,
     901.26
    ],
-   "yaw": 215.5
+   "yaw": 215.5,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -29885,12 +29897,13 @@
    "w": 1.0
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     855.93,
     1191.51
    ],
-   "yaw": 284.3
+   "yaw": 284.3,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_silt",
@@ -29902,12 +29915,13 @@
    "w": 1.0
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     1058.85,
     1152.08
    ],
-   "yaw": 292.8
+   "yaw": 292.8,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_silt",
@@ -30012,12 +30026,13 @@
    "w": 0.7
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     939.11,
     1065.21
    ],
-   "yaw": 187.1
+   "yaw": 187.1,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -30046,12 +30061,13 @@
    "w": 0.71
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     745.7,
     1154.59
    ],
-   "yaw": 134.2
+   "yaw": 134.2,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_silt",
@@ -30087,36 +30103,40 @@
    "yaw": 215.7
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1045.14,
     909.03
    ],
-   "yaw": 340.4
+   "yaw": 340.4,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     939.64,
     754.44
    ],
-   "yaw": 336.3
+   "yaw": 336.3,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1061.8,
     890.9
    ],
-   "yaw": 178.5
+   "yaw": 178.5,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1186.32,
     749.37
    ],
-   "yaw": 24.5
+   "yaw": 24.5,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_silt",
@@ -30136,12 +30156,13 @@
    "yaw": 263.1
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     720.39,
     993.84
    ],
-   "yaw": 108.1
+   "yaw": 108.1,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_drip",
@@ -30223,12 +30244,13 @@
    "w": 0.9
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     963.47,
     662.79
    ],
-   "yaw": 257.6
+   "yaw": 257.6,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -30248,20 +30270,22 @@
    "w": 0.91
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     676.11,
     1207.6
    ],
-   "yaw": 42.0
+   "yaw": 42.0,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     788.36,
     751.94
    ],
-   "yaw": 33.3
+   "yaw": 33.3,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_silt",
@@ -30290,12 +30314,13 @@
    "w": 0.97
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     1112.46,
     763.13
    ],
-   "yaw": 247.4
+   "yaw": 247.4,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_beams",
@@ -30307,20 +30332,22 @@
    "w": 1.16
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1030.37,
     923.59
    ],
-   "yaw": 211.6
+   "yaw": 211.6,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     724.57,
     940.54
    ],
-   "yaw": 151.5
+   "yaw": 151.5,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_silt",
@@ -30332,12 +30359,13 @@
    "w": 0.67
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     1021.91,
     1070.87
    ],
-   "yaw": 183.1
+   "yaw": 183.1,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_silt",
@@ -30349,28 +30377,31 @@
    "w": 0.89
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     919.02,
     897.14
    ],
-   "yaw": 346.9
+   "yaw": 346.9,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     774.82,
     896.78
    ],
-   "yaw": 158.3
+   "yaw": 158.3,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     679.93,
     1104.53
    ],
-   "yaw": 203.1
+   "yaw": 203.1,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -30381,12 +30412,13 @@
    "yaw": 338.5
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     858.02,
     755.24
    ],
-   "yaw": 71.4
+   "yaw": 71.4,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -30421,12 +30453,13 @@
    "yaw": 89.2
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     1078.57,
     845.82
    ],
-   "yaw": 214.4
+   "yaw": 214.4,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_drip",
@@ -30532,12 +30565,13 @@
    "w": 1.29
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     773.63,
     710.56
    ],
-   "yaw": 204.1
+   "yaw": 204.1,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_silt",
@@ -30593,12 +30627,13 @@
    "w": 0.87
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1114.86,
     659.89
    ],
-   "yaw": 274.5
+   "yaw": 274.5,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -30644,12 +30679,13 @@
    "w": 0.85
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1115.5,
     1095.98
    ],
-   "yaw": 14.6
+   "yaw": 14.6,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_drip",
@@ -30703,20 +30739,22 @@
    "w": 0.84
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1117.8,
     756.55
    ],
-   "yaw": 72.9
+   "yaw": 72.9,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     1147.8,
     960.98
    ],
-   "yaw": 280.4
+   "yaw": 280.4,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -30760,12 +30798,13 @@
    "w": 0.82
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     884.62,
     1079.84
    ],
-   "yaw": 7.6
+   "yaw": 7.6,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -30776,28 +30815,31 @@
    "yaw": 345.4
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     773.66,
     1202.1
    ],
-   "yaw": 15.0
+   "yaw": 15.0,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     813.05,
     1106.11
    ],
-   "yaw": 222.2
+   "yaw": 222.2,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     1023.7,
     1132.44
    ],
-   "yaw": 20.3
+   "yaw": 20.3,
+   "mix": "hay_rot"
   },
   {
    "m": "gl_low",
@@ -30853,12 +30895,13 @@
    "w": 0.95
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     699.28,
     749.32
    ],
-   "yaw": 97.9
+   "yaw": 97.9,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -30877,12 +30920,13 @@
    "yaw": 308.1
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     685.94,
     1200.17
    ],
-   "yaw": 12.9
+   "yaw": 12.9,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -31027,12 +31071,13 @@
    "w": 0.86
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     736.33,
     791.76
    ],
-   "yaw": 52.2
+   "yaw": 52.2,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -31043,12 +31088,13 @@
    "yaw": 260.5
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     1120.3,
     1097.56
    ],
-   "yaw": 191.7
+   "yaw": 191.7,
+   "mix": "hay_rot"
   },
   {
    "m": "gl_low",
@@ -31087,20 +31133,22 @@
    "w": 0.79
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     872.04,
     892.13
    ],
-   "yaw": 248.3
+   "yaw": 248.3,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     678.97,
     848.46
    ],
-   "yaw": 150.5
+   "yaw": 150.5,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_beams",
@@ -31278,20 +31326,22 @@
    "w": 0.98
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1137.01,
     883.99
    ],
-   "yaw": 236.4
+   "yaw": 236.4,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     919.72,
     919.05
    ],
-   "yaw": 81.8
+   "yaw": 81.8,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_ridge",
@@ -31311,12 +31361,13 @@
    "w": 0.83
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     984.66,
     722.83
    ],
-   "yaw": 220.9
+   "yaw": 220.9,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -31336,12 +31387,13 @@
    "w": 0.99
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     992.7,
     1147.66
    ],
-   "yaw": 255.8
+   "yaw": 255.8,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_ridge",
@@ -31377,12 +31429,13 @@
    "yaw": 219.2
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1199.09,
     845.7
    ],
-   "yaw": 138.9
+   "yaw": 138.9,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_planks",
@@ -31393,12 +31446,13 @@
    "yaw": 320.3
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     807.34,
     1156.9
    ],
-   "yaw": 354.7
+   "yaw": 354.7,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_drip",
@@ -31410,12 +31464,13 @@
    "w": 0.65
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     1103.32,
     737.06
    ],
-   "yaw": 171.3
+   "yaw": 171.3,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -31442,20 +31497,22 @@
    "yaw": 320.1
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1129.38,
     1080.61
    ],
-   "yaw": 103.1
+   "yaw": 103.1,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     1114.61,
     1026.77
    ],
-   "yaw": 196.2
+   "yaw": 196.2,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -31535,12 +31592,13 @@
    "w": 0.96
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     946.97,
     1054.75
    ],
-   "yaw": 301.5
+   "yaw": 301.5,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_beams",
@@ -31552,20 +31610,22 @@
    "w": 0.7
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     720.27,
     841.9
    ],
-   "yaw": 292.6
+   "yaw": 292.6,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1067.41,
     836.77
    ],
-   "yaw": 71.0
+   "yaw": 71.0,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_drip",
@@ -31611,12 +31671,13 @@
    "yaw": 325.0
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1044.89,
     1193.51
    ],
-   "yaw": 249.0
+   "yaw": 249.0,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_planks",
@@ -31653,12 +31714,13 @@
    "yaw": 314.7
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     822.06,
     1020.03
    ],
-   "yaw": 152.0
+   "yaw": 152.0,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_drip",
@@ -31704,20 +31766,22 @@
    "w": 0.69
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     816.3,
     803.95
    ],
-   "yaw": 58.9
+   "yaw": 58.9,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     762.7,
     919.18
    ],
-   "yaw": 100.4
+   "yaw": 100.4,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -31794,12 +31858,13 @@
    "yaw": 158.2
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     1059.75,
     786.98
    ],
-   "yaw": 285.7
+   "yaw": 285.7,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_beams",
@@ -31811,12 +31876,13 @@
    "w": 0.74
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     796.89,
     799.42
    ],
-   "yaw": 14.4
+   "yaw": 14.4,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -31844,12 +31910,13 @@
    "w": 0.93
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     1167.02,
     840.31
    ],
-   "yaw": 175.8
+   "yaw": 175.8,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -31877,12 +31944,13 @@
    "w": 0.67
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     1062.59,
     1168.82
    ],
-   "yaw": 232.7
+   "yaw": 232.7,
+   "mix": "hay_rot"
   },
   {
    "m": "curb_stones",
@@ -31911,12 +31979,13 @@
    "w": 0.69
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     762.51,
     1155.42
    ],
-   "yaw": 168.1
+   "yaw": 168.1,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_silt",
@@ -31937,12 +32006,13 @@
    "w": 0.72
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     855.26,
     877.01
    ],
-   "yaw": 94.9
+   "yaw": 94.9,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_drip",
@@ -32117,12 +32187,13 @@
    "w": 0.76
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     1041.16,
     709.65
    ],
-   "yaw": 358.9
+   "yaw": 358.9,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -32150,12 +32221,13 @@
    "yaw": 48.1
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     1105.27,
     812.36
    ],
-   "yaw": 12.5
+   "yaw": 12.5,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -32175,12 +32247,13 @@
    "w": 0.66
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1102.49,
     1166.18
    ],
-   "yaw": 256.7
+   "yaw": 256.7,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -32240,20 +32313,22 @@
    "yaw": 270.8
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     912.02,
     1189.91
    ],
-   "yaw": 297.7
+   "yaw": 297.7,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1025.15,
     694.18
    ],
-   "yaw": 110.9
+   "yaw": 110.9,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -32272,12 +32347,13 @@
    "yaw": 160.3
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1153.01,
     904.83
    ],
-   "yaw": 267.3
+   "yaw": 267.3,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -32288,20 +32364,22 @@
    "yaw": 319.6
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     846.7,
     948.43
    ],
-   "yaw": 142.3
+   "yaw": 142.3,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     894.29,
     911.61
    ],
-   "yaw": 198.6
+   "yaw": 198.6,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_silt",
@@ -32339,12 +32417,13 @@
    "yaw": 341.5
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     811.88,
     844.9
    ],
-   "yaw": 321.8
+   "yaw": 321.8,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -32380,20 +32459,22 @@
    "yaw": 44.0
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     1238.47,
     689.29
    ],
-   "yaw": 7.9
+   "yaw": 7.9,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1096.55,
     660.1
    ],
-   "yaw": 256.4
+   "yaw": 256.4,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_drip",
@@ -32413,12 +32494,13 @@
    "yaw": 190.4
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     982.2,
     1142.82
    ],
-   "yaw": 131.7
+   "yaw": 131.7,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -32429,60 +32511,67 @@
    "yaw": 9.9
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     889.17,
     1062.24
    ],
-   "yaw": 127.6
+   "yaw": 127.6,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     986.78,
     1170.35
    ],
-   "yaw": 256.2
+   "yaw": 256.2,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1074.59,
     792.09
    ],
-   "yaw": 132.9
+   "yaw": 132.9,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1142.56,
     790.28
    ],
-   "yaw": 37.9
+   "yaw": 37.9,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     995.1,
     748.08
    ],
-   "yaw": 129.3
+   "yaw": 129.3,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     774.44,
     920.41
    ],
-   "yaw": 295.4
+   "yaw": 295.4,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     827.71,
     1145.57
    ],
-   "yaw": 148.3
+   "yaw": 148.3,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -32511,28 +32600,31 @@
    "w": 0.67
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     724.75,
     955.82
    ],
-   "yaw": 60.5
+   "yaw": 60.5,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     987.24,
     834.87
    ],
-   "yaw": 357.3
+   "yaw": 357.3,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1240.52,
     662.4
    ],
-   "yaw": 233.2
+   "yaw": 233.2,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -32594,12 +32686,13 @@
    "w": 1.43
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     886.1,
     660.77
    ],
-   "yaw": 329.9
+   "yaw": 329.9,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_drip",
@@ -32629,28 +32722,31 @@
    "w": 0.68
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     728.62,
     1065.56
    ],
-   "yaw": 264.2
+   "yaw": 264.2,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     929.32,
     981.64
    ],
-   "yaw": 295.0
+   "yaw": 295.0,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1027.18,
     938.94
    ],
-   "yaw": 315.0
+   "yaw": 315.0,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -32661,20 +32757,22 @@
    "yaw": 159.6
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     1067.7,
     912.42
    ],
-   "yaw": 217.3
+   "yaw": 217.3,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1151.18,
     778.4
    ],
-   "yaw": 355.4
+   "yaw": 355.4,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -32694,20 +32792,22 @@
    "w": 0.83
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     813.93,
     1099.37
    ],
-   "yaw": 265.6
+   "yaw": 265.6,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1111.61,
     915.2
    ],
-   "yaw": 157.7
+   "yaw": 157.7,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_beams",
@@ -32754,12 +32854,13 @@
    "w": 1.46
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     928.5,
     712.81
    ],
-   "yaw": 202.2
+   "yaw": 202.2,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -32779,12 +32880,13 @@
    "w": 0.99
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     882.48,
     1149.47
    ],
-   "yaw": 275.7
+   "yaw": 275.7,
+   "mix": "hay_rot"
   },
   {
    "m": "gl_low",
@@ -32805,12 +32907,13 @@
    "w": 0.89
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     990.52,
     884.7
    ],
-   "yaw": 75.7
+   "yaw": 75.7,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -32821,12 +32924,13 @@
    "yaw": 104.9
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1062.46,
     748.3
    ],
-   "yaw": 313.8
+   "yaw": 313.8,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_silt",
@@ -32838,12 +32942,13 @@
    "w": 0.99
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     690.98,
     1007.52
    ],
-   "yaw": 322.1
+   "yaw": 322.1,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_silt",
@@ -32864,12 +32969,13 @@
    "w": 0.83
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     866.39,
     879.34
    ],
-   "yaw": 196.2
+   "yaw": 196.2,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_silt",
@@ -32907,12 +33013,13 @@
    "w": 0.79
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     932.67,
     931.45
    ],
-   "yaw": 326.9
+   "yaw": 326.9,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -33035,28 +33142,31 @@
    "yaw": 164.5
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     905.81,
     938.36
    ],
-   "yaw": 9.1
+   "yaw": 9.1,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1113.06,
     1179.0
    ],
-   "yaw": 21.6
+   "yaw": 21.6,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     817.85,
     1061.61
    ],
-   "yaw": 255.7
+   "yaw": 255.7,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -33075,12 +33185,13 @@
    "yaw": 278.6
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     976.27,
     788.57
    ],
-   "yaw": 280.7
+   "yaw": 280.7,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -33108,12 +33219,13 @@
    "yaw": 262.4
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1155.05,
     789.12
    ],
-   "yaw": 124.3
+   "yaw": 124.3,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -33149,20 +33261,22 @@
    "yaw": 91.3
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     1023.38,
     858.25
    ],
-   "yaw": 262.9
+   "yaw": 262.9,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     1016.34,
     1192.99
    ],
-   "yaw": 244.5
+   "yaw": 244.5,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_silt",
@@ -33183,20 +33297,22 @@
    "w": 0.9
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     876.42,
     705.67
    ],
-   "yaw": 200.5
+   "yaw": 200.5,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1117.71,
     1102.29
    ],
-   "yaw": 243.2
+   "yaw": 243.2,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -33216,12 +33332,13 @@
    "w": 0.85
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     853.36,
     893.09
    ],
-   "yaw": 310.6
+   "yaw": 310.6,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_drip",
@@ -33233,12 +33350,13 @@
    "w": 0.87
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1181.11,
     887.08
    ],
-   "yaw": 222.7
+   "yaw": 222.7,
+   "mix": "hay_rot"
   },
   {
    "m": "gl_low",
@@ -33258,12 +33376,13 @@
    "yaw": 28.8
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     671.0,
     1188.62
    ],
-   "yaw": 148.0
+   "yaw": 148.0,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_beams",
@@ -33291,12 +33410,13 @@
    "yaw": 317.3
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1007.5,
     846.18
    ],
-   "yaw": 250.7
+   "yaw": 250.7,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_drip",
@@ -33350,12 +33470,13 @@
    "yaw": 342.3
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     1175.95,
     937.21
    ],
-   "yaw": 327.4
+   "yaw": 327.4,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_drip",
@@ -33513,20 +33634,22 @@
    "w": 0.9
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     868.56,
     1156.68
    ],
-   "yaw": 244.5
+   "yaw": 244.5,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1064.89,
     844.32
    ],
-   "yaw": 73.9
+   "yaw": 73.9,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_silt",
@@ -33556,12 +33679,13 @@
    "w": 0.67
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     725.56,
     1058.93
    ],
-   "yaw": 73.8
+   "yaw": 73.8,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_ridge",
@@ -33598,28 +33722,31 @@
    "w": 0.66
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     932.48,
     961.29
    ],
-   "yaw": 95.7
+   "yaw": 95.7,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     933.37,
     886.59
    ],
-   "yaw": 196.4
+   "yaw": 196.4,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     1021.56,
     728.65
    ],
-   "yaw": 326.3
+   "yaw": 326.3,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_drip",
@@ -33648,12 +33775,13 @@
    "yaw": 118.9
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     877.18,
     1017.22
    ],
-   "yaw": 72.2
+   "yaw": 72.2,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_silt",
@@ -33674,12 +33802,13 @@
    "w": 0.88
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     852.58,
     672.62
    ],
-   "yaw": 303.4
+   "yaw": 303.4,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -33699,12 +33828,13 @@
    "w": 0.76
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1023.89,
     805.44
    ],
-   "yaw": 267.0
+   "yaw": 267.0,
+   "mix": "hay_rot"
   },
   {
    "m": "curb_stones",
@@ -33783,12 +33913,13 @@
    "w": 0.84
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1094.16,
     1157.71
    ],
-   "yaw": 357.6
+   "yaw": 357.6,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_drip",
@@ -33886,20 +34017,22 @@
    "yaw": 265.1
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     770.27,
     1013.3
    ],
-   "yaw": 263.9
+   "yaw": 263.9,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1065.55,
     898.94
    ],
-   "yaw": 4.1
+   "yaw": 4.1,
+   "mix": "hay_rot"
   },
   {
    "m": "curb_stones",
@@ -33928,12 +34061,13 @@
    "w": 0.78
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     687.94,
     794.04
    ],
-   "yaw": 166.4
+   "yaw": 166.4,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_drip",
@@ -33945,12 +34079,13 @@
    "w": 1.28
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     802.35,
     752.94
    ],
-   "yaw": 69.8
+   "yaw": 69.8,
+   "mix": "hay_rot"
   },
   {
    "m": "gl_low",
@@ -33988,20 +34123,22 @@
    "w": 0.82
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     974.38,
     733.01
    ],
-   "yaw": 161.2
+   "yaw": 161.2,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     854.66,
     1102.92
    ],
-   "yaw": 82.0
+   "yaw": 82.0,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -34020,12 +34157,13 @@
    "yaw": 258.9
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1100.79,
     718.68
    ],
-   "yaw": 170.3
+   "yaw": 170.3,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -34054,12 +34192,13 @@
    "w": 0.99
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     800.13,
     746.74
    ],
-   "yaw": 17.6
+   "yaw": 17.6,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_silt",
@@ -34071,28 +34210,31 @@
    "w": 1.52
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1022.86,
     1033.38
    ],
-   "yaw": 65.8
+   "yaw": 65.8,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     865.19,
     794.77
    ],
-   "yaw": 59.3
+   "yaw": 59.3,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1184.48,
     795.61
    ],
-   "yaw": 21.3
+   "yaw": 21.3,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -34112,28 +34254,31 @@
    "w": 0.82
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1062.48,
     1064.43
    ],
-   "yaw": 265.4
+   "yaw": 265.4,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     1074.43,
     772.1
    ],
-   "yaw": 87.1
+   "yaw": 87.1,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1106.64,
     710.86
    ],
-   "yaw": 4.7
+   "yaw": 4.7,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -34193,20 +34338,22 @@
    "w": 0.81
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1024.18,
     1119.28
    ],
-   "yaw": 70.3
+   "yaw": 70.3,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1049.5,
     1144.49
    ],
-   "yaw": 286.8
+   "yaw": 286.8,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_beams",
@@ -34226,12 +34373,13 @@
    "yaw": 247.1
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     1130.22,
     1184.47
    ],
-   "yaw": 161.6
+   "yaw": 161.6,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -34242,12 +34390,13 @@
    "yaw": 11.2
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1070.51,
     783.54
    ],
-   "yaw": 25.9
+   "yaw": 25.9,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_drip",
@@ -34277,20 +34426,22 @@
    "w": 0.93
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     861.21,
     668.78
    ],
-   "yaw": 164.7
+   "yaw": 164.7,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1190.69,
     932.68
    ],
-   "yaw": 222.2
+   "yaw": 222.2,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_beams",
@@ -34336,12 +34487,13 @@
    "w": 0.78
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     1234.61,
     740.28
    ],
-   "yaw": 218.5
+   "yaw": 218.5,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_silt",
@@ -34353,20 +34505,22 @@
    "w": 0.67
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1054.97,
     835.19
    ],
-   "yaw": 248.5
+   "yaw": 248.5,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     881.35,
     841.19
    ],
-   "yaw": 85.4
+   "yaw": 85.4,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -34430,12 +34584,13 @@
    "w": 0.88
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1102.47,
     1022.27
    ],
-   "yaw": 358.5
+   "yaw": 358.5,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_silt",
@@ -34471,20 +34626,22 @@
    "yaw": 165.7
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     877.73,
     1061.9
    ],
-   "yaw": 99.5
+   "yaw": 99.5,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1064.1,
     1165.05
    ],
-   "yaw": 60.1
+   "yaw": 60.1,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_drip",
@@ -34513,12 +34670,13 @@
    "yaw": 121.6
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     936.45,
     1090.61
    ],
-   "yaw": 346.9
+   "yaw": 346.9,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_beams",
@@ -34555,12 +34713,13 @@
    "yaw": 323.7
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1106.26,
     1023.4
    ],
-   "yaw": 163.9
+   "yaw": 163.9,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_drip",
@@ -34597,12 +34756,13 @@
    "yaw": 307.1
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     922.27,
     878.51
    ],
-   "yaw": 181.4
+   "yaw": 181.4,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_drip",
@@ -34614,12 +34774,13 @@
    "w": 1.11
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1077.13,
     842.85
    ],
-   "yaw": 147.0
+   "yaw": 147.0,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -34630,12 +34791,13 @@
    "yaw": 124.4
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     982.94,
     699.02
    ],
-   "yaw": 213.3
+   "yaw": 213.3,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -34655,12 +34817,13 @@
    "w": 0.71
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     854.04,
     1125.27
    ],
-   "yaw": 232.3
+   "yaw": 232.3,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_drip",
@@ -34697,12 +34860,13 @@
    "yaw": 114.3
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     986.02,
     873.73
    ],
-   "yaw": 301.5
+   "yaw": 301.5,
+   "mix": "hay_rot"
   },
   {
    "m": "gl_low",
@@ -34731,12 +34895,13 @@
    "yaw": 14.8
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     1063.58,
     666.76
    ],
-   "yaw": 45.8
+   "yaw": 45.8,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_drip",
@@ -34766,12 +34931,13 @@
    "w": 0.94
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     782.51,
     905.65
    ],
-   "yaw": 213.4
+   "yaw": 213.4,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -34782,20 +34948,22 @@
    "yaw": 137.7
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     899.34,
     756.72
    ],
-   "yaw": 290.9
+   "yaw": 290.9,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     872.74,
     968.09
    ],
-   "yaw": 185.3
+   "yaw": 185.3,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_silt",
@@ -34823,12 +34991,13 @@
    "yaw": 241.9
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     725.92,
     768.34
    ],
-   "yaw": 89.7
+   "yaw": 89.7,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_drip",
@@ -34840,12 +35009,13 @@
    "w": 0.77
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     761.17,
     1149.24
    ],
-   "yaw": 81.4
+   "yaw": 81.4,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -34908,12 +35078,13 @@
    "yaw": 271.1
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     850.97,
     1188.3
    ],
-   "yaw": 59.8
+   "yaw": 59.8,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_beams",
@@ -35045,12 +35216,13 @@
    "w": 0.71
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     1136.78,
     925.89
    ],
-   "yaw": 307.5
+   "yaw": 307.5,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_ridge",
@@ -35061,12 +35233,13 @@
    "yaw": 259.7
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     895.38,
     933.69
    ],
-   "yaw": 286.2
+   "yaw": 286.2,
+   "mix": "hay_rot"
   },
   {
    "m": "gl_low",
@@ -35086,12 +35259,13 @@
    "yaw": 233.1
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     951.36,
     790.68
    ],
-   "yaw": 230.1
+   "yaw": 230.1,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -35159,12 +35333,13 @@
    "yaw": 298.8
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     913.59,
     918.61
    ],
-   "yaw": 163.8
+   "yaw": 163.8,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_silt",
@@ -35202,12 +35377,13 @@
    "w": 0.66
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1110.49,
     993.18
    ],
-   "yaw": 344.4
+   "yaw": 344.4,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_planks",
@@ -35235,12 +35411,13 @@
    "w": 0.9
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1067.22,
     816.7
    ],
-   "yaw": 54.0
+   "yaw": 54.0,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_drip",
@@ -35294,12 +35471,13 @@
    "w": 0.79
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     771.27,
     894.28
    ],
-   "yaw": 247.2
+   "yaw": 247.2,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -35345,12 +35523,13 @@
    "yaw": 123.6
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1064.47,
     1146.47
    ],
-   "yaw": 185.0
+   "yaw": 185.0,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -35361,12 +35540,13 @@
    "yaw": 113.9
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     677.91,
     1211.44
    ],
-   "yaw": 112.0
+   "yaw": 112.0,
+   "mix": "hay_rot"
   },
   {
    "m": "gl_low",
@@ -35387,12 +35567,13 @@
    "w": 0.95
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     827.45,
     1153.19
    ],
-   "yaw": 47.4
+   "yaw": 47.4,
+   "mix": "hay_rot"
   },
   {
    "m": "curb_stones",
@@ -35429,12 +35610,13 @@
    "w": 1.07
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     756.62,
     1066.68
    ],
-   "yaw": 223.9
+   "yaw": 223.9,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -35445,12 +35627,13 @@
    "yaw": 208.5
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     1105.76,
     696.67
    ],
-   "yaw": 179.1
+   "yaw": 179.1,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_beams",
@@ -35479,20 +35662,22 @@
    "w": 0.81
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1135.21,
     1087.56
    ],
-   "yaw": 143.0
+   "yaw": 143.0,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     867.55,
     1075.43
    ],
-   "yaw": 333.1
+   "yaw": 333.1,
+   "mix": "hay_rot"
   },
   {
    "m": "gl_low",
@@ -35589,20 +35774,22 @@
    "w": 0.73
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     981.2,
     1019.88
    ],
-   "yaw": 349.3
+   "yaw": 349.3,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1148.07,
     1112.77
    ],
-   "yaw": 13.1
+   "yaw": 13.1,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_beams",
@@ -35632,12 +35819,13 @@
    "w": 0.67
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     902.62,
     919.39
    ],
-   "yaw": 92.9
+   "yaw": 92.9,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -35665,12 +35853,13 @@
    "w": 0.8
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     815.72,
     683.24
    ],
-   "yaw": 268.5
+   "yaw": 268.5,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_drip",
@@ -35708,20 +35897,22 @@
    "yaw": 300.8
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1103.09,
     798.1
    ],
-   "yaw": 176.4
+   "yaw": 176.4,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     924.21,
     888.03
    ],
-   "yaw": 255.1
+   "yaw": 255.1,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -35766,12 +35957,13 @@
    "yaw": 152.6
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     909.97,
     927.01
    ],
-   "yaw": 331.9
+   "yaw": 331.9,
+   "mix": "hay_rot"
   },
   {
    "m": "curb_stones",
@@ -35831,12 +36023,13 @@
    "yaw": 211.6
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     935.48,
     1132.51
    ],
-   "yaw": 274.7
+   "yaw": 274.7,
+   "mix": "hay_rot"
   },
   {
    "m": "gl_low",
@@ -35848,20 +36041,22 @@
    "w": 0.74
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1026.43,
     1016.48
    ],
-   "yaw": 72.6
+   "yaw": 72.6,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     988.06,
     850.18
    ],
-   "yaw": 350.6
+   "yaw": 350.6,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_silt",
@@ -35881,12 +36076,13 @@
    "yaw": 14.4
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     960.79,
     838.66
    ],
-   "yaw": 132.8
+   "yaw": 132.8,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -35897,12 +36093,13 @@
    "yaw": 21.4
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     822.04,
     738.81
    ],
-   "yaw": 136.3
+   "yaw": 136.3,
+   "mix": "hay_rot"
   },
   {
    "m": "gl_low",
@@ -35914,12 +36111,13 @@
    "w": 0.99
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     723.89,
     1046.21
    ],
-   "yaw": 328.8
+   "yaw": 328.8,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -35955,12 +36153,13 @@
    "yaw": 168.0
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     706.92,
     843.23
    ],
-   "yaw": 166.0
+   "yaw": 166.0,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -35988,28 +36187,31 @@
    "w": 0.86
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1073.4,
     672.08
    ],
-   "yaw": 224.7
+   "yaw": 224.7,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     679.77,
     657.51
    ],
-   "yaw": 226.2
+   "yaw": 226.2,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     905.94,
     880.64
    ],
-   "yaw": 340.4
+   "yaw": 340.4,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_beams",
@@ -36021,12 +36223,13 @@
    "w": 0.81
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     854.6,
     1119.33
    ],
-   "yaw": 345.4
+   "yaw": 345.4,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_beams",
@@ -36064,20 +36267,22 @@
    "w": 0.73
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     823.7,
     709.92
    ],
-   "yaw": 27.4
+   "yaw": 27.4,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     1187.3,
     880.79
    ],
-   "yaw": 266.5
+   "yaw": 266.5,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_silt",
@@ -36123,12 +36328,13 @@
    "yaw": 244.2
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     892.96,
     1017.43
    ],
-   "yaw": 273.6
+   "yaw": 273.6,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -36139,12 +36345,13 @@
    "yaw": 344.0
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     846.85,
     934.72
    ],
-   "yaw": 288.8
+   "yaw": 288.8,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_drip",
@@ -36164,12 +36371,13 @@
    "yaw": 113.7
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     991.38,
     748.66
    ],
-   "yaw": 243.4
+   "yaw": 243.4,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_beams",
@@ -36190,12 +36398,13 @@
    "w": 0.77
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     1095.8,
     708.4
    ],
-   "yaw": 99.4
+   "yaw": 99.4,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_silt",
@@ -36233,12 +36442,13 @@
    "w": 1.26
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     870.66,
     881.46
    ],
-   "yaw": 244.0
+   "yaw": 244.0,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_drip",
@@ -36259,12 +36469,13 @@
    "w": 0.93
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     764.95,
     815.02
    ],
-   "yaw": 176.7
+   "yaw": 176.7,
+   "mix": "hay_rot"
   },
   {
    "m": "gl_low",
@@ -36276,12 +36487,13 @@
    "w": 0.7
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     909.26,
     978.49
    ],
-   "yaw": 77.1
+   "yaw": 77.1,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_silt",
@@ -36293,12 +36505,13 @@
    "w": 0.87
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     1196.67,
     836.29
    ],
-   "yaw": 131.1
+   "yaw": 131.1,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_drip",
@@ -36326,20 +36539,22 @@
    "yaw": 47.7
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     781.08,
     917.33
    ],
-   "yaw": 298.8
+   "yaw": 298.8,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     1057.91,
     861.14
    ],
-   "yaw": 292.5
+   "yaw": 292.5,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_silt",
@@ -36351,12 +36566,13 @@
    "w": 0.96
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     797.79,
     1020.5
    ],
-   "yaw": 136.6
+   "yaw": 136.6,
+   "mix": "hay_rot"
   },
   {
    "m": "glow_shrooms",
@@ -36384,12 +36600,13 @@
    "w": 0.74
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_compost",
    "at": [
     765.68,
     940.38
    ],
-   "yaw": 99.5
+   "yaw": 99.5,
+   "mix": "hay_rot"
   },
   {
    "m": "lw_g_drip",
@@ -36401,12 +36618,13 @@
    "w": 0.86
   },
   {
-   "m": "hay_rot",
+   "m": "lw_g_racks",
    "at": [
     1137.1,
     697.92
    ],
-   "yaw": 51.4
+   "yaw": 51.4,
+   "mix": "hay_rot"
   },
   {
    "m": "gl_streetlamp",

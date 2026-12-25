@@ -44298,24 +44298,26 @@
    "h": 0.8
   },
   {
-   "m": "sacks",
+   "m": "lw_f_burst",
    "at": [
     616.9,
     -139.4
    ],
    "yaw": 70.0,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
-   "m": "sacks",
+   "m": "lw_f_creel",
    "at": [
     618.6,
     -138.8
    ],
    "yaw": 30.0,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "weapon_rack",
@@ -44419,15 +44421,15 @@
    "h": 1.8
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_slump",
    "at": [
     584.0,
     -103.0
    ],
    "yaw": 80.0,
-   "w": 2.8,
    "r": 1.2,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "cart_wreck",
@@ -44931,14 +44933,15 @@
    "yaw": 20.6
   },
   {
-   "m": "sacks",
+   "m": "lw_f_burst",
    "at": [
     433.55,
     63.72
    ],
    "yaw": -49.4,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "conduit_frag",
@@ -45193,14 +45196,15 @@
    "yaw": -93.5
   },
   {
-   "m": "sacks",
+   "m": "lw_f_burst",
    "at": [
     448.56,
     -85.35
    ],
    "yaw": -163.5,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "bo_worn",
@@ -45304,14 +45308,15 @@
    "yaw": 40.4
   },
   {
-   "m": "sacks",
+   "m": "lw_f_burst",
    "at": [
     467.5,
     7.65
    ],
    "yaw": -29.6,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "cairn",
@@ -45868,14 +45873,15 @@
    "h": 5.0
   },
   {
-   "m": "sacks",
+   "m": "lw_f_burst",
    "at": [
     39.8,
     -29.2
    ],
    "yaw": 40,
    "r": 0.5,
-   "h": 0.7
+   "h": 0.7,
+   "mix": "sacks"
   },
   {
    "m": "st_lamptower",
@@ -45920,14 +45926,15 @@
    "h": 5.0
   },
   {
-   "m": "sacks",
+   "m": "lw_f_burst",
    "at": [
     113.8,
     12.8
    ],
    "yaw": 40,
    "r": 0.5,
-   "h": 0.7
+   "h": 0.7,
+   "mix": "sacks"
   },
   {
    "m": "st_lamptower",
@@ -45946,14 +45953,15 @@
    "h": 5.0
   },
   {
-   "m": "sacks",
+   "m": "lw_f_creel",
    "at": [
     37.8,
     66.8
    ],
    "yaw": 40,
    "r": 0.5,
-   "h": 0.7
+   "h": 0.7,
+   "mix": "sacks"
   },
   {
    "m": "st_lamptower",
@@ -45972,14 +45980,15 @@
    "h": 5.0
   },
   {
-   "m": "sacks",
+   "m": "lw_f_creel",
    "at": [
     -18.2,
     68.8
    ],
    "yaw": 40,
    "r": 0.5,
-   "h": 0.7
+   "h": 0.7,
+   "mix": "sacks"
   },
   {
    "m": "rune_lamp",
@@ -46327,14 +46336,15 @@
    "h": 0.8
   },
   {
-   "m": "sacks",
+   "m": "lw_f_jars",
    "at": [
     45.6,
     -5.0
    ],
    "yaw": 70.0,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "crate",
@@ -46387,15 +46397,15 @@
    "h": 1.0
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_bales",
    "at": [
     86.0,
     3.4
    ],
    "yaw": 40.0,
-   "w": 2.8,
    "r": 1.2,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "cart_wreck",
@@ -46633,26 +46643,26 @@
    "h": 3.4
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_rick",
    "at": [
     94.03,
     41.47
    ],
    "yaw": 34,
-   "w": 2.8,
    "r": 1.2,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_slump",
    "at": [
     97.7,
     42.41
    ],
    "yaw": 84,
-   "w": 2.4,
    "r": 1.2,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "barrel",
@@ -46903,24 +46913,26 @@
    "h": 2.4
   },
   {
-   "m": "sacks",
+   "m": "lw_f_burst",
    "at": [
     202.18,
     -31.14
    ],
    "yaw": -110.2,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
-   "m": "sacks",
+   "m": "lw_f_jars",
    "at": [
     200.78,
     -31.95
    ],
    "yaw": -170.2,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "cart_wreck",
@@ -47249,24 +47261,26 @@
    "h": 2.4
   },
   {
-   "m": "sacks",
+   "m": "lw_f_creel",
    "at": [
     216.09,
     -80.89
    ],
    "yaw": -94.5,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
-   "m": "sacks",
+   "m": "lw_f_jars",
    "at": [
     214.48,
     -80.74
    ],
    "yaw": -34.5,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "cart_wreck",
@@ -47362,26 +47376,26 @@
    "h": 3.4
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_rick",
    "at": [
     198.62,
     -106.61
    ],
    "yaw": 91.6,
-   "w": 2.8,
    "r": 1.2,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_bales",
    "at": [
     201.39,
     -109.21
    ],
    "yaw": 141.6,
-   "w": 2.4,
    "r": 1.2,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "barrel",
@@ -47981,14 +47995,15 @@
    "h": 0.8
   },
   {
-   "m": "sacks",
+   "m": "lw_f_burst",
    "at": [
     205.8,
     86.2
    ],
    "yaw": 60.0,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "cart_wreck",
@@ -57482,15 +57497,15 @@
    "yaw": 94.0
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_slump",
    "at": [
     35.54,
     48.12
    ],
    "yaw": 20,
-   "w": 2.7,
    "r": 1.1,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "barrel",
@@ -57555,15 +57570,15 @@
    "h": 1.4
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_rick",
    "at": [
     -27.48,
     -181.06
    ],
    "yaw": 326.1,
-   "w": 2.7,
    "r": 1.1,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "hay_rot",
@@ -57599,15 +57614,15 @@
    "h": 1.8
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_bales",
    "at": [
     -30.92,
     -150.82
    ],
    "yaw": 239.9,
-   "w": 2.7,
    "r": 1.1,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "ld_sheaves",
@@ -57706,15 +57721,15 @@
    "h": 1.8
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_slump",
    "at": [
     62.23,
     -159.81
    ],
    "yaw": 43.5,
-   "w": 2.7,
    "r": 1.1,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "hay_rot",
@@ -57750,15 +57765,15 @@
    "h": 1.8
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_slump",
    "at": [
     91.73,
     -129.54
    ],
    "yaw": 298.9,
-   "w": 2.7,
    "r": 1.1,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "field_dead",
@@ -57908,15 +57923,15 @@
    "w": 8.2
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_slump",
    "at": [
     -21.99,
     119.97
    ],
    "yaw": 294.3,
-   "w": 2.7,
    "r": 1.1,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "tr_copse",
@@ -58244,15 +58259,15 @@
    "h": 2.0
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_slump",
    "at": [
     60.33,
     130.93
    ],
    "yaw": 242.8,
-   "w": 2.7,
    "r": 1.1,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "fn_bare",
@@ -58375,15 +58390,15 @@
    "yaw": 95.0
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_slump",
    "at": [
     103.37,
     130.49
    ],
    "yaw": 20,
-   "w": 2.7,
    "r": 1.1,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "barrel",
@@ -58434,15 +58449,15 @@
    "h": 2.0
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_bales",
    "at": [
     68.82,
     171.68
    ],
    "yaw": 179.3,
-   "w": 2.7,
    "r": 1.1,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "field_dead",
@@ -58718,15 +58733,15 @@
    "w": 8.2
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_rick",
    "at": [
     175.12,
     -195.35
    ],
    "yaw": 134.6,
-   "w": 2.7,
    "r": 1.1,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "field_dead",
@@ -58779,15 +58794,15 @@
    "h": 1.8
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_slump",
    "at": [
     182.41,
     -177.72
    ],
    "yaw": 303.2,
-   "w": 2.7,
    "r": 1.1,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "ld_sheaves",
@@ -58823,15 +58838,15 @@
    "h": 1.8
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_slump",
    "at": [
     134.41,
     -143.76
    ],
    "yaw": 151.4,
-   "w": 2.7,
    "r": 1.1,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "field_dead",
@@ -58853,15 +58868,15 @@
    "h": 2.0
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_slump",
    "at": [
     176.71,
     -146.9
    ],
    "yaw": 250.7,
-   "w": 2.7,
    "r": 1.1,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "field_dead",
@@ -58882,26 +58897,26 @@
    "w": 8.2
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_slump",
    "at": [
     245.31,
     -89.94
    ],
    "yaw": 112.3,
-   "w": 2.7,
    "r": 1.1,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_slump",
    "at": [
     288.69,
     -89.96
    ],
    "yaw": 249.9,
-   "w": 2.7,
    "r": 1.1,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "ld_sheaves",
@@ -58915,15 +58930,15 @@
    "h": 1.8
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_rick",
    "at": [
     284.21,
     -93.63
    ],
    "yaw": 290.8,
-   "w": 2.7,
    "r": 1.1,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "field_dead",
@@ -58953,15 +58968,15 @@
    "w": 8.2
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_bales",
    "at": [
     266.13,
     -54.68
    ],
    "yaw": 43.5,
-   "w": 2.7,
    "r": 1.1,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "rt_shard",
@@ -59303,15 +59318,15 @@
    "h": 2.0
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_slump",
    "at": [
     279.03,
     -212.83
    ],
    "yaw": 276.7,
-   "w": 2.7,
    "r": 1.1,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "hay_rot",
@@ -59577,15 +59592,15 @@
    "h": 1.8
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_rick",
    "at": [
     205.62,
     27.89
    ],
    "yaw": 199.4,
-   "w": 2.7,
    "r": 1.1,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "field_dead",
@@ -59634,15 +59649,15 @@
    "h": 2.0
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_bales",
    "at": [
     238.91,
     26.92
    ],
    "yaw": 267.2,
-   "w": 2.7,
    "r": 1.1,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "field_dead",
@@ -59694,15 +59709,15 @@
    "h": 2.0
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_slump",
    "at": [
     151.33,
     136.92
    ],
    "yaw": 238.4,
-   "w": 2.7,
    "r": 1.1,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "town_fence",
@@ -59817,15 +59832,15 @@
    "yaw": 84.0
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_bales",
    "at": [
     194.27,
     132.95
    ],
    "yaw": 20,
-   "w": 2.7,
    "r": 1.1,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "barrel",
@@ -60117,15 +60132,15 @@
    "h": 2.0
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_slump",
    "at": [
     238.39,
     148.22
    ],
    "yaw": 58.4,
-   "w": 2.7,
    "r": 1.1,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "field_dead",
@@ -60146,26 +60161,26 @@
    "w": 8.2
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_bales",
    "at": [
     274.16,
     144.52
    ],
    "yaw": 49.7,
-   "w": 2.7,
    "r": 1.1,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_rick",
    "at": [
     245.27,
     180.17
    ],
    "yaw": 185.5,
-   "w": 2.7,
    "r": 1.1,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "ld_sheaves",
@@ -60469,15 +60484,15 @@
    "h": 2.0
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_bales",
    "at": [
     140.62,
     -36.58
    ],
    "yaw": 306.2,
-   "w": 2.7,
    "r": 1.1,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "field_dead",
@@ -61257,15 +61272,15 @@
    "h": 3.0
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_slump",
    "at": [
     253.16,
     69.31
    ],
    "yaw": 77.9,
-   "w": 2.7,
    "r": 1.1,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "ld_sheaves",
@@ -61279,15 +61294,15 @@
    "h": 1.8
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_slump",
    "at": [
     237.42,
     68.21
    ],
    "yaw": 356.3,
-   "w": 2.7,
    "r": 1.1,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "field_dead",
@@ -61309,15 +61324,15 @@
    "h": 2.0
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_rick",
    "at": [
     278.41,
     65.85
    ],
    "yaw": 347.5,
-   "w": 2.7,
    "r": 1.1,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "field_dead",
@@ -63155,15 +63170,15 @@
    "h": 2.0
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_burnt",
    "at": [
     557.63,
     23.26
    ],
    "yaw": 96.6,
-   "w": 2.7,
    "r": 1.1,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "ruin_beam",
@@ -63325,15 +63340,15 @@
    "h": 2.0
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_burnt",
    "at": [
     528.31,
     62.64
    ],
    "yaw": 271.3,
-   "w": 2.7,
    "r": 1.1,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "field_dead",
@@ -63810,15 +63825,15 @@
    "w": 8.2
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_slump",
    "at": [
     690.84,
     113.13
    ],
    "yaw": 141.2,
-   "w": 2.7,
    "r": 1.1,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "field_dead",
@@ -63858,15 +63873,15 @@
    "h": 2.0
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_slump",
    "at": [
     590.12,
     126.32
    ],
    "yaw": 62.5,
-   "w": 2.7,
    "r": 1.1,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "field_dead",
@@ -63915,15 +63930,15 @@
    "h": 2.0
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_bales",
    "at": [
     636.42,
     137.79
    ],
    "yaw": 154.4,
-   "w": 2.7,
    "r": 1.1,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "rt_shard",
@@ -64160,15 +64175,15 @@
    "w": 8.2
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_bales",
    "at": [
     681.69,
     -24.26
    ],
    "yaw": 17.8,
-   "w": 2.7,
    "r": 1.1,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "field_dead",
@@ -64189,15 +64204,15 @@
    "w": 8.2
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_slump",
    "at": [
     640.33,
     12.36
    ],
    "yaw": 221.4,
-   "w": 2.7,
    "r": 1.1,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "tr_copse",
@@ -64662,15 +64677,15 @@
    "h": 2.0
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_rick",
    "at": [
     692.9,
     -188.51
    ],
    "yaw": 101.4,
-   "w": 2.7,
    "r": 1.1,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "tr_pollard",
@@ -65659,14 +65674,15 @@
    "sunk": true
   },
   {
-   "m": "sacks",
+   "m": "lw_f_creel",
    "at": [
     -1.2,
     -0.4
    ],
    "yaw": 200,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "fire_pit",
@@ -65886,14 +65902,15 @@
    "h": 1.5
   },
   {
-   "m": "sacks",
+   "m": "lw_f_burst",
    "at": [
     -2.3,
     -7.9
    ],
    "yaw": 20,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "sacks",
@@ -69681,14 +69698,15 @@
    "h": 0.7
   },
   {
-   "m": "sacks",
+   "m": "lw_f_burst",
    "at": [
     643.46,
     -122.56
    ],
    "yaw": 21.6,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "weapon_rack",
@@ -69927,14 +69945,15 @@
    "h": 0.7
   },
   {
-   "m": "sacks",
+   "m": "lw_f_jars",
    "at": [
     630.7,
     -109.58
    ],
    "yaw": 20.8,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "ab_bed",
@@ -69957,14 +69976,15 @@
    "h": 0.7
   },
   {
-   "m": "sacks",
+   "m": "lw_f_creel",
    "at": [
     637.53,
     -99.99
    ],
    "yaw": 24.7,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "st_stakes",
@@ -72973,12 +72993,13 @@
    "yaw": 8.3
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     213.34,
     -185.0
    ],
-   "yaw": 8.3
+   "yaw": 8.3,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -72997,12 +73018,13 @@
    "yaw": 8.3
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     155.56,
     -42.39
    ],
-   "yaw": -5.6
+   "yaw": -5.6,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -73013,12 +73035,13 @@
    "yaw": -5.6
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     155.11,
     -37.81
    ],
-   "yaw": -5.6
+   "yaw": -5.6,
+   "mix": "garden_rows"
   },
   {
    "m": "fn_mended",
@@ -73045,12 +73068,13 @@
    "yaw": 6.9
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     228.16,
     -148.84
    ],
-   "yaw": 6.9
+   "yaw": 6.9,
+   "mix": "garden_rows"
   },
   {
    "m": "fn_mended",
@@ -73069,20 +73093,22 @@
    "yaw": 2.0
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     287.26,
     -179.02
    ],
-   "yaw": 2.0
+   "yaw": 2.0,
+   "mix": "garden_rows"
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     287.34,
     -176.72
    ],
-   "yaw": 2.0
+   "yaw": 2.0,
+   "mix": "garden_rows"
   },
   {
    "m": "town_fence",
@@ -73093,12 +73119,13 @@
    "yaw": 2.0
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     270.87,
     -169.93
    ],
-   "yaw": -0.4
+   "yaw": -0.4,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -73109,12 +73136,13 @@
    "yaw": -0.4
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     270.84,
     -165.33
    ],
-   "yaw": -0.4
+   "yaw": -0.4,
+   "mix": "garden_rows"
   },
   {
    "m": "fn_mended",
@@ -73125,12 +73153,13 @@
    "yaw": -0.4
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     250.71,
     -149.41
    ],
-   "yaw": 7.7
+   "yaw": 7.7,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -73189,12 +73218,13 @@
    "yaw": 0.7
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     145.85,
     -101.54
    ],
-   "yaw": 5.3
+   "yaw": 5.3,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -73253,12 +73283,13 @@
    "yaw": -8.4
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     227.68,
     -70.91
    ],
-   "yaw": -8.4
+   "yaw": -8.4,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -73301,12 +73332,13 @@
    "yaw": 5.6
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     172.8,
     -105.14
    ],
-   "yaw": 5.6
+   "yaw": 5.6,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -73325,12 +73357,13 @@
    "yaw": 5.6
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     298.47,
     -120.63
    ],
-   "yaw": -4.6
+   "yaw": -4.6,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -73357,12 +73390,13 @@
    "yaw": -4.6
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     258.64,
     -63.11
    ],
-   "yaw": 0.7
+   "yaw": 0.7,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -73405,12 +73439,13 @@
    "yaw": 0.1
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     170.85,
     -37.83
    ],
-   "yaw": 0.1
+   "yaw": 0.1,
+   "mix": "garden_rows"
   },
   {
    "m": "town_fence",
@@ -73469,12 +73504,13 @@
    "yaw": -6.0
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     190.1,
     -123.03
    ],
-   "yaw": 4.2
+   "yaw": 4.2,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -73517,12 +73553,13 @@
    "yaw": -3.2
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     240.69,
     -44.39
    ],
-   "yaw": -3.2
+   "yaw": -3.2,
+   "mix": "garden_rows"
   },
   {
    "m": "fn_mended",
@@ -73541,12 +73578,13 @@
    "yaw": -0.9
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     279.8,
     -149.8
    ],
-   "yaw": -0.9
+   "yaw": -0.9,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -73581,12 +73619,13 @@
    "yaw": 0.7
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     296.08,
     -133.69
    ],
-   "yaw": 0.7
+   "yaw": 0.7,
+   "mix": "garden_rows"
   },
   {
    "m": "fn_mended",
@@ -73597,12 +73636,13 @@
    "yaw": 0.7
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     274.61,
     -133.15
    ],
-   "yaw": 8.3
+   "yaw": 8.3,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -73613,12 +73653,13 @@
    "yaw": 8.3
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     275.27,
     -128.6
    ],
-   "yaw": 8.3
+   "yaw": 8.3,
+   "mix": "garden_rows"
   },
   {
    "m": "town_fence",
@@ -73645,12 +73686,13 @@
    "yaw": 5.3
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     169.38,
     -92.34
    ],
-   "yaw": 6.7
+   "yaw": 6.7,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -73661,12 +73703,13 @@
    "yaw": 6.7
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     169.92,
     -87.77
    ],
-   "yaw": 6.7
+   "yaw": 6.7,
+   "mix": "garden_rows"
   },
   {
    "m": "town_fence",
@@ -73693,12 +73736,13 @@
    "yaw": 0.1
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     280.98,
     -184.78
    ],
-   "yaw": 0.1
+   "yaw": 0.1,
+   "mix": "garden_rows"
   },
   {
    "m": "fn_mended",
@@ -73717,12 +73761,13 @@
    "yaw": -5.4
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     276.37,
     -199.28
    ],
-   "yaw": -5.4
+   "yaw": -5.4,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -73741,12 +73786,13 @@
    "yaw": -5.4
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     275.27,
     -29.55
    ],
-   "yaw": -7.7
+   "yaw": -7.7,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -73773,20 +73819,22 @@
    "yaw": -7.7
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     237.26,
     -116.36
    ],
-   "yaw": 1.9
+   "yaw": 1.9,
+   "mix": "garden_rows"
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     237.34,
     -114.06
    ],
-   "yaw": 1.9
+   "yaw": 1.9,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -73805,12 +73853,13 @@
    "yaw": 1.9
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     241.26,
     -124.23
    ],
-   "yaw": 0.8
+   "yaw": 0.8,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -73821,12 +73870,13 @@
    "yaw": 0.8
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     241.33,
     -119.63
    ],
-   "yaw": 0.8
+   "yaw": 0.8,
+   "mix": "garden_rows"
   },
   {
    "m": "fn_wattle",
@@ -73837,12 +73887,13 @@
    "yaw": 0.8
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     208.34,
     -50.74
    ],
-   "yaw": 7.1
+   "yaw": 7.1,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -73853,12 +73904,13 @@
    "yaw": 7.1
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     208.91,
     -46.18
    ],
-   "yaw": 7.1
+   "yaw": 7.1,
+   "mix": "garden_rows"
   },
   {
    "m": "fn_mended",
@@ -73941,12 +73993,13 @@
    "yaw": 8.1
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     215.52,
     -163.01
    ],
-   "yaw": 8.1
+   "yaw": 8.1,
+   "mix": "garden_rows"
   },
   {
    "m": "fn_wattle",
@@ -74021,12 +74074,13 @@
    "yaw": 8.9
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     299.36,
     -148.17
    ],
-   "yaw": 8.9
+   "yaw": 8.9,
+   "mix": "garden_rows"
   },
   {
    "m": "fn_wattle",
@@ -74045,12 +74099,13 @@
    "yaw": -6.1
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     154.31,
     -90.61
    ],
-   "yaw": -6.1
+   "yaw": -6.1,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -74077,12 +74132,13 @@
    "yaw": -3.7
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     242.91,
     -101.47
    ],
-   "yaw": -3.7
+   "yaw": -3.7,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -74141,12 +74197,13 @@
    "yaw": -1.6
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     126.35,
     -163.04
    ],
-   "yaw": -1.6
+   "yaw": -1.6,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -74173,12 +74230,13 @@
    "yaw": -5.0
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     206.59,
     -88.19
    ],
-   "yaw": -5.0
+   "yaw": -5.0,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -74237,12 +74295,13 @@
    "yaw": -0.1
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     264.89,
     -139.06
    ],
-   "yaw": -0.1
+   "yaw": -0.1,
+   "mix": "garden_rows"
   },
   {
    "m": "fn_mended",
@@ -74253,12 +74312,13 @@
    "yaw": -0.1
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     158.01,
     -184.11
    ],
-   "yaw": 0.7
+   "yaw": 0.7,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -74285,12 +74345,13 @@
    "yaw": 0.7
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     253.37,
     -51.68
    ],
-   "yaw": 3.2
+   "yaw": 3.2,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -74301,12 +74362,13 @@
    "yaw": 3.2
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     253.62,
     -47.08
    ],
-   "yaw": 3.2
+   "yaw": 3.2,
+   "mix": "garden_rows"
   },
   {
    "m": "fn_wattle",
@@ -74317,12 +74379,13 @@
    "yaw": 3.2
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     222.52,
     -38.28
    ],
-   "yaw": 4.3
+   "yaw": 4.3,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -74333,12 +74396,13 @@
    "yaw": 4.3
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     222.86,
     -33.69
    ],
-   "yaw": 4.3
+   "yaw": 4.3,
+   "mix": "garden_rows"
   },
   {
    "m": "fn_mended",
@@ -74349,12 +74413,13 @@
    "yaw": 4.3
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     139.86,
     -108.68
    ],
-   "yaw": 5.9
+   "yaw": 5.9,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -74381,12 +74446,13 @@
    "yaw": 5.9
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     247.68,
     -75.53
    ],
-   "yaw": 1.0
+   "yaw": 1.0,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -74397,12 +74463,13 @@
    "yaw": 1.0
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     247.76,
     -70.93
    ],
-   "yaw": 1.0
+   "yaw": 1.0,
+   "mix": "garden_rows"
   },
   {
    "m": "fn_mended",
@@ -74493,12 +74560,13 @@
    "yaw": -1.3
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     270.1,
     -151.87
    ],
-   "yaw": -1.3
+   "yaw": -1.3,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -74549,20 +74617,22 @@
    "yaw": -14.1
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     267.26,
     -32.75
    ],
-   "yaw": -8.5
+   "yaw": -8.5,
+   "mix": "garden_rows"
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     266.93,
     -30.47
    ],
-   "yaw": -8.5
+   "yaw": -8.5,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -74589,12 +74659,13 @@
    "yaw": -5.2
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     270.26,
     -178.81
    ],
-   "yaw": -5.2
+   "yaw": -5.2,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -74621,12 +74692,13 @@
    "yaw": 2.6
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     254.42,
     -103.47
    ],
-   "yaw": 2.6
+   "yaw": 2.6,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -74645,12 +74717,13 @@
    "yaw": 2.6
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     246.99,
     -65.28
    ],
-   "yaw": 6.8
+   "yaw": 6.8,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -74749,12 +74822,13 @@
    "yaw": -0.6
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     182.62,
     -78.12
    ],
-   "yaw": -3.8
+   "yaw": -3.8,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -74789,12 +74863,13 @@
    "yaw": -7.2
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     233.76,
     -94.94
    ],
-   "yaw": -7.2
+   "yaw": -7.2,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -74821,12 +74896,13 @@
    "yaw": 7.2
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     150.45,
     -192.44
    ],
-   "yaw": 7.2
+   "yaw": 7.2,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -74845,12 +74921,13 @@
    "yaw": 7.2
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     129.64,
     -97.07
    ],
-   "yaw": -2.5
+   "yaw": -2.5,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -74861,12 +74938,13 @@
    "yaw": -2.5
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     129.43,
     -92.47
    ],
-   "yaw": -2.5
+   "yaw": -2.5,
+   "mix": "garden_rows"
   },
   {
    "m": "fn_wattle",
@@ -74941,12 +75019,13 @@
    "yaw": 8.3
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     282.62,
     -66.17
    ],
-   "yaw": 8.3
+   "yaw": 8.3,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -74973,12 +75052,13 @@
    "yaw": -2.0
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     167.1,
     -75.39
    ],
-   "yaw": -2.0
+   "yaw": -2.0,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -75005,12 +75085,13 @@
    "yaw": -0.1
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     298.09,
     -180.35
    ],
-   "yaw": -0.1
+   "yaw": -0.1,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -75045,12 +75126,13 @@
    "yaw": -3.4
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     140.74,
     -202.76
    ],
-   "yaw": -3.4
+   "yaw": -3.4,
+   "mix": "garden_rows"
   },
   {
    "m": "town_fence",
@@ -75093,12 +75175,13 @@
    "yaw": -4.0
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     289.18,
     -201.72
    ],
-   "yaw": -4.0
+   "yaw": -4.0,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -75117,12 +75200,13 @@
    "yaw": -4.0
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     228.96,
     -85.58
    ],
-   "yaw": -4.5
+   "yaw": -4.5,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -75133,12 +75217,13 @@
    "yaw": -4.5
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     228.61,
     -80.99
    ],
-   "yaw": -4.5
+   "yaw": -4.5,
+   "mix": "garden_rows"
   },
   {
    "m": "fn_mended",
@@ -75149,12 +75234,13 @@
    "yaw": -4.5
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     193.87,
     -150.39
    ],
-   "yaw": 2.5
+   "yaw": 2.5,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -75165,12 +75251,13 @@
    "yaw": 2.5
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     194.08,
     -145.79
    ],
-   "yaw": 2.5
+   "yaw": 2.5,
+   "mix": "garden_rows"
   },
   {
    "m": "fn_wattle",
@@ -75181,12 +75268,13 @@
    "yaw": 2.5
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     268.17,
     -46.15
    ],
-   "yaw": -5.1
+   "yaw": -5.1,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -75213,12 +75301,13 @@
    "yaw": -5.1
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     266.28,
     -82.99
    ],
-   "yaw": -5.6
+   "yaw": -5.6,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -75229,12 +75318,13 @@
    "yaw": -5.6
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     265.83,
     -78.41
    ],
-   "yaw": -5.6
+   "yaw": -5.6,
+   "mix": "garden_rows"
   },
   {
    "m": "fn_mended",
@@ -75285,12 +75375,13 @@
    "yaw": 5.3
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     168.18,
     -53.06
    ],
-   "yaw": 5.3
+   "yaw": 5.3,
+   "mix": "garden_rows"
   },
   {
    "m": "fn_wattle",
@@ -75301,12 +75392,13 @@
    "yaw": 5.3
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     289.05,
     -44.19
    ],
-   "yaw": 2.2
+   "yaw": 2.2,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -75317,12 +75409,13 @@
    "yaw": 2.2
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     289.22,
     -39.6
    ],
-   "yaw": 2.2
+   "yaw": 2.2,
+   "mix": "garden_rows"
   },
   {
    "m": "fn_mended",
@@ -75333,12 +75426,13 @@
    "yaw": 2.2
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     237.44,
     -153.55
    ],
-   "yaw": 7.5
+   "yaw": 7.5,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -75389,12 +75483,13 @@
    "yaw": 6.0
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     170.75,
     -210.66
    ],
-   "yaw": 6.0
+   "yaw": 6.0,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -75421,12 +75516,13 @@
    "yaw": 8.4
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     195.46,
     -85.32
    ],
-   "yaw": 8.4
+   "yaw": 8.4,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -75453,12 +75549,13 @@
    "yaw": -3.3
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     295.4,
     -208.71
    ],
-   "yaw": -3.3
+   "yaw": -3.3,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -75501,12 +75598,13 @@
    "yaw": 5.5
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     204.22,
     -107.07
    ],
-   "yaw": 6.1
+   "yaw": 6.1,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -75517,12 +75615,13 @@
    "yaw": 6.1
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     204.71,
     -102.5
    ],
-   "yaw": 6.1
+   "yaw": 6.1,
+   "mix": "garden_rows"
   },
   {
    "m": "fn_wattle",
@@ -75565,12 +75664,13 @@
    "yaw": 3.1
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     252.92,
     -35.92
    ],
-   "yaw": 3.1
+   "yaw": 3.1,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -75589,12 +75689,13 @@
    "yaw": 3.1
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     170.05,
     -122.76
    ],
-   "yaw": 3.8
+   "yaw": 3.8,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -75605,12 +75706,13 @@
    "yaw": 3.8
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     170.35,
     -118.17
    ],
-   "yaw": 3.8
+   "yaw": 3.8,
+   "mix": "garden_rows"
   },
   {
    "m": "fn_mended",
@@ -75637,12 +75739,13 @@
    "yaw": -7.1
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     243.9,
     -27.05
    ],
-   "yaw": -7.1
+   "yaw": -7.1,
+   "mix": "garden_rows"
   },
   {
    "m": "town_fence",
@@ -75677,12 +75780,13 @@
    "yaw": -8.3
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     125.95,
     -87.62
    ],
-   "yaw": -8.3
+   "yaw": -8.3,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -75709,20 +75813,22 @@
    "yaw": 0.3
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     224.08,
     -195.88
    ],
-   "yaw": 0.3
+   "yaw": 0.3,
+   "mix": "garden_rows"
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     224.1,
     -193.58
    ],
-   "yaw": 0.3
+   "yaw": 0.3,
+   "mix": "garden_rows"
   },
   {
    "m": "fn_wattle",
@@ -75741,12 +75847,13 @@
    "yaw": -1.1
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     246.51,
     -204.35
    ],
-   "yaw": -1.1
+   "yaw": -1.1,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -75765,12 +75872,13 @@
    "yaw": -1.1
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     153.3,
     -176.93
    ],
-   "yaw": 4.1
+   "yaw": 4.1,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -75781,12 +75889,13 @@
    "yaw": 4.1
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     153.63,
     -172.34
    ],
-   "yaw": 4.1
+   "yaw": 4.1,
+   "mix": "garden_rows"
   },
   {
    "m": "fn_mended",
@@ -75829,20 +75938,22 @@
    "yaw": -6.8
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     164.17,
     -32.66
    ],
-   "yaw": 8.2
+   "yaw": 8.2,
+   "mix": "garden_rows"
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     164.5,
     -30.38
    ],
-   "yaw": 8.2
+   "yaw": 8.2,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -75861,12 +75972,13 @@
    "yaw": 8.2
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     267.2,
     -198.08
    ],
-   "yaw": 1.3
+   "yaw": 1.3,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -75909,12 +76021,13 @@
    "yaw": -2.0
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     208.14,
     -160.83
    ],
-   "yaw": -2.0
+   "yaw": -2.0,
+   "mix": "garden_rows"
   },
   {
    "m": "fn_mended",
@@ -75933,20 +76046,22 @@
    "yaw": 3.4
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     204.46,
     -171.95
    ],
-   "yaw": 3.4
+   "yaw": 3.4,
+   "mix": "garden_rows"
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     204.59,
     -169.65
    ],
-   "yaw": 3.4
+   "yaw": 3.4,
+   "mix": "garden_rows"
   },
   {
    "m": "fn_wattle",
@@ -75957,12 +76072,13 @@
    "yaw": 3.4
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     293.24,
     -193.29
    ],
-   "yaw": -6.9
+   "yaw": -6.9,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -75973,12 +76089,13 @@
    "yaw": -6.9
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     292.69,
     -188.73
    ],
-   "yaw": -6.9
+   "yaw": -6.9,
+   "mix": "garden_rows"
   },
   {
    "m": "fn_mended",
@@ -76005,12 +76122,13 @@
    "yaw": 0.1
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     292.41,
     -109.04
    ],
-   "yaw": 0.1
+   "yaw": 0.1,
+   "mix": "garden_rows"
   },
   {
    "m": "fn_mended",
@@ -76045,12 +76163,13 @@
    "yaw": 1.5
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     190.11,
     -34.96
    ],
-   "yaw": 1.5
+   "yaw": 1.5,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -76085,12 +76204,13 @@
    "yaw": -6.3
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     264.07,
     -89.46
    ],
-   "yaw": -6.3
+   "yaw": -6.3,
+   "mix": "garden_rows"
   },
   {
    "m": "fn_mended",
@@ -76101,12 +76221,13 @@
    "yaw": -6.3
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     256.05,
     -200.9
    ],
-   "yaw": -4.8
+   "yaw": -4.8,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -76141,12 +76262,13 @@
    "yaw": -5.0
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     229.5,
     -203.75
    ],
-   "yaw": -5.0
+   "yaw": -5.0,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -76181,12 +76303,13 @@
    "yaw": 6.9
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     232.04,
     -27.66
    ],
-   "yaw": 6.9
+   "yaw": 6.9,
+   "mix": "garden_rows"
   },
   {
    "m": "town_fence",
@@ -76205,12 +76328,13 @@
    "yaw": 3.3
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     189.66,
     -107.07
    ],
-   "yaw": 3.3
+   "yaw": 3.3,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -76245,12 +76369,13 @@
    "yaw": -0.3
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     142.55,
     -178.39
    ],
-   "yaw": -0.3
+   "yaw": -0.3,
+   "mix": "garden_rows"
   },
   {
    "m": "town_fence",
@@ -76285,12 +76410,13 @@
    "yaw": -12.8
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     185.52,
     -70.2
    ],
-   "yaw": -6.8
+   "yaw": -6.8,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -76301,12 +76427,13 @@
    "yaw": -6.8
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     184.97,
     -65.64
    ],
-   "yaw": -6.8
+   "yaw": -6.8,
+   "mix": "garden_rows"
   },
   {
    "m": "fn_wattle",
@@ -93475,15 +93602,15 @@
    "h": 1.2
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_slump",
    "at": [
     -17.42,
     -208.71
    ],
    "yaw": -325.9,
-   "w": 2.8,
    "r": 1.2,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "fn_bare",
@@ -93564,12 +93691,13 @@
    "yaw": -356.1
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     15.48,
     -188.43
    ],
-   "yaw": -356.1
+   "yaw": -356.1,
+   "mix": "garden_rows"
   },
   {
    "m": "fn_bare",
@@ -93590,24 +93718,26 @@
    "h": 1.2
   },
   {
-   "m": "sacks",
+   "m": "lw_f_creel",
    "at": [
     -47.59,
     -184.9
    ],
    "yaw": -209.3,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
-   "m": "sacks",
+   "m": "lw_f_burst",
    "at": [
     -46.48,
     -185.65
    ],
    "yaw": -139.3,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "lg_sawn",
@@ -93645,14 +93775,15 @@
    "h": 1.2
   },
   {
-   "m": "sacks",
+   "m": "lw_f_burst",
    "at": [
     84.46,
     -185.1
    ],
    "yaw": -145.5,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "sacks",
@@ -93665,15 +93796,15 @@
    "h": 0.8
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_rick",
    "at": [
     113.61,
     -187.0
    ],
    "yaw": -350.4,
-   "w": 2.8,
    "r": 1.2,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "fn_wattle",
@@ -93780,15 +93911,15 @@
    "yaw": -214.4
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_bales",
    "at": [
     57.61,
     -177.98
    ],
    "yaw": -319.2,
-   "w": 2.8,
    "r": 1.2,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "fn_wattle",
@@ -93856,37 +93987,37 @@
    "h": 0.8
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_bales",
    "at": [
     -20.92,
     -169.93
    ],
    "yaw": -334.1,
-   "w": 2.8,
    "r": 1.2,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_rick",
    "at": [
     -18.15,
     -170.16
    ],
    "yaw": -264.1,
-   "w": 2.2,
    "r": 1.0,
-   "h": 1.6
+   "h": 1.6,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_rick",
    "at": [
     84.18,
     -172.21
    ],
    "yaw": -233.9,
-   "w": 2.8,
    "r": 1.2,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "hay_rot",
@@ -94082,15 +94213,15 @@
    "yaw": -8.7
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_slump",
    "at": [
     -18.0,
     -157.83
    ],
    "yaw": -64.0,
-   "w": 2.8,
    "r": 1.2,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "town_fence",
@@ -94206,20 +94337,22 @@
    "yaw": -268.4
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     107.25,
     -159.56
    ],
-   "yaw": -263.3
+   "yaw": -263.3,
+   "mix": "garden_rows"
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     109.64,
     -159.84
    ],
-   "yaw": -263.3
+   "yaw": -263.3,
+   "mix": "garden_rows"
   },
   {
    "m": "fn_bare",
@@ -94264,24 +94397,26 @@
    "h": 1.2
   },
   {
-   "m": "sacks",
+   "m": "lw_f_burst",
    "at": [
     184.72,
     -156.67
    ],
    "yaw": -338.5,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
-   "m": "sacks",
+   "m": "lw_f_creel",
    "at": [
     184.61,
     -155.33
    ],
    "yaw": -268.5,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "dead_tree_b",
@@ -94303,25 +94438,26 @@
    "yaw": -212.6
   },
   {
-   "m": "sacks",
+   "m": "lw_f_creel",
    "at": [
     718.91,
     -155.68
    ],
    "yaw": -232.6,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_bales",
    "at": [
     738.86,
     -157.27
    ],
    "yaw": -290.6,
-   "w": 2.8,
    "r": 1.2,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "town_fence",
@@ -94430,35 +94566,37 @@
    "h": 1.2
   },
   {
-   "m": "sacks",
+   "m": "lw_f_creel",
    "at": [
     -18.46,
     -143.71
    ],
    "yaw": -130.8,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
-   "m": "sacks",
+   "m": "lw_f_burst",
    "at": [
     -18.97,
     -144.95
    ],
    "yaw": -60.8,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_rick",
    "at": [
     105.12,
     -143.25
    ],
    "yaw": -51.5,
-   "w": 2.8,
    "r": 1.2,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "fn_bare",
@@ -94564,26 +94702,26 @@
    "yaw": -28.7
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_slump",
    "at": [
     731.19,
     -146.02
    ],
    "yaw": -6.7,
-   "w": 2.8,
    "r": 1.2,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_slump",
    "at": [
     733.66,
     -144.72
    ],
    "yaw": 63.3,
-   "w": 2.2,
    "r": 1.0,
-   "h": 1.6
+   "h": 1.6,
+   "mix": "hay_rot"
   },
   {
    "m": "tr_twist",
@@ -94688,14 +94826,15 @@
    "yaw": -55.2
   },
   {
-   "m": "sacks",
+   "m": "lw_f_jars",
    "at": [
     77.19,
     -139.87
    ],
    "yaw": -75.2,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "dirt_heap",
@@ -94744,15 +94883,15 @@
    "yaw": -350.4
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_bales",
    "at": [
     106.45,
     -130.88
    ],
    "yaw": -52.6,
-   "w": 2.8,
    "r": 1.2,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "hay_rot",
@@ -94919,14 +95058,15 @@
    "h": 1.2
   },
   {
-   "m": "sacks",
+   "m": "lw_f_jars",
    "at": [
     20.46,
     -110.87
    ],
    "yaw": -296.5,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "crate",
@@ -95056,14 +95196,15 @@
    "h": 1.2
   },
   {
-   "m": "sacks",
+   "m": "lw_f_burst",
    "at": [
     673.84,
     -109.94
    ],
    "yaw": -140.6,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "sacks",
@@ -95163,14 +95304,15 @@
    "yaw": -37.0
   },
   {
-   "m": "sacks",
+   "m": "lw_f_jars",
    "at": [
     -28.91,
     -93.65
    ],
    "yaw": -57.0,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "dead_tree_b",
@@ -95212,24 +95354,26 @@
    "h": 1.2
   },
   {
-   "m": "sacks",
+   "m": "lw_f_jars",
    "at": [
     64.55,
     -94.36
    ],
    "yaw": -178.2,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
-   "m": "sacks",
+   "m": "lw_f_creel",
    "at": [
     65.11,
     -95.58
    ],
    "yaw": -108.2,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "boulder_big",
@@ -95526,15 +95670,15 @@
    "yaw": -230.3
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_bales",
    "at": [
     48.92,
     -68.09
    ],
    "yaw": -121.1,
-   "w": 2.8,
    "r": 1.2,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "fn_mended",
@@ -95625,24 +95769,26 @@
    "h": 1.2
   },
   {
-   "m": "sacks",
+   "m": "lw_f_creel",
    "at": [
     645.91,
     -57.49
    ],
    "yaw": -349.9,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
-   "m": "sacks",
+   "m": "lw_f_jars",
    "at": [
     645.53,
     -56.21
    ],
    "yaw": -279.9,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "lg_sawn",
@@ -95701,26 +95847,26 @@
    "mix": 1
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_slump",
    "at": [
     36.91,
     -54.23
    ],
    "yaw": -224.1,
-   "w": 2.8,
    "r": 1.2,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_rick",
    "at": [
     35.74,
     -56.76
    ],
    "yaw": -154.1,
-   "w": 2.2,
    "r": 1.0,
-   "h": 1.6
+   "h": 1.6,
+   "mix": "hay_rot"
   },
   {
    "m": "st_windbreak",
@@ -95843,14 +95989,15 @@
    "h": 0.8
   },
   {
-   "m": "sacks",
+   "m": "lw_f_burst",
    "at": [
     -55.26,
     -39.6
    ],
    "yaw": -180.1,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "conduit_frag",
@@ -95991,58 +96138,59 @@
    "yaw": -330.0
   },
   {
-   "m": "sacks",
+   "m": "lw_f_jars",
    "at": [
     561.85,
     -24.56
    ],
    "yaw": -350.0,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_rick",
    "at": [
     724.42,
     -23.87
    ],
    "yaw": -83.2,
-   "w": 2.8,
    "r": 1.2,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_slump",
    "at": [
     723.73,
     -21.17
    ],
    "yaw": -13.2,
-   "w": 2.2,
    "r": 1.0,
-   "h": 1.6
+   "h": 1.6,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_slump",
    "at": [
     660.31,
     -17.02
    ],
    "yaw": -177.7,
-   "w": 2.8,
    "r": 1.2,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_rick",
    "at": [
     657.67,
     -17.92
    ],
    "yaw": -107.7,
-   "w": 2.2,
    "r": 1.0,
-   "h": 1.6
+   "h": 1.6,
+   "mix": "hay_rot"
   },
   {
    "m": "wayside_shrine",
@@ -96171,24 +96319,26 @@
    "h": 1.2
   },
   {
-   "m": "sacks",
+   "m": "lw_f_creel",
    "at": [
     742.86,
     -2.79
    ],
    "yaw": -184.4,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
-   "m": "sacks",
+   "m": "lw_f_burst",
    "at": [
     743.55,
     -3.94
    ],
    "yaw": -114.4,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "st_windbreak",
@@ -96230,14 +96380,15 @@
    "yaw": -135.1
   },
   {
-   "m": "sacks",
+   "m": "lw_f_jars",
    "at": [
     25.39,
     2.04
    ],
    "yaw": -155.1,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "boulder_big",
@@ -96462,15 +96613,15 @@
    "mix": 1
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_slump",
    "at": [
     113.41,
     25.93
    ],
    "yaw": -129.9,
-   "w": 2.8,
    "r": 1.2,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "hay_rot",
@@ -96503,14 +96654,15 @@
    "yaw": -309.2
   },
   {
-   "m": "sacks",
+   "m": "lw_f_burst",
    "at": [
     636.84,
     25.13
    ],
    "yaw": -329.2,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "garden_rows",
@@ -96521,12 +96673,13 @@
    "yaw": -351.7
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     715.48,
     24.58
    ],
-   "yaw": -351.7
+   "yaw": -351.7,
+   "mix": "garden_rows"
   },
   {
    "m": "town_fence",
@@ -96666,12 +96819,13 @@
    "yaw": -146.4
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     562.78,
     35.82
    ],
-   "yaw": -146.4
+   "yaw": -146.4,
+   "mix": "garden_rows"
   },
   {
    "m": "fn_bare",
@@ -96861,15 +97015,15 @@
    "h": 1.8
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_slump",
    "at": [
     704.39,
     45.12
    ],
    "yaw": 53.9,
-   "w": 2.2,
    "r": 1.0,
-   "h": 1.6
+   "h": 1.6,
+   "mix": "hay_rot"
   },
   {
    "m": "st_sorter",
@@ -96892,14 +97046,15 @@
    "h": 0.8
   },
   {
-   "m": "sacks",
+   "m": "lw_f_burst",
    "at": [
     715.25,
     46.25
    ],
    "yaw": -53.6,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "st_windbreak",
@@ -96989,14 +97144,15 @@
    "yaw": -295.1
   },
   {
-   "m": "sacks",
+   "m": "lw_f_jars",
    "at": [
     728.77,
     51.83
    ],
    "yaw": -315.1,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "dirt_heap",
@@ -97165,20 +97321,22 @@
    "yaw": -199.4
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     612.51,
     66.83
    ],
-   "yaw": -251.8
+   "yaw": -251.8,
+   "mix": "garden_rows"
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     614.79,
     66.08
    ],
-   "yaw": -251.8
+   "yaw": -251.8,
+   "mix": "garden_rows"
   },
   {
    "m": "town_fence",
@@ -97215,26 +97373,26 @@
    "yaw": -258.6
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_slump",
    "at": [
     -33.02,
     74.72
    ],
    "yaw": -156.3,
-   "w": 2.8,
    "r": 1.2,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_bales",
    "at": [
     -35.8,
     74.86
    ],
    "yaw": -86.3,
-   "w": 2.2,
    "r": 1.0,
-   "h": 1.6
+   "h": 1.6,
+   "mix": "hay_rot"
   },
   {
    "m": "st_sorter",
@@ -97247,46 +97405,48 @@
    "h": 1.2
   },
   {
-   "m": "sacks",
+   "m": "lw_f_creel",
    "at": [
     47.16,
     72.5
    ],
    "yaw": -300.4,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
-   "m": "sacks",
+   "m": "lw_f_jars",
    "at": [
     47.89,
     73.63
    ],
    "yaw": -230.4,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_slump",
    "at": [
     66.88,
     73.63
    ],
    "yaw": -195.6,
-   "w": 2.8,
    "r": 1.2,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_rick",
    "at": [
     64.65,
     71.97
    ],
    "yaw": -125.6,
-   "w": 2.2,
    "r": 1.0,
-   "h": 1.6
+   "h": 1.6,
+   "mix": "hay_rot"
   },
   {
    "m": "banner_pole",
@@ -97310,14 +97470,15 @@
    "h": 0.9
   },
   {
-   "m": "sacks",
+   "m": "lw_f_creel",
    "at": [
     525.32,
     72.37
    ],
    "yaw": -158.3,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "st_sorter",
@@ -97330,14 +97491,15 @@
    "h": 1.2
   },
   {
-   "m": "sacks",
+   "m": "lw_f_burst",
    "at": [
     605.91,
     76.23
    ],
    "yaw": -93.2,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "sacks",
@@ -97380,15 +97542,15 @@
    "yaw": -150.3
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_rick",
    "at": [
     85.8,
     82.18
    ],
    "yaw": -234.2,
-   "w": 2.8,
    "r": 1.2,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "town_fence",
@@ -97520,24 +97682,26 @@
    "h": 1.2
   },
   {
-   "m": "sacks",
+   "m": "lw_f_jars",
    "at": [
     95.64,
     85.33
    ],
    "yaw": -320.8,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
-   "m": "sacks",
+   "m": "lw_f_burst",
    "at": [
     95.93,
     86.64
    ],
    "yaw": -250.8,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "ash_brazier",
@@ -97648,15 +97812,15 @@
    "h": 0.5
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_bales",
    "at": [
     -10.59,
     92.66
    ],
    "yaw": -103.5,
-   "w": 2.8,
    "r": 1.2,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "fn_wattle",
@@ -97813,14 +97977,15 @@
    "yaw": -172.0
   },
   {
-   "m": "sacks",
+   "m": "lw_f_jars",
    "at": [
     674.93,
     95.17
    ],
    "yaw": -192.0,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "conduit_frag",
@@ -97945,24 +98110,26 @@
    "h": 1.2
   },
   {
-   "m": "sacks",
+   "m": "lw_f_creel",
    "at": [
     721.53,
     100.05
    ],
    "yaw": -225.9,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
-   "m": "sacks",
+   "m": "lw_f_burst",
    "at": [
     722.81,
     99.64
    ],
    "yaw": -155.9,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "boulder_big",
@@ -97996,12 +98163,13 @@
    "h": 1.2
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     205.75,
     109.95
    ],
-   "yaw": -141.1
+   "yaw": -141.1,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -98061,14 +98229,15 @@
    "h": 0.9
   },
   {
-   "m": "sacks",
+   "m": "lw_f_burst",
    "at": [
     489.59,
     107.68
    ],
    "yaw": -112.4,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "ash_brazier",
@@ -98119,12 +98288,13 @@
    "yaw": -328.3
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     737.75,
     110.98
    ],
-   "yaw": -328.3
+   "yaw": -328.3,
+   "mix": "garden_rows"
   },
   {
    "m": "town_fence",
@@ -98155,14 +98325,15 @@
    "h": 0.8
   },
   {
-   "m": "sacks",
+   "m": "lw_f_burst",
    "at": [
     -10.44,
     116.75
    ],
    "yaw": -219.2,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "grave_mound",
@@ -98195,26 +98366,26 @@
    "h": 0.5
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_slump",
    "at": [
     611.19,
     113.74
    ],
    "yaw": -324.2,
-   "w": 2.8,
    "r": 1.2,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_rick",
    "at": [
     613.89,
     113.03
    ],
    "yaw": -254.2,
-   "w": 2.2,
    "r": 1.0,
-   "h": 1.6
+   "h": 1.6,
+   "mix": "hay_rot"
   },
   {
    "m": "st_sorter",
@@ -98227,24 +98398,26 @@
    "h": 1.2
   },
   {
-   "m": "sacks",
+   "m": "lw_f_jars",
    "at": [
     668.22,
     111.94
    ],
    "yaw": -234.7,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
-   "m": "sacks",
+   "m": "lw_f_creel",
    "at": [
     669.54,
     111.73
    ],
    "yaw": -164.7,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "tr_copse",
@@ -98266,14 +98439,15 @@
    "yaw": -176.2
   },
   {
-   "m": "sacks",
+   "m": "lw_f_creel",
    "at": [
     4.45,
     120.07
    ],
    "yaw": -196.2,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "conduit_frag",
@@ -98472,46 +98646,48 @@
    "h": 1.2
   },
   {
-   "m": "sacks",
+   "m": "lw_f_creel",
    "at": [
     612.13,
     127.82
    ],
    "yaw": -276.5,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
-   "m": "sacks",
+   "m": "lw_f_jars",
    "at": [
     613.25,
     128.55
    ],
    "yaw": -206.5,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_slump",
    "at": [
     18.23,
     136.73
    ],
    "yaw": -233.8,
-   "w": 2.8,
    "r": 1.2,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_rick",
    "at": [
     17.5,
     134.04
    ],
    "yaw": -163.8,
-   "w": 2.2,
    "r": 1.0,
-   "h": 1.6
+   "h": 1.6,
+   "mix": "hay_rot"
   },
   {
    "m": "traveler_pack",
@@ -98553,14 +98729,15 @@
    "yaw": -320.6
   },
   {
-   "m": "sacks",
+   "m": "lw_f_creel",
    "at": [
     283.26,
     138.34
    ],
    "yaw": -340.6,
    "r": 0.6,
-   "h": 0.8
+   "h": 0.8,
+   "mix": "sacks"
   },
   {
    "m": "boulder_big",
@@ -98718,20 +98895,22 @@
    "h": 1.2
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_furrow",
    "at": [
     660.25,
     143.3
    ],
-   "yaw": -329.1
+   "yaw": -329.1,
+   "mix": "garden_rows"
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     661.48,
     145.36
    ],
-   "yaw": -329.1
+   "yaw": -329.1,
+   "mix": "garden_rows"
   },
   {
    "m": "fn_wattle",
@@ -98898,12 +99077,13 @@
    "h": 1.0
   },
   {
-   "m": "garden_rows",
+   "m": "lw_f_vines",
    "at": [
     701.54,
     157.52
    ],
-   "yaw": -195.9
+   "yaw": -195.9,
+   "mix": "garden_rows"
   },
   {
    "m": "garden_rows",
@@ -98990,15 +99170,15 @@
    "yaw": -80.7
   },
   {
-   "m": "hay_rot",
+   "m": "lw_f_bales",
    "at": [
     602.03,
     162.11
    ],
    "yaw": -192.8,
-   "w": 2.8,
    "r": 1.2,
-   "h": 1.8
+   "h": 1.8,
+   "mix": "hay_rot"
   },
   {
    "m": "fn_bare",

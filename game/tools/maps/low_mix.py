@@ -52,12 +52,52 @@ PLAN['cog_'][0][3]['j_cold'] = None                                      # 얼�
 WIDTH = {'lw_a': .95, 'lw_b': 1.0}                                        # 궤짝(0.9m)과 바탕 크기가 달라 너비를 새로 적는 것
 
 
+# 들판의 건초·자루·이랑(g1.3.761): 구역 이름이 말하는 사정에 맞춰 나눈다. 구역에 없는 갈래(지하 도시의 건초, 소금 못의 곡식 자루)는 원래 것(o)을 아예 쓰지 않는다
+HAY = dict(o='hay_rot', s='lw_f_slump', l='lw_f_bales', r='lw_f_rick', n='lw_f_burnt', j='lw_f_jars', g='lw_f_creel', u='lw_f_burst', c='lw_g_compost', k='lw_g_racks', b='lw_g_beams', d='lw_g_silt', w='lw_b_wickbox', q='nm_w_bedding')
+SACK = dict(o='sacks', u='lw_f_burst', g='lw_f_creel', j='lw_f_jars', k='lw_f_saltcake')
+ROWS = dict(o='garden_rows', f='lw_f_furrow', v='lw_f_vines')
+FARM = [
+    (HAY, {'ash_': 'oslrs', 'glim_': 'bd', 'wood_': 'lqgr', 'chain_': 'jgul', 'hama_': 'glqj'},
+     dict(l_barn='nosnl', s_burn='nnsn', w_burn='nns', l_low='rsrs', g_fold='lorls', m_past='lorl', g_salt='rg', w_north='orls', m_farm='sosr', n_field='rosls', g_field='slosr', g_mush='ckc')),
+    (SACK, {'ash_': 'ougj', 'wood_': 'ogj', 'chain_': 'oujg', 'glim_': 'jog', 'hama_': 'ogj'},
+     dict(g_salt='kkgk', h_queue='gogj', m_gate='gogju', l_barn='uoju', s_burn='uju', l_low='jguj', m_farm='jouj', n_field='ugoj', g_field='jugo')),
+    (ROWS, {'ash_': 'ofv', 'under_': 'fvo'}, dict(w_ham='ofovo', z13='o', z11='oov', m_light='of', l_barn='fof', s_burn='ff', w_burn='ff', l_low='vf')),
+]
+CITY = {'lw_g_beams': 2.4, 'lw_g_silt': 2.4}                               # 건초 자리에 맞춰 줄인 너비
+MARKED = ('group', 'after', 'until', 'fire', 'y', 'fill', 'sight', 'sunk', 'glow', 'blaze')
+
+
+def farm(m, zones):
+    n = 0
+    for kinds, base, own in FARM:
+        usual = next((v for k, v in base.items() if m['id'].startswith(k)), None)
+        if not usual:
+            continue
+        turn = collections.Counter()
+        for p in sorted((p for p in m['props'] if (p.get('mix') or p['m']) == kinds['o'] and not any(k in p for k in MARKED)), key=lambda p: (round(p['at'][0] / 9), p['at'][1], p['at'][0])):
+            at = Point(p['at'][:2])
+            zone = next((z for z, q in zones if q.contains(at)), '')
+            mix = own.get(zone, usual)
+            k = kinds[mix[(turn[zone] + turn[zone] // len(mix)) % len(mix)]]
+            turn[zone] += 1
+            if k == kinds['o'] or k == p['m']:
+                continue
+            p['m'], p['mix'] = k, kinds['o']                               # mix = 갈음하기 전 이름. 다시 돌려도 같은 자리를 찾는다
+            p.pop('w', None)
+            if k in CITY:
+                p['w'] = CITY[k]
+            n += 1
+    if n:
+        print('  들판 살림 %s: %d개를 구역 사정에 맞춰 바꿈' % (m['id'], n))
+
+
 def put(m):
+    import scenery
+    areas = {a['id']: scenery.shape(a) for a in m['areas']}
+    farm(m, [(z['id'], unary_union([areas[i] for i in z.get('areas', []) if i in areas]).buffer(3)) for z in m['zones']])
     plan = next((v for k, v in PLAN.items() if m['id'].startswith(k)), None)
     if not plan:
         return
-    import scenery
-    areas = {a['id']: scenery.shape(a) for a in m['areas']}
     zones = [(z['id'], unary_union([areas[i] for i in z.get('areas', []) if i in areas]).buffer(3)) for z in m['zones']]
     n = 0
     for olds, kinds, base, own in plan:
@@ -65,7 +105,7 @@ def put(m):
         mine = set(olds) | {v for v in kinds.values() if v not in ('crate', 'barrel') or v in olds} | (set(I.values()) if frost else set())
         turn = collections.Counter()
         # 앞에서부터 차례로 돌리면 줄이 보이므로 자리(x+y)로 줄 세운 뒤 구역마다 섞기의 차례를 따라간다
-        for p in sorted((p for p in m['props'] if p['m'] in mine and not any(k in p for k in ('group', 'after', 'until', 'fire', 'y'))), key=lambda p: (round(p['at'][0] / 9), p['at'][1], p['at'][0])):
+        for p in sorted((p for p in m['props'] if p['m'] in mine and not any(k in p for k in ('group', 'after', 'until', 'fire', 'y', 'fill', 'rim'))), key=lambda p: (round(p['at'][0] / 9), p['at'][1], p['at'][0])):
             at = Point(p['at'][:2])
             zone = next((z for z, q in zones if q.contains(at)), '')
             mix, table = own.get(zone, base), kinds
@@ -86,7 +126,7 @@ def put(m):
 
 def main():
     for i in sys.argv[1:] or sorted(os.path.basename(p)[:-5] for p in glob.glob(os.path.join(OUT, '*.json'))):
-        if not any(i.startswith(k) for k in PLAN):
+        if not any(i.startswith(k) for k in (*PLAN, 'ash_', 'wood_', 'under_')):
             continue
         path = os.path.join(OUT, i + '.json')
         with open(path, encoding='utf-8') as f:
