@@ -52758,7 +52758,7 @@
     3925.4,
     1423.2
    ],
-   "body": "npc_elder",
+   "body": "npc_m4",
    "anim": "idle",
    "face": -141.5,
    "h": 1.8,
@@ -52771,7 +52771,8 @@
    "name": "늙은 순례자",
    "after": "m06_out&!m06_key",
    "talk": "elder_out",
-   "wild": 1
+   "wild": 1,
+   "gait": "old"
   },
   {
    "m": "npc",

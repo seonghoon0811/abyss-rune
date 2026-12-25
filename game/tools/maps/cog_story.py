@@ -38,7 +38,7 @@ def camp(m):
     for after, until in (('q_m10c', 'm12b_boss'), ('q_m13', None)):
         d = _person(s, 'npc_f3', 'idle', basa, (256, 304), block=False, name='바사', tint=BASA, routine=['look_around', 'fold_arms'], after=after, talk='basa', **({'until': until} if until else {})); _wild(d)
     for after, until in (('q_m10c', 'm12b_boss'), ('q_m12b', None)):
-        d = _person(s, 'npc_elder', 'l_sg_idle', (245.0, 299.6), basa, block=False, name='늙은 발굴꾼', tint=OLD, after=after, talk='digger', **({'until': until} if until else {})); _wild(d)
+        d = _person(s, 'npc_m4', 'l_sg_idle', (245.0, 299.6), basa, block=False, gait='old', name='늙은 발굴꾼', tint=OLD, after=after, talk='digger', **({'until': until} if until else {})); _wild(d)
     # 쇠모자를 돌려주는 밥때: 바사는 불가에 있다
     s.put('crate', (244.2, 306.4), 30, force=True, after='m13_will')
     d = _person(s, 'npc_f3', 'idle', (245.0, 307.6), fire, block=False, name='바사', tint=BASA, after='m13_will&!q_m13', talk='basa_box'); _wild(d)
@@ -81,8 +81,8 @@ def gate(m):
         at = (c[0] + x, c[1] + y)
         s.put('fy_board', at, 45, .6, 1.4, force=True)
         s.markers.append(dict(id='s16_p%d' % n, type='interact', what='bell', at=[at[0] + 1.2, at[1] + 1.2], yaw=45, name='%s 명령판' % ('첫째', '둘째', '셋째')[n - 1], flag='s16_p%d' % n, after='s16_plate', block=0, wide=.9, verb='명령 새기기', look='none', vigil='carve_%d' % n, sound='world/rune_window'))
-    d = _person(s, 'npc_child_m', 'l_sg_cold', (c[0] + .5, c[1] + .5), (c[0] + 5, c[1] + 5), block=False, name='어린 발굴꾼', tint=WORN[2], after='s16_ask&!s16_p3', talk='digger_boy'); _wild(d); d['y'] = 3.4   # 쥐려다 멎은 손 위에 올라앉아 있다
-    d = _person(s, 'npc_child_m', 'idle', (c[0] + 4.4, c[1] + 4.8), (c[0] + 9, c[1] + 9), block=False, name='어린 발굴꾼', tint=WORN[2], after='s16_p3&!later:q_s16', talk='digger_boy_low'); _wild(d)
+    d = _person(s, 'npc_m', 'l_sg_cold', (c[0] + .5, c[1] + .5), (c[0] + 5, c[1] + 5), block=False, name='어린 발굴꾼', tint=WORN[2], size=.95, after='s16_ask&!s16_p3', talk='digger_boy'); _wild(d); d['y'] = 3.4   # 쥐려다 멎은 손 위에 올라앉아 있다
+    d = _person(s, 'npc_m', 'idle', (c[0] + 4.4, c[1] + 4.8), (c[0] + 9, c[1] + 9), block=False, name='어린 발굴꾼', tint=WORN[2], size=.95, after='s16_p3&!later:q_s16', talk='digger_boy_low'); _wild(d)
 
 
 def lift(m):
@@ -91,7 +91,7 @@ def lift(m):
     s.markers.append(dict(id='cog_lift', type='interact', what='remains', text='감개가 천천히 돌기 시작했다. 판이 흔들리고 위쪽 어둠에서 사슬이 내려온다', at=[305.4, 888.6], yaw=45, name='승강 장치 손잡이', flag='cog_lift', after='q_m11', need='m12b_open', say='손잡이가 꿈쩍도 안 한다. 용광로의 힘과 저수조의 물이 다 있어야 돈다', block=0, wide=1.0, verb='손잡이 당기기', look='none', sound='world/rune_window'))
     s.put('cg_plate', (292.0, 892.0), 0, force=True, after='cog_lift', glow=[2.4, 4.0, 30.0, 'rune'])
     d = _person(s, 'npc_f3', 'idle', (300.6, 903.0), (293, 893), block=False, name='바사', tint=BASA, routine=['look_around'], after='m12b_boss&!m13_will', talk='basa_lift'); _wild(d)
-    d = _person(s, 'npc_elder', 'tired', (303.4, 900.8), (293, 893), block=False, name='늙은 발굴꾼', tint=OLD, after='m12b_boss&!q_m12b', talk='digger_lift'); _wild(d)
+    d = _person(s, 'npc_m4', 'tired', (303.4, 900.8), (293, 893), block=False, gait='old', name='늙은 발굴꾼', tint=OLD, after='m12b_boss&!q_m12b', talk='digger_lift'); _wild(d)
     for i, (x, y) in enumerate(((290.0, 905.0), (287.6, 902.4), (294.0, 908.0), (308.4, 898.4))):
         d = _person(s, BODY[(i * 7 + 1) % 10], ('l_sg_rest', 'l_sg_gloom', 'l_sg_cold')[i % 3], (x, y), (293, 893), block=False, name='다리를 다친 발굴꾼', tint=WORN[(i + 2) % 6], phase=round(i * .5, 2), after='cog_lift'); _wild(d)
         s.put('traveler_pack', (x - .9, y + .8), 50 * i, force=True, after='cog_lift')

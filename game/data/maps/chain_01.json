@@ -36551,7 +36551,7 @@
     1258,
     1183
    ],
-   "body": "npc_elder",
+   "body": "npc_m4",
    "anim": "tired",
    "face": 53.1,
    "r": 0.4,
@@ -36579,7 +36579,7 @@
     1259.6,
     1176.2
    ],
-   "body": "npc_elder",
+   "body": "npc_m4",
    "anim": "kneel_fix",
    "face": 83.5,
    "r": 0.4,
@@ -36600,7 +36600,7 @@
     1259.6,
     1176.6
    ],
-   "body": "npc_elder",
+   "body": "npc_m4",
    "anim": "tired",
    "face": 83.2,
    "r": 0.4,
@@ -36645,7 +36645,7 @@
     1259.6,
     1176.6
    ],
-   "body": "npc_elder",
+   "body": "npc_m4",
    "anim": "tired",
    "face": 83.2,
    "r": 0.4,
@@ -36732,7 +36732,7 @@
     1239.4,
     1323.8
    ],
-   "body": "npc_elder",
+   "body": "npc_m4",
    "anim": "idle",
    "face": 144.9,
    "r": 0.4,
@@ -37191,7 +37191,7 @@
     1259.6,
     1176.6
    ],
-   "body": "npc_elder",
+   "body": "npc_m4",
    "anim": "kneel_fix",
    "face": -103.0,
    "r": 0.4,

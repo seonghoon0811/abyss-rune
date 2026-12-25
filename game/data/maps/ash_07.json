@@ -87452,7 +87452,7 @@
     1138.6,
     615.6
    ],
-   "body": "npc_elder",
+   "body": "npc_m4",
    "anim": "l_sg_rest",
    "face": 32.5,
    "h": 1.8,
@@ -87465,7 +87465,8 @@
    "name": "모단",
    "after": "c01_ask",
    "talk": "modan",
-   "wild": 1
+   "wild": 1,
+   "gait": "old"
   },
   {
    "m": "npc",

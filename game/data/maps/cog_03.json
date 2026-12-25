@@ -35805,7 +35805,7 @@
     1556.5,
     214.5
    ],
-   "body": "npc_child_m",
+   "body": "npc_m",
    "anim": "l_sg_cold",
    "face": 45.0,
    "h": 1.8,
@@ -35819,7 +35819,8 @@
    "after": "s16_ask&!s16_p3",
    "talk": "digger_boy",
    "wild": 1,
-   "y": 3.4
+   "y": 3.4,
+   "size": 0.95
   },
   {
    "m": "npc",
@@ -35827,7 +35828,7 @@
     1560.4,
     218.8
    ],
-   "body": "npc_child_m",
+   "body": "npc_m",
    "anim": "idle",
    "face": 42.4,
    "h": 1.8,
@@ -35840,7 +35841,8 @@
    "name": "어린 발굴꾼",
    "after": "s16_p3&!later:q_s16",
    "talk": "digger_boy_low",
-   "wild": 1
+   "wild": 1,
+   "size": 0.95
   }
  ],
  "rivers": [],

@@ -31202,7 +31202,7 @@
     245.0,
     299.6
    ],
-   "body": "npc_elder",
+   "body": "npc_m4",
    "anim": "l_sg_idle",
    "face": -29.5,
    "h": 1.8,
@@ -31216,7 +31216,8 @@
    "after": "q_m10c",
    "until": "m12b_boss",
    "talk": "digger",
-   "wild": 1
+   "wild": 1,
+   "gait": "old"
   },
   {
    "m": "npc",
@@ -31224,7 +31225,7 @@
     245.0,
     299.6
    ],
-   "body": "npc_elder",
+   "body": "npc_m4",
    "anim": "l_sg_idle",
    "face": -29.5,
    "h": 1.8,
@@ -31237,7 +31238,8 @@
    "name": "늙은 발굴꾼",
    "after": "q_m12b",
    "talk": "digger",
-   "wild": 1
+   "wild": 1,
+   "gait": "old"
   },
   {
    "m": "crate",
