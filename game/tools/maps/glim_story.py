@@ -29,10 +29,11 @@ def _boss(id, stand_in):
 
 
 def _named(s, id, at, name, faction, need, mobs, **kw):
+    need = '%s&!%s' % (need, id)     # 쓰러뜨린 뒤에는 다시 서지 않는다
     if isinstance(mobs, str):
         s.markers.append(dict(id=id, type='reward', reward='boss', at=[float(at[0]), float(at[1])], name=name, need=need, flag=id, **kw))
         return
-    s.markers.append(dict(id=id, type='reward', reward='named', at=[float(at[0]), float(at[1])], name=name, faction=faction, need='%s&!%s' % (need, id), flag=id, mobs=mobs, **kw))
+    s.markers.append(dict(id=id, type='reward', reward='named', at=[float(at[0]), float(at[1])], name=name, faction=faction, need=need, flag=id, mobs=mobs, **kw))
 
 
 def alley(m):

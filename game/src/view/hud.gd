@@ -980,10 +980,10 @@ func _fade_zone_banner() -> void:
 ## 지역 이름(0)은 줄에 하나만 — 더 새 지역이 오면 앞 것을 버린다(지나간 곳 이름이 늦게 뜨지 않게).
 func show_banner(text: String, priority: int = 0) -> void:
 	if _banner_t > 0.35:
+		if priority == 0:   # 경계를 넘었다 돌아오면 기다리던 옆 구역 이름은 버린다(g1.3.738: 왕의 다리에 서 있는데 「잿불 야영지」가 떴다)
+			_banner_queue = _banner_queue.filter(func(q: Array) -> bool: return int(q[1]) != 0)
 		if text == _banner.text:
 			return
-		if priority == 0:
-			_banner_queue = _banner_queue.filter(func(q: Array) -> bool: return int(q[1]) != 0)
 		var at := _banner_queue.size()
 		for i in _banner_queue.size():
 			if int(_banner_queue[i][1]) < priority:
