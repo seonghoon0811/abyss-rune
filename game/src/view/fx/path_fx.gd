@@ -221,10 +221,10 @@ func _fissure(at: Vector3, r: float, c: Color, life: float, power: float, delay:
 
 
 ## 두 자리를 잇는 금(대검 마지막 타·불의 길): 곧은 빛줄 대신 꺾이며 갈라진 땅.
-func split(from: Vector3, to: Vector3, width: float) -> void:
+func split(from: Vector3, to: Vector3, width: float, hot := true) -> void:
 	var d := to - from
 	d.y = 0.0
-	crack(from, d.normalized(), d.length() / 0.72, width * 0.16, 0.9)
+	crack(from, d.normalized(), d.length() / 0.72, width * 0.16, 0.9, Color(1.0, 0.42, 0.1) if hot else GroundImpact.COLD_CRACK)
 
 
 func _ring(at: Vector3, r: float, from: float, ang: float, wob := 0.12) -> PackedVector3Array:

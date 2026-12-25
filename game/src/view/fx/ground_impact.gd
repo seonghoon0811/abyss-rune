@@ -56,6 +56,7 @@ const RING_T := 0.26          ## 충격파 일렁임이 다 퍼지는 시간
 const DISTORT_ON := false
 
 var quality := 1
+const COLD_CRACK := Color(0.075, 0.055, 0.042)   ## 달아오르지 않은 틈 속
 var fissure := Callable()   ## 쪼개진 땅(PathFx._fissure). 구운 틈 그림은 한 점에서 뻗는 주황 거미줄로 보여, 이것이 있으면 그림 대신 진짜 틈을 낸다
 var _decal_ok := false        ## Forward+·Mobile = Decal, 웹(Compatibility) = 빛 받는 판
 var _rng := RandomNumberGenerator.new()
@@ -72,6 +73,7 @@ var _slab_mat: Array[ShaderMaterial] = []
 var _age := PackedFloat32Array()
 var _radius := PackedFloat32Array()
 var _scale := PackedFloat32Array()
+var _hot := PackedFloat32Array()     ## 1 = 틈이 달아오른다, 0 = 그냥 깨진 땅
 var _next := 0
 var _rnext := 0
 var _cnext := 0
@@ -129,6 +131,8 @@ func _ready() -> void:
 	_age.resize(N_SLOT + N_RIP + N_SCUFF)
 	_radius.resize(N_SLOT + N_RIP + N_SCUFF)
 	_scale.resize(N_SLOT + N_RIP + N_SCUFF)
+	_hot.resize(N_SLOT + N_RIP + N_SCUFF)
+	_hot.fill(1.0)
 	_slab_delay.resize(_slabs.size())
 	_age.fill(-1.0)
 	# 흙먼지 묶음
@@ -277,7 +281,8 @@ func clear_all() -> void:
 
 
 ## 내려찍음. at = 땅 위 자리, dir = 바라보는 방향, radius = 판정 반지름(m).
-func slam(at: Vector3, dir: Vector2, radius: float) -> void:
+## hot = false면 틈이 달아오르지 않는다: 무거운 것으로 찍은 적의 자리(g1.3.833 — 주인공의 잿불 틈을 그대로 써서 화살 꽂힌 자리까지 용암처럼 보였다).
+func slam(at: Vector3, dir: Vector2, radius: float, hot := true) -> void:
 	var i := _next
 	_next = (_next + 1) % N_SLOT
 	for j in N_SLOT:   # 같은 자리를 거듭 치면 앞 자국은 곧 스러진다(겹치면 허연 원판이 됨)
@@ -285,6 +290,7 @@ func slam(at: Vector3, dir: Vector2, radius: float) -> void:
 			_age[j] = maxf(_age[j], HOLD + GONE * 0.7)
 	var k := radius / 3.6                   # 그림은 R 3.6m 기준으로 구웠다
 	_age[i] = 0.0
+	_hot[i] = 1.0 if hot else 0.0
 	_radius[i] = radius
 	_scale[i] = k
 	var yaw := _rng.randf() * TAU            # 매번 다른 틈 모양처럼 보이게 돌림
@@ -302,12 +308,12 @@ func slam(at: Vector3, dir: Vector2, radius: float) -> void:
 	hm.position = Vector3(at.x, 0.12, at.z)   # 돌길 위로(낮으면 포장 돌에 가려 틈 빛이 안 보였다 — g1.3.56 첫 캡처)
 	hm.rotation = surf.rotation
 	hm.scale = Vector3(k, 1.0, k)
-	hm.visible = true
+	hm.visible = hot
 	var hmat := hm.material_override as ShaderMaterial
 	hmat.set_shader_parameter(&"age", 0.0)
 	hmat.set_shader_parameter(&"fade", 1.0)
 	if quality > 0 and fissure.is_valid():
-		fissure.call(at, radius * 0.95, Color(1.0, 0.42, 0.1), 3.6, 1.0, 0.0)
+		fissure.call(at, radius * 0.95, Color(1.0, 0.42, 0.1) if hot else COLD_CRACK, 3.6, 1.0, 0.0)
 		surf.visible = false
 		hm.visible = false
 	var rm := _ring[i]
@@ -319,9 +325,9 @@ func slam(at: Vector3, dir: Vector2, radius: float) -> void:
 	l.position = at + Vector3(0, 0.35, 0)   # 틈 가까이 낮게 — 높으면 가운데 선 주인공을 하얗게 비춤
 	l.omni_range = radius * 2.0
 	l.light_energy = 0.0
-	l.visible = quality > 0
+	l.visible = quality > 0 and hot
 	_place_slabs(i, at, radius)
-	_slab_mat[i].set_shader_parameter(&"heat", 1.0)
+	_slab_mat[i].set_shader_parameter(&"heat", _hot[i])
 	_emit_smoke(at, radius)
 
 
@@ -453,7 +459,7 @@ func tick(dt: float) -> void:
 			if a > 4.0:
 				l.visible = false
 		# 돌판
-		_slab_mat[i].set_shader_parameter(&"heat", clampf(1.0 - a / 2.4, 0.0, 1.0))
+		_slab_mat[i].set_shader_parameter(&"heat", clampf(1.0 - a / 2.4, 0.0, 1.0) * _hot[i])
 		for j in N_SLAB:
 			var s := _slabs[i * N_SLAB + j]
 			if not s.visible:

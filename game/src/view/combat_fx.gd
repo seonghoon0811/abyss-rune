@@ -228,13 +228,13 @@ func shock(at: Vector3, radius: float, life := 0.4, color := Color(1.0, 0.62, 0.
 
 
 ## 땅을 가르는 빛 줄(대지 가르기): from → to를 따라 바닥에 붙은 줄 + 잇단 작은 충격 고리.
-func fissure(from: Vector3, to: Vector3, width: float) -> void:
+func fissure(from: Vector3, to: Vector3, width: float, hot := true) -> void:
 	var d := to - from
 	var len := Vector2(d.x, d.z).length()
 	if len < 0.3:
 		return
 	if split.is_valid():
-		split.call(from, to, width)
+		split.call(from, to, width, hot)
 		return
 	var i := _take("streak", POOL_STREAK)
 	var mi := _streak[i]
@@ -242,14 +242,14 @@ func fissure(from: Vector3, to: Vector3, width: float) -> void:
 	mi.rotation = Vector3(-PI * 0.5, -atan2(d.z, d.x), 0)
 	mi.scale = Vector3(len + 0.6, width * 0.32, 1.0)
 	mi.visible = true
-	(mi.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.52, 0.18, 0.0)
+	(mi.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.52, 0.18, 0.0) if hot else Color(0.42, 0.34, 0.27, 0.0)
 	_streak_t[i] = 0.0
 	_streak_life[i] = 0.6
 	_streak_glow[i] = 1.0
 	var n := clampi(int(len / 1.6), 2, 6)
 	for k in n:
 		var f := (float(k) + 0.5) / float(n)
-		shock(from + d * f, width * 0.55 + 0.25 * f, 0.36, Color(1.0, 0.56, 0.24), f * 0.09)
+		shock(from + d * f, width * 0.55 + 0.25 * f, 0.36, Color(1.0, 0.56, 0.24) if hot else Color(0.5, 0.42, 0.34), f * 0.09)
 
 
 ## 타격 불꽃: at = 맞은 자리(가슴 높이), dir = 베는 방향(불꽃이 튀는 쪽), big = 치명타·마지막 타.

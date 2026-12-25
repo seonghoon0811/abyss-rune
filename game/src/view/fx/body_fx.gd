@@ -41,6 +41,7 @@ const LOOK := {
 }
 const PLAIN := {"col": Color(0.86, 0.84, 0.78), "core": ["", 0.0, 1.2], "limbs": ARMS}
 ## 힘을 모아 쏟는 연출 이름(나머지는 몸으로 치는 것 → 모으기 없이 자국만)
+const FIERY := ["morc", "ember_eater", "gatebearer"]
 const LAMP := Color(1.0, 0.72, 0.40)   ## 등불이 비추는 빛(lamp_beam: 난간의 파수 이레)
 const POWER := ["rune_beam", "lamp_beam", "rune_burst", "rune_ring", "rune_cross", "crystal", "shard", "prison", "shatter", "void", "void_burst",
 	"tendril", "gaze", "brood", "soul", "bell", "grave", "roar", "blast"]
@@ -92,6 +93,11 @@ func setup(views: Dictionary) -> void:
 
 static func look(e: Enemy) -> Dictionary:
 	return LOOK.get(e.kind, PLAIN) if e.rank == "boss" or e.tier == "mid" else PLAIN
+
+
+## 몸에 불을 품은 보스인가(내려찍은 틈이 달아오른다).
+static func burns(v: EnemyView) -> bool:
+	return v != null and v.enemy != null and v.enemy.kind in FIERY and (v.enemy.rank == "boss" or v.enemy.tier == "mid")
 
 
 ## 몸의 힘이 나오는 자리(세계).

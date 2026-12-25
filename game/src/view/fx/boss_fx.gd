@@ -178,9 +178,13 @@ func strike(o: Dictionary) -> bool:
 				if impact != null:
 					impact.dust(at + fwd.rotated(Vector3.UP, a) * length * 0.82, 2, 0.5, 2.0, 1.2, 0.4, fwd.rotated(Vector3.UP, a + 1.4))
 		"crack":   # 석판이 찍은 자리에서 돌바닥이 갈라져 나간다
-			combat.fissure(at + Vector3(0, 0.05, 0), at + fwd * length + Vector3(0, 0.05, 0), 0.5)
-			_spike_line("rock" if _spike_mesh.has("rock") else "bone", at + fwd * 2.5, fwd, length - 2.5, 0.8, 0.7, 0.03)
-			_dust_line(at + fwd * 2.0, fwd, length - 2.0, 8)
+			var wide := float(o.get("width", 1.6))
+			var rows := clampi(roundi(wide / 2.3), 1, 3)   # 넓은 자리(시엔의 반쪽)는 나란히 여러 줄로 갈라진다
+			for i in rows:
+				var off := fwd.rotated(Vector3.UP, PI * 0.5) * wide * ((float(i) + 0.5) / float(rows) - 0.5)
+				combat.fissure(at + off + Vector3(0, 0.05, 0), at + off + fwd * length + Vector3(0, 0.05, 0), 0.5, false)
+				_spike_line("rock" if _spike_mesh.has("rock") else "bone", at + off + fwd * 2.5, fwd, length - 2.5, 0.8, 0.7, 0.03)
+				_dust_line(at + off + fwd * 2.0, fwd, length - 2.0, 8)
 		# ── 광산 ──
 		"chain":
 			_chain(Vector3(from.x, 1.1, from.y), fwd, length)
@@ -275,7 +279,7 @@ func strike(o: Dictionary) -> bool:
 			_spike_ring("crystal", at, r * 0.8, 10, 1.0, 1.9)
 			_spike_cluster("crystal", at, r * 0.4, 1.6, 2.6)
 			if impact != null:
-				impact.slam(at, d, r)
+				impact.slam(at, d, r, false)
 				impact.dust(at, 10, r * 0.6, 3.0, 1.6, 0.6, Vector3.UP, 0.0)
 		"prison":
 			_spike_ring("crystal", at, r, 18, 1.6, 2.6, float(o.get("linger", 2.0)) + 1.0)
