@@ -246,7 +246,7 @@ func _strike(id: String, e: Dictionary) -> void:
 		"seongkeum":
 			var big := 1.0 if i == 0 else 1.3
 			_slam(at, r, big)
-			rune.volume(RuneFx.Vol.SPREAD if i > 0 else RuneFx.Vol.BURST, at, d, Vector3(r * 0.75, 1.8 * big, r * 0.75), 0.6, 0.75, 0.9)
+			rune.volume(RuneFx.Vol.SPREAD if i > 0 else RuneFx.Vol.BURST, at, d, Vector3(r * 0.75, 1.8 * big, r * 0.75), 0.6, 0.85, 0.5)
 			rune._shake(0.45 if i == 0 else 0.75)
 		"maetdol":
 			sh._dust(at + d, 4, d)
@@ -262,13 +262,13 @@ func _strike(id: String, e: Dictionary) -> void:
 				for k in 5:
 					var o := d.rotated(Vector3.UP, (k - 2) * 0.32)
 					sh._dust(at + o * r * 0.7, 2, o, 1.6)
-				rune.volume(RuneFx.Vol.JET, at + d * r * 0.55, d, Vector3(r * 0.55, 2.4, r * 0.45), 0.5, 0.55, 1.0)
+				rune.volume(RuneFx.Vol.JET, at + d * r * 0.55, d, Vector3(r * 0.55, 2.4, r * 0.4), 0.5, 0.8, 0.45)
 				rune.light(at + d * 3.0 + Vector3(0, 1.5, 0), EMBER, 10.0, r + 3.0, 0.4)
 				rune._shake(0.8)
 		"byeorang":
 			if str(st.get("look", "")) == "giant_axe" or i == 0:
 				_cleave(at + d * 1.6, at + d * (float(st.get("length", 12.0)) + 2.0), 0.95, 0.12, 1.3)
-				rune.volume(RuneFx.Vol.BURST, at + d * 6.0, d, Vector3(4.2, 3.2, 3.0), 0.7, 0.8, 1.0)
+				rune.volume(RuneFx.Vol.BURST, at + d * 6.0, d, Vector3(3.6, 3.4, 2.8), 0.7, 1.0, 0.45)
 				rune.light(at + d * 6.0 + Vector3(0, 2.4, 0), EMBER, 15.0, 16.0, 0.6)
 				rune._shake(1.0)
 			else:        # 줄지어 솟는 봉우리: 뒤로 갈수록 높다
@@ -313,7 +313,7 @@ func _strike(id: String, e: Dictionary) -> void:
 		"supgil":
 			if str(st.get("look", "")) == "overhead_smash":
 				_slam(c, r, 1.4)
-				rune.volume(RuneFx.Vol.BURST, c, d, Vector3(r * 0.8, 3.4, r * 0.8), 0.75, 0.9, 1.0)
+				rune.volume(RuneFx.Vol.BURST, c, d, Vector3(r * 0.8, 3.4, r * 0.8), 0.75, 0.95, 0.6)
 				rune._shake(1.0)
 			else:
 				var w2 := -1.0 if i % 2 == 0 else 1.0   # 오른→왼, 왼→오 번갈아

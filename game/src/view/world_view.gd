@@ -43,6 +43,7 @@ var evo_fx: EvoFx                      ## 기술 변화 셋째 묶음의 모습(
 var axe_fx: AxeFx                      ## 양손도끼 기술의 모습(쪼개지는 땅·솟는 바위·룬 도끼날)
 var turn_fx: GlyphFx                   ## 점등사 기술의 바뀐 모습 열두 갈래
 var twin_fx: TwinFx                    ## 쌍도끼 기술의 모습(어스름 그림자·벌어지는 상처)
+var late_fx: LateFx                    ## 새 무기 마지막 단계가 남기는 것(바위 폭풍·남은 팔·꽃밭…)
 var shield_fx: ShieldFx                ## 검과 방패 기술의 모습(판·성문·성벽)
 var art_fx: ArtFx                      ## 바탕 기술의 모습(화살·봉화·덫·번개살·서리 각인·검풍)
 var bolt_fx: BoltFx
@@ -174,6 +175,9 @@ func setup(w: World) -> void:
 	add_child(twin_fx)
 	twin_fx.setup(world, player_view, shield_fx)
 	class_fx.twin_fx = twin_fx
+	late_fx = LateFx.new()
+	add_child(late_fx)
+	late_fx.setup(world, player_view, axe_fx, twin_fx)
 	turn_fx = GlyphFx.new()
 	add_child(turn_fx)
 	turn_fx.setup(world, player_view, shield_fx, staff_fx)
@@ -263,6 +267,7 @@ func rebuild_player() -> void:
 	shield_fx.player_view = player_view
 	axe_fx.player_view = player_view
 	twin_fx.player_view = player_view
+	late_fx.player_view = player_view
 	turn_fx.player_view = player_view
 	fx.tele.clear_all()
 	law_view.clear_all()
@@ -279,6 +284,7 @@ func rebuild_player() -> void:
 	art_fx.clear_all()
 	bolt_fx.clear_all()
 	twin_fx.clear_all()
+	late_fx.clear_all()
 	turn_fx.clear_all()
 	axe_fx.clear_all()
 	shield_fx.clear_all()
@@ -515,6 +521,7 @@ func rehearse(progress: Callable, foes := true) -> void:
 	art_fx.clear_all()
 	bolt_fx.clear_all()
 	twin_fx.clear_all()
+	late_fx.clear_all()
 	turn_fx.clear_all()
 	axe_fx.clear_all()
 	shield_fx.clear_all()
@@ -590,6 +597,7 @@ func _swap_world(w: World) -> void:
 	shield_fx.world = w
 	axe_fx.world = w
 	twin_fx.world = w
+	late_fx.world = w
 	turn_fx.world = w
 
 
@@ -658,6 +666,7 @@ func apply_graphics() -> void:
 		shield_fx.quality = graphics.fx_quality()
 		axe_fx.quality = graphics.fx_quality()
 		twin_fx.quality = graphics.fx_quality()
+		late_fx.quality = graphics.fx_quality()
 		turn_fx.quality = graphics.fx_quality()
 	_light_check = 0.0
 
@@ -693,7 +702,7 @@ func on_events(list: Array[Dictionary]) -> void:
 			e["form_drawn"] = true
 			e["art_drawn"] = true
 			e["rune_drawn"] = true
-		elif shield_fx.on_event(e) or axe_fx.on_event(e) or twin_fx.on_event(e) or turn_fx.on_event(e):
+		elif late_fx.on_event(e) or shield_fx.on_event(e) or axe_fx.on_event(e) or twin_fx.on_event(e) or turn_fx.on_event(e):
 			e["form_drawn"] = true
 			e["rune_drawn"] = true
 		elif evo_fx.on_event(e):
@@ -753,6 +762,7 @@ func on_events(list: Array[Dictionary]) -> void:
 				art_fx.clear_all()
 				bolt_fx.clear_all()
 				twin_fx.clear_all()
+				late_fx.clear_all()
 				turn_fx.clear_all()
 				axe_fx.clear_all()
 				shield_fx.clear_all()
@@ -1385,6 +1395,7 @@ func render(alpha: float) -> void:
 	bolt_fx.render(_dt)
 	axe_fx.render(_dt)
 	twin_fx.render(_dt)
+	late_fx.render(_dt)
 	turn_fx.render(_dt)
 	shield_fx.render(_dt)
 	HitchLog.add(&"이펙트", te)
