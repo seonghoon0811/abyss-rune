@@ -8,6 +8,7 @@
 import math
 
 from deep_maps import PILES
+from grow import DARK_HOUSES, LIT_HOUSES
 from minster_maps import Minster, q
 
 PILES.update({
@@ -26,13 +27,15 @@ class Ember(Minster):
     LOOK = 'ember'
 
     def door_lit(self, x, y, r=8.0):                                   # 불 켜진 집: 그 앞이 안전한 빛
-        self.solid2('em_house', x, y, 4.8, 1.2, 0, 5.0)
+        self.solid2(LIT_HOUSES[self.n_light % 3], x, y, 4.8, 1.2, 0, 5.0)
         self.light_at(x + .9, y + 3.0, r)
 
     def light_at(self, x, y, r=8.0):
         self.M.append(dict(id='light_%d' % self.n_light, type='light', at=self.m(x, y), r=r)); self.n_light += 1; self.pool(x, y - .6, 4.6, .9)
 
-    def dark(self, x, y): self.solid2('em_nodoor', x, y, 4.8, 1.2, 0, 5.0)
+    def dark(self, x, y):
+        self.n_dark = getattr(self, 'n_dark', -1) + 1
+        self.solid2(DARK_HOUSES[(self.n_dark * 3 + self.n_light) % 7], x, y, 4.8, 1.2, 0, 5.0)
 
 
 class Echo(Minster):

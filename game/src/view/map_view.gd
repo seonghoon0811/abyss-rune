@@ -4736,8 +4736,8 @@ func _prop_light(model: String, pr: Dictionary, at: Vector2, yaw: float) -> void
 		_light(root, Vector3(0, 0.9, 0), Color(1.0, 0.45, 0.2), 0.7, 6.0, true)
 	elif model in ["cg_tent", "tb_king"]:
 		_light(root, Vector3(0.8, 0.8, 0.9), Color(1.0, 0.7, 0.36), 0.7, 6.5, true)   # 바닥에 내려놓은 등 하나
-	elif model in ["em_house", "em_fire"]:
-		_light(root, Vector3(0.95, 2.1, 1.0) if model == "em_house" else Vector3(0, 0.9, 0.3), Color(1.0, 0.68, 0.36), 1.0, 9.0, true)   # 문 위에 켜진 등
+	elif model in ["em_house", "er_lit_a", "er_lit_b", "em_fire"]:
+		_light(root, {"em_house": Vector3(0.95, 2.1, 1.0), "er_lit_a": Vector3(-1.35, 2.1, 1.3), "er_lit_b": Vector3(0.35, 2.2, 1.3)}.get(model, Vector3(0, 0.9, 0.3)), Color(1.0, 0.68, 0.36), 1.0, 9.0, true)   # 문 위에 켜진 등
 	elif model == "em_window":
 		_light(root, Vector3(0, 2.6, 2.4), Color(1.0, 0.74, 0.42), 1.3, 13.0, true)
 	elif model == "em_swallow":

@@ -13,12 +13,13 @@ import random
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import nearest_points, split, unary_union
 
-from scenery import shape
+from scenery import shape, turn
 
 NEAR = 3.2                    # 이보다 가까우면 한 덩어리
 AT_WALL = 4.0                 # 벽에서 이 안이면 벽까지의 거리를 지킨다
 
-#          k: 배율, way: 길 너비 배율, wave: 테두리를 흔드는 폭(m, 0 = 자로 그은 벽), keep: 크기를 바꾸지 않는 방, packs: 무리 수 배율
+#          k: 배율, way: 길 너비 배율, wave: 테두리를 흔드는 폭(m, 0 = 자로 그은 벽), keep: 크기를 바꾸지 않는 방, packs: 무리 수 배율,
+#          isle: 이 넓이마다 돌아 걷는 바위 기둥 하나, lit: 작은 심연의 안전한 빛을 무엇으로 더 세우나
 SIZE = {
     'under_01': dict(k=3.0, way=1.75, wave=2.4, isle=1700.0, keep=(), shafts=46.0),
     'dungeon_01': dict(k=1.35, way=1.2, wave=0, keep=()),
@@ -27,10 +28,16 @@ SIZE = {
     'dungeon_02_f2': dict(k=1.6, way=1.25, wave=0.9, keep=('BOSS',), packs=1.7),
     'dungeon_03': dict(k=1.6, way=1.25, wave=0, keep=(), packs=1.7),
     'dungeon_03_f2': dict(k=1.6, way=1.25, wave=0, keep=('BOSS',), packs=1.7),
-    'rift_01': dict(k=1.6, way=1.25, wave=1.0, keep=(), packs=1.7),
-    'rift_01_f2': dict(k=1.6, way=1.25, wave=1.0, keep=('BOSS',), packs=1.7),
-    'rift_02': dict(k=1.6, way=1.25, wave=0.9, keep=(), packs=1.7),
-    'rift_02_f2': dict(k=1.6, way=1.25, wave=0.9, keep=('BOSS',), packs=1.7),
+    'rift_01': dict(k=2.1, way=1.45, wave=1.0, keep=(), packs=4.4, isle=1900.0, lit='crystal'),
+    'rift_01_f2': dict(k=2.1, way=1.45, wave=1.0, keep=('BOSS',), packs=4.4, isle=1900.0, lit='crystal'),
+    'rift_02': dict(k=2.1, way=1.45, wave=0.9, keep=(), packs=4.6, isle=1900.0, lit='crystal'),
+    'rift_02_f2': dict(k=2.1, way=1.45, wave=0.9, keep=('BOSS',), packs=4.4, isle=1900.0, lit='crystal'),
+    'rift_03': dict(k=1.55, way=1.2, wave=0, keep=(), packs=5.0, lit='house'),
+    'rift_03_f2': dict(k=1.5, way=1.2, wave=0, keep=(), packs=4.0, lit='house'),
+    'rift_03_f3': dict(k=1.5, way=1.2, wave=0, keep=('e16',), packs=5.0, lit='house'),
+    'rift_04': dict(k=1.55, way=1.25, wave=0.8, keep=(), packs=4.6, isle=1900.0, lit='conduit'),
+    'rift_04_f2': dict(k=1.5, way=1.25, wave=0.8, keep=(), packs=4.4, isle=1900.0, lit='conduit'),
+    'rift_04_f3': dict(k=1.55, way=1.25, wave=0.8, keep=('o16',), packs=5.0, isle=1900.0, lit='conduit'),
 }
 
 
@@ -273,6 +280,8 @@ def grow(m, maps):
         _dig(m, S, line1, busy, S['isle'], rng)
     if S.get('shafts'):
         _shafts(m, S['shafts'], busy, rng)
+    if S.get('lit'):
+        _lights(m, S['lit'], set(S['keep']), busy, rng)
     print('  넓힘 %s: 걷는 땅 %d → %d㎡' % (m['id'], old.area, unary_union([shape(a) for a in m['areas']]).area))
 
 
@@ -307,3 +316,85 @@ def _shafts(m, gap, busy, rng):
         m['landmarks'].append(dict(id='shaft_g%d' % n, look='sky_shaft', at=_r2((p.x, p.y)), r=round(rng.uniform(3.0, 3.9), 1), h=32.0, solid=False, name='굴 천장 틈'))
         lit.append(p)
         n += 1
+
+
+LIT_GAP = {'crystal': 27.0, 'house': 40.0, 'conduit': 34.0}      # 어디에 서든 이 안에 안전한 빛이 있다(m). 빛 밖에서 12초면 잠식이 가득 찬다
+HOUSE, PIPE = (4.8, 1.2, 5.0), (5.2, 1.6, 6.0)                       # 가로, 세로, 높이
+LIT_HOUSES = ('er_lit_a', 'em_house', 'er_lit_b')
+DARK_HOUSES = ('er_round', 'er_low', 'er_arch', 'er_tall', 'er_shop', 'er_melt', 'em_nodoor')
+STREET, DOOR = 17.0, 7.2                                             # 집 줄과 줄 사이, 문과 문 사이
+
+
+def _stand(m, model, p, size):
+    """화면을 보고 선 물건과 그 발자국만 한 막힘."""
+    from abbey_maps import Y
+    from build_maps import poly, prop
+    l, w, h = size
+    m['props'].append(prop(model, _r2((p.x, p.y)), Y(0)))
+    pts = [_r2((p.x + dx, p.y + dy)) for dx, dy in (turn(x, y, 0) for x, y in ((-l / 2, -w / 2), (l / 2, -w / 2), (l / 2, w / 2), (-l / 2, w / 2)))]
+    m['blocks'].append(dict(poly(pts, 'prop'), h=h))
+
+
+def _lamp_at(m, kind, p):
+    """안전한 빛 하나: 결정 무더기, 불 켜진 집, 도관 토막. 빛의 가운데를 돌려준다."""
+    from build_maps import prop
+    n = len([k for k in m['markers'] if k['type'] == 'light'])
+    at, r = p, 7.0
+    if kind == 'crystal':
+        m['props'].append(prop('crystal_cluster_a' if n % 2 == 0 else 'crystal_cluster_b', _r2((p.x, p.y)), n * 67 % 360, r=.8, h=1.8, pool=[r, 100.5]))
+    else:
+        dx, dy = turn(0, 3.2, 0)
+        at, r = Point(p.x + dx, p.y + dy), 8.0
+        _stand(m, LIT_HOUSES[n % 3] if kind == 'house' else 'gl_conduits', p, HOUSE if kind == 'house' else PIPE)
+        m['props'].append(dict(m='light_pool', at=_r2((at.x, at.y)), pool=[4.6, .85]))
+    m['markers'].append(dict(id='light_%d' % n, type='light', at=_r2((at.x, at.y)), r=r))
+    return at
+
+
+def _streets(m, room, rng):
+    """잿불 삼킨 균열: 넓은 구역을 집 앞면이 늘어선 골목으로 나눈다. 두세 집마다 샛길이 나고, 줄마다 한두 집만 불이 켜져 있다."""
+    s = math.sqrt(.5)
+    zone = {a for z in m['zones'] for a in z['areas']}
+    for a in [a for a in m['areas'] if a['id'] in zone and a['shape'] == 'poly']:
+        scr = [((x - y) * s, (x + y) * s) for x, y in a['pts']]
+        x0, x1, y0, y1 = min(p[0] for p in scr), max(p[0] for p in scr), min(p[1] for p in scr), max(p[1] for p in scr)
+        rows = max(0, int((y1 - y0 - 14.0) / STREET))
+        for j in range(1, rows + 1):
+            left = []
+            y, x, run, warm = y0 + (y1 - y0) * j / (rows + 1) + rng.uniform(-2, 2), x0 + rng.uniform(6, 15), rng.randint(2, 4), rng.randint(1, 4)
+            while x < x1 - 6.0:
+                p = Point((x + y) * s, (y - x) * s)
+                if room.contains(p):
+                    warm -= 1
+                    if warm == 0:
+                        _lamp_at(m, 'house', p)
+                        warm = rng.randint(5, 8)
+                    else:
+                        left = left or rng.sample(DARK_HOUSES, len(DARK_HOUSES))      # 일곱을 다 쓰고 나서야 되풀이한다
+                        _stand(m, left.pop(), p, HOUSE)
+                run -= 1
+                x += DOOR if run else DOOR + rng.uniform(7.0, 11.0)
+                y += rng.uniform(-.6, .6)
+                run = run or rng.randint(2, 4)
+
+
+def _lights(m, kind, still, busy, rng):
+    """넓어진 균열에 안전한 빛을 더 세운다: 빛에서 가장 먼 자리부터."""
+    walk = unary_union([shape(a) for a in m['areas']]).buffer(.05)
+    calm = unary_union([shape(a) for a in m['areas'] if a['id'] in still] + [Point(k['at']).buffer(24.0) for k in m['markers'] if k.get('reward') == 'boss']
+                       + [Point(k['at']).buffer(7.0) for k in m['markers'] if k['type'] in ('exit', 'reward', 'lamp', 'rest', 'spot')] + [Point(m['spawn']).buffer(9.0)])
+    room = walk.buffer(-6.5 if kind == 'house' else -5.0).difference(unary_union([shape(b) for b in m['blocks']]).buffer(4.5)).difference(busy.buffer(2.5)).difference(calm)
+    first = len([k for k in m['markers'] if k['type'] == 'light'])
+    if kind == 'house':
+        _streets(m, room, rng)
+        room = room.difference(unary_union([shape(b) for b in m['blocks']]).buffer(4.5))
+    lit = [Point(k['at']) for k in m['markers'] if k['type'] in ('light', 'lamp', 'rest')]
+    x0, y0, x1, y1 = walk.bounds
+    spots = [p for p in (Point(x0 + i * 3.0, y0 + j * 3.0) for i in range(int((x1 - x0) / 3)) for j in range(int((y1 - y0) / 3))) if room.contains(p)]
+    while spots:
+        p = max(spots, key=lambda q: min(q.distance(o) for o in lit))
+        if min(p.distance(o) for o in lit) < LIT_GAP[kind]:
+            break
+        lit.append(_lamp_at(m, kind, p))
+        spots = [q for q in spots if q.distance(p) > 5.0]
+    print('  빛 자리 %s: %d곳 더' % (m['id'], len([k for k in m['markers'] if k['type'] == 'light']) - first))
