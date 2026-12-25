@@ -14,6 +14,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from cog_kit import BRASS, DEAD, LAMP, ring  # noqa: E402
 from field_kit import Piece, ROPE, Vector, pole, stone  # noqa: E402
+from mathutils import noise  # noqa: E402
 from glim_kit import chain  # noqa: E402
 from heama_kit import CHALK, CLOTH, GROOVE, IRON, PAPER, WOOD, mass  # noqa: E402
 
@@ -119,13 +120,30 @@ def em_bread():
 
 
 def em_swallow():
-    """불씨 삼킨 자리: 바닥이 배처럼 부풀었고 갈라진 틈으로 삼킨 등불들이 비친다."""
+    """불씨 삼킨 자리: 바닥이 배처럼 부풀어 돌판 일곱 장으로 갈라졌다. 틈이 벌어진 깊은 속에서만 삼킨 등불들이 군데군데 비친다."""
     p, g = Piece(), random.Random(8)
-    p.sheet(lambda u, v: Vector((math.cos(u * TAU) * 2.4 * math.cos(v * 1.5), math.sin(u * TAU) * 2.0 * math.cos(v * 1.5), 1.25 * math.sin(v * 1.5) - .05)), 22, 7, GONE)
-    for k in range(5):
-        a = TAU * k / 5 + .3
-        q = [(math.cos(a + .12 * math.sin(j * 1.7)) * 2.42 * math.cos(t), math.sin(a + .12 * math.sin(j * 1.7)) * 2.02 * math.cos(t), 1.27 * math.sin(t) - .02) for j, t in enumerate((.15, .45, .75, 1.05, 1.3))]
-        p.tube(q, .06, LAMP, n=4, taper=.4)
+    dome = lambda a, t, k: Vector((math.cos(a) * 2.45 * k * math.cos(t), math.sin(a) * 2.05 * k * math.cos(t), 1.3 * k * math.sin(t) - .08))
+    p.sheet(lambda u, v: dome(u * TAU, v * 1.57, .86), 22, 7, "canyon_vein")                                    # 속: 불씨를 삼킨 결
+    cuts = [TAU * (k + g.uniform(-.22, .22)) / 7 for k in range(7)]
+    wob = [[g.uniform(-.13, .13) for _ in range(6)] for _ in range(7)]
+    for k in range(7):                                                                                          # 겉: 저마다 다르게 들린 두꺼운 돌판
+        a0, a1, up = cuts[k], cuts[(k + 1) % 7] + (TAU if k == 6 else 0), g.uniform(.98, 1.06)
+        top = 1.32 if k % 3 else 1.05
+        rows = []
+        for j in range(6):
+            t = top * j / 5
+            lo, hi, slit = a0 + wob[k][j], a1 + wob[(k + 1) % 7][j], (.035 + .05 * (j / 5) ** 2) / max(.3, math.cos(t))
+            rows.append([[p.bm.verts.new(dome(lo + slit + (hi - lo - 2 * slit) * i / 4, t, up * d + .02 * noise.noise(Vector((i, j, k * 3.1))))) for i in range(5)] for d in (1.0, .84)])
+        m = p._m(GONE if k % 2 else ASHY)
+        face = lambda *v: setattr(p.bm.faces.new(v), "material_index", m)
+        for j in range(5):
+            for i in range(4):
+                face(rows[j][0][i], rows[j][0][i + 1], rows[j + 1][0][i + 1], rows[j + 1][0][i]), face(rows[j][1][i], rows[j + 1][1][i], rows[j + 1][1][i + 1], rows[j][1][i + 1])
+            for i in (0, 4):
+                face(rows[j][0][i], rows[j + 1][0][i], rows[j + 1][1][i], rows[j][1][i])
+        for j in (0, 5):
+            for i in range(4):
+                face(rows[j][0][i], rows[j][1][i], rows[j][1][i + 1], rows[j][0][i + 1])
     for i in range(7):
         a, r = g.uniform(0, TAU), g.uniform(2.3, 2.9)
         c = (math.cos(a) * r, math.sin(a) * r * .85, .16)
