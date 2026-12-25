@@ -3,9 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://cv7nii73cqsav"
+path="res://.godot/imported/lw_w_net.glb-d9b61bb12f26e350bc916dbb09cba10c.scn"
 
 [deps]
 
+source_file="res://assets/env/lw_w_net.glb"
+dest_files=["res://.godot/imported/lw_w_net.glb-d9b61bb12f26e350bc916dbb09cba10c.scn"]
 
 [params]
 

@@ -3,9 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://bmn2prijq6bom"
+path="res://.godot/imported/lw_w_yoke.glb-85e1197772410f3783fc8112cea598b0.scn"
 
 [deps]
 
+source_file="res://assets/env/lw_w_yoke.glb"
+dest_files=["res://.godot/imported/lw_w_yoke.glb-85e1197772410f3783fc8112cea598b0.scn"]
 
 [params]
 

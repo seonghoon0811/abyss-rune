@@ -3,9 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://bekmlv4ob2d0h"
+path="res://.godot/imported/lw_w_valve.glb-96b88b7f909cfa8c53914a9751c10e98.scn"
 
 [deps]
 
+source_file="res://assets/env/lw_w_valve.glb"
+dest_files=["res://.godot/imported/lw_w_valve.glb-96b88b7f909cfa8c53914a9751c10e98.scn"]
 
 [params]
 
