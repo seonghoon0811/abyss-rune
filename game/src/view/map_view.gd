@@ -174,7 +174,7 @@ func build_steps(m: MapDef, grid: NavGrid) -> Array[Callable]:
 		var way: Array = pr["carry"] if pr.has("carry") else (pr["water"] as Array).slice(2) if pr.has("water") else []
 		if not way.is_empty():
 			_trod.append(Vector4(float(pr["at"][0]), float(pr["at"][1]), float(way[0]), float(way[1])))
-	return [_build_inside, _build_void, _build_distance, _step_floor, _step_paving, _build_terrain, _build_edges, _build_blocks,
+	return [_build_inside, _build_void, _build_distance, _step_floor, _step_paving, _build_terrain, _build_floods, _build_edges, _build_blocks,
 		_step_halls, _step_roads, _step_props, _step_scatter, _step_marks, _build_dark, _build_glow_mist, _seal_edges, _flush_batches, _build_candles]
 
 
@@ -821,6 +821,10 @@ func _build_terrain() -> void:
 	for rv in map.rivers:
 		if not rv.get("dry", false):   # 마른 틈(사슬 황무지)은 물이 없다
 			_build_water(rv)
+
+
+## 땅을 덮은 것(물·얼음·재…). 높낮이 땅과 따로 짓는다: 던전에는 높낮이 땅이 없어, 거기 묶여 있던 동안 던전의 물이 한 번도 안 보였다(g1.3.653).
+func _build_floods() -> void:
 	for fl in map.floods:
 		_build_flood(fl)
 

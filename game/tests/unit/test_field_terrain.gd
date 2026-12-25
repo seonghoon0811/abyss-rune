@@ -200,3 +200,15 @@ func test_no_forest_in_field() -> void:
 	check(mv.map.walkable_exact(Vector2(-4.6, -35.0)), "북문 길은 그대로 걷는다")
 	check(not mv.map.walkable_exact(Vector2(-9.0, -108.0)), "숲 어귀 관문 너머는 아직 못 간다")
 	mv.free()
+
+
+## 물·얼음은 높낮이 땅과 따로 깔린다(g1.3.653): 던전에서 통째로 빠져 있던 것이 되풀이되지 않게.
+func test_floods_are_laid_in_dungeons() -> void:
+	for id: String in ["aqueduct_01", "cistern_01", "dungeon_01"]:
+		var mv := MapView.new()
+		var steps := mv.build_steps(default_data().map(id), null)
+		check(steps.has(Callable(mv, "_build_floods")), id + ": 짓는 차례에 물·얼음 깔기가 있다")
+		check(not mv.map.floods.is_empty(), id + ": 지도에 고인 것이 적혀 있다")
+		mv._build_floods()
+		check(mv.find_children("*", "MeshInstance3D", true, false).size() > 0, id + ": 물·얼음 판이 놓인다")
+		mv.free()
