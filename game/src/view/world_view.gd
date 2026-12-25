@@ -67,6 +67,7 @@ var ember: EmberView                  ## 잿불을 삼킨 것 싸움의 물건(�
 var gulper: LampEaterView              ## 등불을 삼키는 자 싸움의 물건(큰 등 셋과 게운 등, g1.3.672)
 var plinth: RingKeeperView             ## 기단의 수호자 싸움의 물건(고리 셋·바닥 여섯 칸, g1.3.661)
 var _roe: RoeView = null
+var _wet: WetView = null                ## 마딘이 적신 땅(FoeRules wet)
 var _ice_floor: IceFloorView = null     ## 서리 등이 얼린 고리와 얼음 낚는 자의 구멍(FoeRules, g1.3.695)
 var _case: CaseView = null              ## 문서 지키는 파수장의 문서함(FoeRules case)
 var _doors: DoorsView = null            ## 오슬란을 둘러싼 문 넷(FoeRules doors)
@@ -1098,6 +1099,19 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"rime_set", &"rime_gone", &"foe_slipped", &"hole_open", &"hole_shut", &"hole_bite":
 				if is_instance_valid(_ice_floor):
 					_ice_event(e)
+			&"wet_set", &"wet_gone", &"log_doused":   # 불 끄는 마딘의 젖은 땅
+				if is_instance_valid(_wet):
+					match e["kind"]:
+						&"wet_set":
+							_wet.soak(int(e["n"]), e["pos"], float(e["r"]), float(e["life"]))
+						&"wet_gone":
+							_wet.dry(int(e["n"]))
+						_:
+							_wet.hiss(e["pos"])
+							toss.cancel(int(e["id"]))
+							var mv: EnemyView = _enemy_views.get(int(e["id"]))
+							if mv != null:
+								mv.bark(str(e["text"]), Color(0.86, 0.90, 0.95), false)
 			&"rope_lost":   # 승강로 파수병이 줄을 놓쳤다: 쥐고 있던 추가 제 머리 위로 떨어진다
 				toss.cancel(int(e["id"]))
 				var rp: Vector2 = e["pos"]
@@ -2148,6 +2162,12 @@ func _named_props(e: Enemy, v: EnemyView) -> void:
 		_ice_floor = IceFloorView.new()
 		add_child(_ice_floor)
 		_ice_floor.setup(vfx, fx)
+	if rule.has("wet"):
+		if is_instance_valid(_wet):
+			_wet.queue_free()
+		_wet = WetView.new()
+		add_child(_wet)
+		_wet.setup(vfx, fx)
 	if rule.has("bales"):
 		if is_instance_valid(_bales):
 			_bales.queue_free()

@@ -2461,3 +2461,27 @@
 이름 있는 적	처음 마주쳤을 때	잿빛 왕 오슬란			누가 문을 열어 주었느냐. 그놈 무릎부터 꺾어 놓아라.	named.oslan.spot
 이름 있는 적	반쯤 다쳤을 때	잿빛 왕 오슬란			저 종 줄을 누가 이었느냐! 이은 놈 손목부터 가져와라!	named.oslan.half
 이름 있는 적	쓰러질 때	잿빛 왕 오슬란			치지 마라. 종을 치고 오겠다 하셨다는 말은 내가 지어냈다. 정작 하신 말씀은, 치지 말라고…	named.oslan.death
+이름 있는 적	처음 마주쳤을 때	하층 승강로 파수병			내려가는 값. 함에 넣어라. 없으면 몸으로 낸다.	named.post_lift.spot
+이름 있는 적	반쯤 다쳤을 때	하층 승강로 파수병			줄을 놓는다. 밑에 선 자는 알아서 비켜라.	named.post_lift.half
+이름 있는 적	쓰러질 때	하층 승강로 파수병			추가… 가볍다. 누가 내린… 거지.	named.post_lift.death
+이름 있는 적	처음 마주쳤을 때	등잔에 기름을 붓는 파수병			꺼진 등이 하나 더 있군. 기름을 부어 주마.	named.post_oil.spot
+이름 있는 적	반쯤 다쳤을 때	등잔에 기름을 붓는 파수병			모자라. 여기까지 다 적셔야 켜진다.	named.post_oil.half
+이름 있는 적	쓰러질 때	등잔에 기름을 붓는 파수병			불이… 옮겨붙지 않게… 뚜껑을…	named.post_oil.death
+이름 있는 적	처음 마주쳤을 때	명령을 기다리는 기관			명령 없음. 출입자 있음. 마지막 명령을 다시 따른다.	named.post_order.spot
+이름 있는 적	반쯤 다쳤을 때	명령을 기다리는 기관			명령 없음. 같은 일을 되풀이한다.	named.post_order.half
+이름 있는 적	쓰러질 때	명령을 기다리는 기관			명령… 받지 못함. 대기를… 계속…	named.post_order.death
+이름 있는 적	처음 마주쳤을 때	균열을 지키는 그림자			내 그림자 밟지 마라. 그놈이 먼저 화낸다.	named.hold_shade.spot
+이름 있는 적	반쯤 다쳤을 때	균열을 지키는 그림자			일어나라. 너희도 일해.	named.hold_shade.half
+이름 있는 적	쓰러질 때	균열을 지키는 그림자			그림자만… 두고 가마.	named.hold_shade.death
+이름 있는 적	처음 마주쳤을 때	결정에 먹힌 사냥꾼			움직이지 마. 매가 놀란다.	named.hold_hunter.spot
+이름 있는 적	반쯤 다쳤을 때	결정에 먹힌 사냥꾼			손이 굳었군. 그래도 시위는 당겨진다.	named.hold_hunter.half
+이름 있는 적	쓰러질 때	결정에 먹힌 사냥꾼			매는… 풀어 줘. 아직 날 수 있어.	named.hold_hunter.death
+이름 있는 적	처음 마주쳤을 때	탐식 여왕벌			배고파. 애들이 다 배고프대.	named.hold_queen.spot
+이름 있는 적	반쯤 다쳤을 때	탐식 여왕벌			비었어. 방마다 다 비었어. 네가 들어가!	named.hold_queen.half
+이름 있는 적	쓰러질 때	탐식 여왕벌			먹어… 나라도, 먹어…	named.hold_queen.death
+이름 있는 적	처음 마주쳤을 때	번호를 부르는 파수장			하나, 둘, 셋… 하나가 많다. 너는 몇 번이냐.	named.hold_number.spot
+이름 있는 적	반쯤 다쳤을 때	번호를 부르는 파수장			대답이 없다. 전원 다시. 처음부터!	named.hold_number.half
+이름 있는 적	쓰러질 때	번호를 부르는 파수장			번호… 이상… 무.	named.hold_number.death
+이름 있는 적	처음 마주쳤을 때	수직갱을 떠받치는 자			뛰지 마라. 울리면 무너진다.	named.hold_prop.spot
+이름 있는 적	반쯤 다쳤을 때	수직갱을 떠받치는 자			팔이 떨린다. 더는… 못 받쳐.	named.hold_prop.half
+이름 있는 적	쓰러질 때	수직갱을 떠받치는 자			나가라. 이제… 내려온다.	named.hold_prop.death

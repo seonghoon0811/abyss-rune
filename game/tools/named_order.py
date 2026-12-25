@@ -55,6 +55,7 @@ ORDER = {
     "cog_grease": (["grease_arc", "grease_slip grease_arc", "grease_spark"], ["grease_spark grease_slip", "grease_arc", "grease_spark"], "grease_spark"),
     "cis_frost": (["frost_hop", "frost_beam", "frost_ring"], ["frost_beam", "frost_hop", "frost_ring frost_beam"], "frost_ring"),
     # 대장
+    "madin": (["madin_skin", "madin_log", "madin_rake madin_ash"], ["madin_skin", "madin_log", "madin_ash madin_rake", "madin_skin", "madin_log", "madin_burst"], "madin_burst"),
     "even": (["even_back even_lull", "even_herd even_lull", "even_lull", "even_call"], ["even_lull even_herd", "even_back even_herd", "even_herd even_lull", "even_call even_lull"], "even_call"),
     "gard": (["gard_whip", "gard_tag", "gard_snare gard_whip", "gard_price gard_tag", "gard_fence"], ["gard_whip gard_tag", "gard_fence", "gard_price gard_snare", "gard_tag gard_whip", "gard_ledger"], "gard_ledger"),
     "madin": (["madin_rake", "madin_skin madin_ash", "madin_ash", "madin_log madin_rake"], ["madin_ash", "madin_log madin_skin", "madin_rake", "madin_skin madin_log", "madin_burst"], "madin_burst"),
@@ -78,6 +79,8 @@ RULES = {
     "even": {"wait": {"every": 3, "t": 1.75, "cue": "breath", "only": ["even_herd", "even_lull", "even_call"], "say": ["숨이… 잠깐.", "헉… 물러서 있어라, 너희."]}},
     # 귀를 댄 동안 멈춰 서면 못 듣는다. 네 번 가운데 세 번 못 들으면 두드리는 소리 쪽에 엎드려 등이 빈다
     "mn_tol": {"ear": {"move": "tol_hear", "need": 3, "t": 2.8, "say": ["쉿. 발소리 내지 마. 저 안에서 두드려.", "조용히! 방금 또 두드렸어."], "found": "들었지? 여기야. 여기 있어."}},
+    # 제가 적신 땅에서는 제 장작이 꺼진다. 물자루가 터진 자리를 사이에 두고 서면 김을 뒤집어쓰고 비틀거린다
+    "madin": {"wet": {"from": "madin_skin", "on": "madin_log", "life": 9.0, "near": 1.7, "t": 2.4, "say": ["제길, 내가 부은 물에…!", "콜록, 눈이…!", "또 꺼졌어? 또?"]}},
     # 기술 여섯이면 태엽이 다 풀려 굳고, 제 손으로 다시 감는다
     "bw_wind": {"wait": {"every": 6, "t": 2.8, "cue": "wound", "say": ["태엽이… 풀렸…", "한 바퀴… 더…"]}},
 }

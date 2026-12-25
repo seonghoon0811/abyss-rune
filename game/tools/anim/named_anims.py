@@ -270,7 +270,7 @@ def manner(foe):
 
 
 # 여기 MANNER에 없는 이의 규칙이 만드는 틈의 몸짓(EXTRA와 같다)
-LATE = {"bw_wind": {"wound": "nz_wound"}, "mn_tol": {"hush": "qt_hush"}}
+LATE = {"bw_wind": {"wound": "nz_wound"}, "mn_tol": {"hush": "qt_hush"}, "madin": {"steam": "mq_steam"}}
 
 
 def pressed(p):

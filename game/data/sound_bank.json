@@ -1,7 +1,7 @@
 {
   "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
-  "count": 1864,
-  "files": 6825,
+  "count": 1866,
+  "files": 6831,
   "sounds": {
     "amb/bed/abbey": {
       "files": [
@@ -31059,6 +31059,38 @@
       "dist": 60,
       "cat": "impact",
       "desc": "톨이 땅을 두드리자 안에서 대답이 옴"
+    },
+    "boss/rule_wet_burst": {
+      "files": [
+        "res://assets/audio/boss/rule_wet_burst/0.ogg",
+        "res://assets/audio/boss/rule_wet_burst/1.ogg",
+        "res://assets/audio/boss/rule_wet_burst/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "물자루가 터져 땅이 젖음"
+    },
+    "boss/rule_log_doused": {
+      "files": [
+        "res://assets/audio/boss/rule_log_doused/0.ogg",
+        "res://assets/audio/boss/rule_log_doused/1.ogg",
+        "res://assets/audio/boss/rule_log_doused/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "구르던 장작이 젖은 땅에서 꺼지며 김이 솟음"
     }
   }
 }

@@ -393,6 +393,27 @@ func test_tol_hears_only_footsteps() -> void:
 		eq(e.state == Enemy.State.GROGGY and e.daze_why == "hush", quiet, "엎드린다")
 
 
+## 마딘이 굴린 장작은 제가 적신 땅에서 꺼진다. 마른 땅에서는 끝까지 구른다.
+func test_madin_douses_his_own_log() -> void:
+	for wet: bool in [true, false]:
+		var w := _world("test_open")
+		var from := w.player.pos + Vector2(8.0, 0.0)
+		var e := _named(w, "madin", from)
+		_run(w, 0.1)
+		if wet:
+			w.foe_rules.struck(e, {"move": "madin_skin", "center": e.pos + Vector2(-5.0, 0.6), "r": 1.8}, false)
+		eq(w.foe_rules.wets.size(), 1 if wet else 0, "젖은 자리")
+		e.state = Enemy.State.CHASE
+		e._start_move(e._move_def("madin_log"), w)
+		var evs := _run(w, 2.0 * e.tempo, func() -> void: w.player.iframe_t = 1.0)
+		eq(_of(evs, &"log_doused").size(), 1 if wet else 0, "젖은 땅에서만 꺼진다")
+		eq(e.state == Enemy.State.GROGGY and e.daze_why == "steam", wet, "김을 뒤집어쓴다")
+		var far := 0.0
+		for h: Dictionary in _of(evs, &"boss_strike"):
+			far = maxf(far, ((h["o"] as Dictionary)["center"] as Vector2).distance_to(from))
+		check(far < 5.0 if wet else far > 9.0, "꺼진 자리 너머로는 안 닿는다(%.1f)" % far)
+
+
 ## 기름칠하는 기계는 미끄러지다 벽에 막히면 박힌다. 다른 기술로는 안 박힌다.
 func test_grease_unit_wedges_in_a_wall() -> void:
 	var w := _world()

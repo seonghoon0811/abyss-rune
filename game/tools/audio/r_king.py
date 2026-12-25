@@ -67,6 +67,8 @@ def main() -> None:
         "boss/rule_ticket_given": (3, lambda i: mix(.9, [(0, shape(pick(punch, i, .4), 90, 5000), 1.0), (.16, shape(pick(punch, i + 1, .4), 80, 4200), .6)]), "제7호가 번호표를 찍어 내줌"),
         "boss/rule_ticket_call": (3, lambda i: mix(2.2, [(0, shape(pick(bell, i, 1.4, .6), 90, 4200), .8), (.28, take("interact/rubble_hit", i, -8), .5), (.45, take("interact/rubble_hit", i + 1, -9), .5), (.62, take("interact/rubble_hit", i + 2, -8), .5)]), "번호를 부르는 낮은 종, 돌판 셋이 올라옴"),
         "boss/move_seven_ticket": (3, lambda i: mix(3.6, [(1.9, take("enemy/warden/step", i, -3), .5), (2.34, take("tell/swing", i, -8), .6), (2.6, shape(pick(bar, i, .9, .4), 40, 3000), .8), (2.6, take(GROUND, i, -8), 1.0), (2.64, take("interact/rubble_break", i, -6), .6)]), "제7호가 줄을 끊고 빗장을 내리찍음"),
+        "boss/rule_wet_burst": (3, lambda i: mix(1.4, [(0, take("boss/move_ladle_splash", i, 2), .7), (.08, take("amb/one/water_plop", i, -3), .6)]), "물자루가 터져 땅이 젖음"),
+        "boss/rule_log_doused": (3, lambda i: mix(2.8, [(0, take("boss/carry_hiss", i, 1), 1.0), (.05, take("amb/one/steam", i, 0), .8), (.02, take("interact/rubble_hit", i, -6), .5)]), "구르던 장작이 젖은 땅에서 꺼지며 김이 솟음"),
         "boss/rule_ear_knock": (3, lambda i: mix(2.4, [(at, take("amb/one/stone", i, -5), g) for at, g in ((.7, .8), (1.05, .6), (1.4, .9))]), "벽 너머에서 돌을 두드리는 소리 셋"),
         "boss/rule_ear_answer": (3, lambda i: mix(2.6, [(at, take("amb/one/stone", i + k, s), g) for k, (at, s, g) in enumerate(((.95, 0, .9), (1.25, 0, .8), (1.75, -6, .55), (2.0, -6, .5)))]), "톨이 땅을 두드리자 안에서 대답이 옴"),
         "boss/rule_case_touched": (3, lambda i: mix(1.0, [(0, shape(pick(drawer, i, .5), 90, 5200), 1.0), (.18, shape(pick(drawer, i + 1, .5), 80, 4600), .7)]), "문서함 서랍이 덜컹거림"),

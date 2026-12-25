@@ -404,7 +404,7 @@ func test_weapon_hits_and_hurt_kinds() -> void:
 ## (일부러 소리를 안 내는 소식은 SILENT_OK에 이유와 함께).
 const SILENT_OK := ["rack_set", "pegs_set", "seal_set", "homes_set", "hound_named", "off_back", "floor_set", "ice_set", "graves_set", "grave_push", "grave_lids", "enemies_spawned", "enemy_say", "enemy_windup", "exit_near", "flag_set", "places_changed", "loot_gone",
 	"quest_line_end", "arena_reset", "horde_end", "beam_tick", "foe_cue", "form_tether",
-	"panel_start", "loads_set", "load_nine", "altar_set", "stakes_set", "pipes_set", "cages_set", "bales_set", "case_set", "king_doors", "king_door_go", "ear_miss", "rime_gone", "hole_shut"]   # beam_tick = 빛줄기 켜진 동안 매 칸(켜짐·꺼짐 소리가 따로), form_tether = 번개 고삐 줄이 매 틱, *_set·panel_start·load_nine = 보스 물건을 차리는 소식(소리는 그 기술의 소리에 있음), foe_cue = 몸짓만(소리는 troop_horn·troop_draw·troop_form이 냄)
+	"panel_start", "loads_set", "load_nine", "altar_set", "stakes_set", "pipes_set", "cages_set", "bales_set", "case_set", "king_doors", "king_door_go", "ear_miss", "wet_gone", "rime_gone", "hole_shut"]   # beam_tick = 빛줄기 켜진 동안 매 칸(켜짐·꺼짐 소리가 따로), form_tether = 번개 고삐 줄이 매 틱, *_set·panel_start·load_nine = 보스 물건을 차리는 소식(소리는 그 기술의 소리에 있음), foe_cue = 몸짓만(소리는 troop_horn·troop_draw·troop_form이 냄)
 
 
 func test_every_event_has_a_sound() -> void:
