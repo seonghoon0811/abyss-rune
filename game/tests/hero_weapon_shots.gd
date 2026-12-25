@@ -1,7 +1,7 @@
 extends SceneTree
 ## 주인공 손에 든 무기를 윈도우판과 같은 그리기(Forward+)로 몇 장만 찍는다(그래픽카드 없는 클라우드에서도 1~2분).
 ##   VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a -s "-screen 0 1600x900x24" godot --path game --rendering-method forward_plus \
-##     --rendering-driver vulkan --fixed-fps 30 --resolution 1600x900 -s res://tests/hero_weapon_shots.gd -- --class=berserker --out=/tmp/hw [--gfx=2] [--turn=0] [--fov=12 --up=0.35(무기 원점에서 볼 자리, 가까이만 찍음)] [--looks=,norim,noenv]
+##     --rendering-driver vulkan --fixed-fps 30 --resolution 1600x900 -s res://tests/hero_weapon_shots.gd -- --class=berserker --out=/tmp/hw [--gfx=2] [--turn=0,45,90(여덟 쪽을 다 봐야 날이 빛을 되비추는 쪽이 잡힌다)] [--map=ash_01 --at=x,y] [--fov=12 --up=0.35(무기 원점에서 볼 자리, 가까이만 찍음)] [--looks=,norim,noenv]
 ## 나오는 것: 바라보는 쪽 둘 × (게임 거리 g_*.png · 가까이 n_*.png). 화면을 그리는 것은 찍는 순간뿐이다(root.disable_3d).
 
 const TURNS := [0.0, 180.0]
@@ -29,6 +29,12 @@ func _run() -> void:
 	var view: WorldView = m.get("view")
 	var rig: Node = m.get("rig")
 	w.auto_on = false
+	if _a.has("map"):   # --map=ash_01 --at=x,y: 그 자리의 빛으로
+		w.load_map(str(_a["map"]))
+		while not bool(m.get("playing")):
+			await process_frame
+	if _a.has("at"):
+		w.player.place(Vector2(float(str(_a["at"]).get_slice(",", 0)), float(str(_a["at"]).get_slice(",", 1))))
 	for x in w.enemies:
 		x.pos = Vector2(-9000, -9000)
 		x.home = x.pos
@@ -41,7 +47,7 @@ func _run() -> void:
 	var down := Vector2(cam.z.x, cam.z.z).normalized()
 	var pl := w.player
 	var looks := str(_a.get("looks", "")).split(",")
-	for t: float in ([float(str(_a["turn"]))] if _a.has("turn") else TURNS):
+	for t: float in (Array(str(_a["turn"]).split_floats(",")) if _a.has("turn") else TURNS):
 		pl.facing = down.rotated(deg_to_rad(t)).angle()
 		for near: bool in ([true] if _a.has("fov") else [false, true]):
 			rig.set("zoom", float(str(_a["near"])) if near else 1.0)
