@@ -3,17 +3,23 @@
 
   python3 tools/named_fifth.py        # game 폴더에서. 되풀이해 돌려도 같다. named_fourth.py 뒤, named_posts.py 앞
 성훈 님 12-22 「네임드봅들의 공격패턴도 더 많으면 좋겠는데」 · 12-23 「땅속으로 파고 들어갔다가 다시 튀어나오거나 여러 분신들을 소환해서 순차적으로 공격하거나」.
-사람의 차례는 tools/named_order.py, 짐승의 차례는 여기 BARS. 동작 = tools/anim/own_clips_i.gd(사람) · own_beasts_b.gd(짐승), 소리 = tools/audio/r_named.py.
+사람의 차례는 tools/named_order.py, 짐승의 차례는 여기 BARS. 동작 = tools/anim/own_clips_i.gd · own_clips_j.gd(사람) · own_beasts_b.gd(짐승), 소리 = tools/audio/r_named.py.
 """
 import json
 
 from named_cast import BAL, ROCK, land, lob, rush
 from named_cast import move as chain
-from named_wanderers import arc, fan, line, move, spot
+from named_wanderers import arc, fan, line, move, ring, spot
 
 SALT = "nm_t_saltpost"
 QUILL = "nm_t_spine"
 ARROW = {"mesh": "arrow", "how": "drop", "size": 1.6, "hold": 0.5, "y": 0.0, "upright": True}
+
+
+def stuck(strike):
+    """땅에 꽂힌 채 잠깐 남는다."""
+    strike["toss"]["hold"] = 0.9
+    return strike
 
 
 def twin(clip, hit):
@@ -30,8 +36,8 @@ FIFTH = {
         [[0, "dn_burrow"]], away=[{"by": "ground", "out": [0.8, 1.35], "in": [2.68, 2.9], "until": 2.05, "follow": 7.0}])),
     # 잿빛 갈기: 등에 돋은 뼈가시를 털어 꽂는다. 가까운 다섯, 그 사이로 먼 다섯
     "gm_quill": ("beast_mane", chain("등가시 털어 꽂기", 3.1, [0, 9], 3, 8, 3,
-        [lob(1.35, 1.1, 0.6, QUILL, 1.5, at=2.4, ang=72 * i, same=i > 0) for i in range(5)]
-        + [lob(2.05, 1.1, 0.7, QUILL, 1.5, at=4.5, ang=72 * i + 36, same=True) for i in range(5)], [[0, "gm_quill"]])),
+        [stuck(lob(1.35, 1.1, 0.6, QUILL, 1.5, at=2.4, ang=72 * i, same=i > 0)) for i in range(5)]
+        + [stuck(lob(2.05, 1.1, 0.7, QUILL, 1.5, at=4.5, ang=72 * i + 36, same=True)) for i in range(5)], [[0, "gm_quill"]])),
     # 재를 핥는 것: 꼬리로 불을 그으며 한 바퀴 돌아 가두고, 불 고리 안으로 뛰어든다
     "cn_ring": ("beast_cinder", chain("불꼬리로 둘러 가두기", 4.0, [0, 12], 3, 10, 10,
         [lob(round(1.0 + 0.2 * i, 2), 1.05, 0.5, ROCK, 0.8, at=3.4, ang=60 * i, on="player", same=i > 0, glow=0.9, linger=2.4, tick=0.6) for i in range(6)] + [land(3.2, 1.5, 1.1, 0.8)],
@@ -56,9 +62,42 @@ FIFTH = {
         + [spot(2.55, 1.15, 0.7, 0.95, on="player", same=True, toss=ARROW)] + [spot(2.55, 1.15, 0.6, 0.95, on="player", at=2.6, ang=90 * i, same=True, toss=ARROW) for i in range(4)])),
 }
 
+# 뒤에 더한 여덟(g1.3.824). 저마다 어디가 안전한지가 다르다: 고리 안 → 밖, 나선 팔 사이, 이미 맞은 자리, 물결의 틈, 바둑판의 빈칸, 먼저 터진 귀퉁이, 뻘의 틈, 바로 곁
+STEP = 2.5   # 접은 명령서 한 칸(m)
+FIFTH |= {
+    # 하겐: 고리등을 위로 던져 씌운다. 고리 안에 서 있어야 살고, 떨어진 고리에 불이 모이면 나가야 산다
+    "ring_fall": ("abbey_hagen", move("고리등 씌우기", "hg_fall", 3.6, (0, 12), 3, 10, 2.0,
+        [{**ring(1.75, 1.6, 3.1, 0.9, 1.05), "on": "player", "toss": arc("nm_t_ring", 2.6, 0.7, how="drop", y=0.0, hide=True)}, spot(2.75, 2.5, 1.0, 0.95, "erupt", on="prev")])),
+    # 유리에: 풀어 둔 심지 두 가닥이 나선으로 타들어 나간다. 두 팔 사이가 길이다
+    "wick_spiral": ("abbey_yurie", move("나선으로 타는 심지", "yr_spiral", 3.7, (0, 11), 3, 10, 1.0,
+        [spot(round(1.2 + 0.17 * i, 2), 0.95, 0.5, 0.9, "erupt", at=1.5 + 0.8 * i, ang=36 * i + 180 * k, same=(i + k > 0)) for i in range(9) for k in range(2)])),
+    # 네드: 장부에 적은 세 자리에 살을 박고, 적은 차례대로 다시 받으러 온다. 두 번째는 더 넓다
+    "ned_ledger": ("xbow_ned", move("장부에 적은 세 자리", "xn_ledger", 4.1, (0, 11), 3, 11, 1.0,
+        [spot(round(1.2 + 0.35 * i, 2), 1.2, 0.5, 0.85, on="self", at=a, ang=g, same=i > 0, toss=ARROW) for i, (a, g) in enumerate(((3.4, -34), (5.6, 0), (3.4, 34)))]
+        + [spot(round(2.6 + 0.35 * i, 2), 2.1, 0.9, 1.0, "crack", at=a, ang=g, same=True) for i, (a, g) in enumerate(((3.4, -34), (5.6, 0), (3.4, 34)))])),
+    # 촛농 사제: 향로를 쏟아 촛농을 물결로 민다. 물결마다 뚫린 자리가 다르다
+    "wax_tide": ("wax_priest", move("밀려오는 촛농", "px_tide", 4.0, (2, 13), 3, 11, 1.0,
+        [{"t": t, "lead": 1.0, "shape": "wall", "length": 12, "width": 11, "thick": 0.8, "speed": 5.5, "gap_w": 2.8, "dmg": 0.8, "fx": "crack", "gaps": list(g), "same": t > 2} for t, g in ((1.3, (-3.2, 2.0)), (2.6, (-0.6,)))])),
+    # 명령을 접는 부관: 접은 자국대로 구역을 부른다. 다섯 칸, 그다음 나머지 네 칸
+    "order_board": ("bw_order", move("접힌 자국대로 부르기", "nu_board", 3.7, (0, 9), 3, 11, 1.0,
+        [line(1.4 if (a + b) % 2 == 0 else 2.45, STEP, STEP, 0.8, 1.0, "slam", at=round(0.9 + STEP * a, 2), side=STEP * (b - 1), same=(a + b > 0)) for a in range(3) for b in range(3)])),
+    # 오드: 길이가 다른 심지를 꽂은 주머니 넷. 먼저 터진 귀퉁이로 옮겨 가야 산다
+    "odd_count": ("fuse_odd", move("심지 길이가 다른 주머니 넷", "qu_count", 4.0, (0, 11), 3, 10, 1.0,
+        [spot(round(1.6 + 0.5 * i, 2), 2.7, 0.85, round(1.1 + 0.1 * i, 2), "erupt", at=round(4.2 + a, 2), side=b, same=i > 0, toss=arc("nm_t_pouch", 2.0, 0.6)) for i, (a, b) in enumerate(((-1.8, 1.8), (-1.8, -1.8), (1.8, -1.8), (1.8, 1.8)))])),
+    # 갈대 밑에 엎드린 것: 꼬리로 뻘을 쳐 물결을 일으킨다. 줄마다 빈 데가 하나씩 어긋난다
+    "rd_tide": ("beast_reed", chain("뻘 물결 일으키기", 3.6, [0, 11], 3, 9, 1,
+        [{"t": round(1.4 + 0.5 * i, 2), "lead": 0.95, "shape": "circle", "r": 1.2, "at": round(2.5 + 2.3 * i, 1), "side": s, "dmg": 0.7, "fx": "erupt", "same": (i > 0 or s > -4.8), "toss": arc(ROCK, 0.9, 0.2, how="rise")}
+         for i, hole in enumerate((2.4, -2.4, 0.0)) for s in (-4.8, -2.4, 0.0, 2.4, 4.8) if s != hole], [[0, "rd_tide"]])),
+    # 벼랑을 타는 뿔: 하늘로 사라졌다가 그림자 위로 떨어진다. 바로 곁이 안전하고, 튄 바위가 둘레에 떨어진다
+    "cv_sky": ("beast_cliff", chain("벼랑 너머로 뛰어오르기", 4.5, [0, 14], 3, 10, 8,
+        [{"t": 2.95, "lead": 0.85, "shape": "circle", "r": 1.6, "dmg": 1.3, "fx": "pounce", "tell": "body"}]
+        + [lob(3.85, 1.15, 0.6, ROCK, 1.3, 0.8, at=3.5, ang=60 * i, same=i > 0) for i in range(6)],
+        [[0, "cv_sky"]], away=[{"by": "sky", "out": [0.95, 1.3], "in": [2.7, 2.95], "until": 2.05, "follow": 7.5}])),
+}
+
 
 # 짐승의 차례: 기술 -> (첫 단계 막대에서 들어갈 칸, 체력이 줄어든 뒤 막대에서 들어갈 칸)
-BARS = {"dn_burrow": (2, 1), "gm_quill": (2, 1), "cn_ring": (2, 1), "de_herd": (2, 1), "st_pillar": (1, 2)}
+BARS = {"dn_burrow": (2, 1), "gm_quill": (2, 1), "cn_ring": (2, 1), "de_herd": (2, 1), "st_pillar": (1, 2), "rd_tide": (2, 1), "cv_sky": (2, 1), "ned_ledger": (2,), "odd_count": (2, 1)}
 
 
 def main() -> None:
