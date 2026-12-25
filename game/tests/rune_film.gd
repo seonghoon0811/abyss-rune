@@ -111,6 +111,10 @@ func _film(stand: Vector2, ahead: Vector2, f: PackedStringArray) -> void:
 	if sid == "drop":
 		await _drop(stand, ahead, f)
 		return
+	if sid.begins_with("tree_"):
+		pl.rebuild_skills()
+		await _lantern(stand, ahead, f)
+		return
 	var hits := sid == "평타"
 	if not hits:
 		g.learned[sid] = 5
@@ -205,6 +209,50 @@ func _film(stand: Vector2, ahead: Vector2, f: PackedStringArray) -> void:
 			root.get_texture().get_image().save_jpg(_out.path_join("%s_%03d.jpg" % [f[0], i]), 0.9)
 	print("%s: %d장 %.0f초" % [f[0], frames, float(Time.get_ticks_msec() - took) / 1000.0])
 	_hand.queue([])
+
+
+## 등불에서 켠 룬의 효과 하나를 규칙 없이 그 사건만 보내 찍는다(0.4초에). 칸 = 이름|tree_burst|-|적 수|생명|거리|초
+func _lantern(stand: Vector2, ahead: Vector2, f: PackedStringArray) -> void:
+	var spots: Array[Vector2] = []
+	var ids: Array[int] = []
+	for k in int(f[3]):
+		var p := stand + ahead * float(f[5]) + Vector2.from_angle(float(k) * 2.4) * (0.9 + 1.25 * sqrt(float(k)))
+		var e := _world.add_enemy("husk", p)
+		e.hp_max = float(f[4])
+		e.hp = e.hp_max
+		e.aggro = 0.0
+		spots.append(p)
+		ids.append(e.id)
+	var pl := _world.player
+	var to := stand + ahead * 6.0
+	var ev: Array[Dictionary] = []
+	match f[1]:
+		"tree_burst":
+			for k in spots.size():
+				ev.append({"kind": &"tree_burst", "at": 0.08 * k, "pos": spots[k], "r": 4.0, "tier": 3, "chain": k > 2, "hits": 2, "fx": k < 12})
+		"tree_arc":
+			for k in 3:
+				ev.append({"kind": &"tree_arc", "at": 0.25 * k, "pts": [spots[k], spots[k + 1], spots[k + 2], spots[k + 3]], "src": "skill"})
+		"tree_dodge_cut":
+			ev.append({"kind": &"tree_dodge_cut", "at": 0.0, "from": stand, "to": to, "w": 3.0, "hits": 1})
+		"tree_dodge_storm":
+			ev.append({"kind": &"tree_dodge_storm", "at": 0.0, "from": stand, "to": to, "ids": ids})
+		_:
+			ev.append({"kind": StringName(f[1]), "at": 0.0, "pos": spots[0] if f[1] in ["tree_shock", "tree_linger", "tree_color"] else pl.pos, "key": &"skill_w",
+				"r": {"tree_shock": 3.5, "tree_empty": 8.0, "tree_push": 4.0, "tree_fire": 5.0, "tree_linger": 3.0, "tree_color": 2.6}.get(f[1], 3.0),
+				"t": 1.0, "time": 3.0, "elem": "ember", "hits": 1, "mul": 4.0, "window": 3.0, "cd": 60.0})
+	if f[1].begins_with("tree_dodge"):
+		pl.place(to)
+	for i in int(float(f[6]) * FPS):
+		while not ev.is_empty() and float(i) / FPS >= 0.4 + float(ev[0]["at"]):
+			var e: Dictionary = ev.pop_front()
+			(_main.get("view") as WorldView).on_events([e] as Array[Dictionary])
+		_hand.play(1.0 / FPS)
+		root.disable_3d = not (_only.is_empty() or i in _only)
+		await process_frame
+		if _only.is_empty() or i in _only:
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_jpg(_out.path_join("%s_%03d.jpg" % [f[0], i]), 0.9)
 
 
 ## 떨어진 장비(각인된·고대 유물)가 튀어 내려앉는 장면. 칸 = 이름|drop|-|…|초

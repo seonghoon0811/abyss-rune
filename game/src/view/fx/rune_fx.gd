@@ -51,6 +51,7 @@ var player_view: ActorView
 var sfx: SkillFx
 var vfx: VfxKit
 var sign_fx: RuneSign                        ## 건 룬 아홉의 제 몸짓(WorldView가 넣음)
+var lantern_fx: LanternFx                    ## 등불에서 켠 룬의 효과(WorldView가 넣음)
 var enemy_at := Callable()                   ## 적 번호 → 그려진 몸 자리
 var enemy_model: Callable              ## (id) → CharacterModel: 몸에 붙는 불
 var boom: BoomFx                       ## 터지는 순간의 뼈대(껍질·금·돌)
@@ -1271,6 +1272,8 @@ var _hop_light := 0.0
 
 ## 참이면 옛 그림(금빛 호·얇은 고리)을 그리지 않는다.
 func on_event(e: Dictionary) -> bool:
+	if lantern_fx != null and lantern_fx.on_event(e):
+		return true
 	match e["kind"]:
 		&"skill_link":
 			if str(e["how"]) == "burn":
@@ -1613,6 +1616,8 @@ func render(dt: float) -> void:
 	boom.tick(_now)
 	_tick_sigil()
 	relic.tick(dt)
+	if lantern_fx != null:
+		lantern_fx.tick(dt)
 	var k := 0
 	while k < _later.size():
 		_later[k]["t"] = float(_later[k]["t"]) - dt
@@ -1642,6 +1647,8 @@ func render(dt: float) -> void:
 
 func clear_all() -> void:
 	boom.clear()
+	if lantern_fx != null:
+		lantern_fx.clear()
 	relic.clear_all()
 	_blazes.clear()
 	_later.clear()

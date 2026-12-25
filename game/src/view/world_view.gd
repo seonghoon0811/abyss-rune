@@ -158,6 +158,7 @@ func setup(w: World) -> void:
 	add_child(shield_fx)
 	shield_fx.setup(world, player_view, rune_fx, path_fx)
 	rune_fx.sign_fx = RuneSign.new(shield_fx)
+	rune_fx.lantern_fx = LanternFx.new(shield_fx)
 	class_fx.shield_fx = shield_fx
 	art_fx.shield = shield_fx
 	axe_fx = AxeFx.new()
