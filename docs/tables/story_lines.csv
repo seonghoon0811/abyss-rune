@@ -776,7 +776,7 @@
 메인,이름을 부르는 벽,횃불지기 세라,-,늘,"이제 말할 수 있겠구나. 해가 저 밑에 있단다. 솔렌이. 묶인 채로 숨을 쉬어. 이 불도, 땅 밑 도시의 불도 그 숨으로 타는 거고.",74,7.0,m15_tell,m15_tell.1
 메인,이름을 부르는 벽,해독가,-,늘,그럼 키난은요? 왜 사람을 데려가요?,20,3.0,m15_tell,m15_tell.2
 메인,이름을 부르는 벽,횃불지기 세라,-,늘,솔렌을 붙든 줄이 삭았다고 했다지. 사람 숨으로 줄을 엮는 게야. 같이 쉬게 하면 당겨지니까.,52,5.4,m15_tell,m15_tell.3
-메인,이름을 부르는 벽,아린,-,늘,그럼 가서 다 깨우면 되잖아! 하론 아저씨는 등 하나 부수고 마흔여섯을 깨웠어.,44,4.8,m15_tell,m15_tell.4
+메인,이름을 부르는 벽,아린,-,늘,그럼 가서 다 깨우면 되잖아! 문지기 언니는 등 하나 부수고 마흔여섯을 깨웠어.,44,4.8,m15_tell,m15_tell.4
 메인,이름을 부르는 벽,횃불지기 세라,-,늘,아린아. 등이 몇 개인지 아무도 모른다.,22,3.1,m15_tell,m15_tell.5
 메인,이름을 부르는 벽,아린,-,늘,그러니까 세면 되지. 나는 마을로 갈래. 돌아왔는데 집이 엉망이면 안 되잖아.,43,4.7,m15_tell,m15_tell.6
 메인,결정이 자라는 쪽,해독가,-,늘,저도 가요. 여기서 읽고 있을 때 하론 님이 나가셨어요. 다음에는 안 그러려고요.,45,4.9,m16a_ask,m16a_ask.0
@@ -2266,18 +2266,18 @@
 보스,셋째 단계,마지막 등불지기 오르엔,-,늘,안 돼! 이 불이 꺼지면 이천삼백 명이 얼어 죽어! 그럼 네가 대신 타!,40,4.5,boss.lampkeeper,boss.lampkeeper.phase3
 보스,쓰러질 때,마지막 등불지기 오르엔,-,늘,"기름 가져와… 기름이 없으면, 사람이라도 데려와!",27,3.5,boss.lampkeeper,boss.lampkeeper.death
 보스,처음 마주쳤을 때,얼굴 없는 영주,-,늘,멈추시오. 인수인계가 아직 끝나지 않았소.,23,3.2,boss.fort_lord,boss.fort_lord.spot
-보스,recount,얼굴 없는 영주,-,늘,…셈이 틀렸소. 처음부터.,14,2.5,boss.fort_lord,boss.fort_lord.recount
+보스,셈이 틀렸을 때,얼굴 없는 영주,-,늘,…셈이 틀렸소. 처음부터.,14,2.5,boss.fort_lord,boss.fort_lord.recount
 보스,둘째 단계,얼굴 없는 영주,-,늘,"덮개를, 열지 마시오.",12,2.4,boss.fort_lord,boss.fort_lord.phase2
 보스,쓰러질 때,얼굴 없는 영주,-,늘,이름 칸은… 비워 두시오.,14,2.5,boss.fort_lord,boss.fort_lord.death
-보스,n1,얼굴 없는 영주,-,늘,하나.,3,2.2,boss.fort_lord,boss.fort_lord.n1
-보스,n2,얼굴 없는 영주,-,늘,둘.,2,2.2,boss.fort_lord,boss.fort_lord.n2
-보스,n3,얼굴 없는 영주,-,늘,셋.,2,2.2,boss.fort_lord,boss.fort_lord.n3
-보스,n4,얼굴 없는 영주,-,늘,넷.,2,2.2,boss.fort_lord,boss.fort_lord.n4
-보스,n5,얼굴 없는 영주,-,늘,다섯.,3,2.2,boss.fort_lord,boss.fort_lord.n5
-보스,n6,얼굴 없는 영주,-,늘,여섯.,3,2.2,boss.fort_lord,boss.fort_lord.n6
-보스,n7,얼굴 없는 영주,-,늘,일곱.,3,2.2,boss.fort_lord,boss.fort_lord.n7
-보스,n8,얼굴 없는 영주,-,늘,여덟.,3,2.2,boss.fort_lord,boss.fort_lord.n8
-보스,n9,얼굴 없는 영주,-,늘,아홉.,3,2.2,boss.fort_lord,boss.fort_lord.n9
+보스,셀 때 1,얼굴 없는 영주,-,늘,하나.,3,2.2,boss.fort_lord,boss.fort_lord.n1
+보스,셀 때 2,얼굴 없는 영주,-,늘,둘.,2,2.2,boss.fort_lord,boss.fort_lord.n2
+보스,셀 때 3,얼굴 없는 영주,-,늘,셋.,2,2.2,boss.fort_lord,boss.fort_lord.n3
+보스,셀 때 4,얼굴 없는 영주,-,늘,넷.,2,2.2,boss.fort_lord,boss.fort_lord.n4
+보스,셀 때 5,얼굴 없는 영주,-,늘,다섯.,3,2.2,boss.fort_lord,boss.fort_lord.n5
+보스,셀 때 6,얼굴 없는 영주,-,늘,여섯.,3,2.2,boss.fort_lord,boss.fort_lord.n6
+보스,셀 때 7,얼굴 없는 영주,-,늘,일곱.,3,2.2,boss.fort_lord,boss.fort_lord.n7
+보스,셀 때 8,얼굴 없는 영주,-,늘,여덟.,3,2.2,boss.fort_lord,boss.fort_lord.n8
+보스,셀 때 9,얼굴 없는 영주,-,늘,아홉.,3,2.2,boss.fort_lord,boss.fort_lord.n9
 보스,처음 마주쳤을 때,교단 사제장,-,늘,앉으시오. 오래 걸었을 텐데.,16,2.7,boss.shrine_priest,boss.shrine_priest.spot
 보스,둘째 단계,교단 사제장,-,늘,불을 끄겠소. 그래야 다들 잠이 들지.,21,3.1,boss.shrine_priest,boss.shrine_priest.phase2
 보스,셋째 단계,교단 사제장,-,늘,하나는… 하나는 내가 갖고 있겠소.,19,2.9,boss.shrine_priest,boss.shrine_priest.phase3

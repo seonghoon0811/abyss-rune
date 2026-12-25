@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """시트 09의 「퀘스트_진행」·「게임_장면」·「게임_대사」 줄을 게임 자료에서 뽑아 docs/tables에 CSV로 쓴다. 글을 바꾸면 talk_tables.py 다음에 돌린다."""
-import csv, json, math, os, sys
+import csv, json, math, os, re, sys
 GAME = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, GAME + '/tools')
 import talk_tables as T
 OUT = os.path.join(os.path.dirname(GAME), 'docs', 'tables')
 L = T.Q['line']
 name = lambda m: T.MAPS.get(m, {}).get('name', m)
-KIND = {'light': '등 켜기', 'flag': '살피기, 읽기, 이기기', 'scene': '말 듣기', 'happened': '되찾기, 부수기', 'reach': '발 들이기', 'read': '기록 읽기'}
+KIND = {'light': '등 켜기', 'flag': '살피기', 'scene': '말 듣기', 'happened': '되찾기, 부수기', 'reach': '발 들이기', 'read': '글 읽기',
+        'named': '싸워 이기기', 'boss': '보스', 'use': '손쓰기', 'give': '건네기'}
 
 
 def josa(w):
@@ -69,17 +70,42 @@ def secs(text):
     return min(L['max'], max(L['min'], L['base'] + L['per_char'] * len(text)))
 
 
+# 게임 자료에는 다 'flag'(그 조건이 켜졌는지)로 적혀 있어도, 손으로 하는 일은 그 표시를 켜는 자리가 무엇이냐로 갈린다
+MARK = {}
+for _m in T.MAPS.values():
+    for _x in _m.get('markers', []):
+        if _x.get('flag'):
+            MARK.setdefault(_x['flag'], _x)
+
+
+def hand(kind, done, text):
+    x = MARK.get(done[5:]) if kind == 'flag' and done.startswith('flag:') else None
+    if not x:      # 자리가 아니라 사람이나 여러 표시가 켜는 것: 할 일 글이 말하는 대로
+        for k, end in (('give', ('보이기', '주기')), ('happened', ('되찾기', '열기')), ('reach', ('가기',)), ('scene', ('만나기', '아이 보기'))):
+            if kind == 'flag' and text.endswith(end):
+                return k
+        return kind
+    if x['type'] == 'reward':
+        return 'boss' if x.get('reward') == 'boss' else 'named'
+    verb = x.get('verb', '')
+    if x['type'] == 'settle' or x.get('what') in ('beacon', 'bell', 'altar', 'rubble', 'cover', 'post', 'herb', 'cache'):
+        return 'use'
+    if '읽기' in verb or x.get('what') in ('stele', 'record') or not verb and x.get('text'):
+        return 'read'
+    return 'flag' if re.search('살[펴피]|귀 대기|손 대 보기|세기', verb) or not verb else 'use'
+
+
 def steps():
     rows, order = [], list(T.Q['order'])
     for qid in order:
         q = T.Q['quests'][qid]
-        rows += _steps(qid, [(s['kind'], s) for s in q['steps']])
+        rows += _steps(qid, [(hand(s['kind'], s.get('done', 'flag:' + str(s.get('flag', ''))), s['text']), s) for s in q['steps']])
     for f in T.Q['favors']:
         st = []
         for s in f.get('steps', []):
             d = s['done']
             k = 'happened' if d.count('&') or not d.startswith('flag:') else 'flag'
-            st.append((k, s))
+            st.append((hand(k, d, s['text']), s))
         end = {'text': f.get('last', ''), 'map': f.get('map', ''), 'target': f.get('end', '')}
         rows += _steps(f['flag'], st + ([('scene', end)] if f.get('last') else []))
     return rows
