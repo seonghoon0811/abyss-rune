@@ -123,7 +123,7 @@ def back_road(m):
         s.markers.append(dict(id=f, type='interact', what='beacon', at=[p[0], p[1]], yaw=45, name='꺼진 길 등', flag=f, after='s31_ask', block=0, wide=.9))
     beasts = ([['lunger', ''], ['lunger', ''], ['beast', ''], ['beast', ''], ['beast', '']], [['beast', 'elite'], ['beast', ''], ['beast', ''], ['lunger', ''], ['lunger', ''], ['lunger', '']],
               [['brute', 'elite'], ['beast', ''], ['beast', ''], ['beast', ''], ['beast', ''], ['lunger', ''], ['lunger', ''], ['lunger', '']])
-    for i, (at, need) in enumerate((((3238, 2384), 's31_l1'), ((3332, 2392), 's31_l2'), ((3406, 2350), 's31_l4'))):
+    for i, (at, need) in enumerate((((3234, 2395), 's31_l1'), ((3332, 2392), 's31_l2'), ((3406, 2350), 's31_l4'))):
         _pack(s, 's31_b%d' % (i + 1), at, '뒷길의 밤짐승', 'beast', need, beasts[i], rush=1)
     b = lambda x, y: (round(BACK[0] + x, 1), round(BACK[1] + y, 1))
     out = [[3406.0, 2372.0], [3358.0, 2386.0], [3300.0, 2392.0]]

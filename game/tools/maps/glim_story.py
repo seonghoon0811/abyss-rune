@@ -265,7 +265,7 @@ def snuffed(m):
         else:
             raise SystemExit('교단이 끈 등이 없다 %d' % n)
         s.markers.append(dict(id='s15_l%d' % n, type='interact', what='beacon', at=[at[0], at[1]], yaw=45, name='교단이 끈 거리 등', flag='s15_l%d' % n, after='s15_ask', block=0, wide=1.0))
-        _pack(s, 's15_b%d' % n, (at[0] + 12, at[1] + 6), '불빛을 보고 온 짐승', 'beasts', 's15_l%d' % n, [['beast_alpha', 'elite'], ['beast', ''], ['beast', ''], ['beast', ''], ['beast', ''], ['beast', '']], rush=1)
+        _pack(s, 's15_b%d' % n, (299, 700) if n == 1 else (at[0] + 12, at[1] + 6), '불빛을 보고 온 짐승', 'beasts', 's15_l%d' % n, [['beast_alpha', 'elite'], ['beast', ''], ['beast', ''], ['beast', ''], ['beast', ''], ['beast', '']], rush=1)
 
 
 def hut(m):
