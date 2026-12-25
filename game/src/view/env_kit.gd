@@ -124,6 +124,7 @@ const MATS := {
 	"abbey_cloth": {"alb": 104, "tex": "canvas", "uv": 0.9, "tint": Color(0.47, 0.46, 0.45), "sat": 0.12, "fill": 0.08},
 	"scrap_rust": {"alb": 74, "uvtex": "alloy_plate", "tint": Color(0.42, 0.29, 0.215), "sat": 0.45, "grime": 0.9},   # g1.3.479 이름 있는 적이 진 녹슨 쇠판·톱니
 	"abbey_gold": {"color": Color(0.34, 0.24, 0.12), "metal": 0.4, "rough": 0.5, "emit": Color(1.0, 0.56, 0.2), "energy": 0.32},
+	"fy_melt": {"shader": "molten_flow", "energy": 1.5},   # 쇳물 길의 바닥
 	"ember_heart": {"color": Color(0.5, 0.26, 0.1), "emit": Color(1.0, 0.55, 0.2), "energy": 1.5},
 	"relay_glow": {"color": Color(0.6, 0.34, 0.13), "emit": Color(1.0, 0.56, 0.22), "energy": 1.0},   # g1.3.231 드랄 문짝의 보초 신호(CharacterModel.DRALL_SIGNAL)
 	"rune_slab": {"alb": 92, "tex": "stone_floor", "uv": 0.5, "tint": Color(0.5, 0.49, 0.48), "sat": 0.3, "grime": 0.0},
@@ -187,6 +188,7 @@ const MATS := {
 	"char_stalk": {"color": Color(0.19, 0.176, 0.165), "rough": 0.95},   # 불 놓은 밭의 탄 그루
 	"cinder": {"color": Color(0.2, 0.05, 0.02), "emit": Color(1.0, 0.36, 0.08), "energy": 1.1},
 	"rune_faint": {"shader": "rune_carve", "glow": Color(1.0, 0.5, 0.16), "energy": 1.5},
+	"rune_rubbed": {"shader": "rune_rubbed", "energy": 1.6},   # 탁본한 비석의 새김
 	# g1.3.3: 하얗게 뜨던 창 → 안쪽 불빛처럼 낮게(단색 0.75). g1.3.90: 단색은 가까이서 주황 판지·멀리서 어두운 점 → 방 안 불빛 셰이더
 	# (아래 노란 불가·위 붉은 그늘·창마다 다른 밝기와 깜박임, 시안 b02·o01). 등불 유리도 같은 재질
 	"window_glow": {"shader": "window_glow", "energy": 1.5},

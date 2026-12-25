@@ -30,6 +30,8 @@ NU, NV = 150, 264          # 앞면 눈금(약 8mm). 다 지은 뒤 줄인다
 WIDE, TALL, THICK = 1.16, 2.22, .34
 DEEP = .062                # 가장 깊은 홈(m)
 KEEP = 3600                # 남기는 삼각형
+# 한 깊이로 파면 오려 낸 판처럼 보이는 룬: 깊은 자리(가로, 높이 m)와 거기서 멀수록 얕아지는 정도
+TAPER = {"comet": (-.154, 1.124, .7)}
 
 
 def soft(a, r):
@@ -67,7 +69,12 @@ def carving(rune, cx, cz, size):
     lo, hi = z[rows[0]], z[rows[-1]]
     slope = .45 + .55 * np.clip((z - lo) / (hi - lo), 0, 1)[:, None]    # 위쪽 벽이 높아 그늘이 고인다
     body = m * (.34 + .2 * np.clip(.42 - form, 0, .42))
-    return DEEP * np.clip(np.maximum.reduce([body * (.6 + .6 * slope), rim * slope, gap * .95]), 0, 1)
+    cut = np.clip(np.maximum.reduce([body * (.6 + .6 * slope), rim * slope, gap * .95]), 0, 1)
+    if rune in TAPER:
+        tx, tz, fall = TAPER[rune]
+        far = np.hypot(x[None, :] - tx, z[:, None] - tz)
+        cut *= 1 - fall * np.clip((far - .14) / .42, 0, 1)
+    return DEEP * cut
 
 
 def slab(rune, seed):
