@@ -39,6 +39,10 @@ class Piece:
         m = Matrix.Translation(at) @ Matrix.Rotation(rot[2], 4, "Z") @ Matrix.Rotation(rot[1], 4, "Y") @ Matrix.Rotation(rot[0], 4, "X") @ Matrix.Diagonal((*size, 1))
         for v in g:
             v.co = m @ v.co
+        for f in {f for v in g for f in v.link_faces}:                # 모깎기는 면이 향한 쪽을 보고 깎는다. 돌린 뒤 다시 안 재면 윗면이 안으로 꺼져 돌이 접힌 종이로 보인다
+            f.normal_update()
+        for v in g:
+            v.normal_update()
         if bevel and min(size) > bevel * 2.5:
             edges = list({e for v in g for e in v.link_edges})
             r = bmesh.ops.bevel(self.bm, geom=edges, offset=bevel, segments=1, affect="EDGES")
