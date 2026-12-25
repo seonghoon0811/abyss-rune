@@ -1288,6 +1288,8 @@ func set_build(build: Dictionary) -> void:
 
 ## 무기나 투구 장식이 몸에 붙어 구워진 몸들(tools/assets/band_kit.py). 제 것을 들고 쓰면 붙어 있던 것을 잘라 낸다.
 const GEARED := ["raider_mh", "slaver_mh", "foe_xbow", "foe_garrison_husk", "foe_garrison_archer", "foe_faceless_shield"]
+const OFF_N := Vector3(0.84, 0.45, 0.30)    ## 왼손 방패의 앞면(쉬는 자세)
+const OFF_U := Vector3(-0.54, 0.68, 0.49)   ## 그 위쪽
 const OWN_BLADE := ["raider_mh", "slaver_mh"]
 const HEAD_AT := Vector3(0.0, 1.71, 0.0)   ## 머리 한가운데(쉬는 자세, 뼈대 좌표)
 var headgear: Node3D
@@ -1315,6 +1317,7 @@ func add_headgear(what: String) -> void:
 
 
 var held_pole: Node3D      ## 손에 쥔 물건의 자루(+Y = 끝 쪽). 없으면 null
+var off_held: Node3D = null         ## 왼손에 든 방패(add_off)
 var held_reach := 0.0      ## 쥔 데서 끝까지(m)
 
 
@@ -1383,6 +1386,31 @@ func _add_pick() -> void:
 
 
 ## 망치 곡괭이를 오른손에(size = 몸에 견준 크기): 모르크와 그가 부리는 벽의 일꾼들.
+## 왼손에 든 방패(nm_o_*): 문짝을 든 보스와 같은 쉬는 방향이라 동작의 sn·su 칸이 그대로 듣는다(giant_moves.gd GATE_N·GATE_U).
+func add_off(what: String) -> Node3D:
+	var h := skeleton.find_bone("hand_l")
+	if h < 0:
+		return null
+	if _relic_kit == null:
+		_relic_kit = EnvKit.new()
+	var att := BoneAttachment3D.new()
+	att.bone_name = "hand_l"
+	skeleton.add_child(att)
+	var rest := skeleton.get_bone_global_rest(h)
+	var n := OFF_N.normalized()
+	var u := (OFF_U - n * OFF_U.dot(n)).normalized()
+	var held := Node3D.new()
+	held.name = "Off"
+	held.transform = rest.affine_inverse() * Transform3D(Basis(u.cross(n), u, n), rest.origin.lerp(skeleton.get_bone_global_rest(skeleton.find_bone("middle_01_l")).origin, 0.75))
+	att.add_child(held)
+	for m in RelicLook.dress(_relic_kit, "nm_o_" + what):
+		var mi := MeshInstance3D.new()
+		mi.mesh = m
+		held.add_child(mi)
+	off_held = held
+	return held
+
+
 func add_tool(size: float, what := "mr_pick") -> void:
 	var h := skeleton.find_bone("hand_r")
 	var att := BoneAttachment3D.new()

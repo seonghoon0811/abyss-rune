@@ -791,6 +791,7 @@ func vo(what: String, cls: String = "") -> String:
 const EVENT_SND := {
 	# 이름 있는 적의 규칙(FoeRules, r_chain.py): 부른 이름 · 빚 장부
 	&"hound_called": ["boss/rule_hound", 0.5, 0.0], &"hound_lost": ["boss/rule_hound_lost", 0.5, 0.0], &"debt_line": ["boss/rule_debt", 0.15, 0.0],
+	&"off_broken": ["boss/rule_door_break", 0.5, 0.0], &"shield_laid": ["boss/rule_door_laid", 0.5, 0.0],
 	&"quest_step": ["ui/quest_step", 0.5, 0.0], &"quest_done": ["ui/quest_done", 0.5, 0.0], &"quest_paid": ["ui/quest_paid", 0.5, 0.0],
 	&"quest_line": ["ui/quest_line", 1.5, 0.0], &"glyph_gained": ["ui/glyph_gained", 0.5, 0.0], &"lantern_rune": ["ui/glyph_gained", 0.5, 0.0],
 	&"threshold_zone": ["ui/threshold_warn", 3.0, 0.0], &"threshold_exit": ["ui/threshold_clear", 3.0, 0.0],

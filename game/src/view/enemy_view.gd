@@ -261,6 +261,8 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 			_trail = WeaponTrail.new()
 			add_child(_trail)
 			_trail.setup(model.held_pole, model.held_reach)
+	if str(cfg.get("off", "")) != "":
+		model.add_off(str(cfg["off"]))
 	if str(cfg.get("cap", "")) != "":
 		model.add_headgear(str(cfg["cap"]))
 	if cfg.has("heart"):

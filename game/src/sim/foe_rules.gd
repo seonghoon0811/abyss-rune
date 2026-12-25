@@ -6,6 +6,10 @@ extends RefCounted
 ##  사슬 왕 가르드(chain_gard, debt): 빚 장부 — 그에게 맞을 때마다 한 줄이 적힌다. full줄이면 장부 넘기기(move)가 다음 차례를 제치고 온다
 ##    (한 싸움에 max번, again초에 한 번). 차례표 한 바퀴를 안 맞고 넘기면 off줄이 지워지고, 장부를 넘기는 동안 tear번 치면 한 줄이 찢긴다.
 ##    줄이 많을수록 다 넘긴 뒤에도 오래 들여다본다(한 줄에 slow초) — 그때가 틈이다.
+##  깃발 없는 기수(hama_flagless, shade): 깃대 그림자 — 그림자 n줄이 늘 땅의 같은 쪽(deg부터 고르게)으로 누워 그를 따라다닌다.
+##    기술의 shade 칸이 붙은 판정은 그 그림자를 따라 나온다(줄은 그쪽으로, 원은 그쪽 at m 앞에).
+##  방패 든 맹세꾼 할베르(hama_halb, grave): 무덤을 등지지 않는다 — 방패를 든 동안 사람이 무덤 near 안에 서 있으면 only 하나만 쓴다.
+##    단계가 넘어가면 방패가 깨지고(broken초 틈) 무덤도 지켜 주지 않는다. 쓰러지면 방패가 무덤에 기대어 선다.
 
 var _w: World
 var foe: Enemy = null                ## 지금 싸우는 규칙 가진 적
@@ -24,6 +28,8 @@ var _lap_hit := false
 var _reading := false
 var _tear_at := 0
 var _due := false
+var grave := Vector2.INF             ## 할베르가 지키는 무덤
+var _warned := false
 
 
 func load_map(w: World) -> void:
@@ -48,12 +54,16 @@ func _forget() -> void:   # 싸움이 끝나거나 물러났다
 	_lap_hit = false
 	_reading = false
 	_due = false
+	grave = Vector2.INF
+	_warned = false
 
 
 func tick(dt: float) -> void:
 	if foe == null:
 		_find()
 		return
+	if cfg.has("grave") and (not foe.alive or foe.state == Enemy.State.DEAD):
+		_w.events.push(&"shield_laid", {"pos": grave})
 	if not foe.alive or foe.state in [Enemy.State.DEAD, Enemy.State.IDLE, Enemy.State.RETURN]:
 		_forget()
 		return
@@ -71,7 +81,24 @@ func _find() -> void:
 			cfg = rules[e.named_id]
 			_lap = e.laps
 			_call_t = float((cfg.get("names", {}) as Dictionary).get("first", 2.0))
+			if cfg.has("grave"):
+				grave = grave_of(e, cfg)
+				_w.events.push(&"off_back", {"id": e.id})   # 물러났다 다시 온 그는 방패를 도로 들고 있다
 			return
+
+
+## 단계가 넘어가는 때. 참 = 규칙이 그를 멈춰 세웠으니 여는 기술을 미룬다.
+func at_phase(e: Enemy) -> bool:
+	if e != foe or not cfg.has("grave"):
+		return false
+	e.daze("break", float(cfg["grave"]["broken"]))
+	_w.events.push(&"off_broken", {"id": e.id, "pos": e.pos})
+	return true
+
+
+static func grave_of(e: Enemy, c: Dictionary) -> Vector2:
+	var at: Array = c["grave"]["at"]
+	return e.home + Vector2(float(at[0]), float(at[1]))
 
 
 # ------------------------------------------------------------------ 부른 이름
@@ -167,7 +194,17 @@ func struck(e: Enemy, o: Dictionary, landed: bool) -> void:
 
 ## 차례표보다 먼저 할 기술(없으면 빈 것).
 func lure(e: Enemy) -> Dictionary:
-	if e != foe or not cfg.has("debt"):
+	if e != foe:
+		return {}
+	if cfg.has("grave"):
+		var g: Dictionary = cfg["grave"]
+		if e.phase >= 2 or _w.player.pos.distance_to(grave) >= float(g["near"]):
+			return {}
+		if not _warned:
+			_warned = true
+			_w.events.push(&"enemy_say", {"id": e.id, "text": str(g["say"])})
+		return e._move_def(str(g["only"]))
+	if not cfg.has("debt"):
 		return {}
 	var c: Dictionary = cfg["debt"]
 	if lines < int(c["full"]) or reads >= int(c["max"]) or _again > 0.0:
@@ -177,6 +214,8 @@ func lure(e: Enemy) -> Dictionary:
 
 ## 기술을 시작할 때: 적힌 줄만큼 장부를 더 오래 들여다본다.
 func shape_move(e: Enemy, m: Dictionary) -> Dictionary:
+	if e == foe and cfg.has("shade"):
+		return _along_shade(e, m, cfg["shade"])
 	if e != foe or not cfg.has("debt") or str(m.get("id", "")) != str(cfg["debt"]["move"]):
 		return m
 	var c: Dictionary = cfg["debt"]
@@ -186,4 +225,16 @@ func shape_move(e: Enemy, m: Dictionary) -> Dictionary:
 		_due = true
 	var d := m.duplicate(true)
 	d["time"] = float(m["time"]) + float(c["slow"]) * float(lines)
+	return d
+
+
+func _along_shade(e: Enemy, m: Dictionary, c: Dictionary) -> Dictionary:
+	if not (m["strikes"] as Array).any(func(st: Dictionary) -> bool: return st.has("shade")):
+		return m
+	var d := m.duplicate(true)
+	for st: Dictionary in d["strikes"]:
+		if st.has("shade"):
+			var deg := float(c["deg"]) + 360.0 / float(c["n"]) * float(st["shade"])
+			st["deg"] = deg
+			st["hub"] = e.pos + Vector2.from_angle(deg_to_rad(deg)) * float(st.get("at", 0.0))
 	return d

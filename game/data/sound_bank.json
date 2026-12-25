@@ -1,7 +1,7 @@
 {
   "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
-  "count": 1525,
-  "files": 5730,
+  "count": 1539,
+  "files": 5760,
   "sounds": {
     "amb/bed/abbey": {
       "files": [
@@ -25557,6 +25557,218 @@
       "dist": 40,
       "cat": "boss",
       "desc": "가르드 장부 넘기기: 책장이 크게 넘어갈 때마다 밖, 안 → 책을 덮으며 밖"
+    },
+    "boss/move_flag_plant": {
+      "files": [
+        "res://assets/audio/boss/move_flag_plant/0.ogg",
+        "res://assets/audio/boss/move_flag_plant/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "기수 깃대 꽂기: 깃대를 치켜듦 → 밑동이 땅에 박힘 → 그림자 셋이 따라 갈라짐"
+    },
+    "boss/move_flag_sweep": {
+      "files": [
+        "res://assets/audio/boss/move_flag_sweep/0.ogg",
+        "res://assets/audio/boss/move_flag_sweep/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "기수 깃대 넓게 쓸기: 깃대가 한 바퀴 바람을 가름 → 밑동으로 발밑을 찍음"
+    },
+    "boss/move_flag_call": {
+      "files": [
+        "res://assets/audio/boss/move_flag_call/0.ogg",
+        "res://assets/audio/boss/move_flag_call/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "기수 없는 깃발을 올리다: 줄을 당겨 올리는 손 → 천이 펄럭임 → 깃발이 하나씩 내리꽂힘"
+    },
+    "boss/move_flag_march": {
+      "files": [
+        "res://assets/audio/boss/move_flag_march/0.ogg",
+        "res://assets/audio/boss/move_flag_march/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "기수 빈 깃대 앞세워 세 걸음: 발을 맞춰 구르고 → 걸음마다 깃대 끝이 앞을 찌름"
+    },
+    "boss/move_halb_wall": {
+      "files": [
+        "res://assets/audio/boss/move_halb_wall/0.ogg",
+        "res://assets/audio/boss/move_halb_wall/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "할베르 방패로 밀고 들어오기: 방패를 어깨에 붙임 → 갑옷이 무겁게 내달음 → 문짝이 들이받음"
+    },
+    "boss/move_halb_ram": {
+      "files": [
+        "res://assets/audio/boss/move_halb_ram/0.ogg",
+        "res://assets/audio/boss/move_halb_ram/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "할베르 모서리로 후려치기: 방패 모서리가 이쪽저쪽으로"
+    },
+    "boss/move_halb_plant": {
+      "files": [
+        "res://assets/audio/boss/move_halb_plant/0.ogg",
+        "res://assets/audio/boss/move_halb_plant/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "할베르 방패를 땅에 박다: 두 손으로 치켜듦 → 땅이 앞으로 갈라져 나감"
+    },
+    "boss/move_halb_bar": {
+      "files": [
+        "res://assets/audio/boss/move_halb_bar/0.ogg",
+        "res://assets/audio/boss/move_halb_bar/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "할베르 넓은 칼 돌려 치기: 칼을 뒤로 길게 뺌 → 크게 한 번, 되돌려 또 한 번"
+    },
+    "boss/move_halb_oath": {
+      "files": [
+        "res://assets/audio/boss/move_halb_oath/0.ogg",
+        "res://assets/audio/boss/move_halb_oath/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "할베르 맹세 읊기: 칼을 세워 듦 → 마디마다 칼 밑동으로 땅을 침. 밖, 안, 밖"
+    },
+    "boss/move_halb_rush": {
+      "files": [
+        "res://assets/audio/boss/move_halb_rush/0.ogg",
+        "res://assets/audio/boss/move_halb_rush/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "할베르 달려들어 세 번 베기: 뛰는 갑옷 → 좌우로 빠르게 둘 → 내려침"
+    },
+    "boss/move_halb_shards": {
+      "files": [
+        "res://assets/audio/boss/move_halb_shards/0.ogg",
+        "res://assets/audio/boss/move_halb_shards/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "할베르 방패 조각 쳐 보내기: 바닥의 조각을 칼로 퍼 올림 → 조각이 하나씩 꽂힘"
+    },
+    "boss/move_halb_cross": {
+      "files": [
+        "res://assets/audio/boss/move_halb_cross/0.ogg",
+        "res://assets/audio/boss/move_halb_cross/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "할베르 옆으로 흘리고 되치기: 옆걸음에 자갈이 밀림 → 가로로 벰 → 곧게 찌름"
+    },
+    "boss/rule_door_break": {
+      "files": [
+        "res://assets/audio/boss/rule_door_break/0.ogg",
+        "res://assets/audio/boss/rule_door_break/1.ogg",
+        "res://assets/audio/boss/rule_door_break/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "할베르의 방패가 깨짐: 문짝이 쪼개지고 → 쇠테가 떨어져 구름"
+    },
+    "boss/rule_door_laid": {
+      "files": [
+        "res://assets/audio/boss/rule_door_laid/0.ogg",
+        "res://assets/audio/boss/rule_door_laid/1.ogg",
+        "res://assets/audio/boss/rule_door_laid/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "방패가 무덤에 기대어 섬: 나무가 돌에 닿고 → 옷자락이 가라앉음"
     }
   }
 }

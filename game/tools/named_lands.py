@@ -2,7 +2,7 @@
 """새 땅에 서는 이름 있는 적(사슬 황무지·무너진 나라의 터 …)과 그 기술·규칙을 balance.json named에 넣는다(g1.3.690).
 
   python3 tools/named_lands.py        # game 폴더에서. 되풀이해 돌려도 같다. named_more.py 다음, anim/named_anims.py 앞
-설계 = 기획서 18 7·8장, 시트 05 「보스패턴」. 동작 = tools/anim/land_clips.gd(판정 때와 닿는 때가 같다), 쓴 것·든 것·진 것 = tools/assets/named_gear_d.py,
+설계 = 기획서 18 7·8장, 시트 05 「보스패턴」. 동작 = tools/anim/land_clips.gd·hama_clips.gd(판정 때와 닿는 때가 같다), 쓴 것·든 것·진 것 = tools/assets/named_gear_d.py·named_gear_e.py,
 소리 = tools/audio/r_named.py, 규칙 = src/sim/foe_rules.gd. 서는 곳은 지도 표식의 mobs(tools/maps/*_maps.py).
 """
 import json
@@ -12,6 +12,7 @@ from named_wanderers import arc, fan, line, move, ring, spot
 
 FENCE = {"mesh": "nm_t_chainfence", "how": "rise", "size": 1.0, "hold": 5.0, "straight": True}
 TAG = "nm_t_tag"
+BANNER = "nm_t_banner"
 
 MOVES = {
     # 사냥개 다루는 가스: 쇠고리 장대. 멀리 찌른 다음은 둘레를 도니 붙어야 산다
@@ -27,6 +28,21 @@ MOVES = {
     "gard_tag": move("값표 박기", "qx_tag", 2.6, (0, 6), 2, 7, 3.0, [spot(1.1, 1.9, 0.8, 0.85, at=2.4, toss=arc(TAG, 1.5, 0.95, how="rise", straight=True)), spot(1.95, 3.0, 1.1, 0.85, "erupt", at=2.4, same=True)], [(0.1, 0.75, "in", 1.4), (1.35, 1.8, "out", 1.4)]),
     "gard_fence": move("사슬 담 세우기", "qx_fence", 3.0, (0, 99), 2, 14, 2.0, [line(1.5, 7.0, 0.9, 0.7, 1.1, "chainlash", ang=a, linger=4.5, tick=0.75, toss=FENCE) for a in (45, 135, 225, 315)]) | {"phase": 2},
     "gard_ledger": move("장부 넘기기", "qx_ledger", 4.0, (0, 99), 3, 16, 2.0, [ring(1.3, 4.0, 9.5, 0.9, 0.95), spot(2.2, 4.4, 0.9, 0.9), ring(3.1, 4.0, 9.5, 1.0, 0.9)]) | {"phase": 2},
+    # 깃발 없는 기수: 등이 셋이던 방에서 배운 버릇. 그림자 셋(shade 0~2)은 늘 땅의 같은 쪽을 가리킨다 — 꽂으면 그 셋을 따라 갈라지고, 깃발도 그 끝에 떨어진다
+    "flag_plant": move("깃대 꽂기", "qf_plant", 2.8, (0, 9), 3, 6, 2.0, [spot(1.0, 2.1, 0.9, 0.85)] + [line(1.95, 7.0, 1.3, 0.8, 0.9, "rune_beam") | {"shade": k} for k in range(3)]),
+    "flag_sweep": move("깃대 넓게 쓸기", "qf_sweep", 2.8, (0, 7), 3, 6, 3.0, [ring(1.2, 2.2, 5.6, 0.9), spot(2.0, 2.3, 0.9, 0.8, "erupt")], [(0.1, 0.75, "in", 1.2)]),
+    "flag_call": move("없는 깃발을 올리다", "qf_call", 3.8, (0, 99), 2, 13, 3.0, [spot(t, 2.4, 0.8, 0.9, "rune_burst", at=4.6, toss=arc(BANNER, 1.0, 0.7, how="drop", y=0.0, upright=True)) | {"shade": k} for k, t in enumerate((1.2, 1.75, 2.3))]
+                      + [spot(3.0, 2.0, 1.0, 0.95, "rune_burst", on="player", toss=arc(BANNER, 1.15, 0.7, how="drop", y=0.0, upright=True))], [(2.4, 2.9, "out", 1.1)]),
+    "flag_march": move("빈 깃대 앞세워 세 걸음", "qf_march", 3.7, (0, 11), 3, 8, 4.0, [line(1.05, 4.6, 1.2, 0.7, 0.85, "rush"), line(1.85, 4.6, 1.2, 0.8, 0.75, "rush"), line(2.75, 6.4, 1.4, 1.0, 0.85, "rush")], [(0.8, 1.05, "in", 2.2), (1.56, 1.85, "in", 2.2), (2.44, 2.75, "in", 2.6)]),
+    # 할베르: 방패를 든 동안은 앞을 막고 밀고 들어온다. 무덤 곁에서는 모서리만 쓴다
+    "halb_wall": move("방패로 밀고 들어오기", "qe_wall", 2.6, (0, 9), 3, 6, 2.0, [line(1.2, 6.4, 2.6, 0.9, 0.95, "rush")], [(0.1, 0.8, "out", 0.8), (0.95, 1.5, "in", 4.6)]) | {"brace": [0.3, 1.9, 130, 0.25]},
+    "halb_ram": move("모서리로 후려치기", "qe_edge", 2.4, (0, 5), 3, 4, 5.0, [fan(0.95, 3.7, 110, 0.7, ang=-30), fan(1.6, 3.7, 110, 0.8, ang=30)], [(0.1, 0.7, "in", 1.2), (1.1, 1.45, "in", 0.8)]),
+    "halb_plant": move("방패를 땅에 박다", "qe_plant", 2.9, (0, 99), 2, 10, 2.0, [fan(1.3, 8.0, 120, 1.1, 1.0, fx="erupt"), spot(1.3, 2.2, 1.1, 1.0, at=0.4, same=True)], [(0.1, 0.8, "in", 1.0)]) | {"brace": [1.3, 2.4, 150, 0.2]},
+    "halb_bar": move("넓은 칼 돌려 치기", "qe_bar", 2.8, (0, 6), 3, 5, 3.0, [fan(1.05, 4.8, 120, 0.8, 0.85, ang=-40), fan(1.9, 4.8, 120, 0.9, 0.85, ang=40)], [(0.1, 0.8, "in", 1.0), (1.4, 1.75, "in", 1.0)]),
+    "halb_oath": move("맹세 읊기", "qn_oath", 4.0, (0, 99), 3, 14, 2.0, [ring(1.35, 4.2, 9.5, 0.9, 0.95), spot(2.25, 4.6, 0.9, 0.9), ring(3.1, 3.0, 8.5, 1.0, 0.85)], []) | {"phase": 2},
+    "halb_rush": move("달려들어 세 번 베기", "qn_rush", 3.0, (0, 9), 3, 5, 5.0, [fan(0.85, 3.8, 110, 0.7, 0.75, ang=15), fan(1.3, 3.8, 110, 0.7, 0.75, ang=-15), line(2.05, 5.6, 1.8, 1.0, 0.8, "slam")], [(0.45, 0.8, "in", 3.0), (1.0, 1.25, "in", 1.2), (1.7, 2.0, "in", 1.4)]) | {"phase": 2},
+    "halb_shards": move("방패 조각 쳐 보내기", "qn_shards", 2.7, (0, 13), 3, 7, 4.0, [spot(t, 1.7, d, 0.85, on="player", scatter=sc, toss=arc("nm_t_doorshard", 1.0, 0.45, lift=1.4)) for t, d, sc in ((1.15, 0.6, 0.0), (1.5, 0.6, 2.4), (1.85, 0.8, 0.0))], [(0.1, 0.7, "out", 1.6)]) | {"phase": 2},
+    "halb_cross": move("옆으로 흘리고 되치기", "qn_cross", 2.6, (0, 7), 3, 5, 4.0, [fan(1.1, 4.0, 120, 0.8, 0.85), line(1.7, 7.0, 1.3, 1.0, 0.75, "rush")], [(0.3, 0.75, "left", 1.6), (1.46, 1.7, "in", 1.4)]) | {"phase": 2},
 }
 
 
@@ -47,12 +63,26 @@ FOES = {
                    "seq": {"gap": [1.1, 2.0], "phases": [
                        {"at": 1.0, "name": "", "bar": bar([("gard_whip", 1)], [("gard_price", 1)], [("gard_tag", 1), ("gard_snare", 1)], [("gard_whip", 1), ("gard_snare", 1)], [("gard_tag", 1), ("gard_price", 1)])},
                        {"at": 0.5, "name": "", "open": "gard_fence", "gap": [0.9, 1.6], "bar": bar([("gard_whip", 1), ("gard_tag", 1)], [("gard_ledger", 1)], [("gard_snare", 1), ("gard_price", 1)], [("gard_tag", 1), ("gard_whip", 1)], [("gard_fence", 1)])}]}},
+    "hama_flagless": {"name": "깃발 없는 기수", "relic": "flagcase", "kind": "crown_spear", "tier": "named", "moves": ["flag_plant", "flag_sweep", "flag_call", "flag_march"], "tint": [0.88, 0.86, 0.9],
+                      "build": dict(wide=0.96, tall=1.08, hunch=-4), "cap": "plumeless", "held": "flagpole", "scale": 1.46, "relic_fit": [0.0, 0.0, 0.92], "hp_k": 1.5,
+                      "lines": {"spot": "깃발 아래 서라! …깃발이, 어디 갔지.", "half": "봐라, 아직 펄럭이고 있다. 저 소리가 안 들리나!", "death": "줄을… 맞춰라. 왕께서 보신다…"},
+                      "seq": {"gap": [1.1, 2.0], "phases": [
+                          {"at": 1.0, "name": "", "bar": bar([("flag_march", 1)], [("flag_plant", 1)], [("flag_sweep", 1)], [("flag_call", 1)])},
+                          {"at": 0.5, "name": "", "open": "flag_call", "gap": [0.9, 1.6], "bar": bar([("flag_sweep", 1), ("flag_march", 1)], [("flag_plant", 1)], [("flag_march", 1), ("flag_sweep", 1)], [("flag_call", 1)])}]}},
+    "hama_halb": {"name": "방패 든 맹세꾼 할베르", "relic": "oathspade", "kind": "crown_spear", "tier": "mid", "moves": ["halb_wall", "halb_ram", "halb_plant", "halb_bar", "halb_oath", "halb_rush", "halb_shards", "halb_cross"], "tint": [0.92, 0.88, 0.8],
+                  "build": dict(wide=1.12, tall=1.04, chest=1.12, shoulder=0.04), "cap": "oathband", "held": "gravesword", "off": "oathdoor", "scale": 1.56, "relic_fit": [0.0, 0.0, 0.92], "keeper": True, "hp_k": 1.2,
+                  "lines": {"spot": "거기 멈춰라. 그 앞은 사람이 누운 자리다.", "half": "맹세는 여기까지다. 이제 내 손으로 막겠다.", "death": "방패를… 저 돌에 기대 다오."},
+                  "seq": {"gap": [1.1, 2.0], "phases": [
+                      {"at": 1.0, "name": "", "bar": bar([("halb_wall", 1)], [("halb_ram", 1), ("halb_bar", 1)], [("halb_plant", 1)], [("halb_bar", 1), ("halb_wall", 1)], [("halb_ram", 1)])},
+                      {"at": 0.5, "name": "", "gap": [0.8, 1.4], "bar": bar([("halb_rush", 1)], [("halb_cross", 1), ("halb_shards", 1)], [("halb_rush", 1), ("halb_cross", 1)], [("halb_shards", 1)], [("halb_oath", 1)])}]}},
 }
 
 # 몸에 박힌 룬 하나(named_wanderers.py HEARTS와 같은 칸)
 HEARTS = {
     "chain_gas": ["hunt", "spine_03", [0.0, 1.40, 0.30], [45, 0], 0.24],
     "chain_gard": ["chain", "spine_03", [0.0, 1.46, 0.32], [45, 0], 0.30],
+    "hama_flagless": ["echo", "spine_03", [0.0, 1.40, 0.30], [45, 0], 0.24],
+    "hama_halb": ["endure", "spine_03", [0.0, 1.42, 0.30], [45, 0], 0.26],
 }
 
 RULES = {
@@ -60,6 +90,10 @@ RULES = {
     "chain_gas": {"names": {"kind": "chain_hound", "r": 26.0, "first": 1.5, "every": 1.6, "hold": 3.4, "stun": 5.0, "cry": ", 물어!",
                             "list": [["누렁이", [1.0, 0.72, 0.2]], ["흰코", [0.95, 0.95, 0.9]], ["쑥대", [0.3, 0.85, 0.7]], ["보라", [0.7, 0.5, 1.0]], ["이끼", [0.45, 0.8, 0.3]], ["달무리", [0.45, 0.62, 1.0]]]}},
     "chain_gard": {"debt": {"move": "gard_ledger", "full": 5, "off": 2, "max": 3, "again": 15.0, "tear": 4, "slow": 0.2}},
+    # 그림자 셋의 첫 각(도, 땅의 +x에서)과 길이. 기술의 shade 칸 = 몇째 그림자를 따라가나
+    "hama_flagless": {"shade": {"n": 3, "deg": 30.0, "len": 6.2}},
+    # 무덤: 처음 선 자리에서 옮긴 곳, near 안에 서면 only 하나만 쓴다(phase 단계까지). 단계가 넘어가면 방패가 깨진다
+    "hama_halb": {"grave": {"at": [0.0, -3.4], "near": 2.0, "only": "halb_ram", "broken": 2.4, "say": "거기서 비켜라. 밟는 자리가 아니다."}},
 }
 
 

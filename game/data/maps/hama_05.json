@@ -15506,6 +15506,23 @@
    ],
    "r": 2.8,
    "name": "종 없는 학교"
+  },
+  {
+   "id": "n_hama_halb",
+   "type": "reward",
+   "reward": "named",
+   "at": [
+    3080.0,
+    1612.0
+   ],
+   "name": "방패 든 맹세꾼 할베르",
+   "mobs": [
+    [
+     "crown_spear",
+     "named",
+     "hama_halb"
+    ]
+   ]
   }
  ],
  "zones": [

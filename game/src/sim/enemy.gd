@@ -1175,6 +1175,8 @@ func _boss_think(dt: float, w: World, dist: float, to_pl: Vector2) -> void:
 			_slot_wait = 0.0
 			resting = false
 			phase_new = true
+			if rank == "named" and w.foe_rules.at_phase(self):
+				return
 			var open := _move_def(_seq_open())
 			if not open.is_empty():
 				if manner != null and str(open.get("face", "")) == "post" and manner.post != Vector2.INF:

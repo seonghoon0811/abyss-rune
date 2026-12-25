@@ -135,3 +135,66 @@ func test_ledger_tears() -> void:
 			e.hits_taken += 4)
 	check(seen[0], "빚이 차면 장부를 넘긴다")
 	check(_of(evs, &"debt_line").any(func(d: Dictionary) -> bool: return d["how"] == "torn"), "넷을 치면 한 줄이 찢긴다")
+
+
+## 깃발 없는 기수: 꽂기와 깃발은 그가 어디를 보든 땅에 누운 그림자 셋을 따라 나온다.
+func test_flag_follows_shades() -> void:
+	var w := _world()
+	var e := _named(w, "hama_flagless", w.player.pos + Vector2(3.0, 1.0))
+	_run(w, 0.2)
+	var c: Dictionary = w.data.section("named")["rules"]["hama_flagless"]["shade"]
+	for id: String in ["flag_plant", "flag_call"]:
+		for face: float in [0.0, 2.0]:
+			e.facing = face
+			var got := w.foe_rules.shape_move(e, e._move_def(id))
+			for st: Dictionary in got["strikes"]:
+				if not st.has("shade"):
+					check(not st.has("hub"), "%s: 그림자 아닌 판정은 그대로" % id)
+					continue
+				var deg := float(c["deg"]) + 120.0 * float(st["shade"])
+				near(float(st["deg"]), deg, 0.01, "%s: 그림자 쪽" % id)
+				var off := (st["hub"] as Vector2) - e.pos
+				near(off.length(), float(st.get("at", 0.0)), 0.01, "%s: 그림자 끝" % id)
+				if off.length() > 0.1:
+					check(absf(angle_difference(off.angle(), deg_to_rad(deg))) < 0.01, "%s: 깃발이 그림자 위" % id)
+	check(not (e._move_def("flag_plant")["strikes"] as Array).any(func(st: Dictionary) -> bool: return st.has("hub")), "원래 정의는 안 바뀐다")
+
+
+## 할베르: 방패를 든 동안 무덤 곁에 서면 모서리만 쓴다. 떨어지면 다른 기술도 쓴다.
+func test_halbert_keeps_the_grave() -> void:
+	for near: bool in [true, false]:
+		var w := _world()
+		var e := _named(w, "hama_halb", w.player.pos + Vector2(0.0, 3.4 if near else 6.0))
+		if not near:
+			e.home += Vector2(0.0, 30.0)
+		w.foe_rules.tick(0.0)   # 싸움이 붙은 것을 규칙이 먼저 안다
+		var seen := {}
+		var evs := _run(w, 24.0, func() -> void:
+			if e.state == Enemy.State.MOVE:
+				seen[str(e.move["id"])] = true)
+		if near:
+			eq(seen.keys(), ["halb_ram"], "무덤 곁에서는 모서리만")
+			eq(_of(evs, &"enemy_say").size(), 1, "비키라는 말은 한 번")
+		else:
+			check(seen.size() >= 3, "무덤에서 멀면 여러 기술 (%s)" % [seen.keys()])
+
+
+## 할베르: 반이 되면 방패가 깨지고 한참 빈틈, 그 뒤로는 무덤도 지켜 주지 않는다. 쓰러지면 방패가 무덤에 선다.
+func test_halbert_shield_breaks_once() -> void:
+	var w := _world()
+	var e := _named(w, "hama_halb", w.player.pos + Vector2(0.0, 3.4))
+	_run(w, 1.0)
+	e.hp = e.hp_max * 0.45
+	var seen := {}
+	var open := [0.0]
+	var evs := _run(w, 24.0, func() -> void:
+		if e.state == Enemy.State.GROGGY:
+			open[0] += w.dt
+		if e.phase == 2 and e.state == Enemy.State.MOVE:
+			seen[str(e.move["id"])] = true)
+	eq(_of(evs, &"off_broken").size(), 1, "방패는 한 번 깨진다")
+	check(open[0] > 1.8, "깨진 뒤 빈틈 (%.1f초)" % open[0])
+	check(seen.size() >= 3 and not seen.has("halb_wall"), "무덤 곁이라도 칼을 다 쓴다 (%s)" % [seen.keys()])
+	e.hp = 0.0
+	e._enter(Enemy.State.DEAD)
+	eq(_of(_run(w, 0.5), &"shield_laid").size(), 1, "방패가 무덤에 기대어 선다")

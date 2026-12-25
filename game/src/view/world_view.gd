@@ -60,6 +60,7 @@ var mourner: BargonView               ## 묘지의 군주 싸움의 관 여섯(g
 var mender: IceLordView               ## 얼음 군주 싸움의 바닥(얼음과 금, g1.3.676)
 var gulper: LampEaterView              ## 등불을 삼키는 자 싸움의 물건(큰 등 셋과 게운 등, g1.3.672)
 var plinth: RingKeeperView             ## 기단의 수호자 싸움의 물건(고리 셋·바닥 여섯 칸, g1.3.661)
+var _grave: Node3D                     ## 할베르가 지키는 무덤(FoeRules, g1.3.691)
 var colossus: ColossusView             ## 거상 싸움의 물건(다음 할 일 판, g1.3.244)
 var gatekeeper: GatekeeperView         ## 묘역의 문지기 싸움의 물건(사슬·묘문·문, g1.3.241)
 var boss_fx: BossFx                    ## 보스 기술마다 다른 이펙트(g1.3.178: 뼈 창·넋 기둥·사슬·낙석·폭약·룬 빛줄기·촉수·결정)
@@ -998,6 +999,17 @@ func on_events(list: Array[Dictionary]) -> void:
 					var say: String = {"full": "빚 다섯 줄", "torn": "장부 한 줄 찢음", "clear": "빚 두 줄 지움"}.get(str(e["how"]), "")
 					if say != "":
 						gv.note(say, FoeRuleView.OWED)
+			&"off_broken", &"off_back":   # 할베르의 방패: 깨지면 손에서 사라지고, 물러났다 오면 도로 든다
+				var sv: EnemyView = _enemy_views.get(int(e["id"]))
+				if sv != null and sv.model.off_held != null:
+					sv.model.off_held.visible = e["kind"] == &"off_back"
+				if e["kind"] == &"off_broken":
+					var bp: Vector2 = e["pos"]
+					fx.shock(Vector3(bp.x, 0.1, bp.y), 3.0, 0.5, Color(0.92, 0.9, 0.8))
+					vfx.sparks(Vector3(bp.x, 1.2, bp.y), Vector3.UP, Color(0.95, 0.85, 0.6), 26, 6.0, 80.0, 0.7, 0.5, 9.0)
+			&"shield_laid":
+				if is_instance_valid(_grave):
+					(_grave.get_node(^"Door") as Node3D).visible = true
 			&"foe_signal":
 				var sg: EnemyView = _enemy_views.get(int(e["id"]))
 				if sg != null:
@@ -1689,6 +1701,8 @@ func _render_enemies(alpha: float) -> void:
 			add_child(v)
 			v.setup(e, _body_cfg(e), fx)
 			_enemy_views[e.id] = v
+			if e.named_id != "":
+				_named_props(e, v)
 			if e.kind == "gatekeeper" and e.rank == "boss":
 				if is_instance_valid(gatekeeper):
 					gatekeeper.queue_free()
@@ -1920,6 +1934,21 @@ func _warm_stage() -> Node3D:
 	bv.setup(dummy_b, world.data.section("enemies").get("beast", {}), fx)
 	bv.position = player_view.position + Vector3(-1.2, 0, 1.2)
 	return stage
+
+
+## 이름 있는 적의 규칙이 땅에 두는 것: 깃대 그림자, 지키는 무덤.
+func _named_props(e: Enemy, v: EnemyView) -> void:
+	var rule: Dictionary = (world.data.section("named").get("rules", {}) as Dictionary).get(e.named_id, {})
+	if rule.has("shade"):
+		var poles := ShadePoles.new()
+		v.add_child(poles)
+		poles.setup(v, rule["shade"])
+	if rule.has("grave"):
+		if is_instance_valid(_grave):
+			_grave.queue_free()
+		var at := FoeRules.grave_of(e, rule)
+		_grave = FoeRuleView.grave(EnvKit.new(), Vector3(at.x, 0.0, at.y))
+		add_child(_grave)
 
 
 ## 뼈대 메시(감염자)의 덧그리기·재 셰이더 조합: 켠 상태로 한 프레임씩 그려 컴파일해 둔다.
