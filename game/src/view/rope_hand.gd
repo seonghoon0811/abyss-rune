@@ -1,6 +1,6 @@
 class_name RopeHand
 extends Node3D
-## 줄로 엮은 큰 손(g1.3.742): 마디마다 다섯 가닥을 꼬아 만든 다발이고 관절은 매듭이다. 원점 = 손바닥 한가운데, +z = 손끝, +y = 손등.
+## 줄로 엮은 큰 손(g1.3.749): 마디마다 다섯 가닥을 꼬아 만든 다발이고 관절은 매듭이다. 원점 = 손바닥 한가운데, +z = 손끝, +y = 손등.
 ##  자세는 pose()로 매 프레임 준다(굽힘 0 = 폄 ~ 1 = 주먹). 어디로 갈지는 KinanView가 정한다.
 
 const SHADER := preload("res://src/view/shaders/kinan_rope.gdshader")

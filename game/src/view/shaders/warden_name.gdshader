@@ -1,4 +1,4 @@
-// 마지막 수문장의 가슴에 매달린 이름돌 셋(g1.3.738). 정점 색 r = 몇째 돌, UV = 돌 앞면의 자리. lit만큼 위에서부터 켜진다. 새긴 글자는 홈이라 빛은 깊은 곳에만 있다.
+// 마지막 수문장의 가슴에 매달린 이름돌 셋(g1.3.748). 정점 색 r = 몇째 돌, UV = 돌 앞면의 자리. lit만큼 위에서부터 켜진다. 새긴 글자는 홈이라 빛은 깊은 곳에만 있다.
 shader_type spatial;
 
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;

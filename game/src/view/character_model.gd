@@ -121,7 +121,7 @@ const NPC_BODIES := {
 	"foe_fort_lord": preload("res://assets/characters/foe_fort_lord.glb"),   # 얼굴 없는 영주(g1.3.669, tools/assets/fort_lord.py)
 	"foe_bargon": preload("res://assets/characters/foe_bargon.glb"),   # 묘지의 군주 바르곤(g1.3.681, tools/assets/bargon.py)
 	"foe_ice_lord": preload("res://assets/characters/foe_ice_lord.glb"),   # 저수조의 얼음 군주(g1.3.674, tools/assets/ice_lord.py)
-	"foe_kinan": preload("res://assets/characters/foe_kinan.glb"),   # 줄을 쥔 키난(g1.3.742, tools/assets/kinan_body.py)
+	"foe_kinan": preload("res://assets/characters/foe_kinan.glb"),   # 줄을 쥔 키난(g1.3.749, tools/assets/kinan_body.py)
 	"foe_shrine_priest": preload("res://assets/characters/foe_shrine_priest.glb"),   # 교단 사제장(g1.3.671, tools/assets/shrine_priest.py)
 	"foe_ring_keeper": preload("res://assets/characters/foe_ring_keeper.glb"),   # 기단의 수호자(g1.3.661, tools/assets/ring_keeper.py)
 }

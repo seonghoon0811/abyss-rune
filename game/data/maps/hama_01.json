@@ -39650,7 +39650,7 @@
     2728.2,
     249.6
    ],
-   "body": "npc_elder",
+   "body": "npc_m4",
    "anim": "sit_ground",
    "face": 60.3,
    "h": 1.8,
@@ -39680,7 +39680,8 @@
      "face": -29.1,
      "anim": "l_sg_idle"
     }
-   ]
+   ],
+   "gait": "old"
   },
   {
    "m": "npc",

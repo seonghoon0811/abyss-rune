@@ -920,7 +920,7 @@ func test_lamp_eater_is_lured_by_lit_lamps() -> void:
 	near(e.shell_k, 1.0, 0.001, "빛이 다 내려가면 제 몸으로 돌아온다")
 
 
-## 줄을 쥔 키난(g1.3.742): 말뚝 사이에 줄을 하나씩 걸고, 많이 걸린 말뚝을 벗기면 제 줄에 딸려 간다. 당기는 기술은 걸린 줄 자리만 친다.
+## 줄을 쥔 키난(g1.3.749): 말뚝 사이에 줄을 하나씩 걸고, 많이 걸린 말뚝을 벗기면 제 줄에 딸려 간다. 당기는 기술은 걸린 줄 자리만 친다.
 func test_kinan_cords() -> void:
 	var w := World.new(default_data(), 7, "field_01")
 	w.spawn_enabled = false
@@ -1032,7 +1032,7 @@ func test_swarm_mother_is_torn_off_the_seal() -> void:
 	r._tick_seal(c, 0.1)
 	check(r.drop == Vector2.INF and p.light > 0.0, "밟으면 숨등에 빛이 담긴다")
 
-## 마지막 수문장(g1.3.738): 빌린 창은 꼭 제자리에 돌려놓는다. 그동안 등이 비고, 곁에 있으면 돌아서며 방패부터 닫는다. 셋째 단계에는 돌려놓지 않는다.
+## 마지막 수문장(g1.3.748): 빌린 창은 꼭 제자리에 돌려놓는다. 그동안 등이 비고, 곁에 있으면 돌아서며 방패부터 닫는다. 셋째 단계에는 돌려놓지 않는다.
 func test_gate_warden_returns_the_spear() -> void:
 	var w := World.new(default_data(), 7, "field_01")
 	w.spawn_enabled = false

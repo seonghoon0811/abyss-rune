@@ -3946,12 +3946,12 @@
     72.0,
     -42.0
    ],
-   "body": "npc_child_m",
+   "body": "npc_m3",
    "anim": "death_b",
    "face": -135.0,
    "h": 1.8,
    "phase": 0.0,
-   "size": 1.45,
+   "size": 1.0,
    "tint": [
     0.62,
     0.52,
@@ -3968,12 +3968,12 @@
     72.0,
     -42.0
    ],
-   "body": "npc_child_m",
+   "body": "npc_m3",
    "anim": "idle",
    "face": 135.0,
    "h": 1.8,
    "phase": 0.0,
-   "size": 1.45,
+   "size": 1.0,
    "tint": [
     0.62,
     0.52,

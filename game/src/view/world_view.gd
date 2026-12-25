@@ -61,8 +61,8 @@ var carrier: CarryView                 ## 깨어난 거상 마흔하나 싸움�
 var mourner: BargonView               ## 묘지의 군주 싸움의 관 여섯(g1.3.681)
 var mender: IceLordView               ## 얼음 군주 싸움의 바닥(얼음과 금, g1.3.676)
 var swarmer: SwarmView                ## 군체의 어미 싸움의 것(떼·봉인·떨군 빛, g1.3.706)
-var roper: KinanView                   ## 줄을 쥔 키난 싸움의 것(큰 두 손·실뜨기 말뚝·울타리, g1.3.742)
-var keeper_99: WardenView             ## 마지막 수문장 싸움의 것(창걸이 다섯과 빛나는 창, g1.3.738)
+var roper: KinanView                   ## 줄을 쥔 키난 싸움의 것(큰 두 손·실뜨기 말뚝·울타리, g1.3.749)
+var keeper_99: WardenView             ## 마지막 수문장 싸움의 것(창걸이 다섯과 빛나는 창, g1.3.748)
 var ember: EmberView                  ## 잿불을 삼킨 것 싸움의 물건(빈 집 셋과 떨어진 창, g1.3.705)
 var gulper: LampEaterView              ## 등불을 삼키는 자 싸움의 물건(큰 등 셋과 게운 등, g1.3.672)
 var plinth: RingKeeperView             ## 기단의 수호자 싸움의 물건(고리 셋·바닥 여섯 칸, g1.3.661)
@@ -1290,7 +1290,7 @@ func _on_boss_strike(e: Dictionary) -> void:
 					if impact != null:
 						impact.dust(p, 1, 0.3, 1.9, 1.3, 0.5, Vector3.UP, 0.3)
 			_shake_req = maxf(_shake_req, 0.28 * near)
-		"rush":
+		"rush", "thrust":
 			if impact != null:
 				var fwd := Vector3(dir.x, 0, dir.y)
 				for i in 8:

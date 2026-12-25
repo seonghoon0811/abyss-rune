@@ -3589,7 +3589,7 @@ func _on_other_path(own: MapShape, q: Vector2) -> bool:
 const ROADSIDE := ["cart_wreck", "cairn", "traveler_pack", "wayside_shrine", "banner_pole",
 		"rune_fountain", "broken_column", "column_stub", "ward_post", "grave_marker", "grave_mound", "dirt_heap",
 		"firewood", "hide_rack", "cauldron", "sacks",
-		"ash_lying_a", "ash_lying_b", "ash_kneel", "ash_crawl", "ash_huddle"]   # g1.3.39 재로 굳은 시체(ash_kit.py)
+		"ash_lying_a", "ash_lying_b", "ash_kneel", "ash_crawl", "ash_huddle"]   # g1.3.39 재로 굳은 시체(tools/assets/ash_people.py)
 ## 들판의 흔한 것을 땅마다 가른 새 모델(wild_kit.py, tools/maps/debris.py가 놓음)
 const WILD_LOGS := ["lg_split", "lg_sawn", "lg_hollow", "lg_drift"]
 const WILD_TREES := ["tr_wind", "tr_bolt", "tr_char", "tr_pollard", "tr_hollow", "tr_twist", "tr_snap", "tr_copse"]
@@ -3597,6 +3597,7 @@ const FIELDSIDE := ["wd_fern", "wd_fern_b", "wd_mossbed", "wd_sapling", "wd_root
 	"fn_wattle", "fn_bare", "fn_mended", "sp_axed", "sp_uprooted", "sp_rot", "sp_shoots", "sp_snapped", "field_dead", "garden_rows", "hay_rot", "stump", "fallen_log", "town_fence", "st_fence", "st_stakes", "boulder_big",
 	"dead_tree_a", "dead_tree_b", "dead_tree_c", "dead_pine_a", "dead_pine_b", "dead_pine_c"]
 const ASH := ["ash_lying_a", "ash_lying_b", "ash_kneel", "ash_crawl", "ash_huddle"]
+const ASH_TWIN := {"ash_kneel": "ash_kneel_b", "ash_huddle": "ash_huddle_b"}
 ## 고대 룬 공학 유적·빛나는 자연(g1.3.59 판타지 배경 시범, tools/assets/runetech_kit.py — 아트 규칙 0-6·0-7).
 ## 성훈 님 12-16 18:02 「디아블로2에 중세 느낌만」 → 사람이 지은 중세 폐허 밑에서 고대 문명이 땅을 뚫고 나오고, 룬이 스며든 결정·버섯이 빛난다.
 const RUNETECH_SUNK := ["rt_shard", "rt_ring_gate", "rt_ring_inner"]   # rt_ring_inner 소품 = 반쯤 묻힌 고리(g1.3.63)
@@ -3654,7 +3655,10 @@ func _build_props_all() -> void:
 			continue
 		if fixed and model in ROADSIDE:
 			# 길가 이야기 소품(g1.3.6): 묶음으로(같은 모델은 조각 칸마다 그리기 1번). 사당은 앞 촛불 밑 빛 웅덩이
-			_place_batch(model, at, -1.0, kit.aabb(model).size.y, yaw, -0.02 - float(pr.get("sink", 0.0)))
+			var shape := model
+			if ASH_TWIN.has(model) and absi(hash(Vector2i(at * 10.0))) % 2 == 1:
+				shape = str(ASH_TWIN[model])   # 굳은 사람이 나란히 있을 때 같은 몸이 되풀이되지 않게
+			_place_batch(shape, at, -1.0, kit.aabb(shape).size.y, yaw, -0.02 - float(pr.get("sink", 0.0)))
 			if model == "wayside_shrine":
 				var front := at + Vector2(sin(yaw), cos(yaw)) * 0.55
 				_pools.append(Vector4(front.x, front.y, 2.4, 0.85))
@@ -3828,7 +3832,7 @@ func _npc(pr: Dictionary) -> void:
 	cm.position.y += float(pr.get("y", 0.0))   # 땅이 아니라 물건 위에 있는 사람(거상의 손 위)
 	var anim_name := str(pr.get("anim", "idle"))
 	if anim_name.begins_with("death"):   # 숨진 사람(광산의 셋): 쓰러진 끝 자세로 머물고, 둘레 사람의 반응·혼잣말에 끼지 않는다
-		cm.play(anim_name, 0.0, 30.0)
+		cm.play("knockback" if anim_name == "death_a" else anim_name, 0.0, 30.0)   # death_a의 끝은 두 팔을 머리 위로 치켜든 자세라 숨진 사람 같지 않다
 		laid.append(cm)
 		_hold_props.append([cm, pr])
 		return

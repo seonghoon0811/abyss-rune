@@ -30,14 +30,14 @@ def line_village(m):
     s = scenes.Late(m)
     c = (1258, 1183)
     at = lambda x, y: (c[0] + x, c[1] + y)
-    _person(s, 'npc_elder', 'tired', at(0, 0), at(3, 4), name='줄지기', tint=OCHRE, routine=['look_around'], after='q_m05b&!m05c_burn', talk='rope_keeper',
+    _person(s, 'npc_m4', 'tired', at(0, 0), at(3, 4), name='줄지기', tint=OCHRE, routine=['look_around'], after='q_m05b&!m05c_burn', talk='rope_keeper',
             lines=['바람 불 땐 줄을 두 번 감아.', '밤에는 등을 안 꺼. 올라올 사람이 있을지 몰라서.'])
     s.find('m05c_names', 'remains', at(9.8, 1.4), '이름이 적힌 문짝', '줄마루의 문짝', '끌려간 사람의 이름이 분필로 적혀 있다. 모두 마흔이다. 맨 아래 「자일」은 지워질 때마다 덧써서 다른 이름보다 굵다.', look='tally_board', yaw=300)
     # 장부가 탄 뒤: 사람들이 절벽 불빛으로 모인다. 줄지기는 감개 앞을 떠나지 않는다
     on = 'm05c_burn&!later:q_m05c'
-    _person(s, 'npc_elder', 'kneel_fix', at(1.6, -6.8), at(2.6, 2), name='줄지기', tint=OCHRE, after=on, talk='rope_after')
-    _person(s, 'npc_elder', 'tired', at(1.6, -6.4), at(2.6, 2), name='줄지기', tint=OCHRE, routine=['look_around'], after='later:q_m05c&!later:q_s28', talk='rope_wait')['walks'] = [dict(on='s28_show', path=[list(at(5, 2)), list(at(18, 20)), list(at(34, 60))], gone=True)]
-    _person(s, 'npc_elder', 'tired', at(1.6, -6.4), at(2.6, 2), name='줄지기', tint=OCHRE, routine=['look_around'], after='later:q_s28', talk='rope_wait')
+    _person(s, 'npc_m4', 'kneel_fix', at(1.6, -6.8), at(2.6, 2), name='줄지기', tint=OCHRE, after=on, talk='rope_after')
+    _person(s, 'npc_m4', 'tired', at(1.6, -6.4), at(2.6, 2), name='줄지기', tint=OCHRE, routine=['look_around'], after='later:q_m05c&!later:q_s28', talk='rope_wait')['walks'] = [dict(on='s28_show', path=[list(at(5, 2)), list(at(18, 20)), list(at(34, 60))], gone=True)]
+    _person(s, 'npc_m4', 'tired', at(1.6, -6.4), at(2.6, 2), name='줄지기', tint=OCHRE, routine=['look_around'], after='later:q_s28', talk='rope_wait')
     new_rope(s, at)
     for i, (body, anim, x, y, tx, ty, line) in enumerate((
             ('npc_f3', 'sit_ground', .6, 5.6, 3, 4, ['물 한 모금만 더요.']), ('npc_m2', 'sit_ground', 2.4, 7.2, 3, 4, None), ('npc_f', 'sit_ground', 4.9, 2.0, 3, 4, ['손이 아직도 묶여 있는 것 같아요.']),
@@ -61,7 +61,7 @@ def new_rope(s, at):
     # 새 줄: 감개는 줄지기가 가져다 놓은 뒤부터 서 있다. 다 감으면 끊긴 줄이 걷히고 발판이 건너편까지 놓인다
     on = 's28_show'
     s.put('cn_winch', e(-3.4, 1.0), 20, 1.2, 1.4, force=True, after=on)
-    _person(s, 'npc_elder', 'idle', e(3.4, -2.2), e(-2, 1.6), name='줄지기', tint=OCHRE, routine=['look_around'], after='s28_show&!later:q_s28', talk='rope_hang')
+    _person(s, 'npc_m4', 'idle', e(3.4, -2.2), e(-2, 1.6), name='줄지기', tint=OCHRE, routine=['look_around'], after='s28_show&!later:q_s28', talk='rope_hang')
     _person(s, 'npc_m3', 'kneel_fix', e(-5.2, .2), e(-3.4, 1.0), name='테반', tint=[.54, .47, .40], after='s28_show&!later:q_s28', talk='teban')
     _person(s, 'npc_m3', 'idle', e(-5.4, -.4), e(1, 6), name='테반', tint=[.54, .47, .40], routine=['look_around'], after='later:q_s28', talk='teban')['wild'] = 1
     for x, y in ((-6.4, -3.2), (6.2, -2.4)):
