@@ -98,10 +98,13 @@ func test_ember_then_boss_then_tower() -> void:
 	var up := _mark(w, "up_tower")
 	check(str(up["need"]) == "abbey_boss", "등탑은 보스를 넘어야")
 	w.spawn_enabled = false
-	for e: Enemy in w.enemies.duplicate():
-		if e.rank == "named":
-			w.hit_enemy(e, 99999.0, 0.0, Vector2.RIGHT, "test", &"")
-	_run(w, 0.1)
+	w.player.hp_max = 1e6
+	w.player.hp = 1e6
+	for i in 2:   # 이름 있는 적도 절반에서 한 번 걸려 둘째 단계를 거친다(g1.3.771)
+		for e: Enemy in w.enemies.duplicate():
+			if e.rank == "named":
+				w.hit_enemy(e, 99999.0, 0.0, Vector2.RIGHT, "test", &"")
+		_run(w, 6.0 if i == 0 else 0.1)
 	check(w.flags.has("abbey_ember"), "네임드를 쓰러뜨리면 불씨")
 	var bosses := w.enemies.filter(func(e: Enemy) -> bool: return e.rank == "boss")
 	check(bosses.size() == 1, "불씨를 얻으면 등불 뜰에 보스 하나(%d)" % bosses.size())
