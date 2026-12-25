@@ -29,7 +29,7 @@ ORDER = {
     "abbey_morte": (["yoke_turn ash_pool", "ash_three", "ash_wall yoke_turn", "ash_pool", "ash_mold"], ["ash_pool", "ash_three", "yoke_turn ash_wall", "ash_wall ash_pool", "ash_mold"], "ash_mold"),
     "abbey_ember": (["ember_tear", "ember_breath", "ember_retch", "ember_steps ember_tear", "ember_breath ember_retch"], ["ember_rain", "ember_tear ember_retch", "ember_breath", "ember_steps ember_tear", "ember_core"], "ember_core"),
     "abbey_moog": (["chisel3", "grain_split chisel3", "boulder chisel_turn", "chisel_turn grain_split"], ["stone_ring", "chisel3 chisel_turn", "grain_split boulder", "chisel_turn", "quarry_fall"], "quarry_fall"),
-    "abbey_26": (["many_sway", "many_hands", "chorus", "many_sway many_hands", "name_call"], ["hush", "nm_two many_hands", "chorus many_sway", "many_hands", "last_name"], "last_name"),
+    "abbey_26": (["many_sway", "many_hands", "name_call", "chorus", "many_sway many_hands"], ["hush", "nm_two many_hands", "chorus many_sway", "many_hands", "last_name"], "last_name"),
     "elda": (["elda_beg", "elda_glass", "elda_stumble", "elda_beg elda_choke"], ["elda_choke elda_stumble", "elda_beg elda_glass", "elda_stumble", "elda_choke"], "elda_choke"),   # 굶주림이 앞선 뒤로는 바닥의 유리까지 삼킨다
     # 보루
     "bw_rok": (["bw_chop", "rok_scale", "bw_weight bw_chop", "rok_whirl"], ["rok_scale bw_chop", "bw_chop rok_whirl", "bw_chop bw_weight", "rok_whirl"], "rok_whirl"),
@@ -42,7 +42,7 @@ ORDER = {
     "bw_seon": (["seon_front", "bw_salute", "seon_turn"], ["bw_salute", "seon_front bw_salute", "seon_turn seon_front", "seon_parade"], "seon_parade"),
     "bw_torv": (["torv_drag", "bw_log torv_drag", "torv_split", "torv_ember"], ["torv_split", "bw_log torv_drag", "torv_split torv_drag", "torv_ember"], "torv_ember"),
     "bw_lian": (["bw_count", "bw_nock", "lian_sky", "lian_gap bw_count", "lian_pull bw_nock"], ["bw_count", "lian_sky", "lian_gap lian_pull", "bw_count lian_gap", "lian_pull bw_nock"], "bw_nock"),
-    "bw_order": (["capt_sweep", "order_fold", "order_board", "capt_sweep order_fold", "bw_call_up"], ["order_fold", "order_board", "order_unfold capt_sweep", "capt_sweep", "bw_call_up order_unfold"], "order_unfold"),
+    "bw_order": (["capt_sweep", "order_fold", "bw_call_up", "order_board", "capt_sweep order_fold"], ["order_fold", "order_board", "order_unfold capt_sweep", "capt_sweep", "bw_call_up order_unfold"], "order_unfold"),
     "bw_harok": (["harok_turn", "harok_butt", "harok_press bw_roll", "bw_roll harok_butt", "harok_all"], ["bw_roll harok_turn", "harok_press harok_butt", "harok_turn", "harok_butt harok_all", "bw_last_bell"], "bw_last_bell"),
     "bw_gnaw": (["gnaw_spade", "gnaw_spit gnaw_spade", "gnaw_cave", "bw_dig_out gnaw_spade"], ["gnaw_spit gnaw_spade", "gnaw_cave gnaw_spade", "gnaw_spade gnaw_cave", "bw_dig_out"], "bw_dig_out"),
     "bw_wind": (["wind_drop", "bw_crank", "wind_hand", "bw_spring wind_gear", "wind_hand bw_crank"], ["wind_hand", "wind_gear wind_drop", "bw_crank", "bw_spring wind_hand", "wind_dial"], "wind_dial"),
@@ -137,6 +137,10 @@ def bar(slots: list[str]) -> list:
     return [[[m, 1] for m in s.split()] for s in slots]
 
 
+# 차례의 끝에 있어 한 바퀴가 다 돌기 전에 싸움이 끝나면 못 보던 큰 기술: (단계, 기술, 옮길 자리)
+SOONER = {"beast_crow": (1, "cr_wing", 1), "beast_hunger": (1, "fh_gorge", 1), "survey_chief": (0, "surv_call", 2), "hama_halb": (1, "halb_oath", 2), "xbow_ned": (0, "ned_interest", 2)}
+
+
 def main() -> None:
     bal = json.loads(BAL.read_text())
     foes = bal["named"]["foes"]
@@ -156,6 +160,14 @@ def main() -> None:
         assert opener in f["moves"] and all(s != opener for s in second[:-1]), (k, opener)
         gap = [1.0, 1.9] if f["tier"] == "minor" else [1.0, 1.8]
         f["seq"] = {"gap": gap, "phases": [{"at": 1.0, "name": "", "bar": bar(first)}, {"at": 0.5, "name": "", "open": opener, "gap": [0.8, 1.4], "bar": bar(second)}]}
+    for k, (ph, m, at) in SOONER.items():
+        slots = foes[k]["seq"]["phases"][ph]["bar"]
+        slots[:] = [s for s in slots if s != [[m, 1]]]
+        slots.insert(at, [[m, 1]])
+    ned = foes["xbow_ned"]["seq"]["phases"][0]["bar"]   # 단계가 하나뿐인 네드는 발 묶기와 길게 쏘기가 한 칸을 나눠 쓴다
+    ned[:] = [s for s in ned if s not in ([["ned_pin", 1]], [["ned_long", 1]])]
+    if [["ned_pin", 1], ["ned_long", 1]] not in ned:
+        ned.append([["ned_pin", 1], ["ned_long", 1]])
     for matter, who in GROUND.items():
         for k in who:
             foes[k]["ground"] = matter

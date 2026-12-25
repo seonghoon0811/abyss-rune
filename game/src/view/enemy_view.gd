@@ -165,6 +165,7 @@ var _drop_gate := false       ## 셋째 단계: 팔의 문짝을 내려놓음
 var _trail: WeaponTrail       ## 쥔 무기가 지나간 자국(이름 있는 적)
 var _relic_back := 0.0        ## 지닌 물건이 돌아올 때까지(초)
 const AURA_SHADER: Shader = preload("res://src/view/shaders/rank_aura.gdshader")
+const COLD_REACH: Shader = preload("res://src/view/shaders/cold_reach.gdshader")   ## 등불지기 망자의 식은 빛이 미치는 둘레
 const NOISE_TEX: Texture2D = preload("res://assets/fx/trail_noise.png")
 const TWIST_COL := Color(0.604, 0.353, 0.525)   ## 뒤틀린 룬 #9a5a86(아트 규칙 0-4)
 var _wisps: CPUParticles3D    ## 네임드·보스: 발밑에서 피어오르는 검자주 그림자 연기(g1.3.60)
@@ -272,7 +273,7 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx, outdoors := false) -> void:
 		model.add_heart(cfg["heart"], e.rank == "named")
 	if _fly > 0.0:
 		_add_ground_shadow(float(cfg.get("radius", 0.4)) * 2.2)
-	if cfg.has("aura"):
+	if not (cfg.get("aura", {}) as Dictionary).is_empty():
 		_add_aura_ring(float((cfg["aura"] as Dictionary).get("r", 7.0)))
 	# g1.3.202 늘 켜진 옅은 윤곽: 밤 들판의 어두운 짐승 무리가 한 덩어리로, 작은 기계·까마귀가 땅에 묻혀 안 보였다(게임 안 캡처).
 	# cfg edge [r, g, b, 세기, 위쪽 빛(없어도 됨)], 없으면 짐승 몸(보스 빼고)은 잿불빛 0.3,
@@ -1344,19 +1345,11 @@ func _add_aura_ring(r: float) -> void:
 	q.size = Vector2(r * 2.0, r * 2.0)
 	q.orientation = PlaneMesh.FACE_Y
 	_aura_ring.mesh = q
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	var c := CharacterModel.LAMP_COLD
-	var g := Gradient.new()
-	g.offsets = PackedFloat32Array([0.0, 0.88, 0.975, 1.0])
-	g.colors = PackedColorArray([Color(c, 0.0), Color(c, 0.012), Color(c, 0.15), Color(c, 0.0)])
-	var gt := GradientTexture2D.new()
-	gt.gradient = g
-	gt.fill = GradientTexture2D.FILL_RADIAL
-	gt.fill_from = Vector2(0.5, 0.5)
-	gt.fill_to = Vector2(1.0, 0.5)
-	m.albedo_texture = gt
+	var m := ShaderMaterial.new()
+	m.shader = COLD_REACH
+	m.set_shader_parameter(&"noise_tex", NOISE_TEX)
+	m.set_shader_parameter(&"tint", CharacterModel.LAMP_COLD)
+	m.set_shader_parameter(&"reach", r)
 	_aura_ring.material_override = m
 	_aura_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_aura_ring.top_level = true

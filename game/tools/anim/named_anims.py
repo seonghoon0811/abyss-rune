@@ -334,6 +334,9 @@ def main():
         foes[foe]["anims"] = {m: fit(s) for m, s in own_moves.items()}
     for move, clips in BEAST.items():
         bal["named"]["moves"][move]["anim"] = [[c[0], c[1], 1.0, 0] if isinstance(c, tuple) else [0, c, 1.0, 0] for c in clips]
+    for f in foes.values():   # 등불지기 망자의 몸을 빌린 이는 동료를 빠르게 하는 둘레를 물려받지 않는다: 혼자 싸우는데 파란 고리만 끌고 다녔다
+        if isinstance(f, dict) and f.get("kind") == "lamp_husk":
+            f["aura"] = {}
     foes["beast_crow"]["loco"] = ["mc_idle", "mc_walk", "mc_run"]
     dazed = set(re.findall(r'"(lf_\w+)"', Path(__file__).with_name("last_clips.gd").read_text()))   # 저마다의 멍해짐(g1.3.785)
     hurt = 0
