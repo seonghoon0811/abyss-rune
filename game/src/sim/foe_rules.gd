@@ -47,7 +47,7 @@ var _roe_hp := 0.0
 var rime := {}                       ## 서리 등이 얼린 테두리 {pos, r0, r, t}
 var holes: Array[Dictionary] = []    ## 얼음 낚는 자가 뚫은 구멍 {id, pos, t}
 var _hole_n := 0
-var _skilled := false                ## 지난 틱에 주인공이 기술을 쓰고 있었나
+var _skilled := INF                  ## 지난 틱에 쓰던 기술이 얼마나 지났나(안 쓰면 INF): 줄었으면 새 기술이다
 var bales: Array[Vector2] = []       ## 깨다 만 거상이 밟지 않으려는 등짐(아직 터지지 않은 것)
 var spared: Array[Vector2] = []      ## 지금 그의 손이 비켜 가는 자리. World가 예고와 판정에서 비운다
 
@@ -87,7 +87,7 @@ func _forget() -> void:   # 싸움이 끝나거나 물러났다
 	bales.clear()
 	spared.clear()
 	rime.clear()
-	_skilled = false
+	_skilled = INF
 
 
 func tick(dt: float) -> void:
@@ -211,9 +211,9 @@ func _tick_holes(c: Dictionary, dt: float) -> void:
 		if float(holes[i]["t"]) <= 0.0:
 			_close_hole(i)
 	var p := _w.player
-	var now := p.act == Player.Act.SKILL
-	var began := now and not _skilled
-	_skilled = now
+	var spent := p.act_t if p.act == Player.Act.SKILL else INF
+	var began := spent < _skilled   # 기술을 잇달아 써도 하나하나 센다
+	_skilled = spent
 	if not began or _again > 0.0 or foe.state in [Enemy.State.GROGGY, Enemy.State.DEAD]:
 		return
 	for i in holes.size():

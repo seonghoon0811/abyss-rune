@@ -4,7 +4,7 @@ extends TestCase
 
 const MAP := "dungeon_01_f2"
 const OWN := {"monastery_01": "lampkeeper", "dungeon_01": "gatekeeper", "dungeon_02": "morc", "dungeon_03": "colossus", "rift_01": "rift_mother", "rift_02": "crystal_predator",
-	"spring_01": "root_mother", "cathedral_04": "cathedral_guardian", "fort_01": "fort_lord", "aqueduct_01": "aque_eater", "shrine_02": "shrine_priest", "glim_02": "lamp_eater", "foundry_01": "colossus_41", "cistern_01": "ice_lord", "tomb_01": "bargon"}   ## 전용 동작을 다 갖춘 보스
+	"rift_03": "ember_eater", "spring_01": "root_mother", "cathedral_04": "cathedral_guardian", "fort_01": "fort_lord", "aqueduct_01": "aque_eater", "shrine_02": "shrine_priest", "glim_02": "lamp_eater", "foundry_01": "colossus_41", "cistern_01": "ice_lord", "tomb_01": "bargon"}   ## 전용 동작을 다 갖춘 보스
 
 
 func _world() -> World:
@@ -123,6 +123,17 @@ func test_gait_speeds_match_clips() -> void:
 
 
 ## 몸가짐이 있는 보스의 모든 기술은 그 몸으로 짠 동작을 쓰고, 동작이 끝나기 전에 기술이 끝나지 않는다.
+## 같은 칸을 두 뜻으로 쓰면 보스가 걷지 못한다(g1.3.705: 바르곤이 합친 판에서 제자리에 섰음).
+func test_manner_cells_keep_their_kind() -> void:
+	var all: Dictionary = GameData.load_default().section("boss")["manners"]
+	for kind: String in all:
+		if not all[kind] is Dictionary:
+			continue
+		var m: Dictionary = all[kind]
+		check(m.get("still", []) is Array, kind + ": still은 돌지 않는 몸짓의 목록")
+		check(m.get("stiff_at", 3.0) is float, kind + ": stiff_at은 끝 동작이 굳는 때(초)")
+
+
 func test_every_move_has_its_own_motion() -> void:
 	var b := default_data().section("boss")
 	for map: String in OWN:
@@ -777,6 +788,83 @@ func test_ice_lord_leaves_the_fight_to_mend_the_crack() -> void:
 		r.struck(r.hub, 2.0, &"q")
 	eq(r.crack_n, int(c["max"]), "금은 정해진 칸까지만 벌어진다")
 	check(pow(r.rim / float(c["floor"]), 2.0) > 0.7, "디딜 바닥이 열에 일곱은 남는다")
+
+
+func test_ember_eater_gives_the_lights_back() -> void:
+	var w := World.new(default_data(), 7, "field_01")
+	w.spawn_enabled = false
+	w.auto_on = false
+	var p := w.player
+	p.place(Vector2(88, -72))
+	p.hp_max = 1e6
+	p.hp = 1e6
+	var bb := w.data.section("boss")
+	var e := w.add_enemy("ember_eater", Vector2(88, -76))
+	e.apply_rank("boss", w.data.section("spawn"), "시험")
+	var bc: Dictionary = (bb["boss_cfg"] as Dictionary).duplicate()
+	bc["seq"] = bb["seqs"][e.kind]
+	bc["manner"] = bb["manners"][e.kind]
+	e.set_moves(bb["moves"], bb["kits_by_map"]["rift_03"], bc)
+	e.wake()
+	e.manner.rouse = 0.0
+	w.step(PlayerCmd.new())
+	w.step(PlayerCmd.new())
+	var r := w.rules
+	r.post_crew(e)
+	var c: Dictionary = r.cfg["homes"]
+	eq(r.homes.size(), BossRules.HOMES, "빈 집 셋이 선다")
+	r._tick_homes(c, 0.1)
+	check(r.spark == Vector2.INF, "멀쩡할 때는 불빛이 떨어지지 않는다")
+	for n in BossRules.HOMES:
+		r._spark_cd = 0.0
+		e.hp -= e.hp_max * (float(c["step"]) + 0.01)
+		p.place(e.pos + Vector2(6.0, 0.0))
+		r._tick_homes(c, 0.1)
+		check(r.spark != Vector2.INF and not r.spark_held, "생명이 줄면 불빛 하나가 떨어진다")
+		p.place(r.spark)
+		r._tick_homes(c, 0.1)
+		check(r.spark_held, "밟으면 들게 된다")
+		p.place(r.home_door(n))
+		r._tick_homes(c, 0.1)
+		check(r.home_lit[n] and r.spark == Vector2.INF, "빈 집 문 앞에 서면 그 집 창에 켜진다")
+		eq(r.warm.size(), n + 1, "켜진 집 앞은 불이 닿지 않는다")
+		e.state = Enemy.State.CHASE
+		r._tick_homes(c, 0.1)
+		eq(e.daze_why, "home", "하던 공격을 마치고 켜진 창을 바라본다")
+		r._tick_homes(c, 0.1)
+		check(e.shell_k > 1.0, "넋 놓은 동안 더 아프게 맞는다")
+	r._spark_cd = 0.0
+	e.hp -= e.hp_max * 0.2
+	r._tick_homes(c, 0.1)
+	check(r.spark == Vector2.INF, "빈 집이 없으면 더 떨어지지 않는다")
+
+
+func test_ember_eater_swallows_a_left_light() -> void:
+	var w := World.new(default_data(), 7, "field_01")
+	w.spawn_enabled = false
+	w.auto_on = false
+	w.player.place(Vector2(88, -66))
+	var bb := w.data.section("boss")
+	var e := w.add_enemy("ember_eater", Vector2(88, -76))
+	e.apply_rank("boss", w.data.section("spawn"), "시험")
+	var bc: Dictionary = (bb["boss_cfg"] as Dictionary).duplicate()
+	bc["seq"] = bb["seqs"][e.kind]
+	bc["manner"] = bb["manners"][e.kind]
+	e.set_moves(bb["moves"], bb["kits_by_map"]["rift_03"], bc)
+	e.wake()
+	w.step(PlayerCmd.new())
+	w.step(PlayerCmd.new())
+	var r := w.rules
+	r.post_crew(e)
+	var c: Dictionary = r.cfg["homes"]
+	e.hp = e.hp_max * 0.9
+	r._tick_homes(c, 0.1)
+	w.player.place(e.pos + Vector2(-9.0, 0.0))
+	r._tick_homes(c, float(c["stay"]))
+	check(r.spark == Vector2.INF and r._spark_cd > 0.0, "두고 가면 도로 삼킨다")
+	near(e.hp / e.hp_max, 0.9 + float(c["back"]), 0.001, "삼킨 만큼 생명이 찬다")
+	var m := e._move_def("ee_supper")
+	check((m["strikes"] as Array).all(func(st: Dictionary) -> bool: return st.has("safe")), "켜진 집 앞은 저녁상의 불이 비켜 간다")
 
 
 func test_lamp_eater_is_lured_by_lit_lamps() -> void:

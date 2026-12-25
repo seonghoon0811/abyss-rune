@@ -27,6 +27,7 @@ const LOOK := {
 	"bargon": {"col": Color(0.72, 1.0, 0.74), "core": ["Head", 0.15, -0.04], "limbs": [["lowerarm_r", "hand_r", 0.24], ["lowerarm_l", "hand_l", 0.24]]},
 	"ice_lord": {"col": Color(0.62, 0.86, 1.0), "core": ["Head", 0.16, -0.06], "limbs": [["lowerarm_l", "hand_l", 0.28], ["lowerarm_r", "hand_r", 0.28]]},
 	"colossus_41": {"col": CharacterModel.CORE, "core": ["chest", 0.7, 0.5], "limbs": [["fore_l", "hand_l", 0.9], ["fore_r", "hand_r", 0.9]]},
+	"ember_eater": {"col": Color(1.0, 0.52, 0.18), "core": ["hearth", 0.4, 0.0], "limbs": [["fb_l", "fc_l", 0.4], ["fb_r", "fc_r", 0.4], ["tail_1", "tail_2", 0.6]]},
 	"lamp_eater": {"col": CharacterModel.WICK, "core": ["jaw", 0.35, 0.0], "limbs": [["fore_l", "hand_l", 0.4], ["fore_r", "hand_r", 0.4], ["neck_4", "jaw", 0.8]]},
 	"rift_mother": {"col": Color(0.66, 0.36, 1.0), "core": ["head", 0.35, 0.05], "limbs": [["arm_l", "claw_l", 0.35], ["arm_r", "claw_r", 0.35]]},
 	"crystal_predator": {"col": Color(0.45, 0.82, 1.0), "core": ["mouth", 0.1, 0.0], "limbs": PAWS},

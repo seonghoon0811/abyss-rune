@@ -46,7 +46,7 @@ const BEAST_EYES := {"night_beast": [0.112, 0.004, 0.043], "hound": [0.112, 0.00
 ## ⑦ 결정·그림자 덩어리(공명체·균열의 어미). tools/assets/creature_kit.py가 Blender로 짓고 동작까지 굽는다.
 ## 동작 이름은 감염자와 같은 이름(z_idle·z_walk·z_run·hit_chest·death_a·death_b) + 몸마다 공격(atk_*)·기술(skill_*).
 const RIG_DIR := "res://assets/characters/creatures/"
-const RIG_BODIES := ["drone", "resonator", "resonant", "rift_mother", "aque_eater", "lamp_eater", "colossus_41", "rust_mother", "puff_lamp", "half_giant", "grease_unit", "frost_lamp"]   # tools/assets/creature_kit.py
+const RIG_BODIES := ["drone", "resonator", "resonant", "rift_mother", "aque_eater", "lamp_eater", "colossus_41", "rust_mother", "puff_lamp", "half_giant", "grease_unit", "ember_eater", "frost_lamp"]   # tools/assets/creature_kit.py
 ## 시체 까마귀(g1.3.129, 비행): 야영지 까마귀와 같은 Mesh2Motion 새 뼈대·동작 — 날갯짓 하나로 날고, 덮칠 때 내려앉기 동작
 const CROW_ANIMS := {
 	"z_idle": "anim_crow_flap.glb", "z_walk": "anim_crow_flap.glb", "z_run": "anim_crow_flap.glb",
@@ -322,7 +322,7 @@ func setup(with_sword: bool, body := "hero", kind := "greatsword") -> void:
 			if anim.has_animation(n):
 				anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 		for n in anim.get_animation_list():   # 보스 걸음·숨쉬기(g1.3.245)
-			if n.get_slice("_", 0) in ["rm", "ae", "rz", "pz", "hz", "gz", "fz"] and n.get_slice("_", 1) in ["idle", "wait", "kneel", "walk", "run", "back", "side"]:
+			if n.get_slice("_", 0) in ["rm", "ae", "rz", "pz", "hz", "gz", "fz", "ee"] and n.get_slice("_", 1) in ["idle", "wait", "kneel", "walk", "run", "back", "side"]:
 				anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 		_tune_creature_mats()
 		_ghoul_glow()   # 고대 석재·합금·금빛 핵 재질(foe_*)
@@ -513,6 +513,10 @@ func _tune_creature_mats() -> void:
 				mi.set_surface_override_material(i, gut_mat(nm))
 			elif nm == "boss_ice":
 				mi.set_surface_override_material(i, rime_mat())
+			elif nm in ["ember_wall", "ember_roof", "ember_wood"]:
+				mi.set_surface_override_material(i, hide_mat(nm))
+			elif nm in ["ember_crust", "ember_pane", "ember_hearth"]:
+				mi.set_surface_override_material(i, ember_mat(nm))
 			elif nm in ["half_light", "grease_light", "frost_light"]:
 				mi.set_surface_override_material(i, cog_mat(nm))
 			elif nm == "carry_core":
@@ -549,6 +553,9 @@ const HIDE_LOOKS := {
 	"boss_iron": {"tone": 0.85, "nor": "iron", "depth": 0.7, "rough": 0.46, "spec": 0.5, "rim": 0.0, "metal": 0.7, "keep": 0.60, "stain": 0.55, "rust": true},
 	"boss_marble": {"tone": 1.55, "nor": "rock", "depth": 0.7, "rough": 0.66, "spec": 0.4, "rim": 0.0, "keep": 0.45, "stain": 0.30, "cracks": 0.6},   # 볕을 못 본 흰 돌(기단의 수호자)
 	"boss_tablet": {"tone": 0.82, "nor": "rock", "depth": 0.45, "rough": 0.70, "spec": 0.4, "rim": 0.0, "keep": 0.80, "stain": 0.16, "cracks": 0.35},   # 손때 묻은 이름돌(바르곤, g1.3.681): 얼룩을 줄여 한 장씩 읽히게
+	"ember_wall": {"tone": 1.15, "nor": "rock", "depth": 0.5, "rough": 0.86, "spec": 0.25, "rim": 0.0, "keep": 0.85, "stain": 0.45, "cracks": 0.5},   # 그을린 회벽(잿불을 삼킨 것, g1.3.704)
+	"ember_roof": {"tone": 1.10, "nor": "rock", "depth": 0.35, "rough": 0.78, "spec": 0.3, "rim": 0.0, "keep": 0.95, "stain": 0.30},   # 마을마다 빛깔이 다른 지붕
+	"ember_wood": {"tone": 1.05, "nor": "coat", "depth": 0.5, "rough": 0.84, "spec": 0.25, "rim": 0.0, "keep": 0.90, "stain": 0.30},
 	"boss_stone": {"tone": 1.00, "nor": "rock", "depth": 1.1, "rough": 0.82, "spec": 0.3, "rim": 0.0, "keep": 0.60, "stain": 0.50, "cracks": 1.0},   # 다듬은 고대 돌
 }
 const HIDE_NOR := {"coat": "res://assets/characters/textures/camp_coat_nor.jpg", "iron": "res://assets/characters/textures/hero_mh_iron_nor.jpg",
@@ -572,6 +579,9 @@ static func hide_mat(nm: String) -> ShaderMaterial:
 		elif nm == "boss_tablet":
 			m.set_shader_parameter(&"albedo_tex", load("res://assets/textures/lime_plaster_diff.jpg"))
 			m.set_shader_parameter(&"stain", Color(0.10, 0.13, 0.09))
+		elif nm == "ember_wall":
+			m.set_shader_parameter(&"albedo_tex", load("res://assets/textures/lime_plaster_diff.jpg"))
+			m.set_shader_parameter(&"stain", Color(0.075, 0.062, 0.055))
 		elif nm == "boss_marble":
 			tone = Vector4(k * 0.98, k, k * 1.06, 1.0)
 			m.set_shader_parameter(&"albedo_tex", load("res://assets/textures/lime_plaster_diff.jpg"))
@@ -633,6 +643,17 @@ static func core_mat() -> ShaderMaterial:
 		_core = pent_light(CORE, Color(0.10, 0.36, 0.34))
 		_core.set_shader_parameter(&"power", 0.8)
 	return _core
+
+
+## 잿불을 삼킨 것(g1.3.704): 불기 남은 숯 · 삼킨 창 서른(lit = 아직 켜진 몫) · 대문 속의 불.
+static func ember_mat(nm: String) -> ShaderMaterial:
+	if not _guts.has(nm):
+		var m := ShaderMaterial.new()
+		m.shader = {"ember_hearth": preload("res://src/view/shaders/ember_hearth.gdshader"), "ember_crust": preload("res://src/view/shaders/ember_crust.gdshader"), "ember_pane": preload("res://src/view/shaders/ember_pane.gdshader")}[nm]
+		m.set_shader_parameter(&"noise_tex", RelicLook.NOISE)
+		m.resource_name = nm
+		_guts[nm] = m
+	return _guts[nm]
 
 
 ## 기관 홀의 둘(g1.3.694): 깨다 만 거상의 꺼져 가는 흰 금빛 · 기름칠하는 기계의 기름통과 등.

@@ -20,6 +20,7 @@ from r_lord import P as LORD  # noqa: E402
 from r_eater import P as EATER  # noqa: E402
 from r_priest import P as PRIEST  # noqa: E402
 from r_lamp import P as GULPER  # noqa: E402
+from r_ember import P as EMBER  # noqa: E402
 from r_carry import P as CARRIER  # noqa: E402
 from r_ice import P as MENDER  # noqa: E402
 from r_bargon import P as MOURNER  # noqa: E402
@@ -182,6 +183,7 @@ R.update(LORD)   # 얼굴 없는 영주(r_lord.py)
 R.update(EATER)   # 수로의 포식자(r_eater.py)
 R.update(PRIEST)   # 교단 사제장(r_priest.py)
 R.update(GULPER)   # 등불을 삼키는 자(r_lamp.py)
+R.update(EMBER)   # 잿불을 삼킨 것(r_ember.py)
 R.update(CARRIER)   # 깨어난 거상 마흔하나(r_carry.py)
 R.update(MENDER)   # 저수조의 얼음 군주(r_ice.py)
 R.update(BROOD)     # 녹물 어미·부푼 포자등(r_rust.py)

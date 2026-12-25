@@ -45,7 +45,7 @@ func _of(evs: Array[Dictionary], kind: StringName) -> Array[Dictionary]:
 
 ## 차례표가 쓰는 기술이 다 그 몸의 기술 묶음에 있고, 단계 문턱은 내려가기만 한다. 큰 것 뒤의 틈이 보통 틈보다 길다.
 const BOSS_MAP := {"gatekeeper": "dungeon_01", "morc": "dungeon_02", "colossus": "dungeon_03", "rift_mother": "rift_01", "crystal_predator": "rift_02", "lampkeeper": "monastery_01",
-	"root_mother": "spring_01", "cathedral_guardian": "cathedral_04", "fort_lord": "fort_01", "aque_eater": "aqueduct_01", "shrine_priest": "shrine_02", "lamp_eater": "glim_02", "colossus_41": "foundry_01", "ice_lord": "cistern_01", "bargon": "tomb_01"}
+	"ember_eater": "rift_03", "root_mother": "spring_01", "cathedral_guardian": "cathedral_04", "fort_lord": "fort_01", "aque_eater": "aqueduct_01", "shrine_priest": "shrine_02", "lamp_eater": "glim_02", "colossus_41": "foundry_01", "ice_lord": "cistern_01", "bargon": "tomb_01"}
 
 
 func test_seq_data() -> void:
@@ -246,3 +246,32 @@ func test_wax_blocks_shots() -> void:
 	var x: Dictionary = w.rules.wax[0]
 	check(w.rules.stops_shot(x["pos"]) and not w.rules.stops_shot((x["pos"] as Vector2) + Vector2(30, 0)), "그 위의 탄만 막는다")
 	check(e.alive, "살아 있다")
+
+
+## 이야기를 마친 뒤에야 서는 보스(g1.3.705): 그때 가서 서도 제 이름으로, 싸움 자리의 물건을 다 놓고, 그릇에 가리지 않고 선다.
+func test_story_bosses_bring_their_own_things() -> void:
+	var things := {"glim_02": "altar", "fort_01": "loads", "aqueduct_01": "pipes", "shrine_02": "altar", "tomb_01": "coffins", "rift_03_f3": "homes"}
+	World.spawn_default = true
+	for id: String in things:
+		var w := World.new(default_data(), 3, id)
+		check(not w.enemies.any(func(e: Enemy) -> bool: return e.rank == "boss"), id + ": 이야기 전에는 없다")
+		preload("res://tests/open_lair.gd").ready(w)
+		var b: Enemy = null
+		for e in w.enemies:
+			if e.rank == "boss":
+				b = e
+		check(b != null, id + ": 조건을 마치면 선다")
+		if b == null:
+			continue
+		check(b.name == str(w.data.section("enemies")[b.kind]["name"]), "%s: 이름 %s" % [id, b.name])
+		check(not (w.rules.get(things[id]) as Array).is_empty(), "%s: %s을 놓는다" % [id, things[id]])
+		for it: Dictionary in w.inter.items:
+			if str(it["grade"]) == "boss":
+				check(bool(it["away"]), id + ": 그릇은 쓰러뜨린 뒤에")
+		w.enemies.clear()
+		for mk: Dictionary in w.map.markers:
+			if str(mk.get("reward", "")) == "boss":
+				w.set_flag(str(mk["flag"]))
+		w.step(PlayerCmd.new())
+		check(w.inter.items.any(func(it: Dictionary) -> bool: return str(it["grade"]) == "boss" and not bool(it.get("away", false))), id + ": 쓰러뜨리면 그릇이 보인다")
+	World.spawn_default = false

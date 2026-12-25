@@ -913,7 +913,7 @@ func _drive_death(entered: bool, delta: float) -> void:
 		_dead_t = minf(_dead_t, FREEZE_AT - 0.01)
 		return
 	if enemy.grand():   # 문을 밀어 올린 채 돌로 굳는다 — 부서지지 않고 그 팔 밑으로 지나가게 남는다
-		var still := float(enemy.manner.cfg.get("still", 3.0))   # 끝 동작을 다 마치고 굳는 때
+		var still := float(enemy.manner.cfg.get("stiff_at", 3.0))   # 끝 동작을 다 마치고 굳는 때
 		if _dead_t >= still and not _petrified:
 			_petrified = true
 			model.anim.pause()

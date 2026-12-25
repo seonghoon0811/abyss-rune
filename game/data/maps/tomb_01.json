@@ -3679,33 +3679,14 @@
   {
    "id": "m13_king",
    "type": "reward",
-   "reward": "named",
+   "reward": "boss",
    "at": [
     -132.94,
     -169.7
    ],
    "name": "묘지의 군주 바르곤",
-   "faction": "garrison",
    "need": "m13_oath&!m13_king",
-   "flag": "m13_king",
-   "mobs": [
-    [
-     "faceless_shield",
-     "elite"
-    ],
-    [
-     "faceless_shield",
-     "elite"
-    ],
-    [
-     "garrison_archer",
-     "elite"
-    ],
-    [
-     "garrison_archer",
-     "elite"
-    ]
-   ]
+   "flag": "m13_king"
   },
   {
    "id": "m13_will",

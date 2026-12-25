@@ -1082,6 +1082,8 @@ func _spawn_due() -> void:
 			_pack_specs[d["pi"]] = pk
 			_pack_zone[d["pi"]] = str(map.zone_at(pk["at"]).get("id", ""))
 			_spawn_pack(d["pi"], pk)
+			for e: Enemy in _packs[d["pi"]]:
+				rules.post_crew(e)   # 지도를 열 때가 아니라 이제 섰으니 싸움 자리의 물건(관·도관·성소의 등…)도 이제 놓는다(g1.3.705)
 			if pk.has("rush") and not (_packs[d["pi"]] as Array).is_empty():
 				wake_pack(_packs[d["pi"]][0])
 		else:
@@ -4575,11 +4577,11 @@ func _enemy_order(e: Enemy, o: Dictionary) -> void:
 	if o.has("safe") and foe_rules.spares(e):   # 깨다 만 거상은 등짐 곁을 비켜 짚는다(g1.3.694)
 		o["safe"] = foe_rules.spared
 		o["safe_r"] = foe_rules.spare_r()
-	elif o.has("safe") and not rules.cfg.has("rounds"):   # 등이 있는 뜰 밖에서는 가려 줄 자리가 없다
+	elif o.has("safe") and not rules.cfg.has("rounds") and not rules.cfg.has("homes"):   # 등이 있는 뜰 밖에서는 가려 줄 자리가 없다
 		o.erase("safe")
 	elif o.has("safe"):
 		o["safe"] = rules.warm
-		o["safe_r"] = float(rules.cfg["rounds"]["safe"])
+		o["safe_r"] = rules.warm_r()
 	if o.has("shade") and not nav.walkable(o["center"]):   # 벽 속에서 나오지 않게: 같은 줄을 반대 끝에서 달린다
 		var far: Vector2 = (o["center"] as Vector2) + (o["dir"] as Vector2) * float(o["length"])
 		if nav.walkable(far):

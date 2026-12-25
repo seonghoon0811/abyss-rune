@@ -122,6 +122,18 @@ var rim := 0.0                       ## 아직 디딜 수 있는 얼음의 반�
 var mending := false
 var _crack_cd := 0.0
 var _cold_t := 0.0
+## 잿불을 삼킨 것(cfg.homes): 창에 불빛 돌려놓기 — 싸움 자리에 불 꺼진 빈 집 셋이 섰다. 생명이 step만큼 줄 때마다 그의 몸에서 불 켜진 창 한 장이
+##  떨어진다. 밟으면 들게 되고, hold초 안에 빈 집 문 앞까지 가면 그 집 창에 불이 켜진다. 그는 하던 공격을 마치고 켜진 창을 넋 놓고 바라본다
+##  (gaze초, hurt배로 맞는다). 켜진 집 앞 safe m는 그의 불(기술의 safe 칸)이 닿지 않는 자리로 남는다. 주워 가지 않은 불빛은 도로 삼켜져 생명이 back만큼 찬다.
+var homes: Array[Vector2] = []
+var home_lit: Array[bool] = []
+var spark := Vector2.INF             ## 떨어져 있거나 들고 있는 불빛(없으면 INF)
+var spark_held := false
+var _spark_t := 0.0
+var _spark_mark := 1.0               ## 이 아래로 step만큼 더 줄면 다음 불빛이 떨어진다
+var _spark_cd := 0.0
+var _home_gaze := -1
+const HOMES := 3
 ## 묘지의 군주(cfg.coffins): 관 여섯. 열린 관 곁에 time초 머물면 뚜껑이 밀려 닫힌다(least개는 늘 열려 있다).
 ##  닫힌 신하의 이름은 「이름 부르기」에서 빠지고(떨어지는 돌이 하나 준다), 그 관의 뚜껑도 더는 넘어오지 않는다.
 ##  왕은 하던 공격을 마친 뒤 닫힌 관을 돌아보고 고개를 숙인다(gaze초 동안 hurt배로 맞는다). 셋째 단계에 닫힌 관 back개가 다시 열린다.
@@ -180,6 +192,9 @@ func load_map(w: World) -> void:
 	altar.clear()
 	for i in ALTARS:
 		w.nav.set_gate("altar_%d" % i, _leaf_shape(Vector2.ZERO), false)
+	homes.clear()
+	for i in HOMES:
+		w.nav.set_gate("home_%d" % i, _leaf_shape(Vector2.ZERO), false)
 	coffins.clear()
 	for i in COFFINS:
 		w.nav.set_gate("coffin_%d" % i, _leaf_shape(Vector2.ZERO), false)
@@ -248,6 +263,8 @@ func post_crew(e: Enemy) -> void:
 		_set_floor(e, rules["carry"])
 	if rules.has("coffins"):
 		_set_coffins(e, rules["coffins"])
+	if rules.has("homes"):
+		_set_homes(e, rules["homes"])
 	if rules.has("bait"):
 		_set_altar(e, rules["bait"], int(rules["bait"]["lamps"]), false)
 	if rules.has("brood"):
@@ -1047,6 +1064,99 @@ func _stakes(e: Enemy, m: Dictionary) -> Dictionary:
 	return out
 
 
+# ------------------------------------------------------------------ 창에 불빛 돌려놓기
+
+func _set_homes(e: Enemy, c: Dictionary) -> void:
+	hub = e.home
+	homes.clear()
+	home_lit.clear()
+	warm.clear()
+	spark = Vector2.INF
+	spark_held = false
+	_spark_mark = 1.0
+	_spark_cd = 0.0
+	_home_gaze = -1
+	for i in HOMES:
+		var d := Vector2.from_angle(deg_to_rad(float((c["deg"] as Array)[i])))
+		var at := hub + d * float(c["at"])
+		for back in 8:
+			if _w.nav.walkable(at) and _w.nav.walkable(at + d * float(c["r"])):
+				break
+			at -= d * 0.7
+		homes.append(at)
+		home_lit.append(false)
+		_w.nav.set_gate("home_%d" % i, MapShape.make_circle(at, float(c["r"]), "home", 4.0), true)
+	_w.events.push(&"homes_set", {"id": e.id})
+
+
+## 집 문 앞: 불빛을 돌려놓는 자리이자, 켜진 뒤에는 그의 불이 닿지 않는 자리.
+func home_door(i: int) -> Vector2:
+	return homes[i] + (hub - homes[i]).normalized() * (float(cfg["homes"]["r"]) + 1.0)
+
+
+## 켜진 등·창 곁에서 비워 두는 반지름(기술의 safe 칸, World._enemy_order).
+func warm_r() -> float:
+	return float((cfg.get("rounds", cfg.get("homes", {})) as Dictionary).get("safe", 0.0))
+
+
+func _drop_spark(why: String) -> void:
+	if spark == Vector2.INF:
+		return
+	_w.events.push(&"spark_gone", {"pos": spark, "to": boss.pos, "why": why})
+	spark = Vector2.INF
+	spark_held = false
+
+
+func _tick_homes(c: Dictionary, dt: float) -> void:
+	var dazed := boss.state == Enemy.State.GROGGY and boss.daze_why == "home"
+	boss.shell_k = float(c["hurt"]) if dazed else 1.0
+	if dazed:
+		boss.facing = rotate_toward(boss.facing, (_gaze_at - boss.pos).angle(), 4.0 * dt)
+	elif _home_gaze >= 0 and boss.state == Enemy.State.CHASE:   # 하던 공격은 마치고 나서 바라본다
+		_gaze_at = homes[_home_gaze]
+		_home_gaze = -1
+		boss.daze("home", float(c["gaze"]))
+	_spark_cd = maxf(_spark_cd - dt, 0.0)
+	if spark == Vector2.INF:
+		if _spark_cd > 0.0 or home_lit.count(false) == 0 or boss.hp > boss.hp_max * (_spark_mark - float(c["step"])):
+			return
+		var way := (_w.player.pos - boss.pos).normalized()
+		var at := _w.nav.nearest_walkable(boss.pos + way * (boss.radius + float(c["fall"])), 4.0)
+		if at == Vector2.INF:
+			return
+		spark = at
+		_spark_t = float(c["stay"])
+		_spark_mark = boss.hp / boss.hp_max
+		_w.events.push(&"spark_fall", {"from": boss.pos, "pos": at, "time": _spark_t})
+		return
+	_spark_t -= dt
+	if _spark_t <= 0.0:   # 주워 가지 않은(또는 들고 헤맨) 불빛은 도로 삼켜진다
+		boss.hp = minf(boss.hp + boss.hp_max * float(c["back"]), boss.hp_max)
+		_drop_spark("eaten")
+		_spark_cd = float(c["again"])
+		return
+	if not _w.player.alive:
+		return
+	if not spark_held:
+		if _w.player.pos.distance_to(spark) < float(c["take"]):
+			spark_held = true
+			_spark_t = float(c["hold"])
+			_w.events.push(&"spark_take", {"pos": spark, "time": _spark_t})
+		return
+	spark = _w.player.pos
+	for i in homes.size():
+		if not home_lit[i] and spark.distance_to(home_door(i)) < float(c["reach"]):
+			home_lit[i] = true
+			warm.append(home_door(i))
+			spark = Vector2.INF
+			spark_held = false
+			_spark_cd = float(c["again"])
+			_spark_mark = boss.hp / boss.hp_max
+			_home_gaze = i
+			_w.events.push(&"home_lit", {"id": boss.id, "i": i, "pos": homes[i], "n": home_lit.count(true)})
+			return
+
+
 # ------------------------------------------------------------------ 관 여섯
 
 func _set_coffins(e: Enemy, c: Dictionary) -> void:
@@ -1315,6 +1425,7 @@ func tick(dt: float) -> void:
 				m._enter(Enemy.State.DEAD)
 			for i in pipes.size():   # 삼킨 빛이 모두 도관으로 돌아간다
 				_set_pipe(i, true, "free")
+			_drop_spark("done")
 			for i in altar.size():   # 성소의 등이 다시 켜진다
 				_set_lamp_of(i, true, "free")
 			_w.events.push(&"arena_done", {"id": boss.id})
@@ -1364,6 +1475,8 @@ func tick(dt: float) -> void:
 		_tick_crack(cfg["crack"], dt)
 	if cfg.has("coffins"):
 		_tick_coffins(cfg["coffins"], dt)
+	if cfg.has("homes"):
+		_tick_homes(cfg["homes"], dt)
 	if cfg.has("brood"):
 		_tick_brood(cfg["brood"], dt)
 

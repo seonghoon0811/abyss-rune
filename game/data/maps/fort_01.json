@@ -2366,29 +2366,14 @@
   {
    "id": "m09_lord",
    "type": "reward",
-   "reward": "named",
+   "reward": "boss",
    "at": [
     170.4,
     -337.3
    ],
    "name": "얼굴 없는 영주",
-   "faction": "garrison",
    "need": "m09_ask&!m09_lord",
-   "flag": "m09_lord",
-   "mobs": [
-    [
-     "faceless_shield",
-     "elite"
-    ],
-    [
-     "faceless_shield",
-     "elite"
-    ],
-    [
-     "garrison_archer",
-     "elite"
-    ]
-   ]
+   "flag": "m09_lord"
   },
   {
    "id": "m09_roll",

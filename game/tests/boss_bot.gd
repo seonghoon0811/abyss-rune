@@ -12,6 +12,7 @@ extends SceneTree
 const Hand := preload("res://tests/human_hand.gd")
 const Habit := preload("res://tests/human_habit.gd")
 const Arena := preload("res://tests/balance_arena.gd")
+const Lair := preload("res://tests/open_lair.gd")
 const LIMIT := 600.0
 
 var _foe := "gatebearer"
@@ -97,6 +98,7 @@ func _run(bal: Dictionary, input: Dictionary, seed_value: int) -> Dictionary:
 		World.spawn_default = false
 		if _map == "monastery_01":   # 오르엔은 불씨를 얻은 뒤에야 뜰에 선다
 			w.set_flag("abbey_ember")
+		Lair.ready(w)
 		pl = w.player
 		g = pl.growth
 		for x in w.enemies:

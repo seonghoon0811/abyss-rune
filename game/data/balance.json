@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.704",
+  "version": "g1.3.705",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -4204,6 +4204,39 @@
         ],
         0.17
       ]
+    },
+    "ember_eater": {
+      "name": "잿불을 삼킨 것",
+      "role": "보스(잿불 삼킨 균열, 7막 첫 보스)",
+      "radius": 1.7,
+      "height": 5.2,
+      "hp": 190,
+      "speed": 1.1,
+      "run": 4.6,
+      "aggro": 22,
+      "leash": 60,
+      "reach": 4.0,
+      "arc": 120,
+      "windup": 0.85,
+      "recover": 1.3,
+      "cd": 2.3,
+      "dmg": 21,
+      "exp": 0,
+      "scale": 1.5,
+      "body": "ember_eater",
+      "boss_body": true,
+      "no_crown": true,
+      "crystals": false,
+      "atk": [
+        "ee_chomp",
+        1.05,
+        2.8
+      ],
+      "stride": [
+        1.45,
+        6.25
+      ],
+      "wisp": "1a0f08"
     }
   },
   "recall": {
@@ -23642,6 +23675,802 @@
             0
           ]
         ]
+      },
+      "ee_doors": {
+        "name": "문짝 치기",
+        "time": 3.7,
+        "range": [
+          0,
+          9
+        ],
+        "weight": 3,
+        "cd": 5,
+        "turn": 3.0,
+        "lunges": [
+          [
+            0.95,
+            1.1,
+            0.8
+          ],
+          [
+            1.8,
+            1.95,
+            0.8
+          ],
+          [
+            2.72,
+            2.85,
+            1.2
+          ]
+        ],
+        "strikes": [
+          {
+            "t": 1.1,
+            "lead": 0.95,
+            "shape": "cone",
+            "length": 8.5,
+            "angle": 170,
+            "ang": 95,
+            "dmg": 1.0,
+            "fx": "swipe"
+          },
+          {
+            "t": 1.95,
+            "lead": 0.85,
+            "shape": "cone",
+            "length": 8.5,
+            "angle": 170,
+            "ang": -95,
+            "dmg": 1.0,
+            "fx": "swipe"
+          },
+          {
+            "t": 2.85,
+            "lead": 0.95,
+            "shape": "cone",
+            "length": 7.5,
+            "angle": 120,
+            "ang": 0,
+            "dmg": 1.2,
+            "fx": "slam"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "ee_doors",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "ee_doors",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "ee_windows": {
+        "name": "창마다 불 켜기",
+        "time": 4.2,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 2,
+        "cd": 12,
+        "turn": 2.0,
+        "path": [
+          [
+            0.5,
+            2.4,
+            "out",
+            2.6
+          ]
+        ],
+        "strikes": [
+          {
+            "t": 0.95,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 2.0,
+            "at": 0,
+            "dmg": 0.7,
+            "fx": "blast",
+            "on": "player",
+            "side": 0,
+            "safe": []
+          },
+          {
+            "t": 1.19,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 2.0,
+            "at": 0,
+            "dmg": 0.7,
+            "fx": "blast",
+            "on": "player",
+            "side": 3.8,
+            "safe": []
+          },
+          {
+            "t": 1.43,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 2.0,
+            "at": 0,
+            "dmg": 0.7,
+            "fx": "blast",
+            "on": "player",
+            "side": 0,
+            "safe": []
+          },
+          {
+            "t": 1.67,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 2.0,
+            "at": 0,
+            "dmg": 0.7,
+            "fx": "blast",
+            "on": "player",
+            "side": -3.8,
+            "safe": []
+          },
+          {
+            "t": 1.91,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 2.0,
+            "at": 0,
+            "dmg": 0.7,
+            "fx": "blast",
+            "on": "player",
+            "side": 0,
+            "safe": []
+          },
+          {
+            "t": 2.15,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 2.0,
+            "at": 0,
+            "dmg": 0.7,
+            "fx": "blast",
+            "on": "player",
+            "side": 3.8,
+            "safe": []
+          },
+          {
+            "t": 2.39,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 2.0,
+            "at": 0,
+            "dmg": 0.7,
+            "fx": "blast",
+            "on": "player",
+            "side": 0,
+            "safe": []
+          },
+          {
+            "t": 2.63,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 2.0,
+            "at": 0,
+            "dmg": 0.7,
+            "fx": "blast",
+            "on": "player",
+            "side": -3.8,
+            "safe": []
+          },
+          {
+            "t": 3.3,
+            "lead": 1.0,
+            "shape": "circle",
+            "r": 4.6,
+            "at": 1.8,
+            "dmg": 1.1,
+            "fx": "slam"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "ee_windows",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "ee_windows",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "ee_alley": {
+        "name": "골목 내달리기",
+        "time": 4.5,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 3,
+        "cd": 10,
+        "turn": 4.0,
+        "lunges": [
+          [
+            1.05,
+            1.66,
+            9.5
+          ],
+          [
+            2.75,
+            3.36,
+            9.5
+          ]
+        ],
+        "strikes": [
+          {
+            "t": 1.2,
+            "lead": 1.0,
+            "shape": "line",
+            "length": 13,
+            "width": 3.4,
+            "dmg": 1.1,
+            "fx": "rush",
+            "linger": 3.0,
+            "tick": 0.6
+          },
+          {
+            "t": 2.9,
+            "lead": 0.95,
+            "shape": "line",
+            "length": 13,
+            "width": 3.4,
+            "dmg": 1.1,
+            "fx": "rush",
+            "aim": "player",
+            "linger": 3.0,
+            "tick": 0.6
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "ee_alley",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "ee_alley",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "ee_chomp": {
+        "name": "대문으로 물기",
+        "time": 2.8,
+        "range": [
+          0,
+          8
+        ],
+        "weight": 3,
+        "cd": 4,
+        "turn": 4.0,
+        "lunges": [
+          [
+            0.9,
+            1.05,
+            1.6
+          ],
+          [
+            1.7,
+            1.85,
+            1.8
+          ]
+        ],
+        "strikes": [
+          {
+            "t": 1.05,
+            "lead": 0.85,
+            "shape": "cone",
+            "length": 5.8,
+            "angle": 110,
+            "ang": 0,
+            "dmg": 1.1,
+            "fx": "bite"
+          },
+          {
+            "t": 1.85,
+            "lead": 0.8,
+            "shape": "cone",
+            "length": 6.2,
+            "angle": 100,
+            "ang": 0,
+            "dmg": 1.1,
+            "fx": "bite",
+            "aim": "player"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "ee_chomp",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "ee_chomp",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "ee_chimney": {
+        "name": "굴뚝 불씨",
+        "time": 3.5,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 3,
+        "cd": 9,
+        "turn": 2.5,
+        "path": [
+          [
+            0.1,
+            0.8,
+            "out",
+            1.6
+          ]
+        ],
+        "strikes": [
+          {
+            "t": 1.85,
+            "lead": 1.0,
+            "shape": "circle",
+            "r": 2.1,
+            "at": 0,
+            "dmg": 0.8,
+            "fx": "blast",
+            "on": "player",
+            "side": 0,
+            "linger": 2.4,
+            "tick": 0.6,
+            "toss": {
+              "mesh": "ee_coal",
+              "how": "arc",
+              "size": 1.0,
+              "lift": 8.5,
+              "out": 0.85,
+              "hold": 0.1
+            },
+            "safe": []
+          },
+          {
+            "t": 2.2,
+            "lead": 1.0,
+            "shape": "circle",
+            "r": 2.1,
+            "at": 0,
+            "dmg": 0.8,
+            "fx": "blast",
+            "on": "player",
+            "side": 3.4,
+            "linger": 2.4,
+            "tick": 0.6,
+            "toss": {
+              "mesh": "ee_coal",
+              "how": "arc",
+              "size": 1.0,
+              "lift": 8.5,
+              "out": 0.85,
+              "hold": 0.1
+            },
+            "safe": []
+          },
+          {
+            "t": 2.55,
+            "lead": 1.0,
+            "shape": "circle",
+            "r": 2.1,
+            "at": 0,
+            "dmg": 0.8,
+            "fx": "blast",
+            "on": "player",
+            "side": -3.4,
+            "linger": 2.4,
+            "tick": 0.6,
+            "toss": {
+              "mesh": "ee_coal",
+              "how": "arc",
+              "size": 1.0,
+              "lift": 8.5,
+              "out": 0.85,
+              "hold": 0.1
+            },
+            "safe": []
+          },
+          {
+            "t": 2.9,
+            "lead": 1.0,
+            "shape": "circle",
+            "r": 2.1,
+            "at": 0,
+            "dmg": 0.8,
+            "fx": "blast",
+            "on": "player",
+            "side": 0,
+            "linger": 2.4,
+            "tick": 0.6,
+            "toss": {
+              "mesh": "ee_coal",
+              "how": "arc",
+              "size": 1.0,
+              "lift": 8.5,
+              "out": 0.85,
+              "hold": 0.1
+            },
+            "safe": []
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "ee_chimney",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "ee_chimney",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "ee_tail": {
+        "name": "끌고 온 골목 휩쓸기",
+        "time": 2.9,
+        "range": [
+          0,
+          10
+        ],
+        "weight": 2,
+        "cd": 9,
+        "turn": 2.5,
+        "strikes": [
+          {
+            "t": 1.05,
+            "lead": 0.95,
+            "shape": "ring",
+            "r0": 2.8,
+            "r": 8.6,
+            "at": 0,
+            "dmg": 1.0,
+            "fx": "swipe"
+          },
+          {
+            "t": 2.0,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 3.4,
+            "at": 1.4,
+            "dmg": 1.0,
+            "fx": "slam"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "ee_tail",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "ee_tail",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "ee_roof": {
+        "name": "지붕 떨구기",
+        "time": 3.3,
+        "range": [
+          0,
+          12
+        ],
+        "weight": 3,
+        "cd": 8,
+        "turn": 2.5,
+        "lunges": [
+          [
+            1.27,
+            1.45,
+            1.6
+          ]
+        ],
+        "strikes": [
+          {
+            "t": 1.45,
+            "lead": 1.05,
+            "shape": "circle",
+            "r": 4.4,
+            "at": 2.4,
+            "dmg": 1.2,
+            "fx": "slam"
+          },
+          {
+            "t": 2.3,
+            "lead": 1.1,
+            "shape": "circle",
+            "r": 1.9,
+            "at": 7.0,
+            "dmg": 0.8,
+            "fx": "slam",
+            "toss": {
+              "mesh": "ee_slate",
+              "how": "drop",
+              "size": 1.0,
+              "drop": 9.0,
+              "out": 0.75,
+              "hold": 0.6
+            },
+            "ang": 0
+          },
+          {
+            "t": 2.42,
+            "lead": 1.1,
+            "shape": "circle",
+            "r": 1.9,
+            "at": 7.0,
+            "dmg": 0.8,
+            "fx": "slam",
+            "toss": {
+              "mesh": "ee_slate",
+              "how": "drop",
+              "size": 1.0,
+              "drop": 9.0,
+              "out": 0.75,
+              "hold": 0.6
+            },
+            "ang": 72
+          },
+          {
+            "t": 2.54,
+            "lead": 1.1,
+            "shape": "circle",
+            "r": 1.9,
+            "at": 7.0,
+            "dmg": 0.8,
+            "fx": "slam",
+            "toss": {
+              "mesh": "ee_slate",
+              "how": "drop",
+              "size": 1.0,
+              "drop": 9.0,
+              "out": 0.75,
+              "hold": 0.6
+            },
+            "ang": 144
+          },
+          {
+            "t": 2.6599999999999997,
+            "lead": 1.1,
+            "shape": "circle",
+            "r": 1.9,
+            "at": 7.0,
+            "dmg": 0.8,
+            "fx": "slam",
+            "toss": {
+              "mesh": "ee_slate",
+              "how": "drop",
+              "size": 1.0,
+              "drop": 9.0,
+              "out": 0.75,
+              "hold": 0.6
+            },
+            "ang": -144
+          },
+          {
+            "t": 2.78,
+            "lead": 1.1,
+            "shape": "circle",
+            "r": 1.9,
+            "at": 7.0,
+            "dmg": 0.8,
+            "fx": "slam",
+            "toss": {
+              "mesh": "ee_slate",
+              "how": "drop",
+              "size": 1.0,
+              "drop": 9.0,
+              "out": 0.75,
+              "hold": 0.6
+            },
+            "ang": -72
+          },
+          {
+            "t": 2.95,
+            "lead": 1.0,
+            "shape": "circle",
+            "r": 2.1,
+            "at": 0,
+            "dmg": 0.8,
+            "fx": "slam",
+            "on": "player",
+            "toss": {
+              "mesh": "ee_slate",
+              "how": "drop",
+              "size": 1.0,
+              "drop": 9.0,
+              "out": 0.75,
+              "hold": 0.6
+            }
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "ee_roof",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "ee_roof",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "ee_supper": {
+        "name": "저녁 차리기",
+        "time": 4.0,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 2,
+        "cd": 16,
+        "turn": 1.0,
+        "phase": 2,
+        "hold": true,
+        "strikes": [
+          {
+            "t": 1.4,
+            "lead": 1.0,
+            "shape": "ring",
+            "r0": 0,
+            "r": 4.8,
+            "at": 0,
+            "dmg": 1.0,
+            "fx": "blast",
+            "safe": []
+          },
+          {
+            "t": 2.1,
+            "lead": 1.0,
+            "shape": "ring",
+            "r0": 4.8,
+            "r": 8.8,
+            "at": 0,
+            "dmg": 1.0,
+            "fx": "ring",
+            "safe": []
+          },
+          {
+            "t": 2.8,
+            "lead": 1.0,
+            "shape": "ring",
+            "r0": 8.8,
+            "r": 14.0,
+            "at": 0,
+            "dmg": 1.0,
+            "fx": "ring",
+            "safe": []
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "ee_supper",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "ee_supper",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "ee_gather": {
+        "name": "불빛 거두기",
+        "time": 6.2,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 2,
+        "cd": 22,
+        "turn": 0.8,
+        "phase": 2,
+        "hold": true,
+        "strikes": [
+          {
+            "t": 1.3,
+            "lead": 1.0,
+            "shape": "ring",
+            "r0": 9.0,
+            "r": 15.0,
+            "at": 0,
+            "dmg": 0.9,
+            "fx": "ring",
+            "safe": []
+          },
+          {
+            "t": 1.9,
+            "lead": 1.0,
+            "shape": "ring",
+            "r0": 5.6,
+            "r": 9.0,
+            "at": 0,
+            "dmg": 0.9,
+            "fx": "ring",
+            "safe": []
+          },
+          {
+            "t": 3.2,
+            "lead": 1.25,
+            "shape": "circle",
+            "r": 5.6,
+            "at": 0,
+            "dmg": 1.5,
+            "fx": "slam"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "ee_gather",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "ee_gather",
+            1.0,
+            0
+          ]
+        ]
       }
     },
     "kits_by_map": {
@@ -23858,6 +24687,17 @@
         "root_over",
         "root_curl",
         "root_heave"
+      ],
+      "rift_03": [
+        "ee_doors",
+        "ee_windows",
+        "ee_alley",
+        "ee_chomp",
+        "ee_chimney",
+        "ee_tail",
+        "ee_roof",
+        "ee_supper",
+        "ee_gather"
       ]
     },
     "named_kits": {
@@ -26435,6 +27275,132 @@
             ]
           }
         ]
+      },
+      "ember_eater": {
+        "gap": [
+          0.5,
+          1.9
+        ],
+        "phases": [
+          {
+            "at": 1.0,
+            "name": "골목을 끌고 온 것",
+            "bar": [
+              [
+                [
+                  "ee_chomp",
+                  3
+                ],
+                [
+                  "ee_doors",
+                  2
+                ]
+              ],
+              [
+                [
+                  "ee_chimney",
+                  2
+                ],
+                [
+                  "ee_windows",
+                  2
+                ]
+              ],
+              [
+                [
+                  "ee_alley",
+                  2
+                ],
+                [
+                  "ee_doors",
+                  1
+                ]
+              ],
+              [
+                [
+                  "ee_tail",
+                  2
+                ],
+                [
+                  "ee_chomp",
+                  2
+                ]
+              ],
+              [
+                [
+                  "ee_roof",
+                  3
+                ],
+                [
+                  "ee_windows",
+                  1
+                ]
+              ]
+            ]
+          },
+          {
+            "at": 0.5,
+            "name": "저녁상",
+            "open": "ee_supper",
+            "gap": [
+              0.45,
+              1.6
+            ],
+            "tempo": 0.95,
+            "bar": [
+              [
+                [
+                  "ee_doors",
+                  2
+                ],
+                [
+                  "ee_chomp",
+                  1
+                ]
+              ],
+              [
+                [
+                  "ee_gather",
+                  3
+                ],
+                [
+                  "ee_windows",
+                  1
+                ]
+              ],
+              [
+                [
+                  "ee_alley",
+                  3
+                ],
+                [
+                  "ee_chimney",
+                  1
+                ]
+              ],
+              [
+                [
+                  "ee_tail",
+                  2
+                ],
+                [
+                  "ee_roof",
+                  2
+                ]
+              ],
+              [
+                [
+                  "ee_supper",
+                  2
+                ],
+                [
+                  "ee_chimney",
+                  1
+                ]
+              ]
+            ]
+          }
+        ]
       }
     },
     "rules": {
@@ -26753,6 +27719,30 @@
           "cub_r": 3.4,
           "cd": 5.0,
           "move": "root_rush"
+        },
+        "say": {}
+      },
+      "ember_eater": {
+        "homes": {
+          "_note": "창에 불빛 돌려놓기(g1.3.705). at = 빈 집 셋이 가운데에서 떨어진 거리, r = 집의 반지름, step = 생명이 이만큼 줄 때마다 불빛이 떨어짐, fall = 몸에서 떨어지는 거리, stay·hold = 바닥에 남는 초·들고 있을 수 있는 초, take·reach = 줍는·돌려놓는 거리, back = 도로 삼켰을 때 차는 생명 몫, again = 다음 불빛까지, gaze·hurt = 넋 놓는 초와 그동안 받는 배, safe = 켜진 집 앞에서 그의 불이 닿지 않는 반지름",
+          "at": 12.0,
+          "r": 1.6,
+          "deg": [
+            -90,
+            30,
+            150
+          ],
+          "step": 0.05,
+          "fall": 2.4,
+          "stay": 11.0,
+          "hold": 10.0,
+          "take": 1.3,
+          "reach": 2.0,
+          "back": 0.01,
+          "again": 12.0,
+          "gaze": 4.0,
+          "hurt": 1.3,
+          "safe": 2.6
         },
         "say": {}
       }
@@ -28403,7 +29393,7 @@
         "rouse": 3.7,
         "rouse_gest": "bg_rouse",
         "gest_t": 2.1,
-        "still": 4.6,
+        "stiff_at": 4.6,
         "clips": {
           "run": "bg_run",
           "fall": "bg_fall_down",
@@ -28607,6 +29597,99 @@
             "gest": {
               "look": "ro_look",
               "stare": "ro_glare"
+            }
+          }
+        ]
+      },
+      "ember_eater": {
+        "turn": 1.9,
+        "walk_in": 7.0,
+        "open_at": 4.2,
+        "pend": 5.0,
+        "stiff_at": 4.8,
+        "rouse": 3.9,
+        "rouse_gest": "ee_rouse",
+        "gest_t": 1.9,
+        "clips": {
+          "run": "ee_run",
+          "fall": "ee_fall",
+          "kneel": "ee_kneel",
+          "end": "ee_end",
+          "home": "ee_gaze"
+        },
+        "reel": {
+          "at": 0.045,
+          "win": 2.0,
+          "cd": 9.0,
+          "t": 1.05,
+          "back": 1.2,
+          "gest": "ee_reel"
+        },
+        "rest": [
+          [
+            "look",
+            3
+          ],
+          [
+            "stare",
+            3
+          ]
+        ],
+        "phases": [
+          {
+            "loco": "ee",
+            "speed": 2.1,
+            "time": [
+              0.7,
+              1.3
+            ],
+            "acts": [
+              [
+                "press",
+                4
+              ],
+              [
+                "circle",
+                3
+              ],
+              [
+                "stare",
+                2
+              ],
+              [
+                "look",
+                2
+              ]
+            ],
+            "gest": {
+              "look": "ee_look",
+              "stare": "ee_shrug"
+            }
+          },
+          {
+            "loco": "ee",
+            "speed": 2.7,
+            "time": [
+              0.5,
+              1.0
+            ],
+            "acts": [
+              [
+                "press",
+                5
+              ],
+              [
+                "circle",
+                3
+              ],
+              [
+                "look",
+                1
+              ]
+            ],
+            "gest": {
+              "look": "ee_look",
+              "stare": "ee_shrug"
             }
           }
         ]

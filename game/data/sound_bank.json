@@ -1,7 +1,7 @@
 {
   "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
-  "count": 1686,
-  "files": 6217,
+  "count": 1712,
+  "files": 6312,
   "sounds": {
     "amb/bed/abbey": {
       "files": [
@@ -28137,6 +28137,439 @@
       "dist": 50,
       "cat": "impact",
       "desc": "꺼진 룬 창이 켜짐: 홈을 따라 빛이 차오르고 유리가 울림"
+    },
+    "enemy/ember_eater/vo_idle": {
+      "files": [
+        "res://assets/audio/enemy/ember_eater/vo_idle/0.ogg",
+        "res://assets/audio/enemy/ember_eater/vo_idle/1.ogg",
+        "res://assets/audio/enemy/ember_eater/vo_idle/2.ogg",
+        "res://assets/audio/enemy/ember_eater/vo_idle/3.ogg",
+        "res://assets/audio/enemy/ember_eater/vo_idle/4.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -6,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "잿불을 삼킨 것 — 콧김과 삐걱대는 집들"
+    },
+    "enemy/ember_eater/vo_spot": {
+      "files": [
+        "res://assets/audio/enemy/ember_eater/vo_spot/0.ogg",
+        "res://assets/audio/enemy/ember_eater/vo_spot/1.ogg",
+        "res://assets/audio/enemy/ember_eater/vo_spot/2.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "잿불을 삼킨 것 — 대문을 열어젖히고 울다 쾅 닫음"
+    },
+    "enemy/ember_eater/vo_attack": {
+      "files": [
+        "res://assets/audio/enemy/ember_eater/vo_attack/0.ogg",
+        "res://assets/audio/enemy/ember_eater/vo_attack/1.ogg",
+        "res://assets/audio/enemy/ember_eater/vo_attack/2.ogg",
+        "res://assets/audio/enemy/ember_eater/vo_attack/3.ogg",
+        "res://assets/audio/enemy/ember_eater/vo_attack/4.ogg",
+        "res://assets/audio/enemy/ember_eater/vo_attack/5.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "잿불을 삼킨 것 — 짧게 끊는 울음"
+    },
+    "enemy/ember_eater/vo_hurt": {
+      "files": [
+        "res://assets/audio/enemy/ember_eater/vo_hurt/0.ogg",
+        "res://assets/audio/enemy/ember_eater/vo_hurt/1.ogg",
+        "res://assets/audio/enemy/ember_eater/vo_hurt/2.ogg",
+        "res://assets/audio/enemy/ember_eater/vo_hurt/3.ogg",
+        "res://assets/audio/enemy/ember_eater/vo_hurt/4.ogg",
+        "res://assets/audio/enemy/ember_eater/vo_hurt/5.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -3,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "잿불을 삼킨 것 — 숨이 터지고 기와가 튐"
+    },
+    "enemy/ember_eater/vo_death": {
+      "files": [
+        "res://assets/audio/enemy/ember_eater/vo_death/0.ogg",
+        "res://assets/audio/enemy/ember_eater/vo_death/1.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "잿불을 삼킨 것 — 집들이 내려앉고 대문이 천천히 닫힘"
+    },
+    "enemy/ember_eater/attack": {
+      "files": [
+        "res://assets/audio/enemy/ember_eater/attack/0.ogg",
+        "res://assets/audio/enemy/ember_eater/attack/1.ogg",
+        "res://assets/audio/enemy/ember_eater/attack/2.ogg",
+        "res://assets/audio/enemy/ember_eater/attack/3.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0.0,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 30.0,
+      "cat": "enemy_act",
+      "desc": "잿불을 삼킨 것 — 대문이 쾅 닫힘"
+    },
+    "enemy/ember_eater/step": {
+      "files": [
+        "res://assets/audio/enemy/ember_eater/step/0.ogg",
+        "res://assets/audio/enemy/ember_eater/step/1.ogg",
+        "res://assets/audio/enemy/ember_eater/step/2.ogg",
+        "res://assets/audio/enemy/ember_eater/step/3.ogg",
+        "res://assets/audio/enemy/ember_eater/step/4.ogg",
+        "res://assets/audio/enemy/ember_eater/step/5.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 2,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 26,
+      "cat": "foot",
+      "desc": "잿불을 삼킨 것 — 숯덩이 발이 땅을 디디고 집들이 삐걱임"
+    },
+    "boss/ember_door": {
+      "files": [
+        "res://assets/audio/boss/ember_door/0.ogg",
+        "res://assets/audio/boss/ember_door/1.ogg",
+        "res://assets/audio/boss/ember_door/2.ogg",
+        "res://assets/audio/boss/ember_door/3.ogg",
+        "res://assets/audio/boss/ember_door/4.ogg",
+        "res://assets/audio/boss/ember_door/5.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "잿불을 삼킨 것 — 큰 대문이 쾅 닫힘"
+    },
+    "boss/ember_creak": {
+      "files": [
+        "res://assets/audio/boss/ember_creak/0.ogg",
+        "res://assets/audio/boss/ember_creak/1.ogg",
+        "res://assets/audio/boss/ember_creak/2.ogg",
+        "res://assets/audio/boss/ember_creak/3.ogg",
+        "res://assets/audio/boss/ember_creak/4.ogg",
+        "res://assets/audio/boss/ember_creak/5.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "잿불을 삼킨 것 — 진 집들이 삐걱임"
+    },
+    "boss/ember_dish": {
+      "files": [
+        "res://assets/audio/boss/ember_dish/0.ogg",
+        "res://assets/audio/boss/ember_dish/1.ogg",
+        "res://assets/audio/boss/ember_dish/2.ogg",
+        "res://assets/audio/boss/ember_dish/3.ogg",
+        "res://assets/audio/boss/ember_dish/4.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "잿불을 삼킨 것 — 그릇이 덜그럭거림"
+    },
+    "boss/ember_tile": {
+      "files": [
+        "res://assets/audio/boss/ember_tile/0.ogg",
+        "res://assets/audio/boss/ember_tile/1.ogg",
+        "res://assets/audio/boss/ember_tile/2.ogg",
+        "res://assets/audio/boss/ember_tile/3.ogg",
+        "res://assets/audio/boss/ember_tile/4.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "잿불을 삼킨 것 — 처마 조각이 부서짐"
+    },
+    "boss/ember_coal": {
+      "files": [
+        "res://assets/audio/boss/ember_coal/0.ogg",
+        "res://assets/audio/boss/ember_coal/1.ogg",
+        "res://assets/audio/boss/ember_coal/2.ogg",
+        "res://assets/audio/boss/ember_coal/3.ogg",
+        "res://assets/audio/boss/ember_coal/4.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "잿불을 삼킨 것 — 숯이 튐"
+    },
+    "boss/ember_latch": {
+      "files": [
+        "res://assets/audio/boss/ember_latch/0.ogg",
+        "res://assets/audio/boss/ember_latch/1.ogg",
+        "res://assets/audio/boss/ember_latch/2.ogg",
+        "res://assets/audio/boss/ember_latch/3.ogg",
+        "res://assets/audio/boss/ember_latch/4.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "잿불을 삼킨 것 — 창 걸쇠가 풀림"
+    },
+    "boss/ember_fall": {
+      "files": [
+        "res://assets/audio/boss/ember_fall/0.ogg",
+        "res://assets/audio/boss/ember_fall/1.ogg",
+        "res://assets/audio/boss/ember_fall/2.ogg",
+        "res://assets/audio/boss/ember_fall/3.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "잿불을 삼킨 것 — 불 켜진 창 한 장이 떨어짐"
+    },
+    "boss/ember_take": {
+      "files": [
+        "res://assets/audio/boss/ember_take/0.ogg",
+        "res://assets/audio/boss/ember_take/1.ogg",
+        "res://assets/audio/boss/ember_take/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "잿불을 삼킨 것 — 불빛을 들어 올림"
+    },
+    "boss/ember_gone": {
+      "files": [
+        "res://assets/audio/boss/ember_gone/0.ogg",
+        "res://assets/audio/boss/ember_gone/1.ogg",
+        "res://assets/audio/boss/ember_gone/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "잿불을 삼킨 것 — 불빛이 도로 삼켜짐"
+    },
+    "boss/ember_home": {
+      "files": [
+        "res://assets/audio/boss/ember_home/0.ogg",
+        "res://assets/audio/boss/ember_home/1.ogg",
+        "res://assets/audio/boss/ember_home/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "잿불을 삼킨 것 — 빈 집의 창이 차례로 켜짐"
+    },
+    "boss/move_ee_doors": {
+      "files": [
+        "res://assets/audio/boss/move_ee_doors/0.ogg",
+        "res://assets/audio/boss/move_ee_doors/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "잿불을 삼킨 것 문짝 치기: 돌쩌귀가 운다 → 오른 문짝, 왼 문짝 → 두 짝이 함께 쾅"
+    },
+    "boss/move_ee_windows": {
+      "files": [
+        "res://assets/audio/boss/move_ee_windows/0.ogg",
+        "res://assets/audio/boss/move_ee_windows/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "잿불을 삼킨 것 창마다 불 켜기: 집들이 흔들린다 → 걸쇠가 하나씩 풀리며 여덟 곳이 터짐 → 앞발을 구름"
+    },
+    "boss/move_ee_alley": {
+      "files": [
+        "res://assets/audio/boss/move_ee_alley/0.ogg",
+        "res://assets/audio/boss/move_ee_alley/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "잿불을 삼킨 것 골목 내달리기: 앞발로 두 번 긁음 → 내달림 → 돌아서 다시"
+    },
+    "boss/move_ee_chomp": {
+      "files": [
+        "res://assets/audio/boss/move_ee_chomp/0.ogg",
+        "res://assets/audio/boss/move_ee_chomp/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "잿불을 삼킨 것 대문으로 물기: 대문이 활짝 열림 → 쾅 묾 → 다시 열고 묾"
+    },
+    "boss/move_ee_chimney": {
+      "files": [
+        "res://assets/audio/boss/move_ee_chimney/0.ogg",
+        "res://assets/audio/boss/move_ee_chimney/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "잿불을 삼킨 것 굴뚝 불씨: 속 불을 키움 → 굴뚝이 네 번 튕김 → 불씨가 떨어져 탐"
+    },
+    "boss/move_ee_tail": {
+      "files": [
+        "res://assets/audio/boss/move_ee_tail/0.ogg",
+        "res://assets/audio/boss/move_ee_tail/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "잿불을 삼킨 것 골목 휩쓸기: 몸을 튼다 → 끌고 온 골목이 둘레를 훑음 → 앞발을 구름"
+    },
+    "boss/move_ee_roof": {
+      "files": [
+        "res://assets/audio/boss/move_ee_roof/0.ogg",
+        "res://assets/audio/boss/move_ee_roof/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "잿불을 삼킨 것 지붕 떨구기: 뒷다리로 일어섬 → 내리찍음 → 처마 조각이 쏟아짐"
+    },
+    "boss/move_ee_supper": {
+      "files": [
+        "res://assets/audio/boss/move_ee_supper/0.ogg",
+        "res://assets/audio/boss/move_ee_supper/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "잿불을 삼킨 것 저녁 차리기: 그릇이 덜그럭거림 → 대문이 열리며 불이 세 겹 번짐"
+    },
+    "boss/move_ee_gather": {
+      "files": [
+        "res://assets/audio/boss/move_ee_gather/0.ogg",
+        "res://assets/audio/boss/move_ee_gather/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "잿불을 삼킨 것 불빛 거두기: 숨을 들이쉼 → 바깥부터 불이 안으로 → 일어서서 내리찍음 → 주저앉아 헐떡임"
     }
   }
 }

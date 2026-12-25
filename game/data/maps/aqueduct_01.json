@@ -1999,29 +1999,14 @@
   {
    "id": "m10a_lord",
    "type": "reward",
-   "reward": "named",
+   "reward": "boss",
    "at": [
     162.6,
     -383.3
    ],
    "name": "수로의 포식자",
-   "faction": "beasts",
    "need": "m10a_s2&!m10a_lord",
-   "flag": "m10a_lord",
-   "mobs": [
-    [
-     "crystal_predator",
-     "elite"
-    ],
-    [
-     "rift_beast",
-     "elite"
-    ],
-    [
-     "rift_beast",
-     ""
-    ]
-   ]
+   "flag": "m10a_lord"
   },
   {
    "id": "m10a_chart",

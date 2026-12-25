@@ -32,6 +32,8 @@ import cog_body  # noqa: E402
 import cog_clips  # noqa: E402
 import eater_body  # noqa: E402
 import eater_clips  # noqa: E402
+import ember_body  # noqa: E402
+import ember_clips  # noqa: E402
 import lamp_body  # noqa: E402
 import lamp_clips  # noqa: E402
 import rust_body  # noqa: E402
@@ -600,7 +602,16 @@ def build_frost_lamp(out: str) -> None:
     _export(arm, os.path.join(out, "frost_lamp.glb"))
 
 
-BUILD = {"frost_lamp": build_frost_lamp, "half_giant": build_half_giant, "grease_unit": build_grease_unit, "drone": build_drone, "resonator": build_resonator, "resonant": build_resonant, "rift_mother": build_rift_mother, "aque_eater": build_aque_eater, "lamp_eater": build_lamp_eater, "colossus_41": build_colossus_41, "rust_mother": build_rust_mother, "puff_lamp": build_puff_lamp}
+def build_ember_eater(out: str) -> None:
+    """잿불을 삼킨 것(보스): 삼킨 마을이 엉겨 붙은 네발 숯덩이. 어깨까지 약 2.2m, 지붕 끝 약 3.2m."""
+    _reset()
+    arm = _armature("ember_eater", ember_body.bones())
+    ember_body.build(arm)
+    ember_clips.build(arm, _action)
+    _export(arm, os.path.join(out, "ember_eater.glb"))
+
+
+BUILD = {"ember_eater": build_ember_eater, "frost_lamp": build_frost_lamp, "half_giant": build_half_giant, "grease_unit": build_grease_unit, "drone": build_drone, "resonator": build_resonator, "resonant": build_resonant, "rift_mother": build_rift_mother, "aque_eater": build_aque_eater, "lamp_eater": build_lamp_eater, "colossus_41": build_colossus_41, "rust_mother": build_rust_mother, "puff_lamp": build_puff_lamp}
 
 
 def main() -> None:

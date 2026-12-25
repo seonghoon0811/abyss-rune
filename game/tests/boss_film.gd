@@ -7,6 +7,7 @@ extends SceneTree
 
 var _a := {"map": "dungeon_01_f2", "out": "/tmp/boss", "secs": "60", "hp": "0.012", "only": "", "every": "1", "quiet": "1", "phase": "1", "stand": "0", "from": "1", "named": "", "flags": "", "seed": "3", "rest": "0"}
 const Mouse := preload("res://tests/human_mouse.gd")
+const Lair := preload("res://tests/open_lair.gd")
 const Habit := preload("res://tests/human_habit.gd")
 
 var _cmd := PlayerCmd.new()       # 하고 싶은 것
@@ -48,6 +49,7 @@ func _run() -> void:
 	w.load_map(str(_a["map"]))
 	if str(_a["map"]) == "monastery_01":   # 오르엔은 불씨를 얻은 뒤에야 뜰에 선다
 		w.set_flag("abbey_ember")
+	Lair.ready(w)
 	for x in w.enemies:
 		if (x.named_id == str(_a["named"])) if str(_a["named"]) != "" else x.rank == "boss":   # --named=이름 있는 적의 id
 			e = x

@@ -60,6 +60,7 @@ var priest: PriestView                 ## 교단 사제장 싸움의 물건(성�
 var carrier: CarryView                 ## 깨어난 거상 마흔하나 싸움의 물건(부품 셋과 쇳물 도랑, g1.3.673)
 var mourner: BargonView               ## 묘지의 군주 싸움의 관 여섯(g1.3.681)
 var mender: IceLordView               ## 얼음 군주 싸움의 바닥(얼음과 금, g1.3.676)
+var ember: EmberView                  ## 잿불을 삼킨 것 싸움의 물건(빈 집 셋과 떨어진 창, g1.3.705)
 var gulper: LampEaterView              ## 등불을 삼키는 자 싸움의 물건(큰 등 셋과 게운 등, g1.3.672)
 var plinth: RingKeeperView             ## 기단의 수호자 싸움의 물건(고리 셋·바닥 여섯 칸, g1.3.661)
 var _roe: RoeView = null
@@ -756,6 +757,8 @@ func on_events(list: Array[Dictionary]) -> void:
 			priest.on_event(e)
 		if is_instance_valid(gulper):
 			gulper.on_event(e)
+		if is_instance_valid(ember):
+			ember.on_event(e)
 		if is_instance_valid(carrier):
 			carrier.on_event(e)
 		if is_instance_valid(mender):
@@ -1829,6 +1832,12 @@ func _render_enemies(alpha: float) -> void:
 				priest = PriestView.new()
 				add_child(priest)
 				priest.setup(v, world, vfx)
+			elif e.kind == "ember_eater" and e.rank == "boss":
+				if is_instance_valid(ember):
+					ember.queue_free()
+				ember = EmberView.new()
+				add_child(ember)
+				ember.setup(v, world, vfx)
 			elif e.kind == "lamp_eater" and e.rank == "boss":
 				if is_instance_valid(gulper):
 					gulper.queue_free()
