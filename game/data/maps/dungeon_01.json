@@ -1560,7 +1560,7 @@
    ]
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_riposte",
    "at": [
     56.45,
     -18.37
@@ -1828,7 +1828,7 @@
    "id": "lamp_mid"
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_hunt",
    "at": [
     182.14,
     -95.45

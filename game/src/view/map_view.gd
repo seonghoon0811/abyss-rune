@@ -22,9 +22,9 @@ const DIST_MAX := 18.0          ## 이 거리까지 꾸민다
 const TERRAIN_REACH := 40.0     ## 들판 거리장·지형 높낮이를 이 거리까지(g1.3.93 — 꾸밈 DIST_MAX보다 멀리, 화면 가장자리까지 땅이 이어지게)
 const OCC_REACH := 8.0          ## 걷는 곳에서 이 거리 안의 키 큰 것만 플레이어를 가릴 수 있다(가림 처리 재질)
 const ROCKS_LO := ["rock_dark_a_lo", "rock_dark_b_lo", "rock_grey_lo"]
-const TREES := ["dead_tree_a", "dead_tree_b", "dead_tree_c"]
+const TREES := ["dead_tree_a", "dead_tree_b", "dead_tree_c", "tr_twist", "tr_hollow", "tr_copse"]
 const PINES := ["dead_pine_a", "dead_pine_b", "dead_pine_c"]   ## 숲 가장자리를 빽빽하게 메우는 죽은 침엽수(g1.2.2)
-const ROCKS_BIG := ["rock_dark_a", "rock_dark_b", "boulder_big"]
+const ROCKS_BIG := ["rock_dark_a_lo", "rock_dark_b_lo", "boulder_big"]
 const CRAGS := ["crag_a", "crag_b", "crag_c"]   ## 땅에서 드러난 켜진 암반(12-23, heap_kit). 바위 턱은 이것으로 잇는다 — 낱돌을 세워 늘어놓으면 이빨처럼 보였다
 const STYLES := ["rocks", "forest", "ruin", "cliff", "camp", "town", "farm", "cave", "hall", "bank", "wood", "canyon", "city", "hang", "cog"]   # hall = 건물 벽(HallView, g1.3.178) · g1.3.131 cave = 지하 필드 지층 벽   ## 가장자리 꾸밈 방식(MapShape.edge), 번호 = 거리장 칸 값
 ## g1.3.129 R1 잿빛 폐허(월드 설계 v2 8장 · 시안 a01): 성읍(town) = 무너진 집·성문 터 고리·룬 등탑·우물,
@@ -1676,7 +1676,7 @@ func _outer_piece(p: Vector2, d: float, style: String) -> void:
 			if r < 0.04 and d > 4.0:
 				var k := _vr.randf()
 				if k < 0.45 and _spaced("menhir", p, 38.0):   # 선돌(룬 없는 길쭉한 바위 — 빛나는 룬 선돌은 상호작용처럼 보여 안 씀)
-					_place_batch("rock_grey", p, _vr.randf_range(1.2, 1.6), _vr.randf_range(2.3, 3.0), _vr.randf_range(0, TAU), -0.3)
+					_place_batch("rock_grey_lo", p, _vr.randf_range(1.2, 1.6), _vr.randf_range(2.3, 3.0), _vr.randf_range(0, TAU), -0.3)
 					return
 				if k >= 0.45 and k < 0.75 and _spaced("column", p, 42.0):
 					_place_batch("broken_column", p, -1.0, _vr.randf_range(2.4, 3.6), _vr.randf_range(0, TAU), -0.1)
@@ -2313,7 +2313,7 @@ func _kind_of(model: String) -> int:
 	if _kinds.has(model):
 		return _kinds[model]
 	var k := 0
-	if model in TREES or model in PINES or model in WILD_TREES or model in WILD_LOGS or model in WOODS or model in ["stump", "fallen_log"]:
+	if model in TREES or model in PINES or model in WILD_TREES or model in WILD_LOGS or model in WOODS or model in ["stump", "sp_rot", "sp_shoots", "sp_snapped", "fallen_log"]:
 		k |= IS_TRUNK
 	if model in FLAT_BASE:
 		k |= IS_FLAT
@@ -2464,7 +2464,7 @@ func _block_node(b: MapShape) -> Node3D:
 				_vr.randf_range(0, TAU), 0.0)
 			return null
 		"rock":
-			var model: String = ["rock_dark_a", "rock_dark_b", "boulder_big"][_vr.randi() % 3]
+			var model: String = ["rock_dark_a_lo", "rock_dark_b_lo", "boulder_big"][_vr.randi() % 3]
 			return _model_node(model, b.center, b.r * 2.2, h, _vr.randf_range(0, TAU), -0.1)
 		"bones":
 			if map.kind == "dungeon":
@@ -2472,7 +2472,7 @@ func _block_node(b: MapShape) -> Node3D:
 					return null
 				_grave_group(b.center, b.r)
 				return null
-			return _model_node("rock_grey", b.center, b.r * 2.0, h * 0.8, _vr.randf_range(0, TAU), -0.05)
+			return _model_node("rock_grey_lo", b.center, b.r * 2.0, h * 0.8, _vr.randf_range(0, TAU), -0.05)
 		"pillar":
 			if map.kind == "dungeon" and _theme_block(b, "pillar"):
 				return null
@@ -2897,7 +2897,7 @@ func _theme_block(b: MapShape, kind: String) -> bool:
 				"pillar":
 					# 남겨 둔 바위 기둥(갱도를 받치려 파지 않고 둔 덩어리) + 버팀목
 					var big := b.r > 1.6
-					_place_batch("boulder_big" if big else ["rock_dark_a", "rock_dark_b"][_vr.randi() % 2], b.center, b.r * 2.3,
+					_place_batch("boulder_big" if big else ["rock_dark_a_lo", "rock_dark_b_lo"][_vr.randi() % 2], b.center, b.r * 2.3,
 						-1.0, _vr.randf_range(0, TAU), -0.15)
 					if big:
 						for k in 3:
@@ -3574,9 +3574,9 @@ const ROADSIDE := ["cart_wreck", "cairn", "traveler_pack", "wayside_shrine", "ba
 		"ash_lying_a", "ash_lying_b", "ash_kneel", "ash_crawl", "ash_huddle"]   # g1.3.39 재로 굳은 시체(ash_kit.py)
 ## 들판의 흔한 것을 땅마다 가른 새 모델(wild_kit.py, tools/maps/debris.py가 놓음)
 const WILD_LOGS := ["lg_split", "lg_sawn", "lg_hollow", "lg_drift"]
-const WILD_TREES := ["tr_wind", "tr_bolt", "tr_char", "tr_pollard"]
-const FIELDSIDE := ["wd_fern", "wd_fern_b", "wd_mossbed", "wd_sapling", "wd_rootwall", "wd_paving", "rg_stair", "rg_vault", "rg_floor", "cb_rut", "cb_dug", "cb_sunk", "cb_alloy", "lg_split", "lg_sawn", "lg_hollow", "lg_drift", "tr_wind", "tr_bolt", "tr_char", "tr_pollard", "bo_split", "bo_scale", "bo_worn", "ht_pit", "ht_ash", "ht_den",
-	"fn_wattle", "fn_bare", "fn_mended", "sp_axed", "sp_uprooted", "field_dead", "garden_rows", "hay_rot", "stump", "fallen_log", "town_fence", "st_fence", "st_stakes", "boulder_big",
+const WILD_TREES := ["tr_wind", "tr_bolt", "tr_char", "tr_pollard", "tr_hollow", "tr_twist", "tr_snap", "tr_copse"]
+const FIELDSIDE := ["wd_fern", "wd_fern_b", "wd_mossbed", "wd_sapling", "wd_rootwall", "wd_paving", "rg_stair", "rg_vault", "rg_floor", "cb_rut", "cb_dug", "cb_sunk", "cb_alloy", "lg_split", "lg_sawn", "lg_hollow", "lg_drift", "tr_wind", "tr_bolt", "tr_char", "tr_pollard", "tr_hollow", "tr_twist", "tr_snap", "tr_copse", "bo_split", "bo_scale", "bo_worn", "ht_pit", "ht_ash", "ht_den",
+	"fn_wattle", "fn_bare", "fn_mended", "sp_axed", "sp_uprooted", "sp_rot", "sp_shoots", "sp_snapped", "field_dead", "garden_rows", "hay_rot", "stump", "fallen_log", "town_fence", "st_fence", "st_stakes", "boulder_big",
 	"dead_tree_a", "dead_tree_b", "dead_tree_c", "dead_pine_a", "dead_pine_b", "dead_pine_c"]
 const ASH := ["ash_lying_a", "ash_lying_b", "ash_kneel", "ash_crawl", "ash_huddle"]
 ## 고대 룬 공학 유적·빛나는 자연(g1.3.59 판타지 배경 시범, tools/assets/runetech_kit.py — 아트 규칙 0-6·0-7).
