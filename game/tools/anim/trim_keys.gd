@@ -10,7 +10,7 @@ const FILES: Array[String] = ["res://assets/characters/boss_moves.res", "res://a
 	"res://assets/characters/moves_dual_crossbow.res", "res://assets/characters/moves_heavy_crossbow.res"]
 
 ## 엔진의 눌린 꼴로 담는 묶음(받기 파일 크기). 눌린 동작은 열쇠를 고칠 수 없으니, 동작을 고치려면 다시 구울 것.
-const PACK: Array[String] = ["res://assets/characters/boss_moves.res"]
+const PACK: Array[String] = ["res://assets/characters/boss_moves.res", "res://assets/characters/beast/beast_moves.res"]
 
 
 func _initialize() -> void:

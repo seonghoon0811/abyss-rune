@@ -201,3 +201,61 @@ func test_arrow_points_to_the_talker() -> void:
 	eq(w.quests.aim_of(st), "captain_down", "대장의 말을 먼저")
 	w.set_flag("m16c_end")
 	eq(w.quests.aim_of(st), "m16c_cut", "말을 들은 뒤에는 줄")
+
+
+## 만날 사람보다 싸움을 먼저 끝내도 메인이 넘어간다: 메인의 말 듣기마다, 그 말을 막는 조건을 먼저 켜 본다(g1.3.818)
+func test_missed_talk_does_not_halt() -> void:
+	World.release_made()
+	var w := World.new(default_data(), 1, "ash_01")
+	var n := 0
+	for id: String in w.quests.cfg["quests"]:
+		var steps: Array = w.quests.cfg["quests"][id]["steps"]
+		for i in steps.size():
+			if str(steps[i]["kind"]) != "scene":
+				continue
+			var sid := str(steps[i]["scene"])
+			for part: String in str(w.quests.cfg["scenes"][sid]["need"]).split("&", false):
+				if not part.begins_with("!flag:"):
+					continue
+				n += 1
+				check(not w.quests._is_done(steps[i]), "%s %d: 아직 들을 말" % [id, i])
+				w.flags[part.substr(6)] = true
+				check(w.quests._is_done(steps[i]), "%s %d: 못 듣게 된 말은 지나간다" % [id, i])
+				w.flags.clear()
+				w.quests.said.clear()
+	check(n >= 4, "본 자리 %d" % n)
+
+
+## 7막: 대답을 기다리는 동안은 말 없는 보리가 아니라 바깥을 가리키고, 나섰다 돌아오면 보리가 말한다
+func test_waiting_points_outside() -> void:
+	World.release_made()
+	var w := World.new(default_data(), 1, "ash_01")
+	w.set_flag("q_m18")
+	w.quests.cur = "q_m19"
+	w.quests.step = 0
+	w.places.was_out = false
+	check(w.in_camp(), "야영지에서 시작")
+	eq(str(w.quests.offer()["who"]), "walk_ash_03_35", "바깥을 가리킴")
+	check(w.quests.target_pos() != Vector2.INF, "가리킬 자리가 있음")
+	w.places.was_out = true
+	eq(str(w.quests.offer()["who"]), "bori_gate", "나선 뒤에는 보리")
+	w.places.was_out = false
+	for id: String in w.quests.cfg["quests"]:   # 메인의 앞말은 다 들은 셈
+		if id != "q_m19":
+			w.quests.done[id] = true
+			for sid: String in w.quests.cfg["scenes"]:
+				if str(w.quests.cfg["scenes"][sid]["quest"]) == id:
+					w.quests.said[sid] = true
+	for k: String in ["m14_haron", "q_m14"]:
+		w.flags[k] = true
+	# 문밖으로 나갔다가 보리 곁으로 돌아온다
+	w.player.place(w.nav.nearest_walkable(Vector2(38.0, -90.0), 12.0))
+	for i in 30:
+		w.step(PlayerCmd.new())
+	check(w.places.was_out, "문밖으로 나섰다")
+	w.player.place(w.nav.nearest_walkable(w.quests.spot("bori_gate") + Vector2(1.5, 1.5), 4.0))
+	for i in int(20.0 / w.dt):
+		w.step(PlayerCmd.new())
+		if w.quests.scene == "m19_ask":
+			break
+	eq(w.quests.scene, "m19_ask", "돌아오면 보리가 말한다")

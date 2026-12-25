@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://dkdaunofjsluf"
+
+[deps]
+
+files=["res://tools/foe_lift.지금 몸.translation", "res://tools/foe_lift.두 배 밝힌 몸.translation", "res://tools/foe_lift.땅.translation"]
+
+source_file="res://tools/foe_lift.csv"
+dest_files=["res://tools/foe_lift.지금 몸.translation", "res://tools/foe_lift.두 배 밝힌 몸.translation", "res://tools/foe_lift.땅.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

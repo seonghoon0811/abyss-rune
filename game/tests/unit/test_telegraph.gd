@@ -62,3 +62,17 @@ func test_drawn_shape_follows_the_rule_shape() -> void:
 	m = f._slots[1]["mat"]
 	near(float(m.get_shader_parameter(&"half_w")), 1.1, 1e-4, "띠 반너비 = 규칙 width의 절반")
 	f.free()
+
+
+## 싸움터에 까는 넓은 바닥 모델은 예고보다 낮아야 한다: 벌집 바닥(27cm)이 붉은 예고를 가렸다(g1.3.820).
+func test_arena_floors_stay_under_the_warning() -> void:
+	var src := FileAccess.get_file_as_string("res://src/view/shaders/telegraph_top.gdshaderinc")
+	var pull := src.get_slice("(1.0 - ", 1).get_slice(" /", 0).to_float()   # 셰이더가 카메라 쪽으로 당기는 거리(m)
+	var room := TelegraphFx.LIFT + pull * sin(deg_to_rad(45.0))
+	for m: String in ["bh_floor_a", "bh_floor_b", "bh_floor_c", "ms_plinth", "camp_ring"]:
+		var root: Node3D = (load("res://assets/env/%s.glb" % m) as PackedScene).instantiate()
+		var top := 0.0
+		for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+			top = maxf(top, mi.mesh.get_aabb().end.y + mi.position.y)
+		check(top < room, "%s: 높이 %.2f < 예고가 그려지는 높이 %.2f" % [m, top, room])
+		root.free()

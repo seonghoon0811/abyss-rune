@@ -1,7 +1,7 @@
 """탐식 군체의 어미 싸움터: 바닥도 벽도 벌집이다(12-26). 둥근 방에 무더기만 놓였을 때는 맨 바위 굴로 보였다.
 
 바닥은 여섯모 칸 서른일곱 개짜리 조각 셋을 격자에 맞춰 이어 깐다(tools/maps/last_room.py COMB). 조각이 육각형이라 60도씩 돌려도 이가 맞는다.
-칸 턱은 밟고 지나가는 높이(11cm)다. 벽은 안으로 휘어 사람을 감싸고, 칸마다 비었거나 막혔거나 알이 들었다.
+칸 턱은 6cm로 낮다: 11cm이던 때는 붉은 공격 예고를 가렸다(g1.3.820, 시험 test_telegraph). 벽은 안으로 휘어 사람을 감싸고, 칸마다 비었거나 막혔거나 알이 들었다.
 앞은 -Y.
 
     python3 tools/assets/comb_kit.py [이름…]"""
@@ -21,7 +21,7 @@ RINGS = 3                   # 가운데 칸 둘레로 세 겹 = 37칸
 HEX = [(math.cos(math.radians(60 * k + 30)), math.sin(math.radians(60 * k + 30))) for k in range(6)]
 
 
-def cell(p, at, r, rim, deep, kind, base, tone=WAX, bed=DARK):
+def cell(p, at, r, rim, deep, kind, base, tone=WAX, bed=DARK, dome=.16):
     """여섯모 칸 하나. at(x, y, z) = 칸 평면의 점을 물건 자리로 옮기는 함수(z = 바깥으로). kind = 빈 칸·막힌 칸, base = 밑동까지의 깊이, bed = 칸 바닥 재질.
     밑까지 막힌 덩이로 짓는다: 열린 그릇으로 두면 저장할 때 안팎이 뒤집혀 게임에서 빈 칸이 안 보인다."""
     new, inner = p.bm.verts.new, r - rim
@@ -38,7 +38,7 @@ def cell(p, at, r, rim, deep, kind, base, tone=WAX, bed=DARK):
         face((under[a], under[b], out[b], out[a]), low)
     face(under[::-1], low)
     if kind == 'shut':                                                  # 밀랍으로 막은 칸: 가운데가 봉긋하다
-        mid = new(at(0, 0, inner * .16))
+        mid = new(at(0, 0, inner * dome))
         for a in range(6):
             face((lip[a], lip[(a + 1) % 6], mid), low)
         return
@@ -71,9 +71,9 @@ def floor(name, seed, shut, gone):
         if (x, y) in bare:
             continue
         worn = any(math.hypot(x - u, y - v) < PITCH * 1.1 for u, v in bare) or g.random() < .12
-        h = .11 if worn else .16                                        # 밑동(0)은 땅에 3cm 묻히고 칸 바닥은 땅 위로 나온다
-        cell(p, lambda a, b, c, x=x, y=y, h=h: Vector((x + a, y + b, h + c)), PITCH / math.sqrt(3), .15, h - .06, 'shut' if (x, y) in full else 'open', h, WING if worn else WAX,
-             DARK if g.random() < .25 else SHELL)
+        h = .07 if worn else .09                                        # 밑동(0)은 땅에 3cm 묻히고 칸 바닥은 땅 위로 나온다
+        cell(p, lambda a, b, c, x=x, y=y, h=h: Vector((x + a, y + b, h + c)), PITCH / math.sqrt(3), .15, h - .045, 'shut' if (x, y) in full else 'open', h, WING if worn else WAX,
+             DARK if g.random() < .25 else SHELL, dome=.06)
     p.save(name)
 
 
