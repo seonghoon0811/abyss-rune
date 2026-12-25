@@ -222,7 +222,7 @@ def oe_throat():
         a = u * TAU
         r = prof[k][1] * (1 + .06 * math.sin(u * TAU * 5))
         return Vector((math.cos(a) * r, math.sin(a) * r * .8, prof[k][2] * (1 + .15 * math.sin(u * TAU * 3))))
-    p.sheet(f, 24, 5, GONE), p.sheet(lambda u, v: Vector((math.cos(u * TAU) * .62 * v, math.sin(u * TAU) * .5 * v, .04)), 14, 2, LAMP)
+    p.sheet(f, 24, 5, GONE), p.sheet(lambda u, v: Vector((math.cos(u * TAU) * .62 * v, math.sin(u * TAU) * .5 * v, .04)), 14, 2, "fy_melt")
     for k in range(5):
         a = TAU * k / 5 + .5
         x, y = math.cos(a), math.sin(a) * .8

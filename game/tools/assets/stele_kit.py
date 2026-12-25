@@ -172,11 +172,13 @@ def make(rune, name, seed):
     o.vertex_groups.clear()
     for m in ("rune_slab", "rune_glyph"):
         me.materials.append(bpy.data.materials.new(m))
+    # 꼬리가 얕아지는 룬은 얕은 골까지 새김으로 친다(탁본하면 꼬리도 달아오른다)
+    floor = DEEP * (.26 if rune in TAPER else .62)
     uv = me.uv_layers.new()
     for p in me.polygons:
         c = p.center
         p.use_smooth = True
-        p.material_index = 1 if c.y < 0 and depth_at(cut, c.x, c.z) > DEEP * .62 else 0
+        p.material_index = 1 if c.y < 0 and depth_at(cut, c.x, c.z) > floor else 0
         a = max(range(3), key=lambda q: abs(p.normal[q]))
         for li in p.loop_indices:
             q = me.vertices[me.loops[li].vertex_index].co
