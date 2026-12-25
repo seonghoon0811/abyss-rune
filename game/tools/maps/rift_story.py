@@ -148,8 +148,8 @@ def home(m):
         if p.get('talk') == 'arin_camp':     # 벽의 이야기를 듣고 세라에게 왔다가, 말이 끝나면 북문으로 나간다
             p['until'] = 'later:q_m15'
             p['walks'] = [dict(on='m15_mother', path=[[-4.0, -11.0], [-8.6, -7.6]], face=-160, anim='idle'), dict(on='m15_tell', path=[[-3.0, -12.0], [-1.0, -24.0], [2.0, -44.0]], gone=True)]
-    d = _person(s, 'npc_f4', 'l_sg_idle', (-18.4, -26.0), (-24, -30), block=False, name='풀려난 여자', tint=WORN[3], after='z9', talk='sister'); _wild(d)
-    s.put('crate', (-17.4, -27.4), 20, force=True, after='z9'); s.put('sacks', (-19.8, -27.6), 60, force=True, after='z9')
+    d = _person(s, 'npc_f4', 'l_sg_idle', (-16.8, -19.4), (-10, -12.6), block=False, name='풀려난 여자', tint=WORN[3], after='z9', talk='sister'); _wild(d)
+    s.put('crate', (-17.4, -27.4), 20, force=True, after='z9'); s.put('sacks', (-15.4, -20.0), 60, force=True, after='z9')
     s.put('lantern', (-10.2, -9.0), 20, force=True, after='q_s06c', glow=[1.4, 4.0, 12.0, 'ember'])
 
 
