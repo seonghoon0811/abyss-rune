@@ -26,7 +26,7 @@ HIT = {
     "nr_chop": [0.95, 1.55], "nr_toss": [1.2], "nh_yank": [1.05, 1.8], "nh_pry": [1.1, 1.4, 1.7], "nb_haul": [1.1, 1.95], "nb_rain": [1.2, 1.6, 2.0], "nb_smash": [1.1],
     "nd_plate": [1.05], "nd_slam": [1.1], "ng_spade": [1.0, 1.75], "ng_dig": [1.1, 1.6, 2.1], "nw_thrust": [1.05], "nw_spin": [1.2], "nt_log": [1.2],
     "nt_drag": [1.1, 1.45, 1.8], "nk_turn": [1.05, 1.85], "nk_roll": [1.1, 1.7, 2.3], "nk_press": [1.35], "nk_all": [1.3], "nk_bell": [1.3, 2.0, 2.7], "nf_seal": [1.2],
-    "nf_guard": [1.3], "nf_hug": [1.3], "nf_edge": [1.0, 1.75], "nf_pages": [1.2], "nf_list": [1.2, 1.8, 2.8],
+    "nf_guard": [1.3], "nf_hug": [1.3], "ns_call": [2.6], "nf_edge": [1.0, 1.75], "nf_pages": [1.2], "nf_list": [1.2, 1.8, 2.8],
     # 수도원과 들판의 다섯 사람
     "pd_swing2": [0.8, 1.35], "pd_roll": [0.95], "pd_drop": [1.0, 1.55], "pm_chisel3": [0.95, 1.65, 2.45], "pm_boulder": [1.2], "pm_split": [1.1, 1.7, 2.2], "pm_ring": [1.1, 2.5],
     "pm_fall": [1.0, 3.0], "pm_lash3": [0.85, 1.25, 1.78], "pm_roar": [1.05], "pb_chain": [1.2], "pb_lash3": [0.85, 1.25, 1.78], "pb_smash": [1.1], "pb_whistle": [1.3],
@@ -226,7 +226,7 @@ MOVES = {
     "hama_flagless": own(flag_plant="qf_plant", flag_sweep="qf_sweep", flag_call="qf_call", flag_march="qf_march"),
     "hama_halb": own(halb_wall="qe_wall", halb_ram="qe_edge", halb_plant="qe_plant", halb_bar="qe_bar", halb_oath="qn_oath", halb_rush="qn_rush", halb_shards="qn_shards", halb_cross="qn_cross"),
     "chain_tally": own(tally_whip="qx_whip", tally_price="qx_price", tally_snare="qx_snare", tally_tag="qx_tag", tally_fence="qx_fence", tally_ledger="qx_ledger"),
-    "vt_seven": own(seven_line="ns_line", seven_sweep="ns_sweep", seven_stamp="ns_stamp", seven_rule="ns_rule"),
+    "vt_seven": own(seven_line="ns_line", seven_sweep="ns_sweep", seven_stamp="ns_stamp", seven_rule="ns_rule", seven_ticket="ns_call"),
     "gard": own(gard_whip="gd_whip", gard_tag="gd_tag", gard_snare="gd_snare", gard_price="gd_price", gard_fence="gd_fence", gard_ledger="gd_ledger"),
     "oslan": own(oslan_bar="os_bar", oslan_knock="os_knock", oslan_kneel="os_bow", oslan_gates="os_gates", oslan_toll="os_toll"),
     "madin": own(madin_rake="mq_rake", madin_skin="mq_skin", madin_log="mq_log", madin_ash="mq_ash", madin_burst="mq_burst"),

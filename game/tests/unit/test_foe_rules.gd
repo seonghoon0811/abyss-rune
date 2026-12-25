@@ -355,6 +355,27 @@ func test_warden_hugs_the_case() -> void:
 	check(w.nav.walkable(box), "넘어진 뒤에는 막지 않는다")
 
 
+## 제7호가 번호를 부르면 받은 번호의 판 위만 비켜 간다. 다른 번호 위에서는 맞는다.
+func test_only_my_number_is_spared() -> void:
+	for mine: bool in [true, false]:
+		var w := _world("test_open")
+		var e := _named(w, "vt_seven", w.player.pos + Vector2(4.0, 0.0))
+		var evs := _run(w, 0.1)
+		eq(_of(evs, &"ticket_given").size(), 1, "번호를 받는다")
+		var n := w.foe_rules.number
+		e.phase = 2
+		e.state = Enemy.State.CHASE
+		e._start_move(e._move_def("seven_ticket"), w)
+		eq(w.foe_rules.plates.size(), 3, "번호판 셋")
+		var at := w.foe_rules.plates[n if mine else (n + 1) % 3]
+		evs = _run(w, 3.4 * e.tempo, func() -> void:
+			w.player.pos = at
+			w.player.iframe_t = 0.0)
+		var hits := _of(evs, &"boss_strike")
+		check(not hits.is_empty(), "내리찍는다")
+		eq(bool(hits[0]["landed"]), not mine, "제 번호 위에서만 안 맞는다")
+
+
 ## 기름칠하는 기계는 미끄러지다 벽에 막히면 박힌다. 다른 기술로는 안 박힌다.
 func test_grease_unit_wedges_in_a_wall() -> void:
 	var w := _world()

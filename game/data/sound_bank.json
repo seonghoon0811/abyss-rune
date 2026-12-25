@@ -1,7 +1,7 @@
 {
   "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
-  "count": 1859,
-  "files": 6810,
+  "count": 1862,
+  "files": 6819,
   "sounds": {
     "amb/bed/abbey": {
       "files": [
@@ -30979,6 +30979,54 @@
       "dist": 60,
       "cat": "impact",
       "desc": "파수장이 문서함을 온몸으로 감싸고 낱장이 쏟아짐"
+    },
+    "boss/rule_ticket_given": {
+      "files": [
+        "res://assets/audio/boss/rule_ticket_given/0.ogg",
+        "res://assets/audio/boss/rule_ticket_given/1.ogg",
+        "res://assets/audio/boss/rule_ticket_given/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "제7호가 번호표를 찍어 내줌"
+    },
+    "boss/rule_ticket_call": {
+      "files": [
+        "res://assets/audio/boss/rule_ticket_call/0.ogg",
+        "res://assets/audio/boss/rule_ticket_call/1.ogg",
+        "res://assets/audio/boss/rule_ticket_call/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "번호를 부르는 낮은 종, 돌판 셋이 올라옴"
+    },
+    "boss/move_seven_ticket": {
+      "files": [
+        "res://assets/audio/boss/move_seven_ticket/0.ogg",
+        "res://assets/audio/boss/move_seven_ticket/1.ogg",
+        "res://assets/audio/boss/move_seven_ticket/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "제7호가 줄을 끊고 빗장을 내리찍음"
     }
   }
 }

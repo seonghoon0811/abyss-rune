@@ -442,6 +442,28 @@ def nm_t_deedcase(s):
     return _scrap('nm_t_deedcase', bm)
 
 
+# ------------------------------------------------------------------ 공방의 파수병 제7호가 까는 번호판 셋(FoeRules ticket, 놓기 = src/view/ticket_view.gd)
+def _ticket(name, n, s):
+    """바닥에서 올라오는 여덟모 번호판: 쇠테를 두른 돌판에 굵은 금 n개, 둘레에는 줄 선 이들이 밟아 닳은 발자리와 눈금."""
+    bm = bmesh.new(); rng = random.Random(s)
+    _put(bm, _rot('Z', 22.5), lambda: (A._tube(bm, [(0, 1.02), (.08, 1.02), (.10, .98)], RU, 8), A._tube(bm, [(.02, .93), (.115, .93), (.125, .915)], A.ST, 8)))
+    for k in range(16):
+        a = math.tau * k / 16; _put(bm, _rot('Z', math.degrees(a)), lambda: A._box(bm, (.80, 0, .127), (.09 if k % 2 else .15, .022, .008), A.DK, 0))
+    for k in range(8):
+        a = math.tau * k / 8; _put(bm, _rot('Z', math.degrees(a)), lambda: A._box(bm, (.965, 0, .105), (.05, .05, .03), A.IR, .78, .008))
+    for k in range(n):
+        x = (k - (n - 1) / 2) * .34
+        A._box(bm, (x, 0, .126), (.150, .98, .012), A.DK, rng.uniform(-.03, .03)); A._box(bm, (x, 0, .131), (.070, .88, .010), A.GG, 0, .003)
+        for q in (-1, 1): A._box(bm, (x, q * .47, .131), (.21, .05, .010), A.DK, 0)
+    return _scrap(name, bm)
+
+
+def nm_t_ticket1(s): return _ticket('nm_t_ticket1', 1, s)
+def nm_t_ticket2(s): return _ticket('nm_t_ticket2', 2, s)
+def nm_t_ticket3(s): return _ticket('nm_t_ticket3', 3, s)
+
+
 MAKERS = [nm_c_slithood, nm_h_shadehook, nm_cracklamps, nm_t_shade, nm_c_crysbrow, nm_h_crysbow, nm_hawkstand, nm_t_hawk, nm_t_crystrap, nm_t_crysarrow, nm_c_queenjaw, nm_h_queensting, nm_queenwings, nm_t_hivecell,
           nm_c_numface, nm_h_rollrod, nm_o_rollbook, nm_numrack, nm_t_numplate, nm_c_pitcap, nm_h_pitprop, nm_basestone,
-          nm_t_kingframe, nm_t_kingleaf, nm_t_kingbar, nm_t_deedcase]
+          nm_t_kingframe, nm_t_kingleaf, nm_t_kingbar, nm_t_deedcase,
+          nm_t_ticket1, nm_t_ticket2, nm_t_ticket3]

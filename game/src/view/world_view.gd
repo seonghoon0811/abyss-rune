@@ -1053,6 +1053,14 @@ func on_events(list: Array[Dictionary]) -> void:
 							var hv: EnemyView = _enemy_views.get(int(e["id"]))
 							if hv != null:
 								hv.note("짐을 피해 비틀거림", BalesView.WARM)
+			&"ticket_given", &"ticket_call":   # 제7호의 대기 번호
+				var nv: EnemyView = _enemy_views.get(int(e["id"]))
+				if nv != null:
+					nv.bark(str(e["text"]), Color(0.80, 0.90, 1.0), false)
+				if e["kind"] == &"ticket_call":
+					var tk := TicketView.new()
+					add_child(tk)
+					tk.setup(e["pts"], int(e["n"]), float(e["t"]), vfx, fx)
 			&"case_set", &"case_touched", &"case_fell":   # 문서 지키는 파수장의 문서함
 				if is_instance_valid(_case) and _case.owns(int(e["id"])):
 					match e["kind"]:

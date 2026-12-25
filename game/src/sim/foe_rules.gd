@@ -25,6 +25,8 @@ extends RefCounted
 ##    그동안(shut초) 등이 빈다. 닫힌 문은 다시 열리지 않고 길을 막는다. 둘째 단계의 문 넷 닫기(from)는 아직 열려 있는 문에서도 빗장이 뻗는다.
 ##  문서 지키는 파수장(bw_deed, case): 문서함 — 사람이 문서함 near 안에 들면 달려가 함을 감싸고 선다(move). 막는 앞이 함을 보고 굳으니 등이 빈다.
 ##    한 싸움에 max번. 절반 아래에서는 문서함이 넘어져 더는 지킬 것이 없다.
+##  공방의 파수병 제7호(vt_seven, ticket): 대기 번호 — 싸움이 시작될 때 번호 하나를 받는다. 번호 부르기(move)에서는 둘레에 번호판 셋이 올라오고,
+##    제 번호판 near 안에 서 있으면 내리찍기가 비켜 간다. 자리는 부를 때마다 섞인다.
 
 var _w: World
 var foe: Enemy = null                ## 지금 싸우는 규칙 가진 적
@@ -67,6 +69,8 @@ var _to_t := 0.0
 var case_on := false                 ## 문서함이 서 있다
 var _hugs := 0                       ## 감싼 횟수
 var _to_case := false
+var number := -1                     ## 받은 대기 번호(0부터)
+var plates: Array[Vector2] = []      ## 올라온 번호판(번호 차례)
 
 
 func load_map(w: World) -> void:
@@ -95,6 +99,8 @@ func _forget() -> void:   # 싸움이 끝나거나 물러났다
 	_to_door = -1
 	_to_case = false
 	_hugs = 0
+	number = -1
+	plates.clear()
 	foe = null
 	cfg = {}
 	called = null
@@ -178,6 +184,9 @@ func _find() -> void:
 				bales = bales_of(e, cfg)
 				spared.assign(bales)
 				_w.events.push(&"bales_set", {"id": e.id})
+			if cfg.has("ticket"):
+				number = e.id % 3
+				_w.events.push(&"ticket_given", {"id": e.id, "n": number, "pos": e.pos, "text": str(cfg["ticket"]["give"]) % str(cfg["ticket"]["words"][number])})
 			if cfg.has("case"):
 				case_on = true
 				_again = float(cfg["case"]["first"])
@@ -208,11 +217,11 @@ static func bales_of(e: Enemy, c: Dictionary) -> Array[Vector2]:
 
 ## 이 적의 판정이 비켜 갈 자리가 있나.
 func spares(e: Enemy) -> bool:
-	return e == foe and cfg.has("bales")
+	return e == foe and (cfg.has("bales") or cfg.has("ticket"))
 
 
 func spare_r() -> float:
-	return float(cfg["bales"]["near"])
+	return float((cfg.get("bales", cfg.get("ticket", {})) as Dictionary)["near"])
 
 
 ## 짐 곁에 선 이를 칠 뻔했다: 손을 비키다 비틀거린다. 그 짐은 터져 다시 지켜 주지 않는다.
@@ -330,6 +339,19 @@ func _tick_case(c: Dictionary, dt: float) -> void:
 	_hugs += 1
 	foe.facing = (box - foe.pos).angle()
 	foe._start_move(foe._move_def(str(c["move"])), _w)
+
+
+## 번호판 셋을 사람이 선 쪽에 부채꼴로 깐다. 어느 자리에 어느 번호가 오는지는 부를 때마다 다르다.
+func _lay_plates(e: Enemy, c: Dictionary, m: Dictionary) -> void:
+	var to := (_w.player.pos - e.pos).angle()
+	plates.clear()
+	reads += 1
+	for i in 3:
+		var deg := float(c["deg"][(i * (1 + reads % 2) + e.id + reads) % 3])
+		plates.append(_w.nav.nearest_walkable(e.pos + Vector2.from_angle(to + deg_to_rad(deg)) * float(c["r"]), 3.0))
+	spared.assign([plates[number]])
+	_w.events.push(&"ticket_call", {"id": e.id, "n": number, "pts": plates.duplicate(), "pos": plates[number], "t": float((m["strikes"] as Array)[0]["t"]) * e.tempo,
+		"text": str(c["call"]) % str(c["words"][number])})
 
 
 ## 문 넷 닫기의 첫 박자: 제 앞의 한 줄에, 아직 열린 문마다 안쪽으로 뻗는 한 줄이 더해진다.
@@ -608,7 +630,7 @@ func _write(n: int, how: String) -> void:
 
 ## 적의 판정이 떨어졌다(World._resolve_order).
 func struck(e: Enemy, o: Dictionary, landed: bool) -> void:
-	if e != null and e == foe and o.has("safe") and not landed and e.state == Enemy.State.MOVE:
+	if e != null and e == foe and o.has("safe") and cfg.has("bales") and not landed and e.state == Enemy.State.MOVE:
 		_spare(e, o)
 	if e != null and e == foe and cfg.has("rime") and not o.has("lingering"):
 		_slip(e, o)
@@ -650,6 +672,9 @@ func shape_move(e: Enemy, m: Dictionary) -> Dictionary:
 		return _along_shade(e, m, cfg["shade"])
 	if e == foe and cfg.has("roe") and roe.size() == 4:
 		return _with_roe(m)
+	if e == foe and cfg.has("ticket") and str(m.get("id", "")) == str(cfg["ticket"]["move"]):
+		_lay_plates(e, cfg["ticket"], m)
+		return m
 	if e == foe and cfg.has("case") and str(m.get("id", "")) == str(cfg["case"]["move"]):   # 낱장은 그가 아니라 문서함 둘레로 쏟아진다
 		var h := m.duplicate(true)
 		for st: Dictionary in h["strikes"]:

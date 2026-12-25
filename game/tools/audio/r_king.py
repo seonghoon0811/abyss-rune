@@ -1,5 +1,6 @@
 """이름 있는 적의 물건이 내는 소리. 잿빛 왕 오슬란의 문 넷(g1.3.765, FoeRules doors): 무거운 문짝이 맞물리고(0.6초) 빗장이 걸쇠에 떨어진다(1.3초).
 문서 지키는 파수장의 문서함(g1.3.766, FoeRules case): 덜컹거리는 서랍, 쏟아지는 낱장, 넘어지는 장(case_drawer·case_paper·case_fall).
+공방의 파수병 제7호의 대기 번호(g1.3.767, FoeRules ticket): 번호표 찍는 소리와 부르는 종(ticket_punch·ticket_bell).
 재료 = 이들만 쓰는 Freesound CC0 녹음(king_leaf·king_bar, 목록 = fetch_freesound.py).
 
   python3 tools/audio/r_king.py     # game/ 에서
@@ -57,11 +58,15 @@ def main() -> None:
 
     leaf, bar = pool("king_leaf", -5.0, 1.2), pool("king_bar", -5.0, .9)
     drawer, paper, fall = pool("case_drawer", -4.0, .7), pool("case_paper", -2.0, 1.2), pool("case_fall", -5.0, 1.2)
-    print("서랍", len(drawer), "낱장", len(paper), "장", len(fall), "문짝", len(leaf), "빗장", len(bar))
+    punch, bell = pool("ticket_punch", -6.0, .5), pool("ticket_bell", -7.0, 1.4)
+    print("번호표", len(punch), "종", len(bell), "서랍", len(drawer), "낱장", len(paper), "장", len(fall), "문짝", len(leaf), "빗장", len(bar))
     pick = lambda pile, i, sec, soft=.25: ease(pile[i % len(pile)], sec, soft)
     make = {
         "boss/rule_king_shut": (3, lambda i: mix(2.4, [(.55, shape(pick(leaf, i, 1.2, .4), 45, 3600), 1.0), (.58, take(GROUND, i, -6), .5), (1.28, shape(pick(bar, i, .9, .3), 50, 4200), .95), (1.30, take(GROUND, i + 1, -3), .4)]), "문짝이 맞물리고 빗장이 걸쇠에 떨어짐"),
         "boss/rule_king_open": (2, lambda i: mix(2.6, [(1.55, shape(pick(bar, i + 1, .9, .3), 50, 3600), .9), (1.75, shape(pick(leaf, i + 2, .8, .5), 40, 1800), .5)]), "왕이 쓰러지고 빗장이 빠짐"),
+        "boss/rule_ticket_given": (3, lambda i: mix(.9, [(0, shape(pick(punch, i, .4), 90, 5000), 1.0), (.16, shape(pick(punch, i + 1, .4), 80, 4200), .6)]), "제7호가 번호표를 찍어 내줌"),
+        "boss/rule_ticket_call": (3, lambda i: mix(2.2, [(0, shape(pick(bell, i, 1.4, .6), 90, 4200), .8), (.28, take("interact/rubble_hit", i, -8), .5), (.45, take("interact/rubble_hit", i + 1, -9), .5), (.62, take("interact/rubble_hit", i + 2, -8), .5)]), "번호를 부르는 낮은 종, 돌판 셋이 올라옴"),
+        "boss/move_seven_ticket": (3, lambda i: mix(3.6, [(1.9, take("enemy/warden/step", i, -3), .5), (2.34, take("tell/swing", i, -8), .6), (2.6, shape(pick(bar, i, .9, .4), 40, 3000), .8), (2.6, take(GROUND, i, -8), 1.0), (2.64, take("interact/rubble_break", i, -6), .6)]), "제7호가 줄을 끊고 빗장을 내리찍음"),
         "boss/rule_case_touched": (3, lambda i: mix(1.0, [(0, shape(pick(drawer, i, .5), 90, 5200), 1.0), (.18, shape(pick(drawer, i + 1, .5), 80, 4600), .7)]), "문서함 서랍이 덜컹거림"),
         "boss/rule_case_fell": (2, lambda i: mix(2.6, [(.1, shape(pick(leaf, i, .5, .4), 60, 2400), .4), (.60, shape(pick(fall, i, 1.2, .4), 40, 3600), 1.0), (.62, take(GROUND, i, -7), .7), (.75, shape(pick(paper, i, 1.2, .5), 200, 7000), .6)]), "문서함이 넘어지고 낱장이 쏟아짐"),
         "boss/move_deed_hug": (3, lambda i: mix(2.8, [(.30, take("enemy/faceless_shield/vo_attack", i, -4), .5), (.68, shape(pick(fall, i + 1, .8, .4), 45, 2600), .8), (1.25, shape(pick(paper, i, 1.2, .5), 200, 7500), 1.0), (1.7, shape(pick(drawer, i, .5), 90, 4800), .5)]), "파수장이 문서함을 온몸으로 감싸고 낱장이 쏟아짐"),
