@@ -130,6 +130,7 @@ func fire(from: Vector2, dir: Vector2, p: Dictionary, src: String, key: StringNa
 		"from": from, "range0": float(p.get("range", 15.0)), "mul0": float(p.get("mul", 1.0)), "path": [],
 		"is_last": bool(p.get("is_last", true)), "outer": bool(p.get("outer", true)), "si": int(p.get("si", -1)),
 		"explode_keep": bool(p.get("explode_keep", false)),
+		"explode_once": bool(p.get("explode_once", false)),   # 룬 터짐: 처음 맞힌 자리에서 한 번 터지고 계속 날아감
 		"explode_all": bool(p.get("explode_all", false)),   # 직접 맞은 적도 터짐에 맞음(등불의 새벽·작은 태양 — 한 덩이가 닿아 터짐)
 		# 활 몸 기술 고침(g1.3.294): retrace_step 되짚는 벼락 사이 초(0 = 한 번에) · mark_split 표식 적에서 튈 때 둘로 ·
 		# sky_rain 끝난 뒤 지나온 길에 하늘 살이 n개 떨어짐
@@ -780,7 +781,9 @@ func _sweep(pr: Dictionary, a: Vector2, b: Vector2) -> bool:
 			pr["gave_rune"] = true
 		if float(pr["explode_r"]) > 0.0:
 			_explode(pr, e.pos, e)
-			if not bool(pr.get("explode_keep", false)):   # 고유 「끝을 본 화살촉」: 꿰뚫으며 맞힐 때마다 터짐
+			if bool(pr.get("explode_once", false)):
+				pr["explode_r"] = 0.0
+			elif not bool(pr.get("explode_keep", false)):   # 고유 「끝을 본 화살촉」: 꿰뚫으며 맞힐 때마다 터짐
 				return true
 		var hop: Dictionary = pr["hop_pop"]
 		if not hop.is_empty() and str(pr["src"]) == "skill":   # 물보라: 맞을 때(튈 때)마다 작게 터짐

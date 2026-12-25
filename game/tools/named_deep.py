@@ -75,7 +75,7 @@ FOES = {
                         dict(wide=0.94, tall=1.16, chest=1.06, hunch=-6, chin=4, shoulder=0.04, skull=0.96),
                         ("여섯이 들어가 여섯이 안 나왔다. 일곱째 자리는 네 거다.", "다 어디 갔어! 방울 울리면 대답을 하라고!", "대원… 전원… 철수…"),
                         [["surv_turn"], ["rope_ward"], ["surv_line", "surv_lamp"], ["surv_call"]], ("bells_six", [["rope_ward"], ["surv_lamp", "surv_line"], ["bells_six"], ["surv_turn"], ["surv_call", "surv_line"]]),
-                        ["chain", "spine_03", [0.0, 1.42, 0.29], [45, 0], 0.30], body="foe_rune_ash", scale=1.58, relic_fit=[0.0, 0.0, 0.96]),
+                        ["chain", "spine_03", [0.0, 1.42, 0.29], [45, 0], 0.30], body="foe_rune_ash", scale=1.58, relic_fit=[0.0, 0.0, 0.96], dmg_k=0.7),
 }
 
 

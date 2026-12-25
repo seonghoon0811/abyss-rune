@@ -72,3 +72,56 @@ func test_going_out_and_loading_again() -> void:
 		w2.load_map(id)
 		for dr in w2.map.doors:
 			check(w2.door_open(dr), "%s: 저장을 이어 해도 %s 열려 있음" % [id, dr["id"]])
+
+
+## 보스에게 지면 보스 앞(싸우기 전에 서 있던, 보스 자리 밖)에서 일어나고, 누구의 무슨 공격이었는지 남는다.
+func test_losing_to_a_boss_restarts_in_front_of_it() -> void:
+	World.spawn_default = true
+	var w := World.new(default_data(), 5, "bulwark_02")
+	World.spawn_default = false
+	for dr in w.map.doors:
+		w.open_door(str(dr["id"]))
+	var e := _mid(w, "bw_harok")
+	# 보스 자리 바로 밖, 걸어갈 수 있는 곳
+	var door := Vector2.INF
+	for k in 72:
+		var p := w.nav.nearest_walkable(e.home + Vector2.from_angle(TAU * k / 72.0) * (World.ARENA_R + 3.0), 1.5)
+		if p != Vector2.INF and w.nav.find_path(p, e.home).size() > 0:
+			door = p
+			break
+	check(door != Vector2.INF, "보스 자리 밖에 걷는 곳이 있음")
+	for o: Enemy in w.enemies.duplicate():
+		if o != e:
+			o.state = Enemy.State.DEAD
+	w.player.place(door)
+	_run(w, 0.5)
+	w.player.place(w.nav.nearest_walkable(e.home + Vector2(3, 0), 6.0))
+	w.wake_pack(e)
+	_run(w, 1.0)
+	var t := 0.0
+	while w.player.act != Player.Act.DOWN and t < 40.0:
+		w.player.hp = 0.5
+		_run(w, 0.1)
+		t += 0.1
+	check(w.player.act == Player.Act.DOWN, "보스에게 쓰러짐")
+	eq(w.down_who, e.name, "쓰러뜨린 적 이름")
+	check(w.down_move != "", "공격 이름 「%s」" % w.down_move)
+	check(w.retry_spot != Vector2.INF, "보스 앞에서 재도전")
+	_run(w, World.REVIVE_TIME + 0.2)
+	check(w.player.pos.distance_to(door) < 2.0, "보스 앞에서 일어남(%.1fm)" % w.player.pos.distance_to(door))
+	eq(e.hp, e.hp_max, "보스 생명력도 처음부터") if e.rank == "boss" else check(true, "")
+
+
+## 보통 적에게 지면 전처럼 가까운 등불에서.
+func test_losing_to_a_pack_goes_to_the_lamp() -> void:
+	var w := World.new(default_data(), 1, "test_open")
+	var e := w.add_enemy("husk", w.player.pos + Vector2(1.5, 0))
+	e.wake()
+	w.player.place(w.player.pos)
+	var t := 0.0
+	while w.player.act != Player.Act.DOWN and t < 20.0:
+		w.player.hp = 0.5
+		_run(w, 0.1)
+		t += 0.1
+	check(w.player.act == Player.Act.DOWN and w.retry_spot == Vector2.INF, "등불로 귀환")
+	eq(w.down_who, e.name, "보통 적 이름")

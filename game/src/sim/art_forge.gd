@@ -235,6 +235,9 @@ static func _apply(d: Dictionary, acc: Dictionary, mech: Dictionary) -> void:
 			s["explode_r"] = 2.2
 			s["explode_mul"] = float(s.get("mul", 1.0)) * float(mech["pop"]) * 2.0
 			s["explode_delay"] = POP_DELAY   # 박힌 화살이 반 박자 뒤 터짐(룬 엮기 1판 「갈래바람」)
+			# 꿰뚫거나 튀거나 돌아오는 탄은 처음 맞힌 자리에서 한 번만 터지고 제 길을 끝까지 감(전에는 거기서 사라져 스킬이 약해졌음)
+			if int(s.get("pierce", 0)) != 0 or int(s.get("bounce", 0)) > 0 or bool(s.get("back", false)):
+				s["explode_once"] = true
 		if mech.has("seek"):
 			s["seek"] = true
 		if mech.has("leave"):
