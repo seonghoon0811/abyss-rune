@@ -509,6 +509,11 @@ func _blaze(at: Vector3, r: float, power: float, tall: float, life: float, to: V
 	var jet := lean > 0.45 and Vector2(to.x, to.z).length() > 0.3
 	var half := Vector3(r * 1.5, clampf(r * (0.9 + 0.7 * tall), 0.9, 4.2), r * 1.5)
 	var fire := clampf(0.62 + 0.3 * power, 0.7, 1.15)
+	if smoke >= 9.0:   # 흙먼지: 키를 낮추고 짧게 — 적을 덮지 않는다
+		smoke = minf(smoke - 9.0, 0.35)
+		fire = 2.2
+		half = Vector3(r * 1.2, minf(half.y, 1.1), r * 1.2)
+		life *= 0.75
 	_wait(delay, volume.bind(Vol.JET if jet else Vol.BURST, Vector3(at.x, maxf(at.y - r * 0.4, 0.0), at.z), to if jet else _flat(), half, clampf(life * 1.75, 0.5, 1.0), fire, 0.35 + smoke))
 	return true
 
@@ -1561,7 +1566,7 @@ func _sync_zones(dt: float) -> void:
 		if burns(z) or (glyph == "ember" and float(z["time"]) - float(z["left"]) < float(z.get("burn", 0.0))):
 			seen[id] = true
 			if not _fires.has(id):
-				_fire_low = 0.55 if str((world.player.skills.get(z["key"], {}) as Dictionary).get("id", "")) == "hwatotbul" else 1.0   # 잿불 제단: 안에 서서 싸우는 자리라 불을 낮게
+				_fire_low = 0.55 if str((world.player.skills.get(z["key"], {}) as Dictionary).get("id", "")) == "hwatotbul" else (0.65 if float(z["r"]) > 5.0 else 1.0)   # 잿불 제단: 안에 서서 싸우는 자리라 불을 낮게. 넓은 불밭도
 				_fire_on(id, _v3(z["pos"]), float(z["r"]), _v3((z["pos"] as Vector2) + (z["dir"] as Vector2) * float(z.get("length", 0.0))))
 		elif glyph == "ember":   # 다 타고 남은 문자: 잉걸 금만 은은하게(다른 기술로 터뜨릴 수 있는 동안)
 			seen[id] = true
@@ -1584,13 +1589,13 @@ func _sync_zones(dt: float) -> void:
 ## 번개 깔린 땅: 안쪽 땅을 번개가 이따금 기고, 가까운 번개 문자끼리는 굵은 줄기로 이어진다.
 func _tick_field(id: int, z: Dictionary, dt: float) -> void:
 	if not _fields.has(id):
-		_fields[id] = {"acc": 0.0, "link": 0.0, "mark": mark("bolt", _v3(z["pos"]), float(z["r"]) * 1.1, 99.0, Color(0.35, 0.6, 1.0), 2.2)}
+		_fields[id] = {"acc": 0.0, "link": 0.0, "mark": mark("scorch", _v3(z["pos"]), float(z["r"]) * 0.95, 99.0, Color(0.3, 0.55, 1.0), 0.9)}   # 파란 나뭇가지 그림을 땅에 붙이면 뿌리·네온으로 보인다 → 그을린 땅 위로 진짜 번개만 긴다
 	var f: Dictionary = _fields[id]
 	f["acc"] = float(f["acc"]) - dt
 	var at := _v3(z["pos"], 0.09)
 	var r := float(z["r"])
 	if float(f["acc"]) <= 0.0:
-		f["acc"] = _r(0.05, 0.16)
+		f["acc"] = _r(0.04, 0.12)
 		var a := at + _flat() * r * sqrt(_rng.randf())
 		var b := at + _flat() * r * _r(0.3, 1.0)
 		bolt(a, b, 0.24, _r(0.1, 0.2), 1, 0, 0.75, 0.0, 1.5, 0.03)

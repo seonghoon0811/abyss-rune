@@ -95,6 +95,9 @@ vec2 field(vec3 p) {
 		float lit = smoothstep(0.0, 0.10, spread * 1.15 - stroke) * smoothstep(0.0, 0.2, age * 4.5 - edge);
 		float mask = (1.0 - smoothstep(0.7, 1.0, edge)) * lit;
 		mask *= 1.0 - smoothstep(0.0, 1.0, x * 1.7 - (1.0 - edge) * 0.7);
+		// 넓은 불밭: 고르게 덮으면 사람도 땅도 안 보이는 융단이 된다 → 군데군데만 타고 가장자리가 더 탄다
+		float gap = nz(vec3(m.x * 0.085, 0.3 + age * 0.03, m.z * 0.085) + seed.zxy).g + 0.16 * edge;
+		mask *= mix(1.0, smoothstep(0.5, 0.64, gap), smoothstep(3.6, 5.6, min(v_half.x, v_half.z)));
 		vec2 tall = nz(vec3(m.x * 0.21, age * 0.16, m.z * 0.21) + seed.yzx).rg;
 		float sink = mix(1.0, 0.52, smoothstep(0.7, 2.4, age));   // 확 치솟았다가 태울 것이 줄며 무릎 높이로 낮아진다(사람을 오래 가리지 않게)
 		float h = mask * (0.24 + 1.1 * smoothstep(0.35, 0.85, tall.g)) * (1.2 - 0.5 * edge) * sink;

@@ -21,7 +21,7 @@ const LOOKS := {
 	"remains_kneel": [["ash_kneel", 0.0, 0.0, 1.05, 0.0, 0.0], ["traveler_pack", 0.75, 0.4, 0.4, 40.0, 0.0]],
 	"remains_crystal": [["ash_kneel", 0.0, 0.0, 1.05, 0.0, 0.0], ["crystal_cluster_b", 0.5, -0.3, 0.9, 10.0, 0.0]],
 	"stele": [["rune_stone", 0.0, 0.0, 1.95, 0.0, 0.0]],
-	"stele_awaken": [["rune_stone_awaken", 0.0, 0.0, 1.95, 0.0, 0.0]],   # 비석마다 새긴 룬이 다르다(g1.3.672, stele_kit.py)
+	"stele_awaken": [["rune_stone_awaken", 0.0, 0.0, 1.95, 0.0, 0.0]],   # 비석마다 새긴 룬이 다르다(g1.3.675, stele_kit.py)
 	"stele_bladewind": [["rune_stone_bladewind", 0.0, 0.0, 1.95, 0.0, 0.0]],
 	"stele_comet": [["rune_stone_comet", 0.0, 0.0, 1.95, 0.0, 0.0]],   ## 글자 「살별」을 주는 비석
 	"stele_hunt": [["rune_stone_hunt", 0.0, 0.0, 1.95, 0.0, 0.0]],
