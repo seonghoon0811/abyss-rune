@@ -1078,6 +1078,7 @@ func _lure_away(key: String) -> void:
 
 
 const LURE_FAR := 15.0
+const RUSH_LEASH := 90.0   ## 몰려오는 무리(rush)가 나온 자리에서 쫓아가는 거리
 
 
 func _spawn_due() -> void:
@@ -1456,6 +1457,8 @@ func _spawn_pack(pi: int, pk: Dictionary) -> void:
 		e.pack = pi
 		e.faction = fac
 		e.dark_bound = map.kind == "field" and str(pk.get("faction", map.faction)) in ["dead", "sunken", "post"] and not bool(pk.get("rush", false))   # 불빛을 보고 몰려온 이야기의 무리는 빛 앞에서 물러서지 않는다
+		if bool(pk.get("rush", false)):   # 덤벼들던 무리가 나온 자리에서 스물몇 걸음 만에 돌아서, 막을 적이 안 오던 것(대성당 본당, g1.3.785)
+			e.leash = maxf(e.leash, RUSH_LEASH)
 		e.facing = float(m.get("facing", 0.0))
 		e.home_facing = e.facing
 		_stand_guard(e)
