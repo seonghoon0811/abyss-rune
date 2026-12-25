@@ -63,6 +63,16 @@ float vn(vec2 p) {
 	return mix(mix(hash2(i).x, hash2(i + vec2(1.0, 0.0)).x, f.x), mix(hash2(i + vec2(0.0, 1.0)).x, hash2(i + 1.0).x, f.x), f.y);
 }
 
+vec2 turn(vec2 p, float a) {
+	return vec2(p.x * cos(a) - p.y * sin(a), p.x * sin(a) + p.y * cos(a));
+}
+
+// 쌓인 재의 두께. vn은 칸 모양이 있어 축을 맞춰 그대로 쓰면 흐린 얼룩이 그물코처럼 늘어선다 → 겹마다 돌리고 자리를 일그러뜨린다
+float drift(vec2 p) {
+	vec2 q = p + (vec2(vn(turn(p, 0.9) * 0.17), vn(turn(p, 2.2) * 0.17 + 7.0)) - 0.5) * 2.0;
+	return vn(turn(q, 0.47) * 0.23) * 0.34 + vn(turn(q, 1.93) * 0.47 + 4.0) * 0.3 + vn(turn(q, 2.71) * 1.07 + 9.0) * 0.2 + vn(turn(q, 0.8) * 2.3 + 2.0) * 0.16;
+}
+
 float tex(vec2 p) {
 	return texture(noise_tex, p).r;
 }
@@ -88,10 +98,16 @@ void fragment() {
 		ROUGHNESS = 0.82;
 	} else if (kind == 1) {
 		// 고운 재: 무늬 그림은 0.8m마다 되풀이돼 누비이불처럼 보였다 — 되풀이 없는 잡음으로 완만한 더미와 드문드문 삐죽한 숯 조각만
-		float swell = vn(p * 0.33) * 0.6 + vn(p * 0.95 + 4.0) * 0.4;
+		float swell = drift(p);
 		float grain = vn(p * 9.0) * 0.5 + vn(p * 23.0) * 0.5;
 		float bit = smoothstep(0.8, 0.88, vn(p * 6.5 + 9.0)) * smoothstep(0.45, 0.7, vn(p * 0.5 + 2.0));
-		g = (vec2(vn(p * 0.95 + vec2(4.25, 4.0)), vn(p * 0.95 + vec2(4.0, 4.25))) - vn(p * 0.95 + 4.0)) * 1.6 + (vec2(grain, vn(p * 23.0 + 5.0)) - 0.5) * 0.22;
+		vec2 px = dFdx(p);
+		vec2 py = dFdy(p);
+		float sx = dFdx(swell);
+		float sy = dFdy(swell);
+		float det = px.x * py.y - py.x * px.y;
+		vec2 slope = abs(det) > 1e-9 ? vec2(sx * py.y - sy * px.y, sy * px.x - sx * py.x) / det : vec2(0.0);
+		g = clamp(slope, vec2(-1.0), vec2(1.0)) * 0.35 + (vec2(grain, vn(p * 23.0 + 5.0)) - 0.5) * 0.22;
 		col = mix(vec3(0.115, 0.112, 0.11), vec3(0.205, 0.2, 0.196), swell) * (0.86 + grain * 0.28);
 		col = mix(col, vec3(0.03, 0.028, 0.027), bit * 0.85);
 		ROUGHNESS = 1.0;

@@ -1919,6 +1919,20 @@ func _asked_blocks(near: PackedByteArray) -> Dictionary:
 	return out
 
 
+## 가장자리를 따라 눕힌 켜진 암반 한 토막. 낱돌만 늘어놓으면 구슬을 꿴 것 같다.
+func _seal_crag(p: Vector2, out: Vector2, tan: Vector2, low: bool) -> void:
+	var length := _vr.randf_range(2.6, 3.8)
+	var c := p + out * 0.45
+	var before := _batch_total()
+	_place_batch(CRAGS[_vr.randi() % CRAGS.size()], c, length, _vr.randf_range(0.6, 0.9) if low else _vr.randf_range(1.0, 2.0),
+		atan2(-tan.y, tan.x) + _vr.randf_range(-0.2, 0.2), -0.14, not low)
+	if _batch_total() > before:
+		seal_count += 1
+		_cover_disc(c, tan, length * 0.46, 0.6)
+	else:
+		_cover_disc(p, tan, 0.4, 0.4)
+
+
 func _seal_piece(p: Vector2, style: String, low: bool) -> void:
 	var out := _out_dir(p)
 	var tan := Vector2(-out.y, out.x)
@@ -1936,8 +1950,8 @@ func _seal_piece(p: Vector2, style: String, low: bool) -> void:
 					_cover_disc(p + out * 0.45, tan, length * 0.5, 0.6)
 					seal_count += 1
 					return
-			_place_batch(ROCKS_LO[_vr.randi() % ROCKS_LO.size()], at, wid, _vr.randf_range(0.6, 1.0) if low else _vr.randf_range(0.9, 1.6),
-				_vr.randf_range(0, TAU), -0.1, not low)
+			_seal_crag(p, out, tan, low)
+			return
 		"forest":
 			if r < 0.16:
 				# 가장자리를 따라 눕힌 쓰러진 통나무 — 바위만 줄지어 담처럼 보이지 않게
@@ -1956,8 +1970,8 @@ func _seal_piece(p: Vector2, style: String, low: bool) -> void:
 				_place_batch(PINES[_vr.randi() % PINES.size()], p + out * 0.6, -1.0, _vr.randf_range(4.5, 7.0), _vr.randf_range(0, TAU), 0.0)
 				wid = 1.1
 			else:
-				_place_batch(ROCKS_LO[_vr.randi() % ROCKS_LO.size()], at, wid, _vr.randf_range(0.6, 0.95) if low else _vr.randf_range(0.9, 1.7),
-					_vr.randf_range(0, TAU), -0.1, not low)
+				_seal_crag(p, out, tan, low)
+				return
 		"wood":
 			if r < 0.5:
 				# 길을 따라 누운 뿌리 담: 쓰러진 것 위로 이끼가 덮여 턱이 된다
@@ -1998,8 +2012,8 @@ func _seal_piece(p: Vector2, style: String, low: bool) -> void:
 			if r < 0.9 and style != "town":
 				_place_batch("hay_rot", at, _vr.randf_range(1.8, 2.4), -1.0, _vr.randf_range(0, TAU), -0.05, not low)
 			else:
-				_place_batch(ROCKS_LO[_vr.randi() % ROCKS_LO.size()], at, wid, _vr.randf_range(0.6, 1.0) if low else _vr.randf_range(0.9, 1.5),
-					_vr.randf_range(0, TAU), -0.1, not low)
+				_seal_crag(p, out, tan, low)
+				return
 		"cave":
 			# 지하 필드(g1.3.128): 어두운 돌만(잿빛 돌은 어둠 속에서 하얗게 뜬다) · 가끔 빛 버섯 덤불
 			if r < 0.12 and not low:
@@ -2022,16 +2036,8 @@ func _seal_piece(p: Vector2, style: String, low: bool) -> void:
 				_cover_disc(p, tan, 0.4, 0.4)
 			return
 		"rocks", "cliff":
-			if r < 0.7:   # 바위 턱은 켜진 암반으로 잇는다. 낱돌만 늘어놓으면 구슬을 꿴 것 같다
-				var length := _vr.randf_range(2.6, 3.8)
-				var c := p + out * 0.45
-				_place_batch(CRAGS[_vr.randi() % CRAGS.size()], c, length, _vr.randf_range(0.6, 0.9) if low else _vr.randf_range(1.0, 2.0),
-					atan2(-tan.y, tan.x) + _vr.randf_range(-0.2, 0.2), -0.14, not low)
-				if _batch_total() > before:
-					seal_count += 1
-					_cover_disc(c, tan, length * 0.46, 0.6)
-				else:
-					_cover_disc(p, tan, 0.4, 0.4)
+			if r < 0.7:
+				_seal_crag(p, out, tan, low)
 				return
 			_place_batch(ROCKS_LO[_vr.randi() % ROCKS_LO.size()], at, wid, _vr.randf_range(0.6, 1.0) if low else _vr.randf_range(1.2, 2.4),
 				_vr.randf_range(0, TAU), -0.12, not low)
