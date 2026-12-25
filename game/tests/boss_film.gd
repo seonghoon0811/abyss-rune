@@ -143,6 +143,9 @@ func _show_moves(only: PackedStringArray, out: Vector2) -> void:
 		if id.begins_with("door_"):   # 오슬란의 문 넷: 그 문턱을 밟고 그가 와서 빗장을 지를 때까지(--only=door_0)
 			await _step_on_door(int(id.trim_prefix("door_")))
 			continue
+		if id == "die":   # 마지막 몸짓과 부서짐까지(--tour=abbey_dor:die,bren:die)
+			await _last(out)
+			continue
 		if id == "case":   # 문서 지키는 파수장: 문서함에 다가가 그가 와서 감쌀 때까지
 			await _touch_case()
 			continue
@@ -190,6 +193,20 @@ func _show_moves(only: PackedStringArray, out: Vector2) -> void:
 			await _frame()
 		for i in 6:
 			await _frame()
+
+
+## 곁에 선 채 한 대로 쓰러뜨리고, 몸이 다 부서질 때까지 지켜본다.
+func _last(out: Vector2) -> void:
+	print("die %s = %d장부터" % [e.named_id, _n])
+	w.player.place(w.nav.nearest_walkable(e.pos + out * 3.2, 6.0))
+	w.player.face_to(e.pos)
+	e.facing = out.angle()
+	for i in 20:
+		await _frame()
+	e.take_hit(1e9, Vector2.RIGHT, 0.0)
+	_cmd = PlayerCmd.new()
+	while e.alive and e.dead_t < Enemy.LAST_TIME:
+		await _frame()
 
 
 func _touch_case() -> void:

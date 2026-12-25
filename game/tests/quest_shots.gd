@@ -531,6 +531,8 @@ func _run_favors() -> void:
 			continue
 		if str(s[0]).begins_with("hama") or str(s[0]).begins_with("cathedral") or str(s[0]).begins_with("glim") or str(s[0]).left(4) in ["fort", "aque", "shri", "cog_", "foun", "cist", "tomb", "rift", "seal"]:
 			w.player.set_level(40, 0.0)
+		if id == "c1_mag":
+			w.flags.erase("c03_got")   # 줄방을 찾으러 간 동안에는 에디나가 이 자리에 없다
 		if id == "c1_hun":
 			for i in 3:
 				w.lit_lamps["찍기%d" % i] = true
@@ -565,6 +567,7 @@ func _run_favors() -> void:
 			var need := str(q.cfg["scenes"][id].get("need", ""))
 			if need.begins_with("class:"):   # 직업 장면은 그 직업으로 본다
 				w.set_class(need.trim_prefix("class:").get_slice("&", 0))
+				view.rebuild_player()   # 몸과 무기도 그 직업으로(안 하면 몸이 앞 지도에 남아 화면이 비고 멈춘다)
 			if s.size() > 6:   # 도착한 뒤에 켜는 것(그때 움직이기 시작하는 사람들)
 				await _wait(0.4)
 				for k: String in s[6]:
@@ -732,8 +735,11 @@ func _goto(map_id: String) -> void:
 	w.load_map(map_id)
 	_give()
 	await _settle()
-	while not bool(_main.get("playing")) or view.player_view.position.distance_to(Vector3(w.player.pos.x, view.player_view.position.y, w.player.pos.y)) > 3.0:
+	var until := Time.get_ticks_msec() + 90000
+	while Time.get_ticks_msec() < until and (not bool(_main.get("playing")) or view.player_view.position.distance_to(Vector3(w.player.pos.x, view.player_view.position.y, w.player.pos.y)) > 3.0):
 		await process_frame   # 불러오는 화면 뒤에서 넘어가는 중에 찍으면 앞 지도의 자리가 빈 채로 찍힌다
+	if Time.get_ticks_msec() >= until:
+		print("검사 실패: 지도 %s로 넘어가지 못함 playing=%s 그림=%s 몸=%s 생명=%s" % [map_id, _main.get("playing"), view.player_view.position, w.player.pos, w.player.hp])
 	w.quests.set("_map_id", w.map.id)
 	w.quests.set("_map_t", 2.0)
 

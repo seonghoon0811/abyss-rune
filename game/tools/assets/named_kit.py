@@ -232,7 +232,8 @@ def nm_quarry(s):
     A.T._strip(bm, V(0, .13, .3), V(0, .13, .78), V(0, 1, 0), .045, A.GG); A.T._strip(bm, V(-.22, .13, .3), V(-.05, .13, .4), V(0, 1, 0), .035, A.DK)
     _at(bm, b, _T(0, .3, -.45) @ _rot('X', -10) @ _rot('Y', 5))
     for x, k in ((-.46, 1.15), (.46, .95)):
-        for i in range(3): A.K2._rock(bm, rng, V(x + rng.uniform(-.06, .06), rng.uniform(-.05, .08), .1 + .1 * i), V(.24 * k, .2 * k, .13 * k), A.RS)
+        A.K2._loft(bm, [[V(math.copysign(cx, x) + math.cos(a) * rx * k + rng.uniform(-.012, .012), cy + math.sin(a) * ry * k + rng.uniform(-.012, .012), z) for a in (.3, 1.4, 2.5, 3.6, 4.6, 5.6)] for cx, cy, rx, ry, z in ((.40, .10, .10, .12, .02), (.45, .07, .17, .20, .08), (.45, .08, .18, .19, .20), (.41, .11, .13, .16, .30), (.36, .15, .06, .09, .36))][::1], A.RS)   # 등판에서 어깨까지 한 덩이로 자란 돌
+        for i in range(2): A.K2._rock(bm, rng, V(x + math.copysign(.03, x), .02 + .10 * i, .15 + .08 * i), V(.30 * k, .26 * k, .24 * k), A.RS)
     _straps(bm, A.IR)
     return _done('nm_quarry', bm)
 
@@ -418,7 +419,7 @@ def nm_plates(s):
     for r, (n, z, d) in enumerate(((3, -.34, .24), (4, .0, .30), (5, .34, .33))):
         for k in range(n):
             u = (k - (n - 1) / 2) / max(1, (n - 1) / 2); x = u * (.26 + .11 * r); b = set(bm.verts)
-            _tube(bm, [(0, .25), (.035, .24), (.055, .12), (.09, .07), (.10, .03)], RU if (k + r) % 3 else A.WD, 8); _hoop(bm, .225, .262, -.01, .045, A.IR, 8)
+            A._tube(bm, [(0, .25), (.035, .24), (.055, .12), (.09, .07), (.10, .03)], RU if (k + r) % 3 else A.WD, 8); A._hoop(bm, .225, .262, -.01, .045, A.IR, 8)
             _at(bm, b, _T(x, d - .16 * u * u * (1 + r * .4) + .02 * (k % 2), z) @ _rot('Z', -u * 48) @ _rot('X', -72 + rng.uniform(-7, 7)))
     _straps(bm, A.IR)
     return _scrap('nm_plates', bm)

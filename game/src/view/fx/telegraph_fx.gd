@@ -22,7 +22,7 @@ const N_BIT := 160           ## 돋는 조각(종류마다)
 const N_MOTE := 160
 const LIFT := 0.05
 
-enum Mode { EARTH, SWEEP, GOUGE, SOUL, VOID, CHAR, SHADOW, RUNE, CRYSTAL, WET }
+enum Mode { EARTH, SWEEP, GOUGE, SOUL, VOID, CHAR, SHADOW, RUNE, CRYSTAL, WET, COMB, WAX, INK, MILL, ASH, SLAB, NET }
 
 ## 재질: [무늬, 틈 속 빛, 밝은 심, 어두운 바탕, 돋는 조각, 떠오르는 티끌 수/m²]
 ## 색은 적의 것만: 주인공 잿불 주황(#e8843a)·룬 금(#f2c66d)과 떨어뜨린다 — 땅은 핏빛 붉은 열, 룬은 흰 금.
@@ -41,6 +41,14 @@ const MATTER := {
 	"ice": [Mode.EARTH, Color(1.0, 0.27, 0.15), Color(1.0, 0.86, 0.76), Color(0.34, 0.46, 0.53), "crystal", 0.0],       # 얼음 바닥(g1.3.676): 얼음이 갈라지고 틈으로만 붉은빛
 	"ice_wipe": [Mode.SWEEP, Color(1.0, 0.27, 0.15), Color(1.0, 0.86, 0.76), Color(0.32, 0.43, 0.50), "crystal", 0.0],
 	"frost": [Mode.CRYSTAL, Color(1.0, 0.30, 0.18), Color(0.86, 0.95, 1.0), Color(0.30, 0.42, 0.50), "crystal", 0.0],   # 밟으면 걸음이 무거운 새 얼음
+	# 그 적이 지닌 것으로 된 땅(g1.3.786, named.foes.*.ground): 여왕벌이 찍은 자리가 갈라진 용암으로 보이던 것을 벌집으로
+	"comb": [Mode.COMB, Color(1.0, 0.27, 0.12), Color(1.0, 0.84, 0.60), Color(0.20, 0.12, 0.05), "wax", 0.0],
+	"wax": [Mode.WAX, Color(1.0, 0.30, 0.14), Color(1.0, 0.86, 0.66), Color(0.40, 0.34, 0.26), "wax", 0.0],
+	"ink": [Mode.INK, Color(1.0, 0.25, 0.14), Color(1.0, 0.84, 0.70), Color(0.03, 0.03, 0.04), "", 0.0],
+	"mill": [Mode.MILL, Color(1.0, 0.26, 0.13), Color(1.0, 0.82, 0.64), Color(0.20, 0.19, 0.17), "chunk", 0.0],
+	"ash": [Mode.ASH, Color(1.0, 0.30, 0.10), Color(1.0, 0.82, 0.56), Color(0.24, 0.23, 0.22), "", 1.6],
+	"slab": [Mode.SLAB, Color(1.0, 0.25, 0.13), Color(1.0, 0.82, 0.64), Color(0.15, 0.15, 0.14), "chunk", 0.0],
+	"net": [Mode.NET, Color(1.0, 0.26, 0.14), Color(1.0, 0.84, 0.68), Color(0.12, 0.13, 0.13), "", 0.0],
 	"water": [Mode.WET, Color(1.0, 0.27, 0.15), Color(1.0, 0.84, 0.70), Color(0.12, 0.11, 0.10), "", 0.0],
 }
 
@@ -58,7 +66,7 @@ const BY_FX := {
 ## 조각: [수/m², 반지름, 높이, 가장자리에 몰림(0~1)]
 const BIT := {
 	"chunk": [2.2, 0.11, 0.10, 0.35], "bone": [2.4, 0.05, 0.42, 0.25],
-	"crystal": [2.4, 0.075, 0.34, 0.6], "tendril": [1.5, 0.045, 0.55, 0.7],
+	"crystal": [2.4, 0.075, 0.34, 0.6], "wax": [2.0, 0.07, 0.20, 0.55], "tendril": [1.5, 0.045, 0.55, 0.7],
 }
 
 var _slots: Array[Dictionary] = []   ## {mi, mat, on, t, life, hold, owner, beat, tick, ...}
@@ -130,6 +138,8 @@ func order(owner: int, o: Dictionary, life: float) -> void:
 		return
 	var shape := str(o.get("shape", "circle"))
 	var matter := matter_of(str(o.get("fx", "")))
+	if matter == "earth" and o.has("ground"):
+		matter = str(o["ground"])
 	if o.has("slow"):   # 발이 무거운 자리는 물로, 얼음 기술이면 서리로 보인다
 		matter = "frost" if matter.begins_with("ice") else "water"
 	if shape == "wall":   # 벽이 지나갈 줄만 — 빈틈은 비워 둔다(= 안전한 길)

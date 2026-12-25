@@ -1,0 +1,110 @@
+class_name SplatFx
+extends Node3D
+## 그 적이 지닌 것으로 된 땅(named.foes.*.ground, TelegraphFx.MATTER)이 터질 때 튀는 것(g1.3.786).
+## 그전에는 이름 있는 적 여든여섯 모두에게서 같은 흰 별이 번쩍였다. 판정은 정하지 않는다.
+## 노드는 종류마다 셋을 처음 쓸 때 만들어 돌려 쓴다.
+
+const POOL := 3
+
+## 종류 → 겹마다 [모양, 빛깔, 거칠기, 수, 크기(m) 작게·크게, 빠르기(m/s), 중력, 초]. 뒤의 dust = [수, 크기, 짙기, 빛](흙먼지 연기).
+const KINDS := {
+	"comb": [["hex", Color(0.52, 0.36, 0.15), 0.55, 12, 0.08, 0.22, 6.5, 17.0, 0.9], ["drop", Color(0.50, 0.21, 0.02), 0.08, 18, 0.05, 0.13, 5.5, 15.0, 0.8]],
+	"wax": [["drop", Color(0.78, 0.69, 0.52), 0.32, 22, 0.06, 0.18, 5.0, 14.0, 0.85]],
+	"ink": [["drop", Color(0.012, 0.012, 0.018), 0.12, 20, 0.05, 0.14, 6.0, 15.0, 0.8], ["sheet", Color(0.60, 0.54, 0.42), 0.9, 7, 0.22, 0.36, 4.2, 4.0, 1.3]],
+	"mill": [["block", Color(0.34, 0.32, 0.29), 0.95, 9, 0.07, 0.17, 6.0, 18.0, 0.8]],
+	"ash": [["flake", Color(0.24, 0.23, 0.22), 1.0, 20, 0.05, 0.13, 3.6, 2.4, 1.4]],
+	"slab": [["slab", Color(0.27, 0.26, 0.245), 0.9, 12, 0.18, 0.42, 6.5, 19.0, 0.9]],
+	"net": [["rope", Color(0.40, 0.31, 0.19), 0.9, 12, 0.18, 0.40, 5.5, 14.0, 0.9], ["drop", Color(0.16, 0.20, 0.21), 0.06, 16, 0.04, 0.09, 5.5, 14.0, 0.7]],
+}
+const DUST := {"mill": [9, 1.5, 0.62, 0.25], "ash": [10, 1.7, 0.60, 0.05], "slab": [5, 1.2, 0.42, 0.0], "wax": [2, 0.9, 0.22, 0.2], "comb": [2, 0.8, 0.2, 0.1], "ink": [2, 0.8, 0.22, 0.0], "net": [2, 0.8, 0.25, 0.1]}
+
+var _sets := {}     ## 종류 → [[겹마다 CPUParticles3D]…]
+var _next := {}
+
+
+## 자리(반지름 r)에서 위로 튄다. 줄 모양이면 줄을 따라 여러 번 부른다.
+func burst(kind: String, at: Vector3, r: float, impact: GroundImpact, lean := Vector3.ZERO) -> void:
+	if not KINDS.has(kind):
+		return
+	if not _sets.has(kind):
+		_sets[kind] = range(POOL).map(func(_i: int) -> Array: return (KINDS[kind] as Array).map(_make))
+		_next[kind] = 0
+	var row: Array = _sets[kind][_next[kind]]
+	_next[kind] = (int(_next[kind]) + 1) % POOL
+	for p: CPUParticles3D in row:
+		p.position = at + Vector3(0, 0.12, 0)
+		p.emission_sphere_radius = maxf(r * 0.6, 0.15)
+		p.direction = (Vector3.UP * 1.4 + lean).normalized()
+		p.restart()
+	if impact != null:
+		var d: Array = DUST[kind]
+		impact.dust(at, int(d[0]), r * 0.55, 2.4, float(d[1]), float(d[2]), lean * 0.4, float(d[3]))
+
+
+func _make(d: Array) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.mesh = _mesh(str(d[0]))
+	var m := StandardMaterial3D.new()
+	m.albedo_color = d[1]
+	m.roughness = float(d[2])
+	if str(d[0]) == "sheet" or str(d[0]) == "flake":
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	p.material_override = m
+	p.emitting = false
+	p.one_shot = true
+	p.explosiveness = 0.97
+	p.amount = int(d[3])
+	p.scale_amount_min = float(d[4])
+	p.scale_amount_max = float(d[5])
+	p.spread = 52.0
+	p.initial_velocity_min = float(d[6]) * 0.4
+	p.initial_velocity_max = float(d[6])
+	p.gravity = Vector3(0, -float(d[7]), 0)
+	p.lifetime = float(d[8])
+	p.particle_flag_rotate_y = true
+	p.angular_velocity_min = -400.0
+	p.angular_velocity_max = 400.0
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var c := Curve.new()
+	c.add_point(Vector2(0, 1))
+	c.add_point(Vector2(0.75, 1))
+	c.add_point(Vector2(1, 0))
+	p.scale_amount_curve = c
+	add_child(p)
+	return p
+
+
+## 한 변이 1m쯤인 작은 모양.
+static func _mesh(kind: String) -> Mesh:
+	match kind:
+		"hex":
+			var h := CylinderMesh.new()
+			h.top_radius = 0.5
+			h.bottom_radius = 0.5
+			h.height = 0.28
+			h.radial_segments = 6
+			h.rings = 1
+			return h
+		"sheet", "flake":
+			var q := QuadMesh.new()
+			q.size = Vector2(0.7, 1.0)
+			q.orientation = PlaneMesh.FACE_Y
+			return q
+		"slab", "block":
+			var b := BoxMesh.new()
+			b.size = Vector3(1.0, 0.34, 0.66) if kind == "slab" else Vector3(1.0, 0.7, 0.8)
+			return b
+		"rope":
+			var c := CapsuleMesh.new()
+			c.radius = 0.09
+			c.height = 1.0
+			c.radial_segments = 6
+			c.rings = 1
+			return c
+	var s := SphereMesh.new()
+	s.radius = 0.5
+	s.height = 0.8
+	s.radial_segments = 8
+	s.rings = 4
+	return s

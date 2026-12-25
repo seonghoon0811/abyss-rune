@@ -69,6 +69,7 @@ var turn := false                ## 이번 칸에 때릴 차례를 받았다
 var turn_want := false           ## 때릴 거리에 들어 차례를 기다린다
 var turn_at: float = -1.0        ## 마지막으로 차례를 받은 시각
 var tier := ""                   ## 네임드 등급(g1.3.210): minor 떠도는 · named · mid 중간 보스("" = 등급 없는 옛 네임드·일반)
+var ground := ""                 ## 이 적이 때린 땅이 무엇으로 변하나(화면만, TelegraphFx.MATTER, g1.3.786)
 var named_id := ""               ## balance named.foes의 이름표(지닌 물건·대사·크기를 화면이 읽음)
 var shard_k: float = 1.0         ## 빛 조각 배수(등급)
 var last_dmg: float = 0.0        ## 막기까지 반영해 실제로 든 피해(World가 숫자·사건에 씀)
@@ -148,6 +149,7 @@ var dead_t: float = 0.0
 var loose := false
 var _flee := Vector2.INF
 const LOOSE_KNEEL := 1.3
+const LAST_TIME := 4.6   ## 이름 있는 적: 마지막 몸짓(길게 2.8초)과 부서짐이 끝날 때까지(g1.3.784)
 const LOOSE_TIME := 9.0
 var state_t: float = 0.0        ## 지금 상태로 들어온 뒤 지난 시간
 var cd_t: float = 0.0
@@ -199,6 +201,7 @@ var crew_t := 0.0                ## 따라 하는 동작이 남은 시간
 var crew_quiet := false          ## 손을 놓고 감독을 바라본다(감독이 혼자 남은 단계)
 var requests: Array = []         ## 이번 칸에 낸 기술 행동(부르기·순간이동 — World가 처리, g1.3.129)
 var _acted := 0                  ## 지금 기술에서 낸 행동 수(acts)
+const EAR_OFF := 3.4             ## 못 들었을 때 바위가 떨어지는 자리(등 뒤 m)
 const SPOT_GAP := 1.0            ## 흩뿌리는 판정끼리 원 사이에 남기는 틈(m, 몸 지름보다 넓게)
 var _spots: Array[Vector2] = []  ## 이번 기술이 이미 놓은 자리
 var _last_center := Vector2.ZERO ## 앞 판정 자리(on = prev)
@@ -221,6 +224,7 @@ var _aim_rate := 0.0
 var _spin := 0.0              ## 지금 도는 빠르기(라디안/초) — 붙고 풀리는 데 시간이 든다
 var _spun := -1.0             ## 마지막으로 돈 때(clock)
 var _clock := 0.0
+var unheard: int = 0             ## 이번 기술에서 발소리를 못 들어 엉뚱한 데 떨어뜨린 수(strike의 ear)
 var _sent: int = 0               ## 이번 기술에서 낸 판정 수
 var _leap_from := Vector2.ZERO
 var _leap_to := Vector2.ZERO
@@ -587,6 +591,7 @@ func apply_rank(r: String, s: Dictionary, label: String) -> void:
 func apply_named(nid: String, foe: Dictionary, t: Dictionary) -> void:
 	rank = "named"
 	named_id = nid
+	ground = str(foe.get("ground", ""))
 	tier = str(foe.get("tier", "named"))
 	name = str(foe["name"])
 	loose = loose or bool(foe.get("flees", false))   # 죽지 않고 등을 보이며 달아난다(사슬 왕 가르드)
@@ -1547,6 +1552,7 @@ func _start_move(m: Dictionary, w: World) -> void:
 	resting = false
 	move_cd[str(m["id"])] = float(m.get("cd", 4.0))
 	_sent = 0
+	unheard = 0
 	_acted = 0
 	_prowl_side = 1.0 if w.rng.chance(0.5) else -1.0
 	_locked = false
@@ -1928,6 +1934,9 @@ func _order(st: Dictionary, pl: Player, rng: Rng = null) -> Dictionary:
 	var center := here + dir * float(st.get("at", 0.0)) + Vector2(-dir.y, dir.x) * float(st.get("side", 0.0))
 	if on == "player":
 		center = pl.pos + dir * float(st.get("at", 0.0)) + Vector2(-dir.y, dir.x) * float(st.get("side", 0.0))
+		if st.has("ear") and pl.quiet_for() >= float(st["ear"]):   # 귀를 댄 톨: 발소리가 안 나면 두드리는 소리 쪽(제 등 너머)이 무너진다
+			center = pos - (pl.pos - pos).normalized() * EAR_OFF
+			unheard += 1
 	elif on == "leap":
 		center = _leap_to
 	elif on == "prev":
@@ -1966,6 +1975,8 @@ func _order(st: Dictionary, pl: Player, rng: Rng = null) -> Dictionary:
 		"fx": str(st.get("fx", "slam")), "tempo": tempo, "move": str(move.get("id", "")),
 		"tell": str(st.get("tell", "")), "live": bool(st.get("live", false)), "at": float(st.get("at", 0.0)),
 		"tag": str(st.get("tag", "")), "harden": float(st.get("harden", 0.0))}
+	if ground != "" and str(st.get("fx", "slam")) != "roar":   # 울음은 땅을 때리지 않는다
+		o["ground"] = ground
 	if st.has("snare"):
 		o["snare"] = st["snare"]   # 그물: 맞으면 이만큼 걸음이 무겁다(대시로 벗는다)
 	if st.has("slow"):
@@ -2222,3 +2233,8 @@ func separate(other: Entity, strength: float) -> void:
 		return
 	var l := sqrt(l2)
 	pos += d / l * (min_d - l) * strength   # 걷는 곳 검사는 World가 한다(밀린 자리가 벽이면 되돌림)
+
+
+## 쓰러진 몸이 자리에 남는 시간(초).
+func body_time() -> float:
+	return LOOSE_TIME if loose else LAST_TIME if rank == "named" else 3.0

@@ -7,6 +7,7 @@ HIT = 동작마다 몸이 닿는 순간(초, boss.moves의 판정과 같음).
 MOVES = 사람마다 {기술: [(동작, 닿는 순간 번호, 판정 초)…]}.
 """
 import json
+import re
 from pathlib import Path
 
 BAL = Path(__file__).resolve().parents[2] / "data" / "balance.json"
@@ -26,13 +27,13 @@ HIT = {
     "nr_chop": [0.95, 1.55], "nr_toss": [1.2], "nh_yank": [1.05, 1.8], "nh_pry": [1.1, 1.4, 1.7], "nb_haul": [1.1, 1.95], "nb_rain": [1.2, 1.6, 2.0], "nb_smash": [1.1],
     "nd_plate": [1.05], "nd_slam": [1.1], "ng_spade": [1.0, 1.75], "ng_dig": [1.1, 1.6, 2.1], "nw_thrust": [1.05], "nw_spin": [1.2], "nt_log": [1.2],
     "nt_drag": [1.1, 1.45, 1.8], "nk_turn": [1.05, 1.85], "nk_roll": [1.1, 1.7, 2.3], "nk_press": [1.35], "nk_all": [1.3], "nk_bell": [1.3, 2.0, 2.7], "nf_seal": [1.2],
-    "nf_guard": [1.3], "nf_hug": [1.3], "nf_edge": [1.0, 1.75], "nf_pages": [1.2], "nf_list": [1.2, 1.8, 2.8],
+    "nf_guard": [1.3], "nf_hug": [1.3], "ns_call": [2.6], "nf_edge": [1.0, 1.75], "nf_pages": [1.2], "nf_list": [1.2, 1.8, 2.8],
     # 수도원과 들판의 다섯 사람
     "pd_swing2": [0.8, 1.35], "pd_roll": [0.95], "pd_drop": [1.0, 1.55], "pm_chisel3": [0.95, 1.65, 2.45], "pm_boulder": [1.2], "pm_split": [1.1, 1.7, 2.2], "pm_ring": [1.1, 2.5],
     "pm_fall": [1.0, 3.0], "pm_lash3": [0.85, 1.25, 1.78], "pm_roar": [1.05], "pb_chain": [1.2], "pb_lash3": [0.85, 1.25, 1.78], "pb_smash": [1.1], "pb_whistle": [1.3],
     "px_line": [1.2], "px_candle": [1.3, 1.8, 2.3], "px_pray": [1.8], "po_pot": [1.7, 2.45], "po_rake": [0.95, 1.7], "po_three": [1.4], "po_two": [3.6],
     # 던전과 균열 깊은 곳의 넷(tools/anim/own_clips_c.gd)
-    "qt_pick": [1.0, 1.55, 2.4], "qt_dig": [1.05, 1.95], "qt_shove": [0.95, 1.75], "qt_hear": [1.4, 1.85, 2.3, 2.75], "qu_fuse": [1.3], "qu_pocket": [1.7], "qu_wall": [1.55], "qu_ram": [0.95, 1.35, 2.0], "qd_ghost": [2.05], "qd_slam": [1.25], "qd_split": [2.85], "qd_rise": [2.1, 2.75], "qs_rope": [1.05, 1.9], "qs_turn": [1.0, 1.8], "qs_line": [1.35, 2.25], "qs_call": [1.2], "qs_bells": [1.05, 3.2], "qs_lamp": [1.6, 2.2],
+    "qt_pick": [1.0, 1.55, 2.4], "qt_dig": [1.05, 1.95], "qt_shove": [0.95, 1.75], "qt_hear": [2.0, 2.6, 3.2, 3.8], "qu_fuse": [1.3], "qu_pocket": [1.7], "qu_wall": [1.55], "qu_ram": [0.95, 1.35, 2.0], "qd_ghost": [2.05], "qd_slam": [1.25], "qd_split": [2.85], "qd_rise": [2.1, 2.75], "qs_rope": [1.05, 1.9], "qs_turn": [1.0, 1.8], "qs_line": [1.35, 2.25], "qs_call": [1.2], "qs_bells": [1.05, 3.2], "qs_lamp": [1.6, 2.2],
     # 떠도는 사람 아홉(tools/anim/own_clips_b.gd)
     "qp_ask": [1.2, 2.0], "qp_bar": [1.1, 1.9], "qp_shut": [1.5], "qh_dust": [1.0, 1.8], "qh_debt": [1.15, 1.5, 1.85], "qh_spike": [0.85, 1.2, 1.55, 2.15], "qc_swing": [1.2, 2.05], "qc_drop": [1.3], "qc_fall": [1.5],
     "qi_write": [1.0, 1.55, 2.2], "qi_ink": [1.2], "qi_strike": [0.95, 1.85], "qa_rake": [1.0, 1.7], "qa_pour": [1.2, 1.4, 1.6, 1.8], "qa_stoke": [1.15, 1.5, 1.85], "qm_two": [1.15, 1.95], "qm_wheel": [0.95], "qm_golf": [1.65],
@@ -226,7 +227,7 @@ MOVES = {
     "hama_flagless": own(flag_plant="qf_plant", flag_sweep="qf_sweep", flag_call="qf_call", flag_march="qf_march"),
     "hama_halb": own(halb_wall="qe_wall", halb_ram="qe_edge", halb_plant="qe_plant", halb_bar="qe_bar", halb_oath="qn_oath", halb_rush="qn_rush", halb_shards="qn_shards", halb_cross="qn_cross"),
     "chain_tally": own(tally_whip="qx_whip", tally_price="qx_price", tally_snare="qx_snare", tally_tag="qx_tag", tally_fence="qx_fence", tally_ledger="qx_ledger"),
-    "vt_seven": own(seven_line="ns_line", seven_sweep="ns_sweep", seven_stamp="ns_stamp", seven_rule="ns_rule"),
+    "vt_seven": own(seven_line="ns_line", seven_sweep="ns_sweep", seven_stamp="ns_stamp", seven_rule="ns_rule", seven_ticket="ns_call"),
     "gard": own(gard_whip="gd_whip", gard_tag="gd_tag", gard_snare="gd_snare", gard_price="gd_price", gard_fence="gd_fence", gard_ledger="gd_ledger"),
     "oslan": own(oslan_bar="os_bar", oslan_knock="os_knock", oslan_kneel="os_bow", oslan_gates="os_gates", oslan_toll="os_toll"),
     "madin": own(madin_rake="mq_rake", madin_skin="mq_skin", madin_log="mq_log", madin_ash="mq_ash", madin_burst="mq_burst"),
@@ -270,7 +271,23 @@ def manner(foe):
 
 
 # 여기 MANNER에 없는 이의 규칙이 만드는 틈의 몸짓(EXTRA와 같다)
-LATE = {"bw_wind": {"wound": "nz_wound"}}
+LATE = {"bw_wind": {"wound": "nz_wound"}, "mn_tol": {"hush": "qt_hush"}, "madin": {"steam": "mq_steam"}}
+
+
+# 저마다의 걸음(tools/anim/gait_clips.gd, g1.3.787): 이름, 절반 아래에서 달라지는 걸음
+GAIT = {"abbey_mion": ("go_mion",), "abbey_odan": ("go_odan",), "abbey_yurie": ("go_yurie",), "abbey_morte": ("go_morte",), "bw_seon": ("go_seon",),
+        "abbey_kaz": ("go_kaz",), "abbey_hagen": ("go_hagen",), "abbey_ember": ("go_ember", "go_emberb"), "abbey_26": ("go_many", "go_manyb"), "elda": ("go_elda",),
+        "xbow_ned": ("go_ned",), "bw_oth": ("go_oth",), "bw_lian": ("go_lian",), "bw_wind": ("go_wind",)}
+
+
+def own_gait(m, names):
+    """걸음 묶음과 달리기를 제 것으로 바꾸고, 쳐다보거나 둘러보는 틈에 제 버릇을 넣는다."""
+    for i, p in enumerate(m["phases"]):
+        p["loco"] = names[min(i, len(names) - 1)]
+        if not any(a in ("look", "stare") for a, _ in p["acts"]):
+            p["acts"].append(["look", 1])
+        p["gest"] = {a: names[0] + "_look" for a, _ in p["acts"] if a in ("look", "stare")}
+    m["clips"]["run"] = names[0] + "_run"
 
 
 def pressed(p):
@@ -288,14 +305,20 @@ def main():
             foes[foe]["gaits"] = [MANNER[foe][0][0]]
         if foe in MOVES:
             foes[foe]["anims"] = {m: fit(s) for m, s in MOVES[foe].items()}
+    dazed = set(re.findall(r'"(lf_\w+)"', Path(__file__).with_name("last_clips.gd").read_text()))   # 저마다의 멍해짐(g1.3.785)
     hurt = 0
     for foe, f in foes.items():
         ph = f.get("manner", {}).get("phases", []) if isinstance(f, dict) else []
         if len(f.get("seq", {}).get("phases", [])) >= 2 and len(ph) == 1:
             ph.append(pressed(ph[0]))
             hurt += 1
+        if foe in GAIT:
+            own_gait(f["manner"], GAIT[foe])
         if foe in LATE:
             f["manner"]["clips"].update(LATE[foe])
+        if f"lf_{foe}" in dazed:
+            f["manner"]["clips"] |= {"fall": f"lf_{foe}", "kneel": f"ln_{foe}"}
+            f["manner"]["reel"]["gest"] = f"re_{foe}"   # 크게 맞고 휘청이는 것도 저마다(g1.3.787)
     print(hurt, "명은 절반 아래에서 걸음이 바뀐다")
     BAL.write_text(json.dumps(bal, ensure_ascii=False, indent=2) + "\n")
     print(len(MANNER), "명 몸가짐 ·", sum(len(v) for v in MOVES.values()), "기술 동작")

@@ -25,6 +25,12 @@ extends RefCounted
 ##    그동안(shut초) 등이 빈다. 닫힌 문은 다시 열리지 않고 길을 막는다. 둘째 단계의 문 넷 닫기(from)는 아직 열려 있는 문에서도 빗장이 뻗는다.
 ##  문서 지키는 파수장(bw_deed, case): 문서함 — 사람이 문서함 near 안에 들면 달려가 함을 감싸고 선다(move). 막는 앞이 함을 보고 굳으니 등이 빈다.
 ##    한 싸움에 max번. 절반 아래에서는 문서함이 넘어져 더는 지킬 것이 없다.
+##  공방의 파수병 제7호(vt_seven, ticket): 대기 번호 — 싸움이 시작될 때 번호 하나를 받는다. 번호 부르기(move)에서는 둘레에 번호판 셋이 올라오고,
+##    제 번호판 near 안에 서 있으면 내리찍기가 비켜 간다. 자리는 부를 때마다 섞인다.
+##  곡괭이를 놓지 못한 톨(mn_tol, ear): 듣는 귀 — 귀를 댄 동안(move) 발소리가 나는 자리에 바위를 떨어뜨린다. 멈춰 서면(판정의 ear초)
+##    못 듣고 제 등 너머를 무너뜨린다. 한 번에 need번 못 들으면 그쪽에 귀를 대고 t초 엎드려 있어 등이 빈다.
+##  불 끄는 마딘(madin, wet): 젖은 땅 — 던진 물자루(from)가 터진 자리는 life초 젖어 있다. 굴린 장작(on)이 그 위(near m)를 지나려 하면 거기서 꺼지고,
+##    제가 뒤집어쓴 김에 눈이 매워 t초 비틀거린다.
 
 var _w: World
 var foe: Enemy = null                ## 지금 싸우는 규칙 가진 적
@@ -67,6 +73,12 @@ var _to_t := 0.0
 var case_on := false                 ## 문서함이 서 있다
 var _hugs := 0                       ## 감싼 횟수
 var _to_case := false
+var wets: Array[Dictionary] = []     ## 마딘의 물자루가 적신 자리 {id, pos, t}
+var _wet_n := 0
+var _sink_t := 0.0                   ## 굴러가던 장작이 꺼지기까지
+var _sink_at := Vector2.ZERO
+var number := -1                     ## 받은 대기 번호(0부터)
+var plates: Array[Vector2] = []      ## 올라온 번호판(번호 차례)
 
 
 func load_map(w: World) -> void:
@@ -95,6 +107,11 @@ func _forget() -> void:   # 싸움이 끝나거나 물러났다
 	_to_door = -1
 	_to_case = false
 	_hugs = 0
+	number = -1
+	plates.clear()
+	_sink_t = 0.0
+	for i in range(wets.size() - 1, -1, -1):
+		_dry(i)
 	foe = null
 	cfg = {}
 	called = null
@@ -150,6 +167,10 @@ func tick(dt: float) -> void:
 		_tick_rope(cfg["rope"], dt)
 	if cfg.has("wait"):
 		_tick_wait(cfg["wait"])
+	if cfg.has("wet"):
+		_tick_wet(cfg["wet"], dt)
+	if cfg.has("ear"):
+		_tick_ear(cfg["ear"])
 	if cfg.has("doors"):
 		_tick_doors(cfg["doors"], dt)
 	if cfg.has("case"):
@@ -178,6 +199,9 @@ func _find() -> void:
 				bales = bales_of(e, cfg)
 				spared.assign(bales)
 				_w.events.push(&"bales_set", {"id": e.id})
+			if cfg.has("ticket"):
+				number = e.id % 3
+				_w.events.push(&"ticket_given", {"id": e.id, "n": number, "pos": e.pos, "text": str(cfg["ticket"]["give"]) % str(cfg["ticket"]["words"][number])})
 			if cfg.has("case"):
 				case_on = true
 				_again = float(cfg["case"]["first"])
@@ -208,11 +232,11 @@ static func bales_of(e: Enemy, c: Dictionary) -> Array[Vector2]:
 
 ## 이 적의 판정이 비켜 갈 자리가 있나.
 func spares(e: Enemy) -> bool:
-	return e == foe and cfg.has("bales")
+	return e == foe and (cfg.has("bales") or cfg.has("ticket"))
 
 
 func spare_r() -> float:
-	return float(cfg["bales"]["near"])
+	return float((cfg.get("bales", cfg.get("ticket", {})) as Dictionary)["near"])
 
 
 ## 짐 곁에 선 이를 칠 뻔했다: 손을 비키다 비틀거린다. 그 짐은 터져 다시 지켜 주지 않는다.
@@ -330,6 +354,96 @@ func _tick_case(c: Dictionary, dt: float) -> void:
 	_hugs += 1
 	foe.facing = (box - foe.pos).angle()
 	foe._start_move(foe._move_def(str(c["move"])), _w)
+
+
+## 톨이 귀를 댔다: 듣기 시작할 때 한마디, 못 들을 때마다 알림, 끝까지 못 들었으면 두드리는 소리 쪽에 엎드린다.
+func _tick_ear(c: Dictionary) -> void:
+	var on := foe.state == Enemy.State.MOVE and str(foe.move.get("id", "")) == str(c["move"])
+	if on and not _busy:
+		lines = 0
+		var say: Array = c["say"]
+		_w.events.push(&"ear_listen", {"id": foe.id, "pos": foe.pos, "text": str(say[reads % say.size()])})
+		reads += 1
+	elif on and foe.unheard > lines:
+		lines = foe.unheard
+		_w.events.push(&"ear_miss", {"id": foe.id, "pos": foe.pos})
+	elif _busy and not on and foe.state == Enemy.State.CHASE and lines >= int(c["need"]):
+		_w.events.push(&"ear_fooled", {"id": foe.id, "pos": foe.pos, "text": str(c["found"])})
+		foe.daze("hush", float(c["t"]))
+	_busy = on
+
+
+func _tick_wet(c: Dictionary, dt: float) -> void:
+	for i in range(wets.size() - 1, -1, -1):
+		wets[i]["t"] = float(wets[i]["t"]) - dt
+		if float(wets[i]["t"]) <= 0.0:
+			_dry(i)
+	if _sink_t <= 0.0:
+		return
+	if foe.state != Enemy.State.MOVE:   # 굴리기 전에 끊겼다
+		_sink_t = 0.0
+		return
+	_sink_t -= dt
+	if _sink_t <= 0.0:
+		var say: Array = c["say"]
+		_w.events.push(&"log_doused", {"id": foe.id, "pos": _sink_at, "text": str(say[reads % say.size()])})
+		reads += 1
+		foe.daze("steam", float(c["t"]))
+
+
+func _dry(i: int) -> void:
+	_w.events.push(&"wet_gone", {"n": wets[i]["id"]})
+	wets.remove_at(i)
+
+
+## 굴릴 길에 젖은 땅이 있으면 장작은 거기까지만 간다. 겨눈 쪽은 그때 굳힌다.
+func _roll_into_wet(e: Enemy, m: Dictionary, c: Dictionary) -> Dictionary:
+	var to := (_w.player.pos - e.pos).normalized()
+	var stop := INF
+	for wet in wets:
+		var off: Vector2 = wet["pos"] - e.pos
+		var ahead := off.dot(to)
+		if ahead > 0.0 and absf(off.cross(to)) <= float(c["near"]):
+			stop = minf(stop, ahead)
+	var sts: Array = m["strikes"]
+	if stop > float(sts[-1]["at"]) + float(sts[-1]["r"]):
+		return m
+	var d := m.duplicate(true)
+	d["turn"] = 0.0
+	e.attack_dir = to
+	var keep: Array = [d["strikes"][0]]
+	for i in range(1, sts.size()):
+		if float(sts[i]["at"]) + float(sts[i]["r"]) * 0.5 < stop:
+			keep.append(d["strikes"][i])
+	d["strikes"] = keep
+	var roll: Dictionary = keep[0]["toss"]
+	var way: Array = []
+	var last := 0.0
+	for p: Array in roll["path"]:
+		if float(p[1]) >= stop:
+			var gap := float((roll["path"] as Array)[1][0]) / (float((roll["path"] as Array)[1][1]) - float((roll["path"] as Array)[0][1]))
+			last += maxf(stop - (float(way[-1][1]) if not way.is_empty() else 0.5), 0.0) * gap
+			way.append([last, stop])
+			break
+		way.append(p)
+		last = float(p[0])
+	roll["path"] = way
+	_sink_at = e.pos + to * stop
+	_sink_t = (float(sts[0]["t"]) + last) * e.tempo + 0.05
+	return d
+
+
+## 번호판 셋을 사람이 선 쪽에 부채꼴로 깐다. 어느 자리에 어느 번호가 오는지는 부를 때마다 다르다.
+func _lay_plates(e: Enemy, c: Dictionary, m: Dictionary) -> void:
+	var to := (_w.player.pos - e.pos).angle()
+	plates.clear()
+	reads += 1
+	for i in 3:
+		var deg := float(c["deg"][(i * (1 + reads % 2) + e.id + reads) % 3])
+		plates.append(_w.nav.nearest_walkable(e.pos + Vector2.from_angle(to + deg_to_rad(deg)) * float(c["r"]), 3.0))
+	spared.assign([plates[number]])
+	_w.events.push(&"ticket_call", {"id": e.id, "n": number, "pts": plates.duplicate(), "pos": plates[number], "t": float((m["strikes"] as Array)[0]["t"]) * e.tempo,
+		"text": str(c["call"]) % str(c["words"][number])})
 
 
 ## 문 넷 닫기의 첫 박자: 제 앞의 한 줄에, 아직 열린 문마다 안쪽으로 뻗는 한 줄이 더해진다.
@@ -608,7 +722,7 @@ func _write(n: int, how: String) -> void:
 
 ## 적의 판정이 떨어졌다(World._resolve_order).
 func struck(e: Enemy, o: Dictionary, landed: bool) -> void:
-	if e != null and e == foe and o.has("safe") and not landed and e.state == Enemy.State.MOVE:
+	if e != null and e == foe and o.has("safe") and cfg.has("bales") and not landed and e.state == Enemy.State.MOVE:
 		_spare(e, o)
 	if e != null and e == foe and cfg.has("rime") and not o.has("lingering"):
 		_slip(e, o)
@@ -616,6 +730,10 @@ func struck(e: Enemy, o: Dictionary, landed: bool) -> void:
 		_hole_n += 1
 		holes.append({"id": _hole_n, "pos": o["center"], "t": float(cfg["holes"]["life"])})
 		_w.events.push(&"hole_open", {"id": e.id, "n": _hole_n, "pos": o["center"]})
+	if e != null and e == foe and cfg.has("wet") and str(o.get("move", "")) == str(cfg["wet"]["from"]) and not o.has("lingering"):
+		_wet_n += 1
+		wets.append({"id": _wet_n, "pos": o["center"], "t": float(cfg["wet"]["life"])})
+		_w.events.push(&"wet_set", {"id": e.id, "n": _wet_n, "pos": o["center"], "r": float(o["r"]), "life": float(cfg["wet"]["life"])})
 	if not landed or e == null or e != foe or not cfg.has("debt") or o.has("lingering"):
 		return
 	_lap_hit = true
@@ -650,6 +768,11 @@ func shape_move(e: Enemy, m: Dictionary) -> Dictionary:
 		return _along_shade(e, m, cfg["shade"])
 	if e == foe and cfg.has("roe") and roe.size() == 4:
 		return _with_roe(m)
+	if e == foe and cfg.has("ticket") and str(m.get("id", "")) == str(cfg["ticket"]["move"]):
+		_lay_plates(e, cfg["ticket"], m)
+		return m
+	if e == foe and cfg.has("wet") and str(m.get("id", "")) == str(cfg["wet"]["on"]):
+		return _roll_into_wet(e, m, cfg["wet"])
 	if e == foe and cfg.has("case") and str(m.get("id", "")) == str(cfg["case"]["move"]):   # 낱장은 그가 아니라 문서함 둘레로 쏟아진다
 		var h := m.duplicate(true)
 		for st: Dictionary in h["strikes"]:
