@@ -19,7 +19,7 @@ NEAR = 3.2                    # 이보다 가까우면 한 덩어리
 AT_WALL = 4.0                 # 벽에서 이 안이면 벽까지의 거리를 지킨다
 
 #          k: 배율, way: 길 너비 배율, wave: 테두리를 흔드는 폭(m, 0 = 자로 그은 벽), keep: 크기를 바꾸지 않는 방, packs: 무리 수 배율,
-#          isle: 이 넓이마다 돌아 걷는 바위 기둥 하나, lit: 작은 심연의 안전한 빛을 무엇으로 더 세우나, open: 집 줄로 나누지 않는 광장, homes: 가라앉은 집을 앉힐 구역
+#          isle: 이 넓이마다 돌아 걷는 바위 기둥 하나, lit: 작은 심연의 안전한 빛을 무엇으로 더 세우나, open: 집 줄로 나누지 않는 광장, homes: 가라앉은 집을 앉힐 구역, rows: 방을 나누는 큰 줄 물건
 SIZE = {
     'under_01': dict(k=3.0, way=1.75, wave=2.4, isle=1700.0, keep=(), shafts=46.0),
     'dungeon_01': dict(k=1.35, way=1.2, wave=0, keep=()),
@@ -44,6 +44,17 @@ SIZE = {
     'rift_04_f2': dict(k=1.5, way=1.25, wave=0.8, keep=(), packs=4.4, isle=1900.0, lit='conduit'),
     'rift_04_f3': dict(k=1.55, way=1.25, wave=0.8, keep=('o16',), packs=5.0, isle=1900.0, lit='conduit'),
     'rift_04_f4': dict(k=1.6, way=1.25, wave=0, keep=(), packs=5.0, isle=1900.0, lit='conduit'),
+    # 4·5막의 던전(12-25): 막 하나를 채울 적이 천 마리쯤 모자랐다. 사람이 지은 곳이라 벽은 반듯하게, 보스가 설 방은 그대로
+    'cathedral_01': dict(k=1.45, way=1.15, wave=0, keep=(), packs=3.5, rows='hr_m'),
+    'cathedral_02': dict(k=1.3, way=1.15, wave=0, keep=('t5',), packs=3.5),
+    'cathedral_03': dict(k=1.45, way=1.15, wave=0, keep=(), packs=3.5, rows='hr_m'),
+    'cathedral_04': dict(k=1.45, way=1.15, wave=0, keep=('p3',), packs=5.0, rows='hr_m'),
+    'shrine_01': dict(k=1.45, way=1.15, wave=0, keep=(), packs=3.5, rows='hr_s'),
+    'shrine_02': dict(k=1.45, way=1.15, wave=0, keep=('h13',), packs=3.5, rows='hr_s'),
+    'aqueduct_01': dict(k=1.4, way=1.15, wave=0, keep=('w13',), packs=3.5, rows='hr_a'),
+    'foundry_01': dict(k=1.45, way=1.15, wave=0, keep=('y13',), packs=3.8, rows='hr_f'),
+    'cistern_01': dict(k=1.45, way=1.15, wave=0, keep=('c13',), packs=4.0, rows='hr_c'),
+    'tomb_01': dict(k=1.45, way=1.15, wave=0, keep=('t13',), packs=3.8, rows='hr_t'),
 }
 
 
@@ -223,7 +234,7 @@ def grow(m, maps):
     new = unary_union([shape(a) for a in m['areas']])
     line0, line1 = old.boundary, new.boundary
     slots, tied = _slots(m, [o for o in maps if o is not m and 'markers' in o])
-    rails = [p for p in m['props'] if p['m'] == 'mine_rail']
+    rails = [p for p in m['props'] if p['m'] in ('mine_rail', 'fy_channel')]
     was = [p['at'] for p in rails]
     lone = {id(p) for p in rails}
     slots = [s for s in slots if id(s.box) not in lone]
@@ -269,10 +280,22 @@ def grow(m, maps):
     more = []
     for i, p in enumerate(rails):                                        # 광차 선로: 벌어진 사이에 같은 토막을 더 깐다
         p['at'] = _r2(T(p['at']))
-        if i and math.dist(was[i], was[i - 1]) < 3.4:
+        if i and p['m'] == rails[i - 1]['m'] == 'mine_rail' and math.dist(was[i], was[i - 1]) < 3.4:
             a, b = rails[i - 1]['at'], p['at']
             n = round(math.dist(a, b) / 2.4)
             more += [dict(p, at=_r2((a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n))) for j in range(1, n)]
+    run = []                                                             # 쇳물 길: 곧은 한 줄을 처음부터 끝까지 다시 고르게 깐다(토막 하나 4m)
+    for i, p in enumerate([*rails, None]):
+        if run and (p is None or p['m'] != 'fy_channel' or math.dist(was[i], was[i - 1]) > 4.6):
+            a, b = run[0]['at'], run[-1]['at']
+            n = max(1, round(math.dist(a, b) / 4.1))
+            spare = [dict(run[0]) for _ in range(n + 1 - len(run))]
+            more += spare
+            for j, q in enumerate(run + spare):
+                q['at'] = _r2((a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n))
+            run = []
+        if p and p['m'] == 'fy_channel':
+            run.append(p)
     m['props'] += more
     for r in m.get('bells', {}).get('rooms', []):
         for w in r['waves']:
@@ -286,6 +309,8 @@ def grow(m, maps):
         _dig(m, S, line1, busy, S['isle'], rng)
     if S.get('shafts'):
         _shafts(m, S['shafts'], busy, rng)
+    if S.get('rows'):
+        _rows(m, ROWS[S['rows']], set(S['keep']), busy, rng)
     if S.get('lit'):
         _lights(m, S['lit'], set(S['keep']), busy, rng, S)
     print('  넓힘 %s: 걷는 땅 %d → %d㎡' % (m['id'], old.area, unary_union([shape(a) for a in m['areas']]).area))
@@ -405,6 +430,43 @@ def _streets(m, room, rng, open_):
                 x += DOOR if run else DOOR + rng.uniform(7.0, 11.0)
                 y += rng.uniform(-.6, .6)
                 run = run or rng.randint(2, 4)
+
+
+ROWS = {'hr_t': ('tier', 'names', 'steps', 'fallen'), 'hr_f': ('pour', 'rack', 'finger', 'press'), 'hr_c': ('tank', 'fins', 'pipes', 'ice'),
+        'hr_a': ('gate', 'arch', 'basin', 'pipe'), 'hr_s': ('lamps', 'curtain', 'wall', 'benches'), 'hr_m': ('screen', 'pews', 'rune', 'fallen')}
+# 전부터 있던 큰 물건도 줄에 끼운다: 모델과 가로, 세로, 높이
+ALSO = {'hr_t': (('tb_oaths', 5.0, 1.5, 4.4), ('tb_patch', 6.8, 2.0, 5.2)), 'hr_f': (('cg_frame', 6.8, 2.1, 6.0), ('fy_furnace', 6.2, 6.2, 6.0)), 'hr_c': (('cs_plates', 3.0, 1.2, 2.2), ('cs_plug', 3.4, 3.0, 1.4)),
+        'hr_a': (('gl_conduits', 5.2, 1.6, 6.0), ('kp_pipes', 5.2, 1.9, 5.0)), 'hr_s': (('kp_wicks', 4.8, 1.4, 3.0), ('kp_cell', 4.9, 2.3, 3.2)), 'hr_m': (('ms_store', 4.6, 1.3, 3.0), ('ms_textwall', 4.2, .7, 3.7))}
+ROWS = {k: [('%s_%s' % (k, n), 5.7, 2.0, 3.0) for n in v] + list(ALSO[k]) for k, v in ROWS.items()}
+
+
+def _rows(m, models, still, busy, rng):
+    """넓은 방을 그 방에서 하던 일로 나눈다: 큰 물건을 두셋씩 이어 줄을 세우고, 줄 사이로 무리가 설 너비를 남긴다.
+    화면의 가로로 세워 앞면이 보이게 한다."""
+    s = math.sqrt(.5)
+    walk = unary_union([shape(a) for a in m['areas']]).buffer(.05)
+    calm = unary_union([shape(a) for a in m['areas'] if a['id'] in still or a['shape'] == 'path'] + [Point(k['at']).buffer(10.0) for k in m['markers'] if k['type'] in ('exit', 'reward', 'lamp', 'rest', 'spot', 'interact')]
+                       + [Point(m['spawn']).buffer(12.0)])
+    room = walk.buffer(-5.5).difference(unary_union([shape(b) for b in m['blocks']]).buffer(4.2)).difference(busy.buffer(2.0)).difference(calm)
+    zone = {a for z in m['zones'] for a in z['areas']}
+    n = 0
+    for a in [a for a in m['areas'] if a['id'] in zone and a['id'] not in still and a['shape'] in ('poly', 'circle')]:
+        x0, y0, x1, y1 = (lambda g: g.bounds)(Polygon([((x - y) * s, (x + y) * s) for x, y in shape(a).exterior.coords]))
+        lines = max(1, int((y1 - y0 - 10.0) / (14.5 if models[0][0][:4] == 'hr_t' else 17.5)))         # 묘역은 관 사이 골목이 좁다
+        mine = [models[(n * 2 + i) % 4] for i in (0, 1)] + [models[4 + n % 2]]                    # 구역마다 큰 것 둘과 끼우는 것 하나: 이웃 구역과 다르게
+        for j in range(1, lines + 1):
+            t = j
+            x, run = x0 + rng.uniform(6.0, 14.0), rng.randint(2, 3)
+            y = y0 + (y1 - y0) * j / (lines + 1) + rng.uniform(-1.5, 1.5)
+            while x < x1 - 6.0:
+                p = Point((x + y) * s, (y - x) * s)
+                if room.contains(p):
+                    k, t = mine[t % 3], t + 1                                         # 같은 것이 나란히 서지 않게 돌아가며
+                    _stand(m, k[0], p, k[1:])
+                run -= 1
+                x += 6.6 if run else 6.6 + rng.uniform(9.0, 15.0)
+                run = run or rng.randint(1, 3)
+        n += 1
 
 
 def _lights(m, kind, still, busy, rng, S):

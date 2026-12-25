@@ -178,6 +178,20 @@ PLAN.update({'rift_03': dict.fromkeys(('e1', 'e2', 'e3', 'e4', 'e5'), ('evening'
              'rift_04': dict.fromkeys(('o1', 'o2', 'o3', 'o4', 'o5', 'o6'), ('gnawed', 13)), 'rift_04_f2': dict.fromkeys(('o7', 'o8', 'o10', 'o11', 'o12'), ('gnawed', 13)), 'rift_04_f3': dict.fromkeys(('o13', 'o14', 'o15'), ('gnawed', 14)),
              'rift_03_f4': dict.fromkeys(('e17', 'e18', 'e19', 'e20', 'e21', 'e23'), ('evening', 14)), 'rift_04_f4': dict.fromkeys(('o17', 'o18', 'o19', 'o20', 'o21', 'o22', 'o24'), ('gnawed', 13))})
 WIDE.update(em_bread=1.6, em_table=1.6, em_signs=1.3, ec_husks=2.0, ec_eggs=1.6, ec_spears=1.9)
+# 넓힌 4·5막 던전(12-25): 손으로 줄 맞춰 놓은 방은 넓히면 사이가 비었다. 방마다 그 방의 사람과 일에 맞는 것으로 잇는다
+RECIPES['loaves'] = [[('tb_coffin', -1.7, 0, 0, None), ('tb_coffin', 1.7, 0, 0, None)], [('tb_open', 0, 0, 0, None), ('sacks', 2.4, .3, 20, 1.0)], [('tb_coffin', 0, 0, 0, None), ('barrel', 2.2, -.2, 0, 1.0)]]
+RECIPES['sporebeds'] = [[('gl_mushbed', 0, 0, 0, None)], [('tb_coffin', 0, 0, 0, None), ('glow_shrooms', 2.0, .4, 40, None)], [('tb_open', 0, 0, 0, None), ('glow_shrooms', -2.2, .2, 110, None)]]
+RECIPES['ranks'] = [[('tb_coffin', -1.7, 0, 0, None), ('tb_coffin', 1.7, 0, 0, None)], [('tb_coffin', 0, 0, 0, None), ('weapon_rack', 2.8, 0, 0, None)], [('tb_open', 0, 0, 0, None), ('bw_shield', 2.3, .2, 20, 1.5)]]
+RECIPES['lastward'] = [[('tb_coffin', -3.2, 0, 0, None), ('tb_coffin', 0, 0, 0, None), ('tb_coffin', 3.2, 0, 0, None)], [('tb_open', -1.8, 0, 0, None), ('tb_coffin', 1.8, 0, 0, None)], [('rubble_b', 0, 0, 0, 2.4), ('tb_open', 2.8, .5, 14, None)]]
+RECIPES['queens'] = [[('tb_pillar', 0, 0, 0, None)], [('tb_coffin', 0, 0, 0, None), ('tb_pillar', 2.4, 0, 0, None)], [('tb_open', 0, 0, 0, None)]]
+RECIPES['moulds'] = [[('fy_mold', 0, 0, 0, None)], [('fy_mold', -1.4, 0, 0, None), ('cg_low', 2.2, .4, 30, 2.4)], [('cg_low', 0, 0, 90, 2.4)]]
+RECIPES['hands'] = [[('cg_finger', 0, 0, 0, None)], [('cg_finger', -1.6, 0, 0, None), ('cg_finger', 1.6, .3, 15, None)], [('cg_parts', 0, 0, 0, None)]]
+RECIPES['bunks'] = [[('kp_bunk', 0, 0, 0, None)], [('kp_bunk', 0, 0, 0, None), ('crate', 2.4, .3, 25, .9)], [('barrel', 0, 0, 0, 1.0), ('crate', 1.3, .4, 15, .9)]]
+RECIPES['drowned'] = [[('kp_roof', 0, 0, 0, None)], [('gl_low', 0, 0, 0, None), ('barrel', 2.0, .4, 0, 1.0)], [('kp_shallow', 0, 0, 0, None)], [('gl_boat', 0, 0, 0, None)]]
+for _i, _z in {'tomb_01': dict(t2=('loaves', 15), t3=('sporebeds', 15), t5=('ranks', 16), t6=('coffins', 15), t9=('queens', 15), t11=('lastward', 15), t12=('lastward', 17)),
+               'foundry_01': dict(y5=('bunks', 14), y9=('moulds', 14), y12=('hands', 14)), 'aqueduct_01': dict(w9=('drowned', 14))}.items():
+    PLAN[_i].update(_z)
+WIDE.update(gl_mushbed=2.7, tb_pillar=1.0, fy_mold=2.2, cg_finger=1.6, kp_roof=2.9, weapon_rack=1.3)
 WIDE.update(cg_low=1.6, cg_parts=2.0, cg_arm=1.2, cs_ice=2.9, cs_raft=2.1, tb_open=1.7, tb_coffin=1.4)
 
 
@@ -207,6 +221,7 @@ FIRES = {'under_01': (44, ('u11', 'u4', 'u2')), 'dungeon_01': (24, ()), 'dungeon
 
 
 FIRES.update({'fort_01': (48, ('f13',)), 'aqueduct_01': (54, ('w13',))})      # 성소에는 교단이 켜 둔 등뿐이다
+FIRES.update({k: v for k, v in {'tomb_01': (42, ('t13',)), 'foundry_01': (50, ('y13',))}.items() if k not in FIRES})
 FIRES.update({'cathedral_01': (44, ()), 'cathedral_02': (36, ('t5',)), 'cathedral_03': (40, ()), 'cathedral_04': (40, ('p3',))})
 
 
