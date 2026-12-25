@@ -105,6 +105,8 @@ const NPC_BODIES := {
 	"foe_rune_crawl": preload("res://assets/characters/foe_rune_crawl.glb"), "foe_rune_twin": preload("res://assets/characters/foe_rune_twin.glb"),
 	"foe_rune_host": preload("res://assets/characters/foe_rune_host.glb"),
 	# 여섯째 징발군(g1.3.434, tools/assets/levy_kit.py): 한 벌로 맞춘 등갓 투구와 외투, 하는 일마다 다른 연장
+	"foe_crown_shield": preload("res://assets/characters/foe_crown_shield.glb"), "foe_crown_spear": preload("res://assets/characters/foe_crown_spear.glb"),
+	"foe_crown_bow": preload("res://assets/characters/foe_crown_bow.glb"),
 	"foe_levy_shield": preload("res://assets/characters/foe_levy_shield.glb"), "foe_levy_bow": preload("res://assets/characters/foe_levy_bow.glb"),
 	"foe_levy_catch": preload("res://assets/characters/foe_levy_catch.glb"), "foe_levy_draw": preload("res://assets/characters/foe_levy_draw.glb"),
 	"foe_levy_chief": preload("res://assets/characters/foe_levy_chief.glb"), "foe_levy_clerk": preload("res://assets/characters/foe_levy_clerk.glb"),
@@ -384,6 +386,7 @@ func setup(with_sword: bool, body := "hero", kind := "greatsword") -> void:
 				skeleton.set_bone_pose_scale(bi, Vector3.ONE * float(CHILD_BONES[b]))
 	if body in CAMP_BODY:
 		vary(hash(body))
+	FoeBow.attach(self, body)
 	_add_metal_env(self)
 	# g1.3.56: 몸은 '몸 층'(2번)에만 — 바닥 자국(Decal)이 어깨·머리 윗면에 묻어 하얗게 보였다(도약 내려찍기 시범 캡처)
 	for c: Node in find_children("*", "VisualInstance3D", true, false):
@@ -2751,7 +2754,7 @@ static func _is_line(n: Node) -> bool:
 	return _line_mesh != null and n is MeshInstance3D and (n as MeshInstance3D).mesh == _line_mesh
 
 
-func _line_mat(col: Color, energy: float, radius: float, min_px: float) -> ShaderMaterial:
+static func line_mat(col: Color, energy: float, radius: float, min_px: float) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = THIN_LINE
 	m.set_shader_parameter("color", col)
@@ -2765,7 +2768,7 @@ func _make_bow_string() -> void:
 	_bow_finger = skeleton.find_bone("middle_02_r")
 	# g1.3.217: 시위 = 화면 최소 굵기를 지키는 띠(thin_line) — 4mm 원기둥 + 빛 2.2배는 쿼터뷰에서 흰 점선이 되었다.
 	# 빛도 낮춰(흰빛 번짐 → 호박빛 실) 활대보다 튀지 않게.
-	var smat := _line_mat(Color(0.60, 0.46, 0.33), 0.55, 0.0035, 1.3)   # 12-24: 활에 박은 룬보다 시위가 더 밝던 것 → 마른 힘줄 빛깔
+	var smat := line_mat(Color(0.60, 0.46, 0.33), 0.55, 0.0035, 1.3)   # 12-24: 활에 박은 룬보다 시위가 더 밝던 것 → 마른 힘줄 빛깔
 	for i in 2:
 		var mi := MeshInstance3D.new()
 		mi.mesh = line_mesh()
@@ -2778,7 +2781,7 @@ func _make_bow_string() -> void:
 	weapon.add_child(_bow_arrow)
 	var shaft := MeshInstance3D.new()
 	shaft.mesh = line_mesh()
-	shaft.material_override = _line_mat(Color(1.0, 0.74, 0.4), 1.5, 0.0055, 2.0)
+	shaft.material_override = line_mat(Color(1.0, 0.74, 0.4), 1.5, 0.0055, 2.0)
 	# 띠의 길이 축(국소 Y)을 화살 방향(+X)으로
 	shaft.transform = Transform3D(Basis(Vector3(0, -1, 0), Vector3(BOW_ARROW_LEN - 0.07, 0, 0), Vector3(0, 0, 1)),
 		Vector3((BOW_ARROW_LEN - 0.07) * 0.5, 0, 0))
@@ -2838,7 +2841,7 @@ func bow_loose() -> void:
 	_bow_arrow.visible = false
 
 
-func _seg_between(mi: MeshInstance3D, a: Vector3, b: Vector3) -> void:
+static func seg_between(mi: MeshInstance3D, a: Vector3, b: Vector3) -> void:
 	var d := b - a
 	var ln := maxf(d.length(), 0.001)
 	var y := d / ln
@@ -2851,8 +2854,8 @@ func _seg_between(mi: MeshInstance3D, a: Vector3, b: Vector3) -> void:
 
 
 func _place_bow_string(nock: Vector3) -> void:
-	_seg_between(_bow_seg[0], BOW_NOCKS[0], nock)
-	_seg_between(_bow_seg[1], nock, BOW_NOCKS[1])
+	seg_between(_bow_seg[0], BOW_NOCKS[0], nock)
+	seg_between(_bow_seg[1], nock, BOW_NOCKS[1])
 
 
 func _tick_bow(delta: float) -> void:

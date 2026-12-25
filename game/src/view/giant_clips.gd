@@ -19,7 +19,8 @@ const SPEED := {"wd_walk": 0.948, "wd_run": 2.375, "wo_walk": 0.893, "wo_run": 2
 	"ra_walk": 0.893, "ra_run": 3.162, "rx_walk": 1.476, "rx_run": 4.231, "rd_walk": 1.667, "rd_run": 5.600, "rp_walk": 1.075, "rp_run": 3.015, "ry_walk": 0.960, "ry_run": 2.879,
 	"rs_walk": 1.289, "rs_run": 4.630, "rc_walk": 0.960, "rc_run": 4.600, "rh_walk": 1.233, "rh_run": 4.259, "rb_walk": 0.883, "rb_run": 2.312, "rw_walk": 0.914, "rw_run": 2.436,
 	"vs_walk": 1.200, "vs_run": 3.387, "vb_walk": 1.268, "vb_run": 4.167, "vc_walk": 1.447, "vc_run": 4.643, "vd_walk": 1.020, "vd_run": 3.065, "vh_walk": 1.319, "vh_run": 4.194, "vn_walk": 1.061, "vn_run": 4.400,
-	"vsm_walk": 1.354, "vbm_walk": 1.354, "vcm_walk": 1.354, "vhm_walk": 1.354}
+	"vsm_walk": 1.354, "vbm_walk": 1.354, "vcm_walk": 1.354, "vhm_walk": 1.354,
+	"kd_walk": 1.054, "kd_run": 3.148, "ks_walk": 1.357, "ks_run": 4.310, "kb_walk": 1.436, "kb_run": 4.483}
 
 
 static func gait_speed(nm: String) -> float:

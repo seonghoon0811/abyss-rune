@@ -526,6 +526,9 @@ static func _reward_faction(kind: String, fac: String) -> Array:
 		"garrison": {"elite_chest": [["faceless_shield", "elite"], ["garrison_husk", ""], ["garrison_husk", ""], ["garrison_husk", ""], ["garrison_archer", ""], ["garrison_archer", ""]],
 			"named": [["faceless_shield", "named"], ["garrison_husk", ""], ["garrison_husk", ""], ["garrison_archer", ""]],
 			"rune_altar": [["garrison_husk", ""], ["garrison_husk", ""], ["garrison_archer", ""]]},
+		"crown": {"elite_chest": [["crown_shield", "elite"], ["crown_shield", ""], ["crown_spear", ""], ["crown_spear", ""], ["crown_bow", ""], ["crown_bow", ""]],
+			"named": [["crown_spear", "named"], ["crown_shield", ""], ["crown_spear", ""], ["crown_spear", ""], ["crown_bow", ""]],
+			"rune_altar": [["crown_shield", ""], ["crown_spear", ""], ["crown_bow", ""], ["crown_bow", ""]]},
 		"rift": {"elite_chest": [["rift_brute", "elite"], ["shardling", ""], ["shardling", ""], ["rift_beast", ""]],
 			"named": [["rift_brute", "named"], ["resonant", ""], ["rift_beast", ""], ["shardling", ""]],
 			"rune_altar": [["resonant", ""], ["resonant", ""], ["rift_beast", ""], ["shardling", ""]],
@@ -615,6 +618,17 @@ static func _mix_faction(fac: String, n: int) -> Dictionary:
 				3: return {"mobs": [H, H, H, A]}
 				4: return {"mobs": [["faceless_shield", "elite"], S, H, H, H, A]}
 				_: return {"mobs": [S, H, H, H, H, H, A]}
+		"crown":
+			# 잿빛 왕관(g1.3.660): 대성당을 지키는 사람들. 문짝 하나를 세워 길을 막고 그 옆으로 창살이 나온다. 활은 늘 뒤에 둘
+			var D := ["crown_shield", ""]
+			var P := ["crown_spear", ""]
+			var B := ["crown_bow", ""]
+			match n % 5:
+				0: return {"mobs": [D, P, P, B, B]}
+				1: return {"mobs": [D, D, P, P, P]}
+				2: return {"mobs": [P, P, P, P, B, B]}
+				3: return {"mobs": [D, D, D, B, B]}
+				_: return {"mobs": [["crown_shield", "elite"], D, P, P, P, B]}
 		"abbey":
 			# 꺼진 등불 수도원 바깥(g1.3.211): 불빛을 찾아 헤매는 재 떼(10~12)를 돌아다니며 쓸어 버린다. 사이사이 버티는 무리
 			var H := ["husk", ""]

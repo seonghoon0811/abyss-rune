@@ -99,6 +99,7 @@ static func wear(model: Node3D, skeleton: Skeleton3D, who: String, dye := Color.
 const FACES := {
 	"raider_mh": ["e_raider_b", "e_raider_c", "e_raider_f"], "slaver_mh": ["e_slaver_b"], "foe_xbow": ["e_xbow_b"],
 	"foe_levy_shield": ["e_shield_b", "e_shield_c"], "foe_levy_bow": ["e_bow_b"], "foe_levy_catch": ["e_catch_b"],
+	"foe_crown_shield": ["e_crownsh_b"], "foe_crown_spear": ["e_crownsp_b"], "foe_crown_bow": ["e_crownbw_b"],
 	"foe_levy_draw": [], "foe_levy_chief": ["e_chief_b"], "foe_levy_clerk": [],
 }
 

@@ -1,7 +1,7 @@
 {
   "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
-  "count": 1283,
-  "files": 4976,
+  "count": 1301,
+  "files": 5054,
   "sounds": {
     "amb/bed/abbey": {
       "files": [
@@ -21657,6 +21657,318 @@
       "dist": 40,
       "cat": "boss",
       "desc": "세온 뒤로 돌기: 가슴을 침 → 발뒤축을 붙여 돎 → 남은 반 바퀴에 창이 크게 욺"
+    },
+    "enemy/crown_shield/vo_spot": {
+      "files": [
+        "res://assets/audio/enemy/crown_shield/vo_spot/0.ogg",
+        "res://assets/audio/enemy/crown_shield/vo_spot/1.ogg",
+        "res://assets/audio/enemy/crown_shield/vo_spot/2.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.04,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 28,
+      "cat": "enemy_vox",
+      "desc": "왕관 문짝병 목소리 — spot"
+    },
+    "enemy/crown_shield/vo_idle": {
+      "files": [
+        "res://assets/audio/enemy/crown_shield/vo_idle/0.ogg",
+        "res://assets/audio/enemy/crown_shield/vo_idle/1.ogg",
+        "res://assets/audio/enemy/crown_shield/vo_idle/2.ogg",
+        "res://assets/audio/enemy/crown_shield/vo_idle/3.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -6,
+      "pitch": 0.04,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 28,
+      "cat": "enemy_vox",
+      "desc": "왕관 문짝병 목소리 — idle"
+    },
+    "enemy/crown_shield/vo_attack": {
+      "files": [
+        "res://assets/audio/enemy/crown_shield/vo_attack/0.ogg",
+        "res://assets/audio/enemy/crown_shield/vo_attack/1.ogg",
+        "res://assets/audio/enemy/crown_shield/vo_attack/2.ogg",
+        "res://assets/audio/enemy/crown_shield/vo_attack/3.ogg",
+        "res://assets/audio/enemy/crown_shield/vo_attack/4.ogg",
+        "res://assets/audio/enemy/crown_shield/vo_attack/5.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -1,
+      "pitch": 0.04,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 28,
+      "cat": "enemy_vox",
+      "desc": "왕관 문짝병 목소리 — attack"
+    },
+    "enemy/crown_shield/vo_hurt": {
+      "files": [
+        "res://assets/audio/enemy/crown_shield/vo_hurt/0.ogg",
+        "res://assets/audio/enemy/crown_shield/vo_hurt/1.ogg",
+        "res://assets/audio/enemy/crown_shield/vo_hurt/2.ogg",
+        "res://assets/audio/enemy/crown_shield/vo_hurt/3.ogg",
+        "res://assets/audio/enemy/crown_shield/vo_hurt/4.ogg",
+        "res://assets/audio/enemy/crown_shield/vo_hurt/5.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -3,
+      "pitch": 0.04,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 28,
+      "cat": "enemy_vox",
+      "desc": "왕관 문짝병 목소리 — hurt"
+    },
+    "enemy/crown_shield/vo_death": {
+      "files": [
+        "res://assets/audio/enemy/crown_shield/vo_death/0.ogg",
+        "res://assets/audio/enemy/crown_shield/vo_death/1.ogg",
+        "res://assets/audio/enemy/crown_shield/vo_death/2.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.04,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 28,
+      "cat": "enemy_vox",
+      "desc": "왕관 문짝병 목소리 — death"
+    },
+    "enemy/crown_shield/attack": {
+      "files": [
+        "res://assets/audio/enemy/crown_shield/attack/0.ogg",
+        "res://assets/audio/enemy/crown_shield/attack/1.ogg",
+        "res://assets/audio/enemy/crown_shield/attack/2.ogg",
+        "res://assets/audio/enemy/crown_shield/attack/3.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 30,
+      "cat": "enemy_act",
+      "desc": "왕관 문짝병 공격"
+    },
+    "enemy/crown_spear/vo_spot": {
+      "files": [
+        "res://assets/audio/enemy/crown_spear/vo_spot/0.ogg",
+        "res://assets/audio/enemy/crown_spear/vo_spot/1.ogg",
+        "res://assets/audio/enemy/crown_spear/vo_spot/2.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.04,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 28,
+      "cat": "enemy_vox",
+      "desc": "왕관 창살병 목소리 — spot"
+    },
+    "enemy/crown_spear/vo_idle": {
+      "files": [
+        "res://assets/audio/enemy/crown_spear/vo_idle/0.ogg",
+        "res://assets/audio/enemy/crown_spear/vo_idle/1.ogg",
+        "res://assets/audio/enemy/crown_spear/vo_idle/2.ogg",
+        "res://assets/audio/enemy/crown_spear/vo_idle/3.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -6,
+      "pitch": 0.04,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 28,
+      "cat": "enemy_vox",
+      "desc": "왕관 창살병 목소리 — idle"
+    },
+    "enemy/crown_spear/vo_attack": {
+      "files": [
+        "res://assets/audio/enemy/crown_spear/vo_attack/0.ogg",
+        "res://assets/audio/enemy/crown_spear/vo_attack/1.ogg",
+        "res://assets/audio/enemy/crown_spear/vo_attack/2.ogg",
+        "res://assets/audio/enemy/crown_spear/vo_attack/3.ogg",
+        "res://assets/audio/enemy/crown_spear/vo_attack/4.ogg",
+        "res://assets/audio/enemy/crown_spear/vo_attack/5.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -1,
+      "pitch": 0.04,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 28,
+      "cat": "enemy_vox",
+      "desc": "왕관 창살병 목소리 — attack"
+    },
+    "enemy/crown_spear/vo_hurt": {
+      "files": [
+        "res://assets/audio/enemy/crown_spear/vo_hurt/0.ogg",
+        "res://assets/audio/enemy/crown_spear/vo_hurt/1.ogg",
+        "res://assets/audio/enemy/crown_spear/vo_hurt/2.ogg",
+        "res://assets/audio/enemy/crown_spear/vo_hurt/3.ogg",
+        "res://assets/audio/enemy/crown_spear/vo_hurt/4.ogg",
+        "res://assets/audio/enemy/crown_spear/vo_hurt/5.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -3,
+      "pitch": 0.04,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 28,
+      "cat": "enemy_vox",
+      "desc": "왕관 창살병 목소리 — hurt"
+    },
+    "enemy/crown_spear/vo_death": {
+      "files": [
+        "res://assets/audio/enemy/crown_spear/vo_death/0.ogg",
+        "res://assets/audio/enemy/crown_spear/vo_death/1.ogg",
+        "res://assets/audio/enemy/crown_spear/vo_death/2.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.04,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 28,
+      "cat": "enemy_vox",
+      "desc": "왕관 창살병 목소리 — death"
+    },
+    "enemy/crown_spear/attack": {
+      "files": [
+        "res://assets/audio/enemy/crown_spear/attack/0.ogg",
+        "res://assets/audio/enemy/crown_spear/attack/1.ogg",
+        "res://assets/audio/enemy/crown_spear/attack/2.ogg",
+        "res://assets/audio/enemy/crown_spear/attack/3.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 30,
+      "cat": "enemy_act",
+      "desc": "왕관 창살병 공격"
+    },
+    "enemy/crown_bow/vo_spot": {
+      "files": [
+        "res://assets/audio/enemy/crown_bow/vo_spot/0.ogg",
+        "res://assets/audio/enemy/crown_bow/vo_spot/1.ogg",
+        "res://assets/audio/enemy/crown_bow/vo_spot/2.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.04,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 28,
+      "cat": "enemy_vox",
+      "desc": "왕관 활잡이 목소리 — spot"
+    },
+    "enemy/crown_bow/vo_idle": {
+      "files": [
+        "res://assets/audio/enemy/crown_bow/vo_idle/0.ogg",
+        "res://assets/audio/enemy/crown_bow/vo_idle/1.ogg",
+        "res://assets/audio/enemy/crown_bow/vo_idle/2.ogg",
+        "res://assets/audio/enemy/crown_bow/vo_idle/3.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -6,
+      "pitch": 0.04,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 28,
+      "cat": "enemy_vox",
+      "desc": "왕관 활잡이 목소리 — idle"
+    },
+    "enemy/crown_bow/vo_attack": {
+      "files": [
+        "res://assets/audio/enemy/crown_bow/vo_attack/0.ogg",
+        "res://assets/audio/enemy/crown_bow/vo_attack/1.ogg",
+        "res://assets/audio/enemy/crown_bow/vo_attack/2.ogg",
+        "res://assets/audio/enemy/crown_bow/vo_attack/3.ogg",
+        "res://assets/audio/enemy/crown_bow/vo_attack/4.ogg",
+        "res://assets/audio/enemy/crown_bow/vo_attack/5.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -1,
+      "pitch": 0.04,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 28,
+      "cat": "enemy_vox",
+      "desc": "왕관 활잡이 목소리 — attack"
+    },
+    "enemy/crown_bow/vo_hurt": {
+      "files": [
+        "res://assets/audio/enemy/crown_bow/vo_hurt/0.ogg",
+        "res://assets/audio/enemy/crown_bow/vo_hurt/1.ogg",
+        "res://assets/audio/enemy/crown_bow/vo_hurt/2.ogg",
+        "res://assets/audio/enemy/crown_bow/vo_hurt/3.ogg",
+        "res://assets/audio/enemy/crown_bow/vo_hurt/4.ogg",
+        "res://assets/audio/enemy/crown_bow/vo_hurt/5.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -3,
+      "pitch": 0.04,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 28,
+      "cat": "enemy_vox",
+      "desc": "왕관 활잡이 목소리 — hurt"
+    },
+    "enemy/crown_bow/vo_death": {
+      "files": [
+        "res://assets/audio/enemy/crown_bow/vo_death/0.ogg",
+        "res://assets/audio/enemy/crown_bow/vo_death/1.ogg",
+        "res://assets/audio/enemy/crown_bow/vo_death/2.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.04,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 28,
+      "cat": "enemy_vox",
+      "desc": "왕관 활잡이 목소리 — death"
+    },
+    "enemy/crown_bow/attack": {
+      "files": [
+        "res://assets/audio/enemy/crown_bow/attack/0.ogg",
+        "res://assets/audio/enemy/crown_bow/attack/1.ogg",
+        "res://assets/audio/enemy/crown_bow/attack/2.ogg",
+        "res://assets/audio/enemy/crown_bow/attack/3.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 30,
+      "cat": "enemy_act",
+      "desc": "왕관 활잡이 공격"
     }
   }
 }

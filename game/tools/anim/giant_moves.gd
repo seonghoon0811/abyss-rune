@@ -12,6 +12,7 @@ extends SceneTree
 ## haft = 두 손으로 쥐었을 때 왼손이 오른손보다 자루 뒤로 물러난 거리.
 ## 문짝 칸(왼손에 붙은 방패): sn = 앞면이 보는 쪽, su = 위쪽 모서리가 향하는 쪽(tr과 같은 틀). sn이 0이면 손목을 곧게 둔다.
 ## 석궁 칸(왼손 연장): ml = 살이 나가는 쪽, mh = 활대가 누운 쪽(tr과 같은 틀). ml이 0이면 쓰지 않는다.
+## 활 칸(왼손): bl = 살이 나가는 쪽, bh = 윗활대가 향하는 쪽(tr과 같은 틀). bl이 0이면 쓰지 않는다.
 ## spin = 허리 위만 왼쪽으로 돈 각(한 바퀴를 넘어도 된다 — 기계 몸만).
 ## feet = 두 발과 무릎이 몸 가운데를 축으로 왼쪽으로 돌아선 각(뒤로 돌아설 때 yaw와 함께).
 ## spike = 손목 너머로 더 뻗은 길이(팔뚝에서 자란 결정 다리, g1.3.409). 바닥 틀(wl·wr = 1)에서는 gl·gr이 손목이 아니라 그 끝의 자리다.
@@ -22,19 +23,22 @@ extends SceneTree
 const OUT := "res://assets/characters/boss_moves.res"
 const FPS := 30.0
 const NUM := ["up", "fwd", "side", "lean", "yaw", "roll", "bend", "turn", "tilt", "nod", "look", "wl", "wr", "el", "er", "pl", "pr", "two", "spin", "feet", "haft", "spike"]
-const VEC := ["hl", "hr", "gl", "gr", "fl", "fr", "tr", "th", "sn", "su", "ml", "mh"]
+const VEC := ["hl", "hr", "gl", "gr", "fl", "fr", "tr", "th", "sn", "su", "ml", "mh", "bl", "bh"]
 const ARM_REACH := 0.965   ## 팔은 끝까지 펴도 팔꿈치가 조금 굽는다(막대기처럼 잠기지 않게)
 const WIDE := 0.17         ## 선 자세에서 발이 옆으로 벌어진 거리(엉덩이 중심에서)
 ## 짐을 진 거인의 선 자세(모든 동작이 여기서 시작해 여기로 끝난다)
 const STAND := {"up": -0.04, "fwd": -0.02, "side": 0.0, "lean": 12.0, "yaw": 0.0, "roll": 0.0, "bend": 16.0, "turn": 0.0, "tilt": 0.0,
 	"nod": -14.0, "look": 0.0, "wl": 0.0, "wr": 0.0, "el": 38.0, "er": 38.0, "pl": 0.0, "pr": 0.0,
 	"hl": [0.34, -0.28, 0.14], "hr": [-0.34, -0.28, 0.14], "gl": [0.3, 0.2, 0.5], "gr": [-0.3, 0.2, 0.5],
-	"fl": [0.0, 0.0, 0.1], "fr": [0.0, 0.0, -0.08], "two": 0.0, "spin": 0.0, "feet": 0.0, "haft": 0.36, "spike": 0.0, "tr": [0, 0, 0], "th": [0, 1, 0], "sn": [0, 0, 0], "su": [0, 1, 0], "ml": [0, 0, 0], "mh": [1, 0, 0]}
+	"fl": [0.0, 0.0, 0.1], "fr": [0.0, 0.0, -0.08], "two": 0.0, "spin": 0.0, "feet": 0.0, "haft": 0.36, "spike": 0.0, "tr": [0, 0, 0], "th": [0, 1, 0], "sn": [0, 0, 0], "su": [0, 1, 0], "ml": [0, 0, 0], "mh": [1, 0, 0], "bl": [0, 0, 0], "bh": [0, 1, 0]}
 
-const SETS := [preload("res://tools/anim/giant_clips.gd"), preload("res://tools/anim/morc_clips.gd"), preload("res://tools/anim/colossus_clips.gd"), preload("res://tools/anim/keeper_clips.gd"), preload("res://tools/anim/gate_clips.gd"), preload("res://tools/anim/foe_clips.gd"), preload("res://tools/anim/weapon_clips.gd"), preload("res://tools/anim/rune_clips.gd"), preload("res://tools/anim/levy_clips.gd"), preload("res://tools/anim/levy_head_clips.gd"), preload("res://tools/anim/own_clips.gd"), preload("res://tools/anim/own_clips_b.gd"), preload("res://tools/anim/own_clips_c.gd"), preload("res://tools/anim/own_clips_d.gd")]
+const SETS := [preload("res://tools/anim/giant_clips.gd"), preload("res://tools/anim/morc_clips.gd"), preload("res://tools/anim/colossus_clips.gd"), preload("res://tools/anim/keeper_clips.gd"), preload("res://tools/anim/gate_clips.gd"), preload("res://tools/anim/foe_clips.gd"), preload("res://tools/anim/weapon_clips.gd"), preload("res://tools/anim/rune_clips.gd"), preload("res://tools/anim/levy_clips.gd"), preload("res://tools/anim/levy_head_clips.gd"), preload("res://tools/anim/own_clips.gd"), preload("res://tools/anim/own_clips_b.gd"), preload("res://tools/anim/own_clips_c.gd"), preload("res://tools/anim/own_clips_d.gd"), preload("res://tools/anim/crown_clips.gd")]
 ## 드랄의 문짝이 쉬는 자세에서 보는 쪽(앞면)과 위(mh_foes.py의 SHIELD_N·SHIELD_U를 Godot 축으로)
 const GATE_N := Vector3(0.84, 0.45, 0.30)
 const GATE_U := Vector3(-0.54, 0.68, 0.49)
+## 왕관 활잡이의 활이 쉬는 자세에서 살을 보내는 쪽과 위(crown_foes.py가 지을 때 찍어 주는 값)
+const BOW_N := Vector3(0.6650, -0.7033, 0.2512)
+const BOW_U := Vector3(-0.1209, 0.2306, 0.9655)
 
 var _sk: Skeleton3D
 var _lq: Array[Quaternion] = []
@@ -677,6 +681,10 @@ func _pose(k: Dictionary, fist: float) -> float:
 		if s == "l" and ml.length_squared() > 0.01:
 			var turn := Quaternion(Vector3.UP, deg_to_rad(float(k["yaw"]) + float(k["turn"])))
 			_set_rot(ha, turn * _frame(ml.normalized(), k["mh"]) * _frame(Vector3.BACK, Vector3.UP).inverse() * _rest[ha].basis.get_rotation_quaternion())
+		var bl: Vector3 = k["bl"]
+		if s == "l" and bl.length_squared() > 0.01:
+			var turn := Quaternion(Vector3.UP, deg_to_rad(float(k["yaw"]) + float(k["turn"])))
+			_set_rot(ha, turn * _frame(bl.normalized(), k["bh"]) * _frame(BOW_N, BOW_U).inverse() * _rest[ha].basis.get_rotation_quaternion())
 		_curl(s, fist)
 		# 다리
 		var th: int = _b["thigh_" + s]

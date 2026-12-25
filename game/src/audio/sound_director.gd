@@ -83,6 +83,7 @@ const MATERIAL := {"husk": "husk", "beast": "flesh", "lunger": "husk", "brute": 
 	"beast_alpha": "flesh", "ash_husk": "husk", "ash_runner": "husk", "crystal_predator": "crystal", "carrion_crow": "flesh", "colossus": "metal", "drone": "metal",
 	"resonator": "metal", "resonant": "crystal", "rift_mother": "crystal", "lamp_husk": "husk", "lampkeeper": "husk",
 	"levy_shield": "metal", "levy_bow": "flesh", "levy_catch": "flesh", "levy_draw": "flesh", "levy_chief": "metal", "levy_clerk": "flesh",
+	"crown_shield": "wood", "crown_spear": "metal", "crown_bow": "flesh",
 	"garrison_husk": "metal", "garrison_archer": "husk", "faceless_shield": "metal", "gatebearer": "metal"}
 ## 제 소리를 아직 굽지 않은 종류 → 빌려 쓸 목소리
 const VOICE_AS := {}   # g1.3.463: 징발군 여섯도 제 목소리(tools/audio/r_levy.py)
@@ -100,6 +101,7 @@ const FOE_BODY := {"husk": "husk", "lunger": "husk", "miner": "husk", "crawler":
 	"beast": "beast", "hound": "beast", "chain_hound": "beast", "beast_alpha": "beast", "rift_beast": "beast",
 	"slaver": "armor", "warden": "armor", "garrison_husk": "armor", "faceless_shield": "armor", "gatebearer": "armor",
 	"levy_shield": "armor", "levy_chief": "armor", "levy_bow": "flesh", "levy_catch": "flesh", "levy_draw": "flesh", "levy_clerk": "flesh",
+	"crown_shield": "armor", "crown_spear": "armor", "crown_bow": "flesh",
 	"brute": "big", "gatekeeper": "big",
 	"shardling": "crystal", "rift_brute": "crystal", "crystal_predator": "crystal", "resonant": "crystal", "rift_mother": "crystal",
 	"colossus": "machine", "drone": "machine", "resonator": "machine", "carrion_crow": "fly"}
@@ -109,6 +111,7 @@ const FOE_MOVE := {"husk": "bone", "miner": "bone", "ash_husk": "bone", "ash_run
 	"slaver": "chain", "thrall": "chain", "chain_hound": "chain",
 	"warden": "armor", "garrison_husk": "armor", "faceless_shield": "armor", "gatebearer": "armor", "raider": "armor",
 	"levy_shield": "armor", "levy_chief": "armor", "levy_catch": "chain", "levy_draw": "robe", "levy_clerk": "robe",
+	"crown_shield": "armor", "crown_spear": "armor", "crown_bow": "robe",
 	"shardling": "crystal", "rift_brute": "crystal", "crystal_predator": "crystal", "resonant": "crystal", "rift_mother": "crystal",
 	"rift_beast": "crystal", "colossus": "machine", "resonator": "machine"}
 const PAW := {"beast": true, "rift_beast": true, "hound": true, "chain_hound": true, "beast_alpha": true}
@@ -126,7 +129,7 @@ const RUNE_CUT := 0.7
 ## 나는 적(발소리 대신 날갯짓·기관 소리)
 const FLY := {"carrion_crow": "enemy/fly_wings", "drone": "enemy/fly_hum"}
 ## 적 탄 모양(balance enemies.*.shot.look과 같게) → enemy/shot/<모양>_fire·_end
-const SHOT_LOOK := {"husk_priest": "orb", "xbow": "bolt", "levy_bow": "bolt", "garrison_archer": "bolt", "drone": "ray"}
+const SHOT_LOOK := {"husk_priest": "orb", "xbow": "bolt", "levy_bow": "bolt", "crown_bow": "bolt", "garrison_archer": "bolt", "drone": "ray"}
 ## 자폭 결(기계 / 결정)
 const BLAST := {"drone": "enemy/blast_machine", "resonator": "enemy/blast_machine", "colossus": "enemy/blast_machine"}
 ## 전리품 등급(0 보통 … 3 전설) → 떨어지는 소리
