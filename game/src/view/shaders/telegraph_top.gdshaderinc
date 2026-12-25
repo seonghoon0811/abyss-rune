@@ -45,7 +45,7 @@ void vertex() {
 	// 깊이만 카메라 쪽으로 조금 당김: 돋은 포장돌에 파묻히지 않으면서 자리는 어긋나지 않게
 	vec4 v = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
 	POSITION = PROJECTION_MATRIX * v;
-	vec4 near = PROJECTION_MATRIX * vec4(v.xyz * (1.0 - 0.16 / max(length(v.xyz), 0.5)), 1.0);
+	vec4 near = PROJECTION_MATRIX * vec4(v.xyz * (1.0 - 0.24 / max(length(v.xyz), 0.5)), 1.0);
 	POSITION.z = near.z / near.w * POSITION.w;
 }
 
