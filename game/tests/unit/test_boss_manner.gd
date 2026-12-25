@@ -4,7 +4,7 @@ extends TestCase
 
 const MAP := "dungeon_01_f2"
 const OWN := {"monastery_01": "lampkeeper", "dungeon_01": "gatekeeper", "dungeon_02": "morc", "dungeon_03": "colossus", "rift_01": "rift_mother", "rift_02": "crystal_predator",
-	"rift_03": "ember_eater", "spring_01": "root_mother", "cathedral_04": "cathedral_guardian", "fort_01": "fort_lord", "aqueduct_01": "aque_eater", "shrine_02": "shrine_priest", "glim_02": "lamp_eater", "foundry_01": "colossus_41", "cistern_01": "ice_lord", "tomb_01": "bargon"}   ## 전용 동작을 다 갖춘 보스
+	"rift_04": "swarm_mother", "rift_03": "ember_eater", "spring_01": "root_mother", "cathedral_04": "cathedral_guardian", "fort_01": "fort_lord", "aqueduct_01": "aque_eater", "shrine_02": "shrine_priest", "glim_02": "lamp_eater", "foundry_01": "colossus_41", "cistern_01": "ice_lord", "tomb_01": "bargon"}   ## 전용 동작을 다 갖춘 보스
 
 
 func _world() -> World:
@@ -917,3 +917,62 @@ func test_lamp_eater_is_lured_by_lit_lamps() -> void:
 	for k in int(float(c["show"]) * 30.0) + 5:
 		r._tick_bait(c, 1.0 / 30.0)
 	near(e.shell_k, 1.0, 0.001, "빛이 다 내려가면 제 몸으로 돌아온다")
+
+
+## 탐식 군체의 어미(g1.3.706): 봉인을 빨 때 몰아치면 뜯겨 늘어지고 빛을 떨군다. 놔두면 금이 자라 떼가 지나는 줄이 는다.
+func test_swarm_mother_is_torn_off_the_seal() -> void:
+	var w := World.new(default_data(), 7, "field_01")
+	w.spawn_enabled = false
+	w.auto_on = false
+	var p := w.player
+	p.place(Vector2(88, -72))
+	p.hp_max = 1e6
+	p.hp = 1e6
+	var bb := w.data.section("boss")
+	var e := w.add_enemy("swarm_mother", Vector2(88, -76))
+	e.apply_rank("boss", w.data.section("spawn"), "시험")
+	var bc: Dictionary = (bb["boss_cfg"] as Dictionary).duplicate()
+	bc["seq"] = bb["seqs"][e.kind]
+	bc["manner"] = bb["manners"][e.kind]
+	e.set_moves(bb["moves"], bb["kits_by_map"]["rift_04"], bc)
+	e.wake()
+	e.manner.rouse = 0.0
+	w.step(PlayerCmd.new())
+	w.step(PlayerCmd.new())
+	var r := w.rules
+	r.post_crew(e)
+	var c: Dictionary = r.cfg["seal"]
+	check(r.lure(e).is_empty(), "처음부터 매달리지는 않는다")
+	var rows := e._move_def("hv_rows")
+	eq((r.shape_move(e, rows)["strikes"] as Array).size(), 6, "떼는 세 줄씩 두 번 지난다")
+	# 놔두면: 끝까지 빨고 금이 하나 자란다
+	r._seal_cd = 0.0
+	r._tick_seal(c, 0.1)
+	eq(str(r.lure(e).get("id", "")), str(c["move"]), "때가 되면 차례를 제치고 봉인으로 간다")
+	e.state = Enemy.State.MOVE
+	e.move = e._move_def(str(c["move"]))
+	e.state_t = (float(c["grip"]) + 0.1) * e.tempo
+	r._tick_seal(c, 0.1)
+	check(r.lure(e).is_empty(), "한 번 매달리면 다시 부르지 않는다")
+	e.state_t = (float(c["grip"]) + float(c["stay"]) + 0.1) * e.tempo
+	r._tick_seal(c, 0.1)
+	eq(r.seal_lv, 1, "다 빨면 금이 하나 자란다")
+	eq((r.shape_move(e, rows)["strikes"] as Array).size(), 8, "금이 자란 만큼 줄이 는다")
+	# 몰아치면: 뜯겨 늘어지고 빛을 떨군다
+	e.state = Enemy.State.CHASE
+	r._seal_cd = 0.0
+	r._tick_seal(c, 0.1)
+	e.state = Enemy.State.MOVE
+	e.move = e._move_def(str(c["move"]))
+	e.state_t = (float(c["grip"]) + 0.1) * e.tempo
+	r._tick_seal(c, 0.1)
+	e.hp -= e.hp_max * (float(c["tear"]) + 0.01)
+	r._tick_seal(c, 0.1)
+	eq(e.daze_why, "torn", "뜯겨 늘어진다")
+	eq(r.seal_lv, 1, "금은 자라지 않는다")
+	check(r.drop != Vector2.INF, "빨던 빛을 떨군다")
+	eq(str(r.lure(e).get("id", "")), str(c["spit"]), "정신이 들면 삼킨 빛을 뿜는다")
+	p.light = 0.0
+	p.place(r.drop)
+	r._tick_seal(c, 0.1)
+	check(r.drop == Vector2.INF and p.light > 0.0, "밟으면 숨등에 빛이 담긴다")

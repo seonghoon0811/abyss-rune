@@ -908,57 +908,14 @@
   {
    "id": "m17_swarm",
    "type": "reward",
-   "reward": "named",
+   "reward": "boss",
    "at": [
     170.4,
     -198.7
    ],
    "name": "탐식 군체의 어미",
-   "faction": "rift",
    "need": "m17_ten&!m17_swarm",
-   "flag": "m17_swarm",
-   "mobs": [
-    [
-     "rift_brute",
-     "elite"
-    ],
-    [
-     "rift_brute",
-     "elite"
-    ],
-    [
-     "rift_beast",
-     "elite"
-    ],
-    [
-     "rift_beast",
-     "elite"
-    ],
-    [
-     "shardling",
-     ""
-    ],
-    [
-     "shardling",
-     ""
-    ],
-    [
-     "shardling",
-     ""
-    ],
-    [
-     "shardling",
-     ""
-    ],
-    [
-     "shardling",
-     ""
-    ],
-    [
-     "shardling",
-     ""
-    ]
-   ]
+   "flag": "m17_swarm"
   }
  ],
  "zones": [
