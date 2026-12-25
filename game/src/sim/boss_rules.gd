@@ -16,6 +16,9 @@ extends RefCounted
 ##    등 틀에 쌓여 「거둔 빛 쏟기」의 겹이 는다. 켜진 등(과 셋째 단계에 내려놓은 틀) 곁에서는 더 아프게 맞는다. 끈 등 곁에 서 있으면 다시 켜지고,
 ##    그러면 그는 순번이 어긋난 것을 못 견뎌 그 등부터 다시 끄러 돌아간다.
 ##  빚 받는 네드(ned): 부른 액수의 끝자리만큼 화살이 온다. 촛농 사제(wax): 촛농이 굳으면 밟아도 되고 적의 탄을 막는다.
+##  기단의 수호자(cathedral_guardian): 벽화의 차례(cfg.plinth) — 바닥은 여섯 칸이고 칸은 정해진 쪽으로 차례로 터진다. 막 터진 칸으로
+##    need번 잇달아 따라 들어가면(다음 칸이 터질 때 그 앞 칸에 서 있으면) 고리 하나가 어긋나 내려앉고 수호자가 무릎을 꿇는다.
+##    여러 칸 기술과 겹겹이 꺼지는 기술은 늘 싸움 자리의 한가운데(표식 plinth_arena, 없으면 제자리)를 축으로 한다.
 ##    세운 문짝 — 셋째 단계에서 문짝을 바닥에 세운다(판정 tag plant). 앞이 열리는 대신, 평생 지킨 문짝 쪽으로는 빗장을 휘두르지 않는다
 ##    (판정 away = "leaf"). 여태 칼을 막던 것이 이제 피할 자리가 된다.
 ## 지도에 표식이 없으면 그 부분은 조용히 쉰다(같은 보스를 다른 곳에 세워도 싸움은 된다).
@@ -52,6 +55,10 @@ var frame_at := Vector2.INF          ## 내려놓은 등 틀
 var _relight := 0.0
 var _relight_i := -1
 var _fix_n := 0
+var hub := Vector2.INF               ## 싸움 자리의 한가운데(기단의 수호자)
+var panel := -1                      ## 막 터진 칸(-1 = 차례가 돌고 있지 않다)
+var panel_n := 0                     ## 잇달아 따라 들어간 횟수
+var rings_down := 0                  ## 이 싸움에서 고리를 내려앉힌 횟수
 var _w: World
 var _said_phase := 1
 var _done := false
@@ -78,6 +85,10 @@ func load_map(w: World) -> void:
 		covers.append({"id": str(mk["id"]), "pos": MapDef.marker_pos(mk), "yaw": deg_to_rad(float(mk.get("yaw", 0.0))),
 			"l": float(mk.get("l", 3.2)), "w": float(mk.get("w", 0.9)), "hits": int(mk.get("hits", 2)), "left": 0, "up": false})
 	_find_lamps()
+	hub = Vector2.INF
+	for mk in w.map.markers_of("spot"):
+		if str(mk.get("id", "")) == "plinth_arena":
+			hub = MapDef.marker_pos(mk)
 	veins.clear()
 	for i in VEINS:
 		w.nav.set_gate("vein_%d" % i, _leaf_shape(Vector2.ZERO), false)
@@ -100,6 +111,9 @@ func _reset() -> void:
 	_jam_at = -1
 	_jam_n = 0
 	_reset_lamps()
+	panel = -1
+	panel_n = 0
+	rings_down = 0
 	_w.nav.set_gate("leaf", _leaf_shape(Vector2.ZERO), false)
 	if center != Vector2.INF:
 		_w.nav.set_gate("top_edge", _edge_shape(), false)
@@ -329,6 +343,71 @@ func _tick_rounds(c: Dictionary, dt: float) -> void:
 		boss._start_move(boss._move_def("lk_snuff"), _w)
 
 
+# ------------------------------------------------------------------ 벽화의 차례
+
+## 한가운데로 간다. 돌려줌 = 지금 시작할 기술(빈 사전 = 걸어가는 중).
+func go_hub(e: Enemy, m: Dictionary) -> Dictionary:
+	if not cfg.has("plinth"):
+		return m
+	if hub == Vector2.INF:
+		hub = e.home
+	if e.pos.distance_to(hub) < float(e.manner.cfg.get("open_at", 2.4)) + 1.0:
+		e.manner.post = Vector2.INF
+		return m
+	e.manner.post = hub
+	e.manner.open(m)
+	return {}
+
+
+## 그 자리가 몇째 칸인가(0번 = 지도의 +x에서 시계 쪽으로 한 칸).
+func panel_at(p: Vector2) -> int:
+	var n := int((cfg.get("plinth", {}) as Dictionary).get("n", 6))
+	return int(fposmod((p - hub).angle(), TAU) / TAU * n) % n
+
+
+## 칸 차례 하나를 지금 사람이 선 칸에서부터 편다: panels = {way: +1 시계 쪽 · -1 반대, t0, each, lead, dmg}.
+func _panels(e: Enemy, m: Dictionary) -> Dictionary:
+	var c: Dictionary = cfg["plinth"]
+	var n := int(c["n"])
+	var p: Dictionary = m["panels"]
+	var way := int(p["way"])
+	var step := 360.0 / n
+	var first := panel_at(_w.player.pos)
+	var out := m.duplicate(true)
+	var rows: Array = []
+	for i in n:
+		var k := posmod(first + way * i, n)
+		rows.append({"t": float(p["t0"]) + float(p["each"]) * i, "lead": float(p["lead"]), "shape": "cone", "length": float(c["r"]),
+			"angle": step, "deg": step * (k + 0.5), "hub": hub, "dmg": float(p["dmg"]), "fx": "ring", "tag": "panel:%d" % k})
+	out["strikes"] = rows
+	out["look_at"] = deg_to_rad(step * (first + 0.5) - step * way)   # 몸은 첫 칸을 칠 때 한 칸만큼 돌아 그 칸을 본다
+	panel = -1
+	panel_n = 0
+	_w.events.push(&"panel_start", {"id": e.id, "first": first, "way": way, "t0": float(p["t0"]) * e.tempo, "each": float(p["each"]) * e.tempo})
+	return out
+
+
+## 칸 하나가 터졌다. 그때 사람이 바로 앞에 터진 칸에 서 있으면 한 번 따라 들어간 것이다.
+func _panel_hit(e: Enemy, k: int) -> void:
+	var c: Dictionary = cfg["plinth"]
+	var pl := _w.player
+	if panel >= 0 and pl.alive and pl.pos.distance_to(hub) <= float(c["r"]) and panel_at(pl.pos) == panel:
+		panel_n += 1
+		if rings_down < int(c["max"]):
+			_w.events.push(&"panel_step", {"id": e.id, "n": panel_n, "need": int(c["need"]), "panel": panel, "pos": pl.pos})
+	else:
+		panel_n = 0
+	panel = k
+	if panel_n < int(c["need"]) or rings_down >= int(c["max"]):
+		return
+	rings_down += 1
+	panel = -1
+	panel_n = 0
+	_w._drop_enemy_pending(e.id)
+	e.daze("order", float(c["daze"]))
+	_w.events.push(&"ring_down", {"id": e.id, "n": rings_down, "time": float(c["daze"])})
+
+
 func crew_of() -> Array[Enemy]:
 	var out: Array[Enemy] = []
 	for o in _w.enemies:
@@ -496,7 +575,9 @@ func _tick_bell() -> void:
 
 ## 이 적의 대사는 규칙이 맡는다(집단 공통 대사를 겹쳐 하지 않게).
 func speaks_for(e: Enemy) -> bool:
-	return e.rank == "boss" and e == boss and cfg.has("say")
+	if e.rank != "boss":
+		return false
+	return ((_w.data.section("boss")["rules"] as Dictionary).get(e.kind, {}) as Dictionary).has("say")   # 알아챈 그 순간에는 아직 boss가 비어 있다
 
 
 func _say(when: String) -> void:
@@ -509,6 +590,14 @@ func _say(when: String) -> void:
 func shape_move(e: Enemy, m: Dictionary) -> Dictionary:
 	if str(m.get("volley", "")) != "":
 		return _volley(e, m)
+	if m.has("hub") and hub != Vector2.INF and cfg.has("plinth"):
+		if m.has("panels"):
+			return _panels(e, m)
+		var h := m.duplicate(true)
+		for st: Dictionary in h["strikes"]:
+			if st.has("hub"):
+				st["hub"] = hub
+		return h
 	if m.has("spill"):   # 거둔 빛만큼만 쏟는다(적어도 한 겹)
 		var c := m.duplicate(true)
 		var n := clampi(light, 1, (c["strikes"] as Array).size())
@@ -577,7 +666,9 @@ func _drop_cover(c: Dictionary) -> void:
 
 ## 판정이 떨어진 순간(World._resolve_order가 부름).
 func on_strike(e: Enemy, o: Dictionary) -> void:
-	if str(o.get("tag", "")) == "edge" and not fallen and center != Vector2.INF:
+	if str(o.get("tag", "")).begins_with("panel:") and e != null and e == boss and e.state == Enemy.State.MOVE:
+		_panel_hit(e, int(str(o["tag"]).get_slice(":", 1)))
+	elif str(o.get("tag", "")) == "edge" and not fallen and center != Vector2.INF:
 		_fall(e)
 	elif str(o.get("tag", "")) == "plant" and leaf == Vector2.INF:
 		_plant(e, o)

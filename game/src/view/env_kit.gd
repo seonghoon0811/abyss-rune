@@ -806,8 +806,8 @@ func scene(model: String) -> PackedScene:
 			first = false
 			for i in mi.mesh.get_surface_count():
 				var src := mi.mesh.surface_get_material(i)
-				if src != null and src.resource_name == "relay_glow" and CharacterModel.grooved(mi.mesh, i):   # 드랄의 문짝에 판 홈
-					mi.mesh.surface_set_material(i, CharacterModel.groove_mat("relay_glow"))
+				if src != null and (src.resource_name == "relay_glow" or src.resource_name.begins_with("foe_glow_")) and CharacterModel.grooved(mi.mesh, i):   # 드랄의 문짝·수호자의 고리에 판 홈
+					mi.mesh.surface_set_material(i, CharacterModel.groove_mat(src.resource_name))
 					continue
 				if src != null and MATS.has(src.resource_name):
 					var own := named(src.resource_name)  # 폐허 조각: 이름 → 게임 재질

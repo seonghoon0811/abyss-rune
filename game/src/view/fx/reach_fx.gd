@@ -99,6 +99,11 @@ func _body(what: String, size: float, col: Color) -> Node3D:
 		mi.mesh = _slab_mesh()
 		mi.scale = Vector3.ONE * size * 0.75
 		mi.position.y = -0.4 * size
+	elif what == "column":            # 하늘에서 끌려 내려온 기둥 토막(기단의 수호자)
+		var stone := (load("res://assets/env/rk_stone.glb") as PackedScene).instantiate() as Node3D
+		stone.scale = Vector3.ONE * size
+		n.add_child(stone)
+		mi.visible = false
 	elif what == "arrow":
 		var rod := CylinderMesh.new()
 		rod.top_radius = 0.028

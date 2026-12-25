@@ -8,6 +8,7 @@ const SPEED := {"wd_walk": 0.948, "wd_run": 2.375, "wo_walk": 0.893, "wo_run": 2
 	"mr_walk": 0.833, "mr_run": 2.134, "mr_back": 0.64, "mr_side_l": 0.574, "mr_side_r": 0.574,
 	"mf_walk": 1.25, "mf_back": 0.918, "mf_side_l": 0.822, "mf_side_r": 0.822,
 	"cl_walk": 0.708, "cl_run": 1.63, "cl_back": 0.585, "cl_side_l": 0.533, "cl_side_r": 0.533,
+	"rk_walk": 0.588, "rk_run": 1.388, "rk_back": 0.538, "rk_side_l": 0.483, "rk_side_r": 0.483,
 	"rm_walk": 0.896, "rm_run": 2.96, "rm_back": 0.789, "rm_side_l": 0.958, "rm_side_r": 0.958,
 	"cp_walk": 1.039, "cp_run": 2.947, "cp_back": 0.788, "cp_side_l": 0.741, "cp_side_r": 0.741,
 	"lk_walk": 0.694, "lk_run": 1.905, "lk_back": 0.556, "lk_side_l": 0.536, "lk_side_r": 0.536, "lf_walk": 1.222, "lf_back": 0.957, "lf_side_l": 0.884, "lf_side_r": 0.884,

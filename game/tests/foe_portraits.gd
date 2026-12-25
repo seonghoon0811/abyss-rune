@@ -106,6 +106,12 @@ func _run() -> void:
 		v.rotation.y = deg_to_rad(_YAW)
 		for i in 8:
 			await process_frame
+		if job[2] == "" and kind == "cathedral_guardian":   # 고리를 받치고 선 제 자세로
+			v.set_process(false)
+			v.model.play_from("rk_idle", 0.7, 0.01, 0.0)
+			for i in 4:
+				await process_frame
+			RingKeeperView.still(v)
 		for m: Node in v.find_children("*", "MeshInstance3D", true, false):   # 보스 발밑 룬 원판(납작한 판)은 숨김
 			var mi := m as MeshInstance3D
 			if mi.mesh != null and mi.get_aabb().size.y < 0.06 and maxf(mi.get_aabb().size.x, mi.get_aabb().size.z) > 0.8:

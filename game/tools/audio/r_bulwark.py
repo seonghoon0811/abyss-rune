@@ -16,6 +16,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # -I로 돌려도 옆 파일을 찾게
 from r_named import N  # noqa: E402
+from r_plinth import P  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SR = 48000
@@ -135,6 +136,7 @@ R = {
     "sn_drain": ("시엔 바닥에서 빨아들이기: 낮은 울림이 차오름 → 둘레가 조이고 한가운데가 터짐", [(.1, LD + "idle", .5, -2), (.3, "tell/rune_hold", .8, -5)], {"ring": [(0, "tell/rune_hold", .8, -2), (.02, "hit/blade_crystal", .5, -5)], "*": [(-.3, "tell/rune_hold", .6, 2), (0, HEAVY, .9, -4), (.03, "hit/blade_crystal", .7, -2), (.05, GROUND, .8, -3)]}),
 }
 
+R.update(P)   # 기단의 수호자(r_plinth.py)
 R.update(N)   # 들판 짐승과 이름 있는 적(r_named.py)
 
 
@@ -158,6 +160,9 @@ def main() -> None:
         if m is None:   # 아직 이 가지의 balance에 없는 기술(다른 가지가 새로 넣은 것) — BAL_JSON으로 그 가지 값을 주면 구움
             continue
         hits = {}
+        pn = m.get("panels")   # 칸 차례(기단의 수호자): 판정은 싸움 중에 펴지고 표에는 박자만 있다
+        for i in range(6 if pn else 0):
+            hits[round(float(pn["t0"]) + float(pn["each"]) * i, 2)] = "rune"
         for st in m["strikes"]:   # 같은 때에 여럿이면 하나로(첫 fx)
             hits.setdefault(round(float(st["t"]), 2), st.get("fx") or "")
         hits = sorted(hits.items())

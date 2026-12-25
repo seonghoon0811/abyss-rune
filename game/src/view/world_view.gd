@@ -51,6 +51,7 @@ var morc: MorcView                     ## 모르크 싸움의 물건(사슬 채�
 var keeper: KeeperView                 ## 오르엔 싸움의 물건(등불·등 틀·뜰의 등, g1.3.247)
 var predator: PredatorView             ## 결정 포식자 싸움의 물건(기둥과 껍질, g1.3.246)
 var rift: RiftView                     ## 균열의 어미 싸움의 물건(목소리와 검은 웅덩이, g1.3.245)
+var plinth: RingKeeperView             ## 기단의 수호자 싸움의 물건(고리 셋·바닥 여섯 칸, g1.3.661)
 var colossus: ColossusView             ## 거상 싸움의 물건(다음 할 일 판, g1.3.244)
 var gatekeeper: GatekeeperView         ## 묘역의 문지기 싸움의 물건(사슬·묘문·문, g1.3.241)
 var boss_fx: BossFx                    ## 보스 기술마다 다른 이펙트(g1.3.178: 뼈 창·넋 기둥·사슬·낙석·폭약·룬 빛줄기·촉수·결정)
@@ -715,6 +716,8 @@ func on_events(list: Array[Dictionary]) -> void:
 			morc.on_event(e)
 		if is_instance_valid(colossus):
 			colossus.on_event(e)
+		if is_instance_valid(plinth):
+			plinth.on_event(e)
 		if is_instance_valid(rift):
 			rift.on_event(e)
 		if is_instance_valid(predator):
@@ -1634,6 +1637,12 @@ func _render_enemies(alpha: float) -> void:
 				rift = RiftView.new()
 				add_child(rift)
 				rift.setup(v)
+			elif e.kind == "cathedral_guardian" and e.rank == "boss":
+				if is_instance_valid(plinth):
+					plinth.queue_free()
+				plinth = RingKeeperView.new()
+				add_child(plinth)
+				plinth.setup(v, world)
 			elif e.kind == "colossus" and e.rank == "boss":
 				if is_instance_valid(colossus):
 					colossus.queue_free()

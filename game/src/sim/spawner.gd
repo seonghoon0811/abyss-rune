@@ -14,6 +14,7 @@ const STEP := 4.0
 const BOSS_BY_MAP := {
 	"dungeon_01": [["gatekeeper", "boss"]],   # 망자를 막는 사람이라 곁에 망자가 없다(g1.3.241)
 	"dungeon_02": [["morc", "boss"], ["miner", ""], ["miner", ""], ["crawler", ""]],
+	"cathedral_04": [["cathedral_guardian", "boss"]],   # 고리 셋을 떠받친 고대 장치(g1.3.661)
 	"dungeon_03": [["colossus", "boss"]],   # 혼자 남아 일하는 기계(g1.3.244)
 	"monastery_01": [["lampkeeper", "boss"]],   # 형제들은 둘째 단계에 그가 부른다(g1.3.247)
 	"bulwark_top": [["gatebearer", "boss"]],

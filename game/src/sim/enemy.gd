@@ -1501,6 +1501,10 @@ func _start_move(m: Dictionary, w: World) -> void:
 		m = w.rules.go_snuff(self, m)
 		if m.is_empty():
 			return
+	if m.has("hub") and manner != null:
+		m = w.rules.go_hub(self, m)
+		if m.is_empty():
+			return
 	_face_move = {}
 	move = w.rules.shape_move(self, m)
 	_last_move = str(m["id"])
@@ -1678,6 +1682,9 @@ func _tick_move(dt: float, w: World) -> void:
 	if str(move.get("face", "")) == "post" and manner != null and manner.post != Vector2.INF:
 		prowling = true   # 지키는 것을 보고 하는 기술(문 두드리기): 사람을 보지 않는다
 		attack_dir = (manner.post - pos).normalized()
+	elif move.has("look_at"):   # 칸 차례(기단의 수호자): 사람이 아니라 첫 칸 쪽으로 몸을 맞춘다
+		prowling = true
+		attack_dir = Vector2.from_angle(rotate_toward(attack_dir.angle(), float(move["look_at"]), 5.0 * dt))
 	if not frozen and not _locked and not prowling and pl.alive:
 		var want := (pl.pos - pos).normalized()
 		attack_dir = Vector2.from_angle(rotate_toward(attack_dir.angle(), want.angle(), maxf(float(move.get("turn", 5.0)), _aim_rate if _sent == 0 else 0.0) * dt))
@@ -1889,6 +1896,10 @@ func _order(st: Dictionary, pl: Player, rng: Rng = null) -> Dictionary:
 		center = _leap_to
 	elif on == "prev":
 		center = _last_center
+	elif st.get("hub") is Vector2:   # 싸움 자리의 한가운데를 축으로(몸이 선 자리와 상관없이)
+		center = st["hub"]
+		if st.has("deg"):   # 땅에 정해진 쪽(몸이 보는 쪽과 상관없는 각)
+			dir = Vector2.from_angle(deg_to_rad(float(st["deg"])))
 	var sc := float(st.get("scatter", 0.0))
 	if sc > 0.0 and rng != null:
 		# 한 기술 안의 자리끼리 떨어뜨린다: 원과 원 사이로 걸어 나갈 틈이 늘 남게(g1.3.241, 겹친 원에 갇히던 것)

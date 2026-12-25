@@ -116,6 +116,7 @@ const NPC_BODIES := {
 	"foe_sentinel": preload("res://assets/characters/foe_sentinel.glb"),
 	"foe_seven": preload("res://assets/characters/foe_seven.glb"),
 	"foe_colossus": preload("res://assets/characters/foe_colossus.glb"),
+	"foe_ring_keeper": preload("res://assets/characters/foe_ring_keeper.glb"),   # 기단의 수호자(g1.3.661, tools/assets/ring_keeper.py)
 }
 const CHILD_SIZE := 0.67                 ## 아이 키 비율(어른 1.0 → 약 1.2m)
 const CHILD_BONES := {"head": 1.3, "hand_l": 1.12, "hand_r": 1.12, "foot_l": 1.1, "foot_r": 1.1}   ## 키에 견줘 큰 곳(여섯 등신)
@@ -141,7 +142,7 @@ const KIND_MOVES := {
 	"lamp_staff": {"idle": "l_idle", "walk": "l_walk", "run": "l_run"},
 }
 ## 살·천·쇠를 새로 빚은 사람 뼈대 보스(g1.3.474, tools/assets/giant_body.py): 색은 정점 색에 있다
-const GIANT_BODIES := ["foe_lampkeeper", "foe_gatekeeper", "foe_morc", "foe_colossus", "foe_gatebearer",
+const GIANT_BODIES := ["foe_lampkeeper", "foe_gatekeeper", "foe_morc", "foe_colossus", "foe_ring_keeper", "foe_gatebearer",
 	"raider_mh", "slaver_mh", "foe_xbow", "foe_priest", "foe_sentinel", "foe_seven",
 	"foe_garrison_husk", "foe_garrison_archer", "foe_faceless_shield", "foe_lamp_husk", "foe_berhan", "foe_sien"]
 const RIM_SHADER: Shader = preload("res://src/view/shaders/rim.gdshader")
@@ -502,7 +503,7 @@ func _tune_creature_mats() -> void:
 				mi.set_surface_override_material(i, _variant_fur(nm))
 			elif nm in ["beast_hide", "beast_tuft", "beast_chitin", "boss_skin"]:
 				mi.set_surface_override_material(i, hide_mat(nm))
-			elif nm in ["boss_cloth", "boss_iron", "boss_stone"]:
+			elif nm in ["boss_cloth", "boss_iron", "boss_stone", "boss_marble"]:
 				mi.set_surface_override_material(i, hide_mat(nm))
 			elif PART_MATS.has(nm):
 				mi.set_surface_override_material(i, _part_mat(nm))
@@ -528,6 +529,7 @@ const HIDE_LOOKS := {
 	"boss_skin": {"tone": 0.82, "nor": "hide", "depth": 0.3, "rough": 0.62, "spec": 0.15, "rim": 0.12, "keep": 0.70, "stain": 0.40},
 	"boss_cloth": {"tone": 0.86, "nor": "coat", "depth": 0.9, "rough": 0.94, "spec": 0.15, "rim": 0.08, "keep": 0.62, "stain": 0.60},
 	"boss_iron": {"tone": 0.85, "nor": "iron", "depth": 0.7, "rough": 0.46, "spec": 0.5, "rim": 0.0, "metal": 0.7, "keep": 0.60, "stain": 0.55, "rust": true},
+	"boss_marble": {"tone": 1.55, "nor": "rock", "depth": 0.7, "rough": 0.66, "spec": 0.4, "rim": 0.0, "keep": 0.45, "stain": 0.30, "cracks": 0.6},   # 볕을 못 본 흰 돌(기단의 수호자)
 	"boss_stone": {"tone": 1.00, "nor": "rock", "depth": 1.1, "rough": 0.82, "spec": 0.3, "rim": 0.0, "keep": 0.60, "stain": 0.50, "cracks": 1.0},   # 다듬은 고대 돌
 }
 const HIDE_NOR := {"coat": "res://assets/characters/textures/camp_coat_nor.jpg", "iron": "res://assets/characters/textures/hero_mh_iron_nor.jpg",
@@ -546,6 +548,10 @@ static func hide_mat(nm: String) -> ShaderMaterial:
 		if nm == "boss_stone":   # 바위 사진이 누렇고 어두워 그만큼 들어 올린다
 			tone = Vector4(k * 1.15, k * 1.4, k * 1.75, 1.0)
 			m.set_shader_parameter(&"albedo_tex", load("res://assets/textures/cliff_rock_diff.jpg"))
+		elif nm == "boss_marble":
+			tone = Vector4(k * 0.98, k, k * 1.06, 1.0)
+			m.set_shader_parameter(&"albedo_tex", load("res://assets/textures/lime_plaster_diff.jpg"))
+			m.set_shader_parameter(&"stain", Color(0.12, 0.13, 0.17))
 		m.set_shader_parameter(&"tone", tone)
 		var nor := str(d["nor"])
 		if nor != "":
@@ -745,6 +751,9 @@ const DRALL_SIGNAL := Color(1.0, 0.56, 0.22)
 const GROOVE_SHADER: Shader = preload("res://src/view/shaders/rune_groove.gdshader")
 const FLAME_SHADER: Shader = preload("res://src/view/shaders/lamp_flame.gdshader")
 static var _grooves: Dictionary = {}
+## 홈에서 타는 빛의 색(여기 없으면 드랄의 잿불빛). 여섯 = 왕국 여섯의 룬(기단의 수호자의 허리 판·고리·바닥 칸).
+const SIX := [Color(1.0, 0.62, 0.2), Color(0.34, 0.86, 0.5), Color(0.36, 0.66, 1.0), Color(0.66, 0.44, 1.0), Color(0.78, 0.92, 0.32), Color(0.26, 0.88, 0.84)]
+const PEARL := Color(0.92, 0.94, 1.0)
 
 
 ## 홈 속에서 타는 룬의 빛(g1.3.561). 둘째 UV에 면의 크기를 담아 구운 메시(tools/assets/stone_giant.py)에만 쓴다.
@@ -756,6 +765,10 @@ static func groove_mat(nm: String) -> ShaderMaterial:
 		if nm == "foe_glow_gold":   # 돌 거상: 드랄보다 누런 불
 			m.set_shader_parameter(&"hot", Color(1.0, 0.68, 0.26))
 			m.set_shader_parameter(&"warm", Color(0.60, 0.20, 0.04))
+		elif nm == "foe_glow_pearl" or nm.begins_with("foe_glow_six_"):
+			var c: Color = PEARL if nm == "foe_glow_pearl" else SIX[int(nm.trim_prefix("foe_glow_six_"))]
+			m.set_shader_parameter(&"hot", c)
+			m.set_shader_parameter(&"warm", c * c * 0.42)
 		_grooves[nm] = m
 	return _grooves[nm]
 
@@ -784,7 +797,7 @@ func _ghoul_glow(rags_tint := Color.WHITE) -> void:
 			var m := mi.mesh.surface_get_material(i) as StandardMaterial3D
 			if m == null:
 				continue
-			if m.resource_name in ["foe_glow_gold", "foe_glow_drall"] and grooved(mi.mesh, i):
+			if m.resource_name.begins_with("foe_glow_") and grooved(mi.mesh, i):
 				mi.mesh.surface_set_material(i, groove_mat(m.resource_name))
 				continue
 			if m.has_meta("tuned"):

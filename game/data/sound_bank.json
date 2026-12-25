@@ -1,7 +1,7 @@
 {
   "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
-  "count": 1301,
-  "files": 5054,
+  "count": 1320,
+  "files": 5106,
   "sounds": {
     "amb/bed/abbey": {
       "files": [
@@ -21969,6 +21969,305 @@
       "dist": 30,
       "cat": "enemy_act",
       "desc": "왕관 활잡이 공격"
+    },
+    "enemy/cathedral_guardian/vo_idle": {
+      "files": [
+        "res://assets/audio/enemy/cathedral_guardian/vo_idle/0.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/vo_idle/1.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/vo_idle/2.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/vo_idle/3.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -4,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "enemy_vox",
+      "desc": "기단의 수호자 — 고리가 한 번 도는 소리"
+    },
+    "enemy/cathedral_guardian/vo_spot": {
+      "files": [
+        "res://assets/audio/enemy/cathedral_guardian/vo_spot/0.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/vo_spot/1.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/vo_spot/2.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 2,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "enemy_vox",
+      "desc": "기단의 수호자 — 깨어남: 돌이 풀리고 고리가 돌기 시작"
+    },
+    "enemy/cathedral_guardian/vo_attack": {
+      "files": [
+        "res://assets/audio/enemy/cathedral_guardian/vo_attack/0.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/vo_attack/1.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/vo_attack/2.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/vo_attack/3.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 1,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "enemy_vox",
+      "desc": "기단의 수호자 — 힘을 쓸 때 고리가 빨리 감김"
+    },
+    "enemy/cathedral_guardian/vo_hurt": {
+      "files": [
+        "res://assets/audio/enemy/cathedral_guardian/vo_hurt/0.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/vo_hurt/1.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/vo_hurt/2.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/vo_hurt/3.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/vo_hurt/4.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "enemy_vox",
+      "desc": "기단의 수호자 — 고리가 덜컥 걸림"
+    },
+    "enemy/cathedral_guardian/vo_death": {
+      "files": [
+        "res://assets/audio/enemy/cathedral_guardian/vo_death/0.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/vo_death/1.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 2,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "enemy_vox",
+      "desc": "기단의 수호자 — 고리 셋을 하나씩 내려놓고 멎음"
+    },
+    "enemy/cathedral_guardian/attack": {
+      "files": [
+        "res://assets/audio/enemy/cathedral_guardian/attack/0.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/attack/1.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/attack/2.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/attack/3.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0.0,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_act",
+      "desc": "기단의 수호자 — 돌몸으로 내리찍음"
+    },
+    "enemy/cathedral_guardian/step": {
+      "files": [
+        "res://assets/audio/enemy/cathedral_guardian/step/0.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/step/1.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/step/2.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/step/3.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/step/4.ogg",
+        "res://assets/audio/enemy/cathedral_guardian/step/5.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 2,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 30,
+      "cat": "foot",
+      "desc": "기단의 수호자 — 기둥 받침이 바닥을 짚음"
+    },
+    "boss/move_plinth_press": {
+      "files": [
+        "res://assets/audio/boss/move_plinth_press/0.ogg",
+        "res://assets/audio/boss/move_plinth_press/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "기단의 수호자 고리 찍기: 고리를 들어 올리는 끌림 → 고리가 바닥에 둘러 찍힘 → 온몸으로 누름"
+    },
+    "boss/move_plinth_wheel": {
+      "files": [
+        "res://assets/audio/boss/move_plinth_wheel/0.ogg",
+        "res://assets/audio/boss/move_plinth_wheel/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "기단의 수호자 고리 굴리기: 뒤로 뺐다 굴림 → 돌바퀴가 멀어졌다 되돌아와 손에 걸림"
+    },
+    "boss/move_plinth_wheels": {
+      "files": [
+        "res://assets/audio/boss/move_plinth_wheels/0.ogg",
+        "res://assets/audio/boss/move_plinth_wheels/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "기단의 수호자 세 고리 굴리기: 하나씩 세 번 굴려 보냄"
+    },
+    "boss/move_plinth_topple": {
+      "files": [
+        "res://assets/audio/boss/move_plinth_topple/0.ogg",
+        "res://assets/audio/boss/move_plinth_topple/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "기단의 수호자 기둥 쓰러뜨리기: 돌기둥이 기우는 소리 → 통째로 넘어감 → 일어서며 구름"
+    },
+    "boss/move_plinth_drag": {
+      "files": [
+        "res://assets/audio/boss/move_plinth_drag/0.ogg",
+        "res://assets/audio/boss/move_plinth_drag/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "기단의 수호자 기단석 세우기: 멍에가 바닥을 길게 긁고 돌이 차례로 솟음"
+    },
+    "boss/move_plinth_order": {
+      "files": [
+        "res://assets/audio/boss/move_plinth_order/0.ogg",
+        "res://assets/audio/boss/move_plinth_order/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "기단의 수호자 여섯 칸의 차례: 고리가 한 칸 걸릴 때마다 바닥 한 칸이 터짐"
+    },
+    "boss/move_plinth_turn": {
+      "files": [
+        "res://assets/audio/boss/move_plinth_turn/0.ogg",
+        "res://assets/audio/boss/move_plinth_turn/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "기단의 수호자 고리 뒤집기: 돌던 고리를 붙들어 멈춤 → 버티는 떨림 → 거꾸로 꺾임"
+    },
+    "boss/move_plinth_reverse": {
+      "files": [
+        "res://assets/audio/boss/move_plinth_reverse/0.ogg",
+        "res://assets/audio/boss/move_plinth_reverse/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "기단의 수호자 거꾸로 도는 차례: 한 음 낮은 고리 소리로 칸이 반대로 터짐"
+    },
+    "boss/move_plinth_draw": {
+      "files": [
+        "res://assets/audio/boss/move_plinth_draw/0.ogg",
+        "res://assets/audio/boss/move_plinth_draw/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "기단의 수호자 바닥의 빛 거두기: 당길 때마다 음이 한 층씩 내려가며 꺼짐"
+    },
+    "boss/move_plinth_fall": {
+      "files": [
+        "res://assets/audio/boss/move_plinth_fall/0.ogg",
+        "res://assets/audio/boss/move_plinth_fall/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "기단의 수호자 끌려 내려온 돌: 고리를 낚아챔 → 위에서 돌이 우는 소리 → 기둥 토막이 박힘"
+    },
+    "boss/move_plinth_three": {
+      "files": [
+        "res://assets/audio/boss/move_plinth_three/0.ogg",
+        "res://assets/audio/boss/move_plinth_three/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "기단의 수호자 고리 세 겹: 가운데, 안팎, 다시 가운데 고리를 밟음"
+    },
+    "boss/move_plinth_loose": {
+      "files": [
+        "res://assets/audio/boss/move_plinth_loose/0.ogg",
+        "res://assets/audio/boss/move_plinth_loose/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "기단의 수호자 받침을 놓다: 고리 하나가 어긋나 덜컹대다 바닥에 떨어짐"
     }
   }
 }

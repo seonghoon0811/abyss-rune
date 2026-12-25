@@ -91,7 +91,7 @@ def rows(b, dodge):
                    len(st), "" if lead is None else f"{lead:.2f}", hit(key, kind, i), i]
 
     by_map = {"gatekeeper": "dungeon_01", "morc": "dungeon_02", "colossus": "dungeon_03", "rift_mother": "rift_01", "crystal_predator": "rift_02", "lampkeeper": "monastery_01",
-              "gatebearer": "bastion_01"}
+              "gatebearer": "bastion_01", "cathedral_guardian": "cathedral_04"}
     for k, e in en.items():
         if k.startswith("_") or k == "dummy":
             continue
