@@ -52,6 +52,10 @@ HIT = {
     "mt_mold": [1.1], "mt_pool": [1.0, 1.3, 1.6, 1.9], "mt_wall": [1.0, 1.9], "mt_yoke": [0.95, 1.65],
     "mi_tally": [0.9, 1.4, 1.8, 2.1, 2.35, 3.0], "mi_fan": [1.0, 1.6], "mi_back": [1.25], "yr_net": [1.0, 1.35, 1.7], "yr_pull": [1.0], "yr_knot": [1.0, 1.6], "yr_burn": [0.9, 1.2, 1.5, 2.2],
     "kz_pounce": [1.3], "kz_onto": [1.3, 1.8], "kz_rake": [0.8, 1.1, 1.55], "ed_glass": [1.1, 1.4], "ed_stumble": [1.0, 1.75, 2.5],
+    # 보루 사람들 둘째 묶음(tools/anim/own_clips_h.gd)
+    "li_count": [1.0, 1.5, 2.0, 3.0], "li_nock": [1.1, 1.5], "li_gap": [1.35], "ho_pair": [1.1, 1.55], "ho_heel": [1.2, 1.75], "ho_dogs": [1.4],
+    "nx_step": [1.3, 1.95, 2.6], "nx_pin": [1.0, 1.4, 1.8], "nx_long": [1.9], "nu_fold": [1.05, 1.8], "nu_sweep": [1.1], "nu_call": [1.2],
+    "se_front": [1.0, 1.6], "se_salute": [1.7], "nz_spring": [1.2, 2.0], "nz_crank": [1.2, 2.0], "nz_drop": [1.15, 1.9],
     # 외성 보루 사람들의 새 공격(tools/anim/own_clips_d.gd)
     "nw_spill": [1.1], "nh_push": [1.2, 2.0], "nt_ember": [1.1], "nr_scale": [1.15, 2.05], "nb_cart": [1.35, 2.2], "nd_hunch": [2.1], "nk_butt": [1.05, 1.9], "ng_spit": [1.15], "nf_shelf": [1.4, 2.4],
     "ne_turn": [1.6], "nu_unfold": [1.2, 2.0, 2.9], "nz_hand": [1.1, 1.4, 1.7, 2.0, 2.3], "nz_gear": [1.2, 1.9, 2.8], "nz_dial": [1.4, 2.15, 2.8, 3.35], "nl_pull": [1.1, 1.45, 1.8, 2.15],
@@ -216,8 +220,8 @@ MOVES = {
     "fuse_odd": own(odd_fuse="qu_fuse", odd_pocket="qu_pocket", odd_wall="qu_wall", odd_ram="qu_ram"),
     "twice_dead": own(twice_ghost="qd_ghost", twice_slam="qd_slam", twice_split="qd_split", twice_rise="qd_rise"),
     "survey_chief": own(rope_ward="qs_rope", surv_turn="qs_turn", surv_line="qs_line", surv_call="qs_call", bells_six="qs_bells", surv_lamp="qs_lamp"),
-    "bw_seon": own(seon_turn="ne_turn", seon_parade="se_parade"), "bw_lian": own(lian_pull="nl_pull"), "bw_oth": own(oth_whistle="ho_whistle"), "bw_order": own(order_unfold="nu_unfold"),
-    "bw_wind": own(wind_hand="nz_hand", wind_gear="nz_gear", wind_dial="nz_dial"), "lv_sien": own(sn_cans="sx_cans"), "lv_berhan": own(bh_scabbard="bk_scab"), "xbow_ned": own(ned_interest="xn_twice"),
+    "bw_seon": own(seon_front="se_front", bw_salute="se_salute", seon_turn="ne_turn", seon_parade="se_parade"), "bw_lian": own(bw_count="li_count", bw_nock="li_nock", lian_gap="li_gap", lian_pull="nl_pull"), "bw_oth": own(bw_pair="ho_pair", oth_heel="ho_heel", bw_dogs="ho_dogs", oth_whistle="ho_whistle"), "bw_order": own(capt_sweep="nu_sweep", order_fold="nu_fold", bw_call_up="nu_call", order_unfold="nu_unfold"),
+    "bw_wind": own(wind_drop="nz_drop", bw_crank="nz_crank", bw_spring="nz_spring", wind_hand="nz_hand", wind_gear="nz_gear", wind_dial="nz_dial"), "lv_sien": own(sn_cans="sx_cans"), "lv_berhan": own(bh_scabbard="bk_scab"), "xbow_ned": own(ned_step="nx_step", ned_pin="nx_pin", ned_long="nx_long", ned_interest="xn_twice"),
     "link_eater": own(link_ball="qk_ball", link_roll="qk_roll", link_burst="qk_burst", link_noose="qk_noose"),
     "chain_gas": own(gas_leash="qg_leash", gas_three="qg_three", gas_slam="qg_slam", gas_hounds="qg_loose"),
     "glim_pack": own(pack_throw="pk_throw", pack_lamp="pk_lamp", pack_stagger="pk_stagger", pack_spill="pk_spill"),
@@ -307,8 +311,8 @@ def main():
         foes[foe]["manner"] = manner(foe)
         if foe in OWN_GAIT:
             foes[foe]["gaits"] = [MANNER[foe][0][0]]
-        if foe in MOVES:
-            foes[foe]["anims"] = {m: fit(s) for m, s in MOVES[foe].items()}
+    for foe, own_moves in MOVES.items():   # 몸가짐을 다른 데서 받는 이(보루 사람들)도 제 동작으로 친다. MANNER 안에 두었더니 그 다섯은 말없이 빠져 있었다(g1.3.808)
+        foes[foe]["anims"] = {m: fit(s) for m, s in own_moves.items()}
     dazed = set(re.findall(r'"(lf_\w+)"', Path(__file__).with_name("last_clips.gd").read_text()))   # 저마다의 멍해짐(g1.3.785)
     hurt = 0
     for foe, f in foes.items():

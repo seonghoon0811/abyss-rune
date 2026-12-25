@@ -45,7 +45,7 @@ ORDER = {
     "bw_order": (["capt_sweep", "order_fold", "capt_sweep order_fold", "bw_call_up"], ["order_fold", "order_unfold capt_sweep", "capt_sweep", "bw_call_up order_unfold"], "order_unfold"),
     "bw_harok": (["harok_turn", "harok_butt", "harok_press bw_roll", "bw_roll harok_butt", "harok_all"], ["bw_roll harok_turn", "harok_press harok_butt", "harok_turn", "harok_butt harok_all", "bw_last_bell"], "bw_last_bell"),
     "bw_gnaw": (["gnaw_spade", "gnaw_spit gnaw_spade", "gnaw_cave", "bw_dig_out gnaw_spade"], ["gnaw_spit gnaw_spade", "gnaw_cave gnaw_spade", "gnaw_spade gnaw_cave", "bw_dig_out"], "bw_dig_out"),
-    "bw_wind": (["smash_s", "bw_crank", "wind_hand", "bw_spring wind_gear", "wind_hand bw_crank"], ["wind_hand", "wind_gear smash_s", "bw_crank", "bw_spring wind_hand", "wind_dial"], "wind_dial"),
+    "bw_wind": (["wind_drop", "bw_crank", "wind_hand", "bw_spring wind_gear", "wind_hand bw_crank"], ["wind_hand", "wind_gear wind_drop", "bw_crank", "bw_spring wind_hand", "wind_dial"], "wind_dial"),
     # 징발군
     "lv_berhan": (["bh_drill", "bh_step bh_scabbard", "bh_volley", "bh_scabbard bh_drill", "bh_horn"], ["bh_scabbard", "bh_step bh_drill", "bh_volley", "bh_drill bh_horn", "bh_ranks"], "bh_ranks"),
     "lv_sien": (["sn_needle", "sn_glass sn_needle", "sn_cans sn_needle", "sn_drain"], ["sn_glass sn_cans", "sn_needle", "sn_cans sn_glass", "sn_drain"], "sn_drain"),
