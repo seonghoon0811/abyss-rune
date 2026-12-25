@@ -525,6 +525,38 @@ def lw_m_feed():
     p.save("lw_m_feed")
 
 
+# ================================================================ 잠긴 수로(원래 통 폭 0.75m)
+def lw_w_yoke():
+    """물지게: 바가지 달린 항아리 둘과 어깨에 메던 막대."""
+    p = Piece()
+    for x in (-.3, .3):
+        p.tube([(x, .05, 0), (x, .05, .14), (x, .05, .3), (x, .05, .4)], .2, "urn_clay", n=9, taper=.6), p.tube([(x, .05, .4), (x, .05, .402)], .1, DARK, n=8)
+    p.tube([(-.62, -.22, .04), (0, -.26, .07), (.62, -.2, .04)], .03, WOOD, n=5)
+    p.save("lw_w_yoke")
+
+
+def lw_w_net():
+    """건져 둔 그물: 막힌 흐름목에서 걷어 낸 그물에 버섯 뿌리와 천 조각이 엉켰다."""
+    p, g = Piece(), random.Random(102)
+    heap(p, (0, 0, 0), .5, .4, .2, "leaf_dull", 3, 0, 12, 3)
+    for k in range(9):
+        a = TAU * k / 9
+        p.tube([(math.cos(a) * .52, math.sin(a) * .42, .01), (math.cos(a + .5) * .28, math.sin(a + .5) * .22, .2), (math.cos(a + 1.1) * .1, math.sin(a + 1.1) * .08, .26)], .014, ROPE, n=3)
+    for k in range(4):
+        p.tube([(g.uniform(-.3, .3), g.uniform(-.25, .25), .12), (g.uniform(-.5, .5), g.uniform(-.4, .4), .28)], .022, "bark_dry", n=4)
+    p.save("lw_w_net")
+
+
+def lw_w_valve():
+    """떼어 낸 물마개: 손잡이 바퀴가 달린 마개 하나가 모로 누웠다."""
+    p = Piece()
+    p.tube([(-.35, 0, .24), (.05, 0, .24)], .24, ALLOY, n=10), p.tube([(-.38, 0, .24), (-.35, 0, .24)], .3, RUST, n=10), p.tube([(.05, 0, .24), (.42, 0, .26)], .045, IRON, n=6)
+    p.tube([(.42, math.cos(TAU * k / 10) * .24, .26 + math.sin(TAU * k / 10) * .24) for k in range(11)], .03, RUST, n=4)
+    for a in (0, TAU / 3, TAU / 1.5):
+        p.tube([(.42, 0, .26), (.42, math.cos(a) * .24, .26 + math.sin(a) * .24)], .02, RUST, n=4)
+    p.save("lw_w_valve")
+
+
 ALL = {k: v for k, v in list(globals().items()) if k.startswith("lw_") and callable(v)}
 if __name__ == "__main__":
     for n in (sys.argv[1:] or ALL):

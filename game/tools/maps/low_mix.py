@@ -24,6 +24,7 @@ I = dict(o='cg_low', d='lw_i_drift', b='lw_i_burst', f='lw_i_floe', c='lw_m_cabl
 E = dict(o='ec_husks', g='lw_e_gnaw', c='lw_e_comb', l='lw_e_legs', s='lw_e_silt')
 B = dict(o='crate', w='lw_b_wickbox', d='lw_b_drum', s='lw_b_shields')
 A = dict(o='crate', s='lw_a_stool', d='lw_a_dishes', b='lw_a_bricks')
+W = dict(o='barrel', y='lw_w_yoke', n='lw_w_net', v='lw_w_valve')
 T = dict(o='tb_coffin', c='lw_t_cracked', s='lw_t_shroud', t='lw_t_tools')
 
 # 지도 앞머리 → [(바꿀 모델들, 갈래, 기본 섞기, 구역마다 섞기)]
@@ -43,6 +44,7 @@ PLAN = {
     'cistern_01': [(('cg_low',), I, 'dfobcf', {})],
     'rift_04': [(('ec_husks',), E, 'gcols', {})],
     'fort_01': [(('crate',), B, 'owods', {})],
+    'aqueduct_01': [(('barrel',), W, 'yonv', {})],
     'rift_03': [(('crate',), A, 'bosdb', {})],
     'tomb_01': [(('tb_coffin',), T, 'ocsots', {})],
 }
@@ -60,7 +62,7 @@ def put(m):
     n = 0
     for olds, kinds, base, own in plan:
         frost = kinds is M and any(z == 'j_cold' for z, _ in zones)
-        mine = set(olds) | {v for v in kinds.values() if v != 'crate' or 'crate' in olds} | (set(I.values()) if frost else set())
+        mine = set(olds) | {v for v in kinds.values() if v not in ('crate', 'barrel') or v in olds} | (set(I.values()) if frost else set())
         turn = collections.Counter()
         # 앞에서부터 차례로 돌리면 줄이 보이므로 자리(x+y)로 줄 세운 뒤 구역마다 섞기의 차례를 따라간다
         for p in sorted((p for p in m['props'] if p['m'] in mine and not any(k in p for k in ('group', 'after', 'until', 'fire', 'y'))), key=lambda p: (round(p['at'][0] / 9), p['at'][1], p['at'][0])):
@@ -75,6 +77,8 @@ def put(m):
                 continue
             if 'crate' in olds:
                 p['w'] = .9 if k == 'crate' else next(w for a, w in WIDTH.items() if k.startswith(a))
+            if 'barrel' in olds:
+                p['w'] = {'barrel': .75, 'lw_w_yoke': 1.25, 'lw_w_net': 1.1, 'lw_w_valve': .85}[k]
             p['m'] = k
             n += 1
     print('  낮은 조각 %s: %d개를 구역에 맞춰 섞음' % (m['id'], n))

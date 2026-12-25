@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from cog_kit import BRASS, ring  # noqa: E402
 from field_kit import CLOTH, IRON, PALE, Piece, ROPE, STRAW, Vector, WOOD, heap, loop, pole, stone  # noqa: E402
 from glim_kit import SHROOM, chain  # noqa: E402
-from keep_kit import WATER, lamp  # noqa: E402
+from keep_kit import lamp  # noqa: E402
 from own_abbey import ASH, CLAY, LINEN, WAX, jar  # noqa: E402
 from own_bulwark import ALLOY, DARK, PLATE, RUST, cloak, helmet, wheel  # noqa: E402
 
@@ -127,7 +127,6 @@ def ok_stilts():
         pole(p, (x, -.35, 0), (x + .04, .24, 2.15 - .1 * (k % 2)), .04, seed=10 + k), p.box((x + .02, -.28, .62), (.14, .32, .07), WOOD, (.27, 0, 0), .01)
         p.tube([(x + .02, -.3, .66), (x + .1, -.42, .76), (x - .05, -.42, .76), (x + .02, -.3, .66)], .018, "hide", n=4)
     pole(p, (.9, -1.0, .06), (2.4, -.6, .08), .04, seed=20), p.box((1.55, -.83, .12), (.32, .14, .07), WOOD, (0, 0, .26), .01)
-    bed(p, 1.5, -.8, 1.1, .5, WATER, .05)
     p.save("ok_stilts")
 
 
@@ -197,7 +196,6 @@ def ok_bentpipe():
     p.tube([(-.05, -.7, 1.25), (-.05, -.66, 1.25)], .27, DARK, n=12)
     for x in (-1.5, 1.5):
         p.box((x, .1, .28), (.3, 1.0, .56), ROCK, (0, 0, 0), .04)
-    bed(p, -.05, -1.1, .9, .5, WATER, .05)
     p.save("ok_bentpipe")
 
 
