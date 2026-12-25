@@ -46,7 +46,7 @@ const MATTER := {
 
 ## 기술 연출 이름(balance boss.moves.*.strikes[].fx) → 재질. 모르는 이름은 땅.
 const BY_FX := {
-	"slam": "earth", "crack": "earth", "chainlash": "gouge", "chainsweep": "sweep", "ring": "earth", "erupt": "earth", "roar": "earth", "swipe": "sweep", "rush": "gouge", "bite": "gouge",
+	"slam": "earth", "crack": "earth", "chainlash": "gouge", "chainsweep": "sweep", "ring": "earth", "erupt": "earth", "roar": "earth", "swipe": "sweep", "rush": "gouge", "thrust": "gouge", "bite": "gouge",
 	"bone": "bone", "soul": "soul", "bell": "soul", "grave": "soul",
 	"chain": "iron", "cart": "iron", "rock": "shadow", "blast": "char",
 	"rune_beam": "rune", "rune_cross": "rune", "rune_burst": "rune", "rune_ring": "rune",
