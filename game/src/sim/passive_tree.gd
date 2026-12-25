@@ -5,9 +5,9 @@ extends RefCounted
 ## 여기 있는 것:
 ##  - 피해 자리(dmg_k): 힘 길 1점마다 +0.5% + 피해를 올리는 큰 칸을 한데 더한 뒤 한 번 곱함(무기 숙련과 같은 자리, 장비 룬 줄과는 곱).
 ##  - 터지는 적 · 큰 폭발 · 연쇄 폭발(힘 4·18·40 가): 쓰러진 적이 제 최대 생명의 몫으로 둘레를 친다. 단 = 고른 터짐 칸의 수.
-##  - 몰아 베기(힘 9 가), 휩쓰는 기세(힘 28 가).
+##  - 몰아 베기(힘 9 가), 휩쓰는 기세(힘 28 가: 적을 쫓는 회오리), 물결(휩쓸기 첫 단·셋째 단: 스킬을 쓸 때 밀려 나감).
 ##  - 더 튀는 자동 룬(지능 4 가: 자동 룬 피해 + · 맞은 적 둘레 둘에게 같은 세기) · 물드는 자동 룬(지능 18 가: 기술을 쓴 뒤 몇 초 동안
-##    자동 룬이 그 기술의 색으로 터짐). 번갈아 쓰기(9 가)·빠른 맺음(28 가)·세 번째는 두 번(40 가)은 Player·World가 기술을 쓸 때.
+##    자동 룬이 그 기술의 색으로 터짐). 빠른 맺음(28 가)·세 번째는 두 번(40 가)은 Player·World가 기술을 쓸 때.
 ## 큰 칸이 만든 피해(node_src가 빈 칸이 아님)는 다른 큰 칸을 켜지 않는다. 연쇄 폭발 하나만 예외(시트 no_chain).
 
 var w: World
@@ -48,10 +48,13 @@ var _dash_from := Vector2.ZERO
 var _storm_ready := 0.0
 var _shock_big := false            ## 그 쓰기가 땅울림 몫(룬빛 cost 넘음)
 var _shock_zoned := false           ## 그 쓰기가 장판(불·덫·문자)을 남김 — 오래 남는 빛의 끝자리 몫은 안 남긴 기술만
-var _spent_seen := 0.0              ## 다 쏟아붓기(지능 40 나): 마지막으로 본 Player.rune_spent · 최근 5초 쓴 룬빛 (시각, 양)
-var _spent_log: Array[Vector2] = []
-var _rune_prev := 0.0
-var _empty_ready := 0.0
+var _spent_seen := 0.0              ## 룬빛 3단: 마지막으로 본 Player.rune_spent
+var spill := 0.0                    ## 룬빛 3단: 다음 폭발까지 모은 룬빛
+var _waves: Array[Dictionary] = []  ## 밀려 나가는 물결 {from, dir, at 앞이 간 거리, nd 값, hit 맞은 적}
+var waves := 0                      ## 내보낸 물결 수(시험·봇)
+var gales: Array[Dictionary] = []   ## 휩쓰는 기세의 회오리 {id, pos, v, left, tick, nd} — 화면이 pos를 따라 그림
+var _gale_n := 0
+var _gale_ready := 0.0
 var _ccd: Array[Vector2] = []       ## 날 선 손(민첩 18 나): 최근 1초의 (시각, 줄인 초)
 
 
@@ -118,7 +121,7 @@ func crowd_n(e: Enemy) -> int:
 func on_kill(e: Enemy) -> void:
 	var g := _g()
 	var chain := g.tree_on("str.burst3")
-	_spree(g)   # 처치는 누가 했든 셈(12-23 기획서 스레드: 터짐 처치도 기세에 — 싸워서 낫기·이어 달리기도 같게, 시트 03 패시브_규칙 no_chain)
+	_spree(g, e.pos)   # 처치는 누가 했든 셈(12-23 기획서 스레드: 터짐 처치도 기세에 — 싸워서 낫기·이어 달리기도 같게, 시트 03 패시브_규칙 no_chain)
 	var fe := g.tree_node("vit.feast")
 	if not fe.is_empty():   # 싸워서 낫기: n마리마다 최대 생명의 heal(터짐 처치·보스가 부른 적도 셈)
 		_feast_n += 1
@@ -182,9 +185,7 @@ func reset() -> void:
 	_storm_ready = 0.0
 	_ccd.clear()
 	_spent_seen = w.player.rune_spent
-	_spent_log.clear()
-	_rune_prev = w.player.rune
-	_empty_ready = 0.0
+	spill = 0.0
 	_hit_seen = w.player.hit_taken_n
 	_cheat_seen = w.player.cheat_n
 	_color_at.clear()
@@ -194,6 +195,9 @@ func reset() -> void:
 	_kills_at.clear()
 	_crowd.clear()
 	w.player.spree_t = 0.0
+	_waves.clear()
+	gales.clear()
+	_gale_ready = 0.0
 
 
 func tick(dt: float) -> void:
@@ -207,6 +211,9 @@ func tick(dt: float) -> void:
 		if p.act == Player.Act.SKILL:
 			skill_t = w.time
 			skill_key = p.skill_key
+			wave(p.skill_dir)   # 밀려가는 물결(휩쓸기)
+	_tick_waves(dt)
+	_tick_gales(dt)
 	if p.spree_t > 0.0:
 		p.spree_t = maxf(p.spree_t - dt, 0.0)
 	if _q.is_empty():
@@ -271,7 +278,7 @@ func _explode(it: Dictionary) -> void:
 
 # ------------------------------------------------------------------ 휩쓰는 기세(힘 28 가)
 
-func _spree(g: Growth) -> void:
+func _spree(g: Growth, at: Vector2) -> void:
 	var nd := g.tree_node("str.spree")
 	if nd.is_empty():
 		return
@@ -282,9 +289,99 @@ func _spree(g: Growth) -> void:
 	if _kills_at.size() >= int(nd.get("n", 10)):
 		if w.player.spree_t <= 0.0:
 			w.events.push(&"tree_spree", {"pos": w.player.pos, "t": float(nd.get("t", 3.0))})
+		_gale(nd, at)
 		w.player.spree_t = float(nd.get("t", 3.0))   # 켜진 동안 또 채우면 시간만 다시
 		w.player.spree_k = float(nd.get("speed", 0.2))
-		w.player.spree_cd = float(nd.get("cd", 0.0))
+
+
+## 마지막으로 쓰러진 적의 자리에서 회오리가 일어나 가까운 적을 찾아다니며 벤다(평타 바탕 mul배, 치명 없음). 한꺼번에 gales개까지, gale_gap초에 하나.
+func _gale(nd: Dictionary, at: Vector2) -> void:
+	if not nd.has("gales") or w.time < _gale_ready or gales.size() >= int(nd["gales"]):
+		return
+	_gale_ready = w.time + float(nd["gale_gap"])
+	_gale_n += 1
+	gales.append({"id": _gale_n, "pos": at, "v": Vector2.ZERO, "left": float(nd["gale_t"]), "tick": 0.0, "nd": nd})
+	w.events.push(&"tree_gale", {"id": _gale_n, "pos": at, "r": float(nd["r"]), "t": float(nd["gale_t"])})
+
+
+func _tick_gales(dt: float) -> void:
+	var keep: Array[Dictionary] = []
+	for gl: Dictionary in gales:
+		gl["left"] = float(gl["left"]) - dt
+		if float(gl["left"]) <= 0.0:
+			w.events.push(&"tree_gale_end", {"id": gl["id"], "pos": gl["pos"]})
+			continue
+		keep.append(gl)
+		var nd: Dictionary = gl["nd"]
+		var at: Vector2 = gl["pos"]
+		var e := w.near_enemy(at, float(nd["seek"]), {})
+		var want := Vector2.ZERO
+		if e != null and e.pos.distance_to(at) > 0.4:
+			want = (e.pos - at).normalized() * float(nd["speed_m"])
+		gl["v"] = (gl["v"] as Vector2).lerp(want, minf(dt * 5.0, 1.0))
+		var to: Vector2 = at + (gl["v"] as Vector2) * dt
+		if w.nav == null or w.nav.walkable(to):
+			gl["pos"] = to
+		gl["tick"] = float(gl["tick"]) - dt
+		if float(gl["tick"]) > 0.0:
+			continue
+		gl["tick"] = float(gl["tick"]) + float(nd["every"])
+		var r := float(nd["r"])
+		for c in w.hash.query(to, r + 1.2, 1.2):
+			var o := c as Enemy
+			if o != null and o.targetable() and o.pos.distance_to(to) - o.radius <= r:
+				_deal(o, w.combo_amt(o, float(nd["mul"])), to, &"", "gale", "combo")
+	gales = keep
+
+
+# ------------------------------------------------------------------ 물결(휩쓸기 첫 단·셋째 단)
+
+## 스킬을 쓰면 발밑에서 그 방향으로 물결이 밀려 나간다: 너비 width, 길이 length, 빠르기 speed. 셋째 단이면 n갈래로 fan도씩 벌어짐.
+## 물결 앞이 닿는 순간 적마다 한 번 맞고(갈래가 겹쳐도 한 번) 뒤로 밀린다(보스·네임드는 안 밀림).
+func wave(dir: Vector2) -> void:
+	var nd := _g().tree_node("int.variety")
+	if nd.is_empty():
+		nd = _g().tree_node("str.wide_last")
+	if nd.is_empty() or dir.length_squared() < 0.01:
+		return
+	var hit := {}
+	var n := int(nd["n"])
+	for i in n:
+		var d := dir.normalized().rotated(deg_to_rad(float(nd["fan"])) * (float(i) - float(n - 1) * 0.5))
+		_waves.append({"from": w.player.pos, "dir": d, "at": 0.0, "nd": nd, "hit": hit})
+		w.events.push(&"tree_wave", {"pos": w.player.pos, "dir": d, "w": float(nd["width"]), "len": float(nd["length"]), "speed": float(nd["speed"]), "i": i, "n": n})
+	waves += 1
+
+
+func _tick_waves(dt: float) -> void:
+	var keep: Array[Dictionary] = []
+	for wv: Dictionary in _waves:
+		var nd: Dictionary = wv["nd"]
+		var d: Vector2 = wv["dir"]
+		var was: float = wv["at"]
+		var now := minf(was + float(nd["speed"]) * dt, float(nd["length"]))
+		var side := d.orthogonal()
+		var half := float(nd["width"]) * 0.5
+		var tip: Vector2 = wv["from"] + d * now
+		if w.nav != null and not w.nav.walkable(tip) and not w.nav.walkable(tip + side * half * 0.5) and not w.nav.walkable(tip - side * half * 0.5):
+			continue   # 벽에 부딪혀 스러짐
+		wv["at"] = now
+		var mid: Vector2 = wv["from"] + d * (was + now) * 0.5
+		for c in w.hash.query(mid, half + (now - was) + 1.2, 1.2):
+			var e := c as Enemy
+			if e == null or not e.targetable() or (wv["hit"] as Dictionary).has(e.id):
+				continue
+			var o := e.pos - (wv["from"] as Vector2)
+			var f := o.dot(d)
+			if absf(o.dot(side)) > half + e.radius or f < was - e.radius or f > now + e.radius:
+				continue
+			wv["hit"][e.id] = true
+			var heavy := e.rank == "boss" or e.rank == "named"   # 무리를 쓸어 내는 룬: 큰 적 하나에게는 heavy만큼만
+			if not _deal(e, w.combo_amt(e, float(nd["mul"]) * (float(nd["heavy"]) if heavy else 1.0)), e.pos - d, &"", "wave", "combo") and not heavy and not e.poise:
+				e.knock_v = d * float(nd.get("push", 0.0)) * Enemy.KNOCK_DECAY
+		if now < float(nd["length"]):
+			keep.append(wv)
+	_waves = keep
 
 
 # ------------------------------------------------------------------ 자동 룬(지능 4 가 · 18 가)
@@ -493,26 +590,21 @@ func on_zone(key: StringName, z: Dictionary) -> void:
 		_shock_zoned = true
 
 
-## 다 쏟아붓기(지능 40 나): 룬빛이 10 아래로 내려가는 순간 둘레 r m가 터짐 — 배 = 5초 안에 쓴 룬빛 × per, cd초에 한 번, 치명 없음.
+## 넘쳐흐르는 룬빛(룬빛 3단): 스킬에 쓴 룬빛을 모아 spend가 차면 그 스킬이 끝날 때 둘레 r m가 터짐 — 배 mul(네임드·보스는 × heavy), 치명 없음.
 func _tick_empty() -> void:
 	var p := w.player
 	var eb := _g().tree_node("int.empty_burst")
-	if p.rune_spent > _spent_seen + 1e-6:
-		_spent_log.append(Vector2(w.time, p.rune_spent - _spent_seen))
+	var used := maxf(p.rune_spent - _spent_seen, 0.0)
 	_spent_seen = p.rune_spent
-	while not _spent_log.is_empty() and w.time - _spent_log[0].x > 5.0:
-		_spent_log.remove_at(0)
-	var crossed := _rune_prev >= 10.0 and p.rune < 10.0
-	_rune_prev = p.rune
-	if eb.is_empty() or not crossed or w.time < _empty_ready:
+	if eb.is_empty():
+		spill = 0.0
 		return
-	var spent := 0.0
-	for v: Vector2 in _spent_log:
-		spent += v.y
-	var mul := spent * float(eb.get("per", 0.06))
-	if mul <= 0.0:
+	var need := float(eb.get("spend", 40.0))
+	spill += used
+	if spill < need or p.act == Player.Act.SKILL:   # 스킬 타격이 끝난 뒤 남은 적에게 터짐
 		return
-	_empty_ready = w.time + float(eb.get("cd", 8.0))
+	spill -= need
+	var mul := float(eb.get("mul", 4.0))
 	var r := float(eb.get("r", 8.0))
 	var ids: Array[int] = []
 	for o in w.hash.query(p.pos, r + 1.2, 1.2):
@@ -522,7 +614,8 @@ func _tick_empty() -> void:
 	for id: int in ids:
 		var en := w.enemy_by_id(id)
 		if en != null and en.targetable():
-			_deal(en, w.tree_amt(en, mul), p.pos, &"", "empty", "tree")
+			var heavy := en.rank == "boss" or en.rank == "named"
+			_deal(en, w.tree_amt(en, mul * (float(eb.get("heavy", 0.45)) if heavy else 1.0)), p.pos, &"", "empty", "tree")
 	w.events.push(&"tree_empty", {"pos": p.pos, "r": r, "mul": mul, "hits": ids.size()})
 
 
@@ -692,7 +785,7 @@ func _relay(from: Enemy, amt: float, r: float, n: int, skip: Dictionary, key: St
 
 
 ## 효과 이름 → 등불 룬(장비 「○○의 룬 피해」가 곱해지는 자리).
-const HOW_RUNE := {"fire": "lamp", "empty": "runelight", "arc": "chain", "shock": "echo", "dodge_cut": "bladewind", "dodge_storm": "bladewind"}
+const HOW_RUNE := {"wave": "sweep", "gale": "gust", "fire": "lamp", "empty": "runelight", "arc": "chain", "shock": "echo", "dodge_cut": "bladewind", "dodge_storm": "bladewind"}
 
 
 func _deal(o: Enemy, amt: float, from: Vector2, key: StringName, how: String, src := "auto") -> bool:

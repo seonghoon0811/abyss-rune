@@ -744,8 +744,7 @@ func _pillar_down(at: Vector3, r: float, giant: bool) -> void:
 	var n := 9 if giant else 5
 	var a0 := _r(0.0, TAU)
 	rune._wait(0.06, func() -> void:
-		for k in n:
-			crack(at, _flat_at(a0 + TAU * k / n + _r(-0.3, 0.3)), r * _r(1.1, 2.0), 0.13 + 0.05 * r, 2.6 if giant else 1.9, Color(1.0, 0.64, 0.26))
+		shatter(at, r * 1.45, n, 0.1 + 0.03 * r, 2.6 if giant else 1.9, Color(1.0, 0.64, 0.26), a0)
 		rune.boom.shell(at, r * 0.95, Color(1.0, 0.66, 0.3), 0.42, 0.12, 0.75, 1.0, 1.9, 1.0, 0.35)
 		for k in (26 if giant else 9) if quality > 0 else 4:
 			rune.boom.chunk(at + _flat() * r * 0.3, _flat() * _r(2.0, 5.0) * sqrt(r) + Vector3(0, _r(4.0, 8.0), 0) * sqrt(r * 0.6), _r(0.08, 0.26) * (1.8 if giant else 1.0), _r(1.3, 2.1), FIRE, 0.5)

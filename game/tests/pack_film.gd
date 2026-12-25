@@ -12,7 +12,7 @@ const Habit := preload("res://tests/human_habit.gd")
 
 var _hand: Mouse      ## 진짜 마우스 하나(tests/TESTING.md)
 var _habit: Habit
-var _a := {"map": "rift_01", "lv": "52", "secs": "9", "out": "/tmp/pack_film", "grow": "1", "tree": "", "cost": "0", "gfx": "-1", "skip": "", "who": "", "calm": "0"}
+var _a := {"map": "rift_01", "lv": "52", "secs": "9", "out": "/tmp/pack_film", "grow": "1", "tree": "", "cost": "0", "gfx": "-1", "skip": "", "who": "", "calm": "0", "hp": "1", "lantern": ""}
 
 
 func _initialize() -> void:
@@ -37,6 +37,7 @@ func _run() -> void:
 	for lb: String in ["_fps", "_warn"]:   # 왼쪽 위 개발 글자
 		((m.get("hud") as Hud).get(lb) as CanvasItem).modulate.a = 0.0
 	Arena.tree_text = str(_a["tree"])
+	Arena.lantern_text = str(_a["lantern"])   # burst:3,chain:2 — 등불에서 켠 룬과 단
 	if str(_a["calm"]) == "0":
 		Arena.dress(w, int(str(_a["lv"])))
 	w.load_map(str(_a["map"]))
@@ -47,6 +48,9 @@ func _run() -> void:
 	if int(str(_a["gfx"])) >= 0:
 		(m.get("view") as WorldView).graphics.set_level(int(str(_a["gfx"])))
 	var pl := w.player
+	for e in w.enemies:   # --hp=6: 한 방에 다 쓰러져 싸움이 안 보일 때(찍는 용도, 규칙은 그대로)
+		e.hp_max *= float(str(_a["hp"]))
+		e.hp = e.hp_max
 	pl.iframe_t = 99999.0
 	pl.place(_stand(w, at))
 	pl.face_to(at)
