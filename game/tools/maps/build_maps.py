@@ -2042,10 +2042,10 @@ def settle_npcs(props):
 
 
 # 스캔 바위 셋은 모델이 10~30cm라 크기(w)를 안 적으면 조약돌로 그려지고 막힘(r)만 남아 안 보이는 벽이 된다(12-23)
-TINY_ROCKS = ('rock_dark_a', 'rock_dark_b', 'rock_grey')
+TINY_ROCKS = ('rock_dark_a_lo', 'rock_dark_b_lo', 'rock_grey_lo')
 # 벼랑가 큰 바위 'crag': 사람 키를 크게 넘지 않는 바위 셋을 돌려 쓴다. 지하 벽(strata_wall, 13.5m)은 들판에 세우지 않는다 —
 # 잘린 상자처럼 보이고 화면 절반을 가렸다
-CRAGS = (('rock_dark_b', 4.4), ('boulder_big', 3.3), ('rock_dark_b', 3.7), ('rock_grey', 3.9), ('boulder_big', 2.8))
+CRAGS = (('rock_dark_b_lo', 4.4), ('boulder_big', 3.3), ('rock_dark_b_lo', 3.7), ('rock_grey_lo', 3.9), ('boulder_big', 2.8))
 
 
 def fit_rocks(m):

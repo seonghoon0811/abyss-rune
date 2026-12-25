@@ -255,7 +255,7 @@ const MATS := {
 ## 사진 질감 모델의 채도(잿빛 세계 규칙: 이끼의 주황·노랑 기를 뺀다). 없는 모델은 그대로(상자·통·등불 등 사람이 만든 것).
 const MODEL_SAT := {
 	"rock_dark_a": 0.4, "rock_dark_b": 0.4, "rock_grey": 0.4, "rock_moss_set": 0.45, "boulder_big": 0.4,
-	"rock_dark_a_lo": 0.4, "rock_dark_b_lo": 0.4, "rock_grey_lo": 0.4, "stump": 0.5, "fallen_log": 0.5,
+	"stump": 0.5, "fallen_log": 0.5,
 	"dead_pine_a": 0.4, "dead_pine_b": 0.4, "dead_pine_c": 0.4,
 }
 
@@ -467,7 +467,7 @@ func _cover_params(m: ShaderMaterial, amount: float, rim := 0.0) -> void:
 
 ## 모델 바탕색 목표(g1.3.81, sRGB 중간값 0~255). 없으면 사진 질감 그대로(Poly Haven 스캔은 실제 바탕색으로 맞춰져 있다),
 ## 다만 MODEL_ALB_MIN보다 어두우면 그만큼 올린다. 아래 TINT는 색조(hue)로만 쓴다(밝기는 목표가 정함).
-const MODEL_ALB := {"fire_pit": 70.0, "rock_grey": 92.0, "rock_grey_lo": 92.0, "dead_pine_a": 70.0, "dead_pine_b": 70.0, "dead_pine_c": 70.0}
+const MODEL_ALB := {"fire_pit": 70.0, "rock_grey": 92.0, "dead_pine_a": 70.0, "dead_pine_b": 70.0, "dead_pine_c": 70.0}
 const MODEL_ALB_MIN := 62.0
 const MODEL_ALB_MAX := 150.0
 
@@ -477,7 +477,6 @@ const TINT := {
 	"rock_moss_set": Color(0.55, 0.55, 0.52), "rock_grey": Color(0.42, 0.42, 0.44),
 	"boulder_big": Color(0.62, 0.6, 0.6), "stump": Color(0.6, 0.58, 0.56), "fallen_log": Color(0.55, 0.53, 0.52),
 	"dead_pine_a": Color(0.42, 0.41, 0.4), "dead_pine_b": Color(0.42, 0.41, 0.4), "dead_pine_c": Color(0.42, 0.41, 0.4),
-	"rock_dark_a_lo": Color(0.8, 0.8, 0.82), "rock_dark_b_lo": Color(0.75, 0.74, 0.76), "rock_grey_lo": Color(0.42, 0.42, 0.44),
 	"chest": Color(0.75, 0.7, 0.66), "barrel": Color(0.7, 0.66, 0.62), "crate": Color(0.7, 0.66, 0.62),
 	"fire_pit": Color(0.5, 0.47, 0.45),   # 사진 질감 속 흰 재가 불빛 바로 아래서 하얗게 뜨므로 그을린 돌로
 }
