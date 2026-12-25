@@ -13,7 +13,8 @@ extends Node3D
 
 const SIGIL_SHADER: Shader = preload("res://src/view/shaders/rune_sigil.gdshader")
 const CHUNKS: PackedScene = preload("res://assets/fx/slab_chunks.glb")   ## 깨진 돌 덩어리(tools/fx/build_slabs.py)
-const ROCK_ALB: Texture2D = preload("res://assets/textures/ground_trail_diff.jpg")
+const ROCK_ALB: Texture2D = preload("res://assets/textures/cliff_rock_diff.jpg")   # 돌에 흙길 그림을 입혀 고깃덩이처럼 붉게 보였다(g1.3.807)
+const ROCK_NOR: Texture2D = preload("res://assets/textures/cliff_rock_nor.jpg")
 
 const COL_SOUL := Color(0.62, 1.0, 0.8)
 const COL_RUNE := Color(1.0, 0.66, 0.24)
@@ -70,7 +71,10 @@ func _ready() -> void:
 	chunks.free()
 	var rock := StandardMaterial3D.new()
 	rock.albedo_texture = ROCK_ALB
-	rock.albedo_color = Color(0.55, 0.5, 0.46)
+	rock.normal_enabled = true
+	rock.normal_texture = ROCK_NOR
+	rock.uv1_triplanar = true
+	rock.albedo_color = Color(0.60, 0.58, 0.56)
 	rock.roughness = 0.95
 	rock.uv1_scale = Vector3(0.6, 0.6, 0.6)
 	_mats["rock"] = rock
@@ -119,7 +123,10 @@ func pre(o: Dictionary, delay: float) -> void:
 	var from: Vector2 = o.get("from", c)
 	match str(o.get("fx", "")):
 		"rock":
-			_falling_rock(Vector3(c.x, 0, c.y), float(o.get("r", 1.6)), delay)
+			if str(o.get("shape", "")) == "ring":
+				_falling_ring(Vector3(c.x, 0, c.y), float(o.get("r0", 0.0)), float(o["r"]), delay)
+			else:
+				_falling_rock(Vector3(c.x, 0, c.y), float(o.get("r", 1.6)), delay)
 		"blast":
 			if not o.has("stick"):   # 폭약을 던지는 기술만(빛·불·벌레가 터지는 기술에도 붉은 막대가 날아갔다, g1.3.748)
 				return
@@ -184,7 +191,12 @@ func strike(o: Dictionary) -> bool:
 				impact.scuff(at + fwd * length * 0.5, d, length * 0.4)
 		"rock":
 			combat.spark(at + Vector3(0, 0.4, 0), Vector2.ZERO, false)
-			if impact != null:
+			if impact != null and str(o["shape"]) == "ring":     # 먼지도 돌이 떨어진 띠에서만
+				var band := (float(o.get("r0", 0.0)) + r) * 0.5
+				for i in 6:
+					var a := TAU * (float(i) + 0.3) / 6.0
+					impact.dust(at + Vector3(cos(a), 0, sin(a)) * band, 3, (r - float(o.get("r0", 0.0))) * 0.35, 2.4, 1.5, 0.6, Vector3.UP, 0.0)
+			elif impact != null:
 				impact.dust(at, 7, r * 0.6, 2.4, 1.5, 0.6, Vector3.UP, 0.0)
 		"blast":
 			if again or str(o["shape"]) == "line":   # 줄지어 터지는 것은 BodyFx
@@ -434,20 +446,34 @@ func _sigil(at: Vector3, size: float, col: Color, life: float) -> void:
 
 ## 낙석: 판정 0.45초 전부터 하늘에서 떨어져 판정 순간 땅에 닿음. 돌 2~3개.
 func _falling_rock(at: Vector3, r: float, delay: float) -> void:
-	var fall := minf(0.45, delay)
 	for i in 3:
-		var mi := MeshInstance3D.new()
-		mi.mesh = _rock_meshes[i % _rock_meshes.size()]   # g1.3.215: 네모 상자 → 깨진 돌 덩어리
-		mi.material_override = _mats["rock"]
 		var s := r * (0.42 if i == 0 else 0.24) * _rng.randf_range(0.8, 1.2)
 		var off := Vector3(_rng.randf_range(-0.5, 0.5), 0, _rng.randf_range(-0.5, 0.5)) * r * (0.0 if i == 0 else 1.0)
-		var fit := s / maxf(mi.mesh.get_aabb().get_longest_axis_size(), 0.01) * 1.25
-		mi.basis = Basis.from_euler(Vector3(_rng.randf() * TAU, _rng.randf() * TAU, _rng.randf() * TAU)).scaled(Vector3.ONE * fit)
-		mi.visible = false
-		add_child(mi)
-		var land := at + off + Vector3(0, s * 0.3, 0)
-		_items.append({"node": mi, "kind": "rock", "t": -(delay - fall) - 0.05 * float(i), "life": fall + 1.6, "fall": fall,
-			"land": land, "spin": Vector3(_rng.randf_range(-6, 6), _rng.randf_range(-6, 6), 0)})
+		_drop_rock(at + off, s, delay, 0.05 * float(i))
+
+
+## 고리 모양 낙석(천장이 무너짐): 맞는 띠에만 고르게 흩어 떨어뜨린다. 가운데는 살 자리라 하나도 떨어지지 않는다(g1.3.807).
+func _falling_ring(at: Vector3, r0: float, r: float, delay: float) -> void:
+	var n := clampi(int((r * r - r0 * r0) * 0.16), 6, 14)
+	for i in n:
+		var a := (float(i) + _rng.randf_range(-0.35, 0.35)) * TAU * 0.382
+		var s := _rng.randf_range(1.0, 2.2)
+		var out := sqrt(lerpf((r0 + s) * (r0 + s), (r - 0.4) * (r - 0.4), (float(i) + 0.5) / float(n)))
+		_drop_rock(at + Vector3(cos(a), 0, sin(a)) * out, s, delay, _rng.randf_range(0.0, 0.14))
+
+
+## 돌 하나: size = 긴 쪽(m)의 반쯤, late = 늦게 닿는 틈.
+func _drop_rock(at: Vector3, size: float, delay: float, late: float) -> void:
+	var fall := minf(0.45, delay)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _rock_meshes[_rng.randi() % _rock_meshes.size()]   # g1.3.215: 네모 상자 → 깨진 돌 덩어리
+	mi.material_override = _mats["rock"]
+	var fit := size / maxf(mi.mesh.get_aabb().get_longest_axis_size(), 0.01) * 1.25
+	mi.basis = Basis.from_euler(Vector3(_rng.randf() * TAU, _rng.randf() * TAU, _rng.randf() * TAU)).scaled(Vector3.ONE * fit)
+	mi.visible = false
+	add_child(mi)
+	_items.append({"node": mi, "kind": "rock", "t": -(delay - fall) - late, "life": fall + 1.6, "fall": fall,
+		"land": at + Vector3(0, size * 0.3, 0), "spin": Vector3(_rng.randf_range(-6, 6), _rng.randf_range(-6, 6), 0)})
 
 
 ## 던진 폭약 심지: 보스 손에서 판정 자리로 포물선(land초에 닿음), 닿은 뒤 불티를 튀기며 기다림.
