@@ -40,6 +40,8 @@ static func dress(kit: EnvKit, model: String) -> Array[Mesh]:
 			var mat_name := d.surface_get_name(i)   # 재질 자체는 EnvKit이 이미 바꿔 놓아 이름이 없다
 			if MATS.has(mat_name):
 				d.surface_set_material(i, material(mat_name))
+			elif mat_name == "candle_flame":   # 몸에 진 등잔과 초의 불: 지도의 초와 달리 불판이 따로 서지 않아 여기서 태운다(g1.3.750)
+				d.surface_set_material(i, _wick_fire())
 			elif mat_name == "gear_ice":   # 짐과 연장에 앉은 얼음(g1.3.695)
 				d.surface_set_material(i, CharacterModel.rime_mat())
 			elif model == "nm_glass" and mat_name in ["lamp_crystal", "rune_faint"]:   # 등에 박힌 깨진 유리: 고른 주황 판이 아니라 모서리와 결만 빛나게
@@ -47,6 +49,16 @@ static func dress(kit: EnvKit, model: String) -> Array[Mesh]:
 		out.append(d)
 	_dressed[model] = out
 	return out
+
+
+## 몸에 진 초와 등잔의 불꽃: 밑은 붉고 끝은 흰 노랑. 작은 뿔 하나라 빛깔만으로 불로 읽혀야 한다.
+static func _wick_fire() -> StandardMaterial3D:
+	if not _mats.has("wick_fire"):
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = Color(2.4, 1.35, 0.42)
+		_mats["wick_fire"] = m
+	return _mats["wick_fire"]
 
 
 static func _amber_glass() -> ShaderMaterial:

@@ -160,7 +160,7 @@ def _crypt(B):
     k.spot('king_names', 33, 5.0, '왕들의 이름판'); k.spot('ossuary', 33, 26, '납골당', r=20); k.rew('b0', 'elite_chest', 58, 46, '정예 무리')
     k.rm('c4', '등잔 고방', 176, -62, 40, 34, 'hall', 1, 12); k.link('b34', 'c4', [(203, -6), (203, -32)], 6.0)
     for x in (9, 20, 31): k.solid2('ms_lampstore', x, 1.4, 4.2, 1.0, 0, 3.2)
-    k.pool(20, 5, 4.0, 0.8); k.pile('lampwall', 'e', 38.8, 18); k.rew('b1', 'named', 20, 20, '등잔에 기름을 붓는 파수병')
+    k.pool(20, 5, 4.0, 0.8); k.pile('lampwall', 'e', 38.8, 18); k.rew('b1', 'named', 20, 20, '등잔에 기름을 붓는 파수병', mobs=[['warden', 'named', 'post_oil'], ['lamp_husk', ''], ['lamp_husk', ''], ['drone', '']])
     k.rm('c5', '도는 쪽을 묻는 방', 82, 58, 54, 50, 'hall', 2, 14); k.link('b25', 'c5', [(104, 26), (106, 62)], 7.0)
     k.dress(('ms_plinth', 27, 25, 0)); k.pool(27, 25, 4.6, 0.8); k.column(11, 12); k.column(43, 12); k.column(11, 38); k.column(43, 38); k.pile('text', 'w', 1.2, 25); k.pile('slump', 's', 27, 48.6)
     k.rm('c6', '내려앉은 쉼 방', 176, 58, 42, 34, 'hall'); k.link('b56', 'c6', [(132, 82), (180, 76)], 7.0); k.link('b36', 'c6', [(196, 40), (196, 62)], 7.0)

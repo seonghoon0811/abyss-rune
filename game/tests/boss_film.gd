@@ -239,6 +239,8 @@ func _go(q: Vector2) -> void:
 
 
 func _frame() -> void:
+	w.player.iframe_t = 99999.0   # 구르거나 일어나면 무적 시간이 새로 적혀, 찍는 도중 쓰러져 화면이 어두워졌다
+	w.player.hp = w.player.hp_max
 	var take := _n % int(str(_a["every"])) == 0
 	root.disable_3d = not take   # 찍지 않는 장면은 3D를 그리지 않는다(소프트웨어 그리기)
 	await process_frame

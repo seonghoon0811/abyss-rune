@@ -325,6 +325,8 @@ RUINS = {
     "nm_c_crust": 5000, "nm_h_greatpick": 5000, "nm_wallslab": 9000, "nm_c_earhorn": 5000, "nm_h_tamper": 5000, "nm_kegs": 9000, "nm_t_pouch": 5000, "nm_c_firstface": 5000, "nm_h_gravestake": 5000, "nm_firstbody": 9000, "nm_c_surveyhat": 5000, "nm_h_transit": 5000, "nm_bells": 9000,
     # 새 땅의 이름 있는 적(named_gear_d.py, g1.3.690)
     "nm_c_muzzle": 6000, "nm_h_catchpole": 9000, "nm_leashes": 40000, "nm_c_tagcrown": 22000, "nm_h_padlock": 18000, "nm_chaincape": 14000, "nm_t_chainfence": 7000, "nm_t_tag": 1500,
+    # 이름만 빌려 서 있던 자리(named_gear_l.py, g1.3.750)
+    "nm_c_sheave": 9000, "nm_h_counter": 9000, "nm_tollchest": 14000, "nm_t_counter": 4000, "nm_c_wickdish": 9000, "nm_h_oilcan": 7000, "nm_oiljars": 16000, "nm_t_lampdish": 2500, "nm_c_dialface": 9000, "nm_h_press": 9000, "nm_ordertape": 16000,
     # 얼음 갇힌 저수조(named_gear_g.py, g1.3.695)
     "nm_lampcatch": 13000, "nm_c_frosthood": 6500, "nm_h_auger": 5000, "nm_t_drownlamp": 3000, "nm_t_icehook": 1500,
     # 대공동 외곽(named_gear_f.py, g1.3.692)

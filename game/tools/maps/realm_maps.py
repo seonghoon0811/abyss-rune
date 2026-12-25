@@ -92,7 +92,7 @@ def _foundry(B):
     k.rm('y12', '마흔한 개의 손', 116, -196, 132, 60, 'box', 4, 15); k.link('f1112', 'y11', [(90, -166), (120, -166)], 9.0); k.link('f812', 'y8', [(216, -100), (216, -140)], 7.0)
     for y in (12, 30, 48):
         for x in range(12, 126, 12): k.column(x, y)
-    k.spot('forty_one', 66, 39, '마흔한 개의 손'); k.rew('b3', 'named', 102, 21, '명령을 기다리는 기관')
+    k.spot('forty_one', 66, 39, '마흔한 개의 손'); k.rew('b3', 'named', 102, 21, '명령을 기다리는 기관', mobs=[['warden', 'named', 'post_order'], ['drone', ''], ['drone', ''], ['resonator', '']])
     k.o = (0, 0); k.disc('y13', (300, 166), 40.0, 'foundry'); k.zones.append(dict(id='y13', name='거상의 바닥', areas=['y13'], packs=0)); k.link('f1213', 'y12', [(244, -166), (268, -166)], 10.0)
     for x, y, d in ((274, -190, 40), (326, -190, -40), (270, -142, 140), (330, -142, -140)): k.solid2('fy_board', x, y, 2.4, .9, d, 2.8)
     for a, b, y in ((276, 292, -166), (308, 324, -166)): k.channel(a, b, y)

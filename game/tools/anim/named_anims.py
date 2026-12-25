@@ -54,17 +54,21 @@ HIT = {
     "os_bar": [1.0, 1.9], "os_knock": [1.0, 1.55, 2.15], "os_bow": [1.3, 2.2], "os_gates": [1.3] * 4 + [2.5] * 4, "os_toll": [1.2, 1.95, 2.7, 3.45],   # 잿빛 왕 오슬란(tools/anim/crown_clips.gd)
     "mq_rake": [1.0, 1.75], "mq_skin": [1.0, 1.55, 2.1], "mq_log": [1.0, 1.15, 1.3, 1.45, 1.6], "mq_ash": [0.95, 1.85], "mq_burst": [1.2, 1.9, 2.6],   # 불 끄는 마딘(tools/anim/quench_clips.gd)
     "ie_herd": [1.2, 1.2, 1.2, 2.1, 2.1], "ie_lull": [1.1, 1.7, 2.3], "ie_hop": [1.1], "ie_call": [1.4],   # 피리 부는 이벤(tools/anim/forest_clips.gd)
+    # 이름만 빌려 서 있던 자리의 셋(tools/anim/post_clips.gd)
+    "vw_swing": [1.0, 1.75, 2.5], "vw_drop": [1.3, 1.9, 2.6], "vw_toll": [1.15, 1.95], "vw_sink": [1.3, 2.15], "vw_rows": [1.4] * 5 + [2.4] * 5,
+    "oq_line": [1.0, 1.4, 2.35, 2.35], "oq_swing": [0.95, 1.7], "oq_dish": [1.05, 1.65, 2.25], "oq_moat": [1.3, 2.35], "oq_cross": [1.3] * 4 + [2.3] * 4 + [3.3] * 4,
+    "cq_stamp": [1.1, 1.75, 2.5], "cq_vent": [1.2, 1.2, 2.1, 2.1], "cq_align": [1.3] * 4 + [2.25] * 4, "cq_go": [1.6, 2.05], "cq_again": [1.2, 1.65, 2.1, 2.55, 3.3],
 }
 
-CLIPS = {"os": "os", "mq": "mq", "gd": "gd", "ie": "ie", "fz": "fz", "iz": "mr", "hz": "hz", "gz": "gz", "rz": "rz", "pz": "pz", "qg": "mr", "pk": "mr", "ln": "mr", "qf": "mr", "qe": "mr", "qn": "mr", "qx": "mr", "ns": "gt", "qt": "mr", "qu": "lk", "qd": "g", "qs": "lk", "qp": "gt", "qh": "mr", "qc": "g", "qi": "lk", "qa": "lk", "qm": "mr", "qr": "gt", "qo": "lk", "qk": "g",
+CLIPS = {"vw": "g", "oq": "lk", "cq": "gt", "os": "os", "mq": "mq", "gd": "gd", "ie": "ie", "fz": "fz", "iz": "mr", "hz": "hz", "gz": "gz", "rz": "rz", "pz": "pz", "qg": "mr", "pk": "mr", "ln": "mr", "qf": "mr", "qe": "mr", "qn": "mr", "qx": "mr", "ns": "gt", "qt": "mr", "qu": "lk", "qd": "g", "qs": "lk", "qp": "gt", "qh": "mr", "qc": "g", "qi": "lk", "qa": "lk", "qm": "mr", "qr": "gt", "qo": "lk", "qk": "g",
          "pd": "g", "pm": "mr", "pb": "mr", "px": "lk", "po": "lk", "nr": "mr", "nh": "mr", "nb": "mr", "nd": "gt", "ng": "mr", "nw": "lk", "nt": "lk", "nk": "gt", "nf": "gt",
          "g": "g", "gf": "g", "mr": "mr", "mf": "mr", "lk": "lk", "lf": "lk", "wd": "g", "wo": "mr"}
-RUNS = {"os": "os_run", "mq": "mq_run", "gd": "gd_run", "ie": "ie_run", "fz": "fz_run", "iz": "iz_run", "hz": "hz_run", "gz": "gz_run", "rz": "rz_run", "pz": "pz_run", "qg": "qg_run", "pk": "pk_run", "ln": "ln_run", "qf": "qf_run", "qe": "qe_run", "qn": "qn_run", "qx": "qx_run", "ns": "ns_run", "qt": "qt_run", "qu": "qu_run", "qd": "qd_run", "qs": "qs_run", "qp": "qp_run", "qh": "qh_run", "qc": "qc_run", "qi": "qi_run", "qa": "qa_run", "qm": "qm_run", "qr": "qr_run", "qo": "qo_run", "qk": "qk_run",
+RUNS = {"vw": "vw_run", "oq": "oq_run", "cq": "cq_run", "os": "os_run", "mq": "mq_run", "gd": "gd_run", "ie": "ie_run", "fz": "fz_run", "iz": "iz_run", "hz": "hz_run", "gz": "gz_run", "rz": "rz_run", "pz": "pz_run", "qg": "qg_run", "pk": "pk_run", "ln": "ln_run", "qf": "qf_run", "qe": "qe_run", "qn": "qn_run", "qx": "qx_run", "ns": "ns_run", "qt": "qt_run", "qu": "qu_run", "qd": "qd_run", "qs": "qs_run", "qp": "qp_run", "qh": "qh_run", "qc": "qc_run", "qi": "qi_run", "qa": "qa_run", "qm": "qm_run", "qr": "qr_run", "qo": "qo_run", "qk": "qk_run",
         "pd": "pd_run", "pm": "pm_run", "pb": "pb_run", "px": "px_run", "po": "po_run", "nr": "nr_run", "nh": "nh_run", "nb": "nb_run", "nd": "nd_run", "ng": "ng_run", "nw": "nw_run", "nt": "nt_run", "nk": "nk_run", "nf": "nf_run",
         "wd": "wd_run", "wo": "wo_run"}   # 맞고 쓰러지는 몸짓은 빌리고 달리기는 제 것
 
 # 걸음 묶음 · 빠르기 · 기술 사이에 하는 일. look/stare = 그 사람의 버릇.
-EXTRA = {"hama_halb": {"break": "qe_break"}, "glim_row": {"beside": "ln_row"}, "rust_mother": {"pop": "rz_pop"}, "cog_half": {"spare": "hz_spare"}, "cog_grease": {"stuck": "gz_stuck"}, "cis_frost": {"slip": "fz_slip"}, "cis_angler": {"bite": "iz_bite"}}   # 규칙이 만드는 틈의 몸짓(FoeRules → Enemy.daze)
+EXTRA = {"oslan": {"kneel": "os_bow"}, "post_lift": {"rope": "vw_rope"}, "post_order": {"wait": "cq_wait"}, "hama_halb": {"break": "qe_break"}, "glim_row": {"beside": "ln_row"}, "rust_mother": {"pop": "rz_pop"}, "cog_half": {"spare": "hz_spare"}, "cog_grease": {"stuck": "gz_stuck"}, "cis_frost": {"slip": "fz_slip"}, "cis_angler": {"bite": "iz_bite"}}   # 규칙이 만드는 틈의 몸짓(FoeRules → Enemy.daze)
 MANNER = {
     "abbey_dor": [("pd", 1.4, "press3 circle2 stare2", {"stare": "pd_look"})],                  # 맷돌이 무거워 느리게 밀고 들어옴
     "abbey_boos": [("wo", 1.5, "press3 circle2 look2", {"look": "mr_bark"})],                 # 줄을 서라고 부름
@@ -122,10 +126,13 @@ MANNER = {
     "gard": [("gd", 1.5, "press3 circle2 stare2", {"stare": "gd_look"}), ("gd", 1.9, "press4 circle2 stare1", {"stare": "gd_look"})],   # 뒷짐 지듯 버티고 와서 손가락으로 값을 셈
     "oslan": [("os", 1.4, "press3 circle2 stare2", {"stare": "os_look"}), ("os", 1.8, "press4 circle2 stare1", {"stare": "os_look"})],   # 빗장을 가로질러 들고 문을 막듯 다가온다
     "madin": [("mq", 1.8, "circle3 press3 back1 stare1", {"stare": "mq_look"}), ("mq", 2.2, "press4 circle2 stare1", {"stare": "mq_look"})],   # 화톳불 둘레를 옆걸음으로 막아 서고 물자루를 추스른다
+    "post_lift": [("vw", 1.5, "press3 circle2 stare2", {"stare": "vw_look"}), ("vw", 1.8, "press4 circle2 stare1", {"stare": "vw_look"})],   # 추의 무게에 흔들리며 밀고 들어오다 위의 줄을 당겨 본다
+    "post_oil": [("oq", 1.5, "circle3 back2 stare2 press1", {"stare": "oq_look"}), ("oq", 1.9, "press3 circle3 stare1", {"stare": "oq_look"})],   # 둘레를 돌며 허공의 등잔에 기름을 붓는다
+    "post_order": [("cq", 1.4, "press3 stare3", {"stare": "cq_look"}), ("cq", 1.8, "press4 stare1", {"stare": "cq_look"})],   # 곧장 다가서거나 멈춰 귀를 기울인다. 돌지 않는다
     "even": [("ie", 1.5, "back3 circle3 stare2", {"stare": "ie_look"})],   # 짐승 뒤로 물러나며 조용히 하라고 한다
 }
 
-OWN_GAIT = {"oslan", "madin", "gard", "even", "cis_frost", "cis_angler", "cog_half", "cog_grease", "rust_mother", "glow_puff", "glim_pack", "glim_row", "hama_flagless", "hama_halb", "chain_gas", "chain_tally", "mn_tol", "fuse_odd", "twice_dead", "survey_chief", "wall_palm", "debt_hard", "coffin_man", "tower_ion", "ash_har", "last_miner", "fort_roen", "net_ferry", "link_eater",
+OWN_GAIT = {"post_lift", "post_oil", "post_order", "oslan", "madin", "gard", "even", "cis_frost", "cis_angler", "cog_half", "cog_grease", "rust_mother", "glow_puff", "glim_pack", "glim_row", "hama_flagless", "hama_halb", "chain_gas", "chain_tally", "mn_tol", "fuse_odd", "twice_dead", "survey_chief", "wall_palm", "debt_hard", "coffin_man", "tower_ion", "ash_har", "last_miner", "fort_roen", "net_ferry", "link_eater",
             "abbey_dor", "abbey_moog", "bren", "wax_priest", "orban", "bw_rok", "bw_hana", "bw_berka", "bw_scrap", "bw_gnaw", "bw_well", "bw_torv", "bw_harok", "bw_deed", "vt_seven"}   # 서기와 걸음도 제 것
 F4 = "gf_flail"
 
@@ -212,6 +219,9 @@ MOVES = {
     "gard": own(gard_whip="gd_whip", gard_tag="gd_tag", gard_snare="gd_snare", gard_price="gd_price", gard_fence="gd_fence", gard_ledger="gd_ledger"),
     "oslan": own(oslan_bar="os_bar", oslan_knock="os_knock", oslan_kneel="os_bow", oslan_gates="os_gates", oslan_toll="os_toll"),
     "madin": own(madin_rake="mq_rake", madin_skin="mq_skin", madin_log="mq_log", madin_ash="mq_ash", madin_burst="mq_burst"),
+    "post_lift": own(lift_swing="vw_swing", lift_drop="vw_drop", lift_toll="vw_toll", lift_sink="vw_sink", lift_rows="vw_rows"),
+    "post_oil": own(oil_line="oq_line", oil_swing="oq_swing", oil_dish="oq_dish", oil_moat="oq_moat", oil_cross="oq_cross"),
+    "post_order": own(order_stamp="cq_stamp", order_vent="cq_vent", order_align="cq_align", order_go="cq_go", order_again="cq_again"),
     "even": own(even_lull="ie_lull", even_back="ie_hop", even_call="ie_call"),
 }
 

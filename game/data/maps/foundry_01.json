@@ -9776,7 +9776,26 @@
     44.09,
     -402.94
    ],
-   "name": "명령을 기다리는 기관"
+   "name": "명령을 기다리는 기관",
+   "mobs": [
+    [
+     "warden",
+     "named",
+     "post_order"
+    ],
+    [
+     "drone",
+     ""
+    ],
+    [
+     "drone",
+     ""
+    ],
+    [
+     "resonator",
+     ""
+    ]
+   ]
   },
   {
    "id": "colossus_arena",

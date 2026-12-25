@@ -189,6 +189,11 @@ func test_tosses_have_models_and_paths() -> void:
 			if ts.has("path"):
 				check((ts["path"] as Array).size() == (moves[id]["strikes"] as Array).size(), id + ": 판정마다 지나는 자리")
 	check(n >= 40, "물건이 나오는 판정 %d" % n)
+	var boss_moves: Dictionary = default_data().section("boss")["moves"]
+	for id: String in boss_moves:   # 보스의 것도: 모르는 움직임이면 물건이 그려지지 않는다(키난의 등이 그랬다, g1.3.750)
+		for st: Dictionary in (boss_moves[id] as Dictionary).get("strikes", []):
+			if st.has("toss"):
+				check(str((st["toss"] as Dictionary).get("how", "arc")) in ["arc", "drop", "rise", "roll", "slide", "net", "topple", "cart", "pluck", "leash", "spear"], id + ": 아는 움직임")
 	for id: String in ["mill_roll", "ring_throw", "stone_toss", "boulder", "ladle_splash", "ash_pool", "feather_rain", "quarry_fall", "ember_rain"]:
 		check(((moves[id]["strikes"] as Array)[0] as Dictionary).has("toss"), id + ": 날아가는 것이 보인다")
 

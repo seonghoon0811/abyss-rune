@@ -1,7 +1,7 @@
 {
   "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
-  "count": 1791,
-  "files": 6589,
+  "count": 1816,
+  "files": 6672,
   "sounds": {
     "amb/bed/abbey": {
       "files": [
@@ -29874,6 +29874,414 @@
       "dist": 40,
       "cat": "boss",
       "desc": "키난 아홉째 사슬: 두 손을 치켜들어 줄 아홉을 한꺼번에 쥠 → 세 갈래씩 세 번 내려침"
+    },
+    "boss/post_winch": {
+      "files": [
+        "res://assets/audio/boss/post_winch/0.ogg",
+        "res://assets/audio/boss/post_winch/1.ogg",
+        "res://assets/audio/boss/post_winch/2.ogg",
+        "res://assets/audio/boss/post_winch/3.ogg",
+        "res://assets/audio/boss/post_winch/4.ogg",
+        "res://assets/audio/boss/post_winch/5.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "얼레 톱니가 드르륵 풀림"
+    },
+    "boss/post_rope": {
+      "files": [
+        "res://assets/audio/boss/post_rope/0.ogg",
+        "res://assets/audio/boss/post_rope/1.ogg",
+        "res://assets/audio/boss/post_rope/2.ogg",
+        "res://assets/audio/boss/post_rope/3.ogg",
+        "res://assets/audio/boss/post_rope/4.ogg",
+        "res://assets/audio/boss/post_rope/5.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "무거운 것을 매단 줄이 당겨져 욺"
+    },
+    "boss/post_weight": {
+      "files": [
+        "res://assets/audio/boss/post_weight/0.ogg",
+        "res://assets/audio/boss/post_weight/1.ogg",
+        "res://assets/audio/boss/post_weight/2.ogg",
+        "res://assets/audio/boss/post_weight/3.ogg",
+        "res://assets/audio/boss/post_weight/4.ogg",
+        "res://assets/audio/boss/post_weight/5.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "쇳덩이가 바닥에 박힘"
+    },
+    "boss/post_pour": {
+      "files": [
+        "res://assets/audio/boss/post_pour/0.ogg",
+        "res://assets/audio/boss/post_pour/1.ogg",
+        "res://assets/audio/boss/post_pour/2.ogg",
+        "res://assets/audio/boss/post_pour/3.ogg",
+        "res://assets/audio/boss/post_pour/4.ogg",
+        "res://assets/audio/boss/post_pour/5.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "걸쭉한 기름이 쏟아짐"
+    },
+    "boss/post_fire": {
+      "files": [
+        "res://assets/audio/boss/post_fire/0.ogg",
+        "res://assets/audio/boss/post_fire/1.ogg",
+        "res://assets/audio/boss/post_fire/2.ogg",
+        "res://assets/audio/boss/post_fire/3.ogg",
+        "res://assets/audio/boss/post_fire/4.ogg",
+        "res://assets/audio/boss/post_fire/5.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "기름에 불이 옮겨붙어 훅 일어남"
+    },
+    "boss/post_press": {
+      "files": [
+        "res://assets/audio/boss/post_press/0.ogg",
+        "res://assets/audio/boss/post_press/1.ogg",
+        "res://assets/audio/boss/post_press/2.ogg",
+        "res://assets/audio/boss/post_press/3.ogg",
+        "res://assets/audio/boss/post_press/4.ogg",
+        "res://assets/audio/boss/post_press/5.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "찍는 기계가 끝까지 내려옴"
+    },
+    "boss/post_hiss": {
+      "files": [
+        "res://assets/audio/boss/post_hiss/0.ogg",
+        "res://assets/audio/boss/post_hiss/1.ogg",
+        "res://assets/audio/boss/post_hiss/2.ogg",
+        "res://assets/audio/boss/post_hiss/3.ogg",
+        "res://assets/audio/boss/post_hiss/4.ogg",
+        "res://assets/audio/boss/post_hiss/5.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "눌린 김이 새어 나옴"
+    },
+    "boss/post_tape": {
+      "files": [
+        "res://assets/audio/boss/post_tape/0.ogg",
+        "res://assets/audio/boss/post_tape/1.ogg",
+        "res://assets/audio/boss/post_tape/2.ogg",
+        "res://assets/audio/boss/post_tape/3.ogg",
+        "res://assets/audio/boss/post_tape/4.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "구멍 뚫린 띠를 읽는 톱니"
+    },
+    "boss/rule_rope_lost": {
+      "files": [
+        "res://assets/audio/boss/rule_rope_lost/0.ogg",
+        "res://assets/audio/boss/rule_rope_lost/1.ogg",
+        "res://assets/audio/boss/rule_rope_lost/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "줄을 놓쳐 추가 제 머리 위로 쏟아짐"
+    },
+    "boss/rule_order_wait": {
+      "files": [
+        "res://assets/audio/boss/rule_order_wait/0.ogg",
+        "res://assets/audio/boss/rule_order_wait/1.ogg",
+        "res://assets/audio/boss/rule_order_wait/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "띠가 헛돌다 멎고 김이 빠짐"
+    },
+    "boss/move_lift_swing": {
+      "files": [
+        "res://assets/audio/boss/move_lift_swing/0.ogg",
+        "res://assets/audio/boss/move_lift_swing/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "승강로 파수병 균형추 후리기: 줄이 팽팽해짐 → 추가 바람을 가르며 두 번 지나감 → 머리 위로 넘겨 찍음"
+    },
+    "boss/move_lift_drop": {
+      "files": [
+        "res://assets/audio/boss/move_lift_drop/0.ogg",
+        "res://assets/audio/boss/move_lift_drop/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "승강로 파수병 줄 놓아 떨구기: 머리 위의 줄을 당김 → 얼레가 풀림 → 추가 하나씩 떨어져 박힘"
+    },
+    "boss/move_lift_toll": {
+      "files": [
+        "res://assets/audio/boss/move_lift_toll/0.ogg",
+        "res://assets/audio/boss/move_lift_toll/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "승강로 파수병 통행세 함 들이밀기: 함 속의 표들이 쏟아질 듯 달그락거림 → 어깨로 들이받음 → 추를 찍음"
+    },
+    "boss/move_lift_sink": {
+      "files": [
+        "res://assets/audio/boss/move_lift_sink/0.ogg",
+        "res://assets/audio/boss/move_lift_sink/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "승강로 파수병 승강대 내려앉히기: 줄에 매달려 뜸 → 두 발로 찍음 → 바닥이 한 층 내려앉으며 톱니가 튐"
+    },
+    "boss/move_lift_rows": {
+      "files": [
+        "res://assets/audio/boss/move_lift_rows/0.ogg",
+        "res://assets/audio/boss/move_lift_rows/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "승강로 파수병 매단 추 모두 풀기: 줄들이 한꺼번에 울음 → 얼레가 미친 듯 풀림 → 추가 줄지어 떨어짐, 비켜선 자리로 또"
+    },
+    "boss/move_order_stamp": {
+      "files": [
+        "res://assets/audio/boss/move_order_stamp/0.ogg",
+        "res://assets/audio/boss/move_order_stamp/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "기관 규격대로 세 번 찍기: 띠를 읽는 소리 → 같은 세기로 왼쪽, 오른쪽 → 가운데는 두 배로"
+    },
+    "boss/move_order_vent": {
+      "files": [
+        "res://assets/audio/boss/move_order_vent/0.ogg",
+        "res://assets/audio/boss/move_order_vent/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "기관 양옆으로 김 빼기: 눌린 김이 떨림 → 옆구리의 문이 열려 뿜음 → 앞뒤의 문이 마저 열림"
+    },
+    "boss/move_order_align": {
+      "files": [
+        "res://assets/audio/boss/move_order_align/0.ogg",
+        "res://assets/audio/boss/move_order_align/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "기관 네 방향 맞추기: 기둥을 세움 → 박아 금이 네 쪽으로 감 → 톱니가 여덟 칸 돌고 → 다시 박음"
+    },
+    "boss/move_order_go": {
+      "files": [
+        "res://assets/audio/boss/move_order_go/0.ogg",
+        "res://assets/audio/boss/move_order_go/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "기관 명령 받음: 아무 소리 없음 → 띠가 와락 돌아감 → 곧게 내달아 찌르고 찍음"
+    },
+    "boss/move_order_again": {
+      "files": [
+        "res://assets/audio/boss/move_order_again/0.ogg",
+        "res://assets/audio/boss/move_order_again/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "기관 같은 명령 되풀이: 띠의 같은 자리가 자꾸 읽힘 → 똑같은 소리로 네 번 → 가운데를 크게"
+    },
+    "boss/move_oil_line": {
+      "files": [
+        "res://assets/audio/boss/move_oil_line/0.ogg",
+        "res://assets/audio/boss/move_oil_line/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "등잔 파수병 기름 긋고 불붙이기: 통이 출렁임 → 기름이 두 줄로 촤악 → 부싯깃이 튀고 → 줄을 타고 불이 달림"
+    },
+    "boss/move_oil_swing": {
+      "files": [
+        "res://assets/audio/boss/move_oil_swing/0.ogg",
+        "res://assets/audio/boss/move_oil_swing/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "등잔 파수병 기름통 후려치기: 반쯤 찬 통이 출렁 → 빈 배를 울리며 후려침, 되돌려 한 번 더"
+    },
+    "boss/move_oil_dish": {
+      "files": [
+        "res://assets/audio/boss/move_oil_dish/0.ogg",
+        "res://assets/audio/boss/move_oil_dish/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "등잔 파수병 켜진 등잔 던지기: 선반에서 등잔을 집음 → 불꼬리를 끌고 날아감 → 깨지며 퍼짐"
+    },
+    "boss/move_oil_moat": {
+      "files": [
+        "res://assets/audio/boss/move_oil_moat/0.ogg",
+        "res://assets/audio/boss/move_oil_moat/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "등잔 파수병 둘레에 부어 태우기: 돌며 붓는 긴 물줄기 → 손바닥으로 바닥을 침 → 둥근 불담이 솟음"
+    },
+    "boss/move_oil_cross": {
+      "files": [
+        "res://assets/audio/boss/move_oil_cross/0.ogg",
+        "res://assets/audio/boss/move_oil_cross/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "등잔 파수병 네 갈래로 부어 태우기: 통을 머리 위에서 엎음 → 네 쪽으로 불길 → 빗겨 선 네 쪽으로 또"
     }
   }
 }
