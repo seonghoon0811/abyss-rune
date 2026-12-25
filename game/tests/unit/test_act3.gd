@@ -189,3 +189,15 @@ func test_rushing_pack_reaches_me() -> void:
 		if e.alive and str((w._pack_specs.get(e.pack, {}) as Dictionary).get("flag", "")) == "m06_hold2" and e.pos.distance_to(w.player.pos) < 12.0:
 			near += 1
 	check(near >= 8, "둘째 무리가 곁까지 왔다: %d" % near)
+
+
+## 이야기를 들어야 손댈 수 있는 것은 말할 사람을 가리킨다: 조사대장을 멀리서 잡으면 말이 안 시작돼 끊을 줄 앞에서 멈췄다(6막)
+func test_arrow_points_to_the_talker() -> void:
+	World.release_made()
+	var w := World.new(default_data(), 1, "rift_02_f2")
+	var st := {"map": "rift_02_f2", "target": "m16c_cut", "done": "flag:m16c_cut"}
+	for f: String in ["m16c_ask", "m16c_s1", "m16c_s2", "m16c_s3", "m16c_met", "m16c_captain"]:
+		w.set_flag(f)
+	eq(w.quests.aim_of(st), "captain_down", "대장의 말을 먼저")
+	w.set_flag("m16c_end")
+	eq(w.quests.aim_of(st), "m16c_cut", "말을 들은 뒤에는 줄")
