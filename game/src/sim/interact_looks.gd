@@ -21,6 +21,12 @@ const LOOKS := {
 	"remains_kneel": [["ash_kneel", 0.0, 0.0, 1.05, 0.0, 0.0], ["traveler_pack", 0.75, 0.4, 0.4, 40.0, 0.0]],
 	"remains_crystal": [["ash_kneel", 0.0, 0.0, 1.05, 0.0, 0.0], ["crystal_cluster_b", 0.5, -0.3, 0.9, 10.0, 0.0]],
 	"stele": [["rune_stone", 0.0, 0.0, 1.95, 0.0, 0.0]],
+	"stele_awaken": [["rune_stone_awaken", 0.0, 0.0, 1.95, 0.0, 0.0]],   # 비석마다 새긴 룬이 다르다(g1.3.669, stele_kit.py)
+	"stele_bladewind": [["rune_stone_bladewind", 0.0, 0.0, 1.95, 0.0, 0.0]],
+	"stele_burst": [["rune_stone_burst", 0.0, 0.0, 1.95, 0.0, 0.0]],
+	"stele_hunt": [["rune_stone_hunt", 0.0, 0.0, 1.95, 0.0, 0.0]],
+	"stele_riposte": [["rune_stone_riposte", 0.0, 0.0, 1.95, 0.0, 0.0]],
+	"stele_runelight": [["rune_stone_runelight", 0.0, 0.0, 1.95, 0.0, 0.0]],
 	"stele_menhir": [["rune_menhir_b", 0.0, 0.0, 1.85, 0.0, 0.0]],
 	"stele_ledger": [["ledger_stone", 0.0, 0.0, -1.9, 0.0, 0.0]],   # 바닥에 박힌 판 — 너비 1.9m(g1.3.179: 높이 1.5로 맞춰 41m 판이 방을 덮던 것)
 	"altar_field": [["rune_fountain", 0.0, 0.0, 1.0, 0.0, 0.0], ["rune_menhir", -1.15, -1.0, 1.55, 20.0, 0.0],
@@ -52,6 +58,9 @@ const LOOKS := {
 	"none": [],
 }
 
+## 들판 비석의 생김새: 자리(지도+이름)마다 늘 같은 하나.
+const STELES := ["stele", "stele_awaken", "stele_bladewind", "stele_burst", "stele_hunt", "stele_riposte", "stele_runelight"]
+
 
 ## 상호작용 항목 → LOOKS 이름.
 static func key_of(it: Dictionary, map: MapDef) -> String:
@@ -71,7 +80,7 @@ static func key_of(it: Dictionary, map: MapDef) -> String:
 		"stele":
 			if look != "":
 				return look
-			return {"crypt": "stele_menhir", "vault": "stele_ledger", "rift": "stele_menhir"}.get(map.theme, "stele")
+			return {"crypt": "stele_menhir", "vault": "stele_ledger", "rift": "stele_menhir"}.get(map.theme, STELES[(map.id + str(it.get("id", ""))).hash() % STELES.size()])
 		"rubble":
 			if map.theme == "rift":
 				return "rubble_rift"

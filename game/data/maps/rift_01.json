@@ -3123,7 +3123,7 @@
    "yaw": 195
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_bladewind",
    "at": [
     65.62,
     20.37
@@ -3570,7 +3570,7 @@
    ]
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_awaken",
    "at": [
     305.74,
     -143.42

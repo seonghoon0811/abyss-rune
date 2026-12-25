@@ -6389,7 +6389,7 @@
    "yaw": 0
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_bladewind",
    "at": [
     6,
     -33
@@ -6521,7 +6521,7 @@
    "h": 1.8
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_bladewind",
    "at": [
     72.6,
     -44.0
@@ -6542,7 +6542,7 @@
    "h": 1.8
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_burst",
    "at": [
     73.0,
     -53.4
@@ -6552,7 +6552,7 @@
    "h": 2.3
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_hunt",
    "at": [
     106.8,
     -43.4
@@ -6601,7 +6601,7 @@
    "yaw": 0
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_awaken",
    "at": [
     78,
     -84
@@ -6649,7 +6649,7 @@
    "h": 0.8
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_bladewind",
    "at": [
     158.5,
     -105.0
@@ -6669,7 +6669,7 @@
    "h": 2.1
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_riposte",
    "at": [
     163.5,
     -116
@@ -6679,7 +6679,7 @@
    "h": 2.1
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_hunt",
    "at": [
     138,
     -79
@@ -6697,7 +6697,7 @@
    "yaw": 0
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_runelight",
    "at": [
     107,
     -6
@@ -6707,7 +6707,7 @@
    "h": 2.1
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_burst",
    "at": [
     116,
     -12.5
@@ -6779,7 +6779,7 @@
    "yaw": 0
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_hunt",
    "at": [
     72,
     -100.5
@@ -6841,7 +6841,7 @@
    "yaw": 0
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_runelight",
    "at": [
     29.73,
     -62.24
@@ -6895,7 +6895,7 @@
    "yaw": 0
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_awaken",
    "at": [
     113.18,
     -42.3
@@ -6933,7 +6933,7 @@
    "yaw": 10
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_runelight",
    "at": [
     156,
     -77
@@ -6985,7 +6985,7 @@
    "yaw": 0
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_riposte",
    "at": [
     91,
     -90.5
@@ -7379,7 +7379,7 @@
    "h": 0.35
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_riposte",
    "at": [
     -17.0,
     -68.0
@@ -7507,7 +7507,7 @@
    "h": 1.5
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_burst",
    "at": [
     16.5,
     -102.5
@@ -8003,7 +8003,7 @@
    "h": 0.6
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_awaken",
    "at": [
     55.0,
     4.0
@@ -8267,7 +8267,7 @@
    "h": 1.5
   },
   {
-   "m": "rune_stone",
+   "m": "rune_stone_burst",
    "at": [
     178.0,
     -91.5

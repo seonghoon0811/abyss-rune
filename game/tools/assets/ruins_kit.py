@@ -688,89 +688,6 @@ def _flat_mat(name: str, color, metal: float, rough: float):
     return m
 
 
-def _stroke_cutter(x0: float, z0: float, x1: float, z1: float, y: float, width: float = 0.05, depth: float = 0.05):
-    c = bmesh.new()
-    ln = math.hypot(x1 - x0, z1 - z0)
-    bmesh.ops.create_cube(c, size=1.0)
-    bmesh.ops.scale(c, vec=Vector((ln + width * 0.8, depth, width)), verts=c.verts[:])
-    ang = math.atan2(z1 - z0, x1 - x0)
-    bmesh.ops.transform(c, matrix=Matrix.Translation(((x0 + x1) / 2, y, (z0 + z1) / 2)) @ Matrix.Rotation(-ang, 4, "Y"),
-                        verts=c.verts[:])
-    o = _link("stroke", c)
-    o.data.materials.append(M["rune_glyph"])
-    return o
-
-
-def make_rune_stone(seed: int):
-    """꺼진 룬 비석(높이 약 2.1m): 둥근 머리 돌판, 앞면(-y)에 새긴 룬, 위에서 아래로 갈라진 금, 깨진 귀퉁이.
-    룬 문법(아트 규칙 0-4) = 태양핵(●) 1 + 세로 줄기 + 가지 3 + 계열 표식(솔렌 = 핵에서 뻗는 빛살).
-    새긴 면은 rune_glyph 재질이라 게임에서 켜진 비석만 그 면을 빛나게 할 수 있다."""
-    rng = random.Random(seed)
-    w, h, d = 1.1, 2.2, 0.36
-    bm = bmesh.new()
-    pts = [(-w / 2, 0), (w / 2, 0), (w / 2, h - w / 2)]
-    for k in range(1, 12):
-        a = math.pi * k / 12
-        pts.append((math.cos(a) * w / 2, h - w / 2 + math.sin(a) * w / 2 * 0.8))
-    pts.append((-w / 2, h - w / 2))
-    front = [bm.verts.new((x, -d / 2, z)) for x, z in pts]
-    back = [bm.verts.new((x, d / 2, z)) for x, z in pts]
-    bm.faces.new(front[::-1])
-    bm.faces.new(back)
-    n = len(pts)
-    for i in range(n):
-        bm.faces.new((front[i], front[(i + 1) % n], back[(i + 1) % n], back[i]))
-    bmesh.ops.bevel(bm, geom=bm.edges[:], offset=0.04, segments=2, affect="EDGES")
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-    o = _link("rune_stone", bm)
-    o.data.materials.append(M["rune_slab"])
-    y = -d / 2
-    core = (0.0, 1.52)
-    strokes = [((0, 0.42), (0, 1.38)),                          # 줄기
-               ((0, 1.12), (0.27, 0.9)), ((0, 0.86), (-0.26, 0.66)), ((0, 0.6), (0.22, 0.46)),   # 가지 3
-               ((0.12, 1.62), (0.24, 1.74)), ((-0.12, 1.62), (-0.24, 1.74)), ((0, 1.67), (0, 1.84)),  # 솔렌 빛살
-               ((0.15, 1.5), (0.3, 1.5)), ((-0.15, 1.5), (-0.3, 1.5))]
-    for (x0, z0), (x1, z1) in strokes:
-        _bool(o, _stroke_cutter(x0, z0, x1, z1, y), "DIFFERENCE")
-    # 태양핵: 동그랗게 판 자리
-    c = bmesh.new()
-    bmesh.ops.create_cone(c, cap_ends=True, segments=16, radius1=0.085, radius2=0.085, depth=0.1)
-    bmesh.ops.transform(c, matrix=Matrix.Translation((core[0], y, core[1])) @ Matrix.Rotation(math.pi / 2, 4, "X"),
-                        verts=c.verts[:])
-    cut = _link("core", c)
-    cut.data.materials.append(M["rune_glyph"])
-    _bool(o, cut, "DIFFERENCE")
-    # 금: 위에서 아래로 지그재그 쐐기(룬을 가로지른다)
-    c = bmesh.new()
-    zs = [h + 0.1, 1.7, 1.3, 1.0, 0.7]
-    xs = [0.2, 0.28, 0.06, 0.16, 0.05]
-    top = [(x + rng.uniform(-0.03, 0.03), z) for x, z in zip(xs, zs)]
-    vs_f = [c.verts.new((x - 0.014, -d, z)) for x, z in top] + [c.verts.new((x + 0.014, -d, z)) for x, z in top[::-1]]
-    vs_b = [c.verts.new((v.co.x, d, v.co.z)) for v in vs_f]
-    c.faces.new(vs_f)
-    c.faces.new(vs_b[::-1])
-    m = len(vs_f)
-    for i in range(m):
-        c.faces.new((vs_f[i], vs_b[i], vs_b[(i + 1) % m], vs_f[(i + 1) % m]))
-    bmesh.ops.recalc_face_normals(c, faces=c.faces[:])
-    cut = _link("crack", c)
-    cut.data.materials.append(M["rune_crack"])
-    _bool(o, cut, "DIFFERENCE")
-    # 깨진 귀퉁이
-    c = bmesh.new()
-    bmesh.ops.create_cube(c, size=0.55)
-    bmesh.ops.transform(c, matrix=Matrix.Translation((-w / 2, 0, h * 0.64)) @ Matrix.Rotation(0.7, 4, "Y")
-                        @ Matrix.Rotation(0.4, 4, "X"), verts=c.verts[:])
-    cut = _link("chip", c)
-    cut.data.materials.append(M["rune_slab"])
-    _bool(o, cut, "DIFFERENCE")
-    _cube_uv(o, 0.6)
-    # 살짝 기울고 땅에 조금 묻힘
-    o.data.transform(Matrix.Rotation(math.radians(-6), 4, "X") @ Matrix.Rotation(math.radians(4), 4, "Y"))
-    o.data.transform(Matrix.Translation((0, 0, -0.14)))
-    return o
-
-
 def make_conduit(seed: int):
     """옛 룬 수로 조각(g1.3.33): 깎은 돌로 쌓은 낮은 홈통(폭 1.3m·높이 0.75m)이 두 동강 나 한쪽은 주저앉았다.
     홈 바닥을 따라 꺼져 가는 룬 줄(희미한 호박빛)이 끊겼다 이어진다. g1.3.17의 '검은 관 + 흰 합금 띠'는
@@ -1392,7 +1309,6 @@ def main() -> None:
         "rubble_b": lambda: make_rubble("rubble_b", 3.0, 1.1, 0.7, 30, 6),
         "ruin_beam": lambda: make_beam(11),
         "curb_stones": lambda: make_curb(12),
-        "rune_stone": lambda: make_rune_stone(7),
         "conduit_frag": lambda: make_conduit(8),
         "statue_buried": lambda: make_statue(14),
         "palisade": lambda: make_palisade(15),
