@@ -26,6 +26,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ghoul_assemble as G  # noqa: E402
 import carry_body  # noqa: E402
 import carry_clips  # noqa: E402
+import cog_body  # noqa: E402
+import cog_clips  # noqa: E402
 import eater_body  # noqa: E402
 import eater_clips  # noqa: E402
 import lamp_body  # noqa: E402
@@ -569,7 +571,25 @@ def build_puff_lamp(out: str) -> None:
     _export(arm, os.path.join(out, "puff_lamp.glb"))
 
 
-BUILD = {"drone": build_drone, "resonator": build_resonator, "resonant": build_resonant, "rift_mother": build_rift_mother, "aque_eater": build_aque_eater, "lamp_eater": build_lamp_eater, "colossus_41": build_colossus_41, "rust_mother": build_rust_mother, "puff_lamp": build_puff_lamp}
+def build_half_giant(out: str) -> None:
+    """깨다 만 거상(중간 보스): 반은 자연석, 반은 다듬은 흰 돌. 다리 없이 두 손으로 몸을 끈다. 키 약 2.6m(게임 크기는 balance의 scale)."""
+    _reset()
+    arm = _armature("half_giant", cog_body.bones())
+    cog_body.build(arm)
+    cog_clips.build(arm, _action)
+    _export(arm, os.path.join(out, "half_giant.glb"))
+
+
+def build_grease_unit(out: str) -> None:
+    """기름칠하는 기계(이름 있는 적): 기름통에 미끄럼발 셋, 긴 솔팔, 외눈 등. 키 약 2.0m."""
+    _reset()
+    arm = _armature("grease_unit", cog_body.grease_bones())
+    cog_body.build_grease(arm)
+    cog_clips.build_grease(arm, _action)
+    _export(arm, os.path.join(out, "grease_unit.glb"))
+
+
+BUILD = {"half_giant": build_half_giant, "grease_unit": build_grease_unit, "drone": build_drone, "resonator": build_resonator, "resonant": build_resonant, "rift_mother": build_rift_mother, "aque_eater": build_aque_eater, "lamp_eater": build_lamp_eater, "colossus_41": build_colossus_41, "rust_mother": build_rust_mother, "puff_lamp": build_puff_lamp}
 
 
 def main() -> None:

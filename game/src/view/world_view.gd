@@ -61,6 +61,7 @@ var mender: IceLordView               ## 얼음 군주 싸움의 바닥(얼음�
 var gulper: LampEaterView              ## 등불을 삼키는 자 싸움의 물건(큰 등 셋과 게운 등, g1.3.672)
 var plinth: RingKeeperView             ## 기단의 수호자 싸움의 물건(고리 셋·바닥 여섯 칸, g1.3.661)
 var _roe: RoeView = null
+var _bales: BalesView = null            ## 깨다 만 거상 둘레의 등짐 셋(FoeRules, g1.3.694)
 var _grave: Node3D                     ## 할베르가 지키는 무덤(FoeRules, g1.3.691)
 var colossus: ColossusView             ## 거상 싸움의 물건(다음 할 일 판, g1.3.244)
 var gatekeeper: GatekeeperView         ## 묘역의 문지기 싸움의 물건(사슬·묘문·문, g1.3.241)
@@ -1010,6 +1011,26 @@ func on_events(list: Array[Dictionary]) -> void:
 						_roe.pop(int(e["i"]))
 					else:
 						_roe.fill()
+			&"bales_set", &"bales_lit", &"bale_spared":   # 깨다 만 거상의 등짐
+				if is_instance_valid(_bales) and _bales.owns(int(e["id"])):
+					match e["kind"]:
+						&"bales_set":
+							_bales.reset()
+						&"bales_lit":
+							_bales.light(true)
+						_:
+							_bales.spend(int(e["i"]))
+							var hv: EnemyView = _enemy_views.get(int(e["id"]))
+							if hv != null:
+								hv.note("짐을 피해 비틀거림", BalesView.WARM)
+			&"foe_stuck":   # 기름칠하는 기계가 담에 박혔다
+				var kp: Vector2 = e["pos"]
+				var kd: Vector2 = e["dir"]
+				fx.shock(Vector3(kp.x, 0.1, kp.y), 2.2, 0.4, Color(0.8, 0.72, 0.6))
+				vfx.sparks(Vector3(kp.x, 0.9, kp.y), Vector3(-kd.x, 0.5, -kd.y).normalized(), Color(1.0, 0.72, 0.35), 24, 5.5, 60.0, 0.6, 0.5, 9.0)
+				var kv: EnemyView = _enemy_views.get(int(e["id"]))
+				if kv != null:
+					kv.note("벽에 박힘", Color(1.0, 0.72, 0.35))
 			&"off_broken", &"off_back":   # 할베르의 방패: 깨지면 손에서 사라지고, 물러났다 오면 도로 든다
 				var sv: EnemyView = _enemy_views.get(int(e["id"]))
 				if sv != null and sv.model.off_held != null:
@@ -1965,6 +1986,12 @@ func _named_props(e: Enemy, v: EnemyView) -> void:
 		_roe = RoeView.new()
 		v.add_child(_roe)
 		_roe.setup(v, vfx, fx)
+	if rule.has("bales"):
+		if is_instance_valid(_bales):
+			_bales.queue_free()
+		_bales = BalesView.new()
+		add_child(_bales)
+		_bales.setup(e, rule, vfx, fx)
 	if rule.has("grave"):
 		if is_instance_valid(_grave):
 			_grave.queue_free()

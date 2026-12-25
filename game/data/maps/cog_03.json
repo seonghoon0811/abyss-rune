@@ -13923,6 +13923,23 @@
    "name": "펴진 손"
   },
   {
+   "id": "n_cog_half",
+   "type": "reward",
+   "reward": "named",
+   "at": [
+    1496.0,
+    130.0
+   ],
+   "name": "깨다 만 거상",
+   "mobs": [
+    [
+     "half_giant",
+     "named",
+     "cog_half"
+    ]
+   ]
+  },
+  {
    "id": "j_lamp_foundry",
    "type": "lamp",
    "at": [

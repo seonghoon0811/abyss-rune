@@ -119,6 +119,7 @@ def line(s):
     R.pack(s, 'j_elite_line', (760, 480), 'elite_chest', '정예 무리', look='cart_pile', cache_name='부품을 싣던 틀')
     R.pack(s, 'j_elite_line2', (1160, 420), 'elite_chest', '정예 무리', look='traveler_pack', cache_name='발굴꾼의 연장 가방')
     R.pack(s, 'j_altar_line', (1130, 120), 'rune_altar', '룬 제단')
+    R.pack(s, 'n_cog_grease', (978, 268), 'named', '기름칠하는 기계', mobs=[['grease_unit', 'named', 'cog_grease']])
 
 
 def foundry(s):
@@ -135,6 +136,7 @@ def foundry(s):
     mark(s, 'foundry_gate', (c[0] - 9, c[1] - 9), '거상 공장 문앞', r=14.0)
     mark(s, 'finger_door', (c[0] - 20.4, c[1] + 8.4), '손가락 마디에 난 문')
     mark(s, 'raised_hand', (c[0] + 6.6, c[1] - 25), '펴진 손')
+    R.pack(s, 'n_cog_half', (1496, 130), 'named', '깨다 만 거상', mobs=[['half_giant', 'named', 'cog_half']])   # 짐 셋이 놓일 둘레 9 m가 트인 자리
     s.lamp('j_lamp_foundry', (c[0] + 17, c[1] + 15), '거상 공장 문앞')
     s.find('j_stele_foundry', 'stele', (c[0] + 9, c[1] - 12), '반만 새긴 명령판', '반만 새긴 명령판 탁본', '「일어서라. 그리고」 뒤는 새기다 만 획 하나다.', yaw=45, look='stele_ledger')
     d = C['j_chain']                                     # 고리 틀 아홉: 반원으로 늘어선다. 하나만 아직 식지 않았다

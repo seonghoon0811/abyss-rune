@@ -4520,7 +4520,10 @@ func _boss_act(e: Enemy, rq: Dictionary) -> void:
 
 ## 기술이 굳힌 공격 하나: 예고 사건을 내고 delay초 뒤 판정(0이면 바로).
 func _enemy_order(e: Enemy, o: Dictionary) -> void:
-	if o.has("safe") and not rules.cfg.has("rounds"):   # 등이 있는 뜰 밖에서는 가려 줄 자리가 없다
+	if o.has("safe") and foe_rules.spares(e):   # 깨다 만 거상은 등짐 곁을 비켜 짚는다(g1.3.694)
+		o["safe"] = foe_rules.spared
+		o["safe_r"] = foe_rules.spare_r()
+	elif o.has("safe") and not rules.cfg.has("rounds"):   # 등이 있는 뜰 밖에서는 가려 줄 자리가 없다
 		o.erase("safe")
 	elif o.has("safe"):
 		o["safe"] = rules.warm

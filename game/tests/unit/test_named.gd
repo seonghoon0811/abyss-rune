@@ -208,7 +208,7 @@ func test_tosses_have_models_and_paths() -> void:
 				continue
 			n += 1
 			var ts: Dictionary = st["toss"]
-			check(str(ts["mesh"]) in [TossFx.FEATHER, TossFx.VIAL, TossFx.NET, TossFx.ARROW] or ResourceLoader.exists("res://assets/env/%s.glb" % ts["mesh"]), id + ": 던지는 모델이 있다")
+			check(str(ts["mesh"]) in [TossFx.FEATHER, TossFx.VIAL, TossFx.NET, TossFx.ARROW, TossFx.OIL] or ResourceLoader.exists("res://assets/env/%s.glb" % ts["mesh"]), id + ": 던지는 모델이 있다")
 			check(str(ts["how"]) in ["arc", "drop", "rise", "roll", "slide", "net", "topple", "cart", "pluck"], id + ": 아는 움직임")
 			if ts.has("path"):
 				check((ts["path"] as Array).size() == (moves[id]["strikes"] as Array).size(), id + ": 판정마다 지나는 자리")

@@ -14252,6 +14252,23 @@
    "name": "룬 제단"
   },
   {
+   "id": "n_cog_grease",
+   "type": "reward",
+   "reward": "named",
+   "at": [
+    978.0,
+    268.0
+   ],
+   "name": "기름칠하는 기계",
+   "mobs": [
+    [
+     "grease_unit",
+     "named",
+     "cog_grease"
+    ]
+   ]
+  },
+  {
    "id": "walk_cog_01_640",
    "type": "walk",
    "to": "cog_01",

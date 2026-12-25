@@ -1736,7 +1736,7 @@ func _tick_move(dt: float, w: World) -> void:
 			if w.nav.walkable(pos + step):
 				pos += step
 				speed_now = step.length() / dt
-			elif w.rules.try_wedge(self):
+			elif w.rules.try_wedge(self) or w.foe_rules.try_wedge(self):
 				return
 		from = b
 	if not _steps.is_empty():

@@ -254,3 +254,59 @@ func test_mother_refills_underwater() -> void:
 	check(back[0], "한 번은 녹물 속으로 들어간다")
 	check(not _of(evs, &"roe_full").is_empty(), "다시 찬 것을 알린다")
 	eq(w.foe_rules.roe.count(true), 4, "넷이 다시 찬다")
+
+
+## 등짐 곁에 서면 거상의 손이 비켜 간다. 그 탓에 못 치면 비틀거리고 짐 하나가 넘어진다. 짐 밖이면 그대로 맞는다.
+func test_half_giant_spares_the_bales() -> void:
+	for near: bool in [true, false]:
+		var w := _world()
+		var e := _named(w, "cog_half", w.player.pos + Vector2(3.0, 0.0))
+		_run(w, 0.1)
+		eq(w.foe_rules.bales.size(), 3, "짐은 셋")
+		w.player.iframe_t = 0.0
+		var at := w.foe_rules.bales[0]
+		w.player.pos = at if near else at + Vector2(0.0, 3.0)
+		var hp := w.player.hp
+		var o := {"shape": "circle", "center": w.player.pos, "r": 3.0, "dir": Vector2.RIGHT, "dmg": 10.0, "fx": "slam", "move": "half_palm", "safe": []}
+		e.state = Enemy.State.MOVE
+		w._enemy_order(e, o.merged({"delay": 0.0, "linger": 0.0, "tick": 0.5, "tag": ""}))
+		var evs := w.events.drain()
+		evs.append_array(_run(w, 0.1))
+		if near:
+			eq(w.player.hp, hp, "짐 곁에서는 안 맞는다")
+			eq(_of(evs, &"bale_spared").size(), 1, "짐 하나가 넘어진다")
+			eq(w.foe_rules.bales.size(), 2, "둘이 남는다")
+			eq(e.state, Enemy.State.GROGGY, "비틀거린다")
+			eq(e.daze_why, "spare", "제 비틀거림")
+			check(w.foe_rules.spared.is_empty(), "한동안은 다른 짐도 지켜 주지 않는다")
+		else:
+			check(bool(_of(evs, &"boss_strike")[0]["landed"]), "짐 밖에서는 맞는다")
+			eq(w.foe_rules.bales.size(), 3, "짐은 그대로")
+
+
+## 짐은 셋뿐이고, 한 번 지켜 준 뒤에는 again초를 기다려야 남은 짐이 다시 지켜 준다.
+func test_bales_rest_between() -> void:
+	var w := _world()
+	var e := _named(w, "cog_half", w.player.pos + Vector2(3.0, 0.0))
+	_run(w, 0.1)
+	w.player.pos = w.foe_rules.bales[1]
+	w.foe_rules._spare(e, {"shape": "circle", "center": w.player.pos, "r": 3.0, "dir": Vector2.RIGHT, "safe": [w.player.pos], "safe_r": 2.0})
+	w.player.pos = e.pos + Vector2(4.0, 0.0)
+	var again := float(w.foe_rules.cfg["bales"]["again"])
+	check(_of(_run(w, again - 1.0), &"bales_lit").is_empty(), "아직 꺼져 있다")
+	eq(_of(_run(w, 1.5), &"bales_lit").size(), 1, "다시 켜진다")
+	eq(w.foe_rules.spared.size(), 2, "남은 둘만")
+
+
+## 기름칠하는 기계는 미끄러지다 벽에 막히면 박힌다. 다른 기술로는 안 박힌다.
+func test_grease_unit_wedges_in_a_wall() -> void:
+	var w := _world()
+	var e := _named(w, "cog_grease", w.player.pos + Vector2(3.0, 0.0))
+	_run(w, 0.1)
+	e.state = Enemy.State.MOVE
+	e.move = {"id": "grease_arc"}
+	check(not w.foe_rules.try_wedge(e), "팔을 돌리다가는 안 박힌다")
+	e.move = {"id": "grease_slip"}
+	check(w.foe_rules.try_wedge(e), "미끄러지다 박힌다")
+	eq(e.daze_why, "stuck", "박힌 몸짓")
+	eq(_of(w.events.drain(), &"foe_stuck").size(), 1, "한 번 알린다")

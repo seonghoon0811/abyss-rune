@@ -12,6 +12,8 @@ extends RefCounted
 ##    방패를 앞으로만 든다(그동안은 덤비지 않는다). cd초마다, 한 싸움에 max번.
 ##  녹물 어미(rust_mother, roe): 물알 넷 — 물알이 붙은 쪽에서 때린 피해가 share만큼 쌓이면 그 물알이 터진다(왼앞·오른앞·왼뒤·오른뒤).
 ##    기술의 roe 칸이 붙은 판정은 그 물알이 남아 있을 때만 나온다. 녹물 속에 들어갔다 나오면 넷이 다시 찬다.
+##  깨다 만 거상(cog_half, bales): 작은 것은 밟지 않도록 깎였다 — 둘레의 등짐 셋 곁은 손이 비켜 간다. 그 때문에 못 치면 비틀거리고 짐 하나가 넘어진다.
+##  기름칠하는 기계(cog_grease, stuck): 미끄러져 들이받다 담에 막히면 박혀서 스스로 못 나온다.
 ##  방패 든 맹세꾼 할베르(hama_halb, grave): 무덤을 등지지 않는다 — 방패를 든 동안 사람이 무덤 near 안에 서 있으면 only 하나만 쓴다.
 ##    단계가 넘어가면 방패가 깨지고(broken초 틈) 무덤도 지켜 주지 않는다. 쓰러지면 방패가 무덤에 기대어 선다.
 
@@ -40,6 +42,8 @@ var _beside_cd := 0.0
 var roe: Array[bool] = []            ## 녹물 어미의 물알마다 남아 있는가
 var _roe_hurt: Array[float] = []
 var _roe_hp := 0.0
+var bales: Array[Vector2] = []       ## 깨다 만 거상이 밟지 않으려는 등짐(아직 터지지 않은 것)
+var spared: Array[Vector2] = []      ## 지금 그의 손이 비켜 가는 자리. World가 예고와 판정에서 비운다
 
 
 func load_map(w: World) -> void:
@@ -70,6 +74,8 @@ func _forget() -> void:   # 싸움이 끝나거나 물러났다
 	beside_n = 0
 	_beside_cd = 0.0
 	roe.clear()
+	bales.clear()
+	spared.clear()
 
 
 func tick(dt: float) -> void:
@@ -89,6 +95,11 @@ func tick(dt: float) -> void:
 		_tick_beside(cfg["beside"], dt)
 	if cfg.has("roe"):
 		_tick_roe(cfg["roe"])
+	if cfg.has("bales") and _again > 0.0:
+		_again -= dt
+		if _again <= 0.0:
+			spared.assign(bales)
+			_w.events.push(&"bales_lit", {"id": foe.id})
 
 
 func _find() -> void:
@@ -104,6 +115,10 @@ func _find() -> void:
 				_w.events.push(&"off_back", {"id": e.id})   # 물러났다 다시 온 그는 방패를 도로 들고 있다
 			if cfg.has("roe"):
 				_fill_roe()
+			if cfg.has("bales"):
+				bales = bales_of(e, cfg)
+				spared.assign(bales)
+				_w.events.push(&"bales_set", {"id": e.id})
 			return
 
 
@@ -113,6 +128,50 @@ func at_phase(e: Enemy) -> bool:
 		return false
 	e.daze("break", float(cfg["grave"]["broken"]))
 	_w.events.push(&"off_broken", {"id": e.id, "pos": e.pos})
+	return true
+
+
+static func bales_of(e: Enemy, c: Dictionary) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for deg: float in c["bales"]["deg"]:
+		out.append(e.home + Vector2.from_angle(deg_to_rad(deg)) * float(c["bales"]["r"]))
+	return out
+
+
+## 이 적의 판정이 비켜 갈 자리가 있나.
+func spares(e: Enemy) -> bool:
+	return e == foe and cfg.has("bales")
+
+
+func spare_r() -> float:
+	return float(cfg["bales"]["near"])
+
+
+## 짐 곁에 선 이를 칠 뻔했다: 손을 비키다 비틀거린다. 그 짐은 터져 다시 지켜 주지 않는다.
+func _spare(e: Enemy, o: Dictionary) -> void:
+	var p := _w.player.pos
+	var near := spared.filter(func(b: Vector2) -> bool: return b.distance_to(p) <= spare_r())
+	if near.is_empty():
+		return
+	var bare := o.duplicate()
+	bare.erase("safe")
+	if not World.order_hits(bare, p, _w.player.radius):
+		return
+	var at: Vector2 = near[0]
+	var c: Dictionary = cfg["bales"]
+	_w.events.push(&"bale_spared", {"id": e.id, "i": bales_of(e, cfg).find(at), "pos": at})
+	bales.erase(at)
+	spared.clear()
+	_again = float(c["again"])
+	e.daze("spare", float(c["reel"]))
+
+
+## 내닫다 담에 막혔다(Enemy._tick_move). 참 = 박혔다.
+func try_wedge(e: Enemy) -> bool:
+	if e != foe or not cfg.has("stuck") or str(e.move.get("id", "")) != str(cfg["stuck"]["move"]):
+		return false
+	_w.events.push(&"foe_stuck", {"id": e.id, "pos": e.pos + e.attack_dir * e.radius, "dir": e.attack_dir})
+	e.daze("stuck", float(cfg["stuck"]["t"]))
 	return true
 
 
@@ -286,6 +345,8 @@ func _write(n: int, how: String) -> void:
 
 ## 적의 판정이 떨어졌다(World._resolve_order).
 func struck(e: Enemy, o: Dictionary, landed: bool) -> void:
+	if e != null and e == foe and o.has("safe") and not landed and e.state == Enemy.State.MOVE:
+		_spare(e, o)
 	if not landed or e == null or e != foe or not cfg.has("debt") or o.has("lingering"):
 		return
 	_lap_hit = true

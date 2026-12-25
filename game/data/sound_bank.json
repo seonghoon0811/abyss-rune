@@ -1,7 +1,7 @@
 {
   "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
-  "count": 1571,
-  "files": 5861,
+  "count": 1604,
+  "files": 5978,
   "sounds": {
     "amb/bed/abbey": {
       "files": [
@@ -26286,6 +26286,552 @@
       "dist": 40,
       "cat": "boss",
       "desc": "부푼 포자등 꺼졌다 다시 켜지기: 등이 탁 꺼짐 → 물방울 → 다른 자리에서 유리가 울리며 켜짐"
+    },
+    "enemy/half_giant/vo_idle": {
+      "files": [
+        "res://assets/audio/enemy/half_giant/vo_idle/0.ogg",
+        "res://assets/audio/enemy/half_giant/vo_idle/1.ogg",
+        "res://assets/audio/enemy/half_giant/vo_idle/2.ogg",
+        "res://assets/audio/enemy/half_giant/vo_idle/3.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -6,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "깨다 만 거상 — 목이 돌며 돌가루가 떨어짐"
+    },
+    "enemy/half_giant/vo_spot": {
+      "files": [
+        "res://assets/audio/enemy/half_giant/vo_spot/0.ogg",
+        "res://assets/audio/enemy/half_giant/vo_spot/1.ogg",
+        "res://assets/audio/enemy/half_giant/vo_spot/2.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "깨다 만 거상 — 반쪽 룬이 켜지고 몸이 듦"
+    },
+    "enemy/half_giant/vo_attack": {
+      "files": [
+        "res://assets/audio/enemy/half_giant/vo_attack/0.ogg",
+        "res://assets/audio/enemy/half_giant/vo_attack/1.ogg",
+        "res://assets/audio/enemy/half_giant/vo_attack/2.ogg",
+        "res://assets/audio/enemy/half_giant/vo_attack/3.ogg",
+        "res://assets/audio/enemy/half_giant/vo_attack/4.ogg",
+        "res://assets/audio/enemy/half_giant/vo_attack/5.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "깨다 만 거상 — 돌 어깨가 끌림"
+    },
+    "enemy/half_giant/vo_hurt": {
+      "files": [
+        "res://assets/audio/enemy/half_giant/vo_hurt/0.ogg",
+        "res://assets/audio/enemy/half_giant/vo_hurt/1.ogg",
+        "res://assets/audio/enemy/half_giant/vo_hurt/2.ogg",
+        "res://assets/audio/enemy/half_giant/vo_hurt/3.ogg",
+        "res://assets/audio/enemy/half_giant/vo_hurt/4.ogg",
+        "res://assets/audio/enemy/half_giant/vo_hurt/5.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -3,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "깨다 만 거상 — 맞은 자리가 부스러짐"
+    },
+    "enemy/half_giant/vo_death": {
+      "files": [
+        "res://assets/audio/enemy/half_giant/vo_death/0.ogg",
+        "res://assets/audio/enemy/half_giant/vo_death/1.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "깨다 만 거상 — 한 손씩 내려놓고 멎음"
+    },
+    "enemy/half_giant/attack": {
+      "files": [
+        "res://assets/audio/enemy/half_giant/attack/0.ogg",
+        "res://assets/audio/enemy/half_giant/attack/1.ogg",
+        "res://assets/audio/enemy/half_giant/attack/2.ogg",
+        "res://assets/audio/enemy/half_giant/attack/3.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0.0,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 30.0,
+      "cat": "enemy_act",
+      "desc": "깨다 만 거상 — 돌손을 내리침"
+    },
+    "enemy/half_giant/step": {
+      "files": [
+        "res://assets/audio/enemy/half_giant/step/0.ogg",
+        "res://assets/audio/enemy/half_giant/step/1.ogg",
+        "res://assets/audio/enemy/half_giant/step/2.ogg",
+        "res://assets/audio/enemy/half_giant/step/3.ogg",
+        "res://assets/audio/enemy/half_giant/step/4.ogg",
+        "res://assets/audio/enemy/half_giant/step/5.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 2,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 26,
+      "cat": "foot",
+      "desc": "깨다 만 거상 — 손을 짚고 밑돌이 끌려옴"
+    },
+    "enemy/grease_unit/vo_idle": {
+      "files": [
+        "res://assets/audio/enemy/grease_unit/vo_idle/0.ogg",
+        "res://assets/audio/enemy/grease_unit/vo_idle/1.ogg",
+        "res://assets/audio/enemy/grease_unit/vo_idle/2.ogg",
+        "res://assets/audio/enemy/grease_unit/vo_idle/3.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -6,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "기름칠하는 기계 — 마른 목이 삐걱이고 통이 출렁임"
+    },
+    "enemy/grease_unit/vo_spot": {
+      "files": [
+        "res://assets/audio/enemy/grease_unit/vo_spot/0.ogg",
+        "res://assets/audio/enemy/grease_unit/vo_spot/1.ogg",
+        "res://assets/audio/enemy/grease_unit/vo_spot/2.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "기름칠하는 기계 — 등이 홱 돌아봄"
+    },
+    "enemy/grease_unit/vo_attack": {
+      "files": [
+        "res://assets/audio/enemy/grease_unit/vo_attack/0.ogg",
+        "res://assets/audio/enemy/grease_unit/vo_attack/1.ogg",
+        "res://assets/audio/enemy/grease_unit/vo_attack/2.ogg",
+        "res://assets/audio/enemy/grease_unit/vo_attack/3.ogg",
+        "res://assets/audio/enemy/grease_unit/vo_attack/4.ogg",
+        "res://assets/audio/enemy/grease_unit/vo_attack/5.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "기름칠하는 기계 — 짧은 삐걱임"
+    },
+    "enemy/grease_unit/vo_hurt": {
+      "files": [
+        "res://assets/audio/enemy/grease_unit/vo_hurt/0.ogg",
+        "res://assets/audio/enemy/grease_unit/vo_hurt/1.ogg",
+        "res://assets/audio/enemy/grease_unit/vo_hurt/2.ogg",
+        "res://assets/audio/enemy/grease_unit/vo_hurt/3.ogg",
+        "res://assets/audio/enemy/grease_unit/vo_hurt/4.ogg",
+        "res://assets/audio/enemy/grease_unit/vo_hurt/5.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -3,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "기름칠하는 기계 — 빈 통이 울림"
+    },
+    "enemy/grease_unit/vo_death": {
+      "files": [
+        "res://assets/audio/enemy/grease_unit/vo_death/0.ogg",
+        "res://assets/audio/enemy/grease_unit/vo_death/1.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "기름칠하는 기계 — 용수철이 풀리고 남은 기름이 샘"
+    },
+    "enemy/grease_unit/attack": {
+      "files": [
+        "res://assets/audio/enemy/grease_unit/attack/0.ogg",
+        "res://assets/audio/enemy/grease_unit/attack/1.ogg",
+        "res://assets/audio/enemy/grease_unit/attack/2.ogg",
+        "res://assets/audio/enemy/grease_unit/attack/3.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0.0,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 30.0,
+      "cat": "enemy_act",
+      "desc": "기름칠하는 기계 — 붓대로 후림"
+    },
+    "enemy/grease_unit/step": {
+      "files": [
+        "res://assets/audio/enemy/grease_unit/step/0.ogg",
+        "res://assets/audio/enemy/grease_unit/step/1.ogg",
+        "res://assets/audio/enemy/grease_unit/step/2.ogg",
+        "res://assets/audio/enemy/grease_unit/step/3.ogg",
+        "res://assets/audio/enemy/grease_unit/step/4.ogg",
+        "res://assets/audio/enemy/grease_unit/step/5.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 2,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 26,
+      "cat": "foot",
+      "desc": "기름칠하는 기계 — 활대가 바닥을 지침"
+    },
+    "boss/cog_grind": {
+      "files": [
+        "res://assets/audio/boss/cog_grind/0.ogg",
+        "res://assets/audio/boss/cog_grind/1.ogg",
+        "res://assets/audio/boss/cog_grind/2.ogg",
+        "res://assets/audio/boss/cog_grind/3.ogg",
+        "res://assets/audio/boss/cog_grind/4.ogg",
+        "res://assets/audio/boss/cog_grind/5.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "거상의 돌 이음매가 끌림"
+    },
+    "boss/cog_rock": {
+      "files": [
+        "res://assets/audio/boss/cog_rock/0.ogg",
+        "res://assets/audio/boss/cog_rock/1.ogg",
+        "res://assets/audio/boss/cog_rock/2.ogg",
+        "res://assets/audio/boss/cog_rock/3.ogg",
+        "res://assets/audio/boss/cog_rock/4.ogg",
+        "res://assets/audio/boss/cog_rock/5.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "돌이 깨져 쏟아짐"
+    },
+    "boss/cog_spring": {
+      "files": [
+        "res://assets/audio/boss/cog_spring/0.ogg",
+        "res://assets/audio/boss/cog_spring/1.ogg",
+        "res://assets/audio/boss/cog_spring/2.ogg",
+        "res://assets/audio/boss/cog_spring/3.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "다리 용수철이 눌렸다 튐"
+    },
+    "boss/cog_skate": {
+      "files": [
+        "res://assets/audio/boss/cog_skate/0.ogg",
+        "res://assets/audio/boss/cog_skate/1.ogg",
+        "res://assets/audio/boss/cog_skate/2.ogg",
+        "res://assets/audio/boss/cog_skate/3.ogg",
+        "res://assets/audio/boss/cog_skate/4.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "활대가 돌바닥을 긁으며 미끄러짐"
+    },
+    "boss/cog_oil": {
+      "files": [
+        "res://assets/audio/boss/cog_oil/0.ogg",
+        "res://assets/audio/boss/cog_oil/1.ogg",
+        "res://assets/audio/boss/cog_oil/2.ogg",
+        "res://assets/audio/boss/cog_oil/3.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "기름이 철썩 끼얹힘"
+    },
+    "boss/rule_bale_spared": {
+      "files": [
+        "res://assets/audio/boss/rule_bale_spared/0.ogg",
+        "res://assets/audio/boss/rule_bale_spared/1.ogg",
+        "res://assets/audio/boss/rule_bale_spared/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "거상이 손을 비키다 비틀거리고 짐이 넘어짐"
+    },
+    "boss/rule_bales_lit": {
+      "files": [
+        "res://assets/audio/boss/rule_bales_lit/0.ogg",
+        "res://assets/audio/boss/rule_bales_lit/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "남은 짐의 등이 다시 켜짐"
+    },
+    "boss/rule_foe_stuck": {
+      "files": [
+        "res://assets/audio/boss/rule_foe_stuck/0.ogg",
+        "res://assets/audio/boss/rule_foe_stuck/1.ogg",
+        "res://assets/audio/boss/rule_foe_stuck/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "기계가 벽에 박혀 버둥거림"
+    },
+    "boss/move_half_palm": {
+      "files": [
+        "res://assets/audio/boss/move_half_palm/0.ogg",
+        "res://assets/audio/boss/move_half_palm/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "깨다 만 거상 한 손으로 막기: 돌팔이 끌려 올라감 → 손바닥이 떨어짐 → 바닥이 고리로 밀려 나감"
+    },
+    "boss/move_half_rake": {
+      "files": [
+        "res://assets/audio/boss/move_half_rake/0.ogg",
+        "res://assets/audio/boss/move_half_rake/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "깨다 만 거상 폈다가 쥐기: 손가락을 펴 박음 → 다섯 줄로 갈라짐 → 그러모아 쥠"
+    },
+    "boss/move_half_sweep": {
+      "files": [
+        "res://assets/audio/boss/move_half_sweep/0.ogg",
+        "res://assets/audio/boss/move_half_sweep/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "깨다 만 거상 밑돌째 돌아 쓸기: 밑돌이 틀어지며 욺 → 온몸이 돌며 바닥을 쓺"
+    },
+    "boss/move_half_haul": {
+      "files": [
+        "res://assets/audio/boss/move_half_haul/0.ogg",
+        "res://assets/audio/boss/move_half_haul/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "깨다 만 거상 몸을 끌고 가다: 두 손을 앞에 박음 → 당겨 끌려옴 → 한 번 더, 몸이 떨어짐"
+    },
+    "boss/move_half_core": {
+      "files": [
+        "res://assets/audio/boss/move_half_core/0.ogg",
+        "res://assets/audio/boss/move_half_core/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "깨다 만 거상 반쪽 룬 쏘기: 가슴의 반쪽 바퀴가 돎 → 다듬은 쪽에서만 빛줄기 다섯"
+    },
+    "boss/move_half_sway": {
+      "files": [
+        "res://assets/audio/boss/move_half_sway/0.ogg",
+        "res://assets/audio/boss/move_half_sway/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "깨다 만 거상 어쩔 줄 모르기: 몸을 한쪽으로 기울임 → 내리침 → 반대쪽도"
+    },
+    "boss/move_half_elbow": {
+      "files": [
+        "res://assets/audio/boss/move_half_elbow/0.ogg",
+        "res://assets/audio/boss/move_half_elbow/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "깨다 만 거상 돌 팔꿈치 내리찍기: 바위 어깨를 치켜듦 → 내리찍음 → 깨진 돌이 날아와 떨어짐"
+    },
+    "boss/move_half_rise": {
+      "files": [
+        "res://assets/audio/boss/move_half_rise/0.ogg",
+        "res://assets/audio/boss/move_half_rise/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "깨다 만 거상 밑돌을 들어 깨뜨리기: 두 팔로 온몸을 들어 올림 → 밑돌이 떨어져 깨짐 → 천장 돌이 떨어짐"
+    },
+    "boss/move_grease_arc": {
+      "files": [
+        "res://assets/audio/boss/move_grease_arc/0.ogg",
+        "res://assets/audio/boss/move_grease_arc/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "기름칠하는 기계 기름칠 팔 돌리기: 태엽이 감김 → 팔이 한 바퀴 → 붓이 바닥을 후려침"
+    },
+    "boss/move_grease_slip": {
+      "files": [
+        "res://assets/audio/boss/move_grease_slip/0.ogg",
+        "res://assets/audio/boss/move_grease_slip/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "기름칠하는 기계 미끄러져 들이받기: 용수철을 누름 → 활대가 긁히며 미끄러져 옴 → 통이 부딪침"
+    },
+    "boss/move_grease_spark": {
+      "files": [
+        "res://assets/audio/boss/move_grease_spark/0.ogg",
+        "res://assets/audio/boss/move_grease_spark/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "기름칠하는 기계 기름 끼얹고 불씨 긁기: 통이 출렁이며 기름을 셋 끼얹음 → 바닥을 긁어 불씨 → 차례로 불붙음"
     }
   }
 }

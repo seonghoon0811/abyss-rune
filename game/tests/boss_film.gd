@@ -40,7 +40,7 @@ func _run() -> void:
 	for lb: String in ["_fps", "_warn"]:   # 왼쪽 위 개발 글자
 		((m.get("hud") as Hud).get(lb) as CanvasItem).modulate.a = 0.0
 	w.auto_on = false
-	w.player.set_level(8, 0.0)
+	w.player.set_level(int(str(_a.get("lv", 8))), 0.0)   # --lv=그곳의 레벨: 낮으면 어둠이 등불을 눌러 적이 안 보인다
 	for f: String in str(_a["flags"]).split(",", false):   # 부탁을 들은 뒤에만 서는 적: --flags=q_l02,l03_ask
 		w.set_flag(f)
 	w.load_map(str(_a["map"]))
