@@ -89,3 +89,17 @@ func test_reread_offers_survive_save() -> void:
 	_eq((it2.get("reread_offers", []) as Array).size(), 3, "후보 셋이 저장됨(다시 켜도 다시 못 굴림)")
 	check(Gear.reread_cost(w.data.balance["gear"], it2, 0).is_empty(), "불러온 뒤에도 고르기 전엔 막힘")
 	check(Gear.reread_pick(w.data.balance["gear"], it2, 0), "불러온 뒤 고르기")
+
+
+## 다시 새기는 값은 두 번까지만 오르고 멈춘다(각인된 35 → 53 → 79 → 79).
+func test_reread_cost_stops_growing() -> void:
+	var w := _world()
+	var cfg: Dictionary = w.data.balance["gear"]
+	var want := {2: [15, 23, 34, 34, 34], 3: [35, 53, 79, 79, 79], 4: [80, 120, 180, 180, 180]}
+	for grade: int in want:
+		var it := Gear.roll_item(cfg, 30, "boss", w.rng, w.player.class_id, w.data.balance.get("classes", {}), grade, grade, "ring", grade)
+		var got := []
+		for n: int in [0, 1, 2, 3, 8]:
+			it["rereads"] = n
+			got.append(int(Gear.reread_cost(cfg, it, 0)["dust"]))
+		_eq(got, want[grade], "다시 새기는 값(등급 %d)" % grade)
