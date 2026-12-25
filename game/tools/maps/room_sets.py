@@ -98,10 +98,10 @@ SETS = {
         't3': [('ruin_beam', -.1, 0, 0), ('rb_brick', .2, 0, 0), ('lw_g_planks', -.3, .1, 30), ('ab_lamppost', .4, -.2, 0), ('rubble_b', -.5, 0, 0), ('nm_w_tools', .1, .3, 0), ('lw_m_cable', -.1, -.3, 0)],
     },
     'monastery_03': {
-        's1': [('lw_f_jars', .3, .3, 0), ('st_pail', -.1, .2, 0), ('nm_h_shovel', .1, -.1, 40), ('ab_urns', .2, .1, 'w'), ('ab_shelf', 0, -.4, 'w'), ('sacks', -.3, .2, 'w'), ('ab_drift', .1, .4, 0)],
+        's1': [('lw_f_jars', .3, .3, 0), ('st_pail', -.1, .2, 0), ('ab_urns', .2, .1, 'w'), ('ab_shelf', 0, -.4, 'w'), ('sacks', -.3, .2, 'w'), ('ab_drift', .1, .4, 0)],
         # 재 빚는 방: 체와 물, 말리는 상
         's3': [('ab_table', .1, .1, 0), ('ab_urnrack', 0, -.5, 'w'), ('ab_urns', -.3, .3, 'w'), ('kp_basin', .3, .4, 0), ('sacks', -.2, -.2, 'w'), ('ab_drift', .2, -.2, 0)],
-        's4': [('sacks', -.2, .1, 'w'), ('barrel', .2, -.2, 'w'), ('crate', 0, .3, 0), ('ab_urns', .3, .3, 'w'), ('hay_rot', -.4, -.1, 'w'), ('lw_f_jars', .1, 0, 0), ('lw_f_burst', -.1, .2, 40), ('lw_f_jars', .35, .05, 80), ('lw_f_creel', -.3, .4, 0)],
+        's4': [('sacks', -.2, .1, 'w'), ('barrel', .2, -.2, 'w'), ('crate', 0, .3, 0), ('ab_urns', .3, .3, 'w'), ('hay_rot', -.4, -.1, 'w'), ('lw_f_burst', -.1, .2, 40), ('lw_f_jars', .35, .05, 80)],
         's5': [('ab_lectern', 0, 0, 0), ('crypt_candles', .2, .1, 0), ('ab_drift', -.1, .4, 0)],
         's6': [('ab_urns', .2, .2, 'w'), ('rubble_b', -.3, .1, 'w'), ('ab_drift', .4, 0, 0), ('ab_niche', 0, -.5, 'w'), ('barrel', -.4, -.1, 'w')],
     },
