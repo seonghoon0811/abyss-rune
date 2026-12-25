@@ -22,6 +22,19 @@ func test_every_room_is_reachable() -> void:
 				check(nav.nearest_walkable(m.area(a).bbox.get_center(), 8.0) != Vector2.INF, "%s: %s에 걸어서 닿는다" % [id, z["name"]])
 
 
+## 무리·상자 표식은 모든 지도에서 걷는 땅 곁에 있다. 벽 속이면 무리가 말없이 안 나온다(g1.3.700, 부탁의 균열 짐승이 그랬다).
+func test_packs_stand_on_ground() -> void:
+	var data := default_data()
+	for f in DirAccess.get_files_at(GameData.MAP_DIR):
+		var id := f.trim_suffix(".json")
+		if id == f or not data.map(id).markers.any(func(mk: Dictionary) -> bool: return str(mk["type"]) == "reward"):
+			continue
+		var nav := NavGrid.for_map(data.map(id), data.num("world.nav_cell"), data.num("world.clearance"))
+		for mk in data.map(id).markers_of("reward"):
+			var p := MapDef.marker_pos(mk)
+			check(Spawner._near_free(nav, p, 4.0) != Vector2.INF, "%s: %s가 벽 속에 있다" % [id, mk.get("id", "")])
+
+
 ## g1.3.74 지하 기록 조각: 층마다 기록이 걷는 곳·등불과 떨어진 자리에 있고, 다가가면 한 번 읽힌다.
 func test_records_placed_and_read_once() -> void:
 	var data := default_data()

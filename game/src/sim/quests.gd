@@ -621,7 +621,9 @@ func _catch_up() -> void:
 
 # ------------------------------------------------------------------ 데이터 검사(GameData가 부름)
 
-static func check(cfg: Dictionary, data: GameData) -> PackedStringArray:
+## places = 할 일·사람의 자리가 정말 그 지도에 있는지까지 본다. 지도를 65장 열어야 해서(메모리 0.5GB) 시험(test_quests)만 켠다.
+## 켤 때마다 다 열던 탓에 게임이 켜질 때 읽는 자료가 218MB → 697MB로 불었다(g1.3.698).
+static func check(cfg: Dictionary, data: GameData, places := false) -> PackedStringArray:
 	var bad: PackedStringArray = []
 	var quests: Dictionary = cfg.get("quests", {})
 	var scenes: Dictionary = cfg.get("scenes", {})
@@ -646,11 +648,11 @@ static func check(cfg: Dictionary, data: GameData) -> PackedStringArray:
 				bad.append(at + ": 조건 필요")
 			if str(st.get("kind", "")) == "happened" and str(st.get("key", "")) == "":
 				bad.append(at + ": 일(key) 필요")
-			if not _on_map(data, str(st.get("map", "")), str(st.get("target", ""))):
+			if not _on_map(data, places, str(st.get("map", "")), str(st.get("target", ""))):
 				bad.append(at + ": 지도에 없는 자리 '%s'" % st.get("target", ""))
 		var o: Dictionary = quests[id].get("offer", {})
 		var sc_o: Dictionary = scenes.get(str(o.get("scene", "")), {})   # who = 사람, 또는 그 장면 지도의 표식(사람 없이 혼자 시작하는 이야기)
-		if not o.is_empty() and (sc_o.is_empty() or not (data.npcs.has(str(o.get("who", ""))) or _on_map(data, str(sc_o.get("map", "")), str(o.get("who", ""))))):
+		if not o.is_empty() and (sc_o.is_empty() or not (data.npcs.has(str(o.get("who", ""))) or _on_map(data, places, str(sc_o.get("map", "")), str(o.get("who", ""))))):
 			bad.append("quests.%s.offer: 없는 사람·장면" % id)
 		if pays != 1:
 			bad.append("quests.%s: 보상 자리(pay)는 하나" % id)
@@ -660,13 +662,13 @@ static func check(cfg: Dictionary, data: GameData) -> PackedStringArray:
 		favors[str(f.get("flag", ""))] = true
 		bad.append_array(NpcTalk._check_need(str(f.get("need", "")), fat))
 		if f.has("title"):
-			if not _on_map(data, str(f.get("map", "")), str(f.get("end", ""))):
+			if not _on_map(data, places, str(f.get("map", "")), str(f.get("end", ""))):
 				bad.append(fat + ": 끝나는 사람이 그 지도에 없음")
 			for st: Dictionary in (f["steps"] as Array) + [{"text": f.get("last", ""), "map": f["map"], "target": f["end"]}]:
 				bad.append_array(NpcTalk._check_need(str(st.get("done", "")), fat))
 				if str(st["text"]) == "" or str(st["text"]).length() > int(cfg.get("todo_max", 18)):
 					bad.append(fat + " '%s': 할 일은 1~%d자" % [st["text"], int(cfg.get("todo_max", 18))])
-				if not _on_map(data, str(st["map"]), str(st["target"])):
+				if not _on_map(data, places, str(st["map"]), str(st["target"])):
 					bad.append(fat + " '%s': 지도에 없는 자리" % st["text"])
 		if not data.npcs.has(str(f.get("giver", ""))) or not data.npcs.has(str(f.get("end", ""))):
 			bad.append("quests.favors.%s: 없는 사람" % f.get("flag", ""))
@@ -680,7 +682,7 @@ static func check(cfg: Dictionary, data: GameData) -> PackedStringArray:
 		elif not quests.has(str(sc.get("quest", ""))) and not favors.has(str(sc.get("quest", ""))):
 			bad.append(at + ": 퀘스트 필요")
 		bad.append_array(NpcTalk._check_need(str(sc.get("need", "")), at))
-		if not _on_map(data, str(sc.get("map", "")), str(sc.get("at", ""))):
+		if not _on_map(data, places, str(sc.get("map", "")), str(sc.get("at", ""))):
 			bad.append(at + ": 지도에 없는 자리 '%s'" % sc.get("at", ""))
 		if float(sc.get("fold", 0.0)) <= float(sc.get("r", 0.0)):
 			bad.append(at + ": fold는 r보다 커야 함")
@@ -694,5 +696,5 @@ static func check(cfg: Dictionary, data: GameData) -> PackedStringArray:
 	return bad
 
 
-static func _on_map(data: GameData, map_id: String, id: String) -> bool:
-	return FileAccess.file_exists(GameData.MAP_DIR.path_join(map_id + ".json")) and place_of(data.map(map_id), id) != Vector2.INF
+static func _on_map(data: GameData, places: bool, map_id: String, id: String) -> bool:
+	return FileAccess.file_exists(GameData.MAP_DIR.path_join(map_id + ".json")) and (not places or place_of(data.map(map_id), id) != Vector2.INF)
