@@ -1,6 +1,6 @@
 extends SceneTree
 ## 부탁(q_l01~)을 사람 손 하나로 처음부터 끝까지 해 보는 봇. 진짜 지도에 진짜 무리를 세우고, 부탁을 듣고 · 걸어가고 · 싸우고 · 열고 읽고 · 끝말을 듣는다.
-##   godot --headless --path game -s res://tests/favor_bot.gd -- [--only=q_l02,q_l04] [--class=hunter] [--seeds=2] [--lv=0(지도 레벨)] [--log(5초마다)] [--script(나온 말)] [--walk(부탁한 곳에서 걸어서)] [--lazy(피하지 않음)] [--troop(1초마다 병사들의 몸짓)]
+##   godot --headless --path game -s res://tests/favor_bot.gd -- [--only=q_l02,q_l04] [--class=hunter] [--seeds=2] [--lv=0(지도 레벨)] [--log(5초마다)] [--ahead(만날 사람을 돌아가 싸움 먼저)] [--script(나온 말)] [--walk(부탁한 곳에서 걸어서)] [--lazy(피하지 않음)] [--troop(1초마다 병사들의 몸짓)]
 ## 들판의 다른 장으로는 걸어서 넘어가고(--walk), 던전은 문으로 들어간 자리에서 시작한다. 쓰러지면 게임 규칙대로 가장 가까운 등불에서 일어나 다시 걸어간다.
 ## 결과: 할 일마다 든 초 · 쓰러진 수 · 가장 적던 생명 · 이름 있는 적과 싸운 초 · 8초 넘게 제자리에 선 곳.
 
@@ -71,6 +71,7 @@ var _cls: PackedStringArray = ["berserker", "hunter", "mage"]
 var _seeds := 1
 var _lv := 0
 var _log := false
+var _ahead := false
 var _script := false
 var _walk := false
 var _troop := false            # 곁의 병사들이 1초마다 무엇을 하나
@@ -92,6 +93,7 @@ func _initialize() -> void:
 			"lv": _lv = v.to_int()
 			"limit": _limit = v.to_float()
 			"log": _log = true
+			"ahead": _ahead = true
 			"script": _script = true
 			"walk": _walk = true
 			"lazy": _lazy = true
@@ -183,10 +185,21 @@ func _run(id: String, cls: String, sd: int) -> void:
 	var foe_t := 0.0
 	var foe_id := -1
 	var go := Vector2.INF
+	var shun_id := ""
+	var detour: Array[Vector2] = []
 	var go_t := 0.0
 	var sip := float(data.balance["flask"]["sip"])
 	while w.time < _limit and not w.flags.has(id):
 		var st := (w.quests.step_now() if main and w.quests.cur == id else w.quests._favor_step(f)) if w.happened(str(f["open"])) else {"text": "부탁 듣기", "map": ask_map, "target": f["giver"], "done": ""}
+		if _ahead and main and w.quests.cur == id and str(st.get("kind", "")) == "scene":   # 만날 사람을 지나쳐 그 뒤의 싸움·손쓰기부터
+			for later: Dictionary in (data.quests["quests"][id]["steps"] as Array).slice(w.quests.step + 1):
+				if str(later["kind"]) == "flag" and str(data.quests["scenes"][str(st["scene"])]["need"]).contains("!flag:"):
+					if not w.flags.has(str(later["flag"])):
+						if w.map.id == str(st["map"]) and shun_id != str(st["scene"]):   # 그 사람 둘레를 멀찍이 돌아간다
+							shun_id = str(st["scene"])
+							detour = _around(w, pl.pos, w.quests.spot(w.quests.aim_of(st)), w.quests.spot(w.quests.aim_of(later)), float(data.quests["scenes"][shun_id].get("r", 9.0)))
+						st = later
+						break
 		if str(st["text"]) != step:
 			steps.append("%s %.0f초" % [step, w.time - step_t])
 			step = str(st["text"])
@@ -210,6 +223,10 @@ func _run(id: String, cls: String, sd: int) -> void:
 				if MapDef.marker_pos(mk).distance_to(goal) < 1.0:
 					goal += Vector2(float(mk["dir"][0]), float(mk["dir"][1])) * 5.0
 					break
+		while not detour.is_empty() and pl.pos.distance_to(detour[0]) < 1.5:
+			detour.remove_at(0)
+		if not detour.is_empty():
+			goal = detour[0]
 		var cmd := PlayerCmd.new()
 		var foe := _foe(w, pl, str(st["target"]))
 		# 피하기
@@ -262,7 +279,7 @@ func _run(id: String, cls: String, sd: int) -> void:
 					cmd.cursor = goal
 					cmd.use_id = ui
 					cmd.presses[&"interact"] = true
-			elif pl.pos.distance_to(goal) > 2.4:
+			elif pl.pos.distance_to(goal) > (0.5 if not detour.is_empty() else 2.4):
 				cmd.cursor = _next(w, pl, goal)
 				cmd.move_held = true
 				cmd.move_pressed = true
@@ -356,6 +373,32 @@ func _foe(w: World, pl: Player, target: String) -> Enemy:
 			best = e
 	return best
 
+
+# 말하는 사람 둘레(말이 시작되는 거리)를 안 밟고 to까지 가는 길. 그런 길이 없으면 빈 것
+func _around(w: World, from: Vector2, who: Vector2, to: Vector2, r: float) -> Array[Vector2]:
+	var a := w.nav.cell_of(from)
+	var b := w.nav.cell_of(w.nav.nearest_walkable(to, 8.0))
+	var back := {a: a}
+	var q: Array[Vector2i] = [a]
+	var i := 0
+	while i < q.size() and not back.has(b):
+		var c := q[i]
+		i += 1
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n := c + d
+			if not back.has(n) and w.nav.walkable_cell(n) and w.nav.center_of(n).distance_to(who) > r + 1.0:
+				back[n] = c
+				q.append(n)
+	var out: Array[Vector2] = []
+	if back.has(b):
+		var c := b
+		while c != a:
+			if out.is_empty() or w.nav.center_of(c).distance_to(out[-1]) > 2.5:
+				out.append(w.nav.center_of(c))
+			c = back[c]
+		out.reverse()
+	print("        말하는 자리 (%.0f, %.0f) %s" % [who.x, who.y, "돌아가는 길 있음" if back.has(b) else "꼭 지나는 길목"])
+	return out
 
 func _next(w: World, pl: Player, to: Vector2) -> Vector2:
 	_path_t -= w.dt
