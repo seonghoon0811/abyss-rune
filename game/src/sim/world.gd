@@ -820,7 +820,13 @@ func exit_spots() -> Array[Dictionary]:
 ## 조건이 걸린 출구가 열렸나. 문 너머에 이미 가 본 저장은 늘 연다(g1.3.316 고대 문).
 func exit_open(mk: Dictionary) -> bool:
 	var need := str(mk.get("need", ""))
-	return need == "" or flags.has(need) or visited.has(str(mk.get("to", "")))
+	if need == "" or visited.has(str(mk.get("to", ""))):
+		return true
+	for one in need.split("|"):   # 둘 가운데 하나만 해도 열리는 문(왕실 묘역 = 공장이나 저수조)
+		if flags.has(one):
+			return true
+	# 이야기가 아직 게임에 없는 문(12-25: 4막부터 지도 26장이 이 때문에 닿지 않았다). 퀘스트가 들어오면 저절로 다시 잠긴다. 레벨 문턱은 그대로 막는다
+	return need.begins_with("q_") and not (quests.cfg["quests"] as Dictionary).has(need.get_slice(".", 0))
 
 
 ## 닫힌 출구를 눌렀을 때 한 줄: 까닭(say) + 다음 할 일. 그 문의 퀘스트를 하는 중이면 지금 할 일, 아직이면 hint.

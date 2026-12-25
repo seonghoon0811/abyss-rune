@@ -217,7 +217,7 @@ def names(s):
     s.taken.append(Point(g).buffer(11))
     s.puts([('ms_tomb', -20, 4, 45, 1.2, 1.2), ('ms_tomb', -17, 7, 45, 1.2, 1.2), ('ms_names', 5, -20, 45, 1.8, 3.0)], t)
     s.taken.append(Point(t[0] - 18, t[1] + 5).buffer(4))
-    R.exit_(s, 'tomb_in', 'tomb_01', (g[0] + 4.4, g[1] + 4.4), '무너진 왕실 묘역', need='cog_lift', say='돌문을 끌어올리는 사슬이 늘어져 있다. 끌어 줄 힘이 없다', hint='공장이나 저수조에서 승강 장치의 힘을 되찾아야 한다')
+    R.exit_(s, 'tomb_in', 'tomb_01', (g[0] + 4.4, g[1] + 4.4), '무너진 왕실 묘역', need='lift_works|lift_cistern', say='돌문을 끌어올리는 사슬이 늘어져 있다. 끌어 줄 힘이 없다', hint='거상 공장의 「명령을 기다리는 기관」이나 저수조의 「물을 뒤집어쓴 단지기」를 쓰러뜨려야 한다')
     mark(s, 'tomb_gate', (t[0] - 8, t[1] - 8), '묘역 문앞', r=14.0)
     mark(s, 'other_sky', (t[0] + 8, t[1] - 8), '갈라진 바닥 틈')
     s.lamp('j_lamp_tomb', (t[0] + 15, t[1] + 14), '묘역 문앞')

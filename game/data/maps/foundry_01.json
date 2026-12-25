@@ -2669,7 +2669,8 @@
     30.41,
     -277.89
    ],
-   "name": "명령을 기다리는 기관"
+   "name": "명령을 기다리는 기관",
+   "flag": "lift_works"
   },
   {
    "id": "colossus_arena",
