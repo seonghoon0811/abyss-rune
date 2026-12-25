@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.785",
+  "version": "g1.3.786",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -66206,7 +66206,8 @@
               ]
             }
           ]
-        }
+        },
+        "ground": "mill"
       },
       "abbey_boos": {
         "held": "ladle",
@@ -66735,7 +66736,8 @@
               ]
             }
           ]
-        }
+        },
+        "ground": "ink"
       },
       "abbey_kaz": {
         "name": "담을 넘던 카즈",
@@ -67547,7 +67549,8 @@
               ]
             }
           ]
-        }
+        },
+        "ground": "slab"
       },
       "abbey_hagen": {
         "name": "고리등을 쓴 하겐",
@@ -67837,7 +67840,8 @@
               ]
             }
           ]
-        }
+        },
+        "ground": "wax"
       },
       "abbey_yurie": {
         "name": "심지를 꼬는 유리에",
@@ -68125,7 +68129,8 @@
               ]
             }
           ]
-        }
+        },
+        "ground": "wax"
       },
       "abbey_ire": {
         "name": "난간의 파수 이레",
@@ -68721,7 +68726,8 @@
               ]
             }
           ]
-        }
+        },
+        "ground": "ash"
       },
       "abbey_ember": {
         "name": "불씨를 삼킨 자",
@@ -69070,7 +69076,8 @@
               ]
             }
           ]
-        }
+        },
+        "ground": "ash"
       },
       "abbey_moog": {
         "name": "돌을 못다 깎은 무그",
@@ -69428,7 +69435,8 @@
               ]
             }
           ]
-        }
+        },
+        "ground": "slab"
       },
       "abbey_26": {
         "name": "우리 스물여섯",
@@ -69789,7 +69797,8 @@
               ]
             }
           ]
-        }
+        },
+        "ground": "ash"
       },
       "elda": {
         "name": "굶주린 순례자 엘다",
@@ -70101,7 +70110,8 @@
               -1
             ]
           ]
-        }
+        },
+        "ground": "ink"
       },
       "bren": {
         "name": "사슬 감독 브렌",
@@ -70518,7 +70528,8 @@
             0
           ],
           0.26
-        ]
+        ],
+        "ground": "wax"
       },
       "beast_howler": {
         "name": "밤을 우는 것",
@@ -71381,7 +71392,8 @@
               ]
             }
           ]
-        }
+        },
+        "ground": "slab"
       },
       "bw_berka": {
         "name": "고철 우두머리 베르카",
@@ -72706,7 +72718,8 @@
               ]
             }
           ]
-        }
+        },
+        "ground": "ink"
       },
       "bw_seon": {
         "name": "빈자리에 경례하는 세온",
@@ -73567,7 +73580,8 @@
               ]
             }
           ]
-        }
+        },
+        "ground": "ink"
       },
       "bw_harok": {
         "name": "당직 대장 하록",
@@ -74193,7 +74207,8 @@
               ]
             }
           ]
-        }
+        },
+        "ground": "slab"
       },
       "bw_wind": {
         "name": "태엽을 감는 이",
@@ -74688,7 +74703,8 @@
             0
           ],
           0.26
-        ]
+        ],
+        "ground": "ash"
       },
       "beast_barq": {
         "name": "흰 이빨 바르크",
@@ -75308,7 +75324,8 @@
               ]
             }
           ]
-        }
+        },
+        "ground": "ash"
       },
       "beast_salt": {
         "name": "소금에 전 이마",
@@ -76204,7 +76221,8 @@
           0.0,
           0.8
         ],
-        "hp_k": 1.15
+        "hp_k": 1.15,
+        "ground": "slab"
       },
       "wall_palm": {
         "manner": {
@@ -76455,7 +76473,8 @@
             0
           ],
           0.27
-        ]
+        ],
+        "ground": "slab"
       },
       "debt_hard": {
         "manner": {
@@ -76739,7 +76758,8 @@
             0
           ],
           0.26
-        ]
+        ],
+        "ground": "ink"
       },
       "coffin_man": {
         "manner": {
@@ -77255,7 +77275,8 @@
             0
           ],
           0.22
-        ]
+        ],
+        "ground": "ink"
       },
       "ash_har": {
         "manner": {
@@ -77545,7 +77566,8 @@
             0
           ],
           0.23
-        ]
+        ],
+        "ground": "ash"
       },
       "last_miner": {
         "manner": {
@@ -77796,7 +77818,8 @@
             -30
           ],
           0.25
-        ]
+        ],
+        "ground": "slab"
       },
       "fort_roen": {
         "manner": {
@@ -78079,7 +78102,8 @@
             -15
           ],
           0.25
-        ]
+        ],
+        "ground": "slab"
       },
       "net_ferry": {
         "manner": {
@@ -78345,7 +78369,8 @@
             0
           ],
           0.27
-        ]
+        ],
+        "ground": "net"
       },
       "link_eater": {
         "manner": {
@@ -78893,7 +78918,8 @@
               ]
             }
           ]
-        }
+        },
+        "ground": "slab"
       },
       "fuse_odd": {
         "manner": {
@@ -79445,7 +79471,8 @@
           0.0,
           0.0,
           0.92
-        ]
+        ],
+        "ground": "slab"
       },
       "survey_chief": {
         "manner": {
@@ -79784,7 +79811,8 @@
           0.0,
           0.96
         ],
-        "dmg_k": 0.7
+        "dmg_k": 0.7,
+        "ground": "ink"
       },
       "beast_deer": {
         "name": "빛 먹은 큰 사슴",
@@ -80300,7 +80328,8 @@
             0
           ],
           0.24
-        ]
+        ],
+        "ground": "net"
       },
       "chain_tally": {
         "manner": {
@@ -80661,7 +80690,8 @@
             0
           ],
           0.3
-        ]
+        ],
+        "ground": "ink"
       },
       "hama_flagless": {
         "manner": {
@@ -81366,7 +81396,8 @@
             0
           ],
           0.26
-        ]
+        ],
+        "ground": "slab"
       },
       "glim_pack": {
         "manner": {
@@ -81940,7 +81971,8 @@
             0
           ],
           0.24
-        ]
+        ],
+        "ground": "slab"
       },
       "rust_mother": {
         "manner": {
@@ -83067,7 +83099,8 @@
             0
           ],
           0.22
-        ]
+        ],
+        "ground": "slab"
       },
       "cis_frost": {
         "manner": {
@@ -83627,7 +83660,8 @@
             0
           ],
           0.22
-        ]
+        ],
+        "ground": "net"
       },
       "even": {
         "build": {
@@ -84020,7 +84054,8 @@
             }
           ]
         },
-        "hp_k": 1.3
+        "hp_k": 1.3,
+        "ground": "ash"
       },
       "gard": {
         "build": {
@@ -85193,7 +85228,8 @@
               ]
             }
           ]
-        }
+        },
+        "ground": "ash"
       },
       "post_lift": {
         "manner": {
@@ -86353,7 +86389,8 @@
             0
           ],
           0.17
-        ]
+        ],
+        "ground": "slab"
       },
       "hold_shade": {
         "manner": {
@@ -87569,7 +87606,8 @@
             0
           ],
           0.18
-        ]
+        ],
+        "ground": "comb"
       },
       "hold_number": {
         "manner": {
@@ -87945,7 +87983,8 @@
             0
           ],
           0.18
-        ]
+        ],
+        "ground": "ink"
       },
       "hold_prop": {
         "manner": {
@@ -88279,7 +88318,8 @@
             0
           ],
           0.2
-        ]
+        ],
+        "ground": "slab"
       }
     },
     "moves": {

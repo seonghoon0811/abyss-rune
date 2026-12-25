@@ -69,6 +69,7 @@ var turn := false                ## 이번 칸에 때릴 차례를 받았다
 var turn_want := false           ## 때릴 거리에 들어 차례를 기다린다
 var turn_at: float = -1.0        ## 마지막으로 차례를 받은 시각
 var tier := ""                   ## 네임드 등급(g1.3.210): minor 떠도는 · named · mid 중간 보스("" = 등급 없는 옛 네임드·일반)
+var ground := ""                 ## 이 적이 때린 땅이 무엇으로 변하나(화면만, TelegraphFx.MATTER, g1.3.786)
 var named_id := ""               ## balance named.foes의 이름표(지닌 물건·대사·크기를 화면이 읽음)
 var shard_k: float = 1.0         ## 빛 조각 배수(등급)
 var last_dmg: float = 0.0        ## 막기까지 반영해 실제로 든 피해(World가 숫자·사건에 씀)
@@ -590,6 +591,7 @@ func apply_rank(r: String, s: Dictionary, label: String) -> void:
 func apply_named(nid: String, foe: Dictionary, t: Dictionary) -> void:
 	rank = "named"
 	named_id = nid
+	ground = str(foe.get("ground", ""))
 	tier = str(foe.get("tier", "named"))
 	name = str(foe["name"])
 	loose = loose or bool(foe.get("flees", false))   # 죽지 않고 등을 보이며 달아난다(사슬 왕 가르드)
@@ -1973,6 +1975,8 @@ func _order(st: Dictionary, pl: Player, rng: Rng = null) -> Dictionary:
 		"fx": str(st.get("fx", "slam")), "tempo": tempo, "move": str(move.get("id", "")),
 		"tell": str(st.get("tell", "")), "live": bool(st.get("live", false)), "at": float(st.get("at", 0.0)),
 		"tag": str(st.get("tag", "")), "harden": float(st.get("harden", 0.0))}
+	if ground != "" and str(st.get("fx", "slam")) != "roar":   # 울음은 땅을 때리지 않는다
+		o["ground"] = ground
 	if st.has("snare"):
 		o["snare"] = st["snare"]   # 그물: 맞으면 이만큼 걸음이 무겁다(대시로 벗는다)
 	if st.has("slow"):

@@ -100,6 +100,18 @@ ADDED = {
 }
 
 
+# 때린 땅이 무엇으로 변하나(화면만, g1.3.786 TelegraphFx.MATTER·SplatFx.KINDS): 그 사람이 지닌 것. 없으면 갈라지는 흙
+GROUND = {
+    "comb": ["hold_queen"],
+    "wax": ["wax_priest", "abbey_hagen", "abbey_yurie"],
+    "ink": ["xbow_ned", "tower_ion", "bw_deed", "bw_order", "hold_number", "abbey_mion", "chain_tally", "survey_chief", "debt_hard"],
+    "mill": ["abbey_dor"],
+    "ash": ["abbey_morte", "abbey_ember", "ash_har", "abbey_26", "beast_cinder", "oslan", "orban", "beast_stag"],
+    "slab": ["abbey_moog", "abbey_ben", "bw_gnaw", "bw_hana", "mn_tol", "wall_palm", "hold_prop", "hama_halb", "last_miner", "post_order", "vt_seven", "cog_half", "glim_row", "fort_roen", "twice_dead"],
+    "net": ["net_ferry", "cis_angler", "chain_gas"],
+}
+
+
 def bar(slots: list[str]) -> list:
     return [[[m, 1] for m in s.split()] for s in slots]
 
@@ -123,6 +135,9 @@ def main() -> None:
         assert opener in f["moves"] and all(s != opener for s in second[:-1]), (k, opener)
         gap = [1.0, 1.9] if f["tier"] == "minor" else [1.0, 1.8]
         f["seq"] = {"gap": gap, "phases": [{"at": 1.0, "name": "", "bar": bar(first)}, {"at": 0.5, "name": "", "open": opener, "gap": [0.8, 1.4], "bar": bar(second)}]}
+    for matter, who in GROUND.items():
+        for k in who:
+            foes[k]["ground"] = matter
     bal["named"]["rules"].update(RULES)
     BAL.write_text(json.dumps(bal, ensure_ascii=False, indent=2) + "\n")
     print(len(ORDER), "명에게 차례 ·", len(RULES), "명에게 규칙")

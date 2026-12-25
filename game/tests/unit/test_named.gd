@@ -417,3 +417,19 @@ func test_everyone_dies_their_own_way() -> void:
 			used[clips[k]] = id
 		check(last + EnemyView.PETRIFY_TIME + EnemyView.CRUMBLE_TIME <= Enemy.LAST_TIME, "%s: 부서질 때까지 몸이 남는다" % id)
 	check(seen.size() >= 60, "예순 넘게 본다(%d)" % seen.size())
+
+
+## 때린 땅이 무엇으로 변하는지 적힌 이는 그 바닥과 튀는 것이 모두 있다(g1.3.786).
+func test_grounds_are_drawn() -> void:
+	var n := 0
+	for id: String in (default_data().section("named")["foes"] as Dictionary):
+		var g := str((default_data().section("named")["foes"][id] as Dictionary).get("ground", ""))
+		if g == "":
+			continue
+		n += 1
+		check(TelegraphFx.MATTER.has(g) and SplatFx.KINDS.has(g) and SplatFx.DUST.has(g), "%s: %s" % [id, g])
+	check(n >= 35, "%d명" % n)
+	var w := World.new(default_data(), 5, "test_open")
+	var e := w.add_enemy("raider", Vector2(30, 30))
+	e.apply_named("hold_queen", default_data().section("named")["foes"]["hold_queen"], default_data().section("named")["tiers"]["named"])
+	check(e.ground == "comb", "여왕벌은 벌집")

@@ -1,6 +1,7 @@
 class_name SpikeMesh
 extends RefCounted
 ## 보스 기술과 예고 바닥에 돋는 가시 모양(g1.3.215). 예전엔 셋 다 같은 원뿔에 단색 발광이라 종이 고깔처럼 보였다.
+##   wax     흘러내리다 굳은 촛농 기둥(g1.3.786)
 ##   bone    휘어진 뼈 창(밑이 굵고 마디가 있음) · crystal 각진 여섯 면 기둥 + 비스듬히 잘린 끝 · tendril 가늘게 말린 촉수
 ## 크기 약속: 반지름 1, 높이 1(y -0.5 ~ 0.5) — 쓰는 쪽이 크기를 곱한다. 꼭짓점 색 = 밑은 흙에 물들어 어둡고 끝은 제 색.
 
@@ -14,9 +15,10 @@ static var _mat := {}
 const PROFILE := {
 	"bone": [[-0.5, 1.0, 0.0], [-0.30, 0.72, 0.05], [-0.22, 0.86, 0.10], [0.0, 0.60, 0.32], [0.22, 0.42, 0.75], [0.38, 0.24, 1.2], [0.5, 0.0, 1.7]],
 	"crystal": [[-0.5, 0.78, 0.0], [0.12, 1.0, 0.0], [0.5, 0.0, 0.35]],
+	"wax": [[-0.5, 1.5, 0.0], [-0.30, 1.0, 0.0], [0.0, 0.78, 0.04], [0.28, 0.62, 0.08], [0.42, 0.40, 0.08], [0.5, 0.0, 0.08]],
 	"tendril": [[-0.5, 1.0, 0.0], [-0.25, 0.70, 0.35], [0.0, 0.52, 1.1], [0.2, 0.38, 1.7], [0.37, 0.24, 1.6], [0.5, 0.0, 0.9]],
 }
-const SEG := {"bone": 8, "crystal": 6, "tendril": 6}
+const SEG := {"wax": 8, "bone": 8, "crystal": 6, "tendril": 6}
 
 
 static func mesh(kind: String) -> ArrayMesh:
@@ -78,6 +80,12 @@ static func material(kind: String) -> Material:
 			m.rim = 0.25
 			m.emission = Color(0.20, 0.30, 0.24)
 			m.emission_energy_multiplier = 0.08
+		"wax":
+			m.albedo_color = Color(0.70, 0.58, 0.38)
+			m.roughness = 0.34
+			m.rim = 0.3
+			m.emission = Color(0.30, 0.12, 0.03)
+			m.emission_energy_multiplier = 0.10
 		"tendril":
 			m.albedo_color = Color(0.07, 0.035, 0.085)
 			m.roughness = 0.22

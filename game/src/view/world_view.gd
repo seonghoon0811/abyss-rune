@@ -1317,6 +1317,9 @@ func _on_boss_strike(e: Dictionary) -> void:
 		if not bool(o.get("lingering", false)):
 			_shake_req = maxf(_shake_req, BOSS_FX_SHAKE.get(str(o.get("fx", "")), 0.2) * near)
 		return
+	if o.has("ground") and TelegraphFx.matter_of(str(o.get("fx", ""))) == "earth":   # 제 것이 이미 튀었다(BodyFx → SplatFx)
+		_shake_req = maxf(_shake_req, 0.3 * near)
+		return
 	match str(o.get("fx", "slam")):
 		"slam":
 			if impact != null:
