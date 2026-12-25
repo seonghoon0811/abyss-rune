@@ -47,6 +47,7 @@ var _paths_left: int = PATHS_PER_TICK
 var _by_id: Dictionary = {}          ## id → Enemy
 var _packs: Dictionary = {}          ## 무리 번호 → Array[Enemy]
 var kills: int = 0
+var _shard_part := 0.0               ## 아직 하나가 못 된 빛 조각(탐욕의 맹세 +20% → 보통 적 다섯에 하나 더)
 var spawn_enabled := true            ## 몹 배치(시험이 끌 수 있음)
 static var spawn_default := true     ## 새 World의 spawn_enabled 처음 값(단위 시험은 끄고 시작)
 const REVIVE_TIME := 3.0             ## 쓰러진 뒤 귀환 지점에서 일어나기까지(초)
@@ -2101,6 +2102,14 @@ func foe_lv(eid: int) -> int:
 	return e.level if e != null else -1
 
 
+## 빛 조각을 정수로: 하나가 못 된 나머지는 남겨 두었다가 다음 것과 합친다.
+func whole_shards(amount: float) -> int:
+	_shard_part += amount
+	var n := int(_shard_part + 0.0001)
+	_shard_part = maxf(_shard_part - float(n), 0.0)
+	return n
+
+
 ## 적 하나를 쓰러뜨렸을 때(평타·스킬·자동 칸 공통): 처치 수 · 숨등에 담기는 빛 · 경험치(레벨이 오르면 level_up 사건).
 func _on_kill(e: Enemy, dir: Vector2, depth := 0) -> void:
 	kills += 1
@@ -2173,8 +2182,10 @@ func _on_kill(e: Enemy, dir: Vector2, depth := 0) -> void:
 			_pending.append({"t": float(bu["delay"]), "p": q, "origin": e.pos, "dir": dir, "src": "auto", "key": &"burst",
 				"kind": "burst", "once": {e.id: true}})
 	gain_xp(gain)
-	var sh := roundi(float(player.growth.kill_shards(e.rank)) * e.shard_k)
-	if sh > 0 and (e.share >= 1.0 or rng.chance(e.share)):   # 큰 무리에 더 세운 적은 가끔만 떨군다(개수는 그대로)
+	var sh := 0
+	if e.share >= 1.0 or rng.chance(e.share):   # 큰 무리에 더 세운 적은 가끔만 떨군다(개수는 그대로)
+		sh = whole_shards(player.growth.kill_shards(e.rank) * e.shard_k)
+	if sh > 0:
 		player.growth.add_shards(sh)
 		events.push(&"shards_gained", {"n": sh, "pos": e.pos, "source": "kill"})
 	_on_first_kill(e)

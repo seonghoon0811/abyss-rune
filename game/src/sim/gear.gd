@@ -245,7 +245,7 @@ static func base_name(cfg: Dictionary, kind: String, ilvl: int, fam := "") -> St
 
 
 ## 이 깊이(아이템 레벨)의 등급 무게(시트 04 파밍_단계): grade_w_by에서 넘은 줄 가운데 마지막, 없으면 grade_w.
-## 보통·정예가 바닥 등급 없이 떨구는 것에만 쓴다 — 네임드·보스는 노리는 표(uniques_drop)가 따로 있고, 상점·봉인된 장비·그릇은 값이 grade_w에 맞춰져 있음.
+## 보통·정예가 바닥 등급 없이 떨구는 것과 네임드에 쓴다(0044: 전엔 네임드가 어디서나 grade_w라 깊은 곳에서 보통 적보다 초라했다). 보스는 바닥 등급이 각인된 이상이고, 상점·봉인된 장비·그릇은 값이 grade_w에 맞춰져 있음.
 static func grade_weights(cfg: Dictionary, ilvl: int) -> Array:
 	var out: Array = cfg.get("grade_w", [55, 33, 11, 1])
 	for b: Dictionary in cfg.get("grade_w_by", []):
@@ -256,10 +256,11 @@ static func grade_weights(cfg: Dictionary, ilvl: int) -> Array:
 
 ## 등급 굴림(무게표). rank가 named·boss면 빈 것을 빼고, 고대 유물은 아이템 레벨 문턱 위에서만.
 static func roll_grade(cfg: Dictionary, ilvl: int, rank: String, rng: Rng, min_grade := 1, max_grade := 4) -> int:
-	var w: Array = (grade_weights(cfg, ilvl) if min_grade <= 1 and rank in ["normal", "elite"]
+	var w: Array = (grade_weights(cfg, ilvl) if rank == "named" or (min_grade <= 1 and rank in ["normal", "elite"])
 		else cfg.get("grade_w", [55, 33, 11, 1]) as Array).duplicate()
 	if rank == "named" or rank == "boss":
 		w[0] = 0.0
+		w[3] = 0.0   # 유물은 노리는 표(Loot.chase_drop)가 따로 준다
 	if ilvl < int(cfg.get("unique_lv", 15)):
 		w[3] = 0.0
 	for g in range(min_grade - 1):
