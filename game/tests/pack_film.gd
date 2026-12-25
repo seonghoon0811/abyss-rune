@@ -12,7 +12,7 @@ const Habit := preload("res://tests/human_habit.gd")
 
 var _hand: Mouse      ## 진짜 마우스 하나(tests/TESTING.md)
 var _habit: Habit
-var _a := {"map": "rift_01", "lv": "52", "secs": "9", "out": "/tmp/pack_film", "grow": "1", "tree": "", "cost": "0", "gfx": "-1", "skip": "", "who": "", "calm": "0"}
+var _a := {"map": "rift_01", "lv": "52", "secs": "9", "out": "/tmp/pack_film", "grow": "1", "tree": "", "cost": "0", "gfx": "-1", "skip": "", "who": "", "calm": "0", "lantern": ""}
 
 
 func _initialize() -> void:
@@ -37,6 +37,7 @@ func _run() -> void:
 	for lb: String in ["_fps", "_warn"]:   # 왼쪽 위 개발 글자
 		((m.get("hud") as Hud).get(lb) as CanvasItem).modulate.a = 0.0
 	Arena.tree_text = str(_a["tree"])
+	Arena.lantern_text = str(_a["lantern"])   # burst:3,chain:2 — 등불에서 켠 룬과 단
 	if str(_a["calm"]) == "0":
 		Arena.dress(w, int(str(_a["lv"])))
 	w.load_map(str(_a["map"]))
