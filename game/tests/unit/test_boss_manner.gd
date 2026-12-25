@@ -4,7 +4,7 @@ extends TestCase
 
 const MAP := "dungeon_01_f2"
 const OWN := {"monastery_01": "lampkeeper", "dungeon_01": "gatekeeper", "dungeon_02": "morc", "dungeon_03": "colossus", "rift_01": "rift_mother", "rift_02": "crystal_predator",
-	"rift_04": "swarm_mother", "rift_03": "ember_eater", "spring_01": "root_mother", "cathedral_04": "cathedral_guardian", "fort_01": "fort_lord", "aqueduct_01": "aque_eater", "shrine_02": "shrine_priest", "glim_02": "lamp_eater", "foundry_01": "colossus_41", "cistern_01": "ice_lord", "tomb_01": "bargon"}   ## 전용 동작을 다 갖춘 보스
+	"seal_01": "gate_warden", "rift_04": "swarm_mother", "rift_03": "ember_eater", "spring_01": "root_mother", "cathedral_04": "cathedral_guardian", "fort_01": "fort_lord", "aqueduct_01": "aque_eater", "shrine_02": "shrine_priest", "glim_02": "lamp_eater", "foundry_01": "colossus_41", "cistern_01": "ice_lord", "tomb_01": "bargon"}   ## 전용 동작을 다 갖춘 보스
 
 
 func _world() -> World:
@@ -976,3 +976,56 @@ func test_swarm_mother_is_torn_off_the_seal() -> void:
 	p.place(r.drop)
 	r._tick_seal(c, 0.1)
 	check(r.drop == Vector2.INF and p.light > 0.0, "밟으면 숨등에 빛이 담긴다")
+
+## 마지막 수문장(g1.3.738): 빌린 창은 꼭 제자리에 돌려놓는다. 그동안 등이 비고, 곁에 있으면 돌아서며 방패부터 닫는다. 셋째 단계에는 돌려놓지 않는다.
+func test_gate_warden_returns_the_spear() -> void:
+	var w := World.new(default_data(), 7, "field_01")
+	w.spawn_enabled = false
+	w.auto_on = false
+	var p := w.player
+	p.place(Vector2(88, -72))
+	p.hp_max = 1e6
+	p.hp = 1e6
+	var bb := w.data.section("boss")
+	var e := w.add_enemy("gate_warden", Vector2(88, -76))
+	e.apply_rank("boss", w.data.section("spawn"), "시험")
+	var bc: Dictionary = (bb["boss_cfg"] as Dictionary).duplicate()
+	bc["seq"] = bb["seqs"][e.kind]
+	bc["manner"] = bb["manners"][e.kind]
+	e.set_moves(bb["moves"], bb["kits_by_map"]["seal_01"], bc)
+	e.wake()
+	e.manner.rouse = 0.0
+	w.step(PlayerCmd.new())
+	w.step(PlayerCmd.new())
+	var r := w.rules
+	r.post_crew(e)
+	var c: Dictionary = r.cfg["racks"]
+	eq(r.racks.size(), 5, "창걸이 다섯이 선다")
+	check(not r.rack_full.has(false), "빛나는 창이 모두 제자리에 있다")
+	check(r.lure(e).is_empty(), "처음부터 빌리지는 않는다")
+	r._tick_racks(c, float(c["first"]) + 0.1)
+	var m := r.lure(e)
+	check(m.has("borrow"), "때가 되면 동료의 창을 빌려 쓴다")
+	r.shape_move(e, m)
+	eq(r.rack_full.count(false), 1, "걸이 하나가 빈다")
+	var i := r.held
+	check(r.lure(e).is_empty() and e.manner.post == r.racks[i], "쓴 뒤에는 그 걸이로 걸어간다")
+	e.pos = r.racks[i] + (r.hub - r.racks[i]).normalized() * float(c["reach"])
+	var back := r.lure(e)
+	eq(str(back.get("id", "")), str(c["back"]), "걸이 앞에 서면 돌려놓는다")
+	r.shape_move(e, back)
+	check(e.shell_k > 1.0, "등을 보인 동안 더 아프다")
+	e.state = Enemy.State.MOVE
+	e.move = back
+	e.state_t = (float(c["put"]) + 0.1) * e.tempo
+	r._tick_racks(c, 0.1)
+	check(r.rack_full[i] and r.held < 0, "창이 제자리에 선다")
+	p.place(e.pos + Vector2(1.5, 0))
+	e.state = Enemy.State.CHASE
+	r._tick_racks(c, 0.1)
+	near(e.shell_k, 1.0, 0.001, "돌아서면 제 몸으로 돌아온다")
+	eq(str(r.lure(e).get("id", "")), str(c["shut"]), "곁에 사람이 있으면 방패부터 닫는다")
+	check(r.lure(e).is_empty(), "한 번 빌린 뒤에는 한동안 안 빌린다")
+	e.phase = int(c["quiet"])
+	r.shape_move(e, e._move_def("gw_throw"))
+	check(r.held < 0 and r.rack_full.count(false) == 1, "셋째 단계에는 빌린 창을 돌려놓지 않는다")

@@ -75,5 +75,6 @@ static func one(pack: String, lv: int, seed_value: int, secs: float, react: floa
 				w.join_pack(e, foes[0].pack)
 			foes.append(e)
 	for e in foes:
+		w.rules.post_crew(e)   # 보스는 제 물건(봉인 · 창걸이 · 도관…)과 함께 선다. 없으면 규칙이 허공을 향해 돈다(g1.3.738)
 		e.wake()
 	return RUN.run(w, foes, secs, react, speed, 1.6, human)

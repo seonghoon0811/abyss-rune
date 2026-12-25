@@ -4484,5 +4484,150 @@
    "dur": 10.6115,
    "url": "https://cdn.freesound.org/previews/495/495687_8923841-hq.ogg"
   }
+ ],
+ "ward_cloth": [
+  {
+   "id": 391945,
+   "user": "ssierra1202",
+   "title": "cloth flap",
+   "dur": 0.747347,
+   "url": "https://cdn.freesound.org/previews/391/391945_6450069-hq.ogg"
+  },
+  {
+   "id": 844390,
+   "user": "Maraboop",
+   "title": "Cloth flaps",
+   "dur": 6.49298,
+   "url": "https://cdn.freesound.org/previews/844/844390_12265799-hq.ogg"
+  },
+  {
+   "id": 701647,
+   "user": "IENBA",
+   "title": "Fabric Flapping",
+   "dur": 13.75,
+   "url": "https://cdn.freesound.org/previews/701/701647_9616576-hq.ogg"
+  }
+ ],
+ "ward_scrape": [
+  {
+   "id": 321480,
+   "user": "dslrguide",
+   "title": "Metal Scrape",
+   "dur": 1.4125,
+   "url": "https://cdn.freesound.org/previews/321/321480_5485024-hq.ogg"
+  }
+ ],
+ "ward_pole": [
+  {
+   "id": 57918,
+   "user": "denalwa",
+   "title": "metal pole.wav",
+   "dur": 1.13624,
+   "url": "https://cdn.freesound.org/previews/57/57918_723384-hq.ogg"
+  },
+  {
+   "id": 188206,
+   "user": "SpliceSound",
+   "title": "Metal pole, dropping, set down, metal ring.wav",
+   "dur": 34.0119,
+   "url": "https://cdn.freesound.org/previews/188/188206_1480854-hq.ogg"
+  },
+  {
+   "id": 435210,
+   "user": "sefu2010",
+   "title": "Sword Thud.wav",
+   "dur": 8.25471,
+   "url": "https://cdn.freesound.org/previews/435/435210_3667022-hq.ogg"
+  }
+ ],
+ "ward_shutter": [
+  {
+   "id": 617980,
+   "user": "uniuniversal",
+   "title": "RollerShutter_IT.wav",
+   "dur": 20.6,
+   "url": "https://cdn.freesound.org/previews/617/617980_13601611-hq.ogg"
+  },
+  {
+   "id": 524695,
+   "user": "bruno.auzet",
+   "title": "metal shutter.wav",
+   "dur": 17.3,
+   "url": "https://cdn.freesound.org/previews/524/524695_11519060-hq.ogg"
+  }
+ ],
+ "ward_lock": [
+  {
+   "id": 814881,
+   "user": "AudioPapkin",
+   "title": "Closing large metal door-003",
+   "dur": 6.32651,
+   "url": "https://cdn.freesound.org/previews/814/814881_8698658-hq.ogg"
+  },
+  {
+   "id": 184843,
+   "user": "franzzle",
+   "title": "vault.aiff",
+   "dur": 2.30687,
+   "url": "https://cdn.freesound.org/previews/184/184843_1823770-hq.ogg"
+  },
+  {
+   "id": 805645,
+   "user": "giddster",
+   "title": "Bomb shelter door locking mechanism 3",
+   "dur": 9.56601,
+   "url": "https://cdn.freesound.org/previews/805/805645_1738686-hq.ogg"
+  },
+  {
+   "id": 818290,
+   "user": "microman502",
+   "title": "Door Lock On, Off",
+   "dur": 4.39692,
+   "url": "https://cdn.freesound.org/previews/818/818290_13610145-hq.ogg"
+  }
+ ],
+ "vo_warden": [
+  {
+   "id": 735879,
+   "user": "suonisordi",
+   "title": "CGC-corrugated pipe",
+   "dur": 12.9327,
+   "url": "https://cdn.freesound.org/previews/735/735879_1480880-hq.ogg"
+  },
+  {
+   "id": 737367,
+   "user": "suonisordi",
+   "title": "CGC-Rocco+Nail-corrugated pipe",
+   "dur": 9.625,
+   "url": "https://cdn.freesound.org/previews/737/737367_1480880-hq.ogg"
+  },
+  {
+   "id": 737352,
+   "user": "suonisordi",
+   "title": "CGC-Andrei+Gian Karl-big corrugated pipe",
+   "dur": 18.0,
+   "url": "https://cdn.freesound.org/previews/737/737352_1480880-hq.ogg"
+  },
+  {
+   "id": 481787,
+   "user": "Crinkem",
+   "title": "Metallic groan long.wav",
+   "dur": 1.64576,
+   "url": "https://cdn.freesound.org/previews/481/481787_3544425-hq.ogg"
+  },
+  {
+   "id": 481788,
+   "user": "Crinkem",
+   "title": "Metalic groan.wav",
+   "dur": 0.905488,
+   "url": "https://cdn.freesound.org/previews/481/481788_3544425-hq.ogg"
+  },
+  {
+   "id": 396618,
+   "user": "dbspin",
+   "title": "hollow tube in a large space.wav",
+   "dur": 22.3998,
+   "url": "https://cdn.freesound.org/previews/396/396618_255403-hq.ogg"
+  }
  ]
 }

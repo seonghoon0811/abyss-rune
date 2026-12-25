@@ -2810,41 +2810,15 @@
   {
    "id": "m19_warden",
    "type": "reward",
-   "reward": "named",
+   "reward": "boss",
    "at": [
     7.0,
     -100.4
    ],
    "name": "마지막 수문장",
-   "faction": "garrison",
    "need": "m19_out&!m19_warden",
    "flag": "m19_warden",
-   "mobs": [
-    [
-     "faceless_shield",
-     "elite"
-    ],
-    [
-     "faceless_shield",
-     "elite"
-    ],
-    [
-     "garrison_archer",
-     "elite"
-    ],
-    [
-     "garrison_archer",
-     "elite"
-    ],
-    [
-     "garrison_husk",
-     "elite"
-    ],
-    [
-     "garrison_husk",
-     "elite"
-    ]
-   ]
+   "lv": 69
   },
   {
    "id": "m19_kinan",
@@ -2887,7 +2861,8 @@
      "shardling",
      "elite"
     ]
-   ]
+   ],
+   "lv": 70
   },
   {
    "id": "m19_rope",

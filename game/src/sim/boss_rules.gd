@@ -144,6 +144,17 @@ var _sip_want := false
 var _spit_want := false
 var _sip_hp := -1.0                  ## 매달린 순간의 생명(아직이면 -1, 다 빨았으면 -2)
 var _seal_cd := 0.0
+## 마지막 수문장(cfg.racks): 창 아흔아홉 — 먼저 간 동료들의 창이 걸이 다섯에 서 있다. every초마다(한 싸움 max번) 걸이 하나에서 빛나는 창을 빌려
+##  큰 기술(moves 차례로)을 쓰고, 그 걸이로 걸어가 창을 돌려놓는다(기술 back). 그동안 등을 보이고 hurt배로 맞는다. 돌아선 순간 near m 안에 사람이 있으면
+##  방패부터 닫는다(shut). quiet 단계부터는 방패가 없고, 빌린 창을 돌려놓지 않는다.
+var racks: Array[Vector2] = []
+var rack_full: Array[bool] = []      ## 빛나는 창이 제자리에 있나
+var held := -1                       ## 빌려 쓴 창의 걸이(돌려놓을 때까지)
+var lent := 0                        ## 빌린 횟수
+var _lend_cd := 0.0
+var _backing := false                ## 걸이 앞에서 돌려놓는 중
+var _shut_want := false
+const RACKS := 5
 ## 묘지의 군주(cfg.coffins): 관 여섯. 열린 관 곁에 time초 머물면 뚜껑이 밀려 닫힌다(least개는 늘 열려 있다).
 ##  닫힌 신하의 이름은 「이름 부르기」에서 빠지고(떨어지는 돌이 하나 준다), 그 관의 뚜껑도 더는 넘어오지 않는다.
 ##  왕은 하던 공격을 마친 뒤 닫힌 관을 돌아보고 고개를 숙인다(gaze초 동안 hurt배로 맞는다). 셋째 단계에 닫힌 관 back개가 다시 열린다.
@@ -202,6 +213,9 @@ func load_map(w: World) -> void:
 	altar.clear()
 	for i in ALTARS:
 		w.nav.set_gate("altar_%d" % i, _leaf_shape(Vector2.ZERO), false)
+	racks.clear()
+	for i in RACKS:
+		w.nav.set_gate("rack_%d" % i, _leaf_shape(Vector2.ZERO), false)
 	homes.clear()
 	for i in HOMES:
 		w.nav.set_gate("home_%d" % i, _leaf_shape(Vector2.ZERO), false)
@@ -237,6 +251,10 @@ func _reset() -> void:
 	_push_cd = 0.0
 	pipe_i = -1
 	gulped = 0
+	held = -1
+	lent = 0
+	_backing = false
+	_shut_want = false
 	swallowed = false
 	fed = 0
 	glow_t = 0.0
@@ -277,6 +295,8 @@ func post_crew(e: Enemy) -> void:
 		_set_homes(e, rules["homes"])
 	if rules.has("seal"):
 		_set_seal(e, rules["seal"])
+	if rules.has("racks"):
+		_set_racks(e, rules["racks"])
 	if rules.has("bait"):
 		_set_altar(e, rules["bait"], int(rules["bait"]["lamps"]), false)
 	if rules.has("brood"):
@@ -882,6 +902,8 @@ func lure(e: Enemy) -> Dictionary:
 			_spit_want = false
 			return e._move_def(str(cfg["seal"]["spit"]))
 		return e._move_def(str(cfg["seal"]["move"])) if _sip_want else {}
+	if e == boss and cfg.has("racks"):
+		return _rack_next(e, cfg["racks"])
 	if e != boss or not cfg.has("bait") or not altar_on.has(true):
 		return {}
 	return e._move_def(str(cfg["bait"]["move"]))
@@ -1195,7 +1217,7 @@ func _tick_seal(c: Dictionary, dt: float) -> void:
 		drop = Vector2.INF
 	_seal_cd = maxf(_seal_cd - dt, 0.0)
 	if boss.state != Enemy.State.MOVE or str(boss.move.get("id", "")) != str(c["move"]):
-		if _seal_cd <= 0.0 and sips < int(c["max"]):
+		if _seal_cd <= 0.0 and sips < int(c["max"]) and hub != Vector2.INF:
 			_sip_want = true
 		return
 	if _sip_want:
@@ -1454,6 +1476,91 @@ func _gulped(e: Enemy, m: Dictionary) -> Dictionary:
 	return out
 
 
+# ------------------------------------------------------------------ 창 아흔아홉
+
+func _set_racks(e: Enemy, c: Dictionary) -> void:
+	hub = e.home
+	racks.clear()
+	rack_full.clear()
+	_lend_cd = float(c["first"])
+	for i in RACKS:
+		var d := Vector2.from_angle(deg_to_rad(float((c["deg"] as Array)[i])))
+		var at := hub + d * float(c["at"])
+		for back in 10:
+			if _w.nav.walkable(at) and _w.nav.walkable(at + d * float(c["r"])):
+				break
+			at -= d * 0.6
+		racks.append(at)
+		rack_full.append(true)
+		_w.nav.set_gate("rack_%d" % i, MapShape.make_circle(at, float(c["r"]), "rack", 3.4), true)
+	_w.events.push(&"rack_set", {"id": e.id})
+
+
+## 차례를 제치고 할 것: 방패 닫기 · 빌린 창 돌려놓기(걸이까지 걷는다) · 창 빌리기. 빈 사전 = 하던 대로.
+func _rack_next(e: Enemy, c: Dictionary) -> Dictionary:
+	if racks.is_empty() or e.phase >= int(c["quiet"]):
+		return {}
+	if _shut_want:
+		_shut_want = false
+		return e._move_def(str(c["shut"]))
+	if held >= 0:
+		var back := e._move_def(str(c["back"]))
+		if e.manner == null or (e.manner.post == racks[held] and e.pos.distance_to(racks[held]) < float(c["reach"]) + 1.0):
+			return back
+		e.manner.post = racks[held]
+		e.manner.open(back)
+		return {}
+	if _lend_cd > 0.0 or lent >= int(c["max"]):
+		return {}
+	var names: Array = c["moves"]
+	return e._move_def(str(names[lent % names.size()]))
+
+
+## 기술이 시작됐다: 빌리는 기술이면 그와 가장 먼 빛나는 창이 날아오고(돌려놓으러 걷는 길이 생긴다), 돌려놓는 기술이면 등을 보인다.
+func _rack_move(e: Enemy, m: Dictionary) -> void:
+	var c: Dictionary = cfg["racks"]
+	if m.has("borrow"):
+		var pick := -1
+		for i in racks.size():
+			if rack_full[i] and (pick < 0 or _w.player.pos.distance_to(racks[i]) > _w.player.pos.distance_to(racks[pick])):
+				pick = i
+		if pick < 0:
+			return
+		rack_full[pick] = false
+		lent += 1
+		_lend_cd = float(c["every"])
+		held = pick if e.phase < int(c["quiet"]) else -1
+		_w.events.push(&"rack_take", {"id": e.id, "i": pick, "pos": racks[pick], "t": float(m["borrow"]) * e.tempo})
+	elif str(m.get("id", "")) == str(c["back"]):
+		_backing = true
+		e.shell_k = float(c["hurt"])
+		_w.events.push(&"rack_back", {"id": e.id, "i": held, "pos": racks[held], "t": float(c["put"]) * e.tempo})
+
+
+func _tick_racks(c: Dictionary, dt: float) -> void:
+	_lend_cd = maxf(_lend_cd - dt, 0.0)
+	if held >= 0 and boss.phase >= int(c["quiet"]):   # 셋째 단계: 쥔 창을 놓지 않는다
+		held = -1
+		_end_back()
+	if not _backing:
+		return
+	var there := boss.state == Enemy.State.MOVE and str(boss.move.get("id", "")) == str(c["back"])
+	if there and held >= 0 and boss.state_t >= float(c["put"]) * boss.tempo:
+		rack_full[held] = true
+		_w.events.push(&"rack_full", {"id": boss.id, "i": held, "pos": racks[held]})
+		held = -1
+	if not there:
+		_shut_want = _w.player.alive and _w.player.pos.distance_to(boss.pos) < float(c["near"]) and held < 0
+		_end_back()
+
+
+func _end_back() -> void:
+	_backing = false
+	boss.shell_k = 1.0
+	if boss.manner != null:
+		boss.manner.post = Vector2.INF
+
+
 func crew_of() -> Array[Enemy]:
 	var out: Array[Enemy] = []
 	for o in _w.enemies:
@@ -1542,7 +1649,7 @@ func tick(dt: float) -> void:
 			m.crew_quiet = quiet
 		_say("phase%d" % boss.phase)
 	# 문짝을 세우다 끊겼으면(무릎 꿇음 · 교대 나팔) 그 자리에 놓친다 — 셋째 단계에는 늘 등질 문짝이 있다
-	if not boss.seq.is_empty() and not bool(boss._phase().get("guard", true)) and leaf == Vector2.INF and boss.state != Enemy.State.MOVE:
+	if not cfg.has("racks") and not boss.seq.is_empty() and not bool(boss._phase().get("guard", true)) and leaf == Vector2.INF and boss.state != Enemy.State.MOVE:
 		var d := Vector2.from_angle(boss.facing)
 		_plant(boss, {"center": boss.pos + d * (boss.radius + 0.9), "dir": d})
 	if relay != Vector2.INF:
@@ -1565,6 +1672,8 @@ func tick(dt: float) -> void:
 		_tick_crack(cfg["crack"], dt)
 	if cfg.has("seal"):
 		_tick_seal(cfg["seal"], dt)
+	if cfg.has("racks"):
+		_tick_racks(cfg["racks"], dt)
 	if cfg.has("coffins"):
 		_tick_coffins(cfg["coffins"], dt)
 	if cfg.has("homes"):
@@ -1672,6 +1781,9 @@ func shape_move(e: Enemy, m: Dictionary) -> Dictionary:
 			if st.has("hub"):
 				st["hub"] = hub
 		return h
+	if cfg.has("racks") and e == boss:
+		_rack_move(e, m)
+		return m
 	if m.has("cling") and cfg.has("seal"):
 		var g := m.duplicate(true)
 		(g["away"] as Array)[0]["at"] = hub

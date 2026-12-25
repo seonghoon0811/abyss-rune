@@ -157,6 +157,12 @@ func _show_moves(only: PackedStringArray, out: Vector2) -> void:
 				out = (w.rules.hub - w.rules.altar[i]).normalized()
 				e.pos = w.rules.altar[i] + out * 2.6
 				e.manner.post = w.rules.altar[i]
+		if id == "gw_back":   # 마지막 수문장: 빌린 창을 들고 그 걸이 앞에 세워 둔다
+			w.rules.rack_full[2] = false
+			w.rules.held = 2
+			out = (w.rules.hub - w.rules.racks[2]).normalized()
+			e.pos = w.rules.racks[2] + out * 3.4
+			e.manner.post = w.rules.racks[2]
 		if w.rules.cfg.has("carry") and id == "ca_hand":   # 깨어난 거상: 손바닥 밑에 부품을 둔다(집어 들고 들여다본다)
 			out = (w.rules.hub - w.rules.parts[0]).normalized().orthogonal()
 			e.pos = w.rules.parts[0] - out * 4.5

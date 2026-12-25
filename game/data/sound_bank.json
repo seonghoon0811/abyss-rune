@@ -1,7 +1,7 @@
 {
   "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
-  "count": 1738,
-  "files": 6402,
+  "count": 1764,
+  "files": 6491,
   "sounds": {
     "amb/bed/abbey": {
       "files": [
@@ -28998,6 +28998,433 @@
       "dist": 40,
       "cat": "boss",
       "desc": "군체의 어미 봉인 빨기: 봉인 위로 솟구침 → 갈고리 넷을 박음 → 대롱을 꽂음"
+    },
+    "enemy/gate_warden/vo_idle": {
+      "files": [
+        "res://assets/audio/enemy/gate_warden/vo_idle/0.ogg",
+        "res://assets/audio/enemy/gate_warden/vo_idle/1.ogg",
+        "res://assets/audio/enemy/gate_warden/vo_idle/2.ogg",
+        "res://assets/audio/enemy/gate_warden/vo_idle/3.ogg",
+        "res://assets/audio/enemy/gate_warden/vo_idle/4.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -6,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "마지막 수문장 — 빈 몸을 바람이 지나감"
+    },
+    "enemy/gate_warden/vo_spot": {
+      "files": [
+        "res://assets/audio/enemy/gate_warden/vo_spot/0.ogg",
+        "res://assets/audio/enemy/gate_warden/vo_spot/1.ogg",
+        "res://assets/audio/enemy/gate_warden/vo_spot/2.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "마지막 수문장 — 고개가 들리고 덧문이 접히고 창으로 바닥을 울림"
+    },
+    "enemy/gate_warden/vo_attack": {
+      "files": [
+        "res://assets/audio/enemy/gate_warden/vo_attack/0.ogg",
+        "res://assets/audio/enemy/gate_warden/vo_attack/1.ogg",
+        "res://assets/audio/enemy/gate_warden/vo_attack/2.ogg",
+        "res://assets/audio/enemy/gate_warden/vo_attack/3.ogg",
+        "res://assets/audio/enemy/gate_warden/vo_attack/4.ogg",
+        "res://assets/audio/enemy/gate_warden/vo_attack/5.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "마지막 수문장 — 빈 관이 짧게 욺"
+    },
+    "enemy/gate_warden/vo_hurt": {
+      "files": [
+        "res://assets/audio/enemy/gate_warden/vo_hurt/0.ogg",
+        "res://assets/audio/enemy/gate_warden/vo_hurt/1.ogg",
+        "res://assets/audio/enemy/gate_warden/vo_hurt/2.ogg",
+        "res://assets/audio/enemy/gate_warden/vo_hurt/3.ogg",
+        "res://assets/audio/enemy/gate_warden/vo_hurt/4.ogg",
+        "res://assets/audio/enemy/gate_warden/vo_hurt/5.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -3,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "마지막 수문장 — 속이 빈 판이 울림"
+    },
+    "enemy/gate_warden/vo_death": {
+      "files": [
+        "res://assets/audio/enemy/gate_warden/vo_death/0.ogg",
+        "res://assets/audio/enemy/gate_warden/vo_death/1.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "마지막 수문장 — 창을 세우고 비켜서서 빗장을 풂"
+    },
+    "enemy/gate_warden/attack": {
+      "files": [
+        "res://assets/audio/enemy/gate_warden/attack/0.ogg",
+        "res://assets/audio/enemy/gate_warden/attack/1.ogg",
+        "res://assets/audio/enemy/gate_warden/attack/2.ogg",
+        "res://assets/audio/enemy/gate_warden/attack/3.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0.0,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 30.0,
+      "cat": "enemy_act",
+      "desc": "마지막 수문장 — 창이 스침"
+    },
+    "enemy/gate_warden/step": {
+      "files": [
+        "res://assets/audio/enemy/gate_warden/step/0.ogg",
+        "res://assets/audio/enemy/gate_warden/step/1.ogg",
+        "res://assets/audio/enemy/gate_warden/step/2.ogg",
+        "res://assets/audio/enemy/gate_warden/step/3.ogg",
+        "res://assets/audio/enemy/gate_warden/step/4.ogg",
+        "res://assets/audio/enemy/gate_warden/step/5.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 2,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 26,
+      "cat": "foot",
+      "desc": "마지막 수문장 — 빈 쇠신이 돌을 디딤"
+    },
+    "boss/warden_slats": {
+      "files": [
+        "res://assets/audio/boss/warden_slats/0.ogg",
+        "res://assets/audio/boss/warden_slats/1.ogg",
+        "res://assets/audio/boss/warden_slats/2.ogg",
+        "res://assets/audio/boss/warden_slats/3.ogg",
+        "res://assets/audio/boss/warden_slats/4.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "마지막 수문장 — 덧문 살이 와르르 펴짐"
+    },
+    "boss/warden_bolt": {
+      "files": [
+        "res://assets/audio/boss/warden_bolt/0.ogg",
+        "res://assets/audio/boss/warden_bolt/1.ogg",
+        "res://assets/audio/boss/warden_bolt/2.ogg",
+        "res://assets/audio/boss/warden_bolt/3.ogg",
+        "res://assets/audio/boss/warden_bolt/4.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "마지막 수문장 — 굵은 빗장이 걸림"
+    },
+    "boss/warden_pole": {
+      "files": [
+        "res://assets/audio/boss/warden_pole/0.ogg",
+        "res://assets/audio/boss/warden_pole/1.ogg",
+        "res://assets/audio/boss/warden_pole/2.ogg",
+        "res://assets/audio/boss/warden_pole/3.ogg",
+        "res://assets/audio/boss/warden_pole/4.ogg",
+        "res://assets/audio/boss/warden_pole/5.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "마지막 수문장 — 창 자루가 돌바닥을 울림"
+    },
+    "boss/warden_ribbon": {
+      "files": [
+        "res://assets/audio/boss/warden_ribbon/0.ogg",
+        "res://assets/audio/boss/warden_ribbon/1.ogg",
+        "res://assets/audio/boss/warden_ribbon/2.ogg",
+        "res://assets/audio/boss/warden_ribbon/3.ogg",
+        "res://assets/audio/boss/warden_ribbon/4.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "마지막 수문장 — 이름띠 망토가 펄럭임"
+    },
+    "boss/warden_name": {
+      "files": [
+        "res://assets/audio/boss/warden_name/0.ogg",
+        "res://assets/audio/boss/warden_name/1.ogg",
+        "res://assets/audio/boss/warden_name/2.ogg",
+        "res://assets/audio/boss/warden_name/3.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "마지막 수문장 — 이름돌 하나가 켜지며 욺"
+    },
+    "boss/warden_take": {
+      "files": [
+        "res://assets/audio/boss/warden_take/0.ogg",
+        "res://assets/audio/boss/warden_take/1.ogg",
+        "res://assets/audio/boss/warden_take/2.ogg",
+        "res://assets/audio/boss/warden_take/3.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "마지막 수문장 — 걸이에서 창이 뽑혀 날아감"
+    },
+    "boss/warden_walk": {
+      "files": [
+        "res://assets/audio/boss/warden_walk/0.ogg",
+        "res://assets/audio/boss/warden_walk/1.ogg",
+        "res://assets/audio/boss/warden_walk/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "마지막 수문장 — 걸이 앞에 돌아섬"
+    },
+    "boss/warden_put": {
+      "files": [
+        "res://assets/audio/boss/warden_put/0.ogg",
+        "res://assets/audio/boss/warden_put/1.ogg",
+        "res://assets/audio/boss/warden_put/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "마지막 수문장 — 창이 제자리에 섬"
+    },
+    "boss/move_gw_thrust": {
+      "files": [
+        "res://assets/audio/boss/move_gw_thrust/0.ogg",
+        "res://assets/audio/boss/move_gw_thrust/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "수문장 창 세 번: 창을 뒤로 당김 → 짧게 두 번 찌름 → 끝까지 당겼다가 온몸으로 내지름"
+    },
+    "boss/move_gw_shut": {
+      "files": [
+        "res://assets/audio/boss/move_gw_shut/0.ogg",
+        "res://assets/audio/boss/move_gw_shut/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "수문장 덧문 닫기: 방패를 어깨까지 당김 → 살이 와르르 펴지며 내리꽂힘 → 그대로 밀고 나감"
+    },
+    "boss/move_gw_spin": {
+      "files": [
+        "res://assets/audio/boss/move_gw_spin/0.ogg",
+        "res://assets/audio/boss/move_gw_spin/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "수문장 창 자루 돌리기: 자루를 길게 고쳐 쥠 → 둘레를 두 번 쓺 → 꽁무니로 발밑을 찍음"
+    },
+    "boss/move_gw_throw": {
+      "files": [
+        "res://assets/audio/boss/move_gw_throw/0.ogg",
+        "res://assets/audio/boss/move_gw_throw/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "수문장 빌린 창 던지기: 빈 손을 들어 동료의 창을 부름 → 젖혔다가 멀리 던짐 → 박힌 자리가 터짐"
+    },
+    "boss/move_gw_rain": {
+      "files": [
+        "res://assets/audio/boss/move_gw_rain/0.ogg",
+        "res://assets/audio/boss/move_gw_rain/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "수문장 이름 세기: 꽁무니로 바닥을 세 번 울림 → 동료들의 창이 하나씩 내리꽂힘"
+    },
+    "boss/move_gw_vault": {
+      "files": [
+        "res://assets/audio/boss/move_gw_vault/0.ogg",
+        "res://assets/audio/boss/move_gw_vault/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "수문장 빗장 지르기: 웅크렸다 솟구침 → 창을 거꾸로 내리꽂음 → 비틀어 네 갈래로 금을 냄"
+    },
+    "boss/move_gw_names": {
+      "files": [
+        "res://assets/audio/boss/move_gw_names/0.ogg",
+        "res://assets/audio/boss/move_gw_names/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "수문장 여섯 왕의 명: 창을 치켜들고 이름을 부름 → 부를 때마다 바닥이 울림(세 번)"
+    },
+    "boss/move_gw_six": {
+      "files": [
+        "res://assets/audio/boss/move_gw_six/0.ogg",
+        "res://assets/audio/boss/move_gw_six/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "수문장 여섯 자리: 창으로 한 바퀴 금을 그음 → 가운데를 찍어 세 칸씩 내려앉힘(두 번)"
+    },
+    "boss/move_gw_drop": {
+      "files": [
+        "res://assets/audio/boss/move_gw_drop/0.ogg",
+        "res://assets/audio/boss/move_gw_drop/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "수문장 방패를 버리다: 덧문을 활짝 폄 → 휘둘러 던짐, 살이 흩어져 박힘 → 두 손으로 창을 내리침"
+    },
+    "boss/move_gw_back": {
+      "files": [
+        "res://assets/audio/boss/move_gw_back/0.ogg",
+        "res://assets/audio/boss/move_gw_back/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "수문장 창 돌려놓기: 창을 걸이에 세움 → 이름띠를 바로 펴 줌 → 제 창을 다시 집음"
+    },
+    "boss/move_gu_two": {
+      "files": [
+        "res://assets/audio/boss/move_gu_two/0.ogg",
+        "res://assets/audio/boss/move_gu_two/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "수문장 두 손 창: 오른쪽에서 후림 → 되받아 후림 → 찌름 → 머리 위로 돌려 내리침"
     }
   }
 }

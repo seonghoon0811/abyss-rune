@@ -98,10 +98,10 @@ def seal(m):
         _wild(_person(s, body, ('idle', 'tired', 'look_around', 'l_sg_cold', 'l_sg_rest', 'tired')[i], (x, y), KIN, block=False, name=name, tint=tint, size=size, phase=round(i * .4, 2), after='m19_rope&!later:q_m19', **({'talk': ('tamu_up', None, 'bena_wake')[i]} if i in (0, 2) else {})))
     s.put('traveler_pack', (bed[0] - 3.4, bed[1] + 1.0), 40, force=True); s.put('gl_shoes', (bed[0] - .8, bed[1] - .9), 45, force=True)
     # 수문장 · 줄을 쥔 키난
-    _named(s, 'm19_warden', (7.0, -100.4), '마지막 수문장', 'garrison', 'm19_out', _boss('gate_warden', [['faceless_shield', 'elite'], ['faceless_shield', 'elite'], ['garrison_archer', 'elite'], ['garrison_archer', 'elite'], ['garrison_husk', 'elite'], ['garrison_husk', 'elite']]))
+    _named(s, 'm19_warden', (7.0, -100.4), '마지막 수문장', 'garrison', 'm19_out', _boss('gate_warden', [['faceless_shield', 'elite'], ['faceless_shield', 'elite'], ['garrison_archer', 'elite'], ['garrison_archer', 'elite'], ['garrison_husk', 'elite'], ['garrison_husk', 'elite']]), lv=69)
     for i in range(9):   # 문 옆 벽에 기대 둔 창
         s.put('ec_spears', (gate[0] - 11.5 + (i % 3) * 1.8, gate[1] + 4.0 + (i // 3) * 2.0), 20 * i, force=True)
-    _named(s, 'm19_kinan', KIN, '줄을 쥔 키난', 'rift', 'm19_warden', _boss('kinan_rope', [['rift_brute', 'elite'], ['rift_brute', 'elite'], ['rift_beast', 'elite'], ['rift_beast', 'elite'], ['shardling', 'elite'], ['shardling', 'elite'], ['shardling', 'elite']]))
+    _named(s, 'm19_kinan', KIN, '줄을 쥔 키난', 'rift', 'm19_warden', _boss('kinan_rope', [['rift_brute', 'elite'], ['rift_brute', 'elite'], ['rift_beast', 'elite'], ['rift_beast', 'elite'], ['shardling', 'elite'], ['shardling', 'elite'], ['shardling', 'elite']]), lv=70)
     s.find('m19_rope', 'remains', (KIN[0] + 1.0, KIN[1] + .8), '한 손목에 모인 줄', text='오백예순아홉 사람의 줄이 헐거워졌다. 감긴 데를 하나씩 풀자 금빛이 손목마다 빠져나간다. 비탈 여기저기서 기침 소리가 난다', look='none', verb='줄 풀기', flag='m19_rope', after='m19_loose', block=0, wide=1.4, sound='world/rune_window')
     d = _person(s, 'npc_hood', 'l_sg_gloom', (KIN[0], KIN[1]), (KIN[0] + 6, KIN[1] - 6), block=False, name='키난', tint=KINAN, after='m19_kinan&!later:q_m19', talk='kinan_down'); _wild(d)
     for p in s.props:      # 줄이 풀리면 가까운 데서 자던 사람부터 일어난다
