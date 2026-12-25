@@ -153,6 +153,7 @@ var cd_t: float = 0.0
 var knock_v := Vector2.ZERO
 var last_hit_dir := Vector2.ZERO
 var hits_taken: int = 0
+var struck_t: float = 0.0   ## 마지막으로 맞은 뒤 아직 물러서지 않는 시간(초)
 var speed_now: float = 0.0      ## 화면이 걷기·뛰기 동작을 고르는 데 쓰는 지금 속도
 var attack_dir := Vector2.RIGHT
 var strike_now := false         ## 이번 칸에 타격 순간(World가 판정)
@@ -251,6 +252,8 @@ const FALL_T := 1.1              ## 바닥 없는 자리로 떨어지는 시간(
 const HURT_TIME := 0.18          ## Q3 4-2: 맞으면 짧게 움찔
 const KNOCK_DECAY := 14.0
 const SEQ_FLOOR := 0.08
+const STRUCK_HOLD := 5.0        ## 이름 있는 적은 맞은 지 이 시간 안에는 자리에서 멀어도 돌아서지 않는다(초)
+const STRUCK_LEASH := 2.0       ## 그동안 자리에서 떨어질 수 있는 거리의 배수
 const SEQ_WAIT := 1.5              ## 차례표: 거리가 안 맞을 때 걸어서 맞춰 보는 시간(초)
 const LOOK_EVERY := 4             ## 앞길·시야를 몇 칸마다 다시 보나(g1.3.196: 매 칸 → 0.07초마다, 적마다 다른 칸에)
 const REPATH_MARCH := 30.0         ## 행진은 갈 자리가 안 움직이니 길을 자주 다시 찾지 않는다(g1.3.336)
@@ -345,6 +348,7 @@ func take_hit(amount: float, from_dir: Vector2, knock: float, stun := 0.0, launc
 		if nx > 0.0:
 			hp = maxf(hp, minf(hp + amount, hp_max * (nx - SEQ_FLOOR)))
 	hits_taken += 1
+	struck_t = STRUCK_HOLD
 	last_hit_dir = from_dir
 	if from_dir.dot(Vector2.from_angle(facing)) > 0.35:
 		back_hits += 1
@@ -561,7 +565,7 @@ func apply_named(nid: String, foe: Dictionary, t: Dictionary) -> void:
 	name = str(foe["name"])
 	hp_max = float(t["hp"]) * float(foe.get("hp_k", 1.0))
 	hp = hp_max
-	dmg = float(t["dmg"])
+	dmg = float(t["dmg"]) * float(foe.get("dmg_k", 1.0))
 	exp_value = int(t["exp"])
 	shard_k = float(t.get("shards", 1.0))
 	poise = true
@@ -631,6 +635,7 @@ func _tick(dt: float, w: World) -> void:
 	slow_t = maxf(slow_t - dt, 0.0)
 	hex_t = maxf(hex_t - dt, 0.0)
 	lit_t = maxf(lit_t - dt * haste, 0.0)
+	struck_t = maxf(struck_t - dt, 0.0)
 	ember_t = maxf(ember_t - dt, 0.0)
 	crack_t = maxf(crack_t - dt, 0.0)
 	if wounds > 0:
@@ -680,7 +685,10 @@ func _tick(dt: float, w: World) -> void:
 		State.CHASE:
 			# 안전 구역에 집이 있는 적(떠돌이 상인이 곁에 자리 잡은 네임드 등)은 돌아서지 않는다: 예전엔 맞을 때마다
 			# 제자리에서 돌아가 생명이 가득 차 끝내 안 쓰러졌다(굶주린 순례자 엘다, g1.3.279)
-			if not pl.alive or pos.distance_to(home) > leash or (dark_bound and w.lit_ground(pos)) or (w.in_safe(pos, home) and (rank != "boss" or w.in_safe(pl.pos))):   # 보스는 주인공까지 안전 구역에 들어가야 물러난다(g1.3.311)
+			# 이름 있는 적은 맞는 동안 돌아서지 않는다: 멀리서 쏘면 자리 끝에 닿을 때마다 돌아가 생명이 가득 차, 길잡이는 제7호를
+			# 네댓 번 처음부터 다시 잡았다(22초 싸움이 135초, g1.3.636)
+			var tether := leash * (STRUCK_LEASH if named_id != "" and struck_t > 0.0 else 1.0)
+			if not pl.alive or pos.distance_to(home) > tether or (dark_bound and w.lit_ground(pos)) or (w.in_safe(pos, home) and (rank != "boss" or w.in_safe(pl.pos))):   # 보스는 주인공까지 안전 구역에 들어가야 물러난다(g1.3.311)
 				_enter(State.RETURN)
 			elif not moves.is_empty():
 				_boss_think(dt, w, dist, to_pl)

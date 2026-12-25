@@ -3245,8 +3245,25 @@ func skill_rider(e: Enemy, key: StringName, amount: float) -> void:
 	var sd: Dictionary = player.skills.get(key, {})
 	mods.on_hit(e, key, amount)
 	var mech: Dictionary = sd.get("mech", {})
-	if mech.has("link"):
+	if mech.has("link") and _link_start_ok(key, int(mech["link"])):
 		_link_from(e, key, amount, int(mech.get("link_tier", 1)))
+
+
+var _link_src: Dictionary = {}   ## 기술 칸 → [첫 연쇄가 시작한 때, 그 뒤 시작한 수]
+
+
+## 한 번 칠 때 연쇄가 시작되는 적의 수 = 이음 값(연쇄 룬 1·2·3단 = 1·2·3명). starts_s초 안에 맞은 적은 한 번 친 것으로 본다.
+## 맞은 적마다 모두 이어지면 무리가 클수록 피해가 제곱으로 늘어, 먼저 맞은 적 몇에서만 이어지게 한다.
+func _link_start_ok(key: StringName, most: int) -> bool:
+	var lk: Dictionary = (data.balance.get("mods", {}) as Dictionary).get("link", {})
+	var st: Array = _link_src.get(key, [-99.0, 0])
+	if time - float(st[0]) >= float(lk.get("starts_s", 0.2)) - 0.0001:
+		st = [time, 0]
+	if int(st[1]) >= maxi(most, 1):
+		return false
+	st[1] = int(st[1]) + 1
+	_link_src[key] = st
+	return true
 
 
 ## 이음(룬 엮기 1판 연쇄, g1.3.387 — 기획서 스레드 12-23): 튀는 수는 돌 값이 아니라 룬의 단으로 정한다
