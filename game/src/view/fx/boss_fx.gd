@@ -531,6 +531,11 @@ func _chain(from: Vector3, fwd: Vector3, length: float) -> void:
 
 
 ## 남는 불(FireFx 묶음): life초 뒤 사라짐.
+## 던진 불씨가 떨어져 남은 자리: 장판이 남는 동안 낮은 불이 탄다(g1.3.827).
+func burn(at: Vector3, r: float, time: float) -> void:
+	_fire(at, r * 0.7, 0.95, "forge", time)
+
+
 func _fire(at: Vector3, r: float, h: float, pal: String, life: float) -> void:
 	var f := FireFx.flame(at, r, h, pal, "bonfire")
 	add_child(f)

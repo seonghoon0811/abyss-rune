@@ -1313,6 +1313,8 @@ func _on_boss_strike(e: Dictionary) -> void:
 		_beast_strike(o, bool(e["landed"]), near)
 		return
 	_shake_req = maxf(_shake_req, body_fx.strike(_enemy_views.get(int(e["id"])), o) * near)
+	if float(o.get("linger", 0.0)) > 0.0 and not bool(o.get("lingering", false)) and float((o.get("toss", {}) as Dictionary).get("glow", 0.0)) > 0.0:
+		boss_fx.burn(at, float(o.get("r", 1.0)), float(o["linger"]))
 	if reach_fx.strike(int(e["id"]), o) or boss_fx.strike(o):   # 기술마다 고유 이펙트(g1.3.178)
 		if not bool(o.get("lingering", false)):
 			_shake_req = maxf(_shake_req, BOSS_FX_SHAKE.get(str(o.get("fx", "")), 0.2) * near)

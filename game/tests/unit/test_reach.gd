@@ -32,6 +32,10 @@ func test_order_carries_the_reach() -> void:
 	o = e.call("_order", {"t": 1.0, "lead": 1.1, "shape": "circle", "on": "player", "r": 2.0, "sky": {"what": "bone"}}, pl)
 	eq(o["center"], pl.pos, "내 자리에 떨어짐")
 	check(o.has("sky"), "화면에 하늘 길이 전해짐")
+	var ring := {"t": 1.0, "lead": 0.8, "shape": "circle", "on": "pin", "at": 3.0, "r": 1.0}
+	var a: Vector2 = e.call("_order", ring, pl)["center"]
+	pl.pos += Vector2(2, 1)
+	eq(e.call("_order", ring, pl)["center"], a, "가두는 고리는 처음 선 자리에 굳는다")
 
 
 func test_body_tell_draws_nothing_on_the_ground() -> void:

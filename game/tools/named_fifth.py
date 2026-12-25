@@ -40,7 +40,7 @@ FIFTH = {
         + [stuck(lob(2.05, 1.1, 0.7, QUILL, 1.5, at=4.5, ang=72 * i + 36, same=True)) for i in range(5)], [[0, "gm_quill"]])),
     # 재를 핥는 것: 꼬리로 불을 그으며 한 바퀴 돌아 가두고, 불 고리 안으로 뛰어든다
     "cn_ring": ("beast_cinder", chain("불꼬리로 둘러 가두기", 4.0, [0, 12], 3, 10, 10,
-        [lob(round(1.0 + 0.2 * i, 2), 1.05, 0.5, ROCK, 0.8, at=3.4, ang=60 * i, on="player", same=i > 0, glow=0.9, linger=2.4, tick=0.6) for i in range(6)] + [land(3.2, 1.5, 1.1, 0.8)],
+        [lob(round(1.0 + 0.2 * i, 2), 1.05, 0.5, ROCK, 0.8, at=3.4, ang=60 * i, on="pin", same=i > 0, glow=0.9, linger=2.4, tick=0.6) for i in range(6)] + [land(3.2, 1.5, 1.1, 0.8)],
         [[0, "cn_ring"]], prowl=[[0.1, 2.1, 3.6, 9.0]], leap={"lock": 2.4, "from": 2.8, "to": 3.2, "max": 9.0, "h": 1.3})),
     # 빛 먹은 큰 사슴: 뿔을 울리면 삼킨 빛이 제 모습으로 빠져나와 하나씩 가로지른다
     "de_herd": ("beast_deer", move("빛으로 된 떼 부르기", "de_herd", 3.7, (0, 13), 3, 10, 3.0,

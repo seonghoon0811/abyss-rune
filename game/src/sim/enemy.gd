@@ -205,6 +205,7 @@ const EAR_OFF := 3.4             ## 못 들었을 때 바위가 떨어지는 자
 const SPOT_GAP := 1.0            ## 흩뿌리는 판정끼리 원 사이에 남기는 틈(m, 몸 지름보다 넓게)
 var _spots: Array[Vector2] = []  ## 이번 기술이 이미 놓은 자리
 var _last_center := Vector2.ZERO ## 앞 판정 자리(on = prev)
+var _pin := Vector2.INF          ## 이 기술의 첫 on = pin이 굳은 때 상대가 선 자리: 둘러 가두는 고리가 움직이는 상대를 따라 흩어지지 않게(g1.3.827)
 var air: float = 0.0             ## 도약 높이(m, 화면)
 var veil := false                ## 어둠에 몸을 숨김(눈빛만 보임, 때리면 그대로 맞는다 — g1.3.232 「밤을 우는 것」)
 var gone := false                ## 자리에 없음: 하늘 위나 땅속(away). 짧게만 — 그사이 때릴 수도 부딪칠 수도 없다
@@ -1578,6 +1579,7 @@ func _start_move(m: Dictionary, w: World) -> void:
 	else:
 		attack_dir = Vector2.from_angle(facing)
 	_spots.clear()
+	_pin = Vector2.INF
 	_enter(State.MOVE)
 
 
@@ -1939,6 +1941,10 @@ func _order(st: Dictionary, pl: Player, rng: Rng = null) -> Dictionary:
 		if st.has("ear") and pl.quiet_for() >= float(st["ear"]):   # 귀를 댄 톨: 발소리가 안 나면 두드리는 소리 쪽(제 등 너머)이 무너진다
 			center = pos - (pl.pos - pos).normalized() * EAR_OFF
 			unheard += 1
+	elif on == "pin":
+		if _pin == Vector2.INF:
+			_pin = pl.pos
+		center = _pin + dir * float(st.get("at", 0.0)) + Vector2(-dir.y, dir.x) * float(st.get("side", 0.0))
 	elif on == "leap":
 		center = _leap_to
 	elif on == "prev":
