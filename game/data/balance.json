@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.671",
+  "version": "g1.3.672",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -52101,6 +52101,7 @@
         "name": "불씨를 삼킨 자",
         "kind": "brute",
         "tier": "mid",
+        "hp_k": 1.1,
         "moves": [
           "lash3",
           "smash_s",
@@ -52363,6 +52364,7 @@
         "name": "돌을 못다 깎은 무그",
         "kind": "brute",
         "tier": "mid",
+        "hp_k": 1.2,
         "moves": [
           "chisel3",
           "boulder",
@@ -52636,6 +52638,7 @@
         "name": "우리 스물여섯",
         "kind": "brute",
         "tier": "mid",
+        "hp_k": 1.25,
         "moves": [
           "nm_swing2",
           "many_hands",
@@ -55288,7 +55291,7 @@
           "order_fold",
           "bw_call_up"
         ],
-        "hp_k": 0.85,
+        "hp_k": 0.62,
         "guard": {
           "arc": 100,
           "k": 0.5
@@ -55745,7 +55748,7 @@
           "bw_spring",
           "smash_s"
         ],
-        "hp_k": 1.0,
+        "hp_k": 1.55,
         "scale": 1.3,
         "lines": {
           "spot": "손대지 마시오. 못 감게 막은 놈은 톱니에 넣어 버렸소.",
@@ -56928,7 +56931,7 @@
           "bh_horn",
           "bh_ranks"
         ],
-        "hp_k": 1.15,
+        "hp_k": 1.75,
         "scale": 1.42,
         "lines": {
           "spot": "비키지 않으시면 당신 룬부터 재겠습니다. 앞줄, 방패 세워!",
@@ -57003,7 +57006,7 @@
           "sn_glass",
           "sn_drain"
         ],
-        "hp_k": 0.8,
+        "hp_k": 1.1,
         "scale": 1.34,
         "lines": {
           "spot": "사흘 치는 나오겠네. 죽이지 말고 틀에 앉혀.",
@@ -57346,7 +57349,7 @@
           0.0,
           0.8
         ],
-        "hp_k": 0.62
+        "hp_k": 1.15
       },
       "wall_palm": {
         "manner": {
@@ -59529,7 +59532,7 @@
           "seven_stamp",
           "seven_rule"
         ],
-        "hp_k": 0.7,
+        "hp_k": 1.25,
         "leash": 10,
         "scale": 1.3,
         "lines": {
@@ -60374,6 +60377,7 @@
         "relic": "bells",
         "kind": "shardling",
         "tier": "mid",
+        "hp_k": 1.35,
         "moves": [
           "rope_ward",
           "surv_turn",
