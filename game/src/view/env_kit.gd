@@ -126,7 +126,7 @@ const MATS := {
 	"abbey_gold": {"color": Color(0.34, 0.24, 0.12), "metal": 0.4, "rough": 0.5, "emit": Color(1.0, 0.56, 0.2), "energy": 0.32},
 	"ember_heart": {"color": Color(0.5, 0.26, 0.1), "emit": Color(1.0, 0.55, 0.2), "energy": 1.5},
 	"relay_glow": {"color": Color(0.6, 0.34, 0.13), "emit": Color(1.0, 0.56, 0.22), "energy": 1.0},   # g1.3.231 드랄 문짝의 보초 신호(CharacterModel.DRALL_SIGNAL)
-	"rune_slab": {"alb": 78, "tex": "stone_floor", "uv": 0.5, "tint": Color(0.5, 0.49, 0.48), "sat": 0.3, "grime": 0.0},
+	"rune_slab": {"alb": 92, "tex": "stone_floor", "uv": 0.5, "tint": Color(0.5, 0.49, 0.48), "sat": 0.3, "grime": 0.0},
 	"rune_glyph": {"color": Color(0.22, 0.21, 0.2)},
 	"rune_crack": {"color": Color(0.16, 0.16, 0.16), "dark_ok": true},
 	"conduit_groove": {"shader": "rune_carve", "glow": Color(0.95, 0.42, 0.14), "energy": 0.8},   # g1.3.17: 꺼져 가는 룬 홈(희미한 호박빛 — 아트 규칙 "빛나는 혈관 같은 도관", 입구가 가까워짐을 예고). g1.3.33: 돌 수로 바닥의 끊긴 짧은 금, 빛 0.45→0.14(길 위 주황 띠처럼 튀었다)
