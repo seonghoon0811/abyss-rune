@@ -117,9 +117,9 @@ func _cross_mesh() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for ax: Vector3 in [Vector3.RIGHT, Vector3.BACK]:
-		var w := ax * 0.03
-		var quad := [[-w + Vector3(0, -0.5, 0), Vector2(0, 0)], [w + Vector3(0, -0.5, 0), Vector2(1, 0)],
-			[w + Vector3(0, 0.5, 0), Vector2(1, 1)], [-w + Vector3(0, 0.5, 0), Vector2(0, 1)]]
+		var w := ax * 0.062   # 머리카락 같은 흰 줄로 보이지 않게 짧고 도톰한 쇳불 조각
+		var quad := [[-w + Vector3(0, -0.27, 0), Vector2(0, 0)], [w + Vector3(0, -0.27, 0), Vector2(1, 0)],
+			[w + Vector3(0, 0.27, 0), Vector2(1, 1)], [-w + Vector3(0, 0.27, 0), Vector2(0, 1)]]
 		for k: int in [0, 1, 2, 0, 2, 3]:
 			st.set_uv(quad[k][1])
 			st.add_vertex(quad[k][0])
@@ -232,7 +232,7 @@ func sparks(at: Vector3, dir: Vector3, color: Color, n: int, speed: float, sprea
 	p.initial_velocity_min = speed * 0.45
 	p.initial_velocity_max = speed
 	p.gravity = Vector3(0, -gravity, 0)
-	p.scale_amount_min = length * 0.5
+	p.scale_amount_min = length * 0.35
 	p.scale_amount_max = length
 	var g := Gradient.new()
 	g.set_color(0, Color(color.r * 1.6, color.g * 1.6, color.b * 1.6, 1.0))

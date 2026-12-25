@@ -12,7 +12,7 @@ const Habit := preload("res://tests/human_habit.gd")
 
 var _hand: Mouse      ## 진짜 마우스 하나(tests/TESTING.md)
 var _habit: Habit
-var _a := {"map": "rift_01", "lv": "52", "secs": "9", "out": "/tmp/pack_film", "grow": "1", "tree": "", "cost": "0", "gfx": "-1", "skip": "", "who": "", "calm": "0", "hp": "1", "lantern": ""}
+var _a := {"map": "rift_01", "lv": "52", "secs": "9", "out": "/tmp/pack_film", "grow": "1", "tree": "", "cost": "0", "gfx": "-1", "skip": "", "who": "", "calm": "0", "hp": "1", "lantern": "", "arts": "", "class": ""}
 
 
 func _initialize() -> void:
@@ -40,6 +40,8 @@ func _run() -> void:
 	Arena.lantern_text = str(_a["lantern"])   # burst:3,chain:2 — 등불에서 켠 룬과 단
 	if str(_a["calm"]) == "0":
 		Arena.dress(w, int(str(_a["lv"])))
+	if str(_a["arts"]) != "":
+		_arts(w, str(_a["arts"]).split(","))
 	w.load_map(str(_a["map"]))
 	var at := _biggest(w)   # 키운 판에서 고른 자리를 끈 판에서도 쓴다
 	if str(_a["grow"]) == "0":
@@ -111,6 +113,23 @@ func _biggest(w: World) -> Vector2:
 			n = p.size()
 			best = w._pack_specs[pi]["at"]
 	return best
+
+
+## --arts=hoeri:b2,hankal:a2: Q부터 차례로 끼울 기술과 변화(a·b = 랭크 3, a2·b2 = 랭크 5).
+func _arts(w: World, list: PackedStringArray) -> void:
+	var pl := w.player
+	var g := pl.growth
+	for i in mini(list.size(), 4):
+		var sid := list[i].get_slice(":", 0)
+		var v := list[i].get_slice(":", 1) if ":" in list[i] else ""
+		g.learned[sid] = 3 if v.length() == 1 else 5
+		if v != "":
+			g.evo[sid] = v.left(1)
+		var path := str((w.data.section("classes")[pl.class_id]["arts"][sid] as Dictionary).get("path", ""))
+		if path != "":
+			g.path = path
+		pl.equip_skill([&"skill_q", &"skill_w", &"skill_e", &"skill_r"][i], sid)
+	pl.rebuild_skills()
 
 
 ## 무리에서 9~11m 떨어진, 곧장 보이는 자리.

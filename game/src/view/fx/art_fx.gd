@@ -85,7 +85,7 @@ func _skill(key: Variant) -> String:
 static func owns(z: Dictionary) -> bool:
 	if str(z.get("form", "")) != "":
 		return false
-	return str(z["kind"]) in ["flare", "trap", "bolt_line"] or str(z.get("glyph", "")) == "frost"
+	return str(z["kind"]) in ["flare", "trap", "bolt_line", "star_river"] or str(z.get("glyph", "")) == "frost"
 
 
 ## 날아가는 것 가운데 여기서 그리는 것.
@@ -534,6 +534,14 @@ func _on(z: Dictionary) -> Dictionary:
 			rec["light"] = rune.light(at + Vector3(0, 0.9, 0), FIRE_L, 2.4, r * 1.8, 99.0, 0.3)
 			evo._dust(at, 4)
 			evo._rocks(at, 5, 3.0, GOLD, 0.3)
+		"star_river":   # 별이 지나간 길: 떨어져 박힌 달군 별 조각들
+			for k in 5:
+				var c := evo._part(n, form._ember, evo._star_mat)
+				c.position = _flat() * r * _r(0.15, 0.95) + Vector3(0, 0.04, 0)
+				c.scale = Vector3.ONE * _r(0.09, 0.24)
+				c.rotation = Vector3(_r(0, 3), _r(0, 3), 0)
+			path.crack(at, _flat(), r * _r(0.9, 1.3), 0.12, time, EvoFx.GOLD_RIFT)
+			rec["light"] = rune.light(at + Vector3(0, 0.8, 0), GOLD, 2.6, r * 2.4, 99.0, 0.2)
 		"frost":
 			var turn := _rng.randf() * TAU   # 룬 꼴로 얼어붙는다: 휘어 드는 세 갈래를 따라 얼음이 돋는다
 			for arm in 3:
@@ -590,6 +598,10 @@ func _tick(rec: Dictionary, z: Dictionary, dt: float) -> void:
 				rune._one_bolt(a, at + _flat() * _r(0.6, 1.2) + Vector3(0, 0.1, 0), _r(0.2, 0.34), 1.4, _r(1, 90), 0.0, _r(0.1, 0.2), 0.02, Color(RuneFx.BOLT, 0.9))
 				if _rng.randf() < 0.3:
 					rune.fling(a, _flat() * _r(1.0, 3.0) + Vector3(0, _r(1.0, 4.0), 0), 0.035, _r(0.2, 0.4), Color(0.55, 0.75, 1.0, 2.0), 12.0, 1.0, 0.05)
+		"star_river":   # 조각에서 피어 길을 따라 낮게 흐르는 불티
+			while float(rec["acc"]) > 0.045 * thin:
+				rec["acc"] = float(rec["acc"]) - 0.045 * thin
+				rune.fling(at + _flat() * r * sqrt(_rng.randf()) + Vector3(0, 0.06, 0), _flat() * _r(0.2, 0.7) + Vector3(0, _r(0.5, 1.7), 0), _r(0.025, 0.055), _r(0.5, 1.1), Color(1.0, 0.66, 0.28, 1.6), -0.4, 0.5, 0.05, 0.0, 0.5, 0.5)
 		"frost":
 			while float(rec["acc"]) > 0.05 * thin:   # 땅에 붙어 흐르는 냉기
 				rec["acc"] = float(rec["acc"]) - 0.05 * thin

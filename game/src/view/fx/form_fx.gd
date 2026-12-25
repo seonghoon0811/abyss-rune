@@ -742,6 +742,15 @@ func _add_solid(rec: Dictionary, z: Dictionary, at: Vector3) -> void:
 	var r := float(z["r"])
 	var i := -1
 	match str(rec["form"]):
+		"tornado":   # 겹친 깔때기 껍질은 빗은 머리카락 뭉치로 보였다
+			i = rune.volume(RuneFx.Vol.TORNADO, at, Vector3.RIGHT, Vector3(r * 1.15, r * 2.1, r * 1.15), 1.0, 1.0, 1.2, 0.0, 0.0, true)
+		"jet":
+			i = rune.volume(RuneFx.Vol.BREATH, at, _v3(z["dir"]).normalized(), Vector3(float(z["length"]) * 0.56, 2.6, 1.8), 1.0, 1.0, 1.0, 0.0, 0.0, true)
+		"comet":
+			var hx := float(rec["big"]) / 0.56
+			i = rune.volume(RuneFx.Vol.METEOR, at + (rec["back"] as Vector3) * 10.0, Vector3.RIGHT, Vector3(hx, hx * 3.6, hx), 1.0, 1.0, 0.8, 0.0, 0.0, true)
+		"orbit":   # 칼 셋의 불꼬리: b = 도는 빠르기, a = 칼 자리 반지름(_tick_more와 같은 값)
+			i = rune.volume(RuneFx.Vol.RING, at, Vector3.RIGHT, Vector3(r * 1.25, 2.4, r * 1.25), 1.0, 0.9, 0.6, 7.4, r * 0.72 + 0.6, true)
 		"cloud":
 			i = rune.volume(RuneFx.Vol.CLOUD, at + Vector3(0, 2.5, 0), Vector3.RIGHT, Vector3(r * 1.3, 2.3, r * 1.2), 1.0, 0.5, 0.6, 0.0, 0.0, true)
 	if i < 0:
@@ -1099,7 +1108,8 @@ func _tick_quakes(dt: float) -> void:
 			q["first"] = false
 			q["next"] = float(q["r"])
 			rune._shake(0.26)
-			rune.boom.vein(q["at"], float(q["r1"]) * 1.05, RuneFx.FIRE, float(q["r1"]) / maxf(float(q["v"]), 1.0), 3.0, 1.0, 1.4)
+			if float(q["r1"]) < 4.5:   # 고리마다 그으면 다섯 겹이 그물이 된다 — 처음 하나만
+				rune.boom.vein(q["at"], float(q["r1"]) * 1.05, RuneFx.FIRE, float(q["r1"]) / maxf(float(q["v"]), 1.0), 3.0, 1.0, 1.4)
 		q["r"] = float(q["r"]) + float(q["v"]) * dt
 		while float(q["next"]) <= minf(float(q["r"]), float(q["r1"])):   # 고리가 닿는 자리마다 바위가 솟았다 가라앉음
 			_rock_ring(q["at"], float(q["next"]))

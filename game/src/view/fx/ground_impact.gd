@@ -56,6 +56,7 @@ const RING_T := 0.26          ## 충격파 일렁임이 다 퍼지는 시간
 const DISTORT_ON := false
 
 var quality := 1
+var fissure := Callable()   ## 쪼개진 땅(PathFx._fissure). 구운 틈 그림은 한 점에서 뻗는 주황 거미줄로 보여, 이것이 있으면 그림 대신 진짜 틈을 낸다
 var _decal_ok := false        ## Forward+·Mobile = Decal, 웹(Compatibility) = 빛 받는 판
 var _rng := RandomNumberGenerator.new()
 
@@ -305,6 +306,10 @@ func slam(at: Vector3, dir: Vector2, radius: float) -> void:
 	var hmat := hm.material_override as ShaderMaterial
 	hmat.set_shader_parameter(&"age", 0.0)
 	hmat.set_shader_parameter(&"fade", 1.0)
+	if quality > 0 and fissure.is_valid():
+		fissure.call(at, radius * 0.95, Color(1.0, 0.42, 0.1), 3.6, 1.0, 0.0)
+		surf.visible = false
+		hm.visible = false
 	var rm := _ring[i]
 	rm.position = Vector3(at.x, 0.35, at.z)
 	rm.scale = Vector3.ONE * 0.2
