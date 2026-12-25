@@ -34,7 +34,7 @@ ORDER = {
     # 보루
     "bw_rok": (["bw_chop", "rok_scale", "bw_weight bw_chop", "rok_whirl"], ["rok_scale bw_chop", "bw_chop rok_whirl", "bw_chop bw_weight", "rok_whirl"], "rok_whirl"),
     "bw_hana": (["bw_yank", "bw_pry", "hana_push bw_yank", "hana_rows"], ["bw_yank hana_push", "hana_rows bw_yank", "bw_yank bw_pry", "hana_rows"], "hana_rows"),
-    "bw_berka": (["berka_cleave", "bw_haul berka_cleave", "berka_cart berka_cleave", "bw_scrap_rain"], ["bw_scrap_rain berka_cleave", "bw_haul berka_cart", "berka_cleave", "bw_scrap_rain"], "bw_scrap_rain"),
+    "bw_berka": (["berka_cleave", "bw_haul berka_cleave", "saw_back", "berka_cart berka_cleave", "bw_scrap_rain"], ["saw_back", "bw_scrap_rain berka_cleave", "bw_haul berka_cart", "berka_cleave", "bw_scrap_rain"], "bw_scrap_rain"),
     "bw_well": (["well_thrust", "well_spill", "well_draw well_thrust", "well_bucket"], ["well_spill", "well_draw well_thrust", "well_thrust well_spill", "well_bucket"], "well_bucket"),
     "bw_oth": (["bw_pair", "oth_heel bw_pair", "oth_whistle bw_pair", "bw_dogs"], ["oth_whistle oth_heel", "bw_pair", "oth_heel bw_pair", "bw_dogs"], "bw_dogs"),
     "bw_scrap": (["bw_plate_slam", "bw_plate bw_plate_slam", "scrap_hunch"], ["bw_plate_slam", "bw_plate scrap_hunch", "bw_plate_slam scrap_hunch", "scrap_shed"], "scrap_shed"),
@@ -48,7 +48,7 @@ ORDER = {
     "bw_wind": (["wind_drop", "bw_crank", "wind_hand", "bw_spring wind_gear", "wind_hand bw_crank"], ["wind_hand", "wind_gear wind_drop", "bw_crank", "bw_spring wind_hand", "wind_dial"], "wind_dial"),
     # 징발군
     "lv_berhan": (["bh_drill", "bh_step bh_scabbard", "bh_volley", "bh_scabbard bh_drill", "bh_horn"], ["bh_scabbard", "bh_step bh_drill", "bh_volley", "bh_drill bh_horn", "bh_ranks"], "bh_ranks"),
-    "lv_sien": (["sn_needle", "sn_glass sn_needle", "sn_cans sn_needle", "sn_drain"], ["sn_glass sn_cans", "sn_needle", "sn_cans sn_glass", "sn_drain"], "sn_drain"),
+    "lv_sien": (["sn_needle", "sn_glass sn_needle", "sn_half", "sn_cans sn_needle", "sn_drain"], ["sn_glass sn_cans", "sn_half", "sn_needle", "sn_cans sn_glass", "sn_drain"], "sn_drain"),
     # 공방과 새 땅
     "vt_seven": (["seven_line", "seven_sweep", "seven_stamp", "seven_rule"], ["seven_stamp", "seven_line seven_sweep", "seven_rule", "seven_stamp seven_sweep", "seven_ticket"], "seven_ticket"),
     "glim_pack": (["pack_throw", "pack_lamp", "pack_stagger"], ["pack_lamp", "pack_throw pack_stagger", "pack_stagger pack_lamp", "pack_spill"], "pack_spill"),
@@ -70,7 +70,7 @@ ORDER = {
     "wax_priest": (["wax_line", "wax_candle", "wax_tide", "wax_line wax_three", "wax_pray"], ["wax_candle", "wax_tide", "wax_three wax_line", "wax_pray wax_candle", "wax_three"], "wax_three"),
     # 대장
     "madin": (["madin_skin", "madin_log", "madin_rake madin_ash"], ["madin_skin", "madin_log", "madin_ash madin_rake", "madin_skin", "madin_log", "madin_burst"], "madin_burst"),
-    "even": (["even_back even_lull", "even_herd even_lull", "even_lull", "even_call"], ["even_lull even_herd", "even_back even_herd", "even_herd even_lull", "even_call even_lull"], "even_call"),
+    "even": (["even_back even_lull", "even_spot", "even_herd even_lull", "even_lull", "even_call"], ["even_lull even_herd", "even_spot", "even_back even_herd", "even_herd even_lull", "even_call even_lull"], "even_call"),
     "gard": (["gard_whip", "gard_tag", "gard_snare gard_whip", "gard_price gard_tag", "gard_fence"], ["gard_whip gard_tag", "gard_fence", "gard_price gard_snare", "gard_tag gard_whip", "gard_ledger"], "gard_ledger"),
     "madin": (["madin_rake", "madin_skin madin_ash", "madin_ash", "madin_log madin_rake"], ["madin_ash", "madin_log madin_skin", "madin_rake", "madin_skin madin_log", "madin_burst"], "madin_burst"),
     "oslan": (["oslan_bar", "oslan_knock", "oslan_bar oslan_knock", "oslan_kneel"], ["oslan_gates", "oslan_bar oslan_knock", "oslan_kneel", "oslan_gates oslan_bar", "oslan_toll"], "oslan_toll"),

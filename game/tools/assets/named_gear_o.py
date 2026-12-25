@@ -1,6 +1,6 @@
-"""우두머리급의 다섯째 기술에 쓰는 것 둘(nm_t_*, g1.3.814) — named_kit.makers()가 더한다.
+"""우두머리급의 다섯째 기술에 쓰는 것 셋(nm_t_*, g1.3.814·832) — named_kit.makers()가 더한다.
 
-소금 기둥(소금에 전 이마가 발을 굴러 세우고 들이받아 깬다. 원점은 땅) · 등가시(잿빛 갈기가 털어 꽂는다. 원점은 한가운데).
+소금 기둥(소금에 전 이마가 발을 굴러 세우고 들이받아 깬다. 원점은 땅) · 등가시(잿빛 갈기가 털어 꽂는다. 원점은 한가운데) · 이어 붙인 톱날(베르카가 굴려 보낸다. 눕힌 채).
 좌표는 named_gear.py · named_kit.py 첫머리."""
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import random
 import bmesh
 
 from named_gear import _put
-from named_kit import A, V, _beam, _rot, _scrap, _T
+from named_kit import A, RU, V, _beam, _hoop, _rot, _scrap, _T
 
 
 def nm_t_saltpost(s):
@@ -38,4 +38,18 @@ def nm_t_spine(s):
     return _scrap('nm_t_spine', bm)
 
 
-MAKERS = [nm_t_saltpost, nm_t_spine]
+def nm_t_saw(s):
+    """고철로 이어 붙인 둥근 톱날(눕힌 채, 축 = z): 덧댄 쇠판 세 조각, 이 스물이 저마다 길이가 다르고 둘은 부러졌다."""
+    bm = bmesh.new(); rng = random.Random(s)
+    _hoop(bm, .13, .44, -.018, .018, A.IR, 30); _hoop(bm, .07, .17, -.05, .05, RU, 16)
+    for k in range(20):
+        if k in (4, 13): continue
+        a = math.tau * k / 20; b = a + .17; r = rng.uniform(.56, .63)
+        _beam(bm, (math.cos(a) * .41, math.sin(a) * .41, 0), (math.cos(b) * r, math.sin(b) * r, 0), .085, .028, A.IR)
+    for k in range(3):
+        a = math.tau * k / 3 + .3
+        _beam(bm, (math.cos(a) * .2, math.sin(a) * .2, .024), (math.cos(a + .5) * .4, math.sin(a + .5) * .4, .024), .15, .02, A.AL)
+    return _scrap('nm_t_saw', bm)
+
+
+MAKERS = [nm_t_saltpost, nm_t_spine, nm_t_saw]

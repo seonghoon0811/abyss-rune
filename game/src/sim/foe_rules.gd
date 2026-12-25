@@ -794,11 +794,11 @@ func shape_move(e: Enemy, m: Dictionary) -> Dictionary:
 
 
 func _along_shade(e: Enemy, m: Dictionary, c: Dictionary) -> Dictionary:
-	if not (m["strikes"] as Array).any(func(st: Dictionary) -> bool: return st.has("shade")):
+	if not (m["strikes"] as Array).any(func(st: Dictionary) -> bool: return st.has("shade") and not st["shade"] is Dictionary):   # 사전 shade는 화면의 몸이다(ShadeView)
 		return m
 	var d := m.duplicate(true)
 	for st: Dictionary in d["strikes"]:
-		if st.has("shade"):
+		if st.has("shade") and not st["shade"] is Dictionary:
 			var deg := float(c["deg"]) + 360.0 / float(c["n"]) * float(st["shade"])
 			st["deg"] = deg
 			st["hub"] = e.pos + Vector2.from_angle(deg_to_rad(deg)) * float(st.get("at", 0.0))

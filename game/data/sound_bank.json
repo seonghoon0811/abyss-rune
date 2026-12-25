@@ -1,7 +1,7 @@
 {
   "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
-  "count": 1927,
-  "files": 6953,
+  "count": 1936,
+  "files": 6971,
   "sounds": {
     "amb/bed/abbey": {
       "files": [
@@ -32006,6 +32006,141 @@
       "dist": 40,
       "cat": "boss",
       "desc": "벼랑 짐승 하늘로 뛰어오르기: 발굽이 바위를 긁음 → 땅을 차고 바람 소리가 멀어짐 → 위에서 바람이 내려와 네 발이 돌을 깸 → 돌이 후드득"
+    },
+    "boss/move_saw_back": {
+      "files": [
+        "res://assets/audio/boss/move_saw_back/0.ogg",
+        "res://assets/audio/boss/move_saw_back/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "베르카 돌아오는 톱날: 허리를 감는 숨 → 톱날이 바닥을 긁으며 굴러 나감 → 끝에서 쇠가 끼익 휘고 → 되돌아와 손에 철컥"
+    },
+    "boss/move_beacon_hand": {
+      "files": [
+        "res://assets/audio/boss/move_beacon_hand/0.ogg",
+        "res://assets/audio/boss/move_beacon_hand/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "오르반 한 바퀴 넘기는 봉화: 장대 끝에 불이 붙음 → 돌아서는 발 → 불이 등 뒤에서부터 차례로 확 확 확"
+    },
+    "boss/move_sn_half": {
+      "files": [
+        "res://assets/audio/boss/move_sn_half/0.ogg",
+        "res://assets/audio/boss/move_sn_half/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "시엔 반쪽씩 뽑아 올리기: 바늘이 흙에 박힘 → 발로 꾹 밟음 → 땅 밑이 울컥 비워짐, 반대쪽에서 또"
+    },
+    "boss/move_tol_cross": {
+      "files": [
+        "res://assets/audio/boss/move_tol_cross/0.ogg",
+        "res://assets/audio/boss/move_tol_cross/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "톨 열십자로 갱도 내기: 숨을 들이켬 → 곡괭이가 돌을 쩍 → 비틀어 뽑는 돌 소리 → 엇갈려 한 번 더"
+    },
+    "boss/move_twice_meet": {
+      "files": [
+        "res://assets/audio/boss/move_twice_meet/0.ogg",
+        "res://assets/audio/boss/move_twice_meet/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "두 번 죽은 거구 둘이 마주 달리기: 등에서 떨어져 나가는 신음 → 멀리 쿵 → 두 몸의 발소리가 가까워짐 → 부딪침"
+    },
+    "boss/move_gas_square": {
+      "files": [
+        "res://assets/audio/boss/move_gas_square/0.ogg",
+        "res://assets/audio/boss/move_gas_square/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "가스 개로 두른 네모: 휘파람 대신 채는 목줄 → 개가 한 변씩 이빨을 부딪으며 지나감, 넷 → 사슬이 가운데로 떨어짐"
+    },
+    "boss/move_flag_column": {
+      "files": [
+        "res://assets/audio/boss/move_flag_column/0.ogg",
+        "res://assets/audio/boss/move_flag_column/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "깃발 없는 기수 지나가는 대열: 깃대가 바람을 가름 → 멀리서 맞춘 발소리 → 줄지어 스쳐 지나감, 두 번"
+    },
+    "boss/move_even_spot": {
+      "files": [
+        "res://assets/audio/boss/move_even_spot/0.ogg",
+        "res://assets/audio/boss/move_even_spot/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "이벤 깨우면 안 되는 자리: 쉿 하는 숨 → 피리에 숨을 불어넣음 → 땅이 웅 하고 떨림, 더 낮게 한 번 더"
+    },
+    "boss/move_bo_zig": {
+      "files": [
+        "res://assets/audio/boss/move_bo_zig/0.ogg",
+        "res://assets/audio/boss/move_bo_zig/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "멧돼지 세 번 꺾어 들이받기: 땅을 긁음 → 달려와 들이받고 미끄러져 섬, 셋 → 흙이 후드득"
     }
   }
 }

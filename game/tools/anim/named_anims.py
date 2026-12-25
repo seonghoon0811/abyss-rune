@@ -52,6 +52,7 @@ HIT = {
     "mt_mold": [1.1], "mt_pool": [1.0, 1.3, 1.6, 1.9], "mt_wall": [1.0, 1.9], "mt_yoke": [0.95, 1.65],
     "ir_wheel": [1.3, 2.0, 2.7], "mt_three": [1.6, 2.15, 2.7, 3.3], "li_sky": [1.75, 2.55],   # own_clips_i.gd(li_sky = 화살이 떨어지는 때)
     "hg_fall": [1.75, 2.75], "yr_spiral": [1.2], "xn_ledger": [1.2, 2.6], "px_tide": [1.3, 2.6], "nu_board": [1.4, 2.45], "qu_count": [1.6, 2.1, 2.6, 3.1],   # own_clips_j.gd
+    "nb_saw": [1.15, 2.35], "po_hand": [1.4], "sx_half": [1.5, 2.65], "qt_cross": [1.4, 2.3], "qd_meet": [1.75, 2.45], "qg_pack": [1.5, 3.6], "qf_column": [1.6, 2.7], "ie_spot": [1.6, 2.8],   # own_clips_k.gd
     "mi_tally": [0.9, 1.4, 1.8, 2.1, 2.35, 3.0], "mi_fan": [1.0, 1.6], "mi_back": [1.25], "yr_net": [1.0, 1.35, 1.7], "yr_pull": [1.0], "yr_knot": [1.0, 1.6], "yr_burn": [0.9, 1.2, 1.5, 2.2],
     "kz_pounce": [1.3], "kz_onto": [1.3, 1.8], "kz_rake": [0.8, 1.1, 1.55], "ed_glass": [1.1, 1.4], "ed_stumble": [1.0, 1.75, 2.5],
     # 보루 사람들 둘째 묶음(tools/anim/own_clips_h.gd)
@@ -198,12 +199,12 @@ MOVES = {
     "abbey_moog": own(chisel3="pm_chisel3", boulder="pm_boulder", grain_split="pm_split", stone_ring="pm_ring", quarry_fall="pm_fall", chisel_turn="pm_lash3"),
     "abbey_26": own(many_sway="mh_sway", many_hands="mh_hands", chorus="mh_chorus", name_call="mh_call", hush="mh_hush", nm_two="mh_two", last_name="mh_last"),
     "elda": own(elda_glass="ed_glass", elda_stumble="ed_stumble", elda_choke="el_choke"),
-    "orban": own(orban_pot="po_pot", orban_rake="po_rake", orban_three="po_three", orban_two="po_two"),
+    "orban": own(orban_pot="po_pot", orban_rake="po_rake", orban_three="po_three", orban_two="po_two", beacon_hand="po_hand"),
     "bren": own(bren_chain="pb_chain", bren_ankle="pb_lash3", bren_gouge="pb_smash", bren_whistle="pb_whistle"),
     "wax_priest": own(wax_line="px_line", wax_candle="px_candle", wax_pray="px_pray", wax_three="px_three", wax_tide="px_tide"),
     "bw_rok": own(bw_chop="nr_chop", bw_weight="nr_toss", rok_scale="nr_scale", rok_whirl="nr_whirl"),
     "bw_hana": own(bw_yank="nh_yank", bw_pry="nh_pry", hana_push="nh_push", hana_rows="nh_rows"),
-    "bw_berka": own(bw_haul="nb_haul", bw_scrap_rain="nb_rain", berka_cleave="nb_smash", berka_cart="nb_cart"),
+    "bw_berka": own(bw_haul="nb_haul", bw_scrap_rain="nb_rain", berka_cleave="nb_smash", berka_cart="nb_cart", saw_back="nb_saw"),
     "bw_scrap": own(bw_plate="nd_plate", bw_plate_slam="nd_slam", scrap_hunch="nd_hunch", scrap_shed="nd_shed"),
     "bw_gnaw": own(gnaw_spade="ng_spade", bw_dig_out="ng_dig", gnaw_spit="ng_spit", gnaw_cave="ng_cave"),
     "bw_well": own(well_thrust="nw_thrust", well_bucket="nw_spin", well_spill="nw_spill", well_draw="nw_draw"),
@@ -218,14 +219,14 @@ MOVES = {
     "last_miner": own(rail_two="qm_two", rail_golf="qm_golf", rail_wheel="qm_wheel", rail_cave="qm_cave"),
     "fort_roen": own(roen_thrust="qr_thrust", roen_bar="qr_bar", roen_knock="qr_knock", roen_shell="qr_shell"),
     "net_ferry": own(ferry_row="qo_row", ferry_net="qo_net", ferry_tide="qo_tide", ferry_vault="qo_vault"),
-    "mn_tol": own(tol_pick="qt_pick", tol_dig="qt_dig", tol_shove="qt_shove", tol_hear="qt_hear"),
+    "mn_tol": own(tol_pick="qt_pick", tol_dig="qt_dig", tol_shove="qt_shove", tol_hear="qt_hear", tol_cross="qt_cross"),
     "fuse_odd": own(odd_fuse="qu_fuse", odd_pocket="qu_pocket", odd_wall="qu_wall", odd_ram="qu_ram", odd_count="qu_count"),
-    "twice_dead": own(twice_ghost="qd_ghost", twice_slam="qd_slam", twice_split="qd_split", twice_rise="qd_rise"),
+    "twice_dead": own(twice_ghost="qd_ghost", twice_slam="qd_slam", twice_split="qd_split", twice_rise="qd_rise", twice_meet="qd_meet"),
     "survey_chief": own(rope_ward="qs_rope", surv_turn="qs_turn", surv_line="qs_line", surv_call="qs_call", bells_six="qs_bells", surv_lamp="qs_lamp"),
     "bw_seon": own(seon_front="se_front", bw_salute="se_salute", seon_turn="ne_turn", seon_parade="se_parade"), "bw_lian": own(bw_count="li_count", bw_nock="li_nock", lian_gap="li_gap", lian_pull="nl_pull", lian_sky="li_sky"), "bw_oth": own(bw_pair="ho_pair", oth_heel="ho_heel", bw_dogs="ho_dogs", oth_whistle="ho_whistle"), "bw_order": own(capt_sweep="nu_sweep", order_fold="nu_fold", bw_call_up="nu_call", order_unfold="nu_unfold", order_board="nu_board"),
-    "bw_wind": own(wind_drop="nz_drop", bw_crank="nz_crank", bw_spring="nz_spring", wind_hand="nz_hand", wind_gear="nz_gear", wind_dial="nz_dial"), "lv_sien": own(sn_cans="sx_cans"), "lv_berhan": own(bh_scabbard="bk_scab"), "xbow_ned": own(ned_step="nx_step", ned_pin="nx_pin", ned_long="nx_long", ned_interest="xn_twice", ned_ledger="xn_ledger"),
+    "bw_wind": own(wind_drop="nz_drop", bw_crank="nz_crank", bw_spring="nz_spring", wind_hand="nz_hand", wind_gear="nz_gear", wind_dial="nz_dial"), "lv_sien": own(sn_cans="sx_cans", sn_half="sx_half"), "lv_berhan": own(bh_scabbard="bk_scab"), "xbow_ned": own(ned_step="nx_step", ned_pin="nx_pin", ned_long="nx_long", ned_interest="xn_twice", ned_ledger="xn_ledger"),
     "link_eater": own(link_ball="qk_ball", link_roll="qk_roll", link_burst="qk_burst", link_noose="qk_noose"),
-    "chain_gas": own(gas_leash="qg_leash", gas_three="qg_three", gas_slam="qg_slam", gas_hounds="qg_loose"),
+    "chain_gas": own(gas_leash="qg_leash", gas_three="qg_three", gas_slam="qg_slam", gas_hounds="qg_loose", gas_square="qg_pack"),
     "glim_pack": own(pack_throw="pk_throw", pack_lamp="pk_lamp", pack_stagger="pk_stagger", pack_spill="pk_spill"),
     "cis_frost": own(frost_hop="fz_hop", frost_ring="fz_ring", frost_beam="fz_beam", frost_drop="fz_drop"),
     "cis_angler": own(hole_line="iz_holes", hole_hook="iz_hook", hole_wait="iz_wait", angler_slab="iz_slab", angler_lamp="iz_lamp"),
@@ -234,7 +235,7 @@ MOVES = {
     "rust_mother": own(rust_wave="rz_wave", rust_tongue="rz_tongue", rust_brood="rz_brood", rust_dive="rz_dive"),
     "glow_puff": own(glow_swell="pz_swell", glow_drift="pz_drift", glow_blink="pz_blink", glow_spore="pz_spore"),
     "glim_row": own(row_step="ln_step", row_edge="ln_edge", row_cut="ln_cut", row_brace="ln_brace", row_call="ln_call"),
-    "hama_flagless": own(flag_plant="qf_plant", flag_sweep="qf_sweep", flag_call="qf_call", flag_march="qf_march"),
+    "hama_flagless": own(flag_plant="qf_plant", flag_sweep="qf_sweep", flag_call="qf_call", flag_march="qf_march", flag_column="qf_column"),
     "hama_halb": own(halb_wall="qe_wall", halb_ram="qe_edge", halb_plant="qe_plant", halb_bar="qe_bar", halb_oath="qn_oath", halb_rush="qn_rush", halb_shards="qn_shards", halb_cross="qn_cross"),
     "chain_tally": own(tally_whip="qx_whip", tally_price="qx_price", tally_snare="qx_snare", tally_tag="qx_tag", tally_fence="qx_fence", tally_ledger="qx_ledger"),
     "vt_seven": own(seven_line="ns_line", seven_sweep="ns_sweep", seven_stamp="ns_stamp", seven_rule="ns_rule", seven_ticket="ns_call"),
@@ -249,7 +250,7 @@ MOVES = {
     "post_lift": own(lift_swing="vw_swing", lift_drop="vw_drop", lift_toll="vw_toll", lift_sink="vw_sink", lift_rows="vw_rows"),
     "post_oil": own(oil_line="oq_line", oil_swing="oq_swing", oil_dish="oq_dish", oil_moat="oq_moat", oil_cross="oq_cross"),
     "post_order": own(order_stamp="cq_stamp", order_vent="cq_vent", order_align="cq_align", order_go="cq_go", order_again="cq_again"),
-    "even": own(even_lull="ie_lull", even_back="ie_hop", even_call="ie_call"),
+    "even": own(even_lull="ie_lull", even_back="ie_hop", even_call="ie_call", even_spot="ie_spot"),
 }
 
 
@@ -263,7 +264,7 @@ BEAST = {
     "cn_graze": ["cn_scorch"], "cn_shed": ["cn_shed", (2.1, "cn_cool")], "cn_spit": ["cn_lick", (1.72, "cn_cool")],
     "er_dig": ["er_dig", (1.75, "er_flick")], "er_heel": ["er_nip"], "er_twice": ["er_pass"],
     "bq_pack": ["bq_call"], "bq_rush": ["bq_leap"], "de_charge": ["de_joust"], "de_leap": ["de_vault"],
-    "dn_drive": ["dn_rout"], "dn_press": ["dn_crush"], "bo_plow": ["bo_furrow"], "st_wall": ["st_again"],
+    "dn_drive": ["dn_rout"], "dn_press": ["dn_crush"], "bo_plow": ["bo_furrow"], "bo_zig": ["bo_zig"], "st_wall": ["st_again"],
     "dn_burrow": ["dn_burrow"], "gm_quill": ["gm_quill"], "cn_ring": ["cn_ring"], "de_herd": ["de_herd"], "st_pillar": ["st_pillar"], "rd_tide": ["rd_tide"], "cv_sky": ["cv_sky"],   # 다섯째 기술(own_beasts_b.gd)
 }
 

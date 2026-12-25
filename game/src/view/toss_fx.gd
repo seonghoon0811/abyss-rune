@@ -12,7 +12,7 @@ extends Node3D
 ##   leash = 원반처럼 돌며 dir로 far m까지 날아가 멈췄다가 back초 뒤 던진 이의 손으로 끌려온다(드랄의 문짝, g1.3.454)
 ##   spear = 판정 순간 손을 떠나 dir로 far m까지 곧게 날아가 비스듬히 박힌다(마지막 수문장의 창과 방패 살, g1.3.748)
 ##   grind = 어깨에서 내려 판정 자리에 누이고 그 자리에서 돌린다(도르의 맷돌, g1.3.802)
-##   roll = 바닥을 굴러 path([[첫 판정부터 초, 앞으로 m]…])를 따라간다 · slide = 눕힌 채 미끄러진다(straight = 돌지 않고 곧게)
+##   roll = 바닥을 굴러 path([[첫 판정부터 초, 앞으로 m, (첫 판정의 줄에서 꺾인 도)]…])를 따라간다 · slide = 눕힌 채 미끄러진다(straight = 돌지 않고 곧게)
 ## glow = 달아오른 재·불씨로 빛난다(밝기)
 const FEATHER := "feather"
 const NET := "net"
@@ -40,7 +40,7 @@ static var _embers: Dictionary = {}
 
 func setup(kit: EnvKit) -> void:
 	_kit = kit
-	for m: String in ["nm_t_mill", "nm_t_ring", "nm_t_stone", "nm_t_urn", "nm_t_block", "nm_t_bill", "nm_t_wheel", "nm_t_skin", "nm_t_log", "nm_t_tag", "nm_t_chainfence", "nm_t_banner", "nm_t_doorshard", "nm_t_bale", "nm_t_roe", "nm_t_drownlamp", "nm_t_icehook", "nm_t_saltpost", "nm_t_spine", "ee_coal", "ee_slate", "hv_cell", "gw_spear", "gw_slat", "kr_lamp", OIL, "nm_o_rowshield", "rock_dark_b", "gk_shard", "mr_keg", "co_slug", "rm_egg", "ae_glob", "sp_blot", "le_cage", "bw_leaf", "ab_shelf", "cp_shard", "lk_lantern", "mine_cart", VIAL, ARROW]:
+	for m: String in ["nm_t_mill", "nm_t_ring", "nm_t_stone", "nm_t_urn", "nm_t_block", "nm_t_bill", "nm_t_wheel", "nm_t_saw", "nm_t_skin", "nm_t_log", "nm_t_tag", "nm_t_chainfence", "nm_t_banner", "nm_t_doorshard", "nm_t_bale", "nm_t_roe", "nm_t_drownlamp", "nm_t_icehook", "nm_t_saltpost", "nm_t_spine", "ee_coal", "ee_slate", "hv_cell", "gw_spear", "gw_slat", "kr_lamp", OIL, "nm_o_rowshield", "rock_dark_b", "gk_shard", "mr_keg", "co_slug", "rm_egg", "ae_glob", "sp_blot", "le_cage", "bw_leaf", "ab_shelf", "cp_shard", "lk_lantern", "mine_cart", VIAL, ARROW]:
 		_meshes(m)   # 싸움 도중에 불러와 끊기지 않게
 
 
@@ -91,9 +91,12 @@ func launch(eid: int, o: Dictionary, tail := Color(0.8, 0.76, 0.68, 0.6)) -> flo
 		pts.append_array(ts["path"])
 		var tempo := float(o.get("tempo", 1.0))
 		var way: Array[Vector2] = []   # (예고부터 초, 앞으로 m)
+		var veer: Array[float] = []
 		for p: Array in pts:
 			way.append(Vector2(delay + float(p[0]) * (tempo if float(p[0]) > 0.0 else 1.0), float(p[1])))
+			veer.append(deg_to_rad(float(p[2])) if p.size() > 2 else 0.0)
 		it["way"] = way
+		it["veer"] = veer
 		it["org"] = Vector3(from.x, 0.0, from.y)
 		it["dir"] = Vector3(dir.x, 0.0, dir.y)
 		it["end"] = way[-1].x + 0.15
@@ -260,16 +263,20 @@ func _place(it: Dictionary) -> void:
 			n.basis = (Basis(Vector3.UP, float(it["yaw"]) + PI * 0.5 + ax.x * 0.3) * Basis(Vector3.RIGHT, ax.z * 0.16)).scaled(Vector3.ONE * size)
 		_:
 			var way: Array[Vector2] = it["way"]
+			var veer: Array[float] = it["veer"]
 			n.visible = t >= way[0].x
 			var d := way[-1].y
+			var bend := veer[-1]
 			for k in way.size() - 1:
 				if t < way[k + 1].x:
-					d = lerpf(way[k].y, way[k + 1].y, clampf((t - way[k].x) / maxf(way[k + 1].x - way[k].x, 0.01), 0.0, 1.0))
+					var u := clampf((t - way[k].x) / maxf(way[k + 1].x - way[k].x, 0.01), 0.0, 1.0)
+					d = lerpf(way[k].y, way[k + 1].y, u)
+					bend = lerpf(veer[k], veer[k + 1], u)
 					break
 			var roll := str(it["how"]) == "roll"
 			var cart := str(it["how"]) == "cart"
-			n.position = (it["org"] as Vector3) + (it["dir"] as Vector3) * d + Vector3.UP * (float(it["rad"]) if roll else 0.0 if cart else 0.35)
-			var yaw := Basis(Vector3.UP, float(it["yaw"]))
+			n.position = (it["org"] as Vector3) + (it["dir"] as Vector3).rotated(Vector3.UP, -bend) * d + Vector3.UP * (float(it["rad"]) if roll else 0.0 if cart else 0.35)
+			var yaw := Basis(Vector3.UP, float(it["yaw"]) - bend)
 			if roll:   # 원판을 세워(축 = 옆) 간 거리만큼 굴린다
 				n.basis = (yaw * Basis(Vector3.BACK, -d / float(it["rad"])) * Basis(Vector3.RIGHT, PI * 0.5)).scaled(Vector3.ONE * size)
 			elif cart:   # 바퀴로 구르는 광차: 덜컹거리며 곧게, 끝에서 옆으로 넘어진다
