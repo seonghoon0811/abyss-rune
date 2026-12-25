@@ -235,6 +235,10 @@ func _run(bal: Dictionary, input: Dictionary, seed_value: int) -> Dictionary:
 					if t0 < 0.0:
 						t0 = w.time
 						ph_t = t0
+				&"player_hurt":   # 무엇에 맞았나(바닥에 남은 것 = ground)
+					var by: Dictionary = out.get_or_add("by", {})
+					var what := "%s %s" % [ev.get("how", ""), ev.get("move", "")]
+					by[what] = int(by.get(what, 0)) + 1
 				&"boss_phase":
 					(out["phases"] as Array).append(snappedf(w.time - ph_t, 0.1))
 					ph_t = w.time

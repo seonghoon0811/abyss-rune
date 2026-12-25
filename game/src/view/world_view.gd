@@ -68,6 +68,8 @@ var gulper: LampEaterView              ## 등불을 삼키는 자 싸움의 물�
 var plinth: RingKeeperView             ## 기단의 수호자 싸움의 물건(고리 셋·바닥 여섯 칸, g1.3.661)
 var _roe: RoeView = null
 var _ice_floor: IceFloorView = null     ## 서리 등이 얼린 고리와 얼음 낚는 자의 구멍(FoeRules, g1.3.695)
+var _case: CaseView = null              ## 문서 지키는 파수장의 문서함(FoeRules case)
+var _doors: DoorsView = null            ## 오슬란을 둘러싼 문 넷(FoeRules doors)
 var _bales: BalesView = null            ## 깨다 만 거상 둘레의 등짐 셋(FoeRules, g1.3.694)
 var _grave: Node3D                     ## 할베르가 지키는 무덤(FoeRules, g1.3.691)
 var colossus: ColossusView             ## 거상 싸움의 물건(다음 할 일 판, g1.3.244)
@@ -1051,6 +1053,33 @@ func on_events(list: Array[Dictionary]) -> void:
 							var hv: EnemyView = _enemy_views.get(int(e["id"]))
 							if hv != null:
 								hv.note("짐을 피해 비틀거림", BalesView.WARM)
+			&"case_set", &"case_touched", &"case_fell":   # 문서 지키는 파수장의 문서함
+				if is_instance_valid(_case) and _case.owns(int(e["id"])):
+					match e["kind"]:
+						&"case_set":
+							_case.stand()
+						&"case_touched":
+							_case.rattle()
+							var cv: EnemyView = _enemy_views.get(int(e["id"]))
+							if cv != null:
+								cv.bark(str(e["text"]), Color(0.92, 0.86, 0.76), false)
+						_:
+							_case.fall()
+			&"king_door_go", &"king_door_shut", &"king_doors":   # 오슬란의 문 넷
+				if is_instance_valid(_doors) and _doors.owns(int(e["id"])):
+					match e["kind"]:
+						&"king_door_go":
+							_doors.call_to(int(e["i"]))
+							var gv: EnemyView = _enemy_views.get(int(e["id"]))
+							if gv != null:
+								gv.bark(str(e["text"]), Color(0.92, 0.86, 0.76), false)
+						&"king_door_shut":
+							_doors.shut(int(e["i"]))
+							var kv: EnemyView = _enemy_views.get(int(e["id"]))
+							if kv != null:
+								kv.note("문을 닫는 동안 등이 빔", DoorsView.WARM)
+						_:
+							_doors.reset(bool(e["done"]))
 			&"rime_set", &"rime_gone", &"foe_slipped", &"hole_open", &"hole_shut", &"hole_bite":
 				if is_instance_valid(_ice_floor):
 					_ice_event(e)
@@ -2110,6 +2139,18 @@ func _named_props(e: Enemy, v: EnemyView) -> void:
 		_bales = BalesView.new()
 		add_child(_bales)
 		_bales.setup(e, rule, vfx, fx)
+	if rule.has("case"):
+		if is_instance_valid(_case):
+			_case.queue_free()
+		_case = CaseView.new()
+		add_child(_case)
+		_case.setup(e, rule, vfx, fx)
+	if rule.has("doors"):
+		if is_instance_valid(_doors):
+			_doors.queue_free()
+		_doors = DoorsView.new()
+		add_child(_doors)
+		_doors.setup(e, rule, vfx, fx)
 	if rule.has("grave"):
 		if is_instance_valid(_grave):
 			_grave.queue_free()

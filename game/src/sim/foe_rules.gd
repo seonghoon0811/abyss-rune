@@ -20,6 +20,11 @@ extends RefCounted
 ##    단계가 넘어가면 방패가 깨지고(broken초 틈) 무덤도 지켜 주지 않는다. 쓰러지면 방패가 무덤에 기대어 선다.
 ##  하층 승강로 파수병(post_lift, rope): 추를 매단 줄을 쥔 동안(moves) 체력의 share만큼 맞으면 줄을 놓쳐 남은 추가 제 머리로 떨어진다.
 ##  명령을 기다리는 기관(post_order, wait): 기술 every개를 마칠 때마다 다음 명령을 기다리며 t초 멈춰 선다.
+##    피리 부는 이벤은 피리(only)를 세 번 불 때마다 숨을 고르고, 태엽을 감는 이는 태엽이 다 풀려 굳는다(cue = 그 틈의 이름).
+##  잿빛 왕 오슬란(oslan, doors): 문 넷 — 둘레에 열린 문 넷이 서 있다. 사람이 열린 문턱을 밟으면 하던 것을 버리고 걸어가 빗장을 지른다.
+##    그동안(shut초) 등이 빈다. 닫힌 문은 다시 열리지 않고 길을 막는다. 둘째 단계의 문 넷 닫기(from)는 아직 열려 있는 문에서도 빗장이 뻗는다.
+##  문서 지키는 파수장(bw_deed, case): 문서함 — 사람이 문서함 near 안에 들면 달려가 함을 감싸고 선다(move). 막는 앞이 함을 보고 굳으니 등이 빈다.
+##    한 싸움에 max번. 절반 아래에서는 문서함이 넘어져 더는 지킬 것이 없다.
 
 var _w: World
 var foe: Enemy = null                ## 지금 싸우는 규칙 가진 적
@@ -56,6 +61,13 @@ var _done := 0                       ## 지난번 기다린 뒤로 마친 기술
 var _busy := false                   ## 지난 틱에 기술을 쓰고 있었나
 var spared: Array[Vector2] = []      ## 지금 그의 손이 비켜 가는 자리. World가 예고와 판정에서 비운다
 
+var doors: Array[bool] = []          ## 오슬란의 문마다 아직 열려 있는가
+var _to_door := -1                   ## 지금 닫으러 가는 문
+var _to_t := 0.0
+var case_on := false                 ## 문서함이 서 있다
+var _hugs := 0                       ## 감싼 횟수
+var _to_case := false
+
 
 func load_map(w: World) -> void:
 	_w = w
@@ -70,6 +82,19 @@ func _forget() -> void:   # 싸움이 끝나거나 물러났다
 		_w.events.push(&"rime_gone", {"id": foe.id if foe != null else -1})
 	while not holes.is_empty():
 		_close_hole(holes.size() - 1)
+	if not doors.is_empty() and foe != null:   # 닫힌 문은 싸움이 끝나면 치워진다(문틀만 남는다)
+		for i in doors.size():
+			_w.nav.set_gate("king_%d" % i, _leaf(foe, i), false)
+		var done := not foe.alive or foe.state == Enemy.State.DEAD
+		_w.events.push(&"king_doors", {"id": foe.id, "done": done})
+		if done and doors.has(false):
+			_w.events.push(&"king_door_open", {"id": foe.id, "pos": foe.pos})
+	if case_on:
+		_drop_case(false)
+	doors.clear()
+	_to_door = -1
+	_to_case = false
+	_hugs = 0
 	foe = null
 	cfg = {}
 	called = null
@@ -125,6 +150,10 @@ func tick(dt: float) -> void:
 		_tick_rope(cfg["rope"], dt)
 	if cfg.has("wait"):
 		_tick_wait(cfg["wait"])
+	if cfg.has("doors"):
+		_tick_doors(cfg["doors"], dt)
+	if cfg.has("case"):
+		_tick_case(cfg["case"], dt)
 	if cfg.has("bales") and _again > 0.0:
 		_again -= dt
 		if _again <= 0.0:
@@ -149,6 +178,15 @@ func _find() -> void:
 				bales = bales_of(e, cfg)
 				spared.assign(bales)
 				_w.events.push(&"bales_set", {"id": e.id})
+			if cfg.has("case"):
+				case_on = true
+				_again = float(cfg["case"]["first"])
+				_w.nav.set_gate("deed_case", _case_shape(), true)
+				_w.events.push(&"case_set", {"id": e.id})
+			if cfg.has("doors"):
+				doors.resize((cfg["doors"]["deg"] as Array).size())
+				doors.fill(true)
+				_again = float(cfg["doors"]["first"])
 			return
 
 
@@ -194,6 +232,124 @@ func _spare(e: Enemy, o: Dictionary) -> void:
 	spared.clear()
 	_again = float(c["again"])
 	e.daze("spare", float(c["reel"]))
+
+
+
+static func door_at(e: Enemy, c: Dictionary, i: int) -> Vector2:
+	return e.home + Vector2.from_angle(deg_to_rad(float(c["doors"]["deg"][i]))) * float(c["doors"]["r"])
+
+
+## 닫힌 문짝이 막는 자리(문에서 싸움터를 보는 쪽을 앞으로 한 얇은 네모).
+func _leaf(e: Enemy, i: int) -> MapShape:
+	var n := Vector2.from_angle(deg_to_rad(float(cfg["doors"]["deg"][i])))
+	var s := n.orthogonal() * float(cfg["doors"]["half"])
+	var p := door_at(e, cfg, i)
+	return MapShape.make_poly(PackedVector2Array([p - s - n * 0.2, p + s - n * 0.2, p + s + n * 0.2, p - s + n * 0.2]), "door", 3.0)
+
+
+## 열린 문턱을 밟으면 그가 닫으러 온다. 닿으면 빗장을 지르는 동안 등이 빈다.
+func _tick_doors(c: Dictionary, dt: float) -> void:
+	_again = maxf(_again - dt, 0.0)
+	if _to_door < 0:
+		if _again > 0.0 or foe.manner == null:
+			return
+		for i in doors.size():
+			if doors[i] and _w.player.pos.distance_to(door_at(foe, cfg, i)) < float(c["near"]):
+				_to_door = i
+				_to_t = float(c["go"])
+				var at := door_at(foe, cfg, i)
+				foe.manner.errand = _w.nav.nearest_walkable(at + (foe.home - at).normalized() * float(c["stand"]), 1.5)
+				var say: Array = c["say"]
+				_w.events.push(&"king_door_go", {"id": foe.id, "i": i, "pos": at, "text": str(say[doors.count(false) % say.size()])})
+				return
+		return
+	_to_t -= dt
+	if foe.state != Enemy.State.CHASE:   # 쓰던 기술은 마저 쓴다
+		return
+	var door := door_at(foe, cfg, _to_door)
+	if foe.manner.errand != Vector2.INF:
+		if _to_t <= 0.0:   # 길이 막혀 못 갔다
+			foe.manner.errand = Vector2.INF
+			_to_door = -1
+			_again = float(c["again"])
+		return
+	doors[_to_door] = false
+	foe.facing = (door - foe.pos).angle()
+	foe.daze("shut", float(c["shut"]))
+	_w.nav.set_gate("king_%d" % _to_door, _leaf(foe, _to_door), true)
+	if not _w.nav.walkable(_w.player.pos):   # 문턱에 선 이는 문짝에 밀려난다
+		var out := _w.nav.nearest_walkable(_w.player.pos, 2.5)
+		if out != Vector2.INF:
+			_w.player.pos = out
+	_w.events.push(&"king_door_shut", {"id": foe.id, "i": _to_door, "pos": door, "n": doors.count(false)})
+	_to_door = -1
+	_again = float(c["again"])
+
+
+static func case_at(e: Enemy, c: Dictionary) -> Vector2:
+	var at: Array = c["case"]["at"]
+	return e.home + Vector2(float(at[0]), float(at[1]))
+
+
+func _case_shape() -> MapShape:
+	return MapShape.make_circle(case_at(foe, cfg), 0.55, "case", 1.9)
+
+
+func _drop_case(fell: bool) -> void:
+	case_on = false
+	_w.nav.set_gate("deed_case", _case_shape(), false)
+	_w.events.push(&"case_fell" if fell else &"case_set", {"id": foe.id, "pos": case_at(foe, cfg)})
+
+
+## 문서함 곁에 들면 달려와 감싼다. 절반 아래로 넘어가면 함이 넘어진다.
+func _tick_case(c: Dictionary, dt: float) -> void:
+	_again = maxf(_again - dt, 0.0)
+	if not case_on:
+		return
+	if foe.phase >= 2:
+		foe.manner.errand = Vector2.INF
+		_drop_case(true)
+		return
+	var box := case_at(foe, cfg)
+	if not _to_case:
+		if _again <= 0.0 and _hugs < int(c["max"]) and _w.player.pos.distance_to(box) < float(c["near"]):
+			_to_case = true
+			_to_t = float(c["go"])
+			var from := (foe.pos - box).normalized() if foe.pos.distance_to(box) > 0.1 else Vector2.RIGHT
+			foe.manner.errand = _w.nav.nearest_walkable(box + from * float(c["stand"]), 1.5)
+			_w.events.push(&"case_touched", {"id": foe.id, "pos": box, "text": str((c["say"] as Array)[_hugs % (c["say"] as Array).size()])})
+		return
+	_to_t -= dt
+	if foe.state != Enemy.State.CHASE or (foe.manner.errand != Vector2.INF and _to_t > 0.0):
+		return
+	_to_case = false
+	_again = float(c["again"])
+	if foe.manner.errand != Vector2.INF:   # 길이 막혀 못 갔다
+		foe.manner.errand = Vector2.INF
+		return
+	_hugs += 1
+	foe.facing = (box - foe.pos).angle()
+	foe._start_move(foe._move_def(str(c["move"])), _w)
+
+
+## 문 넷 닫기의 첫 박자: 제 앞의 한 줄에, 아직 열린 문마다 안쪽으로 뻗는 한 줄이 더해진다.
+func _from_doors(m: Dictionary, c: Dictionary) -> Dictionary:
+	var d := m.duplicate(true)
+	var rows: Array = d["strikes"]
+	var first := float(rows[0]["t"])
+	var line: Dictionary = (rows[0] as Dictionary).duplicate()
+	rows = rows.filter(func(s: Dictionary) -> bool: return float(s["t"]) > first)
+	rows.push_front(line)
+	for i in doors.size():
+		if doors[i]:
+			var bar := line.duplicate()
+			bar.erase("ang")
+			bar["hub"] = door_at(foe, cfg, i)
+			bar["deg"] = float(c["deg"][i]) + 180.0
+			bar["length"] = float(c["reach"])
+			rows.push_front(bar)
+	d["strikes"] = rows
+	return d
 
 
 func _melt() -> void:
@@ -259,9 +415,9 @@ func _tick_rope(c: Dictionary, dt: float) -> void:
 	foe.daze("rope", float(c["t"]))
 
 
-## 기술을 every개 마칠 때마다 다음 명령을 기다린다. 끊긴 기술은 세지 않는다.
+## 기술을 every개 마칠 때마다 다음 명령을 기다린다. 끊긴 기술과, only가 있으면 거기 없는 기술은 세지 않는다.
 func _tick_wait(c: Dictionary) -> void:
-	var on := foe.state == Enemy.State.MOVE
+	var on := foe.state == Enemy.State.MOVE and (not c.has("only") or str(foe.move.get("id", "")) in (c["only"] as Array))
 	if _busy and foe.state == Enemy.State.CHASE:
 		_done += 1
 		if _done >= int(c["every"]):
@@ -269,7 +425,7 @@ func _tick_wait(c: Dictionary) -> void:
 			var say: Array = c["say"]
 			_w.events.push(&"order_wait", {"id": foe.id, "pos": foe.pos, "text": str(say[reads % say.size()])})
 			reads += 1
-			foe.daze("wait", float(c["t"]))
+			foe.daze(str(c.get("cue", "wait")), float(c["t"]))
 	_busy = on
 
 
@@ -494,6 +650,14 @@ func shape_move(e: Enemy, m: Dictionary) -> Dictionary:
 		return _along_shade(e, m, cfg["shade"])
 	if e == foe and cfg.has("roe") and roe.size() == 4:
 		return _with_roe(m)
+	if e == foe and cfg.has("case") and str(m.get("id", "")) == str(cfg["case"]["move"]):   # 낱장은 그가 아니라 문서함 둘레로 쏟아진다
+		var h := m.duplicate(true)
+		for st: Dictionary in h["strikes"]:
+			st["hub"] = case_at(e, cfg)
+			st["deg"] = 0.0
+		return h
+	if e == foe and cfg.has("doors") and str(m.get("id", "")) == str(cfg["doors"]["from"]):
+		return _from_doors(m, cfg["doors"])
 	if e != foe or not cfg.has("debt") or str(m.get("id", "")) != str(cfg["debt"]["move"]):
 		return m
 	var c: Dictionary = cfg["debt"]

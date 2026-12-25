@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.770",
+  "version": "g1.3.776",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -33284,7 +33284,8 @@
     "hurt_every": 2.0,
     "hurt_frac": 0.04,
     "floor_frac": 0.15,
-    "lamp_r": 9.0
+    "lamp_r": 9.0,
+    "boss_r": 30.0
   },
   "interact": {
     "_note": "g1.3.126 탐험 상호작용(6단계 월드 설계안 v2 7장, 성훈 님 12-21 「보물상자만 덕지덕지 말고 궤짝·부서진 더미·룬비석 등 여러 상호작용·획득·연계」). reach = 손이 닿는 거리(m, + block_r). key_r = G 키로 찾는 거리. time = 손 쓰는 시간(초, 움직이면 끊김). block_r = 몸이 파고들지 않는 반지름. break_hits = 부수는 데 필요한 타 수(평타 1·스킬 2). guard_r = 이 안에 적이 살아 있으면 그릇이 안 열림(정예·보스 그릇). reward = 경험치·물약·룬빛(장비 떨굼은 5단계 성장 구현 때 — 지금은 없음). altar = 룬 제단 축복(공격력 dmg + 이 지도 탁본 하나마다 per_stele, 최대 max, time초). talk_far = 말 거는 중 이만큼(m) 멀어지면 대화창이 닫힘(NPC 상호작용 기준서 v1). block_r.npc = 사람 몸(지도 r 0.4와 같게 — 닿는 거리 = reach + 0.4).",
@@ -66018,6 +66019,31 @@
               "gest": {
                 "stare": "pd_look"
               }
+            },
+            {
+              "loco": "pd",
+              "speed": 1.71,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "press",
+                  5
+                ],
+                [
+                  "circle",
+                  2
+                ],
+                [
+                  "stare",
+                  1
+                ]
+              ],
+              "gest": {
+                "stare": "pd_look"
+              }
             }
           ]
         },
@@ -66107,7 +66133,80 @@
             0
           ],
           0.24
-        ]
+        ],
+        "seq": {
+          "gap": [
+            1.0,
+            1.9
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "nm_swing2",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "mill_roll",
+                    1
+                  ],
+                  [
+                    "nm_swing2",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "mill_drop",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "",
+              "open": "mill_drop",
+              "gap": [
+                0.8,
+                1.4
+              ],
+              "bar": [
+                [
+                  [
+                    "mill_drop",
+                    1
+                  ],
+                  [
+                    "nm_swing2",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "mill_roll",
+                    1
+                  ],
+                  [
+                    "nm_swing2",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "mill_drop",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
       },
       "abbey_boos": {
         "held": "ladle",
@@ -66173,6 +66272,31 @@
                 [
                   "look",
                   2
+                ]
+              ],
+              "gest": {
+                "look": "mr_bark"
+              }
+            },
+            {
+              "loco": "wo",
+              "speed": 1.83,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "press",
+                  5
+                ],
+                [
+                  "circle",
+                  2
+                ],
+                [
+                  "look",
+                  1
                 ]
               ],
               "gest": {
@@ -66271,7 +66395,78 @@
             0
           ],
           0.24
-        ]
+        ],
+        "seq": {
+          "gap": [
+            1.0,
+            1.9
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "nm_swing2",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "ladle_splash",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "pot_spin",
+                    1
+                  ],
+                  [
+                    "nm_swing2",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "ladle_splash",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "",
+              "open": "pot_spin",
+              "gap": [
+                0.8,
+                1.4
+              ],
+              "bar": [
+                [
+                  [
+                    "ladle_splash",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "nm_swing2",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "pot_spin",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
       },
       "abbey_mion": {
         "gaits": [
@@ -66330,6 +66525,31 @@
                 [
                   "stare",
                   2
+                ]
+              ],
+              "gest": {
+                "stare": "lk_cup"
+              }
+            },
+            {
+              "loco": "lk",
+              "speed": 1.95,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "back",
+                  5
+                ],
+                [
+                  "circle",
+                  3
+                ],
+                [
+                  "stare",
+                  1
                 ]
               ],
               "gest": {
@@ -66440,7 +66660,82 @@
             0
           ],
           0.24
-        ]
+        ],
+        "seq": {
+          "gap": [
+            1.0,
+            1.9
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "tally",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "page_fan",
+                    1
+                  ],
+                  [
+                    "step_back",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "tally",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "step_back",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "",
+              "open": "tally",
+              "gap": [
+                0.8,
+                1.4
+              ],
+              "bar": [
+                [
+                  [
+                    "page_fan",
+                    1
+                  ],
+                  [
+                    "step_back",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "step_back",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "tally",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
       },
       "abbey_kaz": {
         "name": "담을 넘던 카즈",
@@ -66501,6 +66796,29 @@
                 [
                   "press",
                   2
+                ]
+              ],
+              "gest": {}
+            },
+            {
+              "loco": "gf",
+              "speed": 2.93,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "circle",
+                  4
+                ],
+                [
+                  "back",
+                  4
+                ],
+                [
+                  "press",
+                  4
                 ]
               ],
               "gest": {}
@@ -66590,7 +66908,84 @@
             25
           ],
           0.24
-        ]
+        ],
+        "seq": {
+          "gap": [
+            1.0,
+            1.9
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "pounce",
+                    1
+                  ],
+                  [
+                    "hook_rake",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "hook_rake",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "pounce_on",
+                    1
+                  ],
+                  [
+                    "hook_rake",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "",
+              "open": "pounce_on",
+              "gap": [
+                0.8,
+                1.4
+              ],
+              "bar": [
+                [
+                  [
+                    "hook_rake",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "pounce_on",
+                    1
+                  ],
+                  [
+                    "hook_rake",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "pounce",
+                    1
+                  ],
+                  [
+                    "hook_rake",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
       },
       "abbey_odan": {
         "held": "crowpole",
@@ -66656,6 +67051,31 @@
                 [
                   "look",
                   3
+                ]
+              ],
+              "gest": {
+                "look": "lk_look"
+              }
+            },
+            {
+              "loco": "lk",
+              "speed": 1.83,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "circle",
+                  3
+                ],
+                [
+                  "back",
+                  4
+                ],
+                [
+                  "look",
+                  2
                 ]
               ],
               "gest": {
@@ -66755,7 +67175,82 @@
             0
           ],
           0.24
-        ]
+        ],
+        "seq": {
+          "gap": [
+            1.0,
+            1.9
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "pole_sweep",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "feather_rain",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "pole_sweep",
+                    1
+                  ],
+                  [
+                    "feather_rain",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "crow_call",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "",
+              "open": "crow_call",
+              "gap": [
+                0.8,
+                1.4
+              ],
+              "bar": [
+                [
+                  [
+                    "feather_rain",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "pole_sweep",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "crow_call",
+                    1
+                  ],
+                  [
+                    "feather_rain",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
       },
       "abbey_ben": {
         "held": "shovel",
@@ -66822,6 +67317,31 @@
                 [
                   "look",
                   2
+                ]
+              ],
+              "gest": {
+                "look": "g_look"
+              }
+            },
+            {
+              "loco": "wd",
+              "speed": 1.95,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "press",
+                  5
+                ],
+                [
+                  "circle",
+                  2
+                ],
+                [
+                  "look",
+                  1
                 ]
               ],
               "gest": {
@@ -66942,7 +67462,92 @@
             0
           ],
           0.26
-        ]
+        ],
+        "seq": {
+          "gap": [
+            1.0,
+            1.8
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "lash3",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "grave_row",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "stone_toss",
+                    1
+                  ],
+                  [
+                    "lash3",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "grave_wake",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "",
+              "open": "grave_wake",
+              "gap": [
+                0.8,
+                1.4
+              ],
+              "bar": [
+                [
+                  [
+                    "grave_row",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "stone_toss",
+                    1
+                  ],
+                  [
+                    "lash3",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "grave_row",
+                    1
+                  ],
+                  [
+                    "lash3",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "grave_wake",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
       },
       "abbey_hagen": {
         "name": "고리등을 쓴 하겐",
@@ -67004,6 +67609,29 @@
                 [
                   "stare",
                   2
+                ]
+              ],
+              "gest": {}
+            },
+            {
+              "loco": "gf",
+              "speed": 2.07,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "circle",
+                  3
+                ],
+                [
+                  "press",
+                  4
+                ],
+                [
+                  "stare",
+                  1
                 ]
               ],
               "gest": {}
@@ -67120,7 +67748,96 @@
             0
           ],
           0.26
-        ]
+        ],
+        "seq": {
+          "gap": [
+            1.0,
+            1.8
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "lash3",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "ring_throw",
+                    1
+                  ],
+                  [
+                    "lash3",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "charge_s",
+                    1
+                  ],
+                  [
+                    "ring_dance",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "ring_dance",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "",
+              "open": "ring_dance",
+              "gap": [
+                0.8,
+                1.4
+              ],
+              "bar": [
+                [
+                  [
+                    "ring_throw",
+                    1
+                  ],
+                  [
+                    "charge_s",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "lash3",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "ring_throw",
+                    1
+                  ],
+                  [
+                    "lash3",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "ring_dance",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
       },
       "abbey_yurie": {
         "name": "심지를 꼬는 유리에",
@@ -67177,6 +67894,31 @@
                 [
                   "stare",
                   3
+                ]
+              ],
+              "gest": {
+                "stare": "lk_cup"
+              }
+            },
+            {
+              "loco": "lk",
+              "speed": 1.83,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "back",
+                  5
+                ],
+                [
+                  "circle",
+                  2
+                ],
+                [
+                  "stare",
+                  2
                 ]
               ],
               "gest": {
@@ -67294,7 +68036,96 @@
             0
           ],
           0.25
-        ]
+        ],
+        "seq": {
+          "gap": [
+            1.0,
+            1.8
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "wick_net",
+                    1
+                  ],
+                  [
+                    "wick_knot",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "wick_knot",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "wick_pull",
+                    1
+                  ],
+                  [
+                    "wick_knot",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "wick_burn",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "",
+              "open": "wick_burn",
+              "gap": [
+                0.8,
+                1.4
+              ],
+              "bar": [
+                [
+                  [
+                    "wick_burn",
+                    1
+                  ],
+                  [
+                    "wick_knot",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "wick_pull",
+                    1
+                  ],
+                  [
+                    "wick_net",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "wick_knot",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "wick_burn",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
       },
       "abbey_ire": {
         "name": "난간의 파수 이레",
@@ -67356,6 +68187,31 @@
                 [
                   "back",
                   2
+                ]
+              ],
+              "gest": {
+                "look": "lf_look"
+              }
+            },
+            {
+              "loco": "lf",
+              "speed": 2.2,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "circle",
+                  3
+                ],
+                [
+                  "look",
+                  1
+                ],
+                [
+                  "back",
+                  4
                 ]
               ],
               "gest": {
@@ -67475,7 +68331,96 @@
             0
           ],
           0.26
-        ]
+        ],
+        "seq": {
+          "gap": [
+            1.0,
+            1.8
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "nm_swing2",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "beam_sweep",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "light_step",
+                    1
+                  ],
+                  [
+                    "nm_swing2",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "lamp_flash",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "",
+              "open": "beam_sweep",
+              "gap": [
+                0.8,
+                1.4
+              ],
+              "bar": [
+                [
+                  [
+                    "beam_sweep",
+                    1
+                  ],
+                  [
+                    "nm_swing2",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "lamp_flash",
+                    1
+                  ],
+                  [
+                    "light_step",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "nm_swing2",
+                    1
+                  ],
+                  [
+                    "light_step",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "beam_sweep",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
       },
       "abbey_morte": {
         "name": "재를 빚는 모르테",
@@ -67537,6 +68482,31 @@
                 [
                   "stare",
                   3
+                ]
+              ],
+              "gest": {
+                "stare": "lk_cup"
+              }
+            },
+            {
+              "loco": "lk",
+              "speed": 1.83,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "back",
+                  5
+                ],
+                [
+                  "circle",
+                  2
+                ],
+                [
+                  "stare",
+                  2
                 ]
               ],
               "gest": {
@@ -67662,7 +68632,96 @@
             0
           ],
           0.25
-        ]
+        ],
+        "seq": {
+          "gap": [
+            1.0,
+            1.8
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "nm_swing2",
+                    1
+                  ],
+                  [
+                    "ash_pool",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "ash_wall",
+                    1
+                  ],
+                  [
+                    "nm_swing2",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "ash_pool",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "ash_mold",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "",
+              "open": "ash_mold",
+              "gap": [
+                0.8,
+                1.4
+              ],
+              "bar": [
+                [
+                  [
+                    "ash_pool",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "nm_swing2",
+                    1
+                  ],
+                  [
+                    "ash_wall",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "ash_wall",
+                    1
+                  ],
+                  [
+                    "ash_pool",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "ash_mold",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
       },
       "abbey_ember": {
         "name": "불씨를 삼킨 자",
@@ -67675,8 +68734,7 @@
           "ember_breath",
           "ember_steps",
           "ember_rain",
-          "ember_core",
-          "roar"
+          "ember_core"
         ],
         "relic": "ember",
         "scale": 1.2,
@@ -67885,20 +68943,6 @@
               1.0,
               -1
             ]
-          ],
-          "roar": [
-            [
-              0.0,
-              "cl_over",
-              1.24,
-              0.0
-            ],
-            [
-              1.07,
-              "cl_over",
-              1.0,
-              -1
-            ]
           ]
         },
         "build": {
@@ -67925,7 +68969,108 @@
             0
           ],
           0.34
-        ]
+        ],
+        "seq": {
+          "gap": [
+            1.0,
+            1.8
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "lash3",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "ember_breath",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "smash_s",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "ember_steps",
+                    1
+                  ],
+                  [
+                    "lash3",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "ember_breath",
+                    1
+                  ],
+                  [
+                    "smash_s",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "",
+              "open": "ember_core",
+              "gap": [
+                0.8,
+                1.4
+              ],
+              "bar": [
+                [
+                  [
+                    "ember_rain",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "lash3",
+                    1
+                  ],
+                  [
+                    "smash_s",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "ember_breath",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "ember_steps",
+                    1
+                  ],
+                  [
+                    "lash3",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "ember_core",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
       },
       "abbey_moog": {
         "name": "돌을 못다 깎은 무그",
@@ -67938,8 +69083,7 @@
           "grain_split",
           "stone_ring",
           "quarry_fall",
-          "lash3",
-          "roar"
+          "lash3"
         ],
         "relic": "quarry",
         "scale": 1.3,
@@ -68150,20 +69294,6 @@
               1.0,
               -1
             ]
-          ],
-          "roar": [
-            [
-              0.0,
-              "pm_roar",
-              1.0,
-              0.0
-            ],
-            [
-              1.07,
-              "pm_roar",
-              1.0,
-              -1
-            ]
           ]
         },
         "build": {
@@ -68199,7 +69329,106 @@
             0
           ],
           0.34
-        ]
+        ],
+        "seq": {
+          "gap": [
+            1.0,
+            1.8
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "chisel3",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "grain_split",
+                    1
+                  ],
+                  [
+                    "chisel3",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "boulder",
+                    1
+                  ],
+                  [
+                    "lash3",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "lash3",
+                    1
+                  ],
+                  [
+                    "grain_split",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "",
+              "open": "quarry_fall",
+              "gap": [
+                0.8,
+                1.4
+              ],
+              "bar": [
+                [
+                  [
+                    "stone_ring",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "chisel3",
+                    1
+                  ],
+                  [
+                    "lash3",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "grain_split",
+                    1
+                  ],
+                  [
+                    "boulder",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "lash3",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "quarry_fall",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
       },
       "abbey_26": {
         "name": "우리 스물여섯",
@@ -68213,8 +69442,7 @@
           "name_call",
           "hush",
           "last_name",
-          "nm_two",
-          "roar"
+          "nm_two"
         ],
         "relic": "urns26",
         "scale": 1.26,
@@ -68420,20 +69648,6 @@
               -1
             ]
           ],
-          "roar": [
-            [
-              0.0,
-              "lk_call",
-              1.3,
-              1.23
-            ],
-            [
-              1.07,
-              "lk_call",
-              1.0,
-              -1
-            ]
-          ],
           "nm_two": [
             [
               0.0,
@@ -68478,7 +69692,104 @@
             0
           ],
           0.32
-        ]
+        ],
+        "seq": {
+          "gap": [
+            1.0,
+            1.8
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "nm_swing2",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "many_hands",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "chorus",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "nm_swing2",
+                    1
+                  ],
+                  [
+                    "many_hands",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "name_call",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "",
+              "open": "last_name",
+              "gap": [
+                0.8,
+                1.4
+              ],
+              "bar": [
+                [
+                  [
+                    "hush",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "nm_two",
+                    1
+                  ],
+                  [
+                    "many_hands",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "chorus",
+                    1
+                  ],
+                  [
+                    "nm_swing2",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "many_hands",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "last_name",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
       },
       "elda": {
         "name": "굶주린 순례자 엘다",
@@ -69613,6 +70924,31 @@
               "gest": {
                 "look": "nr_look"
               }
+            },
+            {
+              "loco": "nr",
+              "speed": 2.2,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "press",
+                  5
+                ],
+                [
+                  "circle",
+                  3
+                ],
+                [
+                  "look",
+                  1
+                ]
+              ],
+              "gest": {
+                "look": "nr_look"
+              }
             }
           ]
         },
@@ -69709,7 +71045,80 @@
             0
           ],
           0.24
-        ]
+        ],
+        "seq": {
+          "gap": [
+            1.0,
+            1.9
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "bw_chop",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "rok_scale",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "bw_weight",
+                    1
+                  ],
+                  [
+                    "bw_chop",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "",
+              "open": "rok_scale",
+              "gap": [
+                0.8,
+                1.4
+              ],
+              "bar": [
+                [
+                  [
+                    "rok_scale",
+                    1
+                  ],
+                  [
+                    "bw_chop",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "bw_chop",
+                    1
+                  ],
+                  [
+                    "bw_weight",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "rok_scale",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
       },
       "bw_hana": {
         "name": "담을 뜯는 하나",
@@ -69757,6 +71166,31 @@
                 [
                   "press",
                   3
+                ],
+                [
+                  "circle",
+                  3
+                ],
+                [
+                  "look",
+                  1
+                ]
+              ],
+              "gest": {
+                "look": "nh_look"
+              }
+            },
+            {
+              "loco": "nh",
+              "speed": 2.2,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "press",
+                  5
                 ],
                 [
                   "circle",
@@ -69878,7 +71312,76 @@
             0
           ],
           0.24
-        ]
+        ],
+        "seq": {
+          "gap": [
+            1.0,
+            1.9
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "bw_yank",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "bw_pry",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "hana_push",
+                    1
+                  ],
+                  [
+                    "bw_yank",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "",
+              "open": "bw_pry",
+              "gap": [
+                0.8,
+                1.4
+              ],
+              "bar": [
+                [
+                  [
+                    "bw_yank",
+                    1
+                  ],
+                  [
+                    "hana_push",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "bw_yank",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "bw_pry",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
       },
       "bw_berka": {
         "name": "고철 우두머리 베르카",
@@ -69926,6 +71429,31 @@
                 [
                   "press",
                   3
+                ],
+                [
+                  "circle",
+                  2
+                ],
+                [
+                  "look",
+                  1
+                ]
+              ],
+              "gest": {
+                "look": "nb_look"
+              }
+            },
+            {
+              "loco": "nb",
+              "speed": 1.95,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "press",
+                  5
                 ],
                 [
                   "circle",
@@ -70057,7 +71585,96 @@
             0
           ],
           0.28
-        ]
+        ],
+        "seq": {
+          "gap": [
+            1.0,
+            1.8
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "smash_s",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "bw_haul",
+                    1
+                  ],
+                  [
+                    "smash_s",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "berka_cart",
+                    1
+                  ],
+                  [
+                    "smash_s",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "bw_scrap_rain",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "",
+              "open": "bw_scrap_rain",
+              "gap": [
+                0.8,
+                1.4
+              ],
+              "bar": [
+                [
+                  [
+                    "bw_scrap_rain",
+                    1
+                  ],
+                  [
+                    "smash_s",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "bw_haul",
+                    1
+                  ],
+                  [
+                    "berka_cart",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "smash_s",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "bw_scrap_rain",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
       },
       "bw_well": {
         "name": "우물가 초병",
@@ -70113,6 +71730,31 @@
                 [
                   "stare",
                   2
+                ]
+              ],
+              "gest": {
+                "stare": "nw_look"
+              }
+            },
+            {
+              "loco": "nw",
+              "speed": 1.83,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "press",
+                  5
+                ],
+                [
+                  "circle",
+                  2
+                ],
+                [
+                  "stare",
+                  1
                 ]
               ],
               "gest": {
@@ -70203,7 +71845,74 @@
             0
           ],
           0.24
-        ]
+        ],
+        "seq": {
+          "gap": [
+            1.0,
+            1.9
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "well_thrust",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "well_spill",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "well_thrust",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "well_bucket",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "",
+              "open": "well_bucket",
+              "gap": [
+                0.8,
+                1.4
+              ],
+              "bar": [
+                [
+                  [
+                    "well_spill",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "well_thrust",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "well_bucket",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
       },
       "bw_oth": {
         "name": "개 이름을 부르는 오스",
@@ -70265,6 +71974,31 @@
               "gest": {
                 "look": "mr_bark"
               }
+            },
+            {
+              "loco": "mr",
+              "speed": 2.44,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "back",
+                  6
+                ],
+                [
+                  "circle",
+                  3
+                ],
+                [
+                  "look",
+                  1
+                ]
+              ],
+              "gest": {
+                "look": "mr_bark"
+              }
             }
           ]
         },
@@ -70290,7 +72024,96 @@
             0
           ],
           0.24
-        ]
+        ],
+        "seq": {
+          "gap": [
+            1.0,
+            1.8
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "bw_pair",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "oth_heel",
+                    1
+                  ],
+                  [
+                    "bw_pair",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "oth_whistle",
+                    1
+                  ],
+                  [
+                    "bw_pair",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "bw_dogs",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "",
+              "open": "bw_dogs",
+              "gap": [
+                0.8,
+                1.4
+              ],
+              "bar": [
+                [
+                  [
+                    "oth_whistle",
+                    1
+                  ],
+                  [
+                    "oth_heel",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "bw_pair",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "oth_heel",
+                    1
+                  ],
+                  [
+                    "bw_pair",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "bw_dogs",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
       },
       "bw_scrap": {
         "name": "방패를 입은 도막",
@@ -70338,6 +72161,31 @@
                 [
                   "press",
                   4
+                ],
+                [
+                  "circle",
+                  2
+                ],
+                [
+                  "stare",
+                  1
+                ]
+              ],
+              "gest": {
+                "stare": "nd_look"
+              }
+            },
+            {
+              "loco": "nd",
+              "speed": 1.71,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "press",
+                  6
                 ],
                 [
                   "circle",
@@ -70436,7 +72284,76 @@
             0
           ],
           0.26
-        ]
+        ],
+        "seq": {
+          "gap": [
+            1.0,
+            1.9
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "bw_plate_slam",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "bw_plate",
+                    1
+                  ],
+                  [
+                    "bw_plate_slam",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "scrap_hunch",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "",
+              "open": "scrap_hunch",
+              "gap": [
+                0.8,
+                1.4
+              ],
+              "bar": [
+                [
+                  [
+                    "bw_plate_slam",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "bw_plate",
+                    1
+                  ],
+                  [
+                    "scrap_hunch",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "scrap_hunch",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
       },
       "bw_deed": {
         "name": "문서 지키는 파수장",
@@ -70448,7 +72365,8 @@
           "halb_edge",
           "deed_pages",
           "deed_list",
-          "deed_shelf"
+          "deed_shelf",
+          "deed_hug"
         ],
         "hp_k": 0.75,
         "guard": {
@@ -70499,6 +72417,31 @@
                 [
                   "stare",
                   3
+                ]
+              ],
+              "gest": {
+                "stare": "nf_look"
+              }
+            },
+            {
+              "loco": "nf",
+              "speed": 1.71,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "press",
+                  4
+                ],
+                [
+                  "circle",
+                  2
+                ],
+                [
+                  "stare",
+                  2
                 ]
               ],
               "gest": {
@@ -70638,6 +72581,20 @@
               1.0,
               -1
             ]
+          ],
+          "deed_hug": [
+            [
+              0.0,
+              "nf_hug",
+              1.0,
+              0.0
+            ],
+            [
+              1.32,
+              "nf_hug",
+              1.0,
+              -1
+            ]
           ]
         },
         "relic_fit": [
@@ -70658,7 +72615,98 @@
             0
           ],
           0.3
-        ]
+        ],
+        "seq": {
+          "gap": [
+            1.0,
+            1.8
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "halb_edge",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "deed_seal",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "deed_pages",
+                    1
+                  ],
+                  [
+                    "halb_edge",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "deed_guard",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "",
+              "open": "deed_list",
+              "gap": [
+                0.8,
+                1.4
+              ],
+              "bar": [
+                [
+                  [
+                    "deed_shelf",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "halb_edge",
+                    1
+                  ],
+                  [
+                    "deed_seal",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "deed_pages",
+                    1
+                  ],
+                  [
+                    "deed_guard",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "deed_seal",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "deed_list",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
       },
       "bw_seon": {
         "name": "빈자리에 경례하는 세온",
@@ -70719,6 +72767,31 @@
               "gest": {
                 "stare": "lk_look"
               }
+            },
+            {
+              "loco": "lk",
+              "speed": 1.95,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "press",
+                  5
+                ],
+                [
+                  "circle",
+                  2
+                ],
+                [
+                  "stare",
+                  1
+                ]
+              ],
+              "gest": {
+                "stare": "lk_look"
+              }
             }
           ]
         },
@@ -70757,7 +72830,72 @@
             0
           ],
           0.24
-        ]
+        ],
+        "seq": {
+          "gap": [
+            1.0,
+            1.9
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "seon_front",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "bw_salute",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "seon_turn",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "",
+              "open": "seon_turn",
+              "gap": [
+                0.8,
+                1.4
+              ],
+              "bar": [
+                [
+                  [
+                    "bw_salute",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "seon_front",
+                    1
+                  ],
+                  [
+                    "bw_salute",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "seon_turn",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
       },
       "bw_torv": {
         "name": "젖은 장작을 지키는 토르",
@@ -70813,6 +72951,31 @@
                 [
                   "stare",
                   2
+                ]
+              ],
+              "gest": {
+                "stare": "nt_look"
+              }
+            },
+            {
+              "loco": "nt",
+              "speed": 1.83,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "press",
+                  5
+                ],
+                [
+                  "circle",
+                  2
+                ],
+                [
+                  "stare",
+                  1
                 ]
               ],
               "gest": {
@@ -70921,7 +73084,76 @@
             0
           ],
           0.24
-        ]
+        ],
+        "seq": {
+          "gap": [
+            1.0,
+            1.9
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "torv_drag",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "bw_log",
+                    1
+                  ],
+                  [
+                    "torv_drag",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "torv_ember",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "",
+              "open": "torv_ember",
+              "gap": [
+                0.8,
+                1.4
+              ],
+              "bar": [
+                [
+                  [
+                    "bw_log",
+                    1
+                  ],
+                  [
+                    "torv_drag",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "torv_drag",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "torv_ember",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
       },
       "bw_lian": {
         "name": "화살을 세는 리안",
@@ -70983,6 +73215,31 @@
               "gest": {
                 "look": "mr_bark"
               }
+            },
+            {
+              "loco": "mr",
+              "speed": 2.44,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "back",
+                  6
+                ],
+                [
+                  "circle",
+                  3
+                ],
+                [
+                  "look",
+                  1
+                ]
+              ],
+              "gest": {
+                "look": "mr_bark"
+              }
             }
           ]
         },
@@ -71008,7 +73265,100 @@
             0
           ],
           0.24
-        ]
+        ],
+        "seq": {
+          "gap": [
+            1.0,
+            1.8
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "bw_count",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "bw_nock",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "lian_gap",
+                    1
+                  ],
+                  [
+                    "bw_count",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "lian_pull",
+                    1
+                  ],
+                  [
+                    "bw_nock",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "",
+              "open": "bw_nock",
+              "gap": [
+                0.8,
+                1.4
+              ],
+              "bar": [
+                [
+                  [
+                    "bw_count",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "lian_gap",
+                    1
+                  ],
+                  [
+                    "lian_pull",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "bw_count",
+                    1
+                  ],
+                  [
+                    "lian_gap",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "lian_pull",
+                    1
+                  ],
+                  [
+                    "bw_nock",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
       },
       "bw_order": {
         "name": "명령을 접는 부관",
@@ -71074,6 +73424,31 @@
               "gest": {
                 "stare": "gt_look"
               }
+            },
+            {
+              "loco": "gt",
+              "speed": 1.71,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "press",
+                  5
+                ],
+                [
+                  "circle",
+                  2
+                ],
+                [
+                  "stare",
+                  1
+                ]
+              ],
+              "gest": {
+                "stare": "gt_look"
+              }
             }
           ]
         },
@@ -71107,7 +73482,92 @@
             0
           ],
           0.26
-        ]
+        ],
+        "seq": {
+          "gap": [
+            1.0,
+            1.8
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "capt_sweep",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "order_fold",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "capt_sweep",
+                    1
+                  ],
+                  [
+                    "order_fold",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "bw_call_up",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "",
+              "open": "order_unfold",
+              "gap": [
+                0.8,
+                1.4
+              ],
+              "bar": [
+                [
+                  [
+                    "order_fold",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "order_unfold",
+                    1
+                  ],
+                  [
+                    "capt_sweep",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "capt_sweep",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "bw_call_up",
+                    1
+                  ],
+                  [
+                    "order_unfold",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
       },
       "bw_harok": {
         "name": "당직 대장 하록",
@@ -71171,6 +73631,31 @@
                 [
                   "stare",
                   2
+                ]
+              ],
+              "gest": {
+                "stare": "nk_look"
+              }
+            },
+            {
+              "loco": "nk",
+              "speed": 1.83,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "press",
+                  5
+                ],
+                [
+                  "circle",
+                  2
+                ],
+                [
+                  "stare",
+                  1
                 ]
               ],
               "gest": {
@@ -71339,7 +73824,112 @@
             0
           ],
           0.3
-        ]
+        ],
+        "seq": {
+          "gap": [
+            1.0,
+            1.8
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "harok_turn",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "harok_butt",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "harok_press",
+                    1
+                  ],
+                  [
+                    "bw_roll",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "bw_roll",
+                    1
+                  ],
+                  [
+                    "harok_butt",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "harok_all",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "",
+              "open": "bw_last_bell",
+              "gap": [
+                0.8,
+                1.4
+              ],
+              "bar": [
+                [
+                  [
+                    "bw_roll",
+                    1
+                  ],
+                  [
+                    "harok_turn",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "harok_press",
+                    1
+                  ],
+                  [
+                    "harok_butt",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "harok_turn",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "harok_butt",
+                    1
+                  ],
+                  [
+                    "harok_all",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "bw_last_bell",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
       },
       "bw_gnaw": {
         "name": "벽을 파먹는 구스",
@@ -71395,6 +73985,31 @@
                 [
                   "look",
                   2
+                ]
+              ],
+              "gest": {
+                "look": "ng_look"
+              }
+            },
+            {
+              "loco": "ng",
+              "speed": 2.07,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "press",
+                  5
+                ],
+                [
+                  "circle",
+                  3
+                ],
+                [
+                  "look",
+                  1
                 ]
               ],
               "gest": {
@@ -71501,7 +74116,84 @@
             0
           ],
           0.26
-        ]
+        ],
+        "seq": {
+          "gap": [
+            1.0,
+            1.9
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "gnaw_spade",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "gnaw_spit",
+                    1
+                  ],
+                  [
+                    "gnaw_spade",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "bw_dig_out",
+                    1
+                  ],
+                  [
+                    "gnaw_spade",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "",
+              "open": "bw_dig_out",
+              "gap": [
+                0.8,
+                1.4
+              ],
+              "bar": [
+                [
+                  [
+                    "gnaw_spit",
+                    1
+                  ],
+                  [
+                    "gnaw_spade",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "gnaw_spade",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "bw_dig_out",
+                    1
+                  ],
+                  [
+                    "gnaw_spit",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
       },
       "bw_wind": {
         "name": "태엽을 감는 이",
@@ -71539,7 +74231,8 @@
             "run": "mr_run",
             "fall": "mr_fall",
             "kneel": "mr_kneel",
-            "end": "mr_end"
+            "end": "mr_end",
+            "wound": "nz_wound"
           },
           "phases": [
             {
@@ -71553,6 +74246,31 @@
                 [
                   "press",
                   3
+                ],
+                [
+                  "circle",
+                  3
+                ],
+                [
+                  "look",
+                  1
+                ]
+              ],
+              "gest": {
+                "look": "mr_bark"
+              }
+            },
+            {
+              "loco": "mr",
+              "speed": 1.83,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "press",
+                  5
                 ],
                 [
                   "circle",
@@ -71590,7 +74308,108 @@
             0
           ],
           0.3
-        ]
+        ],
+        "seq": {
+          "gap": [
+            1.0,
+            1.8
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "smash_s",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "bw_crank",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "wind_hand",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "bw_spring",
+                    1
+                  ],
+                  [
+                    "wind_gear",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "wind_hand",
+                    1
+                  ],
+                  [
+                    "bw_crank",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "",
+              "open": "wind_dial",
+              "gap": [
+                0.8,
+                1.4
+              ],
+              "bar": [
+                [
+                  [
+                    "wind_hand",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "wind_gear",
+                    1
+                  ],
+                  [
+                    "smash_s",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "bw_crank",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "bw_spring",
+                    1
+                  ],
+                  [
+                    "wind_hand",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "wind_dial",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
       },
       "orban": {
         "name": "봉화지기 오르반",
@@ -72750,6 +75569,31 @@
               "gest": {
                 "stare": "bk_look"
               }
+            },
+            {
+              "loco": "bk",
+              "speed": 1.95,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "press",
+                  5
+                ],
+                [
+                  "circle",
+                  3
+                ],
+                [
+                  "stare",
+                  1
+                ]
+              ],
+              "gest": {
+                "stare": "bk_look"
+              }
             }
           ]
         },
@@ -72764,7 +75608,108 @@
           0.5,
           0.13
         ],
-        "no_crown": true
+        "no_crown": true,
+        "seq": {
+          "gap": [
+            1.0,
+            1.8
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "bh_drill",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "bh_step",
+                    1
+                  ],
+                  [
+                    "bh_scabbard",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "bh_volley",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "bh_scabbard",
+                    1
+                  ],
+                  [
+                    "bh_drill",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "bh_horn",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "",
+              "open": "bh_ranks",
+              "gap": [
+                0.8,
+                1.4
+              ],
+              "bar": [
+                [
+                  [
+                    "bh_scabbard",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "bh_step",
+                    1
+                  ],
+                  [
+                    "bh_drill",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "bh_volley",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "bh_drill",
+                    1
+                  ],
+                  [
+                    "bh_horn",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "bh_ranks",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
       },
       "lv_sien": {
         "name": "추출장 시엔",
@@ -72826,6 +75771,31 @@
               "gest": {
                 "stare": "sx_look"
               }
+            },
+            {
+              "loco": "sx",
+              "speed": 2.32,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "back",
+                  5
+                ],
+                [
+                  "circle",
+                  3
+                ],
+                [
+                  "stare",
+                  1
+                ]
+              ],
+              "gest": {
+                "stare": "sx_look"
+              }
             }
           ]
         },
@@ -72840,7 +75810,96 @@
           0.5,
           0.12
         ],
-        "no_crown": true
+        "no_crown": true,
+        "seq": {
+          "gap": [
+            1.0,
+            1.8
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "sn_needle",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "sn_glass",
+                    1
+                  ],
+                  [
+                    "sn_needle",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "sn_cans",
+                    1
+                  ],
+                  [
+                    "sn_needle",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "sn_drain",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "",
+              "open": "sn_drain",
+              "gap": [
+                0.8,
+                1.4
+              ],
+              "bar": [
+                [
+                  [
+                    "sn_glass",
+                    1
+                  ],
+                  [
+                    "sn_cans",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "sn_needle",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "sn_cans",
+                    1
+                  ],
+                  [
+                    "sn_glass",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "sn_drain",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
       },
       "mn_tol": {
         "manner": {
@@ -72881,6 +75940,31 @@
                 [
                   "stare",
                   3
+                ]
+              ],
+              "gest": {
+                "stare": "qt_look"
+              }
+            },
+            {
+              "loco": "qt",
+              "speed": 1.95,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "press",
+                  5
+                ],
+                [
+                  "circle",
+                  1
+                ],
+                [
+                  "stare",
+                  2
                 ]
               ],
               "gest": {
@@ -73165,6 +76249,31 @@
               "gest": {
                 "stare": "qp_look"
               }
+            },
+            {
+              "loco": "qp",
+              "speed": 1.59,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "press",
+                  5
+                ],
+                [
+                  "stare",
+                  1
+                ],
+                [
+                  "circle",
+                  1
+                ]
+              ],
+              "gest": {
+                "stare": "qp_look"
+              }
             }
           ]
         },
@@ -73390,6 +76499,35 @@
                 [
                   "press",
                   1
+                ]
+              ],
+              "gest": {
+                "look": "qh_look"
+              }
+            },
+            {
+              "loco": "qh",
+              "speed": 2.44,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "circle",
+                  3
+                ],
+                [
+                  "back",
+                  4
+                ],
+                [
+                  "look",
+                  1
+                ],
+                [
+                  "press",
+                  3
                 ]
               ],
               "gest": {
@@ -73646,6 +76784,31 @@
               "gest": {
                 "stare": "qc_look"
               }
+            },
+            {
+              "loco": "qc",
+              "speed": 1.71,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "press",
+                  5
+                ],
+                [
+                  "circle",
+                  2
+                ],
+                [
+                  "stare",
+                  1
+                ]
+              ],
+              "gest": {
+                "stare": "qc_look"
+              }
             }
           ]
         },
@@ -73868,6 +77031,31 @@
                 [
                   "stare",
                   2
+                ]
+              ],
+              "gest": {
+                "stare": "qi_look"
+              }
+            },
+            {
+              "loco": "qi",
+              "speed": 1.83,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "back",
+                  4
+                ],
+                [
+                  "circle",
+                  3
+                ],
+                [
+                  "stare",
+                  1
                 ]
               ],
               "gest": {
@@ -74107,6 +77295,31 @@
                 [
                   "stare",
                   2
+                ]
+              ],
+              "gest": {
+                "stare": "qa_look"
+              }
+            },
+            {
+              "loco": "qa",
+              "speed": 1.83,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "press",
+                  5
+                ],
+                [
+                  "circle",
+                  2
+                ],
+                [
+                  "stare",
+                  1
                 ]
               ],
               "gest": {
@@ -74377,6 +77590,31 @@
               "gest": {
                 "look": "qm_look"
               }
+            },
+            {
+              "loco": "qm",
+              "speed": 1.95,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "press",
+                  5
+                ],
+                [
+                  "circle",
+                  2
+                ],
+                [
+                  "look",
+                  1
+                ]
+              ],
+              "gest": {
+                "look": "qm_look"
+              }
             }
           ]
         },
@@ -74590,6 +77828,31 @@
                 [
                   "press",
                   3
+                ],
+                [
+                  "circle",
+                  3
+                ],
+                [
+                  "stare",
+                  1
+                ]
+              ],
+              "gest": {
+                "stare": "qr_look"
+              }
+            },
+            {
+              "loco": "qr",
+              "speed": 2.2,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "press",
+                  5
                 ],
                 [
                   "circle",
@@ -74861,6 +78124,31 @@
               "gest": {
                 "look": "qo_look"
               }
+            },
+            {
+              "loco": "qo",
+              "speed": 1.95,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "circle",
+                  3
+                ],
+                [
+                  "press",
+                  4
+                ],
+                [
+                  "look",
+                  1
+                ]
+              ],
+              "gest": {
+                "look": "qo_look"
+              }
             }
           ]
         },
@@ -75097,6 +78385,31 @@
                 [
                   "stare",
                   2
+                ]
+              ],
+              "gest": {
+                "stare": "qk_look"
+              }
+            },
+            {
+              "loco": "qk",
+              "speed": 1.83,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "press",
+                  5
+                ],
+                [
+                  "circle",
+                  2
+                ],
+                [
+                  "stare",
+                  1
                 ]
               ],
               "gest": {
@@ -75353,6 +78666,31 @@
               "gest": {
                 "stare": "ns_look"
               }
+            },
+            {
+              "loco": "ns",
+              "speed": 1.59,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "press",
+                  5
+                ],
+                [
+                  "circle",
+                  1
+                ],
+                [
+                  "stare",
+                  2
+                ]
+              ],
+              "gest": {
+                "stare": "ns_look"
+              }
             }
           ]
         },
@@ -75452,7 +78790,88 @@
         },
         "cap": "permit",
         "held": "doorbar",
-        "body": "foe_seven"
+        "body": "foe_seven",
+        "seq": {
+          "gap": [
+            1.0,
+            1.8
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "seven_line",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "seven_sweep",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "seven_stamp",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "seven_rule",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "",
+              "open": "seven_rule",
+              "gap": [
+                0.8,
+                1.4
+              ],
+              "bar": [
+                [
+                  [
+                    "seven_stamp",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "seven_line",
+                    1
+                  ],
+                  [
+                    "seven_sweep",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "seven_stamp",
+                    1
+                  ],
+                  [
+                    "seven_sweep",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "seven_rule",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
       },
       "fuse_odd": {
         "manner": {
@@ -75493,6 +78912,35 @@
                 [
                   "back",
                   2
+                ],
+                [
+                  "look",
+                  1
+                ]
+              ],
+              "gest": {
+                "look": "qu_look"
+              }
+            },
+            {
+              "loco": "qu",
+              "speed": 2.07,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "circle",
+                  4
+                ],
+                [
+                  "press",
+                  4
+                ],
+                [
+                  "back",
+                  4
                 ],
                 [
                   "look",
@@ -75747,6 +79195,31 @@
                 [
                   "stare",
                   2
+                ]
+              ],
+              "gest": {
+                "stare": "qd_look"
+              }
+            },
+            {
+              "loco": "qd",
+              "speed": 1.83,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "press",
+                  5
+                ],
+                [
+                  "circle",
+                  2
+                ],
+                [
+                  "stare",
+                  1
                 ]
               ],
               "gest": {
@@ -76555,6 +80028,35 @@
               "gest": {
                 "look": "qg_look"
               }
+            },
+            {
+              "loco": "qg",
+              "speed": 2.44,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "circle",
+                  4
+                ],
+                [
+                  "look",
+                  1
+                ],
+                [
+                  "back",
+                  3
+                ],
+                [
+                  "press",
+                  3
+                ]
+              ],
+              "gest": {
+                "look": "qg_look"
+              }
             }
           ]
         },
@@ -77174,6 +80676,31 @@
                 [
                   "stare",
                   2
+                ],
+                [
+                  "circle",
+                  3
+                ]
+              ],
+              "gest": {
+                "stare": "qf_look"
+              }
+            },
+            {
+              "loco": "qf",
+              "speed": 2.2,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "press",
+                  5
+                ],
+                [
+                  "stare",
+                  1
                 ],
                 [
                   "circle",
@@ -77863,6 +81390,31 @@
               "gest": {
                 "stare": "pk_look"
               }
+            },
+            {
+              "loco": "pk",
+              "speed": 1.59,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "press",
+                  4
+                ],
+                [
+                  "stare",
+                  2
+                ],
+                [
+                  "circle",
+                  2
+                ]
+              ],
+              "gest": {
+                "stare": "pk_look"
+              }
             }
           ]
         },
@@ -77971,7 +81523,72 @@
             0
           ],
           0.22
-        ]
+        ],
+        "seq": {
+          "gap": [
+            1.0,
+            1.9
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "pack_throw",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "pack_lamp",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "pack_stagger",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "",
+              "open": "pack_stagger",
+              "gap": [
+                0.8,
+                1.4
+              ],
+              "bar": [
+                [
+                  [
+                    "pack_lamp",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "pack_throw",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "pack_stagger",
+                    1
+                  ],
+                  [
+                    "pack_lamp",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
       },
       "glim_row": {
         "manner": {
@@ -78009,6 +81626,31 @@
                 [
                   "stare",
                   2
+                ],
+                [
+                  "circle",
+                  1
+                ]
+              ],
+              "gest": {
+                "stare": "ln_look"
+              }
+            },
+            {
+              "loco": "ln",
+              "speed": 1.83,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "press",
+                  5
+                ],
+                [
+                  "stare",
+                  1
                 ],
                 [
                   "circle",
@@ -78323,6 +81965,31 @@
               "gest": {
                 "stare": "rz_look"
               }
+            },
+            {
+              "loco": "rz",
+              "speed": 1.83,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "press",
+                  5
+                ],
+                [
+                  "circle",
+                  3
+                ],
+                [
+                  "stare",
+                  1
+                ]
+              ],
+              "gest": {
+                "stare": "rz_look"
+              }
             }
           ]
         },
@@ -78584,6 +82251,31 @@
               "gest": {
                 "stare": "pz_look"
               }
+            },
+            {
+              "loco": "pz",
+              "speed": 2.07,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "circle",
+                  5
+                ],
+                [
+                  "press",
+                  4
+                ],
+                [
+                  "stare",
+                  1
+                ]
+              ],
+              "gest": {
+                "stare": "pz_look"
+              }
             }
           ]
         },
@@ -78666,7 +82358,72 @@
             0
           ],
           0.18
-        ]
+        ],
+        "seq": {
+          "gap": [
+            1.0,
+            1.9
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "glow_swell",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "glow_drift",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "glow_blink",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "",
+              "open": "glow_blink",
+              "gap": [
+                0.8,
+                1.4
+              ],
+              "bar": [
+                [
+                  [
+                    "glow_drift",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "glow_swell",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "glow_blink",
+                    1
+                  ],
+                  [
+                    "glow_drift",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
       },
       "cog_grease": {
         "manner": {
@@ -78704,6 +82461,31 @@
                 [
                   "press",
                   3
+                ],
+                [
+                  "stare",
+                  1
+                ]
+              ],
+              "gest": {
+                "stare": "gz_look"
+              }
+            },
+            {
+              "loco": "gz",
+              "speed": 2.07,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "circle",
+                  4
+                ],
+                [
+                  "press",
+                  5
                 ],
                 [
                   "stare",
@@ -78801,7 +82583,76 @@
             180
           ],
           0.18
-        ]
+        ],
+        "seq": {
+          "gap": [
+            1.0,
+            1.9
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "grease_arc",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "grease_slip",
+                    1
+                  ],
+                  [
+                    "grease_arc",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "grease_spark",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "",
+              "open": "grease_spark",
+              "gap": [
+                0.8,
+                1.4
+              ],
+              "bar": [
+                [
+                  [
+                    "grease_spark",
+                    1
+                  ],
+                  [
+                    "grease_slip",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "grease_arc",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "grease_spark",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
       },
       "cog_half": {
         "manner": {
@@ -78843,6 +82694,31 @@
                 [
                   "stare",
                   2
+                ]
+              ],
+              "gest": {
+                "stare": "hz_look"
+              }
+            },
+            {
+              "loco": "hz",
+              "speed": 1.34,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "press",
+                  6
+                ],
+                [
+                  "circle",
+                  2
+                ],
+                [
+                  "stare",
+                  1
                 ]
               ],
               "gest": {
@@ -79216,6 +83092,31 @@
               "gest": {
                 "stare": "fz_look"
               }
+            },
+            {
+              "loco": "fz",
+              "speed": 2.07,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "circle",
+                  4
+                ],
+                [
+                  "press",
+                  5
+                ],
+                [
+                  "stare",
+                  1
+                ]
+              ],
+              "gest": {
+                "stare": "fz_look"
+              }
             }
           ]
         },
@@ -79322,7 +83223,72 @@
             0
           ],
           0.17
-        ]
+        ],
+        "seq": {
+          "gap": [
+            1.0,
+            1.9
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "frost_hop",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "frost_beam",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "frost_ring",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "",
+              "open": "frost_ring",
+              "gap": [
+                0.8,
+                1.4
+              ],
+              "bar": [
+                [
+                  [
+                    "frost_beam",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "frost_hop",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "frost_ring",
+                    1
+                  ],
+                  [
+                    "frost_beam",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
       },
       "cis_angler": {
         "manner": {
@@ -79360,6 +83326,31 @@
                 [
                   "stare",
                   3
+                ],
+                [
+                  "circle",
+                  2
+                ]
+              ],
+              "gest": {
+                "stare": "iz_look"
+              }
+            },
+            {
+              "loco": "iz",
+              "speed": 1.71,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "press",
+                  5
+                ],
+                [
+                  "stare",
+                  2
                 ],
                 [
                   "circle",
@@ -79661,7 +83652,8 @@
             "run": "ie_run",
             "fall": "ie_fall",
             "kneel": "ie_kneel",
-            "end": "ie_end"
+            "end": "ie_end",
+            "breath": "ie_breath"
           },
           "phases": [
             {
@@ -79683,6 +83675,31 @@
                 [
                   "stare",
                   2
+                ]
+              ],
+              "gest": {
+                "stare": "ie_look"
+              }
+            },
+            {
+              "loco": "ie",
+              "speed": 1.83,
+              "time": [
+                0.5,
+                1.0
+              ],
+              "acts": [
+                [
+                  "back",
+                  5
+                ],
+                [
+                  "circle",
+                  3
+                ],
+                [
+                  "stare",
+                  1
                 ]
               ],
               "gest": {
@@ -79770,6 +83787,103 @@
           "spot": "일어나. 저 녀석부터 재우자.",
           "half": "피리는 안 돼! 얘들 깨면 너도 물려 죽어!",
           "death": "조용히 좀 해. 애 깨잖아."
+        },
+        "seq": {
+          "gap": [
+            1.0,
+            1.8
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "even_back",
+                    1
+                  ],
+                  [
+                    "even_lull",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "even_herd",
+                    1
+                  ],
+                  [
+                    "even_lull",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "even_lull",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "even_call",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "",
+              "open": "even_call",
+              "gap": [
+                0.8,
+                1.4
+              ],
+              "bar": [
+                [
+                  [
+                    "even_lull",
+                    1
+                  ],
+                  [
+                    "even_herd",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "even_back",
+                    1
+                  ],
+                  [
+                    "even_herd",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "even_herd",
+                    1
+                  ],
+                  [
+                    "even_lull",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "even_call",
+                    1
+                  ],
+                  [
+                    "even_lull",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
         }
       },
       "beast_stag": {
@@ -80208,7 +84322,112 @@
           "half": "이 장부 한 권이면 천이백 명이 내 거야. 너도 적어 주마!",
           "death": "발소리도 없는 손님이었어. 사슬 놓는 법을 그냥 가르쳐 주더라고… 그때 알아봤어야…"
         },
-        "no_crown": true
+        "no_crown": true,
+        "seq": {
+          "gap": [
+            1.0,
+            1.8
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "gard_whip",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "gard_tag",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "gard_snare",
+                    1
+                  ],
+                  [
+                    "gard_whip",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "gard_price",
+                    1
+                  ],
+                  [
+                    "gard_tag",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "gard_fence",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "",
+              "open": "gard_ledger",
+              "gap": [
+                0.8,
+                1.4
+              ],
+              "bar": [
+                [
+                  [
+                    "gard_whip",
+                    1
+                  ],
+                  [
+                    "gard_tag",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "gard_fence",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "gard_price",
+                    1
+                  ],
+                  [
+                    "gard_snare",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "gard_tag",
+                    1
+                  ],
+                  [
+                    "gard_whip",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "gard_ledger",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
       },
       "madin": {
         "build": {
@@ -80476,7 +84695,102 @@
           "half": "물 더 가져와! 저 그릇부터 엎어!",
           "death": "길 밝혀 놓으면… 우리 같은 놈은 어디로 다니라고…"
         },
-        "no_crown": true
+        "no_crown": true,
+        "seq": {
+          "gap": [
+            1.0,
+            1.8
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "madin_rake",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "madin_skin",
+                    1
+                  ],
+                  [
+                    "madin_ash",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "madin_ash",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "madin_log",
+                    1
+                  ],
+                  [
+                    "madin_rake",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "",
+              "open": "madin_burst",
+              "gap": [
+                0.8,
+                1.4
+              ],
+              "bar": [
+                [
+                  [
+                    "madin_ash",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "madin_log",
+                    1
+                  ],
+                  [
+                    "madin_skin",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "madin_rake",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "madin_skin",
+                    1
+                  ],
+                  [
+                    "madin_log",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "madin_burst",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
       },
       "oslan": {
         "build": {
@@ -80526,7 +84840,8 @@
             "run": "os_run",
             "fall": "os_fall",
             "kneel": "os_bow",
-            "end": "os_end"
+            "end": "os_end",
+            "shut": "os_shut"
           },
           "phases": [
             {
@@ -80764,7 +85079,98 @@
           "half": "저 종 줄을 누가 이었느냐! 이은 놈 손목부터 가져와라!",
           "death": "치지 마라. 종을 치고 오겠다 하셨다는 말은 내가 지어냈다. 정작 하신 말씀은, 치지 말라고…"
         },
-        "no_crown": true
+        "no_crown": true,
+        "seq": {
+          "gap": [
+            1.0,
+            1.8
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "oslan_bar",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "oslan_knock",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "oslan_bar",
+                    1
+                  ],
+                  [
+                    "oslan_knock",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "oslan_kneel",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "",
+              "open": "oslan_toll",
+              "gap": [
+                0.8,
+                1.4
+              ],
+              "bar": [
+                [
+                  [
+                    "oslan_gates",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "oslan_bar",
+                    1
+                  ],
+                  [
+                    "oslan_knock",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "oslan_kneel",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "oslan_gates",
+                    1
+                  ],
+                  [
+                    "oslan_bar",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "oslan_toll",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
       },
       "post_lift": {
         "manner": {
@@ -81927,145 +86333,6 @@
         ]
       },
       "hold_shade": {
-        "name": "균열을 지키는 그림자",
-        "relic": "cracklamps",
-        "kind": "lunger",
-        "tier": "named",
-        "body": "foe_rune_ash",
-        "moves": [
-          "shade_rake",
-          "shade_twice",
-          "shade_out",
-          "shade_sink",
-          "shade_many"
-        ],
-        "tint": [
-          0.3,
-          0.3,
-          0.36
-        ],
-        "build": {
-          "wide": 0.86,
-          "tall": 1.18,
-          "chest": 0.94,
-          "hunch": 12,
-          "chin": -4,
-          "shoulder": 0.02,
-          "skull": 0.92
-        },
-        "cap": "slithood",
-        "held": "shadehook",
-        "scale": 1.5,
-        "relic_fit": [
-          0.0,
-          0.0,
-          0.94
-        ],
-        "hp_k": 1.0,
-        "lines": {
-          "spot": "내 그림자 밟지 마라. 그놈이 먼저 화낸다.",
-          "half": "일어나라. 너희도 일해.",
-          "death": "그림자만… 두고 가마."
-        },
-        "seq": {
-          "gap": [
-            1.0,
-            1.8
-          ],
-          "phases": [
-            {
-              "at": 1.0,
-              "name": "",
-              "bar": [
-                [
-                  [
-                    "shade_rake",
-                    1
-                  ]
-                ],
-                [
-                  [
-                    "shade_sink",
-                    1
-                  ]
-                ],
-                [
-                  [
-                    "shade_twice",
-                    1
-                  ]
-                ],
-                [
-                  [
-                    "shade_out",
-                    1
-                  ],
-                  [
-                    "shade_rake",
-                    1
-                  ]
-                ]
-              ]
-            },
-            {
-              "at": 0.5,
-              "name": "",
-              "open": "shade_many",
-              "gap": [
-                0.8,
-                1.4
-              ],
-              "bar": [
-                [
-                  [
-                    "shade_twice",
-                    1
-                  ]
-                ],
-                [
-                  [
-                    "shade_rake",
-                    1
-                  ],
-                  [
-                    "shade_sink",
-                    1
-                  ]
-                ],
-                [
-                  [
-                    "shade_out",
-                    1
-                  ]
-                ],
-                [
-                  [
-                    "shade_many",
-                    1
-                  ],
-                  [
-                    "shade_sink",
-                    1
-                  ]
-                ]
-              ]
-            }
-          ]
-        },
-        "heart": [
-          "echo",
-          "spine_03",
-          [
-            0.0,
-            1.42,
-            0.27
-          ],
-          [
-            45,
-            0
-          ],
-          0.18
-        ],
         "manner": {
           "turn": 3.4,
           "walk_in": 4.5,
@@ -82299,38 +86566,36 @@
               -1
             ]
           ]
-        }
-      },
-      "hold_hunter": {
-        "name": "결정에 먹힌 사냥꾼",
-        "relic": "hawkstand",
-        "kind": "shardling",
+        },
+        "name": "균열을 지키는 그림자",
+        "relic": "cracklamps",
+        "kind": "lunger",
         "tier": "named",
-        "body": "foe_rune_dart",
+        "body": "foe_rune_ash",
         "moves": [
-          "hunt_arrow",
-          "hunt_hawk",
-          "hunt_trap",
-          "hunt_bow",
-          "hunt_fall"
+          "shade_rake",
+          "shade_twice",
+          "shade_out",
+          "shade_sink",
+          "shade_many"
         ],
         "tint": [
-          0.62,
-          0.6,
-          0.7
+          0.3,
+          0.3,
+          0.36
         ],
         "build": {
-          "wide": 0.94,
-          "tall": 1.08,
-          "chest": 1.0,
-          "hunch": 2,
-          "chin": 4,
-          "shoulder": 0.03,
-          "skull": 0.94
+          "wide": 0.86,
+          "tall": 1.18,
+          "chest": 0.94,
+          "hunch": 12,
+          "chin": -4,
+          "shoulder": 0.02,
+          "skull": 0.92
         },
-        "cap": "crysbrow",
-        "held": "crysbow",
-        "scale": 1.48,
+        "cap": "slithood",
+        "held": "shadehook",
+        "scale": 1.5,
         "relic_fit": [
           0.0,
           0.0,
@@ -82338,9 +86603,9 @@
         ],
         "hp_k": 1.0,
         "lines": {
-          "spot": "움직이지 마. 매가 놀란다.",
-          "half": "손이 굳었군. 그래도 시위는 당겨진다.",
-          "death": "매는… 풀어 줘. 아직 날 수 있어."
+          "spot": "내 그림자 밟지 마라. 그놈이 먼저 화낸다.",
+          "half": "일어나라. 너희도 일해.",
+          "death": "그림자만… 두고 가마."
         },
         "seq": {
           "gap": [
@@ -82354,33 +86619,29 @@
               "bar": [
                 [
                   [
-                    "hunt_arrow",
+                    "shade_rake",
                     1
                   ]
                 ],
                 [
                   [
-                    "hunt_hawk",
+                    "shade_sink",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "shade_twice",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "shade_out",
                     1
                   ],
                   [
-                    "hunt_bow",
-                    1
-                  ]
-                ],
-                [
-                  [
-                    "hunt_trap",
-                    1
-                  ]
-                ],
-                [
-                  [
-                    "hunt_bow",
-                    1
-                  ],
-                  [
-                    "hunt_arrow",
+                    "shade_rake",
                     1
                   ]
                 ]
@@ -82389,7 +86650,7 @@
             {
               "at": 0.5,
               "name": "",
-              "open": "hunt_fall",
+              "open": "shade_many",
               "gap": [
                 0.8,
                 1.4
@@ -82397,37 +86658,33 @@
               "bar": [
                 [
                   [
-                    "hunt_bow",
-                    1
-                  ],
-                  [
-                    "hunt_hawk",
+                    "shade_twice",
                     1
                   ]
                 ],
                 [
                   [
-                    "hunt_arrow",
+                    "shade_rake",
+                    1
+                  ],
+                  [
+                    "shade_sink",
                     1
                   ]
                 ],
                 [
                   [
-                    "hunt_trap",
-                    1
-                  ],
-                  [
-                    "hunt_hawk",
+                    "shade_out",
                     1
                   ]
                 ],
                 [
                   [
-                    "hunt_fall",
+                    "shade_many",
                     1
                   ],
                   [
-                    "hunt_bow",
+                    "shade_sink",
                     1
                   ]
                 ]
@@ -82436,7 +86693,7 @@
           ]
         },
         "heart": [
-          "hunt",
+          "echo",
           "spine_03",
           [
             0.0,
@@ -82448,7 +86705,9 @@
             0
           ],
           0.18
-        ],
+        ]
+      },
+      "hold_hunter": {
         "manner": {
           "turn": 3.4,
           "walk_in": 4.5,
@@ -82666,49 +86925,46 @@
               -1
             ]
           ]
-        }
-      },
-      "hold_queen": {
-        "name": "탐식 여왕벌",
-        "relic": "queenwings",
+        },
+        "name": "결정에 먹힌 사냥꾼",
+        "relic": "hawkstand",
         "kind": "shardling",
         "tier": "named",
-        "body": "foe_rune_ash",
+        "body": "foe_rune_dart",
         "moves": [
-          "hive_sting",
-          "hive_comb",
-          "hive_egg",
-          "hive_wing",
-          "hive_full"
+          "hunt_arrow",
+          "hunt_hawk",
+          "hunt_trap",
+          "hunt_bow",
+          "hunt_fall"
         ],
         "tint": [
-          0.78,
+          0.62,
           0.6,
-          0.4
+          0.7
         ],
         "build": {
-          "wide": 0.92,
-          "tall": 1.12,
-          "chest": 0.92,
-          "belly": 1.2,
-          "hunch": -8,
-          "chin": 6,
-          "shoulder": -0.02,
-          "skull": 0.96
+          "wide": 0.94,
+          "tall": 1.08,
+          "chest": 1.0,
+          "hunch": 2,
+          "chin": 4,
+          "shoulder": 0.03,
+          "skull": 0.94
         },
-        "cap": "queenjaw",
-        "held": "queensting",
-        "scale": 1.56,
+        "cap": "crysbrow",
+        "held": "crysbow",
+        "scale": 1.48,
         "relic_fit": [
           0.0,
           0.0,
-          0.92
+          0.94
         ],
-        "hp_k": 1.05,
+        "hp_k": 1.0,
         "lines": {
-          "spot": "배고파. 애들이 다 배고프대.",
-          "half": "비었어. 방마다 다 비었어. 네가 들어가!",
-          "death": "먹어… 나라도, 먹어…"
+          "spot": "움직이지 마. 매가 놀란다.",
+          "half": "손이 굳었군. 그래도 시위는 당겨진다.",
+          "death": "매는… 풀어 줘. 아직 날 수 있어."
         },
         "seq": {
           "gap": [
@@ -82722,29 +86978,33 @@
               "bar": [
                 [
                   [
-                    "hive_sting",
+                    "hunt_arrow",
                     1
                   ]
                 ],
                 [
                   [
-                    "hive_comb",
-                    1
-                  ]
-                ],
-                [
-                  [
-                    "hive_egg",
+                    "hunt_hawk",
                     1
                   ],
                   [
-                    "hive_sting",
+                    "hunt_bow",
                     1
                   ]
                 ],
                 [
                   [
-                    "hive_wing",
+                    "hunt_trap",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "hunt_bow",
+                    1
+                  ],
+                  [
+                    "hunt_arrow",
                     1
                   ]
                 ]
@@ -82753,7 +87013,7 @@
             {
               "at": 0.5,
               "name": "",
-              "open": "hive_full",
+              "open": "hunt_fall",
               "gap": [
                 0.8,
                 1.4
@@ -82761,33 +87021,37 @@
               "bar": [
                 [
                   [
-                    "hive_sting",
-                    1
-                  ]
-                ],
-                [
-                  [
-                    "hive_comb",
+                    "hunt_bow",
                     1
                   ],
                   [
-                    "hive_egg",
+                    "hunt_hawk",
                     1
                   ]
                 ],
                 [
                   [
-                    "hive_wing",
+                    "hunt_arrow",
                     1
                   ]
                 ],
                 [
                   [
-                    "hive_full",
+                    "hunt_trap",
                     1
                   ],
                   [
-                    "hive_sting",
+                    "hunt_hawk",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "hunt_fall",
+                    1
+                  ],
+                  [
+                    "hunt_bow",
                     1
                   ]
                 ]
@@ -82796,11 +87060,11 @@
           ]
         },
         "heart": [
-          "awaken",
+          "hunt",
           "spine_03",
           [
             0.0,
-            1.4,
+            1.42,
             0.27
           ],
           [
@@ -82808,7 +87072,9 @@
             0
           ],
           0.18
-        ],
+        ]
+      },
+      "hold_queen": {
         "manner": {
           "turn": 3.4,
           "walk_in": 4.5,
@@ -83140,47 +87406,47 @@
               -1
             ]
           ]
-        }
-      },
-      "hold_number": {
-        "name": "번호를 부르는 파수장",
-        "relic": "numrack",
-        "kind": "garrison_husk",
+        },
+        "name": "탐식 여왕벌",
+        "relic": "queenwings",
+        "kind": "shardling",
         "tier": "named",
+        "body": "foe_rune_ash",
         "moves": [
-          "name_rod",
-          "name_four",
-          "name_lane",
-          "name_tag",
-          "name_all"
+          "hive_sting",
+          "hive_comb",
+          "hive_egg",
+          "hive_wing",
+          "hive_full"
         ],
         "tint": [
-          0.84,
-          0.82,
-          0.78
+          0.78,
+          0.6,
+          0.4
         ],
         "build": {
-          "wide": 1.08,
-          "tall": 1.1,
-          "chest": 1.14,
-          "hunch": -6,
-          "shoulder": 0.06,
+          "wide": 0.92,
+          "tall": 1.12,
+          "chest": 0.92,
+          "belly": 1.2,
+          "hunch": -8,
+          "chin": 6,
+          "shoulder": -0.02,
           "skull": 0.96
         },
-        "cap": "numface",
-        "held": "rollrod",
-        "off": "rollbook",
-        "scale": 1.52,
+        "cap": "queenjaw",
+        "held": "queensting",
+        "scale": 1.56,
         "relic_fit": [
           0.0,
           0.0,
-          0.94
+          0.92
         ],
         "hp_k": 1.05,
         "lines": {
-          "spot": "하나, 둘, 셋… 하나가 많다. 너는 몇 번이냐.",
-          "half": "대답이 없다. 전원 다시. 처음부터!",
-          "death": "번호… 이상… 무."
+          "spot": "배고파. 애들이 다 배고프대.",
+          "half": "비었어. 방마다 다 비었어. 네가 들어가!",
+          "death": "먹어… 나라도, 먹어…"
         },
         "seq": {
           "gap": [
@@ -83194,29 +87460,29 @@
               "bar": [
                 [
                   [
-                    "name_rod",
+                    "hive_sting",
                     1
                   ]
                 ],
                 [
                   [
-                    "name_four",
+                    "hive_comb",
                     1
                   ]
                 ],
                 [
                   [
-                    "name_tag",
+                    "hive_egg",
                     1
                   ],
                   [
-                    "name_rod",
+                    "hive_sting",
                     1
                   ]
                 ],
                 [
                   [
-                    "name_lane",
+                    "hive_wing",
                     1
                   ]
                 ]
@@ -83225,7 +87491,7 @@
             {
               "at": 0.5,
               "name": "",
-              "open": "name_all",
+              "open": "hive_full",
               "gap": [
                 0.8,
                 1.4
@@ -83233,33 +87499,33 @@
               "bar": [
                 [
                   [
-                    "name_lane",
+                    "hive_sting",
                     1
                   ]
                 ],
                 [
                   [
-                    "name_rod",
+                    "hive_comb",
                     1
                   ],
                   [
-                    "name_tag",
+                    "hive_egg",
                     1
                   ]
                 ],
                 [
                   [
-                    "name_four",
+                    "hive_wing",
                     1
                   ]
                 ],
                 [
                   [
-                    "name_all",
+                    "hive_full",
                     1
                   ],
                   [
-                    "name_rod",
+                    "hive_sting",
                     1
                   ]
                 ]
@@ -83268,19 +87534,21 @@
           ]
         },
         "heart": [
-          "chain",
+          "awaken",
           "spine_03",
           [
             0.0,
-            1.44,
-            0.3
+            1.4,
+            0.27
           ],
           [
             45,
             0
           ],
           0.18
-        ],
+        ]
+      },
+      "hold_number": {
         "manner": {
           "turn": 3.4,
           "walk_in": 4.5,
@@ -83516,49 +87784,45 @@
               -1
             ]
           ]
-        }
-      },
-      "hold_prop": {
-        "name": "수직갱을 떠받치는 자",
-        "relic": "basestone",
-        "kind": "brute",
+        },
+        "name": "번호를 부르는 파수장",
+        "relic": "numrack",
+        "kind": "garrison_husk",
         "tier": "named",
-        "body": "foe_rune_host",
         "moves": [
-          "prop_sweep",
-          "prop_shrug",
-          "prop_ram",
-          "prop_down",
-          "prop_roof"
+          "name_rod",
+          "name_four",
+          "name_lane",
+          "name_tag",
+          "name_all"
         ],
         "tint": [
-          0.7,
-          0.64,
-          0.58
+          0.84,
+          0.82,
+          0.78
         ],
         "build": {
-          "wide": 1.2,
-          "tall": 0.98,
-          "chest": 1.24,
-          "belly": 1.1,
-          "hunch": 20,
-          "chin": -10,
+          "wide": 1.08,
+          "tall": 1.1,
+          "chest": 1.14,
+          "hunch": -6,
           "shoulder": 0.06,
-          "skull": 0.86
+          "skull": 0.96
         },
-        "cap": "pitcap",
-        "held": "pitprop",
-        "scale": 1.5,
+        "cap": "numface",
+        "held": "rollrod",
+        "off": "rollbook",
+        "scale": 1.52,
         "relic_fit": [
           0.0,
           0.0,
-          0.92
+          0.94
         ],
         "hp_k": 1.05,
         "lines": {
-          "spot": "뛰지 마라. 울리면 무너진다.",
-          "half": "팔이 떨린다. 더는… 못 받쳐.",
-          "death": "나가라. 이제… 내려온다."
+          "spot": "하나, 둘, 셋… 하나가 많다. 너는 몇 번이냐.",
+          "half": "대답이 없다. 전원 다시. 처음부터!",
+          "death": "번호… 이상… 무."
         },
         "seq": {
           "gap": [
@@ -83572,29 +87836,29 @@
               "bar": [
                 [
                   [
-                    "prop_sweep",
+                    "name_rod",
                     1
                   ]
                 ],
                 [
                   [
-                    "prop_shrug",
+                    "name_four",
                     1
                   ]
                 ],
                 [
                   [
-                    "prop_ram",
+                    "name_tag",
                     1
                   ],
                   [
-                    "prop_sweep",
+                    "name_rod",
                     1
                   ]
                 ],
                 [
                   [
-                    "prop_down",
+                    "name_lane",
                     1
                   ]
                 ]
@@ -83603,7 +87867,7 @@
             {
               "at": 0.5,
               "name": "",
-              "open": "prop_roof",
+              "open": "name_all",
               "gap": [
                 0.8,
                 1.4
@@ -83611,33 +87875,33 @@
               "bar": [
                 [
                   [
-                    "prop_shrug",
+                    "name_lane",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "name_rod",
                     1
                   ],
                   [
-                    "prop_ram",
+                    "name_tag",
                     1
                   ]
                 ],
                 [
                   [
-                    "prop_sweep",
+                    "name_four",
                     1
                   ]
                 ],
                 [
                   [
-                    "prop_down",
-                    1
-                  ]
-                ],
-                [
-                  [
-                    "prop_roof",
+                    "name_all",
                     1
                   ],
                   [
-                    "prop_sweep",
+                    "name_rod",
                     1
                   ]
                 ]
@@ -83646,19 +87910,21 @@
           ]
         },
         "heart": [
-          "endure",
+          "chain",
           "spine_03",
           [
             0.0,
-            1.42,
-            0.31
+            1.44,
+            0.3
           ],
           [
             45,
             0
           ],
-          0.2
-        ],
+          0.18
+        ]
+      },
+      "hold_prop": {
         "manner": {
           "turn": 3.4,
           "walk_in": 4.5,
@@ -83850,7 +88116,147 @@
               -1
             ]
           ]
-        }
+        },
+        "name": "수직갱을 떠받치는 자",
+        "relic": "basestone",
+        "kind": "brute",
+        "tier": "named",
+        "body": "foe_rune_host",
+        "moves": [
+          "prop_sweep",
+          "prop_shrug",
+          "prop_ram",
+          "prop_down",
+          "prop_roof"
+        ],
+        "tint": [
+          0.7,
+          0.64,
+          0.58
+        ],
+        "build": {
+          "wide": 1.2,
+          "tall": 0.98,
+          "chest": 1.24,
+          "belly": 1.1,
+          "hunch": 20,
+          "chin": -10,
+          "shoulder": 0.06,
+          "skull": 0.86
+        },
+        "cap": "pitcap",
+        "held": "pitprop",
+        "scale": 1.5,
+        "relic_fit": [
+          0.0,
+          0.0,
+          0.92
+        ],
+        "hp_k": 1.05,
+        "lines": {
+          "spot": "뛰지 마라. 울리면 무너진다.",
+          "half": "팔이 떨린다. 더는… 못 받쳐.",
+          "death": "나가라. 이제… 내려온다."
+        },
+        "seq": {
+          "gap": [
+            1.0,
+            1.8
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "prop_sweep",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "prop_shrug",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "prop_ram",
+                    1
+                  ],
+                  [
+                    "prop_sweep",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "prop_down",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "",
+              "open": "prop_roof",
+              "gap": [
+                0.8,
+                1.4
+              ],
+              "bar": [
+                [
+                  [
+                    "prop_shrug",
+                    1
+                  ],
+                  [
+                    "prop_ram",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "prop_sweep",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "prop_down",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "prop_roof",
+                    1
+                  ],
+                  [
+                    "prop_sweep",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        },
+        "heart": [
+          "endure",
+          "spine_03",
+          [
+            0.0,
+            1.42,
+            0.31
+          ],
+          [
+            45,
+            0
+          ],
+          0.2
+        ]
       }
     },
     "moves": {
@@ -112581,6 +116987,51 @@
           ]
         ],
         "phase": 2
+      },
+      "deed_hug": {
+        "name": "문서함 감싸기",
+        "time": 3.2,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 0,
+        "cd": 1,
+        "turn": 0.0,
+        "strikes": [
+          {
+            "t": 1.3,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 2.3,
+            "dmg": 0.6,
+            "fx": "rush"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "nf_hug",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "nf_hug",
+            1.0,
+            0
+          ]
+        ],
+        "path": [
+          [
+            0.1,
+            1.0,
+            "in",
+            1.8
+          ]
+        ]
       }
     },
     "posts": {
@@ -112805,6 +117256,91 @@
             "다음 명령 대기.",
             "명령 없음.",
             "대기."
+          ]
+        }
+      },
+      "gard": {
+        "debt": {
+          "move": "gard_ledger",
+          "full": 5,
+          "off": 2,
+          "max": 3,
+          "again": 15.0,
+          "tear": 4,
+          "slow": 0.2
+        }
+      },
+      "even": {
+        "wait": {
+          "every": 3,
+          "t": 1.75,
+          "cue": "breath",
+          "only": [
+            "even_herd",
+            "even_lull",
+            "even_call"
+          ],
+          "say": [
+            "숨이… 잠깐.",
+            "헉… 물러서 있어라, 너희."
+          ]
+        }
+      },
+      "bw_wind": {
+        "wait": {
+          "every": 6,
+          "t": 2.8,
+          "cue": "wound",
+          "say": [
+            "태엽이… 풀렸…",
+            "한 바퀴… 더…"
+          ]
+        }
+      },
+      "oslan": {
+        "doors": {
+          "deg": [
+            20,
+            110,
+            200,
+            290
+          ],
+          "r": 7.5,
+          "half": 1.4,
+          "near": 1.4,
+          "stand": 1.3,
+          "go": 6.0,
+          "shut": 2.6,
+          "first": 4.0,
+          "again": 9.0,
+          "from": "oslan_gates",
+          "reach": 13.0,
+          "say": [
+            "그 문에서 떨어져라!",
+            "또 열어 두었느냐!",
+            "닫아라… 내가 닫으마.",
+            "마지막 문이다. 이제 아무도 못 나간다."
+          ]
+        }
+      },
+      "bw_deed": {
+        "case": {
+          "at": [
+            2.6,
+            -4.0
+          ],
+          "near": 2.0,
+          "stand": 1.45,
+          "go": 4.0,
+          "move": "deed_hug",
+          "first": 5.0,
+          "again": 12.0,
+          "max": 4,
+          "say": [
+            "그 함에서 손 떼라!",
+            "아직 한 사람이 빠졌다. 건드리지 마라!",
+            "순서가 섞인다! 물러서!",
+            "내가 찾는다. 내가 찾을 거다!"
           ]
         }
       }

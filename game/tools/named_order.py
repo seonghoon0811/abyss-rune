@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""차례 없이 아무 기술이나 뽑아 쓰던 이름 있는 적 서른여덟의 공격 차례와 체력 절반 아래의 두 번째 차례(g1.3.761),
+그 싸움에만 있는 규칙 셋(762).
+
+쓰기: python3 tools/named_order.py (named_posts.py 뒤, anim/named_anims.py 앞)
+한 칸 = 띄어 쓴 이름 가운데 하나를 고른다. 첫 줄은 배우는 차례(작은 것 → 그것을 비튼 것 → 큰 것), 둘째 줄은 배운 것을 짧은 틈으로 잇고 큰 것을 섞는다.
+open = 체력이 절반이 된 순간 곧바로 쓰는 기술. 막대의 마지막 칸이 아닌 곳에 혼자 두지 않는다(그 기술만 되풀이된다).
+먼 데서만 쓰는 기술은 붙어 있어도 쓸 것과 한 칸에 묶는다.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+BAL = Path(__file__).resolve().parent.parent / "data" / "balance.json"
+
+# 이름: (처음 차례, 절반 아래 차례, 여는 기술)
+ORDER = {
+    # 수도원
+    "abbey_dor": (["nm_swing2", "mill_roll nm_swing2", "mill_drop"], ["mill_drop nm_swing2", "mill_roll nm_swing2", "mill_drop"], "mill_drop"),
+    "abbey_boos": (["nm_swing2", "ladle_splash", "pot_spin nm_swing2", "ladle_splash"], ["ladle_splash", "nm_swing2", "pot_spin"], "pot_spin"),
+    "abbey_mion": (["tally", "page_fan step_back", "tally", "step_back"], ["page_fan step_back", "step_back", "tally"], "tally"),
+    "abbey_kaz": (["pounce hook_rake", "hook_rake", "pounce_on hook_rake"], ["hook_rake", "pounce_on hook_rake", "pounce hook_rake"], "pounce_on"),
+    "abbey_odan": (["pole_sweep", "feather_rain", "pole_sweep feather_rain", "crow_call"], ["feather_rain", "pole_sweep", "crow_call feather_rain"], "crow_call"),
+    "abbey_ben": (["lash3", "grave_row", "stone_toss lash3", "grave_wake"], ["grave_row", "stone_toss lash3", "grave_row lash3", "grave_wake"], "grave_wake"),
+    "abbey_hagen": (["lash3", "ring_throw lash3", "charge_s ring_dance", "ring_dance"], ["ring_throw charge_s", "lash3", "ring_throw lash3", "ring_dance"], "ring_dance"),
+    "abbey_yurie": (["wick_net wick_knot", "wick_knot", "wick_pull wick_knot", "wick_burn"], ["wick_burn wick_knot", "wick_pull wick_net", "wick_knot", "wick_burn"], "wick_burn"),
+    "abbey_ire": (["nm_swing2", "beam_sweep", "light_step nm_swing2", "lamp_flash"], ["beam_sweep nm_swing2", "lamp_flash light_step", "nm_swing2 light_step", "beam_sweep"], "beam_sweep"),
+    "abbey_morte": (["nm_swing2 ash_pool", "ash_wall nm_swing2", "ash_pool", "ash_mold"], ["ash_pool", "nm_swing2 ash_wall", "ash_wall ash_pool", "ash_mold"], "ash_mold"),
+    "abbey_ember": (["lash3", "ember_breath", "smash_s", "ember_steps lash3", "ember_breath smash_s"], ["ember_rain", "lash3 smash_s", "ember_breath", "ember_steps lash3", "ember_core"], "ember_core"),
+    "abbey_moog": (["chisel3", "grain_split chisel3", "boulder lash3", "lash3 grain_split"], ["stone_ring", "chisel3 lash3", "grain_split boulder", "lash3", "quarry_fall"], "quarry_fall"),
+    "abbey_26": (["nm_swing2", "many_hands", "chorus", "nm_swing2 many_hands", "name_call"], ["hush", "nm_two many_hands", "chorus nm_swing2", "many_hands", "last_name"], "last_name"),
+    # 보루
+    "bw_rok": (["bw_chop", "rok_scale", "bw_weight bw_chop"], ["rok_scale bw_chop", "bw_chop bw_weight", "rok_scale"], "rok_scale"),
+    "bw_hana": (["bw_yank", "bw_pry", "hana_push bw_yank"], ["bw_yank hana_push", "bw_yank", "bw_pry"], "bw_pry"),
+    "bw_berka": (["smash_s", "bw_haul smash_s", "berka_cart smash_s", "bw_scrap_rain"], ["bw_scrap_rain smash_s", "bw_haul berka_cart", "smash_s", "bw_scrap_rain"], "bw_scrap_rain"),
+    "bw_well": (["well_thrust", "well_spill", "well_thrust", "well_bucket"], ["well_spill", "well_thrust", "well_bucket"], "well_bucket"),
+    "bw_oth": (["bw_pair", "oth_heel bw_pair", "oth_whistle bw_pair", "bw_dogs"], ["oth_whistle oth_heel", "bw_pair", "oth_heel bw_pair", "bw_dogs"], "bw_dogs"),
+    "bw_scrap": (["bw_plate_slam", "bw_plate bw_plate_slam", "scrap_hunch"], ["bw_plate_slam", "bw_plate scrap_hunch", "scrap_hunch"], "scrap_hunch"),
+    "bw_deed": (["halb_edge", "deed_seal", "deed_pages halb_edge", "deed_guard"], ["deed_shelf", "halb_edge deed_seal", "deed_pages deed_guard", "deed_seal", "deed_list"], "deed_list"),
+    "bw_seon": (["seon_front", "bw_salute", "seon_turn"], ["bw_salute", "seon_front bw_salute", "seon_turn"], "seon_turn"),
+    "bw_torv": (["torv_drag", "bw_log torv_drag", "torv_ember"], ["bw_log torv_drag", "torv_drag", "torv_ember"], "torv_ember"),
+    "bw_lian": (["bw_count", "bw_nock", "lian_gap bw_count", "lian_pull bw_nock"], ["bw_count", "lian_gap lian_pull", "bw_count lian_gap", "lian_pull bw_nock"], "bw_nock"),
+    "bw_order": (["capt_sweep", "order_fold", "capt_sweep order_fold", "bw_call_up"], ["order_fold", "order_unfold capt_sweep", "capt_sweep", "bw_call_up order_unfold"], "order_unfold"),
+    "bw_harok": (["harok_turn", "harok_butt", "harok_press bw_roll", "bw_roll harok_butt", "harok_all"], ["bw_roll harok_turn", "harok_press harok_butt", "harok_turn", "harok_butt harok_all", "bw_last_bell"], "bw_last_bell"),
+    "bw_gnaw": (["gnaw_spade", "gnaw_spit gnaw_spade", "bw_dig_out gnaw_spade"], ["gnaw_spit gnaw_spade", "gnaw_spade", "bw_dig_out gnaw_spit"], "bw_dig_out"),
+    "bw_wind": (["smash_s", "bw_crank", "wind_hand", "bw_spring wind_gear", "wind_hand bw_crank"], ["wind_hand", "wind_gear smash_s", "bw_crank", "bw_spring wind_hand", "wind_dial"], "wind_dial"),
+    # 징발군
+    "lv_berhan": (["bh_drill", "bh_step bh_scabbard", "bh_volley", "bh_scabbard bh_drill", "bh_horn"], ["bh_scabbard", "bh_step bh_drill", "bh_volley", "bh_drill bh_horn", "bh_ranks"], "bh_ranks"),
+    "lv_sien": (["sn_needle", "sn_glass sn_needle", "sn_cans sn_needle", "sn_drain"], ["sn_glass sn_cans", "sn_needle", "sn_cans sn_glass", "sn_drain"], "sn_drain"),
+    # 공방과 새 땅
+    "vt_seven": (["seven_line", "seven_sweep", "seven_stamp", "seven_rule"], ["seven_stamp", "seven_line seven_sweep", "seven_stamp seven_sweep", "seven_rule"], "seven_rule"),
+    "glim_pack": (["pack_throw", "pack_lamp", "pack_stagger"], ["pack_lamp", "pack_throw", "pack_stagger pack_lamp"], "pack_stagger"),
+    "glow_puff": (["glow_swell", "glow_drift", "glow_blink"], ["glow_drift", "glow_swell", "glow_blink glow_drift"], "glow_blink"),
+    "cog_grease": (["grease_arc", "grease_slip grease_arc", "grease_spark"], ["grease_spark grease_slip", "grease_arc", "grease_spark"], "grease_spark"),
+    "cis_frost": (["frost_hop", "frost_beam", "frost_ring"], ["frost_beam", "frost_hop", "frost_ring frost_beam"], "frost_ring"),
+    # 대장
+    "even": (["even_back even_lull", "even_herd even_lull", "even_lull", "even_call"], ["even_lull even_herd", "even_back even_herd", "even_herd even_lull", "even_call even_lull"], "even_call"),
+    "gard": (["gard_whip", "gard_tag", "gard_snare gard_whip", "gard_price gard_tag", "gard_fence"], ["gard_whip gard_tag", "gard_fence", "gard_price gard_snare", "gard_tag gard_whip", "gard_ledger"], "gard_ledger"),
+    "madin": (["madin_rake", "madin_skin madin_ash", "madin_ash", "madin_log madin_rake"], ["madin_ash", "madin_log madin_skin", "madin_rake", "madin_skin madin_log", "madin_burst"], "madin_burst"),
+    "oslan": (["oslan_bar", "oslan_knock", "oslan_bar oslan_knock", "oslan_kneel"], ["oslan_gates", "oslan_bar oslan_knock", "oslan_kneel", "oslan_gates oslan_bar", "oslan_toll"], "oslan_toll"),
+}
+
+# 그 싸움에만 있는 규칙(src/sim/foe_rules.gd). 기획서 18 7.1 · 8.1
+RULES = {
+    # 문서함에 손이 닿을 만큼 다가가면 달려와 감싼다. 막는 앞이 함을 보고 굳으니 돌아가 등을 친다. 절반 아래에서는 함이 넘어져 끝난다
+    "bw_deed": {"case": {"at": [2.6, -4.0], "near": 2.0, "stand": 1.45, "go": 4.0, "move": "deed_hug", "first": 5.0, "again": 12.0, "max": 4,
+                         "say": ["그 함에서 손 떼라!", "아직 한 사람이 빠졌다. 건드리지 마라!", "순서가 섞인다! 물러서!", "내가 찾는다. 내가 찾을 거다!"]}},
+    # 열린 문 넷. 문턱을 밟으면 그가 걸어가 빗장을 지르고, 그동안 등이 빈다. 둘째 단계에는 열린 문마다 빗장이 뻗어 나온다
+    "oslan": {"doors": {"deg": [20, 110, 200, 290], "r": 7.5, "half": 1.4, "near": 1.4, "stand": 1.3, "go": 6.0, "shut": 2.6, "first": 4.0, "again": 9.0, "from": "oslan_gates", "reach": 13.0,
+                        "say": ["그 문에서 떨어져라!", "또 열어 두었느냐!", "닫아라… 내가 닫으마.", "마지막 문이다. 이제 아무도 못 나간다."]}},
+    # 맞을 때마다 빚이 한 줄. 다섯 줄이면 장부 덮기가 먼저 온다. 한 바퀴를 안 맞고 넘기거나 장부를 덮을 때 치면 줄이 준다
+    "gard": {"debt": {"move": "gard_ledger", "full": 5, "off": 2, "max": 3, "again": 15.0, "tear": 4, "slow": 0.2}},
+    # 피리를 세 번 불면 숨이 차 멈춘다
+    "even": {"wait": {"every": 3, "t": 1.75, "cue": "breath", "only": ["even_herd", "even_lull", "even_call"], "say": ["숨이… 잠깐.", "헉… 물러서 있어라, 너희."]}},
+    # 기술 여섯이면 태엽이 다 풀려 굳고, 제 손으로 다시 감는다
+    "bw_wind": {"wait": {"every": 6, "t": 2.8, "cue": "wound", "say": ["태엽이… 풀렸…", "한 바퀴… 더…"]}},
+}
+
+# 차례표에는 없고 규칙이 부르는 기술: 쓰는 사람, 자료
+LURED = {
+    "deed_hug": ("bw_deed", {"name": "문서함 감싸기", "time": 3.2, "range": [0, 99], "weight": 0, "cd": 1, "turn": 0.0,
+                             "strikes": [{"t": 1.3, "lead": 0.95, "shape": "circle", "r": 2.3, "dmg": 0.6, "fx": "rush"}],
+                             "anim": [[0, "nf_hug", 1.0, 0]], "anim_claw": [[0, "nf_hug", 1.0, 0]]}),
+}
+
+
+def bar(slots: list[str]) -> list:
+    return [[[m, 1] for m in s.split()] for s in slots]
+
+
+def main() -> None:
+    bal = json.loads(BAL.read_text())
+    foes = bal["named"]["foes"]
+    for m, (who, d) in LURED.items():
+        bal["named"]["moves"][m] = d
+        if m not in foes[who]["moves"]:
+            foes[who]["moves"].append(m)
+    for k, (first, second, opener) in ORDER.items():
+        f = foes[k]
+        f["moves"] = [m for m in f["moves"] if m != "roar"]   # 단계는 이제 여는 기술이 알린다
+        used = {m for s in first + second for m in s.split()}
+        assert used == set(f["moves"]) - set(LURED), (k, used ^ set(f["moves"]))
+        assert opener in f["moves"] and all(s != opener for s in second[:-1]), (k, opener)
+        gap = [1.0, 1.9] if f["tier"] == "minor" else [1.0, 1.8]
+        f["seq"] = {"gap": gap, "phases": [{"at": 1.0, "name": "", "bar": bar(first)}, {"at": 0.5, "name": "", "open": opener, "gap": [0.8, 1.4], "bar": bar(second)}]}
+    bal["named"]["rules"].update(RULES)
+    BAL.write_text(json.dumps(bal, ensure_ascii=False, indent=2) + "\n")
+    print(len(ORDER), "명에게 차례 ·", len(RULES), "명에게 규칙")
+
+
+if __name__ == "__main__":
+    main()

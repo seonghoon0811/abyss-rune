@@ -22,6 +22,7 @@ var vel := Vector2.ZERO
 var post := Vector2.INF
 var away := false
 var rouse := 0.0                ## 알아채고 돌아서는 시간
+var errand := Vector2.INF       ## 싸우다 말고 걸어가려는 자리(FoeRules가 정한다: 오슬란의 열린 문). 닿으면 INF로 돌아간다
 var pending: Dictionary = {}    ## 자리까지 간 뒤 쓸 기술(단계를 여는 기술)
 var _t := 0.0
 var _side := 1.0
@@ -46,6 +47,7 @@ func reset() -> void:
 	vel = Vector2.ZERO
 	away = false
 	pending = {}
+	errand = Vector2.INF
 	_t = 0.0
 	_reel_t = 0.0
 	_hurt = 0.0
@@ -144,6 +146,14 @@ func tick(e: Enemy, dt: float, w: World, dist: float, to_pl: Vector2, gap: float
 			e._start_move(m, w)
 			return true
 		e._go_toward(spot, e.run_speed, dt, w.nav)
+		vel = Vector2.from_angle(e.facing) * e.speed_now
+		return true
+	if errand != Vector2.INF:
+		if e.pos.distance_to(errand) < 0.5:
+			errand = Vector2.INF
+			vel = Vector2.ZERO
+			return true
+		e._go_toward(errand, e.run_speed, dt, w.nav)
 		vel = Vector2.from_angle(e.facing) * e.speed_now
 		return true
 	if post != Vector2.INF:
