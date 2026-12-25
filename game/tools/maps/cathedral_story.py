@@ -120,7 +120,7 @@ def plaza(m):
     _person(s, 'npc_f', 'idle', g(5.6, 2.2), g(-1, -1), block=False, name='미라', tint=MIRA, wear='beads', after='q_m05f&!m06_ask', talk='mira_front')['wild'] = 1
     _person(s, 'npc_coat_m', 'idle', g(3.6, 5.2), g(5.6, 2.2), block=False, name='어린 병사', tint=HARI, size=.96, after='q_m05f&!m06_ask', talk='hari_front')['wild'] = 1
     _person(s, 'npc_f', 'look_around', g(5.6, 2.2), g(-1, -1), block=False, name='미라', tint=MIRA, wear='beads', after='m06_ask&!m06_out', talk='mira_front')['wild'] = 1
-    _person(s, 'npc_coat_m', 'idle', g(-1.6, 2.0), g(8, 8), block=False, name='어린 병사', tint=HARI, size=.96, after='m06_ask&!m06_bell', talk='hari_front')['wild'] = 1
+    _person(s, 'npc_coat_m', 'idle', g(0.0, -3.8), g(6, 4), block=False, name='어린 병사', tint=HARI, size=.96, after='m06_ask&!m06_bell', talk='hari_keep')['wild'] = 1
     # 문이 열리기를 기다리던 순례자들이 남긴 자리: 촛농, 보따리, 등, 돌계단 조각
     for mod, x, y, yaw, kw in (('crypt_candles', 3.0, .2, 20, {}), ('crypt_candles', .6, 4.4, 80, {}), ('lantern', 8.4, 3.4, 0, {'glow': [1.0, 2.6, 9.0, 'ember']}), ('hm_packs', 9.8, 5.0, 40, {}), ('traveler_pack', 7.6, 6.2, 110, {}), ('sacks', 11.6, 1.6, 15, {}),
                                ('nm_pot', 9.4, 2.0, 0, {}), ('hm_shard', -2.6, 6.8, 70, {}), ('hm_slab', 5.4, 9.4, 25, {}), ('nm_halters', 13.4, 5.8, 60, {}), ('lantern', -1.0, 9.0, 0, {'glow': [1.0, 1.8, 7.0, 'ember']})):

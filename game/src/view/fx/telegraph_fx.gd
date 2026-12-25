@@ -59,7 +59,7 @@ const MATTER := {
 	"plume": [Mode.PLUME, Color(1.0, 0.25, 0.14), Color(1.0, 0.84, 0.70), Color(0.13, 0.12, 0.12), "", 0.0],
 	"shade": [Mode.SHADE, Color(1.0, 0.24, 0.16), Color(1.0, 0.80, 0.72), Color(0.04, 0.035, 0.045), "", 0.0],
 	"plank": [Mode.PLANK, Color(1.0, 0.27, 0.12), Color(1.0, 0.82, 0.62), Color(0.14, 0.10, 0.07), "", 0.0],
-	# 보스마다 하나씩(g1.3.789, enemies.*.ground)
+	# 보스마다 하나씩(g1.3.793, enemies.*.ground)
 	"door": [Mode.DOOR, Color(1.0, 0.25, 0.13), Color(1.0, 0.82, 0.64), Color(0.16, 0.15, 0.14), "chunk", 0.0],
 	"gate": [Mode.GATE, Color(1.0, 0.27, 0.12), Color(1.0, 0.82, 0.62), Color(0.12, 0.09, 0.07), "", 0.0],
 	"cog": [Mode.COG, Color(1.0, 0.31, 0.12), Color(1.0, 0.86, 0.62), Color(0.10, 0.09, 0.08), "", 0.0],

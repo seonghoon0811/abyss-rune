@@ -435,7 +435,7 @@ func test_grounds_are_drawn() -> void:
 	check(e.ground == "comb", "여왕벌은 벌집")
 
 
-## 보스가 찍은 땅은 그 보스의 것으로 변하고, 갈라진 셰이더 셋이 무늬 번호를 빠짐없이 나눠 맡는다(g1.3.789).
+## 보스가 찍은 땅은 그 보스의 것으로 변하고, 갈라진 셰이더 셋이 무늬 번호를 빠짐없이 나눠 맡는다(g1.3.793).
 func test_boss_grounds_are_drawn() -> void:
 	var kinds: Dictionary = default_data().section("enemies")
 	var who := {}
