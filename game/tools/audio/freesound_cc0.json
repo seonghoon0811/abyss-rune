@@ -3378,5 +3378,129 @@
    "dur": 8.87467,
    "url": "https://cdn.freesound.org/previews/768/768294_16240532-hq.ogg"
   }
+ ],
+ "carry_groan": [
+  {
+   "id": 556714,
+   "user": "NachtmahrTV",
+   "title": "Bending Metal",
+   "dur": 5.85073,
+   "url": "https://cdn.freesound.org/previews/556/556714_5620304-hq.ogg"
+  },
+  {
+   "id": 496836,
+   "user": "hinchinbrook",
+   "title": "Metallic Groan",
+   "dur": 9.36338,
+   "url": "https://cdn.freesound.org/previews/496/496836_9847211-hq.ogg"
+  },
+  {
+   "id": 453333,
+   "user": "kyles",
+   "title": "metal crank groan.flac",
+   "dur": 3.20596,
+   "url": "https://cdn.freesound.org/previews/453/453333_612689-hq.ogg"
+  },
+  {
+   "id": 161222,
+   "user": "lolamadeus",
+   "title": "Heatpress squeaking and creaking.wav",
+   "dur": 38.2751,
+   "url": "https://cdn.freesound.org/previews/161/161222_544580-hq.ogg"
+  }
+ ],
+ "carry_slam": [
+  {
+   "id": 336888,
+   "user": "Omnisis",
+   "title": "Gate-Heavy-OpenClose-WAV.wav",
+   "dur": 9.80621,
+   "url": "https://cdn.freesound.org/previews/336/336888_5817955-hq.ogg"
+  },
+  {
+   "id": 184935,
+   "user": "qubodup",
+   "title": "Epic Metal Gate.flac",
+   "dur": 11.5587,
+   "url": "https://cdn.freesound.org/previews/184/184935_71257-hq.ogg"
+  },
+  {
+   "id": 372877,
+   "user": "Hakren",
+   "title": "Iron-Wood Slam",
+   "dur": 1.66023,
+   "url": "https://cdn.freesound.org/previews/372/372877_6944346-hq.ogg"
+  },
+  {
+   "id": 270588,
+   "user": "michorvath",
+   "title": "Anvil Hit 2",
+   "dur": 1.37143,
+   "url": "https://cdn.freesound.org/previews/270/270588_3094998-hq.ogg"
+  },
+  {
+   "id": 270589,
+   "user": "michorvath",
+   "title": "Anvil Hit 1",
+   "dur": 1.27154,
+   "url": "https://cdn.freesound.org/previews/270/270589_3094998-hq.ogg"
+  }
+ ],
+ "carry_chain": [
+  {
+   "id": 199282,
+   "user": "qubodup",
+   "title": "Big Metal Chain",
+   "dur": 53.3894,
+   "url": "https://cdn.freesound.org/previews/199/199282_71257-hq.ogg"
+  },
+  {
+   "id": 477129,
+   "user": "mycompasstv",
+   "title": "anchor raising",
+   "dur": 36.4247,
+   "url": "https://cdn.freesound.org/previews/477/477129_3902754-hq.ogg"
+  }
+ ],
+ "carry_hiss": [
+  {
+   "id": 211096,
+   "user": "unfa",
+   "title": "Pressure Hiss",
+   "dur": 5.00001,
+   "url": "https://cdn.freesound.org/previews/211/211096_1038806-hq.ogg"
+  },
+  {
+   "id": 416080,
+   "user": "davidlay1",
+   "title": "Air release",
+   "dur": 5.95592,
+   "url": "https://cdn.freesound.org/previews/416/416080_7175960-hq.ogg"
+  },
+  {
+   "id": 197299,
+   "user": "dpren",
+   "title": "Water on Burner.WAV",
+   "dur": 59.1412,
+   "url": "https://cdn.freesound.org/previews/197/197299_3667999-hq.ogg"
+  }
+ ],
+ "carry_melt": [
+  {
+   "id": 334671,
+   "user": "Yoyodaman234",
+   "title": "Boiling Liquid 1",
+   "dur": 64.8301,
+   "url": "https://cdn.freesound.org/previews/334/334671_2792951-hq.ogg"
+  }
+ ],
+ "carry_gong": [
+  {
+   "id": 627516,
+   "user": "nellylongarms",
+   "title": "foundry_gong_1.wav",
+   "dur": 37.0678,
+   "url": "https://cdn.freesound.org/previews/627/627516_13885248-hq.ogg"
+  }
  ]
 }

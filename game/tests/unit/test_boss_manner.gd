@@ -4,7 +4,7 @@ extends TestCase
 
 const MAP := "dungeon_01_f2"
 const OWN := {"monastery_01": "lampkeeper", "dungeon_01": "gatekeeper", "dungeon_02": "morc", "dungeon_03": "colossus", "rift_01": "rift_mother", "rift_02": "crystal_predator",
-	"cathedral_04": "cathedral_guardian", "fort_01": "fort_lord", "aqueduct_01": "aque_eater", "shrine_02": "shrine_priest", "glim_02": "lamp_eater"}   ## 전용 동작을 다 갖춘 보스
+	"cathedral_04": "cathedral_guardian", "fort_01": "fort_lord", "aqueduct_01": "aque_eater", "shrine_02": "shrine_priest", "glim_02": "lamp_eater", "foundry_01": "colossus_41"}   ## 전용 동작을 다 갖춘 보스
 
 
 func _world() -> World:
@@ -590,6 +590,66 @@ func test_priest_shade_follows_the_lamps() -> void:
 
 
 ## 등불을 삼키는 자: 켜면 삼키러 오고, 삼키면 목이 비쳐 더 아프게 맞고, 셋째에 사레가 들린다.
+func test_colossus_41_holds_parts_and_sets_in_melt() -> void:
+	var w := World.new(default_data(), 7, "field_01")
+	w.spawn_enabled = false
+	w.auto_on = false
+	var p := w.player
+	p.place(Vector2(88, -72))
+	p.hp_max = 1e6
+	p.hp = 1e6
+	var bb := w.data.section("boss")
+	var e := w.add_enemy("colossus_41", Vector2(88, -76))
+	e.apply_rank("boss", w.data.section("spawn"), "시험")
+	var bc: Dictionary = (bb["boss_cfg"] as Dictionary).duplicate()
+	bc["seq"] = bb["seqs"][e.kind]
+	bc["manner"] = bb["manners"][e.kind]
+	e.set_moves(bb["moves"], bb["kits_by_map"]["foundry_01"], bc)
+	e.wake()
+	e.manner.rouse = 0.0
+	w.step(PlayerCmd.new())
+	w.step(PlayerCmd.new())
+	var r := w.rules
+	r.post_crew(e)
+	var c: Dictionary = r.cfg["carry"]
+	eq(r.parts.size(), int(c["parts"]), "덜 만든 부품이 바닥에 놓인다")
+	eq(r.pools.size(), int(c["pools"]), "도랑이 둘린다")
+	var hp := p.hp
+	p.place(r.pools[0])
+	r._tick_carry(c, 1.0 / 30.0)
+	near(p.hp, hp, 0.001, "첫 단계의 도랑은 식어 있어 밟아도 된다")
+	e.move = e._move_def("ca_hand")
+	e.state = Enemy.State.MOVE
+	r.on_strike(e, {"tag": "palm", "center": r.parts[0] + Vector2(9.0, 0.0), "r": 3.3})
+	check(e.state == Enemy.State.MOVE, "부품이 없는 자리를 짚으면 그대로 싸운다")
+	r.on_strike(e, {"tag": "palm", "center": r.parts[0] + Vector2(1.0, 0.0), "r": 3.3})
+	check(e.state == Enemy.State.GROGGY and e.daze_why == "gaze", "부품 위를 짚으면 집어 들고 들여다본다")
+	check(not r.part_on[0], "집은 부품은 바닥에서 없어진다")
+	r._tick_carry(c, 1.0 / 30.0)
+	near(e.shell_k, float(c["hurt"]), 0.001, "들여다보는 동안 가슴이 열려 더 아프게 맞는다")
+	e.state = Enemy.State.MOVE
+	r.on_strike(e, {"tag": "palm", "center": r.parts[1], "r": 3.3})
+	check(r.part_on[1], "곧바로 또 집지는 않는다")
+	e.phase = 2
+	r.on_strike(e, {"tag": "pour", "center": r.pools[0], "r": 2.1})
+	check(not r.pool_wait.has(INF), "막음이 깨지면 도랑 넷이 모두 찬다")
+	hp = p.hp
+	r._tick_carry(c, 1.0 / 30.0)
+	check(p.hp < hp, "쇳물을 밟으면 탄다")
+	e.pos = r.pools[1]
+	e.move = e._move_def("ca_hand")
+	e.state = Enemy.State.MOVE
+	r._tick_carry(c, 1.0 / 30.0)
+	check(e.state == Enemy.State.MOVE, "짐 나르는 걸음이 아니면 쇳물에 굳지 않는다")
+	e.move = e._move_def("ca_carry")
+	r._tick_carry(c, 1.0 / 30.0)
+	check(e.state == Enemy.State.GROGGY and e.daze_why == "set", "짐 나르는 걸음으로 쇳물을 밟으면 다리가 굳는다")
+	check(r.pool_wait[1] > 0.0, "밟은 도랑은 식는다")
+	for k in int(float(c["cool"]) * 30.0) + 5:
+		r._tick_carry(c, 1.0 / 30.0)
+	near(r.pool_wait[1], 0.0, 0.001, "식은 도랑은 다시 찬다")
+
+
 func test_lamp_eater_is_lured_by_lit_lamps() -> void:
 	var w := World.new(default_data(), 7, "field_01")
 	w.spawn_enabled = false

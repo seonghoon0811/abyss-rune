@@ -33,5 +33,5 @@ func test_beasts() -> void:
 
 func test_bosses() -> void:
 	for b: String in ["gatekeeper@dungeon_01", "morc@dungeon_02", "colossus@dungeon_03", "rift_mother@rift_01", "crystal_predator@rift_02", "lampkeeper@monastery_01",
-			"cathedral_guardian@cathedral_04", "fort_lord@fort_01", "aque_eater@aqueduct_01", "shrine_priest@shrine_02", "lamp_eater@glim_02"]:
+			"cathedral_guardian@cathedral_04", "fort_lord@fort_01", "aque_eater@aqueduct_01", "shrine_priest@shrine_02", "lamp_eater@glim_02", "colossus_41@foundry_01"]:
 		_share("boss:" + b, 0.10, 5)   # 두 판(15번)으로는 한 번 차이에 갈린다(결정 포식자 열 판: 고치기 전후 보스 공격에 26번·25번 맞음)

@@ -148,6 +148,12 @@ QUERIES: dict[str, tuple[list[str], int, float, float]] = {
     "gulper_beak": (["stork", "wood clap", "wood block hit"], 4, 0.1, 20),
     "gulper_throat": (["swallow gulp throat", "gulping drink"], 6, 0.2, 15),
     "gulper_lantern": (["lantern", "metal lantern", "metal cage rattle"], 4, 0.2, 20),
+    "carry_groan": (["metal groan"], 4, 1.0, 40),
+    "carry_slam": (["iron door", "anvil"], 5, 0.5, 12),
+    "carry_chain": (["anchor"], 2, 5.0, 60),
+    "carry_hiss": (["steam hiss", "hydraulic", "sizzle water"], 3, 2.0, 60),
+    "carry_melt": (["lava"], 1, 10.0, 70),
+    "carry_gong": (["foundry"], 1, 10.0, 40),
 }
 
 

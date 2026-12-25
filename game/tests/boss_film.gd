@@ -153,6 +153,12 @@ func _show_moves(only: PackedStringArray, out: Vector2) -> void:
 				out = (w.rules.hub - w.rules.altar[i]).normalized()
 				e.pos = w.rules.altar[i] + out * 2.6
 				e.manner.post = w.rules.altar[i]
+		if w.rules.cfg.has("carry") and id == "ca_hand":   # 깨어난 거상: 손바닥 밑에 부품을 둔다(집어 들고 들여다본다)
+			out = (w.rules.hub - w.rules.parts[0]).normalized().orthogonal()
+			e.pos = w.rules.parts[0] - out * 4.5
+		if e._move_def(id).has("haul"):   # 쇳물 도랑으로 끌어들인다(다리가 굳는다)
+			out = (w.rules.pools[0] - w.rules.hub).normalized()
+			e.pos = w.rules.hub
 		if not w.nav.walkable(e.pos + out * 9.0):   # 방 안쪽을 보게 돌린다(예전엔 바닥 밖 허공에 세웠다)
 			out = (e.home - e.pos).normalized() if e.home.distance_to(e.pos) > 1.0 else -out
 		w.player.place(w.nav.nearest_walkable(e.pos + out * 4.2, 6.0))
@@ -161,7 +167,7 @@ func _show_moves(only: PackedStringArray, out: Vector2) -> void:
 		e._start_move(e._move_def(id), w)
 		print("%s = %d장부터" % [id, _n])
 		var tm := 0.0
-		while e.state == Enemy.State.MOVE:
+		while e.state == Enemy.State.MOVE or (e.state == Enemy.State.GROGGY and e.daze_why != ""):   # 기술이 부른 빈틈(부품을 들여다보기 등)까지 찍는다
 			tm += 1.0 / 30.0
 			if _a.has("walk"):   # --walk=1: 기술을 하나씩 걸되 주인공은 걸어서 피하고 틈에 때린다
 				_play(1.0 + tm, 1.0)

@@ -24,6 +24,8 @@ from mathutils import Euler, Matrix, Quaternion, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ghoul_assemble as G  # noqa: E402
+import carry_body  # noqa: E402
+import carry_clips  # noqa: E402
 import eater_body  # noqa: E402
 import eater_clips  # noqa: E402
 import lamp_body  # noqa: E402
@@ -538,7 +540,16 @@ def build_lamp_eater(out: str) -> None:
     _export(arm, os.path.join(out, "lamp_eater.glb"))
 
 
-BUILD = {"drone": build_drone, "resonator": build_resonator, "resonant": build_resonant, "rift_mother": build_rift_mother, "aque_eater": build_aque_eater, "lamp_eater": build_lamp_eater}
+def build_colossus_41(out: str) -> None:
+    """깨어난 거상 마흔하나(보스): 두 손을 땅 가까이 늘어뜨린 무쇠 짐꾼. 선 키 약 3.0m(게임 크기는 balance의 scale)."""
+    _reset()
+    arm = _armature("colossus_41", carry_body.bones())
+    carry_body.build(arm)
+    carry_clips.build(arm, _action)
+    _export(arm, os.path.join(out, "colossus_41.glb"))
+
+
+BUILD = {"drone": build_drone, "resonator": build_resonator, "resonant": build_resonant, "rift_mother": build_rift_mother, "aque_eater": build_aque_eater, "lamp_eater": build_lamp_eater, "colossus_41": build_colossus_41}
 
 
 def main() -> None:

@@ -15,6 +15,7 @@ const BOSS_BY_MAP := {
 	"dungeon_01": [["gatekeeper", "boss"]],   # 망자를 막는 사람이라 곁에 망자가 없다(g1.3.241)
 	"dungeon_02": [["morc", "boss"], ["miner", ""], ["miner", ""], ["crawler", ""]],
 	"glim_02": [["lamp_eater", "boss"]],   # 등불을 통째로 삼키는 짐승(g1.3.672)
+	"foundry_01": [["colossus_41", "boss"]],   # 나를 것을 못 받은 무쇠 짐꾼(g1.3.673)
 	"shrine_02": [["shrine_priest", "boss"]],   # 등을 끄는 교단 사제장(g1.3.671)
 	"aqueduct_01": [["aque_eater", "boss"]],   # 빛 도관을 물어뜯는 물짐승(g1.3.670)
 	"fort_01": [["fort_lord", "boss"]],   # 짐 아홉을 세는 수비대장(g1.3.669)

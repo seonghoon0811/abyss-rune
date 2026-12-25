@@ -365,15 +365,20 @@ static func _net_mesh() -> ArrayMesh:
 
 
 func _meshes(what: String) -> Array[Mesh]:
-	if what == "le_cage":   # 등불을 삼키는 자가 게워 던지는 등
+	if what in ["le_cage", "cp_ingot", "cp_melt"]:   # 등불을 삼키는 자가 게워 던지는 등 · 깨어난 거상이 던지는 쇳덩이와 쇳물
 		if not _gk.has(what):
 			var got: Array[Mesh] = []
-			var lamp := (load("res://assets/env/le_cage.glb") as PackedScene).instantiate()
+			var lamp := (load("res://assets/env/%s.glb" % what) as PackedScene).instantiate()
 			for c: Node in lamp.find_children("*", "MeshInstance3D", true, false):
 				var own := (c as MeshInstance3D).mesh.duplicate() as Mesh
 				for i in own.get_surface_count():
-					var lit := own.surface_get_material(i).resource_name == LampEaterView.GLOW
-					own.surface_set_material(i, CharacterModel.pent_light(CharacterModel.WICK, LampEaterView.DEEP) if lit else CharacterModel.fixture_mat())
+					match own.surface_get_material(i).resource_name:
+						LampEaterView.GLOW:
+							own.surface_set_material(i, CharacterModel.pent_light(CharacterModel.WICK, LampEaterView.DEEP))
+						CarryView.GLOW:
+							own.surface_set_material(i, CarryView.melt_mat())
+						_:
+							own.surface_set_material(i, CharacterModel.fixture_mat())
 				got.append(own)
 			lamp.free()
 			_gk[what] = got

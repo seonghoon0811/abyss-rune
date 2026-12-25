@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.672",
+  "version": "g1.3.675",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -3830,6 +3830,39 @@
         4.03
       ],
       "wisp": "140b07"
+    },
+    "colossus_41": {
+      "name": "깨어난 거상 마흔하나",
+      "role": "보스(첫 주형실)",
+      "radius": 1.5,
+      "height": 6.0,
+      "hp": 330,
+      "speed": 1.0,
+      "run": 4.3,
+      "aggro": 22,
+      "leash": 60,
+      "reach": 4.0,
+      "arc": 120,
+      "windup": 0.85,
+      "recover": 1.3,
+      "cd": 2.3,
+      "dmg": 22,
+      "exp": 0,
+      "scale": 1.95,
+      "body": "colossus_41",
+      "boss_body": true,
+      "no_crown": true,
+      "crystals": false,
+      "atk": [
+        "ca_clap",
+        1.4,
+        3.5
+      ],
+      "stride": [
+        0.88,
+        2.21
+      ],
+      "wisp": "0c1112"
     }
   },
   "recall": {
@@ -19349,6 +19382,856 @@
             0
           ]
         ]
+      },
+      "ca_hand": {
+        "name": "내려오는 손",
+        "time": 4.8,
+        "range": [
+          0,
+          9
+        ],
+        "weight": 3,
+        "cd": 7,
+        "turn": 1.4,
+        "strikes": [
+          {
+            "t": 3.6,
+            "lead": 2.0,
+            "shape": "circle",
+            "r": 3.3,
+            "at": 4.5,
+            "dmg": 1.5,
+            "fx": "slam",
+            "tag": "palm"
+          },
+          {
+            "t": 4.15,
+            "lead": 0.9,
+            "shape": "ring",
+            "r0": 3.3,
+            "r": 6.4,
+            "at": 0,
+            "dmg": 0.8,
+            "fx": "ring",
+            "on": "prev"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "ca_hand",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "ca_hand",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "ca_clap": {
+        "name": "맞부딪는 손",
+        "time": 3.5,
+        "range": [
+          0,
+          8
+        ],
+        "weight": 3,
+        "cd": 5,
+        "turn": 2.6,
+        "strikes": [
+          {
+            "t": 1.4,
+            "lead": 1.0,
+            "shape": "cone",
+            "length": 7.5,
+            "angle": 70,
+            "dmg": 1.1,
+            "fx": "swipe"
+          },
+          {
+            "t": 2.4,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 3.2,
+            "at": 3.7,
+            "dmg": 1.3,
+            "fx": "slam",
+            "tag": "palm"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "ca_clap",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "ca_clap",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "ca_sweep": {
+        "name": "긴 팔 쓸기",
+        "time": 3.2,
+        "range": [
+          0,
+          7
+        ],
+        "weight": 3,
+        "cd": 5,
+        "turn": 2.6,
+        "lunges": [
+          [
+            1.9,
+            2.1,
+            1.0
+          ]
+        ],
+        "strikes": [
+          {
+            "t": 1.2,
+            "lead": 0.95,
+            "shape": "cone",
+            "length": 6.2,
+            "angle": 140,
+            "dmg": 1.0,
+            "fx": "swipe"
+          },
+          {
+            "t": 2.1,
+            "lead": 0.85,
+            "shape": "cone",
+            "length": 6.2,
+            "angle": 140,
+            "dmg": 1.0,
+            "fx": "swipe"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "ca_sweep",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "ca_sweep",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "ca_drag": {
+        "name": "바닥 긁어 올리기",
+        "time": 3.3,
+        "range": [
+          0,
+          12
+        ],
+        "weight": 3,
+        "cd": 8,
+        "turn": 2.2,
+        "hold": true,
+        "strikes": [
+          {
+            "t": 1.3,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 1.5,
+            "at": 4.4,
+            "dmg": 0.9,
+            "fx": "slam",
+            "side": 1.3
+          },
+          {
+            "t": 1.3,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 1.5,
+            "at": 4.4,
+            "dmg": 0.9,
+            "fx": "slam",
+            "side": -1.3
+          },
+          {
+            "t": 2.2,
+            "lead": 1.05,
+            "shape": "line",
+            "length": 12,
+            "width": 1.6,
+            "dmg": 0.9,
+            "fx": "crack",
+            "ang": -40
+          },
+          {
+            "t": 2.2,
+            "lead": 1.05,
+            "shape": "line",
+            "length": 12,
+            "width": 1.6,
+            "dmg": 0.9,
+            "fx": "crack",
+            "ang": -20
+          },
+          {
+            "t": 2.2,
+            "lead": 1.05,
+            "shape": "line",
+            "length": 12,
+            "width": 1.6,
+            "dmg": 0.9,
+            "fx": "crack",
+            "ang": 0
+          },
+          {
+            "t": 2.2,
+            "lead": 1.05,
+            "shape": "line",
+            "length": 12,
+            "width": 1.6,
+            "dmg": 0.9,
+            "fx": "crack",
+            "ang": 20
+          },
+          {
+            "t": 2.2,
+            "lead": 1.05,
+            "shape": "line",
+            "length": 12,
+            "width": 1.6,
+            "dmg": 0.9,
+            "fx": "crack",
+            "ang": 40
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "ca_drag",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "ca_drag",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "ca_stamp": {
+        "name": "두 번 구르기",
+        "time": 3.0,
+        "range": [
+          0,
+          6
+        ],
+        "weight": 3,
+        "cd": 8,
+        "turn": 2.0,
+        "hold": true,
+        "strikes": [
+          {
+            "t": 1.1,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 3.0,
+            "at": 0,
+            "dmg": 1.0,
+            "fx": "slam"
+          },
+          {
+            "t": 1.6,
+            "lead": 0.9,
+            "shape": "ring",
+            "r0": 3.0,
+            "r": 6.2,
+            "at": 0,
+            "dmg": 0.8,
+            "fx": "ring"
+          },
+          {
+            "t": 1.95,
+            "lead": 0.85,
+            "shape": "circle",
+            "r": 3.0,
+            "at": 0,
+            "dmg": 1.0,
+            "fx": "slam"
+          },
+          {
+            "t": 2.5,
+            "lead": 0.9,
+            "shape": "ring",
+            "r0": 3.0,
+            "r": 6.2,
+            "at": 0,
+            "dmg": 0.8,
+            "fx": "ring"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "ca_stamp",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "ca_stamp",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "ca_lift": {
+        "name": "쇳덩이 던지기",
+        "time": 2.9,
+        "range": [
+          5,
+          18
+        ],
+        "weight": 3,
+        "cd": 8,
+        "turn": 2.4,
+        "strikes": [
+          {
+            "t": 2.35,
+            "lead": 0.85,
+            "shape": "circle",
+            "r": 2.8,
+            "at": 0,
+            "dmg": 1.0,
+            "fx": "slam",
+            "on": "player",
+            "side": 0,
+            "toss": {
+              "mesh": "cp_ingot",
+              "how": "arc",
+              "size": 1.5,
+              "lift": 5.2,
+              "out": 2.0,
+              "hold": 0.1
+            }
+          },
+          {
+            "t": 2.45,
+            "lead": 0.85,
+            "shape": "circle",
+            "r": 2.8,
+            "at": 0,
+            "dmg": 1.0,
+            "fx": "slam",
+            "on": "player",
+            "side": 3.6,
+            "toss": {
+              "mesh": "cp_ingot",
+              "how": "arc",
+              "size": 1.5,
+              "lift": 5.2,
+              "out": 2.0,
+              "hold": 0.1
+            }
+          },
+          {
+            "t": 2.55,
+            "lead": 0.85,
+            "shape": "circle",
+            "r": 2.8,
+            "at": 0,
+            "dmg": 1.0,
+            "fx": "slam",
+            "on": "player",
+            "side": -3.6,
+            "toss": {
+              "mesh": "cp_ingot",
+              "how": "arc",
+              "size": 1.5,
+              "lift": 5.2,
+              "out": 2.0,
+              "hold": 0.1
+            }
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "ca_lift",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "ca_lift",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "ca_carry": {
+        "name": "짐 나르는 걸음",
+        "time": 3.8,
+        "range": [
+          4,
+          20
+        ],
+        "weight": 3,
+        "cd": 8,
+        "turn": 4.0,
+        "haul": true,
+        "lunges": [
+          [
+            0.9,
+            1.1,
+            3.2
+          ],
+          [
+            1.7,
+            1.9,
+            3.2
+          ],
+          [
+            2.5,
+            2.7,
+            3.6
+          ]
+        ],
+        "strikes": [
+          {
+            "t": 1.1,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 2.9,
+            "at": 2.2,
+            "dmg": 1.0,
+            "fx": "slam"
+          },
+          {
+            "t": 1.9,
+            "lead": 0.85,
+            "shape": "circle",
+            "r": 2.9,
+            "at": 2.2,
+            "dmg": 1.0,
+            "fx": "slam",
+            "aim": "player"
+          },
+          {
+            "t": 2.7,
+            "lead": 1.0,
+            "shape": "circle",
+            "r": 3.6,
+            "at": 3.2,
+            "dmg": 1.3,
+            "fx": "slam",
+            "aim": "player",
+            "tag": "palm"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "ca_carry",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "ca_carry",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "ca_press": {
+        "name": "두 손으로 내리누르기",
+        "time": 4.5,
+        "range": [
+          0,
+          9
+        ],
+        "weight": 3,
+        "cd": 11,
+        "turn": 1.8,
+        "hold": true,
+        "strikes": [
+          {
+            "t": 2.0,
+            "lead": 1.4,
+            "shape": "circle",
+            "r": 4.2,
+            "at": 3.4,
+            "dmg": 1.5,
+            "fx": "slam",
+            "tag": "palm"
+          },
+          {
+            "t": 2.7,
+            "lead": 1.0,
+            "shape": "ring",
+            "r0": 4.2,
+            "r": 7.0,
+            "at": 0,
+            "dmg": 0.9,
+            "fx": "ring",
+            "on": "prev"
+          },
+          {
+            "t": 3.4,
+            "lead": 1.0,
+            "shape": "ring",
+            "r0": 7.0,
+            "r": 9.8,
+            "at": 0,
+            "dmg": 0.9,
+            "fx": "ring",
+            "on": "prev"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "ca_press",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "ca_press",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "ca_poke": {
+        "name": "손가락으로 짚기",
+        "time": 3.2,
+        "range": [
+          0,
+          8
+        ],
+        "weight": 3,
+        "cd": 6,
+        "turn": 3.4,
+        "strikes": [
+          {
+            "t": 1.0,
+            "lead": 0.85,
+            "shape": "circle",
+            "r": 1.7,
+            "at": 3.2,
+            "dmg": 0.9,
+            "fx": "slam",
+            "side": 0.5,
+            "aim": "player"
+          },
+          {
+            "t": 1.4,
+            "lead": 0.85,
+            "shape": "circle",
+            "r": 1.7,
+            "at": 4.0,
+            "dmg": 0.9,
+            "fx": "slam",
+            "side": -0.5,
+            "aim": "player"
+          },
+          {
+            "t": 1.8,
+            "lead": 0.85,
+            "shape": "circle",
+            "r": 1.7,
+            "at": 4.8,
+            "dmg": 0.9,
+            "fx": "slam",
+            "side": 0.5,
+            "aim": "player"
+          },
+          {
+            "t": 2.2,
+            "lead": 0.85,
+            "shape": "circle",
+            "r": 1.7,
+            "at": 5.5,
+            "dmg": 0.9,
+            "fx": "slam",
+            "side": -0.5,
+            "aim": "player"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "ca_poke",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "ca_poke",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "ca_ladle": {
+        "name": "쇳물 퍼 뿌리기",
+        "time": 2.8,
+        "range": [
+          3,
+          18
+        ],
+        "weight": 3,
+        "cd": 11,
+        "turn": 2.4,
+        "phase": 2,
+        "strikes": [
+          {
+            "t": 2.15,
+            "lead": 1.05,
+            "shape": "circle",
+            "r": 1.8,
+            "at": 0,
+            "dmg": 0.7,
+            "fx": "blast",
+            "on": "player",
+            "side": 0,
+            "linger": 2.6,
+            "tick": 0.6,
+            "toss": {
+              "mesh": "cp_melt",
+              "how": "arc",
+              "size": 1.9,
+              "lift": 5.0,
+              "out": 2.2,
+              "hold": 0.1
+            }
+          },
+          {
+            "t": 2.25,
+            "lead": 1.05,
+            "shape": "circle",
+            "r": 1.8,
+            "at": 1,
+            "dmg": 0.7,
+            "fx": "blast",
+            "on": "player",
+            "side": 3.4,
+            "linger": 2.6,
+            "tick": 0.6,
+            "toss": {
+              "mesh": "cp_melt",
+              "how": "arc",
+              "size": 1.9,
+              "lift": 5.0,
+              "out": 2.2,
+              "hold": 0.1
+            }
+          },
+          {
+            "t": 2.35,
+            "lead": 1.05,
+            "shape": "circle",
+            "r": 1.8,
+            "at": 1,
+            "dmg": 0.7,
+            "fx": "blast",
+            "on": "player",
+            "side": -3.4,
+            "linger": 2.6,
+            "tick": 0.6,
+            "toss": {
+              "mesh": "cp_melt",
+              "how": "arc",
+              "size": 1.9,
+              "lift": 5.0,
+              "out": 2.2,
+              "hold": 0.1
+            }
+          },
+          {
+            "t": 2.45,
+            "lead": 1.05,
+            "shape": "circle",
+            "r": 1.8,
+            "at": 4.4,
+            "dmg": 0.7,
+            "fx": "blast",
+            "on": "player",
+            "side": 2.0,
+            "linger": 2.6,
+            "tick": 0.6,
+            "toss": {
+              "mesh": "cp_melt",
+              "how": "arc",
+              "size": 1.9,
+              "lift": 5.0,
+              "out": 2.2,
+              "hold": 0.1
+            }
+          },
+          {
+            "t": 2.55,
+            "lead": 1.05,
+            "shape": "circle",
+            "r": 1.8,
+            "at": 4.4,
+            "dmg": 0.7,
+            "fx": "blast",
+            "on": "player",
+            "side": -2.0,
+            "linger": 2.6,
+            "tick": 0.6,
+            "toss": {
+              "mesh": "cp_melt",
+              "how": "arc",
+              "size": 1.9,
+              "lift": 5.0,
+              "out": 2.2,
+              "hold": 0.1
+            }
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "ca_ladle",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "ca_ladle",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "ca_pour": {
+        "name": "쇳물 막음 깨기",
+        "time": 4.2,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 0,
+        "cd": 99,
+        "turn": 1.0,
+        "phase": 2,
+        "hold": true,
+        "pour": {
+          "t0": 2.45,
+          "lead0": 1.1,
+          "t1": 2.9,
+          "lead1": 1.3,
+          "dmg": 0.8
+        },
+        "strikes": [
+          {
+            "t": 2.1,
+            "lead": 1.3,
+            "shape": "circle",
+            "r": 4.0,
+            "at": 2.8,
+            "dmg": 1.3,
+            "fx": "slam"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "ca_pour",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "ca_pour",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "ca_gather": {
+        "name": "쓸어 모으기",
+        "time": 4.4,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 1,
+        "cd": 20,
+        "turn": 0.8,
+        "phase": 3,
+        "hold": true,
+        "strikes": [
+          {
+            "t": 2.0,
+            "lead": 1.5,
+            "shape": "ring",
+            "r0": 3.6,
+            "r": 10.5,
+            "at": 0,
+            "dmg": 1.1,
+            "fx": "ring"
+          },
+          {
+            "t": 3.2,
+            "lead": 1.05,
+            "shape": "circle",
+            "r": 3.9,
+            "at": 0,
+            "dmg": 1.3,
+            "fx": "slam"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "ca_gather",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "ca_gather",
+            1.0,
+            0
+          ]
+        ]
       }
     },
     "kits_by_map": {
@@ -19514,6 +20397,20 @@
         "lg_flare",
         "lg_cages",
         "lg_black"
+      ],
+      "foundry_01": [
+        "ca_hand",
+        "ca_clap",
+        "ca_sweep",
+        "ca_drag",
+        "ca_stamp",
+        "ca_lift",
+        "ca_carry",
+        "ca_press",
+        "ca_poke",
+        "ca_ladle",
+        "ca_pour",
+        "ca_gather"
       ]
     },
     "named_kits": {
@@ -21407,6 +22304,194 @@
             ]
           }
         ]
+      },
+      "colossus_41": {
+        "gap": [
+          0.6,
+          2.0
+        ],
+        "phases": [
+          {
+            "at": 1.0,
+            "name": "빈 손",
+            "bar": [
+              [
+                [
+                  "ca_hand",
+                  3
+                ],
+                [
+                  "ca_clap",
+                  2
+                ]
+              ],
+              [
+                [
+                  "ca_sweep",
+                  2
+                ],
+                [
+                  "ca_poke",
+                  2
+                ]
+              ],
+              [
+                [
+                  "ca_drag",
+                  2
+                ],
+                [
+                  "ca_lift",
+                  2
+                ]
+              ],
+              [
+                [
+                  "ca_stamp",
+                  2
+                ],
+                [
+                  "ca_clap",
+                  1
+                ]
+              ],
+              [
+                [
+                  "ca_hand",
+                  2
+                ],
+                [
+                  "ca_carry",
+                  2
+                ]
+              ]
+            ]
+          },
+          {
+            "at": 0.65,
+            "name": "쇳물이 도는 바닥",
+            "open": "ca_pour",
+            "gap": [
+              0.5,
+              1.7
+            ],
+            "tempo": 0.97,
+            "bar": [
+              [
+                [
+                  "ca_carry",
+                  3
+                ]
+              ],
+              [
+                [
+                  "ca_ladle",
+                  2
+                ],
+                [
+                  "ca_lift",
+                  1
+                ]
+              ],
+              [
+                [
+                  "ca_press",
+                  2
+                ],
+                [
+                  "ca_hand",
+                  2
+                ]
+              ],
+              [
+                [
+                  "ca_sweep",
+                  2
+                ],
+                [
+                  "ca_poke",
+                  1
+                ]
+              ],
+              [
+                [
+                  "ca_drag",
+                  2
+                ],
+                [
+                  "ca_stamp",
+                  1
+                ]
+              ]
+            ]
+          },
+          {
+            "at": 0.3,
+            "name": "아무것이나 쥐는 손",
+            "open": "ca_gather",
+            "gap": [
+              0.4,
+              1.3
+            ],
+            "tempo": 0.93,
+            "bar": [
+              [
+                [
+                  "ca_hand",
+                  2
+                ],
+                [
+                  "ca_clap",
+                  2
+                ]
+              ],
+              [
+                [
+                  "ca_carry",
+                  3
+                ],
+                [
+                  "ca_ladle",
+                  1
+                ]
+              ],
+              [
+                [
+                  "ca_poke",
+                  2
+                ],
+                [
+                  "ca_sweep",
+                  2
+                ]
+              ],
+              [
+                [
+                  "ca_press",
+                  2
+                ],
+                [
+                  "ca_gather",
+                  1
+                ]
+              ],
+              [
+                [
+                  "ca_drag",
+                  1
+                ],
+                [
+                  "ca_stamp",
+                  1
+                ],
+                [
+                  "ca_lift",
+                  1
+                ]
+              ]
+            ]
+          }
+        ]
       }
     },
     "rules": {
@@ -21641,6 +22726,24 @@
           "full": 3,
           "daze": 4.0,
           "move": "lg_gulp"
+        },
+        "say": {}
+      },
+      "colossus_41": {
+        "carry": {
+          "_note": "손에 올려놓을 것(g1.3.673). parts·at = 덜 만든 부품의 수와 가운데에서 떨어진 거리, gaze = 집어 들여다보는 초, every = 다음 부품을 집을 때까지, hurt = 들여다보거나 다리가 굳은 동안 받는 배, pools·pool_at·pool_r = 도랑, burn·tick = 밟으면 받는 피해(공격력 배)와 초, set = 다리가 굳는 초, cool = 식은 도랑이 다시 찰 때까지",
+          "parts": 3,
+          "at": 6.4,
+          "every": 16.0,
+          "gaze": 4.0,
+          "hurt": 1.35,
+          "pools": 4,
+          "pool_at": 7.2,
+          "pool_r": 2.1,
+          "burn": 0.35,
+          "tick": 0.6,
+          "set": 3.2,
+          "cool": 16.0
         },
         "say": {}
       }
@@ -23050,6 +24153,121 @@
             "gest": {
               "look": "lg_look",
               "stare": "lg_clack"
+            }
+          }
+        ]
+      },
+      "colossus_41": {
+        "turn": 1.7,
+        "walk_in": 6.0,
+        "open_at": 3.4,
+        "pend": 5.0,
+        "rouse": 3.8,
+        "rouse_gest": "ca_rouse",
+        "gest_t": 2.0,
+        "clips": {
+          "run": "ca_run",
+          "fall": "ca_fall",
+          "kneel": "ca_kneel",
+          "end": "ca_end",
+          "gaze": "ca_gaze",
+          "set": "ca_set"
+        },
+        "reel": {
+          "at": 0.05,
+          "win": 2.0,
+          "cd": 10.0,
+          "t": 1.1,
+          "back": 1.0,
+          "gest": "ca_reel"
+        },
+        "rest": [
+          [
+            "look",
+            3
+          ],
+          [
+            "stare",
+            3
+          ]
+        ],
+        "phases": [
+          {
+            "loco": "ca",
+            "speed": 1.9,
+            "time": [
+              0.7,
+              1.4
+            ],
+            "acts": [
+              [
+                "press",
+                4
+              ],
+              [
+                "circle",
+                2
+              ],
+              [
+                "stare",
+                2
+              ],
+              [
+                "look",
+                2
+              ]
+            ],
+            "gest": {
+              "look": "ca_beg",
+              "stare": "ca_feel"
+            }
+          },
+          {
+            "loco": "ca",
+            "speed": 2.2,
+            "time": [
+              0.6,
+              1.1
+            ],
+            "acts": [
+              [
+                "press",
+                5
+              ],
+              [
+                "circle",
+                3
+              ],
+              [
+                "look",
+                1
+              ]
+            ],
+            "gest": {
+              "look": "ca_beg",
+              "stare": "ca_feel"
+            }
+          },
+          {
+            "loco": "ca",
+            "speed": 2.6,
+            "time": [
+              0.4,
+              0.9
+            ],
+            "acts": [
+              [
+                "press",
+                6
+              ],
+              [
+                "circle",
+                2
+              ]
+            ],
+            "gest": {
+              "look": "ca_beg",
+              "stare": "ca_feel"
             }
           }
         ]

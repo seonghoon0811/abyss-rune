@@ -99,6 +99,15 @@ const ALTARS := 4
 var altar_wait: Array[float] = []    ## 다시 켤 수 있을 때까지 남은 초(삼켜진 등)
 var fed := 0                         ## 사레들리기까지 삼킨 등
 var glow_t := 0.0                    ## 삼킨 등이 비치는 남은 초
+## 깨어난 거상 마흔하나(cfg.carry): 손에 올려놓을 것. 바닥에 덜 만든 부품 셋과 식은 도랑 넷이 있다.
+##  내려오는 손바닥 자리에 부품이 있으면 그것을 집어 gaze초 동안 들여다보고(가슴문이 열려 hurt배로 맞는다), 부품은 하나씩 없어진다.
+##  둘째 단계에 도랑이 쇳물로 찬다. 밟으면 타고, 그가 짐 나르는 걸음(haul)으로 밟으면 다리가 식어 set초 굳는다.
+var parts: Array[Vector2] = []
+var part_on: Array[bool] = []
+var pools: Array[Vector2] = []
+var pool_wait: Array[float] = []     ## 다시 찰 때까지 남은 초(0 = 쇳물이 차 있다, INF = 아직 비었다)
+var _part_cd := 0.0
+var _burn_t := 0.0
 var _w: World
 var _said_phase := 1
 var _done := false
@@ -198,6 +207,8 @@ func post_crew(e: Enemy) -> void:
 		_set_pipes(e, rules["pipes"])
 	if rules.has("shade"):
 		_set_altar(e, rules["shade"], ALTARS, true)
+	if rules.has("carry"):
+		_set_floor(e, rules["carry"])
 	if rules.has("bait"):
 		_set_altar(e, rules["bait"], int(rules["bait"]["lamps"]), false)
 	if c.is_empty():
@@ -816,6 +827,85 @@ func _cages(e: Enemy, m: Dictionary) -> Dictionary:
 	return out
 
 
+## 거상의 바닥: 부품 셋과 식은 도랑 넷을 둘러놓는다.
+func _set_floor(e: Enemy, c: Dictionary) -> void:
+	hub = e.home
+	parts.clear()
+	part_on.clear()
+	pools.clear()
+	pool_wait.clear()
+	_part_cd = 0.0
+	for i in int(c["parts"]):
+		parts.append(_w.nav.nearest_walkable(hub + Vector2.from_angle(TAU * i / int(c["parts"]) - PI * 0.5) * float(c["at"]), 3.0))
+		part_on.append(true)
+	for i in int(c["pools"]):
+		pools.append(hub + Vector2.from_angle(TAU * (i + 0.5) / int(c["pools"])) * float(c["pool_at"]))
+		pool_wait.append(INF)
+	_w.events.push(&"floor_set", {"id": e.id})
+
+
+## 손바닥이 떨어졌다: 부품이 깔렸으면 집어 든다. 쇳물 막음을 깬 주먹이면 도랑이 찬다.
+func _palm(e: Enemy, o: Dictionary) -> void:
+	var tag := str(o.get("tag", ""))
+	if tag == "pour":
+		_fill_pools()
+	if tag != "palm" or _part_cd > 0.0 or e.state != Enemy.State.MOVE:
+		return
+	for i in parts.size():
+		if part_on[i] and (o["center"] as Vector2).distance_to(parts[i]) < float(o["r"]) + 0.4:
+			part_on[i] = false
+			_part_cd = float(cfg["carry"]["every"])
+			_w._drop_enemy_pending(e.id)
+			e.pass_slot()
+			e.daze("gaze", float(cfg["carry"]["gaze"]))
+			_w.events.push(&"part_taken", {"id": e.id, "i": i, "pos": parts[i], "time": float(cfg["carry"]["gaze"])})
+			return
+
+
+func _fill_pools() -> void:
+	for i in pools.size():
+		if pool_wait[i] == INF:
+			pool_wait[i] = 0.0
+			_w.events.push(&"pool_set", {"i": i, "pos": pools[i], "on": true, "why": "pour"})
+
+
+func _tick_carry(c: Dictionary, dt: float) -> void:
+	_part_cd = maxf(_part_cd - dt, 0.0)
+	_burn_t = maxf(_burn_t - dt, 0.0)
+	boss.shell_k = float(c["hurt"]) if boss.state == Enemy.State.GROGGY and boss.daze_why in ["gaze", "set"] else 1.0
+	if boss.phase >= 2 and boss.state != Enemy.State.MOVE and pool_wait.has(INF):   # 막음을 깨다 끊겼어도 쇳물은 찬다
+		_fill_pools()
+	var pl := _w.player
+	for i in pools.size():
+		if pool_wait[i] > 0.0:
+			if pool_wait[i] != INF:
+				pool_wait[i] = maxf(pool_wait[i] - dt, 0.0)
+				if pool_wait[i] <= 0.0:
+					_w.events.push(&"pool_set", {"i": i, "pos": pools[i], "on": true, "why": "warm"})
+			continue
+		if pl.alive and _burn_t <= 0.0 and pl.pos.distance_to(pools[i]) < float(c["pool_r"]):
+			_burn_t = float(c["tick"])
+			_w._resolve_order(boss.id, {"shape": "circle", "center": pools[i], "r": float(c["pool_r"]) - pl.radius, "dmg": boss.dmg * float(c["burn"]), "fx": "none", "lingering": true, "dir": Vector2.RIGHT, "from": pools[i]})
+		if boss.state == Enemy.State.MOVE and boss.move.has("haul") and boss.pos.distance_to(pools[i]) < float(c["pool_r"]) + 0.5:
+			pool_wait[i] = float(c["cool"])
+			_w._drop_enemy_pending(boss.id)
+			boss.pass_slot()
+			boss.daze("set", float(c["set"]))
+			_w.events.push(&"pool_set", {"i": i, "pos": pools[i], "on": false, "why": "feet", "id": boss.id})
+			return
+
+
+## 막음을 깨면 가운데에서 도랑 넷으로 쇳물이 달린다.
+func _pour(m: Dictionary) -> Dictionary:
+	var out := m.duplicate(true)
+	var p: Dictionary = m["pour"]
+	for i in pools.size():
+		var to := pools[i] - hub
+		(out["strikes"] as Array).append({"t": float(p["t0"]), "lead": float(p["lead0"]), "shape": "line", "length": to.length(), "width": 1.7, "hub": hub, "deg": rad_to_deg(to.angle()), "dmg": float(p["dmg"]), "fx": "blast"})
+		(out["strikes"] as Array).append({"t": float(p["t1"]), "lead": float(p["lead1"]), "shape": "circle", "r": float(cfg["carry"]["pool_r"]), "hub": pools[i], "dmg": float(p["dmg"]), "fx": "blast", "tag": "pour" if i == 0 else ""})
+	return out
+
+
 ## 관을 박다: 지금 사람이 선 자리를 둘러 관 셋이 꽂히고, 뒤이어 관마다 십자로 그늘이 샌다.
 func _stakes(e: Enemy, m: Dictionary) -> Dictionary:
 	var c: Dictionary = m["stakes"]
@@ -1027,6 +1117,8 @@ func tick(dt: float) -> void:
 		_tick_shade(cfg["shade"], dt)
 	if cfg.has("bait"):
 		_tick_bait(cfg["bait"], dt)
+	if cfg.has("carry"):
+		_tick_carry(cfg["carry"], dt)
 
 
 ## 목소리: 사람을 가운데 두고 n쪽에서 부르고, 남은 한쪽을 quiet로 정한다. 솟을 수 있는 바닥이 있는 방향만 고른다.
@@ -1138,6 +1230,8 @@ func shape_move(e: Enemy, m: Dictionary) -> Dictionary:
 		return _stakes(e, m)
 	if m.has("cages"):
 		return _cages(e, m)
+	if m.has("pour"):
+		return _pour(m)
 	if cfg.has("bait") and e == boss:
 		return _seen_through(m)
 	if m.has("spill"):   # 거둔 빛만큼만 쏟는다(적어도 한 겹)
@@ -1208,6 +1302,8 @@ func _drop_cover(c: Dictionary) -> void:
 
 ## 판정이 떨어진 순간(World._resolve_order가 부름).
 func on_strike(e: Enemy, o: Dictionary) -> void:
+	if cfg.has("carry") and e != null and e == boss:
+		_palm(e, o)
 	if cfg.has("loads") and e != null and e == boss and e.state == Enemy.State.MOVE:
 		_count(e, str(o.get("tag", "")))
 	if str(o.get("tag", "")).begins_with("panel:") and e != null and e == boss and e.state == Enemy.State.MOVE:

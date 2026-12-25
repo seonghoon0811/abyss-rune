@@ -1,7 +1,7 @@
 {
   "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
-  "count": 1433,
-  "files": 5442,
+  "count": 1459,
+  "files": 5528,
   "sounds": {
     "amb/bed/abbey": {
       "files": [
@@ -24073,6 +24073,430 @@
       "dist": 60,
       "cat": "impact",
       "desc": "수로의 포식자: 도관 빛에 사레들림"
+    },
+    "enemy/colossus_41/vo_idle": {
+      "files": [
+        "res://assets/audio/enemy/colossus_41/vo_idle/0.ogg",
+        "res://assets/audio/enemy/colossus_41/vo_idle/1.ogg",
+        "res://assets/audio/enemy/colossus_41/vo_idle/2.ogg",
+        "res://assets/audio/enemy/colossus_41/vo_idle/3.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -6,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "깨어난 거상 마흔하나 — 쉬던 이음매가 낮게 욺"
+    },
+    "enemy/colossus_41/vo_spot": {
+      "files": [
+        "res://assets/audio/enemy/colossus_41/vo_spot/0.ogg",
+        "res://assets/audio/enemy/colossus_41/vo_spot/1.ogg",
+        "res://assets/audio/enemy/colossus_41/vo_spot/2.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "깨어난 거상 마흔하나 — 톱니가 도로 물리며 몸을 일으킴"
+    },
+    "enemy/colossus_41/vo_attack": {
+      "files": [
+        "res://assets/audio/enemy/colossus_41/vo_attack/0.ogg",
+        "res://assets/audio/enemy/colossus_41/vo_attack/1.ogg",
+        "res://assets/audio/enemy/colossus_41/vo_attack/2.ogg",
+        "res://assets/audio/enemy/colossus_41/vo_attack/3.ogg",
+        "res://assets/audio/enemy/colossus_41/vo_attack/4.ogg",
+        "res://assets/audio/enemy/colossus_41/vo_attack/5.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "깨어난 거상 마흔하나 — 쇠가 휘는 짧은 울음"
+    },
+    "enemy/colossus_41/vo_hurt": {
+      "files": [
+        "res://assets/audio/enemy/colossus_41/vo_hurt/0.ogg",
+        "res://assets/audio/enemy/colossus_41/vo_hurt/1.ogg",
+        "res://assets/audio/enemy/colossus_41/vo_hurt/2.ogg",
+        "res://assets/audio/enemy/colossus_41/vo_hurt/3.ogg",
+        "res://assets/audio/enemy/colossus_41/vo_hurt/4.ogg",
+        "res://assets/audio/enemy/colossus_41/vo_hurt/5.ogg"
+      ],
+      "bus": "Voice",
+      "vol": -3,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "깨어난 거상 마흔하나 — 맞은 쇠가 울림"
+    },
+    "enemy/colossus_41/vo_death": {
+      "files": [
+        "res://assets/audio/enemy/colossus_41/vo_death/0.ogg",
+        "res://assets/audio/enemy/colossus_41/vo_death/1.ogg"
+      ],
+      "bus": "Voice",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 34,
+      "cat": "enemy_vox",
+      "desc": "깨어난 거상 마흔하나 — 무릎이 꺾이고 두 손을 내려놓은 뒤 톱니가 멎음"
+    },
+    "enemy/colossus_41/attack": {
+      "files": [
+        "res://assets/audio/enemy/colossus_41/attack/0.ogg",
+        "res://assets/audio/enemy/colossus_41/attack/1.ogg",
+        "res://assets/audio/enemy/colossus_41/attack/2.ogg",
+        "res://assets/audio/enemy/colossus_41/attack/3.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0.0,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 30.0,
+      "cat": "enemy_act",
+      "desc": "깨어난 거상 마흔하나 — 무쇠 손을 휘두름"
+    },
+    "enemy/colossus_41/step": {
+      "files": [
+        "res://assets/audio/enemy/colossus_41/step/0.ogg",
+        "res://assets/audio/enemy/colossus_41/step/1.ogg",
+        "res://assets/audio/enemy/colossus_41/step/2.ogg",
+        "res://assets/audio/enemy/colossus_41/step/3.ogg",
+        "res://assets/audio/enemy/colossus_41/step/4.ogg",
+        "res://assets/audio/enemy/colossus_41/step/5.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 2,
+      "pitch": 0.03,
+      "max": 2,
+      "pos": true,
+      "loop": false,
+      "dist": 26,
+      "cat": "foot",
+      "desc": "깨어난 거상 마흔하나 — 넓은 쇠 발이 바닥을 누름"
+    },
+    "boss/carry_hand": {
+      "files": [
+        "res://assets/audio/boss/carry_hand/0.ogg",
+        "res://assets/audio/boss/carry_hand/1.ogg",
+        "res://assets/audio/boss/carry_hand/2.ogg",
+        "res://assets/audio/boss/carry_hand/3.ogg",
+        "res://assets/audio/boss/carry_hand/4.ogg",
+        "res://assets/audio/boss/carry_hand/5.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "깨어난 거상 마흔하나 — 무쇠 손바닥이 닿음"
+    },
+    "boss/carry_gear": {
+      "files": [
+        "res://assets/audio/boss/carry_gear/0.ogg",
+        "res://assets/audio/boss/carry_gear/1.ogg",
+        "res://assets/audio/boss/carry_gear/2.ogg",
+        "res://assets/audio/boss/carry_gear/3.ogg",
+        "res://assets/audio/boss/carry_gear/4.ogg",
+        "res://assets/audio/boss/carry_gear/5.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "깨어난 거상 마흔하나 — 팔의 톱니와 사슬이 돎"
+    },
+    "boss/carry_melt": {
+      "files": [
+        "res://assets/audio/boss/carry_melt/0.ogg",
+        "res://assets/audio/boss/carry_melt/1.ogg",
+        "res://assets/audio/boss/carry_melt/2.ogg",
+        "res://assets/audio/boss/carry_melt/3.ogg",
+        "res://assets/audio/boss/carry_melt/4.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "깨어난 거상 마흔하나 — 걸쭉한 쇳물이 철썩임"
+    },
+    "boss/carry_hiss": {
+      "files": [
+        "res://assets/audio/boss/carry_hiss/0.ogg",
+        "res://assets/audio/boss/carry_hiss/1.ogg",
+        "res://assets/audio/boss/carry_hiss/2.ogg",
+        "res://assets/audio/boss/carry_hiss/3.ogg",
+        "res://assets/audio/boss/carry_hiss/4.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "깨어난 거상 마흔하나 — 쇠가 식으며 김을 뿜음"
+    },
+    "boss/carry_take": {
+      "files": [
+        "res://assets/audio/boss/carry_take/0.ogg",
+        "res://assets/audio/boss/carry_take/1.ogg",
+        "res://assets/audio/boss/carry_take/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "깨어난 거상 마흔하나 — 부품을 집어 들여다보다 가슴에 넣음"
+    },
+    "boss/carry_flow": {
+      "files": [
+        "res://assets/audio/boss/carry_flow/0.ogg",
+        "res://assets/audio/boss/carry_flow/1.ogg",
+        "res://assets/audio/boss/carry_flow/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "깨어난 거상 마흔하나 — 도랑에 쇳물이 참"
+    },
+    "boss/carry_set": {
+      "files": [
+        "res://assets/audio/boss/carry_set/0.ogg",
+        "res://assets/audio/boss/carry_set/1.ogg",
+        "res://assets/audio/boss/carry_set/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "깨어난 거상 마흔하나 — 쇳물에 담근 다리가 식어 굳음"
+    },
+    "boss/move_ca_hand": {
+      "files": [
+        "res://assets/audio/boss/move_ca_hand/0.ogg",
+        "res://assets/audio/boss/move_ca_hand/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "깨어난 거상 내려오는 손: 이음매가 울며 팔이 오름 → 머리 위에서 조용히 멈춤 → 톱니가 풀리며 손이 떨어짐"
+    },
+    "boss/move_ca_clap": {
+      "files": [
+        "res://assets/audio/boss/move_ca_clap/0.ogg",
+        "res://assets/audio/boss/move_ca_clap/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "깨어난 거상 맞부딪는 손: 두 팔을 벌림 → 손바닥이 맞부딪음 → 모은 손을 내리찍음"
+    },
+    "boss/move_ca_sweep": {
+      "files": [
+        "res://assets/audio/boss/move_ca_sweep/0.ogg",
+        "res://assets/audio/boss/move_ca_sweep/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "깨어난 거상 긴 팔 쓸기: 팔을 뒤로 끎 → 넓게 쓸고 → 되돌려 쓸음"
+    },
+    "boss/move_ca_drag": {
+      "files": [
+        "res://assets/audio/boss/move_ca_drag/0.ogg",
+        "res://assets/audio/boss/move_ca_drag/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "깨어난 거상 바닥 긁어 올리기: 두 손을 바닥에 박음 → 긁어 올리자 다섯 줄로 갈라짐"
+    },
+    "boss/move_ca_stamp": {
+      "files": [
+        "res://assets/audio/boss/move_ca_stamp/0.ogg",
+        "res://assets/audio/boss/move_ca_stamp/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "깨어난 거상 두 번 구르기: 무릎을 들어 → 왼발 → 오른발, 바닥이 고리로 울림"
+    },
+    "boss/move_ca_lift": {
+      "files": [
+        "res://assets/audio/boss/move_ca_lift/0.ogg",
+        "res://assets/audio/boss/move_ca_lift/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "깨어난 거상 쇳덩이 던지기: 쇳덩이를 움켜 올림 → 셋을 던짐"
+    },
+    "boss/move_ca_carry": {
+      "files": [
+        "res://assets/audio/boss/move_ca_carry/0.ogg",
+        "res://assets/audio/boss/move_ca_carry/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "깨어난 거상 짐 나르는 걸음: 어깨를 낮춤 → 무거운 걸음 셋 → 두 손으로 내려놓듯 찍음"
+    },
+    "boss/move_ca_press": {
+      "files": [
+        "res://assets/audio/boss/move_ca_press/0.ogg",
+        "res://assets/audio/boss/move_ca_press/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "깨어난 거상 두 손으로 내리누르기: 두 손을 머리 위로 모음 → 온몸으로 누름 → 바닥이 두 겹으로 밀려 나감"
+    },
+    "boss/move_ca_poke": {
+      "files": [
+        "res://assets/audio/boss/move_ca_poke/0.ogg",
+        "res://assets/audio/boss/move_ca_poke/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "깨어난 거상 손가락으로 짚기: 손가락을 세움 → 네 번 짚어 나감"
+    },
+    "boss/move_ca_ladle": {
+      "files": [
+        "res://assets/audio/boss/move_ca_ladle/0.ogg",
+        "res://assets/audio/boss/move_ca_ladle/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "깨어난 거상 쇳물 퍼 뿌리기: 손을 쇳물에 담금 → 흩뿌림 → 떨어진 자리가 끓음"
+    },
+    "boss/move_ca_pour": {
+      "files": [
+        "res://assets/audio/boss/move_ca_pour/0.ogg",
+        "res://assets/audio/boss/move_ca_pour/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "깨어난 거상 쇳물 막음 깨기: 주먹을 듦 → 막음이 깨짐 → 쇳물이 도랑으로 달림"
+    },
+    "boss/move_ca_gather": {
+      "files": [
+        "res://assets/audio/boss/move_ca_gather/0.ogg",
+        "res://assets/audio/boss/move_ca_gather/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "깨어난 거상 쓸어 모으기: 두 팔을 멀리 뻗음 → 바닥을 훑어 모음 → 모은 것을 내리누름"
     }
   }
 }
