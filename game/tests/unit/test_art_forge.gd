@@ -291,7 +291,7 @@ func test_rune_weave_v1() -> void:
 	var sd: Dictionary = w.player.skills[&"skill_w"]
 	var spots := w.pop_spots((sd["strikes"] as Array)[0], {"a": p, "r": 4.4, "center": p}, Vector2.RIGHT)
 	check(spots.size() == 3, "pop_spots: 넓은 부채꼴은 셋")
-	# 연쇄: 1단은 둘에게(돌 값 상관없이), 50%
+	# 연쇄: 먼저 맞은 적(이음 값만큼)에게서 각각 둘에게, 50%
 	w = _world()
 	p = w.player.pos
 	_dummy(w, p + Vector2(2.0, 0.0))
@@ -301,7 +301,7 @@ func test_rune_weave_v1() -> void:
 	evs = _run(w, _cmd(p + Vector2(3.0, 0.0), &"skill_w"), 1.4)
 	var links := _of(evs, &"skill_link").filter(func(e: Dictionary) -> bool: return e["how"] == "link")
 	var firsts := _of(evs, &"hit").filter(func(e: Dictionary) -> bool: return e["src"] != "rider" and e["skill"] == &"skill_w")
-	check(firsts.size() > 0 and links.size() == 2 * firsts.size(), "1단 연쇄: 맞은 적마다 둘에게 튐(맞음 %d, 줄 %d)" % [firsts.size(), links.size()])
+	check(firsts.size() > 0 and links.size() == 2 * firsts.size(), "연쇄: 먼저 맞은 적마다 둘에게 튐(맞음 %d, 줄 %d)" % [firsts.size(), links.size()])
 	# 2단: 넷, 처음 맞은 적에서 두 갈래
 	w = _world()
 	p = w.player.pos
@@ -350,3 +350,39 @@ func test_rune_weave_v1() -> void:
 	evs = _run(w, _cmd(p + Vector2(8.0, 0.0), &"skill_w"), 1.4)
 	var strips := w.combat.zones.filter(func(z: Dictionary) -> bool: return float(z.get("length", 0.0)) > 3.0)
 	check(strips.size() == 1, "성문 돌파 + 남김: 달린 길에 띠 장판 하나(%d)" % strips.size())
+
+
+## 연쇄는 한 번 칠 때 먼저 맞은 적 몇(이음 값 = 룬 단)에서만 시작한다. 다음에 칠 때는 다시 시작한다.
+func test_link_starts() -> void:
+	for most: int in [1, 2, 3]:
+		var w := _world()
+		var p := w.player.pos
+		var foes: Array[Enemy] = []
+		for i in 8:
+			foes.append(_dummy(w, p + Vector2(20.0, 0.0) + Vector2.from_angle(TAU * i / 8.0) * 3.0))
+		w.step(_cmd(p))
+		w.player.skills[&"skill_w"] = {"mech": {"link": float(most)}}
+		w.events.drain()
+		for e in foes:
+			w.skill_rider(e, &"skill_w", 100.0)
+		var links := _of(w.events.drain(), &"skill_link").filter(func(e: Dictionary) -> bool: return e["how"] == "link")
+		check(links.size() == 2 * most, "%d단: 먼저 맞은 %d마리에게서만(줄 %d)" % [most, most, links.size()])
+		_run(w, _cmd(p), 0.3)
+		w.events.drain()
+		w.skill_rider(foes[0], &"skill_w", 100.0)
+		links = _of(w.events.drain(), &"skill_link").filter(func(e: Dictionary) -> bool: return e["how"] == "link")
+		check(links.size() == 2, "다음에 칠 때 다시 시작")
+
+
+## 폭발 룬을 걸어도 꿰뚫는 탄이 첫 적에서 사라지지 않는다: 터짐은 처음 맞힌 자리에서 한 번, 뒤의 적도 모두 맞는다.
+func test_pop_keeps_pierce() -> void:
+	var w := _world("hunter")
+	var p := w.player.pos
+	var foes: Array[Enemy] = []
+	for i in 5:
+		foes.append(_dummy(w, p + Vector2(4.0 + 2.5 * i, 0.0)))
+	_equip(w, "dolgae", [_stone("pop", 0.3)])
+	var evs := _run(w, _cmd(p + Vector2(16.0, 0.0), &"skill_w"), 2.5)
+	var hurt := foes.filter(func(e: Enemy) -> bool: return e.hp < e.hp_max)
+	check(hurt.size() == 5, "꿰뚫는 화살 + 터짐: 다섯 모두 맞음(%d)" % hurt.size())
+	check(_of(evs, &"proj_burst").size() == 1, "터짐은 한 번(%d)" % _of(evs, &"proj_burst").size())
