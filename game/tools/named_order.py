@@ -49,12 +49,13 @@ ORDER = {
     "lv_berhan": (["bh_drill", "bh_step bh_scabbard", "bh_volley", "bh_scabbard bh_drill", "bh_horn"], ["bh_scabbard", "bh_step bh_drill", "bh_volley", "bh_drill bh_horn", "bh_ranks"], "bh_ranks"),
     "lv_sien": (["sn_needle", "sn_glass sn_needle", "sn_cans sn_needle", "sn_drain"], ["sn_glass sn_cans", "sn_needle", "sn_cans sn_glass", "sn_drain"], "sn_drain"),
     # 공방과 새 땅
-    "vt_seven": (["seven_line", "seven_sweep", "seven_stamp", "seven_rule"], ["seven_stamp", "seven_line seven_sweep", "seven_stamp seven_sweep", "seven_rule"], "seven_rule"),
+    "vt_seven": (["seven_line", "seven_sweep", "seven_stamp", "seven_rule"], ["seven_stamp", "seven_line seven_sweep", "seven_rule", "seven_stamp seven_sweep", "seven_ticket"], "seven_ticket"),
     "glim_pack": (["pack_throw", "pack_lamp", "pack_stagger"], ["pack_lamp", "pack_throw", "pack_stagger pack_lamp"], "pack_stagger"),
     "glow_puff": (["glow_swell", "glow_drift", "glow_blink"], ["glow_drift", "glow_swell", "glow_blink glow_drift"], "glow_blink"),
     "cog_grease": (["grease_arc", "grease_slip grease_arc", "grease_spark"], ["grease_spark grease_slip", "grease_arc", "grease_spark"], "grease_spark"),
     "cis_frost": (["frost_hop", "frost_beam", "frost_ring"], ["frost_beam", "frost_hop", "frost_ring frost_beam"], "frost_ring"),
     # 대장
+    "madin": (["madin_skin", "madin_log", "madin_rake madin_ash"], ["madin_skin", "madin_log", "madin_ash madin_rake", "madin_skin", "madin_log", "madin_burst"], "madin_burst"),
     "even": (["even_back even_lull", "even_herd even_lull", "even_lull", "even_call"], ["even_lull even_herd", "even_back even_herd", "even_herd even_lull", "even_call even_lull"], "even_call"),
     "gard": (["gard_whip", "gard_tag", "gard_snare gard_whip", "gard_price gard_tag", "gard_fence"], ["gard_whip gard_tag", "gard_fence", "gard_price gard_snare", "gard_tag gard_whip", "gard_ledger"], "gard_ledger"),
     "madin": (["madin_rake", "madin_skin madin_ash", "madin_ash", "madin_log madin_rake"], ["madin_ash", "madin_log madin_skin", "madin_rake", "madin_skin madin_log", "madin_burst"], "madin_burst"),
@@ -63,16 +64,23 @@ ORDER = {
 
 # 그 싸움에만 있는 규칙(src/sim/foe_rules.gd). 기획서 18 7.1 · 8.1
 RULES = {
+    # 싸움이 시작될 때 번호 하나를 받는다. 번호를 부르면 번호판 셋이 올라오고, 제 번호를 밟고 있으면 내리찍기가 비켜 간다
+    "vt_seven": {"ticket": {"move": "seven_ticket", "r": 4.6, "near": 1.55, "deg": [-75, 0, 75], "words": ["하나", "둘", "셋"],
+                            "give": "대기 번호 %s. 부를 때까지 물러나 주십시오.", "call": "%s 번. 번호판 위로 나와 주십시오."}},
     # 문서함에 손이 닿을 만큼 다가가면 달려와 감싼다. 막는 앞이 함을 보고 굳으니 돌아가 등을 친다. 절반 아래에서는 함이 넘어져 끝난다
     "bw_deed": {"case": {"at": [2.6, -4.0], "near": 2.0, "stand": 1.45, "go": 4.0, "move": "deed_hug", "first": 5.0, "again": 12.0, "max": 4,
                          "say": ["그 함에서 손 떼라!", "아직 한 사람이 빠졌다. 건드리지 마라!", "순서가 섞인다! 물러서!", "내가 찾는다. 내가 찾을 거다!"]}},
-    # 열린 문 넷. 문턱을 밟으면 그가 걸어가 빗장을 지르고, 그동안 등이 빈다. 둘째 단계에는 열린 문마다 빗장이 뻗어 나온다
-    "oslan": {"doors": {"deg": [20, 110, 200, 290], "r": 7.5, "half": 1.4, "near": 1.4, "stand": 1.3, "go": 6.0, "shut": 2.6, "first": 4.0, "again": 9.0, "from": "oslan_gates", "reach": 13.0,
+    # 열린 문 넷(보는 쪽 45도에는 두지 않는다: 문이 싸움을 가렸다). 문턱을 밟으면 그가 걸어가 빗장을 지르고, 그동안 등이 빈다. 둘째 단계에는 열린 문마다 빗장이 뻗어 나온다
+    "oslan": {"doors": {"deg": [140, 195, 255, 310], "r": 7.5, "half": 1.4, "near": 1.4, "stand": 1.3, "go": 6.0, "shut": 2.6, "first": 4.0, "again": 9.0, "from": "oslan_gates", "reach": 13.0,
                         "say": ["그 문에서 떨어져라!", "또 열어 두었느냐!", "닫아라… 내가 닫으마.", "마지막 문이다. 이제 아무도 못 나간다."]}},
     # 맞을 때마다 빚이 한 줄. 다섯 줄이면 장부 덮기가 먼저 온다. 한 바퀴를 안 맞고 넘기거나 장부를 덮을 때 치면 줄이 준다
     "gard": {"debt": {"move": "gard_ledger", "full": 5, "off": 2, "max": 3, "again": 15.0, "tear": 4, "slow": 0.2}},
     # 피리를 세 번 불면 숨이 차 멈춘다
     "even": {"wait": {"every": 3, "t": 1.75, "cue": "breath", "only": ["even_herd", "even_lull", "even_call"], "say": ["숨이… 잠깐.", "헉… 물러서 있어라, 너희."]}},
+    # 귀를 댄 동안 멈춰 서면 못 듣는다. 네 번 가운데 세 번 못 들으면 두드리는 소리 쪽에 엎드려 등이 빈다
+    "mn_tol": {"ear": {"move": "tol_hear", "need": 3, "t": 2.8, "say": ["쉿. 발소리 내지 마. 저 안에서 두드려.", "조용히! 방금 또 두드렸어."], "found": "들었지? 여기야. 여기 있어."}},
+    # 제가 적신 땅에서는 제 장작이 꺼진다. 물자루가 터진 자리를 사이에 두고 서면 김을 뒤집어쓰고 비틀거린다
+    "madin": {"wet": {"from": "madin_skin", "on": "madin_log", "life": 9.0, "near": 1.7, "t": 2.4, "say": ["제길, 내가 부은 물에…!", "콜록, 눈이…!", "또 꺼졌어? 또?"]}},
     # 기술 여섯이면 태엽이 다 풀려 굳고, 제 손으로 다시 감는다
     "bw_wind": {"wait": {"every": 6, "t": 2.8, "cue": "wound", "say": ["태엽이… 풀렸…", "한 바퀴… 더…"]}},
 }
@@ -84,6 +92,25 @@ LURED = {
                              "anim": [[0, "nf_hug", 1.0, 0]], "anim_claw": [[0, "nf_hug", 1.0, 0]]}),
 }
 
+# 차례표에 새로 드는 기술(둘째 단계에서만)
+ADDED = {
+    "seven_ticket": ("vt_seven", {"name": "번호 부르기", "time": 3.8, "range": [0, 99], "weight": 2, "cd": 13, "turn": 1.5, "phase": 2,
+                                  "strikes": [{"t": 2.6, "lead": 1.25, "shape": "circle", "r": 9.0, "dmg": 1.3, "fx": "slam", "safe": True}],
+                                  "anim": [[0, "ns_call", 1.0, 0]], "anim_claw": [[0, "ns_call", 1.0, 0]]}),
+}
+
+
+# 때린 땅이 무엇으로 변하나(화면만, g1.3.786 TelegraphFx.MATTER·SplatFx.KINDS): 그 사람이 지닌 것. 없으면 갈라지는 흙
+GROUND = {
+    "comb": ["hold_queen"],
+    "wax": ["wax_priest", "abbey_hagen", "abbey_yurie"],
+    "ink": ["xbow_ned", "tower_ion", "bw_deed", "bw_order", "hold_number", "abbey_mion", "chain_tally", "survey_chief", "debt_hard"],
+    "mill": ["abbey_dor"],
+    "ash": ["abbey_morte", "abbey_ember", "ash_har", "abbey_26", "beast_cinder", "oslan", "orban", "beast_stag"],
+    "slab": ["abbey_moog", "abbey_ben", "bw_gnaw", "bw_hana", "mn_tol", "wall_palm", "hold_prop", "hama_halb", "last_miner", "post_order", "vt_seven", "cog_half", "glim_row", "fort_roen", "twice_dead"],
+    "net": ["net_ferry", "cis_angler", "chain_gas"],
+}
+
 
 def bar(slots: list[str]) -> list:
     return [[[m, 1] for m in s.split()] for s in slots]
@@ -92,10 +119,14 @@ def bar(slots: list[str]) -> list:
 def main() -> None:
     bal = json.loads(BAL.read_text())
     foes = bal["named"]["foes"]
-    for m, (who, d) in LURED.items():
+    for m, (who, d) in (LURED | ADDED).items():
         bal["named"]["moves"][m] = d
         if m not in foes[who]["moves"]:
             foes[who]["moves"].append(m)
+    hear = bal["named"]["moves"]["tol_hear"]   # 듣는 틈을 벌린다: 멈춰 설 겨를이 있어야 규칙이 된다
+    hear["time"] = 4.7
+    for i, st in enumerate(hear["strikes"]):
+        st |= {"t": round(2.0 + 0.6 * i, 2), "ear": 0.25}
     for k, (first, second, opener) in ORDER.items():
         f = foes[k]
         f["moves"] = [m for m in f["moves"] if m != "roar"]   # 단계는 이제 여는 기술이 알린다
@@ -104,6 +135,9 @@ def main() -> None:
         assert opener in f["moves"] and all(s != opener for s in second[:-1]), (k, opener)
         gap = [1.0, 1.9] if f["tier"] == "minor" else [1.0, 1.8]
         f["seq"] = {"gap": gap, "phases": [{"at": 1.0, "name": "", "bar": bar(first)}, {"at": 0.5, "name": "", "open": opener, "gap": [0.8, 1.4], "bar": bar(second)}]}
+    for matter, who in GROUND.items():
+        for k in who:
+            foes[k]["ground"] = matter
     bal["named"]["rules"].update(RULES)
     BAL.write_text(json.dumps(bal, ensure_ascii=False, indent=2) + "\n")
     print(len(ORDER), "명에게 차례 ·", len(RULES), "명에게 규칙")

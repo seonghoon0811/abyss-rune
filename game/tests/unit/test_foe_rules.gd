@@ -355,6 +355,65 @@ func test_warden_hugs_the_case() -> void:
 	check(w.nav.walkable(box), "넘어진 뒤에는 막지 않는다")
 
 
+## 제7호가 번호를 부르면 받은 번호의 판 위만 비켜 간다. 다른 번호 위에서는 맞는다.
+func test_only_my_number_is_spared() -> void:
+	for mine: bool in [true, false]:
+		var w := _world("test_open")
+		var e := _named(w, "vt_seven", w.player.pos + Vector2(4.0, 0.0))
+		var evs := _run(w, 0.1)
+		eq(_of(evs, &"ticket_given").size(), 1, "번호를 받는다")
+		var n := w.foe_rules.number
+		e.phase = 2
+		e.state = Enemy.State.CHASE
+		e._start_move(e._move_def("seven_ticket"), w)
+		eq(w.foe_rules.plates.size(), 3, "번호판 셋")
+		var at := w.foe_rules.plates[n if mine else (n + 1) % 3]
+		evs = _run(w, 3.4 * e.tempo, func() -> void:
+			w.player.pos = at
+			w.player.iframe_t = 0.0)
+		var hits := _of(evs, &"boss_strike")
+		check(not hits.is_empty(), "내리찍는다")
+		eq(bool(hits[0]["landed"]), not mine, "제 번호 위에서만 안 맞는다")
+
+
+## 톨이 귀를 댄 동안: 뛰어다니면 발밑에 떨어지고, 멈춰 서면 못 듣고 제 등 너머를 무너뜨린 뒤 엎드린다.
+func test_tol_hears_only_footsteps() -> void:
+	for quiet: bool in [true, false]:
+		var w := _world("test_open")
+		var e := _named(w, "mn_tol", w.player.pos + Vector2(5.0, 0.0))
+		_run(w, 0.1)
+		e.state = Enemy.State.CHASE
+		e._start_move(e._move_def("tol_hear"), w)
+		var evs := _run(w, 4.9 * e.tempo, func() -> void: w.player._still_t = 1.0 if quiet else 0.0)
+		eq(_of(evs, &"ear_listen").size(), 1, "한마디")
+		var hits := _of(evs, &"boss_strike")
+		eq(hits.size(), 4, "바위 넷")
+		eq(_of(evs, &"ear_miss").size(), 4 if quiet else 0, "못 들은 수")
+		eq(_of(evs, &"ear_fooled").size(), 1 if quiet else 0, "멈춰 섰을 때만 속는다")
+		eq(e.state == Enemy.State.GROGGY and e.daze_why == "hush", quiet, "엎드린다")
+
+
+## 마딘이 굴린 장작은 제가 적신 땅에서 꺼진다. 마른 땅에서는 끝까지 구른다.
+func test_madin_douses_his_own_log() -> void:
+	for wet: bool in [true, false]:
+		var w := _world("test_open")
+		var from := w.player.pos + Vector2(8.0, 0.0)
+		var e := _named(w, "madin", from)
+		_run(w, 0.1)
+		if wet:
+			w.foe_rules.struck(e, {"move": "madin_skin", "center": e.pos + Vector2(-5.0, 0.6), "r": 1.8}, false)
+		eq(w.foe_rules.wets.size(), 1 if wet else 0, "젖은 자리")
+		e.state = Enemy.State.CHASE
+		e._start_move(e._move_def("madin_log"), w)
+		var evs := _run(w, 2.0 * e.tempo, func() -> void: w.player.iframe_t = 1.0)
+		eq(_of(evs, &"log_doused").size(), 1 if wet else 0, "젖은 땅에서만 꺼진다")
+		eq(e.state == Enemy.State.GROGGY and e.daze_why == "steam", wet, "김을 뒤집어쓴다")
+		var far := 0.0
+		for h: Dictionary in _of(evs, &"boss_strike"):
+			far = maxf(far, ((h["o"] as Dictionary)["center"] as Vector2).distance_to(from))
+		check(far < 5.0 if wet else far > 9.0, "꺼진 자리 너머로는 안 닿는다(%.1f)" % far)
+
+
 ## 기름칠하는 기계는 미끄러지다 벽에 막히면 박힌다. 다른 기술로는 안 박힌다.
 func test_grease_unit_wedges_in_a_wall() -> void:
 	var w := _world()

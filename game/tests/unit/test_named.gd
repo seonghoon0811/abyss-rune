@@ -387,3 +387,49 @@ func test_act_end_bosses_marked() -> void:
 func test_seal_has_level() -> void:
 	var w := World.new(default_data(), 5, "test_open")
 	check(w.map_lv_range("seal_01").x >= 60, "봉인된 하강로 레벨 %d" % w.map_lv_range("seal_01").x)
+
+
+const OWN_FRAME: Array[String] = ["beast_crow", "rust_mother", "glow_puff", "cog_grease", "cog_half", "cis_frost"]   # 사람 뼈대가 아닌 몸: 제 몸 무리의 쓰러짐을 쓴다
+
+
+## 이름 있는 사람은 저마다 제 마지막 몸짓이 있고, 몸이 치워지기 전에 다 보인다(g1.3.784).
+func test_everyone_dies_their_own_way() -> void:
+	var poses: Dictionary = (preload("res://tools/anim/last_clips.gd") as GDScript).get_script_constant_map()["POSES"]
+	var foes: Dictionary = default_data().section("named")["foes"]
+	var seen := {}
+	var used := {}
+	for id: String in foes:
+		var body := str((foes[id] as Dictionary).get("body", (default_data().section("enemies")[(foes[id] as Dictionary)["kind"]] as Dictionary).get("body", "ghoul")))
+		if body == "beast" or CharacterModel.BEAST_VARIANTS.has(body) or id in OWN_FRAME:
+			continue
+		check(poses.has("la_" + id), "%s: 마지막 몸짓이 있다" % id)
+		if not poses.has("la_" + id):
+			continue
+		var keys: Array = (poses["la_" + id] as Dictionary)["keys"]
+		var mark := str(keys)
+		check(not seen.has(mark), "%s: %s와 같은 몸짓이 아니다" % [id, seen.get(mark, "")])
+		seen[mark] = id
+		var last := float((keys[-1] as Dictionary)["t"])
+		# 멍해지는 몸짓도 남의 것이 아니다(g1.3.785)
+		var clips: Dictionary = ((foes[id] as Dictionary)["manner"] as Dictionary)["clips"]
+		for k: String in ["fall", "kneel"]:
+			check(not used.has(clips[k]), "%s: %s 몸짓 %s은 %s의 것" % [id, k, clips[k], used.get(clips[k], "")])
+			used[clips[k]] = id
+		check(last + EnemyView.PETRIFY_TIME + EnemyView.CRUMBLE_TIME <= Enemy.LAST_TIME, "%s: 부서질 때까지 몸이 남는다" % id)
+	check(seen.size() >= 60, "예순 넘게 본다(%d)" % seen.size())
+
+
+## 때린 땅이 무엇으로 변하는지 적힌 이는 그 바닥과 튀는 것이 모두 있다(g1.3.786).
+func test_grounds_are_drawn() -> void:
+	var n := 0
+	for id: String in (default_data().section("named")["foes"] as Dictionary):
+		var g := str((default_data().section("named")["foes"][id] as Dictionary).get("ground", ""))
+		if g == "":
+			continue
+		n += 1
+		check(TelegraphFx.MATTER.has(g) and SplatFx.KINDS.has(g) and SplatFx.DUST.has(g), "%s: %s" % [id, g])
+	check(n >= 35, "%d명" % n)
+	var w := World.new(default_data(), 5, "test_open")
+	var e := w.add_enemy("raider", Vector2(30, 30))
+	e.apply_named("hold_queen", default_data().section("named")["foes"]["hold_queen"], default_data().section("named")["tiers"]["named"])
+	check(e.ground == "comb", "여왕벌은 벌집")

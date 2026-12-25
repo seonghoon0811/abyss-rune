@@ -5265,5 +5265,44 @@
    "dur": 5.13413,
    "url": "https://cdn.freesound.org/previews/365/365527_5407590-hq.ogg"
   }
+ ],
+ "ticket_punch": [
+  {
+   "id": 318687,
+   "user": "ramsamba",
+   "title": "Typewriter Bell.wav",
+   "dur": 0.889615,
+   "url": "https://cdn.freesound.org/previews/318/318687_1147663-hq.ogg"
+  },
+  {
+   "id": 345955,
+   "user": "knufds",
+   "title": "Typewriter bell & carriage reset",
+   "dur": 2.92085,
+   "url": "https://cdn.freesound.org/previews/345/345955_191884-hq.ogg"
+  }
+ ],
+ "ticket_bell": [
+  {
+   "id": 221515,
+   "user": "AlaskaRobotics",
+   "title": "service bell ring",
+   "dur": 8.83315,
+   "url": "https://cdn.freesound.org/previews/221/221515_1282865-hq.ogg"
+  },
+  {
+   "id": 398281,
+   "user": "FlashTrauma",
+   "title": "Reception Bell",
+   "dur": 8.60279,
+   "url": "https://cdn.freesound.org/previews/398/398281_2351866-hq.ogg"
+  },
+  {
+   "id": 149268,
+   "user": "organicmanpl",
+   "title": "ding 3.wav",
+   "dur": 5.34642,
+   "url": "https://cdn.freesound.org/previews/149/149268_1083532-hq.ogg"
+  }
  ]
 }

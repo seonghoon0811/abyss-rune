@@ -1457,7 +1457,7 @@ func _spawn_pack(pi: int, pk: Dictionary) -> void:
 		e.pack = pi
 		e.faction = fac
 		e.dark_bound = map.kind == "field" and str(pk.get("faction", map.faction)) in ["dead", "sunken", "post"] and not bool(pk.get("rush", false))   # 불빛을 보고 몰려온 이야기의 무리는 빛 앞에서 물러서지 않는다
-		if bool(pk.get("rush", false)):   # 덤벼들던 무리가 나온 자리에서 스물몇 걸음 만에 돌아서, 막을 적이 안 오던 것(대성당 본당, g1.3.785)
+		if bool(pk.get("rush", false)):   # 덤벼들던 무리가 나온 자리에서 스물몇 걸음 만에 돌아서, 막을 적이 안 오던 것(대성당 본당, g1.3.791)
 			e.leash = maxf(e.leash, RUSH_LEASH)
 		e.facing = float(m.get("facing", 0.0))
 		e.home_facing = e.facing
@@ -4115,10 +4115,10 @@ func _tick_enemies() -> void:
 	_tick_enemy_pending()
 	_separate_enemies()
 	_give_room(dt)
-	# 죽은 몸은 3초 뒤 치운다
+	# 죽은 몸은 부서지고 나서 치운다
 	for i in range(active.size() - 1, -1, -1):
 		var e := active[i]
-		if e.state == Enemy.State.DEAD and e.respawn < 0.0 and e.dead_t > (Enemy.LOOSE_TIME if e.loose else 3.0):
+		if e.state == Enemy.State.DEAD and e.respawn < 0.0 and e.dead_t > e.body_time():
 			e.alive = false
 			_by_id.erase(e.id)
 			enemies.erase(e)
