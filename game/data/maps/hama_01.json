@@ -39240,6 +39240,114 @@
    ]
   },
   {
+   "m": "traveler_pack",
+   "at": [
+    2493.6,
+    -1.9
+   ],
+   "yaw": 20,
+   "after": "m05e_ask"
+  },
+  {
+   "m": "sacks",
+   "at": [
+    2496.4,
+    -2.2
+   ],
+   "yaw": 70,
+   "after": "m05e_ask&!later:q_m05e"
+  },
+  {
+   "m": "traveler_pack",
+   "at": [
+    2499.9,
+    -1.8
+   ],
+   "yaw": 130,
+   "after": "m05e_ask&!later:q_m05e"
+  },
+  {
+   "m": "lw_a_dishes",
+   "at": [
+    2502.6,
+    -2.0
+   ],
+   "yaw": 40,
+   "after": "m05e_ask"
+  },
+  {
+   "m": "traveler_pack",
+   "at": [
+    2506.4,
+    -2.1
+   ],
+   "yaw": 15,
+   "after": "m05e_ask&!later:q_m05e"
+  },
+  {
+   "m": "hm_packs",
+   "at": [
+    2510.2,
+    -2.6
+   ],
+   "yaw": 95,
+   "after": "m05e_ask&!later:q_m05e"
+  },
+  {
+   "m": "traveler_pack",
+   "at": [
+    2494.8,
+    3.9
+   ],
+   "yaw": 200,
+   "after": "m05e_ask"
+  },
+  {
+   "m": "lw_a_dishes",
+   "at": [
+    2499.0,
+    3.7
+   ],
+   "yaw": 110,
+   "after": "m05e_ask&!later:q_m05e"
+  },
+  {
+   "m": "traveler_pack",
+   "at": [
+    2508.6,
+    3.8
+   ],
+   "yaw": 60,
+   "after": "m05e_ask&!later:q_m05e"
+  },
+  {
+   "m": "sacks",
+   "at": [
+    2513.6,
+    3.9
+   ],
+   "yaw": 160,
+   "after": "m05e_ask"
+  },
+  {
+   "m": "traveler_pack",
+   "at": [
+    2514.4,
+    0.8
+   ],
+   "yaw": 300,
+   "after": "m05e_ask&!later:q_m05e"
+  },
+  {
+   "m": "lw_a_dishes",
+   "at": [
+    2511.3,
+    7.0
+   ],
+   "yaw": 10,
+   "after": "m05e_ask&!later:q_m05e"
+  },
+  {
    "m": "npc",
    "at": [
     2504.2,
@@ -39737,7 +39845,7 @@
   {
    "m": "npc",
    "at": [
-    2730.6,
+    2731.35,
     247.0
    ],
    "body": "npc_m3",

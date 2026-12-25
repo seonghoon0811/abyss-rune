@@ -1980,7 +1980,41 @@ def _bench_axis(b):
     return math.cos(a), -math.sin(a)
 
 
+# 사람이 물건 안에 서 있어도 되는 것: 우리 속, 얼음 벽 속, 거상의 손바닥, 감는 줄틀, 집과 가게 안
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'footprints.json'), encoding='utf-8') as _f:
+    FOOT = json.load(_f)
+STAND_IN = {'cage', 'cs_wall23', 'fy_hand', 'cn_winch', 'smithy', 'camp_lodge', 'merchant_tent', 'ab_desk', 'scaffold', 'cg_tent', 'camp_tent', 'hm_shelter'}
+
+
+def step_out(props):
+    """이야기로 나타나는 사람(after가 있는)이 짐이나 등 기둥 속에 박혀 있으면 가장 가까운 빈자리로 비켜 세운다."""
+    from shapely.geometry import Point
+    import own_room
+    late = [p for p in props if p['m'] == 'npc' and (p.get('after') or (p.get('until') and p.get('wild'))) and p['anim'] not in ('sit_idle', 'sit_talk')]
+    moved = {}   # 같은 자리에 때마다 갈아 세우는 한 사람은 늘 같은 데로
+    for s in late:
+        was = tuple(s['at'])
+        if was in moved:
+            s['at'] = list(moved[was])
+            continue
+        near = [p for p in props if p['m'] != 'npc' and p['m'] not in STAND_IN and not p['m'].startswith('lw_') and math.dist(p['at'], s['at']) < 7]
+        near = [p for p in near if FOOT.get(p['m'], {}).get('s')]
+        feet = [own_room.foot(p['m'], p['at'], p.get('yaw', 0)) for p in near]
+        if not any(f.contains(Point(s['at'])) for f in feet) or max(FOOT[p['m']]['base'] for p in near) > 30:
+            continue
+        others = [p['at'] for p in late if tuple(p['at']) != was and math.dist(p['at'], was) < 4]
+        for k in range(1, 40):
+            r, a = .25 * (1 + k // 8), math.radians(45 * k)
+            q = (round(s['at'][0] + r * math.cos(a), 2), round(s['at'][1] + r * math.sin(a), 2))
+            if all(f.distance(Point(q)) > .3 for f in feet) and all(math.dist(q, o) > .7 for o in others):
+                s['at'], moved[was] = list(q), q
+                break
+
+
 def settle_npcs(props):
+    import late_lines
+    step_out(props)
+    late_lines.give(props)
     benches = [p for p in props if p['m'] in SEATS]
     # 모닥불 곁 의자는 긴 축이 불과 직각이 되게(불을 향해 앉게) — 불 쪽으로 세로로 놓인 의자가 있었다
     fires = [p for p in props if p['m'] == 'fire_pit']

@@ -45,6 +45,10 @@ def square(s):
                 d['set'] = 1
             far = math.hypot(at[0] - aunt[0], at[1] - aunt[1])
             d['walks'] = [dict(on='m05e_up', wait=round(1.0 + far * .42 + (n % 3) * .5, 1), path=[[round(at[0] + 1.5, 1), GATE[1] + 9 + n % 4], [2534.0, GATE[1] + 12 + n % 3], [2556.0, 15.0 + n % 3]], gone=True)]
+    # 끌려올 때 지고 온 짐: 뒤에 벗어 둔 자루와 보따리, 돌려 먹은 그릇(일어나 떠난 뒤에도 무거운 것 몇은 남는다)
+    for i, (m, x, y, yaw) in enumerate((('traveler_pack', -9.4, -3.9, 20), ('sacks', -6.6, -4.2, 70), ('traveler_pack', -3.1, -3.8, 130), ('lw_a_dishes', -.4, -4.0, 40), ('traveler_pack', 3.4, -4.1, 15), ('hm_packs', 7.2, -4.6, 95),
+                                        ('traveler_pack', -8.2, 1.9, 200), ('lw_a_dishes', -4.0, 1.7, 110), ('traveler_pack', 5.6, 1.8, 60), ('sacks', 10.6, 1.9, 160), ('traveler_pack', 11.4, -1.2, 300), ('lw_a_dishes', 8.3, 5.0, 10))):
+        s.put(m, g(x, y), yaw, after=on if i % 3 else 'm05e_ask', force=True)
     d = _person(s, 'npc_f2', 'l_kn_rest', aunt, (aunt[0], aunt[1] + 8), block=False, name='꿇어앉은 여자', tint=AUNT, after=on, talk='kneeler')
     d['set'] = 1
     d['walks'] = [dict(on='m05e_up', path=[[aunt[0] + 1.4, aunt[1] + 1.2]], face=_face((aunt[0] + 1.4, aunt[1] + 1.2), g(-.4, 5.2)), anim='idle'),
@@ -93,6 +97,12 @@ def _beacon(s, n, c, need, **kw):
     s.markers.append(dict(id='m05f_fire%d' % n, type='interact', what='beacon', at=[c[0] - 2.5, c[1] - 5.0], yaw=45, name=('첫 등탑', '둘째 등탑', '기운 등탑')[n - 1] + '의 화로', flag='hama_tower_%d' % n, after=need, block=0, wide=2.6, **kw))
 
 
+def _lived(s, f, rows):
+    """사람이 지낸 흔적을 화로 둘레에 놓는다."""
+    for name, x, y, yaw in rows:
+        s.put(name, f(x, y), yaw, force=True)
+
+
 def tower_1(m):
     """hama_02 첫 등탑: 궁수가 화로 앞을 겨누고 있다. 불이 오르면 건너편 집에서 한 사람이 나온다."""
     s = scenes.Late(m)
@@ -103,6 +113,8 @@ def tower_1(m):
                           mobs=[['crown_shield', ''], ['crown_shield', ''], ['crown_bow', 'elite'], ['crown_bow', ''], ['crown_bow', ''], ['crown_bow', ''], ['crown_bow', '']]))
     for x, y, yaw in ((5.6, 5.0, 45), (-3.4, 8.2, 70)):
         s.put('st_stakes', f(x, y), yaw, .5, 1.0, force=True)
+    # 여기서 먹고 자며 지킨 자리
+    _lived(s, f, (('hm_ration', 9.6, -4.2, 30), ('lv_shields', 7.4, -7.0, 60), ('lw_a_stool', 7.9, -2.4, 10), ('lw_a_dishes', 8.6, -1.2, 80), ('firewood', -8.4, 4.8, 120), ('nm_w_bedding', -6.4, 7.0, 35), ('nm_w_bedding', -9.2, 7.6, 60)))
     _beacon(s, 1, c, 'm05f_t1')
     d = _person(s, 'npc_f3', 'idle', f(23.0, 15.0), f(0, 0), block=False, name='창을 연 여자', tint=WORN[2], after='m05f_t1', talk='window_1')
     end = f(4.4, 1.6)
@@ -116,6 +128,8 @@ def tower_3(m):
     f = lambda x, y: (c[0] + x, c[1] + y)
     for i, (x, y, yaw) in enumerate(((1.4, -3.4, 20), (-.4, -1.0, 80), (-4.4, -1.2, 140))):
         s.markers.append(dict(id='m05f_c%d' % (i + 1), type='interact', what='rubble', at=list(map(float, f(x, y))), yaw=yaw, name='화로를 덮은 층계 돌', flag='m05f_c%d' % (i + 1), text='돌이 갈라져 굴러 내렸다', after='m05f_ask'))
+    # 무너질 때 같이 떨어진 층계 조각과, 돌을 치우다 두고 간 연장
+    _lived(s, f, (('lw_a_bricks', 5.8, -4.6, 40), ('lw_h_steps', 8.4, -1.6, 115), ('lw_a_bricks', -7.0, 3.4, 200), ('lw_h_tiles', -4.8, 6.2, 80), ('lw_t_tools', 2.2, 7.4, 30), ('barrel', 7.6, 4.2, 10)))
     _beacon(s, 3, c, 'm05f_c1&m05f_c2&m05f_c3', vigil='lean_fire')
     d = _person(s, 'npc_child_m', 'idle', f(24.0, 14.0), f(0, 0), block=False, name='문틈으로 내다보던 아이', tint=WORN[4], after='m05f_c1&m05f_c2&m05f_c3', talk='window_3')
     end = f(4.6, .8)
@@ -129,6 +143,8 @@ def tower_2(m):
     f = lambda x, y: (c[0] + x, c[1] + y)
     d = _person(s, 'npc_m3', 'fold_arms', f(3.4, 2.6), f(9, 9), block=False, name='등탑의 등지기', tint=[.58, .52, .46], routine=['look_around'], after='m05f_ask', talk='tower_man')
     d['wild'] = 1
+    # 등지기가 여덟 해를 지낸 자리: 잠자리와 솥, 마른 기름통
+    _lived(s, f, (('nm_w_bedding', 8.6, -3.8, 50), ('nm_pot', 6.6, -2.0, 0), ('lw_a_stool', 7.6, -.2, 200), ('lw_a_dishes', 6.0, -4.0, 20), ('firewood', 9.8, -.6, 130), ('oa_measurejar', 5.2, -6.6, 30), ('barrel', 7.2, -6.8, 0), ('barrel', 8.4, -7.4, 70)))
     s.find('m05f_oil', 'cache', (4754.6, 1905.0), '숨겨 둔 기름통', text='거적을 걷자 밀랍으로 봉한 기름통이 나왔다', yaw=20, look='traveler_pack', flag='m05f_oil', after='m05f_man')
     s.markers.append(dict(id='m05f_t2', type='reward', reward='levy', at=list(map(float, f(9.0, 9.0))), name='등탑으로 몰려온 병사', faction='crown', need='m05f_oil&!m05f_t2', flag='m05f_t2',
                           stand=dict(cols=5, gap=2.2, face=-135),

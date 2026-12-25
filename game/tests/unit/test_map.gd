@@ -30,7 +30,7 @@ func test_maps_load_clean() -> void:
 				check(d.map(str(mk["to"])) != null, "%s 입구 %s → 지도 %s 있음" % [sheet, mk["id"], mk["to"]])
 			continue
 		exits.append_array(d.map(sheet).markers_of("exit"))
-	eq(exits.size(), 6, "큰 들판 아홉 장 → 수도원(g1.3.178) + 외성 보루(g1.3.336) + 지하 입구 4개(던전 묘소 + 지하 필드로 셋 — 꺼진 구멍·광산 갱구·발굴 갱, g1.3.163 6단계 v2 4-0)")
+	eq(exits.size(), 7, "큰 들판 아홉 장 → 잔광 도시로 내려가는 마른 우물 + 수도원(g1.3.178) + 외성 보루(g1.3.336) + 지하 입구 4개(던전 묘소 + 지하 필드로 셋 — 꺼진 구멍·광산 갱구·발굴 갱, g1.3.163 6단계 v2 4-0)")
 	var sinks := 0
 	for mk in exits:
 		if str(mk["to"]) == "under_01":
@@ -341,6 +341,8 @@ func test_camp_people_have_lines() -> void:
 	var talking := 0
 	for pr: Dictionary in f.props:
 		if str(pr.get("m", "")) != "npc":
+			continue
+		if str(pr.get("anim", "")).begins_with("death"):   # 숨진 사람은 말이 없다
 			continue
 		people += 1
 		var lines: Array = pr.get("lines", [])

@@ -3247,6 +3247,211 @@
      "gone": true
     }
    ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    215.6,
+    -160.2
+   ],
+   "body": "npc_m",
+   "anim": "l_kn_rest",
+   "face": -126.9,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.5,
+    0.47,
+    0.43
+   ],
+   "name": "꿇어앉은 신도",
+   "after": "m10b_ask&!m10b_chart",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    217.4,
+    -161.6
+   ],
+   "body": "npc_f",
+   "anim": "l_sg_gloom",
+   "face": -126.9,
+   "h": 1.8,
+   "phase": 0.41,
+   "tint": [
+    0.46,
+    0.47,
+    0.49
+   ],
+   "name": "꿇어앉은 신도",
+   "after": "m10b_ask&!m10b_chart",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    220.6,
+    -160.0
+   ],
+   "body": "npc_f4",
+   "anim": "l_kn_rest",
+   "face": -126.9,
+   "h": 1.8,
+   "phase": 0.82,
+   "tint": [
+    0.55,
+    0.49,
+    0.42
+   ],
+   "name": "꿇어앉은 신도",
+   "after": "m10b_ask&!m10b_chart",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    223.4,
+    -158.8
+   ],
+   "body": "npc_hood",
+   "anim": "l_sg_cold",
+   "face": -126.9,
+   "h": 1.8,
+   "phase": 1.23,
+   "tint": [
+    0.44,
+    0.43,
+    0.42
+   ],
+   "name": "꿇어앉은 신도",
+   "after": "m10b_ask&!m10b_chart",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    216.4,
+    -157.0
+   ],
+   "body": "npc_m4",
+   "anim": "l_kn_rest",
+   "face": -126.9,
+   "h": 1.8,
+   "phase": 1.64,
+   "tint": [
+    0.52,
+    0.5,
+    0.46
+   ],
+   "name": "꿇어앉은 신도",
+   "after": "m10b_ask&!m10b_chart",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    219.6,
+    -155.8
+   ],
+   "body": "npc_m3",
+   "anim": "l_sg_gloom",
+   "face": -126.9,
+   "h": 1.8,
+   "phase": 2.05,
+   "tint": [
+    0.48,
+    0.44,
+    0.4
+   ],
+   "name": "꿇어앉은 신도",
+   "after": "m10b_ask&!m10b_chart",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    212.8,
+    -156.4
+   ],
+   "body": "npc_f3",
+   "anim": "l_kn_rest",
+   "face": -126.9,
+   "h": 1.8,
+   "phase": 2.46,
+   "tint": [
+    0.5,
+    0.47,
+    0.43
+   ],
+   "name": "꿇어앉은 신도",
+   "after": "m10b_ask&!m10b_chart",
+   "wild": 1
+  },
+  {
+   "m": "npc",
+   "at": [
+    226.0,
+    -156.2
+   ],
+   "body": "npc_f3",
+   "anim": "l_sg_cold",
+   "face": -126.9,
+   "h": 1.8,
+   "phase": 2.87,
+   "tint": [
+    0.46,
+    0.47,
+    0.49
+   ],
+   "name": "꿇어앉은 신도",
+   "after": "m10b_ask&!m10b_chart",
+   "wild": 1
+  },
+  {
+   "m": "gl_snuffed",
+   "at": [
+    211.6,
+    -160.6
+   ],
+   "yaw": 60,
+   "after": "m10b_ask"
+  },
+  {
+   "m": "kp_pallet",
+   "at": [
+    226.6,
+    -151.6
+   ],
+   "yaw": 45,
+   "after": "m10b_ask"
+  },
+  {
+   "m": "sacks",
+   "at": [
+    220.8,
+    -145.6
+   ],
+   "yaw": 15,
+   "after": "m10b_ask"
+  },
+  {
+   "m": "lantern",
+   "at": [
+    223.6,
+    -147.2
+   ],
+   "yaw": 0,
+   "after": "m10b_ask"
+  },
+  {
+   "m": "lantern",
+   "at": [
+    218.0,
+    -153.6
+   ],
+   "yaw": 40,
+   "after": "m10b_ask"
   }
  ],
  "doors": [],

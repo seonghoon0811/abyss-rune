@@ -3812,6 +3812,7 @@ const NEAR := 11.0   ## 이 안에 있는 사람끼리는 얼굴·머리 모양�
 
 func _npc(pr: Dictionary) -> void:
 	var cm := dress(pr, self)
+	cm.position.y += float(pr.get("y", 0.0))   # 땅이 아니라 물건 위에 있는 사람(거상의 손 위)
 	var anim_name := str(pr.get("anim", "idle"))
 	if anim_name.begins_with("death"):   # 숨진 사람(광산의 셋): 쓰러진 끝 자세로 머물고, 둘레 사람의 반응·혼잣말에 끼지 않는다
 		cm.play(anim_name, 0.0, 30.0)
@@ -4553,8 +4554,8 @@ const WALL_FADE_RADIUS := 6.0   ## 집 안이면 카메라 쪽 벽을 넓게(점
 var _houses: Array[Dictionary] = []
 
 
-## 뜰 한가운데 큰 탑(g1.3.200): 뒤로 돌아가면 싸움터 전체가 탑에 가렸다 — 이 모델만 플레이어 둘레를 넓게(m) 뚫는다.
-const WIDE_FADE := {"ab_lamptower": 9.0, "hd_beacon": 9.0}
+## 뜰 한가운데 큰 탑(g1.3.200): 뒤로 돌아가면 싸움터 전체가 탑에 가렸다 — 이 모델만 플레이어 둘레를 넓게(m) 뚫는다. 대성당 문틀은 바로 안쪽에 사람들이 모인다.
+const WIDE_FADE := {"ab_lamptower": 9.0, "hd_beacon": 9.0, "ms_fold_gate": 9.0}
 
 
 func _wide_fade(n: Node3D, radius: float) -> void:

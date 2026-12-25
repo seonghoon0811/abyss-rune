@@ -9,6 +9,7 @@ import math
 from pathlib import Path
 
 import scenes
+import water
 from chain_story import WORN, _person
 from hama_favors import _light, _pack
 from hama_story import _face
@@ -38,6 +39,9 @@ def alley(m):
     """glim_01 꺼진 골목: 거리 등 하나를 켜면 어둠에 있던 것들이 불빛으로 몰려온다."""
     s = scenes.Late(m)
     at = (428.0, 436.0)
+    # 승강로에서 내려 처음 보는 자리: 위에서 떨어져 옆으로 누워 박힌 집 둘과 꺼진 등, 굴러 나온 세간(첫 장면이 이 집을 보고 말한다)
+    for mod, x, y, yaw in (('gl_fallen', 180.5, 194.0, 45), ('gl_fallen', 160.0, 212.5, 75), ('gl_low', 185.5, 199.5, 20), ('gl_streetlamp', 176.5, 188.5, 0), ('gl_streetlamp', 163.0, 206.0, 0), ('lw_g_beams', 177.4, 198.6, 30), ('lw_g_planks', 164.5, 214.6, 60), ('traveler_pack', 178.6, 201.4, 70)):
+        s.put(mod, (x, y), yaw)
     s.put('gl_streetlamp', at, 0, .5, 3.0, until='m08_lamp')
     s.put('gl_streetlamp', at, 0, .5, 3.0, after='m08_lamp', glow=[6.2, 6.0, 26.0, 'ember'])
     s.put('traveler_pack', (424.6, 441.0), 40); s.put('firewood', (433.0, 434.4), 70, .8, .8)
@@ -68,6 +72,12 @@ def folk(s):
         ((953.6, 330.2), (946, 326), 'npc_m3', 'tired', '짐 나르는 사람'), ((925.2, 296.0), (922, 292), 'npc_f', 'idle', '잔광 도시 사람'), ((958.4, 324.4), (962, 318), 'npc_m4', 'l_sg_idle', '잔광 도시 사람')]
     for at, to, body, anim, name in rows:
         one(body, anim, at, to, name, i); i += 1
+    # 큰 등불 앞은 싸움 자리라 물건을 못 놓는다. 대신 사람이 있다: 버섯국을 타려고 단지 앞에 선 줄, 서서 이야기하는 둘과 셋
+    for k in range(9):
+        at = (round(968.0 + k * 1.22, 1), round(294.4 + k * .62 + (.35 if k % 3 == 1 else 0), 1))
+        one(('npc_f', 'npc_m3', 'npc_elder', 'npc_f3', 'npc_child_f', 'npc_m', 'npc_hood', 'npc_f4', 'npc_m4')[k], ('idle', 'fold_arms', 'tired', 'idle', 'look_around', 'idle', 'tired', 'fold_arms', 'look_around')[k], at, (965.6, 292.0) if k == 0 else (at[0] - 1.2, at[1] - .6), '국을 기다리는 사람', i); i += 1
+    for at, to, body, anim in (((973.0, 309.6), (971.6, 311.0), 'npc_m4', 'talk'), ((971.4, 311.2), (973.0, 309.8), 'npc_f2', 'fold_arms'), ((950.6, 309.0), (952.0, 310.4), 'npc_f', 'talk'), ((952.6, 310.2), (951.0, 309.6), 'npc_m', 'idle'), ((951.0, 311.2), (951.6, 309.6), 'npc_f4', 'look_around')):
+        one(body, anim, at, to, '잔광 도시 사람', i); i += 1
     for at, to in (((919.6, 306.6), (908, 314)), ((925.4, 325.6), (914, 332)), ((1003.0, 296.0), (1014, 296)), ((958.0, 344.0), (956, 356))):
         one('npc_m2' if i % 2 else 'npc_m3', 'idle', at, to, '도시 파수', i, hold='spear', routine=['look_around']); i += 1
 
@@ -93,9 +103,7 @@ def town(m):
     s.put('ember_slab', (952.6, 295.8), 0, until='m10a_dim', glow=[8.0, 7.0, 46.0, 'ember'])
     s.put('ember_slab', (952.6, 295.8), 0, after='m10a_ask', glow=[8.0, 7.0, 46.0, 'ember'])
     s.put('ember_slab', (952.6, 295.8), 0, after='m10c_big&!q_m10c', glow=[9.0, 6.0, 60.0, 'ember'])
-    # 큰 등불 둘레: 닳은 돌바닥, 불빛에 기대어 키우는 버섯 상자, 물 단지와 앉는 자리
-    for x, y, yaw in ((957, 297, 10), (961, 301, 70), (954, 301, 130), (962, 295, 200), (949, 299, 40), (958, 288, 95), (966, 305, 25), (966, 299, 160), (956, 306, 80), (944, 292, 15), (951, 281, 120), (970, 310, 60)):
-        s.put('flagstones', (x, y), yaw, force=True)
+    # 큰 등불 둘레: 불빛에 기대어 키우는 버섯 상자, 물 단지와 앉는 자리
     for x, y, yaw in ((942.6, 297.0, 60), (940.8, 292.4, 85), (957.6, 283.2, 150), (962.2, 286.4, 135)):
         s.put('gl_mushbed', (x, y), yaw, 1.0, .8, force=True)
     for m_, x, y, yaw, r in (('kp_pots', 965.6, 292.0, 20, .7), ('log_bench', 947.0, 303.4, 25, .6), ('log_bench', 951.4, 305.6, 10, .6), ('log_bench', 966.6, 296.2, 110, .6), ('st_longtable', 971.6, 299.0, 95, 1.1), ('sacks', 973.4, 303.4, 30, .6), ('barrel', 943.0, 304.6, 0, .45), ('crate', 941.8, 306.2, 35, .5), ('st_wares', 953.0, 311.0, 10, .8), ('gl_shoes', 958.4, 309.4, 45, None)):
@@ -107,6 +115,9 @@ def town(m):
     # 교단을 따라간 사람들의 아이 셋, 그리고 돌아온 부모
     for i, (x, y, anim) in enumerate(((962.4, 303.6, 'l_sg_idle'), (964.4, 301.8, 'l_sg_gloom'), (961.0, 305.6, 'l_sg_cold'))):
         d = _person(s, ('npc_child_f', 'npc_child_m', 'npc_child_f')[i], anim, (x, y), (959.4, 299.6), block=False, name='남겨진 아이', tint=WORN[i], phase=i * .5, after='m10a_tell&!m10c_ask'); d['wild'] = 1
+    # 밤새 여기서 기다린 자리: 집에서 들고 나온 이불과 짐
+    for mod, x, y, yaw in (('kp_pallet', 964.6, 305.2, 45), ('traveler_pack', 961.4, 307.4, 40), ('sacks', 966.6, 305.4, 100)):
+        s.put(mod, (x, y), yaw, after='m10a_tell&!m10c_ask')
         d = _person(s, ('npc_f3', 'npc_m4', 'npc_f')[i], 'idle', (x + 1.3, y + 1.2), (x, y), block=False, name='돌아온 부모', tint=WORN[i + 2], phase=i * .4, after='m10b_chart&!m10c_ask'); d['wild'] = 1
     # 묶여 온 사제장
     d = _person(s, 'npc_m4', 'l_sg_rest', (956.0, 303.2), (959.4, 299.6), block=False, name='사제장', tint=PRIEST, after='m10b_chart&!m10c_l1', talk='priest_town'); d['wild'] = 1
@@ -139,7 +150,7 @@ def town(m):
     d = _person(s, 'npc_f3', 'look_around', (946.2, 304.4), (944, 301.6), block=False, name='파란 문 집 여자', tint=WORN[1], after='s14_wall', talk='bluedoor'); d['wild'] = 1
     # 관을 두드리는 아이
     s.put('kp_pipes', (992.6, 279.8), 45, after='later:q_m10c')
-    d = _person(s, 'npc_child_m', 'l_sg_idle', (993.4, 282.4), (992.6, 279.8), block=False, name='관을 두드리는 아이', tint=WORN[3], after='later:q_m10c', talk='pipekid'); d['wild'] = 1
+    d = _person(s, 'npc_child_m', 'crouch', (993.2, 281.9), (992.6, 279.8), block=False, name='관을 두드리는 아이', tint=WORN[3], after='later:q_m10c', talk='pipekid'); d['wild'] = 1
     d = _person(s, 'npc_m2', 'idle', (989.2, 284.8), (993.4, 282.4), block=False, name='젊은 파수', hold='spear', tint=GUARD, after='later:q_m10c', talk='patrol_low'); d['wild'] = 1
     d = _person(s, 'npc_coat_m', 'idle', (990.8, 286.4), (993.4, 282.4), block=False, name='헤온', tint=HEON, after='s24_bag&!q_s24', talk='heon_low'); d['wild'] = 1
 
@@ -217,6 +228,11 @@ def shrine_up(m):
         s.find('m10b_c%d' % n, 'remains', (at[0] + 1.3, at[1] + 1.1), '우리의 빗장', text='빗장을 뽑았다. 안에 있던 사람이 문을 붙잡고 천천히 나온다', look='none', verb='빗장 뽑기', flag='m10b_c%d' % n, after=g, block=0, wide=.6)
     d = _person(s, 'npc_f3', 'l_sg_gloom', (222.0, -148.4), (218, -140), block=False, name='어둠 속의 신도', tint=WORN[4], after='m10b_c1&m10b_c2&m10b_c3&!m10b_chart', talk='believer'); d['wild'] = 1
     d['walks'] = [dict(on='m10b_bel', wait=.5, path=[[214.0, -151.0], [200.0, -154.0]], gone=True)]
+    # 같이 넘어온 사람들: 불을 끈 채 층계 쪽을 보고 꿇어앉아 있다. 말을 걸어도 돌아보지 않는다
+    for k, (x, y) in enumerate(((214.6, -160.2), (217.4, -161.6), (220.6, -160.0), (223.4, -158.8), (216.4, -157.0), (219.6, -155.8), (212.8, -156.4), (226.0, -156.2))):
+        d = _person(s, BODY[(k * 3) % 10], ('l_kn_rest', 'l_sg_gloom', 'l_kn_rest', 'l_sg_cold')[k % 4], (x, y), (x - 6, y - 8), block=False, name='꿇어앉은 신도', tint=WORN[k % 6], phase=round(k * .41 % 3, 2), after='m10b_ask&!m10b_chart'); d['wild'] = 1
+    for mod, x, y, yaw in (('gl_snuffed', 211.6, -160.6, 60), ('kp_pallet', 226.6, -151.6, 45), ('sacks', 220.8, -145.6, 15), ('lantern', 223.6, -147.2, 0), ('lantern', 218.0, -153.6, 40)):
+        s.put(mod, (x, y), yaw, after='m10b_ask')
 
 
 def shrine_low(m):
@@ -228,11 +244,15 @@ def shrine_low(m):
         _pack(s, 'm10b_h%d' % n, post, '등을 가둔 자들', 'abbey', 'm10b_bel', [['husk_priest', 'elite'], ['lamp_husk', 'elite'], ['lamp_husk', ''], ['lamp_husk', ''], ['lamp_husk', ''], ['lunger', ''], ['lunger', ''], ['husk_priest', '']])
         s.markers.append(dict(id='m10b_w%d' % n, type='interact', what='beacon', at=[at[0] + 1.2, at[1] + 1.2], yaw=45, name=name, flag='m10b_w%d' % n, after='m10b_h%d' % n, block=0, wide=.8))
     s.put('kp_pipes', (159.4, -308.6), 45, 1.0, 2.0, force=True)
+    # 새는 관 밑의 젖은 바닥과 수로 기술자의 연장. 싸움 자리라 걸리지 않는 낮은 것만
+    for mod, x, y, yaw in (('kp_shallow', 166.4, -309.4, 45), ('kp_shallow', 157.4, -301.4, 45), ('traveler_pack', 157.2, -304.2, 60), ('lantern', 158.4, -303.0, 0)):
+        s.put(mod, (x, y), yaw)
     d = _person(s, 'npc_m4', 'idle', (161.0, -306.6), (159.4, -308.6), block=False, name='사제장', tint=PRIEST, after='m10b_bel&!m10b_priest', talk='priest_pipe'); d['wild'] = 1
     _named(s, 'm10b_down', (164.8, -303.4), '교단 사제장', 'abbey', 'm10b_priest', _boss('shrine_priest', [['husk_priest', 'elite'], ['husk_priest', 'elite'], ['rift_beast', 'elite'], ['lamp_husk', '']]))
     d = _person(s, 'npc_m4', 'l_kn_rest', (161.0, -306.6), (166, -302), block=False, name='사제장', tint=PRIEST, after='m10b_down&!m10b_chart', talk='priest_down'); d['wild'] = 1
     s.put('kp_chart', (150.6, -323.0), 45, force=True)
     s.find('m10b_chart', 'remains', (152.6, -320.8), '교단의 도관도', text='빛이 아래에서 위로 올라온다. 맨 아래에 해가 그려져 있다. 구석에 작은 글씨. 「짐승이 등불을 먹기만 하고 돌려주지 않는다. 신도들에게 뭐라고 말해야 하나.」', look='none', verb='도관도 읽기', flag='m10b_chart', after='m10b_down', block=0, wide=1.0)
+    water.pools(m)   # 물 모델은 까만 구멍으로 보여서 바닥 물로 바꿔 깐다. 물건 목록을 새로 짜므로 맨 끝에
 
 
 def snuffed(m):

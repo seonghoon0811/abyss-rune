@@ -73,7 +73,7 @@ const NAMED := {
 	"구호소의 테오": {"who": "m_abe"},
 	"젊은 어머니": {"who": "f_joy"},
 	"미라": {"who": "f_mira"},
-	"어린 병사": {"who": "m_ace"},
+	"어린 병사": {"who": "m_ray"},
 	"꿇어앉은 여자": {"who": "f_eve"},
 	"꿇어앉아 있던 여자": {"who": "f_eve"},
 	"소라": {"who": "f_lou"},

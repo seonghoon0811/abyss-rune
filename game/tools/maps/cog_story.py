@@ -71,8 +71,9 @@ def gate(m):
     _pack(s, 'm11_g2', (1746.0, 470.0), '거푸집을 도는 기계', 'vault', 'm11_first', [list(x) for x in MACHINE])
     s.markers.append(dict(id='m11_hand', type='interact', what='bell', at=[1530.4, 168.6], yaw=45, name='거상의 손을 펴는 손잡이', flag='m11_hand', after='m11_molds', block=0, wide=1.0, verb='손잡이 당기기', look='none', vigil='cog_hand', sound='world/rune_window'))
     s.put('kp_lever', (1531.6, 167.6), 45, force=True)
-    s.put('wd_tablet', (1528.0, 166.4), 30, force=True, after='m11_hand&!m11_last')
-    s.find('m11_last', 'remains', (1528.6, 167.2), '손안에 있던 주조 명부 끝 장', text='「여덟 줄 완성. 쓰는 곳, 하늘. 아홉째 줄은 숨 쉬는 것으로 엮으면 버틴다는 의견. 예: 사람 천이백 명. 버릴 것. 의견 올린 자, 막내 기술자 키난.」', look='none', verb='끝 장 꺼내기', flag='m11_last', after='m11_hand', block=0, wide=1.0)
+    s.put('fy_hand', (1525.6, 171.4), 45, 2.0, 3.0, force=True)   # 등을 보인 거상(cg_back)의 손. 명부 끝 장을 쥐고 있다
+    s.put('wd_tablet', (1527.3, 173.0), 30, force=True, after='m11_hand&!m11_last')
+    s.find('m11_last', 'remains', (1527.8, 173.6), '손안에 있던 주조 명부 끝 장', text='「여덟 줄 완성. 쓰는 곳, 하늘. 아홉째 줄은 숨 쉬는 것으로 엮으면 버틴다는 의견. 예: 사람 천이백 명. 버릴 것. 의견 올린 자, 막내 기술자 키난.」', look='none', verb='끝 장 꺼내기', flag='m11_last', after='m11_hand', block=0, wide=1.0)
     # 만들다 만 거상: 명령판 셋
     c = (1556.0, 214.0)
     s.put('fy_hand', c, 45, 2.0, 3.0, force=True)
@@ -81,7 +82,7 @@ def gate(m):
         at = (c[0] + x, c[1] + y)
         s.put('fy_board', at, 45, .6, 1.4, force=True)
         s.markers.append(dict(id='s16_p%d' % n, type='interact', what='bell', at=[at[0] + 1.2, at[1] + 1.2], yaw=45, name='%s 명령판' % ('첫째', '둘째', '셋째')[n - 1], flag='s16_p%d' % n, after='s16_plate', block=0, wide=.9, verb='명령 새기기', look='none', vigil='carve_%d' % n, sound='world/rune_window'))
-    d = _person(s, 'npc_child_m', 'l_sg_cold', (c[0] + .3, c[1] + .3), (c[0] + 5, c[1] + 5), block=False, name='어린 발굴꾼', tint=WORN[2], after='s16_ask&!s16_p3', talk='digger_boy'); _wild(d)
+    d = _person(s, 'npc_child_m', 'l_sg_cold', (c[0] + .3, c[1] + .3), (c[0] + 5, c[1] + 5), block=False, name='어린 발굴꾼', tint=WORN[2], after='s16_ask&!s16_p3', talk='digger_boy'); _wild(d); d['y'] = 2.3   # 쥐려다 멎은 손 위에 올라앉아 있다
     d = _person(s, 'npc_child_m', 'idle', (c[0] + 4.4, c[1] + 4.8), (c[0] + 9, c[1] + 9), block=False, name='어린 발굴꾼', tint=WORN[2], after='s16_p3&!later:q_s16', talk='digger_boy_low'); _wild(d)
 
 
@@ -109,6 +110,7 @@ def foundry(m):
     """foundry_01: 명령판 → 쇳물 길 둘 → 깨어난 거상 → 용광로 잠금쇠."""
     s = scenes.Late(m)
     _pack(s, 'm12a_g1', (76.0, -44.0), '첫 번째 손을 지키는 기계', 'vault', 'm12a_ask', [list(x) for x in MACHINE])
+    s.put('fy_palm', (95.0, -208.0), 45, 2.2, 3.0, force=True)   # 매달린 팔 밑에 세워 둔 손바닥: 난간 구멍을 보고 말한다
     s.find('m12a_board', 'remains', (67.4, -51.4), '거상의 명령판', text='「하나. 사람을 보면 손에 올릴 것.」 둘째 줄부터는 새기다 말았다. 거상은 올린 다음에 무엇을 할지 모른다', look='none', verb='명령판 읽기', flag='m12a_board', after='m12a_g1', block=0, wide=.9)
     s.markers.append(dict(id='m12a_hands', type='spot', at=[99.0, -203.6], name='매달린 손들'))
     for n, (at, name) in enumerate((((160.0, -126.4), '쇳물 길의 손바퀴'), ((92.0, -196.0), '매달린 손 밑의 손바퀴')), 1):
