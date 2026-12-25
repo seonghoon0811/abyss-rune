@@ -142,7 +142,9 @@ class BladeGroove:
             Image.fromarray(a).save(os.path.join(TEX, f"rune_blade_{k}.jpg"), quality=93)
 
     def build(self, b, mat: str, z_at, rows: int = 46) -> None:
-        """z_at(y) = 홈이 없을 때 판의 높이(반두께). 앞뒤 두 면."""
+        """z_at(y) = 홈이 없을 때 판의 높이(반두께). 앞뒤 두 면.
+        판 가장자리는 날의 면 밑으로 조금 들어가고, 뒤에 받침을 댄다: 비스듬히 보면 판과 날 사이 틈으로 뒤 땅이 비쳤다(12-24)."""
+        lap, end = 0.0025, 0.008
         for sz in (1, -1):
             grid = []
             for i in range(rows + 1):
@@ -150,15 +152,22 @@ class BladeGroove:
                 c, w = self.main_x(y)
                 w = max(w, 0.003)
                 cols = [-self.HALF, (-self.HALF + c - w) / 2, c - w, c - 0.5 * w, c + 0.5 * w, c + w, (self.HALF + c + w) / 2, self.HALF]
+                cols[0], cols[-1] = -self.HALF - lap, self.HALF + lap
+                yy = y + (end if i == rows else 0.0)
                 row = []
                 for j, x in enumerate(cols):
                     d = self.depth_at(x, y) if 2 <= j <= 5 and 0 < i < rows else 0.0
                     if i == 0 and j in (3, 4):
                         d = self.DEEP
-                    row.append(b.vert(mat, np.array((x * sz, y, sz * (z_at(y) - d))), np.array((0.0, 0.0, float(sz))),
+                    row.append(b.vert(mat, np.array((x * sz, yy, sz * (z_at(y) - d))), np.array((0.0, 0.0, float(sz))),
                                       ((x + self.HALF) / (2 * self.HALF), (y - self.Y0) / (self.Y1 - self.Y0))))
                 grid.append(row)
             for r0, r1 in zip(grid, grid[1:]):
                 for j in range(len(r0) - 1):
                     b.tri(mat, r0[j], r0[j + 1], r1[j + 1])
                     b.tri(mat, r0[j], r1[j + 1], r1[j])
+            hw = self.HALF + 0.005
+            lo, hi = self.Y0 + 0.002, self.Y1 + 0.02
+            back = [np.array((x * sz, y, sz * 0.0018)) for x, y in ((-hw, lo), (hw, lo), (hw, hi), (-hw, hi))]
+            b.flat_tri("blade", back[0], back[1], back[2])
+            b.flat_tri("blade", back[0], back[2], back[3])
