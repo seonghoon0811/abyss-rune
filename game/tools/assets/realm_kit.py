@@ -127,7 +127,7 @@ def fy_channel():
     p, g = Piece(), random.Random(5)
     for s in (-1, 1):
         p.box((0, s * .8, .12), (4.0, .3, .3), STONE, (0, 0, 0), .04)
-    p.sheet(lambda u, v: Vector(((u - .5) * 4, (v - .5) * 1.36, .1)), 2, 1, LAMP)
+    p.sheet(lambda u, v: Vector(((u - .5) * 4, (v - .5) * 1.36, .1)), 2, 1, "fy_melt")
     for i in range(9):
         c = (-1.8 + i * .45, g.uniform(-.22, .22), .1)
         stone(p, c, (g.uniform(.4, .56), g.uniform(.86, 1.12), .16), 30 + i, g.uniform(-14, 14), mat=DEAD)

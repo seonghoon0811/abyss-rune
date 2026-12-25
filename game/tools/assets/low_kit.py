@@ -69,9 +69,16 @@ def lw_c_fins():
 
 
 def lw_c_drift():
-    """붉은 모래 자락: 바람이 민 쪽으로 꼬리가 길다."""
+    """붉은 모래 자락: 바람이 민 쪽으로 꼬리가 길고 등에 잔물결이 가로로 졌다(가운데가 봉긋한 원뿔은 작은 화산으로 보였다)."""
     p = Piece()
-    p.sheet(lambda u, v: Vector((math.cos(u * TAU) * v * (1.0 if math.cos(u * TAU) < 0 else 1.0), math.sin(u * TAU) * v * .8 + .25 * v * math.cos(u * TAU), .26 * (1 - v ** 1.6) * (1 + .22 * math.sin(v * 14 + math.sin(u * TAU) * 2)) - .02 * v)), 20, 7, SALT)
+
+    def f(u, v):
+        a = u * TAU
+        jag = 1 + .1 * math.sin(a * 3 + 1) + .07 * math.sin(a * 7)
+        x, y = math.cos(a) * v * jag * (1.15 if math.cos(a) > 0 else .8), math.sin(a) * v * jag * .72
+        crest = math.exp(-((x + .28 - .35 * y * y) / (.62 if x > -.28 else .26)) ** 2)      # 바람받이는 길고 뒤쪽은 가파르다
+        return Vector((x, y, .24 * crest * (1 - v ** 2) + .014 * math.sin(x * 21 + y * 5) * (1 - v) - .02 * v))
+    p.sheet(f, 22, 7, SALT)
     p.save("lw_c_drift")
 
 
@@ -284,9 +291,18 @@ def lw_m_casing():
 
 # ================================================================ 얼음 저수조(원래 조각 폭 3.1m)
 def lw_i_drift():
-    """성에 둔덕: 찬 바람이 밀어 놓은 흰 가루."""
-    p = Piece()
-    heap(p, (-.3, .1, 0), 1.2, .8, .42, FROST, 6, 0, 16, 5), heap(p, (.9, -.2, 0), .7, .5, .25, FROST, 8, 0, 12, 3)
+    """성에 밭: 바닥에 붙은 얇은 성에 껍질 위로 서리 날이 한쪽 바람을 보고 섰다(둥근 둔덕은 반죽 덩어리로 보였다)."""
+    p, g = Piece(), random.Random(61)
+    for x, y, w, d, seed in ((-.35, .05, .95, .62, 1.0), (.6, -.12, .8, .5, 2.6), (.1, .42, .55, .3, 4.1)):
+        def crust(u, v, x=x, y=y, w=w, d=d, seed=seed):
+            a = u * TAU
+            jag = 1 + .16 * math.sin(a * 5 + seed) + .12 * math.sin(a * 11 + seed * 3)                 # 손가락처럼 뻗은 가장자리
+            return Vector((x + math.cos(a) * v * w * jag, y + math.sin(a) * v * d * jag, .05 * (1 - v ** 3) + .012 * math.sin(a * 4 + v * 9)))
+        p.sheet(crust, 24, 2, FROST)
+    for k in range(40):
+        w, r = g.uniform(0, TAU), g.random() ** .8
+        x, y, h = math.cos(w) * r * 1.35, math.sin(w) * r * .85, g.uniform(.1, .3) * (1.15 - .7 * r)
+        chip(p, (x, y, h * .4), (.03, g.uniform(.06, .16), h), "cs_ice" if k % 4 == 0 else FROST, (g.uniform(-.25, .25), g.uniform(.25, .75), g.uniform(-.5, .5)))
     p.save("lw_i_drift")
 
 
@@ -548,14 +564,21 @@ def lw_w_yoke():
 
 
 def lw_w_net():
-    """건져 둔 그물: 막힌 흐름목에서 걷어 낸 그물에 버섯 뿌리와 천 조각이 엉켰다."""
+    """건져 둔 그물: 막힌 흐름목에서 걷어 던져 놓은 그물. 코가 보이게 펴진 자락과 한쪽으로 접힌 주름, 부표 셋."""
     p, g = Piece(), random.Random(102)
-    heap(p, (0, 0, 0), .5, .4, .2, "leaf_dull", 3, 0, 12, 3)
-    for k in range(9):
-        a = TAU * k / 9
-        p.tube([(math.cos(a) * .52, math.sin(a) * .42, .01), (math.cos(a + .5) * .28, math.sin(a + .5) * .22, .2), (math.cos(a + 1.1) * .1, math.sin(a + 1.1) * .08, .26)], .014, ROPE, n=3)
-    for k in range(4):
-        p.tube([(g.uniform(-.3, .3), g.uniform(-.25, .25), .12), (g.uniform(-.5, .5), g.uniform(-.4, .4), .28)], .022, "bark_dry", n=4)
+
+    def lie(u, v):
+        """그물 위의 한 점(u, v = 0~1): 한 귀가 접혀 솟고 가장자리는 들쭉날쭉하다."""
+        x, y = (u - .5) * 1.25 + .1 * math.sin(v * 7 + 1), (v - .5) * .95 + .09 * math.sin(u * 9)
+        fold = math.exp(-((u * .8 + v - .75) / .13) ** 2)
+        return Vector((x - fold * .1, y + fold * .08, .02 + .2 * fold * (.5 + .5 * math.sin(u * 5)) + .015 * math.sin(u * 23 + v * 17)))
+    n = 8
+    for k in range(n + 1):
+        t = k / n
+        p.tube([lie(i / 7, min(1, max(0, t + .05 * math.sin(i * 2 + k)))) for i in range(8)], .011, ROPE, n=3)
+        p.tube([lie(min(1, max(0, t + .05 * math.sin(i * 2.3 + k))), i / 7) for i in range(8)], .011, ROPE, n=3)
+    for u, v in ((.04, .2), (.03, .72), (.5, .97)):
+        p.tube([lie(u, v) + Vector((-.07, 0, .05)), lie(u, v) + Vector((.07, .03, .05))], .055, "bark_dry", n=6)
     p.save("lw_w_net")
 
 

@@ -316,9 +316,9 @@ func _done_name(it: Dictionary) -> String:
 	return str(it["name"])
 
 
-## 탁본한 비석: 새김이 희미한 호박빛으로 살아난다(빛 수는 그대로 — 스스로 밝기만).
+## 탁본한 비석: 새김의 깊은 골이 금빛으로 달아오른다(빛 수는 그대로 — 스스로 밝기만).
 func _glow_glyphs(i: int) -> void:
-	var lit := _mv.kit.named("rune_faint")
+	var lit := _mv.kit.named("rune_rubbed")
 	for mi: MeshInstance3D in _meshes[i]:
 		for s in mi.mesh.get_surface_count():
 			if mi.mesh.surface_get_material(s) == _mv.kit.named("rune_glyph"):
