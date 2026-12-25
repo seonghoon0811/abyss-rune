@@ -118,6 +118,50 @@ func _arm_swing(rec: Dictionary, at: Vector3, d: Vector3) -> void:
 	rune._shake(0.2)
 
 
+# ------------------------------------------------------------------ 사름(모든 무기가 쓰는 가장 큰 룬 기술)
+# 예전엔 발밑과 터질 자리에 룬 그림 한 장이 노랗게 깔렸다 → 땅의 돌이 들리고, 터질 자리 위에 돌로 된 폭발의 룬이 서서 달아오르다 깨진다.
+
+## 모으기: 발밑 땅이 뜯겨 돌들이 떠오르고, 칼이 떨어질 때 함께 떨어진다.
+func sareum_charge(at: Vector3) -> void:
+	for k in 11 if quality > 0 else 6:
+		var o := PathFx._flat_at(TAU * k / 11.0 + _r(-0.25, 0.25))
+		var far := _r(1.0, 2.5)
+		var h := _r(0.35, 1.7)
+		var s := _r(0.14, 0.42)
+		var ax := Vector3(_r(-1, 1), _r(-1, 1), _r(-1, 1)).normalized()
+		sh.kit.add("crag", 0.62, func(t: float) -> Transform3D:
+			var up := smoothstep(0.0, 0.42, t) * (1.0 - smoothstep(0.54, 0.62, t))
+			return Transform3D(Basis(ax, t * 2.2).scaled(Vector3(1.0, 1.25, 1.1) * s), at + o * far * (1.0 - 0.25 * up) + Vector3(0, lerpf(-0.3, h, up), 0)), 0.9, 0.03 * (k % 4), 0.08)
+	for k in 14:
+		var o2 := PathFx._flat_at(_r(0.0, TAU))
+		rune.fling(at + o2 * _r(1.2, 2.6) + Vector3(0, 0.1, 0), -o2 * 1.2 + Vector3(0, _r(2.0, 4.0), 0), 0.07, 0.55, Color(1.0, 0.5, 0.16, 1.2), -2.0, 0.8, 0.07, 0.03 * k)
+	path.shatter(at, 2.6, 5, 0.12, 1.4, EMBER, _r(0.0, TAU))
+	rune.light(at + Vector3(0, 0.6, 0), EMBER, 3.6, 6.5, 0.7, 0.2)
+
+
+## 내려치기: 앞으로 불이 뿜고 땅이 갈라져 나가며, 그 끝에 룬이 선다. wait = 터질 때까지 초.
+func sareum_cut(at: Vector3, d: Vector3, length: float, spot: Vector3, r: float, wait: float) -> void:
+	sh._fan(at, d, length, 70.0, 0.8)
+	path.rift(path._line(at + d * 0.8, spot, 0.35), 0.42, 0.12, 2.4, LAVA)
+	for s: float in [-1.0, 1.0]:
+		var o := d.rotated(Vector3.UP, s * _r(0.35, 0.5))
+		path.rift(path._line(at + d * 1.2, at + o * length * _r(0.65, 0.85), 0.3), 0.2, 0.16, 2.0, EMBER)
+	sh._rocks(at + d * 2.0, d, 9, 8.0, 0.24, 0.4)
+	rune.relic.show_rune("burst", spot, clampf(r * 0.42, 1.2, 1.9), wait, 1.6, 2.1)
+	rune.light(spot + Vector3(0, 1.6, 0), EMBER, 5.0, r + 3.0, wait + 0.1, 0.25)
+
+
+## 룬이 깨지며 터짐.
+func sareum_burst(at: Vector3, d: Vector3, r: float) -> void:
+	rune.volume(RuneFx.Vol.BURST, at, d, Vector3(r * 0.85, 4.2, r * 0.85), 0.75, 1.0, 0.7)
+	path.shatter(at, r, 7, 0.24, 2.6, LAVA, _r(0.0, TAU))
+	sh._rocks(at, Vector3.ZERO, 14, 9.0, 0.3, 0.5)
+	for k in 26 if quality > 0 else 10:
+		var o := PathFx._flat_at(_r(0.0, TAU))
+		rune.fling(at + o * _r(0.2, 1.2) + Vector3(0, _r(0.4, 1.8), 0), o * _r(4.0, 10.0) + Vector3(0, _r(4.0, 9.0), 0), 0.09, _r(0.6, 1.1), Color(1.0, 0.48, 0.14, 1.4), 11.0, 0.7, 0.07)
+	rune.light(at + Vector3(0, 2.0, 0), Color(1.0, 0.62, 0.3), 13.0, r * 2.4, 0.6)
+
+
 # ------------------------------------------------------------------ 장판
 
 func _zone_on(z: Dictionary) -> Dictionary:
