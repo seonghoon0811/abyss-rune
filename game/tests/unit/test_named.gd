@@ -344,7 +344,7 @@ func test_named_do_not_reset_while_struck() -> void:
 	e.apply_named("vt_seven", foe, nd["tiers"][str(foe["tier"])])
 	w.player.hp_max = 1e6
 	w.player.hp = 1e6
-	e.home = e.pos + Vector2(e.leash * 1.4, 0)
+	e.home = e.pos + Vector2(30, 0)   # 제7호의 leash 10의 두 배(20m) 밖
 	e.wake()
 	e.hp = e.hp_max * 0.5
 	var left := false
