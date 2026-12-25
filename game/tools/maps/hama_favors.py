@@ -185,7 +185,7 @@ def west_road(m):
         s.put(thing, (round(x + dx + 1.1, 1), round(y + dy - .9, 1)), 25 * k % 360, after='c02_go')
     s.find('c02_bow', 'remains', (POSTS[3][0] + 2.6, POSTS[3][1] + 2.0), '옛길의 길잡이', title='옛길 길잡이의 화살', text='화살통이 비었다. 쏜 화살은 모두 지나온 쪽 길에 떨어져 있다. 뒤를 막고 있던 사람이다', look='none', verb='살펴보기', after='c02_go', block=0, wide=.6)
     last = POSTS[6]
-    _person(s, 'npc_hood', 'death_a', (last[0] - 1.5, last[1] + 1.0), (last[0] + 6, last[1] + 6), block=False, name='기둥 밑의 길잡이', tint=[.5, .5, .5], after='c02_go')
+    _person(s, 'npc_hood', 'death_a', (last[0] - 1.5, last[1] + 1.0), (last[0] + 4.5, last[1] - 5), block=False, name='기둥 밑의 길잡이', tint=[.5, .5, .5], after='c02_go')
     s.put('traveler_pack', (last[0] - 2.4, last[1] - .6), 40, after='c02_go')
     s.find('c02_man', 'remains', (last[0] - 1.5, last[1] + 1.0), '기둥 밑의 길잡이', text='손목 끈을 두 번 꼬아 속으로 넣었다. 등 여섯 개가 든 자루가 빈 채로 곁에 있고, 허리의 끈은 기둥에 묶여 있다. 기둥에는 분필로 「손님 열하나. 다 건넘」', look='none', verb='살펴보기', flag='c02_man', after='c02_p19', block=0, wide=.6)
 
