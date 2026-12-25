@@ -52251,18 +52251,18 @@
   {
    "m": "npc",
    "at": [
-    3917.4,
-    1421.0
+    3919.0,
+    1415.2
    ],
    "body": "npc_coat_m",
    "anim": "idle",
-   "face": 32.0,
+   "face": 52.4,
    "h": 1.8,
    "phase": 0.0,
    "size": 0.96,
    "name": "어린 병사",
    "after": "m06_ask&!m06_bell",
-   "talk": "hari_front",
+   "talk": "hari_keep",
    "dressed": "e_hari",
    "wild": 1
   },

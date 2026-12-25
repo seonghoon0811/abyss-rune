@@ -75,6 +75,9 @@ func test_stands_up_again() -> void:
 	w.player.place(w.nav.nearest_walkable(w.quests.spot("s05_post") + Vector2(2.5, 2.5), 4.0))
 	w.player.hp = 1.0e6
 	_run(w, 2.0)
+	w.hit_enemy(e, 1.0e9, 0.0, Vector2.RIGHT, "skill", &"q")   # 한 방에 넘겨도 절반에서 한 번 걸린다(이름 있는 적의 둘째 단계, g1.3.771)
+	_run(w, 6.0)
+	check(e.phase == 2 and e.alive, "절반에서 둘째 단계로 넘어간다")
 	w.hit_enemy(e, 1.0e9, 0.0, Vector2.RIGHT, "skill", &"q")
 	check(e.alive and e.state == Enemy.State.GROGGY and not e.targetable(), "생명이 다하면 멈춰 선다(쓰러지지 않는다)")
 	_run(w, 20.0)
