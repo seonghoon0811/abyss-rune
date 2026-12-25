@@ -227,8 +227,24 @@ func aim_of(st: Dictionary) -> String:
 	if key.contains("&") and str(st["map"]) == w.map.id:
 		for k: String in key.split("&"):
 			if not w.flags.has(k) and not w.map.named(k).is_empty():
-				return k
-	return str(st["target"])
+				return _opener(k)
+	return _opener(str(st["target"])) if str(st["map"]) == w.map.id else str(st["target"])
+
+
+## 아직 손댈 수 없는 것(지키는 무리를 물리쳐야 나오는 빗장·글판)이면, 그것을 여는 쪽을 가리킨다(g1.3.790: 우리 앞에 서도 누를 것이 없는데 무리는 열다섯 걸음 밖에 있었다).
+func _opener(id: String) -> String:
+	for i in 4:
+		if w.map.named(id).has("m"):   # 사람은 자리마다 서는 때가 달라 그대로 가리킨다
+			break
+		var next := ""
+		for k: String in (str(w.map.named(id).get("after", "")) + "&" + str(w.map.named(id).get("need", ""))).split("&", false):   # need = 앞 무리를 막아야 나오는 다음 무리
+			if not k.begins_with("!") and not w.flags.has(k) and not w.map.named(k).is_empty() and k != id:
+				next = k
+				break
+		if next == "":
+			break
+		id = next
+	return id
 
 
 func _favor_step(f: Dictionary) -> Dictionary:

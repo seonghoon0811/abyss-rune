@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.794",
+  "version": "g1.3.799",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -2009,6 +2009,7 @@
       }
     },
     "gatekeeper": {
+      "ground": "door",
       "name": "묘역의 문지기",
       "role": "보스(거인 망자)",
       "radius": 1.05,
@@ -2047,6 +2048,7 @@
       ]
     },
     "morc": {
+      "ground": "ore",
       "edge": [
         0.95,
         0.72,
@@ -2341,6 +2343,7 @@
       ]
     },
     "crystal_predator": {
+      "ground": "crystal",
       "name": "결정 포식자",
       "role": "보스(균열)",
       "radius": 1.35,
@@ -2468,6 +2471,7 @@
       }
     },
     "colossus": {
+      "ground": "cog",
       "name": "공방의 파수 거상",
       "role": "보스(공방)",
       "radius": 1.25,
@@ -2628,6 +2632,7 @@
       ]
     },
     "rift_mother": {
+      "ground": "web",
       "name": "균열의 어미",
       "role": "보스(균열)",
       "radius": 1.6,
@@ -2709,6 +2714,7 @@
       ]
     },
     "lampkeeper": {
+      "ground": "oil",
       "act_boss": true,
       "name": "마지막 등불지기 오르엔",
       "role": "보스(수도원)",
@@ -2860,6 +2866,7 @@
       ]
     },
     "gatebearer": {
+      "ground": "gate",
       "edge": [
         0.95,
         0.74,
@@ -3679,6 +3686,7 @@
     },
     "_note_g13184": "g1.3.184 일반 몹 공격 여러 가지(지적 14): attacks = 종류마다 2~3가지 [{id, w 무게, d [가까이, 멀리] 몸 사이 거리, windup, reach, arc, dmg_k 피해 배수, lunge, recover, cd 이 공격만의 대기, anim [동작, 타격 순간, 길이]}]. 멀리 뛰어들기(2m 안팎)는 떨어져 있을 때만·5초에 한 번, 붙어서는 짧은 물기·할퀴기. 부채꼴은 몸집·무기에 맞게(작은 몸 45~60도, 찌르기 30도, 큰 휘두르기만 130~140도). 네임드·보스는 boss 기술 묶음을 쓴다.",
     "cathedral_guardian": {
+      "ground": "dial",
       "name": "기단의 수호자",
       "role": "보스(고대 기단)",
       "radius": 1.2,
@@ -3710,6 +3718,7 @@
       ]
     },
     "fort_lord": {
+      "ground": "boot",
       "name": "얼굴 없는 영주",
       "role": "보스(외곽 요새)",
       "radius": 0.85,
@@ -3740,6 +3749,7 @@
       ]
     },
     "aque_eater": {
+      "ground": "gush",
       "name": "수로의 포식자",
       "role": "보스(외곽 수로)",
       "radius": 1.5,
@@ -3772,6 +3782,7 @@
       ]
     },
     "shrine_priest": {
+      "ground": "shade",
       "name": "교단 사제장",
       "role": "보스(교단 성소)",
       "radius": 0.95,
@@ -3802,6 +3813,7 @@
       ]
     },
     "lamp_eater": {
+      "ground": "glass",
       "name": "등불을 삼키는 자",
       "role": "보스(교단 광장, 막 끝)",
       "radius": 1.3,
@@ -3836,6 +3848,7 @@
       "wisp": "140b07"
     },
     "colossus_41": {
+      "ground": "plate",
       "name": "깨어난 거상 마흔하나",
       "role": "보스(첫 주형실)",
       "radius": 1.5,
@@ -3900,6 +3913,7 @@
       "wisp": "1a2226"
     },
     "bargon": {
+      "ground": "tomb",
       "name": "묘지의 군주 바르곤",
       "role": "보스(왕의 묘지, 5막 끝)",
       "radius": 0.95,
@@ -4164,6 +4178,7 @@
       "eye_size": 0.4
     },
     "root_mother": {
+      "ground": "root",
       "name": "뿌리의 어미 짐승",
       "role": "보스(샘굴)",
       "radius": 1.35,
@@ -4209,6 +4224,7 @@
       ]
     },
     "ember_eater": {
+      "ground": "tile",
       "name": "잿불을 삼킨 것",
       "role": "보스(잿불 삼킨 균열, 7막 첫 보스)",
       "radius": 1.7,
@@ -4242,6 +4258,7 @@
       "wisp": "1a0f08"
     },
     "swarm_mother": {
+      "ground": "comb",
       "name": "탐식 군체의 어미",
       "role": "보스(울리는 균열, 7막 둘째 보스)",
       "radius": 1.4,
@@ -4275,6 +4292,7 @@
       "wisp": "14100a"
     },
     "gate_warden": {
+      "ground": "shutter",
       "name": "마지막 수문장",
       "role": "보스(봉인된 하강로, 7막 셋째 보스)",
       "radius": 1.2,
@@ -4314,6 +4332,7 @@
       }
     },
     "kinan_rope": {
+      "ground": "rope",
       "name": "줄을 쥔 키난",
       "role": "보스(봉인된 하강로, 7막 막 끝)",
       "radius": 0.8,
@@ -4863,6 +4882,7 @@
     },
     "moves": {
       "cp_double": {
+        "mark": "heavy",
         "name": "왕복 돌진",
         "time": 3.3,
         "range": [
@@ -4924,6 +4944,7 @@
         ]
       },
       "cp_pounce": {
+        "mark": "claw",
         "name": "뛰어 덮쳐 물어 흔들기",
         "time": 3.1,
         "range": [
@@ -4988,6 +5009,7 @@
         ]
       },
       "cp_maul": {
+        "mark": "claw",
         "name": "물고 할퀴고 꼬리로 쓸기",
         "time": 3.8,
         "range": [
@@ -5082,6 +5104,7 @@
         ]
       },
       "rm_dart": {
+        "mark": "claw",
         "name": "기어 지나치며 세 번 베기",
         "time": 3.4,
         "range": [
@@ -5156,6 +5179,7 @@
         ]
       },
       "rm_drop": {
+        "mark": "claw",
         "name": "뛰어 덮치고 크게 베기",
         "time": 3.1,
         "range": [
@@ -5219,6 +5243,7 @@
         ]
       },
       "rm_storm": {
+        "mark": "claw",
         "name": "낫 몰아치기",
         "time": 3.8,
         "range": [
@@ -9203,6 +9228,7 @@
         ]
       },
       "gate_shove": {
+        "mark": "heavy",
         "name": "문짝으로 몰아치기",
         "time": 3.5,
         "range": [
@@ -9423,6 +9449,7 @@
         ]
       },
       "gate_hurl": {
+        "mark": "heavy",
         "name": "문짝 던지기",
         "time": 3.2,
         "range": [
@@ -9498,6 +9525,7 @@
         ]
       },
       "gate_rush": {
+        "mark": "heavy",
         "name": "문짝 앞세워 왕복 돌진",
         "time": 3.2,
         "range": [
@@ -9696,6 +9724,7 @@
         ]
       },
       "bar_two": {
+        "mark": "heavy",
         "name": "두 손 빗장 몰아치기",
         "time": 3.8,
         "range": [
@@ -9859,6 +9888,7 @@
         ]
       },
       "bar_whirl": {
+        "mark": "heavy",
         "hold": true,
         "name": "평생 지킨 쪽",
         "time": 3.84,
@@ -9923,6 +9953,7 @@
         ]
       },
       "gk_sweep": {
+        "mark": "chain",
         "name": "쇠고랑 휘몰아치기",
         "time": 3.7,
         "range": [
@@ -10016,6 +10047,7 @@
         ]
       },
       "gk_chain": {
+        "mark": "chain",
         "name": "사슬 던지고 달려들기",
         "time": 3.6,
         "range": [
@@ -10148,6 +10180,7 @@
         ]
       },
       "gk_shove": {
+        "mark": "heavy",
         "name": "등으로 들이받고 돌려치기",
         "time": 3.0,
         "range": [
@@ -10638,6 +10671,7 @@
         ]
       },
       "gf_flail": {
+        "mark": "heavy",
         "name": "맨손으로 몰아치기",
         "time": 3.9,
         "range": [
@@ -10747,6 +10781,7 @@
         ]
       },
       "gf_push": {
+        "mark": "heavy",
         "name": "두 팔로 밀쳐 내기",
         "time": 1.67,
         "range": [
@@ -10801,6 +10836,7 @@
         ]
       },
       "mr_swing": {
+        "mark": "heavy",
         "name": "망치 몰아치기",
         "time": 3.7,
         "range": [
@@ -10961,6 +10997,7 @@
         ]
       },
       "mr_chain": {
+        "mark": "chain",
         "name": "쇠사슬 두 번 휘두르고 걷어차기",
         "time": 3.0,
         "range": [
@@ -11129,6 +11166,7 @@
         ]
       },
       "mr_ram": {
+        "mark": "heavy",
         "name": "광석 어깨로 들이받고 후려치기",
         "time": 2.9,
         "range": [
@@ -11371,6 +11409,7 @@
         ]
       },
       "mr_whirl": {
+        "mark": "heavy",
         "name": "온몸으로 돌려 치기",
         "time": 2.46,
         "range": [
@@ -11699,6 +11738,7 @@
         ]
       },
       "cl_press": {
+        "mark": "heavy",
         "name": "찍는 일",
         "time": 3.4,
         "range": [
@@ -11791,6 +11831,7 @@
         "glyph": "disc"
       },
       "cl_spin": {
+        "mark": "heavy",
         "name": "깎는 일",
         "time": 3.5,
         "range": [
@@ -12423,6 +12464,7 @@
         ]
       },
       "rm_stab": {
+        "mark": "claw",
         "name": "낫 내리꽂기",
         "time": 3.03,
         "range": [
@@ -12501,6 +12543,7 @@
         ]
       },
       "rm_rake": {
+        "mark": "claw",
         "name": "낫 가위질",
         "time": 2.54,
         "range": [
@@ -12747,6 +12790,7 @@
         ]
       },
       "rm_rush": {
+        "mark": "claw",
         "name": "낫 앞세워 내닫기",
         "time": 2.55,
         "range": [
@@ -13300,6 +13344,7 @@
         ]
       },
       "cp_bite": {
+        "mark": "claw",
         "name": "물어뜯기",
         "time": 2.87,
         "range": [
@@ -13378,6 +13423,7 @@
         ]
       },
       "cp_claw": {
+        "mark": "claw",
         "name": "앞발로 짓누르기",
         "time": 2.95,
         "range": [
@@ -13512,6 +13558,7 @@
         ]
       },
       "cp_charge": {
+        "mark": "heavy",
         "name": "뿔을 낮추고 돌진",
         "time": 2.72,
         "range": [
@@ -13568,6 +13615,7 @@
         ]
       },
       "cp_tail": {
+        "mark": "heavy",
         "name": "꼬리 철퇴로 한 바퀴",
         "time": 2.38,
         "range": [
@@ -14100,6 +14148,7 @@
         ]
       },
       "lk_swing": {
+        "mark": "heavy",
         "name": "등불 몰아 휘두르기",
         "time": 3.7,
         "range": [
@@ -14195,6 +14244,7 @@
         ]
       },
       "lk_hook": {
+        "mark": "blade",
         "name": "갈고리 잇달아 찌르기",
         "time": 2.9,
         "range": [
@@ -14788,6 +14838,7 @@
         ]
       },
       "lf_flurry": {
+        "mark": "blade",
         "name": "두 손으로 몰아치기",
         "time": 3.81,
         "range": [
@@ -14897,6 +14948,7 @@
         ]
       },
       "lf_dash": {
+        "mark": "blade",
         "name": "달려들어 세 번 긋기",
         "time": 3.2,
         "range": [
@@ -15583,6 +15635,7 @@
         ]
       },
       "rm_three": {
+        "mark": "claw",
         "name": "셋이 부르고 하나가 문다",
         "time": 5.6,
         "range": [
@@ -16362,6 +16415,7 @@
         ]
       },
       "gate_rush2": {
+        "mark": "heavy",
         "name": "달려가 문짝 찍기",
         "time": 3.2,
         "range": [
@@ -16481,6 +16535,7 @@
         ]
       },
       "plinth_wheel": {
+        "mark": "heavy",
         "name": "고리 굴리기",
         "time": 3.2,
         "range": [
@@ -17074,6 +17129,7 @@
         ]
       },
       "plinth_wheels": {
+        "mark": "heavy",
         "name": "세 고리 굴리기",
         "time": 3.3,
         "range": [
@@ -17172,6 +17228,7 @@
         ]
       },
       "lord_thrust": {
+        "mark": "blade",
         "name": "창끝 둘",
         "time": 2.9,
         "range": [
@@ -17232,6 +17289,7 @@
         ]
       },
       "lord_sweep": {
+        "mark": "blade",
         "name": "창대 쓸기",
         "time": 3.05,
         "range": [
@@ -17291,6 +17349,7 @@
         ]
       },
       "lord_halt": {
+        "mark": "blade",
         "name": "「멈추시오」",
         "time": 3.45,
         "range": [
@@ -17507,6 +17566,7 @@
         ]
       },
       "lord_vault": {
+        "mark": "blade",
         "name": "창 짚고 넘기",
         "time": 3.2,
         "range": [
@@ -17751,6 +17811,7 @@
         ]
       },
       "lord_drive": {
+        "mark": "blade",
         "name": "눈먼 돌진",
         "time": 3.2,
         "range": [
@@ -17807,6 +17868,7 @@
         ]
       },
       "ae_bite": {
+        "mark": "claw",
         "name": "이어 물기",
         "time": 3.4,
         "range": [
@@ -17882,6 +17944,7 @@
         ]
       },
       "ae_tail": {
+        "mark": "heavy",
         "name": "꼬리 후리기",
         "time": 3.05,
         "range": [
@@ -18117,6 +18180,7 @@
         ]
       },
       "ae_roll": {
+        "mark": "heavy",
         "name": "비틀어 구르기",
         "time": 3.15,
         "range": [
@@ -18395,6 +18459,7 @@
         ]
       },
       "ae_thrash": {
+        "mark": "heavy",
         "name": "몸부림",
         "time": 3.15,
         "range": [
@@ -18461,6 +18526,7 @@
         ]
       },
       "pr_hook": {
+        "mark": "heavy",
         "name": "집게와 덮개",
         "time": 2.7,
         "range": [
@@ -18840,6 +18906,7 @@
         ]
       },
       "pr_step": {
+        "mark": "blade",
         "name": "그림자 걸음",
         "time": 4.0,
         "range": [
@@ -18944,6 +19011,7 @@
         ]
       },
       "pr_offer": {
+        "mark": "heavy",
         "name": "쉬라고 권하다",
         "time": 3.6,
         "range": [
@@ -19200,6 +19268,7 @@
         ]
       },
       "lg_peck": {
+        "mark": "claw",
         "name": "부리로 쪼기",
         "time": 3.4,
         "range": [
@@ -19269,6 +19338,7 @@
         ]
       },
       "lg_scythe": {
+        "mark": "claw",
         "name": "갈고리 낫질",
         "time": 3.2,
         "range": [
@@ -19430,6 +19500,7 @@
         ]
       },
       "lg_dash": {
+        "mark": "claw",
         "name": "세 번 내닫기",
         "time": 4.3,
         "range": [
@@ -20245,6 +20316,7 @@
         ]
       },
       "ca_clap": {
+        "mark": "heavy",
         "name": "맞부딪는 손",
         "time": 3.5,
         "range": [
@@ -20293,6 +20365,7 @@
         ]
       },
       "ca_sweep": {
+        "mark": "heavy",
         "name": "긴 팔 쓸기",
         "time": 3.2,
         "range": [
@@ -22224,6 +22297,7 @@
         ]
       },
       "bg_cut": {
+        "mark": "blade",
         "name": "끌어 베기",
         "time": 3.5,
         "range": [
@@ -22412,6 +22486,7 @@
         ]
       },
       "bg_three": {
+        "mark": "blade",
         "name": "느린 셋",
         "time": 4.9,
         "range": [
@@ -22866,6 +22941,7 @@
         ]
       },
       "bg_stride": {
+        "mark": "blade",
         "name": "성큼 걸어 베기",
         "time": 3.6,
         "range": [
@@ -23432,6 +23508,7 @@
         ]
       },
       "root_paw": {
+        "mark": "claw",
         "name": "앞발 두 번",
         "time": 2.4,
         "range": [
@@ -23496,6 +23573,7 @@
         ]
       },
       "root_rush": {
+        "mark": "heavy",
         "name": "우는 새끼에게 달려들기",
         "time": 2.8,
         "range": [
@@ -23615,6 +23693,7 @@
         ]
       },
       "root_over": {
+        "mark": "claw",
         "name": "새끼를 넘어 뛰기",
         "time": 3.0,
         "range": [
@@ -23806,6 +23885,7 @@
         ]
       },
       "ee_doors": {
+        "mark": "heavy",
         "name": "문짝 치기",
         "time": 3.7,
         "range": [
@@ -24024,6 +24104,7 @@
         ]
       },
       "ee_alley": {
+        "mark": "claw",
         "name": "골목 내달리기",
         "time": 4.5,
         "range": [
@@ -24088,6 +24169,7 @@
         ]
       },
       "ee_chomp": {
+        "mark": "claw",
         "name": "대문으로 물기",
         "time": 2.8,
         "range": [
@@ -24275,6 +24357,7 @@
         ]
       },
       "ee_tail": {
+        "mark": "heavy",
         "name": "끌고 온 골목 휩쓸기",
         "time": 2.9,
         "range": [
@@ -24602,6 +24685,7 @@
         ]
       },
       "hv_rake": {
+        "mark": "claw",
         "name": "갈고리 훑기",
         "time": 3.5,
         "range": [
@@ -24680,6 +24764,7 @@
         ]
       },
       "hv_sting": {
+        "mark": "blade",
         "name": "침 찌르기",
         "time": 3.3,
         "range": [
@@ -25226,6 +25311,7 @@
         ]
       },
       "hv_choir": {
+        "mark": "blade",
         "name": "군체의 합창",
         "time": 5.2,
         "range": [
@@ -25442,6 +25528,7 @@
         ]
       },
       "gw_thrust": {
+        "mark": "blade",
         "name": "창 세 번",
         "time": 3.4,
         "range": [
@@ -25518,6 +25605,7 @@
         ]
       },
       "gw_shut": {
+        "mark": "heavy",
         "name": "덧문 닫기",
         "time": 2.9,
         "range": [
@@ -25580,6 +25668,7 @@
         ]
       },
       "gw_spin": {
+        "mark": "blade",
         "name": "창 자루 돌리기",
         "time": 3.6,
         "range": [
@@ -25646,6 +25735,7 @@
         ]
       },
       "gw_throw": {
+        "mark": "blade",
         "name": "빌린 창: 던지기",
         "time": 3.3,
         "range": [
@@ -26061,6 +26151,7 @@
         ]
       },
       "gw_drop": {
+        "mark": "blade",
         "name": "방패를 버리다",
         "time": 3.7,
         "range": [
@@ -26190,6 +26281,7 @@
         ]
       },
       "gu_two": {
+        "mark": "blade",
         "name": "두 손 창",
         "time": 4.1,
         "range": [
@@ -26443,6 +26535,7 @@
         ]
       },
       "kr_wipe": {
+        "mark": "heavy",
         "name": "그을음 닦기",
         "time": 3.4,
         "range": [
@@ -26580,6 +26673,7 @@
         ]
       },
       "kr_lash": {
+        "mark": "rope",
         "name": "손목의 줄",
         "time": 2.6,
         "range": [
@@ -66467,7 +66561,8 @@
               ]
             }
           ]
-        }
+        },
+        "ground": "ash"
       },
       "abbey_mion": {
         "gaits": [
@@ -67264,7 +67359,8 @@
               ]
             }
           ]
-        }
+        },
+        "ground": "plume"
       },
       "abbey_ben": {
         "held": "shovel",
@@ -68441,7 +68537,8 @@
               ]
             }
           ]
-        }
+        },
+        "ground": "glass"
       },
       "abbey_morte": {
         "name": "재를 빚는 모르테",
@@ -70004,7 +70101,8 @@
             0
           ],
           0.24
-        ]
+        ],
+        "ground": "glass"
       },
       "xbow_ned": {
         "name": "빚 받는 네드",
@@ -71169,7 +71267,8 @@
               ]
             }
           ]
-        }
+        },
+        "ground": "plate"
       },
       "bw_hana": {
         "name": "담을 뜯는 하나",
@@ -71726,7 +71825,8 @@
               ]
             }
           ]
-        }
+        },
+        "ground": "plate"
       },
       "bw_well": {
         "name": "우물가 초병",
@@ -72405,7 +72505,8 @@
               ]
             }
           ]
-        }
+        },
+        "ground": "plate"
       },
       "bw_deed": {
         "name": "문서 지키는 파수장",
@@ -73206,7 +73307,8 @@
               ]
             }
           ]
-        }
+        },
+        "ground": "plank"
       },
       "bw_lian": {
         "name": "화살을 세는 리안",
@@ -73983,7 +74085,8 @@
               ]
             }
           ]
-        }
+        },
+        "ground": "plate"
       },
       "bw_gnaw": {
         "name": "벽을 파먹는 구스",
@@ -75956,7 +76059,8 @@
               ]
             }
           ]
-        }
+        },
+        "ground": "glass"
       },
       "mn_tol": {
         "manner": {
@@ -77051,7 +77155,8 @@
             25
           ],
           0.25
-        ]
+        ],
+        "ground": "plank"
       },
       "tower_ion": {
         "manner": {
@@ -78669,7 +78774,8 @@
             0
           ],
           0.27
-        ]
+        ],
+        "ground": "link"
       },
       "vt_seven": {
         "name": "공방의 파수병 제7호",
@@ -81681,7 +81787,8 @@
               ]
             }
           ]
-        }
+        },
+        "ground": "plank"
       },
       "glim_row": {
         "manner": {
@@ -82746,7 +82853,8 @@
               ]
             }
           ]
-        }
+        },
+        "ground": "plate"
       },
       "cog_half": {
         "manner": {
@@ -84524,7 +84632,8 @@
               ]
             }
           ]
-        }
+        },
+        "ground": "link"
       },
       "madin": {
         "build": {
@@ -84888,7 +84997,8 @@
               ]
             }
           ]
-        }
+        },
+        "ground": "ash"
       },
       "oslan": {
         "build": {
@@ -85647,7 +85757,8 @@
             0
           ],
           0.16
-        ]
+        ],
+        "ground": "plate"
       },
       "post_oil": {
         "manner": {
@@ -86046,7 +86157,8 @@
             0
           ],
           0.16
-        ]
+        ],
+        "ground": "oil"
       },
       "post_order": {
         "manner": {
@@ -86805,7 +86917,8 @@
             0
           ],
           0.18
-        ]
+        ],
+        "ground": "shade"
       },
       "hold_hunter": {
         "manner": {

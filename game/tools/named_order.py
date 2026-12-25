@@ -106,9 +106,16 @@ GROUND = {
     "wax": ["wax_priest", "abbey_hagen", "abbey_yurie"],
     "ink": ["xbow_ned", "tower_ion", "bw_deed", "bw_order", "hold_number", "abbey_mion", "chain_tally", "survey_chief", "debt_hard"],
     "mill": ["abbey_dor"],
-    "ash": ["abbey_morte", "abbey_ember", "ash_har", "abbey_26", "beast_cinder", "oslan", "orban", "beast_stag"],
+    "ash": ["abbey_morte", "abbey_ember", "ash_har", "abbey_26", "beast_cinder", "oslan", "orban", "beast_stag", "madin", "abbey_boos"],
     "slab": ["abbey_moog", "abbey_ben", "bw_gnaw", "bw_hana", "mn_tol", "wall_palm", "hold_prop", "hama_halb", "last_miner", "post_order", "vt_seven", "cog_half", "glim_row", "fort_roen", "twice_dead"],
     "net": ["net_ferry", "cis_angler", "chain_gas"],
+    "link": ["gard", "link_eater"],
+    "plate": ["bw_berka", "bw_scrap", "post_lift", "bw_harok", "bw_rok", "cog_grease"],
+    "oil": ["post_oil"],
+    "glass": ["elda", "lv_sien", "abbey_ire"],
+    "plume": ["abbey_odan"],
+    "shade": ["hold_shade"],
+    "plank": ["bw_torv", "coffin_man", "glim_pack"],
 }
 
 

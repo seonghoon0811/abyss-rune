@@ -150,3 +150,42 @@ func test_key_before_a_shut_door() -> void:
 	w.step(c)
 	_run(w, 4.0)
 	check(w.map.id == "hama_06" and w.flags.has("m06_key"), "잠긴 문 앞의 G는 자물쇠부터 연다")
+
+
+## 화살표는 지키는 무리를 먼저 가리킨다(g1.3.783): 무리가 살아 있는 동안 우리의 빗장은 누를 수 없다.
+func test_arrow_points_to_the_guards_first() -> void:
+	World.release_made()
+	var w := World.new(default_data(), 1, "shrine_01")
+	var st := {"map": "shrine_01", "target": "m10b_c1", "done": "flag:m10b_c1&flag:m10b_c2"}
+	eq(w.quests.aim_of(st), "m10b_g1", "지키는 무리가 남아 있으면 무리")
+	w.set_flag("m10b_g1")
+	eq(w.quests.aim_of(st), "m10b_c1", "물리친 뒤에는 빗장")
+	w.set_flag("m10b_c1")
+	eq(w.quests.aim_of(st), "m10b_g2", "다음 우리의 무리")
+	eq(w.quests.aim_of({"map": "shrine_01", "target": "m10b_c2", "done": "flag:m10b_c2"}), "m10b_g2", "하나뿐인 할 일도 같다")
+
+
+## 대성당 본당: 둘째 무리가 마흔 걸음 밖에서 나와도 나에게 닿아야 한다(돌아서면 막을 적이 안 와 이야기가 멈춘다)
+func test_rushing_pack_reaches_me() -> void:
+	World.release_made()
+	World.spawn_default = true
+	var w := World.new(default_data(), 1, "cathedral_01")
+	w.spawn_enabled = true
+	w.load_map("cathedral_01")
+	World.spawn_default = false
+	for f: String in ["m06_w1", "m06_w2", "m06_w3", "m06_bell", "m06_run"]:
+		w.set_flag(f)
+	eq(w.quests.aim_of({"map": "cathedral_01", "target": "m06_hold", "done": "flag:m06_hold"}), "m06_hold1", "앞 무리부터 가리킨다")
+	w.set_flag("m06_hold1")
+	eq(w.quests.aim_of({"map": "cathedral_01", "target": "m06_hold", "done": "flag:m06_hold"}), "m06_hold2", "다음은 둘째 무리")
+	w.player.place(w.nav.nearest_walkable(MapDef.marker_pos(w.map.named("m06_hold")), 4.0))
+	w.player.hp_max = 1.0e9
+	w.player.hp = 1.0e9
+	var near := 0
+	for i in int(20.0 / w.dt):
+		w.step(PlayerCmd.new())
+		w.player.hp = w.player.hp_max
+	for e in w.enemies:
+		if e.alive and str((w._pack_specs.get(e.pack, {}) as Dictionary).get("flag", "")) == "m06_hold2" and e.pos.distance_to(w.player.pos) < 12.0:
+			near += 1
+	check(near >= 8, "둘째 무리가 곁까지 왔다: %d" % near)
