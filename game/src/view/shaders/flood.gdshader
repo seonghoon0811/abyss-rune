@@ -7,6 +7,7 @@ render_mode blend_mix, depth_draw_never, cull_disabled;
 uniform float energy = 1.0;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform vec3 sky = vec3(0.2, 0.235, 0.29);
+uniform float roof = 0.0;            // 1 = 지붕 밑(던전·굴). 비칠 하늘이 없으니 바닥이 비치는 맑고 짙은 물로
 global uniform vec3 player_pos;
 
 varying vec3 wpos;
@@ -34,6 +35,11 @@ void fragment() {
 		ring += sin(b * 20.0) * exp(-abs(b) * 7.0) * (1.0 - ph);
 	}
 	g += (r > 0.01 ? d / r : vec2(0.0)) * ring * 0.3;
+	if (roof > 0.5) {   // 잔물결: 서로 엇갈리는 물마루 넷. 발밑 등과 벽 등이 여기에 길게 부서진다
+		vec2 k = p + (vec2(h, texture(noise_tex, p.yx * 0.09).r) - 0.5) * 1.8;
+		g += vec2(2.9, 1.2) * cos(dot(k, vec2(2.9, 1.2)) + t * 1.1) * 0.022 + vec2(-1.7, 3.3) * cos(dot(k, vec2(-1.7, 3.3)) - t * 0.9) * 0.02
+			+ vec2(5.4, -3.6) * cos(dot(k, vec2(5.4, -3.6)) + t * 1.6) * 0.009 + vec2(0.9, 7.1) * cos(dot(k, vec2(0.9, 7.1)) - t * 1.4) * 0.008;
+	}
 	NORMAL = normalize(NORMAL - (VIEW_MATRIX * vec4(g.x, 0.0, g.y, 0.0)).xyz);
 	float edge = texture(noise_tex, p * 0.071).r * 0.6 + texture(noise_tex, p * 0.31).r * 0.4;
 	float deep = COLOR.r + (edge - 0.5) * 0.45;
@@ -49,15 +55,19 @@ void fragment() {
 		+ texture(noise_tex, mat2(vec2(0.28, -0.96), vec2(0.96, 0.28)) * q * 1.31).r * 0.34 + texture(noise_tex, mat2(vec2(-0.71, 0.7), vec2(-0.7, -0.71)) * q * 0.37).r * 0.26;
 	fleck = clamp((fleck - 0.5) * 1.75 + 0.5, 0.0, 1.0);                // 섞으면 흐려지는 만큼 되살린다
 	float scum = smoothstep(0.52, 0.66, film) * smoothstep(0.42, 0.62, fleck) * water;
+	scum *= mix(1.0, smoothstep(0.6, 0.8, film) * 0.7, roof);           // 바람이 없는 곳엔 뜬 것이 적다
 	float lip = smoothstep(0.1, 0.17, deep) * (1.0 - smoothstep(0.19, 0.3, deep));     // 물가에 밀려 쌓인 거품 줄
 	vec3 col = mix(vec3(0.03, 0.026, 0.021), vec3(0.008, 0.012, 0.014), water);
 	col = mix(col, vec3(0.16, 0.165, 0.13) * (0.6 + 0.7 * fleck), scum * 0.75);
 	col = mix(col, vec3(0.2, 0.2, 0.19), lip * smoothstep(0.5, 0.66, fleck) * 0.6);
 	ALBEDO = col;
-	ROUGHNESS = mix(mix(0.42, 0.09, water), 0.85, scum);
+	ROUGHNESS = mix(mix(0.42, mix(0.09, 0.2, roof), water), 0.85, scum);
 	SPECULAR = 0.6;
 	float fr = pow(abs(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0)), 3.0);
 	float crest = smoothstep(0.54, 0.68, h);
-	EMISSION = sky * (0.055 + 0.11 * crest + 0.3 * fr) * water * (1.0 - scum * 0.8) * energy;
-	ALPHA = wet * mix(0.5, mix(0.8, 0.95, full), water);
+	vec3 open = sky * (0.055 + 0.11 * crest + 0.3 * fr);
+	// 지붕 밑: 얕은 데는 바닥이 비치고 깊은 데는 검푸르다. 물이라는 것은 둘레 등불이 물마루에 부서지는 것으로 읽힌다
+	vec3 under = vec3(0.004, 0.012, 0.018) * (0.6 + 0.7 * full);
+	EMISSION = mix(open, under, roof) * water * (1.0 - scum * 0.8) * energy;
+	ALPHA = wet * mix(0.5, mix(mix(0.8, 0.95, full), mix(0.5, 0.86, full), roof), water);
 }

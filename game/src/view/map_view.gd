@@ -841,6 +841,8 @@ func _build_flood(fl: Dictionary) -> void:
 		mat = mat.duplicate()
 		(mat as ShaderMaterial).set_shader_parameter("line", Vector2(float(fl.get("line", [0, 0])[0]), float(fl.get("line", [0, 0])[1])))
 		(mat as ShaderMaterial).set_shader_parameter("deg", deg_to_rad(float(fl.get("deg", 0.0))))
+	if kind == "water":   # 재질은 지도끼리 나눠 쓴다 → 지도마다 다시 적는다
+		(mat as ShaderMaterial).set_shader_parameter("roof", 1.0 if map.kind == "dungeon" or _under() else 0.0)
 	mat.render_priority = -10
 	var level := FLOOD_Y if kind == "water" else 0.055   # 돌길 낯(0.03)과 같으면 가로줄로 지글거린다
 	var step := int(48.0 / cell)
