@@ -87,6 +87,8 @@ func _shot(name: String) -> void:
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(_out.path_join(name + ".png"))
 	RenderingServer.render_loop_enabled = false
+	if view.map_view == null or view.map_view.map.id != w.map.id or not view.map_view.visible:   # 빈 화면을 찍은 것을 글로도 알린다
+		print("검사 실패: ", name, " 규칙의 지도 ", w.map.id, " 그림의 지도 ", view.map_view.map.id if view.map_view != null else "없음", " 보임 ", view.map_view.visible if view.map_view != null else false)
 	print(Time.get_ticks_msec() / 1000, "초 캡처 ", name, " 할 일=", w.quests.todo(), " 장면=", w.quests.scene, " 우두머리=",
 		w.enemies.filter(func(e: Enemy) -> bool: return e.alive and e.rank == "boss").map(func(e: Enemy) -> String: return "%s %s" % [e.kind, e.pos]), " 나=", w.player.pos, " 곁=", _beside())
 
@@ -572,7 +574,7 @@ func _run_favors() -> void:
 			if id == "c_rem_room":
 				w.inter.finish_for_test(w, "c_rub_wall")
 			w.inter.finish_for_test(w, id)
-			await _wait(0.4)
+			await _wait(5.0 if id == "m19_open" else 0.4)   # 봉인의 문은 다 열릴 때까지
 		await _shot(str(s[5]))
 		_close_note()
 	# 부탁을 들은 뒤에 서는 군대: 수레를 지키는 조 둘, 수도원 바깥뜰의 추출조
@@ -729,6 +731,8 @@ func _goto(map_id: String) -> void:
 	w.load_map(map_id)
 	_give()
 	await _settle()
+	while not bool(_main.get("playing")) or view.player_view.position.distance_to(Vector3(w.player.pos.x, view.player_view.position.y, w.player.pos.y)) > 3.0:
+		await process_frame   # 불러오는 화면 뒤에서 넘어가는 중에 찍으면 앞 지도의 자리가 빈 채로 찍힌다
 	w.quests.set("_map_id", w.map.id)
 	w.quests.set("_map_t", 2.0)
 

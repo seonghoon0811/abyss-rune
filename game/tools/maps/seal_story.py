@@ -113,7 +113,9 @@ def seal(m):
                 x, y = p['at'][0] + (k - 1) * 1.5, p['at'][1] + ((k * 7) % 3 - 1) * .9
                 i = len(s.props)
                 _wild(_person(s, BODY[(i * 3 + k) % 10], ('l_sg_cold', 'tired', 'l_sg_rest', 'idle', 'l_sg_gloom', 'look_around')[(i + k) % 6], (x, y), KIN, block=False, name='깨어난 사람', tint=WORN[(i + k) % 6], phase=round((i % 9) * .3, 2), after='m19_rope&!later:q_m19'))
-    s.find('m19_open', 'remains', (gate[0] + 6.6, gate[1] + 7.4), '봉인의 왼쪽 빗장', text='빗장을 밀자 문이 소리 없이 열린다. 한 번도 멎지 않던 숨소리가 멎었다. 문 너머 벽마다 도시가 박혀 있고, 아주 먼 아래에 불빛이 층층이 모여 있다', look='none', verb='빗장 밀기', flag='m19_open', after='m19_wake', block=0, wide=1.6, sound='world/rune_window')
+    for k in (-1, 0, 1):   # 누운 돌문과 문짝이 미끄러져 나올 자리: 밟고 지나가지 못한다
+        m['blocks'].append(dict(shape='circle', c=[round(gate[0] + k * 2.37, 2), round(gate[1] - k * 2.37, 2)], r=3.3, look='prop', h=.8))
+    s.find('m19_open', 'remains', (gate[0] + 3.2, gate[1] + 3.2), '봉인의 왼쪽 빗장', text='빗장을 밀자 문이 소리 없이 열린다. 한 번도 멎지 않던 숨소리가 멎었다. 문 너머 벽마다 도시가 박혀 있고, 아주 먼 아래에 불빛이 층층이 모여 있다', look='none', verb='빗장 밀기', flag='m19_open', after='m19_wake', block=0, wide=1.6, sound='world/rune_window')
     # 못 여섯(q_s20)
     for n, (at, sign) in enumerate((((8.1, -117.8), '겹친 성벽'), ((-1.1, -121.6), '갈라진 길'), ((-10.3, -117.8), '등탑'), ((-14.1, -108.6), '엎어 놓은 왕관'), ((-10.3, -99.4), '물결'), ((11.9, -108.6), '이삭')), 1):
         s.find('s20_n%d' % n, 'stele', at, '%s 표시의 못' % sign, title='%s 표시의 못' % sign, text='못 머리에 %s이 새겨져 있다. 둘레에 손으로 누른 자국이 여럿 겹쳤다' % (sign if sign != '물결' else '물결 무늬'), look='none', verb='표시 뜨기', flag='s20_n%d' % n, after='s20_ask', block=0, wide=1.2)

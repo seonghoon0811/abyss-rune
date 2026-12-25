@@ -6,7 +6,7 @@ render_mode unshaded, shadows_disabled, fog_disabled, cull_disabled;
 
 uniform float throat_r = 3.0;
 uniform float throat_h = 0.9;
-uniform float cave_r = 260.0;
+uniform float cave_r = 520.0;
 uniform float bright = 1.0;
 uniform vec3 lamp : source_color = vec3(1.0, 0.66, 0.34);
 uniform vec3 haze : source_color = vec3(0.075, 0.105, 0.125);
