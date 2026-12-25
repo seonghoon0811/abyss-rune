@@ -1,7 +1,7 @@
 {
   "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
-  "count": 1856,
-  "files": 6802,
+  "count": 1859,
+  "files": 6810,
   "sounds": {
     "amb/bed/abbey": {
       "files": [
@@ -30932,6 +30932,53 @@
       "dist": 60,
       "cat": "impact",
       "desc": "왕이 쓰러지고 빗장이 빠짐"
+    },
+    "boss/rule_case_touched": {
+      "files": [
+        "res://assets/audio/boss/rule_case_touched/0.ogg",
+        "res://assets/audio/boss/rule_case_touched/1.ogg",
+        "res://assets/audio/boss/rule_case_touched/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "문서함 서랍이 덜컹거림"
+    },
+    "boss/rule_case_fell": {
+      "files": [
+        "res://assets/audio/boss/rule_case_fell/0.ogg",
+        "res://assets/audio/boss/rule_case_fell/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "문서함이 넘어지고 낱장이 쏟아짐"
+    },
+    "boss/move_deed_hug": {
+      "files": [
+        "res://assets/audio/boss/move_deed_hug/0.ogg",
+        "res://assets/audio/boss/move_deed_hug/1.ogg",
+        "res://assets/audio/boss/move_deed_hug/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": -1,
+      "pitch": 0.03,
+      "max": 3,
+      "pos": true,
+      "loop": false,
+      "dist": 60,
+      "cat": "impact",
+      "desc": "파수장이 문서함을 온몸으로 감싸고 낱장이 쏟아짐"
     }
   }
 }

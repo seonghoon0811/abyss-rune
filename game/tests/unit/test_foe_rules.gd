@@ -328,6 +328,33 @@ func test_king_shuts_the_open_door() -> void:
 	check(w.nav.walkable(door), "그가 쓰러지면 길이 트인다")
 
 
+## 문서함 곁에 들면 파수장이 달려와 감싼다: 막는 앞이 함을 보니 뒤에서는 다 맞는다. 절반 아래에서는 함이 넘어져 더는 안 온다.
+func test_warden_hugs_the_case() -> void:
+	var w := _world("bulwark_01")
+	w.player.pos = Vector2(72.0, 1.0)
+	var e := _named(w, "bw_deed", Vector2(75.6, 0.0))
+	_run(w, 0.1)
+	check(w.foe_rules.case_on, "문서함이 서 있다")
+	var box := FoeRules.case_at(e, w.foe_rules.cfg)
+	check(not w.nav.walkable(box), "문서함은 길을 막는다")
+	var hug := [0]
+	var bare := [true]
+	var each := func() -> void:
+		w.player.pos = w.nav.nearest_walkable(box + (box - e.pos).normalized() * 1.5, 2.0)
+		if e.state == Enemy.State.MOVE and str(e.move["id"]) == "deed_hug":
+			hug[0] += 1
+			bare[0] = bool(bare[0]) and not e.blocks((box - e.pos).normalized()) and e.blocks((e.pos - box).normalized())
+	var evs := _run(w, 14.0, each)
+	eq(_of(evs, &"case_touched").size(), 1, "한 번 부른다")
+	near(float(hug[0]) * w.dt, 3.2 * e.tempo, 0.2, "감싸는 동안")
+	check(bool(bare[0]), "함 쪽은 막히고 등은 빈다")
+	e.hp = e.hp_max * 0.4
+	evs = _run(w, 20.0, each)
+	eq(_of(evs, &"case_fell").size(), 1, "함이 넘어진다")
+	check(_of(evs, &"case_touched").is_empty(), "더는 안 온다")
+	check(w.nav.walkable(box), "넘어진 뒤에는 막지 않는다")
+
+
 ## 기름칠하는 기계는 미끄러지다 벽에 막히면 박힌다. 다른 기술로는 안 박힌다.
 func test_grease_unit_wedges_in_a_wall() -> void:
 	var w := _world()

@@ -32,7 +32,7 @@ func setup(e: Enemy, rule: Dictionary, vfx: VfxKit, fx: CombatFx) -> void:
 			mi.mesh = m
 			pack.add_child(mi)
 		var lamp := CharacterModel.gk_model("res://assets/env/lk_lantern.glb", "sooty")
-		lamp.position = Vector3(0.62, 0.02, 0.35)
+		lamp.position = Vector3(0.62, 0.51, 0.35)   # 등의 원점은 고리다
 		spot.add_child(lamp)
 		var glow := OmniLight3D.new()
 		glow.light_color = WARM

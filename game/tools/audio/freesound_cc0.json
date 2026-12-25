@@ -5210,5 +5210,60 @@
    "dur": 0.973646,
    "url": "https://cdn.freesound.org/previews/494/494129_3782735-hq.ogg"
   }
+ ],
+ "case_drawer": [
+  {
+   "id": 360949,
+   "user": "marcusgar",
+   "title": "Drawer",
+   "dur": 0.681338,
+   "url": "https://cdn.freesound.org/previews/360/360949_2958634-hq.ogg"
+  }
+ ],
+ "case_paper": [
+  {
+   "id": 214854,
+   "user": "Bash360",
+   "title": "crumbling Paper.mp3",
+   "dur": 8.41298,
+   "url": "https://cdn.freesound.org/previews/214/214854_3408423-hq.ogg"
+  },
+  {
+   "id": 181774,
+   "user": "keweldog",
+   "title": "rustling paper.wav",
+   "dur": 4.83077,
+   "url": "https://cdn.freesound.org/previews/181/181774_3153523-hq.ogg"
+  },
+  {
+   "id": 389441,
+   "user": "RossBell",
+   "title": "Paper Throw Into Air; 3.wav",
+   "dur": 2.36667,
+   "url": "https://cdn.freesound.org/previews/389/389441_5103176-hq.ogg"
+  },
+  {
+   "id": 389437,
+   "user": "RossBell",
+   "title": "Papers Tossed into Air; falling 1.wav",
+   "dur": 3.44934,
+   "url": "https://cdn.freesound.org/previews/389/389437_5103176-hq.ogg"
+  }
+ ],
+ "case_fall": [
+  {
+   "id": 809863,
+   "user": "Fedor_Ogon",
+   "title": "sofa 9",
+   "dur": 2.96163,
+   "url": "https://cdn.freesound.org/previews/809/809863_8111269-hq.ogg"
+  },
+  {
+   "id": 365527,
+   "user": "Caitlin_100",
+   "title": "Pulling books from a bookcase.mp3",
+   "dur": 5.13413,
+   "url": "https://cdn.freesound.org/previews/365/365527_5407590-hq.ogg"
+  }
  ]
 }

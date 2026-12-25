@@ -101,11 +101,11 @@ void fragment() {
 	float mark = clamp(raw - (chip - 0.35) * 0.22 * (1.0 - raw), 0.0, 1.0) * step(0.02, raw);
 	float to_line = abs(s - round(s)) / 6.0 * TAU * r;                // 칸 사이 홈까지(m)
 	float span = smoothstep(2.0, 2.2, r) * (1.0 - smoothstep(reach - 0.8, reach - 0.7, r));
-	float other = cut(to_line, 0.17, lp) * span;
-	other = max(other, max(cut(abs(r - (reach - 0.55)), 0.18, lp), cut(abs(r - 2.0), 0.16, lp)));
+	float other = cut(to_line, 0.105, lp) * span;
+	other = max(other, max(cut(abs(r - (reach - 0.55)), 0.13, lp), cut(abs(r - 2.0), 0.11, lp)));
 	float ph = fract((a * turn + flow) / TAU * 48.0);                 // 살깃: 도는 쪽으로 흐른다
 	float w = (r - (reach - 1.15)) / 0.32;
-	other = max(other, cut(abs(ph - 0.35 - abs(w) * 0.22) * TAU / 48.0 * r, 0.15, lp) * step(abs(w), 1.0));
+	other = max(other, cut(abs(ph - 0.35 - abs(w) * 0.22) * TAU / 48.0 * r, 0.10, lp) * step(abs(w), 1.0));
 	float deep = max(mark, other);
 
 	// 골의 벽이 기운 쪽: 화면에서 잰 깊이의 변화를 바닥 좌표로 옮긴다
@@ -119,17 +119,17 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(vec3(slope.x, 1.0, slope.y)), 0.0)).xyz);
 
 	float grit = noise(lp * 21.0);
-	vec3 dust = mix(vec3(0.150, 0.140, 0.128), vec3(0.030, 0.028, 0.027), smoothstep(0.1, 0.8, deep)) * (0.7 + 0.6 * grit);
+	vec3 dust = mix(vec3(0.082, 0.076, 0.070), vec3(0.008, 0.007, 0.007), smoothstep(0.08, 0.50, deep)) * (0.7 + 0.6 * grit);
 	vec2 c = coal(lp, mark);
-	float heat = c.x * smoothstep(0.30, 0.95, mark) * mix(0.42, 1.0, smoothstep(0.3, 1.0, on)) * smoothstep(0.0, 0.25, on) * wake;
+	float heat = c.x * smoothstep(0.38, 0.90, mark) * mix(0.52, 1.0, smoothstep(0.3, 1.0, on)) * smoothstep(0.0, 0.25, on) * wake;
 	vec3 hue = mix(col, vec3(dot(col, vec3(0.33))), 0.22);
 	vec3 fire = mix(hue * hue * 0.55, hue, smoothstep(0.10, 0.50, heat));             // 식은 데: 그 색이 짙고 어둡게
-	fire = mix(fire, mix(hue, vec3(1.0, 0.91, 0.76), 0.80), smoothstep(0.50, 0.95, heat));   // 깊고 뜨거운 데는 불의 흰빛
-	float rest = coal(lp + 17.0, other).x * smoothstep(0.66, 0.84, noise(lp * 0.55 + 5.0)) * wake;   // 구역 홈: 자리 몇 군데에만 숯이 남았다
+	fire = mix(fire, mix(hue, vec3(1.0, 0.91, 0.76), 0.80), smoothstep(0.42, 0.85, heat));   // 깊고 뜨거운 데는 불의 흰빛
+	float rest = coal(lp + 17.0, other).x * smoothstep(0.45, 0.85, other) * smoothstep(0.66, 0.84, noise(lp * 0.55 + 5.0)) * wake;   // 구역 홈: 자리 몇 군데에만 숯이 남았다
 	ALBEDO = mix(dust, dust * 0.5 + col * 0.05, step(other, mark) * c.y);
 	ROUGHNESS = 0.92;
 	SPECULAR = 0.2;
 	EMISSION = step(other, mark) * fire * heat * 1.9 + step(mark, other) * vec3(1.0, 0.50, 0.17) * rest * 0.30;
 	float edge = 1.0 - smoothstep(reach - 0.4, reach - 0.3, r);
-	ALPHA = smoothstep(0.0, 0.16, deep) * edge * 0.96;
+	ALPHA = smoothstep(0.0, 0.30, deep) * edge * 0.96;
 }

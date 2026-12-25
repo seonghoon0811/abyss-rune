@@ -26,7 +26,7 @@ HIT = {
     "nr_chop": [0.95, 1.55], "nr_toss": [1.2], "nh_yank": [1.05, 1.8], "nh_pry": [1.1, 1.4, 1.7], "nb_haul": [1.1, 1.95], "nb_rain": [1.2, 1.6, 2.0], "nb_smash": [1.1],
     "nd_plate": [1.05], "nd_slam": [1.1], "ng_spade": [1.0, 1.75], "ng_dig": [1.1, 1.6, 2.1], "nw_thrust": [1.05], "nw_spin": [1.2], "nt_log": [1.2],
     "nt_drag": [1.1, 1.45, 1.8], "nk_turn": [1.05, 1.85], "nk_roll": [1.1, 1.7, 2.3], "nk_press": [1.35], "nk_all": [1.3], "nk_bell": [1.3, 2.0, 2.7], "nf_seal": [1.2],
-    "nf_guard": [1.3], "nf_edge": [1.0, 1.75], "nf_pages": [1.2], "nf_list": [1.2, 1.8, 2.8],
+    "nf_guard": [1.3], "nf_hug": [1.3], "nf_edge": [1.0, 1.75], "nf_pages": [1.2], "nf_list": [1.2, 1.8, 2.8],
     # 수도원과 들판의 다섯 사람
     "pd_swing2": [0.8, 1.35], "pd_roll": [0.95], "pd_drop": [1.0, 1.55], "pm_chisel3": [0.95, 1.65, 2.45], "pm_boulder": [1.2], "pm_split": [1.1, 1.7, 2.2], "pm_ring": [1.1, 2.5],
     "pm_fall": [1.0, 3.0], "pm_lash3": [0.85, 1.25, 1.78], "pm_roar": [1.05], "pb_chain": [1.2], "pb_lash3": [0.85, 1.25, 1.78], "pb_smash": [1.1], "pb_whistle": [1.3],
@@ -198,7 +198,7 @@ MOVES = {
     "bw_well": own(well_thrust="nw_thrust", well_bucket="nw_spin", well_spill="nw_spill"),
     "bw_torv": own(bw_log="nt_log", torv_drag="nt_drag", torv_ember="nt_ember"),
     "bw_harok": own(harok_turn="nk_turn", bw_roll="nk_roll", harok_press="nk_press", harok_all="nk_all", bw_last_bell="nk_bell", harok_butt="nk_butt"),
-    "bw_deed": own(deed_seal="nf_seal", deed_guard="nf_guard", halb_edge="nf_edge", deed_pages="nf_pages", deed_list="nf_list", deed_shelf="nf_shelf"),
+    "bw_deed": own(deed_seal="nf_seal", deed_guard="nf_guard", halb_edge="nf_edge", deed_pages="nf_pages", deed_list="nf_list", deed_shelf="nf_shelf", deed_hug="nf_hug"),
     "wall_palm": own(palm_ask="qp_ask", palm_bar="qp_bar", palm_shut="qp_shut"),
     "debt_hard": own(hard_dust="qh_dust", hard_spike="qh_spike", hard_debt="qh_debt"),
     "coffin_man": own(coffin_swing="qc_swing", coffin_drop="qc_drop", coffin_fall="qc_fall"),

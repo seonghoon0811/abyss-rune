@@ -418,6 +418,30 @@ def nm_t_kingbar(s):
     return _scrap('nm_t_kingbar', bm)
 
 
+# ------------------------------------------------------------------ 문서 지키는 파수장이 감싸는 문서함(FoeRules case, 놓기 = src/view/case_view.gd)
+def nm_t_deedcase(s):
+    """보루 문서함: 쇠모서리를 두른 서랍장. 서랍마다 이름표가 붙었고, 뒤지다 만 서랍 넷이 빠져나와 낱장이 넘친다. 위에는 묶지 못한 두루마리."""
+    bm = bmesh.new(); rng = random.Random(s)
+    A._box(bm, (0, .03, .06), (1.26, .62, .12), A.WD, 0, .014); A._box(bm, (0, .05, .92), (1.16, .50, 1.62), A.DK, 0, .010)
+    for q in (-1, 1):
+        A._box(bm, (q * .60, .02, .93), (.07, .60, 1.70), A.WD, 0, .012); A._box(bm, (q * .612, -.262, .93), (.075, .045, 1.72), RU, 0, .008)
+        for z in (.22, .93, 1.64): A._box(bm, (q * .642, .02, z), (.018, .58, .07), RU, 0, .005)
+    A._box(bm, (0, .02, 1.80), (1.34, .66, .10), A.WD, 0, .016); A._box(bm, (0, -.30, 1.80), (1.30, .022, .05), RU, 0, .005)
+    out = {(0, 1): .26, (2, 0): .34, (3, 2): .20, (1, 3): .30}
+    for c in range(3):
+        for r in range(5):
+            x, z, o = (c - 1) * .372, .30 + .312 * r, out.get((c, r), 0) or out.get((r, c), 0)
+            A._box(bm, (x, -.215 - o, z), (.352, .035, .290), A.WD, 0, .008); A._box(bm, (x, -.236 - o, z + .06), (.15, .010, .07), A.PA, rng.uniform(-.03, .03)); A._box(bm, (x, -.245 - o, z - .05), (.10, .024, .024), A.IR, 0, .006)
+            if o:
+                for q in (-1, 1): A._box(bm, (x + q * .165, -.20 - o / 2, z - .02), (.016, o, .22), A.WD, 0)
+                A._box(bm, (x, -.20 - o / 2, z - .12), (.33, o, .016), A.WD, 0)
+                for k in range(7): _put(bm, _T(x + rng.uniform(-.09, .09), -.20 - o * rng.uniform(.2, .95), z + .03 + .01 * k) @ _rot('X', rng.uniform(-28, 28)) @ _rot('Z', rng.uniform(-14, 14)), lambda: A._box(bm, (0, 0, 0), (.20, .006, .25), A.PA if k % 3 else A.CL, 0))
+    for k in range(5): _beam(bm, (-.42 + .19 * k, -.12 + .05 * (k % 2), 1.90), (-.34 + .19 * k, .24, 1.90 + .02 * (k % 3)), .075, .075, A.PA if k % 2 else A.CL)
+    A._box(bm, (.44, -.02, 1.93), (.26, .34, .14), A.CL, .2, .02)
+    for k in range(9): a = rng.uniform(0, 6.28); r = rng.uniform(.45, .95); _put(bm, _T(math.cos(a) * r, -.25 + math.sin(a) * r * .7, .012 + .002 * k), lambda: A._box(bm, (0, 0, 0), (.20, .27, .004), A.PA if k % 3 else A.CL, rng.uniform(0, 3)))
+    return _scrap('nm_t_deedcase', bm)
+
+
 MAKERS = [nm_c_slithood, nm_h_shadehook, nm_cracklamps, nm_t_shade, nm_c_crysbrow, nm_h_crysbow, nm_hawkstand, nm_t_hawk, nm_t_crystrap, nm_t_crysarrow, nm_c_queenjaw, nm_h_queensting, nm_queenwings, nm_t_hivecell,
           nm_c_numface, nm_h_rollrod, nm_o_rollbook, nm_numrack, nm_t_numplate, nm_c_pitcap, nm_h_pitprop, nm_basestone,
-          nm_t_kingframe, nm_t_kingleaf, nm_t_kingbar]
+          nm_t_kingframe, nm_t_kingleaf, nm_t_kingbar, nm_t_deedcase]

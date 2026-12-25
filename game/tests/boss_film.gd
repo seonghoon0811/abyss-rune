@@ -143,6 +143,9 @@ func _show_moves(only: PackedStringArray, out: Vector2) -> void:
 		if id.begins_with("door_"):   # 오슬란의 문 넷: 그 문턱을 밟고 그가 와서 빗장을 지를 때까지(--only=door_0)
 			await _step_on_door(int(id.trim_prefix("door_")))
 			continue
+		if id == "case":   # 문서 지키는 파수장: 문서함에 다가가 그가 와서 감쌀 때까지
+			await _touch_case()
+			continue
 		w.rules.tally = BossRules.LOADS - 1 if e._move_def(id).has("nine") else 0   # 얼굴 없는 영주: 세는 수에 따라 기술이 바뀌지 않게
 		if e._move_def(id).has("hub"):
 			e.pos = w.rules.hub
@@ -187,6 +190,26 @@ func _show_moves(only: PackedStringArray, out: Vector2) -> void:
 			await _frame()
 		for i in 6:
 			await _frame()
+
+
+func _touch_case() -> void:
+	print("case = %d장부터" % _n)
+	await _frame()
+	w.foe_rules._again = 0.0
+	var box := FoeRules.case_at(e, w.foe_rules.cfg)
+	var hugged := false
+	for k in 360:
+		_cmd = PlayerCmd.new()
+		var hug := e.state == Enemy.State.MOVE and str(e.move.get("id", "")) == "deed_hug"
+		if hug:
+			hugged = true
+			_want(2.0, 1.0)
+		elif hugged:
+			break
+		else:
+			_go(box + (box - e.pos).normalized() * 1.5)
+		_hand.drive(_cmd, 1.0 / 30.0)
+		await _frame()
 
 
 func _step_on_door(i: int) -> void:

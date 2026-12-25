@@ -63,6 +63,9 @@ ORDER = {
 
 # 그 싸움에만 있는 규칙(src/sim/foe_rules.gd). 기획서 18 7.1 · 8.1
 RULES = {
+    # 문서함에 손이 닿을 만큼 다가가면 달려와 감싼다. 막는 앞이 함을 보고 굳으니 돌아가 등을 친다. 절반 아래에서는 함이 넘어져 끝난다
+    "bw_deed": {"case": {"at": [2.6, -4.0], "near": 2.0, "stand": 1.45, "go": 4.0, "move": "deed_hug", "first": 5.0, "again": 12.0, "max": 4,
+                         "say": ["그 함에서 손 떼라!", "아직 한 사람이 빠졌다. 건드리지 마라!", "순서가 섞인다! 물러서!", "내가 찾는다. 내가 찾을 거다!"]}},
     # 열린 문 넷. 문턱을 밟으면 그가 걸어가 빗장을 지르고, 그동안 등이 빈다. 둘째 단계에는 열린 문마다 빗장이 뻗어 나온다
     "oslan": {"doors": {"deg": [20, 110, 200, 290], "r": 7.5, "half": 1.4, "near": 1.4, "stand": 1.3, "go": 6.0, "shut": 2.6, "first": 4.0, "again": 9.0, "from": "oslan_gates", "reach": 13.0,
                         "say": ["그 문에서 떨어져라!", "또 열어 두었느냐!", "닫아라… 내가 닫으마.", "마지막 문이다. 이제 아무도 못 나간다."]}},
@@ -74,6 +77,13 @@ RULES = {
     "bw_wind": {"wait": {"every": 6, "t": 2.8, "cue": "wound", "say": ["태엽이… 풀렸…", "한 바퀴… 더…"]}},
 }
 
+# 차례표에는 없고 규칙이 부르는 기술: 쓰는 사람, 자료
+LURED = {
+    "deed_hug": ("bw_deed", {"name": "문서함 감싸기", "time": 3.2, "range": [0, 99], "weight": 0, "cd": 1, "turn": 0.0,
+                             "strikes": [{"t": 1.3, "lead": 0.95, "shape": "circle", "r": 2.3, "dmg": 0.6, "fx": "rush"}],
+                             "anim": [[0, "nf_hug", 1.0, 0]], "anim_claw": [[0, "nf_hug", 1.0, 0]]}),
+}
+
 
 def bar(slots: list[str]) -> list:
     return [[[m, 1] for m in s.split()] for s in slots]
@@ -82,11 +92,15 @@ def bar(slots: list[str]) -> list:
 def main() -> None:
     bal = json.loads(BAL.read_text())
     foes = bal["named"]["foes"]
+    for m, (who, d) in LURED.items():
+        bal["named"]["moves"][m] = d
+        if m not in foes[who]["moves"]:
+            foes[who]["moves"].append(m)
     for k, (first, second, opener) in ORDER.items():
         f = foes[k]
         f["moves"] = [m for m in f["moves"] if m != "roar"]   # 단계는 이제 여는 기술이 알린다
         used = {m for s in first + second for m in s.split()}
-        assert used == set(f["moves"]), (k, used ^ set(f["moves"]))
+        assert used == set(f["moves"]) - set(LURED), (k, used ^ set(f["moves"]))
         assert opener in f["moves"] and all(s != opener for s in second[:-1]), (k, opener)
         gap = [1.0, 1.9] if f["tier"] == "minor" else [1.0, 1.8]
         f["seq"] = {"gap": gap, "phases": [{"at": 1.0, "name": "", "bar": bar(first)}, {"at": 0.5, "name": "", "open": opener, "gap": [0.8, 1.4], "bar": bar(second)}]}
