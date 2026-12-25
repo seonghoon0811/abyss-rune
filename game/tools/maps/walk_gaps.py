@@ -13,7 +13,7 @@ from shapely.geometry import Polygon, box
 from shapely.ops import unary_union
 
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data')
-AHEAD, SIDE, BODY = 3.0, 3.0, .5        # 표식 앞뒤·좌우로 비울 거리, 걷는 몸의 반 너비(m)
+AHEAD, SIDE, BODY = 2.5, 3.0, .5        # 표식 앞뒤·좌우로 비울 거리, 걷는 몸의 반 너비(m)
 STAY = ('group', 'after', 'until', 'set', 'wild', 'glow')
 
 
