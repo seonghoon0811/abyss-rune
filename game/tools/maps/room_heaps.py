@@ -91,7 +91,7 @@ ROOMS = {
     ('aqueduct_01', 'w9'): [[('lw_h_tiles', 0, 0, 0), ('lw_f_jars', 2.0, .6, 0), ('lw_a_stool', -1.2, 1.4, 0), ('nm_w_bedding', .8, 2.6, 20), ('lw_g_silt', -2.8, -.6, 0)],
                             [('lw_w_net', 0, 0, 0), ('nm_h_oar', 1.4, 1.2, 20), ('st_pail', -1.4, .8, 0), ('lw_f_creel', 2.6, -.6, 0), ('lw_g_silt', .4, 3.0, 0)],
                             [('st_longtable', 0, 0, 0), ('lw_a_dishes', -.6, 1.6, 0), ('lw_a_stool', 1.6, 1.6, 40), ('lw_h_tiles', -3.4, 1.0, 0), ('lw_f_jars', 3.4, .4, 0)],
-                            [('lw_g_beams', 0, 0, 0), ('lw_h_tiles', 2.4, 1.8, 0), ('gl_shoes', -.6, 3.0, 0), ('lw_g_silt', -3.0, 1.2, 0)]],
+                            [('lw_g_beams', 0, 0, 0), ('lw_h_tiles', 2.4, 1.8, 0), ('lw_f_creel', -.6, 3.0, 0), ('lw_g_silt', -3.0, 1.2, 0)]],
     # ── 거상 공장 ──
     ('foundry_01', 'y5'): [[('lw_a_stool', 0, 0, 0), ('lw_a_stool', 1.6, .6, 70), ('lw_a_dishes', .6, 1.8, 0), ('nm_w_bedding', -2.0, 1.0, 0), ('st_pail', -1.4, 2.6, 0)],
                            [('nm_w_bedding', 0, 0, 0), ('nm_w_bedding', 0, 2.0, 0), ('nm_w_bedding', 0, 4.0, 0), ('lw_f_creel', 1.8, 1.0, 0), ('nm_w_tools', 1.8, 3.0, 0)]],
@@ -107,13 +107,13 @@ ROOMS = {
     # ── 솔렌의 룬 대성당 ──
     # 왕들의 자리: 앉혀 묻은 왕마다 백성이 바치고 간 것
     ('cathedral_03', 'c3'): [[('crypt_candles', 0, 0, 0), ('ab_urns', 1.8, .4, 0), ('lw_a_dishes', -1.4, 1.0, 0), ('ash_kneel', .4, 2.2, 0), ('lw_f_jars', -2.6, -.4, 0)],
-                             [('ms_bench', 0, 0, 0), ('ms_bench', 0, 2.4, 6), ('gl_shoes', .4, 4.4, 0), ('crypt_candles', 3.2, 1.0, 0)],
+                             [('ms_bench', 0, 0, 0), ('ms_bench', 0, 2.4, 6), ('lw_a_dishes', .4, 4.4, 0), ('crypt_candles', 3.2, 1.0, 0)],
                              [('ms_smallbell', 0, 0, 0), ('lw_h_tiles', 2.4, 1.6, 0), ('ab_urns', -2.4, 1.0, 0), ('rb_brick', .2, 3.0, 0)]],
     # 종지기의 회랑: 갈아 끼우려던 종줄과 닦던 종
     ('cathedral_01', 'm3'): [[('ms_smallbell', 0, 0, 0), ('nm_w_tools', .4, 1.8, 0), ('st_pail', -1.6, 1.2, 0), ('lw_m_cable', 3.4, .6, 0)],
                              [('ms_bellrope', 0, 0, 0), ('lw_a_stool', 2.2, .8, 0), ('st_pail', -.6, 1.8, 0), ('lw_a_dishes', -2.0, .6, 0)]],
     ('cathedral_01', 'm4'): [[('lw_a_bricks', 0, 0, 0), ('lw_h_tiles', 2.4, .8, 0), ('ash_kneel', -1.8, .8, 0), ('crypt_candles', -.6, 2.0, 0)],
-                             [('ms_bench', 0, 0, 0), ('gl_shoes', .4, 2.0, 0), ('lw_a_bricks', -2.8, 1.2, 40)]],
+                             [('ms_bench', 0, 0, 0), ('lw_a_dishes', .4, 2.0, 0), ('lw_a_bricks', -2.8, 1.2, 40)]],
     # 대성당 곳간: 자루만이 아니라 단지와 됫박, 쏟긴 낟알
     ('cathedral_01', 'm6'): [[('lw_f_jars', 0, 0, 0), ('lw_f_jars', 1.8, .8, 70), ('lw_f_burst', -2.0, 1.0, 0), ('lw_f_creel', .4, 2.4, 0), ('st_pail', -1.0, -1.2, 0)],
                              [('st_handcart', 0, 0, 0), ('lw_f_burst', 2.4, .6, 30), ('lw_f_creel', -1.8, 1.0, 0), ('lw_f_jars', .4, 2.6, 0)]],
@@ -121,12 +121,12 @@ ROOMS = {
                              [('ab_lectern', 0, 0, 0), ('ledger_stone', 1.8, .8, 40), ('lw_a_bricks', -1.8, 1.2, 0), ('ash_kneel', .4, 2.0, 0)]],
     # 첫째 참: 오르다 쉬던 순례자
     ('cathedral_02', 't2'): [[('nm_w_bedding', 0, 0, 0), ('lw_f_jars', 1.4, .8, 0), ('lw_a_dishes', -1.4, .8, 0), ('lw_f_creel', .4, 2.2, 0)],
-                             [('lw_a_stool', 0, 0, 0), ('gl_shoes', .6, 1.6, 0), ('crypt_candles', -1.6, .4, 0), ('st_pail', 2.0, -.4, 0)]],
+                             [('lw_a_stool', 0, 0, 0), ('lw_a_dishes', .6, 1.6, 0), ('crypt_candles', -1.6, .4, 0), ('st_pail', 2.0, -.4, 0)]],
     # 거꾸로 선 회랑: 천장에 붙어 있던 것이 다 떨어졌다
     ('cathedral_03', 'c2'): [[('lw_h_tiles', 0, 0, 0), ('rb_brick', 2.0, 1.0, 0), ('ms_slump', -1.0, -3.0, 0), ('lw_a_bricks', -2.0, 1.4, 0)],
                              [('ms_bench', 0, 0, 0), ('lw_a_bricks', 1.0, 2.0, 30), ('lw_h_tiles', -2.8, 1.4, 60), ('crypt_candles', 3.0, .4, 0)]],
     ('cathedral_02', 't5'): [[('ms_bench', 0, 0, 0), ('lw_h_tiles', 1.0, 2.0, 0), ('rb_brick', -2.8, 1.0, 0), ('lw_a_bricks', 3.2, .8, 0)],
-                             [('crypt_candles', 0, 0, 0), ('gl_shoes', .4, 2.0, 0), ('lw_a_bricks', -2.0, .4, 0), ('lw_h_tiles', 2.4, -.8, 40)]],
+                             [('crypt_candles', 0, 0, 0), ('lw_a_dishes', .4, 2.0, 0), ('lw_a_bricks', -2.0, .4, 0), ('lw_h_tiles', 2.4, -.8, 40)]],
     # ── 봉인된 하강로: 문이 열리기를 기다리며 눕던 사람들 ──
     ('seal_01', 'v2'): [[('nm_w_bedding', 0, 0, 0), ('nm_w_bedding', 0, 2.0, 0), ('nm_w_bedding', 0, 4.0, 0), ('gl_shoes', 2.8, 1.0, 90), ('lw_a_dishes', -2.0, 1.4, 0), ('st_pail', -1.8, 3.4, 0)],
                         [('nm_w_bedding', 0, 0, 0), ('lw_a_stool', 1.8, .4, 0), ('lw_f_jars', -1.8, .8, 0), ('st_pail', .4, 1.8, 0), ('ash_lying_a', 2.6, 2.4, 0)]],
