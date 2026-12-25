@@ -63,7 +63,7 @@ func test_abbey_has_all_named() -> void:
 	check(n["minor"] == 5 and n["named"] == 5 and n["mid"] == 3, "등급 %s" % n)
 
 
-# 저마다 기술을 섞어 쓰는지는 test_named_moves·_b·_c가 셋으로 나눠 본다(여기 있던 같은 시험 넷은 겹쳐서 뺌, g1.3.808).
+# 저마다 기술을 섞어 쓰는지는 test_named_moves·_b·_c가 셋으로 나눠 본다(여기 있던 같은 시험 넷은 겹쳐서 뺌, g1.3.811).
 
 
 func test_horde_waves_and_reward() -> void:
@@ -297,7 +297,7 @@ func test_named_do_not_reset_while_struck() -> void:
 	e.apply_named("vt_seven", foe, nd["tiers"][str(foe["tier"])])
 	w.player.hp_max = 1e6
 	w.player.hp = 1e6
-	e.home = e.pos + Vector2(e.leash * 1.4, 0)
+	e.home = e.pos + Vector2(30, 0)   # 제7호의 leash 10의 두 배(20m) 밖
 	e.wake()
 	e.hp = e.hp_max * 0.5
 	var left := false

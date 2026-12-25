@@ -325,7 +325,7 @@ def main():
         foes[foe]["manner"] = manner(foe)
         if foe in OWN_GAIT:
             foes[foe]["gaits"] = [MANNER[foe][0][0]]
-    for foe, own_moves in MOVES.items():   # 몸가짐을 다른 데서 받는 이(보루 사람들)도 제 동작으로 친다. MANNER 안에 두었더니 그 다섯은 말없이 빠져 있었다(g1.3.808)
+    for foe, own_moves in MOVES.items():   # 몸가짐을 다른 데서 받는 이(보루 사람들)도 제 동작으로 친다. MANNER 안에 두었더니 그 다섯은 말없이 빠져 있었다(g1.3.811)
         foes[foe]["anims"] = {m: fit(s) for m, s in own_moves.items()}
     for move, clips in BEAST.items():
         bal["named"]["moves"][move]["anim"] = [[c[0], c[1], 1.0, 0] if isinstance(c, tuple) else [0, c, 1.0, 0] for c in clips]

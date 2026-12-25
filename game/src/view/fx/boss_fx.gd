@@ -13,7 +13,7 @@ extends Node3D
 
 const SIGIL_SHADER: Shader = preload("res://src/view/shaders/rune_sigil.gdshader")
 const CHUNKS: PackedScene = preload("res://assets/fx/slab_chunks.glb")   ## 깨진 돌 덩어리(tools/fx/build_slabs.py)
-const ROCK_ALB: Texture2D = preload("res://assets/textures/cliff_rock_diff.jpg")   # 돌에 흙길 그림을 입혀 고깃덩이처럼 붉게 보였다(g1.3.807)
+const ROCK_ALB: Texture2D = preload("res://assets/textures/cliff_rock_diff.jpg")   # 돌에 흙길 그림을 입혀 고깃덩이처럼 붉게 보였다(g1.3.810)
 const ROCK_NOR: Texture2D = preload("res://assets/textures/cliff_rock_nor.jpg")
 
 const COL_SOUL := Color(0.62, 1.0, 0.8)
@@ -452,7 +452,7 @@ func _falling_rock(at: Vector3, r: float, delay: float) -> void:
 		_drop_rock(at + off, s, delay, 0.05 * float(i))
 
 
-## 고리 모양 낙석(천장이 무너짐): 맞는 띠에만 고르게 흩어 떨어뜨린다. 가운데는 살 자리라 하나도 떨어지지 않는다(g1.3.807).
+## 고리 모양 낙석(천장이 무너짐): 맞는 띠에만 고르게 흩어 떨어뜨린다. 가운데는 살 자리라 하나도 떨어지지 않는다(g1.3.810).
 func _falling_ring(at: Vector3, r0: float, r: float, delay: float) -> void:
 	var n := clampi(int((r * r - r0 * r0) * 0.16), 6, 14)
 	for i in n:

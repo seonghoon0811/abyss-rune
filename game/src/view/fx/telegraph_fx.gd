@@ -312,7 +312,7 @@ func _pool_seed(owner: int, me: Dictionary) -> float:
 	return _rng.randf_range(0.0, 20.0)
 
 
-## 남은 장판끼리 겹치면 한 웅덩이로 보이게 서로의 자리를 알린다(원을 포개 놓은 접시 무더기로 보였다, g1.3.808).
+## 남은 장판끼리 겹치면 한 웅덩이로 보이게 서로의 자리를 알린다(원을 포개 놓은 접시 무더기로 보였다, g1.3.811).
 func _join_pools() -> void:
 	var pools: Array[Dictionary] = []
 	var lying := {}

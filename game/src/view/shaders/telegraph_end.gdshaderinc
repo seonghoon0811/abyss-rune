@@ -4,7 +4,7 @@
 		glow *= mix(0.12, 1.15, leak);
 		heart *= leak;
 	}
-	if (mode == 0 || mode == 6) {      // 갈라진 땅·낙석 자리도 틈이 다 고르게 타면 용암 벌집으로 보인다. 얕은 틈은 식혀 둔다(g1.3.807)
+	if (mode == 0 || mode == 6) {      // 갈라진 땅·낙석 자리도 틈이 다 고르게 타면 용암 벌집으로 보인다. 얕은 틈은 식혀 둔다(g1.3.810)
 		float deep_k = smoothstep(0.46, 0.66, textureLod(flow_tex, w * 0.055 + seed, 1.0).g + 0.05 * surge);
 		glow *= mix(mode == 6 ? 0.06 : 0.22, 1.0, deep_k);
 		heart *= deep_k;

@@ -238,7 +238,12 @@ func _opener(id: String) -> String:
 			break
 		var next := ""
 		for k: String in (str(w.map.named(id).get("after", "")) + "&" + str(w.map.named(id).get("need", ""))).split("&", false):   # need = 앞 무리를 막아야 나오는 다음 무리
-			if not k.begins_with("!") and not w.flags.has(k) and not w.map.named(k).is_empty() and k != id:
+			if k.begins_with("!") or w.flags.has(k) or k == id:
+				continue
+			var sc: Dictionary = cfg["scenes"].get(k, {})
+			if str(sc.get("map", "")) == w.map.id and NpcTalk.need_ok(str(sc["need"]), w, ""):
+				return str(sc["at"])   # 이야기를 들어야 손댈 수 있는 것(줄, 솥)은 말할 사람 쪽(g1.3.808)
+			if not w.map.named(k).is_empty():
 				next = k
 				break
 		if next == "":

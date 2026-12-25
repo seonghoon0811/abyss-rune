@@ -30,7 +30,7 @@ uniform sampler2D crystal_tex : hint_default_black, filter_linear_mipmap_anisotr
 uniform vec3 safe[8];             // 이 자리들(기술 자리 기준 x, y, 반지름)은 비워 둔다 = 안전
 uniform int safe_n = 0;
 
-uniform vec4 kin[6];              // 겹쳐 남은 같은 장판들(기술 자리 기준 x, y, 반지름): 서로 더 깊은 쪽만 그려 한 웅덩이가 된다(g1.3.808)
+uniform vec4 kin[6];              // 겹쳐 남은 같은 장판들(기술 자리 기준 x, y, 반지름): 서로 더 깊은 쪽만 그려 한 웅덩이가 된다(g1.3.811)
 uniform int kin_n = 0;
 
 const float TILE = 0.25;          // 그림 한 칸 = 4m

@@ -133,7 +133,7 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_di
 		glow = crest * (1.0 - foam) * (0.10 + 0.42 * surge);
 		heart = crest * n2 * surge * 0.22;
 	} else if (mode == 30) {
-		// 관뚜껑: 급히 묻은 관들이 드러나고, 뚜껑이 저마다 비스듬히 밀려 열린다. 크기·방향·자리를 흩뜨리고 빈 자리를 둔다(같은 크기로 줄 세우면 타일로 보인다, g1.3.807)
+		// 관뚜껑: 급히 묻은 관들이 드러나고, 뚜껑이 저마다 비스듬히 밀려 열린다. 크기·방향·자리를 흩뜨리고 빈 자리를 둔다(같은 크기로 줄 세우면 타일로 보인다, g1.3.810)
 		vec2 cell = vec2(1.72, 1.02);
 		vec2 q = lp / cell + vec2(seed * 0.1, 0.0);
 		q.x += fract(sin(floor(q.y) * 45.3 + seed) * 17.7);

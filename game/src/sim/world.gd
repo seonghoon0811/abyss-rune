@@ -727,6 +727,8 @@ func load_map(map_id: String, arrive := Vector2.INF) -> void:
 			if is_lamp_lit(str(mk["id"])):
 				start_at = MapDef.marker_pos(mk) + Vector2(1.5, 1.5)
 	var start := nav.nearest_walkable(start_at, 6.0)
+	if start == Vector2.INF and arrive != Vector2.INF:   # 길목 가장자리로 넘어와 6m 안에 설 곳이 없다: 시작 자리로 튀지 않고 길목 안으로 들인다
+		start = nav.nearest_walkable(start_at, 24.0)
 	player.place(start if start != Vector2.INF else map.spawn)
 	player.attack_target = -1
 	_pending.clear()
