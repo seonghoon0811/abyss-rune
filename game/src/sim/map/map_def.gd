@@ -33,6 +33,9 @@ var doors: Array[Dictionary] = []
 ## 규칙(Settlements)이 정한 자리로 통째로 옮긴다. 막힘(group_blocks)은 길 격자의 문처럼 켜고 끈다.
 var groups: Dictionary = {}          ## id → Array[Vector2](자리들)
 var group_blocks: Dictionary = {}    ## id → 막는 소품 목록(첫 자리 기준)
+## 이야기 따라 나타나거나 사라지는(after·until) 단단한 소품: 보일 때만 막는다(World._apply_gates).
+## 전에는 처음부터 막아서, 아직 안 놓인 책상·천막·수레가 안 보이는 채 길과 화살을 막았다(g1.3.704).
+var tied: Array[Dictionary] = []
 ## 조건이 켜지면 열리는 길(g1.3.201): {id, at, r, open: 조건}. 잔해 그림은 until 소품이 따로 그린다.
 var gates: Array[Dictionary] = []
 ## 둥근 덧바닥(화면만, g1.3.200): {style, at, r, ash} — 건물이 아닌 뜰·등탑 꼭대기의 고리 바닥
@@ -127,7 +130,9 @@ static func parse(d: Dictionary) -> MapDef:
 		if pr_r > 0.0 and not _passable(pr):
 			var at := MapShape._vec(pr["at"], "%s.props.at" % w, m.errors)
 			var gid := str(pr.get("group", ""))
-			if gid == "":
+			if gid == "" and (pr.has("after") or pr.has("until")):
+				m.tied.append(pr)
+			elif gid == "":
 				m.blocks.append(prop_block(pr, at, pr_r))
 			elif m.group_blocks.has(gid):
 				(m.group_blocks[gid] as Array).append(pr)

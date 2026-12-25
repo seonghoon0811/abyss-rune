@@ -22,6 +22,23 @@ func test_every_room_is_reachable() -> void:
 				check(nav.nearest_walkable(m.area(a).bbox.get_center(), 8.0) != Vector2.INF, "%s: %s에 걸어서 닿는다" % [id, z["name"]])
 
 
+## 이야기 따라 놓이는 단단한 소품은 놓인 뒤에만 막는다(g1.3.704, 야영지 시작점 옆의 안 보이는 책상이 화살을 막았다).
+func test_story_props_block_only_when_shown() -> void:
+	var w := World.new(default_data(), 1, "ash_01")
+	var n := 0
+	for pr in w.map.tied:
+		if str(pr["m"]) != "ab_desk":
+			continue
+		var at := MapDef.marker_pos(pr)
+		n += 1
+		check(w.nav.walkable(at), "책상이 놓이기 전에는 지나간다")
+		w.set_flag("q_m18")
+		check(w.shown(pr) and not w.nav.walkable(at), "놓이면 막는다")
+		w.set_flag("later:q_m19")
+		check(not w.shown(pr) and w.nav.walkable(at), "치우면 다시 지나간다")
+	eq(n, 1, "야영지의 책상")
+
+
 ## 무리·상자 표식은 모든 지도에서 걷는 땅 곁에 있다. 벽 속이면 무리가 말없이 안 나온다(g1.3.700, 부탁의 균열 짐승이 그랬다).
 func test_packs_stand_on_ground() -> void:
 	var data := default_data()
