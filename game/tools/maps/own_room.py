@@ -54,7 +54,7 @@ OWN = {
     'cathedral_02': dict(t1='ol_clapper', t2='ol_pebbles', t3='om_landing', t4='om_ropewell'),
     'cathedral_03': dict(c1='om_upsteps', c2='om_mirrorlamp', c3='om_footrests', c6='om_bier'),
     'cathedral_04': dict(p1='om_kneel', p2='om_jack'),
-    'fort_01': dict(f7='ol_turntable', f1='ok_turnstile', f9='ok_shutterlamp', f10='ok_merlon', f12='ok_dutyboard', f13='ok_musterstone'),
+    'fort_01': dict(f2='ol_loadgauge', f11='ol_ninetags', f7='ol_turntable', f1='ok_turnstile', f9='ok_shutterlamp', f10='ok_merlon', f12='ok_dutyboard', f13='ok_musterstone'),
     'aqueduct_01': dict(w6='ol_conduitcradle', w1='ok_floodmarks', w2='ok_stilts', w5='ok_floatgauge', w8='ok_mushsled', w10='ok_strainer', w12='ok_bentpipe', w13='ok_moltpipe'),
     'shrine_01': dict(s3=('ol_wickbale', 2), s1='ok_footbath', s2='ok_twolamps', s4='ok_kneestep', s5='ok_nightbell'),
     'shrine_02': dict(h8=('ol_linecell', 3), h1='ok_snuffers', h7='ok_shadowwall', h10='ok_hushpost', h13='ok_solenseat'),
