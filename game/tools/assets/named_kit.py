@@ -619,5 +619,6 @@ def makers() -> dict:
     import named_gear_k   # 얼음 갇힌 저수조(g1.3.695)
     import named_gear_m   # 같은 자리의 나머지 다섯(g1.3.758)
     import named_gear_n   # 짐승과 등의 넷째 기술이 던지는 것(g1.3.803)
+    import named_gear_o   # 우두머리급의 다섯째 기술(g1.3.814)
     import named_gear_l   # 이름만 빌려 서 있던 자리(g1.3.750)
-    return {f.__name__: (lambda f=f, i=i: f(900 + i)) for i, f in enumerate(MAKERS + named_gear.MAKERS + named_gear_b.MAKERS + named_gear_c.MAKERS + named_gear_f.MAKERS + named_gear_g.MAKERS + named_gear_h.MAKERS + named_gear_i.MAKERS + named_gear_d.MAKERS + named_gear_e.MAKERS + named_gear_j.MAKERS + named_gear_k.MAKERS + named_gear_l.MAKERS + named_gear_m.MAKERS + named_gear_n.MAKERS)}
+    return {f.__name__: (lambda f=f, i=i: f(900 + i)) for i, f in enumerate(MAKERS + named_gear.MAKERS + named_gear_b.MAKERS + named_gear_c.MAKERS + named_gear_f.MAKERS + named_gear_g.MAKERS + named_gear_h.MAKERS + named_gear_i.MAKERS + named_gear_d.MAKERS + named_gear_e.MAKERS + named_gear_j.MAKERS + named_gear_k.MAKERS + named_gear_l.MAKERS + named_gear_m.MAKERS + named_gear_n.MAKERS + named_gear_o.MAKERS)}

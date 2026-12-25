@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.813",
+  "version": "g1.3.820",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -17290,7 +17290,7 @@
       },
       "lord_sweep": {
         "mark": "blade",
-        "name": "문짝 걷고 베기",
+        "name": "창대 쓸기",
         "time": 3.05,
         "range": [
           0,
@@ -68453,7 +68453,8 @@
           "beam_sweep",
           "light_step",
           "lamp_flash",
-          "rail_shove"
+          "rail_shove",
+          "ir_wheel"
         ],
         "relic": "watchlamp",
         "scale": 1.48,
@@ -68618,6 +68619,32 @@
               1.0,
               -1
             ]
+          ],
+          "ir_wheel": [
+            [
+              0.0,
+              "ir_wheel",
+              1.0,
+              0.0
+            ],
+            [
+              1.32,
+              "ir_wheel",
+              1.0,
+              -1
+            ],
+            [
+              2.02,
+              "ir_wheel",
+              1.0,
+              -1
+            ],
+            [
+              2.72,
+              "ir_wheel",
+              1.0,
+              -1
+            ]
           ]
         },
         "build": {
@@ -68674,6 +68701,12 @@
                 ],
                 [
                   [
+                    "ir_wheel",
+                    1
+                  ]
+                ],
+                [
+                  [
                     "light_step",
                     1
                   ],
@@ -68701,11 +68734,7 @@
               "bar": [
                 [
                   [
-                    "beam_sweep",
-                    1
-                  ],
-                  [
-                    "rail_shove",
+                    "ir_wheel",
                     1
                   ]
                 ],
@@ -68749,7 +68778,8 @@
           "ash_mold",
           "ash_pool",
           "ash_wall",
-          "yoke_turn"
+          "yoke_turn",
+          "ash_three"
         ],
         "relic": "yoke",
         "scale": 1.48,
@@ -68920,6 +68950,38 @@
               1.0,
               -1
             ]
+          ],
+          "ash_three": [
+            [
+              0.0,
+              "mt_three",
+              1.0,
+              0.0
+            ],
+            [
+              1.62,
+              "mt_three",
+              1.0,
+              -1
+            ],
+            [
+              2.17,
+              "mt_three",
+              1.0,
+              -1
+            ],
+            [
+              2.72,
+              "mt_three",
+              1.0,
+              -1
+            ],
+            [
+              3.32,
+              "mt_three",
+              1.0,
+              -1
+            ]
           ]
         },
         "build": {
@@ -68980,6 +69042,12 @@
                 ],
                 [
                   [
+                    "ash_three",
+                    1
+                  ]
+                ],
+                [
+                  [
                     "ash_wall",
                     1
                   ],
@@ -69014,6 +69082,12 @@
                 [
                   [
                     "ash_pool",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "ash_three",
                     1
                   ]
                 ],
@@ -71319,7 +71393,8 @@
           "gm_charge",
           "gm_shake",
           "gm_drive",
-          "gm_twice"
+          "gm_twice",
+          "gm_quill"
         ],
         "scale": 1.08,
         "edge": [
@@ -71368,6 +71443,12 @@
                 ],
                 [
                   [
+                    "gm_quill",
+                    1
+                  ]
+                ],
+                [
+                  [
                     "gm_shake",
                     1
                   ]
@@ -71392,6 +71473,12 @@
                 [
                   [
                     "gm_shake",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "gm_quill",
                     1
                   ]
                 ],
@@ -74205,7 +74292,8 @@
           "bw_count",
           "bw_nock",
           "lian_gap",
-          "lian_pull"
+          "lian_pull",
+          "lian_sky"
         ],
         "scale": 1.48,
         "lines": {
@@ -74331,6 +74419,12 @@
                 ],
                 [
                   [
+                    "lian_sky",
+                    1
+                  ]
+                ],
+                [
+                  [
                     "lian_gap",
                     1
                   ],
@@ -74363,6 +74457,12 @@
                 [
                   [
                     "bw_count",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "lian_sky",
                     1
                   ]
                 ],
@@ -74495,6 +74595,26 @@
             [
               2.17,
               "nl_pull",
+              1.0,
+              -1
+            ]
+          ],
+          "lian_sky": [
+            [
+              0.0,
+              "li_sky",
+              1.0,
+              0.0
+            ],
+            [
+              1.77,
+              "li_sky",
+              1.0,
+              -1
+            ],
+            [
+              2.57,
+              "li_sky",
               1.0,
               -1
             ]
@@ -76550,7 +76670,8 @@
           "dn_drive",
           "dn_hurl",
           "dn_maul",
-          "dn_press"
+          "dn_press",
+          "dn_burrow"
         ],
         "lines": {},
         "eye_size": 0.72,
@@ -76590,6 +76711,12 @@
                 ],
                 [
                   [
+                    "dn_burrow",
+                    1
+                  ]
+                ],
+                [
+                  [
                     "dn_hurl",
                     1
                   ]
@@ -76618,6 +76745,12 @@
                 [
                   [
                     "dn_maul",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "dn_burrow",
                     1
                   ]
                 ],
@@ -76656,7 +76789,8 @@
           "cn_graze",
           "cn_shed",
           "cn_spit",
-          "cn_sweep"
+          "cn_sweep",
+          "cn_ring"
         ],
         "lines": {},
         "eye_size": 0.72,
@@ -76696,6 +76830,12 @@
                 ],
                 [
                   [
+                    "cn_ring",
+                    1
+                  ]
+                ],
+                [
+                  [
                     "cn_shed",
                     1
                   ]
@@ -76720,6 +76860,12 @@
                 [
                   [
                     "cn_graze",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "cn_ring",
                     1
                   ]
                 ],
@@ -76759,7 +76905,8 @@
           "st_butt",
           "st_kick",
           "st_slam",
-          "st_wall"
+          "st_wall",
+          "st_pillar"
         ],
         "lines": {},
         "eye_size": 0.72,
@@ -76788,6 +76935,12 @@
                 [
                   [
                     "st_butt",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "st_pillar",
                     1
                   ]
                 ],
@@ -76833,6 +76986,12 @@
                 [
                   [
                     "st_kick",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "st_pillar",
                     1
                   ]
                 ],
@@ -81610,7 +81769,8 @@
           "de_charge",
           "de_leap",
           "de_spill",
-          "de_sweep"
+          "de_sweep",
+          "de_herd"
         ],
         "lines": {},
         "eye_size": 0.72,
@@ -81654,6 +81814,12 @@
                 ],
                 [
                   [
+                    "de_herd",
+                    1
+                  ]
+                ],
+                [
+                  [
                     "de_spill",
                     1
                   ]
@@ -81678,6 +81844,12 @@
                 [
                   [
                     "de_leap",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "de_herd",
                     1
                   ]
                 ],
@@ -122766,6 +122938,1239 @@
           [
             0,
             "nb_smash",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "dn_burrow": {
+        "name": "굴 파고 들어가 솟기",
+        "time": 4.6,
+        "range": [
+          0,
+          14
+        ],
+        "weight": 3,
+        "cd": 9,
+        "turn": 8,
+        "away": [
+          {
+            "by": "ground",
+            "out": [
+              0.8,
+              1.35
+            ],
+            "in": [
+              2.68,
+              2.9
+            ],
+            "until": 2.05,
+            "follow": 7.0
+          }
+        ],
+        "strikes": [
+          {
+            "t": 2.9,
+            "lead": 0.8,
+            "shape": "circle",
+            "r": 1.6,
+            "dmg": 1.3,
+            "fx": "erupt",
+            "toss": {
+              "mesh": "rock_dark_b",
+              "how": "rise",
+              "size": 1.5,
+              "hold": 0.4
+            }
+          },
+          {
+            "t": 3.8,
+            "lead": 0.75,
+            "shape": "circle",
+            "r": 1.15,
+            "dmg": 0.6,
+            "fx": "erupt",
+            "toss": {
+              "mesh": "rock_dark_b",
+              "how": "arc",
+              "size": 1.3,
+              "lift": 1.0,
+              "out": 0.8,
+              "hold": 0.05
+            },
+            "at": 3.0,
+            "ang": 45,
+            "same": false
+          },
+          {
+            "t": 3.8,
+            "lead": 0.75,
+            "shape": "circle",
+            "r": 1.15,
+            "dmg": 0.6,
+            "fx": "erupt",
+            "toss": {
+              "mesh": "rock_dark_b",
+              "how": "arc",
+              "size": 1.3,
+              "lift": 1.0,
+              "out": 0.8,
+              "hold": 0.05
+            },
+            "at": 3.0,
+            "ang": 135,
+            "same": true
+          },
+          {
+            "t": 3.8,
+            "lead": 0.75,
+            "shape": "circle",
+            "r": 1.15,
+            "dmg": 0.6,
+            "fx": "erupt",
+            "toss": {
+              "mesh": "rock_dark_b",
+              "how": "arc",
+              "size": 1.3,
+              "lift": 1.0,
+              "out": 0.8,
+              "hold": 0.05
+            },
+            "at": 3.0,
+            "ang": 225,
+            "same": true
+          },
+          {
+            "t": 3.8,
+            "lead": 0.75,
+            "shape": "circle",
+            "r": 1.15,
+            "dmg": 0.6,
+            "fx": "erupt",
+            "toss": {
+              "mesh": "rock_dark_b",
+              "how": "arc",
+              "size": 1.3,
+              "lift": 1.0,
+              "out": 0.8,
+              "hold": 0.05
+            },
+            "at": 3.0,
+            "ang": 315,
+            "same": true
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "dn_burrow",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "dn_burrow",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "gm_quill": {
+        "name": "등가시 털어 꽂기",
+        "time": 3.1,
+        "range": [
+          0,
+          9
+        ],
+        "weight": 3,
+        "cd": 8,
+        "turn": 3,
+        "strikes": [
+          {
+            "t": 1.35,
+            "lead": 0.8,
+            "shape": "circle",
+            "r": 1.1,
+            "dmg": 0.6,
+            "fx": "erupt",
+            "toss": {
+              "mesh": "nm_t_spine",
+              "how": "arc",
+              "size": 1.5,
+              "lift": 1.0,
+              "out": 0.8,
+              "hold": 0.05
+            },
+            "at": 2.4,
+            "ang": 0,
+            "same": false
+          },
+          {
+            "t": 1.35,
+            "lead": 0.8,
+            "shape": "circle",
+            "r": 1.1,
+            "dmg": 0.6,
+            "fx": "erupt",
+            "toss": {
+              "mesh": "nm_t_spine",
+              "how": "arc",
+              "size": 1.5,
+              "lift": 1.0,
+              "out": 0.8,
+              "hold": 0.05
+            },
+            "at": 2.4,
+            "ang": 72,
+            "same": true
+          },
+          {
+            "t": 1.35,
+            "lead": 0.8,
+            "shape": "circle",
+            "r": 1.1,
+            "dmg": 0.6,
+            "fx": "erupt",
+            "toss": {
+              "mesh": "nm_t_spine",
+              "how": "arc",
+              "size": 1.5,
+              "lift": 1.0,
+              "out": 0.8,
+              "hold": 0.05
+            },
+            "at": 2.4,
+            "ang": 144,
+            "same": true
+          },
+          {
+            "t": 1.35,
+            "lead": 0.8,
+            "shape": "circle",
+            "r": 1.1,
+            "dmg": 0.6,
+            "fx": "erupt",
+            "toss": {
+              "mesh": "nm_t_spine",
+              "how": "arc",
+              "size": 1.5,
+              "lift": 1.0,
+              "out": 0.8,
+              "hold": 0.05
+            },
+            "at": 2.4,
+            "ang": 216,
+            "same": true
+          },
+          {
+            "t": 1.35,
+            "lead": 0.8,
+            "shape": "circle",
+            "r": 1.1,
+            "dmg": 0.6,
+            "fx": "erupt",
+            "toss": {
+              "mesh": "nm_t_spine",
+              "how": "arc",
+              "size": 1.5,
+              "lift": 1.0,
+              "out": 0.8,
+              "hold": 0.05
+            },
+            "at": 2.4,
+            "ang": 288,
+            "same": true
+          },
+          {
+            "t": 2.05,
+            "lead": 0.8,
+            "shape": "circle",
+            "r": 1.1,
+            "dmg": 0.7,
+            "fx": "erupt",
+            "toss": {
+              "mesh": "nm_t_spine",
+              "how": "arc",
+              "size": 1.5,
+              "lift": 1.0,
+              "out": 0.8,
+              "hold": 0.05
+            },
+            "at": 4.5,
+            "ang": 36,
+            "same": true
+          },
+          {
+            "t": 2.05,
+            "lead": 0.8,
+            "shape": "circle",
+            "r": 1.1,
+            "dmg": 0.7,
+            "fx": "erupt",
+            "toss": {
+              "mesh": "nm_t_spine",
+              "how": "arc",
+              "size": 1.5,
+              "lift": 1.0,
+              "out": 0.8,
+              "hold": 0.05
+            },
+            "at": 4.5,
+            "ang": 108,
+            "same": true
+          },
+          {
+            "t": 2.05,
+            "lead": 0.8,
+            "shape": "circle",
+            "r": 1.1,
+            "dmg": 0.7,
+            "fx": "erupt",
+            "toss": {
+              "mesh": "nm_t_spine",
+              "how": "arc",
+              "size": 1.5,
+              "lift": 1.0,
+              "out": 0.8,
+              "hold": 0.05
+            },
+            "at": 4.5,
+            "ang": 180,
+            "same": true
+          },
+          {
+            "t": 2.05,
+            "lead": 0.8,
+            "shape": "circle",
+            "r": 1.1,
+            "dmg": 0.7,
+            "fx": "erupt",
+            "toss": {
+              "mesh": "nm_t_spine",
+              "how": "arc",
+              "size": 1.5,
+              "lift": 1.0,
+              "out": 0.8,
+              "hold": 0.05
+            },
+            "at": 4.5,
+            "ang": 252,
+            "same": true
+          },
+          {
+            "t": 2.05,
+            "lead": 0.8,
+            "shape": "circle",
+            "r": 1.1,
+            "dmg": 0.7,
+            "fx": "erupt",
+            "toss": {
+              "mesh": "nm_t_spine",
+              "how": "arc",
+              "size": 1.5,
+              "lift": 1.0,
+              "out": 0.8,
+              "hold": 0.05
+            },
+            "at": 4.5,
+            "ang": 324,
+            "same": true
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "gm_quill",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "gm_quill",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "cn_ring": {
+        "name": "불꼬리로 둘러 가두기",
+        "time": 4.0,
+        "range": [
+          0,
+          12
+        ],
+        "weight": 3,
+        "cd": 10,
+        "turn": 10,
+        "prowl": [
+          [
+            0.1,
+            2.1,
+            3.6,
+            9.0
+          ]
+        ],
+        "leap": {
+          "lock": 2.4,
+          "from": 2.8,
+          "to": 3.2,
+          "max": 9.0,
+          "h": 1.3
+        },
+        "strikes": [
+          {
+            "t": 1.0,
+            "lead": 0.8,
+            "shape": "circle",
+            "r": 1.05,
+            "dmg": 0.5,
+            "fx": "erupt",
+            "toss": {
+              "mesh": "rock_dark_b",
+              "how": "arc",
+              "size": 0.8,
+              "lift": 1.0,
+              "out": 0.8,
+              "hold": 0.05,
+              "glow": 0.9
+            },
+            "at": 3.4,
+            "ang": 0,
+            "on": "player",
+            "same": false,
+            "linger": 2.4,
+            "tick": 0.6
+          },
+          {
+            "t": 1.2,
+            "lead": 0.8,
+            "shape": "circle",
+            "r": 1.05,
+            "dmg": 0.5,
+            "fx": "erupt",
+            "toss": {
+              "mesh": "rock_dark_b",
+              "how": "arc",
+              "size": 0.8,
+              "lift": 1.0,
+              "out": 0.8,
+              "hold": 0.05,
+              "glow": 0.9
+            },
+            "at": 3.4,
+            "ang": 60,
+            "on": "player",
+            "same": true,
+            "linger": 2.4,
+            "tick": 0.6
+          },
+          {
+            "t": 1.4,
+            "lead": 0.8,
+            "shape": "circle",
+            "r": 1.05,
+            "dmg": 0.5,
+            "fx": "erupt",
+            "toss": {
+              "mesh": "rock_dark_b",
+              "how": "arc",
+              "size": 0.8,
+              "lift": 1.0,
+              "out": 0.8,
+              "hold": 0.05,
+              "glow": 0.9
+            },
+            "at": 3.4,
+            "ang": 120,
+            "on": "player",
+            "same": true,
+            "linger": 2.4,
+            "tick": 0.6
+          },
+          {
+            "t": 1.6,
+            "lead": 0.8,
+            "shape": "circle",
+            "r": 1.05,
+            "dmg": 0.5,
+            "fx": "erupt",
+            "toss": {
+              "mesh": "rock_dark_b",
+              "how": "arc",
+              "size": 0.8,
+              "lift": 1.0,
+              "out": 0.8,
+              "hold": 0.05,
+              "glow": 0.9
+            },
+            "at": 3.4,
+            "ang": 180,
+            "on": "player",
+            "same": true,
+            "linger": 2.4,
+            "tick": 0.6
+          },
+          {
+            "t": 1.8,
+            "lead": 0.8,
+            "shape": "circle",
+            "r": 1.05,
+            "dmg": 0.5,
+            "fx": "erupt",
+            "toss": {
+              "mesh": "rock_dark_b",
+              "how": "arc",
+              "size": 0.8,
+              "lift": 1.0,
+              "out": 0.8,
+              "hold": 0.05,
+              "glow": 0.9
+            },
+            "at": 3.4,
+            "ang": 240,
+            "on": "player",
+            "same": true,
+            "linger": 2.4,
+            "tick": 0.6
+          },
+          {
+            "t": 2.0,
+            "lead": 0.8,
+            "shape": "circle",
+            "r": 1.05,
+            "dmg": 0.5,
+            "fx": "erupt",
+            "toss": {
+              "mesh": "rock_dark_b",
+              "how": "arc",
+              "size": 0.8,
+              "lift": 1.0,
+              "out": 0.8,
+              "hold": 0.05,
+              "glow": 0.9
+            },
+            "at": 3.4,
+            "ang": 300,
+            "on": "player",
+            "same": true,
+            "linger": 2.4,
+            "tick": 0.6
+          },
+          {
+            "t": 3.2,
+            "lead": 0.8,
+            "shape": "circle",
+            "on": "leap",
+            "r": 1.5,
+            "dmg": 1.1,
+            "fx": "pounce",
+            "tell": "body"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "cn_ring",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "cn_ring",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "de_herd": {
+        "name": "빛으로 된 떼 부르기",
+        "time": 3.7,
+        "range": [
+          0,
+          13
+        ],
+        "weight": 3,
+        "cd": 10,
+        "turn": 3.0,
+        "strikes": [
+          {
+            "t": 1.55,
+            "lead": 1.05,
+            "shape": "line",
+            "length": 11.0,
+            "width": 1.7,
+            "dmg": 0.75,
+            "fx": "rush",
+            "at": -5.5,
+            "ang": 65,
+            "on": "player",
+            "shade": {
+              "clip": "de_joust",
+              "hit": 1.52
+            }
+          },
+          {
+            "t": 2.15,
+            "lead": 1.05,
+            "shape": "line",
+            "length": 11.0,
+            "width": 1.7,
+            "dmg": 0.75,
+            "fx": "rush",
+            "at": -5.5,
+            "ang": -65,
+            "on": "player",
+            "shade": {
+              "clip": "de_joust",
+              "hit": 1.52
+            }
+          },
+          {
+            "t": 2.75,
+            "lead": 1.05,
+            "shape": "line",
+            "length": 11.0,
+            "width": 1.7,
+            "dmg": 0.75,
+            "fx": "rush",
+            "at": -5.5,
+            "ang": 0,
+            "on": "player",
+            "shade": {
+              "clip": "de_joust",
+              "hit": 1.52
+            }
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "de_herd",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "de_herd",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "st_pillar": {
+        "name": "소금 기둥 세워 들이받기",
+        "time": 3.9,
+        "range": [
+          0,
+          10
+        ],
+        "weight": 3,
+        "cd": 9,
+        "turn": 4,
+        "lunges": [
+          [
+            2.2,
+            2.45,
+            3.4
+          ]
+        ],
+        "strikes": [
+          {
+            "t": 1.2,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 1.3,
+            "at": 4.0,
+            "dmg": 0.9,
+            "fx": "erupt",
+            "toss": {
+              "mesh": "nm_t_saltpost",
+              "how": "rise",
+              "size": 1.0,
+              "hold": 1.1,
+              "straight": true
+            }
+          },
+          {
+            "t": 2.4,
+            "lead": 0.86,
+            "shape": "line",
+            "length": 5.2,
+            "width": 1.7,
+            "dmg": 1.1,
+            "fx": "rush",
+            "tell": "body"
+          },
+          {
+            "t": 3.05,
+            "lead": 0.78,
+            "shape": "circle",
+            "r": 1.15,
+            "dmg": 0.6,
+            "fx": "erupt",
+            "toss": {
+              "mesh": "nm_t_saltpost",
+              "how": "arc",
+              "size": 0.45,
+              "lift": 1.0,
+              "out": 0.8,
+              "hold": 0.05
+            },
+            "at": 5.2,
+            "ang": 0,
+            "same": false
+          },
+          {
+            "t": 3.05,
+            "lead": 0.78,
+            "shape": "circle",
+            "r": 1.15,
+            "dmg": 0.6,
+            "fx": "erupt",
+            "toss": {
+              "mesh": "nm_t_saltpost",
+              "how": "arc",
+              "size": 0.45,
+              "lift": 1.0,
+              "out": 0.8,
+              "hold": 0.05
+            },
+            "at": 6.4,
+            "ang": -20,
+            "same": true
+          },
+          {
+            "t": 3.05,
+            "lead": 0.78,
+            "shape": "circle",
+            "r": 1.15,
+            "dmg": 0.6,
+            "fx": "erupt",
+            "toss": {
+              "mesh": "nm_t_saltpost",
+              "how": "arc",
+              "size": 0.45,
+              "lift": 1.0,
+              "out": 0.8,
+              "hold": 0.05
+            },
+            "at": 6.4,
+            "ang": 20,
+            "same": true
+          },
+          {
+            "t": 3.05,
+            "lead": 0.78,
+            "shape": "circle",
+            "r": 1.15,
+            "dmg": 0.6,
+            "fx": "erupt",
+            "toss": {
+              "mesh": "nm_t_saltpost",
+              "how": "arc",
+              "size": 0.45,
+              "lift": 1.0,
+              "out": 0.8,
+              "hold": 0.05
+            },
+            "at": 4.6,
+            "ang": -48,
+            "same": true
+          },
+          {
+            "t": 3.05,
+            "lead": 0.78,
+            "shape": "circle",
+            "r": 1.15,
+            "dmg": 0.6,
+            "fx": "erupt",
+            "toss": {
+              "mesh": "nm_t_saltpost",
+              "how": "arc",
+              "size": 0.45,
+              "lift": 1.0,
+              "out": 0.8,
+              "hold": 0.05
+            },
+            "at": 4.6,
+            "ang": 48,
+            "same": true
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "st_pillar",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "st_pillar",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "ir_wheel": {
+        "name": "등대처럼 빛 돌리기",
+        "time": 3.6,
+        "range": [
+          0,
+          9
+        ],
+        "weight": 3,
+        "cd": 10,
+        "turn": 1.0,
+        "strikes": [
+          {
+            "t": 1.3,
+            "lead": 0.95,
+            "shape": "line",
+            "length": 8.5,
+            "width": 1.15,
+            "dmg": 0.7,
+            "fx": "rune_beam",
+            "ang": 0,
+            "same": false
+          },
+          {
+            "t": 1.3,
+            "lead": 0.95,
+            "shape": "line",
+            "length": 8.5,
+            "width": 1.15,
+            "dmg": 0.7,
+            "fx": "rune_beam",
+            "ang": 90,
+            "same": true
+          },
+          {
+            "t": 1.3,
+            "lead": 0.95,
+            "shape": "line",
+            "length": 8.5,
+            "width": 1.15,
+            "dmg": 0.7,
+            "fx": "rune_beam",
+            "ang": 180,
+            "same": true
+          },
+          {
+            "t": 1.3,
+            "lead": 0.95,
+            "shape": "line",
+            "length": 8.5,
+            "width": 1.15,
+            "dmg": 0.7,
+            "fx": "rune_beam",
+            "ang": 270,
+            "same": true
+          },
+          {
+            "t": 2.0,
+            "lead": 0.8,
+            "shape": "line",
+            "length": 8.5,
+            "width": 1.15,
+            "dmg": 0.7,
+            "fx": "rune_beam",
+            "ang": 30,
+            "same": true
+          },
+          {
+            "t": 2.0,
+            "lead": 0.8,
+            "shape": "line",
+            "length": 8.5,
+            "width": 1.15,
+            "dmg": 0.7,
+            "fx": "rune_beam",
+            "ang": 120,
+            "same": true
+          },
+          {
+            "t": 2.0,
+            "lead": 0.8,
+            "shape": "line",
+            "length": 8.5,
+            "width": 1.15,
+            "dmg": 0.7,
+            "fx": "rune_beam",
+            "ang": 210,
+            "same": true
+          },
+          {
+            "t": 2.0,
+            "lead": 0.8,
+            "shape": "line",
+            "length": 8.5,
+            "width": 1.15,
+            "dmg": 0.7,
+            "fx": "rune_beam",
+            "ang": 300,
+            "same": true
+          },
+          {
+            "t": 2.7,
+            "lead": 0.8,
+            "shape": "line",
+            "length": 8.5,
+            "width": 1.15,
+            "dmg": 0.7,
+            "fx": "rune_beam",
+            "ang": 60,
+            "same": true
+          },
+          {
+            "t": 2.7,
+            "lead": 0.8,
+            "shape": "line",
+            "length": 8.5,
+            "width": 1.15,
+            "dmg": 0.7,
+            "fx": "rune_beam",
+            "ang": 150,
+            "same": true
+          },
+          {
+            "t": 2.7,
+            "lead": 0.8,
+            "shape": "line",
+            "length": 8.5,
+            "width": 1.15,
+            "dmg": 0.7,
+            "fx": "rune_beam",
+            "ang": 240,
+            "same": true
+          },
+          {
+            "t": 2.7,
+            "lead": 0.8,
+            "shape": "line",
+            "length": 8.5,
+            "width": 1.15,
+            "dmg": 0.7,
+            "fx": "rune_beam",
+            "ang": 330,
+            "same": true
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "ir_wheel",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "ir_wheel",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "ash_three": {
+        "name": "나를 닮은 재 셋",
+        "time": 3.9,
+        "range": [
+          0,
+          12
+        ],
+        "weight": 3,
+        "cd": 11,
+        "turn": 2.0,
+        "strikes": [
+          {
+            "t": 1.6,
+            "lead": 1.0,
+            "shape": "line",
+            "length": 9.5,
+            "width": 1.7,
+            "dmg": 0.7,
+            "fx": "rush",
+            "at": -4.75,
+            "ang": 0,
+            "on": "player",
+            "shade": {
+              "clip": "mt_yoke",
+              "hit": 0.95
+            }
+          },
+          {
+            "t": 2.15,
+            "lead": 1.0,
+            "shape": "line",
+            "length": 9.5,
+            "width": 1.7,
+            "dmg": 0.7,
+            "fx": "rush",
+            "at": -4.75,
+            "ang": 120,
+            "on": "player",
+            "shade": {
+              "clip": "mt_yoke",
+              "hit": 0.95
+            }
+          },
+          {
+            "t": 2.7,
+            "lead": 1.0,
+            "shape": "line",
+            "length": 9.5,
+            "width": 1.7,
+            "dmg": 0.7,
+            "fx": "rush",
+            "at": -4.75,
+            "ang": -120,
+            "on": "player",
+            "shade": {
+              "clip": "mt_yoke",
+              "hit": 0.95
+            }
+          },
+          {
+            "t": 3.3,
+            "lead": 0.85,
+            "shape": "circle",
+            "r": 1.9,
+            "dmg": 0.9,
+            "fx": "erupt",
+            "on": "player"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "mt_three",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "mt_three",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "lian_sky": {
+        "name": "하늘로 쏘아 올린 아홉 대",
+        "time": 3.7,
+        "range": [
+          2,
+          14
+        ],
+        "weight": 3,
+        "cd": 10,
+        "turn": 3.0,
+        "strikes": [
+          {
+            "t": 1.75,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 1.15,
+            "dmg": 0.6,
+            "fx": "slam",
+            "on": "player",
+            "at": 2.3,
+            "ang": 45,
+            "same": false,
+            "toss": {
+              "mesh": "arrow",
+              "how": "drop",
+              "size": 1.6,
+              "hold": 0.5,
+              "y": 0.0,
+              "upright": true
+            }
+          },
+          {
+            "t": 1.75,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 1.15,
+            "dmg": 0.6,
+            "fx": "slam",
+            "on": "player",
+            "at": 2.3,
+            "ang": 135,
+            "same": true,
+            "toss": {
+              "mesh": "arrow",
+              "how": "drop",
+              "size": 1.6,
+              "hold": 0.5,
+              "y": 0.0,
+              "upright": true
+            }
+          },
+          {
+            "t": 1.75,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 1.15,
+            "dmg": 0.6,
+            "fx": "slam",
+            "on": "player",
+            "at": 2.3,
+            "ang": 225,
+            "same": true,
+            "toss": {
+              "mesh": "arrow",
+              "how": "drop",
+              "size": 1.6,
+              "hold": 0.5,
+              "y": 0.0,
+              "upright": true
+            }
+          },
+          {
+            "t": 1.75,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 1.15,
+            "dmg": 0.6,
+            "fx": "slam",
+            "on": "player",
+            "at": 2.3,
+            "ang": 315,
+            "same": true,
+            "toss": {
+              "mesh": "arrow",
+              "how": "drop",
+              "size": 1.6,
+              "hold": 0.5,
+              "y": 0.0,
+              "upright": true
+            }
+          },
+          {
+            "t": 2.55,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 1.15,
+            "dmg": 0.7,
+            "fx": "slam",
+            "on": "player",
+            "same": true,
+            "toss": {
+              "mesh": "arrow",
+              "how": "drop",
+              "size": 1.6,
+              "hold": 0.5,
+              "y": 0.0,
+              "upright": true
+            }
+          },
+          {
+            "t": 2.55,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 1.15,
+            "dmg": 0.6,
+            "fx": "slam",
+            "on": "player",
+            "at": 2.6,
+            "ang": 0,
+            "same": true,
+            "toss": {
+              "mesh": "arrow",
+              "how": "drop",
+              "size": 1.6,
+              "hold": 0.5,
+              "y": 0.0,
+              "upright": true
+            }
+          },
+          {
+            "t": 2.55,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 1.15,
+            "dmg": 0.6,
+            "fx": "slam",
+            "on": "player",
+            "at": 2.6,
+            "ang": 90,
+            "same": true,
+            "toss": {
+              "mesh": "arrow",
+              "how": "drop",
+              "size": 1.6,
+              "hold": 0.5,
+              "y": 0.0,
+              "upright": true
+            }
+          },
+          {
+            "t": 2.55,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 1.15,
+            "dmg": 0.6,
+            "fx": "slam",
+            "on": "player",
+            "at": 2.6,
+            "ang": 180,
+            "same": true,
+            "toss": {
+              "mesh": "arrow",
+              "how": "drop",
+              "size": 1.6,
+              "hold": 0.5,
+              "y": 0.0,
+              "upright": true
+            }
+          },
+          {
+            "t": 2.55,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 1.15,
+            "dmg": 0.6,
+            "fx": "slam",
+            "on": "player",
+            "at": 2.6,
+            "ang": 270,
+            "same": true,
+            "toss": {
+              "mesh": "arrow",
+              "how": "drop",
+              "size": 1.6,
+              "hold": 0.5,
+              "y": 0.0,
+              "upright": true
+            }
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "li_sky",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "li_sky",
             1.0,
             0
           ]

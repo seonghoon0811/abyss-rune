@@ -8,7 +8,7 @@ extends SceneTree
 
 const OUT := "res://assets/characters/beast/beast_moves.res"
 const FPS := 30.0
-const SETS := [preload("res://tools/anim/predator_clips.gd"), preload("res://tools/anim/cast_clips.gd"), preload("res://tools/anim/root_clips.gd"), preload("res://tools/anim/stag_clips.gd"), preload("res://tools/anim/own_beasts.gd")]   ## 보스 짐승(g1.3.246)·이름 있는 짐승(g1.3.481)의 동작 묶음
+const SETS := [preload("res://tools/anim/predator_clips.gd"), preload("res://tools/anim/cast_clips.gd"), preload("res://tools/anim/root_clips.gd"), preload("res://tools/anim/stag_clips.gd"), preload("res://tools/anim/own_beasts.gd"), preload("res://tools/anim/own_beasts_b.gd")]   ## 보스 짐승(g1.3.246)·이름 있는 짐승(g1.3.481)의 동작 묶음
 const NUM := ["up", "fwd", "side", "yaw", "pitch", "roll", "arch", "neck", "nyaw", "head", "hyaw", "jaw", "tail", "ear"]
 const PAWS := {"fl": "front_leg_%s_l", "fr": "front_leg_%s_r", "bl": "back_leg_%s_l", "br": "back_leg_%s_r"}
 

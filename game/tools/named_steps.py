@@ -12,7 +12,7 @@ BAL = Path(__file__).resolve().parents[1] / "data" / "balance.json"
 
 # 서 있는 것이 맞는 기술: 기도·종·빨아들이기·일어나기·문 두드리기·신호
 STAY = {"wax_pray", "bw_last_bell", "sn_drain", "twice_rise", "roen_knock", "orban_two", "name_call", "har_pour",
-        "lian_pull", "wind_gear", "ned_interest", "tally_fence", "gard_fence", "oslan_kneel", "tally_ledger", "flag_plant", "halb_oath", "row_call", "half_sway", "hole_line", "hole_wait", "frost_ring", "half_rise", "grease_spark", "rust_brood", "rust_dive", "glow_blink",
+        "lian_pull", "lian_sky", "ir_wheel", "ash_three", "wind_gear", "ned_interest", "tally_fence", "gard_fence", "oslan_kneel", "tally_ledger", "flag_plant", "halb_oath", "row_call", "half_sway", "hole_line", "hole_wait", "frost_ring", "half_rise", "grease_spark", "rust_brood", "rust_dive", "glow_blink",
         "shade_out", "shade_sink", "shade_twice", "hunt_trap", "hunt_fall", "hive_full", "name_four", "name_lane", "name_all", "prop_shrug", "prop_down", "prop_roof", "lift_drop", "lift_sink", "lift_rows", "oil_line", "oil_moat", "oil_cross", "order_vent", "order_align", "order_again"}   # 굴러오는 길·꽂힌 자리·같은 줄은 선 자리가 바뀌면 어긋난다
 BEAT = 0.3                   # 이보다 촘촘한 판정은 한 번에 치는 것으로 본다(초)
 WAY = {"step_back": "out", "lian_gap": "out", "oth_heel": "out"}   # 이름대로 물러나며 치는 것
