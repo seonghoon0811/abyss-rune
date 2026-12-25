@@ -33,7 +33,7 @@ void fragment() {
 	float inside = 1.0 - smoothstep(0.62, 0.98, max(rim2.x, rim2.y) + (n - 0.5) * 0.3);
 	float soot = smoothstep(0.1, 0.95, far.b + (n - 0.5) * 0.7) * (0.35 + 0.65 * smoothstep(0.3, 0.65, f)) * 0.36;
 	float lip = clamp(length(vec2(hx, hy)) * 1.6, 0.0, 1.0) * smoothstep(0.32, 0.6, n) * 0.4;
-	float groove = smoothstep(0.25, 0.7, p.r) * 0.6;
+	float groove = smoothstep(0.25, 0.7, p.r) * 0.8;
 	float body = max(max(soot, lip) * (1.0 - 0.75 * cool), groove * (1.0 - 0.45 * cool)) * inside;
 	ALBEDO = vec3(0.022, 0.019, 0.017) * (0.7 + f);
 	ROUGHNESS = 0.95;
@@ -43,9 +43,9 @@ void fragment() {
 	// 핵이 박혔던 구덩이: 통째로 빛나면 노른자처럼 보인다 → 식은 딱지로 덮고 갈라진 틈에서만 불이 샌다
 	float pit = smoothstep(0.35, 0.75, textureLod(press, (clamp(uv, 0.06, 0.94) + cell) / vec2(4.0, 3.0), 4.0).r);
 	float split = smoothstep(0.10, 0.0, abs(n - 0.5)) + smoothstep(0.62, 0.8, f) * 0.35;
-	float h = p.r * mix(1.0, clamp(split, 0.0, 1.0) * 0.8, pit) * on * (0.55 + 0.75 * n) * heat;
-	vec3 c = mix(vec3(0.45, 0.035, 0.004), vec3(1.7, 0.45, 0.05), smoothstep(0.15, 0.6, h));
-	c = mix(c, vec3(3.0, 1.6, 0.55), smoothstep(0.75, 1.2, h));
+	float h = p.r * mix(1.0, clamp(split, 0.0, 1.0) * 0.8, pit) * on * (0.12 + 1.15 * smoothstep(0.4, 0.64, n)) * heat;   // 홈을 따라 고르게 빛나면 네온 줄이 된다 → 군데군데만 아직 탄다
+	vec3 c = mix(vec3(0.45, 0.035, 0.004), vec3(1.25, 0.3, 0.03), smoothstep(0.15, 0.6, h));
+	c = mix(c, vec3(1.9, 0.85, 0.22), smoothstep(0.75, 1.2, h));
 	EMISSION = c * smoothstep(0.05, 0.3, h) * gain;
 	ALPHA = max(body, smoothstep(0.1, 0.4, h)) * gain;
 }
