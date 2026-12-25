@@ -2293,7 +2293,11 @@
    "offer": {
     "who": "bori_gate",
     "scene": "m19_ask",
-    "text": "북문의 보리에게 가기"
+    "text": "북문의 보리에게 가기",
+    "wait": {
+     "to": "walk_ash_03_35",
+     "text": "답이 올 때까지 밖 둘러보기"
+    }
    },
    "end": "bori_gate"
   }
@@ -12964,7 +12968,7 @@
    "title": "잘린 줄",
    "giver": "rope_wait",
    "end": "rope_hang",
-   "need": "flag:later:q_m05c",
+   "need": "flag:later:q_m05c&!flag:m16c_cut",
    "open": "s28_ask",
    "steps": [
     {
@@ -13347,7 +13351,7 @@
    "title": "삼백한 개",
    "giver": "heon_after",
    "end": "heon_after",
-   "need": "flag:q_m10c",
+   "need": "flag:q_m10c&!flag:m16d_ask",
    "open": "s14_ask",
    "steps": [
     {

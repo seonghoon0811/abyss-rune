@@ -36748,6 +36748,7 @@
    ],
    "name": "줄지기",
    "after": "s28_show&!later:q_s28",
+   "until": "m16c_cut",
    "talk": "rope_hang"
   },
   {
