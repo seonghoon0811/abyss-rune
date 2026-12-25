@@ -10612,8 +10612,8 @@
    "map": "rift_02_f2",
    "need": "flag:m16c_captain&!flag:m16c_cut",
    "at": "captain_down",
-   "r": 14,
-   "fold": 30,
+   "r": 24,
+   "fold": 44,
    "set": "m16c_end",
    "lines": [
     [

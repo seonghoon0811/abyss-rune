@@ -262,6 +262,7 @@ const KNOCK_DECAY := 14.0
 const SEQ_FLOOR := 0.08
 const STRUCK_HOLD := 5.0        ## 이름 있는 적은 맞은 지 이 시간 안에는 자리에서 멀어도 돌아서지 않는다(초)
 const STRUCK_LEASH := 2.0       ## 그동안 자리에서 떨어질 수 있는 거리의 배수
+const STRUCK_MIN := 40.0        ## 그 거리의 하한(m). 자리를 못 비우는 이(leash 10)는 두 배도 20m라, 싸우며 밀려나면 코앞에서 돌아가 체력이 다 찼다
 const SEQ_WAIT := 1.5              ## 차례표: 거리가 안 맞을 때 걸어서 맞춰 보는 시간(초)
 const LOOK_EVERY := 4             ## 앞길·시야를 몇 칸마다 다시 보나(g1.3.196: 매 칸 → 0.07초마다, 적마다 다른 칸에)
 const REPATH_MARCH := 30.0         ## 행진은 갈 자리가 안 움직이니 길을 자주 다시 찾지 않는다(g1.3.336)
@@ -720,7 +721,7 @@ func _tick(dt: float, w: World) -> void:
 			# 제자리에서 돌아가 생명이 가득 차 끝내 안 쓰러졌다(굶주린 순례자 엘다, g1.3.279)
 			# 이름 있는 적은 맞는 동안 돌아서지 않는다: 멀리서 쏘면 자리 끝에 닿을 때마다 돌아가 생명이 가득 차, 길잡이는 제7호를
 			# 네댓 번 처음부터 다시 잡았다(22초 싸움이 135초, g1.3.636)
-			var tether := leash * (STRUCK_LEASH if named_id != "" and struck_t > 0.0 else 1.0)
+			var tether := maxf(leash * STRUCK_LEASH, STRUCK_MIN) if named_id != "" and struck_t > 0.0 else leash
 			if not pl.alive or pos.distance_to(home) > tether or (dark_bound and w.lit_ground(pos)) or (w.in_safe(pos, home) and (rank != "boss" or w.in_safe(pl.pos))):   # 보스는 주인공까지 안전 구역에 들어가야 물러난다(g1.3.311)
 				_enter(State.RETURN)
 			elif not moves.is_empty():

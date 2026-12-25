@@ -11,7 +11,8 @@ extends Node3D
 ##   net  = 포물선으로 날며 펴지고 판정 자리에 납작하게 깔린다(징발군 포획병, g1.3.434)
 ##   leash = 원반처럼 돌며 dir로 far m까지 날아가 멈췄다가 back초 뒤 던진 이의 손으로 끌려온다(드랄의 문짝, g1.3.454)
 ##   spear = 판정 순간 손을 떠나 dir로 far m까지 곧게 날아가 비스듬히 박힌다(마지막 수문장의 창과 방패 살, g1.3.748)
-##   roll = 바닥을 굴러 path([[첫 판정부터 초, 앞으로 m]…])를 따라간다 · slide = 눕힌 채 미끄러진다
+##   grind = 어깨에서 내려 판정 자리에 누이고 그 자리에서 돌린다(도르의 맷돌, g1.3.802)
+##   roll = 바닥을 굴러 path([[첫 판정부터 초, 앞으로 m]…])를 따라간다 · slide = 눕힌 채 미끄러진다(straight = 돌지 않고 곧게)
 ## glow = 달아오른 재·불씨로 빛난다(밝기)
 const FEATHER := "feather"
 const NET := "net"
@@ -217,6 +218,13 @@ func _place(it: Dictionary) -> void:
 				n.basis = (Basis(Vector3.UP, float(it["yaw"])) * Basis(Vector3.BACK, -PI * 0.5 + 0.10 * (it["axis"] as Vector3).x + 0.05 * sin(t * 60.0) * exp(-6.0 * maxf(t - hit, 0.0)) * float(u >= 1.0))).scaled(Vector3.ONE * size)
 			if left < 0.3:
 				n.position.y = to.y - (0.3 - left) * 2.4 * size
+		"grind":   # 어깨에서 내려 바닥에 누인 채 멈칫멈칫 돌린다(도르의 맷돌)
+			var set_down := smoothstep(hit * 0.35, hit, t)
+			n.position = (it["from"] as Vector3).lerp(to, set_down)
+			var push := maxf(t - hit - 0.25, 0.0)
+			n.basis = (Basis(Vector3.UP, float(it["yaw"]) - 2.4 * push - 0.3 * sin(push * 9.6)) * Basis(Vector3.RIGHT, (1.0 - set_down) * PI * 0.45)).scaled(Vector3.ONE * size)
+			if left < 0.3:
+				n.position.y = to.y + (0.3 - left) * 3.0
 		"spear":   # 긴 축은 +x(촉 쪽), 원점은 촉
 			var u := clampf((t - hit + 0.05) / 0.24, 0.0, 1.0)
 			n.visible = u > 0.0
@@ -273,6 +281,8 @@ func _place(it: Dictionary) -> void:
 				if it.has("rib") and n.visible:
 					vfx.ribbon_add(int(it["rib"]), n.position)
 				n.basis = (yaw * Basis(Vector3.RIGHT, t * 14.0) * Basis(Vector3.BACK, -PI * 0.5)).scaled(Vector3.ONE * size)
+			elif it.has("straight"):   # 긴 것(관)은 돌지 않고 머리를 앞으로 둔 채 미끄러진다
+				n.basis = (yaw * Basis(Vector3.BACK, -PI * 0.5) * Basis(Vector3.UP, 0.05 * sin(d * 3.0))).scaled(Vector3.ONE * size)
 			else:
 				n.basis = (yaw * Basis(Vector3.UP, t * 9.0)).scaled(Vector3.ONE * size)
 

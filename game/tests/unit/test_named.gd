@@ -100,11 +100,17 @@ func _use_moves(part: int) -> void:
 				w.events.drain()
 				if e.state == Enemy.State.MOVE:
 					used[str(e.move["id"])] = true
-			if e.tier != "mid":
+			if e.tier != "mid" and not _opens_late(nid):
 				break
 			e.hp = e.hp_max * 0.45
 		check(used.size() >= e.moves.size() - 1, "%s: 기술 %d 가운데 %d 씀 %s" % [nid, e.moves.size(), used.size(), used.keys()])
 		World.release_made()   # 네임드마다 세계 하나 — 놓지 않으면 한 시험에 수십 개가 쌓여 메모리 한도를 넘음
+
+
+## 체력이 절반이 되어야 처음 나오는 기술이 있는가(떠돌이의 넷째 기술이 그렇다, g1.3.801). 있으면 절반 뒤까지 봐야 다 쓰는지 안다.
+func _opens_late(nid: String) -> bool:
+	var ph: Array = ((default_data().section("named")["foes"][nid] as Dictionary).get("seq", {}) as Dictionary).get("phases", [])
+	return ph.size() > 1 and (ph[1] as Dictionary).has("open")
 
 
 func test_horde_waves_and_reward() -> void:
@@ -185,7 +191,7 @@ func test_tosses_have_models_and_paths() -> void:
 			n += 1
 			var ts: Dictionary = st["toss"]
 			check(str(ts["mesh"]) in [TossFx.FEATHER, TossFx.VIAL, TossFx.NET, TossFx.ARROW, TossFx.OIL] or ResourceLoader.exists("res://assets/env/%s.glb" % ts["mesh"]), id + ": 던지는 모델이 있다")
-			check(str(ts["how"]) in ["arc", "drop", "rise", "roll", "slide", "net", "topple", "cart", "pluck", "leash"], id + ": 아는 움직임")
+			check(str(ts["how"]) in ["arc", "drop", "rise", "roll", "slide", "net", "topple", "cart", "pluck", "leash", "grind"], id + ": 아는 움직임")
 			if ts.has("path"):
 				check((ts["path"] as Array).size() == (moves[id]["strikes"] as Array).size(), id + ": 판정마다 지나는 자리")
 	check(n >= 40, "물건이 나오는 판정 %d" % n)
@@ -338,7 +344,7 @@ func test_named_do_not_reset_while_struck() -> void:
 	e.apply_named("vt_seven", foe, nd["tiers"][str(foe["tier"])])
 	w.player.hp_max = 1e6
 	w.player.hp = 1e6
-	e.home = e.pos + Vector2(e.leash * 1.4, 0)
+	e.home = e.pos + Vector2(30, 0)   # 제7호의 leash 10의 두 배(20m) 밖
 	e.wake()
 	e.hp = e.hp_max * 0.5
 	var left := false
