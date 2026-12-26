@@ -42,6 +42,21 @@ func test_beasts_use_body_attacks() -> void:
 			check(lib.has_animation(str(a["anim"][0])), k + ": 공격 동작이 있다")
 
 
+## 이름 있는 적의 기술은 화면이 고르는 동작이 하나뿐이다(g1.3.855). 사람 아닌 몸이 먼저 보는 anim_claw에 돌려쓰던 옛 동작이 남아
+## 새로 지은 짐승 동작 마흔 남짓이 게임에 한 번도 나오지 않았다. 표의 anim만 보던 시험은 그것을 몰랐다.
+func test_named_foes_play_their_own_clips() -> void:
+	var nd := default_data().section("named")
+	for mv: String in nd["moves"]:
+		check(not (nd["moves"][mv] as Dictionary).has("anim_claw"), mv + ": 가리는 옛 동작이 없다")
+	var whose := {}
+	for nid: String in NIDS:
+		for mv: String in nd["foes"][nid]["moves"]:
+			for a: Array in nd["moves"][mv]["anim"]:
+				var clip := str(a[1])
+				check(str(whose.get(clip, nid)) == nid, "%s: %s는 %s의 것" % [nid, clip, whose.get(clip, nid)])
+				whose[clip] = nid
+
+
 ## 떼로 나오는 짐승은 종류마다 제 동작으로 문다(g1.3.849). 전에는 여섯 종류가 물기 하나와 덮치기 하나를 나눠 썼다.
 func test_pack_beasts_do_not_share_clips() -> void:
 	var enemies := default_data().section("enemies")
@@ -191,6 +206,8 @@ func test_every_beast_falls_its_own_way() -> void:
 	var foes: Dictionary = default_data().section("named")["foes"]
 	for id: String in BeastGait.REACH:
 		check(lib.has_animation(id + "_hit"), id + ": 제 맞는 몸짓")
+		check(lib.has_animation(id + "_reel"), id + ": 제 휘청이는 몸짓")
+		check(lib.has_animation(id + "_pant") and lib.get_animation(id + "_pant").loop_mode == Animation.LOOP_LINEAR, id + ": 되풀이되는 제 헐떡임")
 		var last := "la_" + id if foes.has(id) else id + "_fall"
 		check(lib.has_animation(last), id + ": 제 쓰러지는 몸짓")
 		if not lib.has_animation(last):

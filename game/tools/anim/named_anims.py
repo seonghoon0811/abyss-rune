@@ -334,6 +334,8 @@ def main():
         foes[foe]["anims"] = {m: fit(s) for m, s in own_moves.items()}
     for move, clips in BEAST.items():
         bal["named"]["moves"][move]["anim"] = [[c[0], c[1], 1.0, 0] if isinstance(c, tuple) else [0, c, 1.0, 0] for c in clips]
+    for m in bal["named"]["moves"].values():   # 사람 아닌 몸은 anim_claw를 먼저 본다. 처음의 돌려쓰던 동작이 거기 남아 제 동작을 가리고 있었다(g1.3.855)
+        m.pop("anim_claw", None)
     for f in foes.values():   # 등불지기 망자의 몸을 빌린 이는 동료를 빠르게 하는 둘레를 물려받지 않는다: 혼자 싸우는데 파란 고리만 끌고 다녔다
         if isinstance(f, dict) and f.get("kind") == "lamp_husk":
             f["aura"] = {}

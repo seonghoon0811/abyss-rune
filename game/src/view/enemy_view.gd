@@ -512,7 +512,7 @@ func _drive_anim(delta: float) -> void:
 			model.physique.strike = model.lean.strain
 	match e.state:
 		_ when e.duty == "cower" and e.state != Enemy.State.DEAD:   # 담이 우는 소리에 엎드린다(외성 보루)
-			model.play("crouch" if not _beastly else "b_pant", 0.2, 1.0)
+			model.play("crouch" if not _beastly else _own_clip("pant", "b_pant"), 0.2, 1.0)
 		Enemy.State.IDLE, Enemy.State.CHASE when _cue_t > 0.0:
 			_cue_t -= delta
 		Enemy.State.IDLE when e.crew >= 0:
@@ -569,7 +569,7 @@ func _drive_anim(delta: float) -> void:
 				return
 			if e.daze_why == "bell":   # 묘소의 종: 고개를 숙이고 멈춰 선다(g1.3.336)
 				if entered:
-					model.play("crouch" if not _beastly else "b_pant", 0.3, 0.5)
+					model.play("crouch" if not _beastly else _own_clip("pant", "b_pant"), 0.3, 0.5)
 				return
 			if e.daze_why == "wedge":   # 담에 박힌 문짝을 빼느라 버틴다
 				if entered:
@@ -595,7 +595,7 @@ func _drive_anim(delta: float) -> void:
 				_groggy_t = 0.0
 			_groggy_t += delta
 			if _groggy_t > 0.7:
-				model.play("crouch" if not _beastly else "b_pant", 0.25, 1.0)
+				model.play("crouch" if not _beastly else _own_clip("pant", "b_pant"), 0.25, 1.0)
 		Enemy.State.HURT:
 			if entered:
 				# 늘 같은 움찔이 되풀이되지 않게: 크게 맞으면 휘청, 아니면 가슴·머리를 번갈아, 빠르기도 조금씩 다르게

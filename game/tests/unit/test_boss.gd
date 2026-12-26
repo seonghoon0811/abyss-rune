@@ -40,6 +40,10 @@ func test_moves_data_valid() -> void:
 			ok = ok and str(st.get("shape", "circle")) in ["circle", "ring", "cone", "line", "wall"]
 		check(ok, "%s: 판정 시간·예고·모양이 기술 안에 맞다" % n)
 		check((m.get("anim", []) as Array).size() > 0 and (m.get("anim_claw", []) as Array).size() > 0, "%s: 동작이 있다" % n)
+		var mine: Array = m["anim"]
+		var claw: Array = m["anim_claw"]
+		if mine.size() == 1 and claw.size() == 1 and mine[0][1] == claw[0][1]:   # 결정 포식자는 판정만 늦추고 몸은 옛 빠르기로 남아, 물고 난 0.2초 뒤에 맞았다(g1.3.856)
+			check(is_equal_approx(float(mine[0][2]), float(claw[0][2])), "%s: 같은 동작은 같은 빠르기" % n)
 
 
 func test_boss_mixes_moves_and_never_idles_long() -> void:
