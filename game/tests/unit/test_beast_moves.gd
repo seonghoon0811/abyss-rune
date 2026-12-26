@@ -3,6 +3,8 @@ extends TestCase
 
 const NIDS := ["beast_howler", "beast_mane", "beast_hunger", "beast_barq", "beast_ear", "beast_reed", "beast_cliff", "beast_den", "beast_cinder", "beast_salt", "beast_stag"]
 
+const OWN_WALKERS := ["beast_root", "crystal_predator", "beast_cub"]   ## 보스 몸가짐의 걸음을 쓰는 두 몸과 불려 나온 새끼
+
 
 func _world() -> World:
 	World.spawn_default = false
@@ -156,3 +158,28 @@ func test_no_untouchable_and_gorge() -> void:
 			h.set("_gap", 99.0)
 			w.step(PlayerCmd.new())
 		check((h.hp > h.hp_max * 0.52) != beaten, "뜯어 먹기: 맞으면 못 먹는다(%s, %.2f)" % [beaten, h.hp / h.hp_max])
+
+
+## 네발짐승은 저마다 제 서기·걷기·속보·달리기를 가진다(g1.3.852). 전에는 스무 종류가 받은 여우 걸음 하나를 나눠 썼다.
+func test_every_beast_walks_its_own_way() -> void:
+	var lib: AnimationLibrary = load("res://assets/characters/beast/beast_moves.res")
+	var book: Dictionary = (load("res://tools/anim/beast_gaits.gd") as GDScript).get_script_constant_map()["BEASTS"]
+	eq(book.size(), BeastGait.REACH.size(), "보폭 표와 걸음 책의 짐승이 같다")
+	for id: String in book:
+		check(BeastGait.has(id), id + ": 화면이 읽는 보폭이 있다")
+		for g: String in ["idle", "walk", "trot", "run"]:
+			var nm := id + "_" + g
+			check(lib.has_animation(nm) and lib.get_animation(nm).loop_mode == Animation.LOOP_LINEAR, nm + ": 끝없이 도는 동작이 구워져 있다")
+	var seen := {}
+	var all := default_data()
+	for group: Dictionary in [all.section("enemies"), all.section("named")["foes"]]:
+		for id: String in group:
+			if not group[id] is Dictionary:
+				continue
+			var body := str((group[id] as Dictionary).get("body", ""))
+			if not CharacterModel.BEAST_VARIANTS.has(body) or body in OWN_WALKERS:
+				continue
+			var own: Array = (group[id] as Dictionary).get("gaits", [])
+			check(own.size() == 1 and BeastGait.has(str(own[0])) and not seen.has(own[0]), id + ": 다른 짐승과 나눠 쓰지 않는 걸음")
+			if not own.is_empty():
+				seen[own[0]] = true

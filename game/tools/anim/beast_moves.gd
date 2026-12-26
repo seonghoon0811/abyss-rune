@@ -9,6 +9,8 @@ extends SceneTree
 const OUT := "res://assets/characters/beast/beast_moves.res"
 const FPS := 30.0
 const SETS := [preload("res://tools/anim/predator_clips.gd"), preload("res://tools/anim/cast_clips.gd"), preload("res://tools/anim/root_clips.gd"), preload("res://tools/anim/stag_clips.gd"), preload("res://tools/anim/own_beasts.gd"), preload("res://tools/anim/own_beasts_b.gd"), preload("res://tools/anim/own_beasts_c.gd")]   ## 보스 짐승(g1.3.246)·이름 있는 짐승(g1.3.481)의 동작 묶음
+const GAIT_BOOK := preload("res://tools/anim/beast_gaits.gd")   ## 짐승마다 제 서기·걷기·속보·달리기(g1.3.852)
+const TROT_BEAT := 0.27                  ## 걷기에서 앞발 둘을 이만큼 늦추면 대각선 두 발이 함께 딛는다
 const NUM := ["up", "fwd", "side", "yaw", "pitch", "roll", "arch", "neck", "nyaw", "head", "hyaw", "jaw", "tail", "ear"]
 ## 받은 경계 자세(idle-alert)는 몸이 왼쪽으로 14° 틀어지고 왼 앞발이 0.57 옆으로 뻗어 있어, 그 위에 얹은 모든 공격이 한 발을 옆으로 내민 채 나갔다(g1.3.849).
 ## 그래서 서서 시작하는 동작은 반듯이 선 자세(idle)에 그 자세의 낮은 몸·숙인 목·엇디딘 발만 얹는다.
@@ -124,9 +126,79 @@ func _initialize() -> void:
 			lib.add_animation(n, _bake({"base": "idle", "still": true, "loop": true, "gait": gaits[n],
 				"keys": [{"t": 0.0}, {"t": float(gaits[n]["t"])}]}, worst))
 			print("%s 걸음 · 벗어난 최대 %.3f" % [n, worst[0]])
+	for id: String in GAIT_BOOK.BEASTS:
+		_bake_steps(lib, id, GAIT_BOOK.BEASTS[id])
 	(load("res://tools/anim/trim_keys.gd") as GDScript).call("trim", lib)   # 값이 그대로인 열쇠 걷기
 	print("저장 ", error_string(ResourceSaver.save(lib, OUT, ResourceSaver.FLAG_COMPRESS)))
 	quit()
+
+
+## 한 짐승의 서기·걷기·속보·달리기 네 개. 속보 = 제 걷기의 앞발 둘을 늦추고 몸이 한 바퀴에 두 번 튀는 것.
+func _bake_steps(lib: AnimationLibrary, id: String, g: Dictionary) -> void:
+	var trot: Dictionary = (g["walk"] as Dictionary).duplicate(true)
+	var beat: Dictionary = trot.get("beat", {})
+	if not (beat.has("fl") and beat.has("fr")):   # 이미 짝을 지어 걷는 짐승은 그 짝 그대로 빨라진다
+		beat["fl"] = float(beat.get("fl", 0.0)) + TROT_BEAT
+		beat["fr"] = float(beat.get("fr", 0.0)) + TROT_BEAT
+	trot["beat"] = beat
+	var cyc: Dictionary = trot["cyc"]
+	cyc["up"] = (cyc["up"] if cyc.has("up") and cyc["up"][0] is Array else [cyc["up"]] if cyc.has("up") else []) + [[0.045, 2, 0.1]]
+	for it: Array in [["idle", "idle", g["idle"], 1.0], ["walk", "walk", g["walk"], BeastGait.reach(id, 0)], ["trot", "walk", trot, BeastGait.reach(id, 0)], ["run", "run", g["run"], BeastGait.reach(id, 1)]]:
+		var worst := [0.0]
+		var c: Dictionary = (it[2] as Dictionary).duplicate()
+		c.merge({"base": it[1], "loop": true, "reach": it[3], "keys": [{"t": 0.0}]})
+		lib.add_animation("%s_%s" % [id, it[0]], _bake(c, worst))
+		print("%s_%s · 벗어난 최대 %.3f" % [id, it[0], worst[0]])
+
+
+## 밑 동작에서 네 발이 지나는 길: 발마다 [자리, 발목 각도, 발 각도] × 장 수.
+func _paths(base: String, n: int) -> Dictionary:
+	var out := {}
+	for p: String in PAWS:
+		out[p] = []
+	for i in n:
+		_ap.play(base)
+		_ap.seek(_ap.get_animation(base).length * float(i) / float(n), true)
+		for b in _sk.get_bone_count():
+			_lq[b] = _sk.get_bone_pose_rotation(b)
+			_lp[b] = _sk.get_bone_pose_position(b)
+		_solve()
+		for p: String in PAWS:
+			var f := _sk.find_bone(str(PAWS[p]) % "foot")
+			var an := _sk.find_bone(str(PAWS[p]) % "ankle")
+			(out[p] as Array).append([_g[f].origin, _g[an].basis.get_rotation_quaternion(), _g[f].basis.get_rotation_quaternion()])
+	return out
+
+
+## 걸음 한 순간: 걸음 박자의 흔들림을 얹고, 발마다 제 차례·보폭·높이로 갈 자리를 정한다.
+func _gait_pose(k: Dictionary, c: Dictionary, paths: Dictionary, ph: float) -> Dictionary:
+	for s: String in c["set"]:
+		k[s] = float(c["set"][s])
+	for s: String in c["cyc"]:
+		for w: Array in (c["cyc"][s] if c["cyc"][s][0] is Array else [c["cyc"][s]]):
+			k[s] = float(k[s]) + float(w[0]) * sin(TAU * (ph * float(w[1]) + float(w[2])))
+	var beat: Dictionary = c.get("beat", {})
+	var own: Dictionary = c.get("paws", {})
+	var goal := {}
+	for p: String in PAWS:
+		var way: Array = paths[p]
+		var n := way.size()
+		var x := fposmod(ph - float(beat.get(p, 0.0)), 1.0) * float(n)
+		var a: Array = way[int(x) % n]
+		var b: Array = way[(int(x) + 1) % n]
+		var at: Vector3 = (a[0] as Vector3).lerp(b[0], fposmod(x, 1.0))
+		var mid := 0.0
+		var low := INF
+		for w: Array in way:
+			mid += (w[0] as Vector3).z / float(n)
+			low = minf(low, (w[0] as Vector3).y)
+		at.z = mid + (at.z - mid) * float(c["reach"])
+		at.y = low + (at.y - low) * float(c.get("lift", 1.0))
+		at.x += float(c.get("wide", 0.0)) * (1.0 if p.ends_with("l") else -1.0)
+		if own.has(p):
+			at += Vector3(own[p][2], own[p][1], own[p][0])
+		goal[p] = [at, (a[1] as Quaternion).slerp(b[1], fposmod(x, 1.0)), (a[2] as Quaternion).slerp(b[2], fposmod(x, 1.0))]
+	return goal
 
 
 func _bake(c: Dictionary, worst: Array) -> Animation:
@@ -152,6 +224,7 @@ func _bake(c: Dictionary, worst: Array) -> Animation:
 		a.track_set_path(ti, "Armature/Skeleton3D:" + _sk.get_bone_name(b))
 		tr.append(ti)
 	var n := roundi(length * FPS)
+	var paths := _paths(base, n * 2) if c.has("reach") else {}
 	for i in n + 1:
 		var t := length * float(i) / float(n)
 		_ap.play(base)
@@ -185,7 +258,8 @@ func _bake(c: Dictionary, worst: Array) -> Animation:
 			k["head"] = float(k["head"]) + 1.5 * u
 		if c.has("shiver"):
 			k["hyaw"] = float(k["hyaw"]) + sin(t * TAU * 11.0) * float(c["shiver"]) * smoothstep(0.15, 0.4, t)
-		worst[0] = maxf(worst[0], _pose(k))
+		var goal := _gait_pose(k, c, paths, t / length) if c.has("reach") else {}
+		worst[0] = maxf(worst[0], _pose(k, goal))
 		a.position_track_insert_key(pt, t, _lp[hip])
 		for b in _sk.get_bone_count():
 			a.rotation_track_insert_key(tr[b], t, _lq[b].normalized())
@@ -322,7 +396,8 @@ func _set_rot(b: int, q: Quaternion) -> void:
 
 
 ## 열쇠 자세를 얹고 네 발을 정한 자리에 맞춘다. 돌려줌 = 발이 벗어난 최대 거리.
-func _pose(k: Dictionary) -> float:
+## steps = 걸음일 때 발마다 [갈 자리, 발목 각도, 발 각도]. 비면 밑 자세의 발 자리에 열쇠를 더한다.
+func _pose(k: Dictionary, steps := {}) -> float:
 	for b in _sk.get_bone_count():
 		if _sk.get_bone_parent(b) < 0:
 			_solve_from(b)
@@ -357,11 +432,15 @@ func _pose(k: Dictionary) -> float:
 		var foot := _sk.find_bone(s % "foot")
 		var d: Vector3 = k[p]
 		var goal: Vector3 = Quaternion(Vector3.UP, deg_to_rad(maxf(float(k["yaw"]) - 30.0, 0.0) * 360.0 / 330.0)) * (feet[p][0] as Vector3) + Vector3(d.z, d.y, d.x)
+		if not steps.is_empty():
+			goal = steps[p][0]
 		var up := _sk.find_bone(s % "upper")
 		var lo := _sk.find_bone(s % "lower")
 		var an := _sk.find_bone(s % "ankle")
 		# 발목 아래는 밑 자세 각도를 지키고 위 두 마디로 맞춘다(셋 다 풀면 몸을 낮출 때 손목이 땅 밑으로 꺾였다)
 		var keep := _g[an].basis.get_rotation_quaternion() if d.y < 0.05 else Quaternion(Vector3.RIGHT, deg_to_rad(d.y * 60.0)) * _g[an].basis.get_rotation_quaternion()
+		if not steps.is_empty():
+			keep = steps[p][1]
 		for it in 3:
 			_two_bone(up, lo, an, goal - keep * (_g[an].basis.get_rotation_quaternion().inverse() * (_g[foot].origin - _g[an].origin)))
 			_set_rot(an, keep)
@@ -375,7 +454,7 @@ func _pose(k: Dictionary) -> float:
 					_set_rot(j, Quaternion.IDENTITY.slerp(Quaternion(v, w), 0.6) * _g[j].basis.get_rotation_quaternion())
 		off = maxf(off, _g[foot].origin.distance_to(goal))
 		# 땅에 디딘 발은 평평하게, 든 발은 발끝을 늘어뜨린다
-		_set_rot(foot, Quaternion(Vector3.RIGHT, deg_to_rad(clampf(d.y * 110.0, 0.0, 55.0))) * (feet[p][1] as Quaternion))
+		_set_rot(foot, Quaternion(Vector3.RIGHT, deg_to_rad(clampf(d.y * 110.0, 0.0, 55.0))) * (feet[p][1] as Quaternion) if steps.is_empty() else steps[p][2] as Quaternion)
 	return off
 
 

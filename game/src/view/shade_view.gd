@@ -36,7 +36,9 @@ func raise(e: Enemy, cfg: Dictionary, o: Dictionary, delay: float) -> void:
 	m.anim.active = true
 	if other != "":
 		m.scale = Vector3.ONE * float(cfg.get("scale", 1.0)) * float(sh.get("size", 1.0))
-		m.play_from("z_run", 0.0, 1.5, 0.0)   # 불러낸 짐승은 모두 네 발이거나 새라 이 이름으로 달린다
+		var own: Array = cfg.get("gaits", [])
+		var run := "z_run" if own.is_empty() else str(own[0]) + "_run"
+		m.play_from(run if m.has_move(run) else "z_run", 0.0, 1.5, 0.0)   # 불러낸 짐승은 모두 네 발이거나 새라 받은 달리기는 늘 있다
 	else:
 		var clip := str(sh["clip"])
 		var hit := float(sh["hit"])

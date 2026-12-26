@@ -31,7 +31,7 @@ func test_every_called_body_stands_up_and_moves() -> void:
 			eq(view.up(), 1, "%s: 비친 몸이 하나 선다" % m)
 			if view.up() == 1:
 				var cm: CharacterModel = view.get_child(view.get_child_count() - 1)
-				var want := str(sh["clip"]) if sh.has("clip") else "z_run"
+				var want := str(sh["clip"]) if sh.has("clip") else str((enemies[sh["as"]] as Dictionary).get("gaits", ["z"])[0]) + "_run"
 				eq(str(cm.anim.assigned_animation).get_slice("/", str(cm.anim.assigned_animation).get_slice_count("/") - 1), want, "%s: 제 동작을 한다" % m)
 			view.clear()
 			break

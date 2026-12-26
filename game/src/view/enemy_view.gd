@@ -87,6 +87,7 @@ const DRILL_BEAT := 0.96
 var _drill := PackedStringArray()
 var _war := PackedStringArray()
 var _war_stride := Vector2.ONE
+var _quad := ""                  ## 제 걸음을 가진 네발짐승의 이름(BeastGait). 없으면 빈 글
 var _own := ""                   ## 제 동작 이름의 앞머리
 var _cue := ""                   ## 지금 하는 한 번짜리 몸짓(나팔·줄 세우기·룬 넣기)
 var _cue_t := 0.0
@@ -211,13 +212,16 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx, outdoors := false) -> void:
 		var g := str(own[posmod(e.id, own.size())])
 		_loco = PackedStringArray([g + "_idle", g + "_walk", g + "_run"])
 		_stride = Vector2(GiantClips.gait_speed(_loco[1]), GiantClips.gait_speed(_loco[2])) * float(cfg.get("gait_k", 1.0))   # gait_k = 다리 길이가 다른 몸의 보폭 배율
+		_quad = g if BeastGait.has(g) else ""
+		if _quad != "":   # 네발짐승은 받은 걸음의 보폭을 제 배율만큼 벌린다(g1.3.852)
+			_stride = stride_for(e.kind, cfg, _body) * Vector2(BeastGait.reach(g, 0), BeastGait.reach(g, 1))
 	_own = _loco[0].trim_suffix("_idle")
 	_war = _loco
 	_war_stride = _stride
 	if cfg.has("drill"):
 		var dg := str(cfg["drill"])
 		_drill = PackedStringArray([dg + "_idle", dg + "_walk", _war[2]])
-	_stride_trot = trot_stride_for(e.kind)
+	_stride_trot = trot_stride_for(e.kind) * (BeastGait.reach(_quad, 0) if _quad != "" else 1.0)
 	_fly = float(cfg.get("fly", 0.0))
 	_step = fposmod(float(e.id) * 0.618, 1.0)
 	var twisted := bool(cfg.get("twist", false))
@@ -727,7 +731,7 @@ func _drive_loco(v: float) -> void:
 		1:
 			model.play_gait(_loco[1], 0.2, clampf(rw, WALK_RATE.x, WALK_RATE.y), _step, was)
 		2:
-			model.play_gait("z_trot", 0.18, clampf(rt, TROT_RATE.x, TROT_RATE.y), _step, was)
+			model.play_gait("z_trot" if _quad == "" else _quad + "_trot", 0.18, clampf(rt, TROT_RATE.x, TROT_RATE.y), _step, was)
 		_:
 			model.play_gait(_loco[2], 0.18, clampf(rr, RUN_RATE.x, RUN_RATE.y), _step, was)
 

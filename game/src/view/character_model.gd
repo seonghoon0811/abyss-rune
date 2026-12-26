@@ -3428,10 +3428,11 @@ func play_gait(anim_name: String, blend: float, speed: float, start: float, from
 		play(anim_name, blend, speed)
 		return
 	var at := start
+	var trot := float(GAIT_PHASE["z_trot"])   # 짐승마다 제 속보도 받은 속보와 같은 때에 딛는다
 	if from_gait and anim.current_animation != "" and anim.current_animation_length > 0.0:
-		at = anim.current_animation_position / anim.current_animation_length - float(GAIT_PHASE.get(current, 0.0))
+		at = anim.current_animation_position / anim.current_animation_length - float(GAIT_PHASE.get(current, trot if current.ends_with("_trot") else 0.0))
 	play(anim_name, blend, speed)
-	anim.seek(fposmod(at + float(GAIT_PHASE.get(anim_name, 0.0)), 1.0) * anim.current_animation_length, true)
+	anim.seek(fposmod(at + float(GAIT_PHASE.get(anim_name, trot if anim_name.ends_with("_trot") else 0.0)), 1.0) * anim.current_animation_length, true)
 
 
 ## 디딘 발을 땅에 붙인다(적). 몸 기울임 뒤, 손·망토 앞에 끼운다. 다리가 없는 몸이면 plant는 null로 남는다.
