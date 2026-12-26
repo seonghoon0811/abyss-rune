@@ -18,6 +18,7 @@ uniform float stain_amount : hint_range(0.0, 1.0) = 0.6;
 uniform float cracks : hint_range(0.0, 1.0) = 0.0;
 uniform float uv_scale = 1.0;
 uniform float torn : hint_range(0.0, 1.0) = 0.0;       // 해진 옷(망자, g1.3.918): 닳아 뚫린 자리로 거죽이 비치고, 마른 얼룩과 풀린 실밥이 남는다
+uniform float mangy : hint_range(0.0, 1.0) = 0.0;      // 털 빠지고 헌 짐승 가죽(g1.3.920): 얼룩덜룩한 거죽, 짓무른 데, 주름에 낀 때
 uniform float rag_scale = 1.0;                          // 해진 무늬만 잘게(몸마다 옷 좌표의 크기가 다르다)
 uniform vec3 under : source_color = vec3(0.36, 0.29, 0.25);
 
@@ -64,6 +65,15 @@ void fragment() {
 		col = mix(col, vec3(0.040, 0.026, 0.021), dried * 0.75 * torn);
 		col = mix(col, col * mix(0.35, 2.2, thread), fray * torn);
 		col = mix(col, under * (0.25 + 0.9 * fine) * mix(0.45, 1.0, smoothstep(at + 0.03, at + 0.12, wear)), hole);   // 뚫린 가장자리는 그늘진다
+	}
+	if (mangy > 0.0) {
+		vec2 hv = UV * rag_scale;
+		float pat = spread(texture(noise_tex, hv * 0.21 + 0.17).r) * 0.65 + spread(texture(noise_tex, hv * 0.63 + 0.71).g) * 0.35;
+		float crease = spread(texture(noise_tex, hv * 0.97 + 0.29).r) * 0.6 + spread(texture(noise_tex, hv.yx * 1.63).g) * 0.4;
+		col *= mix(1.0, mix(0.42, 1.18, smoothstep(0.10, 0.90, pat)), mangy);
+		col *= mix(1.0, 0.62 + 0.62 * crease, mangy);
+		float sore = smoothstep(0.82, 1.0, spread(texture(noise_tex, hv * 0.41 + 0.47).g)) * smoothstep(0.25, 0.6, pat);
+		col = mix(col, vec3(0.072, 0.030, 0.022) * (0.45 + 0.9 * crease), sore * 0.65 * mangy);
 	}
 	ALBEDO = col;
 	NORMAL_MAP = texture(normal_tex, UV).rgb;

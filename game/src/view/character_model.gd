@@ -540,11 +540,11 @@ static var _fur_mats: Dictionary = {}
 const HIDE_SHADER: Shader = preload("res://src/view/shaders/foe_hide.gdshader")
 const GL_TONE := 1.7
 const HIDE_LOOKS := {
-	"beast_hide": {"tone": 0.95, "nor": "hide", "depth": 0.9, "rough": 0.72, "spec": 0.35, "rim": 0.1, "keep": 0.75, "stain": 0.4},
+	"beast_hide": {"tone": 0.95, "nor": "hide", "depth": 0.9, "rough": 0.72, "spec": 0.35, "rim": 0.1, "keep": 0.75, "stain": 0.4, "mangy": 0.9, "rag": 2.3},
 	"beast_chitin": {"tone": 0.95, "nor": "hide", "depth": 0.45, "rough": 0.46, "spec": 0.5, "rim": 0.15, "keep": 0.8, "stain": 0.35},   # 굳은 껍질: 젖은 듯 윤이 난다
 	"eater_hide": {"tone": 1.05, "nor": "hide", "depth": 0.55, "rough": 0.30, "spec": 0.55, "rim": 0.10, "keep": 0.92, "stain": 0.15},   # 물에 젖은 살(수로의 포식자)
 	"eater_fin": {"tone": 1.05, "nor": "hide", "depth": 0.25, "rough": 0.36, "spec": 0.5, "rim": 0.30, "keep": 0.92, "stain": 0.10},
-	"beast_tuft": {"tone": 0.8, "nor": "", "rough": 0.95, "spec": 0.15, "rim": 0.08, "keep": 0.7, "stain": 0.4},
+	"beast_tuft": {"tone": 0.8, "nor": "", "rough": 0.95, "spec": 0.15, "rim": 0.08, "keep": 0.7, "stain": 0.4, "mangy": 0.55, "rag": 2.3},
 	"boss_skin": {"tone": 0.82, "nor": "hide", "depth": 0.3, "rough": 0.62, "spec": 0.15, "rim": 0.12, "keep": 0.70, "stain": 0.40},
 	"boss_cloth": {"tone": 0.86, "nor": "coat", "depth": 0.9, "rough": 0.94, "spec": 0.15, "rim": 0.08, "keep": 0.62, "stain": 0.60, "torn": 0.55, "rag": 7.0},   # 구김에 낀 때와 실밥(g1.3.919)
 	"boss_iron": {"tone": 0.85, "nor": "iron", "depth": 0.7, "rough": 0.46, "spec": 0.5, "rim": 0.0, "metal": 0.7, "keep": 0.60, "stain": 0.55, "rust": true},
@@ -629,6 +629,7 @@ static func hide_mat(nm: String) -> ShaderMaterial:
 		m.set_shader_parameter(&"cracks", float(d.get("cracks", 0.0)))
 		m.set_shader_parameter(&"torn", float(d.get("torn", 0.0)))
 		m.set_shader_parameter(&"rag_scale", float(d.get("rag", 1.0)))
+		m.set_shader_parameter(&"mangy", float(d.get("mangy", 0.0)))
 		if bool(d.get("rust", false)):
 			m.set_shader_parameter(&"stain", Color(0.27, 0.16, 0.10))
 		_hide_mats[nm] = m
