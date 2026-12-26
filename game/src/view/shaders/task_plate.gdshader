@@ -69,20 +69,20 @@ void fragment() {
 	vec2 slope = vec2(dFdx(edge), -dFdy(edge)) / aa;
 	float bevel = smoothstep(-0.13, -0.01, edge);
 	float light = 0.62 + bevel * dot(slope, normalize(vec2(-0.5, 0.86))) * 0.55;
-	vec3 stone = mix(vec3(grain), rock, 0.35) * vec3(0.80, 0.78, 0.76) * light * 1.05;
+	vec3 stone = mix(vec3(grain), rock, 0.35) * vec3(0.80, 0.78, 0.76) * light * 0.46;
 	float g = mark(p) + (fine.r - 0.5) * 0.045;
 	float in_groove = 1.0 - smoothstep(-0.012, 0.012, g);
 	float lip = smoothstep(0.10, 0.0, g) * (1.0 - in_groove);
 	stone *= 1.0 - 0.60 * lip;                                                    // 그을린 입술
 	float depth = clamp(-g / 0.09, 0.0, 1.0);
 	float shade_in = smoothstep(0.0, 0.05, -mark(p + vec2(-0.030, 0.055)));      // 홈 벽의 그늘은 위쪽 입술에서 진다
-	float crust = smoothstep(0.42, 0.62, texture(noise_tex, p * 0.95 + seed * 1.3 + TIME * 0.012).r);
+	float crust = smoothstep(0.42, 0.62, texture(noise_tex, p * 1.9 + seed * 1.3 + TIME * 0.012).r);
 	float pulse = 0.88 + 0.12 * sin(TIME * 5.0) * step(0.9, heat);
 	vec3 deep = vec3(0.020, 0.016, 0.015);
-	vec3 warm = mix(vec3(0.55, 0.13, 0.03), vec3(1.0, 0.62, 0.25), clamp(depth * (1.15 - 0.8 * crust), 0.0, 1.0));
-	vec3 core = mix(deep, warm * mix(0.30, 1.35, heat) * pulse, smoothstep(0.02, 0.35, heat) * mix(0.25, 1.0, shade_in) * (1.0 - 0.55 * crust));
+	vec3 warm = mix(vec3(0.55, 0.13, 0.03), vec3(1.0, 0.50, 0.14), clamp(depth * (1.15 - 0.8 * crust), 0.0, 1.0));
+	vec3 core = mix(deep, warm * mix(0.16, 1.2, heat * heat) * pulse, smoothstep(0.02, 0.35, heat) * mix(0.25, 1.0, shade_in) * (1.0 - 0.55 * crust));
 	vec3 col = mix(stone, core, in_groove);
-	col += vec3(0.85, 0.36, 0.10) * exp(-max(g, 0.0) * 13.0) * (1.0 - in_groove) * heat * heat * 0.34;   // 홈에서 새어 돌에 닿는 빛
+	col += vec3(0.85, 0.36, 0.10) * exp(-max(g, 0.0) * 13.0) * (1.0 - in_groove) * heat * heat * 0.26;   // 홈에서 새어 돌에 닿는 빛
 	ALBEDO = col * mix(0.62, 1.0, smoothstep(0.0, 0.3, heat));
 	ALPHA = solid * fade;
 }
