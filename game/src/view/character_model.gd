@@ -450,10 +450,11 @@ func _crow_look() -> void:
 			var m := StandardMaterial3D.new()
 			m.resource_name = n
 			m.vertex_color_use_as_albedo = true
-			m.roughness = {"crow_hide": 0.82, "crow_plume": 0.46, "crow_horn": 0.38}[n]
-			m.metallic_specular = 0.18 if n == "crow_hide" else 0.32
+			m.roughness = {"crow_hide": 0.82, "crow_plume": 0.6, "crow_horn": 0.38}[n]
+			m.metallic_specular = {"crow_hide": 0.18, "crow_plume": 0.2, "crow_horn": 0.32}[n]
 			if n == "crow_plume":
 				m.albedo_texture = load("res://assets/characters/animals/crow_feather.png") as Texture2D
+				m.albedo_color = Color(0.6, 0.66, 0.6)   # 들판 달빛 아래서 연보라 새로 보였다(g1.3.855)
 				m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 				m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 				m.alpha_scissor_threshold = 0.42
