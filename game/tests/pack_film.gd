@@ -12,7 +12,7 @@ const Habit := preload("res://tests/human_habit.gd")
 
 var _hand: Mouse      ## 진짜 마우스 하나(tests/TESTING.md)
 var _habit: Habit
-var _a := {"map": "rift_01", "lv": "52", "secs": "9", "out": "/tmp/pack_film", "grow": "1", "tree": "", "cost": "0", "gfx": "-1", "skip": "", "who": "", "calm": "0", "hp": "1", "lantern": "", "arts": "", "class": "", "put": "", "walk": "0", "weapon": ""}
+var _a := {"every": "1", "map": "rift_01", "lv": "52", "secs": "9", "out": "/tmp/pack_film", "grow": "1", "tree": "", "cost": "0", "gfx": "-1", "skip": "", "who": "", "calm": "0", "hp": "1", "lantern": "", "arts": "", "class": "", "put": "", "walk": "0", "weapon": ""}
 
 
 func _initialize() -> void:
@@ -91,9 +91,12 @@ func _run() -> void:
 			else:
 				_stroll(w, cmd, n)
 		if str(_a["cost"]) == "0":
+			var take := n % int(str(_a["every"])) == 0
+			root.disable_3d = not take   # 찍지 않는 장면은 3D를 그리지 않는다(소프트웨어 그리기)
 			await process_frame
-			await RenderingServer.frame_post_draw
-			root.get_texture().get_image().save_jpg(str(_a["out"]).path_join("%05d.jpg" % n), 0.9)
+			if take:
+				await RenderingServer.frame_post_draw
+				root.get_texture().get_image().save_jpg(str(_a["out"]).path_join("%05d.jpg" % n), 0.9)
 			continue
 		RenderingServer.render_loop_enabled = n % 2 == 0
 		await process_frame

@@ -312,7 +312,7 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx, outdoors := false) -> void:
 		# g1.3.60(아트 규칙 0-4·3-4-1): 빛 룬(안쪽 금빛) + 뒤틀린 룬(자주) 두 색, 보스는 땅으로 번지는 룬 금까지
 		_add_aura(Color(0.95, 0.68, 0.3), {"minor": 2.2, "named": 2.9, "mid": 3.5}.get(e.tier, 2.9) if e.rank == "named" else 3.6, 0.5 if not beastly else 0.3, not beastly)   # 짐승 발밑엔 룬 눈금 고리가 없다
 		var am := _aura.material_override as ShaderMaterial
-		_aura_off = e.grand()   # 바닥 고리가 큰 몸을 떠 있어 보이게 했다: 몸가짐이 있는 보스는 몸으로 읽힌다(g1.3.241)
+		_aura_off = e.grand() or beastly or bool(cfg.get("beast", false))   # 바닥 고리가 큰 몸을 떠 있어 보이게 했다(g1.3.241). 짐승 발밑의 자줏빛 고리는 낮은 화질에서 붉은 공격 자리로 보였다(g1.3.858)
 		am.set_shader_parameter(&"twist", 1.0)
 		am.set_shader_parameter(&"veins", 1.0 if e.rank == "boss" or e.tier == "mid" else 0.0)
 		am.set_shader_parameter(&"noise_tex", NOISE_TEX)
