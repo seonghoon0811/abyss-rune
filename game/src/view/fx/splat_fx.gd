@@ -84,7 +84,7 @@ func burst(kind: String, at: Vector3, r: float, impact: GroundImpact, lean := Ve
 func _make(d: Array) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.mesh = _mesh(str(d[0]))
-	if str(d[0]) in ["slab", "block", "plank", "cog", "sheet", "flake"] or (str(d[0]) == "shard" and float(d[2]) >= 0.6):   # 돌·나무·쇠 조각은 결이 있어야 상자로 안 보인다(g1.3.950)
+	if str(d[0]) in ["slab", "block", "plank", "cog", "sheet", "flake", "hex", "rope", "link"] or (str(d[0]) == "shard" and float(d[2]) >= 0.6):   # 돌·나무·쇠 조각은 결이 있어야 상자로 안 보인다(g1.3.950)
 		var grit := ShaderMaterial.new()
 		grit.shader = TossFx.SOIL
 		grit.set_shader_parameter(&"noise_tex", BossFx.BREATH_NOISE)
@@ -179,18 +179,36 @@ static func _mesh(kind: String) -> Mesh:
 					teeth.append(Vector2.from_angle((float(i) + float(q[0])) * TAU / 9.0) * float(q[1]))
 			return _cut(teeth, 0.16)
 		"rope":
-			var c := CapsuleMesh.new()
-			c.radius = 0.09
-			c.height = 1.0
-			c.radial_segments = 6
-			c.rings = 1
-			return c
+			return _frayed()
 	var s := SphereMesh.new()
 	s.radius = 0.5
 	s.height = 0.8
 	s.radial_segments = 8
 	s.rings = 4
 	return s
+
+
+## 끊어진 밧줄 토막: 세 가닥이 꼬이고 양 끝은 풀려 벌어진다. 긴 쪽이 +Y.
+static func _frayed() -> ArrayMesh:
+	const RINGS := 9
+	const SIDES := 5
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for strand in 3:
+		var dot := func(i: int, k: int) -> Vector3:
+			var v := float(i) / float(RINGS - 1)
+			var loose := pow(absf(v * 2.0 - 1.0), 5.0)   # 끝에서만 벌어진다
+			var a := TAU * float(strand) / 3.0 + v * TAU * 0.9
+			var mid := Vector3(cos(a), 0.0, sin(a)) * (0.045 + 0.07 * loose) + Vector3(0.10 * sin(v * 2.6), v - 0.5, 0.0)
+			var way := TAU * float(k) / float(SIDES)
+			return mid + Vector3(cos(way), 0.0, sin(way)) * (0.050 - 0.036 * loose)
+		for i in RINGS - 1:
+			for k in SIDES:
+				for q: Array in [[i, k], [i + 1, k], [i, k + 1], [i, k + 1], [i + 1, k], [i + 1, k + 1]]:
+					st.set_smooth_group(0)
+					st.add_vertex(dot.call(q[0], q[1]))
+	st.generate_normals()
+	return st.commit()
 
 
 ## 깨진 돌 한 조각: 모난 스무 면이 저마다 들고 나고, 한쪽은 쪼개져 납작하다.
