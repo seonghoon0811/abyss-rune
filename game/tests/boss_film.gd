@@ -86,10 +86,12 @@ func _run() -> void:
 		var at := e.pos
 		for stop: String in str(_a["tour"]).split(",", false):
 			e = _call_up(stop.get_slice(":", 0), at, out)
-			await _show_moves(stop.get_slice(":", 1).split("+", false), out)
+			await _show_moves(stop.get_slice(":", 1).split("+", false) if ":" in stop else PackedStringArray(w.data.section("named")["foes"][e.named_id]["moves"]), out)
 		quit()
 		return
 	var only: PackedStringArray = str(_a["only"]).split(",", false)
+	if str(_a["only"]) == "all":   # 그 보스의 기술 전부
+		only = PackedStringArray(e.moves.map(func(d: Dictionary) -> String: return str(d["id"])))
 	if not only.is_empty():
 		await _show_moves(only, out)
 		quit()
@@ -308,7 +310,7 @@ func _go(q: Vector2) -> void:
 func _frame() -> void:
 	w.player.iframe_t = 99999.0   # 구르거나 일어나면 무적 시간이 새로 적혀, 찍는 도중 쓰러져 화면이 어두워졌다
 	w.player.hp = w.player.hp_max
-	var take := _n % int(str(_a["every"])) == 0
+	var take := _n % int(str(_a["every"])) == 0 and not _a.has("mute")   # --mute=1: 그림 없이 기술만 다 써 본다. 화면 처리가 도중에 끊기는 기술을 찾는다(g1.3.966)
 	root.disable_3d = not take   # 찍지 않는 장면은 3D를 그리지 않는다(소프트웨어 그리기)
 	await process_frame
 	if take and _a.has("cost"):   # --cost=1: 그림을 남기지 않고 그리기 횟수와 그리는 시간을 잰다. --cost=bare = BodyFx를 숨기고
