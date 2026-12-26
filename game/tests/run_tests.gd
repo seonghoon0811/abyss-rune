@@ -38,6 +38,8 @@ func _run() -> void:
 	var total_tests := 0
 	var all_failures: PackedStringArray = []
 	var started := Time.get_ticks_msec()
+	var trap := ErrorTrap.new()
+	OS.add_logger(trap)
 
 	for path in files:
 		if only != "" and not path.get_file().begins_with(only):
@@ -59,7 +61,10 @@ func _run() -> void:
 			suite.begin("%s.%s" % [path.get_file().get_basename(), name])
 			if verbose:
 				print("  · ", name)
+			trap.take()
 			suite.call(name)
+			for broke in trap.take():
+				all_failures.append("%s.%s: 도중에 끊김 — %s" % [path.get_file().get_basename(), name, broke])
 			World.release_made()   # 시험 함수 하나가 끝날 때마다 그 안에서 지은 세계를 놓는다(파일 하나에 6GB까지 쌓였다)
 		total_checks += suite.checks
 		all_failures.append_array(suite.failures)
@@ -67,6 +72,7 @@ func _run() -> void:
 		if verbose:
 			print("  메모리 %d MB · %s" % [OS.get_static_memory_usage() / 1048576, path.get_file()])
 
+	OS.remove_logger(trap)
 	var ms := Time.get_ticks_msec() - started
 	for f in all_failures:
 		printerr("실패  " + f)
