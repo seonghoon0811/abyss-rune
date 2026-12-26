@@ -2120,11 +2120,19 @@ func _warm_stage() -> Node3D:
 	for n in boss_fx.warm_nodes():   # 보스 기술 조각 재질(g1.3.178) — 무대와 같이 지워짐
 		n.reparent(stage, false)
 		(n as Node3D).position = player_view.position + Vector3(-1.5, 1.0, 1.5)
-	for m: Mesh in [TossFx._strand_mesh("wick"), EnemyShots.stone_mesh(), TossFx.gob(true), TossFx.gob(false)]:   # 꼰 줄·깨진 룬돌(g1.3.874), 진액 덩이(884)
+	for m: Mesh in [TossFx._strand_mesh("wick"), EnemyShots.stone_mesh(), TossFx.gob(true), TossFx.gob(false),
+			TossFx._make("clod"), TossFx._make(TossFx.GLASS), TossFx._make(TossFx.SHAFT)]:   # 꼰 줄·깨진 룬돌(g1.3.874), 진액 덩이(884), 흙덩이·유리·깃(972)
 		var bit := MeshInstance3D.new()
 		bit.mesh = m
 		bit.position = player_view.position + Vector3(-1.5, 1.0, 1.2)
 		stage.add_child(bit)
+	for m: Material in [RelicLook._wick_fire(), CharacterModel.fixture_mat()]:   # 짊어진 촛불, 보스 방의 물건(g1.3.972)
+		var chip := MeshInstance3D.new()
+		chip.mesh = BoxMesh.new()
+		chip.scale = Vector3.ONE * 0.2
+		chip.material_override = m
+		chip.position = player_view.position + Vector3(-1.2, 1.0, 1.2)
+		stage.add_child(chip)
 	if is_instance_valid(colossus):   # 거상의 할 일 판(g1.3.897)
 		var plate := ColossusView.plate(0)
 		plate.position = player_view.position + Vector3(-1.5, 1.0, 1.0)
