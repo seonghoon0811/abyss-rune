@@ -29,6 +29,7 @@ const SPEED := {"wd_walk": 0.948, "wd_run": 2.375, "wo_walk": 0.893, "wo_run": 2
 	"mq_walk": 1.109, "mq_back": 0.913, "mq_side_l": 0.886, "mq_side_r": 0.886, "mq_run": 3.333,
 	"gd_walk": 1.094, "gd_run": 3.182, "gd_back": 0.808, "gd_side_l": 0.740, "gd_side_r": 0.740,
 	"os_walk": 0.946, "os_run": 2.794, "os_back": 0.741, "os_side_l": 0.673, "os_side_r": 0.673,
+	"gq_walk": 1.019, "gq_run": 3.284,
 	"kd_walk": 1.054, "kd_run": 3.148, "ks_walk": 1.357, "ks_run": 4.310, "kb_walk": 1.436, "kb_run": 4.483,
 	"go_mion_walk": 0.848, "go_mion_back": 0.833, "go_mion_side_l": 0.759, "go_mion_side_r": 0.759, "go_mion_run": 2.480, "go_odan_walk": 0.718,
 	"go_odan_back": 0.529, "go_odan_side_l": 0.532, "go_odan_side_r": 0.532, "go_odan_run": 2.214, "go_yurie_walk": 0.796, "go_yurie_back": 0.692,

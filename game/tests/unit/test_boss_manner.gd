@@ -114,7 +114,7 @@ func test_rift_mother_comes_from_the_quiet_side() -> void:
 
 func test_gait_speeds_match_clips() -> void:
 	var lib: AnimationLibrary = load("res://assets/characters/boss_moves.res")
-	for f: String in ["giant_clips", "morc_clips", "colossus_clips", "plinth_clips", "lord_clips", "priest_clips", "keeper_clips", "gate_clips", "foe_clips", "weapon_clips", "rune_clips", "levy_clips", "forest_clips", "crown_clips", "oslan_clips", "gait_clips"]:
+	for f: String in ["giant_clips", "morc_clips", "colossus_clips", "plinth_clips", "lord_clips", "priest_clips", "keeper_clips", "gate_clips", "foe_clips", "weapon_clips", "rune_clips", "levy_clips", "forest_clips", "crown_clips", "oslan_clips", "gait_clips", "own_clips_m"]:
 		var gaits: Dictionary = (load("res://tools/anim/%s.gd" % f) as GDScript).get_script_constant_map()["GAITS"]
 		for k: String in gaits:
 			var g: Dictionary = gaits[k]
@@ -1114,3 +1114,16 @@ func test_no_hand_flips_in_one_frame() -> void:
 				was = q
 			check(worst < 130.0, "%s: hand_%s가 한 장에 %.0f도" % [nm, side, worst])
 	inst.free()
+
+
+## 떼로 나오는 사람 적은 맞기·휘청임·쓰러짐도 제 것(g1.3.854). 전에는 열두 종류가 주인공의 맞기와 죽음 하나를 나눠 썼다.
+func test_common_people_fall_their_own_way() -> void:
+	var lib: AnimationLibrary = load("res://assets/characters/boss_moves.res")
+	var foes := default_data().section("enemies")
+	for id: String in foes:
+		if not foes[id] is Dictionary or str((foes[id] as Dictionary).get("anim", "")) != "human" or bool((foes[id] as Dictionary).get("boss_body", false)):
+			continue
+		check((foes[id] as Dictionary).has("gaits") or id == "dummy" or (foes[id] as Dictionary).has("manner"), id + ": 주인공의 걸음을 빌리지 않는다")
+		for g: String in (foes[id] as Dictionary).get("gaits", []):
+			for what: String in ["hit", "reel", "fall"]:
+				check(lib.has_animation(g + "_" + what), "%s: 제 %s 동작(%s)" % [id, what, g])

@@ -38,6 +38,7 @@ const GAIT_STICK := 0.12  ## 지금 걸음을 이만큼 더 맞다고 쳐서 경
 const FLY_RATE := Vector2(0.9, 1.6)   ## 나는 적 날갯짓·떠다님 빠르기(서 있으면 0.9, 뛰기 속도에 1.6)
 static var _gait_tbl: Dictionary = {}
 static var _gait_read := false
+const FREEZE_OWN := 0.8       ## 제 몸으로 짠 쓰러짐(_fall)은 땅에 닿는 데까지 보여 주고 굳힌다(g1.3.854)
 const FREEZE_AT := 0.62      ## 죽음 동작을 이 시간(초)에 멈추고 굳힌다(쓰러지는 도중). 제 마지막 몸짓이 있는 이는 _freeze_at
 const PETRIFY_TIME := 0.35   ## 굳는 데 걸리는 시간(번쩍 → 잿빛)
 const CRUMBLE_TIME := 1.1    ## 부서져 사라지는 시간
@@ -318,8 +319,8 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx, outdoors := false) -> void:
 		if e.tier != "minor" and not (beastly and e.rank == "named"):   # 땅 위 짐승에게는 룬이 없다
 			_add_twist_fx(e.rank == "boss" or e.tier == "mid")
 	_death_anim = _own_clip("fall", "death_a" if e.id % 2 == 0 else "death_b")
-	if _quad != "" and _death_anim == _own + "_fall":   # 네발짐승은 다 넘어진 다음에 굳는다(g1.3.853)
-		_freeze_at = model.anim.get_animation(_death_anim).length
+	if _death_anim == _own + "_fall":   # 네발짐승은 다 넘어진 다음에 굳는다(g1.3.853)
+		_freeze_at = FREEZE_OWN if _quad == "" else model.anim.get_animation(_death_anim).length
 	if e.named_id != "" and model.has_move("la_" + e.named_id):   # 이름 있는 적은 마지막 말에 맞춘 제 몸짓을 끝까지 하고 굳는다(g1.3.784)
 		_death_anim = "la_" + e.named_id
 		_freeze_at = model.anim.get_animation(_death_anim).length
@@ -917,7 +918,7 @@ func _drive_death(entered: bool, delta: float) -> void:
 	if entered:
 		_dead_t = 0.0
 		_fx.cancel_telegraph(enemy.id)
-		var slow := enemy.grand() or _freeze_at > FREEZE_AT   # 끝까지 보여 주는 몸짓은 제 빠르기로
+		var slow := enemy.grand() or _freeze_at > FREEZE_OWN   # 끝까지 보여 주는 몸짓은 제 빠르기로
 		model.restart(enemy.manner.clip("end") if enemy.grand() else _death_anim, 0.25 if enemy.grand() else 0.14 if slow else 0.06, 1.0 if slow else 1.2)
 		_bar.visible = false
 		return
