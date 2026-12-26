@@ -40,6 +40,42 @@ func test_beasts_use_body_attacks() -> void:
 			check(lib.has_animation(str(a["anim"][0])), k + ": 공격 동작이 있다")
 
 
+## 떼로 나오는 짐승은 종류마다 제 동작으로 문다(g1.3.849). 전에는 여섯 종류가 물기 하나와 덮치기 하나를 나눠 썼다.
+func test_pack_beasts_do_not_share_clips() -> void:
+	var enemies := default_data().section("enemies")
+	var whose := {}
+	for k: String in ["beast", "rift_beast", "hound", "bridled", "chain_hound", "beast_alpha"]:
+		for a: Dictionary in enemies[k]["attacks"]:
+			var clip := str(a["anim"][0])
+			check(str(whose.get(clip, k)) == k, "%s: %s는 %s의 것" % [k, clip, whose.get(clip, k)])
+			whose[clip] = k
+
+
+## 서서 시작하는 동작은 반듯이 선다(g1.3.849). 전에는 몸이 14° 틀어지고 왼 앞발이 0.57 옆으로 나간 채 모든 공격을 했다.
+func test_beasts_stand_square() -> void:
+	var m := CharacterModel.new()
+	m.setup(false, "night_beast")
+	var sk := m.skeleton
+	var n := 0
+	for clip: String in ["b_snap", "b_swipe", "hd_nip", "br_butt", "al_crush", "nh_nip", "bo_hook"]:
+		if not m.has_move(clip):
+			continue
+		n += 1
+		var a := m.anim.get_animation(clip)
+		for t in a.get_track_count():
+			var b := sk.find_bone(str(a.track_get_path(t)).get_slice(":", 1))
+			if a.track_get_type(t) == Animation.TYPE_ROTATION_3D:
+				sk.set_bone_pose_rotation(b, a.rotation_track_interpolate(t, 0.0))
+			elif a.track_get_type(t) == Animation.TYPE_POSITION_3D:
+				sk.set_bone_pose_position(b, a.position_track_interpolate(t, 0.0))
+		var body := sk.get_bone_global_pose(sk.find_bone("head")).origin - sk.get_bone_global_pose(sk.find_bone("hips")).origin
+		check(absf(rad_to_deg(atan2(body.x, body.z))) < 4.0, "%s: 앞을 본다" % clip)
+		for side: String in ["l", "r"]:
+			check(absf(sk.get_bone_global_pose(sk.find_bone("front_leg_tip_" + side)).origin.x) < 0.3, "%s: 앞발(%s)이 몸 밑에 있다" % [clip, side])
+	eq(n, 7, "동작을 모두 봤다")
+	m.free()
+
+
 ## 들판에 서는 이름 있는 짐승은 제 기술을 쓴다(공용 세 번 베기·내려찍기·돌진이 아니라).
 func test_field_beasts_get_own_moves() -> void:
 	World.spawn_default = true

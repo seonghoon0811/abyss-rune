@@ -14,6 +14,8 @@ BAL = Path(__file__).resolve().parents[1] / "data" / "balance.json"
 # 동작 이름 → 몸이 하는 일(읽는 사람용). 접두사는 어느 보스 몸에 처음 짠 동작인지일 뿐, 뜻은 여기 적힌 몸짓이다.
 BODY = {
     "z_scratch": "손톱으로 할큄", "z_bite": "달려들어 묾", "ground_pound": "주먹으로 땅을 찍음", "beast_bite": "묾", "b_pounce": "웅크렸다 덮침",
+    "tw_wrench": "목이 꺾인 채 찍어 묾", "tw_fling": "몸을 가로로 말며 날아듦", "hd_nip": "기어들어 발목을 챔", "hd_feint": "속이고 낮게 뜀", "ch_strain": "버둥대다 내리찍어 묾", "ch_yank": "사슬 끌고 어깨로 부딪침",
+    "ch_clamp": "물고 뒤로 잡아챔", "br_butt": "굴레 쇠로 치받음", "br_rear": "곧추서서 앞발로 찍음", "br_flail": "고개를 후려 돌림", "al_crush": "목덜미를 물어 누름", "al_fall": "높이 솟아 찍어 눕힘", "al_shoulder": "어깨로 밀어붙임",
     "b_snap": "덥석 묾", "b_shake": "물고 흔듦", "b_swipe": "앞발로 후림", "b_throw": "등의 룬 조각을 뽑아 던짐", "b_hop": "옆으로 뜀",
     "b_stalk": "낮게 돎", "b_crouch": "웅크림", "b_run_low": "낮게 달림", "b_bristle": "갈기를 세움", "b_pant": "헐떡임(틈)", "z_howl": "울부짖음",
     "crow_dive": "내리꽂음", "atk_shoot": "핵을 겨눠 쏨", "atk_blast": "부풀다 터짐", "z_run": "뜬 채 지나감",

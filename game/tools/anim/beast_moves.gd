@@ -8,8 +8,12 @@ extends SceneTree
 
 const OUT := "res://assets/characters/beast/beast_moves.res"
 const FPS := 30.0
-const SETS := [preload("res://tools/anim/predator_clips.gd"), preload("res://tools/anim/cast_clips.gd"), preload("res://tools/anim/root_clips.gd"), preload("res://tools/anim/stag_clips.gd"), preload("res://tools/anim/own_beasts.gd"), preload("res://tools/anim/own_beasts_b.gd")]   ## 보스 짐승(g1.3.246)·이름 있는 짐승(g1.3.481)의 동작 묶음
+const SETS := [preload("res://tools/anim/predator_clips.gd"), preload("res://tools/anim/cast_clips.gd"), preload("res://tools/anim/root_clips.gd"), preload("res://tools/anim/stag_clips.gd"), preload("res://tools/anim/own_beasts.gd"), preload("res://tools/anim/own_beasts_b.gd"), preload("res://tools/anim/own_beasts_c.gd")]   ## 보스 짐승(g1.3.246)·이름 있는 짐승(g1.3.481)의 동작 묶음
 const NUM := ["up", "fwd", "side", "yaw", "pitch", "roll", "arch", "neck", "nyaw", "head", "hyaw", "jaw", "tail", "ear"]
+## 받은 경계 자세(idle-alert)는 몸이 왼쪽으로 14° 틀어지고 왼 앞발이 0.57 옆으로 뻗어 있어, 그 위에 얹은 모든 공격이 한 발을 옆으로 내민 채 나갔다(g1.3.849).
+## 그래서 서서 시작하는 동작은 반듯이 선 자세(idle)에 그 자세의 낮은 몸·숙인 목·엇디딘 발만 얹는다.
+const READY := {"up": 0.02, "pitch": 1.5, "neck": 12.0, "head": -4.0, "tail": 12.0,
+	"fl": Vector3(0.02, 0.0, 0.03), "fr": Vector3(0.14, 0.0, -0.03), "bl": Vector3(-0.04, 0.0, 0.03), "br": Vector3(0.12, 0.0, -0.03)}
 const PAWS := {"fl": "front_leg_%s_l", "fr": "front_leg_%s_r", "bl": "back_leg_%s_l", "br": "back_leg_%s_r"}
 
 ## 이름 → {base 밑 자세, loop, still 밑 자세를 첫 장면에 세움, keys}. f = 앞발 둘, b = 뒷발 둘을 같이 적는 줄임.
@@ -128,6 +132,9 @@ func _initialize() -> void:
 func _bake(c: Dictionary, worst: Array) -> Animation:
 	var keys := _fill(c["keys"])
 	var base := str(c["base"])
+	var ready := base == "idle-alert" and bool(c.get("still", false))
+	if ready:
+		base = "idle"
 	var loop := bool(c.get("loop", false))
 	var len_base := _ap.get_animation(base).length
 	var length := float((keys[keys.size() - 1] as Dictionary)["t"])
@@ -156,6 +163,9 @@ func _bake(c: Dictionary, worst: Array) -> Animation:
 			_mix(m, t)
 		_solve()
 		var k := _at(keys, t)
+		if ready:
+			for n_k: String in READY:
+				k[n_k] += READY[n_k]
 		if c.has("gait"):
 			_step(k, c["gait"], t)
 		if c.has("run"):   # [시작, 끝, 한 바퀴 초, 디딘 동안 가는 거리]: 내닫는 동안 네 발이 달린다
