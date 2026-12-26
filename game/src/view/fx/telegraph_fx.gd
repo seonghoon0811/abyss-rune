@@ -50,6 +50,7 @@ const MATTER := {
 	"ink": [Mode.INK, Color(1.0, 0.25, 0.14), Color(1.0, 0.84, 0.70), Color(0.03, 0.03, 0.04), "", 0.0],
 	"mill": [Mode.MILL, Color(1.0, 0.26, 0.13), Color(1.0, 0.82, 0.64), Color(0.20, 0.19, 0.17), "chunk", 0.0],
 	"ash": [Mode.ASH, Color(1.0, 0.30, 0.10), Color(1.0, 0.82, 0.56), Color(0.24, 0.23, 0.22), "", 1.6],
+	"spore": [Mode.ASH, Color(1.0, 0.30, 0.12), Color(1.0, 0.86, 0.62), Color(0.26, 0.27, 0.17), "", 2.4],   # 내려앉은 포자(g1.3.844)
 	"slab": [Mode.SLAB, Color(1.0, 0.25, 0.13), Color(1.0, 0.82, 0.64), Color(0.15, 0.15, 0.14), "chunk", 0.0],
 	"net": [Mode.NET, Color(1.0, 0.26, 0.14), Color(1.0, 0.84, 0.68), Color(0.12, 0.13, 0.13), "", 0.0],
 	"link": [Mode.CHAIN, Color(1.0, 0.28, 0.13), Color(1.0, 0.84, 0.64), Color(0.16, 0.14, 0.13), "", 0.0],

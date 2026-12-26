@@ -130,6 +130,8 @@ GROUND = {
     "plume": ["abbey_odan"],
     "shade": ["hold_shade"],
     "plank": ["bw_torv", "coffin_man", "glim_pack"],
+    "cog": ["bw_wind"],
+    "spore": ["glow_puff"],
 }
 
 

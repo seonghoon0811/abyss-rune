@@ -54,8 +54,8 @@ MOVES = {
     # 깃발 없는 기수: 등이 셋이던 방에서 배운 버릇. 그림자 셋(shade 0~2)은 늘 땅의 같은 쪽을 가리킨다 — 꽂으면 그 셋을 따라 갈라지고, 깃발도 그 끝에 떨어진다
     "flag_plant": move("깃대 꽂기", "qf_plant", 2.8, (0, 9), 3, 6, 2.0, [spot(1.0, 2.1, 0.9, 0.85)] + [line(1.95, 7.0, 1.3, 0.8, 0.9, "thrust") | {"shade": k} for k in range(3)]),
     "flag_sweep": move("깃대 넓게 쓸기", "qf_sweep", 2.8, (0, 7), 3, 6, 3.0, [ring(1.2, 2.2, 5.6, 0.9), spot(2.0, 2.3, 0.9, 0.8, "erupt")], [(0.1, 0.75, "in", 1.2)]),
-    "flag_call": move("없는 깃발을 올리다", "qf_call", 3.8, (0, 99), 2, 13, 3.0, [spot(t, 2.4, 0.8, 0.9, "rune_burst", at=4.6, toss=arc(BANNER, 1.0, 0.7, how="drop", y=0.0, upright=True)) | {"shade": k} for k, t in enumerate((1.2, 1.75, 2.3))]
-                      + [spot(3.0, 2.0, 1.0, 0.95, "rune_burst", on="player", toss=arc(BANNER, 1.15, 0.7, how="drop", y=0.0, upright=True))], [(2.4, 2.9, "out", 1.1)]),
+    "flag_call": move("없는 깃발을 올리다", "qf_call", 3.8, (0, 99), 2, 13, 3.0, [spot(t, 2.4, 0.8, 0.9, "slam", at=4.6, toss=arc(BANNER, 1.0, 0.7, how="drop", y=0.0, upright=True)) | {"shade": k} for k, t in enumerate((1.2, 1.75, 2.3))]
+                      + [spot(3.0, 2.0, 1.0, 0.95, "slam", on="player", toss=arc(BANNER, 1.15, 0.7, how="drop", y=0.0, upright=True))], [(2.4, 2.9, "out", 1.1)]),
     "flag_march": move("빈 깃대 앞세워 세 걸음", "qf_march", 3.7, (0, 11), 3, 8, 4.0, [line(1.05, 4.6, 1.2, 0.7, 0.85, "rush"), line(1.85, 4.6, 1.2, 0.8, 0.75, "rush"), line(2.75, 6.4, 1.4, 1.0, 0.85, "rush")], [(0.8, 1.05, "in", 2.2), (1.56, 1.85, "in", 2.2), (2.44, 2.75, "in", 2.6)]),
     # 할베르: 방패를 든 동안은 앞을 막고 밀고 들어온다. 무덤 곁에서는 모서리만 쓴다
     "halb_wall": move("방패로 밀고 들어오기", "qe_wall", 2.6, (0, 9), 3, 6, 2.0, [line(1.2, 6.4, 2.6, 0.9, 0.95, "rush")], [(0.1, 0.8, "out", 0.8), (0.95, 1.5, "in", 4.6)]) | {"brace": [0.3, 1.9, 130, 0.25]},
@@ -86,8 +86,8 @@ MOVES = {
                        + [spot(3.2, 1.9, 0.8, 0.9, "splash", at=2.6)]),
     "rust_tongue": move("녹물 묻은 혀로 훑기", "rz_tongue", 2.8, (0, 6.5), 3, 7, 3.0, [line(0.85, 6.4, 1.1, 0.7, 0.8, "rush"), fan(1.6, 5.4, 115, 0.9, 0.8, ang=22)], [(0.1, 0.65, "in", 1.0)]),
     # 부푼 포자등: 제 빛이 닿는 데까지가 위험하다
-    "glow_swell": move("부풀어 비추기", "pz_swell", 2.6, (0, 9), 3, 7, 3.0, [spot(1.2, 4.0, 1.0, 1.0, "rune_burst")], [(0.1, 0.65, "in", 1.4)]),
-    "glow_drift": move("떠서 다가오기", "pz_drift", 2.2, (0, 12), 3, 6, 3.0, [line(1.15, 5.4, 1.8, 0.6, 0.85, "rush"), line(1.4, 5.4, 1.8, 0.4, 0.8, "tendril", same=True, linger=2.4, tick=0.6)], lunges=[(0.78, 1.18, 4.4)]),
+    "glow_swell": move("부풀어 비추기", "pz_swell", 2.6, (0, 9), 3, 7, 3.0, [spot(1.2, 4.0, 1.0, 1.0, "erupt")], [(0.1, 0.65, "in", 1.4)]),
+    "glow_drift": move("떠서 다가오기", "pz_drift", 2.2, (0, 12), 3, 6, 3.0, [line(1.15, 5.4, 1.8, 0.6, 0.85, "rush"), line(1.4, 5.4, 1.8, 0.4, 0.8, "erupt", same=True, linger=2.4, tick=0.6)], lunges=[(0.78, 1.18, 4.4)]),
     # 기름칠하는 기계: 뿌린 기름 위를 미끄러지다 담에 박히면 스스로 못 나온다
     "grease_arc": move("기름칠 팔 돌리기", "gz_arc", 2.9, (0, 7), 3, 6, 3.0, [ring(1.2, 2.3, 5.6, 0.9, 0.9), spot(2.1, 2.7, 0.8, 0.8, "swipe")], [(0.5, 0.95, "in", 1.2)]),
     "grease_slip": move("미끄러져 들이받기", "gz_slip", 2.6, (3, 13), 3, 7, 3.0, [line(1.3, 11.0, 2.1, 1.1, 1.0, "rush")], lunges=[(1.28, 1.54, 5.0), (1.54, 1.8, 5.0)]),
@@ -113,7 +113,7 @@ MOVES = {
     "half_elbow": move("돌 팔꿈치 내리찍기", "hz_elbow", 3.0, (0, 9), 3, 7, 3.0, [spot(1.2, 2.8, 1.1, 1.0, at=2.8, side=-1.0) | SAFE]
                        + [spot(round(1.95 + 0.2 * i, 2), 1.8, 0.6, 0.9, "rock", on="player", scatter=sc, toss=arc("rock_dark_b", 0.9, 0.5, lift=2.0)) | SAFE for i, sc in enumerate((0.0, 3.2, 3.2, 3.2))], [(0.2, 0.95, "in", 1.2)]) | {"phase": 2},
     "half_rise": move("밑돌을 들어 깨뜨리기", "hz_rise", 3.7, (0, 99), 2, 24, 1.0, [spot(2.0, 5.2, 1.2, 1.2, "erupt") | SAFE] + [spot(round(2.7 + 0.25 * i, 2), 2.0, 0.7, 0.95, "rock", on="player", scatter=sc, toss=arc("rock_dark_b", 1.1, 0.5, how="drop", y=0.0)) | SAFE for i, sc in enumerate((0.0, 2.6, 0.0))]) | {"phase": 2},
-    "glow_blink": move("꺼졌다 물 위에 다시 켜지기", "pz_blink", 3.0, (0, 12), 3, 10, 3.0, [spot(1.75, 2.9, 0.9, 0.95, "rune_burst"), ring(2.45, 2.9, 5.2, 0.7, 0.8)]) | dip(0.42, 1.55, 0.78, 10.0),
+    "glow_blink": move("꺼졌다 물 위에 다시 켜지기", "pz_blink", 3.0, (0, 12), 3, 10, 3.0, [spot(1.75, 2.9, 0.9, 0.95, "erupt"), ring(2.45, 2.9, 5.2, 0.7, 0.8)]) | dip(0.42, 1.55, 0.78, 10.0),
 }
 
 

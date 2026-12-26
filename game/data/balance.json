@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.843",
+  "version": "g1.3.844",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -76230,6 +76230,7 @@
             ]
           ]
         },
+        "ground": "cog",
         "lift_out": 1.25
       },
       "orban": {
@@ -85147,6 +85148,7 @@
             }
           ]
         },
+        "ground": "spore",
         "lift_out": 1.25
       },
       "cog_grease": {
@@ -110701,7 +110703,7 @@
             "shape": "circle",
             "r": 2.4,
             "dmg": 0.8,
-            "fx": "rune_burst",
+            "fx": "slam",
             "at": 4.6,
             "toss": {
               "mesh": "nm_t_banner",
@@ -110719,7 +110721,7 @@
             "shape": "circle",
             "r": 2.4,
             "dmg": 0.8,
-            "fx": "rune_burst",
+            "fx": "slam",
             "at": 4.6,
             "toss": {
               "mesh": "nm_t_banner",
@@ -110737,7 +110739,7 @@
             "shape": "circle",
             "r": 2.4,
             "dmg": 0.8,
-            "fx": "rune_burst",
+            "fx": "slam",
             "at": 4.6,
             "toss": {
               "mesh": "nm_t_banner",
@@ -110755,7 +110757,7 @@
             "shape": "circle",
             "r": 2.0,
             "dmg": 1.0,
-            "fx": "rune_burst",
+            "fx": "slam",
             "on": "player",
             "toss": {
               "mesh": "nm_t_banner",
@@ -112359,7 +112361,7 @@
             "shape": "circle",
             "r": 4.0,
             "dmg": 1.0,
-            "fx": "rune_burst"
+            "fx": "erupt"
           }
         ],
         "anim": [
@@ -112421,7 +112423,7 @@
             "length": 5.4,
             "width": 1.8,
             "dmg": 0.4,
-            "fx": "tendril",
+            "fx": "erupt",
             "same": true,
             "linger": 2.4,
             "tick": 0.6
@@ -112461,7 +112463,7 @@
             "shape": "circle",
             "r": 2.9,
             "dmg": 0.9,
-            "fx": "rune_burst"
+            "fx": "erupt"
           },
           {
             "t": 2.45,
@@ -122584,7 +122586,7 @@
             "shape": "circle",
             "r": 0.85,
             "dmg": 0.6,
-            "fx": "rune_burst",
+            "fx": "erupt",
             "at": 1.7,
             "ang": 0,
             "linger": 1.4,
@@ -122604,7 +122606,7 @@
             "shape": "circle",
             "r": 0.85,
             "dmg": 0.6,
-            "fx": "rune_burst",
+            "fx": "erupt",
             "at": 1.7,
             "ang": 180,
             "linger": 1.4,
@@ -122624,7 +122626,7 @@
             "shape": "circle",
             "r": 0.91,
             "dmg": 0.6,
-            "fx": "rune_burst",
+            "fx": "erupt",
             "at": 2.55,
             "ang": 34,
             "linger": 1.4,
@@ -122644,7 +122646,7 @@
             "shape": "circle",
             "r": 0.91,
             "dmg": 0.6,
-            "fx": "rune_burst",
+            "fx": "erupt",
             "at": 2.55,
             "ang": 214,
             "linger": 1.4,
@@ -122664,7 +122666,7 @@
             "shape": "circle",
             "r": 0.97,
             "dmg": 0.6,
-            "fx": "rune_burst",
+            "fx": "erupt",
             "at": 3.4,
             "ang": 68,
             "linger": 1.4,
@@ -122684,7 +122686,7 @@
             "shape": "circle",
             "r": 0.97,
             "dmg": 0.6,
-            "fx": "rune_burst",
+            "fx": "erupt",
             "at": 3.4,
             "ang": 248,
             "linger": 1.4,
@@ -122704,7 +122706,7 @@
             "shape": "circle",
             "r": 1.03,
             "dmg": 0.6,
-            "fx": "rune_burst",
+            "fx": "erupt",
             "at": 4.25,
             "ang": 102,
             "linger": 1.4,
@@ -122724,7 +122726,7 @@
             "shape": "circle",
             "r": 1.03,
             "dmg": 0.6,
-            "fx": "rune_burst",
+            "fx": "erupt",
             "at": 4.25,
             "ang": 282,
             "linger": 1.4,
@@ -122744,7 +122746,7 @@
             "shape": "circle",
             "r": 1.09,
             "dmg": 0.6,
-            "fx": "rune_burst",
+            "fx": "erupt",
             "at": 5.1,
             "ang": 136,
             "linger": 1.4,
@@ -122764,7 +122766,7 @@
             "shape": "circle",
             "r": 1.09,
             "dmg": 0.6,
-            "fx": "rune_burst",
+            "fx": "erupt",
             "at": 5.1,
             "ang": 316,
             "linger": 1.4,
@@ -122784,7 +122786,7 @@
             "shape": "circle",
             "r": 1.15,
             "dmg": 0.6,
-            "fx": "rune_burst",
+            "fx": "erupt",
             "at": 5.95,
             "ang": 170,
             "linger": 1.4,
@@ -122804,7 +122806,7 @@
             "shape": "circle",
             "r": 1.15,
             "dmg": 0.6,
-            "fx": "rune_burst",
+            "fx": "erupt",
             "at": 5.95,
             "ang": 350,
             "linger": 1.4,
@@ -123418,7 +123420,7 @@
             "length": 3.2,
             "width": 2.4,
             "dmg": 0.7,
-            "fx": "shock"
+            "fx": "rush"
           },
           {
             "t": 1.65,
@@ -123806,7 +123808,7 @@
             "length": 2.6,
             "angle": 70,
             "dmg": 0.6,
-            "fx": "shock",
+            "fx": "swipe",
             "ang": -10
           },
           {
@@ -123880,7 +123882,7 @@
             "length": 2.7,
             "angle": 70,
             "dmg": 0.6,
-            "fx": "shock"
+            "fx": "swipe"
           },
           {
             "t": 1.78,

@@ -89,7 +89,7 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_di
 		float coal = smoothstep(0.13, 0.02, length(c)) * step(0.62, hs) * (0.55 + 0.45 * sin(TIME * 2.6 + hs * 40.0));
 		slope = vec2(soft - 0.5, textureLod(flow_tex, uv * 0.45 + 0.31, 2.5).g - 0.5) * 1.1 + (fine - 0.5) * 0.35;
 		dark = 0.88 * smoothstep(-0.02, 0.16, de);
-		base = mix(vec3(0.085, 0.080, 0.078), vec3(0.27, 0.26, 0.25), smoothstep(0.30, 0.72, soft * 0.8 + fine * 0.2));
+		base = mix(vec3(0.085, 0.080, 0.078), vec3(0.27, 0.26, 0.25), smoothstep(0.30, 0.72, soft * 0.8 + fine * 0.2)) * soil * 3.0 / max(soil.r + soil.g + soil.b, 0.001);   // 바탕 빛깔만 물들인다: 재는 잿빛, 포자는 누런 풀빛(g1.3.844)
 		rough = 1.0;
 		glow = coal * 0.85 + smoothstep(0.44, 0.34, soft) * (0.08 + 0.42 * surge) * smoothstep(0.30, 0.72, fine);
 		heart = coal * 0.35 + smoothstep(0.38, 0.30, soft) * smoothstep(0.45, 0.8, fine) * surge * 0.25;
