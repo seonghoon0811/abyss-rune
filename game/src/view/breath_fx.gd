@@ -52,7 +52,7 @@ func _ready() -> void:
 	_wisps = MultiMeshInstance3D.new()
 	_wisps.multimesh = mm
 	_wisps.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_wisps.custom_aabb = AABB(Vector3(-500, -50, -500), Vector3(1000, 100, 1000))
+	_wisps.custom_aabb = TossFx.WORLD_BOX
 	add_child(_wisps)
 	var dm := MultiMesh.new()
 	dm.transform_format = MultiMesh.TRANSFORM_3D

@@ -169,6 +169,43 @@ func test_what_is_thrown_is_seen() -> void:
 		check(seen, "%s 「%s」: 날아가는 것이 없다" % [id, said])
 
 
+## 사슬·밧줄·흙덩이는 지도 어디서나 그려진다: 그린 자리가 보이는 상자 안에 있어야 카메라가 거르지 않는다.
+## 원점 둘레 40m 상자로 두어서 넓은 들판에서는 한 번도 안 보였다(g1.3.868).
+func test_thrown_cords_are_drawn_far_from_origin() -> void:
+	var fx := TossFx.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(fx)
+	fx.set_process(false)
+	var here := Vector2(706.0, -640.0)
+	var tried := {}
+	var moves: Dictionary = default_data().section("named")["moves"]
+	for id: String in moves:
+		for st: Dictionary in moves[id]["strikes"]:
+			var ts: Dictionary = st.get("toss", {})
+			var key := "%s %s %s" % [ts.get("how", ""), ts.get("tone", ""), ts.has("crumb")]
+			if not (str(ts.get("how", "")) in ["lash", "spray"] or ts.has("cord") or ts.has("crumb")) or tried.has(key):
+				continue
+			tried[key] = true
+			var o := st.duplicate(true)
+			o.merge({"from": here, "center": here + Vector2(4.0, 0.0), "dir": Vector2.RIGHT, "delay": 1.0}, true)
+			fx.launch(1, o)
+			var drawn := 0
+			for step in 8:
+				fx._process(0.13)
+				for mi: MultiMeshInstance3D in fx.find_children("*", "MultiMeshInstance3D", true, false):
+					var mm := mi.multimesh
+					for i in (mm.visible_instance_count if mm.visible_instance_count >= 0 else mm.instance_count):
+						var at := mm.get_instance_transform(i)
+						if mi.is_visible_in_tree() and at.basis.x.length() > 0.01:
+							drawn += 1
+							if not mi.custom_aabb.has_point(at.origin):
+								check(false, "%s %s: 보이는 상자 밖에 그린다" % [id, key])
+								return
+			check(drawn > 0, "%s %s: 그려진다" % [id, key])
+			fx._process(20.0)
+	check(tried.size() >= 6, "줄·흩뿌림을 두루 본다(%d)" % tried.size())
+	fx.free()
+
+
 ## 이름 있는 사람 몸은 모두 기술 사이의 몸가짐이 있고, 동작은 실제로 있는 이름이다(g1.3.302).
 func test_everyone_carries_themselves() -> void:
 	var d := default_data()

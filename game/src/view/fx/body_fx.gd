@@ -567,7 +567,7 @@ func _find_limbs(v: EnemyView) -> Array:
 		m.set_shader_parameter(&"noise_tex", NOISE)
 		node.material_override = m
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		node.custom_aabb = AABB(Vector3(-500, -10, -500), Vector3(1000, 40, 1000))
+		node.custom_aabb = TossFx.WORLD_BOX
 		add_child(node)
 		out.append({"mi": node, "im": im, "a": a, "b": b, "more": float(row[2]), "tool": tool, "far": far, "end": sk.get_bone_global_rest(b).basis.inverse() * (row[3] as Vector3) if row.size() > 3 else Vector3.ZERO, "drag_t": 0.0, "pts": [], "col": col})
 	return out

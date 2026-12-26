@@ -37,6 +37,8 @@ const CLODS := 34
 const LOOP_LINKS := 72
 const TONES := {"earth": Color(0.20, 0.15, 0.10), "ash": Color(0.30, 0.29, 0.28), "sand": Color(0.42, 0.34, 0.22), "glass": Color(0.52, 0.60, 0.54),
 	"loam": Color(0.33, 0.255, 0.18), "mud": Color(0.25, 0.23, 0.14), "salt": Color(0.72, 0.70, 0.66), "stone": Color(0.36, 0.35, 0.33)}
+## 자리를 세계 좌표로 넣는 묶음의 보이는 상자. 원점 둘레 40m로 잡아 두어서 큰 지도(들판은 가로 700m 밖까지)에서는 사슬·밧줄·흙덩이가 통째로 걸러져 한 번도 안 보였다(g1.3.868)
+const WORLD_BOX := AABB(Vector3(-4000, -50, -4000), Vector3(8000, 200, 8000))
 const LASH_OUT := 0.16         ## 줄이 다 뻗는 초
 const LEASH_OUT := 0.3       ## 던진 문짝이 끝까지 가는 초
 const LEASH_HOME := 0.26     ## 당겨져 손에 돌아오는 초
@@ -129,7 +131,8 @@ func launch(eid: int, o: Dictionary, tail := Color(0.8, 0.76, 0.68, 0.6)) -> flo
 		it["end"] = float(it["cinch"]) + 0.6
 		it["links"] = _links(node, LOOP_LINKS)
 	if how == "lash":
-		it["cord"] = _links(self, 80, str(ts.get("tone", "iron")))
+		it["tone"] = str(ts.get("tone", "iron"))
+		it["cord"] = _links(self, 80, str(it["tone"]))
 		it["dir"] = Vector3(dir.x, 0.0, dir.y)
 		it["far"] = float(ts["far"])
 		it["sweep"] = deg_to_rad(float(ts.get("sweep", 0.0)))
@@ -394,7 +397,7 @@ static func _links(on: Node3D, many: int, tone := "iron") -> MultiMeshInstance3D
 	if tone == "iron":
 		mi.material_override = CharacterModel._gk_mat("gk_iron")
 	mi.set_meta(&"step", {"iron": 0.2, "spring": 0.16}.get(tone, 0.17))
-	mi.custom_aabb = AABB(Vector3(-40, -2, -40), Vector3(80, 12, 80))
+	mi.custom_aabb = WORLD_BOX
 	on.add_child(mi)
 	return mi
 
@@ -413,7 +416,7 @@ static func _string(mi: MultiMeshInstance3D, a: Vector3, b: Vector3, on: bool) -
 		mi.multimesh.set_instance_transform(i, Transform3D(way * Basis(Vector3.RIGHT, PI * 0.5 * float(i % 2)), a.lerp(b, u) + Vector3.DOWN * minf(span * 0.05, 0.35) * sin(u * PI)))
 
 
-## 줄 한 마디: 쇠사슬 고리 · 밧줄 · 불붙은 심지 · 태엽 고리 · 혀. 긴 쪽이 +X.
+## 줄 한 마디: 쇠사슬 고리 · 밧줄 · 불붙은 심지 · 태엽 쇠띠 · 혀. 긴 쪽이 +X.
 static func _strand_mesh(tone: String) -> Mesh:
 	if tone == "iron":
 		return BossChain._link_mesh()
@@ -424,15 +427,13 @@ static func _strand_mesh(tone: String) -> Mesh:
 	mat.roughness = 0.9
 	var st := SurfaceTool.new()
 	if tone == "spring":
-		mat.albedo_color = Color(0.42, 0.34, 0.20)
-		mat.metallic = 0.7
-		mat.roughness = 0.4
-		var ring := TorusMesh.new()
-		ring.inner_radius = 0.13
-		ring.outer_radius = 0.18
-		ring.rings = 12
-		ring.ring_segments = 5
-		st.append_from(ring, 0, Transform3D(Basis(Vector3.BACK, PI * 0.5 + 0.3), Vector3.ZERO))
+		# 감겨 있던 넓적한 쇠띠. 가는 고리를 줄줄이 꿰었더니 풀밭 위에서 전혀 안 보였다(g1.3.868)
+		mat.albedo_color = Color(0.78, 0.70, 0.56)
+		mat.metallic = 0.45
+		mat.roughness = 0.34
+		var band := BoxMesh.new()
+		band.size = Vector3(0.20, 0.035, 0.30)
+		st.append_from(band, 0, Transform3D.IDENTITY)
 	else:
 		var thick: float = {"rope": 0.06, "wick": 0.04, "tongue": 0.12}[tone]
 		mat.albedo_color = {"rope": Color(0.40, 0.31, 0.19), "wick": Color(0.20, 0.12, 0.08), "tongue": Color(0.34, 0.13, 0.09)}[tone]
@@ -476,10 +477,11 @@ func _whip(it: Dictionary, since: float, left: float) -> void:
 	var many := clampi(ceili(span / float(mi.get_meta(&"step"))), 2, mi.multimesh.instance_count)
 	mi.multimesh.visible_instance_count = many
 	var a: Vector3 = point.call(0.0)
+	var band := str(it["tone"]) == "spring"
 	for i in many:
 		var b: Vector3 = point.call(float(i + 1) / float(many))
 		var way := Basis(Quaternion(Vector3.RIGHT, (b - a).normalized())) if a.distance_to(b) > 0.01 else Basis.IDENTITY
-		mi.multimesh.set_instance_transform(i, Transform3D(way * Basis(Vector3.RIGHT, PI * 0.5 * float(i % 2)), (a + b) * 0.5))
+		mi.multimesh.set_instance_transform(i, Transform3D(way * Basis(Vector3.RIGHT, 0.5 * sin(float(i) * 0.22 - since * 9.0) if band else PI * 0.5 * float(i % 2)), (a + b) * 0.5))
 		a = b
 
 
@@ -516,7 +518,7 @@ static func _spray(it: Dictionary, c: Vector2, dir: Vector2, o: Dictionary, tone
 	it["spots"] = spots
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
-	mi.custom_aabb = AABB(Vector3(-12, -1, -12), Vector3(24, 6, 24))
+	mi.custom_aabb = WORLD_BOX
 	it["clods"] = mi
 	return mi
 
@@ -543,7 +545,7 @@ func _crumbs(tone: String) -> MultiMeshInstance3D:
 	mm.instance_count = CRUMBS
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
-	mi.custom_aabb = AABB(Vector3(-40, -1, -40), Vector3(80, 8, 80))
+	mi.custom_aabb = WORLD_BOX
 	mi.top_level = true
 	add_child(mi)
 	return mi
