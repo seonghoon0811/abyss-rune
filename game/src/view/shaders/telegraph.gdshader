@@ -103,9 +103,12 @@ vec4 track(vec2 at, float wide, float go) {
 		heart = deep * deep * pit * (0.25 + 0.75 * surge);
 	} else if (mode == 1 && mark > 0) {
 		// 휘두름: 그 무기의 자국이 치는 쪽으로 새겨져 간다
-		float r = length(lp);
-		vec4 tr = track(vec2(ang * r, r), reach, TIME * 0.9 + full);
-		vec2 out_d = lp / max(r, 0.01);
+		// 도는 축이 몸 한가운데면 홈이 모두 동심원이라 돌리는 판이나 물결로 읽혔다(g1.3.974) → 축을 옆으로 빼고 큰 결로 휘어, 스치듯 비껴 간 자국이 된다
+		vec2 hub = vec2(-0.12, seed - floor(seed) > 0.5 ? 0.34 : -0.34) * reach;
+		vec2 arm = lp - hub + vec2(sin(lp.y * 0.9 + seed * 6.3), sin(lp.x * 0.75 + seed * 4.1)) * reach * 0.07;
+		float r = length(arm);
+		vec4 tr = track(vec2(atan(arm.y, arm.x) * r, r), reach, TIME * 0.9 + full);
+		vec2 out_d = arm / max(r, 0.01);
 		slope = out_d * tr.y * grown + (fl.gb - 0.5) * 0.5;
 		dark = 0.42 + 0.46 * tr.x + 0.16 * tr.z + 0.10 * fl.b;
 		base = mix(soil * (0.7 + 0.8 * fl.b) * (1.0 + 0.9 * tr.z), vec3(0.008), tr.x);

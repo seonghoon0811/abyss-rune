@@ -370,10 +370,15 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_di
 		heart = (1.0 - rope) * surge * 0.20;
 	} else if (mode == 35) {
 		// 광맥: 갱 바닥의 모난 바위가 뜯겨 들리고, 갈라진 면에 광석 줄이 번득인다
-		vec4 a = texture(crystal_tex, uv * 0.62);
-		float ed = a.r * 0.34;
-		float gap = smoothstep(0.045 + 0.03 * a.a, 0.008, ed);
-		float vein = smoothstep(0.045, 0.012, abs(textureLod(flow_tex, uv * 0.8 + a.a * 3.0, 0.0).g - 0.5)) * step(0.42, a.a);
+		// 곧은 모서리에 고른 굵기의 틈을 두르던 때는 기린 무늬였다(g1.3.974) → 모서리가 뜯겨 휘고, 틈은 벌어진 데와 붙은 데가 있으며 큰 판 안에 잔금이 간다
+		vec2 torn = (textureLod(flow_tex, uv * 0.55, 3.0).gb - 0.5) * 0.12 + (textureLod(flow_tex, uv * 1.9, 1.5).gb - 0.5) * 0.022;
+		vec4 a = texture(crystal_tex, uv * 0.55 + torn);
+		vec4 a2 = texture(crystal_tex, uv * 1.35 + torn * 1.8 + 0.37);
+		float ed = a.r * 0.36;
+		float gape = smoothstep(0.38, 0.62, textureLod(flow_tex, uv * 0.42 + 1.7, 2.0).g + 0.25 * (a.a - 0.5));
+		float gap = smoothstep(0.012 + 0.085 * gape, 0.004, ed);
+		gap = max(gap, smoothstep(0.030, 0.006, a2.r * 0.15) * step(0.55, a.a) * smoothstep(0.35, 0.6, fl.g) * 0.75);
+		float vein = smoothstep(0.045, 0.012, abs(textureLod(flow_tex, uv * 0.8 + a.a * 3.0, 0.0).g - 0.5)) * smoothstep(0.42, 0.60, fl.b) * step(0.42, a.a);
 		float fine = textureLod(flow_tex, uv * 3.1, 0.0).b;
 		slope = (a.gb - 0.5) * 2.1 * grown + (vec2(fine, fl.b) - 0.5) * 0.7;
 		dark = 0.88;
@@ -382,7 +387,7 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_di
 		base = mix(base, vec3(0.005), gap);
 		rough = mix(0.92, 0.25, vein);
 		float glint = pow(max(0.0, sin(a.a * 57.0 + fine * 9.0 + TIME * 0.9)), 14.0) * vein;
-		glow = gap * (0.48 + 0.6 * surge) + glint * 0.2;
+		glow = gap * gape * (0.40 + 0.6 * surge) + glint * 0.2;
 		heart = gap * surge * 0.16 + glint * 0.25;
 	} else if (mode == 37) {
 		// 소리(외침·나팔·휘파람·가락, g1.3.840): 땅은 갈라지지 않는다. 마른 흙과 재가 울림에 밀려 잔물결로 번져 나간다
