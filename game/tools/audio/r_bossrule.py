@@ -417,6 +417,13 @@ def _fx_at(rng, fx: str, who: str, mat: str) -> list:
     if fx == "tendril":
         wet = mix((kit.impact(rng, "flesh", 0.7), 0, 0.6), (lp(fs("earth", rng, 0.5, -3), 3000), 0.02, 0.6))
         return [(wet, 0.0, 0.7), (lp(fs("sand", rng, 0.6, -4), 2500) * 0.4, -0.35, 1.0)]
+    if fx == "creep":
+        # 땅을 타고 기는 그늘(사제장 g1.3.896~): 젖은 것·천이 끌리는 낮은 소리 → 움켜쥠
+        crawl = lp(fs("sand", rng, 0.6, -6), 1800) * env_points(0.6, [(0, 0), (0.45, 1), (0.6, 0.3)])
+        return [(crawl * 0.5, -0.45, 1.0), (kit.impact(rng, "flesh", 0.6) * 0.5, 0.0, 1.0)]
+    if fx == "flood":
+        # 물이 갈래로 쏟아져 나감(수로의 포식자 g1.3.893~)
+        return [(earth_burst(rng, 0.7) * 0.3, 0.0, 1.0), (lp(fs("earth", rng, 0.8, -2), 3000) * 0.4, 0.05, 1.0)]
     if fx in ("crack", "erupt"):
         return [(kit.stone_scrape(rng, 0.5, -8) * 0.5, -0.1, 1.0), (earth_burst(rng, 0.8 if fx == "crack" else 1.1) * 0.5, 0.0, 1.0)]
     if fx == "roar":
