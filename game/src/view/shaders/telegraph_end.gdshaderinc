@@ -4,7 +4,7 @@
 		glow *= mix(0.12, 1.15, leak);
 		heart *= leak;
 	}
-	if (mode == 0 || mode == 6) {      // 갈라진 땅·낙석 자리도 틈이 다 고르게 타면 용암 벌집으로 보인다. 얕은 틈은 식혀 둔다(g1.3.810)
+	if (mode <= 2 || mode == 6) {      // 갈라진 땅·긁힌 결·쓸린 골(g1.3.864)·낙석 자리도 틈이 다 고르게 타면 용암 벌집으로 보인다. 얕은 틈은 식혀 둔다(g1.3.810)
 		float deep_k = smoothstep(0.46, 0.66, textureLod(flow_tex, w * 0.055 + seed, 1.0).g + 0.05 * surge);
 		glow *= mix(mode == 6 ? 0.06 : 0.22, 1.0, deep_k);
 		heart *= deep_k;
@@ -13,15 +13,11 @@
 	heart *= calm;
 
 	// ── 가장자리: 판정선. 밝은 심 + 안쪽으로 스미는 빛 ──
-	float ew = (mode == 7 ? 0.030 : mix(0.016, 0.042, smoothstep(0.3, 0.7, fl.g))) * edge_w;
+	float ew = mix(0.016, 0.042, smoothstep(0.3, 0.7, fl.g)) * edge_w;
 	float line = smoothstep(ew, ew * 0.35, abs(de - 0.03));
-	float nick = mode == 7 ? 1.0 : mix(0.6, 1.0, smoothstep(0.28, 0.5, fl.b));
-	if (mode == 7) {      // 룬: 안쪽에 얇은 둘째 줄 + 눈금
-		float along_e = shape == 3 ? lp.x + lp.y : ang * reach;
-		float tick = step(0.86, fract(along_e * 2.0)) * smoothstep(0.17, 0.16, de) * smoothstep(0.03, 0.05, de);
-		line = max(line, max(smoothstep(0.014, 0.006, abs(de - 0.17)) * 0.7, tick * 0.8));
-	}
+	float nick = mix(0.6, 1.0, smoothstep(0.28, 0.5, fl.b));
 	float seep = exp(-max(de, 0.0) * 5.5) * in_k + exp(min(de, 0.0) * 16.0) * (1.0 - in_k) * 0.5;
+	seep *= seep_k;
 	float fuse = 1.0;
 	if (mode == 5 && hold < 0.5) {     // 심지: 둘레를 따라 타들어 감
 		float a01 = fract(ang / 6.2831853 + 0.25);

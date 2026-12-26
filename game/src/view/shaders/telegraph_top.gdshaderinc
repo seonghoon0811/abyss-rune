@@ -92,7 +92,7 @@ void fragment() {
 
 	// 가장자리 흔들림: 재질마다. 판정보다 안쪽으로만 6cm까지(보이는 것보다 넓게 맞지 않게)
 	float wob = 0.0;
-	if (mode <= 2 || mode == 5 || mode == 6 || mode >= 10) {
+	if (mode <= 2 || (mode >= 5 && mode <= 7) || mode >= 10) {
 		wob = (fl.g - 0.5) * 0.16 + (fl.b - 0.5) * 0.05;
 	} else if (mode == 3 || mode == 4) {
 		wob = (texture(flow_tex, uv * 1.4 + vec2(TIME * 0.05, -TIME * 0.03)).g - 0.5) * 0.26;
@@ -122,6 +122,7 @@ void fragment() {
 	float dark = 0.0;       // 바탕을 덮는 정도
 	float glow = 0.0;       // 틈 속 빛
 	float heart = 0.0;      // 밝은 심
+	float seep_k = 1.0;     // 판정선에서 안으로 스미는 빛
 	vec3 base = soil;
 	vec2 slope = vec2(0.0); // 땅 기울기(빛 받음)
 	float rough = 0.95;

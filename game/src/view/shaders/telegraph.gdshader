@@ -15,7 +15,7 @@
 shader_type spatial;
 render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled, specular_schlick_ggx;
 
-uniform int mark = 0;    // 무엇이 긋고 갔나(boss.moves.*.mark, g1.3.794): 0 그냥 쓸림 · 1 날 · 2 무거운 것 · 3 발톱 · 4 사슬 · 5 밧줄
+uniform int mark = 0;    // 무엇이 긋고 갔나(boss.moves.*.mark, g1.3.794): 0 그냥 쓸림 · 1 날 · 2 무거운 것 · 3 발톱 · 4 사슬 · 5 밧줄 · 6 날아가는 것
 uniform sampler2D track_tex : hint_default_black, filter_linear_mipmap, repeat_enable;   // = flow_tex
 
 // 자국: at = (나아간 길이, 가로 자리) m, wide = 가로 전체, go = 흐름. → (파인 골, 옆으로 기운 정도, 밀려 올라온 흙 턱, 빛)
@@ -116,6 +116,19 @@ vec4 track(vec2 at, float wide, float go) {
 		base = mix(soil * (0.8 + 0.8 * fl.b), vec3(0.01), cut);
 		glow = cut * (0.42 + 0.5 * surge) * (0.55 + 0.45 * hs);
 		heart = cut * surge * 0.35;
+	} else if (mode == 2 && mark == 6) {
+		// 날아가는 것(화살·깃·종이, g1.3.864): 땅은 갈라지지 않는다. 풀과 먼지가 눕고, 지나갈 길을 따라 가는 바람 줄이 앞으로 달린다
+		float lane = lp.y / 0.19 + (texture(flow_tex, vec2(lp.x * 0.05 + seed, lp.y * 0.12)).g - 0.5) * 1.6;
+		float hs = fract(sin(floor(lane) * 7.77 + seed) * 91.3);
+		float run = textureLod(flow_tex, vec2(lp.x * 0.05 - TIME * (0.5 + 0.3 * hs) - hs, hs * 5.0), 3.0).g;
+		float wind = smoothstep(0.34, 0.0, abs(fract(lane) - 0.5)) * smoothstep(0.40, 0.72, run) * step(0.35, hs);
+		float mid = 1.0 - smoothstep(0.0, half_w, abs(lp.y));
+		slope = vec2(0.0, (fract(lane) - 0.5) * 0.5) + (fl.gb - 0.5) * 0.5;
+		dark = 0.30 + 0.22 * mid + 0.12 * fl.b;
+		base = soil * (0.55 + 0.7 * fl.b);
+		glow = wind * (0.30 + 0.5 * surge) + mid * mid * 0.05;
+		heart = wind * mid * surge * 0.35;
+		seep_k = 0.30;
 	} else if (mode == 2 && mark > 0) {
 		// 내달림·찌름: 같은 자국이 앞으로 곧게 난다
 		vec4 tr = track(vec2(lp.x, lp.y + half_w), half_w * 2.0, TIME * 1.3 + full);
@@ -221,10 +234,11 @@ vec4 track(vec2 at, float wide, float go) {
 		float parts = shape == 3 ? 1.0 : max(1.0, floor((lane + 0.5) * lane_w * 6.2831853 / (lane_w * 3.6)));
 		float seg = fract(turn * parts + hs);
 		float cut_id = fract(sin((floor(turn * parts + hs) + lane * 7.0) * 78.2 + seed) * 91.7);
-		float thick = mix(0.35, 1.0, step(0.5, fract(lane * 0.5))) * clamp(lane_w * 0.085, 0.034, 0.10);
+		float thick = mix(0.35, 1.0, step(0.5, fract(lane * 0.5))) * clamp(lane_w * 0.17, 0.075, 0.20);
 		float taper = pow(clamp(seg / 0.10, 0.0, 1.0), 0.5) * pow(clamp((0.80 - seg) / 0.80, 0.0, 1.0), 0.55);
 		thick *= taper * step(0.14, cut_id);
-		float ln = abs(s_at - (lane + 0.5) * lane_w) - thick;       // 홈 가장자리까지(안쪽이 -)
+		// 돌에 끌로 판 홈(g1.3.864): 넓고 이가 빠졌고 깊은 데만 달아 있다. 고른 가는 줄이 통째로 빛나면 네온 간판으로 보였다
+		float ln = abs(s_at - (lane + 0.5) * lane_w) - thick + (fl.g - 0.5) * 0.09 + (fl.b - 0.5) * 0.04;       // 홈 가장자리까지(안쪽이 -)
 		float aa = max(length(vec2(dFdx(lp.x), dFdy(lp.y))), 0.004);
 		float has = step(0.004, thick);
 		float groove = smoothstep(aa, -aa, ln) * has;
@@ -235,8 +249,10 @@ vec4 track(vec2 at, float wide, float go) {
 		dark = 0.50 + groove * 0.42;
 		base = mix(soil * (0.75 + 0.7 * fl.b), vec3(0.008), groove);
 		rough = 0.5;
-		glow = on * (groove * (0.8 + 0.5 * pulse) + lip * 0.16);
-		heart = on * groove * (0.25 + 0.75 * surge);
+		float bed = smoothstep(0.0, -max(thick, 0.02) * 0.9, ln) * has;       // 홈 바닥
+		float ember = smoothstep(0.36, 0.66, textureLod(flow_tex, w * 0.16 + seed, 1.0).g + 0.10 * surge);
+		glow = on * (bed * mix(0.16, 0.95, ember) * (0.7 + 0.4 * pulse) + lip * 0.05);
+		heart = on * bed * bed * ember * (0.10 + 0.70 * surge);
 	} else if (mode == 9) {
 		// 고인 물(g1.3.655): 갈라진 땅을 쓰면 물웅덩이가 용암처럼 보였다. 땅이 짙게 젖어 번지고, 얕은 물에 잔물결이 퍼지며 하늘빛이 어린다.
 		// 붉은빛은 판정선에만 남긴다

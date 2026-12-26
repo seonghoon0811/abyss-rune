@@ -76,3 +76,11 @@ func test_arena_floors_stay_under_the_warning() -> void:
 			top = maxf(top, mi.mesh.get_aabb().end.y + mi.position.y)
 		check(top < room, "%s: 높이 %.2f < 예고가 그려지는 높이 %.2f" % [m, top, room])
 		root.free()
+
+
+## 날아가는 것의 길은 땅이 갈라지지 않는다(g1.3.864: 화살이 지나갈 길이 용암 띠로 보였다). 굴러가는 것은 그대로 땅을 긁는다.
+func test_flying_things_do_not_crack_the_ground() -> void:
+	var moves: Dictionary = default_data().balance["named"]["moves"]
+	for id: String in ["bw_count", "ned_step", "hunt_arrow", "cr_plume"]:
+		check(TelegraphFx._mark_of(moves[id]["strikes"][0]) == "flight", "%s: 바람 줄" % id)
+	check(TelegraphFx._mark_of(moves["berka_cart"]["strikes"][0]) != "flight", "광차는 땅을 구른다")

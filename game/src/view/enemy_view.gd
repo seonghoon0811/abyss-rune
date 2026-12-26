@@ -305,17 +305,16 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx, outdoors := false) -> void:
 	if e.rank == "elite":
 		if crown:
 			model.add_rune_crown(false)
-		_add_aura(Color(0.74, 0.66, 0.54), 2.3, 0.34, false)   # 붉은 기는 공격 자리에만(g1.3.242)
+		_add_aura(Color(0.74, 0.66, 0.54), 2.3, 0.34)   # 붉은 기는 공격 자리에만(g1.3.242)
 	elif e.rank == "named" or e.rank == "boss":
 		if crown and (e.tier == "" or e.tier == "mid"):   # 왕관 결정은 중간 보스부터 — 멀리서 등급이 읽히게
 			model.add_rune_crown(true)
 		# g1.3.60(아트 규칙 0-4·3-4-1): 빛 룬(안쪽 금빛) + 뒤틀린 룬(자주) 두 색, 보스는 땅으로 번지는 룬 금까지
-		_add_aura(Color(0.95, 0.68, 0.3), {"minor": 2.2, "named": 2.9, "mid": 3.5}.get(e.tier, 2.9) if e.rank == "named" else 3.6, 0.5 if not beastly else 0.3, not beastly)   # 짐승 발밑엔 룬 눈금 고리가 없다
+		_add_aura(Color(0.95, 0.68, 0.3), {"minor": 2.2, "named": 2.9, "mid": 3.5}.get(e.tier, 2.9) if e.rank == "named" else 3.6, 0.5)
 		var am := _aura.material_override as ShaderMaterial
 		_aura_off = e.grand() or beastly or bool(cfg.get("beast", false))   # 바닥 고리가 큰 몸을 떠 있어 보이게 했다(g1.3.241). 짐승 발밑의 자줏빛 고리는 낮은 화질에서 붉은 공격 자리로 보였다(g1.3.858)
 		am.set_shader_parameter(&"twist", 1.0)
 		am.set_shader_parameter(&"veins", 1.0 if e.rank == "boss" or e.tier == "mid" else 0.0)
-		am.set_shader_parameter(&"noise_tex", NOISE_TEX)
 		if e.tier != "minor" and not (beastly and e.rank == "named"):   # 땅 위 짐승에게는 룬이 없다
 			_add_twist_fx(e.rank == "boss" or e.tier == "mid")
 	_death_anim = _own_clip("fall", "death_a" if e.id % 2 == 0 else "death_b")
@@ -1132,8 +1131,29 @@ func _sync_gate() -> void:
 		gate.visible = not (_drop_gate and enemy.guard.is_empty() and not (enemy.state == Enemy.State.MOVE and str(enemy.move.get("id", "")) == "gate_plant" and enemy.state_t < 1.3))
 
 
+## 이름과 생명 막대가 서는 높이(m, 땅에서). 짐승은 몸이 길어 화면 위쪽을 보고 서면 이름이 제 머리와 앞발을 덮었다(g1.3.864):
+## 화면에서 머리가 있는 만큼 위로 비켜 선다. 물고 뛸 때 이름이 떨리지 않게 천천히 따라간다.
+const TAG_RISE := 2.2     ## 비켜 서는 끝(m, 몸 배율 1)
+var _tag_h := 0.0
+var _head_bone := -2      ## 짐승과 까마귀의 머리뼈(-1 = 사람 몸, -2 = 아직 안 찾음)
+
+
+func _tag_height(cam_up: Vector3, delta: float) -> float:
+	var plain := enemy.height * scale_k
+	if _head_bone == -2:
+		_head_bone = model.skeleton.find_bone("head") if model.skeleton != null and (_beastly or CharacterModel.CROWS.has(_body)) else -1
+	if _head_bone < 0:
+		return plain
+	var sk := model.skeleton
+	var head := sk.global_transform * sk.get_bone_global_pose(_head_bone).origin
+	var want := clampf(((head - global_position).dot(cam_up) + 0.1 * scale_k) / cam_up.y, plain, plain + TAG_RISE * scale_k)
+	_tag_h = want if _tag_h == 0.0 else lerpf(_tag_h, want, 1.0 - exp(-delta * (7.0 if want > _tag_h else 2.0)))
+	return _tag_h
+
+
 func _update_bar(cam_basis: Basis, delta: float) -> void:
 	var e := enemy
+	var tall := _tag_height(cam_basis.y, delta)
 	if _drop_gate:
 		_sync_gate()
 	if _note != null and _note.visible:
@@ -1147,7 +1167,7 @@ func _update_bar(cam_basis: Basis, delta: float) -> void:
 	if _bark != null and _bark.visible:
 		_bark_t -= delta
 		# g1.3.168: 이름과 한 줄 띄움(지적 13). 하늘로 솟은 동안엔 말은 땅 위에 남는다(카메라 코앞까지 따라 올라가 화면을 덮었다)
-		_bark.position = Vector3(0, e.height * scale_k + 1.2 * CameraRig.text_k - maxf(e.air, 0.0), 0)
+		_bark.position = Vector3(0, tall + 1.2 * CameraRig.text_k - maxf(e.air, 0.0), 0)
 		bark_low = _keep_bark_in(cam_basis)
 		_bark.modulate.a = clampf(_bark_t / 0.6, 0.0, 1.0) * minf(1.0, (_bark_len - _bark_t) / 0.2 + 0.2)
 		if _bark_t <= 0.0:
@@ -1160,19 +1180,19 @@ func _update_bar(cam_basis: Basis, delta: float) -> void:
 	_bar.visible = show
 	if _name != null:
 		_name.visible = alive and over and not bark_low   # 대사가 내려와 앉은 동안엔 이름과 겹치지 않게
-		_name.position = Vector3(0, e.height * scale_k + 0.68 * CameraRig.text_k, 0)
+		_name.position = Vector3(0, tall + 0.68 * CameraRig.text_k, 0)
 	if not show:
 		return
 	_bar.global_basis = cam_basis.scaled_local(Vector3(1.0, CameraRig.text_k, 1.0))   # 굵기만 화면에서 같은 크기로
-	_bar.global_position = global_position + Vector3(0, e.height * scale_k + 0.35, 0)
+	_bar.global_position = global_position + Vector3(0, tall + 0.35, 0)
 	_bar_k = lerpf(_bar_k, k, 1.0 - exp(-delta / 0.05))   # 툭 줄지 않고 빠르게 미끄러진다
 	_bar_fill.scale = Vector3(maxf(_bar_k, 0.001), 1, 1)
 	_bar_fill.position.x = -BAR_W * (1.0 - _bar_k) * 0.5
 
 
 ## 발밑 오라(g1.3.25): 바닥에 붙은 판 하나(더하기 섞기, 그림자·깊이 쓰기 없음) — 불빛을 늘리지 않고 몸 둘레가 밝아 보이게.
-## glyphs = 네임드·보스의 천천히 도는 룬 눈금 고리. 크기는 몸 배율을 따라감.
-func _add_aura(tint: Color, size: float, strength: float, glyphs: bool) -> void:
+## 크기는 몸 배율을 따라감.
+func _add_aura(tint: Color, size: float, strength: float) -> void:
 	_aura = MeshInstance3D.new()
 	var q := PlaneMesh.new()
 	q.size = Vector2(size, size)
@@ -1181,7 +1201,7 @@ func _add_aura(tint: Color, size: float, strength: float, glyphs: bool) -> void:
 	m.shader = AURA_SHADER
 	m.set_shader_parameter(&"tint", tint)
 	m.set_shader_parameter(&"strength", strength)
-	m.set_shader_parameter(&"glyphs", 1.0 if glyphs else 0.0)
+	m.set_shader_parameter(&"noise_tex", NOISE_TEX)
 	m.set_shader_parameter(&"seed", float(enemy.id % 7))
 	_aura.material_override = m
 	_aura.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -153,3 +153,21 @@ func test_beasts_bend_when_turning() -> void:
 	check(v.model.lean != null and v.model.lean.four, "네발짐승도 앞다리부터 도는 휨이 있다")
 	v.free()
 	fx.free()
+
+
+## 짐승의 이름과 생명 막대는 제 머리를 덮지 않는다(g1.3.864): 화면 위쪽을 보고 선 짐승은 머리가 이름 자리까지 올라왔다.
+func test_beast_tag_clears_its_head() -> void:
+	var fx := CombatFx.new()
+	var up := Vector3(0.0, 0.7071, -0.7071)   # 화면 위쪽(45도 카메라)
+	for kind: String in ["hound", "beast_alpha", "chain_hound"]:
+		var v := _view(kind, 1, fx)
+		(Engine.get_main_loop() as SceneTree).root.add_child(v)
+		for yaw: float in [0.0, PI]:   # 화면 아래쪽을 봄 · 위쪽을 봄
+			v.rotation.y = yaw
+			v._tag_h = 0.0
+			var h := v._tag_height(up, 0.1)
+			var sk := v.model.skeleton
+			var head := (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("head"))).origin - v.global_position
+			check((Vector3.UP * (h + 0.35)).dot(up) > head.dot(up) + 0.1, "%s: 막대가 머리보다 위(%.2f)" % [kind, h])
+		v.free()
+	fx.free()
