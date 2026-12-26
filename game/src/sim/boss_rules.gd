@@ -1492,7 +1492,7 @@ func _gulped(e: Enemy, m: Dictionary) -> Dictionary:
 		var c: Dictionary = m["burst"]
 		for p in pipes:
 			(out["strikes"] as Array).append({"t": float(c["t"]), "lead": float(c["lead"]), "shape": "line", "length": float(c["length"]), "width": float(c["width"]),
-				"hub": e.pos, "deg": rad_to_deg((p - e.pos).angle()), "dmg": float(c["dmg"]), "fx": "rune_cross"})
+				"hub": e.pos, "deg": rad_to_deg((p - e.pos).angle()), "dmg": float(c["dmg"]), "fx": "flood"})
 	for st: Dictionary in out["strikes"]:
 		st["dmg"] = float(st["dmg"]) * (1.0 + float(cfg["pipes"]["hot"]) * gulped)
 	return out

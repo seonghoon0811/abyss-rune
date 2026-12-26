@@ -307,6 +307,12 @@ func strike(v: EnemyView, o: Dictionary) -> float:
 	var shape := str(o["shape"])
 	if what in GROW and shape == "circle":
 		boss._pillar(at, r * 0.5, 4.6, col, 0.42)
+	if what == "flood":   # 물머리가 지나가는 차례로 튄다
+		for i in 5:
+			var far := float(o["length"]) * (0.10 + 0.17 * float(i))
+			_later.append([_now + 0.07 * float(i), 0, splat.burst.bind("gush", at + fwd * far, float(o.get("width", 2.4)) * 0.5, fx.impact, fwd * 0.9)])
+		vfx.light(at + fwd * 3.0 + Vector3(0, 1.4, 0), col, 3.4, 9.0, 0.5)
+		return 0.3
 	if what == "flash":   # 등불이 한 번 눈부시게 터진다(g1.3.848)
 		var from := core_at(v)
 		vfx.star(from, LAMP, 7.0, 0.3, 5.0)
@@ -353,7 +359,7 @@ func strike(v: EnemyView, o: Dictionary) -> float:
 		vfx.light(tip, col, 2.6, 6.0, 0.22)
 	elif what == "blast" and shape == "line":
 		_blast_line(at, fwd, float(o["length"]))
-	elif shape == "line" and what != "void_slash" and not what in POWER and not what in GROW and not what in ["ice", "bone", "creep"]:
+	elif shape == "line" and what != "void_slash" and not what in POWER and not what in GROW and not what in ["ice", "bone", "creep", "flood"]:
 		_plough(o, at, fwd)
 	elif shape == "line":
 		if what in GROW:   # 돋아나는 줄이 어두운 바닥에 묻히지 않게 밑에서 빛이 솟는다

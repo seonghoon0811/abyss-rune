@@ -1,4 +1,4 @@
-// 보스 기술에서 피어오르는 것(g1.3.866): 0 = 솟는 기둥 · 1 = 땅에 깔린 안개 · 2 = 땅을 태우고 간 줄 · 3 = 땅을 타고 기는 그늘(g1.3.890).
+// 보스 기술에서 피어오르는 것(g1.3.866): 0 = 솟는 기둥 · 1 = 땅에 깔린 안개 · 2 = 땅을 태우고 간 줄 · 3 = 땅을 타고 기는 그늘(g1.3.890) · 4 = 빛이 섞여 쏟아지는 물(g1.3.892).
 // 전에는 번진 그림 한 장을 더하기로 얹어, 기둥은 밑동이 칼로 자른 커튼이고 안개는 칠한 형광 원판이었다.
 // 두 겹 잡음이 흐르며 찢기고, 나이(age)가 들수록 찢긴 데가 넓어져 스러진다. 덮는 섞기라 낮은 화질에서도 형광으로 뜨지 않는다.
 shader_type spatial;
@@ -24,6 +24,10 @@ void vertex() {
 
 float grain(vec2 at) {
 	return clamp((texture(noise_tex, at).r - 0.25) / 0.48, 0.0, 1.0);
+}
+
+float smooth_grain(vec2 at) {
+	return clamp((textureLod(noise_tex, at, 3.5).r - 0.32) / 0.36, 0.0, 1.0);
 }
 
 void fragment() {
@@ -54,7 +58,7 @@ void fragment() {
 	} else if (kind == 3) {
 		float x = UV.x * long;
 		float v = UV.y * 2.0 - 1.0;
-		n = grain(vec2(x * 0.13 - TIME * 0.22 + seed, v * 0.16)) * 0.6 + grain(vec2(x * 0.31 - TIME * 0.4, v * 0.35 - seed)) * 0.4;
+		n = grain(vec2(x * 0.13 + TIME * 0.22 + seed, v * 0.16)) * 0.6 + grain(vec2(x * 0.31 + TIME * 0.4, v * 0.35 - seed)) * 0.4;
 		body = (1.0 - smoothstep(0.42, 0.98, abs(v) + (n - 0.5) * 0.7)) * (1.0 - smoothstep(0.80, 0.98, abs(v))) * smoothstep(0.0, 0.08, UV.x) * smoothstep(1.0, 0.9, UV.x);
 		torn = smoothstep(age * 0.8, age * 0.8 + 0.22, n + 0.12);
 	} else {
@@ -66,6 +70,24 @@ void fragment() {
 		float cut = 0.12 + age * 0.75;
 		torn = smoothstep(cut, cut + 0.30, n);
 	}
+	if (kind == 4) {
+		// 쏟아지는 물: 물머리가 바깥으로 달려가고, 뒤로 물결이 끌리며, 삼킨 빛이 실처럼 풀려 흐른다
+		float go = 1.0 - UV.x;      // 판은 끝이 0이다. 물은 몸에서 바깥으로
+		float x = go * long;
+		float v = UV.y * 2.0 - 1.0;
+		float head = age * 2.6;
+		float rag = grain(vec2(v * 0.22 + seed, x * 0.05 - TIME * 0.5));
+		float wet = smoothstep(0.0, 0.03, head - go + (rag - 0.5) * 0.10) * (1.0 - smoothstep(0.52, 0.84, abs(v) + (rag - 0.5) * 0.40)) * smoothstep(0.0, 0.05, go) * (1.0 - smoothstep(0.90, 1.0, go));
+		float a = smooth_grain(vec2(x * 0.060 - TIME * 0.95 + seed, v * 0.20));
+		float b = smooth_grain(vec2(x * 0.095 - TIME * 1.35, v * 0.30 + 0.4 - seed));
+		float bend = (a - 0.5) * 0.30 + (grain(vec2(x * 0.07 - TIME * 0.8, v * 0.2)) - 0.5) * 0.10;
+		float drift = smooth_grain(vec2(x * 0.011 - TIME * 0.40, (v + bend) * 0.34 + seed));   // 흐름을 따라 길게 늘어난 결
+		float vein = exp(-abs(drift - 0.45) * 17.0) + 0.7 * exp(-abs(drift - 0.80) * 22.0);
+		vein *= 0.25 + 0.75 * b;                                                       // 삼킨 빛이 결을 따라 풀린다
+		float foam = smoothstep(0.10, 0.0, abs(head - go)) * smoothstep(0.35, 0.75, b) + smoothstep(0.38, 0.72, abs(v)) * smoothstep(0.55, 0.85, a) * 0.6;
+		ALBEDO = vec3(0.030, 0.050, 0.055) + vec3(0.045, 0.060, 0.060) * b + tint.rgb * vein * 0.85 + vec3(0.30, 0.32, 0.30) * foam;
+		ALPHA = clamp(wet * (1.0 - smoothstep(0.55, 1.0, age + (1.0 - a) * 0.25)) * min(power * 3.0, 0.92), 0.0, 0.92);
+	} else {
 	float hot = body * torn;
 	vec3 dull = mix(vec3(dot(tint.rgb, vec3(0.3, 0.59, 0.11))), tint.rgb, mix(0.62, 0.95, step(tint.b, tint.r * 0.6)));   // 형광으로 뜨지 않게 빛깔을 눅인다
 	if (kind == 3) {
@@ -73,4 +95,5 @@ void fragment() {
 	}
 	ALBEDO = dull * (kind == 3 ? 0.10 + 0.35 * n * n : mix(0.16, 0.95, hot * n)) + vec3(0.22) * pow(hot, 3.0) * n * n * (kind == 1 || kind == 3 ? 0.0 : 1.0);
 	ALPHA = clamp(hot * power, 0.0, 0.92);
+	}
 }

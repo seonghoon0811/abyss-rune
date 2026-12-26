@@ -282,6 +282,8 @@ func strike(o: Dictionary) -> bool:
 				_fire(at, r * 0.5, 1.0, "abyss", lgv)
 		"tendril":
 			_spike_line("tendril", at, fwd, length, 1.1, 2.2, 0.035)
+		"flood":   # 삼킨 빛이 섞인 물이 갈래를 따라 쏟아져 나간다(수로의 포식자, g1.3.892). 전에는 갈래마다 흰 불꽃 다섯이 따로 서 있었다
+			_beam(at + Vector3(0, 0.09, 0), at + fwd * length + Vector3(0, 0.09, 0), float(o.get("width", 2.4)) * 1.35, tone, 0.0, 1.3, true, 4)
 		"creep":   # 그늘이 땅을 타고 기어가 손끝으로 솟는다(교단 사제장, g1.3.890). 빛이 아니라 빛이 빠진 자리다
 			var creep_w := float(o.get("width", 2.0))
 			_beam(at + Vector3(0, 0.07, 0), at + fwd * length + Vector3(0, 0.07, 0), creep_w * 1.5, COL_SHADE, 0.0, 0.95, true, 3)
