@@ -435,6 +435,11 @@ static func _net_mesh() -> ArrayMesh:
 	return _net
 
 
+## 다른 이펙트가 같은 물건을 세울 때(ReachFx 문짝 줄).
+func meshes(what: String) -> Array[Mesh]:
+	return _meshes(what)
+
+
 func _meshes(what: String) -> Array[Mesh]:
 	if what in ["il_chunk", "il_spike"]:   # 얼음 군주가 뜯어 던지고 솟게 하는 얼음
 		if not _gk.has(what):

@@ -13,6 +13,7 @@ const FALL := 0.42      ## 떨어지는 데 걸리는 초(판정 순간에 닿�
 const STEP := 0.5       ## 벽 가시 사이(m)
 
 var boss: BossFx
+var leaf: Array[Mesh] = []   ## 문짝 줄에 서는 문짝(WorldView가 넣음)
 var _live: Array[Dictionary] = []
 var _rng := RandomNumberGenerator.new()
 
@@ -71,6 +72,8 @@ func clear_all() -> void:
 	for it in _live:
 		(it["node"] as Node).queue_free()
 	_live.clear()
+	for n in get_tree().get_nodes_in_group(&"reach_wall"):
+		n.queue_free()
 
 
 func _land(at: Vector3, r: float, col: Color) -> void:
@@ -186,11 +189,24 @@ func _wall(owner: int, o: Dictionary) -> void:
 	var side := Vector3(-d.y, 0.0, d.x)
 	var tint := _tint(str(o["fx"]))
 	var what := str({"bone": "bone", "crystal": "crystal", "tendril": "tendril"}.get(str(tint[4]), "rock"))
-	if str(o.get("ground", "")) == "wax":   # 촛농 벽: 바위가 아니라 두껍게 말려 오는 촛농
+	var ground := str(o.get("ground", ""))
+	if ground in ["wax", "gate"]:   # 촛농은 말려 오고, 문지기의 문짝은 서서 밀려온다
 		for seg: Array in TelegraphFx.wall_parts(o):
-			var roll := WaxRoll.new()
-			add_child(roll)
-			roll.setup(at + side * float(seg[0]), fwd, float(seg[1]), float(o["length"]), float(o["speed"]))
+			var from := at + side * float(seg[0])
+			if ground == "wax":
+				var roll := WaxRoll.new()
+				add_child(roll)
+				roll.setup(from, fwd, float(seg[1]), float(o["length"]), float(o["speed"]))
+				roll.add_to_group(&"reach_wall")
+				continue
+			var row := DoorRow.new()
+			add_child(row)
+			row.setup(from, fwd, float(seg[1]), float(o["length"]), float(o["speed"]), leaf)
+			row.add_to_group(&"reach_wall")
+		if ground == "gate":
+			_live.append({"owner": owner, "kind": "scrape", "node": Node3D.new(), "t": 0.0, "hit": 1e9, "end": float(o["length"]) / float(o["speed"]),
+				"speed": float(o["speed"]), "puff": 0.0, "at": at, "fwd": fwd, "side": side, "o": o})
+			add_child(_live[-1]["node"] as Node3D)
 		return
 	if TelegraphFx.matter_of(str(o["fx"])) == "rune":   # 룬 벽: 땅에서 차례로 일어서는 새긴 돌판
 		_slabs(owner, o, at, fwd, side)
@@ -378,6 +394,8 @@ func _place(it: Dictionary, t: float, delta: float) -> void:
 			_alpha(node, it["col"], 0.9 * clampf(t / 0.1, 0.0, 1.0) * clampf((float(it["end"]) - t) / 0.2, 0.0, 1.0))
 		"wall":
 			_place_wall(it, node as MultiMeshInstance3D, t, delta)
+		"scrape":
+			_wall_dust(it, float(it["speed"]) * t, delta)
 
 
 func _alpha(node: Node3D, col: Color, a: float) -> void:
@@ -454,6 +472,11 @@ func _place_wall(it: Dictionary, node: MultiMeshInstance3D, t: float, delta: flo
 		else:
 			b = b.scaled(Vector3(0.26, 1.9 * maxf(h, 0.001), 0.26) * s)
 		node.multimesh.set_instance_transform(i, Transform3D(b, (row["p"] as Vector3) + Vector3.UP * (h * (0.9 if rock else 0.95 * s) - 0.3)))
+	_wall_dust(it, front, delta)
+
+
+## 벽 앞면이 땅을 긁는 먼지.
+func _wall_dust(it: Dictionary, front: float, delta: float) -> void:
 	it["puff"] = float(it["puff"]) - delta
 	if float(it["puff"]) <= 0.0 and boss.impact != null and front < float((it["o"] as Dictionary)["length"]):
 		it["puff"] = 0.07

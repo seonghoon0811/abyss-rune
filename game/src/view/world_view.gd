@@ -225,6 +225,7 @@ func setup(w: World) -> void:
 	add_child(shades)
 	reach_fx = ReachFx.new()
 	reach_fx.boss = boss_fx
+	reach_fx.leaf = toss.meshes("bw_leaf")
 	add_child(reach_fx)
 	loot_view = LootView.new()
 	add_child(loot_view)
