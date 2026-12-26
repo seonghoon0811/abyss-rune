@@ -181,7 +181,9 @@ func order(owner: int, o: Dictionary, life: float) -> void:
 	var matter := matter_of(str(o.get("fx", "")))
 	if o.has("ground") and (matter == "earth" or (matter == "water" and str(o["ground"]) == "oil")):
 		matter = str(o["ground"])
-	if o.has("slow"):   # 발이 무거운 자리는 물로, 얼음 기술이면 서리로 보인다
+	if str((o.get("toss", {}) as Dictionary).get("mesh", "")) == "sp_blot":   # 사제장이 퍼낸 그늘(발이 무거워도 물이 아니다)
+		matter = "shade"
+	elif o.has("slow"):   # 발이 무거운 자리는 물로, 얼음 기술이면 서리로 보인다
 		matter = "frost" if matter.begins_with("ice") else "water"
 	if shape == "wall":   # 벽이 지나갈 줄만 — 빈틈은 비워 둔다(= 안전한 길)
 		var side := Vector2(-(o["dir"] as Vector2).y, (o["dir"] as Vector2).x)

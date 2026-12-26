@@ -254,23 +254,28 @@ vec4 track(vec2 at, float wide, float go) {
 		glow = on * (bed * mix(0.16, 0.95, ember) * (0.7 + 0.4 * pulse) + lip * 0.05);
 		heart = on * bed * bed * ember * (0.10 + 0.70 * surge);
 	} else if (mode == 9) {
-		// 고인 물(g1.3.655): 갈라진 땅을 쓰면 물웅덩이가 용암처럼 보였다. 땅이 짙게 젖어 번지고, 얕은 물에 잔물결이 퍼지며 하늘빛이 어린다.
-		// 붉은빛은 판정선에만 남긴다
+		// 고인 물(g1.3.655): 땅이 짙게 젖어 번지고, 바닥이 비치는 얕은 물에 빗겨 드는 빛이 잔물결을 따라 끊겨 어린다.
+		// 구름 무늬 원판에 동심원을 그으면 동전으로 읽혔다(g1.3.885) → 물가는 들쭉날쭉하고, 속은 어둡고, 물결은 치는 순간에만 퍼진다
 		vec2 wq = w * 0.9 + vec2(seed);
-		float n1 = textureLod(flow_tex, wq * 0.30 + vec2(TIME * 0.05, TIME * 0.03), 3.5).g;   // 잔결을 뭉갠 그림 = 느린 물결
+		float n1 = textureLod(flow_tex, wq * 0.30 + vec2(TIME * 0.05, TIME * 0.03), 3.5).g;
 		float n2 = textureLod(flow_tex, wq * 0.46 - vec2(TIME * 0.04, TIME * 0.06), 3.0).g;
+		float shore = textureLod(flow_tex, wq * 0.17, 1.5).g;
 		float r = length(lp);
 		float ph = r * 9.0 - TIME * 5.0;
-		float ring_k = smoothstep(reach, reach * 0.2, r) * (0.35 + 0.65 * beat);
-		slope = vec2(n1 - 0.5, n2 - 0.5) * 0.55 + (r > 0.05 ? lp / r : vec2(0.0)) * sin(ph) * 0.16 * ring_k;
-		float film = smoothstep(0.02, 0.22, de + (n1 - 0.5) * 0.12) * grown;   // 물낯은 가장자리에서 얕아진다
-		rough = mix(0.62, 0.06, film);
-		dark = 0.46 + 0.40 * film;
-		// 물낯: 어두운 물에 하늘빛이 넓게 번져 흔들린다. 가는 줄만 그으면 갈라진 땅으로 읽혔다
-		float sky = smoothstep(0.32, 0.80, n1 * 0.6 + n2 * 0.4 + sin(ph) * 0.05 * ring_k);
-		float crest = pow(clamp(1.0 - abs(sin(ph * 0.5)) * 2.2, 0.0, 1.0), 2.0) * ring_k;
-		base = mix(soil * 0.55, mix(vec3(0.016, 0.026, 0.032), vec3(0.095, 0.130, 0.146), sky), film);
-		base += vec3(0.16, 0.20, 0.22) * crest * film;
+		float ring_k = smoothstep(reach, reach * 0.2, r) * beat;
+		slope = vec2(n1 - 0.5, n2 - 0.5) * 0.7 + (r > 0.05 ? lp / r : vec2(0.0)) * sin(ph) * 0.22 * ring_k;
+		float wet = smoothstep(-0.06, 0.16, de + (shore - 0.5) * 0.9) * grown;                  // 젖은 땅
+		float film = smoothstep(0.10, 0.30, de + (shore - 0.5) * 1.3 + (n1 - 0.5) * 0.10) * grown;   // 고인 물
+		rough = mix(0.62, 0.20, film);
+		dark = 0.30 * wet + 0.46 * film;
+		float lip = film * (1.0 - film) * 4.0;                                                  // 물가의 얇은 테
+		// 빗긴 물결 등성이: 긴 결이 끊기며 흐른다
+		vec2 gq = vec2(dot(wq, vec2(0.94, 0.34)), dot(wq, vec2(-0.34, 0.94)));
+		float glint = textureLod(flow_tex, vec2(gq.x * 0.16 + TIME * 0.03, gq.y * 0.95 + n1 * 0.5 - TIME * 0.02), 1.2).g;
+		glint = smoothstep(0.60, 0.76, glint) * smoothstep(0.35, 0.62, n2);
+		base = mix(soil * 0.42, vec3(0.014, 0.021, 0.024), film);
+		base += vec3(0.090, 0.112, 0.116) * (glint * 0.75 + ring_k * pow(clamp(sin(ph), 0.0, 1.0), 4.0) * 0.7) * film;
+		base += vec3(0.055, 0.060, 0.058) * lip;
 		glow = 0.0;
 		heart = 0.0;
 		lead = 0.0;
