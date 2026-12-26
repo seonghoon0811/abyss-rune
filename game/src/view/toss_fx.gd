@@ -447,11 +447,11 @@ static func _strand_mesh(tone: String) -> Mesh:
 		st.append_from(band, 0, Transform3D.IDENTITY)
 	else:
 		var thick: float = {"rope": 0.075, "wick": 0.07, "tongue": 0.12}[tone]
-		mat.albedo_color = {"rope": Color(0.58, 0.46, 0.30), "wick": Color(0.56, 0.44, 0.32), "tongue": Color(0.34, 0.13, 0.09)}[tone]
+		mat.albedo_color = {"rope": Color(0.58, 0.46, 0.30), "wick": Color(0.36, 0.28, 0.20), "tongue": Color(0.34, 0.13, 0.09)}[tone]
 		if tone == "wick":
 			mat.emission_enabled = true
 			mat.emission = Color(0.80, 0.24, 0.06)
-			mat.emission_energy_multiplier = 0.35
+			mat.emission_energy_multiplier = 0.17
 		elif tone == "tongue":
 			mat.roughness = 0.25
 		var rod := CapsuleMesh.new()
