@@ -4162,10 +4162,10 @@ func _separate_enemies() -> void:
 		body.append(e)
 		xs.append(e.pos.x)
 		ys.append(e.pos.y)
-		rs.append(e.radius)
+		rs.append(e.radius * e.room_k)
 		next.append(head.get(k, -1))
 		head[k] = i
-		max_r = maxf(max_r, e.radius)
+		max_r = maxf(max_r, e.radius * e.room_k)
 	for i in body.size():
 		var e := body[i]
 		var x := xs[i]

@@ -44,6 +44,8 @@ var lobbing := false             ## 지금 준비·마무리가 lob인가
 var attack_id: String = ""
 var attack_anim: Array = []     ## 보기 쪽이 쓸 동작(비면 종류 기본 동작)
 var _base: Dictionary = {}
+var room_k := 1.0                ## 같은 편끼리 비켜 서는 틈 = 반지름 × 이만큼(네발짐승은 몸이 길어 반지름만으로는 서로 겹쳤다, g1.3.875)
+var fan := 0.0                   ## 달려올 때 벌어지는 각의 끝(라디안)
 var near_d: float = 1.65          ## 이 거리(몸 사이)까지 다가가 멈춘다
 const SHOT_LOCK := 0.6         ## 쏘는 적의 겨눔이 굳어 있는 초
 var lunge_t := LUNGE_T           ## 이번 공격이 뛰어드는 데 드는 시간(공격의 fly)
@@ -286,6 +288,8 @@ func setup(kind_name: String, cfg: Dictionary, at: Vector2) -> void:
 	name = str(cfg.get("name", kind_name))
 	rank = str(cfg.get("rank", "normal"))
 	radius = float(cfg["radius"])
+	room_k = float(cfg.get("room_k", 1.0))
+	fan = deg_to_rad(float(cfg.get("fan", 65.0)))
 	height = float(cfg["height"])
 	hp_max = float(cfg["hp"])
 	hp = hp_max
@@ -2193,7 +2197,7 @@ func _go_toward(goal: Vector2, spd: float, dt: float, nav: NavGrid, w: World = n
 ## 같은 무리 몹이 내 앞길(상대 쪽 1.3m 폭)을 막고 있을 때 상대 둘레의 옆 자리(몹마다 정해진 쪽, 35~70°)를 노린다.
 func _surround_goal(w: World, pl: Player, dist: float, look: bool = true) -> Vector2:
 	if dist > 4.5:
-		return pl.pos
+		return _fan_goal(w, pl, dist) if turns else pl.pos
 	var to_me := pos - pl.pos
 	if to_me.length_squared() < 1e-4:
 		return pl.pos
@@ -2210,6 +2214,16 @@ func _surround_goal(w: World, pl: Player, dist: float, look: bool = true) -> Vec
 		if not w.nav.walkable(slot):
 			return pl.pos
 	return slot
+
+
+## 멀리서 달려올 때 저마다 다른 쪽으로 벌어져 온다(g1.3.875). 모두가 한 점을 보고 뛰어 짐승 일곱이 한 덩이로 엉켜 따라왔다.
+## 누가 어느 쪽으로 도는지는 번호로 정해져 있어 오다가 바뀌지 않는다. 짐승은 등 뒤까지, 사람은 옆까지.
+func _fan_goal(w: World, pl: Player, dist: float) -> Vector2:
+	var lane := fposmod(float(id) * 0.618034, 1.0) * 2.0 - 1.0
+	var wide := fan * lane
+	var slot := pl.pos + (pos - pl.pos) / dist * 4.2
+	slot = pl.pos + (slot - pl.pos).rotated(wide)
+	return slot if w.nav.walkable(slot) and w.nav.line_clear(pos, slot) else pl.pos
 
 
 ## dir 쪽으로 dist만큼 가는 길에 같은 편 몸이 있나.

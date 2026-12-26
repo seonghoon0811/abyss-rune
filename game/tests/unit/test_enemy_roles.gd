@@ -50,6 +50,44 @@ func test_shooters_change_place_between_shots() -> void:
 			check(walked > 3.0, "%s(순번 %s): 열 초에 세 걸음 넘게 자리를 옮긴다(%.1fm)" % [kind, enlisted, walked])
 
 
+## 무리는 벌어져 달려들고, 네발짐승끼리는 몸이 겹치지 않는다(g1.3.875 — 일곱이 한 덩이로 엉켜 따라왔다).
+func test_pack_fans_out_on_approach() -> void:
+	for kind: String in ["hound", "bridled", "raider"]:
+		var w := World.new(default_data(), 1, "test_open")
+		var pack: Array[Enemy] = []
+		for i in 7:
+			var e := w.add_enemy(kind, w.player.pos + Vector2(11.0 + float(i / 3) * 1.4, (float(i % 3) - 1.0) * 1.3))
+			w.turns.enlist(e)
+			e.aggro = 40.0
+			e.wake()
+			pack.append(e)
+		var idle := PlayerCmd.new()
+		idle.cursor = w.player.pos
+		var lit := 0
+		var widest := 0.0
+		var tight := 99.0
+		for i in int(8.0 / w.dt):
+			w.player.hp = w.player.hp_max
+			w.step(idle)
+			for ev in w.events.drain():
+				lit += int(ev["kind"] == &"rune_lit")
+			if i % 30 != 0 or i * w.dt < 2.5:
+				continue
+			var lo := 9.0
+			var hi := -9.0
+			for a in pack:
+				var way := Vector2.RIGHT.angle_to(a.pos - w.player.pos)
+				lo = minf(lo, way)
+				hi = maxf(hi, way)
+				for b in pack:
+					if a != b:
+						tight = minf(tight, a.pos.distance_to(b.pos))
+			widest = maxf(widest, rad_to_deg(hi - lo))
+		check(widest > (150.0 if kind != "raider" else 90.0), "%s: 여러 쪽에서 온다(벌어진 각 %.0f도)" % [kind, widest])
+		check(tight > (0.95 if kind != "raider" else 0.6), "%s: 서로 겹치지 않는다(가장 가까운 둘 %.2fm)" % [kind, tight])
+		check(lit >= 3, "%s: 여덟 초에 세 번 넘게 친다(%d)" % [kind, lit])
+
+
 func test_dash_through_shot_dodges() -> void:
 	var w := World.new(default_data(), 1, "test_open")
 	var p := w.player.pos
