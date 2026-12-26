@@ -2125,6 +2125,10 @@ func _warm_stage() -> Node3D:
 		bit.mesh = m
 		bit.position = player_view.position + Vector3(-1.5, 1.0, 1.2)
 		stage.add_child(bit)
+	if is_instance_valid(colossus):   # 거상의 할 일 판(g1.3.897)
+		var plate := ColossusView.plate(0)
+		plate.position = player_view.position + Vector3(-1.5, 1.0, 1.0)
+		stage.add_child(plate)
 	vfx.star(player_view.position + Vector3(1.5, 1.0, 1.5), Color.BLACK, 0.01, 0.05, 0.0)   # 번쩍·불티 줄 셰이더 미리 그리기
 	vfx.sparks(player_view.position + Vector3(1.5, 1.0, 1.5), Vector3.UP, Color.BLACK, 1, 0.1)
 	var dummy := Enemy.new()

@@ -1,38 +1,32 @@
 class_name ColossusView
 extends Node3D
 ## 공방의 파수 거상 싸움의 물건들(g1.3.244): 머리 위에 떠 있는 「다음 할 일」 판 넷 · 가슴 핵의 빛.
-## 판은 지금 하는 일 = 밝게, 다음 = 보통, 끝난 일 = 꺼짐, 등 뒤를 쳐서 빠진 일 = 금 가고 식은 판. 규칙은 정하지 않는다(BossRules cfg.queue).
+## 판은 등 고리와 같은 돌이고 할 일이 홈으로 파여 있다. 지금 하는 일 = 달아오름, 다음 = 불씨, 끝난 일 = 식음, 등 뒤를 쳐서 빠진 일 = 금 가고 식은 판. 규칙은 정하지 않는다(BossRules cfg.queue).
 
-const GOLD := Color(1.0, 0.78, 0.4)
-const COLD := Color(0.42, 0.4, 0.38)
-const PLATE := 0.86            ## 판 한 변(m)
-const GAP := 0.24
+const PLATE := 1.02            ## 판 한 변(m)
+const GAP := 0.12
+const SHADER: Shader = preload("res://src/view/shaders/task_plate.gdshader")
+const ROCK: Texture2D = preload("res://assets/textures/cliff_rock_diff.jpg")
+const NOISE: Texture2D = preload("res://assets/textures/noise_rg.png")
+const TASKS := ["", "disc", "ring", "fan", "cross", "dots", "bars"]   ## 셰이더의 task 번호: 기술이 바닥에 그리는 모양 그대로
 
 var view: EnemyView
 var _plates: Array[MeshInstance3D] = []
 var _drop: Array[float] = []    ## 빠진 뒤 지난 시간(-1 = 안 빠짐)
 var _shown := -1
+var _heat: Array[float] = []
 var _lamp: OmniLight3D
-static var _tex: Dictionary = {}
 
 
 func setup(v: EnemyView) -> void:
 	view = v
 	for i in 4:
-		var q := QuadMesh.new()
-		q.size = Vector2(PLATE, PLATE)
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.render_priority = 3
-		var mi := MeshInstance3D.new()
-		mi.mesh = q
-		mi.material_override = m
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var mi := plate(i)
 		mi.visible = false
 		add_child(mi)
 		_plates.append(mi)
 		_drop.append(-1.0)
+		_heat.append(0.0)
 	_lamp = OmniLight3D.new()
 	# 몸에만 닿는 차고 밝은 빛(g1.3.639): 누런 빛이 바닥까지 비춰 돌 몸과 돌 바닥이 한 덩이로 보였다
 	_lamp.light_color = Color(0.78, 0.88, 1.0)
@@ -43,6 +37,23 @@ func setup(v: EnemyView) -> void:
 	_lamp.omni_attenuation = 1.0
 	_lamp.shadow_enabled = false
 	add_child(_lamp)
+
+
+## 할 일 판 하나.
+static func plate(i: int) -> MeshInstance3D:
+	var q := QuadMesh.new()
+	q.size = Vector2(PLATE, PLATE)
+	var m := ShaderMaterial.new()
+	m.shader = SHADER
+	m.set_shader_parameter(&"rock_tex", ROCK)
+	m.set_shader_parameter(&"noise_tex", NOISE)
+	m.set_shader_parameter(&"seed", 0.37 * float(i) + 0.11)
+	m.render_priority = 3
+	var mi := MeshInstance3D.new()
+	mi.mesh = q
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
 
 
 func on_event(e: Dictionary) -> void:
@@ -74,27 +85,28 @@ func _process(delta: float) -> void:
 		p.visible = on
 		if not on:
 			continue
-		var m := p.material_override as StandardMaterial3D
+		var m := p.material_override as ShaderMaterial
 		var cut := _drop[i] >= 0.0
-		if not cut:
-			m.albedo_texture = glyph(str((e._move_def(e.plan[i]) as Dictionary).get("glyph", "")), false)
 		var done := i < e.plan_at()
 		var now := i == e.plan_at()
+		if not cut:
+			m.set_shader_parameter(&"task", maxi(TASKS.find(str((e._move_def(e.plan[i]) as Dictionary).get("glyph", ""))), 0))
+		m.set_shader_parameter(&"cut", 1.0 if cut else 0.0)
+		m.set_shader_parameter(&"fade", 0.5 if done and not cut else 1.0)
 		var size := 1.0
-		var tint := GOLD * 0.8
+		var heat := 0.36
 		if cut:
 			_drop[i] += delta
-			m.albedo_texture = glyph("", true)
-			tint = COLD
+			heat = 0.0
 			size = 1.0 + 0.25 * exp(-_drop[i] * 7.0) * cos(_drop[i] * 40.0)
 		elif done:
-			tint = COLD * 0.8
+			heat = 0.0
 			size = 0.8
 		elif now:
-			tint = GOLD * (1.35 if busy else 1.05)
-			size = 1.3
-		tint.a = 0.4 if done and not cut else 1.0
-		m.albedo_color = m.albedo_color.lerp(tint, minf(delta * 9.0, 1.0))
+			heat = 1.0 if busy else 0.8
+			size = 1.25
+		_heat[i] = lerpf(_heat[i], heat, minf(delta * 9.0, 1.0))
+		m.set_shader_parameter(&"heat", _heat[i])
 		p.scale = p.scale.lerp(Vector3.ONE * size, minf(delta * 9.0, 1.0))
 		p.global_basis = cam.global_basis.scaled(p.scale)
 		p.global_position = mid + right * ((i - 1.5) * (PLATE + GAP)) + up * (0.12 if now else 0.0)
@@ -124,58 +136,3 @@ func _clear_of_bark(cam: Camera3D, mid: Vector3) -> Vector3:
 	if absf(dx) > half + box.x * 0.5 or dy < -PLATE or dy > box.y + PLATE:
 		return mid
 	return mid + right * ((half + box.x * 0.5) * (1.0 if dx >= 0.0 else -1.0) - dx)
-
-
-## 일마다 다른 무늬 하나(기술이 바닥에 그리는 모양 그대로): 원판·고리·부채·십자·점 셋·막대 셋. 빠진 칸은 금 간 판.
-static func glyph(kind: String, cut: bool) -> ImageTexture:
-	var key := kind + ("x" if cut else "")
-	if _tex.has(key):
-		return _tex[key]
-	const S := 96
-	var img := Image.create(S, S, true, Image.FORMAT_RGBA8)
-	for y in S:
-		for x in S:
-			var p := Vector2(x + 0.5, y + 0.5) / S * 2.0 - Vector2.ONE
-			var box := maxf(absf(p.x), absf(p.y))
-			var corner := absf(p.x) + absf(p.y)
-			var inside := box < 0.94 and corner < 1.6      # 모서리를 친 쇠판
-			var rim := inside and (box > 0.84 or corner > 1.48)
-			var d := p.length()
-			var on := false
-			match kind:
-				"disc":
-					on = d < 0.5
-				"ring":
-					on = d > 0.36 and d < 0.58
-				"fan":
-					var q := p - Vector2(0.0, 0.52)
-					on = q.length() < 1.02 and q.length() > 0.16 and absf(q.angle_to(Vector2.UP)) < 0.68 and fposmod(q.angle_to(Vector2.UP) + 0.68, 0.46) < 0.32
-				"cross":
-					on = (absf(p.x) < 0.13 or absf(p.y) < 0.13) and box < 0.62
-				"dots":
-					for c: Vector2 in [Vector2(0, -0.34), Vector2(-0.36, 0.28), Vector2(0.36, 0.28)]:
-						on = on or p.distance_to(c) < 0.21
-				"bars":
-					for c: float in [-0.42, 0.0, 0.42]:
-						on = on or (absf(p.x - c) < 0.12 and absf(p.y + c * 0.55) < 0.26)
-			var a := 0.0
-			var v := 0.0
-			if inside:
-				a = 0.82
-				v = 0.1
-			if rim:
-				a = 1.0
-				v = 0.55
-			if on:
-				a = 1.0
-				v = 1.0
-			if cut and inside:   # 가로지른 금
-				var w := absf(p.y - p.x * 0.7 - 0.12 * sin(p.x * 9.0))
-				if w < 0.07:
-					a = 0.0
-				elif w < 0.12:
-					v = 0.8
-			img.set_pixel(x, y, Color(v, v, v, a))
-	img.generate_mipmaps()
-	_tex[key] = ImageTexture.create_from_image(img)
-	return _tex[key]
