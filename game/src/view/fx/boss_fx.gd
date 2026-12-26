@@ -377,14 +377,14 @@ func strike(o: Dictionary) -> bool:
 	return true
 
 
-## 부르기로 졸개가 솟는 자리(enemy_summoned): 묘역은 넋 기둥, 균열은 자줏빛 웅덩이.
+## 부르기로 졸개가 솟는 자리(enemy_summoned): 묘역의 망자는 넋, 균열은 자줏빛 웅덩이, 나머지는 흙과 재만 밀려 올라온다.
 func summon_at(p: Vector3, kind: String) -> void:
-	var col := COL_VOID if kind.begins_with("rift") else COL_SOUL
-	if col == COL_SOUL:
+	if kind in ["husk", "lamp_husk"]:
 		_souls(p, 2, 0.0, 0.4, 0.0, 0.9)
-	else:
-		_pillar(p, 0.7, 3.5, col, 0.6)
-	_disc(p + Vector3(0, 0.04, 0), 1.3, col, 0.0, 0.8, false, 0.7)
+		_disc(p + Vector3(0, 0.04, 0), 1.3, COL_SOUL, 0.0, 0.8, false, 0.7)
+	elif kind.begins_with("rift"):
+		_pillar(p, 0.7, 3.5, COL_VOID, 0.6)
+		_disc(p + Vector3(0, 0.04, 0), 1.3, COL_VOID, 0.0, 0.8, false, 0.7)
 	if impact != null:
 		impact.dust(p, 5, 0.5, 2.0, 1.1, 0.45, Vector3.UP, 0.0)
 

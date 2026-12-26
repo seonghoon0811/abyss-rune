@@ -4500,6 +4500,27 @@ func _stand_guard(e: Enemy) -> void:
 		return
 
 
+## 부르면 화면 밖에서 달려오는 산 것들(g1.3.922). 나머지 — 죽은 것과 균열의 것 — 은 그 자리에서 일어난다.
+const COMES_RUNNING := ["hound", "chain_hound", "carrion_crow", "bridled", "thrall", "levy_shield"]
+const COME_FAR := [17.0, 14.0, 11.0]   ## 주인공에게서 이만큼 떨어진 데서 온다. 방이 좁으면 다음 값
+const COME_WALK := 26.0                ## 실제로 걷는 길이 이보다 길면 너무 늦게 닿는다
+const SUMMON_RISE := 0.8
+
+
+## 불린 산 것이 달려 들어올 자리: 부른 이의 등 뒤쪽부터 찾는다. 없으면 INF.
+func _come_from(e: Enemy) -> Vector2:
+	var back := (e.pos - player.pos).angle()
+	for far: float in COME_FAR:
+		for k: float in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.3, -2.3, PI]:
+			var at := nav.nearest_walkable(player.pos + Vector2.from_angle(back + k) * far, 1.5)
+			if at == Vector2.INF or at.distance_to(player.pos) < far - 2.0:
+				continue
+			var walk := nav.path_length(at, player.pos)
+			if walk > 0.0 and walk < COME_WALK:
+				return at
+	return Vector2.INF
+
+
 ## 보스 기술 행동(g1.3.129): summon = 졸개 부르기(kind, n, r, cap = 동시에 살아 있는 최대), blink = 순간이동
 ## (to: behind = 상대 등 뒤 dist m · player = 상대 곁 · back = 뒤로 물러남).
 func _boss_act(e: Enemy, rq: Dictionary) -> void:
@@ -4514,9 +4535,12 @@ func _boss_act(e: Enemy, rq: Dictionary) -> void:
 					alive += 1
 			var n := mini(int(rq.get("n", 2)), int(rq.get("cap", 6)) - alive)
 			var r := float(rq.get("r", 3.0))
+			var from := _come_from(e) if n > 0 and kind in COMES_RUNNING else Vector2.INF
 			for i in n:
 				var a := TAU * float(i) / float(maxi(n, 1)) + rng.range_f(-0.4, 0.4)
 				var at := nav.nearest_walkable(e.pos + Vector2.from_angle(a) * r, 2.5)
+				if from != Vector2.INF:   # 한쪽에서 몰려온다
+					at = nav.nearest_walkable(from + Vector2.from_angle(a) * (0.6 + 0.35 * n), 2.5)
 				if at == Vector2.INF:
 					continue
 				var m := add_enemy(kind, at)
@@ -4527,8 +4551,12 @@ func _boss_act(e: Enemy, rq: Dictionary) -> void:
 				if turns.covers(map.id, zone_id):
 					turns.enlist(m)
 				m.aggro = 99.0
+				m.facing = (player.pos - at).angle()
+				m.prev_facing = m.facing
 				m.wake()
-				events.push(&"enemy_summoned", {"id": m.id, "by": e.id, "pos": at})
+				if not kind in COMES_RUNNING:
+					m.rise(SUMMON_RISE + 0.12 * i)
+				events.push(&"enemy_summoned", {"id": m.id, "by": e.id, "pos": at, "runs": kind in COMES_RUNNING})
 		"away", "back":   # 하늘이나 땅속으로 사라짐·돌아옴(Enemy._tick_away): 화면과 소리만
 			events.push(&"boss_away", {"id": e.id, "by": str(rq["by"]), "back": rq["do"] == "back", "pos": e.pos})
 		"say":       # 기술에 붙은 말(한 싸움에 한 번)

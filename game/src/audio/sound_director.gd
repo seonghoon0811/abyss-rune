@@ -1114,7 +1114,7 @@ func on_events(list: Array[Dictionary]) -> void:
 				play("enemy/blink", _wpos(e["from"], 1.0))
 				later(0.12, func() -> void: play("enemy/blink", _wpos(e["to"], 1.0), -4.0))
 			&"enemy_summoned":
-				if _ok("summon", 0.2):
+				if not e.get("runs", false) and _ok("summon", 0.2):
 					play("enemy/summon", _wpos(e["pos"], 0.2))
 			&"shot_fired":
 				var sk := _enemy(int(e.get("from", -1)))

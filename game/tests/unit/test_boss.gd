@@ -182,6 +182,35 @@ func _force(w: World, e: Enemy, id: String) -> void:
 	e._start_move(e._move_def(id), w)
 
 
+## 부른 것이 나오는 모양(g1.3.922): 망자는 부른 이 곁에서 일어나고, 산 짐승은 멀리서 달려와 닿는다.
+func _check_who_runs() -> void:
+	for kind: String in ["husk", "hound"]:
+		var w := _world()
+		w.player.hp_max = 99999.0
+		w.player.hp = 99999.0
+		var e := _boss(w)
+		w._boss_act(e, {"do": "summon", "kind": kind, "n": 2, "r": 3.0, "cap": 2})
+		var come: Array[Enemy] = []
+		for o in w.enemies:
+			if o.summoner == e.id:
+				come.append(o)
+		check(come.size() == 2, kind + ": 둘이 온다")
+		for m in come:
+			if kind == "husk":
+				check(m.state == Enemy.State.RISE and m.pos.distance_to(e.pos) < 6.0, "망자는 곁에서 일어난다")
+			else:
+				check(m.state != Enemy.State.RISE and m.pos.distance_to(w.player.pos) > 8.0, "들개는 멀리서 온다 (%.1f m)" % m.pos.distance_to(w.player.pos))
+		var c := PlayerCmd.new()
+		c.cursor = w.player.pos
+		var near := 99.0
+		for i in int(8.0 / w.dt):
+			w.step(c)
+			w.events.drain()
+			for m in come:
+				near = minf(near, m.pos.distance_to(w.player.pos))
+		check(near < 4.0, kind + ": 주인공에게 닿는다 (%.1f m)" % near)
+
+
 ## 부르기: 졸개가 곁에 나오고(최대 cap), 순간이동: 상대 뒤로, 갈고리: 맞으면 끌려옴, 남는 장판: 여러 번 판정.
 func test_boss_new_mechanics() -> void:
 	var w := _world()
@@ -206,6 +235,7 @@ func test_boss_new_mechanics() -> void:
 		if o.summoner == e.id and o.state != Enemy.State.DEAD:
 			adds += 1
 	check(adds == 5, "부르기 최대 5 (%d)" % adds)
+	_check_who_runs()
 	# 순간이동
 	var w2 := _world()
 	w2.player.hp_max = 99999.0

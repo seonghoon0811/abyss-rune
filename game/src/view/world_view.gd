@@ -981,6 +981,8 @@ func on_events(list: Array[Dictionary]) -> void:
 				_shake_req = maxf(_shake_req, 0.2)
 			&"boss_away":
 				_on_boss_away(e)
+			&"enemy_summoned" when e.get("runs", false):   # 산 것은 제 발로 달려온다: 솟는 자리가 없다
+				pass
 			&"enemy_summoned":   # 부르기: 졸개가 땅에서 솟는 자리
 				var sp: Vector2 = e["pos"]
 				var se := world.enemy_by_id(int(e["id"]))
