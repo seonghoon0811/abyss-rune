@@ -260,34 +260,47 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_di
 		glow = rim_l * (0.03 + 0.40 * surge);
 		heart = glint * (0.16 + 0.30 * surge) + rim_l * surge * 0.12;
 	} else if (mode == 21) {
-		// 흩어진 깃: 검은 깃이 제멋대로 겹쳐 떨어진다. 깃대만 가늘게 비친다
+		// 뜯긴 깃: 젖은 검은 깃이 몇 장 구겨져 눌어붙고, 그 사이로 솜털과 그을음이 소용돌이로 쓸린다
+		// 똑같은 깃을 고르게 흩던 때는 벽지 무늬였다(g1.3.953)
 		float vane = 0.0;
 		float quill = 0.0;
-		float barb = 0.0;
-		for (int i = 0; i < 2; i++) {
-			vec2 o = vec2(float(i) * 0.33, float(i) * 0.25 + seed * 0.1);
-			vec2 q = (lp + o) / 0.64;
+		float sheen = 0.0;
+		for (int i = 0; i < 3; i++) {
+			float big = i == 0 ? 1.55 : i == 1 ? 1.05 : 0.72;
+			vec2 o = vec2(float(i) * 0.43, float(i) * 0.61 + seed * 0.1);
+			vec2 q = (lp + o) / big;
 			vec2 id = floor(q);
 			float h1 = fract(sin(dot(id, vec2(127.1, 311.7)) + seed + float(i) * 7.0) * 437.5);
 			float h2 = fract(h1 * 57.31);
-			float t = h1 * 6.2831853;
-			vec2 c = (fract(q) - 0.5 - (vec2(h2, fract(h2 * 31.0)) - 0.5) * 0.24) * 0.64;
+			float h3 = fract(h1 * 231.7);
+			vec2 mid = (id + 0.5) * big - o;
+			float t = atan(mid.y, mid.x) + 1.9 + (h1 - 0.5) * 2.2;                    // 쓸린 쪽으로 대강 눕는다
+			vec2 c = (fract(q) - 0.5 - (vec2(h2, h3) - 0.5) * 0.30) * big;
 			vec2 u = vec2(c.x * cos(t) + c.y * sin(t), -c.x * sin(t) + c.y * cos(t));
-			u.y += u.x * u.x * 1.4 * (h2 - 0.5);
-			float k = clamp(u.x / 0.29, -1.0, 1.0);
-			float half_v = 0.095 * sqrt(max(1.0 - k * k, 0.0)) * (1.0 - 0.35 * k);
-			float down = smoothstep(0.0, 0.08, full * 1.2 - along((id + 0.5) * 0.64 - o));
-			float v = smoothstep(0.004, -0.004, abs(u.y) - half_v) * down;
+			u.y += u.x * u.x * (h2 - 0.5) * 1.5 / big;
+			float len = big * (0.30 + 0.13 * h3);
+			float k = clamp(u.x / len, -1.0, 1.0);
+			float slant = u.x * 1.0 - abs(u.y) * 1.7;
+			float split = textureLod(flow_tex, vec2(slant * 1.6 + h1 * 3.0, h2 + sign(u.y) * 0.2), 0.0).g;      // 깃가지가 뭉쳐 갈라진 틈
+			float half_v = len * (0.26 + 0.10 * h2) * pow(max(1.0 - abs(k), 0.0), 0.45) * (1.0 - 0.30 * k) * mix(0.45, 1.25, smoothstep(0.36, 0.60, split));
+			float down = smoothstep(0.0, 0.08, full * 1.2 - along(mid)) * step(0.34, fract(h1 * 91.3));
+			float v = smoothstep(0.012, -0.012, abs(u.y) - half_v) * down;
 			vane = max(vane, v);
-			barb = mix(barb, 0.5 + 0.5 * sin((u.x * 1.0 - abs(u.y) * 1.6) * 170.0), v);
-			quill = mix(quill, smoothstep(0.007, 0.003, abs(u.y)) * step(abs(u.x), 0.32) * down, max(v, smoothstep(0.007, 0.003, abs(u.y)) * step(abs(u.x), 0.32)));
+			sheen = mix(sheen, (0.35 + 0.65 * smoothstep(0.35, 0.65, split)) * (0.5 + 0.9 * h3), v);
+			quill = mix(quill, smoothstep(0.012, 0.003, abs(u.y)) * smoothstep(1.0, 0.7, k) * down, v);
 		}
-		slope = (fl.gb - 0.5) * 0.3 + vane * (barb - 0.5) * vec2(0.5, 0.35);
-		dark = 0.52 + 0.42 * vane;
-		base = mix(soil * 0.6, mix(vec3(0.022, 0.024, 0.034), vec3(0.105, 0.115, 0.155), barb), vane) + vec3(0.16, 0.14, 0.12) * quill * 0.6;
-		rough = mix(0.95, 0.42, vane);
-		glow = quill * (0.30 + 0.5 * surge);
-		heart = quill * surge * 0.3;
+		float r = max(length(lp), 0.05);
+		float spin = shape == 3 ? lp.y * 0.6 : atan(lp.y, lp.x) / 6.2831853 * 4.0;
+		float fluff = textureLod(flow_tex, vec2(spin + r * 0.55, r * 0.16 + seed), 1.0).b * 0.6 + textureLod(flow_tex, uv * 1.3 + spin * 0.1, 0.0).g * 0.4;
+		float soot = smoothstep(0.40, 0.66, fluff);
+		slope = (fl.gb - 0.5) * 0.35 + vane * (sheen - 0.5) * vec2(0.6, 0.45);
+		dark = 0.46 + 0.36 * soot + 0.20 * vane * (1.0 - soot);
+		base = mix(mix(soil * 0.45, vec3(0.014, 0.014, 0.019), soot), mix(vec3(0.010, 0.010, 0.015), vec3(0.062, 0.070, 0.096), sheen), vane * 0.92);
+		base += vec3(0.085, 0.075, 0.065) * quill;
+		rough = mix(0.95, 0.34, vane);
+		float under = (1.0 - vane) * smoothstep(0.52, 0.34, fluff);
+		glow = under * (0.08 + 0.45 * surge) * (0.3 + fl.b);
+		heart = under * surge * 0.12;
 	} else if (mode == 22) {
 		// 뻗는 그림자: 새까만 손가락이 나온 자리에서 바깥으로 자라 나온다. 빛나는 것은 손끝을 두른 가장자리뿐
 		// 굵기와 길이가 고른 열한 줄이 곧게 뻗던 때는 해를 새긴 도장이었다(g1.3.937) → 굵은 가닥과 실 같은 가닥이 제멋대로 굽고, 가운데 웅덩이는 번진 먹처럼 고르지 않다

@@ -46,28 +46,53 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_di
 		glow = gap * (0.45 + 0.55 * surge) + smoothstep(0.215, 0.165, bx) * (1.0 - band) * 0.18;
 		heart = gap * surge * 0.35;
 	} else if (mode == 26) {
-		// 톱니: 맞물린 쇠 바퀴가 겹마다 거꾸로 돈다. 이 사이로 밑의 열이 비친다
-		float r = shape == 3 ? abs(lp.y) + 0.3 : length(lp);
-		float bandw = 0.78;
-		float row = floor(r / bandw);
-		float br = fract(r / bandw);
-		float dirn = mod(row, 2.0) * 2.0 - 1.0;
-		float n = max(floor(6.2831853 * (row + 0.75) * bandw / 0.46), 5.0);
-		float turn_a = shape == 3 ? lp.x / 0.46 + dirn * TIME * 0.5 : ang / 6.2831853 * n + dirn * (TIME * 0.45 * (1.0 - after) + full * 1.5);
-		float tooth = smoothstep(0.17, 0.23, abs(fract(turn_a) - 0.5));
-		float rim_r = mix(0.93, 0.74, tooth);
-		float body_k = smoothstep(rim_r, rim_r - 0.03, br) * smoothstep(0.03, 0.06, br);
-		float hole = smoothstep(0.105, 0.085, length(vec2((fract(turn_a * 0.5) - 0.5) * 2.0 * 0.46, (br - 0.36) * bandw)));
-		float metal = body_k * (1.0 - hole);
-		float groove = smoothstep(0.03, 0.01, abs(br - 0.62)) * metal;
-		vec2 out_d = shape == 3 ? vec2(0.0, sign(lp.y)) : lp / max(r, 0.05);
-		slope = out_d * (smoothstep(rim_r - 0.09, rim_r, br) * 1.3 - smoothstep(0.14, 0.05, br) * 1.0 + groove) * metal + (fl.gb - 0.5) * 0.35;
+		// 묻힌 톱니: 크기가 저마다 다른 쇠 바퀴 여럿이 흙에 반쯤 묻혀 맞물려 돈다. 깨진 이와 녹, 틈으로 밑의 열이 샌다
+		// 한가운데를 도는 동심 바퀴이던 때는 과녁이었다(g1.3.953)
+		float pile = textureLod(flow_tex, uv * 0.36 + seed * 0.11, 2.0).g * 0.7 + textureLod(flow_tex, uv * 1.4, 0.0).b * 0.3;     // 덮은 흙
+		float metal = 0.0;
+		float top = -1.0;
+		float edge = 0.0;
+		float tint = 0.0;
+		vec2 tilt = vec2(0.0);
+		vec2 home = floor(lp / 1.35 + seed * 0.37);
+		for (int k = 0; k < 9; k++) {
+			vec2 id = home + vec2(float(k % 3) - 1.0, float(k / 3) - 1.0);
+			float h1 = fract(sin(dot(id, vec2(127.1, 311.7)) + seed) * 437.5);
+			float h2 = fract(h1 * 57.31);
+			float h3 = fract(h1 * 231.7);
+			vec2 c = lp - (id + 0.5 - seed * 0.37 + (vec2(h2, h3) - 0.5) * 0.55) * 1.35;
+			float big = 0.42 + 0.62 * h1;
+			float d = length(c);
+			if (h3 > 0.80 || d > big || h2 < top) {
+				continue;
+			}
+			float teeth = floor(6.2831853 * big / 0.30);
+			float a = atan(c.y, c.x) / 6.2831853 * teeth + (h2 > 0.5 ? 1.0 : -1.0) * (TIME * 0.35 * (1.0 - after) + full * 1.2) * (0.7 / big);
+			float lost = step(0.84, fract(sin(floor(a) * 47.3 + h1 * 99.0) * 43.7));                 // 부러진 이
+			float tooth = smoothstep(0.15, 0.22, abs(fract(a) - 0.5));
+			float rim_r = big * mix(1.0, 0.82, max(tooth, lost));
+			float spoke = smoothstep(0.10, 0.07, abs(fract(a / teeth * 5.0) - 0.5) * d * 1.25);
+			float solid = max(max(step(big * 0.62, d), step(d, big * 0.27)), spoke) * step(0.07 * big + 0.02, d);
+			float on = smoothstep(rim_r, rim_r - 0.025, d) * solid;
+			if (on < 0.5) {
+				continue;
+			}
+			top = h2;
+			metal = 1.0;
+			tint = h1;
+			edge = smoothstep(rim_r - 0.08, rim_r, d) + smoothstep(big * 0.62 + 0.06, big * 0.62, d) * step(big * 0.6, d) * 0.8;
+			tilt = c / max(d, 0.05) * edge * 1.3;
+		}
+		float buried = smoothstep(0.50, 0.58, pile);
+		metal *= 1.0 - buried;
+		slope = tilt * metal + (fl.gb - 0.5) * (0.5 + 0.5 * buried);
 		dark = 0.90;
-		base = mix(vec3(0.008, 0.007, 0.006), mix(vec3(0.150, 0.128, 0.098), vec3(0.075, 0.105, 0.090), smoothstep(0.48, 0.72, fl.b)) * (0.7 + 0.5 * fl.g), metal);
-		rough = mix(0.95, 0.38, metal);
-		float under = (1.0 - metal) * (1.0 - hole) * smoothstep(rim_r + 0.10, rim_r, br);
-		glow = under * (0.30 + 0.40 * surge) * (0.5 + 0.5 * fl.g);
-		heart = under * surge * 0.10;
+		vec3 rust = mix(vec3(0.085, 0.074, 0.062), vec3(0.120, 0.055, 0.024), smoothstep(0.42, 0.66, fl.b)) * (0.34 + 0.50 * fl.g + 0.25 * tint);
+		base = mix(mix(vec3(0.006), soil * (0.35 + 0.6 * fl.g), buried), rust * (1.0 + 1.1 * min(edge, 1.0)), metal);
+		rough = mix(0.95, 0.44, metal);
+		float under = (1.0 - metal) * (1.0 - buried);
+		glow = under * (0.10 + 0.50 * surge) * smoothstep(0.35, 0.70, fl.g + 0.15);
+		heart = under * surge * 0.14;
 	} else if (mode == 27) {
 		// 거미줄: 굵은 줄이 나온 자리에서 제멋대로 뻗고, 가로줄은 늘어지고 더러 끊겨 있다. 엉긴 실이 막처럼 남고 알집이 부푼다
 		// 고른 방사줄과 동심 줄이던 때는 거미줄 그림을 찍어 놓은 것 같았다(g1.3.940)
@@ -105,29 +130,55 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_di
 		glow = egg * (0.16 + 0.5 * surge) * smoothstep(egg_r, 0.0, length(ep)) * 1.4 + silk * 0.20 * surge;
 		heart = egg * surge * 0.25;
 	} else if (mode == 28) {
-		// 눈금 고리: 다듬은 돌 고리에 놋쇠 눈금이 새겨지고, 고리마다 다른 빠르기로 돌아가 맞춰진다
-		float r = shape == 3 ? lp.x : length(lp);
-		float bw = 0.66;
-		float row = floor(r / bw);
-		float br = fract(r / bw) * bw;
+		// 어긋난 눈금 돌: 깨진 바닥돌에 새긴 놋쇠 눈금이 비켜난 축을 따라 돌아가 맞춰진다. 닳아 지워진 데가 더 많다
+		// 자리 한가운데를 도는 고른 고리이던 때는 과녁이었다(g1.3.953)
+		vec2 axis = shape == 3 ? vec2(-2.4, 1.6) : vec2(cos(seed * 5.0), sin(seed * 5.0)) * reach * 0.62;
+		vec2 q = lp - axis;
+		float r = length(q);
+		float rr = r + 0.16 * sin(r * 2.1 + seed * 3.0);                                         // 고리 너비가 고르지 않다
+		float bw = 0.74;
+		float row = floor(rr / bw);
+		float br = fract(rr / bw) * bw;
 		float hs = fract(sin(row * 91.7 + seed) * 43.7);
-		float per = max(floor(6.2831853 * (row + 0.6) * bw / 0.21), 8.0);
-		float turned = (1.0 - full) * (hs - 0.5) * 2.4;          // 다 돌아 멈추는 순간이 타격
-		float a = shape == 3 ? lp.y / 0.21 + turned * 5.0 : (ang / 6.2831853 + turned * 0.35) * per;
+		float turned = (1.0 - full) * (hs - 0.5) * 1.6;                                          // 다 돌아 멈추는 순간이 타격
+		float per = max(floor(6.2831853 * (row + 0.6) * bw / 0.24), 8.0);
+		float a = (atan(q.y, q.x) / 6.2831853 + turned * 0.35) * per;
 		float major = step(mod(floor(a), 5.0), 0.5);
-		float tall = mix(0.13, 0.30, major);
-		float tick = smoothstep(0.17, 0.09, abs(fract(a) - 0.5)) * smoothstep(0.07, 0.085, br) * smoothstep(0.085 + tall, 0.07 + tall, br);
-		float seam = smoothstep(0.030, 0.012, min(br, bw - br));
-		float line = smoothstep(0.012, 0.005, abs(br - 0.52));
-		vec2 out_d = shape == 3 ? vec2(1.0, 0.0) : lp / max(r, 0.05);
-		slope = out_d * (hs - 0.5) * 0.5 + (fl.gb - 0.5) * 0.25;
-		dark = 0.90;
-		base = vec3(0.130, 0.128, 0.122) * (0.5 + 0.7 * hs + 0.35 * fl.g);
-		base = mix(base, vec3(0.30, 0.225, 0.115), max(tick, line * 0.7) * 0.85);
-		base = mix(base, vec3(0.005), seam);
-		rough = mix(0.55, 0.30, tick);
-		glow = seam * (0.40 + 0.40 * surge) + tick * (0.06 + 0.22 * surge) * mix(0.5, 1.0, major);
-		heart = seam * surge * 0.12;
+		float worn = textureLod(flow_tex, uv * 0.45 + seed * 0.21, 1.0).b * 0.65 + fl.g * 0.35;
+		float left = smoothstep(0.50, 0.40, worn);                                               // 남은 새김
+		float tall = mix(0.10, 0.27, major);
+		float tick = smoothstep(0.16, 0.08, abs(fract(a) - 0.5)) * smoothstep(0.09, 0.105, br) * smoothstep(0.105 + tall, 0.09 + tall, br) * left;
+		float line = smoothstep(0.013, 0.005, abs(br - 0.55)) * left;
+		float seam = smoothstep(0.034, 0.012, min(br, bw - br)) * smoothstep(0.62, 0.46, worn);
+		// 돌이 깨진 금: 결마다 다른 쪽으로 어긋난다
+		vec2 cp = lp + 0.16 * (textureLod(flow_tex, uv * 0.5, 1.5).gb - 0.5) + 0.05 * (fl.gb - 0.5);
+		vec2 ci = floor(cp / 1.15);
+		float d1 = 9.0;
+		float d2 = 9.0;
+		float slab = 0.0;
+		for (int k = 0; k < 9; k++) {
+			vec2 g = ci + vec2(float(k % 3) - 1.0, float(k / 3) - 1.0);
+			float h = fract(sin(dot(g, vec2(127.1, 311.7)) + seed) * 437.5);
+			float far = length((g + 0.1 + 0.8 * vec2(h, fract(h * 57.31))) * 1.15 - cp);
+			if (far < d1) {
+				d2 = d1;
+				d1 = far;
+				slab = fract(h * 91.3);
+			} else {
+				d2 = min(d2, far);
+			}
+		}
+		float crack = smoothstep(0.050, 0.012, d2 - d1);
+		vec2 out_d = q / max(r, 0.05);
+		slope = out_d * (hs - 0.5) * 0.4 + vec2(slab - 0.4, 0.3 - slab) * 0.5 + (fl.gb - 0.5) * 0.5;
+		dark = 0.88;
+		base = vec3(0.074, 0.071, 0.067) * (0.40 + 0.45 * hs + 0.55 * fl.g + 0.45 * slab);
+		base = mix(base, soil * 0.5, smoothstep(0.56, 0.72, worn) * 0.8);
+		base = mix(base, vec3(0.205, 0.140, 0.062) * (0.6 + 0.7 * fl.b), max(tick, line * 0.7) * 0.85);
+		base = mix(base, vec3(0.004), max(seam, crack));
+		rough = mix(0.72, 0.36, tick);
+		glow = max(seam * 0.55, crack) * (0.16 + 0.70 * surge) * (0.35 + fl.g) + tick * 0.20 * surge;
+		heart = crack * surge * 0.22;
 	} else if (mode == 29) {
 		// 터진 물길: 바닥 틈으로 솟은 물이 바깥으로 밀려 나가며 거품 줄을 남긴다
 		float r = shape == 3 ? lp.x : length(lp);
@@ -256,30 +307,35 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_di
 		glow = lip * (0.18 + 0.42 * lamp + 0.40 * surge) + lost * (0.20 + 0.25 * surge) * (0.4 + 0.6 * fl.g) + valley * 0.10;
 		heart = (lip * lamp) * (0.05 + 0.20 * surge);
 	} else if (mode == 33) {
-		// 덧문: 청동 살이 나란히 누워 있다가 한꺼번에 비스듬히 열린다. 살마다 이름이 새겨져 있다
-		float pitch = 0.40;
-		float s = lp.x / pitch;
+		// 뒤틀린 덧문: 청동 살이 휘고 부러진 채 누워 있다가 비스듬히 들린다. 이가 빠진 틈은 캄캄하고, 안쪽 열은 드문드문 샌다
+		// 곧은 살에 글자를 고르게 박던 때는 줄무늬 위의 덧셈표로 보였다(g1.3.953)
+		float pitch = 0.46;
+		float bend = 0.13 * sin(lp.y * 1.3 + seed * 3.0) + 0.05 * sin(lp.y * 3.1 + seed);
+		float s = lp.x / pitch + bend;
 		float id = floor(s);
 		float f = fract(s);
 		float hs = fract(sin(id * 91.7 + seed) * 43.7);
-		float open_k = smoothstep(0.0, 1.0, full) * 0.42 + 0.06;
-		float slat = smoothstep(0.0, 0.03, f) * smoothstep(1.0 - open_k, 1.0 - open_k - 0.03, f);
-		float post = smoothstep(0.075, 0.060, abs(abs(fract(lp.y / 2.2 + 0.5) - 0.5) * 2.2 - 0.0));
-		float u = f / max(1.0 - open_k, 0.1);
-		vec2 gq = vec2(lp.y / 0.15, u);
-		float gh = fract(sin(dot(vec2(floor(gq.x), id), vec2(12.99, 78.23)) + seed) * 43.7);
-		float carve = smoothstep(0.12, 0.05, abs(fract(gq.x) - 0.5)) * smoothstep(0.26, 0.32, u) * smoothstep(0.72, 0.66, u) * step(0.25, gh);
-		carve = max(carve, smoothstep(0.05, 0.02, abs(u - (0.36 + 0.30 * gh))) * step(0.5, fract(gh * 31.0)) * step(0.1, fract(gq.x)));
-		float metal = max(slat, post);
-		carve *= slat * (1.0 - post);
-		slope = vec2((u - 0.35) * 1.3 + open_k * 1.4, 0.0) * slat * (1.0 - post) + vec2(0.0, post * 0.4) + (fl.gb - 0.5) * 0.4;
-		dark = 0.92;
-		vec3 bronze = mix(vec3(0.175, 0.125, 0.070), vec3(0.060, 0.120, 0.100), smoothstep(0.46, 0.68, fl.b));
-		base = mix(vec3(0.004), bronze * (0.6 + 0.6 * hs) * (1.0 - 0.7 * carve), metal);
-		rough = mix(0.95, 0.42, metal);
-		float leak = (1.0 - metal) * smoothstep(1.0 - open_k * 0.75, 1.0, f);
-		glow = (1.0 - metal) * 0.10 + leak * (0.22 + 0.40 * surge) + carve * (0.05 + 0.25 * surge);
-		heart = leak * surge * 0.12;
+		float hb = fract(hs * 57.31);
+		float open_k = (smoothstep(0.0, 1.0, full) * 0.30 + 0.05) * (0.5 + 1.0 * hs);
+		float chew = (textureLod(flow_tex, vec2(lp.y * 0.55 + hb, hs), 0.0).g - 0.5) * 0.22;             // 우그러진 모서리
+		float wide = 1.0 - open_k + min(chew, 0.0);
+		float slat = smoothstep(0.02 + max(chew, 0.0), 0.05 + max(chew, 0.0), f) * smoothstep(wide, wide - 0.04, f);
+		float snap = abs(lp.y - (hb - 0.5) * reach * 1.5 + (f - 0.5) * 0.35 * (hs - 0.5));                // 부러져 벌어진 데
+		float gap_at = smoothstep(0.10 + 0.16 * hs, 0.05 + 0.10 * hs, snap + (fl.g - 0.5) * 0.18) * step(0.35, hb);
+		slat *= 1.0 - gap_at;
+		float u = f / max(wide, 0.1);
+		float rivet = smoothstep(0.050, 0.036, length(vec2((u - 0.5) * pitch, (fract(lp.y / 1.10 + hb) - 0.5) * 1.10)));
+		float eaten = smoothstep(0.50, 0.70, textureLod(flow_tex, vec2(lp.x * 0.9, lp.y * 0.28) + seed, 1.0).b);    // 살을 따라 흘러내린 녹
+		float metal = slat;
+		slope = vec2((u - 0.35) * 1.4 + open_k * 1.2 + (hs - 0.5) * 0.5, rivet * 0.6) * slat + (fl.gb - 0.5) * 0.6;
+		dark = 0.90;
+		vec3 bronze = mix(vec3(0.120, 0.086, 0.048), vec3(0.046, 0.066, 0.056), eaten) * (0.45 + 0.75 * hs + 0.5 * (fl.g - 0.5));
+		bronze = mix(bronze, vec3(0.17, 0.135, 0.085), smoothstep(0.86, 0.98, u) * 0.6 + rivet * 0.5);
+		base = mix(vec3(0.004), bronze, metal);
+		rough = mix(0.95, 0.46 + 0.25 * eaten, metal);
+		float leak = (1.0 - metal) * smoothstep(0.42, 0.68, textureLod(flow_tex, uv * 0.5 + 0.4, 1.5).g);
+		glow = leak * (0.14 + 0.52 * surge);
+		heart = leak * surge * 0.14;
 	} else if (mode == 34) {
 		// 감긴 밧줄: 팔뚝 굵기 밧줄이 똬리를 틀며 땅을 죄어 들어온다
 		float r = shape == 3 ? 0.0 : length(lp);
