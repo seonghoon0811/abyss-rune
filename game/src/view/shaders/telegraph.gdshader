@@ -30,8 +30,11 @@ vec4 track(vec2 at, float wide, float go) {
 	float hs = fract(sin(id * 12.99 + 3.1) * 43.7);
 	float y = (fract(s) - 0.5) * pitch;
 	if (mark == 1) {            // 날: 가늘고 깊은 한 줄, 곁에 스친 잔줄 하나. 양 끝이 뾰족하게 끊긴다
+		// 줄마다 빠짐없이 동심으로 새기면 과녁이다(g1.3.970) → 절반은 비우고, 남은 것은 저마다 기울어 스친다
 		float seg = fract(at.x / 3.4 + hs);
-		float w = 0.055 * smoothstep(0.0, 0.30, seg) * smoothstep(1.0, 0.72, seg);
+		float pick = fract(sin(floor(at.x / 3.4 + hs) * 7.13 + id * 31.7) * 437.5);
+		y += (seg - 0.5) * (pick - 0.70) * 2.2 * pitch + (textureLod(track_tex, vec2(at.x * 0.07, id * 0.31), 4.0).g - 0.5) * 0.6;
+		float w = step(0.42, pick) * (0.030 + 0.050 * pick) * smoothstep(0.0, 0.30, seg) * smoothstep(1.0, 0.72, seg);
 		float cut = smoothstep(w, w * 0.35, abs(y)) * step(0.004, w);
 		float side = smoothstep(0.018, 0.006, abs(y - 0.13 - 0.05 * wob)) * step(0.35, fine);
 		float lip = smoothstep(0.17, w, abs(y)) * (1.0 - cut) * step(0.004, w);
@@ -39,20 +42,26 @@ vec4 track(vec2 at, float wide, float go) {
 	}
 	if (mark == 2) {            // 무거운 것: 넓고 얕은 골이 패고 흙이 양옆으로 밀려 쌓인다. 골 바닥에 끌린 줄
 		float w = pitch * (0.27 + 0.05 * hs) + wob * 0.10;
-		float cut = smoothstep(w, w - 0.07, abs(y));
-		float lip = smoothstep(w - 0.02, w + 0.05, abs(y)) * smoothstep(w + 0.24, w + 0.06, abs(y));
+		float bite = smoothstep(0.36, 0.60, textureLod(track_tex, vec2(at.x * 0.075 + hs * 3.0, id * 0.43), 3.0).g + 0.55 * (textureLod(track_tex, vec2(at.x * 0.05, at.y * 1.7), 1.0).g - 0.5) - 0.22 * abs(y) / pitch + 0.05);   // 무게가 실린 데만 패인다. 끝까지 이어진 골은 나이테였다(g1.3.970)
+		w *= 0.55 + 0.45 * bite;
+		float cut = smoothstep(w, w - 0.07, abs(y)) * bite;
+		float lip = smoothstep(w - 0.02, w + 0.05, abs(y)) * smoothstep(w + 0.24, w + 0.06, abs(y)) * bite;
 		float drag = smoothstep(0.42, 0.62, textureLod(track_tex, vec2(at.x * 0.07, at.y * 2.4), 0.0).g) * cut;
 		return vec4(cut * (0.45 + 0.4 * drag), sign(y) * (lip * 2.0 - smoothstep(w - 0.12, w, abs(y)) * cut * 1.6) + (drag - 0.5) * cut * 0.5,
 			lip * (0.7 + 0.6 * fine), (smoothstep(w - 0.10, w - 0.01, abs(y)) * cut * 0.85 + drag * 0.16) * head);
 	}
 	if (mark == 3) {            // 발톱: 네 줄이 한 벌. 가운데 둘이 길고 깊다
-		float seg = fract(at.x / 2.9 + hs);
+		// 네 줄이 자로 그은 듯 나란하고 온 자리에 되풀이되던 때는 무지개나 전파 그림이었다(g1.3.970) → 벌은 드문드문, 줄마다 굵기와 길이가 다르고 발끝이 떨린다
+		float run = at.x / 2.9 + hs;
+		float rake = fract(sin(floor(run) * 7.13 + id * 31.7) * 437.5);
+		y += (textureLod(track_tex, vec2(at.x * 0.10 + hs, id * 0.31), 4.0).g - 0.5) * 0.9 + (fract(run) - 0.5) * (rake - 0.5) * 0.7;
 		float q = y / 0.21 + 2.0;
 		float n = floor(q);
-		float in4 = step(0.0, n) * step(n, 3.0);
-		float len_k = abs(n - 1.5) < 1.0 ? 0.0 : 0.09;
-		float w = 0.062 * smoothstep(len_k, len_k + 0.22, seg) * smoothstep(1.0 - len_k, 0.70, seg) * in4;
-		float yy = (fract(q) - 0.5) * 0.21;
+		float hn = fract(sin(n * 91.7 + rake * 57.0) * 43.7);
+		float seg = fract(run) + (hn - 0.5) * 0.30;
+		float in4 = step(0.0, n) * step(n, 3.0) * step(0.30, rake);
+		float w = mix(0.030, 0.095, hn) * (0.45 + 0.95 * fine) * smoothstep(0.10, 0.34, seg) * smoothstep(0.92, 0.60, seg) * in4;
+		float yy = (fract(q) - 0.5 + (hn - 0.5) * 0.35) * 0.21;
 		float cut = smoothstep(w, w * 0.4, abs(yy)) * step(0.004, w);
 		float lip = smoothstep(0.10, w, abs(yy)) * (1.0 - cut) * step(0.004, w);
 		return vec4(cut, sign(yy) * (lip * 1.2 - cut * 1.8), lip * (0.6 + 0.8 * fine), cut * head * 0.72);
@@ -105,7 +114,7 @@ vec4 track(vec2 at, float wide, float go) {
 	} else if (mode == 1) {
 		// 휘두름: 돌아가는 결(반지름 줄)이 칼 가는 쪽으로 긁힌다
 		float r = length(lp);
-		float lane = r * 3.4 + (texture(flow_tex, vec2(ang * 0.16 + seed, r * 0.10)).g - 0.5) * 1.6;
+		float lane = r * 3.4 + (textureLod(flow_tex, vec2(ang * 0.16 + seed, r * 0.10), 4.0).g - 0.5) * 5.0;
 		float id = floor(lane);
 		float hs = fract(sin(id * 12.99 + seed) * 43.7);
 		float u = abs(fract(lane) - 0.5);

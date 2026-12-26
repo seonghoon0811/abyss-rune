@@ -44,10 +44,8 @@ void fragment() {
 	float eat = 0.46 + age * 0.45 - deep * 0.26;
 	float strand = smoothstep(eat - 0.06, eat + 0.26, n) * (0.12 + 0.88 * smoothstep(0.38, 0.62, n2));
 	float cool = 1.0 - age;
-	float blade = exp(-off * off / 0.006) * smoothstep(0.2 + age * 0.6, 0.5 + age * 0.6, n2 * 0.6 + n * 0.5) * cool * cool;   // 손가락 굵기의 날
 	float front = exp(-pow(max(behind, 0.0) * mix(span, 1.0, line) * size / 0.8, 2.0)) * (1.0 - smoothstep(1.0, 1.5, head));
 	float ends = mix(1.0, smoothstep(0.0, 0.28, UV.x) * (1.0 - smoothstep(0.8, 1.0, UV.x)), step(span, 6.0) + line * (1.0 - step(span, 6.0)));
-	vec3 hot = vec3(1.0, 0.95, 0.86);
 	// 줄로 내지른 자리: 고르게 이어진 빛은 유리 막대로 보였다(g1.3.967) → 짧게 끊긴 바람결만 남기고, 힘은 뜯긴 돌과 먼지가 맡는다
 	float gust = 0.0;
 	for (int i = 0; i < 2; i++) {
@@ -59,6 +57,7 @@ void fragment() {
 		float dart = smoothstep(0.0, 0.7, u) * (1.0 - smoothstep(0.86, 1.0, u));      // 뒤로 갈수록 가늘게 스러진다
 		gust += smoothstep(0.62, 1.0, pick) * dart * (1.0 - smoothstep(0.0, 0.16 + 0.3 * dart, abs(fract(row) - 0.5)));
 	}
-	gust *= cool * 0.2 * (1.0 - smoothstep(0.3, 0.5, abs(UV.y - 0.5)));
-	ALBEDO = mix(tint * (strand * deep * cool * 1.25 + blade * 1.6) + hot * (blade * cool * 1.5 + front * deep * deep * (0.2 + 1.1 * n2 * n2)), tint * gust, line) * on * ends;
+	gust *= cool * mix(0.5 * smoothstep(0.0, 0.5, UV.y) * smoothstep(1.0, 0.9, UV.y), 0.2 * (1.0 - smoothstep(0.3, 0.5, abs(UV.y - 0.5))), line);
+	// 부채꼴의 바깥 날도 이어진 흰 초승달로 남았다(g1.3.970) → 바람결이 앞서고, 결 따라 찢긴 실은 옅게
+	ALBEDO = tint * (gust + (1.0 - line) * (strand * deep * cool * 0.32 + front * deep * deep * 0.5 * n2 * n2)) * on * ends;
 }

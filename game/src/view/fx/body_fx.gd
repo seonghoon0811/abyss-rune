@@ -352,7 +352,11 @@ func strike(v: EnemyView, o: Dictionary) -> float:
 	elif what in ["slam", "swipe", "bite"] and shape != "line" and look(v.enemy) == PLAIN:   # 빛을 품지 않은 몸이 후려친 자리: 흰 별이 아니라 흙이 패인다(g1.3.878)
 		var out: float = {"cone": float(o.get("length", 0.0)) * 0.7, "ring": r * 0.8}.get(shape, 0.0)
 		splat.burst("clod", at + fwd * out, clampf(float(o.get("length", r)) * 0.3, 0.4, 1.4), null, fwd * 0.9)
-	elif what in ["slam", "swipe", "bite", "void_slash"] and shape != "line":
+	elif what in ["slam", "swipe", "bite"] and shape != "line":   # 몸으로 친 보스: 제 빛깔의 별이 톱니처럼 번쩍였다(g1.3.970) → 땅이 패이고 빛은 옅게 스친다
+		var far: float = {"cone": float(o.get("length", 0.0)) * 0.7, "ring": r * 0.8}.get(shape, 0.0)
+		splat.burst("clod", at + fwd * far, clampf(float(o.get("length", r)) * 0.35, 0.6, 1.8), null, fwd * 0.9)
+		vfx.light(at + fwd * far + Vector3(0, 0.8, 0), col, 1.2, 5.0, 0.2)
+	elif what == "void_slash" and shape != "line":
 		var tip := at + fwd * float(o.get("length", r)) * 0.75 + Vector3(0, 0.6, 0)
 		vfx.star(tip, col, 2.2, 0.12, 3.6)
 		vfx.sparks(tip, fwd + Vector3(0, 0.5, 0), col, 16, 9.0, 65.0, 0.6, 0.32, 10.0)
