@@ -40,3 +40,14 @@ func test_gate_stays_apart() -> void:
 	m.merge_parts(["Drall_Gate"])
 	check(m.find_child("Drall_Gate", true, false) != null, "문은 따로 남는다")
 	m.free()
+
+
+## 펼친 자리(UV)가 없는 몸은 거죽 무늬가 한 점만 찍혀 결 없는 찰흙으로 보인다(g1.3.930, 고치는 법 = tools/assets/glb_uv.py).
+func test_bodies_have_uv() -> void:
+	for body: String in CharacterModel.RIG_BODIES:
+		var scene := (load("res://assets/characters/creatures/%s.glb" % body) as PackedScene).instantiate()
+		for n: Node in scene.find_children("*", "MeshInstance3D", true, false):
+			var mesh := (n as MeshInstance3D).mesh as ArrayMesh
+			for i in mesh.get_surface_count():
+				check(mesh.surface_get_format(i) & Mesh.ARRAY_FORMAT_TEX_UV != 0, "%s의 %s에 무늬를 펼칠 자리가 있다" % [body, n.name])
+		scene.free()

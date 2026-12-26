@@ -39,6 +39,7 @@ import swarm_clips  # noqa: E402
 import warden_body  # noqa: E402
 import warden_clips  # noqa: E402
 import lamp_body  # noqa: E402
+import mh_foes as F  # noqa: E402
 import mote_body  # noqa: E402
 import lamp_clips  # noqa: E402
 import rust_body  # noqa: E402
@@ -236,6 +237,9 @@ def _loop(n: int, length: float, f) -> list:
 
 def _export(arm, path: str) -> None:
     os.makedirs(os.path.dirname(path), exist_ok=True)
+    for o in bpy.data.objects:   # 펼친 자리가 없으면 거죽 무늬가 한 점만 찍혀 찰흙으로 보인다(g1.3.930, 지은 몸에는 glb_uv.py)
+        if o.type == "MESH" and not o.data.uv_layers:
+            F._box_uv(o, 1.5)
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_animations=True, export_animation_mode="NLA_TRACKS",
                               export_skins=True, export_morph=False, export_yup=True, export_image_format="NONE",

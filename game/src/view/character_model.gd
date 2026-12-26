@@ -657,7 +657,8 @@ static func gut_mat(nm := "eater_gut") -> ShaderMaterial:
 			m.set_shader_parameter(&"rough", 0.44 if nm == "rust_gut" else 0.62)
 			m.set_shader_parameter(&"spec", 0.4)
 			m.set_shader_parameter(&"grain", 2.6)
-			m.set_shader_parameter(&"power", 0.55 if nm == "rust_gut" else 0.75)
+			m.set_shader_parameter(&"wart", 1.0 if nm == "puff_gut" else 0.6)
+			m.set_shader_parameter(&"power", 0.55 if nm == "rust_gut" else 1.35)
 		_guts[nm] = m
 	return _guts[nm]
 
