@@ -88,6 +88,36 @@ func test_pack_fans_out_on_approach() -> void:
 		check(lit >= 3, "%s: 여덟 초에 세 번 넘게 친다(%d)" % [kind, lit])
 
 
+## 이름 있는 적과 싸우는 동안 무리는 넷만 끼어들고 나머지는 둘레에서 지켜본다. 이름 있는 적이 쓰러지면 다시 몰려온다.
+func test_crowd_leaves_room_for_a_named_foe() -> void:
+	var near_by: Array[float] = []
+	for with_lead: bool in [true, false]:
+		var w := World.new(default_data(), 1, "test_open")
+		for i in 14:
+			var e := w.add_enemy("raider", w.player.pos + Vector2.from_angle(TAU * i / 14.0) * (7.0 + float(i % 3)))
+			w.turns.enlist(e)
+			e.aggro = 40.0
+			e.wake()
+		if with_lead:
+			var boss := w.add_enemy("raider", w.player.pos + Vector2(3, 0))
+			boss.rank = "named"
+			boss.wake()
+		var idle := PlayerCmd.new()
+		idle.cursor = w.player.pos
+		var sum := 0.0
+		var n := 0
+		for i in int(12.0 / w.dt):
+			w.player.hp = w.player.hp_max
+			w.step(idle)
+			if i * w.dt > 5.0 and i % 10 == 0:
+				n += 1
+				for e in w.active:
+					sum += float(e.rank == "normal" and e.pos.distance_to(w.player.pos) < 4.5)
+		near_by.append(sum / n)
+	check(near_by[0] < 5.5, "우두머리 곁에는 몇만 끼어든다(평균 %.1f)" % near_by[0])
+	check(near_by[1] > 9.0, "우두머리가 없으면 예전처럼 몰려든다(평균 %.1f)" % near_by[1])
+
+
 func test_dash_through_shot_dodges() -> void:
 	var w := World.new(default_data(), 1, "test_open")
 	var p := w.player.pos

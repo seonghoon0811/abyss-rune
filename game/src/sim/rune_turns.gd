@@ -97,7 +97,36 @@ func begin(w: World) -> void:
 			_count(e)
 		elif e.state == Enemy.State.MOVE:
 			_lit["all"] = int(_lit["all"]) + 1
+	if w.tick % HOLD_EVERY == 0:
+		_make_room(w)
 	_tick_sparks(w)
+
+
+const HOLD_EVERY := 12        ## 몇 칸마다 물러설 적을 다시 고르나
+const LEAD_NEAR := 16.0       ## 이 안에 이름 있는 적이 싸우고 있으면(m)
+
+## 이름 있는 적이나 보스와 싸우는 동안에는 가까운 몇만 끼어들고 나머지는 둘레에서 지켜본다(g1.3.882).
+## 광산 무리 수십이 톨에게 겹쳐 서서 톨의 몸과 붉은 자리가 보이지 않았다. 내가 다가간 적은 곧 가까운 몇에 들어 맞서 싸운다.
+func _make_room(w: World) -> void:
+	var lead := false
+	var crowd: Array[Enemy] = []
+	for e in w.active:
+		if e.state in [Enemy.State.IDLE, Enemy.State.RETURN, Enemy.State.DEAD]:
+			e.hold = 0.0
+		elif e.rank in ["named", "boss"]:
+			lead = lead or e.pos.distance_to(w.player.pos) < LEAD_NEAR
+		elif e.turns and e.shot.is_empty() and e.post == "":
+			crowd.append(e)
+	if not lead:
+		for e in crowd:
+			e.hold = 0.0
+		return
+	var far := func(e: Enemy) -> float:   # 이미 나선 적은 웬만하면 그대로(자리가 자꾸 바뀌지 않게), 정예는 먼저
+		return e.pos.distance_to(w.player.pos) - (1.2 if e.hold <= 0.0 else 0.0) - (3.0 if e.rank == "elite" else 0.0)
+	crowd.sort_custom(func(a: Enemy, b: Enemy) -> bool: return far.call(a) < far.call(b))
+	var ring: float = cfg["lead_ring"]
+	for i in crowd.size():
+		crowd[i].hold = 0.0 if i < int(cfg["lead_near"]) else ring + float(crowd[i].id % 4) * 0.7
 
 
 func _count(e: Enemy) -> void:

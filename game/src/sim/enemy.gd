@@ -72,6 +72,7 @@ var turn_want := false           ## 때릴 거리에 들어 차례를 기다린�
 var turn_at: float = -1.0        ## 마지막으로 차례를 받은 시각
 var tier := ""                   ## 네임드 등급(g1.3.210): minor 떠도는 · named · mid 중간 보스("" = 등급 없는 옛 네임드·일반)
 var ground := ""                 ## 이 적이 때린 땅이 무엇으로 변하나(화면만, TelegraphFx.MATTER, g1.3.786)
+var hold := 0.0                  ## 0보다 크면 이 거리(m) 밖에서 우두머리 싸움을 지켜본다(RuneTurns._make_room)
 var named_id := ""               ## balance named.foes의 이름표(지닌 물건·대사·크기를 화면이 읽음)
 var shard_k: float = 1.0         ## 빛 조각 배수(등급)
 var last_dmg: float = 0.0        ## 막기까지 반영해 실제로 든 피해(World가 숫자·사건에 씀)
@@ -997,6 +998,9 @@ func feud_hit(dir: Vector2, k: float) -> void:
 func _chase(dist: float, to_pl: Vector2, dt: float, w: World) -> void:
 	if post != "" and w.troops.lead(self, dist, to_pl, dt, w):
 		return
+	if hold > 0.0 and state == State.CHASE and dist < hold + 3.0:
+		_stand_off(dist, to_pl, dt, w)
+		return
 	if shot.is_empty() and dist < 6.0 and (w.tick + id) % LOOK_EVERY == 0:
 		_walled = _behind_wall(dist, w)
 	if shot.is_empty() and _walled and dist < 6.0 and _notice_t <= 0.0:   # 담 너머로는 치지 않는다: 돌아서 간다(g1.3.240)
@@ -1091,6 +1095,25 @@ func _wait_turn(dist: float, to_pl: Vector2, r: float, clear: bool, dt: float, w
 		return false
 	_shift_round(to_pl, dt, w)
 	return true
+
+
+## 우두머리 싸움을 둘레에서 지켜본다(RuneTurns._make_room): hold m 밖에 서서 이쪽을 보며 천천히 자리를 옮긴다.
+func _stand_off(dist: float, to_pl: Vector2, dt: float, w: World) -> void:
+	turn_want = false
+	_wait_t -= dt
+	if _wait_t <= 0.0:
+		_wait_t = 2.4 + float(id % 5) * 0.5
+		_wait_side = -_wait_side
+	var out := -to_pl.normalized() if dist > 0.01 else Vector2.RIGHT.rotated(float(id))
+	var goal := w.player.pos + out.rotated(0.22 * _wait_side) * hold
+	if absf(dist - hold) < 0.5 and id % 3 != int(w.time * 0.5) % 3:   # 셋에 하나만 움직이고 나머지는 선 채로 본다
+		_turn(to_pl.angle(), dt, 6.0)
+	elif w.nav.walkable(goal) and w.nav.line_clear(pos, goal):
+		_go_toward(goal, walk_speed * (1.0 if dist > hold - 1.0 else 1.4), dt, w.nav)
+		if dist < hold:   # 물러설 때도 등을 보이지 않는다
+			_turn(to_pl.angle(), dt, 10.0)
+	else:
+		_turn(to_pl.angle(), dt, 6.0)
 
 
 ## 노리는 이의 둘레를 돌며 자리를 바꾼다. 근접은 2.2~4m, 원거리는 지금 거리 그대로 두 초마다 방향을 바꿔서.
