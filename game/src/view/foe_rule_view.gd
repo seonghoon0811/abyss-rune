@@ -9,15 +9,15 @@ const NECK_TILT := 0.98                      ## 목이 앞으로 누운 각
 const CROWN := [[-76.0, 0.23], [-38.0, 0.27], [0.0, 0.31], [38.0, 0.27], [76.0, 0.23]]   ## named_gear_d.py CROWN: 도는 각, 높이
 const OWED := Color(1.0, 0.66, 0.26)
 
+static var _glow := {}
 
-static func _lit(col: Color, k: float) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = col.darkened(0.35)
-	m.roughness = 0.6
-	m.emission_enabled = true
-	m.emission = col
-	m.emission_energy_multiplier = k
-	return m
+
+## 불린 만큼 안에서 타오르는 쇠. 한 빛깔로 고르게 빛나면 네온 띠로 보였다(g1.3.957).
+static func _lit(col: Color, hot: bool) -> ShaderMaterial:
+	var key := "%s%s" % [col.to_html(false), hot]
+	if not _glow.has(key):
+		_glow[key] = CharacterModel.vein_mat(col, col.darkened(0.45), 2.6, 3.2) if hot else CharacterModel.vein_mat(col.darkened(0.2), col.darkened(0.6), 0.8, 3.2)
+	return _glow[key]
 
 
 ## 개의 목에 이름 빛깔의 목줄을 채운다(이미 있으면 빛깔만 바꾼다). hot = 지금 불린 개.
@@ -49,7 +49,7 @@ static func collar(v: EnemyView, col: Color, hot := false) -> void:
 		plate.transform = inv * Transform3D(Basis.IDENTITY, NECK + Vector3(0.0, -0.32, 0.12))
 		at.add_child(plate)
 	for m: MeshInstance3D in at.get_children():
-		m.material_override = _lit(col, 3.0 if hot else 0.12)
+		m.material_override = _lit(col, hot)
 
 
 ## 왕관의 값표를 n개까지 켠다.
@@ -64,7 +64,7 @@ static func debt(v: EnemyView, n: int) -> void:
 		var sk := v.model.skeleton
 		row.transform = sk.get_bone_global_rest(sk.find_bone("Head")).affine_inverse() * Transform3D(Basis.IDENTITY, CharacterModel.HEAD_AT)
 		hg.add_child(row)
-		var mat := _lit(OWED, 3.2)
+		var mat := _lit(OWED, true)
 		for c: Array in CROWN:
 			var turn := Basis(Vector3.UP, deg_to_rad(float(c[0])))
 			var tag := MeshInstance3D.new()
