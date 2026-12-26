@@ -121,10 +121,14 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_di
 		float r = shape == 3 ? lp.x : length(lp);
 		vec2 out_d = shape == 3 ? vec2(1.0, 0.0) : lp / max(r, 0.05);
 		float n1 = textureLod(flow_tex, uv * 0.5 - vec2(TIME * 0.02), 3.0).g;
-		float n2 = textureLod(flow_tex, uv * 1.7 + vec2(TIME * 0.03, 0.0), 0.6).b;
+		// 거품이 무늬 그림의 네모 점으로 깨져 보였다(g1.3.937) → 흐린 층 둘을 겹쳐 실처럼 이어지는 거품 가장자리만 남긴다
+		float fa = textureLod(flow_tex, uv * 0.95 + vec2(TIME * 0.03, 0.0), 2.0).b;
+		float fb = textureLod(flow_tex, uv * 1.5 - vec2(0.0, TIME * 0.025) + fa * 0.10, 2.0).g;
+		float n2 = clamp(0.5 + (fa * 0.5 + fb * 0.5 - 0.5) * 1.8, 0.0, 1.0);
+		float lace = max(smoothstep(0.045, 0.0, abs(fa - 0.5)), smoothstep(0.045, 0.0, abs(fb - 0.5)) * 0.8);
 		float wave = r * 5.2 - (TIME * 1.2 + full * 6.0) * (1.0 - after) + n1 * 7.0;
 		float crest = pow(0.5 + 0.5 * sin(wave), 6.0);
-		float foam = smoothstep(0.42, 0.70, n2 * 0.75 + crest * 0.42) * smoothstep(0.02, 0.35, crest);
+		float foam = clamp(lace * 0.85 + smoothstep(0.55, 0.95, n2 * 0.5 + crest * 0.6) * 0.7, 0.0, 1.0) * smoothstep(0.02, 0.45, crest);
 		slope = out_d * cos(wave) * 0.35 + (vec2(n1, n2) - 0.5) * 0.4;
 		dark = 0.86 * smoothstep(0.0, 0.10, de + 0.03);
 		base = mix(vec3(0.010, 0.022, 0.026), vec3(0.036, 0.070, 0.074), n1);
@@ -155,30 +159,41 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_di
 		float lid_d = min(wide - abs(u.y), 0.64 - abs(u.x));
 		float wide0 = f.x > 0.28 ? mix(0.30, 0.20, clamp((f.x - 0.28) / 0.38, 0.0, 1.0)) : mix(0.16, 0.30, clamp((f.x + 0.66) / 0.94, 0.0, 1.0));
 		float pit_d = min(wide0 - abs(f.y), 0.67 - abs(f.x));
-		float lid = smoothstep(-0.006, 0.006, lid_d);
-		float pit = smoothstep(-0.006, 0.010, pit_d) * (1.0 - lid);
+		// 흙에 반쯤 묻힌 것만 남긴다: 또렷한 윤곽이 줄지어 있으면 관 그림표로 읽힌다(g1.3.937)
+		float bury = smoothstep(0.40, 0.52, textureLod(flow_tex, uv * 0.55 + seed * 0.17, 1.0).b + 0.10 * opened - 0.02);
+		float chip = (textureLod(flow_tex, uv * 2.2, 1.0).g - 0.5) * 0.09;
+		lid_d += chip;
+		pit_d += chip * 0.7;
+		float lid = smoothstep(-0.006, 0.006, lid_d) * bury;
+		float pit = smoothstep(-0.006, 0.010, pit_d) * (1.0 - lid) * bury;
 		float rim_l = smoothstep(0.012, 0.022, lid_d) * smoothstep(0.058, 0.046, lid_d);
 		float cross_l = max(smoothstep(0.022, 0.014, abs(u.y)) * step(abs(u.x), 0.46), 0.0);
 		slope = vec2(t * 1.6, (hs - 0.5) * 0.8 * opened) * lid + (fl.gb - 0.5) * 0.6 + vec2(0.0, sign(u.y)) * rim_l * 0.8;
 		dark = 0.80 + 0.14 * max(lid, pit);
-		base = mix(soil * (0.45 + 0.6 * fl.g), vec3(0.150, 0.146, 0.142) * (0.55 + 0.6 * hs + 0.35 * fl.b) * (1.0 - 0.45 * rim_l - 0.35 * cross_l), lid);
+		base = mix(soil * (0.45 + 0.6 * fl.g), vec3(0.105, 0.098, 0.090) * (0.35 + 0.5 * hs + 0.9 * fl.g * fl.b * 2.0) * (1.0 - 0.45 * rim_l - 0.35 * cross_l), lid);
 		base = mix(base, vec3(0.004, 0.003, 0.004), pit);
 		rough = 0.88;
 		glow = pit * (0.50 + 0.6 * surge);
 		heart = pit * surge * 0.16;
 	} else if (mode == 31) {
 		// 뿌리: 굵은 뿌리가 흙을 들추며 갈라져 뻗는다. 껍질에 이끼가 끼었고 들린 흙 밑이 비친다
-		float r = shape == 3 ? lp.x : length(lp);
+		// 한가운데에서 고르게 뻗던 때는 해 그림이었다(g1.3.937) → 가운데를 비켜난 밑동에서, 뿌리마다 굵기와 길이가 다르고 몇은 없다
+		vec2 stem = shape == 3 ? vec2(0.0) : vec2(cos(seed * 2.3), sin(seed * 2.3)) * reach * 0.30;
+		vec2 rp = lp - stem;
+		float ra = atan(rp.y, rp.x);
+		float r = shape == 3 ? lp.x : length(rp);
 		float w1 = (textureLod(flow_tex, uv * 0.30, 4.0).g - 0.5);
 		float w2 = (textureLod(flow_tex, uv * 0.75 + 0.3, 3.5).b - 0.5);
 		float best = 99.0;
 		float side_s = 0.0;
 		for (int i = 0; i < 2; i++) {
-			float n = i == 0 ? 7.0 : 16.0;
-			float a = shape == 3 ? lp.y / (i == 0 ? 0.95 : 0.50) + w1 * 1.6 + w2 * 0.5 : ang / 6.2831853 * n + w1 * (0.9 + r * 0.35) + w2 * 0.6 + seed * float(i + 1);
+			float n = i == 0 ? 6.0 : 13.0;
+			float a = shape == 3 ? lp.y / (i == 0 ? 0.95 : 0.50) + w1 * 1.6 + w2 * 0.5 : ra / 6.2831853 * n + w1 * (1.6 + r * 0.9) + w2 * 0.8 + seed * float(i + 1);
+			float rid = shape == 3 ? floor(a) : mod(floor(a), n);
+			float rh = fract(sin((rid + float(i) * 23.0) * 91.7 + seed) * 43.7);
 			float seg = shape == 3 ? (i == 0 ? 0.95 : 0.50) : 6.2831853 * max(r, 0.15) / n;
-			float s = (fract(a) - 0.5) * seg;
-			float thick = (i == 0 ? 0.17 : 0.085) * mix(1.15, 0.35, clamp(along(lp), 0.0, 1.0)) * (0.8 + 0.5 * w2 + 0.2);
+			float s = (fract(a) - 0.5 + (rh - 0.5) * 0.35) * seg;
+			float thick = (i == 0 ? 0.17 : 0.085) * mix(1.15, 0.35, clamp(along(lp), 0.0, 1.0)) * (1.0 + 0.5 * w2) * mix(0.45, 1.45, rh) * smoothstep(0.0, 0.25, mix(0.45, 1.5, fract(rh * 7.3)) - along(lp));
 			float k = abs(s) / max(thick, 0.01);
 			k += float(i) * 0.12;                                 // 가는 뿌리는 굵은 뿌리 밑으로
 			if (k < best) {
@@ -186,8 +201,15 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_di
 				side_s = s / max(thick, 0.01);
 			}
 		}
+		if (shape != 3) {   // 밑동: 가닥들이 한 점에 바늘처럼 모이지 않게 옹이로 덮는다
+			float knot = r / (0.20 + 0.05 * reach + 0.5 * w2);
+			if (knot < best) {
+				best = knot;
+				side_s = (fl.g - 0.5) * 1.6;
+			}
+		}
 		float root = smoothstep(1.0, 0.86, best) * smoothstep(0.0, 0.10, front);
-		vec2 across = shape == 3 ? vec2(0.0, 1.0) : vec2(-lp.y, lp.x) / max(r, 0.05);
+		vec2 across = shape == 3 ? vec2(0.0, 1.0) : vec2(-lp.y, lp.x) / max(length(lp), 0.05);
 		float bark = textureLod(flow_tex, uv * 3.0, 0.0).g;
 		slope = across * side_s * root * 1.7 + (vec2(bark, fl.b) - 0.5) * 0.9;
 		dark = 0.66 + 0.30 * root;
@@ -300,21 +322,26 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_di
 		heart = 0.0;
 	} else {
 		// 발맞춘 발자국: 보이지 않는 한 줄 병사가 발을 구르며 지나간다. 구둣발 자국이 줄 맞춰 박힌다
-		vec2 cell = vec2(0.62, 0.36);
-		vec2 q = lp / cell;
+		// 모두 똑같은 자국이 모눈처럼 박히면 신발 그림표였다(g1.3.937) → 줄은 맞추되 걸음마다 어긋나고, 덜 찍힌 자국과 빈 걸음이 섞인다
+		vec2 cell = vec2(0.86, 0.46);
+		vec2 q = (lp + (textureLod(flow_tex, uv * 0.2, 5.0).gb - 0.5) * 0.9) / cell;
 		vec2 id = floor(q);
 		float foot = mod(id.y, 2.0) * 2.0 - 1.0;
-		vec2 f = (fract(q) - 0.5) * cell;
-		f.x += foot * 0.10;
 		float hs = fract(sin(dot(id, vec2(12.99, 78.23)) + seed) * 43.7);
+		float h2 = fract(hs * 57.3);
+		vec2 f = (fract(q) - 0.5) * cell + vec2(hs - 0.5, h2 - 0.5) * vec2(0.26, 0.10);
+		f.x += foot * 0.14;
+		float yaw = (h2 - 0.5) * 0.5;
+		f = vec2(f.x * cos(yaw) + f.y * sin(yaw), -f.x * sin(yaw) + f.y * cos(yaw)) * 0.80;
 		float down = smoothstep(0.0, 0.05, full * 1.15 - along((id + 0.5) * cell) - 0.03 * foot);
 		f.y -= f.x * foot * 0.10;
 		float sole = length(max(abs(f - vec2(0.055, 0.0)) - vec2(0.075, 0.018), 0.0)) - 0.062;
 		float heel = length(max(abs(f - vec2(-0.125, 0.0)) - vec2(0.022, 0.014), 0.0)) - 0.046;
 		float sd = min(sole, heel);
-		float print_k = smoothstep(0.008, -0.008, sd) * down;
+		float press = step(0.22, fract(hs * 91.1)) * smoothstep(0.30, 0.55, fl.b + 0.25 * h2);
+		float print_k = smoothstep(0.012, -0.012, sd + (fl.g - 0.5) * 0.03) * down * press;
 		float tread = step(0.5, fract(f.x / 0.044)) * print_k;
-		float lip = smoothstep(0.050, 0.010, sd) * (1.0 - smoothstep(0.008, -0.008, sd)) * down;
+		float lip = smoothstep(0.050, 0.010, sd) * (1.0 - smoothstep(0.008, -0.008, sd)) * down * press;
 		slope = f * (lip * 7.0 - print_k * 3.0) + (fl.gb - 0.5) * 0.5;
 		dark = 0.55 + 0.42 * print_k;
 		base = mix(soil * (0.55 + 0.6 * fl.g) * (1.0 + 1.3 * lip), vec3(0.012, 0.010, 0.009) * (1.0 + 1.6 * tread), print_k);
