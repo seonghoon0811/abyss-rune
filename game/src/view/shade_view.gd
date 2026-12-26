@@ -13,6 +13,8 @@ const RUN := Vector2(-0.22, 0.3)   ## 닿는 순간 앞뒤로 달리는 시간(�
 const HERD := Vector2(-0.5, 0.62)  ## 산 짐승이 달리는 시간: 닿는 순간 앞뒤로 더 길게(약 14m/s)
 const FADE_IN := 0.3
 const FADE_OUT := 0.45
+const LIT: Shader = preload("res://src/view/shaders/lit_shade.gdshader")
+const NOISE: Texture2D = preload("res://assets/textures/noise_rg.png")
 
 var fx: CombatFx
 var _idle := {}                    ## 몸 이름 → 쉬는 몸들
@@ -47,7 +49,7 @@ func raise(e: Enemy, cfg: Dictionary, o: Dictionary, delay: float) -> void:
 			m.play(clip, 0.0, 1.5)
 		else:
 			m.play_from(clip, maxf(hit - delay * speed, 0.0), speed, 0.0)
-	_live.append({"m": m, "key": key, "owner": e.id, "t": -delay, "from": from, "way": Vector3(d.x, 0.0, d.y) * float(o["length"]), "born": HERD.x if herd else -delay, "run": HERD if herd else RUN, "herd": herd, "thin": 0.0 if herd or other != "" else (THIN if not sh.has("lit") else 0.25)})
+	_live.append({"m": m, "key": key, "owner": e.id, "t": -delay, "from": from, "way": Vector3(d.x, 0.0, d.y) * float(o["length"]), "born": HERD.x if herd else -delay, "run": HERD if herd else RUN, "herd": herd, "thin": 0.0 if herd or other != "" else THIN})
 	if fx.impact != null:
 		fx.impact.dust(from, 5, 0.6, 1.6, 1.3, 0.5, Vector3.UP, 0.0)
 
@@ -80,9 +82,7 @@ func _build(cfg: Dictionary, thin := true, lit: Array = []) -> CharacterModel:
 	m.scale = Vector3.ONE * float(cfg.get("scale", 1.0))
 	var tint: Array = cfg.get("tint", [])
 	var body := Color(float(tint[0]), float(tint[1]), float(tint[2])) if tint.size() == 3 else Color.WHITE
-	if lit.size() == 3:
-		body = Color(float(lit[0]), float(lit[1]), float(lit[2]))
-	elif thin and str(cfg.get("body", "")) != "":
+	if thin and lit.is_empty() and str(cfg.get("body", "")) != "":
 		body = Color(body.r * LIFT, body.g * LIFT, body.b * LIFT)
 	if body != Color.WHITE:
 		m.tint_body(body)
@@ -92,8 +92,18 @@ func _build(cfg: Dictionary, thin := true, lit: Array = []) -> CharacterModel:
 		m.add_held(str(cfg["held"]))
 	if str(cfg.get("cap", "")) != "":
 		m.add_headgear(str(cfg["cap"]))
-	if thin:
-		m.set_edge(1.0, EDGE if lit.is_empty() else Color(1.0, 0.86, 0.5) * 1.8)
+	if lit.size() == 3:
+		var most := maxf(float(lit[0]), maxf(float(lit[1]), float(lit[2])))
+		var glow := ShaderMaterial.new()
+		glow.shader = LIT
+		glow.set_shader_parameter(&"tint", Color(float(lit[0]) / most, float(lit[1]) / most, float(lit[2]) / most))
+		glow.set_shader_parameter(&"noise_tex", NOISE)
+		for g: GeometryInstance3D in m.find_children("*", "GeometryInstance3D", true, false):
+			g.material_override = glow
+			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.set_meta(&"lit", glow)
+	elif thin:
+		m.set_edge(1.0, EDGE)
 	return m
 
 
@@ -109,7 +119,10 @@ func _process(delta: float) -> void:
 		var gone := FADE_OUT if not herd else 0.25
 		m.position = (s["from"] as Vector3) + (s["way"] as Vector3) * (smoothstep(run.x, run.y, t) if not herd else clampf((t - run.x) / (run.y - run.x), 0.0, 1.0))
 		var seen := smoothstep(0.0, FADE_IN if not herd else 0.12, t - float(s["born"])) * (1.0 - smoothstep(run.y, run.y + gone, t))
-		m.sink(1.0 - seen * (1.0 - thin))
+		if m.has_meta(&"lit"):
+			(m.get_meta(&"lit") as ShaderMaterial).set_shader_parameter(&"seen", seen)
+		else:
+			m.sink(1.0 - seen * (1.0 - thin))
 		if t >= run.y + gone:
 			m.visible = false
 			m.anim.active = false
