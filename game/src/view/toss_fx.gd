@@ -47,6 +47,7 @@ static var _net: ArrayMesh
 static var _vial: ArrayMesh
 static var _arrow: ArrayMesh
 static var _oil: ArrayMesh
+static var _puddle: ArrayMesh
 static var _made: Dictionary = {}   ## 코드로 빚은 물건 이름 → 메시
 var _snare: MeshInstance3D       ## 주인공 몸에 걸린 그물
 var _snared: Player
@@ -100,6 +101,7 @@ func launch(eid: int, o: Dictionary, tail := Color(0.8, 0.76, 0.68, 0.6)) -> flo
 			it[k] = true
 	if ts.has("flat"):
 		it["flat"] = ts["flat"]
+		it["slung"] = str(ts["mesh"]) == OIL
 	if how == "leash":
 		it["dir"] = Vector3(dir.x, 0.0, dir.y)
 		it["far"] = float(ts["far"])
@@ -246,6 +248,10 @@ func _place(it: Dictionary) -> void:
 			var from: Vector3 = it["from"]
 			n.position = from.lerp(to, u) + Vector3.UP * (4.0 * u * (1.0 - u) * clampf(from.distance_to(to) * 0.3, 1.0, 3.2))
 			n.basis = Basis(it["axis"] as Vector3, u * 7.0).scaled(Vector3.ONE * size)
+			if it.get("slung", false):   # 끼얹은 기름은 구르지 않는다. 뭉친 머리가 앞서고 꼬리가 뒤에 늘어진다
+				var rise := 4.0 * (1.0 - 2.0 * u) * clampf(from.distance_to(to) * 0.3, 1.0, 3.2)
+				var way := (to - from + Vector3.UP * rise).normalized()
+				n.basis = (Basis(Quaternion(Vector3.RIGHT, way)) * Basis(Vector3.RIGHT, u * 2.2)).scaled(Vector3.ONE * size * lerpf(0.55, 1.0, minf(u * 3.0, 1.0)))
 			if it.has("crumbs"):
 				_shed(it, u, t - hit, left)
 				n.visible = n.visible and u < 1.0   # 닿으면 부서진다
@@ -254,6 +260,10 @@ func _place(it: Dictionary) -> void:
 			if it.has("flat") and u >= 1.0:   # 닿은 기름은 바닥에 퍼져 남는다
 				var k := minf((t - hit) / 0.18, 1.0)
 				n.basis = Basis(Vector3.UP, float(it["yaw"])).scaled(Vector3(lerpf(size, float(it["flat"]), k), lerpf(size, 0.07, k), lerpf(size, float(it["flat"]), k)))
+				if it.get("slung", false):
+					(n.get_child(0) as MeshInstance3D).mesh = _puddle_mesh()
+					var wide := lerpf(size, float(it["flat"]), sqrt(k))
+					n.basis = Basis(Vector3.UP, float(it["yaw"])).scaled(Vector3(wide, lerpf(0.5, 0.12, k), wide))
 				n.position.y = 0.05
 			elif left < 0.3:
 				n.position.y = to.y - (0.3 - left) * 2.4 * size
@@ -819,25 +829,74 @@ static func _vial_mesh() -> ArrayMesh:
 ## 튄 기름 한 줌: 길게 늘어난 덩이와 떨어져 나온 방울 넷.
 static func _oil_mesh() -> ArrayMesh:
 	if _oil == null:
-		_oil = ArrayMesh.new()
 		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(0.055, 0.034, 0.016)
-		m.roughness = 0.12
-		m.metallic_specular = 0.7
+		m.albedo_color = Color(0.040, 0.026, 0.014)
+		m.roughness = 0.26
+		m.metallic_specular = 0.6
 		m.emission_enabled = true   # 어두운 홀에서도 호박빛이 비친다
-		m.emission = Color(0.10, 0.045, 0.012)
-		var ball := SphereMesh.new()
-		ball.radius = 0.5
-		ball.height = 1.0
-		ball.radial_segments = 14
-		ball.rings = 8
+		m.emission = Color(0.055, 0.026, 0.008)
+		m.normal_enabled = true
+		m.normal_texture = load("res://assets/textures/cliff_rock_nor.jpg")
+		m.normal_scale = 0.45
+		m.uv1_triplanar = true
+		m.uv1_scale = Vector3.ONE * 1.6
+		# 끼얹은 기름: 앞은 뭉쳐 넘실대고 뒤로 갈래지어 늘어진다. 매끈한 공 다섯이던 때는 초콜릿 알이었다(g1.3.973)
 		var st := SurfaceTool.new()
-		for b: Array in [[Vector3.ZERO, Vector3(0.52, 0.34, 0.40)], [Vector3(0.30, 0.05, 0.04), Vector3(0.34, 0.22, 0.24)], [Vector3(0.56, 0.12, -0.05), Vector3(0.17, 0.12, 0.13)],
-				[Vector3(-0.34, 0.10, 0.18), Vector3(0.20, 0.13, 0.15)], [Vector3(-0.12, -0.06, -0.34), Vector3(0.14, 0.11, 0.16)]]:
-			st.append_from(ball, 0, Transform3D(Basis.from_scale(b[1] as Vector3), b[0] as Vector3))
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for tail: Array in [[0.0, 0.0, 0.30, 1.55, 0.0], [0.10, 0.16, 0.13, 1.25, 1.7], [-0.08, -0.20, 0.11, 1.45, 3.1], [0.20, -0.06, 0.08, 1.00, 4.6]]:
+			var rows := 22
+			var cols := 12
+			var at := func(row: int, col: int) -> Vector3:
+				var f := float(row) / rows
+				var ph := TAU * float(col % cols) / cols
+				var fat := float(tail[2]) * sqrt(maxf(sin(PI * pow(f, 0.55)), 0.0)) * (1.0 - 0.45 * f)
+				fat *= 1.0 + 0.30 * sin(f * 17.0 + float(tail[4])) * f + 0.20 * sin(ph * 2.0 + f * 9.0 + float(tail[4])) + 0.10 * sin(ph * 3.0 - f * 14.0)
+				var mid := Vector3(0.55 - float(tail[3]) * f, float(tail[0]) * (0.4 + 1.4 * f) + 0.10 * sin(f * 6.0 + float(tail[4])) - 0.12 * f * f, float(tail[1]) * (0.5 + 1.5 * f) + 0.09 * sin(f * 5.0 + 2.0 * float(tail[4])))
+				return mid + Vector3(0.0, cos(ph), sin(ph)) * fat
+			for row in rows:
+				for col in cols:
+					var q: Array[Vector3] = [at.call(row, col), at.call(row, col + 1), at.call(row + 1, col + 1), at.call(row + 1, col)]
+					for k: int in [0, 1, 2, 0, 2, 3]:
+						st.add_vertex(q[k])
+		st.index()
+		st.generate_normals()
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		st.set_material(m)
-		st.commit(_oil)
+		_oil = st.commit()
 	return _oil
+
+
+## 바닥에 퍼진 기름(지름 1): 가장자리가 들쭉날쭉하고 가운데가 옅게 부푼다.
+static func _puddle_mesh() -> ArrayMesh:
+	if _puddle == null:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		const RINGS := 6
+		const COLS := 48
+		var at := func(ring: int, col: int) -> Vector3:
+			var ph := TAU * float(col % COLS) / COLS
+			var f := float(ring) / RINGS
+			var edge := 0.42 + 0.05 * sin(ph * 3.0 + 0.8) + 0.035 * sin(ph * 5.0 + 2.1) + 0.010 * sin(ph * 11.0)
+			var swell := (1.0 - f * f) * (0.7 + 0.3 * sin(ph * 2.0 + f * 7.0) * f)
+			return Vector3(cos(ph) * edge * f, swell, sin(ph) * edge * f)
+		for ring in RINGS:
+			for col in COLS:
+				var q: Array[Vector3] = [at.call(ring, col), at.call(ring, col + 1), at.call(ring + 1, col + 1), at.call(ring + 1, col)]
+				for k: int in ([0, 3, 2] if ring == 0 else [0, 2, 1, 0, 3, 2]):
+					st.add_vertex(q[k])
+		st.index()
+		st.generate_normals()
+		var m := _oil_mesh().surface_get_material(0).duplicate() as StandardMaterial3D
+		m.albedo_color = Color(0.070, 0.044, 0.022)
+		m.roughness = 0.24
+		m.normal_scale = 0.5
+		m.uv1_scale = Vector3.ONE * 0.42
+		m.uv1_world_triplanar = true
+		m.emission = Color(0.030, 0.015, 0.006)
+		m.cull_mode = BaseMaterial3D.CULL_BACK
+		st.set_material(m)
+		_puddle = st.commit()
+	return _puddle
 
 
 ## 깃털 한 장: 깃대에서 양쪽이 조금 접히고 bow만큼 휜다. 밑동이 원점, 끝이 +Y.
@@ -907,28 +966,45 @@ static func _net_mesh() -> ArrayMesh:
 		return _net
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var at := func(ring: int, i: int) -> Vector3:
-		var r := 1.5 * float(ring) / 4.0
-		return Vector3.RIGHT.rotated(Vector3.UP, TAU * (float(i) + 0.5 * float(ring % 2)) / 12.0) * r + Vector3.UP * (0.55 - 0.42 * r * r)
+	# 마름모 눈의 그물: 던져진 천처럼 주름지고 눈마다 조금씩 늘어났으며, 가장자리에 돌추가 달렸다. 굵은 살 열둘이 모이던 때는 우산살이었다(g1.3.973)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	const GAP := 0.21
+	const HALF := 10
+	var spots := {}
+	for u in range(-HALF, HALF + 1):
+		for v in range(-HALF, HALF + 1):
+			var flat := Vector2(u + v, u - v) * GAP * 0.7071 + Vector2(rng.randf_range(-1, 1), rng.randf_range(-1, 1)) * 0.035
+			var r := flat.length()
+			if r > 1.56:
+				continue
+			var fold := sin(flat.angle() * 5.0 + 0.6) * 0.16 + sin(flat.angle() * 3.0 + 2.0) * 0.10
+			flat *= 1.0 - 0.10 * absf(sin(flat.angle() * 2.5 + 0.3)) * r
+			spots[Vector2i(u, v)] = Vector3(flat.x, 0.55 - 0.40 * r * r + fold * r, flat.y)
 	var cord := func(a: Vector3, b: Vector3, w: float) -> void:
 		var side := (b - a).cross(Vector3.UP).normalized() * w
 		for q: Array in [[side, Vector3.UP], [Vector3.UP * w, side.normalized()]]:
 			var o: Vector3 = q[0]
 			for v: Vector3 in [a - o, a + o, b + o, a - o, b + o, b - o]:
 				st.set_normal(q[1])
+				st.set_color(Color(1.0 if v == a + o or v == b + o else 0.12, 0.0, 0.0))   # 줄의 등과 골
 				st.add_vertex(v)
-	for ring in range(1, 5):
-		for i in 12:
-			cord.call(at.call(ring - 1, i), at.call(ring, i), 0.013)   # 비스듬히 엇갈려 마름모 눈이 된다
-			cord.call(at.call(ring - 1, i + ring % 2), at.call(ring, i + (ring + 1) % 2 - 1 + ring % 2), 0.013)
-	for i in 12:
-		cord.call(at.call(4, i), at.call(4, i + 1), 0.022)
-		var p: Vector3 = at.call(4, i)
-		cord.call(p + Vector3.UP * 0.05, p - Vector3.UP * 0.07, 0.045)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.5, 0.46, 0.38)
-	mat.roughness = 0.9
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for key: Vector2i in spots:
+		var p: Vector3 = spots[key]
+		var near := 0
+		for step: Vector2i in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]:
+			if not spots.has(key + step):
+				continue
+			near += 1
+			if step.x + step.y > 0 and rng.randf() > 0.04:   # 몇 눈은 끊어졌다
+				cord.call(p, spots[key + step], 0.016)
+		cord.call(p - Vector3(0.022, 0, 0.010), p + Vector3(0.022, 0, 0.010), 0.022)      # 매듭
+		if near < 4:
+			cord.call(p, p - Vector3(0.0, 0.10, 0.0), 0.012)
+			cord.call(p - Vector3(0.0, 0.10, 0.0), p - Vector3(rng.randf_range(-0.01, 0.01), 0.19, 0.0), 0.036)   # 돌추
+	var mat := ShaderMaterial.new()   # 고른 갈색 띠가 아니라 닳고 때 탄 삼줄(g1.3.973)
+	mat.shader = preload("res://src/view/shaders/cord.gdshader")
+	mat.set_shader_parameter(&"tint", Color(0.62, 0.55, 0.43))
 	st.set_material(mat)
 	_net = st.commit()
 	return _net

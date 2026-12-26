@@ -1,4 +1,5 @@
 shader_type spatial;
+render_mode cull_disabled;   // 그물의 줄은 얇은 띠라 뒷면도 그린다
 // 꼰 줄: COLOR.r = 가닥 사이 골(0)과 등(1). 심지는 군데군데만 속불이 산다(통째로 빛나면 구운 관처럼 보였다, g1.3.873).
 uniform vec3 tint : source_color = vec3(0.42, 0.35, 0.25);
 uniform vec3 deep : source_color = vec3(0.10, 0.08, 0.06);
