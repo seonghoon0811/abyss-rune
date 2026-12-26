@@ -400,6 +400,41 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_di
 		rough = 0.96;
 		glow = smoothstep(0.42, 0.0, ridge) * worn * (0.10 + 0.40 * surge);
 		heart = 0.0;
+	} else if (mode == 38) {
+		// 새로 언 바닥: 군데군데 언 씨에서 서리 바늘이 부챗살로 자라 서로를 덮는다. 각진 판을 맞춰 깔던 때는 색유리 모자이크였다(g1.3.971)
+		float rime = 0.0;
+		float body = 0.0;
+		vec2 lean = vec2(0.0);
+		vec2 q = w / 1.05 + (textureLod(flow_tex, w * 0.09 + seed, 4.0).gb - 0.5) * 1.6;
+		for (int jy = -1; jy <= 1; jy++) {
+			for (int jx = -1; jx <= 1; jx++) {
+				vec2 id = floor(q) + vec2(float(jx), float(jy));
+				float ha = fract(sin(dot(id, vec2(12.99, 78.23)) + seed) * 43.7);
+				float hb = fract(ha * 57.3 + 0.17);
+				vec2 v = q - id - vec2(0.15) - 0.7 * vec2(ha, hb);
+				float far = length(v);
+				float size = 0.35 + 0.75 * fract(hb * 31.7);
+				float an = atan(v.y, v.x);
+				float fan = smoothstep(-0.55, 0.35, cos(an - ha * 6.283));                       // 한쪽으로만 핀다
+				float needle = textureLod(flow_tex, vec2(an * 0.55 + hb * 5.0, far * 0.05 + ha), 2.0).b;
+				float barb = textureLod(flow_tex, vec2(an * 1.7 + ha * 3.0, far * 0.55 - abs(fract(an * 2.2) - 0.5) * 0.10), 1.6).g;
+				float reach_k = size * fan * (0.45 + 1.0 * needle);
+				float on = smoothstep(reach_k, reach_k * 0.35, far) * (0.30 + 0.95 * smoothstep(0.40, 0.66, needle * 0.62 + barb * 0.38));
+				if (on > rime) {
+					rime = on;
+					lean = vec2(-v.y, v.x) / max(far, 0.05) * (needle - 0.5) * 1.6;
+				}
+				body = max(body, smoothstep(size * 1.25, 0.0, far) * fan);
+			}
+		}
+		rime = smoothstep(0.30, 1.20, rime) * grown;
+		float deep = textureLod(flow_tex, w * 0.16 + seed, 3.0).g;
+		slope = lean * grown + (fl.gb - 0.5) * 0.25;
+		dark = 0.50 + 0.22 * body + 0.26 * rime;
+		base = mix(soil * vec3(0.16, 0.20, 0.24) * (0.6 + deep), mix(soil, vec3(0.16, 0.18, 0.19), 0.65) * (0.8 + 0.7 * fl.b), clamp(rime * 0.92 + body * 0.10, 0.0, 1.0));
+		rough = mix(0.16, 0.82, rime);
+		glow = lead * 0.25 + rime * surge * 0.10;
+		heart = 0.0;
 	} else {
 		// 발맞춘 발자국: 보이지 않는 한 줄 병사가 발을 구르며 지나간다. 구둣발 자국이 줄 맞춰 박힌다
 		// 모두 똑같은 자국이 모눈처럼 박히면 신발 그림표였다(g1.3.937) → 줄은 맞추되 걸음마다 어긋나고, 덜 찍힌 자국과 빈 걸음이 섞인다

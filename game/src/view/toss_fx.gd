@@ -952,9 +952,7 @@ func _meshes(what: String) -> Array[Mesh]:
 		if not _gk.has(what):
 			var slab := (load("res://assets/env/bg_name.glb") as PackedScene).instantiate()
 			var cut: Array[Mesh] = [(slab.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh.duplicate() as Mesh]
-			var stone := CharacterModel.fixture_mat().duplicate() as StandardMaterial3D
-			stone.emission_enabled = true   # 등불보다 높이 떠 있는 동안 새까맣게 보이지 않게
-			stone.emission = Color(0.085, 0.10, 0.08)
+			var stone := RelicLook.painted(Color(0.92, 1.0, 0.90), 1.5)   # 등불보다 높이 떠 있는 동안 새까맣게 보이지 않게
 			for k in cut[0].get_surface_count():
 				var tag := cut[0].surface_get_material(k).resource_name
 				cut[0].surface_set_material(k, CharacterModel.groove_mat(tag) if tag.begins_with("foe_glow") else stone)

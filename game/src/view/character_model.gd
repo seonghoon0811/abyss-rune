@@ -584,7 +584,7 @@ const HIDE_NOR := {"coat": "res://assets/characters/textures/camp_coat_nor.jpg",
 	"rock": "res://assets/textures/cliff_rock_nor.jpg"}
 static var _hide_mats: Dictionary = {}
 static var _guts: Dictionary = {}   ## 재질 이름 → ShaderMaterial
-static var _fixture: StandardMaterial3D
+static var _fixture: ShaderMaterial
 
 
 static func rag_mat(nm: String, worn: StandardMaterial3D) -> ShaderMaterial:
@@ -755,18 +755,9 @@ static func pent_light(hot := GULP, deep := Color(0.80, 0.36, 0.08)) -> ShaderMa
 
 
 ## 싸움 자리에 서 있는 큰 쇠 물건(도관·성소의 등): 구운 색 그대로. 몸의 쇠(hide_mat)는 발치의 진흙과 녹이 묻어, 바닥에 선 것이 새까맣게 보인다.
-static func fixture_mat() -> StandardMaterial3D:
+static func fixture_mat() -> ShaderMaterial:
 	if _fixture == null:
-		_fixture = StandardMaterial3D.new()
-		_fixture.vertex_color_use_as_albedo = true
-		_fixture.albedo_color = Color(1.35, 1.35, 1.35)
-		_fixture.metallic = 0.25
-		_fixture.roughness = 0.48
-		_fixture.normal_enabled = true
-		_fixture.normal_texture = load("res://assets/textures/cliff_rock_nor.jpg")
-		_fixture.normal_scale = 0.35
-		_fixture.uv1_triplanar = true
-		_fixture.uv1_scale = Vector3.ONE * 0.9
+		_fixture = RelicLook.painted()
 	return _fixture
 
 

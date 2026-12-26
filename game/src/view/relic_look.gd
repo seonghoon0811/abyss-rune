@@ -123,6 +123,22 @@ static func _amber_glass() -> ShaderMaterial:
 	return _mats["amber_glass"]
 
 
+## 색이 정점에 칠해진 물건(보스 방에 서는 것들). 쇠·놋쇠·돌은 칠해진 색에서 가른다(g1.3.971).
+static func painted(tone := Color.WHITE, fill := 0.55) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = SHADER
+	m.set_shader_parameter(&"albedo_tex", load("%sstone_floor_diff.jpg" % EnvKit.TEX))
+	m.set_shader_parameter(&"normal_tex", load("%sstone_floor_nor.jpg" % EnvKit.TEX))
+	m.set_shader_parameter(&"noise_tex", NOISE)
+	m.set_shader_parameter(&"base", EnvKit.albedo_tint("stone_floor", Color.WHITE, 255.0) * tone)
+	m.set_shader_parameter(&"stain", Color(0.74, 0.64, 0.54))
+	m.set_shader_parameter(&"stain_amount", 0.40)
+	m.set_shader_parameter(&"uv_scale", 1.3)
+	m.set_shader_parameter(&"fill", fill)
+	m.set_shader_parameter(&"painted", 1.0)
+	return m
+
+
 static func material(mat_name: String) -> ShaderMaterial:
 	if _mats.has(mat_name):
 		return _mats[mat_name]

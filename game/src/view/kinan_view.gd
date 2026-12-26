@@ -159,10 +159,13 @@ static func _stake(tall: float) -> Node3D:
 	return root
 
 
-static func _metal(c: Color) -> StandardMaterial3D:
-	var m := CharacterModel.fixture_mat().duplicate() as StandardMaterial3D
-	m.vertex_color_use_as_albedo = false
-	m.albedo_color = c * 1.35
+static func _metal(c: Color) -> ShaderMaterial:
+	var m := RelicLook.painted()
+	m.set_shader_parameter(&"painted", 0.0)
+	m.set_shader_parameter(&"base", EnvKit.albedo_tint("stone_floor", c.linear_to_srgb(), 255.0 * c.linear_to_srgb().get_luminance()))
+	m.set_shader_parameter(&"stain", Color(0.12, 0.08, 0.05))
+	m.set_shader_parameter(&"metal", 0.45)
+	m.set_shader_parameter(&"rough", 0.46)
 	return m
 
 

@@ -25,7 +25,7 @@ const N_MOTE := 160
 const LIFT := 0.05
 
 enum Mode { EARTH, SWEEP, GOUGE, SOUL, VOID, CHAR, SHADOW, RUNE, CRYSTAL, WET, COMB, WAX, INK, MILL, ASH, SLAB, NET, CHAIN, PLATE, OIL, SHARD, PLUME, SHADE, PLANK,
-	DOOR, GATE, COG, WEB, DIAL, GUSH, TOMB, ROOT, TILE, SHUTTER, ROPE, ORE, BOOT, CALL }
+	DOOR, GATE, COG, WEB, DIAL, GUSH, TOMB, ROOT, TILE, SHUTTER, ROPE, ORE, BOOT, CALL, RIME }
 
 ## 재질: [무늬, 틈 속 빛, 밝은 심, 어두운 바탕, 돋는 조각, 떠오르는 티끌 수/m²]
 ## 색은 적의 것만: 주인공 잿불 주황(#e8843a)·룬 금(#f2c66d)과 떨어뜨린다 — 땅도 룬도 핏빛 붉은 열(룬은 863까지 금빛이라 주인공의 룬 고리와 헷갈렸다).
@@ -43,7 +43,7 @@ const MATTER := {
 	"crystal": [Mode.CRYSTAL, Color(0.38, 0.70, 0.90), Color(0.90, 0.97, 1.0), Color(0.16, 0.22, 0.27), "crystal", 0.0],
 	"ice": [Mode.EARTH, Color(1.0, 0.27, 0.15), Color(1.0, 0.86, 0.76), Color(0.34, 0.46, 0.53), "crystal", 0.0],       # 얼음 바닥(g1.3.676): 얼음이 갈라지고 틈으로만 붉은빛
 	"ice_wipe": [Mode.SWEEP, Color(1.0, 0.27, 0.15), Color(1.0, 0.86, 0.76), Color(0.32, 0.43, 0.50), "crystal", 0.0],
-	"frost": [Mode.CRYSTAL, Color(1.0, 0.30, 0.18), Color(0.86, 0.95, 1.0), Color(0.30, 0.42, 0.50), "crystal", 0.0],   # 밟으면 걸음이 무거운 새 얼음
+	"frost": [Mode.RIME, Color(1.0, 0.30, 0.18), Color(0.86, 0.95, 1.0), Color(0.30, 0.42, 0.50), "crystal", 0.0],   # 밟으면 걸음이 무거운 새 얼음
 	# 그 적이 지닌 것으로 된 땅(g1.3.786, named.foes.*.ground): 여왕벌이 찍은 자리가 갈라진 용암으로 보이던 것을 벌집으로
 	"comb": [Mode.COMB, Color(1.0, 0.27, 0.12), Color(1.0, 0.84, 0.60), Color(0.20, 0.12, 0.05), "wax", 0.0],
 	"wax": [Mode.WAX, Color(1.0, 0.30, 0.14), Color(1.0, 0.86, 0.66), Color(0.40, 0.34, 0.26), "wax", 0.0],
