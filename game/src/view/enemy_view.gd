@@ -79,8 +79,7 @@ const BARK_MAP := 0.33       ## 오른쪽 위 작은 지도가 차지하는 너�
 const BARK_MAP_LOW := 0.4     ## 그 아래 끝
 const BARK_TOP := 0.23       ## 화면 위 이만큼은 보스 체력 막대와 단계 이름 띠 자리: 대사가 넘어가면 그 아래로 내린다
 var _fx: CombatFx
-var _aura: MeshInstance3D     ## 정예·네임드·보스 발밑 오라(g1.3.25)
-var _aura_off := false
+var _aura: MeshInstance3D     ## 정예 발밑의 룬 기운(g1.3.25)
 var _body := "ghoul"          ## 몸 모델(g1.3.61)
 var _human := false           ## 사람 걸음·서기 동작(약탈자·노예상)
 ## 순찰하는 몸(징발군, g1.3.434): cfg drill = 순찰할 때 걸음 무리. 모두 한 박자(DRILL_BEAT)로 딛는다
@@ -300,7 +299,7 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx, outdoors := false) -> void:
 		if not own.is_empty():
 			_stride *= 0.88   # 폭이 준 만큼 보폭도 줄어든다
 	# 등급 표식(g1.3.25, 아트 규칙 3-4-1 「보면 안다」): 정예 = 잿불빛 결정 왕관 + 몸 주위 오라,
-	# 네임드·보스 = 뒤틀린 룬(자주) 왕관 + 금빛 룬 눈금 고리. 실루엣 크기 → 빛 개수·색 → 표식 순서로 읽힘
+	# 네임드·보스 = 뒤틀린 룬(자주) 왕관 + 룬 연기. 실루엣 크기 → 빛 개수·색 → 표식 순서로 읽힘
 	var crown := not bool(cfg.get("no_crown", false))
 	if e.rank == "elite":
 		if crown:
@@ -309,12 +308,7 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx, outdoors := false) -> void:
 	elif e.rank == "named" or e.rank == "boss":
 		if crown and (e.tier == "" or e.tier == "mid"):   # 왕관 결정은 중간 보스부터 — 멀리서 등급이 읽히게
 			model.add_rune_crown(true)
-		# g1.3.60(아트 규칙 0-4·3-4-1): 빛 룬(안쪽 금빛) + 뒤틀린 룬(자주) 두 색, 보스는 땅으로 번지는 룬 금까지
-		_add_aura(Color(0.95, 0.68, 0.3), {"minor": 2.2, "named": 2.9, "mid": 3.5}.get(e.tier, 2.9) if e.rank == "named" else 3.6, 0.5)
-		var am := _aura.material_override as ShaderMaterial
-		_aura_off = e.grand() or beastly or bool(cfg.get("beast", false))   # 바닥 고리가 큰 몸을 떠 있어 보이게 했다(g1.3.241). 짐승 발밑의 자줏빛 고리는 낮은 화질에서 붉은 공격 자리로 보였다(g1.3.858)
-		am.set_shader_parameter(&"twist", 1.0)
-		am.set_shader_parameter(&"veins", 1.0 if e.rank == "boss" or e.tier == "mid" else 0.0)
+		# 발밑의 자줏빛 빛 고리는 뗐다(g1.3.864): 큰 몸을 떠 있어 보이게 하고 붉은 공격 자리와 헷갈렸다. 등급은 이름·왕관 결정·윗빛·룬 연기로 읽힌다
 		if e.tier != "minor" and not (beastly and e.rank == "named"):   # 땅 위 짐승에게는 룬이 없다
 			_add_twist_fx(e.rank == "boss" or e.tier == "mid")
 	_death_anim = _own_clip("fall", "death_a" if e.id % 2 == 0 else "death_b")
@@ -385,7 +379,7 @@ func render(alpha: float, delta: float, dist: float, cam_basis: Basis) -> void:
 		model.hitstop(0.1)
 		model.anim.speed_scale = 0.0
 	if _aura != null:
-		_aura.visible = e.state != Enemy.State.DEAD and not _aura_off
+		_aura.visible = e.state != Enemy.State.DEAD
 	if _wisps != null:
 		var alive := e.state != Enemy.State.DEAD
 		_wisps.emitting = alive
