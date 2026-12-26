@@ -1005,6 +1005,7 @@ func _build_bar() -> void:
 		_name.outline_modulate = Color(0.04, 0.03, 0.03, 0.85)
 		_name.modulate = Color(1.0, 0.8, 0.42) if enemy.rank != "elite" else Color(0.86, 0.66, 0.4)
 		_name.render_priority = 7
+		_name.add_to_group(&"name_plate")   # 피해 숫자가 비켜 앉는다(CombatFx._num_spot)
 		add_child(_name)
 
 

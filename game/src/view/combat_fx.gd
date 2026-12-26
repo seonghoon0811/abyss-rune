@@ -290,6 +290,11 @@ func ash_burst(at: Vector3, height: float, scale_k: float) -> void:
 const NUM_MERGE := 0.25      ## 마지막 타격에서 이만큼 안에 또 맞으면 더함(초)
 const NUM_MERGE_MAX := 0.7   ## 처음 뜬 뒤 이만큼 지나면 새 숫자로(계속 도는 기술이 숫자 하나에 끝없이 쌓이지 않게)
 const NUM_RISE := 0.6        ## 떠오르는 높이(m)
+const PLATE_BAR := 0.3       ## 이름 아래 생명 막대까지(m)
+## 숫자가 앉을 칸을 찾는 차례(옆으로 몇 칸, 위로 몇 줄)
+const NUM_CELLS: Array[Vector2] = [Vector2(1, 0), Vector2(1, -1), Vector2(1, -2), Vector2(2.1, 0), Vector2(2.1, -1), Vector2(1, 1), Vector2(2.1, 1),
+	Vector2(3.2, 0), Vector2(3.2, -1), Vector2(3.2, 1), Vector2(2.1, -2), Vector2(3.2, -2), Vector2(1, 2), Vector2(2.1, 2), Vector2(3.2, 2),
+	Vector2(1, 3), Vector2(2.1, 3), Vector2(3.2, 3), Vector2(1, 4), Vector2(2.1, 4), Vector2(3.2, 4), Vector2(1, 5), Vector2(2.1, 5), Vector2(3.2, 5)]
 const SCREEN_X := Vector3(0.7071, 0.0, -0.7071)   ## 화면 오른쪽(카메라 yaw 45°)
 const SCREEN_Y := Vector3(-0.5, 0.7071, -0.5)     ## 화면 위(내려다보는 각 45°)
 var _num_side := 1.0
@@ -350,7 +355,22 @@ static func _on_screen(p: Vector3) -> Vector2:
 	return Vector2(p.dot(SCREEN_X), p.dot(SCREEN_Y))
 
 
-## 다른 숫자들과 겹치지 않는 자리. 옆으로 먼저(왼쪽·오른쪽 번갈아), 다음 위아래 줄. 빈 데가 없으면 가장 덜 겹치는 곳.
+## 강한 적의 머리 위 이름과 생명 막대(EnemyView가 &"name_plate"에 넣는다)가 화면에서 차지하는 자리.
+func _plates() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for n in get_tree().get_nodes_in_group(&"name_plate"):
+		var l := n as Label3D
+		if not l.is_visible_in_tree():
+			continue
+		var s := l.font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.font_size) * l.pixel_size
+		var r := Rect2(_on_screen(l.global_position) - s * 0.5, s)
+		r.position.y -= PLATE_BAR * CameraRig.text_k   # 이름 밑 막대까지
+		r.size.y += PLATE_BAR * CameraRig.text_k
+		out.append(r)
+	return out
+
+
+## 다른 숫자나 적의 이름과 겹치지 않는 자리. 바로 옆(왼쪽·오른쪽 번갈아)과 그 아래위 줄부터, 다음 더 바깥. 빈 데가 없으면 가장 덜 겹치는 곳.
 func _num_spot(i: int, at: Vector3) -> Vector3:
 	_num_side = -_num_side
 	var size := _num_size(i)
@@ -361,15 +381,20 @@ func _num_spot(i: int, at: Vector3) -> Vector3:
 		var s := _num_size(j)
 		# 새 숫자가 뒤따라 떠오르는 동안 앞 숫자는 상대적으로 지금 자리에서 처음 자리까지 내려온다 → 그 사이를 통째로 비운다
 		others.append(Rect2(_on_screen(_num_at[j]) - s * 0.5, s).merge(Rect2(_on_screen(_nums[j].position) - s * 0.5, s)))
+	var plates := _plates()
 	var best := at
 	var least := INF
-	for row: float in [0.0, 1.0, -1.0, 2.0, -2.0, 3.0, 4.0, 5.0]:
-		for col: float in [1.0, -1.0, 2.1, -2.1, 3.2, -3.2]:
+	for cell: Vector2 in NUM_CELLS:
+		for col: float in [cell.x, -cell.x]:
+			var row := cell.y
 			var spot := at + SCREEN_X * col * _num_side * (0.25 + size.x * 0.5) + SCREEN_Y * row * size.y * 1.05
 			var mine := Rect2(_on_screen(spot) - size * 0.5, size)
 			var over := 0.0
 			for o in others:
 				over += mine.intersection(o).get_area()
+			var rising := mine.merge(Rect2(mine.position + Vector2(0, NUM_RISE), size))   # 이름은 서 있고 숫자가 떠오른다
+			for o in plates:
+				over += rising.intersection(o).get_area()
 			if over <= 0.0:
 				return spot
 			if over < least:

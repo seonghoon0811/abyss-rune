@@ -51,3 +51,29 @@ func test_quick_hits_add_up() -> void:
 	var texts: Array = range(CombatFx.POOL_NUM).filter(func(i: int) -> bool: return fx._num_t[i] >= 0.0).map(func(i: int) -> String: return fx._nums[i].text)
 	check("40" in texts and "50" in texts and "300" in texts, "다른 적과 늦은 타격은 따로(%s)" % [texts])
 	fx.free()
+
+
+## 이름 있는 적을 때린 숫자는 떠오르는 동안에도 머리 위 이름을 덮지 않는다.
+func test_numbers_leave_names_readable() -> void:
+	var fx := _fx()
+	var plate := Label3D.new()
+	plate.font = UiKit.serif()
+	plate.font_size = 40
+	plate.pixel_size = 0.006 * CameraRig.text_k
+	plate.text = "문서 지키는 파수장"
+	plate.add_to_group(&"name_plate")
+	fx.add_child(plate)
+	plate.position = Vector3(0, 1.9 + 0.68 * CameraRig.text_k, 0)
+	var worst := 0.0
+	for k in 60:
+		if k % 10 == 0:
+			fx.number(Vector3(0, 1.15, 0), [55.0, 149.0, 1797.0][(k / 10) % 3], k % 20 == 0, false, false, k)
+		fx._process(1.0 / 30.0)
+		for i in CombatFx.POOL_NUM:
+			if fx._num_t[i] >= 0.0:
+				var s := fx._num_size(i)
+				var r := Rect2(CombatFx._on_screen(fx._nums[i].position) - s * 0.5, s).grow(-0.01)
+				for p in fx._plates():
+					worst = maxf(worst, r.intersection(p).get_area())
+	check(worst <= 0.0, "숫자가 이름을 덮지 않는다(가장 많이 겹친 넓이 %.3f)" % worst)
+	fx.free()
