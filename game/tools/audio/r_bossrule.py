@@ -417,6 +417,9 @@ def _fx_at(rng, fx: str, who: str, mat: str) -> list:
     if fx == "tendril":
         wet = mix((kit.impact(rng, "flesh", 0.7), 0, 0.6), (lp(fs("earth", rng, 0.5, -3), 3000), 0.02, 0.6))
         return [(wet, 0.0, 0.7), (lp(fs("sand", rng, 0.6, -4), 2500) * 0.4, -0.35, 1.0)]
+    if fx == "flare":
+        # 불길이 이어져 탐(oysmkn 913~): 확 붙는 불 + 불씨
+        return [(kit.fire_whoosh(rng, 0.6, 0.06) * 0.7, -0.05, 1.0), (kit.ember_burst(rng, 0.5) * 0.5, 0.02, 1.0)]
     if fx == "vent":
         # 뜨거운 김(거상 cl_vent g1.3.898~): 판이 철컥 열림 → 김이 세게 뿜어 나와 잦아듦
         d = 0.9

@@ -132,7 +132,7 @@ R = {
     "bar_two": ("드랄 두 손 빗장 몰아치기: 빗장 셋 휘두름 → 돌진 → 내려찍기", [(.2, VS + "attack", .4, -3)], DRAL_BAR),
     "bar_hop": ("드랄 빗장 짚고 뛰기: 빗장을 짚고 뛰어 찍음 → 빗장이 울림", [(.3, VS + "attack", .5, -3), (.7, METAL, .5, -9)], DRAL_BAR),
     "bar_whirl": ("드랄 「평생 지킨 쪽」: 빗장을 크게 돌려 쓸고 내려찍음", [(.3, VS + "spot", .6, -4), (.9, SWING, .6, -6)], DRAL_BAR),
-    "bw_spring": ("튀어 나간 태엽: 쇠줄이 핑 튀어 네 갈래로, 두 번", [(.3, METAL, .5, 5), (.6, METAL, .5, 6)], [(-.05, "loot/drop_metal", .9, 4), (0, SWING, .7, 5), (.03, METAL, .6, 3)]),
+    "bw_spring": ("튀어 나간 태엽: 쇠줄이 핑 튀어 네 갈래로, 두 번", [(.3, METAL, .5, 5), (.6, METAL, .5, 6)], {"chainsweep": [(-.3, "enemy/move_chain", .7, 3), (-.12, SWING, .9, 2), (0, METAL, .8, 0), (.03, "loot/drop_metal", .6, 1)], "*": [(-.05, "loot/drop_metal", .9, 4), (0, SWING, .7, 5), (.03, METAL, .6, 3)]}),   # 926: 2.0초 쇠줄 휩쓸기
     # g1.3.540: 징발군 수비장 베르한(bh_)과 추출장 시엔(sn_)
     "bh_drill": ("베르한 훈련장 세 번째 칼: 기합 → 칼 둘이 좌우로, 셋째는 길게 찌름", [(.3, LC + "attack", .5, -2), (.1, "enemy/move_armor", .5, -2)], {"swipe": [(-.22, SWING, .8, -2), (0, METAL, .7, -4)], "*": [(-.2, SWING, 1, 1), (0, METAL, .9, -5), (.02, GROUND, .5, -1)]}),
     "bh_step": ("베르한 한 걸음에 찌르기: 갑옷이 앞으로 쏠림 → 무거운 발 → 칼끝", [(.3, "enemy/move_armor", .6, -2), (.85, _STEP, .9, -1)], [(-.2, LC + "attack", .6, -2), (-.16, SWING, .9, 0), (0, METAL, .9, -5)]),
@@ -173,7 +173,7 @@ R = {
     "oslan_toll": ("오슬란 종소리 넷: 빗장으로 바닥을 울릴 때마다 머리 위 큰 종이 낮게 따라 떨림", [(.35, "enemy/raider/vo_attack", .5, -8)], [(-.2, SWING, .6, -8), (0, WOOD, .9, -10), (.01, GROUND, 1, -4), (.03, "world/bell_warn", .45, -14)]),
     "madin_rake": ("마딘 장작 긁어내기: 갈퀴 이가 흙을 낮게 긁음 → 치켜든 갈퀴가 앞을 찍어 끌어당김", [(.3, "enemy/raider/vo_attack", .6, -3)], [(-.24, SWING, .9, -5), (0, "hit/axe_wood", .7, -3), (.03, "hero/land_gravel", .9, -2)]),
     "madin_skin": ("마딘 물자루 던지기: 물 든 가죽이 출렁임 → 땅에 터져 물이 튐, 세 번", [(.28, RUB, .2, 5), (.5, SWING, .6, 1), (1.05, SWING, .6, 2), (1.6, SWING, .7, 0)], [(0, "boss/move_ladle_splash", 1, 0), (.03, FLESH, .4, -6)]),
-    "madin_log": ("마딘 타는 장작 굴리기: 갈퀴로 밀어냄 → 통나무가 다섯 번 튀며 구름", [(.45, "hero/land_gravel", .6, -4), (.85, SWING, .8, -5)], [(0, "hit/axe_wood", .9, -5), (.02, GROUND, .5, 1), (.04, "camp/ember_offer", .4, 0)]),
+    "madin_log": ("마딘 타는 장작 굴리기: 갈퀴로 밀어냄 → 통나무가 다섯 번 튀며 구름", [(.45, "hero/land_gravel", .6, -4), (.85, SWING, .8, -5)], {"flare": [(0, "mod/tree_fire", .9, -2), (.02, "camp/ember_offer", .6, 0)], "*": [(0, "hit/axe_wood", .9, -5), (.02, GROUND, .5, 1), (.04, "camp/ember_offer", .4, 0)]}),   # 926: 구른 자리에 불이 이어 탐(flare)
     "madin_ash": ("마딘 재 퍼붓기: 삽이 재를 뜸 → 재가 확 퍼짐 → 뛰어들며 내리찍음", [(.42, "hero/land_gravel", .9, 2), (1.55, "enemy/raider/vo_attack", .8, -4)], {"erupt": [(-.1, SWING, .7, -2), (0, "camp/ember_offer", .8, -5), (.03, "hero/land_gravel", .8, 3)], "*": [(-.22, SWING, .9, -5), (0, HEAVY, .8, -4), (.02, GROUND, .9, -3)]}),
     "madin_burst": ("마딘 물 쏟아붓기: 자루 둘을 한꺼번에 내리침 → 물이 쏟아지고 김이 오름 → 갈퀴로 두 번 휘저음", [(.45, "enemy/raider/vo_spot", .9, -4)], {"slam": [(-.2, SWING, .8, -7), (0, "boss/move_ladle_splash", 1.2, -5), (.02, GROUND, .8, -4), (.12, "camp/ember_offer", .8, -8)], "*": [(-.26, SWING, .9, -5), (0, "boss/move_ladle_splash", .8, -2), (.05, "hero/land_gravel", .6, -2)]}),
     "sg_charge": ("큰 사슴 뿔 눕히고 내달리기: 콧김 → 굽이 땅을 긁음 → 네 굽이 울리며 받음", [(.25, "boss/stag_snort", 1, 0), (.6, "hero/land_gravel", .6, -3), (1.1, "hero/land_gravel", .6, -4)], [(-.4, GROUND, .5, 3), (-.26, GROUND, .55, 2), (-.12, GROUND, .6, 3), (0, "hit/axe_wood", .7, -4), (.02, GROUND, .8, -2)]),

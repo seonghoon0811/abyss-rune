@@ -338,14 +338,26 @@ def _wick_knot(rng, i):
     return mix((kit.chain_rattle(rng, 0.4) * 0.3, 0, 1.0), (flame(rng, 1.0), 0.5, 1.0), (dsp.thump(0.8, 90, 30, 0.3), 0.55, 0.8))
 
 
-@nm("wick_burn", "유리에 타들어 가는 심지: 땅에 놓인 심지가 넷 차례로 지글지글 타 들어가 터짐")
+def _hits(mid: str) -> list:
+    """balance(또는 BAL_JSON) named·boss moves의 판정 [(t, fx)] — 같은 때는 하나로."""
+    import json, os
+    p = os.environ.get("BAL_JSON") or os.path.join(os.path.dirname(__file__), "..", "..", "data", "balance.json")
+    b = json.load(open(p, encoding="utf-8"))
+    m = b["named"]["moves"].get(mid) or b.get("boss", {}).get("moves", {}).get(mid, {})
+    return sorted({round(float(x["t"]), 2): str(x.get("fx", "")) for x in m.get("strikes", [])}.items())
+
+
+@nm("wick_burn", "유리에 타들어 가는 심지: 성냥 → 심지를 따라 불이 여섯 번 이어 붙음 → 끝에서 확 터짐(판정 박자)")
 def _wick_burn(rng, i):
     try:
         m = fs("match", rng, 0.6)
     except KeyError:
         m = np.zeros(sec(0.2), np.float32)
-    parts = [(m * 0.6, 0, 1.0), (dsp.crackle(2.4, rng, 25) * 0.4, 0.2, 1.0)]
-    parts += [(kit.ember_burst(rng, 0.6), 0.6 + k * 0.45, 0.9) for k in range(4)]
+    h = _hits("wick_burn")
+    parts = [(m * 0.6, max(0.0, h[0][0] - 0.45), 1.0), (dsp.crackle(h[-1][0] - h[0][0] + 0.4, rng, 25) * 0.4, h[0][0] - 0.1, 1.0)]
+    for t, fx in h[:-1]:
+        parts.append((kit.ember_burst(rng, 0.35), t, 0.6))
+    parts += [(kit.fire_whoosh(rng, 0.7, 0.05), h[-1][0] - 0.05, 0.9), (kit.ember_burst(rng, 0.8), h[-1][0], 1.0)]
     return mix(*parts)
 
 
@@ -406,11 +418,13 @@ def _ember_breath(rng, i):
     return mix((br * 0.6, 0, 1.0), (flame(rng, 0.6), 0.8, 1.0), (fire * 0.8, 0.85, 1.0))
 
 
-@nm("ember_steps", "타는 걸음: 무거운 발이 디딜 때마다 불씨가 튐")
+@nm("ember_steps", "타는 걸음: 몸을 던져 내달림 → 무거운 발이 디딜 때마다 불이 이어 붙음(판정 박자)")
 def _ember_steps(rng, i):
-    parts = [(kit.whoosh(0.6, rng, 150, 1200, 0.5, weight=2.5), 0, 0.8)]
-    for k in range(3):
-        parts += [(resample_pitch(pick("FEETHmn_ShoeDirtLand", rng), -7), 0.5 + k * 0.4, 1.0), (kit.ember_burst(rng, 0.5), 0.52 + k * 0.4, 0.8)]
+    h = _hits("ember_steps")
+    parts = [(kit.whoosh(0.6, rng, 150, 1200, 0.5, weight=2.5), max(0.0, h[0][0] - 0.45), 0.8)]
+    for t, fx in h:
+        if fx == "flare":
+            parts += [(resample_pitch(pick("FEETHmn_ShoeDirtLand", rng), -7), t - 0.02, 1.0), (kit.ember_burst(rng, 0.5), t, 0.8)]
     return mix(*parts)
 
 
@@ -422,10 +436,13 @@ def _ember_rain(rng, i):
     return mix(*parts)
 
 
-@nm("ember_core", "불씨 맥동: 몸속 불씨가 세 번 고동 → 불 고리로 터짐", vol=2)
+@nm("ember_core", "불씨 맥동: 몸속 불씨가 세 번 고동 → 불 고리로 터짐(판정 박자)", vol=2)
 def _ember_core(rng, i):
-    parts = [(dsp.thump(0.6, 50, 25, 0.3) * (0.6 + 0.2 * k), k * 0.5, 1.0) for k in range(3)]
-    parts += [(dsp.crackle(1.6, rng, 30) * 0.4, 0, 1.0), (flame(rng, 1.2), 1.5, 1.0), (thud(rng, 1.0) * 0.7, 1.5, 1.0)]
+    h = _hits("ember_core")
+    beats = [t for t, fx in h if fx != "flare"]
+    burst = [t for t, fx in h if fx == "flare"] or [h[-1][0]]
+    parts = [(dsp.thump(0.6, 50, 25, 0.3) * (0.6 + 0.2 * k), t, 1.0) for k, t in enumerate(beats)]
+    parts += [(dsp.crackle(burst[0] - beats[0] + 0.3, rng, 30) * 0.4, beats[0] - 0.2, 1.0), (flame(rng, 1.2), burst[0] - 0.1, 1.0), (thud(rng, 1.0) * 0.7, burst[0], 1.0)]
     return mix(*parts)
 
 
