@@ -81,7 +81,7 @@ void fragment() {
 		float go = 1.0 - UV.x;      // 판은 끝이 0이다. 물은 몸에서 바깥으로
 		float x = go * long;
 		float v = UV.y * 2.0 - 1.0;
-		float head = age * 2.6;
+		float head = 0.06 + age * 4.2;
 		float rag = grain(vec2(v * 0.22 + seed, x * 0.05 - TIME * 0.5));
 		float wet = smoothstep(0.0, 0.03, head - go + (rag - 0.5) * 0.10) * (1.0 - smoothstep(0.52, 0.84, abs(v) + (rag - 0.5) * 0.40)) * smoothstep(0.0, 0.05, go) * (1.0 - smoothstep(0.90, 1.0, go));
 		float a = smooth_grain(vec2(x * 0.060 - TIME * 0.95 + seed, v * 0.20));
@@ -91,7 +91,7 @@ void fragment() {
 		float vein = exp(-abs(drift - 0.45) * 17.0) + 0.7 * exp(-abs(drift - 0.80) * 22.0);
 		vein *= 0.25 + 0.75 * b;                                                       // 삼킨 빛이 결을 따라 풀린다
 		float foam = smoothstep(0.10, 0.0, abs(head - go)) * smoothstep(0.35, 0.75, b) + smoothstep(0.38, 0.72, abs(v)) * smoothstep(0.55, 0.85, a) * 0.6;
-		ALBEDO = vec3(0.030, 0.050, 0.055) + vec3(0.045, 0.060, 0.060) * b + tint.rgb * vein * 0.85 + vec3(0.30, 0.32, 0.30) * foam;
+		ALBEDO = vec3(0.012, 0.024, 0.027) + vec3(0.018, 0.030, 0.030) * b + tint.rgb * vein * 1.25 + vec3(0.30, 0.32, 0.30) * foam;
 		ALPHA = clamp(wet * (1.0 - smoothstep(0.55, 1.0, age + (1.0 - a) * 0.25)) * min(power * 3.0, 0.92), 0.0, 0.92);
 	} else {
 	float hot = body * torn;
