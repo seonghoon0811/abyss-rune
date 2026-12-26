@@ -248,7 +248,8 @@ def main() -> None:
             out = np.tanh(out * (0.16 / loud))   # 다른 보스 기술과 같은 크기
             end = int(np.nonzero(np.abs(out) > 0.001)[0][-1]) + 1
             out = out[:end]
-            f = min(int(0.08 * SR), len(out))
+            tail = out[-int(0.3 * SR):]
+            f = min(int((0.6 if float(np.abs(tail).mean()) > 0.03 else 0.08) * SR), len(out))   # 길이에서 잘리는 꼬리는 길게 줄임
             out[-f:] *= np.linspace(1, 0, f, dtype=np.float32)
             rel = "assets/audio/boss/move_%s/%d.ogg" % (mv, i)
             path = os.path.join(ROOT, rel)
