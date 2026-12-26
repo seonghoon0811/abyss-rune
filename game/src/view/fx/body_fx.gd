@@ -45,7 +45,7 @@ const FIERY := ["morc", "ember_eater", "gatebearer"]
 const LAMP := Color(1.0, 0.72, 0.40)   ## 등불이 비추는 빛(lamp_beam: 난간의 파수 이레)
 const COLD := Color(0.62, 0.82, 1.0)   ## 언 등이 비추는 빛(cold_beam: 서리 등)
 const POWER := ["rune_beam", "lamp_beam", "cold_beam", "rune_burst", "rune_ring", "rune_cross", "crystal", "shard", "prison", "shatter", "void", "void_burst",
-	"tendril", "gaze", "brood", "soul", "bell", "grave", "roar", "blast"]
+	"tendril", "gaze", "brood", "soul", "bell", "grave", "roar", "dusk", "blast"]
 const BLOW := ["slam", "crack", "ring", "erupt", "burrow", "chainlash", "cart", "ice"]
 const GROW := ["crystal", "shard", "burrow", "tendril", "void", "maw"]   ## 땅에서 돋는 것
 const TRAIL_CUTS := 5
@@ -227,7 +227,7 @@ func _aim(v: EnemyView, o: Dictionary, delay: float) -> void:
 		return
 	var what := str(o.get("fx", ""))
 	var lamp := what != "rune_beam"
-	var col: Color = LAMP if what == "lamp_beam" else (COLD if lamp else look(v.enemy)["col"])
+	var col: Color = (look(v.enemy)["col"] if LOOK.has(v.enemy.kind) else LAMP) if what == "lamp_beam" else (COLD if lamp else look(v.enemy)["col"])
 	var mi := MeshInstance3D.new()
 	mi.mesh = _quad
 	var m := ShaderMaterial.new()
@@ -333,7 +333,7 @@ func strike(v: EnemyView, o: Dictionary) -> float:
 		var from := core_at(v)
 		vfx.star(from, col, 2.6 * v.scale_k * 0.6, 0.18, 5.0)
 		vfx.light(from, col, 5.0, 9.0, 0.3)
-	if what == "roar":
+	if what in ["roar", "dusk"]:   # dusk = 켜진 등 곁만 남기고 어둠이 덮는다(소리가 아니다, g1.3.846)
 		if shape == "line":
 			for i in 6:
 				_later.append([_now + 0.05 * float(i), 0, _puff.bind(at + fwd * float(o["length"]) * (float(i) + 0.6) / 6.0, fwd)])

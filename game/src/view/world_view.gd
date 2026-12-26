@@ -1380,7 +1380,7 @@ func _on_boss_strike(e: Dictionary) -> void:
 				for i in 8:
 					impact.dust(at + fwd * float(o["length"]) * (float(i) + 0.5) / 8.0, 1, 0.3, 1.6, 1.2, 0.45, fwd)
 			_shake_req = maxf(_shake_req, 0.22 * near)
-		"roar":
+		"roar", "dusk":
 			_shake_req = maxf(_shake_req, 0.45 * near)
 		_:   # swipe
 			if impact != null:
