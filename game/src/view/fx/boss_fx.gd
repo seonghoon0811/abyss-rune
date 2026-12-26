@@ -672,14 +672,16 @@ func _gush(o: Dictionary, at: Vector3, fwd: Vector3, again: bool) -> void:
 	var sheets := PackedVector3Array()
 	if not again:
 		sheets = _spots(o, fwd, 6.0, 40, 110)
-	var drops := 8 if again else clampi(sheets.size() * 2, 80, 160)
+	var drops := 14 if again else clampi(sheets.size() * 3, 140, 260)
+	var mist := 0 if again else clampi(sheets.size() / 4, 10, 22)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
 	mm.mesh = _quad
-	mm.instance_count = sheets.size() + drops
+	mm.instance_count = sheets.size() + drops + mist
 	for i in mm.instance_count:
-		var drop := i >= sheets.size()
+		var fog := i >= sheets.size() + drops
+		var drop := i >= sheets.size() and not fog
 		var from := Vector3.ZERO
 		var v := Vector3.ZERO
 		var late := _rng.randf_range(0.0, 0.10)
@@ -701,10 +703,15 @@ func _gush(o: Dictionary, at: Vector3, fwd: Vector3, again: bool) -> void:
 			v = Vector3(0, _rng.randf_range(2.6, 5.4), 0) + skew + (fwd * 1.6 if shape == "line" else Vector3.ZERO)
 			late += 0.16 * float(i % maxi(sheets.size(), 1)) / float(maxi(sheets.size(), 1))
 		if drop:
-			v *= _rng.randf_range(0.8, 1.2)
-		var size := _rng.randf_range(0.045, 0.10) if drop else _rng.randf_range(0.50, 0.95) * clampf(r / 1.6, 0.8, 1.2)
+			v *= _rng.randf_range(0.8, 1.35)
+		elif fog:
+			if shape == "cone" and not sheets.is_empty():   # 끼얹은 물의 안개는 떨어지는 자리에 낀다
+				from = sheets[_rng.randi() % sheets.size()]
+				late += 0.30
+			v *= 0.22
+		var size := _rng.randf_range(0.03, 0.085) if drop else _rng.randf_range(0.7, 1.2) if fog else _rng.randf_range(0.50, 0.95) * clampf(r / 1.6, 0.8, 1.2)
 		mm.set_instance_transform(i, Transform3D(Basis(Vector3.RIGHT, Vector3.UP, v), from + Vector3(0, 0.03, 0)))
-		mm.set_instance_custom_data(i, Color(_rng.randf(), late, size, 1.0 if drop else 0.0))
+		mm.set_instance_custom_data(i, Color(_rng.randf(), late, size, 2.0 if fog else 1.0 if drop else 0.0))
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
 	mi.material_override = _water_mat(MURKY.get("oil" if str(o.get("ground", "")) == "oil" else body, COL_WATER))
