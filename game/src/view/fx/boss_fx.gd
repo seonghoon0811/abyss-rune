@@ -725,6 +725,7 @@ func _gush(o: Dictionary, at: Vector3, fwd: Vector3, again: bool) -> void:
 func _water_mat(col: Color) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = WATER
+	m.render_priority = 8   # 공격 자리(6·7)보다 위: 솟은 물이 땅바닥 표시 밑에 깔려 보였다. 한 숨에 떨어지므로 다음 자리를 가리지 않는다
 	m.set_shader_parameter(&"tint", col)
 	m.set_shader_parameter(&"noise_tex", BREATH_NOISE)
 	return m
