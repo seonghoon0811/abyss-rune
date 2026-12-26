@@ -41,7 +41,7 @@ const KINDS := {
 	# 던진 것이 땅에 닿을 때(g1.3.824, MESH)
 	"clod": [["block", Color(0.115, 0.085, 0.058), 1.0, 14, 0.05, 0.16, 5.4, 16.0, 0.8], ["flake", Color(0.10, 0.082, 0.06), 1.0, 14, 0.04, 0.10, 4.4, 8.0, 0.9]],
 	"spine": [["shard", Color(0.40, 0.36, 0.28), 0.7, 9, 0.07, 0.20, 5.6, 16.0, 0.85], ["block", Color(0.115, 0.085, 0.058), 1.0, 10, 0.04, 0.11, 4.8, 15.0, 0.7]],
-	"salt": [["shard", Color(0.46, 0.45, 0.43), 0.6, 18, 0.08, 0.26, 6.4, 17.0, 0.9]],
+	"salt": [["block", Color(0.46, 0.45, 0.43), 0.6, 18, 0.06, 0.24, 6.4, 17.0, 0.9]],
 	"crystal": [["shard", Color(0.30, 0.48, 0.58), 0.08, 22, 0.12, 0.38, 7.0, 17.0, 1.0]],
 }
 const DUST := {"mill": [9, 1.5, 0.62, 0.25], "ash": [10, 1.7, 0.60, 0.05], "spore": [8, 1.6, 0.42, 0.15], "slab": [5, 1.2, 0.42, 0.0], "wax": [2, 0.9, 0.22, 0.2], "comb": [2, 0.8, 0.2, 0.1], "ink": [2, 0.8, 0.22, 0.0], "net": [2, 0.8, 0.25, 0.1],
@@ -84,12 +84,20 @@ func burst(kind: String, at: Vector3, r: float, impact: GroundImpact, lean := Ve
 func _make(d: Array) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.mesh = _mesh(str(d[0]))
-	var m := StandardMaterial3D.new()
-	m.albedo_color = d[1]
-	m.roughness = float(d[2])
-	if str(d[0]) in ["sheet", "flake", "feather"]:
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	p.material_override = m
+	if str(d[0]) in ["slab", "block", "plank", "cog"] or (str(d[0]) == "shard" and float(d[2]) >= 0.6):   # 돌·나무·쇠 조각은 결이 있어야 상자로 안 보인다(g1.3.950)
+		var grit := ShaderMaterial.new()
+		grit.shader = TossFx.SOIL
+		grit.set_shader_parameter(&"noise_tex", BossFx.BREATH_NOISE)
+		grit.set_shader_parameter(&"tone", d[1])
+		grit.set_shader_parameter(&"rough", float(d[2]))
+		p.material_override = grit
+	else:
+		var m := StandardMaterial3D.new()
+		m.albedo_color = d[1]
+		m.roughness = float(d[2])
+		if str(d[0]) in ["sheet", "flake", "feather"]:
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		p.material_override = m
 	p.emitting = false
 	p.one_shot = true
 	p.explosiveness = 0.97
@@ -132,9 +140,7 @@ static func _mesh(kind: String) -> Mesh:
 			q.orientation = PlaneMesh.FACE_Y
 			return q
 		"slab", "block":
-			var b := BoxMesh.new()
-			b.size = Vector3(1.0, 0.34, 0.66) if kind == "slab" else Vector3(1.0, 0.7, 0.8)
-			return b
+			return _chunk(Vector3(1.0, 0.36, 0.72) if kind == "slab" else Vector3(1.0, 0.74, 0.84))
 		"feather":
 			var fe := QuadMesh.new()
 			fe.size = Vector2(0.24, 1.0)
@@ -146,9 +152,8 @@ static func _mesh(kind: String) -> Mesh:
 			sh.left_to_right = 0.25
 			return sh
 		"plank":
-			var pl := BoxMesh.new()
-			pl.size = Vector3(0.18, 0.09, 1.0)
-			return pl
+			return _cut(PackedVector2Array([Vector2(-0.09, -0.36), Vector2(-0.05, -0.50), Vector2(-0.01, -0.40), Vector2(0.03, -0.46), Vector2(0.08, -0.33),
+				Vector2(0.10, 0.10), Vector2(0.08, 0.39), Vector2(0.05, 0.35), Vector2(0.01, 0.50), Vector2(-0.04, 0.37), Vector2(-0.08, 0.43), Vector2(-0.10, 0.05)]), 0.08)
 		"link":
 			var t := TorusMesh.new()
 			t.inner_radius = 0.28
@@ -157,13 +162,11 @@ static func _mesh(kind: String) -> Mesh:
 			t.ring_segments = 5
 			return t
 		"cog":
-			var w := CylinderMesh.new()
-			w.top_radius = 0.5
-			w.bottom_radius = 0.5
-			w.height = 0.16
-			w.radial_segments = 9
-			w.rings = 1
-			return w
+			var teeth := PackedVector2Array()
+			for i in 9:   # 이가 돋은 톱니. 둘은 부러졌다
+				for q: Array in [[0.0, 0.36], [0.12, 0.38 if i in [2, 6] else 0.5], [0.42, 0.40 if i in [2, 6] else 0.5], [0.54, 0.36]]:
+					teeth.append(Vector2.from_angle((float(i) + float(q[0])) * TAU / 9.0) * float(q[1]))
+			return _cut(teeth, 0.16)
 		"rope":
 			var c := CapsuleMesh.new()
 			c.radius = 0.09
@@ -177,3 +180,46 @@ static func _mesh(kind: String) -> Mesh:
 	s.radial_segments = 8
 	s.rings = 4
 	return s
+
+
+## 깨진 돌 한 조각: 모난 스무 면이 저마다 들고 나고, 한쪽은 쪼개져 납작하다.
+static func _chunk(size: Vector3) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(size)
+	var g := (1.0 + sqrt(5.0)) * 0.5
+	var dots := PackedVector3Array()
+	for v: Vector3 in [Vector3(-1, g, 0), Vector3(1, g, 0), Vector3(-1, -g, 0), Vector3(1, -g, 0), Vector3(0, -1, g), Vector3(0, 1, g), Vector3(0, -1, -g), Vector3(0, 1, -g),
+			Vector3(g, 0, -1), Vector3(g, 0, 1), Vector3(-g, 0, -1), Vector3(-g, 0, 1)]:
+		var p := v.normalized() * rng.randf_range(0.34, 0.74)
+		p.x = minf(p.x, 0.30)
+		dots.append(p * size)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	for i: int in [0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8, 3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1]:
+		st.add_vertex(dots[i])
+	st.generate_normals()
+	return st.commit()
+
+
+## 도려낸 꼴(xz)에 두께를 준다.
+static func _cut(shape: PackedVector2Array, thick: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tri := Geometry2D.triangulate_polygon(shape)
+	for up: float in [0.5, -0.5]:
+		st.set_normal(Vector3(0, signf(up), 0))
+		for k in range(0, tri.size(), 3):
+			var one := [shape[tri[k]], shape[tri[k + 1]], shape[tri[k + 2]]]
+			if ((one[1] - one[0]) as Vector2).cross(one[2] - one[0]) * up < 0.0:
+				one.reverse()
+			for q: Vector2 in one:
+				st.add_vertex(Vector3(q.x, thick * up, q.y))
+	for i in shape.size():
+		var a := shape[i]
+		var b := shape[(i + 1) % shape.size()]
+		var out := Vector3(b.y - a.y, 0, a.x - b.x).normalized()
+		st.set_normal(out)
+		for q: Vector3 in [Vector3(a.x, 0.5, a.y), Vector3(a.x, -0.5, a.y), Vector3(b.x, 0.5, b.y), Vector3(b.x, 0.5, b.y), Vector3(a.x, -0.5, a.y), Vector3(b.x, -0.5, b.y)]:
+			st.add_vertex(Vector3(q.x, q.y * thick, q.z))
+	return st.commit()
