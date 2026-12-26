@@ -253,8 +253,8 @@ func strike(o: Dictionary) -> bool:
 					_pillar(at + way * length * (0.3 + 0.14 * float(i)), 0.34, 2.6, tone, 0.3 + 0.04 * float(i))
 		"rune_cross":
 			_beam(at + Vector3(0, 0.08, 0), at + fwd * length + Vector3(0, 0.08, 0), 0.6, tone, 0.0, 0.6, true)
-			for i in 5:   # 새긴 금에서 빛이 솟는다(g1.3.373)
-				_pillar(at + fwd * length * (0.16 + 0.19 * float(i)), 0.42, 3.4 - 0.3 * float(i), tone, 0.34 + 0.05 * float(i))
+			for lean: float in [-0.55, 0.45]:   # 새긴 금을 따라 빛이 벽으로 솟는다(g1.3.896). 기둥 다섯을 띄엄띄엄 세우면 흰 엄니로 보였다
+				_curtain(at + fwd * 0.4, fwd, length - 0.4, 2.3, lean, tone)
 			if combat != null:
 				combat.fissure(at, at + fwd * length, 0.45)
 			_dust_line(at, fwd, length, 5)
@@ -265,11 +265,11 @@ func strike(o: Dictionary) -> bool:
 				_heave(at + out * r * _rng.randf_range(0.3, 0.7), out, 0.015 * float(i))
 			if impact != null:
 				impact.dust(at, 6, r * 0.6, 2.6, 1.3, 0.5, Vector3.UP, 0.1)
-			_pillar(at, r * 0.32, 3.2, COL_RUNE, 0.35)
-			combat.shock(at + Vector3(0, 0.1, 0), r, 0.35, COL_RUNE)
-			_flash_light(at + Vector3(0, 1.2, 0), COL_RUNE, 7.0, 0.4)
+			_pillar(at, r * 0.32, 3.2, tone, 0.35)
+			combat.shock(at + Vector3(0, 0.1, 0), r, 0.35, tone)
+			_flash_light(at + Vector3(0, 1.2, 0), tone, 7.0, 0.4)
 		"rune_ring":
-			combat.shock(at + Vector3(0, 0.1, 0), r, 0.45, COL_RUNE)
+			combat.shock(at + Vector3(0, 0.1, 0), r, 0.45, tone)
 			combat.shock(at + Vector3(0, 0.1, 0), r * 0.94, 0.4, Color(1.0, 0.9, 0.7), 0.05)
 			_ring_dust(at, r * 0.95, 18)
 		# ── 속삭이는 균열 ──
@@ -513,6 +513,16 @@ func _beam(a: Vector3, b: Vector3, width: float, col: Color, delay: float, life:
 		add_child(mi)
 		_items.append({"node": mi, "kind": "beam", "t": 0.0, "life": delay + life, "delay": delay,
 			"thin": delay > 0.0, "w": width, "flat": k == 0, "len": len})
+
+
+## 줄을 따라 솟는 빛의 벽. lean = 옆으로 누운 라디안(두 장을 벌려 세우면 어느 쪽에서 봐도 얇아지지 않는다).
+func _curtain(at: Vector3, fwd: Vector3, length: float, high: float, lean: float, col: Color) -> void:
+	var mi := _breath(6, _quad, col, length)
+	var b := Basis(fwd, Vector3.UP, fwd.cross(Vector3.UP)).rotated(fwd, lean)
+	mi.basis = b * Basis.from_scale(Vector3(length, high, 1.0))
+	mi.position = at + fwd * length * 0.5 + b.y * high * 0.5
+	add_child(mi)
+	_items.append({"node": mi, "kind": "curtain", "t": 0.0, "life": 0.55})
 
 
 ## 룬 문양 원(땅에 눕힘): 획이 빠르게 그려지고 번쩍 → 사라짐.
@@ -789,6 +799,11 @@ func _tick(it: Dictionary, node: Node3D, t: float) -> void:
 			node.position = (it["base"] as Vector3) + Vector3(0, h2 * 0.5, 0)
 			mat2.set_shader_parameter(&"power", 1.1 * (1.0 - u2 * u2))
 			mat2.set_shader_parameter(&"age", u2)
+		"curtain":
+			var worn := t / float(it["life"])
+			var veil := (node as MeshInstance3D).material_override as ShaderMaterial
+			veil.set_shader_parameter(&"age", worn)
+			veil.set_shader_parameter(&"power", 1.6 * minf(t / 0.05, 1.0) * (1.0 - worn))
 		"beam":
 			var mat3 := (node as MeshInstance3D).material_override as ShaderMaterial
 			var delay3 := float(it["delay"])
