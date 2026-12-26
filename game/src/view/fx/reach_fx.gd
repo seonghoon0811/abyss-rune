@@ -107,12 +107,12 @@ func _body(what: String, size: float, col: Color, arrow := "reed") -> Node3D:
 	var n := Node3D.new()
 	var mi := MeshInstance3D.new()
 	if what in SpikeMesh.PROFILE:
-		mi.mesh = SpikeMesh.mesh(what)
+		mi.mesh = SpikeMesh.mesh("splinter" if what == "crystal" else what)
 		mi.material_override = SpikeMesh.material(what)
 		mi.scale = Vector3(size * 0.32, size * 2.3, size * 0.32)
 		mi.rotation.z = PI            # 뾰족한 끝이 아래
 	elif what == "ember":             # 제 등에서 뽑은 붉은 룬 조각
-		mi.mesh = SpikeMesh.mesh("crystal")
+		mi.mesh = SpikeMesh.mesh("splinter")
 		mi.material_override = _hot_shard()
 		mi.scale = Vector3(size * 0.26, size * 1.5, size * 0.26)
 		mi.rotation.z = PI

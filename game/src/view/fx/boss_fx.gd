@@ -665,7 +665,7 @@ func _shards(at: Vector3, dir: Vector3, k: float) -> void:
 	p.gravity = Vector3(0, -14, 0)
 	p.scale_amount_min = 0.06
 	p.scale_amount_max = 0.16
-	p.mesh = _spike_mesh["crystal"]
+	p.mesh = SpikeMesh.mesh("splinter")
 	p.material_override = _mats["crystal"]
 	p.angular_velocity_min = -360.0
 	p.angular_velocity_max = 360.0

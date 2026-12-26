@@ -6,7 +6,7 @@ extends RefCounted
 ##   shade   땅에서 뻗어 앞을 움켜쥐는 그늘 손(g1.3.890) — PROFILE이 아니라 SHADE_LIMBS로 짓는다
 ## 크기 약속: 반지름 1, 높이 1(y -0.5 ~ 0.5) — 쓰는 쪽이 크기를 곱한다. 꼭짓점 색 = 밑은 흙에 물들어 어둡고 끝은 제 색.
 
-const CRYSTAL_SHADER: Shader = preload("res://src/view/shaders/rune_crystal_body.gdshader")
+const CRYSTAL_SHADER: Shader = preload("res://src/view/shaders/spike_crystal.gdshader")
 const GOB_SHADER: Shader = preload("res://src/view/shaders/shade_gob.gdshader")
 const NOISE: Texture2D = preload("res://assets/textures/noise_rg.png")
 
@@ -16,10 +16,17 @@ static var _mat := {}
 ## [y, 반지름, 앞으로 휨]. 밑동도 막는다: 거꾸로 떨어지면 속 빈 고깔이 들여다보였다(g1.3.874)
 const PROFILE := {
 	"bone": [[-0.60, 0.0, 0.0], [-0.57, 0.62, 0.0], [-0.5, 1.0, 0.0], [-0.30, 0.72, 0.05], [-0.22, 0.86, 0.10], [0.0, 0.60, 0.32], [0.22, 0.42, 0.75], [0.38, 0.24, 1.2], [0.5, 0.0, 1.7]],
-	"crystal": [[-0.72, 0.0, -0.2], [-0.5, 0.78, 0.0], [0.12, 1.0, 0.0], [0.5, 0.0, 0.35]],
+	"crystal": [[-0.72, 0.0, -0.1], [-0.5, 0.52, 0.0], [0.16, 0.66, 0.06], [0.5, 0.0, 0.30]],
 	"wax": [[-0.5, 1.5, 0.0], [-0.30, 1.0, 0.0], [0.0, 0.78, 0.04], [0.28, 0.62, 0.08], [0.42, 0.40, 0.08], [0.5, 0.0, 0.08]],
 	"tendril": [[-0.56, 0.0, 0.0], [-0.5, 1.0, 0.0], [-0.25, 0.70, 0.35], [0.0, 0.52, 1.1], [0.2, 0.38, 1.7], [0.37, 0.24, 1.6], [0.5, 0.0, 0.9]],
 }
+## 결정은 한 뿌리에서 넷이 벌어져 난다. 하나씩 서 있으면 땅에 놓인 달걀로 보였다(g1.3.908)
+static var CLUMP: Array[Transform3D] = [
+	Transform3D.IDENTITY,
+	Transform3D(Vector3(0.55, 0.0, 0.12), Vector3(1.05, 0.62, 0.25), Vector3(-0.12, 0.0, 0.55), Vector3(0.78, -0.16, 0.16)),
+	Transform3D(Vector3(0.42, 0.0, -0.10), Vector3(-0.85, 0.44, -0.75), Vector3(0.10, 0.0, 0.42), Vector3(-0.60, -0.24, -0.52)),
+	Transform3D(Vector3(0.36, 0.0, 0.05), Vector3(-0.35, 0.36, 0.95), Vector3(-0.05, 0.0, 0.36), Vector3(-0.22, -0.28, 0.78)),
+]
 const SEG := {"wax": 8, "bone": 8, "crystal": 6, "tendril": 6}
 
 
@@ -64,28 +71,34 @@ static func _shade_hand() -> ArrayMesh:
 	return st.commit()
 
 
-static func mesh(kind: String) -> ArrayMesh:
-	if _mesh.has(kind):
-		return _mesh[kind]
+static func mesh(name: String) -> ArrayMesh:
+	return _build(name, "crystal" if name == "splinter" else name)   # splinter = 튀는 조각 하나(무리 지어 돋은 것이 아님)
+
+
+static func _build(slot: String, kind: String) -> ArrayMesh:
+	if _mesh.has(slot):
+		return _mesh[slot]
 	if kind == "shade":
-		_mesh[kind] = _shade_hand()
-		return _mesh[kind]
+		_mesh[slot] = _shade_hand()
+		return _mesh[slot]
 	var rows: Array = PROFILE[kind]
 	var n := int(SEG[kind])
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_smooth_group(-1 if kind == "crystal" else 0)
-	for j in rows.size() - 1:
-		for i in n:
-			var q := [_pt(kind, rows[j], i, n), _pt(kind, rows[j], i + 1, n), _pt(kind, rows[j + 1], i + 1, n), _pt(kind, rows[j + 1], i, n)]
-			var ca := _shade(float(rows[j][0]))
-			var cb := _shade(float(rows[j + 1][0]))
-			for k: int in [0, 1, 2, 0, 2, 3]:
-				st.set_color(ca if k < 2 else cb)
-				st.add_vertex(q[k])
+	for way: Transform3D in (CLUMP if slot == "crystal" else [Transform3D.IDENTITY]):
+		for j in rows.size() - 1:
+			for i in n:
+				var q := [_pt(kind, rows[j], i, n), _pt(kind, rows[j], i + 1, n), _pt(kind, rows[j + 1], i + 1, n), _pt(kind, rows[j + 1], i, n)]
+				var ca := _shade(float(rows[j][0]))
+				var cb := _shade(float(rows[j + 1][0]))
+				for k: int in [0, 1, 2, 0, 2, 3]:
+					st.set_color(ca if k < 2 else cb)
+					st.set_uv(Vector2(0.0 if k == 0 or k == 3 else 1.0, 0.0 if k < 2 else 1.0))
+					st.add_vertex(way * (q[k] as Vector3))
 	st.generate_normals()
 	var m := st.commit()
-	_mesh[kind] = m
+	_mesh[slot] = m
 	return m
 
 
@@ -105,12 +118,9 @@ static func _shade(y: float) -> Color:
 static func material(kind: String) -> Material:
 	if _mat.has(kind):
 		return _mat[kind]
-	if kind == "crystal":   # 세계의 룬 결정과 같은 유리 몸(어두운 몸 + 모서리·안쪽 결 빛)
+	if kind == "crystal":   # 돌 섞인 밑동에서 맑아지는 결정(g1.3.908)
 		var c := ShaderMaterial.new()
 		c.shader = CRYSTAL_SHADER
-		c.set_shader_parameter(&"body", Color(0.10, 0.19, 0.26))
-		c.set_shader_parameter(&"glow", Color(0.40, 0.76, 1.0))
-		c.set_shader_parameter(&"energy", 0.5)
 		c.set_shader_parameter(&"noise_tex", NOISE)
 		_mat[kind] = c
 		return c
