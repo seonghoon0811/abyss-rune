@@ -60,7 +60,7 @@ void fragment() {
 		float up = 1.0 - UV.y;
 		n = grain(vec2(x * 0.15 + seed, up * 0.30 - TIME * 0.75)) * 0.6 + grain(vec2(x * 0.37 - seed, up * 0.75 - TIME * 1.3)) * 0.4;
 		float crest = 0.55 + 0.45 * grain(vec2(x * 0.09 + seed * 3.0, 0.7));
-		float foot = 0.17 * grain(vec2(x * 0.21 - seed, 0.2 + TIME * 0.4));   // 밑동이 들쭉날쭉해야 바닥에 자로 그은 줄이 안 남는다(g1.3.904)
+		float foot = 0.17 * grain(vec2(x * 0.21 - seed, 0.2 + TIME * 0.4));   // 밑동이 들쭉날쭉해야 바닥에 자로 그은 줄이 안 남는다(g1.3.905)
 		body = smoothstep(foot, foot + 0.26, up) * (1.0 - smoothstep(crest * 0.25, crest, up)) * smoothstep(0.0, 0.06, UV.x) * smoothstep(1.0, 0.92, UV.x);
 		float cut = mix(-0.04, 0.38, up) + age * 0.36;
 		torn = smoothstep(cut, cut + 0.40, n);

@@ -261,7 +261,7 @@ func strike(o: Dictionary) -> bool:
 			_dust_line(at, fwd, length, 5)
 		"vent":   # 홈을 따라 뜨거운 김이 내뿜긴다(거상의 「식히는 일」, g1.3.898)
 			for lean: float in [-0.5, 0.0, 0.5]:
-				var aside := fwd.cross(Vector3.UP) * lean * 0.5   # 세 장의 밑동이 한 줄에 겹치면 곧은 금으로 보였다(g1.3.904)
+				var aside := fwd.cross(Vector3.UP) * lean * 0.5   # 세 장의 밑동이 한 줄에 겹치면 곧은 금으로 보였다(g1.3.905)
 				_curtain(at + aside + fwd * 0.4 - Vector3(0, 0.25, 0), fwd, length - 0.4, 3.0, lean, COL_STEAM, 7, 0.95)
 			_beam(at + Vector3(0, 0.08, 0), at + fwd * length + Vector3(0, 0.08, 0), 0.5, tone, 0.0, 0.5, true)
 			_dust_line(at, fwd, length, 5)
