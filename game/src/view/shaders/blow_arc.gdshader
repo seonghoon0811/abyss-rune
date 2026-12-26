@@ -47,17 +47,26 @@ void fragment() {
 	float front = exp(-pow(max(behind, 0.0) * mix(span, 1.0, line) * size / 0.8, 2.0)) * (1.0 - smoothstep(1.0, 1.5, head));
 	float ends = mix(1.0, smoothstep(0.0, 0.28, UV.x) * (1.0 - smoothstep(0.8, 1.0, UV.x)), step(span, 6.0) + line * (1.0 - step(span, 6.0)));
 	// 줄로 내지른 자리: 고르게 이어진 빛은 유리 막대로 보였다(g1.3.967) → 짧게 끊긴 바람결만 남기고, 힘은 뜯긴 돌과 먼지가 맡는다
+	// 부채꼴에서는 고르게 뿌린 굵은 획이 붓칠처럼 보였다(g1.3.983) → 줄을 가늘게, 뭉텅이로 몰리고 비게, 날에 가까울수록 밝게
 	float gust = 0.0;
+	float spine = 0.0;                                                                   // 획의 가운데 심
+	float herd = mix(0.25 + 0.95 * smoothstep(0.40, 0.58, texture(noise_tex, vec2(along * 0.09 - t * 0.5, across * 0.33 + 0.61)).r), 1.0, line);
 	for (int i = 0; i < 2; i++) {
-		float row = across * (7.0 + 6.0 * float(i)) + bend * 5.0 + float(i) * 3.7;
+		float row = across * (mix(12.0, 7.0, line) + mix(9.0, 6.0, line) * float(i)) + bend * 5.0 + float(i) * 3.7;
 		float id = floor(row);
 		float x = along * (0.55 + 0.5 * fract(sin(id * 12.99) * 43758.5)) - t * 3.0 + fract(sin(id * 78.2) * 24634.6) * 9.0;
 		float pick = fract(sin(dot(vec2(floor(x), id), vec2(127.1, 311.7))) * 43758.5);
 		float u = fract(x);
 		float dart = smoothstep(0.0, 0.7, u) * (1.0 - smoothstep(0.86, 1.0, u));      // 뒤로 갈수록 가늘게 스러진다
-		gust += smoothstep(0.62, 1.0, pick) * dart * (1.0 - smoothstep(0.0, 0.16 + 0.3 * dart, abs(fract(row) - 0.5)));
+		float lit = smoothstep(0.62, 1.0, pick) * dart;
+		float off_c = abs(fract(row) - 0.5);
+		gust += lit * (1.0 - smoothstep(0.0, 0.16 + 0.3 * dart, off_c));
+		spine += lit * lit * (1.0 - smoothstep(0.0, 0.14, off_c));
 	}
+	float near_edge = mix(0.35 + 0.75 * UV.y * UV.y, 1.0, line);
+	gust *= herd * near_edge;
+	spine *= herd * near_edge * cool * (1.0 - line) * smoothstep(1.0, 0.9, UV.y);
 	gust *= cool * mix(0.5 * smoothstep(0.0, 0.5, UV.y) * smoothstep(1.0, 0.9, UV.y), 0.2 * (1.0 - smoothstep(0.3, 0.5, abs(UV.y - 0.5))), line);
 	// 부채꼴의 바깥 날도 이어진 흰 초승달로 남았다(g1.3.970) → 바람결이 앞서고, 결 따라 찢긴 실은 옅게
-	ALBEDO = tint * (gust + (1.0 - line) * (strand * deep * cool * 0.32 + front * deep * deep * 0.5 * n2 * n2)) * on * ends;
+	ALBEDO = (mix(tint, vec3(1.0), 0.45) * spine * 0.75 + tint * (gust + (1.0 - line) * (strand * deep * cool * 0.14 + front * deep * deep * 0.5 * n2 * n2))) * on * ends;
 }
