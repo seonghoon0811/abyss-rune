@@ -229,6 +229,8 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx, outdoors := false) -> void:
 	model.other_face(e.id if e.rank != "named" else hash(e.named_id))
 	model.dress_as(str(cfg.get("who", "")))
 	model.scale = Vector3.ONE * scale_k
+	if e.rank in ["boss", "named"]:   # 떼 적은 예고가 짧아 굳을 틈이 없다
+		model.brace(scale_k, 1.0 if e.id % 2 == 0 else -1.0)
 	if model.has_move(_loco[0]):   # 무리가 한 박자로 숨 쉬지 않게
 		model.play_from(_loco[0], _step * model.move_of(_loco[0]).length, 1.0, 0.0)
 	_trot = model.has_move("z_trot") and _stride_trot > 0.0
@@ -497,8 +499,10 @@ func _drive_anim(delta: float) -> void:
 		_pick_stance()
 	model.foe_gait = 0.0
 	model.set_speed(0.0)
+	var busy := e.state in [Enemy.State.WINDUP, Enemy.State.RECOVER, Enemy.State.MOVE]
+	if model.heave != null:   # 치기 전에 한 자세로 멈춘 동안 힘을 모은다(g1.3.979)
+		model.heave.strain = 1.0 if busy else 0.0
 	if model.lean != null:   # 겨누고 버티는 자세가 석상처럼 굳지 않게(g1.3.401)
-		var busy := e.state in [Enemy.State.WINDUP, Enemy.State.RECOVER, Enemy.State.MOVE]
 		model.lean.strain = move_toward(model.lean.strain, 1.0 if busy else 0.0, delta * 4.0)
 		model.lean.strain_t = world_time + float(e.id) * 0.37
 		if model.physique != null:

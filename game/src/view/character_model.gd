@@ -253,6 +253,7 @@ var _rig_blend := 0.1
 var cloak: SpringBoneSimulator3D
 var lean: BodyLean
 var physique: Physique   ## 이름 있는 사람의 몸집과 자세(g1.3.487), 없으면 null
+var heave: HoldHeave         ## 겨눈 채 버티는 몸짓(적만, brace가 단다)
 var drape: SkirtDrape        ## 드리운 천(12-23) — 천 뼈가 없는 몸은 null
 var plant: FootPlant                 ## 디딘 발 붙이기(적, g1.3.403) — plant_feet()를 부른 몸에만 있다
 var legs: LegLayer           ## 걸으며 쏘기 다리(g1.3.403, walk_legs)
@@ -3294,8 +3295,25 @@ static func in_sight(planes: Array[Plane], p: Vector3, r: float) -> bool:
 	return true
 
 
+## 겨누고 멈춘 동안 힘을 모으는 몸짓을 단다(적). 몸이 기운 다음, 천과 발을 맞추기 전에 얹는다.
+func brace(big: float, side: float) -> void:
+	heave = HoldHeave.new()
+	if not heave.setup(skeleton):
+		heave.free()
+		heave = null
+		return
+	heave.big = big
+	heave.seed_side = side
+	skeleton.add_child(heave)
+	var after: Node = lean if lean != null else inert
+	skeleton.move_child(heave, after.get_index() + 1)
+	heave.feet = plant
+
+
 func _process(delta: float) -> void:
 	_still_t += delta
+	if heave != null and _stop_t <= 0.0:
+		heave.tick(delta)
 	if not _detail and anim != null and anim.active:
 		_rest_tick(delta)
 	if _hang != null:
@@ -3530,7 +3548,10 @@ func plant_feet() -> void:
 		plant = null
 		return
 	skeleton.add_child(plant)
-	skeleton.move_child(plant, (lean.get_index() if lean != null else inert.get_index()) + 1)
+	var after: Node = heave if heave != null else lean if lean != null else inert
+	skeleton.move_child(plant, after.get_index() + 1)
+	if heave != null:
+		heave.feet = plant
 
 
 ## 제자리에서 도는 빠르기(라디안/초, 0.1초 평균).

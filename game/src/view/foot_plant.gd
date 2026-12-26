@@ -54,6 +54,9 @@ var _drop_v := 0.0
 ## 걷는 동작이 나가는 중: 발을 드는 것은 동작에 맡기고, 디딘 발만 붙여 둔다(걸으며 도는 동안 미끄러지지 않게).
 var gait := false
 
+## 동작 말고 다른 보정이 골반을 흔드는 중(HoldHeave): 몸이 제자리여도 쉬지 않고 발을 붙든다.
+var stir := false
+
 var _asleep := false          ## 발이 다 제자리고 몸도 가만하다 → 몸이 움직일 때까지 쉰다
 var _run_w := 0.0
 var _run_u := 0.0
@@ -190,7 +193,7 @@ func _process_modification() -> void:
 		return
 	var xf := skel.global_transform
 	var body := atan2(xf.basis.z.x, xf.basis.z.z)
-	if _asleep and weight >= goal and run == Vector3.ZERO:
+	if _asleep and not stir and weight >= goal and run == Vector3.ZERO:
 		if xf.origin.distance_squared_to(_root) < 1e-5 and absf(wrapf(body - _body, -PI, PI)) < 0.002:
 			return
 		weight = 0.0
@@ -299,7 +302,7 @@ func _walk(foot: PackedVector3Array, lifted: Array[bool], body: float, k: float,
 		return
 	_gap -= dt
 	_still = _still + dt if absf(_w_yaw) < 0.25 and _speed < 0.25 else 0.0
-	if worst < 0.05 and _still > 0.5 and not gait:
+	if worst < 0.05 and _still > 0.5 and not gait and not stir:
 		_asleep = true
 	if _gap <= 0.0 and not gait and (worst > 1.0 or (worst > SETTLE_AT and _still > SETTLE_TIME)):
 		_lift(who, k, body, foot)
