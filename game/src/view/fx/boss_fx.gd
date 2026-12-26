@@ -350,8 +350,8 @@ func strike(o: Dictionary) -> bool:
 			var grown := _spots(o, fwd, 0.55, 5, 26)
 			for i in grown.size():
 				var out := grown[i].normalized()
-				var k := _rng.randf_range(0.7, 1.25)
-				_spike("crystal", at + grown[i], 0.58 * k, 2.5 * k, 0.012 * float(i), 0.55, out * 0.35)
+				var k := _rng.randf_range(0.55, 1.3)
+				_spike("crystal", at + grown[i], 0.66 * k, 3.1 * k, 0.012 * float(i), 0.55, out * 0.35)
 			_shards(at + Vector3(0, 0.6, 0), Vector3.UP, 0.8)
 		"shard":
 			_spike_line("crystal", at, fwd, length, 0.5, 0.9, 0.012)
@@ -418,7 +418,7 @@ func _spike(kind: String, at: Vector3, r: float, h: float, delay: float, hold :=
 	mi.visible = false
 	add_child(mi)
 	_items.append({"node": mi, "kind": "spike", "t": -delay, "life": 0.07 + hold + 0.32, "hold": hold,
-		"base": at, "h": h, "wob": kind in ["tendril", "shade"]})
+		"base": at + Vector3(0, h * 0.16 if kind == "crystal" else 0.0, 0), "h": h, "wob": kind in ["tendril", "shade"]})
 
 
 func _spike_line(kind: String, at: Vector3, fwd: Vector3, length: float, r: float, h: float, step_t: float) -> void:

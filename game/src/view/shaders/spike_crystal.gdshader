@@ -4,7 +4,7 @@
 shader_type spatial;
 render_mode cull_disabled;
 
-uniform vec4 body : source_color = vec4(0.105, 0.135, 0.165, 1.0);
+uniform vec4 body : source_color = vec4(0.185, 0.222, 0.255, 1.0);
 uniform vec4 glow : source_color = vec4(0.56, 0.70, 0.82, 1.0);
 uniform sampler2D noise_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
 
@@ -32,11 +32,11 @@ void fragment() {
 	float crack = smoothstep(0.90, 0.995, abs(fract(cut) * 2.0 - 1.0)) * smoothstep(0.35, 0.7, cloud);
 	vec2 side = min(UV, 1.0 - UV) * vec2(1.0, 1.6);
 	float edge = (1.0 - smoothstep(0.0, 0.015 + 0.05 * skin, side.x)) * smoothstep(0.45, 0.85, skin);   // 닳은 모서리는 끊긴다
-	float dirt = smoothstep(0.88, 0.42, up + (skin - 0.5) * 0.5);
+	float dirt = smoothstep(0.62, 0.18, up + (skin - 0.5) * 0.5);
 	vec3 clear = mix(body.rgb * 0.22, body.rgb * 2.6, cloud * cloud * mix(0.4, 1.0, up));
 	ALBEDO = mix(clear + glow.rgb * edge * 0.10, vec3(0.10, 0.092, 0.082) * (0.55 + 0.7 * skin), dirt);
 	ROUGHNESS = mix(0.20 + 0.40 * skin, 0.92, dirt);
 	SPECULAR = 0.6;
-	float through = pow(1.0 - ndv, 2.5) * 0.10 + crack * 0.24 + cloud * cloud * up * 0.16;
+	float through = pow(1.0 - ndv, 2.5) * 0.10 + crack * 0.24 + cloud * cloud * up * 0.22;
 	EMISSION = glow.rgb * (through + edge * 0.05) * (1.0 - dirt);
 }
