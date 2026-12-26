@@ -35,7 +35,7 @@ const ROW_STEP := 6.55         ## 사슬 담 한 칸의 길이(m)
 const PIN_FLY := 0.2           ## 발밑을 겨눈 살이 나는 초
 const CLODS := 34
 const LOOP_LINKS := 72
-const TONES := {"earth": Color(0.20, 0.15, 0.10), "ash": Color(0.30, 0.29, 0.28), "sand": Color(0.42, 0.34, 0.22), "glass": Color(0.52, 0.60, 0.54),
+const TONES := {"earth": Color(0.38, 0.28, 0.18), "ash": Color(0.30, 0.29, 0.28), "sand": Color(0.42, 0.34, 0.22), "glass": Color(0.52, 0.60, 0.54),
 	"loam": Color(0.33, 0.255, 0.18), "mud": Color(0.25, 0.23, 0.14), "salt": Color(0.72, 0.70, 0.66), "stone": Color(0.36, 0.35, 0.33)}
 ## 자리를 세계 좌표로 넣는 묶음의 보이는 상자. 원점 둘레 40m로 잡아 두어서 큰 지도(들판은 가로 700m 밖까지)에서는 사슬·밧줄·흙덩이가 통째로 걸러져 한 번도 안 보였다(g1.3.868)
 const WORLD_BOX := AABB(Vector3(-4000, -50, -4000), Vector3(8000, 200, 8000))

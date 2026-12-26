@@ -169,7 +169,7 @@ const AURA_SHADER: Shader = preload("res://src/view/shaders/rank_aura.gdshader")
 const COLD_REACH: Shader = preload("res://src/view/shaders/cold_reach.gdshader")   ## 등불지기 망자의 식은 빛이 미치는 둘레
 const NOISE_TEX: Texture2D = preload("res://assets/fx/trail_noise.png")
 const TWIST_COL := Color(0.604, 0.353, 0.525)   ## 뒤틀린 룬 #9a5a86(아트 규칙 0-4)
-var _wisps: CPUParticles3D    ## 네임드·보스: 발밑에서 피어오르는 검자주 그림자 연기(g1.3.60)
+var _wisps: CPUParticles3D    ## 네임드·보스: 발밑에서 피어오르는 검은 그을음 연기(g1.3.60)
 var _sparks: CPUParticles3D   ## 네임드·보스: 몸 둘레를 떠도는 뒤틀린 룬 티끌
 static var _wisp_mat: StandardMaterial3D
 static var _spark_mat: StandardMaterial3D
@@ -1267,11 +1267,11 @@ func _add_twist_fx(boss: bool) -> void:
 	sc.add_point(Vector2(1.0, 1.4))
 	_wisps.scale_amount_curve = sc
 	var wg := Gradient.new()
-	var wc := Color(str(_cfg.get("wisp", "170e16")))   # wisp = 이 적의 연기 빛깔(없으면 검자주)
+	var wc := Color(str(_cfg.get("wisp", "141210")))   # wisp = 이 적의 연기 빛깔(없으면 그을음. 검자주는 들판에서 분홍 얼룩으로 떴다, g1.3.871)
 	wg.set_color(0, Color(wc.r, wc.g, wc.b, 0.0))
 	wg.set_color(1, Color(wc.r, wc.g, wc.b, 0.0))
 	wg.add_point(0.2, Color(wc.r, wc.g, wc.b, 0.42))
-	wg.add_point(0.6, Color(wc.r * 1.4, wc.g, wc.b * 1.3, 0.22))
+	wg.add_point(0.6, Color(wc.r * 1.25, wc.g * 1.25, wc.b * 1.25, 0.22))
 	_wisps.color_ramp = wg
 	_wisps.position = Vector3(0, 0.15, 0)
 	_wisps.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
