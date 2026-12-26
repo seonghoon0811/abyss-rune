@@ -971,15 +971,15 @@ func _set_zone(text: String) -> void:
 ## 알림 띠. 우선순위가 높은 띠(등불 켜짐 = 1)가 떠 있는 동안 낮은 띠(구역 이름 = 0)는 덮어쓰지 않는다.
 ## g1.3.31: 새 구역 띠를 생략할 때 지난 구역 이름이 아직 떠 있으면 지금 밝기에서 바로 사라지게
 ## (쉼터 이름이 보스방 안에서 남아 틀린 곳을 가리키지 않게). 등불 소식 같은 높은 순위 띠는 그대로.
+func _fade_zone_banner() -> void:
+	if _banner_t > 0.0 and _banner_pri == 0:
+		_banner_t = minf(_banner_t, _banner.modulate.a / 2.5)
+
+
 ## 이름 밑의 줄을 바로 거둔다. 시간만 0으로 두면 켜진 채 끝까지 남아 적의 이름을 덮었다(g1.3.960).
 func _drop_about() -> void:
 	_about_t = 0.0
 	_about.modulate.a = 0.0
-
-
-func _fade_zone_banner() -> void:
-	if _banner_t > 0.0 and _banner_pri == 0:
-		_banner_t = minf(_banner_t, _banner.modulate.a / 2.5)
 
 
 ## g1.3.130: 띠가 떠 있으면 덮어쓰지 않고 줄을 선다(레벨 오름이 지역 이름을 지우던 것). 순위가 더 높으면 앞에 선다.
