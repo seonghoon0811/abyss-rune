@@ -395,11 +395,22 @@ static func _links(on: Node3D, many: int, tone := "iron") -> MultiMeshInstance3D
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
 	if tone == "iron":
-		mi.material_override = CharacterModel._gk_mat("gk_iron")
-	mi.set_meta(&"step", {"iron": 0.2, "spring": 0.16}.get(tone, 0.17))
+		mi.material_override = _chain_mat()
+	mi.set_meta(&"step", {"iron": 0.36, "spring": 0.16}.get(tone, 0.17))
 	mi.custom_aabb = WORLD_BOX
 	on.add_child(mi)
 	return mi
+
+
+## 후려치는 사슬의 쇠: 몸에 감긴 쇠와 같은 빛이면 어두운 땅에서 실처럼 보였다(g1.3.869).
+static func _chain_mat() -> StandardMaterial3D:
+	if not _made.has("chain_mat"):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.74, 0.71, 0.67)
+		m.metallic = 0.45
+		m.roughness = 0.42
+		_made["chain_mat"] = m
+	return _made["chain_mat"]
 
 
 ## 손에서 던진 것까지 이어진 사슬: 가운데가 조금 처진다.
@@ -435,12 +446,12 @@ static func _strand_mesh(tone: String) -> Mesh:
 		band.size = Vector3(0.20, 0.035, 0.30)
 		st.append_from(band, 0, Transform3D.IDENTITY)
 	else:
-		var thick: float = {"rope": 0.06, "wick": 0.04, "tongue": 0.12}[tone]
-		mat.albedo_color = {"rope": Color(0.40, 0.31, 0.19), "wick": Color(0.20, 0.12, 0.08), "tongue": Color(0.34, 0.13, 0.09)}[tone]
+		var thick: float = {"rope": 0.075, "wick": 0.07, "tongue": 0.12}[tone]
+		mat.albedo_color = {"rope": Color(0.58, 0.46, 0.30), "wick": Color(0.56, 0.44, 0.32), "tongue": Color(0.34, 0.13, 0.09)}[tone]
 		if tone == "wick":
 			mat.emission_enabled = true
-			mat.emission = Color(0.60, 0.11, 0.03)
-			mat.emission_energy_multiplier = 0.14
+			mat.emission = Color(0.80, 0.24, 0.06)
+			mat.emission_energy_multiplier = 0.35
 		elif tone == "tongue":
 			mat.roughness = 0.25
 		var rod := CapsuleMesh.new()
@@ -472,16 +483,17 @@ func _whip(it: Dictionary, since: float, left: float) -> void:
 	var wave := exp(-9.0 * maxf(since, 0.0))
 	var point := func(u: float) -> Vector3:   # 끝으로 갈수록 뒤처져 휜다
 		var way := dir.rotated(Vector3.UP, -(turn - 0.55 * signf(sweep) * u * (1.0 - out * 0.5) if sweep != 0.0 else 0.0))
-		var y := lerpf(from.y, 0.14, minf(u * (3.4 if lay else 1.5), 1.0))
+		var y := lerpf(from.y, 0.14 if lay else 0.55 if sweep != 0.0 else 0.32, minf(u * (3.4 if lay else 1.5), 1.0))
 		return from * Vector3(1, 0, 1) + way * span * u + Vector3.UP * (y + 0.5 * wave * u * (0.5 + 0.5 * sin(u * 11.0 - since * 26.0)) - clampf(0.35 - left, 0.0, 0.35) * float(lay)) + side * 0.16 * sin(u * span * 1.5 + from.x) * u
 	var many := clampi(ceili(span / float(mi.get_meta(&"step"))), 2, mi.multimesh.instance_count)
 	mi.multimesh.visible_instance_count = many
 	var a: Vector3 = point.call(0.0)
 	var band := str(it["tone"]) == "spring"
+	var thick := 1.8 if str(it["tone"]) == "iron" else 1.0
 	for i in many:
 		var b: Vector3 = point.call(float(i + 1) / float(many))
 		var way := Basis(Quaternion(Vector3.RIGHT, (b - a).normalized())) if a.distance_to(b) > 0.01 else Basis.IDENTITY
-		mi.multimesh.set_instance_transform(i, Transform3D(way * Basis(Vector3.RIGHT, 0.5 * sin(float(i) * 0.22 - since * 9.0) if band else PI * 0.5 * float(i % 2)), (a + b) * 0.5))
+		mi.multimesh.set_instance_transform(i, Transform3D(way * Basis(Vector3.RIGHT, 0.5 * sin(float(i) * 0.22 - since * 9.0) if band else PI * 0.5 * float(i % 2)).scaled(Vector3.ONE * thick), (a + b) * 0.5))
 		a = b
 
 
