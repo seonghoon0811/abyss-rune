@@ -4,6 +4,7 @@ extends Node3D
 
 const LENGTH := 0.42       ## 걸린 점에서 무게 가운데까지(m)
 const DAMP := 2.2          ## 흔들림이 잦아드는 빠르기(1/초)
+const WIDE := 1.15         ## 아래에서 가장 크게 벌어지는 각(rad). 장대가 홱 꺾여도 등불이 고리 위로 넘어가 거꾸로 서지 않는다(g1.3.860)
 const STEP := 1.0 / 60.0   ## 한 번에 푸는 가장 긴 시간
 
 var _bob := Vector3.INF    ## 무게 가운데(세계)
@@ -34,7 +35,7 @@ func _process(delta: float) -> void:
 		left -= dt
 		_vel += (Vector3.DOWN * 9.8 * size - _vel * DAMP) * dt
 		var next := _bob + _vel * dt
-		next = at + (next - at).normalized() * arm
+		next = at + _within(next - at) * arm
 		_vel = (next - _bob) / dt
 		_bob = next
 	var up := (at - _bob).normalized()
@@ -42,3 +43,12 @@ func _process(delta: float) -> void:
 	fwd = (fwd - up * fwd.dot(up)).normalized()
 	if fwd.length_squared() > 0.5:
 		global_basis = Basis(up.cross(fwd), up, fwd).scaled(Vector3.ONE * size)
+
+
+## 걸린 점에서 무게까지의 방향을 아래쪽 WIDE 안으로 가둔다.
+static func _within(to: Vector3) -> Vector3:
+	var d := to.normalized()
+	if d.angle_to(Vector3.DOWN) <= WIDE:
+		return d
+	var out := Vector3(d.x, 0.0, d.z).normalized()
+	return (Vector3.DOWN * cos(WIDE) + out * sin(WIDE)).normalized()

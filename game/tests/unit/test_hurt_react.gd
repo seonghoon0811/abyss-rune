@@ -200,3 +200,11 @@ func test_rise_move() -> void:
 		near(p.pos.distance_to(at), float(mv[0]), 0.15, "%s 일어나며 옮겨 간 거리" % cid)
 		if float(mv[0]) > 0.0:
 			check((p.pos - at).dot(at - from) > 0.0, "%s 친 쪽 반대로 물러남" % cid)
+
+
+## 장대가 홱 꺾이거나 몸이 튕겨도 매달린 등불이 고리 위로 넘어가 거꾸로 서지 않는다(g1.3.860).
+func test_hung_lamp_never_flips() -> void:
+	for to: Vector3 in [Vector3.UP, Vector3(0.3, 1.0, 0.0), Vector3(1.0, 0.1, -0.4), Vector3(0.0, -0.2, 1.0)]:
+		var d := HangingLamp._within(to)
+		check(d.angle_to(Vector3.DOWN) <= HangingLamp.WIDE + 0.001 and absf(d.length() - 1.0) < 0.001, "등불이 고리 아래에 머문다 %s" % to)
+	check(HangingLamp._within(Vector3(0.1, -1.0, 0.0)).x > 0.0, "조금 흔들린 것은 그대로")
