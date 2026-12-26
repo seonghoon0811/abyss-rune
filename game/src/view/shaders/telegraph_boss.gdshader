@@ -91,7 +91,7 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_di
 		base = mix(mix(vec3(0.006), soil * (0.35 + 0.6 * fl.g), buried), rust * (1.0 + 1.1 * min(edge, 1.0)), metal);
 		rough = mix(0.95, 0.44, metal);
 		float under = (1.0 - metal) * (1.0 - buried);
-		glow = under * (0.10 + 0.50 * surge) * smoothstep(0.35, 0.70, fl.g + 0.15);
+		glow = under * (0.10 + 0.18 * surge) * smoothstep(0.35, 0.70, fl.g + 0.15);
 		heart = under * surge * 0.14;
 	} else if (mode == 27) {
 		// 거미줄: 굵은 줄이 나온 자리에서 제멋대로 뻗고, 가로줄은 늘어지고 더러 끊겨 있다. 엉긴 실이 막처럼 남고 알집이 부푼다

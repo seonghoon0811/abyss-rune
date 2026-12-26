@@ -299,8 +299,8 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_di
 		base += vec3(0.085, 0.075, 0.065) * quill;
 		rough = mix(0.95, 0.34, vane);
 		float under = (1.0 - vane) * smoothstep(0.52, 0.34, fluff);
-		glow = under * (0.08 + 0.45 * surge) * (0.3 + fl.b);
-		heart = under * surge * 0.12;
+		glow = under * (0.08 + 0.13 * surge) * (0.3 + fl.b);
+		heart = 0.0;
 	} else if (mode == 22) {
 		// 뻗는 그림자: 새까만 손가락이 나온 자리에서 바깥으로 자라 나온다. 빛나는 것은 손끝을 두른 가장자리뿐
 		// 굵기와 길이가 고른 열한 줄이 곧게 뻗던 때는 해를 새긴 도장이었다(g1.3.937) → 굵은 가닥과 실 같은 가닥이 제멋대로 굽고, 가운데 웅덩이는 번진 먹처럼 고르지 않다

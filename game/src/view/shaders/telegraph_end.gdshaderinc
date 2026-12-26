@@ -34,9 +34,13 @@
 	// 세상은 잿빛, 빛은 틈에만(그래픽 컨셉 대조표): 평소엔 낮게 타다가 때리기 직전에만 확 오른다
 	// 넓은 자리일수록 안쪽 무늬를 더 가라앉힌다: 우두머리의 큰 자리가 화면을 붉게 덮어 정작 몸이 안 보였다(g1.3.473). 판정선 밝기는 그대로
 	float low = mix(mix(0.52, 0.2, smoothstep(2.4, 4.5, shape == 3 ? half_w * 1.6 : reach)), 1.0, surge * surge);
-	float g_all = (glow * grown + lead * (0.03 + glow * 0.9)) * in_k * low * (mode == 3 || mode == 4 ? 0.85 : 1.0 + 0.7 * surge) * breathe
-		+ edge * (0.62 + 0.75 * surge) * mix(1.0, 0.85, hold) + seep * (0.085 + 0.26 * surge + 0.05 * hold) * breathe;
-	float h_all = (heart * grown * in_k * low + edge * (0.34 + 0.42 * surge)) * breathe;
+	// 안쪽 빛에는 천장을 둔다: 맞는 순간 무늬가 다 타올라 자리가 분홍 색종이로 메워졌다(g1.3.958). 판정선은 그대로 확 오른다
+	float g_in = (glow * grown + lead * (0.03 + glow * 0.9)) * in_k * low * (mode == 3 || mode == 4 ? 0.85 : 1.0 + 0.7 * surge) * breathe;
+	g_in /= 1.0 + 2.2 * g_in;
+	float h_in = heart * grown * in_k * low * breathe;
+	h_in /= 1.0 + 5.0 * h_in;
+	float g_all = g_in + edge * (0.62 + 0.75 * surge) * mix(1.0, 0.85, hold) + seep * (0.085 + 0.26 * surge + 0.05 * hold) * breathe;
+	float h_all = h_in + edge * (0.34 + 0.42 * surge) * breathe;
 	vec3 lit = hot * g_all * 1.2 + core * h_all;
 	lit *= cool * shown;
 
