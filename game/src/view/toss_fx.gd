@@ -52,6 +52,7 @@ var _snare: MeshInstance3D       ## 주인공 몸에 걸린 그물
 var _snared: Player
 var _wade_t := 0.0               ## 젖은 자리를 밟는 동안 발밑에 다음 물결이 이는 때(g1.3.654)
 
+const SALT: Shader = preload("res://src/view/shaders/rock_salt.gdshader")
 var vfx: VfxKit                 ## 날아가는 뒤의 띠
 var _kit: EnvKit
 var _live: Array[Dictionary] = []
@@ -947,6 +948,21 @@ func _meshes(what: String) -> Array[Mesh]:
 	if what == OIL:
 		var oils: Array[Mesh] = [_oil_mesh()]
 		return oils
+	if what == "nm_t_saltpost":   # 소금에 전 이마가 세우고 깨는 소금 덩이
+		if not _gk.has(what):
+			var post := (load("res://assets/env/nm_t_saltpost.glb") as PackedScene).instantiate()
+			var salt := ShaderMaterial.new()
+			salt.shader = SALT
+			salt.set_shader_parameter(&"noise_tex", BossFx.BREATH_NOISE)
+			var heap: Array[Mesh] = []
+			for c: Node in post.find_children("*", "MeshInstance3D", true, false):
+				var own := (c as MeshInstance3D).mesh.duplicate() as Mesh
+				for i in own.get_surface_count():
+					own.surface_set_material(i, salt)
+				heap.append(own)
+			post.free()
+			_gk[what] = heap
+		return _gk[what]
 	if what == "nm_t_roe":   # 녹물 어미가 짜 던지는 물알
 		if not _gk.has(what):
 			var lump := (load("res://assets/env/nm_t_roe.glb") as PackedScene).instantiate()
