@@ -6,7 +6,9 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_di
 
 	if (mode == 10) {
 		// 벌집: 육각 방의 밀랍 벽이 솟고, 가운데부터 방마다 꿀이 차오른다. 찬 방이 끝에 닿으면 터진다
-		vec2 q = lp / 0.62;
+		// 자로 그은 육각이 자리를 가득 채우던 때는 벌집 그림의 타일이었다(g1.3.937) → 벽이 휘고 두께가 다르며, 뜯겨 나간 데는 꿀 묻은 땅이 드러난다
+		vec2 warp = textureLod(flow_tex, uv * 0.35, 4.0).gb - 0.5;
+		vec2 q = (lp + warp * 0.9) / 0.56;
 		vec2 hr = vec2(1.0, 1.7320508);
 		vec2 a1 = mod(q, hr) - hr * 0.5;
 		vec2 a2 = mod(q - hr * 0.5, hr) - hr * 0.5;
@@ -15,16 +17,20 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_di
 		float hs = fract(sin(dot(id, vec2(12.99, 78.23)) + seed) * 43.7);
 		vec2 ap = abs(gv);
 		float hex = 0.5 - max(dot(ap, vec2(0.5, 0.8660254)), ap.x);      // 벽까지(0 = 벽)
-		float wall = smoothstep(0.115, 0.055, hex);
+		float thick = 0.045 + 0.10 * textureLod(flow_tex, uv * 0.9 + 0.4, 1.5).g;
+		float torn = smoothstep(0.47, 0.55, textureLod(flow_tex, uv * 0.34 + seed * 0.21, 1.5).g + (hs - 0.5) * 0.16);   // 0 = 뜯겨 나간 데
+		float wall = smoothstep(thick + 0.04, thick - 0.02, hex) * torn;
 		float cell_g = length(id * 0.62) / max(reach, 0.01);
 		float wet = smoothstep(0.0, 0.16, full * 1.18 - cell_g - hs * 0.12);
-		slope = normalize(gv + 0.0001) * smoothstep(0.17, 0.05, hex) * smoothstep(0.0, 0.06, hex) * 1.7 + (fl.gb - 0.5) * 0.3;
+		slope = normalize(gv + 0.0001) * smoothstep(0.17, 0.05, hex) * smoothstep(0.0, 0.06, hex) * 1.7 * torn + (fl.gb - 0.5) * 0.3;
 		dark = 0.88;
 		vec3 honey = mix(vec3(0.030, 0.012, 0.004), vec3(0.26, 0.11, 0.016), wet * (0.45 + 0.55 * smoothstep(0.0, 0.42, hex)));
-		base = mix(honey, vec3(0.42, 0.31, 0.16) * (0.65 + 0.7 * fl.g), wall);
+		honey = mix(mix(soil * (0.5 + 0.8 * fl.g), vec3(0.085, 0.034, 0.006), wet * smoothstep(0.35, 0.62, fl.b)), honey, torn);
+		base = mix(honey, vec3(0.30, 0.215, 0.115) * (0.45 + 1.0 * fl.g) * (0.7 + 0.5 * hs), wall);
 		rough = mix(mix(0.8, 0.10, wet), 0.62, wall);
 		glow = smoothstep(0.09, 0.13, hex) * smoothstep(0.21, 0.13, hex) * wet * (0.42 + 0.5 * surge);   // 벽 밑으로 새는 빛
-		heart = wet * (1.0 - wall) * surge * 0.35 * hs;
+		glow *= torn;
+		heart = torn * wet * (1.0 - wall) * surge * 0.35 * hs;
 	} else if (mode == 11) {
 		// 흘러내린 촛농: 뽀얀 덩어리가 겹겹이 밀려 나와 굳고, 아직 뜨거운 겹의 턱 밑이 비친다
 		float r = shape == 3 ? lp.x : length(lp);
@@ -42,7 +48,11 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_di
 	} else if (mode == 12) {
 		// 번진 먹: 검은 물이 종이처럼 번지고, 그 위에 줄 맞춰 획이 적혀 나간다(칸마다 다른 네 획)
 		float ink = textureLod(flow_tex, uv * 0.7, 1.0).g;
-		vec2 q = vec2(lp.x / 0.30, lp.y / 0.52);
+		// 고른 칸에 박은 획은 모눈에 찍은 도장이었다(g1.3.937) → 줄이 휘고 줄마다 글씨 크기와 시작이 다르며, 낱말 사이가 비고 먹이 번져 지워진다
+		vec2 lq = lp + (textureLod(flow_tex, uv * 0.22, 3.0).gb - 0.5) * vec2(0.5, 1.3);
+		float row = floor(lq.y / 0.60);
+		float rh = fract(sin(row * 71.3 + seed) * 43.7);
+		vec2 q = vec2(lq.x / mix(0.27, 0.42, rh) + rh * 9.0, lq.y / 0.60);
 		vec2 id = floor(q);
 		vec2 f = fract(q);
 		float h1 = fract(sin(dot(id, vec2(12.99, 78.23)) + seed) * 43.7);
@@ -51,8 +61,9 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_di
 		float st = smoothstep(0.075, 0.035, abs(f.x - 0.5)) * step(0.16, f.y) * step(f.y, 0.84);
 		float b1 = smoothstep(0.07, 0.03, abs(f.y - (0.25 + 0.3 * h2) - (f.x - 0.5) * (h3 - 0.5))) * step(0.16, f.x) * step(f.x, 0.84);
 		float b2 = smoothstep(0.07, 0.03, abs(f.y - 0.74 + (f.x - 0.5) * (h2 - 0.3))) * step(h3 * 0.5, f.x) * step(f.x, 0.84);
-		float word = max(st * step(0.2, h2), max(b1, b2 * step(0.45, h3))) * step(0.07, h1);
-		float wrote = smoothstep(0.0, 0.06, full * 1.15 - along((id + 0.5) * vec2(0.30, 0.52)));
+		float word = max(st * step(0.2, h2), max(b1, b2 * step(0.45, h3))) * step(0.30, h1) * step(0.22, rh);
+		word *= smoothstep(0.30, 0.48, fl.b + 0.12) * (0.45 + 0.55 * h3);
+		float wrote = smoothstep(0.0, 0.06, full * 1.15 - along(lp));
 		word *= wrote * smoothstep(0.10, 0.22, de);
 		slope = (fl.gb - 0.5) * 0.35;
 		dark = 0.70 + 0.24 * smoothstep(0.35, 0.65, ink);
@@ -254,20 +265,33 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_di
 		heart = quill * surge * 0.3;
 	} else if (mode == 22) {
 		// 뻗는 그림자: 새까만 손가락이 나온 자리에서 바깥으로 자라 나온다. 빛나는 것은 손끝을 두른 가장자리뿐
+		// 굵기와 길이가 고른 열한 줄이 곧게 뻗던 때는 해를 새긴 도장이었다(g1.3.937) → 굵은 가닥과 실 같은 가닥이 제멋대로 굽고, 가운데 웅덩이는 번진 먹처럼 고르지 않다
 		float r = shape == 3 ? abs(lp.y) : length(lp);
-		float n = shape == 3 ? 0.0 : 11.0;
-		float bend_k = (textureLod(flow_tex, uv * 0.5, 2.0).g - 0.5) * 0.9;
-		float s = shape == 3 ? lp.y / 0.42 + bend_k * 1.4 : ang / 6.2831853 * n + bend_k * (0.5 + r * 0.25) + seed;
-		float id = floor(s);
-		float hs = fract(sin(id * 91.7 + seed) * 43.7);
-		float wide = (shape == 3 ? 0.42 : 6.2831853 * max(r, 0.2) / n);
-		float off_c = abs(fract(s) - 0.5) * wide;
+		vec2 sway = textureLod(flow_tex, uv * 0.42 + seed * 0.13, 2.0).rg - 0.5;
 		float u = along(lp);
-		float tip = full * (0.80 + 0.32 * hs) * 1.05;
-		float knuckle = 0.018 * sin(u * reach * 9.0 + hs * 9.0);
-		float fat = mix(0.19, 0.055, clamp(u / max(tip, 0.05), 0.0, 1.0)) * smoothstep(tip, tip - 0.10, u) + knuckle * step(u, tip - 0.08);
-		float fing = smoothstep(0.012, -0.012, off_c - fat);
-		float rim_l = smoothstep(0.050, 0.0, abs(off_c - fat - 0.012)) * step(u, tip) * (1.0 - fing);
+		float fing = 0.0;
+		float rim_l = 0.0;
+		for (int k = 0; k < 2; k++) {
+			float n = k == 0 ? 7.0 : 16.0;
+			float lane = k == 0 ? 0.62 : 0.30;
+			float bend = (k == 0 ? sway.r : sway.g) * (1.2 + r * 1.1) + (fl.g - 0.5) * 0.13;
+			float s = shape == 3 ? (lp.y + bend * 0.8) / lane : ang / 6.2831853 * n + bend * (k == 0 ? 0.75 : 1.5) + seed * 3.1;
+			float id = shape == 3 ? floor(s) : mod(floor(s), n);
+			float hs = fract(sin((id + float(k) * 31.0) * 91.7 + seed) * 43.7);
+			float hw = fract(sin((id + float(k) * 17.0) * 37.3 + seed * 2.0) * 91.3);
+			float wide = shape == 3 ? lane : 6.2831853 * max(r, 0.05) / n;
+			float off_c = abs(fract(s) - 0.5 + (hw - 0.5) * 0.4) * wide;
+			float tip = full * mix(k == 0 ? 0.82 : 0.50, 1.12, hs);
+			float fat = (k == 0 ? mix(0.16, 0.36, hw) : mix(0.04, 0.10, hw)) * pow(clamp(1.0 - u / max(tip, 0.05), 0.0, 1.0), 0.7);
+			fat *= 0.72 + 0.56 * fl.b;
+			fing = max(fing, smoothstep(0.03, -0.03, off_c - fat) * step(u, tip));
+			rim_l = max(rim_l, smoothstep(0.055, 0.0, abs(off_c - fat - 0.012)) * step(u, tip) * (1.0 - 0.5 * float(k)));
+		}
+		if (shape != 3) {   // 배어 나온 웅덩이
+			float pool = full * reach * (0.30 + 0.5 * sway.r + 0.35 * (fl.b - 0.5));
+			fing = max(fing, smoothstep(0.08, -0.12, r - pool));
+		}
+		rim_l *= 1.0 - fing;
 		slope = vec2(0.0);
 		dark = 0.66 + 0.30 * fing;
 		base = mix(vec3(0.030, 0.026, 0.036) * (0.5 + fl.b), vec3(0.0015), fing);

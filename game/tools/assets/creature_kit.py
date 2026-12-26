@@ -1,8 +1,8 @@
 """사람·짐승 뼈대가 아닌 새 몸 틀(g1.3.129): 제 뼈대와 동작을 Blender에서 직접 짓는다.
 
-  drone        룬 핵 드론(잠긴 공방, 비행·원거리): 금빛 룬 핵 + 엇갈려 도는 흰빛 합금 고리 둘 + 검은 석재 꽃잎 셋
-  resonator    공명 기계(잠긴 공방, 자폭): 납작한 석재 등딱지 + 금빛 공명 핵 + 합금 다리 넷 — 다가와 떨다 터짐
-  resonant     공명체(균열, 자폭): 떠다니는 뒤틀린 자주 결정 덩어리 — 맥동하다 터짐
+  drone        룬 핵 드론(잠긴 공방, 비행·원거리): 쇠창살에 갇힌 빛과 외눈 + 끊긴 채 도는 고리 둘 + 조각 판 셋(mote_body)
+  resonator    공명 기계(잠긴 공방, 자폭): 겹친 등판 밑의 북통 + 소리굽쇠 셋 + 다리 넷 — 다가와 떨다 터짐(mote_body)
+  resonant     공명체(균열, 자폭): 껍질 갈고리가 움켜쥔 알주머니를 결정이 뚫고 나옴 — 떠다니다 터짐(mote_body)
   rift_mother  균열의 어미(균열 rift_01 보스, 폭 5m): 부푼 배에 자주 결정·알주머니, 다리 여섯, 앞 결정 집게 둘
 
 모든 몸은 앞 = Blender −Y(내보내면 glTF +Z → 게임에서 다른 몸처럼 PI/2 돌림), 발 = 원점 높이.
@@ -39,6 +39,8 @@ import swarm_clips  # noqa: E402
 import warden_body  # noqa: E402
 import warden_clips  # noqa: E402
 import lamp_body  # noqa: E402
+import mh_foes as F  # noqa: E402
+import mote_body  # noqa: E402
 import lamp_clips  # noqa: E402
 import rust_body  # noqa: E402
 import rust_clips  # noqa: E402
@@ -235,6 +237,9 @@ def _loop(n: int, length: float, f) -> list:
 
 def _export(arm, path: str) -> None:
     os.makedirs(os.path.dirname(path), exist_ok=True)
+    for o in bpy.data.objects:   # 펼친 자리가 없으면 거죽 무늬가 한 점만 찍혀 찰흙으로 보인다(g1.3.930, 지은 몸에는 glb_uv.py)
+        if o.type == "MESH" and not o.data.uv_layers:
+            F._box_uv(o, 1.5)
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_animations=True, export_animation_mode="NLA_TRACKS",
                               export_skins=True, export_morph=False, export_yup=True, export_image_format="NONE",
@@ -253,28 +258,7 @@ def build_drone(out: str) -> None:
                               ("ring_a", "body", (0, 0, 0.0), (0, 0, 0.2)), ("ring_b", "body", (0, 0, 0.0), (0, -0.2, 0.0)),
                               ("shell_1", "body", (0, 0, 0), (0, -0.2, 0.25)), ("shell_2", "body", (0, 0, 0), (0.18, 0.1, 0.25)),
                               ("shell_3", "body", (0, 0, 0), (-0.18, 0.1, 0.25))])
-    mats = ["foe_stone", "foe_alloy", "foe_glow_gold"]
-    m = Mesh(arm, "body", mats)
-    m.ellipsoid((0, 0, 0), (0.15, 0.15, 0.15), 2, seg=16)              # 금빛 룬 핵
-    m.ellipsoid((0, 0, -0.17), (0.09, 0.09, 0.07), 0, seg=10)          # 아래 석재 추
-    m.capsule((0, 0, -0.2), (0, 0, -0.42), 0.035, 0.004, 1, 8)          # 아래로 늘어진 합금 침(위에서도 보임)
-    m.done("Drone_Core")
-    m = Mesh(arm, "ring_a", mats)
-    m.torus((0, 0, 0), 0.32, 0.022, 1, (0, 0, 1), 40, 6)
-    for i in range(4):
-        t = math.tau * i / 4
-        m.ellipsoid((math.cos(t) * 0.32, math.sin(t) * 0.32, 0), (0.035, 0.035, 0.035), 2, seg=8)
-    m.done("Drone_RingA")
-    m = Mesh(arm, "ring_b", mats)
-    m.torus((0, 0, 0), 0.25, 0.018, 1, (0, 1, 0), 36, 6)
-    m.done("Drone_RingB")
-    for i, (bn, ang) in enumerate((("shell_1", -90), ("shell_2", 30), ("shell_3", 150))):
-        t = math.radians(ang)
-        d = Vector((math.cos(t), math.sin(t), 0))
-        m = Mesh(arm, bn, mats)
-        m.petal(d * 0.12 + Vector((0, 0, 0.1)), d * 0.2 + Vector((0, 0, -0.18)), 0.16, 0.03, 0, tuple(d * 0.06))
-        m.capsule(d * 0.165 + Vector((0, 0, 0.08)), d * 0.22 + Vector((0, 0, -0.12)), 0.006, 0.006, 2, 6)   # 꽃잎 금빛 홈
-        m.done(f"Drone_Shell{i}")
+    mote_body.drone(arm)
     shells = ["shell_1", "shell_2", "shell_3"]
     out_dirs = {"shell_1": (-20, 0, 0), "shell_2": (10, 17, 0), "shell_3": (10, -17, 0)}
 
@@ -411,25 +395,7 @@ def build_resonator(out: str) -> None:
     bones = [("root", None, (0, 0, 0), (0, 0, 0.2)), ("body", "root", (0, 0, 0.35), (0, 0, 0.6))]
     bones += _leg_bones(4, 0.22, 0.32, 0.22, 0.3, angs)
     arm = _armature("resonator", bones)
-    mats = ["foe_stone", "foe_alloy", "foe_glow_gold"]
-    m = Mesh(arm, "body", mats)
-    m.ellipsoid((0, 0, 0.38), (0.36, 0.42, 0.16), 0, seg=18)            # 등딱지
-    m.torus((0, 0, 0.36), 0.37, 0.02, 1, (0, 0, 1), 40, 6)               # 가장자리 합금 테
-    for i, (x, y, r) in enumerate(((0, -0.08, 0.09), (0.12, 0.12, 0.06), (-0.12, 0.12, 0.06))):
-        m.ellipsoid((x, y, 0.5), (r, r, r * 0.7), 2, seg=10)              # 공명 핵(등에 반쯤 묻힘)
-        m.torus((x, y, 0.5), r * 1.15, 0.012, 1, (0, 0, 1), 20, 5)
-    m.capsule((0, -0.4, 0.38), (0, -0.52, 0.42), 0.05, 0.02, 1, 8)       # 앞 감각 침
-    m.done("Reso_Body")
-    for i in range(4):
-        a = arm.data.bones[f"leg_{i}_a"]
-        b = arm.data.bones[f"leg_{i}_b"]
-        m = Mesh(arm, f"leg_{i}_a", mats)
-        m.capsule(a.head_local, a.tail_local, 0.035, 0.028, 1, 8)
-        m.ellipsoid(tuple(a.tail_local), (0.035, 0.035, 0.035), 2, seg=8)
-        m.done(f"Reso_LegA{i}")
-        m = Mesh(arm, f"leg_{i}_b", mats)
-        m.capsule(b.head_local, b.tail_local, 0.026, 0.008, 0, 8)
-        m.done(f"Reso_LegB{i}")
+    mote_body.resonator(arm)
     names = [f"leg_{i}" for i in range(4)]
     groups = [0, 1, 0, 1]
     _action(arm, "z_idle", 1.6, {"body": _loop(8, 1.6, lambda ph: ((0, 0, 0), (0, 0, 0.015 * math.sin(ph * math.tau)), None))})
@@ -454,23 +420,7 @@ def build_resonant(out: str) -> None:
     _reset()
     arm = _armature("resonant", [("root", None, (0, 0, 0), (0, 0, 0.2)), ("body", "root", (0, 0, 0.6), (0, 0, 0.9)),
                                  ("crown", "body", (0, 0, 0.8), (0, 0, 1.0))])
-    rng = random.Random(13)
-    mats = ["rift_flesh", "crystal_twist", "glow_twist"]
-    m = Mesh(arm, "body", mats)
-    m.ellipsoid((0, 0, 0.62), (0.3, 0.3, 0.26), 0, seg=16)
-    for _ in range(6):
-        t = rng.uniform(0, math.tau)
-        z = rng.uniform(-0.15, 0.1)
-        d = Vector((math.cos(t), math.sin(t), z * 2)).normalized()
-        m.shard(Vector((0, 0, 0.62)) + d * 0.22, rng.uniform(0.18, 0.3), 0.05, d, 1, rng)
-    m.ellipsoid((0, -0.12, 0.66), (0.1, 0.06, 0.1), 2, seg=10)          # 안쪽 빛(살 틈)
-    m.capsule((0, 0, 0.4), (0.05, 0.03, 0.05), 0.05, 0.01, 0, 8)        # 아래로 늘어진 살 꼬리
-    m.done("Reso2_Body")
-    m = Mesh(arm, "crown", mats)
-    for k in range(4):
-        t = math.tau * k / 4 + 0.4
-        m.shard((math.cos(t) * 0.08, math.sin(t) * 0.08, 0.8), 0.32 + 0.05 * k, 0.055, (math.cos(t) * 0.4, math.sin(t) * 0.4, 1), 1, rng)
-    m.done("Reso2_Crown")
+    mote_body.resonant(arm)
     _action(arm, "z_idle", 1.4, {"body": _loop(8, 1.4, lambda ph: ((0, 0, 20 * ph), (0, 0, 0.05 * math.sin(ph * math.tau)),
                                                                    1.0 + 0.05 * math.sin(ph * math.tau * 2))),
                                  "crown": _loop(8, 1.4, lambda ph: ((0, 0, -40 * ph), None, None))})

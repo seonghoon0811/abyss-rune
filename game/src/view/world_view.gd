@@ -930,7 +930,7 @@ func on_events(list: Array[Dictionary]) -> void:
 					continue
 				fx.telegraph_order(int(e["id"]), o, float(o["delay"]))
 				var by := world.enemy_by_id(int(e["id"]))
-				var gone := toss.launch(int(e["id"]), o, BodyFx.look(by)["col"] if by != null and by.grand() else _toss_tail(o))
+				var gone := toss.launch(int(e["id"]), o, _toss_tail(o, BodyFx.look(by)["col"] if by != null and by.grand() else null))
 				if str((o.get("toss", {}) as Dictionary).get("how", "")) == "leash" and _enemy_views.has(int(e["id"])):
 					var span := TossFx.leash_span(o)
 					(_enemy_views[int(e["id"])] as EnemyView).hide_gate(span.x, span.y)
@@ -2079,8 +2079,17 @@ func _render_gone(e: Enemy) -> void:
 
 
 ## 던진 것 뒤에 남는 띠의 빛: 불씨는 주황, 흙과 돌은 옅은 먼지(흰 띠는 던지는 몸 앞에 흰 고깔로 보였다).
-static func _toss_tail(o: Dictionary) -> Color:
-	return Color(1.0, 0.5, 0.2, 0.4) if (o.get("toss", {}) as Dictionary).has("glow") else Color(0.52, 0.46, 0.38, 0.26)
+## 보스가 던진 것 가운데 스스로 빛나는 것만 그 보스의 빛깔을 옅게 끈다. 알과 돌까지 온전한 빛을 끌어 흰 초승달이 떠다녔다(g1.3.939).
+const LIT_TOSS := ["lk_lantern", "ae_glob", "cp_shard", "co_slug"]
+
+
+static func _toss_tail(o: Dictionary, grand: Variant) -> Color:
+	var ts: Dictionary = o.get("toss", {})
+	if ts.has("glow"):
+		return Color(1.0, 0.5, 0.2, 0.4)
+	if grand != null and str(ts.get("mesh", "")) in LIT_TOSS:
+		return Color(grand as Color, 0.30)
+	return Color(0.52, 0.46, 0.38, 0.26)
 
 
 func _on_boss_away(e: Dictionary) -> void:
