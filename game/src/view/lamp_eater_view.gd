@@ -127,7 +127,7 @@ func on_event(e: Dictionary) -> void:
 			var spots: Array = e["spots"]
 			for i in spots.size():
 				var n := CAGE.instantiate() as Node3D
-				var m := CharacterModel.pent_light(CharacterModel.WICK, DEEP)
+				var m := cage_light()
 				_dress(n, m)
 				n.visible = false
 				n.scale = Vector3.ONE * CAGE_K
@@ -208,3 +208,10 @@ func _tick_cages(delta: float) -> void:
 
 func _exit_tree() -> void:
 	CharacterModel.gut_mat("lamp_gut").set_shader_parameter(&"power", REST)
+
+
+## 게워 낸 등의 그을린 유리: 속에 둥근 불 하나.
+static func cage_light() -> ShaderMaterial:
+	var m := CharacterModel.pent_light(CharacterModel.WICK, DEEP)
+	m.set_shader_parameter(&"barrel", 1.0)
+	return m

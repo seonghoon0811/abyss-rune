@@ -1539,6 +1539,19 @@ static func gk_model(path: String, finish := "") -> Node3D:
 	return s
 
 
+## 물건에 박힌 홈과 불기: 깊은 곳에서만 새는 빛.
+static func vein_mat(hot: Color, deep: Color, power := 1.0, grain := 1.0, stretch := Vector3.ONE) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://src/view/shaders/vein_light.gdshader")
+	m.set_shader_parameter(&"noise_tex", RelicLook.NOISE)
+	m.set_shader_parameter(&"hot", hot)
+	m.set_shader_parameter(&"deep", deep)
+	m.set_shader_parameter(&"power", power)
+	m.set_shader_parameter(&"grain", grain)
+	m.set_shader_parameter(&"stretch", stretch)
+	return m
+
+
 static func _gk_mat(nm: String, finish := "") -> Material:
 	var key := nm + ":" + finish
 	if GK_FINISH.has(key):
@@ -1558,6 +1571,12 @@ static func _gk_mat(nm: String, finish := "") -> Material:
 		return _gk_mats[key]
 	if nm == "gk_pale":
 		return pale_crystal_material()
+	if nm in ["gk_violet", "gk_ember", "gk_glow"]:
+		if not _gk_mats.has(nm):
+			var of: Array = {"gk_violet": [Color(0.70, 0.32, 0.86), Color(0.24, 0.05, 0.32)], "gk_ember": [Color(1.0, 0.52, 0.18), Color(0.55, 0.12, 0.02)],
+				"gk_glow": [Color(0.46, 0.76, 0.58), Color(0.07, 0.20, 0.13)]}[nm]   # 균열의 자주 · 광석 룬 호박 · 문지기의 룬 홈 녹회
+			_gk_mats[nm] = vein_mat(of[0] as Color, of[1] as Color, 1.0, 1.6)
+		return _gk_mats[nm]
 	if not _gk_mats.has(nm):
 		var m := StandardMaterial3D.new()
 		m.roughness = 0.85
@@ -1586,21 +1605,11 @@ static func _gk_mat(nm: String, finish := "") -> Material:
 			"gk_flesh":   # 균열의 살: 젖은 검자주
 				m.albedo_color = Color(0.2, 0.12, 0.17)
 				m.roughness = 0.35
-			"gk_violet":
-				m.albedo_color = Color(0.35, 0.14, 0.4)
-				m.emission_enabled = true
-				m.emission = Color(0.62, 0.25, 0.8)
-				m.emission_energy_multiplier = 1.6
 			"gk_cold":   # 식은 등불(수도원, 오르엔)
 				m.albedo_color = LAMP_COLD * 0.5
 				m.emission_enabled = true
 				m.emission = LAMP_COLD
 				m.emission_energy_multiplier = 3.0
-			"gk_ember":   # 광석 룬: 잿불 호박
-				m.albedo_color = Color(0.5, 0.26, 0.1)
-				m.emission_enabled = true
-				m.emission = Color(1.0, 0.5, 0.18)
-				m.emission_energy_multiplier = 1.8
 			"gk_amber":   # 바위에 박힌 광석 결정: 속에서만 은은하게
 				m.albedo_color = Color(0.62, 0.34, 0.12)
 				m.roughness = 0.25

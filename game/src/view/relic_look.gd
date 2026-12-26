@@ -46,6 +46,8 @@ static func dress(kit: EnvKit, model: String) -> Array[Mesh]:
 				d.surface_set_material(i, CharacterModel.rime_mat())
 			elif model == "nm_glass" and mat_name in ["lamp_crystal", "rune_faint"]:   # 등에 박힌 깨진 유리: 고른 주황 판이 아니라 모서리와 결만 빛나게
 				d.surface_set_material(i, _amber_glass())
+			elif model == "nm_t_log":   # 타던 장작: 주황 막대를 꽂은 검은 통으로 보였다 → 통째로 숯이고 결을 따라 불기가 샌다
+				d.surface_set_material(i, _burning_log())
 		out.append(d)
 	_dressed[model] = out
 	return out
@@ -59,6 +61,12 @@ static func _wick_fire() -> StandardMaterial3D:
 		m.albedo_color = Color(2.4, 1.35, 0.42)
 		_mats["wick_fire"] = m
 	return _mats["wick_fire"]
+
+
+static func _burning_log() -> ShaderMaterial:
+	if not _mats.has("burning_log"):
+		_mats["burning_log"] = CharacterModel.vein_mat(Color(1.0, 0.52, 0.16), Color(0.62, 0.13, 0.02), 1.2, 1.5, Vector3(1.0, 0.22, 1.0))
+	return _mats["burning_log"]
 
 
 static func _amber_glass() -> ShaderMaterial:

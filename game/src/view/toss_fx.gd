@@ -932,7 +932,7 @@ func _meshes(what: String) -> Array[Mesh]:
 				for i in own.get_surface_count():
 					match own.surface_get_material(i).resource_name:
 						LampEaterView.GLOW:
-							own.surface_set_material(i, CharacterModel.pent_light(CharacterModel.WICK, LampEaterView.DEEP))
+							own.surface_set_material(i, LampEaterView.cage_light())
 						CarryView.GLOW:
 							own.surface_set_material(i, CarryView.melt_mat())
 						_:

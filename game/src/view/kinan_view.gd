@@ -519,6 +519,7 @@ func _tick_whip(delta: float) -> void:
 static func lamp_mesh() -> ArrayMesh:
 	var out := ArrayMesh.new()
 	var glass := CharacterModel.pent_light(Color(1.0, 0.82, 0.50), Color(0.62, 0.28, 0.06))
+	glass.set_shader_parameter(&"barrel", 1.0)
 	for b: Array in [[0.22, 0.30, 0.42, 0.42, glass], [0.32, 0.36, 0.10, 0.16, _metal(Color(0.42, 0.29, 0.13))], [0.10, 0.31, 0.20, 0.72, _metal(Color(0.42, 0.29, 0.13))], [0.05, 0.05, 0.24, 0.92, _metal(Color(0.20, 0.17, 0.14))]]:
 		var c := CylinderMesh.new()
 		c.top_radius = b[0]
