@@ -450,7 +450,7 @@ static func _strand_mesh(tone: String) -> Mesh:
 	if tone in ["rope", "wick"]:
 		_made[key] = _twist_mesh(tone)
 		return _made[key]
-	var mat := StandardMaterial3D.new()
+	var mat := ShaderMaterial.new()
 	var st := SurfaceTool.new()
 	if tone == "spring":
 		# 감겨 있던 넓적한 쇠띠. 가는 고리를 줄줄이 꿰었더니 풀밭 위에서 전혀 안 보였다(g1.3.868)
@@ -458,13 +458,13 @@ static func _strand_mesh(tone: String) -> Mesh:
 		band.size = Vector3(0.20, 0.035, 0.30)
 		st.append_from(band, 0, Transform3D.IDENTITY)
 	else:
-		mat.albedo_color = Color(0.34, 0.13, 0.09)
-		mat.roughness = 0.38
+		mat.shader = preload("res://src/view/shaders/tongue.gdshader")
+		mat.set_shader_parameter(&"noise_tex", RelicLook.NOISE)
 		var rod := CapsuleMesh.new()
 		rod.radius = 0.12
 		rod.height = 0.62   # 길게 겹쳐 구슬 꿴 호스처럼 마디지지 않게
-		rod.radial_segments = 7
-		rod.rings = 2
+		rod.radial_segments = 14
+		rod.rings = 3
 		st.append_from(rod, 0, Transform3D(Basis(Vector3.BACK, PI * 0.5).scaled(Vector3(1.0, 0.6, 1.0)), Vector3.ZERO))
 	st.set_material(RelicLook.material("abbey_alloy") if tone == "spring" else mat)
 	_made[key] = st.commit()
