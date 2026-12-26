@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.866",
+  "version": "g1.3.867",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -106861,8 +106861,15 @@
             "length": 7.5,
             "width": 1.2,
             "dmg": 0.6,
-            "fx": "rune_beam",
-            "ang": -60
+            "fx": "rush",
+            "ang": -60,
+            "toss": {
+              "how": "lash",
+              "tone": "spring",
+              "far": 6.9,
+              "lift": 1.2,
+              "out": 0.4
+            }
           },
           {
             "t": 1.4,
@@ -106871,9 +106878,16 @@
             "length": 7.5,
             "width": 1.2,
             "dmg": 0.6,
-            "fx": "rune_beam",
+            "fx": "rush",
             "ang": -30,
-            "same": true
+            "same": true,
+            "toss": {
+              "how": "lash",
+              "tone": "spring",
+              "far": 6.9,
+              "lift": 1.2,
+              "out": 0.4
+            }
           },
           {
             "t": 1.7,
@@ -106882,9 +106896,16 @@
             "length": 7.5,
             "width": 1.2,
             "dmg": 0.6,
-            "fx": "rune_beam",
+            "fx": "rush",
             "ang": 0,
-            "same": true
+            "same": true,
+            "toss": {
+              "how": "lash",
+              "tone": "spring",
+              "far": 6.9,
+              "lift": 1.2,
+              "out": 0.4
+            }
           },
           {
             "t": 2.0,
@@ -106893,9 +106914,16 @@
             "length": 7.5,
             "width": 1.2,
             "dmg": 0.6,
-            "fx": "rune_beam",
+            "fx": "rush",
             "ang": 30,
-            "same": true
+            "same": true,
+            "toss": {
+              "how": "lash",
+              "tone": "spring",
+              "far": 6.9,
+              "lift": 1.2,
+              "out": 0.4
+            }
           },
           {
             "t": 2.3,
@@ -106904,9 +106932,16 @@
             "length": 7.5,
             "width": 1.2,
             "dmg": 0.6,
-            "fx": "rune_beam",
+            "fx": "rush",
             "ang": 60,
-            "same": true
+            "same": true,
+            "toss": {
+              "how": "lash",
+              "tone": "spring",
+              "far": 6.9,
+              "lift": 1.2,
+              "out": 0.4
+            }
           }
         ],
         "anim": [
@@ -107039,8 +107074,16 @@
             "length": 8.0,
             "angle": 90,
             "dmg": 0.8,
-            "fx": "rune_beam",
-            "ang": 0
+            "fx": "swipe",
+            "ang": 0,
+            "toss": {
+              "how": "lash",
+              "tone": "spring",
+              "far": 7.4,
+              "lift": 1.2,
+              "out": 0.4,
+              "sweep": 80
+            }
           },
           {
             "t": 2.15,
@@ -107049,9 +107092,17 @@
             "length": 8.0,
             "angle": 90,
             "dmg": 0.8,
-            "fx": "rune_beam",
+            "fx": "swipe",
             "ang": 90,
-            "same": true
+            "same": true,
+            "toss": {
+              "how": "lash",
+              "tone": "spring",
+              "far": 7.4,
+              "lift": 1.2,
+              "out": 0.4,
+              "sweep": 80
+            }
           },
           {
             "t": 2.8,
@@ -107060,9 +107111,17 @@
             "length": 8.0,
             "angle": 90,
             "dmg": 0.8,
-            "fx": "rune_beam",
+            "fx": "swipe",
             "ang": 180,
-            "same": true
+            "same": true,
+            "toss": {
+              "how": "lash",
+              "tone": "spring",
+              "far": 7.4,
+              "lift": 1.2,
+              "out": 0.4,
+              "sweep": 80
+            }
           },
           {
             "t": 3.35,
@@ -107071,9 +107130,17 @@
             "length": 8.0,
             "angle": 90,
             "dmg": 1.0,
-            "fx": "rune_beam",
+            "fx": "swipe",
             "ang": 270,
-            "same": true
+            "same": true,
+            "toss": {
+              "how": "lash",
+              "tone": "spring",
+              "far": 7.4,
+              "lift": 1.2,
+              "out": 0.4,
+              "sweep": 80
+            }
           }
         ],
         "anim": [

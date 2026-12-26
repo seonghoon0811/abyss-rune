@@ -23,6 +23,7 @@ const COL_FIRE := Color(1.0, 0.5, 0.15)
 
 const BREATH: Shader = preload("res://src/view/shaders/boss_breath.gdshader")
 const BREATH_NOISE: Texture2D = preload("res://assets/textures/noise_rg.png")
+var tone := COL_RUNE   ## 지금 치는 몸이 쏟는 힘의 빛깔(그늘 사제의 줄기가 호박빛 자국을 남기지 않게, g1.3.867)
 var impact: GroundImpact        ## 먼지·패인 땅(CombatFx.impact)
 var combat: CombatFx            ## 충격 고리·불꽃·땅 갈라짐
 
@@ -240,7 +241,7 @@ func strike(o: Dictionary) -> bool:
 		# ── 공방 ──
 		"rune_beam":
 			if str(o["shape"]) == "line":   # 줄기는 몸에서 나온다(BodyFx) — 여기는 바닥에 녹아 남은 자국
-				_beam(at + fwd + Vector3(0, 0.08, 0), at + fwd * length + Vector3(0, 0.08, 0), 0.6, COL_RUNE, 0.0, 0.6, true)
+				_beam(at + fwd + Vector3(0, 0.08, 0), at + fwd * length + Vector3(0, 0.08, 0), 0.6, tone, 0.0, 0.6, true)
 				if combat != null:
 					combat.fissure(at, at + fwd * length, 0.3)
 			else:
@@ -248,11 +249,11 @@ func strike(o: Dictionary) -> bool:
 				# 홈에서 빛이 솟는다(g1.3.639). 굵은 빛 띠 다섯을 부채꼴에 깔던 것은 넷이 겹치면 바닥이 통째로 누렇게 덮였다
 				for i in 5:
 					var way := fwd.rotated(Vector3.UP, half * [-0.55, 0.5, -0.1, -0.7, 0.68][i])
-					_pillar(at + way * length * (0.3 + 0.14 * float(i)), 0.34, 2.6, COL_RUNE, 0.3 + 0.04 * float(i))
+					_pillar(at + way * length * (0.3 + 0.14 * float(i)), 0.34, 2.6, tone, 0.3 + 0.04 * float(i))
 		"rune_cross":
-			_beam(at + Vector3(0, 0.08, 0), at + fwd * length + Vector3(0, 0.08, 0), 0.6, COL_RUNE, 0.0, 0.6, true)
+			_beam(at + Vector3(0, 0.08, 0), at + fwd * length + Vector3(0, 0.08, 0), 0.6, tone, 0.0, 0.6, true)
 			for i in 5:   # 새긴 금에서 빛이 솟는다(g1.3.373)
-				_pillar(at + fwd * length * (0.16 + 0.19 * float(i)), 0.42, 3.4 - 0.3 * float(i), COL_RUNE, 0.34 + 0.05 * float(i))
+				_pillar(at + fwd * length * (0.16 + 0.19 * float(i)), 0.42, 3.4 - 0.3 * float(i), tone, 0.34 + 0.05 * float(i))
 			if combat != null:
 				combat.fissure(at, at + fwd * length, 0.45)
 			_dust_line(at, fwd, length, 5)

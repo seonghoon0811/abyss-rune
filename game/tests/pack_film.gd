@@ -135,6 +135,7 @@ func _put(w: World, at: Vector2) -> void:
 		var e := w.add_enemy(kinds[i], w.nav.nearest_walkable(at + back, 4.0))
 		w.level_enemy(e, 0)
 		w.give_moves(e)
+		w.turns.enlist(e)   # 게임에서 놓일 때와 같게: 빼먹어서 영상의 적만 한자리에 서 있었다(g1.3.867)
 		e.facing = to.angle()
 		all.append(e)
 		e.pack = -7   # 한 무리로 묶어 차례를 나눠 갖게

@@ -60,6 +60,7 @@ THROWN = {
     "gard_whip": {0: lash(5.6, sweep=110), 1: lash(6.0, sweep=-110)}, "tally_whip": {0: lash(5.2, sweep=110), 1: lash(5.2, sweep=-110)},
     "tally_snare": {"*": lash(10.1, lay=2.0)}, "gas_leash": {0: lash(6.1, "rope")}, "gas_slam": {1: lash(4.4)}, "rope_ward": {"*": lash(7.7, "rope")},
     "link_burst": {"*": lash(5.2)}, "bw_haul": {0: lash(9.6)}, "bw_spring": {"*": lash(12.4, "spring")}, "rust_tongue": {0: lash(6.1, "tongue")},
+    "wind_hand": {"*": lash(6.9, "spring")}, "wind_dial": {"*": lash(7.4, "spring", sweep=80)},
     "wick_net": {"*": lash(11.0, "wick", lay=1.5)}, "wick_pull": {"*": lash(9.7, "wick", lay=2.0)},
     "elda_choke": {"*": spray("glass", 1.2)}, "pot_tip": {"*": spray("ash", 2.6)}, "ladle_crown": {1: spray("ash", 0.9)},
     "hard_dust": {0: spray("sand", 0.8)}, "ember_breath": {"*": spray("ember", 0.7)},
@@ -71,6 +72,8 @@ THROWN = {
 FX = {
     "beam_sweep": {"*": "lamp_beam"}, "ferry_tide": {"*": "splash"}, "order_vent": {"*": "steam"}, "madin_burst": {1: "steam", 2: "steam"},
     "lamp_flash": {"*": "flash"},
+    # 태엽을 감는 이: 초침과 시계판을 몸에서 쏘는 흰 광선이 긋고 있었다 → 풀린 태엽 날이 후려친다(g1.3.867)
+    "wind_hand": {"*": "rush"}, "wind_dial": {"*": "swipe"},
 }
 
 

@@ -1045,6 +1045,8 @@ func _chase(dist: float, to_pl: Vector2, dt: float, w: World) -> void:
 			_turn(to_pl.angle(), dt, 10.0)
 		elif dist > r or not clear:
 			_go_toward(w.player.pos, run_speed, dt, w.nav)
+		elif cd_t > 0.35:   # 순번 없이 쏘는 적(불려 나온 적)도 쏘고 나면 자리를 옮긴다. 한곳에 박혀 쏘기만 했다(g1.3.867)
+			_shift_round(to_pl, dt, w)
 		else:
 			_turn(to_pl.angle(), dt, 10.0)
 	elif dist > r + REACH_SLACK:
@@ -1083,6 +1085,13 @@ func _wait_turn(dist: float, to_pl: Vector2, r: float, clear: bool, dt: float, w
 		return false   # 사이에 담이 있으면 거기서 차례를 기다리지 않고 돌아서 온다(g1.3.226)
 	if cd_t <= 0.0 and _near_t >= settle and w.turns.ask(self, w):
 		return false
+	_shift_round(to_pl, dt, w)
+	return true
+
+
+## 노리는 이의 둘레를 돌며 자리를 바꾼다. 근접은 2.2~4m, 원거리는 지금 거리 그대로 두 초마다 방향을 바꿔서.
+func _shift_round(to_pl: Vector2, dt: float, w: World) -> void:
+	var ranged := not shot.is_empty()
 	_wait_t -= dt
 	if _wait_t <= 0.0:
 		_wait_t = 2.0
@@ -1096,7 +1105,6 @@ func _wait_turn(dist: float, to_pl: Vector2, r: float, clear: bool, dt: float, w
 		_turn(to_pl.angle(), dt, 10.0)
 	else:
 		_go_toward(goal, walk_speed * 1.2, dt, w.nav)
-	return true
 
 
 ## 공격을 시작하는 거리: 원거리면 쏘는 거리, 아니면 닿는 거리.

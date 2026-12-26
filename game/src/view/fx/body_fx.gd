@@ -93,6 +93,13 @@ func setup(views: Dictionary) -> void:
 	_star_quad.size = Vector2.ONE
 
 
+## 룬 줄기가 땅에 남기는 빛깔. 제 빛깔이 정해지지 않은 몸은 룬의 호박빛.
+static func tone_of(v: EnemyView) -> Color:
+	if v == null or v.enemy == null or not LOOK.has(v.enemy.kind):
+		return BossFx.COL_RUNE
+	return look(v.enemy)["col"]
+
+
 static func look(e: Enemy) -> Dictionary:
 	return LOOK.get(e.kind, PLAIN) if e.rank == "boss" or e.tier == "mid" else PLAIN
 

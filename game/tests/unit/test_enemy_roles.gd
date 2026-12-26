@@ -32,6 +32,24 @@ func test_crossbow_keeps_distance_and_shot_hits() -> void:
 	check(e.pos.distance_to(p) > 3.0, "붙지 않고 거리를 지킨다(%.1fm)" % e.pos.distance_to(p))
 
 
+## 쏘는 적은 한곳에 박혀 있지 않는다: 순번을 따르든(지도의 무리) 아니든(불려 나온 적) 쏘고 나면 자리를 옮긴다(g1.3.867).
+func test_shooters_change_place_between_shots() -> void:
+	for enlisted: bool in [true, false]:
+		for kind: String in ["xbow", "garrison_archer", "husk_priest"]:
+			var w := World.new(default_data(), 1, "test_open")
+			var e := w.add_enemy(kind, w.player.pos + Vector2(8.0, 0))
+			if enlisted:
+				w.turns.enlist(e)
+			var idle := PlayerCmd.new()
+			idle.cursor = w.player.pos
+			var walked := 0.0
+			for i in int(10.0 / w.dt):
+				w.player.hp = w.player.hp_max
+				w.step(idle)
+				walked += e.speed_now * w.dt
+			check(walked > 3.0, "%s(순번 %s): 열 초에 세 걸음 넘게 자리를 옮긴다(%.1fm)" % [kind, enlisted, walked])
+
+
 func test_dash_through_shot_dodges() -> void:
 	var w := World.new(default_data(), 1, "test_open")
 	var p := w.player.pos
