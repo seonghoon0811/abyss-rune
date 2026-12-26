@@ -2120,6 +2120,11 @@ func _warm_stage() -> Node3D:
 	for n in boss_fx.warm_nodes():   # 보스 기술 조각 재질(g1.3.178) — 무대와 같이 지워짐
 		n.reparent(stage, false)
 		(n as Node3D).position = player_view.position + Vector3(-1.5, 1.0, 1.5)
+	for m: Mesh in [TossFx._strand_mesh("wick"), EnemyShots.stone_mesh()]:   # 꼰 줄·깨진 룬돌(g1.3.874)
+		var bit := MeshInstance3D.new()
+		bit.mesh = m
+		bit.position = player_view.position + Vector3(-1.5, 1.0, 1.2)
+		stage.add_child(bit)
 	vfx.star(player_view.position + Vector3(1.5, 1.0, 1.5), Color.BLACK, 0.01, 0.05, 0.0)   # 번쩍·불티 줄 셰이더 미리 그리기
 	vfx.sparks(player_view.position + Vector3(1.5, 1.0, 1.5), Vector3.UP, Color.BLACK, 1, 0.1)
 	var dummy := Enemy.new()

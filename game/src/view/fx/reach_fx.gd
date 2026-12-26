@@ -2,7 +2,7 @@ class_name ReachFx
 extends Node3D
 ## 적 공격이 닿는 길(g1.3.235, 성훈 님 12-22 「적 기준으로 퍼지는 거 외에 공중으로 쏴서 떨어지는 패턴은 왜 없어?」).
 ## 판정 칸(balance boss.moves.*.strikes[])이 그대로 모습을 정한다:
-##   sky {what, up, size}   적이 하늘로 쏘아 올림 → 사라짐 → 땅에 그림자가 짙어지고 빛줄기가 내려옴 → 떨어져 박힘
+##   sky {what, up, size}   적이 하늘로 쏘아 올림 → 사라짐 → 땅에 그림자가 짙어짐 → 떨어져 박힘
 ##   under {}               적 발밑에서 그 자리까지 흙이 부풀며 달려가 판정 순간에 솟음
 ##   fuse 초                던진 것이 land초에 박히고, 점점 빠르게 깜박이다 터짐(폭약 blast는 BossFx의 심지가 날아감)
 ##   shape wall             가시·돌 물마루가 빈틈을 두고 밀려옴(World._enemy_walls와 같은 속력)
@@ -10,10 +10,12 @@ extends Node3D
 
 const UP_Y := 17.0      ## 이만큼 올라가 화면 밖으로
 const FALL := 0.42      ## 떨어지는 데 걸리는 초(판정 순간에 닿음)
+const DUST := Color(0.40, 0.36, 0.31)   ## 돌·화살·뼈가 끌고 오는 먼지. 예고의 붉은빛을 그대로 써서 네온 막대가 내려왔다(g1.3.874)
 const STEP := 0.5       ## 벽 가시 사이(m)
 
 var boss: BossFx
 var leaf: Array[Mesh] = []   ## 문짝 줄에 서는 문짝(WorldView가 넣음)
+var kit := EnvKit.new()      ## 지도와 같은 돌감(맨 모델을 띄우면 허연 석고로 보였다)
 var _live: Array[Dictionary] = []
 var _rng := RandomNumberGenerator.new()
 
@@ -52,7 +54,10 @@ func strike(owner: int, o: Dictionary) -> bool:
 		var what := str((o["sky"] as Dictionary).get("what", "rock"))
 		if what in SpikeMesh.PROFILE:
 			boss._spike_cluster(what, at, r, 0.9, 1.5)
-		_land(at, r, _tint(str(o["fx"]))[1])
+		if what in SpikeMesh.PROFILE and what != "bone":
+			_land(at, r, _tint(str(o["fx"]))[1])
+		else:
+			_thud(at, r, what)
 		return true
 	if o.has("under"):
 		boss._spike_cluster("tendril", at, r, 1.5, 2.6)
@@ -83,6 +88,19 @@ func _land(at: Vector3, r: float, col: Color) -> void:
 	boss._flash_light(at + Vector3(0, 0.9, 0), col, 5.0, 0.25)
 
 
+## 돌이나 화살이 박힘: 빛은 없고, 무거운 것은 땅이 패며 조각과 먼지가 튄다. 등에서 뽑은 룬 조각만 제 열을 남긴다.
+func _thud(at: Vector3, r: float, what: String) -> void:
+	if boss.impact == null:
+		return
+	if what == "arrow":
+		boss.impact.dust(at, 4, 0.25, 1.6, 0.7, 0.5, Vector3.UP, 0.0)
+		return
+	boss.impact.slam(at, Vector2.RIGHT.rotated(_rng.randf() * TAU), r * 0.8, what == "ember")
+	boss.impact.dust(at, 7, r * 0.6, 2.8, 1.4, 0.55, Vector3.UP, 0.0)
+	if what == "ember":
+		boss._flash_light(at + Vector3(0, 0.9, 0), Color(1.0, 0.45, 0.16), 3.5, 0.25)
+
+
 # ───────────────────────────── 짓기 ─────────────────────────────
 
 func _body(what: String, size: float, col: Color, arrow := "reed") -> Node3D:
@@ -95,7 +113,7 @@ func _body(what: String, size: float, col: Color, arrow := "reed") -> Node3D:
 		mi.rotation.z = PI            # 뾰족한 끝이 아래
 	elif what == "ember":             # 제 등에서 뽑은 붉은 룬 조각
 		mi.mesh = SpikeMesh.mesh("crystal")
-		mi.material_override = _hot_shard(col)
+		mi.material_override = _hot_shard()
 		mi.scale = Vector3(size * 0.26, size * 1.5, size * 0.26)
 		mi.rotation.z = PI
 	elif what == "rune":              # 새긴 돌판(룬 벽과 같은 것)
@@ -103,7 +121,7 @@ func _body(what: String, size: float, col: Color, arrow := "reed") -> Node3D:
 		mi.scale = Vector3.ONE * size * 0.75
 		mi.position.y = -0.4 * size
 	elif what == "column":            # 하늘에서 끌려 내려온 기둥 토막(기단의 수호자)
-		var stone := (load("res://assets/env/rk_stone.glb") as PackedScene).instantiate() as Node3D
+		var stone := kit.instance("rk_stone")
 		stone.scale = Vector3.ONE * size
 		n.add_child(stone)
 		mi.visible = false
@@ -122,10 +140,8 @@ func _body(what: String, size: float, col: Color, arrow := "reed") -> Node3D:
 		mi.scale = Vector3.ONE * fit
 		mi.material_override = boss._mats["rock"]
 	n.add_child(mi)
-	var tail := boss._glow_node(boss._quad, boss._pillar_tex, Color(col.r, col.g, col.b, 0.55))
-	var tm := tail.material_override as StandardMaterial3D
-	tm.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-	tm.billboard_keep_scale = true
+	var tail := boss._breath(0, boss._quad, Color(0.36, 0.17, 0.12) if what == "ember" else col if what in SpikeMesh.PROFILE and what != "bone" else DUST)
+	(tail.material_override as ShaderMaterial).set_shader_parameter(&"power", 0.45 if what == "arrow" else 0.8)
 	tail.name = "tail"
 	n.add_child(tail)
 	add_child(n)
@@ -137,14 +153,6 @@ func _sky(owner: int, o: Dictionary, from: Vector3, to: Vector3, delay: float) -
 	var col: Color = _tint(str(o["fx"]))[1]
 	var size := float(sk.get("size", 1.0))
 	var what := str(sk.get("what", "rock"))
-	var beam := boss._glow_node(boss._quad, boss._pillar_tex, Color(col.r, col.g, col.b, 0.0))
-	var bm := beam.material_override as StandardMaterial3D
-	bm.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-	bm.billboard_keep_scale = true
-	beam.position = to + Vector3(0, 5.0, 0)
-	beam.scale = Vector3(float(o["r"]) * 0.9, 10.0, 1.0)
-	add_child(beam)
-	_live.append({"owner": owner, "kind": "beam", "node": beam, "t": 0.0, "hit": delay, "end": delay + 0.12, "col": col})
 	_live.append({"owner": owner, "kind": "sky", "node": _body(what, size, col, str(sk.get("arrow", "reed"))), "t": 0.0, "hit": delay, "end": delay + 0.9,
 		"from": from, "to": to, "up": float(sk.get("up", 0.35)), "size": size, "what": what,
 		"yaw": _rng.randf() * TAU, "tilt": _rng.randf_range(-0.22, 0.22)})
@@ -322,14 +330,11 @@ func _lit_rock(col: Color) -> Material:
 	return boss._mats[key]
 
 
-func _hot_shard(col: Color) -> Material:
+func _hot_shard() -> Material:
 	if not boss._mats.has("hot_shard"):
-		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(0.16, 0.05, 0.04)
-		m.roughness = 0.35
-		m.emission_enabled = true
-		m.emission = col
-		m.emission_energy_multiplier = 0.7
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://src/view/shaders/rune_shard.gdshader")
+		m.set_shader_parameter(&"fine", 2.6)
 		boss._mats["hot_shard"] = m
 	return boss._mats["hot_shard"]
 
@@ -369,9 +374,6 @@ func _place(it: Dictionary, t: float, delta: float) -> void:
 	match str(it["kind"]):
 		"sky":
 			_place_sky(it, node, t, hit)
-		"beam":
-			var u := clampf(t / hit, 0.0, 1.0)
-			_alpha(node, it["col"], 0.42 * smoothstep(0.3, 1.0, u))
 		"stuck":
 			var land := float(it["land"])
 			var u := clampf(t / land, 0.0, 1.0)
@@ -411,7 +413,7 @@ func _place_sky(it: Dictionary, node: Node3D, t: float, hit: float) -> void:
 	var turn := Basis(Vector3.UP, float(it["yaw"])) * Basis(Vector3.BACK, float(it["tilt"]))
 	node.visible = true
 	tail.visible = true
-	tail.scale = Vector3(size * 0.55, 5.0, 1.0)
+	tail.scale = Vector3((0.35 if str(it["what"]) == "arrow" else 1.5) * size, 5.0, 1.0)
 	if t < up:   # 쏘아 올림: 뾰족한 끝이 위
 		var u := t / up
 		node.position = from + Vector3.UP * UP_Y * u * u + (to - from) * Vector3(0.12, 0, 0.12) * u

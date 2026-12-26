@@ -12,7 +12,7 @@ const Habit := preload("res://tests/human_habit.gd")
 
 var _hand: Mouse      ## 진짜 마우스 하나(tests/TESTING.md)
 var _habit: Habit
-var _a := {"every": "1", "map": "rift_01", "lv": "52", "secs": "9", "out": "/tmp/pack_film", "grow": "1", "tree": "", "cost": "0", "gfx": "-1", "skip": "", "who": "", "calm": "0", "hp": "1", "lantern": "", "arts": "", "class": "", "put": "", "walk": "0", "weapon": ""}
+var _a := {"every": "1", "map": "rift_01", "lv": "52", "secs": "9", "out": "/tmp/pack_film", "grow": "1", "tree": "", "cost": "0", "gfx": "-1", "skip": "", "who": "", "calm": "0", "hp": "1", "lantern": "", "arts": "", "class": "", "put": "", "walk": "0", "weapon": "", "at": ""}
 
 
 func _initialize() -> void:
@@ -44,6 +44,9 @@ func _run() -> void:
 		_arts(w, str(_a["arts"]).split(","))
 	w.load_map(str(_a["map"]))
 	var at := _biggest(w)   # 키운 판에서 고른 자리를 끈 판에서도 쓴다
+	if str(_a["at"]) != "":   # --at=708,30: 담이나 잔해가 사이에 없는 자리에서 찍기
+		var xy := str(_a["at"]).split(",")
+		at = Vector2(float(xy[0]), float(xy[1]))
 	if str(_a["grow"]) == "0":
 		(w.data.section("spawn")["pack_grow"] as Dictionary)["from_lv"] = 999
 		w.load_map(str(_a["map"]))
@@ -128,6 +131,7 @@ func _put(w: World, at: Vector2) -> void:
 	w._packs.clear()
 	w._pack_specs.clear()
 	var to := (w.player.pos - at).normalized()
+	at = w.player.pos - to * minf(8.5, w.player.pos.distance_to(at))   # 화면 끝에 서면 다가오는 것만 찍힌다
 	var kinds := str(_a["put"]).split(",")
 	var all: Array[Enemy] = []
 	for i in kinds.size():

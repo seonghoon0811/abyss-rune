@@ -222,13 +222,10 @@ static func stone_mesh() -> ArrayMesh:
 		TossFx._add_lump(st, Vector3(-0.09, 0.03, 0.07), 0.12, 7.1)
 		TossFx._add_lump(st, Vector3(-0.06, -0.05, -0.09), 0.11, 4.2)
 		st.generate_normals()
-		st.set_material(_flat(Color(0.13, 0.12, 0.12), 0.8))
-		st.commit(mesh)
-		st = SurfaceTool.new()   # 돌 틈으로 내비치는 식지 않은 룬
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		TossFx._add_lump(st, Vector3(-0.03, 0.02, -0.01), 0.135, 9.4)
-		st.generate_normals()
-		st.set_material(_hot())
+		var mat := ShaderMaterial.new()   # 돌 틈으로만 식지 않은 룬이 내비친다
+		mat.shader = preload("res://src/view/shaders/rune_shard.gdshader")
+		mat.set_shader_parameter(&"fine", 6.0)
+		st.set_material(mat)
 		st.commit(mesh)
 		_made["stone"] = mesh
 	return _made["stone"]
