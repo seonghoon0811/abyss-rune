@@ -5,6 +5,14 @@
 
 ---
 
+## g1.3.927 — 몬스터 가지(oysmkn 926) 새 박자·새 이펙트에 보스·네임드 공격 소리 맞춤
+- 박자·이펙트가 바뀐 공격 28가지를 oysmkn balance 박자로 다시 구움(`BAL_JSON=… r_bulwark.py …`, `build.py --only boss/move_…`).
+- 균열의 어미 「뱉기」: 붙여 둔 임시 소리 대신 뒤 터짐 셋(3.37·3.82·4.27초)을 공허 터짐으로 제대로. 결정 포식자 「뱉기」도 새 박자로.
+- 포식자 「빛 뱉기」: 늦어진 뱉기 셋 + 바닥 물 튐 둘(splash). 튀어 나간 태엽: 2.0초 쇠줄 휩쓸기(chainsweep). 마딘 장작: 구른 자리에 불이 이어 탐(flare).
+- 수도원 네임드 심지·타는 걸음·불씨 맥동(r_abbey): 정해 둔 시간 대신 판정 박자를 읽어 엮음.
+- r_bossrule: flare 판정 소리(blast는 있던 것). 지켜보는 무리 으르렁(jeer)·달려오는 부하(runs)는 몬스터 가지 director에 이미 들어 있어 손대지 않음.
+- 시험: test_sound. 그림 sound/g1.3.927-박자맞춤-전후.png. 게임 장면에서 듣기·사람 귀 확인 아직.
+
 ## g1.3.904 — 2026-12-26 · 거상 「식히는 일」 소리를 뜨거운 김으로(oysmkn 898의 fx vent)
 - r_bossrule에 vent 판정 소리: 판이 철컥 열림 + 김이 세게 뿜었다 잦아듦(실제 김 녹음). 유리·룬 울림 뺌. 박자는 oysmkn balance로 구움(`BAL_JSON=… build.py --only boss/move_cl_vent`).
 - 사제장 pr_valve는 이미 김 뿜는 소리라 그대로.

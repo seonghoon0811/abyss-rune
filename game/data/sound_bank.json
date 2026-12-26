@@ -2185,7 +2185,7 @@
       "loop": false,
       "dist": 50,
       "cat": "boss",
-      "desc": "결정 포식자 「씹던 결정 뱉기」: 판정 박자에 맞춘 몸짓(crystal) — 들어 올림·휘두름·목소리·crystal"
+      "desc": "결정 포식자 「씹던 결정 뱉기」: 판정 박자에 맞춘 몸짓(crystal·shard) — 들어 올림·휘두름·목소리·crystal"
     },
     "boss/move_cp_tail": {
       "files": [
@@ -2336,7 +2336,7 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "불씨 맥동: 몸속 불씨가 세 번 고동 → 불 고리로 터짐"
+      "desc": "불씨 맥동: 몸속 불씨가 세 번 고동 → 불 고리로 터짐(판정 박자)"
     },
     "boss/move_ember_rain": {
       "files": [
@@ -2366,7 +2366,7 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "타는 걸음: 무거운 발이 디딜 때마다 불씨가 튐"
+      "desc": "타는 걸음: 몸을 던져 내달림 → 무거운 발이 디딜 때마다 불이 이어 붙음(판정 박자)"
     },
     "boss/move_erupt": {
       "files": [
@@ -3806,7 +3806,7 @@
       "loop": false,
       "dist": 50,
       "cat": "boss",
-      "desc": "균열의 어미 「알주머니 뱉기」: 판정 박자에 맞춘 몸짓(void_burst) — 들어 올림·휘두름·목소리·chitin"
+      "desc": "균열의 어미 「알주머니 뱉기」: 판정 박자에 맞춘 몸짓(erupt·void_burst) — 들어 올림·휘두름·목소리·chitin"
     },
     "boss/move_rm_split": {
       "files": [
@@ -4127,7 +4127,7 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "유리에 타들어 가는 심지: 땅에 놓인 심지가 넷 차례로 지글지글 타 들어가 터짐"
+      "desc": "유리에 타들어 가는 심지: 성냥 → 심지를 따라 불이 여섯 번 이어 붙음 → 끝에서 확 터짐(판정 박자)"
     },
     "boss/move_wick_knot": {
       "files": [
@@ -22854,7 +22854,7 @@
       "loop": false,
       "dist": 40,
       "cat": "boss",
-      "desc": "수로의 포식자 삼킨 빛 뱉기: 꿀럭이며 목으로 올라옴 → 세 번 뱉음 → 바닥에서 터짐"
+      "desc": "수로의 포식자 삼킨 빛 뱉기: 꿀럭이며 목으로 올라옴 → 세 번 뱉음 → 바닥에 고인 것이 두 번 철퍽 튐"
     },
     "boss/move_ae_coil": {
       "files": [
