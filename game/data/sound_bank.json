@@ -1930,7 +1930,7 @@
       "loop": false,
       "dist": 50,
       "cat": "boss",
-      "desc": "거상 「식히는 일」: 판정 박자에 맞춘 몸짓(rune_cross·slam) — 들어 올림·휘두름·목소리·machine"
+      "desc": "거상 「식히는 일」: 판정 박자에 맞춘 몸짓(slam·vent) — 들어 올림·휘두름·목소리·machine"
     },
     "boss/move_cleave3": {
       "files": [

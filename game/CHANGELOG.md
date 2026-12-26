@@ -5,6 +5,11 @@
 
 ---
 
+## g1.3.903 — 거상 「식히는 일」 소리를 뜨거운 김으로(oysmkn 898의 fx vent)
+- r_bossrule에 vent 판정 소리: 판이 철컥 열림 + 김이 세게 뿜었다 잦아듦(실제 김 녹음). 유리·룬 울림 뺌. 박자는 oysmkn balance로 구움(`BAL_JSON=… build.py --only boss/move_cl_vent`).
+- 사제장 pr_valve는 이미 김 뿜는 소리라 그대로.
+- 시험: test_sound. 그림 sound/g1.3.903-거상김-전후.png. 게임 장면에서 듣기·사람 귀 확인 아직.
+
 ## g1.3.897 — 모습이 바뀐 보스 기술 셋에 소리 맞춤(oysmkn 890~896)
 - 교단 사제장 「그늘의 손」·「좁혀 오는 그늘」(fx creep): 유리·룬 울림을 빼고, 그늘이 땅을 기는 끌림(enemy/move_drag) + 천 스침 + 젖은 소리 + 손이 솟아 움켜쥠(reach/under_burst)으로(r_priest.py).
 - 수로의 포식자 「다섯 갈래로 쏟기」(burst, fx flood): 룬 긋는 소리를 빼고 물 터짐 넷을 시차를 두고 겹침(r_eater.py).
