@@ -559,8 +559,8 @@ const HIDE_LOOKS := {
 }
 ## 망자들의 해진 옷(g1.3.918): 결 그림은 몸에 든 것을 쓰고, 무늬 없던 민짜 천에 물들인 색·때·뚫린 자리를 얹는다. 사람 여섯 종류가 허연 속옷 바람의 찰흙 인형으로 보였다.
 const RAG_LOOKS := {
-	"husk_cloth": {"tone": Vector4(1.0, 0.92, 0.79, 1.0), "torn": 1.0, "stain": 0.62, "uv": 4.0},
-	"husk_coat": {"tone": Vector4(1.05, 0.90, 0.76, 1.0), "torn": 0.9, "stain": 0.55, "uv": 4.0},
+	"husk_cloth": {"tone": Vector4(1.95, 1.84, 1.66, 1.0), "torn": 1.0, "stain": 0.45, "uv": 4.0},
+	"husk_coat": {"tone": Vector4(1.8, 1.6, 1.38, 1.0), "torn": 0.9, "stain": 0.42, "uv": 4.0},
 }
 const HIDE_NOR := {"coat": "res://assets/characters/textures/camp_coat_nor.jpg", "iron": "res://assets/characters/textures/hero_mh_iron_nor.jpg",
 	"rock": "res://assets/textures/cliff_rock_nor.jpg"}
@@ -583,7 +583,7 @@ static func rag_mat(nm: String, worn: StandardMaterial3D) -> ShaderMaterial:
 		m.set_shader_parameter(&"noise_tex", RelicLook.NOISE)
 		m.set_shader_parameter(&"rough", 0.95)
 		m.set_shader_parameter(&"spec", 0.12)
-		m.set_shader_parameter(&"rim_light", 0.06)
+		m.set_shader_parameter(&"rim_light", 0.30)
 		m.set_shader_parameter(&"keep_color", 0.9)
 		m.set_shader_parameter(&"stain", Color(0.17, 0.13, 0.10))
 		m.set_shader_parameter(&"stain_amount", float(d["stain"]))
