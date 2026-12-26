@@ -137,6 +137,8 @@ func _put(w: World, at: Vector2) -> void:
 		w.give_moves(e)
 		w.turns.enlist(e)   # 게임에서 놓일 때와 같게: 빼먹어서 영상의 적만 한자리에 서 있었다(g1.3.867)
 		e.facing = to.angle()
+		e.aggro = 99.0
+		e.wake()   # 이미 알아본 무리부터 찍는다(순번을 따르면 9m 안에 들어가야 알아봐, 8초 내내 서 있기만 했다)
 		all.append(e)
 		e.pack = -7   # 한 무리로 묶어 차례를 나눠 갖게
 	w._packs[-7] = all
