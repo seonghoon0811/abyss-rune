@@ -290,6 +290,8 @@ func ash_burst(at: Vector3, height: float, scale_k: float) -> void:
 const NUM_MERGE := 0.25      ## 마지막 타격에서 이만큼 안에 또 맞으면 더함(초)
 const NUM_MERGE_MAX := 0.7   ## 처음 뜬 뒤 이만큼 지나면 새 숫자로(계속 도는 기술이 숫자 하나에 끝없이 쌓이지 않게)
 const NUM_RISE := 0.6        ## 떠오르는 높이(m)
+const PLATE_ROOM := 0.14     ## 이름 둘레에 더 비우는 틈(m): 적이 움직이면 이름도 따라 움직인다
+const PLATE_WEIGHT := 4.0    ## 빈 데가 없으면 이름보다는 다른 숫자에 겹친다
 const PLATE_BAR := 0.3       ## 이름 아래 생명 막대까지(m)
 ## 숫자가 앉을 칸을 찾는 차례(옆으로 몇 칸, 위로 몇 줄)
 const NUM_CELLS: Array[Vector2] = [Vector2(1, 0), Vector2(1, -1), Vector2(1, -2), Vector2(2.1, 0), Vector2(2.1, -1), Vector2(1, 1), Vector2(2.1, 1),
@@ -366,7 +368,7 @@ func _plates() -> Array[Rect2]:
 		var r := Rect2(_on_screen(l.global_position) - s * 0.5, s)
 		r.position.y -= PLATE_BAR * CameraRig.text_k   # 이름 밑 막대까지
 		r.size.y += PLATE_BAR * CameraRig.text_k
-		out.append(r)
+		out.append(r.grow(PLATE_ROOM))
 	return out
 
 
@@ -374,6 +376,7 @@ func _plates() -> Array[Rect2]:
 func _num_spot(i: int, at: Vector3) -> Vector3:
 	_num_side = -_num_side
 	var size := _num_size(i)
+	size.x += 26.0 * 0.0055 * CameraRig.text_k * _num_scale[i]   # 이어 맞으면 한 자리가 는다
 	var others: Array[Rect2] = []
 	for j in POOL_NUM:
 		if j == i or _num_t[j] < 0.0:
@@ -394,7 +397,7 @@ func _num_spot(i: int, at: Vector3) -> Vector3:
 				over += mine.intersection(o).get_area()
 			var rising := mine.merge(Rect2(mine.position + Vector2(0, NUM_RISE), size))   # 이름은 서 있고 숫자가 떠오른다
 			for o in plates:
-				over += rising.intersection(o).get_area()
+				over += rising.intersection(o).get_area() * PLATE_WEIGHT
 			if over <= 0.0:
 				return spot
 			if over < least:
