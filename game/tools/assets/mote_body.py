@@ -43,16 +43,22 @@ def drone(arm) -> None:
     b = C._Bare(arm, 7)
     ir, br, li = S.Masonry(b), S.Masonry(b), S.Masonry(b)
     drum, lathe, rod, hoop = C.shapes(b)
-    # 갇힌 빛과 갈비 창살 아홉
+    # 갇힌 빛과 갈비 창살 일곱
     lathe(li, "body", Z, [((0, 0, -0.105), 0.050), ((0, 0, -0.070), 0.092), ((0, 0, 0), 0.112), ((0, 0, 0.070), 0.092), ((0, 0, 0.105), 0.050)], ALLOY, 14)
-    for k in range(9):
-        lon = 360 * k / 9 + 20
+    for k in range(7):
+        lon = 360 * k / 7 + 20
         side = _around(lon + 90, 1, 0)
         ps = [_ball(lon, lat, 0.136) for lat in (-64, -34, 0, 34, 64)]
         for i, (p, q) in enumerate(zip(ps, ps[1:])):
             wide = (0.020, 0.032, 0.032, 0.020)[i]
             ir.block("body", [(p, wide, 0.012), (q, wide, 0.012)], side, (q - p).cross(side), 0.3, 0, BLACK if (k + i) % 4 else STEEL)
-    for s in (1, -1):
+    # 게임은 위에서 내려다본다: 정수리를 막지 않고 살 여섯만 걸쳐, 안의 빛이 위로 샌다
+    lathe(li, "body", Z, [((0, 0, 0.100), 0.078), ((0, 0, 0.128), 0.060), ((0, 0, 0.140), 0.020)], ALLOY, 14)
+    hoop(ir, "body", (0, 0, 0.128), Z, 0.094, 0.016, 0.020, STEEL, 12)
+    for k in range(6):
+        a, c = _around(60 * k, 0.090, 0.142), _around(60 * k + 22, 0.022, 0.160)
+        ir.block("body", [(a, 0.011, 0.008), (c, 0.006, 0.008)], _around(60 * k + 90, 1, 0), Z, 0.2, 0, BLACK)
+    for s in (-1,):
         lathe(ir, "body", (0, 0, s), [((0, 0, s * 0.100), 0.092), ((0, 0, s * 0.135), 0.086), ((0, 0, s * 0.165), 0.050), ((0, 0, s * 0.185), 0.030)], STEEL, 12)
         hoop(br, "body", (0, 0, s * 0.118), Z, 0.094, 0.008, 0.008, BRASS, 12)
     # 아래의 추와 끊긴 줄 셋
@@ -76,7 +82,7 @@ def drone(arm) -> None:
     for i, (bone, lon0) in enumerate((("shell_1", -90), ("shell_2", 30), ("shell_3", 150))):
         for row, lat in enumerate((-40, 0, 40)):
             for col, dl in enumerate((-31, 0, 31)):
-                if (i, row, col) in ((0, 1, 1), (1, 2, 2), (2, 0, 0), (2, 0, 1)):
+                if (i, row, col) in ((0, 1, 1), (0, 2, 1), (1, 2, 2), (1, 2, 0), (2, 0, 0), (2, 0, 1), (2, 2, 1)):
                     continue
                 n = _ball(lon0 + dl, lat, 1.0)
                 side = _around(lon0 + dl + 90, 1, 0)
@@ -84,7 +90,7 @@ def drone(arm) -> None:
                 r = 0.212 + 0.006 * ((row + col) % 2)
                 w = 0.052 * (0.80 if row != 1 else 1.0)
                 ir.block(bone, [(n * r - up * 0.066, w * (0.82 if row == 2 else 1), 0.010), (n * (r + 0.010), w, 0.013), (n * r + up * 0.066, w * (0.82 if row == 0 else 1), 0.010)], side, n, 0.35, 0.004,
-                         ALLOY if (row, col) in ((1, 0), (1, 2)) else BLACK)
+                         ALLOY if (row, col) in ((1, 0), (1, 2)) else STEEL if row == 2 else BLACK)
         mid = _ball(lon0, 0, 1.0)
         for s in (1, -1):                                             # 판을 잡는 놋쇠 팔
             d = _ball(lon0 + 24 * s, -18, 1.0)
@@ -97,6 +103,8 @@ def drone(arm) -> None:
         p, q = _around(20 * k, 0.330, 0), _around(20 * k + 17, 0.330, 0)
         ir.block("ring_a", [(p, 0.026, 0.009), (q, 0.026, 0.009)], Z, (q - p).cross(Z), 0.3, 0, (ALLOY, STEEL, BLACK)[k * 5 % 3])
         rod(br, "ring_a", _around(20 * k + 14, 0.322, 0), _around(20 * k + 24, 0.322, 0), 0.008, 0.008, BRASS) if k != 5 else None
+        if k % 3 == 0:                                                   # 고리 등에 새긴 빛줄
+            li.block("ring_a", [(p.lerp(q, 0.2) + Z * 0.024, 0.0035, 0.004), (p.lerp(q, 0.8) + Z * 0.024, 0.0035, 0.004)], (q - p).cross(Z).normalized(), Z, 0.0, 0, ALLOY)
     for lon in (10, 90, 210, 290):
         out, side = _around(lon, 1, 0), _around(lon + 90, 1, 0)
         ir.block("ring_a", [(out * 0.335 - side * 0.03, 0.020, 0.012), (out * 0.385 + side * 0.02, 0.016, 0.009), (out * 0.435 + side * 0.085, 0.004, 0.004)], Z, side, 0.3, 0, STEEL)

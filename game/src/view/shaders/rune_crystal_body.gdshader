@@ -16,19 +16,26 @@ void vertex() {
 	lpos = VERTEX;
 }
 
+float grain(vec2 at) {
+	return clamp((texture(noise_tex, at).g - 0.25) / 0.48, 0.0, 1.0);
+}
+
+// 전에는 무늬가 1m 단위라 한 뼘짜리 결정은 통째로 같은 밝기였다(분홍 플라스틱 조각). 결정 크기에 맞춰
+// 속에 비스듬히 갈라진 면, 탁하고 맑은 곳, 빛을 받는 면과 등진 면을 나눈다(g1.3.929).
 void fragment() {
 	float ndv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	float fres = pow(abs(1.0 - ndv), 3.0);
-	// 안쪽 결: 보는 방향으로 조금 밀린 잡음(깊이가 있어 보이게) — 천천히 흐름
-	vec2 uv = lpos.xz * 0.7 + vec2(lpos.y * 0.45, lpos.y * 0.2) + VIEW.xy * 0.06;
-	float n = texture(noise_tex, uv + vec2(TIME * 0.006, 0.0)).g;
-	float veins = smoothstep(0.58, 0.82, n);
-	float base = smoothstep(1.1, 0.0, lpos.y);
-	float pulse = 0.85 + 0.15 * sin(TIME * 1.1 + lpos.y * 2.5 + lpos.x);
-	ALBEDO = body.rgb;
-	// 매끈한 거울 면(거칠기 0.1)이면 각진 조각의 한 면이 통째로 하얀 판이 된다 → 결대로 거칠게(g1.3.604)
-	ROUGHNESS = 0.36 + 0.24 * n;
+	float fres = pow(1.0 - ndv, 3.0);
+	vec2 at = dot(abs(UV), vec2(1.0)) > 0.0001 ? UV * 0.62 : vec2(lpos.x - lpos.z, lpos.y) * 2.2;   // 코드로 지은 결정은 펼친 자리가 없다
+	vec2 deep = at + VIEW.xy * 0.10 + NORMAL.xy * 0.07;                      // 살갗보다 안쪽: 면이 꺾이면 결도 꺾인다
+	float cloud = grain(deep * 0.42 + 0.13);
+	float skin = grain(at * 1.35 + 0.51);
+	float cut = (deep.x * 1.7 + deep.y * 1.1) * 1.4 + cloud * 2.2;
+	float crack = smoothstep(0.86, 0.99, abs(fract(cut) * 2.0 - 1.0)) * smoothstep(0.30, 0.65, cloud);
+	float facet = clamp(dot(NORMAL, normalize(vec3(-0.35, 0.80, 0.45))) * 0.6 + 0.4, 0.0, 1.0);
+	float pulse = 0.88 + 0.12 * sin(TIME * 1.1 + lpos.y * 2.5 + lpos.x);
+	ALBEDO = mix(body.rgb * 0.25, body.rgb * 1.5 + glow.rgb * 0.03, cloud * cloud * (0.35 + 0.65 * facet)) * (0.7 + 0.5 * skin);
+	ROUGHNESS = 0.22 + 0.38 * skin;
 	METALLIC = 0.0;
-	SPECULAR = 0.45;
-	EMISSION = glow.rgb * energy * (fres * 0.7 + veins * 0.3 + base * 0.18) * pulse;
+	SPECULAR = 0.55;
+	EMISSION = glow.rgb * energy * (fres * 0.16 + crack * 0.34 + pow(cloud, 4.0) * facet * 0.20) * pulse;
 }

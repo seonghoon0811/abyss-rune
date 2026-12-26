@@ -810,7 +810,7 @@ static func glade_crystal_material() -> ShaderMaterial:
 		_glade_mat = ShaderMaterial.new()
 		_glade_mat.shader = CRYSTAL_SHADER
 		_glade_mat.set_shader_parameter(&"noise_tex", CRYSTAL_NOISE)
-		_glade_mat.set_shader_parameter(&"body", Color(0.10, 0.42, 0.40))
+		_glade_mat.set_shader_parameter(&"body", Color(0.06, 0.25, 0.24))
 		_glade_mat.set_shader_parameter(&"glow", Color(0.3, 0.95, 0.88))
 		_glade_mat.set_shader_parameter(&"energy", 3.6)
 	return _glade_mat
@@ -1731,8 +1731,8 @@ static func crystal_material(twisted: bool, strength := 0.2) -> ShaderMaterial:
 		m.shader = CRYSTAL_SHADER
 		m.set_shader_parameter(&"noise_tex", CRYSTAL_NOISE)
 		if twisted:
-			m.set_shader_parameter(&"body", Color(0.06, 0.025, 0.06))
-			m.set_shader_parameter(&"glow", Color(0.78, 0.42, 0.7))
+			m.set_shader_parameter(&"body", Color(0.052, 0.026, 0.046))
+			m.set_shader_parameter(&"glow", Color(0.62, 0.30, 0.50))
 		else:
 			m.set_shader_parameter(&"body", Color(0.07, 0.035, 0.02))
 			m.set_shader_parameter(&"glow", Color(1.0, 0.5, 0.2))
