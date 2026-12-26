@@ -562,7 +562,7 @@ const HIDE_LOOKS := {
 	"boss_skin": {"tone": 0.82, "nor": "hide", "depth": 0.55, "rough": 0.70, "spec": 0.15, "rim": 0.12, "keep": 0.70, "stain": 0.45, "mangy": 0.55, "rag": 1.8},
 	"boss_cloth": {"tone": 0.86, "nor": "coat", "depth": 0.9, "rough": 0.94, "spec": 0.15, "rim": 0.08, "keep": 0.62, "stain": 0.60, "torn": 0.55, "rag": 7.0},   # 구김에 낀 때와 실밥(g1.3.919)
 	"boss_iron": {"tone": 1.55, "nor": "iron", "depth": 1.0, "rough": 0.50, "spec": 0.5, "rim": 0.0, "metal": 0.7, "keep": 0.80, "stain": 0.38, "rust": true},   # 벼린 쇠(g1.3.938): 구슬을 박은 은빛 점토로 보였다
-	"boss_marble": {"tone": 1.55, "nor": "rock", "depth": 0.7, "rough": 0.66, "spec": 0.4, "rim": 0.0, "keep": 0.45, "stain": 0.30, "cracks": 0.6},   # 볕을 못 본 흰 돌(기단의 수호자)
+	"boss_marble": {"tone": 1.2, "nor": "rock", "depth": 0.7, "rough": 0.66, "spec": 0.4, "rim": 0.0, "keep": 0.45, "stain": 0.45, "cracks": 0.85},   # 볕을 못 본 흰 돌(기단의 수호자)
 	"boss_tablet": {"tone": 0.82, "nor": "rock", "depth": 0.45, "rough": 0.70, "spec": 0.4, "rim": 0.0, "keep": 0.80, "stain": 0.16, "cracks": 0.35},   # 손때 묻은 이름돌(바르곤, g1.3.681): 얼룩을 줄여 한 장씩 읽히게
 	"ember_wall": {"tone": 1.15, "nor": "rock", "depth": 0.5, "rough": 0.86, "spec": 0.25, "rim": 0.0, "keep": 0.85, "stain": 0.45, "cracks": 0.5},   # 그을린 회벽(잿불을 삼킨 것, g1.3.704)
 	"ember_roof": {"tone": 1.10, "nor": "rock", "depth": 0.35, "rough": 0.78, "spec": 0.3, "rim": 0.0, "keep": 0.95, "stain": 0.30},   # 마을마다 빛깔이 다른 지붕

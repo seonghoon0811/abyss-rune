@@ -48,5 +48,17 @@ void fragment() {
 	float front = exp(-pow(max(behind, 0.0) * mix(span, 1.0, line) * size / 0.8, 2.0)) * (1.0 - smoothstep(1.0, 1.5, head));
 	float ends = mix(1.0, smoothstep(0.0, 0.28, UV.x) * (1.0 - smoothstep(0.8, 1.0, UV.x)), step(span, 6.0) + line * (1.0 - step(span, 6.0)));
 	vec3 hot = vec3(1.0, 0.95, 0.86);
-	ALBEDO = (tint * (strand * deep * cool * 1.25 + blade * 1.6) + hot * (blade * cool * 1.5 + front * deep * deep * (0.2 + 1.1 * n2 * n2))) * on * ends;
+	// 줄로 내지른 자리: 고르게 이어진 빛은 유리 막대로 보였다(g1.3.967) → 짧게 끊긴 바람결만 남기고, 힘은 뜯긴 돌과 먼지가 맡는다
+	float gust = 0.0;
+	for (int i = 0; i < 2; i++) {
+		float row = across * (7.0 + 6.0 * float(i)) + bend * 5.0 + float(i) * 3.7;
+		float id = floor(row);
+		float x = along * (0.55 + 0.5 * fract(sin(id * 12.99) * 43758.5)) - t * 3.0 + fract(sin(id * 78.2) * 24634.6) * 9.0;
+		float pick = fract(sin(dot(vec2(floor(x), id), vec2(127.1, 311.7))) * 43758.5);
+		float u = fract(x);
+		float dart = smoothstep(0.0, 0.7, u) * (1.0 - smoothstep(0.86, 1.0, u));      // 뒤로 갈수록 가늘게 스러진다
+		gust += smoothstep(0.62, 1.0, pick) * dart * (1.0 - smoothstep(0.0, 0.16 + 0.3 * dart, abs(fract(row) - 0.5)));
+	}
+	gust *= cool * 0.2 * (1.0 - smoothstep(0.3, 0.5, abs(UV.y - 0.5)));
+	ALBEDO = mix(tint * (strand * deep * cool * 1.25 + blade * 1.6) + hot * (blade * cool * 1.5 + front * deep * deep * (0.2 + 1.1 * n2 * n2)), tint * gust, line) * on * ends;
 }

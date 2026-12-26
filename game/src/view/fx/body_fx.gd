@@ -20,7 +20,7 @@ const LOOK := {
 	"gatekeeper": {"col": Color(0.62, 0.95, 0.78), "core": ["spine_03", 0.3, 0.1], "limbs": ARMS},
 	"morc": {"col": Color(1.0, 0.56, 0.2), "core": ["hand_r", 0.0, 0.0], "limbs": ARMS},
 	"colossus": {"col": Color(1.0, 0.68, 0.26), "core": ["spine_03", 0.34, 0.02], "limbs": ARMS},
-	"cathedral_guardian": {"col": Color(0.86, 0.90, 1.0), "core": ["head", 0.0, 0.1], "limbs": ARMS},
+	"cathedral_guardian": {"col": Color(0.74, 0.70, 0.62), "core": ["head", 0.0, 0.1], "limbs": ARMS},
 	"fort_lord": {"col": Color(0.62, 1.0, 0.80), "core": ["Head", 0.16, 0.05], "limbs": [["lowerarm_r", "hand_r", 0.3, Vector3(0.0, 0.0, 1.5)]]},
 	"aque_eater": {"col": CharacterModel.GULP, "core": ["jaw", 0.35, 0.05], "limbs": [["fore_l", "hand_l", 0.3], ["fore_r", "hand_r", 0.3], ["tail_6", "tail_7", 0.4]]},
 	"shrine_priest": {"col": Color(0.33, 0.30, 0.38), "core": ["spine_03", 0.3, 0.05], "limbs": [["lowerarm_r", "hand_r", 0.3, Vector3(0.0, 0.0, 1.5)]]},

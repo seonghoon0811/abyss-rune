@@ -31,7 +31,7 @@ float stroke(vec2 p, vec2 a, vec2 b) {
 	vec2 t = e / l;
 	float u = dot(p - a, t);
 	float v = abs(dot(p - a, vec2(-t.y, t.x)));
-	float w = mix(0.30, 0.10, clamp(u / l, 0.0, 1.0)) + 0.10 * (1.0 - smoothstep(0.0, 0.34, u));   // 머리에 삐침
+	float w = mix(0.21, 0.06, clamp(u / l, 0.0, 1.0)) + 0.08 * (1.0 - smoothstep(0.0, 0.30, u));   // 머리에 삐침
 	float ends = min(u + 0.10, (l + 0.12 - u) * 0.75);
 	return clamp(min(1.0 - v / w, ends / 0.20), 0.0, 1.0);
 }
@@ -78,12 +78,28 @@ float cut(float d, float w, vec2 p) {
 	return clamp(1.0 - d / w, 0.0, 1.0);
 }
 
-// 골 바닥에서 타는 룬 숯: x = 뜨거운 정도, y = 식은 껍질
-vec2 coal(vec2 p, float deep) {
+float gap(vec2 p) {   // 가장 가까운 두 낟알까지 거리의 차이(0 = 금)
+	vec2 i = floor(p);
+	vec2 f = p - i;
+	float a = 9.0;
+	float b = 9.0;
+	for (int x = -1; x <= 1; x++) {
+		for (int y = -1; y <= 1; y++) {
+			vec2 g = vec2(float(x), float(y));
+			float d = length(g + vec2(hash(i + g), hash(i + g + 19.0)) - f);
+			b = d < a ? a : min(b, d);
+			a = min(a, d);
+		}
+	}
+	return b - a;
+}
+
+// 골 바닥을 덮은 숯덩이와 그 틈으로 비치는 속불(g1.3.967: 얼룩무늬 형광 칠로 보였다). open = 껍질이 벌어진 만큼.
+float coal(vec2 p, float deep, float open) {
 	float slow = noise(p * 1.1 + vec2(TIME * 0.10, -TIME * 0.07));
-	float lump = noise(p * 6.5) * 0.6 + noise(p * 15.0 + 3.0) * 0.4;
-	float crust = smoothstep(0.40, 0.62, lump + (slow - 0.5) * 0.35);
-	return vec2(smoothstep(0.12, 0.85, deep) * (0.55 + 0.9 * slow) * mix(1.0, 0.16, crust), crust);
+	float near = noise(p * 0.9 + 31.0);      // 덜 식은 자리와 다 식은 자리
+	float seam = 1.0 - smoothstep(0.0, 0.05 + 0.20 * noise(p * 3.3 + 5.0) + 0.42 * open * near * near, gap(p * 5.5 + noise(p * 4.0) * 0.6));
+	return smoothstep(0.30, 0.95, deep) * seam * (0.35 + 1.1 * slow) * mix(smoothstep(0.30, 0.62, near), 1.0, open);
 }
 
 void fragment() {
@@ -120,16 +136,16 @@ void fragment() {
 
 	float grit = noise(lp * 21.0);
 	vec3 dust = mix(vec3(0.082, 0.076, 0.070), vec3(0.008, 0.007, 0.007), smoothstep(0.08, 0.50, deep)) * (0.7 + 0.6 * grit);
-	vec2 c = coal(lp, mark);
-	float heat = c.x * smoothstep(0.38, 0.90, mark) * mix(0.52, 1.0, smoothstep(0.3, 1.0, on)) * smoothstep(0.0, 0.25, on) * wake;
-	vec3 hue = mix(col, vec3(dot(col, vec3(0.33))), 0.22);
+	float open = smoothstep(0.3, 1.1, on);
+	float heat = (coal(lp, mark, open) + 0.16 * open * smoothstep(0.35, 1.0, mark)) * mix(0.62, 1.15, open) * smoothstep(0.0, 0.25, on) * wake;
+	vec3 hue = mix(col, vec3(dot(col, vec3(0.33))), 0.30);
 	vec3 fire = mix(hue * hue * 0.55, hue, smoothstep(0.10, 0.50, heat));             // 식은 데: 그 색이 짙고 어둡게
-	fire = mix(fire, mix(hue, vec3(1.0, 0.91, 0.76), 0.80), smoothstep(0.42, 0.85, heat));   // 깊고 뜨거운 데는 불의 흰빛
-	float rest = coal(lp + 17.0, other).x * smoothstep(0.45, 0.85, other) * smoothstep(0.66, 0.84, noise(lp * 0.55 + 5.0)) * wake;   // 구역 홈: 자리 몇 군데에만 숯이 남았다
-	ALBEDO = mix(dust, dust * 0.5 + col * 0.05, step(other, mark) * c.y);
+	fire = mix(fire, mix(hue, vec3(1.0, 0.91, 0.76), 0.70), smoothstep(0.55, 1.05, heat));   // 깊고 뜨거운 데는 불의 흰빛
+	float rest = coal(lp + 17.0, other, 0.5) * smoothstep(0.45, 0.85, other) * smoothstep(0.66, 0.84, noise(lp * 0.55 + 5.0)) * wake;   // 구역 홈: 자리 몇 군데에만 숯이 남았다
+	ALBEDO = dust * mix(1.0, 0.7 + 0.5 * noise(lp * 5.5), step(other, mark));
 	ROUGHNESS = 0.92;
 	SPECULAR = 0.2;
-	EMISSION = step(other, mark) * fire * heat * 1.9 + step(mark, other) * vec3(1.0, 0.50, 0.17) * rest * 0.30;
+	EMISSION = step(other, mark) * fire * heat * 1.7 + step(mark, other) * vec3(1.0, 0.50, 0.17) * rest * 0.30;
 	float edge = 1.0 - smoothstep(reach - 0.4, reach - 0.3, r);
 	ALPHA = smoothstep(0.0, 0.30, deep) * edge * 0.96;
 }

@@ -96,8 +96,8 @@ func setup(v: EnemyView, w: World) -> void:
 	floor_mi.position = Vector3(hub.x, v.position.y + 0.03, hub.y)
 	add_child(floor_mi)
 	_lamp = OmniLight3D.new()
-	_lamp.light_color = Color(0.86, 0.91, 1.0)
-	_lamp.light_energy = 7.0
+	_lamp.light_color = Color(1.0, 0.90, 0.78)
+	_lamp.light_energy = 2.8   # 7.0은 흰 돌이 회반죽처럼 날아가고 새김이 안 보였다(g1.3.967)
 	_lamp.light_cull_mask = CharacterModel.ACTOR_LAYER
 	_lamp.light_volumetric_fog_energy = 0.0
 	_lamp.omni_range = 14.0
