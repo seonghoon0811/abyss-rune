@@ -292,6 +292,8 @@ def _growths(arm, rng) -> None:
         p = np.array([v.co for v in o.data.vertices])
         k = _step(np.concatenate([np.repeat(np.arange(n), 7) / (n - 1) for n in (10, 8, 6)]), 0.3, 1.0)[:, None]
         K._paint(o, SHELL + (HORN - SHELL) * k)
+        for c in o.data.color_attributes[0].data:   # 알파 0 = 알이 비치는 막이 아니라 뼈(foe_hide의 sac)
+            c.color = (*c.color[:3], 0.0)
         for q in o.data.polygons:
             q.use_smooth = True
 

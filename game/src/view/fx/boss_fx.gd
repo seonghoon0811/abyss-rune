@@ -354,7 +354,6 @@ func strike(o: Dictionary) -> bool:
 			_spike_ring("tendril", at, 2.2, 11, 0.7, 1.5)   # 내려다본 자리에 손이 돋는다(전에는 귀환문 문양, g1.3.866)
 		"void_burst":
 			# 땅거죽이 바깥으로 젖혀지고 그 속에서 다리 같은 것이 자리를 채우며 뻗는다. 전에는 테두리에 가는 막대 열 개뿐이었다(g1.3.926)
-			_pillar(at, r * 0.4, 4.5, COL_VOID, 0.45)
 			var lip := _rng.randf() * TAU
 			for i in 9:
 				var out := Vector3.RIGHT.rotated(Vector3.UP, lip + TAU * float(i) / 9.0)

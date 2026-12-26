@@ -514,10 +514,12 @@ func _tune_creature_mats() -> void:
 				mi.set_surface_override_material(i, hide_mat(nm))
 			elif nm in ["ember_crust", "ember_pane", "ember_hearth", "swarm_sac", "swarm_paper", "swarm_plate", "swarm_wing", "warden_name"]:
 				mi.set_surface_override_material(i, ember_mat(nm))
-			elif nm in ["half_light", "grease_light", "frost_light"]:
+			elif nm in ["half_light", "grease_light", "frost_light", "mote_light"]:
 				mi.set_surface_override_material(i, cog_mat(nm))
 			elif nm == "carry_core":
 				mi.set_surface_override_material(i, core_mat())
+			elif nm == "rift_sac" or (nm == "beast_chitin" and str(mi.name).begins_with("Mother_")):
+				mi.set_surface_override_material(i, hide_mat("rift_sac"))
 			elif nm in ["eater_hide", "eater_fin", "beast_hide", "beast_tuft", "beast_chitin", "boss_skin"]:
 				mi.set_surface_override_material(i, hide_mat(nm))
 			elif nm in ["boss_cloth", "boss_iron", "boss_stone", "boss_marble", "boss_tablet"]:
@@ -542,6 +544,7 @@ const GL_TONE := 1.7
 const HIDE_LOOKS := {
 	"beast_hide": {"tone": 0.95, "nor": "hide", "depth": 0.9, "rough": 0.72, "spec": 0.35, "rim": 0.1, "keep": 0.75, "stain": 0.4, "mangy": 0.9, "rag": 2.3},
 	"beast_chitin": {"tone": 0.95, "nor": "hide", "depth": 0.45, "rough": 0.46, "spec": 0.5, "rim": 0.15, "keep": 0.8, "stain": 0.35},   # 굳은 껍질: 젖은 듯 윤이 난다
+	"rift_sac": {"tone": 0.95, "nor": "hide", "depth": 0.6, "rough": 0.46, "spec": 0.5, "rim": 0.15, "keep": 0.8, "stain": 0.35, "sac": 1.0},   # 균열의 어미의 몸통과 거기서 난 공명체: 등은 껍질, 배는 알이 비치는 막(g1.3.928). 전에는 허연 찰흙 덩이로 보였다
 	"eater_hide": {"tone": 1.05, "nor": "hide", "depth": 0.55, "rough": 0.30, "spec": 0.55, "rim": 0.10, "keep": 0.92, "stain": 0.15},   # 물에 젖은 살(수로의 포식자)
 	"eater_fin": {"tone": 1.05, "nor": "hide", "depth": 0.25, "rough": 0.36, "spec": 0.5, "rim": 0.30, "keep": 0.92, "stain": 0.10},
 	"beast_tuft": {"tone": 0.8, "nor": "", "rough": 0.95, "spec": 0.15, "rim": 0.08, "keep": 0.7, "stain": 0.4, "mangy": 0.55, "rag": 2.3},
@@ -630,6 +633,7 @@ static func hide_mat(nm: String) -> ShaderMaterial:
 		m.set_shader_parameter(&"torn", float(d.get("torn", 0.0)))
 		m.set_shader_parameter(&"rag_scale", float(d.get("rag", 1.0)))
 		m.set_shader_parameter(&"mangy", float(d.get("mangy", 0.0)))
+		m.set_shader_parameter(&"sac", float(d.get("sac", 0.0)))
 		if bool(d.get("rust", false)):
 			m.set_shader_parameter(&"stain", Color(0.27, 0.16, 0.10))
 		_hide_mats[nm] = m
@@ -691,7 +695,7 @@ static func ember_mat(nm: String) -> ShaderMaterial:
 ## 기관 홀의 둘(g1.3.694): 깨다 만 거상의 꺼져 가는 흰 금빛 · 기름칠하는 기계의 기름통과 등.
 static func cog_mat(nm: String) -> ShaderMaterial:
 	if not _guts.has(nm):
-		var look: Array = {"half_light": [Color(1.0, 0.90, 0.66), Color(0.46, 0.34, 0.16), 0.75], "grease_light": [Color(0.95, 0.56, 0.20), Color(0.20, 0.085, 0.02), 0.42],
+		var look: Array = {"half_light": [Color(1.0, 0.90, 0.66), Color(0.46, 0.34, 0.16), 0.75], "mote_light": [Color(1.0, 0.82, 0.50), Color(0.50, 0.27, 0.08), 0.85], "grease_light": [Color(0.95, 0.56, 0.20), Color(0.20, 0.085, 0.02), 0.42],
 			"frost_light": [Color(1.0, 0.84, 0.50), Color(0.80, 0.32, 0.07), 1.15]}[nm]   # 서리 등: 푸른 얼음 속에 굳은 불꽃은 아직 호박빛이다
 		_guts[nm] = pent_light(look[0] as Color, look[1] as Color)
 		(_guts[nm] as ShaderMaterial).set_shader_parameter(&"power", float(look[2]))
@@ -760,14 +764,18 @@ static var _twist_glow: StandardMaterial3D
 
 
 static func _twist_glow_mat() -> StandardMaterial3D:
-	if _twist_glow == null:
+	if _twist_glow == null:   # 젖은 알: 속이 어둡고 테두리로 빛이 샌다. 고르게 빛나면 분홍 스티커로 보였다(g1.3.928)
 		_twist_glow = StandardMaterial3D.new()
 		_twist_glow.resource_name = "glow_twist"
-		_twist_glow.albedo_color = Color(0.45, 0.22, 0.4)
+		_twist_glow.albedo_color = Color(0.075, 0.018, 0.062)
 		_twist_glow.emission_enabled = true
-		_twist_glow.emission = Color(0.72, 0.36, 0.66)
-		_twist_glow.emission_energy_multiplier = 1.6
-		_twist_glow.roughness = 0.35
+		_twist_glow.emission = Color(0.34, 0.10, 0.30)
+		_twist_glow.emission_energy_multiplier = 0.42
+		_twist_glow.roughness = 0.12
+		_twist_glow.metallic_specular = 0.7
+		_twist_glow.rim_enabled = true
+		_twist_glow.rim = 0.8
+		_twist_glow.rim_tint = 0.7
 	return _twist_glow
 
 
