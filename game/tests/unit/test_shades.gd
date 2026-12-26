@@ -37,3 +37,17 @@ func test_every_called_body_stands_up_and_moves() -> void:
 			break
 	view.fx.free()
 	view.free()
+
+
+## 깃발 없는 기수의 그림자는 번호로 부른 판정만 밝힌다(g1.3.851). 깃대 기둥 기술의 판정은 비친 몸(사전)이라, 읽다가 그 자리에서 끊겨 그림자가 멎었다.
+func test_flag_shadows_read_every_strike() -> void:
+	var named := default_data().section("named")
+	var lit := 0
+	for m: String in named["foes"]["hama_flagless"]["moves"]:
+		for s: Dictionary in named["moves"][m]["strikes"]:
+			var pole := ShadePoles.pole_of(s)
+			if s.get("shade") is Dictionary:
+				eq(pole, -1, m + ": 비친 몸은 그림자 번호가 아니다")
+			elif pole >= 0:
+				lit += 1
+	check(lit > 0, "그림자를 따라가는 판정이 있다")

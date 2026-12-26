@@ -31,6 +31,12 @@ func setup(v: EnemyView, c: Dictionary) -> void:
 		add_child(mi)
 
 
+## 이 판정이 따라가는 그림자 번호. 비친 몸이 치는 판정은 shade가 사전이라 어느 그림자도 아니다(−1).
+static func pole_of(st: Dictionary) -> int:
+	var shade: Variant = st.get("shade", -1)
+	return -1 if shade is Dictionary else int(shade)
+
+
 func _process(_dt: float) -> void:
 	var e := _v.enemy
 	global_position = _v.global_position + Vector3(0.0, 0.045, 0.0)
@@ -39,7 +45,7 @@ func _process(_dt: float) -> void:
 		var hot := 0.0
 		if e.state == Enemy.State.MOVE:
 			for st: Dictionary in e.move["strikes"]:
-				if int(st.get("shade", -1)) == i:
+				if pole_of(st) == i:
 					var left := float(st["t"]) - e.state_t / e.tempo
 					hot = maxf(hot, clampf(1.0 - left / 1.2, 0.0, 1.0) if left > 0.0 else clampf(1.0 + left * 2.5, 0.0, 1.0))
 		_mats[i].set_shader_parameter(&"hot", hot)
