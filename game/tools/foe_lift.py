@@ -3,7 +3,7 @@
 
   python3 tools/foe_lift.py        # game 폴더에서. 되풀이해 돌려도 같다. named_steps.py 뒤
 잰 값 = docs/tables/foe_lift.csv: tests/named_line.gd --measure=1 --map=ash_01 --at=708,30 --gfx=2(Forward+)로 적 149가지를 들판에 세워
-몸과 땅의 밝기를 잼. 들판 땅은 0.22 안팎인데 적 마흔 남짓이 0.20~0.25라 몸짓이 보이지 않았다.
+몸과 땅의 밝기를 잼. 땅이 0.26을 넘은 줄은 곁에 선 등불 든 적의 빛을 받은 것이라 버리고 다시 잰다(g1.3.946). 들판 땅은 0.22 안팎인데 적 마흔 남짓이 0.20~0.25라 몸짓이 보이지 않았다.
 지하는 땅이 더 어두워(0.13) 그대로 두고, 지상에서만 곱한다(EnemyView.setup).
 """
 import csv
