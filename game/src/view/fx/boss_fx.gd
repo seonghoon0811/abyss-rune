@@ -11,7 +11,6 @@ extends Node3D
 ## 예고(enemy_tele) 때 미리 보이는 것: 낙석(떨어지는 돌), 폭약(던진 심지). 바닥이 변하는 모습은 TelegraphFx(g1.3.215).
 ## 모양은 모두 이 노드가 그 자리에서 짓는다(메시 = 원뿔·원기둥·판, 재질은 종류마다 하나를 같이 씀). 불은 FireFx 묶음.
 
-const SIGIL_SHADER: Shader = preload("res://src/view/shaders/rune_sigil.gdshader")
 const CHUNKS: PackedScene = preload("res://assets/fx/slab_chunks.glb")   ## 깨진 돌 덩어리(tools/fx/build_slabs.py)
 const ROCK_ALB: Texture2D = preload("res://assets/textures/cliff_rock_diff.jpg")   # 돌에 흙길 그림을 입혀 고깃덩이처럼 붉게 보였다(g1.3.810)
 const ROCK_NOR: Texture2D = preload("res://assets/textures/cliff_rock_nor.jpg")
@@ -22,6 +21,8 @@ const COL_VOID := Color(0.62, 0.3, 0.95)
 const COL_CRYSTAL := Color(0.45, 0.85, 1.0)
 const COL_FIRE := Color(1.0, 0.5, 0.15)
 
+const BREATH: Shader = preload("res://src/view/shaders/boss_breath.gdshader")
+const BREATH_NOISE: Texture2D = preload("res://assets/textures/noise_rg.png")
 var impact: GroundImpact        ## 먼지·패인 땅(CombatFx.impact)
 var combat: CombatFx            ## 충격 고리·불꽃·땅 갈라짐
 
@@ -107,9 +108,9 @@ func warm_nodes() -> Array[Node]:
 	var g := _glow_node(_plane, _disc_tex, COL_RUNE)
 	add_child(g)
 	out.append(g)
-	var s := _sigil_node(COL_RUNE)
-	add_child(s)
-	out.append(s)
+	var b := _breath(1, _plane, COL_RUNE)
+	add_child(b)
+	out.append(b)
 	return out
 
 
@@ -256,8 +257,13 @@ func strike(o: Dictionary) -> bool:
 				combat.fissure(at, at + fwd * length, 0.45)
 			_dust_line(at, fwd, length, 5)
 		"rune_burst":
-			_sigil(at + Vector3(0, 0.06, 0), r * 2.3, COL_RUNE, 0.9)
-			_pillar(at, r * 0.45, 6.0, COL_RUNE, 0.5)
+			# 새긴 바닥이 안에서 터진다(g1.3.866). 전에는 주인공의 귀환문 문양을 땅에 깔아 네온 간판이 켜진 것 같았다
+			for i in 6:
+				var out := fwd.rotated(Vector3.UP, TAU * (float(i) + _rng.randf_range(0.2, 0.8)) / 6.0)
+				_heave(at + out * r * _rng.randf_range(0.3, 0.7), out, 0.015 * float(i))
+			if impact != null:
+				impact.dust(at, 6, r * 0.6, 2.6, 1.3, 0.5, Vector3.UP, 0.1)
+			_pillar(at, r * 0.32, 3.2, COL_RUNE, 0.35)
 			combat.shock(at + Vector3(0, 0.1, 0), r, 0.35, COL_RUNE)
 			_flash_light(at + Vector3(0, 1.2, 0), COL_RUNE, 7.0, 0.4)
 		"rune_ring":
@@ -278,7 +284,7 @@ func strike(o: Dictionary) -> bool:
 			combat.shock(at + Vector3(0, 0.12, 0), r, 0.6, COL_VOID)
 			combat.shock(at + Vector3(0, 0.12, 0), r * 0.8, 0.5, Color(0.3, 0.1, 0.5), 0.12)
 			_pillar(at, 1.5, 8.0, COL_VOID, 0.8)
-			_sigil(at + Vector3(0, 0.06, 0), 5.0, COL_VOID, 1.0)
+			_spike_ring("tendril", at, 2.2, 11, 0.7, 1.5)   # 내려다본 자리에 손이 돋는다(전에는 귀환문 문양, g1.3.866)
 		"void_burst":
 			_pillar(at, r * 0.5, 6.0, COL_VOID, 0.5)
 			_spike_ring("tendril", at, r * 0.8, 10, 0.9, 1.8)
@@ -419,40 +425,41 @@ func _glow_node(mesh: Mesh, tex: Texture2D, col: Color) -> MeshInstance3D:
 	return mi
 
 
-func _sigil_node(col: Color) -> MeshInstance3D:
+## 피어오르는 것 하나(kind 0 기둥 · 1 안개 · 2 땅 줄).
+func _breath(kind: int, mesh: Mesh, col: Color, long := 1.0) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	mi.mesh = _plane
+	mi.mesh = mesh
 	var m := ShaderMaterial.new()
-	m.shader = SIGIL_SHADER
-	m.set_shader_parameter(&"billboard", false)
-	m.set_shader_parameter(&"halo_col", col)
-	m.set_shader_parameter(&"core_col", col.lerp(Color(1, 1, 1), 0.6))
-	m.render_priority = 2
+	m.shader = BREATH
+	m.set_shader_parameter(&"kind", kind)
+	m.set_shader_parameter(&"tint", Color(col, 1.0))
+	m.set_shader_parameter(&"long", long)
+	m.set_shader_parameter(&"seed", _rng.randf())
+	m.set_shader_parameter(&"power", 0.0)
+	m.set_shader_parameter(&"noise_tex", BREATH_NOISE)
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi
 
 
-## 땅에 깔린 빛 원판: 나타나기(fade_in)·머묾·사라짐. grow면 delay 동안 커지며 밝아짐(예고 보탬).
+## 땅에 깔린 안개: 나타나기(fade_in)·머묾·사라짐. grow면 delay 동안 커지며 밝아짐(예고 보탬).
 func _disc(at: Vector3, radius: float, col: Color, delay: float, life: float, grow: bool, power := 0.5) -> void:
-	var mi := _glow_node(_plane, _disc_tex, col)
+	var mi := _breath(1, _plane, col)
 	mi.position = at
 	mi.scale = Vector3(radius * 2.0, 1, radius * 2.0)
 	add_child(mi)
 	_items.append({"node": mi, "kind": "disc", "t": 0.0, "life": delay + life, "grow": grow, "delay": delay,
-		"power": power, "col": col, "size": radius * 2.0})
+		"power": power, "size": radius * 2.0})
 
 
 ## 빛기둥: 땅에서 솟아 위로 옅어짐.
 func _pillar(at: Vector3, radius: float, height: float, col: Color, life: float) -> void:
-	var mi := _glow_node(_quad, _pillar_tex, col)
-	(mi.material_override as StandardMaterial3D).billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-	(mi.material_override as StandardMaterial3D).billboard_keep_scale = true
+	var mi := _breath(0, _quad, col)
 	radius *= 2.6
 	mi.position = at + Vector3(0, height * 0.5, 0)
 	mi.scale = Vector3(radius, height, radius)
 	add_child(mi)
-	_items.append({"node": mi, "kind": "pillar", "t": 0.0, "life": life, "col": col, "r": radius, "h": height, "base": at})
+	_items.append({"node": mi, "kind": "pillar", "t": 0.0, "life": life, "r": radius, "h": height, "base": at})
 
 
 ## 빛줄기: 눕힌 판 + 세운 판(위에서 보는 카메라에서 둘 다 읽히게). thin이면 겨냥선(예고)처럼 가늘게 깜박임.
@@ -464,7 +471,7 @@ func _beam(a: Vector3, b: Vector3, width: float, col: Color, delay: float, life:
 		return
 	var yaw := atan2(v.x, v.z)
 	for k in (1 if flat_only else 2):
-		var mi := _glow_node(_quad, _beam_tex, col)
+		var mi := _breath(2, _quad, col, len)
 		mi.position = mid
 		# 두 판 모두 x가 길이, y가 너비다: 그림이 y로 옅어진다(g1.3.640). 눕힌 판만 거꾸로 놓여 옆이 칼로 자른 듯한 누런 널빤지로 보였다
 		mi.basis = Basis(Vector3.UP, yaw + PI * 0.5)
@@ -472,19 +479,11 @@ func _beam(a: Vector3, b: Vector3, width: float, col: Color, delay: float, life:
 			mi.basis = mi.basis * Basis(Vector3.RIGHT, -PI * 0.5)   # 눕힘(판 앞 = 위)
 		mi.scale = Vector3(len, width if k == 0 else width * 1.4, 1.0)
 		add_child(mi)
-		_items.append({"node": mi, "kind": "beam", "t": 0.0, "life": delay + life, "delay": delay, "col": col,
+		_items.append({"node": mi, "kind": "beam", "t": 0.0, "life": delay + life, "delay": delay,
 			"thin": delay > 0.0, "w": width, "flat": k == 0, "len": len})
 
 
 ## 룬 문양 원(땅에 눕힘): 획이 빠르게 그려지고 번쩍 → 사라짐.
-func _sigil(at: Vector3, size: float, col: Color, life: float) -> void:
-	var mi := _sigil_node(col)
-	mi.position = at
-	mi.scale = Vector3(size, 1, size)
-	add_child(mi)
-	_items.append({"node": mi, "kind": "sigil", "t": 0.0, "life": life})
-
-
 ## 낙석: 판정 0.45초 전부터 하늘에서 떨어져 판정 순간 땅에 닿음. 돌 2~3개.
 func _falling_rock(at: Vector3, r: float, delay: float) -> void:
 	for i in 3:
@@ -733,8 +732,7 @@ func _tick(it: Dictionary, node: Node3D, t: float) -> void:
 			if bool(it["wob"]):
 				node.rotate_y(0.0)
 		"disc":
-			var mat := (node as MeshInstance3D).material_override as StandardMaterial3D
-			var col: Color = it["col"]
+			var mat := (node as MeshInstance3D).material_override as ShaderMaterial
 			var delay := float(it["delay"])
 			var life := float(it["life"])
 			var a := 0.0
@@ -747,20 +745,20 @@ func _tick(it: Dictionary, node: Node3D, t: float) -> void:
 				var fin := clampf(t / 0.08, 0.0, 1.0)
 				var fout := clampf((life - t) / 0.35, 0.0, 1.0)
 				a = float(it["power"]) * fin * fout * (0.85 + 0.15 * sin(t * 6.0))
-			mat.albedo_color = Color(col.r, col.g, col.b, a)
+			mat.set_shader_parameter(&"power", a * 1.5)
+			mat.set_shader_parameter(&"age", clampf((t - delay) / maxf(life - delay, 0.01), 0.0, 1.0))
 		"pillar":
-			var mat2 := (node as MeshInstance3D).material_override as StandardMaterial3D
-			var col2: Color = it["col"]
+			var mat2 := (node as MeshInstance3D).material_override as ShaderMaterial
 			var u2 := t / float(it["life"])
 			var rise := clampf(t / 0.08, 0.0, 1.0)
 			var h2 := float(it["h"]) * (0.3 + 0.7 * rise)
 			var r2 := float(it["r"]) * (1.0 + 0.35 * u2)
 			node.scale = Vector3(r2, h2, r2)
 			node.position = (it["base"] as Vector3) + Vector3(0, h2 * 0.5, 0)
-			mat2.albedo_color = Color(col2.r, col2.g, col2.b, 1.2 * (1.0 - u2) * (1.0 - u2))
+			mat2.set_shader_parameter(&"power", 1.1 * (1.0 - u2 * u2))
+			mat2.set_shader_parameter(&"age", u2)
 		"beam":
-			var mat3 := (node as MeshInstance3D).material_override as StandardMaterial3D
-			var col3: Color = it["col"]
+			var mat3 := (node as MeshInstance3D).material_override as ShaderMaterial
 			var delay3 := float(it["delay"])
 			var a3 := 0.0
 			if bool(it["thin"]):
@@ -775,13 +773,8 @@ func _tick(it: Dictionary, node: Node3D, t: float) -> void:
 				a3 = 1.6 * fin3 * fout3 * fout3
 				var w := float(it["w"]) * (1.0 + 0.6 * (1.0 - fout3))
 				node.scale = Vector3(float(it["len"]), w if bool(it["flat"]) else w * 1.4, 1.0)
-			mat3.albedo_color = Color(col3.r, col3.g, col3.b, a3)
-		"sigil":
-			var m4 := (node as MeshInstance3D).material_override as ShaderMaterial
-			var life4 := float(it["life"])
-			m4.set_shader_parameter(&"reveal", clampf(t / 0.18, 0.0, 1.0))
-			m4.set_shader_parameter(&"glow", 1.6 * (1.0 - t / life4) + 0.4)
-			m4.set_shader_parameter(&"fade", clampf((life4 - t) / 0.3, 0.0, 1.0))
+			mat3.set_shader_parameter(&"power", a3)
+			mat3.set_shader_parameter(&"age", 0.0 if bool(it["thin"]) else clampf(t / float(it["life"]), 0.0, 1.0))
 		"rock":
 			node.visible = true
 			var fall := float(it["fall"])

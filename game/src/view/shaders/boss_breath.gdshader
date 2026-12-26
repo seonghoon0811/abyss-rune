@@ -1,0 +1,67 @@
+// 보스 기술에서 피어오르는 것(g1.3.866): 0 = 솟는 기둥 · 1 = 땅에 깔린 안개 · 2 = 땅을 태우고 간 줄.
+// 전에는 번진 그림 한 장을 더하기로 얹어, 기둥은 밑동이 칼로 자른 커튼이고 안개는 칠한 형광 원판이었다.
+// 두 겹 잡음이 흐르며 찢기고, 나이(age)가 들수록 찢긴 데가 넓어져 스러진다. 덮는 섞기라 낮은 화질에서도 형광으로 뜨지 않는다.
+shader_type spatial;
+render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+
+uniform int kind = 0;
+uniform vec4 tint : source_color = vec4(1.0);
+uniform float power = 1.0;
+uniform float age = 0.0;
+uniform float seed = 0.0;
+uniform float long = 1.0;      // 줄의 길이(m)
+uniform sampler2D noise_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
+
+void vertex() {
+	if (kind == 0) {           // 선 채로 카메라를 본다
+		vec3 side = normalize(vec3(INV_VIEW_MATRIX[0].x, 0.0, INV_VIEW_MATRIX[0].z));
+		vec3 at = MODEL_MATRIX[3].xyz + side * VERTEX.x * length(MODEL_MATRIX[0].xyz) + vec3(0.0, VERTEX.y * length(MODEL_MATRIX[1].xyz), 0.0);
+		POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(at, 1.0);
+	} else {
+		POSITION = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+	}
+}
+
+float grain(vec2 at) {
+	return clamp((texture(noise_tex, at).r - 0.25) / 0.48, 0.0, 1.0);
+}
+
+void fragment() {
+	float body;
+	float n;
+	float torn;
+	if (kind == 0) {
+		float up = 1.0 - UV.y;
+		float u = UV.x * 2.0 - 1.0;
+		float slow = grain(vec2(u * 0.10 + seed, up * 0.35 - TIME * 0.55)) - 0.5;
+		u += slow * (0.15 + 0.55 * up);                                       // 위로 갈수록 휘청인다
+		n = grain(vec2(u * 0.95 + seed * 1.7, up * 0.50 - TIME * 1.05)) * 0.65 + grain(vec2(u * 1.3 - seed, up * 1.6 - TIME * 1.7)) * 0.35;
+		float w = mix(0.78, 0.30, up);
+		body = 1.0 - smoothstep(w * 0.25, w, abs(u));
+		float foot = up - 0.20 * (1.0 - sqrt(max(1.0 - u * u / (w * w), 0.0)));   // 밑동은 둥글게 땅에 앉는다
+		body *= smoothstep(0.0, 0.13, foot) * (1.0 - smoothstep(0.55, 1.0, up));
+		float cut = mix(0.06, 0.46, up) + age * 0.40;
+		torn = smoothstep(cut, cut + 0.28, n);
+	} else if (kind == 1) {
+		vec2 p = UV * 2.0 - 1.0;
+		float r = length(p);
+		float turn = (1.0 - r) * 1.6 + TIME * 0.35;
+		vec2 q = mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn))) * p;
+		n = grain(q * 0.38 + seed) * 0.6 + grain(p * 0.75 - seed + TIME * 0.06) * 0.4;
+		body = (1.0 - smoothstep(0.55, 0.98, r + (n - 0.5) * 0.35)) * mix(0.55, 1.0, smoothstep(0.1, 0.6, r));
+		float cut = 0.34 + age * 0.45;
+		torn = smoothstep(cut, cut + 0.30, n);
+	} else {
+		float x = UV.x * long;
+		float v = UV.y * 2.0 - 1.0 + (grain(vec2(x * 0.11 + seed, 0.3)) - 0.5) * 0.55;
+		n = grain(vec2(x * 0.17 - seed, v * 0.10 + seed));
+		float w = mix(0.22, 0.80, grain(vec2(x * 0.23, seed * 2.3)));
+		body = (1.0 - smoothstep(w * 0.12, w, abs(v))) * smoothstep(0.0, 0.05, UV.x) * smoothstep(1.0, 0.93, UV.x);
+		float cut = 0.12 + age * 0.75;
+		torn = smoothstep(cut, cut + 0.30, n);
+	}
+	float hot = body * torn;
+	vec3 dull = mix(vec3(dot(tint.rgb, vec3(0.3, 0.59, 0.11))), tint.rgb, mix(0.62, 0.95, step(tint.b, tint.r * 0.6)));   // 형광으로 뜨지 않게 빛깔을 눅인다
+	ALBEDO = dull * mix(0.16, 0.95, hot * n) + vec3(0.22) * pow(hot, 3.0) * n * n * (kind == 1 ? 0.0 : 1.0);
+	ALPHA = clamp(hot * power, 0.0, 0.92);
+}
