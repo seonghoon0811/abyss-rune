@@ -554,11 +554,11 @@ const HIDE_LOOKS := {
 	"beast_tuft": {"tone": 0.8, "nor": "", "rough": 0.95, "spec": 0.15, "rim": 0.08, "keep": 0.7, "stain": 0.4, "mangy": 0.55, "rag": 2.3},
 	"beast_bone": {"tone": 1.0, "nor": "hide", "depth": 0.5, "rough": 0.62, "spec": 0.4, "rim": 0.05, "keep": 1.0, "stain": 0.30, "horn": 1.0, "uv": 1.6},
 	"beast_salt": {"tone": 0.60, "nor": "rock", "depth": 1.3, "rough": 0.42, "spec": 0.55, "rim": 0.12, "keep": 0.6, "stain": 0.70, "cracks": 0.85, "horn": 0.8, "uv": 1.4},
-	"beast_iron": {"tone": 1.0, "nor": "iron", "depth": 0.8, "rough": 0.50, "spec": 0.5, "rim": 0.0, "metal": 0.7, "keep": 0.8, "stain": 0.60, "rust": true, "uv": 1.6},
+	"beast_iron": {"tone": 2.1, "nor": "iron", "depth": 1.0, "rough": 0.50, "spec": 0.5, "rim": 0.0, "metal": 0.7, "keep": 0.8, "stain": 0.60, "rust": true, "uv": 1.6},
 	"beast_leather": {"tone": 1.0, "nor": "coat", "depth": 0.8, "rough": 0.84, "spec": 0.2, "rim": 0.05, "keep": 0.85, "stain": 0.50, "uv": 1.6},
 	"boss_skin": {"tone": 0.82, "nor": "hide", "depth": 0.55, "rough": 0.70, "spec": 0.15, "rim": 0.12, "keep": 0.70, "stain": 0.45, "mangy": 0.55, "rag": 1.8},
 	"boss_cloth": {"tone": 0.86, "nor": "coat", "depth": 0.9, "rough": 0.94, "spec": 0.15, "rim": 0.08, "keep": 0.62, "stain": 0.60, "torn": 0.55, "rag": 7.0},   # 구김에 낀 때와 실밥(g1.3.919)
-	"boss_iron": {"tone": 0.85, "nor": "iron", "depth": 0.7, "rough": 0.46, "spec": 0.5, "rim": 0.0, "metal": 0.7, "keep": 0.60, "stain": 0.55, "rust": true},
+	"boss_iron": {"tone": 1.55, "nor": "iron", "depth": 1.0, "rough": 0.50, "spec": 0.5, "rim": 0.0, "metal": 0.7, "keep": 0.80, "stain": 0.38, "rust": true},   # 벼린 쇠(g1.3.938): 구슬을 박은 은빛 점토로 보였다
 	"boss_marble": {"tone": 1.55, "nor": "rock", "depth": 0.7, "rough": 0.66, "spec": 0.4, "rim": 0.0, "keep": 0.45, "stain": 0.30, "cracks": 0.6},   # 볕을 못 본 흰 돌(기단의 수호자)
 	"boss_tablet": {"tone": 0.82, "nor": "rock", "depth": 0.45, "rough": 0.70, "spec": 0.4, "rim": 0.0, "keep": 0.80, "stain": 0.16, "cracks": 0.35},   # 손때 묻은 이름돌(바르곤, g1.3.681): 얼룩을 줄여 한 장씩 읽히게
 	"ember_wall": {"tone": 1.15, "nor": "rock", "depth": 0.5, "rough": 0.86, "spec": 0.25, "rim": 0.0, "keep": 0.85, "stain": 0.45, "cracks": 0.5},   # 그을린 회벽(잿불을 삼킨 것, g1.3.704)
@@ -577,7 +577,7 @@ const RAG_LOOKS := {
 	"husk_hair": {"tone": Vector4(0.62, 0.52, 0.45, 1.0), "torn": 0.75, "stain": 0.25, "uv": 13.0},   # 듬성듬성 빠진 머리: 매끈한 한 겹이라 마네킹 머리로 보였다(g1.3.933)
 	"husk_leather": {"tone": Vector4(2.6, 2.15, 1.75, 1.0), "torn": 0.45, "stain": 0.55, "uv": 5.0},   # 트고 갈라진 가죽 조끼와 앞치마: 검은 고무로 보였다
 }
-const HIDE_NOR := {"coat": "res://assets/characters/textures/camp_coat_nor.jpg", "iron": "res://assets/characters/textures/hero_mh_iron_nor.jpg",
+const HIDE_NOR := {"coat": "res://assets/characters/textures/camp_coat_nor.jpg", "iron": "res://assets/textures/forged_iron_nor.jpg",
 	"rock": "res://assets/textures/cliff_rock_nor.jpg"}
 static var _hide_mats: Dictionary = {}
 static var _guts: Dictionary = {}   ## 재질 이름 → ShaderMaterial
@@ -629,6 +629,8 @@ static func hide_mat(nm: String) -> ShaderMaterial:
 			tone = Vector4(k * 0.98, k, k * 1.06, 1.0)
 			m.set_shader_parameter(&"albedo_tex", load("res://assets/textures/lime_plaster_diff.jpg"))
 			m.set_shader_parameter(&"stain", Color(0.12, 0.13, 0.17))
+		if bool(d.get("rust", false)):
+			m.set_shader_parameter(&"albedo_tex", load("res://assets/textures/forged_iron_diff.jpg"))
 		if PART_TONES.has(nm):
 			var base := (PART_TONES[nm] as Color).srgb_to_linear()
 			tone = Vector4(base.r * k, base.g * k, base.b * k, 1.0)
@@ -1603,8 +1605,8 @@ static func vein_mat(hot: Color, deep: Color, power := 1.0, grain := 1.0, stretc
 ## 물건의 쇠·놋쇠·나무·살에 결을 입힌다(g1.3.934): [바탕 그림, 결 그림, 바탕 그림의 평균 밝기, 되풀이(1/m), 결 깊이].
 ## 펼친 자리가 없는 모델이라 세 쪽에서 비춘다. 전에는 한 색짜리여서 투구는 검은 공, 망치는 상자로 보였다.
 const GK_GRAIN := {
-	"gk_iron": ["res://assets/characters/textures/hero_iron_diff.jpg", "res://assets/characters/textures/hero_mh_iron_nor.jpg", 0.18, 2.2, 1.1],
-	"gk_metal": ["res://assets/characters/textures/hero_iron_diff.jpg", "res://assets/characters/textures/hero_mh_iron_nor.jpg", 0.18, 2.6, 0.8],
+	"gk_iron": ["res://assets/textures/forged_iron_diff.jpg", "res://assets/textures/forged_iron_nor.jpg", 0.40, 1.6, 1.0],
+	"gk_metal": ["res://assets/textures/forged_iron_diff.jpg", "res://assets/textures/forged_iron_nor.jpg", 0.40, 1.9, 0.8],
 	"gk_wood": ["res://assets/textures/rough_wood_diff.jpg", "res://assets/textures/rough_wood_nor.jpg", 0.12, 1.6, 1.0],
 	"gk_flesh": ["res://assets/textures/cliff_rock_diff.jpg", "res://assets/characters/beast/hide_nor.png", 0.10, 1.8, 0.9],
 }
