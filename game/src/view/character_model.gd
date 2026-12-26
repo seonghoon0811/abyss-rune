@@ -546,7 +546,7 @@ const HIDE_LOOKS := {
 	"eater_fin": {"tone": 1.05, "nor": "hide", "depth": 0.25, "rough": 0.36, "spec": 0.5, "rim": 0.30, "keep": 0.92, "stain": 0.10},
 	"beast_tuft": {"tone": 0.8, "nor": "", "rough": 0.95, "spec": 0.15, "rim": 0.08, "keep": 0.7, "stain": 0.4},
 	"boss_skin": {"tone": 0.82, "nor": "hide", "depth": 0.3, "rough": 0.62, "spec": 0.15, "rim": 0.12, "keep": 0.70, "stain": 0.40},
-	"boss_cloth": {"tone": 0.86, "nor": "coat", "depth": 0.9, "rough": 0.94, "spec": 0.15, "rim": 0.08, "keep": 0.62, "stain": 0.60},
+	"boss_cloth": {"tone": 0.86, "nor": "coat", "depth": 0.9, "rough": 0.94, "spec": 0.15, "rim": 0.08, "keep": 0.62, "stain": 0.60, "torn": 0.55, "rag": 7.0},   # 구김에 낀 때와 실밥(g1.3.919)
 	"boss_iron": {"tone": 0.85, "nor": "iron", "depth": 0.7, "rough": 0.46, "spec": 0.5, "rim": 0.0, "metal": 0.7, "keep": 0.60, "stain": 0.55, "rust": true},
 	"boss_marble": {"tone": 1.55, "nor": "rock", "depth": 0.7, "rough": 0.66, "spec": 0.4, "rim": 0.0, "keep": 0.45, "stain": 0.30, "cracks": 0.6},   # 볕을 못 본 흰 돌(기단의 수호자)
 	"boss_tablet": {"tone": 0.82, "nor": "rock", "depth": 0.45, "rough": 0.70, "spec": 0.4, "rim": 0.0, "keep": 0.80, "stain": 0.16, "cracks": 0.35},   # 손때 묻은 이름돌(바르곤, g1.3.681): 얼룩을 줄여 한 장씩 읽히게
@@ -560,7 +560,7 @@ const HIDE_LOOKS := {
 ## 망자들의 해진 옷(g1.3.918): 결 그림은 몸에 든 것을 쓰고, 무늬 없던 민짜 천에 물들인 색·때·뚫린 자리를 얹는다. 사람 여섯 종류가 허연 속옷 바람의 찰흙 인형으로 보였다.
 const RAG_LOOKS := {
 	"husk_cloth": {"tone": Vector4(1.0, 0.92, 0.79, 1.0), "torn": 1.0, "stain": 0.62, "uv": 4.0},
-	"husk_coat": {"tone": Vector4(1.05, 0.90, 0.76, 1.0), "torn": 0.7, "stain": 0.55, "uv": 4.0},
+	"husk_coat": {"tone": Vector4(1.05, 0.90, 0.76, 1.0), "torn": 0.9, "stain": 0.55, "uv": 4.0},
 }
 const HIDE_NOR := {"coat": "res://assets/characters/textures/camp_coat_nor.jpg", "iron": "res://assets/characters/textures/hero_mh_iron_nor.jpg",
 	"rock": "res://assets/textures/cliff_rock_nor.jpg"}
@@ -627,6 +627,8 @@ static func hide_mat(nm: String) -> ShaderMaterial:
 		m.set_shader_parameter(&"keep_color", float(d["keep"]))
 		m.set_shader_parameter(&"stain_amount", float(d["stain"]))
 		m.set_shader_parameter(&"cracks", float(d.get("cracks", 0.0)))
+		m.set_shader_parameter(&"torn", float(d.get("torn", 0.0)))
+		m.set_shader_parameter(&"rag_scale", float(d.get("rag", 1.0)))
 		if bool(d.get("rust", false)):
 			m.set_shader_parameter(&"stain", Color(0.27, 0.16, 0.10))
 		_hide_mats[nm] = m

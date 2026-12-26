@@ -18,6 +18,7 @@ uniform float stain_amount : hint_range(0.0, 1.0) = 0.6;
 uniform float cracks : hint_range(0.0, 1.0) = 0.0;
 uniform float uv_scale = 1.0;
 uniform float torn : hint_range(0.0, 1.0) = 0.0;       // 해진 옷(망자, g1.3.918): 닳아 뚫린 자리로 거죽이 비치고, 마른 얼룩과 풀린 실밥이 남는다
+uniform float rag_scale = 1.0;                          // 해진 무늬만 잘게(몸마다 옷 좌표의 크기가 다르다)
 uniform vec3 under : source_color = vec3(0.36, 0.29, 0.25);
 
 varying float low;
@@ -50,8 +51,9 @@ void fragment() {
 	}
 	float hole = 0.0;
 	if (torn > 0.0) {
+		uv *= rag_scale;
 		float wear = spread(texture(noise_tex, uv * 0.42 + 0.61).r) * 0.72 + spread(texture(noise_tex, uv * 1.7 + 0.2).g) * 0.28;
-		float at = mix(0.98, 0.86, torn);
+		float at = mix(1.20, 0.86, torn);
 		hole = smoothstep(at, at + 0.03, wear);
 		float fray = smoothstep(at - 0.16, at, wear) * (1.0 - hole);
 		float thread = spread(texture(noise_tex, vec2(uv.x * 7.0, uv.y * 0.7)).g);
