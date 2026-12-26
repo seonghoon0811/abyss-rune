@@ -34,10 +34,11 @@ const HEARTH_MOVES := "res://assets/characters/hearth_moves.res"   ## 모닥불�
 const LIE_MOVES := "res://assets/characters/lie_moves.res"   ## 누워 자는 동작(tools/anim/lie_moves.gd)
 const LIFE_MOVES := "res://assets/characters/life_moves.glb"
 const BEAST_VARIANTS := ["night_beast", "hound", "chain_hound", "beast_alpha", "rift_beast", "crystal_predator",
-	"beast_barq", "beast_ear", "beast_reed", "beast_cliff", "beast_den", "beast_cinder", "beast_salt", "beast_deer", "beast_boar", "beast_root", "beast_cub", "beast_bridle", "beast_stag"]   # 뒤 아홉 = 이름 있는 짐승의 제 몸(g1.3.481·607)
+	"beast_howler", "beast_mane", "beast_hunger", "beast_barq", "beast_ear", "beast_reed", "beast_cliff", "beast_den", "beast_cinder", "beast_salt", "beast_deer", "beast_boar", "beast_root", "beast_cub", "beast_bridle", "beast_stag"]   # beast_howler부터 = 이름 있는 짐승의 제 몸(g1.3.481·607·837)
 ## 새로 빚은 짐승(tools/assets/beast_kit.py)의 눈구멍 자리: 머리 뼈에서 [앞, 위, 옆] ÷ 몸길이(엉덩이~머리). 표에 없는 몸 = 옛 여우 머리
 const BEAST_EYES := {"night_beast": [0.112, 0.004, 0.043], "hound": [0.112, 0.004, 0.041], "chain_hound": [0.112, 0.004, 0.047],
 	"beast_alpha": [0.112, 0.004, 0.046], "rift_beast": [0.112, 0.004, 0.043], "crystal_predator": [0.114, 0.004, 0.047],
+	"beast_howler": [0.052, 0.122, 0.042], "beast_mane": [0.112, 0.004, 0.049], "beast_hunger": [0.112, 0.004, 0.048],
 	"beast_barq": [0.112, 0.004, 0.046], "beast_ear": [0.112, 0.004, 0.042], "beast_reed": [0.112, 0.004, 0.05], "beast_cliff": [0.112, 0.004, 0.048],
 	"beast_den": [0.112, 0.004, 0.052], "beast_cinder": [0.112, 0.004, 0.043], "beast_salt": [0.112, 0.004, 0.05],
 	"beast_deer": [0.01, 0.276, 0.043], "beast_boar": [0.053, -0.114, 0.05],

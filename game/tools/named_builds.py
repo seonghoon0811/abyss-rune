@@ -86,6 +86,10 @@ BODIES = {
     "lv_berhan": "foe_berhan",
     "lv_sien": "foe_sien",
     "vt_seven": "foe_seven",   # 칼날 없는 파수병(tools/assets/band_kit.py)
+    # 밤짐승 우두머리의 몸을 셋이 나눠 쓰고 있었다(g1.3.837, tools/assets/beast_kit.py)
+    "beast_howler": "beast_howler",
+    "beast_mane": "beast_mane",
+    "beast_hunger": "beast_hunger",
 }
 
 
@@ -133,6 +137,8 @@ def main():
         foes[k]["build"] = b
     for k, body in BODIES.items():
         foes[k]["body"] = body
+        if body.startswith("beast_"):
+            foes[k].pop("tint", None)   # 제 털빛이 있다
     for k in ("lv_berhan", "lv_sien"):
         foes[k].pop("build", None)
     for k, (hem, flare) in HEMS.items():
