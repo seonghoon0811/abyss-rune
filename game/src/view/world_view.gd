@@ -83,7 +83,7 @@ var hovered_loot := -1                 ## 커서 아래 바닥 장비 id(main이
 var _enemy_views: Dictionary = {}      ## 적 id → EnemyView
 var arena: ArenaView                   ## 담·교대 자리·무너지는 옥탑·세워 둔 문짝·굳은 촛농(g1.3.231)
 var enemy_shots: EnemyShots            ## 적 투사체 그림(g1.3.129)
-var _shot_looks: Dictionary = {}       ## 적 종류 → 투사체 모양(bolt·orb·ray)
+var _shot_looks: Dictionary = {}       ## 적 종류 → 쏘는 것의 모양(EnemyShots)
 var _pending_says: Dictionary = {}     ## 적 id → 그림이 생기기 전에 온 말(BossRules)
 var _pending_barks: Dictionary = {}    ## 적 id → 그림이 생기기 전에 온 대사 소식(g1.3.71)
 var hide_player := false               ## 캐릭터 고르는 동안: 규칙 쪽 주인공은 있지만 그리지 않는다(HearthStage)
@@ -127,7 +127,7 @@ func setup(w: World) -> void:
 	for k: String in world.data.section("enemies"):
 		var c: Variant = world.data.section("enemies")[k]
 		if c is Dictionary and (c as Dictionary).has("shot"):
-			_shot_looks[k] = str(((c as Dictionary)["shot"] as Dictionary).get("look", "bolt"))
+			_shot_looks[k] = str(((c as Dictionary)["shot"] as Dictionary).get("look", "quarrel"))
 	vfx = VfxKit.new()
 	add_child(vfx)
 	arena = ArenaView.new()
@@ -1211,6 +1211,7 @@ func on_events(list: Array[Dictionary]) -> void:
 				fx.spark(at + Vector3(0, 0.8, 0), Vector2.RIGHT, true)
 				_shake_req = maxf(_shake_req, 0.14)
 			&"shot_end":
+				enemy_shots.ended(int(e["id"]), str(e["why"]))
 				if str(e["why"]) != "fade":
 					var sp: Vector2 = e["pos"]
 					fx.spark(Vector3(sp.x, 1.15, sp.y), Vector2.RIGHT, false)

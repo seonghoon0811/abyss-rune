@@ -162,3 +162,19 @@ func test_shield_blocks_front_but_not_back_or_opening() -> void:
 	check(not husk.last_blocked, "방패 없는 적은 막지 않는다")
 	var boss := w.add_enemy("gatebearer", p + Vector2(40, 40))
 	check(not boss.guard.is_empty() and float(boss.guard["k"]) < k, "드랄 성문 짝은 방패병보다 더 막는다")
+
+
+## 쏘는 적은 저마다 제 것을 쏜다(g1.3.862: 전에는 모두 형광 분홍 막대였다). 모르는 모양 이름이면 룬돌로 조용히 바뀌므로 여기서 잡는다.
+func test_each_shooter_has_its_own_shot() -> void:
+	var used := {}
+	var foes: Dictionary = default_data().section("enemies")
+	for k: String in foes:
+		if not (foes[k] is Dictionary and (foes[k] as Dictionary).has("shot")):
+			continue
+		var look := str((foes[k]["shot"] as Dictionary).get("look", ""))
+		check(EnemyShots.ARROWS.has(look) or look in ["rune", "ray"], "%s가 쏘는 것 「%s」의 그림이 있다" % [k, look])
+		check(not used.has(look), "%s와 %s가 같은 것을 쏜다" % [k, used.get(look, "")])
+		used[look] = k
+		var n := EnemyShots.make(look)
+		check(n.has_node("Trail") and n.get_child_count() >= 2, "%s 그림" % look)
+		n.free()
