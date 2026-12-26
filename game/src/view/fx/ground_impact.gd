@@ -24,6 +24,7 @@ const SURF_SHADER: Shader = preload("res://src/view/shaders/crater_surface.gdsha
 const DISTORT_SHADER: Shader = preload("res://src/view/shaders/shock_distort.gdshader")
 const SLAB_SHADER: Shader = preload("res://src/view/shaders/slab_rock.gdshader")
 const SMOKE_SHADER: Shader = preload("res://src/view/shaders/fx_smoke.gdshader")
+const SMOKE_PLAIN: Shader = preload("res://src/view/shaders/fx_smoke_plain.gdshader")   ## 화면을 읽지 않는 가벼운 갈래(그래픽 하·최하)
 const CHUNKS: PackedScene = preload("res://assets/fx/slab_chunks.glb")   ## 깨진 땅 덩어리 4종(tools/fx/build_slabs.py)
 const RIP_ALBEDO: Texture2D = preload("res://assets/fx/rip_albedo.png")
 const RIP_NORMAL: Texture2D = preload("res://assets/fx/rip_normal.png")
@@ -56,6 +57,8 @@ const RING_T := 0.26          ## 충격파 일렁임이 다 퍼지는 시간
 const DISTORT_ON := false
 
 var quality := 1
+static var _puffs := {}       ## 이름 → 먼지 재질
+static var _plain := false
 const COLD_CRACK := Color(0.075, 0.055, 0.042)   ## 달아오르지 않은 틈 속
 var fissure := Callable()   ## 쪼개진 땅(PathFx._fissure). 구운 틈 그림은 한 점에서 뻗는 주황 거미줄로 보여, 이것이 있으면 그림 대신 진짜 틈을 낸다
 var _decal_ok := false        ## Forward+·Mobile = Decal, 웹(Compatibility) = 빛 받는 판
@@ -144,8 +147,7 @@ func _ready() -> void:
 	q.size = Vector2(1, 1)
 	_sm.mesh = q
 	_sm.instance_count = N_SMOKE
-	var smat := ShaderMaterial.new()
-	smat.shader = SMOKE_SHADER
+	var smat := puff_mat("dust")
 	smat.set_shader_parameter(&"atlas", SMOKE)
 	smat.set_shader_parameter(&"wisp_tex", RelicLook.NOISE)
 	_sm_mi = MultiMeshInstance3D.new()
@@ -162,6 +164,21 @@ func _ready() -> void:
 	_slife.fill(0.0)
 	for i in N_SMOKE:
 		_sm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ZERO), Vector3.ZERO))
+
+
+## 먼지(dust)와 김(steam)이 저마다 함께 쓰는 재질. 그래픽 단계가 바뀌면 plain_dust가 셰이더를 한꺼번에 갈아 끼운다.
+static func puff_mat(what: String) -> ShaderMaterial:
+	if not _puffs.has(what):
+		var m := ShaderMaterial.new()
+		m.shader = SMOKE_PLAIN if _plain else SMOKE_SHADER
+		_puffs[what] = m
+	return _puffs[what]
+
+
+static func plain_dust(on: bool) -> void:
+	_plain = on
+	for m: ShaderMaterial in _puffs.values():
+		m.shader = SMOKE_PLAIN if on else SMOKE_SHADER
 
 
 func _make_slot(kind: int, mesh: PlaneMesh, ring: ArrayMesh) -> void:

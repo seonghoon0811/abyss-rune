@@ -25,3 +25,13 @@ func _signed_volume(mesh: Mesh) -> float:
 	for i in range(0, faces.size(), 3):
 		sum += faces[i].dot(faces[i + 2].cross(faces[i + 1]))
 	return sum
+
+
+## 그래픽 하·최하에서는 흙먼지가 화면 전체를 복사해 읽지 않는다(g1.3.985). 단계를 바꾸면 이미 선 재질도 함께 바뀐다.
+func test_low_graphics_dust_skips_screen_copy() -> void:
+	var dust := GroundImpact.puff_mat("dust")
+	GroundImpact.plain_dust(true)
+	check(dust.shader == GroundImpact.SMOKE_PLAIN, "낮은 단계: 가벼운 먼지")
+	check(not GroundImpact.SMOKE_PLAIN.code.contains("FEEL_PLACE"), "가벼운 갈래는 화면을 읽지 않는다")
+	GroundImpact.plain_dust(false)
+	check(dust.shader == GroundImpact.SMOKE_SHADER, "높은 단계: 흙빛을 따르는 먼지")

@@ -670,6 +670,7 @@ func _new_map_view() -> MapView:
 
 func apply_graphics() -> void:
 	graphics.apply(get_viewport(), _sky_light, _env)
+	GroundImpact.plain_dust(graphics.fx_quality() == 0)
 	if skill_fx != null:
 		skill_fx.quality = graphics.fx_quality()
 	if class_fx != null:

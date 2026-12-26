@@ -4,7 +4,6 @@ extends Node3D
 
 const PATCH := preload("res://src/view/shaders/wet_patch.gdshader")
 const PUFF := preload("res://assets/fx/smoke_puff.png")
-const SMOKE := preload("res://src/view/shaders/fx_smoke.gdshader")
 const PUFFS := 16
 const STEAM := Color(0.80, 0.86, 0.92)
 const OVER := 1.35                 ## 판정보다 넉넉한 판(가장자리는 셰이더가 끊는다)
@@ -94,8 +93,7 @@ func hiss(at: Vector2) -> void:
 
 static func _puff_mesh() -> QuadMesh:
 	if _puff == null:
-		_puff = ShaderMaterial.new()
-		_puff.shader = SMOKE
+		_puff = GroundImpact.puff_mat("steam")
 		_puff.set_shader_parameter(&"atlas", PUFF)
 		_puff.set_shader_parameter(&"wisp_tex", RelicLook.NOISE)
 		_puff.set_shader_parameter(&"local", 0.35)
