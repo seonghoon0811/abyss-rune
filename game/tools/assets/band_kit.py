@@ -532,7 +532,7 @@ def archer(b: G.Body) -> None:
         ln = b.rng.uniform(0.10, 0.16)
         d.block("pelvis", [(c, 0.005, 0.005), (c + ax * ln, 0.005, 0.005)], u, v, 0.3, 0, A((0.30, 0.22, 0.13)))
         d.block("pelvis", [(c + ax * (ln - 0.06), 0.019, 0.002), (c + ax * ln, 0.014, 0.002)], u, v, 0.2, 0, A((0.36, 0.52, 0.50)))
-    # 활: 왼손, 날개는 앞뒤(y)로 뻗고 겨누는 쪽은 +x. 넓은 쇠 날개에 금빛 홈
+    # 활: 왼손, 날개는 앞뒤(y)로 뻗고 겨누는 쪽은 +x. 넓은 쇠 날개에 금빛 홈. 시위는 당길 때 꺾여야 해서 게임이 그린다(src/view/foe_bow.gd)
     c = F._hand_grip(b.arm, "l")
     at = lambda s, f=0.0: c + Vector((f, s, 0))   # noqa: E731
     d.block("hand_l", [(at(-0.10), 0.022, 0.018), (at(0.10), 0.022, 0.018)], X, Z, 0.4, 0.004, HIDE)
@@ -543,8 +543,6 @@ def archer(b: G.Body) -> None:
             w0, w1 = (0.030, 0.038, 0.032, 0.022, 0.006)[k:k + 2]
             m.block("hand_l", [(p - t * 0.005, w0, 0.013 - 0.002 * k), (e, w1, 0.011 - 0.002 * k)], t.cross(Z), Z, 0.25, 0.003, STEEL * 1.7)
         g.block("hand_l", [(pts[1], 0.006, 0.0135), (pts[2], 0.005, 0.0120)], (pts[2] - pts[1]).normalized().cross(Z), Z, 0.2, 0)
-        t = (at(0, -0.16) - pts[-1]).normalized()
-        d.block("hand_l", [(pts[-1], 0.0035, 0.0035), (at(0, -0.16), 0.0035, 0.0035)], t.cross(Z), Z, 0.4, 0, A((0.50, 0.46, 0.38)))
     m.done("Plate", ALLOY)
     d.done("Leather", "boss_cloth")
     g.done("Light", GOLD)

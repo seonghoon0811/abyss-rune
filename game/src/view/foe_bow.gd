@@ -3,10 +3,13 @@ extends Node3D
 ## 적이 쥔 활의 시위와 화살(g1.3.660). 활대는 몸 모델에 붙어 있고, 당기는 동안 꺾이는 시위와 걸린 화살만 여기서 그린다.
 ## 시위를 잡는 동작(HOLD)에서는 시위 가운데가 오른손 손가락을 따라가고, 놓으면 떨리다 멎는다.
 
-## 몸 → 활고자 둘·줌통·살이 나가는 쪽(지은 자세의 몸 좌표. tools/assets/crown_foes.py가 활을 지을 때 찍어 준다)
-const BOWS := {"foe_crown_bow": {"top": Vector3(0.4782, 1.2242, 0.7185), "low": Vector3(0.6390, 0.9175, -0.5657), "grip": Vector3(0.6347, 0.9903, 0.1052), "aim": Vector3(0.6650, -0.7033, 0.2512)}}
-## 동작 → 시위를 잡는 때와 놓는 때(초)
-const HOLD := {"kb_draw": [0.36, 9.0], "kb_sky": [0.42, 0.96]}
+## 몸 → 활고자 둘·줌통·살이 나가는 쪽(지은 자세의 몸 좌표. tools/assets/crown_foes.py가 활을 지을 때 찍어 준다. 수비대 궁수는 band_kit.py의 archer)
+const BOWS := {"foe_crown_bow": {"top": Vector3(0.4782, 1.2242, 0.7185), "low": Vector3(0.6390, 0.9175, -0.5657), "grip": Vector3(0.6347, 0.9903, 0.1052), "aim": Vector3(0.6650, -0.7033, 0.2512)},
+	"foe_garrison_archer": {"top": Vector3(0.6401, 1.4515, 0.6570), "low": Vector3(0.6401, 1.4515, -0.7800), "grip": Vector3(0.7450, 1.4515, -0.0615), "aim": Vector3(1.0, 0.0, 0.0)}}
+## 동작 → [시위를 잡는 때, 놓는 때](초). 한 동작에 여러 대를 쏘면 그만큼 적는다
+const HOLD := {"kb_draw": [[0.36, 9.0]], "kb_sky": [[0.42, 0.96]], "gq_draw": [[0.36, 9.0]],
+	"li_count": [[0.62, 0.95], [1.18, 1.45], [1.68, 1.95], [2.6, 2.93]], "li_nock": [[0.4, 1.05], [1.24, 1.45]], "li_gap": [[0.74, 1.3]],
+	"li_sky": [[0.48, 0.61], [0.78, 0.91], [1.08, 1.21]]}
 const SHAFT := 0.80          ## 화살 길이(m)
 const STRING := Color(0.46, 0.42, 0.36)
 const WOOD := Color(0.50, 0.42, 0.32)
@@ -77,11 +80,10 @@ func _process(delta: float) -> void:
 	var nock := mid
 	var clip := _model.anim.current_animation
 	if HOLD.has(clip):
-		var span: Array = HOLD[clip]
 		var t := _model.anim.current_animation_position
-		if t >= float(span[0]) and t < float(span[1]):
+		if (HOLD[clip] as Array).any(func(span: Array) -> bool: return t >= float(span[0]) and t < float(span[1])):
 			var p := global_transform.affine_inverse() * (_model.skeleton.global_transform * _model.skeleton.get_bone_global_pose(_finger)).origin
-			held = (p - mid).dot(_aim) < 0.03 and (p - mid).length() < 0.8
+			held = (p - mid).dot(_aim) < 0.03 and (p - mid).length() < 1.1
 			if held:
 				nock = p
 	_since = 0.0 if held else _since + delta
