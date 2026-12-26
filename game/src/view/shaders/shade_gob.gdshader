@@ -3,6 +3,7 @@ shader_type spatial;
 render_mode cull_back, shadows_disabled;
 
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+uniform float wet = 1.0;     // 1 = 젖은 진액 · 낮으면 빛을 먹는 그늘(솟는 손)
 varying vec3 at;
 
 void vertex() {
@@ -14,11 +15,11 @@ void vertex() {
 
 void fragment() {
 	vec4 n = texture(noise_tex, at.xy * 1.4 + vec2(at.z, TIME * 0.25));
-	vec3 bend = vec3(n.r - 0.5, n.g - 0.5, 0.0) * 0.9;
+	vec3 bend = vec3(n.r - 0.5, n.g - 0.5, 0.0) * 0.9 * wet;
 	NORMAL = normalize(NORMAL + bend);
-	ALBEDO = mix(vec3(0.010, 0.009, 0.011), vec3(0.045, 0.040, 0.046), smoothstep(0.5, 0.8, n.r));
-	ROUGHNESS = 0.24;
-	SPECULAR = 0.55;
+	ALBEDO = mix(vec3(0.010, 0.009, 0.011), vec3(0.045, 0.040, 0.046), smoothstep(0.5, 0.8, n.r) * wet);
+	ROUGHNESS = mix(0.78, 0.24, wet);
+	SPECULAR = mix(0.12, 0.55, wet);
 	RIM = 0.25;
 	RIM_TINT = 0.0;
 }

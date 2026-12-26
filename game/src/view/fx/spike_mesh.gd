@@ -118,6 +118,7 @@ static func material(kind: String) -> Material:
 		var s := ShaderMaterial.new()
 		s.shader = GOB_SHADER
 		s.set_shader_parameter(&"noise_tex", NOISE)
+		s.set_shader_parameter(&"wet", 0.25)
 		_mat[kind] = s
 		return s
 	var m := StandardMaterial3D.new()
