@@ -22,6 +22,7 @@ var _asked: Array[Enemy] = []  ## 지난 칸에 순번을 바란 적(오래 기�
 var _asking: Array[Enemy] = []
 var _lit: Dictionary = {"all": 0}      ## 역할 → 켜진 수(이번 칸)
 var _last_lit := -99.0
+var _last_jeer := -99.0
 var _dark_until := -1.0        ## 빛이 끊긴 뒤 새로 켜지지 못하는 시각까지
 
 
@@ -35,6 +36,7 @@ func reset() -> void:
 	_asking.clear()
 	_dark_until = -1.0
 	_last_lit = -99.0
+	_last_jeer = -99.0
 
 
 func covers(map_id: String, zone: String) -> bool:
@@ -103,6 +105,10 @@ func begin(w: World) -> void:
 
 
 const HOLD_EVERY := 12        ## 몇 칸마다 물러설 적을 다시 고르나
+const ROOM := 2.4             ## 지켜보는 이들 사이의 틈이 이보다 좁으면 벌려 선다(m)
+const JEER_GAP := 0.8         ## 으르렁대는 몸짓 사이(초)
+const JEER_REST := 5.0        ## 한 번 한 이가 쉬는 시간(초)
+const JEER_TIME := 1.6        ## 그 몸짓의 길이(초)
 const LEAD_NEAR := 16.0       ## 이 안에 이름 있는 적이 싸우고 있으면(m)
 
 ## 이름 있는 적이나 보스와 싸우는 동안에는 가까운 몇만 끼어들고 나머지는 둘레에서 지켜본다(g1.3.882).
@@ -125,8 +131,44 @@ func _make_room(w: World) -> void:
 		return e.pos.distance_to(w.player.pos) - (1.2 if e.hold <= 0.0 else 0.0) - (3.0 if e.rank == "elite" else 0.0)
 	crowd.sort_custom(func(a: Enemy, b: Enemy) -> bool: return far.call(a) < far.call(b))
 	var ring: float = cfg["lead_ring"]
+	var watch: Array[Enemy] = []
 	for i in crowd.size():
-		crowd[i].hold = 0.0 if i < int(cfg["lead_near"]) else ring + float(crowd[i].id % 4) * 0.7
+		var e := crowd[i]
+		e.hold = 0.0 if i < int(cfg["lead_near"]) else ring + float(e.id % 4) * 0.7
+		if e.hold > 0.0 and e.pos.distance_to(w.player.pos) < e.hold + 3.0:
+			watch.append(e)
+	_spread(watch, w.player.pos)
+	_jeer(watch, w)
+
+
+## 지켜보는 무리가 한쪽에 뭉치지 않게: 둘레를 따라 옆 사람과의 틈을 재어, 좁은 쪽에서 넓은 쪽으로 옮기게 한다(g1.3.913).
+static func _spread(watch: Array[Enemy], at: Vector2) -> void:
+	var n := watch.size()
+	if n < 2:
+		return
+	watch.sort_custom(func(a: Enemy, b: Enemy) -> bool: return (a.pos - at).angle() < (b.pos - at).angle())
+	for i in n:
+		var e := watch[i]
+		var a := (e.pos - at).angle()
+		var next := fposmod((watch[(i + 1) % n].pos - at).angle() - a, TAU) * e.hold
+		var prev := fposmod(a - (watch[(i + n - 1) % n].pos - at).angle(), TAU) * e.hold
+		e.drift = signf(next - prev) if minf(next, prev) < ROOM and absf(next - prev) > 0.6 else 0.0
+
+
+## 지켜보는 이 가운데 하나씩 제 몸짓으로 으르렁댄다(_jeer 동작, g1.3.913). 방금 한 이는 한동안 쉰다.
+func _jeer(watch: Array[Enemy], w: World) -> void:
+	if w.time - _last_jeer < JEER_GAP:
+		return
+	var pick: Enemy = null
+	for e in watch:
+		if e.jeer_t <= 0.0 and w.time - e.jeer_at > JEER_REST and e.drift == 0.0 and on_screen(e.pos, w.player.pos) and (pick == null or e.jeer_at < pick.jeer_at):
+			pick = e
+	if pick == null:
+		return
+	_last_jeer = w.time
+	pick.jeer_at = w.time + float(pick.id % 5) * 0.3   # 늘 같은 차례로 돌지 않게
+	pick.jeer_t = JEER_TIME
+	w.events.push(&"foe_cue", {"id": pick.id, "cue": "jeer", "t": JEER_TIME})
 
 
 func _count(e: Enemy) -> void:

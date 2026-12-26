@@ -1023,6 +1023,10 @@ func on_events(list: Array[Dictionary]) -> void:
 				play("ui/level_up")
 			&"enemy_died":
 				_on_enemy_died(e)
+			&"foe_cue" when str(e["cue"]) == "jeer":   # 둘레에서 지켜보는 무리가 하나씩 으르렁댄다(g1.3.913)
+				var gr := _enemy(int(e["id"]))
+				if gr != null:
+					play("enemy/%s/vo_idle" % voice_kind(gr.kind), _wpos(gr.pos, gr.height * 0.8), -4.0)
 			&"enemy_strike":
 				var en := _enemy(int(e["id"]))
 				if en != null and en.rank != "boss":

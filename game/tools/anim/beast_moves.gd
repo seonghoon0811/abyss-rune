@@ -8,7 +8,7 @@ extends SceneTree
 
 const OUT := "res://assets/characters/beast/beast_moves.res"
 const FPS := 30.0
-const SETS := [preload("res://tools/anim/predator_clips.gd"), preload("res://tools/anim/cast_clips.gd"), preload("res://tools/anim/root_clips.gd"), preload("res://tools/anim/stag_clips.gd"), preload("res://tools/anim/own_beasts.gd"), preload("res://tools/anim/own_beasts_b.gd"), preload("res://tools/anim/own_beasts_c.gd"), preload("res://tools/anim/own_beasts_d.gd"), preload("res://tools/anim/own_beasts_e.gd")]   ## 보스 짐승(g1.3.246)·이름 있는 짐승(g1.3.481)의 동작 묶음
+const SETS := [preload("res://tools/anim/own_beasts_f.gd"), preload("res://tools/anim/predator_clips.gd"), preload("res://tools/anim/cast_clips.gd"), preload("res://tools/anim/root_clips.gd"), preload("res://tools/anim/stag_clips.gd"), preload("res://tools/anim/own_beasts.gd"), preload("res://tools/anim/own_beasts_b.gd"), preload("res://tools/anim/own_beasts_c.gd"), preload("res://tools/anim/own_beasts_d.gd"), preload("res://tools/anim/own_beasts_e.gd")]   ## 보스 짐승(g1.3.246)·이름 있는 짐승(g1.3.481)의 동작 묶음
 const GAIT_BOOK := preload("res://tools/anim/beast_gaits.gd")   ## 짐승마다 제 서기·걷기·속보·달리기(g1.3.852)
 const TROT_BEAT := 0.27                  ## 걷기에서 앞발 둘을 이만큼 늦추면 대각선 두 발이 함께 딛는다
 const NUM := ["up", "fwd", "side", "yaw", "pitch", "roll", "arch", "neck", "nyaw", "head", "hyaw", "jaw", "tail", "ear"]

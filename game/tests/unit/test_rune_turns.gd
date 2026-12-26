@@ -250,3 +250,42 @@ func test_stuck_enemy_gives_up_and_goes_home() -> void:
 			break
 		e._unstick(8.0, w.dt, w)
 	check(back, "길이 없으면 자리를 옮겨 보다 물러난다")
+
+
+## 우두머리 싸움을 지켜보는 무리(g1.3.882·913): 한쪽에서 몰려와도 둘레로 벌려 서고, 하나씩 제 몸짓으로 으르렁댄다.
+func test_watching_crowd_spreads_and_jeers() -> void:
+	var w := _world()
+	var lead := w.add_enemy("gatekeeper", w.player.pos + Vector2(3, 0))
+	lead.rank = "boss"
+	lead.wake()
+	var crowd: Array[Enemy] = []
+	for i in 16:   # 모두 한쪽 60도 안에서 온다
+		var e := _foe(w, "husk", w.player.pos + Vector2.from_angle(PI + deg_to_rad(-30.0 + 4.0 * i)) * (8.0 + 0.5 * (i % 3)))
+		e.wake()
+		crowd.append(e)
+	var cmd := _idle(w)
+	var jeers := {}
+	for i in int(14.0 / w.dt):
+		w.step(cmd)
+		for ev in w.events.drain():
+			if ev["kind"] == &"foe_cue" and str(ev["cue"]) == "jeer":
+				jeers[ev["id"]] = true
+	var bins := {}
+	for e in crowd:
+		if e.hold > 0.0:
+			bins[int(fposmod((e.pos - w.player.pos).angle(), TAU) / (TAU / 12.0))] = true
+	check(bins.size() >= 7, "열두 쪽 가운데 일곱 쪽 넘게 벌려 선다 (%d)" % bins.size())
+	check(jeers.size() >= 6, "여럿이 번갈아 으르렁댄다 (%d)" % jeers.size())
+
+
+## 둘레에서 지켜볼 수 있는 떼 적은 저마다 제 몸짓이 있다.
+func test_every_melee_pack_kind_has_its_own_jeer() -> void:
+	var moves: AnimationLibrary = load("res://assets/characters/boss_moves.res")
+	var beasts: AnimationLibrary = load("res://assets/characters/beast/beast_moves.res")
+	var kinds: Dictionary = default_data().balance["enemies"]
+	for kind: String in kinds:
+		var c: Dictionary = kinds[kind] if kinds[kind] is Dictionary else {}
+		if not c.has("gaits") or c.has("shot"):
+			continue
+		var nm := str((c["gaits"] as Array)[0]) + "_jeer"
+		check(moves.has_animation(nm) or beasts.has_animation(nm), "%s의 으르렁대는 몸짓 %s" % [kind, nm])
