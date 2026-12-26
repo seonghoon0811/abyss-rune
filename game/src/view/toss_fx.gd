@@ -165,7 +165,7 @@ func launch(eid: int, o: Dictionary, tail := Color(0.8, 0.76, 0.68, 0.6)) -> flo
 		it["to"] = Vector3(from.x + dir.x * float(ts["out"]), 0.0, from.y + dir.y * float(ts["out"]))
 	var mesh := str(ts.get("mesh", ""))
 	var small := mesh in ["rock_dark_b", FEATHER, SHAFT, "nm_t_crysarrow"]   # 작은 돌·불씨·깃은 가는 띠, 불 없는 흙덩이는 띠 없이(흰 고깔로 보였다)
-	if vfx != null and (how in ["arc", "leash", "spear"] or it.has("dart")) and not mesh in [GLASS, PAGES] and not CLOD.has(mesh) and not (mesh == "rock_dark_b" and not ts.has("glow")):   # 날아가는 뒤로 띠(g1.3.373)
+	if vfx != null and (how in ["arc", "leash", "spear"] or it.has("dart")) and not mesh in [GLASS, PAGES, "sp_blot"] and not CLOD.has(mesh) and not (mesh == "rock_dark_b" and not ts.has("glow")):   # 날아가는 뒤로 띠(g1.3.373)
 		it["rib"] = vfx.ribbon_begin(tail, (0.11 if small else 0.34) * size, 0.18 if small else 0.28)
 	_place(it)
 	_live.append(it)
@@ -994,10 +994,7 @@ func _meshes(what: String) -> Array[Mesh]:
 		return _gk[what]
 	if what in ["ae_glob", "sp_blot"]:   # 수로의 포식자가 뱉은 빛 덩이 · 사제장이 퍼낸 그늘
 		if not _gk.has(what):
-			var lump := (load("res://assets/env/%s.glb" % what) as PackedScene).instantiate()
-			var one: Array[Mesh] = [(lump.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh.duplicate() as Mesh]
-			one[0].surface_set_material(0, CharacterModel.pent_light() if what == "ae_glob" else CharacterModel.pent_light(Color(0.20, 0.17, 0.42), Color(0.05, 0.04, 0.13)))
-			lump.free()
+			var one: Array[Mesh] = [gob(what == "ae_glob")]
 			_gk[what] = one
 		return _gk[what]
 	if what.begins_with("gk_") or what.begins_with("mr_") or what.begins_with("co_") or what.begins_with("rm_") or what.begins_with("cp_") or what.begins_with("lk_"):   # 보스 물건(tools/assets/boss_kit.py, CharacterModel의 재질)
@@ -1042,3 +1039,48 @@ func _meshes(what: String) -> Array[Mesh]:
 		_feather = st.commit()
 	var out: Array[Mesh] = [_feather]
 	return out
+
+
+static var _gobs := {}
+
+static func gob(lit: bool) -> Mesh:
+	if not _gobs.has(lit):
+		_gobs[lit] = _gob_mesh(CharacterModel.pent_light() if lit else _shade_mat())
+	return _gobs[lit]
+
+
+## 떠내거나 뱉은 진액 한 덩이: 울룩불룩한 큰 방울과 떨어져 나온 작은 방울 넷. 구운 모델은 각진 면이 드러나 보석처럼 보였다.
+static func _gob_mesh(mat: Material) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for i in 5:
+		var r := 0.32 if i == 0 else rng.randf_range(0.035, 0.075)
+		var spot := Vector3.ZERO if i == 0 else Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1)).normalized() * rng.randf_range(0.42, 0.62)
+		var rows := 18 if i == 0 else 7
+		var cols := rows * 2
+		var at := func(row: int, col: int) -> Vector3:
+			var th := PI * row / rows
+			var ph := TAU * (col % cols) / cols
+			var n := Vector3(sin(th) * cos(ph), cos(th), sin(th) * sin(ph))
+			var lump := 1.0
+			if i == 0:
+				lump += 0.20 * sin(n.x * 3.1 + 0.7) * cos(n.y * 2.7) + 0.13 * sin(n.z * 5.0 + n.x * 2.0) + 0.07 * sin(n.y * 9.0 + n.z * 4.0)
+			return spot + n * r * lump * Vector3(1.2, 0.92, 0.92)
+		for row in rows:
+			for col in cols:
+				var q: Array[Vector3] = [at.call(row, col), at.call(row, col + 1), at.call(row + 1, col + 1), at.call(row + 1, col)]
+				for k: int in ([0, 2, 1, 0, 3, 2] if row > 0 and row < rows - 1 else ([0, 3, 2] if row == 0 else [0, 2, 1])):
+					st.add_vertex(q[k])
+	st.index()
+	st.generate_normals()
+	st.set_material(mat)
+	return st.commit()
+
+
+static func _shade_mat() -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://src/view/shaders/shade_gob.gdshader")
+	mat.set_shader_parameter(&"noise_tex", RelicLook.NOISE)
+	return mat

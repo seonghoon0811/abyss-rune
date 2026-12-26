@@ -310,6 +310,7 @@ const BALANCE: Dictionary = {
 			"gap": "num:0..5", "settle": "num:0..5", "aggro_max": "num:1..60", "run_k": "num:0.1..3", "run_max": "num:0.5..20", "windup_k": "num:0.3..5", "named_tempo": "num:0.3..5"}],
 		"notice": "num:0..5", "run_min": "num:0..20",
 		"view": {"up": "num:1..40", "down": "num:1..40", "half_near": "num:1..40", "half_far": "num:1..40"},
+		"lead_near": "int:0..30", "lead_ring": "num:3..14",
 		"aggro_min": "num:0..60", "shot_range": "num:1..40",
 		"break_on": "bool", "break_r": "num:0..20", "break_n": "int:0..40", "break_hp": "num:0..2",
 		"break_r_elite": "num:0..20", "break_n_elite": "int:0..40",

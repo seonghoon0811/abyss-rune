@@ -6,7 +6,6 @@ extends Node3D
 ## 규칙은 정하지 않는다(BossRules, balance boss.rules.aque_eater).
 
 const PIPE := preload("res://assets/env/ae_pipe.glb")
-const GLOB := preload("res://assets/env/ae_glob.glb")
 const GLOW := "foe_glow_eater"
 const SLIT := 1.62                          ## 도관의 찢긴 자리 높이(m)
 const BEADS := 9                            ## 도관에서 입까지 이어지는 빛 방울 수
@@ -25,7 +24,6 @@ var _lamp_of: Array[OmniLight3D] = []
 var _on: Array[bool] = []
 var _k: Array[float] = []
 var _beads: Array[Node3D] = []
-var _drop := CharacterModel.pent_light()
 var _bite := -1                             ## 지금 빨리고 있는 도관
 var _suck := 0.0
 var _n := 0
@@ -46,8 +44,7 @@ func setup(v: EnemyView, w: World, vfx: VfxKit) -> void:
 	_vfx = vfx
 	_head = v.model.skeleton.find_bone("jaw")
 	for i in BEADS:
-		var b := GLOB.instantiate() as Node3D
-		_dress(b, _drop)
+		var b := _gob()
 		b.visible = false
 		add_child(b)
 		_beads.append(b)
@@ -56,6 +53,13 @@ func setup(v: EnemyView, w: World, vfx: VfxKit) -> void:
 	_lamp.light_energy = 4.6
 	_lamp.light_cull_mask = CharacterModel.ACTOR_LAYER
 	_place()
+
+
+## 삼킨 빛 한 덩이(TossFx가 던지는 것과 같은 모양).
+func _gob() -> Node3D:
+	var b := MeshInstance3D.new()
+	b.mesh = TossFx.gob(true)
+	return b
 
 
 func _light(c: Color, reach: float) -> OmniLight3D:
@@ -138,8 +142,7 @@ func _mouth() -> Vector3:
 
 
 func _send_back(i: int) -> void:
-	var b := GLOB.instantiate() as Node3D
-	_dress(b, _drop)
+	var b := _gob()
 	add_child(b)
 	var from := _mouth()
 	var to := _pipes[i].position + Vector3.UP * SLIT
