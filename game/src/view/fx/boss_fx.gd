@@ -20,7 +20,7 @@ const COL_RUNE := Color(1.0, 0.66, 0.24)
 const COL_VOID := Color(0.62, 0.3, 0.95)
 const COL_CRYSTAL := Color(0.45, 0.85, 1.0)
 const COL_SHADE := Color(0.20, 0.17, 0.22)
-const COL_STEAM := Color(0.66, 0.655, 0.64)
+const COL_STEAM := Color(0.55, 0.545, 0.53)
 const COL_FIRE := Color(1.0, 0.5, 0.15)
 
 const BREATH: Shader = preload("res://src/view/shaders/boss_breath.gdshader")

@@ -60,7 +60,7 @@ void fragment() {
 		float up = 1.0 - UV.y;
 		n = grain(vec2(x * 0.15 + seed, up * 0.30 - TIME * 0.75)) * 0.6 + grain(vec2(x * 0.37 - seed, up * 0.75 - TIME * 1.3)) * 0.4;
 		float crest = 0.55 + 0.45 * grain(vec2(x * 0.09 + seed * 3.0, 0.7));
-		body = smoothstep(0.0, 0.16, up) * (1.0 - smoothstep(crest * 0.25, crest, up)) * smoothstep(0.0, 0.06, UV.x) * smoothstep(1.0, 0.92, UV.x);
+		body = smoothstep(0.0, 0.32, up) * (1.0 - smoothstep(crest * 0.25, crest, up)) * smoothstep(0.0, 0.06, UV.x) * smoothstep(1.0, 0.92, UV.x);
 		float cut = mix(0.02, 0.42, up) + age * 0.42;
 		torn = smoothstep(cut, cut + 0.40, n);
 	} else if (kind == 6) {
