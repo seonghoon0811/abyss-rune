@@ -77,8 +77,8 @@ void fragment() {
 		float rise = up / max(lit * mix(0.62, 0.92, fract(own.x * 9.7)), 0.02);
 		float wide = abs(u) / mix(0.78, 0.30, min(rise, 1.0));
 		n = clamp(lick * 1.15 + 0.34 - rise * 0.62 - wide * wide * 0.62, 0.0, 1.0);
-		float foot = up - 0.24 * (1.0 - sqrt(max(1.0 - u * u, 0.0))) - 0.07 * lick;
-		body = smoothstep(-0.02, 0.15, foot) * smoothstep(1.0, 0.85, up) * smoothstep(1.0, 0.8, abs(UV.x * 2.0 - 1.0)) * smoothstep(0.0, 0.12, lit);
+		float foot = up - 0.32 * (1.0 - sqrt(max(1.0 - u * u, 0.0))) - 0.07 * lick;
+		body = smoothstep(-0.02, 0.24, foot) * smoothstep(1.0, 0.85, up) * smoothstep(1.0, 0.8, abs(UV.x * 2.0 - 1.0)) * smoothstep(0.0, 0.12, lit);
 		torn = smoothstep(0.06, 0.40, n);
 	} else if (kind == 6) {
 		float x = UV.x * long;

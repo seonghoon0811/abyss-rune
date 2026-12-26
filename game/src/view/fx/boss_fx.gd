@@ -578,12 +578,17 @@ func _flames(o: Dictionary, at: Vector3, fwd: Vector3, col: Color, life: float) 
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
 	mm.mesh = _quad
-	mm.instance_count = spots.size()
+	mm.instance_count = spots.size() * 2
 	for i in spots.size():
-		var tall := _rng.randf_range(1.7, 2.9) * big
+		var tall := _rng.randf_range(1.5, 3.2) * big
 		var late := float(i) / float(spots.size()) * (0.45 if round_spot else 1.0)
 		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(tall * 0.72, tall, 1.0)), spots[i] + Vector3(0, tall * 0.5 - 0.1, 0)))
 		mm.set_instance_custom_data(i, Color(_rng.randf(), late, 0.0, 0.0))
+		# 사이를 메우는 낮고 넓은 불: 없으면 촛불을 줄지어 세운 것처럼 한 송이씩 떨어져 보인다(g1.3.914)
+		var low := _rng.randf_range(0.9, 1.5) * big
+		var aside := Vector3(_rng.randf_range(-0.5, 0.5), 0, _rng.randf_range(-0.5, 0.5)) * big
+		mm.set_instance_transform(spots.size() + i, Transform3D(Basis.from_scale(Vector3(low * 1.15, low, 1.0)), spots[i] + aside + Vector3(0, low * 0.5 - 0.1, 0)))
+		mm.set_instance_custom_data(spots.size() + i, Color(_rng.randf(), late * 0.9, 0.0, 0.0))
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
 	var one := _breath(8, null, col)   # 재질만 얻는다
