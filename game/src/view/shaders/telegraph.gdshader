@@ -281,18 +281,23 @@ vec4 track(vec2 at, float wide, float go) {
 		lead = 0.0;
 	} else {
 		// 돋는 결정: 서리처럼 각진 면이 번지고 모서리가 빛난다
+		// 모든 모서리가 고르게 빛나면 네온 그물이었다(g1.3.887) → 얼음장마다 두께가 다르고, 빛은 몇 군데 깊은 금에서만 샌다
 		vec4 a = texture(crystal_tex, uv);
 		float on = smoothstep(0.0, 0.04, front - (a.a - 0.5) * 0.22);
 		grown = on;
-		slope = (a.gb - 0.5) * 2.2;
-		rough = 0.14;
+		float cloud = textureLod(flow_tex, w * 0.21 + seed, 1.5).g;
+		float hair = textureLod(flow_tex, w * 0.9 + a.a * 7.0, 1.6).b;                    // 판마다 다른 방향의 잔금
+		slope = (a.gb - 0.5) * 1.3 + (hair - 0.5) * 0.35;
+		rough = 0.34 + 0.25 * cloud;
 		float ed = a.r * 0.20;
-		float rim_l = smoothstep(0.022, 0.0, ed);
-		float glint = pow(max(0.0, sin(a.a * 31.0 + TIME * 1.7)), 8.0);
-		dark = 0.55 + 0.25 * a.a;
-		base = mix(soil, hot * 0.16, a.a * 0.7);
-		glow = rim_l * 0.75 + smoothstep(0.12, 0.0, ed) * 0.13 + glint * 0.12;
-		heart = rim_l * (0.18 + 0.6 * surge) + glint * 0.12;
+		float rim_l = smoothstep(0.020, 0.0, ed);
+		float leak = smoothstep(0.50, 0.66, cloud + 0.10 * surge);
+		dark = 0.60 + 0.28 * a.a;
+		base = mix(soil * 0.7, soil * 1.5 + vec3(0.02, 0.03, 0.04), a.a * 0.75 + (cloud - 0.5) * 0.5);
+		base += vec3(0.16, 0.19, 0.21) * smoothstep(0.70, 0.86, hair) * (0.3 + a.a) * 0.5;   // 흰 서리결
+		base = mix(base, vec3(0.012, 0.016, 0.020), rim_l * (1.0 - leak) * 0.8);             // 빛이 없는 금은 검게 갈라진 틈
+		glow = (rim_l * 0.85 + smoothstep(0.10, 0.0, ed) * 0.16) * mix(0.05, 1.0, leak);
+		heart = rim_l * leak * (0.12 + 0.6 * surge);
 	}
 
 #include "res://src/view/shaders/telegraph_end.gdshaderinc"
