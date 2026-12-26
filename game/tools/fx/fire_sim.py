@@ -11,6 +11,7 @@
 불마다 움직임이 달라 묶음을 따로 계산한다(PRESETS):
   bonfire  큰 화톳불 — 넓은 연료, 혀 여럿이 덤불처럼
   campfire 모닥불·화로 — 가운데가 두터운 불 하나
+  field    타는 땅 — 바닥에서 곧게 솟는 넓은 불길(룬과 엮은 기술 이펙트)
   torch    횃불 — 좁은 연료, 빠르게 솟고 바람에 흔들리며 길게 늘어짐
   candle   촛불 — 아주 작은 연료, 잔잔한 물방울 모양이 가끔 떨림(격자도 작게)
   (심연 불은 따로 굽지 않는다 — 실처럼 말려 오르는 묶음이 분홍 번개로 읽혀서, 검은 불도 bonfire를 느리게 씀)
@@ -32,13 +33,18 @@ LOOP = 16                # 끝과 처음을 섞는 장 수
 
 BASE = dict(W=192, H=310, FW=128, FH=256, BOT=8, fuel_w=0.3, fuel_lo=0.55, fuel_var=0.9, fuel_cut=0.12, fuel_sx=5.0,
             up=1.6, buoy=0.2, jit=0.07, vort=0.2, damp_u=0.965, cool=(0.0035, 0.022, 0.014, 0.006), sway=0.0,
-            steps=2, warm=260, seed=7, jit_s=7.0)
+            steps=2, warm=260, seed=7, jit_s=7.0,
+            smooth=0.0,   # 속도를 살짝 고르게(칸) — 세게 흔들면 한 칸 걸러 어긋나 불 가장자리가 빗살처럼 나온다
+            rise=0.0)   # rise = 고르게 밀어 올리는 바람(칸/걸음). 부력만으로 솟으면 옆 공기를 빨아들여 넓은 불도 가는 줄 하나로 모인다
 PRESETS = {
     # 혀 여럿이 덤불처럼: 연료를 띄엄띄엄(낮은 바탕 + 큰 숨) 넣고, 잘게 흔들고, 위에서 빨리 식혀 머리 버섯·실 꼬리를 끊는다.
     "campfire": dict(warm=500, fuel_w=0.3, fuel_lo=0.2, fuel_var=1.5, fuel_cut=0.22, fuel_sx=2.4, up=2.3, buoy=0.2,
                      jit=0.16, jit_s=3.5, vort=0.22, cool=(0.004, 0.016, 0.024, 0.012)),
     "bonfire": dict(warm=500, fuel_w=0.4, fuel_lo=0.15, fuel_var=1.6, fuel_cut=0.25, fuel_sx=2.2, up=2.4, buoy=0.2,
                     jit=0.16, jit_s=3.5, vort=0.22, cool=(0.004, 0.016, 0.024, 0.012), seed=11),
+    # 타는 땅(룬 숨등): 곧게 솟는 넓은 불길. 화톳불은 실처럼 말려 올라 여럿을 겹치면 위에서 바닥 무늬로 읽혔다 → 소용돌이와 흔들기를 줄이고 연료를 두껍게.
+    "field": dict(W=256, H=334, BOT=30, FW=192, FH=256, warm=400, fuel_w=0.4, fuel_lo=0.25, fuel_var=1.4, fuel_cut=0.2, fuel_sx=5.0, up=0.8, buoy=0.09,
+                  jit=0.32, jit_s=7.0, vort=0.2, damp_u=0.96, cool=(0.0, 0.045, 0.1, 0.004), rise=2.5, smooth=0.9, seed=23),
     "torch": dict(warm=400, fuel_w=0.18, fuel_lo=0.4, fuel_var=1.2, fuel_cut=0.2, fuel_sx=2.5, up=2.8, buoy=0.24,
                   jit=0.16, jit_s=3.0, vort=0.2, cool=(0.005, 0.02, 0.028, 0.022), sway=0.08, seed=5),
     "candle": dict(W=96, H=170, FW=64, FH=128, BOT=6, fuel_w=0.09, fuel_lo=0.95, fuel_var=0.25, fuel_cut=0.02,
@@ -79,7 +85,7 @@ class Fire:
     def advect(self, f):
         W, H = self.p["W"], self.p["H"]
         x = np.clip(self.X - self.u, 0, W - 1)
-        y = np.clip(self.Y - self.v, 0, H - 1)
+        y = np.clip(self.Y - self.v - self.p["rise"], 0, H - 1)
         return map_coordinates(f, [y, x], order=1, mode="nearest")
 
     def project(self):
@@ -126,6 +132,9 @@ class Fire:
         self.vorticity(p["vort"])
         self.v *= 0.995
         self.u *= p["damp_u"]
+        if p["smooth"]:
+            self.u = gaussian_filter(self.u, p["smooth"])
+            self.v = gaussian_filter(self.v, p["smooth"])
         self.project()
         self.u, self.v = self.advect(self.u), self.advect(self.v)
         self.T = self.advect(self.T)
@@ -144,6 +153,8 @@ class Fire:
         p = self.p
         x0 = (p["W"] - p["FW"]) // 2
         T = np.clip(self.T[p["BOT"]:p["BOT"] + p["FH"], x0:x0 + p["FW"]], 0.0, 1.0)
+        if p["smooth"]:
+            T = gaussian_filter(T, (1.3, 0.5))
         return np.sqrt(T)[::-1]   # 위가 위로
 
 

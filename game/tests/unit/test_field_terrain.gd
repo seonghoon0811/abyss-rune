@@ -176,7 +176,7 @@ func test_ore_cliff() -> void:
 					shadow += 1
 	check(inside == 0, "절벽 발자국 안에 걷는 곳 없음(%d)" % inside)
 	check(shadow == 0, "절벽 북서 6m 띠(화면 위로 뻗는 벽 몫)에 걷는 곳 없음(%d)" % shadow)
-	for q: Vector2 in [Vector2(62.0, 20.0), Vector2(58.0, 8.0), Vector2(62.5, 33.0), Vector2(50.0, 42.0), Vector2(43.5, 38.5)]:
+	for q: Vector2 in [Vector2(62.0, 20.0), Vector2(58.0, 8.0), Vector2(62.5, 33.0), Vector2(60.0, 47.0)]:
 		check(mv.map.walkable_exact(q), "광산 길 %s 그대로 걷는다" % q)
 	check(mv._in_keep(c, 0.0) and not mv._in_keep(Vector2(65.0, 49.0), 2.5), "절벽 둘레 판정(광산 마당은 아님)")
 	var kit := EnvKit.new()
@@ -200,3 +200,15 @@ func test_no_forest_in_field() -> void:
 	check(mv.map.walkable_exact(Vector2(-4.6, -35.0)), "북문 길은 그대로 걷는다")
 	check(not mv.map.walkable_exact(Vector2(-9.0, -108.0)), "숲 어귀 관문 너머는 아직 못 간다")
 	mv.free()
+
+
+## 물·얼음은 높낮이 땅과 따로 깔린다(g1.3.661): 던전에서 통째로 빠져 있던 것이 되풀이되지 않게.
+func test_floods_are_laid_in_dungeons() -> void:
+	for id: String in ["aqueduct_01", "cistern_01", "dungeon_01"]:
+		var mv := MapView.new()
+		var steps := mv.build_steps(default_data().map(id), null)
+		check(steps.has(Callable(mv, "_build_floods")), id + ": 짓는 차례에 물·얼음 깔기가 있다")
+		check(not mv.map.floods.is_empty(), id + ": 지도에 고인 것이 적혀 있다")
+		mv._build_floods()
+		check(mv.find_children("*", "MeshInstance3D", true, false).size() > 0, id + ": 물·얼음 판이 놓인다")
+		mv.free()

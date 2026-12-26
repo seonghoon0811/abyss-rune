@@ -8,8 +8,9 @@ uniform sampler2D base_tex : filter_linear, repeat_disable;
 uniform vec4 fill_col : source_color = vec4(0.15, 0.135, 0.12, 1.0);
 uniform float fill_a = 0.55;
 uniform vec4 road_col : source_color = vec4(0.42, 0.37, 0.3, 1.0);
+uniform vec4 water_col : source_color = vec4(0.16, 0.27, 0.33, 1.0);   // 강: 갈 수 없는데 길 칸이 켜진 곳
 uniform float road_a = 0.55;
-uniform vec4 line_col : source_color = vec4(0.92, 0.85, 0.68, 1.0);
+uniform vec4 line_col : source_color = vec4(0.56, 0.51, 0.42, 1.0);
 uniform float line_a = 0.95;
 uniform float line_w = 1.4;      // 가장자리 선 굵기(화면 px)
 uniform float shade_a = 0.6;     // 선 밑 검은 그늘
@@ -54,6 +55,9 @@ void fragment() {
 	vec3 col = fill_col.rgb;
 	float a = inside * fill_a;
 	col = mix(col, road_col.rgb, s.g * inside * road_a);
+	float water = smoothstep(0.4, 0.6, s.g) * (1.0 - smoothstep(0.05, 0.3, max(s.r, s.b)));
+	col = mix(col, water_col.rgb, water);
+	a = max(a, water * 0.62);
 	col = mix(col, line_col.rgb, glow * glow_a);
 	a = max(a, glow * glow_a);
 	col = mix(col, vec3(0.0), shade * shade_a);

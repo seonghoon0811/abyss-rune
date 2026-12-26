@@ -82,11 +82,11 @@ func _draw() -> void:
 			draw_rect(button_rect(i).grow(-5.0), Color(1.0, 0.74, 0.38, 0.85), false, 2.0)
 	if _hover >= 0:
 		var s := "%s · %s" % [ITEMS[_hover][1], ITEMS[_hover][2]]
-		var f := UiKit.SANS
+		var f := UiKit.body_b()
 		var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 22.0
 		var br := button_rect(_hover)
 		var x := clampf(br.get_center().x - w * 0.5, size.x - w - 2.0 - 400.0, size.x - w)
 		var r := Rect2(x, -36.0, w, 27.0)
 		draw_rect(r, Color(0.02, 0.018, 0.015, 0.94))
 		draw_rect(r, UiKit.KEY_EDGE, false, 1.0)
-		draw_string(f, r.position + Vector2(11, 19), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiKit.BONE)
+		UiProbe.ds(self, f, r.position + Vector2(11, 19), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiKit.BONE)

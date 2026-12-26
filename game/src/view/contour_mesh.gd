@@ -16,12 +16,13 @@ var h := 0
 var v := PackedFloat32Array()       ## 격자점 값 0~1(흐린 뒤)
 var look := PackedInt32Array()      ## 격자점마다 바닥 모양 번호(-1 = 밖)
 var looks: Array[String] = []
+var crag := 0.0                     ## 파 들어간 굴 벽 윗단의 들쭉날쭉함(0 = 다듬은 벽)
 
 
 ## m의 걷는 곳을 굽는다. heights = 바닥 모양별 높이(겹칠 때 높은 쪽이 보임), blur = 흐림 반지름(격자 칸).
 func bake(m: MapDef, cell_size: float, blur: int, heights: Dictionary) -> void:
 	cell = cell_size
-	var box := m.bounds.grow(4.0)
+	var box := m.bounds.grow(10.0)   # 벽 뒤 암반(rock_meshes)이 끝까지 꺼질 자리
 	origin = (box.position / cell).floor() * cell
 	w = ceili((box.end.x - origin.x) / cell) + 1
 	h = ceili((box.end.y - origin.y) / cell) + 1
@@ -208,11 +209,10 @@ func _tri(st: SurfaceTool, a: Vector2, b: Vector2, c: Vector2, y: float) -> void
 
 ## 등고선을 따라 벽 띠(안쪽 면 + 윗면 + 바깥 면)를 짓는다.
 ## cam_dir = 땅에서 본 카메라 쪽 방향. tall/low = 뒷벽/앞벽 높이, thick = 두께.
-func wall_mesh(cam_dir: Vector2, tall: float, low: float, thick: float, seed_value: int) -> ArrayMesh:
+func wall_mesh(cam_dir: Vector2, tall: float, low: float, thick: float, rough: float) -> ArrayMesh:
+	crag = rough
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_value
 	for y in h - 1:
 		for x in w - 1:
 			var vals := _vals(x, y)
@@ -238,7 +238,7 @@ func wall_mesh(cam_dir: Vector2, tall: float, low: float, thick: float, seed_val
 				var b := cross_pts[(j + 1) % cross_pts.size()]
 				if a.distance_squared_to(b) < 1e-6:
 					continue
-				_wall_seg(st, a, b, cam_dir, tall, low, thick)
+				_wall_seg(st, a, b, cam_dir, tall, low, thick, rough)
 	return st.commit()   # 벽 재질은 세계 좌표 삼면 투영이라 UV·접선이 필요 없다
 
 
@@ -247,10 +247,12 @@ func wall_height(p: Vector2, n: Vector2, cam_dir: Vector2, tall: float, low: flo
 	var t := smoothstep(-0.45, 0.1, n.dot(cam_dir))
 	# 뒷벽 높이에 약간의 들쭉날쭉(같은 자리는 늘 같은 값)
 	var jag := 0.35 * sin(p.x * 0.73 + p.y * 0.41) * sin(p.x * 0.29 - p.y * 0.67)
-	return lerpf(low, tall + jag, t)
+	if crag > 0.0:   # 윗단이 자로 잰 듯 이어지면 바위가 아니라 두른 테로 보인다
+		jag += crag * (0.75 * sin(p.x * 1.13 - p.y * 0.87) * sin(p.y * 0.61 + p.x * 0.37) + 0.45 * sin(p.x * 2.3 + p.y * 1.9 + 0.7))
+	return lerpf(low + clampf(jag, -0.25, 0.35), tall + jag, t) if crag > 0.0 else lerpf(low, tall + jag, t)
 
 
-func _wall_seg(st: SurfaceTool, a: Vector2, b: Vector2, cam_dir: Vector2, tall: float, low: float, thick: float) -> void:
+func _wall_seg(st: SurfaceTool, a: Vector2, b: Vector2, cam_dir: Vector2, tall: float, low: float, thick: float, rough: float) -> void:
 	var na := inward(a)
 	var nb := inward(b)
 	if na == Vector2.ZERO or nb == Vector2.ZERO:
@@ -262,15 +264,193 @@ func _wall_seg(st: SurfaceTool, a: Vector2, b: Vector2, cam_dir: Vector2, tall: 
 	var ao := a - na * thick
 	var bo := b - nb * thick
 	var base := -0.05
-	# 안쪽 면(걷는 곳을 바라봄)
-	_quad(st, Vector3(a.x, base, a.y), Vector3(b.x, base, b.y), Vector3(b.x, hb, b.y), Vector3(a.x, ha, a.y),
-		Vector3(na.x, 0, na.y), Vector3(nb.x, 0, nb.y))
-	# 윗면
-	_quad(st, Vector3(a.x, ha, a.y), Vector3(b.x, hb, b.y), Vector3(bo.x, hb, bo.y), Vector3(ao.x, ha, ao.y),
-		Vector3.UP, Vector3.UP)
-	# 바깥 면(앞벽은 카메라가 이쪽을 본다)
-	_quad(st, Vector3(ao.x, ha, ao.y), Vector3(bo.x, hb, bo.y), Vector3(bo.x, base, bo.y), Vector3(ao.x, base, ao.y),
-		Vector3(-na.x, 0, -na.y), Vector3(-nb.x, 0, -nb.y))
+	# 안쪽 면(걷는 곳을 바라봄): rough > 0이면 높이마다 바깥으로만 울퉁불퉁 파인 바위 면(걷는 쪽으로는 나오지 않음)
+	var rows := 1 if rough <= 0.0 else 4
+	var pa := Vector3(a.x, base, a.y)
+	var pb := Vector3(b.x, base, b.y)
+	for r in range(1, rows + 1):
+		var k := float(r) / float(rows)
+		var da := _dent(a, k, rough)
+		var db := _dent(b, k, rough)
+		var qa := Vector3(a.x - na.x * da, lerpf(base, ha, k), a.y - na.y * da)
+		var qb := Vector3(b.x - nb.x * db, lerpf(base, hb, k), b.y - nb.y * db)
+		var fa := Vector3(na.x, 0, na.y)
+		var fb := Vector3(nb.x, 0, nb.y)
+		if rough > 0.0:
+			var nn := (pb - pa).cross(qa - pa).normalized()
+			nn = nn if nn.dot(fa) > 0.0 else -nn
+			fa = fa.lerp(nn, 0.9).normalized()
+			fb = fb.lerp(nn, 0.9).normalized()
+		_quad(st, pa, pb, qb, qa, fa, fb)
+		pa = qa
+		pb = qb
+	# 윗면: 굴에서는 바깥 끝도 들쭉날쭉하게 이어 뒤 암반과 한 덩이로 보이게
+	var oa := Vector3(ao.x, ha if rough <= 0.0 else wall_height(ao, na, cam_dir, tall, low), ao.y)
+	var ob := Vector3(bo.x, hb if rough <= 0.0 else wall_height(bo, nb, cam_dir, tall, low), bo.y)
+	var up := Vector3.UP
+	if rough > 0.0:
+		up = (pb - pa).cross(oa - pa).normalized()
+		up = up if up.y > 0.0 else -up
+	_quad(st, pa, pb, ob, oa, up, up)
+
+
+## 벽면이 파인 깊이(m). 같은 자리는 늘 같은 값.
+func _dent(p: Vector2, k: float, rough: float) -> float:
+	var t := p.x * 1.9 + p.y * 1.3
+	var cut := 0.5 + 0.5 * sin(t + k * 5.1) * sin(t * 0.43 - k * 3.7 + 1.1)
+	return rough * minf(cut * sin(k * PI) + k * k * (0.3 + 0.5 * cut), 1.1)   # 위로 갈수록 물러나 모서리가 깎인 바위가 된다
+
+
+# ------------------------------------------------------------------ 벽 뒤 암반
+
+## 벽 뒤를 채우는 암반(높이판). 예전에는 벽이 너비 1.2m의 띠뿐이고 그 밖은 검은 허공이라, 위에서 보면 종이띠를 세운 것처럼 보였다.
+## 걷는 곳에서 reach(m)까지: 벽 윗단 높이에서 이어져 울퉁불퉁한 덩이가 되고, 끝에서는 아래로 꺼져 어둠에 묻힌다.
+func rock_meshes(cam_dir: Vector2, tall: float, low: float, reach: float, rough: float, chunk: float) -> Array[ArrayMesh]:
+	var step := 2                                # 격자점 두 칸(1m)마다 한 점
+	var gw := (w - 1) / step + 1
+	var gh := (h - 1) / step + 1
+	var near := PackedInt32Array()               # 가장 가까운 걷는 점
+	near.resize(gw * gh)
+	near.fill(-1)
+	var dist := PackedFloat32Array()
+	dist.resize(gw * gh)
+	dist.fill(1e9)
+	for y in gh:
+		for x in gw:
+			if v[mini(y * step, h - 1) * w + mini(x * step, w - 1)] >= ISO:
+				near[y * gw + x] = y * gw + x
+				dist[y * gw + x] = 0.0
+	# 가장 가까운 점을 두 번 훑어 물려받는다(앞→뒤, 뒤→앞)
+	for back in 2:
+		for n in gw * gh:
+			var i := n if back == 0 else gw * gh - 1 - n
+			var x := i % gw
+			var y := i / gw
+			for o: Vector2i in ([Vector2i(-1, 0), Vector2i(0, -1), Vector2i(-1, -1), Vector2i(1, -1)] as Array[Vector2i]):
+				var q := Vector2i(x, y) + (o if back == 0 else -o)
+				if q.x < 0 or q.y < 0 or q.x >= gw or q.y >= gh:
+					continue
+				var from := near[q.y * gw + q.x]
+				if from < 0:
+					continue
+				var d := Vector2(x - from % gw, y - from / gw).length() * cell * step
+				if d < dist[i]:
+					dist[i] = d
+					near[i] = from
+	var hh := PackedFloat32Array()
+	hh.resize(gw * gh)
+	for i in gw * gh:
+		if near[i] < 0:
+			hh[i] = -6.0
+			continue
+		var p := Vector2(i % gw, i / gw)
+		var n := Vector2(near[i] % gw, near[i] / gw) - p
+		# 걷는 땅 밑은 바닥보다 낮게(보이지 않음)
+		hh[i] = wall_height(origin + p * cell * step, n.normalized(), cam_dir, tall, low) if dist[i] > 0.0 else -0.6
+	for _pass in 2:                              # 앞벽 자리와 뒷벽 자리가 만나는 금을 푼다(벽에 붙은 줄은 그대로)
+		var was := hh.duplicate()
+		for y in range(1, gh - 1):
+			for x in range(1, gw - 1):
+				var i := y * gw + x
+				if dist[i] > 1.6 and dist[i] < 1e8:
+					hh[i] = (was[i] * 2.0 + was[i - 1] + was[i + 1] + was[i - gw] + was[i + gw]) / 6.0
+	var isle := _isles(dist, gw, gh, reach)
+	_mound(hh, dist, isle, gw, gh, tall)
+	for i in gw * gh:
+		if dist[i] <= 0.0 or dist[i] >= 1e8:
+			continue
+		var p := origin + Vector2(i % gw, i / gw) * cell * step
+		var in_k := smoothstep(0.6, 3.0, dist[i])
+		var lump := sin(p.x * 0.83 + p.y * 0.37) * sin(p.y * 0.71 - p.x * 0.29) + 0.5 * sin(p.x * 2.1 - p.y * 1.7) * sin(p.y * 1.9 + p.x)
+		if isle[i] > 0:
+			hh[i] += rough * 1.5 * lump * in_k - 0.04
+			continue
+		hh[i] += rough * lump * in_k - 0.04 - smoothstep(reach * 0.55, reach, dist[i]) * 7.0
+	var tools: Dictionary = {}
+	for y in gh - 1:
+		for x in gw - 1:
+			var i := y * gw + x
+			var far := minf(minf(dist[i], dist[i + 1]), minf(dist[i + gw], dist[i + gw + 1]))
+			# 걷는 점이 하나라도 닿은 칸은 벽 띠(wall_mesh)가 덮는다
+			if far <= 0.0 or far > reach:
+				continue
+			var p := origin + Vector2(x, y) * cell * step
+			var key := Vector2i((p / chunk).floor())
+			if not tools.has(key):
+				var made := SurfaceTool.new()
+				made.begin(Mesh.PRIMITIVE_TRIANGLES)
+				made.set_smooth_group(0)
+				tools[key] = made
+			var st: SurfaceTool = tools[key]
+			var e := cell * step
+			var a := Vector3(p.x, hh[i], p.y)
+			var b := Vector3(p.x + e, hh[i + 1], p.y)
+			var c := Vector3(p.x + e, hh[i + gw + 1], p.y + e)
+			var d := Vector3(p.x, hh[i + gw], p.y + e)
+			for t: Vector3 in ([a, b, c, a, c, d] as Array[Vector3]):
+				st.add_vertex(t)
+	var out: Array[ArrayMesh] = []
+	for key: Vector2i in tools:
+		var st: SurfaceTool = tools[key]
+		st.generate_normals()
+		out.append(st.commit())
+	return out
+
+
+## 걷는 땅에 둘러싸인 작은 덩이의 칸 = 1, 나머지 = 0. 지도 끝이나 벽에서 reach보다 먼 곳에 닿으면 덩이가 아니라 바깥 암반이다.
+func _isles(dist: PackedFloat32Array, gw: int, gh: int, reach: float) -> PackedByteArray:
+	var out := PackedByteArray()
+	out.resize(gw * gh)
+	var seen := PackedByteArray()                # 1 = 이번에 훑는 중이거나 덩이, 2 = 바깥
+	seen.resize(gw * gh)
+	for s in gw * gh:
+		if dist[s] <= 0.0 or seen[s] != 0:
+			continue
+		var todo := PackedInt32Array([s])
+		seen[s] = 1
+		var outer := false
+		var n := 0
+		while n < todo.size() and not outer:
+			var i := todo[n]
+			n += 1
+			var x := i % gw
+			if x == 0 or x == gw - 1 or i < gw or i >= gw * (gh - 1) or dist[i] > reach:
+				outer = true
+				break
+			for q: int in [i - 1, i + 1, i - gw, i + gw]:
+				if dist[q] <= 0.0 or seen[q] == 1:
+					continue
+				if seen[q] == 2:
+					outer = true
+					break
+				seen[q] = 1
+				todo.append(q)
+		for i in todo:
+			if outer:
+				seen[i] = 2
+			else:
+				out[i] = 1
+	return out
+
+
+## 둘러싸인 덩이를 속이 찬 바위로 채운다. 둘레 벽 높이에서 안으로 갈수록 올라간다.
+## 예전에는 카메라 쪽 높은 벽에서 먼 쪽 낮은 벽으로 속이 꺼져, 얇은 테를 두른 그릇처럼 보였다.
+## 먼 쪽 둘레에서 1m 들어갈 때 0.9m만 오르므로 덩이 뒤에 선 사람을 가리지 않는다(카메라 45°).
+func _mound(hh: PackedFloat32Array, dist: PackedFloat32Array, isle: PackedByteArray, gw: int, gh: int, tall: float) -> void:
+	var rise := 0.9 * cell * 2.0
+	for i in gw * gh:
+		if isle[i] > 0 and dist[i] > cell * 2.9:
+			hh[i] = tall + 1.4
+	for back in 2:
+		for n in range(gw + 1, gw * gh - gw - 1):
+			var i := n if back == 0 else gw * gh - 1 - n
+			if isle[i] == 0 or dist[i] <= cell * 2.9:
+				continue
+			var o := -1 if back == 0 else 1
+			for q: int in [i + o, i + o * gw]:
+				hh[i] = minf(hh[i], hh[q] + rise)
+			for q: int in [i + o * (gw + 1), i + o * (gw - 1)]:
+				hh[i] = minf(hh[i], hh[q] + rise * 1.414)
 
 
 ## 네 점 사각형. 법선 방향에서 봤을 때 앞면이 되도록 감는 방향을 맞춘다(Godot 앞면 = 시계 방향).

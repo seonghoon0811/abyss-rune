@@ -10,6 +10,6 @@ uniform float core = 0.12;
 
 void fragment() {
 	float f = 1.0 - abs(dot(normalize(NORMAL), normalize(VIEW)));
-	float rim = pow(f, 2.2);
+	float rim = pow(abs(f), 2.2);
 	ALBEDO = add_space(color.rgb * (core + rim * 1.3) * fade);
 }

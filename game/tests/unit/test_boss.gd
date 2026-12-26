@@ -37,9 +37,13 @@ func test_moves_data_valid() -> void:
 		var ok := true
 		for st: Dictionary in m.get("strikes", []):
 			ok = ok and float(st["t"]) - float(st.get("lead", 0.4)) >= 0.0 and float(st["t"]) <= float(m["time"])
-			ok = ok and str(st.get("shape", "circle")) in ["circle", "ring", "cone", "line"]
+			ok = ok and str(st.get("shape", "circle")) in ["circle", "ring", "cone", "line", "wall"]
 		check(ok, "%s: 판정 시간·예고·모양이 기술 안에 맞다" % n)
 		check((m.get("anim", []) as Array).size() > 0 and (m.get("anim_claw", []) as Array).size() > 0, "%s: 동작이 있다" % n)
+		var mine: Array = m["anim"]
+		var claw: Array = m["anim_claw"]
+		if mine.size() == 1 and claw.size() == 1 and mine[0][1] == claw[0][1]:   # 결정 포식자는 판정만 늦추고 몸은 옛 빠르기로 남아, 물고 난 0.2초 뒤에 맞았다(g1.3.856)
+			check(is_equal_approx(float(mine[0][2]), float(claw[0][2])), "%s: 같은 동작은 같은 빠르기" % n)
 
 
 func test_boss_mixes_moves_and_never_idles_long() -> void:
@@ -178,6 +182,35 @@ func _force(w: World, e: Enemy, id: String) -> void:
 	e._start_move(e._move_def(id), w)
 
 
+## 부른 것이 나오는 모양(g1.3.922): 망자는 부른 이 곁에서 일어나고, 산 짐승은 멀리서 달려와 닿는다.
+func _check_who_runs() -> void:
+	for kind: String in ["husk", "hound"]:
+		var w := _world()
+		w.player.hp_max = 99999.0
+		w.player.hp = 99999.0
+		var e := _boss(w)
+		w._boss_act(e, {"do": "summon", "kind": kind, "n": 2, "r": 3.0, "cap": 2})
+		var come: Array[Enemy] = []
+		for o in w.enemies:
+			if o.summoner == e.id:
+				come.append(o)
+		check(come.size() == 2, kind + ": 둘이 온다")
+		for m in come:
+			if kind == "husk":
+				check(m.state == Enemy.State.RISE and m.pos.distance_to(e.pos) < 6.0, "망자는 곁에서 일어난다")
+			else:
+				check(m.state != Enemy.State.RISE and m.pos.distance_to(w.player.pos) > 8.0, "들개는 멀리서 온다 (%.1f m)" % m.pos.distance_to(w.player.pos))
+		var c := PlayerCmd.new()
+		c.cursor = w.player.pos
+		var near := 99.0
+		for i in int(8.0 / w.dt):
+			w.step(c)
+			w.events.drain()
+			for m in come:
+				near = minf(near, m.pos.distance_to(w.player.pos))
+		check(near < 4.0, kind + ": 주인공에게 닿는다 (%.1f m)" % near)
+
+
 ## 부르기: 졸개가 곁에 나오고(최대 cap), 순간이동: 상대 뒤로, 갈고리: 맞으면 끌려옴, 남는 장판: 여러 번 판정.
 func test_boss_new_mechanics() -> void:
 	var w := _world()
@@ -185,7 +218,9 @@ func test_boss_new_mechanics() -> void:
 	w.player.hp = 99999.0
 	var c := PlayerCmd.new()
 	c.cursor = w.player.pos
-	var e := _kit_boss(w, "dungeon_01")
+	var e := _boss(w)
+	var bs := w.data.section("boss")
+	e.set_moves(bs["moves"], ["grave_call", "smash"], bs["boss_cfg"])   # 문지기에게서 뺀 기술(g1.3.241) — 부르기 규칙은 그대로 본다
 	_force(w, e, "grave_call")
 	_run(w, c, 2.2)
 	var adds := 0
@@ -200,11 +235,13 @@ func test_boss_new_mechanics() -> void:
 		if o.summoner == e.id and o.state != Enemy.State.DEAD:
 			adds += 1
 	check(adds == 5, "부르기 최대 5 (%d)" % adds)
+	_check_who_runs()
 	# 순간이동
 	var w2 := _world()
 	w2.player.hp_max = 99999.0
 	w2.player.hp = 99999.0
-	var e2 := _kit_boss(w2, "rift_01")
+	var e2 := _boss(w2)
+	e2.set_moves(bs["moves"], ["rift_blink", "smash"], bs["boss_cfg"])   # 균열의 어미에게서 뺀 기술(g1.3.245) — 순간이동 규칙은 그대로 본다
 	e2.teleport(w2.player.pos + Vector2(9, 0))
 	_force(w2, e2, "rift_blink")
 	var evs := _run(w2, c, 0.7)
@@ -217,16 +254,23 @@ func test_boss_new_mechanics() -> void:
 	w3.player.hp_max = 99999.0
 	w3.player.hp = 99999.0
 	var e3 := _kit_boss(w3, "dungeon_02", "slaver")
+	e3.set_moves(bs["moves"], ["chain_hook", "smash"], bs["boss_cfg"])   # 482: 적은 주인공을 끌어당기지 않는다
 	e3.teleport(w3.player.pos + Vector2(7, 0))
 	var p0 := w3.player.pos
 	_force(w3, e3, "chain_hook")
 	_run(w3, c, 1.0)
-	check(w3.player.pos.distance_to(e3.pos) < p0.distance_to(e3.pos) - 2.0, "사슬 갈고리: 맞으면 끌려옴 (%.1f → %.1fm)" % [p0.distance_to(e3.pos), w3.player.pos.distance_to(e3.pos)])
+	check(w3.player.pos.distance_to(p0) < 0.1, "사슬 내리박기: 맞아도 끌려오지 않음 (%.1fm 옮겨짐)" % w3.player.pos.distance_to(p0))
+	for group: String in ["boss", "named"]:
+		var moves: Dictionary = default_data().section(group)["moves"]
+		for id: String in moves:
+			for st: Dictionary in moves[id].get("strikes", []) + moves[id].get("after", []):
+				check(not st.has("pull"), "%s: 끌어당기는 판정이 없다" % id)
 	# 남는 장판
 	var w4 := _world()
 	w4.player.hp_max = 99999.0
 	w4.player.hp = 99999.0
-	var e4 := _kit_boss(w4, "rift_01")
+	var e4 := _boss(w4)
+	e4.set_moves(bs["moves"], ["void_pool", "smash"], bs["boss_cfg"])   # 균열의 어미에게서 뺀 기술(g1.3.245) — 남는 장판 규칙은 그대로 본다
 	_force(w4, e4, "void_pool")
 	var ev4 := _run(w4, c, 5.0)
 	var strikes := 0
@@ -292,7 +336,7 @@ func test_named_kits_fit_body() -> void:
 				if str((s as Dictionary).get("shape", "")) == "cone":
 					check(float((s as Dictionary)["angle"]) <= 120.0, "%s %s 부채꼴 %d° ≤ 120" % [kind, mname, int((s as Dictionary)["angle"])])
 	check(seen.size() >= 3, "네임드 기술 묶음이 몸마다 다르다(%d가지)" % seen.size())
-	var w := World.new(default_data(), 1, "field_01")
+	var w := World.new(default_data(), 1, "ash_01")
 	var names := {}
 	for e in w.enemies:
 		if e.rank == "named":

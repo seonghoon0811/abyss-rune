@@ -38,12 +38,12 @@ void fragment() {
 	float fib2 = texture(noise_tex, vec2(s * 2.6 + 0.37, r * 4.4 + 0.21)).g;
 	float br = texture(noise_tex, vec2(s * 3.1 + 0.12, r * 0.9 - TIME * 0.35)).r;
 	// 칼 자리(blade_r 근처)가 가장 진하고, 바깥으로 검압이 옅게 판정 끝까지
-	float rad = smoothstep(0.18, blade_r, r) * smoothstep(1.0, 0.82, r) * (0.45 + 0.55 * exp(-pow((r - blade_r) / 0.22, 2.0)));
+	float rad = smoothstep(0.18, blade_r, r) * smoothstep(1.0, 0.82, r) * (0.45 + 0.55 * exp(-pow(abs((r - blade_r) / 0.22), 2.0)));
 	float strands = smoothstep(0.42, 0.8, fib) * 0.8 + smoothstep(0.55, 0.9, fib2) * 0.55;
 	float thr = ga * 0.85;
 	float erode = smoothstep(thr, thr + 0.25, br * 0.55 + fib * 0.45 + k * 0.2);
-	float b = rad * (0.12 + strands) * erode * pow(k, 1.8);
-	float front = exp(-behind * behind / 0.045) * exp(-pow((r - blade_r) / 0.16, 2.0));
+	float b = rad * (0.12 + strands) * erode * pow(abs(k), 1.8);
+	float front = exp(-behind * behind / 0.045) * exp(-pow(abs((r - blade_r) / 0.16), 2.0));
 	vec3 hot = mix(edge.rgb, core.rgb, 0.7);
 	ALBEDO = fx_space((edge.rgb * b * 0.42 + hot * front * 0.5) * lead * fade);
 }

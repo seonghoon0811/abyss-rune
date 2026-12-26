@@ -8,7 +8,7 @@ uniform float strength = 0.55;
 uniform float power = 3.5;
 
 void fragment() {
-	float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), power);
+	float f = pow(abs(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0)), power);
 	float pulse = 0.75 + 0.25 * sin(TIME * 4.0);
 	ALBEDO = rim_color.rgb * f * strength * pulse;
 }

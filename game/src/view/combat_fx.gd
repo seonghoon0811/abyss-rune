@@ -9,7 +9,6 @@ const SLASH_SHADER: Shader = preload("res://src/view/shaders/slash.gdshader")
 const SMOKE_TRAIL_SHADER: Shader = preload("res://src/view/shaders/trail_smoke.gdshader")
 const TRAIL_NOISE: Texture2D = preload("res://assets/fx/trail_noise.png")
 const RING_SHADER: Shader = preload("res://src/view/shaders/shock_ring.gdshader")
-const TELEGRAPH_SHADER: Shader = preload("res://src/view/shaders/telegraph.gdshader")
 
 ## 타마다 칼 궤적 모양: [안쪽 반지름 비율, 기울기(도, +면 오른쪽이 높음), 휘두르는 방향(1 = 오른쪽→왼쪽), 높이(m),
 ##   칼끝이 다 지나가는 시간(초), 남는 시간(초)]
@@ -25,10 +24,12 @@ const SMOKE_HOLD := 0.4   ## 칼 궤적 연기 꼬리가 빛 겹보다 더 남�
 const POOL_RING := 10   ## 스킬(대지 가르기 고리 줄·룬 폭발 겹고리)까지 넉넉히
 const POOL_SPARK := 8
 const POOL_ASH := 6
-const POOL_NUM := 24
-const POOL_TELE := 48   ## g1.3.110 보스 기술: 고리 셋·분출 넷 → g1.3.129 결정 가시 18·빛줄기 12·남는 장판이 한꺼번에
+const POOL_NUM := 40
 const POOL_STREAK := 4
 
+var blade: Callable
+var split: Callable   ## 땅에 가는 금(PathFx.split). 없으면 옛 빛줄
+var swing: Callable   ## 평타 한 번의 궤적(RuneFx._blaze_swing). 없으면 옛 그림판
 var impact: GroundImpact   ## 흙먼지 연기 묶음(SkillFx가 넣어 줌) — 적이 재로 부서질 때(g1.3.60)
 var _slash: Array[MeshInstance3D] = []
 var _slash_t: Array[float] = []
@@ -44,12 +45,8 @@ var _ash: Array[CPUParticles3D] = []
 var _embers: Array[CPUParticles3D] = []
 var _nums: Array[Label3D] = []
 var _num_t: Array[float] = []
-var _num_v: Array[Vector3] = []
 var _num_scale: Array[float] = []
-var _tele: Array[MeshInstance3D] = []
-var _tele_t: Array[float] = []
-var _tele_life: Array[float] = []
-var _tele_owner: Array[int] = []
+var tele := TelegraphFx.new()          ## 적 공격 예고·남는 장판(g1.3.215: 기술 재질마다 다른 땅)
 var _streak: Array[MeshInstance3D] = []
 var _streak_t: Array[float] = []
 var _streak_life: Array[float] = []
@@ -60,6 +57,7 @@ var _next := {}                        ## 풀 이름 → 다음 차례
 func _ready() -> void:
 	for i in POOL_SLASH:
 		var mi := MeshInstance3D.new()
+		mi.layers = CharacterModel.ACTOR_LAYER   # 불·연기 상자에 땅 자국(Decal)이 찍히지 않게
 		var m := ShaderMaterial.new()
 		m.shader = SLASH_SHADER
 		m.set_shader_parameter(&"noise_tex", TRAIL_NOISE)
@@ -81,6 +79,7 @@ func _ready() -> void:
 	disc.size = Vector2(1, 1)
 	for i in POOL_RING:
 		var mi := MeshInstance3D.new()
+		mi.layers = CharacterModel.ACTOR_LAYER
 		mi.mesh = disc
 		var m := ShaderMaterial.new()
 		m.shader = RING_SHADER
@@ -103,7 +102,7 @@ func _ready() -> void:
 		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		l.no_depth_test = true
 		l.fixed_size = false
-		l.pixel_size = 0.0055
+		l.pixel_size = 0.0055 * CameraRig.text_k
 		l.font_size = 44
 		l.outline_size = 12
 		l.outline_modulate = Color(0.05, 0.04, 0.04, 0.9)
@@ -113,25 +112,18 @@ func _ready() -> void:
 		add_child(l)
 		_nums.append(l)
 		_num_t.append(-1.0)
-		_num_v.append(Vector3.ZERO)
+		_num_key.append("")
+		_num_sum.append(0.0)
+		_num_born.append(0.0)
+		_num_at.append(Vector3.ZERO)
+		_num_crit.append(false)
 		_num_scale.append(1.0)
-	for i in POOL_TELE:
-		var mi := MeshInstance3D.new()
-		var m := ShaderMaterial.new()
-		m.shader = TELEGRAPH_SHADER
-		m.render_priority = 6   # g1.3.60: 내 이펙트(반투명)보다 뒤에 그려 늘 위 — 아트 규칙 5장 위계 2
-		mi.material_override = m
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.visible = false
-		add_child(mi)
-		_tele.append(mi)
-		_tele_t.append(-1.0)
-		_tele_life.append(0.5)
-		_tele_owner.append(-1)
+	add_child(tele)
 	var streak_mesh := QuadMesh.new()
 	streak_mesh.size = Vector2(1, 1)
 	for i in POOL_STREAK:
 		var mi := MeshInstance3D.new()
+		mi.layers = CharacterModel.ACTOR_LAYER
 		mi.mesh = streak_mesh
 		var m := StandardMaterial3D.new()
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -158,27 +150,42 @@ func warm_nodes() -> Array[Node]:
 	s.mesh = _sector_mesh(0.9, 3.0, 120.0, 4.0)
 	s.visible = true
 	_ring[0].visible = true
-	_tele[0].mesh = _flat_sector(2.0, 100.0)
-	_tele[0].visible = true
 	_streak[0].visible = true
 	_nums[0].text = "12"
 	_nums[0].visible = true
-	for n: Node3D in [s, _ring[0], _tele[0], _streak[0], _nums[0], _sparks[0], _flares[0], _ash[0], _embers[0]]:
+	for n: Node3D in [s, _ring[0], _streak[0], _nums[0], _sparks[0], _flares[0], _ash[0], _embers[0]]:
 		out.append(n)
+	out.append_array(tele.warm_nodes())
 	return out
 
 
 func hide_warm() -> void:
 	_slash[0].visible = false
 	_ring[0].visible = false
-	_tele[0].visible = false
+	tele.hide_warm()
 	_streak[0].visible = false
 	_nums[0].visible = false
 
 
+## 남은 연출을 모두 걷는다(예행 연습 뒤).
+func clear_all() -> void:
+	for pool: Array in [[_slash, _slash_t], [_ring, _ring_t], [_nums, _num_t], [_streak, _streak_t]]:
+		var nodes: Array = pool[0]
+		var times: Array = pool[1]
+		for i in nodes.size():
+			times[i] = -1.0
+			(nodes[i] as Node3D).visible = false
+	tele.clear_all()
+
+
 ## 칼 궤적: at = 주인공 발밑, dir = 휘두르는 쪽(땅 평면), combo = 타 번호, reach = 판정 거리(m), arc = 판정 각도(도).
 ## tint를 주면(알파 > 0) 그 색으로(룬 해방·잔영 베기의 금빛).
+## 기술의 더운 호는 blade가 있으면 칼이 그은 속 찬 불로 바꿔 그린다(RuneFx._blaze_slash).
 func slash(at: Vector3, dir: Vector2, combo: int, reach: float, arc: float, tint := Color(0, 0, 0, 0), tint_power := 1.9, body := 0.34) -> void:
+	if tint.a > 0.0 and blade.is_valid() and bool(blade.call(at, dir, combo, reach, arc, tint, tint_power)):
+		return
+	if tint.a <= 0.0 and swing.is_valid() and bool(swing.call(at, dir, combo, reach, arc)):
+		return
 	var st: Array = SLASH_STYLE[clampi(combo, 0, SLASH_STYLE.size() - 1)]
 	var i := _take("slash", POOL_SLASH)
 	var mi := _slash[i]
@@ -213,6 +220,7 @@ func shock(at: Vector3, radius: float, life := 0.4, color := Color(1.0, 0.62, 0.
 	mi.scale = Vector3(radius * 2.0, 1, radius * 2.0)
 	mi.visible = delay <= 0.0
 	(mi.material_override as ShaderMaterial).set_shader_parameter(&"color", color)
+	(mi.material_override as ShaderMaterial).set_shader_parameter(&"rad", radius)
 	_param(mi, &"t", 0.0)
 	_ring_t[i] = 0.0
 	_ring_life[i] = life
@@ -220,10 +228,13 @@ func shock(at: Vector3, radius: float, life := 0.4, color := Color(1.0, 0.62, 0.
 
 
 ## 땅을 가르는 빛 줄(대지 가르기): from → to를 따라 바닥에 붙은 줄 + 잇단 작은 충격 고리.
-func fissure(from: Vector3, to: Vector3, width: float) -> void:
+func fissure(from: Vector3, to: Vector3, width: float, hot := true) -> void:
 	var d := to - from
 	var len := Vector2(d.x, d.z).length()
 	if len < 0.3:
+		return
+	if split.is_valid():
+		split.call(from, to, width, hot)
 		return
 	var i := _take("streak", POOL_STREAK)
 	var mi := _streak[i]
@@ -231,14 +242,14 @@ func fissure(from: Vector3, to: Vector3, width: float) -> void:
 	mi.rotation = Vector3(-PI * 0.5, -atan2(d.z, d.x), 0)
 	mi.scale = Vector3(len + 0.6, width * 0.32, 1.0)
 	mi.visible = true
-	(mi.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.52, 0.18, 0.0)
+	(mi.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.52, 0.18, 0.0) if hot else Color(0.42, 0.34, 0.27, 0.0)
 	_streak_t[i] = 0.0
 	_streak_life[i] = 0.6
 	_streak_glow[i] = 1.0
 	var n := clampi(int(len / 1.6), 2, 6)
 	for k in n:
 		var f := (float(k) + 0.5) / float(n)
-		shock(from + d * f, width * 0.55 + 0.25 * f, 0.36, Color(1.0, 0.56, 0.24), f * 0.09)
+		shock(from + d * f, width * 0.55 + 0.25 * f, 0.36, Color(1.0, 0.56, 0.24) if hot else Color(0.5, 0.42, 0.34), f * 0.09)
 
 
 ## 타격 불꽃: at = 맞은 자리(가슴 높이), dir = 베는 방향(불꽃이 튀는 쪽), big = 치명타·마지막 타.
@@ -274,122 +285,142 @@ func ash_burst(at: Vector3, height: float, scale_k: float) -> void:
 
 ## 피해 숫자. crit = 치명타(금빛·크게), to_player = 내가 맞은 피해(어두운 붉은 잿빛, 작게).
 ## auto = 자동 스킬 숫자(작고 옅은 금빛 — 평타·스킬 숫자를 가리지 않게).
+## who = 맞은 적 id: 같은 적이 아주 짧은 사이에 거듭 맞으면 새 숫자를 띄우지 않고 떠 있는 숫자에 더한다(g1.3.568).
+## 자리 = 다른 숫자와 겹치지 않는 가장 가까운 곳. 모든 숫자가 같은 만큼만 떠오른다.
+const NUM_MERGE := 0.25      ## 마지막 타격에서 이만큼 안에 또 맞으면 더함(초)
+const NUM_MERGE_MAX := 0.7   ## 처음 뜬 뒤 이만큼 지나면 새 숫자로(계속 도는 기술이 숫자 하나에 끝없이 쌓이지 않게)
+const NUM_RISE := 0.6        ## 떠오르는 높이(m)
+const PLATE_ROOM := 0.14     ## 이름 둘레에 더 비우는 틈(m): 적이 움직이면 이름도 따라 움직인다
+const PLATE_WEIGHT := 4.0    ## 빈 데가 없으면 이름보다는 다른 숫자에 겹친다
+const PLATE_BAR := 0.3       ## 이름 아래 생명 막대까지(m)
+## 숫자가 앉을 칸을 찾는 차례(옆으로 몇 칸, 위로 몇 줄)
+const NUM_CELLS: Array[Vector2] = [Vector2(1, 0), Vector2(1, -1), Vector2(1, -2), Vector2(2.1, 0), Vector2(2.1, -1), Vector2(1, 1), Vector2(2.1, 1),
+	Vector2(3.2, 0), Vector2(3.2, -1), Vector2(3.2, 1), Vector2(2.1, -2), Vector2(3.2, -2), Vector2(1, 2), Vector2(2.1, 2), Vector2(3.2, 2),
+	Vector2(1, 3), Vector2(2.1, 3), Vector2(3.2, 3), Vector2(1, 4), Vector2(2.1, 4), Vector2(3.2, 4), Vector2(1, 5), Vector2(2.1, 5), Vector2(3.2, 5)]
+const SCREEN_X := Vector3(0.7071, 0.0, -0.7071)   ## 화면 오른쪽(카메라 yaw 45°)
+const SCREEN_Y := Vector3(-0.5, 0.7071, -0.5)     ## 화면 위(내려다보는 각 45°)
 var _num_side := 1.0
+var _num_key: Array[String] = []
+var _num_sum: Array[float] = []
+var _num_born: Array[float] = []      ## 처음 뜬 뒤 지난 시간
+var _num_crit: Array[bool] = []
+var _num_at: Array[Vector3] = []      ## 처음 자리
 
 
-func number(at: Vector3, value: float, crit: bool, to_player := false, auto := false) -> void:
+func number(at: Vector3, value: float, crit: bool, to_player := false, auto := false, who := -1) -> void:
 	if not Settings.show_number(crit, to_player):   # 설정 「피해 숫자」(g1.3.131)
 		return
-	var i := _take("num", POOL_NUM)
+	var key := "%d|%s|%s" % [who, to_player, auto] if who >= 0 or to_player else ""
+	var i := -1
+	if key != "":
+		for j in POOL_NUM:
+			if _num_t[j] >= 0.0 and _num_key[j] == key and _num_t[j] < NUM_MERGE and _num_born[j] < NUM_MERGE_MAX:
+				i = j
+				break
+	var fresh := i < 0
+	if fresh:
+		i = _take("num", POOL_NUM)
+		_num_sum[i] = 0.0
+		_num_born[i] = 0.0
+		_num_key[i] = key
+	_num_sum[i] += value
 	var l := _nums[i]
-	l.text = str(roundi(value))
+	l.text = str(roundi(_num_sum[i]))
+	var big := crit or (not fresh and _num_crit[i])   # 더해진 숫자에 치명타가 있었으면 금빛 그대로
+	_num_crit[i] = big
 	if to_player:
 		l.modulate = Color(0.78, 0.4, 0.36)
 		_num_scale[i] = 0.8
 	elif auto:
 		l.modulate = Color(0.95, 0.8, 0.52, 0.85)
-		_num_scale[i] = 1.0 if crit else 0.7
-	elif crit:
+		_num_scale[i] = 1.0 if big else 0.7
+	elif big:
 		l.modulate = Color(1.0, 0.76, 0.28)
 		_num_scale[i] = 1.45
 	else:
 		l.modulate = Color(0.94, 0.9, 0.82)
 		_num_scale[i] = 1.0
-	# 화면 왼쪽·오른쪽으로 번갈아(카메라 yaw 45° → 화면 가로 = 월드 (1, 0, -1)/√2), 위로는 조금만
-	_num_side = -_num_side
-	var side := Vector3(0.7071, 0.0, -0.7071) * _num_side
-	l.position = at + side * randf_range(0.45, 0.7) + Vector3(0, randf_range(-0.1, 0.1), 0)
-	l.visible = true
 	_num_t[i] = 0.0
-	_num_v[i] = side * randf_range(0.8, 1.3) + Vector3(0, 1.6, 0)
+	if fresh:
+		_num_at[i] = _num_spot(i, at)
+		l.position = _num_at[i]
+	l.visible = true
 
 
-## 적 공격 예고(네임드·보스): owner = 적 id(맞거나 죽으면 cancel_telegraph), reach·arc = 공격 범위, life = 준비 시간.
-func telegraph(owner: int, at: Vector3, dir: Vector2, reach: float, arc: float, life: float) -> void:
-	var i := _take("tele", POOL_TELE)
-	var mi := _tele[i]
-	mi.mesh = _flat_sector(reach, arc)
-	var m := mi.material_override as ShaderMaterial
-	m.set_shader_parameter(&"reach", reach)
-	m.set_shader_parameter(&"arc_deg", arc)
-	m.set_shader_parameter(&"inner", 0.0)
-	m.set_shader_parameter(&"rect_w", 0.0)
-	m.set_shader_parameter(&"edge_w", 2.2 if Settings.enemy_outline else 1.0)
-	mi.position = at + Vector3(0, 0.04, 0)
-	mi.rotation = Vector3(0, -dir.angle(), 0)
-	mi.visible = true
-	_tele_t[i] = 0.0
-	_tele_life[i] = maxf(life, 0.05)
-	_tele_owner[i] = owner
+## 숫자의 화면 크기(m): 글자 수와 배율로.
+func _num_size(i: int) -> Vector2:
+	var k := 0.0055 * CameraRig.text_k * _num_scale[i]
+	return Vector2(26.0 * _nums[i].text.length() + 14.0, 44.0) * k
 
 
-## 보스·네임드 기술 예고(g1.3.110): 굳힌 공격 모양 그대로 땅에 — 원·고리(안쪽 안전)·부채꼴·돌진 띠. life초에 가득 차면 판정.
+static func _on_screen(p: Vector3) -> Vector2:
+	return Vector2(p.dot(SCREEN_X), p.dot(SCREEN_Y))
+
+
+## 강한 적의 머리 위 이름과 생명 막대(EnemyView가 &"name_plate"에 넣는다)가 화면에서 차지하는 자리.
+func _plates() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for n in get_tree().get_nodes_in_group(&"name_plate"):
+		var l := n as Label3D
+		if not l.is_visible_in_tree():
+			continue
+		var s := l.font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.font_size) * l.pixel_size
+		var r := Rect2(_on_screen(l.global_position) - s * 0.5, s)
+		r.position.y -= PLATE_BAR * CameraRig.text_k   # 이름 밑 막대까지
+		r.size.y += PLATE_BAR * CameraRig.text_k
+		out.append(r.grow(PLATE_ROOM))
+	return out
+
+
+## 다른 숫자나 적의 이름과 겹치지 않는 자리. 바로 옆(왼쪽·오른쪽 번갈아)과 그 아래위 줄부터, 다음 더 바깥. 빈 데가 없으면 가장 덜 겹치는 곳.
+func _num_spot(i: int, at: Vector3) -> Vector3:
+	_num_side = -_num_side
+	var size := _num_size(i)
+	size.x += 26.0 * 0.0055 * CameraRig.text_k * _num_scale[i]   # 이어 맞으면 한 자리가 는다
+	var others: Array[Rect2] = []
+	for j in POOL_NUM:
+		if j == i or _num_t[j] < 0.0:
+			continue
+		var s := _num_size(j)
+		# 새 숫자가 뒤따라 떠오르는 동안 앞 숫자는 상대적으로 지금 자리에서 처음 자리까지 내려온다 → 그 사이를 통째로 비운다
+		others.append(Rect2(_on_screen(_num_at[j]) - s * 0.5, s).merge(Rect2(_on_screen(_nums[j].position) - s * 0.5, s)))
+	var plates := _plates()
+	var best := at
+	var least := INF
+	for cell: Vector2 in NUM_CELLS:
+		for col: float in [cell.x, -cell.x]:
+			var row := cell.y
+			var spot := at + SCREEN_X * col * _num_side * (0.25 + size.x * 0.5) + SCREEN_Y * row * size.y * 1.05
+			var mine := Rect2(_on_screen(spot) - size * 0.5, size)
+			var over := 0.0
+			for o in others:
+				over += mine.intersection(o).get_area()
+			var rising := mine.merge(Rect2(mine.position + Vector2(0, NUM_RISE), size))   # 이름은 서 있고 숫자가 떠오른다
+			for o in plates:
+				over += rising.intersection(o).get_area() * PLATE_WEIGHT
+			if over <= 0.0:
+				return spot
+			if over < least:
+				least = over
+				best = spot
+	return best
+
+
+## 적 공격 예고(보통 공격·자폭): owner = 적 id(맞거나 죽으면 cancel_telegraph), reach·arc = 공격 범위, life = 준비 시간.
+## matter = 재질(TelegraphFx.MATTER) — 비우면 부채꼴은 휘두름, 둘레 원은 터지는 땅.
+func telegraph(owner: int, at: Vector3, dir: Vector2, reach: float, arc: float, life: float, matter := "") -> void:
+	if matter == "":
+		matter = "sweep" if arc < 359.0 else "char"
+	tele.show_area(owner, at, dir, "cone", reach, 0.0, arc, 1.0, life, 0.0, matter)
+
+
+## 보스·네임드 기술 예고(g1.3.110): 굳힌 공격 모양 그대로 땅에 — 원·고리(안쪽 안전)·부채꼴·돌진 띠. life초 뒤 판정.
 func telegraph_order(owner: int, o: Dictionary, life: float) -> void:
-	var i := _take("tele", POOL_TELE)
-	var mi := _tele[i]
-	var c: Vector2 = o["center"]
-	var dir: Vector2 = o["dir"]
-	var m := mi.material_override as ShaderMaterial
-	var shape := str(o["shape"])
-	var inner := 0.0
-	var rect_w := 0.0
-	var reach := float(o.get("r", 2.5))
-	var arc := 360.0
-	match shape:
-		"ring":
-			inner = float(o["r0"])
-			mi.mesh = _sector_mesh(inner, reach, 360.0, 0.0)
-		"cone":
-			reach = float(o["length"])
-			arc = float(o["angle"])
-			mi.mesh = _flat_sector(reach, arc)
-		"line":
-			reach = float(o["length"])
-			rect_w = float(o["width"])
-			mi.mesh = _flat_rect(reach, rect_w)
-		_:
-			mi.mesh = _flat_sector(reach, 360.0)
-	m.set_shader_parameter(&"reach", reach)
-	m.set_shader_parameter(&"arc_deg", arc)
-	m.set_shader_parameter(&"inner", inner)
-	m.set_shader_parameter(&"rect_w", rect_w)
-	mi.position = Vector3(c.x, 0.05, c.y)
-	mi.rotation = Vector3(0, -dir.angle(), 0)
-	mi.visible = true
-	_tele_t[i] = 0.0
-	_tele_life[i] = maxf(life, 0.05)
-	_tele_owner[i] = owner
-
-
-## 땅에 붙은 띠(돌진 예고): 몸 쪽 0 → 끝 1(UV.y), 폭 방향 UV.x. +X가 앞.
-func _flat_rect(length: float, width: float) -> ArrayMesh:
-	var key := "R%.2f|%.2f" % [length, width]
-	if _slash_meshes.has(key):
-		return _slash_meshes[key]
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var segs := 12
-	var hw := width * 0.5
-	for k in segs:
-		var v0 := float(k) / segs
-		var v1 := float(k + 1) / segs
-		var p00 := Vector3(v0 * length, 0, -hw)
-		var p01 := Vector3(v1 * length, 0, -hw)
-		var p10 := Vector3(v0 * length, 0, hw)
-		var p11 := Vector3(v1 * length, 0, hw)
-		for v: Array in [[p00, Vector2(0, v0)], [p01, Vector2(0, v1)], [p11, Vector2(1, v1)],
-				[p00, Vector2(0, v0)], [p11, Vector2(1, v1)], [p10, Vector2(1, v0)]]:
-			st.set_uv(v[1])
-			st.add_vertex(v[0])
-	var mesh := st.commit()
-	_slash_meshes[key] = mesh
-	return mesh
+	tele.order(owner, o, life)
 
 
 func cancel_telegraph(owner: int) -> void:
-	for i in POOL_TELE:
-		if _tele_owner[i] == owner and _tele_t[i] >= 0.0:
-			_tele_t[i] = _tele_life[i]   # 다음 프레임에 사라지기 시작
+	tele.cancel(owner)
 
 
 ## 대시 자국: from → to(땅 위 점) 사이를 잇는 빛 줄.
@@ -447,8 +478,8 @@ func _process(delta: float) -> void:
 		_num_t[i] += delta
 		var t := _num_t[i]
 		var l := _nums[i]
-		l.position += _num_v[i] * delta
-		_num_v[i].y -= 4.5 * delta
+		_num_born[i] += delta
+		l.position = _num_at[i] + SCREEN_Y * NUM_RISE * (1.0 - exp(-5.0 * _num_born[i]))
 		var pop := 1.0 + 0.6 * (1.0 - smoothstep(0.0, 0.12, t))
 		l.scale = Vector3.ONE * _num_scale[i] * pop
 		l.modulate.a = 1.0 - smoothstep(0.55, 0.85, t)
@@ -456,18 +487,6 @@ func _process(delta: float) -> void:
 		if t > 0.85:
 			_num_t[i] = -1.0
 			l.visible = false
-	for i in POOL_TELE:
-		if _tele_t[i] < 0.0:
-			continue
-		_tele_t[i] += delta
-		var life := _tele_life[i]
-		var t := _tele_t[i]
-		_param(_tele[i], &"fill", minf(t / life, 1.0))
-		_param(_tele[i], &"fade", 1.0 - smoothstep(life, life + 0.15, t))
-		if t > life + 0.15:
-			_tele_t[i] = -1.0
-			_tele_owner[i] = -1
-			_tele[i].visible = false
 	for i in POOL_STREAK:
 		if _streak_t[i] < 0.0:
 			continue
@@ -520,16 +539,6 @@ func _sector_mesh(r0: float, r1: float, arc_deg: float, tilt_deg: float) -> Arra
 	return mesh
 
 
-## 땅에 붙은 부채꼴(예고): 몸 쪽 0 → 끝 1(UV.y).
-func _flat_sector(reach: float, arc_deg: float) -> ArrayMesh:
-	var key := "T%.2f|%.0f" % [reach, arc_deg]
-	if _slash_meshes.has(key):
-		return _slash_meshes[key]
-	var mesh := _sector_mesh(0.0001, reach, arc_deg, 0.0)
-	_slash_meshes[key] = mesh
-	return mesh
-
-
 func _particle_material(blend_add: bool, tex: Texture2D) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -544,6 +553,7 @@ func _particle_material(blend_add: bool, tex: Texture2D) -> StandardMaterial3D:
 
 func _make_sparks() -> CPUParticles3D:
 	var p := CPUParticles3D.new()
+	p.layers = CharacterModel.ACTOR_LAYER
 	p.emitting = false
 	p.one_shot = true
 	p.explosiveness = 1.0
@@ -574,6 +584,7 @@ func _make_sparks() -> CPUParticles3D:
 ## 맞은 순간 번쩍(큰 빛 한 장, 0.1초).
 func _make_flare() -> CPUParticles3D:
 	var p := CPUParticles3D.new()
+	p.layers = CharacterModel.ACTOR_LAYER
 	p.emitting = false
 	p.one_shot = true
 	p.explosiveness = 1.0
@@ -602,6 +613,7 @@ func _make_flare() -> CPUParticles3D:
 
 func _make_ash() -> CPUParticles3D:
 	var p := CPUParticles3D.new()
+	p.layers = CharacterModel.ACTOR_LAYER
 	p.emitting = false
 	p.one_shot = true
 	p.explosiveness = 0.55
@@ -622,11 +634,11 @@ func _make_ash() -> CPUParticles3D:
 	p.scale_amount_min = 0.5
 	p.scale_amount_max = 1.4
 	var q := QuadMesh.new()
-	q.size = Vector2(0.12, 0.12)
+	q.size = Vector2(0.075, 0.034)   # 네모 판으로 읽히던 큰 조각을 얇은 재 비늘로
 	q.material = _particle_material(false, _flake_texture())
 	p.mesh = q
 	var g := Gradient.new()
-	g.set_color(0, Color(0.42, 0.4, 0.38, 0.95))
+	g.set_color(0, Color(0.25, 0.22, 0.2, 0.95))
 	g.set_color(1, Color(0.16, 0.15, 0.15, 0.0))
 	p.color_ramp = g
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -636,6 +648,7 @@ func _make_ash() -> CPUParticles3D:
 
 func _make_embers() -> CPUParticles3D:
 	var p := CPUParticles3D.new()
+	p.layers = CharacterModel.ACTOR_LAYER
 	p.emitting = false
 	p.one_shot = true
 	p.explosiveness = 0.4

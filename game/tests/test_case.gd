@@ -46,3 +46,41 @@ func data_with(changes: Dictionary) -> GameData:
 			node = node[keys[i]]
 		node[keys[keys.size() - 1]] = changes[path]
 	return GameData.from_dicts(bal, base.input)
+
+
+## 장면 sid가 메인 퀘스트 cur보다 앞의 이야기인가. 뒤 막의 장면까지 켜면 그때 떠나는 사람이 미리 사라져 시험이 헛돈다.
+func scene_before(w: World, sid: String, cur: String) -> bool:
+	var order: Array = w.quests.cfg["order"]
+	var at := order.find(cur)
+	var of := str((w.quests.cfg["scenes"][sid] as Dictionary).get("quest", ""))
+	if order.has(of):
+		return order.find(of) < at
+	return not _needs_later(w, of, order, at)
+
+
+func _needs_later(w: World, flag: String, order: Array, at: int) -> bool:
+	for f: Dictionary in w.quests.cfg["favors"]:
+		if str(f["flag"]) != flag:
+			continue
+		for part: String in str(f.get("need", "")).split("&"):
+			var k := part.replace("later:", "")
+			if not k.begins_with("flag:"):
+				continue
+			k = k.substr(5)
+			if order.has(k):
+				if order.find(k) >= at:
+					return true
+			elif k.begins_with("m") and k.length() > 3 and order.has("q_" + k.get_slice("_", 0)):
+				if order.find("q_" + k.get_slice("_", 0)) >= at:
+					return true
+			elif k.begins_with("q_") and k != flag and _needs_later(w, k, order, at):
+				return true
+	return false
+
+
+## 이 장면을 이미 들은 것으로 한다(말이 끝나면 켜지는 깃발까지: 사람이 그 깃발로 자리를 옮긴다).
+func told(w: World, sid: String) -> void:
+	w.quests.said[sid] = true
+	var f := str((w.quests.cfg["scenes"][sid] as Dictionary).get("set", ""))
+	if f != "":
+		w.set_flag(f)

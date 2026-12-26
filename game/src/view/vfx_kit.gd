@@ -18,6 +18,7 @@ const N_STAR := 12
 const N_LIGHT := 6
 
 var camera: Camera3D
+var flame: Callable   ## (from, to, 색, 너비, 초) → 대신 그렸으면 true
 var quality := 1   ## 0 = 가벼운 그래픽(불티 절반·빛 없음)
 
 var _rib: Array[MeshInstance3D] = []
@@ -27,6 +28,7 @@ var _rib_c: Array[Color] = []
 var _rib_w: Array[float] = []
 var _rib_life: Array[float] = []
 var _rib_used: Array[bool] = []
+var _rib_beam: Array[bool] = []  ## 한꺼번에 선 빛 줄기(beam)
 var _sparks: Array[CPUParticles3D] = []
 var _star: Array[MeshInstance3D] = []
 var _star_t: Array[float] = []
@@ -45,6 +47,7 @@ func _ready() -> void:
 	rm.set_shader_parameter(&"noise_tex", NOISE)
 	for i in N_RIBBON:
 		var mi := MeshInstance3D.new()
+		mi.layers = CharacterModel.ACTOR_LAYER   # 불·연기 상자에 땅 자국(Decal)이 찍히지 않게
 		mi.mesh = ImmediateMesh.new()
 		mi.material_override = rm
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -57,12 +60,14 @@ func _ready() -> void:
 		_rib_w.append(0.2)
 		_rib_life.append(0.3)
 		_rib_used.append(false)
+		_rib_beam.append(false)
 	var sm := ShaderMaterial.new()
 	sm.shader = STREAK_SHADER
 	var cross := _cross_mesh()
 	cross.surface_set_material(0, sm)
 	for i in N_SPARK:
 		var p := CPUParticles3D.new()
+		p.layers = CharacterModel.ACTOR_LAYER
 		p.emitting = false
 		p.one_shot = true
 		p.explosiveness = 1.0
@@ -78,6 +83,7 @@ func _ready() -> void:
 	q.size = Vector2(1, 1)
 	for i in N_STAR:
 		var mi := MeshInstance3D.new()
+		mi.layers = CharacterModel.ACTOR_LAYER
 		mi.mesh = q
 		var m := ShaderMaterial.new()
 		m.shader = STAR_SHADER
@@ -111,9 +117,9 @@ func _cross_mesh() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for ax: Vector3 in [Vector3.RIGHT, Vector3.BACK]:
-		var w := ax * 0.03
-		var quad := [[-w + Vector3(0, -0.5, 0), Vector2(0, 0)], [w + Vector3(0, -0.5, 0), Vector2(1, 0)],
-			[w + Vector3(0, 0.5, 0), Vector2(1, 1)], [-w + Vector3(0, 0.5, 0), Vector2(0, 1)]]
+		var w := ax * 0.062   # 머리카락 같은 흰 줄로 보이지 않게 짧고 도톰한 쇳불 조각
+		var quad := [[-w + Vector3(0, -0.27, 0), Vector2(0, 0)], [w + Vector3(0, -0.27, 0), Vector2(1, 0)],
+			[w + Vector3(0, 0.27, 0), Vector2(1, 1)], [-w + Vector3(0, 0.27, 0), Vector2(0, 1)]]
 		for k: int in [0, 1, 2, 0, 2, 3]:
 			st.set_uv(quad[k][1])
 			st.add_vertex(quad[k][0])
@@ -141,6 +147,7 @@ func ribbon_begin(color: Color, width: float, life: float) -> int:
 	_next["rib"] = (best + 1) % N_RIBBON
 	_rib_used[best] = true
 	_rib_live[best] = true
+	_rib_beam[best] = false
 	_rib_pts[best] = []
 	_rib_c[best] = color
 	_rib_w[best] = width
@@ -182,8 +189,14 @@ func _draw_ribbon(i: int) -> void:
 	var cam_pos := camera.global_position if camera != null else Vector3(0, 30, 20)
 	var c := _rib_c[i]
 	var w := _rib_w[i]
+	if not _rib_live[i] and life >= 0.3 and _rib_beam[i]:   # 오래 서 있는 빛 기둥은 0.08초에 걸쳐 굵어진다(한 프레임에 불쑥 X)
+		w *= smoothstep(-0.02, 0.08, _now - float(pts[0][1]))
 	im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 	var n := pts.size()
+	var whole := 0.0
+	for k in range(1, n):
+		whole += (pts[k][0] as Vector3).distance_to(pts[k - 1][0])
+	var run := 0.0
 	for k in range(n - 1, -1, -1):   # 머리(마지막 점)부터
 		var p: Vector3 = pts[k][0]
 		var age := clampf((_now - float(pts[k][1])) / life, 0.0, 1.0)
@@ -191,10 +204,15 @@ func _draw_ribbon(i: int) -> void:
 		if tan.length_squared() < 1e-8:
 			tan = Vector3.RIGHT
 		var side := tan.cross(cam_pos - p).normalized() * w * 0.5
+		if k < n - 1:
+			run += p.distance_to(pts[k + 1][0])
+		var u2 := Vector2(run, run / maxf(whole, 0.01))
 		im.surface_set_color(c)
+		im.surface_set_uv2(u2)
 		im.surface_set_uv(Vector2(age, 0.0))
 		im.surface_add_vertex(p - side)
 		im.surface_set_color(c)
+		im.surface_set_uv2(u2)
 		im.surface_set_uv(Vector2(age, 1.0))
 		im.surface_add_vertex(p + side)
 	im.surface_end()
@@ -214,7 +232,7 @@ func sparks(at: Vector3, dir: Vector3, color: Color, n: int, speed: float, sprea
 	p.initial_velocity_min = speed * 0.45
 	p.initial_velocity_max = speed
 	p.gravity = Vector3(0, -gravity, 0)
-	p.scale_amount_min = length * 0.5
+	p.scale_amount_min = length * 0.35
 	p.scale_amount_max = length
 	var g := Gradient.new()
 	g.set_color(0, Color(color.r * 1.6, color.g * 1.6, color.b * 1.6, 1.0))
@@ -261,12 +279,16 @@ func light(at: Vector3, color: Color, energy: float, rng: float, life: float) ->
 
 ## 빛 줄기 하나(from → to, 한꺼번에 나타나 life초에 사라짐): 하늘에서 내리꽂는 빛·솟는 기둥·관통선.
 ## color.a = 세기(2~3이면 심이 하얗게 탄다). 띠 하나를 쓰고 곧 닫는다.
+## 땅에서 곧게 선 더운 빛 줄기는 그린 막대로 보인다 → flame이 있으면 속이 찬 불길로 바꿔 그린다(RuneFx._blaze_beam).
 func beam(from: Vector3, to: Vector3, color: Color, width: float, life: float) -> void:
+	if flame.is_valid() and bool(flame.call(from, to, color, width, life)):
+		return
 	var id := ribbon_begin(color, width, life)
 	var n := maxi(2, int(from.distance_to(to) / 0.8))
 	for k in n + 1:
 		ribbon_add(id, from.lerp(to, float(k) / float(n)))
 	ribbon_end(id)
+	_rib_beam[id] = true
 
 
 ## 들린 호 하나(from → to, 가운데가 lift m 솟음): 불길이 댕겨 건너가는 줄·튀는 사슬.
@@ -286,8 +308,13 @@ func ring_burst(at: Vector3, color: Color, n: int, speed: float) -> void:
 
 ## 타격 한 번(모든 직업 공통 묶음): 번쩍 + 불티 줄 + 빛. big = 치명타·마지막 타·큰 기술.
 func impact(at: Vector3, dir: Vector3, color: Color, big := false) -> void:
-	star(at, color, 1.9 if big else 1.15, 0.14 if big else 0.1, 5.0 if big else 3.6)
-	sparks(at, dir + Vector3(0, 0.35, 0), color, 22 if big else 12, 11.0 if big else 8.0, 60.0, 0.6 if big else 0.42, 0.3)
+	var busy := false   # 여러 번 치는 기술(화살비·장판): 같은 몸에 번쩍임을 겹치면 하얀 별이 붙어 있는 것처럼 보인다
+	for i in N_STAR:
+		if _star_t[i] >= 0.0 and _star[i].position.distance_squared_to(at) < 0.6:
+			busy = true
+	if not busy:
+		star(at, color, 1.5 if big else 1.0, 0.11 if big else 0.09, 3.6 if big else 3.0)
+	sparks(at, dir + Vector3(0, 0.35, 0), color, (22 if big else 12) if not busy else 6, 11.0 if big else 8.0, 60.0, 0.6 if big else 0.42, 0.3)
 	light(at + Vector3(0, 0.3, 0), color, 3.2 if big else 1.8, 5.0 if big else 3.5, 0.16 if big else 0.1)
 
 
@@ -332,4 +359,4 @@ func _process(delta: float) -> void:
 			_light_t[i] = -1.0
 			_lights[i].visible = false
 			continue
-		_lights[i].light_energy = _light_e[i] * pow(1.0 - f, 2.0)
+		_lights[i].light_energy = _light_e[i] * pow(1.0 - f, 2.0) * (smoothstep(-0.02, 0.06, _light_t[i]) if _light_life[i] >= 0.3 else 1.0)
