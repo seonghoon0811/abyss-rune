@@ -97,6 +97,8 @@ static func _puff_mesh() -> QuadMesh:
 		_puff = ShaderMaterial.new()
 		_puff.shader = SMOKE
 		_puff.set_shader_parameter(&"atlas", PUFF)
+		_puff.set_shader_parameter(&"wisp_tex", RelicLook.NOISE)
+		_puff.set_shader_parameter(&"local", 0.35)
 		_puff.set_shader_parameter(&"lit_col", Color(0.70, 0.76, 0.82))
 		_puff.set_shader_parameter(&"shade_col", Color(0.24, 0.27, 0.31))
 	var quad := QuadMesh.new()

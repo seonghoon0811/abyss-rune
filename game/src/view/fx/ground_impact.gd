@@ -147,6 +147,7 @@ func _ready() -> void:
 	var smat := ShaderMaterial.new()
 	smat.shader = SMOKE_SHADER
 	smat.set_shader_parameter(&"atlas", SMOKE)
+	smat.set_shader_parameter(&"wisp_tex", RelicLook.NOISE)
 	_sm_mi = MultiMeshInstance3D.new()
 	_sm_mi.layers = CharacterModel.ACTOR_LAYER   # 불·연기 상자에 땅 자국(Decal)이 찍히지 않게
 	_sm_mi.multimesh = _sm
