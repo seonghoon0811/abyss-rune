@@ -520,6 +520,8 @@ func _tune_creature_mats() -> void:
 				mi.set_surface_override_material(i, core_mat())
 			elif nm == "rift_sac" or (nm == "beast_chitin" and str(mi.name).begins_with("Mother_")):
 				mi.set_surface_override_material(i, hide_mat("rift_sac"))
+			elif nm == "beast_tuft" and str(mi.name).begins_with("Salt_"):   # 소금 짐승의 등: 털 재질을 쓰던 소금 덩이가 구겨진 종이 상자로 보였다
+				mi.set_surface_override_material(i, hide_mat("beast_salt"))
 			elif nm in ["eater_hide", "eater_fin", "beast_hide", "beast_tuft", "beast_chitin", "boss_skin"]:
 				mi.set_surface_override_material(i, hide_mat(nm))
 			elif nm in ["boss_cloth", "boss_iron", "boss_stone", "boss_marble", "boss_tablet"]:
@@ -549,6 +551,7 @@ const HIDE_LOOKS := {
 	"eater_fin": {"tone": 1.05, "nor": "hide", "depth": 0.25, "rough": 0.36, "spec": 0.5, "rim": 0.30, "keep": 0.92, "stain": 0.10},
 	"beast_tuft": {"tone": 0.8, "nor": "", "rough": 0.95, "spec": 0.15, "rim": 0.08, "keep": 0.7, "stain": 0.4, "mangy": 0.55, "rag": 2.3},
 	"beast_bone": {"tone": 1.0, "nor": "hide", "depth": 0.5, "rough": 0.62, "spec": 0.4, "rim": 0.05, "keep": 1.0, "stain": 0.30, "horn": 1.0, "uv": 1.6},
+	"beast_salt": {"tone": 0.60, "nor": "rock", "depth": 1.3, "rough": 0.42, "spec": 0.55, "rim": 0.12, "keep": 0.6, "stain": 0.70, "cracks": 0.85, "horn": 0.8, "uv": 1.4},
 	"beast_iron": {"tone": 1.0, "nor": "iron", "depth": 0.8, "rough": 0.50, "spec": 0.5, "rim": 0.0, "metal": 0.7, "keep": 0.8, "stain": 0.60, "rust": true, "uv": 1.6},
 	"beast_leather": {"tone": 1.0, "nor": "coat", "depth": 0.8, "rough": 0.84, "spec": 0.2, "rim": 0.05, "keep": 0.85, "stain": 0.50, "uv": 1.6},
 	"boss_skin": {"tone": 0.82, "nor": "hide", "depth": 0.3, "rough": 0.62, "spec": 0.15, "rim": 0.12, "keep": 0.70, "stain": 0.40},
