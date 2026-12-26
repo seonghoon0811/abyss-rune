@@ -84,6 +84,37 @@ vec4 track(vec2 at, float wide, float go) {
 	return vec4(band * (1.0 - 0.6 * strand), y * 5.0 * band + (tw - 0.5) * band * 0.8, smoothstep(0.24, 0.13, abs(y)) * (1.0 - band), band * (1.0 - strand) * head);
 }
 
+// 돌려친 사슬·밧줄(g1.3.985): 고리 모양으로 끝까지 이으면 사슬로 두른 과녁이었다 → 땅에 닿은 토막들이 저마다 다른 자리와 각으로 누워 스친다.
+vec4 dragged(vec2 p, float reach_m, float own, float go) {
+	vec4 best = vec4(0.0);
+	for (int i = 0; i < 9; i++) {
+		float k = float(i);
+		float h1 = fract(sin(k * 12.99 + own * 7.7) * 437.5);
+		float h2 = fract(h1 * 57.31 + k * 0.37);
+		float h3 = fract(h2 * 91.17 + k * 0.61);
+		float a = (k + 0.8 * h1) * 6.2831853 / 9.0;
+		vec2 out_k = vec2(cos(a), sin(a));
+		float t = a + 1.5707963 + (h1 - 0.35) * 1.3;                       // 휘두른 쪽을 따라가되 안팎으로 비낀다
+		vec2 d = p - out_k * reach_m * mix(0.16, 0.92, sqrt(h2));
+		vec2 q = vec2(d.x * cos(t) + d.y * sin(t), -d.x * sin(t) + d.y * cos(t));
+		float half_l = reach_m * mix(0.22, 0.52, h3);
+		float end = half_l - abs(q.x);
+		if (end < 0.0) {
+			continue;
+		}
+		q.y -= (q.x * q.x) * mix(0.10, 0.34, h1) / max(reach_m * 0.35, 0.8) + 0.10 * sin(q.x * 2.3 + h1 * 9.0) * h2;   // 저마다 다르게 휜다
+		if (abs(q.y) > 0.40) {
+			continue;
+		}
+		vec4 one = track(vec2(q.x + k * 1.7, q.y + 0.475), 0.95, go);      // 줄 하나 너비로 불러 한가운데 놓는다
+		one *= smoothstep(0.0, 0.35, end) * mix(0.55, 1.0, h2) * smoothstep(0.40, 0.30, abs(q.y));
+		if (one.x + one.z > best.x + best.z) {
+			best = one;
+		}
+	}
+	return best;
+}
+
 #include "res://src/view/shaders/telegraph_top.gdshaderinc"
 
 	if (mode == 0) {
@@ -107,7 +138,7 @@ vec4 track(vec2 at, float wide, float go) {
 		vec2 hub = vec2(-0.12, seed - floor(seed) > 0.5 ? 0.34 : -0.34) * reach;
 		vec2 arm = lp - hub + vec2(sin(lp.y * 0.9 + seed * 6.3), sin(lp.x * 0.75 + seed * 4.1)) * reach * 0.07;
 		float r = length(arm);
-		vec4 tr = track(vec2(atan(arm.y, arm.x) * r, r), reach, TIME * 0.9 + full);
+		vec4 tr = mark == 4 || mark == 5 ? dragged(lp, reach, floor(seed * 13.0), TIME * 0.9 + full) : track(vec2(atan(arm.y, arm.x) * r, r), reach, TIME * 0.9 + full);
 		vec2 out_d = arm / max(r, 0.01);
 		slope = out_d * tr.y * grown + (fl.gb - 0.5) * 0.5;
 		dark = 0.42 + 0.46 * tr.x + 0.16 * tr.z + 0.10 * fl.b;
