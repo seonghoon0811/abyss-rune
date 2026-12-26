@@ -2221,8 +2221,8 @@ func _surround_goal(w: World, pl: Player, dist: float, look: bool = true) -> Vec
 func _fan_goal(w: World, pl: Player, dist: float) -> Vector2:
 	var lane := fposmod(float(id) * 0.618034, 1.0) * 2.0 - 1.0
 	var wide := fan * lane
-	var slot := pl.pos + (pos - pl.pos) / dist * 4.2
-	slot = pl.pos + (slot - pl.pos).rotated(wide)
+	var ahead := pl.vel * minf(dist / maxf(run_speed, 1.0), 1.2) * absf(lane) if fan > 1.5 else Vector2.ZERO   # 바깥을 도는 짐승은 뛰는 앞을 가로막는다
+	var slot := pl.pos + ahead + ((pos - pl.pos) / dist * 4.2).rotated(wide)
 	return slot if w.nav.walkable(slot) and w.nav.line_clear(pos, slot) else pl.pos
 
 
