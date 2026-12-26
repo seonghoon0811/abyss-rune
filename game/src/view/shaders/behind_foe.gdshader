@@ -8,7 +8,10 @@ stencil_mode read, write, compare_greater, 1;
 uniform vec4 tone : source_color = vec4(0.80, 0.77, 0.69, 1.0);
 uniform float width = 1.7;   // 테 굵기(1080p 화소)
 
+varying float wy;
+
 void vertex() {
+	wy = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
 	vec4 clip = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
 	vec2 n = (PROJECTION_MATRIX * vec4(MODELVIEW_NORMAL_MATRIX * NORMAL, 0.0)).xy;
 	n = length(n) > 0.0001 ? normalize(n) : vec2(0.0);
@@ -20,6 +23,9 @@ void vertex() {
 }
 
 void fragment() {
+	if (wy < 0.08) {   // 땅에 찔러 넣은 갈고리와 땅속으로 든 몸은 가린 것이 아니다: 흰 점선 낙서로 떴다(g1.3.945)
+		discard;
+	}
 	ALBEDO = tone.rgb;
 	ALPHA = 0.62;
 }

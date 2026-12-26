@@ -42,6 +42,11 @@ func _run() -> void:
 	w.player.iframe_t = 1e9
 	w.player.place(mid)
 	var nd := w.data.section("named")
+	if _a.has("measure"):   # 지금 얹힌 밝힘(lift_out)을 떼고 맨몸을 잰다
+		for box: Dictionary in [nd["foes"], w.data.section("enemies")]:
+			for id: String in box:
+				if box[id] is Dictionary:
+					(box[id] as Dictionary).erase("lift_out")
 	for i in 10:
 		await process_frame
 	var cam := (m.get("view") as WorldView).camera.global_basis

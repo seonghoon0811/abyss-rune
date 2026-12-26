@@ -61,7 +61,7 @@ void fragment() {
 		discard;
 	}
 	ALBEDO = mix(tint.rgb * 0.38, tint.rgb * 2.2 + 0.14, foam);
-	EMISSION = tint.rgb * (0.03 + 0.32 * foam);          // 어두운 들판에서도 하늘빛이 어린다
+	EMISSION = tint.rgb * (0.22 + 1.45 * foam);          // 어두운 들판에서도 하늘빛이 어린다
 	ROUGHNESS = 0.25;
 	SPECULAR = 0.6;
 	ALPHA = a;
