@@ -567,7 +567,7 @@ func on_events(list: Array[Dictionary]) -> void:
 					str(e["gloss"]), (" — 이 손으로 쓰면 「%s」" % form) if form != "" else ""])
 			&"zone_entered":
 				if _about_t < 2.0:
-					_about_t = 0.0   # 지도 들어갈 때의 깊이·레벨 줄이 나중 다른 구역 이름 밑에 남지 않게(들어간 바로 그 순간의 첫 구역은 그대로)
+					_drop_about()   # 지도 들어갈 때의 깊이·레벨 줄이 나중 다른 구역 이름 밑에 남지 않게(들어간 바로 그 순간의 첫 구역은 그대로)
 				# 싸우는 중이면 가운데 띠는 띄우지 않는다(화면 위쪽 적 이름·피해 숫자와 겹침) — 지도 아래 이름만 바뀜.
 				# g1.3.26: 이름표가 뜨는 적(정예·네임드·보스)이 화면 안에 있어도 생략(머리 위 이름과 겹침)
 				if not target.engaged() and not _named_on_screen():
@@ -971,6 +971,12 @@ func _set_zone(text: String) -> void:
 ## 알림 띠. 우선순위가 높은 띠(등불 켜짐 = 1)가 떠 있는 동안 낮은 띠(구역 이름 = 0)는 덮어쓰지 않는다.
 ## g1.3.31: 새 구역 띠를 생략할 때 지난 구역 이름이 아직 떠 있으면 지금 밝기에서 바로 사라지게
 ## (쉼터 이름이 보스방 안에서 남아 틀린 곳을 가리키지 않게). 등불 소식 같은 높은 순위 띠는 그대로.
+## 이름 밑의 줄을 바로 거둔다. 시간만 0으로 두면 켜진 채 끝까지 남아 적의 이름을 덮었다(g1.3.960).
+func _drop_about() -> void:
+	_about_t = 0.0
+	_about.modulate.a = 0.0
+
+
 func _fade_zone_banner() -> void:
 	if _banner_t > 0.0 and _banner_pri == 0:
 		_banner_t = minf(_banner_t, _banner.modulate.a / 2.5)

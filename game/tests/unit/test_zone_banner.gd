@@ -27,3 +27,13 @@ func test_speech_keeps_off_target_bar() -> void:
 	check(Speech.below(Rect2(480, 18, 300, 90), bar) >= bar.end.y, "띠에 걸린 풍선은 띠 아래로")
 	eq(Speech.below(Rect2(480, 300, 300, 90), bar), 300.0, "걸리지 않으면 제자리")
 	eq(Speech.below(Rect2(20, 18, 300, 90), bar), 18.0, "띠 옆이면 제자리")
+
+
+## 지도에 들어서자마자 다음 구역을 밟아도 「지상 · Lv」 줄이 화면에 남지 않는다(g1.3.960).
+func test_dropped_line_goes_dark() -> void:
+	var h := Hud.new()
+	h._about_t = 1.4
+	h._about.modulate.a = 1.0
+	h._drop_about()
+	eq(h._about.modulate.a, 0.0, "거둔 줄이 켜진 채 남는다")
+	h.free()
