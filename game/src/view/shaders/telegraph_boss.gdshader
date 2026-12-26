@@ -5,24 +5,29 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_di
 #include "res://src/view/shaders/telegraph_top.gdshaderinc"
 
 	if (mode == 24) {
-		// 돌문: 무덤 문짝이 땅에 새겨진다. 네모 테가 겹겹이 들어가고 가운데 틈이 때리는 순간에 맞춰 벌어진다
-		vec2 q = lp / max(reach, 0.5);
+		// 돌문: 쓰러져 깨진 무덤 문짝. 조각마다 비켜 앉아 네모 테가 어긋나고, 새김은 군데군데 닳아 없어졌다. 가운데 틈이 때리는 순간에 맞춰 벌어진다
+		// 성한 네모 테가 겹겹이 고르던 때는 찍어 놓은 도안이었다(g1.3.969)
+		vec4 a = texture(crystal_tex, uv * 0.24 + seed * 0.11);
+		float crack = smoothstep(0.050 + 0.04 * full, 0.010, a.r * 0.34);
+		float yaw = 0.30 * sin(seed * 5.0) + (a.a - 0.5) * 0.30;
+		vec2 q = (mat2(vec2(cos(yaw), sin(yaw)), vec2(-sin(yaw), cos(yaw))) * lp + (a.gb - 0.5) * 0.55) / max(reach, 0.5);
 		if (shape == 3) {
-			q = vec2(lp.x / reach * 2.0 - 1.0, lp.y / half_w) * vec2(1.0, 0.8);
+			q = (vec2(lp.x / reach * 2.0 - 1.0, lp.y / half_w) + (a.gb - 0.5) * 0.22) * vec2(1.0, 0.8);
 		}
 		vec2 leaf = vec2(q.x, abs(q.y) - 0.42);
 		float box = max(abs(leaf.x) * 0.62, abs(leaf.y) * 1.25);
-		float st = box * 9.0;
-		float groove = smoothstep(0.16, 0.06, abs(fract(st) - 0.5)) * step(0.6, st) * step(st, 5.2);
-		float mouth = smoothstep(0.012 + 0.055 * full, 0.0, abs(q.y) - 0.004) ;
-		float stud = smoothstep(0.050, 0.038, length(vec2(abs(q.x) - 0.52, abs(q.y) - 0.76)));
-		slope = vec2(sign(leaf.x), sign(q.y)) * groove * 0.7 + (fl.gb - 0.5) * 0.7;
+		float st = box * 7.0 + (fl.g - 0.5) * 0.35;
+		float worn = smoothstep(0.62, 0.44, textureLod(flow_tex, uv * 0.35 + seed, 1.0).g);
+		float groove = smoothstep(0.17, 0.05, abs(fract(st) - 0.5)) * step(0.6, st) * step(st, 4.2) * worn;
+		float mouth = smoothstep(0.012 + 0.055 * full, 0.0, abs(q.y) - 0.004 - 0.03 * (fl.b - 0.5));
+		float pit = smoothstep(0.62, 0.78, textureLod(flow_tex, uv * 2.3, 0.0).b);
+		slope = vec2(sign(leaf.x), sign(q.y)) * groove * 0.7 + (a.gb - 0.5) * 1.5 * grown + (fl.gb - 0.5) * 0.9;
 		dark = 0.90;
-		base = vec3(0.165, 0.158, 0.146) * (0.55 + 0.6 * fl.g + 0.3 * fract(st * 0.5)) * (1.0 - 0.75 * groove) + vec3(0.09) * stud;
-		base = mix(base, vec3(0.004), mouth);
-		rough = 0.85;
-		glow = groove * (0.10 + 0.16 * surge) * (0.4 + 0.9 * fl.g) + mouth * (0.62 + 0.45 * surge);
-		heart = mouth * (0.08 + 0.30 * surge);
+		base = vec3(0.112, 0.106, 0.096) * (0.45 + 0.7 * fl.g + 0.45 * a.a) * (1.0 - 0.72 * groove) * (1.0 - 0.5 * pit);
+		base = mix(base, vec3(0.004), max(mouth, crack));
+		rough = 0.9;
+		glow = groove * (0.04 + 0.10 * surge) * (0.4 + 0.9 * fl.g) + mouth * (0.50 + 0.45 * surge) + crack * (0.16 + 0.45 * surge);
+		heart = mouth * (0.08 + 0.30 * surge) + crack * surge * 0.2;
 	} else if (mode == 25) {
 		// 성문: 두꺼운 널을 쇠띠로 묶은 문짝. 쇠띠의 못이 줄지어 박히고 널 사이가 벌어진다
 		vec2 q = lp + vec2(0.0, seed * 0.03);
@@ -239,39 +244,29 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_di
 		heart = pit * surge * 0.16;
 	} else if (mode == 31) {
 		// 뿌리: 굵은 뿌리가 흙을 들추며 갈라져 뻗는다. 껍질에 이끼가 끼었고 들린 흙 밑이 비친다
-		// 한가운데에서 고르게 뻗던 때는 해 그림이었다(g1.3.937) → 가운데를 비켜난 밑동에서, 뿌리마다 굵기와 길이가 다르고 몇은 없다
-		vec2 stem = shape == 3 ? vec2(0.0) : vec2(cos(seed * 2.3), sin(seed * 2.3)) * reach * 0.30;
-		vec2 rp = lp - stem;
-		float ra = atan(rp.y, rp.x);
-		float r = shape == 3 ? lp.x : length(rp);
-		float w1 = (textureLod(flow_tex, uv * 0.30, 4.0).g - 0.5);
-		float w2 = (textureLod(flow_tex, uv * 0.75 + 0.3, 3.5).b - 0.5);
+		// 한 밑동에서 사방으로 뻗던 때는 해 그림이거나 문어였다(g1.3.937·969) → 땅 밑을 지나던 뿌리들이 여러 쪽에서 가로지르며 들린다
 		float best = 99.0;
 		float side_s = 0.0;
-		for (int i = 0; i < 2; i++) {
-			float n = i == 0 ? 6.0 : 13.0;
-			float a = shape == 3 ? lp.y / (i == 0 ? 0.95 : 0.50) + w1 * 1.6 + w2 * 0.5 : ra / 6.2831853 * n + w1 * (1.6 + r * 0.9) + w2 * 0.8 + seed * float(i + 1);
-			float rid = shape == 3 ? floor(a) : mod(floor(a), n);
-			float rh = fract(sin((rid + float(i) * 23.0) * 91.7 + seed) * 43.7);
-			float seg = shape == 3 ? (i == 0 ? 0.95 : 0.50) : 6.2831853 * max(r, 0.15) / n;
-			float s = (fract(a) - 0.5 + (rh - 0.5) * 0.35) * seg;
-			float thick = (i == 0 ? 0.17 : 0.085) * mix(1.15, 0.35, clamp(along(lp), 0.0, 1.0)) * (1.0 + 0.5 * w2) * mix(0.45, 1.45, rh) * smoothstep(0.0, 0.25, mix(0.45, 1.5, fract(rh * 7.3)) - along(lp));
-			float k = abs(s) / max(thick, 0.01);
-			k += float(i) * 0.12;                                 // 가는 뿌리는 굵은 뿌리 밑으로
+		vec2 across = vec2(0.0, 1.0);
+		for (int i = 0; i < 5; i++) {
+			float yaw = seed * 1.7 + float(i) * 1.27;
+			vec2 ax = vec2(cos(yaw), sin(yaw));
+			vec2 q = vec2(dot(lp, ax), dot(lp, vec2(-ax.y, ax.x)));
+			float pitch = 1.15 + 0.35 * float(i % 3);
+			float bend = 0.34 * sin(q.x * 0.9 + seed + float(i) * 2.1) + 0.13 * sin(q.x * 2.7 + float(i) * 4.3) + (textureLod(flow_tex, q * 0.11 + float(i) * 0.3, 2.0).g - 0.5) * 0.7;
+			float a = (q.y + bend) / pitch;
+			float rh = fract(sin((floor(a) + float(i) * 23.0) * 91.7 + seed) * 43.7);
+			float s = (fract(a) - 0.5 + (rh - 0.5) * 0.35) * pitch;
+			float thick = mix(0.045, 0.19, rh * rh) * (0.55 + 0.9 * textureLod(flow_tex, vec2(q.x * 0.16 + rh, rh), 1.0).b);
+			thick *= smoothstep(0.34, 0.50, textureLod(flow_tex, vec2(q.x * 0.06 + rh * 3.0, rh * 0.7), 1.0).g + 0.12 * grown);   // 땅속으로 들어갔다 나온다
+			float k = abs(s) / max(thick, 0.004) + (1.0 - rh) * 0.25;
 			if (k < best) {
 				best = k;
 				side_s = s / max(thick, 0.01);
-			}
-		}
-		if (shape != 3) {   // 밑동: 가닥들이 한 점에 바늘처럼 모이지 않게 옹이로 덮는다
-			float knot = r / (0.20 + 0.05 * reach + 0.5 * w2);
-			if (knot < best) {
-				best = knot;
-				side_s = (fl.g - 0.5) * 1.6;
+				across = vec2(-ax.y, ax.x);
 			}
 		}
 		float root = smoothstep(1.0, 0.86, best) * smoothstep(0.0, 0.10, front);
-		vec2 across = shape == 3 ? vec2(0.0, 1.0) : vec2(-lp.y, lp.x) / max(length(lp), 0.05);
 		float bark = textureLod(flow_tex, uv * 3.0, 0.0).g;
 		slope = across * side_s * root * 1.7 + (vec2(bark, fl.b) - 0.5) * 0.9;
 		dark = 0.66 + 0.30 * root;
@@ -336,25 +331,43 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_di
 		glow = leak * (0.14 + 0.52 * surge);
 		heart = leak * surge * 0.14;
 	} else if (mode == 34) {
-		// 감긴 밧줄: 팔뚝 굵기 밧줄이 똬리를 틀며 땅을 죄어 들어온다
-		float r = shape == 3 ? 0.0 : length(lp);
-		float pitch = 0.36;
-		float s = shape == 3 ? lp.y / pitch : r / pitch - ang / 6.2831853 + full * 1.6;
-		s += (fl.g - 0.5) * 0.18;
-		float f = fract(s) - 0.5;
-		float len = shape == 3 ? lp.x : ang * r;
-		float round_k = sqrt(max(1.0 - f * f * 4.6, 0.0));
-		float rope = smoothstep(0.468, 0.43, abs(f));
-		float twist = fract((len + f * pitch * 1.6) / 0.17 + (shape == 3 ? floor(s) * 0.37 : 0.0));
+		// 부려 놓은 밧줄: 팔뚝 굵기 밧줄이 고리 고리 포개져 땅에 흩어졌다가 죄어 든다
+		// 한가운데를 도는 고른 똬리이던 때는 둥근 깔개였다(g1.3.969)
+		vec2 id0 = floor(lp / 1.05 + seed);
+		float rope = 0.0;
+		float top = -1.0;
+		float f = 0.0;
+		float along = 0.0;
+		vec2 out_d = vec2(1.0, 0.0);
+		for (int k = 0; k < 9; k++) {
+			vec2 id = id0 + vec2(float(k % 3) - 1.0, float(k / 3) - 1.0);
+			float h1 = fract(sin(dot(id, vec2(127.1, 311.7)) + seed) * 437.5);
+			float h2 = fract(h1 * 57.31);
+			float h3 = fract(h1 * 231.7);
+			vec2 c = lp - (id + 0.5 - seed + (vec2(h2, h3) - 0.5) * 0.7) * 1.05;
+			c = vec2(c.x, c.y * mix(1.0, 1.35, h3));                                          // 찌그러진 고리
+			float d = length(c);
+			float loop_r = (0.46 + 0.52 * h2) * (1.0 - 0.14 * full) + 0.05 * sin(atan(c.y, c.x) * 3.0 + h1 * 6.28);
+			float g = (d - loop_r) / 0.155;
+			if (abs(g) < 0.5 && h1 > top) {
+				top = h1;
+				f = g;
+				along = atan(c.y, c.x) * loop_r + h1 * 3.0;
+				out_d = c / max(d, 0.05);
+				rope = 1.0;
+			}
+		}
+		float edge_d = 1.0 - smoothstep(0.36, 0.5, abs(f));
+		float round_k = sqrt(max(1.0 - f * f * 3.9, 0.0));
+		float twist = fract((along + f * 0.16) / 0.13);
 		float strand = smoothstep(0.0, 0.22, twist) * smoothstep(1.0, 0.78, twist);
-		float fibre = textureLod(flow_tex, vec2(len * 0.6 + f, s * 2.0), 0.0).b;
-		vec2 out_d = shape == 3 ? vec2(0.0, 1.0) : lp / max(r, 0.05);
-		slope = out_d * f * 3.0 * rope + (shape == 3 ? vec2(1.0, 0.0) : vec2(-out_d.y, out_d.x)) * (twist - 0.5) * 0.8 * rope;
-		dark = 0.92;
-		base = mix(vec3(0.006, 0.005, 0.004), mix(vec3(0.115, 0.082, 0.048), vec3(0.330, 0.255, 0.155), fibre) * (0.35 + 0.65 * strand) * (0.45 + 0.55 * round_k), rope);
+		float fibre = textureLod(flow_tex, vec2(along * 0.6 + f, f * 0.6 + top * 5.0), 0.0).b;
+		slope = (out_d * f * 3.0 + vec2(-out_d.y, out_d.x) * (twist - 0.5) * 0.8) * rope;
+		dark = 0.90;
+		base = mix(soil * 0.22, mix(vec3(0.095, 0.070, 0.044), vec3(0.270, 0.210, 0.132), fibre) * (0.35 + 0.65 * strand) * (0.35 + 0.65 * round_k) * (0.55 + 0.45 * edge_d) * (0.6 + 0.6 * top), rope);
 		rough = 0.88;
-		glow = (1.0 - rope) * (0.40 + 0.55 * surge);
-		heart = (1.0 - rope) * surge * 0.30;
+		glow = (1.0 - rope) * (0.14 + 0.40 * surge) * (0.4 + 0.9 * fl.g);
+		heart = (1.0 - rope) * surge * 0.20;
 	} else if (mode == 35) {
 		// 광맥: 갱 바닥의 모난 바위가 뜯겨 들리고, 갈라진 면에 광석 줄이 번득인다
 		vec4 a = texture(crystal_tex, uv * 0.62);

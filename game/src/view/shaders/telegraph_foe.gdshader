@@ -156,14 +156,14 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_di
 		float link = 0.0;
 		float bed = 0.0;
 		vec2 tilt = vec2(0.0);
-		for (int i = 0; i < 2; i++) {
-			float t = seed * 1.7 + (i == 0 ? 0.35 : 1.75);
+		for (int i = 0; i < 3; i++) {
+			float t = seed * 1.7 + 0.35 + 0.92 * float(i);
 			vec2 ax = vec2(cos(t), sin(t));
 			vec2 up = vec2(-ax.y, ax.x);
 			vec2 q = vec2(dot(lp, ax), dot(lp, up));
-			float step_m = i == 0 ? 1.25 : 1.9;
+			float step_m = 1.05 + 0.40 * float(i);
 			// 늘어진 정도: 줄마다 다르게 굽는다. 고리 길이가 기울기에 따라 늘어나지 않을 만큼만
-			float lean = 0.26 * sin(q.x * 0.95 + seed) + 0.12 * sin(q.x * 2.1 + seed * 2.3);
+			float lean = 0.42 * sin(q.x * 0.80 + seed + float(i) * 2.0) + 0.14 * sin(q.x * 1.9 + seed * 2.3 + float(i));
 			float row = floor((q.y + lean) / step_m);
 			float hs = fract(sin((row + float(i) * 17.0) * 41.3 + seed) * 43.7);
 			float b = q.y + lean - (row + 0.32 + 0.36 * hs) * step_m;
@@ -171,7 +171,7 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_di
 			float odd = step(1.0, mod(floor(s), 2.0));
 			float x = (fract(s) - 0.5) * 0.42;
 			float ring = abs(length(vec2(x / 0.195, b / 0.155)) - 0.80) * 0.155;
-			float one = mix(smoothstep(0.044, 0.030, ring), smoothstep(0.042, 0.030, abs(b)) * smoothstep(0.215, 0.205, abs(x)), odd);
+			float one = mix(smoothstep(0.050, 0.036, ring), smoothstep(0.058, 0.044, abs(b)) * smoothstep(0.215, 0.200, abs(x)), odd);
 			float trail = smoothstep(0.30, 0.10, abs(b)) * (1.0 - one);
 			tilt = mix(tilt, up * (one * b * 7.0 - trail * sign(b) * 0.7), max(one, trail * (1.0 - link)));
 			bed = mix(max(bed, trail), 0.0, one);
@@ -187,30 +187,42 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_di
 		glow = leak * (0.26 + 0.55 * surge);
 		heart = leak * bed * surge * 0.12;
 	} else if (mode == 18) {
-		// 고철판: 크기가 다른 쇠판이 못머리째 우그러져 깔린다. 모서리마다 녹이 번진다
-		vec2 q = lp + vec2(seed * 0.31, 0.0);
-		float line_y = floor(q.y / 0.98);
-		float ws = 0.95 + 1.0 * fract(sin(line_y * 91.7 + seed) * 43.7);
-		vec2 sz = vec2(ws, 0.98);
-		q.x += line_y * 0.47;
-		vec2 id = floor(q / sz);
-		vec2 f = fract(q / sz);
-		float hs = fract(sin(dot(id, vec2(12.99, 78.23)) + seed) * 43.7);
-		vec2 ed = min(f, 1.0 - f) * sz;
+		// 고철판: 크기와 각이 다른 쇠판이 되는 대로 포개져 깔린다. 못머리째 우그러지고 모서리마다 녹이 번진다
+		// 줄을 맞춰 깔던 때는 벽돌담 도안이었다(g1.3.969)
+		vec2 id0 = floor(lp / 0.92 + seed);
+		float hs = -1.0;
+		vec2 ed = vec2(0.0);
+		vec2 at = vec2(0.0);
+		for (int k = 0; k < 9; k++) {
+			vec2 id = id0 + vec2(float(k % 3) - 1.0, float(k / 3) - 1.0);
+			float h1 = fract(sin(dot(id, vec2(12.99, 78.23)) + seed) * 43.7);
+			float h2 = fract(h1 * 57.31);
+			float h3 = fract(h1 * 231.7);
+			vec2 c = lp - (id + 0.5 - seed + (vec2(h2, h3) - 0.5) * 0.6) * 0.92;
+			float yaw = (h3 - 0.5) * 1.5 + 0.9 * step(0.5, h2);
+			c = mat2(vec2(cos(yaw), sin(yaw)), vec2(-sin(yaw), cos(yaw))) * c;
+			vec2 e = vec2(0.50 + 0.30 * h2, 0.38 + 0.20 * h3) - abs(c);
+			if (min(e.x, e.y) > 0.0 && h1 > hs) {
+				hs = h1;
+				ed = e;
+				at = c;
+			}
+		}
+		float lies = step(0.0, hs);
 		float near = min(ed.x, ed.y);
-		float gap = smoothstep(0.028 + 0.02 * hs, 0.006, near);
-		vec2 rv = ed.x < ed.y ? vec2(ed.x - 0.11, mod(f.y * sz.y, 0.245) - 0.1225) : vec2(ed.y - 0.11, mod(f.x * sz.x, 0.245) - 0.1225);
-		float nail = smoothstep(0.050, 0.040, length(rv));
+		float gap = max(1.0 - lies, smoothstep(0.018, 0.004, near));
+		vec2 rv = ed.x < ed.y ? vec2(ed.x - 0.09, mod(at.y, 0.25) - 0.125) : vec2(ed.y - 0.09, mod(at.x, 0.25) - 0.125);
+		float nail = smoothstep(0.045, 0.034, length(rv)) * step(0.22, fract(sin(dot(floor(at / 0.25), vec2(31.7, 91.3)) + hs * 9.0) * 43.7)) * lies;
 		vec2 dent = textureLod(flow_tex, uv * 0.7 + hs, 1.5).gb - 0.5;
 		slope = dent * 1.6 + (vec2(hs, fract(hs * 57.0)) - 0.5) * 0.5 * grown + rv * nail * 22.0;
-		float rust = smoothstep(0.36, 0.62, fl.b + 0.30 * smoothstep(0.16, 0.0, near));
+		float rust = smoothstep(0.36, 0.62, fl.b + 0.20 * (hs - 0.5) + 0.30 * smoothstep(0.16, 0.0, near));
 		dark = 0.90;
 		base = mix(vec3(0.125, 0.125, 0.130) * (0.6 + 0.7 * hs), vec3(0.155, 0.066, 0.026) * (0.6 + 0.8 * fl.g), rust * 0.85);
 		base = mix(base * (1.0 - 0.6 * smoothstep(0.075, 0.050, length(rv)) * (1.0 - nail)), vec3(0.25, 0.23, 0.21), nail * 0.7);
 		base = mix(base, vec3(0.006), gap);
 		rough = mix(0.34, 0.9, rust);
-		glow = gap * (0.42 + 0.55 * surge);
-		heart = gap * surge * 0.35;
+		glow = (1.0 - lies) * (0.20 + 0.55 * surge) + gap * 0.16;
+		heart = (1.0 - lies) * surge * 0.30;
 	} else if (mode == 19) {
 		// 부은 기름: 검고 번들거리는 웅덩이. 얇은 막이 무지개로 비치고, 번지는 앞에서 불이 먼저 닿는다
 		vec2 fw = textureLod(flow_tex, uv * 0.6 + vec2(TIME * 0.010, -TIME * 0.007), 1.5).gb;
