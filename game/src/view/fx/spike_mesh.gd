@@ -39,7 +39,7 @@ static func _shade_hand() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_smooth_group(0)
-	const N := 7
+	const N := 10
 	for limb: Array in SHADE_LIMBS:
 		var rings: Array[PackedVector3Array] = []
 		for j in limb.size():

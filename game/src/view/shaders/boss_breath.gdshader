@@ -1,4 +1,4 @@
-// 보스 기술에서 피어오르는 것(g1.3.866): 0 = 솟는 기둥 · 1 = 땅에 깔린 안개 · 2 = 땅을 태우고 간 줄 · 3 = 땅을 타고 기는 그늘(g1.3.890) · 4 = 빛이 섞여 쏟아지는 물(g1.3.892).
+// 보스 기술에서 피어오르는 것(g1.3.866): 0 = 솟는 기둥 · 1 = 땅에 깔린 안개 · 2 = 땅을 태우고 간 줄 · 3 = 땅을 타고 기는 그늘(g1.3.890) · 4 = 빛이 섞여 쏟아지는 물(g1.3.892) · 5 = 고인 그늘(g1.3.894).
 // 전에는 번진 그림 한 장을 더하기로 얹어, 기둥은 밑동이 칼로 자른 커튼이고 안개는 칠한 형광 원판이었다.
 // 두 겹 잡음이 흐르며 찢기고, 나이(age)가 들수록 찢긴 데가 넓어져 스러진다. 덮는 섞기라 낮은 화질에서도 형광으로 뜨지 않는다.
 shader_type spatial;
@@ -55,6 +55,12 @@ void fragment() {
 		body = (1.0 - smoothstep(0.55, 0.98, r + (n - 0.5) * 0.35)) * mix(0.55, 1.0, smoothstep(0.1, 0.6, r));
 		float cut = 0.34 + age * 0.45;
 		torn = smoothstep(cut, cut + 0.30, n);
+	} else if (kind == 5) {
+		vec2 p = UV * 2.0 - 1.0;
+		float r = length(p);
+		n = grain(p * 0.30 + seed + TIME * 0.05) * 0.6 + grain(p * 0.62 - seed - TIME * 0.09) * 0.4;
+		body = 1.0 - smoothstep(0.50, 0.94, r + (n - 0.5) * 0.55);
+		torn = smoothstep(age * 0.8, age * 0.8 + 0.22, n + 0.26);
 	} else if (kind == 3) {
 		float x = UV.x * long;
 		float v = UV.y * 2.0 - 1.0;
@@ -90,10 +96,11 @@ void fragment() {
 	} else {
 	float hot = body * torn;
 	vec3 dull = mix(vec3(dot(tint.rgb, vec3(0.3, 0.59, 0.11))), tint.rgb, mix(0.62, 0.95, step(tint.b, tint.r * 0.6)));   // 형광으로 뜨지 않게 빛깔을 눅인다
-	if (kind == 3) {
+	bool shade = kind == 3 || kind == 5;
+	if (shade) {
 		hot = min(hot * 1.4, 1.0);
 	}
-	ALBEDO = dull * (kind == 3 ? 0.10 + 0.35 * n * n : mix(0.16, 0.95, hot * n)) + vec3(0.22) * pow(hot, 3.0) * n * n * (kind == 1 || kind == 3 ? 0.0 : 1.0);
+	ALBEDO = dull * (shade ? 0.10 + 0.35 * n * n : mix(0.16, 0.95, hot * n)) + vec3(0.22) * pow(hot, 3.0) * n * n * (kind == 1 || shade ? 0.0 : 1.0);
 	ALPHA = clamp(hot * power, 0.0, 0.92);
 	}
 }

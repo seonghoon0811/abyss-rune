@@ -285,6 +285,18 @@ func strike(o: Dictionary) -> bool:
 		"flood":   # 삼킨 빛이 섞인 물이 갈래를 따라 쏟아져 나간다(수로의 포식자, g1.3.892). 전에는 갈래마다 흰 불꽃 다섯이 따로 서 있었다
 			_beam(at + Vector3(0, 0.09, 0), at + fwd * length + Vector3(0, 0.09, 0), float(o.get("width", 2.4)) * 1.35, tone, 0.0, 1.3, true, 4)
 		"creep":   # 그늘이 땅을 타고 기어가 손끝으로 솟는다(교단 사제장, g1.3.890). 빛이 아니라 빛이 빠진 자리다
+			if str(o["shape"]) != "line":   # 자리에서 솟는 큰 손 하나, 둘레의 작은 손 넷이 그 뒤를 잇는다(「그늘의 손」, g1.3.894)
+				var pool := _breath(5, _plane, COL_SHADE)
+				pool.position = at + Vector3(0, 0.07, 0)
+				pool.scale = Vector3(r * 2.3, 1.0, r * 2.3)
+				add_child(pool)
+				_items.append({"node": pool, "kind": "disc", "t": 0.0, "life": 0.95, "grow": false, "delay": 0.0, "power": 1.6, "size": r * 2.3})
+				_spike("shade", at - fwd * r * 0.45, r * 0.27, r * 0.27 * SpikeMesh.SHADE_TALL, 0.0, 0.55, fwd * 0.10)
+				for i in 4:
+					var out := fwd.rotated(Vector3.UP, TAU * (float(i) + 0.5) / 4.0)
+					var small := _rng.randf_range(0.15, 0.20)
+					_spike("shade", at + out * r * 0.78, small, small * SpikeMesh.SHADE_TALL, 0.04 + 0.03 * float(i), 0.42, -out * 0.14)   # 가운데로 오므린다
+				return true
 			var creep_w := float(o.get("width", 2.0))
 			_beam(at + Vector3(0, 0.07, 0), at + fwd * length + Vector3(0, 0.07, 0), creep_w * 1.5, COL_SHADE, 0.0, 0.95, true, 3)
 			var creep_n := clampi(int(length / 1.5), 3, 12)
