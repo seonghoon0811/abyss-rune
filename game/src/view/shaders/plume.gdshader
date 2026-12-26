@@ -2,6 +2,7 @@
 // UV.x = 0.5가 깃대, 0과 1이 가장자리 · UV.y = 0 밑동에서 1 끝까지
 shader_type spatial;
 render_mode cull_disabled;
+#include "res://src/view/shaders/tumble.gdshaderinc"
 
 uniform vec3 tone : source_color = vec3(0.17, 0.17, 0.20);
 uniform vec3 tip : source_color = vec3(0.10, 0.10, 0.12);
@@ -9,6 +10,11 @@ uniform vec3 quill : source_color = vec3(0.42, 0.36, 0.28);
 uniform float bare = 0.18;      // 밑동에서 깃가지가 없는 길이
 uniform float barbs = 46.0;     // 길이에 든 잔가지 수
 uniform float sheen = 0.4;
+
+void vertex() {
+	VERTEX = tumbled(VERTEX, INSTANCE_CUSTOM.x);
+	NORMAL = tumbled(NORMAL, INSTANCE_CUSTOM.x);
+}
 
 void fragment() {
 	float x = (UV.x - 0.5) * 2.0;

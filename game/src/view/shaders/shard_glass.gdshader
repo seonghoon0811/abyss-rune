@@ -2,6 +2,7 @@
 // UV2 = 세모의 무게중심 좌표 둘(셋째는 1에서 뺀 값). 병처럼 모서리가 없는 것은 edge = 0
 shader_type spatial;
 render_mode cull_disabled, depth_draw_never;
+#include "res://src/view/shaders/tumble.gdshaderinc"
 
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform vec3 tint : source_color = vec3(0.50, 0.60, 0.58);
@@ -12,6 +13,8 @@ varying vec3 at;
 
 void vertex() {
 	at = VERTEX;
+	VERTEX = tumbled(VERTEX, INSTANCE_CUSTOM.x);
+	NORMAL = tumbled(NORMAL, INSTANCE_CUSTOM.x);
 }
 
 void fragment() {

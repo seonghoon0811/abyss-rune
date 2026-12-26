@@ -97,7 +97,7 @@ static func _link_mesh() -> ArrayMesh:
 			var q := i * m + (j + 1) % m
 			var r := ((i + 1) % n) * m + j
 			var s := ((i + 1) % n) * m + (j + 1) % m
-			for k: int in [p, q, r, q, s, r]:
+			for k: int in [p, r, q, q, r, s]:   # 바깥이 앞면(g1.3.976, 전에는 고리 안쪽만 보였다)
 				st.add_index(k)
 	st.generate_normals()
 	return st.commit()

@@ -95,11 +95,22 @@ func _make(d: Array) -> CPUParticles3D:
 		p.material_override = TossFx.plume_mat(Color(0.20, 0.20, 0.25), Color(0.10, 0.10, 0.13), 0.12, 26.0)
 	elif str(d[0]) == "pane":
 		p.material_override = TossFx.glass_mat(1.0, 0.16)
+	elif str(d[0]) == "shard":   # 수정 조각은 땅에서 솟는 결정과 같은 결(g1.3.976, 전에는 한 색으로 칠한 세모판)
+		var gem := ShaderMaterial.new()
+		gem.shader = SpikeMesh.CRYSTAL_SHADER
+		gem.set_shader_parameter(&"noise_tex", BossFx.BREATH_NOISE)
+		gem.set_shader_parameter(&"body", (d[1] as Color).darkened(0.45))
+		gem.set_shader_parameter(&"glow", (d[1] as Color).lightened(0.25))
+		p.material_override = gem
 	else:
 		var m := StandardMaterial3D.new()
 		m.albedo_color = d[1]
 		m.roughness = float(d[2])
 		p.material_override = m
+	if p.material_override is ShaderMaterial:
+		(p.material_override as ShaderMaterial).set_shader_parameter(&"tumble", 0.45 if str(d[0]) == "feather" else 1.3)
+	p.angle_min = -180.0
+	p.angle_max = 180.0
 	p.emitting = false
 	p.one_shot = true
 	p.explosiveness = 0.97
@@ -111,7 +122,8 @@ func _make(d: Array) -> CPUParticles3D:
 	p.initial_velocity_max = float(d[6])
 	p.gravity = Vector3(0, -float(d[7]), 0)
 	p.lifetime = float(d[8])
-	p.particle_flag_rotate_y = true
+	p.particle_flag_rotate_y = str(d[0]) != "drop"
+	p.particle_flag_align_y = str(d[0]) == "drop"   # 물·기름은 구르지 않고 날아가는 쪽으로 늘어진다
 	p.angular_velocity_min = -400.0
 	p.angular_velocity_max = 400.0
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
@@ -143,7 +155,7 @@ static func _mesh(kind: String) -> Mesh:
 			return _cut(PackedVector2Array([Vector2(-0.30, -0.22), Vector2(-0.06, -0.46), Vector2(0.10, -0.30), Vector2(0.34, -0.28), Vector2(0.26, 0.04),
 				Vector2(0.40, 0.26), Vector2(0.06, 0.30), Vector2(-0.08, 0.48), Vector2(-0.24, 0.20), Vector2(-0.42, 0.10)]), 0.05)
 		"slab", "block":
-			return _chunk(Vector3(1.0, 0.36, 0.72) if kind == "slab" else Vector3(1.0, 0.74, 0.84))
+			return _chunk(Vector3(1.0, 0.36, 0.72) if kind == "slab" else Vector3(1.0, 0.66, 0.80))
 		"feather":
 			var st := SurfaceTool.new()
 			st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -158,10 +170,7 @@ static func _mesh(kind: String) -> Mesh:
 				pane.add_vertex(v[0])
 			return pane.commit()
 		"shard":
-			var sh := PrismMesh.new()
-			sh.size = Vector3(0.6, 1.0, 0.05)
-			sh.left_to_right = 0.25
-			return sh
+			return _splinter()
 		"plank":
 			return _cut(PackedVector2Array([Vector2(-0.09, -0.36), Vector2(-0.05, -0.50), Vector2(-0.01, -0.40), Vector2(0.03, -0.46), Vector2(0.08, -0.33),
 				Vector2(0.10, 0.10), Vector2(0.08, 0.39), Vector2(0.05, 0.35), Vector2(0.01, 0.50), Vector2(-0.04, 0.37), Vector2(-0.08, 0.43), Vector2(-0.10, 0.05)]), 0.08)
@@ -180,12 +189,7 @@ static func _mesh(kind: String) -> Mesh:
 			return _cut(teeth, 0.16)
 		"rope":
 			return _frayed()
-	var s := SphereMesh.new()
-	s.radius = 0.5
-	s.height = 0.8
-	s.radial_segments = 8
-	s.rings = 4
-	return s
+	return _spatter()
 
 
 ## 끊어진 밧줄 토막: 세 가닥이 꼬이고 양 끝은 풀려 벌어진다. 긴 쪽이 +Y.
@@ -204,9 +208,62 @@ static func _frayed() -> ArrayMesh:
 			return mid + Vector3(cos(way), 0.0, sin(way)) * (0.050 - 0.036 * loose)
 		for i in RINGS - 1:
 			for k in SIDES:
+				for q: Array in [[i, k], [i, k + 1], [i + 1, k], [i, k + 1], [i + 1, k + 1], [i + 1, k]]:
+					st.set_smooth_group(0)
+					st.add_vertex(dot.call(q[0], q[1]))
+	st.generate_normals()
+	return st.commit()
+
+
+## 튀는 물·기름 한 움큼(g1.3.976, 전에는 매끈한 구슬): 머리가 +Y로 앞서고 꼬리가 가늘어지며, 곁에 떨어져 나온 작은 방울이 따른다.
+static func _spatter() -> ArrayMesh:
+	const RINGS := 9
+	const SIDES := 7
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# [머리 자리, 길이, 굵기, 휘어짐]
+	for d: Array in [[Vector3(0.0, 0.50, 0.0), 1.30, 0.125, 0.16], [Vector3(0.24, 0.16, 0.10), 0.70, 0.065, -0.12], [Vector3(-0.20, -0.06, -0.12), 0.42, 0.05, 0.10], [Vector3(0.05, -0.92, 0.04), 0.15, 0.045, 0.0]]:
+		var dot := func(i: int, k: int) -> Vector3:
+			var v := float(i) / float(RINGS - 1)
+			var w := sin(PI * pow(v, 0.52)) * (1.0 - 0.25 * sin(v * 17.0) * v) * float(d[2])   # 앞이 둥글고, 꼬리는 잘록잘록 끊어지려 한다
+			var way := TAU * float(k % SIDES) / float(SIDES)
+			var lump := 1.0 + 0.22 * sin(way * 2.0 + v * 5.0)
+			return (d[0] as Vector3) + Vector3(sin(v * 3.4) * float(d[3]), -v * float(d[1]), v * v * float(d[3]) * 0.7) + Vector3(cos(way), 0.0, sin(way)) * w * lump
+		for i in RINGS - 1:
+			for k in SIDES:
 				for q: Array in [[i, k], [i + 1, k], [i, k + 1], [i, k + 1], [i + 1, k], [i + 1, k + 1]]:
 					st.set_smooth_group(0)
 					st.add_vertex(dot.call(q[0], q[1]))
+	st.generate_normals()
+	return st.commit()
+
+
+## 부러진 결정 한 토막: 다섯 모, 한쪽은 비스듬히 뾰족하고 다른 쪽은 부러졌다. UV = 옆면마다 0~1, COLOR.r = 맑기.
+static func _splinter() -> ArrayMesh:
+	const SIDES := 5
+	var ring := func(y: float, r: float, slant: float) -> PackedVector3Array:
+		var dots := PackedVector3Array()
+		for k in SIDES:
+			var way := TAU * (float(k) + 0.35 * sin(float(k) * 2.7)) / float(SIDES)
+			dots.append(Vector3(cos(way) * r, y + cos(way) * slant, sin(way) * r * 0.72))
+		return dots
+	var rows := [ring.call(-0.50, 0.13, 0.10), ring.call(0.12, 0.20, 0.03), ring.call(0.34, 0.15, -0.12)]
+	var tip := Vector3(0.07, 0.54, 0.02)
+	var stump := Vector3(0.02, -0.42, 0.0)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	var put := func(p: Vector3, uv: Vector2) -> void:
+		st.set_color(Color(clampf(0.75 + p.y * 0.5, 0.0, 1.0), 0, 0))
+		st.set_uv(uv)
+		st.add_vertex(p)
+	for k in SIDES:
+		var n := (k + 1) % SIDES
+		for i in 2:
+			for q: Array in [[i, k, Vector2(0, i * 0.5)], [i, n, Vector2(1, i * 0.5)], [i + 1, k, Vector2(0, i * 0.5 + 0.5)], [i, n, Vector2(1, i * 0.5)], [i + 1, n, Vector2(1, i * 0.5 + 0.5)], [i + 1, k, Vector2(0, i * 0.5 + 0.5)]]:
+				put.call(rows[q[0]][q[1]], q[2])
+		for q: Array in [[rows[2][k], Vector2(0, 0)], [rows[2][n], Vector2(1, 0)], [tip, Vector2(0.5, 1)], [rows[0][n], Vector2(1, 0)], [rows[0][k], Vector2(0, 0)], [stump, Vector2(0.5, 1)]]:
+			put.call(q[0], q[1])
 	st.generate_normals()
 	return st.commit()
 
@@ -225,7 +282,7 @@ static func _chunk(size: Vector3) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_smooth_group(-1)
-	for i: int in [0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8, 3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1]:
+	for i: int in [0, 5, 11, 0, 1, 5, 0, 7, 1, 0, 10, 7, 0, 11, 10, 1, 9, 5, 5, 4, 11, 11, 2, 10, 10, 6, 7, 7, 8, 1, 3, 4, 9, 3, 2, 4, 3, 6, 2, 3, 8, 6, 3, 9, 8, 4, 5, 9, 2, 11, 4, 6, 10, 2, 8, 7, 6, 9, 1, 8]:
 		st.add_vertex(dots[i])
 	st.generate_normals()
 	return st.commit()

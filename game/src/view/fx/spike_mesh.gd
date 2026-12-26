@@ -78,7 +78,7 @@ static func _limbs(limbs: Array, tall: float) -> ArrayMesh:
 		for j in rings.size() - 1:
 			for i in N:
 				var q := [rings[j][i], rings[j][(i + 1) % N], rings[j + 1][(i + 1) % N], rings[j + 1][i]]
-				for k: int in [0, 1, 2, 0, 2, 3]:
+				for k: int in [0, 2, 1, 0, 3, 2]:
 					st.set_color(Color.WHITE * clampf(lerpf(0.35, 1.0, float(j if k < 2 else j + 1) / float(maxi(rings.size() - 1, 1))), 0.0, 1.0))
 					st.add_vertex(q[k])
 	st.index()

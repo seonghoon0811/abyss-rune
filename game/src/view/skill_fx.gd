@@ -1590,7 +1590,7 @@ static func _rock_mesh() -> ArrayMesh:
 		var b := vs[int(f[1])]
 		var c := vs[int(f[2])]
 		var nrm := (b - a).cross(c - a).normalized()
-		for p: Vector3 in [a, b, c]:
+		for p: Vector3 in [a, c, b]:   # 시계 방향이 앞면(g1.3.976, 전에는 돌의 안쪽만 보였다)
 			st.set_normal(nrm)
 			st.add_vertex(p)
 	return st.commit()

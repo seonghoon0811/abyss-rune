@@ -91,6 +91,9 @@ func _ready() -> void:
 	rock.roughness = 0.95
 	rock.uv1_scale = Vector3(0.6, 0.6, 0.6)
 	_mats["rock"] = rock
+	var chip := SpikeMesh.material("crystal").duplicate() as ShaderMaterial   # 튀는 조각은 구른다(g1.3.976)
+	chip.set_shader_parameter(&"tumble", 1.3)
+	_mats["chip"] = chip
 	var iron := StandardMaterial3D.new()
 	iron.albedo_color = Color(0.2, 0.19, 0.18)
 	iron.metallic = 0.85
@@ -923,7 +926,10 @@ func _shards(at: Vector3, dir: Vector3, k: float) -> void:
 	p.scale_amount_min = 0.06
 	p.scale_amount_max = 0.16
 	p.mesh = SpikeMesh.mesh("splinter")
-	p.material_override = _mats["crystal"]
+	p.material_override = _mats["chip"]
+	p.particle_flag_rotate_y = true
+	p.angle_min = -180.0
+	p.angle_max = 180.0
 	p.angular_velocity_min = -360.0
 	p.angular_velocity_max = 360.0
 	add_child(p)

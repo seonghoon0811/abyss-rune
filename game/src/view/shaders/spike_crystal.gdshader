@@ -3,6 +3,7 @@
 // UV = 옆면마다 0~1(가로·세로), COLOR.r = 높이.
 shader_type spatial;
 render_mode cull_disabled;
+#include "res://src/view/shaders/tumble.gdshaderinc"
 
 uniform vec4 body : source_color = vec4(0.185, 0.222, 0.255, 1.0);
 uniform vec4 glow : source_color = vec4(0.56, 0.70, 0.82, 1.0);
@@ -19,6 +20,8 @@ void vertex() {
 	vec3 size = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz));
 	lpos = VERTEX * size;                 // 잰 크기(m)로 결을 입혀 늘어나지 않게
 	mark = fract(dot(MODEL_MATRIX[3].xyz, vec3(1.7, 0.0, 2.3)));
+	VERTEX = tumbled(VERTEX, INSTANCE_CUSTOM.x);
+	NORMAL = tumbled(NORMAL, INSTANCE_CUSTOM.x);
 }
 
 void fragment() {

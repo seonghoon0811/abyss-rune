@@ -1,5 +1,6 @@
 // 파내어 던진 흙·진흙·소금 덩이와 그 부스러기(g1.3.948): 젖은 얼룩, 알갱이, 박힌 잔돌. 한 색으로 칠한 덩이는 빚다 만 찰흙으로 보였다.
 shader_type spatial;
+#include "res://src/view/shaders/tumble.gdshaderinc"
 
 uniform vec3 tone : source_color = vec3(0.33, 0.255, 0.18);
 uniform float rough = 1.0;
@@ -11,6 +12,8 @@ varying vec3 way;
 void vertex() {
 	at = VERTEX;
 	way = NORMAL;
+	VERTEX = tumbled(VERTEX, INSTANCE_CUSTOM.x);
+	NORMAL = tumbled(NORMAL, INSTANCE_CUSTOM.x);
 }
 
 vec4 around(vec3 p, vec3 w) {
@@ -38,7 +41,8 @@ void fragment() {
 	vec3 r2 = cross(NORMAL, dx);
 	float det = dot(dx, r1);
 	vec3 slope = sign(det) * (dFdx(high) * r1 + dFdy(high) * r2);
-	NORMAL = normalize(abs(det) * NORMAL - clamp(slope * 0.035, -abs(det) * 0.9, abs(det) * 0.9));      // 울퉁불퉁한 겉
+	float near = 1.0 - smoothstep(0.012, 0.05, length(fwidth(at)));      // 몇 픽셀 안 되는 부스러기에서는 결이 줄무늬로 깨진다(g1.3.976)
+	NORMAL = normalize(abs(det) * NORMAL - clamp(slope * 0.035 * near, -abs(det) * 0.9, abs(det) * 0.9));      // 울퉁불퉁한 겉
 	ROUGHNESS = clamp(mix(rough, rough * 0.72, damp), 0.0, 1.0);
 	SPECULAR = 0.3;
 }
