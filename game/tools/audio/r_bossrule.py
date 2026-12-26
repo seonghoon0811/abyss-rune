@@ -417,6 +417,12 @@ def _fx_at(rng, fx: str, who: str, mat: str) -> list:
     if fx == "tendril":
         wet = mix((kit.impact(rng, "flesh", 0.7), 0, 0.6), (lp(fs("earth", rng, 0.5, -3), 3000), 0.02, 0.6))
         return [(wet, 0.0, 0.7), (lp(fs("sand", rng, 0.6, -4), 2500) * 0.4, -0.35, 1.0)]
+    if fx == "vent":
+        # 뜨거운 김(거상 cl_vent g1.3.898~): 판이 철컥 열림 → 김이 세게 뿜어 나와 잦아듦
+        d = 0.9
+        jet = hp(fs("steam", rng, d), 700) * env_points(d, [(0, 0), (0.04, 1), (0.35, 0.7), (d, 0)])
+        return [(resample_pitch(pick("impactMetal_heavy", rng), -5)[: sec(0.3)] * 0.4, -0.08, 1.0), (jet * 0.7, 0.0, 1.0),
+                (lp(fs("steam", rng, 0.5, -5), 2500) * 0.35, 0.02, 1.0)]
     if fx == "creep":
         # 땅을 타고 기는 그늘(사제장 g1.3.896~): 젖은 것·천이 끌리는 낮은 소리 → 움켜쥠
         crawl = lp(fs("sand", rng, 0.6, -6), 1800) * env_points(0.6, [(0, 0), (0.45, 1), (0.6, 0.3)])
