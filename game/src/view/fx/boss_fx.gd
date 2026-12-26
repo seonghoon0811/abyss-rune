@@ -428,6 +428,10 @@ func _glow_node(mesh: Mesh, tex: Texture2D, col: Color) -> MeshInstance3D:
 
 ## 피어오르는 것 하나(kind 0 기둥 · 1 안개 · 2 땅 줄).
 func _breath(kind: int, mesh: Mesh, col: Color, long := 1.0) -> MeshInstance3D:
+	return breath(kind, mesh, col, _rng.randf(), long)
+
+
+static func breath(kind: int, mesh: Mesh, col: Color, seed: float, long := 1.0) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	var m := ShaderMaterial.new()
@@ -435,7 +439,7 @@ func _breath(kind: int, mesh: Mesh, col: Color, long := 1.0) -> MeshInstance3D:
 	m.set_shader_parameter(&"kind", kind)
 	m.set_shader_parameter(&"tint", Color(col, 1.0))
 	m.set_shader_parameter(&"long", long)
-	m.set_shader_parameter(&"seed", _rng.randf())
+	m.set_shader_parameter(&"seed", seed)
 	m.set_shader_parameter(&"power", 0.0)
 	m.set_shader_parameter(&"noise_tex", BREATH_NOISE)
 	mi.material_override = m

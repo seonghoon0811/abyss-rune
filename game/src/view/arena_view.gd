@@ -18,7 +18,7 @@ var _mv: MapView
 var _kit: EnvKit
 var _covers: Dictionary = {}     ## 담 id → [온전, 금 감, 무너짐] 마디
 var _jolt: Dictionary = {}       ## 담 id → 남은 흔들림(초)
-var _relay_mat: StandardMaterial3D
+var _relay_mat: ShaderMaterial
 var _relay_beam: MeshInstance3D
 var _relay_light: OmniLight3D
 var _relay_k := 0.0
@@ -151,49 +151,33 @@ func _build_relay(at: Vector2) -> void:
 	var n := _kit.instance("bw_relay")
 	n.position = _p3(at)
 	add_child(n)
+	# 드랄의 성문과 같은 홈(rune_groove): 끌로 끊어 판 둥근 획 셋과 여섯 갈래. 켜지면 홈 바닥의 딱지가 갈라져 달아오른다(g1.3.881 — 고른 빛 고리와 원통은 네온으로 읽혔다)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for band: Array in [[0.57, 0.63], [1.13, 1.17], [1.31, 1.37]]:   # 홈 사이로 새는 빛: 가는 고리 셋
-		for i in 48:
-			var a := Vector2.from_angle(TAU * i / 48.0)
-			var b := Vector2.from_angle(TAU * (i + 1) / 48.0)
-			for q: Vector2 in [a * float(band[0]), a * float(band[1]), b * float(band[1]), a * float(band[0]), b * float(band[1]), b * float(band[0])]:
-				st.set_normal(Vector3.UP)
-				st.add_vertex(Vector3(q.x, 0.0, q.y))
+	for band: Array in [[0.60, 0.045, 6], [1.15, 0.040, 10], [1.34, 0.055, 12]]:   # 반지름 · 반폭 · 획 수
+		var r := float(band[0])
+		var strokes := int(band[2])
+		for i in strokes:
+			var from := TAU * (float(i) + 0.05) / strokes
+			_stroke(st, r, from, TAU * 0.90 / strokes, float(band[1]))
 	for i in 6:   # 여섯 갈래 자리
 		var d := Vector2.from_angle(TAU * i / 6.0)
-		var s := d.orthogonal() * 0.035
-		for q: Vector2 in [d * 0.62 - s, d * 1.12 - s, d * 1.12 + s, d * 0.62 - s, d * 1.12 + s, d * 0.62 + s]:
-			st.set_normal(Vector3.UP)
-			st.add_vertex(Vector3(q.x, 0.0, q.y))
-	_relay_mat = StandardMaterial3D.new()
-	_relay_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_relay_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	_relay_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_relay_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_groove(st, d * 0.70, d * 1.06, d.orthogonal() * 0.045, 0.045, 0.18, 0.0, 1.0)
+	_relay_mat = ShaderMaterial.new()
+	_relay_mat.shader = CharacterModel.GROOVE_SHADER
+	_relay_mat.set_shader_parameter(&"power", 0.0)
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.material_override = _relay_mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.position = _p3(at, 0.115)
 	add_child(mi)
-	# 멀리서도 보이는 옅은 빛기둥(위로 갈수록 스러짐)
-	var cyl := SurfaceTool.new()
-	cyl.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 32:
-		var a := Vector2.from_angle(TAU * i / 32.0) * 1.2
-		var b := Vector2.from_angle(TAU * (i + 1) / 32.0) * 1.2
-		for v: Array in [[a, 0.0], [b, 0.0], [b, 1.0], [a, 0.0], [b, 1.0], [a, 1.0]]:
-			cyl.set_color(Color(1, 1, 1, (1.0 - float(v[1])) * 0.55))
-			cyl.set_normal(Vector3.UP)
-			cyl.add_vertex(Vector3((v[0] as Vector2).x, float(v[1]) * 2.6, (v[0] as Vector2).y))
-	_relay_beam = MeshInstance3D.new()
-	_relay_beam.mesh = cyl.commit()
-	var bm := _relay_mat.duplicate() as StandardMaterial3D
-	bm.vertex_color_use_as_albedo = true
-	_relay_beam.material_override = bm
-	_relay_beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_relay_beam.position = _p3(at, 0.12)
+	# 멀리서도 보이게 자리에서 피어오르는 기운
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE
+	_relay_beam = BossFx.breath(0, q, SIGNAL, 0.37)
+	_relay_beam.position = _p3(at, 1.6)
+	_relay_beam.scale = Vector3(3.0, 3.2, 3.0)
 	add_child(_relay_beam)
 	_relay_light = OmniLight3D.new()
 	_relay_light.light_color = SIGNAL
@@ -201,6 +185,29 @@ func _build_relay(at: Vector2) -> void:
 	_relay_light.position = _p3(at, 1.4)
 	_relay_light.light_energy = 0.0
 	add_child(_relay_light)
+
+
+## 둥근 획 하나: 반지름 r, from에서 turn만큼, 반폭 w. 눈길로 깊이를 셈하도록 UV는 획 전체를 하나로 잰다.
+func _stroke(st: SurfaceTool, r: float, from: float, turn: float, w: float) -> void:
+	var half := r * turn * 0.5
+	for k in 6:
+		var a := Vector2.from_angle(from + turn * float(k) / 6.0)
+		var b := Vector2.from_angle(from + turn * float(k + 1) / 6.0)
+		_quad(st, [a * (r - w), a * (r + w), b * (r + w), b * (r - w)], w, half, float(k) / 6.0, float(k + 1) / 6.0)
+
+
+func _groove(st: SurfaceTool, a: Vector2, b: Vector2, side: Vector2, w: float, half: float, v0: float, v1: float) -> void:
+	_quad(st, [a - side, a + side, b + side, b - side], w, half, v0, v1)
+
+
+func _quad(st: SurfaceTool, p: Array[Vector2], w: float, half: float, v0: float, v1: float) -> void:
+	var uv := [Vector2(0, v0), Vector2(1, v0), Vector2(1, v1), Vector2(0, v1)]
+	var up := (p[1] - p[0]).cross(p[2] - p[0]) > 0.0   # 위에서 보이는 쪽으로 감는다
+	for k: int in ([0, 1, 2, 0, 2, 3] if up else [0, 2, 1, 0, 3, 2]):
+		st.set_normal(Vector3.UP)
+		st.set_uv(uv[k])
+		st.set_uv2(Vector2(w, 1.0 - half))
+		st.add_vertex(Vector3(p[k].x, 0.0, p[k].y))
 
 
 # ------------------------------------------------------------------ 옥탑
@@ -403,8 +410,8 @@ func _process(delta: float) -> void:
 	if _relay_mat != null:
 		_relay_k = move_toward(_relay_k, _relay_want, delta * (3.0 if _relay_want > 0.0 else 1.2))
 		var beat := 0.75 + 0.25 * sin(_t * 9.0)
-		_relay_mat.albedo_color = Color(SIGNAL, 0.06 + 0.94 * _relay_k * beat)
-		(_relay_beam.material_override as StandardMaterial3D).albedo_color = Color(SIGNAL, 0.55 * _relay_k * beat)
+		_relay_mat.set_shader_parameter(&"power", 0.10 + 2.4 * _relay_k * beat)
+		(_relay_beam.material_override as ShaderMaterial).set_shader_parameter(&"power", 0.55 * _relay_k * beat)
 		_relay_beam.visible = _relay_k > 0.01
 		_relay_light.light_energy = 2.4 * _relay_k * beat
 	if _leaf != null and _leaf.visible and _leaf_k < 1.0:   # 팔에서 내려와 땅에 박힌다

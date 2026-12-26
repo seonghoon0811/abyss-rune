@@ -51,18 +51,8 @@ func setup(v: EnemyView, w: World, halls: HallView, fx: Node3D, vfx: Node3D) -> 
 	_lamp.shadow_enabled = false
 	add_child(_lamp)
 	_next = Node3D.new()
-	var ring := MeshInstance3D.new()
-	var t := TorusMesh.new()
-	t.inner_radius = 0.5
-	t.outer_radius = 0.56
-	t.rings = 40
-	t.ring_segments = 6
-	ring.mesh = t
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = COLD * 1.5
-	ring.material_override = m
-	_next.add_child(ring)
+	_next.add_child(_flame(0.2, 1.25))   # 다음에 끌 등은 불꽃이 두 길로 솟아 보스 쪽으로 눕는다
+	_glow(_next, 2.2, 5.5).position.y = 0.4
 	_next.visible = false
 	add_child(_next)
 
@@ -157,8 +147,11 @@ func _process(delta: float) -> void:
 		var i := r.lamp_next
 		while not r.lamp_on[i]:
 			i = (i + 1) % r.lamps.size()
-		_next.position = Vector3(r.lamps[i].x, LAMP_Y + 0.35 + 0.06 * sin(Time.get_ticks_msec() * 0.003), r.lamps[i].y)
-		_next.rotation.y += delta
+		var stand := Vector3(r.lamps[i].x, LAMP_Y - 0.1, r.lamps[i].y)
+		var pull := (view.global_position - stand) * Vector3(1, 0, 1)
+		_next.position = stand
+		if pull.length() > 0.5:
+			_next.basis = Basis(Vector3.UP.cross(pull).normalized(), 0.34 + 0.06 * sin(Time.get_ticks_msec() * 0.005))
 
 
 ## 등불은 장대가 어디로 가든 아래로 처지고, 장대가 움직인 반대로 쏠렸다 돌아온다(진자).
