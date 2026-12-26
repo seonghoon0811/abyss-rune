@@ -28,7 +28,7 @@ enum Mode { EARTH, SWEEP, GOUGE, SOUL, VOID, CHAR, SHADOW, RUNE, CRYSTAL, WET, C
 	DOOR, GATE, COG, WEB, DIAL, GUSH, TOMB, ROOT, TILE, SHUTTER, ROPE, ORE, BOOT, CALL }
 
 ## 재질: [무늬, 틈 속 빛, 밝은 심, 어두운 바탕, 돋는 조각, 떠오르는 티끌 수/m²]
-## 색은 적의 것만: 주인공 잿불 주황(#e8843a)·룬 금(#f2c66d)과 떨어뜨린다 — 땅은 핏빛 붉은 열, 룬은 흰 금.
+## 색은 적의 것만: 주인공 잿불 주황(#e8843a)·룬 금(#f2c66d)과 떨어뜨린다 — 땅도 룬도 핏빛 붉은 열(룬은 863까지 금빛이라 주인공의 룬 고리와 헷갈렸다).
 const MATTER := {
 	"earth": [Mode.EARTH, Color(1.0, 0.24, 0.12), Color(1.0, 0.80, 0.62), Color(0.23, 0.20, 0.18), "chunk", 0.0],
 	"sweep": [Mode.SWEEP, Color(1.0, 0.27, 0.15), Color(1.0, 0.84, 0.70), Color(0.23, 0.20, 0.18), "", 0.0],
@@ -39,7 +39,7 @@ const MATTER := {
 	"void": [Mode.VOID, Color(0.58, 0.30, 0.78), Color(0.94, 0.82, 0.98), Color(0.09, 0.05, 0.13), "tendril", 0.8],
 	"char": [Mode.CHAR, Color(1.0, 0.33, 0.07), Color(1.0, 0.88, 0.58), Color(0.14, 0.12, 0.11), "", 1.4],
 	"shadow": [Mode.SHADOW, Color(1.0, 0.42, 0.24), Color(1.0, 0.90, 0.80), Color(0.10, 0.09, 0.09), "chunk", 0.0],
-	"rune": [Mode.RUNE, Color(1.0, 0.72, 0.36), Color(1.0, 0.97, 0.88), Color(0.17, 0.17, 0.18), "", 0.8],
+	"rune": [Mode.RUNE, Color(1.0, 0.31, 0.14), Color(1.0, 0.90, 0.72), Color(0.17, 0.17, 0.18), "", 0.8],
 	"crystal": [Mode.CRYSTAL, Color(0.38, 0.70, 0.90), Color(0.90, 0.97, 1.0), Color(0.16, 0.22, 0.27), "crystal", 0.0],
 	"ice": [Mode.EARTH, Color(1.0, 0.27, 0.15), Color(1.0, 0.86, 0.76), Color(0.34, 0.46, 0.53), "crystal", 0.0],       # 얼음 바닥(g1.3.676): 얼음이 갈라지고 틈으로만 붉은빛
 	"ice_wipe": [Mode.SWEEP, Color(1.0, 0.27, 0.15), Color(1.0, 0.86, 0.76), Color(0.32, 0.43, 0.50), "crystal", 0.0],

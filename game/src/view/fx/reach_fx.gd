@@ -85,7 +85,7 @@ func _land(at: Vector3, r: float, col: Color) -> void:
 
 # ───────────────────────────── 짓기 ─────────────────────────────
 
-func _body(what: String, size: float, col: Color) -> Node3D:
+func _body(what: String, size: float, col: Color, arrow := "reed") -> Node3D:
 	var n := Node3D.new()
 	var mi := MeshInstance3D.new()
 	if what in SpikeMesh.PROFILE:
@@ -107,15 +107,15 @@ func _body(what: String, size: float, col: Color) -> Node3D:
 		stone.scale = Vector3.ONE * size
 		n.add_child(stone)
 		mi.visible = false
-	elif what == "arrow":
-		var rod := CylinderMesh.new()
-		rod.top_radius = 0.028
-		rod.bottom_radius = 0.028
-		rod.height = 1.0
-		rod.radial_segments = 6
-		mi.mesh = rod
-		mi.material_override = boss._mats["iron"]
-		mi.scale = Vector3.ONE * size * 1.25
+	elif what == "arrow":             # 쏘는 화살과 같은 것이 촉을 아래로(g1.3.863)
+		mi.mesh = EnemyShots.arrow_mesh(arrow)
+		mi.rotation.z = -PI * 0.5
+		mi.position.y = -0.95 * size   # 촉이 땅에 조금 박힌다
+		mi.scale = Vector3.ONE * size * 1.15
+	elif what == "runestone":         # 룬 사제가 쏘는 깨진 룬돌을 크게
+		mi.mesh = EnemyShots.stone_mesh()
+		mi.position.y = -0.6 * size
+		mi.scale = Vector3.ONE * size * 2.0
 	else:
 		mi.mesh = boss._rock_meshes[_rng.randi() % boss._rock_meshes.size()]
 		var fit := size * 0.8 / maxf(mi.mesh.get_aabb().get_longest_axis_size(), 0.01)
@@ -145,7 +145,7 @@ func _sky(owner: int, o: Dictionary, from: Vector3, to: Vector3, delay: float) -
 	beam.scale = Vector3(float(o["r"]) * 0.9, 10.0, 1.0)
 	add_child(beam)
 	_live.append({"owner": owner, "kind": "beam", "node": beam, "t": 0.0, "hit": delay, "end": delay + 0.12, "col": col})
-	_live.append({"owner": owner, "kind": "sky", "node": _body(what, size, col), "t": 0.0, "hit": delay, "end": delay + 0.9,
+	_live.append({"owner": owner, "kind": "sky", "node": _body(what, size, col, str(sk.get("arrow", "reed"))), "t": 0.0, "hit": delay, "end": delay + 0.9,
 		"from": from, "to": to, "up": float(sk.get("up", 0.35)), "size": size, "what": what,
 		"yaw": _rng.randf() * TAU, "tilt": _rng.randf_range(-0.22, 0.22)})
 

@@ -178,3 +178,29 @@ func test_each_shooter_has_its_own_shot() -> void:
 		var n := EnemyShots.make(look)
 		check(n.has_node("Trail") and n.get_child_count() >= 2, "%s 그림" % look)
 		n.free()
+
+
+## 하늘로 쏘아 올리는 공격은 한 번에 한 적만(g1.3.863): 셋이 같이 올리면 원이 열 개 깔려 피할 자리가 없었다.
+func test_one_lob_at_a_time() -> void:
+	var w := World.new(default_data(), 1, "test_open")
+	w.player.hp = 99999.0
+	var p := w.player.pos
+	var foes: Array[Enemy] = []
+	for i in 6:
+		foes.append(w.add_enemy(["xbow", "levy_bow", "husk_priest"][i % 3], p + Vector2.from_angle(float(i) * 0.3) * 8.0))
+	var idle := PlayerCmd.new()
+	idle.cursor = p
+	var lobs := 0
+	var last := {}
+	var ends := -1.0
+	for i in int(25.0 / w.dt):
+		w.step(idle)
+		w.events.drain()
+		for e in foes:
+			var on := e.lobbing and e.state == Enemy.State.WINDUP
+			if on and not bool(last.get(e.id, false)):
+				lobs += 1
+				check(w.time >= ends - 0.05, "%.1f초: 앞선 것이 떨어지기 전에 또 올렸다" % w.time)
+				ends = w.time + e.windup + 0.8
+			last[e.id] = on
+	check(lobs >= 3, "그래도 여러 번 올린다(%d번)" % lobs)

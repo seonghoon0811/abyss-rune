@@ -157,6 +157,7 @@ var places: Settlements
 var quests: Quests          ## 메인 이야기(할 일 한 줄·걸으며 듣는 말·빛길, g1.3.275)
 var tale: PrologueTale          ## 게임 첫 5분의 이야기(g1.3.366)
 var turns: RuneTurns                 ## 켜진 룬·빛 끊기(g1.3.216·217)
+var lob_clear: float = 0.0             ## 하늘로 쏘아 올린 것이 거의 다 떨어지는 때: 그 전에는 다른 적이 또 쏘아 올리지 않는다
 var kindle: Kindle                   ## 타오름과 큰 무리(g1.3.218)
 ## 야영지 사람과 말 걸기(NPC 상호작용 기준서 v1, NpcTalk): 지금 말하는 사람(talk 키, "" = 없음)과 그 자리,
 ## 만난 사람·읽은 화제("사람/화제" → true) — 판 안에서 유지(저장이 생기면 같이 싣는다).

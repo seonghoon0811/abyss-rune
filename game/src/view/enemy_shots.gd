@@ -90,7 +90,7 @@ static func make(look: String, seed_at := 0.0) -> Node3D:
 	var root := Node3D.new()
 	if ARROWS.has(look):
 		root.set_meta("arrow", true)
-		root.add_child(_part(_arrow(look)))
+		root.add_child(_part(arrow_mesh(look)))
 		root.add_child(_trail(1.9, 0.10, WIND, 0.0, seed_at, -float((ARROWS[look] as Array)[0]) * 0.7))
 		return root
 	if look == "ray":
@@ -100,7 +100,7 @@ static func make(look: String, seed_at := 0.0) -> Node3D:
 		return root
 	var turn := Node3D.new()   # 깨진 룬돌: 검은 돌과 갈라진 틈의 불빛, 곁을 도는 조각 셋
 	turn.name = "Turn"
-	turn.add_child(_part(_stone()))
+	turn.add_child(_part(stone_mesh()))
 	for k in 3:
 		var chip := _part(_ember_chip())
 		var a := TAU * float(k) / 3.0
@@ -155,7 +155,7 @@ static func _flat(c: Color, rough: float, metal := 0.0) -> StandardMaterial3D:
 	return mat
 
 
-static func _arrow(look: String) -> ArrayMesh:
+static func arrow_mesh(look: String) -> ArrayMesh:
 	if _made.has(look):
 		return _made[look]
 	var spec: Array = ARROWS[look]
@@ -213,7 +213,7 @@ static func _arrow(look: String) -> ArrayMesh:
 	return mesh
 
 
-static func _stone() -> ArrayMesh:
+static func stone_mesh() -> ArrayMesh:
 	if not _made.has("stone"):
 		var mesh := ArrayMesh.new()
 		var st := SurfaceTool.new()

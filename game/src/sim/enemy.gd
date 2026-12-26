@@ -1006,9 +1006,9 @@ func _chase(dist: float, to_pl: Vector2, dt: float, w: World) -> void:
 		# 순번을 따르는 몸이 멀리서 뛰어드는 공격도 순번을 받아야 한다(곁에 온 뒤의 차례는 _wait_turn이 이미 받음)
 		var may := cd_t <= 0.0 and (not swarm or turn) and w.foe_rules.may(self)
 		if may and turns and dist > near_d + RuneTurns.NEAR:
-			may = (_has_attack(dist) or _has_lob(dist)) and w.turns.ask(self, w)
-		if may and _has_lob(dist):
-			_start_lob(to_pl)
+			may = (_has_attack(dist) or _has_lob(dist, w)) and w.turns.ask(self, w)
+		if may and _has_lob(dist, w):
+			_start_lob(to_pl, w)
 			if turns:
 				w.turns.light(self, w)
 			return
@@ -1033,8 +1033,8 @@ func _chase(dist: float, to_pl: Vector2, dt: float, w: World) -> void:
 		attack_dir = to_pl.normalized()
 		if turns:
 			w.turns.light(self, w)
-		if _has_lob(dist):
-			_start_lob(to_pl)
+		if _has_lob(dist, w):
+			_start_lob(to_pl, w)
 		else:
 			_enter(State.WINDUP)
 	elif not shot.is_empty():
@@ -1275,14 +1275,15 @@ func _has_attack(dist: float) -> bool:
 	return false
 
 
-func _has_lob(dist: float) -> bool:
-	if lob.is_empty() or float(move_cd.get("a_lob", 0.0)) > 0.0:
+func _has_lob(dist: float, w: World) -> bool:
+	if lob.is_empty() or float(move_cd.get("a_lob", 0.0)) > 0.0 or w.time < w.lob_clear:
 		return false
 	var d: Array = lob["d"]
 	return dist >= float(d[0]) and dist <= float(d[1])
 
 
-func _start_lob(to_pl: Vector2) -> void:
+## 여럿이 한꺼번에 떨어뜨리면 피할 자리가 없다: 앞선 것이 거의 다 떨어진 뒤에야 다음 적이 쏘아 올린다(g1.3.863). 그사이에는 바로 쏜다.
+func _start_lob(to_pl: Vector2, w: World) -> void:
 	_keep_base()
 	windup = float(lob["windup"]) * windup_k
 	recover = float(lob.get("recover", _base["recover"]))
@@ -1290,6 +1291,10 @@ func _start_lob(to_pl: Vector2) -> void:
 	move_cd["a_lob"] = float(lob["cd"])
 	attack_dir = to_pl.normalized()
 	lobbing = true
+	var last := 0.0
+	for st: Dictionary in lob["strikes"]:
+		last = maxf(last, float(st["lead"]) + float(st.get("wait", 0.0)))
+	w.lob_clear = w.time + windup + last - 0.3
 	_enter(State.WINDUP)
 
 
