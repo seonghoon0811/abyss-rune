@@ -80,7 +80,6 @@ func setup(views: Dictionary) -> void:
 	_views = views
 	blow = BlowFx.new()
 	blow.fx = fx
-	blow.stone = boss._mats["rock"]
 	add_child(blow)
 	splat = SplatFx.new()
 	add_child(splat)

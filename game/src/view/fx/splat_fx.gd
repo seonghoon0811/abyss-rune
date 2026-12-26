@@ -7,6 +7,8 @@ extends Node3D
 const POOL_CLOD := 12   ## 흙은 여러 줄이 한꺼번에 달리는 돌진(다섯 줄에 둘씩)까지
 const POOL := 5   ## 다섯 자리가 한꺼번에 터지는 기술(등가시·돌 조각)까지
 
+const TUMBLE := 1.3   ## 세로로 한 바퀴 돌 때 앞뒤로 구르는 몫
+
 ## 종류 → 겹마다 [모양, 빛깔, 거칠기, 수, 크기(m) 작게·크게, 빠르기(m/s), 중력, 초]. 뒤의 dust = [수, 크기, 짙기, 빛](흙먼지 연기).
 const KINDS := {
 	"comb": [["hex", Color(0.52, 0.36, 0.15), 0.55, 12, 0.08, 0.22, 6.5, 17.0, 0.9], ["drop", Color(0.50, 0.21, 0.02), 0.08, 18, 0.05, 0.13, 5.5, 15.0, 0.8]],
@@ -81,16 +83,22 @@ func burst(kind: String, at: Vector3, r: float, impact: GroundImpact, lean := Ve
 		impact.dust(at, int(d[0]), r * 0.55, 2.4, float(d[1]), float(d[2]), lean * 0.4, float(d[3]))
 
 
+## 튀는 돌·흙·나무 조각의 결. 입자의 각을 따라 구른다.
+static func grit_mat(tone: Color, rough: float) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = TossFx.SOIL
+	m.set_shader_parameter(&"noise_tex", BossFx.BREATH_NOISE)
+	m.set_shader_parameter(&"tone", tone)
+	m.set_shader_parameter(&"rough", rough)
+	m.set_shader_parameter(&"tumble", TUMBLE)
+	return m
+
+
 func _make(d: Array) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.mesh = _mesh(str(d[0]))
 	if str(d[0]) in ["slab", "block", "plank", "cog", "sheet", "flake", "hex", "rope", "link"] or (str(d[0]) == "shard" and float(d[2]) >= 0.6):   # 돌·나무·쇠 조각은 결이 있어야 상자로 안 보인다(g1.3.950)
-		var grit := ShaderMaterial.new()
-		grit.shader = TossFx.SOIL
-		grit.set_shader_parameter(&"noise_tex", BossFx.BREATH_NOISE)
-		grit.set_shader_parameter(&"tone", d[1])
-		grit.set_shader_parameter(&"rough", float(d[2]))
-		p.material_override = grit
+		p.material_override = grit_mat(d[1], float(d[2]))
 	elif str(d[0]) == "feather":
 		p.material_override = TossFx.plume_mat(Color(0.20, 0.20, 0.25), Color(0.10, 0.10, 0.13), 0.12, 26.0)
 	elif str(d[0]) == "pane":
@@ -108,7 +116,7 @@ func _make(d: Array) -> CPUParticles3D:
 		m.roughness = float(d[2])
 		p.material_override = m
 	if p.material_override is ShaderMaterial:
-		(p.material_override as ShaderMaterial).set_shader_parameter(&"tumble", 0.45 if str(d[0]) == "feather" else 1.3)
+		(p.material_override as ShaderMaterial).set_shader_parameter(&"tumble", 0.45 if str(d[0]) == "feather" else TUMBLE)
 	p.angle_min = -180.0
 	p.angle_max = 180.0
 	p.emitting = false

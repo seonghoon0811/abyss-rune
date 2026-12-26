@@ -17,7 +17,7 @@ const HOLD := {"slam": 0.11, "bite": 0.07, "swipe": 0.05, "rush": 0.05, "crack":
 const SHAKE := {"slam": 0.5, "bite": 0.25, "swipe": 0.26, "rush": 0.34, "crack": 0.45, "void_slash": 0.25}
 
 var fx: CombatFx
-var stone: Material           ## 돌조각 재질(BossFx의 것)
+var _stone: ShaderMaterial    ## 돌조각 재질(튀는 부스러기와 같은 결, 구른다)
 var _arcs: Array[MeshInstance3D] = []
 var _age: Array[float] = []
 var _next := 0
@@ -66,7 +66,11 @@ static func _grid() -> ArrayMesh:
 func _rock_node(mesh: Mesh) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.mesh = mesh
-	p.material_override = stone
+	if _stone == null:
+		_stone = SplatFx.grit_mat(Color(0.25, 0.235, 0.22), 0.95)
+	p.material_override = _stone
+	p.angle_min = -180.0
+	p.angle_max = 180.0
 	p.emitting = false
 	p.one_shot = true
 	p.explosiveness = 0.96
