@@ -702,6 +702,14 @@ static func sap_mat() -> ShaderMaterial:
 	return _sap
 
 
+## 수도원의 식은 불: 심만 밝고 가장자리는 짙은 푸른빛으로 스러진다.
+static func cold_flame() -> ShaderMaterial:
+	if _cold == null:
+		_cold = pent_light(Color(0.62, 0.84, 1.0), Color(0.05, 0.16, 0.52))
+		_cold.set_shader_parameter(&"power", 0.85)
+	return _cold
+
+
 ## 깨어난 거상 마흔하나의 빈 가슴과 눈(g1.3.673): 식은 쇠 속에 남은 옅은 청록빛. 하나를 나눠 쓴다.
 static func core_mat() -> ShaderMaterial:
 	if _core == null:
@@ -945,6 +953,7 @@ const CORE := Color(0.66, 1.0, 0.90)      ## 깨어난 거상 마흔하나의 �
 static var _rime: ShaderMaterial
 static var _core: ShaderMaterial
 static var _sap: ShaderMaterial
+static var _cold: ShaderMaterial
 const WICK := Color(1.0, 0.60, 0.28)      ## 등불을 삼키는 자의 목에서 타는 등불들
 const JADE := Color(0.50, 1.0, 0.74)   ## 얼굴 없는 영주의 짐표와 창, 봉해 둔 짐에서 새는 빛
 const GRAVE := Color(0.72, 1.0, 0.74)         ## 바르곤의 이름돌(g1.3.681)
@@ -1039,13 +1048,8 @@ func _ghoul_glow(rags_tint := Color.WHITE) -> void:
 				"foe_lamp":   # 모르크 투구의 깨진 갱도 등불
 					m.emission = Color(1.0, 0.62, 0.3)
 					m.emission_energy_multiplier = 3.0
-				"foe_lamp_cold":   # 수도원 등불(등불지기 망자·오르엔): 따뜻한 등불 질감을 빼고 식은 푸른 불로
-					m.albedo_texture = null
-					m.emission_texture = null
-					m.albedo_color = LAMP_COLD * 0.55
-					m.emission_enabled = true
-					m.emission = LAMP_COLD
-					m.emission_energy_multiplier = 5.0
+				"foe_lamp_cold":   # 수도원 등불(등불지기 망자·오르엔): 식은 푸른 불. 고르게 빛나던 때는 흰 종이로 접은 마름모였다(g1.3.939)
+					mi.mesh.surface_set_material(i, cold_flame())
 				"levy_plate":   # 징발군 갑옷: 쇠 질감이 어두워 밤에 묻힌다 → 청동 섞인 잿빛으로 밝힌다
 					m.albedo_color = Color(1.08, 0.99, 0.87)
 					m.metallic = 0.55
