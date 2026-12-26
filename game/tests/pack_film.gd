@@ -50,14 +50,15 @@ func _run() -> void:
 	if int(str(_a["gfx"])) >= 0:
 		(m.get("view") as WorldView).graphics.set_level(int(str(_a["gfx"])))
 	var pl := w.player
-	for e in w.enemies:   # --hp=6: 한 방에 다 쓰러져 싸움이 안 보일 때(찍는 용도, 규칙은 그대로)
-		e.hp_max *= float(str(_a["hp"]))
-		e.hp = e.hp_max
 	pl.iframe_t = 99999.0
 	pl.place(_stand(w, at))
 	pl.face_to(at)
 	if str(_a["put"]) != "":
 		_put(w, at)
+	for e in w.enemies:   # --hp=6: 한 방에 다 쓰러져 싸움이 안 보일 때(찍는 용도, 규칙은 그대로)
+		e.hp_max *= float(str(_a["hp"]))
+		e.hp = e.hp_max
+	w.auto_on = false   # 찍기 전 40장 동안 자동 스킬이 먼저 베어 들개 둘이 시작부터 죽어 있었다
 	for i in 40:
 		await process_frame
 	while not bool(m.get("playing")):
