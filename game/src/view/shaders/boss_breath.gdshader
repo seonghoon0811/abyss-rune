@@ -1,4 +1,4 @@
-// 보스 기술에서 피어오르는 것(g1.3.866): 0 = 솟는 기둥 · 1 = 땅에 깔린 안개 · 2 = 땅을 태우고 간 줄 · 3 = 땅을 타고 기는 그늘(g1.3.890) · 4 = 빛이 섞여 쏟아지는 물(g1.3.892) · 5 = 고인 그늘(g1.3.894) · 6 = 줄을 따라 솟는 벽(g1.3.896) · 7 = 줄을 따라 뿜는 김(g1.3.898).
+// 보스 기술에서 피어오르는 것(g1.3.866): 0 = 솟는 기둥 · 1 = 땅에 깔린 안개 · 2 = 땅을 태우고 간 줄 · 3 = 땅을 타고 기는 그늘(g1.3.890) · 4 = 빛이 섞여 쏟아지는 물(g1.3.892) · 5 = 고인 그늘(g1.3.894) · 6 = 줄을 따라 솟는 벽(g1.3.896) · 7 = 줄을 따라 뿜는 김(g1.3.898) · 8 = 줄을 따라 옮겨붙는 불길, MultiMesh 한 덩이가 불 하나(g1.3.910).
 // 전에는 번진 그림 한 장을 더하기로 얹어, 기둥은 밑동이 칼로 자른 커튼이고 안개는 칠한 형광 원판이었다.
 // 두 겹 잡음이 흐르며 찢기고, 나이(age)가 들수록 찢긴 데가 넓어져 스러진다. 덮는 섞기라 낮은 화질에서도 형광으로 뜨지 않는다.
 shader_type spatial;
@@ -12,8 +12,11 @@ uniform float seed = 0.0;
 uniform float long = 1.0;      // 줄의 길이(m)
 uniform sampler2D noise_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
 
+varying vec2 own;              // 불 하나하나의 것(MultiMesh): x = 제 씨, y = 늦게 붙는 몫
+
 void vertex() {
-	if (kind == 0) {           // 선 채로 카메라를 본다
+	own = kind == 8 ? INSTANCE_CUSTOM.xy : vec2(0.0);
+	if (kind == 0 || kind == 8) {           // 선 채로 카메라를 본다
 		vec3 side = normalize(vec3(INV_VIEW_MATRIX[0].x, 0.0, INV_VIEW_MATRIX[0].z));
 		vec3 at = MODEL_MATRIX[3].xyz + side * VERTEX.x * length(MODEL_MATRIX[0].xyz) + vec3(0.0, VERTEX.y * length(MODEL_MATRIX[1].xyz), 0.0);
 		POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(at, 1.0);
@@ -64,6 +67,19 @@ void fragment() {
 		body = smoothstep(foot, foot + 0.26, up) * (1.0 - smoothstep(crest * 0.25, crest, up)) * smoothstep(0.0, 0.06, UV.x) * smoothstep(1.0, 0.92, UV.x);
 		float cut = mix(-0.04, 0.38, up) + age * 0.36;
 		torn = smoothstep(cut, cut + 0.40, n);
+	} else if (kind == 8) {
+		float up = 1.0 - UV.y;
+		float u = UV.x * 2.0 - 1.0;
+		float since = (age - own.y * 0.38) * 1.5;                     // 이 불이 붙은 뒤 흐른 몫
+		float lit = smoothstep(0.0, 0.10, since) * (1.0 - smoothstep(0.40, 0.92, since));
+		u += (grain(vec2(own.x * 7.0, up * 0.30 - TIME * 0.8)) - 0.5) * (0.15 + 0.9 * up);
+		float lick = grain(vec2(u * 0.34 + own.x * 5.0, up * 0.32 - TIME * 1.15)) * 0.6 + grain(vec2(u * 0.80 - own.x * 3.0, up * 0.62 - TIME * 1.9)) * 0.4;
+		float rise = up / max(lit * mix(0.62, 0.92, fract(own.x * 9.7)), 0.02);
+		float wide = abs(u) / mix(0.78, 0.30, min(rise, 1.0));
+		n = clamp(lick * 1.15 + 0.34 - rise * 0.62 - wide * wide * 0.62, 0.0, 1.0);
+		float foot = up - 0.24 * (1.0 - sqrt(max(1.0 - u * u, 0.0))) - 0.07 * lick;
+		body = smoothstep(-0.02, 0.15, foot) * smoothstep(1.0, 0.85, up) * smoothstep(1.0, 0.8, abs(UV.x * 2.0 - 1.0)) * smoothstep(0.0, 0.12, lit);
+		torn = smoothstep(0.06, 0.40, n);
 	} else if (kind == 6) {
 		float x = UV.x * long;
 		float up = 1.0 - UV.y;
@@ -126,9 +142,15 @@ void fragment() {
 		ALBEDO = mix(tint.rgb * tint.rgb * 0.45, tint.rgb * 1.05, hot * n);
 		hot *= 0.72;
 	}
+	if (kind == 8) {   // 식은 겉은 검붉고 속으로 갈수록 달다
+		vec3 rim = tint.rgb * vec3(0.30, 0.09, 0.05);
+		ALBEDO = mix(rim, tint.rgb * 0.82, smoothstep(0.10, 0.62, n));
+		ALBEDO = mix(ALBEDO, vec3(1.0, 0.66, 0.26), smoothstep(0.55, 1.10, n) * 0.85);
+		hot *= 0.95;
+	}
 	if (kind == 6 || kind == 7) {   // 세운 판이 화면에 모로 서면 결이 한 줄로 눌려 땅에 그은 금이 된다: 그 장만 지운다(g1.3.906)
 		hot *= smoothstep(0.10, 0.40, abs(dot(normalize(NORMAL), VIEW)));
 	}
-	ALPHA = clamp(hot * power, 0.0, 0.92);
+	ALPHA = clamp(hot * (kind == 8 ? 1.0 : power), 0.0, 0.92);   // 불길은 제 나이로 꺼진다(age)
 	}
 }

@@ -20,6 +20,7 @@ const COL_RUNE := Color(1.0, 0.66, 0.24)
 const COL_VOID := Color(0.62, 0.3, 0.95)
 const COL_CRYSTAL := Color(0.45, 0.85, 1.0)
 const COL_SHADE := Color(0.20, 0.17, 0.22)
+const COL_BLAZE := Color(1.0, 0.40, 0.10)   ## 기름과 재 밑에서 붙는 불
 const COL_STEAM := Color(0.55, 0.545, 0.53)
 const COL_FIRE := Color(1.0, 0.5, 0.15)
 
@@ -265,6 +266,10 @@ func strike(o: Dictionary) -> bool:
 				_curtain(at + aside + fwd * 0.4 - Vector3(0, 0.25, 0), fwd, length - 0.4, 3.0, lean, COL_STEAM, 7, 0.95)
 			_beam(at + Vector3(0, 0.08, 0), at + fwd * length + Vector3(0, 0.08, 0), 0.5, tone, 0.0, 0.5, true)
 			_dust_line(at, fwd, length, 5)
+		"flare":   # 줄을 따라 내달리는 불길(g1.3.910). 불을 붙인다는 기술 다섯이 예고만 뜨고 아무것도 타지 않았다
+			_flames(at, fwd, length, float(o.get("width", 1.6)), COL_BLAZE, 0.95)
+			_flash_light(at + fwd * length * 0.35 + Vector3(0, 0.8, 0), COL_BLAZE, minf(length * 0.7, 9.0), 0.7)
+			_dust_line(at, fwd, length, 4)
 		"rune_burst":
 			# 새긴 바닥이 안에서 터진다(g1.3.866). 전에는 주인공의 귀환문 문양을 땅에 깔아 네온 간판이 켜진 것 같았다
 			for i in 6:
@@ -520,6 +525,33 @@ func _beam(a: Vector3, b: Vector3, width: float, col: Color, delay: float, life:
 		add_child(mi)
 		_items.append({"node": mi, "kind": "beam", "t": 0.0, "life": delay + life, "delay": delay,
 			"thin": delay > 0.0, "w": width, "flat": k == 0, "len": len})
+
+
+## 줄 안에 흩어져 몸 쪽부터 옮겨붙는 불. 한 줄이 그리기 한 번(MultiMesh)이라 열두 줄이 한꺼번에 타도 싸다.
+func _flames(at: Vector3, fwd: Vector3, length: float, width: float, col: Color, life: float) -> void:
+	var n := clampi(int(length * 1.25), 6, 24)
+	var side := fwd.cross(Vector3.UP)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = _quad
+	mm.instance_count = n
+	for i in n:
+		var u := (float(i) + _rng.randf_range(0.2, 0.8)) / float(n)
+		var tall := _rng.randf_range(1.7, 2.9)
+		var spot := fwd * (0.5 + (length - 0.8) * u) + side * width * 0.36 * (-1.0 if i % 2 == 0 else 1.0) * _rng.randf_range(0.2, 1.0)
+		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(tall * 0.72, tall, 1.0)), spot + Vector3(0, tall * 0.5 - 0.1, 0)))
+		mm.set_instance_custom_data(i, Color(_rng.randf(), u, 0.0, 0.0))
+	var veil := _breath(8, null, col, length)
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.material_override = veil.material_override
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.extra_cull_margin = 3.0
+	veil.free()
+	mi.position = at
+	add_child(mi)
+	_items.append({"node": mi, "kind": "curtain", "t": 0.0, "life": life})
 
 
 ## 줄을 따라 솟는 빛의 벽. lean = 옆으로 누운 라디안(두 장을 벌려 세우면 어느 쪽에서 봐도 얇아지지 않는다).
@@ -808,7 +840,7 @@ func _tick(it: Dictionary, node: Node3D, t: float) -> void:
 			mat2.set_shader_parameter(&"age", u2)
 		"curtain":
 			var worn := t / float(it["life"])
-			var veil := (node as MeshInstance3D).material_override as ShaderMaterial
+			var veil := (node as GeometryInstance3D).material_override as ShaderMaterial
 			veil.set_shader_parameter(&"age", worn)
 			veil.set_shader_parameter(&"power", 1.6 * minf(t / 0.05, 1.0) * (1.0 - worn))
 		"beam":
