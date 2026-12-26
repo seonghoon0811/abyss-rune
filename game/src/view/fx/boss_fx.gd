@@ -178,12 +178,22 @@ func strike(o: Dictionary) -> bool:
 				if impact != null:
 					impact.dust(at + fwd.rotated(Vector3.UP, a) * length * 0.82, 2, 0.5, 2.0, 1.2, 0.4, fwd.rotated(Vector3.UP, a + 1.4))
 		"crack":   # 석판이 찍은 자리에서 돌바닥이 갈라져 나간다
+			if str(o["shape"]) == "circle":   # 둥근 자리는 그 안에서만 갈라진다(전에는 앞으로 8m까지 금이 갔다, g1.3.843)
+				combat.fissure(at - fwd * r * 0.85 + Vector3(0, 0.05, 0), at + fwd * r * 0.85 + Vector3(0, 0.05, 0), 0.4, false)
+				for i in 4:
+					var out := fwd.rotated(Vector3.UP, TAU * (float(i) + _rng.randf_range(0.2, 0.8)) / 4.0)
+					_heave(at + out * r * _rng.randf_range(0.35, 0.6), out, 0.02 * float(i))
+				_dust_line(at - fwd * r * 0.5, fwd, r, 4)
+				return true
 			var wide := float(o.get("width", 1.6))
 			var rows := clampi(roundi(wide / 2.3), 1, 3)   # 넓은 자리(시엔의 반쪽)는 나란히 여러 줄로 갈라진다
 			for i in rows:
 				var off := fwd.rotated(Vector3.UP, PI * 0.5) * wide * ((float(i) + 0.5) / float(rows) - 0.5)
 				combat.fissure(at + off + Vector3(0, 0.05, 0), at + off + fwd * length + Vector3(0, 0.05, 0), 0.5, false)
-				_spike_line("rock" if _spike_mesh.has("rock") else "bone", at + off + fwd * 2.5, fwd, length - 2.5, 0.8, 0.7, 0.03)
+				var many := clampi(roundi((length - 1.5) / 0.85), 3, 14)
+				for k in many:   # 금을 따라 바닥 조각이 번갈아 들린다(전에는 흰 뼈 가시가 솟았다, g1.3.843)
+					var out := fwd.rotated(Vector3.UP, PI * (0.5 if k % 2 == 0 else -0.5))
+					_heave(at + off + fwd * (1.5 + (length - 1.5) * (float(k) + 0.5) / float(many)) + out * _rng.randf_range(0.2, 0.5), out, 0.025 * float(k))
 				_dust_line(at + off + fwd * 2.0, fwd, length - 2.0, 8)
 		# ── 광산 ──
 		"chain":
@@ -343,6 +353,18 @@ func _spike_line(kind: String, at: Vector3, fwd: Vector3, length: float, r: floa
 		var p := at + fwd * length * u + side * _rng.randf_range(-0.45, 0.45) * r
 		var k := lerpf(0.8, 1.15, _rng.randf())
 		_spike(kind, p, r * thin * k, h * k * lerpf(0.8, 1.15, u), step_t * float(i) * (1.0 if kind == "crystal" else 0.5), 0.45, fwd * 0.35)
+
+
+## 바닥 조각 하나가 갈라진 금 쪽 모서리를 들고 솟았다가 도로 앉는다. out = 금에서 바깥쪽.
+func _heave(at: Vector3, out: Vector3, delay: float) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = _rock_meshes[_rng.randi() % _rock_meshes.size()]
+	mi.material_override = _mats["rock"]
+	var side := out.cross(Vector3.UP).normalized()
+	mi.basis = (Basis(side, -_rng.randf_range(0.35, 0.8)) * Basis(Vector3.UP, -atan2(side.z, side.x) + _rng.randf_range(-0.3, 0.3))).scaled(Vector3.ONE * _rng.randf_range(0.65, 1.15))
+	mi.visible = false
+	add_child(mi)
+	_items.append({"node": mi, "kind": "spike", "t": -delay, "life": 0.99, "hold": 0.6, "base": at + Vector3.UP * 0.12, "h": 0.7, "wob": false})
 
 
 func _spike_ring(kind: String, at: Vector3, radius: float, n: int, r: float, h: float, hold := 0.5) -> void:
