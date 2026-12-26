@@ -524,8 +524,8 @@ func _tune_creature_mats() -> void:
 				mi.set_surface_override_material(i, hide_mat(nm))
 			elif nm in ["boss_cloth", "boss_iron", "boss_stone", "boss_marble", "boss_tablet"]:
 				mi.set_surface_override_material(i, hide_mat(nm))
-			elif PART_MATS.has(nm):
-				mi.set_surface_override_material(i, _part_mat(nm))
+			elif PART_TONES.has(nm):
+				mi.set_surface_override_material(i, hide_mat(nm))
 			elif nm == "glow_twist":   # 균열 몸 안쪽 빛·알주머니(탁한 자주 — 균열의 어미 고유 색)
 				mi.set_surface_override_material(i, _twist_glow_mat())
 
@@ -548,6 +548,9 @@ const HIDE_LOOKS := {
 	"eater_hide": {"tone": 1.05, "nor": "hide", "depth": 0.55, "rough": 0.30, "spec": 0.55, "rim": 0.10, "keep": 0.92, "stain": 0.15},   # 물에 젖은 살(수로의 포식자)
 	"eater_fin": {"tone": 1.05, "nor": "hide", "depth": 0.25, "rough": 0.36, "spec": 0.5, "rim": 0.30, "keep": 0.92, "stain": 0.10},
 	"beast_tuft": {"tone": 0.8, "nor": "", "rough": 0.95, "spec": 0.15, "rim": 0.08, "keep": 0.7, "stain": 0.4, "mangy": 0.55, "rag": 2.3},
+	"beast_bone": {"tone": 1.0, "nor": "hide", "depth": 0.5, "rough": 0.62, "spec": 0.4, "rim": 0.05, "keep": 1.0, "stain": 0.30, "horn": 1.0, "uv": 1.6},
+	"beast_iron": {"tone": 1.0, "nor": "iron", "depth": 0.8, "rough": 0.50, "spec": 0.5, "rim": 0.0, "metal": 0.7, "keep": 0.8, "stain": 0.60, "rust": true, "uv": 1.6},
+	"beast_leather": {"tone": 1.0, "nor": "coat", "depth": 0.8, "rough": 0.84, "spec": 0.2, "rim": 0.05, "keep": 0.85, "stain": 0.50, "uv": 1.6},
 	"boss_skin": {"tone": 0.82, "nor": "hide", "depth": 0.3, "rough": 0.62, "spec": 0.15, "rim": 0.12, "keep": 0.70, "stain": 0.40},
 	"boss_cloth": {"tone": 0.86, "nor": "coat", "depth": 0.9, "rough": 0.94, "spec": 0.15, "rim": 0.08, "keep": 0.62, "stain": 0.60, "torn": 0.55, "rag": 7.0},   # 구김에 낀 때와 실밥(g1.3.919)
 	"boss_iron": {"tone": 0.85, "nor": "iron", "depth": 0.7, "rough": 0.46, "spec": 0.5, "rim": 0.0, "metal": 0.7, "keep": 0.60, "stain": 0.55, "rust": true},
@@ -560,6 +563,8 @@ const HIDE_LOOKS := {
 	"warden_shell": {"tone": 1.15, "nor": "iron", "depth": 0.55, "rough": 0.50, "spec": 0.5, "rim": 0.0, "metal": 0.35, "keep": 0.92, "stain": 0.32},   # 속이 빈 문지기의 판(마지막 수문장)
 	"boss_stone": {"tone": 1.00, "nor": "rock", "depth": 1.1, "rough": 0.82, "spec": 0.3, "rim": 0.0, "keep": 0.60, "stain": 0.50, "cracks": 1.0},   # 다듬은 고대 돌
 }
+## 짐승 몸에 붙은 것들의 바탕색(정점 색이 없다). 전에는 한 색짜리 재질이라 뿔과 이빨이 상아색 플라스틱으로 보였다(g1.3.931).
+const PART_TONES := {"beast_iron": Color(0.30, 0.285, 0.27), "beast_leather": Color(0.22, 0.15, 0.105), "beast_bone": Color(0.50, 0.46, 0.39)}
 ## 망자들의 해진 옷(g1.3.918): 결 그림은 몸에 든 것을 쓰고, 무늬 없던 민짜 천에 물들인 색·때·뚫린 자리를 얹는다. 사람 여섯 종류가 허연 속옷 바람의 찰흙 인형으로 보였다.
 const RAG_LOOKS := {
 	"husk_cloth": {"tone": Vector4(1.95, 1.84, 1.66, 1.0), "torn": 1.0, "stain": 0.45, "uv": 4.0},
@@ -617,7 +622,12 @@ static func hide_mat(nm: String) -> ShaderMaterial:
 			tone = Vector4(k * 0.98, k, k * 1.06, 1.0)
 			m.set_shader_parameter(&"albedo_tex", load("res://assets/textures/lime_plaster_diff.jpg"))
 			m.set_shader_parameter(&"stain", Color(0.12, 0.13, 0.17))
+		if PART_TONES.has(nm):
+			var base := (PART_TONES[nm] as Color).srgb_to_linear()
+			tone = Vector4(base.r * k, base.g * k, base.b * k, 1.0)
 		m.set_shader_parameter(&"tone", tone)
+		m.set_shader_parameter(&"uv_scale", float(d.get("uv", 1.0)))
+		m.set_shader_parameter(&"horn", float(d.get("horn", 0.0)))
 		var nor := str(d["nor"])
 		if nor != "":
 			m.set_shader_parameter(&"normal_tex", load(BEAST_DIR + "hide_nor.png") if nor == "hide" else load(str(HIDE_NOR[nor])))
@@ -741,26 +751,6 @@ static func _variant_fur(nm: String) -> StandardMaterial3D:
 
 
 ## 새 몸에 덧붙인 것 재질(쇠·가죽·뼈·고대 석재·흰빛 합금): [색, 거칠기, 쇠 느낌]
-const PART_MATS := {
-	"beast_iron": [Color(0.2, 0.19, 0.18), 0.55, 0.85], "beast_leather": [Color(0.17, 0.115, 0.08), 0.8, 0.0],
-	"beast_bone": [Color(0.44, 0.41, 0.35), 0.75, 0.0], "beast_shell": [Color(0.15, 0.17, 0.215), 0.5, 0.15],   # 결정 포식자의 딱지
-	"rift_flesh": [Color(0.17, 0.11, 0.16), 0.55, 0.0],   # 균열 살(검자주, 젖은 윤)
-}
-static var _part_mats: Dictionary = {}
-
-
-static func _part_mat(nm: String) -> StandardMaterial3D:
-	if not _part_mats.has(nm):
-		var spec: Array = PART_MATS[nm]
-		var m := StandardMaterial3D.new()
-		m.resource_name = nm
-		m.albedo_color = spec[0]
-		m.roughness = spec[1]
-		m.metallic = spec[2]
-		_part_mats[nm] = m
-	return _part_mats[nm]
-
-
 static var _twist_glow: StandardMaterial3D
 
 

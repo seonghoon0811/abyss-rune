@@ -20,6 +20,7 @@ uniform float uv_scale = 1.0;
 uniform float torn : hint_range(0.0, 1.0) = 0.0;       // 해진 옷(망자, g1.3.918): 닳아 뚫린 자리로 거죽이 비치고, 마른 얼룩과 풀린 실밥이 남는다
 uniform float mangy : hint_range(0.0, 1.0) = 0.0;      // 털 빠지고 헌 짐승 가죽(g1.3.920): 얼룩덜룩한 거죽, 짓무른 데, 주름에 낀 때
 uniform float sac : hint_range(0.0, 1.0) = 0.0;        // 알이 찬 배(균열의 어미, g1.3.928): 정점 색이 옅은 자리만 얇은 막이 되어 알과 핏줄이 비친다
+uniform float horn : hint_range(0.0, 1.0) = 0.0;       // 뿔·이빨·발톱(g1.3.931): 자란 마디, 결을 따라 튼 금, 골에 낀 검은 때
 uniform float rag_scale = 1.0;                          // 해진 무늬만 잘게(몸마다 옷 좌표의 크기가 다르다)
 uniform vec3 under : source_color = vec3(0.36, 0.29, 0.25);
 
@@ -79,6 +80,14 @@ void fragment() {
 		col *= mix(1.0, 0.62 + 0.62 * crease, mangy);
 		float sore = smoothstep(0.82, 1.0, spread(texture(noise_tex, hv * 0.41 + 0.47).g)) * smoothstep(0.25, 0.6, pat);
 		col = mix(col, vec3(0.072, 0.030, 0.022) * (0.45 + 0.9 * crease), sore * 0.65 * mangy);
+	}
+	if (horn > 0.0) {
+		float grow = spread(texture(noise_tex, vec2(uv.x * 0.35, uv.y * 3.1)).r);                       // 마디: 위아래로 좁게 겹친다
+		float split = spread(texture(noise_tex, vec2(uv.x * 2.9 + 0.4, uv.y * 0.30)).g);                // 결을 따라 튼 금
+		float yellow = spread(texture(noise_tex, uv * 0.8 + 0.71).g);
+		col *= mix(1.0, (0.40 + 0.95 * grow) * (0.62 + 0.55 * split), horn);
+		col *= mix(vec3(1.0), mix(vec3(0.66, 0.57, 0.46), vec3(0.98, 0.95, 0.89), yellow), horn);
+		col = mix(col, vec3(0.020, 0.014, 0.010), horn * 0.75 * smoothstep(0.30, 0.04, grow * 0.6 + split * 0.4));
 	}
 	float wet = 0.0;
 	if (sac > 0.0) {
