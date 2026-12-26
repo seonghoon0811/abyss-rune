@@ -1367,8 +1367,11 @@ func _on_boss_strike(e: Dictionary) -> void:
 					vfx.sparks(at + out * 0.7 + Vector3(0, 1.0, 0), (out + Vector3(0, 0.35, 0)).normalized(), wet, 9, float(o["length"]) * 2.0, 13.0, 0.75, 0.5, 9.0)
 					if impact != null:
 						impact.dust(at + out * float(o["length"]) * 0.6, 1, 0.5, 1.8, 1.2, 0.35, out)
-			else:
+			elif str(o["shape"]) == "circle":
 				vfx.sparks(at + Vector3(0, 0.15, 0), Vector3.UP, wet, 26, 4.2, 55.0, 0.5, 0.5, 9.0)
+			else:   # 줄과 띠: 물은 부은 자리를 따라 튄다(g1.3.912, 전에는 가운데에서만 솟았다)
+				for p: Vector3 in _strike_spots(o, 9):
+					vfx.sparks(p + Vector3(0, 0.12, 0), Vector3.UP, wet, 7, 3.0, 55.0, 0.5, 0.45, 9.0)
 			_shake_req = maxf(_shake_req, 0.12 * near)
 		"ice", "ice_wipe":   # 얼음 바닥: 흙먼지 대신 흰 얼음 조각과 서리 김(자리 모양을 따라)
 			if bool(o.get("lingering", false)):

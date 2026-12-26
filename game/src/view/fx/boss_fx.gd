@@ -220,6 +220,13 @@ func strike(o: Dictionary) -> bool:
 		"blast":
 			if again or str(o["shape"]) == "line":   # 줄지어 터지는 것은 BodyFx
 				return true
+			if str(o["shape"]) in ["ring", "cone"]:   # 가운데가 아니라 맞는 띠에서 터진다(g1.3.912)
+				_flames(o, at, fwd, COL_BLAZE, 0.6)
+				for spot: Vector3 in _spots(o, fwd, 0.12, 4, 8):
+					combat.spark(at + spot + Vector3(0, 0.4, 0), Vector2.ZERO, false)
+					if impact != null:
+						impact.dust(at + spot, 1, 0.5, 3.0, 1.5, 0.5, Vector3.UP, 0.4)
+				return true
 			combat.spark(at + Vector3(0, 0.5, 0), Vector2.ZERO, true)
 			combat.shock(at + Vector3(0, 0.1, 0), r * 1.1, 0.35, COL_FIRE)
 			_flash_light(at + Vector3(0, 1.0, 0), COL_FIRE, 6.0, 0.35)
@@ -339,7 +346,12 @@ func strike(o: Dictionary) -> bool:
 			_spike_line("tendril", at, fwd, length * 0.8, 0.6, 1.0, 0.0)
 		# ── 결정 균열 ──
 		"crystal":
-			_spike_cluster("crystal", at, r, 1.4, 2.4)
+			# 맞는 자리를 채운다(g1.3.912). 전에는 고리 모양 공격도 가운데에만 다섯 개가 돋았다
+			var grown := _spots(o, fwd, 0.55, 5, 26)
+			for i in grown.size():
+				var out := grown[i].normalized()
+				var k := _rng.randf_range(0.7, 1.25)
+				_spike("crystal", at + grown[i], 0.58 * k, 2.5 * k, 0.012 * float(i), 0.55, out * 0.35)
 			_shards(at + Vector3(0, 0.6, 0), Vector3.UP, 0.8)
 		"shard":
 			_spike_line("crystal", at, fwd, length, 0.5, 0.9, 0.012)
@@ -530,38 +542,48 @@ func _beam(a: Vector3, b: Vector3, width: float, col: Color, delay: float, life:
 			"thin": delay > 0.0, "w": width, "flat": k == 0, "len": len})
 
 
-## 공격 자리 안에 흩어져 몸 쪽부터 옮겨붙는 불. 한 자리가 그리기 한 번(MultiMesh)이라 열두 줄이 한꺼번에 타도 싸다.
-func _flames(o: Dictionary, at: Vector3, fwd: Vector3, col: Color, life: float) -> void:
+## 공격 자리 모양 안에 고르게 흩은 점들(중심에서 잰 자리, 몸에 가까운 것부터). dense = 1㎡에 몇 개.
+func _spots(o: Dictionary, fwd: Vector3, dense: float, least: int, most: int) -> PackedVector3Array:
 	var shape := str(o["shape"])
 	var length := float(o.get("length", 8.0))
 	var width := float(o.get("width", 1.6))
 	var r := float(o.get("r", 2.0))
 	var r0 := float(o.get("r0", 0.0)) if shape == "ring" else 0.0
 	var half := deg_to_rad(float(o.get("angle", 90.0))) * 0.5
-	var n := 0
+	var area := PI * (r * r - r0 * r0)
 	match shape:
-		"line": n = clampi(int(length * 1.25), 6, 24)
-		"cone": n = clampi(int(length * length * half * 0.7), 6, 24)
-		_: n = clampi(int((r * r - r0 * r0) * 2.4), 6, 28)
+		"line": area = length * width
+		"cone": area = length * length * half
+	var n := clampi(int(area * dense), least, most)
 	var side := fwd.cross(Vector3.UP)
-	var big := clampf(r / 2.0, 0.65, 1.0) if shape == "circle" else 1.0   # 좁은 자리에 큰 불을 세우면 자리 밖까지 타 보인다
+	var out := PackedVector3Array()
+	for i in n:
+		var u := (float(i) + _rng.randf_range(0.2, 0.8)) / float(n)
+		match shape:
+			"line":
+				out.append(fwd * (0.5 + (length - 0.8) * u) + side * width * 0.36 * (-1.0 if i % 2 == 0 else 1.0) * _rng.randf_range(0.2, 1.0))
+			"cone":
+				out.append(fwd.rotated(Vector3.UP, half * 0.9 * (fposmod(float(i) * 0.618, 1.0) * 2.0 - 1.0)) * length * lerpf(0.12, 0.94, sqrt(u)))
+			_:
+				out.append(fwd.rotated(Vector3.UP, float(i) * 2.4) * lerpf(r0 + 0.2, maxf(r - 0.25, r0 + 0.2), sqrt(u) if r0 <= 0.0 else u))
+	return out
+
+
+## 공격 자리에 옮겨붙는 불. 한 자리가 그리기 한 번(MultiMesh)이라 열두 줄이 한꺼번에 타도 싸다.
+func _flames(o: Dictionary, at: Vector3, fwd: Vector3, col: Color, life: float) -> void:
+	var round_spot := str(o["shape"]) == "circle"
+	var spots := _spots(o, fwd, 0.75, 6, 28)
+	var big := clampf(float(o.get("r", 2.0)) / 2.0, 0.65, 1.0) if round_spot else 1.0   # 좁은 자리에 큰 불을 세우면 자리 밖까지 타 보인다
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
 	mm.mesh = _quad
-	mm.instance_count = n
-	for i in n:
-		var u := (float(i) + _rng.randf_range(0.2, 0.8)) / float(n)
+	mm.instance_count = spots.size()
+	for i in spots.size():
 		var tall := _rng.randf_range(1.7, 2.9) * big
-		var spot := Vector3.ZERO
-		if shape == "line":
-			spot = fwd * (0.5 + (length - 0.8) * u) + side * width * 0.36 * (-1.0 if i % 2 == 0 else 1.0) * _rng.randf_range(0.2, 1.0)
-		elif shape == "cone":
-			spot = fwd.rotated(Vector3.UP, half * 0.9 * (fposmod(float(i) * 0.618, 1.0) * 2.0 - 1.0)) * length * lerpf(0.12, 0.94, sqrt(u))
-		else:
-			spot = fwd.rotated(Vector3.UP, float(i) * 2.4) * lerpf(r0 + 0.2, r - 0.25, sqrt(u) if r0 <= 0.0 else u)
-		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(tall * 0.72, tall, 1.0)), spot + Vector3(0, tall * 0.5 - 0.1, 0)))
-		mm.set_instance_custom_data(i, Color(_rng.randf(), u * (0.45 if shape == "circle" else 1.0), 0.0, 0.0))
+		var late := float(i) / float(spots.size()) * (0.45 if round_spot else 1.0)
+		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(tall * 0.72, tall, 1.0)), spots[i] + Vector3(0, tall * 0.5 - 0.1, 0)))
+		mm.set_instance_custom_data(i, Color(_rng.randf(), late, 0.0, 0.0))
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
 	var one := _breath(8, null, col)   # 재질만 얻는다

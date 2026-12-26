@@ -4,8 +4,8 @@
 shader_type spatial;
 render_mode cull_disabled;
 
-uniform vec4 body : source_color = vec4(0.04, 0.09, 0.14, 1.0);
-uniform vec4 glow : source_color = vec4(0.36, 0.66, 0.92, 1.0);
+uniform vec4 body : source_color = vec4(0.105, 0.135, 0.165, 1.0);
+uniform vec4 glow : source_color = vec4(0.56, 0.70, 0.82, 1.0);
 uniform sampler2D noise_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
 
 varying vec3 lpos;
