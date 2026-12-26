@@ -53,6 +53,7 @@ THROWN = {
     "tally_snare": {"*": lash(10.1, lay=2.0)}, "gas_leash": {0: lash(6.1, "rope")}, "gas_slam": {1: lash(4.4)}, "rope_ward": {"*": lash(7.7, "rope")},
     "link_burst": {"*": lash(5.2)}, "bw_haul": {0: lash(9.6)}, "bw_spring": {"*": lash(12.4, "spring")}, "rust_tongue": {0: lash(6.1, "tongue")},
     "wick_net": {"*": lash(11.0, "wick", lay=1.5)}, "wick_pull": {"*": lash(9.7, "wick", lay=2.0)},
+    "elda_choke": {"*": spray("glass", 1.2)}, "pot_tip": {"*": spray("ash", 2.6)}, "ladle_crown": {1: spray("ash", 0.9)},
     "hard_dust": {0: spray("sand", 0.8)}, "ember_breath": {"*": spray("ember", 0.7)},
     "madin_ash": {0: spray("ash", 2.0)}, "gnaw_spade": {"*": spray("earth", 0.9)},
 }
@@ -61,6 +62,7 @@ THROWN = {
 # 내뿜는 김과 등불 빛이 땅을 가르는 이펙트로 나오던 것: 기술 → {판정 번호: 이펙트 이름}
 FX = {
     "beam_sweep": {"*": "lamp_beam"}, "ferry_tide": {"*": "splash"}, "order_vent": {"*": "steam"}, "madin_burst": {1: "steam", 2: "steam"},
+    "lamp_flash": {"*": "flash"},
 }
 
 

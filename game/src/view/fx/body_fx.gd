@@ -44,7 +44,8 @@ const PLAIN := {"col": Color(0.86, 0.84, 0.78), "core": ["", 0.0, 1.2], "limbs":
 const FIERY := ["morc", "ember_eater", "gatebearer"]
 const LAMP := Color(1.0, 0.72, 0.40)   ## 등불이 비추는 빛(lamp_beam: 난간의 파수 이레)
 const COLD := Color(0.62, 0.82, 1.0)   ## 언 등이 비추는 빛(cold_beam: 서리 등)
-const POWER := ["rune_beam", "lamp_beam", "cold_beam", "rune_burst", "rune_ring", "rune_cross", "crystal", "shard", "prison", "shatter", "void", "void_burst",
+const LIGHT := ["lamp_beam", "cold_beam", "flash"]   ## 비추기만 하는 것: 땅의 것이 튀지 않는다
+const POWER := ["rune_beam", "lamp_beam", "cold_beam", "flash", "rune_burst", "rune_ring", "rune_cross", "crystal", "shard", "prison", "shatter", "void", "void_burst",
 	"tendril", "gaze", "brood", "soul", "bell", "grave", "roar", "dusk", "blast"]
 const BLOW := ["slam", "crack", "ring", "erupt", "burrow", "chainlash", "cart", "ice"]
 const GROW := ["crystal", "shard", "burrow", "tendril", "void", "maw"]   ## 땅에서 돋는 것
@@ -282,7 +283,13 @@ func strike(v: EnemyView, o: Dictionary) -> float:
 	var shape := str(o["shape"])
 	if what in GROW and shape == "circle":
 		boss._pillar(at, r * 0.5, 4.6, col, 0.42)
-	if TelegraphFx.matter_of(what) == "earth" and (o.has("ground") or (what in BLOW and shape != "line")):
+	if what == "flash":   # 등불이 한 번 눈부시게 터진다(g1.3.848)
+		var from := core_at(v)
+		vfx.star(from, LAMP, 7.0, 0.3, 5.0)
+		vfx.light(from + Vector3(0, 0.6, 0), LAMP, 9.0, r * 1.9, 0.5)
+		fx.shock(at + Vector3(0, 0.12, 0), r, 0.3, LAMP * 0.6)
+		return 0.2
+	if TelegraphFx.matter_of(what) == "earth" and not what in LIGHT and (o.has("ground") or (what in BLOW and shape != "line")):
 		# 흰 별 대신 제 것이 튄다: 여왕벌은 밀랍과 꿀, 촛농 사제는 촛농. 제 땅이 없는 적은 던진 것의 조각과 흙(g1.3.824 — 자리마다 흰 별과 빛이 터져 화면이 하얘졌다)
 		var kind := str(o.get("ground", SplatFx.of_mesh(str((o.get("toss", {}) as Dictionary).get("mesh", "")))))
 		if shape == "line" or shape == "cone":

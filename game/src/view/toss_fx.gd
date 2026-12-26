@@ -13,7 +13,7 @@ extends Node3D
 ##   spear = 판정 순간 손을 떠나 dir로 far m까지 곧게 날아가 비스듬히 박힌다(마지막 수문장의 창과 방패 살, g1.3.748)
 ##           upright = 위로 세워 지은 모델(수정 화살)이라 눕혀 날린다. far가 없으면 판정 자리에 꽂힌다(발밑을 겨눈 살, g1.3.842)
 ##   loop = 던지며 벌어진 사슬 고리가 판정 자리의 고리 띠에 깔렸다가 cinch초 뒤 한가운데로 조여든다(g1.3.842)
-##   spray = 흙이나 재 한 삽이 부채꼴로 흩뿌려진다(tone = earth · ash · sand · ember, g1.3.842)
+##   spray = 흙이나 재 한 삽이 부채꼴로(둥근 판정이면 그 안에) 흩뿌려진다(tone = earth · ash · sand · ember · glass, g1.3.842)
 ##   lash = 손에서 far m까지 채찍처럼 뻗었다 거둔다(sweep = 후려 도는 도, + = 제 오른쪽으로. tone = iron · rope · wick · spring · tongue,
 ##          lay = 거두지 않고 hold초 바닥에 깔려 있다, g1.3.845)
 ##   grind = 어깨에서 내려 판정 자리에 누이고 그 자리에서 돌린다(도르의 맷돌, g1.3.802)
@@ -32,7 +32,7 @@ const ROW_STEP := 6.55         ## 사슬 담 한 칸의 길이(m)
 const PIN_FLY := 0.2           ## 발밑을 겨눈 살이 나는 초
 const CLODS := 34
 const LOOP_LINKS := 72
-const TONES := {"earth": Color(0.20, 0.15, 0.10), "ash": Color(0.30, 0.29, 0.28), "sand": Color(0.42, 0.34, 0.22)}
+const TONES := {"earth": Color(0.20, 0.15, 0.10), "ash": Color(0.30, 0.29, 0.28), "sand": Color(0.42, 0.34, 0.22), "glass": Color(0.52, 0.60, 0.54)}
 const LASH_OUT := 0.16         ## 줄이 다 뻗는 초
 const LEASH_OUT := 0.3       ## 던진 문짝이 끝까지 가는 초
 const LEASH_HOME := 0.26     ## 당겨져 손에 돌아오는 초
@@ -473,14 +473,21 @@ func _whip(it: Dictionary, since: float, left: float) -> void:
 
 ## 한 삽에 담긴 덩이들이 떨어질 자리를 부채꼴 안에 고른다.
 static func _spray(it: Dictionary, c: Vector2, dir: Vector2, o: Dictionary, tone: String) -> MultiMeshInstance3D:
-	var lump := SphereMesh.new()
-	lump.radius = 0.09
-	lump.height = 0.13
-	lump.radial_segments = 6
-	lump.rings = 3
+	var lump: PrimitiveMesh
+	if tone == "glass":   # 모난 조각
+		var chip := PrismMesh.new()
+		chip.size = Vector3(0.12, 0.26, 0.03)
+		lump = chip
+	else:
+		var clod := SphereMesh.new()
+		clod.radius = 0.09
+		clod.height = 0.13
+		clod.radial_segments = 6
+		clod.rings = 3
+		lump = clod
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = TONES.get(tone, Color.BLACK)
-	mat.roughness = 1.0
+	mat.roughness = 0.12 if tone == "glass" else 1.0
 	lump.material = _ember_mat(0.4) if tone == "ember" else mat
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -490,7 +497,9 @@ static func _spray(it: Dictionary, c: Vector2, dir: Vector2, o: Dictionary, tone
 	rng.seed = hash(c)
 	var spots: Array[Vector4] = []   # 떨어질 자리 xz, 크기, 늦게 떠나는 초
 	for i in CLODS:
-		var way := dir.rotated(deg_to_rad(float(o["angle"])) * 0.46 * rng.randf_range(-1.0, 1.0)) * float(o["length"]) * sqrt(rng.randf_range(0.08, 0.96))
+		var round_spot := str(o["shape"]) == "circle"
+		var half := PI if round_spot else deg_to_rad(float(o["angle"])) * 0.46
+		var way := dir.rotated(half * rng.randf_range(-1.0, 1.0)) * float(o["r"] if round_spot else o["length"]) * sqrt(rng.randf_range(0.0 if round_spot else 0.08, 0.96))
 		spots.append(Vector4(c.x + way.x, c.y + way.y, rng.randf_range(0.5, 1.9), rng.randf_range(0.0, 0.1)))
 	it["spots"] = spots
 	var mi := MultiMeshInstance3D.new()
@@ -512,7 +521,7 @@ func _scatter(it: Dictionary, since: float, left: float) -> void:
 		var u := clampf((since - s.w) / 0.32, 0.0, 1.0)
 		var at := from.lerp(Vector3(s.x, 0.05, s.y), u) + Vector3.UP * (2.6 * u * (1.0 - u) - clampf(0.4 - left, 0.0, 0.4) * 0.5)
 		var b := Basis(Vector3(sin(float(i)), 0.4, cos(float(i))).normalized(), u * 9.0 + float(i))
-		mm.set_instance_transform(i, Transform3D(b.scaled(Vector3.ONE * s.z * float(u > 0.0)), at))
+		mm.set_instance_transform(i, Transform3D(b.scaled(Vector3(1.0 + 0.4 * sin(float(i) * 2.1), 0.62, 0.8 + 0.35 * cos(float(i) * 1.7)) * s.z * float(u > 0.0)), at))
 
 
 ## 빠르게 도는 쇠가 받는 빛(어두운 바닥 위에서 날아가는 문짝이 묻히지 않게).
