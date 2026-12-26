@@ -21,6 +21,7 @@ var _hinge: Array[Node3D] = []
 var _ang: Array[float] = []
 var _lamp: Array[OmniLight3D] = []
 var _wick: Array[ShaderMaterial] = []
+static var _bowl: ArrayMesh
 var _body: OmniLight3D
 var _falls := {}                       ## 관 번호 → 뚜껑이 닿을 때까지 남은 초
 var _down := {}                        ## 관 번호 → 엎어져 있는 남은 초
@@ -105,25 +106,14 @@ func _place() -> void:
 		_ang.append(UP if r.coffin_open[i] else 0.0)
 		var head := Vector3(r.coffins[i].x + out.x * 2.3, y, r.coffins[i].y + out.y * 2.3)
 		var bowl := MeshInstance3D.new()   # 머리맡에 놓인 납작한 등
-		var cup := CylinderMesh.new()
-		cup.top_radius = 0.20
-		cup.bottom_radius = 0.13
-		cup.height = 0.22
-		bowl.mesh = cup
+		bowl.mesh = _dish()
 		bowl.material_override = CharacterModel.hide_mat("boss_tablet")
 		got[0].add_child(bowl)
-		bowl.global_position = head + Vector3.UP * 0.11
-		var flame := MeshInstance3D.new()
-		var drop := SphereMesh.new()
-		drop.radius = 0.11
-		drop.height = 0.34
-		flame.mesh = drop
-		var m := CharacterModel.pent_light(CharacterModel.WICK, Color(0.80, 0.40, 0.12))
-		flame.material_override = m
-		flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		bowl.global_position = head
+		var flame := RelicLook.wick(0.34, float(i))
 		bowl.add_child(flame)
-		flame.position = Vector3.UP * 0.24
-		_wick.append(m)
+		flame.position = Vector3.UP * 0.12
+		_wick.append(flame.material_override as ShaderMaterial)
 		var l := OmniLight3D.new()
 		l.light_color = LAMP_C
 		l.omni_range = 6.5
@@ -133,6 +123,29 @@ func _place() -> void:
 		add_child(l)
 		l.position = head + Vector3.UP * 0.9 - Vector3(out.x, 0.0, out.y) * 0.4
 		_lamp.append(l)
+
+
+## 돌을 우묵하게 파낸 등잔. 속까지 감아 올린 회전면이라 위에서 보면 테와 기름 고인 바닥이 갈린다.
+static func _dish() -> ArrayMesh:
+	if _bowl != null:
+		return _bowl
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var side: Array[Vector2] = [Vector2(0.0, 0.0), Vector2(0.15, 0.0), Vector2(0.13, 0.04), Vector2(0.22, 0.13), Vector2(0.25, 0.19),
+		Vector2(0.21, 0.20), Vector2(0.17, 0.14), Vector2(0.10, 0.11), Vector2(0.0, 0.11)]
+	const N := 14
+	for i in side.size() - 1:
+		for k in N:
+			for c: Vector2i in [Vector2i(0, 0), Vector2i(1, 1), Vector2i(1, 0), Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 1)]:
+				var p := side[i + c.x]
+				var w := TAU * float(k + c.y) / N
+				var chipped := 1.0 + 0.07 * sin(w * 3.0 + 1.0) * sin(w * 5.0)      # 손으로 판 돌이라 테가 고르지 않다
+				st.set_uv(Vector2(float(k + c.y) / N, p.y * 4.0 + p.x))
+				st.set_smooth_group(i)
+				st.add_vertex(Vector3(cos(w) * p.x * chipped, p.y, sin(w) * p.x * chipped))
+	st.generate_normals()
+	_bowl = st.commit()
+	return _bowl
 
 
 func on_event(e: Dictionary) -> void:

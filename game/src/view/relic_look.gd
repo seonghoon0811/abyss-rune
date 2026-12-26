@@ -90,6 +90,22 @@ static func _flames(d: ArrayMesh) -> ArrayMesh:
 	return out
 
 
+## 등잔에 앉은 불길 한 자락(g1.3.982). 키는 tall(m), 재질의 power(0~1)로 사그라뜨린다.
+static func wick(tall: float, seed_at := 0.0) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for c: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+		st.set_uv(c)
+		st.set_uv2(Vector2(tall, fmod(seed_at * 0.618, 1.0)))
+		st.add_vertex(Vector3.ZERO)
+	var node := MeshInstance3D.new()
+	node.mesh = st.commit()
+	node.material_override = _wick_fire().duplicate()
+	node.custom_aabb = AABB(Vector3(-tall, 0.0, -tall), Vector3(2.0, 2.0, 2.0) * tall)   # 네 귀는 셰이더가 벌린다
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node
+
+
 static func _wick_fire() -> ShaderMaterial:
 	if not _mats.has("wick_fire"):
 		var m := ShaderMaterial.new()
