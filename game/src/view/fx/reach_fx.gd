@@ -186,6 +186,12 @@ func _wall(owner: int, o: Dictionary) -> void:
 	var side := Vector3(-d.y, 0.0, d.x)
 	var tint := _tint(str(o["fx"]))
 	var what := str({"bone": "bone", "crystal": "crystal", "tendril": "tendril"}.get(str(tint[4]), "rock"))
+	if str(o.get("ground", "")) == "wax":   # 촛농 벽: 바위가 아니라 두껍게 말려 오는 촛농
+		for seg: Array in TelegraphFx.wall_parts(o):
+			var roll := WaxRoll.new()
+			add_child(roll)
+			roll.setup(at + side * float(seg[0]), fwd, float(seg[1]), float(o["length"]), float(o["speed"]))
+		return
 	if TelegraphFx.matter_of(str(o["fx"])) == "rune":   # 룬 벽: 땅에서 차례로 일어서는 새긴 돌판
 		_slabs(owner, o, at, fwd, side)
 		return
