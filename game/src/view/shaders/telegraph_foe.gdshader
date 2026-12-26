@@ -203,24 +203,25 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_di
 			float h2 = fract(h1 * 57.31);
 			float h3 = fract(h1 * 91.17);
 			float t = h1 * 6.2831853;
-			vec2 c = (fract(q) - 0.5 - (vec2(h2, h3) - 0.5) * 0.3) * cell;
+			vec2 c = (fract(q) - 0.5 - (vec2(fract(h1 * 313.7), fract(h1 * 171.9)) - 0.5) * mix(0.86, 0.3, h3 * h3)) * cell;
 			vec2 u = vec2(c.x * cos(t) + c.y * sin(t), -c.x * sin(t) + c.y * cos(t));
-			float big = cell * (0.16 + 0.12 * h3);
+			float big = cell * mix(0.07, 0.34, h3 * h3 * h3);          // 큰 조각은 드물고 부스러기가 많다(g1.3.909: 고른 세모는 색종이로 보였다)
+			u.x *= mix(0.55, 1.9, fract(h1 * 23.7));
 			// 세 변이 저마다 다르게 기운 세모
 			float sd = max(max(dot(u, vec2(0.0, -1.0)) - big * 0.55, dot(u, normalize(vec2(1.0, 0.30 + 0.5 * h2))) - big * 0.7), dot(u, normalize(vec2(-1.0, 0.45 + 0.6 * h3))) - big * 0.8);
-			float lie = step(0.18, h2) * smoothstep(0.0, 0.05, full * 1.2 - along((id + 0.5) * cell - o));
+			float lie = step(0.16 + 0.75 * smoothstep(0.62, 0.34, fract(sin(dot(floor((id + 0.5) * cell * 1.1), vec2(41.3, 17.9)) + seed) * 91.7) * 0.5 + 0.25 + 0.25 * h2), h3 * 0.5 + h2 * 0.5) * smoothstep(0.0, 0.05, full * 1.2 - along((id + 0.5) * cell - o));
 			float v = smoothstep(0.004, -0.004, sd) * lie;
 			pane = max(pane, v);
 			tone = mix(tone, h3, v);
 			lean_k = mix(lean_k, vec2(cos(t * 3.0), sin(t * 3.0)), v);
-			rim_l = mix(rim_l, smoothstep(0.016, 0.004, abs(sd + 0.006)), max(v, 0.0));
+			rim_l = mix(rim_l, smoothstep(0.012, 0.002, abs(sd + 0.004)) * smoothstep(0.1, 0.8, dot(normalize(c + 0.0001), normalize(vec2(cos(h2 * 9.0), sin(h2 * 9.0))))), max(v, 0.0));
 		}
 		slope = lean_k * 0.75 * pane + (fl.gb - 0.5) * 0.3 * (1.0 - pane);
 		rough = mix(0.9, 0.05, pane);
 		float glint = pow(max(0.0, sin(tone * 47.0 + TIME * 1.3)), 10.0) * pane;
 		dark = 0.55 + 0.33 * pane;
-		base = mix(soil * 0.5, mix(vec3(0.030, 0.045, 0.040), vec3(0.17, 0.215, 0.20), tone), pane) + vec3(0.30, 0.36, 0.33) * rim_l * 0.6;
-		glow = rim_l * (0.16 + 0.45 * surge);
+		base = mix(soil * 0.5, mix(vec3(0.030, 0.045, 0.040), vec3(0.105, 0.135, 0.125), tone * tone), pane) + vec3(0.30, 0.36, 0.33) * rim_l * 0.45;
+		glow = rim_l * (0.03 + 0.40 * surge);
 		heart = glint * (0.16 + 0.30 * surge) + rim_l * surge * 0.12;
 	} else if (mode == 21) {
 		// 흩어진 깃: 검은 깃이 제멋대로 겹쳐 떨어진다. 깃대만 가늘게 비친다
