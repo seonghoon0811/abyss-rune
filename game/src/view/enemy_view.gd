@@ -1167,6 +1167,7 @@ func _update_bar(cam_basis: Basis, delta: float) -> void:
 		_note_t -= delta
 		_note.position = Vector3(0, _note_height(tall), 0)
 		_note.modulate.a = clampf(_note_t / 0.5, 0.0, 1.0)
+		_note.outline_modulate.a = 0.92 * _note.modulate.a
 		_note.visible = _note_t > 0.0
 	var bark_low := false
 	if is_instance_valid(_fires):   # 몸이 돌아도 불빛 줄은 늘 화면 가로로 서서 수가 읽힌다
@@ -1177,6 +1178,7 @@ func _update_bar(cam_basis: Basis, delta: float) -> void:
 		_bark.position = Vector3(0, tall + 1.2 * CameraRig.text_k - maxf(e.air, 0.0), 0)
 		bark_low = _keep_bark_in(cam_basis)
 		_bark.modulate.a = clampf(_bark_t / 0.6, 0.0, 1.0) * minf(1.0, (_bark_len - _bark_t) / 0.2 + 0.2)
+		_bark.outline_modulate.a = 0.9 * _bark.modulate.a   # 테두리는 따로 옅어져야 한다: 글자만 스러지고 검은 테두리가 남았다(g1.3.942)
 		if _bark_t <= 0.0:
 			_bark.visible = false
 			remove_from_group(&"barking")

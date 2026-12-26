@@ -396,6 +396,7 @@ func tick(focus: Vector3, delta: float) -> void:
 		var a := move_toward(_labels[i].modulate.a if _labels[i].visible else 0.0, show, delta * 6.0)   # 서서히 떠오르고 스러진다
 		_labels[i].visible = a > 0.01
 		_labels[i].modulate.a = a
+		_labels[i].outline_modulate.a = 0.85 * a
 	for j in range(_fx.size() - 1, -1, -1):
 		var f: Dictionary = _fx[j]
 		f["t"] = float(f["t"]) + delta
