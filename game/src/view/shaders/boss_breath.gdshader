@@ -1,4 +1,4 @@
-// 보스 기술에서 피어오르는 것(g1.3.866): 0 = 솟는 기둥 · 1 = 땅에 깔린 안개 · 2 = 땅을 태우고 간 줄 · 3 = 땅을 타고 기는 그늘(g1.3.890) · 4 = 빛이 섞여 쏟아지는 물(g1.3.892) · 5 = 고인 그늘(g1.3.894) · 6 = 줄을 따라 솟는 벽(g1.3.896).
+// 보스 기술에서 피어오르는 것(g1.3.866): 0 = 솟는 기둥 · 1 = 땅에 깔린 안개 · 2 = 땅을 태우고 간 줄 · 3 = 땅을 타고 기는 그늘(g1.3.890) · 4 = 빛이 섞여 쏟아지는 물(g1.3.892) · 5 = 고인 그늘(g1.3.894) · 6 = 줄을 따라 솟는 벽(g1.3.896) · 7 = 줄을 따라 뿜는 김(g1.3.898).
 // 전에는 번진 그림 한 장을 더하기로 얹어, 기둥은 밑동이 칼로 자른 커튼이고 안개는 칠한 형광 원판이었다.
 // 두 겹 잡음이 흐르며 찢기고, 나이(age)가 들수록 찢긴 데가 넓어져 스러진다. 덮는 섞기라 낮은 화질에서도 형광으로 뜨지 않는다.
 shader_type spatial;
@@ -55,13 +55,21 @@ void fragment() {
 		body = (1.0 - smoothstep(0.55, 0.98, r + (n - 0.5) * 0.35)) * mix(0.55, 1.0, smoothstep(0.1, 0.6, r));
 		float cut = 0.34 + age * 0.45;
 		torn = smoothstep(cut, cut + 0.30, n);
+	} else if (kind == 7) {
+		float x = UV.x * long;
+		float up = 1.0 - UV.y;
+		n = grain(vec2(x * 0.15 + seed, up * 0.30 - TIME * 0.75)) * 0.6 + grain(vec2(x * 0.37 - seed, up * 0.75 - TIME * 1.3)) * 0.4;
+		float crest = 0.55 + 0.45 * grain(vec2(x * 0.09 + seed * 3.0, 0.7));
+		body = smoothstep(0.0, 0.16, up) * (1.0 - smoothstep(crest * 0.25, crest, up)) * smoothstep(0.0, 0.06, UV.x) * smoothstep(1.0, 0.92, UV.x);
+		float cut = mix(0.02, 0.42, up) + age * 0.42;
+		torn = smoothstep(cut, cut + 0.40, n);
 	} else if (kind == 6) {
 		float x = UV.x * long;
 		float up = 1.0 - UV.y;
 		n = grain(vec2(x * 0.42 + seed, up * 0.10 - TIME * 0.30)) * 0.65 + grain(vec2(x * 0.95 - seed, up * 0.24 - TIME * 0.62)) * 0.35;   // 결이 위로 길다: 구름이 아니라 솟는 빛
 		float crest = 0.35 + 0.65 * grain(vec2(x * 0.09 + seed * 3.0, 0.7));      // 높이가 들쭉날쭉하다
-		body = smoothstep(0.0, 0.05, up) * (1.0 - smoothstep(crest * 0.35, crest, up)) * smoothstep(0.0, 0.05, UV.x) * smoothstep(1.0, 0.92, UV.x);
-		float cut = mix(0.16, 0.62, up) + age * 0.40;
+		body = smoothstep(0.0, 0.20, up) * (1.0 - smoothstep(crest * 0.35, crest, up)) * smoothstep(0.0, 0.05, UV.x) * smoothstep(1.0, 0.92, UV.x);
+		float cut = mix(0.06, 0.60, up) + age * 0.34;
 		torn = smoothstep(cut, cut + 0.36, n);
 	} else if (kind == 5) {
 		vec2 p = UV * 2.0 - 1.0;
@@ -109,6 +117,14 @@ void fragment() {
 		hot = min(hot * 1.4, 1.0);
 	}
 	ALBEDO = dull * (shade ? 0.10 + 0.35 * n * n : mix(0.16, 0.95, hot * n)) + vec3(0.22) * pow(hot, 3.0) * n * n * (kind == 1 || shade ? 0.0 : 1.0);
+	if (kind == 7) {
+		ALBEDO = tint.rgb * mix(0.35, 1.0, n * (0.4 + 0.6 * UV.y));
+		hot *= 0.62;
+	}
+	if (kind == 6) {   // 불길처럼 불투명하지 않게: 겉은 짙은 제 빛깔, 속만 밝다
+		ALBEDO = mix(tint.rgb * tint.rgb * 0.45, tint.rgb * 1.05, hot * n);
+		hot *= 0.72;
+	}
 	ALPHA = clamp(hot * power, 0.0, 0.92);
 	}
 }

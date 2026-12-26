@@ -20,6 +20,7 @@ const COL_RUNE := Color(1.0, 0.66, 0.24)
 const COL_VOID := Color(0.62, 0.3, 0.95)
 const COL_CRYSTAL := Color(0.45, 0.85, 1.0)
 const COL_SHADE := Color(0.20, 0.17, 0.22)
+const COL_STEAM := Color(0.66, 0.655, 0.64)
 const COL_FIRE := Color(1.0, 0.5, 0.15)
 
 const BREATH: Shader = preload("res://src/view/shaders/boss_breath.gdshader")
@@ -257,6 +258,11 @@ func strike(o: Dictionary) -> bool:
 				_curtain(at + fwd * 0.4, fwd, length - 0.4, 2.3, lean, tone)
 			if combat != null:
 				combat.fissure(at, at + fwd * length, 0.45)
+			_dust_line(at, fwd, length, 5)
+		"vent":   # 홈을 따라 뜨거운 김이 내뿜긴다(거상의 「식히는 일」, g1.3.898)
+			for lean: float in [-0.5, 0.0, 0.5]:
+				_curtain(at + fwd * 0.4, fwd, length - 0.4, 2.7, lean, COL_STEAM, 7, 0.95)
+			_beam(at + Vector3(0, 0.08, 0), at + fwd * length + Vector3(0, 0.08, 0), 0.5, tone, 0.0, 0.5, true)
 			_dust_line(at, fwd, length, 5)
 		"rune_burst":
 			# 새긴 바닥이 안에서 터진다(g1.3.866). 전에는 주인공의 귀환문 문양을 땅에 깔아 네온 간판이 켜진 것 같았다
@@ -516,13 +522,13 @@ func _beam(a: Vector3, b: Vector3, width: float, col: Color, delay: float, life:
 
 
 ## 줄을 따라 솟는 빛의 벽. lean = 옆으로 누운 라디안(두 장을 벌려 세우면 어느 쪽에서 봐도 얇아지지 않는다).
-func _curtain(at: Vector3, fwd: Vector3, length: float, high: float, lean: float, col: Color) -> void:
-	var mi := _breath(6, _quad, col, length)
+func _curtain(at: Vector3, fwd: Vector3, length: float, high: float, lean: float, col: Color, kind := 6, life := 0.55) -> void:
+	var mi := _breath(kind, _quad, col, length)
 	var b := Basis(fwd, Vector3.UP, fwd.cross(Vector3.UP)).rotated(fwd, lean)
 	mi.basis = b * Basis.from_scale(Vector3(length, high, 1.0))
 	mi.position = at + fwd * length * 0.5 + b.y * high * 0.5
 	add_child(mi)
-	_items.append({"node": mi, "kind": "curtain", "t": 0.0, "life": 0.55})
+	_items.append({"node": mi, "kind": "curtain", "t": 0.0, "life": life})
 
 
 ## 룬 문양 원(땅에 눕힘): 획이 빠르게 그려지고 번쩍 → 사라짐.
