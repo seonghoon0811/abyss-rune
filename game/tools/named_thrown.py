@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""쏘고 던지고 뿌린다고 적힌 기술인데 화면에 날아가는 것이 없던 열여덟에 물건을 단다(g1.3.842).
+"""쏘고 던지고 뿌린다고 적힌 기술인데 화면에 날아가는 것이 없던 것에 물건을 단다(g1.3.842 열여덟, 845 열넷).
 
 쓰기: python3 tools/named_thrown.py (기술을 만드는 다른 named_*.py를 모두 돌린 뒤). 되풀이해 돌려도 같다.
 판정의 때·모양·피해는 건드리지 않는다. 움직임(how)의 뜻은 src/view/toss_fx.gd 머리말."""
@@ -27,6 +27,16 @@ FENCE = {"mesh": "nm_t_chainfence", "how": "rise", "size": 0.92, "row": 2, "stra
 GLASS = {"mesh": "glass", "how": "arc", "size": 0.8, "flat": 1.25, "lift": 1.4, "hold": 3.0}
 
 
+def lash(far: float, tone: str = "iron", sweep: float = 0.0, lay: float = 0.0) -> dict:
+    """손에서 뻗는 줄. sweep = 후려 도는 도(+ = 제 오른쪽으로), lay = 바닥에 깔려 있는 초."""
+    out = {"how": "lash", "tone": tone, "far": far, "lift": 1.2, "out": 0.4}
+    if sweep:
+        out["sweep"] = sweep
+    if lay:
+        out |= {"lay": True, "hold": lay}
+    return out
+
+
 def spray(tone: str, hold: float) -> dict:
     return {"how": "spray", "tone": tone, "lift": 0.9, "out": 0.7, "hold": hold}
 
@@ -39,7 +49,18 @@ THROWN = {
     "hunt_arrow": {0: {**shot(11.5, "nm_t_crysarrow", 1.5, 1.4), "upright": True}}, "hunt_bow": {1: {**shot(10.5, "nm_t_crysarrow", 1.5), "upright": True}},
     "gard_snare": {"*": SNARE}, "gard_fence": {"*": FENCE}, "link_noose": {0: LOOP},
     "elda_glass": {"*": GLASS}, "deed_pages": {"*": shot(11.0, "pages", 1.25, 0.7)},
+    "gard_whip": {0: lash(5.6, sweep=110), 1: lash(6.0, sweep=-110)}, "tally_whip": {0: lash(5.2, sweep=110), 1: lash(5.2, sweep=-110)},
+    "tally_snare": {"*": lash(10.1, lay=2.0)}, "gas_leash": {0: lash(6.1, "rope")}, "gas_slam": {1: lash(4.4)}, "rope_ward": {"*": lash(7.7, "rope")},
+    "link_burst": {"*": lash(5.2)}, "bw_haul": {0: lash(9.6)}, "bw_spring": {"*": lash(12.4, "spring")}, "rust_tongue": {0: lash(6.1, "tongue")},
+    "wick_net": {"*": lash(11.0, "wick", lay=1.5)}, "wick_pull": {"*": lash(9.7, "wick", lay=2.0)},
+    "hard_dust": {0: spray("sand", 0.8)}, "ember_breath": {"*": spray("ember", 0.7)},
     "madin_ash": {0: spray("ash", 2.0)}, "gnaw_spade": {"*": spray("earth", 0.9)},
+}
+
+
+# 내뿜는 김과 등불 빛이 땅을 가르는 이펙트로 나오던 것: 기술 → {판정 번호: 이펙트 이름}
+FX = {
+    "beam_sweep": {"*": "lamp_beam"}, "ferry_tide": {"*": "splash"}, "order_vent": {"*": "steam"}, "madin_burst": {1: "steam", 2: "steam"},
 }
 
 
@@ -52,6 +73,9 @@ def main() -> None:
             toss = gear.get(i, gear.get("*"))
             if toss is not None:
                 st["toss"] = dict(toss)
+    for name, names in FX.items():
+        for i, st in enumerate(moves[name]["strikes"]):
+            st["fx"] = names.get(i, names.get("*", st["fx"]))
     BAL.write_text(json.dumps(bal, ensure_ascii=False, indent=2) + "\n")
 
 

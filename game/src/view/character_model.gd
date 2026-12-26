@@ -996,10 +996,10 @@ func _ghoul_glow(rags_tint := Color.WHITE) -> void:
 					m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 					m.albedo_color = Color(0.72, 0.8, 0.84, 0.3)
 				"levy_sap":   # 뽑아 담은 룬: 징발군에서 빛나는 것은 이것뿐
-					m.emission_enabled = true
-					m.albedo_color = Color(0.5, 0.29, 0.1)
-					m.emission = Color(1.0, 0.6, 0.24)
-					m.emission_energy_multiplier = 0.55
+					# 고르게 빛나던 때는 밝은 겉에서 납작한 주황 통으로 보였다(g1.3.845) → 병 속에서 짙고 옅게 흐른다
+					var sap := pent_light(Color(1.0, 0.74, 0.38), Color(0.34, 0.11, 0.02))
+					sap.set_shader_parameter(&"power", 0.42)
+					mi.mesh.surface_set_material(i, sap)
 				"foe_stone":   # 고대 검은 석재(이음매 없이 매끈, 살짝 윤)
 					m.albedo_color = Color(0.2, 0.2, 0.22)
 					m.roughness = 0.42

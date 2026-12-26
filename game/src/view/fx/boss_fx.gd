@@ -223,6 +223,19 @@ func strike(o: Dictionary) -> bool:
 			var lg := float(o.get("linger", 0.0))
 			if lg > 0.0:
 				_fire(at, r * 0.55, 1.3, "ember", lg)
+		"steam":   # 내뿜는 김: 땅은 갈라지지 않고 뿌연 김이 자리를 훑고 피어오른다(g1.3.845)
+			if impact != null:
+				var pale := 0.3
+				if str(o["shape"]) == "cone":
+					var half := deg_to_rad(float(o["angle"])) * 0.5
+					for i in 9:
+						var way := fwd.rotated(Vector3.UP, half * (float(i % 3) - 1.0) * 0.62)
+						impact.dust(at + way * length * (0.18 + 0.3 * floorf(float(i) / 3.0)) + Vector3(0, 0.5, 0), 2, 0.4, 5.5, 1.9, 0.5, way + Vector3(0, 0.18, 0), pale)
+				else:
+					var mid := (float(o.get("r0", 0.0)) + r) * 0.5
+					for i in 14:
+						var way := fwd.rotated(Vector3.UP, TAU * float(i) / 14.0)
+						impact.dust(at + way * mid + Vector3(0, 0.3, 0), 2, 0.6, 3.6, 2.0, 0.5, way * 0.5 + Vector3(0, 0.5, 0), pale)
 		# ── 공방 ──
 		"rune_beam":
 			if str(o["shape"]) == "line":   # 줄기는 몸에서 나온다(BodyFx) — 여기는 바닥에 녹아 남은 자국

@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.844",
+  "version": "g1.3.845",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -93135,7 +93135,16 @@
             "at": -5.5,
             "ang": 0,
             "linger": 1.5,
-            "tick": 0.5
+            "tick": 0.5,
+            "toss": {
+              "how": "lash",
+              "tone": "wick",
+              "far": 11.0,
+              "lift": 1.2,
+              "out": 0.4,
+              "lay": true,
+              "hold": 1.5
+            }
           },
           {
             "t": 1.35,
@@ -93149,7 +93158,16 @@
             "at": -5.5,
             "ang": 60,
             "linger": 1.5,
-            "tick": 0.5
+            "tick": 0.5,
+            "toss": {
+              "how": "lash",
+              "tone": "wick",
+              "far": 11.0,
+              "lift": 1.2,
+              "out": 0.4,
+              "lay": true,
+              "hold": 1.5
+            }
           },
           {
             "t": 1.7,
@@ -93163,7 +93181,16 @@
             "at": -5.5,
             "ang": 120,
             "linger": 1.5,
-            "tick": 0.5
+            "tick": 0.5,
+            "toss": {
+              "how": "lash",
+              "tone": "wick",
+              "far": 11.0,
+              "lift": 1.2,
+              "out": 0.4,
+              "lay": true,
+              "hold": 1.5
+            }
           }
         ],
         "anim": [
@@ -93213,7 +93240,16 @@
             "dmg": 0.6,
             "fx": "rush",
             "linger": 2.0,
-            "tick": 0.5
+            "tick": 0.5,
+            "toss": {
+              "how": "lash",
+              "tone": "wick",
+              "far": 9.7,
+              "lift": 1.2,
+              "out": 0.4,
+              "lay": true,
+              "hold": 2.0
+            }
           }
         ],
         "anim": [
@@ -93437,7 +93473,7 @@
             "length": 11,
             "width": 1.3,
             "dmg": 0.7,
-            "fx": "rush",
+            "fx": "lamp_beam",
             "ang": -60
           },
           {
@@ -93447,7 +93483,7 @@
             "length": 11,
             "width": 1.3,
             "dmg": 0.7,
-            "fx": "rush",
+            "fx": "lamp_beam",
             "ang": -45
           },
           {
@@ -93457,7 +93493,7 @@
             "length": 11,
             "width": 1.3,
             "dmg": 0.7,
-            "fx": "rush",
+            "fx": "lamp_beam",
             "ang": -30
           },
           {
@@ -93467,7 +93503,7 @@
             "length": 11,
             "width": 1.3,
             "dmg": 0.7,
-            "fx": "rush",
+            "fx": "lamp_beam",
             "ang": -15
           },
           {
@@ -93477,7 +93513,7 @@
             "length": 11,
             "width": 1.3,
             "dmg": 0.7,
-            "fx": "rush",
+            "fx": "lamp_beam",
             "ang": 0
           },
           {
@@ -93487,7 +93523,7 @@
             "length": 11,
             "width": 1.3,
             "dmg": 0.7,
-            "fx": "rush",
+            "fx": "lamp_beam",
             "ang": 15
           },
           {
@@ -93497,7 +93533,7 @@
             "length": 11,
             "width": 1.3,
             "dmg": 0.7,
-            "fx": "rush",
+            "fx": "lamp_beam",
             "ang": 30
           },
           {
@@ -93507,7 +93543,7 @@
             "length": 11,
             "width": 1.3,
             "dmg": 0.7,
-            "fx": "rush",
+            "fx": "lamp_beam",
             "ang": 45
           },
           {
@@ -93517,7 +93553,7 @@
             "length": 11,
             "width": 1.3,
             "dmg": 0.7,
-            "fx": "rush",
+            "fx": "lamp_beam",
             "ang": 60
           }
         ],
@@ -94024,7 +94060,14 @@
             "angle": 55,
             "dmg": 0.8,
             "fx": "erupt",
-            "ang": -45
+            "ang": -45,
+            "toss": {
+              "how": "spray",
+              "tone": "ember",
+              "lift": 0.9,
+              "out": 0.7,
+              "hold": 0.7
+            }
           },
           {
             "t": 1.45,
@@ -94034,7 +94077,14 @@
             "angle": 55,
             "dmg": 0.8,
             "fx": "erupt",
-            "ang": 0
+            "ang": 0,
+            "toss": {
+              "how": "spray",
+              "tone": "ember",
+              "lift": 0.9,
+              "out": 0.7,
+              "hold": 0.7
+            }
           },
           {
             "t": 1.9,
@@ -94044,7 +94094,14 @@
             "angle": 55,
             "dmg": 0.8,
             "fx": "erupt",
-            "ang": 45
+            "ang": 45,
+            "toss": {
+              "how": "spray",
+              "tone": "ember",
+              "lift": 0.9,
+              "out": 0.7,
+              "hold": 0.7
+            }
           },
           {
             "t": 2.6,
@@ -94053,7 +94110,14 @@
             "length": 6.8,
             "angle": 70,
             "dmg": 1.0,
-            "fx": "erupt"
+            "fx": "erupt",
+            "toss": {
+              "how": "spray",
+              "tone": "ember",
+              "lift": 0.9,
+              "out": 0.7,
+              "hold": 0.7
+            }
           }
         ],
         "anim": [
@@ -98133,7 +98197,14 @@
             "length": 10,
             "width": 1.2,
             "dmg": 0.8,
-            "fx": "rush"
+            "fx": "rush",
+            "toss": {
+              "how": "lash",
+              "tone": "iron",
+              "far": 9.6,
+              "lift": 1.2,
+              "out": 0.4
+            }
           },
           {
             "t": 1.95,
@@ -99790,7 +99861,14 @@
             "width": 1.2,
             "dmg": 0.7,
             "fx": "rush",
-            "ang": 0
+            "ang": 0,
+            "toss": {
+              "how": "lash",
+              "tone": "spring",
+              "far": 12.4,
+              "lift": 1.2,
+              "out": 0.4
+            }
           },
           {
             "t": 1.2,
@@ -99800,7 +99878,14 @@
             "width": 1.2,
             "dmg": 0.7,
             "fx": "rush",
-            "ang": 90
+            "ang": 90,
+            "toss": {
+              "how": "lash",
+              "tone": "spring",
+              "far": 12.4,
+              "lift": 1.2,
+              "out": 0.4
+            }
           },
           {
             "t": 1.2,
@@ -99810,7 +99895,14 @@
             "width": 1.2,
             "dmg": 0.7,
             "fx": "rush",
-            "ang": 180
+            "ang": 180,
+            "toss": {
+              "how": "lash",
+              "tone": "spring",
+              "far": 12.4,
+              "lift": 1.2,
+              "out": 0.4
+            }
           },
           {
             "t": 1.2,
@@ -99820,7 +99912,14 @@
             "width": 1.2,
             "dmg": 0.7,
             "fx": "rush",
-            "ang": 270
+            "ang": 270,
+            "toss": {
+              "how": "lash",
+              "tone": "spring",
+              "far": 12.4,
+              "lift": 1.2,
+              "out": 0.4
+            }
           },
           {
             "t": 2.0,
@@ -99830,7 +99929,14 @@
             "width": 1.2,
             "dmg": 0.8,
             "fx": "rush",
-            "ang": 45
+            "ang": 45,
+            "toss": {
+              "how": "lash",
+              "tone": "spring",
+              "far": 12.4,
+              "lift": 1.2,
+              "out": 0.4
+            }
           },
           {
             "t": 2.0,
@@ -99840,7 +99946,14 @@
             "width": 1.2,
             "dmg": 0.8,
             "fx": "rush",
-            "ang": 135
+            "ang": 135,
+            "toss": {
+              "how": "lash",
+              "tone": "spring",
+              "far": 12.4,
+              "lift": 1.2,
+              "out": 0.4
+            }
           },
           {
             "t": 2.0,
@@ -99850,7 +99963,14 @@
             "width": 1.2,
             "dmg": 0.8,
             "fx": "rush",
-            "ang": 225
+            "ang": 225,
+            "toss": {
+              "how": "lash",
+              "tone": "spring",
+              "far": 12.4,
+              "lift": 1.2,
+              "out": 0.4
+            }
           },
           {
             "t": 2.0,
@@ -99860,7 +99980,14 @@
             "width": 1.2,
             "dmg": 0.8,
             "fx": "rush",
-            "ang": 315
+            "ang": 315,
+            "toss": {
+              "how": "lash",
+              "tone": "spring",
+              "far": 12.4,
+              "lift": 1.2,
+              "out": 0.4
+            }
           }
         ],
         "anim": [
@@ -104701,7 +104828,14 @@
             "length": 4.2,
             "angle": 70,
             "dmg": 0.3,
-            "fx": "erupt"
+            "fx": "erupt",
+            "toss": {
+              "how": "spray",
+              "tone": "sand",
+              "lift": 0.9,
+              "out": 0.7,
+              "hold": 0.8
+            }
           },
           {
             "t": 1.8,
@@ -106151,7 +106285,7 @@
             "length": 7.5,
             "width": 2.8,
             "dmg": 0.9,
-            "fx": "rush"
+            "fx": "splash"
           }
         ],
         "anim": [
@@ -106198,7 +106332,14 @@
             "width": 1.1,
             "dmg": 0.8,
             "fx": "chainlash",
-            "ang": 0
+            "ang": 0,
+            "toss": {
+              "how": "lash",
+              "tone": "iron",
+              "far": 5.2,
+              "lift": 1.2,
+              "out": 0.4
+            }
           },
           {
             "t": 1.2,
@@ -106208,7 +106349,14 @@
             "width": 1.1,
             "dmg": 0.8,
             "fx": "chainlash",
-            "ang": 90
+            "ang": 90,
+            "toss": {
+              "how": "lash",
+              "tone": "iron",
+              "far": 5.2,
+              "lift": 1.2,
+              "out": 0.4
+            }
           },
           {
             "t": 1.2,
@@ -106218,7 +106366,14 @@
             "width": 1.1,
             "dmg": 0.8,
             "fx": "chainlash",
-            "ang": 180
+            "ang": 180,
+            "toss": {
+              "how": "lash",
+              "tone": "iron",
+              "far": 5.2,
+              "lift": 1.2,
+              "out": 0.4
+            }
           },
           {
             "t": 1.2,
@@ -106228,7 +106383,14 @@
             "width": 1.1,
             "dmg": 0.8,
             "fx": "chainlash",
-            "ang": 270
+            "ang": 270,
+            "toss": {
+              "how": "lash",
+              "tone": "iron",
+              "far": 5.2,
+              "lift": 1.2,
+              "out": 0.4
+            }
           },
           {
             "t": 2.1,
@@ -106238,7 +106400,14 @@
             "width": 1.1,
             "dmg": 0.8,
             "fx": "chainlash",
-            "ang": 45
+            "ang": 45,
+            "toss": {
+              "how": "lash",
+              "tone": "iron",
+              "far": 5.2,
+              "lift": 1.2,
+              "out": 0.4
+            }
           },
           {
             "t": 2.1,
@@ -106248,7 +106417,14 @@
             "width": 1.1,
             "dmg": 0.8,
             "fx": "chainlash",
-            "ang": 135
+            "ang": 135,
+            "toss": {
+              "how": "lash",
+              "tone": "iron",
+              "far": 5.2,
+              "lift": 1.2,
+              "out": 0.4
+            }
           },
           {
             "t": 2.1,
@@ -106258,7 +106434,14 @@
             "width": 1.1,
             "dmg": 0.8,
             "fx": "chainlash",
-            "ang": 225
+            "ang": 225,
+            "toss": {
+              "how": "lash",
+              "tone": "iron",
+              "far": 5.2,
+              "lift": 1.2,
+              "out": 0.4
+            }
           },
           {
             "t": 2.1,
@@ -106268,7 +106451,14 @@
             "width": 1.1,
             "dmg": 0.8,
             "fx": "chainlash",
-            "ang": 315
+            "ang": 315,
+            "toss": {
+              "how": "lash",
+              "tone": "iron",
+              "far": 5.2,
+              "lift": 1.2,
+              "out": 0.4
+            }
           }
         ],
         "anim": [
@@ -107278,7 +107468,14 @@
             "width": 1.5,
             "dmg": 0.8,
             "fx": "chainlash",
-            "side": -1.9
+            "side": -1.9,
+            "toss": {
+              "how": "lash",
+              "tone": "rope",
+              "far": 7.7,
+              "lift": 1.2,
+              "out": 0.4
+            }
           },
           {
             "t": 1.05,
@@ -107288,7 +107485,14 @@
             "width": 1.5,
             "dmg": 0.8,
             "fx": "chainlash",
-            "side": 1.9
+            "side": 1.9,
+            "toss": {
+              "how": "lash",
+              "tone": "rope",
+              "far": 7.7,
+              "lift": 1.2,
+              "out": 0.4
+            }
           },
           {
             "t": 1.9,
@@ -107297,7 +107501,14 @@
             "length": 8.5,
             "width": 1.8,
             "dmg": 1.0,
-            "fx": "chainlash"
+            "fx": "chainlash",
+            "toss": {
+              "how": "lash",
+              "tone": "rope",
+              "far": 7.7,
+              "lift": 1.2,
+              "out": 0.4
+            }
           }
         ],
         "anim": [
@@ -109891,7 +110102,14 @@
             "length": 6.5,
             "width": 1.3,
             "dmg": 0.8,
-            "fx": "chainlash"
+            "fx": "chainlash",
+            "toss": {
+              "how": "lash",
+              "tone": "rope",
+              "far": 6.1,
+              "lift": 1.2,
+              "out": 0.4
+            }
           },
           {
             "t": 1.95,
@@ -110034,7 +110252,14 @@
             "width": 1.5,
             "dmg": 0.8,
             "fx": "chainlash",
-            "same": true
+            "same": true,
+            "toss": {
+              "how": "lash",
+              "tone": "iron",
+              "far": 4.4,
+              "lift": 1.2,
+              "out": 0.4
+            }
           }
         ],
         "anim": [
@@ -110147,7 +110372,15 @@
             "angle": 120,
             "dmg": 0.8,
             "fx": "chainlash",
-            "ang": -35
+            "ang": -35,
+            "toss": {
+              "how": "lash",
+              "tone": "iron",
+              "far": 5.2,
+              "lift": 1.2,
+              "out": 0.4,
+              "sweep": 110
+            }
           },
           {
             "t": 1.75,
@@ -110157,7 +110390,15 @@
             "angle": 120,
             "dmg": 0.9,
             "fx": "chainlash",
-            "ang": 35
+            "ang": 35,
+            "toss": {
+              "how": "lash",
+              "tone": "iron",
+              "far": 5.2,
+              "lift": 1.2,
+              "out": 0.4,
+              "sweep": -110
+            }
           }
         ],
         "anim": [
@@ -110306,7 +110547,16 @@
             "fx": "chainlash",
             "slow": 0.25,
             "linger": 2.0,
-            "tick": 0.5
+            "tick": 0.5,
+            "toss": {
+              "how": "lash",
+              "tone": "iron",
+              "far": 10.1,
+              "lift": 1.2,
+              "out": 0.4,
+              "lay": true,
+              "hold": 2.0
+            }
           }
         ],
         "anim": [
@@ -112306,7 +112556,14 @@
             "length": 6.4,
             "width": 1.1,
             "dmg": 0.7,
-            "fx": "rush"
+            "fx": "rush",
+            "toss": {
+              "how": "lash",
+              "tone": "tongue",
+              "far": 6.1,
+              "lift": 1.2,
+              "out": 0.4
+            }
           },
           {
             "t": 1.6,
@@ -114684,7 +114941,15 @@
             "angle": 120,
             "dmg": 0.9,
             "fx": "chainlash",
-            "ang": -42
+            "ang": -42,
+            "toss": {
+              "how": "lash",
+              "tone": "iron",
+              "far": 5.6,
+              "lift": 1.2,
+              "out": 0.4,
+              "sweep": 110
+            }
           },
           {
             "t": 1.75,
@@ -114694,7 +114959,15 @@
             "angle": 120,
             "dmg": 1.0,
             "fx": "chainlash",
-            "ang": 42
+            "ang": 42,
+            "toss": {
+              "how": "lash",
+              "tone": "iron",
+              "far": 6.0,
+              "lift": 1.2,
+              "out": 0.4,
+              "sweep": -110
+            }
           }
         ],
         "anim": [
@@ -115608,7 +115881,7 @@
             "r0": 3.0,
             "r": 5.6,
             "dmg": 0.9,
-            "fx": "ring"
+            "fx": "steam"
           },
           {
             "t": 2.6,
@@ -115617,7 +115890,7 @@
             "r0": 5.6,
             "r": 8.4,
             "dmg": 0.9,
-            "fx": "ring"
+            "fx": "steam"
           }
         ],
         "anim": [
@@ -117092,7 +117365,7 @@
             "length": 5.6,
             "angle": 110,
             "dmg": 0.8,
-            "fx": "erupt",
+            "fx": "steam",
             "ang": -90
           },
           {
@@ -117102,7 +117375,7 @@
             "length": 5.6,
             "angle": 110,
             "dmg": 0.8,
-            "fx": "erupt",
+            "fx": "steam",
             "ang": 90
           },
           {
@@ -117112,7 +117385,7 @@
             "length": 5.6,
             "angle": 80,
             "dmg": 0.8,
-            "fx": "erupt",
+            "fx": "steam",
             "ang": 0,
             "same": true
           },
@@ -117123,7 +117396,7 @@
             "length": 5.6,
             "angle": 80,
             "dmg": 0.8,
-            "fx": "erupt",
+            "fx": "steam",
             "ang": 180,
             "same": true
           }
