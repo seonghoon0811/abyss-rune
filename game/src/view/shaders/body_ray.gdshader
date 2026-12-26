@@ -20,7 +20,7 @@ vec3 torrent(vec2 uv, float t) {
 	float v = uv.y * 2.0 - 1.0;
 	float open = smoothstep(0.0, 0.22, uv.x);
 	v += (grain(vec2(x * 0.09 - t * 1.5, 0.37)) - 0.5) * 0.55 * open;
-	float g = grain(vec2(x * 0.10 - t * 1.9, v * 0.30 + 0.2)) * 0.6 + grain(vec2(x * 0.27 - t * 3.1, v * 0.75)) * 0.4;
+	float g = grain(vec2(x * 0.07 - t * 1.9, v * 0.62 + 0.2)) * 0.6 + grain(vec2(x * 0.19 - t * 3.1, v * 1.35)) * 0.4;   // 결이 흐르는 쪽으로 길어야 칠한 띠가 아니라 쏟아지는 빛이다(g1.3.907)
 	float reach = abs(v) / mix(0.34, 0.86, open);
 	float skin = smoothstep(reach - 0.10, reach + 0.34, g) * (1.0 - smoothstep(0.75, 1.0, abs(uv.y - 0.5) * 2.0));
 	float veins = 0.0;
@@ -31,9 +31,9 @@ vec3 torrent(vec2 uv, float t) {
 		float thick = mix(0.02, 0.11, bead * bead);
 		veins += exp(-pow((v - mid) / thick, 2.0)) * smoothstep(0.32, 0.80, bead);
 	}
-	float ends = smoothstep(0.0, 0.025, uv.x) * (1.0 - smoothstep(0.86, 1.0, uv.x + (g - 0.5) * 0.16));
+	float ends = smoothstep(0.0, 0.025, uv.x) * (1.0 - smoothstep(0.78, 0.92, uv.x + (g - 0.5) * 0.16));
 	vec3 deep = tint.rgb * tint.rgb;                       // 겉은 식어 짙고, 안으로 갈수록 제 빛깔
-	return (mix(deep * 0.55, tint.rgb, g * g) * skin * (0.35 + 0.75 * g) + mix(tint.rgb, vec3(1.0, 0.95, 0.86), 0.55) * min(veins, 1.0) * mix(0.35, 1.05, skin)) * ends;
+	return (mix(deep * 0.55, tint.rgb, g * g) * skin * (0.10 + 1.15 * g * g) + mix(tint.rgb, vec3(1.0, 0.95, 0.86), 0.55 * skin) * min(veins, 1.0) * mix(0.35, 1.05, skin)) * ends;
 }
 
 void fragment() {
