@@ -185,7 +185,7 @@ func order(owner: int, o: Dictionary, life: float) -> void:
 			lane["sweep"] = float(o["speed"])
 			(lane["mat"] as ShaderMaterial).set_shader_parameter(&"calm", 0.30)
 		return
-	if o.has("sky"):      # 하늘에서 떨어지는 것: 짙어지는 그림자, 가장자리 빛만 제 색
+	if o.has("sky") or str(o.get("tell", "")) == "fall":      # 하늘에서 떨어지는 것·뛰어올랐다 내려오는 몸: 짙어지는 그림자, 가장자리 빛만 제 색
 		matter = "shadow:" + matter
 	var reach := float(o.get("r", 2.5))
 	if shape == "cone" or shape == "line":

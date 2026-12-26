@@ -1828,6 +1828,14 @@ func _tick_move(dt: float, w: World) -> void:
 		_enter(State.CHASE)
 
 
+## 하늘로 뛰었다 떨어지며 닿는 판정인가: 몸이 안 보이는 동안 떨어질 자리에 그림자가 짙어진다(TelegraphFx, g1.3.841).
+func _drops_in(st: Dictionary) -> bool:
+	for aw: Dictionary in move.get("away", []):
+		if str(aw["by"]) == "sky" and str(st.get("shape", "circle")) == "circle" and absf(float((aw["in"] as Array)[1]) - float(st["t"])) < 0.08:
+			return true
+	return false
+
+
 ## 자리를 비웠다 돌아오기(away: [{by: sky·ground, out: [떠나기 시작, 사라짐], in: [나타남, 닿음], until, follow, h}], g1.3.371).
 ## 사라진 동안 follow(m/초)로 상대를 따라가다 until에 자리를 굳힌다 — 판정 예고(on self)는 그 뒤에 나가므로 예고 자리와 내리는 자리가 같다.
 func _tick_away(t: float, dt: float, w: World) -> void:
@@ -1981,7 +1989,7 @@ func _order(st: Dictionary, pl: Player, rng: Rng = null) -> Dictionary:
 		"dmg": dmg * float(st.get("dmg", 1.0)), "r": float(st.get("r", 2.5)), "r0": float(st.get("r0", 0.0)),
 		"length": float(st.get("length", 4.0)), "width": float(st.get("width", 2.0)), "angle": float(st.get("angle", 120.0)),
 		"fx": str(st.get("fx", "slam")), "tempo": tempo, "move": str(move.get("id", "")),
-		"tell": str(st.get("tell", "")), "live": bool(st.get("live", false)), "at": float(st.get("at", 0.0)),
+		"tell": "fall" if _drops_in(st) else str(st.get("tell", "")), "live": bool(st.get("live", false)), "at": float(st.get("at", 0.0)),
 		"tag": str(st.get("tag", "")), "harden": float(st.get("harden", 0.0))}
 	if ground != "" and str(st.get("fx", "slam")) != "roar":   # 울음은 땅을 때리지 않는다
 		o["ground"] = ground
@@ -1993,7 +2001,7 @@ func _order(st: Dictionary, pl: Player, rng: Rng = null) -> Dictionary:
 		o["slow"] = float(st["slow"])   # 젖은 자리·이끼: 밟고 있는 동안 걸음이 이 몫만큼 무겁다(g1.3.642)
 	if st.has("toss"):
 		o["toss"] = st["toss"]   # 날아가는 물건(화면만, TossFx)
-	for k: String in ["sky", "under", "tell"]:   # 닿는 길(화면만, ReachFx): 하늘에서 · 땅속으로 · 몸짓으로만
+	for k: String in ["sky", "under"]:   # 닿는 길(화면만, ReachFx): 하늘에서 · 땅속으로
 		if st.has(k):
 			o[k] = st[k]
 	if st.get("shade") is Dictionary:   # 분신이 대신 내닫는 줄(화면만, ShadeView). 숫자 shade는 깃발 그림자의 번호다(FoeRules._along_shade)

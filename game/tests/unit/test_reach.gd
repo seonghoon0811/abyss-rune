@@ -22,6 +22,20 @@ func test_wall_parts_leave_the_gaps_open() -> void:
 			check(absf(float(p[0]) - g) >= float(p[1]) * 0.5 + 1.29, "토막이 빈틈을 침범하지 않음")
 
 
+## 하늘로 뛰어 사라진 적은 떨어질 자리를 그림자로 알린다. 몸짓으로만 알리던 짐승도 몸이 안 보이는 동안은 그렇다(g1.3.841).
+func test_falling_foes_cast_a_shadow() -> void:
+	var nd := default_data().section("named")
+	var f: Dictionary = (nd["foes"]["beast_cliff"] as Dictionary)
+	var e := Enemy.new()
+	e.setup("beast_alpha", (default_data().section("enemies")["beast_alpha"] as Dictionary).merged(f, true), Vector2.ZERO)
+	var pl := Player.new(default_data())
+	pl.pos = Vector2(4, 0)
+	e.move = nd["moves"]["cv_sky"]
+	var st: Array = e.move["strikes"]
+	eq(e.call("_order", st[0], pl)["tell"], "fall", "떨어지는 판정")
+	eq(e.call("_order", st[1], pl)["tell"], "", "뒤이어 튀는 돌")
+
+
 func test_order_carries_the_reach() -> void:
 	var e := Enemy.new()
 	e.setup("husk", default_data().section("enemies")["husk"], Vector2.ZERO)
