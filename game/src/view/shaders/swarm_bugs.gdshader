@@ -27,7 +27,7 @@ vec3 where(vec4 r, float t) {
 	}
 	float u = run * 1.5 - r.x * 0.5;                                    // 앞선 놈과 처진 놈
 	float side = (r.z - 0.5) * wide;
-	return vec3(u * span, 0.35 + 1.5 * r.y + 0.22 * sin(t * 13.0 + r.w * 20.0), side + 0.35 * sin(u * 19.0 + r.w * 6.2832));
+	return vec3(u * span, 0.35 + 1.5 * r.y * r.w + 0.22 * sin(t * 13.0 + r.w * 20.0), side + 0.35 * sin(u * 19.0 + r.w * 6.2832));
 }
 
 void vertex() {
@@ -50,7 +50,7 @@ void vertex() {
 		float at = run * 1.5 - r.x * 0.5;
 		on *= smoothstep(0.0, 0.02, at) * (1.0 - smoothstep(0.98, 1.0, at));
 	}
-	VERTEX = p + (f * v.x + u * v.y + s * v.z) * on * mix(0.72, 1.35, r.x * r.w);
+	VERTEX = p + (f * v.x + u * v.y + s * v.z) * on * mix(0.72, 1.35, r.x * r.w) * (mode == 1 ? mix(1.25, 2.1, r.y) : 1.0);        // 지나가는 떼는 굵은 놈이 섞인다
 	NORMAL = normalize(f * NORMAL.x + u * NORMAL.y + s * NORMAL.z);
 	tone = r.y;
 }
@@ -70,7 +70,7 @@ void fragment() {
 	} else {
 		// 몸: 등은 검은 껍질, 배 쪽은 갈색. 몇 마리만 배 끝에 빛을 나른다
 		float back = 0.5 + 0.5 * dot(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
-		ALBEDO = mix(vec3(0.090, 0.052, 0.030), vec3(0.028, 0.021, 0.019), back) * mix(0.8, 1.5, tone);
+		ALBEDO = mix(vec3(0.090, 0.052, 0.030), vec3(0.028, 0.021, 0.019), back) * mix(0.8, 1.5, tone) * (mode == 1 ? 1.7 : 1.0);
 		EMISSION = vec3(1.0, 0.70, 0.28) * drop * drop * 0.55;
 		ROUGHNESS = 0.42;
 		SPECULAR = 0.5;

@@ -5,9 +5,9 @@ extends Node3D
 ## 규칙은 정하지 않는다(BossRules, balance boss.rules.swarm_mother).
 
 const BUGS := 460
-const ROW_BUGS := 230
-const RUN := 0.62                           ## 떼 한 줄이 지나가는 초
-const LEAD := 0.30                          ## 맞는 때보다 이만큼 먼저 출발한다(사람이 선 가운데를 맞는 때 지난다)
+const ROW_BUGS := 620
+const RUN := 0.90                           ## 떼 한 줄이 지나가는 초
+const LEAD := 0.44                          ## 맞는 때보다 이만큼 먼저 출발한다(사람이 선 가운데를 맞는 때 지난다)
 const GOLD := Color(0.98, 0.84, 0.52)
 
 var view: EnemyView
