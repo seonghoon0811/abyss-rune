@@ -75,7 +75,12 @@ vec3 ramp(float t) {
 // 빛무리 세기(가운데 1 → 가장자리 0)와 일렁임(불빛처럼 몇 겹 사인 — 판마다 다르게)
 float halo_glow(vec2 uv) {
 	float d = length(uv - 0.5) * 2.0;
-	float g = exp(-d * d * 3.2) * (1.0 - smoothstep(0.75, 1.0, d));
+	// 가장자리에서 기울기까지 0으로(g1.3.494): 옛 끝(0.75~1.0에서 뚝)은 가벼운 그리기에서 횃불 둘레에 둥근 주황 원판으로 보였다
+	float e = max(1.0 - d * d, 0.0);
+	float g = exp(-d * d * 3.2) * e * e;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	g *= g;   // 이 그리기는 빛을 화면 색으로 더해 옅은 둘레가 부풀어 보인다
+#endif
 	float ph = v_off * 0.37;
 	float fl = 0.82 + 0.1 * sin(TIME * 8.3 + ph) + 0.06 * sin(TIME * 13.7 + ph * 2.1) + 0.05 * sin(TIME * 3.1 + ph * 0.6);
 	return g * fl;

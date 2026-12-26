@@ -688,89 +688,6 @@ def _flat_mat(name: str, color, metal: float, rough: float):
     return m
 
 
-def _stroke_cutter(x0: float, z0: float, x1: float, z1: float, y: float, width: float = 0.05, depth: float = 0.05):
-    c = bmesh.new()
-    ln = math.hypot(x1 - x0, z1 - z0)
-    bmesh.ops.create_cube(c, size=1.0)
-    bmesh.ops.scale(c, vec=Vector((ln + width * 0.8, depth, width)), verts=c.verts[:])
-    ang = math.atan2(z1 - z0, x1 - x0)
-    bmesh.ops.transform(c, matrix=Matrix.Translation(((x0 + x1) / 2, y, (z0 + z1) / 2)) @ Matrix.Rotation(-ang, 4, "Y"),
-                        verts=c.verts[:])
-    o = _link("stroke", c)
-    o.data.materials.append(M["rune_glyph"])
-    return o
-
-
-def make_rune_stone(seed: int):
-    """꺼진 룬 비석(높이 약 2.1m): 둥근 머리 돌판, 앞면(-y)에 새긴 룬, 위에서 아래로 갈라진 금, 깨진 귀퉁이.
-    룬 문법(아트 규칙 0-4) = 태양핵(●) 1 + 세로 줄기 + 가지 3 + 계열 표식(솔렌 = 핵에서 뻗는 빛살).
-    새긴 면은 rune_glyph 재질이라 게임에서 켜진 비석만 그 면을 빛나게 할 수 있다."""
-    rng = random.Random(seed)
-    w, h, d = 1.1, 2.2, 0.36
-    bm = bmesh.new()
-    pts = [(-w / 2, 0), (w / 2, 0), (w / 2, h - w / 2)]
-    for k in range(1, 12):
-        a = math.pi * k / 12
-        pts.append((math.cos(a) * w / 2, h - w / 2 + math.sin(a) * w / 2 * 0.8))
-    pts.append((-w / 2, h - w / 2))
-    front = [bm.verts.new((x, -d / 2, z)) for x, z in pts]
-    back = [bm.verts.new((x, d / 2, z)) for x, z in pts]
-    bm.faces.new(front[::-1])
-    bm.faces.new(back)
-    n = len(pts)
-    for i in range(n):
-        bm.faces.new((front[i], front[(i + 1) % n], back[(i + 1) % n], back[i]))
-    bmesh.ops.bevel(bm, geom=bm.edges[:], offset=0.04, segments=2, affect="EDGES")
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-    o = _link("rune_stone", bm)
-    o.data.materials.append(M["rune_slab"])
-    y = -d / 2
-    core = (0.0, 1.52)
-    strokes = [((0, 0.42), (0, 1.38)),                          # 줄기
-               ((0, 1.12), (0.27, 0.9)), ((0, 0.86), (-0.26, 0.66)), ((0, 0.6), (0.22, 0.46)),   # 가지 3
-               ((0.12, 1.62), (0.24, 1.74)), ((-0.12, 1.62), (-0.24, 1.74)), ((0, 1.67), (0, 1.84)),  # 솔렌 빛살
-               ((0.15, 1.5), (0.3, 1.5)), ((-0.15, 1.5), (-0.3, 1.5))]
-    for (x0, z0), (x1, z1) in strokes:
-        _bool(o, _stroke_cutter(x0, z0, x1, z1, y), "DIFFERENCE")
-    # 태양핵: 동그랗게 판 자리
-    c = bmesh.new()
-    bmesh.ops.create_cone(c, cap_ends=True, segments=16, radius1=0.085, radius2=0.085, depth=0.1)
-    bmesh.ops.transform(c, matrix=Matrix.Translation((core[0], y, core[1])) @ Matrix.Rotation(math.pi / 2, 4, "X"),
-                        verts=c.verts[:])
-    cut = _link("core", c)
-    cut.data.materials.append(M["rune_glyph"])
-    _bool(o, cut, "DIFFERENCE")
-    # 금: 위에서 아래로 지그재그 쐐기(룬을 가로지른다)
-    c = bmesh.new()
-    zs = [h + 0.1, 1.7, 1.3, 1.0, 0.7]
-    xs = [0.2, 0.28, 0.06, 0.16, 0.05]
-    top = [(x + rng.uniform(-0.03, 0.03), z) for x, z in zip(xs, zs)]
-    vs_f = [c.verts.new((x - 0.014, -d, z)) for x, z in top] + [c.verts.new((x + 0.014, -d, z)) for x, z in top[::-1]]
-    vs_b = [c.verts.new((v.co.x, d, v.co.z)) for v in vs_f]
-    c.faces.new(vs_f)
-    c.faces.new(vs_b[::-1])
-    m = len(vs_f)
-    for i in range(m):
-        c.faces.new((vs_f[i], vs_b[i], vs_b[(i + 1) % m], vs_f[(i + 1) % m]))
-    bmesh.ops.recalc_face_normals(c, faces=c.faces[:])
-    cut = _link("crack", c)
-    cut.data.materials.append(M["rune_crack"])
-    _bool(o, cut, "DIFFERENCE")
-    # 깨진 귀퉁이
-    c = bmesh.new()
-    bmesh.ops.create_cube(c, size=0.55)
-    bmesh.ops.transform(c, matrix=Matrix.Translation((-w / 2, 0, h * 0.64)) @ Matrix.Rotation(0.7, 4, "Y")
-                        @ Matrix.Rotation(0.4, 4, "X"), verts=c.verts[:])
-    cut = _link("chip", c)
-    cut.data.materials.append(M["rune_slab"])
-    _bool(o, cut, "DIFFERENCE")
-    _cube_uv(o, 0.6)
-    # 살짝 기울고 땅에 조금 묻힘
-    o.data.transform(Matrix.Rotation(math.radians(-6), 4, "X") @ Matrix.Rotation(math.radians(4), 4, "Y"))
-    o.data.transform(Matrix.Translation((0, 0, -0.14)))
-    return o
-
-
 def make_conduit(seed: int):
     """옛 룬 수로 조각(g1.3.33): 깎은 돌로 쌓은 낮은 홈통(폭 1.3m·높이 0.75m)이 두 동강 나 한쪽은 주저앉았다.
     홈 바닥을 따라 꺼져 가는 룬 줄(희미한 호박빛)이 끊겼다 이어진다. g1.3.17의 '검은 관 + 흰 합금 띠'는
@@ -1392,7 +1309,6 @@ def main() -> None:
         "rubble_b": lambda: make_rubble("rubble_b", 3.0, 1.1, 0.7, 30, 6),
         "ruin_beam": lambda: make_beam(11),
         "curb_stones": lambda: make_curb(12),
-        "rune_stone": lambda: make_rune_stone(7),
         "conduit_frag": lambda: make_conduit(8),
         "statue_buried": lambda: make_statue(14),
         "palisade": lambda: make_palisade(15),
@@ -1406,8 +1322,7 @@ def main() -> None:
     makers.update(crypt_kit.makers(sys.modules[__name__], camp_kit))
     import road_kit  # 길가 이야기 소품(부서진 수레·돌탑·사당·찢긴 깃발·순례자의 짐, g1.3.6)
     makers.update(road_kit.makers(sys.modules[__name__], camp_kit))
-    import ash_kit  # 재로 굳은 시체(쓰러짐·무릎 꿇음·기어감·웅크림, g1.3.39)
-    makers.update(ash_kit.makers(sys.modules[__name__], a.out))
+    # 재로 굳은 사람(ash_*)은 이제 여기서 짓지 않는다: 옷 입은 몸 = tools/assets/ash_people.gd → ash_people.py(g1.3.741)
     import runetech_kit  # 고대 룬 공학 유적·빛나는 자연(g1.3.59 판타지 배경 시범)
     makers.update(runetech_kit.makers(sys.modules[__name__]))
     import world_kit  # 지상 확장·여러 지하·작은 심연(g1.3.61)
@@ -1426,6 +1341,16 @@ def main() -> None:
     makers.update(cliff_kit.makers(sys.modules[__name__]))
     import under_kit  # 지하 필드(12-21 지하 컨셉 기준서 v1): 지층 벽·고대 도관·나무 발판·뿌리·내려앉은 집
     makers.update(under_kit.makers(sys.modules[__name__], runetech_kit))
+    import abbey_kit  # 꺼진 등불 수도원(g1.3.178): 등탑·등불·식탁·침상·재 단지·각인 책상
+    makers.update(abbey_kit.makers(sys.modules[__name__], camp_kit, camp_kit2, runetech_kit))
+    import fallen_kit  # 무너진 나라·고대 문명의 큰 것(g1.3.262 들판 풍경): 등탑 보루(무너진 성 자리) — 중세 성 대신 시대 양식
+    makers.update(fallen_kit.makers(sys.modules[__name__], camp_kit, camp_kit2, castle_kit, town_kit))
+    import settle_kit  # 거점 마을 물건(g1.3.202): 재벽돌 가마·말리는 벽돌
+    makers.update(settle_kit.makers(sys.modules[__name__], camp_kit, camp_kit2))
+    import land_kit  # 들판의 상징물(12-22 이름과 배경 맞추기): 물바퀴·그물·강배·곡식 단·방책·봉화대
+    makers.update(land_kit.makers(sys.modules[__name__], camp_kit, camp_kit2))
+    import hold_kit  # 하늬재 망명 성채(g1.3.208): 고리 담·보루·성문·큰 등탑·살림집 줄·여왕의 자리
+    makers.update(hold_kit.makers(sys.modules[__name__], camp_kit, camp_kit2, runetech_kit, abbey_kit))
     only = [s for s in a.only.split(",") if s] or list(makers)
     made = [makers[k]() for k in only]
     for o in made:

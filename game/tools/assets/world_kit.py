@@ -345,7 +345,7 @@ def makers(ruins_kit, runetech_kit) -> dict:
         "mine_entrance": lambda: make_mine_entrance(104),
         "twist_spike": lambda: make_twist_spike(105),
         "twist_spike_b": lambda: make_twist_spike(106, "twist_spike_b", 6, 0.6),
-        "rift_crack": lambda: make_rift_crack(107),
+        # rift_crack은 rift_kit.crack이 짓는다(12-24)
         "vault_door": lambda: make_vault_door(108),
         "ore_vein": lambda: make_ore_vein(109),
     }

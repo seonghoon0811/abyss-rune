@@ -10,11 +10,11 @@
 - rt_shard: 땅속 거대 구조물의 모서리가 비스듬히 뚫고 나온 검은 돌 기둥(보이는 높이 약 8m). 깎은 팔각 단면, 위는 깨끗하게 쪼개짐,
   합금 띠 3줄 + 모서리 합금 테, 앞·옆면에 회로처럼 새긴 룬 홈(금빛, 일부는 꺼짐). 밑동은 흙더미·깨진 돌.
 - rt_ring_gate: 반쯤 묻힌 룬 고리 문(지름 7.6m) — 검은 돌 마디 14개(하나는 빠져 땅에 떨어짐), 합금 테, 앞면 회로 홈, 두 받침돌.
-- rt_ring_inner: 고리 문 안쪽에서 도는 합금 고리(게임이 천천히 돌린다) — 룬 문법(태양핵 + 줄기 + 가지 + 잿불 꺾임) 글자 8개가 금빛.
+- rt_ring_inner(고리 문 안쪽에서 도는 고리)는 seal_ring.py로 옮김.
 - rt_core: 떠 있는 룬 핵(게임이 띄워 돌린다) — 빛나는 팔면체 결정 + 합금 고리 세 겹.
 - rt_vein: 땅에 반쯤 묻혀 구불구불 기어가는 도관(돌 껍질 + 마디 합금 고리 + 등줄기 금빛 홈).
 - crystal_cluster_a / _b: 바위를 뚫고 돋은 청록 룬 결정 무리(육각 기둥 + 뾰족 끝).
-- glow_shrooms: 빛 버섯 무리(청록 갓, 흰 줄기).
+- glow_shrooms(빛 버섯 무리)는 shroom_kit.py로 옮김.
 재질은 이름만(EnvKit.MATS가 게임 재질로 바꿈). 좌표: Blender Z 위, 바닥 가운데가 원점.
 """
 from __future__ import annotations
@@ -280,29 +280,6 @@ def _glyph(bm, at: Matrix, s: float, rng: random.Random, mat: int) -> None:
     _strip(bm, p(0.2, 0.95), p(0.3, 0.86), nn, 0.05 * s, mat, 0.01)
 
 
-def make_ring_inner(seed: int):
-    """고리 문 안쪽 합금 고리(가운데 원점, 축 Y) — 게임이 Y축으로 돌린다."""
-    rng = random.Random(seed)
-    bm = bmesh.new()
-    R0, R1, DEP, N = 2.2, 2.75, 0.36, 24
-    for k in range(N):
-        a0 = k / N * math.tau
-        a1 = (k + 1) / N * math.tau
-        _annulus_seg(bm, R0, R1, a0, a1, -DEP / 2, DEP / 2, AL, 1)
-    for k in range(8):
-        a = k / 8 * math.tau + 0.2
-        c = Vector((math.cos(a) * (R0 + R1) / 2, -DEP / 2, math.sin(a) * (R0 + R1) / 2))
-        # 면 바깥 = -Y, 글자 세로 = 바깥 반지름 방향
-        up = Vector((math.cos(a), 0, math.sin(a)))
-        nz = Vector((0, -1, 0))
-        x = up.cross(nz)
-        at = Matrix.Translation(c) @ Matrix((x, up, nz)).transposed().to_4x4()
-        _glyph(bm, at, 0.36, rng, CI)
-    o = _obj("rt_ring_inner", bm)
-    R._cube_uv(o, 0.5)
-    return o
-
-
 def make_core(seed: int):
     """떠 있는 룬 핵(가운데 원점) — 빛나는 팔면체 + 합금 고리 세 겹."""
     bm = bmesh.new()
@@ -408,42 +385,6 @@ def make_crystals(name: str, seed: int, n: int, big: float):
     return o
 
 
-def make_shrooms(seed: int):
-    rng = random.Random(seed)
-    bm = bmesh.new()
-    for k in range(15):
-        a = rng.uniform(0, math.tau)
-        rr = rng.uniform(0.0, 0.95)
-        h = rng.uniform(0.18, 0.62)
-        cr = h * rng.uniform(0.34, 0.46)
-        at = Vector((math.cos(a) * rr, math.sin(a) * rr, 0))
-        lean = Matrix.Rotation(rng.uniform(-0.25, 0.25), 4, "X") @ Matrix.Rotation(rng.uniform(-0.25, 0.25), 4, "Y")
-        st = bmesh.new()
-        bmesh.ops.create_cone(st, cap_ends=True, segments=6, radius1=cr * 0.22, radius2=cr * 0.16, depth=h)
-        bmesh.ops.translate(st, vec=Vector((0, 0, h / 2)), verts=st.verts[:])
-        for f in st.faces:
-            f.material_index = SS
-        cap = bmesh.new()
-        bmesh.ops.create_uvsphere(cap, u_segments=10, v_segments=5, radius=cr)
-        for v in cap.verts:
-            v.co.z = max(v.co.z, -cr * 0.08) * 0.48   # 납작한 갓(둥근 공처럼 보였다)
-        bmesh.ops.translate(cap, vec=Vector((0, 0, h)), verts=cap.verts[:])
-        for f in cap.faces:
-            f.material_index = SC
-        for part in (st, cap):
-            bmesh.ops.transform(part, matrix=Matrix.Translation(at) @ lean, verts=part.verts[:])
-            import bpy
-            me = bpy.data.meshes.new("tmp")
-            part.to_mesh(me)
-            part.free()
-            bm.from_mesh(me)
-            bpy.data.meshes.remove(me)
-    o = _obj("glow_shrooms", bm)
-    R._cube_uv(o, 1.0)
-    R._ground_center(o)
-    return o
-
-
 def makers(ruins_kit) -> dict:
     global R
     R = ruins_kit
@@ -453,10 +394,8 @@ def makers(ruins_kit) -> dict:
     return {
         "rt_shard": lambda: make_shard(81),
         "rt_ring_gate": lambda: make_ring_gate(82),
-        "rt_ring_inner": lambda: make_ring_inner(83),
         "rt_core": lambda: make_core(84),
         "rt_vein": lambda: make_vein(85),
         "crystal_cluster_a": lambda: make_crystals("crystal_cluster_a", 86, 9, 1.0),
         "crystal_cluster_b": lambda: make_crystals("crystal_cluster_b", 87, 6, 0.6),
-        "glow_shrooms": lambda: make_shrooms(88),
     }

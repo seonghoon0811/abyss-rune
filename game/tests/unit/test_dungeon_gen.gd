@@ -1,58 +1,76 @@
 extends TestCase
-## 던전 생성기(DungeonGen): 같은 시드 = 같은 지도, 시드 여러 개 점검(지도 기준서 3-2·3-5).
-## 시드 1000개 전체 점검은 tests/dungeon_check.gd(시간이 길어 단위 시험에서는 12개만).
+## 깊은 던전 넷(광산·공방·속삭이는 균열·결정 균열, 두 층씩). g1.3.402부터 시드로 짜지 않고 정해진 도면이다(tools/maps/deep_maps.py).
+## 모든 방·표식에 닿는지, 층마다 기록이 있는지, 작은 심연의 어둠과 빛 결정을 본다.
+
+const FLOORS := ["dungeon_02", "dungeon_02_f2", "dungeon_03", "dungeon_03_f2", "rift_01", "rift_01_f3", "rift_01_f4", "rift_01_f2", "rift_02", "rift_02_f3", "rift_02_f4", "rift_02_f2"]
 
 
-func _recipe() -> Dictionary:
-	var f := FileAccess.open("res://data/maps/dungeon_01.json", FileAccess.READ)
-	return JSON.parse_string(f.get_as_text())
+func _map(id: String) -> MapDef:
+	return MapDef.parse(JSON.parse_string(FileAccess.get_file_as_string("res://data/maps/%s.json" % id)))
 
 
-func test_same_seed_same_map() -> void:
-	var raw := _recipe()
-	var a := JSON.stringify(DungeonGen.generate(raw, 77))
-	var b := JSON.stringify(DungeonGen.generate(raw, 77))
-	eq(a, b, "같은 시드 77 → 글자 하나까지 같은 지도")
-	var c := JSON.stringify(DungeonGen.generate(raw, 78))
-	check(a != c, "다른 시드 → 다른 지도")
-
-
-func test_seeds_pass_audit() -> void:
+## 길 격자는 들어가는 자리에서 이어진 땅만 남긴다(NavGrid._keep_reachable) → 곁에 걷는 칸이 있으면 닿는 것이다.
+func test_every_room_is_reachable() -> void:
 	var data := default_data()
-	var bad := 0
-	var notes := PackedStringArray()
-	# g1.3.61: 지하 셋 + 작은 심연 둘 — 조리법마다 시드 12개
-	for id: String in ["dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02"]:
-		for s in 12:
-			var r := DungeonAudit.audit(data, id, 1000 + s * 7919)
-			if not bool(r.get("ok", false)):
-				bad += 1
-				notes.append("%s 시드 %d: %s" % [id, 1000 + s * 7919, ", ".join(r.get("problems", PackedStringArray()))])
-	eq(bad, 0, "지하 다섯 × 시드 12개 모두 점검 통과 " + "; ".join(notes))
+	for id: String in FLOORS:
+		var m := _map(id)
+		var nav := NavGrid.for_map(m, data.num("world.nav_cell"), data.num("world.clearance"))
+		for mk in m.markers:
+			check(nav.nearest_walkable(MapDef.marker_pos(mk), 3.0) != Vector2.INF, "%s: %s에 걸어서 닿는다" % [id, mk["id"]])
+		for z: Dictionary in m.zones:
+			for a: String in z["areas"]:
+				check(nav.nearest_walkable(m.area(a).bbox.get_center(), 8.0) != Vector2.INF, "%s: %s에 걸어서 닿는다" % [id, z["name"]])
 
 
-## g1.3.74 지하 기록 조각: 지하 다섯 × 시드 8개 모두 기록 둘이 걷는 곳·등불과 떨어진 자리에 있고, 다가가면 한 번 읽힌다.
+## 이야기 따라 놓이는 단단한 소품은 놓인 뒤에만 막는다(g1.3.704, 야영지 시작점 옆의 안 보이는 책상이 화살을 막았다).
+func test_story_props_block_only_when_shown() -> void:
+	var w := World.new(default_data(), 1, "ash_01")
+	var n := 0
+	for pr in w.map.tied:
+		if str(pr["m"]) != "ab_desk":
+			continue
+		var at := MapDef.marker_pos(pr)
+		n += 1
+		check(w.nav.walkable(at), "책상이 놓이기 전에는 지나간다")
+		w.set_flag("q_m18")
+		check(w.shown(pr) and not w.nav.walkable(at), "놓이면 막는다")
+		w.set_flag("later:q_m19")
+		check(not w.shown(pr) and w.nav.walkable(at), "치우면 다시 지나간다")
+	eq(n, 1, "야영지의 책상")
+
+
+## 무리·상자 표식은 모든 지도에서 걷는 땅 곁에 있다. 벽 속이면 무리가 말없이 안 나온다(g1.3.700, 부탁의 균열 짐승이 그랬다).
+func test_packs_stand_on_ground() -> void:
+	var data := default_data()
+	for f in DirAccess.get_files_at(GameData.MAP_DIR):
+		var id := f.trim_suffix(".json")
+		if id == f or not data.map(id).markers.any(func(mk: Dictionary) -> bool: return str(mk["type"]) == "reward"):
+			continue
+		var nav := NavGrid.for_map(data.map(id), data.num("world.nav_cell"), data.num("world.clearance"))
+		for mk in data.map(id).markers_of("reward"):
+			var p := MapDef.marker_pos(mk)
+			check(Spawner._near_free(nav, p, 4.0) != Vector2.INF, "%s: %s가 벽 속에 있다" % [id, mk.get("id", "")])
+
+
+## g1.3.74 지하 기록 조각: 층마다 기록이 걷는 곳·등불과 떨어진 자리에 있고, 다가가면 한 번 읽힌다.
 func test_records_placed_and_read_once() -> void:
 	var data := default_data()
 	var missing := PackedStringArray()
-	for id: String in ["dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02"]:
-		var f := FileAccess.open("res://data/maps/%s.json" % id, FileAccess.READ)
-		var raw: Dictionary = JSON.parse_string(f.get_as_text())
-		for s in 8:
-			var m := MapDef.parse(DungeonGen.generate(raw, 2000 + s * 613))
-			var nav := NavGrid.for_map(m, data.num("world.nav_cell"), data.num("world.clearance"))
-			var recs := m.markers_of("record")
-			if recs.size() != 2:
-				missing.append("%s 시드 %d: 기록 %d개" % [id, 2000 + s * 613, recs.size()])
-				continue
-			for mk in recs:
-				var p := MapDef.marker_pos(mk)
-				if nav.nearest_walkable(p, 2.0) == Vector2.INF:
-					missing.append("%s 시드 %d: %s 걷는 곳 밖" % [id, 2000 + s * 613, mk["id"]])
-				for lp in m.markers_of("lamp"):
-					if p.distance_to(MapDef.marker_pos(lp)) < 6.0:
-						missing.append("%s 시드 %d: %s 등불과 가까움" % [id, 2000 + s * 613, mk["id"]])
-	eq(missing.size(), 0, "기록 둘 · 걷는 곳 · 등불과 6m+ " + "; ".join(missing))
+	# g1.3.181 두 층: 기록은 층마다 1~2개(던전 하나에 둘 이상)
+	for id: String in FLOORS:
+		var m := _map(id)
+		var nav := NavGrid.for_map(m, data.num("world.nav_cell"), data.num("world.clearance"))
+		var recs := m.markers_of("record")
+		if recs.is_empty() and id != "rift_01_f2":   # 그 층의 이야기는 만질 것 넷이 한다
+			missing.append("%s: 기록이 없다" % id)
+		for mk in recs:
+			var p := MapDef.marker_pos(mk)
+			if nav.nearest_walkable(p, 2.0) == Vector2.INF:
+				missing.append("%s: %s 걷는 곳 밖" % [id, mk["id"]])
+			for lp in m.markers_of("lamp"):
+				if p.distance_to(MapDef.marker_pos(lp)) < 6.0:
+					missing.append("%s: %s 등불과 가까움" % [id, mk["id"]])
+	eq(missing.size(), 0, "기록 · 걷는 곳 · 등불과 6m+ " + "; ".join(missing))
 	# 읽기: 기록 곁에 서면 record_read 한 번, 다시 서도 또 뜨지 않음
 	var w := World.new(data, 5, "dungeon_02")
 	var mk0: Dictionary = w.map.markers_of("record")[0]
@@ -74,22 +92,19 @@ func test_rift_dark_and_lights() -> void:
 	var data := default_data()
 	var bad := PackedStringArray()
 	for id: String in ["dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02"]:
-		var f := FileAccess.open("res://data/maps/%s.json" % id, FileAccess.READ)
-		var raw: Dictionary = JSON.parse_string(f.get_as_text())
 		var rift := id.begins_with("rift")
-		for s in 8:
-			var m := MapDef.parse(DungeonGen.generate(raw, 2000 + s * 613))
-			if m.dark != rift:
-				bad.append("%s 시드 %d: dark %s" % [id, 2000 + s * 613, m.dark])
-			var lights := m.markers_of("light")
-			if rift and lights.size() < 3:
-				bad.append("%s 시드 %d: 빛 결정 %d개" % [id, 2000 + s * 613, lights.size()])
-			if not rift and not lights.is_empty():
-				bad.append("%s: 지하에 빛 결정" % id)
-			var nav := NavGrid.for_map(m, data.num("world.nav_cell"), data.num("world.clearance"))
-			for mk in lights:
-				if nav.nearest_walkable(MapDef.marker_pos(mk), 2.0) == Vector2.INF:
-					bad.append("%s 시드 %d: %s 걷는 곳 밖" % [id, 2000 + s * 613, mk["id"]])
+		var m := _map(id)
+		if m.dark != rift:
+			bad.append("%s: dark %s" % [id, m.dark])
+		var lights := m.markers_of("light")
+		if rift and lights.size() < 3:
+			bad.append("%s: 빛 결정 %d개" % [id, lights.size()])
+		if not rift and not lights.is_empty():
+			bad.append("%s: 지하에 빛 결정" % id)
+		var nav := NavGrid.for_map(m, data.num("world.nav_cell"), data.num("world.clearance"))
+		for mk in lights:
+			if nav.nearest_walkable(MapDef.marker_pos(mk), 2.0) == Vector2.INF:
+				bad.append("%s: %s 걷는 곳 밖" % [id, mk["id"]])
 	eq(bad.size(), 0, "작은 심연만 어둠 · 빛 결정 3개+ · 걷는 곳 곁 " + "; ".join(bad))
 	# 잠식: 빛 밖 자리를 찾아 서 있기
 	var w := World.new(data, 5, "rift_01")
@@ -149,3 +164,20 @@ func test_rift_dark_and_lights() -> void:
 	for i in 60:
 		w2.step(idle)
 	eq(w2.taint, 0.0, "지하는 잠식 없음")
+
+## 작은 심연의 보스 방에는 빛이 둘 넘게 있고 서로 떨어져 있다(g1.3.306) — 빛 사이를 옮겨 다니며 싸운다.
+func test_rift_boss_room_lights() -> void:
+	for id: String in ["rift_01_f2", "rift_02_f2"]:
+		var m := _map(id)
+		var room := {}
+		for lm: Dictionary in m.landmarks:
+			if str(lm["id"]) == "boss_altar":
+				room = m.zone_at(Vector2(float(lm["at"][0]), float(lm["at"][1])))
+		var at: Array[Vector2] = []
+		for mk in m.markers_of("light"):
+			var p := MapDef.marker_pos(mk)
+			if str(m.zone_at(p).get("id", "")) == str(room["id"]):
+				for q in at:
+					check(p.distance_to(q) >= 10.0, "%s: 빛끼리 %.1fm" % [id, p.distance_to(q)])
+				at.append(p)
+		check(at.size() >= 2, "%s 보스 방(%s) 빛 %d개" % [id, room["name"], at.size()])

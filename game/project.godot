@@ -8,7 +8,7 @@ config_version=5
 
 config/name="심연의 룬"
 config/description="Abyss Rune — quarter-view action RPG"
-config/version="g1.3.177"
+config/version="g1.3.927"
 run/main_scene="res://src/app/main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
@@ -34,6 +34,10 @@ window/stretch/aspect="expand"
 player_pos={
 "type": "vec3",
 "value": Vector3(0, -1000, 0)
+}
+speaker_pos={
+"type": "vec4",
+"value": Vector4(0, -1000, 0, 0)
 }
 
 [gui]

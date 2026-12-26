@@ -1,0 +1,130 @@
+// 보스 기술에서 피어오르는 것(g1.3.866): 0 = 솟는 기둥 · 1 = 땅에 깔린 안개 · 2 = 땅을 태우고 간 줄 · 3 = 땅을 타고 기는 그늘(g1.3.890) · 4 = 빛이 섞여 쏟아지는 물(g1.3.892) · 5 = 고인 그늘(g1.3.894) · 6 = 줄을 따라 솟는 벽(g1.3.896) · 7 = 줄을 따라 뿜는 김(g1.3.898).
+// 전에는 번진 그림 한 장을 더하기로 얹어, 기둥은 밑동이 칼로 자른 커튼이고 안개는 칠한 형광 원판이었다.
+// 두 겹 잡음이 흐르며 찢기고, 나이(age)가 들수록 찢긴 데가 넓어져 스러진다. 덮는 섞기라 낮은 화질에서도 형광으로 뜨지 않는다.
+shader_type spatial;
+render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+
+uniform int kind = 0;
+uniform vec4 tint : source_color = vec4(1.0);
+uniform float power = 1.0;
+uniform float age = 0.0;
+uniform float seed = 0.0;
+uniform float long = 1.0;      // 줄의 길이(m)
+uniform sampler2D noise_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
+
+void vertex() {
+	if (kind == 0) {           // 선 채로 카메라를 본다
+		vec3 side = normalize(vec3(INV_VIEW_MATRIX[0].x, 0.0, INV_VIEW_MATRIX[0].z));
+		vec3 at = MODEL_MATRIX[3].xyz + side * VERTEX.x * length(MODEL_MATRIX[0].xyz) + vec3(0.0, VERTEX.y * length(MODEL_MATRIX[1].xyz), 0.0);
+		POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(at, 1.0);
+	} else {
+		POSITION = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+	}
+}
+
+float grain(vec2 at) {
+	return clamp((texture(noise_tex, at).r - 0.25) / 0.48, 0.0, 1.0);
+}
+
+float smooth_grain(vec2 at) {
+	return clamp((textureLod(noise_tex, at, 3.5).r - 0.32) / 0.36, 0.0, 1.0);
+}
+
+void fragment() {
+	float body;
+	float n;
+	float torn;
+	if (kind == 0) {
+		float up = 1.0 - UV.y;
+		float u = UV.x * 2.0 - 1.0;
+		float slow = grain(vec2(u * 0.10 + seed, up * 0.35 - TIME * 0.55)) - 0.5;
+		u += slow * (0.15 + 0.55 * up);                                       // 위로 갈수록 휘청인다
+		n = grain(vec2(u * 0.95 + seed * 1.7, up * 0.50 - TIME * 1.05)) * 0.65 + grain(vec2(u * 1.3 - seed, up * 1.6 - TIME * 1.7)) * 0.35;
+		float w = mix(0.78, 0.30, up);
+		body = 1.0 - smoothstep(w * 0.25, w, abs(u));
+		float foot = up - 0.20 * (1.0 - sqrt(max(1.0 - u * u / (w * w), 0.0)));   // 밑동은 둥글게 땅에 앉는다
+		body *= smoothstep(0.0, 0.13, foot) * (1.0 - smoothstep(0.55, 1.0, up));
+		float cut = mix(0.06, 0.46, up) + age * 0.40;
+		torn = smoothstep(cut, cut + 0.28, n);
+	} else if (kind == 1) {
+		vec2 p = UV * 2.0 - 1.0;
+		float r = length(p);
+		float turn = (1.0 - r) * 1.6 + TIME * 0.35;
+		vec2 q = mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn))) * p;
+		n = grain(q * 0.38 + seed) * 0.6 + grain(p * 0.75 - seed + TIME * 0.06) * 0.4;
+		body = (1.0 - smoothstep(0.55, 0.98, r + (n - 0.5) * 0.35)) * mix(0.55, 1.0, smoothstep(0.1, 0.6, r));
+		float cut = 0.34 + age * 0.45;
+		torn = smoothstep(cut, cut + 0.30, n);
+	} else if (kind == 7) {
+		float x = UV.x * long;
+		float up = 1.0 - UV.y;
+		n = grain(vec2(x * 0.15 + seed, up * 0.30 - TIME * 0.75)) * 0.6 + grain(vec2(x * 0.37 - seed, up * 0.75 - TIME * 1.3)) * 0.4;
+		float crest = 0.55 + 0.45 * grain(vec2(x * 0.09 + seed * 3.0, 0.7));
+		body = smoothstep(0.0, 0.32, up) * (1.0 - smoothstep(crest * 0.25, crest, up)) * smoothstep(0.0, 0.06, UV.x) * smoothstep(1.0, 0.92, UV.x);
+		float cut = mix(0.02, 0.42, up) + age * 0.42;
+		torn = smoothstep(cut, cut + 0.40, n);
+	} else if (kind == 6) {
+		float x = UV.x * long;
+		float up = 1.0 - UV.y;
+		n = grain(vec2(x * 0.42 + seed, up * 0.10 - TIME * 0.30)) * 0.65 + grain(vec2(x * 0.95 - seed, up * 0.24 - TIME * 0.62)) * 0.35;   // 결이 위로 길다: 구름이 아니라 솟는 빛
+		float crest = 0.35 + 0.65 * grain(vec2(x * 0.09 + seed * 3.0, 0.7));      // 높이가 들쭉날쭉하다
+		body = smoothstep(0.0, 0.20, up) * (1.0 - smoothstep(crest * 0.35, crest, up)) * smoothstep(0.0, 0.05, UV.x) * smoothstep(1.0, 0.92, UV.x);
+		float cut = mix(0.06, 0.60, up) + age * 0.34;
+		torn = smoothstep(cut, cut + 0.36, n);
+	} else if (kind == 5) {
+		vec2 p = UV * 2.0 - 1.0;
+		float r = length(p);
+		n = grain(p * 0.30 + seed + TIME * 0.05) * 0.6 + grain(p * 0.62 - seed - TIME * 0.09) * 0.4;
+		body = 1.0 - smoothstep(0.50, 0.94, r + (n - 0.5) * 0.55);
+		torn = smoothstep(age * 0.8, age * 0.8 + 0.22, n + 0.26);
+	} else if (kind == 3) {
+		float x = UV.x * long;
+		float v = UV.y * 2.0 - 1.0;
+		n = grain(vec2(x * 0.13 + TIME * 0.22 + seed, v * 0.16)) * 0.6 + grain(vec2(x * 0.31 + TIME * 0.4, v * 0.35 - seed)) * 0.4;
+		body = (1.0 - smoothstep(0.42, 0.98, abs(v) + (n - 0.5) * 0.7)) * (1.0 - smoothstep(0.80, 0.98, abs(v))) * smoothstep(0.0, 0.08, UV.x) * smoothstep(1.0, 0.9, UV.x);
+		torn = smoothstep(age * 0.8, age * 0.8 + 0.22, n + 0.12);
+	} else {
+		float x = UV.x * long;
+		float v = UV.y * 2.0 - 1.0 + (grain(vec2(x * 0.11 + seed, 0.3)) - 0.5) * 0.55;
+		n = grain(vec2(x * 0.17 - seed, v * 0.10 + seed));
+		float w = mix(0.22, 0.80, grain(vec2(x * 0.23, seed * 2.3)));
+		body = (1.0 - smoothstep(w * 0.12, w, abs(v))) * smoothstep(0.0, 0.05, UV.x) * smoothstep(1.0, 0.93, UV.x);
+		float cut = 0.12 + age * 0.75;
+		torn = smoothstep(cut, cut + 0.30, n);
+	}
+	if (kind == 4) {
+		// 쏟아지는 물: 물머리가 바깥으로 달려가고, 뒤로 물결이 끌리며, 삼킨 빛이 실처럼 풀려 흐른다
+		float go = 1.0 - UV.x;      // 판은 끝이 0이다. 물은 몸에서 바깥으로
+		float x = go * long;
+		float v = UV.y * 2.0 - 1.0;
+		float head = 0.06 + age * 4.2;
+		float rag = grain(vec2(v * 0.22 + seed, x * 0.05 - TIME * 0.5));
+		float wet = smoothstep(0.0, 0.03, head - go + (rag - 0.5) * 0.10) * (1.0 - smoothstep(0.52, 0.84, abs(v) + (rag - 0.5) * 0.40)) * smoothstep(0.0, 0.05, go) * (1.0 - smoothstep(0.90, 1.0, go));
+		float a = smooth_grain(vec2(x * 0.060 - TIME * 0.95 + seed, v * 0.20));
+		float b = smooth_grain(vec2(x * 0.095 - TIME * 1.35, v * 0.30 + 0.4 - seed));
+		float bend = (a - 0.5) * 0.30 + (grain(vec2(x * 0.07 - TIME * 0.8, v * 0.2)) - 0.5) * 0.10;
+		float drift = smooth_grain(vec2(x * 0.011 - TIME * 0.40, (v + bend) * 0.34 + seed));   // 흐름을 따라 길게 늘어난 결
+		float vein = exp(-abs(drift - 0.45) * 17.0) + 0.7 * exp(-abs(drift - 0.80) * 22.0);
+		vein *= 0.25 + 0.75 * b;                                                       // 삼킨 빛이 결을 따라 풀린다
+		float foam = smoothstep(0.10, 0.0, abs(head - go)) * smoothstep(0.35, 0.75, b) + smoothstep(0.38, 0.72, abs(v)) * smoothstep(0.55, 0.85, a) * 0.6;
+		ALBEDO = vec3(0.012, 0.024, 0.027) + vec3(0.018, 0.030, 0.030) * b + tint.rgb * vein * 1.25 + vec3(0.30, 0.32, 0.30) * foam;
+		ALPHA = clamp(wet * (1.0 - smoothstep(0.55, 1.0, age + (1.0 - a) * 0.25)) * min(power * 3.0, 0.92), 0.0, 0.92);
+	} else {
+	float hot = body * torn;
+	vec3 dull = mix(vec3(dot(tint.rgb, vec3(0.3, 0.59, 0.11))), tint.rgb, mix(0.62, 0.95, step(tint.b, tint.r * 0.6)));   // 형광으로 뜨지 않게 빛깔을 눅인다
+	bool shade = kind == 3 || kind == 5;
+	if (shade) {
+		hot = min(hot * 1.4, 1.0);
+	}
+	ALBEDO = dull * (shade ? 0.10 + 0.35 * n * n : mix(0.16, 0.95, hot * n)) + vec3(0.22) * pow(hot, 3.0) * n * n * (kind == 1 || shade ? 0.0 : 1.0);
+	if (kind == 7) {
+		ALBEDO = tint.rgb * mix(0.35, 1.0, n * (0.4 + 0.6 * UV.y));
+		hot *= 0.62;
+	}
+	if (kind == 6) {   // 불길처럼 불투명하지 않게: 겉은 짙은 제 빛깔, 속만 밝다
+		ALBEDO = mix(tint.rgb * tint.rgb * 0.45, tint.rgb * 1.05, hot * n);
+		hot *= 0.72;
+	}
+	ALPHA = clamp(hot * power, 0.0, 0.92);
+	}
+}

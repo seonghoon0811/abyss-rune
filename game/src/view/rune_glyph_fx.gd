@@ -13,8 +13,6 @@ const TAIL := 0.06         ## 판정 뒤 조금 더(칼이 끝까지 지나감)
 const HOT := Color(1.0, 0.8, 0.48)
 const EMBER := Color(1.0, 0.45, 0.12)
 const LO_K := 0.72         ## 칼날 위 획 띠 아래 끝(칼밑 0 ~ 칼끝 1)
-const BLADE_LO := 0.55
-const BLADE_HI := 1.6
 
 var world: World
 var player_view: ActorView
@@ -97,7 +95,7 @@ func _def(pl: Player) -> Dictionary:
 func render(_alpha: float) -> void:
 	if world == null or player_view == null:
 		return
-	var dt := 1.0 / 60.0
+	var dt := clampf(get_process_delta_time(), 0.0, 0.1)
 	var pl := world.player
 	var def := _def(pl)
 	if not def.is_empty() and (_active_key != pl.skill_key or pl.act_t < _last_act_t):
@@ -137,9 +135,9 @@ func _record(t: float) -> void:
 	var m := player_view.model
 	if m == null or m.weapon == null:
 		return
-	var tr := m.weapon.global_transform
-	var lo := tr * Vector3(0, lerpf(BLADE_LO, BLADE_HI, LO_K), 0)
-	var hi := tr * Vector3(0, BLADE_HI + 0.08, 0)
+	var e := m.blade_points()
+	var lo := e[0].lerp(e[1], LO_K)
+	var hi := e[0].lerp(e[1], 1.08)
 	for s in _strokes:
 		if t >= float(s["t0"]) and t <= float(s["t1"]):
 			var pts: Array = s["pts"]
@@ -163,9 +161,9 @@ func _follow_projectile(_def_now: Dictionary) -> void:
 			found = true
 			_fly_off = Vector3(p.x - _fly_from.x, 0, p.y - _fly_from.y)
 	if _fly_id >= 0 and not found:
-		_fade = move_toward(_fade, 0.0, 1.0 / 60.0 / 0.25)   # 탄 끝 — 불티로 흩어짐
+		_fade = move_toward(_fade, 0.0, clampf(get_process_delta_time(), 0.0, 0.1) / 0.25)   # 탄 끝 — 불티로 흩어짐
 	elif _fly_id < 0 and _glyph_t > 0.8:
-		_fade = move_toward(_fade, 0.0, 1.0 / 60.0 / 0.4)   # 탄 없는 글자(아직 없음)
+		_fade = move_toward(_fade, 0.0, clampf(get_process_delta_time(), 0.0, 0.1) / 0.4)   # 탄 없는 글자(아직 없음)
 
 
 func _center() -> Vector3:

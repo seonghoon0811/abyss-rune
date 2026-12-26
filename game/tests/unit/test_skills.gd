@@ -141,7 +141,7 @@ func test_e_ash_bulwark_guards_then_counters() -> void:
 	check(w.player.guarding(), "누르면 버틴다")
 	var hp0 := w.player.hp
 	w.player.take_hit(20.0)
-	check(is_equal_approx(hp0 - w.player.hp, 20.0 * 0.3 * (1.0 - w.player.ember_guard * w.player.ember_max)), "버티는 동안 피해 −70%%(불씨 감쇠 포함, %.2f)" % (hp0 - w.player.hp))
+	check(is_equal_approx(hp0 - w.player.hp, 20.0 * w.player.growth.early_hurt_k() * 0.3 * (1.0 - w.player.ember_guard * w.player.ember_max)), "버티는 동안 피해 −70%%(불씨 감쇠 포함, %.2f)" % (hp0 - w.player.hp))
 	check(w.player.embers == w.player.ember_max, "버티며 맞으면 불씨가 가득 찬다")
 	check(w.player.guard_hits == 1, "버틴 수를 센다")
 	evs.append_array(_run(w, _cmd(p + Vector2(3, 0)), 0.9))
@@ -169,7 +169,7 @@ func test_embers_fill_burn_and_cool() -> void:
 	check(pl.embers == 5, "최대 5")
 	var hp0 := pl.hp
 	pl.take_hit(10.0)
-	check(is_equal_approx(hp0 - pl.hp, 10.0 * (1.0 - 0.03 * 5)), "불씨 5개 = 받는 피해 −15%%")
+	check(is_equal_approx(hp0 - pl.hp, 10.0 * pl.growth.early_hurt_k() * (1.0 - 0.03 * 5)), "불씨 5개 = 받는 피해 −15%%")
 	var p := pl.pos
 	_dummy(w, p + Vector2(2.0, 0))
 	pl.rune = 100.0
@@ -215,6 +215,38 @@ func test_r_leap_lands_at_cursor_and_slams() -> void:
 	var p2 := w2.player.pos
 	_run(w2, _cmd(p2 + Vector2(30, 0), &"skill_r"), 0.8)
 	check(w2.player.pos.distance_to(p2) < 7.6, "최대 7.5m까지만 뛴다")
+
+
+## g1.3.294: 벽·담 쪽으로 도약해도 한 프레임에 훌쩍 건너뛰지 않고, 벽 너머로 넘어가지 않는다(들판 지도 여러 자리·여러 쪽).
+func test_r_leap_never_teleports() -> void:
+	var worst := 0.0
+	var crossed := 0
+	var blocked := 0
+	var w := World.new(default_data(), 1, "ash_01")
+	var home := w.player.pos
+	w.enemies.clear()
+	for seed_i in 60:
+		w.player.rune = 100.0
+		for k: StringName in w.player.skill_cd:
+			w.player.skill_cd[k] = 0.0
+		var ang := seed_i * 2.399
+		var spot := w.nav.nearest_walkable(home + Vector2.from_angle(ang) * (4.0 + seed_i * 0.6), 6.0)
+		if spot == Vector2.INF:
+			continue
+		w.player.pos = spot
+		var to := spot + Vector2.from_angle(ang * 1.7) * 7.0
+		if not w.nav.line_clear(spot, to):
+			blocked += 1
+		var last := spot
+		for i in 60:
+			w.step(_cmd(to, &"skill_r") if i == 0 else _cmd(to))
+			worst = maxf(worst, w.player.pos.distance_to(last))
+			last = w.player.pos
+		if w.nav.path_length(spot, last) > 16.0:
+			crossed += 1
+	check(blocked >= 10, "막힌 쪽으로 뛴 경우가 충분 (%d)" % blocked)
+	check(worst < 0.55, "한 프레임에 가장 멀리 %.2fm" % worst)
+	eq(crossed, 0, "벽 너머로 넘어간 적 없음")
 
 
 func test_ult_cleave_then_delayed_blast() -> void:
@@ -288,3 +320,84 @@ func test_same_time_strikes_all_fire() -> void:
 			if e["kind"] == &"skill_strike" and e["key"] == key:
 				seen[int(e["i"])] = true
 		check(seen.size() == strikes.size(), "%s %s 판정 %d개 모두(본 것 %s)" % [pair[0], key, strikes.size(), str(seen.keys())])
+
+
+## 공격 단추를 누른 채 기술을 써도 판정이 나간 뒤에야 끊긴다(g1.3.271 — 점등사 서리 각인·잿불 각인이 터지기 전에 평타로 끊겨 룬빛만 쓰고 아무 일도 없었다).
+func test_held_attack_never_cuts_a_skill_before_it_lands() -> void:
+	var balance := default_data().balance
+	for cid: String in balance["classes"]:
+		var arts: Variant = balance["classes"][cid]
+		if not arts is Dictionary:
+			continue
+		for pool: String in ["arts", "letters", "words"]:
+			for id: Variant in (arts as Dictionary).get(pool, {}):
+				var def: Variant = arts[pool][id]
+				if not def is Dictionary or not (def as Dictionary).has("cancel") or not (def as Dictionary).has("strikes"):
+					continue
+				var last := 0.0
+				for sp: Dictionary in def["strikes"]:
+					last = maxf(last, float(sp.get("t", 0.0)))
+				check(float(def["cancel"]) > last, "%s %s 끊을 수 있는 때 %.2f > 마지막 판정 %.2f" % [cid, id, def["cancel"], last])
+	var w := _world()
+	w.set_class("mage")
+	w.player.rune = 200.0
+	var cmd := _cmd(w.player.pos + Vector2(4, 0), &"skill_q")
+	cmd.attack_held = true
+	var seen := 0
+	for e in _run(w, cmd, 1.0):
+		if e["kind"] == &"skill_strike" and e["key"] == &"skill_q":
+			seen += 1
+	check(seen == 2, "공격을 누른 채 쓴 서리 각인도 판정 둘이 나감(본 것 %d)" % seen)
+
+
+## g1.3.347: 1/60초씩 더한 동작 시간은 0.25초에서 눈금 오차로 두 칸 모두 판정을 건너뛰었다(대검 칼바람 첫 검기가 한 번도 안 나감).
+## 판정 시각마다 꼭 한 번 — 0.25초에 첫 검기, 모두 셋.
+func test_strike_at_quarter_second_fires_once() -> void:
+	var d := default_data()
+	d.class_id = "berserker"
+	var w := World.new(d, 1, "test_open")
+	w.auto_on = false
+	w.player.since_fight = 99.0
+	var g := w.player.growth
+	g.set_open_all(false)
+	g.level = 45
+	g.learned["kalbaram"] = 1
+	check(w.player.equip_skill(&"skill_w", "kalbaram"), "W에 칼바람")
+	w.player.rebuild_skills()
+	w.player.rune = w.player.rune_max
+	var ts: Array = (w.player.skills[&"skill_w"]["strikes"] as Array).map(func(x: Dictionary) -> float: return float(x["t"]))
+	check(ts.has(0.25), "첫 검기 0.25초")
+	var at: Array[float] = []
+	var c := _cmd(w.player.pos + Vector2(6, 0), &"skill_w")
+	for i in int(1.5 / w.dt):
+		w.step(c)
+		c.clear_presses()
+		for e in w.events.drain():
+			if e["kind"] == &"skill_strike":
+				at.append(w.player.act_t)
+	eq(at.size(), ts.size(), "판정 시각마다 한 번(%s)" % [at])
+	if at.size() > 0:
+		near(at[0], 0.25, w.dt + 0.001, "첫 검기가 0.25초에")
+
+
+## g1.3.350: 장판 틱은 남은 몫을 이어 더해 설계 간격 그대로 — 예전엔 tick으로 다시 놓아 1/60초 눈금만큼 늦어져 0.1초 틱이 0.117초
+## (2초에 열일곱~열여덟)였다. 2초 장판에서 틱은 나이 0·tick·2tick… 2초 앞까지(끝 칸은 넣지 않음), 간격은 tick 그대로.
+func test_zone_ticks_keep_design_interval() -> void:
+	for tk: float in [0.1, 0.25, 0.5, 0.3]:
+		var w := _world()
+		w.auto_on = false
+		var e := _dummy(w, w.player.pos + Vector2(3, 0))
+		e.hp_max = 1e6
+		e.hp = 1e6
+		w.combat.add_zone({"kind": "tick_probe", "r": 5.0, "time": 2.0, "tick": tk, "burn": 2.0, "mul": 0.1}, w.player.pos, "skill", &"skill_w")
+		var at: Array[float] = []
+		for i in 150:
+			w.step(PlayerCmd.new())
+			for ev in w.events.drain():
+				if ev["kind"] == &"zone_tick":
+					at.append(w.time)
+		var want := ceili(2.0 / tk - 1e-6)   # 나이 0·tick·2tick… 2초 앞까지(0.3초면 0~1.8초 일곱)
+		eq(at.size(), want, "%.2f초 틱: 2초에 %d번" % [tk, want])
+		if at.size() >= 3:   # 첫 틱은 놓인 다음 칸(나이 1/60초)이라 둘째부터 잼
+			near((at[at.size() - 1] - at[1]) / float(at.size() - 2), tk, 0.001, "%.2f초 틱 간격" % tk)
+		World.release_made()

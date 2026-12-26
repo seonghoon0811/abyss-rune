@@ -12,6 +12,8 @@ void fragment() {
 	float r = length(UV - vec2(0.5)) * 2.0;
 	float core = exp(-r * r * 9.0);
 	float halo = exp(-r * r * 2.6) * 0.45;
+	// 네모 끝 지우기(g1.3.276): 바깥 빛이 r = 1(네모 변)에서 0.033 남아 밝은 색(×1.6)에서 사각 테가 보였다 → 변에서 0으로.
+	float edge = 1.0 - min(r * r, 1.0);
 	vec3 c = mix(COLOR.rgb, vec3(1.0, 0.95, 0.85), core * 0.7);
-	ALBEDO = c * (core + halo) * COLOR.a;
+	ALBEDO = c * (core + halo) * edge * edge * COLOR.a;
 }

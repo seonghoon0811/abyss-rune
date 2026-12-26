@@ -3,7 +3,7 @@ extends SceneTree
 ## 열쇠 자세 그림 한 장으로는 '휙휙 파리채'·'붕쯔붕쯔' 같은 움직임 문제를 볼 수 없다 → 이어진 프레임으로 본다.
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path game --rendering-driver opengl3 --fixed-fps 30 \
 ##     --resolution 1280x720 -s res://tests/combat_film.gd -- --out=/tmp/film --act=combo [--seconds=2.4] [--crop=640]
-## --embers=N 시작 불씨 · skill_e는 버티는 동안 두 번 맞는다.
+## --embers=N 시작 불씨 · skill_e는 버티는 동안 두 번 맞는다. --equip=칸:기술 id(예: skill_w:paengi)로 끼워 찍기.
 ## act: combo(평타 3타) · dash(Space) · whirl(Q) · skill_w · skill_e · skill_r · ult · recall(귀환 모으기) · down(쓰러짐→일어남) · boss(보스와 싸움, --seconds 길게)
 ## 결과: <out>/<act>_0000.jpg … (crop = 주인공 둘레 정사각형 크기 px, 0 = 화면 전체)
 
@@ -15,10 +15,19 @@ var _seconds := 2.4
 var _crop := 640
 var _boss := "brute"
 var _phase2 := false
+var _pack := 0
 var _proto := ""      ## --proto=garum 룬 문자 시험: 파수꾼 spare_skills의 그 글자를 R 칸에 끼우고 --act=skill_r로 찍음
 var _embers := 0      ## --embers=N 시작 불씨(파수꾼 — 무거운 기술이 태우는 모습)
+var _moves := ""   ## --moves=a,b 그 기술만 쓰게(보스 기술 이펙트 촬영, g1.3.178)
 var _kit := ""   ## --kit=지도 id: 그 지도 보스의 기술 묶음(balance boss.kits_by_map, g1.3.129)
 var _at := Vector2.INF   ## --at=x,y 촬영 자리(지도 좌표) — 없으면 둘레가 트인 곳을 찾음
+var _dir := Vector2(1, 1)   ## --dir=x,z 바라보고 쓰는 쪽(지도 좌표, +z = 화면 아래) — 앞으로 길게 나가는 기술은 화면 위쪽으로 찍어야 다 보임
+var _level := 0   ## --level=N(0 = 모두 열기 그대로)
+var _equip: Array = []   ## --equip=skill_w:neoseol 그 칸에 기술을 끼우고 찍음(g1.3.181 — 기술 목록의 모든 기술을 찍을 수 있게)
+var _evo := ""   ## --evo=a2 끼운 기술의 진화(a·b = 랭크 3, a2·b2 = 랭크 5) — g1.3.202 진화 72가지 찍기
+var _runes: Array = []   ## --rune=frost,blade 끼운 기술에 룬 변형 돌(첫 속성 돌이 룬 변화 줄을 켬)
+var _again: Array = []   ## --again=0.9,1.8 그 초에 같은 칸을 다시 누름(다시 내닫기·세 번의 돌격)
+var _hp := 9000.0   ## --hp=N 세워 둔 적 생명(쓰러뜨려야 보이는 것: 룬빛 돌려받기·얼음 깨짐·옮겨붙는 불)
 var _main: Node
 var _cmd := PlayerCmd.new()
 var _world: World
@@ -46,6 +55,26 @@ func _initialize() -> void:
 			_at = Vector2(float(xy[0]), float(xy[1]))
 		elif arg.begins_with("--kit="):
 			_kit = arg.substr(6)
+		elif arg.begins_with("--dir="):
+			var dz := arg.substr(6).split(",")
+			_dir = Vector2(float(dz[0]), float(dz[1]))
+		elif arg.begins_with("--equip="):
+			_equip = arg.substr(8).split(":")
+		elif arg.begins_with("--pack="):   # 무리(g1.3.189): 앞 3~10m 부채꼴에 감염자 N(여럿을 쓸어 버리는 기술 찍기)
+			_pack = int(arg.get_slice("=", 1))
+		elif arg.begins_with("--level="):   # g1.3.193: 사람이 켤 때처럼(모두 열기 끔) 이 레벨 · 첫 몸 기술만 배운 채로 찍기
+			_level = int(arg.get_slice("=", 1))
+		elif arg.begins_with("--evo="):
+			_evo = arg.get_slice("=", 1)
+		elif arg.begins_with("--rune="):
+			_runes = Array(arg.get_slice("=", 1).split(","))
+		elif arg.begins_with("--again="):
+			for t in arg.get_slice("=", 1).split(","):
+				_again.append(int(float(t) * 30.0))
+		elif arg.begins_with("--hp="):
+			_hp = float(arg.get_slice("=", 1))
+		elif arg.begins_with("--moves="):
+			_moves = arg.substr(8)
 		elif arg == "--phase2":
 			_phase2 = true
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -75,7 +104,7 @@ func _run() -> void:
 	_world.player.hp = 9999.0
 	_world.player.rune = 100.0
 	_world.auto_on = false
-	var ahead := Vector2(1, 1).normalized()
+	var ahead := _dir.normalized()
 	_world.player.facing = ahead.angle()
 	await _frames(40)
 	if _act == "boss":
@@ -92,13 +121,47 @@ func _run() -> void:
 		var p := _world.player.pos + ahead * (2.2 + 0.9 * float(k)) + side * (float(k) - 1.0) * 1.4
 		if _world.nav.walkable(p):
 			var e := _world.add_enemy("husk", p)
-			e.hp_max = 9000.0
-			e.hp = 9000.0
+			e.hp_max = _hp
+			e.hp = _hp
+			e.aggro = 0.0
+	for k in _pack:
+		var a := (float(k % 4) - 1.5) * 0.32
+		var p := _world.player.pos + ahead.rotated(a) * (5.0 + 1.6 * float(k / 4)) + side * _rng_film(k) * 0.6
+		if _world.nav.walkable(p):
+			var e := _world.add_enemy("husk", p)
+			e.hp_max = _hp
+			e.hp = _hp
 			e.aggro = 0.0
 	await _frames(20)
 	_world.player.add_ember(_embers)
+	if _level > 0:
+		var g := _world.player.growth
+		g.set_open_all(false)
+		_world.player.set_level(_level, 0.0)
+		g.learned.clear()
+		g.call("_grant_free_art")
+		_world.player.rebuild_skills()
 	if _proto != "":
 		_world.player.skills[&"skill_r"] = (_world.data.section("spare_skills") as Dictionary)[_proto]
+	if _equip.size() == 2 and not _world.player.equip_skill(StringName(_equip[0]), str(_equip[1])):
+		push_error("끼우기 실패: %s" % str(_equip))
+	if _equip.size() == 2 and (_evo != "" or not _runes.is_empty()):   # g1.3.202 진화·룬 변화 찍기
+		var g := _world.player.growth
+		var sid := str(_equip[1])
+		if _evo != "":
+			g.evo[sid] = _evo.substr(0, 1)
+			if _evo.length() == 1:
+				g.set_open_all(false)
+				g.level = 40
+				g.learned[sid] = 3
+		var vals := {"ember": 0.15, "blade": 0.2, "frost": 0.2, "bolt": 0.22, "shadow": 0.08}
+		var stones: Array = []
+		for k: String in _runes:
+			stones.append({"id": "film_" + k, "kind": "rune_mod", "mod": k, "val": float(vals.get(k, 0.2)), "lv": 40})
+		g.mods[sid] = stones
+		_world.player.rebuild_skills()
+		var sd: Dictionary = _world.player.skills.get(StringName(_equip[0]), {})
+		print("진화 ", sd.get("evo_name", ""), " · 룬 변화 ", (sd.get("fam_row", {}) as Dictionary).get("name", ""))
 	_cmd.cursor = _world.player.pos + ahead * 3.0
 	match _act:
 		"combo":
@@ -139,6 +202,11 @@ func _run() -> void:
 			_cmd.presses[&"skill_r"] = true
 		elif _act == "read":
 			_cmd.presses.clear()
+		if i in _again:
+			_cmd.cursor = _world.player.pos + ahead * 6.0
+			_cmd.presses[StringName(_act)] = true
+		elif not _again.is_empty():
+			_cmd.presses.clear()
 		if _act == "whirl":
 			# 커서를 천천히 돌려 끌고 다니는 모습까지
 			var a := ahead.angle() + float(i) * 0.04
@@ -156,8 +224,8 @@ func _hurt_film(ahead: Vector2, side: Vector2) -> void:
 		var p := _world.player.pos + ahead * 4.5 + side * (float(k) - 1.0) * 2.0
 		if _world.nav.walkable(p):
 			var e := _world.add_enemy(kinds[k], p)
-			e.hp_max = 9000.0
-			e.hp = 9000.0
+			e.hp_max = _hp
+			e.hp = _hp
 			e.wake()
 	await _frames(2)
 	_cmd.cursor = _world.player.pos + ahead * 3.0
@@ -174,7 +242,10 @@ func _boss_fight(ahead: Vector2) -> void:
 	_world.give_moves(e)
 	if _kit != "":
 		var bb := _world.data.section("boss")
-		e.set_moves(bb["moves"], bb["kits_by_map"][_kit], bb["boss_cfg"])
+		var kit: Array = bb["kits_by_map"][_kit]
+		if _moves != "":
+			kit = Array(_moves.split(","))
+		e.set_moves(bb["moves"], kit, bb["boss_cfg"])
 		e.hp_max *= 6.0   # 촬영 동안 쓰러지지 않게(기술을 다 보려고)
 		e.hp = e.hp_max
 		e.stagger_max = e.hp_max * 9.0   # 무력화로 멈춰 있지 않게
@@ -211,6 +282,10 @@ func _open_spot(clear: float) -> Vector2:
 			if ok:
 				return p
 	return c
+
+
+func _rng_film(k: int) -> float:
+	return sin(float(k) * 12.9898) * 0.5
 
 
 func _frames(n: int) -> void:
