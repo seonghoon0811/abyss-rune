@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.860",
+  "version": "g1.3.861",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -99951,12 +99951,13 @@
             "dmg": 0.6,
             "fx": "erupt",
             "toss": {
-              "mesh": "rock_dark_b",
+              "mesh": "clod",
               "how": "arc",
-              "size": 1.0,
+              "size": 1.25,
               "lift": 1.0,
               "out": 0.8,
-              "hold": 0.05
+              "hold": 0.05,
+              "crumb": "loam"
             },
             "at": 4.2,
             "ang": -24
@@ -99969,12 +99970,13 @@
             "dmg": 0.6,
             "fx": "erupt",
             "toss": {
-              "mesh": "rock_dark_b",
+              "mesh": "clod",
               "how": "arc",
-              "size": 1.0,
+              "size": 1.25,
               "lift": 1.0,
               "out": 0.8,
-              "hold": 0.05
+              "hold": 0.05,
+              "crumb": "loam"
             },
             "at": 4.8,
             "ang": 0
@@ -99987,12 +99989,13 @@
             "dmg": 0.6,
             "fx": "erupt",
             "toss": {
-              "mesh": "rock_dark_b",
+              "mesh": "clod",
               "how": "arc",
-              "size": 1.0,
+              "size": 1.25,
               "lift": 1.0,
               "out": 0.8,
-              "hold": 0.05
+              "hold": 0.05,
+              "crumb": "loam"
             },
             "at": 4.2,
             "ang": 24
@@ -100005,12 +100008,13 @@
             "dmg": 0.6,
             "fx": "erupt",
             "toss": {
-              "mesh": "rock_dark_b",
+              "mesh": "clod",
               "how": "arc",
-              "size": 1.0,
+              "size": 1.25,
               "lift": 1.0,
               "out": 0.8,
-              "hold": 0.05
+              "hold": 0.05,
+              "crumb": "loam"
             },
             "at": 7.0,
             "ang": -11
@@ -100023,12 +100027,13 @@
             "dmg": 0.6,
             "fx": "erupt",
             "toss": {
-              "mesh": "rock_dark_b",
+              "mesh": "clod",
               "how": "arc",
-              "size": 1.0,
+              "size": 1.25,
               "lift": 1.0,
               "out": 0.8,
-              "hold": 0.05
+              "hold": 0.05,
+              "crumb": "loam"
             },
             "at": 7.0,
             "ang": 11
@@ -100225,12 +100230,13 @@
             "dmg": 0.6,
             "fx": "erupt",
             "toss": {
-              "mesh": "rock_dark_b",
+              "mesh": "clod_mud",
               "how": "arc",
-              "size": 1.25,
+              "size": 1.5,
               "lift": 1.0,
               "out": 0.8,
-              "hold": 0.05
+              "hold": 0.05,
+              "crumb": "mud"
             },
             "on": "player",
             "linger": 2.4,
@@ -100244,12 +100250,13 @@
             "dmg": 0.6,
             "fx": "erupt",
             "toss": {
-              "mesh": "rock_dark_b",
+              "mesh": "clod_mud",
               "how": "arc",
-              "size": 1.25,
+              "size": 1.5,
               "lift": 1.0,
               "out": 0.8,
-              "hold": 0.05
+              "hold": 0.05,
+              "crumb": "mud"
             },
             "on": "player",
             "linger": 2.4,
@@ -101430,10 +101437,11 @@
             "toss": {
               "mesh": "rock_dark_b",
               "how": "arc",
-              "size": 1.0,
+              "size": 1.2,
               "lift": 1.0,
               "out": 0.8,
-              "hold": 0.05
+              "hold": 0.05,
+              "crumb": "stone"
             },
             "at": 3.8,
             "ang": -20
@@ -101448,10 +101456,11 @@
             "toss": {
               "mesh": "rock_dark_b",
               "how": "arc",
-              "size": 1.0,
+              "size": 1.2,
               "lift": 1.0,
               "out": 0.8,
-              "hold": 0.05
+              "hold": 0.05,
+              "crumb": "stone"
             },
             "at": 5.4,
             "ang": 6
@@ -101466,10 +101475,11 @@
             "toss": {
               "mesh": "rock_dark_b",
               "how": "arc",
-              "size": 1.0,
+              "size": 1.2,
               "lift": 1.0,
               "out": 0.8,
-              "hold": 0.05
+              "hold": 0.05,
+              "crumb": "stone"
             },
             "at": 4.4,
             "ang": 30
@@ -101508,7 +101518,8 @@
               "size": 2.4,
               "lift": 1.0,
               "out": 0.8,
-              "hold": 0.05
+              "hold": 0.05,
+              "crumb": "stone"
             },
             "on": "player"
           }
@@ -101656,12 +101667,13 @@
             "dmg": 0.6,
             "fx": "erupt",
             "toss": {
-              "mesh": "rock_dark_b",
+              "mesh": "clod_salt",
               "how": "arc",
               "size": 1.1,
               "lift": 1.0,
               "out": 0.8,
-              "hold": 0.05
+              "hold": 0.05,
+              "crumb": "salt"
             },
             "at": 3.4,
             "ang": -30
@@ -101674,12 +101686,13 @@
             "dmg": 0.6,
             "fx": "erupt",
             "toss": {
-              "mesh": "rock_dark_b",
+              "mesh": "clod_salt",
               "how": "arc",
               "size": 1.1,
               "lift": 1.0,
               "out": 0.8,
-              "hold": 0.05
+              "hold": 0.05,
+              "crumb": "salt"
             },
             "at": 3.4,
             "ang": 30
@@ -101692,12 +101705,13 @@
             "dmg": 0.6,
             "fx": "erupt",
             "toss": {
-              "mesh": "rock_dark_b",
+              "mesh": "clod_salt",
               "how": "arc",
               "size": 1.1,
               "lift": 1.0,
               "out": 0.8,
-              "hold": 0.05
+              "hold": 0.05,
+              "crumb": "salt"
             },
             "at": 5.0,
             "ang": 0
@@ -101710,12 +101724,13 @@
             "dmg": 0.6,
             "fx": "erupt",
             "toss": {
-              "mesh": "rock_dark_b",
+              "mesh": "clod_salt",
               "how": "arc",
               "size": 1.1,
               "lift": 1.0,
               "out": 0.8,
-              "hold": 0.05
+              "hold": 0.05,
+              "crumb": "salt"
             },
             "at": 6.4,
             "ang": -18
@@ -101728,12 +101743,13 @@
             "dmg": 0.6,
             "fx": "erupt",
             "toss": {
-              "mesh": "rock_dark_b",
+              "mesh": "clod_salt",
               "how": "arc",
               "size": 1.1,
               "lift": 1.0,
               "out": 0.8,
-              "hold": 0.05
+              "hold": 0.05,
+              "crumb": "salt"
             },
             "at": 6.4,
             "ang": 18
@@ -105833,12 +105849,13 @@
             "dmg": 0.6,
             "fx": "erupt",
             "toss": {
-              "mesh": "rock_dark_b",
+              "mesh": "clod",
               "how": "arc",
-              "size": 1.1,
+              "size": 1.26,
               "lift": 1.0,
               "out": 0.8,
-              "hold": 0.05
+              "hold": 0.05,
+              "crumb": "loam"
             },
             "at": 2.6,
             "ang": 62
@@ -105851,12 +105868,13 @@
             "dmg": 0.6,
             "fx": "erupt",
             "toss": {
-              "mesh": "rock_dark_b",
+              "mesh": "clod",
               "how": "arc",
-              "size": 1.1,
+              "size": 1.26,
               "lift": 1.0,
               "out": 0.8,
-              "hold": 0.05
+              "hold": 0.05,
+              "crumb": "loam"
             },
             "at": 2.6,
             "ang": -62
@@ -105869,12 +105887,13 @@
             "dmg": 0.6,
             "fx": "erupt",
             "toss": {
-              "mesh": "rock_dark_b",
+              "mesh": "clod",
               "how": "arc",
-              "size": 1.1,
+              "size": 1.26,
               "lift": 1.0,
               "out": 0.8,
-              "hold": 0.05
+              "hold": 0.05,
+              "crumb": "loam"
             },
             "at": 4.2,
             "ang": 40
@@ -105887,12 +105906,13 @@
             "dmg": 0.6,
             "fx": "erupt",
             "toss": {
-              "mesh": "rock_dark_b",
+              "mesh": "clod",
               "how": "arc",
-              "size": 1.1,
+              "size": 1.26,
               "lift": 1.0,
               "out": 0.8,
-              "hold": 0.05
+              "hold": 0.05,
+              "crumb": "loam"
             },
             "at": 4.2,
             "ang": -40
@@ -105982,12 +106002,13 @@
             "dmg": 0.9,
             "fx": "erupt",
             "toss": {
-              "mesh": "rock_dark_b",
+              "mesh": "clod",
               "how": "arc",
               "size": 1.7,
               "lift": 1.0,
               "out": 0.8,
-              "hold": 0.05
+              "hold": 0.05,
+              "crumb": "loam"
             },
             "on": "player"
           },
@@ -105999,12 +106020,13 @@
             "dmg": 0.6,
             "fx": "erupt",
             "toss": {
-              "mesh": "rock_dark_b",
+              "mesh": "clod",
               "how": "arc",
               "size": 1.2,
               "lift": 1.0,
               "out": 0.8,
-              "hold": 0.05
+              "hold": 0.05,
+              "crumb": "loam"
             },
             "at": 3.2,
             "ang": 14
@@ -106017,12 +106039,13 @@
             "dmg": 0.6,
             "fx": "erupt",
             "toss": {
-              "mesh": "rock_dark_b",
+              "mesh": "clod",
               "how": "arc",
               "size": 1.2,
               "lift": 1.0,
               "out": 0.8,
-              "hold": 0.05
+              "hold": 0.05,
+              "crumb": "loam"
             },
             "at": 4.9,
             "ang": -14
@@ -106035,12 +106058,13 @@
             "dmg": 0.6,
             "fx": "erupt",
             "toss": {
-              "mesh": "rock_dark_b",
+              "mesh": "clod",
               "how": "arc",
               "size": 1.2,
               "lift": 1.0,
               "out": 0.8,
-              "hold": 0.05
+              "hold": 0.05,
+              "crumb": "loam"
             },
             "at": 6.6,
             "ang": 14
@@ -106092,12 +106116,13 @@
             "dmg": 0.6,
             "fx": "erupt",
             "toss": {
-              "mesh": "rock_dark_b",
+              "mesh": "clod",
               "how": "arc",
-              "size": 1.0,
+              "size": 1.2,
               "lift": 1.0,
               "out": 0.8,
-              "hold": 0.05
+              "hold": 0.05,
+              "crumb": "loam"
             },
             "at": 3.6,
             "ang": 0
@@ -106110,12 +106135,13 @@
             "dmg": 0.6,
             "fx": "erupt",
             "toss": {
-              "mesh": "rock_dark_b",
+              "mesh": "clod",
               "how": "arc",
-              "size": 1.0,
+              "size": 1.2,
               "lift": 1.0,
               "out": 0.8,
-              "hold": 0.05
+              "hold": 0.05,
+              "crumb": "loam"
             },
             "at": 3.4,
             "ang": 55
@@ -106128,12 +106154,13 @@
             "dmg": 0.6,
             "fx": "erupt",
             "toss": {
-              "mesh": "rock_dark_b",
+              "mesh": "clod",
               "how": "arc",
-              "size": 1.0,
+              "size": 1.2,
               "lift": 1.0,
               "out": 0.8,
-              "hold": 0.05
+              "hold": 0.05,
+              "crumb": "loam"
             },
             "at": 3.4,
             "ang": -55
@@ -118903,12 +118930,13 @@
             "dmg": 0.7,
             "fx": "erupt",
             "toss": {
-              "mesh": "rock_dark_b",
+              "mesh": "clod",
               "how": "arc",
-              "size": 1.1,
+              "size": 1.26,
               "lift": 1.0,
               "out": 0.8,
-              "hold": 0.05
+              "hold": 0.05,
+              "crumb": "loam"
             },
             "at": 3.0,
             "ang": -34
@@ -118921,12 +118949,13 @@
             "dmg": 0.7,
             "fx": "erupt",
             "toss": {
-              "mesh": "rock_dark_b",
+              "mesh": "clod",
               "how": "arc",
-              "size": 1.1,
+              "size": 1.26,
               "lift": 1.0,
               "out": 0.8,
-              "hold": 0.05
+              "hold": 0.05,
+              "crumb": "loam"
             },
             "at": 3.6,
             "ang": 0
@@ -118939,12 +118968,13 @@
             "dmg": 0.7,
             "fx": "erupt",
             "toss": {
-              "mesh": "rock_dark_b",
+              "mesh": "clod",
               "how": "arc",
-              "size": 1.1,
+              "size": 1.26,
               "lift": 1.0,
               "out": 0.8,
-              "hold": 0.05
+              "hold": 0.05,
+              "crumb": "loam"
             },
             "at": 3.0,
             "ang": 34
@@ -122412,7 +122442,8 @@
               "size": 1.3,
               "lift": 1.0,
               "out": 0.8,
-              "hold": 0.05
+              "hold": 0.05,
+              "crumb": "stone"
             },
             "at": 3.5,
             "ang": 0,
@@ -122431,7 +122462,8 @@
               "size": 1.3,
               "lift": 1.0,
               "out": 0.8,
-              "hold": 0.05
+              "hold": 0.05,
+              "crumb": "stone"
             },
             "at": 3.5,
             "ang": 60,
@@ -122450,7 +122482,8 @@
               "size": 1.3,
               "lift": 1.0,
               "out": 0.8,
-              "hold": 0.05
+              "hold": 0.05,
+              "crumb": "stone"
             },
             "at": 3.5,
             "ang": 120,
@@ -122469,7 +122502,8 @@
               "size": 1.3,
               "lift": 1.0,
               "out": 0.8,
-              "hold": 0.05
+              "hold": 0.05,
+              "crumb": "stone"
             },
             "at": 3.5,
             "ang": 180,
@@ -122488,7 +122522,8 @@
               "size": 1.3,
               "lift": 1.0,
               "out": 0.8,
-              "hold": 0.05
+              "hold": 0.05,
+              "crumb": "stone"
             },
             "at": 3.5,
             "ang": 240,
@@ -122507,7 +122542,8 @@
               "size": 1.3,
               "lift": 1.0,
               "out": 0.8,
-              "hold": 0.05
+              "hold": 0.05,
+              "crumb": "stone"
             },
             "at": 3.5,
             "ang": 300,
@@ -123360,12 +123396,13 @@
             "dmg": 0.6,
             "fx": "erupt",
             "toss": {
-              "mesh": "rock_dark_b",
+              "mesh": "clod",
               "how": "arc",
-              "size": 1.1,
+              "size": 1.26,
               "lift": 1.0,
               "out": 0.8,
-              "hold": 0.05
+              "hold": 0.05,
+              "crumb": "loam"
             },
             "at": 3.2,
             "ang": -50,
@@ -123379,12 +123416,13 @@
             "dmg": 0.6,
             "fx": "erupt",
             "toss": {
-              "mesh": "rock_dark_b",
+              "mesh": "clod",
               "how": "arc",
-              "size": 1.1,
+              "size": 1.26,
               "lift": 1.0,
               "out": 0.8,
-              "hold": 0.05
+              "hold": 0.05,
+              "crumb": "loam"
             },
             "at": 3.2,
             "ang": 0,
@@ -123398,12 +123436,13 @@
             "dmg": 0.6,
             "fx": "erupt",
             "toss": {
-              "mesh": "rock_dark_b",
+              "mesh": "clod",
               "how": "arc",
-              "size": 1.1,
+              "size": 1.26,
               "lift": 1.0,
               "out": 0.8,
-              "hold": 0.05
+              "hold": 0.05,
+              "crumb": "loam"
             },
             "at": 3.2,
             "ang": 50,

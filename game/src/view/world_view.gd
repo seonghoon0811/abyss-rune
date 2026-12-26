@@ -1347,6 +1347,8 @@ func _on_boss_strike(e: Dictionary) -> void:
 				if impact != null:
 					impact.dust(at, 2, 0.5, 1.6, 0.9, 0.3, Vector3.UP, 0.2)
 				return
+			if thrown.has("crumb") and impact != null:   # 던진 흙덩이가 부서지며 이는 먼지
+				impact.dust(at, 4, float(o.get("r", 1.2)) * 0.5, 2.4, 1.5, 0.5)
 			if float(thrown.get("glow", 0.0)) > 0.0:   # 조각과 흙은 BodyFx가 이미 튀겼다. 달궈진 돌: 불티가 낮게 흩어진다
 				vfx.sparks(at + Vector3(0, 0.15, 0), Vector3.UP, Color(0.9, 0.34, 0.12), 12, 3.4, 60.0, 0.35, 0.5, 9.0)
 			_shake_req = maxf(_shake_req, 0.2 * near)

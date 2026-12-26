@@ -18,6 +18,7 @@ extends Node3D
 ##          lay = 거두지 않고 hold초 바닥에 깔려 있다, g1.3.845)
 ##   grind = 어깨에서 내려 판정 자리에 누이고 그 자리에서 돌린다(도르의 맷돌, g1.3.802)
 ##   roll = 바닥을 굴러 path([[첫 판정부터 초, 앞으로 m, (첫 판정의 줄에서 꺾인 도)]…])를 따라간다 · slide = 눕힌 채 미끄러진다(straight = 돌지 않고 곧게)
+## crumb = arc로 나는 덩이에서 부스러기가 줄줄이 떨어지고 닿는 순간 사방으로 튄다(loam 파낸 흙 · mud · salt · stone, g1.3.861)
 ## glow = 달아오른 재·불씨로 빛난다(밝기) · cord = 던진 이의 손까지 사슬이 이어진다 · row = 나란히 이어 세우는 수(사슬 담)
 const FEATHER := "feather"
 const NET := "net"
@@ -28,11 +29,14 @@ const SHAFT := "shaft"         ## 날아가는 화살: 촉이 원점, 촉 쪽이
 const NOOSE := "noose"         ## 사슬 끝의 올가미
 const GLASS := "glass"         ## 깨진 유리 한 줌
 const PAGES := "pages"         ## 흩날리는 낱장 다섯
+const CLOD := {"clod": "loam", "clod_mud": "mud", "clod_salt": "salt"}   ## 파내어 던지는 덩이 → 빛깔(g1.3.861)
+const CRUMBS := 30
 const ROW_STEP := 6.55         ## 사슬 담 한 칸의 길이(m)
 const PIN_FLY := 0.2           ## 발밑을 겨눈 살이 나는 초
 const CLODS := 34
 const LOOP_LINKS := 72
-const TONES := {"earth": Color(0.20, 0.15, 0.10), "ash": Color(0.30, 0.29, 0.28), "sand": Color(0.42, 0.34, 0.22), "glass": Color(0.52, 0.60, 0.54)}
+const TONES := {"earth": Color(0.20, 0.15, 0.10), "ash": Color(0.30, 0.29, 0.28), "sand": Color(0.42, 0.34, 0.22), "glass": Color(0.52, 0.60, 0.54),
+	"loam": Color(0.33, 0.255, 0.18), "mud": Color(0.25, 0.23, 0.14), "salt": Color(0.72, 0.70, 0.66), "stone": Color(0.36, 0.35, 0.33)}
 const LASH_OUT := 0.16         ## 줄이 다 뻗는 초
 const LEASH_OUT := 0.3       ## 던진 문짝이 끝까지 가는 초
 const LEASH_HOME := 0.26     ## 당겨져 손에 돌아오는 초
@@ -56,7 +60,7 @@ static var _embers: Dictionary = {}
 
 func setup(kit: EnvKit) -> void:
 	_kit = kit
-	for m: String in ["nm_t_mill", "nm_t_ring", "nm_t_stone", "nm_t_urn", "nm_t_block", "nm_t_bill", "nm_t_wheel", "nm_t_saw", "nm_t_skin", "nm_t_log", "nm_t_tag", "nm_t_chainfence", "nm_t_banner", "nm_t_doorshard", "nm_t_bale", "nm_t_roe", "nm_t_drownlamp", "nm_t_icehook", "nm_t_saltpost", "nm_t_spine", "ee_coal", "ee_slate", "hv_cell", "gw_spear", "gw_slat", "kr_lamp", OIL, "nm_o_rowshield", "rock_dark_b", "gk_shard", "mr_keg", "co_slug", "rm_egg", "ae_glob", "sp_blot", "le_cage", "bw_leaf", "ab_shelf", "cp_shard", "lk_lantern", "mine_cart", VIAL, ARROW, SHAFT, NOOSE, GLASS, PAGES]:
+	for m: String in ["nm_t_mill", "nm_t_ring", "nm_t_stone", "nm_t_urn", "nm_t_block", "nm_t_bill", "nm_t_wheel", "nm_t_saw", "nm_t_skin", "nm_t_log", "nm_t_tag", "nm_t_chainfence", "nm_t_banner", "nm_t_doorshard", "nm_t_bale", "nm_t_roe", "nm_t_drownlamp", "nm_t_icehook", "nm_t_saltpost", "nm_t_spine", "ee_coal", "ee_slate", "hv_cell", "gw_spear", "gw_slat", "kr_lamp", OIL, "nm_o_rowshield", "rock_dark_b", "gk_shard", "mr_keg", "co_slug", "rm_egg", "ae_glob", "sp_blot", "le_cage", "bw_leaf", "ab_shelf", "cp_shard", "lk_lantern", "mine_cart", VIAL, ARROW, SHAFT, NOOSE, GLASS, PAGES] + CLOD.keys():
 		_meshes(m)   # 싸움 도중에 불러와 끊기지 않게
 
 
@@ -115,6 +119,10 @@ func launch(eid: int, o: Dictionary, tail := Color(0.8, 0.76, 0.68, 0.6)) -> flo
 				it["yaw"] = -gap.angle()
 	if how == "spray":
 		node.add_child(_spray(it, c, dir, o, str(ts.get("tone", "earth"))))
+	if ts.has("crumb"):
+		it["crumbs"] = _crumbs(str(ts["crumb"]))
+		it["burst"] = float(o.get("r", 1.2))
+		it["end"] = maxf(float(it["end"]), delay + 0.9)
 	if how == "loop":
 		it["wide"] = (float(o["r0"]) + float(o["r"])) * 0.5
 		it["cinch"] = delay + float(ts["cinch"]) * float(o.get("tempo", 1.0))
@@ -154,7 +162,7 @@ func launch(eid: int, o: Dictionary, tail := Color(0.8, 0.76, 0.68, 0.6)) -> flo
 		it["to"] = Vector3(from.x + dir.x * float(ts["out"]), 0.0, from.y + dir.y * float(ts["out"]))
 	var mesh := str(ts.get("mesh", ""))
 	var small := mesh in ["rock_dark_b", FEATHER, SHAFT, "nm_t_crysarrow"]   # 작은 돌·불씨·깃은 가는 띠, 불 없는 흙덩이는 띠 없이(흰 고깔로 보였다)
-	if vfx != null and (how in ["arc", "leash", "spear"] or it.has("dart")) and not mesh in [GLASS, PAGES] and not (mesh == "rock_dark_b" and not ts.has("glow")):   # 날아가는 뒤로 띠(g1.3.373)
+	if vfx != null and (how in ["arc", "leash", "spear"] or it.has("dart")) and not mesh in [GLASS, PAGES] and not CLOD.has(mesh) and not (mesh == "rock_dark_b" and not ts.has("glow")):   # 날아가는 뒤로 띠(g1.3.373)
 		it["rib"] = vfx.ribbon_begin(tail, (0.11 if small else 0.34) * size, 0.18 if small else 0.28)
 	_place(it)
 	_live.append(it)
@@ -209,8 +217,9 @@ func _process(delta: float) -> void:
 			it.erase("rib")
 		if float(it["t"]) >= float(it["end"]):
 			(it["node"] as Node3D).queue_free()
-			if it.has("cord"):
-				(it["cord"] as Node3D).queue_free()
+			for k: String in ["cord", "crumbs"]:
+				if it.has(k):
+					(it[k] as Node3D).queue_free()
 			_live.remove_at(i)
 			continue
 		_place(it)
@@ -231,6 +240,9 @@ func _place(it: Dictionary) -> void:
 			var from: Vector3 = it["from"]
 			n.position = from.lerp(to, u) + Vector3.UP * (4.0 * u * (1.0 - u) * clampf(from.distance_to(to) * 0.3, 1.0, 3.2))
 			n.basis = Basis(it["axis"] as Vector3, u * 7.0).scaled(Vector3.ONE * size)
+			if it.has("crumbs"):
+				_shed(it, u, t - hit, left)
+				n.visible = n.visible and u < 1.0   # 닿으면 부서진다
 			if it.has("rib") and n.visible:
 				vfx.ribbon_add(int(it["rib"]), n.position)
 			if it.has("flat") and u >= 1.0:   # 닿은 기름은 바닥에 퍼져 남는다
@@ -524,6 +536,79 @@ func _scatter(it: Dictionary, since: float, left: float) -> void:
 		mm.set_instance_transform(i, Transform3D(b.scaled(Vector3(1.0 + 0.4 * sin(float(i) * 2.1), 0.62, 0.8 + 0.35 * cos(float(i) * 1.7)) * s.z * float(u > 0.0)), at))
 
 
+func _crumbs(tone: String) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = _lump(tone)
+	mm.instance_count = CRUMBS
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.custom_aabb = AABB(Vector3(-40, -1, -40), Vector3(80, 8, 80))
+	mi.top_level = true
+	add_child(mi)
+	return mi
+
+
+## 나는 동안(u 0~1)은 덩이 뒤로 처지며 떨어지고, 닿으면 판정 자리 안으로 튀어 박힌다.
+func _shed(it: Dictionary, u: float, since: float, left: float) -> void:
+	var mm := (it["crumbs"] as MultiMeshInstance3D).multimesh
+	var from: Vector3 = it["from"]
+	var to: Vector3 = it["to"]
+	var high := 4.0 * clampf(from.distance_to(to) * 0.3, 1.0, 3.2)
+	var pop := clampf(since / 0.34, 0.0, 1.0)
+	for i in CRUMBS:
+		var a := fposmod(sin(float(i) * 12.99 + to.x) * 4375.85, 1.0) * TAU
+		var k := fposmod(sin(float(i) * 78.23 + to.z) * 4375.85, 1.0)
+		var big := 0.6 + 1.3 * k
+		var at := Vector3.ZERO
+		if since < 0.0:
+			var v := u - 0.02 - 0.16 * k
+			big *= float(v > 0.0) * (1.0 - 0.5 * k)
+			at = from.lerp(to, v) + Vector3(cos(a), 0.0, sin(a)) * 0.22 * float(it["size"]) + Vector3.UP * (high * v * (1.0 - v) - 1.6 * k * k * u)
+		else:
+			at = to + Vector3(cos(a), 0.0, sin(a)) * float(it["burst"]) * sqrt(0.06 + 0.9 * k) * (1.0 - pow(1.0 - pop, 2.0))
+			at.y = 0.04 + (3.2 + 2.4 * sin(a * 3.0)) * pop * (1.0 - pop) - clampf(0.3 - left, 0.0, 0.3) * 0.6
+		var b := Basis(Vector3(sin(a), 0.4, cos(a)).normalized(), (u + pop) * 8.0 + a)
+		mm.set_instance_transform(i, Transform3D(b.scaled(Vector3(1.1, 0.75, 0.9) * maxf(big, 0.001)), at))
+
+
+## 모난 흙덩이 하나(면마다 빛을 따로 받는다).
+static func _lump(tone: String) -> ArrayMesh:
+	var key := "lump_" + tone
+	if not _made.has(key):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		_add_lump(st, Vector3.ZERO, 0.085, 5.0)
+		var mesh := ArrayMesh.new()
+		st.generate_normals()
+		st.set_material(_dirt(tone))
+		st.commit(mesh)
+		_made[key] = mesh
+	return _made[key]
+
+
+static func _dirt(tone: String) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = TONES[tone]
+	mat.roughness = 0.5 if tone == "mud" else 1.0
+	return mat
+
+
+static func _add_lump(st: SurfaceTool, c: Vector3, rad: float, seed_at: float) -> void:
+	var ball := SphereMesh.new()
+	ball.radius = rad
+	ball.height = rad * 2.0
+	ball.radial_segments = 7
+	ball.rings = 4
+	var arr := ball.get_mesh_arrays()
+	var pts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	for i: int in arr[Mesh.ARRAY_INDEX] as PackedInt32Array:
+		var p := pts[i]
+		var q := p / rad
+		st.set_smooth_group(-1)
+		st.add_vertex(c + p * (1.0 + 0.26 * sin(q.x * 3.1 + seed_at) * cos(q.z * 2.7 + seed_at * 1.7) + 0.18 * sin(q.y * 4.3 + seed_at * 0.6)))
+
+
 ## 빠르게 도는 쇠가 받는 빛(어두운 바닥 위에서 날아가는 문짝이 묻히지 않게).
 static func _sheen() -> StandardMaterial3D:
 	if not _embers.has(-1.0):
@@ -604,6 +689,30 @@ static func _make(what: String) -> ArrayMesh:
 					st.add_vertex(at + b * q)
 			st.set_material(glass)
 			st.commit(mesh)
+		"clod", "clod_mud", "clod_salt":   # 엉겨 붙은 덩이 여럿. 파낸 흙에는 풀뿌리가 매달린다
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			_add_lump(st, Vector3.ZERO, 0.24, 1.0)
+			for i in 7:
+				var way := Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(-0.8, 0.8), rng.randf_range(-1.0, 1.0)).normalized()
+				_add_lump(st, way * 0.22, rng.randf_range(0.08, 0.16), float(i) * 1.9)
+			st.generate_normals()
+			st.set_material(_dirt(str(CLOD[what])))
+			st.commit(mesh)
+			if what == "clod":
+				var root := StandardMaterial3D.new()
+				root.albedo_color = Color(0.46, 0.40, 0.27)
+				root.roughness = 1.0
+				root.cull_mode = BaseMaterial3D.CULL_DISABLED
+				st = SurfaceTool.new()
+				st.begin(Mesh.PRIMITIVE_TRIANGLES)
+				for i in 7:
+					var way := Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(-0.4, 1.0), rng.randf_range(-1.0, 1.0)).normalized()
+					var side := way.cross(Vector3(0.3, 0.2, 0.9)).normalized() * 0.030
+					for q: Vector3 in [way * 0.2 - side, way * 0.2 + side, way * rng.randf_range(0.36, 0.50) + side * 7.0]:
+						st.add_vertex(q)
+				st.generate_normals()
+				st.set_material(root)
+				st.commit(mesh)
 		PAGES:
 			var paper := StandardMaterial3D.new()
 			paper.albedo_color = Color(0.70, 0.63, 0.49)
@@ -789,7 +898,7 @@ func _meshes(what: String) -> Array[Mesh]:
 			lamp.free()
 			_gk[what] = got
 		return _gk[what]
-	if what in [SHAFT, NOOSE, GLASS, PAGES]:
+	if what in [SHAFT, NOOSE, GLASS, PAGES] or CLOD.has(what):
 		var made: Array[Mesh] = [_make(what)]
 		return made
 	if what == OIL:

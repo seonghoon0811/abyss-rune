@@ -41,6 +41,14 @@ def spray(tone: str, hold: float) -> dict:
     return {"how": "spray", "tone": tone, "lift": 0.9, "out": 0.7, "hold": hold}
 
 
+# 파낸 땅을 던지는 짐승: 기술 → (덩이 모델, 부스러기 빛깔, 크기 배율). 전에는 모두 검은 돌 하나라 땅에 묻혀 날아오는 것이 안 보였다(g1.3.861)
+DUG = {
+    "er_dig": ("clod", "loam", 1.25), "bo_clod": ("clod", "loam", 1.0), "bo_plow": ("clod", "loam", 1.15), "bo_slam": ("clod", "loam", 1.2), "bo_zig": ("clod", "loam", 1.15),
+    "bq_plow": ("clod", "loam", 1.15), "rd_mud": ("clod_mud", "mud", 1.2), "st_slam": ("clod_salt", "salt", 1.0),
+    "cv_sky": ("rock_dark_b", "stone", 1.0), "cv_stamp": ("rock_dark_b", "stone", 1.2), "dn_hurl": ("rock_dark_b", "stone", 1.0),
+}
+
+
 # 기술 → {판정 번호: 물건}, "*" = 모든 판정
 THROWN = {
     "bw_pair": {"*": shot(14.5)}, "oth_heel": {"*": shot(10.5)},
@@ -75,6 +83,11 @@ def main() -> None:
             toss = gear.get(i, gear.get("*"))
             if toss is not None:
                 st["toss"] = dict(toss)
+    for name, (mesh, crumb, k) in DUG.items():
+        for st in moves[name]["strikes"]:
+            toss = st.get("toss", {})
+            if toss.get("how") == "arc" and "crumb" not in toss:   # 다시 돌려도 크기가 거듭 커지지 않게
+                toss.update(mesh=mesh, size=round(toss["size"] * k, 2), crumb=crumb)
     for name, names in FX.items():
         for i, st in enumerate(moves[name]["strikes"]):
             st["fx"] = names.get(i, names.get("*", st["fx"]))
