@@ -48,6 +48,7 @@ const LIGHT := ["lamp_beam", "cold_beam", "flash"]   ## 비추기만 하는 것:
 const POWER := ["rune_beam", "lamp_beam", "cold_beam", "flash", "rune_burst", "rune_ring", "rune_cross", "crystal", "shard", "prison", "shatter", "void", "void_burst",
 	"tendril", "gaze", "brood", "soul", "bell", "grave", "roar", "dusk", "blast"]
 const BLOW := ["slam", "crack", "ring", "erupt", "burrow", "chainlash", "cart", "ice"]
+const METAL := ["iron", "spring", "nm_t_wheel", "nm_t_chainfence", "mine_cart"]   ## 땅을 긁으면 불꽃이 튀는 쇠
 const GROW := ["crystal", "shard", "burrow", "tendril", "void", "maw"]   ## 땅에서 돋는 것
 const TRAIL_CUTS := 5
 const TRAIL_LIFE := 0.28                ## 자국이 남는 초
@@ -276,6 +277,22 @@ func clear() -> void:
 
 # ───────────────────────────── 판정 순간 ─────────────────────────────
 
+## 줄 모양으로 밀고 지나간 자리(돌진·후려친 밧줄·끌린 쇠, g1.3.878): 흙이 가는 쪽으로 패고, 쇠만 불꽃이 튄다. 종이와 화살은 땅을 건드리지 않는다.
+func _plough(o: Dictionary, at: Vector3, fwd: Vector3) -> void:
+	var toss: Dictionary = o.get("toss", {})
+	var mesh := str(toss.get("mesh", ""))
+	if mesh in TelegraphFx.FLIES or str(o.get("fx", "")) in ["thrust", "splash"]:
+		return
+	var length := float(o.get("length", 6.0))
+	var width := float(o.get("width", 1.2))
+	var n := 2 if width < 1.3 else 3
+	for i in n:
+		var p := at + fwd * length * lerpf(0.25, 0.85, float(i) / float(n - 1))
+		splat.burst("clod", p, width * 0.6, null, fwd * 1.1)
+		if mesh in METAL or str(toss.get("tone", "")) in METAL:
+			vfx.sparks(p + Vector3(0, 0.12, 0), fwd + Vector3(0, 0.4, 0), FIRE, 5, 7.0, 30.0, 0.45, 0.28, 12.0)
+
+
 ## 돌려주는 값 = 몸으로 친 무게만큼의 화면 흔들림(0 = 몸으로 친 것이 아님).
 func strike(v: EnemyView, o: Dictionary) -> float:
 	if bool(o.get("lingering", false)) or v == null or v.enemy == null:
@@ -326,13 +343,18 @@ func strike(v: EnemyView, o: Dictionary) -> float:
 			fx.shock(at + Vector3(0, 0.1, 0), r * 1.15, 0.34, col)
 			vfx.ring_burst(at, col, int(18.0 * big), 10.0)
 			vfx.light(at + Vector3(0, 1.1, 0), col, 4.5, 4.0 + r * 1.6, 0.3)
-	elif what in ["slam", "swipe", "bite", "void_slash"]:
+	elif what in ["slam", "swipe", "bite"] and shape != "line" and look(v.enemy) == PLAIN:   # 빛을 품지 않은 몸이 후려친 자리: 흰 별이 아니라 흙이 패인다(g1.3.878)
+		var out: float = {"cone": float(o.get("length", 0.0)) * 0.7, "ring": r * 0.8}.get(shape, 0.0)
+		splat.burst("clod", at + fwd * out, clampf(float(o.get("length", r)) * 0.3, 0.4, 1.4), null, fwd * 0.9)
+	elif what in ["slam", "swipe", "bite", "void_slash"] and shape != "line":
 		var tip := at + fwd * float(o.get("length", r)) * 0.75 + Vector3(0, 0.6, 0)
 		vfx.star(tip, col, 2.2, 0.12, 3.6)
 		vfx.sparks(tip, fwd + Vector3(0, 0.5, 0), col, 16, 9.0, 65.0, 0.6, 0.32, 10.0)
 		vfx.light(tip, col, 2.6, 6.0, 0.22)
 	elif what == "blast" and shape == "line":
 		_blast_line(at, fwd, float(o["length"]))
+	elif shape == "line" and what != "void_slash" and not what in POWER and not what in GROW and not what in ["ice", "bone"]:
+		_plough(o, at, fwd)
 	elif shape == "line":
 		if what in GROW:   # 돋아나는 줄이 어두운 바닥에 묻히지 않게 밑에서 빛이 솟는다
 			boss._beam(at + fwd + Vector3(0, 0.08, 0), at + fwd * float(o["length"]) + Vector3(0, 0.08, 0), float(o.get("width", 1.2)) * 1.3, col, 0.0, 0.45, true)

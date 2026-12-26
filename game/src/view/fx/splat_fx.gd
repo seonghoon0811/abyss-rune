@@ -4,6 +4,7 @@ extends Node3D
 ## 그전에는 이름 있는 적 여든여섯 모두에게서 같은 흰 별이 번쩍였다. 판정은 정하지 않는다.
 ## 노드는 종류마다 다섯을 처음 쓸 때 만들어 돌려 쓴다.
 
+const POOL_CLOD := 12   ## 흙은 여러 줄이 한꺼번에 달리는 돌진(다섯 줄에 둘씩)까지
 const POOL := 5   ## 다섯 자리가 한꺼번에 터지는 기술(등가시·돌 조각)까지
 
 ## 종류 → 겹마다 [모양, 빛깔, 거칠기, 수, 크기(m) 작게·크게, 빠르기(m/s), 중력, 초]. 뒤의 dust = [수, 크기, 짙기, 빛](흙먼지 연기).
@@ -64,11 +65,12 @@ static func of_mesh(mesh: String) -> String:
 func burst(kind: String, at: Vector3, r: float, impact: GroundImpact, lean := Vector3.ZERO) -> void:
 	if not KINDS.has(kind):
 		return
+	var pool := POOL_CLOD if kind == "clod" else POOL
 	if not _sets.has(kind):
-		_sets[kind] = range(POOL).map(func(_i: int) -> Array: return (KINDS[kind] as Array).map(_make))
+		_sets[kind] = range(pool).map(func(_i: int) -> Array: return (KINDS[kind] as Array).map(_make))
 		_next[kind] = 0
 	var row: Array = _sets[kind][_next[kind]]
-	_next[kind] = (int(_next[kind]) + 1) % POOL
+	_next[kind] = (int(_next[kind]) + 1) % pool
 	for p: CPUParticles3D in row:
 		p.position = at + Vector3(0, 0.12, 0)
 		p.emission_sphere_radius = maxf(r * 0.6, 0.15)
