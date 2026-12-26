@@ -63,7 +63,7 @@ func _ready() -> void:
 	_link_mesh.rings = 8
 	_link_mesh.ring_segments = 6
 	_beam_tex = _grad_tex(false, [0.0, 0.42, 0.5, 0.58, 1.0], [0.0, 0.55, 1.0, 0.55, 0.0])
-	_disc_tex = _grad_tex(true, [0.0, 0.55, 0.85, 1.0], [0.9, 0.6, 0.25, 0.0])
+	_disc_tex = _grad_tex(true, [0.0, 0.16, 0.45, 1.0], [1.0, 0.5, 0.12, 0.0])   # 불씨 한 알: 고르게 밝은 원은 노란 공으로 보였다(g1.3.900)
 	_pillar_tex = _pillar_image()
 	for k: String in SpikeMesh.PROFILE.keys() + ["shade"]:   # 뼈 창·결정 기둥·촉수(g1.3.215: 원뿔 → 제 모양)
 		_spike_mesh[k] = SpikeMesh.mesh(k)
