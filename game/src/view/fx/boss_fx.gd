@@ -42,6 +42,10 @@ var _pillar_tex: Texture2D
 var _link_mesh: TorusMesh
 var _items: Array[Dictionary] = []   ## 살아 있는 조각: {node, kind, t, life, ...}
 var _rng := RandomNumberGenerator.new()
+const N_CHAR := 16
+const CHAR_TIME := 3.6
+var _chars: Array[Dictionary] = []   ## 불이 지나간 땅: {d: Decal, t: 0부터 흐른 시간(−1 = 쉼)}
+var _char_i := 0
 
 
 func _ready() -> void:
@@ -92,6 +96,17 @@ func _ready() -> void:
 	stick.albedo_color = Color(0.55, 0.13, 0.08)
 	stick.roughness = 0.7
 	_mats["stick"] = stick
+	for i in N_CHAR:   # 싸움 도중에 만들면 데칼 그림판이 다시 짜인다: 미리 만들어 둔다
+		var d := Decal.new()
+		d.visible = false
+		d.texture_albedo = RuneFx.MARKS["scorch"][0]
+		d.texture_emission = RuneFx.MARKS["scorch"][1]
+		d.cull_mask = 0xFFFFF & ~(CharacterModel.ACTOR_LAYER | CharacterModel.HERO_LAYER)
+		d.normal_fade = 0.35
+		d.upper_fade = 0.25
+		d.lower_fade = 0.25
+		add_child(d)
+		_chars.append({"d": d, "t": -1.0})
 
 
 ## 셰이더 미리 그리기용 견본(조각 재질마다 하나 — 첫 기술 때 멈칫하지 않게). 보이게 만들어 돌려준다.
@@ -602,6 +617,47 @@ func _flames(o: Dictionary, at: Vector3, fwd: Vector3, col: Color, life: float) 
 	mi.position = at
 	add_child(mi)
 	_items.append({"node": mi, "kind": "curtain", "t": 0.0, "life": life})
+	match str(o["shape"]):
+		"line":   # 둥근 자국을 줄지어 찍으면 성게를 늘어놓은 것처럼 보인다: 길게 늘여 서로 겹친다
+			var length := float(o.get("length", 8.0))
+			var n := clampi(roundi(length / 4.0), 2, 4)
+			for i in n:
+				_char(at + fwd * length * (float(i) + 0.5) / float(n), Vector2(float(o.get("width", 1.6)) * 1.7, length / float(n) * 2.1), fwd)
+		"circle":
+			_char(at, Vector2.ONE * float(o.get("r", 2.0)) * 2.5, fwd.rotated(Vector3.UP, _rng.randf() * TAU))
+		"cone":
+			var far := float(o.get("length", 8.0))
+			var open := minf(deg_to_rad(float(o.get("angle", 90.0))) * 0.5, 1.3)
+			_char(at + fwd * far * 0.6, Vector2(far * sin(open) * 1.9, far * 1.25), fwd)
+		"ring":
+			var r1 := float(o.get("r", 2.0))
+			var mid := (r1 + float(o.get("r0", 0.0))) * 0.5
+			for i in 8:
+				var out := fwd.rotated(Vector3.UP, TAU * float(i) / 8.0)
+				_char(at + out * mid, Vector2((r1 - mid) * 3.0, TAU * mid / 8.0 * 2.0), out.cross(Vector3.UP))
+
+
+## 불이 지나간 땅: 검게 그을리고 잉걸이 식는다. 이것이 없으면 불이 꺼진 풀밭이 멀쩡했다(g1.3.923).
+func _char(p: Vector3, wide: Vector2, along: Vector3) -> void:
+	var c := _chars[_char_i]
+	_char_i = (_char_i + 1) % N_CHAR
+	var d: Decal = c["d"]
+	d.position = Vector3(p.x, 0.0, p.z)
+	d.rotation.y = atan2(along.x, along.z) + (PI if _rng.randf() < 0.5 else 0.0)
+	d.size = Vector3(wide.x, 1.6, wide.y)
+	d.visible = true
+	c["t"] = 0.0
+	_tick_char(c, 0.0)
+
+
+func _tick_char(c: Dictionary, dt: float) -> void:
+	var d: Decal = c["d"]
+	var t := float(c["t"]) + dt
+	c["t"] = t if t < CHAR_TIME else -1.0
+	d.visible = t < CHAR_TIME
+	var seen := smoothstep(0.0, 0.25, t) * (1.0 - smoothstep(CHAR_TIME - 1.4, CHAR_TIME, t))
+	d.modulate = Color(1.0, 0.34, 0.07, seen * 0.8)
+	d.emission_energy = 1.1 * exp(-t * 1.5) * seen
 
 
 ## 땅에서 풀려 나는 넋 n명: 가운데서 r0~r 사이에 고르게. away = 솟으며 바깥으로 밀려 가는 거리(m).
@@ -851,6 +907,9 @@ func _grad_tex(radial: bool, offs: Array, alphas: Array) -> GradientTexture2D:
 # ───────────────────────────── 움직이기 ─────────────────────────────
 
 func _process(delta: float) -> void:
+	for c in _chars:
+		if float(c["t"]) >= 0.0:
+			_tick_char(c, delta)
 	var i := _items.size() - 1
 	while i >= 0:
 		var it: Dictionary = _items[i]
