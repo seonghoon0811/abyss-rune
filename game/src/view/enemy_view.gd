@@ -318,6 +318,8 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx, outdoors := false) -> void:
 		if e.tier != "minor" and not (beastly and e.rank == "named"):   # 땅 위 짐승에게는 룬이 없다
 			_add_twist_fx(e.rank == "boss" or e.tier == "mid")
 	_death_anim = _own_clip("fall", "death_a" if e.id % 2 == 0 else "death_b")
+	if _quad != "" and _death_anim == _own + "_fall":   # 네발짐승은 다 넘어진 다음에 굳는다(g1.3.853)
+		_freeze_at = model.anim.get_animation(_death_anim).length
 	if e.named_id != "" and model.has_move("la_" + e.named_id):   # 이름 있는 적은 마지막 말에 맞춘 제 몸짓을 끝까지 하고 굳는다(g1.3.784)
 		_death_anim = "la_" + e.named_id
 		_freeze_at = model.anim.get_animation(_death_anim).length
@@ -588,7 +590,7 @@ func _drive_anim(delta: float) -> void:
 				return
 			# 무력화(g1.3.110): 크게 휘청였다가 무릎 꿇고 버팀(로아 무력화) — 머리 위에 「무력화」
 			if entered:
-				model.restart(_own_clip("reel", "knockback") if not _beastly else "hit_chest", 0.06, 1.0)
+				model.restart(_own_clip("reel", "knockback" if not _beastly else _own_clip("hit", "hit_chest")), 0.06, 1.0)
 				_groggy_t = 0.0
 			_groggy_t += delta
 			if _groggy_t > 0.7:
@@ -600,7 +602,7 @@ func _drive_anim(delta: float) -> void:
 				var hs := 1.4 + 0.1 * float((enemy.id + _hit_n * 2) % 4)
 				if e.swarm and e.hits_taken == 0:
 					model.restart(_own_clip("rise", "z_spawn"), 0.0, 1.6)   # 재 떼가 바닥에서 몸을 일으킴(g1.3.211)
-				elif _hit_big and not _beastly:
+				elif _hit_big and (not _beastly or model.has_move(_own + "_reel")):
 					model.restart(_own_clip("reel", "knockback"), 0.06, 1.5)
 				else:
 					model.restart(_own_clip("hit", "hit_head" if (enemy.id + _hit_n) % 2 == 0 and not _beastly else "hit_chest"), 0.06, hs)

@@ -8,7 +8,7 @@ extends SceneTree
 
 const OUT := "res://assets/characters/beast/beast_moves.res"
 const FPS := 30.0
-const SETS := [preload("res://tools/anim/predator_clips.gd"), preload("res://tools/anim/cast_clips.gd"), preload("res://tools/anim/root_clips.gd"), preload("res://tools/anim/stag_clips.gd"), preload("res://tools/anim/own_beasts.gd"), preload("res://tools/anim/own_beasts_b.gd"), preload("res://tools/anim/own_beasts_c.gd")]   ## 보스 짐승(g1.3.246)·이름 있는 짐승(g1.3.481)의 동작 묶음
+const SETS := [preload("res://tools/anim/predator_clips.gd"), preload("res://tools/anim/cast_clips.gd"), preload("res://tools/anim/root_clips.gd"), preload("res://tools/anim/stag_clips.gd"), preload("res://tools/anim/own_beasts.gd"), preload("res://tools/anim/own_beasts_b.gd"), preload("res://tools/anim/own_beasts_c.gd"), preload("res://tools/anim/own_beasts_d.gd")]   ## 보스 짐승(g1.3.246)·이름 있는 짐승(g1.3.481)의 동작 묶음
 const GAIT_BOOK := preload("res://tools/anim/beast_gaits.gd")   ## 짐승마다 제 서기·걷기·속보·달리기(g1.3.852)
 const TROT_BEAT := 0.27                  ## 걷기에서 앞발 둘을 이만큼 늦추면 대각선 두 발이 함께 딛는다
 const NUM := ["up", "fwd", "side", "yaw", "pitch", "roll", "arch", "neck", "nyaw", "head", "hyaw", "jaw", "tail", "ear"]
@@ -151,6 +151,18 @@ func _bake_steps(lib: AnimationLibrary, id: String, g: Dictionary) -> void:
 		print("%s_%s · 벗어난 최대 %.3f" % [id, it[0], worst[0]])
 
 
+## 그 짐승이 서 있던 자세를 on만큼 얹는다: 맞거나 쓰러질 때 제 자세에서 시작하게.
+func _stand_as(k: Dictionary, idle: Dictionary, on: float) -> void:
+	for s: String in idle["set"]:
+		k[s] = float(k[s]) + float(idle["set"][s]) * on
+	var own: Dictionary = idle.get("paws", {})
+	for p: String in PAWS:
+		var d := Vector3(0.0, 0.0, float(idle.get("wide", 0.0)) * (1.0 if p.ends_with("l") else -1.0))
+		if own.has(p):
+			d += _paw(own[p])
+		k[p] = (k[p] as Vector3) + d * on
+
+
 ## 밑 동작에서 네 발이 지나는 길: 발마다 [자리, 발목 각도, 발 각도] × 장 수.
 func _paths(base: String, n: int) -> Dictionary:
 	var out := {}
@@ -202,7 +214,10 @@ func _gait_pose(k: Dictionary, c: Dictionary, paths: Dictionary, ph: float) -> D
 
 
 func _bake(c: Dictionary, worst: Array) -> Animation:
-	var keys := _fill(c["keys"])
+	var src: Array = c["keys"]
+	if c.has("home"):   # 이 때까지 처음 자세로 돌아온다
+		src = src + [{"t": c["home"], "up": 0.0, "fwd": 0.0, "side": 0.0, "yaw": 0, "pitch": 0, "roll": 0, "arch": 0, "neck": 0, "nyaw": 0, "head": 0, "hyaw": 0, "jaw": 0, "tail": 0, "ear": 0, "f": [0.0, 0.0], "b": [0.0, 0.0]}]
+	var keys := _fill(src)
 	var base := str(c["base"])
 	var ready := base == "idle-alert" and bool(c.get("still", false))
 	if ready:
@@ -239,6 +254,8 @@ func _bake(c: Dictionary, worst: Array) -> Animation:
 		if ready:
 			for n_k: String in READY:
 				k[n_k] += READY[n_k]
+		if c.has("as"):
+			_stand_as(k, GAIT_BOOK.BEASTS[c["as"]]["idle"], 1.0 - smoothstep(0.0, float(c["fade"]), t) if c.has("fade") else 1.0)
 		if c.has("gait"):
 			_step(k, c["gait"], t)
 		if c.has("run"):   # [시작, 끝, 한 바퀴 초, 디딘 동안 가는 거리]: 내닫는 동안 네 발이 달린다

@@ -183,3 +183,19 @@ func test_every_beast_walks_its_own_way() -> void:
 			check(own.size() == 1 and BeastGait.has(str(own[0])) and not seen.has(own[0]), id + ": 다른 짐승과 나눠 쓰지 않는 걸음")
 			if not own.is_empty():
 				seen[own[0]] = true
+
+
+## 맞고 쓰러지는 몸짓도 짐승마다 제 것(g1.3.853). 전에는 열아홉이 몸 터는 동작 하나로 맞고 같은 죽음을 0.6초에 끊어 굳었다.
+func test_every_beast_falls_its_own_way() -> void:
+	var lib: AnimationLibrary = load("res://assets/characters/beast/beast_moves.res")
+	var foes: Dictionary = default_data().section("named")["foes"]
+	for id: String in BeastGait.REACH:
+		check(lib.has_animation(id + "_hit"), id + ": 제 맞는 몸짓")
+		var last := "la_" + id if foes.has(id) else id + "_fall"
+		check(lib.has_animation(last), id + ": 제 쓰러지는 몸짓")
+		if not lib.has_animation(last):
+			continue
+		var a := lib.get_animation(last)
+		var hips := a.find_track("Armature/Skeleton3D:hips", Animation.TYPE_POSITION_3D)
+		var drop := a.position_track_interpolate(hips, 0.0).distance_to(a.position_track_interpolate(hips, a.length))
+		check(drop > 0.2, "%s: 끝에는 몸이 땅에 닿게 내려앉는다(%.2f)" % [id, drop])
