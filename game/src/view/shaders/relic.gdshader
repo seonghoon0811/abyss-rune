@@ -13,6 +13,7 @@ uniform vec3 worn : source_color = vec3(0.6);          // 닳은 모서리
 uniform float stain_amount : hint_range(0.0, 1.0) = 0.4;
 uniform float uv_scale = 1.6;
 uniform float grain = 0.0;                             // 1 = 모델 UV의 결을 따른다(나무)
+uniform float cracked : hint_range(0.0, 1.0) = 0.0;    // 돌·흙그릇: 금과 떨어져 나간 거죽
 uniform float normal_depth = 1.0;
 uniform float metal = 0.0;
 uniform float rough = 0.85;
@@ -59,6 +60,17 @@ void fragment() {
 	float ao = COLOR.r;
 	float s = smoothstep(0.62 - 0.45 * stain_amount, 0.80 - 0.30 * stain_amount, big * 0.65 + fine * 0.35 + (1.0 - ao) * 0.45);
 	col = mix(col, stain * (0.55 + 0.9 * fine), s * step(0.001, stain_amount));
+	// 오래 지고 다닌 물건: 얼룩덜룩하게 바래고, 위에서 흘러내린 때가 줄지고, 돌은 금이 가 있다. 고른 빛깔이면 갓 깎은 새것으로 보였다(g1.3.955)
+	float fade = clamp((tri_noise(opos * 0.62 + 0.21, w).g - 0.30) / 0.40, 0.0, 1.0);
+	float run = clamp((texture(noise_tex, vec2((opos.x + opos.z) * 2.3, opos.y * 0.28)).r - 0.30) / 0.40, 0.0, 1.0);
+	col *= mix(0.52, 1.10, fade * 0.65 + big * 0.35) * mix(0.70, 1.08, smoothstep(0.15, 0.75, run));
+	if (cracked > 0.0) {
+		float line = abs(big * 0.72 + fine * 0.28 - 0.5);
+		float thin = fwidth(line);
+		float cut = (1.0 - smoothstep(0.004, 0.016 + thin, line)) * smoothstep(0.35, 0.7, fade);
+		float chip = smoothstep(0.66, 0.74, small.g * 0.6 + fade * 0.4);          // 떨어져 나간 거죽
+		col *= 1.0 - cracked * (0.78 * cut + 0.34 * chip);
+	}
 	float edge = (1.0 - COLOR.a) * smoothstep(0.46, 0.66, small.g * 0.6 + big * 0.4);   // 군데군데만 닳는다(고르면 흰 테두리 선으로 읽힌다)
 	// 깎인 모서리는 1cm 남짓이라 게임 거리에서는 화소보다 가늘다 → 군데군데만 찍혀 흰 점선이 됐다(g1.3.558). 화소가 모서리보다 굵으면 지운다
 	float px = -VERTEX.z * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
