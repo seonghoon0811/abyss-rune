@@ -444,9 +444,6 @@ static func _strand_mesh(tone: String) -> Mesh:
 	var st := SurfaceTool.new()
 	if tone == "spring":
 		# 감겨 있던 넓적한 쇠띠. 가는 고리를 줄줄이 꿰었더니 풀밭 위에서 전혀 안 보였다(g1.3.868)
-		mat.albedo_color = Color(0.78, 0.70, 0.56)
-		mat.metallic = 0.45
-		mat.roughness = 0.34
 		var band := BoxMesh.new()
 		band.size = Vector3(0.20, 0.035, 0.30)
 		st.append_from(band, 0, Transform3D.IDENTITY)
@@ -459,7 +456,7 @@ static func _strand_mesh(tone: String) -> Mesh:
 		rod.radial_segments = 7
 		rod.rings = 2
 		st.append_from(rod, 0, Transform3D(Basis(Vector3.BACK, PI * 0.5).scaled(Vector3(1.0, 0.6, 1.0)), Vector3.ZERO))
-	st.set_material(mat)
+	st.set_material(RelicLook.material("abbey_alloy") if tone == "spring" else mat)
 	_made[key] = st.commit()
 	return _made[key]
 
@@ -711,13 +708,9 @@ static func _make(what: String) -> ArrayMesh:
 			head.height = 0.2
 			head.radial_segments = 4
 			head.rings = 1
-			var iron := StandardMaterial3D.new()
-			iron.albedo_color = Color(0.56, 0.57, 0.58)
-			iron.metallic = 0.5
-			iron.roughness = 0.4
 			st = SurfaceTool.new()
 			st.append_from(head, 0, Transform3D(Basis(Vector3.BACK, -PI * 0.5), Vector3(-0.05, 0.0, 0.0)))
-			st.set_material(iron)
+			st.set_material(RelicLook.material("iron_dark"))
 			st.commit(mesh)
 		NOOSE:
 			var link := BossChain._link_mesh()
@@ -727,22 +720,17 @@ static func _make(what: String) -> ArrayMesh:
 			st.set_material(CharacterModel._gk_mat("gk_iron"))
 			st.commit(mesh)
 		GLASS:
-			var glass := StandardMaterial3D.new()
-			glass.albedo_color = Color(0.74, 0.82, 0.80)
-			glass.metallic = 0.1
-			glass.roughness = 0.12
-			glass.emission_enabled = true   # 어두운 바닥에서도 조각이 희끗하게 읽힌다
-			glass.emission = Color(0.07, 0.09, 0.09)
-			glass.cull_mode = BaseMaterial3D.CULL_DISABLED
 			st.begin(Mesh.PRIMITIVE_TRIANGLES)
 			for i in 15:   # 세모꼴로 깨진 조각. 저마다 기울어 빛을 다르게 받는다
 				var at := Vector3(rng.randf_range(-1.0, 1.0), 0.0, rng.randf_range(-1.0, 1.0)).limit_length(0.9) + Vector3.UP * rng.randf_range(0.1, 0.9)
 				var b := Basis.from_euler(Vector3(rng.randf_range(-0.6, 0.6), rng.randf_range(0.0, TAU), rng.randf_range(-0.6, 0.6)))
 				var long := rng.randf_range(0.2, 0.46)
 				st.set_normal(b.y)
-				for q: Vector3 in [Vector3(-long, 0, 0), Vector3(long * 0.5, 0, long * rng.randf_range(0.3, 0.6)), Vector3(long * 0.8, 0, -long * 0.35)]:
-					st.add_vertex(at + b * q)
-			st.set_material(glass)
+				var tri: Array[Vector3] = [Vector3(-long, 0, 0), Vector3(long * 0.5, 0, long * rng.randf_range(0.3, 0.6)), Vector3(long * 0.8, 0, -long * 0.35)]
+				for k in 3:
+					st.set_uv2([Vector2(1, 0), Vector2(0, 1), Vector2.ZERO][k])
+					st.add_vertex(at + b * tri[k])
+			st.set_material(_glass_mat(1.0, 0.34))
 			st.commit(mesh)
 		"clod", "clod_mud", "clod_salt":   # 엉겨 붙은 덩이 여럿. 파낸 흙에는 풀뿌리가 매달린다
 			st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -769,10 +757,6 @@ static func _make(what: String) -> ArrayMesh:
 				st.set_material(root)
 				st.commit(mesh)
 		PAGES:
-			var paper := StandardMaterial3D.new()
-			paper.albedo_color = Color(0.70, 0.63, 0.49)
-			paper.roughness = 0.95
-			paper.cull_mode = BaseMaterial3D.CULL_DISABLED
 			st.begin(Mesh.PRIMITIVE_TRIANGLES)
 			for i in 6:   # 앞뒤로 흩어져 저마다 휘어 난다
 				var b := Basis.from_euler(Vector3(rng.randf_range(-0.7, 0.7), rng.randf_range(-0.8, 0.8), rng.randf_range(-0.4, 0.4)))
@@ -782,10 +766,11 @@ static func _make(what: String) -> ArrayMesh:
 					var y0 := 0.09 * sin(float(k) * 1.4)
 					var y1 := 0.09 * sin(float(k + 1) * 1.4)
 					var q: Array[Vector3] = [Vector3(x0, y0, -0.18), Vector3(x0 + 0.17, y1, -0.18), Vector3(x0 + 0.17, y1, 0.18), Vector3(x0, y0, 0.18)]
-					st.set_normal(b * Vector3(y0 - y1, 0.17, 0.0).normalized())
-					for v: int in [0, 1, 2, 0, 2, 3]:
-						st.add_vertex(at + b * q[v])
-			st.set_material(paper)
+					for face: Array in [[1.0, [0, 1, 2, 0, 2, 3]], [-1.0, [0, 2, 1, 0, 3, 2]]]:   # 앞뒤 두 면
+						st.set_normal(b * Vector3(y0 - y1, 0.17, 0.0).normalized() * float(face[0]))
+						for v: int in face[1]:
+							st.add_vertex(at + b * q[v])
+			st.set_material(RelicLook.material("parchment"))
 			st.commit(mesh)
 	_made[what] = mesh
 	return mesh
@@ -795,19 +780,11 @@ static func _make(what: String) -> ArrayMesh:
 static func _vial_mesh() -> ArrayMesh:
 	if _vial == null:
 		_vial = ArrayMesh.new()
-		var sap := StandardMaterial3D.new()
-		sap.albedo_color = Color(0.5, 0.29, 0.1)
-		sap.emission_enabled = true
-		sap.emission = Color(1.0, 0.6, 0.24)
-		sap.emission_energy_multiplier = 1.1
-		var glass := StandardMaterial3D.new()
-		glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		glass.albedo_color = Color(0.72, 0.8, 0.84, 0.32)
-		glass.roughness = 0.12
-		var iron := StandardMaterial3D.new()
-		iron.albedo_color = Color(0.42, 0.31, 0.17)
-		iron.metallic = 0.6
-		iron.roughness = 0.45
+		var sap := ShaderMaterial.new()   # 등에 진 유리통에 담긴 것과 같은 물
+		sap.shader = preload("res://src/view/shaders/sap_tank.gdshader")
+		sap.set_shader_parameter(&"noise_tex", RelicLook.NOISE)
+		var glass := _glass_mat(0.0, 0.05)
+		var iron := RelicLook.material("abbey_alloy")
 		for part: Array in [[0.075, 0.3, -0.03, sap], [0.095, 0.4, 0.0, glass], [0.105, 0.07, 0.23, iron], [0.105, 0.07, -0.23, iron]]:
 			var c := CylinderMesh.new()
 			c.top_radius = part[0]
@@ -847,14 +824,48 @@ static func _oil_mesh() -> ArrayMesh:
 	return _oil
 
 
+## 깃털 한 장: 깃대에서 양쪽이 조금 접히고 bow만큼 휜다. 밑동이 원점, 끝이 +Y.
+static func _add_plume(st: SurfaceTool, place: Transform3D, long: float, half: float, bow: float) -> void:
+	const STEPS := 5
+	for i in STEPS:
+		for s: float in [-1.0, 1.0]:
+			var q: Array[Vector3] = []
+			var uv: Array[Vector2] = []
+			for v: float in [float(i) / STEPS, float(i + 1) / STEPS]:
+				var bend := bow * long * v * v
+				q.append(Vector3(0.0, v * long, bend))
+				q.append(Vector3(half * s, v * long, bend + half * 0.3))
+				uv.append(Vector2(0.5, v))
+				uv.append(Vector2(0.5 + 0.5 * s, v))
+			var out := (q[1] - q[0]).cross(q[2] - q[0]).normalized() * s
+			for k: int in ([0, 2, 1, 1, 2, 3] if s > 0.0 else [0, 1, 2, 1, 3, 2]):
+				st.set_normal(place.basis * out)
+				st.set_uv(uv[k])
+				st.add_vertex(place * q[k])
+
+
+static func _glass_mat(edge: float, body: float) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://src/view/shaders/shard_glass.gdshader")
+	m.set_shader_parameter(&"noise_tex", RelicLook.NOISE)
+	m.set_shader_parameter(&"edge", edge)
+	m.set_shader_parameter(&"body", body)
+	return m
+
+
+static func _plume_mat(tone: Color, tip: Color, bare: float, barbs: float) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://src/view/shaders/plume.gdshader")
+	m.set_shader_parameter(&"tone", tone)
+	m.set_shader_parameter(&"tip", tip)
+	m.set_shader_parameter(&"bare", bare)
+	m.set_shader_parameter(&"barbs", barbs)
+	return m
+
+
 static func _arrow_mesh() -> ArrayMesh:
 	if _arrow == null:
 		_arrow = ArrayMesh.new()
-		var wood := StandardMaterial3D.new()
-		wood.albedo_color = Color(0.36, 0.26, 0.16)
-		var plume := StandardMaterial3D.new()
-		plume.albedo_color = Color(0.72, 0.7, 0.62)
-		plume.roughness = 0.9
 		var st := SurfaceTool.new()
 		var c := CylinderMesh.new()
 		c.top_radius = 0.022
@@ -863,14 +874,13 @@ static func _arrow_mesh() -> ArrayMesh:
 		c.radial_segments = 6
 		c.rings = 1
 		st.append_from(c, 0, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.47, 0.0)))
-		st.set_material(wood)
+		st.set_material(RelicLook.material("ruin_wood"))
 		st.commit(_arrow)
 		st = SurfaceTool.new()
-		var vane := BoxMesh.new()
-		vane.size = Vector3(0.16, 0.24, 0.012)
-		for k in 3:
-			st.append_from(vane, 0, Transform3D(Basis(Vector3.UP, PI * float(k) / 3.0), Vector3(0.0, 0.8, 0.0)))
-		st.set_material(plume)
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for k in 3:   # 밑동이 촉 쪽, 끝이 시위 쪽
+			_add_plume(st, Transform3D(Basis(Vector3.UP, PI * float(k) / 3.0), Vector3(0.0, 0.64, 0.0)), 0.36, 0.085, 0.0)
+		st.set_material(_plume_mat(Color(0.52, 0.48, 0.40), Color(0.25, 0.21, 0.18), 0.0, 20.0))
 		st.commit(_arrow)
 	return _arrow
 
@@ -1052,17 +1062,11 @@ func _meshes(what: String) -> Array[Mesh]:
 		return RelicLook.dress(_kit, what)   # 등에 진 것과 던지는 것이 같은 겉면으로
 	if what != FEATHER:
 		return _kit.meshes(what)
-	if _feather == null:   # 까마귀 깃: 가운데가 접힌 길쭉한 두 장
+	if _feather == null:   # 까마귀 깃
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		for s: float in [-1.0, 1.0]:
-			for v: Vector3 in [Vector3(0, -0.5, 0), Vector3(0.12 * s, -0.1, 0.04), Vector3(0, 0.5, 0), Vector3(0, -0.5, 0), Vector3(0, 0.5, 0), Vector3(0.12 * s, -0.1, 0.04)]:
-				st.set_normal(Vector3(0.3 * s, 0.2, 1).normalized())
-				st.add_vertex(v)
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(0.17, 0.17, 0.2)
-		mat.roughness = 0.45
-		st.set_material(mat)
+		_add_plume(st, Transform3D(Basis.IDENTITY, Vector3(0.0, -0.5, 0.0)), 1.0, 0.13, 0.12)
+		st.set_material(_plume_mat(Color(0.30, 0.30, 0.35), Color(0.17, 0.17, 0.21), 0.18, 40.0))
 		_feather = st.commit()
 	var out: Array[Mesh] = [_feather]
 	return out
