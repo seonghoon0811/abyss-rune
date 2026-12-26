@@ -15,7 +15,7 @@ BAL = ROOT / "data/balance.json"
 NAMED, PLAIN = 0.34, 0.30   # 이만큼 밝으면 땅과 갈린다. 이름 있는 이는 졸개보다 한 단계 밝게
 MOST = {"beast": 2.0, "person": 1.25, "plain": 1.5}   # 더 올리면 짐승은 뿔과 이빨이, 사람은 살과 밝은 천이 석고처럼 하얗게 탄다
 BLACK = ("beast_crow", "carrion_crow")   # 까마귀는 땅보다 검어서 갈린다. 밝히면 깃이 연보랏빛으로 뜬다
-HUED = {"rift_beast": 1.15}   # 빛깔로 이미 갈리는 몸은 조금만(더 밝히면 자주 살이 분홍 플라스틱처럼 뜬다)
+HUED = {"rift_beast": 1.15, "beast_deer": 1.2}   # 큰 사슴은 삼킨 빛이 비치므로 가죽은 어두워야 한다(g1.3.951). 빛깔로 이미 갈리는 몸은 조금만(더 밝히면 자주 살이 분홍 플라스틱처럼 뜬다)
 
 
 def lift(now: float, twice: float, want: float, most: float) -> float:
