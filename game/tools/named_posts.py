@@ -129,13 +129,13 @@ FOES |= {
         "seq": seq([[["shade_rake", 1]], [["shade_sink", 1]], [["shade_twice", 1]], [["shade_out", 1], ["shade_rake", 1]]], [[["shade_twice", 1]], [["shade_rake", 1], ["shade_sink", 1]], [["shade_out", 1]], [["shade_many", 1], ["shade_sink", 1]]], "shade_many"),
     },
     "hold_hunter": {
-        "name": "결정에 먹힌 사냥꾼", "relic": "hawkstand", "kind": "shardling", "tier": "named", "body": "foe_rune_dart", "moves": ["hunt_arrow", "hunt_hawk", "hunt_trap", "hunt_bow", "hunt_fall"], "tint": [0.62, 0.60, 0.70],
+        "name": "결정에 먹힌 사냥꾼", "relic": "hawkstand", "kind": "shardling", "tier": "named", "body": "foe_rune_dart", "moves": ["hunt_arrow", "hunt_hawk", "hunt_trap", "hunt_bow", "hunt_fall"], "tint": [0.40, 0.39, 0.36],
         "build": {"wide": 0.94, "tall": 1.08, "chest": 1.0, "hunch": 2, "chin": 4, "shoulder": 0.03, "skull": 0.94}, "cap": "crysbrow", "held": "crysbow", "scale": 1.48, "relic_fit": [0.0, 0.0, 0.94], "hp_k": 1.0,
         "lines": {"spot": "움직이지 마. 매가 놀란다.", "half": "손이 굳었군. 그래도 시위는 당겨진다.", "death": "매는… 풀어 줘. 아직 날 수 있어."},
         "seq": seq([[["hunt_arrow", 1]], [["hunt_hawk", 1], ["hunt_bow", 1]], [["hunt_trap", 1]], [["hunt_bow", 1], ["hunt_arrow", 1]]], [[["hunt_bow", 1], ["hunt_hawk", 1]], [["hunt_arrow", 1]], [["hunt_trap", 1], ["hunt_hawk", 1]], [["hunt_fall", 1], ["hunt_bow", 1]]], "hunt_fall"),
     },
     "hold_queen": {
-        "name": "탐식 여왕벌", "relic": "queenwings", "kind": "shardling", "tier": "named", "body": "foe_rune_ash", "moves": ["hive_sting", "hive_comb", "hive_egg", "hive_wing", "hive_full"], "tint": [0.78, 0.60, 0.40],
+        "name": "탐식 여왕벌", "relic": "queenwings", "kind": "shardling", "tier": "named", "body": "foe_rune_ash", "moves": ["hive_sting", "hive_comb", "hive_egg", "hive_wing", "hive_full"], "tint": [0.46, 0.35, 0.24],
         "build": {"wide": 0.92, "tall": 1.12, "chest": 0.92, "belly": 1.2, "hunch": -8, "chin": 6, "shoulder": -0.02, "skull": 0.96}, "cap": "queenjaw", "held": "queensting", "scale": 1.56, "relic_fit": [0.0, 0.0, 0.92], "hp_k": 1.05,
         "lines": {"spot": "배고파. 애들이 다 배고프대.", "half": "비었어. 방마다 다 비었어. 네가 들어가!", "death": "먹어… 나라도, 먹어…"},
         "seq": seq([[["hive_sting", 1]], [["hive_comb", 1]], [["hive_egg", 1], ["hive_sting", 1]], [["hive_wing", 1]]], [[["hive_sting", 1]], [["hive_comb", 1], ["hive_egg", 1]], [["hive_wing", 1]], [["hive_full", 1], ["hive_sting", 1]]], "hive_full"),

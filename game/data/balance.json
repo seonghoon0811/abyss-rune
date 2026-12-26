@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.875",
+  "version": "g1.3.876",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -1709,9 +1709,9 @@
       "gaits": [
         "rift_beast"
       ],
-      "lift_out": 1.15,
       "room_k": 1.55,
-      "fan": 105
+      "fan": 105,
+      "lift_out": 1.15
     },
     "shardling": {
       "body": "foe_rune_shard",
@@ -2296,9 +2296,9 @@
       "gaits": [
         "chain_hound"
       ],
-      "lift_out": 1.5,
       "room_k": 1.55,
-      "fan": 105
+      "fan": 105,
+      "lift_out": 1.5
     },
     "beast_alpha": {
       "name": "밤짐승 우두머리",
@@ -2383,9 +2383,9 @@
       "gaits": [
         "beast_alpha"
       ],
-      "lift_out": 1.07,
       "room_k": 1.55,
-      "fan": 105
+      "fan": 105,
+      "lift_out": 1.07
     },
     "crystal_predator": {
       "ground": "crystal",
@@ -67948,9 +67948,9 @@
         "relic": "halo",
         "scale": 1.02,
         "tint": [
-          0.8,
-          0.74,
-          0.7
+          0.6,
+          0.54,
+          0.5
         ],
         "lines": {
           "spot": "앉아. 일어나는 놈은 목을 쳐서 상에 올린다.",
@@ -70491,9 +70491,9 @@
         "relic": "glass",
         "scale": 1.28,
         "tint": [
-          0.84,
-          0.78,
-          0.7
+          0.52,
+          0.48,
+          0.43
         ],
         "lines": {
           "spot": "불 좀 있어요? 조금만 줘요. 왜 안 줘요?",
@@ -89876,9 +89876,9 @@
           "hunt_fall"
         ],
         "tint": [
-          0.62,
-          0.6,
-          0.7
+          0.4,
+          0.39,
+          0.36
         ],
         "build": {
           "wide": 0.94,
@@ -90357,9 +90357,9 @@
           "hive_full"
         ],
         "tint": [
-          0.78,
-          0.6,
-          0.4
+          0.46,
+          0.35,
+          0.24
         ],
         "build": {
           "wide": 0.92,
