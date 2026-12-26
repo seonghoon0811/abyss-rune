@@ -498,11 +498,11 @@ func _tick_rays(cam: Camera3D, delta: float) -> void:
 		var out := float(b["len"]) * (lerpf(0.25, 1.0, hit) if a == b or power < 0.99 else 1.0)
 		var foot: Vector2 = (a["at"] as Vector2).lerp(b["at"], u) + Vector2.from_angle(ang) * out
 		var from := core_at(v)
-		var to := Vector3(foot.x, 0.08, foot.y)
+		var to := Vector3(foot.x, 0.08 if bool(r["lamp"]) else 0.45, foot.y)   # 줄기는 판이라 끝을 땅에 붙이면 아랫도리가 칼로 잘린다
 		mi.visible = power > 0.01
 		if not mi.visible:
 			continue
-		_stretch(mi, from, to, (2.6 if bool(r["lamp"]) else 1.5) * lerpf(0.5, 1.0, power), cam)
+		_stretch(mi, from, to, (2.6 if bool(r["lamp"]) else 2.0) * lerpf(0.5, 1.0, power), cam)
 		var m: ShaderMaterial = r["mat"]
 		m.set_shader_parameter(&"power", power)
 		m.set_shader_parameter(&"len", from.distance_to(to))
