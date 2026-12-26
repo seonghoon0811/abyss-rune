@@ -157,7 +157,7 @@ func strike(o: Dictionary) -> bool:
 		"soul":
 			if again:
 				return true   # 바닥은 TelegraphFx의 남는 장판이 뛴다(g1.3.215)
-			_pillar(at, r * 0.55, 5.0, COL_SOUL, 0.55)
+			_souls(at, 5, 0.0, r * 0.6, 0.0, 0.9)
 			_disc(at + Vector3(0, 0.04, 0), r, COL_SOUL, 0.0, 0.45, false, 0.5)
 			_spike_ring("bone", at, r * 0.75, 7, 0.5, 0.8)
 			if impact != null:
@@ -166,10 +166,10 @@ func strike(o: Dictionary) -> bool:
 			combat.shock(at + Vector3(0, 0.12, 0), r, 0.55, COL_SOUL)
 			combat.shock(at + Vector3(0, 0.12, 0), r * 0.75, 0.45, Color(0.85, 1.0, 0.9), 0.1)
 			combat.shock(at + Vector3(0, 0.12, 0), r * 1.15, 0.7, Color(0.4, 0.75, 0.6), 0.22)
-			_pillar(at, 1.2, 7.0, COL_SOUL, 0.6)
+			_souls(at, 12, r * 0.3, r * 0.5, r * 0.45, 1.1)   # 종소리에 떠밀려 나간다
 			_ring_dust(at, r * 0.8, 16)
 		"grave":
-			_pillar(at, 1.4, 6.0, COL_SOUL, 0.7)
+			_souls(at, 14, r * 0.35, r * 1.0, 0.0, 1.2)
 			_disc(at + Vector3(0, 0.04, 0), r * 1.2, COL_SOUL, 0.0, 0.9, false, 0.7)
 			_spike_ring("bone", at, r * 0.9, 9, 0.6, 1.0)
 		"chainlash":   # 문지기의 사슬이 바닥을 친다(사슬 자체는 GatekeeperView)
@@ -380,7 +380,10 @@ func strike(o: Dictionary) -> bool:
 ## 부르기로 졸개가 솟는 자리(enemy_summoned): 묘역은 넋 기둥, 균열은 자줏빛 웅덩이.
 func summon_at(p: Vector3, kind: String) -> void:
 	var col := COL_VOID if kind.begins_with("rift") else COL_SOUL
-	_pillar(p, 0.7, 3.5, col, 0.6)
+	if col == COL_SOUL:
+		_souls(p, 2, 0.0, 0.4, 0.0, 0.9)
+	else:
+		_pillar(p, 0.7, 3.5, col, 0.6)
 	_disc(p + Vector3(0, 0.04, 0), 1.3, col, 0.0, 0.8, false, 0.7)
 	if impact != null:
 		impact.dust(p, 5, 0.5, 2.0, 1.1, 0.45, Vector3.UP, 0.0)
@@ -596,6 +599,31 @@ func _flames(o: Dictionary, at: Vector3, fwd: Vector3, col: Color, life: float) 
 	one.free()
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.extra_cull_margin = 3.0
+	mi.position = at
+	add_child(mi)
+	_items.append({"node": mi, "kind": "curtain", "t": 0.0, "life": life})
+
+
+## 땅에서 풀려 나는 넋 n명: 가운데서 r0~r 사이에 고르게. away = 솟으며 바깥으로 밀려 가는 거리(m).
+func _souls(at: Vector3, n: int, r0: float, r: float, away: float, life: float) -> void:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = _quad
+	mm.instance_count = n
+	for i in n:
+		var a := (float(i) + _rng.randf_range(-0.3, 0.3)) * 2.39996
+		var out := sqrt(lerpf(r0 * r0, r * r, (float(i) + 0.5) / float(n)))
+		var tall := _rng.randf_range(2.4, 3.6)
+		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(tall * 0.6, tall, 1.0)), Vector3(cos(a) * out, tall * 0.5 - 0.3, sin(a) * out)))
+		mm.set_instance_custom_data(i, Color(_rng.randf(), _rng.randf(), away, 0.0))
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	var one := _breath(9, null, COL_SOUL)
+	mi.material_override = one.material_override
+	one.free()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.extra_cull_margin = 4.0 + away
 	mi.position = at
 	add_child(mi)
 	_items.append({"node": mi, "kind": "curtain", "t": 0.0, "life": life})
