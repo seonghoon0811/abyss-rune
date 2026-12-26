@@ -730,7 +730,7 @@ static func _make(what: String) -> ArrayMesh:
 				for k in 3:
 					st.set_uv2([Vector2(1, 0), Vector2(0, 1), Vector2.ZERO][k])
 					st.add_vertex(at + b * tri[k])
-			st.set_material(_glass_mat(1.0, 0.34))
+			st.set_material(glass_mat(1.0, 0.34))
 			st.commit(mesh)
 		"clod", "clod_mud", "clod_salt":   # 엉겨 붙은 덩이 여럿. 파낸 흙에는 풀뿌리가 매달린다
 			st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -783,7 +783,7 @@ static func _vial_mesh() -> ArrayMesh:
 		var sap := ShaderMaterial.new()   # 등에 진 유리통에 담긴 것과 같은 물
 		sap.shader = preload("res://src/view/shaders/sap_tank.gdshader")
 		sap.set_shader_parameter(&"noise_tex", RelicLook.NOISE)
-		var glass := _glass_mat(0.0, 0.05)
+		var glass := glass_mat(0.0, 0.05)
 		var iron := RelicLook.material("abbey_alloy")
 		for part: Array in [[0.075, 0.3, -0.03, sap], [0.095, 0.4, 0.0, glass], [0.105, 0.07, 0.23, iron], [0.105, 0.07, -0.23, iron]]:
 			var c := CylinderMesh.new()
@@ -825,7 +825,7 @@ static func _oil_mesh() -> ArrayMesh:
 
 
 ## 깃털 한 장: 깃대에서 양쪽이 조금 접히고 bow만큼 휜다. 밑동이 원점, 끝이 +Y.
-static func _add_plume(st: SurfaceTool, place: Transform3D, long: float, half: float, bow: float) -> void:
+static func add_plume(st: SurfaceTool, place: Transform3D, long: float, half: float, bow: float) -> void:
 	const STEPS := 5
 	for i in STEPS:
 		for s: float in [-1.0, 1.0]:
@@ -844,7 +844,7 @@ static func _add_plume(st: SurfaceTool, place: Transform3D, long: float, half: f
 				st.add_vertex(place * q[k])
 
 
-static func _glass_mat(edge: float, body: float) -> ShaderMaterial:
+static func glass_mat(edge: float, body: float) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://src/view/shaders/shard_glass.gdshader")
 	m.set_shader_parameter(&"noise_tex", RelicLook.NOISE)
@@ -853,7 +853,7 @@ static func _glass_mat(edge: float, body: float) -> ShaderMaterial:
 	return m
 
 
-static func _plume_mat(tone: Color, tip: Color, bare: float, barbs: float) -> ShaderMaterial:
+static func plume_mat(tone: Color, tip: Color, bare: float, barbs: float) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://src/view/shaders/plume.gdshader")
 	m.set_shader_parameter(&"tone", tone)
@@ -879,8 +879,8 @@ static func _arrow_mesh() -> ArrayMesh:
 		st = SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		for k in 3:   # 밑동이 촉 쪽, 끝이 시위 쪽
-			_add_plume(st, Transform3D(Basis(Vector3.UP, PI * float(k) / 3.0), Vector3(0.0, 0.64, 0.0)), 0.36, 0.085, 0.0)
-		st.set_material(_plume_mat(Color(0.52, 0.48, 0.40), Color(0.25, 0.21, 0.18), 0.0, 20.0))
+			add_plume(st, Transform3D(Basis(Vector3.UP, PI * float(k) / 3.0), Vector3(0.0, 0.64, 0.0)), 0.36, 0.085, 0.0)
+		st.set_material(plume_mat(Color(0.52, 0.48, 0.40), Color(0.25, 0.21, 0.18), 0.0, 20.0))
 		st.commit(_arrow)
 	return _arrow
 
@@ -1065,8 +1065,8 @@ func _meshes(what: String) -> Array[Mesh]:
 	if _feather == null:   # 까마귀 깃
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		_add_plume(st, Transform3D(Basis.IDENTITY, Vector3(0.0, -0.5, 0.0)), 1.0, 0.13, 0.12)
-		st.set_material(_plume_mat(Color(0.30, 0.30, 0.35), Color(0.17, 0.17, 0.21), 0.18, 40.0))
+		add_plume(st, Transform3D(Basis.IDENTITY, Vector3(0.0, -0.5, 0.0)), 1.0, 0.13, 0.12)
+		st.set_material(plume_mat(Color(0.30, 0.30, 0.35), Color(0.17, 0.17, 0.21), 0.18, 40.0))
 		_feather = st.commit()
 	var out: Array[Mesh] = [_feather]
 	return out

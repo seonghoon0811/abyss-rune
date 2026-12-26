@@ -20,7 +20,7 @@ const KINDS := {
 	"link": [["link", Color(0.15, 0.14, 0.14), 0.4, 12, 0.14, 0.26, 6.0, 18.0, 0.9]],
 	"plate": [["sheet", Color(0.17, 0.16, 0.16), 0.4, 8, 0.24, 0.46, 6.0, 15.0, 1.0], ["block", Color(0.19, 0.085, 0.035), 0.9, 10, 0.05, 0.11, 6.5, 18.0, 0.8]],
 	"oil": [["drop", Color(0.010, 0.008, 0.006), 0.05, 24, 0.06, 0.17, 5.5, 14.0, 0.85]],
-	"glass": [["shard", Color(0.34, 0.42, 0.39), 0.05, 20, 0.08, 0.24, 6.5, 15.0, 0.95]],
+	"glass": [["pane", Color(0.34, 0.42, 0.39), 0.05, 20, 0.12, 0.34, 6.5, 15.0, 0.95]],
 	"plume": [["feather", Color(0.055, 0.060, 0.080), 0.5, 20, 0.20, 0.38, 4.2, 1.8, 1.8]],
 	"shade": [["drop", Color(0.004, 0.003, 0.006), 1.0, 18, 0.08, 0.22, 4.0, -1.5, 0.9]],
 	"plank": [["plank", Color(0.23, 0.15, 0.085), 0.8, 12, 0.20, 0.55, 6.0, 17.0, 0.95]],
@@ -84,19 +84,21 @@ func burst(kind: String, at: Vector3, r: float, impact: GroundImpact, lean := Ve
 func _make(d: Array) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.mesh = _mesh(str(d[0]))
-	if str(d[0]) in ["slab", "block", "plank", "cog"] or (str(d[0]) == "shard" and float(d[2]) >= 0.6):   # 돌·나무·쇠 조각은 결이 있어야 상자로 안 보인다(g1.3.950)
+	if str(d[0]) in ["slab", "block", "plank", "cog", "sheet", "flake"] or (str(d[0]) == "shard" and float(d[2]) >= 0.6):   # 돌·나무·쇠 조각은 결이 있어야 상자로 안 보인다(g1.3.950)
 		var grit := ShaderMaterial.new()
 		grit.shader = TossFx.SOIL
 		grit.set_shader_parameter(&"noise_tex", BossFx.BREATH_NOISE)
 		grit.set_shader_parameter(&"tone", d[1])
 		grit.set_shader_parameter(&"rough", float(d[2]))
 		p.material_override = grit
+	elif str(d[0]) == "feather":
+		p.material_override = TossFx.plume_mat(Color(0.20, 0.20, 0.25), Color(0.10, 0.10, 0.13), 0.12, 26.0)
+	elif str(d[0]) == "pane":
+		p.material_override = TossFx.glass_mat(1.0, 0.16)
 	else:
 		var m := StandardMaterial3D.new()
 		m.albedo_color = d[1]
 		m.roughness = float(d[2])
-		if str(d[0]) in ["sheet", "flake", "feather"]:
-			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		p.material_override = m
 	p.emitting = false
 	p.one_shot = true
@@ -134,18 +136,27 @@ static func _mesh(kind: String) -> Mesh:
 			h.radial_segments = 6
 			h.rings = 1
 			return h
-		"sheet", "flake":
-			var q := QuadMesh.new()
-			q.size = Vector2(0.7, 1.0)
-			q.orientation = PlaneMesh.FACE_Y
-			return q
+		"sheet":   # 찢긴 낱장·찌그러진 철판·깨진 기와(g1.3.959, 전에는 반듯한 네모)
+			return _cut(PackedVector2Array([Vector2(-0.33, -0.50), Vector2(0.12, -0.46), Vector2(0.20, -0.36), Vector2(0.36, -0.40), Vector2(0.33, 0.08),
+				Vector2(0.24, 0.18), Vector2(0.30, 0.44), Vector2(-0.02, 0.50), Vector2(-0.10, 0.38), Vector2(-0.36, 0.42), Vector2(-0.30, -0.06)]), 0.035)
+		"flake":   # 재·이끼·포자 딱지
+			return _cut(PackedVector2Array([Vector2(-0.30, -0.22), Vector2(-0.06, -0.46), Vector2(0.10, -0.30), Vector2(0.34, -0.28), Vector2(0.26, 0.04),
+				Vector2(0.40, 0.26), Vector2(0.06, 0.30), Vector2(-0.08, 0.48), Vector2(-0.24, 0.20), Vector2(-0.42, 0.10)]), 0.05)
 		"slab", "block":
 			return _chunk(Vector3(1.0, 0.36, 0.72) if kind == "slab" else Vector3(1.0, 0.74, 0.84))
 		"feather":
-			var fe := QuadMesh.new()
-			fe.size = Vector2(0.24, 1.0)
-			fe.orientation = PlaneMesh.FACE_Y
-			return fe
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			TossFx.add_plume(st, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.0, 0.0, -0.5)), 1.0, 0.17, 0.16)
+			return st.commit()
+		"pane":   # 얇은 유리 조각. UV2가 세모의 자리라 깨진 모서리만 빛난다
+			var pane := SurfaceTool.new()
+			pane.begin(Mesh.PRIMITIVE_TRIANGLES)
+			for v: Array in [[Vector3(-0.28, 0, -0.5), Vector2(1, 0)], [Vector3(0.32, 0, -0.22), Vector2(0, 1)], [Vector3(-0.06, 0, 0.5), Vector2.ZERO]]:
+				pane.set_normal(Vector3.UP)
+				pane.set_uv2(v[1])
+				pane.add_vertex(v[0])
+			return pane.commit()
 		"shard":
 			var sh := PrismMesh.new()
 			sh.size = Vector3(0.6, 1.0, 0.05)
