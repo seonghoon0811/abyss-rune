@@ -3591,14 +3591,17 @@ func dress_as(who: String) -> void:
 
 
 ## lift = 이름 있는 적을 졸개보다 밝히는 배율. 고급 그리기용으로 따로 밝힌 살·천(hide_mat)에는 곱하지 않는다.
+const BOOT_MUD := Color(0.36, 0.31, 0.28)
+
 func tint_body(tone: Color, lift := 1.0) -> void:
-	if tone == Color.WHITE and lift == 1.0:
-		return
+	var plain := tone == Color.WHITE and lift == 1.0
 	for n: Node in _model.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		for i in mi.mesh.get_surface_count():
 			var hide := mi.get_active_material(i) as ShaderMaterial
 			if hide != null and hide.shader == HIDE_SHADER:
+				if plain:
+					continue
 				var hk := "%d|%s" % [hide.get_instance_id(), tone]
 				if not _tinted.has(hk):
 					var h := hide.duplicate() as ShaderMaterial
@@ -3608,9 +3611,13 @@ func tint_body(tone: Color, lift := 1.0) -> void:
 				mi.set_surface_override_material(i, _tinted[hk])
 				continue
 			var m := mi.get_active_material(i) as StandardMaterial3D
-			if m == null:
+			var boots := m != null and m.resource_name == "ppl_boots"
+			if m == null or (plain and not boots):
 				continue
 			var c := Color(tone.r * lift, tone.g * lift, tone.b * lift, tone.a)
+			if boots:   # 사람 적의 장화가 살빛 버선처럼 떠 보였다 → 진흙 밴 가죽(g1.3.888)
+				c = c.lerp(Color(lift, lift, lift), 0.5) * BOOT_MUD
+				c.a = 1.0
 			var key := "%d|%s" % [m.get_instance_id(), c]
 			if not _tinted.has(key):
 				var d := m.duplicate() as StandardMaterial3D
