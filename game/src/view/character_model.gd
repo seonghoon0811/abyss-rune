@@ -50,7 +50,9 @@ const RIG_BODIES := ["drone", "resonator", "resonant", "rift_mother", "aque_eate
 ## 까마귀 동작 묶음(tools/anim/crow_moves.gd): 날갯짓 한 바퀴 위에 몸·날개·목을 얹어 구운 서기·걷기·맞기·떨어지기와
 ## 검은 깃 어미의 제 동작(mc_*). 예전에는 죽을 때 날아오르고 기술마다 같은 날갯짓이 나왔다(g1.3.834).
 const CROW_MOVES := "res://assets/characters/animals/crow_moves.res"
-static var _crow_mat: StandardMaterial3D
+## 몸 = tools/assets/crow_kit.py(깃 한 장씩 붙인 몸, g1.3.836)
+const CROWS := {"crow": "res://assets/characters/animals/crow_carrion.glb", "crow_mother": "res://assets/characters/animals/crow_mother.glb"}
+static var _crow_mats := {}
 ## 야영지 사람들(g1.3.3 → g1.3.40 9종): 농부·사냥꾼 옷 조각을 섞어 입고 머리카락·수염·두건·옷 색이 저마다 다름
 ## (tools/assets/sources.py NPCS). 동작은 주인공 묶음(앉기·말하기·망치질 …)
 const CAMP_M: PackedScene = preload("res://assets/characters/camp_m.glb")
@@ -323,8 +325,8 @@ func setup(with_sword: bool, body := "hero", kind := "greatsword") -> void:
 				anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 		_tune_creature_mats()
 		_ghoul_glow()   # 고대 석재·합금·금빛 핵 재질(foe_*)
-	elif body == "crow":
-		_model = (load("res://assets/characters/animals/crow.glb") as PackedScene).instantiate()
+	elif CROWS.has(body):
+		_model = (load(CROWS[body]) as PackedScene).instantiate()
 		_model.rotation.y = PI * 0.5
 		add_child(_model)
 		anim = AnimationPlayer.new()
@@ -440,17 +442,27 @@ static func trot_from_walk(walk: Animation, leg_key: String, shift: float) -> An
 	return t
 
 
-## 시체 까마귀 깃털: 야영지 까마귀와 같은 검은 청회색 질감(camp_animal.gd와 같은 파일) + 잿불 눈 둘.
+## 까마귀 겉감(g1.3.836): 살은 정점 색 그대로 거칠게, 깃은 가장자리가 뜯긴 깃 그림, 부리와 발톱은 닳은 뿔. 눈은 눈구멍 자리에.
 func _crow_look() -> void:
-	if _crow_mat == null:
-		_crow_mat = CampAnimal.skin("feather").duplicate() as StandardMaterial3D
+	if _crow_mats.is_empty():
+		for n: String in ["crow_hide", "crow_plume", "crow_horn"]:
+			var m := StandardMaterial3D.new()
+			m.resource_name = n
+			m.vertex_color_use_as_albedo = true
+			m.roughness = {"crow_hide": 0.82, "crow_plume": 0.46, "crow_horn": 0.38}[n]
+			m.metallic_specular = 0.18 if n == "crow_hide" else 0.32
+			if n == "crow_plume":
+				m.albedo_texture = load("res://assets/characters/animals/crow_feather.png") as Texture2D
+				m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+				m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+				m.alpha_scissor_threshold = 0.42
+				m.cull_mode = BaseMaterial3D.CULL_DISABLED
+			_crow_mats[n] = m
 	for c: Node in _model.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
 		for i in mi.mesh.get_surface_count():
-			mi.set_surface_override_material(i, _crow_mat)
+			mi.set_surface_override_material(i, _crow_mats[mi.mesh.surface_get_material(i).resource_name])
 	var head := skeleton.find_bone("head")
-	if head < 0:
-		return
 	if _eye_mesh == null:
 		_make_eye_mesh()
 	var hr := skeleton.get_bone_global_rest(head)
@@ -462,7 +474,7 @@ func _crow_look() -> void:
 		e.mesh = _eye_mesh
 		e.scale = Vector3.ONE * 0.6
 		e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		e.position = hr.affine_inverse() * (hr.origin + Vector3(0.07 * sgn, 0.06, -0.1))
+		e.position = hr.affine_inverse() * (hr.origin + Vector3(0.092 * sgn, 0.03, 0.115))
 		att.add_child(e)
 
 

@@ -158,7 +158,7 @@ FOES = {
                           [0.5, "cn_shed", [[("cn_graze", 1)], [("cn_spit", 1)], [("cn_sweep", 1)], [("cn_shed", 1)]]], eye=[1.0, 0.48, 0.14], edge=[0.95, 0.62, 0.4, 0.6, 0.1]),
     "beast_salt": beast("소금에 전 이마", "beast_salt", 1.3, "named", [[("st_butt", 1)], [("st_kick", 1), ("st_butt", 1)], [("st_wall", 1)], [("st_slam", 1)]], [1.0, 2.1],
                         [0.5, "st_wall", [[("st_butt", 1)], [("st_kick", 1)], [("st_slam", 1)], [("st_wall", 1)]]], eye=[1.0, 0.84, 0.66], edge=[0.95, 0.93, 0.88, 0.26, 0.03]),
-    "beast_crow": beast("검은 깃 어미", "crow", 1.6, "named", [[("cr_plume", 1)], [("cr_drop", 1)], [("cr_flock", 1)], [("cr_wing", 1)]], [0.9, 1.9],
+    "beast_crow": beast("검은 깃 어미", "crow_mother", 1.6, "named", [[("cr_plume", 1)], [("cr_drop", 1)], [("cr_flock", 1)], [("cr_wing", 1)]], [0.9, 1.9],
                         [0.5, "cr_flock", [[("cr_drop", 1)], [("cr_plume", 1)], [("cr_wing", 1)]]], kind="carrion_crow", edge=[0.62, 0.62, 0.68, 0.4, 0.02]),
     "beast_deer": beast("빛 먹은 큰 사슴", "beast_deer", 1.3, "named", [[("de_charge", 1)], [("de_sweep", 2), ("de_charge", 1)], [("de_spill", 1)], [("de_leap", 1)]], [1.0, 2.0],
                         [0.5, "de_spill", [[("de_leap", 1)], [("de_sweep", 1)], [("de_spill", 1)], [("de_charge", 1)]]], eye=[1.0, 0.92, 0.66], edge=[0.92, 0.84, 0.64, 0.5, 0.08]),

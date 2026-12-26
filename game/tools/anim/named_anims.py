@@ -337,7 +337,7 @@ def main():
     for f in foes.values():   # 등불지기 망자의 몸을 빌린 이는 동료를 빠르게 하는 둘레를 물려받지 않는다: 혼자 싸우는데 파란 고리만 끌고 다녔다
         if isinstance(f, dict) and f.get("kind") == "lamp_husk":
             f["aura"] = {}
-    foes["beast_crow"]["loco"] = ["mc_idle", "mc_walk", "mc_run"]
+    foes["beast_crow"] |= {"body": "crow_mother", "loco": ["mc_idle", "mc_walk", "mc_run"]}
     dazed = set(re.findall(r'"(lf_\w+)"', Path(__file__).with_name("last_clips.gd").read_text()))   # 저마다의 멍해짐(g1.3.785)
     hurt = 0
     for foe, f in foes.items():
