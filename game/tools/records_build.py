@@ -24,7 +24,7 @@ def texts(book):
             for m in load('maps', mid + '.json').get('markers', []):
                 kind = 'record' if m['type'] == 'record' else m.get('what', '') if m['type'] == 'interact' else ''
                 if kind in KINDS and m.get('text'):
-                    out['%s/%s' % (mid, m['id'])] = [m.get('title', ''), m['text']]
+                    out['%s/%s' % (mid, m['id'])] = [m.get('title') or m.get('name', ''), m['text']]
             for k, r in given.items():
                 if k.split('/')[0] == mid:
                     out[k] = [r['title'], r['text']]

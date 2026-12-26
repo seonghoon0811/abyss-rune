@@ -24,7 +24,7 @@ func test_texts_match_maps() -> void:
 					continue
 				var key := mid + "/" + str(mk["id"])
 				seen += 1
-				check(texts.has(key) and str(texts[key][1]) == str(mk["text"]) and str(texts[key][0]) == str(mk["title"]), key + " 글이 지도와 같음")
+				check(texts.has(key) and str(texts[key][1]) == str(mk["text"]) and str(texts[key][0]) == str(mk.get("title", mk.get("name", ""))), key + " 글이 지도와 같음")
 	check(seen > 100, "글 %d개를 견줌" % seen)
 	check(RecordBook.check(data.records, data.quests).is_empty(), "일지 글 검사")
 
