@@ -70,7 +70,7 @@ func _ready() -> void:
 	_beam_tex = _grad_tex(false, [0.0, 0.42, 0.5, 0.58, 1.0], [0.0, 0.55, 1.0, 0.55, 0.0])
 	_disc_tex = _grad_tex(true, [0.0, 0.16, 0.45, 1.0], [1.0, 0.5, 0.12, 0.0])   # 불씨 한 알: 고르게 밝은 원은 노란 공으로 보였다(g1.3.900)
 	_pillar_tex = _pillar_image()
-	for k: String in SpikeMesh.PROFILE.keys() + ["shade"]:   # 뼈 창·결정 기둥·촉수(g1.3.215: 원뿔 → 제 모양)
+	for k: String in SpikeMesh.PROFILE.keys() + ["shade", "leg"]:   # 뼈 창·결정 기둥·촉수(g1.3.215: 원뿔 → 제 모양)
 		_spike_mesh[k] = SpikeMesh.mesh(k)
 		_mats[k] = SpikeMesh.material(k)
 	var chunks := CHUNKS.instantiate()
@@ -112,7 +112,7 @@ func _ready() -> void:
 ## 셰이더 미리 그리기용 견본(조각 재질마다 하나 — 첫 기술 때 멈칫하지 않게). 보이게 만들어 돌려준다.
 func warm_nodes() -> Array[Node]:
 	var out: Array[Node] = []
-	for k: String in ["bone", "crystal", "tendril", "shade"]:
+	for k: String in ["bone", "crystal", "tendril", "shade", "leg"]:
 		var mi := MeshInstance3D.new()
 		mi.mesh = _spike_mesh[k]
 		mi.material_override = _mats[k]
@@ -318,7 +318,12 @@ func strike(o: Dictionary) -> bool:
 			if lgv > 0.0:
 				_fire(at, r * 0.5, 1.0, "abyss", lgv)
 		"tendril":
-			_spike_line("tendril", at, fwd, length, 1.1, 2.2, 0.035)
+			var legs := clampi(int(length / 0.62), 5, 20)   # 갈라진 금을 따라 다리가 차례로 뚫고 나온다. 전에는 손가락만 한 가시가 띄엄띄엄 섰다(g1.3.926)
+			for i in legs:
+				var off := (1.0 if i % 2 == 0 else -1.0) * float(o.get("width", 1.6)) * _rng.randf_range(0.10, 0.32)
+				var way := (fwd + fwd.cross(Vector3.UP) * signf(off) * 0.9).normalized()
+				var thick := _rng.randf_range(0.11, 0.17)
+				_spike("leg", at + fwd * (0.6 + (length - 1.2) * float(i) / float(legs)) + fwd.cross(Vector3.UP) * off, thick, thick * SpikeMesh.LEG_TALL, 0.02 * float(i), 0.45, way * 0.2)
 		"flood":   # 삼킨 빛이 섞인 물이 갈래를 따라 쏟아져 나간다(수로의 포식자, g1.3.892). 전에는 갈래마다 흰 불꽃 다섯이 따로 서 있었다
 			_beam(at + Vector3(0, 0.09, 0), at + fwd * length + Vector3(0, 0.09, 0), float(o.get("width", 2.4)) * 1.35, tone, 0.0, 1.3, true, 4)
 		"creep":   # 그늘이 땅을 타고 기어가 손끝으로 솟는다(교단 사제장, g1.3.890). 빛이 아니라 빛이 빠진 자리다
@@ -348,12 +353,23 @@ func strike(o: Dictionary) -> bool:
 			_pillar(at, 1.5, 8.0, COL_VOID, 0.8)
 			_spike_ring("tendril", at, 2.2, 11, 0.7, 1.5)   # 내려다본 자리에 손이 돋는다(전에는 귀환문 문양, g1.3.866)
 		"void_burst":
-			_pillar(at, r * 0.5, 6.0, COL_VOID, 0.5)
-			_spike_ring("tendril", at, r * 0.8, 10, 0.9, 1.8)
-			combat.shock(at + Vector3(0, 0.1, 0), r * 1.2, 0.4, COL_VOID)
+			# 땅거죽이 바깥으로 젖혀지고 그 속에서 다리 같은 것이 자리를 채우며 뻗는다. 전에는 테두리에 가는 막대 열 개뿐이었다(g1.3.926)
+			_pillar(at, r * 0.4, 4.5, COL_VOID, 0.45)
+			var lip := _rng.randf() * TAU
+			for i in 9:
+				var out := Vector3.RIGHT.rotated(Vector3.UP, lip + TAU * float(i) / 9.0)
+				_heave(at + out * r * _rng.randf_range(0.5, 0.72), out, 0.02 * float(i % 3))
+			for p: Vector3 in _spots(o, fwd, 0.7, 7, 24):
+				var far := p.length() / maxf(r, 0.1)
+				var thick := lerpf(0.21, 0.13, far) * _rng.randf_range(0.8, 1.2)
+				_spike("leg", at + p * 0.8, thick, thick * SpikeMesh.LEG_TALL, 0.10 * far, 0.5, p.normalized() * lerpf(0.05, 0.45, far))
+			if impact != null:
+				impact.dust(at, 12, r * 0.55, 3.4, 1.7, 0.55, Vector3.UP, 0.05)
 		"brood":
 			_disc(at + Vector3(0, 0.04, 0), r * 1.1, Color(0.35, 0.12, 0.55), 0.0, 1.0, false, 0.8)
-			_spike_ring("tendril", at, r * 0.7, 8, 0.6, 1.2)
+			for i in 7:
+				var way := Vector3.RIGHT.rotated(Vector3.UP, TAU * float(i) / 7.0 + _rng.randf_range(-0.3, 0.3))
+				_spike("leg", at + way * r * 0.45, 0.10, 0.10 * SpikeMesh.LEG_TALL, 0.02 * float(i), 0.5, way * 0.35)
 			if impact != null:
 				impact.dust(at, 6, r * 0.5, 2.0, 1.2, 0.5, Vector3.UP, 0.0)
 		"void_slash":
@@ -425,15 +441,16 @@ func _spike(kind: String, at: Vector3, r: float, h: float, delay: float, hold :=
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if kind in ["tendril", "shade"] else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	var tilt := Vector3(_rng.randf_range(-0.22, 0.22), 0, _rng.randf_range(-0.22, 0.22)) + lean
 	var yaw := _rng.randf_range(0.0, TAU)
-	if kind == "shade":   # 손가락은 뻗는 쪽으로 굽는다
+	var limb := kind in ["shade", "leg"]
+	if limb:   # 손가락과 다리는 뻗는 쪽으로 굽는다
 		yaw = atan2(-lean.z, lean.x) + _rng.randf_range(-0.4, 0.4)
 	var b := Basis.from_euler(Vector3(tilt.z, yaw, -tilt.x))
-	mi.basis = b.scaled_local(Vector3(r, h, r)) if kind == "shade" else b.scaled(Vector3(r, h, r))   # 손은 기울어도 비율이 그대로
+	mi.basis = b.scaled_local(Vector3(r, h, r)) if limb else b.scaled(Vector3(r, h, r))   # 손은 기울어도 비율이 그대로
 	mi.position = at + Vector3(0, -h * 0.6, 0)
 	mi.visible = false
 	add_child(mi)
 	_items.append({"node": mi, "kind": "spike", "t": -delay, "life": 0.07 + hold + 0.32, "hold": hold,
-		"base": at + Vector3(0, h * 0.16 if kind == "crystal" else 0.0, 0), "h": h, "wob": kind in ["tendril", "shade"]})
+		"base": at + Vector3(0, h * 0.16 if kind == "crystal" else 0.0, 0), "h": h, "grab": Vector3(-lean.z, 0, lean.x).normalized() * -1.0 if kind == "leg" and lean.length() > 0.01 else Vector3.ZERO, "pose": mi.basis})
 
 
 func _spike_line(kind: String, at: Vector3, fwd: Vector3, length: float, r: float, h: float, step_t: float) -> void:
@@ -456,7 +473,7 @@ func _heave(at: Vector3, out: Vector3, delay: float) -> void:
 	mi.basis = (Basis(side, -_rng.randf_range(0.35, 0.8)) * Basis(Vector3.UP, -atan2(side.z, side.x) + _rng.randf_range(-0.3, 0.3))).scaled(Vector3.ONE * _rng.randf_range(0.65, 1.15))
 	mi.visible = false
 	add_child(mi)
-	_items.append({"node": mi, "kind": "spike", "t": -delay, "life": 0.99, "hold": 0.6, "base": at + Vector3.UP * 0.12, "h": 0.7, "wob": false})
+	_items.append({"node": mi, "kind": "spike", "t": -delay, "life": 0.99, "hold": 0.6, "base": at + Vector3.UP * 0.12, "h": 0.7})
 
 
 func _spike_ring(kind: String, at: Vector3, radius: float, n: int, r: float, h: float, hold := 0.5) -> void:
@@ -944,8 +961,10 @@ func _tick(it: Dictionary, node: Node3D, t: float) -> void:
 			else:
 				y = -h * 0.9 * clampf((t - 0.07 - hold) / 0.32, 0.0, 1.0)
 			node.position = base + Vector3(0, y, 0)
-			if bool(it["wob"]):
-				node.rotate_y(0.0)
+			var grab: Vector3 = it.get("grab", Vector3.ZERO)
+			if grab != Vector3.ZERO:   # 다리는 솟은 채 굳지 않고 한 번 젖혔다가 앞을 찍어 내린다
+				var c := clampf((t - 0.05) / maxf(hold, 0.1), 0.0, 1.0)
+				node.basis = Basis(grab, lerpf(-0.22, 0.40, c * c)) * (it["pose"] as Basis)
 		"disc":
 			var mat := (node as MeshInstance3D).material_override as ShaderMaterial
 			var delay := float(it["delay"])

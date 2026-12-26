@@ -183,6 +183,8 @@ vec4 track(vec2 at, float wide, float go) {
 			glow = pow(abs(strand), 2.4) * 1.5 + 0.04 * s2.g;
 			heart = pow(abs(strand), 5.0) * 0.45 + surge * pow(abs(strand), 2.0) * 0.4;
 		} else {
+			// 가닥이 성기게만 비치고 한가운데는 비어 있다. 고르게 채우면 얼룩말 무늬가 된다(g1.3.926)
+			strand *= smoothstep(0.38, 0.72, texture(flow_tex, uv * 0.55 + vec2(TIME * 0.02, 0.0)).b) * (shape == 3 ? 1.0 : smoothstep(0.2, 1.5, r));
 			float hole = smoothstep(0.0, 0.7, d);
 			dark = 0.80 + 0.16 * hole;
 			base = mix(soil, vec3(0.004, 0.002, 0.008), hole);

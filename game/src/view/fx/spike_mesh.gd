@@ -4,10 +4,13 @@ extends RefCounted
 ##   wax     흘러내리다 굳은 촛농 기둥(g1.3.786)
 ##   bone    휘어진 뼈 창(밑이 굵고 마디가 있음) · crystal 각진 여섯 면 기둥 + 비스듬히 잘린 끝 · tendril 가늘게 말린 촉수
 ##   shade   땅에서 뻗어 앞을 움켜쥐는 그늘 손(g1.3.890) — PROFILE이 아니라 SHADE_LIMBS로 짓는다
+##   leg     알과 균열에서 뚫고 나오는 마디진 거미 다리(g1.3.926) — LEG_LIMBS
 ## 크기 약속: 반지름 1, 높이 1(y -0.5 ~ 0.5) — 쓰는 쪽이 크기를 곱한다. 꼭짓점 색 = 밑은 흙에 물들어 어둡고 끝은 제 색.
 
 const CRYSTAL_SHADER: Shader = preload("res://src/view/shaders/spike_crystal.gdshader")
 const GOB_SHADER: Shader = preload("res://src/view/shaders/shade_gob.gdshader")
+const LEG_GRAIN: Texture2D = preload("res://assets/textures/bark_diff.jpg")
+const LEG_RIDGE: Texture2D = preload("res://assets/textures/bark_nor.jpg")
 const NOISE: Texture2D = preload("res://assets/textures/noise_rg.png")
 
 static var _mesh := {}
@@ -43,13 +46,22 @@ const SHADE_LIMBS := [
 	[[0.7, 3.0, -0.45, 0.32], [1.2, 3.3, -1.35, 0.28], [2.0, 3.3, -1.85, 0.20], [2.7, 2.9, -1.90, 0.0]],
 ]
 
+## 마디진 다리: 곧게 솟다가 무릎에서 꺾여 앞을 찍는다. 무릎은 불거지고 겉에 가시털이 있다.
+const LEG_TALL := 11.0
+const LEG_LIMBS := [
+	[[-0.6, -6.0, 0.0, 0.95], [0.0, 0.0, 0.0, 0.85], [0.25, 2.6, 0.0, 0.62], [0.35, 4.4, 0.05, 0.50], [0.40, 4.9, 0.05, 0.80], [0.60, 5.4, 0.05, 0.72], [1.3, 7.0, 0.0, 0.46], [2.2, 8.9, 0.0, 0.40],
+		[2.5, 9.4, 0.0, 0.64], [3.0, 9.7, 0.0, 0.58], [4.4, 9.2, 0.0, 0.34], [5.8, 7.6, 0.0, 0.22], [6.7, 5.4, 0.0, 0.0]],
+	[[1.0, 6.9, 0.0, 0.24], [0.2, 7.9, 0.0, 0.0]], [[1.7, 8.2, 0.0, 0.22], [0.9, 9.3, 0.0, 0.0]], [[0.2, 2.8, 0.0, 0.26], [-0.9, 3.7, 0.0, 0.0]],
+	[[3.9, 9.4, 0.0, 0.20], [4.5, 10.5, 0.0, 0.0]], [[5.0, 8.7, 0.0, 0.16], [5.8, 9.5, 0.0, 0.0]],
+]
 
-static func _shade_hand() -> ArrayMesh:
+
+static func _limbs(limbs: Array, tall: float) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_smooth_group(0)
 	const N := 10
-	for limb: Array in SHADE_LIMBS:
+	for limb: Array in limbs:
 		var rings: Array[PackedVector3Array] = []
 		for j in limb.size():
 			var a: Array = limb[maxi(j - 1, 0)]
@@ -61,12 +73,13 @@ static func _shade_hand() -> ArrayMesh:
 			for i in N:
 				var ang := TAU * float(i) / float(N)
 				var p := Vector3(limb[j][0], limb[j][1], limb[j][2]) + (u * cos(ang) + w * sin(ang)) * float(limb[j][3])
-				ring.append(Vector3(p.x, p.y / SHADE_TALL, p.z))
+				ring.append(Vector3(p.x, p.y / tall, p.z))
 			rings.append(ring)
 		for j in rings.size() - 1:
 			for i in N:
 				var q := [rings[j][i], rings[j][(i + 1) % N], rings[j + 1][(i + 1) % N], rings[j + 1][i]]
 				for k: int in [0, 1, 2, 0, 2, 3]:
+					st.set_color(Color.WHITE * clampf(lerpf(0.35, 1.0, float(j if k < 2 else j + 1) / float(maxi(rings.size() - 1, 1))), 0.0, 1.0))
 					st.add_vertex(q[k])
 	st.index()
 	st.generate_normals()
@@ -80,8 +93,8 @@ static func mesh(name: String) -> ArrayMesh:
 static func _build(slot: String, kind: String) -> ArrayMesh:
 	if _mesh.has(slot):
 		return _mesh[slot]
-	if kind == "shade":
-		_mesh[slot] = _shade_hand()
+	if kind == "shade" or kind == "leg":
+		_mesh[slot] = _limbs(SHADE_LIMBS, SHADE_TALL) if kind == "shade" else _limbs(LEG_LIMBS, LEG_TALL)
 		return _mesh[slot]
 	var rows: Array = PROFILE[kind]
 	var n := int(SEG[kind])
@@ -151,6 +164,17 @@ static func material(kind: String) -> Material:
 			m.rim = 0.3
 			m.emission = Color(0.30, 0.12, 0.03)
 			m.emission_energy_multiplier = 0.10
+		"leg":   # 어미의 다리와 같은 잿빛 보라 껍질. 결은 잡음으로 울퉁불퉁하게
+			m.albedo_color = Color(0.62, 0.50, 0.66)
+			m.roughness = 0.42
+			m.rim_enabled = true
+			m.rim = 0.35
+			m.rim_tint = 0.6
+			m.uv1_triplanar = true
+			m.uv1_scale = Vector3.ONE * 0.35
+			m.albedo_texture = LEG_GRAIN
+			m.normal_enabled = true
+			m.normal_texture = LEG_RIDGE
 		"tendril":
 			m.albedo_color = Color(0.07, 0.035, 0.085)
 			m.roughness = 0.22
