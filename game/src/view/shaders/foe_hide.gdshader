@@ -20,6 +20,7 @@ uniform float uv_scale = 1.0;
 uniform float torn : hint_range(0.0, 1.0) = 0.0;       // 해진 옷(망자, g1.3.918): 닳아 뚫린 자리로 거죽이 비치고, 마른 얼룩과 풀린 실밥이 남는다
 uniform float mangy : hint_range(0.0, 1.0) = 0.0;      // 털 빠지고 헌 짐승 가죽(g1.3.920): 얼룩덜룩한 거죽, 짓무른 데, 주름에 낀 때
 uniform float sac : hint_range(0.0, 1.0) = 0.0;        // 알이 찬 배(균열의 어미, g1.3.928): 정점 색이 옅은 자리만 얇은 막이 되어 알과 핏줄이 비친다
+uniform float glut : hint_range(0.0, 2.0) = 0.0;       // 삼킨 빛(빛 먹은 큰 사슴, g1.3.949): 가죽이 얇은 데로 배어 나온다
 uniform float horn : hint_range(0.0, 1.0) = 0.0;       // 뿔·이빨·발톱(g1.3.931): 자란 마디, 결을 따라 튼 금, 골에 낀 검은 때
 uniform float rag_scale = 1.0;                          // 해진 무늬만 잘게(몸마다 옷 좌표의 크기가 다르다)
 uniform vec3 under : source_color = vec3(0.36, 0.29, 0.25);
@@ -118,6 +119,14 @@ void fragment() {
 		skin = mix(skin, vec3(0.010, 0.004, 0.013), egg * 0.88);
 		skin = mix(skin, vec3(0.022, 0.004, 0.012), vein * 0.8 * (1.0 - egg * 0.6));
 		col = mix(col, skin * (0.75 + 0.5 * fine), wet);
+	}
+	if (glut > 0.0) {
+		vec2 gv = UV * rag_scale;
+		float swim = texture(noise_tex, gv * 0.085 + vec2(0.13, TIME * 0.010)).r * 0.75 + texture(noise_tex, gv * 0.21 - vec2(TIME * 0.014, 0.0)).g * 0.25;
+		float thin = smoothstep(0.38, 0.70, swim);                                                       // 얇은 데로 넓게 번진다. 경계가 서면 표범 무늬가 된다
+		float hair = mix(0.25, 1.0, spread(texture(noise_tex, gv * vec2(3.1, 0.8)).g)) * mix(1.0, 0.35, dirt);      // 털과 때에 가려 고르지 않다
+		float full = 0.80 + 0.20 * sin(TIME * 1.1 + swim * 3.0);                                         // 삼킨 빛이 숨에 맞춰 찬다
+		EMISSION = mix(vec3(0.20, 0.080, 0.020), vec3(0.86, 0.58, 0.24), thin * thin * thin) * thin * hair * full * glut;
 	}
 	ALBEDO = col;
 	NORMAL_MAP = texture(normal_tex, UV).rgb;

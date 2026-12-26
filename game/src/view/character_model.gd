@@ -524,6 +524,8 @@ func _tune_creature_mats() -> void:
 				mi.set_surface_override_material(i, hide_mat("rift_sac"))
 			elif nm == "beast_tuft" and str(mi.name).begins_with("Salt_"):   # 소금 짐승의 등: 털 재질을 쓰던 소금 덩이가 구겨진 종이 상자로 보였다
 				mi.set_surface_override_material(i, hide_mat("beast_salt"))
+			elif nm == "beast_hide" and body_name == "beast_deer":
+				mi.set_surface_override_material(i, hide_mat("deer_hide"))
 			elif nm in ["eater_hide", "eater_fin", "beast_hide", "beast_tuft", "beast_chitin", "boss_skin"]:
 				mi.set_surface_override_material(i, hide_mat(nm))
 			elif nm in ["boss_cloth", "boss_iron", "boss_stone", "boss_marble", "boss_tablet"]:
@@ -547,6 +549,7 @@ const HIDE_SHADER: Shader = preload("res://src/view/shaders/foe_hide.gdshader")
 const GL_TONE := 1.7
 const HIDE_LOOKS := {
 	"beast_hide": {"tone": 0.95, "nor": "hide", "depth": 0.9, "rough": 0.72, "spec": 0.35, "rim": 0.1, "keep": 0.75, "stain": 0.4, "mangy": 0.9, "rag": 2.3},
+	"deer_hide": {"tone": 0.95, "nor": "hide", "depth": 0.9, "rough": 0.72, "spec": 0.35, "rim": 0.1, "keep": 0.75, "stain": 0.4, "mangy": 0.9, "rag": 2.3, "glut": 1.0},   # 빛 먹은 큰 사슴
 	"beast_chitin": {"tone": 0.95, "nor": "hide", "depth": 0.45, "rough": 0.46, "spec": 0.5, "rim": 0.15, "keep": 0.8, "stain": 0.35},   # 굳은 껍질: 젖은 듯 윤이 난다
 	"rift_sac": {"tone": 0.95, "nor": "hide", "depth": 0.6, "rough": 0.46, "spec": 0.5, "rim": 0.15, "keep": 0.8, "stain": 0.35, "sac": 1.0},   # 균열의 어미의 몸통과 거기서 난 공명체: 등은 껍질, 배는 알이 비치는 막(g1.3.928). 전에는 허연 찰흙 덩이로 보였다
 	"eater_hide": {"tone": 1.05, "nor": "hide", "depth": 0.55, "rough": 0.30, "spec": 0.55, "rim": 0.10, "keep": 0.92, "stain": 0.15},   # 물에 젖은 살(수로의 포식자)
@@ -652,6 +655,7 @@ static func hide_mat(nm: String) -> ShaderMaterial:
 		m.set_shader_parameter(&"torn", float(d.get("torn", 0.0)))
 		m.set_shader_parameter(&"rag_scale", float(d.get("rag", 1.0)))
 		m.set_shader_parameter(&"mangy", float(d.get("mangy", 0.0)))
+		m.set_shader_parameter(&"glut", float(d.get("glut", 0.0)))
 		m.set_shader_parameter(&"sac", float(d.get("sac", 0.0)))
 		if bool(d.get("rust", false)):
 			m.set_shader_parameter(&"stain", Color(0.27, 0.16, 0.10))
