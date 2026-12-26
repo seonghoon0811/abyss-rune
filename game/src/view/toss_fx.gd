@@ -506,8 +506,9 @@ func _whip(it: Dictionary, since: float, left: float) -> void:
 	var wave := exp(-9.0 * maxf(since, 0.0))
 	var point := func(u: float) -> Vector3:   # 끝으로 갈수록 뒤처져 휜다
 		var way := dir.rotated(Vector3.UP, -(turn - 0.55 * signf(sweep) * u * (1.0 - out * 0.5) if sweep != 0.0 else 0.0))
-		var y := lerpf(from.y, 0.14 if lay else 0.55 if sweep != 0.0 else 0.32, minf(u * (3.4 if lay else 1.5), 1.0))
-		return from * Vector3(1, 0, 1) + way * span * u + Vector3.UP * (y + 0.5 * wave * u * (0.5 + 0.5 * sin(u * 11.0 - since * 26.0)) - clampf(0.35 - left, 0.0, 0.35) * float(lay)) + side * 0.16 * sin(u * span * 1.5 + from.x) * u
+		# 곧게 뻗은 줄은 몸 앞에서 바로 내려와 땅의 길을 훑는다(높이 뜨면 화면에서 길을 벗어나 보인다)
+		var y := lerpf(from.y, 0.14 if lay else 0.55 if sweep != 0.0 else 0.18, minf(u * (1.5 if sweep != 0.0 else 3.4), 1.0))
+		return from * Vector3(1, 0, 1) + way * span * u + Vector3.UP * (y + (0.5 if sweep != 0.0 else 0.22) * wave * u * (0.5 + 0.5 * sin(u * 11.0 - since * 26.0)) - clampf(0.35 - left, 0.0, 0.35) * float(lay)) + side * 0.16 * sin(u * span * 1.5 + from.x) * u
 	var many := clampi(ceili(span / float(mi.get_meta(&"step"))), 2, mi.multimesh.instance_count)
 	mi.multimesh.visible_instance_count = many
 	var a: Vector3 = point.call(0.0)
