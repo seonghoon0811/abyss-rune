@@ -69,28 +69,40 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_di
 		glow = under * (0.30 + 0.40 * surge) * (0.5 + 0.5 * fl.g);
 		heart = under * surge * 0.10;
 	} else if (mode == 27) {
-		// 거미줄: 굵은 줄이 나온 자리에서 뻗고 가로줄이 늘어지며 이어진다. 매듭마다 알집이 부푼다
-		float r = shape == 3 ? lp.x : length(lp);
-		float n = shape == 3 ? 1.0 : 14.0;
-		float a = shape == 3 ? lp.y / 0.52 : ang / 6.2831853 * n + (textureLod(flow_tex, uv * 0.4, 2.0).g - 0.5) * 0.5;
-		float fa = fract(a);
+		// 거미줄: 굵은 줄이 나온 자리에서 제멋대로 뻗고, 가로줄은 늘어지고 더러 끊겨 있다. 엉긴 실이 막처럼 남고 알집이 부푼다
+		// 고른 방사줄과 동심 줄이던 때는 거미줄 그림을 찍어 놓은 것 같았다(g1.3.940)
+		vec2 warp = 0.5 * vec2(sin(lp.y * 1.15 + seed) + 0.5 * sin(lp.x * 2.1 + seed * 1.9), sin(lp.x * 1.05 + seed * 2.7) + 0.5 * sin(lp.y * 2.3 + seed * 0.6));
+		vec2 q = lp + warp * 0.7;
+		float r = shape == 3 ? q.x : length(q);
+		float n = shape == 3 ? 1.0 : 15.0;
+		float a = shape == 3 ? q.y / 0.52 : (atan(q.y, q.x) / 6.2831853 + 0.5) * n;
+		float ai = floor(a);
+		float h0 = fract(sin(mod(ai, n + 60.0 * step(n, 1.5)) * 91.7 + seed) * 43.7);
+		float h1 = fract(sin(mod(ai + 1.0, n + 60.0 * step(n, 1.5)) * 91.7 + seed) * 43.7);
+		// 줄마다 자리가 어긋난다: 왼쪽 줄은 h0, 오른쪽 줄은 h1만큼
+		float lo = (h0 - 0.5) * 0.62;
+		float hi = 1.0 + (h1 - 0.5) * 0.62;
+		float fr = fract(a);
 		float gap_w = shape == 3 ? 0.52 : 6.2831853 * r / n;
-		float spoke = smoothstep(0.024, 0.008, min(fa, 1.0 - fa) * gap_w);
+		float to_line = min(abs(fr - lo), abs(fr - hi)) * gap_w;
+		float inner_k = smoothstep(lo - 0.02, lo + 0.02, fr) * smoothstep(hi + 0.02, hi - 0.02, fr);
+		float spoke = smoothstep(0.012 + 0.018 * h0, 0.004, to_line);
+		float fa = clamp((fr - lo) / max(hi - lo, 0.1), 0.0, 1.0);
 		float sag = (fa - 0.5) * (fa - 0.5) * 4.0;
-		float hs = fract(sin(floor(a) * 91.7 + seed) * 43.7);
-		float rr = r / 0.44 + 0.30 * (1.0 - sag) + hs * 0.35;
-		float web = smoothstep(0.045, 0.014, abs(fract(rr) - 0.5) * 0.44);
-		float egg_h = fract(sin(dot(vec2(floor(a), floor(rr)), vec2(12.99, 78.23)) + seed) * 43.7);
-		vec2 ep = vec2((fa - 0.5) * gap_w, (fract(rr) - 0.5) * 0.44);
-		float egg_r = 0.13 * step(0.70, egg_h) * (0.7 + 0.5 * fract(egg_h * 31.0)) * smoothstep(0.0, 0.12, front);
+		float rr = r / (0.30 + 0.24 * h0) + (0.30 + 0.35 * h1) * (1.0 - sag) + h0 * 3.0;
+		float cell_h = fract(sin(dot(vec2(mod(ai, 75.0), floor(rr)), vec2(12.99, 78.23)) + seed) * 43.7);
+		float web = smoothstep(0.022, 0.006, abs(fract(rr) - 0.5) * (0.30 + 0.24 * h0)) * step(0.36, cell_h) * inner_k;
+		vec2 ep = vec2((fa - 0.5) * gap_w, (fract(rr) - 0.5) * 0.42);
+		float egg_r = 0.15 * step(0.86, cell_h) * (0.6 + 0.6 * fract(cell_h * 31.0)) * smoothstep(0.0, 0.12, front) * smoothstep(0.42, 0.60, gap_w);
 		float egg = smoothstep(egg_r, egg_r - 0.03, length(ep)) * step(0.01, egg_r);
-		float silk = max(spoke, web);
+		float film = smoothstep(0.48, 0.72, textureLod(flow_tex, uv * 0.55 + seed * 0.13, 1.0).g) * (0.35 + 0.65 * texture(flow_tex, vec2(a * 0.35, r * 0.05)).b);
+		float silk = max(max(spoke, web), film * 0.45);
 		slope = ep * egg * 9.0 + (fl.gb - 0.5) * 0.4;
-		dark = 0.60 + 0.34 * max(silk, egg);
-		base = mix(vec3(0.028, 0.022, 0.030), vec3(0.42, 0.40, 0.36) * (0.6 + 0.7 * fl.g), silk * 0.75);
-		base = mix(base, vec3(0.36, 0.30, 0.25) * (0.75 + 0.5 * fl.b), egg);
+		dark = 0.58 + 0.34 * max(silk, egg);
+		base = mix(vec3(0.028, 0.022, 0.030), vec3(0.34, 0.325, 0.29) * (0.5 + 0.8 * fl.g), silk * 0.75);
+		base = mix(base, vec3(0.31, 0.26, 0.21) * (0.65 + 0.7 * fl.b), egg);
 		rough = mix(0.95, 0.5, egg);
-		glow = egg * (0.22 + 0.5 * surge) * smoothstep(egg_r, 0.0, length(ep)) * 1.6 + silk * 0.20 * surge;
+		glow = egg * (0.16 + 0.5 * surge) * smoothstep(egg_r, 0.0, length(ep)) * 1.4 + silk * 0.20 * surge;
 		heart = egg * surge * 0.25;
 	} else if (mode == 28) {
 		// 눈금 고리: 다듬은 돌 고리에 놋쇠 눈금이 새겨지고, 고리마다 다른 빠르기로 돌아가 맞춰진다

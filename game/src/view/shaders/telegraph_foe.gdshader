@@ -72,22 +72,33 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_di
 		glow = word * (0.72 + 0.5 * surge);
 		heart = word * (0.10 + 0.55 * surge);
 	} else if (mode == 13) {
-		// 맷돌 홈: 여덟 조각으로 나뉜 비스듬한 홈이 새겨지며 천천히 돈다. 갈린 가루가 홈에 허옇게 낀다
-		float r = length(lp);
-		float a = (shape == 3 ? lp.x * 0.5 : ang) + TIME * 0.35 * (1.0 - after);
-		float sec = floor(a / 0.7853982);
-		float la = (sec + 0.5) * 0.7853982;
-		vec2 loc = shape == 3 ? vec2(fract(lp.x * 0.5) * 2.0, lp.y) : vec2(r * cos(a - la), r * sin(a - la));
-		float gr = abs(fract((loc.y + loc.x * 0.42) / 0.40) - 0.5) * 0.40;
-		float cut = smoothstep(0.065, 0.030, gr) * smoothstep(0.12, 0.32, r);
-		float seam = shape == 3 ? 0.0 : smoothstep(0.045, 0.015, abs(r * sin(a - la + (a > la ? -0.3926991 : 0.3926991))));
-		cut = max(cut, seam);
-		slope = vec2(cos(la + 1.57), sin(la + 1.57)) * (fract((loc.y + loc.x * 0.42) / 0.40) - 0.5) * 0.9;
-		dark = 0.86;
-		base = mix(vec3(0.20, 0.185, 0.165) * (0.6 + 0.8 * fl.b), vec3(0.012), cut * 0.9);
-		base += vec3(0.13, 0.12, 0.10) * smoothstep(0.62, 0.85, fl.g) * (1.0 - cut) * grown;
-		rough = 0.88;
-		glow = cut * (0.42 + 0.6 * surge);
+		// 맷돌에 갈린 자리: 무거운 돌이 돌며 휘어 긁은 홈. 닳아 끊기고 깨져 나간 데는 땅이 드러나며, 갈린 가루가 홈 곁에 허옇게 쌓인다
+		// 여덟 조각의 곧은 홈을 그대로 새기던 때는 줄무늬 문양으로 읽혔다(g1.3.940)
+		vec2 warp = 0.5 * vec2(sin(lp.y * 1.15 + seed) + 0.5 * sin(lp.x * 2.1 + seed * 1.9), sin(lp.x * 1.05 + seed * 2.7) + 0.5 * sin(lp.y * 2.3 + seed * 0.6));
+		vec2 q = lp + warp * 0.55;
+		float r = length(q);
+		float worn = textureLod(flow_tex, uv * 0.42 + seed * 0.17, 2.0).b;
+		float turn = TIME * 0.35 * (1.0 - after);
+		float a = shape == 3 ? q.x * 0.5 : atan(q.y, q.x) + turn + r * 0.55;      // 바깥으로 갈수록 뒤로 휜다
+		float n = shape == 3 ? 3.0 : 17.0 / 6.2831853;
+		float s = a * n + (shape == 3 ? q.y * 0.6 : 0.0);
+		float hs = fract(sin(mod(floor(s), 17.0) * 47.3 + seed) * 43.7);
+		float pitch = shape == 3 ? 0.66 : max(r, 0.1) / n;
+		float y = (fract(s) - 0.5) * pitch;
+		float w = (0.035 + 0.085 * hs) * smoothstep(0.7 + 0.8 * hs, 1.3 + 0.8 * hs, r + 0.6 * step(2.5, float(shape))) * smoothstep(0.34, 0.50, worn + hs * 0.16);
+		float cut = smoothstep(w, w * 0.4, abs(y)) * step(0.008, w);
+		float lip = smoothstep(w + 0.13, w, abs(y)) * (1.0 - cut) * step(0.008, w);
+		float broke = smoothstep(0.56, 0.62, textureLod(flow_tex, uv * 0.30 + 0.31, 1.5).g);
+		cut *= 1.0 - broke;
+		lip *= 1.0 - broke;
+		vec2 across = shape == 3 ? vec2(0.0, 1.0) : vec2(-q.y, q.x) / max(r, 0.05);
+		slope = across * sign(y) * (lip * 1.1 - cut * 1.6) + (fl.gb - 0.5) * (0.5 + 0.6 * broke);
+		dark = 0.84;
+		base = mix(vec3(0.095, 0.087, 0.077) * (0.45 + 1.0 * fl.b), soil * (0.35 + 0.5 * fl.g), broke);
+		base = mix(base, vec3(0.012), cut * 0.9);
+		base += vec3(0.20, 0.185, 0.155) * (lip * 0.35 + 0.35 * smoothstep(0.55, 0.80, worn)) * smoothstep(0.35, 0.7, fl.g) * grown * (1.0 - cut);
+		rough = 0.92;
+		glow = cut * (0.30 + 0.6 * surge) * smoothstep(0.30, 0.65, fl.g + 0.25 * surge);
 		heart = cut * surge * 0.3;
 	} else if (mode == 14) {
 		// 쌓인 재: 부드러운 잿더미가 밀려와 덮이고, 밑에 남은 불씨가 숨 쉰다
@@ -140,27 +151,41 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_di
 		glow = (1.0 - rope) * smoothstep(0.115, 0.05, min(dl.x, dl.y)) * (0.30 + 0.75 * surge);
 		heart = knot * surge * 0.5;
 	} else if (mode == 17) {
-		// 눌린 사슬: 굵은 고리가 겹겹이 둘러 감기며 땅에 박힌다. 누운 고리와 선 고리가 번갈아 온다
-		float r = length(lp);
-		float row = floor((shape == 3 ? lp.y : r) / 0.70);
-		float mid = (row + 0.5) * 0.70;
-		float b = (shape == 3 ? lp.y : r) - mid + (fl.g - 0.5) * 0.10;
-		float cnt = max(floor(3.1416 * abs(mid) / 0.46 + 0.5), 1.0) * 2.0;
-		float s = shape == 3 ? lp.x / 0.46 : (ang / 6.2831853 + 0.5) * cnt;
-		s += row * 0.37 * (shape == 3 ? 1.0 : 0.0) + (shape == 3 ? 0.0 : full * 1.2 * (mod(row, 2.0) * 2.0 - 1.0));
-		float odd = step(1.0, mod(floor(s), 2.0));
-		float x = (fract(s) - 0.5) * 0.46;
-		float ring = abs(length(vec2(x / 0.33, b / 0.19)) - 0.78) * 0.21;
-		float flat_l = smoothstep(0.056, 0.040, ring);
-		float side_l = smoothstep(0.056, 0.042, abs(b)) * smoothstep(0.29, 0.27, abs(x));
-		float link = mix(flat_l, side_l, odd);
-		float bed = smoothstep(0.26, 0.12, abs(b)) * (1.0 - link) * smoothstep(0.30, 0.62, fl.b + 0.12 * surge);
-		slope = (shape == 3 ? vec2(0.0, 1.0) : lp / max(r, 0.05)) * (link * b * 6.0 - bed * sign(b) * 0.5) + (fl.gb - 0.5) * 0.3;
-		dark = 0.62 + 0.32 * link + 0.2 * bed;
-		base = mix(soil * (0.35 + 0.4 * fl.b), mix(vec3(0.24, 0.23, 0.23), vec3(0.24, 0.115, 0.055), smoothstep(0.45, 0.75, fl.b)), link);
-		rough = mix(0.95, 0.38, link);
-		glow = bed * smoothstep(0.17, 0.06, abs(b)) * (0.30 + 0.55 * surge);
-		heart = bed * smoothstep(0.08, 0.02, abs(b)) * surge * 0.12;
+		// 널린 사슬: 굵은 사슬 여러 가닥이 땅에 늘어져 서로 가로지르며 끌린다. 누운 고리와 선 고리가 번갈아 온다
+		// 동심원으로 감아 놓던 때는 과녁 그림이었다(g1.3.940)
+		float link = 0.0;
+		float bed = 0.0;
+		vec2 tilt = vec2(0.0);
+		for (int i = 0; i < 2; i++) {
+			float t = seed * 1.7 + (i == 0 ? 0.35 : 1.75);
+			vec2 ax = vec2(cos(t), sin(t));
+			vec2 up = vec2(-ax.y, ax.x);
+			vec2 q = vec2(dot(lp, ax), dot(lp, up));
+			float step_m = i == 0 ? 1.25 : 1.9;
+			// 늘어진 정도: 줄마다 다르게 굽는다. 고리 길이가 기울기에 따라 늘어나지 않을 만큼만
+			float lean = 0.26 * sin(q.x * 0.95 + seed) + 0.12 * sin(q.x * 2.1 + seed * 2.3);
+			float row = floor((q.y + lean) / step_m);
+			float hs = fract(sin((row + float(i) * 17.0) * 41.3 + seed) * 43.7);
+			float b = q.y + lean - (row + 0.32 + 0.36 * hs) * step_m;
+			float s = q.x / 0.42 + hs * 9.0 + full * (hs - 0.5) * 3.0;
+			float odd = step(1.0, mod(floor(s), 2.0));
+			float x = (fract(s) - 0.5) * 0.42;
+			float ring = abs(length(vec2(x / 0.195, b / 0.155)) - 0.80) * 0.155;
+			float one = mix(smoothstep(0.044, 0.030, ring), smoothstep(0.042, 0.030, abs(b)) * smoothstep(0.215, 0.205, abs(x)), odd);
+			float trail = smoothstep(0.30, 0.10, abs(b)) * (1.0 - one);
+			tilt = mix(tilt, up * (one * b * 7.0 - trail * sign(b) * 0.7), max(one, trail * (1.0 - link)));
+			bed = mix(max(bed, trail), 0.0, one);
+			link = max(link, one);
+		}
+		link *= smoothstep(0.0, 0.10, front);
+		float leak = bed * smoothstep(0.34, 0.62, fl.b + 0.12 * surge);
+		float rust = smoothstep(0.42, 0.72, texture(flow_tex, uv * 1.9).g);
+		slope = tilt + (fl.gb - 0.5) * 0.35;
+		dark = 0.60 + 0.34 * link + 0.2 * bed;
+		base = mix(soil * (0.35 + 0.4 * fl.b) * (1.0 - 0.5 * bed), mix(vec3(0.20, 0.195, 0.19), vec3(0.20, 0.095, 0.045), rust), link);
+		rough = mix(0.95, 0.42 + 0.3 * rust, link);
+		glow = leak * (0.26 + 0.55 * surge);
+		heart = leak * bed * surge * 0.12;
 	} else if (mode == 18) {
 		// 고철판: 크기가 다른 쇠판이 못머리째 우그러져 깔린다. 모서리마다 녹이 번진다
 		vec2 q = lp + vec2(seed * 0.31, 0.0);
