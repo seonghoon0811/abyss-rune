@@ -19,6 +19,7 @@ const COL_SOUL := Color(0.62, 1.0, 0.8)
 const COL_RUNE := Color(1.0, 0.66, 0.24)
 const COL_VOID := Color(0.62, 0.3, 0.95)
 const COL_CRYSTAL := Color(0.45, 0.85, 1.0)
+const COL_SHADE := Color(0.20, 0.17, 0.22)
 const COL_FIRE := Color(1.0, 0.5, 0.15)
 
 const BREATH: Shader = preload("res://src/view/shaders/boss_breath.gdshader")
@@ -63,7 +64,7 @@ func _ready() -> void:
 	_beam_tex = _grad_tex(false, [0.0, 0.42, 0.5, 0.58, 1.0], [0.0, 0.55, 1.0, 0.55, 0.0])
 	_disc_tex = _grad_tex(true, [0.0, 0.55, 0.85, 1.0], [0.9, 0.6, 0.25, 0.0])
 	_pillar_tex = _pillar_image()
-	for k: String in SpikeMesh.PROFILE:   # 뼈 창·결정 기둥·촉수(g1.3.215: 원뿔 → 제 모양)
+	for k: String in SpikeMesh.PROFILE.keys() + ["shade"]:   # 뼈 창·결정 기둥·촉수(g1.3.215: 원뿔 → 제 모양)
 		_spike_mesh[k] = SpikeMesh.mesh(k)
 		_mats[k] = SpikeMesh.material(k)
 	var chunks := CHUNKS.instantiate()
@@ -94,7 +95,7 @@ func _ready() -> void:
 ## 셰이더 미리 그리기용 견본(조각 재질마다 하나 — 첫 기술 때 멈칫하지 않게). 보이게 만들어 돌려준다.
 func warm_nodes() -> Array[Node]:
 	var out: Array[Node] = []
-	for k: String in ["bone", "crystal", "tendril"]:
+	for k: String in ["bone", "crystal", "tendril", "shade"]:
 		var mi := MeshInstance3D.new()
 		mi.mesh = _spike_mesh[k]
 		mi.material_override = _mats[k]
@@ -281,6 +282,15 @@ func strike(o: Dictionary) -> bool:
 				_fire(at, r * 0.5, 1.0, "abyss", lgv)
 		"tendril":
 			_spike_line("tendril", at, fwd, length, 1.1, 2.2, 0.035)
+		"creep":   # 그늘이 땅을 타고 기어가 손끝으로 솟는다(교단 사제장, g1.3.890). 빛이 아니라 빛이 빠진 자리다
+			var creep_w := float(o.get("width", 2.0))
+			_beam(at + Vector3(0, 0.07, 0), at + fwd * length + Vector3(0, 0.07, 0), creep_w * 1.5, COL_SHADE, 0.0, 0.95, true, 3)
+			var creep_n := clampi(int(length / 1.5), 3, 12)
+			var creep_side := Vector3(-fwd.z, 0, fwd.x)
+			for i in creep_n:   # 손이 가운데 줄의 양옆에서 번갈아, 몸 쪽부터 차례로 뻗는다
+				var hand := _rng.randf_range(0.24, 0.31)
+				var off := creep_w * 0.27 * (1.0 if i % 2 == 0 else -1.0) * _rng.randf_range(0.6, 1.2)
+				_spike("shade", at + fwd * (1.0 + (length - 2.0) * float(i) / float(creep_n)) + creep_side * off, hand, hand * SpikeMesh.SHADE_TALL, 0.028 * float(i), 0.5, fwd * 0.12)
 		"gaze":
 			combat.shock(at + Vector3(0, 0.12, 0), r, 0.6, COL_VOID)
 			combat.shock(at + Vector3(0, 0.12, 0), r * 0.8, 0.5, Color(0.3, 0.1, 0.5), 0.12)
@@ -353,15 +363,18 @@ func _spike(kind: String, at: Vector3, r: float, h: float, delay: float, hold :=
 	var mi := MeshInstance3D.new()
 	mi.mesh = _spike_mesh[kind]
 	mi.material_override = _mats[kind]
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if kind == "tendril" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if kind in ["tendril", "shade"] else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	var tilt := Vector3(_rng.randf_range(-0.22, 0.22), 0, _rng.randf_range(-0.22, 0.22)) + lean
-	var b := Basis.from_euler(Vector3(tilt.z, _rng.randf_range(0.0, TAU), -tilt.x)) if kind != "tendril" else Basis.from_euler(Vector3(tilt.z, _rng.randf_range(0.0, TAU), -tilt.x))
-	mi.basis = b.scaled(Vector3(r, h, r))
+	var yaw := _rng.randf_range(0.0, TAU)
+	if kind == "shade":   # 손가락은 뻗는 쪽으로 굽는다
+		yaw = atan2(-lean.z, lean.x) + _rng.randf_range(-0.4, 0.4)
+	var b := Basis.from_euler(Vector3(tilt.z, yaw, -tilt.x))
+	mi.basis = b.scaled_local(Vector3(r, h, r)) if kind == "shade" else b.scaled(Vector3(r, h, r))   # 손은 기울어도 비율이 그대로
 	mi.position = at + Vector3(0, -h * 0.6, 0)
 	mi.visible = false
 	add_child(mi)
 	_items.append({"node": mi, "kind": "spike", "t": -delay, "life": 0.07 + hold + 0.32, "hold": hold,
-		"base": at, "h": h, "wob": kind == "tendril"})
+		"base": at, "h": h, "wob": kind in ["tendril", "shade"]})
 
 
 func _spike_line(kind: String, at: Vector3, fwd: Vector3, length: float, r: float, h: float, step_t: float) -> void:
@@ -468,7 +481,7 @@ func _pillar(at: Vector3, radius: float, height: float, col: Color, life: float)
 
 
 ## 빛줄기: 눕힌 판 + 세운 판(위에서 보는 카메라에서 둘 다 읽히게). thin이면 겨냥선(예고)처럼 가늘게 깜박임.
-func _beam(a: Vector3, b: Vector3, width: float, col: Color, delay: float, life: float, flat_only: bool) -> void:
+func _beam(a: Vector3, b: Vector3, width: float, col: Color, delay: float, life: float, flat_only: bool, kind := 2) -> void:
 	var mid := (a + b) * 0.5
 	var v := b - a
 	var len := v.length()
@@ -476,7 +489,7 @@ func _beam(a: Vector3, b: Vector3, width: float, col: Color, delay: float, life:
 		return
 	var yaw := atan2(v.x, v.z)
 	for k in (1 if flat_only else 2):
-		var mi := _breath(2, _quad, col, len)
+		var mi := _breath(kind, _quad, col, len)
 		mi.position = mid
 		# 두 판 모두 x가 길이, y가 너비다: 그림이 y로 옅어진다(g1.3.640). 눕힌 판만 거꾸로 놓여 옆이 칼로 자른 듯한 누런 널빤지로 보였다
 		mi.basis = Basis(Vector3.UP, yaw + PI * 0.5)

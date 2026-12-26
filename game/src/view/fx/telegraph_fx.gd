@@ -85,7 +85,7 @@ const BY_FX := {
 	"chain": "iron", "cart": "iron", "rock": "shadow", "blast": "char",
 	"rune_beam": "rune", "lamp_beam": "earth", "flash": "earth", "cold_beam": "ice", "rune_cross": "rune", "rune_burst": "rune", "rune_ring": "rune",
 	"void": "void", "maw": "void", "tendril": "void", "gaze": "void", "void_burst": "void", "brood": "void", "void_slash": "void",
-	"crystal": "crystal", "shard": "crystal", "burrow": "crystal", "prison": "crystal", "shatter": "crystal", "splash": "water", "steam": "water", "dusk": "shade",
+	"crystal": "crystal", "shard": "crystal", "burrow": "crystal", "prison": "crystal", "shatter": "crystal", "splash": "water", "steam": "water", "dusk": "shade", "creep": "shade",
 	"ice": "ice", "ice_wipe": "ice_wipe",
 }
 

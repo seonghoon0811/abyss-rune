@@ -1297,7 +1297,7 @@ func _hit_color(e: Dictionary) -> Color:
 ## 고유 이펙트마다 화면 흔들림(가까울 때 최대).
 const BOSS_FX_SHAKE := {"net": 0.05, "bone": 0.25, "soul": 0.2, "bell": 0.35, "grave": 0.3, "chain": 0.1, "cart": 0.3,
 	"rock": 0.3, "blast": 0.45, "rune_beam": 0.2, "rune_cross": 0.3, "rune_burst": 0.42, "rune_ring": 0.28, "lamp_beam": 0.12, "cold_beam": 0.12, "flash": 0.0,
-	"void": 0.15, "tendril": 0.22, "gaze": 0.45, "void_burst": 0.4, "brood": 0.25, "void_slash": 0.15,
+	"void": 0.15, "tendril": 0.22, "gaze": 0.45, "void_burst": 0.4, "brood": 0.25, "void_slash": 0.15, "creep": 0.16,
 	"crystal": 0.25, "shard": 0.12, "burrow": 0.45, "prison": 0.3, "shatter": 0.4}
 
 
