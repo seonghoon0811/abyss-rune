@@ -557,11 +557,40 @@ const HIDE_LOOKS := {
 	"warden_shell": {"tone": 1.15, "nor": "iron", "depth": 0.55, "rough": 0.50, "spec": 0.5, "rim": 0.0, "metal": 0.35, "keep": 0.92, "stain": 0.32},   # 속이 빈 문지기의 판(마지막 수문장)
 	"boss_stone": {"tone": 1.00, "nor": "rock", "depth": 1.1, "rough": 0.82, "spec": 0.3, "rim": 0.0, "keep": 0.60, "stain": 0.50, "cracks": 1.0},   # 다듬은 고대 돌
 }
+## 망자들의 해진 옷(g1.3.918): 결 그림은 몸에 든 것을 쓰고, 무늬 없던 민짜 천에 물들인 색·때·뚫린 자리를 얹는다. 사람 여섯 종류가 허연 속옷 바람의 찰흙 인형으로 보였다.
+const RAG_LOOKS := {
+	"husk_cloth": {"tone": Vector4(1.0, 0.92, 0.79, 1.0), "torn": 1.0, "stain": 0.62, "uv": 4.0},
+	"husk_coat": {"tone": Vector4(1.05, 0.90, 0.76, 1.0), "torn": 0.7, "stain": 0.55, "uv": 4.0},
+}
 const HIDE_NOR := {"coat": "res://assets/characters/textures/camp_coat_nor.jpg", "iron": "res://assets/characters/textures/hero_mh_iron_nor.jpg",
 	"rock": "res://assets/textures/cliff_rock_nor.jpg"}
 static var _hide_mats: Dictionary = {}
 static var _guts: Dictionary = {}   ## 재질 이름 → ShaderMaterial
 static var _fixture: StandardMaterial3D
+
+
+static func rag_mat(nm: String, worn: StandardMaterial3D) -> ShaderMaterial:
+	if not _hide_mats.has(nm):
+		var d: Dictionary = RAG_LOOKS[nm]
+		var m := ShaderMaterial.new()
+		m.resource_name = nm
+		m.shader = HIDE_SHADER
+		var k := 1.0 if Graphics.is_forward_plus() else GL_TONE * 0.8
+		m.set_shader_parameter(&"tone", (d["tone"] as Vector4) * Vector4(k, k, k, 1.0))
+		m.set_shader_parameter(&"albedo_tex", worn.albedo_texture)
+		m.set_shader_parameter(&"normal_tex", worn.normal_texture)
+		m.set_shader_parameter(&"normal_depth", 1.3)
+		m.set_shader_parameter(&"noise_tex", RelicLook.NOISE)
+		m.set_shader_parameter(&"rough", 0.95)
+		m.set_shader_parameter(&"spec", 0.12)
+		m.set_shader_parameter(&"rim_light", 0.06)
+		m.set_shader_parameter(&"keep_color", 0.9)
+		m.set_shader_parameter(&"stain", Color(0.17, 0.13, 0.10))
+		m.set_shader_parameter(&"stain_amount", float(d["stain"]))
+		m.set_shader_parameter(&"torn", float(d["torn"]))
+		m.set_shader_parameter(&"uv_scale", float(d["uv"]))
+		_hide_mats[nm] = m
+	return _hide_mats[nm]
 
 
 static func hide_mat(nm: String) -> ShaderMaterial:
@@ -977,6 +1006,8 @@ func _ghoul_glow(rags_tint := Color.WHITE) -> void:
 					mi.mesh.surface_set_material(i, crystal_material(false))
 				"husk_rune":
 					mi.mesh.surface_set_material(i, rune_stone(false))
+				"husk_cloth", "husk_coat":
+					mi.mesh.surface_set_material(i, rag_mat(m.resource_name, m))
 				"ghoul_eyes":
 					m.emission = Color(1.0, 0.6, 0.3)
 					m.emission_energy_multiplier = 2.2
@@ -3602,11 +3633,12 @@ func tint_body(tone: Color, lift := 1.0) -> void:
 			if hide != null and hide.shader == HIDE_SHADER:
 				if plain:
 					continue
-				var hk := "%d|%s" % [hide.get_instance_id(), tone]
+				var up := lift if RAG_LOOKS.has(hide.resource_name) else 1.0   # 해진 옷은 몸에 든 천 그림 그대로라 같이 밝힌다
+				var hk := "%d|%s|%s" % [hide.get_instance_id(), tone, up]
 				if not _tinted.has(hk):
 					var h := hide.duplicate() as ShaderMaterial
 					var t: Vector4 = hide.get_shader_parameter(&"tone")
-					h.set_shader_parameter(&"tone", Vector4(t.x * tone.r, t.y * tone.g, t.z * tone.b, 1.0))
+					h.set_shader_parameter(&"tone", Vector4(t.x * tone.r * up, t.y * tone.g * up, t.z * tone.b * up, 1.0))
 					_tinted[hk] = h
 				mi.set_surface_override_material(i, _tinted[hk])
 				continue

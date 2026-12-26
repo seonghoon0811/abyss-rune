@@ -17,8 +17,14 @@ uniform vec3 stain : source_color = vec3(0.20, 0.17, 0.14);
 uniform float stain_amount : hint_range(0.0, 1.0) = 0.6;
 uniform float cracks : hint_range(0.0, 1.0) = 0.0;
 uniform float uv_scale = 1.0;
+uniform float torn : hint_range(0.0, 1.0) = 0.0;       // 해진 옷(망자, g1.3.918): 닳아 뚫린 자리로 거죽이 비치고, 마른 얼룩과 풀린 실밥이 남는다
+uniform vec3 under : source_color = vec3(0.36, 0.29, 0.25);
 
 varying float low;
+
+float spread(float x) {   // 잡음은 가운데에 몰려 있다: 넓게 펴야 얼룩이 보인다
+	return clamp((x - 0.30) / 0.40, 0.0, 1.0);
+}
 
 void vertex() {
 	low = VERTEX.y;
@@ -42,12 +48,27 @@ void fragment() {
 		float w = fwidth(line);
 		col *= 1.0 - cracks * 0.8 * (1.0 - smoothstep(0.004, 0.018 + w, line));
 	}
+	float hole = 0.0;
+	if (torn > 0.0) {
+		float wear = spread(texture(noise_tex, uv * 0.42 + 0.61).r) * 0.72 + spread(texture(noise_tex, uv * 1.7 + 0.2).g) * 0.28;
+		float at = mix(0.98, 0.86, torn);
+		hole = smoothstep(at, at + 0.03, wear);
+		float fray = smoothstep(at - 0.16, at, wear) * (1.0 - hole);
+		float thread = spread(texture(noise_tex, vec2(uv.x * 7.0, uv.y * 0.7)).g);
+		float fold = spread(texture(noise_tex, vec2(uv.x * 1.1 + 0.3, uv.y * 0.22)).r);                 // 세로로 진 구김에 낀 때
+		col *= mix(1.0, 0.55 + 0.80 * fold, torn);
+		col *= mix(1.0, 0.75 + 0.5 * thread, torn);
+		float dried = smoothstep(0.62, 0.80, spread(texture(noise_tex, uv * 0.26 + 0.83).g));            // 말라붙은 피와 재
+		col = mix(col, vec3(0.040, 0.026, 0.021), dried * 0.75 * torn);
+		col = mix(col, col * mix(0.35, 2.2, thread), fray * torn);
+		col = mix(col, under * (0.25 + 0.9 * fine) * mix(0.45, 1.0, smoothstep(at + 0.03, at + 0.12, wear)), hole);   // 뚫린 가장자리는 그늘진다
+	}
 	ALBEDO = col;
 	NORMAL_MAP = texture(normal_tex, UV).rgb;
 	NORMAL_MAP_DEPTH = normal_depth;
 	ROUGHNESS = clamp(rough + dirt * 0.25, 0.0, 1.0);
 	METALLIC = metal * (1.0 - dirt * 0.85);
 	SPECULAR = spec;
-	RIM = rim_light * (1.0 - dirt * 0.6);
+	RIM = rim_light * (1.0 - dirt * 0.6) * (1.0 - hole);
 	RIM_TINT = 0.6;
 }
