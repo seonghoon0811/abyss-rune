@@ -35,7 +35,7 @@ const ROW_STEP := 6.55         ## 사슬 담 한 칸의 길이(m)
 const PIN_FLY := 0.2           ## 발밑을 겨눈 살이 나는 초
 const CLODS := 34
 const LOOP_LINKS := 72
-const TONES := {"earth": Color(0.38, 0.28, 0.18), "ash": Color(0.30, 0.29, 0.28), "sand": Color(0.42, 0.34, 0.22), "glass": Color(0.52, 0.60, 0.54),
+const TONES := {"earth": Color(0.31, 0.27, 0.22), "ash": Color(0.30, 0.29, 0.28), "sand": Color(0.42, 0.34, 0.22), "glass": Color(0.52, 0.60, 0.54),
 	"loam": Color(0.33, 0.255, 0.18), "mud": Color(0.25, 0.23, 0.14), "salt": Color(0.72, 0.70, 0.66), "stone": Color(0.36, 0.35, 0.33)}
 ## 자리를 세계 좌표로 넣는 묶음의 보이는 상자. 원점 둘레 40m로 잡아 두어서 큰 지도(들판은 가로 700m 밖까지)에서는 사슬·밧줄·흙덩이가 통째로 걸러져 한 번도 안 보였다(g1.3.868)
 const WORLD_BOX := AABB(Vector3(-4000, -50, -4000), Vector3(8000, 200, 8000))
@@ -434,8 +434,10 @@ static func _strand_mesh(tone: String) -> Mesh:
 	var key := "strand_" + tone
 	if _made.has(key):
 		return _made[key]
+	if tone in ["rope", "wick"]:
+		_made[key] = _twist_mesh(tone)
+		return _made[key]
 	var mat := StandardMaterial3D.new()
-	mat.roughness = 0.9
 	var st := SurfaceTool.new()
 	if tone == "spring":
 		# 감겨 있던 넓적한 쇠띠. 가는 고리를 줄줄이 꿰었더니 풀밭 위에서 전혀 안 보였다(g1.3.868)
@@ -446,23 +448,44 @@ static func _strand_mesh(tone: String) -> Mesh:
 		band.size = Vector3(0.20, 0.035, 0.30)
 		st.append_from(band, 0, Transform3D.IDENTITY)
 	else:
-		var thick: float = {"rope": 0.075, "wick": 0.07, "tongue": 0.12}[tone]
-		mat.albedo_color = {"rope": Color(0.58, 0.46, 0.30), "wick": Color(0.36, 0.28, 0.20), "tongue": Color(0.34, 0.13, 0.09)}[tone]
-		if tone == "wick":
-			mat.emission_enabled = true
-			mat.emission = Color(0.80, 0.24, 0.06)
-			mat.emission_energy_multiplier = 0.17
-		elif tone == "tongue":
-			mat.roughness = 0.25
+		mat.albedo_color = Color(0.34, 0.13, 0.09)
+		mat.roughness = 0.38
 		var rod := CapsuleMesh.new()
-		rod.radius = thick
-		rod.height = 0.2 + thick * 1.4
+		rod.radius = 0.12
+		rod.height = 0.62   # 길게 겹쳐 구슬 꿴 호스처럼 마디지지 않게
 		rod.radial_segments = 7
 		rod.rings = 2
-		st.append_from(rod, 0, Transform3D(Basis(Vector3.BACK, PI * 0.5).scaled(Vector3(1.0, 0.6 if tone == "tongue" else 1.0, 1.0)), Vector3.ZERO))
+		st.append_from(rod, 0, Transform3D(Basis(Vector3.BACK, PI * 0.5).scaled(Vector3(1.0, 0.6, 1.0)), Vector3.ZERO))
 	st.set_material(mat)
 	_made[key] = st.commit()
 	return _made[key]
+
+
+## 세 가닥으로 꼰 줄 한 마디. 한 마디에 120도를 감아 마디끼리 가닥이 그대로 이어진다.
+static func _twist_mesh(tone: String) -> ArrayMesh:
+	var wick := tone == "wick"
+	var fat := 0.052 if wick else 0.06
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var point := func(k: int, i: int, j: int) -> void:
+		var turn := TAU / 3.0 * (float(k) + float(i) / 4.0)
+		var way := TAU * float(j) / 6.0 + turn
+		var core := Vector3(0.0, cos(turn), sin(turn))
+		var out := Vector3(0.0, cos(way), sin(way))
+		st.set_normal(out)
+		st.set_color(Color(clampf(0.5 + 0.5 * out.dot(core), 0.0, 1.0), 0.0, 0.0))
+		st.add_vertex(Vector3(0.19 * (float(i) / 4.0 - 0.5), 0.0, 0.0) + (core * 0.85 + out) * fat)
+	for k in 3:
+		for i in 4:
+			for j in 6:
+				for q: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(0, 1)]:
+					point.call(k, i + q.x, j + q.y)
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://src/view/shaders/cord.gdshader")
+	mat.set_shader_parameter("tint", Color(0.27, 0.24, 0.21) if wick else Color(0.62, 0.54, 0.41))
+	mat.set_shader_parameter("ember", 1.6 if wick else 0.0)
+	st.set_material(mat)
+	return st.commit()
 
 
 ## 후려치는 줄. since = 판정부터 지난 초.
@@ -489,32 +512,37 @@ func _whip(it: Dictionary, since: float, left: float) -> void:
 	mi.multimesh.visible_instance_count = many
 	var a: Vector3 = point.call(0.0)
 	var band := str(it["tone"]) == "spring"
+	var plait := str(it["tone"]) in ["rope", "wick"]   # 꼰 줄은 마디를 돌리면 가닥이 끊긴다
+	var tongue := str(it["tone"]) == "tongue"
 	var thick := 1.8 if str(it["tone"]) == "iron" else 1.0
 	for i in many:
+		var fat := Vector3.ONE * thick
+		if tongue:   # 뿌리는 두툼하고 끝으로 갈수록 가늘다
+			fat = Vector3.ONE * lerpf(1.35, 0.5, float(i) / float(many))
 		var b: Vector3 = point.call(float(i + 1) / float(many))
 		var way := Basis(Quaternion(Vector3.RIGHT, (b - a).normalized())) if a.distance_to(b) > 0.01 else Basis.IDENTITY
-		mi.multimesh.set_instance_transform(i, Transform3D(way * Basis(Vector3.RIGHT, 0.5 * sin(float(i) * 0.22 - since * 9.0) if band else PI * 0.5 * float(i % 2)).scaled(Vector3.ONE * thick), (a + b) * 0.5))
+		mi.multimesh.set_instance_transform(i, Transform3D(way * Basis(Vector3.RIGHT, 0.5 * sin(float(i) * 0.22 - since * 9.0) if band else 0.0 if plait or tongue else PI * 0.5 * float(i % 2)).scaled(fat), (a + b) * 0.5))
 		a = b
 
 
 ## 한 삽에 담긴 덩이들이 떨어질 자리를 부채꼴 안에 고른다.
 static func _spray(it: Dictionary, c: Vector2, dir: Vector2, o: Dictionary, tone: String) -> MultiMeshInstance3D:
-	var lump: PrimitiveMesh
+	var lump: Mesh
 	if tone == "glass":   # 모난 조각
 		var chip := PrismMesh.new()
 		chip.size = Vector3(0.12, 0.26, 0.03)
+		chip.material = _dirt(tone)
 		lump = chip
+	elif tone == "ember":
+		var coal := SphereMesh.new()
+		coal.radius = 0.09
+		coal.height = 0.13
+		coal.radial_segments = 6
+		coal.rings = 3
+		coal.material = _ember_mat(0.4)
+		lump = coal
 	else:
-		var clod := SphereMesh.new()
-		clod.radius = 0.09
-		clod.height = 0.13
-		clod.radial_segments = 6
-		clod.rings = 3
-		lump = clod
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = TONES.get(tone, Color.BLACK)
-	mat.roughness = 0.12 if tone == "glass" else 1.0
-	lump.material = _ember_mat(0.4) if tone == "ember" else mat
+		lump = _lump(tone)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = lump
@@ -604,7 +632,7 @@ static func _lump(tone: String) -> ArrayMesh:
 static func _dirt(tone: String) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = TONES[tone]
-	mat.roughness = 0.5 if tone == "mud" else 1.0
+	mat.roughness = float({"mud": 0.5, "glass": 0.12}.get(tone, 1.0))
 	return mat
 
 
