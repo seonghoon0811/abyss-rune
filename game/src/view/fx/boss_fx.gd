@@ -26,6 +26,10 @@ const COL_FIRE := Color(1.0, 0.5, 0.15)
 
 const BREATH: Shader = preload("res://src/view/shaders/boss_breath.gdshader")
 const BREATH_NOISE: Texture2D = preload("res://assets/textures/noise_rg.png")
+const WATER: Shader = preload("res://src/view/shaders/water_burst.gdshader")
+const COL_WATER := Color(0.42, 0.48, 0.50)
+const MURKY := {"rust_mother": Color(0.40, 0.23, 0.13), "oil": Color(0.13, 0.105, 0.085)}   ## 물이 아닌 것이 섞인 몸과 땅
+var body := ""   ## 지금 치는 몸의 종류(녹의 어미의 물은 녹물이다)
 var tone := COL_RUNE   ## 지금 치는 몸이 쏟는 힘의 빛깔(그늘 사제의 줄기가 호박빛 자국을 남기지 않게, g1.3.867)
 var impact: GroundImpact        ## 먼지·패인 땅(CombatFx.impact)
 var combat: CombatFx            ## 충격 고리·불꽃·땅 갈라짐
@@ -124,6 +128,11 @@ func warm_nodes() -> Array[Node]:
 		mi.material_override = _mats[k]
 		add_child(mi)
 		out.append(mi)
+	var w := MeshInstance3D.new()
+	w.mesh = _quad
+	w.material_override = _water_mat(COL_WATER)
+	add_child(w)
+	out.append(w)
 	var g := _glow_node(_plane, _disc_tex, COL_RUNE)
 	add_child(g)
 	out.append(g)
@@ -324,6 +333,8 @@ func strike(o: Dictionary) -> bool:
 				var way := (fwd + fwd.cross(Vector3.UP) * signf(off) * 0.9).normalized()
 				var thick := _rng.randf_range(0.11, 0.17)
 				_spike("leg", at + fwd * (0.6 + (length - 1.2) * float(i) / float(legs)) + fwd.cross(Vector3.UP) * off, thick, thick * SpikeMesh.LEG_TALL, 0.02 * float(i), 0.45, way * 0.2)
+		"splash":   # 솟거나 끼얹은 물(g1.3.941)
+			_gush(o, at, fwd, again)
 		"flood":   # 삼킨 빛이 섞인 물이 갈래를 따라 쏟아져 나간다(수로의 포식자, g1.3.892). 전에는 갈래마다 흰 불꽃 다섯이 따로 서 있었다
 			_beam(at + Vector3(0, 0.09, 0), at + fwd * length + Vector3(0, 0.09, 0), float(o.get("width", 2.4)) * 1.35, tone, 0.0, 1.3, true, 4)
 		"creep":   # 그늘이 땅을 타고 기어가 손끝으로 솟는다(교단 사제장, g1.3.890). 빛이 아니라 빛이 빠진 자리다
@@ -651,6 +662,65 @@ func _flames(o: Dictionary, at: Vector3, fwd: Vector3, col: Color, life: float) 
 			for i in 8:
 				var out := fwd.rotated(Vector3.UP, TAU * float(i) / 8.0)
 				_char(at + out * mid, Vector2((r1 - mid) * 3.0, TAU * mid / 8.0 * 2.0), out.cross(Vector3.UP))
+
+
+## 물이 터져 오른다: 자락과 방울이 저마다 던져진 대로 날았다가 떨어진다(셰이더가 셈하므로 한 자리가 그리기 한 번).
+func _gush(o: Dictionary, at: Vector3, fwd: Vector3, again: bool) -> void:
+	var shape := str(o["shape"])
+	var spot := shape == "circle"
+	var r := float(o.get("r", 1.5))
+	var sheets := PackedVector3Array()
+	if not again:
+		sheets = _spots(o, fwd, 6.0, 40, 110)
+	var drops := 8 if again else clampi(sheets.size() * 2, 80, 160)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = _quad
+	mm.instance_count = sheets.size() + drops
+	for i in mm.instance_count:
+		var drop := i >= sheets.size()
+		var from := Vector3.ZERO
+		var v := Vector3.ZERO
+		var late := _rng.randf_range(0.0, 0.10)
+		if shape == "cone":   # 몸 앞에서 끼얹는다: 그 자리에 떨어지도록 던진다
+			var to: Vector3 = sheets[_rng.randi() % sheets.size()] if not sheets.is_empty() else fwd * float(o.get("length", 4.0)) * 0.6
+			var fly := _rng.randf_range(0.34, 0.52)
+			from = fwd * 0.6 + Vector3(0, _rng.randf_range(0.8, 1.2), 0)
+			v = (to - from) / fly + Vector3(0, 6.5 * fly, 0)
+		elif spot:
+			var out := Vector3.RIGHT.rotated(Vector3.UP, _rng.randf() * TAU)
+			var up := i % 3 == 0 and not again   # 셋에 하나는 가운데서 높이 솟고, 나머지는 둘레로 벌어진다
+			from = out * r * (_rng.randf_range(0.0, 0.25) if up else _rng.randf_range(0.25, 0.75))
+			v = Vector3(0, _rng.randf_range(4.6, 7.8), 0) + out * 0.7 if up else Vector3(0, _rng.randf_range(2.6, 4.8), 0) + out * _rng.randf_range(0.8, 2.1)
+			v *= clampf(r / 1.6, 0.8, 1.25) * (0.6 if again else 1.0)
+			late += 0.05 if not up else 0.0
+		else:   # 줄·띠·고리: 부은 자리를 따라 차례로 튄다
+			from = sheets[i % sheets.size()] if not sheets.is_empty() else fwd * float(o.get("length", 4.0)) * _rng.randf()
+			var skew := Vector3(_rng.randf_range(-1.0, 1.0), 0, _rng.randf_range(-1.0, 1.0))
+			v = Vector3(0, _rng.randf_range(2.6, 5.4), 0) + skew + (fwd * 1.6 if shape == "line" else Vector3.ZERO)
+			late += 0.16 * float(i % maxi(sheets.size(), 1)) / float(maxi(sheets.size(), 1))
+		if drop:
+			v *= _rng.randf_range(0.8, 1.2)
+		var size := _rng.randf_range(0.045, 0.10) if drop else _rng.randf_range(0.50, 0.95) * clampf(r / 1.6, 0.8, 1.2)
+		mm.set_instance_transform(i, Transform3D(Basis(Vector3.RIGHT, Vector3.UP, v), from + Vector3(0, 0.03, 0)))
+		mm.set_instance_custom_data(i, Color(_rng.randf(), late, size, 1.0 if drop else 0.0))
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.material_override = _water_mat(MURKY.get("oil" if str(o.get("ground", "")) == "oil" else body, COL_WATER))
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.extra_cull_margin = 4.0
+	mi.position = at
+	add_child(mi)
+	_items.append({"node": mi, "kind": "gush", "t": 0.0, "life": 1.7})
+
+
+func _water_mat(col: Color) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = WATER
+	m.set_shader_parameter(&"tint", col)
+	m.set_shader_parameter(&"noise_tex", BREATH_NOISE)
+	return m
 
 
 ## 불이 지나간 땅: 검게 그을리고 잉걸이 식는다. 이것이 없으면 불이 꺼진 풀밭이 멀쩡했다(g1.3.923).
@@ -990,6 +1060,8 @@ func _tick(it: Dictionary, node: Node3D, t: float) -> void:
 			node.position = (it["base"] as Vector3) + Vector3(0, h2 * 0.5, 0)
 			mat2.set_shader_parameter(&"power", 1.1 * (1.0 - u2 * u2))
 			mat2.set_shader_parameter(&"age", u2)
+		"gush":
+			((node as GeometryInstance3D).material_override as ShaderMaterial).set_shader_parameter(&"time", t)
 		"curtain":
 			var worn := t / float(it["life"])
 			var veil := (node as GeometryInstance3D).material_override as ShaderMaterial

@@ -275,8 +275,8 @@ vec4 track(vec2 at, float wide, float go) {
 		vec2 gq = vec2(dot(wq, vec2(0.94, 0.34)), dot(wq, vec2(-0.34, 0.94)));
 		float glint = textureLod(flow_tex, vec2(gq.x * 0.16 + TIME * 0.03, gq.y * 0.95 + n1 * 0.5 - TIME * 0.02), 1.2).g;
 		glint = smoothstep(0.60, 0.76, glint) * smoothstep(0.35, 0.62, n2);
-		base = mix(soil * 0.42, vec3(0.014, 0.021, 0.024), film);
-		base += vec3(0.090, 0.112, 0.116) * (glint * 0.75 + ring_k * pow(clamp(sin(ph), 0.0, 1.0), 4.0) * 0.7) * film;
+		base = mix(soil * 0.42, mix(vec3(0.020, 0.030, 0.034), vec3(0.072, 0.092, 0.098), smoothstep(0.38, 0.66, n1 * 0.6 + n2 * 0.4)), film);
+		base += vec3(0.090, 0.112, 0.116) * (glint * 1.3 + ring_k * pow(clamp(sin(ph), 0.0, 1.0), 4.0) * 0.7) * film;
 		base += vec3(0.055, 0.060, 0.058) * lip;
 		glow = 0.0;
 		heart = 0.0;

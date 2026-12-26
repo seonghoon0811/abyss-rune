@@ -98,6 +98,8 @@ void fragment() {
 		wob = (texture(flow_tex, uv * 1.4 + vec2(TIME * 0.05, -TIME * 0.03)).g - 0.5) * 0.26;
 	} else if (mode == 8) {
 		wob = (texture(crystal_tex, uv).a - 0.5) * 0.2;
+	} else if (mode == 9) {     // 물가: 고요히 굽는다. 흔들림이 없으니 자로 그린 고리였다(g1.3.941)
+		wob = (textureLod(flow_tex, uv * 0.75, 2.5).g - 0.5) * 0.55 + (fl.g - 0.5) * 0.08;
 	}
 	float de = d + wob;
 	if (de < -0.5 || lp.x < swept) {

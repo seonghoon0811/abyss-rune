@@ -359,7 +359,7 @@ func strike(v: EnemyView, o: Dictionary) -> float:
 		vfx.light(tip, col, 2.6, 6.0, 0.22)
 	elif what == "blast" and shape == "line":
 		_blast_line(at, fwd, float(o["length"]))
-	elif shape == "line" and what != "void_slash" and not what in POWER and not what in GROW and not what in ["ice", "bone", "creep", "flood", "vent", "flare"]:
+	elif shape == "line" and what != "void_slash" and not what in POWER and not what in GROW and not what in ["ice", "bone", "creep", "flood", "vent", "flare", "splash"]:
 		_plough(o, at, fwd)
 	elif shape == "line":
 		if what in GROW:   # 돋아나는 줄이 어두운 바닥에 묻히지 않게 밑에서 빛이 솟는다

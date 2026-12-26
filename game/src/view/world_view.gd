@@ -1299,7 +1299,7 @@ func _hit_color(e: Dictionary) -> Color:
 ## 고유 이펙트마다 화면 흔들림(가까울 때 최대).
 const BOSS_FX_SHAKE := {"net": 0.05, "bone": 0.25, "soul": 0.2, "bell": 0.35, "grave": 0.3, "chain": 0.1, "cart": 0.3,
 	"rock": 0.3, "blast": 0.45, "rune_beam": 0.2, "rune_cross": 0.3, "rune_burst": 0.42, "rune_ring": 0.28, "lamp_beam": 0.12, "cold_beam": 0.12, "flash": 0.0,
-	"void": 0.15, "tendril": 0.22, "gaze": 0.45, "void_burst": 0.4, "brood": 0.25, "void_slash": 0.15, "creep": 0.16, "flood": 0.35, "vent": 0.25, "flare": 0.3,
+	"void": 0.15, "tendril": 0.22, "gaze": 0.45, "void_burst": 0.4, "brood": 0.25, "void_slash": 0.15, "creep": 0.16, "flood": 0.35, "vent": 0.25, "flare": 0.3, "splash": 0.12,
 	"crystal": 0.25, "shard": 0.12, "burrow": 0.45, "prison": 0.3, "shatter": 0.4}
 
 
@@ -1318,6 +1318,7 @@ func _on_boss_strike(e: Dictionary) -> void:
 		return
 	var striker: EnemyView = _enemy_views.get(int(e["id"]))
 	boss_fx.tone = BodyFx.tone_of(striker)
+	boss_fx.body = striker.enemy.kind if striker != null and striker.enemy != null else ""
 	_shake_req = maxf(_shake_req, body_fx.strike(striker, o) * near)
 	if float(o.get("linger", 0.0)) > 0.0 and not bool(o.get("lingering", false)) and float((o.get("toss", {}) as Dictionary).get("glow", 0.0)) > 0.0:
 		boss_fx.burn(at, float(o.get("r", 1.0)), float(o["linger"]))
@@ -1357,24 +1358,6 @@ func _on_boss_strike(e: Dictionary) -> void:
 			if float(thrown.get("glow", 0.0)) > 0.0:   # 조각과 흙은 BodyFx가 이미 튀겼다. 달궈진 돌: 불티가 낮게 흩어진다
 				vfx.sparks(at + Vector3(0, 0.15, 0), Vector3.UP, Color(0.9, 0.34, 0.12), 12, 3.4, 60.0, 0.35, 0.5, 9.0)
 			_shake_req = maxf(_shake_req, 0.2 * near)
-		"splash":   # 끼얹은 물: 물줄기가 자리 위로 부채처럼 뿌려지고 뿌연 물안개가 남는다
-			var wet := Color(0.62, 0.74, 0.80)
-			if bool(o.get("lingering", false)):
-				vfx.sparks(at + Vector3(0, 0.1, 0), Vector3.UP, wet, 8, 2.0, 60.0, 0.3, 0.35, 8.0)
-			elif str(o["shape"]) == "cone":
-				var span := deg_to_rad(float(o["angle"])) * 0.5
-				for i in 7:
-					var a := dir.rotated(lerpf(-span, span, (float(i) + 0.5) / 7.0))
-					var out := Vector3(a.x, 0.0, a.y)
-					vfx.sparks(at + out * 0.7 + Vector3(0, 1.0, 0), (out + Vector3(0, 0.35, 0)).normalized(), wet, 9, float(o["length"]) * 2.0, 13.0, 0.75, 0.5, 9.0)
-					if impact != null:
-						impact.dust(at + out * float(o["length"]) * 0.6, 1, 0.5, 1.8, 1.2, 0.35, out)
-			elif str(o["shape"]) == "circle":
-				vfx.sparks(at + Vector3(0, 0.15, 0), Vector3.UP, wet, 26, 4.2, 55.0, 0.5, 0.5, 9.0)
-			else:   # 줄과 띠: 물은 부은 자리를 따라 튄다(g1.3.912, 전에는 가운데에서만 솟았다)
-				for p: Vector3 in _strike_spots(o, 9):
-					vfx.sparks(p + Vector3(0, 0.12, 0), Vector3.UP, wet, 7, 3.0, 55.0, 0.5, 0.45, 9.0)
-			_shake_req = maxf(_shake_req, 0.12 * near)
 		"ice", "ice_wipe":   # 얼음 바닥: 흙먼지 대신 흰 얼음 조각과 서리 김(자리 모양을 따라)
 			if bool(o.get("lingering", false)):
 				vfx.sparks(at + Vector3(0, 0.1, 0), Vector3.UP, IceLordView.COLD, 6, 1.6, 60.0, 0.3, 0.4, 6.0)
