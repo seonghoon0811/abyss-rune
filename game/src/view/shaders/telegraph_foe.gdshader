@@ -224,17 +224,21 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_di
 		glow = (1.0 - lies) * (0.20 + 0.55 * surge) + gap * 0.16;
 		heart = (1.0 - lies) * surge * 0.30;
 	} else if (mode == 19) {
-		// 부은 기름: 검고 번들거리는 웅덩이. 얇은 막이 무지개로 비치고, 번지는 앞에서 불이 먼저 닿는다
-		vec2 fw = textureLod(flow_tex, uv * 0.6 + vec2(TIME * 0.010, -TIME * 0.007), 1.5).gb;
-		float film = textureLod(flow_tex, uv * 0.35 - vec2(TIME * 0.008, 0.0), 1.0).b;
-		vec3 bow = 0.5 + 0.5 * cos(6.2831853 * (film * 3.2 + vec3(0.0, 0.33, 0.62)));
-		slope = (fw - 0.5) * 0.45;
-		dark = 0.94 * smoothstep(0.0, 0.10, de + 0.03);
-		base = vec3(0.010, 0.008, 0.006) + bow * 0.045 * smoothstep(0.42, 0.62, film);
-		rough = 0.06;
-		float fire = textureLod(flow_tex, uv * 1.3 + vec2(0.0, -TIME * 0.30), 0.5).g;
-		float lick = smoothstep(0.055 + 0.03 * surge, 0.0, abs(fire - 0.5)) * smoothstep(0.35, 0.65, fl.b);
-		glow = lick * (0.10 + 0.55 * surge + 0.25 * hold);
+		// 부은 기름(g1.3.980): 걸쭉하게 고여 밀리는 검은 웅덩이. 얇게 퍼진 가와 결에서만 갈색으로 비치고, 등불은 길게 번진 자국으로 앉는다.
+		// 전에는 잡음의 등고선마다 무지개를 돌려 오색 무늬 천으로 보였다.
+		vec2 creep = (textureLod(flow_tex, uv * 0.16 + seed * 0.13, 4.0).gb - 0.5) * 0.7;
+		vec2 at_o = uv + creep + vec2(TIME * 0.006, -TIME * 0.004);
+		float big = textureLod(flow_tex, at_o * 0.26, 3.5).g;
+		float fold = textureLod(flow_tex, vec2(at_o.x * 0.30, at_o.y * 0.70) + big * 0.10, 3.5).b;
+		float thin = smoothstep(0.54, 0.70, fold) * 0.55 + smoothstep(0.30, 0.02, de + (big - 0.5) * 0.5);      // 얇은 자리
+		slope = (textureLod(flow_tex, at_o * 0.42 + 0.3, 3.0).gb - 0.5) * 0.55 + vec2(fold - 0.5) * 0.35 + (fl.gb - 0.5) * 0.06;
+		dark = (0.95 - 0.30 * clamp(thin, 0.0, 1.0)) * smoothstep(0.0, 0.10, de + 0.03);
+		vec3 stain = mix(vec3(0.010, 0.008, 0.007), vec3(0.062, 0.036, 0.016), clamp(thin, 0.0, 1.0));
+		base = stain + vec3(0.030, 0.032, 0.034) * smoothstep(0.58, 0.78, big * 0.55 + fold * 0.45);
+		rough = mix(0.10, 0.30, clamp(thin, 0.0, 1.0));
+		float fire = textureLod(flow_tex, uv * 0.8 + vec2(0.0, -TIME * 0.22), 1.5).g;
+		float lick = smoothstep(0.48, 0.68, fire) * smoothstep(0.55, 0.0, de);      // 불은 가에서 옮겨 붙는다
+		glow = lick * (0.04 + 0.60 * surge + 0.10 * hold);
 		heart = lick * surge * 0.25;
 	} else if (mode == 20) {
 		// 깨진 유리: 얇고 뾰족한 조각이 따로따로 누워 등불을 되비춘다
