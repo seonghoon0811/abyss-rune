@@ -143,8 +143,8 @@ func test_tosses_have_models_and_paths() -> void:
 				continue
 			n += 1
 			var ts: Dictionary = st["toss"]
-			check(str(ts["mesh"]) in [TossFx.FEATHER, TossFx.VIAL, TossFx.NET, TossFx.ARROW, TossFx.OIL] or ResourceLoader.exists("res://assets/env/%s.glb" % ts["mesh"]), id + ": 던지는 모델이 있다")
-			check(str(ts["how"]) in ["arc", "drop", "rise", "roll", "slide", "net", "topple", "cart", "pluck", "leash", "grind"], id + ": 아는 움직임")
+			check(str(ts["how"]) in ["loop", "spray"] or str(ts["mesh"]) in [TossFx.FEATHER, TossFx.VIAL, TossFx.NET, TossFx.ARROW, TossFx.OIL, TossFx.SHAFT, TossFx.NOOSE, TossFx.GLASS, TossFx.PAGES] or ResourceLoader.exists("res://assets/env/%s.glb" % ts["mesh"]), id + ": 던지는 모델이 있다")
+			check(str(ts["how"]) in ["arc", "drop", "rise", "roll", "slide", "net", "topple", "cart", "pluck", "leash", "grind", "spear", "loop", "spray"], id + ": 아는 움직임")
 			if ts.has("path"):
 				check((ts["path"] as Array).size() == (moves[id]["strikes"] as Array).size(), id + ": 판정마다 지나는 자리")
 	check(n >= 40, "물건이 나오는 판정 %d" % n)
@@ -155,6 +155,18 @@ func test_tosses_have_models_and_paths() -> void:
 				check(str((st["toss"] as Dictionary).get("how", "arc")) in ["arc", "drop", "rise", "roll", "slide", "net", "topple", "cart", "pluck", "leash", "spear"], id + ": 아는 움직임")
 	for id: String in ["mill_roll", "ring_throw", "stone_toss", "boulder", "ladle_splash", "ash_pool", "feather_rain", "quarry_fall", "ember_rain"]:
 		check(((moves[id]["strikes"] as Array)[0] as Dictionary).has("toss"), id + ": 날아가는 것이 보인다")
+
+
+## 쏘고 던지고 뿌린다고 적힌 기술은 화면에 그것이 날아간다(g1.3.842: 화살 없이 바닥 표시만 나오던 것이 열여덟이었다).
+func test_what_is_thrown_is_seen() -> void:
+	var moves: Dictionary = default_data().section("named")["moves"]
+	for id: String in moves:
+		var said := str(moves[id]["name"])
+		var strikes: Array = moves[id]["strikes"]
+		if strikes.is_empty() or not ["쏘기", "던지", "던져", "날리기", "흩뿌", "끼얹기", "퍼붓기", "화살"].any(func(w: String) -> bool: return w in said):
+			continue
+		var seen := strikes.any(func(st: Dictionary) -> bool: return st.has("toss") or st.has("sky") or st.has("under") or st.has("shade") or st.has("ground") and st.get("shape") == "wall" or str(st.get("fx", "")) in ["splash", "rune_beam", "lamp_beam", "cold_beam", "chain"])
+		check(seen, "%s 「%s」: 날아가는 것이 없다" % [id, said])
 
 
 ## 이름 있는 사람 몸은 모두 기술 사이의 몸가짐이 있고, 동작은 실제로 있는 이름이다(g1.3.302).

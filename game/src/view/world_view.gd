@@ -1326,7 +1326,7 @@ func _on_boss_strike(e: Dictionary) -> void:
 	match str(o.get("fx", "slam")):
 		"slam":
 			if impact != null:
-				if str((o.get("toss", {}) as Dictionary).get("mesh", "")) == TossFx.ARROW:   # 꽂힌 살은 땅을 가르지 않는다
+				if str((o.get("toss", {}) as Dictionary).get("mesh", "")) in [TossFx.ARROW, TossFx.SHAFT]:   # 꽂힌 살은 땅을 가르지 않는다
 					impact.dust(at, 3, 0.25, 1.8, 0.8, 0.5, Vector3.UP, 0.2)
 					_shake_req = maxf(_shake_req, 0.1 * near)
 					return

@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.841",
+  "version": "g1.3.842",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -96010,7 +96010,15 @@
             "at": 2.5,
             "ang": -50,
             "linger": 3.0,
-            "tick": 0.5
+            "tick": 0.5,
+            "toss": {
+              "mesh": "glass",
+              "how": "arc",
+              "size": 0.8,
+              "flat": 1.25,
+              "lift": 1.4,
+              "hold": 3.0
+            }
           },
           {
             "t": 1.1,
@@ -96022,7 +96030,15 @@
             "at": 2.5,
             "ang": 0,
             "linger": 3.0,
-            "tick": 0.5
+            "tick": 0.5,
+            "toss": {
+              "mesh": "glass",
+              "how": "arc",
+              "size": 0.8,
+              "flat": 1.25,
+              "lift": 1.4,
+              "hold": 3.0
+            }
           },
           {
             "t": 1.1,
@@ -96034,7 +96050,15 @@
             "at": 2.5,
             "ang": 50,
             "linger": 3.0,
-            "tick": 0.5
+            "tick": 0.5,
+            "toss": {
+              "mesh": "glass",
+              "how": "arc",
+              "size": 0.8,
+              "flat": 1.25,
+              "lift": 1.4,
+              "hold": 3.0
+            }
           },
           {
             "t": 1.4,
@@ -96046,7 +96070,15 @@
             "at": 5,
             "ang": -28,
             "linger": 3.0,
-            "tick": 0.5
+            "tick": 0.5,
+            "toss": {
+              "mesh": "glass",
+              "how": "arc",
+              "size": 0.8,
+              "flat": 1.25,
+              "lift": 1.4,
+              "hold": 3.0
+            }
           },
           {
             "t": 1.4,
@@ -96058,7 +96090,15 @@
             "at": 5,
             "ang": 28,
             "linger": 3.0,
-            "tick": 0.5
+            "tick": 0.5,
+            "toss": {
+              "mesh": "glass",
+              "how": "arc",
+              "size": 0.8,
+              "flat": 1.25,
+              "lift": 1.4,
+              "hold": 3.0
+            }
           }
         ],
         "anim": [
@@ -96212,7 +96252,16 @@
             "fx": "rush",
             "length": 14,
             "width": 1.0,
-            "aim": "player"
+            "aim": "player",
+            "toss": {
+              "mesh": "shaft",
+              "how": "spear",
+              "size": 1.5,
+              "lift": 1.35,
+              "out": 0.6,
+              "far": 13.5,
+              "hold": 1.0
+            }
           },
           {
             "t": 1.95,
@@ -96222,7 +96271,16 @@
             "fx": "rush",
             "length": 14,
             "width": 1.0,
-            "aim": "player"
+            "aim": "player",
+            "toss": {
+              "mesh": "shaft",
+              "how": "spear",
+              "size": 1.5,
+              "lift": 1.35,
+              "out": 0.6,
+              "far": 13.5,
+              "hold": 1.0
+            }
           },
           {
             "t": 2.6,
@@ -96232,7 +96290,16 @@
             "fx": "rush",
             "length": 14,
             "width": 1.0,
-            "aim": "player"
+            "aim": "player",
+            "toss": {
+              "mesh": "shaft",
+              "how": "spear",
+              "size": 1.5,
+              "lift": 1.35,
+              "out": 0.6,
+              "far": 13.5,
+              "hold": 1.0
+            }
           }
         ],
         "anim": [
@@ -96340,7 +96407,15 @@
             "r": 1.3,
             "on": "player",
             "linger": 2.5,
-            "tick": 0.6
+            "tick": 0.6,
+            "toss": {
+              "mesh": "shaft",
+              "how": "spear",
+              "size": 1.7,
+              "lift": 1.5,
+              "out": 0.5,
+              "hold": 2.5
+            }
           },
           {
             "t": 1.4,
@@ -96351,7 +96426,15 @@
             "r": 1.3,
             "on": "player",
             "linger": 2.5,
-            "tick": 0.6
+            "tick": 0.6,
+            "toss": {
+              "mesh": "shaft",
+              "how": "spear",
+              "size": 1.7,
+              "lift": 1.5,
+              "out": 0.5,
+              "hold": 2.5
+            }
           },
           {
             "t": 1.8,
@@ -96362,7 +96445,15 @@
             "r": 1.3,
             "on": "player",
             "linger": 2.5,
-            "tick": 0.6
+            "tick": 0.6,
+            "toss": {
+              "mesh": "shaft",
+              "how": "spear",
+              "size": 1.7,
+              "lift": 1.5,
+              "out": 0.5,
+              "hold": 2.5
+            }
           }
         ],
         "volley": "again",
@@ -96446,7 +96537,16 @@
             "dmg": 1.4,
             "fx": "rush",
             "length": 18,
-            "width": 1.6
+            "width": 1.6,
+            "toss": {
+              "mesh": "shaft",
+              "how": "spear",
+              "size": 2.0,
+              "lift": 1.35,
+              "out": 0.6,
+              "far": 17.5,
+              "hold": 1.0
+            }
           }
         ],
         "anim": [
@@ -98247,7 +98347,16 @@
             "width": 1.0,
             "dmg": 0.8,
             "fx": "rush",
-            "ang": -7
+            "ang": -7,
+            "toss": {
+              "mesh": "shaft",
+              "how": "spear",
+              "size": 1.5,
+              "lift": 1.35,
+              "out": 0.6,
+              "far": 14.5,
+              "hold": 1.0
+            }
           },
           {
             "t": 1.55,
@@ -98257,7 +98366,16 @@
             "width": 1.0,
             "dmg": 0.8,
             "fx": "rush",
-            "ang": 7
+            "ang": 7,
+            "toss": {
+              "mesh": "shaft",
+              "how": "spear",
+              "size": 1.5,
+              "lift": 1.35,
+              "out": 0.6,
+              "far": 14.5,
+              "hold": 1.0
+            }
           }
         ],
         "anim": [
@@ -98602,7 +98720,16 @@
             "width": 1.0,
             "dmg": 0.6,
             "fx": "rush",
-            "ang": -50
+            "ang": -50,
+            "toss": {
+              "mesh": "pages",
+              "how": "spear",
+              "size": 1.25,
+              "lift": 1.35,
+              "out": 0.6,
+              "far": 11.0,
+              "hold": 0.7
+            }
           },
           {
             "t": 1.2,
@@ -98612,7 +98739,16 @@
             "width": 1.0,
             "dmg": 0.6,
             "fx": "rush",
-            "ang": -25
+            "ang": -25,
+            "toss": {
+              "mesh": "pages",
+              "how": "spear",
+              "size": 1.25,
+              "lift": 1.35,
+              "out": 0.6,
+              "far": 11.0,
+              "hold": 0.7
+            }
           },
           {
             "t": 1.2,
@@ -98622,7 +98758,16 @@
             "width": 1.0,
             "dmg": 0.6,
             "fx": "rush",
-            "ang": 0
+            "ang": 0,
+            "toss": {
+              "mesh": "pages",
+              "how": "spear",
+              "size": 1.25,
+              "lift": 1.35,
+              "out": 0.6,
+              "far": 11.0,
+              "hold": 0.7
+            }
           },
           {
             "t": 1.2,
@@ -98632,7 +98777,16 @@
             "width": 1.0,
             "dmg": 0.6,
             "fx": "rush",
-            "ang": 25
+            "ang": 25,
+            "toss": {
+              "mesh": "pages",
+              "how": "spear",
+              "size": 1.25,
+              "lift": 1.35,
+              "out": 0.6,
+              "far": 11.0,
+              "hold": 0.7
+            }
           },
           {
             "t": 1.2,
@@ -98642,7 +98796,16 @@
             "width": 1.0,
             "dmg": 0.6,
             "fx": "rush",
-            "ang": 50
+            "ang": 50,
+            "toss": {
+              "mesh": "pages",
+              "how": "spear",
+              "size": 1.25,
+              "lift": 1.35,
+              "out": 0.6,
+              "far": 11.0,
+              "hold": 0.7
+            }
           }
         ],
         "anim": [
@@ -98877,7 +99040,16 @@
             "width": 1.0,
             "dmg": 0.7,
             "fx": "rush",
-            "aim": "player"
+            "aim": "player",
+            "toss": {
+              "mesh": "shaft",
+              "how": "spear",
+              "size": 1.5,
+              "lift": 1.35,
+              "out": 0.6,
+              "far": 15.5,
+              "hold": 1.0
+            }
           },
           {
             "t": 1.5,
@@ -98887,7 +99059,16 @@
             "width": 1.0,
             "dmg": 0.7,
             "fx": "rush",
-            "aim": "player"
+            "aim": "player",
+            "toss": {
+              "mesh": "shaft",
+              "how": "spear",
+              "size": 1.5,
+              "lift": 1.35,
+              "out": 0.6,
+              "far": 15.5,
+              "hold": 1.0
+            }
           },
           {
             "t": 2.0,
@@ -98897,7 +99078,16 @@
             "width": 1.0,
             "dmg": 0.7,
             "fx": "rush",
-            "aim": "player"
+            "aim": "player",
+            "toss": {
+              "mesh": "shaft",
+              "how": "spear",
+              "size": 1.5,
+              "lift": 1.35,
+              "out": 0.6,
+              "far": 15.5,
+              "hold": 1.0
+            }
           },
           {
             "t": 3.0,
@@ -98907,7 +99097,16 @@
             "width": 1.8,
             "dmg": 1.1,
             "fx": "rush",
-            "aim": "player"
+            "aim": "player",
+            "toss": {
+              "mesh": "shaft",
+              "how": "spear",
+              "size": 2.1,
+              "lift": 1.35,
+              "out": 0.6,
+              "far": 15.5,
+              "hold": 1.0
+            }
           }
         ],
         "anim": [
@@ -99027,7 +99226,15 @@
             "fx": "erupt",
             "on": "player",
             "linger": 2.0,
-            "tick": 0.6
+            "tick": 0.6,
+            "toss": {
+              "mesh": "shaft",
+              "how": "spear",
+              "size": 1.7,
+              "lift": 1.5,
+              "out": 0.5,
+              "hold": 2.0
+            }
           },
           {
             "t": 1.5,
@@ -99038,7 +99245,15 @@
             "fx": "erupt",
             "on": "player",
             "linger": 2.0,
-            "tick": 0.6
+            "tick": 0.6,
+            "toss": {
+              "mesh": "shaft",
+              "how": "spear",
+              "size": 1.7,
+              "lift": 1.5,
+              "out": 0.5,
+              "hold": 2.0
+            }
           }
         ],
         "anim": [
@@ -99774,7 +99989,14 @@
             "angle": 50,
             "ang": -25,
             "dmg": 0.6,
-            "fx": "swipe"
+            "fx": "swipe",
+            "toss": {
+              "how": "spray",
+              "tone": "earth",
+              "lift": 0.9,
+              "out": 0.7,
+              "hold": 0.9
+            }
           },
           {
             "t": 1.75,
@@ -99784,7 +100006,14 @@
             "angle": 50,
             "ang": 25,
             "dmg": 0.8,
-            "fx": "swipe"
+            "fx": "swipe",
+            "toss": {
+              "how": "spray",
+              "tone": "earth",
+              "lift": 0.9,
+              "out": 0.7,
+              "hold": 0.9
+            }
           }
         ],
         "anim": [
@@ -99850,7 +100079,16 @@
             "length": 11,
             "width": 1.0,
             "dmg": 0.9,
-            "fx": "rush"
+            "fx": "rush",
+            "toss": {
+              "mesh": "shaft",
+              "how": "spear",
+              "size": 1.5,
+              "lift": 1.35,
+              "out": 0.6,
+              "far": 10.5,
+              "hold": 1.0
+            }
           },
           {
             "t": 1.75,
@@ -99860,7 +100098,16 @@
             "width": 1.0,
             "aim": "player",
             "dmg": 0.7,
-            "fx": "rush"
+            "fx": "rush",
+            "toss": {
+              "mesh": "shaft",
+              "how": "spear",
+              "size": 1.5,
+              "lift": 1.35,
+              "out": 0.6,
+              "far": 10.5,
+              "hold": 1.0
+            }
           }
         ],
         "anim": [
@@ -99957,7 +100204,16 @@
             "width": 0.9,
             "ang": -24,
             "dmg": 0.7,
-            "fx": "rush"
+            "fx": "rush",
+            "toss": {
+              "mesh": "shaft",
+              "how": "spear",
+              "size": 1.5,
+              "lift": 1.35,
+              "out": 0.6,
+              "far": 9.6,
+              "hold": 1.0
+            }
           },
           {
             "t": 1.35,
@@ -99967,7 +100223,16 @@
             "width": 0.9,
             "ang": 0,
             "dmg": 0.7,
-            "fx": "rush"
+            "fx": "rush",
+            "toss": {
+              "mesh": "shaft",
+              "how": "spear",
+              "size": 1.5,
+              "lift": 1.35,
+              "out": 0.6,
+              "far": 9.6,
+              "hold": 1.0
+            }
           },
           {
             "t": 1.35,
@@ -99977,7 +100242,16 @@
             "width": 0.9,
             "ang": 24,
             "dmg": 0.7,
-            "fx": "rush"
+            "fx": "rush",
+            "toss": {
+              "mesh": "shaft",
+              "how": "spear",
+              "size": 1.5,
+              "lift": 1.35,
+              "out": 0.6,
+              "far": 9.6,
+              "hold": 1.0
+            }
           }
         ],
         "anim": [
@@ -109549,7 +109823,16 @@
             "length": 14.0,
             "width": 0.9,
             "dmg": 0.4,
-            "fx": "rush"
+            "fx": "rush",
+            "toss": {
+              "mesh": "shaft",
+              "how": "spear",
+              "size": 1.5,
+              "lift": 1.35,
+              "out": 0.6,
+              "far": 13.5,
+              "hold": 1.0
+            }
           },
           {
             "t": 2.1,
@@ -109559,7 +109842,16 @@
             "width": 2.8,
             "dmg": 1.1,
             "fx": "rush",
-            "same": true
+            "same": true,
+            "toss": {
+              "mesh": "shaft",
+              "how": "spear",
+              "size": 2.2,
+              "lift": 1.35,
+              "out": 0.6,
+              "far": 13.5,
+              "hold": 1.0
+            }
           }
         ],
         "anim": [
@@ -114496,7 +114788,15 @@
             "dmg": 0.6,
             "fx": "chainlash",
             "ang": -9,
-            "snare": 1.3
+            "snare": 1.3,
+            "toss": {
+              "mesh": "noose",
+              "how": "leash",
+              "size": 1.0,
+              "far": 10.0,
+              "back": 0.42,
+              "cord": true
+            }
           },
           {
             "t": 1.45,
@@ -114508,7 +114808,15 @@
             "fx": "chainlash",
             "ang": 9,
             "aim": "player",
-            "snare": 1.3
+            "snare": 1.3,
+            "toss": {
+              "mesh": "noose",
+              "how": "leash",
+              "size": 1.0,
+              "far": 10.0,
+              "back": 0.42,
+              "cord": true
+            }
           },
           {
             "t": 1.95,
@@ -114519,7 +114827,15 @@
             "dmg": 0.9,
             "fx": "chainlash",
             "aim": "player",
-            "snare": 1.6
+            "snare": 1.6,
+            "toss": {
+              "mesh": "noose",
+              "how": "leash",
+              "size": 1.0,
+              "far": 10.0,
+              "back": 0.42,
+              "cord": true
+            }
           }
         ],
         "anim": [
@@ -114671,7 +114987,15 @@
             "fx": "crack",
             "side": -6.4,
             "linger": 1.7,
-            "tick": 0.5
+            "tick": 0.5,
+            "toss": {
+              "mesh": "nm_t_chainfence",
+              "how": "rise",
+              "size": 0.92,
+              "row": 2,
+              "straight": true,
+              "hold": 1.7
+            }
           },
           {
             "t": 1.2,
@@ -114683,7 +115007,15 @@
             "fx": "crack",
             "side": -3.9,
             "linger": 1.7,
-            "tick": 0.5
+            "tick": 0.5,
+            "toss": {
+              "mesh": "nm_t_chainfence",
+              "how": "rise",
+              "size": 0.92,
+              "row": 2,
+              "straight": true,
+              "hold": 1.7
+            }
           },
           {
             "t": 1.2,
@@ -114695,7 +115027,15 @@
             "fx": "crack",
             "side": -1.4,
             "linger": 1.7,
-            "tick": 0.5
+            "tick": 0.5,
+            "toss": {
+              "mesh": "nm_t_chainfence",
+              "how": "rise",
+              "size": 0.92,
+              "row": 2,
+              "straight": true,
+              "hold": 1.7
+            }
           },
           {
             "t": 1.2,
@@ -114707,7 +115047,15 @@
             "fx": "crack",
             "side": 5.6,
             "linger": 1.7,
-            "tick": 0.5
+            "tick": 0.5,
+            "toss": {
+              "mesh": "nm_t_chainfence",
+              "how": "rise",
+              "size": 0.92,
+              "row": 2,
+              "straight": true,
+              "hold": 1.7
+            }
           },
           {
             "t": 2.2,
@@ -114719,7 +115067,15 @@
             "fx": "crack",
             "side": -5.6,
             "linger": 1.7,
-            "tick": 0.5
+            "tick": 0.5,
+            "toss": {
+              "mesh": "nm_t_chainfence",
+              "how": "rise",
+              "size": 0.92,
+              "row": 2,
+              "straight": true,
+              "hold": 1.7
+            }
           },
           {
             "t": 2.2,
@@ -114731,7 +115087,15 @@
             "fx": "crack",
             "side": 1.4,
             "linger": 1.7,
-            "tick": 0.5
+            "tick": 0.5,
+            "toss": {
+              "mesh": "nm_t_chainfence",
+              "how": "rise",
+              "size": 0.92,
+              "row": 2,
+              "straight": true,
+              "hold": 1.7
+            }
           },
           {
             "t": 2.2,
@@ -114743,7 +115107,15 @@
             "fx": "crack",
             "side": 3.9,
             "linger": 1.7,
-            "tick": 0.5
+            "tick": 0.5,
+            "toss": {
+              "mesh": "nm_t_chainfence",
+              "how": "rise",
+              "size": 0.92,
+              "row": 2,
+              "straight": true,
+              "hold": 1.7
+            }
           },
           {
             "t": 2.2,
@@ -114755,7 +115127,15 @@
             "fx": "crack",
             "side": 6.4,
             "linger": 1.7,
-            "tick": 0.5
+            "tick": 0.5,
+            "toss": {
+              "mesh": "nm_t_chainfence",
+              "how": "rise",
+              "size": 0.92,
+              "row": 2,
+              "straight": true,
+              "hold": 1.7
+            }
           }
         ],
         "anim": [
@@ -115164,7 +115544,14 @@
             "dmg": 0.5,
             "fx": "erupt",
             "linger": 2.0,
-            "tick": 0.5
+            "tick": 0.5,
+            "toss": {
+              "how": "spray",
+              "tone": "ash",
+              "lift": 0.9,
+              "out": 0.7,
+              "hold": 2.0
+            }
           },
           {
             "t": 1.85,
@@ -117596,7 +117983,17 @@
             "length": 12.0,
             "width": 1.1,
             "dmg": 0.8,
-            "fx": "rush"
+            "fx": "rush",
+            "toss": {
+              "mesh": "nm_t_crysarrow",
+              "how": "spear",
+              "size": 1.5,
+              "lift": 1.35,
+              "out": 0.6,
+              "far": 11.5,
+              "hold": 1.4,
+              "upright": true
+            }
           },
           {
             "t": 1.9,
@@ -117778,7 +118175,17 @@
             "length": 11.0,
             "width": 1.1,
             "dmg": 0.9,
-            "fx": "rush"
+            "fx": "rush",
+            "toss": {
+              "mesh": "nm_t_crysarrow",
+              "how": "spear",
+              "size": 1.5,
+              "lift": 1.35,
+              "out": 0.6,
+              "far": 10.5,
+              "hold": 1.0,
+              "upright": true
+            }
           }
         ],
         "anim": [
@@ -121667,7 +122074,13 @@
             "r": 3.9,
             "dmg": 0.7,
             "fx": "chainlash",
-            "on": "player"
+            "on": "player",
+            "toss": {
+              "how": "loop",
+              "lift": 1.6,
+              "cinch": 1.0,
+              "cord": true
+            }
           },
           {
             "t": 2.25,

@@ -11,14 +11,26 @@ extends Node3D
 ##   net  = 포물선으로 날며 펴지고 판정 자리에 납작하게 깔린다(징발군 포획병, g1.3.434)
 ##   leash = 원반처럼 돌며 dir로 far m까지 날아가 멈췄다가 back초 뒤 던진 이의 손으로 끌려온다(드랄의 문짝, g1.3.454)
 ##   spear = 판정 순간 손을 떠나 dir로 far m까지 곧게 날아가 비스듬히 박힌다(마지막 수문장의 창과 방패 살, g1.3.748)
+##           upright = 위로 세워 지은 모델(수정 화살)이라 눕혀 날린다. far가 없으면 판정 자리에 꽂힌다(발밑을 겨눈 살, g1.3.842)
+##   loop = 던지며 벌어진 사슬 고리가 판정 자리의 고리 띠에 깔렸다가 cinch초 뒤 한가운데로 조여든다(g1.3.842)
+##   spray = 흙이나 재 한 삽이 부채꼴로 흩뿌려진다(tone = earth · ash, g1.3.842)
 ##   grind = 어깨에서 내려 판정 자리에 누이고 그 자리에서 돌린다(도르의 맷돌, g1.3.802)
 ##   roll = 바닥을 굴러 path([[첫 판정부터 초, 앞으로 m, (첫 판정의 줄에서 꺾인 도)]…])를 따라간다 · slide = 눕힌 채 미끄러진다(straight = 돌지 않고 곧게)
-## glow = 달아오른 재·불씨로 빛난다(밝기)
+## glow = 달아오른 재·불씨로 빛난다(밝기) · cord = 던진 이의 손까지 사슬이 이어진다 · row = 나란히 이어 세우는 수(사슬 담)
 const FEATHER := "feather"
 const NET := "net"
 const ARROW := "arrow"         ## 땅에 꽂아 둔 화살(화살을 세는 리안)
 const OIL := "oil"             ## 기름칠하는 기계가 끼얹는 기름(g1.3.694)
 const VIAL := "vial"           ## 추출장 시엔의 유리병(뽑은 룬이 찬)
+const SHAFT := "shaft"         ## 날아가는 화살: 촉이 원점, 촉 쪽이 +X
+const NOOSE := "noose"         ## 사슬 끝의 올가미
+const GLASS := "glass"         ## 깨진 유리 한 줌
+const PAGES := "pages"         ## 흩날리는 낱장 다섯
+const ROW_STEP := 6.55         ## 사슬 담 한 칸의 길이(m)
+const PIN_FLY := 0.2           ## 발밑을 겨눈 살이 나는 초
+const CLODS := 34
+const LOOP_LINKS := 72
+const TONES := {"earth": Color(0.20, 0.15, 0.10), "ash": Color(0.30, 0.29, 0.28)}
 const LEASH_OUT := 0.3       ## 던진 문짝이 끝까지 가는 초
 const LEASH_HOME := 0.26     ## 당겨져 손에 돌아오는 초
 const LEASH_SPIN := 13.0
@@ -26,6 +38,7 @@ static var _net: ArrayMesh
 static var _vial: ArrayMesh
 static var _arrow: ArrayMesh
 static var _oil: ArrayMesh
+static var _made: Dictionary = {}   ## 코드로 빚은 물건 이름 → 메시
 var _snare: MeshInstance3D       ## 주인공 몸에 걸린 그물
 var _snared: Player
 var _wade_t := 0.0               ## 젖은 자리를 밟는 동안 발밑에 다음 물결이 이는 때(g1.3.654)
@@ -40,7 +53,7 @@ static var _embers: Dictionary = {}
 
 func setup(kit: EnvKit) -> void:
 	_kit = kit
-	for m: String in ["nm_t_mill", "nm_t_ring", "nm_t_stone", "nm_t_urn", "nm_t_block", "nm_t_bill", "nm_t_wheel", "nm_t_saw", "nm_t_skin", "nm_t_log", "nm_t_tag", "nm_t_chainfence", "nm_t_banner", "nm_t_doorshard", "nm_t_bale", "nm_t_roe", "nm_t_drownlamp", "nm_t_icehook", "nm_t_saltpost", "nm_t_spine", "ee_coal", "ee_slate", "hv_cell", "gw_spear", "gw_slat", "kr_lamp", OIL, "nm_o_rowshield", "rock_dark_b", "gk_shard", "mr_keg", "co_slug", "rm_egg", "ae_glob", "sp_blot", "le_cage", "bw_leaf", "ab_shelf", "cp_shard", "lk_lantern", "mine_cart", VIAL, ARROW]:
+	for m: String in ["nm_t_mill", "nm_t_ring", "nm_t_stone", "nm_t_urn", "nm_t_block", "nm_t_bill", "nm_t_wheel", "nm_t_saw", "nm_t_skin", "nm_t_log", "nm_t_tag", "nm_t_chainfence", "nm_t_banner", "nm_t_doorshard", "nm_t_bale", "nm_t_roe", "nm_t_drownlamp", "nm_t_icehook", "nm_t_saltpost", "nm_t_spine", "ee_coal", "ee_slate", "hv_cell", "gw_spear", "gw_slat", "kr_lamp", OIL, "nm_o_rowshield", "rock_dark_b", "gk_shard", "mr_keg", "co_slug", "rm_egg", "ae_glob", "sp_blot", "le_cage", "bw_leaf", "ab_shelf", "cp_shard", "lk_lantern", "mine_cart", VIAL, ARROW, SHAFT, NOOSE, GLASS, PAGES]:
 		_meshes(m)   # 싸움 도중에 불러와 끊기지 않게
 
 
@@ -55,12 +68,15 @@ func launch(eid: int, o: Dictionary, tail := Color(0.8, 0.76, 0.68, 0.6)) -> flo
 	var dir: Vector2 = o["dir"]
 	var size := float(ts.get("size", 1.0))
 	var node := Node3D.new()
-	for m: Mesh in _meshes(str(ts["mesh"])):
-		var mi := MeshInstance3D.new()
-		mi.mesh = m
-		if ts.has("glow"):
-			mi.material_override = _ember_mat(float(ts["glow"]))
-		node.add_child(mi)
+	if ts.has("mesh"):
+		for m: Mesh in _meshes(str(ts["mesh"])):
+			for k in int(ts.get("row", 1)):
+				var mi := MeshInstance3D.new()
+				mi.mesh = m
+				mi.position.x = ROW_STEP * float(k)
+				if ts.has("glow"):
+					mi.material_override = _ember_mat(float(ts["glow"]))
+				node.add_child(mi)
 	node.scale = Vector3.ONE * size
 	add_child(node)
 	var delay := maxf(float(o.get("land", o["delay"])), 0.05)   # 박힌 뒤 늦게 터지는 것은 박히는 때까지만 난다
@@ -82,8 +98,27 @@ func launch(eid: int, o: Dictionary, tail := Color(0.8, 0.76, 0.68, 0.6)) -> flo
 			mi.material_overlay = _sheen()
 		node.visible = false
 	if how == "spear":
+		it["go"] = delay - 0.05
+		it["fly"] = 0.24
 		it["dir"] = Vector3(dir.x, 0.0, dir.y)
-		it["far"] = float(ts["far"])
+		it["far"] = float(ts.get("far", 0.0))
+		if not ts.has("far"):   # 판정 자리에 꽂힌다
+			var gap := c - from
+			it["go"] = delay - PIN_FLY
+			it["fly"] = PIN_FLY
+			it["far"] = gap.length()
+			if gap.length() > 0.1:
+				it["dir"] = Vector3(gap.x, 0.0, gap.y).normalized()
+				it["yaw"] = -gap.angle()
+	if how == "spray":
+		node.add_child(_spray(it, c, dir, o, str(ts.get("tone", "earth"))))
+	if how == "loop":
+		it["wide"] = (float(o["r0"]) + float(o["r"])) * 0.5
+		it["cinch"] = delay + float(ts["cinch"]) * float(o.get("tempo", 1.0))
+		it["end"] = float(it["cinch"]) + 0.6
+		it["links"] = _links(node, LOOP_LINKS)
+	if bool(ts.get("cord", false)):
+		it["cord"] = _links(self, 80)
 	if how in ["roll", "slide", "cart"]:
 		var pts: Array = [[-delay * 0.55, 0.5]] if how != "cart" else [[-delay, -7.5], [-delay * 0.35, 1.0]]   # 광차는 뒤에서 굴러와 발 앞에 선다
 		if ts.has("start"):
@@ -101,12 +136,13 @@ func launch(eid: int, o: Dictionary, tail := Color(0.8, 0.76, 0.68, 0.6)) -> flo
 		it["dir"] = Vector3(dir.x, 0.0, dir.y)
 		it["end"] = way[-1].x + 0.15
 		it["rad"] = float(ts.get("rad", 0.55)) * size
-	if str(ts["mesh"]) == FEATHER and how == "slide":
+	if str(ts.get("mesh", "")) == FEATHER and how == "slide":
 		it["dart"] = true
 	if how == "topple":
 		it["to"] = Vector3(from.x + dir.x * float(ts["out"]), 0.0, from.y + dir.y * float(ts["out"]))
-	var small := str(ts["mesh"]) in ["rock_dark_b", FEATHER]   # 작은 돌·불씨·깃은 가는 띠, 불 없는 흙덩이는 띠 없이(흰 고깔로 보였다)
-	if vfx != null and (how in ["arc", "leash", "spear"] or it.has("dart")) and not (str(ts["mesh"]) == "rock_dark_b" and not ts.has("glow")):   # 날아가는 뒤로 띠(g1.3.373)
+	var mesh := str(ts.get("mesh", ""))
+	var small := mesh in ["rock_dark_b", FEATHER, SHAFT, "nm_t_crysarrow"]   # 작은 돌·불씨·깃은 가는 띠, 불 없는 흙덩이는 띠 없이(흰 고깔로 보였다)
+	if vfx != null and (how in ["arc", "leash", "spear"] or it.has("dart")) and not mesh in [GLASS, PAGES] and not (mesh == "rock_dark_b" and not ts.has("glow")):   # 날아가는 뒤로 띠(g1.3.373)
 		it["rib"] = vfx.ribbon_begin(tail, (0.11 if small else 0.34) * size, 0.18 if small else 0.28)
 	_place(it)
 	_live.append(it)
@@ -161,6 +197,8 @@ func _process(delta: float) -> void:
 			it.erase("rib")
 		if float(it["t"]) >= float(it["end"]):
 			(it["node"] as Node3D).queue_free()
+			if it.has("cord"):
+				(it["cord"] as Node3D).queue_free()
 			_live.remove_at(i)
 			continue
 		_place(it)
@@ -202,6 +240,29 @@ func _place(it: Dictionary) -> void:
 			n.basis = (Basis(Vector3.UP, t * LEASH_SPIN) * Basis(Vector3.RIGHT, PI * 0.5 - 0.16)).scaled(Vector3.ONE * size)
 			if it.has("rib") and n.visible:
 				vfx.ribbon_add(int(it["rib"]), n.position)
+			if it.has("cord"):
+				_string(it["cord"], from, n.position + (from - n.position).limit_length(0.72 * size), n.visible)
+		"loop":   # 던지는 동안 벌어져 고리 띠에 깔리고, cinch에 가운데로 조여든다
+			var wait := hit * 0.5
+			var u := clampf((t - wait) / maxf(hit - wait, 0.01), 0.0, 1.0)
+			var shut := clampf((t - float(it["cinch"]) + 0.16) / 0.2, 0.0, 1.0)
+			var from: Vector3 = it["from"]
+			n.visible = t >= wait and left > 0.0
+			n.scale = Vector3.ONE
+			n.position = from.lerp(Vector3(to.x, 0.1, to.z), u) + Vector3.UP * (5.0 * u * (1.0 - u) + 0.8 * sin(PI * shut))
+			var rad := lerpf(lerpf(0.4, float(it["wide"]), u * u), 0.42, shut * shut)
+			var mm := it["links"] as MultiMeshInstance3D
+			var many := clampi(roundi(TAU * rad / 0.27), 8, LOOP_LINKS)
+			mm.multimesh.visible_instance_count = many
+			for i in many:
+				var a := TAU * float(i) / float(many) + u * 5.0
+				var b := Basis(Vector3.UP, -a - PI * 0.5) * Basis(Vector3.RIGHT, PI * 0.5 * float(i % 2))
+				mm.multimesh.set_instance_transform(i, Transform3D(b, Vector3(cos(a) * rad, 0.06 * sin(a * 3.0 + t * 9.0) * (1.0 - u), sin(a) * rad)))
+			if it.has("cord"):
+				var near := (from - n.position) * Vector3(1, 0, 1)
+				_string(it["cord"], from, n.position + near.normalized() * minf(rad, near.length()), n.visible)
+		"spray":
+			_scatter(it, t - hit + 0.16, left)
 		"net":
 			var wait := hit * 0.45
 			n.visible = t >= wait
@@ -229,13 +290,13 @@ func _place(it: Dictionary) -> void:
 			if left < 0.3:
 				n.position.y = to.y + (0.3 - left) * 3.0
 		"spear":   # 긴 축은 +x(촉 쪽), 원점은 촉
-			var u := clampf((t - hit + 0.05) / 0.24, 0.0, 1.0)
+			var u := clampf((t - float(it["go"])) / float(it["fly"]), 0.0, 1.0)
 			n.visible = u > 0.0
 			var from: Vector3 = it["from"]
 			n.position = from + (it["dir"] as Vector3) * float(it["far"]) * u
 			n.position.y = lerpf(from.y, 0.1, u * u) - clampf(0.3 - left, 0.0, 0.3) * 6.0
-			var ring := sin(t * 60.0) * 0.05 * exp(-6.0 * maxf(t - hit - 0.19, 0.0)) if u >= 1.0 else 0.0
-			n.basis = (Basis(Vector3.UP, float(it["yaw"])) * Basis(Vector3.BACK, -lerpf(0.04, 0.42, u * u * u) + ring)).scaled(Vector3.ONE * size)
+			var ring := sin(t * 60.0) * 0.05 * exp(-6.0 * maxf(t - float(it["go"]) - float(it["fly"]), 0.0)) if u >= 1.0 else 0.0
+			n.basis = (Basis(Vector3.UP, float(it["yaw"])) * Basis(Vector3.BACK, -lerpf(0.04, 0.42, u * u * u) + ring + (PI * 0.5 if it.has("upright") else 0.0))).scaled(Vector3.ONE * size)
 			if it.has("rib") and u < 1.0 and n.visible:
 				vfx.ribbon_add(int(it["rib"]), n.position)
 		"pluck":
@@ -294,6 +355,79 @@ func _place(it: Dictionary) -> void:
 				n.basis = (yaw * Basis(Vector3.UP, t * 9.0)).scaled(Vector3.ONE * size)
 
 
+## 사슬 고리 묶음 하나(그리기 1번).
+static func _links(on: Node3D, many: int) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = BossChain._link_mesh()
+	mm.instance_count = many
+	mm.visible_instance_count = 0
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.material_override = CharacterModel._gk_mat("gk_iron")
+	mi.custom_aabb = AABB(Vector3(-40, -2, -40), Vector3(80, 12, 80))
+	on.add_child(mi)
+	return mi
+
+
+## 손에서 던진 것까지 이어진 사슬: 가운데가 조금 처진다.
+static func _string(mi: MultiMeshInstance3D, a: Vector3, b: Vector3, on: bool) -> void:
+	var span := a.distance_to(b)
+	mi.visible = on and span > 0.3
+	if not mi.visible:
+		return
+	var many := clampi(ceili(span / 0.2), 2, mi.multimesh.instance_count)
+	mi.multimesh.visible_instance_count = many
+	var way := Basis(Quaternion(Vector3.RIGHT, (b - a).normalized()))
+	for i in many:
+		var u := (float(i) + 0.5) / float(many)
+		mi.multimesh.set_instance_transform(i, Transform3D(way * Basis(Vector3.RIGHT, PI * 0.5 * float(i % 2)), a.lerp(b, u) + Vector3.DOWN * minf(span * 0.05, 0.35) * sin(u * PI)))
+
+
+## 한 삽에 담긴 덩이들이 떨어질 자리를 부채꼴 안에 고른다.
+static func _spray(it: Dictionary, c: Vector2, dir: Vector2, o: Dictionary, tone: String) -> MultiMeshInstance3D:
+	var lump := SphereMesh.new()
+	lump.radius = 0.09
+	lump.height = 0.13
+	lump.radial_segments = 6
+	lump.rings = 3
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = TONES[tone]
+	mat.roughness = 1.0
+	lump.material = mat
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = lump
+	mm.instance_count = CLODS
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(c)
+	var spots: Array[Vector4] = []   # 떨어질 자리 xz, 크기, 늦게 떠나는 초
+	for i in CLODS:
+		var way := dir.rotated(deg_to_rad(float(o["angle"])) * 0.46 * rng.randf_range(-1.0, 1.0)) * float(o["length"]) * sqrt(rng.randf_range(0.08, 0.96))
+		spots.append(Vector4(c.x + way.x, c.y + way.y, rng.randf_range(0.5, 1.9), rng.randf_range(0.0, 0.1)))
+	it["spots"] = spots
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.custom_aabb = AABB(Vector3(-12, -1, -12), Vector3(24, 6, 24))
+	it["clods"] = mi
+	return mi
+
+
+func _scatter(it: Dictionary, since: float, left: float) -> void:
+	var n := it["node"] as Node3D
+	n.visible = since > 0.0
+	n.transform = Transform3D.IDENTITY
+	var from: Vector3 = it["from"]
+	var spots: Array[Vector4] = it["spots"]
+	var mm := (it["clods"] as MultiMeshInstance3D).multimesh
+	for i in spots.size():
+		var s := spots[i]
+		var u := clampf((since - s.w) / 0.32, 0.0, 1.0)
+		var at := from.lerp(Vector3(s.x, 0.05, s.y), u) + Vector3.UP * (2.6 * u * (1.0 - u) - clampf(0.4 - left, 0.0, 0.4) * 0.5)
+		var b := Basis(Vector3(sin(float(i)), 0.4, cos(float(i))).normalized(), u * 9.0 + float(i))
+		mm.set_instance_transform(i, Transform3D(b.scaled(Vector3.ONE * s.z * float(u > 0.0)), at))
+
+
 ## 빠르게 도는 쇠가 받는 빛(어두운 바닥 위에서 날아가는 문짝이 묻히지 않게).
 static func _sheen() -> StandardMaterial3D:
 	if not _embers.has(-1.0):
@@ -316,6 +450,85 @@ static func _ember_mat(k: float) -> StandardMaterial3D:
 		mat.emission_energy_multiplier = k
 		_embers[k] = mat
 	return _embers[k]
+
+
+## 코드로 빚은 작은 물건들(g1.3.842).
+static func _make(what: String) -> ArrayMesh:
+	if _made.has(what):
+		return _made[what]
+	var mesh := ArrayMesh.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 842
+	var st := SurfaceTool.new()
+	match what:
+		SHAFT:
+			var bare := _arrow_mesh()
+			var lay := Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(-0.1, 0.0, 0.0))   # 깃(+Y)이 뒤(−X)로
+			for i in bare.get_surface_count():
+				st = SurfaceTool.new()
+				st.append_from(bare, i, lay)
+				st.set_material(bare.surface_get_material(i))
+				st.commit(mesh)
+			var head := CylinderMesh.new()
+			head.top_radius = 0.0
+			head.bottom_radius = 0.055
+			head.height = 0.2
+			head.radial_segments = 4
+			head.rings = 1
+			var iron := StandardMaterial3D.new()
+			iron.albedo_color = Color(0.56, 0.57, 0.58)
+			iron.metallic = 0.5
+			iron.roughness = 0.4
+			st = SurfaceTool.new()
+			st.append_from(head, 0, Transform3D(Basis(Vector3.BACK, -PI * 0.5), Vector3(-0.05, 0.0, 0.0)))
+			st.set_material(iron)
+			st.commit(mesh)
+		NOOSE:
+			var link := BossChain._link_mesh()
+			for i in 17:
+				var a := TAU * float(i) / 17.0
+				st.append_from(link, 0, Transform3D(Basis(Vector3.BACK, a + PI * 0.5) * Basis(Vector3.RIGHT, PI * 0.5 * float(i % 2)), Vector3(cos(a), sin(a), 0.0) * 0.72))
+			st.set_material(CharacterModel._gk_mat("gk_iron"))
+			st.commit(mesh)
+		GLASS:
+			var glass := StandardMaterial3D.new()
+			glass.albedo_color = Color(0.74, 0.82, 0.80)
+			glass.metallic = 0.1
+			glass.roughness = 0.12
+			glass.emission_enabled = true   # 어두운 바닥에서도 조각이 희끗하게 읽힌다
+			glass.emission = Color(0.07, 0.09, 0.09)
+			glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			for i in 15:   # 세모꼴로 깨진 조각. 저마다 기울어 빛을 다르게 받는다
+				var at := Vector3(rng.randf_range(-1.0, 1.0), 0.0, rng.randf_range(-1.0, 1.0)).limit_length(0.9) + Vector3.UP * rng.randf_range(0.1, 0.9)
+				var b := Basis.from_euler(Vector3(rng.randf_range(-0.6, 0.6), rng.randf_range(0.0, TAU), rng.randf_range(-0.6, 0.6)))
+				var long := rng.randf_range(0.2, 0.46)
+				st.set_normal(b.y)
+				for q: Vector3 in [Vector3(-long, 0, 0), Vector3(long * 0.5, 0, long * rng.randf_range(0.3, 0.6)), Vector3(long * 0.8, 0, -long * 0.35)]:
+					st.add_vertex(at + b * q)
+			st.set_material(glass)
+			st.commit(mesh)
+		PAGES:
+			var paper := StandardMaterial3D.new()
+			paper.albedo_color = Color(0.70, 0.63, 0.49)
+			paper.roughness = 0.95
+			paper.cull_mode = BaseMaterial3D.CULL_DISABLED
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			for i in 6:   # 앞뒤로 흩어져 저마다 휘어 난다
+				var b := Basis.from_euler(Vector3(rng.randf_range(-0.7, 0.7), rng.randf_range(-0.8, 0.8), rng.randf_range(-0.4, 0.4)))
+				var at := Vector3(-0.62 * float(i), rng.randf_range(-0.2, 0.3), rng.randf_range(-0.3, 0.3))
+				for k in 3:
+					var x0 := 0.17 * float(k) - 0.26
+					var y0 := 0.09 * sin(float(k) * 1.4)
+					var y1 := 0.09 * sin(float(k + 1) * 1.4)
+					var q: Array[Vector3] = [Vector3(x0, y0, -0.18), Vector3(x0 + 0.17, y1, -0.18), Vector3(x0 + 0.17, y1, 0.18), Vector3(x0, y0, 0.18)]
+					st.set_normal(b * Vector3(y0 - y1, 0.17, 0.0).normalized())
+					for v: int in [0, 1, 2, 0, 2, 3]:
+						st.add_vertex(at + b * q[v])
+			st.set_material(paper)
+			st.commit(mesh)
+	_made[what] = mesh
+	return mesh
 
 
 ## 유리병: 쇠 마개 둘 사이의 얇은 유리와 그 안에 찬 룬(등에 진 항아리에 담긴 것과 같은 빛깔). 게임 거리에서 읽히게 팔뚝만 하다.
@@ -480,6 +693,9 @@ func _meshes(what: String) -> Array[Mesh]:
 			lamp.free()
 			_gk[what] = got
 		return _gk[what]
+	if what in [SHAFT, NOOSE, GLASS, PAGES]:
+		var made: Array[Mesh] = [_make(what)]
+		return made
 	if what == OIL:
 		var oils: Array[Mesh] = [_oil_mesh()]
 		return oils
