@@ -371,7 +371,7 @@ func strike(v: EnemyView, o: Dictionary) -> float:
 			var p := at + fwd * length * (0.25 + 0.3 * float(i)) + Vector3(0, 0.3, 0)
 			vfx.sparks(p, fwd + Vector3(0, 0.6, 0), col, 9, 8.0, 40.0, 0.6, 0.35, 11.0)
 		vfx.light(at + fwd * length * 0.5 + Vector3(0, 1.2, 0), col, 3.0, length * 0.6 + 2.0, 0.28)
-	elif what in POWER:
+	elif what in POWER and not (what == "roar" and look(v.enemy) == PLAIN):   # 빛을 품지 않은 몸의 휘파람과 외침에 흰 별이 번쩍였다(g1.3.925)
 		var from := core_at(v)
 		vfx.star(from, col, 2.6 * v.scale_k * 0.6, 0.18, 5.0)
 		vfx.light(from, col, 5.0, 9.0, 0.3)
@@ -379,7 +379,7 @@ func strike(v: EnemyView, o: Dictionary) -> float:
 		if shape == "line":
 			for i in 6:
 				_later.append([_now + 0.05 * float(i), 0, _puff.bind(at + fwd * float(o["length"]) * (float(i) + 0.6) / 6.0, fwd)])
-		elif shape == "ring" and not o.has("safe"):   # 외침·나팔·휘파람: 울림에 먼지가 바깥으로 밀려난다
+		elif (shape == "ring" and not o.has("safe")) or (what == "roar" and shape == "circle"):   # 외침·나팔·휘파람: 울림에 먼지가 바깥으로 밀려난다
 			var mid := lerpf(float(o.get("r0", 0.0)), r, 0.55)
 			fx.shock(at + Vector3(0, 0.12, 0), minf(r, 20.0), 0.5, col * 0.5)
 			var n := clampi(int(mid * 2.4), 8, 22)
