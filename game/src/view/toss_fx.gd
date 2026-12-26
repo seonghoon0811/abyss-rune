@@ -36,7 +36,7 @@ const PIN_FLY := 0.2           ## 발밑을 겨눈 살이 나는 초
 const CLODS := 34
 const LOOP_LINKS := 72
 const TONES := {"earth": Color(0.31, 0.27, 0.22), "ash": Color(0.30, 0.29, 0.28), "sand": Color(0.42, 0.34, 0.22), "glass": Color(0.52, 0.60, 0.54),
-	"loam": Color(0.33, 0.255, 0.18), "mud": Color(0.25, 0.23, 0.14), "salt": Color(0.72, 0.70, 0.66), "stone": Color(0.36, 0.35, 0.33)}
+	"loam": Color(0.33, 0.255, 0.18), "mud": Color(0.25, 0.23, 0.14), "salt": Color(0.56, 0.56, 0.54), "stone": Color(0.36, 0.35, 0.33)}
 ## 자리를 세계 좌표로 넣는 묶음의 보이는 상자. 원점 둘레 40m로 잡아 두어서 큰 지도(들판은 가로 700m 밖까지)에서는 사슬·밧줄·흙덩이가 통째로 걸러져 한 번도 안 보였다(g1.3.868)
 const WORLD_BOX := AABB(Vector3(-4000, -50, -4000), Vector3(8000, 200, 8000))
 const LASH_OUT := 0.16         ## 줄이 다 뻗는 초
@@ -52,11 +52,13 @@ var _snare: MeshInstance3D       ## 주인공 몸에 걸린 그물
 var _snared: Player
 var _wade_t := 0.0               ## 젖은 자리를 밟는 동안 발밑에 다음 물결이 이는 때(g1.3.654)
 
+const SOIL: Shader = preload("res://src/view/shaders/clod.gdshader")
 const SALT: Shader = preload("res://src/view/shaders/rock_salt.gdshader")
 var vfx: VfxKit                 ## 날아가는 뒤의 띠
 var _kit: EnvKit
 var _live: Array[Dictionary] = []
 static var _feather: ArrayMesh
+static var _soil: Dictionary = {}   ## 흙빛 → 재질
 static var _gk: Dictionary = {}   ## 보스 물건 이름 → 메시들
 static var _embers: Dictionary = {}
 
@@ -631,11 +633,20 @@ static func _lump(tone: String) -> ArrayMesh:
 	return _made[key]
 
 
-static func _dirt(tone: String) -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = TONES[tone]
-	mat.roughness = float({"mud": 0.5, "glass": 0.12}.get(tone, 1.0))
-	return mat
+static func _dirt(tone: String) -> Material:
+	if tone == "glass":
+		var shard := StandardMaterial3D.new()
+		shard.albedo_color = TONES[tone]
+		shard.roughness = 0.12
+		return shard
+	if not _soil.has(tone):
+		var mat := ShaderMaterial.new()
+		mat.shader = SOIL
+		mat.set_shader_parameter(&"noise_tex", BossFx.BREATH_NOISE)
+		mat.set_shader_parameter(&"tone", TONES[tone])
+		mat.set_shader_parameter(&"rough", 0.5 if tone == "mud" else 1.0)
+		_soil[tone] = mat
+	return _soil[tone]
 
 
 static func _add_lump(st: SurfaceTool, c: Vector3, rad: float, seed_at: float) -> void:

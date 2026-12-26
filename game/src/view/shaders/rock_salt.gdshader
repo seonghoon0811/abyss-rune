@@ -31,17 +31,17 @@ void fragment() {
 	float layer = spread(texture(noise_tex, vec2(deep.y * 1.6 + deep.x * 0.25 + big * 0.12, 0.37)).r);      // 해마다 앉은 켜
 	float seam = abs(fract(at.y * 1.7 + at.x * 0.9 + big * 0.35) * 2.0 - 1.0);
 	float cut = smoothstep(0.955, 0.995, seam) * smoothstep(0.35, 0.65, mid);                                  // 쪼개진 금
-	vec3 col = mix(vec3(0.150, 0.142, 0.135), vec3(0.420, 0.405, 0.375), layer * 0.55 + big * 0.45);
-	col = mix(col, vec3(0.360, 0.255, 0.215), smoothstep(0.60, 0.95, big) * smoothstep(0.5, 0.9, layer) * 0.45);   // 쇳물이 밴 붉은 켜
+	vec3 col = mix(vec3(0.105, 0.112, 0.118), vec3(0.330, 0.345, 0.350), layer * 0.30 + big * 0.70);
+	col = mix(col, vec3(0.250, 0.170, 0.150), smoothstep(0.60, 0.95, big) * smoothstep(0.5, 0.9, layer) * 0.45);   // 쇳물이 밴 붉은 켜
 	col *= 0.62 + 0.38 * mid + 0.22 * grain;
 	col = mix(col, vec3(0.050, 0.043, 0.038), cut * 0.75);
-	float mud = smoothstep(0.85, 0.05, at.y + (mid - 0.5) * 0.7);
+	float mud = smoothstep(0.95, 0.10, at.y + (mid - 0.5) * 0.7);
 	float run = smoothstep(0.62, 0.80, spread(around(at * vec3(2.6, 0.35, 2.6), w).g)) * smoothstep(2.2, 0.4, at.y);
 	float dirt = clamp(mud * 0.9 + run * 0.6, 0.0, 0.93);
 	col = mix(col, vec3(0.052, 0.040, 0.030) * (0.6 + 0.8 * grain), dirt);
 	float bare = 1.0 - dirt;
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	ALBEDO = col + vec3(0.10, 0.098, 0.09) * rim * bare;
-	ROUGHNESS = mix(0.92, mix(0.24, 0.62, grain), bare);
+	ROUGHNESS = mix(0.92, mix(0.16, 0.60, grain), bare);
 	SPECULAR = 0.5;
 }

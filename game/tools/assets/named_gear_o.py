@@ -14,30 +14,35 @@ from named_kit import A, RU, V, _beam, _hoop, _rot, _scrap, _T
 
 
 def _salt(bm, rng, foot, tip, w):
-    """소금 결정 하나: 반듯하게 쪼개지는 돌이라 토막마다 어긋나고, 위로 갈수록 가늘어지며, 모서리에 작은 토막이 붙는다."""
-    foot, tip = V(*foot), V(*tip); axis = tip - foot; n = max(3, round(axis.length / .42))
-    cuts = [0.0] + sorted((k + rng.uniform(-.28, .28)) / n for k in range(1, n)) + [1.0]
+    """깨진 암염 한 대: 모난 덩이가 서로 물려 솟고, 위로 갈수록 가늘어지다 비스듬히 부러진다. 네모 토막을 쌓으면 들판에서 골판지 상자로 보인다(g1.3.948)."""
+    foot, tip = V(*foot), V(*tip); axis = tip - foot; n = max(2, round(axis.length / (w * 1.05))); up = axis.normalized()
+    side = up.cross(V(0, 1, 0)).normalized(); front = up.cross(side); turn = rng.uniform(0, math.tau)
     for k in range(n):
-        thin = w * (1.0 - .52 * cuts[k]) * rng.uniform(.93, 1.04); slip = V(rng.uniform(-.09, .09) * thin, rng.uniform(-.09, .09) * thin, 0)
-        a, b = foot + axis * max(cuts[k] - .12, 0) + slip, foot + axis * cuts[k + 1] + slip + V(rng.uniform(-.05, .05), rng.uniform(-.05, .05), 0) * w
-        _beam(bm, a, b, thin, thin * rng.uniform(.72, 1.0), A.RS)
-        for _ in range(rng.randint(0, 1)):          # 옆에 붙어 자란 토막
-            side = rng.choice((-1, 1)); at = a.lerp(b, rng.uniform(.1, .7)); size = thin * rng.uniform(.30, .55)
-            off = V(side * thin * .5, rng.uniform(-.35, .35) * thin, 0) if rng.random() < .5 else V(rng.uniform(-.35, .35) * thin, side * thin * .45, 0)
-            _beam(bm, at + off, at + off + axis.normalized() * size * rng.uniform(.8, 1.6), size, size * .9, A.RS)
+        mid = foot + axis * ((k + .5) / n); r = w * .56 * (1.0 - .66 * (k / n) ** 1.3); high = axis.length / n * .92
+        mid = mid + (side * rng.uniform(-.12, .12) + front * rng.uniform(-.12, .12)) * w
+        dots = []
+        for level, wide in ((-1.0, .82), (-.35, 1.08), (.4, .95), (1.0, .5 if k < n - 1 else .22)):
+            for c in range(6):      # 모가 덩이마다 조금씩 돌아가 면이 나란하지 않다
+                a = turn + k * .5 + math.tau * (c + rng.uniform(-.3, .3)) / 6; d = r * wide * rng.uniform(.74, 1.16)
+                dots.append(bm.verts.new(mid + side * math.cos(a) * d + front * math.sin(a) * d + up * (level * high * rng.uniform(.72, 1.0))))
+        done = bmesh.ops.convex_hull(bm, input=dots)
+        for f in done['geom']:
+            if isinstance(f, bmesh.types.BMFace): f.material_index = A.RS; f.smooth = False
+        bmesh.ops.delete(bm, geom=[v for v in dots if v.is_valid and not v.link_faces], context='VERTS')
 
 
 def nm_t_saltpost(s):
-    """땅에서 밀려 올라온 소금 결정: 어긋나게 쪼개진 기둥 여럿이 한 뿌리에서 벌어지고, 밑동에 흙덩이가 딸려 나왔다(g1.3.944에 다시 깎음)."""
+    """땅에서 밀려 올라온 소금 바위: 한쪽으로 기운 큰 대 하나와 그 어깨에 기댄 대 둘, 둘레로 벌어진 이빨과 부스러기."""
     bm = bmesh.new(); rng = random.Random(s)
-    _salt(bm, rng, (0, 0, -.3), (.12, .06, 2.15), .54)
-    _salt(bm, rng, (.16, -.10, -.3), (.42, -.22, 1.55), .36)
-    for k in range(8):
-        a = math.tau * k / 8 + rng.uniform(-.25, .25); h = rng.uniform(.45, 1.25); r = rng.uniform(.18, .34); out = rng.uniform(.18, .55)
-        _salt(bm, rng, (math.cos(a) * r, math.sin(a) * r, -.25), (math.cos(a) * (r + h * out), math.sin(a) * (r + h * out), h), rng.uniform(.16, .31))
-    for k in range(13):
-        a = math.tau * k / 13 + rng.uniform(-.2, .2); r = rng.uniform(.36, .72)
-        A.K2._rock(bm, rng, V(math.cos(a) * r, math.sin(a) * r, .01), V(rng.uniform(.08, .24), rng.uniform(.08, .20), rng.uniform(.06, .17)), A.RS)
+    _salt(bm, rng, (0, 0, -.35), (.30, .10, 2.15), .66)
+    _salt(bm, rng, (.20, -.16, -.3), (.74, -.34, 1.35), .46)
+    _salt(bm, rng, (-.22, .06, -.3), (-.50, .20, 1.02), .44)
+    for k in range(9):
+        a = math.tau * k / 9 + rng.uniform(-.3, .3); h = rng.uniform(.28, .78); r = rng.uniform(.26, .44); out = rng.uniform(.35, .85)
+        _salt(bm, rng, (math.cos(a) * r, math.sin(a) * r, -.2), (math.cos(a) * (r + h * out), math.sin(a) * (r + h * out), h), rng.uniform(.18, .32))
+    for k in range(18):
+        a = math.tau * k / 18 + rng.uniform(-.2, .2); r = rng.uniform(.5, .98); w = rng.uniform(.07, .19)
+        _salt(bm, rng, (math.cos(a) * r, math.sin(a) * r, -.04), (math.cos(a) * r + rng.uniform(-.06, .06), math.sin(a) * r, w * .9), w * 1.3)
     return A.C._finish('nm_t_saltpost', bm, A.MATS, 0.7)      # 다듬기(_carve)를 거치면 면이 여섯 곱이 된다. 쪼개진 면은 반듯한 것이 맞다
 
 
