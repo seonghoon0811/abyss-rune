@@ -289,7 +289,7 @@ func strike(o: Dictionary) -> bool:
 			combat.shock(at + Vector3(0, 0.1, 0), r * 1.3, 0.4, COL_CRYSTAL)
 			_flash_light(at + Vector3(0, 1.0, 0), COL_CRYSTAL, 6.0, 0.35)
 			_fade_ring(at, 6.0)   # 감옥 벽이 깨지며 일찍 가라앉음
-		"lamp_beam":   # 비추는 빛뿐이다(BodyFx) — 땅이 터지지 않는다
+		"lamp_beam", "cold_beam":   # 비추는 빛뿐이다(BodyFx) — 땅이 터지지 않는다
 			pass
 		_:
 			return false

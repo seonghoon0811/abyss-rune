@@ -25,7 +25,7 @@ const N_MOTE := 160
 const LIFT := 0.05
 
 enum Mode { EARTH, SWEEP, GOUGE, SOUL, VOID, CHAR, SHADOW, RUNE, CRYSTAL, WET, COMB, WAX, INK, MILL, ASH, SLAB, NET, CHAIN, PLATE, OIL, SHARD, PLUME, SHADE, PLANK,
-	DOOR, GATE, COG, WEB, DIAL, GUSH, TOMB, ROOT, TILE, SHUTTER, ROPE, ORE, BOOT }
+	DOOR, GATE, COG, WEB, DIAL, GUSH, TOMB, ROOT, TILE, SHUTTER, ROPE, ORE, BOOT, CALL }
 
 ## 재질: [무늬, 틈 속 빛, 밝은 심, 어두운 바탕, 돋는 조각, 떠오르는 티끌 수/m²]
 ## 색은 적의 것만: 주인공 잿불 주황(#e8843a)·룬 금(#f2c66d)과 떨어뜨린다 — 땅은 핏빛 붉은 열, 룬은 흰 금.
@@ -73,15 +73,16 @@ const MATTER := {
 	"rope": [Mode.ROPE, Color(1.0, 0.26, 0.12), Color(1.0, 0.82, 0.62), Color(0.11, 0.09, 0.07), "", 0.0],
 	"ore": [Mode.ORE, Color(1.0, 0.25, 0.12), Color(1.0, 0.82, 0.62), Color(0.14, 0.13, 0.12), "chunk", 0.0],
 	"boot": [Mode.BOOT, Color(1.0, 0.25, 0.14), Color(1.0, 0.82, 0.68), Color(0.19, 0.17, 0.15), "", 0.0],
+	"call": [Mode.CALL, Color(1.0, 0.26, 0.15), Color(1.0, 0.84, 0.70), Color(0.25, 0.225, 0.20), "", 0.0],   # 소리(g1.3.840): 외침·나팔에 땅이 용암처럼 갈라지던 것
 	"water": [Mode.WET, Color(1.0, 0.27, 0.15), Color(1.0, 0.84, 0.70), Color(0.12, 0.11, 0.10), "", 0.0],
 }
 
 ## 기술 연출 이름(balance boss.moves.*.strikes[].fx) → 재질. 모르는 이름은 땅.
 const BY_FX := {
-	"slam": "earth", "crack": "earth", "chainlash": "gouge", "chainsweep": "sweep", "ring": "earth", "erupt": "earth", "roar": "earth", "swipe": "sweep", "rush": "gouge", "thrust": "gouge", "bite": "gouge",
+	"slam": "earth", "crack": "earth", "chainlash": "gouge", "chainsweep": "sweep", "ring": "earth", "erupt": "earth", "roar": "call", "swipe": "sweep", "rush": "gouge", "thrust": "gouge", "bite": "gouge",
 	"bone": "bone", "soul": "soul", "bell": "soul", "grave": "soul",
 	"chain": "iron", "cart": "iron", "rock": "shadow", "blast": "char",
-	"rune_beam": "rune", "lamp_beam": "earth", "rune_cross": "rune", "rune_burst": "rune", "rune_ring": "rune",
+	"rune_beam": "rune", "lamp_beam": "earth", "cold_beam": "ice", "rune_cross": "rune", "rune_burst": "rune", "rune_ring": "rune",
 	"void": "void", "maw": "void", "tendril": "void", "gaze": "void", "void_burst": "void", "brood": "void", "void_slash": "void",
 	"crystal": "crystal", "shard": "crystal", "burrow": "crystal", "prison": "crystal", "shatter": "crystal", "splash": "water",
 	"ice": "ice", "ice_wipe": "ice_wipe",

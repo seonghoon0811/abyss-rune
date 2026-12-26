@@ -43,7 +43,8 @@ const PLAIN := {"col": Color(0.86, 0.84, 0.78), "core": ["", 0.0, 1.2], "limbs":
 ## 힘을 모아 쏟는 연출 이름(나머지는 몸으로 치는 것 → 모으기 없이 자국만)
 const FIERY := ["morc", "ember_eater", "gatebearer"]
 const LAMP := Color(1.0, 0.72, 0.40)   ## 등불이 비추는 빛(lamp_beam: 난간의 파수 이레)
-const POWER := ["rune_beam", "lamp_beam", "rune_burst", "rune_ring", "rune_cross", "crystal", "shard", "prison", "shatter", "void", "void_burst",
+const COLD := Color(0.62, 0.82, 1.0)   ## 언 등이 비추는 빛(cold_beam: 서리 등)
+const POWER := ["rune_beam", "lamp_beam", "cold_beam", "rune_burst", "rune_ring", "rune_cross", "crystal", "shard", "prison", "shatter", "void", "void_burst",
 	"tendril", "gaze", "brood", "soul", "bell", "grave", "roar", "blast"]
 const BLOW := ["slam", "crack", "ring", "erupt", "burrow", "chainlash", "cart", "ice"]
 const GROW := ["crystal", "shard", "burrow", "tendril", "void", "maw"]   ## 땅에서 돋는 것
@@ -123,7 +124,7 @@ func pre(v: EnemyView, o: Dictionary, delay: float) -> void:
 		return
 	if not o.has("toss"):
 		_gather(v, delay)
-	if what == "rune_beam" or what == "lamp_beam":
+	if what in ["rune_beam", "lamp_beam", "cold_beam"]:
 		_aim(v, o, delay)
 	elif what == "blast" and str(o["shape"]) == "line":
 		_fuse_line(v.enemy.id, o, delay)
@@ -224,8 +225,9 @@ func _aim(v: EnemyView, o: Dictionary, delay: float) -> void:
 				return
 	if _rays.size() >= MAX_RAYS:
 		return
-	var lamp := str(o.get("fx", "")) == "lamp_beam"
-	var col: Color = LAMP if lamp else look(v.enemy)["col"]
+	var what := str(o.get("fx", ""))
+	var lamp := what != "rune_beam"
+	var col: Color = LAMP if what == "lamp_beam" else (COLD if lamp else look(v.enemy)["col"])
 	var mi := MeshInstance3D.new()
 	mi.mesh = _quad
 	var m := ShaderMaterial.new()
@@ -332,7 +334,17 @@ func strike(v: EnemyView, o: Dictionary) -> float:
 		vfx.star(from, col, 2.6 * v.scale_k * 0.6, 0.18, 5.0)
 		vfx.light(from, col, 5.0, 9.0, 0.3)
 	if what == "roar":
-		if shape == "ring":   # 온 자리를 훑는 빛 물결
+		if shape == "line":
+			for i in 6:
+				_later.append([_now + 0.05 * float(i), 0, _puff.bind(at + fwd * float(o["length"]) * (float(i) + 0.6) / 6.0, fwd)])
+		elif shape == "ring" and not o.has("safe"):   # 외침·나팔·휘파람: 울림에 먼지가 바깥으로 밀려난다
+			var mid := lerpf(float(o.get("r0", 0.0)), r, 0.55)
+			fx.shock(at + Vector3(0, 0.12, 0), minf(r, 20.0), 0.5, col * 0.5)
+			var n := clampi(int(mid * 2.4), 8, 22)
+			for k in n:
+				var out := Vector3.RIGHT.rotated(Vector3.UP, TAU * float(k) / float(n))
+				_later.append([_now + 0.05 * float(k % 3), 0, _puff.bind(at + out * mid, out)])
+		elif shape == "ring":   # 온 자리를 훑는 빛 물결
 			fx.shock(at + Vector3(0, 0.12, 0), minf(r, 20.0), 0.6, col)
 			vfx.light(at + Vector3(0, 3.0, 0), col, 7.0, 20.0, 0.6)
 			var safe: Array = Array(o["safe"]) if o.has("safe") else []
@@ -348,6 +360,11 @@ func strike(v: EnemyView, o: Dictionary) -> float:
 	if not v.enemy.grand() or o.has("shade") or o.has("toss"):
 		return 0.0
 	return blow.strike(v, o, col, _swing_way(v.enemy.id, d))
+
+
+func _puff(at: Vector3, way: Vector3) -> void:
+	if fx.impact != null:
+		fx.impact.dust(at, 2, 0.4, 3.0, 1.3, 0.42, way, 0.04)
 
 
 ## 가장 빠른 팔·무기가 지금 지나가는 쪽: +1 = 왼쪽에서 오른쪽(위에서 볼 때 시계 방향).

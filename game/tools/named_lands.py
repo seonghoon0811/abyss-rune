@@ -52,7 +52,7 @@ MOVES = {
     "tally_fence": move("사슬 담 세우기", "qx_fence", 3.0, (0, 99), 2, 14, 2.0, [line(1.5, 7.0, 0.9, 0.7, 1.1, "chainlash", ang=a, linger=4.5, tick=0.75, toss=FENCE) for a in (45, 135, 225, 315)]) | {"phase": 2},
     "tally_ledger": move("장부 넘기기", "qx_ledger", 4.0, (0, 99), 3, 16, 2.0, [ring(1.3, 4.0, 9.5, 0.9, 0.95), spot(2.2, 4.4, 0.9, 0.9), ring(3.1, 4.0, 9.5, 1.0, 0.9)]) | {"phase": 2},
     # 깃발 없는 기수: 등이 셋이던 방에서 배운 버릇. 그림자 셋(shade 0~2)은 늘 땅의 같은 쪽을 가리킨다 — 꽂으면 그 셋을 따라 갈라지고, 깃발도 그 끝에 떨어진다
-    "flag_plant": move("깃대 꽂기", "qf_plant", 2.8, (0, 9), 3, 6, 2.0, [spot(1.0, 2.1, 0.9, 0.85)] + [line(1.95, 7.0, 1.3, 0.8, 0.9, "rune_beam") | {"shade": k} for k in range(3)]),
+    "flag_plant": move("깃대 꽂기", "qf_plant", 2.8, (0, 9), 3, 6, 2.0, [spot(1.0, 2.1, 0.9, 0.85)] + [line(1.95, 7.0, 1.3, 0.8, 0.9, "thrust") | {"shade": k} for k in range(3)]),
     "flag_sweep": move("깃대 넓게 쓸기", "qf_sweep", 2.8, (0, 7), 3, 6, 3.0, [ring(1.2, 2.2, 5.6, 0.9), spot(2.0, 2.3, 0.9, 0.8, "erupt")], [(0.1, 0.75, "in", 1.2)]),
     "flag_call": move("없는 깃발을 올리다", "qf_call", 3.8, (0, 99), 2, 13, 3.0, [spot(t, 2.4, 0.8, 0.9, "rune_burst", at=4.6, toss=arc(BANNER, 1.0, 0.7, how="drop", y=0.0, upright=True)) | {"shade": k} for k, t in enumerate((1.2, 1.75, 2.3))]
                       + [spot(3.0, 2.0, 1.0, 0.95, "rune_burst", on="player", toss=arc(BANNER, 1.15, 0.7, how="drop", y=0.0, upright=True))], [(2.4, 2.9, "out", 1.1)]),
@@ -68,7 +68,7 @@ MOVES = {
     "halb_cross": move("옆으로 흘리고 되치기", "qn_cross", 2.6, (0, 7), 3, 5, 4.0, [fan(1.1, 4.0, 120, 0.8, 0.85), line(1.7, 7.0, 1.3, 1.0, 0.75, "rush")], [(0.3, 0.75, "left", 1.6), (1.46, 1.7, "in", 1.4)]) | {"phase": 2},
     # 길 잃은 등짐꾼: 짐이 그를 끌고 다닌다. 던지고 나면 빈손이고, 비틀거림은 늘 한 번 더 온다
     "pack_throw": move("등짐 던지기", "pk_throw", 3.0, (0, 12), 3, 6, 3.0, [spot(1.35, 2.3, 1.0, 1.0, on="player", toss=arc("nm_t_bale", 1.15, 1.2, lift=2.4))], [(1.4, 1.75, "in", 0.9)]),
-    "pack_lamp": move("등 흔들며 길 찾기", "pk_lamp", 2.8, (0, 7), 2, 7, 3.0, [fan(1.1, 6.4, 80, 0.7, 0.85, ang=32, fx="rune_beam"), fan(1.95, 6.4, 80, 0.8, 0.8, ang=-32, fx="rune_beam")], [(0.1, 0.75, "in", 1.0), (1.3, 1.65, "in", 0.7)]),
+    "pack_lamp": move("등 흔들며 길 찾기", "pk_lamp", 2.8, (0, 7), 2, 7, 3.0, [fan(1.1, 6.4, 80, 0.7, 0.85, ang=32, fx="lamp_beam"), fan(1.95, 6.4, 80, 0.8, 0.8, ang=-32, fx="lamp_beam")], [(0.1, 0.75, "in", 1.0), (1.3, 1.65, "in", 0.7)]),
     "pack_stagger": move("등짐에 눌려 비틀거리기", "pk_stagger", 3.2, (0, 9), 3, 7, 3.0, [line(1.15, 5.0, 1.9, 0.9, 0.9, "rush"), line(2.0, 5.6, 2.1, 1.1, 0.8, "slam")], lunges=[(0.92, 1.15, 3.0), (1.74, 2.0, 3.4)]),
     # 셋째 줄 방패: 줄을 맞춰 걷던 걸음 그대로 싸운다
     "row_step": move("줄 맞춰 한 걸음", "ln_step", 3.3, (0, 8), 3, 5, 3.0, [line(1.1, 4.4, 1.5, 0.6, 0.85, "rush"), line(1.8, 4.4, 1.5, 0.7, 0.7 + 0.05, "rush"), line(2.5, 5.6, 1.6, 1.0, 0.8, "rush")], [(0.85, 1.1, "in", 1.3), (1.55, 1.8, "in", 1.3), (2.22, 2.5, "in", 2.2)]) | {"brace": [0.3, 2.5, 110, 0.3]},
@@ -96,7 +96,7 @@ MOVES = {
     # 서리 등: 제가 얼린 바닥에는 저도 미끄러진다(FoeRules rime)
     "frost_hop": move("얼음 디딤 세 번", "fz_hop", 3.3, (0, 12), 3, 6, 7.0, [spot(t, 1.9, 0.75, 0.75, "ice", at=4.0) for t in (1.1, 1.85, 2.6)], lunges=[(0.72, 1.08, 4.0), (1.47, 1.83, 4.0), (2.22, 2.58, 4.0)]),
     "frost_ring": move("서리 테두리", "fz_ring", 2.5, (0, 9), 3, 9, 2.0, [ring(1.3, 2.8, 5.0, 0.9, 1.0) | {"fx": "ice", "slow": 0.2}]),
-    "frost_beam": move("언 불빛 쏘기", "fz_beam", 2.9, (0, 13), 3, 8, 2.0, [line(t, 11.0, 1.4, 0.7, 0.8, "rune_beam", ang=a, same=i > 0) for i, (t, a) in enumerate(((1.3, 32), (1.7, 0), (2.1, -32)))], [(0.1, 0.45, "out", 1.0)]),
+    "frost_beam": move("언 불빛 쏘기", "fz_beam", 2.9, (0, 13), 3, 8, 2.0, [line(t, 11.0, 1.4, 0.7, 0.8, "cold_beam", ang=a, same=i > 0) for i, (t, a) in enumerate(((1.3, 32), (1.7, 0), (2.1, -32)))], [(0.1, 0.45, "out", 1.0)]),
     # 얼음 낚는 자: 뚫은 구멍 곁에서 기술을 쓰면 입질로 안다(FoeRules holes)
     "hole_line": move("얼음 구멍 잇기", "iz_holes", 3.0, (0, 12), 3, 7, 3.0, [spot(round(1.1 + 0.35 * i, 2), 1.5, 0.7, 0.85, "erupt", at=2.0 + 2.3 * i) for i in range(4)]),
     "hole_hook": move("낚싯바늘 던지기", "iz_hook", 2.9, (0, 13), 3, 7, 3.0, [line(1.2, 11.0, 1.2, 0.8, 0.9, "rush", slow=0.2, toss=arc("nm_t_icehook", 1.0, how="leash", far=10.5, back=0.8)), line(2.0, 11.0, 1.9, 0.7, 0.75, "swipe", same=True)], [(0.1, 0.4, "left", 1.0)]),

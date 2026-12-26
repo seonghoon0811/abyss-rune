@@ -282,6 +282,22 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_di
 		float glint = pow(max(0.0, sin(a.a * 57.0 + fine * 9.0 + TIME * 0.9)), 14.0) * vein;
 		glow = gap * (0.48 + 0.6 * surge) + glint * 0.2;
 		heart = gap * surge * 0.16 + glint * 0.25;
+	} else if (mode == 37) {
+		// 소리(외침·나팔·휘파람·가락, g1.3.840): 땅은 갈라지지 않는다. 마른 흙과 재가 울림에 밀려 잔물결로 번져 나간다
+		float r = shape == 3 ? lp.x : length(lp);
+		float bend = (fl.g - 0.5) * 0.26 + (textureLod(flow_tex, uv * 0.31, 1.0).b - 0.5) * 0.5;
+		float wave = (r + bend * 0.8) / 0.62 - TIME * 1.5;
+		float ridge = 0.5 + 0.5 * cos(6.2831853 * wave);
+		ridge = pow(ridge, 2.2);
+		float worn = mix(0.35, 1.0, smoothstep(0.34, 0.54, textureLod(flow_tex, uv * 0.55 + 3.1, 0.0).g));     // 군데군데 물결이 끊긴다
+		vec2 out_d = shape == 3 ? vec2(1.0, 0.0) : lp / max(r, 0.05);
+		float grit = textureLod(flow_tex, uv * 3.4, 0.0).b;
+		slope = out_d * sin(6.2831853 * wave) * 1.9 * worn * grown + (vec2(grit, fl.b) - 0.5) * 0.9;
+		dark = mix(0.62, 0.92, ridge * worn);
+		base = mix(soil * 0.22, soil * (1.7 + 1.3 * grit), ridge * worn);
+		rough = 0.96;
+		glow = smoothstep(0.42, 0.0, ridge) * worn * (0.10 + 0.40 * surge);
+		heart = 0.0;
 	} else {
 		// 발맞춘 발자국: 보이지 않는 한 줄 병사가 발을 구르며 지나간다. 구둣발 자국이 줄 맞춰 박힌다
 		vec2 cell = vec2(0.62, 0.36);
