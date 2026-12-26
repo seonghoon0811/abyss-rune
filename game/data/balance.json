@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.846",
+  "version": "g1.3.847",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -17773,7 +17773,7 @@
             "length": 12,
             "angle": 44,
             "dmg": 0.9,
-            "fx": "rune_beam",
+            "fx": "lamp_beam",
             "ang": 44
           },
           {
@@ -17783,7 +17783,7 @@
             "length": 12,
             "angle": 44,
             "dmg": 0.9,
-            "fx": "rune_beam",
+            "fx": "lamp_beam",
             "ang": 0
           },
           {
@@ -17793,7 +17793,7 @@
             "length": 12,
             "angle": 44,
             "dmg": 0.9,
-            "fx": "rune_beam",
+            "fx": "lamp_beam",
             "ang": -44
           }
         ],
@@ -19751,7 +19751,7 @@
             "length": 13,
             "width": 1.7,
             "dmg": 0.9,
-            "fx": "rune_beam",
+            "fx": "lamp_beam",
             "ang": -56
           },
           {
@@ -19761,7 +19761,7 @@
             "length": 13,
             "width": 1.7,
             "dmg": 0.9,
-            "fx": "rune_beam",
+            "fx": "lamp_beam",
             "ang": -28
           },
           {
@@ -19771,7 +19771,7 @@
             "length": 13,
             "width": 1.7,
             "dmg": 0.9,
-            "fx": "rune_beam",
+            "fx": "lamp_beam",
             "ang": 0
           },
           {
@@ -19781,7 +19781,7 @@
             "length": 13,
             "width": 1.7,
             "dmg": 0.9,
-            "fx": "rune_beam",
+            "fx": "lamp_beam",
             "ang": 28
           },
           {
@@ -19791,7 +19791,7 @@
             "length": 13,
             "width": 1.7,
             "dmg": 0.9,
-            "fx": "rune_beam",
+            "fx": "lamp_beam",
             "ang": 56
           },
           {
@@ -19801,7 +19801,7 @@
             "length": 13,
             "width": 2.3,
             "dmg": 0.9,
-            "fx": "rune_beam",
+            "fx": "lamp_beam",
             "ang": -42
           },
           {
@@ -19811,7 +19811,7 @@
             "length": 13,
             "width": 2.3,
             "dmg": 0.9,
-            "fx": "rune_beam",
+            "fx": "lamp_beam",
             "ang": -14
           },
           {
@@ -19821,7 +19821,7 @@
             "length": 13,
             "width": 2.3,
             "dmg": 0.9,
-            "fx": "rune_beam",
+            "fx": "lamp_beam",
             "ang": 14
           },
           {
@@ -19831,7 +19831,7 @@
             "length": 13,
             "width": 2.3,
             "dmg": 0.9,
-            "fx": "rune_beam",
+            "fx": "lamp_beam",
             "ang": 42
           }
         ],
@@ -20026,7 +20026,7 @@
             "length": 20,
             "width": 2.2,
             "dmg": 0.9,
-            "fx": "rune_cross",
+            "fx": "erupt",
             "ang": 0
           },
           {
@@ -20036,7 +20036,7 @@
             "length": 20,
             "width": 2.2,
             "dmg": 0.9,
-            "fx": "rune_cross",
+            "fx": "erupt",
             "ang": 60
           },
           {
@@ -20046,7 +20046,7 @@
             "length": 20,
             "width": 2.2,
             "dmg": 0.9,
-            "fx": "rune_cross",
+            "fx": "erupt",
             "ang": 120
           },
           {
@@ -20056,7 +20056,7 @@
             "length": 20,
             "width": 2.2,
             "dmg": 0.9,
-            "fx": "rune_cross",
+            "fx": "erupt",
             "ang": 180
           },
           {
@@ -20066,7 +20066,7 @@
             "length": 20,
             "width": 2.2,
             "dmg": 0.9,
-            "fx": "rune_cross",
+            "fx": "erupt",
             "ang": 240
           },
           {
@@ -20076,7 +20076,7 @@
             "length": 20,
             "width": 2.2,
             "dmg": 0.9,
-            "fx": "rune_cross",
+            "fx": "erupt",
             "ang": 300
           },
           {
@@ -20086,7 +20086,7 @@
             "length": 20,
             "width": 2.2,
             "dmg": 0.9,
-            "fx": "rune_cross",
+            "fx": "erupt",
             "ang": 30
           },
           {
@@ -20096,7 +20096,7 @@
             "length": 20,
             "width": 2.2,
             "dmg": 0.9,
-            "fx": "rune_cross",
+            "fx": "erupt",
             "ang": 90
           },
           {
@@ -20106,7 +20106,7 @@
             "length": 20,
             "width": 2.2,
             "dmg": 0.9,
-            "fx": "rune_cross",
+            "fx": "erupt",
             "ang": 150
           },
           {
@@ -20116,7 +20116,7 @@
             "length": 20,
             "width": 2.2,
             "dmg": 0.9,
-            "fx": "rune_cross",
+            "fx": "erupt",
             "ang": 210
           },
           {
@@ -20126,7 +20126,7 @@
             "length": 20,
             "width": 2.2,
             "dmg": 0.9,
-            "fx": "rune_cross",
+            "fx": "erupt",
             "ang": 270
           },
           {
@@ -20136,7 +20136,7 @@
             "length": 20,
             "width": 2.2,
             "dmg": 0.9,
-            "fx": "rune_cross",
+            "fx": "erupt",
             "ang": 330
           }
         ],
