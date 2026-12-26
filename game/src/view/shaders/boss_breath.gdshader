@@ -126,6 +126,9 @@ void fragment() {
 		ALBEDO = mix(tint.rgb * tint.rgb * 0.45, tint.rgb * 1.05, hot * n);
 		hot *= 0.72;
 	}
+	if (kind == 6 || kind == 7) {   // 세운 판이 화면에 모로 서면 결이 한 줄로 눌려 땅에 그은 금이 된다: 그 장만 지운다(g1.3.906)
+		hot *= smoothstep(0.10, 0.40, abs(dot(normalize(NORMAL), VIEW)));
+	}
 	ALPHA = clamp(hot * power, 0.0, 0.92);
 	}
 }
