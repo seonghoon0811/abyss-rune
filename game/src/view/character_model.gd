@@ -572,6 +572,8 @@ const PART_TONES := {"beast_iron": Color(0.30, 0.285, 0.27), "beast_leather": Co
 const RAG_LOOKS := {
 	"husk_cloth": {"tone": Vector4(1.95, 1.84, 1.66, 1.0), "torn": 1.0, "stain": 0.45, "uv": 4.0},
 	"husk_coat": {"tone": Vector4(1.8, 1.6, 1.38, 1.0), "torn": 0.9, "stain": 0.42, "uv": 4.0},
+	"husk_hair": {"tone": Vector4(0.62, 0.52, 0.45, 1.0), "torn": 0.75, "stain": 0.25, "uv": 13.0},   # 듬성듬성 빠진 머리: 매끈한 한 겹이라 마네킹 머리로 보였다(g1.3.933)
+	"husk_leather": {"tone": Vector4(2.6, 2.15, 1.75, 1.0), "torn": 0.45, "stain": 0.55, "uv": 5.0},   # 트고 갈라진 가죽 조끼와 앞치마: 검은 고무로 보였다
 }
 const HIDE_NOR := {"coat": "res://assets/characters/textures/camp_coat_nor.jpg", "iron": "res://assets/characters/textures/hero_mh_iron_nor.jpg",
 	"rock": "res://assets/textures/cliff_rock_nor.jpg"}
@@ -1011,8 +1013,11 @@ func _ghoul_glow(rags_tint := Color.WHITE) -> void:
 					mi.mesh.surface_set_material(i, crystal_material(false))
 				"husk_rune":
 					mi.mesh.surface_set_material(i, rune_stone(false))
-				"husk_cloth", "husk_coat":
+				"husk_cloth", "husk_coat", "husk_hair":
 					mi.mesh.surface_set_material(i, rag_mat(m.resource_name, m))
+				"foe_leather":
+					if m.albedo_texture != null and m.albedo_color.r > 0.9:   # 망자의 것만. 징발군의 가죽은 제 물색이 있다
+						mi.mesh.surface_set_material(i, rag_mat("husk_leather", m))
 				"ghoul_eyes":
 					m.emission = Color(1.0, 0.6, 0.3)
 					m.emission_energy_multiplier = 2.2

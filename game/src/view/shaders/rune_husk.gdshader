@@ -21,7 +21,12 @@ void fragment() {
 	edge *= smoothstep(0.42, 0.62, texture(noise_tex, vec2(id * 0.21, along * 0.8)).r + 0.12);   // 모서리도 군데군데만 샌다
 	float root = smoothstep(0.34, 0.02, along);   // 살에 박힌 밑동이 가장 뜨겁다
 	float beat = 0.8 + 0.2 * sin(TIME * 2.3 + id * 0.9 - along * 5.0);
-	float hot = max(crack * (0.55 + 0.45 * root), edge * 0.8) + root * root * 0.35;
+	// 모서리마다 고른 주황 선이 둘려 네온 테두리로 보였다(g1.3.933): 밑동에서 끝으로 식고, 닳아 끊기고, 식은 금은 잿불빛이다
+	float warm = mix(1.0, 0.16, smoothstep(0.05, 0.80, along + (grit - 0.5) * 0.25));
+	edge *= smoothstep(0.40, 0.66, grit) * 0.55;
+	crack *= 0.45 + 0.75 * smoothstep(0.32, 0.62, grit);
+	float hot = max(crack * (0.55 + 0.45 * root), edge) * warm + root * root * 0.35;
+	vec3 ember = mix(glow.rgb * vec3(0.80, 0.60, 0.40), glow.rgb, smoothstep(0.12, 0.55, hot));
 	ALBEDO = stone.rgb * (0.6 + 0.8 * grit);
 	// 돌의 거친 결: 잡음의 기울기로 면을 울퉁불퉁하게(면이 매끈하면 종이로 접은 결정처럼 보인다)
 	float dx = texture(noise_tex, p * 5.0 + vec2(0.012, 0.0)).r - grit;
@@ -29,5 +34,5 @@ void fragment() {
 	NORMAL = normalize(NORMAL + vec3(dx, dy, 0.0) * 2.5);
 	ROUGHNESS = 0.55;
 	SPECULAR = 0.45;
-	EMISSION = mix(glow.rgb, vec3(1.0, 0.93, 0.8), clamp(hot - 0.75, 0.0, 0.6)) * hot * energy * beat;
+	EMISSION = mix(ember, vec3(1.0, 0.93, 0.8), clamp(hot - 0.75, 0.0, 0.6)) * hot * energy * beat;
 }
