@@ -87,7 +87,7 @@ func launch(eid: int, o: Dictionary, tail := Color(0.8, 0.76, 0.68, 0.6)) -> flo
 				mi.mesh = m
 				mi.position.x = ROW_STEP * float(k)
 				if ts.has("glow"):
-					mi.material_override = _ember_mat(float(ts["glow"]))
+					mi.material_override = glow_mat(ts["glow"])
 				node.add_child(mi)
 	node.scale = Vector3.ONE * size
 	add_child(node)
@@ -673,15 +673,31 @@ static func _sheen() -> StandardMaterial3D:
 	return _embers[-1.0]
 
 
+## 던진 것의 빛: 숫자 = 달군 정도, 빛깔 셋 = 결정.
+static func glow_mat(v: Variant) -> ShaderMaterial:
+	if v is not Array:
+		return _ember_mat(float(v))
+	if not _embers.has(v):   # 빛깔 셋 = 스스로 빛나는 결정(사슴의 뿔). 숫자로 읽다가 멈춰 던진 결정이 안 보였다(g1.3.963)
+		var a: Array = v
+		var m := ShaderMaterial.new()
+		m.shader = CharacterModel.CRYSTAL_SHADER
+		m.set_shader_parameter(&"noise_tex", CharacterModel.CRYSTAL_NOISE)
+		m.set_shader_parameter(&"glow", Color(float(a[0]), float(a[1]), float(a[2])))
+		m.set_shader_parameter(&"energy", 1.2)
+		_embers[v] = m
+	return _embers[v]
+
+
+## 달군 정도. 결정처럼 빛깔만 있는 것은 불이 아니니 0.
+static func heat(ts: Dictionary) -> float:
+	var v: Variant = ts.get("glow", 0.0)
+	return 0.0 if v is Array else float(v)
+
+
 ## 달아오른 재·불씨 덩이
-static func _ember_mat(k: float) -> StandardMaterial3D:
-	if not _embers.has(k):
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(0.3, 0.2, 0.16)
-		mat.emission_enabled = true
-		mat.emission = Color(1.0, 0.27, 0.05)
-		mat.emission_energy_multiplier = k
-		_embers[k] = mat
+static func _ember_mat(k: float) -> ShaderMaterial:
+	if not _embers.has(k):   # 검게 식은 껍질 틈으로 속불이 샌다. 고르게 빛나면 주홍 색종이가 날아다녔다(g1.3.962)
+		_embers[k] = CharacterModel.vein_mat(Color(1.0, 0.50, 0.14), Color(0.30, 0.055, 0.008), 0.8 + k, 2.6)
 	return _embers[k]
 
 

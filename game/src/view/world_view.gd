@@ -1320,7 +1320,7 @@ func _on_boss_strike(e: Dictionary) -> void:
 	boss_fx.tone = BodyFx.tone_of(striker)
 	boss_fx.body = striker.enemy.kind if striker != null and striker.enemy != null else ""
 	_shake_req = maxf(_shake_req, body_fx.strike(striker, o) * near)
-	if float(o.get("linger", 0.0)) > 0.0 and not bool(o.get("lingering", false)) and float((o.get("toss", {}) as Dictionary).get("glow", 0.0)) > 0.0:
+	if float(o.get("linger", 0.0)) > 0.0 and not bool(o.get("lingering", false)) and TossFx.heat(o.get("toss", {})) > 0.0:
 		boss_fx.burn(at, float(o.get("r", 1.0)), float(o["linger"]))
 	if reach_fx.strike(int(e["id"]), o) or boss_fx.strike(o):   # 기술마다 고유 이펙트(g1.3.178)
 		if not bool(o.get("lingering", false)):
@@ -1355,7 +1355,7 @@ func _on_boss_strike(e: Dictionary) -> void:
 				return
 			if thrown.has("crumb") and impact != null:   # 던진 흙덩이가 부서지며 이는 먼지
 				impact.dust(at, 4, float(o.get("r", 1.2)) * 0.5, 2.4, 1.5, 0.5)
-			if float(thrown.get("glow", 0.0)) > 0.0:   # 조각과 흙은 BodyFx가 이미 튀겼다. 달궈진 돌: 불티가 낮게 흩어진다
+			if TossFx.heat(thrown) > 0.0:   # 조각과 흙은 BodyFx가 이미 튀겼다. 달궈진 돌: 불티가 낮게 흩어진다
 				vfx.sparks(at + Vector3(0, 0.15, 0), Vector3.UP, Color(0.9, 0.34, 0.12), 12, 3.4, 60.0, 0.35, 0.5, 9.0)
 			_shake_req = maxf(_shake_req, 0.2 * near)
 		"ice", "ice_wipe":   # 얼음 바닥: 흙먼지 대신 흰 얼음 조각과 서리 김(자리 모양을 따라)
@@ -2068,8 +2068,11 @@ const LIT_TOSS := ["lk_lantern", "ae_glob", "cp_shard", "co_slug"]
 
 static func _toss_tail(o: Dictionary, grand: Variant) -> Color:
 	var ts: Dictionary = o.get("toss", {})
-	if ts.has("glow"):
+	if TossFx.heat(ts) > 0.0:
 		return Color(1.0, 0.5, 0.2, 0.4)
+	if ts.has("glow"):
+		var c: Array = ts["glow"]
+		return Color(float(c[0]), float(c[1]), float(c[2]), 0.30)
 	if grand != null and str(ts.get("mesh", "")) in LIT_TOSS:
 		return Color(grand as Color, 0.30)
 	return Color(0.52, 0.46, 0.38, 0.26)

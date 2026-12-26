@@ -169,6 +169,30 @@ func test_what_is_thrown_is_seen() -> void:
 		check(seen, "%s 「%s」: 날아가는 것이 없다" % [id, said])
 
 
+## 던진다고 적은 물건은 모두 실제로 날아간다: 빛깔을 숫자로 읽다가 멈춰 사슴의 뿔 결정이 한 번도 안 보였다(g1.3.963).
+func test_every_thrown_thing_appears() -> void:
+	var fx := TossFx.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(fx)
+	fx.set_process(false)
+	fx.setup(EnvKit.new())
+	var tried := {}
+	var moves: Dictionary = default_data().section("named")["moves"]
+	for id: String in moves:
+		for st: Dictionary in moves[id]["strikes"]:
+			var ts: Dictionary = st.get("toss", {})
+			var key := "%s %s %s" % [ts.get("mesh", ""), ts.get("how", "arc"), ts.get("glow", "")]
+			if not ts.has("mesh") or tried.has(key):
+				continue
+			tried[key] = true
+			var o := st.duplicate(true)
+			o.merge({"from": Vector2.ZERO, "center": Vector2(4.0, 0.0), "dir": Vector2.RIGHT, "delay": 1.0}, true)
+			var before := fx.find_children("*", "MeshInstance3D", true, false).size()
+			fx.launch(1, o)
+			check(fx.find_children("*", "MeshInstance3D", true, false).size() > before, "%s: 던진 %s 안 보인다" % [id, key])
+	check(tried.size() > 40, "던지는 것 %d가지" % tried.size())
+	fx.free()
+
+
 ## 사슬·밧줄·흙덩이는 지도 어디서나 그려진다: 그린 자리가 보이는 상자 안에 있어야 카메라가 거르지 않는다.
 ## 원점 둘레 40m 상자로 두어서 넓은 들판에서는 한 번도 안 보였다(g1.3.868).
 func test_thrown_cords_are_drawn_far_from_origin() -> void:
