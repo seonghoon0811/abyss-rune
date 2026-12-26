@@ -1761,6 +1761,15 @@ func _tick_path(t: float, t0: float, dt: float, w: World) -> void:
 		speed_now = step.length() / dt
 
 
+## 지금 무기를 내리치는 참인가(판정 앞뒤 잠깐). 치고 나서 무기를 거두는 동안에도 휘두른 자국이 남던 것을 막는다(g1.3.954).
+func swinging() -> bool:
+	var t := state_t / tempo
+	for st: Dictionary in move.get("strikes", []) as Array:
+		if t > float(st["t"]) - 0.30 and t < float(st["t"]) + 0.12:
+			return true
+	return false
+
+
 ## 기술 진행: 시간(tempo 배율)에 따라 몸 돌리기 → 내딛기·돌진·도약 → 판정마다 lead초 앞서 예고를 낸다 → 끝나면 쉬는 틈.
 func _tick_move(dt: float, w: World) -> void:
 	var t := state_t / tempo

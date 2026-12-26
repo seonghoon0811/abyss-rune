@@ -487,7 +487,7 @@ func _drive_anim(delta: float) -> void:
 		_tick_tell(delta)
 	var e := enemy
 	if _trail != null:
-		_trail.tick(delta, e.state == Enemy.State.MOVE)
+		_trail.tick(delta, e.state == Enemy.State.MOVE and e.swinging())
 	var st := int(e.state)
 	var entered := st != _last_state
 	_last_state = st
