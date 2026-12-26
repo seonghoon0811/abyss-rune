@@ -4,8 +4,8 @@ extends Node3D
 ##  떼는 벌레 하나하나가 정점 셰이더로 날아 장면 비용이 거의 없다. 어미가 봉인에 매달리면 떼가 흩어지고, 쓰러지면 모두 떠난다.
 ## 규칙은 정하지 않는다(BossRules, balance boss.rules.swarm_mother).
 
-const BUGS := 300
-const ROW_BUGS := 170
+const BUGS := 460
+const ROW_BUGS := 230
 const RUN := 0.62                           ## 떼 한 줄이 지나가는 초
 const LEAD := 0.30                          ## 맞는 때보다 이만큼 먼저 출발한다(사람이 선 가운데를 맞는 때 지난다)
 const GOLD := Color(0.98, 0.84, 0.52)
@@ -82,24 +82,43 @@ func _light(c: Color, reach: float) -> OmniLight3D:
 	return l
 
 
-## 벌레 한 마리: 앞뒤로 긴 몸(마름모 기둥)과 날개 두 장. UV.x = 1이 날개.
+## 벌레 한 마리(g1.3.981): 머리·가슴·배가 잘록하게 나뉜 몸, 늘어뜨린 다리 넷, 날개 두 장.
+## 전에는 마름모에 세모 두 장이라 떼가 구겨진 종잇조각으로 보였다. UV.x = 1이 날개, UV.y = 배 끝, UV2 = 날개 위의 자리(뿌리에서 끝, 앞에서 뒤).
 static func _bug_mesh() -> ArrayMesh:
 	if _bug != null:
 		return _bug
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var nose := Vector3(0.13, 0.0, 0.0)
-	var tail := Vector3(-0.17, -0.02, 0.0)
-	var belt := [Vector3(0.03, 0.045, 0.0), Vector3(0.03, 0.0, 0.042), Vector3(0.03, -0.045, 0.0), Vector3(0.03, 0.0, -0.042)]
-	for i in 4:
-		for p: Vector3 in [nose, belt[i], belt[(i + 1) % 4], tail, belt[(i + 1) % 4], belt[i]]:
-			st.set_uv(Vector2(0.0, 1.0 if p == tail else 0.0))
-			st.add_vertex(p)
+	st.set_uv2(Vector2.ZERO)
+	# 앞에서 뒤로: 자리 x, 높이, 굵기
+	var rings: Array[Vector3] = [Vector3(0.150, -0.012, 0.004), Vector3(0.125, -0.004, 0.026), Vector3(0.092, 0.004, 0.012), Vector3(0.045, 0.010, 0.038),
+		Vector3(0.004, 0.004, 0.010), Vector3(-0.055, -0.006, 0.040), Vector3(-0.115, -0.024, 0.030), Vector3(-0.170, -0.048, 0.003)]
+	const SIDES := 6
+	for i in rings.size() - 1:
+		for k in SIDES:
+			for c: Vector2i in [Vector2i(0, 0), Vector2i(1, 1), Vector2i(1, 0), Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 1)]:
+				var ring := rings[i + c.x]
+				var w := TAU * float(k + c.y) / SIDES
+				var out := Vector3(0.0, cos(w), sin(w))
+				st.set_normal(out)
+				st.set_uv(Vector2(0.0, smoothstep(-0.05, -0.17, ring.x)))
+				st.add_vertex(Vector3(ring.x, ring.y, 0.0) + out * ring.z)
 	for s: float in [1.0, -1.0]:
-		for p: Vector3 in [Vector3(0.05, 0.03, 0.0), Vector3(-0.02, 0.05, 0.19 * s), Vector3(-0.10, 0.04, 0.05 * s)]:
+		for x: float in [0.055, 0.020]:
+			var hip := Vector3(x, -0.020, 0.018 * s)
+			var toe := Vector3(x - 0.075, -0.085, 0.052 * s)
+			for p: Vector3 in [hip, hip + Vector3(-0.012, 0.0, 0.0), toe]:
+				st.set_normal(Vector3(0.0, 0.0, s))
+				st.set_uv(Vector2.ZERO)
+				st.add_vertex(p)
+		var root_p := Vector3(0.050, 0.044, 0.010 * s)
+		var tip := Vector3(-0.075, 0.056, 0.175 * s)
+		var chord := Vector3(0.050, 0.0, 0.036 * s)
+		for c: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+			st.set_normal(Vector3.UP)
 			st.set_uv(Vector2(1.0, 0.0))
-			st.add_vertex(p)
-	st.generate_normals()
+			st.set_uv2(c)
+			st.add_vertex(root_p.lerp(tip, c.x) + chord * (0.5 - c.y) * 2.0)
 	_bug = st.commit()
 	return _bug
 

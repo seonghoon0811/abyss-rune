@@ -7,6 +7,7 @@ func test_solid_chips_face_outward() -> void:
 	var solids := {
 		"사슬 고리": CannonFx._link_mesh(), "부서진 돌": SkillFx._rock_mesh(), "그늘 손": SpikeMesh.mesh("shade"),
 		"거미 다리": SpikeMesh.mesh("leg"), "결정": SpikeMesh.mesh("splinter"), "뼈": SpikeMesh.mesh("bone"), "던진 룬돌": EnemyShots.stone_mesh(),
+		"군체의 벌레": SwarmView._bug_mesh(),
 	}
 	for layers: Array in SplatFx.KINDS.values():
 		for d: Array in layers:

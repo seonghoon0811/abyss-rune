@@ -11,6 +11,8 @@ uniform float run = 0.0;
 uniform float span = 34.0;
 uniform float wide = 3.0;
 varying float wing;
+varying vec2 span_at;              // 날개 위의 자리
+varying float tone;
 varying float drop;                // 배 끝에 나르는 빛
 
 vec3 where(vec4 r, float t) {
@@ -38,22 +40,41 @@ void vertex() {
 	}
 	vec3 s = normalize(cross(f, vec3(0.0, 1.0, 0.0))), u = cross(s, f);
 	wing = UV.x;
-	drop = UV.y * step(0.72, r.w);
+	drop = UV.y * step(0.86, r.w);
 	vec3 v = VERTEX;
+	span_at = UV2;
 	v.y += wing * abs(v.z) * 1.1 * sin(TIME * 70.0 + r.x * 40.0);       // 날갯짓
+	v.yz += (1.0 - wing) * step(v.y, -0.06) * step(UV.y, 0.0) * vec2(0.0, 0.012) * sin(t * 9.0);   // 늘어진 다리
 	float on = step(r.z * 0.98 + 0.01, amount);
 	if (mode == 1) {
 		float at = run * 1.5 - r.x * 0.5;
 		on *= smoothstep(0.0, 0.02, at) * (1.0 - smoothstep(0.98, 1.0, at));
 	}
-	VERTEX = p + (f * v.x + u * v.y + s * v.z) * on * mix(0.95, 1.75, r.x * r.w);
-	NORMAL = u;
+	VERTEX = p + (f * v.x + u * v.y + s * v.z) * on * mix(0.72, 1.35, r.x * r.w);
+	NORMAL = normalize(f * NORMAL.x + u * NORMAL.y + s * NORMAL.z);
+	tone = r.y;
 }
 
 void fragment() {
-	ALBEDO = mix(vec3(0.030, 0.021, 0.018), vec3(0.30, 0.26, 0.21), wing);
-	EMISSION = vec3(1.0, 0.70, 0.28) * drop * drop * 1.5;
-	ROUGHNESS = 0.45;
-	SPECULAR = 0.5;
-	ALPHA = mix(1.0, 0.45, wing);
+	if (wing > 0.5) {
+		// 날개: 끝이 둥근 얇은 막. 뿌리에서 뻗는 맥만 짙고, 떠는 동안은 반쯤 비친다
+		vec2 w = span_at;
+		float half_w = 0.46 * sqrt(clamp(w.x * (1.0 - w.x) * 4.0, 0.0, 1.0)) * mix(0.62, 1.0, w.x);
+		float in_w = half_w - abs(w.y - 0.5);
+		float vein = smoothstep(0.05, 0.0, abs(w.y - 0.30)) + 0.6 * smoothstep(0.04, 0.0, abs(w.y - 0.5 - 0.22 * w.x));
+		ALBEDO = mix(vec3(0.20, 0.17, 0.13), vec3(0.05, 0.035, 0.025), clamp(vein, 0.0, 1.0));
+		NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);   // 얇은 막이라 앞뒤가 같다
+		ROUGHNESS = 0.35;
+		SPECULAR = 0.3;
+		ALPHA = step(0.0, in_w) * mix(0.30, 0.85, clamp(vein, 0.0, 1.0));
+	} else {
+		// 몸: 등은 검은 껍질, 배 쪽은 갈색. 몇 마리만 배 끝에 빛을 나른다
+		float back = 0.5 + 0.5 * dot(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+		ALBEDO = mix(vec3(0.090, 0.052, 0.030), vec3(0.028, 0.021, 0.019), back) * mix(0.8, 1.5, tone);
+		EMISSION = vec3(1.0, 0.70, 0.28) * drop * drop * 0.55;
+		ROUGHNESS = 0.42;
+		SPECULAR = 0.5;
+		ALPHA = 1.0;
+	}
+	ALPHA_HASH_SCALE = 1.0;
 }
