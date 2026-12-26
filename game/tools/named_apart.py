@@ -40,7 +40,7 @@ def spits(boss: dict) -> None:
     # 등불지기: 등 셋을 등 뒤와 양옆에 깨뜨려 불로 둘러싼다. 열린 쪽은 등불지기가 선 쪽뿐이다
     t, _lamp = beats("lk_spark")
     lamps = [h["toss"] for h in boss["lk_spark"]["strikes"]]   # 등 셋이 저마다 다른 높이에서 떠난다
-    boss["lk_spark"]["strikes"] = [spot(t[i], 2.1, 0.8, 1.01, "blast", on="pin", at=2.4, ang=a, same=True, linger=2.8, tick=0.6, toss=lamps[i]) for i, a in enumerate((0, 75, -75))]
+    boss["lk_spark"]["strikes"] = [spot(t[i], 2.1, 0.8, 1.01, "blast", on="pin", at=3.1, ang=a, same=True, linger=2.8, tick=0.6, toss=lamps[i]) for i, a in enumerate((0, 100, -100))]
     # 수로의 포식자: 뱉은 빛이 점점 크게 고이고, 마지막 덩이가 떨어진 자리에서 물결이 두 번 번져 나간다
     t, glob = beats("ae_spit")
     boss["ae_spit"]["strikes"] = [spot(t[i], r, 0.8, 1.3, "erupt", on="player", toss=glob | {"size": z}) for i, (r, z) in enumerate(((1.6, 0.8), (1.9, 1.0), (2.4, 1.3)))] \

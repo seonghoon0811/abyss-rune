@@ -371,7 +371,7 @@ func strike(v: EnemyView, o: Dictionary) -> float:
 			var p := at + fwd * length * (0.25 + 0.3 * float(i)) + Vector3(0, 0.3, 0)
 			vfx.sparks(p, fwd + Vector3(0, 0.6, 0), col, 9, 8.0, 40.0, 0.6, 0.35, 11.0)
 		vfx.light(at + fwd * length * 0.5 + Vector3(0, 1.2, 0), col, 3.0, length * 0.6 + 2.0, 0.28)
-	elif what in POWER and not (what == "roar" and look(v.enemy) == PLAIN):   # 빛을 품지 않은 몸의 휘파람과 외침에 흰 별이 번쩍였다(g1.3.925)
+	elif what in POWER and not o.has("toss") and not (what == "roar" and look(v.enemy) == PLAIN):   # 던진 것은 떨어진 자리에서 터진다. 다 던지고 난 몸에 흰 별이 번쩍였다(g1.3.935). 빛을 품지 않은 몸의 휘파람과 외침도 같다(g1.3.925)
 		var from := core_at(v)
 		vfx.star(from, col, 2.6 * v.scale_k * 0.6, 0.18, 5.0)
 		vfx.light(from, col, 5.0, 9.0, 0.3)
