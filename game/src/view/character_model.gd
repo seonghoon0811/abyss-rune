@@ -554,7 +554,7 @@ const HIDE_LOOKS := {
 	"beast_salt": {"tone": 0.60, "nor": "rock", "depth": 1.3, "rough": 0.42, "spec": 0.55, "rim": 0.12, "keep": 0.6, "stain": 0.70, "cracks": 0.85, "horn": 0.8, "uv": 1.4},
 	"beast_iron": {"tone": 1.0, "nor": "iron", "depth": 0.8, "rough": 0.50, "spec": 0.5, "rim": 0.0, "metal": 0.7, "keep": 0.8, "stain": 0.60, "rust": true, "uv": 1.6},
 	"beast_leather": {"tone": 1.0, "nor": "coat", "depth": 0.8, "rough": 0.84, "spec": 0.2, "rim": 0.05, "keep": 0.85, "stain": 0.50, "uv": 1.6},
-	"boss_skin": {"tone": 0.82, "nor": "hide", "depth": 0.3, "rough": 0.62, "spec": 0.15, "rim": 0.12, "keep": 0.70, "stain": 0.40},
+	"boss_skin": {"tone": 0.82, "nor": "hide", "depth": 0.55, "rough": 0.70, "spec": 0.15, "rim": 0.12, "keep": 0.70, "stain": 0.45, "mangy": 0.55, "rag": 1.8},
 	"boss_cloth": {"tone": 0.86, "nor": "coat", "depth": 0.9, "rough": 0.94, "spec": 0.15, "rim": 0.08, "keep": 0.62, "stain": 0.60, "torn": 0.55, "rag": 7.0},   # 구김에 낀 때와 실밥(g1.3.919)
 	"boss_iron": {"tone": 0.85, "nor": "iron", "depth": 0.7, "rough": 0.46, "spec": 0.5, "rim": 0.0, "metal": 0.7, "keep": 0.60, "stain": 0.55, "rust": true},
 	"boss_marble": {"tone": 1.55, "nor": "rock", "depth": 0.7, "rough": 0.66, "spec": 0.4, "rim": 0.0, "keep": 0.45, "stain": 0.30, "cracks": 0.6},   # 볕을 못 본 흰 돌(기단의 수호자)
@@ -1059,11 +1059,8 @@ func _ghoul_glow(rags_tint := Color.WHITE) -> void:
 					m.albedo_color = Color(0.86, 0.85, 0.8)
 					m.metallic = 0.85
 					m.roughness = 0.28
-				"foe_glow_gold":   # 고대 기계 금빛 회로·룬 핵(공방 = 금빛 회로, 아트 규칙 0-4)
-					m.albedo_color = Color(0.9, 0.78, 0.5)
-					m.emission_enabled = true
-					m.emission = Color(1.0, 0.8, 0.45)
-					m.emission_energy_multiplier = 1.1
+				"foe_glow_gold":   # 고대 기계 금빛 회로·룬 핵(공방 = 금빛 회로, 아트 규칙 0-4). 고르게 빛나던 때는 노란 형광등으로 보였다(g1.3.934)
+					mi.mesh.surface_set_material(i, vein_mat(Color(1.0, 0.78, 0.42), Color(0.46, 0.22, 0.05), 1.0, 2.4))
 				"foe_glow_drall":   # 드랄 성문·볏의 회로
 					m.albedo_texture = null
 					m.albedo_color = DRALL_SIGNAL * 0.6
@@ -1593,6 +1590,31 @@ static func vein_mat(hot: Color, deep: Color, power := 1.0, grain := 1.0, stretc
 	return m
 
 
+## 물건의 쇠·놋쇠·나무·살에 결을 입힌다(g1.3.934): [바탕 그림, 결 그림, 바탕 그림의 평균 밝기, 되풀이(1/m), 결 깊이].
+## 펼친 자리가 없는 모델이라 세 쪽에서 비춘다. 전에는 한 색짜리여서 투구는 검은 공, 망치는 상자로 보였다.
+const GK_GRAIN := {
+	"gk_iron": ["res://assets/characters/textures/hero_iron_diff.jpg", "res://assets/characters/textures/hero_mh_iron_nor.jpg", 0.18, 2.2, 1.1],
+	"gk_metal": ["res://assets/characters/textures/hero_iron_diff.jpg", "res://assets/characters/textures/hero_mh_iron_nor.jpg", 0.18, 2.6, 0.8],
+	"gk_wood": ["res://assets/textures/rough_wood_diff.jpg", "res://assets/textures/rough_wood_nor.jpg", 0.12, 1.6, 1.0],
+	"gk_flesh": ["res://assets/textures/cliff_rock_diff.jpg", "res://assets/characters/beast/hide_nor.png", 0.10, 1.8, 0.9],
+}
+
+
+static func _grain(m: StandardMaterial3D, kind: String) -> void:
+	var g: Array = GK_GRAIN[kind]
+	m.albedo_texture = load(str(g[0]))
+	var lit := m.albedo_color.srgb_to_linear() / float(g[2])
+	m.albedo_color = Color(lit.r, lit.g, lit.b).linear_to_srgb()
+	m.normal_enabled = true
+	m.normal_texture = load(str(g[1]))
+	m.normal_scale = float(g[4])
+	if kind != "gk_wood" and kind != "gk_flesh":   # 닳은 데는 반들거리고 골은 거칠다
+		m.roughness_texture = m.albedo_texture
+		m.roughness = minf(m.roughness * 2.0, 1.0)
+	m.uv1_triplanar = true
+	m.uv1_scale = Vector3.ONE * float(g[3])
+
+
 static func _gk_mat(nm: String, finish := "") -> Material:
 	var key := nm + ":" + finish
 	if GK_FINISH.has(key):
@@ -1601,9 +1623,10 @@ static func _gk_mat(nm: String, finish := "") -> Material:
 			f.albedo_color = GK_FINISH[key][0]
 			f.metallic = GK_FINISH[key][1]
 			f.roughness = GK_FINISH[key][2]
+			if GK_GRAIN.has(nm):
+				_grain(f, nm)
 			if finish == "mine" and nm == "gk_stone":   # 곡괭이 모서리는 돌이 아니라 두드려 편 쇠
-				f.albedo_texture = null
-				f.normal_enabled = false
+				_grain(f, "gk_iron")
 			if finish == "tomb" and nm == "gk_stone":   # 고대 벽 돌은 녹빛·흰 얼룩이 잘아 문짝이 지글거렸다
 				f.albedo_texture = load("res://assets/textures/cliff_rock_diff.jpg")
 				f.normal_texture = load("res://assets/textures/cliff_rock_nor.jpg")
@@ -1662,6 +1685,8 @@ static func _gk_mat(nm: String, finish := "") -> Material:
 				m.emission_enabled = true
 				m.emission = Color(0.42, 0.72, 0.54)
 				m.emission_energy_multiplier = 1.3
+		if GK_GRAIN.has(nm):
+			_grain(m, nm)
 		_gk_mats[nm] = m
 	return _gk_mats[nm]
 
