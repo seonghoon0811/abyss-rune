@@ -59,7 +59,7 @@ THROWN = {
     "elda_glass": {"*": GLASS}, "deed_pages": {"*": shot(11.0, "pages", 1.25, 0.7)},
     "gard_whip": {0: lash(5.6, sweep=110), 1: lash(6.0, sweep=-110)}, "tally_whip": {0: lash(5.2, sweep=110), 1: lash(5.2, sweep=-110)},
     "tally_snare": {"*": lash(10.1, lay=2.0)}, "gas_leash": {0: lash(6.1, "rope")}, "gas_slam": {1: lash(4.4)}, "rope_ward": {"*": lash(7.7, "rope")},
-    "link_burst": {"*": lash(5.2)}, "bw_haul": {0: lash(9.6)}, "bw_spring": {"*": lash(12.4, "spring")}, "rust_tongue": {0: lash(6.1, "tongue")},
+    "link_burst": {**{i: lash(6.1) for i in range(5)}, **{i: lash(5.2) for i in range(5, 10)}}, "bw_haul": {0: lash(9.6)}, "bw_spring": {**{i: lash(12.4, "spring") for i in range(4)}, 4: lash(5.2, "spring", sweep=350)}, "rust_tongue": {0: lash(6.1, "tongue")},
     "wind_hand": {"*": lash(6.9, "spring")}, "wind_dial": {"*": lash(7.4, "spring", sweep=80)},
     "wick_net": {"*": lash(11.0, "wick", lay=1.5)}, "wick_pull": {"*": lash(9.7, "wick", lay=2.0)},
     "elda_choke": {"*": spray("glass", 1.2)}, "pot_tip": {"*": spray("ash", 2.6)}, "ladle_crown": {1: spray("ash", 0.9)},

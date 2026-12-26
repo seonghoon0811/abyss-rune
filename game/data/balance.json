@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.922",
+  "version": "g1.3.924",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -98652,6 +98652,7 @@
             "dmg": 0.7,
             "fx": "rush",
             "ang": 90,
+            "same": true,
             "toss": {
               "how": "lash",
               "tone": "spring",
@@ -98669,6 +98670,7 @@
             "dmg": 0.7,
             "fx": "rush",
             "ang": 180,
+            "same": true,
             "toss": {
               "how": "lash",
               "tone": "spring",
@@ -98686,6 +98688,7 @@
             "dmg": 0.7,
             "fx": "rush",
             "ang": 270,
+            "same": true,
             "toss": {
               "how": "lash",
               "tone": "spring",
@@ -98696,70 +98699,19 @@
           },
           {
             "t": 2.0,
-            "lead": 0.9,
-            "shape": "line",
-            "length": 13,
-            "width": 1.2,
-            "dmg": 0.8,
-            "fx": "rush",
-            "ang": 45,
+            "lead": 0.95,
+            "shape": "ring",
+            "r0": 2.4,
+            "r": 5.4,
+            "dmg": 0.7,
+            "fx": "chainsweep",
             "toss": {
               "how": "lash",
               "tone": "spring",
-              "far": 12.4,
+              "far": 5.2,
               "lift": 1.2,
-              "out": 0.4
-            }
-          },
-          {
-            "t": 2.0,
-            "lead": 0.9,
-            "shape": "line",
-            "length": 13,
-            "width": 1.2,
-            "dmg": 0.8,
-            "fx": "rush",
-            "ang": 135,
-            "toss": {
-              "how": "lash",
-              "tone": "spring",
-              "far": 12.4,
-              "lift": 1.2,
-              "out": 0.4
-            }
-          },
-          {
-            "t": 2.0,
-            "lead": 0.9,
-            "shape": "line",
-            "length": 13,
-            "width": 1.2,
-            "dmg": 0.8,
-            "fx": "rush",
-            "ang": 225,
-            "toss": {
-              "how": "lash",
-              "tone": "spring",
-              "far": 12.4,
-              "lift": 1.2,
-              "out": 0.4
-            }
-          },
-          {
-            "t": 2.0,
-            "lead": 0.9,
-            "shape": "line",
-            "length": 13,
-            "width": 1.2,
-            "dmg": 0.8,
-            "fx": "rush",
-            "ang": 315,
-            "toss": {
-              "how": "lash",
-              "tone": "spring",
-              "far": 12.4,
-              "lift": 1.2,
-              "out": 0.4
+              "out": 0.4,
+              "sweep": 350
             }
           }
         ],
@@ -104143,7 +104095,7 @@
             "t": 1.2,
             "lead": 0.9,
             "shape": "line",
-            "length": 5.5,
+            "length": 6.4,
             "width": 1.1,
             "dmg": 0.8,
             "fx": "chainlash",
@@ -104151,7 +104103,7 @@
             "toss": {
               "how": "lash",
               "tone": "iron",
-              "far": 5.2,
+              "far": 6.1,
               "lift": 1.2,
               "out": 0.4
             }
@@ -104160,15 +104112,16 @@
             "t": 1.2,
             "lead": 0.9,
             "shape": "line",
-            "length": 5.5,
+            "length": 6.4,
             "width": 1.1,
             "dmg": 0.8,
             "fx": "chainlash",
-            "ang": 90,
+            "ang": -28,
+            "same": true,
             "toss": {
               "how": "lash",
               "tone": "iron",
-              "far": 5.2,
+              "far": 6.1,
               "lift": 1.2,
               "out": 0.4
             }
@@ -104176,29 +104129,67 @@
           {
             "t": 1.2,
             "lead": 0.9,
+            "shape": "line",
+            "length": 6.4,
+            "width": 1.1,
+            "dmg": 0.8,
+            "fx": "chainlash",
+            "ang": 28,
+            "same": true,
+            "toss": {
+              "how": "lash",
+              "tone": "iron",
+              "far": 6.1,
+              "lift": 1.2,
+              "out": 0.4
+            }
+          },
+          {
+            "t": 1.2,
+            "lead": 0.9,
+            "shape": "line",
+            "length": 6.4,
+            "width": 1.1,
+            "dmg": 0.8,
+            "fx": "chainlash",
+            "ang": -56,
+            "same": true,
+            "toss": {
+              "how": "lash",
+              "tone": "iron",
+              "far": 6.1,
+              "lift": 1.2,
+              "out": 0.4
+            }
+          },
+          {
+            "t": 1.2,
+            "lead": 0.9,
+            "shape": "line",
+            "length": 6.4,
+            "width": 1.1,
+            "dmg": 0.8,
+            "fx": "chainlash",
+            "ang": 56,
+            "same": true,
+            "toss": {
+              "how": "lash",
+              "tone": "iron",
+              "far": 6.1,
+              "lift": 1.2,
+              "out": 0.4
+            }
+          },
+          {
+            "t": 2.1,
+            "lead": 0.85,
             "shape": "line",
             "length": 5.5,
             "width": 1.1,
             "dmg": 0.8,
             "fx": "chainlash",
             "ang": 180,
-            "toss": {
-              "how": "lash",
-              "tone": "iron",
-              "far": 5.2,
-              "lift": 1.2,
-              "out": 0.4
-            }
-          },
-          {
-            "t": 1.2,
-            "lead": 0.9,
-            "shape": "line",
-            "length": 5.5,
-            "width": 1.1,
-            "dmg": 0.8,
-            "fx": "chainlash",
-            "ang": 270,
+            "same": true,
             "toss": {
               "how": "lash",
               "tone": "iron",
@@ -104215,7 +104206,8 @@
             "width": 1.1,
             "dmg": 0.8,
             "fx": "chainlash",
-            "ang": 45,
+            "ang": 140,
+            "same": true,
             "toss": {
               "how": "lash",
               "tone": "iron",
@@ -104232,7 +104224,8 @@
             "width": 1.1,
             "dmg": 0.8,
             "fx": "chainlash",
-            "ang": 135,
+            "ang": 220,
+            "same": true,
             "toss": {
               "how": "lash",
               "tone": "iron",
@@ -104249,7 +104242,8 @@
             "width": 1.1,
             "dmg": 0.8,
             "fx": "chainlash",
-            "ang": 225,
+            "ang": 100,
+            "same": true,
             "toss": {
               "how": "lash",
               "tone": "iron",
@@ -104266,7 +104260,8 @@
             "width": 1.1,
             "dmg": 0.8,
             "fx": "chainlash",
-            "ang": 315,
+            "ang": 260,
+            "same": true,
             "toss": {
               "how": "lash",
               "tone": "iron",
@@ -118303,7 +118298,7 @@
         ]
       },
       "har_cross": {
-        "name": "재 밑 불길 십자로 틔우기",
+        "name": "재 밑 불길 갈라 틔우기",
         "time": 3.2,
         "range": [
           0,
@@ -118316,50 +118311,102 @@
           {
             "t": 1.25,
             "lead": 0.95,
-            "shape": "line",
-            "length": 7.5,
-            "width": 1.5,
+            "shape": "circle",
+            "r": 1.15,
             "dmg": 0.8,
-            "fx": "flare",
-            "ang": 0,
+            "fx": "slam",
+            "at": 1.9,
+            "side": 0.0,
             "linger": 0.8,
             "tick": 0.5
           },
           {
-            "t": 1.25,
+            "t": 1.37,
             "lead": 0.95,
-            "shape": "line",
-            "length": 7.5,
-            "width": 1.5,
+            "shape": "circle",
+            "r": 1.15,
             "dmg": 0.8,
-            "fx": "flare",
-            "ang": 90,
+            "fx": "slam",
+            "at": 3.7,
+            "side": 0.0,
             "linger": 0.8,
             "tick": 0.5,
             "same": true
           },
           {
-            "t": 1.25,
+            "t": 1.49,
             "lead": 0.95,
-            "shape": "line",
-            "length": 7.5,
-            "width": 1.5,
+            "shape": "circle",
+            "r": 1.15,
             "dmg": 0.8,
-            "fx": "flare",
-            "ang": 180,
+            "fx": "slam",
+            "at": 5.3,
+            "side": 1.7,
             "linger": 0.8,
             "tick": 0.5,
             "same": true
           },
           {
-            "t": 1.25,
+            "t": 1.49,
             "lead": 0.95,
-            "shape": "line",
-            "length": 7.5,
-            "width": 1.5,
+            "shape": "circle",
+            "r": 1.15,
             "dmg": 0.8,
-            "fx": "flare",
-            "ang": 270,
+            "fx": "slam",
+            "at": 5.3,
+            "side": -1.7,
+            "linger": 0.8,
+            "tick": 0.5,
+            "same": true
+          },
+          {
+            "t": 1.61,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 1.15,
+            "dmg": 0.8,
+            "fx": "slam",
+            "at": 6.8,
+            "side": 3.3,
+            "linger": 0.8,
+            "tick": 0.5,
+            "same": true
+          },
+          {
+            "t": 1.61,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 1.15,
+            "dmg": 0.8,
+            "fx": "slam",
+            "at": 6.8,
+            "side": -3.3,
+            "linger": 0.8,
+            "tick": 0.5,
+            "same": true
+          },
+          {
+            "t": 1.73,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 1.15,
+            "dmg": 0.8,
+            "fx": "slam",
+            "at": 8.2,
+            "side": 5.0,
+            "linger": 0.8,
+            "tick": 0.5,
+            "same": true
+          },
+          {
+            "t": 1.73,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 1.15,
+            "dmg": 0.8,
+            "fx": "slam",
+            "at": 8.2,
+            "side": -5.0,
             "linger": 0.8,
             "tick": 0.5,
             "same": true
@@ -118367,12 +118414,12 @@
           {
             "t": 2.15,
             "lead": 0.95,
-            "shape": "line",
-            "length": 7.5,
-            "width": 1.5,
+            "shape": "circle",
+            "r": 1.15,
             "dmg": 0.8,
-            "fx": "flare",
-            "ang": 45,
+            "fx": "slam",
+            "at": 1.9,
+            "side": 1.9,
             "linger": 0.8,
             "tick": 0.5,
             "same": true
@@ -118380,38 +118427,90 @@
           {
             "t": 2.15,
             "lead": 0.95,
-            "shape": "line",
-            "length": 7.5,
-            "width": 1.5,
+            "shape": "circle",
+            "r": 1.15,
             "dmg": 0.8,
-            "fx": "flare",
-            "ang": 135,
+            "fx": "slam",
+            "at": 1.9,
+            "side": -1.9,
             "linger": 0.8,
             "tick": 0.5,
             "same": true
           },
           {
-            "t": 2.15,
+            "t": 2.27,
             "lead": 0.95,
-            "shape": "line",
-            "length": 7.5,
-            "width": 1.5,
+            "shape": "circle",
+            "r": 1.15,
             "dmg": 0.8,
-            "fx": "flare",
-            "ang": 225,
+            "fx": "slam",
+            "at": 3.4,
+            "side": 3.7,
             "linger": 0.8,
             "tick": 0.5,
             "same": true
           },
           {
-            "t": 2.15,
+            "t": 2.27,
             "lead": 0.95,
-            "shape": "line",
-            "length": 7.5,
-            "width": 1.5,
+            "shape": "circle",
+            "r": 1.15,
             "dmg": 0.8,
-            "fx": "flare",
-            "ang": 315,
+            "fx": "slam",
+            "at": 3.4,
+            "side": -3.7,
+            "linger": 0.8,
+            "tick": 0.5,
+            "same": true
+          },
+          {
+            "t": 2.39,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 1.15,
+            "dmg": 0.8,
+            "fx": "slam",
+            "at": 4.7,
+            "side": 5.6,
+            "linger": 0.8,
+            "tick": 0.5,
+            "same": true
+          },
+          {
+            "t": 2.39,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 1.15,
+            "dmg": 0.8,
+            "fx": "slam",
+            "at": 4.7,
+            "side": -5.6,
+            "linger": 0.8,
+            "tick": 0.5,
+            "same": true
+          },
+          {
+            "t": 2.51,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 1.15,
+            "dmg": 0.8,
+            "fx": "slam",
+            "at": 5.5,
+            "side": 0.0,
+            "linger": 0.8,
+            "tick": 0.5,
+            "same": true
+          },
+          {
+            "t": 2.63,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 1.15,
+            "dmg": 0.8,
+            "fx": "slam",
+            "at": 7.3,
+            "side": 0.0,
             "linger": 0.8,
             "tick": 0.5,
             "same": true
@@ -118429,14 +118528,8 @@
           [
             0.1,
             1.0,
-            "left",
+            "in",
             1.8
-          ],
-          [
-            1.33,
-            2.05,
-            "right",
-            1.66
           ]
         ]
       },

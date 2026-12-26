@@ -78,9 +78,11 @@ FOURTH = {
     # 이온: 이름에 동그라미를 치고 가위표를 긋는다. 동그라미 안에 있다가 가위표 사이로
     "ion_cross": ("tower_ion", move("동그라미 치고 가위표 긋기", "qi_cross", 3.1, (0, 12), 3, 10, 4.0,
         [ring(1.2, 2.0, 4.4, 0.7, 0.95) | {"on": "player"}] + [line(2.15, 9.0, 1.3, 0.9, 0.9, "crack", at=-4.5, ang=a, on="prev") for a in (45, -45)])),
-    # 하르: 재를 갈라 십자로 불길을 틔우고, 어긋난 십자로 다시 틔운다
-    "har_cross": ("ash_har", move("재 밑 불길 십자로 틔우기", "qa_cross", 3.2, (0, 8), 2, 11, 1.5,
-        [line(t, 7.5, 1.5, 0.8, 0.95, "erupt", ang=a + b, linger=0.8, tick=0.5, **({"same": True} if a + b else {})) for t, b in ((1.25, 0), (2.15, 45)) for a in (0, 90, 180, 270)])),
+    # 하르: 재를 갈라 묻힌 불길을 틔운다. 앞으로 뻗다 두 갈래로 갈라지고, 다시 파면 갈라진 사이와 양옆이 탄다(923: 기름 파수병과 같은 십자 불이던 것)
+    "har_cross": ("ash_har", move("재 밑 불길 갈라 틔우기", "qa_cross", 3.2, (0, 8), 2, 11, 1.5,
+        [spot(round(t + 0.12 * i, 2), 1.15, 0.8, 0.95, at=at, side=side * k, linger=0.8, tick=0.5, **({"same": True} if n + i else {}))
+         for n, (t, vein) in enumerate(((1.25, ((1.9, 0.0), (3.7, 0.0), (5.3, 1.7), (6.8, 3.3), (8.2, 5.0))), (2.15, ((1.9, 1.9), (3.4, 3.7), (4.7, 5.6), (5.5, 0.0), (7.3, 0.0)))))
+         for i, (at, side) in enumerate(vein) for k in ((1, -1) if side else (1,))])),
     # 마지막 광부: 버팀목을 친다. 잔돌이 따라오며 떨어지고 끝에 천장이 내려앉는다
     "rail_cave": ("last_miner", move("버팀목 쳐 무너뜨리기", "qm_cave", 3.8, (0, 13), 2, 12, 2.0,
         [spot(t, 1.25, 0.6, 0.9, on="player", toss=arc(ROCK, 1.6, 0.4, how="drop")) for t in (1.25, 1.65, 2.05)] + [spot(3.0, 3.0, 1.2, 1.3, on="player", toss=arc(ROCK, 4.6, 0.8, how="drop"))])),
