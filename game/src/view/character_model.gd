@@ -510,6 +510,8 @@ func _tune_creature_mats() -> void:
 				mi.set_surface_override_material(i, gut_mat(nm))
 			elif nm == "boss_ice":
 				mi.set_surface_override_material(i, rime_mat())
+			elif nm == "levy_sap":
+				mi.set_surface_override_material(i, sap_mat())
 			elif nm in ["ember_wall", "ember_roof", "ember_wood", "warden_shell", "kinan_rope"]:
 				mi.set_surface_override_material(i, hide_mat(nm))
 			elif nm in ["ember_crust", "ember_pane", "ember_hearth", "swarm_sac", "swarm_paper", "swarm_plate", "swarm_wing", "warden_name"]:
@@ -686,6 +688,16 @@ static func rime_mat() -> ShaderMaterial:
 		_rime.shader = preload("res://src/view/shaders/rime.gdshader")
 		_rime.set_shader_parameter(&"noise_tex", RelicLook.NOISE)
 	return _rime
+
+
+## 징발군이 유리통에 뽑아 담은 룬(g1.3.936). 병사와 시엔이 하나를 나눠 쓴다.
+static func sap_mat() -> ShaderMaterial:
+	if _sap == null:
+		_sap = ShaderMaterial.new()
+		_sap.resource_name = "levy_sap"
+		_sap.shader = preload("res://src/view/shaders/sap_tank.gdshader")
+		_sap.set_shader_parameter(&"noise_tex", RelicLook.NOISE)
+	return _sap
 
 
 ## 깨어난 거상 마흔하나의 빈 가슴과 눈(g1.3.673): 식은 쇠 속에 남은 옅은 청록빛. 하나를 나눠 쓴다.
@@ -930,6 +942,7 @@ const GULP := Color(1.0, 0.86, 0.46)       ## 수로의 포식자가 삼킨 빛
 const CORE := Color(0.66, 1.0, 0.90)      ## 깨어난 거상 마흔하나의 빛
 static var _rime: ShaderMaterial
 static var _core: ShaderMaterial
+static var _sap: ShaderMaterial
 const WICK := Color(1.0, 0.60, 0.28)      ## 등불을 삼키는 자의 목에서 타는 등불들
 const JADE := Color(0.50, 1.0, 0.74)   ## 얼굴 없는 영주의 짐표와 창, 봉해 둔 짐에서 새는 빛
 const GRAVE := Color(0.72, 1.0, 0.74)         ## 바르곤의 이름돌(g1.3.681)
@@ -1038,10 +1051,7 @@ func _ghoul_glow(rags_tint := Color.WHITE) -> void:
 					m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 					m.albedo_color = Color(0.72, 0.8, 0.84, 0.3)
 				"levy_sap":   # 뽑아 담은 룬: 징발군에서 빛나는 것은 이것뿐
-					# 고르게 빛나던 때는 밝은 겉에서 납작한 주황 통으로 보였다(g1.3.845) → 병 속에서 짙고 옅게 흐른다
-					var sap := pent_light(Color(1.0, 0.74, 0.38), Color(0.34, 0.11, 0.02))
-					sap.set_shader_parameter(&"power", 0.42)
-					mi.mesh.surface_set_material(i, sap)
+					mi.mesh.surface_set_material(i, sap_mat())
 				"foe_stone":   # 고대 검은 석재(이음매 없이 매끈, 살짝 윤)
 					m.albedo_color = Color(0.2, 0.2, 0.22)
 					m.roughness = 0.42
