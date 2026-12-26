@@ -1070,6 +1070,7 @@ func note(text: String, col: Color) -> void:
 		_note.outline_size = 14
 		_note.outline_modulate = Color(0.03, 0.02, 0.02, 0.92)
 		_note.render_priority = 9
+		_note.add_to_group(&"name_plate")   # 피해 숫자가 비켜 앉는다
 		add_child(_note)
 	_note.text = text
 	_note.modulate = col
@@ -1146,6 +1147,17 @@ func _tag_height(cam_up: Vector3, delta: float) -> float:
 	return _tag_h
 
 
+## 「무력화!」 같은 알림 글: 가슴께에서 떠오르되 이름과 생명 막대 밑에서 멈춘다(작은 몸은 떠오르다 이름과 겹쳤다).
+const NOTE_RISE := 0.6
+const NOTE_GAP := 0.24      ## 생명 막대에서 글 가운데까지(m, 글 배율 1)
+
+func _note_height(tall: float) -> float:
+	var from := enemy.height * scale_k * 0.55
+	if _name != null and not enemy.grand():
+		from = minf(from, tall + 0.35 - NOTE_GAP * CameraRig.text_k - NOTE_RISE)
+	return from + (1.7 - _note_t) / 1.7 * NOTE_RISE
+
+
 func _update_bar(cam_basis: Basis, delta: float) -> void:
 	var e := enemy
 	var tall := _tag_height(cam_basis.y, delta)
@@ -1153,7 +1165,7 @@ func _update_bar(cam_basis: Basis, delta: float) -> void:
 		_sync_gate()
 	if _note != null and _note.visible:
 		_note_t -= delta
-		_note.position = Vector3(0, e.height * scale_k * 0.55 + (1.7 - _note_t) * 0.35, 0)
+		_note.position = Vector3(0, _note_height(tall), 0)
 		_note.modulate.a = clampf(_note_t / 0.5, 0.0, 1.0)
 		_note.visible = _note_t > 0.0
 	var bark_low := false

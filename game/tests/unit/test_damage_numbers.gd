@@ -77,3 +77,28 @@ func test_numbers_leave_names_readable() -> void:
 					worst = maxf(worst, r.intersection(p).get_area())
 	check(worst <= 0.0, "숫자가 이름을 덮지 않는다(가장 많이 겹친 넓이 %.3f)" % worst)
 	fx.free()
+
+
+## 「무력화!」 같은 알림 글은 떠오르는 내내 이름과 겹치지 않는다.
+func test_notes_stay_under_the_name() -> void:
+	var fx := _fx()
+	var cfg := default_data().section("enemies")
+	for kind: String in ["raider", "hound"]:
+		var c: Dictionary = cfg[kind]
+		var e := Enemy.new()
+		e.setup(kind, c, Vector2.ZERO)
+		e.rank = "elite"
+		e.state = Enemy.State.CHASE
+		var v := EnemyView.new()
+		fx.add_child(v)
+		v.setup(e, c, fx)
+		v.note("발소리를 놓침", Color.WHITE)
+		var up := Basis(Vector3.RIGHT, deg_to_rad(-50.0))
+		var worst := INF
+		for i in 60:
+			v._update_bar(up, 1.0 / 30.0)
+			if v._note.visible:
+				worst = minf(worst, v._name.position.y - v._note.position.y)
+		check(worst > 0.4 * CameraRig.text_k, "%s: 알림 글이 이름 밑에 머문다(가장 가까울 때 %.2fm)" % [kind, worst])
+		v.free()
+	fx.free()
